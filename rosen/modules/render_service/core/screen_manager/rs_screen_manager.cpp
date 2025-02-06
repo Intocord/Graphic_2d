@@ -1403,38 +1403,24 @@ void RSScreenManager::SetScreenActiveMode(ScreenId id, uint32_t modeId)
 
 uint32_t RSScreenManager::SetScreenActiveRect(ScreenId id, const GraphicIRect& activeRect)
 {
-    std::lock_guard<std::mutex> lock(mutex_);
-
-    auto screensIt = screens_.find(id);
-    if (screensIt == screens_.end() || screensIt->second == nullptr) {
-        RS_LOGW("RSScreenManager %{public}s: There is no screen for id %{public}" PRIu64 ".", __func__, id);
-        return SCREEN_NOT_FOUND;
-    }
-    if (screensIt->second->SetScreenActiveRect(activeRect) == StatusCode::SUCCESS) {
-        auto task = [weakScreenManager = wptr<RSScreenManager>(this), id]() {
-            sptr<RSScreenManager> screenManager = weakScreenManager.promote();
-            if (!screenManager) {
-                return;
-            }
-            screenManager->SetScreenActiveRectToDss(id);
+    auto task = [weakScreenManager = wptr<RSScreenManager>(this), id, activeRect]() -> void {
+        sptr<RSScreenManager> screenManager = weakScreenManager.promote();
+        if (!screenManager) {
+            return;
         }
-        RSHardwareThread::Instance().PostTask(task);
-        return StatusCode::SUCCESS;
+        std::lock_guard<std::mutex> lock(screenManager->mutex_);
+        auto screensIt = screenManager->screens_.find(id);
+        if (screensIt == screenManager->screens_.end() || screensIt->second == nullptr) {
+            RS_LOGW("RSScreenManager %{public}s: There is no screen for id %{public}" PRIu64 ".", __func__, id);
+            return;
+        }
+        if (screensIt->second->SetScreenActiveRect(activeRect) != StatusCode::SUCCESS) {
+            RS_LOGW("RSScreenManager %{public}s: Invalid param", __func__);
+        }
     }
-    return StatusCode::INVALID_ARGUMENTS;
-}
+    RSHardwareThread::Instance().ScheduleTask(task).wait();
+    return StatusCode::SUCCESS;
 
-void RSScreenManager::SetScreenActiveRectToDss(ScreenId id)
-{
-    std::lock_guard<std::mutex> lock(mutex_);
-
-    auto screensIt = screens_.find(id);
-    if (screensIt == screens_.end() || screensIt->second == nullptr) {
-        RS_LOGW("RSScreenManager %{public}s: There is no screen for id %{public}" PRIu64 ".", __func__, id);
-        return;
-    }
-    screensIt->second->SetScreenActiveRect();
-    return;
 }
 
 int32_t RSScreenManager::SetPhysicalScreenResolution(ScreenId id, uint32_t width, uint32_t height)

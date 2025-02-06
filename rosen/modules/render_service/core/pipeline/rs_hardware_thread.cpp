@@ -309,7 +309,7 @@ void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vecto
 
 void RSHardwareThread::ChangeLayersForActiveRectOutside(std::vector<LayerInfoPtr>& layers, ScreenId screenId)
 {
-    if (!RSSystemProperties::IsSuperFoldDisplay()) {
+    if (!RSSystemProperties::IsSuperFoldDisplay() || layers.size() == 0) {
         return;
     }
     auto screenManager = CreateOrGetScreenManager();

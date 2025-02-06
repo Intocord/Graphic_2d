@@ -860,22 +860,6 @@ HWTEST_F(RSScreenTest, SetScreenActiveRect001, testing::ext::TestSize.Level1)
 }
 
 /*
- * @tc.name: SetScreenActiveRectToDss001
- * @tc.desc: SetScreenActiveRectToDss Test
- * @tc.type: FUNC
- * @tc.require: issuesIBJG1Z
- */
-HWTEST_F(RSScreenTest, SetScreenActiveRectToDss001, testing::ext::TestSize.Level1)
-{
-    ScreenId idx = 0;
-    auto rsScreen = std::make_unique<impl::RSScreen>(idx, false, nullptr, nullptr);
-    ASSERT_NE(nullptr, rsScreen);
-    rsScreen->isVirtual_ = false;
-    EXPECT_EQ(rsScreen->GetReviseRect().width_, 0);
-    rsScreen->SetScreenActiveRectToDss();
-}
-
-/*
  * @tc.name: SetResolution_002
  * @tc.desc: SetResolution Test, IsVirtual() is false
  * @tc.type: FUNC

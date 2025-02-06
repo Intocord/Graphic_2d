@@ -107,8 +107,6 @@ public:
 
     virtual uint32_t SetScreenActiveRect(ScreenId id, const GraphicIRect& activeRect) = 0;
 
-    virtual void SetScreenActiveRectToDss(ScreenId id) = 0;
-
     virtual int32_t SetRogScreenResolution(ScreenId id, uint32_t width, uint32_t height) = 0;
 
     virtual int32_t SetPhysicalScreenResolution(ScreenId id, uint32_t width, uint32_t height) = 0;
@@ -345,8 +343,6 @@ public:
     void SetScreenActiveMode(ScreenId id, uint32_t modeId) override;
 
     uint32_t SetScreenActiveRect(ScreenId id, const GraphicIRect& activeRect) override;
-
-    void SetScreenActiveRectToDss(ScreenId id) override;
 
     int32_t SetRogScreenResolution(ScreenId id, uint32_t width, uint32_t height) override;
 
