@@ -1704,8 +1704,8 @@ bool HgmFrameRateManager::UpdateUIFrameworkDirtyNodes(
         }
         for (const auto& [uiFwkDirtyNodeName, pid] : uiFrameworkDirtyNodeName) {
             if (multiAppStrategy_.CheckPidValid(pid, true)) {
-                HiSysEventWrite(OHOS::HiviewDFX::HiSysEvent::Domain::GRAPHIC, "HGM_UPDATE_UI_FWK_DIRTYNODES",
-                    HOS::HiviewDFX::HiSysEvent::EventType::STATISTIC, "UI_FWK_DIRTYNODENAME", uiFwkDirtyNodeName);
+                HiSysEventWrite(OHOS::HiviewDFX::HiSysEvent::Domain::GRAPHIC, "HGM_VOTER_INFO,
+                    HOS::HiviewDFX::HiSysEvent::EventType::STATISTIC, "MSG", uiFwkDirtyNodeName);
                 idleDetector_.UpdateSurfaceTime(uiFwkDirtyNodeName, timestamp, pid, UIFWKType::FROM_UNKNOWN);
             }
         }
