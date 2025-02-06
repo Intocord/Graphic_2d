@@ -272,8 +272,8 @@ HWTEST_F(HgmFrameRateMgrTest, MultiThread001, Function | SmallTest | Level1)
     std::string pkg1 = "com.ss.hm.ugc.aweme:1001:10067";
     std::string pkg2 = "com.wedobest.fivechess.harm:1002:10110";
     std::vector<std::string> xmlContents;
-    xmlContents.push_back(R"(<Params name='refreshRate_strategy_config'>
-        <Strategy name= '8' min='60' max='90' dynamicMode='1'>)");
+    xmlContents.push_back(R"(<Params name="refreshRate_strategy_config">
+        <Strategy name= "8" min="60" max="90" dynamicMode="1">)");
 
     HgmFrameRateManager frameRateMgr;
     auto vsyncGenerator = CreateVSyncGenerator();
