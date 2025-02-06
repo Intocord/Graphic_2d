@@ -19,11 +19,11 @@ module_output_path = "graphic_2d/rosen_engine/render_service/feature"
 group("unittest") {
   testonly = true
   deps = [
-    ":RenderServiceFeatureTest",
     ":RSSurfaceCaptureParallelTaskTest",
     ":RSSurfaceCaptureTaskTest",
     ":RSUiCaptureTaskParallelTest",
     ":RSUniUiCaptureTest",
+    ":RenderServiceFeatureTest",
   ]
 }
 
