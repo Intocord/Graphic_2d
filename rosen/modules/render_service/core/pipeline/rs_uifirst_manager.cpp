@@ -23,8 +23,8 @@
 #include "drawable/rs_surface_render_node_drawable.h"
 #include "params/rs_display_render_params.h"
 #include "pipeline/parallel_render/rs_sub_thread_manager.h"
+#include "pipeline/render_thread/rs_uni_render_util.h"
 #include "pipeline/rs_canvas_render_node.h"
-#include "pipeline/rs_uni_render_util.h"
 #include "pipeline/rs_main_thread.h"
 #include "platform/common/rs_log.h"
 
@@ -157,30 +157,46 @@ void RSUifirstManager::MergeOldDirty(NodeId id)
     }
     if (node->IsAppWindow() &&
         !RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(node->GetParent().lock())) {
-        MergeOldDirtyToDrawable(node);
+        auto& curDirtyManager = node->GetDirtyManagerForUifirst();
+        if (curDirtyManager) {
+            curDirtyManager->SetUifirstFrameDirtyRect(node->GetOldDirty());
+        }
         return;
     }
     for (auto& child : * node-> GetSortedChildren()) {
         auto surfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(child);
+        auto& curDirtyManager = node->GetDirtyManagerForUifirst();
         if (surfaceNode && surfaceNode->IsAppWindow()) {
-            MergeOldDirtyToDrawable(surfaceNode);
+            if (curDirtyManager) {
+                curDirtyManager->SetUifirstFrameDirtyRect(surfaceNode->GetOldDirty());
+            }
             break;
         }
     }
 }
 
-void RSUifirstManager::MergeOldDirtyToDrawable(std::shared_ptr<RSSurfaceRenderNode> node)
+void RSUifirstManager::MergeOldDirtyToDirtyManager(std::shared_ptr<RSSurfaceRenderNode>& node)
 {
-    auto drawable = node->GetRenderDrawable();
-    if (!drawable) {
+    auto& curDirtyManager = node->GetDirtyManagerForUifirst();
+    if (!curDirtyManager) {
+        RS_LOGE("MergeOldDirtyToDirtyManager curDirtyManager is nullptr");
         return;
     }
-    const auto& oldDirty = node->GetOldDirty();
-    RS_OPTIONAL_TRACE_NAME_FMT("uifirst MergeOldDirty [%d %d %d %d]",
-        oldDirty.left_, oldDirty.top_, oldDirty.width_, oldDirty.height_);
-    auto surfaceDrawable = std::static_pointer_cast<DrawableV2::RSSurfaceRenderNodeDrawable>(drawable);
-    if (auto dirtyManager = surfaceDrawable->GetSyncDirtyManager()) {
-        dirtyManager->MergeDirtyRect(oldDirty);
+    auto curDirtyRegion = curDirtyManager->GetCurrentFrameDirtyRegion();
+    auto uifirstDirtyRegion = curDirtyManager->GetUifirstFrameDirtyRegion();
+    curDirtyManager->MergeDirtyRect(uifirstDirtyRegion);
+    curDirtyManager->SetUifirstFrameDirtyRect(curDirtyRegion);
+    RS_OPTIONAL_TRACE_NAME_FMT("MergeOldDirtyToDirtyManager %" PRIu64","
+        " curDirtyRegion[%d %d %d %d], uifirstDirtyRegion[%d %d %d %d]",
+        node->GetId(), curDirtyRegion.left_, curDirtyRegion.top_, curDirtyRegion.width_, curDirtyRegion.height_,
+        uifirstDirtyRegion.left_, uifirstDirtyRegion.top_, uifirstDirtyRegion.width_, uifirstDirtyRegion.height_);
+    RS_LOGD("MergeOldDirtyToDirtyManager %{public}" PRIu64","
+        " curDirtyRegion[%{public}d %{public}d %{public}d %{public}d],"
+        " uifirstDirtyRegion[%{public}d %{public}d %{public}d %{public}d]",
+        node->GetId(), curDirtyRegion.left_, curDirtyRegion.top_, curDirtyRegion.width_, curDirtyRegion.height_,
+        uifirstDirtyRegion.left_, uifirstDirtyRegion.top_, uifirstDirtyRegion.width_, uifirstDirtyRegion.height_);
+    if (!uifirstDirtyRegion.IsEmpty()) {
+        node->AddToPendingSyncList();
     }
 }
 
@@ -397,7 +413,10 @@ bool RSUifirstManager::CurSurfaceHasVisibleDirtyRegion(const std::shared_ptr<RSS
         RS_TRACE_NAME_FMT("node id:%" PRIu64" surfaceDirtyManager is nullptr", node->GetId());
         return true;
     }
-    auto surfaceDirtyRect = surfaceDirtyManager->GetCurrentFrameDirtyRegion();
+    auto surfaceDirtyRect = surfaceDirtyManager->GetUifirstFrameDirtyRegion();
+    RS_TRACE_NAME_FMT("uifirstFrameDirtyRegion %" PRIu64", surfaceDirtyRegion[%d %d %d %d]",
+        surfaceDrawable->GetId(),
+        surfaceDirtyRect.left_, surfaceDirtyRect.top_, surfaceDirtyRect.width_, surfaceDirtyRect.height_);
     Occlusion::Region surfaceDirtyRegion { { surfaceDirtyRect.left_, surfaceDirtyRect.top_,
         surfaceDirtyRect.GetRight(), surfaceDirtyRect.GetBottom() } };
     Occlusion::Region surfaceVisibleDirtyRegion = surfaceDirtyRegion.And(visibleRegion);
@@ -427,6 +446,9 @@ bool RSUifirstManager::CheckVisibleDirtyRegionIsEmpty(const std::shared_ptr<RSSu
     std::vector<std::pair<NodeId, std::weak_ptr<RSSurfaceRenderNode>>> allSubSurfaceNodes;
     node->GetAllSubSurfaceNodes(allSubSurfaceNodes);
     for (auto& [id, subSurfaceNode] : allSubSurfaceNodes) {
+        if (hasSurfaceVisibleDirtyRegion) {
+            break;
+        }
         auto subSurfaceNodePtr = subSurfaceNode.lock();
         if (!subSurfaceNodePtr) {
             continue;
@@ -1305,8 +1327,8 @@ bool RSUifirstManager::IsNonFocusWindowCache(RSSurfaceRenderNode& node, bool ani
 
 bool RSUifirstManager::ForceUpdateUifirstNodes(RSSurfaceRenderNode& node)
 {
-    if (!isUiFirstOn_ || !node.GetUifirstSupportFlag() || node.GetHasProtectedLayer() ||
-        node.GetUIFirstSwitch() == RSUIFirstSwitch::FORCE_DISABLE) {
+    if (!isUiFirstOn_ || !node.GetUifirstSupportFlag() || node.GetUIFirstSwitch() == RSUIFirstSwitch::FORCE_DISABLE ||
+        !node.GetSpecialLayerMgr().Find(SpecialLayerType::HAS_PROTECTED)) {
         UifirstStateChange(node, MultiThreadCacheType::NONE);
         if (!node.isUifirstNode_) {
             node.isUifirstDelay_++;
@@ -1333,7 +1355,7 @@ void RSUifirstManager::UpdateUifirstNodes(RSSurfaceRenderNode& node, bool ancest
     RS_TRACE_NAME_FMT("UpdateUifirstNodes: Id[%llu] name[%s] FLId[%llu] Ani[%d] Support[%d] isUiFirstOn[%d],"
         " isForceFlag:[%d], hasProtectedLayer:[%d] switch:[%d]", node.GetId(), node.GetName().c_str(),
         node.GetFirstLevelNodeId(), ancestorNodeHasAnimation, node.GetUifirstSupportFlag(), isUiFirstOn_,
-        node.isForceFlag_, node.GetHasProtectedLayer(), node.GetUIFirstSwitch());
+        node.isForceFlag_, node.GetSpecialLayerMgr().Find(SpecialLayerType::HAS_PROTECTED), node.GetUIFirstSwitch());
     if (ForceUpdateUifirstNodes(node)) {
         return;
     }

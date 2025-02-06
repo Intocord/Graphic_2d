@@ -63,9 +63,9 @@ public:
     virtual RectI GetActiveRect() const = 0;
     virtual bool IsEnable() const = 0;
     virtual bool IsVirtual() const = 0;
-    virtual void SetActiveMode(uint32_t modeId) = 0;
+    virtual int32_t SetActiveMode(uint32_t modeId) = 0;
     virtual uint32_t SetScreenActiveRect(const GraphicIRect& activeRect) = 0;
-    virtual void SetResolution(uint32_t width, uint32_t height) = 0;
+    virtual int32_t SetResolution(uint32_t width, uint32_t height) = 0;
     virtual void SetRogResolution(uint32_t width, uint32_t height) = 0;
     virtual void SetPowerStatus(uint32_t powerStatus) = 0;
     virtual std::optional<GraphicDisplayModeInfo> GetActiveMode() const = 0;
@@ -137,6 +137,8 @@ public:
     virtual Rect GetMainScreenVisibleRect() const = 0;
     virtual void SetHasProtectedLayer(bool hasProtectedLayer) = 0;
     virtual bool GetHasProtectedLayer() = 0;
+    virtual bool GetVisibleRectSupportRotation() const = 0;
+    virtual void SetVisibleRectSupportRotation(bool supportRotation) = 0;
 };
 
 namespace impl {
@@ -170,9 +172,9 @@ public:
     RectI GetActiveRect() const override;
     bool IsEnable() const override;
     bool IsVirtual() const override;
-    void SetActiveMode(uint32_t modeId) override;
+    int32_t SetActiveMode(uint32_t modeId) override;
     uint32_t SetScreenActiveRect(const GraphicIRect& activeRect) override;
-    void SetResolution(uint32_t width, uint32_t height) override;
+    int32_t SetResolution(uint32_t width, uint32_t height) override;
     void SetRogResolution(uint32_t width, uint32_t height) override;
     void SetPowerStatus(uint32_t powerStatus) override;
     std::optional<GraphicDisplayModeInfo> GetActiveMode() const override;
@@ -244,6 +246,8 @@ public:
     Rect GetMainScreenVisibleRect() const override;
     void SetHasProtectedLayer(bool hasProtectedLayer) override;
     bool GetHasProtectedLayer() override;
+    bool GetVisibleRectSupportRotation() const override;
+    void SetVisibleRectSupportRotation(bool supportRotation) override;
 
 private:
     // create hdiScreen and get some information from drivers.
@@ -324,6 +328,7 @@ private:
     std::atomic<bool> skipWindow_ = false;
     bool isHardCursorSupport_ = false;
     mutable std::mutex skipFrameMutex_;
+    bool isSupportRotation_ = false;
     bool hasProtectedLayer_ = false;
 };
 } // namespace impl

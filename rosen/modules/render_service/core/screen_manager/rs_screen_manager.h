@@ -88,12 +88,13 @@ public:
 
     virtual std::shared_ptr<Media::PixelMap> GetScreenSecurityMask(ScreenId id) const = 0;
 
-    virtual int32_t SetMirrorScreenVisibleRect(ScreenId id, const Rect& mainScreenRect) = 0;
+    virtual int32_t SetMirrorScreenVisibleRect(ScreenId id, const Rect& mainScreenRect,
+        bool supportRotation = false) = 0;
 
     virtual Rect GetMirrorScreenVisibleRect(ScreenId id) const = 0;
 
     virtual int32_t SetCastScreenEnableSkipWindow(ScreenId id, bool enable) = 0;
-    
+
     virtual const std::unordered_set<uint64_t> GetVirtualScreenBlackList(ScreenId id) const = 0;
 
     virtual int32_t SetVirtualScreenSurface(ScreenId id, sptr<Surface> surface) = 0;
@@ -102,7 +103,7 @@ public:
 
     virtual void RemoveVirtualScreen(ScreenId id) = 0;
 
-    virtual void SetScreenActiveMode(ScreenId id, uint32_t modeId) = 0;
+    virtual int32_t SetScreenActiveMode(ScreenId id, uint32_t modeId) = 0;
 
     virtual uint32_t SetScreenActiveRect(ScreenId id, const GraphicIRect& activeRect) = 0;
 
@@ -232,7 +233,7 @@ public:
     virtual bool IsScreenPowerOff(ScreenId id) const = 0;
 
     virtual void DisablePowerOffRenderControl(ScreenId id) = 0;
-    
+
     virtual int GetDisableRenderControlScreensCount() const = 0;
 
 #ifdef USE_VIDEO_PROCESSING_ENGINE
@@ -256,6 +257,8 @@ public:
     virtual bool GetDisplayPropertyForHardCursor(uint32_t screenId) = 0;
 
     virtual bool IsScreenPoweringOn() const = 0;
+
+    virtual bool IsVisibleRectSupportRotation(ScreenId id) const = 0;
 
     virtual void SetScreenHasProtectedLayer(ScreenId id, bool hasProtectedLayer) = 0;
 
@@ -319,16 +322,16 @@ public:
 
     const std::vector<uint64_t> GetVirtualScreenSecurityExemptionList(ScreenId id) const override;
 
-    int32_t SetScreenSecurityMask(ScreenId id, std::shared_ptr<Media::PixelMap> securityMask) override;
-        
-    std::shared_ptr<Media::PixelMap> GetScreenSecurityMask(ScreenId id) const override;
+    int32_t SetMirrorScreenVisibleRect(ScreenId id, const Rect& mainScreenRect, bool supportRotation = false) override;
 
-    int32_t SetMirrorScreenVisibleRect(ScreenId id, const Rect& mainScreenRect) override;
+    int32_t SetScreenSecurityMask(ScreenId id, std::shared_ptr<Media::PixelMap> securityMask) override;
+
+    std::shared_ptr<Media::PixelMap> GetScreenSecurityMask(ScreenId id) const override;
 
     Rect GetMirrorScreenVisibleRect(ScreenId id) const override;
 
     int32_t SetCastScreenEnableSkipWindow(ScreenId id, bool enable) override;
-    
+
     const std::unordered_set<uint64_t> GetVirtualScreenBlackList(ScreenId id) const override;
 
     int32_t SetVirtualScreenSurface(ScreenId id, sptr<Surface> surface) override;
@@ -337,7 +340,7 @@ public:
 
     void RemoveVirtualScreen(ScreenId id) override;
 
-    void SetScreenActiveMode(ScreenId id, uint32_t modeId) override;
+    int32_t SetScreenActiveMode(ScreenId id, uint32_t modeId) override;
 
     uint32_t SetScreenActiveRect(ScreenId id, const GraphicIRect& activeRect) override;
 
@@ -507,6 +510,8 @@ public:
     }
 
     void SetScreenHasProtectedLayer(ScreenId id, bool hasProtectedLayer) override;
+
+    bool IsVisibleRectSupportRotation(ScreenId id) const override;
 
     void SetScreenSwitchStatus(bool flag) override;
 
