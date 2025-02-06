@@ -919,6 +919,8 @@ void RSRenderNode::DumpTree(int32_t depth, std::string& out) const
     if (HasSubSurface()) {
         out += ", subSurfaceCnt: " + std::to_string(subSurfaceCnt_);
     }
+
+#if defined(ROSEN_OHOS)
     if (RSSystemProperties::GetDumpRsTreeDetailEnabled()) {
         out += ", PrepareSeq: " + std::to_string(curFrameInfoDetail_.curFramePrepareSeqNum);
         out += ", PostPrepareSeq: " + std::to_string(curFrameInfoDetail_.curFramePostPrepareSeqNum);
@@ -926,6 +928,8 @@ void RSRenderNode::DumpTree(int32_t depth, std::string& out) const
         out += ", IsSubTreeSkipped: " + std::to_string(curFrameInfoDetail_.curFrameSubTreeSkipped);
         out += ", ReverseChildren: " + std::to_string(curFrameInfoDetail_.curFrameReverseChildren);
     }
+#endif
+    
     DumpSubClassNode(out);
     out += ", Properties: " + GetRenderProperties().Dump();
     if (GetBootAnimation()) {
