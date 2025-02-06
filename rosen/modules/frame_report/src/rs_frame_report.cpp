@@ -151,7 +151,7 @@ void RsFrameReport::SetFrameParam(int requestId, int load, int schedFrameNum, in
 
 void RsFrameReport::RenderStart(uint64_t timestamp)
 {
-    std::unordered_map<std::string, std::string> paload = {};
+    std::unordered_map<std::string, std::string> payload = {};
     payload["vsyncTime"] = std::to_string(timestamp);
     ReportSchedEvent(FrameSchedEvent::RS_RENDER_START, payload);
 }
@@ -187,7 +187,7 @@ void RsFrameReport::ReportBufferCount(int count)
         return;
     }
     bufferCount_ = count;
-    std::unordered_map<std::string, std::string> paload = {};
+    std::unordered_map<std::string, std::string> payload = {};
     payload["bufferCount"] = std::to_string(count);
     ReportSchedEvent(FrameSchedEvent::RS_BUFFER_COUNT, payload);
 }
@@ -198,14 +198,14 @@ void RsFrameReport::ReportHardwareInfo(int tid)
         return;
     }
     hardwareTid_ = tid;
-    std::unordered_map<std::string, std::string> paload = {};
+    std::unordered_map<std::string, std::string> payload = {};
     payload["hardwareTid"] = std::to_string(tid);
     ReportSchedEvent(FrameSchedEvent::RS_HARDWARE_INFO, payload);
 }
 
 void RsFrameReport::ReportFrameDeadline(int deadline)
 {
-    std::unordered_map<std::string, std::string> paload = {};
+    std::unordered_map<std::string, std::string> payload = {};
     payload["rsFrameDeadline"] = std::to_string(deadline);
     ReportSchedEvent(FrameSchedEvent::RS_FRAME_DEADLINE, payload);
 }
