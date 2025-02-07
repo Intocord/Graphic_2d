@@ -29,17 +29,17 @@ namespace Rosen {
 
 class RSITransactionCallback : public IRemoteBroker {
 public:
-    DECLARE_INTERFACE_DESCRIPTOR(u"ohos.rosen.TransactionListener");
+    DECLARE_INTERFACE_DESCRIPTOR(u"ohos.rosen.TransactionCallback");
 
     RSISurfaceBufferCallback() = default;
     virtual ~RSISurfaceBufferCallback() noexcept = default;
 
-    virtual GSError OnCompleted(uint32_t bufferSeqNum, int32_t releaseFence) = 0;
+    virtual GSError OnCompleted(uint32_t bufferSeqNum, sptr<SyncFence> releaseFence) = 0;
     virtual GSError CleanCache(bool isCleanAll) = 0;
     virtual GSError GoBackground() = 0;
 };
 
-using OnCompletedCallback = std::function<GSError(uint32_t bufferSeqNum, int32_t releaseFence)>;
+using OnCompletedCallback = std::function<GSError(uint32_t bufferSeqNum, sptr<SyncFence> releaseFence)>;
 using CleanCacheCallback = std::function<GSError(bool isCleanAll)>;
 using GoBackgroundCallback = std::function<GSError()>;
 using RegisterTransactionListenerCallback = std::function<GSError(sptr<IBufferConsumerListener> transactionListener)>;
@@ -55,7 +55,7 @@ public:
     RSDefaultTransactionCallback(TransactionCallbackFuncs funcs);
     ~RSDefaultTransactionCallback() noexcept override = default;
 
-    GSError OnCompleted(uint32_t bufferSeqNum, int32_t releaseFence) override;
+    GSError OnCompleted(uint32_t bufferSeqNum, sptr<SyncFence> releaseFence) override;
     GSError CleanCache(bool isCleanAll) override;
     GSError GoBackground() override;
     sptr<IRemoteObject> AsObject() override;

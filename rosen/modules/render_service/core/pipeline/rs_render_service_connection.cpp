@@ -399,30 +399,21 @@ bool RSRenderServiceConnection::CreateNode(const RSSurfaceRenderNodeConfig& conf
     return true;
 }
 
-sptr<Surface> RSRenderServiceConnection::CreateNodeAndSurface(const RSSurfaceRenderNodeConfig& config)
+GSError RSRenderServiceConnection::CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config,
+    uint64_t surfaceUniqueId, uint32_t SurfaceQueueSize)
 {
     if (!mainThread_) {
-        return nullptr;
+        return GSERROR_INTERNAL;
     }
     std::shared_ptr<RSSurfaceRenderNode> node =
         SurfaceNodeCommandHelper::CreateWithConfigInRS(config, mainThread_->GetContext());
     if (node == nullptr) {
         RS_LOGE("RSRenderService::CreateNodeAndSurface CreateNode fail");
-        return nullptr;
+        return GSERROR_INTERNAL;
     }
-    sptr<IConsumerSurface> surface = IConsumerSurface::Create(config.name);
-    if (surface == nullptr) {
-        RS_LOGE("RSRenderService::CreateNodeAndSurface get consumer surface fail");
-        return nullptr;
-    }
-    const std::string& surfaceName = surface->GetName();
-    RS_LOGI("RsDebug RSRenderService::CreateNodeAndSurface node" \
-        "id:%{public}" PRIu64 " name:%{public}s surface id:%{public}" PRIu64 " name:%{public}s",
-        node->GetId(), node->GetName().c_str(),
-        surface->GetUniqueId(), surfaceName.c_str());
-    auto defaultUsage = surface->GetDefaultUsage();
-    surface->SetDefaultUsage(defaultUsage | BUFFER_USAGE_MEM_DMA | BUFFER_USAGE_HW_COMPOSER);
-    node->GetRSSurfaceHandler()->SetConsumer(surface);
+    std::weak_ptr<RSSurfaceRenderNode> surfaceRenderNode(node);
+    sptr<IBufferConsumerListener> listener = new RSRenderServiceListener(surfaceRenderNode);
+    sptr<RSTransactionManager> transactionManager = new RSTransactionManager(config.queueId, config.name, listener);
     RSMainThread* mainThread = mainThread_;
     std::function<void()> registerNode = [node, mainThread]() -> void {
         if (auto preNode = mainThread->GetContext().GetNodeMap().GetRenderNode(node->GetId())) {
@@ -439,16 +430,7 @@ sptr<Surface> RSRenderServiceConnection::CreateNodeAndSurface(const RSSurfaceRen
     } else {
         mainThread_->PostTask(registerNode, REGISTER_NODE, 0, AppExecFwk::EventQueue::Priority::VIP);
     }
-    std::weak_ptr<RSSurfaceRenderNode> surfaceRenderNode(node);
-    sptr<IBufferConsumerListener> listener = new RSRenderServiceListener(surfaceRenderNode);
-    SurfaceError ret = surface->RegisterConsumerListener(listener);
-    if (ret != SURFACE_ERROR_OK) {
-        RS_LOGE("RSRenderService::CreateNodeAndSurface Register Consumer Listener fail");
-        return nullptr;
-    }
-    sptr<IBufferProducer> producer = surface->GetProducer();
-    sptr<Surface> pSurface = Surface::CreateSurfaceAsProducer(producer);
-    return pSurface;
+    return GSERROR_OK;
 }
 
 sptr<IVSyncConnection> RSRenderServiceConnection::CreateVSyncConnection(const std::string& name,

@@ -25,85 +25,73 @@ RSTransactionCallbackProxy::RSSurfaceBufferCallbackProxy(const sptr<IRemoteObjec
 {
 }
 
-void RSTransactionCallbackProxy::OnCompleted(uint32_t bufferSeqNum, int32_t releaseFence)
+GSError RSTransactionCallbackProxy::OnCompleted(uint32_t bufferSeqNum, sptr<SyncFence> releaseFence)
 {
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
     if (!data.WriteInterfaceToken(RSISurfaceBufferCallback::GetDescriptor())) {
         ROSEN_LOGE("RSTransactionCallbackProxy::OnCompleted data.WriteInterfaceToken error");
-        return;
+        return GSERROR_BINDER;
     }
     if (!data.WriteInt32Vector(bufferSeqNum)) {
         ROSEN_LOGE("RSTransactionCallbackProxy::OnCompleted write bufferSeqNum error");
-        return;
+        return GSERROR_BINDER;
     }
-    if (!data.WriteInt32Vector(releaseFence)) {
+    if (!releaseFence->WriteToMessageParcel(data)) {
         ROSEN_LOGE("RSTransactionCallbackProxy::OnCompleted write releaseFence error");
-        return;
+        return GSERROR_BINDER;
     }
     option.SetFlags(MessageOption::TF_ASYNC);
     uint32_t code = static_cast<uint32_t>(RSISurfaceBufferCallbackInterfaceCode::OnCompleted);
-    int32_t err = Remote()->SendRequest(code, data, reply, option);
-    if (err != NO_ERROR) {
+    int32_t error = Remote()->SendRequest(code, data, reply, option);
+    if (error != NO_ERROR) {
         ROSEN_LOGE("RSTransactionCallbackProxy::OnCompleted Remote()->SendRequest() error");
+        return error;
     }
+    return GSERROR_OK;
 }
 
-void RSTransactionCallbackProxy::CleanCache(bool isCleanAll)
+GSError RSTransactionCallbackProxy::CleanCache(bool isCleanAll)
 {
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
     if (!data.WriteInterfaceToken(RSISurfaceBufferCallback::GetDescriptor())) {
         ROSEN_LOGE("RSTransactionCallbackProxy::CleanCache data.WriteInterfaceToken error");
-        return;
+        return GSERROR_BINDER;
     }
     if (!data.WriteInt32Vector(isCleanAll)) {
         ROSEN_LOGE("RSTransactionCallbackProxy::CleanCache write bufferSeqNum error");
-        return;
+        return GSERROR_BINDER;
     }
     option.SetFlags(MessageOption::TF_ASYNC);
     uint32_t code = static_cast<uint32_t>(RSISurfaceBufferCallbackInterfaceCode::CLEAN_CACHE);
-    int32_t err = Remote()->SendRequest(code, data, reply, option);
-    if (err != NO_ERROR) {
+    int32_t error = Remote()->SendRequest(code, data, reply, option);
+    if (error != NO_ERROR) {
         ROSEN_LOGE("RSTransactionCallbackProxy::CleanCache Remote()->SendRequest() error");
+        return error;
     }
+    return GSERROR_OK;
 }
 
-void RSTransactionCallbackProxy::GoBackground()
+GSError RSTransactionCallbackProxy::GoBackground()
 {
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
     if (!data.WriteInterfaceToken(RSISurfaceBufferCallback::GetDescriptor())) {
         ROSEN_LOGE("RSTransactionCallbackProxy::GoBackground data.WriteInterfaceToken error");
-        return;
+        return GSERROR_BINDER;
     }
     option.SetFlags(MessageOption::TF_ASYNC);
     uint32_t code = static_cast<uint32_t>(RSISurfaceBufferCallbackInterfaceCode::GO_BACKGROUND);
-    int32_t err = Remote()->SendRequest(code, data, reply, option);
-    if (err != NO_ERROR) {
+    int32_t error = Remote()->SendRequest(code, data, reply, option);
+    if (error != NO_ERROR) {
         ROSEN_LOGE("RSTransactionCallbackProxy::GoBackground Remote()->SendRequest() error");
+        return error;
     }
-}
-
-void RSTransactionCallbackProxy::RegisterTransactionListener(
-        sptr<RSITransactionListenerCallback> transactionListenerCallback)
-{
-    MessageParcel data;
-    MessageParcel reply;
-    MessageOption option;
-    if (!data.WriteRemoteObject(transactionListenerCallback->AsObject())) {
-        ROSEN_LOGE("RSTransactionCallbackProxy::RegisterTransactionListener: write RemoteObject val err.");
-        return;
-    }
-    option.SetFlags(MessageOption::TF_ASYNC);
-    uint32_t code = static_cast<uint32_t>(RSITransactionCallbackInterfaceCode::REGISTER_TRANSACTION_LISTENER);
-    int32_t err = Remote()->SendRequest(code, data, reply, option);
-    if (err != NO_ERROR) {
-        ROSEN_LOGE("RSTransactionCallbackProxy::RegisterTransactionListener Remote()->SendRequest() error");
-    }
+    return GSERROR_OK;
 }
 } // namespace Rosen
 } // namespace OHOS

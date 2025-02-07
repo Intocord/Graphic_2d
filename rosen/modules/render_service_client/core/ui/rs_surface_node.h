@@ -158,6 +158,16 @@ public:
     // the self-drawing node use hardware composer in some condition,
     // such as transparent background.
     void SetHardwareEnableHint(bool enable);
+    
+    void SetConsumerSurface(sptr<IConsumerSurface> consumerSurface)
+    {
+        consumerSurface_ = consumerSurface;
+    }
+
+    sptr<IConsumerSurface> GetConsumerSurface() const
+    {
+        return consumerSurface_;
+    } 
 protected:
     bool NeedForcedSendToRemote() const override;
     RSSurfaceNode(const RSSurfaceNodeConfig& config, bool isRenderServiceNode);
@@ -180,6 +190,7 @@ private:
     void SetIsTextureExportNode(bool isTextureExportNode);
     std::pair<std::string, std::string> SplitSurfaceNodeName(std::string surfaceNodeName);
     std::shared_ptr<RSSurface> surface_;
+    sptr<IConsumerSurface> consumerSurface_;
     std::string name_;
     std::string bundleName_;
     mutable std::mutex mutex_;

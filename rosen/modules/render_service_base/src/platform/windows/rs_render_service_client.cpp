@@ -682,5 +682,25 @@ bool RSRenderServiceClient::UnregisterSurfaceBufferCallback(pid_t pid, uint64_t 
 void RSRenderServiceClient::SetLayerTop(const std::string &nodeIdStr, bool isTop)
 {
 }
+
+void QueueTransaction(NodeId id,sptr<RSTransaction> transaction)
+{
+}
+
+void OnTunnelHandleChange(NodeId id)
+{
+}
+
+void OnGoBackground(NodeId id)
+{
+}
+
+void OnCleanCache(NodeId id)
+{
+}
+
+void OnTransformChange(NodeId id)
+{
+}
 } // namespace Rosen
 } // namespace OHOS

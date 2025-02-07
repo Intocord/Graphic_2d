@@ -231,6 +231,9 @@ public:
 
     int32_t GetAvailableBufferCount() const
     {
+        if (transactionManager != nullptr) {
+            return pendingTransactionQueue_.size();
+        }
         return bufferAvailableCount_;
     }
 

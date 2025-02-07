@@ -132,7 +132,7 @@ void HdiOutput::SetLayerInfo(const std::vector<LayerInfoPtr> &layerInfos)
             HLOGE("current layerInfo is null");
             continue;
         }
-        if (layerInfo->GetSurface() == nullptr) {
+        if (layerInfo->GetTransactionManager() == nullptr) {
             if (layerInfo->GetCompositionType() ==
                 GraphicCompositionType::GRAPHIC_COMPOSITION_SOLID_COLOR) {
                 CreateLayerLocked(SOLID_SURFACE_COUNT++, layerInfo);
@@ -140,7 +140,7 @@ void HdiOutput::SetLayerInfo(const std::vector<LayerInfoPtr> &layerInfos)
             continue;
         }
 
-        uint64_t surfaceId = layerInfo->GetSurface()->GetUniqueId();
+        uint64_t surfaceId = layerInfo->GetTransactionManager()->GetUniqueId();
         auto iter = surfaceIdMap_.find(surfaceId);
         if (iter != surfaceIdMap_.end()) {
             const LayerPtr &layer = iter->second;
@@ -205,7 +205,7 @@ int32_t HdiOutput::CreateLayerLocked(uint64_t surfaceId, const LayerInfoPtr &lay
         return GRAPHIC_DISPLAY_FAILURE;
     }
 
-    if (layerInfo->GetSurface() == nullptr && layerInfo->GetCompositionType() !=
+    if (layerInfo->GetTransactionManager() == nullptr && layerInfo->GetCompositionType() !=
         GRAPHIC_COMPOSITION_SOLID_COLOR) {
         HLOGE("CreateLayerLocked failed because the surface is null");
         return GRAPHIC_DISPLAY_FAILURE;
@@ -414,12 +414,12 @@ bool HdiOutput::CheckIfDoArsrPre(const LayerInfoPtr &layerInfo)
         "SceneViewer Model totemweather0",
     };
 
-    if (layerInfo == nullptr || layerInfo->GetSurface() == nullptr || layerInfo->GetBuffer() == nullptr) {
+    if (layerInfo == nullptr || layerInfo->GetTransactionManager() == nullptr || layerInfo->GetBuffer() == nullptr) {
         return false;
     }
 
     if (((yuvFormats.count(static_cast<GraphicPixelFormat>(layerInfo->GetBuffer()->GetFormat())) > 0) ||
-        (videoLayers.count(layerInfo->GetSurface()->GetName()) > 0)) && layerInfo->GetLayerArsr()) {
+        (videoLayers.count(layerInfo->GetTransactionManager()->GetName()) > 0)) && layerInfo->GetLayerArsr()) {
         return true;
     }
 
@@ -431,7 +431,7 @@ bool HdiOutput::CheckIfDoArsrPreForVm(const LayerInfoPtr &layerInfo)
     char sep = ';';
     std::unordered_set<std::string> vmLayers;
     SplitString(vmArsrWhiteList_, vmLayers, sep);
-    if (layerInfo->GetSurface() != nullptr && vmLayers.count(layerInfo->GetSurface()->GetName()) > 0) {
+    if (layerInfo->GetTransactionManager() != nullptr && vmLayers.count(layerInfo->GetTransactionManager()->GetName()) > 0) {
         return true;
     }
     return false;
@@ -588,7 +588,7 @@ int32_t HdiOutput::ReleaseFramebuffer(const sptr<SyncFence>& releaseFence)
 void HdiOutput::ReleaseSurfaceBuffer(sptr<SyncFence>& releaseFence)
 {
     auto releaseBuffer = [](sptr<SurfaceBuffer> buffer, sptr<SyncFence> releaseFence,
-        sptr<IConsumerSurface> cSurface) -> void {
+        sptr<RSTransactionManager> transactionManager) -> void {
         if (cSurface == nullptr) {
             HLOGE("HdiOutput:: ReleaseBuffer failed, no consumer!");
             return;
@@ -597,7 +597,7 @@ void HdiOutput::ReleaseSurfaceBuffer(sptr<SyncFence>& releaseFence)
             return;
         }
         RS_TRACE_NAME("HdiOutput::ReleaseBuffer");
-        auto ret = cSurface->ReleaseBuffer(buffer, releaseFence);
+        auto ret = transactionManager->OnCompleted(buffer, releaseFence);
         if (ret == OHOS::SURFACE_ERROR_OK) {
             // reset prevBuffer if we release it successfully,
             // to avoid releasing the same buffer next frame in some situations.
@@ -611,21 +611,21 @@ void HdiOutput::ReleaseSurfaceBuffer(sptr<SyncFence>& releaseFence)
         // This situation may happen when killing composer_host
         for (const auto& [id, layer] : layerIdMap_) {
             if (layer == nullptr || layer->GetLayerInfo() == nullptr ||
-                layer->GetLayerInfo()->GetSurface() == nullptr) {
+                layer->GetLayerInfo()->GetTransactionManager() == nullptr) {
                 HLOGW("HdiOutput::ReleaseLayers: layer or layerInfo or layer's cSurface is nullptr");
                 continue;
             }
             auto preBuffer = layer->GetLayerInfo()->GetPreBuffer();
-            auto consumer = layer->GetLayerInfo()->GetSurface();
-            releaseBuffer(preBuffer, SyncFence::InvalidFence(), consumer);
+            auto transactionManager = layer->GetLayerInfo()->GetTransactionManager();
+            releaseBuffer(preBuffer, SyncFence::InvalidFence(), transactionManager);
         }
         HLOGD("HdiOutput::ReleaseLayers: no layer needs to release");
     }
     for (const auto& [layer, fence] : layersReleaseFence) {
         if (layer != nullptr) {
             auto preBuffer = layer->GetPreBuffer();
-            auto consumer = layer->GetSurface();
-            releaseBuffer(preBuffer, fence, consumer);
+            auto transactionManager = layer->GetTransactionManager();
+            releaseBuffer(preBuffer, fence, transactionManager);
             if (layer->GetUniRenderFlag()) {
                 releaseFence = fence;
             }
@@ -635,28 +635,28 @@ void HdiOutput::ReleaseSurfaceBuffer(sptr<SyncFence>& releaseFence)
 
 void HdiOutput::ReleaseLayers(sptr<SyncFence>& releaseFence)
 {
-    auto layerPresentTimestamp = [](const LayerInfoPtr& layer, const sptr<IConsumerSurface>& cSurface) -> void {
-        if (!layer->IsSupportedPresentTimestamp()) {
-            return;
-        }
-        const auto& buffer = layer->GetBuffer();
-        if (buffer == nullptr) {
-            return;
-        }
-        if (cSurface->SetPresentTimestamp(buffer->GetSeqNum(), layer->GetPresentTimestamp()) != GSERROR_OK) {
-            HLOGD("LayerPresentTimestamp: SetPresentTimestamp failed");
-        }
-    };
+    // auto layerPresentTimestamp = [](const LayerInfoPtr& layer, const sptr<IConsumerSurface>& cSurface) -> void {
+    //     if (!layer->IsSupportedPresentTimestamp()) {
+    //         return;
+    //     }
+    //     const auto& buffer = layer->GetBuffer();
+    //     if (buffer == nullptr) {
+    //         return;
+    //     }
+    //     if (cSurface->SetPresentTimestamp(buffer->GetSeqNum(), layer->GetPresentTimestamp()) != GSERROR_OK) {
+    //         HLOGD("LayerPresentTimestamp: SetPresentTimestamp failed");
+    //     }
+    // };
 
     // get present timestamp from and set present timestamp to cSurface
     std::unique_lock<std::mutex> lock(mutex_);
-    for (const auto& [id, layer] : layerIdMap_) {
-        if (layer == nullptr || layer->GetLayerInfo() == nullptr || layer->GetLayerInfo()->GetSurface() == nullptr) {
-            HLOGW("HdiOutput::ReleaseLayers: layer or layerInfo or layer's cSurface is nullptr");
-            continue;
-        }
-        layerPresentTimestamp(layer->GetLayerInfo(), layer->GetLayerInfo()->GetSurface());
-    }
+    // for (const auto& [id, layer] : layerIdMap_) {
+    //     if (layer == nullptr || layer->GetLayerInfo() == nullptr || layer->GetLayerInfo()->GetSurface() == nullptr) {
+    //         HLOGW("HdiOutput::ReleaseLayers: layer or layerInfo or layer's cSurface is nullptr");
+    //         continue;
+    //     }
+    //     layerPresentTimestamp(layer->GetLayerInfo(), layer->GetLayerInfo()->GetSurface());
+    // }
     ReleaseSurfaceBuffer(releaseFence);
 }
 

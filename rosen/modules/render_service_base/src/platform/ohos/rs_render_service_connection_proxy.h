@@ -316,11 +316,11 @@ public:
 
     void UnregisterSurfaceBufferCallback(pid_t pid, uint64_t uid) override;
 
-    void QueueTransaction(NodeId id,sptr<RSTransaction> transaction) override;
-    void OnTunnelHandleChange(NodeId id) override;
-    void OnGoBackground(NodeId id) override;
-    void OnCleanCache(NodeId id) override;
-    void OnTransformChange(NodeId id) override;
+    uint32_t QueueTransaction(NodeId id,sptr<RSTransaction> transaction) override;
+    uint32_t OnTunnelHandleChange(NodeId id) override;
+    uint32_t OnGoBackground(NodeId id) override;
+    uint32_t OnCleanCache(NodeId id) override;
+    uint32_t OnTransformChange(NodeId id) override;
 
 private:
     bool FillParcelWithTransactionData(

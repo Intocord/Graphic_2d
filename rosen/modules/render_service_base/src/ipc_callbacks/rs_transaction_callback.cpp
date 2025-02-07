@@ -26,7 +26,7 @@ RSDefaultTransactionCallback::RSDefaultTransactionCallback(TransactionCallbackFu
 {
 }
 
-GSError RSDefaultTransactionCallback::OnCompleted(int32_t bufferSeqNum, int32_t syncFence)
+GSError RSDefaultTransactionCallback::OnCompleted(int32_t bufferSeqNum, sptr<SyncFence> syncFence)
 {
     if (onCompletedCallback_) {
         return std::invoke(onCompletedCallback_, bufferSeqNum, syncFence);

@@ -3652,6 +3652,129 @@ void RSRenderServiceConnectionProxy::SetLayerTop(const std::string &nodeIdStr, b
     }
 }
 
+uint32_t RSRenderServiceConnectionProxy::QueueTransaction(NodeId id,sptr<RSTransaction> transaction)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::QueueTransaction: write token err.");
+        return static_cast<uint32_t>(RSInterfaceErrorCode::WRITE_PARCEL_ERROR);
+    }
+    option.SetFlags(MessageOption::TF_ASYNC);
+    if (!data.WriteInt32(id)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::QueueTransaction: write Int32 val err.");
+        return static_cast<uint32_t>(RSInterfaceErrorCode::WRITE_PARCEL_ERROR);
+    }
+    if (!transaction->WriteToMessageParcel(data)) {
+        return static_cast<uint32_t>(RSInterfaceErrorCode::WRITE_PARCEL_ERROR);
+    }
+    uint32_t code = static_cast<uint32_t>(
+        RSIRenderServiceConnectionInterfaceCode::QUEUE_TRANSACTION);
+    int32_t err = SendRequest(code, data, reply, option);
+    if (err != NO_ERROR) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::QueueTransaction: Send Request err.");
+        return error;
+    }
+    return GSERROR_OK;
+}
+
+uint32_t RSRenderServiceConnectionProxy::OnTunnelHandleChange(NodeId id)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::OnTunnelHandleChange: write token err.");
+        return static_cast<uint32_t>(RSInterfaceErrorCode::WRITE_PARCEL_ERROR);
+    }
+    option.SetFlags(MessageOption::TF_ASYNC);
+    if (!data.WriteInt32(id)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::OnTunnelHandleChange: write Int32 val err.");
+        return static_cast<uint32_t>(RSInterfaceErrorCode::WRITE_PARCEL_ERROR);
+    }
+    uint32_t code = static_cast<uint32_t>(
+        RSIRenderServiceConnectionInterfaceCode::ON_TUNNEL_HANDLE_CHANGE);
+    int32_t err = SendRequest(code, data, reply, option);
+    if (err != NO_ERROR) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::OnTunnelHandleChange: Send Request err.");
+        return error;
+    }
+    return GSERROR_OK;
+}
+
+uint32_t RSRenderServiceConnectionProxy::OnGoBackground(NodeId id)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::OnGoBackground: write token err.");
+        return static_cast<uint32_t>(RSInterfaceErrorCode::WRITE_PARCEL_ERROR);
+    }
+    option.SetFlags(MessageOption::TF_ASYNC);
+    if (!data.WriteInt32(id)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::OnGoBackground: write Int32 val err.");
+        return static_cast<uint32_t>(RSInterfaceErrorCode::WRITE_PARCEL_ERROR);
+    }
+    uint32_t code = static_cast<uint32_t>(
+        RSIRenderServiceConnectionInterfaceCode::ON_GO_BACKGROUND);
+    int32_t err = SendRequest(code, data, reply, option);
+    if (err != NO_ERROR) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::OnGoBackground: Send Request err.");
+        return error;
+    }
+    return GSERROR_OK;
+}
+
+uint32_t RSRenderServiceConnectionProxy::OnCleanCache(NodeId id)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::OnCleanCache: write token err.");
+        return static_cast<uint32_t>(RSInterfaceErrorCode::WRITE_PARCEL_ERROR);
+    }
+    option.SetFlags(MessageOption::TF_ASYNC);
+    if (!data.WriteInt32(id)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::OnCleanCache: write Int32 val err.");
+        return static_cast<uint32_t>(RSInterfaceErrorCode::WRITE_PARCEL_ERROR);
+    }
+    uint32_t code = static_cast<uint32_t>(
+        RSIRenderServiceConnectionInterfaceCode::ON_CLEAN_CACHE);
+    int32_t err = SendRequest(code, data, reply, option);
+    if (err != NO_ERROR) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::OnCleanCache: Send Request err.");
+        return error;
+    }
+    return GSERROR_OK;
+}
+
+uint32_t RSRenderServiceConnectionProxy::OnTransformChange(NodeId id)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::OnTransformChange: write token err.");
+        return static_cast<uint32_t>(RSInterfaceErrorCode::WRITE_PARCEL_ERROR);
+    }
+    option.SetFlags(MessageOption::TF_ASYNC);
+    if (!data.WriteInt32(id)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::OnTransformChange: write Int32 val err.");
+        return static_cast<uint32_t>(RSInterfaceErrorCode::WRITE_PARCEL_ERROR);
+    }
+    uint32_t code = static_cast<uint32_t>(
+        RSIRenderServiceConnectionInterfaceCode::ON_TRANSFORM_CHANGE);
+    int32_t err = SendRequest(code, data, reply, option);
+    if (err != NO_ERROR) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::OnTransformChange: Send Request err.");
+        return error;
+    }
+    return GSERROR_OK;
+}
+
 int32_t RSRenderServiceConnectionProxy::SendRequest(uint32_t code, MessageParcel &data,
     MessageParcel &reply, MessageOption &option)
 {

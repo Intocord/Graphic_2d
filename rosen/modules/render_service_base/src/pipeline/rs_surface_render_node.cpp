@@ -139,9 +139,9 @@ RSSurfaceRenderNode::~RSSurfaceRenderNode()
 }
 
 #ifndef ROSEN_CROSS_PLATFORM
-void RSSurfaceRenderNode::SetConsumer(const sptr<IConsumerSurface>& consumer)
+void RSSurfaceRenderNode::SetTransactionManager(const sptr<RSTransactionManager>& transactionManager)
 {
-    GetMutableRSSurfaceHandler()->SetConsumer(consumer);
+    GetMutableRSSurfaceHandler()->SetTransactionManager(transactionManager);
 }
 #endif
 
@@ -307,8 +307,8 @@ void RSSurfaceRenderNode::CollectSurface(const std::shared_ptr<RSBaseRenderNode>
     }
 
 #ifndef ROSEN_CROSS_PLATFORM
-    auto consumer = surfaceHandler_->GetConsumer();
-    if (consumer != nullptr && consumer->GetTunnelHandle() != nullptr) {
+    auto transactionManager = surfaceHandler_->GetTransactionManager();
+    if (transactionManager != nullptr && transactionManager->GetTunnelHandle() != nullptr) {
         return;
     }
 #endif
@@ -349,9 +349,9 @@ void RSSurfaceRenderNode::ClearChildrenCache()
             continue;
         }
 #ifndef ROSEN_CROSS_PLATFORM
-        auto consumer = surfaceNode->GetRSSurfaceHandler()->GetConsumer();
-        if (consumer != nullptr) {
-            consumer->GoBackground();
+        auto transactionManager = surfaceNode->GetRSSurfaceHandler()->GetTransactionManager();
+        if (transactionManager != nullptr) {
+            transactionManager->GoBackground();
         }
 #endif
     }
@@ -540,9 +540,9 @@ void RSSurfaceRenderNode::OnResetParent()
         ClearChildrenCache();
     } else {
 #ifndef ROSEN_CROSS_PLATFORM
-        auto consumer = GetRSSurfaceHandler()->GetConsumer();
-        if (consumer != nullptr && !IsSelfDrawingType() && !IsAbilityComponent()) {
-            consumer->GoBackground();
+        auto transactionManager = GetRSSurfaceHandler()->GetTransactionManager();
+        if (transactionManager != nullptr && !IsSelfDrawingType() && !IsAbilityComponent()) {
+            transactionManager->GoBackground();
         }
 #endif
     }
@@ -1318,11 +1318,11 @@ void RSSurfaceRenderNode::UpdateSurfaceDefaultSize(float width, float height)
     if (!surfaceHandler_) {
         return;
     }
-    auto consumer = surfaceHandler_->GetConsumer();
-    if (!consumer) {
+    auto transactionManager = surfaceHandler_->GetTransactionManager();
+    if (!transactionManager) {
         return;
     }
-    consumer->SetDefaultWidthAndHeight(width, height);
+    transactionManager->SetDefaultWidthAndHeight(width, height);
 #else
 #ifdef USE_SURFACE_TEXTURE
     auto texture = GetSurfaceTexture();
@@ -1341,10 +1341,10 @@ void RSSurfaceRenderNode::UpdateBufferInfo(const sptr<SurfaceBuffer>& buffer, co
     auto surfaceParams = static_cast<RSSurfaceRenderParams*>(stagingRenderParams_.get());
     if (!surfaceParams->IsBufferSynced()) {
         auto curBuffer = surfaceParams->GetBuffer();
-        auto consumer = GetRSSurfaceHandler()->GetConsumer();
-        if (curBuffer && consumer) {
+        auto transactionManager = GetRSSurfaceHandler()->GetTransactionManager();
+        if (curBuffer && transactionManager) {
             auto fence = surfaceParams->GetAcquireFence();
-            consumer->ReleaseBuffer(curBuffer, fence);
+            transactionManager->OnCompleted(curBuffer, fence);
         }
     } else {
         surfaceParams->SetPreBuffer(preBuffer);
@@ -2179,7 +2179,7 @@ void RSSurfaceRenderNode::OnSync()
         surfaceParams->SetNeedSync(true);
     }
 #ifndef ROSEN_CROSS_PLATFORM
-    renderDrawable_->RegisterDeleteBufferListenerOnSync(GetRSSurfaceHandler()->GetConsumer());
+    renderDrawable_->RegisterDeleteBufferListenerOnSync(GetRSSurfaceHandler()->GetTransactionManager());
 #endif
     RSRenderNode::OnSync();
 #endif

@@ -572,6 +572,54 @@ bool RSSurfaceNode::CreateNodeAndSurface(const RSSurfaceRenderNodeConfig& config
     return (surface_ != nullptr);
 }
 
+sptr<Surface> RSSurfaceNode::CreateSurface(const RSSurfaceRenderNodeConfig& config)
+{
+    sptr<IConsumerSurface> consumerSurface = IConsumerSurface::Create(config.name);
+    if (consumerSurface == nullptr) {
+        RS_LOGE("RSSurfaceNode::Create consumer surface fail");
+        return nullptr;
+    }
+
+    const std::string& surfaceName = consumerSurface->GetName();
+    auto defaultUsage = surface->GetDefaultUsage();
+    surface->SetDefaultUsage(defaultUsage | BUFFER_USAGE_MEM_DMA | BUFFER_USAGE_HW_COMPOSER);
+
+    if (ret != SURFACE_ERROR_OK) {
+        RS_LOGE("RSSurfaceNode::CreateNodeAndSurface Register Consumer Listener fail");
+        return false;
+    }
+    sptr<IBufferProducer> producer = surface->GetProducer();
+    sptr<Surface> producerSurface = Surface::CreateSurfaceAsProducer(producer);
+    return producerSurface
+}
+
+bool RSSurfaceNode::CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config, SurfaceId surfaceId)
+{
+    if (surfaceId == 0) {
+        producerSurface = CreateSurface(config);
+        surface_ = std::static_pointer_cast<RSRenderServiceClient>(RSIRenderClient::CreateRenderServiceClient())->
+        CreateNodeAndTransactionManager(config, producerSurface->GetUniqueId(), producerSurface->GetQueueSize());
+    } else {
+#ifndef ROSEN_CROSS_PLATFORM
+        sptr<Surface> surface = SurfaceUtils::GetInstance()->GetSurface(surfaceId);
+        if (surface == nullptr) {
+            ROSEN_LOGE("RSSurfaceNode::CreateNodeAndSurface nodeId is %{public}" PRIu64
+                       " cannot find surface by surfaceId %{public}" PRIu64 "",
+                GetId(), surfaceId);
+            return false;
+        }
+        surface_ = std::static_pointer_cast<RSRenderServiceClient>(
+            RSIRenderClient::CreateRenderServiceClient())->CreateRSSurface(surface);
+        if (surface_ == nullptr) {
+            ROSEN_LOGE(
+                "RSSurfaceNode::CreateNodeAndSurface nodeId is %{public}" PRIu64 " creat RSSurface fail", GetId());
+            return false;
+        }
+#endif
+    }
+    return (surface_ != nullptr);
+}
+
 #ifndef ROSEN_CROSS_PLATFORM
 sptr<OHOS::Surface> RSSurfaceNode::GetSurface() const
 {

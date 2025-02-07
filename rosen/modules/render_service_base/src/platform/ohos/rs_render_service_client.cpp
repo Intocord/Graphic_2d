@@ -137,11 +137,17 @@ std::shared_ptr<RSSurface> RSRenderServiceClient::CreateNodeAndSurface(const RSS
     if (renderService == nullptr) {
         return nullptr;
     }
+
+
+
+
     sptr<Surface> surface = renderService->CreateNodeAndSurface(config);
     if (surface == nullptr) {
         ROSEN_LOGE("RSRenderServiceClient::CreateNodeAndSurface surface is nullptr.");
         return nullptr;
     }
+
+
     return CreateRSSurface(surface);
 }
 
@@ -1806,6 +1812,51 @@ void RSRenderServiceClient::SetLayerTop(const std::string &nodeIdStr, bool isTop
     if (renderService != nullptr) {
         renderService->SetLayerTop(nodeIdStr, isTop);
     }
+}
+
+uint32_t QueueTransaction(NodeId id,sptr<RSTransaction> transaction)
+{
+    auto renderService = RSRenderServiceConnectHub::GetRenderService();
+    if (renderService != nullptr) {
+        return renderService->QueueTransaction(id, transaction);
+    }
+    return static_cast<uint32_t>(RSInterfaceErrorCode::UNKNOWN_ERROR);
+}
+
+uint32_t OnTunnelHandleChange(NodeId id)
+{
+    auto renderService = RSRenderServiceConnectHub::GetRenderService();
+    if (renderService != nullptr) {
+        return renderService->OnTunnelHandleChange(id);
+    }
+    return static_cast<uint32_t>(RSInterfaceErrorCode::UNKNOWN_ERROR);
+}
+
+uint32_t OnGoBackground(NodeId id)
+{
+    auto renderService = RSRenderServiceConnectHub::GetRenderService();
+    if (renderService != nullptr) {
+        return renderService->OnGoBackground(id);
+    }
+    return static_cast<uint32_t>(RSInterfaceErrorCode::UNKNOWN_ERROR);
+}
+
+uint32_t OnCleanCache(NodeId id)
+{
+    auto renderService = RSRenderServiceConnectHub::GetRenderService();
+    if (renderService != nullptr) {
+        return renderService->OnCleanCache(id);
+    }
+    return static_cast<uint32_t>(RSInterfaceErrorCode::UNKNOWN_ERROR);
+}
+
+uint32_t OnTransformChange(NodeId id)
+{
+    auto renderService = RSRenderServiceConnectHub::GetRenderService();
+    if (renderService != nullptr) {
+        return return renderService->OnTransformChange(id);
+    }
+    return static_cast<uint32_t>(RSInterfaceErrorCode::UNKNOWN_ERROR);
 }
 } // namespace Rosen
 } // namespace OHOS

@@ -2557,36 +2557,53 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             break;
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::QUEUE_TRANSACTION) : {
-            std::string nodeIdStr;
-            bool isTop{false};
-            if (!data.ReadString(nodeIdStr) ||
-                !data.ReadBool(isTop)) {
+            uint64_t id{0};
+            if (!data.ReadUint64(id)) {
                 ret = ERR_INVALID_DATA;
                 break;
             }
-            SetLayerTop(nodeIdStr, isTop);
+            sptr<RSTransaction> transaction = RSTransaction::ReadFromMessageParcel(data);
+            if (transaction == nullptr) {
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            QueueTransaction(id, transaction);
             break;
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::ON_TUNNEL_HANDLE_CHANGE) : {
-            std::string nodeIdStr;
-            bool isTop{false};
-            if (!data.ReadString(nodeIdStr) ||
-                !data.ReadBool(isTop)) {
+            uint64_t id{0};
+            if (!data.ReadUint64(id)) {
                 ret = ERR_INVALID_DATA;
                 break;
             }
-            SetLayerTop(nodeIdStr, isTop);
+            OnTunnelHandleChange(id);
             break;
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::ON_GO_BACKGROUND) : {
-            std::string nodeIdStr;
-            bool isTop{false};
-            if (!data.ReadString(nodeIdStr) ||
-                !data.ReadBool(isTop)) {
+            uint64_t id{0};
+            if (!data.ReadUint64(id)) {
                 ret = ERR_INVALID_DATA;
                 break;
             }
-            SetLayerTop(nodeIdStr, isTop);
+            OnGoBackground(id);
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::ON_CLEAN_CACHE) : {
+            uint64_t id{0};
+            if (!data.ReadUint64(id)) {
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            OnCleanCache(id);
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::ON_TRANSFORM_CHANGE) : {
+            uint64_t id{0};
+            if (!data.ReadUint64(id)) {
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            OnTransformChange(id);
             break;
         }
         default: {

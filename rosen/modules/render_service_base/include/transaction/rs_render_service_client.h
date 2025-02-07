@@ -396,6 +396,12 @@ public:
         std::shared_ptr<SurfaceBufferCallback> callback);
 
     bool UnregisterSurfaceBufferCallback(pid_t pid, uint64_t uid);
+
+    uint32_t QueueTransaction(NodeId id,sptr<RSTransaction> transaction);
+    uint32_t OnTunnelHandleChange(NodeId id);
+    uint32_t OnGoBackground(NodeId id);
+    uint32_t OnCleanCache(NodeId id);
+    uint32_t OnTransformChange(NodeId id);
 private:
     void TriggerSurfaceCaptureCallback(NodeId id, std::shared_ptr<Media::PixelMap> pixelmap);
     void TriggerOnFinish(const FinishCallbackRet& ret) const;
