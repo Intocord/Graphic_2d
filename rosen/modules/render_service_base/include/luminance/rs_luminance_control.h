@@ -119,7 +119,7 @@ private:
     IsHdrPictureOnFunc isHdrPictureOn_{nullptr};
     IsForceCloseHdrFunc isForceCloseHdr_{nullptr};
     ForceCloseHdrFunc forceCloseHdr_{nullptr};
-    IsHdrHardwareForcedDisabledFunc_{nullptr};
+    IsHdrHardwareForcedDisabledFunc IsHdrHardwareForcedDisabled_{nullptr};
 #endif
 };
 

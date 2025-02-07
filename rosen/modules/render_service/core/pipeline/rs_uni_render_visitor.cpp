@@ -2232,7 +2232,7 @@ void RSUniRenderVisitor::UpdateHwcNodeDirtyRegionAndCreateLayer(std::shared_ptr<
                 HwcDisabledReasons::DISABLED_BY_RENDER_HDR_SURFACE, hwcNodePtr->GetName());
         }
         //Force HDR to use unirender if needed
-        SetHardwareForcedDisabledlfNeed(hwcNodeptr);
+        SetHardwareForcedDisabledIfNeed(hwcNodePtr);
         UpdateHwcNodeDirtyRegionForApp(node, hwcNodePtr);
         hwcNodePtr->SetCalcRectInPrepare(false);
         hwcNodePtr->SetHardWareDisabledByReverse(false);
@@ -3897,7 +3897,7 @@ void RSUniRenderVisitor::TryNotifyUIBufferAvailable()
 }
 
 //Force HDR to use unirender if needed
-void RSUniRenderVisitor::SetHardwareForcedDisabledlfNeed(std::shared_ptr<RSSurfaceRenderNode>& hwcNodeptr)
+void RSUniRenderVisitor::SetHardwareForcedDisabledIfNeed(std::shared_ptr<RSSurfaceRenderNode>& hwcNodePtr)
 {
     ScreenId screenId = curDisplayNode_->GetScreenId();
     if (RSLuminanceControl::Get().IsHdrOn(screenld) &&
