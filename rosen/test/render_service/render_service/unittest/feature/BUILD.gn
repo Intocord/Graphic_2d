@@ -213,4 +213,3 @@ deps += [ ":RSUniHWcPrevalidateUtilTest" ]
 if (rs_enable_eglimage) {
   deps += [ ":RSEglImageManagerTest" ]
 }
-
