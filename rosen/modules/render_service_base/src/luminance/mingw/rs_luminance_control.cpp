@@ -102,5 +102,10 @@ bool RSLuminanceControl::IsHdrPictureOn()
 {
     return false;
 }
+
+bool RSLuminanceControl::IsHdrHardWareForcedDisabled()
+{
+    return false;
+}
 } // namespace Rosen
 } // namespace OHOS

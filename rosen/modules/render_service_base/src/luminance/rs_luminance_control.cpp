@@ -62,6 +62,7 @@ void RSLuminanceControl::CloseLibrary()
     getNonlinearRatio_ = nullptr;
     calScaler_ = nullptr;
     isHdrPictureOn_ = nullptr;
+    IsHdrHardwareForcedDisabled_ = nullptr;
 }
 
 void RSLuminanceControl::Init()
@@ -133,6 +134,12 @@ bool RSLuminanceControl::LoadStatusControl()
     }
     forceCloseHdr_ = reinterpret_cast<ForceCloseHdrFunc>(dlsym(extLibHandle_, "ForceCloseHdr"));
     if (forceCloseHdr_ == nullptr) {
+        RS_LOGE("LumCtr link ForceCloseHdr error!");
+        return false;
+    }
+    IsHdrHardwareForcedDisabled_ = 
+        reinterpret_cast<IsHdrHardwareForcedDisabledFunc>(dlsym(extLibHandle_,"IsHdrHardwareForcedDisabled"));
+    if (IsHdrHardwareForcedDisabled_ == nullptr) {
         RS_LOGE("LumCtr link ForceCloseHdr error!");
         return false;
     }
@@ -302,6 +309,11 @@ void RSLuminanceControl::ForceCloseHdr(uint32_t closeHdrSceneId, bool forceClose
     if (initStatus_ && forceCloseHdr_ != nullptr) {
         forceCloseHdr_(closeHdrSceneId, forceCloseHdr);
     }
+}
+bool RSLuminanceControl::IsHdrHardwareForcedDisabled()
+{
+    return (initStatus_ && IsHdrHardwareForcedDisabled_ !=nullptr) ?
+    IsHdrHardwareForcedDisabled_() : false;
 }
 } // namespace Rosen
 } // namespace OHOS

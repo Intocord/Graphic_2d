@@ -2231,6 +2231,8 @@ void RSUniRenderVisitor::UpdateHwcNodeDirtyRegionAndCreateLayer(std::shared_ptr<
             hwcDisabledReasonCollection_.UpdateHwcDisabledReasonForDFX(hwcNodePtr->GetId(),
                 HwcDisabledReasons::DISABLED_BY_RENDER_HDR_SURFACE, hwcNodePtr->GetName());
         }
+        //Force HDR to use unirender if needed
+        SetHardwareForcedDisabledlfNeed(hwcNodeptr);
         UpdateHwcNodeDirtyRegionForApp(node, hwcNodePtr);
         hwcNodePtr->SetCalcRectInPrepare(false);
         hwcNodePtr->SetHardWareDisabledByReverse(false);
@@ -3892,6 +3894,16 @@ void RSUniRenderVisitor::TryNotifyUIBufferAvailable()
         }
     }
     uiBufferAvailableId_.clear();
+}
+
+//Force HDR to use unirender if needed
+void RSUniRenderVisitor::SetHardwareForcedDisabledlfNeed(std::shared_ptr<RSSurfaceRenderNode>& hwcNodeptr)
+{
+    ScreenId screenId = curDisplayNode_->GetScreenId();
+    if (RSLuminanceControl::Get().IsHdrOn(screenld) &&
+        RSLuminanceControl::Get().IsHdrHardwareForcedDisable()){
+        hwcNodePtr->SetHardwareForcedDisabledState(true);
+    }
 }
 } // namespace Rosen
 } // namespace OHOS

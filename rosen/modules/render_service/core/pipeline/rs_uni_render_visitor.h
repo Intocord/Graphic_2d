@@ -329,6 +329,9 @@ private:
 
     void TryNotifyUIBufferAvailable();
 
+    //Force HDR to use unirender if needed
+    void SetHardwareForcedDisabledlfNeed(std::shared_ptr<RSSurfaceRenderNode>& hwcNodeptr);
+
     std::vector<std::shared_ptr<RSSurfaceRenderNode>> hardwareEnabledNodes_;
     bool isCompleteRenderEnabled_ = false;
     std::shared_ptr<RSBaseRenderEngine> renderEngine_;
