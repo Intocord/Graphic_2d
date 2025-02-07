@@ -131,7 +131,7 @@ bool RSRenderServiceClient::CreateNode(const RSSurfaceRenderNodeConfig& config)
     return renderService->CreateNode(config);
 }
 
-std::shared_ptr<RSSurface> RSRenderServiceClient::CreateNodeAndSurface(const RSSurfaceRenderNodeConfig& config)
+std::shared_ptr<RSSurface> RSRenderServiceClient::CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config)
 {
     auto renderService = RSRenderServiceConnectHub::GetRenderService();
     if (renderService == nullptr) {
@@ -141,9 +141,9 @@ std::shared_ptr<RSSurface> RSRenderServiceClient::CreateNodeAndSurface(const RSS
 
 
 
-    sptr<Surface> surface = renderService->CreateNodeAndSurface(config);
-    if (surface == nullptr) {
-        ROSEN_LOGE("RSRenderServiceClient::CreateNodeAndSurface surface is nullptr.");
+    GSERROR err = renderService->CreateNodeAndTransactionManager(config);
+    if (err == nullptr) {
+        ROSEN_LOGE("RSRenderServiceClient::CreateNodeAndTransactionManager surface is nullptr.");
         return nullptr;
     }
 

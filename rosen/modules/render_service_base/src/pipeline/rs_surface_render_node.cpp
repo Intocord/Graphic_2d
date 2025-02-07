@@ -306,12 +306,12 @@ void RSSurfaceRenderNode::CollectSurface(const std::shared_ptr<RSBaseRenderNode>
         return;
     }
 
-#ifndef ROSEN_CROSS_PLATFORM
-    auto transactionManager = surfaceHandler_->GetTransactionManager();
-    if (transactionManager != nullptr && transactionManager->GetTunnelHandle() != nullptr) {
-        return;
-    }
-#endif
+// #ifndef ROSEN_CROSS_PLATFORM
+//     auto transactionManager = surfaceHandler_->GetTransactionManager();
+//     if (transactionManager != nullptr && transactionManager->GetTunnelHandle() != nullptr) {
+//         return;
+//     }
+// #endif
     auto num = find(vec.begin(), vec.end(), shared_from_this());
     if (num != vec.end()) {
         return;

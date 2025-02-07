@@ -408,7 +408,7 @@ GSError RSRenderServiceConnection::CreateNodeAndTransactionManager(const RSSurfa
     std::shared_ptr<RSSurfaceRenderNode> node =
         SurfaceNodeCommandHelper::CreateWithConfigInRS(config, mainThread_->GetContext());
     if (node == nullptr) {
-        RS_LOGE("RSRenderService::CreateNodeAndSurface CreateNode fail");
+        RS_LOGE("RSRenderService::CreateNodeAndTransactionManager CreateNode fail");
         return GSERROR_INTERNAL;
     }
     std::weak_ptr<RSSurfaceRenderNode> surfaceRenderNode(node);
@@ -417,11 +417,11 @@ GSError RSRenderServiceConnection::CreateNodeAndTransactionManager(const RSSurfa
     RSMainThread* mainThread = mainThread_;
     std::function<void()> registerNode = [node, mainThread]() -> void {
         if (auto preNode = mainThread->GetContext().GetNodeMap().GetRenderNode(node->GetId())) {
-            RS_LOGE("CreateNodeAndSurface same id node:%{public}" PRIu64 ", type:%d",
+            RS_LOGE("CreateNodeAndTransactionManager same id node:%{public}" PRIu64 ", type:%d",
                 node->GetId(), preNode->GetType());
             usleep(SLEEP_TIME_US);
         }
-        RS_LOGI("CreateNodeAndSurface RegisterRenderNode id:%{public}" PRIu64 ", name:%{public}s", node->GetId(),
+        RS_LOGI("CreateNodeAndTransactionManager RegisterRenderNode id:%{public}" PRIu64 ", name:%{public}s", node->GetId(),
             node->GetName().c_str());
         mainThread->GetContext().GetMutableNodeMap().RegisterRenderNode(node);
     };
@@ -490,9 +490,9 @@ std::shared_ptr<Media::PixelMap> RSRenderServiceConnection::CreatePixelMapFromSu
         .height = srcRect.h,
     };
     std::shared_ptr<Media::PixelMap> pixelmap = nullptr;
-    RSBackgroundThread::Instance().PostSyncTask([surface, rect, &pixelmap]() {
-        pixelmap = OHOS::Rosen::CreatePixelMapFromSurface(surface, rect);
-    });
+    // RSBackgroundThread::Instance().PostSyncTask([surface, rect, &pixelmap]() {
+    //     pixelmap = OHOS::Rosen::CreatePixelMapFromSurface(surface, rect);
+    // });
     return pixelmap;
 }
 

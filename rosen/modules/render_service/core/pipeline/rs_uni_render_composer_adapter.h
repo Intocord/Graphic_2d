@@ -62,7 +62,7 @@ private:
     void SetComposeInfoToLayer(
         const LayerInfoPtr& layer,
         const ComposeInfo& info,
-        const sptr<IConsumerSurface>& surface) const;
+        const sptr<RSTransactionManager>& surface) const;
     static void SetBufferColorSpace(DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable);
     void LayerRotate(const LayerInfoPtr& layer, RSSurfaceRenderNode& node) const;
     void LayerRotate(const LayerInfoPtr& layer, DrawableV2::RSRenderNodeDrawableAdapter& drawable) const;

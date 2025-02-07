@@ -59,7 +59,7 @@ private:
     void SetComposeInfoToLayer(
         const LayerInfoPtr& layer,
         const ComposeInfo& info,
-        const sptr<IConsumerSurface>& surface,
+        const sptr<RSTransactionManager>& surface,
         RSBaseRenderNode* node) const;
     void SetMetaDataInfoToLayer(const LayerInfoPtr& layer, const ComposeInfo& info,
                                 const sptr<IConsumerSurface>& surface) const;

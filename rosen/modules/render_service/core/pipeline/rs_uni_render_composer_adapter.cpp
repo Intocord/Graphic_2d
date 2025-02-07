@@ -224,13 +224,13 @@ ComposeInfo RSUniRenderComposerAdapter::BuildComposeInfo(RSRcdSurfaceRenderNode&
 void RSUniRenderComposerAdapter::SetComposeInfoToLayer(
     const LayerInfoPtr& layer,
     const ComposeInfo& info,
-    const sptr<IConsumerSurface>& surface) const
+    const sptr<RSTransactionManager>& transactionManager) const
 {
     if (layer == nullptr) {
         RS_LOGE("RSUniRenderComposerAdapter::SetCInfoToLayer layer is nullptr");
         return;
     }
-    layer->SetSurface(surface);
+    layer->SetTransactionManager(transactionManager);
     layer->SetBuffer(info.buffer, info.fence);
     layer->SetPreBuffer(info.preBuffer);
     layer->SetZorder(info.zOrder);
@@ -256,7 +256,7 @@ void RSUniRenderComposerAdapter::SetComposeInfoToLayer(
     layer->SetCropRect(info.srcRect);
     layer->SetMatrix(info.matrix);
     layer->SetGravity(info.gravity);
-    SetMetaDataInfoToLayer(layer, info.buffer, surface);
+//    SetMetaDataInfoToLayer(layer, info.buffer, surface);
     layer->SetSdrNit(info.sdrNit);
     layer->SetDisplayNit(info.displayNit);
     layer->SetBrightnessRatio(info.brightnessRatio);
@@ -1267,7 +1267,7 @@ LayerInfoPtr RSUniRenderComposerAdapter::CreateBufferLayer(RSSurfaceRenderNode& 
     }
     LayerInfoPtr layer = HdiLayerInfo::CreateHdiLayerInfo();
     // planning surfaceNode prebuffer is set to hdilayerInfo, enable release prebuffer when HWC composition is ready
-    SetComposeInfoToLayer(layer, info, surfaceHandler->GetConsumer());
+    SetComposeInfoToLayer(layer, info, surfaceHandler->GetTransactionManager());
     LayerRotate(layer, node);
     LayerCrop(layer);
     layer->SetNodeId(node.GetId());
@@ -1327,7 +1327,7 @@ LayerInfoPtr RSUniRenderComposerAdapter::CreateLayer(DrawableV2::RSDisplayRender
     }
     LayerInfoPtr layer = HdiLayerInfo::CreateHdiLayerInfo();
     layer->SetUniRenderFlag(true);
-    SetComposeInfoToLayer(layer, info, surfaceHandler->GetConsumer());
+    SetComposeInfoToLayer(layer, info, surfaceHandler->GetTransactionManager());
     LayerRotate(layer, displayDrawable);
     // do not crop or scale down for displayNode's layer.
     return layer;
@@ -1377,7 +1377,7 @@ LayerInfoPtr RSUniRenderComposerAdapter::CreateLayer(RSDisplayRenderNode& node)
     LayerInfoPtr layer = HdiLayerInfo::CreateHdiLayerInfo();
     layer->SetNodeId(node.GetId());
     layer->SetUniRenderFlag(true);
-    SetComposeInfoToLayer(layer, info, surfaceHandler->GetConsumer());
+    SetComposeInfoToLayer(layer, info, surfaceHandler->GetTransactionManager());
     LayerRotate(layer, *displayDrawable);
     // do not crop or scale down for displayNode's layer.
     return layer;
@@ -1427,7 +1427,7 @@ LayerInfoPtr RSUniRenderComposerAdapter::CreateLayer(RSRcdSurfaceRenderNode& nod
             info.buffer->GetSurfaceBufferHeight(), info.zOrder, info.blendType);
     }
     LayerInfoPtr layer = HdiLayerInfo::CreateHdiLayerInfo();
-    SetComposeInfoToLayer(layer, info, node.GetConsumer());
+    SetComposeInfoToLayer(layer, info, node.GetTransactionManager());
     auto drawable = node.GetRenderDrawable();
     if (drawable) {
         LayerRotate(layer, *drawable);

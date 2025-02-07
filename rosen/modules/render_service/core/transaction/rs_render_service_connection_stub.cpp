@@ -474,7 +474,7 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 .id = nodeId, .name = surfaceName, .nodeType = type,
                 .isTextureExportNode = isTextureExportNode, .isSync = isSync,
                 .surfaceWindowType = surfaceWindowType};
-            sptr<Surface> surface = CreateNodeAndSurface(config);
+            sptr<Surface> surface = CreateNodeAndTransactionManager(config);
             if (surface == nullptr) {
                 ret = ERR_NULL_OBJECT;
                 break;

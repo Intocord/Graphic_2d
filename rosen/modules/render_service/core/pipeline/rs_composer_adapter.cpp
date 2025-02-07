@@ -411,14 +411,14 @@ ComposeInfo RSComposerAdapter::BuildComposeInfo(RSDisplayRenderNode& node) const
 void RSComposerAdapter::SetComposeInfoToLayer(
     const LayerInfoPtr& layer,
     const ComposeInfo& info,
-    const sptr<IConsumerSurface>& surface,
+    const sptr<RSTransactionManager>& transactionManager,
     RSBaseRenderNode* node) const
 {
-    if (layer == nullptr || surface == nullptr || node == nullptr) {
+    if (layer == nullptr || transactionManager == nullptr || node == nullptr) {
         RS_LOGE("RSComposerAdapter::SetComposeInfoToLayer failed, layer or surface or node is nullptr");
         return;
     }
-    layer->SetSurface(surface);
+    layer->SetTransactionManager(transactionManager);
     layer->SetBuffer(info.buffer, info.fence);
     layer->SetZorder(info.zOrder);
     layer->SetAlpha(info.alpha);
@@ -432,15 +432,15 @@ void RSComposerAdapter::SetComposeInfoToLayer(
     layer->SetDirtyRegions(info.dirtyRects);
     layer->SetBlendType(info.blendType);
     layer->SetCropRect(info.srcRect);
-    if (node->GetTunnelHandleChange()) {
-        layer->SetTunnelHandleChange(true);
-        layer->SetTunnelHandle(surface->GetTunnelHandle());
-        node->SetTunnelHandleChange(false);
-    }
-    if (surface->GetTunnelHandle() != nullptr) {
-        return;
-    }
-    SetMetaDataInfoToLayer(layer, info, surface);
+    // if (node->GetTunnelHandleChange()) {
+    //     layer->SetTunnelHandleChange(true);
+    //     //layer->SetTunnelHandle(surface->GetTunnelHandle());
+    //     node->SetTunnelHandleChange(false);
+    // }
+    // if (surface->GetTunnelHandle() != nullptr) {
+    //     return;
+    // }
+   // SetMetaDataInfoToLayer(layer, info, transactionManager);
 }
 
 void RSComposerAdapter::SetMetaDataInfoToLayer(const LayerInfoPtr& layer, const ComposeInfo& info,
@@ -546,7 +546,7 @@ LayerInfoPtr RSComposerAdapter::CreateBufferLayer(RSSurfaceRenderNode& node) con
         info.buffer->GetSurfaceBufferWidth(), info.buffer->GetSurfaceBufferHeight(),
         surfaceHandler->GetGlobalZOrder(), info.zOrder, info.blendType);
     LayerInfoPtr layer = HdiLayerInfo::CreateHdiLayerInfo();
-    SetComposeInfoToLayer(layer, info, surfaceHandler->GetConsumer(), &node);
+    SetComposeInfoToLayer(layer, info, surfaceHandler->GetTransactionManager(), &node);
     LayerRotate(layer, node);
     LayerCrop(layer);
     LayerScaleDown(layer);
@@ -571,7 +571,7 @@ LayerInfoPtr RSComposerAdapter::CreateTunnelLayer(RSSurfaceRenderNode& node) con
         info.dstRect.x, info.dstRect.y, info.dstRect.w, info.dstRect.h);
     RS_TRACE_NAME(traceInfo.c_str());
     LayerInfoPtr layer = HdiLayerInfo::CreateHdiLayerInfo();
-    SetComposeInfoToLayer(layer, info, surfaceHandler->GetConsumer(), &node);
+    SetComposeInfoToLayer(layer, info, surfaceHandler->GetTransactionManager(), &node);
     LayerRotate(layer, node);
     RS_LOGD("RsDebug RSComposerAdapter::CreateTunnelLayer surfaceNode id:%{public}" PRIu64 " name:[%{public}s] dst"
         " [%{public}d %{public}d %{public}d %{public}d]"
@@ -583,17 +583,17 @@ LayerInfoPtr RSComposerAdapter::CreateTunnelLayer(RSSurfaceRenderNode& node) con
 
 LayerInfoPtr RSComposerAdapter::CreateLayer(RSSurfaceRenderNode& node) const
 {
-    auto consumer = node.GetRSSurfaceHandler()->GetConsumer();
-    if (consumer == nullptr) {
-        RS_LOGE("RSComposerAdapter::CreateLayer get consumer fail");
-        return nullptr;
-    }
-    sptr<SurfaceTunnelHandle> handle = consumer->GetTunnelHandle();
-    if (handle != nullptr) {
-        return CreateTunnelLayer(node);
-    } else {
+    // auto consumer = node.GetRSSurfaceHandler()->GetConsumer();
+    // if (consumer == nullptr) {
+    //     RS_LOGE("RSComposerAdapter::CreateLayer get consumer fail");
+    //     return nullptr;
+    // }
+    // sptr<SurfaceTunnelHandle> handle = consumer->GetTunnelHandle();
+    // if (handle != nullptr) {
+    //     return CreateTunnelLayer(node);
+    // } else {
         return CreateBufferLayer(node);
-    }
+    //}
 }
 
 LayerInfoPtr RSComposerAdapter::CreateLayer(RSDisplayRenderNode& node) const
@@ -626,7 +626,7 @@ LayerInfoPtr RSComposerAdapter::CreateLayer(RSDisplayRenderNode& node) const
         info.buffer->GetWidth(), info.buffer->GetHeight(), info.buffer->GetSurfaceBufferWidth(),
         info.buffer->GetSurfaceBufferHeight(), info.zOrder, info.blendType);
     LayerInfoPtr layer = HdiLayerInfo::CreateHdiLayerInfo();
-    SetComposeInfoToLayer(layer, info, surfaceHandler->GetConsumer(), &node);
+    SetComposeInfoToLayer(layer, info, surfaceHandler->GetTransactionManager(), &node);
     LayerRotate(layer, node);
     // do not crop or scale down for displayNode's layer.
     return layer;

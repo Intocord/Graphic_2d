@@ -232,49 +232,43 @@ bool RSRenderServiceConnectionProxy::CreateNode(const RSSurfaceRenderNodeConfig&
     return reply.ReadBool();
 }
 
-sptr<Surface> RSRenderServiceConnectionProxy::CreateNodeAndSurface(const RSSurfaceRenderNodeConfig& config)
+int32_t RSRenderServiceConnectionProxy::CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config)
 {
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
 
     if (!data.WriteUint64(config.id)) {
-        ROSEN_LOGE("RSRenderServiceConnectionProxy::CreateNodeAndSurface: WriteUint64 config.id err.");
-        return nullptr;
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::CreateNodeAndTransactionManager: WriteUint64 config.id err.");
+        return GSERROR_BINDER;
     }
     if (!data.WriteString(config.name)) {
-        ROSEN_LOGE("RSRenderServiceConnectionProxy::CreateNodeAndSurface: WriteString config.name err.");
-        return nullptr;
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::CreateNodeAndTransactionManager: WriteString config.name err.");
+        return GSERROR_BINDER;
     }
     if (!data.WriteUint8(static_cast<uint8_t>(config.nodeType))) {
-        ROSEN_LOGE("RSRenderServiceConnectionProxy::CreateNodeAndSurface: WriteUint8 config.nodeType err.");
-        return nullptr;
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::CreateNodeAndTransactionManager: WriteUint8 config.nodeType err.");
+        return GSERROR_BINDER;
     }
     if (!data.WriteBool(config.isTextureExportNode)) {
-        ROSEN_LOGE("RSRenderServiceConnectionProxy::CreateNodeAndSurface: WriteBool config.isTextureExportNode err.");
-        return nullptr;
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::CreateNodeAndTransactionManager: WriteBool config.isTextureExportNode err.");
+        return GSERROR_BINDER;
     }
     if (!data.WriteBool(config.isSync)) {
-        ROSEN_LOGE("RSRenderServiceConnectionProxy::CreateNodeAndSurface: WriteBool config.isSync err.");
-        return nullptr;
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::CreateNodeAndTransactionManager: WriteBool config.isSync err.");
+        return GSERROR_BINDER;
     }
     if (!data.WriteUint8(static_cast<uint8_t>(config.surfaceWindowType))) {
-        ROSEN_LOGE("RSRenderServiceConnectionProxy::CreateNodeAndSurface: WriteUint8 config.surfaceWindowType err.");
-        return nullptr;
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::CreateNodeAndTransactionManager: WriteUint8 config.surfaceWindowType err.");
+        return GSERROR_BINDER;
     }
     option.SetFlags(MessageOption::TF_SYNC);
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::CREATE_NODE_AND_SURFACE);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
-        return nullptr;
+        return err;
     }
-    sptr<IRemoteObject> surfaceObject = reply.ReadRemoteObject();
-    sptr<IBufferProducer> bp = iface_cast<IBufferProducer>(surfaceObject);
-    if (bp == nullptr) {
-        return nullptr;
-    }
-    sptr<Surface> surface = Surface::CreateSurfaceAsProducer(bp);
-    return surface;
+    return GSERROR_OK;
 }
 
 sptr<IVSyncConnection> RSRenderServiceConnectionProxy::CreateVSyncConnection(const std::string& name,

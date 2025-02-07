@@ -686,16 +686,13 @@ void RSRenderThreadVisitor::ProcessSurfaceViewInRT(RSSurfaceRenderNode& node)
     auto& geoPtr = property.GetBoundsGeometry();
     canvas_->ConcatMatrix(geoPtr->GetMatrix());
 #ifdef ROSEN_OHOS
-    sptr<Surface> surface = SurfaceUtils::GetInstance()->GetSurface(node.GetSurfaceId());
-    if (surface == nullptr) {
-        RS_LOGE("RSRenderThreadVisitor::ProcessSurfaceViewInRT nodeId is %{public}" PRIu64
-                " cannot find surface by surfaceId %{public}" PRIu64 "",
-            node.GetId(), node.GetSurfaceId());
-        RS_TRACE_NAME_FMT("RSRenderThreadVisitor::ProcessSurfaceViewInRT nodeId is " PRIu64
-                " cannot find surface by surfaceId " PRIu64 "",
-            node.GetId(), node.GetSurfaceId());
+    sptr<RSTransactionManager> transactionManager = node.GetTransactionManager();
+    if (transactionManager == nullptr) {
+        RS_LOGE("RSRenderThreadVisitor::ProcessSurfaceViewInRT nodeId is %{public}" PRIu64 ".",
+            node.GetId());
         return;
     }
+
     sptr<SurfaceBuffer> surfaceBuffer;
     // a 4 * 4 idetity matrix
     float matrix[16] = {
@@ -705,14 +702,14 @@ void RSRenderThreadVisitor::ProcessSurfaceViewInRT(RSSurfaceRenderNode& node)
         0, 0, 0, 1
     };
     sptr<SyncFence> fence;
-    int ret = surface->GetLastFlushedBuffer(surfaceBuffer, fence, matrix);
+    int ret = transactionManager->GetLastFlushedBuffer(surfaceBuffer, fence, matrix);
     if (ret != OHOS::GSERROR_OK || surfaceBuffer == nullptr) {
         RS_OPTIONAL_TRACE_NAME_FMT(
             "RSRenderThreadVisitor::ProcessSurfaceViewInRT:GetLastFlushedBuffer failed, err: %d", ret);
         RS_LOGE("RSRenderThreadVisitor::ProcessSurfaceViewInRT: GetLastFlushedBuffer failed, err: %{public}d", ret);
         return;
     }
-    auto transform = surface->GetTransform();
+    auto transform = surfaceBuffer->GetSurfaceBufferTransformType();
     auto params = RSRenderThreadUtil::CreateTextureExportBufferDrawParams(node, transform, surfaceBuffer);
     canvas_->ConcatMatrix(params.matrix);
     auto recordingCanvas =
