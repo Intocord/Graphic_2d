@@ -3901,7 +3901,7 @@ void RSUniRenderVisitor::SetHardwareForcedDisabledIfNeed(std::shared_ptr<RSSurfa
 {
     ScreenId screenId = curDisplayNode_->GetScreenId();
     if (RSLuminanceControl::Get().IsHdrOn(screenld) &&
-        RSLuminanceControl::Get().IsHdrHardwareForcedDisable()){
+        RSLuminanceControl::Get().IsHdrHardwareForcedDisable()) {
         hwcNodePtr->SetHardwareForcedDisabledState(true);
     }
 }

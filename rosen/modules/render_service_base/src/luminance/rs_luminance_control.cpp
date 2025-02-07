@@ -138,7 +138,7 @@ bool RSLuminanceControl::LoadStatusControl()
         return false;
     }
     IsHdrHardwareForcedDisabled_ = 
-        reinterpret_cast<IsHdrHardwareForcedDisabledFunc>(dlsym(extLibHandle_,"IsHdrHardwareForcedDisabled"));
+        reinterpret_cast<IsHdrHardwareForcedDisabledFunc>(dlsym(extLibHandle_, "IsHdrHardwareForcedDisabled"));
     if (IsHdrHardwareForcedDisabled_ == nullptr) {
         RS_LOGE("LumCtr link ForceCloseHdr error!");
         return false;
