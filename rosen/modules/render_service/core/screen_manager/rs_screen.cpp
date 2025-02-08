@@ -107,7 +107,7 @@ RSScreen::RSScreen(const VirtualScreenConfigs &configs)
 {
     VirtualScreenInit();
     RS_LOGW("RSScreen init virtual: {id: %{public}" PRIu64 ", mirrorId: %{public}" PRIu64
-    ", w * h: [%{public}u * %{public}u], name: %{public}s, screenType: %{public}u}",
+        ", w * h: [%{public}u * %{public}u], name: %{public}s, screenType: %{public}u}",
         id_, mirrorId_, width_, height_, name_.c_str(), screenType_);
 }
 
