@@ -3900,8 +3900,8 @@ void RSUniRenderVisitor::TryNotifyUIBufferAvailable()
 void RSUniRenderVisitor::SetHardwareForcedDisabledIfNeed(std::shared_ptr<RSSurfaceRenderNode>& hwcNodePtr)
 {
     ScreenId screenId = curDisplayNode_->GetScreenId();
-    if (RSLuminanceControl::Get().IsHdrOn(screenld) &&
-        RSLuminanceControl::Get().IsHdrHardwareForcedDisable()) {
+    if (RSLuminanceControl::Get().IsHdrOn(screenId) &&
+        RSLuminanceControl::Get().IsHdrHardwareForcedDisabled()) {
         hwcNodePtr->SetHardwareForcedDisabledState(true);
     }
 }

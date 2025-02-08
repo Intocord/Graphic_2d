@@ -103,7 +103,7 @@ bool RSLuminanceControl::IsHdrPictureOn()
     return false;
 }
 
-bool RSLuminanceControl::IsHdrHardWareForcedDisabled()
+bool RSLuminanceControl::IsHdrHardwareForcedDisabled()
 {
     return false;
 }
