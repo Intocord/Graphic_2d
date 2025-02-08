@@ -81,9 +81,7 @@ void SkiaSurface::PostSkSurfaceToTargetThread()
     }
     auto func = SkiaGPUContext::GetPostFunc(grctx);
     if (func) {
-        auto skSurface = skSurface_;
-        auto skImage = skImage_;
-        func([skSurface, skImage]() {});
+        func([skSurface = std::move(skSurface_), skImage = std::move(skImage_)]() {});
     }
 }
 
@@ -360,7 +358,7 @@ std::shared_ptr<Image> SkiaSurface::GetImageSnapshot() const
     return image;
 }
 
-std::shared_ptr<Image> SkiaSurface::GetImageSnapshot(const RectI& bounds) const
+std::shared_ptr<Image> SkiaSurface::GetImageSnapshot(const RectI& bounds, bool allowRefCache) const
 {
     if (skSurface_ == nullptr) {
         LOGD("skSurface is nullptr");
@@ -368,7 +366,7 @@ std::shared_ptr<Image> SkiaSurface::GetImageSnapshot(const RectI& bounds) const
     }
 
     auto iRect = SkIRect::MakeLTRB(bounds.GetLeft(), bounds.GetTop(), bounds.GetRight(), bounds.GetBottom());
-    auto skImage = skSurface_->makeImageSnapshot(iRect);
+    auto skImage = skSurface_->makeImageSnapshot(iRect, allowRefCache);
     if (skImage == nullptr) {
         LOGD("skSurface makeImageSnashot failed");
         return nullptr;

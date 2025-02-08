@@ -230,6 +230,28 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, DrawWatermarkIfNeed, TestSize.Level1)
 }
 
 /**
+ * @tc.name: RenderOverDraw
+ * @tc.desc: Test RenderOverDraw
+ * @tc.type: FUNC
+ * @tc.require: #IB1MHX
+ */
+HWTEST_F(RSDisplayRenderNodeDrawableTest, RenderOverDraw, TestSize.Level1)
+{
+    ASSERT_NE(renderNode_, nullptr);
+    ASSERT_NE(displayDrawable_, nullptr);
+    ASSERT_NE(displayDrawable_->renderParams_, nullptr);
+
+    displayDrawable_->RenderOverDraw();
+    // generate canvas for displayDrawable_
+    drawingCanvas_ = std::make_unique<Drawing::Canvas>(DEFAULT_CANVAS_SIZE, DEFAULT_CANVAS_SIZE);
+    if (drawingCanvas_) {
+        displayDrawable_->curCanvas_ = std::make_shared<RSPaintFilterCanvas>(drawingCanvas_.get());
+    }
+    RSUniRenderThread::Instance().GetRSRenderThreadParams()->isOverDrawEnabled_ = true;
+    displayDrawable_->RenderOverDraw();
+}
+
+/**
  * @tc.name: CalculateVirtualDirtyForWiredScreen001
  * @tc.desc: Test CalculateVirtualDirtyForWiredScreen, without mirrorNode
  * @tc.type: FUNC
@@ -395,6 +417,24 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, CalculateVirtualDirtyForWiredScreen006
         renderFrame, *params, canvasMatrix);
     ASSERT_EQ(damageRects.size(), 0);
 }
+
+/**
+ * @tc.name: SetScreenRotationForPointLight
+ * @tc.desc: Test SetScreenRotationForPointLight
+ * @tc.type: FUNC
+ * @tc.require: #I9NVOG
+ */
+HWTEST_F(RSDisplayRenderNodeDrawableTest, SetScreenRotationForPointLight, TestSize.Level1)
+{
+    ASSERT_NE(renderNode_, nullptr);
+    ASSERT_NE(displayDrawable_, nullptr);
+    ASSERT_NE(displayDrawable_->renderParams_, nullptr);
+
+    auto params = static_cast<RSDisplayRenderParams*>(displayDrawable_->GetRenderParams().get());
+    ASSERT_NE(params, nullptr);
+    displayDrawable_->SetScreenRotationForPointLight(*params);
+}
+
 
 /**
  * @tc.name: RequestFrame

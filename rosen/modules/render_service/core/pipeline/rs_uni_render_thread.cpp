@@ -33,7 +33,7 @@
 #include "params/rs_display_render_params.h"
 #include "params/rs_surface_render_params.h"
 #include "pipeline/parallel_render/rs_sub_thread_manager.h"
-#include "pipeline/round_corner_display/rs_round_corner_display.h"
+#include "pipeline/round_corner_display/rs_round_corner_display_manager.h"
 #include "pipeline/rs_hardware_thread.h"
 #include "pipeline/rs_main_thread.h"
 #include "pipeline/rs_render_node_gc.h"
@@ -759,6 +759,13 @@ void RSUniRenderThread::DumpMem(DfxString& log)
     });
 }
 
+void RSUniRenderThread::ClearGPUCompositionCache(const std::set<int32_t>& unmappedCache)
+{
+    if (uniRenderEngine_) {
+        uniRenderEngine_->ClearCacheSet(unmappedCache);
+    }
+}
+
 void RSUniRenderThread::ClearMemoryCache(ClearMemoryMoment moment, bool deeply, pid_t pid)
 {
     if (!RSSystemProperties::GetReleaseResourceEnabled()) {
@@ -831,7 +838,7 @@ void RSUniRenderThread::PostClearMemoryTask(ClearMemoryMoment moment, bool deepl
             this->clearMemoryFinished_ = true;
         } else {
             this->isDefaultCleanTaskFinished_ = true;
-            if (RSSystemProperties::GetRenderNodePurgeEnabled()) {
+            {
                 RS_TRACE_NAME_FMT("Purge unlocked resources when clear memory");
                 grContext->PurgeUnlockedResources(false);
             }

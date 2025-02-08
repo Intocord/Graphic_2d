@@ -42,3 +42,5 @@ public:
 } // namespace Mock
 } // namespace Rosen
 } // namespace OHOS
+
+#endif // GRAPHIC_RS_METADATA_HELPER_MOCK_H

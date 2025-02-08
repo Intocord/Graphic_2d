@@ -366,6 +366,37 @@ public:
     }
 
     uint64_t GetRealTimeOffsetOfDvsync(int64_t time);
+    void StartGPUDraw()
+    {
+        gpuDrawCount_.fetch_add(1, std::memory_order_relaxed);
+    }
+
+    void EndGPUDraw()
+    {
+        if (gpuDrawCount_.fetch_sub(1, std::memory_order_acq_rel) == 1) {
+            // gpuDrawCount_ is now 0
+            ClearUnmappedCache();
+        }
+    }
+
+    struct GPUCompositonCacheGuard {
+        GPUCompositonCacheGuard()
+        {
+            RSMainThread::Instance()->StartGPUDraw();
+        }
+        ~GPUCompositonCacheGuard()
+        {
+            RSMainThread::Instance()->EndGPUDraw();
+        }
+    };
+
+    void AddToUnmappedCacheSet(int32_t bufferId)
+    {
+        std::lock_guard<std::mutex> lock(unmappedCacheSetMutex_);
+        unmappedCacheSet_.insert(bufferId);
+    }
+
+    void ClearUnmappedCache();
 private:
     using TransactionDataIndexMap = std::unordered_map<pid_t,
         std::pair<uint64_t, std::vector<std::unique_ptr<RSTransactionData>>>>;
@@ -440,7 +471,6 @@ private:
 
     bool IsResidentProcess(pid_t pid) const;
     bool IsNeedSkip(NodeId instanceRootNodeId, pid_t pid);
-    void UpdateAceDebugBoundaryEnabled();
 
     // UIFirst
     bool CheckParallelSubThreadNodesStatus();
@@ -507,6 +537,9 @@ private:
     std::map<pid_t, std::vector<std::unique_ptr<RSTransactionData>>> cachedSkipTransactionDataMap_;
     std::unordered_map<pid_t, uint64_t> transactionDataLastWaitTime_;
 
+    std::set<int32_t> unmappedCacheSet_ = {};
+    std::mutex unmappedCacheSetMutex_;
+    std::atomic<int> gpuDrawCount_ = 0;
     uint64_t curTime_ = 0;
     uint64_t timestamp_ = 0;
     uint64_t vsyncId_ = 0;
@@ -592,9 +625,6 @@ private:
 
     std::atomic_bool noNeedToPostTask_ = false;
 
-    bool isAceDebugBoundaryEnabledOfLastFrame_ = false;
-    bool hasPostUpdateAceDebugBoundaryTask_ = false;
-
     std::shared_ptr<RSBaseRenderEngine> renderEngine_;
     std::shared_ptr<RSBaseRenderEngine> uniRenderEngine_;
     std::shared_ptr<RSBaseEventDetector> rsCompositionTimeoutDetector_;
@@ -606,6 +636,7 @@ private:
     // used for hardware enabled case
     bool doDirectComposition_ = true;
     bool needDrawFrame_ = true;
+    bool needPostAndWait_ = true;
     bool isLastFrameDirectComposition_ = false;
     bool isNeedResetClearMemoryTask_ = false;
     bool isHardwareEnabledBufferUpdated_ = false;
@@ -724,6 +755,10 @@ private:
     bool isRegionDebugEnabledOfLastFrame_ = false;
 
     bool isForceRefresh_ = false;
+
+#ifdef RS_ENABLE_VK
+    bool needCreateVkPipeline_ = true;
+#endif
 };
 } // namespace OHOS::Rosen
 #endif // RS_MAIN_THREAD
