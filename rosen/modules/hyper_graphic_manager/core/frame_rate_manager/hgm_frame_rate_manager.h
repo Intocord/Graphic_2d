@@ -194,6 +194,8 @@ public:
     bool UpdateUIFrameworkDirtyNodes(std::vector<std::weak_ptr<RSRenderNode>>& uiFwkDirtyNodes, uint64_t timestamp);
 
     static std::pair<bool, bool> MergeRangeByPriority(VoteRange& rangeRes, const VoteRange& curVoteRange);
+    void HandleAppStrategyConfigEvent(
+        const std::string& pkgName, const std::vector<std::pair<std::string, std::string>>& newConfig);
 private:
     void Reset();
     void UpdateAppSupportedState();

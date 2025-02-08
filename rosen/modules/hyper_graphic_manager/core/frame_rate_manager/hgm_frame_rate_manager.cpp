@@ -271,6 +271,7 @@ void HgmFrameRateManager::InitPowerTouchManager()
     powerTouchManager_.RegisterEnterStateCallback(TouchState::IDLE_STATE,
         [this] (TouchState lastState, TouchState newState) {
         HgmEnergyConsumptionPolicy::Instance().SetTouchState(TouchState::IDLE_STATE);
+        multiAppStrategy_.UpdateAppStrategyConfigCache();
         HgmCore::Instance().SetHgmTaskFlag(true);
         if (forceUpdateCallback_ != nullptr) {
             forceUpdateCallback_(false, true);
@@ -1760,6 +1761,12 @@ bool HgmFrameRateManager::UpdateUIFrameworkDirtyNodes(
     surfaceData_.clear();
     lastPostIdleDetectorTaskTimestamp_ = timestamp;
     return true;
+}
+
+void HgmFrameRateManager::HandleAppStrategyConfigEvent(
+    const std::string& pkgName, const std::vector<std::pair<std::string, std::string>>& newConfig)
+{
+    multiAppStrategy_.SetAppStrategyConfig(pkgName, newConfig);
 }
 } // namespace Rosen
 } // namespace OHOS
