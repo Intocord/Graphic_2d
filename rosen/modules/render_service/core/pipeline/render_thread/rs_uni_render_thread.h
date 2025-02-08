@@ -210,6 +210,18 @@ public:
         return wallpaperTranslate_;
     }
 
+    void SetEnableVisiableRect(bool enableVisiableRect)
+    {
+        std::lock_guard<std::mutex> lock(enableVisiableRectMutex_);
+        enableVisiableRect_ = enableVisiableRect;
+    }
+
+    bool GetEnableVisiableRect() const
+    {
+        std::lock_guard<std::mutex> lock(enableVisiableRectMutex_);
+        return enableVisiableRect_;
+    }
+
 private:
     RSUniRenderThread();
     ~RSUniRenderThread() noexcept;
@@ -275,6 +287,8 @@ private:
     void SubScribeSystemAbility();
     sptr<VSyncSystemAbilityListener> saStatusChangeListener_ = nullptr;
 #endif
+    mutable std::mutex enableVisiableRectMutex_;
+    bool enableVisiableRect_ = false;
 };
 } // namespace Rosen
 } // namespace OHOS

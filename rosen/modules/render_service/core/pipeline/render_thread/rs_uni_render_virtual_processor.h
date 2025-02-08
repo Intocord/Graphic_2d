@@ -22,6 +22,8 @@
 namespace OHOS {
 namespace Rosen {
 constexpr uint32_t ROI_REGIONS_MAX_CNT = 8;
+constexpr int32_t NO_SPECIAL_LAYER = 0;
+constexpr int32_t HAS_SPECIAL_LAYER = 1;
 struct RoiRegionInfo {
     uint32_t startX = 0;
     uint32_t startY = 0;
@@ -120,6 +122,7 @@ private:
     ScreenId virtualScreenId_ = INVALID_SCREEN_ID;
     ScreenId mirroredScreenId_ = INVALID_SCREEN_ID;
     std::shared_ptr<RSSLRScaleFunction> slrManager_ = nullptr;
+    int32_t specialLayerType_ = 0;
 };
 } // namespace Rosen
 } // namespace OHOS

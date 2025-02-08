@@ -44,6 +44,7 @@ bool RSUniRenderVirtualProcessor::InitForRenderThread(DrawableV2::RSDisplayRende
         return false;
     }
     auto& params = displayDrawable.GetRenderParams();
+    specialLayerType_ = displayDrawable.GetSpecialLayerType();
     if (!params) {
         return false;
     }
@@ -449,7 +450,7 @@ bool RSUniRenderVirtualProcessor::EnableSlrScale()
 {
     float slrScale = std::min(mirrorScaleX_, mirrorScaleY_);
     if (RSSystemProperties::IsPcType() && RSSystemProperties::GetSLRScaleEnabled() &&
-        (slrScale < SLR_SCALE_THR_HIGH) && !EnableVisibleRect()) {
+        (slrScale < SLR_SCALE_THR_HIGH) && !EnableVisibleRect() && specialLayerType_ == NO_SPECIAL_LAYER) {
         return true;
     }
     return false;

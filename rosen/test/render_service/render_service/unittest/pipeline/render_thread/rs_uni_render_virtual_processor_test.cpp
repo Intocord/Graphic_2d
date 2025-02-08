@@ -572,6 +572,6 @@ HWTEST_F(RSUniRenderVirtualProcessorTest, EnableSlrScale, TestSize.Level2)
     auto virtualProcessor = std::static_pointer_cast<RSUniRenderVirtualProcessor>(processor);
     ASSERT_NE(nullptr, virtualProcessor);
     bool res = virtualProcessor->EnableSlrScale();
-    ASSERT_NE(false, res);
+    ASSERT_EQ(false, res);
 }
 } // namespace OHOS::Rosen
