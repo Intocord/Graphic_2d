@@ -387,11 +387,6 @@ void RSRenderService::FPSDUMPProcess(std::unordered_set<std::u16string>& argSets
         .to_bytes(*argSets.begin());
     std::unordered_set<std::string> args{"DisplayNode", "composer", "UniRender"};
     DumpFps(dumpString, fpsArg);
-    // if (args.find(fpsArg) != args.end()) {
-    //     DumpFps(dumpString, fpsArg);
-    // } else {
-    //     DumpSurfaceNodeFps(dumpString, fpsArg);
-    // }
 }
 
 void RSRenderService::DumpFps(std::string& dumpString, std::string& fpsArg) const
