@@ -371,6 +371,7 @@ void RSRenderService::DumpHelpInfo(std::string& dumpString) const
 void RSRenderService::FPSDUMPProcess(std::unordered_set<std::u16string>& argSets,
     std::string& dumpString, const std::u16string& arg) const
 {
+    RS_LOGI("mcc enter RSRenderService::FPSDUMPProcess");
     auto iter = argSets.find(arg);
     if (iter == argSets.end()) {
         return ;
@@ -380,19 +381,22 @@ void RSRenderService::FPSDUMPProcess(std::unordered_set<std::u16string>& argSets
         RS_LOGE("RSRenderService::FPSDUMPProcess layer name is not specified");
         return ;
     }
+    RS_LOGI("mcc deal RSRenderService::FPSDUMPProcess");
     RS_TRACE_NAME("RSRenderService::FPSDUMPProcess");
     std::string fpsArg = std::wstring_convert<std::codecvt_utf8_utf16<char16_t>, char16_t> {}
         .to_bytes(*argSets.begin());
     std::unordered_set<std::string> args{"DisplayNode", "composer", "UniRender"};
-    if (args.find(fpsArg) != args.end()) {
-        DumpFps(dumpString, fpsArg);
-    } else {
-        DumpSurfaceNodeFps(dumpString, fpsArg);
-    }
+    DumpFps(dumpString, fpsArg);
+    // if (args.find(fpsArg) != args.end()) {
+    //     DumpFps(dumpString, fpsArg);
+    // } else {
+    //     DumpSurfaceNodeFps(dumpString, fpsArg);
+    // }
 }
 
 void RSRenderService::DumpFps(std::string& dumpString, std::string& fpsArg) const
 {
+    RS_LOGI("mcc RSRenderService::DumpFps");
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
@@ -765,6 +769,7 @@ void RSRenderService::DumpExistPidMem(std::unordered_set<std::u16string>& argSet
 
 void RSRenderService::DoDump(std::unordered_set<std::u16string>& argSets, std::string& dumpString) const
 {
+    RS_LOGI("mcc RSRenderService::DoDump");
     if (!mainThread_ || !screenManager_) {
         RS_LOGE("RSRenderService::DoDump failed, mainThread or screenManager is nullptr");
         return;
