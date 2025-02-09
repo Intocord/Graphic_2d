@@ -2562,7 +2562,7 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 ret = ERR_INVALID_DATA;
                 break;
             }
-            sptr<RSTransaction> transaction = RSTransaction::ReadFromMessageParcel(data);
+            sptr<Transaction> transaction = Transaction::ReadFromMessageParcel(data);
             if (transaction == nullptr) {
                 ret = ERR_INVALID_DATA;
                 break;

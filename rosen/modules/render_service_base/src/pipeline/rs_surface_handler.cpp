@@ -29,6 +29,10 @@ void RSSurfaceHandler::SetConsumer(sptr<IConsumerSurface> consumer)
 {
     consumer_ = consumer;
 }
+void RSSurfaceHandler::SetConsumer(sptr<RSTransactionManager> transactionManager)
+{
+    transactionManager_ = transactionManager;
+}
 #endif
 
 void RSSurfaceHandler::IncreaseAvailableBuffer()
@@ -76,12 +80,12 @@ void RSSurfaceHandler::ConsumeAndUpdateBufferInner(SurfaceBufferEntry& buffer)
         GetNodeId(), buffer.timestamp, buffer.buffer->GetSeqNum());
 }
 
-void QueueTransaction(sptr<RSTransaction> transaction)
+void QueueTransaction(sptr<Transaction> transaction)
 {
     transactionManager_->QueueTransaction(transaction);
 }
 
-void QueueTransaction(sptr<RSTransaction> transaction)
+void QueueTransaction(sptr<Transaction> transaction)
 {
     transactionManager_->QueueTransaction(transaction);
 }

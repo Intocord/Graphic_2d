@@ -2509,7 +2509,7 @@ void RSRenderServiceConnection::SetLayerTop(const std::string &nodeIdStr, bool i
     mainThread_->PostTask(task);
 }
 
-void RSRenderServiceConnection::QueueTransaction(NodeId id, sptr<RSTransaction> transaction)
+void RSRenderServiceConnection::QueueTransaction(NodeId id, sptr<Transaction> transaction)
 {
     if (!mainThread_) {
         return;

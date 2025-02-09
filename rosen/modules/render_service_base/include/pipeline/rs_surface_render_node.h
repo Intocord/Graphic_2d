@@ -779,6 +779,7 @@ public:
 
 #ifndef ROSEN_CROSS_PLATFORM
     void SetConsumer(const sptr<IConsumerSurface>& consumer);
+    void SetTransactionManager(const sptr<RSTransactionManager>& transactionManager);
     void SetBlendType(GraphicBlendType blendType);
     GraphicBlendType GetBlendType();
 #endif

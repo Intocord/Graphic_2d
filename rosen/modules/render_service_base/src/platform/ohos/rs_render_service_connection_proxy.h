@@ -316,7 +316,7 @@ public:
 
     void UnregisterSurfaceBufferCallback(pid_t pid, uint64_t uid) override;
 
-    uint32_t QueueTransaction(NodeId id,sptr<RSTransaction> transaction) override;
+    uint32_t QueueTransaction(NodeId id,sptr<Transaction> transaction) override;
     uint32_t OnTunnelHandleChange(NodeId id) override;
     uint32_t OnGoBackground(NodeId id) override;
     uint32_t OnCleanCache(NodeId id) override;

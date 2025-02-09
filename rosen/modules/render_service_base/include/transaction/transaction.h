@@ -20,18 +20,23 @@
 #include <vector>
 
 #include <parcel.h>
+#include <ipc_callbacks/rs_transaction_callback.h>
 
 namespace OHOS {
 namespace Rosen {
-class RSB_EXPORT RSTransaction : public Parcelable {
-public:
-    RSTransaction() = default;
+namespace{
+    constexpr uint32_t BUFFER_MATRIX_SIZE = 16;
+}
 
-    RSTransaction(const sptr<SurfaceBuffer>& buffer, sptr<SyncFence> fence, const Rect& damage, int64_t uiTimestamp)
-        : buffer_(buffer), bufferSeqNum_(buffer->GetSeqNum()), fence_(fence), damage_(damage),
+class RSB_EXPORT Transaction : public Parcelable {
+public:
+    Transaction() = default;
+
+    Transaction(const sptr<SurfaceBuffer>& buffer, sptr<SyncFence> fence, const std::vector<Rect>& damages, int64_t uiTimestamp)
+        : buffer_(buffer), bufferSeqNum_(buffer->GetSeqNum()), fence_(fence), damages_(damages),
         uiTimestamp_(uiTimestamp) {}
 
-    ~RSTransaction() = default;
+    ~Transaction() = default;
     sptr<SurfaceBuffer> GetBuffer() const
     {
         return buffer_;
@@ -42,24 +47,14 @@ public:
         return bufferSeqNum_;
     }
 
-    int32_t GetFence() const
+    sptr<SyncFence> GetFence() const
     {
         return fence_;
     }
 
-    int32_t GetScaleMode() const
-    { 
-        return scaleMode_;
-    }
-
-    int32_t GetColorSpace() const
-    {
-        return colorSpace_;
-    }
-
     const std::vector<Rect>& GetDamage() const
     {
-        return damage_;
+        return damages_;
     }
 
     int64_t GetUiTimestamp() const
@@ -67,11 +62,11 @@ public:
         return uiTimestamp_;
     }
     GSError WriteToMessageParcel(MessageParcel& parcel);
-    static sptr<RSTransaction> ReadFromMessageParcel(MessageParcel& parcel);
+    static sptr<Transaction> ReadFromMessageParcel(MessageParcel& parcel);
 private:
     sptr<SurfaceBuffer> buffer_ = nullptr;
     int32_t bufferSeqNum_ = 0;
-    sptr<syncFence> fence_ = nullptr;
+    sptr<SyncFence> fence_ = nullptr;
     std::vector<Rect> damages_;
     int64_t uiTimestamp_ = 0;
     GSError ReadSurfaceBufferImpl(MessageParcel &parcel, uint32_t &sequence, sptr<SurfaceBuffer> &buffer,
@@ -81,27 +76,28 @@ private:
 
 class RSB_EXPORT RSTransactionManager : public Parcelable {
 public:
-    RSTransactionManager(sprt<RSITransactionCallback> transactionCallback_);
+    RSTransactionManager(uint64_t uniqueId, std::string name, uint32_t maxQueueSize,
+                         sptr<RSITransactionCallback> transactionCallback);
     ~RSTransactionManager() override;
-    void QueueTransaction(sptr<RSTransaction> transaction);
-    sptr<RSTransaction> DequeueTransaction();
-    sptr<RSTransaction> DequeueTransaction(sptr<SurfaceBuffer>& buffer, sptr<SyncFence>& fence,
+    void QueueTransaction(sptr<Transaction> transaction);
+    sptr<Transaction> DequeueTransaction();
+    sptr<Transaction> DequeueTransaction(sptr<SurfaceBuffer>& buffer, sptr<SyncFence>& fence,
                                            int64_t &timestamp, std::vector<Rect> &damages);
-    sptr<RSTransaction> FindTransaction(int32_t bufferSeqNum);
+    sptr<Transaction> FindTransaction(int32_t bufferSeqNum);
     void ClearTransactionQueue();
     void RemoveTransaction(int32_t bufferSeqNum);
     GSError OnCompleted(int32_t bufferSeqNum);
     GSError OnCompleted(sptr<SurfaceBuffer> buffer, sptr<SyncFence> releaseFence);
-    GSError OnCompleted(sptr<RSTransaction> transaction, sptr<SyncFence> releaseFence);
+    GSError OnCompleted(sptr<Transaction> transaction, sptr<SyncFence> releaseFence);
     GSError RegisterTransactionListener(sptr<IBufferConsumerListener> transactionListener);
     uint32_t GetTransactionQueueSize();
     GSError CleanCache(bool isCleanAll);
     GSError GoBackground();
-    GSError GetLastTransaction(sptr<RSTransaction>& transaction, float matrix[BUFFER_MATRIX_SIZE],
+    GSError GetLastTransaction(sptr<Transaction>& transaction, float matrix[BUFFER_MATRIX_SIZE],
                                uint32_t matrixSize, bool isUseNewMatrix);
-    GSError AcquireLastTransaction(sptr<RSTransaction>& transaction, float matrix[BUFFER_MATRIX_SIZE],
+    GSError AcquireLastTransaction(sptr<Transaction>& transaction, float matrix[BUFFER_MATRIX_SIZE],
                                    uint32_t matrixSize, bool isUseNewMatrix);
-    GSError ReleaseLastTransaction(sptr<RSTransaction> transaction);
+    GSError ReleaseLastTransaction(sptr<Transaction> transaction);
     GSError ReleaseLastTransaction(uint32_t sequence);
     int64_t GetUniqueId() const
     {
@@ -113,9 +109,14 @@ public:
         return maxQueueSize_;
     }
 
-    std::string& GetName() const
+    const std::string& GetName() const
     {
         return name_;
+    }
+    void Dump(std::string &result) const
+    {
+        // TODO
+        return;
     }
 
 private:
@@ -124,12 +125,12 @@ private:
     std::string name_ = "";
     uint32_t maxQueueSize_ = 5;
     sptr<IBufferConsumerListener> transactionListener_ = nullptr;
-    std::vector<sptr<RSTransaction>> pendingTransactionQueue_;
+    std::vector<sptr<Transaction>> pendingTransactionQueue_;
     sptr<RSITransactionCallback> transactionCallback_ = nullptr;
-    sptr<RSTransaction> acquireLastTransaction_ = nullptr;
-    sptr<RSTransaction> lastTransaction_ = nullptr;
+    sptr<Transaction> acquireLastTransaction_ = nullptr;
+    sptr<Transaction> lastTransaction_ = nullptr;
 
-    sptr<RSTransaction>& GetLastTransactionLocked(float matrix[BUFFER_MATRIX_SIZE], uint32_t matrixSize,
+    sptr<Transaction>& GetLastTransactionLocked(float matrix[BUFFER_MATRIX_SIZE], uint32_t matrixSize,
                                                   bool isUseNewMatrix);
 };
 } // namespace Rosen

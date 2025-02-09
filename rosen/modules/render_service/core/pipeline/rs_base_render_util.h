@@ -147,6 +147,8 @@ public:
     static GSError DropFrameProcess(RSSurfaceHandler& surfaceHandler, uint64_t presentWhen = 0);
     static bool ConsumeAndUpdateBuffer(RSSurfaceHandler& surfaceHandler,
         uint64_t presentWhen = CONSUME_DIRECTLY, bool dropFrameByPidEnable = false);
+    static bool ConsumeAndUpdateTransaction(RSSurfaceHandler& surfaceHandler,
+        uint64_t presentWhen = CONSUME_DIRECTLY, bool dropFrameByPidEnable = false);
     static bool ReleaseBuffer(RSSurfaceHandler& surfaceHandler);
 
     static std::unique_ptr<RSTransactionData> ParseTransactionData(MessageParcel& parcel);

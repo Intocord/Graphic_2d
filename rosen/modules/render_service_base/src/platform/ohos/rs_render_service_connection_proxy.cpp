@@ -3646,7 +3646,7 @@ void RSRenderServiceConnectionProxy::SetLayerTop(const std::string &nodeIdStr, b
     }
 }
 
-uint32_t RSRenderServiceConnectionProxy::QueueTransaction(NodeId id,sptr<RSTransaction> transaction)
+uint32_t RSRenderServiceConnectionProxy::QueueTransaction(NodeId id,sptr<Transaction> transaction)
 {
     MessageParcel data;
     MessageParcel reply;

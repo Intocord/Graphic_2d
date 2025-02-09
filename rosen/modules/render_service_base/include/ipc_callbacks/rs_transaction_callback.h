@@ -31,8 +31,8 @@ class RSITransactionCallback : public IRemoteBroker {
 public:
     DECLARE_INTERFACE_DESCRIPTOR(u"ohos.rosen.TransactionCallback");
 
-    RSISurfaceBufferCallback() = default;
-    virtual ~RSISurfaceBufferCallback() noexcept = default;
+    RSITransactionCallback() = default;
+    virtual ~RSITransactionCallback() noexcept = default;
 
     virtual GSError OnCompleted(uint32_t bufferSeqNum, sptr<SyncFence> releaseFence) = 0;
     virtual GSError CleanCache(bool isCleanAll) = 0;
@@ -48,7 +48,7 @@ struct TransactionCallbackFuncs {
     CleanCacheCallback;
     GoBackgroundCallback;
     RegisterTransactionListenerCallback;
-}
+};
 
 class RSB_EXPORT RSDefaultTransactionCallback : public RSITransactionCallback {
 public:

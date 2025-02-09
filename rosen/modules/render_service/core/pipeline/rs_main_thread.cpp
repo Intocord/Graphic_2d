@@ -1425,7 +1425,7 @@ void RSMainThread::ConsumeAndUpdateAllNodes()
             }
         }
         surfaceHandler->ResetCurrentFrameBufferConsumed();
-        if (RSBaseRenderUtil::ConsumeAndUpdateBuffer(*surfaceHandler, timestamp_,
+        if (RSBaseRenderUtil::ConsumeAndUpdateTransaction(*surfaceHandler, timestamp_,
             IsNeedDropFrameByPid(surfaceHandler->GetNodeId()))) {
             if (!isUniRender_) {
                 this->dividedRenderbufferTimestamps_[surfaceNode->GetId()] =

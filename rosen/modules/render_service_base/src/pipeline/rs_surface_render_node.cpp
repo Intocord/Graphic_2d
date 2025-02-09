@@ -139,6 +139,11 @@ RSSurfaceRenderNode::~RSSurfaceRenderNode()
 }
 
 #ifndef ROSEN_CROSS_PLATFORM
+void RSSurfaceRenderNode::SetConsumer(const sptr<IConsumerSurface>& consumer)
+{
+    GetMutableRSSurfaceHandler()->SetConsumer(consumer);
+}
+
 void RSSurfaceRenderNode::SetTransactionManager(const sptr<RSTransactionManager>& transactionManager)
 {
     GetMutableRSSurfaceHandler()->SetTransactionManager(transactionManager);

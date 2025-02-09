@@ -956,6 +956,105 @@ bool RSBaseRenderUtil::ConsumeAndUpdateBuffer(RSSurfaceHandler& surfaceHandler,
     if (surfaceHandler.GetAvailableBufferCount() <= 0) {
         return true;
     }
+    const auto& consumer = surfaceHandler.GetConsumer();
+    if (consumer == nullptr) {
+        RS_LOGE("Consume and update buffer fail for consumer is nullptr");
+        return false;
+    }
+
+    // check presentWhen conversion validation range
+    bool presentWhenValid = presentWhen <= static_cast<uint64_t>(INT64_MAX);
+    bool acqiureWithPTSEnable =
+        RSUniRenderJudgement::IsUniRender() && RSSystemParameters::GetControlBufferConsumeEnabled();
+    uint64_t acquireTimeStamp = presentWhen;
+    if (!presentWhenValid || !acqiureWithPTSEnable) {
+        acquireTimeStamp = CONSUME_DIRECTLY;
+        RS_LOGD("RSBaseRenderUtil::ConsumeAndUpdateBuffer ignore presentWhen "\
+            "[acqiureWithPTSEnable:%{public}d, presentWhenValid:%{public}d]", acqiureWithPTSEnable, presentWhenValid);
+    }
+
+    std::shared_ptr<RSSurfaceHandler::SurfaceBufferEntry> surfaceBuffer;
+    if (surfaceHandler.GetHoldBuffer() == nullptr) {
+        IConsumerSurface::AcquireBufferReturnValue returnValue;
+        int32_t ret;
+        if (acqiureWithPTSEnable && dropFrameByPidEnable) {
+            ret = consumer->AcquireBuffer(returnValue, INT64_MAX, true);
+        } else {
+            ret = consumer->AcquireBuffer(returnValue, static_cast<int64_t>(acquireTimeStamp), false);
+        }
+        if (returnValue.buffer == nullptr || ret != SURFACE_ERROR_OK) {
+            RS_LOGE("RsDebug surfaceHandler(id: %{public}" PRIu64 ") AcquireBuffer failed(ret: %{public}d)!",
+                surfaceHandler.GetNodeId(), ret);
+            surfaceBuffer = nullptr;
+            return false;
+        }
+        surfaceBuffer = std::make_shared<RSSurfaceHandler::SurfaceBufferEntry>();
+        surfaceBuffer->buffer = returnValue.buffer;
+        surfaceBuffer->acquireFence = returnValue.fence;
+        surfaceBuffer->timestamp = returnValue.timestamp;
+        RS_LOGD_IF(DEBUG_PIPELINE,
+            "RsDebug surfaceHandler(id: %{public}" PRIu64 ") AcquireBuffer success, acquireTimeStamp = "
+            "%{public}" PRIu64 ", buffer timestamp = %{public}" PRId64 ", seq = %{public}" PRIu32 ".",
+            surfaceHandler.GetNodeId(), acquireTimeStamp, surfaceBuffer->timestamp, surfaceBuffer->buffer->GetSeqNum());
+        RS_TRACE_NAME_FMT("RsDebug surfaceHandler(id: %" PRIu64 ") AcquireBuffer success, acquireTimeStamp = "
+            "%" PRIu64 ", buffer timestamp = %" PRId64 ", seq = %" PRIu32 ".",
+            surfaceHandler.GetNodeId(), acquireTimeStamp, surfaceBuffer->timestamp,
+            surfaceBuffer->buffer->GetSeqNum());
+        // The damages of buffer will be merged here, only single damage is supported so far
+        Rect damageAfterMerge = MergeBufferDamages(returnValue.damages);
+        if (damageAfterMerge.h <= 0 || damageAfterMerge.w <= 0) {
+            RS_LOGW("RsDebug surfaceHandler(id: %{public}" PRIu64 ") buffer damage is invalid",
+                surfaceHandler.GetNodeId());
+        }
+        // Flip damage because the rect is specified relative to the bottom-left of the surface in gl,
+        // but the damages is specified relative to the top-left in rs.
+        // The damages in vk is also transformed to the same as gl now.
+        // [planning]: Unify the damage's coordinate systems of vk and gl.
+        damageAfterMerge.y = surfaceBuffer->buffer->GetHeight() - damageAfterMerge.y - damageAfterMerge.h;
+        surfaceBuffer->damageRect = damageAfterMerge;
+        if (consumer->IsBufferHold()) {
+            surfaceHandler.SetHoldBuffer(surfaceBuffer);
+            surfaceBuffer = nullptr;
+            RS_LOGW("RsDebug surfaceHandler(id: %{public}" PRIu64 ") set hold buffer",
+                surfaceHandler.GetNodeId());
+            return true;
+        }
+    }
+    if (consumer->IsBufferHold()) {
+        surfaceBuffer = surfaceHandler.GetHoldBuffer();
+        surfaceHandler.SetHoldBuffer(nullptr);
+        consumer->SetBufferHold(false);
+        RS_LOGW("RsDebug surfaceHandler(id: %{public}" PRIu64 ") consume hold buffer", surfaceHandler.GetNodeId());
+    }
+    if (surfaceBuffer == nullptr || surfaceBuffer->buffer == nullptr) {
+        RS_LOGE("RsDebug surfaceHandler(id: %{public}" PRIu64 ") no buffer to consume", surfaceHandler.GetNodeId());
+        return false;
+    }
+    surfaceHandler.ConsumeAndUpdateBuffer(*surfaceBuffer);
+    DelayedSingleton<RSFrameRateVote>::GetInstance()->VideoFrameRateVote(surfaceHandler.GetNodeId(),
+        consumer->GetSurfaceSourceType(), surfaceBuffer->buffer);
+    surfaceBuffer = nullptr;
+    surfaceHandler.SetAvailableBufferCount(static_cast<int32_t>(consumer->GetAvailableBufferCount()));
+    // should drop frame after acquire buffer to avoid drop key frame
+    DropFrameProcess(surfaceHandler, acquireTimeStamp);
+#ifdef RS_ENABLE_GPU
+    auto renderEngine = RSUniRenderThread::Instance().GetRenderEngine();
+    if (!renderEngine) {
+        return true;
+    }
+    renderEngine->RegisterDeleteBufferListener(surfaceHandler);
+    return true;
+#else
+    return true;
+#endif
+}
+
+bool RSBaseRenderUtil::ConsumeAndUpdateTransaction(RSSurfaceHandler& surfaceHandler,
+    uint64_t presentWhen, bool dropFrameByPidEnable)
+{
+    if (surfaceHandler.GetAvailableBufferCount() <= 0) {
+        return true;
+    }
     const auto& transactionManager = surfaceHandler.GetTransactionManager();
     if (transactionManager == nullptr) {
         RS_LOGE("Consume and update buffer fail for transactionManager is nullptr");
@@ -982,7 +1081,7 @@ bool RSBaseRenderUtil::ConsumeAndUpdateBuffer(RSSurfaceHandler& surfaceHandler,
         // } else {
         //     ret = consumer->AcquireBuffer(returnValue, static_cast<int64_t>(acquireTimeStamp), false);
         // }
-        sptr<RSTransaction> transaction = transactionManager->DequeueTransaction();
+        sptr<Transaction> transaction = transactionManager->DequeueTransaction();
         if (returnValue.buffer == nullptr || ret != SURFACE_ERROR_OK) {
             RS_LOGE("RsDebug surfaceHandler(id: %{public}" PRIu64 ") AcquireBuffer failed(ret: %{public}d)!",
                 surfaceHandler.GetNodeId(), ret);

@@ -571,8 +571,15 @@ bool RSSurfaceNode::CreateNodeAndTransactionManager(const RSSurfaceRenderNodeCon
 {
     if (surfaceId == 0) {
         producerSurface = CreateSurface(config);
-        surface_ = std::static_pointer_cast<RSRenderServiceClient>(RSIRenderClient::CreateRenderServiceClient())->
+        std::static_pointer_cast<RSRenderServiceClient>(RSIRenderClient::CreateRenderServiceClient())->
         CreateNodeAndTransactionManager(config, producerSurface->GetUniqueId(), producerSurface->GetQueueSize());
+        surface_ = std::static_pointer_cast<RSRenderServiceClient>(
+            RSIRenderClient::CreateRenderServiceClient())->CreateRSSurface(surface);
+        if (surface_ == nullptr) {
+            ROSEN_LOGE(
+                "RSSurfaceNode::CreateNodeAndTransactionManager nodeId is %{public}" PRIu64 " creat RSSurface fail", GetId());
+            return false;
+        }
     } else {
 #ifndef ROSEN_CROSS_PLATFORM
         sptr<Surface> surface = SurfaceUtils::GetInstance()->GetSurface(surfaceId);

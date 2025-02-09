@@ -41,7 +41,7 @@ void RSSurfaceNodeConsumerListener::OnBufferAvailable()
         RS_LOGE("Surface node acquire buffer failed");
         return;
     }
-    sptr<RSTransaction> transaction = new RSTransaction(returnValue.buffer, returnValue.fence, returnValue.damages,
+    sptr<Transaction> transaction = new Transaction(returnValue.buffer, returnValue.fence, returnValue.damages,
         returnValue.timestamp);
     std::static_pointer_cast<RSRenderServiceClient>(
             RSIRenderClient::CreateRenderServiceClient())->QueueTransaction(node->GetId(), transaction);

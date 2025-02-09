@@ -53,6 +53,7 @@
 #include "info_collection/rs_gpu_dirty_region_collection.h"
 #include "info_collection/rs_hardware_compose_disabled_reason_collection.h"
 #include "info_collection/rs_layer_compose_collection.h"
+#include "transaction/transaction.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -128,7 +129,7 @@ public:
 
     bool CreateNode(const RSSurfaceRenderNodeConfig& config);
     bool CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId);
-    std::shared_ptr<RSSurface> CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config);
+    int32_t CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config);
     std::shared_ptr<VSyncReceiver> CreateVSyncReceiver(
         const std::string& name,
         const std::shared_ptr<OHOS::AppExecFwk::EventHandler> &looper = nullptr,
@@ -397,7 +398,7 @@ public:
 
     bool UnregisterSurfaceBufferCallback(pid_t pid, uint64_t uid);
 
-    uint32_t QueueTransaction(NodeId id,sptr<RSTransaction> transaction);
+    uint32_t QueueTransaction(NodeId id,sptr<Transaction> transaction);
     uint32_t OnTunnelHandleChange(NodeId id);
     uint32_t OnGoBackground(NodeId id);
     uint32_t OnCleanCache(NodeId id);

@@ -23,7 +23,7 @@
 #include "common/rs_macros.h"
 #include "platform/common/rs_log.h"
 #ifndef ROSEN_CROSS_PLATFORM
-#include "transaction/rs_transaction.h"
+#include "transaction/transaction.h"
 #include <iconsumer_surface.h>
 #include <surface.h>
 #include "sync_fence.h"
@@ -99,6 +99,7 @@ public:
 
 #ifndef ROSEN_CROSS_PLATFORM
     void SetConsumer(sptr<IConsumerSurface> consumer);
+    void SetTransactionManager(sptr<RSTransactionManager>);
 
     sptr<IConsumerSurface> GetConsumer() const
     {
@@ -231,7 +232,7 @@ public:
 
     int32_t GetAvailableBufferCount() const
     {
-        if (transactionManager != nullptr) {
+        if (transactionManager_ != nullptr) {
             return pendingTransactionQueue_.size();
         }
         return bufferAvailableCount_;
@@ -305,7 +306,7 @@ public:
     }
     void ConsumeAndUpdateBuffer(SurfaceBufferEntry buffer);
 
-    void QueueTransaction(sptr<RSTransaction> transaction);
+    void QueueTransaction(sptr<Transaction> transaction);
     void OnTunnelHandleChange();
     void OnGoBackground();
     void OnCleanCache();

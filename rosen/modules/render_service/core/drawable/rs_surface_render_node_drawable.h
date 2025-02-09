@@ -30,6 +30,7 @@
 #include "params/rs_display_render_params.h"
 #include "pipeline/rs_surface_render_node.h"
 #include "pipeline/rs_draw_window_cache.h"
+#include "transaction/transaction.h"
 
 namespace OHOS::Rosen {
 class RSRenderThreadParams;
@@ -346,7 +347,7 @@ private:
 
 #ifndef ROSEN_CROSS_PLATFORM
     sptr<IConsumerSurface> consumerOnDraw_ = nullptr;
-    sptr<TransactionManager> transactionManager_ = nullptr;
+    sptr<RSTransactionManager> transactionManager_ = nullptr;
 #endif
 
     // dirty manager

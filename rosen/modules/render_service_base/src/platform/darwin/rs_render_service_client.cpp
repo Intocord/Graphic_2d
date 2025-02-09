@@ -681,7 +681,7 @@ void RSRenderServiceClient::SetLayerTop(const std::string &nodeIdStr, bool isTop
 {
 }
 
-void QueueTransaction(NodeId id,sptr<RSTransaction> transaction)
+void QueueTransaction(NodeId id,sptr<Transaction> transaction)
 {
 }
 

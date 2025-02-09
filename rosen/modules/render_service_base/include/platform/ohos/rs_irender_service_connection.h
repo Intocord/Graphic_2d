@@ -44,6 +44,7 @@
 #include "ipc_callbacks/rs_iocclusion_change_callback.h"
 #include "ipc_callbacks/rs_iuiextension_callback.h"
 #include "vsync_iconnection_token.h"
+#include "transaction/transaction.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -345,7 +346,7 @@ public:
 
     virtual void UnregisterSurfaceBufferCallback(pid_t pid, uint64_t uid) = 0;
 
-    virtual void QueueTransaction(NodeId id,sptr<RSTransaction> transaction) = 0;
+    virtual void QueueTransaction(NodeId id,sptr<Transaction> transaction) = 0;
     virtual void OnTunnelHandleChange(NodeId id) = 0;
     virtual void OnGoBackground(NodeId id) = 0;
     virtual void OnCleanCache(NodeId id) = 0;

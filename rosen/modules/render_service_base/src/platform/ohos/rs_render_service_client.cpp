@@ -131,24 +131,20 @@ bool RSRenderServiceClient::CreateNode(const RSSurfaceRenderNodeConfig& config)
     return renderService->CreateNode(config);
 }
 
-std::shared_ptr<RSSurface> RSRenderServiceClient::CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config)
+int32_t RSRenderServiceClient::CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config)
 {
     auto renderService = RSRenderServiceConnectHub::GetRenderService();
     if (renderService == nullptr) {
-        return nullptr;
+        return RENDER_SERVICE_NULL;
     }
-
-
-
 
     GSERROR err = renderService->CreateNodeAndTransactionManager(config);
-    if (err == nullptr) {
-        ROSEN_LOGE("RSRenderServiceClient::CreateNodeAndTransactionManager surface is nullptr.");
-        return nullptr;
+    if (err != GSERROR_OK) {
+        ROSEN_LOGE("RSRenderServiceClient::CreateNodeAndTransactionManager failed. errcode:%{public}d", err);
+        return err;
     }
 
-
-    return CreateRSSurface(surface);
+    return GSERROR_OK;
 }
 
 std::shared_ptr<RSSurface> RSRenderServiceClient::CreateRSSurface(const sptr<Surface> &surface)
@@ -1814,7 +1810,7 @@ void RSRenderServiceClient::SetLayerTop(const std::string &nodeIdStr, bool isTop
     }
 }
 
-uint32_t QueueTransaction(NodeId id,sptr<RSTransaction> transaction)
+uint32_t QueueTransaction(NodeId id,sptr<Transaction> transaction)
 {
     auto renderService = RSRenderServiceConnectHub::GetRenderService();
     if (renderService != nullptr) {
