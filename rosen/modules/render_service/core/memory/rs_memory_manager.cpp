@@ -78,6 +78,7 @@ constexpr const char* MEM_GPU_TYPE = "gpu";
 constexpr const char* MEM_JEMALLOC_TYPE = "jemalloc";
 constexpr const char* MEM_SNAPSHOT = "snapshot";
 constexpr int DUPM_STRING_BUF_SIZE = 4000;
+constexpr int MAX_TREE_DEPTH = 256;
 }
 
 std::mutex MemoryManager::mutex_;
@@ -331,6 +332,7 @@ static std::tuple<uint64_t, std::string, RectI> FindGeoById(uint64_t nodeId)
     // Obtain the window according to childId
     auto parent = node->GetParent().lock();
     bool windowsNameFlag = false;
+    int seekDepth = 0;
     while (parent) {
         if (parent->IsInstanceOf<RSSurfaceRenderNode>()) {
             const auto& surfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(parent);
@@ -339,7 +341,12 @@ static std::tuple<uint64_t, std::string, RectI> FindGeoById(uint64_t nodeId)
             windowsNameFlag = true;
             break;
         }
+        if (seekDepth >= MAX_TREE_DEPTH) {
+            RS_LOGE("FindGeoById seekDepth exceed max depth, there may exist a cycle.");
+            break;
+        }
         parent = parent->GetParent().lock();
+        seekDepth++;
     }
     if (!windowsNameFlag) {
         windowName = "EXISTS-BUT-NO-SURFACE";
