@@ -451,6 +451,17 @@ bool SkiaPath::GetPositionAndTangent(scalar distance, Point& position, Point& ta
     return ret;
 }
 
+bool SkiaPath::GetSegment(scalar start, scalar stop, Path* dst, bool startWithMoveTo, bool forceClosed)
+{
+    PathMeasureUpdate(forceClosed);
+    auto skiaPath = dst.GetImpl<SkiaPath>();
+    if (skiaPath == nullptr) {
+        return false;
+    }
+    return pathMeasure_->getSegment(start, stop, &skiaPath->GetMutablePath(), startWithMoveTo);
+
+}
+
 bool SkiaPath::IsClosed(bool forceClosed)
 {
     PathMeasureUpdate(forceClosed);
