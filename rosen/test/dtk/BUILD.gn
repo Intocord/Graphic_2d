@@ -32,6 +32,7 @@ ohos_executable("dtk") {
     "dtk_test_base.cpp",
     "dtk_test_register.cpp",
     "dtk_test_utils.cpp",
+    "function/Bitmap/dtk_Bitmap_Scene1.cpp",
     "function/font/dtk_font_fontstyleset_test.cpp",
     "utils.cpp",
   ]
