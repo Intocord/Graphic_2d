@@ -25,6 +25,9 @@
 
 #include "convert.h"
 #include "text_line_base.h"
+#include "text_style.h"
+#include "txt/text_style.h"
+#include "typography_style.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -117,6 +120,16 @@ float Typography::DetectIndents(size_t index)
 {
     std::shared_lock<std::shared_mutex> readLock(mutex_);
     return paragraph_->DetectIndents(index);
+}
+
+void Typography::Relayout(double width, const TypographyStyle &typograhyStyle, const std::vector<TextStyle> &textStyles)
+{
+    SPText::ParagraphStyle paragraphStyle = Convert(typograhyStyle);
+    std::vector<SPText::TextStyle> skiaTextStyles;
+    for (const TextStyle& style: textStyles) {
+        skiaTextStyles.push_back(Convert(style));
+    }
+    paragraph_->Relayout(width, paragraphStyle, skiaTextStyles);
 }
 
 void Typography::Layout(double width)

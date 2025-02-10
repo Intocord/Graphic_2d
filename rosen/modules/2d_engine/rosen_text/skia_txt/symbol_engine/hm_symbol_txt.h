@@ -16,6 +16,7 @@
 #ifndef LIB_TXT_SRC_SYMBOL_ENGINE_HM_SYMBOL_TXT_H
 #define LIB_TXT_SRC_SYMBOL_ENGINE_HM_SYMBOL_TXT_H
 
+#include <bitset>
 #include <iostream>
 #include <vector>
 
@@ -24,6 +25,7 @@
 namespace OHOS {
 namespace Rosen {
 namespace SPText {
+const size_t MAX_SYMBOLSTYLE_ATTR_COUNT = 8;
 
 class HMSymbolTxt {
 public:
@@ -48,6 +50,10 @@ public:
     // set common subtype of symbol animation attribute
     void SetCommonSubType(Drawing::DrawingCommonSubType commonSubType);
 
+    void SetUniqueId(const size_t uniqueId);
+
+    void SetSymbolBitmap(const std::bitset<MAX_SYMBOLSTYLE_ATTR_COUNT>& symbolStyleBitmap);
+
     bool operator ==(HMSymbolTxt const &symbol) const;
 
     std::vector<RSSColor> GetRenderColor() const;
@@ -64,14 +70,20 @@ public:
 
     Drawing::DrawingCommonSubType GetCommonSubType() const;
 
+    size_t GetUniqueId() const;
+
+    std::bitset<MAX_SYMBOLSTYLE_ATTR_COUNT> GetSymbolBitmap() const;
+
 private:
     std::vector<RSSColor> colorList_;
     RSSymbolRenderingStrategy renderMode_ = RSSymbolRenderingStrategy::SINGLE;
     RSEffectStrategy effectStrategy_ = RSEffectStrategy::NONE;
+    size_t uniqueId_ = 0;
     uint16_t animationMode_ = 0;
     int repeatCount_ = 1;
     bool animationStart_ = false;
     Drawing::DrawingCommonSubType commonSubType_ = Drawing::DrawingCommonSubType::DOWN;
+    std::bitset<MAX_SYMBOLSTYLE_ATTR_COUNT> symbolStyleBitmap_;
 };
 }
 }

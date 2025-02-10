@@ -16,6 +16,8 @@
 #ifndef ROSEN_TEXT_EXPORT_ROSEN_TEXT_HM_SYMBOL_TXT_H
 #define ROSEN_TEXT_EXPORT_ROSEN_TEXT_HM_SYMBOL_TXT_H
 
+#include <bitset>
+#include <cstdint>
 #include <iostream>
 #include <vector>
 #include "draw/color.h"
@@ -24,6 +26,19 @@
 
 namespace OHOS {
 namespace Rosen {
+constexpr size_t MAX_SYMBOLSTYLE_ATTR_COUNT = 8;
+
+enum SymbolStyleAttribute {
+    // influence dynamic effect
+    EFFECTSTRATEGY = 0,
+    ANIMATIONMODE = 1,
+    ANIMATIONSTART = 2,
+    COMMONSUBTYPE = 3,
+
+    // influence static effect
+    COLORLIST = 4,
+    RENDERMODE = 5,
+};
 
 enum VisualMode {
     VISUAL_MEDIUM = 0,
@@ -60,6 +75,10 @@ public:
 
     void SetVisualMode(const VisualMode visual);
 
+    void SetUniqueId(const size_t uniqueId);
+
+    void SetSymbolBitmap(const std::bitset<MAX_SYMBOLSTYLE_ATTR_COUNT> &symbolStyleBitmap);
+
     std::vector<Drawing::DrawingSColor> GetRenderColor() const;
 
     Drawing::DrawingSymbolRenderingStrategy GetRenderMode() const;
@@ -76,6 +95,10 @@ public:
 
     Drawing::DrawingCommonSubType GetCommonSubType() const;
 
+    size_t GetUniqueId() const;
+
+    std::bitset<MAX_SYMBOLSTYLE_ATTR_COUNT> GetSymbolBitmap() const;
+
 private:
     std::vector<Drawing::DrawingSColor> colorList_;
     Drawing::DrawingSymbolRenderingStrategy renderMode_ = Drawing::DrawingSymbolRenderingStrategy::SINGLE;
@@ -84,11 +107,13 @@ private:
     // animationMode_ is the implementation mode of the animation effect:
     // common_animations: the 0 is the byLayer effect and 1 is the wholeSymbol effect;
     // variable_color : the 0 is the cumulative effect and 1 is the iteratuve effect.
+    size_t uniqueId_ = 0;
     uint16_t animationMode_ = 0;
     int repeatCount_ = 1;
     bool animationStart_ = false;
     std::map<std::string, int> visualMap_;
     Drawing::DrawingCommonSubType commonSubType_ = Drawing::DrawingCommonSubType::DOWN;
+    std::bitset<MAX_SYMBOLSTYLE_ATTR_COUNT> symbolStyleBitmap_;
 };
 }
 }

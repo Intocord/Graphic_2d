@@ -19,6 +19,7 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <bitset>
 #include <vector>
 
 #include "draw/pen.h"
@@ -33,6 +34,34 @@
 
 namespace OHOS {
 namespace Rosen {
+constexpr size_t MAX_TEXTSTYLE_ATTR_COUNT = 32;
+
+enum TextStyleAttribute {
+    // influence Shape
+    TEXTSTYLE_FONTSIZE = 0,
+    TEXTSTYLE_FONTWEIGHT = 1,
+    TEXTSTYLE_FONTWIDTH = 2,
+    TEXTSTYLE_FONTSTYLE = 3,
+    TEXTSTYLE_FONTFAMILIES = 4,
+    TEXTSTYLE_LETTERSPACING = 5,
+    TEXTSTYLE_WORDSPACING = 6,
+    TEXTSTYLE_HEIGHTONLY = 7,
+    TEXTSTYLE_HEIGHTSCALE = 8,
+    TEXTSTYLE_FONTFEATURES = 9,
+    TEXTSTYLE_FONTVARIATIONS = 10,
+    TEXTSTYLE_BASELINESHIFT = 11,
+
+    // influence Draw
+    TEXTSTYLE_DECORATION = 12,
+    TEXTSTYLE_DECORATIONCOLOR = 13,
+    TEXTSTYLE_DECORATIONSTYLE = 14,
+    TEXTSTYLE_DECORATIONTHICKNESSSCALE = 15,
+    TEXT_STYLE_BACKGROUNDRECT = 16,
+    TEXTSTYLE_STYEID = 17,
+    TEXTSTYLE_COLOR = 18,
+    TEXTSTYLE_SHADOWS = 19,
+};
+
 class RS_EXPORT FontFeatures {
 public:
     void SetFeature(std::string tag, int value);
@@ -107,6 +136,7 @@ struct TextStyle {
     FontVariations fontVariations;
     RectStyle backgroundRect = {0, 0.0, 0.0, 0.0, 0.0};
     int styleId = 0;
+    size_t uniqueId = 0;
     bool operator ==(const TextStyle &rhs) const;
     bool EqualByFonts(const TextStyle &rhs) const;
     bool MatchOneAttribute(StyleType styleType, const TextStyle &rhs) const;
@@ -115,6 +145,7 @@ struct TextStyle {
     HMSymbolTxt symbol;
     double baseLineShift = 0.0;
     bool isPlaceholder = false;
+    std::bitset<MAX_TEXTSTYLE_ATTR_COUNT> textStyleBitmap;
 };
 } // namespace Rosen
 } // namespace OHOS

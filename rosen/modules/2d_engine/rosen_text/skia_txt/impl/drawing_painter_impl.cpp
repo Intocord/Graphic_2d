@@ -16,6 +16,7 @@
 #include "drawing_painter_impl.h"
 
 #include <array>
+#include <memory>
 
 #include "include/core/SkBlurTypes.h"
 #include "include/core/SkMaskFilter.h"
@@ -24,6 +25,7 @@
 #include "skia_adapter/skia_paint.h"
 #include "skia_adapter/skia_path.h"
 #include "skia_adapter/skia_text_blob.h"
+#include "symbol_engine/hm_symbol_run.h"
 
 #ifdef HM_SYMBOL_TXT_ENABLE
 #include <parameters.h>
@@ -95,30 +97,42 @@ RSCanvasParagraphPainter::RSCanvasParagraphPainter(Drawing::Canvas* canvas, cons
 void RSCanvasParagraphPainter::DrawSymbolSkiaTxt(const std::shared_ptr<RSTextBlob>& blob, const RSPoint& offset,
     const PaintRecord &pr)
 {
-    symbolCount_++;
-    const uint32_t length32Bit = 32;
-    auto symbolSpanId = (static_cast<uint64_t>(paragraphId_) << length32Bit) + symbolCount_;
-    HMSymbolRun hmSymbolRun = HMSymbolRun(symbolSpanId, pr.symbol, blob, animationFunc_);
+    std::shared_ptr<HMSymbolRun> hmSymbolRun = nullptr;
+    for (std::shared_ptr<HMSymbolRun>& hmSymbol: hmSymbols_) {
+        if (hmSymbol->GetSymbolId() != pr.symbol.GetUniqueId()) {
+            continue;
+        }
+
+        hmSymbol->SetTextBlob(blob);
+        hmSymbol->SetSymbolTxt(pr.symbol);
+        hmSymbolRun = hmSymbol;
+        break;
+    }
+
+    if (hmSymbolRun == nullptr) {
+        return;
+    }
+
     if (pr.pen.has_value() && pr.brush.has_value()) {
         canvas_->AttachBrush(pr.brush.value());
         canvas_->AttachPen(pr.pen.value());
-        hmSymbolRun.DrawSymbol(canvas_, offset);
+        hmSymbolRun->DrawSymbol(canvas_, offset);
         canvas_->DetachPen();
         canvas_->DetachBrush();
     } else if (pr.pen.has_value() && !pr.brush.has_value()) {
         canvas_->AttachPen(pr.pen.value());
-        hmSymbolRun.DrawSymbol(canvas_, offset);
+        hmSymbolRun->DrawSymbol(canvas_, offset);
         canvas_->DetachPen();
     } else if (!pr.pen.has_value() && pr.brush.has_value()) {
         canvas_->AttachBrush(pr.brush.value());
-        hmSymbolRun.DrawSymbol(canvas_, offset);
+        hmSymbolRun->DrawSymbol(canvas_, offset);
         canvas_->DetachBrush();
     } else {
         Drawing::Brush brush;
         brush.SetColor(pr.color);
         brush.SetAntiAlias(true);
         canvas_->AttachBrush(brush);
-        hmSymbolRun.DrawSymbol(canvas_, offset);
+        hmSymbolRun->DrawSymbol(canvas_, offset);
         canvas_->DetachBrush();
     }
 }

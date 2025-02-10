@@ -16,6 +16,7 @@
 #ifndef ROSEN_MODULES_SPTEXT_PARAGRAPH_STYLE_H
 #define ROSEN_MODULES_SPTEXT_PARAGRAPH_STYLE_H
 
+#include <bitset>
 #include <climits>
 #include <string>
 
@@ -24,6 +25,7 @@
 namespace OHOS {
 namespace Rosen {
 namespace SPText {
+constexpr size_t MAX_PARAGRAPH_STYLE_ATTR_COUNT = 32;
 
 enum class WordBreakType {
     NORMAL,     // to be done.
@@ -51,7 +53,13 @@ struct TextTab {
 class ParagraphStyle {
 public:
     TextStyle ConvertToTextStyle() const;
+
     TextAlign GetEquivalentAlign() const;
+
+    void SetBitSet(const std::bitset<MAX_PARAGRAPH_STYLE_ATTR_COUNT>& paragraphStyleBitmap)
+    {
+        this->paragraphStyleBitmap = paragraphStyleBitmap;
+    }
 
     FontWeight fontWeight = FontWeight::W400;
     FontWidth fontWidth = FontWidth::NORMAL;
@@ -87,6 +95,7 @@ public:
     bool hintingIsOn = false;
     BreakStrategy breakStrategy = BreakStrategy::GREEDY;
     TextTab tab;
+    std::bitset<MAX_PARAGRAPH_STYLE_ATTR_COUNT> paragraphStyleBitmap;
 };
 } // namespace SPText
 } // namespace Rosen

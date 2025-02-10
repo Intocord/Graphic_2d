@@ -23,8 +23,11 @@
 #include "paragraph_builder_impl.h"
 #include "skia_adapter/skia_convert_utils.h"
 #include "text/font_metrics.h"
+#include "symbol_engine/hm_symbol_run.h"
 #include "text_line_impl.h"
 #include "utils/text_log.h"
+#include "skia_utils.h"
+#include "convert.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -33,21 +36,6 @@ namespace skt = skia::textlayout;
 using PaintID = skt::ParagraphPainter::PaintID;
 
 namespace {
-FontWeight GetTxtFontWeight(int fontWeight)
-{
-    constexpr int minWeight = static_cast<int>(FontWeight::W100);
-    constexpr int maxWeight = static_cast<int>(FontWeight::W900);
-
-    int weight = std::clamp((fontWeight - 100) / 100, minWeight, maxWeight);
-    return static_cast<FontWeight>(weight);
-}
-
-FontStyle GetTxtFontStyle(RSFontStyle::Slant slant)
-{
-    return slant == RSFontStyle::Slant::UPRIGHT_SLANT ?
-        FontStyle::NORMAL : FontStyle::ITALIC;
-}
-
 std::vector<TextBox> GetTxtTextBoxes(const std::vector<skt::TextBox>& skiaBoxes)
 {
     std::vector<TextBox> boxes;
@@ -171,6 +159,18 @@ void ParagraphImpl::Layout(double width)
     RecordDifferentPthreadCall(__FUNCTION__);
     lineMetrics_.reset();
     lineMetricsStyles_.clear();
+
+    for (PaintRecord p: paints_) {
+        if (!p.isSymbolGlyph) {
+            continue;
+        }
+
+        std::shared_ptr<HMSymbolRun> hmSymbolRun = std::make_shared<HMSymbolRun>();
+        hmSymbolRun->SetAnimation(animationFunc_);
+        hmSymbolRun->SetSymbolId(static_cast<int64_t>(p.symbol.GetUniqueId()));
+        hmSymbols_.push_back(std::move(hmSymbolRun));
+    }
+
     paragraph_->layout(width);
 }
 
@@ -215,7 +215,7 @@ void ParagraphImpl::Paint(Drawing::Canvas* canvas, double x, double y)
     RecordDifferentPthreadCall(__FUNCTION__);
     RSCanvasParagraphPainter painter(canvas, paints_);
     painter.SetAnimation(animationFunc_);
-    painter.SetParagraphId(id_);
+    painter.SetHmSymbols(hmSymbols_);
     paragraph_->paint(&painter, x, y);
 }
 
@@ -224,7 +224,6 @@ void ParagraphImpl::Paint(Drawing::Canvas* canvas, Drawing::Path* path, double h
     RecordDifferentPthreadCall(__FUNCTION__);
     RSCanvasParagraphPainter painter(canvas, paints_);
     painter.SetAnimation(animationFunc_);
-    painter.SetParagraphId(id_);
     paragraph_->paint(&painter, path, hOffset, vOffset);
 }
 

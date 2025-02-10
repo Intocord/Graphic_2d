@@ -16,6 +16,7 @@
 #ifndef ROSEN_MODULES_SPTEXT_DRAWING_PAINTER_IMPL_H
 #define ROSEN_MODULES_SPTEXT_DRAWING_PAINTER_IMPL_H
 
+#include <memory>
 #include "modules/skparagraph/include/ParagraphPainter.h"
 #include "txt/paint_record.h"
 
@@ -59,9 +60,9 @@ public:
         }
     }
 
-    void SetParagraphId(uint32_t id)
+    void SetHmSymbols(std::vector<std::shared_ptr<HMSymbolRun>> hmSymbols)
     {
-        paragraphId_ = id;
+        hmSymbols_ = hmSymbols;
     }
 
 private:
@@ -69,8 +70,7 @@ private:
     const std::vector<PaintRecord>& paints_;
     std::function<bool(
         const std::shared_ptr<OHOS::Rosen::TextEngine::SymbolAnimationConfig>&)> animationFunc_ = nullptr;
-    uint64_t symbolCount_ = 0;
-    uint32_t paragraphId_ = 0;
+    std::vector<std::shared_ptr<HMSymbolRun>> hmSymbols_;
 };
 } // namespace SPText
 } // namespace Rosen

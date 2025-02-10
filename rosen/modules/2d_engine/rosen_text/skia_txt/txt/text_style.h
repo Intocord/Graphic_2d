@@ -17,7 +17,7 @@
 #define ROSEN_MODULES_SPTEXT_TEXT_STYLE_H
 
 #include <map>
-#include <optional>
+#include <bitset>
 #include <string>
 #include <vector>
 
@@ -30,6 +30,8 @@
 namespace OHOS {
 namespace Rosen {
 namespace SPText {
+constexpr size_t MAX_TEXTSTYLE_ATTR_COUNT = 32;
+
 // FontFeatures is the container that stores the
 // feature used to control how a font selects glyphs.
 class FontFeatures {
@@ -109,6 +111,11 @@ public:
 
     bool operator==(TextStyle const& other) const;
 
+    void SetBitSet(const std::bitset<MAX_TEXTSTYLE_ATTR_COUNT> &textStyleBitmap)
+    {
+        this->textStyleBitmap = textStyleBitmap;
+    }
+
     SkColor color = SK_ColorWHITE;
 
     TextDecoration decoration = TextDecoration::NONE;
@@ -131,6 +138,7 @@ public:
     std::string locale;
     RectStyle backgroundRect = {0, 0.0f, 0.0f, 0.0f, 0.0f};
     int styleId = 0;
+    size_t uniqueId = 0;
 
     std::optional<PaintRecord> background;
     std::optional<PaintRecord> foreground;
@@ -144,6 +152,8 @@ public:
     HMSymbolTxt symbol;
     double baseLineShift = 0.0;
     bool isPlaceholder = false;
+
+    std::bitset<MAX_TEXTSTYLE_ATTR_COUNT> textStyleBitmap;
 };
 
 } // namespace SPText
