@@ -18,7 +18,6 @@
 #include <memory>
 #include <unistd.h>
 
-#include "rs_test_util.h"
 #include "surface_buffer_impl.h"
 #include "feature/capture/rs_surface_capture_task.h"
 #include "feature/capture/rs_ui_capture_task_parallel.h"
