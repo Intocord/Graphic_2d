@@ -214,8 +214,9 @@ ohos_static_library("rs_test_common") {
     "ipc:ipc_core",
   ]
 
-  if (!is_emulator) {
-    public_external_deps += [ "memmgr:memmgrclient" ]
+  if (device_status_memmgr_enable) {
+    defines += [ "MEMMGR_ENABLE" ]
+    external_deps += [ "memmgr:memmgrclient" ]
   }
 
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
