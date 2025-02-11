@@ -410,7 +410,7 @@ bool RSScreen::CalculateMaskRectAndReviseRect(const GraphicIRect& activeRect, Gr
         reviseRect.y = std::clamp(activeRect.y, 0, std::min(activeRect.y, maskRect_.top_));
         reviseRect.w = std::max(activeRect.x + activeRect.w, maskRect_.left_ + maskRect_.width_) - reviseRect.x;
         reviseRect.h = std::max(activeRect.y + activeRect.h, maskRect_.top_ + maskRect_.height_) - reviseRect.y;
-        RS_LOGI("RSScreen %{public}s success, maskRect: %{public}s",__func__, maskRect_.ToString().c_str());
+        RS_LOGI("RSScreen %{public}s success, maskRect: %{public}s", __func__, maskRect_.ToString().c_str());
         return true;
     }
     return false;
