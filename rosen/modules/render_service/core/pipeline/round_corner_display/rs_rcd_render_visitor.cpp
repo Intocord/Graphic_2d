@@ -44,15 +44,15 @@ bool RSRcdRenderVisitor::ConsumeAndUpdateBuffer(RSRcdSurfaceRenderNode& node)
     sptr<SurfaceBuffer> buffer;
     sptr<SyncFence> acquireFence = SyncFence::InvalidFence();
     int64_t timestamp = 0;
-    Rect damage;
-    auto ret = transactionManager->DequeueTransaction(buffer, acquireFence, timestamp, damage);
+    std::vector<Rect> damages;
+    auto ret = transactionManager->DequeueTransaction(&buffer, &acquireFence, &timestamp, &damages);
     if (buffer == nullptr || ret != SURFACE_ERROR_OK) {
         RS_LOGE("RsDebug RSRcdSurfaceRenderNode(id: %{public}" PRIu64 ") AcquireBuffer failed(ret: %{public}d)!",
             node.GetNodeId(), ret);
         return false;
     }
 
-    node.SetBuffer(buffer, acquireFence, damage, timestamp);
+    node.SetBuffer(buffer, acquireFence, (damages.size() > 0) ? damages.at(0) : Rect(), timestamp);
 
     if (!node.SetHardwareResourceToBuffer()) {
         RS_LOGE("RSRcdRenderVisitor SetHardwareResourceToBuffer Failed!");

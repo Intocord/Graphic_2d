@@ -132,14 +132,14 @@ void RSComposerAdapter::CommitLayers(const std::vector<LayerInfoPtr>& layers)
     output_->SetLayerInfo(layers);
     hdiBackend_->Repaint(output_);
 
-    // get present timestamp from and set present timestamp to surface
-    for (const auto& layer : layers) {
-        if (layer == nullptr || layer->GetSurface() == nullptr) {
-            RS_LOGW("RSComposerAdapter::CommitLayers: layer or layer's cSurface is nullptr");
-            continue;
-        }
-        LayerPresentTimestamp(layer, layer->GetSurface());
-    }
+    // // get present timestamp from and set present timestamp to surface
+    // for (const auto& layer : layers) {
+    //     if (layer == nullptr || layer->GetSurface() == nullptr) {
+    //         RS_LOGW("RSComposerAdapter::CommitLayers: layer or layer's cSurface is nullptr");
+    //         continue;
+    //     }
+    //     LayerPresentTimestamp(layer, layer->GetSurface());
+    // }
 
     // set all layers' releaseFence.
     const auto layersReleaseFence = output_->GetLayersReleaseFence();
@@ -180,7 +180,7 @@ void RSComposerAdapter::DumpLayersToFile(const std::vector<LayerInfoPtr>& layers
     }
 
     for (auto &layerInfo : layers) {
-        if (layerInfo == nullptr || layerInfo->GetSurface() == nullptr) {
+        if (layerInfo == nullptr || layerInfo->GetTransactionManager() == nullptr) {
             continue;
         }
         auto buffer = layerInfo->GetBuffer();
@@ -196,7 +196,7 @@ void RSComposerAdapter::DumpLayersToFile(const std::vector<LayerInfoPtr>& layers
         }
 
         std::stringstream ss;
-        ss << "/data/layer_" << layerInfo->GetSurface()->GetName()  << "_" << nowVal << "_" << buffer->GetWidth()
+        ss << "/data/layer_" << layerInfo->GetTransactionManager()->GetName()  << "_" << nowVal << "_" << buffer->GetWidth()
             << "x" << buffer->GetHeight() << ".raw";
 
         std::ofstream rawDataFile(ss.str(), std::ofstream::binary);
@@ -715,12 +715,9 @@ static void SetLayerSize(const LayerInfoPtr& layer, const ScreenInfo& screenInfo
 // private func, guarantee the layer is valid
 void RSComposerAdapter::LayerRotate(const LayerInfoPtr& layer, RSBaseRenderNode& node) const
 {
-    auto surface = layer->GetSurface();
-    if (surface == nullptr) {
-        return;
-    }
     SetLayerSize(layer, screenInfo_);
-    SetLayerTransform(layer, node, surface, screenInfo_.rotation);
+    // TODO
+   // SetLayerTransform(layer, node, screenInfo_.rotation);
 }
 
 // private func, guarantee the layer is valid

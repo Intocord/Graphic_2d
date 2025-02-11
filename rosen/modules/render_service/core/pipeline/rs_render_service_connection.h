@@ -67,7 +67,8 @@ private:
 
     bool CreateNode(const RSSurfaceRenderNodeConfig& config) override;
     bool CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId) override;
-    sptr<Surface> CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config) override;
+    int32_t CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config,
+                                            uint64_t surfaceUniqueId, uint32_t SurfaceQueueSize) override;
 
     sptr<IVSyncConnection> CreateVSyncConnection(const std::string& name,
                                                  const sptr<VSyncIConnectionToken>& token,
@@ -338,6 +339,11 @@ private:
     void RegisterSurfaceBufferCallback(pid_t pid, uint64_t uid,
         sptr<RSISurfaceBufferCallback> callback) override;
     void UnregisterSurfaceBufferCallback(pid_t pid, uint64_t uid) override;
+    void QueueTransaction(NodeId id,sptr<Transaction> transaction) override;
+    void OnTunnelHandleChange(NodeId id) override;
+    void OnGoBackground(NodeId id) override;
+    void OnCleanCache(NodeId id) override;
+    void OnTransformChange(NodeId id) override;
 
     pid_t remotePid_;
     wptr<RSRenderService> renderService_;

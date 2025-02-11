@@ -42,12 +42,11 @@ public:
 using OnCompletedCallback = std::function<GSError(uint32_t bufferSeqNum, sptr<SyncFence> releaseFence)>;
 using CleanCacheCallback = std::function<GSError(bool isCleanAll)>;
 using GoBackgroundCallback = std::function<GSError()>;
-using RegisterTransactionListenerCallback = std::function<GSError(sptr<IBufferConsumerListener> transactionListener)>;
+
 struct TransactionCallbackFuncs {
-    OnCompletedCallback;
-    CleanCacheCallback;
-    GoBackgroundCallback;
-    RegisterTransactionListenerCallback;
+    OnCompletedCallback onCompleted;
+    CleanCacheCallback cleanCache;
+    GoBackgroundCallback goBackground;
 };
 
 class RSB_EXPORT RSDefaultTransactionCallback : public RSITransactionCallback {
@@ -63,7 +62,6 @@ private:
     OnCompletedCallback onCompletedCallback_;
     CleanCacheCallback cleanCacheCallback_;
     GoBackgroundCallback goBackgroundCallback_;
-    RegisterTransactionListenerCallback registerTransactionListenerCallback_;
 };
 } // namespace Rosen
 } // namespace OHOS

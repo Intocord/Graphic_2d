@@ -131,14 +131,15 @@ bool RSRenderServiceClient::CreateNode(const RSSurfaceRenderNodeConfig& config)
     return renderService->CreateNode(config);
 }
 
-int32_t RSRenderServiceClient::CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config)
+int32_t RSRenderServiceClient::CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config,
+    uint64_t surfaceUniqueId, uint32_t SurfaceQueueSize)
 {
     auto renderService = RSRenderServiceConnectHub::GetRenderService();
     if (renderService == nullptr) {
         return RENDER_SERVICE_NULL;
     }
 
-    GSERROR err = renderService->CreateNodeAndTransactionManager(config);
+    auto err = renderService->CreateNodeAndTransactionManager(config, surfaceUniqueId, SurfaceQueueSize);
     if (err != GSERROR_OK) {
         ROSEN_LOGE("RSRenderServiceClient::CreateNodeAndTransactionManager failed. errcode:%{public}d", err);
         return err;
@@ -1810,7 +1811,7 @@ void RSRenderServiceClient::SetLayerTop(const std::string &nodeIdStr, bool isTop
     }
 }
 
-uint32_t QueueTransaction(NodeId id,sptr<Transaction> transaction)
+int32_t RSRenderServiceClient::QueueTransaction(NodeId id,sptr<Transaction> transaction)
 {
     auto renderService = RSRenderServiceConnectHub::GetRenderService();
     if (renderService != nullptr) {
@@ -1819,7 +1820,7 @@ uint32_t QueueTransaction(NodeId id,sptr<Transaction> transaction)
     return static_cast<uint32_t>(RSInterfaceErrorCode::UNKNOWN_ERROR);
 }
 
-uint32_t OnTunnelHandleChange(NodeId id)
+int32_t RSRenderServiceClient::OnTunnelHandleChange(NodeId id)
 {
     auto renderService = RSRenderServiceConnectHub::GetRenderService();
     if (renderService != nullptr) {
@@ -1828,7 +1829,7 @@ uint32_t OnTunnelHandleChange(NodeId id)
     return static_cast<uint32_t>(RSInterfaceErrorCode::UNKNOWN_ERROR);
 }
 
-uint32_t OnGoBackground(NodeId id)
+int32_t RSRenderServiceClient::OnGoBackground(NodeId id)
 {
     auto renderService = RSRenderServiceConnectHub::GetRenderService();
     if (renderService != nullptr) {
@@ -1837,7 +1838,7 @@ uint32_t OnGoBackground(NodeId id)
     return static_cast<uint32_t>(RSInterfaceErrorCode::UNKNOWN_ERROR);
 }
 
-uint32_t OnCleanCache(NodeId id)
+int32_t RSRenderServiceClient::OnCleanCache(NodeId id)
 {
     auto renderService = RSRenderServiceConnectHub::GetRenderService();
     if (renderService != nullptr) {
@@ -1846,11 +1847,11 @@ uint32_t OnCleanCache(NodeId id)
     return static_cast<uint32_t>(RSInterfaceErrorCode::UNKNOWN_ERROR);
 }
 
-uint32_t OnTransformChange(NodeId id)
+int32_t RSRenderServiceClient::OnTransformChange(NodeId id)
 {
     auto renderService = RSRenderServiceConnectHub::GetRenderService();
     if (renderService != nullptr) {
-        return return renderService->OnTransformChange(id);
+        return renderService->OnTransformChange(id);
     }
     return static_cast<uint32_t>(RSInterfaceErrorCode::UNKNOWN_ERROR);
 }

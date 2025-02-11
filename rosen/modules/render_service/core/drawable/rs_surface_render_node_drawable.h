@@ -238,7 +238,7 @@ public:
         return consumerOnDraw_;
     }
 
-    sptr<IConsumerSurface> GetTransactionManagerOnDraw() const
+    sptr<RSTransactionManager> GetTransactionManagerOnDraw() const
     {
         return transactionManager_;
     }

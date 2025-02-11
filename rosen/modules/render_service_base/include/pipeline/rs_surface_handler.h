@@ -233,7 +233,8 @@ public:
     int32_t GetAvailableBufferCount() const
     {
         if (transactionManager_ != nullptr) {
-            return pendingTransactionQueue_.size();
+            // 无需处理溢出
+            return static_cast<int32_t>(transactionManager_->GetTransactionQueueSize());
         }
         return bufferAvailableCount_;
     }

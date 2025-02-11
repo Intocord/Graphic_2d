@@ -309,11 +309,11 @@ std::string RSHardwareThread::GetSurfaceNameInLayers(const std::vector<LayerInfo
             continue;
         }
         if (isFirst) {
-            surfaceName += layer->GetSurface()->GetName();
+            surfaceName += layer->GetTransactionManager()->GetName();
             isFirst = false;
             continue;
         }
-        surfaceName += ", " + layer->GetSurface()->GetName();
+        surfaceName += ", " + layer->GetTransactionManager()->GetName();
     }
     surfaceName += "]";
     return surfaceName;
@@ -622,15 +622,15 @@ void RSHardwareThread::RedrawScreenRCD(RSPaintFilterCanvas& canvas, const std::v
         if (layer == nullptr) {
             continue;
         }
-        auto layerSurface = layer->GetSurface();
-        if (layerSurface != nullptr) {
-            auto rcdlayerInfo = RSRcdManager::GetInstance().GetLayerPair(layerSurface->GetName());
+        auto transactionManager = layer->GetTransactionManager();
+        if (transactionManager != nullptr) {
+            auto rcdlayerInfo = RSRcdManager::GetInstance().GetLayerPair(transactionManager->GetName());
             if (rcdlayerInfo.second != RoundCornerDisplayManager::RCDLayerType::INVALID) {
                 rcdLayerInfoList.push_back(rcdlayerInfo);
                 continue;
             }
         } else {
-            RS_LOGE("RSHardwareThread::RedrawScreenRCD layerSurface is nullptr");
+            RS_LOGE("RSHardwareThread::RedrawScreenRCD transactionManager is nullptr");
             continue;
         }
     }

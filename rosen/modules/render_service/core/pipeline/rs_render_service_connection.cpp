@@ -413,7 +413,8 @@ GSError RSRenderServiceConnection::CreateNodeAndTransactionManager(const RSSurfa
     }
     std::weak_ptr<RSSurfaceRenderNode> surfaceRenderNode(node);
     sptr<IBufferConsumerListener> listener = new RSRenderServiceListener(surfaceRenderNode);
-    sptr<RSTransactionManager> transactionManager = new RSTransactionManager(config.queueId, config.name, listener);
+    sptr<RSTransactionManager> transactionManager = new RSTransactionManager(surfaceUniqueId, config.name,
+        SurfaceQueueSize);
     RSMainThread* mainThread = mainThread_;
     std::function<void()> registerNode = [node, mainThread]() -> void {
         if (auto preNode = mainThread->GetContext().GetNodeMap().GetRenderNode(node->GetId())) {
@@ -2514,7 +2515,7 @@ void RSRenderServiceConnection::QueueTransaction(NodeId id, sptr<Transaction> tr
     if (!mainThread_) {
         return;
     }
-    auto task = [weakThis = wptr<RSRenderServiceConnection>(this), id, transaction]() -> void {
+    auto task = [id, transaction, weakThis = wptr<RSRenderServiceConnection>(this)]() -> void {
         sptr<RSRenderServiceConnection> connection = weakThis.promote();
         if (connection == nullptr || connection->mainThread_ == nullptr) {
             return;
@@ -2533,7 +2534,7 @@ void RSRenderServiceConnection::OnTunnelHandleChange(NodeId id)
     if (!mainThread_) {
         return;
     }
-    auto task = [weakThis = wptr<RSRenderServiceConnection>(this)]() -> void {
+    auto task = [id, weakThis = wptr<RSRenderServiceConnection>(this)]() -> void {
         sptr<RSRenderServiceConnection> connection = weakThis.promote();
         if (connection == nullptr || connection->mainThread_ == nullptr) {
             return;
@@ -2552,7 +2553,7 @@ void RSRenderServiceConnection::OnGoBackground(NodeId id)
     if (!mainThread_) {
         return;
     }
-    auto task = [weakThis = wptr<RSRenderServiceConnection>(this)]() -> void {
+    auto task = [id, weakThis = wptr<RSRenderServiceConnection>(this)]() -> void {
         sptr<RSRenderServiceConnection> connection = weakThis.promote();
         if (connection == nullptr || connection->mainThread_ == nullptr) {
             return;
@@ -2571,7 +2572,7 @@ void RSRenderServiceConnection::OnCleanCache(NodeId id)
     if (!mainThread_) {
         return;
     }
-    auto task = [weakThis = wptr<RSRenderServiceConnection>(this)]() -> void {
+    auto task = [id, weakThis = wptr<RSRenderServiceConnection>(this)]() -> void {
         sptr<RSRenderServiceConnection> connection = weakThis.promote();
         if (connection == nullptr || connection->mainThread_ == nullptr) {
             return;
@@ -2590,7 +2591,7 @@ void RSRenderServiceConnection::OnTransformChange(NodeId id)
     if (!mainThread_) {
         return;
     }
-    auto task = [weakThis = wptr<RSRenderServiceConnection>(this)]() -> void {
+    auto task = [id, weakThis = wptr<RSRenderServiceConnection>(this)]() -> void {
         sptr<RSRenderServiceConnection> connection = weakThis.promote();
         if (connection == nullptr || connection->mainThread_ == nullptr) {
             return;

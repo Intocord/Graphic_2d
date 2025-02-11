@@ -129,7 +129,8 @@ public:
 
     bool CreateNode(const RSSurfaceRenderNodeConfig& config);
     bool CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId);
-    int32_t CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config);
+    int32_t CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config,
+                                            uint64_t surfaceUniqueId, uint32_t SurfaceQueueSize);
     std::shared_ptr<VSyncReceiver> CreateVSyncReceiver(
         const std::string& name,
         const std::shared_ptr<OHOS::AppExecFwk::EventHandler> &looper = nullptr,
@@ -398,11 +399,11 @@ public:
 
     bool UnregisterSurfaceBufferCallback(pid_t pid, uint64_t uid);
 
-    uint32_t QueueTransaction(NodeId id,sptr<Transaction> transaction);
-    uint32_t OnTunnelHandleChange(NodeId id);
-    uint32_t OnGoBackground(NodeId id);
-    uint32_t OnCleanCache(NodeId id);
-    uint32_t OnTransformChange(NodeId id);
+    int32_t QueueTransaction(NodeId id,sptr<Transaction> transaction);
+    int32_t OnTunnelHandleChange(NodeId id);
+    int32_t OnGoBackground(NodeId id);
+    int32_t OnCleanCache(NodeId id);
+    int32_t OnTransformChange(NodeId id);
 private:
     void TriggerSurfaceCaptureCallback(NodeId id, std::shared_ptr<Media::PixelMap> pixelmap);
     void TriggerOnFinish(const FinishCallbackRet& ret) const;

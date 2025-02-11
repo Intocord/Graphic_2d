@@ -79,8 +79,8 @@ void RSUniRenderEngine::DrawLayers(RSPaintFilterCanvas& canvas, const std::vecto
             .b = 0,
             .a = 0
         };
-        auto layerSurface = layer->GetSurface();
-        if (layerSurface == nullptr) {
+        auto transactionManager = layer->GetTransactionManager();
+        if (transactionManager == nullptr) {
             const auto& layerColor = layer->GetLayerColor();
             if (layerColor.a != layerBlackColor.a || layerColor.r != layerBlackColor.r ||
                 layerColor.g != layerBlackColor.g || layerColor.b != layerBlackColor.b) {
@@ -94,7 +94,7 @@ void RSUniRenderEngine::DrawLayers(RSPaintFilterCanvas& canvas, const std::vecto
                 canvas.DrawColor(color);
             }
             continue;
-        } else if (RSRcdManager::GetInstance().CheckLayerIsRCD(layerSurface->GetName())) {
+        } else if (RSRcdManager::GetInstance().CheckLayerIsRCD(transactionManager->GetName())) {
             continue;
         }
         Drawing::AutoCanvasRestore acr(canvas, true);
@@ -123,7 +123,7 @@ void RSUniRenderEngine::DrawLayers(RSPaintFilterCanvas& canvas, const std::vecto
         if (RSSystemProperties::GetHwcRegionDfxEnabled()) {
             RectI dst(dstRect.x, dstRect.y, dstRect.w, dstRect.h);
             RSUniRenderUtil::DrawRectForDfx(canvas, dst, Drawing::Color::COLOR_YELLOW, REDRAW_DFX_ALPHA,
-                layerSurface->GetName());
+                transactionManager->GetName());
         }
     }
 
@@ -184,7 +184,8 @@ void RSUniRenderEngine::DrawHdiLayerWithParams(RSPaintFilterCanvas& canvas, cons
 {
     canvas.ConcatMatrix(params.matrix);
     if (!params.useCPU) {
-        RegisterDeleteBufferListener(layer->GetSurface(), true);
+        // TODO
+      //  RegisterDeleteBufferListener(layer->GetSurface(), true);
         DrawImage(canvas, params);
     } else {
         DrawBuffer(canvas, params);

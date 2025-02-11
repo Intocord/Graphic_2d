@@ -52,7 +52,7 @@ public:
         return fence_;
     }
 
-    const std::vector<Rect>& GetDamage() const
+    const std::vector<Rect>& GetDamages() const
     {
         return damages_;
     }
@@ -99,20 +99,32 @@ public:
                                    uint32_t matrixSize, bool isUseNewMatrix);
     GSError ReleaseLastTransaction(sptr<Transaction> transaction);
     GSError ReleaseLastTransaction(uint32_t sequence);
+    OHSurfaceSource GetSurfaceSourceType()
+    {
+        // TODO
+        return OHSurfaceSource::OH_SURFACE_SOURCE_DEFAULT;
+    }
+
     int64_t GetUniqueId() const
     {
         return uniqueId_;
     }
 
-    uint32_t GetQueueSize() const
+    uint32_t GetMaxQueueSize() const
     {
         return maxQueueSize_;
+    }
+
+    uint32_t GetTransactionQueueSize() const
+    {
+        return pendingTransactionQueue_.size();
     }
 
     const std::string& GetName() const
     {
         return name_;
     }
+
     void Dump(std::string &result) const
     {
         // TODO

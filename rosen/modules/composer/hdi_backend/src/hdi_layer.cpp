@@ -130,7 +130,7 @@ int32_t HdiLayer::CreateLayer(const LayerInfoPtr &layerInfo)
             return GRAPHIC_DISPLAY_NULL_PTR;
         }
     } else {
-        bufferCacheCountMax_ = transactionManager->GetQueueSize();
+        bufferCacheCountMax_ = transactionManager->GetMaxQueueSize();
     }
     uint32_t layerId = INT_MAX;
     GraphicLayerInfo hdiLayerInfo = {

@@ -466,6 +466,8 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             bool isTextureExportNode = data.ReadBool();
             bool isSync = data.ReadBool();
             auto surfaceWindowType = static_cast<SurfaceWindowType>(data.ReadUint8());
+            uint64_t surfaceUniqueId = data.ReadUint64();
+            uint32_t SurfaceQueueSize = data.ReadUint32();
             if (!CheckCreateNodeAndSurface(callingPid, type, surfaceWindowType)) {
                 ret = ERR_INVALID_DATA;
                 break;
@@ -474,14 +476,10 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 .id = nodeId, .name = surfaceName, .nodeType = type,
                 .isTextureExportNode = isTextureExportNode, .isSync = isSync,
                 .surfaceWindowType = surfaceWindowType};
-            sptr<Surface> surface = CreateNodeAndTransactionManager(config);
-            if (surface == nullptr) {
+            int32_t error = CreateNodeAndTransactionManager(config, surfaceUniqueId, SurfaceQueueSize);
+            if (error != 0) {
                 ret = ERR_NULL_OBJECT;
                 break;
-            }
-            auto producer = surface->GetProducer();
-            if (!reply.WriteRemoteObject(producer->AsObject())) {
-                ret = ERR_INVALID_REPLY;
             }
             break;
         }

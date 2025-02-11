@@ -21,7 +21,7 @@ namespace Rosen {
 
 
 RSTransactionManager(uint64_t uniqueId, std::string name, uint32_t maxQueueSize,
-                     sptr<RSITransactionCallback> transactionCallback)
+                         sptr<RSITransactionCallback> transactionCallback)
     :maxQueueSize_(maxQueueSize), uniqueId_(uniqueId), name_(name), transactionCallback_(transactionCallback)
 {
     if (transactionCallback == nullptr) {

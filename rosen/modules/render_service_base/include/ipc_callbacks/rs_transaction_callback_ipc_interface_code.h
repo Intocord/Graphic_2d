@@ -24,7 +24,6 @@ enum class RSITransactionCallbackInterfaceCode : CodeUnderlyingType {
     ON_COMPLETED,
     CLEAN_CACHE,
     GO_BACKGROUND,
-    REGISTER_TRANSACTION_LISTENER,
 };
 } // namespace Rosen
 } // namespace OHOS

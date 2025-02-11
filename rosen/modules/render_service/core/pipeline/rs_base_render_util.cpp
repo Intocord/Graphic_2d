@@ -1089,9 +1089,9 @@ bool RSBaseRenderUtil::ConsumeAndUpdateTransaction(RSSurfaceHandler& surfaceHand
             return false;
         }
         surfaceBuffer = std::make_shared<RSSurfaceHandler::SurfaceBufferEntry>();
-        surfaceBuffer->buffer = transaction->buffer;
-        surfaceBuffer->acquireFence = transaction->fence;
-        surfaceBuffer->timestamp = transaction->timestamp;
+        surfaceBuffer->buffer = transaction->GetBuffer();
+        surfaceBuffer->acquireFence = transaction->GetFence();
+        surfaceBuffer->timestamp = transaction->GetUiTimestamp();
         RS_LOGD_IF(DEBUG_PIPELINE,
             "RsDebug surfaceHandler(id: %{public}" PRIu64 ") AcquireBuffer success, acquireTimeStamp = "
             "%{public}" PRIu64 ", buffer timestamp = %{public}" PRId64 ", seq = %{public}" PRIu32 ".",
@@ -1101,7 +1101,7 @@ bool RSBaseRenderUtil::ConsumeAndUpdateTransaction(RSSurfaceHandler& surfaceHand
             surfaceHandler.GetNodeId(), acquireTimeStamp, surfaceBuffer->timestamp,
             surfaceBuffer->buffer->GetSeqNum());
         // The damages of buffer will be merged here, only single damage is supported so far
-        Rect damageAfterMerge = MergeBufferDamages(transaction->damages);
+        Rect damageAfterMerge = MergeBufferDamages(transaction->GetDamages());
         if (damageAfterMerge.h <= 0 || damageAfterMerge.w <= 0) {
             RS_LOGW("RsDebug surfaceHandler(id: %{public}" PRIu64 ") buffer damage is invalid",
                 surfaceHandler.GetNodeId());
@@ -1134,7 +1134,6 @@ bool RSBaseRenderUtil::ConsumeAndUpdateTransaction(RSSurfaceHandler& surfaceHand
     DelayedSingleton<RSFrameRateVote>::GetInstance()->VideoFrameRateVote(surfaceHandler.GetNodeId(),
         transactionManager->GetSurfaceSourceType(), surfaceBuffer->buffer);
     surfaceBuffer = nullptr;
-    surfaceHandler.SetAvailableBufferCount(static_cast<int32_t>(transactionManager->GetAvailableBufferCount()));
     // should drop frame after acquire buffer to avoid drop key frame
     //DropFrameProcess(surfaceHandler, acquireTimeStamp);
 #ifdef RS_ENABLE_GPU
@@ -1262,7 +1261,7 @@ GraphicTransformType RSBaseRenderUtil::GetSurfaceBufferTransformType(
     //     RS_LOGE("RSBaseRenderUtil::GetSurfaceBufferTransformType GetSurfaceBufferTransformType failed");
     // }
     (void) consumer;
-    transformType = buffer->GetSurfaceBufferTransformType();
+    transformType = buffer->GetSurfaceBufferTransform();
     return transformType;
 }
 

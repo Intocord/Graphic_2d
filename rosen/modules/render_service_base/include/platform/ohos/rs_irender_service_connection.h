@@ -63,7 +63,8 @@ public:
 
     virtual bool CreateNode(const RSSurfaceRenderNodeConfig& config) = 0;
     virtual bool CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId) = 0;
-    virtual sptr<Surface> CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config) = 0;
+    virtual int32_t CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config,
+                                                          uint64_t surfaceUniqueId, uint32_t SurfaceQueueSize) = 0;
 
     virtual sptr<IVSyncConnection> CreateVSyncConnection(const std::string& name,
                                                          const sptr<VSyncIConnectionToken>& token = nullptr,
@@ -346,11 +347,11 @@ public:
 
     virtual void UnregisterSurfaceBufferCallback(pid_t pid, uint64_t uid) = 0;
 
-    virtual void QueueTransaction(NodeId id,sptr<Transaction> transaction) = 0;
-    virtual void OnTunnelHandleChange(NodeId id) = 0;
-    virtual void OnGoBackground(NodeId id) = 0;
-    virtual void OnCleanCache(NodeId id) = 0;
-    virtual void OnTransformChange(NodeId id) = 0;
+    virtual int32_t QueueTransaction(NodeId id,sptr<Transaction> transaction) = 0;
+    virtual int32_t OnTunnelHandleChange(NodeId id) = 0;
+    virtual int32_t OnGoBackground(NodeId id) = 0;
+    virtual int32_t OnCleanCache(NodeId id) = 0;
+    virtual int32_t OnTransformChange(NodeId id) = 0;
 };
 } // namespace Rosen
 } // namespace OHOS

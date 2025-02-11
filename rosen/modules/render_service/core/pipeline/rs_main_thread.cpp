@@ -1738,7 +1738,7 @@ void RSMainThread::ReleaseAllNodesBuffer()
                     if (preBuffer != nullptr) {
                         auto releaseTask = [buffer = preBuffer, transactionManager = surfaceHandler->GetTransactionManager(),
                             fence = surfaceHandler->GetPreBufferReleaseFence()]() mutable {
-                            auto ret = transactionManager->OnCompleted(buffer);
+                            auto ret = transactionManager->OnCompleted(buffer, fence);
                             if (ret != OHOS::SURFACE_ERROR_OK) {
                                 RS_LOGD("surfaceHandler ReleaseBuffer failed(ret: %{public}d)!", ret);
                             }

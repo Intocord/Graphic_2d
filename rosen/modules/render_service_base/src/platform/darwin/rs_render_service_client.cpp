@@ -68,8 +68,11 @@ bool RSRenderServiceClient::CreateNode(const RSSurfaceRenderNodeConfig& config)
     return {};
 }
 
-std::shared_ptr<RSSurface> RSRenderServiceClient::CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config)
+int32_t RSRenderServiceClient::CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config,
+    uint64_t surfaceUniqueId, uint32_t SurfaceQueueSize)
 {
+    (void) surfaceUniqueId;
+    (void) SurfaceQueueSize;
     return std::make_shared<RSSurfaceDarwin>(reinterpret_cast<OnRenderFunc>(config.additionalData));
 }
 

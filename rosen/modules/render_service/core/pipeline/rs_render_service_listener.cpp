@@ -85,7 +85,7 @@ void RSRenderServiceListener::OnTunnelHandleChange()
     RSMainThread::Instance()->RequestNextVSync();
 }
 
-void RSRenderServiceListener::OnCleanCache()
+void RSRenderServiceListener::OnCleanCache(uint32_t *bufSeqNum = nullptr)
 {
     auto node = surfaceRenderNode_.lock();
     if (node == nullptr) {

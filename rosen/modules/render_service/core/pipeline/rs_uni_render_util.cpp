@@ -334,10 +334,10 @@ GraphicIRect RSUniRenderUtil::IntersectRect(const GraphicIRect& first, const Gra
 }
 
 void RSUniRenderUtil::SrcRectScaleFit(BufferDrawParam& params, const sptr<SurfaceBuffer>& buffer,
-    const sptr<IConsumerSurface>& surface, RectF& localBounds)
+    const std::string& surfaceName, RectF& localBounds)
 {
-    if (buffer == nullptr || surface == nullptr) {
-        RS_LOGE("buffer or surface is nullptr");
+    if (buffer == nullptr) {
+        RS_LOGE("buffer is nullptr");
         return;
     }
     uint32_t srcWidth = static_cast<uint32_t>(params.srcRect.GetWidth());
@@ -378,12 +378,12 @@ void RSUniRenderUtil::SrcRectScaleFit(BufferDrawParam& params, const sptr<Surfac
     }
     RS_LOGD("RsDebug RSUniRenderUtil::SrcRectScaleFit name:%{public}s,"
         " dstRect [%{public}f %{public}f %{public}f %{public}f]",
-        surface->GetName().c_str(), params.dstRect.GetLeft(), params.dstRect.GetTop(),
+        surfaceName.c_str(), params.dstRect.GetLeft(), params.dstRect.GetTop(),
         params.dstRect.GetWidth(), params.dstRect.GetHeight());
 }
 
 void RSUniRenderUtil::SrcRectScaleDown(BufferDrawParam& params, const sptr<SurfaceBuffer>& buffer,
-    const std::string surfaceName, RectF& localBounds)
+    const std::string& surfaceName, RectF& localBounds)
 {
     if (buffer == nullptr) {
         return;
@@ -512,7 +512,7 @@ BufferDrawParam RSUniRenderUtil::CreateBufferDrawParam(
     if (transactionManager == nullptr) {
         return params;
     }
-    auto transform = buffer->GetSurfaceBufferTransformType();
+    auto transform = buffer->GetSurfaceBufferTransform();
     RectF localBounds = { 0.0f, 0.0f, boundWidth, boundHeight };
     auto gravity = useRenderParams ? nodeParams->GetFrameGravity() : property.GetFrameGravity();
     RSBaseRenderUtil::DealWithSurfaceRotationAndGravity(transform, gravity, localBounds, params, surfaceParams);
@@ -554,11 +554,11 @@ BufferDrawParam RSUniRenderUtil::CreateBufferDrawParam(
     params.buffer = buffer;
     params.acquireFence = nodeParams->GetAcquireFence();
     SetSrcRect(params, buffer);
-    auto transactionManager = surfaceDrawable.GetTransactionManager();
+    auto transactionManager = surfaceDrawable.GetTransactionManagerOnDraw();
     if (transactionManager == nullptr) {
         return params;
     }
-    auto transformType = buffer->GetSurfaceBufferTransformType();
+    auto transform = buffer->GetSurfaceBufferTransform();
 
     RectF localBounds = { 0.0f, 0.0f, boundWidth, boundHeight };
     auto gravity = nodeParams->GetFrameGravity();
@@ -744,7 +744,7 @@ BufferDrawParam RSUniRenderUtil::CreateLayerBufferDrawParam(const LayerInfoPtr& 
         // if rotation fixed, no need to calculate scaling mode, it is contained in dstRect
         return params;
     }
-    const auto& transactionManager = layer->GetSurface();
+    const auto& transactionManager = layer->GetTransactionManager();
     if (transactionManager == nullptr) {
         RS_LOGE("buffer or transactionManager is nullptr");
         return params;
@@ -1474,7 +1474,7 @@ GraphicTransformType RSUniRenderUtil::GetConsumerTransform(const RSSurfaceRender
     auto transformType = GraphicTransformType::GRAPHIC_ROTATE_NONE;
     auto buffer = node.GetRSSurfaceHandler()->GetBuffer();
     if (buffer != nullptr) {
-        transformType = buffer->GetSurfaceBufferTransformType();
+        transformType = buffer->GetSurfaceBufferTransform();
     }
     GraphicTransformType consumerTransform = RSBaseRenderUtil::GetRotateTransform(transformType);
     return consumerTransform;
@@ -1626,7 +1626,7 @@ GraphicTransformType RSUniRenderUtil::GetLayerTransform(RSSurfaceRenderNode& nod
     auto transformType = GraphicTransformType::GRAPHIC_ROTATE_NONE;
     auto buffer = node.GetRSSurfaceHandler()->GetBuffer();
     if (buffer != nullptr) {
-        transformType = buffer->GetSurfaceBufferTransformType();
+        transformType = buffer->GetSurfaceBufferTransform();
     }
     int consumerTransform = RSBaseRenderUtil::RotateEnumToInt(RSBaseRenderUtil::GetRotateTransform(transformType));
     GraphicTransformType consumerFlip = RSBaseRenderUtil::GetFlipTransform(transformType);

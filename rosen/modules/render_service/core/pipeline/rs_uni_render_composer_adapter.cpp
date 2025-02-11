@@ -975,7 +975,7 @@ void RSUniRenderComposerAdapter::LayerCrop(const LayerInfoPtr& layer) const
 void RSUniRenderComposerAdapter::LayerScaleDown(const LayerInfoPtr& layer, RSSurfaceRenderNode& node)
 {
     const auto& buffer = layer->GetBuffer();
-    const auto& surface = layer->GetSurface();
+    const auto& surface = layer->GetTransactionManager();
     if (buffer == nullptr || surface == nullptr) {
         RS_LOGE("RSUniRenderComposerAdapter::LayerSD fail, buffer or surface is nullptr");
         return;
@@ -1043,8 +1043,8 @@ void RSUniRenderComposerAdapter::LayerScaleDown(
 {
     auto& params = surfaceDrawable.GetRenderParams();
     const auto& buffer = layer->GetBuffer();
-    const auto& surface = layer->GetSurface();
-    if (!params || !buffer || !surface) {
+    const auto& transactionManager = layer->GetTransactionManager();
+    if (!params || !buffer || !transactionManager) {
         RS_LOGE("RSUniRenderComposerAdapter::LayerSD fail, params or buffer or surface is nullptr");
         return;
     }
@@ -1459,8 +1459,8 @@ static int GetSurfaceNodeRotation(DrawableV2::RSRenderNodeDrawableAdapter& drawa
     return params ? RSUniRenderUtil::GetRotationFromMatrix(params->GetTotalMatrix()) : 0;
 }
 
-static void SetLayerTransform(const LayerInfoPtr& layer, RSSurfaceRenderNode& node,
-    const sptr<IConsumerSurface>& surface, ScreenRotation screenRotation)
+static void SetLayerTransform(const LayerInfoPtr& layer, RSSurfaceRenderNode& node, 
+    ScreenRotation screenRotation)
 {
     // screenRotation: anti-clockwise, surfaceNodeRotation: anti-clockwise, surfaceTransform: anti-clockwise
     // layerTransform: clockwise
@@ -1474,7 +1474,7 @@ static void SetLayerTransform(const LayerInfoPtr& layer, RSSurfaceRenderNode& no
 }
 
 static void SetLayerTransform(const LayerInfoPtr& layer, DrawableV2::RSRenderNodeDrawableAdapter& drawable,
-    const sptr<IConsumerSurface>& surface, ScreenRotation screenRotation)
+    ScreenRotation screenRotation)
 {
     // screenRotation: anti-clockwise, surfaceNodeRotation: anti-clockwise, surfaceTransform: anti-clockwise
     // layerTransform: clockwise
@@ -1531,24 +1531,16 @@ static void SetLayerSize(const LayerInfoPtr& layer, const ScreenInfo& screenInfo
 void RSUniRenderComposerAdapter::LayerRotate(
     const LayerInfoPtr& layer, RSSurfaceRenderNode& node) const
 {
-    auto surface = layer->GetSurface();
-    if (surface == nullptr) {
-        return;
-    }
     SetLayerSize(layer, screenInfo_);
-    SetLayerTransform(layer, node, surface, screenInfo_.rotation);
+    //SetLayerTransform(layer, node, screenInfo_.rotation);
 }
 
 
 void RSUniRenderComposerAdapter::LayerRotate(
     const LayerInfoPtr& layer, DrawableV2::RSRenderNodeDrawableAdapter& drawable) const
 {
-    auto surface = layer->GetSurface();
-    if (surface == nullptr) {
-        return;
-    }
     SetLayerSize(layer, screenInfo_);
-    SetLayerTransform(layer, drawable, surface, screenInfo_.rotation);
+    //SetLayerTransform(layer, drawable, screenInfo_.rotation);
 }
 
 } // namespace Rosen

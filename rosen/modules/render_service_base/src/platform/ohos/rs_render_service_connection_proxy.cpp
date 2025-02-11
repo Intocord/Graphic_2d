@@ -232,7 +232,8 @@ bool RSRenderServiceConnectionProxy::CreateNode(const RSSurfaceRenderNodeConfig&
     return reply.ReadBool();
 }
 
-int32_t RSRenderServiceConnectionProxy::CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config)
+int32_t RSRenderServiceConnectionProxy::CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config,
+    uint64_t surfaceUniqueId, uint32_t SurfaceQueueSize)
 {
     MessageParcel data;
     MessageParcel reply;
@@ -260,6 +261,14 @@ int32_t RSRenderServiceConnectionProxy::CreateNodeAndTransactionManager(const RS
     }
     if (!data.WriteUint8(static_cast<uint8_t>(config.surfaceWindowType))) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::CreateNodeAndTransactionManager: WriteUint8 config.surfaceWindowType err.");
+        return GSERROR_BINDER;
+    }
+    if (!data.WriteUint64(surfaceUniqueId)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::CreateNodeAndTransactionManager: WriteUint64 surfaceUniqueId err.");
+        return GSERROR_BINDER;
+    }
+    if (!data.WriteUint32(SurfaceQueueSize)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::CreateNodeAndTransactionManager: WriteUint32 SurfaceQueueSize err.");
         return GSERROR_BINDER;
     }
     option.SetFlags(MessageOption::TF_SYNC);
@@ -3646,7 +3655,7 @@ void RSRenderServiceConnectionProxy::SetLayerTop(const std::string &nodeIdStr, b
     }
 }
 
-uint32_t RSRenderServiceConnectionProxy::QueueTransaction(NodeId id,sptr<Transaction> transaction)
+int32_t RSRenderServiceConnectionProxy::QueueTransaction(NodeId id,sptr<Transaction> transaction)
 {
     MessageParcel data;
     MessageParcel reply;
@@ -3673,7 +3682,7 @@ uint32_t RSRenderServiceConnectionProxy::QueueTransaction(NodeId id,sptr<Transac
     return GSERROR_OK;
 }
 
-uint32_t RSRenderServiceConnectionProxy::OnTunnelHandleChange(NodeId id)
+int32_t RSRenderServiceConnectionProxy::OnTunnelHandleChange(NodeId id)
 {
     MessageParcel data;
     MessageParcel reply;
@@ -3697,7 +3706,7 @@ uint32_t RSRenderServiceConnectionProxy::OnTunnelHandleChange(NodeId id)
     return GSERROR_OK;
 }
 
-uint32_t RSRenderServiceConnectionProxy::OnGoBackground(NodeId id)
+int32_t RSRenderServiceConnectionProxy::OnGoBackground(NodeId id)
 {
     MessageParcel data;
     MessageParcel reply;
@@ -3721,7 +3730,7 @@ uint32_t RSRenderServiceConnectionProxy::OnGoBackground(NodeId id)
     return GSERROR_OK;
 }
 
-uint32_t RSRenderServiceConnectionProxy::OnCleanCache(NodeId id)
+int32_t RSRenderServiceConnectionProxy::OnCleanCache(NodeId id)
 {
     MessageParcel data;
     MessageParcel reply;
@@ -3745,7 +3754,7 @@ uint32_t RSRenderServiceConnectionProxy::OnCleanCache(NodeId id)
     return GSERROR_OK;
 }
 
-uint32_t RSRenderServiceConnectionProxy::OnTransformChange(NodeId id)
+int32_t RSRenderServiceConnectionProxy::OnTransformChange(NodeId id)
 {
     MessageParcel data;
     MessageParcel reply;

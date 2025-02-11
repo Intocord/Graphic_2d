@@ -90,7 +90,7 @@ public:
         return std::make_shared<HdiLayerInfo>();
     }
 
-    void SetSurface(const sptr<RSTransactionManager> &transactionManager)
+    void SetTransactionManager(const sptr<RSTransactionManager> &transactionManager)
     {
         transactionManager_ = transactionManager;
     }

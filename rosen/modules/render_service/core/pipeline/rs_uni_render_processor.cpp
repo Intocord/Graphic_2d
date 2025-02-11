@@ -210,7 +210,7 @@ void RSUniRenderProcessor::CreateSolidColorLayer(LayerInfoPtr layer, RSSurfaceRe
         solidColorLayer->SetLayerSize(layerRect);
         solidColorLayer->SetCompositionType(GraphicCompositionType::GRAPHIC_COMPOSITION_SOLID_COLOR);
         solidColorLayer->SetLayerColor({color.GetRed(), color.GetGreen(), color.GetBlue(), color.GetAlpha()});
-        solidColorLayer->SetSurface({});
+        solidColorLayer->SetTransactionManager({});
         solidColorLayer->SetBuffer({}, {});
         solidColorLayer->SetPreBuffer({});
         solidColorLayer->SetMetaData({});
@@ -246,12 +246,13 @@ bool RSUniRenderProcessor::GetForceClientForDRM(RSSurfaceRenderParams& params)
 }
 
 LayerInfoPtr RSUniRenderProcessor::GetLayerInfo(RSSurfaceRenderParams& params, sptr<SurfaceBuffer>& buffer,
-    sptr<SurfaceBuffer>& preBuffer, const sptr<IConsumerSurface>& consumer, const sptr<SyncFence>& acquireFence)
+    sptr<SurfaceBuffer>& preBuffer, const sptr<RSTransactionManager>& transactionManager,
+    const sptr<SyncFence>& acquireFence)
 {
     LayerInfoPtr layer = HdiLayerInfo::CreateHdiLayerInfo();
     auto& layerInfo = params.layerInfo_;
     layer->SetNeedBilinearInterpolation(params.NeedBilinearInterpolation());
-    layer->SetSurface(consumer);
+    layer->SetTransactionManager(transactionManager);
     layer->SetBuffer(buffer, acquireFence);
     layer->SetPreBuffer(preBuffer);
     params.SetPreBuffer(nullptr);
