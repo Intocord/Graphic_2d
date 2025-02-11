@@ -170,6 +170,11 @@ config("rs_test_common_public_config") {
     "$graphic_2d_root/rosen/modules/render_service_base/src",
     "$graphic_2d_root/rosen/test/include",
     "$graphic_2d_root/rosen/test/render_service/render_service/unittest",
+
+    #"$memmgr_plugin_root/interface/innerkits/include",
+    #"$memmgr_plugin_root/services/memmgrservice/include/memory_level_manager",
+    #"$memmgr_root/interface/innerkits/include",
+    #"$memmgr_root/services/memmgrservice/include/memory_level_manager",
   ]
 
   cflags = [
