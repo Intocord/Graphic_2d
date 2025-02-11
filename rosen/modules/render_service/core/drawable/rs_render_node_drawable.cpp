@@ -19,10 +19,10 @@
 #include "common/rs_optional_trace.h"
 #include "gfx/performance/rs_perfmonitor_reporter.h"
 #include "luminance/rs_luminance_control.h"
+#include "pipeline/render_thread/rs_uni_render_thread.h"
+#include "pipeline/render_thread/rs_uni_render_util.h"
 #include "pipeline/rs_paint_filter_canvas.h"
 #include "pipeline/rs_task_dispatcher.h"
-#include "pipeline/rs_uni_render_thread.h"
-#include "pipeline/rs_uni_render_util.h"
 #include "platform/common/rs_log.h"
 #include "rs_trace.h"
 #include "system/rs_system_parameters.h"
@@ -352,6 +352,8 @@ void RSRenderNodeDrawable::CheckRegionAndDrawWithoutFilter(
     }
     if (IsIntersectedWithFilter(filterBegin, filterInfoVec, dstRect)) {
         RSRenderNodeDrawable::OnDraw(canvas);
+    } else {
+        DrawChildren(canvas, params.GetBounds());
     }
 }
 
@@ -406,8 +408,10 @@ bool RSRenderNodeDrawable::IsIntersectedWithFilter(std::vector<FilterNodeInfo>::
 
 void RSRenderNodeDrawable::ClearDrawingCacheDataMap()
 {
-    std::lock_guard<std::mutex> lock(drawingCacheMapMutex_);
-    drawingCacheUpdateTimeMap_.erase(nodeId_);
+    {
+        std::lock_guard<std::mutex> lock(drawingCacheMapMutex_);
+        drawingCacheUpdateTimeMap_.erase(nodeId_);
+    }
     // clear Rendergroup dfx data map
     RSPerfMonitorReporter::GetInstance().ClearRendergroupDataMap(nodeId_);
 }
