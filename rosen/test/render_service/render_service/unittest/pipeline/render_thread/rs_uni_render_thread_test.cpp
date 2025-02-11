@@ -642,4 +642,18 @@ HWTEST_F(RSUniRenderThreadTest, GetFastComposeTimeStampDiff, TestSize.Level1)
         EXPECT_EQ(fastComposeTimeStampDiff, 0);
     }
 }
+
+/**
+ * @tc.name: SetIsAnimationEmpty001
+ * @tc.desc: Test SetIsAnimationEmpty
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSUniRenderThreadTest, SetIsAnimationEmpty001, TestSize.Level1)
+{
+    RSUniRenderThread& instance = RSUniRenderThread::Instance();
+    bool setIsEmpty = true;
+    instance.SetIsAnimationEmpty(setIsEmpty);
+    EXPECT_EQ(instance.isAnimationEmpty_, setIsEmpty);
+}
 }
