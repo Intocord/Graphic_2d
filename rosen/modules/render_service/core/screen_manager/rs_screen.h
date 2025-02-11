@@ -104,7 +104,7 @@ public:
     virtual SkipFrameStrategy GetScreenSkipFrameStrategy() const = 0;
     virtual void SetEqualVsyncPeriod(bool isEqualVsyncPeriod) = 0;
     virtual bool GetEqualVsyncPeriod() const = 0;
-    virtual void SetScreenVsyncEnabled(bool enabled) const = 0;
+    virtual int32_t SetScreenVsyncEnabled(bool enabled) const = 0;
     virtual bool SetVirtualMirrorScreenCanvasRotation(bool canvasRotation) = 0;
     virtual bool SetVirtualMirrorScreenScaleMode(ScreenScaleMode scaleMode) = 0;
     virtual int32_t GetScreenSupportedHDRFormats(std::vector<ScreenHDRFormat>& hdrFormats) const = 0;
@@ -213,7 +213,7 @@ public:
     SkipFrameStrategy GetScreenSkipFrameStrategy() const override;
     void SetEqualVsyncPeriod(bool isEqualVsyncPeriod) override;
     bool GetEqualVsyncPeriod() const override;
-    void SetScreenVsyncEnabled(bool enabled) const override;
+    int32_t SetScreenVsyncEnabled(bool enabled) const override;
     bool SetVirtualMirrorScreenCanvasRotation(bool canvasRotation) override;
     bool SetVirtualMirrorScreenScaleMode(ScreenScaleMode scaleMode) override;
     int32_t GetScreenSupportedHDRFormats(std::vector<ScreenHDRFormat>& hdrFormats) const override;

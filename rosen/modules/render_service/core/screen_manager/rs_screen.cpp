@@ -18,6 +18,7 @@
 #include <algorithm>
 #include <cinttypes>
 
+#include <hdf_base.h>
 #include "pipeline/rs_main_thread.h"
 #include "platform/common/rs_log.h"
 #include "platform/common/rs_system_properties.h"
@@ -992,14 +993,16 @@ bool RSScreen::GetEqualVsyncPeriod() const
     return isEqualVsyncPeriod_;
 }
 
-void RSScreen::SetScreenVsyncEnabled(bool enabled) const
+int32_t RSScreen::SetScreenVsyncEnabled(bool enabled) const
 {
     if (IsVirtual()) {
-        return;
+        return HDF_FAILURE;
     }
+    int32_t ret = HDF_FAILURE;
     if (hdiScreen_ != nullptr) {
-        hdiScreen_->SetScreenVsyncEnabled(enabled);
+        ret = hdiScreen_->SetScreenVsyncEnabled(enabled);
     }
+    return ret;
 }
 
 bool RSScreen::SetVirtualMirrorScreenCanvasRotation(bool canvasRotation)
