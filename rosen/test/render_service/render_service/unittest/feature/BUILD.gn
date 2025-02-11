@@ -214,8 +214,9 @@ ohos_static_library("rs_test_common") {
     "ipc:ipc_core",
   ]
 
-  if (device_status_memmgr_enable) {
-    defines += [ "MEMMGR_ENABLE" ]
+  if (use_memmgr_plugin) {
+    external_deps += [ "memmgr_override:memmgrclient" ]
+  } else if (use_memmgr) {
     external_deps += [ "memmgr:memmgrclient" ]
   }
 
