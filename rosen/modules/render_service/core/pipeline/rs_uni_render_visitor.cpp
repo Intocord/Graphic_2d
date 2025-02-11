@@ -314,6 +314,12 @@ void RSUniRenderVisitor::HandleColorGamuts(RSDisplayRenderNode& node, const sptr
         newColorSpace_ = static_cast<GraphicColorGamut>(screenColorGamut);
     }
 
+    if (RSMainThread::Instance()->GetDeviceType() == DeviceType::PC &&
+        RSMainThread::Instance()->HasWiredMirrorDisplay()) {
+        // wired mirror screen close P3
+        newColorSpace_ = GRAPHIC_COLOR_GAMUT_SRGB;
+    }
+
     node.SetColorSpace(newColorSpace_);
     newColorSpace_ = GRAPHIC_COLOR_GAMUT_SRGB;
 }
