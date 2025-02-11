@@ -240,8 +240,11 @@ void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vecto
         PerformSetActiveMode(output, param.frameTimestamp, param.constraintRelativeTime);
         AddRefreshRateCount(output);
         output->SetLayerInfo(layers);
+        RS_LOGI("mcc RSHardwareThread::CommitAndReleaseLayers before output->IsDeviceValid");
         if (output->IsDeviceValid()) {
+            RS_LOGI("mcc RSHardwareThread::CommitAndReleaseLayers before hdiBackend_->Repaint");
             hdiBackend_->Repaint(output);
+            RS_LOGI("mcc RSHardwareThread::CommitAndReleaseLayers before RecordTimestamp");
             RecordTimestamp(layers);
         }
         output->ReleaseLayers(releaseFence_);
@@ -327,6 +330,7 @@ std::string RSHardwareThread::GetSurfaceNameInLayers(const std::vector<LayerInfo
 
 void RSHardwareThread::RecordTimestamp(const std::vector<LayerInfoPtr>& layers)
 {
+    RS_LOGI("mcc RSHardwareThread::RecordTimestamp");
     uint64_t currentTime = static_cast<uint64_t>(
         std::chrono::duration_cast<std::chrono::nanoseconds>(
         std::chrono::steady_clock::now().time_since_epoch()).count());
