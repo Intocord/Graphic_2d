@@ -492,15 +492,34 @@ void RSSurfaceRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
         return;
     }
 
-    if (drawWindowCache_.DealWithCachedWindow(this, *rscanvas, *surfaceParams, *uniParam)) {
-        SetDrawSkipType(DrawSkipType::DEAL_WITH_CACHED_WINDOW);
-        return;
-    }
-    if (DealWithUIFirstCache(*rscanvas, *surfaceParams, *uniParam)) {
-        if (GetDrawSkipType() == DrawSkipType::NONE) {
-            SetDrawSkipType(DrawSkipType::UI_FIRST_CACHE_SKIP);
+    if (RSUniRenderThread::GetCaptureParam().isMirror_ &&
+        uniParam->GetCompositeType() != RSDisplayRenderNode::CompositeType::UNI_RENDER_COMPOSITE) {
+        bool hwcEnable = surfaceParams->GetHardwareEnabled();
+        surfaceParams->SetHardwareEnabled(false);
+        RS_LOGD("HDRService hasHdrPresent_: %{public}d, GetId: %{public}" PRIu64,
+            surfaceParams->GetHDRPresent(), surfaceParams->GetId());
+        if (!(specialLayerManager.Find(HAS_GENERAL_SPECIAL) || surfaceParams->GetHDRPresent())) {
+            if (drawWindowCache_.DealWithCachedWindow(this, *rscanvas, *surfaceParams, *uniParam)) {
+                surfaceParams->SetHardwareEnabled(hwcEnable);
+                return;
+            }
+            if (DealWithUIFirstCache(*rscanvas, *surfaceParams, *uniParam)) {
+                surfaceParams->SetHardwareEnabled(hwcEnable);
+                return;
+            }
         }
-        return;
+        surfaceParams->SetHardwareEnabled(hwcEnable);
+    } else {
+        if (drawWindowCache_.DealWithCachedWindow(this, *rscanvas, *surfaceParams, *uniParam)) {
+            SetDrawSkipType(DrawSkipType::DEAL_WITH_CACHED_WINDOW);
+            return;
+        }
+        if (DealWithUIFirstCache(*rscanvas, *surfaceParams, *uniParam)) {
+            if (GetDrawSkipType() == DrawSkipType::NONE) {
+                SetDrawSkipType(DrawSkipType::UI_FIRST_CACHE_SKIP);
+            }
+            return;
+        }
     }
     auto cacheState = GetCacheSurfaceProcessedStatus();
     auto useNodeMatchOptimize = cacheState != CacheProcessStatus::WAITING && cacheState != CacheProcessStatus::DOING;
@@ -558,6 +577,14 @@ void RSSurfaceRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     }
 
     surfaceParams->ApplyAlphaAndMatrixToCanvas(*curCanvas_, !needOffscreen);
+
+    if(RSUniRenderThread::GetCaptureParam().isMirror_ &&
+        uniParam->GetCompositeType() != RSDisplayRenderNode::CompositeType::UNI_RENDER_COMPOSITE) {
+        auto& specialLayerManager = surfaceParams->GetSpecialLayerMgr();
+        if (IfDealWithSpecialLayers(*curCanvas_, *surfaceParams, specialLayerManager)) {
+            return;
+        }
+    }
 
     bool isSelfDrawingSurface = surfaceParams->GetSurfaceNodeType() == RSSurfaceNodeType::SELF_DRAWING_NODE &&
         !surfaceParams->IsSpherizeValid() && !surfaceParams->IsAttractionValid();
@@ -1227,6 +1254,40 @@ void RSSurfaceRenderNodeDrawable::DrawUIFirstDfx(RSPaintFilterCanvas& canvas, Mu
     canvas.AttachBrush(rectBrush);
     canvas.DrawRect(Drawing::Rect(0, 0, sizeDebug.x_, sizeDebug.y_));
     canvas.DetachBrush();
+}
+
+bool RSSurfaceRenderNodeDrawable::IfDealWithSpecialLayers(RSPaintFilterCanvas& canvas,
+    RSSurfaceRenderParams& surfaceParams, const RSSpecialLayerManager& specialLayerManager)
+{
+    auto& uniParams = RSUniRenderThread::Instance().GetRSRenderThreadParams();
+    if (UNLIKELY(!uniParams)) {
+        RS_LOGE("RSSurfaceRenderNodeDrawable::IfDealWithSpecialLayers uniParams is nullptr");
+        return true;
+    }
+
+    if ((UNLIKELY(specialLayerManager.Find(SpecialLayerType::SECURITY) && !uniParams->GetSecExemption())) ||
+        specialLayerManager.Find(SpecialLayerType::SKIP)) {
+        RS_LOGD("RSSurfaceRenderNodeDrawable::IfDealWithSpecialLayers: \
+            process RSSurfaceRenderNode(id:[%{public}" PRIu64
+                "] name:[%{public}s]) with security or skip layer",
+            surfaceParams.GetId(), name_.c_str());
+        RS_TRACE_NAME_FMT("IfDealWithSpecialLayers with security or skip layer.");
+        return true;
+    }
+
+    if (specialLayerManager.Find(SpecialLayerType::PROTECTED)) {
+        RS_LOGD("RSSurfaceRenderNodeDrawable::IfDealWithSpecialLayers: \
+            process RSSurfaceRenderNode(id:[%{public}" PRIu64 "] name:[%{public}s]) with protected layer.",
+            surfaceParams.GetId(), name_.c_str());
+        Drawing::Brush rectBrush;
+        rectBrush.SetColor(Drawing::Color::COLOR_BLACK);
+        canvas.AttachBrush(rectBrush);
+        canvas.DrawRect(Drawing::Rect(0, 0, surfaceParams.GetBounds().GetWidth(),
+            surfaceParams.GetBounds().GetHeight()));
+        canvas.DetachBrush();
+        return true;
+    }
+    return false;
 }
 
 void RSSurfaceRenderNodeDrawable::EnableGpuOverDrawDrawBufferOptimization(Drawing::Canvas& canvas,
