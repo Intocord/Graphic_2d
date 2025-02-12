@@ -765,6 +765,7 @@ void RSRenderService::DumpExistPidMem(std::unordered_set<std::u16string>& argSet
 
 void RSRenderService::DoDump(std::unordered_set<std::u16string>& argSets, std::string& dumpString) const
 {
+    RS_LOGI("mcc enter RSRenderService::DoDump");
     if (!mainThread_ || !screenManager_) {
         RS_LOGE("RSRenderService::DoDump failed, mainThread or screenManager is nullptr");
         return;
