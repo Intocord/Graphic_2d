@@ -21,6 +21,7 @@
 
 #include <parcel.h>
 #include <ipc_callbacks/rs_transaction_callback.h>
+#include <surface.h>
 
 namespace OHOS {
 namespace Rosen {
@@ -28,7 +29,7 @@ namespace{
     constexpr uint32_t BUFFER_MATRIX_SIZE = 16;
 }
 
-class RSB_EXPORT Transaction : public Parcelable {
+class RSB_EXPORT Transaction : public RefBase {
 public:
     Transaction() = default;
 
@@ -74,10 +75,11 @@ private:
     GSError WriteSurfaceBufferImpl(MessageParcel &parcel, uint32_t sequence, const sptr<SurfaceBuffer> &buffer);
 };
 
-class RSB_EXPORT RSTransactionManager : public Parcelable {
+class RSB_EXPORT RSTransactionManager : public RefBase {
 public:
     RSTransactionManager(uint64_t uniqueId, std::string name, uint32_t maxQueueSize,
-                         sptr<RSITransactionCallback> transactionCallback);
+                         sptr<RSITransactionCallback> transactionCallback,
+                         sptr<IBufferConsumerListener> transactionListener);
     ~RSTransactionManager() override;
     void QueueTransaction(sptr<Transaction> transaction);
     sptr<Transaction> DequeueTransaction();

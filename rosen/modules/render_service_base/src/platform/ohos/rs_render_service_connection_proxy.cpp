@@ -233,8 +233,13 @@ bool RSRenderServiceConnectionProxy::CreateNode(const RSSurfaceRenderNodeConfig&
 }
 
 int32_t RSRenderServiceConnectionProxy::CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config,
-    uint64_t surfaceUniqueId, uint32_t SurfaceQueueSize)
+    uint64_t surfaceUniqueId, uint32_t SurfaceQueueSize, sptr<RSITransactionCallback> callback)
 {
+    if (callback == nullptr) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::CreateNodeAndTransactionManager callback == nullptr");
+        return;
+    }
+
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
@@ -270,6 +275,10 @@ int32_t RSRenderServiceConnectionProxy::CreateNodeAndTransactionManager(const RS
     if (!data.WriteUint32(SurfaceQueueSize)) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::CreateNodeAndTransactionManager: WriteUint32 SurfaceQueueSize err.");
         return GSERROR_BINDER;
+    }
+    if (!data.WriteRemoteObject(callback->AsObject())) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::CreateNodeAndTransactionManager: write RemoteObject val err.");
+        return;
     }
     option.SetFlags(MessageOption::TF_SYNC);
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::CREATE_NODE_AND_SURFACE);

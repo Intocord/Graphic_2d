@@ -28,9 +28,9 @@ public:
     explicit RSTransactionCallbackProxy(const sptr<IRemoteObject>& impl);
     virtual ~RSTransactionCallbackProxy() noexcept = default;
 
-    GSError OnCompleted(int32_t bufferSeqNum, sptr<SyncFence> releaseFence) override;
-    GSError GoBackground() override;
-    GSError CleanCache(bool cleanAll) override;
+    GSError OnCompleted(const OnCompletedRet& ret) override;
+    GSError CleanCache(const CleanCacheRet& ret) override;
+    GSError GoBackground(uint64_t queueId) override;
 
 private:
     static inline BrokerDelegator<RSTransactionCallbackProxy> delegator_;

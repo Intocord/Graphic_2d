@@ -1075,7 +1075,7 @@ bool RSBaseRenderUtil::ConsumeAndUpdateTransaction(RSSurfaceHandler& surfaceHand
     std::shared_ptr<RSSurfaceHandler::SurfaceBufferEntry> surfaceBuffer;
     if (surfaceHandler.GetHoldBuffer() == nullptr) {
         IConsumerSurface::AcquireBufferReturnValue returnValue;
-        int32_t ret;
+        int32_t ret = SURFACE_ERROR_OK;
         // if (acqiureWithPTSEnable && dropFrameByPidEnable) {
         //     ret = consumer->AcquireBuffer(returnValue, INT64_MAX, true);
         // } else {

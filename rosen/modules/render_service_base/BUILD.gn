@@ -276,7 +276,8 @@ ohos_source_set("render_service_base_src") {
     "src/transaction/rs_transaction_metric_collector.cpp",
     "src/transaction/rs_transaction_proxy.cpp",
     "src/transaction/rs_uiextension_data.cpp",
-
+    "src/transaction/transaction.cpp",
+  
     #gfx
     "src/gfx/fps_info/rs_surface_fps.cpp",
     "src/gfx/fps_info/rs_surface_fps_manager.cpp",

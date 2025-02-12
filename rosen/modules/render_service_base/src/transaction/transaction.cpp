@@ -21,8 +21,10 @@ namespace Rosen {
 
 
 RSTransactionManager(uint64_t uniqueId, std::string name, uint32_t maxQueueSize,
-                         sptr<RSITransactionCallback> transactionCallback)
-    :maxQueueSize_(maxQueueSize), uniqueId_(uniqueId), name_(name), transactionCallback_(transactionCallback)
+                         sptr<RSITransactionCallback> transactionCallback,
+                         sptr<IBufferConsumerListener> transactionListener_)
+    :maxQueueSize_(maxQueueSize), uniqueId_(uniqueId), name_(name), transactionCallback_(transactionCallback),
+    transactionListener_(transactionListener)
 {
     if (transactionCallback == nullptr) {
         throw std::invalid_argument("transactionCallback cannot be nullptr");

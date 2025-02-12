@@ -63,8 +63,9 @@ public:
 
     virtual bool CreateNode(const RSSurfaceRenderNodeConfig& config) = 0;
     virtual bool CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId) = 0;
-    virtual int32_t CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config,
-                                                          uint64_t surfaceUniqueId, uint32_t SurfaceQueueSize) = 0;
+    virtual int32_t CreateNodeAndTransactionManager(
+        const RSSurfaceRenderNodeConfig& config, uint64_t surfaceUniqueId,
+        uint32_t SurfaceQueueSize, sptr<RSITransactionCallback> callback) = 0;
 
     virtual sptr<IVSyncConnection> CreateVSyncConnection(const std::string& name,
                                                          const sptr<VSyncIConnectionToken>& token = nullptr,

@@ -131,15 +131,29 @@ bool RSRenderServiceClient::CreateNode(const RSSurfaceRenderNodeConfig& config)
     return renderService->CreateNode(config);
 }
 
-int32_t RSRenderServiceClient::CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config,
-    uint64_t surfaceUniqueId, uint32_t SurfaceQueueSize)
+int32_t RSRenderServiceClient::CreateNodeAndTransactionManager(
+    const RSSurfaceRenderNodeConfig& config, uint64_t surfaceUniqueId,
+    uint32_t SurfaceQueueSize, std::shared_ptr<RSTransactionCallback> callback)
 {
     auto renderService = RSRenderServiceConnectHub::GetRenderService();
     if (renderService == nullptr) {
         return RENDER_SERVICE_NULL;
     }
-
-    auto err = renderService->CreateNodeAndTransactionManager(config, surfaceUniqueId, SurfaceQueueSize);
+    {
+        std::unique_lock<std::shared_mutex> lock { transactionCallbackMutex_ };
+        if (transactionCallbacks_.find(surfaceUniqueId) == std::end(transactionCallbacks_)) {
+            transactionCallbacks_.emplace(surfaceUniqueId, callback);
+        } else {
+            ROSEN_LOGE("RSRenderServiceClient::CreateNodeAndTransactionManager callback exists"
+                " in uid %{public}s", std::to_string(surfaceUniqueId).c_str());
+            return RENDER_SERVICE_NULL;
+        }
+        if (transactionCbDirector_ == nullptr) {
+            transactionCbDirector_ = new RSTransactionCallbackDirector(this);
+        }
+    }
+    auto err = renderService->CreateNodeAndTransactionManager(config, surfaceUniqueId, SurfaceQueueSize,
+        transactionCbDirector_);
     if (err != GSERROR_OK) {
         ROSEN_LOGE("RSRenderServiceClient::CreateNodeAndTransactionManager failed. errcode:%{public}d", err);
         return err;
@@ -1723,6 +1737,75 @@ public:
 private:
     RSRenderServiceClient* client_;
 };
+
+class RSTransactionCallbackDirector : public RSTransactionCallbackStub {
+public:
+    explicit RSTransactionCallbackkDirector(RSRenderServiceClient* client) : client_(client) {}
+    ~RSTransactionCallbackkDirector() noexcept override = default;
+
+    GSError OnCompleted(int32_t bufferSeqNum, sptr<SyncFence> releaseFence) override
+    {
+        client_->TriggerOnCompleted(bufferSeqNum, releaseFence);
+    }
+    GSError GoBackground() override
+    {
+        client_->TriggerGoBackground();
+    }
+    GSError CleanCache(bool cleanAll) override
+    {
+        client_->TriggerCleanCache(bool cleanAll);
+    }
+private:
+    RSRenderServiceClient* client_;
+};
+
+void RSRenderServiceClient::TriggerOnCompleted(const OnCompletedRet& ret) const
+{
+    std::shared_ptr<RSTransactionCallback> callback = nullptr;
+    {
+        std::shared_lock<std::shared_mutex> lock { transactionCallbackMutex_ };
+        if (auto iter = transactionCallbacks_.find(ret.queueId); iter != std::cend(transactionCallbacks_)) {
+            callback = iter->second;
+        }
+    }
+    if (!callback) {
+        ROSEN_LOGD("RSRenderServiceClient::TriggerOnCompleted callback is null");
+        return;
+    }
+    callback->OnCompleted(ret);
+}
+
+void RSRenderServiceClient::TriggerCleanCache(const CleanCacheRet& ret) const
+{
+    std::shared_ptr<RSTransactionCallback> callback = nullptr;
+    {
+        std::shared_lock<std::shared_mutex> lock { transactionCallbackMutex_ };
+        if (auto iter = transactionCallbacks_.find(ret.queueId); iter != std::cend(transactionCallbacks_)) {
+            callback = iter->second;
+        }
+    }
+    if (!callback) {
+        ROSEN_LOGD("RSRenderServiceClient::TriggerOnCompleted callback is null");
+        return;
+    }
+    callback->CleanCache(ret);
+}
+
+void RSRenderServiceClient::TriggerGoBackground(uint64_t queueId) const
+{
+    std::shared_ptr<RSTransactionCallback> callback = nullptr;
+    {
+        std::shared_lock<std::shared_mutex> lock { transactionCallbackMutex_ };
+        if (auto iter = transactionCallbacks_.find(queueId); iter != std::cend(transactionCallbacks_)) {
+            callback = iter->second;
+        }
+    }
+    if (!callback) {
+        ROSEN_LOGD("RSRenderServiceClient::TriggerOnCompleted callback is null");
+        return;
+    }
+    callback->GoBackground();
+}
 
 bool RSRenderServiceClient::RegisterSurfaceBufferCallback(
     pid_t pid, uint64_t uid, std::shared_ptr<SurfaceBufferCallback> callback)

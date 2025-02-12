@@ -25,7 +25,7 @@ RSTransactionCallbackProxy::RSSurfaceBufferCallbackProxy(const sptr<IRemoteObjec
 {
 }
 
-GSError RSTransactionCallbackProxy::OnCompleted(uint32_t bufferSeqNum, sptr<SyncFence> releaseFence)
+GSError RSTransactionCallbackProxy::OnCompleted(const OnCompletedRet& ret)
 {
     MessageParcel data;
     MessageParcel reply;
@@ -34,11 +34,15 @@ GSError RSTransactionCallbackProxy::OnCompleted(uint32_t bufferSeqNum, sptr<Sync
         ROSEN_LOGE("RSTransactionCallbackProxy::OnCompleted data.WriteInterfaceToken error");
         return GSERROR_BINDER;
     }
-    if (!data.WriteInt32Vector(bufferSeqNum)) {
+    if (!data.WriteInt32Vector(ret.queueId)) {
+        ROSEN_LOGE("RSTransactionCallbackProxy::OnCompleted write queueId error");
+        return GSERROR_BINDER;
+    }
+    if (!data.WriteInt32Vector(ret.bufferSeqNum)) {
         ROSEN_LOGE("RSTransactionCallbackProxy::OnCompleted write bufferSeqNum error");
         return GSERROR_BINDER;
     }
-    if (!releaseFence->WriteToMessageParcel(data)) {
+    if (!ret.releaseFence->WriteToMessageParcel(data)) {
         ROSEN_LOGE("RSTransactionCallbackProxy::OnCompleted write releaseFence error");
         return GSERROR_BINDER;
     }
@@ -52,7 +56,7 @@ GSError RSTransactionCallbackProxy::OnCompleted(uint32_t bufferSeqNum, sptr<Sync
     return GSERROR_OK;
 }
 
-GSError RSTransactionCallbackProxy::CleanCache(bool isCleanAll)
+GSError RSTransactionCallbackProxy::CleanCache(const CleanCacheRet& ret)
 {
     MessageParcel data;
     MessageParcel reply;
@@ -61,8 +65,12 @@ GSError RSTransactionCallbackProxy::CleanCache(bool isCleanAll)
         ROSEN_LOGE("RSTransactionCallbackProxy::CleanCache data.WriteInterfaceToken error");
         return GSERROR_BINDER;
     }
-    if (!data.WriteInt32Vector(isCleanAll)) {
-        ROSEN_LOGE("RSTransactionCallbackProxy::CleanCache write bufferSeqNum error");
+    if (!data.WriteInt32Vector(ret.queueId)) {
+        ROSEN_LOGE("RSTransactionCallbackProxy::CleanCache write queueId error");
+        return GSERROR_BINDER;
+    }
+    if (!data.WriteInt32Vector(ret.isCleanAll)) {
+        ROSEN_LOGE("RSTransactionCallbackProxy::CleanCache write isCleanAll error");
         return GSERROR_BINDER;
     }
     option.SetFlags(MessageOption::TF_ASYNC);
@@ -75,13 +83,17 @@ GSError RSTransactionCallbackProxy::CleanCache(bool isCleanAll)
     return GSERROR_OK;
 }
 
-GSError RSTransactionCallbackProxy::GoBackground()
+GSError RSTransactionCallbackProxy::GoBackground(uint64_t queueId)
 {
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
     if (!data.WriteInterfaceToken(RSISurfaceBufferCallback::GetDescriptor())) {
         ROSEN_LOGE("RSTransactionCallbackProxy::GoBackground data.WriteInterfaceToken error");
+        return GSERROR_BINDER;
+    }
+    if (!data.WriteInt32Vector(ret.queueId)) {
+        ROSEN_LOGE("RSTransactionCallbackProxy::CleanCache write queueId error");
         return GSERROR_BINDER;
     }
     option.SetFlags(MessageOption::TF_ASYNC);

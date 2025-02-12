@@ -468,6 +468,13 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             auto surfaceWindowType = static_cast<SurfaceWindowType>(data.ReadUint8());
             uint64_t surfaceUniqueId = data.ReadUint64();
             uint32_t SurfaceQueueSize = data.ReadUint32();
+            auto remoteObject = data.ReadRemoteObject();
+            if (remoteObject == nullptr) {
+                ret = ERR_NULL_OBJECT;
+                RS_LOGE("RSRenderServiceConnectionStub::OnRemoteRequest CREATE_NODE_AND_SURFACE remoteObject == nullptr");
+                break;
+            }
+            sptr<RSITransactionCallback> callback = iface_cast<RSITransactionCallback>(remoteObject);
             if (!CheckCreateNodeAndSurface(callingPid, type, surfaceWindowType)) {
                 ret = ERR_INVALID_DATA;
                 break;

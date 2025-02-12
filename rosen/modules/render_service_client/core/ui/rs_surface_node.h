@@ -217,6 +217,8 @@ private:
 
     std::mutex apiInitMutex_;
 
+    sptr<IBufferConsumerListener> listener_ = nullptr;
+    std::shared_ptr<RSTransactionCallback> callback_ = nullptr;
     friend class RSUIDirector;
     friend class RSAnimation;
     friend class RSPathAnimation;

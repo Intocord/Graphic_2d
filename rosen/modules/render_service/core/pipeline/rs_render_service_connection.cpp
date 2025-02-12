@@ -399,22 +399,22 @@ bool RSRenderServiceConnection::CreateNode(const RSSurfaceRenderNodeConfig& conf
     return true;
 }
 
-GSError RSRenderServiceConnection::CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config,
+int32_t RSRenderServiceConnection::CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config,
     uint64_t surfaceUniqueId, uint32_t SurfaceQueueSize)
 {
     if (!mainThread_) {
-        return GSERROR_INTERNAL;
+        return StatusCode::INVALID_ARGUMENTS;
     }
     std::shared_ptr<RSSurfaceRenderNode> node =
         SurfaceNodeCommandHelper::CreateWithConfigInRS(config, mainThread_->GetContext());
     if (node == nullptr) {
         RS_LOGE("RSRenderService::CreateNodeAndTransactionManager CreateNode fail");
-        return GSERROR_INTERNAL;
+        return StatusCode::INVALID_ARGUMENTS;
     }
     std::weak_ptr<RSSurfaceRenderNode> surfaceRenderNode(node);
     sptr<IBufferConsumerListener> listener = new RSRenderServiceListener(surfaceRenderNode);
     sptr<RSTransactionManager> transactionManager = new RSTransactionManager(surfaceUniqueId, config.name,
-        SurfaceQueueSize);
+        SurfaceQueueSize, listener);
     RSMainThread* mainThread = mainThread_;
     std::function<void()> registerNode = [node, mainThread]() -> void {
         if (auto preNode = mainThread->GetContext().GetNodeMap().GetRenderNode(node->GetId())) {
@@ -431,7 +431,7 @@ GSError RSRenderServiceConnection::CreateNodeAndTransactionManager(const RSSurfa
     } else {
         mainThread_->PostTask(registerNode, REGISTER_NODE, 0, AppExecFwk::EventQueue::Priority::VIP);
     }
-    return GSERROR_OK;
+    return StatusCode::SUCCESS;;
 }
 
 sptr<IVSyncConnection> RSRenderServiceConnection::CreateVSyncConnection(const std::string& name,
@@ -2510,10 +2510,10 @@ void RSRenderServiceConnection::SetLayerTop(const std::string &nodeIdStr, bool i
     mainThread_->PostTask(task);
 }
 
-void RSRenderServiceConnection::QueueTransaction(NodeId id, sptr<Transaction> transaction)
+int32_t RSRenderServiceConnection::QueueTransaction(NodeId id, sptr<Transaction> transaction)
 {
     if (!mainThread_) {
-        return;
+        return StatusCode::INVALID_ARGUMENTS;
     }
     auto task = [id, transaction, weakThis = wptr<RSRenderServiceConnection>(this)]() -> void {
         sptr<RSRenderServiceConnection> connection = weakThis.promote();
@@ -2527,12 +2527,13 @@ void RSRenderServiceConnection::QueueTransaction(NodeId id, sptr<Transaction> tr
         }
     };
     mainThread_->PostTask(task);
+    return StatusCode::SUCCESS;
 }
 
-void RSRenderServiceConnection::OnTunnelHandleChange(NodeId id)
+int32_t RSRenderServiceConnection::OnTunnelHandleChange(NodeId id)
 {
     if (!mainThread_) {
-        return;
+        return StatusCode::INVALID_ARGUMENTS;
     }
     auto task = [id, weakThis = wptr<RSRenderServiceConnection>(this)]() -> void {
         sptr<RSRenderServiceConnection> connection = weakThis.promote();
@@ -2546,12 +2547,13 @@ void RSRenderServiceConnection::OnTunnelHandleChange(NodeId id)
         }
     };
     mainThread_->PostTask(task);
+    return StatusCode::SUCCESS;
 }
 
-void RSRenderServiceConnection::OnGoBackground(NodeId id)
+int32_t RSRenderServiceConnection::OnGoBackground(NodeId id)
 {
     if (!mainThread_) {
-        return;
+        return StatusCode::INVALID_ARGUMENTS;
     }
     auto task = [id, weakThis = wptr<RSRenderServiceConnection>(this)]() -> void {
         sptr<RSRenderServiceConnection> connection = weakThis.promote();
@@ -2565,12 +2567,13 @@ void RSRenderServiceConnection::OnGoBackground(NodeId id)
         }
     };
     mainThread_->PostTask(task);
+    return StatusCode::SUCCESS;
 }
 
-void RSRenderServiceConnection::OnCleanCache(NodeId id)
+int32_t RSRenderServiceConnection::OnCleanCache(NodeId id)
 {
     if (!mainThread_) {
-        return;
+        return StatusCode::INVALID_ARGUMENTS;
     }
     auto task = [id, weakThis = wptr<RSRenderServiceConnection>(this)]() -> void {
         sptr<RSRenderServiceConnection> connection = weakThis.promote();
@@ -2584,12 +2587,13 @@ void RSRenderServiceConnection::OnCleanCache(NodeId id)
         }
     };
     mainThread_->PostTask(task);
+    return StatusCode::SUCCESS;
 }
 
-void RSRenderServiceConnection::OnTransformChange(NodeId id)
+int32_t RSRenderServiceConnection::OnTransformChange(NodeId id)
 {
     if (!mainThread_) {
-        return;
+        return StatusCode::INVALID_ARGUMENTS;
     }
     auto task = [id, weakThis = wptr<RSRenderServiceConnection>(this)]() -> void {
         sptr<RSRenderServiceConnection> connection = weakThis.promote();
@@ -2603,6 +2607,7 @@ void RSRenderServiceConnection::OnTransformChange(NodeId id)
         }
     };
     mainThread_->PostTask(task);
+    return StatusCode::SUCCESS;
 }
 } // namespace Rosen
 } // namespace OHOS

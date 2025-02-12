@@ -68,11 +68,13 @@ bool RSRenderServiceClient::CreateNode(const RSSurfaceRenderNodeConfig& config)
     return {};
 }
 
-int32_t RSRenderServiceClient::CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config,
-    uint64_t surfaceUniqueId, uint32_t SurfaceQueueSize)
+int32_t RSRenderServiceClient::CreateNodeAndTransactionManager(
+    const RSSurfaceRenderNodeConfig& config, uint64_t surfaceUniqueId,
+    uint32_t SurfaceQueueSize, sptr<RSITransactionCallback> callback)
 {
     (void) surfaceUniqueId;
     (void) SurfaceQueueSize;
+    (void) callback;
     return std::make_shared<RSSurfaceWindows>(reinterpret_cast<OnRenderFunc>(config.additionalData));
 }
 
@@ -686,24 +688,29 @@ void RSRenderServiceClient::SetLayerTop(const std::string &nodeIdStr, bool isTop
 {
 }
 
-void QueueTransaction(NodeId id,sptr<Transaction> transaction)
+int32_t QueueTransaction(NodeId id,sptr<Transaction> transaction)
 {
+    return 0;
 }
 
-void OnTunnelHandleChange(NodeId id)
+int32_t OnTunnelHandleChange(NodeId id)
 {
+    return 0;
 }
 
-void OnGoBackground(NodeId id)
+int32_t OnGoBackground(NodeId id)
 {
+    return 0;
 }
 
-void OnCleanCache(NodeId id)
+int32_t OnCleanCache(NodeId id)
 {
+    return 0;
 }
 
-void OnTransformChange(NodeId id)
+int32_t OnTransformChange(NodeId id)
 {
+    return 0;
 }
 } // namespace Rosen
 } // namespace OHOS

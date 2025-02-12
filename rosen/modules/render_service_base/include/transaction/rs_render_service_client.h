@@ -114,6 +114,15 @@ public:
     virtual void OnAfterAcquireBuffer(const AfterAcquireBufferRet& ret) = 0;
 };
 
+class RSTransactionCallback {
+public:
+    RSTransactionCallback() = default;
+    virtual ~RSTransactionCallback() noexcept = default;
+    virtual GSError OnCompleted(const OnCompletedRet& ret) = 0;
+    virtual GSError GoBackground() = 0;
+    virtual GSError CleanCache(const CleanCacheRet& ret) = 0;
+};
+
 class RSB_EXPORT RSRenderServiceClient : public RSIRenderClient {
 public:
     RSRenderServiceClient() = default;
@@ -129,8 +138,8 @@ public:
 
     bool CreateNode(const RSSurfaceRenderNodeConfig& config);
     bool CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId);
-    int32_t CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config,
-                                            uint64_t surfaceUniqueId, uint32_t SurfaceQueueSize);
+    int32_t CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config, uint64_t surfaceUniqueId,
+                                            uint32_t SurfaceQueueSize, std::shared_ptr<RSTransactionCallback> callback);
     std::shared_ptr<VSyncReceiver> CreateVSyncReceiver(
         const std::string& name,
         const std::shared_ptr<OHOS::AppExecFwk::EventHandler> &looper = nullptr,
@@ -408,7 +417,9 @@ private:
     void TriggerSurfaceCaptureCallback(NodeId id, std::shared_ptr<Media::PixelMap> pixelmap);
     void TriggerOnFinish(const FinishCallbackRet& ret) const;
     void TriggerOnAfterAcquireBuffer(const AfterAcquireBufferRet& ret) const;
-
+    void TriggerOnCompleted(const OnCompletedRet& ret);
+    void TriggerCleanCache(const CleanCacheRet& ret) const;
+    void TriggerGoBackground(uint64_t queueId) const;
     std::mutex mutex_;
     std::map<NodeId, sptr<RSIBufferAvailableCallback>> bufferAvailableCbRTMap_;
     std::mutex mapMutex_;
@@ -420,6 +431,10 @@ private:
     sptr<RSISurfaceBufferCallback> surfaceBufferCbDirector_;
     std::map<uint64_t, std::shared_ptr<SurfaceBufferCallback>> surfaceBufferCallbacks_;
     mutable std::shared_mutex surfaceBufferCallbackMutex_;
+
+    sptr<RSITransactionCallback> transactionCbDirector_;
+    std::map<uint64_t, std::shared_ptr<SurfaceBufferCallback>> transactionCallbacks_;
+    mutable std::shared_mutex transactionCallbackMutex_;
 
     friend class SurfaceCaptureCallbackDirector;
     friend class SurfaceBufferCallbackDirector;

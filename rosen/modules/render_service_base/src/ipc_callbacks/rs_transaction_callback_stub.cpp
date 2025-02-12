@@ -29,65 +29,36 @@ int RSTransactionCallbackStub::OnRemoteRequest(uint32_t code, MessageParcel& dat
     int ret = ERR_NONE;
     switch (code) {
         case static_cast<uint32_t>(RSITransactionCallbackInterfaceCode::ON_COMPLETED): {
-            int32_t bufferSeqNum;
-            int32_t syncFence;
-            auto readRet = data.ReadInt32(bufferSeqNum);
-            readRet = readRet && data.ReadInt32(syncFence);
-            readRet = readRet && data.ReadUInt8Vector(&ret.isRenderedFlags);
-            readRet = readRet && data.ReadBool(ret.isUniRender);
-            uint64_t releaseFenceVecSize = {};
-            constexpr uint64_t MAX_RELEASE_FENCE_VEC_SIZE = 32;
-            readRet = readRet && data.ReadUint64(releaseFenceVecSize);
-            if (releaseFenceVecSize > MAX_RELEASE_FENCE_VEC_SIZE) {
-                ROSEN_LOGE("RSTransactionCallbackStub releaseFenceVecSize exceeds limits");
-                return ERR_INVALID_DATA;
-            }
-            ret.releaseFences.reserve(releaseFenceVecSize);
-            for (uint64_t idx = 0; idx < releaseFenceVecSize; ++idx) {
-                auto fence = SyncFence::ReadFromMessageParcel(data);
-                ret.releaseFences.emplace_back(fence);
-                readRet = readRet && (!!fence);
-            }
+            OnCompletedRet ret;
+            auto readRet = data.ReadUint64(ret.queueId);
+            readRet = readRet && data.ReadInt32(ret.bufferSeqNum);
+            readRet = readRet && data.ReadInt32(ret.syncFence);
             if (!readRet) {
                 ROSEN_LOGE("RSTransactionCallbackStub Read Remote Data ERROR");
             }
-            GSError ret = OnCompleted(ret);
-            reply.WriteInt32(ret);
+            GSError err = OnCompleted(ret);
+            reply.WriteInt32(err);
             break;
         }
         case static_cast<uint32_t>(RSITransactionCallbackInterfaceCode::CLEAN_CACHE) : {
             bool isCleanAll;
-            auto readRet = data.ReadBool(isCleanAll);
+            CleanCacheRet ret;
+            auto readRet = data.ReadBool(ret.isCleanAll);
             if (!readRet) {
                 ROSEN_LOGE("RSTransactionCallbackStub Read Remote Data ERROR");
             }
-            GSError ret = CleanCache(isCleanAll);
-            reply.WriteInt32(ret);
+            GSError err = CleanCache(ret);
+            reply.WriteInt32(err);
             break;
         }
         case static_cast<uint32_t>(RSITransactionCallbackInterfaceCode::GO_BACKGROUND) : {
-            GSError ret = GoBackground();
-            reply.WriteInt32(ret);
-            break;
-        }
-        case static_cast<uint32_t>(RSITransactionCallbackInterfaceCode::REGISTER_TRANSACTION_LISTENER) : {
-            auto remoteObject = data.ReadRemoteObject();
-            if (remoteObject == nullptr) {
-                ret = ERR_NULL_OBJECT;
-                RS_LOGE("RSTransactionCallbackStub transactionListenerCallback == nullptr");
-                break;
+            uint64_t queueId;
+            auto readRet = data.ReadUint64(queueId);
+            if (!readRet) {
+                ROSEN_LOGE("RSTransactionCallbackStub Read Remote Data ERROR");
             }
-            sptr<RSITransactionListenerCallback> transactionListenerCallback =
-                iface_cast<RSITransactionListenerCallback>(remoteObject);
-            if (transactionListenerCallback == nullptr) {
-                ret = ERR_NULL_OBJECT;
-                RS_LOGE("RSTransactionCallbackStub transactionListenerCallback cast error");
-                break;
-            }
-            RegisterSurfaceBufferCallback(pid, uid, callback);
-            GSError ret = RegisterTransactionListener();
-            
-            reply.WriteInt32(ret);
+            GSError err = GoBackground(queueId);
+            reply.WriteInt32(err);
             break;
         }
         default: {

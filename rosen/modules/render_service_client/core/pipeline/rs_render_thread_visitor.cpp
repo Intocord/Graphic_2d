@@ -686,7 +686,7 @@ void RSRenderThreadVisitor::ProcessSurfaceViewInRT(RSSurfaceRenderNode& node)
     auto& geoPtr = property.GetBoundsGeometry();
     canvas_->ConcatMatrix(geoPtr->GetMatrix());
 #ifdef ROSEN_OHOS
-    sptr<RSTransactionManager> transactionManager = node.GetTransactionManager();
+    sptr<RSTransactionManager> transactionManager = node.GetRSSurfaceHandler()->GetTransactionManager();
     if (transactionManager == nullptr) {
         RS_LOGE("RSRenderThreadVisitor::ProcessSurfaceViewInRT nodeId is %{public}" PRIu64 ".",
             node.GetId());
@@ -709,7 +709,7 @@ void RSRenderThreadVisitor::ProcessSurfaceViewInRT(RSSurfaceRenderNode& node)
         RS_LOGE("RSRenderThreadVisitor::ProcessSurfaceViewInRT: GetLastFlushedBuffer failed, err: %{public}d", ret);
         return;
     }
-    auto transform = surfaceBuffer->GetSurfaceBufferTransformType();
+    auto transform = surfaceBuffer->GetSurfaceBufferTransform();
     auto params = RSRenderThreadUtil::CreateTextureExportBufferDrawParams(node, transform, surfaceBuffer);
     canvas_->ConcatMatrix(params.matrix);
     auto recordingCanvas =
