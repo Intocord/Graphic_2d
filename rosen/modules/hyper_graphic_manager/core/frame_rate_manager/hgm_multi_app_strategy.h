@@ -87,6 +87,7 @@ public:
     // use in temporary scheme with background alpha
     void CheckPackageInConfigList(const std::vector<std::string>& pkgs);
     void SetDisableSafeVoteValue(bool disableSafeVote) { disableSafeVote_ = disableSafeVote; }
+    std::string RecordUIFwkDirtyNodeName(const std::string& appName, const std::string& uiFwkDirtyNodeName);
 private:
     void UseStrategyNum();
     void FollowFocus();
@@ -96,6 +97,7 @@ private:
     void UpdateStrategyByTouch(
         PolicyConfigData::StrategyConfig& strategy, const std::string& pkgName, bool forceUpdate = false);
     void OnStrategyChange();
+    std::string BuildHiviewDFXSendNodeNames() const;
 
     std::vector<std::string> pkgs_;
     std::unordered_map<std::string, std::pair<pid_t, int32_t>> pidAppTypeMap_;
@@ -120,6 +122,7 @@ private:
     PolicyConfigData::ScreenSetting& screenSettingCache_;
     PolicyConfigData::StrategyConfigMap& strategyConfigMapCache_;
     bool disableSafeVote_ = false;
+    std::unordered_map<std::string, std::unordered_set<std::string>> recordMap;
 };
 } // namespace Rosen
 } // namespace OHOS

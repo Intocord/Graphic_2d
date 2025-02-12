@@ -138,6 +138,38 @@ HgmErrCode HgmMultiAppStrategyTest::GetTouchVoteInfo(VoteInfo& touchVoteInfo)
     return EXEC_SUCCESS;
 }
 
+std::string HgmMultiAppStrategy::RecordUIFwkDirtyNodeName(const std::string& appName,
+    const std::string& uiFwkDirtyNodeName)
+{
+    static constexpr uint32_t index = 0;
+    static constexpr uint32_t appNameLength = 32;
+    static constexpr uint32_t nodeNameLength = 16;
+    static constexpr uint32_t recordMapSize = 8;
+    static constexpr uint32_t setSize = 8;
+    std::string appKey = appName.substr(index, appNameLength);
+    std::string nodeValue = uiFwkDirtyNodeName.substr(index, nodeNameLength);
+    recordMap[appKey].emplace(nodeValue);
+    if (recordMap.size() >= recordMapSize || recordMap[appKey].size() >= setSize) {
+        std::string result = BuildHiviewDFXSendNodeNames();
+        recordMap.clear();
+        return result;
+    }
+    return "";
+}
+
+std::string HgmMultiAppStrategy::BuildHiviewDFXSendNodeNames() const {
+    std::stringstream nodeNamesStream;
+    for (const auto& [key, valueSet] : recordMap) {
+        nodeNamesStream << key << ":";
+        for (const auto& value : valueSet) {
+            nodeNamesStream << value << ",";
+        }
+        nodeNamesStream.seekp(-1, std::ios_base::end);
+        nodeNamesStream << ";";
+    }
+    return nodeNamesStream.str();
+}
+
 /**
  * @tc.name: SingleAppTouch001
  * @tc.desc: Verify the result of SingleAppTouch001 function
@@ -629,6 +661,32 @@ HWTEST_F(HgmMultiAppStrategyTest, CheckPackageInConfigList, Function | SmallTest
     std::vector<std::string> pkgs = {"com.app10", "com.app15"};
     multiAppStrategy_->CheckPackageInConfigList(pkgs);
     ASSERT_EQ(pkgs[0], "com.app10");
+}
+
+/**
+ * @tc.name: RecordUIFwkDirtyNodeName
+ * @tc.desc: Verify the result of RecordUIFwkDirtyNodeName
+ * @tc.type: FUNC
+ * @tc.require: IAHFXD
+ */
+HWTEST_F(HgmMultiAppStrategyTest, RecordUIFwkDirtyNodeName, Function | SmallTest | Level1)
+{
+    std::vector<std::string> pkgs = {"com.app10", "com.app15", "com.app20", "com.app25",
+        "com.app30", "com.app35", "com.app40", "com.app45"};
+    std::vector<std::string> uiFwkDirtyNodeName = {"AceAnimato", "Other_SF", "oh_flutter_", "oh_rn_",
+        "AceAnimato_1", "Other_SF_1", "oh_flutter_1", "oh_rn_1"};
+    auto str = multiAppStrategy_->RecordUIFwkDirtyNodeName(pkgs[0], uiFwkDirtyNodeName[0]);
+    ASSERT_TRUE(str.empty());
+    for (int32_t i=1; i < pkgs.size(); i++) {
+        str = multiAppStrategy_->RecordUIFwkDirtyNodeName(pkgs[i], uiFwkDirtyNodeName[0]);
+    }
+    ASSERT_TRUE(!str.empty());
+    str = multiAppStrategy_->RecordUIFwkDirtyNodeName(pkgs[0], uiFwkDirtyNodeName[0]);
+    ASSERT_TRUE(str.empty());
+    for (int32_t i=1; i < pkgs.size(); i++) {
+        str = multiAppStrategy_->RecordUIFwkDirtyNodeName(pkgs[0], uiFwkDirtyNodeName[i]);
+    }
+    ASSERT_TRUE(!str.empty());
 }
 
 /**
