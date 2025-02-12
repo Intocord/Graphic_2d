@@ -1008,5 +1008,19 @@ HWTEST_F(RSSystemPropertiesTest, GetSubTreePrepareCheckType, TestSize.Level1)
     ASSERT_EQ(RSSystemProperties::GetSubTreePrepareCheckType(), SubTreePrepareCheckType::ENABLED);
     EXPECT_TRUE(RSSystemProperties::GetBlurEffectTerminateLimit() > 0);
 }
+
+/**
+ * @tc.name: ChangeLayersForActiveRectOutside001
+ * @tc.desc: Test RSHardwareThreadTest.ChangeLayersForActiveRectOutside
+ * @tc.type: FUNC
+ * @tc.require: issuesIBJG1Z
+ */
+HWTEST_F(RSHardwareThreadTest, ChangeLayersForActiveRectOutside001, TestSize.Level1)
+{
+    auto &hardwareThread = RSHardwareThread::Instance();
+    std::vector<LayerInfoPtr> layers;
+    hardwareThread.ChangeLayersForActiveRectOutside(layers, screenId_);
+    EXPECT_EQ(layers.size(), 0);
+}
 } // namespace Rosen
 } // namespace OHOS
