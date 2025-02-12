@@ -193,10 +193,12 @@ void RSHardwareThread::ClearRefreshRateCounts(std::string& dumpString)
 
 void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vector<LayerInfoPtr>& layers)
 {
+    RS_LOGI("mcc enter RSHardwareThread::CommitAndReleaseLayers");
     if (!handler_) {
         RS_LOGE("RSHardwareThread::CommitAndReleaseLayers handler is nullptr");
         return;
     }
+    RS_LOGI("mcc RSHardwareThread::CommitAndReleaseLayers handler_ is not null");
     delayTime_ = 0;
     LayerComposeCollection::GetInstance().UpdateUniformOrOfflineComposeFrameNumberForDFX(layers.size());
     RefreshRateParam param = GetRefreshRateParam();
@@ -208,6 +210,7 @@ void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vecto
 #endif
     RSTaskMessage::RSTask task = [this, output = output, layers = layers, param = param,
         currentRate = currentRate, hasGameScene = hasGameScene]() {
+        RS_LOGI("mcc enter PostDelayTask");
 #ifdef HIPERF_TRACE_ENABLE
         RS_LOGW("hiperf_surface_counter3 %{public}" PRIu64 " ", static_cast<uint64_t>(layers.size()));
 #endif
@@ -218,6 +221,7 @@ void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vecto
             RS_LOGI("RSHardwareThread::CommitAndReleaseLayers task return, %{public}s", surfaceName.c_str());
             return;
         }
+        RS_LOGI("mcc output == nullptr || hdiBackend_ == nullptr is not satisfied");
         int64_t startTimeNs = 0;
         int64_t endTimeNs = 0;
         RS_LOGI_IF(DEBUG_COMPOSER, "RSHardwareThread::CommitAndReleaseData hasGameScene is %{public}d %{public}s",
@@ -236,8 +240,11 @@ void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vecto
         PerformSetActiveMode(output, param.frameTimestamp, param.constraintRelativeTime);
         AddRefreshRateCount(output);
         output->SetLayerInfo(layers);
+        RS_LOGI("mcc RSHardwareThread::CommitAndReleaseLayers before output->IsDeviceValid");
         if (output->IsDeviceValid()) {
+            RS_LOGI("mcc RSHardwareThread::CommitAndReleaseLayers before hdiBackend_->Repaint");
             hdiBackend_->Repaint(output);
+            RS_LOGI("mcc RSHardwareThread::CommitAndReleaseLayers before RecordTimestamp");
             RecordTimestamp(layers);
         }
         output->ReleaseLayers(releaseFence_);
@@ -298,6 +305,7 @@ void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vecto
         delayTime_ = 0;
     }
     lastCommitTime_ = currTime + delayTime_ * NS_MS_UNIT_CONVERSION;
+    RS_LOGI("mcc RSHardwareThread::CommitAndReleaseLayers PostDelayTask");
     PostDelayTask(task, delayTime_);
 }
 
@@ -322,6 +330,7 @@ std::string RSHardwareThread::GetSurfaceNameInLayers(const std::vector<LayerInfo
 
 void RSHardwareThread::RecordTimestamp(const std::vector<LayerInfoPtr>& layers)
 {
+    RS_LOGI("mcc RSHardwareThread::RecordTimestamp");
     uint64_t currentTime = static_cast<uint64_t>(
         std::chrono::duration_cast<std::chrono::nanoseconds>(
         std::chrono::steady_clock::now().time_since_epoch()).count());

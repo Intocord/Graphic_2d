@@ -399,6 +399,7 @@ void RSMainThread::TraverseCanvasDrawingNodesNotOnTree()
 void RSMainThread::Init()
 {
     mainLoop_ = [&]() {
+        RS_LOGI("mcc enter RSMainThread mainLoop_");
         RS_PROFILER_ON_FRAME_BEGIN(timestamp_);
         if (isUniRender_ && !renderThreadParams_) {
 #ifdef RS_ENABLE_GPU
@@ -2513,9 +2514,11 @@ void RSMainThread::Render()
 
 void RSMainThread::OnUniRenderDraw()
 {
+    RS_LOGI("mcc RSMainThread::OnUniRenderDraw");
     if (!isUniRender_) {
         return;
     }
+    RS_LOGI("mcc RSMainThread::OnUniRenderDraw isUniRender_");
 #ifdef RS_ENABLE_GPU
     needPostAndWait_ = !doDirectComposition_ && needDrawFrame_;
     if (needPostAndWait_) {
@@ -2523,6 +2526,7 @@ void RSMainThread::OnUniRenderDraw()
         renderThreadParams_->SetDiscardJankFrames(GetDiscardJankFrames());
         drawFrame_.SetRenderThreadParams(renderThreadParams_);
         RsFrameReport::GetInstance().CheckPostAndWaitPoint();
+        RS_LOGI("mcc RSMainThread::OnUniRenderDraw drawFrame_ PostAndWait");
         drawFrame_.PostAndWait();
         return;
     }

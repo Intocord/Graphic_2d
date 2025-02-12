@@ -16,6 +16,7 @@
 #include <memory>
 
 #include "gfx/fps_info/rs_surface_fps_manager.h"
+#include "platform/common/rs_log.h"
 
 namespace OHOS::Rosen {
 RSSurfaceFpsManager& RSSurfaceFpsManager::GetInstance()
@@ -27,6 +28,8 @@ RSSurfaceFpsManager& RSSurfaceFpsManager::GetInstance()
 bool RSSurfaceFpsManager::RegisterSurfaceFps(NodeId id, std::string name)
 {
     std::unique_lock<std::shared_mutex> lock(smtx);
+    RS_LOGI("mcc RSSurfaceFpsManager::RegisterSurfaceFps register id :%{public}s, name:%{public}s",
+        std::to_string(id).c_str(), name.c_str());
     if (surfaceFpsMap_.find(id) != surfaceFpsMap_.end()) {
         return false;
     }
