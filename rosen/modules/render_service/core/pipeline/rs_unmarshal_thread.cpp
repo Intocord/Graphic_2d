@@ -17,7 +17,7 @@
 
 #include "app_mgr_client.h"
 #include "hisysevent.h"
-#include "pipeline/rs_base_render_util.h"
+#include "pipeline/render_thread/rs_base_render_util.h"
 #include "pipeline/rs_main_thread.h"
 #include "pipeline/rs_unmarshal_task_manager.h"
 #include "platform/common/rs_log.h"
@@ -184,9 +184,7 @@ bool RSUnmarshalThread::CachedTransactionDataEmpty()
 }
 void RSUnmarshalThread::SetFrameParam(int requestId, int load, int frameNum, int value)
 {
-    if (RsFrameReport::GetInstance().GetEnable()) {
-        RsFrameReport::GetInstance().SetFrameParam(requestId, load, frameNum, value);
-    }
+    RsFrameReport::GetInstance().SetFrameParam(requestId, load, frameNum, value);
 }
 void RSUnmarshalThread::SetFrameLoad(int load)
 {

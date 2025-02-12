@@ -21,12 +21,11 @@
 #include <map>
 #include <string>
 
-#include "recording/draw_cmd_list.h"
-
 #include "common/rs_vector4.h"
 #include "common/rs_occlusion_region.h"
 #include "pipeline/rs_render_node.h"
 #include "params/rs_display_render_params.h"
+#include "recording/draw_cmd_list.h"
 
 #define RS_PROFILER_INIT(renderSevice) RSProfiler::Init(renderSevice)
 #define RS_PROFILER_ON_FRAME_BEGIN(syncTime) RSProfiler::OnFrameBegin(syncTime)
@@ -237,22 +236,27 @@ private:
     RSB_EXPORT static void EnableSharedMemory();
     RSB_EXPORT static void DisableSharedMemory();
 
+    RSB_EXPORT static bool BaseSetPlaybackSpeed(double speed);
+    RSB_EXPORT static double BaseGetPlaybackSpeed();
+
     // Beta record
     RSB_EXPORT static void EnableBetaRecord();
     RSB_EXPORT static bool IsBetaRecordSavingTriggered();
     static void StartBetaRecord();
     static void StopBetaRecord();
     static bool IsBetaRecordStarted();
-    static void UpdateBetaRecord();
+    static void UpdateBetaRecord(const RSContext& context);
     static void SaveBetaRecord();
     static bool IsBetaRecordInactive();
     static void RequestVSyncOnBetaRecordInactivity();
     static void LaunchBetaRecordNotificationThread();
     static void LaunchBetaRecordMetricsUpdateThread();
+    static void LaunchBetaRecordFileSplitThread();
     static bool OpenBetaRecordFile(RSFile& file);
     static bool SaveBetaRecordFile(RSFile& file);
     static void WriteBetaRecordMetrics(RSFile& file, double time);
     static void UpdateDirtyRegionBetaRecord(double currentFrameDirtyRegion);
+    static void BetaRecordSetLastParcelTime();
 
     RSB_EXPORT static void SetMode(Mode mode);
     RSB_EXPORT static bool IsEnabled();
@@ -266,9 +270,12 @@ private:
     RSB_EXPORT static void SetSubstitutingPid(const std::vector<pid_t>& pids, pid_t pid, NodeId parent);
     RSB_EXPORT static pid_t GetSubstitutingPid();
 
+    RSB_EXPORT static void BetaRecordOnFrameBegin();
+    RSB_EXPORT static void BetaRecordOnFrameEnd();
+
 private:
     RSB_EXPORT static void SetTransactionTimeCorrection(double replayStartTime, double recordStartTime);
-    RSB_EXPORT static void TimePauseAt(uint64_t curTime, uint64_t newPauseAfterTime);
+    RSB_EXPORT static void TimePauseAt(uint64_t curTime, uint64_t newPauseAfterTime, bool immediate);
     RSB_EXPORT static void TimePauseResume(uint64_t curTime);
     RSB_EXPORT static void TimePauseClear();
     RSB_EXPORT static uint64_t TimePauseGet();
@@ -358,7 +365,7 @@ private:
     static void HiddenSpaceTurnOff();
     static void HiddenSpaceTurnOn();
 
-    static void ScheduleTask(std::function<void()> && task);
+    static void ScheduleTask(std::function<void()>&& task);
     static void RequestNextVSync();
     static void AwakeRenderServiceThread();
     static void ResetAnimationStamp();
@@ -387,7 +394,7 @@ private:
     static void ProcessCommands();
     // Deprecated: Use SendMessage instead
     static void Respond(const std::string& message);
-    static void SendMessage(const char* format, ...);
+    static void SendMessage(const char* format, ...) __attribute__((__format__(printf, 1, 2)));
     static void SetSystemParameter(const ArgList& args);
     static void GetSystemParameter(const ArgList& args);
     static void Reset(const ArgList& args);
@@ -423,6 +430,8 @@ private:
     static void SaveSkp(const ArgList& args);
     static void SaveRdc(const ArgList& args);
     static void DrawingCanvasRedrawEnable(const ArgList& args);
+    static void PlaybackSetSpeed(const ArgList& args);
+    static void PlaybackSetImmediate(const ArgList& args);
 
     static void RecordStart(const ArgList& args);
     static void RecordStop(const ArgList& args);
