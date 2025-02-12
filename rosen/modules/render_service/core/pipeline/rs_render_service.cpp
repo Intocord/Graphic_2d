@@ -371,6 +371,7 @@ void RSRenderService::DumpHelpInfo(std::string& dumpString) const
 void RSRenderService::FPSDUMPProcess(std::unordered_set<std::u16string>& argSets,
     std::string& dumpString, const std::u16string& arg) const
 {
+    RS_LOGI("mcc enter RSRenderService::FPSDUMPProcess");
     auto iter = argSets.find(arg);
     if (iter == argSets.end()) {
         return ;
