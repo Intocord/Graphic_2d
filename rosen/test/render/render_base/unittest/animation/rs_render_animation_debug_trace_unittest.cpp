@@ -51,7 +51,8 @@ HWTEST_F(RSRenderAnimationDebugTraceUnitTest, AnimationDebugTraceUnit001, TestSi
     GTEST_LOG_(INFO) << "RSRenderSpringAnimationTest AnimationDebugTraceUnit001 start";
 
     RSAnimationTraceUtils::GetInstance().addAnimationNameTrace(NODE_NAME);
-    RSAnimationTraceUtils::GetInstance().addAnimationFinishTrace(NODE_NAME, NODE_ID, ANIMATION_ID, false);
+    RSAnimationTraceUtils::GetInstance().addAnimationInfoTrace(
+        NODE_NAME, { NODE_ID, ANIMATION_ID, PROPERTY_ID }, false);
     auto startValue = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f);
     auto endValue = std::make_shared<RSRenderAnimatableProperty<float>>(101.0f);
     RSAnimationTraceUtils::GetInstance().addAnimationCreateTrace(
@@ -76,7 +77,8 @@ HWTEST_F(RSRenderAnimationDebugTraceUnitTest, AnimationDebugTraceUnit002, TestSi
 
     system("param set persist.rosen.animationtrace.enabled 1");
     RSAnimationTraceUtils::GetInstance().addAnimationNameTrace(NODE_NAME);
-    RSAnimationTraceUtils::GetInstance().addAnimationFinishTrace(NODE_NAME, NODE_ID, ANIMATION_ID, true);
+    RSAnimationTraceUtils::GetInstance().addAnimationInfoTrace(
+        NODE_NAME, { NODE_ID, ANIMATION_ID, PROPERTY_ID }, true);
     auto startValue = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f);
     auto endValue = std::make_shared<RSRenderAnimatableProperty<float>>(101.0f);
     RSAnimationTraceUtils::GetInstance().addAnimationCreateTrace(
@@ -102,7 +104,8 @@ HWTEST_F(RSRenderAnimationDebugTraceUnitTest, AnimationDebugTraceUnit003, TestSi
 
     RSAnimationTraceUtils::GetInstance().isDebugOpen_ = true;
     RSAnimationTraceUtils::GetInstance().addAnimationNameTrace(NODE_NAME);
-    RSAnimationTraceUtils::GetInstance().addAnimationFinishTrace(NODE_NAME, NODE_ID, ANIMATION_ID, true);
+    RSAnimationTraceUtils::GetInstance().addAnimationInfoTrace(
+        NODE_NAME, { NODE_ID, ANIMATION_ID, PROPERTY_ID }, true);
     auto startValue = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f);
     auto endValue = std::make_shared<RSRenderAnimatableProperty<float>>(101.0f);
     RSAnimationTraceUtils::GetInstance().addAnimationCreateTrace(

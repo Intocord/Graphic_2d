@@ -165,6 +165,11 @@ public:
         return lastValueFraction_;
     }
 
+    AnimationState GetState() const
+    {
+        return state_;
+    }
+
     void Attach(RSRenderNode* renderNode);
     void Detach(bool forceDetach = false);
     RSRenderNode* GetTarget() const;
