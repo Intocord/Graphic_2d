@@ -219,7 +219,7 @@ ohos_static_library("rs_test_common") {
   } else if (use_memmgr) {
     external_deps += [ "memmgr:memmgrclient" ]
   }
-  
+
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
