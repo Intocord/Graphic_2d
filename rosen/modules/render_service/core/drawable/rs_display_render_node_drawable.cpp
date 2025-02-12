@@ -363,6 +363,7 @@ bool RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip(
         pendingDrawables.size(), isHardCursor);
     if (!RSUniRenderThread::Instance().GetRSRenderThreadParams()->GetForceCommitLayer() &&
         pendingDrawables.size() == 0 && !isHardCursor) {
+        RsFrameReport::GetInstance().SkipGpuCommit();
         RS_TRACE_NAME("DisplayNodeSkip skip commit");
         return true;
     }

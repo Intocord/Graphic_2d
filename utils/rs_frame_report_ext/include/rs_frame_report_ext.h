@@ -35,6 +35,8 @@ public:
     void RequestNextVSync();
     void ReceiveVSync();
 
+    void SubmitGpuCommands();
+
 private:
     RsFrameReportExt();
     ~RsFrameReportExt();
@@ -49,6 +51,8 @@ private:
     HandleSwapBufferFunc handleSwapBufferFunc_ = nullptr;
     RequestNextVSyncFunc requestNextVSyncFunc_ = nullptr;
     ReceiveVSyncFunc receiveVSyncFunc_ = nullptr;
+
+    void* submitGpuCommandsFunc_ = nullptr;
 };
 } // namespace Rosen
 } // namespace OHOS

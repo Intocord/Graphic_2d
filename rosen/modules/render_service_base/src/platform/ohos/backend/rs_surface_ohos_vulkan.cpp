@@ -27,6 +27,7 @@
 #include "platform/common/rs_system_properties.h"
 #include "drawing/engine_adapter/skia_adapter/skia_gpu_context.h"
 #include "engine_adapter/skia_adapter/skia_surface.h"
+#include "rs_frame_report_ext.h"
 #include "rs_trace.h"
 
 namespace OHOS {
@@ -320,6 +321,7 @@ bool RSSurfaceOhosVulkan::FlushFrame(std::unique_ptr<RSSurfaceFrame>& frame, uin
     {
         RS_TRACE_NAME("Submit");
         RSTimer timer("Submit");
+        RsFrameReportExt::GetInstance().SubmitGpuCommands();
         mSkContext->Submit();
         mSkContext->EndFrame();
     }
