@@ -427,8 +427,8 @@ void RSUIDirector::ProcessMessages(std::shared_ptr<RSTransactionData> cmds)
 
 void RSUIDirector::AnimationCallbackProcessor(NodeId nodeId, AnimationId animId, AnimationCallbackEvent event)
 {
-    RSAnimationTraceUtils::GetInstance().addAnimationFinishTrace(
-        "Animation FinishCallback Processor", nodeId, animId, false);
+    RSAnimationTraceUtils::GetInstance().addAnimationInfoTrace(
+        "Animation FinishCallback Processor ", { nodeId, animId, 0 }, false);
     // try find the node by nodeId
     if (auto nodePtr = RSNodeMap::Instance().GetNode<RSNode>(nodeId)) {
         if (!nodePtr->AnimationCallback(animId, event)) {

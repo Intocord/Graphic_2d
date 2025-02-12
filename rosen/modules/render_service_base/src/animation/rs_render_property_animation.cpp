@@ -219,7 +219,7 @@ void RSRenderPropertyAnimation::ProcessAnimateVelocityUnderAngleRotation(float f
 void RSRenderPropertyAnimation::DumpFraction(float fraction, int64_t time)
 {
     RSAnimationTraceUtils::GetInstance().addAnimationFrameTrace(GetTargetId(), GetTargetName(), GetAnimationId(),
-        GetPropertyId(), fraction, GetPropertyValue(), time, GetDuration(), GetRepeatCount());
+        GetPropertyId(), fraction, GetPropertyValue(), time, GetDuration(), GetRepeatCount(), GetState());
 }
 } // namespace Rosen
 } // namespace OHOS

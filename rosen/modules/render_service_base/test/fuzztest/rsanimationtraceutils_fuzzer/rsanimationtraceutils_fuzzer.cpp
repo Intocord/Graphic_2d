@@ -93,7 +93,8 @@ namespace OHOS {
 
         // test
         RSAnimationTraceUtils::GetInstance().addAnimationNameTrace(nodeName);
-        RSAnimationTraceUtils::GetInstance().addAnimationFinishTrace(info, nodeId, animationId, isAddLogInfo);
+        RSAnimationTraceUtils::GetInstance().addAnimationInfoTrace(
+            info, { nodeId, animationId, propertyId }, isAddLogInfo);
         RSAnimationTraceUtils::GetInstance().addAnimationCreateTrace(
             nodeId, nodeName, propertyId, animationId, animationType, propertyType, startValue, endValue,
             animationDelay, animationDur, repeat);

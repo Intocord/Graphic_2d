@@ -40,6 +40,7 @@ public:
     ~AnimationFinishCallback() override = default;
     // Execute the callback function immediately, can only be called once.
     void Execute();
+    bool isCallbackValid();
 
     const FinishCallbackType finishCallbackType_;
 };
