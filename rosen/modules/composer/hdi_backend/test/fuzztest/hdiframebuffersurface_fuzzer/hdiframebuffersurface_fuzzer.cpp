@@ -47,6 +47,7 @@ namespace OHOS {
         pos += objectSize;
         return object;
     }
+
     void HdiFramebufferSurfaceFuzzTest()
     {
         sptr<HdiFramebufferSurface> fbSurface = HdiFramebufferSurface::CreateFramebufferSurface();
@@ -54,7 +55,7 @@ namespace OHOS {
             return;
         }
         //get data
-        uint32_t bufferSize = GetData<uint32_t>() % 10 + 1; // 1-10
+        uint32_t bufferSize = GetData<uint32_t>();
         uint8_t operation = GetData<uint8_t>(); //operation choice
         uint8_t operationCount = 4; //operation count
         enum FrameBufferAction {
@@ -74,6 +75,10 @@ namespace OHOS {
                 if (fbEntry) {
                     auto buffer = fbEntry->buffer;
                     auto fence = fbEntry->acquireFence;
+                    fbSurface->ReleaseFramebuffer(buffer, fence);
+                } else {
+                    sptr<SurfaceBuffer> buffer = nullptr;
+                    sptr<SyncFence> fence = nullptr;
                     fbSurface->ReleaseFramebuffer(buffer, fence);
                 }
                 break;
@@ -97,6 +102,20 @@ namespace OHOS {
                 break;
         }
     }
+    
+    void HdiFreambufferSurfaceFuzzTest02()
+    {
+        sptr<HdiFramebufferSurface> fbSurface = HdiFramebufferSurface::CreateFramebufferSurface();
+        if (fbSurface == nullptr) {
+            return;
+        }
+        uint32_t bufferSize = GetData<uint32_t>();
+        fbSurface->consumerSurface_ = nullptr;
+        fbSurface->SetBufferQueueSize(bufferSize);
+        fbSurface->GetBufferQueueSize();
+        fbSurface->OnBufferAvailable();
+    }
+
     bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     {
         if (data == nullptr) {
@@ -107,6 +126,7 @@ namespace OHOS {
         size_ = size;
         pos = 0;
         HdiFramebufferSurfaceFuzzTest();
+        HdiFreambufferSurfaceFuzzTest02();
         return true;
     }
 }
