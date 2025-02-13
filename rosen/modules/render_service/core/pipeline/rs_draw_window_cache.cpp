@@ -116,7 +116,7 @@ bool RSDrawWindowCache::DealWithCachedWindow(DrawableV2::RSSurfaceRenderNodeDraw
         surfaceDrawable->GetId(), surfaceDrawable->GetName().c_str());
     RSAutoCanvasRestore acr(&canvas);
     //Alpha and matrix have been applied in func CaptureSurface
-    if (!RSUniRenderThread::GetCaptureParam().isSnapshot_ && !RSUniRenderThread::GetCaptureParam().isMirror_) {
+    if (!RSUniRenderThread::GetCaptureParam().isSnapshot_) {
         canvas.MultiplyAlpha(surfaceParams.GetAlpha());
         canvas.ConcatMatrix(surfaceParams.GetMatrix());
     }
