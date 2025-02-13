@@ -16,6 +16,7 @@
 #define RENDER_SERVICE_CLIENT_CORE_PIPELINE_RS_SURFACE_HANDLER_H
 
 #include <atomic>
+#include <functional>
 #include <map>
 #include <mutex>
 
@@ -301,6 +302,9 @@ public:
     void ConsumeAndUpdateBuffer(SurfaceBufferEntry buffer);
     void ReleasePreBufferIfNeeded();
 #endif
+    using Task = std::function<void()>;
+    static void PostTask(Task task);
+    static void RegisterTaskHandler(std::function<void(Task)> handler);
 
 protected:
 #ifndef ROSEN_CROSS_PLATFORM

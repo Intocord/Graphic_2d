@@ -79,19 +79,43 @@ void RSSurfaceHandler::ConsumeAndUpdateBufferInner(SurfaceBufferEntry& buffer)
 
 void RSSurfaceHandler::ReleasePreBufferIfNeeded()
 {
-    if (!consumer_ || !preBuffer_.buffer) {
+    if (!preBuffer_.buffer) {
         return;
     }
-    RS_TRACE_NAME_FMT("surfaceHandler::ReleasePreBuffer ReleaseBuffer "
-        "(id: %" PRIu64 ", seq: %" PRIu32 ")", GetNodeId(), preBuffer_.buffer->GetSeqNum());
-    auto ret = consumer_->ReleaseBuffer(preBuffer_.buffer, preBuffer_.releaseFence);
-    if (ret != OHOS::SURFACE_ERROR_OK) {
-        RS_LOGD_IF(DEBUG_PIPELINE,
-            "RsDebug surfaceHandler(id: %{public}" PRIu64 ") preBuffer release failed, ret: %{public}d",
-            GetNodeId(), ret);
-    }
-    preBuffer_.Reset();
+    auto task = [consumer = consumer_, preBuffer = preBuffer_, nodeId = GetNodeId()]() mutable {
+        if (!consumer || !preBuffer.buffer) {
+            return;
+        }
+        RS_TRACE_NAME_FMT("surfaceHandler::ReleasePreBuffer ReleaseBuffer "
+            "(id: %" PRIu64 ", seq: %" PRIu32 ")", nodeId, preBuffer.buffer->GetSeqNum());
+        auto ret = consumer->ReleaseBuffer(preBuffer.buffer, preBuffer.releaseFence);
+        if (ret != OHOS::SURFACE_ERROR_OK) {
+            RS_LOGD_IF(DEBUG_PIPELINE,
+                "RsDebug surfaceHandler(id: %{public}" PRIu64 ") preBuffer release failed, ret: %{public}d",
+                nodeId, ret);
+        }
+        preBuffer.Reset();
+    };
+    PostTask(task);
 }
 #endif
+
+namespace {
+std::function<void(RSSurfaceHandler::Task)> g_taskHandler;
+}
+
+void RSSurfaceHandler::RegisterTaskHandler(std::function<void(Task)> handler)
+{
+    g_taskHandler = handler;
+}
+
+void RSSurfaceHandler::PostTask(Task task)
+{
+    if (g_taskHandler) {
+        std::invoke(g_taskHandler, task);
+    } else {
+        std::invoke(task);
+    }
+}
 }
 }

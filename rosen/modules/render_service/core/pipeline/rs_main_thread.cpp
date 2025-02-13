@@ -692,6 +692,11 @@ void RSMainThread::Init()
         MemoryManager::SetGpuMemoryLimit(GetRenderEngine()->GetRenderContext()->GetDrGPUContext());
     }
 #endif
+#ifndef ROSEN_CROSS_PLATFORM
+    RSSurfaceHandler::RegisterTaskHandler([](auto task) {
+        RSHardwareThread::Instance().PostTask(task);
+    });
+#endif
 }
 
 
