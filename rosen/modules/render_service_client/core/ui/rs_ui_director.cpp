@@ -270,6 +270,7 @@ void RSUIDirector::SetRequestVsyncCallback(const std::function<void()>& callback
 
 void RSUIDirector::SetTimeStamp(uint64_t timeStamp, const std::string& abilityName)
 {
+    RS_TRACE_NAME("RSUIDirector::SetTimeStamp " + std::to_string(timeStamp));
     timeStamp_ = timeStamp;
     abilityName_ = abilityName;
 }
@@ -346,6 +347,7 @@ void RSUIDirector::SendMessages()
     ROSEN_TRACE_BEGIN(HITRACE_TAG_GRAPHIC_AGP, "SendCommands");
     auto transactionProxy = RSTransactionProxy::GetInstance();
     if (transactionProxy != nullptr) {
+        RS_TRACE_NAME("RSUIDirector::SendMessages " + std::to_string(timeStamp_));
         transactionProxy->FlushImplicitTransaction(timeStamp_, abilityName_);
         index_ = transactionProxy->GetTransactionDataIndex();
     } else {

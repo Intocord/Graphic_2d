@@ -632,12 +632,16 @@ void RSNode::SetAlphaOffscreen(bool alphaOffscreen)
 // Bounds
 void RSNode::SetBounds(const Vector4f& bounds)
 {
+    RS_TRACE_NAME("RSNode::SetBounds nodeId is " + std::to_string(GetId()) + " ," + std::to_string(bounds.x_) + " ," +
+                  std::to_string(bounds.y_) + " ," + std::to_string(bounds.w_) + " ," + std::to_string(bounds.z_));
     SetProperty<RSBoundsModifier, RSAnimatableProperty<Vector4f>>(RSModifierType::BOUNDS, bounds);
     OnBoundsSizeChanged();
 }
 
 void RSNode::SetBounds(float positionX, float positionY, float width, float height)
 {
+    RS_TRACE_NAME("RSNode::SetBounds nodeId is " + std::to_string(GetId()) + " ," + std::to_string(positionX) + " ," +
+                  std::to_string(positionY) + " ," + std::to_string(width) + " ," + std::to_string(height));
     SetBounds({ positionX, positionY, width, height });
 }
 

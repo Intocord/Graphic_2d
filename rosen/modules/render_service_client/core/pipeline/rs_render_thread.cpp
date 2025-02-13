@@ -241,6 +241,7 @@ void RSRenderThread::RecvTransactionData(std::unique_ptr<RSTransactionData>& tra
         std::unique_lock<std::mutex> cmdLock(cmdMutex_);
         std::string str = "RecvCommands ptr:" + std::to_string(reinterpret_cast<uintptr_t>(transactionData.get()));
         commandTimestamp_ = transactionData->GetTimestamp();
+        RS_TRACE_NAME("RSRenderThread::RecvTransactionData " + std::to_string(commandTimestamp_));
         ROSEN_TRACE_BEGIN(HITRACE_TAG_GRAPHIC_AGP, str.c_str());
         cmds_.emplace_back(std::move(transactionData));
         ROSEN_TRACE_END(HITRACE_TAG_GRAPHIC_AGP);
