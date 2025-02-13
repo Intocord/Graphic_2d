@@ -37,6 +37,8 @@ public:
     static inline RSPaintFilterCanvas* canvas_;
     static inline Drawing::Canvas drawingCanvas_;
     uint8_t MAX_ALPHA = 255;
+    RectI defaultLargeRect = {0, 0, 100, 100};
+    RectI defaultSmallRect = {0, 0, 20, 20};
 };
 
 void RSSurfaceRenderNodeTest::SetUpTestCase()
@@ -50,6 +52,16 @@ void RSSurfaceRenderNodeTest::TearDownTestCase()
 }
 void RSSurfaceRenderNodeTest::SetUp() {}
 void RSSurfaceRenderNodeTest::TearDown() {}
+
+class MockRSSurfaceRenderNode : public RSSurfaceRenderNode {
+public:
+    explicit MockRSSurfaceRenderNode(NodeId id,
+        const std::weak_ptr<RSContext>& context = {}, bool isTextureExportNode = false)
+        : RSSurfaceRenderNode(id, context, isTextureExportNode) {}
+    ~MockRSSurfaceRenderNode() override {}
+    MOCK_CONST_METHOD0(NeedDrawBehindWindow, bool());
+    MOCK_CONST_METHOD0(GetFilterRect, RectI());
+};
 
 /**
  * @tc.name: SetContextMatrix001
@@ -2863,6 +2875,46 @@ HWTEST_F(RSSurfaceRenderNodeTest, SetNeedCacheSurface, TestSize.Level1)
     testNode->SetNeedCacheSurface(false);
     surfaceParams = static_cast<RSSurfaceRenderParams*>(testNode->stagingRenderParams_.get());
     ASSERT_FALSE(surfaceParams->GetNeedCacheSurface());
+}
+
+/**
+ * @tc.name: DealWithDrawBehindWindowTransparentRegion
+ * @tc.desc: DealWithDrawBehindWindowTransparentRegion, without such effect, noting updated.
+ * @tc.type: FUNC
+ * @tc.require: issueIBJJRI
+ */
+HWTEST_F(RSSurfaceRenderNodeTest, DealWithDrawBehindWindowTransparentRegion001, TestSize.Level1)
+{
+    std::shared_ptr<RSSurfaceRenderNode> testNode = std::make_shared<RSSurfaceRenderNode>(id, context);
+    ASSERT_NE(testNode, nullptr);
+    auto regionBeforeProcess = Occlusion::Region{Occlusion::Rect{defaultLargeRect}};
+    testNode->opaqueRegion_ = regionBeforeProcess;
+    testNode->DealWithDrawBehindWindowTransparentRegion();
+    ASSERT_TRUE(regionBeforeProcess.Sub(testNode->opaqueRegion_).IsEmpty());
+}
+
+/**
+ * @tc.name: DealWithDrawBehindWindowTransparentRegion
+ * @tc.desc: DealWithDrawBehindWindowTransparentRegion, filter rect should be subtract from opaque region.
+ * @tc.type: FUNC
+ * @tc.require: issueIBJJRI
+ */
+HWTEST_F(RSSurfaceRenderNodeTest, DealWithDrawBehindWindowTransparentRegion002, TestSize.Level1)
+{
+    auto testNode = std::make_shared<MockRSSurfaceRenderNode>(id);
+    ASSERT_NE(testNode, nullptr);
+
+    auto regionBeforeProcess = Occlusion::Region{Occlusion::Rect{defaultLargeRect}};
+    testNode->opaqueRegion_ = regionBeforeProcess;
+    testNode->GetMutableRenderProperties().backgroundFilter_ = std::make_shared<RSFilter>();
+    testNode->drawBehindWindowRegion_ = defaultSmallRect;
+    testNode->childrenBlurBehindWindow_ = { INVALID_NODEID };
+
+    EXPECT_CALL(*testNode, NeedDrawBehindWindow()).WillRepeatedly(testing::Return(true));
+    EXPECT_CALL(*testNode, GetFilterRect()).WillRepeatedly(testing::Return(defaultSmallRect));
+
+    testNode->DealWithDrawBehindWindowTransparentRegion();
+    ASSERT_FALSE(regionBeforeProcess.Sub(testNode->opaqueRegion_).IsEmpty());
 }
 } // namespace Rosen
 } // namespace OHOS
