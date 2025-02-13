@@ -138,7 +138,7 @@ public:
     std::string locale;
     RectStyle backgroundRect = {0, 0.0f, 0.0f, 0.0f, 0.0f};
     int styleId = 0;
-    size_t uniqueId = 0;
+    size_t textStyleUid = 0;
 
     std::optional<PaintRecord> background;
     std::optional<PaintRecord> foreground;

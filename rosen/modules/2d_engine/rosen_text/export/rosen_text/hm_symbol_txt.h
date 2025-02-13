@@ -75,7 +75,7 @@ public:
 
     void SetVisualMode(const VisualMode visual);
 
-    void SetUniqueId(const size_t uniqueId);
+    void SetSymbolTxtId(const size_t symbolTxtId);
 
     void SetSymbolBitmap(const std::bitset<MAX_SYMBOLSTYLE_ATTR_COUNT> &symbolStyleBitmap);
 
@@ -95,7 +95,7 @@ public:
 
     Drawing::DrawingCommonSubType GetCommonSubType() const;
 
-    size_t GetUniqueId() const;
+    size_t GetSymbolTxtId() const;
 
     std::bitset<MAX_SYMBOLSTYLE_ATTR_COUNT> GetSymbolBitmap() const;
 
@@ -107,7 +107,7 @@ private:
     // animationMode_ is the implementation mode of the animation effect:
     // common_animations: the 0 is the byLayer effect and 1 is the wholeSymbol effect;
     // variable_color : the 0 is the cumulative effect and 1 is the iteratuve effect.
-    size_t uniqueId_ = 0;
+    size_t symbolTxtId_ = 0;
     uint16_t animationMode_ = 0;
     int repeatCount_ = 1;
     bool animationStart_ = false;

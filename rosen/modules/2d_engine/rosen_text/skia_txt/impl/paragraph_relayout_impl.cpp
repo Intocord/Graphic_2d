@@ -466,7 +466,7 @@ void symbolStyleUpdater(const HMSymbolTxt& symbolStyle, std::vector<std::shared_
 
         for (size_t j = preSymbolRunIndex; j <= hmSymbolRuns.size(); ++j) {
             std::shared_ptr<HMSymbolRun>& hmSymbolRun = hmSymbolRuns[j];
-            if (hmSymbolRun->GetSymbolId() != symbolStyle.GetUniqueId()) {
+            if (hmSymbolRun->GetSymbolTxtId() != symbolStyle.GetSymbolTxtId()) {
                 continue;
             }
             symbolStyleHandlers[i](symbolStyle, hmSymbolRun, state);
@@ -501,17 +501,17 @@ void ParagraphImpl::applyTextStyleChanges(const std::vector<TextStyle>& textStyl
 
     for (size_t i = 0; i < textStyles.size(); ++i) {
         const TextStyle& spTextStyle = textStyles[i];
-        size_t spUniqueId = spTextStyle.uniqueId;
+        size_t spTextStyleUid = spTextStyle.textStyleUid;
 
         for (size_t j = preSkiaStyleIndex; j < skiaTextStyles.size(); ++j) {
             skt::Block& skiaBlock = skiaTextStyles[j];
-            size_t skiaUniqueId = skiaBlock.fStyle.getUniqueId();
-            if (skiaUniqueId != spUniqueId) {
+            size_t skiaTextStyleUid = skiaBlock.fStyle.getTextStyleUid();
+            if (skiaTextStyleUid != spTextStyleUid) {
                 continue;
             }
 
             if (spTextStyle.isSymbolGlyph) {
-                symbolStyleUpdater(spTextStyle.symbol, this->hmSymbols_, state);
+                symbolStyleUpdater(spTextStyle.symbol, hmSymbols_, state);
             } else {
                 textStyleUpdater(*paragraph_, skiaBlock, spTextStyle, state);
             }

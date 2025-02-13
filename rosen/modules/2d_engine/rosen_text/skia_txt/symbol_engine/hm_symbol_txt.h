@@ -50,7 +50,7 @@ public:
     // set common subtype of symbol animation attribute
     void SetCommonSubType(Drawing::DrawingCommonSubType commonSubType);
 
-    void SetUniqueId(const size_t uniqueId);
+    void SetSymbolTxtId(const size_t symbolTxtId);
 
     void SetSymbolBitmap(const std::bitset<MAX_SYMBOLSTYLE_ATTR_COUNT>& symbolStyleBitmap);
 
@@ -70,7 +70,7 @@ public:
 
     Drawing::DrawingCommonSubType GetCommonSubType() const;
 
-    size_t GetUniqueId() const;
+    size_t GetSymbolTxtId() const;
 
     std::bitset<MAX_SYMBOLSTYLE_ATTR_COUNT> GetSymbolBitmap() const;
 
@@ -78,7 +78,7 @@ private:
     std::vector<RSSColor> colorList_;
     RSSymbolRenderingStrategy renderMode_ = RSSymbolRenderingStrategy::SINGLE;
     RSEffectStrategy effectStrategy_ = RSEffectStrategy::NONE;
-    size_t uniqueId_ = 0;
+    size_t symbolTxtId_ = 0;
     uint16_t animationMode_ = 0;
     int repeatCount_ = 1;
     bool animationStart_ = false;

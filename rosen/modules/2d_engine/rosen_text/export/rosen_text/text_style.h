@@ -136,7 +136,7 @@ struct TextStyle {
     FontVariations fontVariations;
     RectStyle backgroundRect = {0, 0.0, 0.0, 0.0, 0.0};
     int styleId = 0;
-    size_t uniqueId = 0;
+    size_t textStyleUid = 0;
     bool operator ==(const TextStyle &rhs) const;
     bool EqualByFonts(const TextStyle &rhs) const;
     bool MatchOneAttribute(StyleType styleType, const TextStyle &rhs) const;

@@ -160,14 +160,14 @@ Drawing::DrawingCommonSubType HMSymbolTxt::GetCommonSubType() const
     return commonSubType_;
 }
 
-size_t HMSymbolTxt::GetUniqueId() const
+size_t HMSymbolTxt::GetSymbolTxtId() const
 {
-    return uniqueId_;
+    return symbolTxtId_;
 }
  
-void HMSymbolTxt::SetUniqueId(const size_t uniqueId)
+void HMSymbolTxt::SetSymbolTxtId(const size_t symbolTxtId)
 {
-    uniqueId_ = uniqueId;
+    symbolTxtId_ = symbolTxtId;
 }
  
 std::bitset<MAX_SYMBOLSTYLE_ATTR_COUNT> HMSymbolTxt::GetSymbolBitmap() const

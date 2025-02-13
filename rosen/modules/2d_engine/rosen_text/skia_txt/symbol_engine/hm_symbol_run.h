@@ -72,14 +72,14 @@ public:
         const std::function<bool(const std::shared_ptr<OHOS::Rosen::TextEngine::SymbolAnimationConfig>&)>&
         animationFunc);
 
-    uint64_t GetSymbolId()
+    uint64_t GetSymbolTxtId() const
     {
-        return symbolId_;
+        return symbolTxt_.GetSymbolTxtId();
     }
 
-    void SetSymbolId(uint64_t symbolId)
+    void SetSymbolTxtId(uint64_t symbolTxtId)
     {
-        symbolId_ = symbolId;
+        symbolTxt_.SetSymbolTxtId(symbolTxtId);
     }
 
     void SetSymbolTxt(const HMSymbolTxt& hmsymbolTxt)

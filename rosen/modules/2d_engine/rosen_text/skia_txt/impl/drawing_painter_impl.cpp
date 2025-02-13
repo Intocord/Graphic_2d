@@ -99,7 +99,7 @@ void RSCanvasParagraphPainter::DrawSymbolSkiaTxt(const std::shared_ptr<RSTextBlo
 {
     std::shared_ptr<HMSymbolRun> hmSymbolRun = nullptr;
     for (std::shared_ptr<HMSymbolRun>& hmSymbol: hmSymbols_) {
-        if (hmSymbol->GetSymbolId() != pr.symbol.GetUniqueId()) {
+        if (hmSymbol->GetSymbolTxtId() != pr.symbol.GetSymbolTxtId()) {
             continue;
         }
 

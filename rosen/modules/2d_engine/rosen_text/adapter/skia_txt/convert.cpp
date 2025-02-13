@@ -125,7 +125,7 @@ void CopyTextStyleSymbol(const TextStyle& style, SPText::TextStyle& textStyle)
     textStyle.symbol.SetRepeatCount(style.symbol.GetRepeatCount());
     textStyle.symbol.SetAnimationStart(style.symbol.GetAnimationStart());
     textStyle.symbol.SetCommonSubType(style.symbol.GetCommonSubType());
-    textStyle.symbol.SetUniqueId(style.symbol.GetUniqueId());
+    textStyle.symbol.SetSymbolTxtId(style.symbol.GetSymbolTxtId());
     textStyle.symbol.SetSymbolBitmap(style.symbol.GetSymbolBitmap());
     for (auto [tag, value] : style.symbol.GetVisualMap()) {
         textStyle.fontFeatures.SetFeature(RemoveQuotes(tag), value);
@@ -190,7 +190,7 @@ SPText::TextStyle Convert(const TextStyle& style)
         style.backgroundRect.rightTopRadius, style.backgroundRect.rightBottomRadius,
         style.backgroundRect.leftBottomRadius };
     textStyle.styleId = style.styleId;
-    textStyle.uniqueId = style.uniqueId;
+    textStyle.textStyleUid = style.textStyleUid;
     textStyle.isSymbolGlyph = style.isSymbolGlyph;
     textStyle.baseLineShift = style.baseLineShift;
     textStyle.isPlaceholder = style.isPlaceholder;
@@ -209,7 +209,7 @@ void CopyTextStyleSymbol(const SPText::TextStyle& style, TextStyle& textStyle)
     textStyle.symbol.SetRepeatCount(style.symbol.GetRepeatCount());
     textStyle.symbol.SetAnimationStart(style.symbol.GetAnimationStart());
     textStyle.symbol.SetCommonSubType(style.symbol.GetCommonSubType());
-    textStyle.symbol.SetUniqueId(style.symbol.GetUniqueId());
+    textStyle.symbol.SetSymbolTxtId(style.symbol.GetSymbolTxtId());
 }
 
 void SplitTextStyleConvert(TextStyle& textStyle, const SPText::TextStyle& style)
@@ -271,7 +271,7 @@ TextStyle Convert(const SPText::TextStyle& style)
         style.backgroundRect.rightTopRadius, style.backgroundRect.rightBottomRadius,
         style.backgroundRect.leftBottomRadius };
     textStyle.styleId = style.styleId;
-    textStyle.uniqueId = style.uniqueId;
+    textStyle.textStyleUid = style.textStyleUid;
     textStyle.isSymbolGlyph = style.isSymbolGlyph;
     textStyle.baseLineShift = style.baseLineShift;
     textStyle.isPlaceholder = style.isPlaceholder;

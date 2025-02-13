@@ -45,7 +45,7 @@ HWTEST_F(OH_Drawing_TypographyRelayoutTest, OH_Drawing_TypographyRelayoutTest001
         OHOS::Rosen::TypographyCreate::Create(typographyStyle, fontCollection);
     std::u16string text = u"relayout test";
     OHOS::Rosen::TextStyle textStyle;
-    textStyle.uniqueId = UNIQUEID;
+    textStyle.textStyleUid = UNIQUEID;
     textStyle.fontSize = 10;
     typographyCreate->PushStyle(textStyle);
     typographyCreate->AppendText(text);
@@ -80,7 +80,7 @@ HWTEST_F(OH_Drawing_TypographyRelayoutTest, OH_Drawing_TypographyRelayoutTest002
         OHOS::Rosen::TypographyCreate::Create(typographyStyle, fontCollection);
     std::u16string text = u"relayout test";
     OHOS::Rosen::TextStyle textStyle;
-    textStyle.uniqueId = UNIQUEID;
+    textStyle.textStyleUid = UNIQUEID;
     textStyle.fontWeight = FontWeight::W100;
     typographyCreate->PushStyle(textStyle);
     typographyCreate->AppendText(text);
@@ -115,7 +115,7 @@ HWTEST_F(OH_Drawing_TypographyRelayoutTest, OH_Drawing_TypographyRelayoutTest003
         OHOS::Rosen::TypographyCreate::Create(typographyStyle, fontCollection);
     std::u16string text = u"test";
     OHOS::Rosen::TextStyle textStyle;
-    textStyle.uniqueId = UNIQUEID;
+    textStyle.textStyleUid = UNIQUEID;
     typographyCreate->PushStyle(textStyle);
     typographyCreate->AppendText(text);
     std::unique_ptr<OHOS::Rosen::Typography> typography = typographyCreate->CreateTypography();
@@ -149,7 +149,7 @@ HWTEST_F(OH_Drawing_TypographyRelayoutTest, OH_Drawing_TypographyRelayoutTest004
         OHOS::Rosen::TypographyCreate::Create(typographyStyle, fontCollection);
     std::u16string text = u"relayout test";
     OHOS::Rosen::TextStyle textStyle;
-    textStyle.uniqueId = UNIQUEID;
+    textStyle.textStyleUid = UNIQUEID;
     textStyle.heightOnly = true;
     textStyle.heightScale = 2;
     typographyCreate->PushStyle(textStyle);
@@ -185,7 +185,7 @@ HWTEST_F(OH_Drawing_TypographyRelayoutTest, OH_Drawing_TypographyRelayoutTest005
         OHOS::Rosen::TypographyCreate::Create(typographyStyle, fontCollection);
     std::u16string text = u"rf";
     OHOS::Rosen::TextStyle textStyle;
-    textStyle.uniqueId = UNIQUEID;
+    textStyle.textStyleUid = UNIQUEID;
     typographyCreate->PushStyle(textStyle);
     typographyCreate->AppendText(text);
     std::unique_ptr<OHOS::Rosen::Typography> typography = typographyCreate->CreateTypography();
@@ -219,7 +219,7 @@ HWTEST_F(OH_Drawing_TypographyRelayoutTest, OH_Drawing_TypographyRelayoutTest006
         OHOS::Rosen::TypographyCreate::Create(typographyStyle, fontCollection);
     std::u16string text = u"relayout test";
     OHOS::Rosen::TextStyle textStyle;
-    textStyle.uniqueId = UNIQUEID;
+    textStyle.textStyleUid = UNIQUEID;
     typographyCreate->PushStyle(textStyle);
     typographyCreate->AppendText(text);
     std::unique_ptr<OHOS::Rosen::Typography> typography = typographyCreate->CreateTypography();
@@ -320,7 +320,7 @@ HWTEST_F(OH_Drawing_TypographyRelayoutTest, OH_Drawing_TypographyRelayoutTest009
         OHOS::Rosen::TypographyCreate::Create(typographyStyle, fontCollection);
     std::u16string text = u"relayout test";
     OHOS::Rosen::TextStyle textStyle;
-    textStyle.uniqueId = UNIQUEID;
+    textStyle.textStyleUid = UNIQUEID;
     typographyCreate->PushStyle(textStyle);
     typographyCreate->AppendText(text);
     std::unique_ptr<OHOS::Rosen::Typography> typography = typographyCreate->CreateTypography();
@@ -356,7 +356,7 @@ HWTEST_F(OH_Drawing_TypographyRelayoutTest, OH_Drawing_TypographyRelayoutTest010
         OHOS::Rosen::TypographyCreate::Create(typographyStyle, fontCollection);
     std::u16string text = u"测试relayout test";
     OHOS::Rosen::TextStyle textStyle;
-    textStyle.uniqueId = UNIQUEID;
+    textStyle.textStyleUid = UNIQUEID;
     typographyCreate->PushStyle(textStyle);
     typographyCreate->AppendText(text);
     std::unique_ptr<OHOS::Rosen::Typography> typography = typographyCreate->CreateTypography();
@@ -392,7 +392,7 @@ HWTEST_F(OH_Drawing_TypographyRelayoutTest, OH_Drawing_TypographyRelayoutTest011
         OHOS::Rosen::TypographyCreate::Create(typographyStyle, fontCollection);
     std::u16string text = u"relayout test";
     OHOS::Rosen::TextStyle textStyle;
-    textStyle.uniqueId = UNIQUEID;
+    textStyle.textStyleUid = UNIQUEID;
     textStyle.fontSize = 14;
     typographyCreate->PushStyle(textStyle);
     typographyCreate->AppendText(text);
@@ -427,7 +427,7 @@ HWTEST_F(OH_Drawing_TypographyRelayoutTest, OH_Drawing_TypographyRelayoutTest012
         OHOS::Rosen::TypographyCreate::Create(typographyStyle, fontCollection);
     std::u16string text = u"relayout test";
     OHOS::Rosen::TextStyle textStyle;
-    textStyle.uniqueId = UNIQUEID;
+    textStyle.textStyleUid = UNIQUEID;
     textStyle.fontSize = 14;
     typographyCreate->PushStyle(textStyle);
     typographyCreate->AppendText(text);
@@ -464,7 +464,7 @@ HWTEST_F(OH_Drawing_TypographyRelayoutTest, OH_Drawing_TypographyRelayoutTest013
         OHOS::Rosen::TypographyCreate::Create(typographyStyle, fontCollection);
     std::u16string text = u"relayout test";
     OHOS::Rosen::TextStyle textStyle;
-    textStyle.uniqueId = UNIQUEID;
+    textStyle.textStyleUid = UNIQUEID;
     textStyle.fontSize = 14;
     typographyCreate->PushStyle(textStyle);
     typographyCreate->AppendText(text);

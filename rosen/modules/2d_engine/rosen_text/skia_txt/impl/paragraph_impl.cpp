@@ -167,7 +167,7 @@ void ParagraphImpl::Layout(double width)
 
         std::shared_ptr<HMSymbolRun> hmSymbolRun = std::make_shared<HMSymbolRun>();
         hmSymbolRun->SetAnimation(animationFunc_);
-        hmSymbolRun->SetSymbolId(static_cast<int64_t>(p.symbol.GetUniqueId()));
+        hmSymbolRun->SetSymbolTxtId(p.symbol.GetSymbolTxtId());
         hmSymbols_.push_back(std::move(hmSymbolRun));
     }
 
