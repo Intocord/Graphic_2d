@@ -16,12 +16,17 @@
 #ifndef ROSEN_MODULES_SPTEXT_PARAGRAPH_IMPL_H
 #define ROSEN_MODULES_SPTEXT_PARAGRAPH_IMPL_H
 
+#include <memory>
 #include <optional>
 #include <pthread.h>
 
 #include "modules/skparagraph/include/Paragraph.h"
+#include "modules/skparagraph/include/DartTypes.h"
+#include "symbol_engine/hm_symbol_run.h"
 #include "txt/paint_record.h"
 #include "txt/paragraph.h"
+#include "txt/paragraph_style.h"
+#include "txt/text_style.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -122,6 +127,10 @@ public:
     void UpdateColor(size_t from, size_t to, const RSColor& color) override;
     Drawing::RectI GeneratePaintRegion(double x, double y) override;
 
+    void Relayout(double width, const ParagraphStyle& paragraphStyle,
+        const std::vector<OHOS::Rosen::SPText::TextStyle>& textStyles) override;
+
+    void applyParagraphStyleChanges(const ParagraphStyle& style);
 private:
     void RecordDifferentPthreadCall(const char* caller) const;
 
