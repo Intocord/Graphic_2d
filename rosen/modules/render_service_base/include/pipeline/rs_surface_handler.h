@@ -299,6 +299,7 @@ public:
         }
     }
     void ConsumeAndUpdateBuffer(SurfaceBufferEntry buffer);
+    void ReleasePreBufferIfNeeded();
 #endif
 
 protected:

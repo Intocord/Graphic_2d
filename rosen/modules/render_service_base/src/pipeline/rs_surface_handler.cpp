@@ -67,6 +67,7 @@ void RSSurfaceHandler::ConsumeAndUpdateBufferInner(SurfaceBufferEntry& buffer)
     if (MetadataHelper::GetCropRectMetadata(buffer.buffer, crop) == GSERROR_OK) {
         buffer.buffer->SetCropMetadata({crop.left, crop.top, crop.width, crop.height});
     }
+    ReleasePreBufferIfNeeded();
     SetBuffer(buffer.buffer, buffer.acquireFence, buffer.damageRect, buffer.timestamp);
     SetBufferSizeChanged(buffer.buffer);
     SetCurrentFrameBufferConsumed();
@@ -74,6 +75,22 @@ void RSSurfaceHandler::ConsumeAndUpdateBufferInner(SurfaceBufferEntry& buffer)
         "RsDebug surfaceHandler(id: %{public}" PRIu64 ") buffer update, "
         "buffer[timestamp:%{public}" PRId64 ", seq:%{public}" PRIu32 "]",
         GetNodeId(), buffer.timestamp, buffer.buffer->GetSeqNum());
+}
+
+void RSSurfaceHandler::ReleasePreBufferIfNeeded()
+{
+    if (!consumer_ || !preBuffer_.buffer) {
+        return;
+    }
+    RS_TRACE_NAME_FMT("surfaceHandler::ReleasePreBuffer ReleaseBuffer "
+        "(id: %" PRIu64 ", seq: %" PRIu32 ")", GetNodeId(), preBuffer_.buffer->GetSeqNum());
+    auto ret = consumer_->ReleaseBuffer(preBuffer_.buffer, preBuffer_.releaseFence);
+    if (ret != OHOS::SURFACE_ERROR_OK) {
+        RS_LOGD_IF(DEBUG_PIPELINE,
+            "RsDebug surfaceHandler(id: %{public}" PRIu64 ") preBuffer release failed, ret: %{public}d",
+            GetNodeId(), ret);
+    }
+    preBuffer_.Reset();
 }
 #endif
 }
