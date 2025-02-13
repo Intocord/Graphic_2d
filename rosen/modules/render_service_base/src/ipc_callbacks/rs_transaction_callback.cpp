@@ -26,7 +26,7 @@ RSDefaultTransactionCallback::RSDefaultTransactionCallback(TransactionCallbackFu
 {
 }
 
-GSError RSDefaultTransactionCallback::OnCompleted(int32_t bufferSeqNum, sptr<SyncFence> syncFence)
+int32_t RSDefaultTransactionCallback::OnCompleted(int32_t bufferSeqNum, sptr<SyncFence> syncFence)
 {
     if (onCompletedCallback_) {
         return std::invoke(onCompletedCallback_, bufferSeqNum, syncFence);
@@ -34,7 +34,7 @@ GSError RSDefaultTransactionCallback::OnCompleted(int32_t bufferSeqNum, sptr<Syn
     return GSERROR_OK;
 }
 
-GSError RSDefaultTransactionCallback::CleanCache(bool isCleanAll)
+int32_t RSDefaultTransactionCallback::CleanCache(bool isCleanAll)
 {
     if (afterAcquireBufferCallback_) {
         return std::invoke(afterAcquireBufferCallback_, isCleanAll);
@@ -42,7 +42,7 @@ GSError RSDefaultTransactionCallback::CleanCache(bool isCleanAll)
     return GSERROR_OK;
 }
 
-GSError RSDefaultTransactionCallback::GoBackground()
+int32_t RSDefaultTransactionCallback::GoBackground()
 {
     if (afterAcquireBufferCallback_) {
         return std::invoke(afterAcquireBufferCallback_, isCleanAll);
@@ -50,7 +50,7 @@ GSError RSDefaultTransactionCallback::GoBackground()
     return GSERROR_OK;
 }
 
-GSError RSDefaultTransactionCallback::RegisterTransactionListener(
+int32_t RSDefaultTransactionCallback::RegisterTransactionListener(
     sptr<IBufferConsumerListener> transactionListener)
 {
     if (afterAcquireBufferCallback_) {

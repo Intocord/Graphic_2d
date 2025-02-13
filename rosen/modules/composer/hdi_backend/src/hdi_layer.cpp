@@ -119,18 +119,23 @@ int32_t HdiLayer::CreateLayer(const LayerInfoPtr &layerInfo)
     if (retCode != GRAPHIC_DISPLAY_SUCCESS) {
         return GRAPHIC_DISPLAY_NULL_PTR;
     }
-
+    sptr<IConsumerSurface> surface = layerInfo->GetSurface();
     sptr<RSTransactionManager> transactionManager = layerInfo->GetTransactionManager();
-    if (transactionManager == nullptr) {
+    if (transactionManager == nullptr && surface == nullptr) {
         if (layerInfo->GetCompositionType() ==
             GraphicCompositionType::GRAPHIC_COMPOSITION_SOLID_COLOR) {
             bufferCacheCountMax_ = 0;
         } else {
-            HLOGE("Create layer failed because the transaction manager is nullptr.");
+            HLOGE("Create layer failed because the consumer surface and transaction manager is nullptr.");
             return GRAPHIC_DISPLAY_NULL_PTR;
         }
     } else {
-        bufferCacheCountMax_ = transactionManager->GetMaxQueueSize();
+        if (surface == nullptr) {
+            bufferCacheCountMax_ = surface->GetQueueSize();
+        }
+        if (transactionManager == nullptr) {
+            bufferCacheCountMax_ = transactionManager->GetMaxQueueSize();
+        }
     }
     uint32_t layerId = INT_MAX;
     GraphicLayerInfo hdiLayerInfo = {

@@ -48,14 +48,14 @@ public:
     RSITransactionCallback() = default;
     virtual ~RSITransactionCallback() noexcept = default;
 
-    virtual GSError OnCompleted(const OnCompletedRet& ret) = 0;
-    virtual GSError CleanCache(const CleanCacheRet& ret) = 0;
-    virtual GoBackground(uint64_t queueId) = 0;
+    virtual int32_t OnCompleted(const OnCompletedRet& ret) = 0;
+    virtual int32_t CleanCache(const CleanCacheRet& ret) = 0;
+    virtual int32_t GoBackground(uint64_t queueId) = 0;
 };
 
-using OnCompletedCallback = std::function<GSError(uint32_t bufferSeqNum, sptr<SyncFence> releaseFence)>;
-using CleanCacheCallback = std::function<GSError(bool isCleanAll)>;
-using GoBackgroundCallback = std::function<GSError()>;
+using OnCompletedCallback = std::function<int32_t(uint32_t bufferSeqNum, sptr<SyncFence> releaseFence)>;
+using CleanCacheCallback = std::function<int32_t(bool isCleanAll)>;
+using GoBackgroundCallback = std::function<int32_t()>;
 
 struct TransactionCallbackFuncs {
     OnCompletedCallback onCompleted;
@@ -68,14 +68,14 @@ public:
     RSDefaultTransactionCallback(TransactionCallbackFuncs funcs);
     ~RSDefaultTransactionCallback() noexcept override = default;
 
-    GSError OnCompleted(const OnCompletedRet& ret) override;
-    GSError CleanCache(const CleanCacheRet& ret) override;
-    GSError GoBackground(uint64_t queueId) override;
+    int32_t OnCompleted(const OnCompletedRet& ret) override;
+    int32_t CleanCache(const CleanCacheRet& ret) override;
+    int32_t GoBackground(uint64_t queueId) override;
     sptr<IRemoteObject> AsObject() override;
 private:
-    OnCompletedCallback onCompletedCallback_;
-    CleanCacheCallback cleanCacheCallback_;
-    GoBackgroundCallback goBackgroundCallback_;
+    std::function<int32_t(uint32_t bufferSeqNum, sptr<SyncFence> releaseFence)> onCompletedCallback_;
+    std::function<int32_t(bool isCleanAll)> cleanCacheCallback_;
+    std::function<int32_t()> goBackgroundCallback_;
 };
 } // namespace Rosen
 } // namespace OHOS

@@ -20,6 +20,7 @@
 #include "platform/common/rs_log.h"
 
 #include "rs_render_service.h"
+#include "transaction/rs_render_service_client.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -27,9 +28,9 @@ class RSSurfaceNodeTransactionCallback : public RSTransactionCallback {
 public:
     RSSurfaceNodeTransactionCallback(std::weak_ptr<RSSurfaceNode> surfaceNode);
     ~RSSurfaceNodeTransactionCallback() override;
-    GSError OnCompleted(const OnCompletedRet& ret) override;
-    GSError GoBackground() override;
-    GSError CleanCache(const CleanCacheRet& ret) override;
+    int32_t OnCompleted(const OnCompletedRet& ret) override;
+    int32_t GoBackground() override;
+    int32_t CleanCache(const CleanCacheRet& ret) override;
 private:
     std::weak_ptr<RSSurfaceNode> surfaceNode_;
 };

@@ -20,7 +20,7 @@
 #include <vector>
 
 #include <parcel.h>
-#include <ipc_callbacks/rs_transaction_callback.h>
+#include "ipc_callbacks/rs_transaction_callback.h"
 #include <surface.h>
 
 namespace OHOS {
@@ -83,7 +83,7 @@ public:
     ~RSTransactionManager() override;
     void QueueTransaction(sptr<Transaction> transaction);
     sptr<Transaction> DequeueTransaction();
-    sptr<Transaction> DequeueTransaction(sptr<SurfaceBuffer>& buffer, sptr<SyncFence>& fence,
+    GSError DequeueTransaction(sptr<SurfaceBuffer>& buffer, sptr<SyncFence>& fence,
                                            int64_t &timestamp, std::vector<Rect> &damages);
     sptr<Transaction> FindTransaction(int32_t bufferSeqNum);
     void ClearTransactionQueue();

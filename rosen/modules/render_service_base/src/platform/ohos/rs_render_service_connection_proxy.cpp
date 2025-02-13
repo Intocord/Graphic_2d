@@ -237,7 +237,7 @@ int32_t RSRenderServiceConnectionProxy::CreateNodeAndTransactionManager(const RS
 {
     if (callback == nullptr) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::CreateNodeAndTransactionManager callback == nullptr");
-        return;
+        return GSERROR_BINDER;
     }
 
     MessageParcel data;
@@ -278,7 +278,7 @@ int32_t RSRenderServiceConnectionProxy::CreateNodeAndTransactionManager(const RS
     }
     if (!data.WriteRemoteObject(callback->AsObject())) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::CreateNodeAndTransactionManager: write RemoteObject val err.");
-        return;
+        return GSERROR_BINDER;
     }
     option.SetFlags(MessageOption::TF_SYNC);
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::CREATE_NODE_AND_SURFACE);
@@ -3686,7 +3686,7 @@ int32_t RSRenderServiceConnectionProxy::QueueTransaction(NodeId id,sptr<Transact
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::QueueTransaction: Send Request err.");
-        return error;
+        return err;
     }
     return GSERROR_OK;
 }
@@ -3710,7 +3710,7 @@ int32_t RSRenderServiceConnectionProxy::OnTunnelHandleChange(NodeId id)
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::OnTunnelHandleChange: Send Request err.");
-        return error;
+        return err;
     }
     return GSERROR_OK;
 }
@@ -3734,7 +3734,7 @@ int32_t RSRenderServiceConnectionProxy::OnGoBackground(NodeId id)
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::OnGoBackground: Send Request err.");
-        return error;
+        return err;
     }
     return GSERROR_OK;
 }
@@ -3758,7 +3758,7 @@ int32_t RSRenderServiceConnectionProxy::OnCleanCache(NodeId id)
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::OnCleanCache: Send Request err.");
-        return error;
+        return err;
     }
     return GSERROR_OK;
 }
@@ -3782,7 +3782,7 @@ int32_t RSRenderServiceConnectionProxy::OnTransformChange(NodeId id)
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::OnTransformChange: Send Request err.");
-        return error;
+        return err;
     }
     return GSERROR_OK;
 }

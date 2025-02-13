@@ -90,6 +90,11 @@ public:
         return std::make_shared<HdiLayerInfo>();
     }
 
+    void SetSurface(const sptr<IConsumerSurface> &surface)
+    {
+        cSurface_ = surface;
+    }
+
     void SetTransactionManager(const sptr<RSTransactionManager> &transactionManager)
     {
         transactionManager_ = transactionManager;
@@ -246,6 +251,11 @@ public:
     /* rs create and set/get layer info end */
 
     /* hdiLayer get layer info begin */
+    sptr<IConsumerSurface> GetSurface() const
+    {
+        return cSurface_;
+    }
+
     sptr<RSTransactionManager> GetTransactionManager() const
     {
         return transactionManager_;
@@ -554,6 +564,9 @@ public:
         if (transactionManager_ != nullptr) {
             transactionManager_->Dump(result);
         }
+        if (cSurface_ != nullptr) {
+            cSurface_->Dump(result);
+        }
         result += " displayNit = " + std::to_string(displayNit_) +
             ", brightnessRatio = " + std::to_string(brightnessRatio_) + ", ";
     }
@@ -615,6 +628,7 @@ private:
     bool IsSupportedPresentTimestamp_ = false;
     GraphicPresentTimestamp presentTimestamp_ = {GRAPHIC_DISPLAY_PTS_UNSUPPORTED, 0};
 
+    sptr<IConsumerSurface> cSurface_ = nullptr;
     sptr<RSTransactionManager> transactionManager_ = nullptr;
     sptr<SyncFence> acquireFence_ = SyncFence::InvalidFence();
     sptr<SurfaceBuffer> sbuffer_ = nullptr;

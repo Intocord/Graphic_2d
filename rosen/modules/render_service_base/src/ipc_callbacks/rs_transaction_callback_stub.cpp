@@ -36,7 +36,7 @@ int RSTransactionCallbackStub::OnRemoteRequest(uint32_t code, MessageParcel& dat
             if (!readRet) {
                 ROSEN_LOGE("RSTransactionCallbackStub Read Remote Data ERROR");
             }
-            GSError err = OnCompleted(ret);
+            int32_t err = OnCompleted(ret);
             reply.WriteInt32(err);
             break;
         }
@@ -47,7 +47,7 @@ int RSTransactionCallbackStub::OnRemoteRequest(uint32_t code, MessageParcel& dat
             if (!readRet) {
                 ROSEN_LOGE("RSTransactionCallbackStub Read Remote Data ERROR");
             }
-            GSError err = CleanCache(ret);
+            int32_t err = CleanCache(ret);
             reply.WriteInt32(err);
             break;
         }
@@ -57,7 +57,7 @@ int RSTransactionCallbackStub::OnRemoteRequest(uint32_t code, MessageParcel& dat
             if (!readRet) {
                 ROSEN_LOGE("RSTransactionCallbackStub Read Remote Data ERROR");
             }
-            GSError err = GoBackground(queueId);
+            int32_t err = GoBackground(queueId);
             reply.WriteInt32(err);
             break;
         }

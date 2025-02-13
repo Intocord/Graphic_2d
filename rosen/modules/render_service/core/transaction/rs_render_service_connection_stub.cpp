@@ -483,7 +483,7 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 .id = nodeId, .name = surfaceName, .nodeType = type,
                 .isTextureExportNode = isTextureExportNode, .isSync = isSync,
                 .surfaceWindowType = surfaceWindowType};
-            int32_t error = CreateNodeAndTransactionManager(config, surfaceUniqueId, SurfaceQueueSize);
+            int32_t error = CreateNodeAndTransactionManager(config, surfaceUniqueId, SurfaceQueueSize, callback);
             if (error != 0) {
                 ret = ERR_NULL_OBJECT;
                 break;

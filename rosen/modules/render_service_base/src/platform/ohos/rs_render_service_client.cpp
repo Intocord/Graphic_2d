@@ -35,6 +35,7 @@
 #include "ipc_callbacks/hgm_config_change_callback_stub.h"
 #include "ipc_callbacks/rs_occlusion_change_callback_stub.h"
 #include "ipc_callbacks/rs_surface_buffer_callback_stub.h"
+#include "ipc_callbacks/rs_transaction_callback_stub.h"
 #include "ipc_callbacks/rs_frame_rate_linker_expected_fps_update_callback_stub.h"
 #include "ipc_callbacks/rs_uiextension_callback_stub.h"
 #include "platform/common/rs_log.h"
@@ -130,6 +131,27 @@ bool RSRenderServiceClient::CreateNode(const RSSurfaceRenderNodeConfig& config)
     }
     return renderService->CreateNode(config);
 }
+
+class RSTransactionCallbackDirector : public RSTransactionCallbackStub {
+public:
+    explicit RSTransactionCallbackkDirector(RSRenderServiceClient* client) : client_(client) {}
+    ~RSTransactionCallbackkDirector() noexcept override = default;
+
+    int32_t OnCompleted(const OnCompletedRet& ret) override
+    {
+        client_->TriggerOnCompleted(ret);
+    }
+    int32_t GoBackground(uint64_t queueId) override
+    {
+        client_->TriggerGoBackground(queueId);
+    }
+    int32_t CleanCache(const CleanCacheRet& ret) override
+    {
+        client_->TriggerCleanCache(ret);
+    }
+private:
+    RSRenderServiceClient* client_;
+};
 
 int32_t RSRenderServiceClient::CreateNodeAndTransactionManager(
     const RSSurfaceRenderNodeConfig& config, uint64_t surfaceUniqueId,
@@ -1734,27 +1756,6 @@ public:
         client_->TriggerOnAfterAcquireBuffer(ret);
     }
 
-private:
-    RSRenderServiceClient* client_;
-};
-
-class RSTransactionCallbackDirector : public RSTransactionCallbackStub {
-public:
-    explicit RSTransactionCallbackkDirector(RSRenderServiceClient* client) : client_(client) {}
-    ~RSTransactionCallbackkDirector() noexcept override = default;
-
-    GSError OnCompleted(int32_t bufferSeqNum, sptr<SyncFence> releaseFence) override
-    {
-        client_->TriggerOnCompleted(bufferSeqNum, releaseFence);
-    }
-    GSError GoBackground() override
-    {
-        client_->TriggerGoBackground();
-    }
-    GSError CleanCache(bool cleanAll) override
-    {
-        client_->TriggerCleanCache(bool cleanAll);
-    }
 private:
     RSRenderServiceClient* client_;
 };

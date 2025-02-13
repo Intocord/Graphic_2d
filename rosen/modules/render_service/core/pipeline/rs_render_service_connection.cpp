@@ -400,7 +400,7 @@ bool RSRenderServiceConnection::CreateNode(const RSSurfaceRenderNodeConfig& conf
 }
 
 int32_t RSRenderServiceConnection::CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config,
-    uint64_t surfaceUniqueId, uint32_t SurfaceQueueSize)
+    uint64_t surfaceUniqueId, uint32_t SurfaceQueueSize, sptr<RSITransactionCallback> callback)
 {
     if (!mainThread_) {
         return StatusCode::INVALID_ARGUMENTS;
@@ -414,7 +414,7 @@ int32_t RSRenderServiceConnection::CreateNodeAndTransactionManager(const RSSurfa
     std::weak_ptr<RSSurfaceRenderNode> surfaceRenderNode(node);
     sptr<IBufferConsumerListener> listener = new RSRenderServiceListener(surfaceRenderNode);
     sptr<RSTransactionManager> transactionManager = new RSTransactionManager(surfaceUniqueId, config.name,
-        SurfaceQueueSize, listener);
+        SurfaceQueueSize, callback, listener);
     RSMainThread* mainThread = mainThread_;
     std::function<void()> registerNode = [node, mainThread]() -> void {
         if (auto preNode = mainThread->GetContext().GetNodeMap().GetRenderNode(node->GetId())) {

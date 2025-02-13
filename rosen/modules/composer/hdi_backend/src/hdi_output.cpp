@@ -132,15 +132,20 @@ void HdiOutput::SetLayerInfo(const std::vector<LayerInfoPtr> &layerInfos)
             HLOGE("current layerInfo is null");
             continue;
         }
-        if (layerInfo->GetTransactionManager() == nullptr) {
+        if (layerInfo->GetTransactionManager() == nullptr && layerInfo->GetSurface() == nullptr) {
             if (layerInfo->GetCompositionType() ==
                 GraphicCompositionType::GRAPHIC_COMPOSITION_SOLID_COLOR) {
                 CreateLayerLocked(SOLID_SURFACE_COUNT++, layerInfo);
             }
             continue;
         }
-
-        uint64_t surfaceId = layerInfo->GetTransactionManager()->GetUniqueId();
+        uint64_t surfaceId = 0;
+        if (layerInfo->GetTransactionManager() != nullptr) {
+            surfaceId = layerInfo->GetTransactionManager()->GetUniqueId();
+        }
+        if (layerInfo->GetSurface() != nullptr) {
+            surfaceId = layerInfo->GetSurface()->GetUniqueId();
+        }
         auto iter = surfaceIdMap_.find(surfaceId);
         if (iter != surfaceIdMap_.end()) {
             const LayerPtr &layer = iter->second;
@@ -205,7 +210,7 @@ int32_t HdiOutput::CreateLayerLocked(uint64_t surfaceId, const LayerInfoPtr &lay
         return GRAPHIC_DISPLAY_FAILURE;
     }
 
-    if (layerInfo->GetTransactionManager() == nullptr && layerInfo->GetCompositionType() !=
+    if (layerInfo->GetTransactionManager() == nullptr && layerInfo->GetSurface() == nullptr && layerInfo->GetCompositionType() !=
         GRAPHIC_COMPOSITION_SOLID_COLOR) {
         HLOGE("CreateLayerLocked failed because the surface is null");
         return GRAPHIC_DISPLAY_FAILURE;
@@ -414,7 +419,7 @@ bool HdiOutput::CheckIfDoArsrPre(const LayerInfoPtr &layerInfo)
         "SceneViewer Model totemweather0",
     };
 
-    if (layerInfo == nullptr || layerInfo->GetTransactionManager() == nullptr || layerInfo->GetBuffer() == nullptr) {
+    if (layerInfo == nullptr || (layerInfo->GetTransactionManager() == nullptr && layerInfo->GetSurface() == nullptr) || layerInfo->GetBuffer() == nullptr) {
         return false;
     }
 
@@ -432,6 +437,9 @@ bool HdiOutput::CheckIfDoArsrPreForVm(const LayerInfoPtr &layerInfo)
     std::unordered_set<std::string> vmLayers;
     SplitString(vmArsrWhiteList_, vmLayers, sep);
     if (layerInfo->GetTransactionManager() != nullptr && vmLayers.count(layerInfo->GetTransactionManager()->GetName()) > 0) {
+        return true;
+    }
+    if (layerInfo->GetSurface() != nullptr && vmLayers.count(layerInfo->GetSurface()->GetName()) > 0) {
         return true;
     }
     return false;
@@ -588,7 +596,7 @@ int32_t HdiOutput::ReleaseFramebuffer(const sptr<SyncFence>& releaseFence)
 void HdiOutput::ReleaseSurfaceBuffer(sptr<SyncFence>& releaseFence)
 {
     auto releaseBuffer = [](sptr<SurfaceBuffer> buffer, sptr<SyncFence> releaseFence,
-        sptr<RSTransactionManager> transactionManager) -> void {
+        sptr<IConsumerSurface> cSurface, sptr<RSTransactionManager> transactionManager) -> void {
         if (cSurface == nullptr) {
             HLOGE("HdiOutput:: ReleaseBuffer failed, no consumer!");
             return;
@@ -597,7 +605,13 @@ void HdiOutput::ReleaseSurfaceBuffer(sptr<SyncFence>& releaseFence)
             return;
         }
         RS_TRACE_NAME("HdiOutput::ReleaseBuffer");
-        auto ret = transactionManager->OnCompleted(buffer, releaseFence);
+        GSError ret = GSRROR_OK;
+        if (cSurface != nullptr) {
+            ret = cSurface->ReleaseBuffer(buffer, releaseFence);
+        }
+        if (transactionManager != nullptr) {
+            ret = transactionManager->OnCompleted(buffer, releaseFence);
+        }
         if (ret == OHOS::SURFACE_ERROR_OK) {
             // reset prevBuffer if we release it successfully,
             // to avoid releasing the same buffer next frame in some situations.
@@ -611,21 +625,34 @@ void HdiOutput::ReleaseSurfaceBuffer(sptr<SyncFence>& releaseFence)
         // This situation may happen when killing composer_host
         for (const auto& [id, layer] : layerIdMap_) {
             if (layer == nullptr || layer->GetLayerInfo() == nullptr ||
-                layer->GetLayerInfo()->GetTransactionManager() == nullptr) {
+                (layer->GetLayerInfo()->GetTransactionManager() == nullptr && layer->GetLayerInfo()->GetSurface() == nullptr)) {
                 HLOGW("HdiOutput::ReleaseLayers: layer or layerInfo or layer's cSurface is nullptr");
                 continue;
             }
             auto preBuffer = layer->GetLayerInfo()->GetPreBuffer();
-            auto transactionManager = layer->GetLayerInfo()->GetTransactionManager();
-            releaseBuffer(preBuffer, SyncFence::InvalidFence(), transactionManager);
+            if (layer->GetLayerInfo()->GetSurface() != nullptr) {
+                auto consumer = layer->GetLayerInfo()->GetSurface();
+                releaseBuffer(preBuffer, SyncFence::InvalidFence(), consumer, nullptr);
+            }
+            if (layer->GetLayerInfo()->GetTransactionManager() == nullptr) {
+                auto transactionManager = layer->GetLayerInfo()->GetTransactionManager();
+                releaseBuffer(preBuffer, SyncFence::InvalidFence(), nullptr, transactionManager);
+            }
         }
         HLOGD("HdiOutput::ReleaseLayers: no layer needs to release");
     }
     for (const auto& [layer, fence] : layersReleaseFence) {
         if (layer != nullptr) {
             auto preBuffer = layer->GetPreBuffer();
-            auto transactionManager = layer->GetTransactionManager();
-            releaseBuffer(preBuffer, fence, transactionManager);
+            if (layer->GetLayerInfo()->GetSurface() != nullptr) {
+                auto consumer = layer->GetSurface();
+                releaseBuffer(preBuffer, fence, consumer, nullptr);
+            }
+            if (layer->GetLayerInfo()->GetTransactionManager() == nullptr) {
+                auto transactionManager = layer->GetTransactionManager();
+                releaseBuffer(preBuffer, fence, nullptr, transactionManager);
+            }
+     
             if (layer->GetUniRenderFlag()) {
                 releaseFence = fence;
             }

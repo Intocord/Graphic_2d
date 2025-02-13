@@ -33,7 +33,7 @@ RSSurfaceNodeTransactionCallback::RSSurfaceNodeTransactionCallback(std::weak_ptr
     : surfaceNode_(surfaceNode)
 {}
 
-GSError RSSurfaceNodeTransactionCallback::OnCompleted(const OnCompletedRet& ret)
+int32_t RSSurfaceNodeTransactionCallback::OnCompleted(const OnCompletedRet& ret)
 {
     auto node = surfaceRenderNode_.lock();
     int32_t ret = node->GetConsumerSurface()->ReleaseBuffer(ret.bufferSeqNum, ret.releaseFence);
@@ -43,12 +43,12 @@ GSError RSSurfaceNodeTransactionCallback::OnCompleted(const OnCompletedRet& ret)
     return ret; 
 }
 
-GSError RSSurfaceNodeTransactionCallback::CleanCache(const CleanCacheRet& ret)
+int32_t RSSurfaceNodeTransactionCallback::CleanCache(const CleanCacheRet& ret)
 {
     return 0; 
 }
 
-GSError RSSurfaceNodeTransactionCallback::GoBackground()
+int32_t RSSurfaceNodeTransactionCallback::GoBackground()
 {
     auto node = surfaceRenderNode_.lock();
     int32_t ret = node->GetConsumerSurface()->GoBackground();

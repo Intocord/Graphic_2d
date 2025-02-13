@@ -41,8 +41,9 @@ public:
 
     bool CreateNode(const RSSurfaceRenderNodeConfig& config) override;
     bool CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId) override;
-    int32_t CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config,
-                                            uint64_t surfaceUniqueId, uint32_t SurfaceQueueSize) override;
+    int32_t CreateNodeAndTransactionManager(
+        const RSSurfaceRenderNodeConfig& config, uint64_t surfaceUniqueId,
+        uint32_t SurfaceQueueSize, sptr<RSITransactionCallback> callback) override;
 
     virtual sptr<IVSyncConnection> CreateVSyncConnection(const std::string& name,
                                                          const sptr<VSyncIConnectionToken>& token,

@@ -118,9 +118,9 @@ class RSTransactionCallback {
 public:
     RSTransactionCallback() = default;
     virtual ~RSTransactionCallback() noexcept = default;
-    virtual GSError OnCompleted(const OnCompletedRet& ret) = 0;
-    virtual GSError GoBackground() = 0;
-    virtual GSError CleanCache(const CleanCacheRet& ret) = 0;
+    virtual int32_t OnCompleted(const OnCompletedRet& ret) = 0;
+    virtual int32_t GoBackground() = 0;
+    virtual int32_t CleanCache(const CleanCacheRet& ret) = 0;
 };
 
 class RSB_EXPORT RSRenderServiceClient : public RSIRenderClient {
@@ -417,7 +417,7 @@ private:
     void TriggerSurfaceCaptureCallback(NodeId id, std::shared_ptr<Media::PixelMap> pixelmap);
     void TriggerOnFinish(const FinishCallbackRet& ret) const;
     void TriggerOnAfterAcquireBuffer(const AfterAcquireBufferRet& ret) const;
-    void TriggerOnCompleted(const OnCompletedRet& ret);
+    void TriggerOnCompleted(const OnCompletedRet& ret) const;
     void TriggerCleanCache(const CleanCacheRet& ret) const;
     void TriggerGoBackground(uint64_t queueId) const;
     std::mutex mutex_;
@@ -433,11 +433,12 @@ private:
     mutable std::shared_mutex surfaceBufferCallbackMutex_;
 
     sptr<RSITransactionCallback> transactionCbDirector_;
-    std::map<uint64_t, std::shared_ptr<SurfaceBufferCallback>> transactionCallbacks_;
+    std::map<uint64_t, std::shared_ptr<RSTransactionCallback>> transactionCallbacks_;
     mutable std::shared_mutex transactionCallbackMutex_;
 
     friend class SurfaceCaptureCallbackDirector;
     friend class SurfaceBufferCallbackDirector;
+    friend class RSTransactionCallbackDirector;
 };
 } // namespace Rosen
 } // namespace OHOS

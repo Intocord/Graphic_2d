@@ -85,8 +85,9 @@ void RSRenderServiceListener::OnTunnelHandleChange()
     RSMainThread::Instance()->RequestNextVSync();
 }
 
-void RSRenderServiceListener::OnCleanCache(uint32_t *bufSeqNum = nullptr)
+void RSRenderServiceListener::OnCleanCache(uint32_t *bufSeqNum)
 {
+    (void) bufSeqNum;
     auto node = surfaceRenderNode_.lock();
     if (node == nullptr) {
         RS_LOGD("RSRenderServiceListener::OnBufferAvailable node is nullptr");

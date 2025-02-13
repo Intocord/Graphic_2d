@@ -113,7 +113,7 @@ void RSUniRenderProcessor::CreateLayer(const RSSurfaceRenderNode& node, RSSurfac
     layer->SetDisplayNit(params.GetDisplayNit());
     layer->SetBrightnessRatio(params.GetBrightnessRatio());
 
-    uniComposerAdapter_->SetMetaDataInfoToLayer(layer, params.GetBuffer(), surfaceHandler->GetTransactionManager());
+    //uniComposerAdapter_->SetMetaDataInfoToLayer(layer, params.GetBuffer(), surfaceHandler->GetTransactionManager());
     CreateSolidColorLayer(layer, params);
     layers_.emplace_back(layer);
     params.SetLayerCreated(true);
@@ -151,7 +151,7 @@ void RSUniRenderProcessor::CreateLayerForRenderThread(DrawableV2::RSSurfaceRende
         buffer->GetSurfaceBufferWidth(), buffer->GetSurfaceBufferHeight(), layerInfo.alpha, layerInfo.layerType);
     auto preBuffer = params.GetPreBuffer();
     LayerInfoPtr layer = GetLayerInfo(static_cast<RSSurfaceRenderParams&>(params), buffer, preBuffer,
-        surfaceDrawable.GetConsumerOnDraw(), params.GetAcquireFence());
+        surfaceDrawable.GetTransactionManagerOnDraw(), params.GetAcquireFence());
     layer->SetNodeId(surfaceDrawable.GetId());
     auto& renderParams = static_cast<RSSurfaceRenderParams&>(params);
     layer->SetSdrNit(renderParams.GetSdrNit());
@@ -243,6 +243,85 @@ bool RSUniRenderProcessor::GetForceClientForDRM(RSSurfaceRenderParams& params)
         forceClientForDRM = displayParams->IsRotationChanged() || uniParam->GetCacheEnabledForRotation();
     }
     return forceClientForDRM;
+}
+
+LayerInfoPtr RSUniRenderProcessor::GetLayerInfo(RSSurfaceRenderParams& params, sptr<SurfaceBuffer>& buffer,
+    sptr<SurfaceBuffer>& preBuffer, const sptr<IConsumerSurface>& consumer, const sptr<SyncFence>& acquireFence)
+{
+    LayerInfoPtr layer = HdiLayerInfo::CreateHdiLayerInfo();
+    auto& layerInfo = params.layerInfo_;
+    layer->SetNeedBilinearInterpolation(params.NeedBilinearInterpolation());
+    layer->SetSurface(consumer);
+    layer->SetBuffer(buffer, acquireFence);
+    layer->SetPreBuffer(preBuffer);
+    params.SetPreBuffer(nullptr);
+    layer->SetZorder(layerInfo.zOrder);
+    layer->SetType(layerInfo.layerType);
+    layer->SetRotationFixed(params.GetFixRotationByUser());
+
+    GraphicLayerAlpha alpha;
+    alpha.enGlobalAlpha = true;
+    // Alpha of 255 indicates opacity
+    alpha.gAlpha = static_cast<uint8_t>(std::clamp(layerInfo.alpha, 0.0f, 1.0f) * RGBA_MAX);
+    layer->SetAlpha(alpha);
+    GraphicIRect dstRect = layerInfo.dstRect;
+    if (layerInfo.layerType == GraphicLayerType::GRAPHIC_LAYER_TYPE_CURSOR &&
+        ((layerInfo.dstRect.w != layerInfo.srcRect.w) || (layerInfo.dstRect.h != layerInfo.srcRect.h))) {
+        dstRect = {layerInfo.dstRect.x, layerInfo.dstRect.y, layerInfo.srcRect.w, layerInfo.srcRect.h};
+    }
+    layer->SetLayerSize(dstRect);
+    layer->SetBoundSize(layerInfo.boundRect);
+    bool forceClientForDRM = GetForceClientForDRM(params);
+    RS_OPTIONAL_TRACE_NAME_FMT("%s nodeName[%s] forceClientForDRM[%d]",
+        __func__, params.GetName().c_str(), forceClientForDRM);
+    RS_LOGD("%{public}s nodeName[%{public}s] forceClientForDRM[%{public}d]",
+        __func__, params.GetName().c_str(), forceClientForDRM);
+    bool forceClient = RSSystemProperties::IsForceClient() || forceClientForDRM;
+    layer->SetCompositionType(forceClient ? GraphicCompositionType::GRAPHIC_COMPOSITION_CLIENT :
+        GraphicCompositionType::GRAPHIC_COMPOSITION_DEVICE);
+    layer->SetCornerRadiusInfoForDRM(params.GetCornerRadiusInfoForDRM());
+    auto bufferBackgroundColor = params.GetBackgroundColor();
+    GraphicLayerColor backgroundColor = {
+        .r = bufferBackgroundColor.GetRed(),
+        .g = bufferBackgroundColor.GetGreen(),
+        .b = bufferBackgroundColor.GetBlue(),
+        .a = bufferBackgroundColor.GetAlpha()
+    };
+    layer->SetBackgroundColor(backgroundColor);
+
+    std::vector<GraphicIRect> visibleRegions;
+    visibleRegions.emplace_back(layerInfo.dstRect);
+    layer->SetVisibleRegions(visibleRegions);
+    std::vector<GraphicIRect> dirtyRegions;
+    if (RSSystemProperties::GetHwcDirtyRegionEnabled()) {
+        const auto& bufferDamage = params.GetBufferDamage();
+        GraphicIRect dirtyRect = params.GetIsBufferFlushed() ? GraphicIRect { bufferDamage.x, bufferDamage.y,
+            bufferDamage.w, bufferDamage.h } : GraphicIRect { 0, 0, 0, 0 };
+        auto intersectRect = RSUniRenderUtil::IntersectRect(layerInfo.srcRect, dirtyRect);
+        RS_OPTIONAL_TRACE_NAME_FMT("intersectRect:[%d, %d, %d, %d]",
+            intersectRect.x, intersectRect.y, intersectRect.w, intersectRect.h);
+        dirtyRegions.emplace_back(intersectRect);
+    } else {
+        dirtyRegions.emplace_back(layerInfo.srcRect);
+    }
+    layer->SetDirtyRegions(dirtyRegions);
+
+    layer->SetBlendType(layerInfo.blendType);
+    ProcessLayerSetCropRect(layer, layerInfo, buffer);
+    layer->SetGravity(layerInfo.gravity);
+    layer->SetTransform(layerInfo.transformType);
+    if (layerInfo.layerType == GraphicLayerType::GRAPHIC_LAYER_TYPE_CURSOR) {
+        layer->SetTransform(GraphicTransformType::GRAPHIC_ROTATE_NONE);
+    }
+    auto matrix = GraphicMatrix {layerInfo.matrix.Get(Drawing::Matrix::Index::SCALE_X),
+        layerInfo.matrix.Get(Drawing::Matrix::Index::SKEW_X), layerInfo.matrix.Get(Drawing::Matrix::Index::TRANS_X),
+        layerInfo.matrix.Get(Drawing::Matrix::Index::SKEW_Y), layerInfo.matrix.Get(Drawing::Matrix::Index::SCALE_Y),
+        layerInfo.matrix.Get(Drawing::Matrix::Index::TRANS_Y), layerInfo.matrix.Get(Drawing::Matrix::Index::PERSP_0),
+        layerInfo.matrix.Get(Drawing::Matrix::Index::PERSP_1), layerInfo.matrix.Get(Drawing::Matrix::Index::PERSP_2)};
+    layer->SetMatrix(matrix);
+    layer->SetLayerSourceTuning(params.GetLayerSourceTuning());
+    layer->SetLayerArsr(layerInfo.arsrTag);
+    return layer;
 }
 
 LayerInfoPtr RSUniRenderProcessor::GetLayerInfo(RSSurfaceRenderParams& params, sptr<SurfaceBuffer>& buffer,

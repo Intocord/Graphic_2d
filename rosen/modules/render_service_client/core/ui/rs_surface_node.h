@@ -34,7 +34,7 @@
 #include "platform/common/rs_surface_ext.h"
 #include "transaction/rs_transaction_proxy.h"
 #include "ui/rs_node.h"
-
+#include "transaction/rs_render_service_client.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -218,7 +218,7 @@ private:
     std::mutex apiInitMutex_;
 
     sptr<IBufferConsumerListener> listener_ = nullptr;
-    std::shared_ptr<RSTransactionCallback> callback_ = nullptr;
+    std::shared_ptr<RSTransactionCallback> transactionCallback_ = nullptr;
     friend class RSUIDirector;
     friend class RSAnimation;
     friend class RSPathAnimation;

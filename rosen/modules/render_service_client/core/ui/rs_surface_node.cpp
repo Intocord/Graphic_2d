@@ -32,7 +32,6 @@
 #ifdef RS_ENABLE_GPU
 #include "render_context/render_context.h"
 #endif
-#include "transaction/rs_render_service_client.h"
 #include "transaction/rs_transaction_proxy.h"
 #include "ui/rs_proxy_node.h"
 #include "rs_trace.h"
@@ -574,9 +573,9 @@ bool RSSurfaceNode::CreateNodeAndTransactionManager(const RSSurfaceRenderNodeCon
 {
     if (surfaceId == 0) {
         auto producerSurface = CreateSurface(config);
-        callback_ = new RSSurfaceNodeTransactionCallback(wptr<RSSurfaceNodeTransactionCallback>(this));
+        transactionCallback_ = new RSSurfaceNodeTransactionCallback(wptr<RSSurfaceNodeTransactionCallback>(this));
         std::static_pointer_cast<RSRenderServiceClient>(RSIRenderClient::CreateRenderServiceClient())->
-        CreateNodeAndTransactionManager(config, producerSurface->GetUniqueId(), producerSurface->GetQueueSize(), callback_);
+        CreateNodeAndTransactionManager(config, producerSurface->GetUniqueId(), producerSurface->GetQueueSize(), transactionCallback_);
         surface_ = std::static_pointer_cast<RSRenderServiceClient>(
             RSIRenderClient::CreateRenderServiceClient())->CreateRSSurface(producerSurface);
         if (surface_ == nullptr) {

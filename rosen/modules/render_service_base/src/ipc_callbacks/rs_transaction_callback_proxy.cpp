@@ -25,7 +25,7 @@ RSTransactionCallbackProxy::RSSurfaceBufferCallbackProxy(const sptr<IRemoteObjec
 {
 }
 
-GSError RSTransactionCallbackProxy::OnCompleted(const OnCompletedRet& ret)
+int32_t RSTransactionCallbackProxy::OnCompleted(const OnCompletedRet& ret)
 {
     MessageParcel data;
     MessageParcel reply;
@@ -56,7 +56,7 @@ GSError RSTransactionCallbackProxy::OnCompleted(const OnCompletedRet& ret)
     return GSERROR_OK;
 }
 
-GSError RSTransactionCallbackProxy::CleanCache(const CleanCacheRet& ret)
+int32_t RSTransactionCallbackProxy::CleanCache(const CleanCacheRet& ret)
 {
     MessageParcel data;
     MessageParcel reply;
@@ -83,7 +83,7 @@ GSError RSTransactionCallbackProxy::CleanCache(const CleanCacheRet& ret)
     return GSERROR_OK;
 }
 
-GSError RSTransactionCallbackProxy::GoBackground(uint64_t queueId)
+int32_t RSTransactionCallbackProxy::GoBackground(uint64_t queueId)
 {
     MessageParcel data;
     MessageParcel reply;
