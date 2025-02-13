@@ -515,7 +515,6 @@ void RSRenderThreadVisitor::ProcessRootRenderNode(RSRootRenderNode& node)
 
     canvas_->ConcatMatrix(gravityMatrix);
     parentSurfaceNodeMatrix_ = gravityMatrix;
-
     RS_TRACE_BEGIN("ProcessRenderNodes");
     ProcessCanvasRenderNode(node);
 
@@ -584,6 +583,8 @@ void RSRenderThreadVisitor::ProcessRootRenderNode(RSRootRenderNode& node)
 
 void RSRenderThreadVisitor::ProcessCanvasRenderNode(RSCanvasRenderNode& node)
 {
+    RS_TRACE_NAME("RSRenderThreadVisitor::ProcessCanvasRenderNode nodeId is" + std::to_string(node.GetId()) + 
+                              "properties is" + node.GetRenderProperties().Dump());
 #ifndef ROSEN_CROSS_PLATFORM
     RS_OPTIONAL_TRACE_NAME_FMT("RSRenderThreadVisitor::ProcessCanvasRenderNode nodeId is %" PRIu64
                                " GetIsTextureExportNode is %d properties is %s",
@@ -666,6 +667,8 @@ bool RSRenderThreadVisitor::UpdateAnimatePropertyCacheSurface(RSRenderNode& node
 
 void RSRenderThreadVisitor::ProcessEffectRenderNode(RSEffectRenderNode& node)
 {
+    RS_TRACE_NAME("RSRenderThreadVisitor::ProcessEffectRenderNode nodeId is" + std::to_string(node.GetId()) + 
+                              "properties is" + node.GetRenderProperties().Dump());
     if (!node.ShouldPaint()) {
         RS_LOGD("RSRenderThreadVisitor::ProcessEffectRenderNode, no need process");
         return;
@@ -836,6 +839,8 @@ void RSRenderThreadVisitor::ProcessSurfaceViewInRT(RSSurfaceRenderNode& node)
 
 void RSRenderThreadVisitor::ProcessSurfaceRenderNode(RSSurfaceRenderNode& node)
 {
+    RS_TRACE_NAME("RSRenderThreadVisitor::ProcessSurfaceRenderNode nodeId is" + std::to_string(node.GetId()) + 
+                              "properties is" + node.GetRenderProperties().Dump());
 #ifndef ROSEN_CROSS_PLATFORM
     RS_OPTIONAL_TRACE_NAME_FMT("RSRenderThreadVisitor::ProcessSurfaceRenderNode nodeId is %" PRIu64
                                " GetIsTextureExportNode is %d name is %s properties is %s",

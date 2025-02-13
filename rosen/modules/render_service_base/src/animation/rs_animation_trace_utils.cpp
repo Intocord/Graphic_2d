@@ -27,7 +27,8 @@ RSAnimationTraceUtils RSAnimationTraceUtils::instance_;
 
 RSAnimationTraceUtils::RSAnimationTraceUtils()
 {
-    isDebugOpen_ = RSSystemProperties::GetAnimationTraceEnabled();
+    // isDebugOpen_ = RSSystemProperties::GetAnimationTraceEnabled();
+    isDebugOpen_ = true;
 }
 
 std::string RSAnimationTraceUtils::ParseRenderPropertyVauleInner(
@@ -146,11 +147,23 @@ void RSAnimationTraceUtils::addAnimationCreateTrace(const uint64_t nodeId, const
     if (isDebugOpen_) {
         auto startStr = ParseRenderPropertyVaule(startValue);
         auto endStr = ParseRenderPropertyVaule(endValue);
-        RS_TRACE_NAME_FMT(
-            "CreateImplicitAnimation node[%llu] name[%s] pro[%llu] animate[%llu], animateType %d, propertyType %d, "
-            "startValue[%s], endValue[%s], delay %d, dur %d repeat %d",
-            nodeId, nodeName.c_str(), propertyId, animationId, animationType, propertyType, startStr.c_str(),
-            endStr.c_str(), animationDelay, animationDur, repeat);
+        std::string dfxString = "CreateImplicitAnimation node[" + std::to_string(nodeId) + "],";
+        dfxString.append("name[" + nodeName + "],");
+        dfxString.append("pro[" + std::to_string(propertyId) + "],");
+        dfxString.append("animate[" + std::to_string(animationId) + "],");
+        dfxString.append("animateType[" + std::to_string(animationType) + "],");
+        dfxString.append("propertyType[" + std::to_string(propertyType) + "],");
+        dfxString.append("startValue[" + startStr + "],");
+        dfxString.append("endValue[" + endStr + "],");
+        dfxString.append("delay[" + std::to_string(animationDelay) + "],");
+        dfxString.append("dur[" + std::to_string(animationDur) + "],");
+        dfxString.append("repeat[" + std::to_string(repeat) + "]");
+        RS_TRACE_NAME(dfxString.c_str());
+        // RS_TRACE_NAME_FMT(
+        //     "CreateImplicitAnimation node[%llu] name[%s] pro[%llu] animate[%llu], animateType %d, propertyType %d, "
+        //     "startValue[%s], endValue[%s], delay %d, dur %d repeat %d",
+        //     nodeId, nodeName.c_str(), propertyId, animationId, animationType, propertyType, startStr.c_str(),
+        //     endStr.c_str(), animationDelay, animationDur, repeat);
     }
 }
 
@@ -160,9 +173,19 @@ void RSAnimationTraceUtils::addAnimationFrameTrace(const uint64_t nodeId, const 
 {
     if (isDebugOpen_) {
         auto propertyValue = ParseRenderPropertyVaule(value);
-        RS_TRACE_NAME_FMT("frame animation node[%llu] name[%s] pro[%llu] animate[%llu], fraction %f, value[%s], "
-            "time[%lld], dur[%d], repeat[%d]", nodeId, nodeName.c_str(), propertyId, animationId, fraction,
-            propertyValue.c_str(), time, dur, repeat);
+        // RS_TRACE_NAME_FMT("frame animation node[%llu] name[%s] pro[%llu] animate[%llu], fraction %f, value[%s], "
+        //     "time[%lld], dur[%d], repeat[%d]", nodeId, nodeName.c_str(), propertyId, animationId, fraction,
+        //     propertyValue.c_str(), time, dur, repeat);
+        std::string dfxString = "frame animation node[" + std::to_string(nodeId) + "],";
+        dfxString.append("name[" + nodeName + "],");
+        dfxString.append("pro[" + std::to_string(propertyId) + "],");
+        dfxString.append("animate[" + std::to_string(animationId) + "],");
+        dfxString.append("fraction[" + std::to_string(fraction) + "],");
+        dfxString.append("value[" + propertyValue + "],");
+        dfxString.append("time[" + std::to_string(time) + "],");
+        dfxString.append("dur[" + std::to_string(dur) + "],");
+        dfxString.append("repeat[" + std::to_string(repeat) + "]");
+        RS_TRACE_NAME(dfxString.c_str());
     }
 }
 

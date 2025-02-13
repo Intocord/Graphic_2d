@@ -21,7 +21,7 @@
 #define ROSEN_TRACE_END(tag) OHOS::Rosen::RosenTraceEnd()
 #define RS_TRACE_END() OHOS::Rosen::RosenTraceEnd()
 #define RS_TRACE_NAME(name) OHOS::Rosen::ScopedTrace ___tracer(name)
-#define RS_TRACE_NAME_FMT(fmt, ...)
+#define RS_TRACE_NAME_FMT(fmt, ...) 
 #define RS_ASYNC_TRACE_BEGIN(name, value)
 #define RS_ASYNC_TRACE_END(name, value)
 #define RS_TRACE_INT(name, value)

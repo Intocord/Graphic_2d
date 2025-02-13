@@ -38,7 +38,8 @@
 #include "utils/performanceCaculate.h"
 #include "SkOverdrawCanvas.h"
 #include "include/utils/SkNoDrawCanvas.h"
-
+#include "platform/common/rs_log.h"
+#include "foundation/graphic/graphic_2d/utils/log/rs_trace.h"
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
@@ -805,6 +806,8 @@ void SkiaCanvas::DrawImageRect(const Image& image, const Rect& src, const Rect& 
 
     skPaint_ = defaultPaint_;
     SkiaPaint::PaintToSkPaint(paint, skPaint_);
+    RS_TRACE_NAME("DrawingImage: DrawImageRect");
+    RS_LOGE("DrawingImage: DrawImageRect");
     skCanvas_->drawImageRect(img, *srcRect, *dstRect, *samplingOptions, &skPaint_,
         static_cast<SkCanvas::SrcRectConstraint>(constraint));
 }
@@ -830,6 +833,8 @@ void SkiaCanvas::DrawImageRect(const Image& image, const Rect& dst,
     const SkSamplingOptions* samplingOptions = reinterpret_cast<const SkSamplingOptions*>(&sampling);
     skPaint_ = defaultPaint_;
     SkiaPaint::PaintToSkPaint(paint, skPaint_);
+    RS_TRACE_NAME("DrawingImage: DrawImageRect2");
+    RS_LOGE("DrawingImage: DrawImageRect2");
     skCanvas_->drawImageRect(img, *dstRect, *samplingOptions, &skPaint_);
 }
 

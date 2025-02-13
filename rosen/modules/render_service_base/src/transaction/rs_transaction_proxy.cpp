@@ -130,6 +130,8 @@ void RSTransactionProxy::FlushImplicitTransaction(uint64_t timestamp, const std:
         RS_LOGE_LIMIT(__func__, __line__, "FlushImplicitTransaction failed, DataStack not empty");
         return;
     }
+    RS_TRACE_NAME("RSTransactionProxy::FlushImplicitTransaction: " + std::to_string(timestamp_) + ", " +
+                  std::to_string(timestamp));
     timestamp_ = std::max(timestamp, timestamp_);
     if (renderThreadClient_ != nullptr && !implicitCommonTransactionData_->IsEmpty()) {
         implicitCommonTransactionData_->timestamp_ = timestamp_;

@@ -129,6 +129,7 @@ void RSImage::CanvasDrawImage(Drawing::Canvas& canvas, const Drawing::Rect& rect
     bool isFitMatrixValid = !isBackground && imageFit_ == ImageFit::MATRIX &&
                                 fitMatrix_.has_value() && !fitMatrix_.value().IsIdentity();
     if (!isDrawn_ || rect != lastRect_) {
+        RS_LOGE("lmy RSImage::CanvasDrawImage !isDrawn");
         UpdateNodeIdToPicture(nodeId_);
         Drawing::AutoCanvasRestore acr(canvas, HasRadius());
         if (!canvas.GetOffscreen()) {
@@ -156,8 +157,10 @@ void RSImage::CanvasDrawImage(Drawing::Canvas& canvas, const Drawing::Rect& rect
             canvas.Restore();
         }
     } else {
+        RS_LOGE("lmy RSImage::CanvasDrawImage isDrawn");
         bool needCanvasRestore = HasRadius() || (pixelMap_ != nullptr && pixelMap_->IsAstc()) ||
                                  isFitMatrixValid;
+        RS_TRACE_NAME("lmy RSImage::CanvasDrawImage" + std::to_string(pixelMap_->IsAstc()));
         Drawing::AutoCanvasRestore acr(canvas, needCanvasRestore);
         if (pixelMap_ != nullptr && pixelMap_->IsAstc()) {
             RSPixelMapUtil::TransformDataSetForAstc(pixelMap_, src_, dst_, canvas);
@@ -168,6 +171,7 @@ void RSImage::CanvasDrawImage(Drawing::Canvas& canvas, const Drawing::Rect& rect
         ReMapPixelMap(pixelMap_);
         if (image_) {
             if (!isBackground) {
+                RS_TRACE_NAME("lmy RSImage::CanvasDrawImage !isBackground");
                 ApplyCanvasClip(canvas);
             }
             if (innerRect_.has_value()) {
@@ -175,6 +179,12 @@ void RSImage::CanvasDrawImage(Drawing::Canvas& canvas, const Drawing::Rect& rect
             } else if (HDRConvert(samplingOptions, canvas)) {
                 canvas.DrawRect(dst_);
             } else {
+                RS_TRACE_NAME("lmy RSImage::CanvasDrawImage DrawImageRect" +
+                                  std::to_string(image_->GetWidth()) + " " + std::to_string(image_->GetHeight()) + " " + 
+                                  std::to_string(src_.GetWidth()) + " " + std::to_string(src_.GetHeight()) + " " + 
+                                  std::to_string(dst_.GetWidth()) + " " + std::to_string(dst_.GetHeight()));
+                RS_LOGE("lmy RSImage::CanvasDrawImage DrawImageRect %{public}d %{public}d %{public}f %{public}f %{public}f %{public}f",
+                    image_->GetWidth(), image_->GetHeight(), src_.GetWidth(), src_.GetHeight(), dst_.GetWidth(), dst_.GetHeight());
                 canvas.DrawImageRect(*image_, src_, dst_, samplingOptions,
                     Drawing::SrcRectConstraint::FAST_SRC_RECT_CONSTRAINT);
             }
@@ -384,6 +394,7 @@ void RSImage::ApplyCanvasClip(Drawing::Canvas& canvas)
     if (!HasRadius()) {
         return;
     }
+    RS_TRACE_NAME("lmy RSImage::ApplyCanvasClip");
     auto dstRect = dstRect_;
     if (rotateDegree_ == DEGREE_NINETY || rotateDegree_ == -DEGREE_NINETY) {
         dstRect = RectF(dstRect_.GetLeft(), dstRect_.GetTop(), dstRect_.GetHeight(), dstRect_.GetWidth());
