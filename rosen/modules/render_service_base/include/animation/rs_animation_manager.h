@@ -52,6 +52,7 @@ public:
     const std::shared_ptr<RSRenderAnimation> GetAnimation(AnimationId id) const;
     void FilterAnimationByPid(pid_t pid);
     uint32_t GetAnimationsSize();
+    uint32_t GetPauseAnimationCount();
     pid_t GetAnimationPid() const;
 
     std::tuple<bool, bool, bool> Animate(int64_t time, bool nodeIsOnTheTree, RSSurfaceNodeAbilityState abilityState);

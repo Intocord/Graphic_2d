@@ -132,6 +132,17 @@ uint32_t RSAnimationManager::GetAnimationsSize()
     return animations_.size();
 }
 
+uint32_t RSAnimationManager::GetPauseAnimationCount()
+{
+    if (animations_.empty()) {
+        return 0;
+    }
+
+    return static_cast<uint32_t>(std::count_if(animations_.begin(), animations_.end(), [](const auto& pair) -> bool {
+        return pair.second && pair.second->IsPaused();
+    }));
+}
+
 pid_t RSAnimationManager::GetAnimationPid() const
 {
     if (animations_.size() > 0) {

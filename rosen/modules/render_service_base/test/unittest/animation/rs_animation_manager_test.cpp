@@ -341,6 +341,32 @@ HWTEST_F(RSAnimationManagerTest, GetAnimationsSize001, TestSize.Level1)
 }
 
 /**
+ * @tc.name: GetPauseAnimationCount001
+ * @tc.desc: Verify the GetPauseAnimationCount
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSAnimationManagerTest, GetPauseAnimationCount001, TestSize.Level1)
+{
+    RSAnimationManager animationManager;
+    auto result = animationManager.GetPauseAnimationCount();
+    EXPECT_TRUE(result == 0);
+
+    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f);
+    auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f);
+    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f);
+    auto renderCurveAnimation = std::make_shared<RSRenderCurveAnimation>(
+        ANIMATION_ID, PROPERTY_ID, property, property1, property2);
+    animationManager.AddAnimation(renderCurveAnimation);
+    renderCurveAnimation->state_ = AnimationState::PAUSED;
+    result = animationManager.GetPauseAnimationCount();
+    EXPECT_TRUE(result == 1);
+
+    renderCurveAnimation->state_ = AnimationState::RUNNING;
+    result = animationManager.GetPauseAnimationCount();
+    EXPECT_TRUE(result == 0);
+}
+
+/**
  * @tc.name: GetAnimationPid001
  * @tc.desc: Verify the GetAnimationPid
  * @tc.type:FUNC

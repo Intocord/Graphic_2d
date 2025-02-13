@@ -72,46 +72,37 @@ enum AnimationCallbackEvent : uint16_t { REPEAT_FINISHED, FINISHED, LOGICALLY_FI
 
 class RSB_EXPORT AnimationCommandHelper {
 public:
+    static std::pair<const std::shared_ptr<RSRenderNode>, const std::shared_ptr<RSRenderAnimation>>
+        GetNodeAndAnimation(RSContext& context, NodeId& nodeId, AnimationId& animId, std::string& funcName);
+
     template<void (RSRenderAnimation::*OP)()>
     static void AnimOp(RSContext& context, NodeId nodeId, AnimationId animId)
     {
-        auto node = context.GetNodeMap().GetRenderNode<RSRenderNode>(nodeId);
-        if (node == nullptr) {
-            return;
+        auto funcName = __PRETTY_FUNCTION__;
+        [[maybe_unused]] auto [node, animation] = GetNodeAndAnimation(context, nodeId, animId, funcName);
+        if (animation) {
+            (*animation.*OP)();
         }
-        auto animation = node->GetAnimationManager().GetAnimation(animId);
-        if (animation == nullptr) {
-            return;
-        }
-        (*animation.*OP)();
     }
     template<void (RSRenderAnimation::*OP)()>
     static void AnimOpReg(RSContext& context, NodeId nodeId, AnimationId animId)
     {
-        auto node = context.GetNodeMap().GetRenderNode<RSRenderNode>(nodeId);
-        if (node == nullptr) {
-            return;
+        auto funcName = __PRETTY_FUNCTION__;
+        auto [node, animation] = GetNodeAndAnimation(context, nodeId, animId, funcName);
+        if (node && animation) {
+            (*animation.*OP)();
+            // register node on animation start or resume
+            context.RegisterAnimatingRenderNode(node);
         }
-        auto animation = node->GetAnimationManager().GetAnimation(animId);
-        if (animation == nullptr) {
-            return;
-        }
-        (*animation.*OP)();
-        // register node on animation start or resume
-        context.RegisterAnimatingRenderNode(node);
     }
     template<typename T, void (RSRenderAnimation::*OP)(T)>
     static void AnimOp(RSContext& context, NodeId nodeId, AnimationId animId, T param)
     {
-        auto node = context.GetNodeMap().GetRenderNode<RSRenderNode>(nodeId);
-        if (node == nullptr) {
-            return;
+        auto funcName = __PRETTY_FUNCTION__;
+        [[maybe_unused]] auto [node, animation] = GetNodeAndAnimation(context, nodeId, animId, funcName);
+        if (animation) {
+            (*animation.*OP)(param);
         }
-        auto animation = node->GetAnimationManager().GetAnimation(animId);
-        if (animation == nullptr) {
-            return;
-        }
-        (*animation.*OP)(param);
     }
     static void CreateAnimation(
         RSContext& context, NodeId targetId, const std::shared_ptr<RSRenderAnimation>& animation);
@@ -151,7 +142,7 @@ ADD_COMMAND(RSAnimationResume,
         AnimationCommandHelper::AnimOpReg<&RSRenderAnimation::Resume>, NodeId, AnimationId))
 ADD_COMMAND(RSAnimationFinish,
     ARG(PERMISSION_APP, ANIMATION, ANIMATION_FINISH,
-        AnimationCommandHelper::AnimOp<&RSRenderAnimation::Finish>, NodeId, AnimationId))
+        AnimationCommandHelper::AnimOpReg<&RSRenderAnimation::Finish>, NodeId, AnimationId))
 ADD_COMMAND(RSAnimationReverse,
     ARG(PERMISSION_APP, ANIMATION, ANIMATION_REVERSE,
         AnimationCommandHelper::AnimOp<bool, &RSRenderAnimation::SetReversed>, NodeId, AnimationId, bool))

@@ -3170,6 +3170,7 @@ void RSMainThread::Animate(uint64_t timestamp)
     }
     RSRenderAnimation::isCalcAnimateVelocity_ = isRateDeciderEnabled;
     uint32_t totalAnimationSize = 0;
+    uint32_t totalPauseAnimationCount = 0;
     uint32_t animatingNodeSize = context_->animatingNodeList_.size();
     bool needPrintAnimationDFX = IsTagEnabled(HITRACE_TAG_GRAPHIC_AGP) ? true : false;
     std::set<pid_t> animationPids;
@@ -3177,7 +3178,7 @@ void RSMainThread::Animate(uint64_t timestamp)
     EraseIf(context_->animatingNodeList_,
         [this, timestamp, period, isDisplaySyncEnabled, isRateDeciderEnabled, &totalAnimationSize,
         &curWinAnim, &needRequestNextVsync, &isCalculateAnimationValue, &needPrintAnimationDFX,
-        &animationPids](const auto& iter) -> bool {
+        &animationPids, &totalPauseAnimationCount](const auto& iter) -> bool {
         auto node = iter.second.lock();
         if (node == nullptr) {
             RS_LOGD("RSMainThread::Animate removing expired animating node");
@@ -3189,6 +3190,7 @@ void RSMainThread::Animate(uint64_t timestamp)
             return false;
         }
         totalAnimationSize += node->animationManager_.GetAnimationsSize();
+        totalPauseAnimationCount += node->animationManager_.GetPauseAnimationCount();
         auto frameRateGetFunc =
             [this](const RSPropertyUnit unit, float velocity, int32_t area, int32_t length) -> int32_t {
             auto frameRateMgr = HgmCore::Instance().GetFrameRateMgr();
@@ -3232,7 +3234,8 @@ void RSMainThread::Animate(uint64_t timestamp)
         RS_TRACE_NAME_FMT("Animate from pid %s", pidList.c_str());
     }
 
-    RS_TRACE_NAME_FMT("Animate [nodeSize, totalAnimationSize] is [%lu, %lu]", animatingNodeSize, totalAnimationSize);
+    RS_TRACE_NAME_FMT("Animate [nodeSize, totalAnimationSize, pauseAnimationCount] is [%lu, %lu, %lu]",
+        animatingNodeSize, totalAnimationSize, totalPauseAnimationCount);
     if (!isCalculateAnimationValue && needRequestNextVsync) {
         RS_TRACE_NAME("Animation running empty");
     }

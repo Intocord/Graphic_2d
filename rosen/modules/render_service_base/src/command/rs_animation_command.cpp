@@ -41,6 +41,23 @@ void AnimationCommandHelper::AnimationCallback(
     }
 }
 
+std::pair<const std::shared_ptr<RSRenderNode>, const std::shared_ptr<RSRenderAnimation>>
+    AnimationCommandHelper::GetNodeAndAnimation(RSContext& context, NodeId& nodeId, AnimationId& animId,
+    std::string& funcName)
+{
+    auto node = context.GetNodeMap().GetRenderNode<RSRenderNode>(nodeId);
+    if (node == nullptr) {
+        RS_LOGE("%{public}s, node is nullptr", funcName.c_str());
+        return {nullptr, nullptr};
+    }
+    auto animation = node->GetAnimationManager().GetAnimation(animId);
+    if (animation == nullptr) {
+        RS_LOGE("%{public}s, animation is nullptr", funcName.c_str());
+        return {node, nullptr};
+    }
+    return {node, animation};
+}
+
 void AnimationCommandHelper::SetAnimationCallbackProcessor(AnimationCallbackProcessor processor)
 {
     animationCallbackProcessor = processor;
