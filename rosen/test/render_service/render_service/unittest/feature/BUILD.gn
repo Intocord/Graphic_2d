@@ -23,6 +23,7 @@ group("unittest") {
     ":RSSurfaceCaptureTaskTest",
     ":RSUiCaptureTaskParallelTest",
     ":RSUniUiCaptureTest",
+    ":RSVBlankIdleCorrectorTest",
   ]
 }
 
@@ -154,6 +155,30 @@ ohos_unittest("RSUniUiCaptureTest") {
       "drivers_interface_display:libdisplay_commontype_proxy_1.0",
       "video_processing_engine:videoprocessingengine",
     ]
+  }
+}
+
+## Build RSVBlankIdleCorrectorTest
+ohos_unittest("RSVBlankIdleCorrectorTest") {
+  module_out_path = module_output_path
+  sources = [ "hyper_graphic_manager/rs_vblank_idle_corrector_test.cpp" ]
+  deps = [ ":rs_test_common" ]
+  external_deps = [
+    "c_utils:utils",
+    "ffrt:libffrt",
+    "hilog:libhilog",
+  ]
+  defines = []
+  defines += gpu_defines
+  if (defined(use_rosen_drawing) && use_rosen_drawing) {
+    defines += [ "USE_ROSEN_DRAWING" ]
+  }
+  if (defined(use_video_processing_engine) && use_video_processing_engine) {
+    include_dirs = []
+    defines += [ "USE_VIDEO_PROCESSING_ENGINE" ]
+    include_dirs += [ "$video_processing_engine_root/interfaces/inner_api" ]
+    external_deps +=
+        [ "drivers_interface_display:libdisplay_commontype_proxy_1.0" ]
   }
 }
 
