@@ -253,7 +253,7 @@ private:
     explicit RSSurfaceRenderNodeDrawable(std::shared_ptr<const RSRenderNode>&& node);
     bool DealWithUIFirstCache(
         RSPaintFilterCanvas& canvas, RSSurfaceRenderParams& surfaceParams, RSRenderThreadParams& uniParams);
-    bool IfDealWithSpecialLayers(RSPaintFilterCanvas& canvas,
+    bool IfDealWithSpecialLayers(RSPaintFilterCanvas& canvas, RSRenderThreadParams& uniParams,
         RSSurfaceRenderParams& surfaceParams, const RSSpecialLayerManager& specialLayerManager);
     void OnGeneralProcess(RSPaintFilterCanvas& canvas, RSSurfaceRenderParams& surfaceParams,
         RSRenderThreadParams& uniParams, bool isSelfDrawingSurface);

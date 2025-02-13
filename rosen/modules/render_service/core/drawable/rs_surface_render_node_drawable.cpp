@@ -580,8 +580,7 @@ void RSSurfaceRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
 
     if(RSUniRenderThread::GetCaptureParam().isMirror_ &&
         uniParam->GetCompositeType() != RSDisplayRenderNode::CompositeType::UNI_RENDER_COMPOSITE) {
-        auto& specialLayerManager = surfaceParams->GetSpecialLayerMgr();
-        if (IfDealWithSpecialLayers(*curCanvas_, *surfaceParams, specialLayerManager)) {
+        if (IfDealWithSpecialLayers(*curCanvas_, *uniParam, *surfaceParams, specialLayerManager)) {
             return;
         }
     }
@@ -1256,16 +1255,10 @@ void RSSurfaceRenderNodeDrawable::DrawUIFirstDfx(RSPaintFilterCanvas& canvas, Mu
     canvas.DetachBrush();
 }
 
-bool RSSurfaceRenderNodeDrawable::IfDealWithSpecialLayers(RSPaintFilterCanvas& canvas,
+bool RSSurfaceRenderNodeDrawable::IfDealWithSpecialLayers(RSPaintFilterCanvas& canvas, RSRenderThreadParams& uniParams,
     RSSurfaceRenderParams& surfaceParams, const RSSpecialLayerManager& specialLayerManager)
 {
-    auto& uniParams = RSUniRenderThread::Instance().GetRSRenderThreadParams();
-    if (UNLIKELY(!uniParams)) {
-        RS_LOGE("RSSurfaceRenderNodeDrawable::IfDealWithSpecialLayers uniParams is nullptr");
-        return true;
-    }
-
-    if ((UNLIKELY(specialLayerManager.Find(SpecialLayerType::SECURITY) && !uniParams->GetSecExemption())) ||
+    if ((UNLIKELY(specialLayerManager.Find(SpecialLayerType::SECURITY) && !uniParams.GetSecExemption())) ||
         specialLayerManager.Find(SpecialLayerType::SKIP)) {
         RS_LOGD("RSSurfaceRenderNodeDrawable::IfDealWithSpecialLayers: \
             process RSSurfaceRenderNode(id:[%{public}" PRIu64
