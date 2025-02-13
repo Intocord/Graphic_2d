@@ -34,8 +34,27 @@ enum class AnimationState {
     FINISHED,
 };
 
+// types for RSRenderAnimation
+enum class RSRenderAnimationType : uint32_t {
+    UNKNOW                         = 0x0000u,
+    PROPERTY_ANIMATION             = 0x0001u,
+    CURVE_ANIMATION                = 0x0002u,
+    SPRING_ANIMATION               = 0x0003u,
+    INTERPOLATING_SPRING_ANIMATION = 0x0004u,
+    KEYFRAME_ANIMATION             = 0x0005u,
+    PATH_ANIMATION                 = 0x0006u,
+    PARTICLE_ANIMATION             = 0x0007u,
+    TRANSITION_ANIMATION           = 0x0010u,
+};
+
 class RSB_EXPORT RSRenderAnimation : public Parcelable {
 public:
+    static inline constexpr RSRenderAnimationType Type = RSRenderAnimationType::UNKNOW;
+    virtual RSRenderAnimationType GetType() const
+    {
+        return Type;
+    }
+
     RSRenderAnimation(const RSRenderAnimation&) = delete;
     RSRenderAnimation(const RSRenderAnimation&&) = delete;
     RSRenderAnimation& operator=(const RSRenderAnimation&) = delete;

@@ -517,6 +517,18 @@ HWTEST_F(RSRenderInterpolatingSpringAnimationTest, DumpAnimationInfo002, TestSiz
 }
 
 /**
+ * @tc.name: GetType001
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSRenderInterpolatingSpringAnimationTest, GetType001, TestSize.Level1)
+{
+    RSRenderInterpolatingSpringAnimation animation;
+    auto type = animation.GetType();
+    EXPECT_EQ(type, RSRenderAnimationType::INTERPOLATING_SPRING_ANIMATION);
+}
+
+/**
  * @tc.name: OnAnimate001
  * @tc.desc: Verify the OnAnimate
  * @tc.type:FUNC

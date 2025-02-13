@@ -24,6 +24,12 @@ namespace OHOS {
 namespace Rosen {
 class RSB_EXPORT RSRenderSpringAnimation : public RSRenderPropertyAnimation {
 public:
+    static inline constexpr RSRenderAnimationType Type = RSRenderAnimationType::SPRING_ANIMATION;
+    RSRenderAnimationType GetType() const
+    {
+        return Type;
+    }
+
     explicit RSRenderSpringAnimation(AnimationId id, const PropertyId& propertyId,
         const std::shared_ptr<RSRenderPropertyBase>& originValue,
         const std::shared_ptr<RSRenderPropertyBase>& startValue,

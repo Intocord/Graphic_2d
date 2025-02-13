@@ -27,6 +27,12 @@ class RSPath;
 class RSB_EXPORT RSRenderPathAnimation : public RSRenderPropertyAnimation {
 static constexpr float UNDEFINED_FLOAT = 0.0f;
 public:
+    static inline constexpr RSRenderAnimationType Type = RSRenderAnimationType::PATH_ANIMATION;
+    RSRenderAnimationType GetType() const
+    {
+        return Type;
+    }
+
     RSRenderPathAnimation(AnimationId id, const PropertyId& propertyId,
         const std::shared_ptr<RSRenderPropertyBase>& originPosition,
         const std::shared_ptr<RSRenderPropertyBase>& startPosition,

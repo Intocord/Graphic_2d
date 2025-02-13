@@ -354,6 +354,7 @@ namespace OHOS {
         auto animation = std::make_shared<RSRenderCurveAnimation>(
             animationId, propertyId, property, startValue, endValue);
         animation->DumpAnimationInfo(out);
+        animation->GetType();
         auto interpolator = std::make_shared<RSStepsInterpolator>(steps, position);
         animation->SetInterpolator(interpolator);
         animation->GetInterpolator();
@@ -434,6 +435,7 @@ namespace OHOS {
         auto animation = std::make_shared<RSRenderInterpolatingSpringAnimation>(
             animationId, propertyId, property, startValue, endValue);
         animation->DumpAnimationInfo(out);
+        animation->GetType();
         animation->SetSpringParameters(response, dampingRatio, normalizedInitialVelocity, minimumAmplitudeRatio);
         animation->SetZeroThreshold(zeroThreshold);
         Parcel parcel;
@@ -500,6 +502,7 @@ namespace OHOS {
         // test
         auto animation = std::make_shared<RSRenderKeyframeAnimation>(animationId, propertyId, property);
         animation->DumpAnimationInfo(out);
+        animation->GetType();
         auto interpolator = std::make_shared<RSStepsInterpolator>(steps, position);
         animation->AddKeyframe(fraction, startValue, interpolator);
         keyframes.push_back({ fraction, startValue, interpolator });
@@ -557,6 +560,7 @@ namespace OHOS {
         auto animation = std::make_shared<RSRenderPathAnimation>(
             animationId, propertyId, property, startValue, endValue, originRotation, RSPath::CreateRSPath());
         animation->DumpAnimationInfo(out);
+        animation->GetType();
         auto interpolator = std::make_shared<RSStepsInterpolator>(steps, position);
         animation->SetInterpolator(interpolator);
         animation->GetInterpolator();
@@ -753,6 +757,7 @@ namespace OHOS {
         std::vector<std::shared_ptr<RSRenderTransitionEffect>> vec = { child };
         auto renderTransition = std::make_shared<RSRenderTransition>(animationId, vec, isTransitionIn);
         renderTransition->DumpAnimationInfo(str);
+        renderTransition->GetType();
         renderTransition->SetInterpolator(interpolator);
         Parcel parcel;
         renderTransition->Marshalling(parcel);
@@ -828,6 +833,7 @@ namespace OHOS {
         auto springAnimation =
             std::make_shared<RSRenderSpringAnimation>(animationId, propertyId, originValue, startValue, endValue);
         springAnimation->DumpAnimationInfo(str);
+        springAnimation->GetType();
         springAnimation->SetSpringParameters(response, dampingRatio, blendDuration);
         springAnimation->SetZeroThreshold(zeroThreshold);
         springAnimation->SetInitialVelocity(velocity);
@@ -853,6 +859,7 @@ namespace OHOS {
         animation->Attach(renderNode.get());
         animation->DumpAnimation(outString);
         animation->DumpAnimationInfo(outString);
+        animation->GetType();
         animation->ParseParam(parcel);
         animation->IsStarted();
         animation->IsRunning();
@@ -930,6 +937,7 @@ namespace OHOS {
 
         auto renderPropertyAnimation = std::make_shared<RSRenderPropertyAnimation>(animationId, propertyId, property);
         renderPropertyAnimation->DumpAnimationInfo(out);
+        renderPropertyAnimation->GetType();
         renderPropertyAnimation->SetAdditive(isAdditive);
         renderPropertyAnimation->GetAdditive();
         renderPropertyAnimation->AttachRenderProperty(property);
