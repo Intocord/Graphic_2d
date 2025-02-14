@@ -609,6 +609,7 @@ config("render_service_base_all_deps_config") {
   include_dirs = [
     "include",
     "$graphic_2d_root/rosen/modules/2d_graphics/include",
+    "$graphic_2d_root/rosen/modules/2d_graphics/src",
   ]
 }
 
