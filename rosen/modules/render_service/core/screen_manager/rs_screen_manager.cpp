@@ -1400,12 +1400,23 @@ uint32_t RSScreenManager::SetScreenActiveMode(ScreenId id, uint32_t modeId)
 
 uint32_t RSScreenManager::SetScreenActiveRect(ScreenId id, const GraphicIRect& activeRect)
 {
-    auto screen = GetScreen(id);
-    if (screen == nullptr) {
-        RS_LOGW("RSScreenManager %{public}s: There is no screen for id %{public}" PRIu64 ".", __func__, id);
-        return StatusCode::SCREEN_NOT_FOUND;
-    }
-    return screen->SetScreenActiveRect(activeRect);
+    auto task = [weakScreenManager = wptr<RSScreenManager>(this), id, activeRect]() -> void {
+        sptr<RSScreenManager> screenManager = weakScreenManager.promote();
+        if (!screenManager) {
+            return;
+        }
+        std::lock_guard<std::mutex> lock(screenManager->mutex_);
+        auto screensIt = screenManager->screens_.find(id);
+        if (screensIt == screenManager->screens_.end() || screensIt->second == nullptr) {
+            RS_LOGW("RSScreenManager %{public}s: There is no screen for id %{public}" PRIu64 ".", __func__, id);
+            return;
+        }
+        if (screensIt->second->SetScreenActiveRect(activeRect) != StatusCode::SUCCESS) {
+            RS_LOGW("RSScreenManager %{public}s: Invalid param", __func__);
+        }
+    };
+    RSHardwareThread::Instance().ScheduleTask(task).wait();
+    return StatusCode::SUCCESS;
 }
 
 int32_t RSScreenManager::SetPhysicalScreenResolution(ScreenId id, uint32_t width, uint32_t height)
@@ -1464,8 +1475,13 @@ void RSScreenManager::SetScreenPowerStatus(ScreenId id, ScreenPowerStatus status
 
     isScreenPoweringOn_ =
         (status == ScreenPowerStatus::POWER_STATUS_ON || status == ScreenPowerStatus::POWER_STATUS_ON_ADVANCED);
-    screensIt->second->SetPowerStatus(static_cast<uint32_t>(status));
+    auto ret = screensIt->second->SetPowerStatus(static_cast<uint32_t>(status));
     isScreenPoweringOn_ = false;
+    if (ret != static_cast<int32_t>(StatusCode::SUCCESS)) {
+        RS_LOGE("[UL_POWER]RSScreenManager %{public}s: Failed to set power status"
+                "of id %{public}" PRIu64 ".", __func__, id);
+        return;
+    }
 
     /*
      * If app adds the first frame when power on the screen, delete the code
@@ -1729,6 +1745,8 @@ ScreenInfo RSScreenManager::QueryScreenInfoLocked(ScreenId id) const
     info.whiteList = screen->GetWhiteList();
     info.enableVisibleRect = screen->GetEnableVisibleRect();
     info.activeRect = screen->GetActiveRect();
+    info.maskRect = screen->GetMaskRect();
+    info.reviseRect = screen->GetReviseRect();
     return info;
 }
 
@@ -2096,6 +2114,19 @@ void RSScreenManager::SetEqualVsyncPeriod(ScreenId id, bool isEqualVsyncPeriod)
     }
     screensIt->second->SetEqualVsyncPeriod(isEqualVsyncPeriod);
     return;
+}
+
+int32_t RSScreenManager::GetDisplayIdentificationData(ScreenId id, uint8_t& outPort,
+    std::vector<uint8_t>& edidData) const
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    auto screensIt = screens_.find(id);
+    if (screensIt == screens_.end() || screensIt->second == nullptr) {
+        RS_LOGW("RSScreenManager %{public}s: There is no screen for id %{public}" PRIu64 ".", __func__, id);
+        return SCREEN_NOT_FOUND;
+    }
+
+    return screensIt->second->GetDisplayIdentificationData(outPort, edidData);
 }
 
 int32_t RSScreenManager::GetPixelFormatLocked(ScreenId id, GraphicPixelFormat& pixelFormat) const
