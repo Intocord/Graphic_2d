@@ -29,7 +29,6 @@
 #include "memory/rs_tag_tracker.h"
 #include "params/rs_display_render_params.h"
 #include "params/rs_surface_render_params.h"
-#include "pipeline/render_thread/rs_uni_render_thread.h"
 #include "pipeline/render_thread/rs_uni_render_util.h"
 #include "pipeline/rs_paint_filter_canvas.h"
 #include "pipeline/rs_surface_handler.h"
@@ -409,11 +408,17 @@ void RSSurfaceRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
             name_.c_str(), surfaceParams->GetId());
         return;
     }
-    if (CheckIfSurfaceSkipInMirror(*surfaceParams)) {
-        SetDrawSkipType(DrawSkipType::SURFACE_SKIP_IN_MIRROR);
-        RS_TRACE_NAME_FMT("RSSurfaceRenderNodeDrawable::OnDraw surface skipped in mirror name:[%s] id:%" PRIu64,
-            name_.c_str(), surfaceParams->GetId());
-        return;
+    if (RSUniRenderThread::GetCaptureParam().isMirror_ &&
+        uniParam->GetCompositeType() != RSDisplayRenderNode::CompositeType::UNI_RENDER_COMPOSITE) {
+        auto whiteList = RSUniRenderThread::Instance().GetWhiteList();
+        SetVirtualScreenWhiteListRootId(whiteList, surfaceParams->GetId());
+        AutoWhiteListResetter autoWhiteListResetter(surfaceParams->GetId());
+        if (CheckIfSurfaceSkipInMirror(*surfaceParams)) {
+            SetDrawSkipType(DrawSkipType::SURFACE_SKIP_IN_MIRROR);
+            RS_TRACE_NAME_FMT("RSSurfaceRenderNodeDrawable::OnDraw surface skipped in mirror name:[%s] id:%" PRIu64,
+                name_.c_str(), surfaceParams->GetId());
+            return;
+        }
     }
     RS_LOGD("RSSurfaceRenderNodeDrawable ondraw name:%{public}s nodeId:[%{public}" PRIu64 "]", name_.c_str(),
         surfaceParams->GetId());
@@ -443,8 +448,8 @@ void RSSurfaceRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     if (hasSkipCacheLayer_ && curDrawingCacheRoot_) {
         curDrawingCacheRoot_->SetSkipCacheLayer(true);
     }
-    if (surfaceParams->GetHardCursorStatus()) {
-        SetDrawSkipType(DrawSkipType::HARD_CURSOR_ENAbLED);
+    if (surfaceParams->GetHardCursorStatus() && uniParam->HasPhysicMirror()) {
+        SetDrawSkipType(DrawSkipType::HARD_CURSOR_ENABLED);
         RS_TRACE_NAME_FMT("RSSurfaceRenderNodeDrawable::OnDraw hardcursor skip SurfaceName:%s", name_.c_str());
         return;
     }
@@ -793,7 +798,7 @@ void RSSurfaceRenderNodeDrawable::OnCapture(Drawing::Canvas& canvas)
 
     if (surfaceParams->GetHardCursorStatus() &&
         (uniParam->HasPhysicMirror() || RSUniRenderThread::GetCaptureParam().isSnapshot_)) {
-        SetDrawSkipType(DrawSkipType::HARD_CURSOR_ENAbLED);
+        SetDrawSkipType(DrawSkipType::HARD_CURSOR_ENABLED);
         RS_TRACE_NAME_FMT("RSSurfaceRenderNodeDrawable::OnCapture hardcursor skip SurfaceName:%s", name_.c_str());
         return;
     }

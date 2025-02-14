@@ -28,6 +28,7 @@
 #include "params/rs_surface_render_params.h"
 #include "params/rs_display_render_params.h"
 #include "pipeline/render_thread/rs_base_render_engine.h"
+#include "pipeline/render_thread/rs_uni_render_thread.h"
 #include "pipeline/rs_surface_render_node.h"
 #include "pipeline/rs_draw_window_cache.h"
 
@@ -369,6 +370,21 @@ private:
     uint32_t uifirstPostOrder_ = 0;
 
     static inline bool isInRotationFixed_ = false;
+
+    class AutoWhiteListResetter {
+    public:
+        AutoWhiteListResetter(NodeId id) : curSurfaceNodeId_(id) {}
+
+        ~AutoWhiteListResetter()
+        {
+            if (RSUniRenderThread::GetCaptureParam().rootIdInWhiteList_ == curSurfaceNodeId_) {
+                RSUniRenderThread::GetCaptureParam().rootIdInWhiteList_ = INVALID_NODEID;
+            }
+        }
+    
+    private:
+        NodeId curSurfaceNodeId_ = INVALID_NODEID;
+    };
 };
 } // namespace DrawableV2
 } // namespace OHOS::Rosen
