@@ -1197,7 +1197,7 @@ public:
     {
         return ancestorDisplayNode_;
     }
-    bool QuerySubAssignable(bool isRotation);
+    bool QuerySubAssignable(bool isRotation, bool isToSubByAppAnimation = false);
     bool QueryIfAllHwcChildrenForceDisabledByFilter();
     bool GetHasSharedTransitionNode() const;
     void SetHasSharedTransitionNode(bool hasSharedTransitionNode);

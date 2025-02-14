@@ -145,6 +145,7 @@ public:
     void SetUseDmaBuffer(bool val);
     bool GetUseDmaBuffer(const std::string& name);
     bool IsScreenshotAnimation();
+    bool IsToSubByAppAnimation();
 
     void PostReleaseCacheSurfaceSubTasks();
     void PostReleaseCacheSurfaceSubTask(NodeId id);
@@ -278,6 +279,10 @@ private:
     const std::vector<std::string> screenshotAnimation_ = {
         { "SCREENSHOT_SCALE_ANIMATION" },
         { "SCREENSHOT_DISMISS_ANIMATION" },
+    };
+    const std::vector<std::string> toSubByAppAnimation_ = {
+        { "WINDOW_TITLE_BAR_MINIMIZED" },
+        { "LAUNCHER_APP_LAUNCH_FROM_DOCK" },
     };
 
     const std::vector<std::string> vmAppNameSet_ = {

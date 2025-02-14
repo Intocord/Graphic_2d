@@ -2823,20 +2823,37 @@ bool RSSurfaceRenderNode::GetNodeIsSingleFrameComposer() const
     return isNodeSingleFrameComposer_ || flag;
 }
 
-bool RSSurfaceRenderNode::QuerySubAssignable(bool isRotation)
+bool RSSurfaceRenderNode::QuerySubAssignable(bool isRotation, bool isToSubByAppAnimation)
 {
     if (!IsFirstLevelNode()) {
         return false;
     }
     UpdateTransparentSurface();
+    bool isExceptionToSubByApp = false;
+    if (IsLeashWindow() && isToSubByAppAnimation) {
+        for (auto &child : *GetSortedChildren()) {
+            auto childSurfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(child);
+            if (!(childSurfaceNode && childSurfaceNode->IsAppWindow())) {
+                continue;
+            }
+            const auto& properties = childSurfaceNode->GetRenderProperties();
+            if (properties.GetNeedDrawBehindWindow() || childSurfaceNode->GetAbilityBgAlpha() < UINT8_MAX) {
+                isExceptionToSubByApp = false;
+                break;
+            } else {
+                isExceptionToSubByApp = true;
+            }
+        }
+    }
     RS_TRACE_NAME_FMT("SubThreadAssignable node[%lld] hasTransparent: %d, childHasVisibleFilter: %d, "
-        "hasFilter: %d, isRotation: %d & %d globalAlpha[%f], hasProtectedLayer: %d", GetId(), hasTransparentSurface_,
-        ChildHasVisibleFilter(), HasFilter(), isRotation, RSSystemProperties::GetCacheOptimizeRotateEnable(),
-        GetGlobalAlpha(), GetSpecialLayerMgr().Find(SpecialLayerType::HAS_PROTECTED));
+        "hasFilter: %d, isRotation: %d & %d globalAlpha[%f], hasProtectedLayer: %d, toSubByApp: %d", GetId(),
+        hasTransparentSurface_, ChildHasVisibleFilter(), HasFilter(), isRotation,
+        RSSystemProperties::GetCacheOptimizeRotateEnable(), GetGlobalAlpha(),
+        GetSpecialLayerMgr().Find(SpecialLayerType::HAS_PROTECTED), isExceptionToSubByApp);
     bool rotateOptimize = RSSystemProperties::GetCacheOptimizeRotateEnable() ?
         !(isRotation && ROSEN_EQ(GetGlobalAlpha(), 0.0f)) : !isRotation;
-    return !(hasTransparentSurface_ && ChildHasVisibleFilter()) && !HasFilter() && rotateOptimize &&
-        !GetSpecialLayerMgr().Find(SpecialLayerType::HAS_PROTECTED);
+    return !(hasTransparentSurface_ && ChildHasVisibleFilter() && !isExceptionToSubByApp) && !HasFilter() &&
+        rotateOptimize && !GetSpecialLayerMgr().Find(SpecialLayerType::HAS_PROTECTED);
 }
 
 void RSSurfaceRenderNode::UpdateTransparentSurface()

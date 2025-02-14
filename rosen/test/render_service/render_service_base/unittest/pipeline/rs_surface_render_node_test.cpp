@@ -1120,6 +1120,50 @@ HWTEST_F(RSSurfaceRenderNodeTest, QuerySubAssignable004, TestSize.Level2)
 }
 
 /**
+ * @tc.name: QuerySubAssignable005
+ * @tc.desc: test results of QuerySubAssignable
+ * @tc.type: FUNC
+ * @tc.require: issueIA4VTS
+ */
+HWTEST_F(RSSurfaceRenderNodeTest, QuerySubAssignable005, TestSize.Level2)
+{
+    id = 10;
+    std::shared_ptr<RSSurfaceRenderNode> node = std::make_shared<RSSurfaceRenderNode>(id);
+    node->SetSurfaceNodeType(RSSurfaceNodeType::LEASH_WINDOW_NODE);
+    node->firstLevelNodeId_ = id;
+    node->childHasVisibleFilter_ = true;
+    ASSERT_EQ(node->QuerySubAssignable(false, true), false);
+    ASSERT_EQ(node->QuerySubAssignable(false, false), false);
+
+    std::shared_ptr<RSSurfaceRenderNode> rssNode = std::make_shared<RSSurfaceRenderNode>(0);
+    rssNode->SetSurfaceNodeType(RSSurfaceNodeType::APP_WINDOW_NODE);
+    rssNode->SetAbilityBGAlpha(255);
+    std::shared_ptr<RSSurfaceRenderNode> rssNode2 = std::make_shared<RSSurfaceRenderNode>(2);
+    rssNode2->SetSurfaceNodeType(RSSurfaceNodeType::LEASH_WINDOW_NODE);
+    rssNode2->SetAbilityBGAlpha(255);
+    std::vector<std::shared_ptr<RSRenderNode>> children;
+    children.push_back(rssNode);
+    children.push_back(rssNode2);
+    node->fullChildrenList_ = std::make_shared<std::vector<std::shared_ptr<RSRenderNode>>>(children);
+    bool res = node->QuerySubAssignable(false, true);
+    EXPECT_EQ(res, true);
+
+    auto& properties = rssNode->renderContent_->renderProperties_;
+    properties.needDrawBehindWindow_ = true;
+    ASSERT_EQ(properties.GetNeedDrawBehindWindow(), true);
+    res = node->QuerySubAssignable(false, true);
+    EXPECT_EQ(res, false);
+
+    properties.needDrawBehindWindow_ = false;
+    ASSERT_EQ(properties.GetNeedDrawBehindWindow(), false);
+    res = node->QuerySubAssignable(false, true);
+    ASSERT_EQ(res, true);
+    rssNode->SetAbilityBGAlpha(225);
+    res = node->QuerySubAssignable(false, true);
+    EXPECT_EQ(res, false);
+}
+
+/**
  * @tc.name: SetForceHardwareAndFixRotation001
  * @tc.desc: Test SetForceHardwareAndFixRotation true
  * @tc.type: FUNC

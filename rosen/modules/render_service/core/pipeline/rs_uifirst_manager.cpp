@@ -1201,6 +1201,17 @@ bool RSUifirstManager::IsScreenshotAnimation()
     return false;
 }
 
+bool RSUifirstManager::IsToSubByAppAnimation()
+{
+    for (auto& it : currentFrameEvent_) {
+        if (std::find(toSubByAppAnimation_.begin(), toSubByAppAnimation_.end(), it.sceneId) !=
+            toSubByAppAnimation_.end()) {
+            return true;
+        }
+    }
+    return false;
+}
+
 bool RSUifirstManager::CheckIfAppWindowHasAnimation(RSSurfaceRenderNode& node)
 {
     if (currentFrameEvent_.empty()) {
@@ -1328,7 +1339,8 @@ bool RSUifirstManager::IsNonFocusWindowCache(RSSurfaceRenderNode& node, bool ani
             surfaceName.c_str(), focus, animation, node.GetUIFirstSwitch());
         return false;
     }
-    return node.QuerySubAssignable(isDisplayRotation);
+    return node.QuerySubAssignable(isDisplayRotation, animation &&
+        RSUifirstManager::Instance().IsToSubByAppAnimation());
 }
 
 bool RSUifirstManager::ForceUpdateUifirstNodes(RSSurfaceRenderNode& node)
