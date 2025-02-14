@@ -19,6 +19,8 @@
 #include <memory>
 #include <map>
 #include <mutex>
+#include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #include "common/rs_common_def.h"
@@ -203,6 +205,11 @@ public:
         return withoutFilterMatrixMap_;
     }
 
+    const std::unordered_map<NodeId, Drawing::Matrix>& GetUnobscuredUECMatrixMap() const
+    {
+        return unobscuredUECMatrixMap_;
+    }
+
     void SetLastDrawnFilterNodeId(NodeId nodeId)
     {
         lastDrawnFilterNodeId_ = nodeId;
@@ -267,6 +274,7 @@ protected:
     void DrawBeforeCacheWithProperty(Drawing::Canvas& canvas, const Drawing::Rect& rect) const;
     void DrawAfterCacheWithProperty(Drawing::Canvas& canvas, const Drawing::Rect& rect) const;
     void CollectInfoForNodeWithoutFilter(Drawing::Canvas& canvas);
+    void CollectInfoForUnobscuredUEC(Drawing::Canvas& canvas);
 
     // Note, the start is included, the end is excluded, so the range is [start, end)
     void DrawRangeImpl(Drawing::Canvas& canvas, const Drawing::Rect& rect, int8_t start, int8_t end) const;
@@ -291,6 +299,8 @@ protected:
     DrawCmdIndex uifirstDrawCmdIndex_;
     DrawCmdIndex drawCmdIndex_;
     std::unique_ptr<RSRenderParams> renderParams_;
+    static std::unordered_map<NodeId, Drawing::Matrix> unobscuredUECMatrixMap_;
+    std::shared_ptr<std::unordered_set<NodeId>> UECChildrenIds_ = std::make_shared<std::unordered_set<NodeId>>();
     std::unique_ptr<RSRenderParams> uifirstRenderParams_;
     std::vector<Drawing::RecordingCanvas::DrawFunc> uifirstDrawCmdList_;
     std::vector<Drawing::RecordingCanvas::DrawFunc> drawCmdList_;

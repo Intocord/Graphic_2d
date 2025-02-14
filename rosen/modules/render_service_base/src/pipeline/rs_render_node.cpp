@@ -281,7 +281,8 @@ bool RSRenderNode::NeedRoutedBasedOnUIExtension(SharedPtr child)
 void RSRenderNode::AddChild(SharedPtr child, int index)
 {
     if (NeedRoutedBasedOnUIExtension(child)) {
-        originUECChildren_->insert(child);
+        stagingUECChildren_->insert(child);
+        unobscuredUECChildrenNeedSync_ = true;
         return AddUIExtensionChild(child);
     }
     // sanity check, avoid loop
@@ -383,7 +384,8 @@ void RSRenderNode::RemoveUIExtensionChild(SharedPtr child)
 void RSRenderNode::RemoveChild(SharedPtr child, bool skipTransition)
 {
     if (NeedRoutedBasedOnUIExtension(child)) {
-        originUECChildren_->erase(child);
+        stagingUECChildren_->erase(child);
+        unobscuredUECChildrenNeedSync_ = true;
         return RemoveUIExtensionChild(child);
     }
     if (child == nullptr) {
@@ -413,6 +415,28 @@ void RSRenderNode::RemoveChild(SharedPtr child, bool skipTransition)
     }
     SetContentDirty();
     isFullChildrenListValid_ = false;
+}
+
+bool RSRenderNode::HasUnobscuredUEC() const
+{
+    return stagingRenderParams_->HasUnobscuredUEC();
+}
+
+void RSRenderNode::SetHasUnobscuredUEC()
+{
+    bool hasUnobscuredUEC = stagingUECChildren_ && !stagingUECChildren_->empty();
+    if (hasUnobscuredUEC) {
+        return stagingRenderParams_->SetHasUnobscuredUEC(hasUnobscuredUEC);
+    }
+    for (auto childWeakPtr : children_) {
+        if (auto child : childWeakPtr.lock()) {
+            hasUnobscuredUEC |= child->HasUnobscuredUEC();
+            if (hasUnobscuredUEC) {
+                break;
+            }
+        }
+    }
+    stagingRenderParams_->SetHasUnobscuredUEC(hasUnobscuredUEC);
 }
 
 void RSRenderNode::SetHdrNum(bool flag, NodeId instanceRootNodeId)
@@ -3750,8 +3774,8 @@ void RSRenderNode::OnTreeStateChanged()
     if (!isOnTheTree_) {
         UpdateBlurEffectCounter(-curBlurDrawableCnt);
         startingWindowFlag_ = false;
-        if (originUECChildren_ && !originUECChildren_->empty()) {
-            for (auto uiExtension : *originUECChildren_) {
+        if (stagingUECChildren_ && !stagingUECChildren_->empty()) {
+            for (auto uiExtension : *stagingUECChildren_) {
                 uiExtension->RemoveFromTree();
             }
         }
@@ -3761,8 +3785,8 @@ void RSRenderNode::OnTreeStateChanged()
         // Set dirty and force add to active node list, re-generate children list if needed
         SetDirty(true);
         SetParentSubTreeDirty();
-        if (originUECChildren_ && !originUECChildren_->empty()) {
-            for (auto uiExtension : *originUECChildren_) {
+        if (stagingUECChildren_ && !stagingUECChildren_->empty()) {
+            for (auto uiExtension : *stagingUECChildren_) {
                 AddChild(uiExtension);
             }
         }
@@ -4620,6 +4644,13 @@ void RSRenderNode::OnSync()
         stagingRenderParams_->OnSync(renderDrawable_->renderParams_);
     }
 #endif
+    if (unobscuredUECChildrenNeedSync_) {
+        renderDrawable_->UECChildrenIds_->clear();
+        for (auto childUEC : *stagingUECChildren_) {
+            renderDrawable_->UECChildrenIds_->insert(childUEC->GetId());
+        }
+        unobscuredUECChildrenNeedSync_ = false;
+    }
     if (!uifirstSkipPartialSync_) {
         if (!dirtySlots_.empty()) {
             for (const auto& slot : dirtySlots_) {

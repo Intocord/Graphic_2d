@@ -362,6 +362,16 @@ bool RSSurfaceRenderNodeDrawable::IsHardwareEnabledTopSurface() const
         GetName() == "pointer window" && RSSystemProperties::GetHardCursorEnabled();
 }
 
+void RSSurfaceRenderNodeDrawable::PreprocessUnobscuredUEC(RSPaintFilterCanvas& canvas)
+{
+    auto& unobscuredUECMatrixMap = GetUnobscuredUECMatrixMap();
+    if (unobscuredUECMatrixMap.find(GetId()) == unobscuredUECMatrixMap.end()) {
+        RS_LOGE("PreprocessUnobscuredUEC can't find matrix of cached node in unobscuredMatrixMap");
+        return;
+    }
+    canvas.ConcatMatrix(unobscuredUECMatrixMap.at(GetId()));
+}
+
 void RSSurfaceRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
 {
     SetDrawSkipType(DrawSkipType::NONE);
@@ -561,7 +571,7 @@ void RSSurfaceRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
             }
         }
     }
-
+    PreprocessUnobscuredUEC(*curCanvas_);
     surfaceParams->ApplyAlphaAndMatrixToCanvas(*curCanvas_, !needOffscreen);
 
     bool isSelfDrawingSurface = surfaceParams->GetSurfaceNodeType() == RSSurfaceNodeType::SELF_DRAWING_NODE &&
