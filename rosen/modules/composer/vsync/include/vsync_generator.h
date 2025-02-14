@@ -77,6 +77,7 @@ public:
     virtual void SetFrameRateChangingStatus(bool frameRateChanging) = 0;
     virtual void SetAppDistributor(sptr<VSyncDistributor> &appVSyncDistributor) = 0;
     virtual int64_t GetVSyncOffset() = 0;
+    virtual void PrintGeneratorStatus() = 0;
 };
 
 sptr<VSyncGenerator> CreateVSyncGenerator();
@@ -115,6 +116,7 @@ public:
     void SetFrameRateChangingStatus(bool frameRateChanging) override;
     void SetAppDistributor(sptr<VSyncDistributor> &rsVSyncDistributor) override;
     int64_t GetVSyncOffset() override;
+    void PrintGeneratorStatus() override;
 
 private:
     friend class OHOS::Rosen::VSyncGenerator;
