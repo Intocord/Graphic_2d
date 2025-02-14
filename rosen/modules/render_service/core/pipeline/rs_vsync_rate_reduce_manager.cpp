@@ -244,6 +244,7 @@ void RSVsyncRateReduceManager::NotifyVRates()
     if (vSyncRateMap_.empty() || !CheckNeedNotify()) {
         return;
     }
+
     linkersRateMap_.clear();
     for (const auto& [nodeId, rate]: vSyncRateMap_) {
         std::vector<uint64_t> linkerIds = appVSyncDistributor_->GetSurfaceNodeLinkerIds(nodeId);

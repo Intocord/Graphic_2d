@@ -62,6 +62,7 @@ public:
     }
     void SetIsReduceBySystemAnimatedScenes(bool isReduceBySystemAnimatedScenes);
     void Init(const sptr<VSyncDistributor>& appVSyncDistributor);
+
     void ResetFrameValues(uint32_t refreshRate);
     void CollectSurfaceVsyncInfo(const ScreenInfo& screenInfo, RSSurfaceRenderNode& node);
     void SetUniVsync();

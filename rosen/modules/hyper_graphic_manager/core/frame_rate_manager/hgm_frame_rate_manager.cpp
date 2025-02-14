@@ -520,17 +520,11 @@ bool HgmFrameRateManager::CollectFrameRateChange(FrameRateRange finalRange,
             continue;
         }
         auto expectedRange = linker.second->GetExpectedRange();
-<<<<<<< HEAD
-        CollectVRateChange(linker.first, expectedRange.preferred_);
+        CollectVRateChange(linker.first, expectedRange);
         auto appFrameRate = GetDrawingFrameRate(currRefreshRate_, expectedRange);
         if (touchManager_.GetState() != TouchState::IDLE_STATE) {
             appFrameRate = OLED_NULL_HZ;
         }
-=======
-        CollectVRateChange(linker.first, expectedRange);
-        auto appFrameRate = touchManager_.GetState() == TouchState::IDLE_STATE ?
-                            GetDrawingFrameRate(currRefreshRate_, expectedRange) : OLED_NULL_HZ;
->>>>>>> 1ce3e0d106... 代码整改
         if (appFrameRate != linker.second->GetFrameRate() || controllerRateChanged) {
             linker.second->SetFrameRate(appFrameRate);
             std::lock_guard<std::mutex> lock(appChangeDataMutex_);

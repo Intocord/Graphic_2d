@@ -210,14 +210,9 @@ private:
     void ProcessAncoRefreshRateVote(const std::string& voter, VoteInfo& curVoteInfo);
 
     // vrate voting to hgm linkerId means that frameLinkerid, appFrameRate means that vrate
-<<<<<<< HEAD
-    void CollectVRateChange(uint64_t linkerId, int& appFrameRate);
-    uint32_t currRefreshRate_ = 0;
-=======
     void CollectVRateChange(uint64_t linkerId, FrameRateRange& appFrameRate);
 
     std::atomic<uint32_t> currRefreshRate_ = 0;
->>>>>>> 1ce3e0d106... 代码整改
     uint32_t controllerRate_ = 0;
     std::shared_ptr<uint32_t> pendingRefreshRate_ = nullptr;
     uint64_t pendingConstraintRelativeTime_ = 0;
