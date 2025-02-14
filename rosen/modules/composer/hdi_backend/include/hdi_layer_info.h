@@ -22,7 +22,7 @@
 #include <sync_fence.h>
 #include "graphic_error.h"
 #include "hdi_display_type.h"
-#include "transaction.h"
+#include "transaction/transaction.h"
 
 namespace OHOS {
 namespace Rosen {

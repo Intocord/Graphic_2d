@@ -35,7 +35,7 @@
 #include "transaction/rs_transaction_proxy.h"
 #include "ui/rs_proxy_node.h"
 #include "rs_trace.h"
-
+#include "rs_surface_node_consumer_listener.h"
 #ifndef ROSEN_CROSS_PLATFORM
 #include "surface_utils.h"
 #endif

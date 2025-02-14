@@ -33,7 +33,7 @@ class RSB_EXPORT Transaction : public RefBase {
 public:
     Transaction() = default;
 
-    Transaction(const sptr<SurfaceBuffer>& buffer, sptr<SyncFence> fence, const std::vector<Rect>& damages, int64_t uiTimestamp)
+    Transaction(sptr<SurfaceBuffer>& buffer, sptr<SyncFence>& fence, const std::vector<Rect>& damages, int64_t uiTimestamp)
         : buffer_(buffer), bufferSeqNum_(buffer->GetSeqNum()), fence_(fence), damages_(damages),
         uiTimestamp_(uiTimestamp) {}
 
@@ -43,7 +43,7 @@ public:
         return buffer_;
     }
 
-    int32_t GetBufferSeqNum() const
+    uint32_t GetBufferSeqNum() const
     {
         return bufferSeqNum_;
     }
@@ -66,7 +66,7 @@ public:
     static sptr<Transaction> ReadFromMessageParcel(MessageParcel& parcel);
 private:
     sptr<SurfaceBuffer> buffer_ = nullptr;
-    int32_t bufferSeqNum_ = 0;
+    uint32_t bufferSeqNum_ = 0;
     sptr<SyncFence> fence_ = nullptr;
     std::vector<Rect> damages_;
     int64_t uiTimestamp_ = 0;
@@ -81,22 +81,21 @@ public:
                          sptr<RSITransactionCallback> transactionCallback,
                          sptr<IBufferConsumerListener> transactionListener);
     ~RSTransactionManager() override;
-    void QueueTransaction(sptr<Transaction> transaction);
+    void QueueTransaction(sptr<Transaction>& transaction);
     sptr<Transaction> DequeueTransaction();
     GSError DequeueTransaction(sptr<SurfaceBuffer>& buffer, sptr<SyncFence>& fence,
                                            int64_t &timestamp, std::vector<Rect> &damages);
     sptr<Transaction> FindTransaction(int32_t bufferSeqNum);
     void ClearTransactionQueue();
     void RemoveTransaction(int32_t bufferSeqNum);
-    GSError OnCompleted(int32_t bufferSeqNum);
-    GSError OnCompleted(sptr<SurfaceBuffer> buffer, sptr<SyncFence> releaseFence);
-    GSError OnCompleted(sptr<Transaction> transaction, sptr<SyncFence> releaseFence);
-    GSError RegisterTransactionListener(sptr<IBufferConsumerListener> transactionListener);
+    int32_t OnCompleted(int32_t bufferSeqNum);
+    int32_t OnCompleted(sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& releaseFence);
+    int32_t OnCompleted(sptr<Transaction>& transaction, const sptr<SyncFence>& releaseFence);
     uint32_t GetTransactionQueueSize();
-    GSError CleanCache(bool isCleanAll);
-    GSError GoBackground();
+    int32_t CleanCache(bool isCleanAll);
+    int32_t GoBackground();
     GSError GetLastTransaction(sptr<Transaction>& transaction, float matrix[BUFFER_MATRIX_SIZE],
-                               uint32_t matrixSize, bool isUseNewMatrix);
+                               uint32_t matrixSize = 16, bool isUseNewMatrix = false);
     GSError AcquireLastTransaction(sptr<Transaction>& transaction, float matrix[BUFFER_MATRIX_SIZE],
                                    uint32_t matrixSize, bool isUseNewMatrix);
     GSError ReleaseLastTransaction(sptr<Transaction> transaction);
@@ -132,20 +131,26 @@ public:
         // TODO
         return;
     }
-
+    int32_t SetDefaultWidthAndHeight(int32_t width, int32_t height)
+    {
+        // TODO
+        return 0;
+    }
 private:
     std::mutex mutex_;
     int64_t uniqueId_ = 0;
     std::string name_ = "";
     uint32_t maxQueueSize_ = 5;
-    sptr<IBufferConsumerListener> transactionListener_ = nullptr;
     std::vector<sptr<Transaction>> pendingTransactionQueue_;
     sptr<RSITransactionCallback> transactionCallback_ = nullptr;
+    sptr<IBufferConsumerListener> transactionListener_ = nullptr;
     sptr<Transaction> acquireLastTransaction_ = nullptr;
     sptr<Transaction> lastTransaction_ = nullptr;
 
-    sptr<Transaction>& GetLastTransactionLocked(float matrix[BUFFER_MATRIX_SIZE], uint32_t matrixSize,
-                                                  bool isUseNewMatrix);
+    void GetLastTransactionLocked(const sptr<SurfaceBuffer>& buffer, float matrix[BUFFER_MATRIX_SIZE],
+                                                uint32_t matrixSize, bool isUseNewMatrix);
+    sptr<Transaction> DequeueTransactionLocked();
+    int32_t OnCompleted(int32_t bufferSeqNum, const sptr<SyncFence>& releaseFence);
 };
 } // namespace Rosen
 } // namespace OHOS

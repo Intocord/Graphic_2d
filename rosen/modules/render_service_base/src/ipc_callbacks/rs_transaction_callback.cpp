@@ -19,44 +19,33 @@
 namespace OHOS {
 namespace Rosen {
 RSDefaultTransactionCallback::RSDefaultTransactionCallback(TransactionCallbackFuncs funcs)
-    :onCompletedCallback_(funcs.OnCompletedCallback),
-    cleanCacheCallback_(funcs.CleanCacheCallback),
-    goBackgroundCallback_(funcs.GoBackgroundCallback),
-    registerTransactionListenerCallback_(RegisterTransactionListenerCallbackFunc)
-{
-}
+    :onCompletedCallback_(funcs.onCompleted),
+    cleanCacheCallback_(funcs.cleanCache),
+    goBackgroundCallback_(funcs.goBackground)
+{}
 
-int32_t RSDefaultTransactionCallback::OnCompleted(int32_t bufferSeqNum, sptr<SyncFence> syncFence)
+int32_t RSDefaultTransactionCallback::OnCompleted(const OnCompletedRet& ret)
 {
     if (onCompletedCallback_) {
-        return std::invoke(onCompletedCallback_, bufferSeqNum, syncFence);
+        return std::invoke(onCompletedCallback_, ret);
     }
-    return GSERROR_OK;
+    return 0;
 }
 
-int32_t RSDefaultTransactionCallback::CleanCache(bool isCleanAll)
+int32_t RSDefaultTransactionCallback::CleanCache(const CleanCacheRet& ret)
 {
-    if (afterAcquireBufferCallback_) {
-        return std::invoke(afterAcquireBufferCallback_, isCleanAll);
+    if (cleanCacheCallback_) {
+        return std::invoke(cleanCacheCallback_, ret);
     }
-    return GSERROR_OK;
+    return 0;
 }
 
-int32_t RSDefaultTransactionCallback::GoBackground()
+int32_t RSDefaultTransactionCallback::GoBackground(uint64_t queueId)
 {
-    if (afterAcquireBufferCallback_) {
-        return std::invoke(afterAcquireBufferCallback_, isCleanAll);
+    if (goBackgroundCallback_) {
+        return std::invoke(goBackgroundCallback_, queueId);
     }
-    return GSERROR_OK;
-}
-
-int32_t RSDefaultTransactionCallback::RegisterTransactionListener(
-    sptr<IBufferConsumerListener> transactionListener)
-{
-    if (afterAcquireBufferCallback_) {
-        return std::invoke(afterAcquireBufferCallback_, isCleanAll);
-    }
-    return GSERROR_OK;
+    return 0;
 }
 
 sptr<IRemoteObject> RSDefaultTransactionCallback::AsObject()

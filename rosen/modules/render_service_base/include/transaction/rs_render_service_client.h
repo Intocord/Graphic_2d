@@ -33,6 +33,7 @@
 #include "ipc_callbacks/pointer_render/pointer_luminance_change_callback.h"
 #endif
 #include "ipc_callbacks/rs_surface_buffer_callback.h"
+#include "ipc_callbacks/rs_transaction_callback.h"
 #include "ipc_callbacks/screen_change_callback.h"
 #include "ipc_callbacks/surface_capture_callback.h"
 #include "memory/rs_memory_graphic.h"
@@ -417,9 +418,9 @@ private:
     void TriggerSurfaceCaptureCallback(NodeId id, std::shared_ptr<Media::PixelMap> pixelmap);
     void TriggerOnFinish(const FinishCallbackRet& ret) const;
     void TriggerOnAfterAcquireBuffer(const AfterAcquireBufferRet& ret) const;
-    void TriggerOnCompleted(const OnCompletedRet& ret) const;
-    void TriggerCleanCache(const CleanCacheRet& ret) const;
-    void TriggerGoBackground(uint64_t queueId) const;
+    int32_t TriggerOnCompleted(const OnCompletedRet& ret) const;
+    int32_t TriggerCleanCache(const CleanCacheRet& ret) const;
+    int32_t TriggerGoBackground(uint64_t queueId) const;
     std::mutex mutex_;
     std::map<NodeId, sptr<RSIBufferAvailableCallback>> bufferAvailableCbRTMap_;
     std::mutex mapMutex_;

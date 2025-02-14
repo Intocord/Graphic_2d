@@ -303,7 +303,8 @@
                 "modifier/rs_showing_properties_freezer.h",
                 "modifier/rs_extended_modifier.h",
                 "modifier/rs_property_modifier.h",
-                "transaction/rs_interfaces.h"
+                "transaction/rs_interfaces.h",
+                "transaction/transaction.h"
               ],
               "header_base": "//foundation/graphic/graphic_2d/rosen/modules/render_service_client/core"
             }

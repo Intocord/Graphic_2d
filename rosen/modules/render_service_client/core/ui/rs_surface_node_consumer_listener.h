@@ -18,8 +18,7 @@
 #include <ibuffer_consumer_listener.h>
 #include "pipeline/rs_surface_render_node.h"
 #include "platform/common/rs_log.h"
-
-#include "rs_render_service.h"
+#include "surface.h"
 
 namespace OHOS {
 namespace Rosen {

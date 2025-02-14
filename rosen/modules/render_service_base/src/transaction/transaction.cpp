@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021-2023 Huawei Device Co., Ltd.
+ * Copyright (c) 2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -13,17 +13,21 @@
  * limitations under the License.
  */
 
-#include "transaction.h"
-#include <iostream> // 用于调试输出（可选）
+#include "transaction/transaction.h"
+
+#include <iostream> // 调试输出
+#include "platform/common/rs_log.h"
+#include <rs_trace.h>
+#include "surface_buffer_impl.h"
 
 namespace OHOS {
 namespace Rosen {
 
 
-RSTransactionManager(uint64_t uniqueId, std::string name, uint32_t maxQueueSize,
+RSTransactionManager::RSTransactionManager(uint64_t uniqueId, std::string name, uint32_t maxQueueSize,
                          sptr<RSITransactionCallback> transactionCallback,
-                         sptr<IBufferConsumerListener> transactionListener_)
-    :maxQueueSize_(maxQueueSize), uniqueId_(uniqueId), name_(name), transactionCallback_(transactionCallback),
+                         sptr<IBufferConsumerListener> transactionListener)
+    :uniqueId_(uniqueId), name_(name), maxQueueSize_(maxQueueSize), transactionCallback_(transactionCallback),
     transactionListener_(transactionListener)
 {
     if (transactionCallback == nullptr) {
@@ -39,49 +43,43 @@ RSTransactionManager::~RSTransactionManager()
 {   
 }
 
-GSError RegisterTransactionListener(sptr<IBufferConsumerListener> transactionListener)
-{
-    GSError ret = transactionCallback->RegisterTransactionListener(transactionListener);
-    if (ret != GSERROR_OK) {
-        return ret;
-    }
-    transactionListener_ = transactionListener; //是否有必要？
-    return GSERROR_OK;
-}
-
 uint32_t RSTransactionManager::GetTransactionQueueSize()
 {
     std::lock_guard<std::mutex> lock(mutex_);
     return pendingTransactionQueue_.size();
 }
 
-GSError RSTransactionManager::CleanCache(bool isCleanAll)
+int32_t RSTransactionManager::CleanCache(bool isCleanAll)
 {
     if (transactionCallback_ == nullptr) {
         return GSERROR_INTERNAL;
     }
-    return transactionCallback_->CleanCache();
+    CleanCacheRet cleanCacheRet = {
+        .queueId = GetUniqueId(),
+        .isCleanAll = isCleanAll,
+    };
+    return transactionCallback_->CleanCache(cleanCacheRet);
 }
 
-GSError RSTransactionManager::GoBackground()
+int32_t RSTransactionManager::GoBackground()
 {
     if (transactionCallback_ == nullptr) {
         return GSERROR_INTERNAL;
     }
-    return transactionCallback_->GoBackground();
+    return transactionCallback_->GoBackground(GetUniqueId());
 }
 
 /**
  * 将Transaction添加到队列
  */
-void RSTransactionManager::QueueTransaction(const Transaction& transaction)
+void RSTransactionManager::QueueTransaction(sptr<Transaction>& transaction)
 {
     std::lock_guard<std::mutex> lock(mutex_); // 加锁确保线程安全
 
     if (pendingTransactionQueue_.size() + 1 >= maxQueueSize_) { //要确保
         // 超过最大队列大小，移除最早的Transaction
         sptr<Transaction> transaction = DequeueTransactionLocked();
-        OnCompleted(transaction->bufferSeqNum_);
+        OnCompleted(transaction->GetBufferSeqNum());
     }
     pendingTransactionQueue_.push_back(transaction);
 
@@ -96,8 +94,8 @@ sptr<Transaction> RSTransactionManager::DequeueTransaction() {
     return DequeueTransactionLocked();
 }
 
-GSError DequeueTransaction(sptr<SurfaceBuffer>& buffer, sptr<SyncFence>& fence,
-                                       int64_t &timestamp, std::vector<Rect>& damages)
+GSError RSTransactionManager::DequeueTransaction(sptr<SurfaceBuffer>& buffer, sptr<SyncFence>& fence,
+                                                 int64_t &timestamp, std::vector<Rect>& damages)
 {
     sptr<Transaction> rsTransaction = nullptr;
     {
@@ -132,7 +130,7 @@ sptr<Transaction> RSTransactionManager::FindTransaction(int32_t bufferSeqNum) {
     std::lock_guard<std::mutex> lock(mutex_); // 加锁确保线程安全
 
     for (const auto& transaction : pendingTransactionQueue_) {
-        if (transaction->bufferSeqNum_ == bufferSeqNum) { 
+        if (transaction->GetBufferSeqNum() == bufferSeqNum) { 
             return transaction;
         }
     }
@@ -148,7 +146,7 @@ sptr<Transaction> RSTransactionManager::FindTransaction(int32_t bufferSeqNum) {
 void RSTransactionManager::ClearTransactionQueue() {
     std::lock_guard<std::mutex> lock(mutex_); // 加锁确保线程安全
     pendingTransactionQueue_.clear();
-    CleanCache();
+    CleanCache(true);
 }
 
 /**
@@ -159,7 +157,7 @@ void RSTransactionManager::RemoveTransaction(int32_t bufferSeqNum) {
 
     auto it = std::remove_if(pendingTransactionQueue_.begin(), pendingTransactionQueue_.end(),
                              [bufferSeqNum](const Transaction& transaction) {
-                                 return transaction.bufferSeqNum_ == bufferSeqNum;
+                                 return transaction.GetBufferSeqNum() == bufferSeqNum;
                              });
     if (it != pendingTransactionQueue_.end()) {
         pendingTransactionQueue_.erase(it, pendingTransactionQueue_.end());
@@ -169,24 +167,29 @@ void RSTransactionManager::RemoveTransaction(int32_t bufferSeqNum) {
 /**
  * Transaction完成时的回调触发逻辑
  */
-GSError RSTransactionManager::OnCompleted(int32_t bufferSeqNum, const sptr<SyncFence>& releaseFence)
+int32_t RSTransactionManager::OnCompleted(int32_t bufferSeqNum, const sptr<SyncFence>& releaseFence)
 {
     std::lock_guard<std::mutex> lock(mutex_); // 加锁确保线程安全
 
     if (transactionCallback_) {
-        transactionCallback_->OnCompleted(bufferSeqNum, syncFence); // 调用回调函数
+        OnCompletedRet onCompletedRet = {
+            .queueId = GetUniqueId(),
+            .bufferSeqNum = bufferSeqNum,
+            .releaseFence = releaseFence,
+        };
+        transactionCallback_->OnCompleted(onCompletedRet); // 调用回调函数
     } else {
         std::cerr << "RSTransactionManager::OnCompleted no transaction callback function set!" << std::endl;
     }
 }
 
 
-GSError RSTransactionManager::OnCompleted(sptr<Transaction>& transaction, const sptr<SyncFence>& releaseFence)
+int32_t RSTransactionManager::OnCompleted(sptr<Transaction>& transaction, const sptr<SyncFence>& releaseFence)
 {
    return OnCompleted(transaction->GetBuffer()->GetSeqNum(), releaseFence);
 }
 
-GSError RSTransactionManager::OnCompleted(sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& releaseFence)
+int32_t RSTransactionManager::OnCompleted(sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& releaseFence)
 {
     return OnCompleted(buffer->GetSeqNum(), releaseFence);
 }
@@ -198,7 +201,8 @@ GSError RSTransactionManager::GetLastTransaction(sptr<Transaction>& transaction,
         return GSERROR_INVALID_ARGUMENTS;
     }
     std::lock_guard<std::mutex> lock(mutex_);
-    transaction = GetLastTransactionLocked(matrix, matrixSize, isUseNewMatrix);
+    transaction = lastTransaction_;
+    GetLastTransactionLocked(lastTransaction_->GetBuffer(), matrix, matrixSize, isUseNewMatrix);
     if (transaction == nullptr) {
         RS_LOGE("There is currently no buffer in the pending transaction queue.");
         return GSERROR_NO_BUFFER;
@@ -206,21 +210,19 @@ GSError RSTransactionManager::GetLastTransaction(sptr<Transaction>& transaction,
     return GSERROR_OK;
 }
 
-sptr<Transaction>& RSTransactionManager::GetLastTransactionLocked(float matrix[BUFFER_MATRIX_SIZE],
+void RSTransactionManager::GetLastTransactionLocked(const sptr<SurfaceBuffer>& buffer,float matrix[BUFFER_MATRIX_SIZE],
     uint32_t matrixSize, bool isUseNewMatrix)
-{    
+{
     auto utils = SurfaceUtils::GetInstance();
     Rect damage = {};
-    damage.w = lastTransaction_->buffer->GetWidth();
-    damage.h = lastTransaction_->buffer->GetHeight();
+    damage.w = buffer->GetWidth();
+    damage.h = buffer->GetHeight();
+    GraphicTransformType transform = buffer->GetSurfaceBufferTransform(); 
     if (isUseNewMatrix) {
-        utils->ComputeTransformMatrixV2(matrix, matrixSize, buffer,
-            lastTransaction_->buffer->GetSurfaceBufferTransform, damage);
+        utils->ComputeTransformMatrixV2(matrix, matrixSize, buffer, transform, damage);
     } else {
-        utils->ComputeTransformMatrix(matrix, matrixSize, buffer,
-            lastTransaction_->buffer->GetSurfaceBufferTransform, damage); 
+        utils->ComputeTransformMatrix(matrix, matrixSize, buffer, transform, damage); 
     }
-    return lastTransaction_;
 }
 
 GSError RSTransactionManager::AcquireLastTransaction(sptr<Transaction>& transaction,
@@ -229,28 +231,29 @@ GSError RSTransactionManager::AcquireLastTransaction(sptr<Transaction>& transact
     if (matrixSize != BUFFER_MATRIX_SIZE) {
         RS_LOGE("The parameter matrixSize(%{public}u) is invalid and should be %{public}u.",
             matrixSize, BUFFER_MATRIX_SIZE);
-        return nullptr;
+        return GSERROR_INVALID_ARGUMENTS;
     }
     std::lock_guard<std::mutex> lock(mutex_);
     if (acquireLastTransaction_ != nullptr) {
         RS_LOGE("Last flushed buffer(%{public}d) is using, uniqueId: %{public}" PRIu64 ".",
-            acquireLastTransaction_->GetSeqNum, uniqueId_);
+            acquireLastTransaction_->GetBufferSeqNum(), uniqueId_);
         return GSERROR_BUFFER_STATE_INVALID;
     }
-    transaction = GetLastTransactionLocked(matrix, matrixSize, isUseNewMatrix);
+    transaction = lastTransaction_;
+    GetLastTransactionLocked(lastTransaction_->GetBuffer(), matrix, matrixSize, isUseNewMatrix);
     if (transaction == nullptr) {
         RS_LOGE("There is currently no buffer in the pending transaction queue.");
         return GSERROR_NO_BUFFER;
     }
     acquireLastTransaction_ = transaction;
     RS_TRACE_NAME_FMT("AcquireLastTransaction name: %s queueId: %" PRIu64 " seq: %u", name_.c_str(), uniqueId_,
-        acquireLastTransaction_->GetSeqNum());
+        acquireLastTransaction_->GetBufferSeqNum());
     return GSERROR_OK;
 }
 
 GSError RSTransactionManager::ReleaseLastTransaction(sptr<Transaction> transaction)
 {
-    return ReleaseLastTransaction(transaction->GetSeqNum());
+    return ReleaseLastTransaction(transaction->GetBufferSeqNum());
 }
 
 GSError RSTransactionManager::ReleaseLastTransaction(uint32_t sequence)
@@ -258,9 +261,9 @@ GSError RSTransactionManager::ReleaseLastTransaction(uint32_t sequence)
     RS_TRACE_NAME_FMT("ReleaseLastTransaction name: %s queueId: %" PRIu64 " seq: %u", name_.c_str(), uniqueId_,
         sequence);
     std::lock_guard<std::mutex> lock(mutex_);
-    if (acquireLastTransaction_ == nullptr || acquireLastTransaction_.GetSeqNum() != sequence) {
+    if (acquireLastTransaction_ == nullptr || acquireLastTransaction_->GetBufferSeqNum() != sequence) {
         RS_LOGE("ReleaseLastTransaction acquireLastTransaction:%{public}d, input transaction:%{public}d, uniqueId: "
-            "%{public}" PRIu64 ".", acquireLastTransaction_->GetSeqNum(), sequence, uniqueId_);
+            "%{public}" PRIu64 ".", acquireLastTransaction_->GetBufferSeqNum(), sequence, uniqueId_);
         return GSERROR_BUFFER_STATE_INVALID;
     }
     acquireLastTransaction_ = nullptr;
@@ -269,10 +272,10 @@ GSError RSTransactionManager::ReleaseLastTransaction(uint32_t sequence)
 
 GSError Transaction::WriteToMessageParcel(MessageParcel& parcel)
 {
-    if (buffer_ == nullptr || syncFence == nullptr) {
+    if (buffer_ == nullptr || fence_ == nullptr) {
         return GSERROR_INTERNAL;
     }
-    uint32_t size = damage_.size();
+    uint32_t size = damages_.size();
     if (size > SURFACE_PARCEL_SIZE_LIMIT) {
         RS_LOGE("WriteToMessageParcel more than limit");
         return GSERROR_INVALID_ARGUMENTS;
@@ -280,17 +283,20 @@ GSError Transaction::WriteToMessageParcel(MessageParcel& parcel)
     if (!parcel.WriteUint32(size)) {
         return GSERROR_BINDER;
     }
-    for (const auto& rect :: damage_) {
+    for (const auto& rect : damages_) {
         if (!parcel.WriteInt32(rect.x) || !parcel.WriteInt32(rect.y)
             || !parcel.WriteInt32(rect.w) || !parcel.WriteInt32(rect.h)) {
             return GSERROR_BINDER;
         }
     }
-    GSError ret = WriteSurfaceBufferImpl(parcel, buffer_->GetSeqNum(), buffer_)
+    GSError ret = WriteSurfaceBufferImpl(parcel, buffer_->GetSeqNum(), buffer_);
     if (ret != GSERROR_OK) {
         return ret;
     }
-    if (!fence_->WriteToMessageParcel(parcel) || !parcel.WriteInt64(uiTimestamp_))
+    if (!fence_->WriteToMessageParcel(parcel) || !parcel.WriteInt64(uiTimestamp_)) {
+        return GSERROR_BINDER;
+    }
+    return GSERROR_OK;
 }
 
 sptr<Transaction> Transaction::ReadFromMessageParcel(MessageParcel& parcel)
@@ -317,12 +323,12 @@ sptr<Transaction> Transaction::ReadFromMessageParcel(MessageParcel& parcel)
     }
     uint32_t sequence = 0;
     sptr<SurfaceBuffer> buffer = nullptr;
-    GSError ret = ReadSurfaceBufferImpl(parcel, &sequence, &buffer)
+    GSError ret = ReadSurfaceBufferImpl(parcel, &sequence, &buffer);
     if (ret != GSERROR_OK) {
         return nullptr;
     }
     sptr<SyncFence> fence = SyncFence::ReadFromMessageParcel(parcel);
-    uiTimestamp = parcel.ReadInt64();
+    auto uiTimestamp = parcel.ReadInt64();
     return sptr<Transaction>(new Transaction(buffer, fence, damages, uiTimestamp));
 }
 

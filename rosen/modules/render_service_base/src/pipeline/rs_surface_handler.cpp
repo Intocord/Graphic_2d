@@ -29,7 +29,7 @@ void RSSurfaceHandler::SetConsumer(sptr<IConsumerSurface> consumer)
 {
     consumer_ = consumer;
 }
-void RSSurfaceHandler::SetConsumer(sptr<RSTransactionManager> transactionManager)
+void RSSurfaceHandler::SetTransactionManager(sptr<RSTransactionManager> transactionManager)
 {
     transactionManager_ = transactionManager;
 }
@@ -80,17 +80,12 @@ void RSSurfaceHandler::ConsumeAndUpdateBufferInner(SurfaceBufferEntry& buffer)
         GetNodeId(), buffer.timestamp, buffer.buffer->GetSeqNum());
 }
 
-void QueueTransaction(sptr<Transaction> transaction)
+void RSSurfaceHandler::QueueTransaction(sptr<Transaction> transaction)
 {
     transactionManager_->QueueTransaction(transaction);
 }
 
-void QueueTransaction(sptr<Transaction> transaction)
-{
-    transactionManager_->QueueTransaction(transaction);
-}
-
-void OnTunnelHandleChange()
+void RSSurfaceHandler::OnTunnelHandleChange()
 {
     if(consumerListener_ == nullptr){
         return;
@@ -98,7 +93,7 @@ void OnTunnelHandleChange()
     consumerListener_->OnTunnelHandleChange();
 }
 
-void OnGoBackground()
+void RSSurfaceHandler::OnGoBackground()
 {
     if(consumerListener_ == nullptr){
         return;
@@ -106,7 +101,7 @@ void OnGoBackground()
     consumerListener_->OnGoBackground();
 }
 
-void OnCleanCache()
+void RSSurfaceHandler::OnCleanCache()
 {
     if(consumerListener_ == nullptr){
         return;
@@ -114,7 +109,7 @@ void OnCleanCache()
     consumerListener_->OnCleanCache();
 }
 
-void OnTransformChange()
+void RSSurfaceHandler::OnTransformChange()
 {
     if(consumerListener_ == nullptr){
         return;
@@ -122,7 +117,7 @@ void OnTransformChange()
     consumerListener_->OnTransformChange();
 }
 
-void RegisterConsumerListener(sptr<IBufferConsumerListener> consumerListener)
+void RSSurfaceHandler::RegisterConsumerListener(sptr<IBufferConsumerListener> consumerListener)
 {
     if(consumerListener_ == nullptr){
         return;

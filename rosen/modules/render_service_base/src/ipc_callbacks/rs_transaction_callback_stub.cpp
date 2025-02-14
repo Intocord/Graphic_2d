@@ -31,8 +31,9 @@ int RSTransactionCallbackStub::OnRemoteRequest(uint32_t code, MessageParcel& dat
         case static_cast<uint32_t>(RSITransactionCallbackInterfaceCode::ON_COMPLETED): {
             OnCompletedRet ret;
             auto readRet = data.ReadUint64(ret.queueId);
-            readRet = readRet && data.ReadInt32(ret.bufferSeqNum);
-            readRet = readRet && data.ReadInt32(ret.syncFence);
+            readRet = readRet && data.ReadUint32(ret.bufferSeqNum);
+            ret.releaseFence = SyncFence::ReadFromMessageParcel(data);
+            readRet = readRet && (ret.releaseFence != nullptr);
             if (!readRet) {
                 ROSEN_LOGE("RSTransactionCallbackStub Read Remote Data ERROR");
             }
@@ -41,7 +42,6 @@ int RSTransactionCallbackStub::OnRemoteRequest(uint32_t code, MessageParcel& dat
             break;
         }
         case static_cast<uint32_t>(RSITransactionCallbackInterfaceCode::CLEAN_CACHE) : {
-            bool isCleanAll;
             CleanCacheRet ret;
             auto readRet = data.ReadBool(ret.isCleanAll);
             if (!readRet) {

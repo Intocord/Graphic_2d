@@ -2184,7 +2184,9 @@ void RSSurfaceRenderNode::OnSync()
         surfaceParams->SetNeedSync(true);
     }
 #ifndef ROSEN_CROSS_PLATFORM
-    renderDrawable_->RegisterDeleteBufferListenerOnSync(GetRSSurfaceHandler()->GetTransactionManager());
+    if ( GetRSSurfaceHandler()->GetConsumer() != nullptr) {
+        renderDrawable_->RegisterDeleteBufferListenerOnSync(GetRSSurfaceHandler()->GetConsumer());
+    }
 #endif
     RSRenderNode::OnSync();
 #endif

@@ -702,13 +702,16 @@ void RSRenderThreadVisitor::ProcessSurfaceViewInRT(RSSurfaceRenderNode& node)
         0, 0, 0, 1
     };
     sptr<SyncFence> fence;
-    int ret = transactionManager->GetLastFlushedBuffer(surfaceBuffer, fence, matrix);
+    sptr<Transaction> transaction;
+    int ret = transactionManager->GetLastTransaction(transaction, matrix);
     if (ret != OHOS::GSERROR_OK || surfaceBuffer == nullptr) {
         RS_OPTIONAL_TRACE_NAME_FMT(
             "RSRenderThreadVisitor::ProcessSurfaceViewInRT:GetLastFlushedBuffer failed, err: %d", ret);
         RS_LOGE("RSRenderThreadVisitor::ProcessSurfaceViewInRT: GetLastFlushedBuffer failed, err: %{public}d", ret);
         return;
     }
+    surfaceBuffer = transaction->GetBuffer();
+    fence = transaction->GetFence();
     auto transform = surfaceBuffer->GetSurfaceBufferTransform();
     auto params = RSRenderThreadUtil::CreateTextureExportBufferDrawParams(node, transform, surfaceBuffer);
     canvas_->ConcatMatrix(params.matrix);

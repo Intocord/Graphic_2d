@@ -605,7 +605,7 @@ void HdiOutput::ReleaseSurfaceBuffer(sptr<SyncFence>& releaseFence)
             return;
         }
         RS_TRACE_NAME("HdiOutput::ReleaseBuffer");
-        GSError ret = GSRROR_OK;
+        int32_t ret = GSERROR_OK;
         if (cSurface != nullptr) {
             ret = cSurface->ReleaseBuffer(buffer, releaseFence);
         }
@@ -644,11 +644,11 @@ void HdiOutput::ReleaseSurfaceBuffer(sptr<SyncFence>& releaseFence)
     for (const auto& [layer, fence] : layersReleaseFence) {
         if (layer != nullptr) {
             auto preBuffer = layer->GetPreBuffer();
-            if (layer->GetLayerInfo()->GetSurface() != nullptr) {
+            if (layer->GetSurface() != nullptr) {
                 auto consumer = layer->GetSurface();
                 releaseBuffer(preBuffer, fence, consumer, nullptr);
             }
-            if (layer->GetLayerInfo()->GetTransactionManager() == nullptr) {
+            if (layer->GetTransactionManager() == nullptr) {
                 auto transactionManager = layer->GetTransactionManager();
                 releaseBuffer(preBuffer, fence, nullptr, transactionManager);
             }

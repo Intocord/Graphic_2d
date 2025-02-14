@@ -30,9 +30,7 @@ namespace Rosen {
 struct OnCompletedRet {
     uint64_t queueId;
     uint32_t bufferSeqNum;
-#ifdef ROSEN_OHOS
     sptr<SyncFence> releaseFence;
-#endif
 };
 
 struct CleanCacheRet {
@@ -53,9 +51,9 @@ public:
     virtual int32_t GoBackground(uint64_t queueId) = 0;
 };
 
-using OnCompletedCallback = std::function<int32_t(uint32_t bufferSeqNum, sptr<SyncFence> releaseFence)>;
-using CleanCacheCallback = std::function<int32_t(bool isCleanAll)>;
-using GoBackgroundCallback = std::function<int32_t()>;
+using OnCompletedCallback = std::function<int32_t(const OnCompletedRet& ret)>;
+using CleanCacheCallback = std::function<int32_t(const CleanCacheRet& ret)>;
+using GoBackgroundCallback = std::function<int32_t(uint64_t queueId)>;
 
 struct TransactionCallbackFuncs {
     OnCompletedCallback onCompleted;
@@ -73,9 +71,9 @@ public:
     int32_t GoBackground(uint64_t queueId) override;
     sptr<IRemoteObject> AsObject() override;
 private:
-    std::function<int32_t(uint32_t bufferSeqNum, sptr<SyncFence> releaseFence)> onCompletedCallback_;
-    std::function<int32_t(bool isCleanAll)> cleanCacheCallback_;
-    std::function<int32_t()> goBackgroundCallback_;
+    std::function<int32_t(const OnCompletedRet& ret)> onCompletedCallback_;
+    std::function<int32_t(const CleanCacheRet& ret)> cleanCacheCallback_;
+    std::function<int32_t(uint64_t queueId)> goBackgroundCallback_;
 };
 } // namespace Rosen
 } // namespace OHOS

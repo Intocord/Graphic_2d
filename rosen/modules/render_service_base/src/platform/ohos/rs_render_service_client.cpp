@@ -134,21 +134,21 @@ bool RSRenderServiceClient::CreateNode(const RSSurfaceRenderNodeConfig& config)
 
 class RSTransactionCallbackDirector : public RSTransactionCallbackStub {
 public:
-    explicit RSTransactionCallbackkDirector(RSRenderServiceClient* client) : client_(client) {}
-    ~RSTransactionCallbackkDirector() noexcept override = default;
+    explicit RSTransactionCallbackDirector(RSRenderServiceClient* client) : client_(client) {}
+    ~RSTransactionCallbackDirector() noexcept override = default;
 
     int32_t OnCompleted(const OnCompletedRet& ret) override
     {
-        client_->TriggerOnCompleted(ret);
-    }
+        return client_->TriggerOnCompleted(ret);
+    };
     int32_t GoBackground(uint64_t queueId) override
     {
-        client_->TriggerGoBackground(queueId);
-    }
+        return client_->TriggerGoBackground(queueId);
+    };
     int32_t CleanCache(const CleanCacheRet& ret) override
     {
-        client_->TriggerCleanCache(ret);
-    }
+        return client_->TriggerCleanCache(ret);
+    };
 private:
     RSRenderServiceClient* client_;
 };
@@ -1760,7 +1760,7 @@ private:
     RSRenderServiceClient* client_;
 };
 
-void RSRenderServiceClient::TriggerOnCompleted(const OnCompletedRet& ret) const
+int32_t RSRenderServiceClient::TriggerOnCompleted(const OnCompletedRet& ret) const
 {
     std::shared_ptr<RSTransactionCallback> callback = nullptr;
     {
@@ -1771,12 +1771,12 @@ void RSRenderServiceClient::TriggerOnCompleted(const OnCompletedRet& ret) const
     }
     if (!callback) {
         ROSEN_LOGD("RSRenderServiceClient::TriggerOnCompleted callback is null");
-        return;
+        return 1;
     }
-    callback->OnCompleted(ret);
+    return callback->OnCompleted(ret);
 }
 
-void RSRenderServiceClient::TriggerCleanCache(const CleanCacheRet& ret) const
+int32_t RSRenderServiceClient::TriggerCleanCache(const CleanCacheRet& ret) const
 {
     std::shared_ptr<RSTransactionCallback> callback = nullptr;
     {
@@ -1787,12 +1787,12 @@ void RSRenderServiceClient::TriggerCleanCache(const CleanCacheRet& ret) const
     }
     if (!callback) {
         ROSEN_LOGD("RSRenderServiceClient::TriggerOnCompleted callback is null");
-        return;
+        return 1;
     }
-    callback->CleanCache(ret);
+    return callback->CleanCache(ret);
 }
 
-void RSRenderServiceClient::TriggerGoBackground(uint64_t queueId) const
+int32_t RSRenderServiceClient::TriggerGoBackground(uint64_t queueId) const
 {
     std::shared_ptr<RSTransactionCallback> callback = nullptr;
     {
@@ -1803,9 +1803,9 @@ void RSRenderServiceClient::TriggerGoBackground(uint64_t queueId) const
     }
     if (!callback) {
         ROSEN_LOGD("RSRenderServiceClient::TriggerOnCompleted callback is null");
-        return;
+        return 1;
     }
-    callback->GoBackground();
+    return callback->GoBackground();
 }
 
 bool RSRenderServiceClient::RegisterSurfaceBufferCallback(
