@@ -26,13 +26,15 @@ namespace OHOS::Rosen {
 const std::vector<std::string> FEATURE_CONFIGS = {
     "HdrConfig",
     "DrmConfig",
-    "HwcConfig"
+    "HwcConfig",
+    "PrevalidateConfig"
 };
 
 enum FeatureModule {
     HDR = 0,
     DRM,
     HWC,
+    PREVALIDATE,
 };
 
 enum ParseErrCode {

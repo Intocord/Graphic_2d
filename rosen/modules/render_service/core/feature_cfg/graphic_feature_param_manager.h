@@ -29,6 +29,8 @@
 #include "hdr_param.h"
 #include "hwc_param_parse.h"
 #include "hwc_param.h"
+#include "prevalidate_param_parse.h"
+#include "prevalidate_param.h"
 
 namespace OHOS::Rosen {
 #define DEFINE_MOD(x) {FEATURE_CONFIGS[x], [] {return std::make_unique<x##ParamParse>(); }, \
