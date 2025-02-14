@@ -1381,4 +1381,34 @@ HWTEST_F(RSSurfaceRenderNodeDrawableTest, OnGeneralProcessAndCache, TestSize.Lev
     surfaceDrawable_->OnGeneralProcess(canvas, *surfaceParams, *uniParams, false);
     ASSERT_TRUE(surfaceDrawable_->drawWindowCache_.HasCache());
 }
+
+/**
+ * @tc.name: IfDealWithSpecialLayers
+ * @tc.desc: Test IfDealWithSpecialLayers
+ * @tc.type: FUNC
+ * @tc.require: #IBLR9P
+ */
+HWTEST_F(RSSurfaceRenderNodeDrawableTest, IfDealWithSpecialLayers, TestSize.Level1)
+{
+    ASSERT_NE(surfaceDrawable_, nullptr);
+    auto surfaceParams = static_cast<RSSurfaceRenderParams*>(surfaceDrawable_->GetRenderParams().get());
+    ASSERT_NE(surfaceParams, nullptr);
+    auto specialLayerManager = surfaceParams->GetSpecialLayerMgr();
+    auto uniParams = std::make_shared<RSRenderThreadParams>();
+    ASSERT_NE(uniParams, nullptr);
+
+    ASSERT_FALSE(surfaceDrawable_->IfDealWithSpecialLayers(*canvas_, *uniParams, *surfaceParams, specialLayerManager));
+
+    specialLayerManager.specialLayerType_ = SpecialLayerType::SECURITY;
+    ASSERT_TRUE(surfaceDrawable_->IfDealWithSpecialLayers(*canvas_, *uniParams, *surfaceParams, specialLayerManager));
+
+    uniParams->SetSecExemption(true);
+    ASSERT_FALSE(surfaceDrawable_->IfDealWithSpecialLayers(*canvas_, *uniParams, *surfaceParams, specialLayerManager));
+
+    specialLayerManager.specialLayerType_ = SpecialLayerType::SKIP;
+    ASSERT_TRUE(surfaceDrawable_->IfDealWithSpecialLayers(*canvas_, *uniParams, *surfaceParams, specialLayerManager));
+
+    specialLayerManager.specialLayerType_ = SpecialLayerType::PROTECTED;
+    ASSERT_TRUE(surfaceDrawable_->IfDealWithSpecialLayers(*canvas_, *uniParams, *surfaceParams, specialLayerManager));
+}
 }

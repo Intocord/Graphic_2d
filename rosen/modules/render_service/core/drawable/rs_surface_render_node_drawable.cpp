@@ -408,8 +408,10 @@ void RSSurfaceRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
             name_.c_str(), surfaceParams->GetId());
         return;
     }
-    if (RSUniRenderThread::GetCaptureParam().isMirror_ &&
-        uniParam->GetCompositeType() != RSDisplayRenderNode::CompositeType::UNI_RENDER_COMPOSITE) {
+
+    bool IsVirtualMirror = RSUniRenderThread::GetCaptureParam().isMirror_ &&
+        uniParam->GetCompositeType() != RSDisplayRenderNode::CompositeType::UNI_RENDER_COMPOSITE;
+    if (IsVirtualMirror) {
         auto whiteList = RSUniRenderThread::Instance().GetWhiteList();
         SetVirtualScreenWhiteListRootId(whiteList, surfaceParams->GetId());
         AutoWhiteListResetter autoWhiteListResetter(surfaceParams->GetId());
@@ -497,8 +499,7 @@ void RSSurfaceRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
         return;
     }
 
-    if (RSUniRenderThread::GetCaptureParam().isMirror_ &&
-        uniParam->GetCompositeType() != RSDisplayRenderNode::CompositeType::UNI_RENDER_COMPOSITE) {
+    if (IsVirtualMirror) {
         bool hwcEnable = surfaceParams->GetHardwareEnabled();
         surfaceParams->SetHardwareEnabled(false);
         RS_LOGD("HDRService hasHdrPresent_: %{public}d, GetId: %{public}" PRIu64,
@@ -583,11 +584,8 @@ void RSSurfaceRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
 
     surfaceParams->ApplyAlphaAndMatrixToCanvas(*curCanvas_, !needOffscreen);
 
-    if(RSUniRenderThread::GetCaptureParam().isMirror_ &&
-        uniParam->GetCompositeType() != RSDisplayRenderNode::CompositeType::UNI_RENDER_COMPOSITE) {
-        if (IfDealWithSpecialLayers(*curCanvas_, *uniParam, *surfaceParams, specialLayerManager)) {
-            return;
-        }
+    if (IsVirtualMirror && IfDealWithSpecialLayers(*curCanvas_, *uniParam, *surfaceParams, specialLayerManager)) {
+        return;
     }
 
     bool isSelfDrawingSurface = surfaceParams->GetSurfaceNodeType() == RSSurfaceNodeType::SELF_DRAWING_NODE &&
