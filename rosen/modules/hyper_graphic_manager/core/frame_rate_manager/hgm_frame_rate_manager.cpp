@@ -1766,7 +1766,6 @@ bool HgmFrameRateManager::UpdateUIFrameworkDirtyNodes(
         }
         for (const auto& [uiFwkDirtyNodeName, pid] : uiFrameworkDirtyNodeName) {
             if (multiAppStrategy_.CheckPidValid(pid, true)) {
-                HGM_LOGI("CheckPidValid Successed!");
                 std::string hiviewDFXSendNodeNames = "";
                 auto foregroundPidApp = multiAppStrategy_.GetForegroundPidApp();
                 const std::string& appName = foregroundPidApp[pid].second;
