@@ -67,6 +67,12 @@ std::shared_ptr<Drawing::ShaderEffect> RSImage::GenerateImageShaderForDrawRect(
         return nullptr;
     }
 
+    if (Drawing::IsScalarAlmostEqual(0, src_.GetWidth()) || Drawing::IsScalarAlmostEqual(0, src_.GetHeight())) {
+        RS_LOGW("RSImage::GenerateImageShaderForDrawRect src_ width or height is equal 0");
+        return nullptr;
+    }
+
+    // use the dstRect_ without outset(1, 1) to ensure the normal scaling of image
     Drawing::Matrix matrix;
     auto sx = dstRect_.GetWidth() / src_.GetWidth();
     auto sy = dstRect_.GetHeight() / src_.GetHeight();
@@ -569,6 +575,10 @@ void RSImage::CalcRepeatBounds(int& minX, int& maxX, int& minY, int& maxY)
     }
 }
 
+// when the canvas has perspective, dst_ will be made 1px outset to anti-alias.
+// and the 1-pixel outset causes additional scaling of the image when DrawImageRect.
+// use image shader(generate by GenerateImageShaderForDrawRect) to eliminate the additional scaling.
+// fill 1-pixel outset area according to Drawing::TileMode::CLAMP(set by image shader), not scaling image.
 void RSImage::DrawImageShaderRectOnCanvas(
     Drawing::Canvas& canvas, const std::shared_ptr<Drawing::ShaderEffect>& imageShader) const
 {
