@@ -88,7 +88,7 @@ public:
     // use in temporary scheme with background alpha
     void CheckPackageInConfigList(const std::vector<std::string>& pkgs);
     void SetDisableSafeVoteValue(bool disableSafeVote) { disableSafeVote_ = disableSafeVote; }
-    std::string RecordUIFwkDirtyNodeName(const std::string& appName, const std::string& uiFwkDirtyNodeName);
+    std::string RecordUIFwkDirtyNodeName(const std::string& appName, const std::string& uiFwkDirtyNodeName) const;
     void SetAppStrategyConfig(
         const std::string& pkgName, const std::vector<std::pair<std::string, std::string>>& newConfig);
     void UpdateAppStrategyConfigCache();
