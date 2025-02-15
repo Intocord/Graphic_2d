@@ -17,7 +17,7 @@
 
 #include <hilog/log.h>
 namespace OHOS {
-#if (defined(__aarch64__) || defined(__x86_64__))
+#if (defined(__aarch64__) || defined(__x86_64__) || defined(__loongarch_lp64))
 #define WPUBI64  "%{public}ld"
 #define WPUB_SIZE "%{public}lu"
 #define WPUBU64  "%{public}lu"

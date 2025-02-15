@@ -19,7 +19,7 @@
 #include <hilog/log.h>
 
 namespace OHOS {
-#if (defined(__aarch64__) || defined(__x86_64__))
+#if (defined(__aarch64__) || defined(__x86_64__) || defined(__loongarch_lp64))
 #define BPUBI64  "%{public}ld"
 #define BPUB_SIZE "%{public}lu"
 #define BPUBU64  "%{public}lu"

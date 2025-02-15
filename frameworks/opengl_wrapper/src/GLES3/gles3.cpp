@@ -25,7 +25,7 @@ using GetGlHookTableKeyFunc = pthread_key_t(*)();
 template<typename Func = void*>
 Func GetEglApi(const char* procname)
 {
-#if (defined(__aarch64__) || defined(__x86_64__))
+#if (defined(__aarch64__) || defined(__x86_64__) || defined(__loongarch_lp64))
     static const char* libEGL = "/system/lib64/libEGL.so";
 #else
     static const char* libEGL = "/system/lib/platformsdk/libEGL.so";

@@ -25,7 +25,7 @@ using namespace testing::ext;
 namespace OHOS {
 namespace Rosen {
 namespace {
-#if (defined(__aarch64__) || defined(__x86_64__))
+    #if (defined(__aarch64__) || defined(__x86_64__) || defined(__loongarch_lp64))
 const std::string GRAPHICS_EFFECT_EXT_LIB_PATH = "/system/lib64/libgraphics_effect_ext.z.so";
 #else
 const std::string GRAPHICS_EFFECT_EXT_LIB_PATH = "/system/lib/libgraphics_effect_ext.z.so";
