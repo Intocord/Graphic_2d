@@ -676,20 +676,22 @@ HWTEST_F(HgmMultiAppStrategyTest, CheckPackageInConfigList, Function | SmallTest
  */
 HWTEST_F(HgmMultiAppStrategyTest, RecordUIFwkDirtyNodeName, Function | SmallTest | Level1)
 {
+    uint32_t index = 0;
+    const uint32_t firstOne = 1;
     std::vector<std::string> pkgs = {"com.app10", "com.app15", "com.app20", "com.app25",
         "com.app30", "com.app35", "com.app40", "com.app45"};
     std::vector<std::string> uiFwkDirtyNodeName = {"AceAnimato", "Other_SF", "oh_flutter_", "oh_rn_",
         "AceAnimato_1", "Other_SF_1", "oh_flutter_1", "oh_rn_1"};
-    auto str = multiAppStrategy_->RecordUIFwkDirtyNodeName(pkgs[0], uiFwkDirtyNodeName[0]);
+    auto str = multiAppStrategy_->RecordUIFwkDirtyNodeName(pkgs[index], uiFwkDirtyNodeName[index]);
     ASSERT_TRUE(str.empty());
-    for (int32_t i=1; i < pkgs.size(); i++) {
-        str = multiAppStrategy_->RecordUIFwkDirtyNodeName(pkgs[i], uiFwkDirtyNodeName[0]);
+    for (index=firstOne; index < pkgs.size(); index++) {
+        str = multiAppStrategy_->RecordUIFwkDirtyNodeName(pkgs[i], uiFwkDirtyNodeName[index]);
     }
     ASSERT_TRUE(!str.empty());
-    str = multiAppStrategy_->RecordUIFwkDirtyNodeName(pkgs[0], uiFwkDirtyNodeName[0]);
+    str = multiAppStrategy_->RecordUIFwkDirtyNodeName(pkgs[index], uiFwkDirtyNodeName[index]);
     ASSERT_TRUE(str.empty());
-    for (int32_t i=1; i < pkgs.size(); i++) {
-        str = multiAppStrategy_->RecordUIFwkDirtyNodeName(pkgs[0], uiFwkDirtyNodeName[i]);
+    for (index=firstOne; index < pkgs.size(); index++) {
+        str = multiAppStrategy_->RecordUIFwkDirtyNodeName(pkgs[index], uiFwkDirtyNodeName[i]);
     }
     ASSERT_TRUE(!str.empty());
 }
