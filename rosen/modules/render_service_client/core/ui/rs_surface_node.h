@@ -189,6 +189,8 @@ private:
     void CreateRenderNodeForTextureExportSwitch() override;
     void SetIsTextureExportNode(bool isTextureExportNode);
     std::pair<std::string, std::string> SplitSurfaceNodeName(std::string surfaceNodeName);
+    sptr<Surface> CreateSurface(const RSSurfaceRenderNodeConfig& config);
+
     std::shared_ptr<RSSurface> surface_;
     sptr<IConsumerSurface> consumerSurface_;
     std::string name_;

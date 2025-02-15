@@ -16,17 +16,18 @@
 #define RENDER_SERVICE_PIPELINE_RS_SURFACE_NODE_TRANSACTION_CALLBACK_H
 
 #include <ibuffer_consumer_listener.h>
+#include <memory> // 包含 std::weak_ptr 的定义
 #include "pipeline/rs_surface_render_node.h"
 #include "platform/common/rs_log.h"
-
-#include "rs_render_service.h"
+#include "ui/rs_node.h"
 #include "transaction/rs_render_service_client.h"
+#include "rs_surface_node.h"
 
 namespace OHOS {
 namespace Rosen {
 class RSSurfaceNodeTransactionCallback : public RSTransactionCallback {
 public:
-    RSSurfaceNodeTransactionCallback(std::weak_ptr<RSSurfaceNode> surfaceNode);
+    RSSurfaceNodeTransactionCallback(std::weak_ptr<RSSurfaceNode>& surfaceNode);
     ~RSSurfaceNodeTransactionCallback() override;
     int32_t OnCompleted(const OnCompletedRet& ret) override;
     int32_t GoBackground() override;

@@ -39,6 +39,7 @@
 #ifndef ROSEN_CROSS_PLATFORM
 #include "surface_utils.h"
 #endif
+#include "rs_surface_node_transaction_callback.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -555,14 +556,16 @@ sptr<Surface> RSSurfaceNode::CreateSurface(const RSSurfaceRenderNodeConfig& conf
         return nullptr;
     }
 
-    const std::string& surfaceName = consumerSurface->GetName();
     auto defaultUsage = consumerSurface->GetDefaultUsage();
     GSError ret = consumerSurface->SetDefaultUsage(defaultUsage | BUFFER_USAGE_MEM_DMA | BUFFER_USAGE_HW_COMPOSER);
-    listener_ = new RSSurfaceNodeConsumerListener(wptr<RSSurfaceNode>(this));
+
+    std::weak_ptr<RSSurfaceNode> weakThis = std::static_pointer_cast<RSSurfaceNode>(shared_from_this());
+    auto listener = new RSSurfaceNodeConsumerListener(weakThis);
+    listener_ = sptr<IBufferConsumerListener>(listener);
     ret = consumerSurface->RegisterConsumerListener(listener_);
     if (ret != SURFACE_ERROR_OK) {
         RS_LOGE("RSSurfaceNode::CreateSurface Register Consumer Listener fail");
-        return false;
+        return nullptr;
     }
     sptr<IBufferProducer> producer = consumerSurface->GetProducer();
     sptr<Surface> producerSurface = Surface::CreateSurfaceAsProducer(producer);
@@ -573,7 +576,11 @@ bool RSSurfaceNode::CreateNodeAndTransactionManager(const RSSurfaceRenderNodeCon
 {
     if (surfaceId == 0) {
         auto producerSurface = CreateSurface(config);
-        transactionCallback_ = new RSSurfaceNodeTransactionCallback(wptr<RSSurfaceNodeTransactionCallback>(this));
+        if (producerSurface == nullptr) {
+            return false;
+        }
+        std::weak_ptr<RSSurfaceNode> weakThis = std::static_pointer_cast<RSSurfaceNode>(shared_from_this());
+        transactionCallback_ = std::make_shared<RSSurfaceNodeTransactionCallback>(weakThis);
         std::static_pointer_cast<RSRenderServiceClient>(RSIRenderClient::CreateRenderServiceClient())->
         CreateNodeAndTransactionManager(config, producerSurface->GetUniqueId(), producerSurface->GetQueueSize(), transactionCallback_);
         surface_ = std::static_pointer_cast<RSRenderServiceClient>(

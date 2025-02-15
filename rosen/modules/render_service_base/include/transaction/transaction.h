@@ -65,14 +65,15 @@ public:
     GSError WriteToMessageParcel(MessageParcel& parcel);
     static sptr<Transaction> ReadFromMessageParcel(MessageParcel& parcel);
 private:
+    static GSError ReadSurfaceBufferImpl(MessageParcel &parcel, uint32_t &sequence, sptr<SurfaceBuffer> &buffer,
+    std::function<int(MessageParcel &parcel, std::function<int(Parcel &)>readFdDefaultFunc)> readSafeFdFunc = nullptr);
+    GSError WriteSurfaceBufferImpl(MessageParcel &parcel, uint32_t sequence, const sptr<SurfaceBuffer> &buffer);
+
     sptr<SurfaceBuffer> buffer_ = nullptr;
     uint32_t bufferSeqNum_ = 0;
     sptr<SyncFence> fence_ = nullptr;
     std::vector<Rect> damages_;
     int64_t uiTimestamp_ = 0;
-    GSError ReadSurfaceBufferImpl(MessageParcel &parcel, uint32_t &sequence, sptr<SurfaceBuffer> &buffer,
-    std::function<int(MessageParcel &parcel, std::function<int(Parcel &)>readFdDefaultFunc)> readSafeFdFunc = nullptr);
-    GSError WriteSurfaceBufferImpl(MessageParcel &parcel, uint32_t sequence, const sptr<SurfaceBuffer> &buffer);
 };
 
 class RSB_EXPORT RSTransactionManager : public RefBase {
@@ -85,10 +86,10 @@ public:
     sptr<Transaction> DequeueTransaction();
     GSError DequeueTransaction(sptr<SurfaceBuffer>& buffer, sptr<SyncFence>& fence,
                                            int64_t &timestamp, std::vector<Rect> &damages);
-    sptr<Transaction> FindTransaction(int32_t bufferSeqNum);
+    sptr<Transaction> FindTransaction(uint32_t bufferSeqNum);
     void ClearTransactionQueue();
-    void RemoveTransaction(int32_t bufferSeqNum);
-    int32_t OnCompleted(int32_t bufferSeqNum);
+    void RemoveTransaction(uint32_t bufferSeqNum);
+    int32_t OnCompleted(uint32_t bufferSeqNum);
     int32_t OnCompleted(sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& releaseFence);
     int32_t OnCompleted(sptr<Transaction>& transaction, const sptr<SyncFence>& releaseFence);
     uint32_t GetTransactionQueueSize();
@@ -99,7 +100,7 @@ public:
     GSError AcquireLastTransaction(sptr<Transaction>& transaction, float matrix[BUFFER_MATRIX_SIZE],
                                    uint32_t matrixSize, bool isUseNewMatrix);
     GSError ReleaseLastTransaction(sptr<Transaction> transaction);
-    GSError ReleaseLastTransaction(uint32_t sequence);
+    GSError ReleaseLastTransaction(uint32_t bufferSeqNum);
     OHSurfaceSource GetSurfaceSourceType()
     {
         // TODO
@@ -137,6 +138,11 @@ public:
         return 0;
     }
 private:
+    int32_t OnCompleted(uint32_t bufferSeqNum, const sptr<SyncFence>& releaseFence);
+    void GetLastTransactionLocked(sptr<SurfaceBuffer>& buffer, float matrix[BUFFER_MATRIX_SIZE],
+                                                uint32_t matrixSize, bool isUseNewMatrix);
+    sptr<Transaction> DequeueTransactionLocked();
+
     std::mutex mutex_;
     int64_t uniqueId_ = 0;
     std::string name_ = "";
@@ -147,10 +153,8 @@ private:
     sptr<Transaction> acquireLastTransaction_ = nullptr;
     sptr<Transaction> lastTransaction_ = nullptr;
 
-    void GetLastTransactionLocked(const sptr<SurfaceBuffer>& buffer, float matrix[BUFFER_MATRIX_SIZE],
-                                                uint32_t matrixSize, bool isUseNewMatrix);
-    sptr<Transaction> DequeueTransactionLocked();
-    int32_t OnCompleted(int32_t bufferSeqNum, const sptr<SyncFence>& releaseFence);
+    
+
 };
 } // namespace Rosen
 } // namespace OHOS

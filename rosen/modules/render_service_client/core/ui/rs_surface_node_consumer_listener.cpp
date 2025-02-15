@@ -13,13 +13,11 @@
  * limitations under the License.
  */
 
-#include "pipeline/rs_render_service_listener.h"
+#include "rs_surface_node_consumer_listener.h"
 
 #include "platform/common/rs_log.h"
-#include "pipeline/rs_main_thread.h"
 #include "frame_report.h"
 #include "sync_fence.h"
-#include "pipeline/rs_uni_render_thread.h"
 #include "rs_trace.h"
 #include "cstdint"
 
@@ -28,13 +26,13 @@ namespace Rosen {
 
 RSSurfaceNodeConsumerListener::~RSSurfaceNodeConsumerListener() {}
 
-RSSurfaceNodeConsumerListener::RSSurfaceNodeConsumerListener(std::weak_ptr<RSSurfaceNode> surfaceNode)
+RSSurfaceNodeConsumerListener::RSSurfaceNodeConsumerListener(std::weak_ptr<RSSurfaceNode>& surfaceNode)
     : surfaceNode_(surfaceNode)
 {}
 
 void RSSurfaceNodeConsumerListener::OnBufferAvailable()
 {
-    auto node = surfaceRenderNode_.lock();
+    auto node = surfaceNode_.lock();
     IConsumerSurface::AcquireBufferReturnValue returnValue;
     int32_t ret = node->GetConsumerSurface()->AcquireBuffer(returnValue, INT64_MAX, true);
     if (ret != GSERROR_OK || returnValue.buffer == nullptr) {
@@ -49,28 +47,29 @@ void RSSurfaceNodeConsumerListener::OnBufferAvailable()
 
 void RSSurfaceNodeConsumerListener::OnTunnelHandleChange()
 {
-    auto node = surfaceRenderNode_.lock();
+    auto node = surfaceNode_.lock();
     std::static_pointer_cast<RSRenderServiceClient>(
             RSIRenderClient::CreateRenderServiceClient())->OnTunnelHandleChange(node->GetId());
 }
 
-void RSSurfaceNodeConsumerListener::OnCleanCache()
+void RSSurfaceNodeConsumerListener::OnCleanCache(uint32_t *bufSeqNum)
 {
-    auto node = surfaceRenderNode_.lock();
+    (void) bufSeqNum;
+    auto node = surfaceNode_.lock();
     std::static_pointer_cast<RSRenderServiceClient>(
             RSIRenderClient::CreateRenderServiceClient())->OnCleanCache(node->GetId());
 }
 
 void RSSurfaceNodeConsumerListener::OnGoBackground()
 {
-    auto node = surfaceRenderNode_.lock();
+    auto node = surfaceNode_.lock();
     std::static_pointer_cast<RSRenderServiceClient>(
             RSIRenderClient::CreateRenderServiceClient())->OnGoBackground(node->GetId());
 }
 
 void RSSurfaceNodeConsumerListener::OnTransformChange()
 {
-    auto node = surfaceRenderNode_.lock();
+    auto node = surfaceNode_.lock();
     std::static_pointer_cast<RSRenderServiceClient>(
             RSIRenderClient::CreateRenderServiceClient())->OnTransformChange(node->GetId());
 }

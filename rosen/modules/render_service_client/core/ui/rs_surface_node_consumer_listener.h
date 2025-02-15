@@ -19,16 +19,18 @@
 #include "pipeline/rs_surface_render_node.h"
 #include "platform/common/rs_log.h"
 #include "surface.h"
+#include <memory> // 包含 std::weak_ptr 的定义
+#include "rs_surface_node.h"
 
 namespace OHOS {
 namespace Rosen {
 class RSSurfaceNodeConsumerListener : public IBufferConsumerListener {
 public:
-    RSSurfaceNodeConsumerListener(std::weak_ptr<RSSurfaceNode> surfaceNode);
+    RSSurfaceNodeConsumerListener(std::weak_ptr<RSSurfaceNode>& surfaceNode);
     ~RSSurfaceNodeConsumerListener() override;
     void OnBufferAvailable() override;
     void OnTunnelHandleChange() override;
-    void OnCleanCache() override;
+    void OnCleanCache(uint32_t *bufSeqNum = nullptr) override;
     void OnGoBackground() override;
     void OnTransformChange() override;
 private:
