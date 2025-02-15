@@ -378,7 +378,7 @@ std::tuple<std::string, pid_t, int32_t> HgmMultiAppStrategy::AnalyzePkgParam(con
 }
 
 std::string HgmMultiAppStrategy::RecordUIFwkDirtyNodeName(const std::string& appName,
-    const std::string& uiFwkDirtyNodeName)
+    const std::string& uiFwkDirtyNodeName) const
 {
     static constexpr uint32_t index = 0;
     static constexpr uint32_t appNameLength = 32;
