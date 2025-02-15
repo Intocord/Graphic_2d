@@ -1735,7 +1735,6 @@ void HgmFrameRateManager::ProcessVoteLog(const VoteInfo& curVoteInfo, bool isSki
 bool HgmFrameRateManager::UpdateUIFrameworkDirtyNodes(
     std::vector<std::weak_ptr<RSRenderNode>>& uiFwkDirtyNodes, uint64_t timestamp)
 {
-    HGM_LOGI("UpdateUIFrameworkDirtyNodes Successed!");
     timestamp_ = timestamp;
     if (!voterTouchEffective_ || voterGamesEffective_) {
         surfaceData_.clear();
@@ -1770,20 +1769,15 @@ bool HgmFrameRateManager::UpdateUIFrameworkDirtyNodes(
                 HGM_LOGI("CheckPidValid Successed!");
                 std::string hiviewDFXSendNodeNames = "";
                 auto foregroundPidApp = multiAppStrategy_.GetForegroundPidApp();
-                auto it = foregroundPidApp.find(pid);
-                if (it != foregroundPidApp.end()) {
-                    const std::string& appName = it->second.second;
-                    if (!appName.empty()) {
-                        hiviewDFXSendNodeNames = multiAppStrategy_.RecordUIFwkDirtyNodeName(appName,
-                            uiFwkDirtyNodeName);
-                    } else {
-                        HGM_LOGI("AppName Not Found In ForegroundApp");
-                    }
+                const std::string& appName = foregroundPidApp[pid].second;
+                if (!appName.empty()) {
+                    hiviewDFXSendNodeNames = multiAppStrategy_.RecordUIFwkDirtyNodeName(appName,
+                        uiFwkDirtyNodeName);
                 } else {
-                    HGM_LOGI("Pid Not Found In ForegroundApp");
+                    HGM_LOGI("ForegroundAppMap's AppName is nullptr");
                 }
-                HGM_LOGI("HiviewDFXSendNodeNames :%{public}s", hiviewDFXSendNodeNames.c_str());
                 if (!hiviewDFXSendNodeNames.empty()) {
+                    HGM_LOGI("HiviewDFXSendNodeNames :%{public}s", hiviewDFXSendNodeNames.c_str());
                     HgmTaskHandleThread::Instance().PostTask([this, hiviewDFXSendNodeNames, timestamp] () {
                         HiSysEventWrite(OHOS::HiviewDFX::HiSysEvent::Domain::GRAPHIC, "HGM_VOTER_INFO",
                             OHOS::HiviewDFX::HiSysEvent::EventType::STATISTIC, "MSG", hiviewDFXSendNodeNames);
