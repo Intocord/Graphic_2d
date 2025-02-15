@@ -29,9 +29,9 @@ void DeleteVkImage(void* context)
     }
 }
 
-bool GetNativeBufferFormatProperties(RsVulkanContext& vkContext, VkDevice device, OH_NativeBuffer* nativeBuffer,
-                                     VkNativeBufferFormatPropertiesOHOS* nbFormatProps,
-                                     VkNativeBufferPropertiesOHOS* nbProps)
+bool GetNativeBufferFormatPropertiesInner(RsVulkanInterface& vkInterface, VkDevice device,
+                                    OH_NativeBuffer* nativeBuffer, VkNativeBufferFormatPropertiesOHOS* nbFormatProps,
+                                    VkNativeBufferPropertiesOHOS* nbProps)
 {
     nbFormatProps->sType = VK_STRUCTURE_TYPE_NATIVE_BUFFER_FORMAT_PROPERTIES_OHOS;
     nbFormatProps->pNext = nullptr;
@@ -39,7 +39,7 @@ bool GetNativeBufferFormatProperties(RsVulkanContext& vkContext, VkDevice device
     nbProps->sType = VK_STRUCTURE_TYPE_NATIVE_BUFFER_PROPERTIES_OHOS;
     nbProps->pNext = nbFormatProps;
 
-    VkResult err = vkContext.GetRsVulkanInterface().vkGetNativeBufferPropertiesOHOS(device, nativeBuffer, nbProps);
+    VkResult err = vkInterface.vkGetNativeBufferPropertiesOHOS(device, nativeBuffer, nbProps);
     if (VK_SUCCESS != err) {
         ROSEN_LOGE("NativeBufferUtils: vkGetNativeBufferPropertiesOHOS Failed ! %{public}d", err);
         return false;
@@ -47,7 +47,23 @@ bool GetNativeBufferFormatProperties(RsVulkanContext& vkContext, VkDevice device
     return true;
 }
 
-bool CreateVkImage(RsVulkanContext& vkContext, VkImage* image,
+ bool GetNativeBufferFormatProperties(RsVulkanContext& vkContext, VkDevice device,
+                                    OH_NativeBuffer* nativeBuffer, VkNativeBufferFormatPropertiesOHOS* nbFormatProps,
+                                    VkNativeBufferPropertiesOHOS* nbProps)
+{
+    GetNativeBufferFormatPropertiesInner(vkContext.GetRsVulkanInterface()
+        device, nativeBuffer, nbFormatProps, nbProps);
+}
+
+bool GetNativeBufferFormatProperties(RsVulkanContextClient& vkContext, VkDevice device,
+    OH_NativeBuffer* nativeBuffer, const VkNativeBufferFormatPropertiesOHOS& nbFormatProps,
+    VkNativeBufferPropertiesOHOS* nbProps)
+{
+    return GetNativeBufferFormatPropertiesInner(vkContext.GetRsVulkanInterface(),
+        device, nativeBuffer, nbFormatProps, nbProps);
+}
+
+bool CreateVkImageInner(RsVulkanInterface& vkInterface, VkImage* image,
     const VkNativeBufferFormatPropertiesOHOS& nbFormatProps, const VkExtent3D& imageSize,
     VkImageUsageFlags usageFlags = 0, bool isProtected = false)
 {
@@ -95,7 +111,7 @@ bool CreateVkImage(RsVulkanContext& vkContext, VkImage* image,
         return false;
     }
 
-    VkResult err = vkContext.GetRsVulkanInterface().vkCreateImage(vkContext.GetDevice(),
+    VkResult err = vkInterface.vkCreateImage(vkContext.GetDevice(),
         &imageCreateInfo, nullptr, image);
     if (err != VK_SUCCESS) {
         ROSEN_LOGE("NativeBufferUtils: vkCreateImage failed");
@@ -104,13 +120,28 @@ bool CreateVkImage(RsVulkanContext& vkContext, VkImage* image,
     return true;
 }
 
-bool AllocateDeviceMemory(RsVulkanContext& vkContext, VkDeviceMemory* memory, VkImage& image,
+bool CreateVkImage(RsVulkanContext& vkContext , VkImage* image,
+    const VkNativeBufferFormatPropertiesOHOS& nbFormatProps, const VkExtent3D& imageSize,
+    VkImageUsageFlags usageFlags = 0, bool isProtected = false)
+{
+    return CreateVkImageInner(vkContext.GetRsVulkanInterface() ,image,
+    nbFormatProps, imageSize, usageFlags, isProtected);
+}
+
+bool CreateVkImage(RsVulkanContextClient& vkContext , VkImage* image,
+    const VkNativeBufferFormatPropertiesOHOS& nbFormatProps, const VkExtent3D& imageSize,
+    VkImageUsageFlags usageFlags = 0, bool isProtected = false)
+{
+    return CreateVkImageInner(vkContext.GetRsVulkanInterface() ,image,
+        nbFormatProps, imageSize, usageFlags, isProtected);
+}
+
+bool AllocateDeviceMemoryInner(RsVulkanInterface& vkInterface, VkDeviceMemory* memory, VkImage& image,
     OH_NativeBuffer* nativeBuffer, VkNativeBufferPropertiesOHOS& nbProps, bool isProtected)
 {
     VkPhysicalDeviceMemoryProperties2 physicalDeviceMemProps;
     physicalDeviceMemProps.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MEMORY_PROPERTIES_2;
     physicalDeviceMemProps.pNext = nullptr;
-    auto& vkInterface = vkContext.GetRsVulkanInterface();
 
     uint32_t foundTypeIndex = 0;
     VkDevice device = vkInterface.GetDevice();
@@ -159,9 +190,22 @@ bool AllocateDeviceMemory(RsVulkanContext& vkContext, VkDeviceMemory* memory, Vk
     return true;
 }
 
-bool BindImageMemory(VkDevice device, RsVulkanContext& vkContext, VkImage& image, VkDeviceMemory& memory)
+bool AllocateDeviceMemory(RsVulkanContext& vkContext, VkDeviceMemory* memory, VkImage& image,
+    OH_NativeBuffer* nativeBuffer, VkNativeBufferPropertiesOHOS& nbProps, bool isProtected)
 {
-    auto& vkInterface = vkContext.GetRsVulkanInterface();
+    return AllocateDeviceMemoryInner(vkContext.GetRsVulkanInterface(),
+        memory, image, nativeBuffer, nbProps, isProtected);
+}
+
+bool AllocateDeviceMemory(RsVulkanContextClient& vkContext, VkDeviceMemory* memory, VkImage& image,
+    OH_NativeBuffer* nativeBuffer, VkNativeBufferPropertiesOHOS& nbProps, bool isProtected)
+{
+    return AllocateDeviceMemoryInner(vkContext.GetRsVulkanInterface(),
+        memory, image, nativeBuffer, nbProps, isProtected);
+}
+
+bool BindImageMemoryInner(VkDevice device, RsVulkanInterface& vkInterface, VkImage& image, VkDeviceMemory& memory)
+{
     VkBindImageMemoryInfo bindImageInfo;
     bindImageInfo.sType = VK_STRUCTURE_TYPE_BIND_IMAGE_MEMORY_INFO;
     bindImageInfo.pNext = nullptr;
@@ -179,45 +223,21 @@ bool BindImageMemory(VkDevice device, RsVulkanContext& vkContext, VkImage& image
     return true;
 }
 
-bool MakeFromNativeWindowBuffer(std::shared_ptr<Drawing::GPUContext> skContext, NativeWindowBuffer* nativeWindowBuffer,
-    NativeSurfaceInfo& nativeSurface, int width, int height, bool isProtected)
+bool BindImageMemory(VkDevice device, RsVulkanContext& vkContext, VkImage& image, VkDeviceMemory& memory)
 {
-    OH_NativeBuffer* nativeBuffer = OH_NativeBufferFromNativeWindowBuffer(nativeWindowBuffer);
-    if (nativeBuffer == nullptr) {
-        ROSEN_LOGE("MakeFromNativeWindowBuffer: OH_NativeBufferFromNativeWindowBuffer failed");
-        return false;
-    }
+    return BindImageMemoryInner(device, vkContext.GetRsVulkanInterface(), image, memory);
+}
 
-    auto& vkContext = RsVulkanContext::GetSingleton();
+bool BindImageMemory(VkDevice device, RsVulkanContextClient& vkContext, VkImage& image, VkDeviceMemory& memory)
+{
+    return BindImageMemoryInner(device, vkContext.GetRsVulkanInterface(), image, memory);
+}
 
-    VkDevice device = vkContext.GetDevice();
-
-    VkNativeBufferFormatPropertiesOHOS nbFormatProps;
-    VkNativeBufferPropertiesOHOS nbProps;
-    if (!GetNativeBufferFormatProperties(vkContext, device, nativeBuffer, &nbFormatProps, &nbProps)) {
-        return false;
-    }
-
-    VkImageUsageFlags usageFlags = VK_IMAGE_USAGE_SAMPLED_BIT;
-    if (nbFormatProps.format != VK_FORMAT_UNDEFINED) {
-        usageFlags = usageFlags | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT
-            | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT;
-    }
-
-    VkImage image;
-    if (!CreateVkImage(vkContext, &image, nbFormatProps, {width, height, 1}, usageFlags, isProtected)) {
-        return false;
-    }
-
-    VkDeviceMemory memory;
-    if (!AllocateDeviceMemory(vkContext, &memory, image, nativeBuffer, nbProps, isProtected)) {
-        return false;
-    }
-
-    if (!BindImageMemory(device, vkContext, image, memory)) {
-        return false;
-    }
-
+void SetupNativeSurface(std::shared_ptr<Drawing::GPUContext> skContext,
+    NativeWindowBuffer* nativeWindowBuffer, NativeSurfaceInfo& nativeSurface,
+    int width, int height, bool isProtected, VkNativeBufferFormatPropertiesOHOS& nbFormatProps,
+    VkImage& image, VkDeviceMemory& memory, VkImageUsageFlags &usageFlags)
+{
     auto colorSpace = RenderContext::ConvertColorGamutToColorSpace(nativeSurface.graphicColorGamut);
     Drawing::TextureInfo texture_info;
     texture_info.SetWidth(width);
@@ -258,8 +278,103 @@ bool MakeFromNativeWindowBuffer(std::shared_ptr<Drawing::GPUContext> skContext, 
     }
     NativeObjectReference(nativeWindowBuffer);
     nativeSurface.nativeWindowBuffer = nativeWindowBuffer;
+}
+
+bool MakeFromNativeWindowBufferInnerServer(std::shared_ptr<Drawing::GPUContext> skContext, NativeWindowBuffer* nativeWindowBuffer,
+    NativeSurfaceInfo& nativeSurface, int width, int height, bool isProtected)
+{
+    OH_NativeBuffer* nativeBuffer = OH_NativeBufferFromNativeWindowBuffer(nativeWindowBuffer);
+    if (nativeBuffer == nullptr) {
+        ROSEN_LOGE("%s{public}s: OH_NativeBufferFromNativeWindowBuffer failed", __func__);
+        return false;
+    }
+
+    auto& vkContext = RsVulkanContext::GetSingleton();
+
+    VkDevice device = vkContext.GetDevice();
+
+    VkNativeBufferFormatPropertiesOHOS nbFormatProps;
+    VkNativeBufferPropertiesOHOS nbProps;
+    if (!GetNativeBufferFormatProperties(vkContext, device, nativeBuffer, &nbFormatProps, &nbProps)) {
+        return false;
+    }
+
+    VkImageUsageFlags usageFlags = VK_IMAGE_USAGE_SAMPLED_BIT;
+    if (nbFormatProps.format != VK_FORMAT_UNDEFINED) {
+        usageFlags = usageFlags | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT
+            | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT;
+    }
+
+    VkImage image;
+    if (!CreateVkImage(vkContext, &image, nbFormatProps, {width, height, 1}, usageFlags, isProtected)) {
+        return false;
+    }
+
+    VkDeviceMemory memory;
+    if (!AllocateDeviceMemory(vkContext, &memory, image, nativeBuffer, nbProps, isProtected)) {
+        return false;
+    }
+
+    if (!BindImageMemory(device, vkContext, image, memory)) {
+        return false;
+    }
+
+    SetupNativeSurface(skContext, nativeWindowBuffer, nativeSurface,
+        width, height, isProtected, nbFormatProps, image, memory, usageFlags);
 
     return true;
+}
+
+bool MakeFromNativeWindowBufferInnerClient(std::shared_ptr<Drawing::GPUContext> skContext, NativeWindowBuffer* nativeWindowBuffer,
+    NativeSurfaceInfo& nativeSurface, int width, int height, bool isProtected)
+{
+    OH_NativeBuffer* nativeBuffer = OH_NativeBufferFromNativeWindowBuffer(nativeWindowBuffer);
+    if (nativeBuffer == nullptr) {
+        ROSEN_LOGE("%s{public}s: OH_NativeBufferFromNativeWindowBuffer failed", __func__);
+        return false;
+    }
+
+    auto& vkContext = RsVulkanContextClient::GetSingleton();
+
+    VkDevice device = vkContext.GetDevice();
+
+    VkNativeBufferFormatPropertiesOHOS nbFormatProps;
+    VkNativeBufferPropertiesOHOS nbProps;
+    if (!GetNativeBufferFormatProperties(vkContext, device, nativeBuffer, &nbFormatProps, &nbProps)) {
+        return false;
+    }
+
+    VkImageUsageFlags usageFlags = VK_IMAGE_USAGE_SAMPLED_BIT;
+    if (nbFormatProps.format != VK_FORMAT_UNDEFINED) {
+        usageFlags = usageFlags | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT
+            | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT;
+    }
+
+    VkImage image;
+    if (!CreateVkImage(vkContext, &image, nbFormatProps, {width, height, 1}, usageFlags, isProtected)) {
+        return false;
+    }
+
+    VkDeviceMemory memory;
+    if (!AllocateDeviceMemory(vkContext, &memory, image, nativeBuffer, nbProps, isProtected)) {
+        return false;
+    }
+
+    if (!BindImageMemory(device, vkContext, image, memory)) {
+        return false;
+    }
+
+    SetupNativeSurface(skContext, nativeWindowBuffer, nativeSurface,
+        width, height, isProtected, nbFormatProps, image, memory, usageFlags);
+
+    return true;
+}
+
+bool MakeFromNativeWindowBuffer(std::shared_ptr<Drawing::GPUContext> skContext, NativeWindowBuffer* nativeWindowBuffer,
+    NativeSurfaceInfo& nativeSurface, int width, int height, bool isProtected)
+{
+    return MakeFromNativeWindowBufferInnerServer(skContext, nativeWindowBuffer,
+            nativeSurface, width, height, isProtected);
 }
 
 GrVkYcbcrConversionInfo GetYcbcrInfo(VkNativeBufferFormatPropertiesOHOS& nbFormatProps)
@@ -282,7 +397,46 @@ GrVkYcbcrConversionInfo GetYcbcrInfo(VkNativeBufferFormatPropertiesOHOS& nbForma
     return ycbcrInfo;
 }
 
-Drawing::BackendTexture MakeBackendTextureFromNativeBuffer(NativeWindowBuffer* nativeWindowBuffer,
+Drawing::BackendTexture MakeBackendTextureInner(int width, int height, bool isProtected,
+    VkImage* image, VkDeviceMemory& memory, VkImageUsageFlags usageFlags,
+    VkNativeBufferFormatPropertiesOHOS& nbFormatProps, VkNativeBufferPropertiesOHOS* nbProps)
+{
+    Drawing::BackendTexture backendTexture(true);
+    Drawing::TextureInfo textureInfo;
+    textureInfo.SetWidth(width);
+    textureInfo.SetHeight(height);
+
+    std::shared_ptr<Drawing::VKTextureInfo> imageInfo = std::make_shared<Drawing::VKTextureInfo>();
+    imageInfo->vkImage = image;
+    imageInfo->vkAlloc.memory = memory;
+    imageInfo->vkProtected = isProtected ? true : false;
+    imageInfo->vkAlloc.size = nbProps.allocationSize;
+    imageInfo->imageTiling = VK_IMAGE_TILING_OPTIMAL;
+    imageInfo->imageLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+    imageInfo->format = nbFormatProps.format;
+    imageInfo->imageUsageFlags = usageFlags;
+    imageInfo->levelCount = 1;
+    imageInfo->currentQueueFamily = VK_QUEUE_FAMILY_EXTERNAL;
+    imageInfo->ycbcrConversionInfo.format = nbFormatProps.format;
+    imageInfo->ycbcrConversionInfo.externalFormat = nbFormatProps.externalFormat;
+    imageInfo->ycbcrConversionInfo.ycbcrModel = nbFormatProps.suggestedYcbcrModel;
+    imageInfo->ycbcrConversionInfo.ycbcrRange = nbFormatProps.suggestedYcbcrRange;
+    imageInfo->ycbcrConversionInfo.xChromaOffset = nbFormatProps.suggestedXChromaOffset;
+    imageInfo->ycbcrConversionInfo.yChromaOffset = nbFormatProps.suggestedYChromaOffset;
+    imageInfo->ycbcrConversionInfo.chromaFilter = VK_FILTER_NEAREST;
+    imageInfo->ycbcrConversionInfo.forceExplicitReconstruction = VK_FALSE;
+    imageInfo->ycbcrConversionInfo.formatFeatures = nbFormatProps.formatFeatures;
+    if (VK_FORMAT_FEATURE_SAMPLED_IMAGE_YCBCR_CONVERSION_LINEAR_FILTER_BIT & nbFormatProps.formatFeatures) {
+        imageInfo->ycbcrConversionInfo.chromaFilter = VK_FILTER_LINEAR;
+    }
+    imageInfo->sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+
+    textureInfo.SetVKTextureInfo(imageInfo);
+    backendTexture.SetTextureInfo(textureInfo);
+    return backendTexture;
+}
+
+Drawing::BackendTexture MakeBackendTextureFromNativeBufferInnerServer(NativeWindowBuffer* nativeWindowBuffer,
     int width, int height, bool isProtected)
 {
     OH_NativeBuffer* nativeBuffer = OH_NativeBufferFromNativeWindowBuffer(nativeWindowBuffer);
@@ -319,39 +473,53 @@ Drawing::BackendTexture MakeBackendTextureFromNativeBuffer(NativeWindowBuffer* n
         return {};
     }
 
-    Drawing::BackendTexture backendTexture(true);
-    Drawing::TextureInfo textureInfo;
-    textureInfo.SetWidth(width);
-    textureInfo.SetHeight(height);
+    return MakeBackendTextureInner(width, height, isProtected, image, memory, usageFlags, nbFormatProps, nbProps);
+}
 
-    std::shared_ptr<Drawing::VKTextureInfo> imageInfo = std::make_shared<Drawing::VKTextureInfo>();
-    imageInfo->vkImage = image;
-    imageInfo->vkAlloc.memory = memory;
-    imageInfo->vkProtected = isProtected ? true : false;
-    imageInfo->vkAlloc.size = nbProps.allocationSize;
-    imageInfo->imageTiling = VK_IMAGE_TILING_OPTIMAL;
-    imageInfo->imageLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-    imageInfo->format = nbFormatProps.format;
-    imageInfo->imageUsageFlags = usageFlags;
-    imageInfo->levelCount = 1;
-    imageInfo->currentQueueFamily = VK_QUEUE_FAMILY_EXTERNAL;
-    imageInfo->ycbcrConversionInfo.format = nbFormatProps.format;
-    imageInfo->ycbcrConversionInfo.externalFormat = nbFormatProps.externalFormat;
-    imageInfo->ycbcrConversionInfo.ycbcrModel = nbFormatProps.suggestedYcbcrModel;
-    imageInfo->ycbcrConversionInfo.ycbcrRange = nbFormatProps.suggestedYcbcrRange;
-    imageInfo->ycbcrConversionInfo.xChromaOffset = nbFormatProps.suggestedXChromaOffset;
-    imageInfo->ycbcrConversionInfo.yChromaOffset = nbFormatProps.suggestedYChromaOffset;
-    imageInfo->ycbcrConversionInfo.chromaFilter = VK_FILTER_NEAREST;
-    imageInfo->ycbcrConversionInfo.forceExplicitReconstruction = VK_FALSE;
-    imageInfo->ycbcrConversionInfo.formatFeatures = nbFormatProps.formatFeatures;
-    if (VK_FORMAT_FEATURE_SAMPLED_IMAGE_YCBCR_CONVERSION_LINEAR_FILTER_BIT & nbFormatProps.formatFeatures) {
-        imageInfo->ycbcrConversionInfo.chromaFilter = VK_FILTER_LINEAR;
+Drawing::BackendTexture MakeBackendTextureFromNativeBufferInnerClient(NativeWindowBuffer* nativeWindowBuffer,
+    int width, int height, bool isProtected)
+{
+    OH_NativeBuffer* nativeBuffer = OH_NativeBufferFromNativeWindowBuffer(nativeWindowBuffer);
+    if (!nativeBuffer) {
+        ROSEN_LOGE("MakeBackendTextureFromNativeBuffer: OH_NativeBufferFromNativeWindowBuffer failed");
+        return {};
     }
-    imageInfo->sharingMode = VK_SHARING_MODE_EXCLUSIVE;
 
-    textureInfo.SetVKTextureInfo(imageInfo);
-    backendTexture.SetTextureInfo(textureInfo);
-    return backendTexture;
+    auto& vkContext = RsVulkanContextClient::GetSingleton();
+    VkDevice device = vkContext.GetDevice();
+
+    VkNativeBufferFormatPropertiesOHOS nbFormatProps;
+    VkNativeBufferPropertiesOHOS nbProps;
+    if (!GetNativeBufferFormatProperties(vkContext, device, nativeBuffer, &nbFormatProps, &nbProps)) {
+        return {};
+    }
+
+    VkImageUsageFlags usageFlags = VK_IMAGE_USAGE_SAMPLED_BIT;
+    if (nbFormatProps.format != VK_FORMAT_UNDEFINED) {
+        usageFlags = usageFlags | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+    }
+
+    VkImage image;
+    if (!CreateVkImage(vkContext, &image, nbFormatProps, {width, height, 1}, usageFlags, isProtected)) {
+        return {};
+    }
+
+    VkDeviceMemory memory;
+    if (!AllocateDeviceMemory(vkContext, &memory, image, nativeBuffer, nbProps, isProtected)) {
+        return {};
+    }
+
+    if (!BindImageMemory(device, vkContext, image, memory)) {
+        return {};
+    }
+
+    return MakeBackendTextureInner(width, height, isProtected, image, memory, usageFlags, nbFormatProps, nbProps);
+}
+
+Drawing::BackendTexture MakeBackendTextureFromNativeBuffer(NativeWindowBuffer* nativeWindowBuffer,
+    int width, int height, bool isProtected)
+{
+    return MakeBackendTextureFromNativeBufferInnerServer(nativeWindowBuffer, width, height, isProtected);
 }
 } // namespace NativeBufferUtils
 } // namespace OHOS::Rosen
