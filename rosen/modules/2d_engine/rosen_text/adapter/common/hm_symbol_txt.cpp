@@ -159,5 +159,25 @@ Drawing::DrawingCommonSubType HMSymbolTxt::GetCommonSubType() const
 {
     return commonSubType_;
 }
+
+size_t HMSymbolTxt::GetSymbolTxtId() const
+{
+    return symbolTxtId_;
+}
+ 
+void HMSymbolTxt::SetSymbolTxtId(const size_t symbolTxtId)
+{
+    symbolTxtId_ = symbolTxtId;
+}
+ 
+std::bitset<MAX_SYMBOLSTYLE_ATTR_COUNT> HMSymbolTxt::GetSymbolBitmap() const
+{
+    return symbolStyleBitmap_;
+}
+ 
+void HMSymbolTxt::SetSymbolBitmap(const std::bitset<MAX_SYMBOLSTYLE_ATTR_COUNT> &symbolStyleBitmap)
+{
+    symbolStyleBitmap_ = symbolStyleBitmap;
+}
 } // namespace Rosen
 } // namespace OHOS

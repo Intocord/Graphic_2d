@@ -16,6 +16,7 @@
 #ifndef ROSEN_TEXT_EXPORT_ROSEN_TEXT_TYPOGRAPHY_STYLE_H
 #define ROSEN_TEXT_EXPORT_ROSEN_TEXT_TYPOGRAPHY_STYLE_H
 
+#include <bitset>
 #include <string>
 #include <vector>
 
@@ -25,6 +26,41 @@
 
 namespace OHOS {
 namespace Rosen {
+constexpr size_t MAX_PARAGRAPH_STYLE_ATTR_COUNT = 32;
+
+enum ParagraphStyleAttribute {
+    // influence Shape
+    PARAGRAPH_FONTSIZE = 0,
+    PARAGRAPH_DIRECTION = 1,
+    PARAGRAPH_MAXLINES = 2,
+    PARAGRAPH_FONTWEIGHT = 3,
+    PARAGRAPH_FONTSTYLE = 4,
+    PARAGRAPH_FONTFAMILY = 5,
+    PARAGRAPH_HEIGHTSCALE = 6,
+    PARAGRAPH_HEIGHTONLY = 7,
+    PARAGRAPH_HALFLEADING = 8,
+
+    PARAGRAPH_USELINESTYLE = 9,
+    PARAGRAPH_LINESTYLEFONTWEIGHT = 10,
+    PARAGRAPH_LINESTYLEFONTWIDTH = 11,
+    PARAGRAPH_LINESTYLEFONTSTYLE = 12,
+    PARAGRAPH_LINESTYLEFONTFAMILY = 13,
+    PARAGRAPH_LINESTYLEFONTSIZE = 14,
+    PARAGRAPH_LINESTYLEHEIGHTSCALE = 15,
+    PARAGRAPH_LINESTYLEHEIGHTONLY = 16,
+    PARAGRAPH_LINESTYLEHALFLEADING = 17,
+    PARAGRAPH_LINESTYLEONLY = 18,
+
+    // influence LineBroken
+    PARAGRAPH_BREAKSTRAGY = 19,
+    PARAGRAPH_WORDBREAKTYPE = 20,
+    PARAGRAPH_ELLIPSIS = 21,
+    PARAGRAPH_ELLIPSISMODAL = 22,
+
+    // influence Format
+    PARAGRAPH_TEXTALIGN = 23,
+};
+
 struct TextTab {
     TextTab() = default;
     TextTab(TextAlign alignment, float location) : alignment(alignment), location(location) {};
@@ -124,6 +160,7 @@ struct TypographyStyle {
     TextHeightBehavior textHeightBehavior = TextHeightBehavior::ALL;
     bool hintingIsOn = false;
     TextTab tab;
+    std::bitset<MAX_PARAGRAPH_STYLE_ATTR_COUNT> paragraphStyleBitmap;
 };
 } // namespace Rosen
 } // namespace OHOS

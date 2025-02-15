@@ -23,81 +23,13 @@
 #include "modules/skparagraph/include/TextStyle.h"
 #include "txt/paragraph_style.h"
 #include "txt/text_bundle_config_parser.h"
+#include "skia_utils.h"
 #include "utils/text_log.h"
-
-namespace skt = skia::textlayout;
 
 namespace OHOS {
 namespace Rosen {
 namespace SPText {
 namespace {
-
-int ConvertToSkFontWeight(FontWeight fontWeight)
-{
-    constexpr int weightBase = 100;
-    return static_cast<int>(fontWeight) * weightBase + weightBase;
-}
-
-RSFontStyle::Slant ConvertToRSFontSlant(FontStyle fontStyle)
-{
-    RSFontStyle::Slant slant;
-    switch (fontStyle) {
-        case FontStyle::NORMAL: {
-            slant = RSFontStyle::Slant::UPRIGHT_SLANT;
-            break;
-        }
-        case FontStyle::ITALIC: {
-            slant = RSFontStyle::Slant::ITALIC_SLANT;
-            break;
-        }
-        case FontStyle::OBLIQUE: {
-            slant = RSFontStyle::Slant::OBLIQUE_SLANT;
-            break;
-        }
-        default: {
-            slant = RSFontStyle::Slant::UPRIGHT_SLANT;
-        }
-    }
-    return slant;
-}
-
-RSFontStyle MakeFontStyle(FontWeight fontWeight, FontWidth fontWidth, FontStyle fontStyle)
-{
-    auto weight = ConvertToSkFontWeight(fontWeight);
-    auto width = static_cast<RSFontStyle::Width>(fontWidth);
-    auto slant = ConvertToRSFontSlant(fontStyle);
-    return RSFontStyle(weight, width, slant);
-}
-
-void MakeFontArguments(skt::TextStyle& skStyle, const FontVariations& fontVariations)
-{
-    constexpr size_t axisLen = 4;
-
-    std::vector<SkFontArguments::VariationPosition::Coordinate> coordinates;
-    for (const auto& [axis, value] : fontVariations.GetAxisValues()) {
-        if (axis.length() == axisLen) {
-            coordinates.push_back({
-                SkSetFourByteTag(axis[0], axis[1], axis[2], axis[3]),
-                value,
-            });
-        }
-    }
-    SkFontArguments::VariationPosition position = { coordinates.data(), static_cast<int>(coordinates.size()) };
-
-    SkFontArguments arguments;
-    arguments.setVariationDesignPosition(position);
-    skStyle.setFontArguments(arguments);
-}
-
-skt::TextShadow MakeTextShadow(const TextShadow& txtShadow)
-{
-    skt::TextShadow shadow;
-    shadow.fOffset = txtShadow.offset;
-    shadow.fBlurSigma = txtShadow.blurSigma;
-    shadow.fColor = txtShadow.color;
-    return shadow;
-}
-
 const char* DefaultLocale()
 {
     static const char* LOCALE_ZH = "zh-Hans";
@@ -286,6 +218,7 @@ skt::TextStyle ParagraphBuilderImpl::ConvertTextStyleToSkStyle(const TextStyle& 
 
     skStyle.setLocale(SkString(txt.locale.empty() ? DefaultLocale() : txt.locale.c_str()));
     skStyle.setStyleId(txt.styleId);
+    skStyle.setTextStyleUid(txt.textStyleUid);
     skStyle.setBackgroundRect({ txt.backgroundRect.color, txt.backgroundRect.leftTopRadius,
         txt.backgroundRect.rightTopRadius, txt.backgroundRect.rightBottomRadius,
         txt.backgroundRect.leftBottomRadius });
@@ -329,6 +262,7 @@ void ParagraphBuilderImpl::CopyTextStylePaint(const TextStyle& txt, skia::textla
         paint.symbol.SetRepeatCount(txt.symbol.GetRepeatCount());
         paint.symbol.SetAnimationStart(txt.symbol.GetAnimationStart());
         paint.symbol.SetCommonSubType(txt.symbol.GetCommonSubType());
+        paint.symbol.SetSymbolTxtId(txt.symbol.GetSymbolTxtId());
         skStyle.setForegroundPaintID(AllocPaintID(paint));
     }
 }
