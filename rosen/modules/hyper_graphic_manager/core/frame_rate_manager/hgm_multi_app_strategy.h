@@ -16,6 +16,7 @@
 #ifndef HGM_MULTI_APP_STRATEGY_H
 #define HGM_MULTI_APP_STRATEGY_H
 
+#include <algorithm>
 #include <functional>
 #include <tuple>
 #include <unordered_map>
@@ -88,6 +89,9 @@ public:
     void CheckPackageInConfigList(const std::vector<std::string>& pkgs);
     void SetDisableSafeVoteValue(bool disableSafeVote) { disableSafeVote_ = disableSafeVote; }
     std::string RecordUIFwkDirtyNodeName(const std::string& appName, const std::string& uiFwkDirtyNodeName);
+    void SetAppStrategyConfig(
+        const std::string& pkgName, const std::vector<std::pair<std::string, std::string>>& newConfig);
+    void UpdateAppStrategyConfigCache();
 private:
     void UseStrategyNum();
     void FollowFocus();
@@ -98,6 +102,8 @@ private:
         PolicyConfigData::StrategyConfig& strategy, const std::string& pkgName, bool forceUpdate = false);
     void OnStrategyChange();
     std::string BuildHiviewDFXSendNodeNames() const;
+    void HandleAppBufferStrategy(const std::string& configName, const std::string& configValue,
+        PolicyConfigData::StrategyConfig& appStrategyConfig);
 
     std::vector<std::string> pkgs_;
     std::unordered_map<std::string, std::pair<pid_t, int32_t>> pidAppTypeMap_;
@@ -123,6 +129,11 @@ private:
     PolicyConfigData::StrategyConfigMap& strategyConfigMapCache_;
     bool disableSafeVote_ = false;
     std::unordered_map<std::string, std::unordered_set<std::string>> recordMap;
+
+    PolicyConfigData::StrategyConfigMap& appStrategyConfigMapCache_;
+    PolicyConfigData::StrategyConfigMap& appStrategyConfigMapPreCache_;
+    bool appStrategyConfigMapChanged_ = false;
+    std::vector<std::string>& appBufferListCache_;
 };
 } // namespace Rosen
 } // namespace OHOS
