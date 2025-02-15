@@ -144,7 +144,7 @@ HgmErrCode HgmMultiAppStrategyTest::GetTouchVoteInfo(VoteInfo& touchVoteInfo)
 }
 
 std::string HgmMultiAppStrategy::RecordUIFwkDirtyNodeName(const std::string& appName,
-    const std::string& uiFwkDirtyNodeName)
+    const std::string& uiFwkDirtyNodeName) const
 {
     static constexpr uint32_t index = 0;
     static constexpr uint32_t appNameLength = 32;
@@ -682,7 +682,7 @@ HWTEST_F(HgmMultiAppStrategyTest, RecordUIFwkDirtyNodeName, Function | SmallTest
         "com.app30", "com.app35", "com.app40", "com.app45"};
     std::vector<std::string> uiFwkDirtyNodeName = {"AceAnimato", "Other_SF", "oh_flutter_", "oh_rn_",
         "AceAnimato_1", "Other_SF_1", "oh_flutter_1", "oh_rn_1"};
-    auto str = multiAppStrategy_->RecordUIFwkDirtyNodeName(pkgs[index], uiFwkDirtyNodeName[index]);
+    std::string str = multiAppStrategy_->RecordUIFwkDirtyNodeName(pkgs[index], uiFwkDirtyNodeName[index]);
     ASSERT_TRUE(str.empty());
     for (index=firstOne; index < pkgs.size(); index++) {
         str = multiAppStrategy_->RecordUIFwkDirtyNodeName(pkgs[i], uiFwkDirtyNodeName[index]);
