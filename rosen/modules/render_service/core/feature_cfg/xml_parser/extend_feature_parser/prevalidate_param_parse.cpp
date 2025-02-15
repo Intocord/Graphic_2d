@@ -32,7 +32,7 @@ int32_t PrevalidateParamParse::ParseFeatureParam(FeatureParamMapType &featureMap
             continue;
         }
 
-        if (ParseHdrInternal(featureMap, *currNode) != PARSE_EXEC_SUCCESS) {
+        if (ParsePrevalidateInternal(featureMap, *currNode) != PARSE_EXEC_SUCCESS) {
             RS_LOGD("PrevalidateParamParse stop parsing, parse internal fail");
             return PARSE_INTERNAL_FAIL;
         }
@@ -41,13 +41,13 @@ int32_t PrevalidateParamParse::ParseFeatureParam(FeatureParamMapType &featureMap
     return PARSE_EXEC_SUCCESS;
 }
 
-int32_t PrevalidateParamParse::ParseHdrInternal(FeatureParamMapType &featureMap, xmlNode &node)
+int32_t PrevalidateParamParse::ParsePrevalidateInternal(FeatureParamMapType &featureMap, xmlNode &node)
 {
     xmlNode *currNode = &node;
 
     auto iter = featureMap.find(FEATURE_CONFIGS[PREVALIDATE]);
     if (iter != featureMap.end()) {
-        hdrParam_ = std::static_pointer_cast<PrevalidateParam>(iter->second);
+        prevalidateParam_ = std::static_pointer_cast<PrevalidateParam>(iter->second);
     } else {
         RS_LOGD("PrevalidateParamParse stop parsing, no initializing param map");
         return PARSE_NO_PARAM;
@@ -60,7 +60,7 @@ int32_t PrevalidateParamParse::ParseHdrInternal(FeatureParamMapType &featureMap,
     if (xmlParamType == PARSE_XML_FEATURE_SWITCH) {
         bool isEnabled = ParseFeatureSwitch(val);
         if (name == "PrevalidateEnabled") {
-            drmParam_->SetPrevalidateEnable(isEnabled);
+            prevalidateParam_->SetPrevalidateEnable(isEnabled);
             RS_LOGI("PrevalidateEnabled parse PrevalidateEnabled %{public}d", prevalidateParam_->IsPrevalidateEnable());
         }
     }

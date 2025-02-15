@@ -28,6 +28,7 @@ public:
     int32_t ParseFeatureParam(FeatureParamMapType &featureMap, xmlNode &node) override;
 
 private:
+    int32_t ParsePrevalidateInternal(FeatureParamMapType &featureMap, xmlNode &node);
     std::shared_ptr<PrevalidateParam> prevalidateParam_;
 };
 } // namespace OHOS::Rosen
