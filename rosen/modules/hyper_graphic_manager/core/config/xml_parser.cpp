@@ -698,7 +698,7 @@ void XMLParser::ParseRestartPageUrl(xmlNode &node, PolicyConfigData::PageUrlConf
 {
     xmlNode *currNode = &node;
     if (currNode->xmlChildrenNode == nullptr) {
-        HGM_LOGD("XMLParser stop parsing RestartPageUrl, no children nodes");
+        HGM_LOGE("XMLParser stop parsing RestartPageUrl, no children nodes");
     }
 
     currNode = currNode->xmlChildrenNode;
