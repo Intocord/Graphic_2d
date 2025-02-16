@@ -1790,7 +1790,7 @@ void HgmFrameRateManager::VoterPageUrl(bool isAdd)
 {
     if (isAdd && !hasPageUrlVoter_) {
         HGM_LOGI("add page_url voter");
-        DeliverRefreshRateVote({"VOTER_PAGE_URL", 90, 90}, ADD_VOTE);
+        DeliverRefreshRateVote({"VOTER_PAGE_URL", voterPageUrlFps_, voterPageUrlFps_}, ADD_VOTE);
         hasPageUrlVoter_ = true;
     } else if (!isAdd && hasPageUrlVoter_) {
         HGM_LOGI("remove page_url voter");
@@ -1846,6 +1846,7 @@ bool HgmFrameRateManager::PageContains(const std::vector<PolicyConfigData::PageU
 {
     for (int i = 0; i < (int)pageUrl.size(); i++) {
         if (pageUrl[i].name == name) {
+            voterPageUrlFps_ = pageUrl[i].fps;
             return true;
         }
     }

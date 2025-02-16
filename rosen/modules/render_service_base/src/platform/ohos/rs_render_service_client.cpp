@@ -1926,13 +1926,13 @@ void RSRenderServiceClient::NotifyPageName(const std::string &packageName,
 
 std::vector<std::string> RSRenderServiceClient::GetPageNameList()
 {
-    std::vector<std::string> pageNameList = GetPageNameList();
+    std::vector<std::string> pageNameList;
     auto renderService = RSRenderServiceConnectHub::GetRenderService();
     if (renderService == nullptr) {
         ROSEN_LOGE("RSRenderServiceClient::GetPageNameList renderService == nullptr!");
         return pageNameList;
     } else {
-        renderService->GetPageNameList();
+        pageNameList = renderService->GetPageNameList();
     }
     return pageNameList;
 }

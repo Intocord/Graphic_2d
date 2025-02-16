@@ -157,6 +157,8 @@ int32_t XMLParser::ParseSubSequentParams(xmlNode &node, std::string &paraName)
         setResult = ParseSimplex(node, mParsedData_->sourceTuningConfig_);
     } else if (paraName == "rs_solid_color_layer_config") {
         setResult = ParseSimplex(node, mParsedData_->solidLayerConfig_);
+    }  else if (name == "app_page_url_config") {
+        setResult = ParsePageUrlConfig(node);
     } else {
         setResult = EXEC_SUCCESS;
     }
@@ -368,8 +370,6 @@ int32_t XMLParser::ParseSubScreenConfig(xmlNode &node, PolicyConfigData::ScreenS
         setResult = ParseSimplex(*thresholdNode, screenSetting.uiPowerConfig);
     } else if (name == "component_power_config") {
         setResult = ParsePowerStrategy(*thresholdNode, screenSetting.componentPowerConfig);
-    } else if (name == "app_page_url_config") {
-        setResult = ParsePageUrlConfig(node);
     } else {
         setResult = EXEC_SUCCESS;
     }

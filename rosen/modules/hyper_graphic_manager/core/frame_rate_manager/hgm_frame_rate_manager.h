@@ -356,6 +356,7 @@ private:
     bool isEnterPage_ = false;
     std::string voterPackageName_ = "";
     bool hasPageUrlVoter_ = false;
+    int32_t voterPageUrlFps_ = 90;
 };
 } // namespace Rosen
 } // namespace OHOS

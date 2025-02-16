@@ -4305,7 +4305,7 @@ void RSRenderServiceConnectionProxy::NotifyPageName(const std::string &packageNa
     option.SetFlags(MessageOption::TF_ASYNC);
     if (data.WriteString(packageName) && data.WriteString(pageName) && data.WriteBool(isEnter)) {
         uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_PAGE_NAME);
-        int32_t err = Remote()->SendRequest(code, data, reply, option);
+        int32_t err = SendRequest(code, data, reply, option);
         if (err != NO_ERROR) {
             ROSEN_LOGE("RSRenderServiceConnectionProxy::NotifyPageName: Send Request err.");
             return;
@@ -4325,14 +4325,14 @@ std::vector<std::string> RSRenderServiceConnectionProxy::GetPageNameList()
     }
     option.SetFlags(MessageOption::TF_SYNC);
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_PAGE_NAME_LIST);
-    int32_t err = Remote()->SendRequest(code, data, reply, option);
+    int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::GetPageNameList: Send Request err.");
         return pageNameList;
     }
-    uint32_t pageNameListSize = reply.ReadInt32();
+    int32_t pageNameListSize = reply.ReadInt32();
     while (pageNameListSize--) {
-        pageNameList.emplace_back(reply.ReadString())
+        pageNameList.emplace_back(reply.ReadString());
     }
     return pageNameList;
 }

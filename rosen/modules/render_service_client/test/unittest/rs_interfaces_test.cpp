@@ -2211,6 +2211,18 @@ HWTEST_F(RSInterfacesTest, SetScreenSecurityMask_003, Function | SmallTest | Lev
 }
 
 /*
+ * @tc.name: NotifyScreenSwitched
+ * @tc.desc: Test NotifyScreenSwitched.
+ * @tc.type: FUNC
+ * @tc.require: issueIBH4PQ
+ */
+HWTEST_F(RSInterfacesTest, NotifyScreenSwitched, Function | SmallTest | Level2)
+{
+    ASSERT_NE(rsInterfaces, nullptr);
+    rsInterfaces->NotifyScreenSwitched();
+}
+
+/*
  * @tc.name: NotifyPageName
  * @tc.desc: Test NotifyPageName
  * @tc.type: FUNC
@@ -2222,18 +2234,6 @@ HWTEST_F(RSInterfacesTest, NotifyPageName, Function | SmallTest | Level2)
     rsInterfaces->NotifyPageName("LiteApp.LiteAppUIPage", true);
     rsInterfaces->NotifyPageName("LiteApp.LiteAppUIPage", false);
     ASSERT_NE(rsInterfaces, nullptr);
-}
-
-/*
- * @tc.name: NotifyScreenSwitched
- * @tc.desc: Test NotifyScreenSwitched.
- * @tc.type: FUNC
- * @tc.require: issueIBH4PQ
- */
-HWTEST_F(RSInterfacesTest, NotifyScreenSwitched, Function | SmallTest | Level2)
-{
-    ASSERT_NE(rsInterfaces, nullptr);
-    rsInterfaces->NotifyScreenSwitched();
 }
 } // namespace Rosen
 } // namespace OHOS
