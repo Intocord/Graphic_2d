@@ -272,6 +272,8 @@ public:
     std::unique_ptr<std::unordered_map<ScreenId, int32_t>> GetModesToApply();
     void SetActiveScreenId(ScreenId id);
     std::shared_ptr<HgmFrameRateManager> GetFrameRateMgr() { return hgmFrameRateMgr_; };
+    void NotifyPageName(const std::string &packageName, const std::string &pageName, bool isEnter);
+    std::vector<std::string> GetPageNameList();
 
     // for LTPO
     void SetLtpoConfig();

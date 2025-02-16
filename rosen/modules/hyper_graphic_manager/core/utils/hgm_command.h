@@ -135,6 +135,18 @@ public:
     // <"translate", DynamicSetting>
     using DynamicSettingMap = std::unordered_map<std::string, DynamicSetting>;
 
+    struct PageUrl {
+        std::string name = "";
+        int32_t fps;
+    };
+    struct PageUrlConfig {
+        std::string packageName = "";
+        std::vector<PageUrl> pageUrlList;
+        std::vector<std::string> homePageNameList;
+        std::vector<std::string> restPageNameList;
+    };
+    std::vector<PageUrlConfig> pageUrlConfig_;
+
     struct ScreenSetting {
         std::string strategy;
         // <"switch", "1">

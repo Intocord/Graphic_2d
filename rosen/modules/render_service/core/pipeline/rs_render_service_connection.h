@@ -363,6 +363,9 @@ private:
 
     void SetWindowContainer(NodeId nodeId, bool value) override;
 
+    void NotifyPageName(const std::string &packageName, const std::string &pageName, bool isEnter);
+    std::vector<std::string> GetPageNameList();
+
 #ifdef RS_ENABLE_OVERLAY_DISPLAY
     int32_t SetOverlayDisplayMode(int32_t mode) override;
 #endif
