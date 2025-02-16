@@ -1788,14 +1788,14 @@ void HgmFrameRateManager::HandleAppStrategyConfigEvent(pid_t pid, const std::str
 
 void HgmFrameRateManager::VoterPageUrl(bool isAdd)
 {
-    if (isAdd && !hasPageUrlVoter) {
+    if (isAdd && !hasPageUrlVoter_) {
         HGM_LOGI("add page_url voter");
         DeliverRefreshRateVote({"VOTER_PAGE_URL", 90, 90}, ADD_VOTE);
-        hasPageUrlVoter = true;
-    } else if (!isAdd && hasPageUrlVoter) {
+        hasPageUrlVoter_ = true;
+    } else if (!isAdd && hasPageUrlVoter_) {
         HGM_LOGI("remove page_url voter");
         DeliverRefreshRateVote({"VOTER_PAGE_URL"}, REMOVE_VOTE);
-        hasPageUrlVoter = false;
+        hasPageUrlVoter_ = false;
     }
 }
 
@@ -1815,7 +1815,7 @@ void HgmFrameRateManager::ProcessVoterPageUrl()
         } else {
             curPackageName = packages.front();
         }
-        if (voterPackageName != curPackageName) {
+        if (voterPackageName_ != curPackageName) {
             VoterPageUrl(false);
             return;
         }
@@ -1824,7 +1824,7 @@ void HgmFrameRateManager::ProcessVoterPageUrl()
         return;
     }
 
-    if (isEnterPackage && isEnterPage) {
+    if (isEnterPackage_ && isEnterPage_) {
         VoterPageUrl(true);
     } else {
         VoterPageUrl(false);
@@ -1859,18 +1859,18 @@ void HgmFrameRateManager::NotifyPageName(const std::string &packageName, const s
         std::vector<std::string> homePageNameList = pageUrlConfig->homePageNameList;
         std::vector<std::string> restPageNameList = pageUrlConfig->restPageNameList;
         if (PageContains(pageUrlConfig->pageUrlList, pageName)) {
-            isEnterPage = isEnter;
+            isEnterPage_ = isEnter;
         } else if (std::find(homePageNameList.begin(), homePageNameList.end(), pageName) != homePageNameList.end()) {
-            isEnterPackage = isEnter;
-            voterPackageName = isEnter ? packageName : "";
+            isEnterPackage_ = isEnter;
+            voterPackageName_ = isEnter ? packageName : "";
         } else if (std::find(restPageNameList.begin(), restPageNameList.end(), pageName) != restPageNameList.end()) {
-            isEnterPage = false;
+            isEnterPage_ = false;
         }
     } else {
-        isEnterPackage = false;
+        isEnterPackage_ = false;
     }
-    HGM_LOGI("NotifyPageName pageName = %{public}s isEnter = %{public}d isEnterPackage = %{public}d" \
-        "isEnterPage = %{public}d", pageName.c_str(), isEnter, isEnterPackage, isEnterPage);
+    HGM_LOGI("NotifyPageName pageName = %{public}s isEnter = %{public}d isEnterPackage_ = %{public}d" \
+        "isEnterPage_ = %{public}d", pageName.c_str(), isEnter, isEnterPackage_, isEnterPage_);
     ProcessVoterPageUrl();
 }
 
