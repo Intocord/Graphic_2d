@@ -368,6 +368,8 @@ int32_t XMLParser::ParseSubScreenConfig(xmlNode &node, PolicyConfigData::ScreenS
         setResult = ParseSimplex(*thresholdNode, screenSetting.uiPowerConfig);
     } else if (name == "component_power_config") {
         setResult = ParsePowerStrategy(*thresholdNode, screenSetting.componentPowerConfig);
+    } else if (name == "app_page_url_config") {
+        setResult = ParsePageUrlConfig(node);
     } else {
         setResult = EXEC_SUCCESS;
     }
@@ -650,6 +652,104 @@ std::vector<uint32_t> XMLParser::StringToVector(const std::string &str, const st
         vec.emplace_back(std::stoi(s));
     }
     return vec;
+}
+
+int32_t XMLParser::ParsePageUrl(xmlNode &node, PolicyConfigData::PageUrlConfig *pageUrlConfig)
+{
+    xmlNode *currNode = &node;
+    if (currNode->xmlChildrenNode == nullptr) {
+        HGM_LOGD("XMLParser stop parsing screenConfig, no children nodes");
+        return HGM_ERROR;
+    }
+
+    currNode = currNode->xmlChildrenNode;
+    for (; currNode; currNode = currNode->next) {
+        if (currNode->type != XML_ELEMENT_NODE) {
+            continue;
+        }
+        auto fps = ExtractPropertyValue("fps", *currNode);
+        if (!IsNumber(fps)) {
+            return;
+        }
+        PolicyConfigData::PageUrl pageUrl;
+        pageUrl.name = ExtractPropertyValue("name", *currNode);
+        pageUrl.fps = std::stoi(fps);
+        pageUrlConfig->pageUrlList.push_back(pageUrl);
+    }
+}
+
+int32_t XMLParser::ParseHomePageUrl(xmlNode &node, PolicyConfigData::PageUrlConfig *pageUrlConfig)
+{
+    xmlNode *currNode = &node;
+    if (currNode->xmlChildrenNode == nullptr) {
+        HGM_LOGD("XMLParser stop parsing screenConfig, no children nodes");
+        return HGM_ERROR;
+    }
+
+    currNode = currNode->xmlChildrenNode;
+    for (; currNode; currNode = currNode->next) {
+        if (currNode->type != XML_ELEMENT_NODE) {
+            continue;
+        }
+        auto name = ExtractPropertyValue("name", *currNode);
+        pageUrlConfig->homePageNameList.push_back(name);
+    }
+}
+
+int32_t XMLParser::ParseRestartPageUrl(xmlNode &node, PolicyConfigData::PageUrlConfig *pageUrlConfig)
+{
+    xmlNode *currNode = &node;
+    if (currNode->xmlChildrenNode == nullptr) {
+        HGM_LOGD("XMLParser stop parsing screenConfig, no children nodes");
+        return HGM_ERROR;
+    }
+
+    currNode = currNode->xmlChildrenNode;
+    for (; currNode; currNode = currNode->next) {
+        if (currNode->type != XML_ELEMENT_NODE) {
+            continue;
+        }
+        auto name = ExtractPropertyValue("name", *currNode);
+        pageUrlConfig->restPageNameList.push_back(name);
+    }
+}
+
+int32_t XMLParser::ParsePageUrlConfig(xmlNode &node)
+{
+    HGM_LOGD("XMLParser parsing PageUrlConfig");
+    xmlNode *currNode = &node;
+    if (currNode->xmlChildrenNode == nullptr) {
+        HGM_LOGD("XMLParser stop parsing screenConfig, no children nodes");
+        return HGM_ERROR;
+    }
+
+    currNode = currNode->xmlChildrenNode;
+    for (; currNode; currNode = currNode->next) {
+        if (currNode->type != XML_ELEMENT_NODE) {
+            continue;
+        }
+        if (currNode->xmlChildrenNode == nullptr) {
+            HGM_LOGD("XMLParser stop parsing screenConfig, no children nodes");
+            return HGM_ERROR;
+        }
+        PolicyConfigData::PageUrlConfig pageUrlConfig;
+        xmlNode *childNode = currNode->xmlChildrenNode;
+        for (; childNode; childNode = childNode->next) {
+            if (childNode->type != XML_ELEMENT_NODE) {
+                continue;
+            }
+            auto name = ExtractPropertyValue("name", *childNode);
+            if (name == "page_url_config") {
+                ParsePageUrl(*childNode, &pageUrlConfig);
+            } else if (name == "home_page_url_config") {
+                ParseHomePageUrl(*childNode, &pageUrlConfig);
+            } else if (name == "restart_page_url_config") {
+                ParseRestartPageUrl(*childNode, &pageUrlConfig);
+            }
+        }
+        pageUrlConfig.packageName = ExtractPropertyValue("name", *currNode);
+        mParsedData_->pageUrlConfig_.push_back(pageUrlConfig);
+    }
 }
 
 } // namespace OHOS::Rosen
