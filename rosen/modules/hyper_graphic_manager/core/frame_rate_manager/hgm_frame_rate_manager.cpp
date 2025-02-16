@@ -1790,7 +1790,7 @@ void HgmFrameRateManager::VoterPageUrl(bool isAdd)
 {
     if (isAdd && !hasPageUrlVoter) {
         HGM_LOGI("add page_url voter");
-        DeliverRefreshRateVote({"VOTER_PAGE_URL", 90, 90, ADD_VOTE};
+        DeliverRefreshRateVote({"VOTER_PAGE_URL", 90, 90}, ADD_VOTE);
         hasPageUrlVoter = true;
     } else if (!isAdd && hasPageUrlVoter) {
         HGM_LOGI("remove page_url voter");
@@ -1801,7 +1801,7 @@ void HgmFrameRateManager::VoterPageUrl(bool isAdd)
 
 void HgmFrameRateManager::ProcessVoterPageUrl()
 {
-    auto configData = hgmCore.GetPolicyConfigData();
+    auto configData = HgmCore::Instance().GetPolicyConfigData();
     if (configData->pageUrlConfig_.empty()) {
         return;
     }
@@ -1823,7 +1823,7 @@ void HgmFrameRateManager::ProcessVoterPageUrl()
         VoterPageUrl(false);
         return;
     }
-    
+
     if (isEnterPackage && isEnterPage) {
         VoterPageUrl(true);
     } else {
@@ -1833,7 +1833,7 @@ void HgmFrameRateManager::ProcessVoterPageUrl()
 
 PolicyConfigData::PageUrlConfig* HgmFrameRateManager::GetPageUrlInfo(const std::string &packageName)
 {
-    auto configData = hgmCore.GetPolicyConfigData();
+    auto configData = HgmCore::Instance().GetPolicyConfigData();
     for (int i = 0; i < (int)configData->pageUrlConfig_.size(); i++) {
         if (configData->pageUrlConfig_[i].packageName == packageName) {
             return &configData->pageUrlConfig_[i];
@@ -1842,7 +1842,7 @@ PolicyConfigData::PageUrlConfig* HgmFrameRateManager::GetPageUrlInfo(const std::
     return nullptr;
 }
 
-bool HgmFrameRateManager::pageContains(const std::vector<PolicyConfigData::PageUrl> &pageUrl, const std::string &name)
+bool HgmFrameRateManager::PageContains(const std::vector<PolicyConfigData::PageUrl> &pageUrl, const std::string &name)
 {
     for (int i = 0; i < (int)pageUrl.size(); i++) {
         if (pageUrl[i].name == name) {
@@ -1858,10 +1858,10 @@ void HgmFrameRateManager::NotifyPageName(const std::string &packageName, const s
     if (pageUrlConfig) {
         std::vector<std::string> homePageNameList = pageUrlConfig->homePageNameList;
         std::vector<std::string> restPageNameList = pageUrlConfig->restPageNameList;
-        if (pageContains(pageUrlConfig->pageUrlList, pageName)) {
+        if (PageContains(pageUrlConfig->pageUrlList, pageName)) {
             isEnterPage = isEnter;
         } else if (std::find(homePageNameList.begin(), homePageNameList.end(), pageName) != homePageNameList.end()) {
-            isEnterPackage = true;
+            isEnterPackage = isEnter;
             voterPackageName = isEnter ? packageName : "";
         } else if (std::find(restPageNameList.begin(), restPageNameList.end(), pageName) != restPageNameList.end()) {
             isEnterPage = false;
@@ -1877,21 +1877,21 @@ void HgmFrameRateManager::NotifyPageName(const std::string &packageName, const s
 std::vector<std::string> HgmFrameRateManager::GetPageNameList()
 {
     std::vector<std::string> pageNameList;
-    auto configData = hgmCore.GetPolicyConfigData();
+    auto configData = HgmCore::Instance().GetPolicyConfigData();
     for (int i = 0; i < (int)configData->pageUrlConfig_.size(); i++) {
-        PolicyConfigData::PageUrlConfig* pageUrlConfig = configData->pageUrlConfig_[i];
-        if (PolicyConfigData.pageUrlList.empty() || PolicyConfigData.homePageNameList.empty() ||
-            PolicyConfigData.restPageNameList.empty()) {
+        PolicyConfigData::PageUrlConfig pageUrlConfig = configData->pageUrlConfig_[i];
+        if (pageUrlConfig.pageUrlList.empty() || pageUrlConfig.homePageNameList.empty() ||
+            pageUrlConfig.restPageNameList.empty()) {
             return pageNameList;
         }
         int j;
-        for (j = 0; j < (int)PolicyConfigData.pageUrlList.size(); j++) {
+        for (j = 0; j < (int)pageUrlConfig.pageUrlList.size(); j++) {
             pageNameList.push_back(pageUrlConfig.pageUrlList[j].name);
         }
-        for (j = 0; j < (int)PolicyConfigData.homePageNameList.size(); j++) {
+        for (j = 0; j < (int)pageUrlConfig.homePageNameList.size(); j++) {
             pageNameList.push_back(pageUrlConfig.homePageNameList[j]);
         }
-        for (j = 0; j < (int)PolicyConfigData.restPageNameList.size(); j++) {
+        for (j = 0; j < (int)pageUrlConfig.restPageNameList.size(); j++) {
             pageNameList.push_back(pageUrlConfig.restPageNameList[j]);
         }
     }
