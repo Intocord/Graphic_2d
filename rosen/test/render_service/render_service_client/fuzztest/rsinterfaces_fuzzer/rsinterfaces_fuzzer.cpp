@@ -216,6 +216,9 @@ bool RSPhysicalScreenFuzzTest(const uint8_t* data, size_t size)
     VirtualScreenStatus screenStatus = VirtualScreenStatus::VIRTUAL_SCREEN_PLAY;
     rsInterfaces.SetVirtualScreenStatus(static_cast<ScreenId>(id), static_cast<VirtualScreenStatus>(screenStatus));
 
+    rsInterfaces->NotifyPageName("LiteApp.LiteAppUIPage", true);
+    rsInterfaces->NotifyPageName("LiteApp.LiteAppUIPage", false);
+
     std::string nodeIdStr = GetData<std::string>();
     bool isTop = GetData<bool>();
     rsInterfaces.SetLayerTop(nodeIdStr, isTop);

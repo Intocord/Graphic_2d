@@ -2211,6 +2211,20 @@ HWTEST_F(RSInterfacesTest, SetScreenSecurityMask_003, Function | SmallTest | Lev
 }
 
 /*
+ * @tc.name: NotifyPageName
+ * @tc.desc: Test NotifyPageName
+ * @tc.type: FUNC
+ * @tc.require: issueIBCH1W
+ */
+HWTEST_F(RSInterfacesTest, NotifyPageName, Function | SmallTest | Level2)
+{
+    ASSERT_NE(rsInterfaces, nullptr);
+    rsInterfaces->NotifyPageName("LiteApp.LiteAppUIPage", true);
+    rsInterfaces->NotifyPageName("LiteApp.LiteAppUIPage", false);
+    ASSERT_NE(rsInterfaces, nullptr);
+}
+
+/*
  * @tc.name: NotifyScreenSwitched
  * @tc.desc: Test NotifyScreenSwitched.
  * @tc.type: FUNC
