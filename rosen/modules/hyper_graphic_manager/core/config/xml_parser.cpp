@@ -654,11 +654,11 @@ std::vector<uint32_t> XMLParser::StringToVector(const std::string &str, const st
     return vec;
 }
 
-int32_t XMLParser::ParsePageUrl(xmlNode &node, PolicyConfigData::PageUrlConfig *pageUrlConfig)
+void XMLParser::ParsePageUrl(xmlNode &node, PolicyConfigData::PageUrlConfig *pageUrlConfig)
 {
     xmlNode *currNode = &node;
     if (currNode->xmlChildrenNode == nullptr) {
-        HGM_LOGD("XMLParser stop parsing PageUrl, no children nodes");
+        HGM_LOGE("XMLParser stop parsing PageUrl, no children nodes");
     }
 
     currNode = currNode->xmlChildrenNode;
@@ -677,11 +677,11 @@ int32_t XMLParser::ParsePageUrl(xmlNode &node, PolicyConfigData::PageUrlConfig *
     }
 }
 
-int32_t XMLParser::ParseHomePageUrl(xmlNode &node, PolicyConfigData::PageUrlConfig *pageUrlConfig)
+void XMLParser::ParseHomePageUrl(xmlNode &node, PolicyConfigData::PageUrlConfig *pageUrlConfig)
 {
     xmlNode *currNode = &node;
     if (currNode->xmlChildrenNode == nullptr) {
-        HGM_LOGD("XMLParser stop parsing HomePageUrl, no children nodes");
+        HGM_LOGE("XMLParser stop parsing HomePageUrl, no children nodes");
     }
 
     currNode = currNode->xmlChildrenNode;
