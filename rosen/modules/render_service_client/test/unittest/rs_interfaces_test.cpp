@@ -2231,8 +2231,8 @@ HWTEST_F(RSInterfacesTest, NotifyScreenSwitched, Function | SmallTest | Level2)
 HWTEST_F(RSInterfacesTest, NotifyPageName, Function | SmallTest | Level2)
 {
     ASSERT_NE(rsInterfaces, nullptr);
-    rsInterfaces->NotifyPageName("LiteApp.LiteAppUIPage", true);
-    rsInterfaces->NotifyPageName("LiteApp.LiteAppUIPage", false);
+    rsInterfaces->NotifyPageName("com.tencent.wechat", "LiteApp.LiteAppUIPage", true);
+    rsInterfaces->NotifyPageName("com.tencent.wechat", "LiteApp.LiteAppUIPage", false);
     ASSERT_NE(rsInterfaces, nullptr);
 }
 } // namespace Rosen
