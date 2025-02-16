@@ -65,6 +65,7 @@ namespace {
         "VOTER_GAMES",
         "VOTER_ANCO",
 
+        "VOTER_PAGE_URL",
         "VOTER_PACKAGES",
         "VOTER_LTPO",
         "VOTER_TOUCH",
@@ -431,6 +432,7 @@ void HgmFrameRateManager::UniProcessDataForLtpo(uint64_t timestamp,
         voterLtpoTimer_.Stop();
     }
 
+    ProcessVoterPageUrl();
     UpdateGuaranteedPlanVote(timestamp);
     idleDetector_.ResetAceAnimatorExpectedFrameRate();
     // changeGenerator only once in a single vsync period
@@ -1782,6 +1784,118 @@ void HgmFrameRateManager::HandleAppStrategyConfigEvent(pid_t pid, const std::str
         cleanPidCallback_[pid].insert(CleanPidCallbackType::APP_STRATEGY_CONFIG_EVENT);
     }
     multiAppStrategy_.SetAppStrategyConfig(pkgName, newConfig);
+}
+
+void HgmFrameRateManager::VoterPageUrl(bool isAdd)
+{
+    if (isAdd && !hasPageUrlVoter) {
+        HGM_LOGI("add page_url voter");
+        DeliverRefreshRateVote({"VOTER_PAGE_URL", 90, 90, ADD_VOTE};
+        hasPageUrlVoter = true;
+    } else if (!isAdd && hasPageUrlVoter) {
+        HGM_LOGI("remove page_url voter");
+        DeliverRefreshRateVote({"VOTER_PAGE_URL"}, REMOVE_VOTE);
+        hasPageUrlVoter = false;
+    }
+}
+
+void HgmFrameRateManager::ProcessVoterPageUrl()
+{
+    auto configData = hgmCore.GetPolicyConfigData();
+    if (configData->pageUrlConfig_.empty()) {
+        return;
+    }
+    std::string curPackageName = "";
+    auto packages = multiAppStrategy_.GetPackages();
+    if (packages.size() == 1) {
+        const auto& package = packages.front();
+        const auto& pos = package.find(":");
+        if (pos != package.npos) {
+            curPackageName = package.substr(0, pos);
+        } else {
+            curPackageName = packages.front();
+        }
+        if (voterPackageName != curPackageName) {
+            VoterPageUrl(false);
+            return;
+        }
+    } else {
+        VoterPageUrl(false);
+        return;
+    }
+    
+    if (isEnterPackage && isEnterPage) {
+        VoterPageUrl(true);
+    } else {
+        VoterPageUrl(false);
+    }
+}
+
+PolicyConfigData::PageUrlConfig* HgmFrameRateManager::GetPageUrlInfo(const std::string &packageName)
+{
+    auto configData = hgmCore.GetPolicyConfigData();
+    for (int i = 0; i < (int)configData->pageUrlConfig_.size(); i++) {
+        if (configData->pageUrlConfig_[i].packageName == packageName) {
+            return &configData->pageUrlConfig_[i];
+        }
+    }
+    return nullptr;
+}
+
+bool HgmFrameRateManager::pageContains(const std::vector<PolicyConfigData::PageUrl> &pageUrl, const std::string &name)
+{
+    for (int i = 0; i < (int)pageUrl.size(); i++) {
+        if (pageUrl[i].name == name) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void HgmFrameRateManager::NotifyPageName(const std::string &packageName, const std::string &pageName, bool isEnter)
+{
+    PolicyConfigData::PageUrlConfig* pageUrlConfig = GetPageUrlInfo(packageName);
+    if (pageUrlConfig) {
+        std::vector<std::string> homePageNameList = pageUrlConfig->homePageNameList;
+        std::vector<std::string> restPageNameList = pageUrlConfig->restPageNameList;
+        if (pageContains(pageUrlConfig->pageUrlList, pageName)) {
+            isEnterPage = isEnter;
+        } else if (std::find(homePageNameList.begin(), homePageNameList.end(), pageName) != homePageNameList.end()) {
+            isEnterPackage = true;
+            voterPackageName = isEnter ? packageName : "";
+        } else if (std::find(restPageNameList.begin(), restPageNameList.end(), pageName) != restPageNameList.end()) {
+            isEnterPage = false;
+        }
+    } else {
+        isEnterPackage = false;
+    }
+    HGM_LOGI("NotifyPageName pageName = %{public}s isEnter = %{public}d isEnterPackage = %{public}d" \
+        "isEnterPage = %{public}d", pageName.c_str(), isEnter, isEnterPackage, isEnterPage);
+    ProcessVoterPageUrl();
+}
+
+std::vector<std::string> HgmFrameRateManager::GetPageNameList()
+{
+    std::vector<std::string> pageNameList;
+    auto configData = hgmCore.GetPolicyConfigData();
+    for (int i = 0; i < (int)configData->pageUrlConfig_.size(); i++) {
+        PolicyConfigData::PageUrlConfig* pageUrlConfig = configData->pageUrlConfig_[i];
+        if (PolicyConfigData.pageUrlList.empty() || PolicyConfigData.homePageNameList.empty() ||
+            PolicyConfigData.restPageNameList.empty()) {
+            return pageNameList;
+        }
+        int j;
+        for (j = 0; j < (int)PolicyConfigData.pageUrlList.size(); j++) {
+            pageNameList.push_back(pageUrlConfig.pageUrlList[j].name);
+        }
+        for (j = 0; j < (int)PolicyConfigData.homePageNameList.size(); j++) {
+            pageNameList.push_back(pageUrlConfig.homePageNameList[j]);
+        }
+        for (j = 0; j < (int)PolicyConfigData.restPageNameList.size(); j++) {
+            pageNameList.push_back(pageUrlConfig.restPageNameList[j]);
+        }
+    }
+    return pageNameList;
 }
 } // namespace Rosen
 } // namespace OHOS

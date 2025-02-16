@@ -70,6 +70,10 @@ private:
     void ParseBufferStrategyList(xmlNode &node, PolicyConfigData::StrategyConfig &strategy);
     int32_t ParseSubSequentParams(xmlNode &node, std::string &paraName);
     void ParseAppBufferList(xmlNode &node);
+    int32_t ParsePageUrlConfig(xmlNode &node);
+    void ParseRestartPageUrl(xmlNode &node, PolicyConfigData::PageUrlConfig *pageUrlConfig);
+    void ParseHomePageUrl(xmlNode &node, PolicyConfigData::PageUrlConfig *pageUrlConfig);
+    void ParsePageUrl(xmlNode &node, PolicyConfigData::PageUrlConfig *pageUrlConfig);
     xmlDoc *xmlDocument_ = nullptr;
     std::unique_ptr<PolicyConfigData> mParsedData_ = nullptr;
 };
