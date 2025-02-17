@@ -2707,6 +2707,28 @@ void RSRenderServiceConnection::SetWindowContainer(NodeId nodeId, bool value)
     mainThread_->PostTask(task);
 }
 
+void RSRenderServiceConnection::NotifyPageName(const std::string &packageName,
+    const std::string &pageName, bool isEnter)
+{
+    auto frameRateMgr = HgmCore::Instance().GetFrameRateMgr();
+    if (frameRateMgr != nullptr) {
+        RS_LOGW("RSRenderServiceConnection::NotifyPageName: frameRateMgr is nullptr.");
+        return;
+    }
+    frameRateMgr->.NotifyPageName(packageName, pageName, isEnter);
+}
+
+std::vector<std::string> RSRenderServiceConnection::GetPageNameList()
+{
+    std::vector<std::string> pageNameList;
+    auto frameRateMgr = HgmCore::Instance().GetFrameRateMgr();
+    if (frameRateMgr != nullptr) {
+        RS_LOGW("RSRenderServiceConnection::NotifyPageName: frameRateMgr is nullptr.");
+        return pageNameList;
+    }
+    return frameRateMgr->GetPageNameList();
+}
+
 #ifdef RS_ENABLE_OVERLAY_DISPLAY
 int32_t RSRenderServiceConnection::SetOverlayDisplayMode(int32_t mode)
 {
