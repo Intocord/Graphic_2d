@@ -19,7 +19,6 @@
 #include <filesystem>
 #include <numeric>
 
-#include "foundation/graphic/graphic_2d/utils/log/rs_trace.h"
 #include "rs_profiler_archive.h"
 #include "rs_profiler_cache.h"
 #include "rs_profiler_capture_recorder.h"
@@ -32,7 +31,9 @@
 #include "rs_profiler_packet.h"
 #include "rs_profiler_settings.h"
 #include "rs_profiler_telemetry.h"
+#include "rs_profiler_test_tree.h"
 
+#include "common/rs_common_def.h"
 #include "params/rs_display_render_params.h"
 #include "pipeline/main_thread/rs_main_thread.h"
 #include "pipeline/rs_render_node_gc.h"
@@ -801,17 +802,21 @@ bool RSProfiler::IsLoadSaveFirstScreenInProgress()
 
 void RSProfiler::HiddenSpaceTurnOn()
 {
+    HRPIDN("RSProfiler::HiddenSpaceTurnOn Apply HiddenSpaceTurnOn");
     if (!g_childOfDisplayNodes.empty()) {
         HiddenSpaceTurnOff();
     }
 
     const auto& rootRenderNode = g_context->GetGlobalRootRenderNode();
     if (rootRenderNode == nullptr) {
-        RS_LOGE("RSProfiler::HiddenSpaceTurnOn rootRenderNode is nullptr");
+        HRPE("RSProfiler::HiddenSpaceTurnOn rootRenderNode is nullptr");
         return;
     }
-    auto& children = *rootRenderNode->GetChildren();
+    const auto& children = *rootRenderNode->GetChildren();
+    HRPIDN("RSProfiler::HiddenSpaceTurnOn root ptr is %{public}p", rootRenderNode.get());
+    HRPIDN("RSProfiler::HiddenSpaceTurnOn rootRenderNode has %{public}d children", rootRenderNode->GetChildrenCount());
     if (children.empty()) {
+        HRPIDN("RSProfiler::HiddenSpaceTurnOn rootRenderNode has empty list of children");
         return;
     }
     if (auto& displayNode = children.front()) {
@@ -820,7 +825,11 @@ void RSProfiler::HiddenSpaceTurnOn()
 
             displayNode->ClearChildren();
             displayNode->AddChild(rootNode);
+        } else {
+            HRPIDN("RSProfiler::HiddenSpaceTurnOn Patched root node not found");
         }
+    } else {
+        HRPIDN("RSProfiler::HiddenSpaceTurnOn Display node not found");
     }
 
     g_mainThread->SetDirtyFlag();
@@ -829,9 +838,10 @@ void RSProfiler::HiddenSpaceTurnOn()
 
 void RSProfiler::HiddenSpaceTurnOff()
 {
+    HRPIDN("Apply HiddenSpaceTurnOff");
     const auto& rootRenderNode = g_context->GetGlobalRootRenderNode();
     if (rootRenderNode == nullptr) {
-        RS_LOGE("RSProfiler::HiddenSpaceTurnOff rootRenderNode is nullptr");
+        HRPE("RSProfiler::HiddenSpaceTurnOff rootRenderNode is nullptr");
         return;
     }
     const auto& children = *rootRenderNode->GetChildren();
@@ -1766,6 +1776,38 @@ void RSProfiler::TestSwitch(const ArgList& args)
         HiddenSpaceTurnOff();
         Respond("OK: HiddenSpaceTurnOff");
     }
+}
+
+void RSProfiler::BuildTestTree(const ArgList& args)
+{
+    if (!g_context || !g_mainThread) {
+        return;
+    }
+
+    if (!RSProfiler::testTree_.empty()) {
+        SendMessage("Test tree already build");
+        return;
+    }
+
+    const NodeId defaultTopId = 54321000;
+    NodeId topId = args.Count() == 0 ? defaultTopId : args.Node();
+    bool withDisplay = args.Count() > 1;
+
+    auto testTreeBuilder = TestTreeBuilder();
+
+    RSProfiler::testTree_ = testTreeBuilder.Build(*g_context, topId, withDisplay);
+
+    SendMessage("Build test tree");
+}
+
+void RSProfiler::ClearTestTree(const ArgList& args)
+{
+    for (auto iter = RSProfiler::testTree_.rbegin(); iter != RSProfiler::testTree_.rend(); ++iter) {
+        (*iter)->RemoveFromTree();
+        (*iter)->RemoveAllModifiers();
+    }
+    RSProfiler::testTree_.clear();
+    SendMessage("Test tree cleared");
 }
 
 void RSProfiler::RecordStart(const ArgList& args)
