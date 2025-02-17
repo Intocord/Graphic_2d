@@ -63,15 +63,24 @@ bool RSImage::CanDrawRectWithImageShader(const Drawing::Canvas& canvas) const
 std::shared_ptr<Drawing::ShaderEffect> RSImage::GenerateImageShaderForDrawRect(
     const Drawing::Canvas& canvas, const Drawing::SamplingOptions& sampling) const
 {
-    if (!CanDrawRectWithImageShader(canvas)) {
+    if (image_ == nullptr) {
         return nullptr;
     }
 
+    if (Drawing::IsScalarAlmostEqual(0, src_.GetWidth()) || Drawing::IsScalarAlmostEqual(0, src_.GetHeight())) {
+        RS_LOGW("RSImage::GenerateImageShaderForDrawRect src_ width or height is equal 0");
+        return nullptr;
+    }
+
+    // when dstRectWithoutRound_(without outset and round) has value,
+    // use it to resolve animation jitter caused by rounding.
+    // or just use the dstRect_ without outset(1, 1) to ensure the normal scaling of image.
+    auto dstRect = dstRectWithoutRound_.has_value() ? dstRectWithoutRound_.value() : dstRect_;
     Drawing::Matrix matrix;
-    auto sx = dstRect_.GetWidth() / src_.GetWidth();
-    auto sy = dstRect_.GetHeight() / src_.GetHeight();
-    auto tx = dstRect_.GetLeft() - src_.GetLeft() * sx;
-    auto ty = dstRect_.GetTop() - src_.GetTop() * sy;
+    auto sx = dstRect.GetWidth() / src_.GetWidth();
+    auto sy = dstRect.GetHeight() / src_.GetHeight();
+    auto tx = dstRect.GetLeft() - src_.GetLeft() * sx;
+    auto ty = dstRect.GetTop() - src_.GetTop() * sy;
     matrix.SetScaleTranslate(sx, sy, tx, ty);
 
     return Drawing::ShaderEffect::CreateImageShader(
@@ -231,7 +240,9 @@ struct ImageParameter {
     float dstH;
 };
 
-RectF ApplyImageFitSwitch(ImageParameter &imageParameter, ImageFit imageFit_, RectF tempRectF)
+// in some case, set the result value without round in dstRectWithoutRound
+RectF ApplyImageFitSwitch(ImageParameter &imageParameter, ImageFit imageFit_, RectF tempRectF,
+    std::optional<RectF> &dstRectWithoutRound)
 {
     switch (imageFit_) {
         case ImageFit::MATRIX:
@@ -310,10 +321,11 @@ RectF ApplyImageFitSwitch(ImageParameter &imageParameter, ImageFit imageFit_, Re
     }
     constexpr float horizontalAlignmentFactor = 2.f;
     constexpr float verticalAlignmentFactor = 2.f;
-    tempRectF.SetAll(std::floor((imageParameter.frameW - imageParameter.dstW) / horizontalAlignmentFactor),
-                     std::floor((imageParameter.frameH - imageParameter.dstH) / verticalAlignmentFactor),
-                     std::ceil(imageParameter.dstW),
-                     std::ceil(imageParameter.dstH));
+    dstRectWithoutRound = RectF((imageParameter.frameW - imageParameter.dstW) / horizontalAlignmentFactor,
+        (imageParameter.frameH - imageParameter.dstH) / verticalAlignmentFactor,
+        imageParameter.dstW, imageParameter.dstH);
+    tempRectF.SetAll(std::floor(dstRectWithoutRound->left_), std::floor(dstRectWithoutRound->top_),
+        std::ceil(dstRectWithoutRound->width_), std::ceil(dstRectWithoutRound->height_));
     return tempRectF;
 }
 
@@ -350,7 +362,7 @@ void RSImage::ApplyImageFit()
     imageParameter.dstW = dstW;
     imageParameter.dstH = dstH;
     RectF tempRectF = dstRect_;
-    dstRect_ = ApplyImageFitSwitch(imageParameter, imageFit_, tempRectF);
+    dstRect_ = ApplyImageFitSwitch(imageParameter, imageFit_, tempRectF, dstRectWithoutRound_);
 }
 
 void RSImage::SetImageRotateDegree(int32_t degree)
@@ -569,22 +581,28 @@ void RSImage::CalcRepeatBounds(int& minX, int& maxX, int& minY, int& maxY)
     }
 }
 
+// when the canvas has perspective, dst_ will be made 1px outset to anti-alias.
+// and the 1-pixel outset causes additional scaling of the image when DrawImageRect.
+// use image shader(generate by GenerateImageShaderForDrawRect) to eliminate the additional scaling.
+// fill 1-pixel outset area according to Drawing::TileMode::CLAMP(set by image shader), not scaling image.
+// additional scaling caused by rounding can be eliminated by using dstRectWithoutRound_-generated shaders.
 void RSImage::DrawImageShaderRectOnCanvas(
-    Drawing::Canvas& canvas, const std::shared_ptr<Drawing::ShaderEffect>& imageShader) const
+    Drawing::Canvas& canvas, const Drawing::SamplingOptions& samplingOptions) const
 {
+    auto imageShader = GenerateImageShaderForDrawRect(canvas, samplingOptions);
     if (imageShader == nullptr) {
         RS_LOGE("RSImage::DrawImageShaderRectOnCanvas image shader is nullptr");
         return;
     }
-    Drawing::Paint paint;
 
+    Drawing::Paint paint;
     if (imageRepeat_ == ImageRepeat::NO_REPEAT && isFitMatrixValid_ && fitMatrix_->HasPerspective()) {
         Drawing::Filter filter;
         Drawing::scalar sigma = 1;
         filter.SetMaskFilter(Drawing::MaskFilter::CreateBlurMaskFilter(Drawing::BlurType::NORMAL, sigma, false));
         paint.SetFilter(filter);
     }
-    
+
     paint.SetShaderEffect(imageShader);
     paint.SetStyle(Drawing::Paint::PAINT_FILL_STROKE);
     canvas.AttachPaint(paint);
@@ -603,20 +621,13 @@ void RSImage::DrawImageOnCanvas(
         canvas.DrawImageNine(image_.get(), innerRect_.value(), dst_, Drawing::FilterMode::LINEAR);
     } else if (hdrImageDraw) {
         canvas.DrawRect(dst_);
+    } else if (CanDrawRectWithImageShader(canvas)) {
+        DrawImageShaderRectOnCanvas(canvas, samplingOptions);
+    } else if (imageRepeat_ == ImageRepeat::NO_REPEAT && isFitMatrixValid_ &&
+        (fitMatrix_->Get(Drawing::Matrix::Index::SKEW_X) != 0 ||
+        fitMatrix_->Get(Drawing::Matrix::Index::SKEW_Y) != 0)) {
+        DrawImageWithFirMatrixRotateOnCanvas(samplingOptions, canvas);
     } else {
-        auto imageShader = GenerateImageShaderForDrawRect(canvas, samplingOptions);
-        if (imageShader != nullptr) {
-            DrawImageShaderRectOnCanvas(canvas, imageShader);
-            return;
-        }
-
-        if (imageRepeat_ == ImageRepeat::NO_REPEAT && isFitMatrixValid_ &&
-            (fitMatrix_->Get(Drawing::Matrix::Index::SKEW_X) != 0 ||
-            fitMatrix_->Get(Drawing::Matrix::Index::SKEW_Y) != 0)) {
-            DrawImageWithFirMatrixRotateOnCanvas(samplingOptions, canvas);
-            return;
-        }
-        
         canvas.DrawImageRect(
             *image_, src_, dst_, samplingOptions, Drawing::SrcRectConstraint::FAST_SRC_RECT_CONSTRAINT);
     }

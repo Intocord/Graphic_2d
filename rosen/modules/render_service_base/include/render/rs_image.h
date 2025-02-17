@@ -153,7 +153,7 @@ private:
     std::shared_ptr<Drawing::ShaderEffect> GenerateImageShaderForDrawRect(
         const Drawing::Canvas& canvas, const Drawing::SamplingOptions& sampling) const;
     void DrawImageShaderRectOnCanvas(
-        Drawing::Canvas& canvas, const std::shared_ptr<Drawing::ShaderEffect>& imageShader) const;
+        Drawing::Canvas& canvas, const Drawing::SamplingOptions& samplingOptions) const;
     void DrawImageWithFirMatrixRotateOnCanvas(
         const Drawing::SamplingOptions& samplingOptions, Drawing::Canvas& canvas) const;
 #ifdef ROSEN_OHOS
@@ -169,6 +169,7 @@ private:
     ImageRepeat imageRepeat_ = ImageRepeat::NO_REPEAT;
     std::vector<Drawing::Point> radius_ = std::vector<Drawing::Point>(4);
     std::optional<Drawing::RectI> innerRect_ = std::nullopt;
+    std::optional<RectF> dstRectWithoutRound_ = std::nullopt;
     bool hasRadius_ = false;
     RectF frameRect_;
     double scale_ = 1.0;
