@@ -210,6 +210,12 @@ public:
     static std::pair<bool, bool> MergeRangeByPriority(VoteRange& rangeRes, const VoteRange& curVoteRange);
     void HandleAppStrategyConfigEvent(pid_t pid, const std::string& pkgName,
         const std::vector<std::pair<std::string, std::string>>& newConfig);
+    void VoterPageUrl(bool isAdd);
+    void ProcessVoterPageUrl();
+    PolicyConfigData::PageUrlConfig* GetPageUrlInfo(const std::string &packageName);
+    bool PageContains(const std::vector<PolicyConfigData::PageUrl> &pageUrl, const std::string &name);
+    void NotifyPageName(const std::string &packageName, const std::string &pageName, bool isEnter);
+    std::vector<std::string> GetPageNameList();
 private:
     void Reset();
     void UpdateAppSupportedState();
@@ -346,6 +352,11 @@ private:
     FrameRateLinkerMap appFrameRateLinkers_;
     // linkerid is key, vrate is value
     std::map<uint64_t, int> vRatesMap_;
+    bool isEnterPackage_ = false;
+    bool isEnterPage_ = false;
+    std::string voterPackageName_ = "";
+    bool hasPageUrlVoter_ = false;
+    int32_t voterPageUrlFps_ = 90;
 };
 } // namespace Rosen
 } // namespace OHOS

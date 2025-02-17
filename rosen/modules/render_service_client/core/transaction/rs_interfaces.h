@@ -357,6 +357,8 @@ public:
 
     void SetWindowContainer(NodeId nodeId, bool value);
 
+    void NotifyPageName(const std::string &packageName, const std::string &pageName, bool isEnter);
+
 #ifdef RS_ENABLE_OVERLAY_DISPLAY
     int32_t SetOverlayDisplayMode(int32_t mode);
 #endif
@@ -368,6 +370,10 @@ private:
         float scaleX, float scaleY);
 
     std::unique_ptr<RSRenderServiceClient> renderServiceClient_;
+
+    std::vector<std::string> pageNameList_;
+
+    bool isGetPageNameList_ = false;
 };
 } // namespace Rosen
 } // namespace OHOS

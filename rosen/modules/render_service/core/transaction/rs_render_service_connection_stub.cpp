@@ -182,6 +182,8 @@ static constexpr std::array descriptorCheckList = {
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::UNREGISTER_SURFACE_BUFFER_CALLBACK),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_LAYER_TOP),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_WINDOW_CONTAINER),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_PAGE_NAME),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_PAGE_NAME_LIST),
 #ifdef RS_ENABLE_OVERLAY_DISPLAY
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_OVERLAY_DISPLAY_MODE),
 #endif
@@ -2619,6 +2621,27 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             bool result = SetVirtualScreenStatus(id, static_cast<VirtualScreenStatus>(screenStatus));
             if (!reply.WriteBool(result)) {
                 ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_PAGE_NAME) : {
+            std::string packageName = data.ReadString();
+            std::string pageName = data.ReadString();
+            bool isEnter = data.ReadBool();
+            NotifyPageName(packageName, pageName, isEnter);
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_PAGE_NAME_LIST) : {
+            std::vector<std::string> pageNameList = GetPageNameList();
+            if (!reply.WriteUint32(pageNameList.size())) {
+                ret = ERR_INVALID_REPLY;
+                break;
+            }
+            for (uint32_t i = 0; i < pageNameList.size(); i++) {
+                if (!reply.WriteString(pageNameList[i])) {
+                    ret = ERR_INVALID_REPLY;
+                    break;
+                }
             }
             break;
         }
