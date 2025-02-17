@@ -27,7 +27,8 @@ const std::vector<std::string> FEATURE_CONFIGS = {
     "HdrConfig",
     "DrmConfig",
     "HwcConfig",
-    "HfbcConfig"
+    "HfbcConfig",
+    "PrevalidateConfig"
 };
 
 enum FeatureModule {
@@ -35,6 +36,7 @@ enum FeatureModule {
     DRM,
     HWC,
     Hfbc,
+    Prevalidate,
 };
 
 enum ParseErrCode {
