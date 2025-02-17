@@ -734,5 +734,15 @@ void RSRenderServiceClient::NotifyScreenSwitched()
 void RSRenderServiceClient::SetWindowContainer(NodeId nodeId, bool value)
 {
 }
+
+void RSRenderServiceClient::NotifyPageName(const std::string &packageName,
+    const std::string &pageName, bool isEnter)
+{
+}
+
+std::vector<std::string> RSRenderServiceClient::GetPageNameList()
+{
+    return {};
+}
 } // namespace Rosen
 } // namespace OHOS

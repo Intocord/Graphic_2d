@@ -4292,6 +4292,51 @@ void RSRenderServiceConnectionProxy::NotifyScreenSwitched()
     }
 }
 
+void RSRenderServiceConnectionProxy::NotifyPageName(const std::string &packageName,
+    const std::string &pageName, bool isEnter)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::NotifyPageName: write token err.");
+        return;
+    }
+    option.SetFlags(MessageOption::TF_ASYNC);
+    if (data.WriteString(packageName) && data.WriteString(pageName) && data.WriteBool(isEnter)) {
+        uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_PAGE_NAME);
+        int32_t err = Remote()->SendRequest(code, data, reply, option);
+        if (err != NO_ERROR) {
+            ROSEN_LOGE("RSRenderServiceConnectionProxy::NotifyPageName: Send Request err.");
+            return;
+        }
+    }
+}
+
+std::vector<std::string> RSRenderServiceConnectionProxy::GetPageNameList()
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    std::vector<std::string> pageNameList;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::GetPageNameList: write token err.");
+        return pageNameList;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_PAGE_NAME_LIST);
+    int32_t err = Remote()->SendRequest(code, data, reply, option);
+    if (err != NO_ERROR) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::GetPageNameList: Send Request err.");
+        return pageNameList;
+    }
+    int32_t pageNameListSize = reply.ReadInt32();
+    while (pageNameListSize--) {
+        pageNameList.emplace_back(reply.ReadString());
+    }
+    return pageNameList;
+}
+
 #ifdef RS_ENABLE_OVERLAY_DISPLAY
 int32_t RSRenderServiceConnectionProxy::SetOverlayDisplayMode(int32_t mode)
 {

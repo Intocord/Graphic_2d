@@ -542,4 +542,14 @@ int64_t HgmCore::GetIdealPeriod(uint32_t rate)
     }
     return 0;
 }
+
+void HgmCore::NotifyPageName(const std::string &packageName, const std::string &pageName, bool isEnter)
+{
+    hgmFrameRateMgr_->NotifyPageName(packageName, pageName, isEnter);
+}
+
+std::vector<std::string> HgmCore::GetPageNameList()
+{
+    return hgmFrameRateMgr_->GetPageNameList();
+}
 } // namespace OHOS::Rosen

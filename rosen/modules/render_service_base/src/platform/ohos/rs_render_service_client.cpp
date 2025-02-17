@@ -1913,6 +1913,30 @@ void RSRenderServiceClient::SetWindowContainer(NodeId nodeId, bool value)
     }
 }
 
+void RSRenderServiceClient::NotifyPageName(const std::string &packageName,
+    const std::string &pageName, bool isEnter)
+{
+    auto renderService = RSRenderServiceConnectHub::GetRenderService();
+    if (renderService == nullptr) {
+        ROSEN_LOGE("RSRenderServiceClient::NotifyPageName renderService == nullptr!");
+        return;
+    }
+    renderService->NotifyPageName(packageName, pageName, isEnter);
+}
+
+std::vector<std::string> RSRenderServiceClient::GetPageNameList()
+{
+    std::vector<std::string> pageNameList;
+    auto renderService = RSRenderServiceConnectHub::GetRenderService();
+    if (renderService == nullptr) {
+        ROSEN_LOGE("RSRenderServiceClient::GetPageNameList renderService == nullptr!");
+        return pageNameList;
+    } else {
+        pageNameList = renderService->GetPageNameList();
+    }
+    return pageNameList;
+}
+
 #ifdef RS_ENABLE_OVERLAY_DISPLAY
 int32_t RSRenderServiceClient::SetOverlayDisplayMode(int32_t mode)
 {
