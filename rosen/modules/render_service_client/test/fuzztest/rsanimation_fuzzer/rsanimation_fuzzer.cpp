@@ -409,6 +409,7 @@ namespace OHOS {
 
         auto finishCallback = std::make_shared<AnimationFinishCallback>(nullptr, finishCallbackType);
         finishCallback->Execute();
+        finishCallback->IsValid();
         auto repeatCallback = std::make_shared<AnimationRepeatCallback>(nullptr);
         repeatCallback->Execute();
     }
