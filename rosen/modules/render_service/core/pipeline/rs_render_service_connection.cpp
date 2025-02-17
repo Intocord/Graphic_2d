@@ -2707,6 +2707,17 @@ void RSRenderServiceConnection::SetWindowContainer(NodeId nodeId, bool value)
     mainThread_->PostTask(task);
 }
 
+void RSRenderServiceConnection::NotifyPageName(const std::string &packageName,
+    const std::string &pageName, bool isEnter)
+{
+    HgmCore::Instance().NotifyPageName(packageName, pageName, isEnter);
+}
+
+std::vector<std::string> RSRenderServiceConnection::GetPageNameList()
+{
+    return HgmCore::Instance().GetPageNameList();
+}
+
 #ifdef RS_ENABLE_OVERLAY_DISPLAY
 int32_t RSRenderServiceConnection::SetOverlayDisplayMode(int32_t mode)
 {
