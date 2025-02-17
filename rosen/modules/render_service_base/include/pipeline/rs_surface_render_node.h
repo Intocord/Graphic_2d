@@ -1192,6 +1192,15 @@ public:
     {
         return uifirstStartTime_;
     }
+    void SetUifirstFlingDisableTime(int64_t startTime)
+    {
+        uifirstFlingDisableTime_ = startTime;
+    }
+
+    int64_t GetUifirstFlingDisableTime() const
+    {
+        return uifirstFlingDisableTime_;
+    }
 
     RSBaseRenderNode::WeakPtr GetAncestorDisplayNode() const
     {
@@ -1609,6 +1618,7 @@ private:
     size_t dirtynodeNum_ = 0;
     // UIFirst
     int64_t uifirstStartTime_ = -1;
+    int64_t uifirstFlingDisableTime_ = -1;
     size_t lastFrameChildrenCnt_ = 0;
     sptr<RSIBufferAvailableCallback> callbackFromRT_ = nullptr;
     sptr<RSIBufferAvailableCallback> callbackFromUI_ = nullptr;

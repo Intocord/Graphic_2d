@@ -80,6 +80,7 @@ public:
         return currentFrameCanSkipFirstWait_.load();
     }
     bool CheckIfAppWindowHasAnimation(RSSurfaceRenderNode& node);
+    bool CheckIfAppWindowDisableWithFling(RSSurfaceRenderNode& node);
     void DisableUifirstNode(RSSurfaceRenderNode& node);
     static void ProcessTreeStateChange(RSSurfaceRenderNode& node);
 
@@ -216,6 +217,10 @@ private:
     CacheProcessStatus& GetUifirstCachedState(NodeId id);
     bool IsVMSurfaceName(std::string surfaceName);
 
+    std::set<int32_t> GetAppPids(RSSurfaceRenderNode& node) const;
+    bool EventDisableCache(RSSurfaceRenderNode& node, int64_t curTime);
+    bool EventDelayDisableCache(RSSurfaceRenderNode& node, int64_t curTime);
+
     bool rotationChanged_ = false;
     bool isUiFirstOn_ = false;
     bool hasForceUpdateNode_ = false;
@@ -262,6 +267,7 @@ private:
     std::mutex globalFrameEventMutex_;
     std::vector<EventInfo> globalFrameEvent_; // <time, data>
     std::vector<EventInfo> currentFrameEvent_;
+    std::vector<EventInfo> flingFrameEvent_;
     // scene in scb
     const std::vector<std::string> cardCanSkipFirstWaitScene_ = {
         { "INTO_HOME_ANI" }, // unlock to desktop

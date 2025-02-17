@@ -1112,8 +1112,10 @@ void RSUifirstManager::EventDisableLeashWindowCache(NodeId id, EventInfo& info)
 
 void RSUifirstManager::PrepareCurrentFrameEvent()
 {
+    static const std::unordered_set<std::string> flingScenes = { "FLING", "SCROLLER" };
     int64_t curSysTime = GetCurSysTime();
     currentFrameEvent_.clear();
+    flingFrameEvent_.clear();
     if (!mainThread_ || entryViewNodeId_ == INVALID_NODEID || negativeScreenNodeId_ == INVALID_NODEID) {
         mainThread_ = RSMainThread::Instance();
         if (mainThread_) {
@@ -1134,6 +1136,13 @@ void RSUifirstManager::PrepareCurrentFrameEvent()
             if ((curSysTime > it->startTime) && (curSysTime - it->startTime) > EVENT_START_TIMEOUT) {
                 it = globalFrameEvent_.erase(it);
                 continue;
+            }
+
+            for (auto& scene : flingScenes) {
+                if (it->sceneId.find(scene) != std::string::npos) {
+                    flingFrameEvent_.push_back(*it);
+                    break;
+                }
             }
             it++;
         }
@@ -1209,12 +1218,8 @@ bool RSUifirstManager::IsScreenshotAnimation()
     return false;
 }
 
-bool RSUifirstManager::CheckIfAppWindowHasAnimation(RSSurfaceRenderNode& node)
+std::set<int32_t> RSUifirstManager::GetAppPids(RSSurfaceRenderNode& node) const
 {
-    if (currentFrameEvent_.empty()) {
-        return false;
-    }
-
     std::set<int32_t> appPids;
     if (node.IsAppWindow()) {
         appPids.insert(ExtractPid(node.GetId()));
@@ -1232,7 +1237,56 @@ bool RSUifirstManager::CheckIfAppWindowHasAnimation(RSSurfaceRenderNode& node)
             }
         }
     }
+    return appPids;
+}
 
+bool RSUifirstManager::CheckIfAppWindowDisableWithFling(RSSurfaceRenderNode& node)
+{
+    auto curTime = GetCurSysTime();
+    auto ret = EventDisableCache(node, curTime);
+    return (ret || EventDelayDisableCache(node, curTime));
+}
+
+bool RSUifirstManager::EventDisableCache(RSSurfaceRenderNode& node, int64_t curTime)
+{
+    RS_TRACE_NAME_FMT("EventDisableCache node:%" PRIu64" name %s flingFrameEvent %d curTime %d",
+        node.GetId(), node.GetName().c_str(), flingFrameEvent_.empty(), curTime);
+    if (flingFrameEvent_.empty()) {
+        return false;
+    }
+
+    std::set<int32_t> appPids = GetAppPids(node);
+    if (appPids.empty()) {
+        return false;
+    }
+    for (auto& item : flingFrameEvent_) {
+        if (appPids.count(item.appPid) && curTime > item.startTime && (item.stopTime <= 0 || curTime < item.stopTime)) {
+            RS_LOGI("EventDisableCache disable node:%{public}" PRIu64" name %{public}s appPid:%{public}d" \
+                " curTime %{public}" PRIu64" startTime %{public}" PRIu64" stopTime %{public}" PRIu64"",
+                node.GetId(), node.GetName().c_str(), item.appPid, curTime, item.startTime, item.stopTime);
+            RS_TRACE_NAME_FMT("EventDisableCache disable appPid:%d curTime %" PRIu64
+                " startTime %" PRIu64" stopTime %" PRIu64, item.appPid, curTime, item.startTime, item.stopTime);
+            node.SetUifirstFlingDisableTime(curTime);
+            return true;
+        }
+    }
+    return false;
+}
+
+bool RSUifirstManager::EventDelayDisableCache(RSSurfaceRenderNode& node, int64_t curTime)
+{
+    auto nodeFlingDisableTime = node.GetUifirstFlingDisableTime();
+    static constexpr int64_t DISABLE_DELAY_TIME = 1000; // 1s
+    return curTime < nodeFlingDisableTime + DISABLE_DELAY_TIME;
+}
+
+bool RSUifirstManager::CheckIfAppWindowHasAnimation(RSSurfaceRenderNode& node)
+{
+    if (currentFrameEvent_.empty()) {
+        return false;
+    }
+
+    std::set<int32_t> appPids = GetAppPids(node);
     if (appPids.empty()) {
         return false;
     }
@@ -1316,7 +1370,8 @@ bool RSUifirstManager::IsNonFocusWindowCache(RSSurfaceRenderNode& node, bool ani
     bool isDisplayRotation = RSUifirstManager::Instance().rotationChanged_;
     if ((RSUifirstManager::Instance().GetUiFirstMode() != UiFirstModeType::MULTI_WINDOW_MODE) ||
         (node.GetFirstLevelNodeId() != node.GetId()) ||
-        (RSUifirstManager::Instance().NodeIsInCardWhiteList(node))) {
+        (RSUifirstManager::Instance().NodeIsInCardWhiteList(node)) ||
+        (RSUifirstManager::Instance().CheckIfAppWindowDisableWithFling(node))) {
         return false;
     }
 
