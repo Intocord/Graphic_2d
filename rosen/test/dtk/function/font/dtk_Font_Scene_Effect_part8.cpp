@@ -29,8 +29,8 @@
 namespace OHOS {
 namespace Rosen {
 
-static void DrawTextBlob(Drawing::Brush brush, std::vector<std::string>& texts, std::shared_ptr<Drawing::TextBlob> textBlob,
-                Drawing::Font& font1, TestPlaybackCanvas* playbackCanvas)
+static void DrawTextBlob(Drawing::Brush brush, std::vector<std::string>& texts,
+    std::shared_ptr<Drawing::TextBlob> textBlob, Drawing::Font& font1, TestPlaybackCanvas* playbackCanvas)
 {
     int line = 200;
     int interval1 = 100;
@@ -341,7 +341,7 @@ DEF_DTK(Font_Scene_Effect_8, TestLevel::L2, 124)
     auto dst = Drawing::ShaderEffect::CreateColorShader(Drawing::Color::COLOR_RED);
     auto src = Drawing::ShaderEffect::CreateColorShader(Drawing::Color::COLOR_GREEN);
     for (auto blendMode : blendModes) {
-        auto blendShader = Drawing::ShaderEffect::CreateBlendShader(*dst,*src, blendMode);
+        auto blendShader = Drawing::ShaderEffect::CreateBlendShader(*dst, *src, blendMode);
         brush.SetShaderEffect(blendShader);
         DrawTextBlob(brush, texts, textBlob, font1, playbackCanvas_);
         rectPos += 200;
@@ -399,7 +399,7 @@ DEF_DTK(Font_Scene_Effect_8, TestLevel::L2, 125)
     std::shared_ptr<Drawing::ColorFilter> colorFilter1 =
         Drawing::ColorFilter::CreateBlendModeColorFilter(0xFFFF0000, Drawing::BlendMode::SRC_IN);
     std::shared_ptr<Drawing::ColorFilter> colorFilter2 =
-        Drawing::ColorFilter::CreateBlendModeColorFilter(0xFFFF00FF,Drawing::BlendMode::MODULATE);
+        Drawing::ColorFilter::CreateBlendModeColorFilter(0xFFFF00FF, Drawing::BlendMode::MODULATE);
     std::shared_ptr<Drawing::ColorFilter> colorFilter3
         = Drawing::ColorFilter::CreateComposeColorFilter(*colorFilter1, *colorFilter2);
     auto filter = Drawing::Filter();

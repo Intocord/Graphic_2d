@@ -167,7 +167,7 @@ DEF_DTK(ColorSpace_Scene_15, TestLevel::L2, 245)
         Drawing::BlendMode::HARD_LIGHT, Drawing::BlendMode::SOFT_LIGHT, Drawing::BlendMode::DIFFERENCE,
         Drawing::BlendMode::EXCLUSION, Drawing::BlendMode::MULTIPLY, Drawing::BlendMode::HUE,
         Drawing::BlendMode::STATURATION, Drawing::BlendMode::COLOR_MODE, Drawing::BlendMode::LUMINOSITY};
-    for (auto blendMode : blendModes){
+    for (auto blendMode : blendModes) {
         auto background = Drawing::ImageFilter::CreateBlurImageFilter(
             1.0f, 1.0f, Drawing::TileMode::REPEAT, nullptr, Drawing::ImageBlurType::GAUSS);
         auto foreground = Drawing::ImageFilter::CreateBlurImageFilter(
@@ -472,7 +472,7 @@ DEF_DTK(ColorSpace_Scene_15, TestLevel::L2, 251)
         Drawing::BlendMode::EXCLUSION, Drawing::BlendMode::MULTIPLY, Drawing::BlendMode::HUE,
         Drawing::BlendMode::STATURATION, Drawing::BlendMode::COLOR_MODE, Drawing::BlendMode::LUMINOSITY};
     brush.SetColor(0xFFFF0000);
-    for (auto blendMode : blendModes){
+    for (auto blendMode : blendModes) {
         std::shared_ptr<Drawing::ColorFilter> colorFilter
             = Drawing::ColorFilter::CreateBlendModeColorFilter(0xFFFF0000, blendMode);
         auto filter = Drawing::Filter();
@@ -625,7 +625,7 @@ DEF_DTK(ColorSpace_Scene_15, TestLevel::L2, 254)
         Drawing::BlendMode::STATURATION, Drawing::BlendMode::COLOR_MODE, Drawing::BlendMode::LUMINOSITY};
     auto dst = Drawing::ShaderEffect::CreateColorShader(Drawing::Color::COLOR_RED);
     auto src = Drawing::ShaderEffect::CreateColorShader(Drawing::Color::COLOR_GREEN);
-    for (auto blendMode : blendModes){
+    for (auto blendMode : blendModes) {
         auto blendShader = Drawing::ShaderEffect::CreateBlendShader(*dst, *src, blendMode);
         brush.SetShaderEffect(blendShader);
     }
@@ -742,7 +742,7 @@ DEF_DTK(ColorSpace_Scene_15, TestLevel::L2, 256)
         Drawing::BlendMode::HARD_LIGHT, Drawing::BlendMode::SOFT_LIGHT, Drawing::BlendMode::DIFFERENCE,
         Drawing::BlendMode::EXCLUSION, Drawing::BlendMode::MULTIPLY, Drawing::BlendMode::HUE,
         Drawing::BlendMode::STATURATION, Drawing::BlendMode::COLOR_MODE, Drawing::BlendMode::LUMINOSITY};
-    for (auto blendMode : blendModes){
+    for (auto blendMode : blendModes) {
         auto background = Drawing::ImageFilter::CreateBlurImageFilter(
             1.0f, 1.0f, Drawing::TileMode::REPEAT, nullptr, Drawing::ImageBlurType::GAUSS);
         auto foreground = Drawing::ImageFilter::CreateBlurImageFilter(
@@ -800,7 +800,7 @@ DEF_DTK(ColorSpace_Scene_15, TestLevel::L2, 257)
     std::shared_ptr<Drawing::ColorFilter> colorFilter1 =
         Drawing::ColorFilter::CreateBlendModeColorFilter(0xFFFF0000, Drawing::BlendMode::SRC_IN);
     std::shared_ptr<Drawing::ColorFilter> colorFilter2 =
-        Drawing::ColorFilter::CreateBlendModeColorFilter(0xFFFF00FF,Drawing::BlendMode::MODULATE);
+        Drawing::ColorFilter::CreateBlendModeColorFilter(0xFFFF00FF, Drawing::BlendMode::MODULATE);
     std::shared_ptr<Drawing::ColorFilter> colorFilter3
         = Drawing::ColorFilter::CreateComposeColorFilter(*colorFilter1, *colorFilter2);
     auto filter = Drawing::Filter();

@@ -29,8 +29,8 @@
 namespace OHOS {
 namespace Rosen {
 
-static void DrawTextBlob(Drawing::Brush brush, std::vector<std::string>& texts, std::shared_ptr<Drawing::TextBlob> textBlob,
-                Drawing::Font& font1, TestPlaybackCanvas* playbackCanvas)
+static void DrawTextBlob(Drawing::Brush brush, std::vector<std::string>& texts,
+    std::shared_ptr<Drawing::TextBlob> textBlob, Drawing::Font& font1, TestPlaybackCanvas* playbackCanvas)
 {
     int line = 200;
     int interval1 = 100;
@@ -225,7 +225,7 @@ DEF_DTK(Font_Scene_Effect_20, TestLevel::L2, 321)
     auto dst = Drawing::ShaderEffect::CreateColorShader(Drawing::Color::COLOR_RED);
     auto src = Drawing::ShaderEffect::CreateColorShader(Drawing::Color::COLOR_GREEN);
     for (auto blendMode : blendModes) {
-        auto blendShader = Drawing::ShaderEffect::CreateBlendShader(*dst,*src, blendMode);
+        auto blendShader = Drawing::ShaderEffect::CreateBlendShader(*dst, *src, blendMode);
         brush.SetShaderEffect(blendShader);
         DrawTextBlob(brush, texts, textBlob, font1, playbackCanvas_);
         rectPos += 200;

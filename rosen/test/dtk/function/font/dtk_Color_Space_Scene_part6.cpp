@@ -65,7 +65,7 @@ DEF_DTK(ColorSpace_Scene_6, TestLevel::L2, 85)
     std::shared_ptr<Drawing::ColorFilter> colorFilter1 =
         Drawing::ColorFilter::CreateBlendModeColorFilter(0xFFFF0000, Drawing::BlendMode::SRC_IN);
     std::shared_ptr<Drawing::ColorFilter> colorFilter2 =
-        Drawing::ColorFilter::CreateBlendModeColorFilter(0xFFFF00FF,Drawing::BlendMode::MODULATE);
+        Drawing::ColorFilter::CreateBlendModeColorFilter(0xFFFF00FF, Drawing::BlendMode::MODULATE);
     std::shared_ptr<Drawing::ColorFilter> colorFilter3
         = Drawing::ColorFilter::CreateComposeColorFilter(*colorFilter1, *colorFilter2);
     auto filter = Drawing::Filter();
@@ -235,7 +235,7 @@ DEF_DTK(ColorSpace_Scene_6, TestLevel::L2, 88)
         Drawing::BlendMode::STATURATION, Drawing::BlendMode::COLOR_MODE, Drawing::BlendMode::LUMINOSITY};
     auto dst = Drawing::ShaderEffect::CreateColorShader(Drawing::Color::COLOR_RED);
     auto src = Drawing::ShaderEffect::CreateColorShader(Drawing::Color::COLOR_GREEN);
-    for (auto blendMode : blendModes){
+    for (auto blendMode : blendModes) {
         auto blendShader = Drawing::ShaderEffect::CreateBlendShader(*dst, *src, blendMode);
         brush.SetShaderEffect(blendShader);
     }
@@ -577,7 +577,7 @@ DEF_DTK(ColorSpace_Scene_6, TestLevel::L2, 95)
     std::shared_ptr<Drawing::ColorFilter> colorFilter1 =
         Drawing::ColorFilter::CreateBlendModeColorFilter(0xFFFF0000, Drawing::BlendMode::SRC_IN);
     std::shared_ptr<Drawing::ColorFilter> colorFilter2 =
-        Drawing::ColorFilter::CreateBlendModeColorFilter(0xFFFF00FF,Drawing::BlendMode::MODULATE);
+        Drawing::ColorFilter::CreateBlendModeColorFilter(0xFFFF00FF, Drawing::BlendMode::MODULATE);
     std::shared_ptr<Drawing::ColorFilter> colorFilter3
         = Drawing::ColorFilter::CreateComposeColorFilter(*colorFilter1, *colorFilter2);
     auto filter = Drawing::Filter();
@@ -640,7 +640,7 @@ DEF_DTK(ColorSpace_Scene_6, TestLevel::L2, 96)
         Drawing::BlendMode::STATURATION, Drawing::BlendMode::COLOR_MODE, Drawing::BlendMode::LUMINOSITY};
     auto dst = Drawing::ShaderEffect::CreateColorShader(Drawing::Color::COLOR_RED);
     auto src = Drawing::ShaderEffect::CreateColorShader(Drawing::Color::COLOR_GREEN);
-    for (auto blendMode : blendModes){
+    for (auto blendMode : blendModes) {
         auto blendShader = Drawing::ShaderEffect::CreateBlendShader(*dst, *src, blendMode);
         brush.SetShaderEffect(blendShader);
     }
