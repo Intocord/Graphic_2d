@@ -35,12 +35,12 @@
 #include "common/rs_background_thread.h"
 #include "common/rs_obj_abs_geometry.h"
 #include "common/rs_singleton.h"
+#include "feature/uifirst/rs_sub_thread_manager.h"
 #include "memory/rs_tag_tracker.h"
 #include "pipeline/rs_main_thread.h"
 #include "pipeline/rs_surface_render_node.h"
 #include "platform/common/rs_log.h"
 #include "platform/common/rs_system_properties.h"
-#include "pipeline/parallel_render/rs_sub_thread_manager.h"
 
 #include "app_mgr_client.h"
 #include "hisysevent.h"
@@ -576,13 +576,14 @@ void MemoryManager::DumpMallocStat(std::string& log)
 
 void MemoryManager::DumpMemorySnapshot(DfxString& log)
 {
-    log.AppendFormat("\n---------------\nmemorySnapshots:\n");
+    size_t totalMemory = MemorySnapshot::Instance().GetTotalMemory();
+    log.AppendFormat("\n---------------\nmemorySnapshots, totalMemory %zuKB\n", totalMemory / MEMUNIT_RATE);
     std::unordered_map<pid_t, MemorySnapshotInfo> memorySnapshotInfo;
     MemorySnapshot::Instance().GetMemorySnapshot(memorySnapshotInfo);
     for (auto& [pid, snapshotInfo] : memorySnapshotInfo) {
         std::string infoStr = "pid: " + std::to_string(pid) +
-            ", cpu: " + std::to_string(snapshotInfo.cpuMemory) +
-            ", gpu: " + std::to_string(snapshotInfo.gpuMemory);
+            ", cpu: " + std::to_string(snapshotInfo.cpuMemory / MEMUNIT_RATE) +
+            "KB, gpu: " + std::to_string(snapshotInfo.gpuMemory / MEMUNIT_RATE) + "KB";
         log.AppendFormat("%s\n", infoStr.c_str());
     }
 }

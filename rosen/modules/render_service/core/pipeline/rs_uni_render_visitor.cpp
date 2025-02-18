@@ -28,13 +28,14 @@
 #include "common/rs_optional_trace.h"
 #include "common/rs_singleton.h"
 #include "common/rs_special_layer_manager.h"
+#include "feature/uifirst/rs_sub_thread_manager.h"
+#include "feature/uifirst/rs_uifirst_manager.h"
 #ifdef RS_ENABLE_OVERLAY_DISPLAY
 #include "feature/overlay_display/rs_overlay_display_manager.h"
 #endif
 #include "luminance/rs_luminance_control.h"
 #include "memory/rs_tag_tracker.h"
 #include "params/rs_display_render_params.h"
-#include "pipeline/parallel_render/rs_sub_thread_manager.h"
 #include "pipeline/render_thread/rs_base_render_util.h"
 #include "pipeline/render_thread/rs_uni_render_util.h"
 #include "pipeline/render_thread/rs_uni_render_virtual_processor.h"
@@ -46,7 +47,6 @@
 #include "pipeline/hardware_thread/rs_realtime_refresh_rate_manager.h"
 #include "pipeline/rs_root_render_node.h"
 #include "pipeline/rs_surface_render_node.h"
-#include "pipeline/rs_uifirst_manager.h"
 #include "platform/common/rs_log.h"
 #include "platform/common/rs_system_properties.h"
 #include "property/rs_properties_painter.h"
@@ -387,6 +387,9 @@ void RSUniRenderVisitor::CheckPixelFormatWithSelfDrawingNode(RSSurfaceRenderNode
     }
     if (node.GetVideoHdrStatus() != HdrStatus::NO_HDR) {
         SetHDRParam(node, true);
+        if (curDisplayNode_->GetIsLuminanceStatusChange()) {
+            node.SetContentDirty();
+        }
         pixelFormat = GRAPHIC_PIXEL_FMT_RGBA_1010102;
         RS_LOGD("RSUniRenderVisitor::CheckPixelFormatWithSelfDrawingNode HDRService pixelformat is set to 1010102");
     }
@@ -445,6 +448,9 @@ void RSUniRenderVisitor::CheckPixelFormat(RSSurfaceRenderNode& node)
         curDisplayNode_->SetHasUniRenderHdrSurface(true);
         curDisplayNode_->CollectHdrStatus(HdrStatus::HDR_PHOTO);
         SetHDRParam(node, true);
+        if (curDisplayNode_->GetIsLuminanceStatusChange()) {
+            node.SetContentDirty();
+        }
     }
 }
 
@@ -597,14 +603,13 @@ void RSUniRenderVisitor::ResetDisplayDirtyRegion()
     if (curDisplayNode_ == nullptr) {
         return;
     }
-    ScreenId id = curDisplayNode_->GetScreenId();
     bool ret = CheckScreenPowerChange() ||
         CheckCurtainScreenUsingStatusChange() ||
         IsFirstFrameOfPartialRender() ||
         IsWatermarkFlagChanged() ||
         zoomStateChange_ ||
         isCompleteRenderEnabled_ ||
-        CheckLuminanceStatusChange(id) ||
+        curDisplayNode_->GetIsLuminanceStatusChange() ||
         IsFirstFrameOfOverdrawSwitch() ||
         IsFirstFrameOfDrawingCacheDfxSwitch() ||
         IsAccessibilityConfigChanged();
@@ -643,9 +648,12 @@ bool RSUniRenderVisitor::CheckCurtainScreenUsingStatusChange() const
 
 bool RSUniRenderVisitor::CheckLuminanceStatusChange(ScreenId id)
 {
+    // ExchangeLuminanceChangingStatus will be reset false after called in one frame
+    // Use isLuminanceStatusChange_ if need call this function multiple times in one frame
     if (!RSMainThread::Instance()->ExchangeLuminanceChangingStatus(id)) {
         return false;
     }
+    curDisplayNode_->SetIsLuminanceStatusChange(true);
     RS_LOGD("RSUniRenderVisitor::CheckLuminanceStatusChange changed");
     return true;
 }
@@ -1032,7 +1040,7 @@ void RSUniRenderVisitor::QuickPrepareSurfaceRenderNode(RSSurfaceRenderNode& node
         parentSurfaceNodeMatrix_.Translate(
             -curDisplayNode_->GetDisplayOffsetX(), -curDisplayNode_->GetDisplayOffsetY());
     }
-    
+
     dirtyFlag_ = node.UpdateDrawRectAndDirtyRegion(
         *curSurfaceDirtyManager_, dirtyFlag_, prepareClipRect_, parentSurfaceNodeMatrix);
     auto& geoPtr = node.GetRenderProperties().GetBoundsGeometry();
@@ -1555,6 +1563,8 @@ bool RSUniRenderVisitor::InitDisplayInfo(RSDisplayRenderNode& node)
     node.SetHasChildCrossNode(false);
     node.SetIsFirstVisitCrossNodeDisplay(false);
     node.SetHasUniRenderHdrSurface(false);
+    node.SetIsLuminanceStatusChange(false);
+    CheckLuminanceStatusChange(curDisplayNode_->GetScreenId());
     // 2 init screenManager info
     screenManager_ = CreateOrGetScreenManager();
     if (!screenManager_) {
@@ -3252,47 +3262,39 @@ bool RSUniRenderVisitor::FindRootAndUpdateMatrix(std::shared_ptr<RSRenderNode>& 
 void RSUniRenderVisitor::UpdateHWCNodeClipRect(std::shared_ptr<RSSurfaceRenderNode>& hwcNodePtr, RectI& clipRect,
     const RSRenderNode& rootNode)
 {
-    const auto& property = hwcNodePtr->GetRenderProperties();
-    auto geoPtr = property.GetBoundsGeometry();
-    if (geoPtr == nullptr) {
-        return;
-    }
-    auto childRect = hwcNodePtr->GetSelfDrawRect();
-    Drawing::Rect childRectMapped;
-    geoPtr->GetMatrix().MapRect(childRectMapped,
-        {childRect.left_, childRect.top_,
-            childRect.left_ + childRect.width_,
-            childRect.top_ + childRect.height_});
-    auto hwcNodeParent = hwcNodePtr->GetParent().lock();
-    bool myFindInRoot = hwcNodeParent ? hwcNodeParent->GetId() == rootNode.GetId() : false;
-    while ((hwcNodeParent && hwcNodeParent->GetType() != RSRenderNodeType::DISPLAY_NODE) &&
-        !myFindInRoot) {
+    constexpr float MAX_FLOAT = std::numeric_limits<float>::max();
+    Drawing::Rect childRectMapped(0.0f, 0.0f, MAX_FLOAT, MAX_FLOAT);
+    RSRenderNode::SharedPtr hwcNodeParent = hwcNodePtr;
+    while (hwcNodeParent && hwcNodeParent->GetType() != RSRenderNodeType::DISPLAY_NODE &&
+           hwcNodeParent->GetId() != rootNode.GetId()) {
         const auto& parentProperties = hwcNodeParent->GetRenderProperties();
         const auto& parentGeoPtr = parentProperties.GetBoundsGeometry();
-        auto tempRectMapped = childRectMapped;
-        parentGeoPtr->GetMatrix().MapRect(childRectMapped, tempRectMapped);
+        parentGeoPtr->GetMatrix().MapRect(childRectMapped, childRectMapped);
         if (parentProperties.GetClipToBounds()) {
-            auto parentDrawRectF = hwcNodeParent->GetSelfDrawRect();
-            Drawing::Rect parentDrawRect(parentDrawRectF.left_, parentDrawRectF.top_,
-            parentDrawRectF.GetRight(), parentDrawRectF.GetBottom());
-            Drawing::Rect parentDrawClipRect;
-            parentGeoPtr->GetMatrix().MapRect(parentDrawClipRect, parentDrawRect);
-            childRectMapped.Intersect(parentDrawClipRect);
+            auto selfDrawRectF = hwcNodeParent->GetSelfDrawRect();
+            Drawing::Rect clipSelfDrawRect(selfDrawRectF.left_, selfDrawRectF.top_,
+                selfDrawRectF.GetRight(), selfDrawRectF.GetBottom());
+            Drawing::Rect clipBoundRectMapped;
+            parentGeoPtr->GetMatrix().MapRect(clipBoundRectMapped, clipSelfDrawRect);
+            childRectMapped.Intersect(clipBoundRectMapped);
         }
         if (parentProperties.GetClipToFrame()) {
             auto left = parentProperties.GetFrameOffsetX() * parentGeoPtr->GetMatrix().Get(Drawing::Matrix::SCALE_X);
             auto top = parentProperties.GetFrameOffsetY() * parentGeoPtr->GetMatrix().Get(Drawing::Matrix::SCALE_Y);
-            Drawing::Rect frameRect(
+            Drawing::Rect clipFrameRect(
                 left, top, left + parentProperties.GetFrameWidth(), top + parentProperties.GetFrameHeight());
-            Drawing::Rect frameClipRect;
-            parentGeoPtr->GetMatrix().MapRect(frameClipRect, frameRect);
-            childRectMapped.Intersect(frameClipRect);
+            Drawing::Rect clipFrameRectMapped;
+            parentGeoPtr->GetMatrix().MapRect(clipFrameRectMapped, clipFrameRect);
+            childRectMapped.Intersect(clipFrameRectMapped);
+        }
+        if (parentProperties.GetClipToRRect()) {
+            RectF rectF = parentProperties.GetClipRRect().rect_;
+            Drawing::Rect clipRect(rectF.left_, rectF.top_, rectF.GetWidth(), rectF.GetHeight());
+            Drawing::Rect clipRectMapped;
+            parentGeoPtr->GetMatrix().MapRect(clipRectMapped, clipRect);
+            childRectMapped.Intersect(clipRectMapped);
         }
         hwcNodeParent = hwcNodeParent->GetParent().lock();
-        if (!hwcNodeParent) {
-            break;
-        }
-        myFindInRoot = hwcNodeParent->GetId() == rootNode.GetId() ? true : myFindInRoot;
     }
     Drawing::Matrix rootNodeAbsMatrix = rootNode.GetRenderProperties().GetBoundsGeometry()->GetAbsMatrix();
     Drawing::Rect absClipRect;
