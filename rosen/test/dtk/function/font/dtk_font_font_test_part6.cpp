@@ -187,11 +187,11 @@ DEF_DTK(font_font_6, TestLevel::L2, 463)
 
     // font操作接口，如果涉及，获取返回值赋值给text4，并将text4加入vector容器
     int glyphCount = font.CountText(g_text.c_str(), g_text.length(), Drawing::TextEncoding::UTF16);
-    float widths_1[glyphCount];
+    float widths[glyphCount];
     uint16_t glyphs[glyphCount];
     font.TextToGlyphs(g_text.c_str(), g_text.length(), Drawing::TextEncoding::UTF8, glyphs, glyphCount);
-    font.GetWidths(glyphs, glyphCount, widths_1);
-    std::string text4 = "GetWidths = " + std::to_string(widths_1[0]);
+    font.GetWidths(glyphs, glyphCount, widths);
+    std::string text4 = "GetWidths = " + std::to_string(widths[0]);
     std::vector<std::string> texts = {g_text1, g_text2, g_text3, text4};
     DrawTexts(texts, font, font1, playbackCanvas_);
 }
@@ -1306,11 +1306,11 @@ DEF_DTK(font_font_6, TestLevel::L2, 501)
 
     // font操作接口，如果涉及，获取返回值赋值给text4，并将text4加入vector容器
     int glyphCount = font.CountText(g_text.c_str(), g_text.length(), Drawing::TextEncoding::UTF16);
-    float widths_1[glyphCount];
+    float widths[glyphCount];
     uint16_t glyphs[glyphCount];
     font.TextToGlyphs(g_text.c_str(), g_text.length(), Drawing::TextEncoding::UTF8, glyphs, glyphCount);
-    font.GetWidths(glyphs, glyphCount, widths_1);
-    std::string text4 = "GetWidths = " + std::to_string(widths_1[0]);
+    font.GetWidths(glyphs, glyphCount, widths);
+    std::string text4 = "GetWidths = " + std::to_string(widths[0]);
     std::vector<std::string> texts = {g_text1, g_text2, g_text3, text4};
     DrawTexts(texts, font, font1, playbackCanvas_);
 }

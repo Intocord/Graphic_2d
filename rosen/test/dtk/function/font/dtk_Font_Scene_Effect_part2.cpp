@@ -38,7 +38,7 @@ static void DrawTextBlob(Drawing::Brush brush, std::vector<std::string>& texts, 
     int interval3 = 300;
     int interval4 = 400;
 
-    for(auto text : texts) {
+    for (auto text : texts) {
         std::shared_ptr<Drawing::TextBlob> textinfo = Drawing::TextBlob::MakeFromText(text.c_str(), text.size(), font1);
         playbackCanvas->AttachBrush(brush);
         playbackCanvas->DrawTextBlob(textBlob.get(), interval2, line);
@@ -191,7 +191,8 @@ DEF_DTK(Font_Scene_Effect_2, TestLevel::L2, 20)
     //7.组合视效接口并绘制
     std::vector<Drawing::BlendMode> blendModes = {Drawing::BlendMode::CLEAR, Drawing::BlendMode::SRC,
         Drawing::BlendMode::DST, Drawing::BlendMode::SRC_OVER, Drawing::BlendMode::DST_OVER, Drawing::BlendMode::SRC_IN,
-        Drawing::BlendMode::DST_IN, Drawing::BlendMode::SRC_OUT, Drawing::BlendMode::DST_OUT, Drawing::BlendMode::SRC_ATOP,
+        Drawing::BlendMode::DST_IN, Drawing::BlendMode::SRC_OUT,
+        Drawing::BlendMode::DST_OUT, Drawing::BlendMode::SRC_ATOP,
         Drawing::BlendMode::DST_ATOP, Drawing::BlendMode::XOR, Drawing::BlendMode::PLUS, Drawing::BlendMode::MODULATE,
         Drawing::BlendMode::SCREEN, Drawing::BlendMode::OVERLAY, Drawing::BlendMode::DARKEN,
         Drawing::BlendMode::LIGHTEN, Drawing::BlendMode::COLOR_DODGE, Drawing::BlendMode::COLOR_BURN,
@@ -405,7 +406,8 @@ DEF_DTK(Font_Scene_Effect_2, TestLevel::L2, 24)
     brush.SetColor(0x4CB21933);
     std::vector<Drawing::BlendMode> blendModes = {Drawing::BlendMode::CLEAR, Drawing::BlendMode::SRC,
         Drawing::BlendMode::DST, Drawing::BlendMode::SRC_OVER, Drawing::BlendMode::DST_OVER, Drawing::BlendMode::SRC_IN,
-        Drawing::BlendMode::DST_IN, Drawing::BlendMode::SRC_OUT, Drawing::BlendMode::DST_OUT, Drawing::BlendMode::SRC_ATOP,
+        Drawing::BlendMode::DST_IN, Drawing::BlendMode::SRC_OUT,
+        Drawing::BlendMode::DST_OUT, Drawing::BlendMode::SRC_ATOP,
         Drawing::BlendMode::DST_ATOP, Drawing::BlendMode::XOR, Drawing::BlendMode::PLUS, Drawing::BlendMode::MODULATE,
         Drawing::BlendMode::SCREEN, Drawing::BlendMode::OVERLAY, Drawing::BlendMode::DARKEN,
         Drawing::BlendMode::LIGHTEN, Drawing::BlendMode::COLOR_DODGE, Drawing::BlendMode::COLOR_BURN,
@@ -465,10 +467,10 @@ DEF_DTK(Font_Scene_Effect_2, TestLevel::L2, 25)
     //7.组合视效接口并绘制
     Drawing::Brush brush;
     brush.SetColor(0xFFFF0000);
-    std::shared_ptr<Drawing::ColorFilter> colorFilter1
-        = Drawing::ColorFilter::CreateBlendModeColorFilter(0xFFFF0000, Drawing::BlendMode::SRC_IN);
-    std::shared_ptr<Drawing::ColorFilter> colorFilter2
-        = Drawing::ColorFilter::CreateBlendModeColorFilter(0xFFFF00FF,Drawing::BlendMode::MODULATE);
+    std::shared_ptr<Drawing::ColorFilter> colorFilter1 =
+        Drawing::ColorFilter::CreateBlendModeColorFilter(0xFFFF0000, Drawing::BlendMode::SRC_IN);
+    std::shared_ptr<Drawing::ColorFilter> colorFilter2 =
+        Drawing::ColorFilter::CreateBlendModeColorFilter(0xFFFF00FF,Drawing::BlendMode::MODULATE);
     std::shared_ptr<Drawing::ColorFilter> colorFilter3
         = Drawing::ColorFilter::CreateComposeColorFilter(*colorFilter1, *colorFilter2);
     auto filter = Drawing::Filter();
@@ -517,7 +519,8 @@ DEF_DTK(Font_Scene_Effect_2, TestLevel::L2, 26)
     brush.SetColor(0xFFFF0000);
     std::vector<Drawing::BlendMode> blendModes = {Drawing::BlendMode::CLEAR, Drawing::BlendMode::SRC,
         Drawing::BlendMode::DST, Drawing::BlendMode::SRC_OVER, Drawing::BlendMode::DST_OVER, Drawing::BlendMode::SRC_IN,
-        Drawing::BlendMode::DST_IN, Drawing::BlendMode::SRC_OUT, Drawing::BlendMode::DST_OUT, Drawing::BlendMode::SRC_ATOP,
+        Drawing::BlendMode::DST_IN, Drawing::BlendMode::SRC_OUT,
+        Drawing::BlendMode::DST_OUT, Drawing::BlendMode::SRC_ATOP,
         Drawing::BlendMode::DST_ATOP, Drawing::BlendMode::XOR, Drawing::BlendMode::PLUS, Drawing::BlendMode::MODULATE,
         Drawing::BlendMode::SCREEN, Drawing::BlendMode::OVERLAY, Drawing::BlendMode::DARKEN,
         Drawing::BlendMode::LIGHTEN, Drawing::BlendMode::COLOR_DODGE, Drawing::BlendMode::COLOR_BURN,
@@ -932,7 +935,7 @@ DEF_DTK(Font_Scene_Effect_2, TestLevel::L2, 35)
     std::vector<Drawing::ColorQuad> colors =
         {Drawing::Color::COLOR_RED, Drawing::Color::COLOR_GREEN, Drawing::Color::COLOR_BLUE};
     std::vector<Drawing::scalar> pos = {0.00f, 0.50f, 1.00f};
-    auto linearGradient = 
+    auto linearGradient =
         Drawing::ShaderEffect::CreateLinearGradient({0, 0}, {1000, 1000}, colors, pos, Drawing::TileMode::CLAMP);
     brush.SetShaderEffect(linearGradient);
     DrawTextBlob(brush, texts, textBlob, font1, playbackCanvas_);

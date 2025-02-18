@@ -36,7 +36,7 @@ namespace Rosen {
 using namespace Drawing;
 
 // 用例 ColorSpace_Scene_0297
-DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 297)
+DEF_DTK(ColorSpace_Scene_18, TestLevel::L2, 297)
 {
     // 1.创建笔刷，设置笔刷是否为抗锯齿效果
     Drawing::Brush brush;
@@ -65,7 +65,7 @@ DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 297)
     std::vector<Drawing::ColorQuad> colors =
         {Drawing::Color::COLOR_RED, Drawing::Color::COLOR_GREEN, Drawing::Color::COLOR_BLUE};
     std::vector<Drawing::scalar> pos = {0.00f, 0.50f, 1.00f};
-    auto linearGradient = 
+    auto linearGradient =
         Drawing::ShaderEffect::CreateLinearGradient({0, 0}, {1000, 1000}, colors, pos, Drawing::TileMode::CLAMP);
     brush.SetShaderEffect(linearGradient);
 
@@ -88,7 +88,7 @@ DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 297)
 }
 
 // 用例 ColorSpace_Scene_0298
-DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 298)
+DEF_DTK(ColorSpace_Scene_18, TestLevel::L2, 298)
 {
     // 1.创建笔刷，设置笔刷是否为抗锯齿效果
     Drawing::Brush brush;
@@ -117,7 +117,7 @@ DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 298)
     brush.SetColor(0x4CB21933);
     std::vector<Drawing::BlendMode> blendModes = {Drawing::BlendMode::CLEAR, Drawing::BlendMode::SRC,
         Drawing::BlendMode::DST, Drawing::BlendMode::SRC_OVER, Drawing::BlendMode::DST_OVER,
-        Drawing::BlendMode::SRC_IN,Drawing::BlendMode::DST_IN, Drawing::BlendMode::SRC_OUT,
+        Drawing::BlendMode::SRC_IN, Drawing::BlendMode::DST_IN, Drawing::BlendMode::SRC_OUT,
         Drawing::BlendMode::DST_OUT, Drawing::BlendMode::SRC_ATOP, Drawing::BlendMode::DST_ATOP,
         Drawing::BlendMode::XOR, Drawing::BlendMode::PLUS, Drawing::BlendMode::MODULATE,
         Drawing::BlendMode::SCREEN, Drawing::BlendMode::OVERLAY, Drawing::BlendMode::DARKEN,
@@ -154,7 +154,7 @@ DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 298)
 }
 
 // 用例 ColorSpace_Scene_0299
-DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 299)
+DEF_DTK(ColorSpace_Scene_18, TestLevel::L2, 299)
 {
     // 1.创建笔刷，设置笔刷是否为抗锯齿效果
     Drawing::Brush brush;
@@ -198,7 +198,7 @@ DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 299)
 }
 
 // 用例 ColorSpace_Scene_0300
-DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 300)
+DEF_DTK(ColorSpace_Scene_18, TestLevel::L2, 300)
 {
     // 1.创建笔刷，设置笔刷是否为抗锯齿效果
     Drawing::Brush brush;
@@ -241,7 +241,7 @@ DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 300)
 }
 
 // 用例 ColorSpace_Scene_0301
-DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 301)
+DEF_DTK(ColorSpace_Scene_18, TestLevel::L2, 301)
 {
     // 1.创建笔刷，设置笔刷是否为抗锯齿效果
     Drawing::Brush brush;
@@ -286,7 +286,7 @@ DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 301)
 }
 
 // 用例 ColorSpace_Scene_0302
-DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 302)
+DEF_DTK(ColorSpace_Scene_18, TestLevel::L2, 302)
 {
     // 1.创建笔刷，设置笔刷是否为抗锯齿效果
     Drawing::Brush brush;
@@ -334,7 +334,7 @@ DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 302)
 }
 
 // 用例 ColorSpace_Scene_0303
-DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 303)
+DEF_DTK(ColorSpace_Scene_18, TestLevel::L2, 303)
 {
     // 1.创建笔刷，设置笔刷是否为抗锯齿效果
     Drawing::Brush brush;
@@ -360,7 +360,7 @@ DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 303)
     // 4.设置视效效果，将效果添加到笔刷
     std::vector<Drawing::BlendMode> blendModes = {Drawing::BlendMode::CLEAR, Drawing::BlendMode::SRC,
         Drawing::BlendMode::DST, Drawing::BlendMode::SRC_OVER, Drawing::BlendMode::DST_OVER,
-        Drawing::BlendMode::SRC_IN,Drawing::BlendMode::DST_IN, Drawing::BlendMode::SRC_OUT,
+        Drawing::BlendMode::SRC_IN, Drawing::BlendMode::DST_IN, Drawing::BlendMode::SRC_OUT,
         Drawing::BlendMode::DST_OUT, Drawing::BlendMode::SRC_ATOP, Drawing::BlendMode::DST_ATOP,
         Drawing::BlendMode::XOR, Drawing::BlendMode::PLUS, Drawing::BlendMode::MODULATE,
         Drawing::BlendMode::SCREEN, Drawing::BlendMode::OVERLAY, Drawing::BlendMode::DARKEN,
@@ -396,7 +396,7 @@ DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 303)
 }
 
 // 用例 ColorSpace_Scene_0304
-DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 304)
+DEF_DTK(ColorSpace_Scene_18, TestLevel::L2, 304)
 {
     // 1.创建笔刷，设置笔刷是否为抗锯齿效果
     Drawing::Brush brush;
@@ -423,7 +423,7 @@ DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 304)
     brush.SetColor(0xFFFF0000);
     std::vector<Drawing::BlurType> blurTypes = {Drawing::BlurType::NORMAL, Drawing::BlurType::SOLID,
         Drawing::BlurType::OUTER, Drawing::BlurType::INNER};
-    for (auto & blurType : blurTypes){
+    for (auto & blurType : blurTypes) {
         auto filter = Drawing::Filter();
         filter.SetMaskFilter(Drawing::MaskFilter::CreateBlurMaskFilter(blurType, 10.0f, true));
         brush.SetFilter(filter);
@@ -441,7 +441,7 @@ DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 304)
 }
 
 // 用例 ColorSpace_Scene_0305
-DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 305)
+DEF_DTK(ColorSpace_Scene_18, TestLevel::L2, 305)
 {
     // 1.创建笔刷，设置笔刷是否为抗锯齿效果
     Drawing::Brush brush;
@@ -493,7 +493,7 @@ DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 305)
 }
 
 // 用例 ColorSpace_Scene_0306
-DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 306)
+DEF_DTK(ColorSpace_Scene_18, TestLevel::L2, 306)
 {
     // 1.创建笔刷，设置笔刷是否为抗锯齿效果
     Drawing::Brush brush;
@@ -540,7 +540,7 @@ DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 306)
 }
 
 // 用例 ColorSpace_Scene_0307
-DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 307)
+DEF_DTK(ColorSpace_Scene_18, TestLevel::L2, 307)
 {
     // 1.创建笔刷，设置笔刷是否为抗锯齿效果
     Drawing::Brush brush;
@@ -589,7 +589,7 @@ DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 307)
 }
 
 // 用例 ColorSpace_Scene_0308
-DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 308)
+DEF_DTK(ColorSpace_Scene_18, TestLevel::L2, 308)
 {
     // 1.创建笔刷，设置笔刷是否为抗锯齿效果
     Drawing::Brush brush;
@@ -615,10 +615,10 @@ DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 308)
 
     // 4.设置视效效果，将效果添加到笔刷
     brush.SetColor(0xFFFF0000);
-    std::shared_ptr<Drawing::ColorFilter> colorFilter1
-        = Drawing::ColorFilter::CreateBlendModeColorFilter(0xFFFF0000, Drawing::BlendMode::SRC_IN);
-    std::shared_ptr<Drawing::ColorFilter> colorFilter2
-        = Drawing::ColorFilter::CreateBlendModeColorFilter(0xFFFF00FF,Drawing::BlendMode::MODULATE);
+    std::shared_ptr<Drawing::ColorFilter> colorFilter1 =
+        Drawing::ColorFilter::CreateBlendModeColorFilter(0xFFFF0000, Drawing::BlendMode::SRC_IN);
+    std::shared_ptr<Drawing::ColorFilter> colorFilter2 =
+        Drawing::ColorFilter::CreateBlendModeColorFilter(0xFFFF00FF,Drawing::BlendMode::MODULATE);
     std::shared_ptr<Drawing::ColorFilter> colorFilter3
         = Drawing::ColorFilter::CreateComposeColorFilter(*colorFilter1, *colorFilter2);
     auto filter = Drawing::Filter();
@@ -644,7 +644,7 @@ DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 308)
 }
 
 // 用例 ColorSpace_Scene_0309
-DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 309)
+DEF_DTK(ColorSpace_Scene_18, TestLevel::L2, 309)
 {
     // 1.创建笔刷，设置笔刷是否为抗锯齿效果
     Drawing::Brush brush;
@@ -673,7 +673,7 @@ DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 309)
     std::vector<Drawing::ColorQuad> colors =
         {Drawing::Color::COLOR_RED, Drawing::Color::COLOR_GREEN, Drawing::Color::COLOR_BLUE};
     std::vector<Drawing::scalar> pos = {0.00f, 0.50f, 1.00f};
-    auto linearGradient = 
+    auto linearGradient =
         Drawing::ShaderEffect::CreateLinearGradient({0, 0}, {1000, 1000}, colors, pos, Drawing::TileMode::CLAMP);
     brush.SetShaderEffect(linearGradient);
 
@@ -695,7 +695,7 @@ DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 309)
 }
 
 // 用例 ColorSpace_Scene_0310
-DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 310)
+DEF_DTK(ColorSpace_Scene_18, TestLevel::L2, 310)
 {
     // 1.创建笔刷，设置笔刷是否为抗锯齿效果
     Drawing::Brush brush;
@@ -746,7 +746,7 @@ DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 310)
 }
 
 // 用例 ColorSpace_Scene_0311
-DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 311)
+DEF_DTK(ColorSpace_Scene_18, TestLevel::L2, 311)
 {
     // 1.创建笔刷，设置笔刷是否为抗锯齿效果
     Drawing::Brush brush;
@@ -775,7 +775,7 @@ DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 311)
     brush.SetColor(0x4CB21933);
     std::vector<Drawing::BlendMode> blendModes = {Drawing::BlendMode::CLEAR, Drawing::BlendMode::SRC,
         Drawing::BlendMode::DST, Drawing::BlendMode::SRC_OVER, Drawing::BlendMode::DST_OVER,
-        Drawing::BlendMode::SRC_IN,Drawing::BlendMode::DST_IN, Drawing::BlendMode::SRC_OUT,
+        Drawing::BlendMode::SRC_IN, Drawing::BlendMode::DST_IN, Drawing::BlendMode::SRC_OUT,
         Drawing::BlendMode::DST_OUT, Drawing::BlendMode::SRC_ATOP, Drawing::BlendMode::DST_ATOP,
         Drawing::BlendMode::XOR, Drawing::BlendMode::PLUS, Drawing::BlendMode::MODULATE,
         Drawing::BlendMode::SCREEN, Drawing::BlendMode::OVERLAY, Drawing::BlendMode::DARKEN,
@@ -812,7 +812,7 @@ DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 311)
 }
 
 // 用例 ColorSpace_Scene_0312
-DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 312)
+DEF_DTK(ColorSpace_Scene_18, TestLevel::L2, 312)
 {
     // 1.创建笔刷，设置笔刷是否为抗锯齿效果
     Drawing::Brush brush;
@@ -841,7 +841,7 @@ DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 312)
     brush.SetColor(0xFFFF0000);
     std::vector<Drawing::BlendMode> blendModes = {Drawing::BlendMode::CLEAR, Drawing::BlendMode::SRC,
         Drawing::BlendMode::DST, Drawing::BlendMode::SRC_OVER, Drawing::BlendMode::DST_OVER,
-        Drawing::BlendMode::SRC_IN,Drawing::BlendMode::DST_IN, Drawing::BlendMode::SRC_OUT,
+        Drawing::BlendMode::SRC_IN, Drawing::BlendMode::DST_IN, Drawing::BlendMode::SRC_OUT,
         Drawing::BlendMode::DST_OUT, Drawing::BlendMode::SRC_ATOP, Drawing::BlendMode::DST_ATOP,
         Drawing::BlendMode::XOR, Drawing::BlendMode::PLUS, Drawing::BlendMode::MODULATE,
         Drawing::BlendMode::SCREEN, Drawing::BlendMode::OVERLAY, Drawing::BlendMode::DARKEN,
@@ -869,7 +869,7 @@ DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 312)
 }
 
 // 用例 ColorSpace_Scene_0313
-DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 313)
+DEF_DTK(ColorSpace_Scene_18, TestLevel::L2, 313)
 {
     // 1.创建笔刷，设置笔刷是否为抗锯齿效果
     Drawing::Brush brush;
@@ -920,7 +920,7 @@ DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 313)
 }
 
 // 用例 ColorSpace_Scene_0314
-DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 314)
+DEF_DTK(ColorSpace_Scene_18, TestLevel::L2, 314)
 {
     // 1.创建笔刷，设置笔刷是否为抗锯齿效果
     Drawing::Brush brush;
@@ -955,7 +955,7 @@ DEF_DTK(DTK_ColorSpace_Scene_18, TestLevel::L2, 314)
     // 4.设置视效效果，将效果添加到笔刷
     std::vector<Drawing::BlendMode> blendModes = {Drawing::BlendMode::CLEAR, Drawing::BlendMode::SRC,
         Drawing::BlendMode::DST, Drawing::BlendMode::SRC_OVER, Drawing::BlendMode::DST_OVER,
-        Drawing::BlendMode::SRC_IN,Drawing::BlendMode::DST_IN, Drawing::BlendMode::SRC_OUT,
+        Drawing::BlendMode::SRC_IN, Drawing::BlendMode::DST_IN, Drawing::BlendMode::SRC_OUT,
         Drawing::BlendMode::DST_OUT, Drawing::BlendMode::SRC_ATOP, Drawing::BlendMode::DST_ATOP,
         Drawing::BlendMode::XOR, Drawing::BlendMode::PLUS, Drawing::BlendMode::MODULATE,
         Drawing::BlendMode::SCREEN, Drawing::BlendMode::OVERLAY, Drawing::BlendMode::DARKEN,
