@@ -28,6 +28,7 @@ namespace Rosen {
 
 class RSCctInterface {
 public:
+    virtual ~RSCctInterface() = default;
     virtual void RegisterRefresh(std::function<void()>) = 0;
     virtual void UpdateScreenStatus(ScreenId, ScreenPowerStatus) = 0;
     virtual bool IsDimmingOn(ScreenId) = 0;
@@ -44,16 +45,16 @@ public:
     RSColorTemp(RSColorTemp&) = delete;
     RSColorTemp& operator=(RSColorTemp&&) = delete;
 
-    RSB_EXPORT static RSColorTemp& Instance();
+    RSB_EXPORT static RSColorTemp& Get();
     RSB_EXPORT void Init();
 
-    RSB_EXPORT void RegisterRefresh(std::function<void()>);
-    RSB_EXPORT void UpdateScreenStatus(ScreenId, ScreenPowerStatus);
-    RSB_EXPORT bool IsDimmingOn(ScreenId);
-    RSB_EXPORT void DimmingIncrease(ScreenId);
-    RSB_EXPORT bool IsNeedUpdateLinearCct(ScreenId);
-    RSB_EXPORT std::vector<float> GetNewLinearCct(ScreenId);
-    RSB_EXPORT std::vector<float> GetLayerLinearCct(ScreenId, const std::vector<uint8_t>&);
+    RSB_EXPORT void RegisterRefresh(std::function<void()> refreshFunc);
+    RSB_EXPORT void UpdateScreenStatus(ScreenId screenId, ScreenPowerStatus status);
+    RSB_EXPORT bool IsDimmingOn(ScreenId screenId);
+    RSB_EXPORT void DimmingIncrease(ScreenId screenId);
+    RSB_EXPORT bool IsNeedUpdateLinearCct(ScreenId screenId);
+    RSB_EXPORT std::vector<float> GetNewLinearCct(ScreenId screenId);
+    RSB_EXPORT std::vector<float> GetLayerLinearCct(ScreenId screenId, const std::vector<uint8_t>& metadata);
 
 private:
     RSColorTemp() = default;

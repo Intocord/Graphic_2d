@@ -17,7 +17,7 @@
 
 namespace OHOS {
 namespace Rosen {
-RSColorTemp& RSColorTemp::Instance()
+RSColorTemp& RSColorTemp::Get()
 {
     static RSColorTemp instance;
     return instance;
