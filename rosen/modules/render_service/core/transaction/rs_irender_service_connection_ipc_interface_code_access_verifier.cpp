@@ -40,6 +40,7 @@ RSIRenderServiceConnectionInterfaceCodeAccessVerifier::RSIRenderServiceConnectio
 #endif
 }
 
+//test
 bool RSIRenderServiceConnectionInterfaceCodeAccessVerifier::IsExclusiveVerificationPassed(CodeUnderlyingType code)
 {
     bool hasPermission = true;
