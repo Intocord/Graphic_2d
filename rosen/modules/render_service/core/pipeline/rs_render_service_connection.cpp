@@ -113,6 +113,7 @@ RSRenderServiceConnection::~RSRenderServiceConnection() noexcept
     if (token_ && connDeathRecipient_) {
         token_->RemoveDeathRecipient(connDeathRecipient_);
     }
+    RS_LOGE("ccc");
     CleanAll();
 }
 
