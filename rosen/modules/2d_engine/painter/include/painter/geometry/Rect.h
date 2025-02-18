@@ -33,4 +33,71 @@ struct IRect {
     uint32_t Width() const;
     uint32_t Height() const;
 };
+
+struct Rect {
+    float x1 = 0.f;
+    float y1 = 0.f;
+    float x2 = 0.f;
+    float y2 = 0.f;
+
+    void SetWH(float w, float h);
+    void SetLTRB(float l, float t, float r, float b);
+    void Translate(const Vector2 &translate);
+
+    float Width() const
+    {
+        return x2 - x1;
+    }
+
+    float Height() const
+    {
+        return y2 - y1;
+    }
+
+    float Area() const
+    {
+        return (x2 - x1) * (y2 - y1);
+    }
+
+    Vector2 GetLT() const
+    {
+        return { x1, y1 };
+    }
+
+    Vector2 GetRB() const
+    {
+        return { x2, y2 };
+    }
+
+    /**
+     * @brief Writes text representation of Rect to string.
+     * @param indentNum     The number of spaces preceding each line.
+     * @param name          The name of Rect.
+     * @return              A string that has already been written into Rect's information.
+     */
+    std::string DumpInfo(uint32_t indentNum = 0, const std::string& name = "Rect") const;
+
+    bool operator==(const Rect &oth) const;
+    bool operator!=(const Rect &oth) const;
+
+    static Rect MakeWH(float w, float h)
+    {
+        return Rect { 0, 0, w, h };
+    }
+
+    static Rect MakeXYWH(float x, float y, float w, float h)
+    {
+        return Rect { x, y, x + w, y + h };
+    }
+
+    static Rect MakeLTRB(float l, float t, float r, float b)
+    {
+        return Rect { l, t, r, b };
+    }
+
+    static Rect MakeRegularizedLTRB(float l, float t, float r, float b)
+    {
+        return Rect { std::min(l, r), std::min(t, b), std::max(l, r), std::max(t, b) };
+    }
+};
 #endif // PAINTER_INCLUDE_PAINTER_GEOMETRY_RECT_H

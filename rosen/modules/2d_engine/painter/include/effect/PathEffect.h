@@ -22,7 +22,6 @@
 #include "painter/Paint.h"
 #include "data_stream/DataRef.h"
 #include "utils/MatrixX.h"
-#include "include/core/SkPathEffect.h"
 #include "dstl/Vector.h"
 
 enum class PathDashStyle {
@@ -67,8 +66,6 @@ public:
     static std::shared_ptr<PathEffect> Deserialize(const void* data, const size_t size);
 
     bool ComputeFastBounds(Rect* bounds) const;
-
-    sk_sp<SkPathEffect> GetSkPathEffect() const;
 
     bool AsDash() const;
 

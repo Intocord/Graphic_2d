@@ -23,7 +23,6 @@
 #include "painter/geometry/Rect.h"
 #include "painter/geometry/Path.h"
 #include "painter/geometry/Vertices.h"
-#include "core/geometry/PathImpl.h"
 #include "utils/utils.h"
 #include "dstl/Vector.h"
 

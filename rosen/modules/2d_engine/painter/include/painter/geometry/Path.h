@@ -24,9 +24,6 @@ PAINTER/*
 #include "painter/Types.h"
 #include "painter/Point.h"
 #include "painter/geometry/Rect.h"
-#include "painter/geometry/RRect.h"
-#include "painter/image/Image.h"
-#include "utils/VectorX.h"
 #include "utils/MatrixX.h"
 #include "dstl/Vector.h"
 
@@ -175,7 +172,6 @@ public:
     void AddRect(const Rect& rect, PathDirection dir, unsigned start);
     void AddOval(const Rect& oval, PathDirection dir = PathDirection::E_CW);
     void AddOval(const Rect& oval, PathDirection dir, unsigned start);
-    void AddRRect(const RRect& rrect, PathDirection dir = PathDirection::E_CW);
     void AddCircle(float x, float y, float radius, PathDirection dir = PathDirection::E_CW);
     void AddArc(const Rect& rect, float startAngle, float sweepAngle);
     void AddPoly(const DSTL::Vector<Point>& points, bool close);
@@ -362,7 +358,6 @@ public:
         @param direction    set to path direction
      */
     bool IsRect(Rect& rect, bool* isClosed = nullptr, PathDirection* direction = nullptr) const;
-    bool IsRRect(RRect& rrect) const;
     bool IsOval(Rect& rect) const;
     bool IsConvex() const;
     bool IsEmpty() const;
@@ -398,13 +393,6 @@ public:
     PathImpl* GetImpl() const;
     std::shared_ptr<DataRef> Serialize() const;
     void Deserialize(const void* data, const size_t size);
-
-    /**
-     * @brief Writes text representation of Path to string.
-     * @param indentNum     The number of spaces preceding each line.
-     * @return              A string that has already been written into Path's information.
-     */
-    std::string DumpInfo(uint32_t indentNum = 0) const;
 
 private:
     // PATHIMPL_MAXSIZE : Size of class PathImpl

@@ -18,6 +18,12 @@
 
 #include <cstdint>
 
+// Flag bits
+enum class SaveLayerFlag : uint32_t {
+    E_NONE = 0,
+    E_INIT_PREVIOUS = 1 << 0,
+};
+
 enum class SrcRectConstraint : uint32_t {
     E_STRICT,
     E_FAST,
