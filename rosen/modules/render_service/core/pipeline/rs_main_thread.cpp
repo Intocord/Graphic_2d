@@ -1398,21 +1398,12 @@ void RSMainThread::ConsumeAndUpdateAllNodes()
     }
     const auto& nodeMap = GetContext().GetNodeMap();
     bool isHdrSwitchChanged = RSLuminanceControl::Get().IsHdrPictureOn() != prevHdrSwitchStatus_;
-    uint32_t frameRatePidFromRSS = ResschedEventListener::GetInstance()->GetCurrentPid();
-    bool isCurrentFrameCounted = false;
     nodeMap.TraverseSurfaceNodes(
-        [this, &needRequestNextVsync, isHdrSwitchChanged, &isCurrentFrameCounted, frameRatePidFromRSS](
+        [this, &needRequestNextVsync, isHdrSwitchChanged](
             const std::shared_ptr<RSSurfaceRenderNode>& surfaceNode) mutable {
         if (surfaceNode == nullptr) {
             return;
         }
-#ifdef RES_SCHED_ENABLE
-        uint32_t pidFromNode = ExtractPid(surfaceNode->GetId());
-        if (frameRatePidFromRSS == pidFromNode && !isCurrentFrameCounted) {
-            isCurrentFrameCounted = true;
-            ResschedEventListener::GetInstance()->ReportFrameCountAsync(pidFromNode);
-        }
-#endif // RES_SCHED_ENABLE
         surfaceNode->ResetAnimateState();
         surfaceNode->ResetRotateState();
         surfaceNode->ResetSpecialLayerChangedFlag();
@@ -2173,15 +2164,19 @@ void RSMainThread::EndGPUDraw()
 void RSMainThread::ClearUnmappedCache()
 {
     std::set<uint32_t> bufferIds;
+    std::set<uint32_t> bufferMirrorIds;
     {
         std::lock_guard<std::mutex> lock(unmappedCacheSetMutex_);
         bufferIds.swap(unmappedCacheSet_);
+        bufferMirrorIds.swap(unmappedVirScreenCacheSet_);
     }
-    if (bufferIds.empty()) {
-        return;
+    if (!bufferIds.empty()) {
+        RSUniRenderThread::Instance().ClearGPUCompositionCache(bufferIds);
+        RSHardwareThread::Instance().ClearRedrawGPUCompositionCache(bufferIds);
     }
-    RSUniRenderThread::Instance().ClearGPUCompositionCache(bufferIds);
-    RSHardwareThread::Instance().ClearRedrawGPUCompositionCache(bufferIds);
+    if (!bufferMirrorIds.empty()) {
+        RSUniRenderThread::Instance().ClearGPUCompositionCache(bufferMirrorIds, true);
+    }
 }
 
 void RSMainThread::UniRender(std::shared_ptr<RSBaseRenderNode> rootNode)
@@ -2254,6 +2249,29 @@ void RSMainThread::UniRender(std::shared_ptr<RSBaseRenderNode> rootNode)
         uniVisitor->SetFocusedNodeId(focusNodeId_, focusLeashWindowId_);
         rsVsyncRateReduceManager_.SetFocusedNodeId(focusNodeId_);
         rootNode->QuickPrepare(uniVisitor);
+
+#ifdef RES_SCHED_ENABLE
+        const auto& nodeMapForFrameReport = GetContext().GetNodeMap();
+        uint32_t frameRatePidFromRSS = ResschedEventListener::GetInstance()->GetCurrentPid();
+        nodeMapForFrameReport.TraverseSurfaceNodesBreakOnCondition(
+            [this, frameRatePidFromRSS](
+                const std::shared_ptr<RSSurfaceRenderNode>& surfaceNode) {
+                if (surfaceNode == nullptr) {
+                    return false;
+                }
+                uint32_t pidFromNode = ExtractPid(surfaceNode->GetId());
+                if (frameRatePidFromRSS != pidFromNode) {
+                    return false;
+                }
+                auto dirtyManager = surfaceNode->GetDirtyManager();
+                if (dirtyManager == nullptr || dirtyManager->GetCurrentFrameDirtyRegion().IsEmpty()) {
+                    return false;
+                }
+                ResschedEventListener::GetInstance()->ReportFrameCountAsync(pidFromNode);
+                return true;
+        });
+#endif // RES_SCHED_ENABLE
+
         if (deviceType_ != DeviceType::PHONE) {
             RSUniRenderUtil::MultiLayersPerf(uniVisitor->GetLayerNum());
         }
