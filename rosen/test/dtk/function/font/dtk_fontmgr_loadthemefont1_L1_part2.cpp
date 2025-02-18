@@ -984,6 +984,774 @@ DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 148)
     DrawTexts(playbackCanvas_, typeface);
 }
 
+//对应用例 FontMgr_LoadThemeFont1_3149
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 149)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "";
+    fontMgr->GetFamilyName(0, familyName);
+    std::string themeName = "";
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, nullptr, emoji_data->GetSize()
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3150
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 150)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
+    std::string familyName = "abcd";
+    std::string themeName = "HMOS Color Emoji";
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, std::move((uint8_t *)emoji_data->GetData()), emoji_data->GetSize()
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3151
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 151)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "";
+    std::string themeName = "abcd";
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, std::move((uint8_t *)emoji_data->GetData()), 0
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3152
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 152)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "";
+    std::string themeName = "";
+    fontMgr->GetFamilyName(0, themeName);
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, nullptr, 0
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3153
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 153)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
+    std::string familyName = "abcd";
+    std::string themeName = "";
+    fontMgr->GetFamilyName(0, themeName);
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, std::move((uint8_t *)data1->GetData()), emoji_data->GetSize()
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3154
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 154)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::string themeName = "";
+    fontMgr->GetFamilyName(0, themeName);
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, std::move((uint8_t *)emoji_data->GetData()), 0
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3155
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 155)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "";
+    std::string themeName = "";
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, std::move((uint8_t *)data1->GetData()), data1->GetSize()
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3156
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 156)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::string themeName = "HMOS Color Emoji";
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, std::move((uint8_t *)emoji_data->GetData()), 0
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3157
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 157)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
+    std::string familyName = "abcd";
+    std::string themeName = "";
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, nullptr, 0
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3158
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 158)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
+    std::string familyName = "";
+    fontMgr->GetFamilyName(0, familyName);
+    std::string themeName = "";
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, std::move((uint8_t *)data1->GetData()), 0
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3159
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 159)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
+    std::string familyName = "";
+    std::string themeName = "HMOS Color Emoji";
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, nullptr, emoji_data->GetSize()
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3160
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 160)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "abcd";
+    std::string themeName = "HMOS Color Emoji";
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, std::move((uint8_t *)emoji_data->GetData()), 0
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3161
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 161)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "";
+    fontMgr->GetFamilyName(0, familyName);
+    std::string themeName = "abcd";
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, nullptr, 0
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3162
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 162)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
+    std::string familyName = "";
+    std::string themeName = "abcd";
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, std::move((uint8_t *)emoji_data->GetData()), emoji_data->GetSize()
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3163
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 163)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::string themeName = "";
+    fontMgr->GetFamilyName(0, themeName);
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, nullptr, data1->GetSize()
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3164
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 164)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::string themeName = "abcd";
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, std::move((uint8_t *)data1->GetData()), 0
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3165
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 165)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "";
+    std::string themeName = "abcd";
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, nullptr, data1->GetSize()
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3166
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 166)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "";
+    fontMgr->GetFamilyName(0, familyName);
+    std::string themeName = "HMOS Color Emoji";
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, nullptr, 0
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3167
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 167)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "";
+    std::string themeName = "";
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, nullptr, data1->GetSize()
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3168
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 168)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::string themeName = "abcd";
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, std::move((uint8_t *)data1->GetData()), data1->GetSize()
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3169
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 169)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
+    std::string familyName = "";
+    fontMgr->GetFamilyName(0, familyName);
+    std::string themeName = "HMOS Color Emoji";
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, nullptr, 0
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3170
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 170)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "";
+    fontMgr->GetFamilyName(0, familyName);
+    std::string themeName = "";
+    fontMgr->GetFamilyName(0, themeName);
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, nullptr, data1->GetSize()
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3171
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 171)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::string themeName = "";
+    fontMgr->GetFamilyName(0, themeName);
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, std::move((uint8_t *)data1->GetData()), emoji_data->GetSize()
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3172
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 172)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::string themeName = "HMOS Color Emoji";
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, std::move((uint8_t *)emoji_data->GetData()), 0
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3173
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 173)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
+    std::string familyName = "abcd";
+    std::string themeName = "HMOS Color Emoji";
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, nullptr, emoji_data->GetSize()
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3174
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 174)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
+    std::string familyName = "";
+    std::string themeName = "";
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, std::move((uint8_t *)emoji_data->GetData()), data1->GetSize()
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3175
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 175)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "abcd";
+    std::string themeName = "abcd";
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, std::move((uint8_t *)data1->GetData()), emoji_data->GetSize()
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3176
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 176)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "";
+    fontMgr->GetFamilyName(0, familyName);
+    std::string themeName = "HMOS Color Emoji";
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, std::move((uint8_t *)data1->GetData()), emoji_data->GetSize()
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3177
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 177)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "";
+    fontMgr->GetFamilyName(0, familyName);
+    std::string themeName = "HMOS Color Emoji";
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, std::move((uint8_t *)data1->GetData()), data1->GetSize()
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3178
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 178)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "";
+    fontMgr->GetFamilyName(0, familyName);
+    std::string themeName = "HMOS Color Emoji";
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, std::move((uint8_t *)emoji_data->GetData()), emoji_data->GetSize()
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3179
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 179)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::string themeName = "abcd";
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, nullptr, data1->GetSize()
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3180
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 180)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "";
+    fontMgr->GetFamilyName(0, familyName);
+    std::string themeName = "";
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, std::move((uint8_t *)emoji_data->GetData()), 0
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3181
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 181)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::string themeName = "abcd";
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, nullptr, 0
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3182
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 182)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
+    std::string familyName = "abcd";
+    std::string themeName = "";
+    fontMgr->GetFamilyName(0, themeName);
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, std::move((uint8_t *)emoji_data->GetData()), data1->GetSize()
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3183
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 183)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::string themeName = "abcd";
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, std::move((uint8_t *)emoji_data->GetData()), data1->GetSize()
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3184
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 184)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
+    std::string familyName = "";
+    std::string themeName = "abcd";
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, std::move((uint8_t *)data1->GetData()), 0
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3185
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 185)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::string themeName = "";
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, nullptr, 0
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3186
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 186)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "";
+    std::string themeName = "";
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, std::move((uint8_t *)emoji_data->GetData()), 0
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3187
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 187)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::string themeName = "";
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, nullptr, data1->GetSize()
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3188
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 188)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "HMOS Color Emoji";
+    std::string themeName = "HMOS Color Emoji";
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, nullptr, 0
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3189
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 189)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "";
+    std::string themeName = "";
+    fontMgr->GetFamilyName(0, themeName);
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, std::move((uint8_t *)data1->GetData()), data1->GetSize()
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3190
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 190)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
+    std::string familyName = "";
+    std::string themeName = "HMOS Color Emoji";
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, std::move((uint8_t *)emoji_data->GetData()), 0
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3191
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 191)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "";
+    fontMgr->GetFamilyName(0, familyName);
+    std::string themeName = "abcd";
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, nullptr, data1->GetSize()
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_LoadThemeFont1_3192
+DEF_DTK(fontmgr_loadthemefont1_2, TestLevel::L1, 192)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string familyName = "";
+    fontMgr->GetFamilyName(0, familyName);
+    std::string themeName = "";
+    fontMgr->GetFamilyName(0, themeName);
+
+    auto emoji_data = MakeData(fontMgr, false);
+    auto data1 = MakeData(fontMgr, true);
+
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->LoadThemeFont(
+        familyName, themeName, std::move((uint8_t *)emoji_data->GetData()), data1->GetSize()
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
 
 }
 }

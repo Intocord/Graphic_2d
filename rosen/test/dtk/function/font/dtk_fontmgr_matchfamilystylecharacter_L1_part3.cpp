@@ -977,7 +977,625 @@ DEF_DTK(fontmgr_matchfamilystylecharater_3, TestLevel::L1, 249)
     DrawTexts(playbackCanvas_, typeface);
 }
 
+//对应用例 FontMgr_MatchFamilyStyleCharacter_3250
+DEF_DTK(fontmgr_matchfamilystylecharater_3, TestLevel::L1, 250)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
+    std::string themeName = "abcd";
 
+    Drawing::FontStyle fontStyle = GetFontStyle(fontMgr, true);
+	
+    const char* bcp47[] = {"en"};
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyleCharacter(
+        themeName.c_str(), fontStyle, bcp47, 0, 0x4E2D
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_MatchFamilyStyleCharacter_3251
+DEF_DTK(fontmgr_matchfamilystylecharater_3, TestLevel::L1, 251)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string themeName = "";
+    fontMgr->GetFamilyName(0, themeName);
+
+    Drawing::FontStyle fontStyle = GetFontStyle(fontMgr, true);
+	
+    const char* bcp47[] = {"zh"};
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyleCharacter(
+        themeName.c_str(), fontStyle, bcp47, 0, 0x74
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_MatchFamilyStyleCharacter_3252
+DEF_DTK(fontmgr_matchfamilystylecharater_3, TestLevel::L1, 252)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
+    std::string themeName = "";
+    fontMgr->GetFamilyName(0, themeName);
+
+    Drawing::FontStyle fontStyle = GetFontStyle(fontMgr, false);
+	
+    const char* bcp47[] = {"zh"};
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyleCharacter(
+        themeName.c_str(), fontStyle, bcp47, -1, 0x4E2D
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_MatchFamilyStyleCharacter_3253
+DEF_DTK(fontmgr_matchfamilystylecharater_3, TestLevel::L1, 253)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string themeName = "";
+    fontMgr->GetFamilyName(0, themeName);
+
+    Drawing::FontStyle fontStyle = GetFontStyle(fontMgr, false);
+	
+    const char* bcp47[] = {"zh"};
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyleCharacter(
+        themeName.c_str(), fontStyle, bcp47, 1, 0x74
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_MatchFamilyStyleCharacter_3254
+DEF_DTK(fontmgr_matchfamilystylecharater_3, TestLevel::L1, 254)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
+    std::string themeName = "";
+    fontMgr->GetFamilyName(0, themeName);
+
+    Drawing::FontStyle fontStyle = GetFontStyle(fontMgr, true);
+	
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyleCharacter(
+        themeName.c_str(), fontStyle, nullptr, 0, 0x4E2D
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_MatchFamilyStyleCharacter_3255
+DEF_DTK(fontmgr_matchfamilystylecharater_3, TestLevel::L1, 255)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
+    std::string themeName = "HMOS Color Emoji";
+
+    Drawing::FontStyle fontStyle = GetFontStyle(fontMgr, true);
+	
+    const char* bcp47[] = {"zh"};
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyleCharacter(
+        themeName.c_str(), fontStyle, bcp47, -1, 0x74
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_MatchFamilyStyleCharacter_3256
+DEF_DTK(fontmgr_matchfamilystylecharater_3, TestLevel::L1, 256)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string themeName = "HMOS Color Emoji";
+
+    Drawing::FontStyle fontStyle = GetFontStyle(fontMgr, true);
+	
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyleCharacter(
+        themeName.c_str(), fontStyle, nullptr, 0, 0x74
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_MatchFamilyStyleCharacter_3257
+DEF_DTK(fontmgr_matchfamilystylecharater_3, TestLevel::L1, 257)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string themeName = "";
+    fontMgr->GetFamilyName(0, themeName);
+
+    Drawing::FontStyle fontStyle = GetFontStyle(fontMgr, true);
+	
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyleCharacter(
+        themeName.c_str(), fontStyle, nullptr, 1, 0x4E2D
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_MatchFamilyStyleCharacter_3258
+DEF_DTK(fontmgr_matchfamilystylecharater_3, TestLevel::L1, 258)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string themeName = "abcd";
+
+    Drawing::FontStyle fontStyle = GetFontStyle(fontMgr, true);
+	
+    const char* bcp47[] = {"en"};
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyleCharacter(
+        themeName.c_str(), fontStyle, bcp47, 1, 0x74
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_MatchFamilyStyleCharacter_3259
+DEF_DTK(fontmgr_matchfamilystylecharater_3, TestLevel::L1, 259)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
+    std::string themeName = "abcd";
+
+    Drawing::FontStyle fontStyle = GetFontStyle(fontMgr, false);
+	
+    const char* bcp47[] = {"zh"};
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyleCharacter(
+        themeName.c_str(), fontStyle, bcp47, 1, 0x74
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_MatchFamilyStyleCharacter_3260
+DEF_DTK(fontmgr_matchfamilystylecharater_3, TestLevel::L1, 260)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
+    std::string themeName = "HMOS Color Emoji";
+
+    Drawing::FontStyle fontStyle = GetFontStyle(fontMgr, false);
+	
+    const char* bcp47[] = {"en"};
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyleCharacter(
+        themeName.c_str(), fontStyle, bcp47, 1, 0x74
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_MatchFamilyStyleCharacter_3261
+DEF_DTK(fontmgr_matchfamilystylecharater_3, TestLevel::L1, 261)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
+    std::string themeName = "";
+
+    Drawing::FontStyle fontStyle = GetFontStyle(fontMgr, false);
+	
+    const char* bcp47[] = {"en"};
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyleCharacter(
+        themeName.c_str(), fontStyle, bcp47, -1, 0x4E2D
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_MatchFamilyStyleCharacter_3262
+DEF_DTK(fontmgr_matchfamilystylecharater_3, TestLevel::L1, 262)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string themeName = "HMOS Color Emoji";
+
+    Drawing::FontStyle fontStyle = GetFontStyle(fontMgr, true);
+	
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyleCharacter(
+        themeName.c_str(), fontStyle, nullptr, 1, 0x74
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_MatchFamilyStyleCharacter_3263
+DEF_DTK(fontmgr_matchfamilystylecharater_3, TestLevel::L1, 263)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
+    std::string themeName = "HMOS Color Emoji";
+
+    Drawing::FontStyle fontStyle = GetFontStyle(fontMgr, false);
+	
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyleCharacter(
+        themeName.c_str(), fontStyle, nullptr, 0, 0x4E2D
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_MatchFamilyStyleCharacter_3264
+DEF_DTK(fontmgr_matchfamilystylecharater_3, TestLevel::L1, 264)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
+    std::string themeName = "abcd";
+
+    Drawing::FontStyle fontStyle = GetFontStyle(fontMgr, false);
+	
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyleCharacter(
+        themeName.c_str(), fontStyle, nullptr, 0, 0x4E2D
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_MatchFamilyStyleCharacter_3265
+DEF_DTK(fontmgr_matchfamilystylecharater_3, TestLevel::L1, 265)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
+    std::string themeName = "";
+    fontMgr->GetFamilyName(0, themeName);
+
+    Drawing::FontStyle fontStyle = GetFontStyle(fontMgr, true);
+	
+    const char* bcp47[] = {"zh"};
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyleCharacter(
+        themeName.c_str(), fontStyle, bcp47, 1, 0x4E2D
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_MatchFamilyStyleCharacter_3266
+DEF_DTK(fontmgr_matchfamilystylecharater_3, TestLevel::L1, 266)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
+    std::string themeName = "HMOS Color Emoji";
+
+    Drawing::FontStyle fontStyle = GetFontStyle(fontMgr, false);
+	
+    const char* bcp47[] = {"en"};
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyleCharacter(
+        themeName.c_str(), fontStyle, bcp47, 0, 0x74
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_MatchFamilyStyleCharacter_3267
+DEF_DTK(fontmgr_matchfamilystylecharater_3, TestLevel::L1, 267)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
+    std::string themeName = "";
+
+    Drawing::FontStyle fontStyle = GetFontStyle(fontMgr, true);
+	
+    const char* bcp47[] = {"en"};
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyleCharacter(
+        themeName.c_str(), fontStyle, bcp47, -1, 0x4E2D
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_MatchFamilyStyleCharacter_3268
+DEF_DTK(fontmgr_matchfamilystylecharater_3, TestLevel::L1, 268)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string themeName = "";
+
+    Drawing::FontStyle fontStyle = GetFontStyle(fontMgr, false);
+	
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyleCharacter(
+        themeName.c_str(), fontStyle, nullptr, 1, 0x4E2D
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_MatchFamilyStyleCharacter_3269
+DEF_DTK(fontmgr_matchfamilystylecharater_3, TestLevel::L1, 269)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
+    std::string themeName = "abcd";
+
+    Drawing::FontStyle fontStyle = GetFontStyle(fontMgr, false);
+	
+    const char* bcp47[] = {"zh"};
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyleCharacter(
+        themeName.c_str(), fontStyle, bcp47, -1, 0x4E2D
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_MatchFamilyStyleCharacter_3270
+DEF_DTK(fontmgr_matchfamilystylecharater_3, TestLevel::L1, 270)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string themeName = "";
+
+    Drawing::FontStyle fontStyle = GetFontStyle(fontMgr, true);
+	
+    const char* bcp47[] = {"zh"};
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyleCharacter(
+        themeName.c_str(), fontStyle, bcp47, 1, 0x74
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_MatchFamilyStyleCharacter_3271
+DEF_DTK(fontmgr_matchfamilystylecharater_3, TestLevel::L1, 271)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
+    std::string themeName = "HMOS Color Emoji";
+
+    Drawing::FontStyle fontStyle = GetFontStyle(fontMgr, true);
+	
+    const char* bcp47[] = {"en"};
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyleCharacter(
+        themeName.c_str(), fontStyle, bcp47, -1, 0x74
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_MatchFamilyStyleCharacter_3272
+DEF_DTK(fontmgr_matchfamilystylecharater_3, TestLevel::L1, 272)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string themeName = "abcd";
+
+    Drawing::FontStyle fontStyle = GetFontStyle(fontMgr, true);
+	
+    const char* bcp47[] = {"en"};
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyleCharacter(
+        themeName.c_str(), fontStyle, bcp47, 0, 0x74
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_MatchFamilyStyleCharacter_3273
+DEF_DTK(fontmgr_matchfamilystylecharater_3, TestLevel::L1, 273)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string themeName = "abcd";
+
+    Drawing::FontStyle fontStyle = GetFontStyle(fontMgr, true);
+	
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyleCharacter(
+        themeName.c_str(), fontStyle, nullptr, 1, 0x4E2D
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_MatchFamilyStyleCharacter_3274
+DEF_DTK(fontmgr_matchfamilystylecharater_3, TestLevel::L1, 274)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
+    std::string themeName = "";
+    fontMgr->GetFamilyName(0, themeName);
+
+    Drawing::FontStyle fontStyle = GetFontStyle(fontMgr, false);
+	
+    const char* bcp47[] = {"en"};
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyleCharacter(
+        themeName.c_str(), fontStyle, bcp47, 1, 0x4E2D
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_MatchFamilyStyleCharacter_3275
+DEF_DTK(fontmgr_matchfamilystylecharater_3, TestLevel::L1, 275)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string themeName = "abcd";
+
+    Drawing::FontStyle fontStyle = GetFontStyle(fontMgr, true);
+	
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyleCharacter(
+        themeName.c_str(), fontStyle, nullptr, 1, 0x74
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_MatchFamilyStyleCharacter_3276
+DEF_DTK(fontmgr_matchfamilystylecharater_3, TestLevel::L1, 276)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string themeName = "abcd";
+
+    Drawing::FontStyle fontStyle = GetFontStyle(fontMgr, false);
+	
+    const char* bcp47[] = {"zh"};
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyleCharacter(
+        themeName.c_str(), fontStyle, bcp47, -1, 0x4E2D
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_MatchFamilyStyleCharacter_3277
+DEF_DTK(fontmgr_matchfamilystylecharater_3, TestLevel::L1, 277)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
+    std::string themeName = "abcd";
+
+    Drawing::FontStyle fontStyle = GetFontStyle(fontMgr, false);
+	
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyleCharacter(
+        themeName.c_str(), fontStyle, nullptr, -1, 0x74
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_MatchFamilyStyleCharacter_3278
+DEF_DTK(fontmgr_matchfamilystylecharater_3, TestLevel::L1, 278)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
+    std::string themeName = "";
+    fontMgr->GetFamilyName(0, themeName);
+
+    Drawing::FontStyle fontStyle = GetFontStyle(fontMgr, true);
+	
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyleCharacter(
+        themeName.c_str(), fontStyle, nullptr, 0, 0x74
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_MatchFamilyStyleCharacter_3279
+DEF_DTK(fontmgr_matchfamilystylecharater_3, TestLevel::L1, 279)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string themeName = "abcd";
+
+    Drawing::FontStyle fontStyle = GetFontStyle(fontMgr, false);
+	
+    const char* bcp47[] = {"zh"};
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyleCharacter(
+        themeName.c_str(), fontStyle, bcp47, -1, 0x74
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_MatchFamilyStyleCharacter_3280
+DEF_DTK(fontmgr_matchfamilystylecharater_3, TestLevel::L1, 280)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string themeName = "";
+    fontMgr->GetFamilyName(0, themeName);
+
+    Drawing::FontStyle fontStyle = GetFontStyle(fontMgr, true);
+	
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyleCharacter(
+        themeName.c_str(), fontStyle, nullptr, 0, 0x4E2D
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_MatchFamilyStyleCharacter_3281
+DEF_DTK(fontmgr_matchfamilystylecharater_3, TestLevel::L1, 281)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
+    std::string themeName = "abcd";
+
+    Drawing::FontStyle fontStyle = GetFontStyle(fontMgr, false);
+	
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyleCharacter(
+        themeName.c_str(), fontStyle, nullptr, 0, 0x74
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_MatchFamilyStyleCharacter_3282
+DEF_DTK(fontmgr_matchfamilystylecharater_3, TestLevel::L1, 282)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string themeName = "abcd";
+
+    Drawing::FontStyle fontStyle = GetFontStyle(fontMgr, false);
+	
+    const char* bcp47[] = {"zh"};
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyleCharacter(
+        themeName.c_str(), fontStyle, bcp47, 1, 0x4E2D
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_MatchFamilyStyleCharacter_3283
+DEF_DTK(fontmgr_matchfamilystylecharater_3, TestLevel::L1, 283)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
+    std::string themeName = "HMOS Color Emoji";
+
+    Drawing::FontStyle fontStyle = GetFontStyle(fontMgr, false);
+	
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyleCharacter(
+        themeName.c_str(), fontStyle, nullptr, -1, 0x74
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_MatchFamilyStyleCharacter_3284
+DEF_DTK(fontmgr_matchfamilystylecharater_3, TestLevel::L1, 284)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string themeName = "HMOS Color Emoji";
+
+    Drawing::FontStyle fontStyle = GetFontStyle(fontMgr, false);
+	
+    const char* bcp47[] = {"zh"};
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyleCharacter(
+        themeName.c_str(), fontStyle, bcp47, 0, 0x4E2D
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_MatchFamilyStyleCharacter_3285
+DEF_DTK(fontmgr_matchfamilystylecharater_3, TestLevel::L1, 285)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
+    std::string themeName = "abcd";
+
+    Drawing::FontStyle fontStyle = GetFontStyle(fontMgr, true);
+	
+    const char* bcp47[] = {"en"};
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyleCharacter(
+        themeName.c_str(), fontStyle, bcp47, -1, 0x74
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_MatchFamilyStyleCharacter_3286
+DEF_DTK(fontmgr_matchfamilystylecharater_3, TestLevel::L1, 286)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDynamicFontMgr());
+    std::string themeName = "HMOS Color Emoji";
+
+    Drawing::FontStyle fontStyle = GetFontStyle(fontMgr, true);
+	
+    const char* bcp47[] = {"zh"};
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyleCharacter(
+        themeName.c_str(), fontStyle, bcp47, 1, 0x4E2D
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_MatchFamilyStyleCharacter_3287
+DEF_DTK(fontmgr_matchfamilystylecharater_3, TestLevel::L1, 287)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string themeName = "";
+    fontMgr->GetFamilyName(0, themeName);
+
+    Drawing::FontStyle fontStyle = GetFontStyle(fontMgr, false);
+	
+    const char* bcp47[] = {"en"};
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyleCharacter(
+        themeName.c_str(), fontStyle, bcp47, 1, 0x74
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
+
+//对应用例 FontMgr_MatchFamilyStyleCharacter_3288
+DEF_DTK(fontmgr_matchfamilystylecharater_3, TestLevel::L1, 288)
+{
+    std::shared_ptr<Drawing::FontMgr> fontMgr(Drawing::FontMgr::CreateDefaultFontMgr());
+    std::string themeName = "HMOS Color Emoji";
+
+    Drawing::FontStyle fontStyle = GetFontStyle(fontMgr, true);
+	
+    const char* bcp47[] = {"zh"};
+    auto typeface = std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyleCharacter(
+        themeName.c_str(), fontStyle, bcp47, -1, 0x74
+    ));
+
+    DrawTexts(playbackCanvas_, typeface);
+}
 
 }
 }
