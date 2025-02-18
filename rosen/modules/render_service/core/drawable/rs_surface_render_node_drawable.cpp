@@ -783,6 +783,7 @@ void RSSurfaceRenderNodeDrawable::OnCapture(Drawing::Canvas& canvas)
     // process white list
     auto whiteList = RSUniRenderThread::Instance().GetWhiteList();
     SetVirtualScreenWhiteListRootId(whiteList, surfaceParams->GetId());
+    AutoWhiteListResetter autoWhiteListResetter(surfaceParams->GetId());
 
     if (RSSystemProperties::GetCacheOptimizeRotateEnable() &&
         surfaceParams->GetName().find(WALLPAPER) != std::string::npos) {
@@ -824,7 +825,6 @@ void RSSurfaceRenderNodeDrawable::OnCapture(Drawing::Canvas& canvas)
     }
 
     CaptureSurface(*rscanvas, *surfaceParams);
-    ResetVirtualScreenWhiteListRootId(surfaceParams->GetId());
 }
 
 bool RSSurfaceRenderNodeDrawable::CheckIfSurfaceSkipInMirror(const RSSurfaceRenderParams& surfaceParams)
@@ -866,14 +866,6 @@ void RSSurfaceRenderNodeDrawable::SetVirtualScreenWhiteListRootId(
         return;
     }
     RSUniRenderThread::GetCaptureParam().rootIdInWhiteList_ = id;
-}
-
-void RSSurfaceRenderNodeDrawable::ResetVirtualScreenWhiteListRootId(NodeId id)
-{
-    // only reset by the node which sets the flag
-    if (RSUniRenderThread::GetCaptureParam().rootIdInWhiteList_ == id) {
-        RSUniRenderThread::GetCaptureParam().rootIdInWhiteList_ = INVALID_NODEID;
-    }
 }
 
 void RSSurfaceRenderNodeDrawable::CaptureSurface(RSPaintFilterCanvas& canvas, RSSurfaceRenderParams& surfaceParams)
