@@ -500,17 +500,21 @@ void RSSurfaceRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     }
 
     if (IsVirtualMirror) {
-        bool hwcEnable = surfaceParams->GetHardwareEnabled();
-        surfaceParams->SetHardwareEnabled(false);
         RS_LOGD("HDRService hasHdrPresent_: %{public}d, GetId: %{public}" PRIu64,
             surfaceParams->GetHDRPresent(), surfaceParams->GetId());
+        bool hwcEnable = surfaceParams->GetHardwareEnabled();
+        surfaceParams->SetHardwareEnabled(false);
         if (!(specialLayerManager.Find(HAS_GENERAL_SPECIAL) || surfaceParams->GetHDRPresent())) {
             if (drawWindowCache_.DealWithCachedWindow(this, *rscanvas, *surfaceParams, *uniParam)) {
                 surfaceParams->SetHardwareEnabled(hwcEnable);
+                SetDrawSkipType(DrawSkipType::DEAL_WITH_CACHED_WINDOW);
                 return;
             }
             if (DealWithUIFirstCache(*rscanvas, *surfaceParams, *uniParam)) {
                 surfaceParams->SetHardwareEnabled(hwcEnable);
+                if (GetDrawSkipType() == DrawSkipType::NONE) {
+                    SetDrawSkipType(DrawSkipType::UI_FIRST_CACHE_SKIP);
+                }
                 return;
             }
         }
@@ -1267,7 +1271,7 @@ void RSSurfaceRenderNodeDrawable::DrawUIFirstDfx(RSPaintFilterCanvas& canvas, Mu
 }
 
 bool RSSurfaceRenderNodeDrawable::IfDealWithSpecialLayers(RSPaintFilterCanvas& canvas, RSRenderThreadParams& uniParams,
-    RSSurfaceRenderParams& surfaceParams, const RSSpecialLayerManager& specialLayerManager)
+    const RSSurfaceRenderParams& surfaceParams, const RSSpecialLayerManager& specialLayerManager)
 {
     if ((UNLIKELY(specialLayerManager.Find(SpecialLayerType::SECURITY) && !uniParams.GetSecExemption())) ||
         specialLayerManager.Find(SpecialLayerType::SKIP)) {

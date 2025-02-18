@@ -254,7 +254,7 @@ private:
     bool DealWithUIFirstCache(
         RSPaintFilterCanvas& canvas, RSSurfaceRenderParams& surfaceParams, RSRenderThreadParams& uniParams);
     bool IfDealWithSpecialLayers(RSPaintFilterCanvas& canvas, RSRenderThreadParams& uniParams,
-        RSSurfaceRenderParams& surfaceParams, const RSSpecialLayerManager& specialLayerManager);
+        const RSSurfaceRenderParams& surfaceParams, const RSSpecialLayerManager& specialLayerManager);
     void OnGeneralProcess(RSPaintFilterCanvas& canvas, RSSurfaceRenderParams& surfaceParams,
         RSRenderThreadParams& uniParams, bool isSelfDrawingSurface);
     void CaptureSurface(RSPaintFilterCanvas& canvas, RSSurfaceRenderParams& surfaceParams);
