@@ -450,7 +450,14 @@ void RSSurfaceRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     if (hasSkipCacheLayer_ && curDrawingCacheRoot_) {
         curDrawingCacheRoot_->SetSkipCacheLayer(true);
     }
-    if (surfaceParams->GetHardCursorStatus() && uniParam->HasPhysicMirror()) {
+
+    if (IsVirtualMirror) {
+        if (surfaceParams->GetHardCursorStatus() && uniParam->HasPhysicMirror()) {
+            SetDrawSkipType(DrawSkipType::HARD_CURSOR_ENABLED);
+            RS_TRACE_NAME_FMT("RSSurfaceRenderNodeDrawable::OnDraw hardcursor skip SurfaceName:%s", name_.c_str());
+            return;
+        }
+    } else if (surfaceParams->GetHardCursorStatus()) {
         SetDrawSkipType(DrawSkipType::HARD_CURSOR_ENABLED);
         RS_TRACE_NAME_FMT("RSSurfaceRenderNodeDrawable::OnDraw hardcursor skip SurfaceName:%s", name_.c_str());
         return;
