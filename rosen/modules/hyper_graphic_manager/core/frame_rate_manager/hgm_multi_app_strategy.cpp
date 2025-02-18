@@ -28,10 +28,10 @@
 namespace OHOS {
 namespace Rosen {
 namespace {
-    static constexpr uint32_t appNameLength = 32;
-    static constexpr uint32_t nodeNameLength = 16;
-    static constexpr uint32_t recordMapSize = 8;
-    static constexpr uint32_t setSize = 8;
+    static constexpr uint32_t APP_NAME_LENGTH = 32;
+    static constexpr uint32_t NODE_NAME_LENGTH = 16;
+    static constexpr uint32_t RECORD_MAP_SIZE = 8;
+    static constexpr uint32_t SET_SIZE = 8;
     static PolicyConfigData::ScreenSetting defaultScreenSetting;
     static PolicyConfigData::StrategyConfigMap defaultStrategyConfigMap;
     static PolicyConfigData::StrategyConfigMap defaultAppStrategyConfigMap;
@@ -384,14 +384,10 @@ std::tuple<std::string, pid_t, int32_t> HgmMultiAppStrategy::AnalyzePkgParam(con
 std::string HgmMultiAppStrategy::RecordUIFwkDirtyNodeName(const std::string& appName,
     const std::string& uiFwkDirtyNodeName) const
 {
-    std::string appKey = appName.substr(0, appNameLength);
-    std::string nodeValue = uiFwkDirtyNodeName.substr(0, nodeNameLength);
-    auto it = recordMap.find(appKey);
-    if (it == recordMap.end()) {
-        it = recordMap.insert(std::make_pair(appKey, std::set<std::string>{})).first;
-    }
-    it->second.emplace(nodeValue);
-    if (recordMap.size() >= recordMapSize || it->second.size() >= setSize) {
+    std::string appKey = appName.substr(0, APP_NAME_LENGTH);
+    std::string nodeValue = uiFwkDirtyNodeName.substr(0, NODE_NAME_LENGTH);
+    recordMap.emplace(appKey, std::unordered_set<std::string>{nodeValue});
+    if (recordMap.size() >= RECORD_MAP_SIZE || it->second.size() >= SET_SIZE) {
         std::string result = BuildHiviewDFXSendNodeNames();
         recordMap.clear();
         return result;

@@ -669,13 +669,13 @@ HWTEST_F(HgmMultiAppStrategyTest, RecordUIFwkDirtyNodeName, Function | SmallTest
     std::string str = multiAppStrategy_->RecordUIFwkDirtyNodeName(pkgs.front(), uiFwkDirtyNodeName.front());
     ASSERT_TRUE(str.empty());
     for (index=firstOne; index < pkgs.size(); index++) {
-        str = multiAppStrategy_->RecordUIFwkDirtyNodeName(pkgs[i], uiFwkDirtyNodeName.front());
+        str = multiAppStrategy_->RecordUIFwkDirtyNodeName(pkgs[index], uiFwkDirtyNodeName.front());
     }
     ASSERT_EQ(str, expected1);
     str = multiAppStrategy_->RecordUIFwkDirtyNodeName(pkgs.front(), uiFwkDirtyNodeName.front());
     ASSERT_TRUE(str.empty());
     for (index=firstOne; index < pkgs.size(); index++) {
-        str = multiAppStrategy_->RecordUIFwkDirtyNodeName(pkgs.front(), uiFwkDirtyNodeName[i]);
+        str = multiAppStrategy_->RecordUIFwkDirtyNodeName(pkgs.front(), uiFwkDirtyNodeName[index]);
     }
     ASSERT_EQ(str, expected2);
 }
