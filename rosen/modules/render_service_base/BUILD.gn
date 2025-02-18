@@ -611,6 +611,7 @@ config("render_service_base_all_deps_config") {
     "include",
     "$rosen_root/modules/2d_graphics/include",
     "$rosen_root/modules/2d_graphics/src",
+    "$rosen_root/modules/2d_graphics/src/drawing/engine_adapter",
   ]
 }
 
