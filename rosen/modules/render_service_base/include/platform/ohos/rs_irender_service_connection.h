@@ -44,6 +44,7 @@
 #include "ipc_callbacks/rs_iocclusion_change_callback.h"
 #include "ipc_callbacks/rs_iuiextension_callback.h"
 #include "vsync_iconnection_token.h"
+#include "hdi_layer.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -374,6 +375,8 @@ public:
     virtual void NotifyScreenSwitched() = 0;
 
     virtual void SetWindowContainer(NodeId nodeId, bool value) = 0;
+
+    virtual void CommitLayers(uint32_t screenId, const std::vector<LayerInfoPtr>& layers);
 };
 } // namespace Rosen
 } // namespace OHOS

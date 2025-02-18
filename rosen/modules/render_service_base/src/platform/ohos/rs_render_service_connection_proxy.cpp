@@ -4318,5 +4318,47 @@ int32_t RSRenderServiceConnectionProxy::SetOverlayDisplayMode(int32_t mode)
     return result;
 }
 #endif
+
+void RSRenderServiceConnectionProxy::CommitLayers(uint32_t screenId, const std::vector<LayerInfoPtr>& layers)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        ROSEN_LOGE("CommitLayers: WriteInterfaceToken GetDescriptor err.");
+        return;
+    }
+
+    if (!data.WriteUint32(screenId)) {
+        ROSEN_LOGE("CommitLayers: WriteUint32 screenId err.");
+        return;
+    }
+
+    if (!data.WriteUint32(layers.size())) {
+        ROSEN_LOGE("CommitLayers: WriteUint32 layers size err.");
+        return;
+    }
+
+    for (const auto& layer : layers) {
+        if (layer == nullptr) {
+            ROSEN_LOGE("CommitLayers: layer is nullptr");
+            continue;
+        }
+        if (!layer->Marshalling(data)) {
+            ROSEN_LOGE("CommitLayers: Write layer failed");
+            return;
+        }
+    }
+
+    option.SetFlags(MessageOption::TF_ASYNC);
+
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::COMMIT_LAYERS);
+    int32_t err = SendRequest(code, data, reply, option);
+    if (err != NO_ERROR) {
+        ROSEN_LOGE("CommitLayers: SendRequest failed, err = %{public}d", err);
+        return;
+    }
+}
 } // namespace Rosen
 } // namespace OHOS
