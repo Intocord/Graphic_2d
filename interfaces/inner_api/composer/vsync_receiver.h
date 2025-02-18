@@ -17,7 +17,7 @@
 #define VSYNC_VSYNC_RECEIVER_H
 
 #include <refbase.h>
-#include "composer/vsync/include/ivsync_connection.h"
+#include "ivsync_connection.h"
 #include "file_descriptor_listener.h"
 
 #include <atomic>
