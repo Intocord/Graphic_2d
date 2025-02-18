@@ -1160,8 +1160,10 @@ void RSDisplayRenderNodeDrawable::WiredScreenProjection(
         return;
     }
     auto& mirroredParams = static_cast<RSDisplayRenderParams&>(*mirroredDrawable->GetRenderParams());
-    if (RSSystemParameters::GetWiredScreenOndrawEnabled() &&
-        (params.GetHDRPresent() || mirroredParams.HasSecurityLayer())) {
+    bool isProcessSecLayer = RSMainThread::Instance()->GetDeviceType() != DeviceType::PC &&
+        mirroredParams.HasSecurityLayer();
+    if (RSSystemParameters::GetWiredScreenOndrawEnabled() && !enableVisibleRect_ &&
+        (params.GetHDRPresent() || isProcessSecLayer)) {
         DrawWiredMirrorOnDraw(*mirroredDrawable, params);
     } else {
         DrawWiredMirrorCopy(*mirroredDrawable);
