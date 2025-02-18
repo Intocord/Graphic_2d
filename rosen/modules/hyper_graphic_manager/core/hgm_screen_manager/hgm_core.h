@@ -309,6 +309,12 @@ public:
     {
         return multiSelfOwnedScreenEnable_.load();
     }
+
+    void SetXMLParser(bool apsJudge, std::unique_ptr<XMLParser> parser)
+    {
+        apsJudge_ = apsJudge;
+        parser_ = std::move(parser);
+    }
 private:
     HgmCore();
     ~HgmCore() = default;
@@ -367,6 +373,8 @@ private:
     bool enableDynamicMode_ = true;
     std::atomic<bool> multiSelfOwnedScreenEnable_{ false };
     std::atomic<bool> postHgmTaskFlag_{ true };
+    bool apsJudge = false;
+    std::unique_ptr<XMLParser> parser_ = nullptr;
 };
 } // namespace OHOS::Rosen
 #endif // HGM_CORE_H

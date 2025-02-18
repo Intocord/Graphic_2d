@@ -143,6 +143,11 @@ int32_t HgmCore::InitXmlConfig()
     if (mParser_->Parse() != EXEC_SUCCESS) {
         HGM_LOGW("HgmCore failed to parse prod xml configuration");
     }
+    if (apsJudge_) {
+        if (parser_->Parse() != EXEC_SUCCESS) {
+            HGM_LOGW("HgmCore failed to modify xml");
+        }
+    }
 
     if (!mPolicyConfigData_) {
         mPolicyConfigData_ = mParser_->GetParsedData();

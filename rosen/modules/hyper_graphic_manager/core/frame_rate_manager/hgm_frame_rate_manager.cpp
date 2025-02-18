@@ -992,7 +992,27 @@ void HgmFrameRateManager::HandleIdleEvent(bool isIdle)
         DeliverRefreshRateVote({"VOTER_IDLE"}, REMOVE_VOTE);
     }
 }
+void HgmFrameRateManager::HandleXmlModify(const std::vector<std::string> xmlContents)
+{
+    if (xmlContents.empty()) {
+        HGM_LOGI("HandleXmlModify xmlContents is valid");
+        return;
+    }
+    for (auto &param : xmlContents) {
+        xmlDoc* doc = xmlReadMemory(param.c_str(), param.size(), nullptr, nullptr, 0);
+        if (!doc) {
+            HGM_LOGI("Failed to parse XML content");
+            return;
+        }
+        std::unique_ptr<XMLParser> parser = std::make_unique<XMLParser>(doc);
+        if (parser->Parser() != EXEC_SUCCESS) {
+            HGM_LOGI("HandleXmlModify failed");
+            return;
+        }
 
+        HgmCore::Instance().SetXMLParser(true, std::move(parser));
+    }
+}
 void HgmFrameRateManager::HandleRefreshRateMode(int32_t refreshRateMode)
 {
     HGM_LOGI("HandleRefreshRateMode curMode:%{public}d", refreshRateMode);
