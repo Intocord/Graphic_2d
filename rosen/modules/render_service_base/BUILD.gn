@@ -607,7 +607,11 @@ ohos_source_set("render_service_base_src") {
 }
 
 config("render_service_base_all_deps_config") {
-  include_dirs = [ "include" ]
+  include_dirs = [ 
+    "include",
+    "$rosen_root/modules/2d_graphics/include",
+    "$rosen_root/modules/2d_graphics/src",
+  ]
 }
 
 config("render_service_base_link_config") {
@@ -638,7 +642,9 @@ ohos_shared_library("librender_service_base") {
 
   sources = [ "src/common/rs_common_hook.cpp" ]
 
-  public_configs = [ ":render_service_base_all_deps_config" ]
+  public_configs = [ 
+    ":render_service_base_all_deps_config",
+  ]
 
   if (enhanced_opt) {
     configs = [ ":render_service_base_link_config" ]
