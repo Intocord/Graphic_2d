@@ -119,6 +119,8 @@
       *HgmMultiAppStrategy::OnStrategyChange*;
       *HgmMultiAppStrategy::SetAppStrategyConfig*;
       *HgmMultiAppStrategy::UpdateAppStrategyConfigCache*;
+      *HgmMultiAppStrategy::RecordUIFwkDirtyNodeName*;
+      *HgmMultiAppStrategy::BuildHiviewDFXSendNodeNames*;
 
       *HgmScreen::AddScreenModeInfo*;
       *HgmScreen::GetActiveRefreshRate*;

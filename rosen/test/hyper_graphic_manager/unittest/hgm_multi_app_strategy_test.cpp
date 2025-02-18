@@ -143,38 +143,6 @@ HgmErrCode HgmMultiAppStrategyTest::GetTouchVoteInfo(VoteInfo& touchVoteInfo)
     return EXEC_SUCCESS;
 }
 
-std::string HgmMultiAppStrategy::RecordUIFwkDirtyNodeName(const std::string& appName,
-    const std::string& uiFwkDirtyNodeName) const
-{
-    static constexpr uint32_t index = 0;
-    static constexpr uint32_t appNameLength = 32;
-    static constexpr uint32_t nodeNameLength = 16;
-    static constexpr uint32_t recordMapSize = 8;
-    static constexpr uint32_t setSize = 8;
-    std::string appKey = appName.substr(index, appNameLength);
-    std::string nodeValue = uiFwkDirtyNodeName.substr(index, nodeNameLength);
-    recordMap[appKey].emplace(nodeValue);
-    if (recordMap.size() >= recordMapSize || recordMap[appKey].size() >= setSize) {
-        std::string result = BuildHiviewDFXSendNodeNames();
-        recordMap.clear();
-        return result;
-    }
-    return "";
-}
-
-std::string HgmMultiAppStrategy::BuildHiviewDFXSendNodeNames() const {
-    std::stringstream nodeNamesStream;
-    for (const auto& [key, valueSet] : recordMap) {
-        nodeNamesStream << key << ":";
-        for (const auto& value : valueSet) {
-            nodeNamesStream << value << ",";
-        }
-        nodeNamesStream.seekp(-1, std::ios_base::end);
-        nodeNamesStream << ";";
-    }
-    return nodeNamesStream.str();
-}
-
 /**
  * @tc.name: SingleAppTouch001
  * @tc.desc: Verify the result of SingleAppTouch001 function
@@ -677,23 +645,39 @@ HWTEST_F(HgmMultiAppStrategyTest, CheckPackageInConfigList, Function | SmallTest
 HWTEST_F(HgmMultiAppStrategyTest, RecordUIFwkDirtyNodeName, Function | SmallTest | Level1)
 {
     uint32_t index = 0;
-    const uint32_t firstOne = 1;
+    constexpr uint32_t firstOne = 1;
     std::vector<std::string> pkgs = {"com.app10", "com.app15", "com.app20", "com.app25",
         "com.app30", "com.app35", "com.app40", "com.app45"};
-    std::vector<std::string> uiFwkDirtyNodeName = {"AceAnimato", "Other_SF", "oh_flutter_", "oh_rn_",
-        "AceAnimato_1", "Other_SF_1", "oh_flutter_1", "oh_rn_1"};
-    std::string str = multiAppStrategy_->RecordUIFwkDirtyNodeName(pkgs[index], uiFwkDirtyNodeName[index]);
+    std::vector<std::string> uiFwkDirtyNodeName = {"nodeName", "nodeName1", "nodeName2", "nodeName3",
+        "nodeName4", "nodeName5", "nodeName6", "nodeName7"};
+    std::string expected1 = "com.app10:nodeName;"
+                            "com.app15:nodeName;"
+                            "com.app20:nodeName;"
+                            "com.app25:nodeName;"
+                            "com.app30:nodeName;"
+                            "com.app35:nodeName;"
+                            "com.app40:nodeName;"
+                            "com.app45:nodeName;";
+    std::string expected2 = "com.app10:nodeName;"
+                            "com.app10:nodeName1;"
+                            "com.app10:nodeName2;"
+                            "com.app10:nodeName3;"
+                            "com.app10:nodeName4;"
+                            "com.app10:nodeName5;"
+                            "com.app10:nodeName6;"
+                            "com.app10:nodeName7;";
+    std::string str = multiAppStrategy_->RecordUIFwkDirtyNodeName(pkgs.front(), uiFwkDirtyNodeName.front());
     ASSERT_TRUE(str.empty());
     for (index=firstOne; index < pkgs.size(); index++) {
-        str = multiAppStrategy_->RecordUIFwkDirtyNodeName(pkgs[i], uiFwkDirtyNodeName[index]);
+        str = multiAppStrategy_->RecordUIFwkDirtyNodeName(pkgs[i], uiFwkDirtyNodeName.front());
     }
-    ASSERT_TRUE(!str.empty());
-    str = multiAppStrategy_->RecordUIFwkDirtyNodeName(pkgs[index], uiFwkDirtyNodeName[index]);
+    ASSERT_EQ(str, expected1);
+    str = multiAppStrategy_->RecordUIFwkDirtyNodeName(pkgs.front(), uiFwkDirtyNodeName.front());
     ASSERT_TRUE(str.empty());
     for (index=firstOne; index < pkgs.size(); index++) {
-        str = multiAppStrategy_->RecordUIFwkDirtyNodeName(pkgs[index], uiFwkDirtyNodeName[i]);
+        str = multiAppStrategy_->RecordUIFwkDirtyNodeName(pkgs.front(), uiFwkDirtyNodeName[i]);
     }
-    ASSERT_TRUE(!str.empty());
+    ASSERT_EQ(str, expected2);
 }
 
 /**

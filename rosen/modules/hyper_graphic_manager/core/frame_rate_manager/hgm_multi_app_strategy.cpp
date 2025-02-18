@@ -28,6 +28,10 @@
 namespace OHOS {
 namespace Rosen {
 namespace {
+    static constexpr uint32_t appNameLength = 32;
+    static constexpr uint32_t nodeNameLength = 16;
+    static constexpr uint32_t recordMapSize = 8;
+    static constexpr uint32_t setSize = 8;
     static PolicyConfigData::ScreenSetting defaultScreenSetting;
     static PolicyConfigData::StrategyConfigMap defaultStrategyConfigMap;
     static PolicyConfigData::StrategyConfigMap defaultAppStrategyConfigMap;
@@ -380,15 +384,14 @@ std::tuple<std::string, pid_t, int32_t> HgmMultiAppStrategy::AnalyzePkgParam(con
 std::string HgmMultiAppStrategy::RecordUIFwkDirtyNodeName(const std::string& appName,
     const std::string& uiFwkDirtyNodeName) const
 {
-    static constexpr uint32_t index = 0;
-    static constexpr uint32_t appNameLength = 32;
-    static constexpr uint32_t nodeNameLength = 16;
-    static constexpr uint32_t recordMapSize = 8;
-    static constexpr uint32_t setSize = 8;
-    std::string appKey = appName.substr(index, appNameLength);
-    std::string nodeValue = uiFwkDirtyNodeName.substr(index, nodeNameLength);
-    recordMap[appKey].emplace(nodeValue);
-    if (recordMap.size() >= recordMapSize || recordMap[appKey].size() >= setSize) {
+    std::string appKey = appName.substr(0, appNameLength);
+    std::string nodeValue = uiFwkDirtyNodeName.substr(0, nodeNameLength);
+    auto it = recordMap.find(appKey);
+    if (it == recordMap.end()) {
+        it = recordMap.insert(std::make_pair(appKey, std::set<std::string>{})).first;
+    }
+    it->second.emplace(nodeValue);
+    if (recordMap.size() >= recordMapSize || it->second.size() >= setSize) {
         std::string result = BuildHiviewDFXSendNodeNames();
         recordMap.clear();
         return result;
@@ -397,16 +400,30 @@ std::string HgmMultiAppStrategy::RecordUIFwkDirtyNodeName(const std::string& app
 }
 
 std::string HgmMultiAppStrategy::BuildHiviewDFXSendNodeNames() const {
-    std::stringstream nodeNamesStream;
+    size_t bufferSize = 0;
+    size_t symbolSize = 1;
     for (const auto& [key, valueSet] : recordMap) {
-        nodeNamesStream << key << ":";
+        bufferSize += key.size() + symbolSize;
         for (const auto& value : valueSet) {
-            nodeNamesStream << value << ",";
+            bufferSize += value.size() + symbolSize;
         }
-        nodeNamesStream.seekp(-1, std::ios_base::end);
-        nodeNamesStream << ";";
+        bufferSize += symbolSize;
     }
-    return nodeNamesStream.str();
+
+    std::vector<char> buffer(bufferSize + symbolSize);
+    size_t offset = 0;
+
+    for (const auto& [key, valueSet] : recordMap) {
+        offset += sprintf_s(buffer.data() + offset, bufferSize - offset, "%s:", key.c_str());
+
+        for (const auto& value : valueSet) {
+            offset += sprintf_s(buffer.data() + offset, bufferSize - offset, "%s,", value.c_str());
+        }
+        if (!valueSet.empty()) {
+            buffer[offset - symbolSize] = ';';
+        }
+    }
+    return std::string(buffer.data());
 }
 
 void HgmMultiAppStrategy::OnLightFactor(PolicyConfigData::StrategyConfig& strategyRes) const

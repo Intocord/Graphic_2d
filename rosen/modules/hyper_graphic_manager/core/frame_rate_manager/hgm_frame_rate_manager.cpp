@@ -1768,13 +1768,17 @@ bool HgmFrameRateManager::UpdateUIFrameworkDirtyNodes(
             if (multiAppStrategy_.CheckPidValid(pid, true)) {
                 std::string hiviewDFXSendNodeNames = "";
                 auto foregroundPidApp = multiAppStrategy_.GetForegroundPidApp();
-                const std::string& appName = foregroundPidApp[pid].second;
-                if (!appName.empty()) {
-                    hiviewDFXSendNodeNames = multiAppStrategy_.RecordUIFwkDirtyNodeName(appName,
-                        uiFwkDirtyNodeName);
-                } else {
-                    HGM_LOGI("ForegroundAppMap's AppName is nullptr");
+                auto it = foregroundPidApp.find(pid);
+                if (it != foregroundPidApp.end()) {
+                    const std::string& appName = foregroundPidApp[pid].second;
+                    if (!appName.empty()) {
+                        hiviewDFXSendNodeNames = multiAppStrategy_.RecordUIFwkDirtyNodeName(appName,
+                            uiFwkDirtyNodeName);
+                    } else {
+                        HGM_LOGI("ForegroundAppMap's AppName is nullptr");
+                    }
                 }
+
                 if (!hiviewDFXSendNodeNames.empty()) {
                     HGM_LOGI("HiviewDFXSendNodeNames :%{public}s", hiviewDFXSendNodeNames.c_str());
                     HgmTaskHandleThread::Instance().PostTask([this, hiviewDFXSendNodeNames, timestamp] () {
