@@ -681,6 +681,13 @@ HWTEST_F(RSPropertiesTest, SetBounds001, TestSize.Level1)
 
     auto resBounds = properties.GetBounds();
     ASSERT_EQ(false, resBounds.IsZero());
+
+    EXPECT_EQ(properties.filterNeedUpdate_, false);
+    RSShadow shadow;
+    shadow.SetMask(true);
+    properties.shadow_ = shadow;
+    properties.SetBounds(bounds);
+    EXPECT_EQ(properties.filterNeedUpdate_, true);
 }
 
 /**
@@ -992,6 +999,12 @@ HWTEST_F(RSPropertiesTest, SetGet001, TestSize.Level1)
     Vector4f corner = { 1.0, 1.0, 1.0, 1.0 };
     properties.SetCornerRadius(corner);
     properties.GetCornerRadius();
+    EXPECT_EQ(properties.filterNeedUpdate_, false);
+    RSShadow shadow;
+    shadow.SetMask(true);
+    properties.shadow_ = shadow;
+    properties.SetCornerRadius(corner);
+    EXPECT_EQ(properties.filterNeedUpdate_, true);
 
     properties.SetRotationX(1.0);
     properties.SetRotationY(1.0);
@@ -1824,6 +1837,12 @@ HWTEST_F(RSPropertiesTest, SetShadowPath001, TestSize.Level1)
     properties.SetShadowPath(shadowPath);
     EXPECT_EQ(properties.contentDirty_, true);
     EXPECT_EQ(properties.GetShadowPath(), shadowPath);
+    EXPECT_EQ(properties.filterNeedUpdate_, false);
+    RSShadow shadow;
+    shadow.SetMask(true);
+    properties.shadow_ = shadow;
+    properties.SetShadowPath(shadowPath);
+    EXPECT_EQ(properties.filterNeedUpdate_, true);
 }
 
 /**
