@@ -287,7 +287,7 @@ void RSUniRenderVisitor::CheckColorSpaceWithSelfDrawingNode(RSSurfaceRenderNode&
     if (appSurfaceNode && appSurfaceNode->IsMainWindowType()
         && appSurfaceNode->GetVisibleRegion().IsEmpty() && GetIsOpDropped()) {
         RS_LOGD("RSUniRenderVisitor::CheckColorSpaceWithSelfDrawingNode node(%{public}s) failed to set new color "
-                "gamut %{public}d because the window is blocked", node.GetName().c_str(), newColorSpace_);
+                "gamut %{public}d because the window is blocked", node.GetName().c_str(), newColorSpace);
         return;
     }
     
