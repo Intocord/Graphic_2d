@@ -288,8 +288,8 @@ void RSUniRenderVisitor::CheckColorSpaceWithSelfDrawingNode(RSSurfaceRenderNode&
         auto& appWindowNode = firstLevelNode->GetChildren()->front();
         auto appSurfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(appWindowNode);
         if (appSurfaceNode && appSurfaceNode->GetVisibleRegion().IsEmpty() && GetIsOpDropped()) {
-            RS_LOGD("RSUniRenderVisitor::CheckColorSpaceWithSelfDrawingNode node(%{public}s) failed to colorgamut "
-                "%{public}d because the window is blocked", node.GetName().c_str(), newColorSpace);
+            RS_LOGD("RSUniRenderVisitor::CheckColorSpaceWithSelfDrawingNode node(%{public}s) failed to set new color "
+                "gamut %{public}d because the window is blocked", node.GetName().c_str(), newColorSpace);
             return;
         }
     }
