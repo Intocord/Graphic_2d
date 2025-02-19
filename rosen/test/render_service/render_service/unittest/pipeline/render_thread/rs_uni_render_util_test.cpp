@@ -1256,7 +1256,6 @@ HWTEST_F(RSUniRenderUtilTest, GetLayerTransformTest002, TestSize.Level2)
     EXPECT_TRUE(type == GraphicTransformType::GRAPHIC_ROTATE_NONE);
 }
 
-
 /*
  * @tc.name: SrcRectRotateTransformTest
  * @tc.desc: Verify function SrcRectRotateTransform
