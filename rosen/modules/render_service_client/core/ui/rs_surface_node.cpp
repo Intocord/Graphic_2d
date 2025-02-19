@@ -23,7 +23,6 @@
 #include "command/rs_surface_node_command.h"
 #include "ipc_callbacks/rs_rt_refresh_callback.h"
 #include "pipeline/rs_node_map.h"
-#include "pipeline/rs_render_thread.h"
 #include "platform/common/rs_log.h"
 #ifndef ROSEN_CROSS_PLATFORM
 #include "platform/drawing/rs_surface_converter.h"
@@ -31,6 +30,7 @@
 #ifdef RS_ENABLE_GPU
 #include "render_context/render_context.h"
 #endif
+#include "render_thread/rs_render_thread.h"
 #include "transaction/rs_render_service_client.h"
 #include "transaction/rs_transaction_proxy.h"
 #include "ui/rs_proxy_node.h"

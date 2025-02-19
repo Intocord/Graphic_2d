@@ -16,7 +16,7 @@
 #include "rs_render_thread_client.h"
 #include <memory>
 
-#include "pipeline/rs_render_thread.h"
+#include "render_thread/rs_render_thread.h"
 #include "ui/rs_ui_director.h"
 
 namespace OHOS {
