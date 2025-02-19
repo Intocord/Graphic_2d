@@ -736,6 +736,15 @@ void RSRenderServiceClient::SetWindowContainer(NodeId nodeId, bool value)
 {
 }
 
+void RSRenderServiceClient::NotifyPageName(const std::string &packageName, const std::string &pageName, bool isEnter)
+{
+}
+
+std::vector<std::string> RSRenderServiceClient::GetPageNameList()
+{
+    return {};
+}
+
 #ifdef RS_ENABLE_OVERLAY_DISPLAY
 int32_t SetOverlayDisplayMode(int32_t mode)
 {

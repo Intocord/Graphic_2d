@@ -954,6 +954,20 @@ void RSInterfaces::SetWindowContainer(NodeId nodeId, bool value)
     renderServiceClient_->SetWindowContainer(nodeId, value);
 }
 
+void RSInterfaces::NotifyPageName(const std::string &packageName, const std::string &pageName, bool isEnter)
+{
+    if (!isGetPageNameList_) {
+        pageNameList_ = renderServiceClient_->GetPageNameList();
+        ROSEN_LOGI("RSInterfaces pageNameListSize = %{public}d", (int)pageNameList_.size());
+        isGetPageNameList_ = true;
+    }
+    if (std::count(pageNameList_.begin(), pageNameList_.end(), pageName)) {
+        ROSEN_LOGI("RSInterfaces packageName = %{public}s pageName = %{public}s isEnter = %{public}d",
+            packageName.c_str(), pageName.c_str(), isEnter);
+        renderServiceClient_->NotifyPageName(packageName, pageName, isEnter);
+    }
+}
+
 #ifdef RS_ENABLE_OVERLAY_DISPLAY
 int32_t RSInterfaces::SetOverlayDisplayMode(int32_t mode)
 {

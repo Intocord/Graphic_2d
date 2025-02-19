@@ -2221,5 +2221,19 @@ HWTEST_F(RSInterfacesTest, NotifyScreenSwitched, Function | SmallTest | Level2)
     ASSERT_NE(rsInterfaces, nullptr);
     rsInterfaces->NotifyScreenSwitched();
 }
+
+/*
+ * @tc.name: NotifyPageName
+ * @tc.desc: Test NotifyPageName
+ * @tc.type: FUNC
+ * @tc.require: issueIBCH1W
+ */
+HWTEST_F(RSInterfacesTest, NotifyPageName, Function | SmallTest | Level2)
+{
+    ASSERT_NE(rsInterfaces, nullptr);
+    rsInterfaces->NotifyPageName("com.tencent.wechat", "LiteApp.LiteAppUIPage", true);
+    rsInterfaces->NotifyPageName("com.tencent.wechat", "LiteApp.LiteAppUIPage", false);
+    ASSERT_NE(rsInterfaces, nullptr);
+}
 } // namespace Rosen
 } // namespace OHOS
