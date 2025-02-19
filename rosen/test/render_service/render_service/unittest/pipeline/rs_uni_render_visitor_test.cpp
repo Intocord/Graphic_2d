@@ -1870,12 +1870,12 @@ HWTEST_F(RSUniRenderVisitorTest, IsLeashAndHasMainSubNode001, TestSize.Level2)
 }
 
 /**
- * @tc.name: CalculateOcclusion001
- * @tc.desc: Test CalculateOcclusion with empty node
+ * @tc.name: CalculateOpaqueAndTransparentRegion001
+ * @tc.desc: Test CalculateOpaqueAndTransparentRegion with empty node
  * @tc.type: FUNC
- * @tc.require: issueI9RR2Y
+ * @tc.require: issueIBCR0E
  */
-HWTEST_F(RSUniRenderVisitorTest, CalculateOcclusion001, TestSize.Level2)
+HWTEST_F(RSUniRenderVisitorTest, CalculateOpaqueAndTransparentRegion001, TestSize.Level2)
 {
     auto rsContext = std::make_shared<RSContext>();
     RSSurfaceRenderNodeConfig config;
@@ -1889,7 +1889,7 @@ HWTEST_F(RSUniRenderVisitorTest, CalculateOcclusion001, TestSize.Level2)
     auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
     rsUniRenderVisitor->InitDisplayInfo(*rsDisplayRenderNode);
 
-    rsUniRenderVisitor->CalculateOcclusion(*rsSurfaceRenderNode);
+    rsUniRenderVisitor->CalculateOpaqueAndTransparentRegion(*rsSurfaceRenderNode);
     ASSERT_FALSE(rsUniRenderVisitor->needRecalculateOcclusion_);
 }
 
