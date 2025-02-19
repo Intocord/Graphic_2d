@@ -49,15 +49,15 @@ void RSColorfulShadowFilter::DrawImageRect(Drawing::Canvas &canvas, const std::s
         return;
     }
 
-     if (IsValid()) {
+    if (IsValid()) {
         Drawing::AutoCanvasRestore acr(canvas, true);
         if (!isFilled_) {
             canvas.ClipPath(path_, Drawing::ClipOp::DIFFERENCE, true);
         }
-         // draw blur image
-         canvas.Translate(offsetX_, offsetY_);
-         RSForegroundEffectFilter::DrawImageRect(canvas, image, src, dst);
-     }
+        // draw blur image
+        canvas.Translate(offsetX_, offsetY_);
+        RSForegroundEffectFilter::DrawImageRect(canvas, image, src, dst);
+    }
 
     // draw clear image
     auto samplingOptions = Drawing::SamplingOptions(Drawing::FilterMode::LINEAR, Drawing::MipmapMode::LINEAR);
