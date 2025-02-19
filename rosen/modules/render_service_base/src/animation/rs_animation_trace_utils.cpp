@@ -126,14 +126,22 @@ void RSAnimationTraceUtils::addAnimationNameTrace(const std::string str) const
     }
 }
 
-void RSAnimationTraceUtils::addAnimationFinishTrace(
-    const std::string info, const uint64_t nodeId, const uint64_t animationId, bool isAddLogInfo) const
+void RSAnimationTraceUtils::addAnimationInfoTrace(
+    std::string info, const AnimationTraceParams params, bool isAddLogInfo) const
 {
     if (isDebugOpen_) {
-        RS_TRACE_NAME_FMT("%s node[%llu] animate[%llu]", info.c_str(), nodeId, animationId);
+        if (params.nodeId_ != 0) {
+            info = info + "node[" + std::to_string(params.nodeId_) + "]";
+        }
+        if (params.animationId_ != 0) {
+            info = info + "animate[" + std::to_string(params.animationId_) + "]";
+        }
+        if (params.propertyId_ != 0) {
+            info = info + "pro[" + std::to_string(params.propertyId_) + "]";
+        }
+        RS_TRACE_NAME(info.c_str());
         if (isAddLogInfo) {
-            ROSEN_LOGI("%{public}s node[%{public}" PRIu64 "] animate[%{public}" PRIu64 "]",
-                info.c_str(), nodeId, animationId);
+            ROSEN_LOGI("%{public}s" info.c_str());
         }
     }
 }
@@ -156,13 +164,14 @@ void RSAnimationTraceUtils::addAnimationCreateTrace(const uint64_t nodeId, const
 
 void RSAnimationTraceUtils::addAnimationFrameTrace(const uint64_t nodeId, const std::string& nodeName,
     const uint64_t animationId, const uint64_t propertyId, const float fraction,
-    const std::shared_ptr<RSRenderPropertyBase>& value, const int64_t time, const int dur, const int repeat) const
+    const std::shared_ptr<RSRenderPropertyBase>& value, const int64_t time, const int dur, const int repeat,
+    const AnimationState state) const
 {
     if (isDebugOpen_) {
         auto propertyValue = ParseRenderPropertyVaule(value);
         RS_TRACE_NAME_FMT("frame animation node[%llu] name[%s] pro[%llu] animate[%llu], fraction %f, value[%s], "
-            "time[%lld], dur[%d], repeat[%d]", nodeId, nodeName.c_str(), propertyId, animationId, fraction,
-            propertyValue.c_str(), time, dur, repeat);
+            "time[%lld], dur[%d], repeat[%d], state[%d]", nodeId, nodeName.c_str(), propertyId, animationId, fraction,
+            propertyValue.c_str(), time, dur, repeat, static_cast<int>(state));
     }
 }
 

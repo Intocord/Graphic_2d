@@ -22,6 +22,11 @@
 
 namespace OHOS {
 namespace Rosen {
+struct AnimationTraceParams {
+    uint64_t nodeId_ { 0 };
+    uint64_t animationId_ { 0 };
+    uint64_t propertyId_ { 0 };
+};
 class RSB_EXPORT RSAnimationTraceUtils {
 public:
     static RSAnimationTraceUtils &GetInstance()
@@ -29,8 +34,9 @@ public:
         return instance_;
     };
     void addAnimationNameTrace(const std::string str) const;
-    void addAnimationFinishTrace(
-        const std::string info, const uint64_t nodeId, const uint64_t animationId, bool isAddLogInfo) const;
+
+    void addAnimationInfoTrace(std::string info, const AnimationTraceParams params, bool isAddLogInfo) const;
+
     void addAnimationCreateTrace(const uint64_t nodeId, const std::string& nodeName, const uint64_t propertyId,
         const uint64_t animationId, const int animationType, const int propertyType,
         const std::shared_ptr<RSRenderPropertyBase>& startValue, const std::shared_ptr<RSRenderPropertyBase>& endValue,
@@ -38,7 +44,7 @@ public:
 
     void addAnimationFrameTrace(const uint64_t nodeId, const std::string& nodeName, const uint64_t animationId,
         const uint64_t propertyId, const float fraction, const std::shared_ptr<RSRenderPropertyBase>& value,
-        const int64_t time, const int dur, const int repeat) const;
+        const int64_t time, const int dur, const int repeat, const AnimationState state) const;
 
     void addRenderNodeTrace(const RSRenderNode& node, const std::string name = "") const;
     void addSpringInitialVelocityTrace(const uint64_t propertyId, const uint64_t animationId,

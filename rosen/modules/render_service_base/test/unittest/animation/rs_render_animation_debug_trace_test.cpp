@@ -51,7 +51,8 @@ HWTEST_F(RSRenderAnimationDebugTraceTest, AnimationDebugTrace001, TestSize.Level
     GTEST_LOG_(INFO) << "RSRenderSpringAnimationTest AnimationDebugTrace001 start";
 
     RSAnimationTraceUtils::GetInstance().addAnimationNameTrace(NODE_NAME);
-    RSAnimationTraceUtils::GetInstance().addAnimationFinishTrace(NODE_NAME, NODE_ID, ANIMATION_ID, false);
+    RSAnimationTraceUtils::GetInstance().addAnimationInfoTrace(
+        NODE_NAME, { NODE_ID, ANIMATION_ID, PROPERTY_ID }, false);
     auto startValue = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f);
     auto endValue = std::make_shared<RSRenderAnimatableProperty<float>>(100.0f);
     RSAnimationTraceUtils::GetInstance().addAnimationCreateTrace(
@@ -76,7 +77,9 @@ HWTEST_F(RSRenderAnimationDebugTraceTest, AnimationDebugTrace002, TestSize.Level
 
     system("param set persist.rosen.animationtrace.enabled 1");
     RSAnimationTraceUtils::GetInstance().addAnimationNameTrace(NODE_NAME);
-    RSAnimationTraceUtils::GetInstance().addAnimationFinishTrace(NODE_NAME, NODE_ID, ANIMATION_ID, true);
+    RSAnimationTraceUtils::GetInstance().addAnimationInfoTrace(NODE_NAME, { 0, ANIMATION_ID, PROPERTY_ID }, false);
+    RSAnimationTraceUtils::GetInstance().addAnimationInfoTrace(NODE_NAME, { 0, 0, PROPERTY_ID }, true);
+    RSAnimationTraceUtils::GetInstance().addAnimationInfoTrace(NODE_NAME, { 0, 0, 0 }, true);
     auto startValue = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f);
     auto endValue = std::make_shared<RSRenderAnimatableProperty<float>>(100.0f);
     RSAnimationTraceUtils::GetInstance().addAnimationCreateTrace(
@@ -102,7 +105,8 @@ HWTEST_F(RSRenderAnimationDebugTraceTest, AnimationDebugTrace003, TestSize.Level
 
     RSAnimationTraceUtils::GetInstance().isDebugOpen_ = true;
     RSAnimationTraceUtils::GetInstance().addAnimationNameTrace(NODE_NAME);
-    RSAnimationTraceUtils::GetInstance().addAnimationFinishTrace(NODE_NAME, NODE_ID, ANIMATION_ID, true);
+    RSAnimationTraceUtils::GetInstance().addAnimationInfoTrace(NODE_NAME, { 0, 0, PROPERTY_ID }, true);
+    RSAnimationTraceUtils::GetInstance().addAnimationInfoTrace(NODE_NAME, { 0, 0, 0 }, true);
     auto startValue = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f);
     auto endValue = std::make_shared<RSRenderAnimatableProperty<float>>(100.0f);
     RSAnimationTraceUtils::GetInstance().addAnimationCreateTrace(

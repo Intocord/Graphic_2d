@@ -66,8 +66,8 @@ void RSAnimation::SetFinishCallback(const std::shared_ptr<AnimationFinishCallbac
     finishCallback_ = finishCallback;
     auto target = target_.lock();
     if (target != nullptr) {
-        RSAnimationTraceUtils::GetInstance().addAnimationFinishTrace(
-            "Animation Set FinishCallback", target->GetId(), id_, true);
+        RSAnimationTraceUtils::GetInstance().addAnimationInfoTrace(
+            "Animation Set FinishCallback ", { target->GetId(), id_, 0 }, true);
     }
 }
 
@@ -90,8 +90,8 @@ void RSAnimation::CallFinishCallback()
     OnCallFinishCallback();
     auto target = target_.lock();
     if (target != nullptr) {
-        RSAnimationTraceUtils::GetInstance().addAnimationFinishTrace(
-            "Animation Call FinishCallback", target->GetId(), id_, true);
+        RSAnimationTraceUtils::GetInstance().addAnimationInfoTrace(
+            "Animation Call FinishCallback ", { target->GetId(), id_, 0 }, true);
     }
 }
 
@@ -201,15 +201,18 @@ void RSAnimation::OnPause()
         return;
     }
 
-    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationPause>(target->GetId(), id_);
     auto transactionProxy = RSTransactionProxy::GetInstance();
-    if (transactionProxy != nullptr) {
-        transactionProxy->AddCommand(command, target->IsRenderServiceNode(), target->GetFollowType(), target->GetId());
-        if (target->NeedForcedSendToRemote()) {
-            std::unique_ptr<RSCommand> commandForRemote =
-                std::make_unique<RSAnimationPause>(target->GetId(), id_);
-            transactionProxy->AddCommand(commandForRemote, true, target->GetFollowType(), target->GetId());
-        }
+    if (transactionProxy == nullptr) {
+        ROSEN_LOGE("Failed to pause animation, transaction proxy is null!");
+        return;
+    }
+
+    RSAnimationTraceUtils::GetInstance().addAnimationInfoTrace("animation pause:", { target->GetId(), id_, 0 }, true);
+    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationPause>(target->GetId(), id_);
+    transactionProxy->AddCommand(command, target->IsRenderServiceNode(), target->GetFollowType(), target->GetId());
+    if (target->NeedForcedSendToRemote()) {
+        std::unique_ptr<RSCommand> commandForRemote = std::make_unique<RSAnimationPause>(target->GetId(), id_);
+        transactionProxy->AddCommand(commandForRemote, true, target->GetFollowType(), target->GetId());
     }
 }
 
@@ -348,15 +351,18 @@ void RSAnimation::OnResume()
         return;
     }
 
-    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationResume>(target->GetId(), id_);
     auto transactionProxy = RSTransactionProxy::GetInstance();
-    if (transactionProxy != nullptr) {
-        transactionProxy->AddCommand(command, target->IsRenderServiceNode(), target->GetFollowType(), target->GetId());
-        if (target->NeedForcedSendToRemote()) {
-            std::unique_ptr<RSCommand> commandForRemote =
-                std::make_unique<RSAnimationResume>(target->GetId(), id_);
-            transactionProxy->AddCommand(commandForRemote, true, target->GetFollowType(), target->GetId());
-        }
+    if (transactionProxy == nullptr) {
+        ROSEN_LOGE("Failed to resume animation, transaction proxy is null!");
+        return;
+    }
+
+    RSAnimationTraceUtils::GetInstance().addAnimationInfoTrace("animation resume:", { target->GetId(), id_, 0 }, true);
+    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationResume>(target->GetId(), id_);
+    transactionProxy->AddCommand(command, target->IsRenderServiceNode(), target->GetFollowType(), target->GetId());
+    if (target->NeedForcedSendToRemote()) {
+        std::unique_ptr<RSCommand> commandForRemote = std::make_unique<RSAnimationResume>(target->GetId(), id_);
+        transactionProxy->AddCommand(commandForRemote, true, target->GetFollowType(), target->GetId());
     }
 }
 
@@ -390,15 +396,17 @@ void RSAnimation::OnFinish()
         return;
     }
 
-    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationFinish>(target->GetId(), id_);
     auto transactionProxy = RSTransactionProxy::GetInstance();
-    if (transactionProxy != nullptr) {
-        transactionProxy->AddCommand(command, target->IsRenderServiceNode(), target->GetFollowType(), target->GetId());
-        if (target->NeedForcedSendToRemote()) {
-            std::unique_ptr<RSCommand> commandForRemote =
-                std::make_unique<RSAnimationFinish>(target->GetId(), id_);
-            transactionProxy->AddCommand(commandForRemote, true, target->GetFollowType(), target->GetId());
-        }
+    if (transactionProxy == nullptr) {
+        ROSEN_LOGE("Failed to finish animation, transaction proxy is null!");
+        return;
+    }
+
+    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationFinish>(target->GetId(), id_);
+    transactionProxy->AddCommand(command, target->IsRenderServiceNode(), target->GetFollowType(), target->GetId());
+    if (target->NeedForcedSendToRemote()) {
+        std::unique_ptr<RSCommand> commandForRemote = std::make_unique<RSAnimationFinish>(target->GetId(), id_);
+        transactionProxy->AddCommand(commandForRemote, true, target->GetFollowType(), target->GetId());
     }
 }
 
@@ -433,15 +441,18 @@ void RSAnimation::OnReverse()
         return;
     }
 
-    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationReverse>(target->GetId(), id_, isReversed_);
     auto transactionProxy = RSTransactionProxy::GetInstance();
-    if (transactionProxy != nullptr) {
-        transactionProxy->AddCommand(command, target->IsRenderServiceNode(), target->GetFollowType(), target->GetId());
-        if (target->NeedForcedSendToRemote()) {
-            std::unique_ptr<RSCommand> commandForRemote =
-                std::make_unique<RSAnimationReverse>(target->GetId(), id_, isReversed_);
-            transactionProxy->AddCommand(commandForRemote, true, target->GetFollowType(), target->GetId());
-        }
+    if (transactionProxy == nullptr) {
+        ROSEN_LOGE("Failed to reverse animation, transaction proxy is null!");
+        return;
+    }
+
+    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationReverse>(target->GetId(), id_, isReversed_);
+    transactionProxy->AddCommand(command, target->IsRenderServiceNode(), target->GetFollowType(), target->GetId());
+    if (target->NeedForcedSendToRemote()) {
+        std::unique_ptr<RSCommand> commandForRemote =
+            std::make_unique<RSAnimationReverse>(target->GetId(), id_, isReversed_);
+        transactionProxy->AddCommand(commandForRemote, true, target->GetFollowType(), target->GetId());
     }
 }
 
@@ -479,15 +490,18 @@ void RSAnimation::OnSetFraction(float fraction)
         return;
     }
 
-    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationSetFraction>(target->GetId(), id_, fraction);
     auto transactionProxy = RSTransactionProxy::GetInstance();
-    if (transactionProxy != nullptr) {
-        transactionProxy->AddCommand(command, target->IsRenderServiceNode(), target->GetFollowType(), target->GetId());
-        if (target->NeedForcedSendToRemote()) {
-            std::unique_ptr<RSCommand> commandForRemote =
-                std::make_unique<RSAnimationSetFraction>(target->GetId(), id_, fraction);
-            transactionProxy->AddCommand(commandForRemote, true, target->GetFollowType(), target->GetId());
-        }
+    if (transactionProxy == nullptr) {
+        ROSEN_LOGE("Failed to set fraction, transaction proxy is null!");
+        return;
+    }
+
+    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationSetFraction>(target->GetId(), id_, fraction);
+    transactionProxy->AddCommand(command, target->IsRenderServiceNode(), target->GetFollowType(), target->GetId());
+    if (target->NeedForcedSendToRemote()) {
+        std::unique_ptr<RSCommand> commandForRemote =
+            std::make_unique<RSAnimationSetFraction>(target->GetId(), id_, fraction);
+        transactionProxy->AddCommand(commandForRemote, true, target->GetFollowType(), target->GetId());
     }
 }
 

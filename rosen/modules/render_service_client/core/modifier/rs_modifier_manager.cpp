@@ -168,8 +168,8 @@ void RSModifierManager::OnAnimationFinished(const std::shared_ptr<RSRenderAnimat
     AnimationId animationId = animation->GetAnimationId();
     displaySyncs_.erase(animationId);
 
-    RSAnimationTraceUtils::GetInstance().addAnimationFinishTrace(
-        "Animation Send Finish", targetId, animationId, false);
+    RSAnimationTraceUtils::GetInstance().addAnimationInfoTrace(
+        "Animation Send Finish ", { targetId, animationId, 0 }, false);
     std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(targetId, animationId, FINISHED);
     RSMessageProcessor::Instance().AddUIMessage(ExtractPid(animationId), command);
 
