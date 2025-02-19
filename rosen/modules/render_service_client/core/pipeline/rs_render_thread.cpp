@@ -433,25 +433,7 @@ void RSRenderThread::ProcessCommands()
     ROSEN_LOGD("RSRenderThread ProcessCommands size: %{public}lu\n", (unsigned long)cmds_.size());
     std::vector<std::unique_ptr<RSTransactionData>> cmds;
 #ifdef CROSS_PLATFORM
-    if (!cmds_.empty()) {
-        int index = 0;
-        while (index < cmds_.size()) {
-            RS_TRACE_NAME("RSRenderThread ProcessCommands index: " + std::to_string(index) + " cmdstamp:" +
-                              std::to_string(cmds_[index]->GetTimestamp()) + " curstamp:" + std::to_string(timestamp_));
-            if (cmds_[index]->GetTimestamp() < timestamp_) {
-                index++;
-            } else {
-                break;
-            }
-        }
-        for (int i = 0; i < index; i++) {
-            cmds.emplace_back(std::move(cmds_[i]));
-        }
-        cmds_.erase(cmds_.begin(), cmds_.begin() + index);
-        if (!cmds_.empty()) {
-            RequestNextVSync();
-        }
-    }
+    PrepareCommandForCrossPlatform(cmds);
 #else
     std::swap(cmds, cmds_);
 #endif
@@ -476,6 +458,42 @@ void RSRenderThread::ProcessCommands()
         ROSEN_TRACE_END(HITRACE_TAG_GRAPHIC_AGP);
     }
 }
+
+#ifdef CROSS_PLATFORM
+void RSRenderThread::PrepareCommandForCrossPlatform(std::vector<std::unique_ptr<RSTransactionData>>& cmds)
+{
+    if (!cmds_.empty()) {
+        std::swap(cmds, saveCmds_);
+        int index = 0;
+        uint64_t cmdTimestamp = cmds_[0]->GetTimestamp() + 1;
+        while (index < cmds_.size()) {
+            // RS_TRACE_NAME("RSRenderThread ProcessCommands index: " + std::to_string(index) + " cmdstamp:" +
+            //               std::to_string(cmds_[index]->GetTimestamp()) + " curstamp:" + std::to_string(timestamp_) +
+            //               " cmds_.size: " + std::to_string(cmds_.size()) + "cmds.size: " + std::to_string(cmds.size()));
+            if (cmds_[index]->GetTimestamp() < std::max(timestamp_, cmdTimestamp)) {
+                index++;
+            } else {
+                break;
+            }
+        }
+        for (int i = 0; i < index; i++) {
+            cmds.emplace_back(std::move(cmds_[i]));
+        }
+
+        for (int i = 0; i < cmds.size(); i++) {
+            RS_TRACE_NAME("RSRenderThread PrepareCommandForCrossPlatform: " + std::to_string(i) +
+                          " cmdstamp:" + std::to_string(cmds[i]->GetTimestamp()) +
+                          " cmds.size: " + std::to_string(cmds.size()));
+        }
+
+        cmds_.erase(cmds_.begin(), cmds_.begin() + index);
+        std::swap(saveCmds_, cmds_);
+        if (!saveCmds_.empty()) {
+            RequestNextVSync();
+        }
+    }
+}
+#endif
 
 void RSRenderThread::Animate(uint64_t timestamp)
 {

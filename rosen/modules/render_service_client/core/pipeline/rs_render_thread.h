@@ -139,6 +139,9 @@ private:
     void Render();
     void SendCommands();
     void ReleasePixelMapInBackgroundThread();
+#ifdef CROSS_PLATFORM
+    void PrepareCommandForCrossPlatform(std::vector<std::unique_ptr<RSTransactionData>>& cmds);
+#endif
 
     std::atomic_bool running_ = false;
     std::atomic_bool hasSkipVsync_ = false;
@@ -154,6 +157,9 @@ private:
     std::mutex cmdMutex_;
     std::mutex rtMutex_;
     std::vector<std::unique_ptr<RSTransactionData>> cmds_;
+#ifdef CROSS_PLATFORM
+    std::vector<std::unique_ptr<RSTransactionData>> saveCmds_;
+#endif
     bool hasRunningAnimation_ = false;
     std::shared_ptr<RSRenderThreadVisitor> visitor_;
 
