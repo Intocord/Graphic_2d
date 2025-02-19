@@ -1508,7 +1508,6 @@ void RSUniRenderUtil::UpdateRealSrcRect(RSSurfaceRenderNode& node, const RectI& 
     auto bufferRotateTransformType = node.GetFixRotationByUser() ? 
         RSUniRenderUtil::GetRotateTransformForRotationFixed(node, consumer) :
         RSBaseRenderUtil::GetRotateTransform(RSBaseRenderUtil::GetSurfaceBufferTransformType(consumer, buffer));
-    }
     const auto& property = node.GetRenderProperties();
     auto bufferWidth = buffer->GetSurfaceBufferWidth();
     auto bufferHeight = buffer->GetSurfaceBufferHeight();
