@@ -182,7 +182,7 @@ private:
     bool HardCursorCreateLayer(std::shared_ptr<RSProcessor> processor);
     void FindHardCursorNodes(RSDisplayRenderParams& params);
     bool SkipFrameByInterval(uint32_t refreshRate, uint32_t skipFrameInterval);
-    bool SkipFrameByRefreshRate(uint32_t refreshRate);
+    bool SkipFrameByRefreshRate(uint32_t refreshRate, uint32_t expectedRefreshRate);
 
     using Registrar = RenderNodeDrawableRegistrar<RSRenderNodeType::DISPLAY_NODE, OnGenerate>;
     static Registrar instance_;
@@ -227,6 +227,8 @@ private:
 #endif
     int64_t lastRefreshTime_ = 0;
     bool virtualDirtyRefresh_ = false;
+
+    bool isRenderSkipIfScreenOff_ = false;
 };
 } // namespace DrawableV2
 } // namespace OHOS::Rosen

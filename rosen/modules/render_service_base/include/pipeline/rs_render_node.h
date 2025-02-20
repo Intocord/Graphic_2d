@@ -158,10 +158,11 @@ public:
     // firstLevelNodeId: surfacenode for uiFirst to assign task; cacheNodeId: drawing cache rootnode attached to
     virtual void SetIsOnTheTree(bool flag, NodeId instanceRootNodeId = INVALID_NODEID,
         NodeId firstLevelNodeId = INVALID_NODEID, NodeId cacheNodeId = INVALID_NODEID,
-        NodeId uifirstRootNodeId = INVALID_NODEID);
+        NodeId uifirstRootNodeId = INVALID_NODEID, NodeId displayNodeId = INVALID_NODEID);
     void SetIsOntheTreeOnlyFlag(bool flag)
     {
-        SetIsOnTheTree(flag, instanceRootNodeId_, firstLevelNodeId_, drawingCacheRootId_, uifirstRootNodeId_);
+        SetIsOnTheTree(flag, instanceRootNodeId_, firstLevelNodeId_, drawingCacheRootId_,
+            uifirstRootNodeId_, displayNodeId_);
     }
     inline bool IsOnTheTree() const
     {
@@ -706,9 +707,7 @@ public:
 
     void SkipSync()
     {
-        lastFrameSynced_ = false;
-        // clear flag: after skips sync, node not in RSMainThread::Instance()->GetContext.pendingSyncNodes_
-        addedToPendingSyncList_ = false;
+        OnSkipSync();
     }
     void Sync()
     {
@@ -748,6 +747,11 @@ public:
 
     void SetHdrNum(bool flag, NodeId instanceRootNodeId);
 
+    NodeId GetDisplayNodeId() const
+    {
+        return displayNodeId_;
+    }
+
     // temporary used for dfx/surfaceHandler/canvas drawing render node
     DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr GetRenderDrawable() const
     {
@@ -768,6 +772,17 @@ public:
     virtual bool NeedDrawBehindWindow() const { return false; }
     virtual void AddChildBlurBehindWindow(NodeId id) {}
     virtual void RemoveChildBlurBehindWindow(NodeId id) {}
+
+    void SetAbsRotation(float degree)
+    {
+        absRotation_ = degree;
+    }
+
+    float GetAbsRotation() const
+    {
+        return absRotation_;
+    }
+
 protected:
     virtual void OnApplyModifiers() {}
     void SetOldDirtyInSurface(RectI oldDirtyInSurface);
@@ -797,6 +812,7 @@ protected:
 
     virtual void InitRenderParams();
     virtual void OnSync();
+    virtual void OnSkipSync();
     virtual void ClearResource() {};
 
     std::unique_ptr<RSRenderParams> stagingRenderParams_;
@@ -1097,6 +1113,9 @@ private:
     // for UIExtension info collection
     bool childrenHasUIExtension_ = false;
     const bool isPurgeable_;
+    NodeId displayNodeId_ = INVALID_NODEID;
+    // The angle at which the node rotates about the Z-axis
+    float absRotation_ = 0.f;
 
     friend class DrawFuncOpItem;
     friend class RSAliasDrawable;

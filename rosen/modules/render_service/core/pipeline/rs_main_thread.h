@@ -104,6 +104,7 @@ public:
     void RemoveTask(const std::string& name);
     void PostSyncTask(RSTaskMessage::RSTask task);
     bool IsIdle() const;
+    void TransactionDataMapDump(const TransactionDataMap& transactionDataMap, std::string& dumpString);
     void RenderServiceTreeDump(std::string& dumpString, bool forceDumpSingleFrame = true,
         bool needUpdateJankStats = false);
     void SendClientDumpNodeTreeCommands(uint32_t taskId);
@@ -373,9 +374,55 @@ public:
     }
 
     uint64_t GetRealTimeOffsetOfDvsync(int64_t time);
+    uint64_t GetCurrentVsyncTime() const
+    {
+        return curTime_;
+    }
+
+    bool GetMultiDisplayChange() const
+    {
+        return isMultiDisplayChange_;
+    }
+    bool GetMultiDisplayStatus() const
+    {
+        return isMultiDisplayPre_;
+    }
+    void StartGPUDraw()
+    {
+        gpuDrawCount_.fetch_add(1, std::memory_order_relaxed);
+    }
+
+    void EndGPUDraw()
+    {
+        if (gpuDrawCount_.fetch_sub(1, std::memory_order_acq_rel) == 1) {
+            // gpuDrawCount_ is now 0
+            ClearUnmappedCache();
+        }
+    }
+
+    struct GPUCompositonCacheGuard {
+        GPUCompositonCacheGuard()
+        {
+            RSMainThread::Instance()->StartGPUDraw();
+        }
+        ~GPUCompositonCacheGuard()
+        {
+            RSMainThread::Instance()->EndGPUDraw();
+        }
+    };
+
+    void AddToUnmappedCacheSet(int32_t bufferId)
+    {
+        std::lock_guard<std::mutex> lock(unmappedCacheSetMutex_);
+        unmappedCacheSet_.insert(bufferId);
+    }
+
+    void ClearUnmappedCache();
 private:
     using TransactionDataIndexMap = std::unordered_map<pid_t,
         std::pair<uint64_t, std::vector<std::unique_ptr<RSTransactionData>>>>;
+    using DrawablesVec = std::vector<std::pair<NodeId,
+        DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr>>;
 
     RSMainThread();
     ~RSMainThread() noexcept;
@@ -494,6 +541,9 @@ private:
     // Used for CommitAndReleaseLayers task
     void SetFrameInfo(uint64_t frameCount);
 
+    // Record change status of multi or single display
+    void MultiDisplayChange(bool isMultiDisplay);
+
     std::shared_ptr<AppExecFwk::EventRunner> runner_ = nullptr;
     std::shared_ptr<AppExecFwk::EventHandler> handler_ = nullptr;
     RSTaskMessage::RSTask mainLoop_;
@@ -512,6 +562,9 @@ private:
     std::map<pid_t, std::vector<std::unique_ptr<RSTransactionData>>> cachedSkipTransactionDataMap_;
     std::unordered_map<pid_t, uint64_t> transactionDataLastWaitTime_;
 
+    std::set<int32_t> unmappedCacheSet_ = {};
+    std::mutex unmappedCacheSetMutex_;
+    std::atomic<int> gpuDrawCount_ = 0;
     uint64_t curTime_ = 0;
     uint64_t timestamp_ = 0;
     uint64_t vsyncId_ = 0;
@@ -615,7 +668,7 @@ private:
     std::vector<std::shared_ptr<RSSurfaceRenderNode>> selfDrawingNodes_;
     std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr> selfDrawables_;
     bool isHardwareForcedDisabled_ = false; // if app node has shadow or filter, disable hardware composer for all
-    std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr> hardwareEnabledDrwawables_;
+    DrawablesVec hardwareEnabledDrwawables_;
 
     // for client node tree dump
     struct NodeTreeDumpTask {
@@ -730,6 +783,10 @@ private:
     bool isRegionDebugEnabledOfLastFrame_ = false;
 
     bool isForceRefresh_ = false;
+
+    // record multidisplay status change
+    bool isMultiDisplayChange_ = false;
+    bool isMultiDisplayPre_ = false;
 };
 } // namespace OHOS::Rosen
 #endif // RS_MAIN_THREAD

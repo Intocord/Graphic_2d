@@ -249,6 +249,11 @@ uint32_t RSScreen::PhyHeight() const
     return phyHeight_;
 }
 
+RectI RSScreen::GetActiveRect() const
+{
+    return activeRect_;
+}
+
 bool RSScreen::IsEnable() const
 {
     if (id_ == INVALID_SCREEN_ID) {
@@ -302,6 +307,30 @@ void RSScreen::SetActiveMode(uint32_t modeId)
             modeInfo = activeMode.value();
         }
     }
+}
+
+uint32_t RSScreen::SetScreenActiveRect(const GraphicIRect& activeRect)
+{
+    if (IsVirtual()) {
+        RS_LOGW("RSScreen %{public}s failed: virtual screen not support", __func__);
+        return StatusCode::HDI_ERROR;
+    }
+    if (hdiScreen_ == nullptr) {
+        RS_LOGE("RSScreen %{public}s failed: hdiScreen_ is nullptr", __func__);
+        return StatusCode::HDI_ERROR;
+    }
+    
+    if (hdiScreen_->SetScreenActiveRect(activeRect) < 0) {
+        RS_LOGE("RSScreen %{public}s failed: hdi SetScreenActiveRect failed, "
+            "activeRect: (%{public}" PRId32 ", %{public}" PRId32 ", %{public}" PRId32 ", %{public}" PRId32 ")",
+            __func__, activeRect.x, activeRect.y, activeRect.w, activeRect.h);
+        return StatusCode::HDI_ERROR;
+    }
+
+    activeRect_ = RectI(activeRect.x, activeRect.y, activeRect.w, activeRect.h);
+    RS_LOGI("RSScreen %{public}s success, activeRect: (%{public}" PRId32 ", %{public}" PRId32 ", "
+        "%{public}" PRId32 ", %{public}" PRId32 ")", __func__, activeRect.x, activeRect.y, activeRect.w, activeRect.h);
+    return StatusCode::SUCCESS;
 }
 
 void RSScreen::SetRogResolution(uint32_t width, uint32_t height)
@@ -857,34 +886,46 @@ const RSScreenType& RSScreen::GetScreenType() const
 
 void RSScreen::SetScreenSkipFrameInterval(uint32_t skipFrameInterval)
 {
-    std::lock_guard<std::mutex> lock(mutex_);
+    std::lock_guard<std::mutex> lock(skipFrameMutex_);
     skipFrameInterval_ = skipFrameInterval;
     skipFrameStrategy_ = SKIP_FRAME_BY_INTERVAL;
 }
 
 void RSScreen::SetScreenExpectedRefreshRate(uint32_t expectedRefreshRate)
 {
-    std::lock_guard<std::mutex> lock(mutex_);
+    std::lock_guard<std::mutex> lock(skipFrameMutex_);
     expectedRefreshRate_ = expectedRefreshRate;
     skipFrameStrategy_ = SKIP_FRAME_BY_REFRESH_RATE;
 }
 
+void RSScreen::SetEqualVsyncPeriod(bool isEqualVsyncPeriod)
+{
+    std::lock_guard<std::mutex> lock(skipFrameMutex_);
+    isEqualVsyncPeriod_ = isEqualVsyncPeriod;
+}
+
 uint32_t RSScreen::GetScreenSkipFrameInterval() const
 {
-    std::lock_guard<std::mutex> lock(mutex_);
+    std::lock_guard<std::mutex> lock(skipFrameMutex_);
     return skipFrameInterval_;
 }
 
 uint32_t RSScreen::GetScreenExpectedRefreshRate() const
 {
-    std::lock_guard<std::mutex> lock(mutex_);
+    std::lock_guard<std::mutex> lock(skipFrameMutex_);
     return expectedRefreshRate_;
 }
 
 SkipFrameStrategy RSScreen::GetScreenSkipFrameStrategy() const
 {
-    std::lock_guard<std::mutex> lock(mutex_);
+    std::lock_guard<std::mutex> lock(skipFrameMutex_);
     return skipFrameStrategy_;
+}
+
+bool RSScreen::GetEqualVsyncPeriod() const
+{
+    std::lock_guard<std::mutex> lock(skipFrameMutex_);
+    return isEqualVsyncPeriod_;
 }
 
 void RSScreen::SetScreenVsyncEnabled(bool enabled) const

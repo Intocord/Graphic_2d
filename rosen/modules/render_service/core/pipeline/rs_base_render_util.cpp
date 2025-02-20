@@ -1320,8 +1320,8 @@ void RSBaseRenderUtil::DealWithSurfaceRotationAndGravity(GraphicTransformType tr
     int extraRotation = 0;
     if (nodeParams != nullptr && nodeParams->GetFixRotationByUser()) {
         int32_t rotationDegree = GetScreenRotationOffset(nodeParams);
-        int degree = RSUniRenderUtil::GetRotationDegreeFromMatrix(nodeParams->GetLayerInfo().matrix);
-        extraRotation = degree - rotationDegree;
+        int degree = static_cast<int>(round(nodeParams->GetAbsRotation()));
+        extraRotation = (degree - rotationDegree) % ROUND_ANGLE;
     }
     rotationTransform = static_cast<GraphicTransformType>(
         (rotationTransform + extraRotation / RS_ROTATION_90 + SCREEN_ROTATION_NUM) % SCREEN_ROTATION_NUM);
@@ -1580,6 +1580,10 @@ bool RSBaseRenderUtil::WriteCacheImageRenderNodeToPng(std::shared_ptr<Drawing::S
     const uint32_t maxLen = 80;
     time_t now = time(nullptr);
     tm* curr_tm = localtime(&now);
+    if (curr_tm == nullptr) {
+        RS_LOGE("WriteCacheImageRenderNodeToPng localtime returns null");
+        return false;
+    }
     char timechar[maxLen] = {0};
     (void)strftime(timechar, maxLen, "%Y%m%d%H%M%S", curr_tm);
     std::string filename = DUMP_CACHESURFACE_DIR + "/" + "CacheRenderNode_Draw_"
@@ -1621,6 +1625,10 @@ bool RSBaseRenderUtil::WriteCacheImageRenderNodeToPng(std::shared_ptr<Drawing::I
     const uint32_t maxLen = 80;
     time_t now = time(nullptr);
     tm* curr_tm = localtime(&now);
+    if (curr_tm == nullptr) {
+        RS_LOGE("WriteCacheImageRenderNodeToPng localtime returns null");
+        return false;
+    }
     char timechar[maxLen] = {0};
     (void)strftime(timechar, maxLen, "%Y%m%d%H%M%S", curr_tm);
     std::string filename = DUMP_CACHESURFACE_DIR + "/" + "CacheRenderNode_Draw_"

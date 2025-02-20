@@ -40,6 +40,7 @@ class RSDisplayRenderNode;
 class RSSurfaceRenderNode;
 class RSSurfaceHandler;
 class RSContext;
+class RSDrawWindowCache;
 namespace Drawing {
 class Canvas;
 }
@@ -99,6 +100,7 @@ enum class DrawSkipType : uint8_t {
     CHECK_MATCH_AND_WAIT_NOTIFY_FAIL = 27,
     DEAL_WITH_CACHED_WINDOW = 28,
     MULTI_ACCESS = 29,
+    UI_FIRST_CACHE_FAIL = 31,
 };
 
 class RSB_EXPORT RSRenderNodeDrawableAdapter : public std::enable_shared_from_this<RSRenderNodeDrawableAdapter> {
@@ -331,6 +333,7 @@ private:
     friend class OHOS::Rosen::RSSurfaceRenderNode;
     friend class RSRenderNodeShadowDrawable;
     friend class RSUseEffectDrawable;
+    friend class OHOS::Rosen::RSDrawWindowCache;
 };
 
 // RSRenderNodeSingleDrawableLocker: tool class that ensures drawable is exclusively used at the same time.

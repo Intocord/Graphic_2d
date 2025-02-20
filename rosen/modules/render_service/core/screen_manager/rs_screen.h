@@ -21,6 +21,7 @@
 #include <optional>
 #include <unordered_set>
 
+#include <common/rs_rect.h>
 #include <surface_type.h>
 #include <hdi_output.h>
 #include <hdi_screen.h>
@@ -55,9 +56,11 @@ public:
     virtual uint32_t Height() const = 0;
     virtual uint32_t PhyWidth() const = 0;
     virtual uint32_t PhyHeight() const = 0;
+    virtual RectI GetActiveRect() const = 0;
     virtual bool IsEnable() const = 0;
     virtual bool IsVirtual() const = 0;
     virtual void SetActiveMode(uint32_t modeId) = 0;
+    virtual uint32_t SetScreenActiveRect(const GraphicIRect& activeRect) = 0;
     virtual void SetResolution(uint32_t width, uint32_t height) = 0;
     virtual void SetRogResolution(uint32_t width, uint32_t height) = 0;
     virtual void SetPowerStatus(uint32_t powerStatus) = 0;
@@ -95,6 +98,8 @@ public:
     virtual void SetScreenExpectedRefreshRate(uint32_t expectedRefreshRate) = 0;
     virtual uint32_t GetScreenExpectedRefreshRate() const = 0;
     virtual SkipFrameStrategy GetScreenSkipFrameStrategy() const = 0;
+    virtual void SetEqualVsyncPeriod(bool isEqualVsyncPeriod) = 0;
+    virtual bool GetEqualVsyncPeriod() const = 0;
     virtual void SetScreenVsyncEnabled(bool enabled) const = 0;
     virtual bool SetVirtualMirrorScreenCanvasRotation(bool canvasRotation) = 0;
     virtual bool SetVirtualMirrorScreenScaleMode(ScreenScaleMode scaleMode) = 0;
@@ -144,9 +149,11 @@ public:
     // physical screen resolution
     uint32_t PhyWidth() const override;
     uint32_t PhyHeight() const override;
+    RectI GetActiveRect() const override;
     bool IsEnable() const override;
     bool IsVirtual() const override;
     void SetActiveMode(uint32_t modeId) override;
+    uint32_t SetScreenActiveRect(const GraphicIRect& activeRect) override;
     void SetResolution(uint32_t width, uint32_t height) override;
     void SetRogResolution(uint32_t width, uint32_t height) override;
     void SetPowerStatus(uint32_t powerStatus) override;
@@ -184,6 +191,8 @@ public:
     void SetScreenExpectedRefreshRate(uint32_t expectedRefreshRate) override;
     uint32_t GetScreenExpectedRefreshRate() const override;
     SkipFrameStrategy GetScreenSkipFrameStrategy() const override;
+    void SetEqualVsyncPeriod(bool isEqualVsyncPeriod) override;
+    bool GetEqualVsyncPeriod() const override;
     void SetScreenVsyncEnabled(bool enabled) const override;
     bool SetVirtualMirrorScreenCanvasRotation(bool canvasRotation) override;
     bool SetVirtualMirrorScreenScaleMode(ScreenScaleMode scaleMode) override;
@@ -233,6 +242,7 @@ private:
     uint32_t phyWidth_ = 0;
     uint32_t phyHeight_ = 0;
     int32_t screenBacklightLevel_ = INVALID_BACKLIGHT_VALUE;
+    RectI activeRect_;
 
     bool isVirtual_ = true;
     bool isVirtualSurfaceUpdateFlag_ = false;
@@ -262,6 +272,7 @@ private:
     uint32_t skipFrameInterval_ = DEFAULT_SKIP_FRAME_INTERVAL;
     uint32_t expectedRefreshRate_ = INVALID_EXPECTED_REFRESH_RATE;
     SkipFrameStrategy skipFrameStrategy_ = SKIP_FRAME_BY_INTERVAL;
+    bool isEqualVsyncPeriod_ = true;
     ScreenRotation screenRotation_ = ScreenRotation::ROTATION_0;
     bool canvasRotation_ = false; // just for virtual screen to use
     ScreenScaleMode scaleMode_ = ScreenScaleMode::UNISCALE_MODE; // just for virtual screen to use
@@ -273,7 +284,7 @@ private:
     std::unordered_set<uint64_t> blackList_ = {};
     std::vector<uint64_t> securityExemptionList_ = {};
     std::atomic<bool> skipWindow_ = false;
-    mutable std::mutex mutex_;
+    mutable std::mutex skipFrameMutex_;
     bool isHardCursorSupport_ = false;
 };
 } // namespace impl

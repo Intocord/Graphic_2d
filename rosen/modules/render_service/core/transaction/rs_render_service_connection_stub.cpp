@@ -110,6 +110,7 @@ static constexpr std::array descriptorCheckList = {
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_TYPE),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_SKIP_FRAME_INTERVAL),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_SCREEN_REFRESH_RATE),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_ACTIVE_RECT),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REGISTER_OCCLUSION_CHANGE_CALLBACK),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_APP_WINDOW_NUM),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SYSTEM_ANIMATED_SCENES),
@@ -270,6 +271,11 @@ bool CheckCreateNodeAndSurface(pid_t pid, RSSurfaceNodeType nodeType, SurfaceWin
     }
 
     return true;
+}
+
+static void TypefaceXcollieCallback(void* arg)
+{
+    RS_LOGW("RSRenderServiceConnectionStub::OnRemoteRequest register typeface timeout");
 }
 }
 
@@ -1369,22 +1375,25 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             break;
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REGISTER_TYPEFACE): {
-            // timer: 3s
-            OHOS::Rosen::RSXCollie registerTypefaceXCollie("registerTypefaceXCollie_" + std::to_string(callingPid), 3);
             bool result = false;
-            uint64_t uniqueId = data.ReadUint64();
-            uint32_t hash = data.ReadUint32();
-            // safe check
-            if (ExtractPid(uniqueId) == callingPid) {
-                std::shared_ptr<Drawing::Typeface> typeface;
-                result = RSMarshallingHelper::Unmarshalling(data, typeface);
-                if (result && typeface) {
-                    typeface->SetHash(hash);
-                    RegisterTypeface(uniqueId, typeface);
+            std::shared_ptr<Drawing::Typeface> typeface = nullptr;
+            {
+                // timer: 3s
+                OHOS::Rosen::RSXCollie registerTypefaceXCollie("registerTypefaceXCollie_" +
+                    std::to_string(callingPid), 3, TypefaceXcollieCallback, nullptr, 0);
+                uint64_t uniqueId = data.ReadUint64();
+                uint32_t hash = data.ReadUint32();
+                // safe check
+                if (ExtractPid(uniqueId) == callingPid) {
+                    result = RSMarshallingHelper::Unmarshalling(data, typeface);
+                    if (result && typeface) {
+                        typeface->SetHash(hash);
+                        RegisterTypeface(uniqueId, typeface);
+                    }
+                } else {
+                    RS_LOGE("RSRenderServiceConnectionStub::OnRemoteRequest callingPid[%{public}d] "
+                        "no permission REGISTER_TYPEFACE", callingPid);
                 }
-            } else {
-                RS_LOGE("RSRenderServiceConnectionStub::OnRemoteRequest callingPid[%{public}d] "
-                    "no permission REGISTER_TYPEFACE", callingPid);
             }
             if (!reply.WriteBool(result)) {
                 ret = ERR_INVALID_REPLY;
@@ -1425,6 +1434,24 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 return ERR_INVALID_REPLY;
             }
             if (!reply.WriteUint32(actualRefreshRate)) {
+                return ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_ACTIVE_RECT): {
+            ScreenId id = data.ReadUint64();
+            auto x = data.ReadInt32();
+            auto y = data.ReadInt32();
+            auto w = data.ReadInt32();
+            auto h = data.ReadInt32();
+            Rect activeRect {
+                .x = x,
+                .y = y,
+                .w = w,
+                .h = h
+            };
+            uint32_t result = SetScreenActiveRect(id, activeRect);
+            if (!reply.WriteUint32(result)) {
                 return ERR_INVALID_REPLY;
             }
             break;
