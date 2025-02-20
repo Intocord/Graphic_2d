@@ -21,10 +21,10 @@
 #include "feature_param.h"
 
 namespace OHOS::Rosen {
-class HWCParam : public FeatureParam {
+class HwcParam : public FeatureParam {
 public:
-    HWCParam() = default;
-    ~HWCParam() = default;
+    HwcParam() = default;
+    ~HwcParam() = default;
 
 protected:
     void SetSourceTuningForApp(std::string appName, std::string val);
@@ -35,7 +35,7 @@ private:
     std::unordered_map<std::string, std::string> sourceTuningMap_;
     std::unordered_map<std::string, std::string> solidColorLayerMap_;
 
-    friend class HWCParamParse;
+    friend class HwcParamParse;
 };
 } // namespace OHOS::Rosen
 #endif // HWC_PARAM_H

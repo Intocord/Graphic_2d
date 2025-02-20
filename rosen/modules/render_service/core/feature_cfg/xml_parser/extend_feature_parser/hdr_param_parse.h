@@ -20,16 +20,16 @@
 #include "hdr_param.h"
 
 namespace OHOS::Rosen {
-class HDRParamParse : public XMLParserBase {
+class HdrParamParse : public XMLParserBase {
 public:
-    HDRParamParse() = default;
-    ~HDRParamParse() = default;
+    HdrParamParse() = default;
+    ~HdrParamParse() = default;
 
     int32_t ParseFeatureParam(FeatureParamMapType &featureMap, xmlNode &node) override;
 
 private:
     int32_t ParseHdrInternal(FeatureParamMapType &featureMap, xmlNode &node);
-    std::shared_ptr<HDRParam> hdrParam_;
+    std::shared_ptr<HdrParam> HdrParam_;
 };
 } // namespace OHOS::Rosen
 #endif // HDR_PARAM_PARSE_H

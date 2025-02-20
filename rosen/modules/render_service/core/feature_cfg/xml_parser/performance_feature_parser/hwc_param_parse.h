@@ -20,10 +20,10 @@
 #include "hwc_param.h"
 
 namespace OHOS::Rosen {
-class HWCParamParse : public XMLParserBase {
+class HwcParamParse : public XMLParserBase {
 public:
-    HWCParamParse() = default;
-    ~HWCParamParse() = default;
+    HwcParamParse() = default;
+    ~HwcParamParse() = default;
 
     int32_t ParseFeatureParam(FeatureParamMapType &featureMap, xmlNode &node) override;
 
@@ -31,7 +31,7 @@ private:
     int32_t ParseHwcInternal(FeatureParamMapType &featureMap, xmlNode &node);
     int32_t ParseFeatureMultiParamForApp(xmlNode &node, std::string &name);
 
-    std::shared_ptr<HWCParam> hwcParam_;
+    std::shared_ptr<HwcParam> HwcParam_;
 };
 } // namespace OHOS::Rosen
 #endif // HWC_PARAM_PARSE_H

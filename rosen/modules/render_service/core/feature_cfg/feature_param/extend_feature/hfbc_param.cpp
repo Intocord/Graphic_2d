@@ -17,12 +17,12 @@
 
 namespace OHOS::Rosen {
 
-const std::unordered_map<std::string, std::string>& HFBCParam::GetHfbcConfigMap() const
+const std::unordered_map<std::string, std::string>& HfbcParam::GetHfbcConfigMap() const
 {
     return hfbcConfig_;
 }
 
-void HFBCParam::SetHfbcConfigForApp(const std::string& appName, const std::string& val)
+void HfbcParam::SetHfbcConfigForApp(const std::string& appName, const std::string& val)
 {
     hfbcConfig_.emplace(appName, val);
 }

@@ -44,7 +44,7 @@ void HwcParamTest::TearDown() {}
  */
 HWTEST_F(HwcParamTest, SetSourceTuningForApp, Function | SmallTest | Level1)
 {
-    HWCParam hwcParam;
+    HwcParam hwcParam;
     std::string appName = "testApp";
     std::string val = "1";
     hwcParam.SetSourceTuningForApp(appName, val);
@@ -59,7 +59,7 @@ HWTEST_F(HwcParamTest, SetSourceTuningForApp, Function | SmallTest | Level1)
  */
 HWTEST_F(HwcParamTest, SetSolidColorLayerForApp, Function | SmallTest | Level1)
 {
-    HWCParam hwcParam;
+    HwcParam hwcParam;
     std::string appName = "testApp";
     std::string val = "1";
     hwcParam.SetSolidColorLayerForApp(appName, val);

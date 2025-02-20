@@ -17,12 +17,12 @@
 
 namespace OHOS::Rosen {
 
-int32_t HDRParamParse::ParseFeatureParam(FeatureParamMapType &featureMap, xmlNode &node)
+int32_t HdrParamParse::ParseFeatureParam(FeatureParamMapType &featureMap, xmlNode &node)
 {
-    RS_LOGI("HDRParamParse start");
+    RS_LOGI("HdrParamParse start");
     xmlNode *currNode = &node;
     if (currNode->xmlChildrenNode == nullptr) {
-        RS_LOGD("HDRParamParse stop parsing, no children nodes");
+        RS_LOGD("HdrParamParse stop parsing, no children nodes");
         return PARSE_GET_CHILD_FAIL;
     }
 
@@ -33,7 +33,7 @@ int32_t HDRParamParse::ParseFeatureParam(FeatureParamMapType &featureMap, xmlNod
         }
 
         if (ParseHdrInternal(featureMap, *currNode) != PARSE_EXEC_SUCCESS) {
-            RS_LOGD("HDRParamParse stop parsing, parse internal fail");
+            RS_LOGD("HdrParamParse stop parsing, parse internal fail");
             return PARSE_INTERNAL_FAIL;
         }
     }
@@ -41,15 +41,15 @@ int32_t HDRParamParse::ParseFeatureParam(FeatureParamMapType &featureMap, xmlNod
     return PARSE_EXEC_SUCCESS;
 }
 
-int32_t HDRParamParse::ParseHdrInternal(FeatureParamMapType &featureMap, xmlNode &node)
+int32_t HdrParamParse::ParseHdrInternal(FeatureParamMapType &featureMap, xmlNode &node)
 {
     xmlNode *currNode = &node;
 
     auto iter = featureMap.find(FEATURE_CONFIGS[HDR]);
     if (iter != featureMap.end()) {
-        hdrParam_ = std::static_pointer_cast<HDRParam>(iter->second);
+        HdrParam_ = std::static_pointer_cast<HdrParam>(iter->second);
     } else {
-        RS_LOGD("HDRParamParse stop parsing, no initializing param map");
+        RS_LOGD("HdrParamParse stop parsing, no initializing param map");
         return PARSE_NO_PARAM;
     }
 
@@ -60,11 +60,11 @@ int32_t HDRParamParse::ParseHdrInternal(FeatureParamMapType &featureMap, xmlNode
     if (xmlParamType == PARSE_XML_FEATURE_SWITCH) {
         bool isEnabled = ParseFeatureSwitch(val);
         if (name == "HdrVideoEnabled") {
-            hdrParam_->SetHdrVideoEnable(isEnabled);
-            RS_LOGI("HDRParamParse parse HdrVideoEnabled %{public}d", hdrParam_->IsHdrVideoEnable());
+            HdrParam_->SetHdrVideoEnable(isEnabled);
+            RS_LOGI("HdrParamParse parse HdrVideoEnabled %{public}d", HdrParam_->IsHdrVideoEnable());
         } else if (name == "HdrImageEnabled") {
-            hdrParam_->SetHdrImageEnable(isEnabled);
-            RS_LOGI("HDRParamParse parse HdrImageEnabled %{public}d", hdrParam_->IsHdrImageEnable());
+            HdrParam_->SetHdrImageEnable(isEnabled);
+            RS_LOGI("HdrParamParse parse HdrImageEnabled %{public}d", HdrParam_->IsHdrImageEnable());
         }
     }
 

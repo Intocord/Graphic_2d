@@ -44,7 +44,7 @@ void HdrParamTest::TearDown() {}
  */
 HWTEST_F(HdrParamTest, SetHdrVideoEnable, Function | SmallTest | Level1)
 {
-    HDRParam hdrParam;
+    HdrParam hdrParam;
     hdrParam.SetHdrVideoEnable(true);
     EXPECT_EQ(hdrParam.isHdrVideoEnable_, true);
     hdrParam.SetHdrVideoEnable(false);
@@ -59,7 +59,7 @@ HWTEST_F(HdrParamTest, SetHdrVideoEnable, Function | SmallTest | Level1)
  */
 HWTEST_F(HdrParamTest, SetHdrImageEnable, Function | SmallTest | Level1)
 {
-    HDRParam hdrParam;
+    HdrParam hdrParam;
     hdrParam.SetHdrImageEnable(true);
     EXPECT_EQ(hdrParam.isHdrImageEnable_, true);
     hdrParam.SetHdrImageEnable(false);
@@ -74,7 +74,7 @@ HWTEST_F(HdrParamTest, SetHdrImageEnable, Function | SmallTest | Level1)
  */
 HWTEST_F(HdrParamTest, IsHdrVideoEnable, Function | SmallTest | Level1)
 {
-    HDRParam hdrParam;
+    HdrParam hdrParam;
     hdrParam.isHdrVideoEnable_ = true;
     EXPECT_TRUE(hdrParam.IsHdrVideoEnable());
     hdrParam.isHdrVideoEnable_ = false;
@@ -89,7 +89,7 @@ HWTEST_F(HdrParamTest, IsHdrVideoEnable, Function | SmallTest | Level1)
  */
 HWTEST_F(HdrParamTest, IsHdrImageEnable, Function | SmallTest | Level1)
 {
-    HDRParam hdrParam;
+    HdrParam hdrParam;
     hdrParam.isHdrImageEnable_ = true;
     EXPECT_TRUE(hdrParam.IsHdrImageEnable());
     hdrParam.isHdrImageEnable_ = false;
