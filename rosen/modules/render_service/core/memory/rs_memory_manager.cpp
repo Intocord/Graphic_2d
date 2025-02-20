@@ -721,7 +721,7 @@ static void KillProcessByPid(const pid_t pid, const std::string& processName, co
         int32_t eventWriteStatus = -1;
         int32_t killStatus = ResourceSchedule::ResSchedClient::GetInstance().KillProcess(killInfo);
         if (killStatus == 0) {
-            RS_TRACE_NAME(KillProcessByPid HiSysEventWrite);
+            RS_TRACE_NAME("KillProcessByPid HiSysEventWrite");
             eventWriteStatus = HiSysEventWrite(HiviewDFX::HiSysEvent::Domain::FRAMEWORK, "PROCESS_KILL",
                 HiviewDFX::HiSysEvent::EventType::FAULT, "PID", pid, "PROCESS_NAME", processName,
                 "MSG", reason, "FOREGROUND", false);
