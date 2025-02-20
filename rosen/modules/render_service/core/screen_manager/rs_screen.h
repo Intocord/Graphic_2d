@@ -257,7 +257,6 @@ public:
     bool GetVisibleRectSupportRotation() const override;
     void SetVisibleRectSupportRotation(bool supportRotation) override;
     int32_t GetDisplayIdentificationData(uint8_t& outPort, std::vector<uint8_t>& edidData) const override;
-    int32_t SetScreenLinearMatrix(const std::vector<float>& matrix) override;
 
 private:
     // create hdiScreen and get some information from drivers.
