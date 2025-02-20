@@ -278,6 +278,7 @@ public:
         childrenRect_.Clear();
     }
     RectI GetChildrenRect() const;
+    RectI GetRemovedChildrenRect() const;
 
     bool ChildHasVisibleFilter() const;
     void SetChildHasVisibleFilter(bool val);
@@ -1114,6 +1115,7 @@ private:
     RectI oldDirty_;
     RectI oldDirtyInSurface_;
     RectI childrenRect_;
+    RectI removedChildrenRect_;
     RectI oldChildrenRect_;
     RectI oldClipRect_;
     // aim to record children rect in abs coords, without considering clip
