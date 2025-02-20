@@ -14,9 +14,11 @@
  */
 
 #include "animation/rs_animation_report.h"
+#include "rs_trace.h"
 
 #ifdef ROSEN_OHOS
 #include "hisysevent.h"
+#include "platform/common/rs_hisysevent.h"
 #endif
 
 namespace OHOS {
@@ -25,9 +27,9 @@ namespace Rosen {
 void RSAnimationReport::ReportFinishCallbackMissing(int type, float duration)
 {
 #ifdef ROSEN_OHOS
-    auto reportName = "ANIMATION_CALLBACK_MISSING";
-    HiSysEventWrite(OHOS::HiviewDFX::HiSysEvent::Domain::GRAPHIC, reportName,
-        OHOS::HiviewDFX::HiSysEvent::EventType::STATISTIC, "CURVE_TYPE", type, "DURATION", duration);
+    RS_TRACE_NAME("RSAnimationReport::ReportFinishCallbackMissing HiSysEventWrite");
+    RSHiSysEvent::EventWrite(RSEventName::ANIMATION_CALLBACK_MISSING, RSEventType::RS_STATISTIC,
+        "CURVE_TYPE", type, "DURATION", duration);
 #endif
 }
 } // namespace Rosen
