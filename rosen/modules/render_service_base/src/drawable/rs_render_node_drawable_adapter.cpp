@@ -34,7 +34,6 @@
 
 #ifdef ROSEN_OHOS
 #include "hisysevent.h"
-#include "platform/common/rs_hisysevent.h"
 #endif
 
 namespace OHOS::Rosen::DrawableV2 {
@@ -639,8 +638,8 @@ void RSRenderNodeSingleDrawableLocker::DrawableOnDrawMultiAccessEventReport(cons
             oss << "FLN:" << reportInfo.firstLevelNodeId << ",";
         }
         oss << "tid:" << tid;
-        RSHiSysEvent::EventWrite(RSEventName::RENDER_DRAWABLE_MULTI_ACCESS, RSEventType::STATISTIC,
-            "MULTI_ACCESS_MSG", oss.str());
+        HiSysEventWrite(OHOS::HiviewDFX::HiSysEvent::Domain::GRAPHIC, "RENDER_DRAWABLE_MULTI_ACCESS",
+            OHOS::HiviewDFX::HiSysEvent::EventType::STATISTIC, "MULTI_ACCESS_MSG", oss.str());
     };
     RSBackgroundThread::Instance().PostTask(task);
 #endif

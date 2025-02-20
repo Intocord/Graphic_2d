@@ -96,16 +96,16 @@ void RSNodeStats::ReportRSNodeLimitExceeded()
         rsNodeLimit, rsNodeCountTotal, curSysTime, appWindowTotal, nodeInfoTop1, nodeInfoTop2, nodeInfoTop3]() {
         RS_TRACE_NAME("RSNodeStats::ReportRSNodeLimitExceeded in RSBackgroundThread");
         RSHiSysEvent::EventWrite(RSEventName::RS_NODE_LIMIT_EXCEEDED, RSEventType::BEHAVIOR,
-                        "RS_NODE_LIMIT", rsNodeLimit,
-                        "RS_ACTUAL_NODE", rsNodeCountTotal,
-                        "TIMESTAMP", static_cast<uint64_t>(curSysTime),
-                        "RS_APP_WINDOW_TOTAL", appWindowTotal,
-                        "RS_TOP1_APP_NAME", nodeInfoTop1.first,
-                        "RS_TOP1_APP_NODE", nodeInfoTop1.second,
-                        "RS_TOP2_APP_NAME", nodeInfoTop2.first,
-                        "RS_TOP2_APP_NODE", nodeInfoTop2.second,
-                        "RS_TOP3_APP_NAME", nodeInfoTop3.first,
-                        "RS_TOP3_APP_NODE", nodeInfoTop3.second);
+            "RS_NODE_LIMIT", rsNodeLimit,
+            "RS_ACTUAL_NODE", rsNodeCountTotal,
+            "TIMESTAMP", static_cast<uint64_t>(curSysTime),
+            "RS_APP_WINDOW_TOTAL", appWindowTotal,
+            "RS_TOP1_APP_NAME", nodeInfoTop1.first,
+            "RS_TOP1_APP_NODE", nodeInfoTop1.second,
+            "RS_TOP2_APP_NAME", nodeInfoTop2.first,
+            "RS_TOP2_APP_NODE", nodeInfoTop2.second,
+            "RS_TOP3_APP_NAME", nodeInfoTop3.first,
+            "RS_TOP3_APP_NODE", nodeInfoTop3.second);
     });
     lastReportTime_ = curSysTime;
     lastReportTimeSteady_ = curSteadyTime;
