@@ -1766,25 +1766,14 @@ bool HgmFrameRateManager::UpdateUIFrameworkDirtyNodes(
         }
         for (const auto& [uiFwkDirtyNodeName, pid] : uiFrameworkDirtyNodeName) {
             if (multiAppStrategy_.CheckPidValid(pid, true)) {
-                std::string hiviewDFXSendNodeNames = "";
-                auto foregroundPidApp = multiAppStrategy_.GetForegroundPidApp();
-                auto it = foregroundPidApp.find(pid);
-                if (it != foregroundPidApp.end()) {
-                    const std::string& appName = foregroundPidApp[pid].second;
-                    if (!appName.empty()) {
-                        hiviewDFXSendNodeNames = multiAppStrategy_.RecordUIFwkDirtyNodeName(appName,
-                            uiFwkDirtyNodeName);
-                    } else {
-                        HGM_LOGI("ForegroundAppMap's AppName is nullptr");
-                    }
-                }
-
+                auto hiviewDFXSendNodeNames = multiAppStrategy_.RecordUIFwkDirtyNodeName(pid, uiFwkDirtyNodeName);
                 if (!hiviewDFXSendNodeNames.empty()) {
-                    HGM_LOGI("HiviewDFXSendNodeNames :%{public}s", hiviewDFXSendNodeNames.c_str());
+                    multiAppStrategy_.ClearRecordMap();
+                    HGM_LOGD("HiviewDFXSendNodeNames :%{public}s", hiviewDFXSendNodeNames.c_str());
                     HgmTaskHandleThread::Instance().PostTask([this, hiviewDFXSendNodeNames, timestamp] () {
                         HiSysEventWrite(OHOS::HiviewDFX::HiSysEvent::Domain::GRAPHIC, "HGM_VOTER_INFO",
                             OHOS::HiviewDFX::HiSysEvent::EventType::STATISTIC, "MSG", hiviewDFXSendNodeNames);
-                        HGM_LOGI("HiSysEventWrite Timestamp :%{public}lu", timestamp);
+                        HGM_LOGD("HiSysEventWrite Timestamp :%{public}lu", timestamp);
                     });
                 }
                 idleDetector_.UpdateSurfaceTime(uiFwkDirtyNodeName, timestamp, pid, UIFWKType::FROM_UNKNOWN);

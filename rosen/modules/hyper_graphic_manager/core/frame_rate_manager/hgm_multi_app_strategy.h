@@ -88,7 +88,12 @@ public:
     // use in temporary scheme with background alpha
     void CheckPackageInConfigList(const std::vector<std::string>& pkgs);
     void SetDisableSafeVoteValue(bool disableSafeVote) { disableSafeVote_ = disableSafeVote; }
-    std::string RecordUIFwkDirtyNodeName(const std::string& appName, const std::string& uiFwkDirtyNodeName) const;
+    std::unordered_map<std::string, std::unordered_set<std::string>>& GetRecordMap() { return recordMap_; }
+    std::string RecordUIFwkDirtyNodeName(pid_t pid, const std::string& uiFwkDirtyNodeName);
+    std::unordered_map<pid_t, std::pair<int32_t, std::string>>& GetForegroundPidAppMap()
+    {
+        return foregroundPidAppMap_;
+    }
     void SetAppStrategyConfig(
         const std::string& pkgName, const std::vector<std::pair<std::string, std::string>>& newConfig);
     void UpdateAppStrategyConfigCache();
@@ -128,7 +133,7 @@ private:
     PolicyConfigData::ScreenSetting& screenSettingCache_;
     PolicyConfigData::StrategyConfigMap& strategyConfigMapCache_;
     bool disableSafeVote_ = false;
-    std::unordered_map<std::string, std::unordered_set<std::string>> recordMap;
+    std::unordered_map<std::string, std::unordered_set<std::string>> recordMap_;
 
     PolicyConfigData::StrategyConfigMap& appStrategyConfigMapCache_;
     PolicyConfigData::StrategyConfigMap& appStrategyConfigMapPreCache_;
