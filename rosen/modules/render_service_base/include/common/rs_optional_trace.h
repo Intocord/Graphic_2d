@@ -16,9 +16,28 @@
 #ifndef RENDER_SERVICE_BASE_COMMON_OPTIONAL_TRACE
 #define RENDER_SERVICE_BASE_COMMON_OPTIONAL_TRACE
 
+#include "platform/common/rs_log.h"
 #include "rs_trace.h"
+#include "securec.h"
 #ifndef ROSEN_TRACE_DISABLE
 #include "platform/common/rs_system_properties.h"
+
+static inline int debugLevel = OHOS::Rosen::RSSystemProperties::GetDebugTraceLevel();
+
+#define RS_OPTIONAL_TRACE_BEGIN_LEVEL(Level, fmt, ...)           \
+    do {                                                         \
+        if (UNLIKELY(debugLevel >= (Level))) {                   \
+            RenderTrace::OptionalTraceStart(fmt, ##__VA_ARGS__)  \
+        }                                                        \
+    } while (0)
+
+#define RS_OPTIONAL_TRACE_END_LEVEL(Level)                       \
+    do {                                                         \
+        if (UNLIKELY(debugLevel >= (Level))) {                   \
+            FinishTrace(HITRACE_TAG_GRAPHIC_AGP);                \
+        }                                                        \
+    } while (0)
+
 #define RS_OPTIONAL_TRACE_BEGIN(name)                            \
     do {                                                         \
         if (Rosen::RSSystemProperties::GetDebugTraceEnabled()) { \
@@ -69,6 +88,23 @@
 
 #define RS_PROCESS_TRACE(forceEnable, name) RSProcessTrace processTrace(forceEnable, name)
 
+class RenderTrace {
+public:
+    static void OptionalTraceStart(const char* fmt, ...)
+    {
+        va_list vaList;
+        char buf[maxSize_];
+        va_start(vaList, fmt);
+        if(vsnprintf_s(buf, sizeof(buf), sizeof(buf) - 1, fmt, valist) < 0) {
+            RS_LOGE("length > 256, error");
+        }
+        va_end(vaList);
+        StartTrace(HITRACE_TAG_GRAPHIC_AGP, buf);
+    }
+private:
+    static const int maxSize_ = 256; // 256 Maximum length of a character string to be printed
+}
+
 class RSOptionalTrace {
 public:
     RSOptionalTrace(const std::string& traceStr)
@@ -110,6 +146,8 @@ private:
     bool forceEnable_ = false;
 };
 #else
+#define RS_OPTIONAL_TRACE_BEGIN_LEVEL(Level, fmt, ...)
+#define RS_OPTIONAL_TRACE_END_LEVEL(Level)
 #define RS_OPTIONAL_TRACE_BEGIN(name)
 #define RS_OPTIONAL_TRACE_END()
 #define RS_OPTIONAL_TRACE_NAME_FMT(fmt, ...)
