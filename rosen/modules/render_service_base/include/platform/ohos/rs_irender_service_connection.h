@@ -376,7 +376,7 @@ public:
 
     virtual void SetWindowContainer(NodeId nodeId, bool value) = 0;
 
-    virtual void CommitLayers(uint32_t screenId, const std::vector<LayerInfoPtr>& layers);
+    virtual void CommitLayers(uint32_t screenId, const std::vector<LayerInfoPtr>& layers) = 0;
 };
 } // namespace Rosen
 } // namespace OHOS

@@ -1,29 +1,31 @@
 /*
- * Copyright (c) 2021 Huawei Device Co., Ltd.
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *     http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
+* Copyright (c) 2021 Huawei Device Co., Ltd.
+* Licensed under the Apache License, Version 2.0 (the "License");
+* you may not use this file except in compliance with the License.
+* You may obtain a copy of the License at
+*
+*     http://www.apache.org/licenses/LICENSE-2.0
+*
+* Unless required by applicable law or agreed to in writing, software
+* distributed under the License is distributed on an "AS IS" BASIS,
+* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+* See the License for the specific language governing permissions and
+* limitations under the License.
+*/
 
 #ifndef HDI_BACKEND_HDI_LAYER_INFO_H
 #define HDI_BACKEND_HDI_LAYER_INFO_H
 
 #include <string>
 #include "iconsumer_surface.h"
+#include "ibuffer_release_listener.h"
 #include <surface.h>
 #include <sync_fence.h>
 #include "graphic_error.h"
 #include "hdi_display_type.h"
 #include "buffer_utils.h"
-#include "parcel.h"
+#include "message_parcel.h"
+#include "refbase.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -75,7 +77,7 @@ static const std::map<GraphicBlendType, std::string> BlendTypeStrs = {
     {GRAPHIC_BLEND_BUTT,                     "16 <Uninitialized>"},
 };
 
-class HdiLayerInfo : public Parcelable {
+class HdiLayerInfo : public RefBase {
 public:
     HdiLayerInfo() = default;
     virtual ~HdiLayerInfo() = default;
@@ -86,9 +88,10 @@ public:
     };
 
     /* rs create and set/get layer info begin */
-    static std::shared_ptr<HdiLayerInfo> CreateHdiLayerInfo()
+    static sptr<HdiLayerInfo> CreateHdiLayerInfo()
     {
-        return std::make_shared<HdiLayerInfo>();
+        sptr<HdiLayerInfo> layerInfo = new HdiLayerInfo();
+        return layerInfo;
     }
 
     void SetSurface(const sptr<IConsumerSurface> &surface)
@@ -475,7 +478,7 @@ public:
         return needBilinearInterpolation_;
     }
 
-    void CopyLayerInfo(const std::shared_ptr<HdiLayerInfo> &layerInfo)
+    void CopyLayerInfo(const sptr<HdiLayerInfo> &layerInfo)
     {
         std::lock_guard<std::mutex> lock(mutex_);
         zOrder_ = layerInfo->GetZorder();
@@ -590,7 +593,7 @@ public:
     }
     /* hdiLayer get layer info end */
 
-    bool Marshalling(Parcel &parcel) const override
+    bool Marshalling(MessageParcel &parcel) const
     {
         if (!parcel.WriteUint32(zOrder_)) {
             return false;
@@ -654,29 +657,109 @@ public:
             !parcel.WriteBool(layerAlpha_.enPixelAlpha) ||
             !parcel.WriteUint8(layerAlpha_.alpha0) ||
             !parcel.WriteUint8(layerAlpha_.alpha1) ||
-            !parcel.WriteFloat(layerAlpha_.gAlpha)) {
+            !parcel.WriteUint8(layerAlpha_.gAlpha)) {
             return false;
         }
 
-        if (!parcel.WriteFloat(layerColor_.r) || !parcel.WriteFloat(layerColor_.g) ||
-            !parcel.WriteFloat(layerColor_.b) || !parcel.WriteFloat(layerColor_.a)) {
-            return false;
-        }
-        if (WriteSurfaceBufferImpl(parcel, pbuffer_->GetSeqNum(), pbuffer_) != GSERROR_OK) {
+        if (!parcel.WriteUint8(layerColor_.r) || !parcel.WriteUint8(layerColor_.g) ||
+            !parcel.WriteUint8(layerColor_.b) || !parcel.WriteUint8(layerColor_.a)) {
             return false;
         }
 
-        if (!acquireFence_->WriteToMessageParcel(parcel)) {
+        if (!parcel.WriteUint8(backgroundColor_.r) || !parcel.WriteUint8(backgroundColor_.g) ||
+            !parcel.WriteUint8(backgroundColor_.b) || !parcel.WriteUint8(backgroundColor_.a)) {
             return false;
+        }
+
+        if (!parcel.WriteUint32(static_cast<uint32_t>(colorSpace_))) {
+            return false;
+        }
+
+        if (!parcel.WriteUint32(metaData_.size())) {
+            return false;
+        }
+        for (const auto& meta : metaData_) {
+            if (!parcel.WriteUint32(static_cast<uint32_t>(meta.key)) || !parcel.WriteFloat(meta.value)) {
+                return false;
+            }
+        }
+
+        if (!parcel.WriteUint32(static_cast<uint32_t>(metaDataSet_.key))) {
+            return false;
+        }
+        if (!parcel.WriteUint32(metaDataSet_.metaData.size())) {
+            return false;
+        }
+        for (const auto& data : metaDataSet_.metaData) {
+            if (!parcel.WriteUint8(data)) {
+                return false;
+            }
+        }
+
+        if (!parcel.WriteUint32(windowsName_.size())) {
+            return false;
+        }
+        for (const auto& name : windowsName_) {
+            if (!parcel.WriteString(name)) {
+                return false;
+            }
+        }
+
+        if (!parcel.WriteBool(tunnelHandleChange_)) {
+            return false;
+        }
+
+        if (!parcel.WriteBool(IsSupportedPresentTimestamp_)) {
+            return false;
+        }
+
+        if (!parcel.WriteUint32(static_cast<uint32_t>(presentTimestamp_.type)) || 
+            !parcel.WriteUint64(presentTimestamp_.time)) {
+            return false;
+        }
+
+        if (!parcel.WriteFloatVector(colorTransformMatrix_)) {
+            return false;
+        }
+
+        if (pbuffer != nullptr && WriteSurfaceBufferImpl(parcel, pbuffer_->GetSeqNum(), pbuffer_) != GSERROR_OK) {
+            return false;
+        }
+
+        if (sbuffer != nullptr && WriteSurfaceBufferImpl(parcel, sbuffer_->GetSeqNum(), sbuffer_) != GSERROR_OK) {
+            return false;
+        }
+
+        if (acquireFence_ != nullptr) {
+            if (!acquireFence_->WriteToMessageParcel(parcel)) {
+                return false;
+            }
+        } else {
+            if (!SyncFence::InvalidFence()->WriteToMessageParcel(parcel)) {
+                return false;
+            }
         }
 
         if (!parcel.WriteFloatVector(drmCornerRadiusInfo_)) {
             return false;
         }
+
+        if (!parcel.WriteFloat(matrix_.scaleX) || !parcel.WriteFloat(matrix_.skewX) ||
+            !parcel.WriteFloat(matrix_.transX) || !parcel.WriteFloat(matrix_.skewY) ||
+            !parcel.WriteFloat(matrix_.scaleY) || !parcel.WriteFloat(matrix_.transY) ||
+            !parcel.WriteFloat(matrix_.pers0) || !parcel.WriteFloat(matrix_.pers1) ||
+            !parcel.WriteFloat(matrix_.pers2)) {
+            return false;
+        }
+
+        if (!parcel.WriteRemoteObject(releaseListener_ ? releaseListener_->AsObject() : nullptr)) {
+            return false;
+        }
+
         return true;
     }
 
-    bool Unmarshalling(Parcel &parcel)
+    bool Unmarshalling(MessageParcel &parcel)
     {
         uint32_t zOrder;
         if (!parcel.ReadUint32(zOrder)) {
@@ -762,18 +845,95 @@ public:
             !parcel.ReadBool(layerAlpha_.enPixelAlpha) ||
             !parcel.ReadUint8(layerAlpha_.alpha0) ||
             !parcel.ReadUint8(layerAlpha_.alpha1) ||
-            !parcel.ReadFloat(layerAlpha_.gAlpha)) {
+            !parcel.ReadUint8(layerAlpha_.gAlpha)) {
             return false;
         }
 
-        if (!parcel.ReadFloat(layerColor_.r) || !parcel.ReadFloat(layerColor_.g) ||
-            !parcel.ReadFloat(layerColor_.b) || !parcel.ReadFloat(layerColor_.a)) {
+        if (!parcel.ReadUint8(layerColor_.r) || !parcel.ReadUint8(layerColor_.g) ||
+            !parcel.ReadUint8(layerColor_.b) || !parcel.ReadUint8(layerColor_.a)) {
             return false;
         }
 
-        if (!ReadSurfaceBufferImpl(parcel, sequence, pbuffer_) != GSERROR_OK || pbuffer_ == nullptr) {
+        if (!parcel.ReadUint8(backgroundColor_.r) || !parcel.ReadUint8(backgroundColor_.g) ||
+            !parcel.ReadUint8(backgroundColor_.b) || !parcel.ReadUint8(backgroundColor_.a)) {
             return false;
         }
+
+        uint32_t colorSpaceValue;
+        if (!parcel.ReadUint32(colorSpaceValue)) {
+            return false;
+        }
+        colorSpace_ = static_cast<GraphicColorDataSpace>(colorSpaceValue);
+
+        uint32_t metaDataSize;
+        if (!parcel.ReadUint32(metaDataSize)) {
+            return false;
+        }
+        metaData_.clear();
+        for (uint32_t i = 0; i < metaDataSize; i++) {
+            GraphicHDRMetaData meta;
+            uint32_t keyValue;
+            if (!parcel.ReadUint32(keyValue) || !parcel.ReadFloat(meta.value)) {
+                return false;
+            }
+            meta.key = static_cast<GraphicHDRMetadataKey>(keyValue);
+            metaData_.push_back(meta);
+        }
+
+        uint32_t metaDataSetKey;
+        if (!parcel.ReadUint32(metaDataSetKey)) {
+            return false;
+        }
+        metaDataSet_.key = static_cast<GraphicHDRMetadataKey>(metaDataSetKey);
+
+        uint32_t metaDataSetSize;
+        if (!parcel.ReadUint32(metaDataSetSize)) {
+            return false;
+        }
+        metaDataSet_.metaData.clear();
+        for (uint32_t i = 0; i < metaDataSetSize; i++) {
+            uint8_t data;
+            if (!parcel.ReadUint8(data)) {
+                return false;
+            }
+            metaDataSet_.metaData.push_back(data);
+        }
+
+        uint32_t windowsNameSize;
+        if (!parcel.ReadUint32(windowsNameSize)) {
+            return false;
+        }
+        windowsName_.clear();
+        for (uint32_t i = 0; i < windowsNameSize; i++) {
+            std::string name;
+            if (!parcel.ReadString(name)) {
+                return false;
+            }
+            windowsName_.push_back(name);
+        }
+
+        if (!parcel.ReadBool(IsSupportedPresentTimestamp_)) {
+            return false;
+        }
+
+        uint32_t timestampType;
+        if (!parcel.ReadUint32(timestampType) || !parcel.ReadUint64(presentTimestamp_.time)) {
+            return false;
+        }
+        presentTimestamp_.type = static_cast<GraphicPresentTimestampType>(timestampType);
+
+        if (!parcel.ReadFloatVector(&colorTransformMatrix_)) {
+            return false;
+        }
+
+        uint32_t sequence = 0;
+        if (ReadSurfaceBufferImpl(parcel, sequence, pbuffer_) != GSERROR_OK) {
+            return false;
+        }
+
+        if (ReadSurfaceBufferImpl(parcel, sequence, sbuffer_) != GSERROR_OK) {
+            return false;
+        } 
 
         acquireFence_ = SyncFence::ReadFromMessageParcel(parcel);
         if (acquireFence_ == nullptr) {
@@ -784,10 +944,36 @@ public:
             return false;
         }
 
+        if (!parcel.ReadFloat(matrix_.scaleX) || !parcel.ReadFloat(matrix_.skewX) ||
+            !parcel.ReadFloat(matrix_.transX) || !parcel.ReadFloat(matrix_.skewY) ||
+            !parcel.ReadFloat(matrix_.scaleY) || !parcel.ReadFloat(matrix_.transY) ||
+            !parcel.ReadFloat(matrix_.pers0) || !parcel.ReadFloat(matrix_.pers1) ||
+            !parcel.ReadFloat(matrix_.pers2)) {
+            return false;
+        }
+
+        auto remoteObject = parcel.ReadRemoteObject();
+        if (remoteObject != nullptr) {
+            releaseListener_ = iface_cast<IBufferReleaseListener>(remoteObject);
+        }
+
         return true;
     }
 
+    void ReleasePreBuffer(const sptr<SyncFence>& fence)
+    {
+        if (pbuffer_ == nullptr) {
+            return;
+        }
+        if (releaseListener_ != nullptr) {
+            releaseListener_->OnBufferReleased(pbuffer_, fence);
+        } else {
+            cSurface_->ReleaseBuffer(pbuffer_, fence);
+        }
+    }
+
 private:
+    sptr<IBufferReleaseListener> releaseListener_;
     uint32_t zOrder_ = 0;
     GraphicLayerType layerType_ = GraphicLayerType::GRAPHIC_LAYER_TYPE_GRAPHIC;
     GraphicIRect layerRect_;
