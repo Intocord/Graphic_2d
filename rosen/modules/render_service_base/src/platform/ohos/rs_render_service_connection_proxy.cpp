@@ -4345,6 +4345,17 @@ void RSRenderServiceConnectionProxy::CommitLayers(uint32_t screenId, const std::
             ROSEN_LOGE("CommitLayers: layer is nullptr");
             continue;
         }
+        auto bufferReleaseListener = new BufferReleaseListener(
+            [consumer = layer->GetSurface()](
+                const sptr<SurfaceBuffer>& buffer,
+                const sptr<SyncFence>& fence) {
+                if (consumer != nullptr) {
+                    consumer->ReleaseBuffer(buffer, fence);
+                }
+                return GSERROR_OK;
+            });
+
+        layer->SetBufferReleaseListener(bufferReleaseListener);
         if (!layer->Marshalling(data)) {
             ROSEN_LOGE("CommitLayers: Write layer failed");
             return;

@@ -18,6 +18,7 @@
 
 #include <string>
 #include "iconsumer_surface.h"
+#include "ibuffer_release_listener.h"
 #include <surface.h>
 #include <sync_fence.h>
 #include "graphic_error.h"
@@ -673,6 +674,11 @@ public:
         if (!parcel.WriteFloatVector(drmCornerRadiusInfo_)) {
             return false;
         }
+
+        if (!parcel.WriteRemoteObject(releaseListener_ ? releaseListener_->AsObject() : nullptr)) {
+            return false;
+        }
+
         return true;
     }
 
@@ -784,10 +790,23 @@ public:
             return false;
         }
 
+        auto remoteObject = parcel.ReadRemoteObject();
+        if (remoteObject != nullptr) {
+            releaseListener_ = iface_cast<IBufferReleaseListener>(remoteObject);
+        }
+
         return true;
     }
 
+    void ReleasePreBuffer(const sptr<SyncFence>& fence)
+    {
+        if (releaseListener_ != nullptr) {
+            releaseListener_->OnBufferReleased(pbuffer_, fence);
+        }
+    }
+
 private:
+    sptr<IBufferReleaseListener> releaseListener_;
     uint32_t zOrder_ = 0;
     GraphicLayerType layerType_ = GraphicLayerType::GRAPHIC_LAYER_TYPE_GRAPHIC;
     GraphicIRect layerRect_;
