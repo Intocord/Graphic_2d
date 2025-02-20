@@ -878,6 +878,8 @@ public:
     CurFrameInfoDetail& GetCurFrameInfoDetail() { return curFrameInfoDetail_; }
 
 protected:
+    static NodeId GenerateId();
+
     virtual void OnApplyModifiers() {}
     void SetOldDirtyInSurface(RectI oldDirtyInSurface);
 

@@ -226,6 +226,9 @@ void RSDisplayRenderParams::OnSync(const std::unique_ptr<RSRenderParams>& target
     targetDisplayParams->brightnessRatio_ = brightnessRatio_;
     targetDisplayParams->zOrder_ = zOrder_;
     targetDisplayParams->isZoomed_ = isZoomed_;
+    targetDisplayParams->isRcdEnabled_ = isRcdEnabled_;
+    targetDisplayParams->isRcdResourceChanged_ = isRcdResourceChanged_;
+    targetDisplayParams->roundCornerSurfaceDrawables_ = roundCornerSurfaceDrawables_;
     RSRenderParams::OnSync(target);
 }
 
@@ -275,4 +278,31 @@ bool RSDisplayRenderParams::GetNeedOffscreen() const
     return needOffscreen_;
 }
 
+void RSDisplayRenderParams::SetRcdEnabled(bool isEnabled)
+{
+    if (isRcdEnabled_ == isEnabled) {
+        return;
+    }
+    isRcdEnabled_ = isEnabled;
+    needSync_ = true;
+}
+
+bool RSDisplayRenderParams::GetRcdEnabled() const
+{
+    return isRcdEnabled_;
+}
+
+void RSDisplayRenderParams::SetRcdResourceChanged(bool isChanged)
+{
+    if (isRcdResourceChanged_ == isChanged) {
+        return;
+    }
+    isRcdResourceChanged_ = isChanged;
+    needSync_ = true;
+}
+
+bool RSDisplayRenderParams::GetRcdResourceChanged() const
+{
+    return isRcdResourceChanged_;
+}
 } // namespace OHOS::Rosen

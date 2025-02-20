@@ -814,4 +814,18 @@ HWTEST_F(RSDisplayRenderNodeTest, GetWindowContainer, TestSize.Level1)
     std::ignore = displayNode->GetWindowContainer();
     ASSERT_NE(displayNode, nullptr);
 }
+
+/**
+ * @tc.name: SetRoundCornerDisplayEnableTest
+ * @tc.desc: test results of SetRoundCornerDisplay
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSDisplayRenderNodeTest, SetRoundCornerDisplayEnableTest, TestSize.Level1)
+{
+    auto node = std::make_shared<RSDisplayRenderNode>(id, config, context);
+    node->SetRoundCornerDisplayEnable(false);
+    node->SetRoundCornerDisplayEnable(true);
+    ASSERT_EQ(node->isRcdEnabled_, true);
+}
 } // namespace OHOS::Rosen

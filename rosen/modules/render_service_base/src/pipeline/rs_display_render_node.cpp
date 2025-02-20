@@ -204,6 +204,8 @@ void RSDisplayRenderNode::OnSync()
     auto syncDirtyManager = renderDrawable_->GetSyncDirtyManager();
     dirtyManager_->OnSync(syncDirtyManager);
     displayParams->SetZoomed(curZoomState_);
+    displayParams->SetRcdEnabled(isRcdEnabled_);
+    displayParams->SetRcdResourceChanged(isRcdResourceChanged_);
     displayParams->SetNeedSync(true);
     RSRenderNode::OnSync();
 #endif
@@ -251,6 +253,13 @@ void RSDisplayRenderNode::UpdateRenderParams()
     displayParams->mirrorSource_ = GetMirrorSource();
     displayParams->hasSecLayerInVisibleRect_ = hasSecLayerInVisibleRect_;
     displayParams->hasSecLayerInVisibleRectChanged_ = hasSecLayerInVisibleRectChanged_;
+    displayParams->roundCornerSurfaceDrawables_.clear();
+    if (rcdSurfaceNodeTop_ && rcdSurfaceNodeTop_->GetRenderDrawable() != nullptr) {
+        displayParams->roundCornerSurfaceDrawables_.push_back(rcdSurfaceNodeTop_->GetRenderDrawable());
+    }
+    if (rcdSurfaceNodeBottom_ && rcdSurfaceNodeBottom_->GetRenderDrawable() != nullptr) {
+        displayParams->roundCornerSurfaceDrawables_.push_back(rcdSurfaceNodeBottom_->GetRenderDrawable());
+    }
     RSRenderNode::UpdateRenderParams();
 #endif
 }
@@ -627,6 +636,14 @@ void RSDisplayRenderNode::SetWindowContainer(std::shared_ptr<RSBaseRenderNode> c
 std::shared_ptr<RSBaseRenderNode> RSDisplayRenderNode::GetWindowContainer() const
 {
     return windowContainer_;
+}
+
+void RSDisplayRenderNode::SetRoundCornerDisplayEnable(bool isEnable)
+{
+    if (isEnable != isRcdEnabled_) {
+        RS_LOGI("%{public}s rcd enabled state changed, current: %{public}s", __func__, isEnable ? "true" : "false");
+    }
+    isRcdEnabled_ = isEnable;
 }
 } // namespace Rosen
 } // namespace OHOS

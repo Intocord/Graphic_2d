@@ -25,7 +25,7 @@
 
 using namespace testing;
 using namespace testing::ext;
-
+ 
 namespace OHOS::Rosen {
 class RSDrawableTest : public testing::Test {
 public:

@@ -47,6 +47,9 @@ public:
     RoundCornerDisplayManager();
     virtual ~RoundCornerDisplayManager();
 
+    // regist rcd message for multiple callback
+    void RegisterRcdMsg();
+
     // add rendertarget nodeId info to map by layername, if layername exist update info
     void AddLayer(const std::string& name, NodeId id, RCDLayerType type);
 
@@ -77,14 +80,20 @@ public:
     // update hardwareInfo_.resourceChanged and resourcePreparing
     void UpdateHardwareResourcePrepared(NodeId id, bool prepared);
 
+    // update rcd status and create resource
+    void RefreshFlagAndUpdateResource(NodeId id);
+
     // handle rcdDirtyType_ and assign dirty rect
     bool HandleRoundCornerDirtyRect(NodeId id, RectI &dirtyRect, const RCDLayerType type);
 
     // run rcd hardwareComposer buffer prepare task via rendertarget ID
     void RunHardwareTask(NodeId id, const std::function<void()>& task);
 
-    // get the hardware info via rendertarget ID which rcd hardwareComposer buffer prepare task needed
-    rs_rcd::RoundCornerHardware GetHardwareInfo(NodeId id, bool preparing = false);
+    // get the hardware info via rendertarget ID
+    rs_rcd::RoundCornerHardware GetHardwareInfo(NodeId id);
+
+    // update and get the hardware info via rendertarget ID which rcd hardwareComposer buffer prepare task needed
+    rs_rcd::RoundCornerHardware PrepareHardwareInfo(NodeId id);
 
     // get the rcd enable tag
     bool GetRcdEnable() const;
@@ -110,7 +119,9 @@ private:
     std::mutex rcdMapMut_;
     RoundCornerDisplayMap rcdMap_; // key, value : rendertargetNodeId, rcd module
     std::mutex rcdLayerMapMut_;
-    RCDLayerMap rcdlayerMap_; // key, value : rcdLayerName, rendertargetNodeId
+    RCDLayerMap rcdlayerMap_;  // key, value : rcdLayerName, rendertargetNodeId
+
+    bool isRcdMessageRegisted_ = false;
 };
 } // namespace Rosen
 } // namespace OHOS

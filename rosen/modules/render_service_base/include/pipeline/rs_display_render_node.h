@@ -45,8 +45,7 @@ typedef void (*ReleaseDmaBufferTask)(uint64_t);
 
 class RSB_EXPORT RSDisplayRenderNode : public RSRenderNode {
 public:
-    struct ScreenRenderParams
-    {
+    struct ScreenRenderParams {
         ScreenInfo screenInfo;
         std::map<ScreenId, bool> displaySpecailSurfaceChanged;
         std::map<ScreenId, bool> hasCaptureWindow;
@@ -538,6 +537,36 @@ public:
 
     void NotifyScreenNotSwitching();
 
+    void SetRoundCornerDisplayEnable(bool isEnabled);
+    bool GetRoundCornerDisplayEnable() const
+    {
+        return isRcdEnabled_;
+    }
+    void SetRoundCornerResourceChanged(bool isChanged)
+    {
+        isRcdResourceChanged_ = isChanged;
+    }
+    bool GetRoundCornerResourceChanged() const
+    {
+        return isRcdResourceChanged_;
+    }
+    void SetRcdSurfaceNodeTop(RSBaseRenderNode::SharedPtr node)
+    {
+        rcdSurfaceNodeTop_ = node;
+    }
+    void SetRcdSurfaceNodeBottom(RSBaseRenderNode::SharedPtr node)
+    {
+        rcdSurfaceNodeBottom_ = node;
+    }
+    RSBaseRenderNode::SharedPtr GetRcdSurfaceNodeTop()
+    {
+        return rcdSurfaceNodeTop_;
+    }
+    RSBaseRenderNode::SharedPtr GetRcdSurfaceNodeBottom()
+    {
+        return rcdSurfaceNodeBottom_;
+    }
+
     // Window Container
     void SetWindowContainer(std::shared_ptr<RSBaseRenderNode> container);
     std::shared_ptr<RSBaseRenderNode> GetWindowContainer() const;
@@ -625,6 +654,12 @@ private:
     std::vector<NodeId> lastSurfaceIds_;
 
     std::vector<int32_t> oldScbPids_ {};
+
+    // Use in round corner display
+    bool isRcdEnabled_ = false;
+    bool isRcdResourceChanged_ = false;
+    RSBaseRenderNode::SharedPtr rcdSurfaceNodeTop_ = nullptr;
+    RSBaseRenderNode::SharedPtr rcdSurfaceNodeBottom_ = nullptr;
 
     friend class DisplayNodeCommandHelper;
     static inline ScreenStatusNotifyTask screenStatusNotifyTask_ = nullptr;

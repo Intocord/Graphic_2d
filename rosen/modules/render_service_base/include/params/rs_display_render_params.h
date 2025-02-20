@@ -145,6 +145,11 @@ public:
     void SetZoomed(bool isZoomed);
     bool GetZoomed() const;
 
+    void SetRcdEnabled(bool isEnabled);
+    bool GetRcdEnabled() const;
+    void SetRcdResourceChanged(bool isChanged);
+    bool GetRcdResourceChanged() const;
+
     bool IsSpecialLayerChanged() const
     {
         auto iter = displaySpecailSurfaceChanged_.find(screenId_);
@@ -164,6 +169,11 @@ public:
     bool HasSecLayerInVisibleRectChanged() const
     {
         return hasSecLayerInVisibleRectChanged_;
+    }
+
+    std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr>& GetRoundCornerDrawables()
+    {
+        return roundCornerSurfaceDrawables_;
     }
 
     // dfx
@@ -203,6 +213,9 @@ private:
     float brightnessRatio_ = 1.0f;
     float zOrder_ = 0.0f;
     bool isZoomed_ = false;
+    bool isRcdEnabled_ = false;
+    bool isRcdResourceChanged_ = false;
+    std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr> roundCornerSurfaceDrawables_;
     friend class RSUniRenderVisitor;
     friend class RSDisplayRenderNode;
     std::vector<std::shared_ptr<RSSurfaceRenderNode>> hardwareEnabledNodes_;

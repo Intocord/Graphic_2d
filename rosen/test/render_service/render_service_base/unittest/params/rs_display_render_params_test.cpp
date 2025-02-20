@@ -268,4 +268,20 @@ HWTEST_F(RSDisplayRenderParamsTest, HasSecLayerInVisibleRectChanged002, TestSize
     params.hasSecLayerInVisibleRectChanged_ = true;
     EXPECT_EQ(params.HasSecLayerInVisibleRectChanged(), true);
 }
+
+/**
+ * @tc.name: SetGetRcdEnabled001
+ * @tc.desc: test result of SetRcdEnabled and GetRcdEnabled
+ * @tc.type: FUNC
+ * @tc.require: issueIB2KBH
+ */
+HWTEST_F(RSDisplayRenderParamsTest, SetGetRcdParams001, TestSize.Level1)
+{
+    constexpr NodeId id = TestSrc::limitNumber::Uint64[0];
+    RSDisplayRenderParams params(id);
+    params.SetRcdEnabled(true);
+    EXPECT_EQ(params.GetRcdEnabled(), true);
+    params.SetRcdResourceChanged(true);
+    EXPECT_EQ(params.GetRcdEnabled(), true);
+}
 } // namespace OHOS::Rosen
