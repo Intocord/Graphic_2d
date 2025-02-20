@@ -46,7 +46,7 @@ int32_t HwcParamParse::ParseHwcInternal(FeatureParamMapType &featureMap, xmlNode
 
     auto iter = featureMap.find(FEATURE_CONFIGS[HWC]);
     if (iter != featureMap.end()) {
-        hwcParam_ = std::static_pointer_cast<HWCParam>(iter->second);
+        hwcParam_ = std::static_pointer_cast<HwcParam>(iter->second);
     } else {
         RS_LOGD("HwcParamParse stop parsing, no initializing param map");
     }
