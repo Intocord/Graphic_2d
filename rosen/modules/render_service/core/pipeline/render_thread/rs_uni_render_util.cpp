@@ -29,13 +29,13 @@
 #include "drawable/dfx/rs_dirty_rects_dfx.h"
 #include "drawable/rs_display_render_node_drawable.h"
 #include "drawable/rs_surface_render_node_drawable.h"
+#include "feature/uifirst/rs_sub_thread_manager.h"
 #ifdef RS_ENABLE_OVERLAY_DISPLAY
 #include "feature/overlay_display/rs_overlay_display_manager.h"
 #endif
 #include "info_collection/rs_gpu_dirty_region_collection.h"
 #include "params/rs_display_render_params.h"
 #include "params/rs_surface_render_params.h"
-#include "pipeline/parallel_render/rs_sub_thread_manager.h"
 #include "rs_base_render_util.h"
 #include "pipeline/rs_main_thread.h"
 #include "pipeline/rs_render_node.h"
@@ -575,13 +575,8 @@ Drawing::Matrix RSUniRenderUtil::GetMatrixOfBufferToRelRect(const RSSurfaceRende
     params.dstRect = Drawing::Rect(0, 0, property.GetBoundsWidth(), property.GetBoundsHeight());
     auto transform = RSBaseRenderUtil::GetSurfaceBufferTransformType(consumer, buffer);
     RectF localBounds = { 0.0f, 0.0f, property.GetBoundsWidth(), property.GetBoundsHeight() };
-    auto surfaceNodeDrawable = std::static_pointer_cast<DrawableV2::RSSurfaceRenderNodeDrawable>(
-        node.GetRenderDrawable());
-    auto surfaceParams = surfaceNodeDrawable == nullptr
-                            ? nullptr
-                            : static_cast<RSSurfaceRenderParams*>(surfaceNodeDrawable->GetRenderParams().get());
     RSBaseRenderUtil::DealWithSurfaceRotationAndGravity(transform, property.GetFrameGravity(), localBounds, params,
-        surfaceParams);
+        static_cast<RSSurfaceRenderParams*>(node.GetStagingRenderParams().get()));
     RSBaseRenderUtil::FlipMatrix(transform, params);
     return params.matrix;
 }
@@ -708,6 +703,7 @@ BufferDrawParam RSUniRenderUtil::CreateBufferDrawParamForRotationFixed(
     params.sdrNits = renderParams.GetSdrNit();
     params.tmoNits = renderParams.GetDisplayNit();
     params.displayNits = params.tmoNits / std::pow(renderParams.GetBrightnessRatio(), GAMMA2_2); // gamma 2.2
+    params.layerLinearMatrix = renderParams.GetLayerLinearMatrix();
 #endif
 
     Drawing::Filter filter;
@@ -1839,6 +1835,12 @@ GraphicTransformType RSUniRenderUtil::GetLayerTransform(RSSurfaceRenderNode& nod
     int totalRotation =
         (RSBaseRenderUtil::RotateEnumToInt(screenInfo.rotation) + surfaceNodeRotation + consumerTransform + 360) % 360;
     GraphicTransformType rotateEnum = RSBaseRenderUtil::RotateEnumToInt(totalRotation, consumerFlip);
+
+    RS_OPTIONAL_TRACE_NAME_FMT("RSUniRenderUtil::GetLayerTransform nodeId:[%llu] fixRotationByUser:[%s] "
+                               "surfaceNodeRotation:[%d] consumerTransform:[%d] rotateEnum:[%d]",
+                               node.GetId(), std::to_string(node.GetFixRotationByUser()).c_str(),
+                               surfaceNodeRotation, consumerTransform, rotateEnum);
+            
     return rotateEnum;
 }
 
@@ -2498,7 +2500,7 @@ Drawing::Rect RSUniRenderUtil::GetImageRegions(float screenWidth, float screenHe
     float realImageWidth, float realImageHeight)
 {
     auto dstRect = Drawing::Rect(0, 0, screenWidth, screenHeight);
-    if (realImageWidth == 0.0f || realImageHeight == 0.0f) {
+    if (ROSEN_EQ(realImageWidth, 0.0f) || ROSEN_EQ(realImageHeight, 0.0f)) {
         return dstRect;
     }
     float imageScaleWidth = screenWidth / static_cast<float>(realImageWidth);

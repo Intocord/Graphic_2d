@@ -13,9 +13,9 @@
  * limitations under the License.
  */
 
+#include "feature/uifirst/rs_uifirst_manager.h"
 #include "gtest/gtest.h"
-#include "pipeline/rs_uifirst_manager.h"
-#include "rs_test_util.h"
+#include "pipeline/rs_test_util.h"
 #include "pipeline/rs_canvas_render_node.h"
 
 using namespace testing;
@@ -362,7 +362,7 @@ HWTEST_F(RSUifirstManagerTest, CurSurfaceHasVisibleDirtyRegion, TestSize.Level1)
     ASSERT_FALSE(uifirstManager_.CurSurfaceHasVisibleDirtyRegion(surfaceNode));
 
     auto surfaceDrawable = surfaceNode->GetRenderDrawable();
-    surfaceDrawable->GetSyncDirtyManager()->SetCurrentFrameDirtyRect(RectI{0, 0, 100, 100});
+    surfaceDrawable->GetSyncDirtyManager()->SetUifirstFrameDirtyRect(RectI{0, 0, 100, 100});
     ASSERT_TRUE(uifirstManager_.CurSurfaceHasVisibleDirtyRegion(surfaceNode));
 }
 

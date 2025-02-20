@@ -126,7 +126,7 @@ public:
         return RSRenderThreadParamsManager::Instance().GetRSRenderThreadParams();
     }
 
-    void ClearGPUCompositionCache(const std::set<uint32_t>& unmappedCache);
+    void ClearGPUCompositionCache(const std::set<uint32_t>& unmappedCache, bool isMatchVirtualScreen = false);
 
     void RenderServiceTreeDump(std::string& dumpString);
     void ReleaseSurface();
@@ -222,12 +222,23 @@ public:
         return wallpaperTranslate_;
     }
 
+    void SetEnableVisiableRect(bool enableVisiableRect)
+    {
+        enableVisiableRect_.store(enableVisiableRect);
+    }
+
+    bool GetEnableVisiableRect() const
+    {
+        return enableVisiableRect_.load();
+    }
+
 private:
     RSUniRenderThread();
     ~RSUniRenderThread() noexcept;
     void Inittcache();
     void PerfForBlurIfNeeded();
     void PostReclaimMemoryTask(ClearMemoryMoment moment, bool isReclaim);
+    void RSUniRenderGfxDumpInit();
 
     bool displayNodeBufferReleased_ = false;
     // Those variable is used to manage memory.
@@ -244,6 +255,7 @@ private:
     std::atomic_bool mainLooping_ = false;
     std::atomic_bool discardJankFrames_ = false;
     std::atomic_bool skipJankAnimatorFrame_ = false;
+    std::atomic_bool enableVisiableRect_ = false;
     pid_t tid_ = 0;
     ClearMemoryMoment clearMoment_;
     int imageReleaseCount_ = 0;

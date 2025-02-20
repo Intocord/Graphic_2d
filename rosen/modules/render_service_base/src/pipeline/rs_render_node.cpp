@@ -1417,6 +1417,10 @@ void RSRenderNode::FallbackAnimationsToRoot()
     context->RegisterAnimatingRenderNode(target);
 
     for (auto& [unused, animation] : animationManager_.animations_) {
+        if (animation->IsPaused()) {
+            animation->Resume();
+        }
+
         animation->Detach(true);
         // avoid infinite loop for fallback animation
         animation->SetRepeatCount(1);
@@ -1499,7 +1503,7 @@ const std::shared_ptr<RSRenderContent> RSRenderNode::GetRenderContent() const
     return renderContent_;
 }
 #ifdef RS_ENABLE_GPU
-std::unique_ptr<RSRenderParams>& RSRenderNode::GetStagingRenderParams()
+const std::unique_ptr<RSRenderParams>& RSRenderNode::GetStagingRenderParams() const
 {
     return stagingRenderParams_;
 }
@@ -4955,14 +4959,20 @@ void SharedTransitionParam::ResetRelation()
 
 void SharedTransitionParam::InternalUnregisterSelf()
 {
-    if (auto inNode = inNode_.lock()) {
+    auto inNode = inNode_.lock();
+    if (inNode) {
         inNode->SetSharedTransitionParam(nullptr);
+    }
+    auto outNode = outNode_.lock();
+    if (outNode) {
+        outNode->SetSharedTransitionParam(nullptr);
+    }
+    if (inNode) {
         if (auto parent = inNode->GetParent().lock()) {
             parent->ApplyModifiers();
         }
     }
-    if (auto outNode = outNode_.lock()) {
-        outNode->SetSharedTransitionParam(nullptr);
+    if (outNode) {
         if (auto parent = outNode->GetParent().lock()) {
             parent->ApplyModifiers();
         }

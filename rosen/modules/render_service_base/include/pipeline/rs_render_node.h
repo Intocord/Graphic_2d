@@ -64,11 +64,11 @@ class VulkanCleanupHelper;
 struct SharedTransitionParam;
 
 struct CurFrameInfoDetail {
-    uint32_t curFramePrepareSeqNum;
-    uint32_t curFramePostPrepareSeqNum;
-    uint64_t curFrameVsyncId;
-    bool curFrameSubTreeSkipped;
-    bool curFrameReverseChildren;
+    uint32_t curFramePrepareSeqNum = 0;
+    uint32_t curFramePostPrepareSeqNum = 0;
+    uint64_t curFrameVsyncId = 0;
+    bool curFrameSubTreeSkipped = false;
+    bool curFrameReverseChildren = false;
 };
 
 class RSB_EXPORT RSRenderNode : public std::enable_shared_from_this<RSRenderNode>  {
@@ -715,7 +715,7 @@ public:
         return;
     }
 #ifdef RS_ENABLE_GPU
-    std::unique_ptr<RSRenderParams>& GetStagingRenderParams();
+    const std::unique_ptr<RSRenderParams>& GetStagingRenderParams() const;
 
     // Deprecated! Do not use this interface.
     // This interface has crash risks and will be deleted in later versions.
@@ -875,10 +875,7 @@ public:
         return absRotation_;
     }
 
-    CurFrameInfoDetail& GetCurFrameInfoDetail()
-    {
-        return curFrameInfoDetail_;
-    }
+    CurFrameInfoDetail& GetCurFrameInfoDetail() { return curFrameInfoDetail_; }
 
 protected:
     virtual void OnApplyModifiers() {}
@@ -973,6 +970,7 @@ protected:
     ModifierDirtyTypes curDirtyTypes_;
 
     CurFrameInfoDetail curFrameInfoDetail_;
+
 private:
     // mark cross node in physical extended screen model
     bool isCrossNode_ = false;
