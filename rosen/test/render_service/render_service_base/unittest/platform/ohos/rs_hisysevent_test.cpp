@@ -44,7 +44,7 @@ void RSHiSysEventTest::TearDown() {}
  */
 HWTEST_F(RSHiSysEventTest, RSHiSysEventTest001, TestSize.Level1)
 {
-    string eventName = "RSHiSYSEVENT_TEST";
+    string eventName = "RSHISYSEVENT_TEST";
     string msg = "RSHiSysEvent test 1";
     int id = 1;
     int ret = RSHiSysEvent::EventWrite(eventName, RSEventType::STATISTIC, "MSG", msg, "ID", id);
@@ -59,7 +59,7 @@ HWTEST_F(RSHiSysEventTest, RSHiSysEventTest001, TestSize.Level1)
  */
 HWTEST_F(RSHiSysEventTest, RSHiSysEventTest002, TestSize.Level1)
 {
-    string eventName = "RSHiSYSEVENT_TEST";
+    string eventName = "RSHISYSEVENT_TEST";
     string msg1 = "RSHiSysEvent test msg1";
     string msg2 = "RSHiSysEvent test msg2";
     int id = 1;
@@ -86,7 +86,7 @@ HWTEST_F(RSHiSysEventTest, RSHiSysEventTest002, TestSize.Level1)
  */
 HWTEST_F(RSHiSysEventTest, RSHiSysEventTest003, TestSize.Level1)
 {
-    string eventName = "0_RSHiSYSEVENT_TEST"; // invalid
+    string eventName = "0_RSHISYSEVENT_TEST"; // invalid
     string msg = "RSHiSysEvent test 3";
     int id = 1;
     int ret = RSHiSysEvent::EventWrite(eventName, RSEventType::STATISTIC, "MSG", msg, "ID", id);

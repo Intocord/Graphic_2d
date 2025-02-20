@@ -321,7 +321,7 @@ void RSScreen::WriteHisyseventEpsLcdInfo(GraphicDisplayModeInfo& activeMode)
     if ((modeInfo.freshRate != activeMode.freshRate)
         || modeInfo.width != activeMode.width || modeInfo.height != activeMode.height) {
         RS_TRACE_NAME("RSScreen::WriteHisyseventEpsLcdInfo HiSysEventWrite");
-        RSHiSysEvent::EventWrite(RSEventNamet::EPS_LCD_FREQ, RSEventType::STATISTIC,
+        RSHiSysEvent::EventWrite(RSEventName::EPS_LCD_FREQ, RSEventType::STATISTIC,
             "SOURCERATE", modeInfo.freshRate, "TARGETRATE", activeMode.freshRate, "WIDTH", activeMode.width,
             "HEIGHT", activeMode.height);
         modeInfo = activeMode;

@@ -18,12 +18,12 @@
 namespace OHOS {
 namespace Rosen {
   
-std::unordered_map<RSEventType, HiEventType> RSHiSysEvent::rsEventTypeToEventTypeMap_ {
+std::unordered_map<RSEventType, RSHiSysEvent::HiEventType> RSHiSysEvent::rsEventTypeToEventTypeMap_ {
     {RSEventType::FAULT, RSHiSysEvent::HiEventType::FAULT},
     {RSEventType::STATISTIC, RSHiSysEvent::HiEventType::STATISTIC},
     {RSEventType::SECURITY, RSHiSysEvent::HiEventType::SECURITY},
     {RSEventType::BEHAVIOR, RSHiSysEvent::HiEventType::BEHAVIOR}
-}
+};
 
 } // namespace Rosen
 } // namespace OHOS

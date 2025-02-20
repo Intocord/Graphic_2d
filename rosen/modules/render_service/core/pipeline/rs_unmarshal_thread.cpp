@@ -286,7 +286,7 @@ bool RSUnmarshalThread::ReportTransactionDataStatistics(pid_t pid,
 
     RS_TRACE_NAME_FMT("RSUnmarshalThread::ReportTransactionDataStatistics HiSysEventWrite pid[%d] uid[%d]"
         " bundleName[%s] opCount[%zu] exceeded[%d]",
-        pid, uid, bundleName.c_str(), opCount, opCount > TRANSACTION_DATA_ALARM_COUNT);
+        pid, uid, bundleName.c_str(), totalCount, totalCount > TRANSACTION_DATA_KILL_COUNT);
     RSHiSysEvent::EventWrite(RSEventName::IPC_DATA_OVER_ERROR, RSEventType::STATISTIC, "PID", pid, "UID", uid,
         "BUNDLE_NAME", bundleName, "TRANSACTION_DATA_SIZE", totalCount);
     RS_LOGW("TransactionDataStatistics pid[%{public}d] uid[%{public}d]"

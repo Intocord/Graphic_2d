@@ -274,7 +274,7 @@ void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vecto
                 " missedFrame: %{public}" PRIu32 " frameRate:%{public}" PRIu16 " %{public}s",
                 frameTime, missedFrames, frameRate, surfaceName.c_str());
             intervalTimePoints_ = endTime;
-            RS_TRACE_NAME("RSHardwareThread::CommitAndReleaseLayers HiSysEventWrite");
+            RS_TRACE_NAME("RSHardwareThread::CommitAndReleaseLayers HiSysEventWrite in RSHardwareThread");
             RSHiSysEvent::EventWrite(RSEventName::RS_HARDWARE_THREAD_LOAD_WARNING, RSEventType::STATISTIC,
                 "FRAME_RATE", frameRate, "MISSED_FRAMES", missedFrames, "FRAME_TIME", frameTime);
         }
