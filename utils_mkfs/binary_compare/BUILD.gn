@@ -1,0 +1,39 @@
+#
+# Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
+# Description: hmfs_tools compare
+#
+
+import("//build/ohos.gni")
+import("//third_party/hmfs_tools/local_filesystem_ext.gni")
+
+ohos_executable("fsBinCompare") {
+  sources = [
+    "src/compare.cpp",
+    "src/compare_check_point.cpp",
+    "src/compare_main_area.cpp",
+    "src/compare_nat.cpp",
+    "src/compare_sit.cpp",
+    "src/compare_ssa.cpp",
+    "src/compare_super_block.cpp",
+    "src/io.cpp",
+    "src/main.cpp"
+  ]
+
+  include_dirs = [
+    "${hmfs_tools_path}/tests/unittest/hmfs_tools/utils/binary_compare/include",
+    "${hmfs_tools_path}/common/include",
+  ]
+
+  configs = [ "${hmfs_tools_path}:hmfs_config" ]
+  deps = [ "${hmfs_tools_path}/common:libhmfs" ]
+  defines = []
+  external_deps = [ "bounds_checking_function:libsec_shared" ]
+  if (hmfs_tools_print_to_hilog) {
+    external_deps += [ "hilog:libhilog" ]
+    defines += [ "PRINT_TO_HILOG" ]
+  }
+  install_enable = true
+  install_images = [ "system" ]
+  subsystem_name = "$hmfs_tools_subsystem_name"
+  part_name = "$hmfs_tools_part_name"
+}
