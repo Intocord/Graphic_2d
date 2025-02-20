@@ -856,7 +856,7 @@ VSyncMode VSyncGenerator::GetVSyncMode()
 VsyncError VSyncGenerator::SetVSyncPhaseByPulseNum(int32_t phaseByPulseNum)
 {
     std::lock_guard<std::mutex> locker(mutex_);
-    referenceTimeOffsetPulseNum_ = phaseByPulseNum;
+    UpdateReferenceTimeOffsetLocked(phaseByPulseNum, period_);
     defaultReferenceTimeOffsetPulseNum_ = phaseByPulseNum;
     return VSYNC_ERROR_OK;
 }
@@ -881,7 +881,7 @@ VsyncError VSyncGenerator::SetVSyncMaxRefreshRate(uint32_t refreshRate)
 VsyncError VSyncGenerator::SetReferenceTimeOffset(int32_t offsetByPulseNum)
 {
     std::lock_guard<std::mutex> locker(mutex_);
-    referenceTimeOffsetPulseNum_ = offsetByPulseNum;
+    UpdateReferenceTimeOffsetLocked(offsetByPulseNum, period_);
     return VSYNC_ERROR_OK;
 }
 
@@ -890,7 +890,7 @@ VsyncError VSyncGenerator::StartRefresh()
     RS_TRACE_NAME("StartRefresh");
     std::lock_guard<std::mutex> lock(mutex_);
     startRefresh_ = true;
-    referenceTimeOffsetPulseNum_ = defaultReferenceTimeOffsetPulseNum_;
+    UpdateReferenceTimeOffsetLocked(defaultReferenceTimeOffsetPulseNum_, period_);
     return VSYNC_ERROR_OK;
 }
 
@@ -957,6 +957,26 @@ int64_t VSyncGenerator::GetVSyncOffset()
     return vsyncOffset_;
 }
 
+void VSyncGenerator::UpdateReferenceTimeOffsetLocked(int32_t referenceTimeOffsetPulseNum,
+    int64_t curPeriod, int64_t vsyncPulse)
+{
+    referenceTimeOffsetPulseNum_ = referenceTimeOffsetPulseNum;
+    uint32_t curRefreshRate = CalculateRefreshRate(curPeriod);
+    if (curRefreshRate == 0 || vsyncMaxRefreshRate_ == 0) {
+        RS_TRACE_NAME_FMT("update vsyncOffset failed, curPeriod:%ld, curRefreshRate:%u"
+            ", vsyncMaxRefreshRate_:%u", curPeriod, curRefreshRate, vsyncMaxRefreshRate_);
+        VLOGE("update vsyncOffset failed, curPeriod:" VPUBI64 ", curRefreshRate:%{public}u"
+            ", vsyncMaxRefreshRate_:%{public}u", curPeriod, curRefreshRate, vsyncMaxRefreshRate_);
+        return;
+    }
+    if (vsyncPulse == 0) {
+        vsyncPulse = 1000000000 / vsyncMaxRefreshRate_; // 1000000000ms == 1s
+    }
+    uint32_t periodPulseNum = vsyncMaxRefreshRate_ / curRefreshRate;
+    vsyncOffset_ = (referenceTimeOffsetPulseNum % static_cast<int32_t>(periodPulseNum)) * vsyncPulse;
+    RS_TRACE_NAME_FMT("update vsyncOffset_:%ld", vsyncOffset_);
+}
+
 VsyncError VSyncGenerator::CheckAndUpdateReferenceTime(int64_t hardwareVsyncInterval, int64_t referenceTime)
 {
     if (hardwareVsyncInterval < 0 || referenceTime < 0) {
@@ -984,11 +1004,7 @@ VsyncError VSyncGenerator::CheckAndUpdateReferenceTime(int64_t hardwareVsyncInte
         bool needNotify = true;
         uint32_t periodRefreshRate = CalculateRefreshRate(period_);
         uint32_t pendingPeriodRefreshRate = CalculateRefreshRate(pendingPeriod_);
-        if (pendingPeriodRefreshRate != 0) {
-            uint32_t periodPulseNum = vsyncMaxRefreshRate_ / pendingPeriodRefreshRate;
-            vsyncOffset_ = (referenceTimeOffsetPulseNum_ % static_cast<int32_t>(periodPulseNum)) * pulse_;
-            RS_TRACE_NAME_FMT("vsyncOffset_:%ld", vsyncOffset_);
-        }
+        UpdateReferenceTimeOffsetLocked(referenceTimeOffsetPulseNum_, pendingPeriod_, pulse_);
         // 120hz, 90hz, 60hz
         if (((periodRefreshRate == 120) || (periodRefreshRate == 90)) && (pendingPeriodRefreshRate == 60)) {
             needNotify = false;

@@ -177,6 +177,8 @@ private:
     void ClearAllSamplesInternal(bool clearAllSamplesFlag);
     void CalculateReferenceTimeOffsetPulseNumLocked(int64_t referenceTime);
     void WaitForTimeoutConNotifyLocked();
+    void UpdateReferenceTimeOffsetLocked(int32_t referenceTimeOffsetPulseNum,
+        int64_t curPeriod, int64_t vsyncPulse = 0);
 
     sptr<VSyncSystemAbilityListener> saStatusChangeListener_ = nullptr;
     int64_t period_ = 0;
