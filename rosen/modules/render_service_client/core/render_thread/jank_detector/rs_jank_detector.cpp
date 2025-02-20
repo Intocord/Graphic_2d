@@ -16,6 +16,8 @@
 #include "render_thread/jank_detector/rs_jank_detector.h"
 #include "platform/common/rs_log.h"
 #include <unistd.h>
+#include "rs_trace.h"
+#include "platform/common/rs_hisysevent.h"
 #ifdef ROSEN_OHOS
 #include "base/hiviewdfx/hisysevent/interfaces/native/innerkits/hisysevent/include/hisysevent.h"
 #include "sandbox_utils.h"
@@ -44,8 +46,8 @@ void DrawEventReport(const FrameMsg &frameMsg, const std::string &stringId)
         + "RSRenderThread took " + std::to_string(frameMsg.renderDrawTime) + "ns to draw, "
         + "RSRenderThread dropped " + std::to_string(frameMsg.dropUiFrameNum) + " UI Frames";
 
-    HiSysEventWrite(OHOS::HiviewDFX::HiSysEvent::Domain::GRAPHIC, stringId,
-        OHOS::HiviewDFX::HiSysEvent::EventType::FAULT,
+    RS_TRACE_NAME("DrawEventReport HiSysEventWrite");
+    OHOS::Rosen::RSHiSysEvent::EventWrite(stringId, OHOS::Rosen::RSEventType::FAULT,
         "PID", pid,
         "UID", uid,
         "ABILITY_NAME", frameMsg.abilityName,

@@ -26,6 +26,7 @@
 #include "common/rs_background_thread.h"
 #include "platform/common/rs_log.h"
 #include "platform/common/rs_system_properties.h"
+#include "platform/common/rs_hisysevent.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -94,9 +95,7 @@ void RSNodeStats::ReportRSNodeLimitExceeded()
     RSBackgroundThread::Instance().PostTask([
         rsNodeLimit, rsNodeCountTotal, curSysTime, appWindowTotal, nodeInfoTop1, nodeInfoTop2, nodeInfoTop3]() {
         RS_TRACE_NAME("RSNodeStats::ReportRSNodeLimitExceeded in RSBackgroundThread");
-        HiSysEventWrite(OHOS::HiviewDFX::HiSysEvent::Domain::GRAPHIC,
-                        RS_NODE_LIMIT_EXCEEDED_EVENT_NAME,
-                        OHOS::HiviewDFX::HiSysEvent::EventType::BEHAVIOR,
+        RSHiSysEvent::EventWrite(RSEventName::RS_NODE_LIMIT_EXCEEDED, RSEventType::BEHAVIOR,
                         "RS_NODE_LIMIT", rsNodeLimit,
                         "RS_ACTUAL_NODE", rsNodeCountTotal,
                         "TIMESTAMP", static_cast<uint64_t>(curSysTime),
