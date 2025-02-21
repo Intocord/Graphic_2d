@@ -20,17 +20,17 @@
 
 namespace OHOS::Rosen {
 
-void HWCParam::SetSourceTuningForApp(std::string appName, std::string val)
+void HwcParam::SetSourceTuningForApp(std::string appName, std::string val)
 {
     sourceTuningMap_[std::move(appName)] = std::move(val);
 }
 
-void HWCParam::SetSolidColorLayerForApp(std::string appName, std::string val)
+void HwcParam::SetSolidColorLayerForApp(std::string appName, std::string val)
 {
     solidColorLayerMap_[std::move(appName)] = std::move(val);
 }
 
-void HWCParam::MoveDataToHgmCore()
+void HwcParam::MoveDataToHgmCore()
 {
     HgmCore& hgmCore = HgmCore::Instance();
     hgmCore.mPolicyConfigData_->sourceTuningConfig_ = std::move(sourceTuningMap_);

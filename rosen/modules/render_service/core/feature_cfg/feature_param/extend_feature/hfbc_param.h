@@ -19,10 +19,10 @@
 #include "feature_param.h"
 
 namespace OHOS::Rosen {
-class HFBCParam : public FeatureParam {
+class HfbcParam : public FeatureParam {
 public:
-    HFBCParam() = default;
-    ~HFBCParam() = default;
+    HfbcParam() = default;
+    ~HfbcParam() = default;
 
     const std::unordered_map<std::string, std::string>& GetHfbcConfigMap() const;
 
@@ -33,7 +33,7 @@ private:
     // <"pkgName", "1">
     std::unordered_map<std::string, std::string> hfbcConfig_;
 
-    friend class HFBCParamParse;
+    friend class HfbcParamParse;
 };
 } // namespace OHOS::Rosen
 #endif // HFBC_PARAM_H

@@ -44,7 +44,7 @@ void DrmParamTest::TearDown() {}
  */
 HWTEST_F(DrmParamTest, SetDrmEnable, Function | SmallTest | Level1)
 {
-    DRMParam drmParam;
+    DrmParam drmParam;
     drmParam.SetDrmEnable(false);
     EXPECT_EQ(drmParam.isDrmEnable_, false);
     drmParam.SetDrmEnable(true);
@@ -59,7 +59,7 @@ HWTEST_F(DrmParamTest, SetDrmEnable, Function | SmallTest | Level1)
  */
 HWTEST_F(DrmParamTest, IsDrmEnable, Function | SmallTest | Level1)
 {
-    DRMParam drmParam;
+    DrmParam drmParam;
     drmParam.isDrmEnable_ = true;
     EXPECT_TRUE(drmParam.IsDrmEnable());
     drmParam.isDrmEnable_ = false;

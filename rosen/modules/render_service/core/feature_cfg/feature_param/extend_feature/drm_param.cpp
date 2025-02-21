@@ -17,12 +17,12 @@
 
 namespace OHOS::Rosen {
 
-bool DRMParam::IsDrmEnable() const
+bool DrmParam::IsDrmEnable() const
 {
     return isDrmEnable_;
 }
 
-void DRMParam::SetDrmEnable(bool isEnable)
+void DrmParam::SetDrmEnable(bool isEnable)
 {
     isDrmEnable_ = isEnable;
 }

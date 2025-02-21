@@ -19,10 +19,10 @@
 #include "feature_param.h"
 
 namespace OHOS::Rosen {
-class DRMParam : public FeatureParam {
+class DrmParam : public FeatureParam {
 public:
-    DRMParam() = default;
-    ~DRMParam() = default;
+    DrmParam() = default;
+    ~DrmParam() = default;
 
     bool IsDrmEnable() const;
 
@@ -32,7 +32,7 @@ protected:
 private:
     bool isDrmEnable_ = true;
 
-    friend class DRMParamParse;
+    friend class DrmParamParse;
 };
 } // namespace OHOS::Rosen
 #endif // DRM_PARAM_H

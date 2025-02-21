@@ -19,10 +19,10 @@
 #include "feature_param.h"
 
 namespace OHOS::Rosen {
-class HDRParam : public FeatureParam {
+class HdrParam : public FeatureParam {
 public:
-    HDRParam() = default;
-    ~HDRParam() = default;
+    HdrParam() = default;
+    ~HdrParam() = default;
 
     bool IsHdrVideoEnable() const;
     bool IsHdrImageEnable() const;
@@ -35,7 +35,7 @@ private:
     bool isHdrVideoEnable_ = true;
     bool isHdrImageEnable_ = true;
 
-    friend class HDRParamParse;
+    friend class HdrParamParse;
 };
 } // namespace OHOS::Rosen
 #endif // HDR_PARAM_H

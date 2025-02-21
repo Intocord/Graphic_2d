@@ -20,16 +20,16 @@
 #include "drm_param.h"
 
 namespace OHOS::Rosen {
-class DRMParamParse : public XMLParserBase {
+class DrmParamParse : public XMLParserBase {
 public:
-    DRMParamParse() = default;
-    ~DRMParamParse() = default;
+    DrmParamParse() = default;
+    ~DrmParamParse() = default;
 
     int32_t ParseFeatureParam(FeatureParamMapType &featureMap, xmlNode &node) override;
 
 private:
     int32_t ParseDrmInternal(FeatureParamMapType &featureMap, xmlNode &node);
-    std::shared_ptr<DRMParam> drmParam_;
+    std::shared_ptr<DrmParam> DrmParam_;
 };
 } // namespace OHOS::Rosen
 #endif // DRM_PARAM_PARSE_H

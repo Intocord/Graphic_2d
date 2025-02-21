@@ -17,22 +17,22 @@
 
 namespace OHOS::Rosen {
 
-bool HDRParam::IsHdrVideoEnable() const
+bool HdrParam::IsHdrVideoEnable() const
 {
     return isHdrVideoEnable_;
 }
 
-bool HDRParam::IsHdrImageEnable() const
+bool HdrParam::IsHdrImageEnable() const
 {
     return isHdrImageEnable_;
 }
 
-void HDRParam::SetHdrVideoEnable(bool isEnable)
+void HdrParam::SetHdrVideoEnable(bool isEnable)
 {
     isHdrVideoEnable_ = isEnable;
 }
 
-void HDRParam::SetHdrImageEnable(bool isEnable)
+void HdrParam::SetHdrImageEnable(bool isEnable)
 {
     isHdrImageEnable_ = isEnable;
 }
