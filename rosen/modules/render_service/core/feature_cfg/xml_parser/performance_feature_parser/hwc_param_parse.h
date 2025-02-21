@@ -31,7 +31,7 @@ private:
     int32_t ParseHwcInternal(FeatureParamMapType &featureMap, xmlNode &node);
     int32_t ParseFeatureMultiParamForApp(xmlNode &node, std::string &name);
 
-    std::shared_ptr<HwcParam> HwcParam_;
+    std::shared_ptr<HwcParam> hwcParam_;
 };
 } // namespace OHOS::Rosen
 #endif // HWC_PARAM_PARSE_H

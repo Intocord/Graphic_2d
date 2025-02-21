@@ -44,7 +44,8 @@ const std::vector<ModuleConfig> FEATURE_MODULES = {
     {FEATURE_CONFIGS[HDR], [] {return std::make_unique<HdrParamParse>(); }, [] {return std::make_unique<HdrParam>(); }},
     {FEATURE_CONFIGS[DRM], [] {return std::make_unique<DrmParamParse>(); }, [] {return std::make_unique<DrmParam>(); }},
     {FEATURE_CONFIGS[HWC], [] {return std::make_unique<HwcParamParse>(); }, [] {return std::make_unique<HwcParam>(); }},
-    {FEATURE_CONFIGS[HFBC], [] {return std::make_unique<HfbcParamParse>(); }, [] {return std::make_unique<HfbcParam>(); }},
+    {FEATURE_CONFIGS[HFBC], [] {return std::make_unique<HfbcParamParse>(); },
+        [] {return std::make_unique<HfbcParam>(); }},
 };
 
 class GraphicFeatureParamManager : public RefBase {
