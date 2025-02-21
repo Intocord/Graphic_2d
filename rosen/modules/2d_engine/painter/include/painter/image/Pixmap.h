@@ -69,6 +69,46 @@ public:
         return mImageInfo.ComputeByteSize(mRowBytes);
     }
 
+    Color GetColor(uint32_t x, uint32_t y) const;
+    float GetAlpha(uint32_t x, uint32_t y) const;
+
+    const void* Data() const
+    {
+        return mPixels;
+    }
+
+    const std::byte* Bytes() const
+    {
+        return static_cast<const std::byte*>(mPixels);
+    }
+
+    void* WritableData() const
+    {
+        return const_cast<void*>(mPixels);
+    }
+
+    std::byte* WritableBytes() const
+    {
+        return const_cast<std::byte*>(Bytes());
+    }
+
+    const void* Data(uint32_t x, uint32_t y) const;
+    const std::byte* Bytes(uint32_t x, uint32_t y) const;
+    void* WritableData(uint32_t x, uint32_t y) const;
+    std::byte* WritableBytes(uint32_t x, uint32_t y) const;
+
+    bool ReadPixels(const ImageInfo& dstInfo, void* dstPixels, uint32_t dstRowBytes, int srcX, int srcY) const;
+    /**
+     * @brief scale the pixels from this pixmap with `samplerInfo` to `dst`
+     * @param dst         ImageInfo and pixel address to write to
+     * @param samplerInfo the scale samplerInfo
+     * @return            true if pixels are scaled to fit dst
+     * @version 1.0
+     */
+    bool ScalePixels(const Pixmap& dst, const SamplerInfo& samplerInfo) const;
+
+    bool Erase(Color color, const IRect* subset = nullptr) const;
+
 private:
     const void* mPixels;
     uint32_t mRowBytes;

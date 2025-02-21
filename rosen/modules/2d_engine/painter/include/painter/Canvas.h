@@ -104,5 +104,18 @@ protected:
     virtual void OnDrawArc(const Rect &bound, float startAngle, float sweepAngle, bool useCenter, const Paint &paint);
 
     virtual void OnDrawPath(const Path &path, const Paint &paint);
+
+private:
+    void Reset(int32_t width, int32_t height);
+
+    // Skips drawing if returns true
+    bool InternalQuickReject(const Rect& bounds, const Paint& paint, const Matrix3* matrix = nullptr) const;
+
+    std::shared_ptr<BackendBase> mBackend;
+    // opinc_begin
+    std::shared_ptr<BackendBase> mBackendNoDraw;
+    // opinc_begin
+    Surface* mSurface = nullptr;
+    IRect mCanvasSize;
 };
 #endif // PAINTER_INCLUDE_PAINTER_CANVAS_H
