@@ -37,15 +37,13 @@ ohos_unittest("RSRenderServiceClientFeatureTest") {
     "-Dprotected=public",
   ]
 
-  deps = [
-    "../../../../../modules/render_service_client:render_service_client_src",
-    "//third_party/googletest:gtest_main",
-  ]
+  deps = [ "../../../../../modules/render_service_client:render_service_client_src" ]
 
   subsystem_name = "graphic"
   external_deps = [
     "c_utils:utils",
     "hilog:libhilog",
+    "googletest:gtest_main",
   ]
 }
 
