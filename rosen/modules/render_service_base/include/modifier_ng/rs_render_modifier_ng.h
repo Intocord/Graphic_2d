@@ -24,7 +24,9 @@
 #include "modifier_ng/rs_render_modifier_ng_type.h"
 #include "pipeline/rs_paint_filter_canvas.h"
 
-namespace OHOS::Rosen::ModifierNG {
+namespace OHOS::Rosen {
+class RSProperties;
+namespace ModifierNG {
 struct RSModifierContext {
     Rect frame_;
     Rect bounds_;
@@ -36,17 +38,17 @@ public:
     // move staging value to render value
     void Sync();
     // use render value to draw on canvas
-    virtual void Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) = 0;
+    virtual void Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) {};
 
     // clear staging values, and clear render value via a sync
-    virtual void Purge();
+    virtual void Purge() {};
 
 protected:
     RSDrawable() = default;
     virtual ~RSDrawable() = default;
-    bool needSync_ = true; // need call sync
+    // bool needSync_ = true; // need call sync
 
-    virtual void onSync() = 0;
+    virtual void onSync() {};
 };
 
 // =============================================
@@ -64,8 +66,9 @@ protected:
 class RSB_EXPORT RSRenderModifier : public RSDrawable {
 public:
     // RSRenderProperty(s) to staging value
-    void Apply(RSModifierContext& context);
-    void Purge() override;
+    // void Apply(RSModifierContext& context);
+    // void Purge() override;
+    void ApplyLegacyProperty(RSProperties& properties);
 
     void AttachProperty(RSPropertyType type, const std::shared_ptr<RSRenderPropertyBase>& property);
     void DetachProperty(RSPropertyType type);
@@ -84,7 +87,7 @@ protected:
     RSRenderModifier() = default;
     ~RSRenderModifier() override = default;
 
-    virtual void onApply(RSModifierContext& context) = 0;
+    // virtual void onApply(RSModifierContext& context) = 0;
 
     // only accept properties on white list ?
     ModifierId id_;
@@ -127,6 +130,17 @@ protected:
         }
     }
 
+    using LegacyPropertyApplier = std::function<void(RSProperties& context, RSRenderPropertyBase&)>;
+    using LegacyPropertyApplierMap = std::unordered_map<ModifierNG::RSPropertyType, LegacyPropertyApplier>;
+    template<typename T, auto Setter>
+    static void PropertyApplyHelper(RSProperties& properties, RSRenderPropertyBase& property)
+    {
+        const auto& value = static_cast<RSRenderProperty<T>&>(property).GetRef();
+        (properties.*Setter)(value);
+    }
+    static const LegacyPropertyApplierMap emptyLegacyPropertyApplierMap_;
+    virtual const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const { return emptyLegacyPropertyApplierMap_; };
+
     using Constructor = std::function<RSRenderModifier*()>;
 
 private:
@@ -139,20 +153,20 @@ private:
 // modifiers that can be recorded as display list
 class RSB_EXPORT RSDisplayListRenderModifier : public RSRenderModifier {
 public:
-    void Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) override;
-    void Purge() override;
+    // void Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) override;
+    // void Purge() override;
 
 protected:
     RSDisplayListRenderModifier() = default;
     ~RSDisplayListRenderModifier() override = default;
 
-    void onSync() override;
+    // void onSync() override;
 
-    // Staging Value
-    Drawing::DrawCmdListPtr stagingDrawCmd_;
-    // Render Value
-    Drawing::DrawCmdListPtr renderDrawCmd_;
-    friend class RSDisplayListModifierUpdater;
+    // // Staging Value
+    // Drawing::DrawCmdListPtr stagingDrawCmd_;
+    // // Render Value
+    // Drawing::DrawCmdListPtr renderDrawCmd_;
+    // friend class RSDisplayListModifierUpdater;
 };
 
 // Holds DrawCmdList
@@ -166,8 +180,8 @@ public:
     ModifierNG::RSModifierType GetType() const override { return Type; };
 
 private:
-    void onApply(RSModifierContext& context) override;
+    // void onApply(RSModifierContext& context) override;
 };
-
-} // namespace OHOS::Rosen::ModifierNG
+} // namespace ModifierNG
+} // namespace OHOS::Rosen
 #endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_H

@@ -29,7 +29,11 @@ public:
     ModifierNG::RSModifierType GetType() const override { return Type; };
 
 private:
-    void onApply(RSModifierContext& context) override;
+    // void onApply(RSModifierContext& context) override;
+    static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;    const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override
+    {
+        return LegacyPropertyApplierMap_;
+    }
 };
 
 } // namespace OHOS::Rosen::ModifierNG
