@@ -1688,6 +1688,17 @@ HWTEST_F(RSSurfaceRenderNodeTest, UpdateSurfaceCacheContentStaticFlag, TestSize.
     node->nodeType_ = RSSurfaceNodeType::LEASH_WINDOW_NODE;
     node->UpdateSurfaceCacheContentStaticFlag();
     EXPECT_EQ(node->nodeType_, RSSurfaceNodeType::LEASH_WINDOW_NODE);
+
+    node->nodeType_ = RSSurfaceNodeType::APP_WINDOW_NODE;
+    node->isSubTreeDirty_ = true;
+    node->isContentDirty_ = true;
+    node->UpdateSurfaceCacheContentStaticFlag();
+    EXPECT_FALSE(params->GetSurfaceCacheContentStatic());
+
+    node->isSubTreeDirty_ = false;
+    node->isContentDirty_ = false;
+    node->UpdateSurfaceCacheContentStaticFlag();
+    EXPECT_TRUE(params->GetSurfaceCacheContentStatic());
 }
 
 /**
