@@ -46,6 +46,12 @@ const std::vector<ModuleConfig> FEATURE_MODULES = {
     {FEATURE_CONFIGS[HWC], [] {return std::make_unique<HWCParamParse>(); }, [] {return std::make_unique<HWCParam>(); }},
     {FEATURE_CONFIGS[HFBC], [] {return std::make_unique<HFBCParamParse>(); },
         [] {return std::make_unique<HFBCParam>(); }},
+    {FEATURE_CONFIGS[NODE_GROUP], [] {return std::make_unique<NodeGroupParamParse>(); },
+        [] {return std::make_unique<NodeGroupParam>(); }},
+    {FEATURE_CONFIGS[SURFACE_WATERMARK], [] {return std::make_unique<SurfaceWatermarkParamParse>(); },
+        [] {return std::make_unique<SurfaceWatermarkParam>(); }},
+    {FEATURE_CONFIGS[SINGLE_FRAME_COMPOSITION], [] {return std::make_unique<SingleFrameCompositionParamParse>(); },
+        [] {return std::make_unique<SingleFrameCompositionParam>(); },
 };
 
 class GraphicFeatureParamManager : public RefBase {

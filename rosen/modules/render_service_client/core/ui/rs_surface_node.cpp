@@ -957,7 +957,15 @@ bool RSSurfaceNode::GetSkipDraw() const
 void RSSurfaceNode::SetWatermarkEnabled(const std::string& name, bool isEnabled)
 {
 #ifdef ROSEN_OHOS
-    if (!RSSystemProperties::IsPcType()) {
+    auto surfaceWatermarkFeature = GraphicFeatureParamManager::GetInstance().GetFeatureParam(
+        FEATURE_MODULES[SURFACE_WATERMARK]);
+    auto surfaceWatermarkObj = std::static_pointer_cast<SurfaceWatermarkParam>(surfaceWatermarkFeature);
+    if (surfaceWatermarkObj == nullptr) {
+        ROSEN_LOGE("SetWatermarkEnabled surfaceWatermarkObj is null.");
+        return;
+    }
+    if (!surfaceWatermarkObj->IsSurfaceWatermarkEnable()) {
+        ROSEN_LOGE("SetWatermarkEnabled not support on this platform");
         return;
     }
     if (name.empty() || name.length() > WATERMARK_NAME_LENGTH_LIMIT) {
