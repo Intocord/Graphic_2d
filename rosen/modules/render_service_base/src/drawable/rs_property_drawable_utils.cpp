@@ -14,6 +14,7 @@
  */
 
 #include "drawable/rs_property_drawable_utils.h"
+#include <memory>
 
 #include "common/rs_optional_trace.h"
 #include "common/rs_obj_abs_geometry.h"
@@ -324,6 +325,10 @@ void RSPropertyDrawableUtils::DrawFilter(Drawing::Canvas* canvas,
         imageClipIBounds.Offset(tmpFilter->GetMagnifierOffsetX(), tmpFilter->GetMagnifierOffsetY());
     }
 
+    if (ApplyLightBlurFilterWithMaskColor(canvas, filter)) {
+        return;
+    }
+
 #if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
     // Optional use cacheManager to draw filter
     if (!paintFilterCanvas->GetDisableFilterCache() && cacheManager != nullptr && RSProperties::FilterCacheEnabled) {
@@ -461,6 +466,11 @@ void RSPropertyDrawableUtils::DrawBackgroundEffect(
         rsFilter->GetDetailedDescription().c_str(), clipIBounds.ToString().c_str());
     ROSEN_LOGD("RSPropertyDrawableUtils::DrawBackgroundEffect EffectComponent, %{public}s, bounds: %{public}s",
         rsFilter->GetDetailedDescription().c_str(), clipIBounds.ToString().c_str());
+
+    if (ApplyLightBlurFilterWithMaskColor(canvas, filter)) {
+        return;
+    }
+
 #if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
     // Optional use cacheManager to draw filter
     if (RSProperties::FilterCacheEnabled && cacheManager != nullptr && !canvas->GetDisableFilterCache()) {
@@ -473,6 +483,7 @@ void RSPropertyDrawableUtils::DrawBackgroundEffect(
         return;
     }
 #endif
+
     auto imageRect = clipIBounds;
     auto imageSnapshot = surface->GetImageSnapshot(imageRect);
     if (imageSnapshot == nullptr) {
@@ -1413,6 +1424,59 @@ std::shared_ptr<Drawing::ColorFilter> RSPropertyDrawableUtils::GenerateMaterialC
     float cmArray[Drawing::ColorMatrix::MATRIX_SIZE];
     cm.GetArray(cmArray);
     return Drawing::ColorFilter::CreateComposeColorFilter(cmArray, brightnessMat, Drawing::Clamp::NO_CLAMP);
+}
+
+bool RSPropertyDrawableUtils::NeedApplyBlurFilter(const std::shared_ptr<RSDrawingFilter>& filter)
+{
+    if (filter == nullptr) {
+        return false;
+    }
+
+    auto tmpFilter = filter->GetShaderFilterWithType(RSShaderFilter::MESA);
+    if (tmpFilter != nullptr) {
+        return true;
+    }
+
+    tmpFilter = filter->GetShaderFilterWithType(RSShaderFilter::KAWASE);
+    if (tmpFilter == nullptr) {
+        return false;
+    }
+
+    auto kawaseFilter = std::static_pointer_cast<RSKawaseBlurShaderFilter>(tmpFilter);
+    if (kawaseFilter == nullptr) {
+        return false;
+    }
+
+    static constexpr float epsilon = 0.999f;
+    // refer to RSDrawingFilter::ApplyImageEffect, only apply color filter
+    return !ROSEN_LE(kawaseFilter->GetRadius(), epsilon);
+}
+
+// when need to apply light blur, if there is a mask color filter
+// draw mask color to instead of all of the filter process.
+bool RSPropertyDrawableUtils::ApplyLightBlurFilterWithMaskColor(Drawing::Canvas* canvas,
+    const std::shared_ptr<RSDrawingFilter>& filter)
+{
+    if (!NeedApplyBlurFilter(filter)) {
+        return false;
+    }
+
+    if (canvas == nullptr) {
+        return false;
+    }
+
+    std::shared_ptr<RSShaderFilter> tmpFilter = filter->GetShaderFilterWithType(RSShaderFilter::MASK_COLOR);
+    if (tmpFilter == nullptr) {
+        return false;
+    }
+
+    auto maskColorFilter = std::static_pointer_cast<RSMaskColorShaderFilter>(tmpFilter);
+    if (maskColorFilter->GetMaskColor().GetAlpha() > 0) {
+        maskColorFilter->PostProcess(*canvas);
+        ROSEN_LOGE("luhan DrawFilter use mask color: %{public}x", maskColorFilter->GetMaskColor().AsArgbInt());
+        return true;
+    }
+    return false;
 }
 
 bool RSPropertyDrawableUtils::IsBlurFilterType(const RSFilter::FilterType& filterType)

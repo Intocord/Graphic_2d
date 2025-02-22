@@ -16,6 +16,7 @@
 #ifndef RENDER_SERVICE_BASE_DRAWABLE_RS_PROPERTY_DRAWABLE_UTILS_H
 #define RENDER_SERVICE_BASE_DRAWABLE_RS_PROPERTY_DRAWABLE_UTILS_H
 
+#include "draw/canvas.h"
 #include "property/rs_properties.h"
 
 namespace OHOS {
@@ -91,6 +92,9 @@ public:
     static float GetBlurFilterRadius(const std::shared_ptr<RSFilter>& rsFilter);
 private:
     static std::shared_ptr<Drawing::ColorFilter> GenerateMaterialColorFilter(float sat, float brt);
+    static bool ApplyLightBlurFilterWithMaskColor(Drawing::Canvas* canvas,
+        const std::shared_ptr<RSDrawingFilter>& filter);
+    static bool NeedApplyBlurFilter(const std::shared_ptr<RSDrawingFilter>& filter);
     static std::shared_ptr<Drawing::RuntimeEffect> binarizationShaderEffect_;
     static std::shared_ptr<Drawing::RuntimeEffect> dynamicDimShaderEffect_;
     static std::shared_ptr<Drawing::RuntimeEffect> dynamicBrightnessBlenderEffect_;
