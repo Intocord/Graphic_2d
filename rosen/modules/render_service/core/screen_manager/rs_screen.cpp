@@ -137,7 +137,11 @@ void RSScreen::PhysicalScreenInit() noexcept
         return;
     }
 
-    hdiScreen_->Init();
+    bool ret = hdiScreen_->Init();
+    if (!ret) {
+        RS_LOGE("%{public}s: RSScreen(id %{public}" PRIu64 ") failed to Init.", __func__, id_);
+        return;
+    }
     if (!RSSystemProperties::IsPcType() && !RSSystemProperties::IsTabletType()) {
         hdiScreen_->SetScreenVsyncEnabled(true);
     }
