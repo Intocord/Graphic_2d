@@ -345,13 +345,19 @@ ohos_unittest("RSEglImageManagerTest") {
 ## Build RSVBlankIdleCorrectorTest
 ohos_unittest("RSVBlankIdleCorrectorTest") {
   module_out_path = module_output_path
-  sources = [ "hyper_graphic_manager/rs_vblank_idle_corrector_test.cpp" ]
+  sources = [
+    "$graphic_2d_root/rosen/modules/render_service_base/src/pipeline/rs_canvas_render_node.cpp",
+    "hyper_graphic_manager/rs_vblank_idle_corrector_test.cpp",
+  ]
   deps = [ ":rs_test_common" ]
   external_deps = [
     "c_utils:utils",
     "ffrt:libffrt",
     "hilog:libhilog",
   ]
+  if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
+    external_deps += [ "sensor:sensor_interface_native" ]
+  }
   defines = []
   defines += gpu_defines
   if (defined(use_rosen_drawing) && use_rosen_drawing) {
@@ -360,9 +366,9 @@ ohos_unittest("RSVBlankIdleCorrectorTest") {
   if (defined(use_video_processing_engine) && use_video_processing_engine) {
     include_dirs = []
     defines += [ "USE_VIDEO_PROCESSING_ENGINE" ]
-    include_dirs += [ "$video_processing_engine_root/interfaces/inner_api" ]
     external_deps +=
-        [ "drivers_interface_display:libdisplay_commontype_proxy_1.0" ]
+        [ "drivers_interface_display:libdisplay_commontype_proxy_1.0",
+        "video_processing_engine:videoprocessingengine" ]
   }
 }
 
