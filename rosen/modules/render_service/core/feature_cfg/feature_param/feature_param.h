@@ -28,6 +28,9 @@ const std::vector<std::string> FEATURE_CONFIGS = {
     "DrmConfig",
     "HwcConfig",
     "HfbcConfig"
+    "NodeGroupConfig",
+    "SingleFrameCompositionConfig",
+    "SurfaceWatermarkConfig",
 };
 
 enum FeatureModule {
@@ -35,6 +38,9 @@ enum FeatureModule {
     DRM,
     HWC,
     HFBC,
+    NODE_GROUP,
+    SINGLE_FRAME_COMPOSITION,
+    SURFACE_WATERMARK,
 };
 
 enum ParseErrCode {
