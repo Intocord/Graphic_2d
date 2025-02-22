@@ -20,6 +20,7 @@
 
 #include "effect/runtime_effect.h"
 #include "effect/runtime_shader_builder.h"
+#include "render/rs_filter_cache_manager.h"
 #include "render/rs_skia_filter.h"
 
 namespace OHOS {
@@ -33,7 +34,7 @@ struct ForegroundEffectParam {
 };
 class RSB_EXPORT RSForegroundEffectFilter : public RSDrawingFilterOriginal {
 public:
-    RSForegroundEffectFilter(float blurRadius);
+    RSForegroundEffectFilter(float blurRadius, bool disableSystemAdaptation = true);
     RSForegroundEffectFilter(const RSForegroundEffectFilter&) = delete;
     RSForegroundEffectFilter operator=(const RSForegroundEffectFilter&) = delete;
     ~RSForegroundEffectFilter() override;
@@ -45,6 +46,7 @@ public:
     void PreProcess(std::shared_ptr<Drawing::Image> image) override {};
     void PostProcess(Drawing::Canvas& canvas) override {};
     float GetDirtyExtension() const;
+    bool GetDisableSystemAdaptation() const;
 
     std::shared_ptr<RSDrawingFilterOriginal> Compose(
         const std::shared_ptr<RSDrawingFilterOriginal>& other) const override
@@ -60,6 +62,7 @@ private:
     int numberOfPasses_{};
     float radiusByPasses_{};
     float unit_{};
+    bool disableSystemAdaptation_ {true};
 
     static std::mutex blurEffectMutex_;
     static std::shared_ptr<Drawing::RuntimeEffect> blurEffect_;

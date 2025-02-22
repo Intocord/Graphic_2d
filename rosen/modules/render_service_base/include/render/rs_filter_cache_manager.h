@@ -121,6 +121,8 @@ public:
     RSFilter::FilterType GetFilterType() const {
         return filterType_;
     }
+    void UpdateLightBlurResultCache(RSColor color);
+    const std::unique_ptr<std::pair<RSColor, RSColor>>& GetLightBlurResultCache() const;
 
 private:
     void TakeSnapshot(RSPaintFilterCanvas& canvas, const std::shared_ptr<RSDrawingFilter>& filter,
@@ -155,6 +157,9 @@ private:
 
     // Region of the cached image, used to determine if we need to invalidate the cache.
     RectI snapshotRegion_; // Note: in device coordinate.
+
+    // save light blur result, if current is the nth light blur, first is the (n-2) result, second is n-1.
+    std::unique_ptr<std::pair<RSColor, RSColor>> lightBlurResultCache_ {nullptr};
 
     // This flag is used to notify unirender_thread need to clear gpu memory.
     static inline std::atomic_bool filterInvalid_ = false;

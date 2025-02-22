@@ -152,7 +152,7 @@ bool RSFilterCacheManager::DrawFilterWithoutSnapshot(RSPaintFilterCanvas& canvas
             cachedSnapshot_->cachedImage_->GetHeight());
     Drawing::Rect dstRect = clipIBounds;
     bool discardCanvas = CanDiscardCanvas(canvas, dst);
-    filter->DrawImageRect(canvas, cachedSnapshot_->cachedImage_, srcRect, dstRect, { discardCanvas, false });
+    filter->DrawImageRect(canvas, cachedSnapshot_->cachedImage_, srcRect, dstRect, { this, discardCanvas, false });
     filter->PostProcess(canvas);
     cachedFilterHash_ = filter->Hash();
     return true;
@@ -285,7 +285,7 @@ void RSFilterCacheManager::GenerateFilteredSnapshot(
     auto dst = Drawing::Rect(0, 0, offscreenRect.GetWidth(), offscreenRect.GetHeight());
 
     // Draw the cached snapshot on the offscreen canvas, apply the filter, and post-process.
-    filter->DrawImageRect(offscreenCanvas, cachedSnapshot_->cachedImage_, src, dst, { false, true });
+    filter->DrawImageRect(offscreenCanvas, cachedSnapshot_->cachedImage_, src, dst, { this, false, true });
     filter->PostProcess(offscreenCanvas);
 
     // Update the cache state with the filtered snapshot.
@@ -772,6 +772,21 @@ void RSFilterCacheManager::CompactFilterCache()
 {
     InvalidateFilterCache(renderClearFilteredCacheAfterDrawing_ ?
         FilterCacheType::FILTERED_SNAPSHOT : FilterCacheType::SNAPSHOT);
+}
+
+void RSFilterCacheManager::UpdateLightBlurResultCache(RSColor color)
+{
+    if (lightBlurResultCache_ == nullptr) {
+        lightBlurResultCache_ = std::make_unique<std::pair<RSColor, RSColor>>(color, color);
+        return;
+    }
+    lightBlurResultCache_->first = lightBlurResultCache_->second;
+    lightBlurResultCache_->second = color;
+}
+
+const std::unique_ptr<std::pair<RSColor, RSColor>>& RSFilterCacheManager::GetLightBlurResultCache() const
+{
+    return lightBlurResultCache_;
 }
 } // namespace Rosen
 } // namespace OHOS

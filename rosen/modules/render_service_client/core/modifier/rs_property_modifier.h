@@ -470,6 +470,15 @@ protected:
     std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override;
 };
 
+class RSC_EXPORT RSFgEffectDisableSystemAdaptationModifier : public RSForegroundModifier {
+public:
+    explicit RSFgEffectDisableSystemAdaptationModifier(const std::shared_ptr<RSPropertyBase>& property);
+    virtual ~RSFgEffectDisableSystemAdaptationModifier() = default;
+protected:
+    RSModifierType GetModifierType() const override;
+    std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override;
+};
+
 class RSC_EXPORT RSFilterModifier : public RSForegroundModifier {
 public:
     explicit RSFilterModifier(const std::shared_ptr<RSPropertyBase>& property);
@@ -542,6 +551,24 @@ protected:
     std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override;
 };
 
+class RSC_EXPORT RSBgBlurDisableSystemAdaptationModifier : public RSBackgroundModifier {
+public:
+    explicit RSBgBlurDisableSystemAdaptationModifier(const std::shared_ptr<RSPropertyBase>& property);
+    virtual ~RSBgBlurDisableSystemAdaptationModifier() = default;
+protected:
+    RSModifierType GetModifierType() const override;
+    std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override;
+};
+
+class RSC_EXPORT RSBgMaterialBlurDisableSystemAdaptationModifier : public RSBackgroundModifier {
+public:
+    explicit RSBgMaterialBlurDisableSystemAdaptationModifier(const std::shared_ptr<RSPropertyBase>& property);
+    virtual ~RSBgMaterialBlurDisableSystemAdaptationModifier() = default;
+protected:
+    RSModifierType GetModifierType() const override;
+    std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override;
+};
+
 class RSC_EXPORT RSForegroundBlurRadiusModifier : public RSForegroundModifier {
 public:
     explicit RSForegroundBlurRadiusModifier(const std::shared_ptr<RSPropertyBase>& property);
@@ -600,6 +627,24 @@ class RSC_EXPORT RSForegroundBlurRadiusYModifier : public RSForegroundModifier {
 public:
     explicit RSForegroundBlurRadiusYModifier(const std::shared_ptr<RSPropertyBase>& property);
     virtual ~RSForegroundBlurRadiusYModifier() = default;
+protected:
+    RSModifierType GetModifierType() const override;
+    std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override;
+};
+
+class RSC_EXPORT RSFgBlurDisableSystemAdaptationModifier : public RSForegroundModifier {
+public:
+    explicit RSFgBlurDisableSystemAdaptationModifier(const std::shared_ptr<RSPropertyBase>& property);
+    virtual ~RSFgBlurDisableSystemAdaptationModifier() = default;
+protected:
+    RSModifierType GetModifierType() const override;
+    std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override;
+};
+
+class RSC_EXPORT RSFgMaterialBlurDisableSystemAdaptationModifier : public RSForegroundModifier {
+public:
+    explicit RSFgMaterialBlurDisableSystemAdaptationModifier(const std::shared_ptr<RSPropertyBase>& property);
+    virtual ~RSFgMaterialBlurDisableSystemAdaptationModifier() = default;
 protected:
     RSModifierType GetModifierType() const override;
     std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override;

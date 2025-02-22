@@ -21,14 +21,16 @@ namespace OHOS {
 namespace Rosen {
 class RSB_EXPORT RSKawaseBlurShaderFilter : public RSShaderFilter {
 public:
-    RSKawaseBlurShaderFilter(int radius);
+    RSKawaseBlurShaderFilter(int radius, bool disableSystemAdaptation = true);
     ~RSKawaseBlurShaderFilter() override;
     int GetRadius() const;
+    bool GetDisableSystemAdaptation() const;
     std::string GetDescription() const;
     void GenerateGEVisualEffect(std::shared_ptr<Drawing::GEVisualEffectContainer> visualEffectContainer) override;
 
 private:
     int radius_ = 0;
+    bool disableSystemAdaptation_ {true};
     friend class RSMarshallingHelper;
 };
 } // namespace Rosen

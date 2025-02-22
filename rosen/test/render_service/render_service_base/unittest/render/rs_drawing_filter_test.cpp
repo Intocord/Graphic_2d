@@ -376,22 +376,22 @@ HWTEST_F(RSDrawingFilterTest, DrawImageRect001, TestSize.Level1)
     auto image = std::make_shared<Drawing::Image>();
     Drawing::Rect src;
     Drawing::Rect dst;
-    drawingFilter.DrawImageRect(canvas, image, src, dst, { false, true });
+    drawingFilter.DrawImageRect(canvas, image, src, dst, { nullptr, false, true });
     EXPECT_TRUE(image != nullptr);
 
-    drawingFilter.DrawImageRect(canvas, image, src, dst, { false, false });
+    drawingFilter.DrawImageRect(canvas, image, src, dst, { nullptr, false, false });
     EXPECT_TRUE(image != nullptr);
 
     filterPtr->type_ = RSShaderFilter::NONE;
-    drawingFilter.DrawImageRect(canvas, image, src, dst, { false, true });
+    drawingFilter.DrawImageRect(canvas, image, src, dst, { nullptr, false, true });
     EXPECT_TRUE(image != nullptr);
 
-    drawingFilter.DrawImageRect(canvas, image, src, dst, { false, false });
+    drawingFilter.DrawImageRect(canvas, image, src, dst, { nullptr, false, false });
     EXPECT_TRUE(image != nullptr);
 
     RSPaintFilterCanvas paintFilterCanvas(&canvas);
     paintFilterCanvas.SetAlpha(0.5);
-    drawingFilter.DrawImageRect(paintFilterCanvas, image, src, dst, { false, false });
+    drawingFilter.DrawImageRect(paintFilterCanvas, image, src, dst, { nullptr, false, false });
     EXPECT_TRUE(image != nullptr);
 }
 

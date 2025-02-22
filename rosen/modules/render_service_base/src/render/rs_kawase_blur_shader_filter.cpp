@@ -23,11 +23,12 @@
 
 namespace OHOS {
 namespace Rosen {
-RSKawaseBlurShaderFilter::RSKawaseBlurShaderFilter(int radius)
-    : radius_(radius)
+RSKawaseBlurShaderFilter::RSKawaseBlurShaderFilter(int radius, bool disableSystemAdaptation)
+    : radius_(radius), disableSystemAdaptation_(disableSystemAdaptation)
 {
     type_ = ShaderFilterType::KAWASE;
     hash_ = SkOpts::hash(&radius_, sizeof(radius_), 0);
+    hash_ = SkOpts::hash(&disableSystemAdaptation_, sizeof(disableSystemAdaptation_), 0);
 }
 
 RSKawaseBlurShaderFilter::~RSKawaseBlurShaderFilter() = default;
@@ -35,6 +36,11 @@ RSKawaseBlurShaderFilter::~RSKawaseBlurShaderFilter() = default;
 int RSKawaseBlurShaderFilter::GetRadius() const
 {
     return radius_;
+}
+
+bool RSKawaseBlurShaderFilter::GetDisableSystemAdaptation() const
+{
+    return disableSystemAdaptation_;
 }
 
 std::string RSKawaseBlurShaderFilter::GetDescription() const

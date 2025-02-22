@@ -34,6 +34,7 @@
 #include "rs_trace.h"
 
 #include "common/rs_singleton.h"
+#include "render/rs_light_blur_filter.h"
 #ifdef RS_ENABLE_GPU
 #include "feature/round_corner_display/rs_round_corner_display_manager.h"
 #endif
@@ -997,6 +998,8 @@ void RSRenderService::FilterCCMInit()
     RSFilterCacheManager::isCCMEffectMergeEnable_ =
         std::static_pointer_cast<FilterParam>(filterParam)->IsEffectMergeEnable();
     RSProperties::SetFilterCacheEnabledByCCM(RSFilterCacheManager::isCCMFilterCacheEnable_);
+    LightBlurFilter::isCCMBlurAdaptiveAdjust =
+        std::static_pointer_cast<FilterParam>(filterParam)->IsBlurAdaptiveAdjust();
 }
 } // namespace Rosen
 } // namespace OHOS
