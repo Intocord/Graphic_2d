@@ -347,7 +347,7 @@ ohos_unittest("RSVBlankIdleCorrectorTest") {
   module_out_path = module_output_path
   sources = [
     "$graphic_2d_root/rosen/modules/render_service_base/src/pipeline/rs_canvas_render_node.cpp",
-    "hyper_graphic_manager/rs_vblank_idle_corrector_test.cpp",
+    "hyper_graphic_manager/rs_vblank_idle_corrector_test.cpp"
   ]
   deps = [ ":rs_test_common" ]
   external_deps = [
