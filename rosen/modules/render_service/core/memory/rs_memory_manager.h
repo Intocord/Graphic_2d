@@ -48,7 +48,7 @@ public:
     static void ReleaseUnlockGpuResource(Drawing::GPUContext* grContext, bool scratchResourcesOnly = true);
     static void ReleaseUnlockAndSafeCacheGpuResource(Drawing::GPUContext* grContext);
     static float GetAppGpuMemoryInMB(Drawing::GPUContext* gpuContext);
-    static void InitMemoryLimit();
+    static void InitMemoryLimit(DeviceType deviceType);
     static void SetGpuMemoryLimit(Drawing::GPUContext* gpuContext);
     static void MemoryOverCheck(Drawing::GPUContext* gpuContext);
     static void MemoryOverflow(pid_t pid, size_t overflowMemory, bool isGpu);

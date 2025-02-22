@@ -688,8 +688,8 @@ void RSMainThread::Init()
     RSLuminanceControl::Get().Init();
     RSColorTemp::Get().Init();
 #ifdef RS_ENABLE_GPU
-    if (deviceType_ == DeviceType::PHONE || deviceType_ == DeviceType::TABLET) {
-        MemoryManager::InitMemoryLimit();
+    if (deviceType_ == DeviceType::PHONE || deviceType_ == DeviceType::TABLET || deviceType_ == DeviceType::PC) {
+        MemoryManager::InitMemoryLimit(deviceType_);
         MemoryManager::SetGpuMemoryLimit(GetRenderEngine()->GetRenderContext()->GetDrGPUContext());
     }
 #endif

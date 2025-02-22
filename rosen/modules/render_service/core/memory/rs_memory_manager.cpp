@@ -598,7 +598,7 @@ uint64_t ParseMemoryLimit(const cJSON* json, const char* name)
     return UINT64_MAX;
 }
 
-void MemoryManager::InitMemoryLimit()
+void MemoryManager::InitMemoryLimit(DeviceType deviceType)
 {
     std::ifstream configFile;
     configFile.open(KERNEL_CONFIG_PATH);
@@ -628,7 +628,12 @@ void MemoryManager::InitMemoryLimit()
         cJSON_Delete(root);
         return;
     }
-    cJSON* rsWatchPoint = cJSON_GetObjectItem(version, "rs_watchpoint");
+    cJSON* rsWatchPoint = nullptr;
+    if (deviceType == DeviceType::PHONE || deviceType == DeviceType::TABLET) {
+        rsWatchPoint = cJSON_GetObjectItem(version, "rs_watchpoint");
+    } else if (deviceType == DeviceType::PC) {
+        rsWatchPoint = cJSON_GetObjectItem(version, "rs_watchpoint_pc");
+    }
     if (rsWatchPoint == nullptr) {
         RS_LOGE("MemoryManager::InitMemoryLimit can not find rsWatchPoint");
         cJSON_Delete(root);
