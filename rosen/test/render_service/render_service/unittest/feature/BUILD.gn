@@ -347,7 +347,7 @@ ohos_unittest("RSVBlankIdleCorrectorTest") {
   module_out_path = module_output_path
   sources = [
     "$graphic_2d_root/rosen/modules/render_service_base/src/pipeline/rs_canvas_render_node.cpp",
-    "hyper_graphic_manager/rs_vblank_idle_corrector_test.cpp"
+    "hyper_graphic_manager/rs_vblank_idle_corrector_test.cpp",
   ]
   deps = [ ":rs_test_common" ]
   external_deps = [
@@ -366,9 +366,10 @@ ohos_unittest("RSVBlankIdleCorrectorTest") {
   if (defined(use_video_processing_engine) && use_video_processing_engine) {
     include_dirs = []
     defines += [ "USE_VIDEO_PROCESSING_ENGINE" ]
-    external_deps +=
-        [ "drivers_interface_display:libdisplay_commontype_proxy_1.0",
-        "video_processing_engine:videoprocessingengine" ]
+    external_deps += [
+      "drivers_interface_display:libdisplay_commontype_proxy_1.0",
+      "video_processing_engine:videoprocessingengine",
+    ]
   }
 }
 
