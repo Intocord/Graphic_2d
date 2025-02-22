@@ -465,12 +465,14 @@ void RSRenderThread::PrepareCommandForCrossPlatform(std::vector<std::unique_ptr<
     if (!cmds_.empty()) {
         std::swap(cmds, saveCmds_);
         int index = 0;
-        uint64_t cmdTimestamp = cmds_[0]->GetTimestamp() + 1;
+        uint64_t lastCmdTimestamp = cmds_.back()->GetTimestamp();
+        uint64_t firstCmdTimestamp = cmds_[0]->GetTimestamp();
         while (index < cmds_.size()) {
             // RS_TRACE_NAME("RSRenderThread ProcessCommands index: " + std::to_string(index) + " cmdstamp:" +
             //               std::to_string(cmds_[index]->GetTimestamp()) + " curstamp:" + std::to_string(timestamp_) +
             //               " cmds_.size: " + std::to_string(cmds_.size()) + "cmds.size: " + std::to_string(cmds.size()));
-            if (cmds_[index]->GetTimestamp() < std::max(timestamp_, cmdTimestamp)) {
+            if (cmds_[index]->GetTimestamp() <
+                std::max(timestamp_, std::max(lastCmdTimestamp, firstCmdTimestamp + 1))) {
                 index++;
             } else {
                 break;
