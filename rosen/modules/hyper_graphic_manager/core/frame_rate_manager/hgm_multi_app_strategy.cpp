@@ -381,10 +381,11 @@ std::tuple<std::string, pid_t, int32_t> HgmMultiAppStrategy::AnalyzePkgParam(con
     return { pkgName, pid, appType };
 }
 
-std::string HgmMultiAppStrategy::BuildHiviewDFXSendNodeNames() const {
+std::string HgmMultiAppStrategy::BuildHiviewDFXSendNodeNames() const
+{
     size_t bufferSize = 0;
     size_t symbolSize = 1;
-    for (const auto& [key, valueSet] : recordMap) {
+    for (const auto& [key, valueSet] : recordMap_) {
         bufferSize += key.size() + symbolSize;
         for (const auto& value : valueSet) {
             bufferSize += value.size() + symbolSize;
@@ -394,8 +395,7 @@ std::string HgmMultiAppStrategy::BuildHiviewDFXSendNodeNames() const {
 
     std::vector<char> buffer(bufferSize + symbolSize);
     size_t offset = 0;
-
-    for (const auto& [key, valueSet] : recordMap) {
+    for (const auto& [key, valueSet] : recordMap_) {
         offset += sprintf_s(buffer.data() + offset, bufferSize - offset, "%s:", key.c_str());
 
         for (const auto& value : valueSet) {
@@ -411,21 +411,18 @@ std::string HgmMultiAppStrategy::BuildHiviewDFXSendNodeNames() const {
 std::string HgmMultiAppStrategy::RecordUIFwkDirtyNodeName(pid_t pid, const std::string& uiFwkDirtyNodeName)
 {
     std::string hiviewDFXSendNodeNames = "";
-    std::string uiFwkDirtyNodeName_ = uiFwkDirtyNodeName;
     auto it = foregroundPidAppMap_.find(pid);
     if (it != foregroundPidAppMap_.end()) {
         const std::string& appName = foregroundPidAppMap_[pid].second;
         if (!appName.empty()) {
             std::string appKey = appName.substr(0, APP_NAME_LENGTH);
-            std::string nodeValue = uiFwkDirtyNodeName_.substr(0, NODE_NAME_LENGTH);
+            std::string nodeValue = uiFwkDirtyNodeName.substr(0, NODE_NAME_LENGTH);
             recordMap_.emplace(appKey, std::unordered_set<std::string>{nodeValue});
             if (recordMap_.size() >= RECORD_MAP_SIZE || recordMap_[appKey].size() >= SET_SIZE) {
                 std::string result = BuildHiviewDFXSendNodeNames();
+                recordMap_.clear();
                 return result;
             }
-            return "";
-        } else {
-            HGM_LOGD("ForegroundAppMap_'s AppName is nullptr");
         }
     }
     return "";
