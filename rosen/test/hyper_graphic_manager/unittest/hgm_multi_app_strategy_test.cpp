@@ -45,6 +45,15 @@ namespace {
     const std::string strategyName1 = "115";
     const std::string pkgName1 = "com.app15";
     constexpr int32_t appType1 = 20015;
+    enum class Pid:int32_t {
+        PID1 = 1,
+        PID2,
+        PID3,
+        PID4,
+        PID5,
+        PID6,
+        PID7,
+    };
 }
 
 struct PkgParam {
