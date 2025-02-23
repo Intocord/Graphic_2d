@@ -644,56 +644,43 @@ HWTEST_F(HgmMultiAppStrategyTest, CheckPackageInConfigList, Function | SmallTest
  */
 HWTEST_F(HgmMultiAppStrategyTest, RecordUIFwkDirtyNodeName, Function | SmallTest | Level1)
 {
-    uint32_t index = 0;
-    constexpr uint32_t firstOne = 1;
-    constexpr uint32_t lastOne = 8;
+    std::string str = "";
     std::vector<std::string> pkgs = {"com.app10", "com.app15", "com.app20", "com.app25",
         "com.app30", "com.app35", "com.app40", "com.app45"};
-    std::vector<std::string> uiFwkDirtyNodeName = {"nodeName", "nodeName1", "nodeName2", "nodeName3",
-        "nodeName4", "nodeName5", "nodeName6", "nodeName7"};
-    std::unordered_map<std::string, std::unordered_set<std::string>> expected1 = {
-        {"com.app10", {"nodeName"}},
-        {"com.app15", {"nodeName"}},
-        {"com.app20", {"nodeName"}},
-        {"com.app25", {"nodeName"}},
-        {"com.app30", {"nodeName"}},
-        {"com.app35", {"nodeName"}},
-        {"com.app40", {"nodeName"}},
-        {"com.app45", {"nodeName"}},
+    std::map<std::pair<int32_t, std::string>, std::string> tests = {
+        {{0, "nodeName"}, ""},
+        {{0, "nodeName1"}, ""},
+        {{0, "nodeName2"}, ""},
+        {{0, "nodeName3"}, ""},
+        {{0, "nodeName4"}, ""},
+        {{0, "nodeName5"}, ""},
+        {{0, "nodeName6"}, ""},
+        {{0, "nodeName7"}, R"(com.app10:nodeName,nodeName1,nodeName2,nodeName3,nodeName4,nodeName5,nodeName6,
+            nodeName7;)"},
+        {{0, "nodeName"}, ""},
+        {{static_cast<int32_t>(Pid::PID1), "nodeName"}, ""},
+        {{static_cast<int32_t>(Pid::PID2), "nodeName"}, ""},
+        {{static_cast<int32_t>(Pid::PID3), "nodeName"}, ""},
+        {{static_cast<int32_t>(Pid::PID4), "nodeName"}, ""},
+        {{static_cast<int32_t>(Pid::PID5), "nodeName"}, ""},
+        {{static_cast<int32_t>(Pid::PID6), "nodeName"}, ""},
+        {{static_cast<int32_t>(Pid::PID7), "nodeName"}, R"(com.app10:nodeName;com.app15:nodeName;com.app20:nodeName;
+            com.app25:nodeName;com.app30:nodeName;com.app35:nodeName;com.app40:nodeName;com.app45:nodeName;)"},
+        {{0, "nodeName"}, ""}
     };
-    std::unordered_map<std::string, std::unordered_set<std::string>> expected2 = {
-        {"com.app10", {"nodeName"}},
-        {"com.app10", {"nodeName1"}},
-        {"com.app10", {"nodeName2"}},
-        {"com.app10", {"nodeName3"}},
-        {"com.app10", {"nodeName4"}},
-        {"com.app10", {"nodeName5"}},
-        {"com.app10", {"nodeName6"}},
-        {"com.app10", {"nodeName7"}},
-    };
-    std::string str = multiAppStrategy_->RecordUIFwkDirtyNodeName(pkgs.front(), uiFwkDirtyNodeName.front());
-    auto& foregroundPidAppMap = multiAppStrategy_->GetForegroundPidAppMap();
-    for (index=0; index < lastOne; index++) {
-        foregroundPidAppMap.emplace(index, std::pair<int32_t, std::string>{0, pkgs[index]});
+
+    auto it = pkgs.begin();
+    for (; it != pkgs.end(); ++it) {
+        multiAppStrategy_->foregroundPidAppMap_.emplace(std::distance(pkgs.begin(), it),
+            std::pair<int32_t, std::string>{0, *it});
     }
-    
-    std::string str = multiAppStrategy_->RecordUIFwkDirtyNodeName(0, uiFwkDirtyNodeName.front());
-    ASSERT_TRUE(str.empty());
-    for (index=firstOne; index < pkgs.size(); index++) {
-        str = multiAppStrategy_->RecordUIFwkDirtyNodeName(index, uiFwkDirtyNodeName.front());
+
+    for (const auto& test : tests) {
+        const auto& [inputPair, results] = test;
+        const auto& [inputInt, inputString] = inputPair;
+        str = multiAppStrategy_->RecordUIFwkDirtyNodeName(inputInt, inputString);
+        ASSERT_EQ(str, results);
     }
-    auto& map1 = multiAppStrategy_->GetRecordMap();
-    ASSERT_EQ(map1, expected1);
-    map1.clear();
-    str = multiAppStrategy_->RecordUIFwkDirtyNodeName(0, uiFwkDirtyNodeName.front());
-    ASSERT_TRUE(str.empty());
-    for (index=firstOne; index < pkgs.size(); index++) {
-        str = multiAppStrategy_->RecordUIFwkDirtyNodeName(0, uiFwkDirtyNodeName[index]);
-    }
-    auto& map2 = multiAppStrategy_->GetRecordMap();
-    ASSERT_EQ(map2, expected2);
-    map2.clear();
-    foregroundPidAppMap.clear();
 }
 
 /**
