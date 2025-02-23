@@ -1768,12 +1768,10 @@ bool HgmFrameRateManager::UpdateUIFrameworkDirtyNodes(
             if (multiAppStrategy_.CheckPidValid(pid, true)) {
                 auto hiviewDFXSendNodeNames = multiAppStrategy_.RecordUIFwkDirtyNodeName(pid, uiFwkDirtyNodeName);
                 if (!hiviewDFXSendNodeNames.empty()) {
-                    multiAppStrategy_.ClearRecordMap();
-                    HGM_LOGD("HiviewDFXSendNodeNames :%{public}s", hiviewDFXSendNodeNames.c_str());
-                    HgmTaskHandleThread::Instance().PostTask([this, hiviewDFXSendNodeNames, timestamp] () {
+                    HgmTaskHandleThread::Instance().PostTask([this, hiviewDFXSendNodeNames] () {
                         HiSysEventWrite(OHOS::HiviewDFX::HiSysEvent::Domain::GRAPHIC, "HGM_VOTER_INFO",
                             OHOS::HiviewDFX::HiSysEvent::EventType::STATISTIC, "MSG", hiviewDFXSendNodeNames);
-                        HGM_LOGD("HiSysEventWrite Timestamp :%{public}lu", timestamp);
+                        HGM_LOGD("HiviewDFXSendNodeNames :%{public}s", hiviewDFXSendNodeNames.c_str());
                     });
                 }
                 idleDetector_.UpdateSurfaceTime(uiFwkDirtyNodeName, timestamp, pid, UIFWKType::FROM_UNKNOWN);
