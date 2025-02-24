@@ -1296,7 +1296,7 @@ void RSDisplayRenderNodeDrawable::WiredScreenProjection(
     auto& mirroredParams = static_cast<RSDisplayRenderParams&>(*mirroredDrawable->GetRenderParams());
     auto multiScreenFeatureParam = std::static_pointer_cast<MultiScreenParam>(
         GraphicFeatureParamManager::GetInstance().GetFeatureParam("MultiScreenConfig"));
-    bool !multiScreenFeatureParam->IsExternalScreenSecure() &&
+    bool isProcessSecLayer = !multiScreenFeatureParam->IsExternalScreenSecure() &&
         mirroredParams.GetSpecialLayerMgr().Find(SpecialLayerType::HAS_SECURITY);
     auto isRedraw = RSSystemParameters::GetDebugMirrorOndrawEnabled() ||
         (RSSystemParameters::GetWiredScreenOndrawEnabled() && !enableVisibleRect_ &&
