@@ -410,7 +410,6 @@ std::string HgmMultiAppStrategy::BuildHiviewDFXSendNodeNames() const
 
 std::string HgmMultiAppStrategy::RecordUIFwkDirtyNodeName(pid_t pid, const std::string& uiFwkDirtyNodeName)
 {
-    std::string result = "";
     auto it = foregroundPidAppMap_.find(pid);
     if (it != foregroundPidAppMap_.end()) {
         const std::string& appName = foregroundPidAppMap_[pid].second;
@@ -425,7 +424,7 @@ std::string HgmMultiAppStrategy::RecordUIFwkDirtyNodeName(pid_t pid, const std::
             }
             recordMap_.try_emplace(appKey, std::unordered_set<std::string>{nodeValue});
             if (recordMap_.size() >= RECORD_MAP_SIZE || recordMap_[appKey].size() >= SET_SIZE) {
-                result = BuildHiviewDFXSendNodeNames();
+                std::string result = BuildHiviewDFXSendNodeNames();
                 recordMap_.clear();
                 return result;
             }
