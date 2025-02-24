@@ -317,6 +317,9 @@ sptr<IVSyncConnection> RSRenderServiceConnectionProxy::CreateVSyncConnection(con
         ROSEN_LOGE("CreateVSyncConnection: WriteUint64 windowNodeId err.");
         return nullptr;
     }
+    if (!data.WriteBool(fromXcomponent)) {
+        return nullptr;
+    }
     option.SetFlags(MessageOption::TF_SYNC);
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::CREATE_VSYNC_CONNECTION);
     if (!Remote()) {
