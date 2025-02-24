@@ -45,14 +45,10 @@ namespace {
     const std::string strategyName1 = "115";
     const std::string pkgName1 = "com.app15";
     constexpr int32_t appType1 = 20015;
-    enum class Pid:int32_t {
-        PID1 = 1,
-        PID2,
-        PID3,
-        PID4,
-        PID5,
-        PID6,
-        PID7,
+    struct NodeInfo {
+        pid_t pid;
+        std::string nodeName;
+        std::string result;
     };
 }
 
@@ -656,30 +652,24 @@ HWTEST_F(HgmMultiAppStrategyTest, RecordUIFwkDirtyNodeName, Function | SmallTest
     std::string str = "";
     std::vector<std::string> pkgs = {"com.app10", "com.app15", "com.app20", "com.app25",
         "com.app30", "com.app35", "com.app40", "com.app45"};
-    std::string resultStr1 = "com.app10:nodeName,nodeName1,nodeName2,nodeName3,";
-    std::string resultStr2 = "nodeName4,nodeName5,nodeName6,nodeName7;";
-    std::string resultStr3 = resultStr1 + resultStr2;
-    std::string resultStr4 = "com.app10:nodeName;com.app15:nodeName;com.app20:nodeName;com.app25:nodeName;";
-    std::string resultStr5 = "com.app30:nodeName;com.app35:nodeName;com.app40:nodeName;com.app45:nodeName;";
-    std::string resultStr6 = resultStr4 + resultStr5;
-    std::map<std::pair<int32_t, std::string>, std::string> tests = {
-        {{0, "nodeName"}, ""},
-        {{0, "nodeName1"}, ""},
-        {{0, "nodeName2"}, ""},
-        {{0, "nodeName3"}, ""},
-        {{0, "nodeName4"}, ""},
-        {{0, "nodeName5"}, ""},
-        {{0, "nodeName6"}, ""},
-        {{0, "nodeName7"}, resultStr3},
-        {{0, "nodeName"}, ""},
-        {{static_cast<int32_t>(Pid::PID1), "nodeName"}, ""},
-        {{static_cast<int32_t>(Pid::PID2), "nodeName"}, ""},
-        {{static_cast<int32_t>(Pid::PID3), "nodeName"}, ""},
-        {{static_cast<int32_t>(Pid::PID4), "nodeName"}, ""},
-        {{static_cast<int32_t>(Pid::PID5), "nodeName"}, ""},
-        {{static_cast<int32_t>(Pid::PID6), "nodeName"}, ""},
-        {{static_cast<int32_t>(Pid::PID7), "nodeName"}, resultStr6},
-        {{0, "nodeName"}, ""}
+    std::vector<NodeInfo> tests = {
+        {0, "nodeName", ""}, // 0 -> pkgs[0]
+        {0, "nodeName1", ""},
+        {0, "nodeName2", ""},
+        {0, "nodeName3", ""},
+        {0, "nodeName4", ""},
+        {0, "nodeName5", ""},
+        {0, "nodeName6", ""},
+        {0, "nodeName7", "com.app10:nodeName7,nodeName6,nodeName3,nodeName2,nodeName4,nodeName1,nodeName5,nodeName;"},
+        {0, "nodeName", ""},
+        {1, "nodeName", ""}, // 1 -> pkgs[1]
+        {2, "nodeName", ""}, // 2 -> pkgs[2]
+        {3, "nodeName", ""}, // 3 -> pkgs[3]
+        {4, "nodeName", ""}, // 4 -> pkgs[4]
+        {5, "nodeName", ""}, // 5 -> pkgs[5]
+        {6, "nodeName", ""}, // 6 -> pkgs[6]
+        {7, "nodeName", "com.app45:nodeName;com.app40:nodeName;com.app35:nodeName;com.app10:nodeName;"
+            "com.app20:nodeName;com.app25:nodeName;com.app30:nodeName;com.app15:nodeName;"} // 7 -> pkgs[7]
     };
 
     auto it = pkgs.begin();
@@ -689,10 +679,8 @@ HWTEST_F(HgmMultiAppStrategyTest, RecordUIFwkDirtyNodeName, Function | SmallTest
     }
 
     for (const auto& test : tests) {
-        const auto& [inputPair, results] = test;
-        const auto& [inputInt, inputString] = inputPair;
-        str = multiAppStrategy_->RecordUIFwkDirtyNodeName(inputInt, inputString);
-        ASSERT_EQ(str, results);
+        str = multiAppStrategy_->RecordUIFwkDirtyNodeName(test.pid, test.nodeName);
+        ASSERT_EQ(str, test.result);
     }
 }
 
