@@ -36,7 +36,6 @@ ohos_unittest("RSRenderServiceClientJankDetectorTest") {
   external_deps = [
     "c_utils:utils",
     "hilog:libhilog",
-    "googletest:gtest_main",
   ]
 
   cflags = [
