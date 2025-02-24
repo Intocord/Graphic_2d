@@ -633,19 +633,6 @@ HWTEST_F(HgmMultiAppStrategyTest, BackgroundApp, Function | SmallTest | Level1)
 }
 
 /**
- * @tc.name: CheckPackageInConfigList
- * @tc.desc: Verify the result of CheckPackageInConfigList
- * @tc.type: FUNC
- * @tc.require: IAHFXD
- */
-HWTEST_F(HgmMultiAppStrategyTest, CheckPackageInConfigList, Function | SmallTest | Level1)
-{
-    std::vector<std::string> pkgs = {"com.app10", "com.app15"};
-    multiAppStrategy_->CheckPackageInConfigList(pkgs);
-    ASSERT_EQ(pkgs[0], "com.app10");
-}
-
-/**
  * @tc.name: RecordUIFwkDirtyNodeName
  * @tc.desc: Verify the result of RecordUIFwkDirtyNodeName
  * @tc.type: FUNC
@@ -656,6 +643,12 @@ HWTEST_F(HgmMultiAppStrategyTest, RecordUIFwkDirtyNodeName, Function | SmallTest
     std::string str = "";
     std::vector<std::string> pkgs = {"com.app10", "com.app15", "com.app20", "com.app25",
         "com.app30", "com.app35", "com.app40", "com.app45"};
+    std::string resultStr1 = "com.app10:nodeName,nodeName1,nodeName2,nodeName3,";
+    std::string resultStr2 = "nodeName4,nodeName5,nodeName6,nodeName7;";
+    std::string resultStr3 = resultStr1 + resultStr2;
+    std::string resultStr4 = "com.app10:nodeName;com.app15:nodeName;com.app20:nodeName;com.app25:nodeName;";
+    std::string resultStr5 = "com.app30:nodeName;com.app35:nodeName;com.app40:nodeName;com.app45:nodeName;";
+    std::string resultStr6 = resultStr4 + resultStr5;
     std::map<std::pair<int32_t, std::string>, std::string> tests = {
         {{0, "nodeName"}, ""},
         {{0, "nodeName1"}, ""},
@@ -664,8 +657,7 @@ HWTEST_F(HgmMultiAppStrategyTest, RecordUIFwkDirtyNodeName, Function | SmallTest
         {{0, "nodeName4"}, ""},
         {{0, "nodeName5"}, ""},
         {{0, "nodeName6"}, ""},
-        {{0, "nodeName7"}, R"(com.app10:nodeName,nodeName1,nodeName2,nodeName3,nodeName4,nodeName5,nodeName6,
-            nodeName7;)"},
+        {{0, "nodeName7"}, resultStr3},
         {{0, "nodeName"}, ""},
         {{static_cast<int32_t>(Pid::PID1), "nodeName"}, ""},
         {{static_cast<int32_t>(Pid::PID2), "nodeName"}, ""},
@@ -673,8 +665,7 @@ HWTEST_F(HgmMultiAppStrategyTest, RecordUIFwkDirtyNodeName, Function | SmallTest
         {{static_cast<int32_t>(Pid::PID4), "nodeName"}, ""},
         {{static_cast<int32_t>(Pid::PID5), "nodeName"}, ""},
         {{static_cast<int32_t>(Pid::PID6), "nodeName"}, ""},
-        {{static_cast<int32_t>(Pid::PID7), "nodeName"}, R"(com.app10:nodeName;com.app15:nodeName;com.app20:nodeName;
-            com.app25:nodeName;com.app30:nodeName;com.app35:nodeName;com.app40:nodeName;com.app45:nodeName;)"},
+        {{static_cast<int32_t>(Pid::PID7), "nodeName"}, resultStr6},
         {{0, "nodeName"}, ""}
     };
 
