@@ -236,6 +236,9 @@ public:
 
     virtual int GetDisableRenderControlScreensCount() const = 0;
 
+    virtual int32_t GetDisplayIdentificationData(ScreenId id, uint8_t& outPort,
+        std::vector<uint8_t>& edidData) const = 0;
+
 #ifdef USE_VIDEO_PROCESSING_ENGINE
     virtual float GetScreenBrightnessNits(ScreenId id) const = 0;
 #endif
@@ -265,6 +268,8 @@ public:
     virtual void SetScreenSwitchStatus(bool flag) = 0;
 
     virtual bool IsScreenSwitching() const = 0;
+
+    virtual int32_t SetScreenLinearMatrix(ScreenId id, const std::vector<float>& matrix) = 0;
 };
 
 sptr<RSScreenManager> CreateOrGetScreenManager();
@@ -453,6 +458,9 @@ public:
 
     void SetEqualVsyncPeriod(ScreenId id, bool isEqualVsyncPeriod) override;
 
+    int32_t GetDisplayIdentificationData(ScreenId id, uint8_t& outPort,
+        std::vector<uint8_t>& edidData) const override;
+
     /* only used for mock tests */
     void MockHdiScreenConnected(std::unique_ptr<impl::RSScreen>& rsScreen) override
     {
@@ -516,6 +524,8 @@ public:
     void SetScreenSwitchStatus(bool flag) override;
 
     bool IsScreenSwitching() const override;
+
+    int32_t SetScreenLinearMatrix(ScreenId id, const std::vector<float>& matrix) override;
 
 private:
     RSScreenManager();

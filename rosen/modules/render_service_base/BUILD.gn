@@ -282,6 +282,7 @@ ohos_source_set("render_service_base_src") {
     "src/transaction/rs_uiextension_data.cpp",
 
     #gfx
+    "src/gfx/dump/rs_dump_manager.cpp",
     "src/gfx/fps_info/rs_surface_fps.cpp",
     "src/gfx/fps_info/rs_surface_fps_manager.cpp",
     "src/gfx/performance/rs_perfmonitor_reporter.cpp",
@@ -577,6 +578,7 @@ ohos_source_set("render_service_base_src") {
   if (rosen_is_ohos && graphic_2d_feature_rs_enable_profiler &&
       player_framework_enable) {
     defines += [ "RS_PROFILER_ENABLED" ]
+    defines += [ "RS_PROFILER_BETA_ENABLED" ]
     sources += [
       "$graphic_2d_root/rosen/modules/render_service_profiler/rs_profiler_archive.cpp",
       "$graphic_2d_root/rosen/modules/render_service_profiler/rs_profiler_base.cpp",
@@ -606,7 +608,12 @@ ohos_source_set("render_service_base_src") {
 }
 
 config("render_service_base_all_deps_config") {
-  include_dirs = [ "include" ]
+  include_dirs = [
+    "include",
+    "$rosen_root/modules/2d_graphics/include",
+    "$rosen_root/modules/2d_graphics/src",
+    "$rosen_root/modules/2d_graphics/src/drawing/engine_adapter",
+  ]
 }
 
 config("render_service_base_link_config") {
