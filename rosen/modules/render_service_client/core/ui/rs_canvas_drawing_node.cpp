@@ -52,6 +52,10 @@ RSCanvasDrawingNode::SharedPtr RSCanvasDrawingNode::Create(
 
 bool RSCanvasDrawingNode::ResetSurface(int width, int height)
 {
+    if (width > EDGE_WIDTH_LIMIT) {
+        ROSEN_LOGI("RSCanvasDrawingNode::ResetSurface id:%{public}" PRIu64 " width:%{public}d height:%{public}d",
+            GetId(), width, height);
+    }
     std::unique_ptr<RSCommand> command = std::make_unique<RSCanvasDrawingNodeResetSurface>(GetId(), width, height);
     if (AddCommand(command, IsRenderServiceNode())) {
         return true;

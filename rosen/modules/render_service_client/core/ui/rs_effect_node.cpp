@@ -21,6 +21,7 @@
 #include "pipeline/rs_node_map.h"
 #include "transaction/rs_transaction_proxy.h"
 #include "ui/rs_ui_context.h"
+
 namespace OHOS {
 namespace Rosen {
 RSEffectNode::SharedPtr RSEffectNode::Create(
@@ -28,19 +29,19 @@ RSEffectNode::SharedPtr RSEffectNode::Create(
 {
     SharedPtr node(new RSEffectNode(isRenderServiceNode, isTextureExportNode, rsUIContext));
     if (rsUIContext != nullptr) {
-        rsUIContext->GetMutableNodeMap()->RegisterNode(node);
+        rsUIContext->GetMutableNodeMap().RegisterNode(node);
     } else {
         RSNodeMap::MutableInstance().RegisterNode(node);
     }
     std::unique_ptr<RSCommand> command = std::make_unique<RSEffectNodeCreate>(node->GetId(), isTextureExportNode);
     auto transaction = node->GetRSTransaction();
-    if(transaction == nullptr) {
+    if (transaction == nullptr) {
         auto transactionProxy = RSTransactionProxy::GetInstance();
         if (transactionProxy == nullptr) {
             return node;
         }
         transactionProxy->AddCommand(command, node->IsRenderServiceNode());
-           return node;
+        return node;
     }
     transaction->AddCommand(command, node->IsRenderServiceNode());
     return node;
@@ -59,7 +60,7 @@ void RSEffectNode::SetFreeze(bool isFreeze)
 
 void RSEffectNode::RegisterNodeMap()
 {
-    auto rsContext = GetRSContext();
+    auto rsContext = GetRSUIContext();
     if (rsContext == nullptr) {
         return;
     }
@@ -69,5 +70,6 @@ void RSEffectNode::RegisterNodeMap()
 
 RSEffectNode::RSEffectNode(bool isRenderServiceNode, bool isTextureExportNode, std::shared_ptr<RSUIContext> rsUIContext)
     : RSNode(isRenderServiceNode, isTextureExportNode, rsUIContext) {}
+
 } // namespace Rosen
 } // namespace OHOS

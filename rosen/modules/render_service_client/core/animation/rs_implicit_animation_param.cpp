@@ -120,7 +120,7 @@ bool RSImplicitCancelAnimationParam::ExecuteSyncPropertiesTask(
     // Apply task result
     for (const auto& [key, value] : task->GetProperties()) {
         const auto& [nodeId, propertyId] = key;
-        auto node = rsUIContext ? rsUIContext->GetNodeMap.GetNode(nodeId) : RSNodeMap::Instance().GetNode(nodeId);
+        auto node = rsUIContext ? rsUIContext->GetNodeMap().GetNode(nodeId) : RSNodeMap::Instance().GetNode(nodeId);
         if (node == nullptr) {
             ROSEN_LOGE("RSImplicitCancelAnimationParam::ExecuteSyncPropertiesTask failed to get target node.");
             continue;

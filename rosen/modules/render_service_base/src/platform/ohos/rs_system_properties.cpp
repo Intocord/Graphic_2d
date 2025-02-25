@@ -196,7 +196,7 @@ bool RSSystemProperties::GetAnimationTraceEnabled()
     return isNeedTrace;
 }
 
-bool RSSystemProperties::GetRsClientMultiInstanceEnabled()
+bool RSSystemProperties::GetRSClientMultiInstanceEnabled()
 {
     static bool isMultiInstance = system::GetParameter("persist.rosen.rsclientmultiinstance.enabled", "1")!= "0";
     return isMultiInstance;

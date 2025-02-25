@@ -30,7 +30,7 @@ namespace OHOS {
 namespace Rosen {
 
 RSDisplayNode::SharedPtr RSDisplayNode::Create(
-    const RSDisplayNodeConfig& displayNodeConfig, std::shared_ptr<RSUIContext> rsUIContext = nullptr)
+    const RSDisplayNodeConfig& displayNodeConfig, std::shared_ptr<RSUIContext> rsUIContext)
 {
     SharedPtr node(new RSDisplayNode(displayNodeConfig, rsUIContext));
     if (rsUIContext != nullptr) {
@@ -41,10 +41,10 @@ RSDisplayNode::SharedPtr RSDisplayNode::Create(
 
     if (LIKELY(!displayNodeConfig.isSync)) {
         std::unique_ptr<RSCommand> command = std::make_unique<RSDisplayNodeCreate>(node->GetId(), displayNodeConfig);
-        if (node->RSUIContext_ != nullptr) {
-            auto transaction = node->RSUIContext_->GetRSTransaction();
+        if (node->GetRSUIContext() != nullptr) {
+            auto transaction = node->GetRSUIContext()->GetRSTransaction();
             if (transaction != nullptr) {
-                transaction->AddCommand(command, false);
+                transaction->AddCommand(command, true);
             }
         } else {
             auto transactionProxy = RSTransactionProxy::GetInstance();
@@ -73,25 +73,22 @@ void RSDisplayNode::RegisterNodeMap()
     auto rsContext = GetRSUIContext();
     if (rsContext == nullptr) {
         return;
-    }    
+    }
     auto& nodeMap = rsContext->GetMutableNodeMap();
     nodeMap.RegisterNode(shared_from_this());
-}    
+}
 
 void RSDisplayNode::AddDisplayNodeToTree()
 {
     std::unique_ptr<RSCommand> command = std::make_unique<RSDisplayNodeAddToTree>(GetId());
-    AddCommand(command, true);    
+    AddCommand(command, true);
     ROSEN_LOGI("RSDisplayNode::AddDisplayNodeToTree, id:%{public}" PRIu64, GetId());
 }
 
 void RSDisplayNode::RemoveDisplayNodeFromTree()
 {
     std::unique_ptr<RSCommand> command = std::make_unique<RSDisplayNodeRemoveFromTree>(GetId());
-    auto transactionProxy = RSTransactionProxy::GetInstance();
-    if (transactionProxy != nullptr) {
-        transactionProxy->AddCommand(command, true);
-    }
+    AddCommand(command, true);
     ROSEN_LOGI("RSDisplayNode::RemoveDisplayNodeFromTree, id:%{public}" PRIu64, GetId());
 }
 
@@ -122,7 +119,7 @@ RSDisplayNode::SharedPtr RSDisplayNode::Unmarshalling(Parcel& parcel)
     RSDisplayNodeConfig config { .screenId = screenId, .isMirrored = isMirrored };
 
     SharedPtr displayNode(new RSDisplayNode(config, id));
-    RSNodeMap::MutableInstance().RegisterNode(displayNode); // Todo
+    RSNodeMap::MutableInstance().RegisterNode(displayNode); // ToDo
 
     // for nodes constructed by unmarshalling, we should not destroy the corresponding render node on destruction
     displayNode->skipDestroyCommandInDestructor_ = true;
@@ -134,7 +131,7 @@ void RSDisplayNode::ClearChildren()
 {
     auto children = GetChildren();
     for (auto child : children) {
-        if (auto childPtr = (GetRSUIContext() ? GetRSUIContext()->GetMutableNodeMap().GetNode(child)
+        if (auto childPtr = (GetRSUIContext() ? GetRSUIContext()->GetNodeMap().GetNode(child)
                                               : RSNodeMap::Instance().GetNode(child))) {
             RemoveChild(childPtr);
         }
@@ -182,8 +179,7 @@ void RSDisplayNode::SetSecurityDisplay(bool isSecurityDisplay)
 {
     isSecurityDisplay_ = isSecurityDisplay;
     std::unique_ptr<RSCommand> command = std::make_unique<RSDisplayNodeSetSecurityDisplay>(GetId(), isSecurityDisplay);
-    auto transactionProxy = RSTransactionProxy::GetInstance();
-    AddCommand(command, true);    
+    AddCommand(command, true);
     ROSEN_LOGD("RSDisplayNode::SetSecurityDisplay, displayNodeId:[%{public}" PRIu64 "]"
         " isSecurityDisplay:[%{public}s]", GetId(), isSecurityDisplay ? "true" : "false");
 }
@@ -262,10 +258,7 @@ bool RSDisplayNode::GetBootAnimation() const
 void RSDisplayNode::SetScbNodePid(const std::vector<int32_t>& oldScbPids, int32_t currentScbPid)
 {
     std::unique_ptr<RSCommand> command = std::make_unique<RSDisplayNodeSetNodePid>(GetId(), oldScbPids, currentScbPid);
-    auto transactionProxy = RSTransactionProxy::GetInstance();
-    if (transactionProxy != nullptr) {
-        transactionProxy->AddCommand(command, true);
-    }
+    AddCommand(command, true);
     std::ostringstream oldPidsStr;
     oldPidsStr << " NodeId: " << GetId();
     oldPidsStr << " currentScbPid: " << currentScbPid;

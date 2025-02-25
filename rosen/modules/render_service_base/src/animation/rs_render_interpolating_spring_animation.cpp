@@ -196,6 +196,7 @@ void RSRenderInterpolatingSpringAnimation::CallLogicallyFinishCallback() const
 {
     NodeId targetId = GetTargetId();
     AnimationId animationId = GetAnimationId();
+    uint64_t token = GetToken();
 
     std::unique_ptr<RSCommand> command =
         std::make_unique<RSAnimationCallback>(targetId, animationId, token, LOGICALLY_FINISHED);

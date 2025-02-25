@@ -25,7 +25,6 @@
 #include "common/rs_common_def.h"
 #include "common/rs_macros.h"
 #include "transaction/rs_transaction_handler.h"
-
 namespace OHOS {
 namespace Rosen {
 

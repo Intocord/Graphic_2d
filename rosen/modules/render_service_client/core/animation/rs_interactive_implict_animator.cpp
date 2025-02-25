@@ -117,7 +117,7 @@ size_t RSInteractiveImplictAnimator::AddImplictAnimation(std::function<void()> c
     }
 
     auto rsUIContext = rsUIContext_.lock();
-    auto implicitAnimator = rsUIContext? rsUIContext->GetImplicitAnimator() :
+    auto implicitAnimator = rsUIContext? rsUIContext->GetRSImplicitAnimator() :
         RSImplicitAnimatorMap::Instance().GetAnimator(gettid());
     if (implicitAnimator == nullptr) {
         ROSEN_LOGE("Failed to open implicit animation, implicit animator is null!");
@@ -153,7 +153,7 @@ size_t RSInteractiveImplictAnimator::AddAnimation(std::function<void()> callback
     }
 
     auto rsUIContext = rsUIContext_.lock();
-    auto implicitAnimator = rsUIContext? rsUIContext->GetImplicitAnimator() :
+    auto implicitAnimator = rsUIContext? rsUIContext->GetRSImplicitAnimator() :
         RSImplicitAnimatorMap::Instance().GetAnimator(gettid());
     if (implicitAnimator == nullptr) {
         ROSEN_LOGE("Failed to open implicit animation, implicit animator is null!");
@@ -344,7 +344,8 @@ void RSInteractiveImplictAnimator::FinishOnCurrent()
     }
     for (const auto& [key, value] : task->GetProperties()) {
         const auto& [nodeId, propertyId] = key;
-        auto node = RSNodeMap::Instance().GetNode(nodeId);
+        auto node = rsUIContext ? rsUIContext->GetNodeMap().GetNode<RSNode>(nodeId) :
+            RSNodeMap::Instance().GetNode<RSNode>(nodeId);
         if (node == nullptr) {
             continue;
         }
@@ -462,12 +463,12 @@ void RSInteractiveImplictAnimator::CallFinishCallback()
 }
 
 void RSInteractiveImplictAnimator::AddCommand(
-    std::unique_ptr<RSCommand>&& command, bool isRenderServiceCommand, FollowType followType, NodeId nodeId) const
+    std::unique_ptr<RSCommand>& command, bool isRenderServiceCommand, FollowType followType, NodeId nodeId) const
 {
     if (rsUIContext_.lock() != nullptr) {
         auto rsTransaction = rsUIContext_.lock()->GetRSTransaction();
         if (rsTransaction == nullptr) {
-            RS_LOGE("muli-instance: RSInteractiveImplictAnimator::AddCommand, transaction is nullptr");
+            RS_LOGE("multi-instance: RSInteractiveImplictAnimator::AddCommand, transaction is nullptr");
             return;
         }
         rsTransaction->AddCommand(command, isRenderServiceCommand, followType, nodeId);

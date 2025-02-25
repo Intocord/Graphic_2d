@@ -41,14 +41,14 @@ public:
     static std::shared_ptr<RSInteractiveImplictAnimator> Create(
         const std::shared_ptr<RSUIContext> rsUIContext, const RSAnimationTimingProtocol& timingProtocol,
         const RSAnimationTimingCurve& timingCurve);
-        /*
-         * @brief add animations form callback
-         * @param callback use property set change or RSNode::Animate to create aniamtion
-         *                 property set use animator protocal and curve create animation
-         *                 RSNode::Animate use self Animate protocal and curve crate aniamtion
-         *
-         */
-        size_t AddImplictAnimation(std::function<void()> callback);
+    /*
+     * @brief add animations form callback
+     * @param callback use property set change or RSNode::Animate to create aniamtion
+     *                 property set use animator protocal and curve create animation
+     *                 RSNode::Animate use self Animate protocal and curve crate aniamtion
+     *
+     */
+    size_t AddImplictAnimation(std::function<void()> callback);
 
     /*
      * @brief add animations form callback
@@ -105,7 +105,7 @@ private:
     bool IsUniRenderEnabled() const;
     void FinishOnCurrent();
     void CallFinishCallback();
-    void AddCommand(std::unique_ptr<RSCommand>&& command, bool isRenderServiceCommand = false,
+    void AddCommand(std::unique_ptr<RSCommand>& command, bool isRenderServiceCommand = false,
         FollowType followType = FollowType::NONE, NodeId nodeId = 0) const;
     std::shared_ptr<InteractiveAnimatorFinishCallback> GetAnimatorFinishCallback();
 

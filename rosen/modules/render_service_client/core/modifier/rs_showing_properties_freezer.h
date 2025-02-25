@@ -26,7 +26,7 @@ class RSUIContext;
 
 class RSC_EXPORT RSShowingPropertiesFreezer {
 public:
-    RSShowingPropertiesFreezer(NodeId id, std::shared_ptr<RSUIContext> rsUIContext);
+    RSShowingPropertiesFreezer(NodeId id, std::shared_ptr<RSUIContext> rsUIContext = nullptr);
     virtual ~RSShowingPropertiesFreezer() = default;
 
     std::optional<Vector4f> GetBounds() const;

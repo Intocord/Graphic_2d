@@ -23,6 +23,7 @@
 #include "pipeline/rs_draw_cmd_list.h"
 #include "transaction/rs_transaction_proxy.h"
 #include "ui/rs_canvas_node.h"
+#include "ui/ts_ui_context.h"
 
 
 namespace OHOS {

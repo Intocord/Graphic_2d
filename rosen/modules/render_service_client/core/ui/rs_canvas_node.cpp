@@ -114,7 +114,6 @@ void RSCanvasNode::RegisterNodeMap()
 void RSCanvasNode::CreateRenderNodeForTextureExportSwitch()
 {
     CheckThread();
-
     if (IsRenderServiceNode()) {
         hasCreateRenderNodeInRS_ = true;
     } else {

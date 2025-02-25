@@ -78,7 +78,7 @@ bool RSSystemProperties::GetAnimationTraceEnabled()
     return false;
 }
 
-bool RSSystemProperties::GetRsClientMultiInstanceEnabled()
+bool RSSystemProperties::GetRSClientMultiInstanceEnabled()
 {
     return false;
 }

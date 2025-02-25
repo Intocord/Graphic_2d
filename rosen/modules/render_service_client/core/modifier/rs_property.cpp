@@ -182,7 +182,7 @@ bool operator!=(const std::shared_ptr<const RSPropertyBase>& a, const std::share
 #define UPDATE_TO_RENDER(Command, value, type)                                                                          \
     auto node = target_.lock();                                                                                         \
     if (node != nullptr) {                                                                                              \
-        auto transaction = node.GetRSTransaction();                                                                     \
+        auto transaction = node->GetRSTransaction();                                                                    \
         if (!transaction) {                                                                                             \
             do {                                                                                                        \
                 auto transactionProxy = RSTransactionProxy::GetInstance();                                              \
@@ -196,8 +196,7 @@ bool operator!=(const std::shared_ptr<const RSPropertyBase>& a, const std::share
                         transactionProxy->AddCommand(commandForRemote, true, node->GetFollowType(), node->GetId());     \
                     }                                                                                                   \
                 }                                                                                                       \
-            }                                                                                                           \
-            while (0)                                                                                                   \
+            } while (0)                                                                                                 \
         } else {                                                                                                        \
             do {                                                                                                        \
                 std::unique_ptr<RSCommand> command = std::make_unique<Command>(node->GetId(), value, id_, type);        \
@@ -207,8 +206,7 @@ bool operator!=(const std::shared_ptr<const RSPropertyBase>& a, const std::share
                         std::make_unique<Command>(node->GetId(), value, id_, type);                                     \
                     transaction->AddCommand(commandForRemote, true, node->GetFollowType(), node->GetId());              \
                 }                                                                                                       \
-            }                                                                                                           \
-            while (0)                                                                                                   \
+            } while (0)                                                                                                 \
         }                                                                                                               \
     }
 } // namespace Rosen

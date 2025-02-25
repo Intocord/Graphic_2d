@@ -27,7 +27,7 @@ class RSUIContext;
 
 class RSC_EXPORT RSModifierExtractor {
 public:
-    RSModifierExtractor(NodeId id, const std::shared_ptr<RSUIContext> rsUIContext = nullptr);
+    RSModifierExtractor(NodeId id, std::shared_ptr<RSUIContext> rsUIContext = nullptr);
     virtual ~RSModifierExtractor() = default;
 
     Vector4f GetBounds() const;

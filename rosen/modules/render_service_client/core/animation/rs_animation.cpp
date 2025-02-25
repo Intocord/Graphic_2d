@@ -423,7 +423,6 @@ void RSAnimation::OnReverse()
         ROSEN_LOGE("Failed to reverse animation, target is null!");
         return;
     }
-
     std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationReverse>(target->GetId(), id_, isReversed_);
     target->AddCommand(command, target->IsRenderServiceNode(), target->GetFollowType(), target->GetId());
     if (target->NeedForcedSendToRemote()) {
@@ -510,7 +509,7 @@ void RSAnimation::UpdateParamToRenderAnimation(const std::shared_ptr<RSRenderAni
     }
     // set token to RSRenderAnimation
     if(auto target = target_.lock()) {
-        if(auto context = target->GetUIContext()) {
+        if(auto context = target->GetRSUIContext()) {
             animation->SetToken(context->GetToken());
         }
     } else {
@@ -525,9 +524,9 @@ void RSAnimation::StartCustomAnimation(const std::shared_ptr<RSRenderAnimation>&
         ROSEN_LOGE("multi-instance, RSAnimation::StartCustomAnimation, target is null!");
         return;
     }
-    auto rsUIContext = target->GetUIContext();
-    auto modifierManager = rsUIContext ? rsUIContext->GetModifierManager()
-                                       : RSModifierManagerMap::Instance()->GetModifierManager(gettid());
+    auto rsUIContext = target->GetRSUIContext();
+    auto modifierManager = rsUIContext ? rsUIContext->GetRSModifierManager()
+                                       : RSModifierManagerMap::Instance()->GetRSModifierManager(gettid());
     if (modifierManager == nullptr || animation == nullptr) {
         ROSEN_LOGE("Failed to start custom animation, modifier manager is null  animationId: %{public}" PRIu64 "!",
             GetId());

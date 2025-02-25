@@ -359,8 +359,8 @@ public:
 
         RSProperty<T>::MarkNodeDirty();
         RSProperty<T>::UpdateExtendModifierForGeometry(node);
-        auto RSUIContext = node->GetRSUIContent();
-        auto implicitAnimator = RSUIContext ? RSUIContext->GetRSImplicitAnimator() :
+        auto rsUIContext = node->GetRSUIContext();
+        auto implicitAnimator = rsUIContext ? rsUIContext->GetRSImplicitAnimator() :
             RSImplicitAnimatorMap::Instance().GetAnimator(gettid());
         if (implicitAnimator && implicitAnimator->NeedImplicitAnimation()) {
             auto startValue = std::make_shared<RSAnimatableProperty<T>>(RSProperty<T>::stagingValue_);
@@ -430,7 +430,7 @@ public:
             return true;
         }
         auto task = std::make_shared<RSNodeGetShowingPropertyAndCancelAnimation>(node->GetId(), GetRenderProperty());
-        auto rsUIContext = node->GetRSUIContent();
+        auto rsUIContext = node->GetRSUIContext();
         if (rsUIContext != nullptr) {
             auto transaction = rsUIContext->GetRSTransaction();
             if (transaction != nullptr) {
@@ -442,7 +442,7 @@ public:
                 transactionProxy->ExecuteSynchronousTask(task, node->IsRenderServiceNode());
             }
         }
-        RSTransactionProxy::GetInstance()->ExecuteSynchronousTask(task, node->IsRenderServiceNode());
+
         // when task is timeout, the caller need to decide whether to call this function again
         if (!task || task->IsTimeout()) {
             return false;
@@ -498,8 +498,8 @@ public:
             RSProperty<T>::stagingValue_ = endValue->Get();
             return {};
         }
-        auto rsUIContext = node->GetRSUIContent();
-        const auto& implicitAnimator = rsUIContext? rsUIContext->GetRSImplicitAnimator() :
+        auto rsUIContext = node->GetRSUIContext();
+        const auto& implicitAnimator = rsUIContext ? rsUIContext->GetRSImplicitAnimator() :
             RSImplicitAnimatorMap::Instance().GetAnimator(gettid());
         if (!implicitAnimator) {
             RSProperty<T>::stagingValue_ = endValue->Get();

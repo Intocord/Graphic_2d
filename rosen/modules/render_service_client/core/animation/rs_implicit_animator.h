@@ -110,7 +110,7 @@ private:
 
     void ExecuteWithoutAnimation(const std::function<void()>& callback);
 
-    void SetRSUIContext(const std::weak_ptr<RSUIContext>& rsUIContext)
+    void SetRSUIContext(std::weak_ptr<RSUIContext> rsUIContext)
     {
         rsUIContext_ = rsUIContext;
     }

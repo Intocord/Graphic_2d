@@ -36,7 +36,7 @@
 #include "common/rs_obj_abs_geometry.h"
 #include "common/rs_vector4.h"
 #include "modifier/rs_modifier.h"
-#include "modifier/rs_modifier_map.h"
+#include "modifier/rs_modifier_manager_map.h"
 #include "modifier/rs_property.h"
 #include "modifier/rs_property_modifier.h"
 #include "pipeline/rs_node_map.h"
@@ -208,8 +208,8 @@ void RSNode::OpenImplicitAnimation(const std::shared_ptr<RSUIContext> rsUIContex
     const RSAnimationTimingProtocol& timingProtocol, const RSAnimationTimingCurve& timingCurve,
     const std::function<void()>& finishCallback)
 {
-    auto implicitAnimator =
-        rsUIContext ? rsUIContext->GetRSImplicitAnimator() : RSImplicitAnimatorMap::Instance().GetAnimator(gettid());
+    auto implicitAnimator = rsUIContext ? rsUIContext->GetRSImplicitAnimator()
+        : RSImplicitAnimatorMap::Instance().GetAnimator(gettid());
     if (implicitAnimator == nullptr) {
         ROSEN_LOGE("Failed to open implicit animation, implicit animator is null!");
         return;
@@ -234,10 +234,11 @@ std::vector<std::shared_ptr<RSAnimation>> RSNode::CloseImplicitAnimation()
     return implicitAnimator->CloseImplicitAnimation();
 }
 
-std::vector<std::shared_ptr<RSAnimation>> RSNode::CloseImplicitAnimation(const std::shared_ptr<RSUIContext> rsUIContext)
+std::vector<std::shared_ptr<RSAnimation>> RSNode::CloseImplicitAnimation(
+    const std::shared_ptr<RSUIContext> rsUIContext)
 {
-    auto implicitAnimator =
-        rsUIContext ? rsUIContext->GetRSImplicitAnimator() : RSImplicitAnimatorMap::Instance().GetAnimator(gettid());
+    auto implicitAnimator = rsUIContext ? rsUIContext->GetRSImplicitAnimator()
+        : RSImplicitAnimatorMap::Instance().GetAnimator(gettid());
     if (implicitAnimator == nullptr) {
         ROSEN_LOGE("Failed to close implicit animation, implicit animator is null!");
         return {};
@@ -259,8 +260,8 @@ bool RSNode::CloseImplicitCancelAnimation()
 
 std::vector<std::shared_ptr<RSAnimation>> RSNode::CloseImplicitAnimation(const std::shared_ptr<RSUIContext> rsUIContext)
 {
-    auto implicitAnimator =
-        rsUIContext ? rsUIContext->GetRSImplicitAnimator() : RSImplicitAnimatorMap::Instance().GetAnimator(gettid());
+    auto implicitAnimator = rsUIContext ? rsUIContext->GetRSImplicitAnimator()
+        : RSImplicitAnimatorMap::Instance().GetAnimator(gettid());
     if (implicitAnimator == nullptr) {
         ROSEN_LOGE("Failed to close implicit animation, implicit animator is null!");
         return {};
@@ -308,7 +309,7 @@ void RSNode::AddKeyFrame(const std::shared_ptr<RSUIContext> rsUIContext,
         ROSEN_LOGE("Failed to add keyframe, implicit animator is null!");
         return;
     }
- 
+
     implicitAnimator->BeginImplicitKeyFrameAnimation(fraction, timingCurve);
     propertyCallback();
     implicitAnimator->EndImplicitKeyFrameAnimation();
@@ -365,7 +366,7 @@ void RSNode::AddDurationKeyFrame(const std::shared_ptr<RSUIContext> rsUIContext,
         ROSEN_LOGE("Failed to add keyframe, implicit animator is null!");
         return;
     }
- 
+
     implicitAnimator->BeginImplicitDurationKeyFrameAnimation(duration, timingCurve);
     propertyCallback();
     implicitAnimator->EndImplicitDurationKeyFrameAnimation();
@@ -422,7 +423,7 @@ std::vector<std::shared_ptr<RSAnimation>> RSNode::Animate(const std::shared_ptr<
         ROSEN_LOGE("Failed to add curve animation, property callback is null!");
         return {};
     }
- 
+
     auto implicitAnimator = rsUIContext ? rsUIContext->GetRSImplicitAnimator()
                                         : RSImplicitAnimatorMap::Instance().GetAnimator(gettid());
     if (implicitAnimator == nullptr) {
@@ -485,7 +486,7 @@ std::vector<std::shared_ptr<RSAnimation>> RSNode::AnimateWithCurrentOptions(
         propertyCallback();
         return {};
     }
- 
+
     auto implicitAnimator = rsUIContext ? rsUIContext->GetRSImplicitAnimator()
                                         : RSImplicitAnimatorMap::Instance().GetAnimator(gettid());
     if (implicitAnimator == nullptr) {
@@ -531,7 +532,7 @@ std::vector<std::shared_ptr<RSAnimation>> RSNode::AnimateWithCurrentCallback(
         ROSEN_LOGE("Failed to add curve animation, property callback is null!");
         return {};
     }
- 
+
     auto implicitAnimator = rsUIContext ? rsUIContext->GetRSImplicitAnimator()
                                         : RSImplicitAnimatorMap::Instance().GetAnimator(gettid());
     if (implicitAnimator == nullptr) {
@@ -545,7 +546,7 @@ std::vector<std::shared_ptr<RSAnimation>> RSNode::AnimateWithCurrentCallback(
 }
 
 void RSNode::ExecuteWithoutAnimation(
-    const PropertyCallback& callback, std::shared_ptr<RSUIContext> rsUIContext,
+    const PropertyCallback& callback, const std::shared_ptr<RSUIContext> rsUIContext,
     std::shared_ptr<RSImplicitAnimator> implicitAnimator)
 {
     if (callback == nullptr) {
@@ -1316,14 +1317,14 @@ void RSNode::SetRSUIContext(std::shared_ptr<RSUIContext> rsUIContext)
     if ((rsContext != nullptr) && (rsContext == rsUIContext)) {
         return;
     }
- 
+
     RSModifierExtractor rsModifierExtractor(id_, rsUIContext);
     stagingPropertiesExtractor_ = rsModifierExtractor;
     RSShowingPropertiesFreezer showingPropertiesFreezer(id_, rsUIContext);
     showingPropertiesFreezer_ = showingPropertiesFreezer;
     // step1 register node to new nodeMap
     RegisterNodeMap();
- 
+
     // if have old rsContext, should remove nodeId from old nodeMap and travel child
     if (rsContext != nullptr) {
         // step2 remove node from old context
@@ -2555,10 +2556,6 @@ void RSNode::DoFlushModifier()
     if (modifiers_.empty()) {
         return;
     }
-    auto transactionProxy = RSTransactionProxy::GetInstance();
-    if (transactionProxy == nullptr) {
-        return;
-    }
     std::unique_ptr<RSCommand> removeAllModifiersCommand = std::make_unique<RSRemoveAllModifiers>(GetId());
     AddCommand(removeAllModifiersCommand, IsRenderServiceNode(), GetFollowType(), GetId());
     for (const auto& [_, modifier] : modifiers_) {
@@ -2582,8 +2579,8 @@ void RSNode::RemoveModifier(const std::shared_ptr<RSModifier> modifier)
             return;
         }
         auto deleteType = modifier->GetModifierType();
-        bool isExist = false;
         modifiers_.erase(iter);
+        bool isExist = false;
         for (auto [id, value] : modifiers_) {
             if (value && value->GetModifierType() == deleteType) {
                 modifiersTypeMap_.emplace((int16_t)deleteType, value);
@@ -2597,7 +2594,6 @@ void RSNode::RemoveModifier(const std::shared_ptr<RSModifier> modifier)
         modifier->DetachFromNode();
     }
     std::unique_ptr<RSCommand> command = std::make_unique<RSRemoveModifier>(GetId(), modifier->GetPropertyId());
-    auto transactionProxy = RSTransactionProxy::GetInstance();
     AddCommand(command, IsRenderServiceNode(), GetFollowType(), GetId());
     if (NeedForcedSendToRemote()) {
         std::unique_ptr<RSCommand> cmdForRemote =
@@ -2611,7 +2607,7 @@ void RSNode::RemoveModifier(const std::shared_ptr<RSModifier> modifier)
 const std::shared_ptr<RSModifier> RSNode::GetModifier(const PropertyId& propertyId)
 {
     std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
-    CHECK_FALSE_RETURN(CheckMultiThreadAccess(__func__));
+    CHECK_FALSE_RETURN_VALUE(CheckMultiThreadAccess(__func__), nullptr);
     auto iter = modifiers_.find(propertyId);
     if (iter != modifiers_.end()) {
         return iter->second;
@@ -2640,7 +2636,7 @@ bool RSNode::CheckMultiThreadAccess(const std::string& func) const
 {
     if (isSkipCheckInMultiInstance_) {
         return true;
- 
+
     }
     auto rsContext = rsUIContext_.lock();
     // Node toDo
@@ -2674,8 +2670,8 @@ void RSNode::SetSkipCheckInMultiInstance(bool isSkipCheckInMultiInstance)
 std::vector<PropertyId> RSNode::GetModifierIds() const
 {
     std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
-    CHECK_FALSE_RETURN(CheckMultiThreadAccess(__func__));
     std::vector<PropertyId> ids;
+    CHECK_FALSE_RETURN_VALUE(CheckMultiThreadAccess(__func__), ids);
     for (const auto& [id, _] : modifiers_) {
         ids.push_back(id);
     }
@@ -2710,6 +2706,7 @@ void RSNode::ResetExtendModifierDirty()
 
 void RSNode::SetIsCustomTextType(bool isCustomTextType)
 {
+    CHECK_FALSE_RETURN(CheckMultiThreadAccess(__func__));
     isCustomTextType_ = isCustomTextType;
 }
 
@@ -3079,7 +3076,6 @@ void RSNode::AddChild(SharedPtr child, int index)
     }
     child->OnAddChildren();
     child->MarkDirty(NodeDirtyType::APPEARANCE, true);
-
     // construct command using child's GetHierarchyCommandNodeId(), not GetId()
     childId = child->GetHierarchyCommandNodeId();
     std::unique_ptr<RSCommand> command = std::make_unique<RSBaseNodeAddChild>(id_, childId, index);
@@ -3112,7 +3108,6 @@ void RSNode::MoveChild(SharedPtr child, int index)
     } else {
         children_.insert(children_.begin() + index, childId);
     }
-
     // construct command using child's GetHierarchyCommandNodeId(), not GetId()
     childId = child->GetHierarchyCommandNodeId();
     std::unique_ptr<RSCommand> command = std::make_unique<RSBaseNodeMoveChild>(id_, childId, index);
@@ -3203,11 +3198,6 @@ void RSNode::RemoveCrossParentChild(SharedPtr child, NodeId newParentId)
     child->OnRemoveChildren();
     child->SetParent(newParentId);
     child->MarkDirty(NodeDirtyType::APPEARANCE, true);
-
-    auto transactionProxy = RSTransactionProxy::GetInstance();
-    if (transactionProxy == nullptr) {
-        return;
-    }
     // construct command using child's GetHierarchyCommandNodeId(), not GetId()
     childId = child->GetHierarchyCommandNodeId();
     std::unique_ptr<RSCommand> command = std::make_unique<RSBaseNodeRemoveCrossParentChild>(id_, childId, newParentId);

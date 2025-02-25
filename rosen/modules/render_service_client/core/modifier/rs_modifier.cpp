@@ -43,14 +43,12 @@ void RSModifier::SetDirty(const bool isDirty, const std::shared_ptr<RSModifierMa
         return;
     }
     isDirty_ = isDirty;
-    auto modifierManager = RSModifierManagerMap::Instance()->GetModifierManager(gettid());
+
     if (modifierManager == nullptr) {
         ROSEN_LOGE("multi-instance, Modifier manager is null while mark modifier dirty Id: %{public}" PRIu64 "!",
             GetPropertyId());
         return;
     }
-
-    modifierManager->AddModifier(shared_from_this());
 }
 
 void RSModifier::ResetRSNodeExtendModifierDirty()
