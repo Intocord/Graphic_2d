@@ -110,11 +110,6 @@ public:
     std::shared_ptr<DataRef> Serialize() const;
     static Region Deserialize(std::shared_ptr<DataRef> data);
 
-private:
-    static constexpr size_t REGIONIMPL_MAXSIZE = 24;
-    static constexpr size_t REGIONIMPL_MAXALIGN = 8;
-    alignas(REGIONIMPL_MAXALIGN) uint8_t mRegionImplStorage[REGIONIMPL_MAXSIZE];
-
 };
 
 #endif // PAINTER_INCLUDE_PAINTER_GEOMETRY_REGION_H
