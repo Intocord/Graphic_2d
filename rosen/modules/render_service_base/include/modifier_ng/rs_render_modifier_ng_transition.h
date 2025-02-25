@@ -17,6 +17,7 @@
 #define RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_BACKGROUND_H
 
 #include "modifier_ng/rs_render_modifier_ng.h"
+#include "property/rs_properties.h"
 
 namespace OHOS::Rosen::ModifierNG {
 

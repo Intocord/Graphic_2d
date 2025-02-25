@@ -132,12 +132,30 @@ protected:
 
     using LegacyPropertyApplier = std::function<void(RSProperties& context, RSRenderPropertyBase&)>;
     using LegacyPropertyApplierMap = std::unordered_map<ModifierNG::RSPropertyType, LegacyPropertyApplier>;
+
     template<typename T, auto Setter>
     static void PropertyApplyHelper(RSProperties& properties, RSRenderPropertyBase& property)
     {
         const auto& value = static_cast<RSRenderProperty<T>&>(property).GetRef();
         (properties.*Setter)(value);
     }
+    template<typename T, auto Setter, auto Getter>
+    static void PropertyApplyHelperAdd(RSProperties& properties, RSRenderPropertyBase& property)
+    {
+        const auto& orig = (properties.*Getter)();
+        const auto& value = static_cast<RSRenderProperty<T>&>(property).GetRef();
+        const auto newValue = Add(orig, value);
+        (properties.*Setter)(newValue);
+    }
+    template<typename T, auto Setter, auto Getter>
+    static void PropertyApplyHelperMultiply(RSProperties& properties, RSRenderPropertyBase& property)
+    {
+        const auto& orig = (properties.*Getter)();
+        const auto& value = static_cast<RSRenderProperty<T>&>(property).GetRef();
+        const auto newValue = Multiply(orig, value);
+        (properties.*Setter)(newValue);
+    }
+
     static const LegacyPropertyApplierMap emptyLegacyPropertyApplierMap_;
     virtual const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const { return emptyLegacyPropertyApplierMap_; };
 
@@ -145,6 +163,27 @@ protected:
 
 private:
     static std::array<Constructor, static_cast<uint8_t>(ModifierNG::RSModifierType::MAX)> ConstructorLUT_; // <ModifierNG::RSModifierType::MAX> ConstructorLUT_;
+    template<typename T>
+    static T Add(const T& a, const T& b)
+    {
+        return a + b;
+    }
+    template<typename T>
+    static T Add(const std::optional<T>& a, const T& b)
+    {
+        return a.has_value() ? *a + b : b;
+    }
+
+    template<typename T>
+    static T Multiply(const T& a, const T& b)
+    {
+        return a * b;
+    }
+    template<typename T>
+    static T Multiply(const std::optional<T>& a, const T& b)
+    {
+        return a.has_value() ? *a * b : b;
+    }
     friend class RSModifier;
     friend class RSRenderNode;
 };
@@ -182,6 +221,8 @@ public:
 private:
     // void onApply(RSModifierContext& context) override;
 };
+
+
 } // namespace ModifierNG
 } // namespace OHOS::Rosen
 #endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_H
