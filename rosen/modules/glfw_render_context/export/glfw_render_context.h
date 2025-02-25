@@ -55,7 +55,7 @@ public:
     std::string GetClipboardData();
     void SetClipboardData(const std::string &data);
 
-    /* gl operation */
+    /* gl operation test */
     void MakeCurrent();
     void SwapBuffers();
 
