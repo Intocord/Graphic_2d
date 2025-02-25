@@ -384,11 +384,13 @@ std::tuple<std::string, pid_t, int32_t> HgmMultiAppStrategy::AnalyzePkgParam(con
 
 void HgmMultiAppStrategy::HiviewDFXSendNodeNamesFunc(const std::string& hiviewDFXSendNodeNames)
 {
-    HgmTaskHandleThread::Instance().PostTask([this, hiviewDFXSendNodeNames] () {
-        HiSysEventWrite(OHOS::HiviewDFX::HiSysEvent::Domain::GRAPHIC, "HGM_VOTER_INFO",
-            OHOS::HiviewDFX::HiSysEvent::EventType::STATISTIC, "MSG", hiviewDFXSendNodeNames);
-        HGM_LOGD("HiviewDFXSendNodeNames :%{public}s", hiviewDFXSendNodeNames.c_str());
-    });
+    if (!hiviewDFXSendNodeNames.empty()) {
+        HgmTaskHandleThread::Instance().PostTask([this, hiviewDFXSendNodeNames] () {
+            HiSysEventWrite(OHOS::HiviewDFX::HiSysEvent::Domain::GRAPHIC, "HGM_VOTER_INFO",
+                OHOS::HiviewDFX::HiSysEvent::EventType::STATISTIC, "MSG", hiviewDFXSendNodeNames);
+            HGM_LOGD("HiviewDFXSendNodeNames :%{public}s", hiviewDFXSendNodeNames.c_str());
+        });
+    }
 }
 
 std::string HgmMultiAppStrategy::BuildHiviewDFXSendNodeNames() const
