@@ -433,22 +433,20 @@ std::string HgmMultiAppStrategy::RecordUIFwkDirtyNodeName(pid_t pid, const std::
     auto it = foregroundPidAppMap_.find(pid);
     if (it != foregroundPidAppMap_.end()) {
         const std::string& appName = foregroundPidAppMap_[pid].second;
-        if (!appName.empty()) {
-            std::string appKey = appName.substr(0, APP_NAME_LENGTH);
-            std::string nodeValue = uiFwkDirtyNodeName.substr(0, NODE_NAME_LENGTH);
-            for (auto& [key, valueSet] : recordMap_) {
-                if (key == appKey) {
-                    valueSet.emplace(nodeValue);
-                    break;
-                }
+        std::string appKey = appName.substr(0, APP_NAME_LENGTH);
+        std::string nodeValue = uiFwkDirtyNodeName.substr(0, NODE_NAME_LENGTH);
+        for (auto& [key, valueSet] : recordMap_) {
+            if (key == appKey) {
+                valueSet.emplace(nodeValue);
+                break;
             }
-            recordMap_.try_emplace(appKey, std::unordered_set<std::string>{nodeValue});
-            if (recordMap_.size() >= RECORD_MAP_SIZE || recordMap_[appKey].size() >= SET_SIZE) {
-                std::string result = BuildHiviewDFXSendNodeNames();
-                recordMap_.clear();
-                HiviewDFXSendNodeNamesFunc(result);
-                return result;
-            }
+        }
+        recordMap_.try_emplace(appKey, std::unordered_set<std::string>{nodeValue});
+        if (recordMap_.size() >= RECORD_MAP_SIZE || recordMap_[appKey].size() >= SET_SIZE) {
+            std::string result = BuildHiviewDFXSendNodeNames();
+            recordMap_.clear();
+            HiviewDFXSendNodeNamesFunc(result);
+            return result;
         }
     }
     return "";
