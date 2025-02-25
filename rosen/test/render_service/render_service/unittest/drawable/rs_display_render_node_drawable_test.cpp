@@ -832,6 +832,22 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, DrawExpandScreenTest, TestSize.Level1)
 }
 
 /**
+ * @tc.name: GetAlignedRegion001
+ * @tc.desc: Test GetAlignedRegion
+ * @tc.type: FUNC
+ * @tc.require: #IBO3HR
+ */
+HWTEST_F(RSDisplayRenderNodeDrawableTest, GetAlignedRegion001, TestSize.Level1)
+{
+    displayDrawable_->syncDirtyManager_ = std::make_shared<RSDirtyRegionManager>(false);
+    ASSERT_NE(displayDrawable_->syncDirtyManager_, nullptr);
+    auto dirtyManager = displayDrawable_->GetSyncDirtyManager();
+    ASSERT_NE(dirtyManager, nullptr);
+    Occlusion::Region allDirtyRegion{ Occlusion::Rect{ dirtyManager->GetDirtyRegion() } };
+    allDirtyRegion.GetAlignedRegion(128);
+}
+
+/**
  * @tc.name: WiredScreenProjection
  * @tc.desc: Test WiredScreenProjection
  * @tc.type: FUNC

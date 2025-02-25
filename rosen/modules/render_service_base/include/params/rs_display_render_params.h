@@ -62,6 +62,17 @@ public:
     {
         return mirrorSourceId_;
     }
+
+    bool IsDirtyAlignEnabled() const
+    {
+        return isDirtyAlignEnabled_;
+    }
+
+    void SetDirtyAlignEnabled(bool isDirtyAlignEnabled)
+    {
+        isDirtyAlignEnabled_ = isDirtyAlignEnabled;
+    }
+
     RSDisplayRenderNode::CompositeType GetCompositeType() const
     {
         return compositeType_;
@@ -185,6 +196,7 @@ private:
     bool isSecurityExemption_ = false;
     bool hasSecLayerInVisibleRect_ = false;
     bool hasSecLayerInVisibleRectChanged_ = false;
+    bool isDirtyAlignEnabled_ = false;
     std::weak_ptr<RSDisplayRenderNode> mirrorSource_;
     std::shared_ptr<DrawableV2::RSRenderNodeDrawableAdapter> mirrorSourceDrawable_ = nullptr;
     NodeId mirrorSourceId_ = INVALID_NODEID;
