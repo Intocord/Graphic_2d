@@ -426,13 +426,11 @@ std::string HgmMultiAppStrategy::RecordUIFwkDirtyNodeName(pid_t pid, const std::
             if (recordMap_.size() >= RECORD_MAP_SIZE || recordMap_[appKey].size() >= SET_SIZE) {
                 std::string result = BuildHiviewDFXSendNodeNames();
                 recordMap_.clear();
-                if (!result.empty()) {
-                    HgmTaskHandleThread::Instance().PostTask([this, hiviewDFXSendNodeNames] () {
-                        HiSysEventWrite(OHOS::HiviewDFX::HiSysEvent::Domain::GRAPHIC, "HGM_VOTER_INFO",
-                            OHOS::HiviewDFX::HiSysEvent::EventType::STATISTIC, "MSG", hiviewDFXSendNodeNames);
-                        HGM_LOGD("HiviewDFXSendNodeNames :%{public}s", hiviewDFXSendNodeNames.c_str());
-                    });
-                }
+                HgmTaskHandleThread::Instance().PostTask([this, result] () {
+                    HiSysEventWrite(OHOS::HiviewDFX::HiSysEvent::Domain::GRAPHIC, "HGM_VOTER_INFO",
+                        OHOS::HiviewDFX::HiSysEvent::EventType::STATISTIC, "MSG", result);
+                    HGM_LOGD("HiviewDFXSendNodeNames :%{public}s", result.c_str());
+                });
                 return result;
             }
         }
