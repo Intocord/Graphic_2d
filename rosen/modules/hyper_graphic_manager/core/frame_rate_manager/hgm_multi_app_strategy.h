@@ -102,6 +102,7 @@ private:
         PolicyConfigData::StrategyConfig& strategy, const std::string& pkgName, bool forceUpdate = false);
     void OnStrategyChange();
     std::string BuildHiviewDFXSendNodeNames() const;
+    void HiviewDFXSendNodeNamesFunc(const std::string& hiviewDFXSendNodeNames);
     void HandleAppBufferStrategy(const std::string& configName, const std::string& configValue,
         PolicyConfigData::StrategyConfig& appStrategyConfig);
 

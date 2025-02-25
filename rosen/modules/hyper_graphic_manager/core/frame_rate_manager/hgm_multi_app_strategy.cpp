@@ -382,6 +382,15 @@ std::tuple<std::string, pid_t, int32_t> HgmMultiAppStrategy::AnalyzePkgParam(con
     return { pkgName, pid, appType };
 }
 
+void HgmMultiAppStrategy::HiviewDFXSendNodeNamesFunc(const std::string& hiviewDFXSendNodeNames)
+{
+    HgmTaskHandleThread::Instance().PostTask([this, hiviewDFXSendNodeNames] () {
+        HiSysEventWrite(OHOS::HiviewDFX::HiSysEvent::Domain::GRAPHIC, "HGM_VOTER_INFO",
+            OHOS::HiviewDFX::HiSysEvent::EventType::STATISTIC, "MSG", hiviewDFXSendNodeNames);
+        HGM_LOGD("HiviewDFXSendNodeNames :%{public}s", hiviewDFXSendNodeNames.c_str());
+    });
+}
+
 std::string HgmMultiAppStrategy::BuildHiviewDFXSendNodeNames() const
 {
     size_t bufferSize = 0;
@@ -395,12 +404,20 @@ std::string HgmMultiAppStrategy::BuildHiviewDFXSendNodeNames() const
     }
 
     size_t offset = 0;
+    int32_t result = 0;
     std::vector<char> buffer(bufferSize + symbolSize);
     for (const auto& [key, valueSet] : recordMap_) {
-        offset += sprintf_s(buffer.data() + offset, bufferSize - offset, "%s:", key.c_str());
-
+        result = sprintf_s(buffer.data() + offset, bufferSize - offset, "%s:", key.c_str());
+        if (result == -1) {
+            return "";
+        }
+        offset += result;
         for (const auto& value : valueSet) {
-            offset += sprintf_s(buffer.data() + offset, bufferSize - offset, "%s,", value.c_str());
+            result = sprintf_s(buffer.data() + offset, bufferSize - offset, "%s,", value.c_str());
+            if (result == -1) {
+                return "";
+            }
+            offset += result;
         }
         if (!valueSet.empty()) {
             buffer[offset - symbolSize] = ';';
@@ -427,11 +444,7 @@ std::string HgmMultiAppStrategy::RecordUIFwkDirtyNodeName(pid_t pid, const std::
             if (recordMap_.size() >= RECORD_MAP_SIZE || recordMap_[appKey].size() >= SET_SIZE) {
                 std::string result = BuildHiviewDFXSendNodeNames();
                 recordMap_.clear();
-                HgmTaskHandleThread::Instance().PostTask([this, result] () {
-                    HiSysEventWrite(OHOS::HiviewDFX::HiSysEvent::Domain::GRAPHIC, "HGM_VOTER_INFO",
-                        OHOS::HiviewDFX::HiSysEvent::EventType::STATISTIC, "MSG", result);
-                    HGM_LOGD("HiviewDFXSendNodeNames :%{public}s", result.c_str());
-                });
+                HiviewDFXSendNodeNamesFunc(result);
                 return result;
             }
         }
