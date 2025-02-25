@@ -23,6 +23,7 @@
 
 #include "screen_manager/screen_types.h"
 #include "animation/rs_frame_rate_range.h"
+constexpr int32_t SWITCH_SCREEN_SCENE = 1;
 
 namespace OHOS::Rosen {
 
