@@ -485,7 +485,7 @@ int32_t RSScreen::SetPowerStatus(uint32_t powerStatus)
         return StatusCode::HDI_ERROR;
     }
     if (IsVirtual()) {
-        RS_LOGW("[UL_POWER]RSScreen %{public}s: virtual screen not support SetPowerStatus.", __func__);
+        RS_LOGW("[UL_POWER] %{public}s: virtual screen not support SetPowerStatus.", __func__);
         return StatusCode::HDI_ERROR;
     }
 
