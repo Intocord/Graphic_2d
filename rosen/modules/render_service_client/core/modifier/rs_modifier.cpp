@@ -32,7 +32,7 @@ void RSModifier::AttachProperty(const std::shared_ptr<RSPropertyBase>& property)
     }
 }
 
-void RSModifier::SetDirty(const bool isDirty)
+void RSModifier::SetDirty(const bool isDirty, const std::shared_ptr<RSModifierManager>& modifierManager)
 {
     if (!isDirty) {
         isDirty_ = isDirty;
@@ -45,7 +45,8 @@ void RSModifier::SetDirty(const bool isDirty)
     isDirty_ = isDirty;
     auto modifierManager = RSModifierManagerMap::Instance()->GetModifierManager(gettid());
     if (modifierManager == nullptr) {
-        ROSEN_LOGE("Modifier manager is null while mark modifier dirty Id: %{public}" PRIu64 "!", GetPropertyId());
+        ROSEN_LOGE("multi-instance, Modifier manager is null while mark modifier dirty Id: %{public}" PRIu64 "!",
+            GetPropertyId());
         return;
     }
 

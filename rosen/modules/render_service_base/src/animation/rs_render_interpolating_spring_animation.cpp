@@ -198,7 +198,7 @@ void RSRenderInterpolatingSpringAnimation::CallLogicallyFinishCallback() const
     AnimationId animationId = GetAnimationId();
 
     std::unique_ptr<RSCommand> command =
-        std::make_unique<RSAnimationCallback>(targetId, animationId, LOGICALLY_FINISHED);
+        std::make_unique<RSAnimationCallback>(targetId, animationId, token, LOGICALLY_FINISHED);
     RSMessageProcessor::Instance().AddUIMessage(ExtractPid(animationId), std::move(command));
 }
 } // namespace Rosen

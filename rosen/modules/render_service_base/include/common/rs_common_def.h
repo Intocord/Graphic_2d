@@ -450,6 +450,12 @@ inline constexpr pid_t ExtractPid(uint64_t id)
     return static_cast<pid_t>(id >> 32);
 }
 
+inline constexpr pid_t ExtractTid(uint64_t token)
+{
+    // extract low 32 bits of token as tid
+    return static_cast<pid_t>(token >> 32);
+}
+
 template<class Container, class Predicate>
 inline typename Container::size_type EraseIf(Container& container, Predicate pred)
 {
