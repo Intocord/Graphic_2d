@@ -22,6 +22,7 @@
 #include "hgm_config_callback_manager.h"
 #include "hgm_core.h"
 #include "hgm_frame_rate_manager.h"
+#include "hisysevent.h"
 #include "rs_trace.h"
 #include "xml_parser.h"
 
