@@ -386,6 +386,11 @@ public:
         return shouldPaint_;
     }
 
+    inline RectI GetInnerAbsDrawRect() const noexcept
+    {
+        return innerAbsDrawRect_;
+    }
+
     // dirty rect of current frame after update dirty, last frame before update
     RectI GetOldDirty() const;
     // dirty rect in display of current frame after update dirty, last frame before update
@@ -921,6 +926,7 @@ protected:
     bool NeedRoutedBasedOnUIExtension(SharedPtr child);
 
     void UpdateDrawableVecV2();
+    void ClearDrawableVec2();
 
     inline void DrawPropertyDrawable(RSPropertyDrawableSlot slot, RSPaintFilterCanvas& canvas)
     {
@@ -994,6 +1000,7 @@ private:
     // Test pipeline
     bool addedToPendingSyncList_ = false;
     bool drawCmdListNeedSync_ = false;
+    bool drawableVecNeedClear_ = false;
     bool unobscuredUECChildrenNeedSync_ = false;
     // accumulate all children's region rect for dirty merging when any child has been removed
     bool hasRemovedChild_ = false;
@@ -1115,7 +1122,10 @@ private:
     RectI localDistortionEffectRect_;
     // map parentMatrix
     RectI absDrawRect_;
+    RectF absDrawRectF_;
     RectI oldAbsDrawRect_;
+    // round in by absDrawRectF_ or selfDrawingNodeAbsDirtyRectF_, and apply the clip of parent component
+    RectI innerAbsDrawRect_;
     RectI oldDirty_;
     RectI oldDirtyInSurface_;
     RectI childrenRect_;
@@ -1129,6 +1139,7 @@ private:
     Vector4f globalCornerRadius_{ 0.f, 0.f, 0.f, 0.f };
     RectF selfDrawingNodeDirtyRect_;
     RectI selfDrawingNodeAbsDirtyRect_;
+    RectF selfDrawingNodeAbsDirtyRectF_;
     // used in old pipline
     RectI oldRectFromRenderProperties_;
     // for blur cache

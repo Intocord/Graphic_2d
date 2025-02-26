@@ -33,6 +33,8 @@
 #include "hwc_param.h"
 #include "multiscreen_param_parse.h"
 #include "multiscreen_param.h"
+#include "opinc_param_parse.h"
+#include "opinc_param.h"
 #include "uifirst_param_parse.h"
 #include "uifirst_param.h"
 
@@ -52,6 +54,8 @@ const std::vector<ModuleConfig> FEATURE_MODULES = {
         [] {return std::make_unique<HFBCParam>(); }},
     {FEATURE_CONFIGS[MULTISCREEN], [] {return std::make_unique<MultiScreenParamParse>(); },
         [] {return std::make_unique<MultiScreenParam>(); }},
+    {FEATURE_CONFIGS[OPInc], [] {return std::make_unique<OPIncParamParse>(); },
+        [] {return std::make_unique<OPIncParam>(); }},
     {FEATURE_CONFIGS[UIFirst], [] {return std::make_unique<UIFirstParamParse>(); },
         [] {return std::make_unique<UIFirstParam>(); }},
 };

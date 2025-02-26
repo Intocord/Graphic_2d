@@ -29,6 +29,7 @@ const std::vector<std::string> FEATURE_CONFIGS = {
     "HwcConfig",
     "HfbcConfig",
     "MultiScreenConfig",
+    "OPIncConfig",
     "UIFirstConfig"
 };
 
@@ -38,6 +39,7 @@ enum FeatureModule {
     HWC,
     HFBC,
     MULTISCREEN,
+    OPInc,
     UIFirst,
 };
 
