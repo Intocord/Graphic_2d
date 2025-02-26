@@ -447,6 +447,9 @@ std::string HgmMultiAppStrategy::RecordUIFwkDirtyNodeName(pid_t pid, const std::
             recordMap_.clear();
             HiviewDFXSendNodeNamesFunc(result);
             return result;
+        } else {
+            std::string result = BuildHiviewDFXSendNodeNames();
+            HGM_LOGD("HiviewDFXSendNodeNames :%{public}s", result.c_str());
         }
     }
     return "";
