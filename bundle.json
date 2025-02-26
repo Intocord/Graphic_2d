@@ -116,10 +116,7 @@
         ],
         "third_party": [
           "skia",
-		  "vk-gl-cts",
-		  "glslang",
-		  "spirv-tools",
-		  "spirv-headers"
+		  "vk-gl-cts"
         ]
       },
       "build": {
