@@ -224,7 +224,7 @@ bool RSPropertiesPainter::GetScalingModeMatrix(ScalingMode scalingMode, RectF bo
                 return false;
             }
             float scale = std::max(bounds.width_ / bufferWidth, bounds.height_ / bufferHeight);
-            if (ROSEN_EQ(scale, 0.f)) {
+            if (ROSEN_NE(scale, 0.f)) {
                 scalingModeMatrix.PreScale(scale, scale);
             }
             scalingModeMatrix.PreTranslate((bounds.width_ / scale - bufferWidth) / PARAM_DOUBLE,
@@ -236,7 +236,7 @@ bool RSPropertiesPainter::GetScalingModeMatrix(ScalingMode scalingMode, RectF bo
                 return false;
             }
             float scale = std::min(bounds.width_ / bufferWidth, bounds.height_ / bufferHeight);
-            if (ROSEN_EQ(scale, 0.f)) {
+            if (ROSEN_NE(scale, 0.f)) {
                 scalingModeMatrix.PreScale(scale, scale);
             }
             scalingModeMatrix.PreTranslate((bounds.width_ / scale - bufferWidth) / PARAM_DOUBLE,
