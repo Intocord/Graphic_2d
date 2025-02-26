@@ -195,7 +195,7 @@ HWTEST_F(RSUniRenderUtilDirtyRegionExtTest, SetAllSurfaceDrawableGlobalDirtyRegi
     param->isAppWindow_ = false;
     drawable->renderParams_ = std::move(param);
     allSurfaceDrawables.push_back(drawable);
-    RSUniRenderUtil::SetAllSurfaceDrawableGlobalDityRegion(allSurfaceDrawables, globalDirtyRegion);
+    RSUniRenderUtil::SetAllSurfaceDrawableGlobalDirtyRegion(allSurfaceDrawables, globalDirtyRegion);
     ASSERT_NE(drawable->renderParams_, nullptr);
 }
 
@@ -219,7 +219,7 @@ HWTEST_F(RSUniRenderUtilDirtyRegionExtTest, SetAllSurfaceDrawableGlobalDirtyRegi
     drawable->renderParams_ = std::move(param);
     allSurfaceDrawables.push_back(nullptr);
     allSurfaceDrawables.push_back(drawable);
-    RSUniRenderUtil::SetAllSurfaceDrawableGlobalDityRegion(allSurfaceDrawables, globalDirtyRegion);
+    RSUniRenderUtil::SetAllSurfaceDrawableGlobalDirtyRegion(allSurfaceDrawables, globalDirtyRegion);
     ASSERT_NE(drawable->renderParams_, nullptr);
 }
 
@@ -237,7 +237,7 @@ HWTEST_F(RSUniRenderUtilDirtyRegionExtTest, SetAllSurfaceDrawableGlobalDirtyRegi
     auto node = std::make_shared<RSSurfaceRenderNode>(nodeId);
     auto drawable = std::make_shared<DrawableV2::RSSurfaceRenderNodeDrawable>(node);
     allSurfaceDrawables.push_back(drawable);
-    RSUniRenderUtil::SetAllSurfaceDrawableGlobalDityRegion(allSurfaceDrawables, globalDirtyRegion);
+    RSUniRenderUtil::SetAllSurfaceDrawableGlobalDirtyRegion(allSurfaceDrawables, globalDirtyRegion);
     ASSERT_EQ(drawable->renderParams_, nullptr);
 }
 
