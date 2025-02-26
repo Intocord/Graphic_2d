@@ -1631,6 +1631,11 @@ void RSNode::SetForegroundEffectRadius(const float blurRadius)
         RSModifierType::FOREGROUND_EFFECT_RADIUS, blurRadius);
 }
 
+void SetForegroundEffectDisableSystemAdaptation(const bool disableSystemAdaptation)
+{
+    return;
+}
+
 void RSNode::SetBackgroundFilter(const std::shared_ptr<RSFilter>& backgroundFilter)
 {
     if (backgroundFilter == nullptr) {
