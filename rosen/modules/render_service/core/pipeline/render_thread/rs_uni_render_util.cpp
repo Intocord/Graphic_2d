@@ -1951,7 +1951,7 @@ bool RSUniRenderUtil::IsHwcEnabledByScalingMode(RSSurfaceRenderNode& node, const
 {
     // We temporarily disabled HWC when scalingMode is freeze or no_scale_crop
     if (scalingMode == ScalingMode::SCALING_MODE_FREEZE || scalingMode == ScalingMode::SCALING_MODE_NO_SCALE_CROP) {
-        RS_OPTIONAL_TRACE_FMT("hwc debug: name:%s id:%" PRIu64 "disabled by scalingMode[%d]",
+        RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 "disabled by scalingMode[%d]",
             node.GetName().c_str(), node.GetId(), static_cast<int>(scalingMode));
         node.SetHardwareForcedDisabledState(true);
         return false;
@@ -1959,7 +1959,7 @@ bool RSUniRenderUtil::IsHwcEnabledByScalingMode(RSSurfaceRenderNode& node, const
     return true;
 }
 
-void RSUniRenderUtil::DealWithScalingMode(RSSurfaceRenderNode& node, const Drawing::Rect& totalMatrix)
+void RSUniRenderUtil::DealWithScalingMode(RSSurfaceRenderNode& node, const Drawing::Matrix& totalMatrix)
 {
     auto surfaceHandler = node.GetRSSurfaceHandler();
     if (!surfaceHandler) {
@@ -1995,16 +1995,16 @@ void RSUniRenderUtil::DealWithScalingMode(RSSurfaceRenderNode& node, const Drawi
         RectF {0.f, 0.f, boundsWidth, boundsHeight}, bufferWidth, bufferHeight, rawScalingModeMatrix);
     Drawing::Rect rawSrcRect;
     rawScalingModeMatrix.MapRect(rawSrcRect, Drawing::Rect(0.f, 0.f, bufferWidth, bufferHeight));
-    constexpr float xScale = ROSEN_EQ(boundsWidth, 0.f) ? 1.0f : rawSrcRect.GetWidth() / boundsWidth;
-    constexpr float yScale = ROSEN_EQ(boundsHeight, 0.f) ? 1.0f : rawSrcRect.GetHeight() / boundsHeight;
+    float xScale = ROSEN_EQ(boundsWidth, 0.f) ? 1.0f : rawSrcRect.GetWidth() / boundsWidth;
+    float yScale = ROSEN_EQ(boundsHeight, 0.f) ? 1.0f : rawSrcRect.GetHeight() / boundsHeight;
     Drawing::Matrix scalingModeMatrix;
     scalingModeMatrix.PostScale(xScale, yScale);
     Drawing::Rect tempSrcRect;
     scalingModeMatrix.MapRect(tempSrcRect, Drawing::Rect(0.f, 0.f, bufferWidth, bufferHeight));
-    constexpr float xTranslate = (bufferWidth - tempSrcRect.GetWidth()) / 2.0f;
-    constexpr float yTranslate = (bufferHeight - tempSrcRect.GetHeight()) / 2.0f;
+    float xTranslate = (bufferWidth - tempSrcRect.GetWidth()) / 2.0f;
+    float yTranslate = (bufferHeight - tempSrcRect.GetHeight()) / 2.0f;
     scalingModeMatrix.PostTranslate(xTranslate, yTranslate);
-    UpdateHwcNodeByScalingMode(node, totalMatrix, gravityMatrix, scalingModeMatrix);
+    RSUniRenderUtil::UpdateHwcNodeByScalingMode(node, totalMatrix, gravityMatrix, scalingModeMatrix);
 }
 
 void RSUniRenderUtil::UpdateHwcNodeByScalingMode(RSSurfaceRenderNode& node, const Drawing::Matrix& totalMatrix,

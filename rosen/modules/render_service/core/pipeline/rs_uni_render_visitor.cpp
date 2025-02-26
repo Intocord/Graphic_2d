@@ -1923,7 +1923,7 @@ void RSUniRenderVisitor::UpdateHwcNodeByTransform(RSSurfaceRenderNode& node, con
     node.SetInFixedRotation(displayNodeRotationChanged_ || isScreenRotationAnimating_);
     const uint32_t apiCompatibleVersion = node.GetApiCompatibleVersion();
     if (apiCompatibleVersion != INVALID_API_COMPATIBLE_VERSION && apiCompatibleVersion <= API15) {
-        RSUniRenderUtil::DealWithNodeGravityOldVersion(node, screenInfo_) :
+        RSUniRenderUtil::DealWithNodeGravityOldVersion(node, screenInfo_);
         RSUniRenderUtil::DealWithScalingModeOldVersion(node, screenInfo_);
     } else {
         RSUniRenderUtil::DealWithNodeGravity(node, totalMatrix);
