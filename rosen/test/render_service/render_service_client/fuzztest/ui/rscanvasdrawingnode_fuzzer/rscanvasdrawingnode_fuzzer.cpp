@@ -24,7 +24,7 @@
 #include "common/rs_obj_geometry.h"
 #include "pipeline/rs_canvas_drawing_render_node.h"
 #include "pipeline/rs_node_map.h"
-#include "pipeline/rs_render_thread.h"
+#include "render_thread/rs_render_thread.h"
 #include "platform/common/rs_log.h"
 #include "transaction/rs_render_service_client.h"
 #include "transaction/rs_transaction_proxy.h"

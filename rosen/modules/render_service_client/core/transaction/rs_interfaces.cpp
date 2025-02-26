@@ -18,8 +18,8 @@
 #include "rs_interfaces.h"
 #include "rs_trace.h"
 
+#include "feature/ui_capture/rs_divided_ui_capture.h"
 #include "platform/common/rs_system_properties.h"
-#include "pipeline/rs_divided_ui_capture.h"
 #include "pipeline/rs_render_node.h"
 #include "pipeline/rs_surface_buffer_callback_manager.h"
 #include "offscreen_render/rs_offscreen_render_thread.h"

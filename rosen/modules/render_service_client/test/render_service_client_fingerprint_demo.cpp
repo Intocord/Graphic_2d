@@ -17,7 +17,7 @@
 #include <iostream>
 
 #include "dm/display_manager.h"
-#include "pipeline/rs_render_thread.h"
+#include "render_thread/rs_render_thread.h"
 #include "ui/rs_surface_extractor.h"
 
 using namespace OHOS;

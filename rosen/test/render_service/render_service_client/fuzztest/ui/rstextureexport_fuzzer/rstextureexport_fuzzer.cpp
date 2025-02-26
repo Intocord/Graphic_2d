@@ -19,9 +19,8 @@
 #include <cstdint>
 #include <securec.h>
 
+#include "feature/same_layer_render/rs_texture_export.h"
 #include "ui/rs_root_node.h"
-#include "ui/rs_texture_export.h"
-
 namespace OHOS {
 namespace Rosen {
 namespace {

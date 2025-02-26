@@ -16,7 +16,7 @@
 #include "limit_number.h"
 
 #include "pipeline/rs_canvas_render_node.h"
-#include "pipeline/rs_render_thread.h"
+#include "render_thread/rs_render_thread.h"
 #include "transaction/rs_render_service_client.h"
 #include "transaction/rs_transaction_data.h"
 #include "rs_frame_report.h"

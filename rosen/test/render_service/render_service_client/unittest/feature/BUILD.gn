@@ -52,6 +52,8 @@ ohos_unittest("RSRenderServiceClientFeatureTest") {
     "hyper_graphic_manager/rs_frame_rate_linker_test.cpp",
     "hyper_graphic_manager/rs_frame_rate_policy_test.cpp",
     "hyper_graphic_manager/rs_ui_display_soloist_test.cpp",
+    "same_layer_render/rs_texture_export_test.cpp",
+    "ui_capture/rs_divided_ui_capture_test.cpp",
   ]
 
   include_dirs = [ "/graphic_2d/rosen/test/include" ]

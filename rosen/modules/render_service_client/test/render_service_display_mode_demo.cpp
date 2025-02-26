@@ -22,7 +22,7 @@
 #include "common/rs_common_def.h"
 
 #include "pipeline/rs_render_result.h"
-#include "pipeline/rs_render_thread.h"
+#include "render_thread/rs_render_thread.h"
 #include "transaction/rs_interfaces.h"
 #include "ui/rs_canvas_node.h"
 #include "ui/rs_surface_extractor.h"

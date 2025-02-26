@@ -13,7 +13,7 @@
  * limitations under the License.
  */
 
-#include "ui/rs_ui_director.h"
+#include "rs_ui_director.h"
 
 #include "rs_trace.h"
 #include "sandbox_utils.h"
@@ -25,8 +25,8 @@
 #include "modifier/rs_modifier_manager.h"
 #include "modifier/rs_modifier_manager_map.h"
 #include "pipeline/rs_node_map.h"
-#include "pipeline/rs_render_thread.h"
 #include "platform/common/rs_log.h"
+#include "render_thread/rs_render_thread.h"
 #include "rs_frame_report.h"
 #include "transaction/rs_application_agent_impl.h"
 #include "transaction/rs_interfaces.h"

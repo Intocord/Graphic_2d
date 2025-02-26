@@ -13,8 +13,8 @@
  * limitations under the License.
  */
 
+#include "feature/same_layer_render/rs_texture_export.h"
 #include "gtest/gtest.h"
-#include "ui/rs_texture_export.h"
 #include "limit_number.h"
 #include "ui/rs_root_node.h"
 
