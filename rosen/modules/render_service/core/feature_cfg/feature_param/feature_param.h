@@ -29,7 +29,8 @@ const std::vector<std::string> FEATURE_CONFIGS = {
     "HwcConfig",
     "HfbcConfig",
     "OPIncConfig",
-    "UIFirstConfig"
+    "UIFirstConfig",
+    "AccessibilityConfig"
 };
 
 enum FeatureModule {
@@ -39,6 +40,7 @@ enum FeatureModule {
     HFBC,
     OPInc,
     UIFirst,
+    Accessibility
 };
 
 enum ParseErrCode {
