@@ -93,7 +93,7 @@ OH_Drawing_PathEffect* OH_Drawing_CreateDiscretePathEffect(float segLength, floa
 }
 
 OH_Drawing_PathEffect* OH_Drawing_CreatePathDashEffect(const OH_Drawing_Path* path, float advance, float phase,
-    OH_Drawing_PathEffectType type)
+    OH_Drawing_PathDashStyle type)
 {
     if (path == nullptr || advance <= 0) {
         return nullptr;

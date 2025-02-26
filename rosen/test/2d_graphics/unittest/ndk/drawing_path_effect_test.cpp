@@ -79,17 +79,17 @@ HWTEST_F(NativeDrawingPathEffectTest, NativeDrawingPathEffectTest_CreatePathDash
     EXPECT_EQ(path == nullptr, false);
     // 10 is the distance between the dashed segments.
     OH_Drawing_PathEffect* pathEffect = OH_Drawing_CreatePathDashEffect(path, 10.0, 10.0,
-        OH_Drawing_PathEffectType::PATH_EFFECT_TRANSLATE);
+        OH_Drawing_PathDashStyle::TRANSLATE);
     OH_Drawing_PenSetPathEffect(nullptr, pathEffect);
     OH_Drawing_PenSetPathEffect(pen, pathEffect);
 
-    pathEffect = OH_Drawing_CreatePathDashEffect(nullptr, 10.0, 10.0, OH_Drawing_PathEffectType::PATH_EFFECT_TRANSLATE);
+    pathEffect = OH_Drawing_CreatePathDashEffect(nullptr, 10.0, 10.0, OH_Drawing_PathDashStyle::TRANSLATE);
     EXPECT_EQ(pathEffect, nullptr);
 
-    pathEffect = OH_Drawing_CreatePathDashEffect(path, -10.0, 10.0, OH_Drawing_PathEffectType::PATH_EFFECT_ROTATE);
+    pathEffect = OH_Drawing_CreatePathDashEffect(path, -10.0, 10.0, OH_Drawing_PathDashStyle::ROTATE);
     EXPECT_EQ(pathEffect, nullptr);
 
-    pathEffect = OH_Drawing_CreatePathDashEffect(path, 10.0, -10.0, OH_Drawing_PathEffectType::PATH_EFFECT_MORPH);
+    pathEffect = OH_Drawing_CreatePathDashEffect(path, 10.0, -10.0, OH_Drawing_PathDashStyle::MORPH);
     EXPECT_NE(pathEffect, nullptr);
     OH_Drawing_PenDestroy(pen);
     OH_Drawing_PathDestroy(path);
