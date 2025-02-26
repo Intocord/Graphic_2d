@@ -1812,8 +1812,9 @@ void RSMainThread::CheckIfHardwareForcedDisabled()
     // check all children of global root node, and only disable hardware composer
     // in case node's composite type is UNI_RENDER_EXPAND_COMPOSITE or Wired projection
     const auto& children = rootNode->GetChildren();
-    auto itr = std::find_if(children->begin(), children->end(),
-        [deviceType = deviceType_](const std::shared_ptr<RSRenderNode>& child) -> bool {
+    auto hwcFeatureParam = std::static_pointer_cast<HWCParam>(
+        GraphicFeatureParamManager::GetInstance().GetFeatureParam(FEATURE_CONFIGS[HWC]));
+    auto itr = std::find_if(children->begin(), children->end(), (const std::shared_ptr<RSRenderNode>& child) -> bool {
             if (child == nullptr) {
                 return false;
             }
@@ -1825,7 +1826,7 @@ void RSMainThread::CheckIfHardwareForcedDisabled()
                 // wired projection case
                 return displayNodeSp->GetCompositeType() == RSDisplayRenderNode::CompositeType::UNI_RENDER_COMPOSITE;
             }
-            if (deviceType != DeviceType::PC) {
+            if (hwcFeatureParam->IsHwcExpandingScreenEnabled()) {
                 return displayNodeSp->GetCompositeType() ==
                     RSDisplayRenderNode::CompositeType::UNI_RENDER_EXPAND_COMPOSITE;
             }
