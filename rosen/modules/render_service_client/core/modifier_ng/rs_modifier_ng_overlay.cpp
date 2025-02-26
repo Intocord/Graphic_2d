@@ -16,46 +16,155 @@
 #include "modifier_ng/rs_modifier_ng_overlay.h"
 
 namespace OHOS::Rosen::ModifierNG {
-// ===========================================================================
+// =============================================
+// RSPointLightModifier
+void RSPointLightModifier::SetLightIntensity(const float lightIntensity)
+{
+    Setter(RSPropertyType::LIGHT_INTENSITY, lightIntensity);
+}
+float RSPointLightModifier::GetLightIntensity() const
+{
+    return Getter<float>(RSPropertyType::LIGHT_INTENSITY, {});
+}
+
+void RSPointLightModifier::SetLightColor(const Color lightColor)
+{
+    Setter(RSPropertyType::LIGHT_COLOR, lightColor);
+}
+Color RSPointLightModifier::GetLightColor() const
+{
+    return Getter<Color>(RSPropertyType::LIGHT_COLOR, {});
+}
+
+void RSPointLightModifier::SetLightPosition(const Vector4f& lightPosition)
+{
+    Setter(RSPropertyType::LIGHT_POSITION, lightPosition);
+}
+Vector4f RSPointLightModifier::GetLightPosition() const
+{
+    return Getter<Vector4f>(RSPropertyType::LIGHT_POSITION, {});
+}
+
+void RSPointLightModifier::SetIlluminatedBorderWidth(const float illuminatedBorderWidth)
+{
+    Setter(RSPropertyType::ILLUMINATED_BORDER_WIDTH, illuminatedBorderWidth);
+}
+float RSPointLightModifier::GetIlluminatedBorderWidth() const
+{
+    return Getter<float>(RSPropertyType::ILLUMINATED_BORDER_WIDTH, {});
+}
+
+void RSPointLightModifier::SetIlluminatedType(const int illuminatedType)
+{
+    Setter(RSPropertyType::ILLUMINATED_TYPE, illuminatedType);
+}
+int RSPointLightModifier::GetIlluminatedType() const
+{
+    return Getter<int>(RSPropertyType::ILLUMINATED_TYPE, {});
+}
+
+void RSPointLightModifier::SetBloom(const float bloomIntensity)
+{
+    Setter(RSPropertyType::BLOOM, bloomIntensity);
+}
+float RSPointLightModifier::GetBloom() const
+{
+    return Getter<float>(RSPropertyType::BLOOM, {});
+}
+
+// =============================================
 // RSBorderModifier
 void RSBorderModifier::SetBorderColor(const Vector4<Color>& color)
 {
     Setter(RSPropertyType::BORDER_COLOR, color);
 }
-const Vector4<Color> RSBorderModifier::GetBorderColor() const
+Vector4<Color> RSBorderModifier::GetBorderColor() const
 {
-    return Getter(RSPropertyType::BORDER_COLOR, Vector4<Color>(RgbPalette::Transparent()));
+    return Getter<Vector4<Color>>(RSPropertyType::BORDER_COLOR, {});
 }
+
 void RSBorderModifier::SetBorderWidth(const Vector4f& width)
 {
     Setter(RSPropertyType::BORDER_WIDTH, width);
 }
-const Vector4f RSBorderModifier::GetBorderWidth() const
+Vector4f RSBorderModifier::GetBorderWidth() const
 {
-    return Getter(RSPropertyType::BORDER_WIDTH, Vector4f(0.f));
+    return Getter<Vector4f>(RSPropertyType::BORDER_WIDTH, {});
 }
+
 void RSBorderModifier::SetBorderStyle(const Vector4<BorderStyle>& style)
 {
     Setter<RSProperty>(RSPropertyType::BORDER_STYLE, style);
 }
-const Vector4<BorderStyle> RSBorderModifier::GetBorderStyle() const
+Vector4<BorderStyle> RSBorderModifier::GetBorderStyle() const
 {
-    return Getter(RSPropertyType::BORDER_STYLE, Vector4<BorderStyle>(BorderStyle::NONE));
+    return Getter<Vector4<BorderStyle>>(RSPropertyType::BORDER_STYLE, {});
 }
+
 void RSBorderModifier::SetBorderDashWidth(const Vector4f& dashWidth)
 {
     Setter(RSPropertyType::BORDER_DASH_WIDTH, dashWidth);
 }
-const Vector4f RSBorderModifier::GetBorderDashWidth() const
+Vector4f RSBorderModifier::GetBorderDashWidth() const
 {
-    return Getter(RSPropertyType::BORDER_DASH_WIDTH, Vector4f(0.f));
+    return Getter<Vector4f>(RSPropertyType::BORDER_DASH_WIDTH, {});
 }
+
 void RSBorderModifier::SetBorderDashGap(const Vector4f& dashGap)
 {
     Setter(RSPropertyType::BORDER_DASH_GAP, dashGap);
 }
-const Vector4f RSBorderModifier::GetBorderDashGap() const
+Vector4f RSBorderModifier::GetBorderDashGap() const
 {
-    return Getter(RSPropertyType::BORDER_DASH_GAP, Vector4f(0.f));
+    return Getter<Vector4f>(RSPropertyType::BORDER_DASH_GAP, {});
+}
+
+// =============================================
+// RSParticleEffectModifier
+void RSParticleEffectModifier::SetEmitterUpdater(const std::vector<std::shared_ptr<EmitterUpdater>>& para)
+{
+    Setter<RSProperty, std::vector<std::shared_ptr<EmitterUpdater>>>(RSPropertyType::PARTICLE_EMITTER_UPDATER, para);
+}
+std::vector<std::shared_ptr<EmitterUpdater>> RSParticleEffectModifier::GetEmitterUpdater() const
+{
+    return Getter<std::vector<std::shared_ptr<EmitterUpdater>>>(RSPropertyType::PARTICLE_EMITTER_UPDATER, {});
+}
+
+void RSParticleEffectModifier::SetParticleNoiseFields(const std::shared_ptr<ParticleNoiseFields>& para)
+{
+    Setter<RSProperty, std::shared_ptr<ParticleNoiseFields>>(RSPropertyType::PARTICLE_NOISE_FIELD, para);
+}
+std::shared_ptr<ParticleNoiseFields> RSParticleEffectModifier::GetParticleNoiseFields() const
+{
+    return Getter<std::shared_ptr<ParticleNoiseFields>>(RSPropertyType::PARTICLE_NOISE_FIELD, {});
+}
+
+// =============================================
+// RSPixelStretchModifier
+void RSPixelStretchModifier::SetPixelStretchSize(const Vector4f& stretchSize)
+{
+    Setter(RSPropertyType::PIXEL_STRETCH_SIZE, stretchSize);
+}
+Vector4f RSPixelStretchModifier::GetPixelStretchSize() const
+{
+    return Getter<Vector4f>(RSPropertyType::PIXEL_STRETCH_SIZE, {});
+}
+
+void RSPixelStretchModifier::SetPixelStretchTileMode(const int stretchTileMode)
+{
+    Setter<RSProperty, int>(RSPropertyType::PIXEL_STRETCH_TILE_MODE, stretchTileMode);
+}
+int RSPixelStretchModifier::GetPixelStretchTileMode() const
+{
+    return Getter<int>(RSPropertyType::PIXEL_STRETCH_TILE_MODE, {});
+}
+
+void RSPixelStretchModifier::SetPixelStretchPercent(const Vector4f& stretchPercent)
+{
+    Setter(RSPropertyType::PIXEL_STRETCH_PERCENT, stretchPercent);
+}
+Vector4f RSPixelStretchModifier::GetPixelStretchPercent() const
+{
+    return Getter<Vector4f>(RSPropertyType::PIXEL_STRETCH_PERCENT, {});
 }
 } // namespace OHOS::Rosen::ModifierNG
