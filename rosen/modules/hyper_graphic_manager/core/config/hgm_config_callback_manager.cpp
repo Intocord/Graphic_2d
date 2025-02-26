@@ -68,6 +68,10 @@ void HgmConfigCallbackManager::RegisterHgmConfigChangeCallback(
         }
     }
 
+    for (auto item : configData->pageNameList_) {
+        data->AddPageName(item);
+    }
+
     auto screen = hgmCore.GetActiveScreen();
     if (screen != nullptr) {
         data->SetPpi(screen->GetPpi());
@@ -154,6 +158,10 @@ void HgmConfigCallbackManager::SyncHgmConfigChangeCallback(
                     animType, animName, dynamicConfig.min, dynamicConfig.max, dynamicConfig.preferred_fps});
             }
         }
+    }
+
+    for (auto item : configData->pageNameList_) {
+        data->AddPageName(item);
     }
 
     auto screen = hgmCore.GetActiveScreen();
