@@ -503,7 +503,9 @@ void RSUniRenderVirtualProcessor::UniScale(RSPaintFilterCanvas& canvas,
 bool RSUniRenderVirtualProcessor::EnableSlrScale()
 {
     float slrScale = std::min(mirrorScaleX_, mirrorScaleY_);
-    if (RSSystemProperties::IsPcType() && RSSystemProperties::GetSLRScaleEnabled() &&
+    auto multiScreenFeatureParam = std::static_pointer_cast<MultiScreenParam>(
+        GraphicFeatureParamManager::GetInstance().GetFeatureParam("MultiScreenConfig"));
+    if (multiScreenFeatureParam->IsSlrScaleEnabled() && RSSystemProperties::GetSLRScaleEnabled() &&
         (slrScale < SLR_SCALE_THR_HIGH) && !EnableVisibleRect() && drawMirrorCopy_) {
         return true;
     }
