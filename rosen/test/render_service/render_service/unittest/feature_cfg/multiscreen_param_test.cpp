@@ -65,5 +65,35 @@ HWTEST_F(MultiScreenParamTest, IsExternalScreenSecure, Function | SmallTest | Le
     multiScreenParam.isExternalScreenSecure_ = false;
     EXPECT_FALSE(multiScreenParam.IsExternalScreenSecure());
 }
+
+/**
+ * @tc.name: SetSlrScaleEnabled
+ * @tc.desc: Verify the SetSlrScaleEnabled function
+ * @tc.type: FUNC
+ * @tc.require: #IBOA5Q
+ */
+HWTEST_F(MultiScreenParamTest, SetSlrScaleEnabled, Function | SmallTest | Level1)
+{
+    MultiScreenParam multiScreenParam;
+    multiScreenParam.SetSlrScaleEnabled(true);
+    EXPECT_EQ(multiScreenParam.isSlrScaleEnabled_, true);
+    multiScreenParam.SetSlrScaleEnabled(false);
+    EXPECT_EQ(multiScreenParam.isSlrScaleEnabled_, false);
+}
+
+/**
+ * @tc.name: IsSlrScaleEnabled
+ * @tc.desc: Verify the result of IsSlrScaleEnabled function
+ * @tc.type: FUNC
+ * @tc.require: #IBOA5Q
+ */
+HWTEST_F(MultiScreenParamTest, IsSlrScaleEnabled, Function | SmallTest | Level1)
+{
+    MultiScreenParam multiScreenParam;
+    multiScreenParam.isSlrScaleEnabled_ = true;
+    EXPECT_TRUE(multiScreenParam.IsSlrScaleEnabled());
+    multiScreenParam.isSlrScaleEnabled_ = false;
+    EXPECT_FALSE(multiScreenParam.IsSlrScaleEnabled());
+}
 } // namespace Rosen
 } // namespace OHOS

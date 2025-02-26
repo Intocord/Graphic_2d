@@ -25,12 +25,15 @@ public:
     ~MultiScreenParam() = default;
  
     bool IsExternalScreenSecure() const;
+    bool IsSlrScaleEnabled() const;
  
 protected:
     void SetExternalScreenSecure(bool isSecure);
+    void SetSlrScaleEnabled(bool isEnabled);
  
 private:
     bool isExternalScreenSecure_ = false;
+    bool isSlrScaleEnabled_ = false;
  
     friend class MultiScreenParamParse;
 };

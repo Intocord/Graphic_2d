@@ -60,8 +60,11 @@ int32_t MultiScreenParamParse::ParseMultiScreenInternal(FeatureParamMapType &fea
     if (xmlParamType == PARSE_XML_FEATURE_SWITCH) {
         bool isEnabled = ParseFeatureSwitch(val);
         if (name == "IsExternalScreenSecure") {
-        multiScreenParam_->SetExternalScreenSecure(isEnabled);
+            multiScreenParam_->SetExternalScreenSecure(isEnabled);
             RS_LOGI("MultiScreenParamParse parse IsExternalScreenSecure %{public}d", multiScreenParam_->IsExternalScreenSecure());
+        } else if (name == "IsSlrScaleEnabled") {
+            multiScreenParam_->SetSlrScaleEnabled(isEnabled);
+            RS_LOGI("MultiScreenParamParse parse IsSlrScaleEnabled %{public}d", multiScreenParam_->IsSlrScaleEnabled());
         }
     }
 

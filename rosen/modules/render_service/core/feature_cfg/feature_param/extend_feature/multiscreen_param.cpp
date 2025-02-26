@@ -26,4 +26,14 @@ void MultiScreenParam::SetExternalScreenSecure(bool isSecure)
 {
     isExternalScreenSecure_ = isSecure;
 }
+
+bool MultiScreenParam::IsSlrScaleEnabled() const
+{
+    return isSlrScaleEnabled_;
+}
+
+void MultiScreenParam::SetSlrScaleEnabled(bool isEnabled)
+{
+    isSlrScaleEnabled_ = isEnabled;
+}
 } // namespace OHOS::Rosen
