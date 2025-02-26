@@ -617,6 +617,16 @@ public:
         return dstRect_;
     }
 
+    void SetDstRectWithoutCrop(const RectI& rect)
+    {
+        dstRectWithoutCrop_ = Drawing::Rect(rect.left_, rect.top_, rect.GetRight(), rect.GetBottom());
+    }
+
+    const Drawing::Rect& GetDstRectWithoutCrop() const
+    {
+        return dstRectWithoutCrop_;
+    }
+
     const RectI& GetOriginalDstRect() const
     {
         return originalDstRect_;
@@ -1626,6 +1636,7 @@ private:
     RectI srcRect_;
     RectI originalDstRect_;
     RectI originalSrcRect_;
+    Drawing::Rect dstRectWithoutCrop_;
     RectI historyUnSubmittedOccludedDirtyRegion_;
     Vector4f overDrawBufferNodeCornerRadius_;
     RectI drawBehindWindowRegion_;
