@@ -219,9 +219,9 @@ public:
     {
         changeDssRefreshRateCb_ = changeDssRefreshRateCb;
     }
-    void CleanPageUrlVote(uint32_t pid);
+    void CleanPageUrlVote(pid_t pid);
     void HandlePageUrlEvent();
-    void NotifyPageName(uint32_t pid, const std::string &packageName, const std::string &pageName, bool isEnter);
+    void NotifyPageName(pid_t pid, const std::string &packageName, const std::string &pageName, bool isEnter);
 private:
     void Reset();
     void UpdateAppSupportedState();
