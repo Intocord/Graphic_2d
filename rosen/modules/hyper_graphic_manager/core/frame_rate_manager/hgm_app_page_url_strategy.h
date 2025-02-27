@@ -23,13 +23,13 @@ namespace Rosen {
 
 class HgmAppPageUrlStrategy final {
 public:
-    using PageUrlVoterCallback = std::function<void(int32_t pid, int32_t min, int32_t max, const bool isAddVoter)>;
+    using PageUrlVoterCallback = std::function<void(pid_t pid, int32_t min, int32_t max, const bool isAddVoter)>;
 
-    void NotifyPageName(uint32_t pid, const std::string &packageName, const std::string &pageName, bool isEnter);
+    void NotifyPageName(pid_t pid, const std::string &packageName, const std::string &pageName, bool isEnter);
     void SetPageUrlConfig(PolicyConfigData::PageUrlConfigMap pageUrlConfig);
     void RegisterPageUrlVoterCallback(const PageUrlVoterCallback& callback);
     void NotifyScreenSettingChange();
-    void CleanPageUrlVote(uint32_t pid);
+    void CleanPageUrlVote(pid_t pid);
 private:
     struct VoterInfo {
         bool hasVoter = false;
@@ -41,8 +41,8 @@ private:
     PolicyConfigData::PageUrlConfigMap pageUrlConfig_;
     PageUrlVoterCallback pageUrlVoterCallback_;
 
-    void ProcessRemoveVoter(uint32_t pid);
-    void ProcessAddVoter(uint32_t pid, int32_t min, int32_t max);
+    void ProcessRemoveVoter(pid_t pid);
+    void ProcessAddVoter(pid_t pid, int32_t min, int32_t max);
 };
 } // namespace Rosen
 } // namespace OHOS
