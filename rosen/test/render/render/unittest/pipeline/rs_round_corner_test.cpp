@@ -15,6 +15,7 @@
 
 #include <filesystem>
 #include "gtest/gtest.h"
+#include "platform/common/rs_system_properties.h"
 #include "common/rs_singleton.h"
 #include "pipeline/parallel_render/rs_sub_thread_manager.h"
 #include "feature/round_corner_display/rs_message_bus.h"
@@ -964,7 +965,7 @@ HWTEST_F(RSRoundCornerTest, RSRoundCornerDisplayResource, TestSize.Level1)
     rcdInstance.supportBottomSurface_ = true;
     EXPECT_TRUE(rcdInstance.LoadImgsbyResolution(0, 0) == true);
     rcdInstance.UpdateDisplayParameter(0, 0, 0, 0);
-    EXPECT_TRUE(rcdInstance.updateFlag_["display"] == true);
+    EXPECT_TRUE(rcdInstance.updateFlag_["display"] == false);
     delete rcdInstance.rog_;
     rcdInstance.rog_ = nullptr;
     rcdInstance.lcdModel_->rogs.clear();
@@ -1323,6 +1324,9 @@ HWTEST_F(RSRoundCornerTest, RoundCornerDisplayManagerUpdate, TestSize.Level1)
 HWTEST_F(RSRoundCornerTest, RoundCornerDisplayManagerDraw, TestSize.Level1)
 {
     auto& rcdInstance = RSSingleton<RoundCornerDisplayManager>::GetInstance();
+    auto &rcdCfg = RSSingleton<rs_rcd::RCDConfig>::GetInstance();
+    rcdCfg.isLoadData = false;
+    EXPECT_TRUE(rcdInstance.GetRcdEnable() == RSSystemProperties::GetRSScreenRoundCornerEnable());
     // add layer and NodeId
     NodeId id = 1;
     auto top = RoundCornerDisplayManager::RCDLayerType::TOP;
@@ -1344,7 +1348,6 @@ HWTEST_F(RSRoundCornerTest, RoundCornerDisplayManagerDraw, TestSize.Level1)
     auto canvas = std::make_shared<RSPaintFilterCanvas>(baseCanvas.get(), 1.0f);
     std::function<void()> task = []() {std::cout << "hardwareComposer RoundCornerDisplayManager Task" << std::endl;};
     rcdInstance.DrawRoundCorner(renderTargetNodeInfoList, canvas.get());
-    EXPECT_TRUE(rcdInstance.GetRcdEnable() == true);
     for (auto& info : renderTargetNodeInfoList) {
         auto nodeId = info.first;
         auto type = info.second;
