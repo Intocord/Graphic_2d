@@ -112,6 +112,10 @@ template("render_service_client_source_set") {
       "core/modifier_ng/rs_modifier_ng_overlay.cpp",
       "core/modifier_ng/rs_modifier_ng_transition.cpp",
       "core/modifier_ng/rs_modifier_ng.cpp",
+      "core/modifier_ng/geometry/rs_frame_modifier.cpp",
+      "core/modifier_ng/geometry/rs_bounds_modifier.cpp",
+      "core/modifier_ng/geometry/rs_bounds_clip_modifier.cpp",
+      "core/modifier_ng/geometry/rs_frame_clip_modifier.cpp",
 
       #pipeline
       "core/pipeline/rs_divided_ui_capture.cpp",
