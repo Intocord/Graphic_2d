@@ -107,6 +107,7 @@ template("render_service_client_source_set") {
 
       #modifier_ng
       "core/modifier_ng/rs_extended_modifier_ng.cpp",
+      "core/modifier_ng/rs_modifier_ng_appearance.cpp",
       "core/modifier_ng/rs_modifier_ng_background.cpp",
       "core/modifier_ng/rs_modifier_ng_content.cpp",
       "core/modifier_ng/rs_modifier_ng_foreground.cpp",

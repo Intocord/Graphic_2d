@@ -19,6 +19,145 @@
 #include "modifier_ng/rs_render_modifier_ng.h"
 
 namespace OHOS::Rosen::ModifierNG {
+class RSB_EXPORT RSBackgroundColorRenderModifier : public RSDisplayListRenderModifier {
+public:
+    RSBackgroundColorRenderModifier() = default;
+    ~RSBackgroundColorRenderModifier() override = default;
+
+    static inline constexpr auto Type = ModifierNG::RSModifierType::BACKGROUND_COLOR;
+    ModifierNG::RSModifierType GetType() const override
+    {
+        return Type;
+    };
+
+private:
+    static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
+    const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override
+    {
+        return LegacyPropertyApplierMap_;
+    }
+    // void onApply(RSModifierContext& context) override;
+};
+
+class RSB_EXPORT RSBackgroundShaderRenderModifier : public RSDisplayListRenderModifier {
+public:
+    RSBackgroundShaderRenderModifier() = default;
+    ~RSBackgroundShaderRenderModifier() override = default;
+
+    static inline constexpr auto Type = ModifierNG::RSModifierType::BACKGROUND_SHADER;
+    ModifierNG::RSModifierType GetType() const override
+    {
+        return Type;
+    };
+
+private:
+    static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
+    const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override
+    {
+        return LegacyPropertyApplierMap_;
+    }
+    // void onApply(RSModifierContext& context) override;
+};
+
+class RSB_EXPORT RSBackgroundImageRenderModifier : public RSDisplayListRenderModifier {
+public:
+    RSBackgroundImageRenderModifier() = default;
+    ~RSBackgroundImageRenderModifier() override = default;
+
+    static inline constexpr auto Type = ModifierNG::RSModifierType::BACKGROUND_IMAGE;
+    ModifierNG::RSModifierType GetType() const override
+    {
+        return Type;
+    };
+
+private:
+    static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
+    const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override
+    {
+        return LegacyPropertyApplierMap_;
+    }
+    // void onApply(RSModifierContext& context) override;
+};
+
+class RSB_EXPORT RSBackgroundFilterRenderModifier : public RSDisplayListRenderModifier {
+public:
+    RSBackgroundFilterRenderModifier() = default;
+    ~RSBackgroundFilterRenderModifier() override = default;
+
+    static inline constexpr auto Type = ModifierNG::RSModifierType::BACKGROUND_FILTER;
+    ModifierNG::RSModifierType GetType() const override
+    {
+        return Type;
+    };
+
+private:
+    static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
+    const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override
+    {
+        return LegacyPropertyApplierMap_;
+    }
+    // void onApply(RSModifierContext& context) override;
+};
+
+class RSB_EXPORT RSUseEffectRenderModifier : public RSDisplayListRenderModifier {
+public:
+    RSUseEffectRenderModifier() = default;
+    ~RSUseEffectRenderModifier() override = default;
+
+    static inline constexpr auto Type = ModifierNG::RSModifierType::USE_EFFECT;
+    ModifierNG::RSModifierType GetType() const override
+    {
+        return Type;
+    };
+
+private:
+    static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
+    const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override
+    {
+        return LegacyPropertyApplierMap_;
+    }
+    // void onApply(RSModifierContext& context) override;
+};
+
+class RSB_EXPORT RSDynamicLightUpRenderModifier : public RSDisplayListRenderModifier {
+public:
+    RSDynamicLightUpRenderModifier() = default;
+    ~RSDynamicLightUpRenderModifier() override = default;
+
+    static inline constexpr auto Type = ModifierNG::RSModifierType::DYNAMIC_LIGHT_UP;
+    ModifierNG::RSModifierType GetType() const override
+    {
+        return Type;
+    };
+
+private:
+    static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
+    const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override
+    {
+        return LegacyPropertyApplierMap_;
+    }
+    // void onApply(RSModifierContext& context) override;
+};
+
+class RSB_EXPORT RSBackgroundStyleRenderModifier : public RSDisplayListRenderModifier {
+public:
+    RSBackgroundStyleRenderModifier() = default;
+    ~RSBackgroundStyleRenderModifier() override = default;
+
+    static inline constexpr auto Type = ModifierNG::RSModifierType::BACKGROUND_STYLE;
+    ModifierNG::RSModifierType GetType() const override
+    {
+        return Type;
+    };
+
+private:
+    static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
+    const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override
+    {
+        return LegacyPropertyApplierMap_;
+    }
+    // void onApply(RSModifierContext& context) override;
+};
 
 } // namespace OHOS::Rosen::ModifierNG
 #endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_BACKGROUND_H
