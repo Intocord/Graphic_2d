@@ -68,8 +68,10 @@ void HgmConfigCallbackManager::RegisterHgmConfigChangeCallback(
         }
     }
 
-    for (auto item : configData->pageNameList_) {
-        data->AddPageName(item);
+    if (configData != nullptr) {
+        for (auto item : configData->pageNameList_) {
+            data->AddPageName(item);
+        }
     }
 
     auto screen = hgmCore.GetActiveScreen();
@@ -160,8 +162,10 @@ void HgmConfigCallbackManager::SyncHgmConfigChangeCallback(
         }
     }
 
-    for (auto item : configData->pageNameList_) {
-        data->AddPageName(item);
+    if (configData != nullptr) {
+        for (auto item : configData->pageNameList_) {
+            data->AddPageName(item);
+        }
     }
 
     auto screen = hgmCore.GetActiveScreen();
