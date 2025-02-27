@@ -2241,7 +2241,7 @@ HWTEST_F(RSInterfacesTest, NotifyScreenSwitched, Function | SmallTest | Level2)
  * @tc.name: NotifyPageName
  * @tc.desc: Test NotifyPageName
  * @tc.type: FUNC
- * @tc.require: issueIBH4PQ
+ * @tc.require: issueIBOZA8
  */
 HWTEST_F(RSInterfacesTest, NotifyPageName, Function | SmallTest | Level2)
 {
