@@ -81,7 +81,7 @@ public:
         yDpi_ = yDpi;
     }
 
-    const std::unordered_set<std::string> GetPageNameList() const
+    const std::unordered_set<std::string>& GetPageNameList() const
     {
         return pageNameList_;
     }
