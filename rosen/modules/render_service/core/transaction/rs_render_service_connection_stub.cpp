@@ -2639,11 +2639,11 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_PAGE_NAME) : {
             std::string packageName;
             std::string pageName;
-	    bool isEnter{false};
-	    if (!data.ReadString(packageName) || !data.ReadString(pageName) || !data.ReadBool(isEnter)) {
+            bool isEnter{false};
+            if (!data.ReadString(packageName) || !data.ReadString(pageName) || !data.ReadBool(isEnter)) {
                 ret = ERR_INVALID_DATA;
                 break;
-	    }
+            }
             NotifyPageName(packageName, pageName, isEnter);
             break;
         }
