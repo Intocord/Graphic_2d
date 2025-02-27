@@ -1553,7 +1553,7 @@ bool HgmFrameRateManager::ProcessRefreshRateVote(std::vector<std::string>::itera
     if (firstValidVoteInfoIter == voteInfos.end()) {
         return false;
     }
-    curVoteInfo = firstValidVoteInfoIter;
+    auto curVoteInfo = *firstValidVoteInfoIter;
     if (voter == "VOTER_GAMES") {
         if (!gameScenes_.empty() || !multiAppStrategy_.CheckPidValid(curVoteInfo.pid, true)) {
             ProcessVoteLog(curVoteInfo, true);
@@ -1842,7 +1842,7 @@ void HgmFrameRateManager::SetChangeGeneratorRateValid(bool valid)
         changeGeneratorRateValidTimer_.Start();
     }
 }
-void HgmFrameRateManager::CleanPageUrlVote(uint32_t pid)
+void HgmFrameRateManager::CleanPageUrlVote(pid_t pid)
 {
     DeliverRefreshRateVote({"VOTER_PAGE_URL", 0, 0, pid}, REMOVE_VOTE);
     appPageUrlStrategy_.CleanPageUrlVote(pid);
@@ -1855,7 +1855,7 @@ void HgmFrameRateManager::HandlePageUrlEvent()
     appPageUrlStrategy_.NotifyScreenSettingChange();
 }
 
-void HgmFrameRateManager::NotifyPageName(uint32_t pid, const std::string &packageName,
+void HgmFrameRateManager::NotifyPageName(pid_t pid, const std::string &packageName,
     const std::string &pageName, bool isEnter)
 {
     auto screenSetting = multiAppStrategy_.GetScreenSetting();
