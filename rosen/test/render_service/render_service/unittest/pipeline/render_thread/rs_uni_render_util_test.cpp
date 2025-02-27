@@ -1222,7 +1222,7 @@ HWTEST_F(RSUniRenderUtilTest, DealWithScalingModeTest, Function | SmallTest | Le
     node1.isFixRotationByUser_ = false;
     Drawing::Matrix totalMatrix = Drawing::Matrix();
     totalMatrix.SetMatrix(1, 0, 0, 0, 1, 1106, 0, 0, 1);
-    RSUniRenderUtil::DealWithNodeScalingMode(node1, totalMatrix);
+    RSUniRenderUtil::DealWithScalingMode(node1, totalMatrix);
     RectI expectedDstRect = {0, 1106, 1080, 1135};
     RectI expectedSrcRect = {0, 0, 1080, 1135};
     EXPECT_TRUE(node1.GetDstRect() == expectedDstRect);
