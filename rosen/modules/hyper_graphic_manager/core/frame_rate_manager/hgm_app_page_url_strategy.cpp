@@ -29,7 +29,7 @@ void HgmAppPageUrlStrategy::RegisterPageUrlVoterCallback(const PageUrlVoterCallb
     pageUrlVoterCallback_ = callback;
 }
 
-void HgmAppPageUrlStrategy::ProcessRemoveVoter(uint32_t pid)
+void HgmAppPageUrlStrategy::ProcessRemoveVoter(pid_t pid)
 {
     HGM_LOGI("HgmAppPageUrlStrategy: Remove Voter pid = %{public}d", pid);
     if (pageUrlVoterCallback_ != nullptr) {
@@ -37,7 +37,7 @@ void HgmAppPageUrlStrategy::ProcessRemoveVoter(uint32_t pid)
     }
 }
 
-void HgmAppPageUrlStrategy::ProcessAddVoter(uint32_t pid, int32_t min, int32_t max)
+void HgmAppPageUrlStrategy::ProcessAddVoter(pid_t pid, int32_t min, int32_t max)
 {
     HGM_LOGI("HgmAppPageUrlStrategy: Add Voter pid = %{public}d", pid);
     if (pageUrlVoterCallback_ != nullptr) {
@@ -45,7 +45,7 @@ void HgmAppPageUrlStrategy::ProcessAddVoter(uint32_t pid, int32_t min, int32_t m
     }
 }
 
-void HgmAppPageUrlStrategy::CleanPageUrlVote(uint32_t pid)
+void HgmAppPageUrlStrategy::CleanPageUrlVote(pid_t pid)
 {
     if (pageUrlVoterInfo_.count(pid) > 0) {
         HGM_LOGD("HgmAppPageUrlStrategy: clean pid = %{public}d", pid);
@@ -84,7 +84,7 @@ void HgmAppPageUrlStrategy::NotifyScreenSettingChange()
     }
 }
 
-void HgmAppPageUrlStrategy::NotifyPageName(uint32_t pid, const std::string &packageName,
+void HgmAppPageUrlStrategy::NotifyPageName(pid_t pid, const std::string &packageName,
     const std::string &pageName, bool isEnter)
 {
     HGM_LOGD("HgmAppPageUrlStrategy: pid=%{public}d packageName=%{public}s pageName=%{public}s" \
