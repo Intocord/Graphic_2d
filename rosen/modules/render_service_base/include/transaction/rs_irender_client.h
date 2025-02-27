@@ -40,7 +40,7 @@ public:
 private:
     static std::shared_ptr<RSIRenderClient> client_;
 };
-
+    static std::shared_ptr<RSIRenderClient> client_ = nullptr;
 } // namespace Rosen
 } // namespace OHOS
 

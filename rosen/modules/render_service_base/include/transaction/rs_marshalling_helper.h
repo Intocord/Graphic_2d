@@ -27,7 +27,7 @@
 
 #include "image/image.h"
 #include "text/hm_symbol.h"
-
+#include "platform/common/rs_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -109,11 +109,19 @@ public:
 
     static bool Marshalling(Parcel& parcel, const std::string& val)
     {
-        return parcel.WriteString(val);
+        if (!parcel.WriteString(val)) {
+            RS_LOGE("marshalling function for std::string failed!");
+            return false;
+        }
+        return true;
     }
     static bool Unmarshalling(Parcel& parcel, std::string& val)
     {
-        return parcel.ReadString(val);
+        if (!parcel.ReadString(val)) {
+            RS_LOGE("unmarshalling function for std::string failed!");
+            return false;
+        }
+        return true;
     }
 
     template<typename T>
@@ -372,16 +380,23 @@ public:
     static bool Marshalling(Parcel& parcel, const std::optional<T>& val)
     {
         if (!val.has_value()) {
-            parcel.WriteBool(false);
+            if (!parcel.WriteBool(false)) {
+                RS_LOGE("marshalling function for std::optional failed!");
+                return false;
+            }
             return true;
         }
-        parcel.WriteBool(true);
+        if (!parcel.WriteBool(true)) {
+            RS_LOGE("marshalling function for std::optional failed!");
+            return false;
+        }
         return Marshalling(parcel, val.value());
     }
     template<typename T>
     static bool Unmarshalling(Parcel& parcel, std::optional<T>& val)
     {
         if (!parcel.ReadBool()) {
+            RS_LOGE("unmarshalling function for std::optional failed!");
             val.reset();
             return true;
         }
