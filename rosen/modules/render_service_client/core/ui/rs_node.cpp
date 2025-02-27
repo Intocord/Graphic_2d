@@ -37,6 +37,11 @@
 #include "common/rs_vector4.h"
 #include "modifier/rs_property.h"
 #include "modifier/rs_property_modifier.h"
+#include "modifier_ng/appearance/rs_alpha_modifier.h"
+#include "modifier_ng/appearance/rs_blend_modifier.h"
+#include "modifier_ng/appearance/rs_env_foreground_color_modifier.h"
+#include "modifier_ng/appearance/rs_foreground_filter_modifier.h"
+#include "modifier_ng/appearance/rs_visibility_modifier.h"
 #include "modifier_ng/rs_modifier_ng.h"
 #include "modifier_ng/rs_modifier_ng_content.h"
 #include "modifier_ng/rs_modifier_ng_foreground.h"
@@ -641,6 +646,7 @@ void RSNode::SetPropertyNG(T value)
 void RSNode::SetAlpha(float alpha)
 {
     SetProperty<RSAlphaModifier, RSAnimatableProperty<float>>(RSModifierType::ALPHA, alpha);
+    // SetPropertyNG<ModifierNG::RSAlphaModifier, &ModifierNG::RSAlphaModifier::SetAlpha>(alpha);
     if (alpha < 1) {
         SetDrawNode();
     }
@@ -649,6 +655,8 @@ void RSNode::SetAlpha(float alpha)
 void RSNode::SetAlphaOffscreen(bool alphaOffscreen)
 {
     SetProperty<RSAlphaOffscreenModifier, RSProperty<bool>>(RSModifierType::ALPHA_OFFSCREEN, alphaOffscreen);
+    // SetPropertyNG<ModifierNG::RSAlphaModifier,
+    //     &ModifierNG::RSAlphaModifier::SetAlphaOffscreen>(alphaOffscreen);
 }
 
 // Bounds
@@ -1191,6 +1199,8 @@ void RSNode::SetEnvForegroundColor(uint32_t colorValue)
 {
     auto color = Color::FromArgbInt(colorValue);
     SetProperty<RSEnvForegroundColorModifier, RSAnimatableProperty<Color>>(RSModifierType::ENV_FOREGROUND_COLOR, color);
+    // SetPropertyNG<ModifierNG::RSEnvForegroundColorModifier,
+    //     &ModifierNG::RSEnvForegroundColorModifier::SetEnvForegroundColor>(color);
 }
 
 // Set the foreground color strategy of the control
@@ -1198,6 +1208,8 @@ void RSNode::SetEnvForegroundColorStrategy(ForegroundColorStrategyType strategyT
 {
     SetProperty<RSEnvForegroundColorStrategyModifier,
         RSProperty<ForegroundColorStrategyType>>(RSModifierType::ENV_FOREGROUND_COLOR_STRATEGY, strategyType);
+    // SetPropertyNG<ModifierNG::RSEnvForegroundColorModifier,
+    //     &ModifierNG::RSEnvForegroundColorModifier::SetEnvForegroundColorStrategy>(strategyType);
 }
 
 // Set ParticleParams
@@ -1655,6 +1667,8 @@ void RSNode::SetForegroundEffectRadius(const float blurRadius)
 {
     SetProperty<RSForegroundEffectRadiusModifier, RSAnimatableProperty<float>>(
         RSModifierType::FOREGROUND_EFFECT_RADIUS, blurRadius);
+    // SetPropertyNG<ModifierNG::RSForegroundFilterModifier,
+    //     &ModifierNG::RSForegroundFilterModifier::SetForegroundEffectRadius>(blurRadius);
 }
 
 void RSNode::SetBackgroundFilter(const std::shared_ptr<RSFilter>& backgroundFilter)
@@ -1733,6 +1747,8 @@ void RSNode::SetMotionBlurPara(const float radius, const Vector2f& anchor)
     std::shared_ptr<MotionBlurParam> para = std::make_shared<MotionBlurParam>(radius, anchor1);
     SetProperty<RSMotionBlurParaModifier, RSProperty<std::shared_ptr<MotionBlurParam>>>(
         RSModifierType::MOTION_BLUR_PARA, para);
+    // SetPropertyNG<ModifierNG::RSForegroundFilterModifier,
+    //     &ModifierNG::RSForegroundFilterModifier::SetMotionBlurParam>(para);
 }
 
 void RSNode::SetDynamicLightUpRate(const float rate)
@@ -1759,30 +1775,35 @@ void RSNode::SetFgBrightnessRates(const Vector4f& rates)
 {
     SetProperty<RSFgBrightnessRatesModifier,
         RSAnimatableProperty<Vector4f>>(RSModifierType::FG_BRIGHTNESS_RATES, rates);
+    // SetPropertyNG<ModifierNG::RSBlendModifier, &ModifierNG::RSBlendModifier::SetFgBrightnessRates>(rates);
 }
 
 void RSNode::SetFgBrightnessSaturation(const float& saturation)
 {
     SetProperty<RSFgBrightnessSaturationModifier,
         RSAnimatableProperty<float>>(RSModifierType::FG_BRIGHTNESS_SATURATION, saturation);
+    // SetPropertyNG<ModifierNG::RSBlendModifier, &ModifierNG::RSBlendModifier::SetFgBrightnessSaturation>(saturation);
 }
 
 void RSNode::SetFgBrightnessPosCoeff(const Vector4f& coeff)
 {
     SetProperty<RSFgBrightnessPosCoeffModifier,
         RSAnimatableProperty<Vector4f>>(RSModifierType::FG_BRIGHTNESS_POSCOEFF, coeff);
+    // SetPropertyNG<ModifierNG::RSBlendModifier, &ModifierNG::RSBlendModifier::SetFgBrightnessPosCoeff>(coeff);
 }
 
 void RSNode::SetFgBrightnessNegCoeff(const Vector4f& coeff)
 {
     SetProperty<RSFgBrightnessNegCoeffModifier,
         RSAnimatableProperty<Vector4f>>(RSModifierType::FG_BRIGHTNESS_NEGCOEFF, coeff);
+    // SetPropertyNG<ModifierNG::RSBlendModifier, &ModifierNG::RSBlendModifier::SetFgBrightnessNegCoeff>(coeff);
 }
 
 void RSNode::SetFgBrightnessFract(const float& fract)
 {
     SetProperty<RSFgBrightnessFractModifier,
         RSAnimatableProperty<float>>(RSModifierType::FG_BRIGHTNESS_FRACTION, fract);
+    // SetPropertyNG<ModifierNG::RSBlendModifier, &ModifierNG::RSBlendModifier::SetFgBrightnessFract>(fract);
 }
 
 void RSNode::SetBgBrightnessParams(const RSDynamicBrightnessPara& params)
@@ -1879,6 +1900,8 @@ void RSNode::SetShadowPath(const std::shared_ptr<RSPath>& shadowPath)
 void RSNode::SetShadowMask(bool shadowMask)
 {
     SetProperty<RSShadowMaskModifier, RSProperty<bool>>(RSModifierType::SHADOW_MASK, shadowMask);
+    // SetPropertyNG<ModifierNG::RSForegroundFilterModifier,
+    //     &ModifierNG::RSForegroundFilterModifier::SetShadowMask>(shadowMask);
 }
 
 void RSNode::SetShadowIsFilled(bool shadowIsFilled)
@@ -1945,6 +1968,7 @@ void RSNode::SetVisible(bool visible)
     }
 
     SetProperty<RSVisibleModifier, RSProperty<bool>>(RSModifierType::VISIBLE, visible);
+    // SetPropertyNG<ModifierNG::RSVisibilityModifier, &ModifierNG::RSVisibilityModifier::SetVisible>(visible);
 }
 
 void RSNode::SetMask(const std::shared_ptr<RSMask>& mask)
@@ -1972,12 +1996,15 @@ void RSNode::SetColorBlendMode(RSColorBlendMode colorBlendMode)
 {
     SetProperty<RSColorBlendModeModifier, RSProperty<int>>(
         RSModifierType::COLOR_BLEND_MODE, static_cast<int>(colorBlendMode));
+    // SetPropertyNG<ModifierNG::RSBlendModifier, &ModifierNG::RSBlendModifier::SetColorBlendMode>(colorBlendMode);
 }
 
 void RSNode::SetColorBlendApplyType(RSColorBlendApplyType colorBlendApplyType)
 {
     SetProperty<RSColorBlendApplyTypeModifier, RSProperty<int>>(
         RSModifierType::COLOR_BLEND_APPLY_TYPE, static_cast<int>(colorBlendApplyType));
+    // SetPropertyNG<ModifierNG::RSBlendModifier,
+    //     &ModifierNG::RSBlendModifier::SetColorBlendApplyType>(colorBlendApplyType);
 }
 
 void RSNode::SetPixelStretch(const Vector4f& stretchSize, Drawing::TileMode stretchTileMode)
@@ -2017,11 +2044,17 @@ void RSNode::SetFlyOutParams(const RSFlyOutPara& params, float degree)
         RSProperty<RSFlyOutPara>>(RSModifierType::FLY_OUT_PARAMS, params);
     SetProperty<RSFlyOutDegreeModifier,
         RSAnimatableProperty<float>>(RSModifierType::FLY_OUT_DEGREE, degree);
+    // SetPropertyNG<ModifierNG::RSForegroundFilterModifier,
+    //     &ModifierNG::RSForegroundFilterModifier::SetFlyOutParams>(params);
+    // SetPropertyNG<ModifierNG::RSForegroundFilterModifier,
+    //     &ModifierNG::RSForegroundFilterModifier::SetFlyOutDegree>(degree);
 }
 
 void RSNode::SetDistortionK(const float distortionK)
 {
     SetProperty<RSDistortionKModifier, RSAnimatableProperty<float>>(RSModifierType::DISTORTION_K, distortionK);
+    // SetPropertyNG<ModifierNG::RSForegroundFilterModifier,
+    //     &ModifierNG::RSForegroundFilterModifier::SetFlyOutParams>(distortionK);
 }
 
 void RSNode::SetFreeze(bool isFreeze)
@@ -2052,6 +2085,8 @@ void RSNode::SetTakeSurfaceForUIFlag()
 void RSNode::SetSpherizeDegree(float spherizeDegree)
 {
     SetProperty<RSSpherizeModifier, RSAnimatableProperty<float>>(RSModifierType::SPHERIZE, spherizeDegree);
+    // SetPropertyNG<ModifierNG::RSForegroundFilterModifier,
+    //     &ModifierNG::RSForegroundFilterModifier::SetSpherize>(spherizeDegree);
 }
 
 void RSNode::SetAttractionEffect(float fraction, const Vector2f& destinationPoint)
@@ -2064,12 +2099,16 @@ void RSNode::SetAttractionEffectFraction(float fraction)
 {
     SetProperty<RSAttractionFractionModifier, RSAnimatableProperty<float>>(RSModifierType::ATTRACTION_FRACTION,
         fraction);
+    // SetPropertyNG<ModifierNG::RSForegroundFilterModifier,
+    //     &ModifierNG::RSForegroundFilterModifier::SetAttractionFraction>(fraction);
 }
 
 void RSNode::SetAttractionEffectDstPoint(Vector2f destinationPoint)
 {
     SetProperty<RSAttractionDstPointModifier, RSAnimatableProperty<Vector2f>>(RSModifierType::ATTRACTION_DSTPOINT,
         destinationPoint);
+    // SetPropertyNG<ModifierNG::RSForegroundFilterModifier,
+    //     &ModifierNG::RSForegroundFilterModifier::SetAttractionDstPoint>(destinationPoint);
 }
 
 void RSNode::NotifyTransition(const std::shared_ptr<const RSTransitionEffect>& effect, bool isTransitionIn)

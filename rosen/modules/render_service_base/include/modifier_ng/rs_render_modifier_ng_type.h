@@ -24,6 +24,7 @@ enum class RSModifierType : uint8_t {
 
     TRANSFORM,
     ALPHA,
+    VISIBILITY,
 
     // Bounds Geometry
     MASK,
