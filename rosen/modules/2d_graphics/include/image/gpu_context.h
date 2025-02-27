@@ -96,9 +96,13 @@ public:
     void SetStoreCachePath(const std::string& filename);
     std::string GetStoreCachePath() const;
 
+    void SetIsUniRender(bool isUniRender);
+    bool GetIsUniRender() const;
+
 private:
     PersistentCache* persistentCache_ = nullptr;
     bool allowPathMaskCaching_ = true;
+    bool isUniRender_ = true;
     std::string filePath_ = "";
 };
 
