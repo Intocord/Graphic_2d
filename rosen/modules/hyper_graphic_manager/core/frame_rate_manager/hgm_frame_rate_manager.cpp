@@ -1542,29 +1542,30 @@ bool HgmFrameRateManager::ProcessRefreshRateVote(std::vector<std::string>::itera
         return false;
     }
     voteRecord_[voter].second = true;
-    auto voteInfos = voteRecord_[voter].first;
-    auto curVoteInfo = std::find_if(voteInfos.begin(), voteInfos.end(), [this] (auto& voteInfo) {
+    auto& voteInfos = voteRecord_[voter].first;
+    auto firstValidVoteInfoIter = std::find_if(voteInfos.begin(), voteInfos.end(), [this] (auto& voteInfo) {
         if (!multiAppStrategy_.CheckPidValid(voteInfo.pid)) {
             ProcessVoteLog(voteInfo, true);
             return false;
         }
         return true;
     });
-    if (curVoteInfo == voteInfos.end()) {
+    if (firstValidVoteInfoIter == voteInfos.end()) {
         return false;
     }
+    curVoteInfo = firstValidVoteInfoIter;
     if (voter == "VOTER_GAMES") {
-        if (!gameScenes_.empty() || !multiAppStrategy_.CheckPidValid(curVoteInfo->pid, true)) {
-            ProcessVoteLog(*curVoteInfo, true);
+        if (!gameScenes_.empty() || !multiAppStrategy_.CheckPidValid(curVoteInfo.pid, true)) {
+            ProcessVoteLog(curVoteInfo, true);
             return false;
         }
         voterGamesEffective = true;
     }
-    CheckAncoVoter(voter, *curVoteInfo);
-    ProcessVoteLog(*curVoteInfo, false);
-    auto [mergeVoteRange, mergeVoteInfo] = MergeRangeByPriority(voteRange, {curVoteInfo->min, curVoteInfo->max});
+    CheckAncoVoter(voter, curVoteInfo);
+    ProcessVoteLog(curVoteInfo, false);
+    auto [mergeVoteRange, mergeVoteInfo] = MergeRangeByPriority(voteRange, {curVoteInfo.min, curVoteInfo.max});
     if (mergeVoteInfo) {
-        resultVoteInfo.Merge(*curVoteInfo);
+        resultVoteInfo.Merge(curVoteInfo);
     }
     if (mergeVoteRange) {
         return true;
