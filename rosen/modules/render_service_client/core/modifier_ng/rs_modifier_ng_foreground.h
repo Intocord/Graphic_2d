@@ -18,8 +18,73 @@
 
 #include "modifier_ng/rs_modifier_ng.h"
 
-namespace OHOS::Rosen::ModifierNG
-{
+namespace OHOS::Rosen::ModifierNG {
+
+class RSC_EXPORT RSCompositingFilterModifier : public RSModifier {
+public:
+    RSCompositingFilterModifier() = default;
+    ~RSCompositingFilterModifier() override = default;
+
+    static inline constexpr auto Type = ModifierNG::RSModifierType::COMPOSITING_FILTER;
+    ModifierNG::RSModifierType GetType() const override { return Type; };
+
+    void SetAiInvert(const Vector4f& aiInvert);
+    Vector4f GetAiInvert() const;
+
+    void SetGrayScale(const float grayScale);
+    float GetGrayScale() const;
+    void SetBrightness(const float brightness);
+    float GetBrightness() const;
+    void SetContrast(const float contrast);
+    float GetContrast() const;
+    void SetSaturate(const float saturate);
+    float GetSaturate() const;
+    void SetSepia(const float sepia);
+    float GetSepia() const;
+    void SetInvert(const float invert);
+    float GetInvert() const;
+    void SetHueRotate(const float hueRotate);
+    float GetHueRotate() const;
+    void SetColorBlend(const Color colorBlend);
+    Color GetColorBlend() const;
+
+    void SetLightUpEffectDegree(const float lightUpEffectDegree);
+    float GetLightUpEffectDegree() const;
+
+    void SetDynamicDimDegree(const float dimDegree);
+    float GetDynamicDimDegree() const;
+
+    void SetFilter(const std::shared_ptr<RSFilter>& filter);
+    std::shared_ptr<RSFilter> GetFilter() const;
+    void SetLinearGradientBlurPara(const std::shared_ptr<RSLinearGradientBlurPara>& para);
+    std::shared_ptr<RSLinearGradientBlurPara> GetLinearGradientBlurPara() const;
+    void SetForegroundBlurRadius(const float radius);
+    float GetForegroundBlurRadius() const;
+    void SetForegroundBlurSaturation(const float saturation);
+    float GetForegroundBlurSaturation() const;
+    void SetForegroundBlurBrightness(const float brightness);
+    float GetForegroundBlurBrightness() const;
+    void SetForegroundBlurMaskColor(const Color maskColor);
+    Color GetForegroundBlurMaskColor() const;
+    void SetForegroundBlurColorMode(const int colorMode);
+    int GetForegroundBlurColorMode() const;
+    void SetForegroundBlurRadiusX(const float blurRadiusX);
+    float GetForegroundBlurRadiusX() const;
+    void SetForegroundBlurRadiusY(const float blurRadiusY);
+    float GetForegroundBlurRadiusY() const;
+};
+
+class RSC_EXPORT RSForegroundColorModifier : public RSModifier {
+public:
+    RSForegroundColorModifier() = default;
+    ~RSForegroundColorModifier() override = default;
+
+    static inline constexpr auto Type = ModifierNG::RSModifierType::FOREGROUND_COLOR;
+    ModifierNG::RSModifierType GetType() const override { return Type; };
+
+    void SetForegroundColor(const Color color);
+    Color GetForegroundColor() const;
+};
 } // namespace OHOS::Rosen::ModifierNG
 
 #endif // RENDER_SERVICE_CLIENT_CORE_MODIFIER_RS_MODIFIER_NG_FOREGROUND_H

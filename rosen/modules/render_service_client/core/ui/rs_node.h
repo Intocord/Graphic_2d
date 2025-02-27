@@ -366,7 +366,7 @@ public:
     void SetVisible(bool visible);
     void SetMask(const std::shared_ptr<RSMask>& mask);
     void SetSpherizeDegree(float spherizeDegree);
-    void SetLightUpEffectDegree(float LightUpEffectDegree);
+    void SetLightUpEffectDegree(float lightUpEffectDegree);
 
     void SetAttractionEffect(float fraction, const Vector2f& destinationPoint);
     void SetAttractionEffectFraction(float fraction);

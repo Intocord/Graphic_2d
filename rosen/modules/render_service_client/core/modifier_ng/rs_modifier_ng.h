@@ -54,7 +54,8 @@ protected:
     ModifierId id_;
     std::weak_ptr<RSNode> node_;
 
-    std::shared_ptr<RSRenderModifier> CreateRenderModifier();
+    virtual std::shared_ptr<RSRenderModifier> CreateRenderModifier();
+    virtual void UpdateToRender() {}
     template<typename T>
     inline T Getter(RSPropertyType type, const T& defaultValue) const
     {
