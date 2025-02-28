@@ -366,7 +366,9 @@ void BlobCache::BlobCacheReadFromDisk(const std::string filePath)
         close(fd);
         return;
     }
-    if (bufstat.st_size <= 0 || static_cast<size_t>(bufstat.st_size) > maxShaderSize_ + maxShaderSize_) {
+    constexpr size_t minFbSize = 8;
+    if (static_cast<size_t>(bufstat.st_size) <= minFbSize ||
+        static_cast<size_t>(bufstat.st_size) > maxShaderSize_ + maxShaderSize_) {
         close(fd);
         return;
     }
