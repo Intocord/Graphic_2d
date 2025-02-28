@@ -99,6 +99,7 @@ void RSModifier::AttachProperty(ModifierNG::RSPropertyType type, std::shared_ptr
         // not attached yet
         return;
     }
+    property->target_ = node_;
 
     auto transactionProxy = RSTransactionProxy::GetInstance();
     if (transactionProxy == nullptr) {
@@ -111,9 +112,15 @@ void RSModifier::AttachProperty(ModifierNG::RSPropertyType type, std::shared_ptr
 
 void RSModifier::DetachProperty(ModifierNG::RSPropertyType type)
 {
-    properties_.erase(type);
+    auto it = properties_.find(type);
+    if (it == properties_.end()) {
+        return;
+    }
+    auto property = it->second;
+    properties_.erase(it);
     // actually do the detach
     // property->DetachModifier(shared_from_this());
+    property->target_.reset();
     
     auto node = node_.lock();
     if (!node) {
@@ -133,13 +140,17 @@ void RSModifier::DetachProperty(ModifierNG::RSPropertyType type)
 void RSModifier::onAttach(RSNode& node)
 {
     node_ = node.weak_from_this();
-    // todo
+    for (auto& [_, property]: properties_) {
+        property->target_ = node_;
+    }
 }
 
 void RSModifier::onDetach()
 {
     node_.reset();
-    // todo
+    for (auto& [_, property]: properties_) {
+        property->target_.reset();
+    }
 }
 
 std::shared_ptr<RSRenderModifier> RSModifier::CreateRenderModifier()

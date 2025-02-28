@@ -256,6 +256,10 @@ public:
     {}
     virtual ~RSRenderAnimatableProperty() = default;
 
+    void SetIncremental(const T& value)
+    {
+        RSRenderProperty<T>::Set(RSRenderProperty<T>::Get() + value);
+    }
 protected:
     const std::shared_ptr<RSRenderPropertyBase> Clone() const override
     {

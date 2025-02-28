@@ -105,11 +105,22 @@ void RSRenderModifier::AttachProperty(RSPropertyType type, const std::shared_ptr
     auto [it, isInserted] = properties_.try_emplace(type, property);
     if (!isInserted) {
         //
+        return;
+    } 
+    if (auto node = target_.lock()) {
+        node->properties_.emplace(property->GetId(), property);
     }
 }
 void RSRenderModifier::DetachProperty(RSPropertyType type)
 {
-    properties_.erase(type);
+    auto it = properties_.find(type);
+    if (it == properties_.end()) {
+        return;
+    }
+    if (auto node = target_.lock()) {
+        node->properties_.erase(it->second->GetId());
+    }
+    properties_.erase(it);
 }
 // void RSRenderModifier::Apply(RSModifierContext& context)
 // {
@@ -184,7 +195,6 @@ void RSRenderModifier::OnDetach() {
 //     needApply_ = true;
 //     needSync_ = true;
 // }
-
 
 bool RSRenderModifier::Marshalling(Parcel& parcel) const {
     return RSMarshallingHelper::Marshalling(parcel, GetType()) && RSMarshallingHelper::Marshalling(parcel, id_) && 
