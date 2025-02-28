@@ -16,10 +16,33 @@
 #ifndef RENDER_SERVICE_CLIENT_CORE_MODIFIER_RS_MODIFIER_NG_OVERLAY_H
 #define RENDER_SERVICE_CLIENT_CORE_MODIFIER_RS_MODIFIER_NG_OVERLAY_H
 
+#include "modifier_ng/rs_extended_modifier_ng.h"
 #include "modifier_ng/rs_modifier_ng.h"
 #include "render/rs_border.h"
 
 namespace OHOS::Rosen::ModifierNG {
+class RSC_EXPORT RSPointLightModifier : public RSModifier {
+public:
+    RSPointLightModifier() = default;
+    ~RSPointLightModifier() override = default;
+
+    static inline constexpr auto Type = ModifierNG::RSModifierType::POINT_LIGHT;
+    ModifierNG::RSModifierType GetType() const override { return Type; };
+
+    void SetLightIntensity(const float lightIntensity);
+    float GetLightIntensity() const;
+    void SetLightColor(const Color lightColor);
+    Color GetLightColor() const;
+    void SetLightPosition(const Vector4f& lightPosition);
+    Vector4f GetLightPosition() const;
+    void SetIlluminatedBorderWidth(const float illuminatedBorderWidth);
+    float GetIlluminatedBorderWidth() const;
+    void SetIlluminatedType(const int illuminatedType);
+    int GetIlluminatedType() const;
+    void SetBloom(const float bloomIntensity);
+    float GetBloom() const;
+};
+
 class RSC_EXPORT RSBorderModifier : public RSModifier {
 public:
     RSBorderModifier() = default;
@@ -29,18 +52,56 @@ public:
     ModifierNG::RSModifierType GetType() const override { return Type; };
 
     void SetBorderColor(const Vector4<Color>& color);
+    Vector4<Color> GetBorderColor() const;
     void SetBorderWidth(const Vector4f& width);
+    Vector4f GetBorderWidth() const;
     void SetBorderStyle(const Vector4<BorderStyle>& style);
+    Vector4<BorderStyle> GetBorderStyle() const;
     void SetBorderDashWidth(const Vector4f& dashWidth);
+    Vector4f GetBorderDashWidth() const;
     void SetBorderDashGap(const Vector4f& dashGap);
+    Vector4f GetBorderDashGap() const;
+};
 
-    const Vector4<Color> GetBorderColor() const;
-    const Vector4f GetBorderWidth() const;
-    const Vector4<BorderStyle> GetBorderStyle() const;
-    const Vector4f GetBorderDashWidth() const;
-    const Vector4f GetBorderDashGap() const;
+class RSC_EXPORT RSParticleEffectModifier : public RSModifier {
+public:
+    RSParticleEffectModifier() = default;
+    ~RSParticleEffectModifier() override = default;
 
+    static inline constexpr auto Type = ModifierNG::RSModifierType::PARTICLE_EFFECT;
+    ModifierNG::RSModifierType GetType() const override { return Type; };
+
+    void SetEmitterUpdater(const std::vector<std::shared_ptr<EmitterUpdater>>& para);
+    std::vector<std::shared_ptr<EmitterUpdater>> GetEmitterUpdater() const;
+    void SetParticleNoiseFields(const std::shared_ptr<ParticleNoiseFields>& para);
+    std::shared_ptr<ParticleNoiseFields> GetParticleNoiseFields() const;
+};
+
+class RSC_EXPORT RSPixelStretchModifier : public RSModifier {
+public:
+    RSPixelStretchModifier() = default;
+    ~RSPixelStretchModifier() override = default;
+
+    static inline constexpr auto Type = ModifierNG::RSModifierType::PIXEL_STRETCH;
+    ModifierNG::RSModifierType GetType() const override { return Type; };
+
+    void SetPixelStretchSize(const Vector4f& stretchSize);
+    Vector4f GetPixelStretchSize() const;
+    void SetPixelStretchTileMode(const int stretchTileMode);
+    int GetPixelStretchTileMode() const;
+    void SetPixelStretchPercent(const Vector4f& stretchPercent);
+    Vector4f GetPixelStretchPercent() const;
+};
+
+class RSC_EXPORT RSOverlayStyleModifier : public RSExtendedModifier {
+public:
+    RSOverlayStyleModifier() = default;
+    ~RSOverlayStyleModifier() override = default;
+
+    static inline constexpr auto Type = ModifierNG::RSModifierType::OVERLAY_STYLE;
+    ModifierNG::RSModifierType GetType() const override { return Type; };
 protected:
+    RSPropertyType GetInnerPropertyType() const override { return RSPropertyType::OVERLAY_STYLE; }
 };
 } // namespace OHOS::Rosen::ModifierNG
 

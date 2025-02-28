@@ -16,10 +16,45 @@
 #ifndef RENDER_SERVICE_CLIENT_CORE_MODIFIER_RS_MODIFIER_NG_CONTENT_H
 #define RENDER_SERVICE_CLIENT_CORE_MODIFIER_RS_MODIFIER_NG_CONTENT_H
 
+#include "modifier_ng/rs_extended_modifier_ng.h"
 #include "modifier_ng/rs_modifier_ng.h"
 
-namespace OHOS::Rosen::ModifierNG
-{
+namespace OHOS::Rosen::ModifierNG {
+class RSC_EXPORT RSFrameOffsetModifier : public RSModifier {
+public:
+    RSFrameOffsetModifier() = default;
+    ~RSFrameOffsetModifier() override = default;
+
+    static inline constexpr auto Type = ModifierNG::RSModifierType::FRAME_OFFSET;
+    ModifierNG::RSModifierType GetType() const override { return Type; };
+
+    void SetFrame(const Vector4f& bounds);
+    Vector4f GetFrame() const;
+    void SetFrameGravity(const Gravity& gravity);
+    Gravity GetFrameGravity() const;
+};
+
+class RSC_EXPORT RSContentStyleModifier : public RSExtendedModifier {
+public:
+    RSContentStyleModifier() = default;
+    ~RSContentStyleModifier() override = default;
+
+    static inline constexpr auto Type = ModifierNG::RSModifierType::CONTENT_STYLE;
+    ModifierNG::RSModifierType GetType() const override { return Type; };
+protected:
+    RSPropertyType GetInnerPropertyType() const override { return RSPropertyType::CONTENT_STYLE; }
+};
+
+class RSC_EXPORT RSForegroundStyleModifier : public RSExtendedModifier {
+public:
+    RSForegroundStyleModifier() = default;
+    ~RSForegroundStyleModifier() override = default;
+
+    static inline constexpr auto Type = ModifierNG::RSModifierType::FOREGROUND_STYLE;
+    ModifierNG::RSModifierType GetType() const override { return Type; };
+protected:
+    RSPropertyType GetInnerPropertyType() const override { return RSPropertyType::FOREGROUND_STYLE; }
+};
 } // namespace OHOS::Rosen::ModifierNG
 
 #endif // RENDER_SERVICE_CLIENT_CORE_MODIFIER_RS_MODIFIER_NG_CONTENT_H

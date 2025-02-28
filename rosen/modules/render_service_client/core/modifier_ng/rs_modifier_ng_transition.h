@@ -19,24 +19,6 @@
 #include "modifier_ng/rs_modifier_ng.h"
 
 namespace OHOS::Rosen::ModifierNG {
-class RSC_EXPORT RSAlphaModifier : public RSModifier {
-public:
-    RSAlphaModifier() = default;
-    ~RSAlphaModifier() override = default;
-
-    static inline constexpr auto Type = ModifierNG::RSModifierType::ALPHA;
-    ModifierNG::RSModifierType GetType() const override
-    {
-        return Type;
-    };
-
-    void SetAlpha(float alpha);
-    float GetAlpha() const;
-
-    void SetAlphaOffscreen(bool alphaOffscreen);
-    bool GetAlphaOffscreen() const;
-};
-
 class RSC_EXPORT RSTransformModifier : public RSModifier {
 public:
     RSTransformModifier() = default;

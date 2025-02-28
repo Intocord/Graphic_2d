@@ -117,6 +117,7 @@ ohos_source_set("render_service_base_src") {
     "src/modifier/rs_render_property.cpp",
 
     # modifier_ng
+    "src/modifier_ng/rs_render_modifier_ng_appearance.cpp",
     "src/modifier_ng/rs_render_modifier_ng_background.cpp",
     "src/modifier_ng/rs_render_modifier_ng_content.cpp",
     "src/modifier_ng/rs_render_modifier_ng_foreground.cpp",
@@ -124,6 +125,11 @@ ohos_source_set("render_service_base_src") {
     "src/modifier_ng/rs_render_modifier_ng_transition.cpp",
     "src/modifier_ng/rs_render_modifier_ng.cpp",
     "src/modifier_ng/rs_render_modifier_utils.cpp",
+    "src/modifier_ng/appearance/rs_visibility_render_modifier.cpp",
+    "src/modifier_ng/appearance/rs_alpha_render_modifier.cpp",
+    "src/modifier_ng/appearance/rs_env_foreground_color_render_modifier.cpp",
+    "src/modifier_ng/appearance/rs_blend_render_modifier.cpp",
+    "src/modifier_ng/appearance/rs_foreground_filter_render_modifier.cpp",
 
     #command
     "src/command/rs_animation_command.cpp",

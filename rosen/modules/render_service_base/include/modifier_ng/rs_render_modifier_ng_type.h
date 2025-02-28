@@ -24,6 +24,7 @@ enum class RSModifierType : uint8_t {
 
     TRANSFORM,
     ALPHA,
+    VISIBILITY,
 
     // Bounds Geometry
     MASK,
@@ -72,7 +73,7 @@ enum class RSModifierType : uint8_t {
     // No clip (unless ClipToBounds is set)
     POINT_LIGHT,
     BORDER,
-    OVERLAY,
+    OVERLAY_STYLE,
     PARTICLE_EFFECT,
     PIXEL_STRETCH,
 
@@ -171,8 +172,8 @@ enum class RSPropertyType : uint8_t {
     SHADOW_COLOR_STRATEGY,
     MASK,
     SPHERIZE,
-    LIGHT_UP_EFFECT,
-    PIXEL_STRETCH,
+    LIGHT_UP_EFFECT_DEGREE,
+    PIXEL_STRETCH_SIZE,
     PIXEL_STRETCH_PERCENT,
     PIXEL_STRETCH_TILE_MODE,
     USE_EFFECT,
