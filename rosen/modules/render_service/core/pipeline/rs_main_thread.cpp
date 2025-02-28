@@ -84,6 +84,8 @@
 #include "pipeline/rs_task_dispatcher.h"
 #include "pipeline/rs_unmarshal_task_manager.h"
 #include "pipeline/rs_unmarshal_thread.h"
+#include "rs_frame_rate_vote.h"
+#include "singleton.h"
 #ifdef RS_ENABLE_VK
 #include "pipeline/rs_vk_pipeline_config.h"
 #endif
@@ -1279,6 +1281,7 @@ void RSMainThread::ProcessCommandForUniRender()
         }
         CheckAndUpdateTransactionIndex(transactionDataEffective, transactionFlags);
     }
+    DelayedSingleton<RSFrameRateVote>::GetInstance()->SetTransationFlags(transactionFlags);
     if ((transactionDataEffective != nullptr && !transactionDataEffective->empty()) ||
         RSPointerWindowManager::Instance().GetBoundHasUpdate()) {
         doDirectComposition_ = false;
