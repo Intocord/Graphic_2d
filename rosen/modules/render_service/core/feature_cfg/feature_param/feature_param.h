@@ -26,6 +26,7 @@ namespace OHOS::Rosen {
 const std::vector<std::string> FEATURE_CONFIGS = {
     "HdrConfig",
     "DrmConfig",
+    "HardCursorConfig",
     "HwcConfig",
     "FilterConfig",
     "HfbcConfig",
@@ -39,6 +40,7 @@ const std::vector<std::string> FEATURE_CONFIGS = {
 enum FeatureModule {
     HDR = 0,
     DRM,
+    HARDCURSOR,
     HWC,
     HFBC,
     MEM,
