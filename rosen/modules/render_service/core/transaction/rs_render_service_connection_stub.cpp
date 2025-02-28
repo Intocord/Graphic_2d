@@ -2876,6 +2876,45 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             break;
         }
 #endif
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::COMMIT_LAYERS): {
+            uint32_t screenId = 0;
+            if (!data.ReadUint32(screenId)) {
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+
+            uint32_t size = 0;
+            if (!data.ReadUint32(size)) {
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+
+            std::vector<LayerInfoPtr> layers;
+            layers.reserve(size);
+            for (uint32_t i = 0; i < size; i++) {
+                auto layer = HdiLayerInfo::CreateHdiLayerInfo();
+                if (!layer->Unmarshalling(data)) {
+                    ret = ERR_INVALID_DATA;
+                    break;
+                }
+                layers.emplace_back(layer);
+            }
+            if (ret != ERR_NONE) {
+                break;
+            }
+            auto screenManager = CreateOrGetScreenManager();
+            if (screenManager == nullptr) {
+                RS_LOGE("ScreenManager is nullptr");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            RSHardwareThread::Instance().CommitAndReleaseLayers(screenManager->GetOutput(ToScreenPhysicalId(screenId)), layers);
+
+            if (!reply.WriteInt32(ERR_NONE)) {
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
         default: {
             return IPCObjectStub::OnRemoteRequest(code, data, reply, option);
         }

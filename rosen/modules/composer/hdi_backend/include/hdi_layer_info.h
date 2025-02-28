@@ -18,10 +18,13 @@
 
 #include <string>
 #include "iconsumer_surface.h"
+#include "ibuffer_release_listener.h"
 #include <surface.h>
 #include <sync_fence.h>
 #include "graphic_error.h"
 #include "hdi_display_type.h"
+#include "buffer_utils.h"
+#include "parcel.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -73,7 +76,7 @@ static const std::map<GraphicBlendType, std::string> BlendTypeStrs = {
     {GRAPHIC_BLEND_BUTT,                     "16 <Uninitialized>"},
 };
 
-class HdiLayerInfo {
+class HdiLayerInfo : public Parcelable {
 public:
     HdiLayerInfo() = default;
     virtual ~HdiLayerInfo() = default;
@@ -599,7 +602,222 @@ public:
     }
     /* hdiLayer get layer info end */
 
+    bool Marshalling(Parcel &parcel) const override
+    {
+        if (!parcel.WriteUint32(zOrder_)) {
+            return false;
+        }
+        if (!parcel.WriteUint32(static_cast<uint32_t>(layerType_))) {
+            return false;
+        }
+        if (!parcel.WriteInt32(layerRect_.x) || !parcel.WriteInt32(layerRect_.y) ||
+            !parcel.WriteInt32(layerRect_.w) || !parcel.WriteInt32(layerRect_.h)) {
+            return false;
+        }
+        if (!parcel.WriteInt32(boundRect_.x) || !parcel.WriteInt32(boundRect_.y) ||
+            !parcel.WriteInt32(boundRect_.w) || !parcel.WriteInt32(boundRect_.h)) {
+            return false;
+        }
+
+        if (!parcel.WriteUint32(visibleRegions_.size())) {
+            return false;
+        }
+        for (const auto& region : visibleRegions_) {
+            if (!parcel.WriteInt32(region.x) || !parcel.WriteInt32(region.y) ||
+                !parcel.WriteInt32(region.w) || !parcel.WriteInt32(region.h)) {
+                return false;
+            }
+        }
+
+        if (!parcel.WriteUint32(dirtyRegions_.size())) {
+            return false;
+        }
+        for (const auto& region : dirtyRegions_) {
+            if (!parcel.WriteInt32(region.x) || !parcel.WriteInt32(region.y) ||
+                !parcel.WriteInt32(region.w) || !parcel.WriteInt32(region.h)) {
+                return false;
+            }
+        }
+
+        if (!parcel.WriteInt32(cropRect_.x) || !parcel.WriteInt32(cropRect_.y) ||
+            !parcel.WriteInt32(cropRect_.w) || !parcel.WriteInt32(cropRect_.h)) {
+            return false;
+        }
+
+        if (!parcel.WriteInt32(gravity_) ||
+            !parcel.WriteBool(isUniRender_) ||
+            !parcel.WriteUint32(static_cast<uint32_t>(transformType_)) ||
+            !parcel.WriteUint32(static_cast<uint32_t>(compositionType_)) ||
+            !parcel.WriteUint32(static_cast<uint32_t>(blendType_)) ||
+            !parcel.WriteBool(preMulti_) ||
+            !parcel.WriteBool(needBilinearInterpolation_) ||
+            !parcel.WriteInt32(static_cast<int32_t>(layerMask_)) ||
+            !parcel.WriteInt32(sdrNit_) ||
+            !parcel.WriteInt32(displayNit_) ||
+            !parcel.WriteFloat(brightnessRatio_) ||
+            !parcel.WriteUint64(nodeId_) ||
+            !parcel.WriteInt32(layerSource_) ||
+            !parcel.WriteBool(rotationFixed_) ||
+            !parcel.WriteBool(arsrTag_)) {
+            return false;
+        }
+
+        if (!parcel.WriteBool(layerAlpha_.enGlobalAlpha) ||
+            !parcel.WriteBool(layerAlpha_.enPixelAlpha) ||
+            !parcel.WriteUint8(layerAlpha_.alpha0) ||
+            !parcel.WriteUint8(layerAlpha_.alpha1) ||
+            !parcel.WriteFloat(layerAlpha_.gAlpha)) {
+            return false;
+        }
+
+        if (!parcel.WriteFloat(layerColor_.r) || !parcel.WriteFloat(layerColor_.g) ||
+            !parcel.WriteFloat(layerColor_.b) || !parcel.WriteFloat(layerColor_.a)) {
+            return false;
+        }
+        if (WriteSurfaceBufferImpl(parcel, pbuffer_->GetSeqNum(), pbuffer_) != GSERROR_OK) {
+            return false;
+        }
+
+        if (!acquireFence_->WriteToMessageParcel(parcel)) {
+            return false;
+        }
+
+        if (!parcel.WriteFloatVector(drmCornerRadiusInfo_)) {
+            return false;
+        }
+
+        if (!parcel.WriteRemoteObject(releaseListener_ ? releaseListener_->AsObject() : nullptr)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    bool Unmarshalling(Parcel &parcel)
+    {
+        uint32_t zOrder;
+        if (!parcel.ReadUint32(zOrder)) {
+            return false;
+        }
+        zOrder_ = zOrder;
+
+        uint32_t layerType;
+        if (!parcel.ReadUint32(layerType)) {
+            return false;
+        }
+        layerType_ = static_cast<GraphicLayerType>(layerType);
+
+        if (!parcel.ReadInt32(layerRect_.x) || !parcel.ReadInt32(layerRect_.y) ||
+            !parcel.ReadInt32(layerRect_.w) || !parcel.ReadInt32(layerRect_.h)) {
+            return false;
+        }
+
+        if (!parcel.ReadInt32(boundRect_.x) || !parcel.ReadInt32(boundRect_.y) ||
+            !parcel.ReadInt32(boundRect_.w) || !parcel.ReadInt32(boundRect_.h)) {
+            return false;
+        }
+
+        uint32_t visibleSize;
+        if (!parcel.ReadUint32(visibleSize)) {
+            return false;
+        }
+        visibleRegions_.clear();
+        for (uint32_t i = 0; i < visibleSize; i++) {
+            GraphicIRect region;
+            if (!parcel.ReadInt32(region.x) || !parcel.ReadInt32(region.y) ||
+                !parcel.ReadInt32(region.w) || !parcel.ReadInt32(region.h)) {
+                return false;
+            }
+            visibleRegions_.push_back(region);
+        }
+
+        uint32_t dirtySize;
+        if (!parcel.ReadUint32(dirtySize)) {
+            return false;
+        }
+        dirtyRegions_.clear();
+        for (uint32_t i = 0; i < dirtySize; i++) {
+            GraphicIRect region;
+            if (!parcel.ReadInt32(region.x) || !parcel.ReadInt32(region.y) ||
+                !parcel.ReadInt32(region.w) || !parcel.ReadInt32(region.h)) {
+                return false;
+            }
+            dirtyRegions_.push_back(region);
+        }
+
+        if (!parcel.ReadInt32(cropRect_.x) || !parcel.ReadInt32(cropRect_.y) ||
+            !parcel.ReadInt32(cropRect_.w) || !parcel.ReadInt32(cropRect_.h)) {
+            return false;
+        }
+
+        uint32_t transformType, compositionType, blendType;
+        int32_t layerMaskInt;
+        if (!parcel.ReadInt32(gravity_) ||
+            !parcel.ReadBool(isUniRender_) ||
+            !parcel.ReadUint32(transformType) ||
+            !parcel.ReadUint32(compositionType) ||
+            !parcel.ReadUint32(blendType) ||
+            !parcel.ReadBool(preMulti_) ||
+            !parcel.ReadBool(needBilinearInterpolation_) ||
+            !parcel.ReadInt32(layerMaskInt) ||
+            !parcel.ReadInt32(sdrNit_) ||
+            !parcel.ReadInt32(displayNit_) ||
+            !parcel.ReadFloat(brightnessRatio_) ||
+            !parcel.ReadUint64(nodeId_) ||
+            !parcel.ReadInt32(layerSource_) ||
+            !parcel.ReadBool(rotationFixed_) ||
+            !parcel.ReadBool(arsrTag_)) {
+            return false;
+        }
+
+        transformType_ = static_cast<GraphicTransformType>(transformType);
+        compositionType_ = static_cast<GraphicCompositionType>(compositionType);
+        blendType_ = static_cast<GraphicBlendType>(blendType);
+        layerMask_ = static_cast<LayerMask>(layerMaskInt);
+
+        if (!parcel.ReadBool(layerAlpha_.enGlobalAlpha) ||
+            !parcel.ReadBool(layerAlpha_.enPixelAlpha) ||
+            !parcel.ReadUint8(layerAlpha_.alpha0) ||
+            !parcel.ReadUint8(layerAlpha_.alpha1) ||
+            !parcel.ReadFloat(layerAlpha_.gAlpha)) {
+            return false;
+        }
+
+        if (!parcel.ReadFloat(layerColor_.r) || !parcel.ReadFloat(layerColor_.g) ||
+            !parcel.ReadFloat(layerColor_.b) || !parcel.ReadFloat(layerColor_.a)) {
+            return false;
+        }
+
+        if (!ReadSurfaceBufferImpl(parcel, sequence, pbuffer_) != GSERROR_OK || pbuffer_ == nullptr) {
+            return false;
+        }
+
+        acquireFence_ = SyncFence::ReadFromMessageParcel(parcel);
+        if (acquireFence_ == nullptr) {
+            return false;
+        }
+
+        if (!parcel.ReadFloatVector(&drmCornerRadiusInfo_)) {
+            return false;
+        }
+
+        auto remoteObject = parcel.ReadRemoteObject();
+        if (remoteObject != nullptr) {
+            releaseListener_ = iface_cast<IBufferReleaseListener>(remoteObject);
+        }
+
+        return true;
+    }
+
+    void ReleasePreBuffer(const sptr<SyncFence>& fence)
+    {
+        if (releaseListener_ != nullptr) {
+            releaseListener_->OnBufferReleased(pbuffer_, fence);
+        }
+    }
+
 private:
+    sptr<IBufferReleaseListener> releaseListener_;
     uint32_t zOrder_ = 0;
     GraphicLayerType layerType_ = GraphicLayerType::GRAPHIC_LAYER_TYPE_GRAPHIC;
     GraphicIRect layerRect_;

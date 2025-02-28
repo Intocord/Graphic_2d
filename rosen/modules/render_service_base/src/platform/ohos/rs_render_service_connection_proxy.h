@@ -343,6 +343,8 @@ public:
 
     void SetWindowContainer(NodeId nodeId, bool value) override;
 
+    void CommitLayers(uint32_t screenId, const std::vector<LayerInfoPtr>& layers) override;
+
 private:
     bool FillParcelWithTransactionData(
         std::unique_ptr<RSTransactionData>& transactionData, std::shared_ptr<MessageParcel>& data);
