@@ -617,14 +617,14 @@ public:
         return dstRect_;
     }
 
-    void SetDstRectWithoutCrop(const RectI& rect)
+    void SetDstRectWithoutRenderFit(const RectI& rect)
     {
-        dstRectWithoutCrop_ = Drawing::Rect(rect.left_, rect.top_, rect.GetRight(), rect.GetBottom());
+        dstRectWithoutRenderFit_ = Drawing::Rect(rect.left_, rect.top_, rect.GetRight(), rect.GetBottom());
     }
 
-    const Drawing::Rect& GetDstRectWithoutCrop() const
+    Drawing::Rect GetDstRectWithoutRenderFit() const
     {
-        return dstRectWithoutCrop_;
+        return dstRectWithoutRenderFit_;
     }
 
     const RectI& GetOriginalDstRect() const
@@ -1636,7 +1636,7 @@ private:
     RectI srcRect_;
     RectI originalDstRect_;
     RectI originalSrcRect_;
-    Drawing::Rect dstRectWithoutCrop_;
+    Drawing::Rect dstRectWithoutRenderFit_;
     RectI historyUnSubmittedOccludedDirtyRegion_;
     Vector4f overDrawBufferNodeCornerRadius_;
     RectI drawBehindWindowRegion_;

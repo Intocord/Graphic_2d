@@ -175,7 +175,7 @@ public:
         const GraphicTransformType bufferRotateTransformType, const RectI& newSrcRect);
     static void CalcSrcRectByBufferFlip(RSSurfaceRenderNode& node, const ScreenInfo& screenInfo);
     static void DealWithScalingModeOldVersion(RSSurfaceRenderNode& node, const ScreenInfo& screenInfo);
-    static bool IsHwcEnabledByScalingMode(RSSurfaceRenderNode& node, const ScalingMode& scalingMode);
+    static bool IsHwcEnabledByScalingMode(RSSurfaceRenderNode& node, const ScalingMode scalingMode);
     static void UpdateHwcNodeByScalingMode(RSSurfaceRenderNode& node, const Drawing::Matrix& totalMatrix,
         const Drawing::Matrix& gravityMatrix, const Drawing::Matrix& scalingModeMatrix);
 
