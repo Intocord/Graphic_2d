@@ -25,6 +25,8 @@
 
 #include "drm_param_parse.h"
 #include "drm_param.h"
+#include "hard_cursor_param.h"
+#include "hard_cursor_param_parse.h"
 #include "hdr_param_parse.h"
 #include "hdr_param.h"
 #include "hfbc_param_parse.h"
@@ -66,6 +68,8 @@ const std::vector<ModuleConfig> FEATURE_MODULES = {
         [] {return std::make_unique<UIFirstParam>(); }},
     {FEATURE_CONFIGS[FILTER], [] { return std::make_unique<FilterParamParse>(); },
         [] { return std::make_unique<FilterParam>(); }},
+    {FEATURE_CONFIGS[HARDCURSOR], [] { return std::make_unique<FilterParamParse>(); },
+        [] { return std::make_unique<HardCursorParam>(); }},
 };
 
 class GraphicFeatureParamManager : public RefBase {
