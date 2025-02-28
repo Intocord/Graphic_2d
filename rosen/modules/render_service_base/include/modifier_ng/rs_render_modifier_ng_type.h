@@ -36,6 +36,7 @@ enum class RSModifierType : uint8_t {
 
     // BG properties in Bounds Clip
     BG_SAVE_BOUNDS,
+    BOUNDS,
     CLIP_TO_BOUNDS,
     BLENDER,
     BACKGROUND_COLOR,
