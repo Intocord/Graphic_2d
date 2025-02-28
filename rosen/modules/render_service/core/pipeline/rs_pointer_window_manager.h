@@ -25,7 +25,7 @@ namespace OHOS {
 namespace Rosen {
 class RSPointerWindowManager {
 public:
-    RSPointerWindowManager() {}
+    RSPointerWindowManager();
     ~RSPointerWindowManager() = default;
 
     static RSPointerWindowManager& Instance();
@@ -33,6 +33,8 @@ public:
     void UpdatePointerDirtyToGlobalDirty(std::shared_ptr<RSSurfaceRenderNode>& pointWindow,
         std::shared_ptr<RSDisplayRenderNode>& curDisplayNode);
 
+    bool GetHardCursorEnabledPass();
+    
     struct BoundParam {
         float x = 0.0f;
         float y = 0.0f;
@@ -151,11 +153,12 @@ public:
 
     void HardCursorCreateLayerForDirect(std::shared_ptr<RSProcessor> processor);
 
-    bool CheckHardCursorSupport(std::shared_ptr<RSDisplayRenderNode>& curDisplayNode);
+    bool CheckHardCursorSupport(uint32_t screenId);
     bool HasMirrorDisplay() const;
 
 private:
     bool isNeedForceCommitByPointer_{ false };
+    bool isHardCursorEnable = false;
     HardCursorInfo hardCursorDrawables_;
     std::map<NodeId, DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr> hardCursorDrawableMap_;
     std::shared_ptr<RSSurfaceRenderNode> hardCursorNodes_;
