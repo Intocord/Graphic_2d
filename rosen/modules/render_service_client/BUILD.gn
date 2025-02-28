@@ -114,6 +114,11 @@ template("render_service_client_source_set") {
       "core/modifier_ng/rs_modifier_ng_overlay.cpp",
       "core/modifier_ng/rs_modifier_ng_transition.cpp",
       "core/modifier_ng/rs_modifier_ng.cpp",
+      "core/modifier_ng/appearance/rs_alpha_modifier.cpp",
+      "core/modifier_ng/appearance/rs_visibility_modifier.cpp",
+      "core/modifier_ng/appearance/rs_env_foreground_color_modifier.cpp",
+      "core/modifier_ng/appearance/rs_foreground_filter_modifier.cpp",
+      "core/modifier_ng/appearance/rs_blend_modifier.cpp",
 
       #pipeline
       "core/pipeline/rs_divided_ui_capture.cpp",
