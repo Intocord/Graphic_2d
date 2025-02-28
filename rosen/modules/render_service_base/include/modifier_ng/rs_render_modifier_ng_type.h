@@ -116,6 +116,7 @@ enum class RSPropertyType : uint8_t {
     ROTATION_Y,
     CAMERA_DISTANCE,
     SCALE,
+    SCALE_Z,
     SKEW,
     PERSP,
     TRANSLATE,
