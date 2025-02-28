@@ -20,6 +20,8 @@
 #include <numeric>
 
 #include "foundation/graphic/graphic_2d/utils/log/rs_trace.h"
+#include "parameters.h"
+#include "params/rs_display_render_params.h"
 #include "rs_profiler_archive.h"
 #include "rs_profiler_cache.h"
 #include "rs_profiler_capture_recorder.h"
@@ -33,7 +35,6 @@
 #include "rs_profiler_settings.h"
 #include "rs_profiler_telemetry.h"
 
-#include "params/rs_display_render_params.h"
 #include "pipeline/rs_main_thread.h"
 #include "pipeline/rs_render_node_gc.h"
 #include "pipeline/rs_render_service_connection.h"
@@ -1682,7 +1683,8 @@ void RSProfiler::SocketShutdown(const ArgList& args)
 
 void RSProfiler::Version(const ArgList& args)
 {
-    Respond("Version: " + std::to_string(RSFILE_VERSION_LATEST));
+    const auto device = system::GetParameter("debug.graphic.profiler.device", "undefined");
+    Respond(device + " HRPLib UnixSocket");
 }
 
 void RSProfiler::FileVersion(const ArgList& args)
@@ -1790,6 +1792,8 @@ void RSProfiler::RecordStart(const ArgList& args)
     g_recordMaxVsync = 0;
 
     g_recordFile.AddLayer(); // add 0 layer
+
+    WriteFingerprint();
 
     FilterMockNode(*g_context);
     RSTypefaceCache::Instance().ReplayClear();
@@ -2183,6 +2187,19 @@ void RSProfiler::ProcessCommands()
 uint32_t RSProfiler::GetFrameNumber()
 {
     return g_frameNumber;
+}
+
+void RSProfiler::WriteFingerprint()
+{
+    const std::string fingerprint = system::GetParameter("const.product.software.version", "") + "; " +
+        system::GetParameter("const.comp.system_version", "") + "; " +
+        system::GetParameter("const.build.system.date", "");
+    
+    // Write ohos fingerprint both locally and on the client
+    Network::SendOhosFingerprint(fingerprint);
+    g_recordFile.LayerAddHeaderProperty(0, "ohos_fingerprint", fingerprint);
+
+    Respond("Current OHOS fingerprint: " + fingerprint);
 }
 
 void RSProfiler::BlinkNodeUpdate()

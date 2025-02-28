@@ -426,6 +426,7 @@ private:
 
     static void Version(const ArgList& args);
     static void FileVersion(const ArgList& args);
+    static void WriteFingerprint();
 
     static void SaveSkp(const ArgList& args);
     static void SaveRdc(const ArgList& args);

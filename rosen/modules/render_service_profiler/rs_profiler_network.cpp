@@ -143,6 +143,11 @@ void Network::SendPath(const std::string& path, PackageID id)
     }
 }
 
+void Network::SendOhosFingerprint(const std::string& fingerprint)
+{
+    SendPath(fingerprint, PackageID::RS_PROFILER_OHOS_FINGERPRINT);
+}
+
 void Network::SendRdcPath(const std::string& path)
 {
     SendPath(path, PackageID::RS_PROFILER_RDC_BINARY);
