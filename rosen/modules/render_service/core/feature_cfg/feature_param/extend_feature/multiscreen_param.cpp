@@ -36,4 +36,24 @@ void MultiScreenParam::SetSlrScaleEnabled(bool isEnabled)
 {
     isSlrScaleEnabled_ = isEnabled;
 }
+
+bool MultiScreenParam::IsRsReportHwcDead() const
+{
+    return isRsReportHwcDead_;
+}
+
+void MultiScreenParam::SetRsReportHwcDead(bool isEnabled)
+{
+    isRsReportHwcDead_ = isEnabled;
+}
+
+bool MultiScreenParam::IsRsSetScreenPowerStatus() const
+{
+    return isRsSetScreenPowerStatus_;
+}
+
+void MultiScreenParam::SetRsSetScreenPowerStatus(bool isEnabled)
+{
+    isRsSetScreenPowerStatus_ = isEnabled;
+}
 } // namespace OHOS::Rosen

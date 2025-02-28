@@ -95,5 +95,65 @@ HWTEST_F(MultiScreenParamTest, IsSlrScaleEnabled, Function | SmallTest | Level1)
     multiScreenParam.isSlrScaleEnabled_ = false;
     EXPECT_FALSE(multiScreenParam.IsSlrScaleEnabled());
 }
+
+/**
+ * @tc.name: SetRsReportHwcDead
+ * @tc.desc: Verify the SetRsReportHwcDead function
+ * @tc.type: FUNC
+ * @tc.require: #IBOA5Q
+ */
+HWTEST_F(MultiScreenParamTest, SetRsReportHwcDead, Function | SmallTest | Level1)
+{
+    MultiScreenParam multiScreenParam;
+    multiScreenParam.SetRsReportHwcDead(true);
+    EXPECT_EQ(multiScreenParam.isRsReportHwcDead_, true);
+    multiScreenParam.SetRsReportHwcDead(false);
+    EXPECT_EQ(multiScreenParam.isRsReportHwcDead_, false);
+}
+
+/**
+ * @tc.name: IsRsReportHwcDead
+ * @tc.desc: Verify the result of IsRsReportHwcDead function
+ * @tc.type: FUNC
+ * @tc.require: #IBOA5Q
+ */
+HWTEST_F(MultiScreenParamTest, IsRsReportHwcDead, Function | SmallTest | Level1)
+{
+    MultiScreenParam multiScreenParam;
+    multiScreenParam.isRsReportHwcDead_ = true;
+    EXPECT_TRUE(multiScreenParam.IsRsReportHwcDead());
+    multiScreenParam.isRsReportHwcDead_ = false;
+    EXPECT_FALSE(multiScreenParam.IsRsReportHwcDead());
+}
+
+/**
+ * @tc.name: SetRsSetScreenPowerStatus
+ * @tc.desc: Verify the SetRsSetScreenPowerStatus function
+ * @tc.type: FUNC
+ * @tc.require: #IBOA5Q
+ */
+HWTEST_F(MultiScreenParamTest, SetRsSetScreenPowerStatus, Function | SmallTest | Level1)
+{
+    MultiScreenParam multiScreenParam;
+    multiScreenParam.SetRsSetScreenPowerStatus(true);
+    EXPECT_EQ(multiScreenParam.isRsSetScreenPowerStatus_, true);
+    multiScreenParam.SetRsSetScreenPowerStatus(false);
+    EXPECT_EQ(multiScreenParam.isRsSetScreenPowerStatus_, false);
+}
+
+/**
+ * @tc.name: IsRsSetScreenPowerStatus
+ * @tc.desc: Verify the result of IsRsSetScreenPowerStatus function
+ * @tc.type: FUNC
+ * @tc.require: #IBOA5Q
+ */
+HWTEST_F(MultiScreenParamTest, IsRsSetScreenPowerStatus, Function | SmallTest | Level1)
+{
+    MultiScreenParam multiScreenParam;
+    multiScreenParam.isRsSetScreenPowerStatus_ = true;
+    EXPECT_TRUE(multiScreenParam.IsRsSetScreenPowerStatus());
+    multiScreenParam.isRsSetScreenPowerStatus_ = false;
+    EXPECT_FALSE(multiScreenParam.IsRsSetScreenPowerStatus());
+}
 } // namespace Rosen
 } // namespace OHOS

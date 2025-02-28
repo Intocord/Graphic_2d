@@ -16,6 +16,7 @@
 #include "rs_screen_manager.h"
 
 #include "color_temp/rs_color_temp.h"
+#include "graphic_feature_param_manager.h"
 #include "hgm_core.h"
 #include "pipeline/rs_display_render_node.h"
 #include "pipeline/rs_main_thread.h"
@@ -519,11 +520,13 @@ void RSScreenManager::ProcessScreenHotPlugEvents()
             RemoveScreenFromHgm(event.output);
         }
     }
+    auto multiScreenFeatureParam = std::static_pointer_cast<MultiScreenParam>(
+        GraphicFeatureParamManager::GetInstance().GetFeatureParam("MultiScreenConfig"));
     for (auto id : connectedIds_) {
         for (auto &cb : screenChangeCallbacks_) {
             if (!isHwcDead_) {
                 cb->OnScreenChanged(id, ScreenEvent::CONNECTED);
-            } else if (id != 0 && RSMainThread::Instance()->GetDeviceType() == DeviceType::PC) {
+            } else if (id != 0 && multiScreenFeatureParam->IsRsReportHwcDead()) {
                 cb->OnScreenChanged(id, ScreenEvent::CONNECTED, ScreenChangeReason::HWCDEAD);
             }
         }

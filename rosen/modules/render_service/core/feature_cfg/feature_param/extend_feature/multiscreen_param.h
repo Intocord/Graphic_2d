@@ -26,14 +26,20 @@ public:
  
     bool IsExternalScreenSecure() const;
     bool IsSlrScaleEnabled() const;
+    bool IsRsReportHwcDead() const;
+    bool IsRsSetScreenPowerStatus() const;
  
 protected:
     void SetExternalScreenSecure(bool isSecure);
     void SetSlrScaleEnabled(bool isEnabled);
+    void SetRsReportHwcDead(bool isEnabled)
+    void SetRsSetScreenPowerStatus(bool isEnabled);
  
 private:
     bool isExternalScreenSecure_ = false;
     bool isSlrScaleEnabled_ = false;
+    bool isRsReportHwcDead_ false;
+    bool isRsSetScreenPowerStatus_ true;
  
     friend class MultiScreenParamParse;
 };

@@ -65,6 +65,12 @@ int32_t MultiScreenParamParse::ParseMultiScreenInternal(FeatureParamMapType &fea
         } else if (name == "IsSlrScaleEnabled") {
             multiScreenParam_->SetSlrScaleEnabled(isEnabled);
             RS_LOGI("MultiScreenParamParse parse IsSlrScaleEnabled %{public}d", multiScreenParam_->IsSlrScaleEnabled());
+        } else if (name == "IsRsReportHwcDead") {
+            multiScreenParam_->SetRsReportHwcDead(isEnabled);
+            RS_LOGI("MultiScreenParamParse parse IsRsReportHwcDead %{public}d", multiScreenParam_->IsRsReportHwcDead());
+        } else if (name == "IsRsSetScreenPowerStatus") {
+            multiScreenParam_->SetRsSetScreenPowerStatus(isEnabled);
+            RS_LOGI("MultiScreenParamParse parse IsRsSetScreenPowerStatus %{public}d", multiScreenParam_->IsRsSetScreenPowerStatus());
         }
     }
 
