@@ -63,6 +63,8 @@ public:
     void ReportHardwareInfo(int tid);
     void ReportFrameDeadline(int deadline);
 
+    void SkipGpuCommit();
+
 private:
     RsFrameReport();
     ~RsFrameReport();
@@ -78,6 +80,8 @@ private:
     ReportSchedEventFunc reportSchedEventFunc_ = nullptr;
     SendCommandsStartFunc sendCommandsStartFunc_ = nullptr;
     SetFrameParamFunc setFrameParamFunc_ = nullptr;
+
+    void* skipGpuCommitFunc_ = nullptr;
 
     int bufferCount_ = 0;
     int hardwareTid_ = 0;

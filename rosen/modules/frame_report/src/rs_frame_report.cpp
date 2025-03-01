@@ -225,5 +225,16 @@ void RsFrameReport::ReportFrameDeadline(int deadline)
     payload["rsFrameDeadline"] = std::to_string(deadline);
     ReportSchedEvent(FrameSchedEvent::RS_FRAME_DEADLINE, payload);
 }
+
+void RsFrameReport::SkipGpuCommit()
+{
+    if (skipGpuCommitFunc_ == nullptr) {
+        skipGpuCommitFunc_ = LoadSymbol("SkipGpuCommit");
+    }
+    if (skipGpuCommitFunc_ != nullptr) {
+        auto skipGpuCommitFunc = reinterpret_cast<void (*)()>(skipGpuCommitFunc_);
+        skipGpuCommitFunc();
+    }
+}
 } // namespace Rosen
 } // namespace OHOS
