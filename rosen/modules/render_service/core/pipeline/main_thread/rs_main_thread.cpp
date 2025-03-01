@@ -216,9 +216,8 @@ constexpr const char* MEM_GPU_TYPE = "gpu";
 #endif
 constexpr size_t MEMUNIT_RATE = 1024;
 constexpr size_t MAX_GPU_CONTEXT_CACHE_SIZE = 1024 * MEMUNIT_RATE * MEMUNIT_RATE;   // 1G
-constexpr uint32_t REQUEST_VSYNC_DUMP_NUMBER = 1000;
+constexpr uint32_t REQUEST_VSYNC_DUMP_NUMBER = 100;
 const std::string DVSYNC_NOTIFY_UNMARSHAL_TASK_NAME = "DVSyncNotifyUnmarshalTask";
-
 const std::map<int, int32_t> BLUR_CNT_TO_BLUR_CODE {
     { 1, 10021 },
     { 2, 10022 },
@@ -1026,6 +1025,9 @@ void RSMainThread::ProcessCommand()
     }
 #endif
     context_->purgeType_ = RSContext::PurgeType::NONE;
+    if (RsFrameReport::GetInstance().GetEnable()) {
+        RsFrameReport::GetInstance().AnimateStart();
+    }
 }
 
 void RSMainThread::UpdateSubSurfaceCnt()
@@ -2350,8 +2352,8 @@ void RSMainThread::UniRender(std::shared_ptr<RSBaseRenderNode> rootNode)
             WaitUntilUploadTextureTaskFinishedForGL();
             renderThreadParams_->selfDrawables_ = std::move(selfDrawables_);
             renderThreadParams_->hardwareEnabledTypeDrawables_ = std::move(hardwareEnabledDrwawables_);
+            RsFrameReport::GetInstance().ReportSchedEvent(FrameSchedEvent::RS_RENDER_END, {});
             renderThreadParams_->hardCursorDrawableMap_ = RSPointerWindowManager::Instance().GetHardCursorDrawableMap();
-            RsFrameReport::GetInstance().RenderEnd();
             return;
         }
     }
@@ -2438,7 +2440,7 @@ void RSMainThread::UniRender(std::shared_ptr<RSBaseRenderNode> rootNode)
     } else if (RSSystemProperties::GetGpuApiType() != GpuApiType::DDGR) {
         WaitUntilUploadTextureTaskFinished(isUniRender_);
     } else {
-        RsFrameReport::GetInstance().RenderEnd();
+        RsFrameReport::GetInstance().ReportSchedEvent(FrameSchedEvent::RS_RENDER_END, {});
     }
 
     PrepareUiCaptureTasks(uniVisitor);
@@ -2667,7 +2669,7 @@ void RSMainThread::OnUniRenderDraw()
         renderThreadParams_->SetContext(context_);
         renderThreadParams_->SetDiscardJankFrames(GetDiscardJankFrames());
         drawFrame_.SetRenderThreadParams(renderThreadParams_);
-        RsFrameReport::GetInstance().CheckPostAndWaitPoint();
+        RsFrameReport::GetInstance().PostAndWait();
         drawFrame_.PostAndWait();
         return;
     }
@@ -3133,11 +3135,23 @@ void RSMainThread::RequestNextVSync(const std::string& fromWhom, int64_t lastVSy
         requestNextVsyncNum_++;
         if (requestNextVsyncNum_ > REQUEST_VSYNC_NUMBER_LIMIT) {
             RS_LOGD("RSMainThread::RequestNextVSync too many times:%{public}d", requestNextVsyncNum_.load());
-            if (requestNextVsyncNum_ > REQUEST_VSYNC_DUMP_NUMBER) {
+            if ((requestNextVsyncNum_ - currentNum_) >= REQUEST_VSYNC_DUMP_NUMBER) {
                 RS_LOGW("RSMainThread::RequestNextVSync EventHandler is idle: %{public}d", handler_->IsIdle());
                 RSEventDumper dumper;
                 handler_->Dump(dumper);
-                RS_LOGW("RSMainThread::RequestNextVSync dump EventHandler %{public}s", dumper.GetOutput().c_str());
+                dumpInfo_ = dumper.GetOutput().c_str();
+                size_t dumpBegin = dumpInfo_.find("Current Running: start");
+                size_t compareStrSize = sizeof("\n");
+                if (dumpBegin != std::string::npos) {
+                    size_t dumpEnd = dumpInfo_.find("RSEventDumper No. 9", dumpBegin);
+                    if (dumpEnd != std::string::npos) {
+                        RS_LOGW("RSMainThread::RequestNextVSync dump EventHandler %{public}s",
+                            dumpInfo_.substr(dumpBegin, dumpEnd - dumpBegin - compareStrSize).c_str());
+                    } else {
+                        RS_LOGW("RSMainThread::RequestNextVSync dump EventHandler %{public}s",
+                            dumper.GetOutput().c_str());
+                    }
+                }
             }
         }
         receiver_->RequestNextVSync(fcb, fromWhom, lastVSyncTS);
@@ -4297,12 +4311,24 @@ void RSMainThread::PerfMultiWindow()
 void RSMainThread::RenderFrameStart(uint64_t timestamp)
 {
     uint32_t unExecuteTaskNum = RSHardwareThread::Instance().GetunExecuteTaskNum();
-    RsFrameReport::GetInstance().ReportBufferCount(unExecuteTaskNum);
+    if (preUnExecuteTaskNum_ != unExecuteTaskNum) {
+        preUnExecuteTaskNum_ = unExecuteTaskNum;
+        std::unordered_map<std::string, std::string> payload = {};
+        payload["bufferCount"] = std::to_string(preUnExecuteTaskNum_);
+        RsFrameReport::GetInstance().ReportSchedEvent(FrameSchedEvent::RS_BUFFER_COUNT, payload);
+    }
 #ifdef RS_ENABLE_GPU
     int hardwareTid = RSHardwareThread::Instance().GetHardwareTid();
-    RsFrameReport::GetInstance().ReportHardwareInfo(hardwareTid);
+    if (preHardwareTid_ != hardwareTid) {
+        preHardwareTid_ = hardwareTid;
+        std::unordered_map<std::string, std::string> param = {};
+        param["hardwareTid"] = std::to_string(preHardwareTid_);
+        RsFrameReport::GetInstance().ReportSchedEvent(FrameSchedEvent::RS_HARDWARE_INFO, param);
+    }
 #endif
-    RsFrameReport::GetInstance().RenderStart(timestamp);
+    std::unordered_map<std::string, std::string> paramter = {};
+    paramter["vsyncTime"] = std::to_string(timestamp);
+    RsFrameReport::GetInstance().ReportSchedEvent(FrameSchedEvent::RS_RENDER_START, paramter);
     RenderFrameTrace::GetInstance().RenderStartFrameTrace(RS_INTERVAL_NAME);
 }
 
