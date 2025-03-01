@@ -45,7 +45,10 @@ RSDisplayNode::SharedPtr RSDisplayNode::Create(const RSDisplayNodeConfig& displa
             return nullptr;
         }
     }
-    ROSEN_LOGI("RSDisplayNode::Create, id:%{public}" PRIu64, node->GetId());
+    ROSEN_LOGI("RSDisplayNode::Create, id:%{public}" PRIu64 " config[screenId=%{public}" PRIu64
+        ", isMirrored=%{public}d, mirrorNodeId=%{public}" PRIu64 ", isSync=%{public}d]",
+        node->GetId(), displayNodeConfig.screenId, displayNodeConfig.isMirrored,
+        displayNodeConfig.mirrorNodeId, displayNodeConfig.isSync);
     return node;
 }
 
@@ -128,6 +131,8 @@ void RSDisplayNode::SetScreenId(uint64_t screenId)
         transactionProxy->AddCommand(command, true);
     }
 #ifdef ROSEN_OHOS
+    RS_TRACE_NAME_FMT("RSDisplayNode::SetScreenId HiSysEventWrite, DisplayNode: %" PRIu64 ", ScreenId: %" PRIu64,
+        GetId(), screenId);
     int32_t ret = HiSysEventWrite(
         OHOS::HiviewDFX::HiSysEvent::Domain::GRAPHIC,
         "SET_SCREENID",

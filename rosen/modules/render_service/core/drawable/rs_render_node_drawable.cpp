@@ -17,8 +17,8 @@
 
 #include "common/rs_common_def.h"
 #include "common/rs_optional_trace.h"
+#include "display_engine/rs_luminance_control.h"
 #include "gfx/performance/rs_perfmonitor_reporter.h"
-#include "luminance/rs_luminance_control.h"
 #include "pipeline/render_thread/rs_uni_render_thread.h"
 #include "pipeline/render_thread/rs_uni_render_util.h"
 #include "pipeline/rs_paint_filter_canvas.h"
@@ -26,7 +26,7 @@
 #include "platform/common/rs_log.h"
 #include "rs_trace.h"
 #include "system/rs_system_parameters.h"
-#include "pipeline/rs_main_thread.h"
+#include "pipeline/main_thread/rs_main_thread.h"
 #include "include/gpu/vk/GrVulkanTrackerInterface.h"
 
 namespace OHOS::Rosen::DrawableV2 {
@@ -45,6 +45,7 @@ namespace {
 constexpr int32_t DRAWING_CACHE_MAX_UPDATE_TIME = 3;
 constexpr float CACHE_FILL_ALPHA = 0.2f;
 constexpr float CACHE_UPDATE_FILL_ALPHA = 0.8f;
+constexpr int TRACE_LEVEL_PRINT_NODEID = 6;
 }
 RSRenderNodeDrawable::RSRenderNodeDrawable(std::shared_ptr<const RSRenderNode>&& node)
     : RSRenderNodeDrawableAdapter(std::move(node))
@@ -82,7 +83,15 @@ void RSRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     RSRenderNodeDrawable::TotalProcessedNodeCountInc();
     Drawing::Rect bounds = GetRenderParams() ? GetRenderParams()->GetFrameRect() : Drawing::Rect(0, 0, 0, 0);
 
-    DrawAll(canvas, bounds);
+    DrawBackground(canvas, bounds);
+
+    CollectInfoForUnobscuredUEC(canvas);
+
+    DrawContent(canvas, bounds);
+
+    DrawChildren(canvas, bounds);
+
+    DrawForeground(canvas, bounds);
 }
 
 /*
@@ -232,6 +241,7 @@ void RSRenderNodeDrawable::TraverseSubTreeAndDrawFilterWithClip(Drawing::Canvas&
 void RSRenderNodeDrawable::CheckCacheTypeAndDraw(
     Drawing::Canvas& canvas, const RSRenderParams& params, bool isInCapture)
 {
+    RS_OPTIONAL_TRACE_BEGIN_LEVEL(TRACE_LEVEL_PRINT_NODEID, "CheckCacheTypeAndDraw nodeId[%llu]", nodeId_);
     bool hasFilter = params.ChildHasVisibleFilter() || params.ChildHasVisibleEffect();
     RS_LOGI_IF(DEBUG_NODE,
         "RSRenderNodeDrawable::CheckCacheTAD hasFilter:%{public}d drawingCacheType:%{public}d",
@@ -250,6 +260,7 @@ void RSRenderNodeDrawable::CheckCacheTypeAndDraw(
     if (params.GetForegroundFilterCache() == nullptr && drawBlurForCache_ && curDrawingCacheRoot_ &&
         curDrawingCacheRoot_->GetFilterNodeSize() == 0) {
         RS_OPTIONAL_TRACE_NAME_FMT("CheckCacheTypeAndDraw id:%llu child without filter, skip", nodeId_);
+        RS_OPTIONAL_TRACE_END_LEVEL(TRACE_LEVEL_PRINT_NODEID);
         return;
     }
     // in case of generating cache with filter in offscreen, clip hole for filter/shadow but drawing others
@@ -260,6 +271,7 @@ void RSRenderNodeDrawable::CheckCacheTypeAndDraw(
             DrawContent(canvas, params.GetFrameRect());
             DrawChildren(canvas, params.GetBounds());
             DrawForeground(canvas, params.GetBounds());
+            RS_OPTIONAL_TRACE_END_LEVEL(TRACE_LEVEL_PRINT_NODEID);
             return;
         }
         CollectInfoForNodeWithoutFilter(canvas);
@@ -277,6 +289,7 @@ void RSRenderNodeDrawable::CheckCacheTypeAndDraw(
         default:
             break;
     }
+    RS_OPTIONAL_TRACE_END_LEVEL(TRACE_LEVEL_PRINT_NODEID);
 }
 
 void RSRenderNodeDrawable::DrawWithoutNodeGroupCache(
@@ -309,6 +322,10 @@ void RSRenderNodeDrawable::DrawWithNodeGroupCache(Drawing::Canvas& canvas, const
         curDrawingCacheRoot_->SetSkipCacheLayer(true);
     }
     auto curCanvas = static_cast<RSPaintFilterCanvas*>(&canvas);
+    if (!curCanvas) {
+        RS_LOGD("RSRenderNodeDrawable::DrawWithNodeGroupCache curCanvas is null");
+        return;
+    }
     if (LIKELY(!params.GetDrawingCacheIncludeProperty())) {
         DrawBackground(canvas, params.GetBounds());
         DrawCachedImage(*curCanvas, params.GetCacheSize());
@@ -334,7 +351,7 @@ void RSRenderNodeDrawable::CheckRegionAndDrawWithoutFilter(
     auto& withoutFilterMatrixMap = curDrawingCacheRoot_->GetWithoutFilterMatrixMap();
     if (withoutFilterMatrixMap.find(GetId()) == withoutFilterMatrixMap.end()) {
         RS_LOGE("RSRenderNodeDrawable::CheckRegionAndDrawWithoutFilter can not find matrix of cached node in "
-                "withoutFilterMatrixMap");
+                "withoutFilterMatrixMap, id:%{public}" PRIu64 "", GetId());
         return;
     }
     auto matrix = withoutFilterMatrixMap.at(GetId());

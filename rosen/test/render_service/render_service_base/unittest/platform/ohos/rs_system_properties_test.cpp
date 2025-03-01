@@ -999,7 +999,6 @@ HWTEST_F(RSSystemPropertiesTest, GetSingleFrameComposerCanvasNodeEnabled, TestSi
  */
 HWTEST_F(RSSystemPropertiesTest, GetSubTreePrepareCheckType, TestSize.Level1)
 {
-    EXPECT_FALSE(RSSystemProperties::GetSubSurfaceEnabled());
     EXPECT_FALSE(RSSystemProperties::GetSecurityPermissionCheckEnabled());
     EXPECT_TRUE(RSSystemProperties::GetEffectMergeEnabled());
     EXPECT_FALSE(RSSystemProperties::GetDumpUICaptureEnabled());
@@ -1018,6 +1017,28 @@ HWTEST_F(RSSystemPropertiesTest, GetSubTreePrepareCheckType, TestSize.Level1)
 HWTEST_F(RSSystemPropertiesTest, IsSuperFoldDisplay, TestSize.Level1)
 {
     ASSERT_FALSE(RSSystemProperties::IsSuperFoldDisplay());
+}
+
+/**
+ * @tc.name: GetOptimizeParentNodeRegionEnabled
+ * @tc.desc: GetOptimizeParentNodeRegionEnabled Test
+ * @tc.type:FUNC
+ * @tc.require: issuesIBIA3V
+ */
+HWTEST_F(RSSystemPropertiesTest, GetOptimizeParentNodeRegionEnabled, TestSize.Level1)
+{
+    ASSERT_TRUE(RSSystemProperties::GetOptimizeParentNodeRegionEnabled());
+}
+
+/**
+ * @tc.name: GetOptimizeHwcComposeAreaEnabled
+ * @tc.desc: GetOptimizeHwcComposeAreaEnabled Test
+ * @tc.type:FUNC
+ * @tc.require: issuesIBIA3V
+ */
+HWTEST_F(RSSystemPropertiesTest, GetOptimizeHwcComposeAreaEnabled, TestSize.Level1)
+{
+    ASSERT_TRUE(RSSystemProperties::GetOptimizeHwcComposeAreaEnabled());
 }
 } // namespace Rosen
 } // namespace OHOS

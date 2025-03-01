@@ -460,11 +460,6 @@ bool RSSystemProperties::GetDiscardCanvasBeforeFilterEnabled()
     return false;
 }
 
-bool RSSystemProperties::GetSubSurfaceEnabled()
-{
-    return false;
-}
-
 bool RSSystemProperties::GetSingleDrawableLockerEnabled()
 {
     return true;
@@ -588,6 +583,16 @@ bool RSSystemProperties::GetHwcDirtyRegionEnabled()
 bool RSSystemProperties::GetHveFilterEnabled()
 {
     return false;
+}
+
+bool RSSystemProperties::GetOptimizeParentNodeRegionEnabled()
+{
+    return true;
+}
+
+bool RSSystemProperties::GetOptimizeHwcComposeAreaEnabled()
+{
+    return true;
 }
 } // namespace Rosen
 } // namespace OHOS

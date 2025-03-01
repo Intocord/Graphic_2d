@@ -273,8 +273,13 @@ public:
 
     void SetAppWindowNum(uint32_t num);
 
-    // Set the system overload Animated Scenes to RS for special load shedding
-    bool SetSystemAnimatedScenes(SystemAnimatedScenes systemAnimatedScenes);
+    /*
+    * @brief Set the system overload Animated Scenes to RS for special load shedding
+    * @param systemAnimatedScenes indicates the system animation scene
+    * @param isRegularAnimation indicates irregular windows in the animation scene
+    * @return true if succeed, otherwise false
+    */
+    bool SetSystemAnimatedScenes(SystemAnimatedScenes systemAnimatedScenes, bool isRegularAnimation = false);
 
     void ShowWatermark(const std::shared_ptr<Media::PixelMap> &watermarkImg, bool isShow);
 
@@ -294,6 +299,8 @@ public:
     void NotifyTouchEvent(int32_t touchStatus, int32_t touchCnt);
 
     void NotifyDynamicModeEvent(bool enableDynamicMode);
+
+    void NotifyHgmConfigEvent(const std::string &eventName, bool state);
 
     void ReportEventResponse(DataBaseRs info);
 
@@ -360,6 +367,8 @@ public:
 #ifdef RS_ENABLE_OVERLAY_DISPLAY
     int32_t SetOverlayDisplayMode(int32_t mode);
 #endif
+
+    void NotifyPageName(const std::string &packageName, const std::string &pageName, bool isEnter);
 private:
     RSInterfaces();
     ~RSInterfaces() noexcept;

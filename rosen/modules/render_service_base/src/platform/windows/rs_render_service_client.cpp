@@ -559,7 +559,7 @@ void RSRenderServiceClient::SetAppWindowNum(uint32_t num)
 {
 }
 
-bool RSRenderServiceClient::SetSystemAnimatedScenes(SystemAnimatedScenes systemAnimatedScenes)
+bool RSRenderServiceClient::SetSystemAnimatedScenes(SystemAnimatedScenes systemAnimatedScenes, bool isRegularAnimation)
 {
     return {};
 }
@@ -633,6 +633,10 @@ void RSRenderServiceClient::NotifyTouchEvent(int32_t touchStatus, int32_t touchC
 }
 
 void RSRenderServiceClient::NotifyDynamicModeEvent(bool enableDynamicMode)
+{
+}
+
+void RSRenderServiceClient::NotifyHgmConfigEvent(const std::string &eventName, bool state)
 {
 }
 
@@ -742,5 +746,10 @@ int32_t SetOverlayDisplayMode(int32_t mode)
     return {};
 }
 #endif
+
+void RSRenderServiceClient::NotifyPageName(const std::string &packageName,
+    const std::string &pageName, bool isEnter)
+{
+}
 } // namespace Rosen
 } // namespace OHOS

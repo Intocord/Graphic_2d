@@ -21,7 +21,7 @@
 #include "src/gpu/gl/GrGLDefines.h"
 #endif
 
-#include "pipeline/rs_divided_render_util.h"
+#include "pipeline/render_thread/rs_divided_render_util.h"
 #include "common/rs_optional_trace.h"
 #include "memory/rs_tag_tracker.h"
 #include "pipeline/rs_uni_render_judgement.h"
@@ -71,7 +71,7 @@ void RSBaseRenderEngine::Init(bool independentContext)
     }
 #if defined(RS_ENABLE_VK)
     if (RSSystemProperties::IsUseVulkan()) {
-        skContext_ = RsVulkanContext::GetSingleton().CreateDrawingContext(independentContext);
+        skContext_ = RsVulkanContext::GetSingleton().CreateDrawingContext();
         vkImageManager_ = std::make_shared<RSVkImageManager>();
         renderContext_->SetUpGpuContext(skContext_);
     } else {
@@ -116,7 +116,7 @@ void RSBaseRenderEngine::InitCapture(bool independentContext)
     }
 #if defined(RS_ENABLE_VK)
     if (RSSystemProperties::IsUseVulkan()) {
-        captureSkContext_ = RsVulkanContext::GetSingleton().CreateDrawingContext(independentContext);
+        captureSkContext_ = RsVulkanContext::GetSingleton().CreateDrawingContext();
         captureRenderContext_->SetUpGpuContext(captureSkContext_);
     } else {
         captureRenderContext_->SetUpGpuContext();
@@ -258,8 +258,7 @@ std::unique_ptr<RSRenderFrame> RSBaseRenderEngine::RequestFrame(
 #ifdef RS_ENABLE_VK
     if (RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN ||
         RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR) {
-        skContext_ = RsVulkanContext::GetSingleton().CreateDrawingContext(
-            frameContextConfig.independentContext);
+        skContext_ = RsVulkanContext::GetSingleton().CreateDrawingContext();
         if (renderContext_ == nullptr) {
             return nullptr;
         }
@@ -569,8 +568,10 @@ bool RSBaseRenderEngine::SetColorSpaceConverterDisplayParameter(
     parameter.outputColorSpace.metadataType = hdrMetadataType;
 
 #ifdef USE_VIDEO_PROCESSING_ENGINE
-    RSColorSpaceConvert::Instance().GetHDRMetadata(params.buffer,
-        parameter.staticMetadata, parameter.dynamicMetadata, ret);
+    RSColorSpaceConvert::Instance().GetHDRStaticMetadata(params.buffer, parameter.staticMetadata, ret);
+    RSColorSpaceConvert::Instance().GetHDRDynamicMetadata(params.buffer, parameter.dynamicMetadata, ret);
+    RSColorSpaceConvert::Instance().GetFOVMetadata(params.buffer,
+        parameter.adaptiveFOVMetadata, ret);
 #endif
 
     parameter.width = params.buffer->GetWidth();
@@ -578,6 +579,8 @@ bool RSBaseRenderEngine::SetColorSpaceConverterDisplayParameter(
     parameter.tmoNits = params.tmoNits;
     parameter.currentDisplayNits = params.displayNits;
     parameter.sdrNits = params.sdrNits;
+    // color temperature
+    parameter.layerLinearMatrix = params.layerLinearMatrix;
 
     RS_LOGD("RSBaseRenderEngine::ColorSpaceConvertor parameter inPrimaries = %{public}u, inMetadataType = %{public}u, "
             "outPrimaries = %{public}u, outMetadataType = %{public}u, "
@@ -608,6 +611,7 @@ void RSBaseRenderEngine::ColorSpaceConvertor(std::shared_ptr<Drawing::ShaderEffe
         parameter.disableHdrFloatHeadRoom = true;
     } else if (params.isHdrToSdr) {
         parameter.tmoNits = parameter.sdrNits;
+        parameter.layerLinearMatrix = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f};
     }
 
     std::shared_ptr<Drawing::ShaderEffect> outputShader;
@@ -673,6 +677,17 @@ std::shared_ptr<Drawing::ColorSpace> RSBaseRenderEngine::ConvertColorSpaceNameTo
     return colorSpace;
 }
 
+void RSBaseRenderEngine::DumpVkImageInfo(std::string &dumpString)
+{
+#ifdef RS_ENABLE_VK
+    if (RSSystemProperties::IsUseVulkan() && vkImageManager_) {
+        vkImageManager_->DumpVkImageInfo(dumpString);
+    }
+#else
+    (void) dumpString;
+#endif
+}
+
 std::shared_ptr<Drawing::Image> RSBaseRenderEngine::CreateImageFromBuffer(RSPaintFilterCanvas& canvas,
     BufferDrawParam& params, VideoInfo& videoInfo)
 {
@@ -701,6 +716,9 @@ std::shared_ptr<Drawing::Image> RSBaseRenderEngine::CreateImageFromBuffer(RSPain
     if (RSSystemProperties::IsUseVulkan()) {
         auto imageCache = vkImageManager_->MapVkImageFromSurfaceBuffer(params.buffer,
             params.acquireFence, params.threadIndex, params.screenId);
+        if (params.buffer != nullptr && params.buffer->GetBufferDeleteFromCacheFlag()) {
+            vkImageManager_->UnMapVkImageFromSurfaceBuffer(params.buffer->GetSeqNum(), true);
+        }
         auto bitmapFormat = RSBaseRenderUtil::GenerateDrawingBitmapFormat(params.buffer);
 #ifndef ROSEN_EMULATOR
         auto surfaceOrigin = Drawing::TextureOrigin::TOP_LEFT;
@@ -783,23 +801,23 @@ void RSBaseRenderEngine::DrawImage(RSPaintFilterCanvas& canvas, BufferDrawParam&
         return;
     }
 
-    Media::VideoProcessingEngine::CM_ColorSpaceInfo inClrInfo = videoInfo.parameter_.inputColorSpace.colorSpaceInfo;
-    Media::VideoProcessingEngine::CM_ColorSpaceInfo outClrInfo = videoInfo.parameter_.outputColorSpace.colorSpaceInfo;
+    Media::VideoProcessingEngine::CM_ColorSpaceInfo& inClrInfo = videoInfo.parameter_.inputColorSpace.colorSpaceInfo;
+    Media::VideoProcessingEngine::CM_ColorSpaceInfo& outClrInfo = videoInfo.parameter_.outputColorSpace.colorSpaceInfo;
     if (!ConvertDrawingColorSpaceToSpaceInfo(videoInfo.drawingColorSpace_, outClrInfo)) {
         RS_LOGD("RSBaseRenderEngine::DrawImage ConvertDrawingColorSpaceToSpaceInfo failed");
         DrawImageRect(canvas, image, params, samplingOptions);
         return;
     }
 
-    if (inClrInfo.primaries == outClrInfo.primaries && inClrInfo.transfunc ==
-        outClrInfo.transfunc && !canvas.GetHdrOn()) {
-        RS_LOGD("RSBaseRenderEngine::DrawImage primaries and transfunc equal.");
+    if (inClrInfo.primaries == outClrInfo.primaries && inClrInfo.transfunc == outClrInfo.transfunc &&
+        !params.hasMetadata) {
+        RS_LOGD("RSBaseRenderEngine::DrawImage primaries and transfunc equal with no metadata.");
         DrawImageRect(canvas, image, params, samplingOptions);
         return;
     }
 
-    // HDR to SDR, tmoNits equal sdrNits
-    params.isHdrToSdr = canvas.IsOnMultipleScreen() || !canvas.GetHdrOn();
+    // HDR to SDR, tmoNits equal sdrNits, layerLinearMatrix reset to 3x3 Identity matrix
+    params.isHdrToSdr = canvas.IsOnMultipleScreen() || (!canvas.GetHdrOn() && !params.hasMetadata);
 
     Drawing::Matrix matrix;
     auto srcWidth = params.srcRect.GetWidth();
@@ -894,6 +912,33 @@ HdrStatus RSBaseRenderEngine::CheckIsHdrSurfaceBuffer(const sptr<SurfaceBuffer> 
         }
     }
     return HdrStatus::NO_HDR;
+}
+
+bool RSBaseRenderEngine::CheckIsSurfaceBufferWithMetadata(const sptr<SurfaceBuffer> surfaceBuffer)
+{
+    if (surfaceBuffer == nullptr) {
+        return false;
+    }
+    using namespace HDI::Display::Graphic::Common::V1_0;
+    CM_ColorSpaceInfo colorSpaceInfo;
+    if (MetadataHelper::GetColorSpaceInfo(surfaceBuffer, colorSpaceInfo) != GSERROR_OK) {
+        RS_LOGD("RSBaseRenderEngine::CheckIsSurfaceBufferWithMetadata failed to get ColorSpaceInfo");
+        return false;
+    }
+    // only primaries P3_D65 and BT2020 has metadata
+    if (colorSpaceInfo.primaries != CM_ColorPrimaries::COLORPRIMARIES_P3_D65 &&
+        colorSpaceInfo.primaries != CM_ColorPrimaries::COLORPRIMARIES_BT2020) {
+        RS_LOGD("RSBaseRenderEngine::CheckIsSurfaceBufferWithMetadata colorSpaceInfo.primaries not satisfied");
+        return false;
+    }
+#ifdef USE_VIDEO_PROCESSING_ENGINE
+    std::vector<uint8_t> dynamicMetadata{};
+    if (MetadataHelper::GetHDRDynamicMetadata(surfaceBuffer, dynamicMetadata) ==
+        GSERROR_OK && dynamicMetadata.size() > 0) {
+        return true;
+    }
+#endif
+    return false;
 }
 
 void RSBaseRenderEngine::RegisterDeleteBufferListener(const sptr<IConsumerSurface>& consumer, bool isForUniRedraw)

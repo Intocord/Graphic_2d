@@ -282,7 +282,7 @@ public:
     virtual int32_t RegisterFrameRateLinkerExpectedFpsUpdateCallback(int32_t pid,
         sptr<RSIFrameRateLinkerExpectedFpsUpdateCallback> callback) = 0;
 
-    virtual bool SetSystemAnimatedScenes(SystemAnimatedScenes systemAnimatedScenes) = 0;
+    virtual bool SetSystemAnimatedScenes(SystemAnimatedScenes systemAnimatedScenes, bool isRegularAnimation) = 0;
 
     virtual void ShowWatermark(const std::shared_ptr<Media::PixelMap> &watermarkImg, bool isShow) = 0;
 
@@ -304,6 +304,8 @@ public:
     virtual void NotifyTouchEvent(int32_t touchStatus, int32_t touchCnt) = 0;
 
     virtual void NotifyDynamicModeEvent(bool enableDynamicMode) = 0;
+
+    virtual void NotifyHgmConfigEvent(const std::string &eventName, bool state) = 0;
 
     virtual void ReportEventResponse(DataBaseRs info) = 0;
 
@@ -374,6 +376,8 @@ public:
     virtual void NotifyScreenSwitched() = 0;
 
     virtual void SetWindowContainer(NodeId nodeId, bool value) = 0;
+
+    virtual void NotifyPageName(const std::string &packageName, const std::string &pageName, bool isEnter) = 0;
 };
 } // namespace Rosen
 } // namespace OHOS

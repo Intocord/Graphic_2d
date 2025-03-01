@@ -258,7 +258,7 @@ public:
 
     void SetAppWindowNum(uint32_t num) override;
 
-    bool SetSystemAnimatedScenes(SystemAnimatedScenes systemAnimatedScenes) override;
+    bool SetSystemAnimatedScenes(SystemAnimatedScenes systemAnimatedScenes, bool isRegularAnimation) override;
 
     void ShowWatermark(const std::shared_ptr<Media::PixelMap> &watermarkImg, bool isShow) override;
 
@@ -280,6 +280,8 @@ public:
     void NotifyTouchEvent(int32_t touchStatus, int32_t touchCnt) override;
 
     void NotifyDynamicModeEvent(bool enableDynamicMode) override;
+
+    void NotifyHgmConfigEvent(const std::string &eventName, bool state) override;
 
     void ReportEventResponse(DataBaseRs info) override;
 
@@ -341,6 +343,7 @@ public:
 
     void SetWindowContainer(NodeId nodeId, bool value) override;
 
+    void NotifyPageName(const std::string &packageName, const std::string &pageName, bool isEnter) override;
 private:
     bool FillParcelWithTransactionData(
         std::unique_ptr<RSTransactionData>& transactionData, std::shared_ptr<MessageParcel>& data);

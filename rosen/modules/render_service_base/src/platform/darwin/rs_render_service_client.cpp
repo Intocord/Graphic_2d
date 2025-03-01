@@ -559,7 +559,7 @@ void RSRenderServiceClient::SetAppWindowNum(uint32_t num)
 {
 }
 
-bool RSRenderServiceClient::SetSystemAnimatedScenes(SystemAnimatedScenes systemAnimatedScenes)
+bool RSRenderServiceClient::SetSystemAnimatedScenes(SystemAnimatedScenes systemAnimatedScenes, bool isRegularAnimation)
 {
     return {};
 }
@@ -615,6 +615,10 @@ void RSRenderServiceClient::NotifyAppStrategyConfigChangeEvent(const std::string
 }
 
 void RSRenderServiceClient::NotifyRefreshRateEvent(const EventInfo& eventInfo)
+{
+}
+
+void RSRenderServiceClient::NotifyHgmConfigEvent(const std::string &eventName, bool state)
 {
 }
 
@@ -732,6 +736,11 @@ void RSRenderServiceClient::NotifyScreenSwitched()
 }
 
 void RSRenderServiceClient::SetWindowContainer(NodeId nodeId, bool value)
+{
+}
+
+void RSRenderServiceClient::NotifyPageName(const std::string &packageName,
+    const std::string &pageName, bool isEnter)
 {
 }
 } // namespace Rosen

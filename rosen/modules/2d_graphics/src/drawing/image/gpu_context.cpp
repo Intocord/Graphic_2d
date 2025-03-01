@@ -106,6 +106,11 @@ void GPUContext::FreeGpuResources()
     impl_->FreeGpuResources();
 }
 
+void GPUContext::ReclaimResources()
+{
+    impl_->ReclaimResources();
+}
+
 void GPUContext::DumpAllResource(std::stringstream& dump) const
 {
     impl_->DumpAllResource(dump);
@@ -134,6 +139,11 @@ void GPUContext::PurgeUnlockedResourcesByTag(bool scratchResourcesOnly, const GP
 void GPUContext::PurgeUnlockedResourcesByPid(bool scratchResourcesOnly, const std::set<pid_t>& exitedPidSet)
 {
     impl_->PurgeUnlockedResourcesByPid(scratchResourcesOnly, exitedPidSet);
+}
+
+void GPUContext::RegisterVulkanErrorCallback(const std::function<void()>& vulkanErrorCallback)
+{
+    impl_->RegisterVulkanErrorCallback(vulkanErrorCallback);
 }
 
 void GPUContext::PurgeUnlockAndSafeCacheGpuResources()

@@ -27,13 +27,24 @@
 #include "drm_param.h"
 #include "hdr_param_parse.h"
 #include "hdr_param.h"
+#include "hfbc_param_parse.h"
+#include "hfbc_param.h"
 #include "hwc_param_parse.h"
 #include "hwc_param.h"
+#include "mem_param_parse.h"
+#include "mem_param.h"
+#include "opinc_param_parse.h"
+#include "opinc_param.h"
+#include "prevalidate_param_parse.h"
+#include "prevalidate_param.h"
+#include "speciallayer_param.h"
+#include "speciallayer_param_parse.h"
+#include "uifirst_param_parse.h"
+#include "uifirst_param.h"
+#include "filter_param_parse.h"
+#include "filter_param.h"
 
 namespace OHOS::Rosen {
-#define DEFINE_MOD(x) {FEATURE_CONFIGS[x], [] {return std::make_unique<x##ParamParse>(); }, \
-    [] {return std::make_unique<x##Param>(); }}
-
 struct ModuleConfig {
     std::string name;
     std::function<std::unique_ptr<XMLParserBase>()> xmlParser;
@@ -42,9 +53,23 @@ struct ModuleConfig {
 
 // add new module here
 const std::vector<ModuleConfig> FEATURE_MODULES = {
-    DEFINE_MOD(HDR),
-    DEFINE_MOD(DRM),
-    DEFINE_MOD(HWC),
+    {FEATURE_CONFIGS[HDR], [] {return std::make_unique<HDRParamParse>(); }, [] {return std::make_unique<HDRParam>(); }},
+    {FEATURE_CONFIGS[DRM], [] {return std::make_unique<DRMParamParse>(); }, [] {return std::make_unique<DRMParam>(); }},
+    {FEATURE_CONFIGS[HWC], [] {return std::make_unique<HWCParamParse>(); }, [] {return std::make_unique<HWCParam>(); }},
+    {FEATURE_CONFIGS[HFBC], [] {return std::make_unique<HFBCParamParse>(); },
+        [] {return std::make_unique<HFBCParam>(); }},
+    {FEATURE_CONFIGS[MEM], [] { return std::make_unique<MEMParamParse>(); },
+        [] { return std::make_unique<MEMParam>(); }},
+    {FEATURE_CONFIGS[SPECIALLAYER], [] {return std::make_unique<SpecialLayerParamParse>(); },
+        [] {return std::make_unique<SpecialLayerParam>(); }},
+    {FEATURE_CONFIGS[OPInc], [] {return std::make_unique<OPIncParamParse>(); },
+        [] {return std::make_unique<OPIncParam>(); }},
+    {FEATURE_CONFIGS[PREVALIDATE], [] {return std::make_unique<PrevalidateParamParse>(); },
+        [] {return std::make_unique<PrevalidateParam>(); }},
+    {FEATURE_CONFIGS[UIFirst], [] {return std::make_unique<UIFirstParamParse>(); },
+        [] {return std::make_unique<UIFirstParam>(); }},
+    {FEATURE_CONFIGS[FILTER], [] { return std::make_unique<FilterParamParse>(); },
+        [] { return std::make_unique<FilterParam>(); }},
 };
 
 class GraphicFeatureParamManager : public RefBase {
@@ -64,7 +89,7 @@ private:
     GraphicFeatureParamManager();
     ~GraphicFeatureParamManager() noexcept override;
 
-    static constexpr char GRAPHIC_CONFIG_FILE_PRODUCT[] = "/sys_prod/etc/graphic/graphic_config.xml";
+    std::string graphicConfigPath_ = "etc/graphic/graphic_config.xml";
 
     std::unique_ptr<XMLParserBase> featureParser_ = nullptr;
 };

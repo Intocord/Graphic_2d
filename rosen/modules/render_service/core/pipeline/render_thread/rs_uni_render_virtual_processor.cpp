@@ -25,7 +25,7 @@
 #include "platform/common/rs_log.h"
 #include "platform/ohos/backend/rs_surface_frame_ohos_raster.h"
 #include "rs_uni_render_util.h"
-#include "pipeline/rs_main_thread.h"
+#include "pipeline/main_thread/rs_main_thread.h"
 #include "string_utils.h"
 
 namespace OHOS {
@@ -232,14 +232,14 @@ GSError RSUniRenderVirtualProcessor::SetColorSpaceForMetadata(GraphicColorGamut 
         RS_LOGD("RSUniRenderVirtualProcessor::SetColorSpaceForMetadata renderFrame is null.");
         return GSERROR_INVALID_ARGUMENTS;
     }
-    auto& rsSurface = renderFrame_->GetSurface();
+    auto rsSurface = renderFrame_->GetSurface();
     if (rsSurface == nullptr) {
         RS_LOGD("RSUniRenderVirtualProcessor::SetColorSpaceForMetadata surface is null.");
         return GSERROR_INVALID_ARGUMENTS;
     }
     auto buffer = rsSurface->GetCurrentBuffer();
     if (buffer == nullptr) {
-        RS_LOGD("RSUniRenderVirtualProcessor::SetColorSpaceForMetadata buffer is null, not support get surfacebuffer.");
+        RS_LOGD("RSUniRenderVirtualProcessor::SetColorSpaceForMetadata buffer is null.");
         return GSERROR_NO_BUFFER;
     }
     using namespace HDI::Display::Graphic::Common::V1_0;
