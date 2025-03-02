@@ -400,6 +400,12 @@ inline constexpr bool ROSEN_EQ(const T& x, const T& y)
 }
 
 template<typename T>
+inline constexpr bool ROSEN_NE(const T& x, const T& y)
+{
+    return !ROSEN_EQ(x, y);
+}
+
+template<typename T>
 inline bool ROSEN_EQ(T x, T y, T epsilon)
 {
     return (std::abs((x) - (y)) <= (epsilon));

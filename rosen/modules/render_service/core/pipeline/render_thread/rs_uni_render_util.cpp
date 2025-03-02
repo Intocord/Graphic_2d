@@ -74,6 +74,8 @@ constexpr int32_t PERF_LEVEL_1_REQUESTED_CODE = 10013;
 constexpr int32_t PERF_LEVEL_2_REQUESTED_CODE = 10014;
 constexpr int32_t PERF_LEVEL_3_REQUESTED_CODE = 10015;
 constexpr int MAX_DIRTY_ALIGNMENT_SIZE = 128;
+constexpr uint32_t API15 = 15;
+constexpr uint32_t INVALID_API_COMPATIBLE_VERSION = 0;
 void PerfRequest(int32_t perfRequestCode, bool onOffTag)
 {
 #ifdef SOC_PERF_ENABLE
@@ -1564,6 +1566,7 @@ void RSUniRenderUtil::UpdateRealSrcRect(RSSurfaceRenderNode& node, const RectI& 
     auto bufferHeight = buffer->GetSurfaceBufferHeight();
     const auto boundsWidth = property.GetBoundsWidth();
     const auto boundsHeight = property.GetBoundsHeight();
+    const uint32_t apiCompatibleVersion = node.GetApiCompatibleVersion();
     auto srcRect = node.GetSrcRect();
     if (bufferRotateTransformType == GraphicTransformType::GRAPHIC_ROTATE_90 ||
         bufferRotateTransformType == GraphicTransformType::GRAPHIC_ROTATE_270) {
@@ -1574,7 +1577,8 @@ void RSUniRenderUtil::UpdateRealSrcRect(RSSurfaceRenderNode& node, const RectI& 
         float xScale = (ROSEN_EQ(boundsWidth, 0.0f) ? 1.0f : bufferWidth / boundsWidth);
         float yScale = (ROSEN_EQ(boundsHeight, 0.0f) ? 1.0f : bufferHeight / boundsHeight);
         // If the scaling mode is SCALING_MODE_SCALE_TO_WINDOW, the scale should use smaller one.
-        if (buffer->GetSurfaceBufferScalingMode() == ScalingMode::SCALING_MODE_SCALE_CROP) {
+        if (buffer->GetSurfaceBufferScalingMode() == ScalingMode::SCALING_MODE_SCALE_CROP &&
+            apiCompatibleVersion != INVALID_API_COMPATIBLE_VERSION && apiCompatibleVersion <= API15) {
             float scale = std::min(xScale, yScale);
             srcRect.left_ = srcRect.left_ * scale;
             srcRect.top_ = srcRect.top_ * scale;
@@ -1734,8 +1738,7 @@ bool RSUniRenderUtil::IsHwcEnabledByGravity(RSSurfaceRenderNode& node, const Gra
     return true;
 }
 
-void RSUniRenderUtil::DealWithNodeGravity(RSSurfaceRenderNode& node, const ScreenInfo& screenInfo,
-    const Drawing::Matrix& totalMatrix)
+void RSUniRenderUtil::DealWithNodeGravity(RSSurfaceRenderNode& node, const Drawing::Matrix& totalMatrix)
 {
     auto surfaceHandler = node.GetRSSurfaceHandler();
     if (!surfaceHandler) {
@@ -1743,40 +1746,48 @@ void RSUniRenderUtil::DealWithNodeGravity(RSSurfaceRenderNode& node, const Scree
     }
     const auto buffer = surfaceHandler->GetBuffer();
     const auto consumer = surfaceHandler->GetConsumer();
-    const auto& property = node.GetRenderProperties();
-    const std::shared_ptr<RSObjAbsGeometry>& hwcNodeGeo = property.GetBoundsGeometry();
-    if (!consumer || !buffer || !hwcNodeGeo) {
+    if (!consumer || !buffer) {
         return;
     }
-    float frameWidth = buffer->GetSurfaceBufferWidth();
-    float frameHeight = buffer->GetSurfaceBufferHeight();
-    const float boundsWidth = property.GetBoundsWidth();
-    const float boundsHeight = property.GetBoundsHeight();
-    const Gravity frameGravity = property.GetFrameGravity();
-    const GraphicTransformType consumerTransformType = (node.GetFixRotationByUser()) ?
+    float bufferWidth = buffer->GetSurfaceBufferWidth();
+    float bufferHeight = buffer->GetSurfaceBufferHeight();
+    const float boundsWidth = node.GetRenderProperties().GetBoundsWidth();
+    const float boundsHeight = node.GetRenderProperties().GetBoundsHeight();
+    const Gravity frameGravity = node.GetRenderProperties().GetFrameGravity();
+    const GraphicTransformType consumerTransformType = node.GetFixRotationByUser() ?
         GetRotateTransformForRotationFixed(node, consumer) : GetConsumerTransform(node, buffer, consumer);
     CheckForceHardwareAndUpdateDstRect(node);
-    Drawing::Matrix inverseTotalMatrix;
-    // We don't have to do additional works when renderfit mode is Gravity::RESIZE or frameSize == boundsSize.
-    if (frameGravity == Gravity::RESIZE || (ROSEN_EQ(frameWidth, boundsWidth) && ROSEN_EQ(frameHeight, boundsHeight)) ||
-        !totalMatrix.Invert(inverseTotalMatrix) || !IsHwcEnabledByGravity(node, frameGravity)) {
-        return;
-    }
     if (consumerTransformType == GraphicTransformType::GRAPHIC_ROTATE_90 ||
         consumerTransformType == GraphicTransformType::GRAPHIC_ROTATE_270) {
-        std::swap(frameWidth, frameHeight);
+        std::swap(bufferWidth, bufferHeight);
     }
-    Drawing::Rect localIntersectRect = Drawing::Rect(0, 0, boundsWidth, boundsHeight);
-    localIntersectRect.Intersect(Drawing::Rect(0, 0, frameWidth, frameHeight));
+    Drawing::Matrix gravityMatrix;
+    RSPropertiesPainter::GetGravityMatrix(frameGravity,
+        {0.f, 0.f, boundsWidth, boundsHeight}, bufferWidth, bufferHeight, gravityMatrix);
+    Drawing::Matrix inverseTotalMatrix;
+    Drawing::Matrix inverseGravityMatrix;
+    // We don't have to do additional works when renderfit mode is Gravity::RESIZE or frameSize == boundsSize.
+    if (frameGravity == Gravity::RESIZE ||
+        (ROSEN_EQ(bufferWidth, boundsWidth) && ROSEN_EQ(bufferHeight, boundsHeight)) ||
+        !totalMatrix.Invert(inverseTotalMatrix) || !gravityMatrix.Invert(inverseGravityMatrix) ||
+        !IsHwcEnabledByGravity(node, frameGravity)) {
+        return;
+    }
+    Drawing::Rect bound = Drawing::Rect(0.f, 0.f, boundsWidth, boundsHeight);
+    Drawing::Rect frame = Drawing::Rect(0.f, 0.f, bufferWidth, bufferHeight);
+    Drawing::Rect localIntersectRect;
+    gravityMatrix.MapRect(localIntersectRect, frame);
+    localIntersectRect.Intersect(bound);
     Drawing::Rect absIntersectRect;
     totalMatrix.MapRect(absIntersectRect, localIntersectRect);
-    const RectI& dstRect = node.GetDstRect();
+    const RectI dstRect = node.GetDstRect();
     Drawing::Rect newDstRect(dstRect.left_, dstRect.top_, dstRect.GetRight(), dstRect.GetBottom());
     newDstRect.Intersect(absIntersectRect);
     node.SetDstRect({std::floor(newDstRect.GetLeft()), std::floor(newDstRect.GetTop()),
         std::ceil(newDstRect.GetWidth()), std::ceil(newDstRect.GetHeight())});
     Drawing::Rect newSrcRect;
     inverseTotalMatrix.MapRect(newSrcRect, newDstRect);
+    inverseGravityMatrix.MapRect(newSrcRect, newSrcRect);
     if (consumerTransformType == GraphicTransformType::GRAPHIC_ROTATE_90 ||
         consumerTransformType == GraphicTransformType::GRAPHIC_ROTATE_270) {
         std::swap(localIntersectRect.left_, localIntersectRect.top_);
@@ -1953,7 +1964,113 @@ void RSUniRenderUtil::LayerCrop(RSSurfaceRenderNode& node, const ScreenInfo& scr
     node.SetSrcRect(srcRect);
 }
 
-void RSUniRenderUtil::DealWithScalingMode(RSSurfaceRenderNode& node, const ScreenInfo& screenInfo)
+bool RSUniRenderUtil::IsHwcEnabledByScalingMode(RSSurfaceRenderNode& node, const ScalingMode scalingMode)
+{
+    // We temporarily disabled HWC when scalingMode is freeze or no_scale_crop
+    if (scalingMode == ScalingMode::SCALING_MODE_FREEZE || scalingMode == ScalingMode::SCALING_MODE_NO_SCALE_CROP) {
+        RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 "disabled by scalingMode[%d]",
+            node.GetName().c_str(), node.GetId(), static_cast<int>(scalingMode));
+        node.SetHardwareForcedDisabledState(true);
+        return false;
+    }
+    return true;
+}
+
+void RSUniRenderUtil::DealWithScalingMode(RSSurfaceRenderNode& node, const Drawing::Matrix& totalMatrix)
+{
+    auto surfaceHandler = node.GetRSSurfaceHandler();
+    if (!surfaceHandler) {
+        return;
+    }
+    const auto buffer = surfaceHandler->GetBuffer();
+    const auto consumer = surfaceHandler->GetConsumer();
+    if (!consumer || !buffer) {
+        return;
+    }
+    float bufferWidth = buffer->GetSurfaceBufferWidth();
+    float bufferHeight = buffer->GetSurfaceBufferHeight();
+    const float boundsWidth = node.GetRenderProperties().GetBoundsWidth();
+    const float boundsHeight = node.GetRenderProperties().GetBoundsHeight();
+    const GraphicTransformType consumerTransformType = node.GetFixRotationByUser() ?
+        GetRotateTransformForRotationFixed(node, consumer) : GetConsumerTransform(node, buffer, consumer);
+    const Gravity frameGravity = node.GetRenderProperties().GetFrameGravity();
+    const ScalingMode scalingMode = buffer->GetSurfaceBufferScalingMode();
+    if (scalingMode == ScalingMode::SCALING_MODE_SCALE_TO_WINDOW || !IsHwcEnabledByScalingMode(node, scalingMode) ||
+        !IsHwcEnabledByGravity(node, frameGravity)) {
+        return;
+    }
+    if (consumerTransformType == GraphicTransformType::GRAPHIC_ROTATE_90 ||
+        consumerTransformType == GraphicTransformType::GRAPHIC_ROTATE_270) {
+        std::swap(bufferWidth, bufferHeight);
+    }
+    Drawing::Matrix gravityMatrix;
+    Drawing::Matrix rawScalingModeMatrix;
+    RSPropertiesPainter::GetGravityMatrix(frameGravity,
+        {0.f, 0.f, boundsWidth, boundsHeight}, bufferWidth, bufferHeight, gravityMatrix);
+    RSPropertiesPainter::GetScalingModeMatrix(scalingMode,
+        {0.f, 0.f, boundsWidth, boundsHeight}, bufferWidth, bufferHeight, rawScalingModeMatrix);
+    Drawing::Rect rawSrcRect;
+    rawScalingModeMatrix.MapRect(rawSrcRect, Drawing::Rect(0.f, 0.f, bufferWidth, bufferHeight));
+    float xScale = ROSEN_EQ(boundsWidth, 0.f) ? 1.0f : rawSrcRect.GetWidth() / boundsWidth;
+    float yScale = ROSEN_EQ(boundsHeight, 0.f) ? 1.0f : rawSrcRect.GetHeight() / boundsHeight;
+    Drawing::Matrix scalingModeMatrix;
+    scalingModeMatrix.PostScale(xScale, yScale);
+    Drawing::Rect adjustedSrcRect;
+    scalingModeMatrix.MapRect(adjustedSrcRect, Drawing::Rect(0.f, 0.f, bufferWidth, bufferHeight));
+    float xTranslate = (bufferWidth - adjustedSrcRect.GetWidth()) / 2.0f;
+    float yTranslate = (bufferHeight - adjustedSrcRect.GetHeight()) / 2.0f;
+    scalingModeMatrix.PostTranslate(xTranslate, yTranslate);
+    RSUniRenderUtil::UpdateHwcNodeByScalingMode(node, totalMatrix, gravityMatrix, scalingModeMatrix);
+}
+
+void RSUniRenderUtil::UpdateHwcNodeByScalingMode(RSSurfaceRenderNode& node, const Drawing::Matrix& totalMatrix,
+    const Drawing::Matrix& gravityMatrix, const Drawing::Matrix& scalingModeMatrix)
+{
+    auto surfaceHandler = node.GetRSSurfaceHandler();
+    const auto& property = node.GetRenderProperties();
+    const auto buffer = surfaceHandler->GetBuffer();
+    const auto consumer = surfaceHandler->GetConsumer();
+    float bufferWidth = buffer->GetSurfaceBufferWidth();
+    float bufferHeight = buffer->GetSurfaceBufferHeight();
+    const GraphicTransformType consumerTransformType = node.GetFixRotationByUser() ?
+        GetRotateTransformForRotationFixed(node, consumer) : GetConsumerTransform(node, buffer, consumer);
+    Drawing::Matrix inverseScalingModeMatrix;
+    Drawing::Matrix inverseGravityMatrix;
+    Drawing::Matrix inverseTotalMatrix;
+    if (!totalMatrix.Invert(inverseTotalMatrix) || !scalingModeMatrix.Invert(inverseScalingModeMatrix) ||
+        !gravityMatrix.Invert(inverseGravityMatrix)) {
+        return;
+    }
+    if (consumerTransformType == GraphicTransformType::GRAPHIC_ROTATE_90 ||
+        consumerTransformType == GraphicTransformType::GRAPHIC_ROTATE_270) {
+        std::swap(bufferWidth, bufferHeight);
+    }
+    Drawing::Rect newDstRect;
+    scalingModeMatrix.MapRect(newDstRect, Drawing::Rect(0.f, 0.f, bufferWidth, bufferHeight));
+    gravityMatrix.MapRect(newDstRect, newDstRect);
+    totalMatrix.MapRect(newDstRect, newDstRect);
+    Drawing::Rect dstRectWithoutScaling;
+    gravityMatrix.MapRect(dstRectWithoutScaling, Drawing::Rect(0.f, 0.f, bufferWidth, bufferHeight));
+    totalMatrix.MapRect(dstRectWithoutScaling, dstRectWithoutScaling);
+    newDstRect.Intersect(dstRectWithoutScaling);
+    Drawing::Rect bounds = node.GetDstRectWithoutRenderFit();
+    newDstRect.Intersect(bounds);
+    node.SetDstRect({std::floor(newDstRect.GetLeft()), std::floor(newDstRect.GetTop()),
+        std::ceil(newDstRect.GetWidth()), std::ceil(newDstRect.GetHeight())});
+    Drawing::Rect newSrcRect;
+    inverseTotalMatrix.MapRect(newSrcRect, newDstRect);
+    inverseGravityMatrix.MapRect(newSrcRect, newSrcRect);
+    inverseScalingModeMatrix.MapRect(newSrcRect, newSrcRect);
+    if (consumerTransformType == GraphicTransformType::GRAPHIC_ROTATE_90 ||
+        consumerTransformType == GraphicTransformType::GRAPHIC_ROTATE_270) {
+        std::swap(newSrcRect.left_, newSrcRect.top_);
+        std::swap(newSrcRect.right_, newSrcRect.bottom_);
+    }
+    newSrcRect = CalcSrcRectByBufferRotation(*buffer, consumerTransformType, newSrcRect);
+    node.SetSrcRect({newSrcRect.GetLeft(), newSrcRect.GetTop(), newSrcRect.GetWidth(), newSrcRect.GetHeight()});
+}
+
+void RSUniRenderUtil::DealWithScalingModeOldVersion(RSSurfaceRenderNode& node, const ScreenInfo& screenInfo)
 {
     const auto& buffer = node.GetRSSurfaceHandler()->GetBuffer();
     const auto& surface = node.GetRSSurfaceHandler()->GetConsumer();
