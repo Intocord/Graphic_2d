@@ -15,7 +15,6 @@
 
 #include "hgm_multi_app_strategy.h"
 
-#include <algorithm>
 #include <functional>
 #include <limits>
 
