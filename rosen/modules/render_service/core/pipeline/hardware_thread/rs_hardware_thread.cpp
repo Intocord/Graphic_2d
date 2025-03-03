@@ -104,25 +104,24 @@ void RSHardwareThread::Start()
         return this->Redraw(surface, layers, screenId);
     };
     if (handler_) {
-        ScheduleTask(
-            [this]() {
-                auto screenManager = CreateOrGetScreenManager();
-                if (screenManager == nullptr || !screenManager->Init()) {
-                    RS_LOGE("RSHardwareThread CreateOrGetScreenManager or init fail.");
-                    return;
-                }
+        ScheduleTask([this]() {
+            auto screenManager = CreateOrGetScreenManager();
+            if (screenManager == nullptr || !screenManager->Init()) {
+                RS_LOGE("RSHardwareThread CreateOrGetScreenManager or init fail.");
+                return;
+            }
 #ifdef RES_SCHED_ENABLE
-                SubScribeSystemAbility();
+            SubScribeSystemAbility();
 #endif
-                uniRenderEngine_ = std::make_shared<RSUniRenderEngine>();
+            uniRenderEngine_ = std::make_shared<RSUniRenderEngine>();
 #if defined (RS_ENABLE_VK) && defined(IS_ENABLE_DRM)
-                if (RSSystemProperties::IsUseVulkan()) {
-                    RsVulkanContext::GetSingleton().SetIsProtected(false);
-                }
+            if (RSSystemProperties::IsUseVulkan()) {
+                RsVulkanContext::GetSingleton().SetIsProtected(false);
+            }
 #endif
-                uniRenderEngine_->Init(true);
-                hardwareTid_ = gettid();
-            }).wait();
+            uniRenderEngine_->Init(true);
+            hardwareTid_ = gettid();
+        }).wait();
     }
     auto onPrepareCompleteFunc = [this](auto& surface, const auto& param, void* data) {
         OnPrepareComplete(surface, param, data);
