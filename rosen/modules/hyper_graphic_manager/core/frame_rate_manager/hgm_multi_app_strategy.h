@@ -129,7 +129,7 @@ private:
     PolicyConfigData::ScreenSetting& screenSettingCache_;
     PolicyConfigData::StrategyConfigMap& strategyConfigMapCache_;
     bool disableSafeVote_ = false;
-    std::unordered_map<std::string, std::unordered_set<std::string>> recordMap_;
+    std::unordered_map<std::string, std::unordered_set<std::string>> recordMap_; // pkgName, uiFwkDirtyNodeName
 
     PolicyConfigData::StrategyConfigMap& appStrategyConfigMapCache_;
     PolicyConfigData::StrategyConfigMap& appStrategyConfigMapPreCache_;
