@@ -31,8 +31,8 @@ namespace Rosen {
 namespace {
     static constexpr uint32_t APP_NAME_LENGTH = 32;
     static constexpr uint32_t NODE_NAME_LENGTH = 16;
-    static constexpr uint32_t RECORD_MAP_SIZE = 8;
-    static constexpr uint32_t SET_SIZE = 8;
+    static constexpr uint32_t APP_NAME_NUMS = 8;
+    static constexpr uint32_t NODE_NAME_NUMS = 8;
     static PolicyConfigData::ScreenSetting defaultScreenSetting;
     static PolicyConfigData::StrategyConfigMap defaultStrategyConfigMap;
     static PolicyConfigData::StrategyConfigMap defaultAppStrategyConfigMap;
@@ -442,7 +442,7 @@ std::string HgmMultiAppStrategy::RecordUIFwkDirtyNodeName(pid_t pid, const std::
             }
         }
         recordMap_.try_emplace(appKey, std::unordered_set<std::string>{nodeValue});
-        if (recordMap_.size() >= RECORD_MAP_SIZE || recordMap_[appKey].size() >= SET_SIZE) {
+        if (recordMap_.size() >= APP_NAME_NUMS || recordMap_[appKey].size() >= NODE_NAME_NUMS) {
             std::string result = BuildHiviewDFXSendNodeNames();
             recordMap_.clear();
             HiviewDFXSendNodeNamesFunc(result);
