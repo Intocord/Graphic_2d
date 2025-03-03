@@ -15,9 +15,11 @@
 
 #include "modifier/rs_property.h"
 
+#include "rs_trace.h"
+#include "sandbox_utils.h"
+
 #include "command/rs_node_command.h"
 #include "modifier/rs_modifier.h"
-#include "sandbox_utils.h"
 #include "platform/common/rs_log.h"
 
 namespace OHOS {
@@ -326,6 +328,13 @@ void RSProperty<Vector4<Color>>::UpdateToRender(const Vector4<Color>& value,
 template<>
 void RSProperty<Vector4f>::UpdateToRender(const Vector4f& value, PropertyUpdateType type) const
 {
+    {
+        auto node = target_.lock();
+        if (node != nullptr && node->GetType() == RSUINodeType::SURFACE_NODE) {
+            RS_TRACE_NAME_FMT("UpdateToRender Node: %" PRIu64 ", Value: (%f, %f, %f, %f)", node->GetId(), value[0],
+                value[1], value[2], value[3]);
+        }
+    }
     UPDATE_TO_RENDER(RSUpdatePropertyVector4f, value, type);
 }
 
