@@ -430,27 +430,32 @@ std::string HgmMultiAppStrategy::BuildHiviewDFXSendNodeNames() const
 
 std::string HgmMultiAppStrategy::RecordUIFwkDirtyNodeName(pid_t pid, const std::string& uiFwkDirtyNodeName)
 {
+    std::string appName = "";
+    std::string nodeName = "";
+    std::string result = "";
     auto it = foregroundPidAppMap_.find(pid);
     if (it != foregroundPidAppMap_.end()) {
-        const std::string& appName = foregroundPidAppMap_[pid].second;
-        std::string appKey = appName.substr(0, APP_NAME_LENGTH);
-        std::string nodeValue = uiFwkDirtyNodeName.substr(0, NODE_NAME_LENGTH);
-        for (auto& [key, valueSet] : recordMap_) {
-            if (key == appKey) {
-                valueSet.emplace(nodeValue);
-                break;
-            }
+        appName = foregroundPidAppMap_[pid].second;
+    } else {
+        return "";
+    }
+    appName = appName.substr(std::max(0, static_cast<int>(appName.length()) - APP_NAME_LENGTH ));
+    nodeName = uiFwkDirtyNodeName.substr(0, NODE_NAME_LENGTH);
+    for (auto& [key, valueSet] : recordMap_) {
+        if (key == appName) {
+            valueSet.emplace(nodeName);
+            break;
         }
-        recordMap_.try_emplace(appKey, std::unordered_set<std::string>{nodeValue});
-        if (recordMap_.size() >= APP_NAME_NUMS || recordMap_[appKey].size() >= NODE_NAME_NUMS) {
-            std::string result = BuildHiviewDFXSendNodeNames();
-            recordMap_.clear();
-            HiviewDFXSendNodeNamesFunc(result);
-            return result;
-        } else {
-            std::string result = BuildHiviewDFXSendNodeNames();
-            HGM_LOGD("HiviewDFXSendNodeNames :%{public}s", result.c_str());
-        }
+    }
+    recordMap_.try_emplace(appName, std::unordered_set<std::string>{nodeName});
+    if (recordMap_.size() >= APP_NAME_NUMS || recordMap_[appName].size() >= NODE_NAME_NUMS) {
+        result = BuildHiviewDFXSendNodeNames();
+        recordMap_.clear();
+        HiviewDFXSendNodeNamesFunc(result);
+        return result;
+    } else {
+        result = BuildHiviewDFXSendNodeNames();
+        HGM_LOGD("HiviewDFXSendNodeNames :%{public}s", result.c_str());
     }
     return "";
 }
