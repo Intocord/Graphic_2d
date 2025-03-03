@@ -55,6 +55,20 @@ public:
 protected:
     RSPropertyType GetInnerPropertyType() const override { return RSPropertyType::FOREGROUND_STYLE; }
 };
+
+class RSC_EXPORT RSNodeModifier : public RSExtendedModifier {
+public:
+    RSNodeModifier() = default;
+    ~RSNodeModifier() override = default;
+
+    static inline constexpr auto Type = ModifierNG::RSModifierType::NODE_MODIFIER;
+    ModifierNG::RSModifierType GetType() const override { return Type; }
+
+    void Draw(RSDrawingContext& context) const override final {}
+
+protected:
+    RSPropertyType GetInnerPropertyType() const override { return RSPropertyType::NODE_MODIFIER; }
+};
 } // namespace OHOS::Rosen::ModifierNG
 
 #endif // RENDER_SERVICE_CLIENT_CORE_MODIFIER_RS_MODIFIER_NG_CONTENT_H
