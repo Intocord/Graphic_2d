@@ -30,8 +30,8 @@
 namespace OHOS {
 namespace Rosen {
 namespace {
-    static constexpr uint32_t APP_NAME_LENGTH = 32;
-    static constexpr uint32_t NODE_NAME_LENGTH = 16;
+    static constexpr size_t APP_NAME_LENGTH = 32;
+    static constexpr size_t NODE_NAME_LENGTH = 16;
     static constexpr uint32_t APP_NAME_NUMS = 8;
     static constexpr uint32_t NODE_NAME_NUMS = 8;
     static PolicyConfigData::ScreenSetting defaultScreenSetting;
@@ -440,7 +440,7 @@ std::string HgmMultiAppStrategy::RecordUIFwkDirtyNodeName(pid_t pid, const std::
     } else {
         return "";
     }
-    appName = appName.substr(std::max(0, static_cast<int>(appName.length()) - APP_NAME_LENGTH ));
+    appName = appName.substr(std::max<size_t>(0, static_cast<size_t>(appName.length()) - APP_NAME_LENGTH));
     nodeName = nodeName.substr(0, NODE_NAME_LENGTH);
     for (auto& [key, valueSet] : recordMap_) {
         if (key == appName) {
