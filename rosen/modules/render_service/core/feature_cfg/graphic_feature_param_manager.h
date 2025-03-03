@@ -25,6 +25,8 @@
 
 #include "drm_param_parse.h"
 #include "drm_param.h"
+#include "hard_cursor_param.h"
+#include "hard_cursor_param_parse.h"
 #include "hdr_param_parse.h"
 #include "hdr_param.h"
 #include "hfbc_param_parse.h"
@@ -74,6 +76,10 @@ const std::vector<ModuleConfig> FEATURE_MODULES = {
         [] {return std::make_unique<UIFirstParam>(); }},
     {FEATURE_CONFIGS[FILTER], [] { return std::make_unique<FilterParamParse>(); },
         [] { return std::make_unique<FilterParam>(); }},
+    {FEATURE_CONFIGS[DVSYNC], [] { return std::make_unique<DVSyncParamParse>(); },
+        [] { return std::make_unique<DVSyncParam>(); }},
+    {FEATURE_CONFIGS[HARDCURSOR], [] { return std::make_unique<HardCursorParamParse>(); },
+        [] { return std::make_unique<HardCursorParam>(); }},
     {FEATURE_CONFIGS[SOC_PERF], [] { return std::make_unique<SOCPerfParamParse>(); },
         [] { return std::make_unique<SOCPerfParam>(); }},
     {FEATURE_CONFIGS[DEEPLY_REL_GPU_RES], [] { return std::make_unique<DeeplyRelGpuResParamParse>(); },
