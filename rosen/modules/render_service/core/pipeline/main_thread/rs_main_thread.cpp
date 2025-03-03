@@ -56,6 +56,8 @@
 #include "drawable/rs_canvas_drawing_render_node_drawable.h"
 #include "feature/anco_manager/rs_anco_manager.h"
 #include "feature/uifirst/rs_uifirst_manager.h"
+#include "feature_cfg/feature_param/performance_feature/uifirst_param.h"
+#include "feature_cfg/graphic_feature_param_manager.h"
 #ifdef RS_ENABLE_OVERLAY_DISPLAY
 #include "feature/overlay_display/rs_overlay_display_manager.h"
 #endif
@@ -594,6 +596,8 @@ void RSMainThread::Init()
         renderEngine_ = std::make_shared<RSRenderEngine>();
         renderEngine_->Init();
     }
+    ReadUIFirstCcmParam();
+    ReadOPIncCcmParam();
     auto PostTaskProxy = [](RSTaskMessage::RSTask task, const std::string& name, int64_t delayTime,
         AppExecFwk::EventQueue::Priority priority) {
         RSMainThread::Instance()->PostTask(task, name, delayTime, priority);
@@ -4672,14 +4676,52 @@ void RSMainThread::UpdateUIFirstSwitch()
         RSUifirstManager::Instance().SetUiFirstSwitch(isUiFirstOn_);
         return;
     }
-    isUiFirstOn_ = RSSystemProperties::GetUIFirstEnabled();
     RSUifirstManager::Instance().SetUiFirstSwitch(isUiFirstOn_);
 #endif
+}
+
+void RSMainThread::ReadUIFirstCcmParam()
+{
+    auto uifirstFeature = GraphicFeatureParamManager::GetInstance().GetFeatureParam("UIFirstConfig");
+    std::shared_ptr<UIFirstParam> uifirstParam = std::make_shared<UIFirstParam>();
+    isUiFirstOn_ = uifirstParam->IsUIFirstEnable();
+    auto isCardUiFirstOn = uifirstParam->IsCardUIFirstEnable();
+    if (uifirstFeature) {
+        auto param = std::static_pointer_cast<UIFirstParam>(uifirstFeature);
+        if (param) {
+            isUiFirstOn_ = param->IsUIFirstEnable();
+            isCardUiFirstOn = param->IsCardUIFirstEnable();
+            RS_LOGI("RSMainThread::ReadUIFirstCcmParam isUiFirstOn_=%{public}d isCardUiFirstOn=%{public}d",
+                isUiFirstOn_, isCardUiFirstOn);
+        }
+    }
+    RSUifirstManager::Instance().SetUiFirstSwitch(isUiFirstOn_);
+    RSUifirstManager::Instance().SetCardUiFirstSwitch(isCardUiFirstOn);
+}
+
+void RSMainThread::ReadOPIncCcmParam()
+{
+    auto opincFeature = GraphicFeatureParamManager::GetInstance().GetFeatureParam("OPIncConfig");
+    std::shared_ptr<OPIncParam> opincParam = std::make_shared<OPIncParam>();
+    isOPIncOn_ = opincParam->IsOPIncEnable();
+    if (opincFeature) {
+        auto param = std::static_pointer_cast<OPIncParam>(opincFeature);
+        if (param) {
+            isOPIncOn_ = param->IsOPIncEnable();
+            RS_LOGI("RSMainThread::ReadOPIncCcmParam isOPIncOn_=%{public}d", isOPIncOn_);
+        }
+    }
+    DrawableV2::RSRenderNodeDrawable::SetAutoCacheEnable(isOPIncOn_);
 }
 
 bool RSMainThread::IsUIFirstOn() const
 {
     return isUiFirstOn_;
+}
+
+bool RSMainThread::IsOPIncOn() const
+{
+    return isOPIncOn_;
 }
 
 void RSMainThread::UpdateAnimateNodeFlag()
