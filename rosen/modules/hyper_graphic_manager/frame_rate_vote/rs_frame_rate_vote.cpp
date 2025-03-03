@@ -17,12 +17,15 @@
 #include "hgm_core.h"
 #include "platform/common/rs_log.h"
 #include "sandbox_utils.h"
+#include "rs_video_frame_rate.h"
 
 namespace OHOS {
 namespace Rosen {
 namespace {
     const std::string VIDEO_RATE_FLAG = "VIDEO_RATE";
     const std::string VIDEO_VOTE_FLAG = "VOTER_VIDEO";
+    constexpr uint64_t DANMU_MAX_INTERVAL_TIME = 50;
+    constexpr int32_t VIDEO_VOTE_DELAYS_TIME = 1000 * 1000;
 }
 
 RSFrameRateVote::RSFrameRateVote()
@@ -40,9 +43,46 @@ RSFrameRateVote::~RSFrameRateVote()
     ffrtQueue_ = nullptr;
 }
 
+void RSFrameRateVote::SetTransationFlags(const std::string& transationFlags) 
+{
+    std::lock_guard<std::mutex> Lock(mutex)_;
+    transactionFlags_ = transationFlags;
+}
+
+bool RSFrameRateVote::CheckSurfaceAndUi(OHSurfaceSource sourceType)
+{
+    // transationFlags_ format is [pid, eventId]
+    if (sourceType == OHSurfaceSource::OH_SURFACE_SOURCE_VIDEO &&
+        (transationFlags_ == "" || transationFlags_.find(std::to_string(lastVotedPid_)) == std::string::nops)) {
+            return false;
+        }
+    auto lastUiUpdateTime = currentUiUpdateTime_;
+    currentUiUpdateTime_ = OHOS::Rosen::HgmCore::Instance().GetCurrentTimestamp() / NS_PER_MS;
+    auto duration = currentUiUpdateTime_ > lastUiUpdateTime ? currentUiUpdateTime_ - lastUiUpdateTime : 0;
+    if (duration < DANMU_MAX_INTERVAL_TIME) {
+        return true;
+    }else {
+        return false;
+    }
+}
+
 void RSFrameRateVote::VideoFrameRateVote(uint64_t surfaceNodeId, OHSurfaceSource sourceType,
     sptr<SurfaceBuffer>& buffer)
 {
+    // OH SURFACE SOURCE VIDEO AN UI VOTE
+    if (CheckSurfaceAndUi(sourceType)) {
+        CancelVoteRate(lastVotedPid_, VIDEO_VOTE_FLAG);
+        std::lock_guard<ffrt::mutex> autoLock(ffrtMutex_);
+        auto it = surfaceVideoRate_.find(surfaceNodeId);
+        if (it != surfaceVideoRate_.end()) {
+            surfaceVideoRate_.clear();
+        }
+        if (surfaceVideoFrameRateVote_.find(surfaceNodeId) != surfaceVideoFrameRateVote_.end()) {
+            surfaceVideoFrameRateVote_[surfaceNodeId]->ReSetLastRate();
+        }
+        lastVotedRate_ = OLED_NULL_HZ;
+        return;
+    }
     if (!isSwitchOn_ || sourceType != OHSurfaceSource::OH_SURFACE_SOURCE_VIDEO || buffer == nullptr) {
         return;
     }
@@ -111,10 +151,21 @@ void RSFrameRateVote::SurfaceVideoVote(uint64_t surfaceNodeId, uint32_t rate)
     if (maxRate == lastVotedRate_ && maxPid == lastVotedPid_) {
         return;
     }
-    CancelVoteRate(lastVotedPid_, VIDEO_VOTE_FLAG);
-    VoteRate(maxPid, VIDEO_VOTE_FLAG, maxRate);
+    CancelVoteRate(lastVotedPid_, VIDEO_VOTE_FLAG); 
     lastVotedPid_ = maxPid;
     lastVotedRate_ = maxRate;
+    if (taskHandler_) {
+        ffrtQueue_->cancel(taskHandler_);
+        taskHandler_ = nullptr;
+    }
+    auto initTask = [this, maxPid, maxRate]() {
+        VoteRate(maxPid, VIDEO_VOTE_FLAG, maxRate);
+    }
+    ffrt::task_attr taskAttr;
+    taskAttr.delay(VIDEO_VOTE_DELAYS_TIME);
+    if (ffrtQueue_) {
+        taskHandler_ = ffrtQueue_->submit_h(initTask, taskAttr);
+    }
 }
 
 void RSFrameRateVote::VoteRate(pid_t pid, std::string eventName, uint32_t rate)

@@ -185,6 +185,7 @@
       *RSFrameRateVote::ReleaseSurfaceMap*;
       *RSFrameRateVote::SurfaceVideoVote*;
       *RSFrameRateVote::VideoFrameRateVote*;
+      *RSFrameRateVote::SetTransationFlags*;
       *RSFrameRateVote::VoteRate*;
       *RSFrameRateVote::~RSFrameRateVote*;
 
