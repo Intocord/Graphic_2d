@@ -1289,11 +1289,11 @@ int32_t RSScreenManager::SetVirtualScreenSurface(ScreenId id, sptr<Surface> surf
     }
     std::lock_guard<std::mutex> lock(mutex_);
     auto screensIt = screens_.find(id);
-    if (screensIt == screens_.end()) {
+    if (screensIt == screens_.end() || screensIt->second == nullptr) {
         RS_LOGW("%{public}s: There is no screen for id %{public}" PRIu64, __func__, id);
         return SCREEN_NOT_FOUND;
     }
-    if (screensIt->second != nullptr && !screensIt->second->IsVirtual()) {
+    if (!screensIt->second->IsVirtual()) {
         RS_LOGW("%{public}s: The screen is not virtual, id %{public}" PRIu64, __func__, id);
         return INVALID_ARGUMENTS;
     }
@@ -1354,11 +1354,11 @@ void RSScreenManager::RemoveVirtualScreen(ScreenId id)
 void RSScreenManager::RemoveVirtualScreenLocked(ScreenId id)
 {
     auto screensIt = screens_.find(id);
-    if (screensIt == screens_.end() || screensIt->second == nullptr) {
+    if (screensIt == screens_.end() || ) {
         RS_LOGW("%{public}s: There is no screen for id %{public}" PRIu64, __func__, id);
         return;
     }
-    if (!screensIt->second->IsVirtual()) {
+    if (screensIt->second != nullptr && !screensIt->second->IsVirtual()) {
         RS_LOGW("%{public}s: The screen is not virtual, id %{public}" PRIu64, __func__, id);
         return;
     }
