@@ -170,11 +170,35 @@ RSUniRenderVisitor::RSUniRenderVisitor()
     isDumpRsTreeDetailEnabled_ = RSSystemProperties::GetDumpRsTreeDetailEnabled();
 }
 
+void RSUniRenderVisitor::PartialRenderOptionInitFromFeatureParam()
+{
+    // Retrieve productized preset values from GraphicFeatureParamManager.
+    auto dirtyRegionParam = std::static_pointer_cast<DirtyRegionParam>(
+        GraphicFeatureParamManager::GetInstance().GetFeatureParam(FEATURE_CONFIGS[DIRTYREGION]));
+    if (!dirtyRegionParam) {
+        return;
+    }
+    bool ccmPartialRenderEnabled = dirtyRegionParam->IsDirtyRegionEnable();
+    bool ccmMirrorScreenDirtyEnabled = dirtyRegionParam->IsMirrorScreenDirtyRegionEnable();
+
+    // Get the same options from system properties. When system properties are reset (not default value), this indicates
+    // debug mode, in which case one should use system properties as prefer.
+    partialRenderType_ = RSSystemProperties::GetUniPartialRenderEnabled();
+    if (partialRenderType_ == PartialRenderType::DEFAULT && !ccmPartialRenderEnabled) {
+        partialRenderType_ = PartialRenderType::DISABLED;
+    }
+    isMirrorDirtyEnabled_ = RSSystemProperties::GetVirtualDirtyEnabled();
+    if (isMirrorDirtyEnabled_ && !ccmMirrorScreenDirtyEnabled) {
+        isMirrorDirtyEnabled_ = false;
+    }
+    // Expand screen / Advanced Dirty / Tile Based Align / Align Bits are reserved slots in feature params.
+}
+
 void RSUniRenderVisitor::PartialRenderOptionInit()
 {
-    partialRenderType_ = RSSystemProperties::GetUniPartialRenderEnabled();
+    PartialRenderOptionInitFromFeatureParam();
+
     isPartialRenderEnabled_ = (partialRenderType_ != PartialRenderType::DISABLED);
-    isCompleteRenderEnabled_ = (partialRenderType_ == PartialRenderType::SET_DAMAGE_BUT_COMPLETE_RENDER);
     dirtyRegionDebugType_ = RSSystemProperties::GetDirtyRegionDebugType();
     surfaceRegionDebugType_ = RSSystemProperties::GetSurfaceRegionDfxType();
     isTargetDirtyRegionDfxEnabled_ = RSSystemProperties::GetTargetDirtyRegionDfxEnabled(dfxTargetSurfaceNames_) &&
@@ -192,9 +216,8 @@ void RSUniRenderVisitor::PartialRenderOptionInit()
     isOpDropped_ = isPartialRenderEnabled_ &&
         (partialRenderType_ != PartialRenderType::SET_DAMAGE) && !isRegionDebugEnabled_;
     isVirtualDirtyDfxEnabled_ = RSSystemProperties::GetVirtualDirtyDebugEnabled();
-    isVirtualDirtyEnabled_ = RSSystemProperties::GetVirtualDirtyEnabled() &&
+    isMirrorDirtyEnabled_ = isMirrorDirtyEnabled_ &&
         (RSSystemProperties::GetGpuApiType() != GpuApiType::OPENGL) && !isRegionDebugEnabled_;
-    isExpandScreenDirtyEnabled_ = RSSystemProperties::GetExpandScreenDirtyEnabled();
 }
 
 RSUniRenderVisitor::RSUniRenderVisitor(const RSUniRenderVisitor& visitor) : RSUniRenderVisitor()
@@ -619,7 +642,7 @@ void RSUniRenderVisitor::ResetDisplayDirtyRegion()
         IsFirstFrameOfPartialRender() ||
         IsWatermarkFlagChanged() ||
         zoomStateChange_ ||
-        isCompleteRenderEnabled_ ||
+        partialRenderType_ == PartialRenderType::SET_DAMAGE_BUT_COMPLETE_RENDER ||
         curDisplayNode_->GetIsLuminanceStatusChange() ||
         IsFirstFrameOfOverdrawSwitch() ||
         IsFirstFrameOfDrawingCacheDfxSwitch() ||
@@ -3815,7 +3838,7 @@ void RSUniRenderVisitor::SetUniRenderThreadParam(std::unique_ptr<RSRenderThreadP
     renderThreadParams->isCrossNodeOffscreenOn_ = isCrossNodeOffscreenOn_;
     renderThreadParams->isUIFirstDebugEnable_ = isUIFirstDebugEnable_;
     renderThreadParams->dfxTargetSurfaceNames_ = std::move(dfxTargetSurfaceNames_);
-    renderThreadParams->isVirtualDirtyEnabled_ = isVirtualDirtyEnabled_;
+    renderThreadParams->isMirrorDirtyEnabled_ = isMirrorDirtyEnabled_;
     renderThreadParams->isVirtualDirtyDfxEnabled_ = isVirtualDirtyDfxEnabled_;
     renderThreadParams->isExpandScreenDirtyEnabled_ = isExpandScreenDirtyEnabled_;
     renderThreadParams->hasDisplayHdrOn_ = hasDisplayHdrOn_;

@@ -171,6 +171,7 @@ private:
     void CheckFilterCacheNeedForceClearOrSave(RSRenderNode& node);
     void CollectTopOcclusionSurfacesInfo(RSSurfaceRenderNode& node, bool isParticipateInOcclusion);
     void UpdateOccludedStatusWithFilterNode(std::shared_ptr<RSSurfaceRenderNode>& surfaceNode) const;
+    void PartialRenderOptionInitFromFeatureParam();
     void PartialRenderOptionInit();
     RSVisibleLevel GetRegionVisibleLevel(const Occlusion::Region& visibleRegion,
         const Occlusion::Region& selfDrawRegion);
@@ -347,7 +348,6 @@ private:
     friend class RSUniHwcVisitor;
     std::unique_ptr<RSUniHwcVisitor> rsUniHwcVisitor_;
     std::vector<std::shared_ptr<RSSurfaceRenderNode>> hardwareEnabledNodes_;
-    bool isCompleteRenderEnabled_ = false;
     std::shared_ptr<RSBaseRenderEngine> renderEngine_;
     bool doAnimate_ = false;
     bool isDirty_ = false;
@@ -432,7 +432,7 @@ private:
     bool isDirtyAlignEnabled_ = false;
     bool isStencilPixelOcclusionCullingEnabled_ = false;
     bool isUIFirstDebugEnable_ = false;
-    bool isVirtualDirtyEnabled_ = false;
+    bool isMirrorDirtyEnabled_ = false;
     bool isVirtualDirtyDfxEnabled_ = false;
     bool isExpandScreenDirtyEnabled_ = false;
     bool needRequestNextVsync_ = true;

@@ -71,9 +71,9 @@ public:
         return isAllSurfaceVisibleDebugEnabled_;
     }
 
-    bool IsVirtualDirtyEnabled() const
+    bool IsMirrorDirtyEnabled() const
     {
-        return isVirtualDirtyEnabled_;
+        return isMirrorDirtyEnabled_;
     }
 
     bool IsExpandScreenDirtyEnabled() const
@@ -494,7 +494,7 @@ private:
     bool isUIFirstDebugEnable_ = false;
     bool isUIFirstCurrentFrameCanSkipFirstWait_ = false;
     bool isVirtualDirtyDfxEnabled_ = false;
-    bool isVirtualDirtyEnabled_ = false;
+    bool isMirrorDirtyEnabled_ = false;
     bool isExpandScreenDirtyEnabled_ = false;
     bool isMirrorScreenDirty_ = false;
     bool cacheEnabledForRotation_ = false;

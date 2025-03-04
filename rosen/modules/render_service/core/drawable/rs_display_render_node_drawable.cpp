@@ -684,7 +684,7 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
             RSDirtyRectsDfx rsDirtyRectsDfx(*this);
             std::vector<RectI> damageRegionRects;
             // disable expand screen dirty when isEqualVsyncPeriod is false, because the dirty history is incorrect
-            if (uniParam->IsExpandScreenDirtyEnabled() && uniParam->IsVirtualDirtyEnabled() &&
+            if (uniParam->IsExpandScreenDirtyEnabled() && uniParam->IsMirrorDirtyEnabled() &&
                 curScreenInfo.isEqualVsyncPeriod) {
                 int32_t bufferAge = expandProcessor->GetBufferAge();
                 damageRegionRects = RSUniRenderUtil::MergeDirtyHistory(
@@ -1169,7 +1169,7 @@ void RSDisplayRenderNodeDrawable::DrawMirror(RSDisplayRenderParams& params,
     ScaleCanvasIfNeeded(mirroredScreenInfo);
 
     RSDirtyRectsDfx rsDirtyRectsDfx(*this);
-    if (uniParam.IsVirtualDirtyEnabled() && !enableVisibleRect_) {
+    if (uniParam.IsMirrorDirtyEnabled() && !enableVisibleRect_) {
         Drawing::Matrix matrix = curCanvas_->GetTotalMatrix();
         std::vector<RectI> dirtyRects = CalculateVirtualDirty(virtualProcesser, params, matrix);
         rsDirtyRectsDfx.SetVirtualDirtyRects(dirtyRects, params.GetScreenInfo());
@@ -1218,7 +1218,7 @@ void RSDisplayRenderNodeDrawable::DrawMirrorCopy(
     virtualProcesser->CalculateTransform(mirrorDrawable);
     RSDirtyRectsDfx rsDirtyRectsDfx(*this);
     std::shared_ptr<RSSLRScaleFunction> slrManager = enableVisibleRect_ ? nullptr : virtualProcesser->GetSlrManager();
-    if (!uniParam.IsVirtualDirtyEnabled() || (enableVisibleRect_ && curVisibleRect_.GetTop() > 0)) {
+    if (!uniParam.IsMirrorDirtyEnabled() || (enableVisibleRect_ && curVisibleRect_.GetTop() > 0)) {
         std::vector<RectI> emptyRects = {};
         virtualProcesser->SetRoiRegionToCodec(emptyRects);
     } else {
@@ -1454,7 +1454,7 @@ std::vector<RectI> RSDisplayRenderNodeDrawable::CalculateVirtualDirtyForWiredScr
         return damageRegionRects;
     }
     const auto& uniParam = RSUniRenderThread::Instance().GetRSRenderThreadParams();
-    if (uniParam == nullptr || !uniParam->IsVirtualDirtyEnabled() ||
+    if (uniParam == nullptr || !uniParam->IsMirrorDirtyEnabled() ||
         (enableVisibleRect_ && curVisibleRect_.GetTop() > 0)) {
         RS_LOGE("RSDisplayRenderNodeDrawable::CalculateVirtualDirtyForWiredScreen invalid uniparam");
         return damageRegionRects;
@@ -1494,7 +1494,7 @@ std::vector<RectI> RSDisplayRenderNodeDrawable::CalculateVirtualDirtyForWiredScr
     if (!extraDirty.IsEmpty()) {
         damageRegionRects.emplace_back(extraDirty);
     }
-    if (!uniParam->IsVirtualDirtyDfxEnabled()) {
+    if (!uniParam->IsMirrorDirtyEnabled()) {
         renderFrame->SetDamageRegion(damageRegionRects);
         RS_TRACE_NAME_FMT("SetDamageRegion damageRegionrects num: %zu, info: %s",
             damageRegionRects.size(), RectVectorToString(damageRegionRects).c_str());
