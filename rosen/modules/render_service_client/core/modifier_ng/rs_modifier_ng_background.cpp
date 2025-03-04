@@ -235,35 +235,38 @@ float RSBackgroundFilterModifier::GetBackgroundBlurRadiusY() const
 {
     return Getter(RSPropertyType::BACKGROUND_BLUR_RADIUS_Y, 0.f);
 }
-void RSBackgroundFilterModifier::SetBehindWindowFilterRadius(float behindWindowFilterRadius)
+
+// ===========================================================================
+// RSBehindWindowFilterModifier
+void RSBehindWindowFilterModifier::SetBehindWindowFilterRadius(const float behindWindowFilterRadius)
 {
     Setter(RSPropertyType::BEHIND_WINDOW_FILTER_RADIUS, behindWindowFilterRadius);
 }
-float RSBackgroundFilterModifier::GetBehindWindowFilterRadius() const
+float RSBehindWindowFilterModifier::GetBehindWindowFilterRadius() const
 {
     return Getter(RSPropertyType::BEHIND_WINDOW_FILTER_RADIUS, 0.f);
 }
-void RSBackgroundFilterModifier::SetBehindWindowFilterSaturation(float behindWindowFilterSaturation)
+void RSBehindWindowFilterModifier::SetBehindWindowFilterSaturation(const float behindWindowFilterSaturation)
 {
     Setter(RSPropertyType::BEHIND_WINDOW_FILTER_SATURATION, behindWindowFilterSaturation);
 }
-float RSBackgroundFilterModifier::GetBehindWindowFilterSaturation() const
+float RSBehindWindowFilterModifier::GetBehindWindowFilterSaturation() const
 {
     return Getter(RSPropertyType::BEHIND_WINDOW_FILTER_SATURATION, 0.f);
 }
-void RSBackgroundFilterModifier::SetBehindWindowFilterBrightness(float behindWindowFilterBrightness)
+void RSBehindWindowFilterModifier::SetBehindWindowFilterBrightness(const float behindWindowFilterBrightness)
 {
     Setter(RSPropertyType::BEHIND_WINDOW_FILTER_BRIGHTNESS, behindWindowFilterBrightness);
 }
-float RSBackgroundFilterModifier::GetBehindWindowFilterBrightness() const
+float RSBehindWindowFilterModifier::GetBehindWindowFilterBrightness() const
 {
     return Getter(RSPropertyType::BEHIND_WINDOW_FILTER_BRIGHTNESS, 0.f);
 }
-void RSBackgroundFilterModifier::SetBehindWindowFilterMaskColor(Color behindWindowFilterMaskColor)
+void RSBehindWindowFilterModifier::SetBehindWindowFilterMaskColor(const Color behindWindowFilterMaskColor)
 {
     Setter(RSPropertyType::BEHIND_WINDOW_FILTER_MASK_COLOR, behindWindowFilterMaskColor);
 }
-Color RSBackgroundFilterModifier::GetBehindWindowFilterMaskColor() const
+Color RSBehindWindowFilterModifier::GetBehindWindowFilterMaskColor() const
 {
     return Getter(RSPropertyType::BEHIND_WINDOW_FILTER_MASK_COLOR, Color(RgbPalette::Transparent()));
 }

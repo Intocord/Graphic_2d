@@ -153,6 +153,25 @@ public:
 protected:
 };
 
+class RSC_EXPORT RSBehindWindowFilterModifier : public RSModifier {
+public:
+    RSBehindWindowFilterModifier() = default;
+    ~RSBehindWindowFilterModifier() override = default;
+
+    static inline constexpr auto Type = ModifierNG::RSModifierType::BEHIND_WINDOW_FILTER;
+    ModifierNG::RSModifierType GetType() const override { return Type; };
+
+    void SetBehindWindowFilterRadius(const float behindWindowFilterRadius);
+    void SetBehindWindowFilterSaturation(const float behindWindowFilterSaturation);
+    void SetBehindWindowFilterBrightness(const float behindWindowFilterBrightness);
+    void SetBehindWindowFilterMaskColor(const Color behindWindowFilterMaskColor);
+
+    float GetBehindWindowFilterRadius() const;
+    float GetBehindWindowFilterSaturation() const;
+    float GetBehindWindowFilterBrightness() const;
+    Color GetBehindWindowFilterMaskColor() const;
+};
+
 class RSC_EXPORT RSUseEffectModifier : public RSModifier {
 public:
     RSUseEffectModifier() = default;
