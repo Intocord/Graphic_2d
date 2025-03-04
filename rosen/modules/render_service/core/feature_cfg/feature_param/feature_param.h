@@ -37,6 +37,12 @@ const std::vector<std::string> FEATURE_CONFIGS = {
     "DvsyncConfig",
     "SocperfConfig",
     "DeeplyReleaseGpuResourceConfig",
+    "NodeGroupConfig",
+    "SurfaceWatermarkConfig",
+    "SurfaceCaptureConfig",
+    "UICaptureConfig",
+    "CaptureConfig",
+    "BackgroundDrawableConfig",
     "AccessibilityConfig"
 };
 
@@ -54,6 +60,12 @@ enum FeatureModule {
     DVSYNC,
     SOC_PERF,
     DEEPLY_REL_GPU_RES,
+    NODE_GROUP_CCM,
+    SURFACE_WATERMARK_CCM,
+    SURFACE_CAPTURE_CCM,
+    UI_CAPTURE_CCM,
+    CAPTURE_CCM,
+    BACKGROUND_DRAWABLE_CCM,
     Accessibility,
 };
 
