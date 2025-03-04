@@ -4686,14 +4686,12 @@ void RSMainThread::ReadUIFirstCcmParam()
     std::shared_ptr<UIFirstParam> uifirstParam = std::make_shared<UIFirstParam>();
     isUiFirstOn_ = uifirstParam->IsUIFirstEnable();
     auto isCardUiFirstOn = uifirstParam->IsCardUIFirstEnable();
-    if (uifirstFeature) {
-        auto param = std::static_pointer_cast<UIFirstParam>(uifirstFeature);
-        if (param) {
-            isUiFirstOn_ = param->IsUIFirstEnable();
-            isCardUiFirstOn = param->IsCardUIFirstEnable();
-            RS_LOGI("RSMainThread::ReadUIFirstCcmParam isUiFirstOn_=%{public}d isCardUiFirstOn=%{public}d",
-                isUiFirstOn_, isCardUiFirstOn);
-        }
+    auto param = std::static_pointer_cast<UIFirstParam>(uifirstFeature);
+    if (param) {
+        isUiFirstOn_ = param->IsUIFirstEnable();
+        isCardUiFirstOn = param->IsCardUIFirstEnable();
+        RS_LOGI("RSMainThread::ReadUIFirstCcmParam isUiFirstOn_=%{public}d isCardUiFirstOn=%{public}d",
+            isUiFirstOn_, isCardUiFirstOn);
     }
     RSUifirstManager::Instance().SetUiFirstSwitch(isUiFirstOn_);
     RSUifirstManager::Instance().SetCardUiFirstSwitch(isCardUiFirstOn);
@@ -4704,12 +4702,10 @@ void RSMainThread::ReadOPIncCcmParam()
     auto opincFeature = GraphicFeatureParamManager::GetInstance().GetFeatureParam("OPIncConfig");
     std::shared_ptr<OPIncParam> opincParam = std::make_shared<OPIncParam>();
     isOPIncOn_ = opincParam->IsOPIncEnable();
-    if (opincFeature) {
-        auto param = std::static_pointer_cast<OPIncParam>(opincFeature);
-        if (param) {
-            isOPIncOn_ = param->IsOPIncEnable();
-            RS_LOGI("RSMainThread::ReadOPIncCcmParam isOPIncOn_=%{public}d", isOPIncOn_);
-        }
+    auto param = std::static_pointer_cast<OPIncParam>(opincFeature);
+    if (param) {
+        isOPIncOn_ = param->IsOPIncEnable();
+        RS_LOGI("RSMainThread::ReadOPIncCcmParam isOPIncOn_=%{public}d", isOPIncOn_);
     }
     DrawableV2::RSRenderNodeDrawable::SetAutoCacheEnable(isOPIncOn_);
 }
