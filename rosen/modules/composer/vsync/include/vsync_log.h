@@ -27,7 +27,7 @@ namespace {
 #define LOG_TAG "Vsync"
 }
 
-#if (defined(__aarch64__) || defined(__x86_64__))
+#if (defined(__aarch64__) || defined(__x86_64__) || defined(__loongarch_lp64))
 #define VPUBI64  "%{public}ld"
 #define VPUB_SIZE "%{public}lu"
 #define VPUBU64  "%{public}lu"

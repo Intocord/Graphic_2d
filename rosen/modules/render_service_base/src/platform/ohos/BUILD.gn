@@ -189,7 +189,8 @@ ohos_source_set("rosen_ohos_sources") {
     defines += tp_defines
   }
 
-  if (is_ohos && is_clang && (target_cpu == "arm" || target_cpu == "arm64")) {
+  if (is_ohos && is_clang && (target_cpu == "arm" || target_cpu == "arm64" ||
+                              target_cpu == "loongarch64")) {
     cflags = []
     if (!use_libfuzzer) {
       cflags += [ "-flto=thin" ]

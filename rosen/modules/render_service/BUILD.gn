@@ -16,7 +16,8 @@ import("//foundation/graphic/graphic_2d/graphic_config.gni")
 import("$graphic_2d_root/rosen/modules/render_service_base/config.gni")
 
 config("render_service_link_config") {
-  if (is_ohos && is_clang && (target_cpu == "arm" || target_cpu == "arm64")) {
+  if (is_ohos && is_clang && (target_cpu == "arm" || target_cpu == "arm64" ||
+                              target_cpu == "loongarch64")) {
     ldflags = [
       "-Wl,--lto-O2",
       "-Wl,-mllvm",
@@ -56,7 +57,8 @@ ohos_shared_library("librender_service") {
   }
   defines += gpu_defines
   cflags = [ "-DIMAGE_COLORSPACE_FLAG" ]
-  if (is_ohos && is_clang && (target_cpu == "arm" || target_cpu == "arm64")) {
+  if (is_ohos && is_clang && (target_cpu == "arm" || target_cpu == "arm64" ||
+                              target_cpu == "loongarch64")) {
     defines += [ "IS_OHOS" ]
     if (!use_libfuzzer) {
       cflags += [ "-flto=thin" ]

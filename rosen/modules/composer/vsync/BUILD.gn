@@ -32,7 +32,8 @@ config("vsync_config") {
   defines = []
   defines += gpu_defines
 
-  if (is_ohos && is_clang && (target_cpu == "arm" || target_cpu == "arm64")) {
+  if (is_ohos && is_clang && (target_cpu == "arm" || target_cpu == "arm64" ||
+                              target_cpu == "loongarch64")) {
     ldflags = [ "-Wl,-Bsymbolic" ]
   }
 }

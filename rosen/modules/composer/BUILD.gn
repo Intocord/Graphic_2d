@@ -24,7 +24,8 @@ config("composer_config") {
     "-Werror",
     "-g3",
   ]
-  if (is_ohos && is_clang && (target_cpu == "arm" || target_cpu == "arm64")) {
+  if (is_ohos && is_clang && (target_cpu == "arm" || target_cpu == "arm64" ||
+                              target_cpu == "loongarch64")) {
     if (!use_libfuzzer) {
       cflags += [ "-flto=thin" ]
     }
