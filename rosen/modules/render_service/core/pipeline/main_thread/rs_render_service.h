@@ -85,6 +85,9 @@ private:
     // RS Filter CCM init
     void FilterCCMInit();
 
+    // RS DRM CCM init
+    void DrmCCMInit();
+
     RSMainThread* mainThread_ = nullptr;
     sptr<RSScreenManager> screenManager_;
 

@@ -102,6 +102,7 @@ bool RSRenderService::Init()
 
     // need called after GraphicFeatureParamManager::GetInstance().Init();
     FilterCCMInit();
+    DrmCCMInit();
 
 #ifdef TP_FEATURE_ENABLE
     TOUCH_SCREEN->InitTouchScreen();
@@ -1004,6 +1005,14 @@ void RSRenderService::FilterCCMInit()
     RSFilterCacheManager::isCCMEffectMergeEnable_ =
         std::static_pointer_cast<FilterParam>(filterParam)->IsEffectMergeEnable();
     RSProperties::SetFilterCacheEnabledByCCM(RSFilterCacheManager::isCCMFilterCacheEnable_);
+}
+
+void RSRenderService::DrmCCMInit()
+{
+    auto drmFeatureParam = std::static_pointer_cast<DRMParam>(
+        GraphicFeatureParamManager::GetInstance().GetFeatureParam("DrmConfig"));
+    bool isDrmEnabled = drmFeatureParam ? drmFeatureParam->IsDrmEnable() : false;
+    RSSystemProperties::SetDrmEnabledByCCM(isDrmEnabled);
 }
 } // namespace Rosen
 } // namespace OHOS
