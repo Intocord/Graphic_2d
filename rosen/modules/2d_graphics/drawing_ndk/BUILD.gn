@@ -54,7 +54,10 @@ template("drawing_ndk_source_set") {
       "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     ]
     public_external_deps = [ "jsoncpp:jsoncpp" ]
-    external_deps = [ "napi:ace_napi" ]
+    external_deps = [ 
+      "napi:ace_napi",
+      "harfbuzz:harfbuzz_static",
+    ]
     configs = [ ":export_config" ]
     sources = [
       "$drawing_ndk_src_dir/drawing_bitmap.cpp",
