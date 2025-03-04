@@ -29,7 +29,7 @@ void RSBoundsClipModifier::SetClipRRect(const std::shared_ptr<RRect>& rrect) {
 }
 
 void RSBoundsClipModifier::SetClipBounds(const std::shared_ptr<RSPath>& clipToBounds) {
-    // Setter<RSAnimatableProperty>(RSPropertyType::CLIP_BOUNDS, clipToBounds);
+    Setter<RSProperty>(RSPropertyType::CLIP_BOUNDS, clipToBounds);
 }
 
 void RSBoundsClipModifier::SetClipToBounds(bool clipToBounds) {
