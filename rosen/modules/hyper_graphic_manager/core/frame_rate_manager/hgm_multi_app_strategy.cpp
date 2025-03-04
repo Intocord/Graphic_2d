@@ -439,7 +439,9 @@ std::string HgmMultiAppStrategy::RecordUIFwkDirtyNodeName(pid_t pid, const std::
     } else {
         return "";
     }
-    appName = appName.substr(std::max<size_t>(0, static_cast<size_t>(appName.length()) - APP_NAME_LENGTH));
+    if (appName.length() >= APP_NAME_LENGTH) {
+        appName = appName.substr(appName.length() - APP_NAME_LENGTH);
+    }
     nodeName = nodeName.substr(0, NODE_NAME_LENGTH);
     for (auto& [key, valueSet] : recordMap_) {
         if (key == appName) {
