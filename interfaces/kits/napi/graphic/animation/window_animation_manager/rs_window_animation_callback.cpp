@@ -15,6 +15,7 @@
 
 #include "rs_window_animation_callback.h"
 
+
 #include <rs_window_animation_log.h>
 
 namespace OHOS {
