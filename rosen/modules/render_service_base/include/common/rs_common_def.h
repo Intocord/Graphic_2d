@@ -44,6 +44,8 @@ constexpr uint64_t INVALID_NODEID = 0;
 constexpr int32_t INSTANCE_ID_UNDEFINED = -1;
 constexpr uint32_t RGBA_MAX = 255;
 constexpr uint64_t INVALID_LEASH_PERSISTENTID = 0;
+constexpr uint8_t TOP_OCCLUSION_SURFACES_NUM = 3;
+constexpr uint8_t OCCLUSION_ENABLE_SCENE_NUM = 2;
 
 // types in the same layer should be 0/1/2/4/8
 // types for UINode
@@ -220,6 +222,10 @@ struct RSSurfaceCaptureConfig {
     SurfaceCaptureType captureType = SurfaceCaptureType::DEFAULT_CAPTURE;
     bool isSync = false;
     Drawing::Rect mainScreenRect = {};
+    bool operator==(const RSSurfaceCaptureConfig& config) const
+    {
+        return mainScreenRect == config.mainScreenRect;
+    }
 };
 
 struct RSSurfaceCaptureBlurParam {
@@ -232,6 +238,20 @@ struct RSSurfaceCapturePermissions {
     bool isSystemCalling = false;
     bool selfCapture = false;
 };
+
+#define CHECK_FALSE_RETURN(var)      \
+    do {                             \
+        if (!(var)) {                \
+            return;                  \
+        }                            \
+    } while (0)                      \
+
+#define CHECK_FALSE_RETURN_VALUE(var, value)     \
+    do {                                         \
+        if (!(var)) {                            \
+            return value;                        \
+        }                                        \
+    } while (0)
 
 enum class DeviceType : uint8_t {
     PHONE,
@@ -405,6 +425,12 @@ inline bool ROSEN_EQ(const std::weak_ptr<T>& x, const std::weak_ptr<T>& y)
     return !(x.owner_before(y) || y.owner_before(x));
 }
 
+template<typename T>
+inline constexpr bool ROSEN_NE(const T& x, const T& y)
+{
+    return !ROSEN_EQ(x, y);
+}
+
 inline bool ROSEN_LNE(float left, float right) // less not equal
 {
     constexpr float epsilon = -0.001f;
@@ -448,6 +474,12 @@ inline constexpr pid_t ExtractPid(uint64_t id)
 {
     // extract high 32 bits of nodeid/animationId/propertyId as pid
     return static_cast<pid_t>(id >> 32);
+}
+
+inline constexpr int32_t ExtractTid(uint64_t token)
+{
+    // extract high 32 bits of token as tid
+    return static_cast<int32_t>(token >> 32);
 }
 
 template<class Container, class Predicate>
