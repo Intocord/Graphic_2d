@@ -127,7 +127,7 @@ template("rosen_libicu") {
       if (config.use_external_icu == "static") {
         external_deps = [ "icu:static_icuuc" ]
       } else if (config.use_external_icu == "shared") {
-        external_deps = [ "icu:shared_icuuc" ]
+        public_external_deps = [ "icu:shared_icuuc" ]
       }
     } else {
       configs += [ "//build/config/compiler:rtti" ]
