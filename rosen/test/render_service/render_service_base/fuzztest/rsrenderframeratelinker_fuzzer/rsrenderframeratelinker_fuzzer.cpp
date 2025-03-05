@@ -1,3 +1,23 @@
+/**
+ * @tc.name: SetHfbcConfigMap
+ * @tc.desc: Verify the result of SetHfbcConfigMap function
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HyperGraphicManagerTest, SetHfbcConfigMap, Function | SmallTest | Level2)
+{
+    auto &hgmCore = HgmCore::Instance();
+    EXPECT_EQ(hgmCore.mPolicyConfigData_->hfbcConfig_.size(), 0);
+    std::unordered_map<std::string, std::string> hfbcConfig = {
+        { "com.test.allowapp", "1" }, { "com.test.allowapp2", "1" }
+    };
+    hgmCore.SetHfbcConfigMap(hfbcConfig);
+    EXPECT_EQ(hgmCore.mPolicyConfigData_->hfbcConfig_.size(), hfbcConfig.size());
+    for (const auto& pkg : hfbcConfig) {
+        EXPECT_EQ(hgmCore.mPolicyConfigData_->hfbcConfig_.find(pkg.first) !=
+            hgmCore.mPolicyConfigData_->hfbcConfig_.end(), true);
+    }
+}
 /*
  * Copyright (c) 2024 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
