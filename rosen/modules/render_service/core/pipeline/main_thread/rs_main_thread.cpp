@@ -1553,10 +1553,16 @@ void RSMainThread::ConsumeAndUpdateAllNodes()
     if (!isUniRender_) {
         dividedRenderbufferTimestamps_.clear();
     }
+
+    auto drmFeatureParam = std::static_pointer_cast<DRMParam>(
+        GraphicFeatureParamManager::GetInstance().GetFeatureParam("DRMconfig"));
+    bool isDrmEnabled = RSSystemProperties::GetDrmEnabled() &&
+        (drmFeatureParam ? drmFeatureParam->IsDrmEnable() : false);
+
     const auto& nodeMap = GetContext().GetNodeMap();
     bool isHdrSwitchChanged = RSLuminanceControl::Get().IsHdrPictureOn() != prevHdrSwitchStatus_;
     nodeMap.TraverseSurfaceNodes(
-        [this, &needRequestNextVsync, isHdrSwitchChanged](
+        [this, &needRequestNextVsync, isHdrSwitchChanged, isDrmEnabled](
             const std::shared_ptr<RSSurfaceRenderNode>& surfaceNode) mutable {
         if (surfaceNode == nullptr) {
             return;
@@ -1646,7 +1652,7 @@ void RSMainThread::ConsumeAndUpdateAllNodes()
         }
 #ifdef RS_ENABLE_VK
         if ((RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN ||
-            RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR) && RSSystemProperties::GetDrmEnabled() &&
+            RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR) && isDrmEnabled &&
             (surfaceHandler->GetBufferUsage() & BUFFER_USAGE_PROTECTED)) {
             if (!surfaceNode->GetSpecialLayerMgr().Find(SpecialLayerType::PROTECTED)) {
                 surfaceNode->SetProtectedLayer(true);
