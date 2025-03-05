@@ -18,6 +18,12 @@
 #include <securec.h>
 
 #include "command/rs_animation_command.h"
+#include "pipeline/rs_render_node_gc.h"
+#include "pipeline/rs_render_node_map.h"
+#include "pipeline/rs_surface_buffer_callback_manager.h"
+#include "pipeline/rs_draw_cmd.h"
+#include "pipeline/rs_surface_handler.h"
+#include "pipeline/sk_resource_manager.h"
 
 namespace OHOS {
     using namespace Rosen;
@@ -25,6 +31,10 @@ namespace OHOS {
         const uint8_t* data_ = nullptr;
         size_t size_ = 0;
         size_t pos;
+        const uint32_t gcLevelLow = 30;
+        const uint32_t gcLevelMid = 100;
+        const uint32_t gcLevelHig = 700;
+        const uint32_t curPid = 1;
     }
 
     /*
@@ -141,6 +151,130 @@ namespace OHOS {
         AnimationCommandHelper::DestoryInteractiveAnimator(context, animatorId);
     }
 
+    void CreateRsContextFuzzerTest()
+    {
+        RSContext context;
+        NodeId targetId = GetData<NodeId>();
+        context.UnregisterAnimatingRenderNode(targetId);
+
+        context.HasActiveNode(nullptr);
+
+        std::shared_ptr<RSRenderNode> node = std::make_shared<RSBaseRenderNode>(targetId);
+        context.HasActiveNode(node);
+
+        context.SetClearMoment(context.GetClearMoment());
+        context.MarkNeedPurge(context.GetClearMoment(), RSContext::PurgeType::GENTLY);
+    }
+
+    void CreateRsRenderFrameRateFuzzerTest()
+    {
+        Rosen::RSRenderFrameRateLinker::ObserverType observer = nullptr;
+        std::shared_ptr<RSRenderFrameRateLinker> node = std::make_shared<RSRenderFrameRateLinker>(observer);
+        std::shared_ptr<RSRenderFrameRateLinker> node1 = std::make_shared<RSRenderFrameRateLinker>(observer);
+        std::shared_ptr<RSRenderFrameRateLinker> node2 = node;
+        node2 = node1;
+        std::shared_ptr<RSRenderFrameRateLinker> node3 = std::move(node);
+    }
+
+    void CreateRsRenderNodeGcFuzzerTest()
+    {
+        NodeId targetId = GetData<NodeId>();
+        std::shared_ptr<RSRenderNode> node = std::make_shared<RSBaseRenderNode>(targetId);
+        OHOS::Rosen::RSRenderNodeGC::Instance().AddToOffTreeNodeBucket(node);
+        NodeId targetId1 = GetData<NodeId>();
+        std::shared_ptr<RSRenderNode> node1 = std::make_shared<RSBaseRenderNode>(targetId1);
+        OHOS::Rosen::RSRenderNodeGC::Instance().AddToOffTreeNodeBucket(node1);
+
+        OHOS::Rosen::RSRenderNodeGC::Instance().IsBucketQueueEmpty();
+        OHOS::Rosen::RSRenderNodeGC::Instance().ReleaseNodeBucket();
+        OHOS::Rosen::RSRenderNodeGC::Instance().ReleaseDrawableMemory();
+        OHOS::Rosen::RSRenderNodeGC::Instance().ReleaseOffTreeNodeBucket();
+        OHOS::Rosen::RSRenderNodeGC::Instance().ReleaseFromTree();
+        OHOS::Rosen::RSRenderNodeGC::Instance().JudgeGCLevel(gcLevelLow);
+        OHOS::Rosen::RSRenderNodeGC::Instance().JudgeGCLevel(gcLevelMid);
+        OHOS::Rosen::RSRenderNodeGC::Instance().JudgeGCLevel(gcLevelHig);
+    }
+
+    void CreateRsRenderNodeMapFuzzerTest()
+    {
+        std::shared_ptr<RSRenderNodeMap> nodeMap = std::make_shared<RSRenderNodeMap>();
+        nodeMap->GetSize();
+        NodeId targetId = GetData<NodeId>();
+        nodeMap->IsUIExtensionSurfaceNode(targetId);
+        nodeMap->RemoveUIExtensionSurfaceNode(nullptr);
+        nodeMap->EraseSelfDrawingNodeOfProcess(targetId);
+        nodeMap->MoveRenderNodeMap(nullptr, curPid);
+        std::shared_ptr<std::unordered_map<NodeId, std::shared_ptr<RSBaseRenderNode>>> subRenderNodeMap;
+        nodeMap->MoveRenderNodeMap(subRenderNodeMap, curPid);
+
+        nodeMap->TraversalNodesByPid(1, [](const std::shared_ptr<RSBaseRenderNode>& node) {
+            if (node == nullptr) {
+                return;
+            }
+        });
+
+        nodeMap->TraverseCanvasDrawingNodes([](const std::shared_ptr<RSCanvasDrawingRenderNode>& node) {
+            if (node == nullptr) {
+                return;
+            }
+        });
+
+        nodeMap->TraverseSurfaceNodes([](const std::shared_ptr<RSSurfaceRenderNode>& node) {
+            if (node == nullptr) {
+                return;
+            }
+        });
+
+        nodeMap->TraverseSurfaceNodesBreakOnCondition([](const std::shared_ptr<RSSurfaceRenderNode>& node) {
+            if (node == nullptr) {
+                return false;
+            }
+
+            return true;
+        });
+
+        nodeMap->GetSelfDrawingNodeInProcess(curPid);
+        nodeMap->GetSelfDrawSurfaceNameByPid(curPid);
+    }
+
+    void CreateRsSurfaceCallbackManagerFuzzerTest()
+    {
+        RSSurfaceBufferCallbackManager::Instance().SetRunPolicy([](auto task) {
+            return;
+        });
+        RSSurfaceBufferCallbackManager::Instance().GetSurfaceBufferCallbackSize();
+        OHOS::Rosen::Drawing::DrawSurfaceBufferFinishCbData data;
+        RSSurfaceBufferCallbackManager::Instance().EnqueueSurfaceBufferId(data);
+        RSSurfaceBufferCallbackManager::Instance().RequestNextVSync();
+        RSSurfaceBufferCallbackManager::Instance().OnFinish(data);
+
+        OHOS::Rosen::Drawing::DrawSurfaceBufferAfterAcquireCbData data1;
+        RSSurfaceBufferCallbackManager::Instance().OnAfterAcquireBuffer(data1);
+        std::vector<uint32_t> bufferIdVec{curPid};
+        RSSurfaceBufferCallbackManager::Instance().SerializeBufferIdVec(bufferIdVec);
+        RSSurfaceBufferCallbackManager::Instance().RunSurfaceBufferCallback();
+    }
+
+    void CreateRsSurfaceHandleFuzzerTest()
+    {
+        NodeId targetId = GetData<NodeId>();
+        std::shared_ptr<RSSurfaceHandler> surfaceHandler = std::make_shared<RSSurfaceHandler>(targetId);
+        surfaceHandler->IncreaseAvailableBuffer();
+        surfaceHandler->ReduceAvailableBuffer();
+        surfaceHandler->SetGlobalZOrder(1.f);
+        surfaceHandler->GetGlobalZOrder();
+        OHOS::Rosen::RSSurfaceHandler::SurfaceBufferEntry buffer;
+        surfaceHandler->ConsumeAndUpdateBuffer(buffer);
+        surfaceHandler->ConsumeAndUpdateBufferInner(buffer);
+    }
+
+    void CreateSkResourceManagerFuzzerTest()
+    {
+        SKResourceManager::Instance().DeleteSharedTextureContext(nullptr);
+        std::list<std::shared_ptr<Drawing::Surface>> list;
+        SKResourceManager::Instance().HaveReleaseableResourceCheck(list);
+    }
+
     bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     {
         if (data == nullptr) {
@@ -153,6 +287,13 @@ namespace OHOS {
         CreateAnimationFuzzerTest();
         CreateParticleAnimationFuzzerTest();
         InteractiveAnimatiorFuzzerTest();
+        CreateRsContextFuzzerTest();
+        CreateRsRenderFrameRateFuzzerTest();
+        CreateRsRenderNodeGcFuzzerTest();
+        CreateRsRenderNodeMapFuzzerTest();
+        CreateRsSurfaceCallbackManagerFuzzerTest();
+        CreateRsSurfaceHandleFuzzerTest();
+        CreateSkResourceManagerFuzzerTest();
         return true;
     }
 }
