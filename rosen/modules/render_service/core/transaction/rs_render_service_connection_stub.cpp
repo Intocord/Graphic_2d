@@ -449,7 +449,7 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_UNI_RENDER_ENABLED): {
             bool enable;
-            if (GetUniRenderEnabled(enable) != ERR_OK || !reply.WriteBool()) {
+            if (GetUniRenderEnabled(enable) != ERR_OK || !reply.WriteBool(enable)) {
                 ret = ERR_INVALID_REPLY;
             }
             break;
