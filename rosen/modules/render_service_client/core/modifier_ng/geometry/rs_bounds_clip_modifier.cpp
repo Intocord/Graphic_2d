@@ -28,9 +28,9 @@ void RSBoundsClipModifier::SetClipRRect(const std::shared_ptr<RRect>& rrect) {
     Setter<RSAnimatableProperty>(RSPropertyType::CLIP_RRECT, rrect ? *rrect : RRect());
 }
 
-// void RSBoundsClipModifier::SetClipBounds(const std::shared_ptr<RSPath>& clipToBounds) {
-//     Setter<RSAnimatableProperty>(RSPropertyType::CLIP_BOUNDS, clipToBounds);
-// }
+void RSBoundsClipModifier::SetClipBounds(const std::shared_ptr<RSPath>& clipToBounds) {
+    Setter<RSProperty>(RSPropertyType::CLIP_BOUNDS, clipToBounds);
+}
 
 void RSBoundsClipModifier::SetClipToBounds(bool clipToBounds) {
     Setter<RSProperty>(RSPropertyType::CLIP_TO_BOUNDS, clipToBounds);

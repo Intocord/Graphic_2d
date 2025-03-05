@@ -19,6 +19,7 @@
 #include "common/rs_common_def.h"
 #include "common/rs_macros.h"
 #include "modifier_ng/rs_modifier_ng.h"
+#include "render/rs_path.h"
 
 namespace OHOS::Rosen {
     
@@ -37,7 +38,7 @@ public:
 
     void SetClipRRect(const Vector4f& clipRect, const Vector4f& clipRadius);
     void SetClipRRect(const std::shared_ptr<RRect>& rrect);
-    // void SetClipBounds(const std::shared_ptr<RSPath>& clipToBounds);
+    void SetClipBounds(const std::shared_ptr<RSPath>& clipToBounds);
     void SetClipToBounds(bool clipToBounds);
 };
         

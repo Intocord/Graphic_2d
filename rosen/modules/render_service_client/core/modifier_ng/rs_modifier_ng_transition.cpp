@@ -83,6 +83,10 @@ void RSTransformModifier::SetQuaternion(const Quaternion& quaternion)
 {
     Setter(RSPropertyType::QUATERNION, quaternion);
 }
+Quaternion RSTransformModifier::GetQuaternion() const
+{
+    return Getter(RSPropertyType::QUATERNION, Quaternion());
+}
 
 void RSTransformModifier::SetRotation(float degree)
 {
@@ -144,6 +148,15 @@ Vector2f RSTransformModifier::GetScale() const
     return Getter(RSPropertyType::SCALE, Vector2f());
 }
 
+void RSTransformModifier::SetScaleZ(float scaleZ)
+{
+    Setter(RSPropertyType::SCALE_Z, scaleZ);
+}
+float RSTransformModifier::GetScaleZ() const
+{
+    return Getter(RSPropertyType::SCALE_Z, 1.f);
+}
+
 void RSTransformModifier::SetSkew(const Vector2f& skew)
 {
     Setter(RSPropertyType::SKEW, skew);
@@ -153,13 +166,13 @@ Vector2f RSTransformModifier::GetSkew() const
     return Getter(RSPropertyType::SKEW, Vector2f());
 }
 
-void RSTransformModifier::SetPersp(const Vector2f& persp)
+void RSTransformModifier::SetPersp(const Vector4f& persp)
 {
     Setter(RSPropertyType::PERSP, persp);
 }
-Vector2f RSTransformModifier::GetPersp() const
+Vector4f RSTransformModifier::GetPersp() const
 {
-    return Getter(RSPropertyType::PERSP, Vector2f());
+    return Getter(RSPropertyType::PERSP, Vector4f());
 }
 
 } // namespace OHOS::Rosen::ModifierNG

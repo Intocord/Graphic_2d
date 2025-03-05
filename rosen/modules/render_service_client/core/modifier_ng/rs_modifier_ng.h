@@ -45,6 +45,15 @@ public:
 
     virtual ModifierNG::RSModifierType GetType() const = 0;
 
+    std::shared_ptr<RSPropertyBase> GetProperty(RSPropertyType type)
+    {
+        auto it = properties_.find(type);
+        if (it == properties_.end()) {
+            return nullptr;
+        }
+        return it->second;
+    }
+
 protected:
     RSModifier() = default;
     virtual ~RSModifier() = default;
@@ -71,7 +80,8 @@ protected:
     {
         auto it = properties_.find(type);
         if (it != properties_.end()) {
-            std::static_pointer_cast<PropertyType<T>>(it->second);
+            auto property = std::static_pointer_cast<PropertyType<T>>(it->second);
+            property->Set(value);
         } else {
             std::shared_ptr<RSPropertyBase> property = std::make_shared<PropertyType<T>>(value);
             AttachProperty(type, property);

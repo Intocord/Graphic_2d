@@ -61,11 +61,13 @@ public:
     float GetTranslateZ() const;
 
     void SetScale(const Vector2f& scale);
+    void SetScaleZ(float scaleZ);
     void SetSkew(const Vector2f& skew);
-    void SetPersp(const Vector2f& persp);
+    void SetPersp(const Vector4f& persp);
     Vector2f GetScale() const;
+    float GetScaleZ() const;
     Vector2f GetSkew() const;
-    Vector2f GetPersp() const;
+    Vector4f GetPersp() const;
 };
 } // namespace OHOS::Rosen::ModifierNG
 

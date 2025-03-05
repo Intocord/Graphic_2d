@@ -57,6 +57,7 @@ enum class RSModifierType : uint8_t {
     CUSTOM_CLIP_TO_FRAME,
     CONTENT_STYLE,
     CHILDREN,
+    NODE_MODIFIER,
     FOREGROUND_STYLE,
     RESTORE_FRAME,
 
@@ -117,6 +118,7 @@ enum class RSPropertyType : uint8_t {
     ROTATION_Y,
     CAMERA_DISTANCE,
     SCALE,
+    SCALE_Z,
     SKEW,
     PERSP,
     TRANSLATE,
