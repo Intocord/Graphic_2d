@@ -41,11 +41,11 @@ RSRenderServiceConnectionProxy::RSRenderServiceConnectionProxy(const sptr<IRemot
 {
 }
 
-void RSRenderServiceConnectionProxy::CommitTransaction(std::unique_ptr<RSTransactionData>& transactionData)
+ErrCode RSRenderServiceConnectionProxy::CommitTransaction(std::unique_ptr<RSTransactionData>& transactionData)
 {
     if (!transactionData) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::CommitTransaction transactionData nullptr!");
-        return;
+        return ERR_INVALID_VALUE;
     }
     bool isUniMode = RSSystemProperties::GetUniRenderEnabled();
     transactionData->SetSendingPid(pid_);
@@ -71,7 +71,7 @@ void RSRenderServiceConnectionProxy::CommitTransaction(std::unique_ptr<RSTransac
     } else {
         while (transactionData->GetMarshallingIndex() < transactionData->GetCommandCount()) {
             if (!func()) {
-                return;
+                return ERR_INVALID_VALUE;
             }
         }
     }
@@ -92,10 +92,11 @@ void RSRenderServiceConnectionProxy::CommitTransaction(std::unique_ptr<RSTransac
                 ROSEN_LOGE("RSRenderServiceConnectionProxy::CommitTransaction SendRequest failed, "
                     "err = %{public}d, retryCount = %{public}d, data size:%{public}zu", err, retryCount,
                     parcel->GetDataSize());
-                return;
+                return ERR_INVALID_VALUE;
             }
         } while (err != NO_ERROR);
     }
+    return ERR_OK;
 }
 
 void RSRenderServiceConnectionProxy::ExecuteSynchronousTask(const std::shared_ptr<RSSyncTask>& task)
@@ -162,7 +163,7 @@ bool RSRenderServiceConnectionProxy::FillParcelWithTransactionData(
     return true;
 }
 
-bool RSRenderServiceConnectionProxy::GetUniRenderEnabled()
+ErrCode RSRenderServiceConnectionProxy::GetUniRenderEnabled()
 {
     MessageParcel data;
     MessageParcel reply;
@@ -170,11 +171,7 @@ bool RSRenderServiceConnectionProxy::GetUniRenderEnabled()
 
     option.SetFlags(MessageOption::TF_SYNC);
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_UNI_RENDER_ENABLED);
-    int32_t err = SendRequest(code, data, reply, option);
-    if (err != NO_ERROR) {
-        return false;
-    }
-    return reply.ReadBool();
+    return (SendRequest(code, data, reply, option) == NO_ERROR && reply.ReadBool()) ? ERR_OK : ERR_INVALID_VALUE;
 }
 
 bool RSRenderServiceConnectionProxy::CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId)

@@ -318,10 +318,10 @@ void RSRenderServiceConnection::RSApplicationRenderThreadDeathRecipient::OnRemot
     rsConn->UnRegisterApplicationAgent(app);
 }
 
-void RSRenderServiceConnection::CommitTransaction(std::unique_ptr<RSTransactionData>& transactionData)
+ErrCode RSRenderServiceConnection::CommitTransaction(std::unique_ptr<RSTransactionData>& transactionData)
 {
     if (!mainThread_) {
-        return;
+        return ERR_INVALID_VALUE;
     }
     pid_t callingPid = GetCallingPid();
     bool isTokenTypeValid = true;
@@ -331,7 +331,7 @@ void RSRenderServiceConnection::CommitTransaction(std::unique_ptr<RSTransactionD
         callingPid, transactionData.get(), isNonSystemAppCalling);
     if (shouldDrop) {
         RS_LOGW("RSRenderServiceConnection::CommitTransaction data droped");
-        return;
+        return ERR_INVALID_VALUE;
     }
     bool isProcessBySingleFrame = mainThread_->IsNeedProcessBySingleFrameComposer(transactionData);
     if (isProcessBySingleFrame) {
@@ -339,6 +339,7 @@ void RSRenderServiceConnection::CommitTransaction(std::unique_ptr<RSTransactionD
     } else {
         mainThread_->RecvRSTransactionData(transactionData);
     }
+    return ERR_OK;
 }
 
 void RSRenderServiceConnection::ExecuteSynchronousTask(const std::shared_ptr<RSSyncTask>& task)
@@ -367,9 +368,9 @@ void RSRenderServiceConnection::ExecuteSynchronousTask(const std::shared_ptr<RSS
     isTimeout.reset();
 }
 
-bool RSRenderServiceConnection::GetUniRenderEnabled()
+ErrCode RSRenderServiceConnection::GetUniRenderEnabled()
 {
-    return RSUniRenderJudgement::IsUniRender();
+    return RSUniRenderJudgement::IsUniRender() ? ERR_OK : ERR_INVALID_VALUE;
 }
 
 bool RSRenderServiceConnection::CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId)
@@ -1373,7 +1374,7 @@ MemoryGraphic RSRenderServiceConnection::GetMemoryGraphic(int pid)
     if (!mainThread_) {
         return memoryGraphic;
     }
-    if (GetUniRenderEnabled()) {
+    if (GetUniRenderEnabled() == ERR_OK) {
         RSMainThread* mainThread = mainThread_;
         mainThread_->ScheduleTask([mainThread, &pid, &memoryGraphic]() {
             if (RSMainThread::Instance()->GetContext().GetNodeMap().ContainPid(pid)) {
@@ -1392,7 +1393,7 @@ std::vector<MemoryGraphic> RSRenderServiceConnection::GetMemoryGraphics()
     if (!mainThread_) {
         return memoryGraphics;
     }
-    if (GetUniRenderEnabled()) {
+    if (GetUniRenderEnabled() == ERR_OK) {
         mainThread_->ScheduleTask(
             [weakThis = wptr<RSRenderServiceConnection>(this), &memoryGraphics]() {
                 sptr<RSRenderServiceConnection> connection = weakThis.promote();

@@ -58,12 +58,12 @@ private:
     void CleanAll(bool toDelete = false) noexcept;
 
     // IPC RSIRenderServiceConnection Interfaces
-    void CommitTransaction(std::unique_ptr<RSTransactionData>& transactionData) override;
+    ErrCode CommitTransaction(std::unique_ptr<RSTransactionData>& transactionData) override;
     void ExecuteSynchronousTask(const std::shared_ptr<RSSyncTask>& task) override;
     MemoryGraphic GetMemoryGraphic(int pid) override;
     std::vector<MemoryGraphic> GetMemoryGraphics() override;
     bool GetTotalAppMemSize(float& cpuMemSize, float& gpuMemSize) override;
-    bool GetUniRenderEnabled() override;
+    ErrCode GetUniRenderEnabled() override;
 
     bool CreateNode(const RSSurfaceRenderNodeConfig& config) override;
     bool CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId) override;
