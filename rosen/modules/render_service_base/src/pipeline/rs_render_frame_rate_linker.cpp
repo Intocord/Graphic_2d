@@ -77,18 +77,21 @@ RSRenderFrameRateLinker::~RSRenderFrameRateLinker()
 
 void RSRenderFrameRateLinker::SetExpectedRange(const FrameRateRange& range)
 {
-    std::lock_guard<std::mutex> lock(mutex_);
-    if (expectedRange_.preferred_ != range.preferred_) {
+    FrameRateRange expectedRange;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        expectedRange = expectedRange_;
+        if (expectedRange_ != range) {
+            expectedRange_ = range;
+            Notify();
+        }
+    }
+    if (expectedRange.preferred_ != range.preferred_) {
         for (auto& [_, cb] : expectedFpsChangeCallbacks_) {
             if (cb) {
                 cb->OnFrameRateLinkerExpectedFpsUpdate(ExtractPid(id_), range.preferred_);
             }
         }
-    }
-
-    if (expectedRange_ != range) {
-        expectedRange_ = range;
-        Notify();
     }
 }
 
