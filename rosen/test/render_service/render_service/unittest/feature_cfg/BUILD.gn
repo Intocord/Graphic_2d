@@ -42,6 +42,7 @@ ohos_unittest("feature_cfg_test") {
     "speciallayer_param_test.cpp",
     "stencil_pixel_occlusion_culling_param_test.cpp",
     "uifirst_param_test.cpp",
+    "vrate_param_test.cpp",
     "xml_parser_base_test.cpp",
   ]
 
