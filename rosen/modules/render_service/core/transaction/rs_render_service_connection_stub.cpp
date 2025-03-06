@@ -1942,7 +1942,7 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 ret = ERR_INVALID_REPLY;
                 break;
             }
-            if (result) {
+            if (success) {
                 RSMarshallingHelper::Marshalling(reply, pixelmap);
             }
             break;
