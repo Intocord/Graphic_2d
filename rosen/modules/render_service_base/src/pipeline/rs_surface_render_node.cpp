@@ -220,8 +220,10 @@ void RSSurfaceRenderNode::UpdateInfoForClonedNode(NodeId nodeId)
     if (isClonedNode && IsMainWindowType()) {
         SetNeedCacheSurface(true);
         SetHwcChildrenDisabledState();
-        RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " children disabled by isCloneNode",
-            GetName().c_str(), GetId());
+        if (IsTagEnabled(HITRACE_TAG_GRAPHIC_AGP)) {
+            RS_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " children disabled by isCloneNode",
+                GetName().c_str(), GetId());
+        }
     }
     SetIsCloned(isClonedNode);
 }
@@ -1696,14 +1698,16 @@ void RSSurfaceRenderNode::UpdateHwcNodeLayerInfo(GraphicTransformType transform,
         layer.boundRect.w, layer.boundRect.h,
         buffer ? buffer->GetSurfaceBufferWidth() : 0, buffer ? buffer->GetSurfaceBufferHeight() : 0,
         transform, layer.zOrder, !IsHardwareForcedDisabled(), isLastFrameHwcEnabled_);
-    RS_OPTIONAL_TRACE_NAME_FMT("hwc debug:UpdateHwcNodeLayerInfo: name:%s id:%lu, bufferFormat:%d,"
-        " src:%s, dst:%s, bounds:[%d, %d], buffer:[%d, %d], transform:%d, zOrder:%d, cur:%d, last:%d",
-        GetName().c_str(), GetId(), buffer ? buffer->GetFormat() : -1,
-        srcRect_.ToString().c_str(),
-        dstRect_.ToString().c_str(),
-        layer.boundRect.w, layer.boundRect.h,
-        buffer ? buffer->GetSurfaceBufferWidth() : 0, buffer ? buffer->GetSurfaceBufferHeight() : 0,
-        transform, layer.zOrder, !IsHardwareForcedDisabled(), isLastFrameHwcEnabled_);
+    if (IsTagEnabled(HITRACE_TAG_GRAPHIC_AGP)) {
+        RS_TRACE_NAME_FMT("hwc debug:UpdateHwcNodeLayerInfo: name:%s id:%lu, bufferFormat:%d,"
+            " src:%s, dst:%s, bounds:[%d, %d], buffer:[%d, %d], transform:%d, zOrder:%d, cur:%d, last:%d",
+            GetName().c_str(), GetId(), buffer ? buffer->GetFormat() : -1,
+            srcRect_.ToString().c_str(),
+            dstRect_.ToString().c_str(),
+            layer.boundRect.w, layer.boundRect.h,
+            buffer ? buffer->GetSurfaceBufferWidth() : 0, buffer ? buffer->GetSurfaceBufferHeight() : 0,
+            transform, layer.zOrder, !IsHardwareForcedDisabled(), isLastFrameHwcEnabled_);
+    }
 #endif
     surfaceParams->SetLayerInfo(layer);
     surfaceParams->SetHardwareEnabled(!IsHardwareForcedDisabled());
@@ -2514,8 +2518,10 @@ void RSSurfaceRenderNode::SetHwcChildrenDisabledState()
                 continue;
             }
             hwcNodePtr->SetHardwareForcedDisabledState(true);
-            RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by parent",
-                GetName().c_str(), GetId());
+            if (IsTagEnabled(HITRACE_TAG_GRAPHIC_AGP)) {
+                RS_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by parent",
+                    GetName().c_str(), GetId());
+            }
         }
     } else if (IsLeashWindow()) {
         for (auto& child : *GetChildren()) {
