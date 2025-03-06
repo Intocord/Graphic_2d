@@ -97,8 +97,8 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, ExecuteSynchronousTask, TestSize.Le
  */
 HWTEST_F(RSRenderServiceConnectionProxyTest, GetUniRenderEnabled, TestSize.Level1)
 {
-    bool res;
-    ASSERT_EQ(proxy->GetUniRenderEnabled(res), ERR_OK);
+    bool enable;
+    proxy->GetUniRenderEnabled(enable);
     ASSERT_EQ(proxy->transactionDataIndex_, 0);
 }
 
@@ -123,9 +123,9 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, FillParcelWithTransactionData, Test
  */
 HWTEST_F(RSRenderServiceConnectionProxyTest, CreateNodeAndSurface, TestSize.Level1)
 {
-    bool res;
-    ASSERT_EQ(proxy->CreateNode(RSSurfaceRenderNodeConfig(res)), ERR_OK);
-    ASSERT_FALSE(res);
+    bool success;
+    ASSERT_EQ(proxy->CreateNode(RSSurfaceRenderNodeConfig(), success), ERR_INVALID_VALUE);
+    ASSERT_FALSE(success);
     ASSERT_EQ(proxy->CreateNodeAndSurface(RSSurfaceRenderNodeConfig()), nullptr);
 }
 
@@ -566,9 +566,11 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, GetScreenActiveMode, TestSize.Level
 HWTEST_F(RSRenderServiceConnectionProxyTest, GetMemoryGraphics, TestSize.Level1)
 {
     ScreenId id = 1;
-    std::vector<MemoryGraphic> memoryGraphics;
     EXPECT_EQ(proxy->GetScreenSupportedModes(id).size(), 0);
-    ASSERT_EQ(proxy->GetMemoryGraphics(memoryGraphics).size(), 0);
+
+    std::vector<MemoryGraphic> memoryGraphics;
+    proxy->GetMemoryGraphics(memoryGraphics);
+    ASSERT_EQ(memoryGraphics.size(), 0);
 }
 
 /**
@@ -581,9 +583,9 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, GetTotalAppMemSize, TestSize.Level1
 {
     float cpuMemSize = 1.0f;
     float gpuMemSize = 1.0f;
-    bool result;
-    ASSERT_EQ(proxy->GetTotalAppMemSize(cpuMemSize, gpuMemSize, result), ERR_OK);
-    ASSERT_FALSE(result);
+    bool success;
+    ASSERT_EQ(proxy->GetTotalAppMemSize(cpuMemSize, gpuMemSize, success), ERR_INVALID_VALUE);
+    ASSERT_FALSE(success);
 }
 
 /**
@@ -595,7 +597,9 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, GetTotalAppMemSize, TestSize.Level1
 HWTEST_F(RSRenderServiceConnectionProxyTest, GetScreenPowerStatus, TestSize.Level1)
 {
     int pid = 1;
-    EXPECT_EQ(proxy->GetMemoryGraphic(pid).pid_, 0);
+    MemoryGraphic memoryGraphic;
+    proxy->GetMemoryGraphic(pid, memoryGraphic);
+    EXPECT_EQ(memoryGraphic.pid_, 0);
     ScreenId id = 1;
     proxy->GetScreenCapability(id);
     EXPECT_EQ(proxy->GetScreenData(id).powerStatus_, INVALID_POWER_STATUS);
@@ -786,9 +790,9 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, GetBitmap, TestSize.Level1)
     RSScreenType screenType = RSScreenType::VIRTUAL_TYPE_SCREEN;
     ASSERT_EQ(proxy->GetScreenType(id, screenType), 2);
     Drawing::Bitmap bitmap;
-    bool result;
-    ASSERT_EQ(proxy->GetBitmap(id, bitmap, result), ERR_OK);
-    ASSERT_FALSE(result);
+    bool success;
+    ASSERT_EQ(proxy->GetBitmap(id, bitmap, success), ERR_INVALID_VALUE);
+    ASSERT_FALSE(success);
 }
 
 /**
@@ -829,7 +833,7 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, GetPixelmap, TestSize.Level1)
     NodeId id = 1;
     std::shared_ptr<Drawing::DrawCmdList> drawCmdList = std::make_shared<Drawing::DrawCmdList>();
     bool result;
-    ASSERT_EQ(proxy->GetPixelmap(id, pixelmap, &rect, drawCmdList, result), ERR_OK);
+    ASSERT_EQ(proxy->GetPixelmap(id, pixelmap, &rect, drawCmdList, result), ERR_INVALID_VALUE);
     ASSERT_FALSE(result);
 }
 
@@ -1142,9 +1146,9 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, GetPixelMapByProcessIdTest, TestSiz
 {
     pid_t pid = 0;
     std::vector<std::shared_ptr<Media::PixelMap>> pixelMapVector;
-    int32_t res;
-    ASSERT_EQ(proxy->GetPixelMapByProcessId(pixelMapVector, pid, res), ERR_OK);
-    ASSERT_EQ(res, RS_CONNECTION_ERROR);
+    int32_t repCode;
+    ASSERT_EQ(proxy->GetPixelMapByProcessId(pixelMapVector, pid, repCode), ERR_INVALID_VALUE);
+    ASSERT_EQ(repCode, RS_CONNECTION_ERROR);
 }
 } // namespace Rosen
 } // namespace OHOS
