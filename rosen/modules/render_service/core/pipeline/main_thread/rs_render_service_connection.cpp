@@ -374,7 +374,8 @@ ErrCode RSRenderServiceConnection::GetUniRenderEnabled(bool& enable)
     return  ERR_OK;
 }
 
-ErrCode RSRenderServiceConnection::CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId, bool& success)
+ErrCode RSRenderServiceConnection::CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId,
+    bool& success)
 {
     if (!mainThread_) {
         success = false;
