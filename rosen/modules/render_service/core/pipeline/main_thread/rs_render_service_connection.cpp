@@ -368,16 +368,16 @@ void RSRenderServiceConnection::ExecuteSynchronousTask(const std::shared_ptr<RSS
     isTimeout.reset();
 }
 
-ErrCode RSRenderServiceConnection::GetUniRenderEnabled(bool& res)
+ErrCode RSRenderServiceConnection::GetUniRenderEnabled(bool& enable)
 {
-    res = RSUniRenderJudgement::IsUniRender();
+    enable = RSUniRenderJudgement::IsUniRender();
     return  ERR_OK;
 }
 
-ErrCode RSRenderServiceConnection::CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId, bool& res)
+ErrCode RSRenderServiceConnection::CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId, bool& success)
 {
     if (!mainThread_) {
-        res = false;
+        success = false;
         return ERR_INVALID_VALUE;
     }
     std::shared_ptr<RSDisplayRenderNode> node =
@@ -385,7 +385,7 @@ ErrCode RSRenderServiceConnection::CreateNode(const RSDisplayNodeConfig& display
             displayNodeConfig);
     if (node == nullptr) {
         RS_LOGE("RSRenderService::CreateDisplayNode fail");
-        res = false;
+        success = false;
         return ERR_INVALID_VALUE;
     }
     std::function<void()> registerNode = [node, weakThis = wptr<RSRenderServiceConnection>(this),
@@ -405,21 +405,21 @@ ErrCode RSRenderServiceConnection::CreateNode(const RSDisplayNodeConfig& display
         node->SetMirrorSource(mirrorSourceNode);
     };
     mainThread_->PostSyncTask(registerNode);
-    res = true;
+    success = true;
     return ERR_OK;
 }
 
-ErrCode RSRenderServiceConnection::CreateNode(const RSSurfaceRenderNodeConfig& config, bool& res)
+ErrCode RSRenderServiceConnection::CreateNode(const RSSurfaceRenderNodeConfig& config, bool& success)
 {
     if (!mainThread_) {
-        res = false;
+        success = false;
         return ERR_INVALID_VALUE;
     }
     std::shared_ptr<RSSurfaceRenderNode> node =
         SurfaceNodeCommandHelper::CreateWithConfigInRS(config, mainThread_->GetContext());
     if (node == nullptr) {
         RS_LOGE("RSRenderService::CreateNode fail");
-        res = false;
+        success = false;
         return ERR_INVALID_VALUE;
     }
     std::function<void()> registerNode = [node, weakThis = wptr<RSRenderServiceConnection>(this)]() -> void {
@@ -430,7 +430,7 @@ ErrCode RSRenderServiceConnection::CreateNode(const RSSurfaceRenderNodeConfig& c
         connection->mainThread_->GetContext().GetMutableNodeMap().RegisterRenderNode(node);
     };
     mainThread_->PostTask(registerNode);
-    res = true;
+    success = true;
     return ERR_OK;
 }
 
@@ -535,10 +535,10 @@ sptr<IVSyncConnection> RSRenderServiceConnection::CreateVSyncConnection(const st
 }
 
 ErrCode RSRenderServiceConnection::GetPixelMapByProcessId(
-    std::vector<std::shared_ptr<Media::PixelMap>>& pixelMapVector, pid_t pid, int32_t& res)
+    std::vector<std::shared_ptr<Media::PixelMap>>& pixelMapVector, pid_t pid, int32_t& repCode)
 {
     if (mainThread_ == nullptr) {
-        res = INVALID_ARGUMENTS;
+        repCode = INVALID_ARGUMENTS;
         return ERR_INVALID_VALUE;
     }
     std::vector<sptr<SurfaceBuffer>> surfaceBufferVector;
@@ -577,7 +577,7 @@ ErrCode RSRenderServiceConnection::GetPixelMapByProcessId(
             RS_LOGE("RSRenderServiceConnection::CreatePixelMapFromSurface surfaceBuffer is null");
         }
     }
-    res = SUCCESS;
+    repCode = SUCCESS;
     return ERR_OK;
 }
 
@@ -615,14 +615,14 @@ int32_t RSRenderServiceConnection::SetFocusAppInfo(
 }
 
 ErrCode RSRenderServiceConnection::SetWatermark(const std::string& name, std::shared_ptr<Media::PixelMap> watermark,
-    bool& res)
+    bool& success)
 {
     if (!mainThread_) {
-        res = false;
+        success = false;
         return ERR_INVALID_VALUE;
     }
     mainThread_->SetWatermark(name, watermark);
-    res = true;
+    success = true;
     return ERR_OK;
 }
 
@@ -1376,13 +1376,13 @@ RSScreenModeInfo RSRenderServiceConnection::GetScreenActiveMode(ScreenId id)
     return screenModeInfo;
 }
 
-ErrCode RSRenderServiceConnection::GetTotalAppMemSize(float& cpuMemSize, float& gpuMemSize, bool& res)
+ErrCode RSRenderServiceConnection::GetTotalAppMemSize(float& cpuMemSize, float& gpuMemSize, bool& success)
 {
 #ifdef RS_ENABLE_GPU
     RSMainThread::Instance()->GetAppMemoryInMB(cpuMemSize, gpuMemSize);
     gpuMemSize += RSSubThreadManager::Instance()->GetAppGpuMemoryInMB();
 #endif
-    res = true;
+    success = true;
     return ERR_OK;
 }
 
@@ -1963,10 +1963,10 @@ int32_t RSRenderServiceConnection::GetScreenType(ScreenId id, RSScreenType& scre
     return screenManager_->GetScreenType(id, screenType);
 }
 
-ErrCode RSRenderServiceConnection::GetBitmap(NodeId id, Drawing::Bitmap& bitmap, bool& res)
+ErrCode RSRenderServiceConnection::GetBitmap(NodeId id, Drawing::Bitmap& bitmap, bool& success)
 {
     if (!mainThread_) {
-        res = false;
+        success = false;
         return ERR_INVALID_VALUE;
     }
     std::promise<bool> result;
@@ -1997,15 +1997,15 @@ ErrCode RSRenderServiceConnection::GetBitmap(NodeId id, Drawing::Bitmap& bitmap,
     };
     mainThread_->PostTask(getBitmapTask);
 #endif
-    res = future.get();
+    success = future.get();
     return ERR_OK;
 }
 
 ErrCode RSRenderServiceConnection::GetPixelmap(NodeId id, const std::shared_ptr<Media::PixelMap> pixelmap,
-    const Drawing::Rect* rect, std::shared_ptr<Drawing::DrawCmdList> drawCmdList, bool& res)
+    const Drawing::Rect* rect, std::shared_ptr<Drawing::DrawCmdList> drawCmdList, bool& success)
 {
     if (!mainThread_) {
-        res = false;
+        success = false;
         return ERR_INVALID_VALUE;
     }
     std::promise<bool> result;
@@ -2053,7 +2053,7 @@ ErrCode RSRenderServiceConnection::GetPixelmap(NodeId id, const std::shared_ptr<
     };
     mainThread_->PostTask(getPixelMapTask);
 #endif
-    res = future.get();
+    success = future.get();
     return ERR_OK;
 }
 
@@ -2506,10 +2506,10 @@ ErrCode RSRenderServiceConnection::SetHardwareEnabled(NodeId id, bool isEnabled,
     return ERR_OK;
 }
 
-ErrCode RSRenderServiceConnection::SetHidePrivacyContent(NodeId id, bool needHidePrivacyContent, uint32_t& res)
+ErrCode RSRenderServiceConnection::SetHidePrivacyContent(NodeId id, bool needHidePrivacyContent, uint32_t& resCode)
 {
     if (!mainThread_) {
-        res = static_cast<int32_t>(RSInterfaceErrorCode::UNKNOWN_ERROR);
+        resCode = static_cast<int32_t>(RSInterfaceErrorCode::UNKNOWN_ERROR);
         return ERR_INVALID_VALUE;
     }
     auto task = [weakThis = wptr<RSRenderServiceConnection>(this), id, needHidePrivacyContent]() -> void {
@@ -2524,7 +2524,7 @@ ErrCode RSRenderServiceConnection::SetHidePrivacyContent(NodeId id, bool needHid
         }
     };
     mainThread_->PostTask(task);
-    res = static_cast<uint32_t>(RSInterfaceErrorCode::NO_ERROR);
+    resCode = static_cast<uint32_t>(RSInterfaceErrorCode::NO_ERROR);
     return ERR_OK;
 }
 

@@ -84,9 +84,8 @@ bool RSRenderServiceClient::GetUniRenderEnabled()
     if (renderService == nullptr) {
         return false;
     }
-    bool result;
-    renderService->GetUniRenderEnabled(result);
-    return result;
+    bool enable;
+    return renderService->GetUniRenderEnabled(enable) == ERR_OK && enable;
 }
 
 MemoryGraphic RSRenderServiceClient::GetMemoryGraphic(int pid)
@@ -117,9 +116,9 @@ bool RSRenderServiceClient::GetTotalAppMemSize(float& cpuMemSize, float& gpuMemS
     if (renderService == nullptr) {
         return false;
     }
-    bool result;
-    renderService->GetTotalAppMemSize(cpuMemSize, gpuMemSize, result);
-    return result;
+    bool success;
+    renderService->GetTotalAppMemSize(cpuMemSize, gpuMemSize, success);
+    return success;
 }
 
 bool RSRenderServiceClient::CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId)
@@ -128,9 +127,9 @@ bool RSRenderServiceClient::CreateNode(const RSDisplayNodeConfig& displayNodeCon
     if (renderService == nullptr) {
         return false;
     }
-    bool result;
-    renderService->CreateNode(displayNodeConfig, nodeId, result);
-    return result;
+    bool success;
+    renderService->CreateNode(displayNodeConfig, nodeId, success);
+    return success;
 }
 
 bool RSRenderServiceClient::CreateNode(const RSSurfaceRenderNodeConfig& config)
@@ -139,9 +138,9 @@ bool RSRenderServiceClient::CreateNode(const RSSurfaceRenderNodeConfig& config)
     if (renderService == nullptr) {
         return false;
     }
-    bool result;
-    renderService->CreateNode(config, result);
-    return result;
+    bool success;
+    renderService->CreateNode(config, success);
+    return success;
 }
 
 std::shared_ptr<RSSurface> RSRenderServiceClient::CreateNodeAndSurface(const RSSurfaceRenderNodeConfig& config,
@@ -204,9 +203,9 @@ int32_t RSRenderServiceClient::GetPixelMapByProcessId(
     if (renderService == nullptr) {
         return RENDER_SERVICE_NULL;
     }
-    int32_t result;
-    renderService->GetPixelMapByProcessId(pixelMapVector, pid, result);
-    return result;
+    int32_t repCode;
+    renderService->GetPixelMapByProcessId(pixelMapVector, pid, repCode);
+    return repCode;
 }
 
 std::shared_ptr<Media::PixelMap> RSRenderServiceClient::CreatePixelMapFromSurfaceId(uint64_t surfaceId,
@@ -450,9 +449,9 @@ bool RSRenderServiceClient::SetWatermark(const std::string& name, std::shared_pt
     if (renderService == nullptr) {
         return false;
     }
-    bool result;
-    renderService->SetWatermark(name, watermark, result);
-    return result;
+    bool success;
+    renderService->SetWatermark(name, watermark, success);
+    return success;
 }
 
 int32_t RSRenderServiceClient::SetVirtualScreenSecurityExemptionList(
@@ -1185,9 +1184,9 @@ bool RSRenderServiceClient::GetBitmap(NodeId id, Drawing::Bitmap& bitmap)
         ROSEN_LOGE("RSRenderServiceClient::GetBitmap renderService == nullptr!");
         return false;
     }
-    bool result;
-    renderService->GetBitmap(id, bitmap, result);
-    return result;
+    bool success;
+    renderService->GetBitmap(id, bitmap, success);
+    return success;
 }
 
 bool RSRenderServiceClient::GetPixelmap(NodeId id, std::shared_ptr<Media::PixelMap> pixelmap,
@@ -1198,9 +1197,9 @@ bool RSRenderServiceClient::GetPixelmap(NodeId id, std::shared_ptr<Media::PixelM
         ROSEN_LOGE("RSRenderServiceClient::GetPixelmap: renderService is nullptr");
         return false;
     }
-    bool result;
-    renderService->GetPixelmap(id, pixelmap, rect, drawCmdList, result);
-    return result;
+    bool success;
+    renderService->GetPixelmap(id, pixelmap, rect, drawCmdList, success);
+    return success;
 }
 
 bool RSRenderServiceClient::RegisterTypeface(std::shared_ptr<Drawing::Typeface>& typeface)
@@ -1596,9 +1595,9 @@ uint32_t RSRenderServiceClient::SetHidePrivacyContent(NodeId id, bool needHidePr
 {
     auto renderService = RSRenderServiceConnectHub::GetRenderService();
     if (renderService != nullptr) {
-        uint32_t result;
-        renderService->SetHidePrivacyContent(id, needHidePrivacyContent, result);
-        return result;
+        uint32_t resCode;
+        renderService->SetHidePrivacyContent(id, needHidePrivacyContent, resCode);
+        return resCode;
     }
     return static_cast<uint32_t>(RSInterfaceErrorCode::UNKNOWN_ERROR);
 }

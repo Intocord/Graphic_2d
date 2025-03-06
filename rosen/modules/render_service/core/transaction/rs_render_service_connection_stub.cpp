@@ -477,8 +477,8 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 break;
             }
             RSSurfaceRenderNodeConfig config = {.id = nodeId, .name = surfaceName};
-            bool res;
-            if (CreateNode(config, res) != ERR_OK || !reply.WriteBool(res)) {
+            bool success;
+            if (CreateNode(config, res) != ERR_OK || !reply.WriteBool(success)) {
                 ret = ERR_INVALID_REPLY;
             }
             break;
@@ -1295,10 +1295,9 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_TOTAL_APP_MEM_SIZE): {
             float cpuMemSize = 0.f;
             float gpuMemSize = 0.f;
-            bool res;
-
-            if (GetTotalAppMemSize(cpuMemSize, gpuMemSize, res) != ERR_OK|| !reply.WriteFloat(cpuMemSize) ||
-                !reply.WriteFloat(gpuMemSize)) {
+            bool success;
+            if (GetTotalAppMemSize(cpuMemSize, gpuMemSize, success) != ERR_OK || !success ||
+                !reply.WriteFloat(cpuMemSize) || !reply.WriteFloat(gpuMemSize)) {
                 ret = ERR_INVALID_REPLY;
             }
             break;
@@ -1635,9 +1634,9 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 break;
             }
             std::vector<std::shared_ptr<Media::PixelMap>> pixelMapVector;
-            int32_t result;
-            if (GetPixelMapByProcessId(pixelMapVector, static_cast<pid_t>(pid), result) != ERR_OK ||
-                !reply.WriteInt32(result)) {
+            int32_t repCode;
+            if (GetPixelMapByProcessId(pixelMapVector, static_cast<pid_t>(pid), repCode) != ERR_OK ||
+                !reply.WriteInt32(repCode)) {
                 ret = ERR_INVALID_REPLY;
                 break;
             }
@@ -1909,8 +1908,8 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             }
             RS_PROFILER_PATCH_NODE_ID(data, id);
             Drawing::Bitmap bm;
-            bool result;
-            if (GetBitmap(id, bm, result) != ERR_OK || !reply.WriteBool(result)) {
+            bool success;
+            if (GetBitmap(id, bm, success) != ERR_OK || !reply.WriteBool(success)) {
                 ret = ERR_INVALID_REPLY;
                 break;
             }
@@ -1937,9 +1936,9 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             RSMarshallingHelper::Unmarshalling(data, rect);
             std::shared_ptr<Drawing::DrawCmdList> drawCmdList;
             RSMarshallingHelper::Unmarshalling(data, drawCmdList);
-            bool result;
-            if (GetPixelmap(id, pixelmap, &rect, drawCmdList, result) != ERR_OK ||
-                !reply.WriteBool(result)) {
+            bool success;
+            if (GetPixelmap(id, pixelmap, &rect, drawCmdList, success) != ERR_OK ||
+                !reply.WriteBool(success)) {
                 ret = ERR_INVALID_REPLY;
                 break;
             }
@@ -2194,8 +2193,8 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 RS_LOGE("RSRenderServiceConnectionStub::std::shared_ptr<Media::PixelMap> watermark == nullptr");
                 break;
             }
-            bool res;
-            if (SetWatermark(name, watermark, res) != ERR_OK || !res) {
+            bool success;
+            if (SetWatermark(name, watermark, success) != ERR_OK || !success) {
                 RS_LOGE("RSRenderServiceConnectionStub::SetWatermark failed");
             }
             break;
@@ -2368,9 +2367,9 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 ret = ERR_INVALID_DATA;
                 break;
             }
-            uint32_t result;
-            if (SetHidePrivacyContent(id, needHidePrivacyContent, result) != ERR_OK ||
-                !reply.WriteUint32(result)) {
+            uint32_t resCode;
+            if (SetHidePrivacyContent(id, needHidePrivacyContent, resCode) != ERR_OK ||
+                !reply.WriteUint32(resCode)) {
                 ret = ERR_INVALID_REPLY;
             }
             break;
@@ -2802,8 +2801,8 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 .mirrorNodeId = mirrorId,
                 .isSync = true,
             };
-            bool result;
-            if (CreateNode(config, id, result) != ERR_OK || reply.WriteBool(result)) {
+            bool success;
+            if (CreateNode(config, id, success) != ERR_OK || reply.WriteBool(success)) {
                 ret = ERR_INVALID_REPLY;
             }
             break;

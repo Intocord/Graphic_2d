@@ -58,10 +58,10 @@ public:
     virtual ErrCode CommitTransaction(std::unique_ptr<RSTransactionData>& transactionData) = 0;
     virtual void ExecuteSynchronousTask(const std::shared_ptr<RSSyncTask>& task) = 0;
 
-    virtual ErrCode GetUniRenderEnabled(bool& res) = 0;
+    virtual ErrCode GetUniRenderEnabled(bool& enable) = 0;
 
-    virtual ErrCode CreateNode(const RSSurfaceRenderNodeConfig& config, bool& res) = 0;
-    virtual ErrCode CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId, bool& res) = 0;
+    virtual ErrCode CreateNode(const RSSurfaceRenderNodeConfig& config, bool& success) = 0;
+    virtual ErrCode CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId, bool& success) = 0;
     virtual sptr<Surface> CreateNodeAndSurface(const RSSurfaceRenderNodeConfig& config, bool unobscured = false) = 0;
 
     virtual sptr<IVSyncConnection> CreateVSyncConnection(const std::string& name,
@@ -71,7 +71,7 @@ public:
                                                          bool fromXcomponent = false) = 0;
 
     virtual ErrCode GetPixelMapByProcessId(std::vector<std::shared_ptr<Media::PixelMap>>& pixelMapVector, pid_t pid,
-        int32_t& res) = 0;
+        int32_t& repCode) = 0;
 
     virtual std::shared_ptr<Media::PixelMap> CreatePixelMapFromSurface(sptr<Surface> surface,
         const Rect &srcRect) = 0;
@@ -102,7 +102,8 @@ public:
     
     virtual int32_t RemoveVirtualScreenBlackList(ScreenId id, std::vector<NodeId>& blackListVector) = 0;
 
-    virtual ErrCode SetWatermark(const std::string& name, std::shared_ptr<Media::PixelMap> watermark, bool& res) = 0;
+    virtual ErrCode SetWatermark(const std::string& name, std::shared_ptr<Media::PixelMap> watermark,
+        bool& success) = 0;
 
     virtual int32_t SetVirtualScreenSecurityExemptionList(
         ScreenId id, const std::vector<NodeId>& securityExemptionList) = 0;
@@ -198,7 +199,7 @@ public:
 
     virtual ErrCode GetMemoryGraphic(int pid, MemoryGraphic& memoryGraphic) = 0;
 
-    virtual ErrCode GetTotalAppMemSize(float& cpuMemSize, float& gpuMemSize, bool& res) = 0;
+    virtual ErrCode GetTotalAppMemSize(float& cpuMemSize, float& gpuMemSize, bool& success) = 0;
 
     virtual ErrCode GetMemoryGraphics(std::vector<MemoryGraphic>& memoryGraphics) = 0;
 
@@ -252,9 +253,9 @@ public:
 
     virtual int32_t GetScreenType(ScreenId id, RSScreenType& screenType) = 0;
 
-    virtual ErrCode GetBitmap(NodeId id, Drawing::Bitmap& bitmap, bool& res) = 0;
+    virtual ErrCode GetBitmap(NodeId id, Drawing::Bitmap& bitmap, bool& success) = 0;
     virtual ErrCode GetPixelmap(NodeId id, std::shared_ptr<Media::PixelMap> pixelmap,
-        const Drawing::Rect* rect, std::shared_ptr<Drawing::DrawCmdList> drawCmdList, bool& res) = 0;
+        const Drawing::Rect* rect, std::shared_ptr<Drawing::DrawCmdList> drawCmdList, bool& success) = 0;
     virtual bool RegisterTypeface(uint64_t globalUniqueId, std::shared_ptr<Drawing::Typeface>& typeface) = 0;
     virtual bool UnRegisterTypeface(uint64_t globalUniqueId) = 0;
 
@@ -322,7 +323,7 @@ public:
     virtual ErrCode SetHardwareEnabled(NodeId id, bool isEnabled, SelfDrawingNodeType selfDrawingType,
         bool dynamicHardwareEnable) = 0;
 
-    virtual ErrCode SetHidePrivacyContent(NodeId id, bool needHidePrivacyContent, uint32_t& res) = 0;
+    virtual ErrCode SetHidePrivacyContent(NodeId id, bool needHidePrivacyContent, uint32_t& resCode) = 0;
 
     virtual void SetCacheEnabledForRotation(bool isEnabled) = 0;
 
