@@ -337,6 +337,8 @@ HWTEST_F(RSSystemPropertiesTest, GetHighContrastStatus, TestSize.Level1)
  */
 HWTEST_F(RSSystemPropertiesTest, GetDrmEnabled, TestSize.Level1)
 {
+    ASSERT_FALSE(RSSystemProperties::GetDrmEnabled());
+    RSSystemProperties::isCCMDrmEnabled_ = true;
     ASSERT_TRUE(RSSystemProperties::GetDrmEnabled());
 }
 

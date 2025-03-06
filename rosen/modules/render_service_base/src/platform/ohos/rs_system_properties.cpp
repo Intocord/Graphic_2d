@@ -411,7 +411,12 @@ bool RSSystemProperties::GetDrmEnabled()
     static CachedHandle g_Handle = CachedParameterCreate("rosen.drm.enabled", "1");
     int changed = 0;
     const char *enabled = CachedParameterGetChanged(g_Handle, &changed);
-    return ConvertToInt(enabled, 0) != 0;
+    return ConvertToInt(enabled, 0) != 0 && isCCMDrmEnabled_;
+}
+
+void RSSystemProperties::SetDrmEnabledByCCM(bool isCCMDrmEnable)
+{
+    isCCMDrmEnabled_ = isCCMDrmEnable;
 }
 
 bool RSSystemProperties::GetTargetDirtyRegionDfxEnabled(std::vector<std::string>& dfxTargetSurfaceNames_)

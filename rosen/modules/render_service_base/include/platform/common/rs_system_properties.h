@@ -318,6 +318,7 @@ public:
     static bool GetDmaReclaimParam();
     static bool GetOptimizeParentNodeRegionEnabled();
     static bool GetOptimizeHwcComposeAreaEnabled();
+    static void SetDrmEnabledByCCM(bool isCCMDrmEnable);
 private:
     RSSystemProperties() = default;
 
@@ -328,6 +329,7 @@ private:
     static const GpuApiType systemGpuApiType_;
     static const DdgrOpincType ddgrOpincType_;
     static const DdgrOpincDfxType ddgrOpincDfxType_;
+    static inline bool isCCMDrmEnabled_ = false;
 };
 
 } // namespace Rosen
