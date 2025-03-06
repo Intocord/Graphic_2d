@@ -90,6 +90,11 @@ public:
         isUiFirstOn_ = uiFirstSwitch;
     }
 
+    void SetCardUiFirstSwitch(bool cardUifirstSwitch)
+    {
+        isCardUiFirstOn_ = cardUifirstSwitch;
+    }
+
     void SetNodeNeedForceUpdateFlag(bool flag)
     {
         hasForceUpdateNode_ = flag;
@@ -221,6 +226,7 @@ private:
 
     bool rotationChanged_ = false;
     bool isUiFirstOn_ = false;
+    bool isCardUiFirstOn_ = false;
     bool hasForceUpdateNode_ = false;
     bool useDmaBuffer_ = false;
     bool isFreeMultiWindowEnabled_ = false;

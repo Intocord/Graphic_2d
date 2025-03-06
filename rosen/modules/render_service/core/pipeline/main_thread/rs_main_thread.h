@@ -115,6 +115,7 @@ public:
     void CollectClientNodeTreeResult(uint32_t taskId, std::string& dumpString, size_t timeout);
     void RsEventParamDump(std::string& dumpString);
     bool IsUIFirstOn() const;
+    bool IsOPIncOn() const;
     void UpdateAnimateNodeFlag();
     void ResetAnimateNodeFlag();
     void GetAppMemoryInMB(float& cpuMemSize, float& gpuMemSize);
@@ -494,6 +495,8 @@ private:
     void SetRSEventDetectorLoopFinishTag();
     void CheckSystemSceneStatus();
     void UpdateUIFirstSwitch();
+    void ReadUIFirstCcmParam();
+    void ReadOPIncCcmParam();
     // ROG: Resolution Online Government
     void UpdateRogSizeIfNeeded();
     void UpdateDisplayNodeScreenId();
@@ -613,6 +616,7 @@ private:
     DeviceType deviceType_ = DeviceType::PHONE;
     bool isCachedSurfaceUpdated_ = false;
     bool isUiFirstOn_ = false;
+    bool isOPIncOn_ = false;
     // used for informing hgm the bundle name of SurfaceRenderNodes
     bool forceUpdateUniRenderFlag_ = false;
     bool idleTimerExpiredFlag_ = false;

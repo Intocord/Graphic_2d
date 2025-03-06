@@ -493,8 +493,7 @@ void RSRenderNodeDrawable::InitDfxForCacheInfo()
     }
 
 #ifdef DDGR_ENABLE_FEATURE_OPINC
-    autoCacheEnable_ = RSSystemProperties::IsDdgrOpincEnable();
-    autoCacheDrawingEnable_ = RSSystemProperties::GetAutoCacheDebugEnabled() && autoCacheEnable_;
+    autoCacheDrawingEnable_ = RSSystemProperties::GetAutoCacheDebugEnabled() && RSMainThread::Instance()->IsOPIncOn();
     autoCacheRenderNodeInfos_.clear();
     opincRootTotalCount_ = 0;
     isOpincDropNodeExt_ = true;
