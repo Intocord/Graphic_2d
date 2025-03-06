@@ -242,7 +242,7 @@ HWTEST_F(RSDisplayNodeDrawableTest, DrawCurtainScreenExt, TestSize.Level1)
 
 /**
  * @tc.name: CalculateVirtualDirtyForWiredScreenExt002
- * @tc.desc: Test CalculateVirtualDirtyForWiredScreen, isVirtualDirtyEnabled_ false
+ * @tc.desc: Test CalculateVirtualDirtyForWiredScreen, isMirrorDirtyEnabled_ false
  * @tc.type: FUNC
  * @tc.require: #IA76UC
  */
@@ -260,7 +260,7 @@ HWTEST_F(RSDisplayNodeDrawableTest, CalculateVirtualDirtyForWiredScreenExt002, T
     params->mirrorSourceDrawable_ = mirroredNode_->GetRenderDrawable();
     auto& rtThread = RSUniRenderThread::Instance();
     if (rtThread.GetRSRenderThreadParams()) {
-        rtThread.GetRSRenderThreadParams()->isVirtualDirtyEnabled_ = false;
+        rtThread.GetRSRenderThreadParams()->isMirrorDirtyEnabled_ = false;
     }
     auto damageRects = displayDrawable_->CalculateVirtualDirtyForWiredScreen(
         renderFrame, *params, canvasMatrix);
@@ -314,7 +314,7 @@ HWTEST_F(RSDisplayNodeDrawableTest, CalculateVirtualDirtyForWiredScreenExt004, T
     params->mirrorSourceDrawable_ = mirroredNode_->GetRenderDrawable();
     auto& rtThread = RSUniRenderThread::Instance();
     if (rtThread.GetRSRenderThreadParams()) {
-        rtThread.GetRSRenderThreadParams()->isVirtualDirtyEnabled_ = true;
+        rtThread.GetRSRenderThreadParams()->isMirrorDirtyEnabled_ = true;
     }
     displayDrawable_->syncDirtyManager_ = std::make_shared<RSDirtyRegionManager>(false);
     const Drawing::scalar scale = 100.0f;
@@ -344,7 +344,7 @@ HWTEST_F(RSDisplayNodeDrawableTest, CalculateVirtualDirtyForWiredScreenExt003, T
     params->mirrorSourceDrawable_ = mirroredNode_->GetRenderDrawable();
     auto& rtThread = RSUniRenderThread::Instance();
     if (rtThread.GetRSRenderThreadParams()) {
-        rtThread.GetRSRenderThreadParams()->isVirtualDirtyEnabled_ = true;
+        rtThread.GetRSRenderThreadParams()->isMirrorDirtyEnabled_ = true;
     }
     auto damageRects = displayDrawable_->CalculateVirtualDirtyForWiredScreen(
         renderFrame, *params, canvasMatrix);
@@ -449,7 +449,7 @@ HWTEST_F(RSDisplayNodeDrawableTest, DrawMirrorScreenExtTest, TestSize.Level1)
     if (!rtThread.GetRSRenderThreadParams()) {
         rtThread.Sync(std::make_unique<RSRenderThreadParams>());
     }
-    rtThread.GetRSRenderThreadParams()->isVirtualDirtyEnabled_ = true;
+    rtThread.GetRSRenderThreadParams()->isMirrorDirtyEnabled_ = true;
     CaptureParam param;
     param.isSingleSurface_ = true;
     rtThread.SetCaptureParam(param);
@@ -877,9 +877,9 @@ HWTEST_F(RSDisplayNodeDrawableTest, DrawMirrorCopyExtTest, TestSize.Level1)
     auto uniParam = RSUniRenderThread::Instance().GetRSRenderThreadParams().get();
     params->mirrorSourceDrawable_ = mirroredNode_->GetRenderDrawable();
     displayDrawable_->DrawMirrorCopy(*mirrorDrawable, *params, virtualProcesser, *uniParam);
-    ASSERT_TRUE(uniParam->IsVirtualDirtyEnabled());
+    ASSERT_TRUE(uniParam->IsMirrorDirtyEnabled());
 
-    uniParam->isVirtualDirtyEnabled_ = false;
+    uniParam->isMirrorDirtyEnabled_ = false;
     virtualProcesser->renderFrame_ = std::make_unique<RSRenderFrame>(nullptr, nullptr);
     mirrorDrawable->cacheImgForCapture_ = std::make_shared<Drawing::Image>();
     ASSERT_TRUE(mirrorDrawable->GetCacheImgForCapture());
@@ -891,7 +891,7 @@ HWTEST_F(RSDisplayNodeDrawableTest, DrawMirrorCopyExtTest, TestSize.Level1)
     mirrorDrawable->cacheImgForCapture_ = std::make_shared<Drawing::Image>();
     displayDrawable_->DrawMirrorCopy(*mirrorDrawable, *params, virtualProcesser, *uniParam);
     ASSERT_FALSE(virtualProcesser->GetCanvas());
-    uniParam->isVirtualDirtyEnabled_ = true;
+    uniParam->isMirrorDirtyEnabled_ = true;
     sleep(1);
 }
 
@@ -1039,7 +1039,7 @@ HWTEST_F(RSDisplayNodeDrawableTest, CalculateVirtualDirtyForWiredScreenExt006, T
     params->mirrorSourceDrawable_ = mirroredNode_->GetRenderDrawable();
     auto& rtThread = RSUniRenderThread::Instance();
     if (rtThread.GetRSRenderThreadParams()) {
-        rtThread.GetRSRenderThreadParams()->isVirtualDirtyEnabled_ = true;
+        rtThread.GetRSRenderThreadParams()->isMirrorDirtyEnabled_ = true;
         rtThread.GetRSRenderThreadParams()->isVirtualDirtyDfxEnabled_ = true;
     }
     displayDrawable_->syncDirtyManager_ = std::make_shared<RSDirtyRegionManager>(false);
@@ -1068,7 +1068,7 @@ HWTEST_F(RSDisplayNodeDrawableTest, CalculateVirtualDirtyForWiredScreenExt005, T
     params->mirrorSourceDrawable_ = mirroredNode_->GetRenderDrawable();
     auto& rtThread = RSUniRenderThread::Instance();
     if (rtThread.GetRSRenderThreadParams()) {
-        rtThread.GetRSRenderThreadParams()->isVirtualDirtyEnabled_ = true;
+        rtThread.GetRSRenderThreadParams()->isMirrorDirtyEnabled_ = true;
     }
     displayDrawable_->syncDirtyManager_ = std::make_shared<RSDirtyRegionManager>(false);
     displayDrawable_->syncDirtyManager_->dirtyRegion_ = RectI(0, 0, DEFAULT_CANVAS_SIZE, DEFAULT_CANVAS_SIZE);
