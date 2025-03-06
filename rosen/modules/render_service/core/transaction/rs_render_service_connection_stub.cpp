@@ -478,7 +478,7 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             }
             RSSurfaceRenderNodeConfig config = {.id = nodeId, .name = surfaceName};
             bool success;
-            if (CreateNode(config, res) != ERR_OK || !reply.WriteBool(success)) {
+            if (CreateNode(config, success) != ERR_OK || !reply.WriteBool(success)) {
                 ret = ERR_INVALID_REPLY;
             }
             break;
@@ -1913,7 +1913,7 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 ret = ERR_INVALID_REPLY;
                 break;
             }
-            if (result) {
+            if (success) {
                 RSMarshallingHelper::Marshalling(reply, bm);
             }
             break;
