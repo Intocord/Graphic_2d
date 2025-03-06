@@ -187,7 +187,8 @@ bool DoCreateNodeAndSurface()
         return false;
     }
     RSSurfaceRenderNodeConfig config = { .id = 0, .name = "test" };
-    rsConn_->CreateNode(config);
+    bool success;
+    rsConn_->CreateNode(config, success);
     rsConn_->CreateNodeAndSurface(config);
     return true;
 }
