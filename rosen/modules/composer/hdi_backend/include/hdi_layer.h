@@ -20,13 +20,12 @@
 #include <stdint.h>
 #include <surface.h>
 #include "hdi_device.h"
-#include "hdi_layer_info.h"
+#include "transaction/hdi_layer_info.h"
 
 
 namespace OHOS {
 namespace Rosen {
 
-using LayerInfoPtr = std::shared_ptr<HdiLayerInfo>;
 struct FPSInfo {
     int64_t presentTime;
     std::vector<std::string> windowsName;

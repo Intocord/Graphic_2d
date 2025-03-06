@@ -14,7 +14,7 @@
  */
 
 #include "iconsumer_surface.h"
-#include "hdi_layer_info.h"
+#include "transaction/hdi_layer_info.h"
 #include "surface_tunnel_handle.h"
 #include "sync_fence.h"
 

@@ -39,6 +39,7 @@
 #include "render/rs_typeface_cache.h"
 #include "rs_trace.h"
 #include "rs_profiler.h"
+#include "pipeline/hardware_thread/rs_hardware_thread_manager.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -2889,6 +2890,50 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             break;
         }
 #endif
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::COMMIT_LAYERS): {
+            uint64_t screenId = 0;
+            if (!data.ReadUint64(screenId)) {
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+
+            uint32_t size = 0;
+            if (!data.ReadUint32(size)) {
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+
+            std::vector<LayerInfoPtr> layers;
+            layers.reserve(size);
+            for (uint32_t i = 0; i < size; i++) {
+                auto layer = HdiLayerInfo::CreateHdiLayerInfo();
+                if (!layer->Unmarshalling(data)) {
+                    ret = ERR_INVALID_DATA;
+                    break;
+                }
+                layers.emplace_back(layer);
+            }
+            if (ret != ERR_NONE) {
+                break;
+            }
+            auto screenManager = CreateOrGetScreenManager();
+            if (screenManager == nullptr) {
+                ret = ERR_NO_INIT;
+                break;
+            }
+
+            ScreenId rsScreenId = ToScreenId(screenId);
+
+            auto output = screenManager->GetOutput(ToScreenPhysicalId(screenId));
+            if (output == nullptr) {
+                ret = ERR_NO_INIT;
+                break;
+            }
+
+            // 使用RSHardwareThreadManager的代理方法
+            RSHardwareThreadManager::Instance().CommitAndReleaseLayers(rsScreenId, output, layers);
+            break;
+        }
         default: {
             return IPCObjectStub::OnRemoteRequest(code, data, reply, option);
         }

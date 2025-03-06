@@ -365,6 +365,8 @@ private:
 
     void SetWindowContainer(NodeId nodeId, bool value) override;
 
+    void CommitLayers(ScreenId screenId, const std::vector<LayerInfoPtr>& layers) override;
+
 #ifdef RS_ENABLE_OVERLAY_DISPLAY
     int32_t SetOverlayDisplayMode(int32_t mode) override;
 #endif

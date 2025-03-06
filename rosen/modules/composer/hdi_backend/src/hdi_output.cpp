@@ -593,24 +593,6 @@ int32_t HdiOutput::ReleaseFramebuffer(const sptr<SyncFence>& releaseFence)
 
 void HdiOutput::ReleaseSurfaceBuffer(sptr<SyncFence>& releaseFence)
 {
-    auto releaseBuffer = [](sptr<SurfaceBuffer> buffer, sptr<SyncFence> releaseFence,
-        sptr<IConsumerSurface> cSurface) -> void {
-        if (cSurface == nullptr) {
-            HLOGE("HdiOutput:: ReleaseBuffer failed, no consumer!");
-            return;
-        }
-        if (buffer == nullptr) {
-            return;
-        }
-        RS_TRACE_NAME("HdiOutput::ReleaseBuffer");
-        auto ret = cSurface->ReleaseBuffer(buffer, releaseFence);
-        if (ret == OHOS::SURFACE_ERROR_OK) {
-            // reset prevBuffer if we release it successfully,
-            // to avoid releasing the same buffer next frame in some situations.
-            buffer = nullptr;
-            releaseFence = SyncFence::InvalidFence();
-        }
-    };
     const auto layersReleaseFence = GetLayersReleaseFenceLocked();
     if (layersReleaseFence.size() == 0) {
         // When release fence's size is 0, the output may invalid, release all buffer
@@ -621,18 +603,16 @@ void HdiOutput::ReleaseSurfaceBuffer(sptr<SyncFence>& releaseFence)
                 HLOGW("HdiOutput::ReleaseLayers: layer or layerInfo or layer's cSurface is nullptr");
                 continue;
             }
-            auto preBuffer = layer->GetLayerInfo()->GetPreBuffer();
-            auto consumer = layer->GetLayerInfo()->GetSurface();
-            releaseBuffer(preBuffer, SyncFence::InvalidFence(), consumer);
+            RS_TRACE_NAME("HdiOutput::ReleaseBuffer");
+            layer->GetLayerInfo()->ReleasePreBuffer(SyncFence::InvalidFence());
         }
         HLOGD("HdiOutput::ReleaseLayers: no layer needs to release");
     }
-    for (const auto& [layer, fence] : layersReleaseFence) {
-        if (layer != nullptr) {
-            auto preBuffer = layer->GetPreBuffer();
-            auto consumer = layer->GetSurface();
-            releaseBuffer(preBuffer, fence, consumer);
-            if (layer->GetUniRenderFlag()) {
+    for (const auto& [layerInfo, fence] : layersReleaseFence) {
+        if (layerInfo != nullptr) {
+            RS_TRACE_NAME("HdiOutput::ReleaseBuffer");
+            layerInfo->ReleasePreBuffer(fence);
+            if (layerInfo->GetUniRenderFlag()) {
                 releaseFence = fence;
             }
         }

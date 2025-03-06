@@ -343,6 +343,8 @@ public:
 
     void SetWindowContainer(NodeId nodeId, bool value) override;
 
+    void CommitLayers(ScreenId screenId, const std::vector<LayerInfoPtr>& layers) override;
+
     void NotifyPageName(const std::string &packageName, const std::string &pageName, bool isEnter) override;
 private:
     bool FillParcelWithTransactionData(

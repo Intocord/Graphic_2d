@@ -19,7 +19,7 @@
 #include "hgm_core.h"
 #include "pipeline/rs_display_render_node.h"
 #include "pipeline/main_thread/rs_main_thread.h"
-#include "pipeline/hardware_thread/rs_hardware_thread.h"
+#include "pipeline/hardware_thread/rs_hardware_thread_manager.h"
 #include "platform/common/rs_log.h"
 #include "vsync_sampler.h"
 #include <parameter.h>
@@ -419,7 +419,7 @@ void RSScreenManager::OnHwcDeadEvent()
                 continue;
             } else {
 #ifdef RS_ENABLE_GPU
-                RSHardwareThread::Instance().ClearFrameBuffers(screen->GetOutput());
+                RSHardwareThreadManager::Instance().GetHardwareThread(id).ClearFrameBuffers(screen->GetOutput());
             }
         }
 #endif
@@ -449,8 +449,8 @@ void RSScreenManager::OnScreenVBlankIdleEvent(uint32_t devId, uint64_t ns)
         return;
     }
 #ifdef RS_ENABLE_GPU
-    RSHardwareThread::Instance().PostTask([screenId, ns]() {
-        RSHardwareThread::Instance().OnScreenVBlankIdleCallback(screenId, ns);
+    RSHardwareThreadManager::Instance().GetHardwareThread(screenId).PostTask([screenId, ns]() {
+        RSHardwareThreadManager::Instance().GetHardwareThread(screenId).OnScreenVBlankIdleCallback(screenId, ns);
     });
 #endif
 }
@@ -484,19 +484,17 @@ void RSScreenManager::CleanAndReinit()
         });
     } else {
 #ifdef RS_ENABLE_GPU
-        RSHardwareThread::Instance().PostTask([screenManager, this]() {
-            RS_LOGW("%{public}s: clean and reinit in hardware thread.", __func__);
-            screenManager->OnHwcDeadEvent();
-            if (!composer_) {
-                RS_LOGE("%{public}s: Failed to get composer.", __func__);
-                return;
-            }
-            composer_->ResetDevice();
-            if (!screenManager->Init()) {
-                RS_LOGE("%{public}s: Reinit failed, screenManager init failed in HardwareThread.", __func__);
-                return;
-            }
-        });
+        RS_LOGW("%{public}s: clean and reinit in hardware thread.", __func__);
+        screenManager->OnHwcDeadEvent();
+        if (!composer_) {
+            RS_LOGE("%{public}s: Failed to get composer.", __func__);
+            return;
+        }
+        composer_->ResetDevice();
+        if (!screenManager->Init()) {
+            RS_LOGE("%{public}s: Reinit failed, screenManager init failed in HardwareThread.", __func__);
+            return;
+        }
 #endif
     }
 }
@@ -655,6 +653,11 @@ void RSScreenManager::ProcessScreenConnected(std::shared_ptr<HdiOutput> &output)
 
     std::unique_lock<std::mutex> lock(mutex_);
     screens_[id] = screen;
+
+    // 为新连接的屏幕创建对应的硬件线程
+    RS_LOGI("%{public}s: Creating hardware thread for screen %{public}" PRIu64, __func__, id);
+    RSHardwareThreadManager::Instance().GetHardwareThread(id);
+
     if (isFoldScreenFlag_ && screens_.size() == ORIGINAL_FOLD_SCREEN_AMOUNT) {
         std::vector<uint64_t> foldScreenIds;
         for (auto screen : screens_) {
@@ -708,6 +711,9 @@ void RSScreenManager::ProcessScreenDisConnected(std::shared_ptr<HdiOutput> &outp
         std::lock_guard<std::mutex> lock(mutex_);
         screens_.erase(id);
         RS_LOGI("%{public}s: Screen(id %{public}" PRIu64 ") disconnected.", __func__, id);
+        // 移除断开连接的屏幕对应的硬件线程
+        RS_LOGI("%{public}s: Removing hardware thread for screen %{public}" PRIu64, __func__, id);
+        RSHardwareThreadManager::Instance().RemoveHardwareThread(id);
     }
     {
         std::lock_guard<std::shared_mutex> lock(powerStatusMutex_);
@@ -776,7 +782,7 @@ void RSScreenManager::RegSetScreenVsyncEnabledCallbackForHardwareThread(ScreenId
     vsyncSampler->SetVsyncEnabledScreenId(vsyncEnabledScreenId);
 #ifdef RS_ENABLE_GPU
     vsyncSampler->RegSetScreenVsyncEnabledCallback([this, vsyncEnabledScreenId](bool enabled) {
-        RSHardwareThread::Instance().PostTask([this, vsyncEnabledScreenId, enabled]() {
+        RSHardwareThreadManager::Instance().GetHardwareThread(vsyncEnabledScreenId).PostTask([this, vsyncEnabledScreenId, enabled]() {
             auto screen = GetScreen(vsyncEnabledScreenId);
             if (screen == nullptr) {
                 RS_LOGE("%{public}s screenVsyncEnabled:%{public}d set failed, "
@@ -1037,6 +1043,8 @@ ScreenId RSScreenManager::CreateVirtualScreen(
     configs.whiteList = std::unordered_set<NodeId>(whiteList.begin(), whiteList.end());
 
     screens_[newId] = std::make_unique<RSScreen>(configs);
+    RS_LOGI("%{public}s: Creating hardware thread for virtual screen %{public}" PRIu64, __func__, newId);
+    RSHardwareThreadManager::Instance().GetHardwareThread(newId);
     ++currentVirtualScreenNum_;
     RS_LOGD("%{public}s: create virtual screen(id %{public}" PRIu64 ").", __func__, newId);
     return newId;
@@ -1402,6 +1410,9 @@ void RSScreenManager::RemoveVirtualScreenLocked(ScreenId id)
     }
 
     screens_.erase(screensIt);
+    // 移除虚拟屏幕对应的硬件线程
+    RS_LOGI("%{public}s: Removing hardware thread for virtual screen %{public}" PRIu64, __func__, id);
+    RSHardwareThreadManager::Instance().RemoveHardwareThread(id);
     --currentVirtualScreenNum_;
 
     // Update other screens' mirrorId.
@@ -1437,7 +1448,7 @@ uint32_t RSScreenManager::SetScreenActiveRect(ScreenId id, const GraphicIRect& a
         return StatusCode::SCREEN_NOT_FOUND;
     }
 
-    RSHardwareThread::Instance().ScheduleTask([screen, activeRect]() {
+    RSHardwareThreadManager::Instance().GetHardwareThread(id).ScheduleTask([screen, activeRect]() {
         if (screen->SetScreenActiveRect(activeRect) != StatusCode::SUCCESS) {
             RS_LOGW("%{public}s: Invalid param", __func__);
         }
@@ -1582,7 +1593,7 @@ void RSScreenManager::GetDefaultScreenActiveMode(RSScreenModeInfo& screenModeInf
 void RSScreenManager::ReleaseScreenDmaBuffer(uint64_t screenId)
 {
 #ifdef RS_ENABLE_GPU
-    RSHardwareThread::Instance().PostTask([screenId]() {
+    RSHardwareThreadManager::Instance().GetHardwareThread(screenId).PostTask([screenId]() {
         RS_TRACE_NAME("RSScreenManager ReleaseScreenDmaBuffer");
         auto screenManager = CreateOrGetScreenManager();
         if (screenManager == nullptr) {
@@ -1899,23 +1910,21 @@ void RSScreenManager::ClearFpsDump(std::string& dumpString, std::string& arg)
 void RSScreenManager::ClearFrameBufferIfNeed()
 {
 #ifdef RS_ENABLE_GPU
-    RSHardwareThread::Instance().PostTask([this]() {
-        std::lock_guard<std::mutex> lock(mutex_);
-        for (const auto& [id, screen] : screens_) {
-            if (!screen || !screen->GetOutput()) {
-                RS_LOGE("%{public}s: screen %{public}" PRIu64 " not found.", __func__, id);
-                continue;
-            }
-            if (screen->GetHasProtectedLayer()) {
-                RS_TRACE_NAME_FMT("screen Id:%lu has protected layer.", id);
-                continue;
-            }
-            if (screen->GetOutput()->GetBufferCacheSize() > 0) {
-                RS_LOGI("%{public}s: screen %{public}" PRIu64 " ClearFrameBuffers.", __func__, id);
-                RSHardwareThread::Instance().ClearFrameBuffers(screen->GetOutput());
-            }
+    std::lock_guard<std::mutex> lock(mutex_);
+    for (const auto& [id, screen] : screens_) {
+        if (!screen || !screen->GetOutput()) {
+            RS_LOGE("%{public}s: screen %{public}" PRIu64 " not found.", __func__, id);
+            continue;
         }
-    });
+        if (screen->GetHasProtectedLayer()) {
+            RS_TRACE_NAME_FMT("screen Id:%lu has protected layer.", id);
+            continue;
+        }
+        if (screen->GetOutput()->GetBufferCacheSize() > 0) {
+            RS_LOGI("%{public}s: screen %{public}" PRIu64 " ClearFrameBuffers.", __func__, id);
+            RSHardwareThreadManager::Instance().GetHardwareThread(id).ClearFrameBuffers(screen->GetOutput());
+        }
+    }
 #endif
 }
 
@@ -2447,7 +2456,7 @@ int32_t RSScreenManager::SetScreenLinearMatrix(ScreenId id, const std::vector<fl
         screen->SetScreenLinearMatrix(matrix);
     };
 	// SetScreenLinearMatrix is SMQ API, which can only be executed in RSHardwareThread.
-    RSHardwareThread::Instance().PostTask(task);
+    RSHardwareThreadManager::Instance().GetHardwareThread(id).PostTask(task);
     return StatusCode::SUCCESS;
 }
 

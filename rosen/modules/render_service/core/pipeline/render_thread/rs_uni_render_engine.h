@@ -16,7 +16,7 @@
 #ifndef RS_CORE_PIPELINE_UNI_RENDER_ENGINE_H
 #define RS_CORE_PIPELINE_UNI_RENDER_ENGINE_H
 
-#include "hdi_layer_info.h"
+#include "transaction/hdi_layer_info.h"
 #include "pipeline/render_thread/rs_base_render_engine.h"
 
 namespace OHOS {

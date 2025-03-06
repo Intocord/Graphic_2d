@@ -17,7 +17,7 @@
 #define LAYER_CONTEXT_H
 
 #include <surface.h>
-#include "hdi_layer_info.h"
+#include "transaction/hdi_layer_info.h"
 #include "sync_fence.h"
 
 namespace OHOS {

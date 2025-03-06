@@ -26,7 +26,7 @@
 #include <surface_type.h>
 #include <hdi_output.h>
 #include <hdi_screen.h>
-#include <hdi_display_type.h>
+#include <transaction/hdi_display_type.h>
 #include <screen_manager/screen_types.h>
 
 namespace OHOS {
