@@ -14,6 +14,7 @@
  */
 
 #include "feature/opinc/rs_opinc_manager.h"
+#include "feature_cfg/graphic_feature_param_manager.h"
 #include "gtest/gtest.h"
 
 using namespace testing;
@@ -55,6 +56,7 @@ HWTEST_F(RSOpincManagerTest, SetOPIncEnable, Function | SmallTest | Level1)
  */
 HWTEST_F(RSOpincManagerTest, ReadOPIncCcmParam, Function | SmallTest | Level1)
 {
+    GraphicFeatureParamManager::GetInstance().Init();
     auto res = opincManager_.ReadOPIncCcmParam();
     ASSERT_EQ(res, true);
 }

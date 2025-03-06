@@ -225,8 +225,20 @@ ohos_unittest("RSUifirstManagerTest") {
 ## Build RSOpincManagerTest
 ohos_unittest("RSOpincManagerTest") {
   module_out_path = module_output_path
-  sources = [ "opinc/rs_opinc_manager_test.cpp" ]
+  sources = [
+    "$graphic_2d_root/rosen/modules/render_service/core/feature_cfg/graphic_feature_param_manager.cpp",
+    "opinc/rs_opinc_manager_test.cpp",
+  ]
   deps = [ ":rs_test_common" ]
+  include_dirs = [
+    "$graphic_2d_root/rosen/modules/render_service/core/feature_cfg",
+    "$graphic_2d_root/rosen/modules/render_service/core/feature_cfg/feature_param",
+    "$graphic_2d_root/rosen/modules/render_service/core/feature_cfg/feature_param/extend_feature",
+    "$graphic_2d_root/rosen/modules/render_service/core/feature_cfg/feature_param/performance_feature",
+    "$graphic_2d_root/rosen/modules/render_service/core/feature_cfg/xml_parser",
+    "$graphic_2d_root/rosen/modules/render_service/core/feature_cfg/xml_parser/extend_feature_parser",
+    "$graphic_2d_root/rosen/modules/render_service/core/feature_cfg/xml_parser/performance_feature_parser",
+  ]
   external_deps = [
     "c_utils:utils",
     "hilog:libhilog",
