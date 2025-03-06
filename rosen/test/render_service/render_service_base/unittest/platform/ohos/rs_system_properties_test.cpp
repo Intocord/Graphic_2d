@@ -549,6 +549,28 @@ HWTEST_F(RSSystemPropertiesTest, GetAnimationScale, TestSize.Level1)
 }
 
 /**
+ * @tc.name: GetHdrImageEnabled
+ * @tc.desc: GetHdrImageEnabled Test
+ * @tc.type:FUNC
+ * @tc.require: issueI9JZWC
+ */
+HWTEST_F(RSSystemPropertiesTest, GetHdrImageEnabledTest, TestSize.Level1)
+{
+    ASSERT_TRUE(RSSystemProperties::GetHdrImageEnabled());
+}
+
+/**
+ * @tc.name: GetHdrVideoEnabled
+ * @tc.desc: GetHdrVideoEnabled Test
+ * @tc.type:FUNC
+ * @tc.require: issueI9JZWC
+ */
+HWTEST_F(RSSystemPropertiesTest, GetHdrVideoEnabledTest, TestSize.Level1)
+{
+    ASSERT_TRUE(RSSystemProperties::GetHdrVideoEnabled());
+}
+
+/**
  * @tc.name: GetFilterCacheEnabled
  * @tc.desc: GetFilterCacheEnabled Test
  * @tc.type:FUNC
@@ -770,6 +792,17 @@ HWTEST_F(RSSystemPropertiesTest, GetProxyNodeDebugEnabled, TestSize.Level1)
 HWTEST_F(RSSystemPropertiesTest, GetUIFirstEnabled, TestSize.Level1)
 {
     ASSERT_TRUE(RSSystemProperties::GetUIFirstEnabled());
+}
+
+/**
+ * @tc.name: GetWideColorSpaceEnabled
+ * @tc.desc: GetWideColorSpaceEnabled Test
+ * @tc.type:FUNC
+ * @tc.require: issueI9JZWC
+ */
+HWTEST_F(RSSystemPropertiesTest, GetWideColorSpaceEnabled, TestSize.Level1)
+{
+    ASSERT_TRUE(RSSystemProperties::GetWideColorSpaceEnabled());
 }
 
 /**
