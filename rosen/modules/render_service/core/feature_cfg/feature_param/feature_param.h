@@ -24,6 +24,7 @@
 
 namespace OHOS::Rosen {
 const std::vector<std::string> FEATURE_CONFIGS = {
+    "DirtyRegionConfig",
     "HdrConfig",
     "DrmConfig",
     "HardCursorConfig",
@@ -32,27 +33,36 @@ const std::vector<std::string> FEATURE_CONFIGS = {
     "HfbcConfig",
     "MemConfig",
     "SpecialLayerConfig",
+    "SpocConfig",
     "OPIncConfig",
     "PrevalidateConfig",
     "UIFirstConfig",
+    "DvsyncConfig",
     "SocperfConfig",
-    "DeeplyReleaseGpuResourceConfig"
+    "DeeplyReleaseGpuResourceConfig",
+    "AccessibilityConfig",
+    "VRateConfig",
 };
 
 enum FeatureModule {
-    HDR = 0,
+    DIRTYREGION = 0,
+    HDR,
     DRM,
     HARDCURSOR,
     HWC,
     HFBC,
     MEM,
     SPECIALLAYER,
+    SPOC,
     OPInc,
     PREVALIDATE,
     UIFirst,
     FILTER,
+    DVSYNC,
     SOC_PERF,
     DEEPLY_REL_GPU_RES,
+    Accessibility,
+    VRate,
 };
 
 enum ParseErrCode {

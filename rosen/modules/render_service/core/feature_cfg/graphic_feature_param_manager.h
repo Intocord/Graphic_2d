@@ -23,6 +23,10 @@
 #include "refbase.h"
 #include "xml_parser_base.h"
 
+#include "accessibility_param_parse.h"
+#include "accessibility_param.h"
+#include "dirtyregion_param.h"
+#include "dirtyregion_param_parse.h"
 #include "drm_param_parse.h"
 #include "drm_param.h"
 #include "hard_cursor_param.h"
@@ -41,10 +45,16 @@
 #include "prevalidate_param.h"
 #include "speciallayer_param.h"
 #include "speciallayer_param_parse.h"
+#include "stencil_pixel_occlusion_culling_param.h"
+#include "stencil_pixel_occlusion_culling_param_parse.h"
 #include "uifirst_param_parse.h"
 #include "uifirst_param.h"
+#include "vrate_param_parse.h"
+#include "vrate_param.h"
 #include "filter_param_parse.h"
 #include "filter_param.h"
+#include "dvsync_param_parse.h"
+#include "dvsync_param.h"
 #include "socperf_param_parse.h"
 #include "socperf_param.h"
 #include "gpu_resource_release_param_parse.h"
@@ -59,6 +69,8 @@ struct ModuleConfig {
 
 // add new module here
 const std::vector<ModuleConfig> FEATURE_MODULES = {
+    {FEATURE_CONFIGS[DIRTYREGION], [] {return std::make_unique<DirtyRegionParamParse>(); },
+        [] {return std::make_unique<DirtyRegionParam>(); }},
     {FEATURE_CONFIGS[HDR], [] {return std::make_unique<HDRParamParse>(); }, [] {return std::make_unique<HDRParam>(); }},
     {FEATURE_CONFIGS[DRM], [] {return std::make_unique<DRMParamParse>(); }, [] {return std::make_unique<DRMParam>(); }},
     {FEATURE_CONFIGS[HWC], [] {return std::make_unique<HWCParamParse>(); }, [] {return std::make_unique<HWCParam>(); }},
@@ -68,6 +80,8 @@ const std::vector<ModuleConfig> FEATURE_MODULES = {
         [] { return std::make_unique<MEMParam>(); }},
     {FEATURE_CONFIGS[SPECIALLAYER], [] {return std::make_unique<SpecialLayerParamParse>(); },
         [] {return std::make_unique<SpecialLayerParam>(); }},
+    {FEATURE_CONFIGS[SPOC], [] {return std::make_unique<StencilPixelOcclusionCullingParamParse>(); },
+        [] {return std::make_unique<StencilPixelOcclusionCullingParam>(); }},
     {FEATURE_CONFIGS[OPInc], [] {return std::make_unique<OPIncParamParse>(); },
         [] {return std::make_unique<OPIncParam>(); }},
     {FEATURE_CONFIGS[PREVALIDATE], [] {return std::make_unique<PrevalidateParamParse>(); },
@@ -84,6 +98,10 @@ const std::vector<ModuleConfig> FEATURE_MODULES = {
         [] { return std::make_unique<SOCPerfParam>(); }},
     {FEATURE_CONFIGS[DEEPLY_REL_GPU_RES], [] { return std::make_unique<DeeplyRelGpuResParamParse>(); },
         [] { return std::make_unique<DeeplyRelGpuResParam>(); }},
+    {FEATURE_CONFIGS[Accessibility], [] {return std::make_unique<AccessibilityParamParse>(); },
+        [] {return std::make_unique<AccessibilityParam>(); }},
+    {FEATURE_CONFIGS[VRate], [] { return std::make_unique<VRateParamParse>(); },
+        [] { return std::make_unique<VRateParam>(); }},
 };
 
 class GraphicFeatureParamManager : public RefBase {
