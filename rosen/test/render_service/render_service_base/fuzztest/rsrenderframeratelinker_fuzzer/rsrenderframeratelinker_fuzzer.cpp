@@ -1,22 +1,36 @@
 /**
- * @tc.name: SetHfbcConfigMap
- * @tc.desc: Verify the result of SetHfbcConfigMap function
+ * @tc.name: ProcessPendingRefreshRate
+ * @tc.desc: Verify the result of ProcessPendingRefreshRate function
  * @tc.type: FUNC
  * @tc.require:
  */
-HWTEST_F(HyperGraphicManagerTest, SetHfbcConfigMap, Function | SmallTest | Level2)
+HWTEST_F(HgmFrameRateMgrTest, ProcessPendingRefreshRate, Function | SmallTest | Level1)
 {
-    auto &hgmCore = HgmCore::Instance();
-    EXPECT_EQ(hgmCore.mPolicyConfigData_->hfbcConfig_.size(), 0);
-    std::unordered_map<std::string, std::string> hfbcConfig = {
-        { "com.test.allowapp", "1" }, { "com.test.allowapp2", "1" }
-    };
-    hgmCore.SetHfbcConfigMap(hfbcConfig);
-    EXPECT_EQ(hgmCore.mPolicyConfigData_->hfbcConfig_.size(), hfbcConfig.size());
-    for (const auto& pkg : hfbcConfig) {
-        EXPECT_EQ(hgmCore.mPolicyConfigData_->hfbcConfig_.find(pkg.first) !=
-            hgmCore.mPolicyConfigData_->hfbcConfig_.end(), true);
-    }
+    HgmFrameRateManager frameRateMgr;
+    std::vector<std::weak_ptr<RSRenderNode>> uiFwkDirtyNodes;
+    bool disableSafeVote = true;
+    frameRateMgr.multiAppStrategy_.SetDisableSafeVoteValue(disableSafeVote);
+
+    frameRateMgr.UpdateUIFrameworkDirtyNodes(uiFwkDirtyNodes, 0);
+    FrameRateLinkerMap appFrameRateLinkers;
+    const std::map<uint64_t, int> vRatesMap;
+    frameRateMgr.UniProcessDataForLtpo(currTime, frameRateMgr.rsFrameRateLinker_,
+        appFrameRateLinkers, vRatesMap);
+    auto& hgmCore = HgmCore::Instance();
+    hgmCore.ltpoEnabled_ = false;
+    FrameRateLinkerId id;
+    frameRateMgr.rsFrameRateLinker_  = std::make_shared<RSRenderFrameRateLinker>(id);
+    frameRateMgr.UpdateSoftVSync(true);
+    int64_t vsyncid = 0;
+    uint32_t rsRate = 0;
+    bool isUiDvsyncOn = false;
+    frameRateMgr.pendingRefreshRate_ = nullptr;
+    frameRateMgr.ProcessPendingRefreshRate(currTime, vsyncid, rsRate, isUiDvsyncOn);
+    frameRateMgr.lastPendingConstraintRelativeTime_ = currTime;
+    frameRateMgr.ProcessPendingRefreshRate(currTime, vsyncid, rsRate, isUiDvsyncOn);
+    ASSERT_EQ(HgmCore::Instance().pendingConstraintRelativeTime_,
+        frameRateMgr.lastPendingConstraintRelativeTime_);
+    frameRateMgr.HandleThermalFrameRate(true);
 }
 /*
  * Copyright (c) 2024 Huawei Device Co., Ltd.
