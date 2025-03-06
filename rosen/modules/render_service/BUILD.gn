@@ -156,7 +156,7 @@ ohos_shared_library("librender_service") {
     "core/feature_cfg/xml_parser/performance_feature_parser/opinc_param_parse.cpp",
     "core/feature_cfg/xml_parser/performance_feature_parser/prevalidate_param_parse.cpp",
     "core/feature_cfg/xml_parser/performance_feature_parser/socperf_param_parse.cpp",
-    "core/feature_cfg/feature_param/performance_feature/stencil_pixel_occlusion_culling_param.cpp",
+    "core/feature_cfg/xml_parser/performance_feature_parser/stencil_pixel_occlusion_culling_param_parse.cpp",
     "core/feature_cfg/xml_parser/performance_feature_parser/uifirst_param_parse.cpp",
     "core/feature_cfg/xml_parser/performance_feature_parser/vrate_param_parse.cpp",
     "core/feature_cfg/xml_parser/xml_parser_base.cpp",
