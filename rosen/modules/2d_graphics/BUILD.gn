@@ -375,6 +375,7 @@ template("graphics2d_source_set") {
     }
     if (rosen_is_ohos) {
       defines += gpu_defines
+      defines += [ "SK_ENABLE_STENCIL_CULLING_OHOS" ]
       if (rs_enable_gpu) {
         defines += [
           "GL_GLEXT_PROTOTYPES",

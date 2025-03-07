@@ -176,6 +176,10 @@ void RSUniRenderVisitor::PartialRenderOptionInit()
         GraphicFeatureParamManager::GetInstance().GetFeatureParam("DirtyRegionConfig"))) {
         isPartialRenderEnabled_ = dirtyRegionParam->IsDirtyRegionEnable();
     }
+    if (auto spocParam = std::static_pointer_cast<StencilPixelOcclusionCullingParam>(
+        GraphicFeatureParamManager::GetInstance().GetFeatureParam("SpocConfig"))) {
+            isStencilPixelOcclusionCullingEnabled_ = spocParam->IsStencilPixelOcclusionCullingEnable();
+    }
     partialRenderType_ = RSSystemProperties::GetUniPartialRenderEnabled();
     isPartialRenderEnabled_ &= (partialRenderType_ > PartialRenderType::DISABLED);
 
@@ -201,7 +205,8 @@ void RSUniRenderVisitor::PartialRenderOptionInit()
         (RSSystemProperties::GetGpuApiType() != GpuApiType::OPENGL) && !isRegionDebugEnabled_;
     isExpandScreenDirtyEnabled_ = RSSystemProperties::GetExpandScreenDirtyEnabled();
     advancedDirtyType_ = RSSystemProperties::GetAdvancedDirtyRegionEnabled();
-    isDirtyAlignEnabled_ = RSSystemProperties::GetDirtyAlignEnabled() != DirtyAlignType::DISABLED;
+    isDirtyAlignEnabled_ = isStencilPixelOcclusionCullingEnabled_ ||
+        RSSystemProperties::GetDirtyAlignEnabled() != DirtyAlignType::DISABLED;
 }
 
 RSUniRenderVisitor::RSUniRenderVisitor(const RSUniRenderVisitor& visitor) : RSUniRenderVisitor()
@@ -1185,6 +1190,7 @@ void RSUniRenderVisitor::CollectTopOcclusionSurfacesInfo(RSSurfaceRenderNode& no
             parent->SetStencilVal(stencilVal);
             RS_OPTIONAL_TRACE_NAME_FMT("RSUniRenderVisitor::CollectTopOcclusionSurfacesInfo record name[%s] rect[%s]",
                 node.GetName().c_str(), (*maxOpaqueRect).GetRectInfo().c_str());
+            --occlusionSurfaceOrder_;
         }
     }
 }
@@ -1567,6 +1573,7 @@ bool RSUniRenderVisitor::InitDisplayInfo(RSDisplayRenderNode& node)
     transparentCleanFilter_.clear();
     transparentDirtyFilter_.clear();
     globalSurfaceBounds_.clear();
+    occlusionSurfaceOrder_ = TOP_OCCLUSION_SURFACES_NUM;
     node.SetHasChildCrossNode(false);
     node.SetIsFirstVisitCrossNodeDisplay(false);
     node.SetHasUniRenderHdrSurface(false);
@@ -1643,6 +1650,7 @@ bool RSUniRenderVisitor::BeforeUpdateSurfaceDirtyCalc(RSSurfaceRenderNode& node)
     }
     node.UpdateUIFirstFrameGravity();
     if (node.IsMainWindowType() || node.IsLeashWindow()) {
+        node.SetStencilVal(Drawing::Canvas::INVALID_STENCIL_VAL);
         // UpdateCurCornerRadius must process before curSurfaceNode_ update
         node.UpdateCurCornerRadius(curCornerRadius_);
         curSurfaceNode_ = node.ReinterpretCastTo<RSSurfaceRenderNode>();

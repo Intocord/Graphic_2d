@@ -1002,7 +1002,13 @@ void RSPropertyDrawableUtils::DrawShadowMaskFilter(Drawing::Canvas* canvas, Draw
         Drawing::MaskFilter::CreateBlurMaskFilter(Drawing::BlurType::NORMAL, radius));
     brush.SetFilter(filter);
     canvas->AttachBrush(brush);
-    canvas->DrawPath(path);
+    auto stencilVal = canvas->GetStencilVal();
+    if (stencilVal > Drawing::Canvas::INVALID_STENCIL_VAL) {
+        auto midStencilVal = static_cast<uint32_t>(stencilVal == 0 ? 0 : stencilVal - 1);
+        canvas->DrawPathWithStencil(path, midStencilVal);
+    } else {
+        canvas->DrawPath(path);
+    }
     canvas->DetachBrush();
 }
 

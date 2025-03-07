@@ -850,6 +850,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, ClearCanvasStencilTest001, TestSize.Le
 
     ASSERT_NE(displayDrawable_, nullptr);
     displayDrawable_->ClearCanvasStencil(canvas, *params, *uniParam);
+    EXPECT_EQ(canvas.GetMaxStencilVal(), TOP_OCCLUSION_SURFACES_NUM * OCCLUSION_ENABLE_SCENE_NUM);
 
     displayDrawable_->syncDirtyManager_ = std::make_shared<RSDirtyRegionManager>(false);
     ASSERT_NE(displayDrawable_->syncDirtyManager_, nullptr);
