@@ -62,10 +62,6 @@ int32_t SOCPerfParamParse::ParseSOCPerfInternal(FeatureParamMapType &featureMap,
             socPerfParam_->SetMultilayersSOCPerfEnable(isEnabled);
             RS_LOGI("SOCPerfParamParse parse MultilayersSocperfEnabled %{public}d",
                 socPerfParam_->IsMultilayersSOCPerfEnable());
-        } else if (name == "UnlockSocperfEnabled") {
-            socPerfParam_->SetUnlockSOCPerfEnable(isEnabled);
-            RS_LOGI("SOCPerfParamParse parse UnlockSocperfEnabled %{public}d",
-                socPerfParam_->IsUnlockSOCPerfEnable());
         } else if (name == "BlurSocperfEnabled") {
             socPerfParam_->SetBlurSOCPerfEnable(isEnabled);
             RS_LOGI("SOCPerfParamParse parse BlurSocperfEnabled %{public}d",
