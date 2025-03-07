@@ -66,7 +66,6 @@
 #include "system/rs_system_parameters.h"
 #include "scene_board_judgement.h"
 #include "hgm_core.h"
-#include "benchmarks/rs_recording_thread.h"
 #include "scene_board_judgement.h"
 #include "metadata_helper.h"
 #include <v1_0/buffer_handle_meta_key_type.h>
