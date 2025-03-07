@@ -467,17 +467,23 @@ void RSCanvasDrawingRenderNodeDrawable::ProcessCPURenderInBackgroundThread(std::
         if (image) {
             SKResourceManager::Instance().HoldResource(image);
         }
-        canvasDrawingDrawable->image_ = image;
-        if (UNLIKELY(!ctx)) {
-            return;
+        {
+            std::unique_lock<std::recursive_mutex> lock(canvasDrawingDrawable->drawableMutex_);
+            canvasDrawingDrawable->image_ = image;
         }
-        RSMainThread::Instance()->PostTask([ctx, nodeId]() {
-            if (auto node = ctx->GetNodeMap().GetRenderNode<RSCanvasDrawingRenderNode>(nodeId)) {
-                ROSEN_LOGD("Node id %{public}" PRIu64 " set dirty, process in RSMainThread", nodeId);
-                node->SetDirty();
-                ctx->RequestVsync();
+        auto task = [ctx, nodeId] {
+            if (UNLIKELY(!ctx)) {
+                return;
             }
-        });
+            RSMainThread::Instance()->PostTask([ctx, nodeId]() {
+                if (auto node = ctx->GetNodeMap().GetRenderNode<RSCanvasDrawingRenderNode>(nodeId)) {
+                    ROSEN_LOGD("Node id %{public}" PRIu64 " set dirty, process in RSMainThread", nodeId);
+                    node->SetDirty();
+                    ctx->RequestVsync();
+                }
+            });
+        };
+        task();
     });
 }
 
