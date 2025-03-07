@@ -281,7 +281,7 @@ private:
 
     bool SetSystemAnimatedScenes(SystemAnimatedScenes systemAnimatedScenes, bool isRegularAnimation) override;
 
-    void ShowWatermark(const std::shared_ptr<Media::PixelMap> &watermarkImg, bool isShow) override;
+    ErrCode ShowWatermark(const std::shared_ptr<Media::PixelMap> &watermarkImg, bool isShow) override;
 
     bool SetWatermark(const std::string& name, std::shared_ptr<Media::PixelMap> watermark) override;
 
