@@ -47,11 +47,6 @@ HWTEST_F(HardCursorParamTest, SetHardCursorEnable, Function | SmallTest | Level1
     HardCursorParam hardCursorParam;
     hardCursorParam.SetHardCursorEnable(true);
     ASSERT_EQ(hardCursorParam.isHardCursorEnable_, true);
-}
-
-HWTEST_F(HardCursorParamTest, SetHardCursorEnable, Function | SmallTest | Level1)
-{
-    HardCursorParam hardCursorParam;
     hardCursorParam.SetHardCursorEnable(false);
     ASSERT_EQ(hardCursorParam.isHardCursorEnable_, false);
 }
