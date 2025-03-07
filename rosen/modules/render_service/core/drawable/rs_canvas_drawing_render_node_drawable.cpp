@@ -453,7 +453,16 @@ void RSCanvasDrawingRenderNodeDrawable::ProcessCPURenderInBackgroundThread(std::
         if (surface != canvasDrawingDrawable->surface_) {
             return;
         }
-        cmds->Playback(*surface->GetCanvas());
+        std::shared_ptr<Drawing::Canvas> canvas = nullptr;
+        {
+            std::unique_lock<std::recursive_mutex> lock(canvasDrawingDrawable->drawableMutex_);
+            canvas = surface->GetCanvas();
+        }
+        if (canvas == nullptr) {
+            RS_LOGE("RSCanvasDrawingRenderNodeDrawable::ProcessCPURenderInBackgroundThread get canvas is null");
+            return;
+        }
+        cmds->Playback(*canvas);
         auto image = surface->GetImageSnapshot(); // planning: adapt multithread
         if (image) {
             SKResourceManager::Instance().HoldResource(image);
