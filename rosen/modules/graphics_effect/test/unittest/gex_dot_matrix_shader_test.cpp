@@ -52,7 +52,33 @@ HWTEST_F(GEXDotMatrixShaderTest, CreateDynamicImpl001, TestSize.Level1)
     auto impl = GEXDotMatrixShader::CreateDynamicImpl(params_);
     EXPECT_NE(impl, nullptr);
 }
- 
+
+/**
+ * @tc.name: CreateDynamicImpl001
+ * @tc.desc: Verify function CreateDynamicImpl
+ * @tc.type:FUNC
+ */
+HWTEST_F(GEXDotMatrixShaderTest, CreateDynamicImpl003, TestSize.Level1)
+{
+    params_.dotSpacing_ = FLT_MIN;
+    params_.dotRadius_ = FLT_MIN;
+    auto impl = GEXDotMatrixShader::CreateDynamicImpl(params_);
+    EXPECT_NE(impl, nullptr);
+}
+
+/**
+ * @tc.name: CreateDynamicImpl001
+ * @tc.desc: Verify function CreateDynamicImpl
+ * @tc.type:FUNC
+ */
+HWTEST_F(GEXDotMatrixShaderTest, CreateDynamicImpl002, TestSize.Level1)
+{
+    params_.dotSpacing_ = FLT_MAX;
+    params_.dotRadius_ = FLT_MAX;
+    auto impl = GEXDotMatrixShader::CreateDynamicImpl(params_);
+    EXPECT_NE(impl, nullptr);
+}
+
 /**
  * @tc.name: GetDescription001
  * @tc.desc: Verify function GetDescription
