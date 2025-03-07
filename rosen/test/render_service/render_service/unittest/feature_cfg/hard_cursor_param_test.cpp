@@ -73,7 +73,7 @@ HWTEST_F(HardCursorParamTest, IsHardCursorEnable, Function | SmallTest | Level1)
 {
     HardCursorParam hardCursorParam;
     hardCursorParam.isHardCursorEnable_ = false;
-    ASSERT_TRUE(hardCursorParam.IsHardCursorEnable());
+    ASSERT_FALSE(hardCursorParam.IsHardCursorEnable());
 }
 } // namespace Rosen
 } // namespace OHOS
