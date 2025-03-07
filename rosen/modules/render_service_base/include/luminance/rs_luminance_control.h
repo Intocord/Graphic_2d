@@ -24,10 +24,10 @@
 namespace OHOS {
 namespace Rosen {
 
-enum HDR_TYPE : int32_t {
-    PHOTO,
-    VIDEO,
-    MAX = 255,
+enum HdrStatus : uint32_t {
+    NO_HDR = 0x0000,
+    HDR_PHOTO = 0x0001,
+    HDR_VIDEO = 0x0010,
 };
 
 enum CLOSEHDR_SCENEID : uint32_t {
@@ -45,7 +45,7 @@ public:
     RSB_EXPORT static RSLuminanceControl& Get();
     RSB_EXPORT void Init();
 
-    RSB_EXPORT bool SetHdrStatus(ScreenId screenId, bool isHdrOn, int32_t type = HDR_TYPE::PHOTO);
+    RSB_EXPORT bool SetHdrStatus(ScreenId screenId, HdrStatus displayHdrstatus);
     RSB_EXPORT bool IsHdrOn(ScreenId screenId);
     RSB_EXPORT bool IsDimmingOn(ScreenId screenId);
     RSB_EXPORT void DimmingIncrease(ScreenId screenId);
@@ -79,7 +79,7 @@ private:
     bool initStatus_{false};
     void *extLibHandle_{nullptr};
 
-    using SetHdrStatusFunc = bool(*)(ScreenId, bool, int32_t);
+    using SetHdrStatusFunc = bool(*)(ScreenId, HdrStatus);
     using IsHdrOnFunc = bool(*)(ScreenId);
     using IsDimmingOnFunc = bool(*)(ScreenId);
     using DimmingIncreaseFunc = void(*)(ScreenId);

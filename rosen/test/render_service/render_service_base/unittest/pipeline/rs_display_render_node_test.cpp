@@ -20,6 +20,7 @@
 #include "pipeline/rs_display_render_node.h"
 #include "pipeline/rs_render_thread_visitor.h"
 #include "pipeline/rs_surface_render_node.h"
+#include "luminance/rs_luminance_control.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -495,6 +496,22 @@ HWTEST_F(RSDisplayRenderNodeTest, GetDisappearedSurfaceRegionBelowCurrent002, Te
 }
 
 /**
+ * @tc.name: HasUniRenderHdrSurface
+ * @tc.desc: test results of Get and Set HasUniRenderHdrSurface
+ * @tc.type:FUNC
+ * @tc.require: issuesIB6QKS
+ */
+HWTEST_F(RSDisplayRenderNodeTest, HasUniRenderHdrSurface, TestSize.Level1)
+{
+    auto node = std::make_shared<RSDisplayRenderNode>(id, config, context);
+    ASSERT_NE(node, nullptr);
+    node->InitRenderParams();
+    EXPECT_EQ(node->GetHasUniRenderHdrSurface(), false);
+    node->SetHasUniRenderHdrSurface(true);
+    EXPECT_EQ(node->GetHasUniRenderHdrSurface(), true);
+}
+
+/**
  * @tc.name: RecordMainAndLeashSurfaces001
  * @tc.desc: test RecordMainAndLeashSurfaces
  * @tc.type:FUNC
@@ -666,6 +683,22 @@ HWTEST_F(RSDisplayRenderNodeTest, SetColorSpaceTest, TestSize.Level1)
     node->SetColorSpace(GraphicColorGamut::GRAPHIC_COLOR_GAMUT_DISPLAY_P3);
     auto colorSpace = node->GetColorSpace();
     ASSERT_EQ(GraphicColorGamut::GRAPHIC_COLOR_GAMUT_DISPLAY_P3, colorSpace);
+}
+
+/**
+ * @tc.name: HdrStatusTest
+ * @tc.desc: test results of CollectHdrStatus, GetDisplayHdrStatus, ResetDisplayHdrStatus
+ * @tc.type:FUNC
+ * @tc.require: issuesIBANP9
+ */
+HWTEST_F(RSDisplayRenderNodeTest, HdrStatusTest, TestSize.Level1)
+{
+    auto displayNode = std::make_shared<RSDisplayRenderNode>(id, config, context);
+    displayNode->CollectHdrStatus(HdrStatus::HDR_PHOTO);
+    displayNode->CollectHdrStatus(HdrStatus::HDR_VIDEO);
+    ASSERT_EQ(displayNode->GetDisplayHdrStatus(), HdrStatus::HDR_PHOTO | HdrStatus::HDR_VIDEO);
+    displayNode->ResetDisplayHdrStatus();
+    ASSERT_EQ(displayNode->GetDisplayHdrStatus(), HdrStatus::NO_HDR);
 }
 
 /**

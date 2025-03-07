@@ -57,7 +57,7 @@ HWTEST_F(RSLuminanceControlTest, LuminanceControl001, TestSize.Level1)
     std::ignore = luminCtrl.GetNewHdrLuminance(screenId);
     luminCtrl.SetNowHdrLuminance(screenId, level);
     luminCtrl.SetSdrLuminance(screenId, level);
-    luminCtrl.SetHdrStatus(screenId, false);
+    luminCtrl.SetHdrStatus(screenId, HdrStatus::NO_HDR);
     ASSERT_NE((&luminCtrl), nullptr);
 }
 

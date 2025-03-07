@@ -175,11 +175,11 @@ HWTEST(RSBaseRenderEngineUnitTest, CheckIsHdrSurfaceBuffer001, TestSize.Level1)
         return;
     }
     buffer->GetBufferHandle()->format = GraphicPixelFormat::GRAPHIC_PIXEL_FMT_YCBCR_420_SP;
-    bool ret = renderEngine->CheckIsHdrSurfaceBuffer(buffer);
-    ASSERT_EQ(ret, false);
+    HdrStatus ret = renderEngine->CheckIsHdrSurfaceBuffer(buffer);
+    ASSERT_EQ(ret, HdrStatus::NO_HDR);
     buffer->GetBufferHandle()->format = GraphicPixelFormat::GRAPHIC_PIXEL_FMT_YCBCR_P010;
     ret = renderEngine->CheckIsHdrSurfaceBuffer(buffer);
-    ASSERT_EQ(ret, false);
+    ASSERT_EQ(ret, HdrStatus::NO_HDR);
 }
 
 #ifdef RS_ENABLE_EGLIMAGE

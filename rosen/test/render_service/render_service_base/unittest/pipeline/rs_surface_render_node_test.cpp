@@ -20,6 +20,7 @@
 #include "pipeline/rs_render_thread_visitor.h"
 #include "pipeline/rs_effect_render_node.h"
 #include "pipeline/rs_surface_render_node.h"
+#include "luminance/rs_luminance_control.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -1299,6 +1300,21 @@ HWTEST_F(RSSurfaceRenderNodeTest, SetContextAlphaTest, TestSize.Level1)
     testNode->SetContextAlpha(0.5f, true);
     testNode->SetContextAlpha(0.5f, false);
     EXPECT_EQ(testNode->contextAlpha_, 0.5f);
+}
+
+/**
+ * @tc.name: HdrVideoTest
+ * @tc.desc: test results of SetVideoHdrStatus, GetVideoHdrStatus
+ * @tc.type: FUNC
+ * @tc.require: issueIBANP9
+ */
+HWTEST_F(RSSurfaceRenderNodeTest, HdrVideoTest, TestSize.Level1)
+{
+    std::shared_ptr<RSSurfaceRenderNode> testNode = std::make_shared<RSSurfaceRenderNode>(id, context);
+    testNode->SetVideoHdrStatus(HdrStatus::HDR_VIDEO);
+    EXPECT_EQ(testNode->GetVideoHdrStatus(), HdrStatus::HDR_VIDEO);
+    testNode->SetVideoHdrStatus(HdrStatus::NO_HDR);
+    EXPECT_EQ(testNode->GetVideoHdrStatus(), HdrStatus::NO_HDR);
 }
 
 /**

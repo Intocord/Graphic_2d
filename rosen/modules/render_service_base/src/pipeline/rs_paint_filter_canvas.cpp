@@ -791,6 +791,7 @@ void RSPaintFilterCanvas::CopyHDRConfiguration(const RSPaintFilterCanvas& other)
     brightnessRatio_ = other.brightnessRatio_;
     screenId_ = other.screenId_;
     targetColorGamut_ = other.targetColorGamut_;
+    isHdrOn_ = other.isHdrOn_;
 }
 
 void RSPaintFilterCanvas::CopyConfigurationToOffscreenCanvas(const RSPaintFilterCanvas& other)
@@ -1009,13 +1010,13 @@ void RSPaintFilterCanvas::SaveLayer(const Drawing::SaveLayerOps& saveLayerOps)
     RSPaintFilterCanvasBase::SaveLayer(saveLayerOps);
 }
 
-bool RSPaintFilterCanvas::IsCapture() const
+bool RSPaintFilterCanvas::IsOnMultipleScreen() const
 {
-    return isCapture_;
+    return multipleScreen_;
 }
-void RSPaintFilterCanvas::SetCapture(bool isCapture)
+void RSPaintFilterCanvas::SetOnMultipleScreen(bool multipleScreen)
 {
-    isCapture_ = isCapture;
+    multipleScreen_ = multipleScreen;
 }
 
 ScreenId RSPaintFilterCanvas::GetScreenId() const
@@ -1026,6 +1027,16 @@ ScreenId RSPaintFilterCanvas::GetScreenId() const
 void RSPaintFilterCanvas::SetScreenId(ScreenId screenId)
 {
     screenId_ = screenId;
+}
+
+bool RSPaintFilterCanvas::GetHdrOn() const
+{
+    return isHdrOn_;
+}
+
+void RSPaintFilterCanvas::SetHdrOn(bool isHdrOn)
+{
+    isHdrOn_ = isHdrOn;
 }
 
 GraphicColorGamut RSPaintFilterCanvas::GetTargetColorGamut() const
