@@ -817,6 +817,14 @@ bool RSSystemProperties::GetTargetUIFirstDfxEnabled(std::vector<std::string>& Su
     return true;
 }
 
+bool RSSystemProperties::GetUifirstOcclusionEnabled()
+{
+    static CachedHandle g_Handle = CachedParameterCreate("rosen.uni.uifirst.occlusion.enabled", "1");
+    int changed = 0;
+    const char *num = CachedParameterGetChanged(g_Handle, &changed);
+    return ConvertToInt(num, 0);
+}
+
 bool RSSystemProperties::GetDebugTraceEnabled()
 {
     static bool openDebugTrace = system::GetIntParameter("persist.sys.graphic.openDebugTrace", 0) != 0;
