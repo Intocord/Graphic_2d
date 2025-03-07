@@ -152,8 +152,7 @@ public:
 
     bool GetLtpoEnabled() const
     {
-        return ltpoEnabled_ && (customFrameRateMode_ == HGM_REFRESHRATE_MODE_AUTO) &&
-            (maxTE_ == VSYNC_MAX_REFRESHRATE);
+        return ltpoEnabled_ && (maxTE_ == VSYNC_MAX_REFRESHRATE);
     }
 
     bool IsVBlankIdleCorrectEnabled() const
