@@ -450,18 +450,24 @@ void RSCanvasDrawingRenderNodeDrawable::ProcessCPURenderInBackgroundThread(std::
         }
         RECORD_GPU_RESOURCE_DRAWABLE_CALLER(GetId())
         auto canvasDrawingDrawable = std::static_pointer_cast<DrawableV2::RSCanvasDrawingRenderNodeDrawable>(drawable);
+        if (surface != canvasDrawingDrawable->surface_) {
+            return;
+        }
+        std::shared_ptr<Drawing::Canvas> canvas = nullptr;
         {
             std::unique_lock<std::recursive_mutex> lock(canvasDrawingDrawable->drawableMutex_);
-            if (surface != canvasDrawingDrawable->surface_) {
-                return;
-            }
-            cmds->Playback(*surface->GetCanvas());
-            auto image = surface->GetImageSnapshot(); // planning: adapt multithread
-            if (image) {
-                SKResourceManager::Instance().HoldResource(image);
-            }
-            canvasDrawingDrawable->image_ = image;
+            canvas = surface->GetCanvas();
         }
+        if (canvas == nullptr) {
+            RS_LOGE("RSCanvasDrawingRenderNodeDrawable::ProcessCPURenderInBackgroundThread get canvas is null");
+            return;
+        }
+        cmds->Playback(*canvas);
+        auto image = surface->GetImageSnapshot(); // planning: adapt multithread
+        if (image) {
+            SKResourceManager::Instance().HoldResource(image);
+        }
+        canvasDrawingDrawable->image_ = image;
         if (UNLIKELY(!ctx)) {
             return;
         }
