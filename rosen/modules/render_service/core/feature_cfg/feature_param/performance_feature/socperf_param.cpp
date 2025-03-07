@@ -28,11 +28,6 @@ bool SOCPerfParam::IsMultilayersSOCPerfEnable() const
     return isMultilayersSOCPerfEnable_;
 }
 
-bool SOCPerfParam::IsUnlockSOCPerfEnable() const
-{
-    return isUnlockSOCPerfEnable_;
-}
-
 bool SOCPerfParam::IsBlurSOCPerfEnable() const
 {
     return isBlurSOCPerfEnable_;
@@ -41,11 +36,6 @@ bool SOCPerfParam::IsBlurSOCPerfEnable() const
 void SOCPerfParam::SetMultilayersSOCPerfEnable(bool isMultilayersSOCPerfEnable)
 {
     isMultilayersSOCPerfEnable_ = isMultilayersSOCPerfEnable;
-}
-
-void SOCPerfParam::SetUnlockSOCPerfEnable(bool isUnlockSOCPerfEnable)
-{
-    isUnlockSOCPerfEnable_ = isUnlockSOCPerfEnable;
 }
 
 void SOCPerfParam::SetBlurSOCPerfEnable(bool isBlurSOCPerfEnable)

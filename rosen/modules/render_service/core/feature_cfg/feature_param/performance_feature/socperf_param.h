@@ -26,17 +26,14 @@ public:
     ~SOCPerfParam() = default;
 
     bool IsMultilayersSOCPerfEnable() const;
-    bool IsUnlockSOCPerfEnable() const;
     bool IsBlurSOCPerfEnable() const;
 
 protected:
     void SetMultilayersSOCPerfEnable(bool isMultilayersSOCPerfEnable);
-    void SetUnlockSOCPerfEnable(bool isUnlockSOCPerfEnable);
     void SetBlurSOCPerfEnable(bool isBlurSOCPerfEnable);
 
 private:
     bool isMultilayersSOCPerfEnable_ = false;
-    bool isUnlockSOCPerfEnable_ = true;
     bool isBlurSOCPerfEnable_ = true;
 
     friend class SOCPerfParamParse;
