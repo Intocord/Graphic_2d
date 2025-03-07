@@ -166,7 +166,8 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     rsRenderServiceConnectionProxy.GetTotalAppMemSize(cpuMemSize, gpuMemSize);
     rsRenderServiceConnectionProxy.GetUniRenderEnabled();
     rsRenderServiceConnectionProxy.CreateNode(config);
-    rsRenderServiceConnectionProxy.CreateNodeAndSurface(config);
+    sptr<Surface> surface = nullptr;
+    rsRenderServiceConnectionProxy.CreateNodeAndSurface(config, surface);
     rsRenderServiceConnectionProxy.CreateVSyncConnection(name, token, id1, windowNodeId);
     rsRenderServiceConnectionProxy.CreatePixelMapFromSurface(surface, srcRect);
     rsRenderServiceConnectionProxy.SetFocusAppInfo(pid1, uid, name, name, id1);
