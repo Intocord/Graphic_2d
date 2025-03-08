@@ -300,7 +300,7 @@ private:
 
     void ReportRsSceneJankEnd(AppInfo info) override;
 
-    void ReportGameStateData(GameStateData info) override;
+    ErrCode ReportGameStateData(GameStateData info) override;
 
     ErrCode SetHardwareEnabled(NodeId id, bool isEnabled, SelfDrawingNodeType selfDrawingType,
         bool dynamicHardwareEnable) override;

@@ -315,7 +315,7 @@ public:
 
     virtual ErrCode ReportEventJankFrame(DataBaseRs info) = 0;
 
-    virtual void ReportGameStateData(GameStateData info) = 0;
+    virtual ErrCode ReportGameStateData(GameStateData info) = 0;
 
     virtual void ReportRsSceneJankStart(AppInfo info) = 0;
 

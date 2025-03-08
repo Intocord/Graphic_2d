@@ -2491,7 +2491,7 @@ void RSRenderServiceConnection::ReportRsSceneJankEnd(AppInfo info)
     renderThread_.PostTask(task);
 }
 
-void RSRenderServiceConnection::ReportGameStateData(GameStateData info)
+ErrCode RSRenderServiceConnection::ReportGameStateData(GameStateData info)
 {
     RS_LOGD("RSRenderServiceConnection::ReportGameStateData = %{public}s, uid = %{public}d, state = %{public}d, "
             "pid = %{public}d renderTid = %{public}d ",
