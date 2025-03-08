@@ -165,7 +165,7 @@ private:
 
     ErrCode RepaintEverything() override;
 
-    void ForceRefreshOneFrameWithNextVSync() override;
+    ErrCode ForceRefreshOneFrameWithNextVSync() override;
 
     void DisablePowerOffRenderControl(ScreenId id) override;
 

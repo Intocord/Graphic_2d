@@ -167,7 +167,7 @@ public:
 
     virtual ErrCode RepaintEverything() = 0;
 
-    virtual void ForceRefreshOneFrameWithNextVSync() = 0;
+    virtual ErrCode ForceRefreshOneFrameWithNextVSync() = 0;
 
     virtual void DisablePowerOffRenderControl(ScreenId id) = 0;
 

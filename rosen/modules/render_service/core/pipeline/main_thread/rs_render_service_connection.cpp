@@ -1087,11 +1087,11 @@ ErrCode RSRenderServiceConnection::RepaintEverything()
     return ERR_OK;
 }
 
-void RSRenderServiceConnection::ForceRefreshOneFrameWithNextVSync()
+ErrCode RSRenderServiceConnection::ForceRefreshOneFrameWithNextVSync()
 {
     if (!mainThread_) {
         RS_LOGE("%{public}s mainThread_ is nullptr, return", __func__);
-        return;
+        return ERR_INVALID_VALUE;
     }
 
     auto task = [weakThis = wptr<RSRenderServiceConnection>(this)]() -> void {
@@ -1105,6 +1105,7 @@ void RSRenderServiceConnection::ForceRefreshOneFrameWithNextVSync()
         connection->mainThread_->RequestNextVSync();
     };
     mainThread_->PostTask(task);
+    return ERR_OK;
 }
 
 void RSRenderServiceConnection::DisablePowerOffRenderControl(ScreenId id)
