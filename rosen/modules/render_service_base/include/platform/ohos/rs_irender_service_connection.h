@@ -357,7 +357,7 @@ public:
 
     virtual bool SetVirtualScreenStatus(ScreenId id, VirtualScreenStatus screenStatus) = 0;
 
-    virtual void SetFreeMultiWindowStatus(bool enable) = 0;
+    virtual ErrCode SetFreeMultiWindowStatus(bool enable) = 0;
 
     virtual int32_t GetDisplayIdentificationData(ScreenId id, uint8_t& outPort, std::vector<uint8_t>& edidData) = 0;
 

@@ -2723,16 +2723,17 @@ bool RSRenderServiceConnection::SetAncoForceDoDirect(bool direct)
     return true;
 }
 
-void RSRenderServiceConnection::SetFreeMultiWindowStatus(bool enable)
+ErrCode RSRenderServiceConnection::SetFreeMultiWindowStatus(bool enable)
 {
 #ifdef RS_ENABLE_GPU
     if (mainThread_ == nullptr) {
-        return;
+        return ERR_INVALID_VALUE;
     }
     auto task = [enable]() -> void {
         RSUifirstManager::Instance().SetFreeMultiWindowStatus(enable);
     };
     mainThread_->PostTask(task);
+    return ERR_OK;
 #endif
 }
 
