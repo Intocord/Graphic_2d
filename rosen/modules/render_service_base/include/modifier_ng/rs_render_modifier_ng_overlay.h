@@ -32,12 +32,12 @@ public:
     };
 
 private:
-    void onApply(RSModifierContext& context) override;
-    static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
-    const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override
-    {
-        return LegacyPropertyApplierMap_;
-    }
+    // void onApply(RSModifierContext& context) override;
+    // static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
+    // const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override
+    // {
+    //     return LegacyPropertyApplierMap_;
+    // }
 };
 
 } // namespace OHOS::Rosen::ModifierNG

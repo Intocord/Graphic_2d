@@ -31,12 +31,27 @@ public:
         return Type;
     };
 
+    void Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) override;
+
 private:
     static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
     const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override
     {
         return LegacyPropertyApplierMap_;
     }
+
+    void onApply(RSModifierContext& context) override;
+
+    void onSync() override;
+
+    // Staging Value
+    float stagingAlpha_;
+    bool stagingAlphaOffscreen_;
+    // Render Value
+    float renderAlpha_;
+    bool renderAlphaOffscreen_;
+
+    // bool alphaNeedApply_ = false; // ?? TODO: check properties for more info
 };
 
 } // namespace OHOS::Rosen::ModifierNG

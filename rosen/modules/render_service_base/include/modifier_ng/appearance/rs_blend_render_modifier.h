@@ -17,6 +17,7 @@
 #define RENDER_SERVICE_BASE_MODIFIER_NG_RS_BLEND_RENDER_MODIFIER_H
 
 #include "modifier_ng/rs_render_modifier_ng.h"
+#include "property/rs_properties_def.h"
 
 namespace OHOS::Rosen::ModifierNG {
 
@@ -31,12 +32,32 @@ public:
         return Type;
     };
 
+    void Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) override;
+
 private:
     static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
     const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override
     {
         return LegacyPropertyApplierMap_;
     }
+
+    void onApply(RSModifierContext& context) override;
+
+    void onSync() override;
+
+    int stagingColorBlendMode_{0};
+    int stagingColorBlendApplyType_{0};
+    std::optional<RSDynamicBrightnessPara> stagingFgBrightnessParams_;
+    std::shared_ptr<Drawing::Blender> stagingBlender_{nullptr};
+    std::string stagingPropertyDescription_{""};
+    bool stagingIsDangerous_{false};
+
+    int renderColorBlendMode_{0};
+    int renderColorBlendApplyType_{0};
+    std::optional<RSDynamicBrightnessPara> renderFgBrightnessParams_;
+    std::shared_ptr<Drawing::Blender> renderBlender_{nullptr};
+    std::string renderPropertyDescription_{""};
+    bool renderIsDangerous_{false};
 };
 
 } // namespace OHOS::Rosen::ModifierNG

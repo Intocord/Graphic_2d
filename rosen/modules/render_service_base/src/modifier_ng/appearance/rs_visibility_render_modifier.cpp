@@ -23,4 +23,33 @@ const RSVisibilityRenderModifier::LegacyPropertyApplierMap RSVisibilityRenderMod
     { RSPropertyType::VISIBLE, RSRenderModifier::PropertyApplyHelper<bool, &RSProperties::SetVisible> }
 };
 
+void RSVisibilityRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)
+{
+    // TODO:??
+}
+
+/*
+* Protected Methods
+*/
+void RSVisibilityRenderModifier::onApply(RSModifierContext& context)
+{
+    // TODO: the if-else can be written as a template - later
+    if(properties_.count(RSPropertyType::VISIBLE)){
+        stagingVisibility_ = std::static_pointer_cast<RSRenderProperty<bool>>(properties_.at(RSPropertyType::VISIBLE))->Get();
+    }
+    else {
+        stagingVisibility_ = false;
+    }
+}
+
+void RSVisibilityRenderModifier::onSync()
+{
+    if (!needSync_) {
+        return;
+    }
+
+    std::swap(stagingVisibility_, renderVisibility_);
+    needSync_ = false;
+}
+
 } // namespace OHOS::Rosen::ModifierNG
