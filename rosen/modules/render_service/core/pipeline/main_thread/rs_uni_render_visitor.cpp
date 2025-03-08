@@ -485,6 +485,17 @@ bool RSUniRenderVisitor::IsHardwareComposerEnabled()
     return !isHardwareForcedDisabled_;
 }
 
+bool RSUniRenderVisitor::IsSpecialLayerEnabled()
+{
+    static auto specialLayerFeatureParam =
+        GraphicFeatureParamManager::GetInstance().GetFeatureParam("SpecialLayerConfig");
+    auto specialLayerFeature = std::static_pointer_cast<SpecialLayerParam>(specialLayerFeatureParam);
+    if (specialLayerFeature != nullptr) {
+        return specialLayerFeature->IsSpecialLayerEnable();
+    }
+    return true;
+}
+
 void RSUniRenderVisitor::UpdateSpecialLayersRecord(RSSurfaceRenderNode& node)
 {
     if (node.ShouldPaint() == false) {
