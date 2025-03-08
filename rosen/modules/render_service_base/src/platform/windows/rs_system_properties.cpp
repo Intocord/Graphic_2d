@@ -534,6 +534,11 @@ bool RSSystemProperties::GetTargetUIFirstDfxEnabled(std::vector<std::string>& Su
     return false;
 }
 
+bool RSSystemProperties::GetUifirstOcclusionEnabled()
+{
+    return false;
+}
+
 bool RSSystemProperties::GetRenderParallelEnabled()
 {
     return false;
