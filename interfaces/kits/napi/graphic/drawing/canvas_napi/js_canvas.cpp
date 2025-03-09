@@ -1196,12 +1196,10 @@ napi_value JsCanvas::OnDrawSingleCharacter(napi_env env, napi_callback_info info
     if (napi_get_value_string_utf8(env, argv[ARGC_ZERO], str, len + 1, &len) != napi_ok) {
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Incorrect parameter0 type.");
     }
-
     JsFont* jsFont = nullptr;
     GET_UNWRAP_PARAM(ARGC_ONE, jsFont);
-    double x = 0.0;
+    double x = 0.0, y = 0.0;
     GET_DOUBLE_PARAM(ARGC_TWO, x);
-    double y = 0.0;
     GET_DOUBLE_PARAM(ARGC_THREE, y);
     std::shared_ptr<Font> font = jsFont->GetFont();
     if (font == nullptr) {
