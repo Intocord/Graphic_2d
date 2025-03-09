@@ -1182,7 +1182,6 @@ napi_value JsCanvas::OnDrawSingleCharacter(napi_env env, napi_callback_info info
         ROSEN_LOGE("JsCanvas::OnDrawSingleCharacter canvas is null");
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
-
     napi_value argv[ARGC_FOUR] = {nullptr};
     CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_FOUR);
 
