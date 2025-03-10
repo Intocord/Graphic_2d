@@ -396,8 +396,6 @@ public:
     }
 
     bool IsUIFirstSelfDrawCheck();
-    bool IsVisibleDirtyEmpty(DeviceType deviceType);
-    bool IsCurFrameStatic(DeviceType deviceType);
     void UpdateCacheSurfaceDirtyManager(int bufferAge = 2);
 
     bool GetNeedSubmitSubThread() const
@@ -1132,8 +1130,6 @@ public:
         lastFrameChildrenCnt_ = childrenCnt;
     }
 
-    bool IsUIFirstCacheReusable(DeviceType deviceType);
-
     bool GetUifirstSupportFlag() override
     {
         return RSRenderNode::GetUifirstSupportFlag();
@@ -1295,7 +1291,7 @@ public:
     void SetSkipDraw(bool skip);
     bool GetSkipDraw() const;
     void SetHidePrivacyContent(bool needHidePrivacyContent);
-    void SetNeedOffscreen(bool needOffscreen);
+    void SetNeedOffscreen(bool needOffscreen) override;
     void SetSdrNit(float sdrNit);
     void SetDisplayNit(float displayNit);
     void SetBrightnessRatio(float brightnessRatio);
@@ -1420,9 +1416,6 @@ public:
         hdrVideoSurface_ = hasHdrVideoSurface;
     }
 
-    // use for updating hdr and sdr nit
-    static void UpdateSurfaceNodeNit(RSSurfaceRenderNode& surfaceNode, ScreenId screenId);
-
     void SetApiCompatibleVersion(uint32_t apiCompatibleVersion);
     uint32_t GetApiCompatibleVersion()
     {
@@ -1481,8 +1474,6 @@ private:
     void UpdateChildHardwareEnabledNode(NodeId id, bool isOnTree);
     std::unordered_set<NodeId> GetAllSubSurfaceNodeIds() const;
     bool IsCurFrameSwitchToPaint();
-    // use for updating layerLineraMatrix
-    static void UpdateSurfaceNodeLayerLinearMatrix(RSSurfaceRenderNode& surfaceNode, ScreenId screenId);
 
     RSSpecialLayerManager specialLayerManager_;
     bool specialLayerChanged_ = false;
