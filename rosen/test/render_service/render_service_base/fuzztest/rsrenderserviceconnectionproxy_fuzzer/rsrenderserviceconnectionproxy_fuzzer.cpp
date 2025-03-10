@@ -168,6 +168,7 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     std::string getRefreshInfoEnable;
     bool getBitmapSuccess;
     bool getPixelmapSuccess;
+    int32_t statusCode;
     rsRenderServiceConnectionProxy.CommitTransaction(transactionData);
     rsRenderServiceConnectionProxy.ExecuteSynchronousTask(task);
     rsRenderServiceConnectionProxy.GetMemoryGraphic(pid, memoryGraphic);
@@ -232,7 +233,7 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     rsRenderServiceConnectionProxy.GetPixelmap(id1, pixelmap, &rect, drawCmdList, getPixelmapSuccess);
     rsRenderServiceConnectionProxy.RegisterTypeface(id1, typeface);
     rsRenderServiceConnectionProxy.UnRegisterTypeface(id1);
-    rsRenderServiceConnectionProxy.SetScreenSkipFrameInterval(id1, width);
+    rsRenderServiceConnectionProxy.SetScreenSkipFrameInterval(id1, width, statusCode);
     rsRenderServiceConnectionProxy.RegisterOcclusionChangeCallback(rsIOcclusionChangeCallback);
     rsRenderServiceConnectionProxy.RegisterSurfaceOcclusionChangeCallback(id1, callbackTwo, partitionPoints);
     rsRenderServiceConnectionProxy.UnRegisterSurfaceOcclusionChangeCallback(id1);

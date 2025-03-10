@@ -107,14 +107,14 @@ public:
     virtual ErrCode SetWatermark(const std::string& name, std::shared_ptr<Media::PixelMap> watermark,
         bool& success) = 0;
 
-    virtual int32_t SetVirtualScreenSecurityExemptionList(
-        ScreenId id, const std::vector<NodeId>& securityExemptionList) = 0;
+    virtual ErrCode SetVirtualScreenSecurityExemptionList(
+        ScreenId id, const std::vector<NodeId>& securityExemptionList, int32_t& statusCode) = 0;
 
     virtual int32_t SetScreenSecurityMask(ScreenId id,
         std::shared_ptr<Media::PixelMap> securityMask) = 0;
 
-    virtual int32_t SetMirrorScreenVisibleRect(ScreenId id, const Rect& mainScreenRect,
-        bool supportRotation = false) = 0;
+    virtual ErrCode SetMirrorScreenVisibleRect(ScreenId id, const Rect& mainScreenRect,
+        int32_t& statusCode, bool supportRotation = false) = 0;
 
     virtual int32_t SetCastScreenEnableSkipWindow(ScreenId id, bool enable) = 0;
 
@@ -261,7 +261,7 @@ public:
     virtual bool RegisterTypeface(uint64_t globalUniqueId, std::shared_ptr<Drawing::Typeface>& typeface) = 0;
     virtual bool UnRegisterTypeface(uint64_t globalUniqueId) = 0;
 
-    virtual int32_t SetScreenSkipFrameInterval(ScreenId id, uint32_t skipFrameInterval) = 0;
+    virtual ErrCode SetScreenSkipFrameInterval(ScreenId id, uint32_t skipFrameInterval, int32_t& statusCode) = 0;
 
     virtual int32_t SetVirtualScreenRefreshRate(ScreenId id, uint32_t maxRefreshRate, uint32_t& actualRefreshRate) = 0;
 

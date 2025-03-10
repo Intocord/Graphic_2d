@@ -731,14 +731,16 @@ int32_t RSRenderServiceConnection::RemoveVirtualScreenBlackList(ScreenId id, std
     return screenManager_->RemoveVirtualScreenBlackList(id, blackListVector);
 }
 
-int32_t RSRenderServiceConnection::SetVirtualScreenSecurityExemptionList(
+ErrCode RSRenderServiceConnection::SetVirtualScreenSecurityExemptionList(
     ScreenId id,
-    const std::vector<NodeId>& securityExemptionList)
+    const std::vector<NodeId>& securityExemptionList, int32_t& statusCode)
 {
     if (!screenManager_) {
-        return StatusCode::SCREEN_NOT_FOUND;
+        statusCode = StatusCode::SCREEN_NOT_FOUND;
+        return ERR_INVALID_VALUE;
     }
-    return screenManager_->SetVirtualScreenSecurityExemptionList(id, securityExemptionList);
+    statusCode = screenManager_->SetVirtualScreenSecurityExemptionList(id, securityExemptionList);
+    return ERR_OK;
 }
 
 int32_t RSRenderServiceConnection::SetScreenSecurityMask(ScreenId id,
@@ -750,13 +752,15 @@ int32_t RSRenderServiceConnection::SetScreenSecurityMask(ScreenId id,
     return screenManager_->SetScreenSecurityMask(id, std::move(securityMask));
 }
 
-int32_t RSRenderServiceConnection::SetMirrorScreenVisibleRect(ScreenId id, const Rect& mainScreenRect,
-    bool supportRotation)
+ErrCode RSRenderServiceConnection::SetMirrorScreenVisibleRect(ScreenId id, const Rect& mainScreenRect,
+    int32_t& statusCode, bool supportRotation)
 {
     if (screenManager_ == nullptr) {
-        return StatusCode::SCREEN_NOT_FOUND;
+        statusCode = StatusCode::SCREEN_NOT_FOUND;
+        return ERR_INVALID_VALUE;
     }
-    return screenManager_->SetMirrorScreenVisibleRect(id, mainScreenRect, supportRotation);
+    statusCode = screenManager_->SetMirrorScreenVisibleRect(id, mainScreenRect, supportRotation);
+    return ERR_OK;
 }
 
 int32_t RSRenderServiceConnection::SetCastScreenEnableSkipWindow(ScreenId id, bool enable)
@@ -2102,25 +2106,31 @@ int32_t RSRenderServiceConnection::GetDisplayIdentificationData(ScreenId id, uin
     return screenManager_->GetDisplayIdentificationData(id, outPort, edidData);
 }
 
-int32_t RSRenderServiceConnection::SetScreenSkipFrameInterval(ScreenId id, uint32_t skipFrameInterval)
+ErrCode RSRenderServiceConnection::SetScreenSkipFrameInterval(
+    ScreenId id, uint32_t skipFrameInterval, int32_t& statusCode)
 {
     if (!screenManager_) {
-        return StatusCode::SCREEN_NOT_FOUND;
+        statusCode = StatusCode::SCREEN_NOT_FOUND;
+        return ERR_INVALID_VALUE;
     }
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
-        return RSHardwareThread::Instance().ScheduleTask(
+        statusCode = RSHardwareThread::Instance().ScheduleTask(
             [=]() { return screenManager_->SetScreenSkipFrameInterval(id, skipFrameInterval); }).get();
+        return ERR_OK;
 #else
-        return StatusCode::SCREEN_NOT_FOUND;
+        statusCode = StatusCode::SCREEN_NOT_FOUND;
+        return ERR_INVALID_VALUE;
 #endif
     } else {
         if (!mainThread_) {
-            return StatusCode::INVALID_ARGUMENTS;
+            statusCode = StatusCode::INVALID_ARGUMENTS;
+            return ERR_INVALID_VALUE;
         }
-        return mainThread_->ScheduleTask(
+        statusCode = mainThread_->ScheduleTask(
             [=]() { return screenManager_->SetScreenSkipFrameInterval(id, skipFrameInterval); }).get();
+        return ERR_OK;
     }
 }
 

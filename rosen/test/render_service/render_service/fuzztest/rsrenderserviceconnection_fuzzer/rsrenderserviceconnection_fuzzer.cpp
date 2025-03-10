@@ -237,7 +237,8 @@ bool DoSetScreenSkipFrameInterval()
     }
     ScreenId id = GetData<uint64_t>();
     uint32_t skipFrameInterval = GetData<uint32_t>();
-    rsConn_->SetScreenSkipFrameInterval(id, skipFrameInterval);
+    int32_t statusCode;
+    rsConn_->SetScreenSkipFrameInterval(id, skipFrameInterval, statusCode);
     return true;
 }
 
@@ -794,7 +795,8 @@ bool DoSetVirtualScreenSecurityExemptionList()
     uint64_t nodeId = GetData<uint64_t>();
     std::vector<uint64_t> securityExemptionList;
     securityExemptionList.push_back(nodeId);
-    rsConn_->SetVirtualScreenSecurityExemptionList(id, securityExemptionList);
+    int32_t statusCode;
+    rsConn_->SetVirtualScreenSecurityExemptionList(id, securityExemptionList, statusCode);
     return true;
 }
 
