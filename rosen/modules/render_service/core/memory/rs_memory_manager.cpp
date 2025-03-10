@@ -792,23 +792,6 @@ void MemoryManager::MemoryOverflow(pid_t pid, size_t overflowMemory, bool isGpu)
     RS_LOGE("RSMemoryOverflow pid[%{public}d] cpu[%{public}zu] gpu[%{public}zu]", pid, info.cpuMemory, info.gpuMemory);
 }
 
-void MemoryManager::CheckIsClearApp()
-{
-    // Clear two Applications in one second, post task to reclaim.
-    auto& unirenderThread = RSUniRenderThread::Instance();
-    if (!unirenderThread.IsTimeToReclaim()) {
-        static std::chrono::steady_clock::time_point lastClearAppTime = std::chrono::steady_clock::now();
-        auto currentTime = std::chrono::steady_clock::now();
-        bool isTimeToReclaim = std::chrono::duration_cast<std::chrono::milliseconds>(
-            currentTime - lastClearAppTime).count() < CLEAR_TWO_APPS_TIME;
-        if (isTimeToReclaim) {
-            unirenderThread.ReclaimMemory();
-            unirenderThread.SetTimeToReclaim(true);
-        }
-        lastClearAppTime = currentTime;
-    }
-}
-
 void MemoryManager::MemoryOverReport(const pid_t pid, const MemorySnapshotInfo& info, const std::string& bundleName,
     const std::string& reportName)
 {

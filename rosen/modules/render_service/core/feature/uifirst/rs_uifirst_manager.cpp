@@ -38,6 +38,8 @@ namespace {
     const std::string CLEAR_CACHE_TASK_PREFIX = "uifirst_clear_cache_";
     constexpr std::string_view ARKTSCARDNODE_NAME = "ArkTSCardNode";
     constexpr std::string_view EVENT_DISABLE_UIFIRST = "APP_LIST_FLING";
+    constexpr std::string_view EVENT_CLEAR_ALL = "CLEAR_All_RECENT_ANI";
+    constexpr std::string_view EVENT_ENTER_RECENTS = "GESTURE_TO_RECENTS";
     inline int64_t GetCurSysTime()
     {
         auto curTime = std::chrono::system_clock::now().time_since_epoch();
@@ -1073,6 +1075,20 @@ void RSUifirstManager::AddReuseNode(NodeId id)
 
 void RSUifirstManager::OnProcessEventResponse(DataBaseRs& info)
 {
+    // When operate in launcher, interrupt reclaim task.
+    if (!isReclaimInterrupt_.load()) {
+        if (info.sceneId.find(EVENT_ENTER_RECENTS) == std::string::npos) {
+            isReclaimInterrupt_.store(true);
+        }
+    }
+    // When clear all apps, post reclaim task.
+    if (info.sceneId.find(EVENT_CLEAR_ALL) != std::string::npos) {
+        auto& unirenderThread = RSUniRenderThread::Instance();
+        unirenderThread.ReclaimMemory();
+        unirenderThread.SetTimeToReclaim(true);
+        isReclaimInterrupt_.store(false);
+    }
+
     RS_OPTIONAL_TRACE_NAME_FMT("uifirst uniqueId:%" PRId64", appPid:%" PRId32", sceneId:%s",
         info.uniqueId, info.appPid, info.sceneId.c_str());
     EventInfo eventInfo = {GetCurSysTime(), 0, info.uniqueId, info.appPid, info.sceneId, {}};
