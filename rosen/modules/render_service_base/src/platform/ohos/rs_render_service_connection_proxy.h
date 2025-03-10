@@ -347,6 +347,8 @@ public:
 
     int32_t RegisterSelfDrawingNodeRectChangeCallback(sptr<RSISelfDrawingNodeRectChangeCallback> callback) override;
 
+    void CommitLayers(ScreenId screenId, const std::vector<LayerInfoPtr>& layers) override;
+
     void NotifyPageName(const std::string &packageName, const std::string &pageName, bool isEnter) override;
 
     void TestLoadFileSubTreeToNode(NodeId nodeId, const std::string &filePath) override;

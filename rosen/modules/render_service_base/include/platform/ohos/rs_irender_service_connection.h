@@ -45,6 +45,7 @@
 #include "ipc_callbacks/rs_iocclusion_change_callback.h"
 #include "ipc_callbacks/rs_iuiextension_callback.h"
 #include "vsync_iconnection_token.h"
+#include "transaction/hdi_layer_info.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -381,6 +382,8 @@ public:
     virtual ErrCode SetWindowContainer(NodeId nodeId, bool value) = 0;
 
     virtual int32_t RegisterSelfDrawingNodeRectChangeCallback(sptr<RSISelfDrawingNodeRectChangeCallback> callback) = 0;
+
+    virtual void CommitLayers(ScreenId screenId, const std::vector<LayerInfoPtr>& layers) = 0;
 
     virtual void NotifyPageName(const std::string &packageName, const std::string &pageName, bool isEnter) = 0;
 

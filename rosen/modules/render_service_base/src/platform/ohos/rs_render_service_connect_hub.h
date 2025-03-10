@@ -35,8 +35,9 @@ public:
         }
     }
 
-private:
     static sptr<RSRenderServiceConnectHub> GetInstance();
+    sptr<RSIRenderServiceConnection> GetRenderServiceConnection();
+private:
     static void Init();
     static void Destroy();
 
@@ -57,7 +58,6 @@ private:
         wptr<RSRenderServiceConnectHub> rsConnHub_;
     };
 
-    sptr<RSIRenderServiceConnection> GetRenderServiceConnection();
     bool Connect();
     void ConnectDied();
 

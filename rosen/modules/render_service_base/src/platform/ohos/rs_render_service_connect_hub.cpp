@@ -103,7 +103,7 @@ bool RSRenderServiceConnectHub::Connect()
             continue;
         }
         auto remoteObject = samgr->GetSystemAbility(RENDER_SERVICE);
-        if (remoteObject == nullptr || !remoteObject->IsProxyObject()) {
+        if (remoteObject == nullptr) {
             continue;
         }
         renderService = iface_cast<RSRenderServiceProxy>(remoteObject);

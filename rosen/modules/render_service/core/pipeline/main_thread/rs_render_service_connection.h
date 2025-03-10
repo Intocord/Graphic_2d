@@ -369,6 +369,8 @@ private:
 
     int32_t RegisterSelfDrawingNodeRectChangeCallback(sptr<RSISelfDrawingNodeRectChangeCallback> callback) override;
 
+    void CommitLayers(ScreenId screenId, const std::vector<LayerInfoPtr>& layers) override;
+
 #ifdef RS_ENABLE_OVERLAY_DISPLAY
     ErrCode SetOverlayDisplayMode(int32_t mode) override;
 #endif

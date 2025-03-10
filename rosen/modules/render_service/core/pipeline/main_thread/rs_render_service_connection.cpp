@@ -78,6 +78,8 @@
 #include "platform/ohos/backend/rs_vulkan_context.h"
 #endif
 
+#include "pipeline/hardware_thread/rs_hardware_thread_manager.h"
+
 namespace OHOS {
 namespace Rosen {
 namespace {
@@ -2859,6 +2861,23 @@ void RSRenderServiceConnection::NotifyPageName(const std::string &packageName,
             frameRateMgr->NotifyPageName(pid, packageName, pageName, isEnter);
         }
     });
+}
+
+void RSRenderServiceConnection::CommitLayers(ScreenId screenId, const std::vector<LayerInfoPtr>& layers)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (!screenManager_) {
+        RS_LOGE("RSRenderServiceConnection::CommitLayers screenManager_ is nullptr");
+        return;
+    }
+
+    auto output = screenManager_->GetOutput(ToScreenPhysicalId(screenId));
+    if (output == nullptr) {
+        RS_LOGE("RSRenderServiceConnection::CommitLayers output is nullptr, screenId: %{public}" PRIu64, screenId);
+        return;
+    }
+
+    RSHardwareThreadManager::Instance().CommitAndReleaseLayers(screenId, output, layers);
 }
 } // namespace Rosen
 } // namespace OHOS

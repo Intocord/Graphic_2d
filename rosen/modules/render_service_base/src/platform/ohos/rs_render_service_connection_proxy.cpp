@@ -24,6 +24,7 @@
 #include "platform/common/rs_system_properties.h"
 #include "transaction/rs_ashmem_helper.h"
 #include "transaction/rs_marshalling_helper.h"
+#include "transaction/buffer_release_listener_stub.h"
 #include "rs_trace.h"
 
 namespace OHOS {
@@ -4437,6 +4438,59 @@ ErrCode RSRenderServiceConnectionProxy::SetOverlayDisplayMode(int32_t mode)
     return result == 0 ? ERR_OK : ERR_INVALID_VALUE;
 }
 #endif
+
+void RSRenderServiceConnectionProxy::CommitLayers(ScreenId screenId, const std::vector<LayerInfoPtr>& layers)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        ROSEN_LOGE("CommitLayers: WriteInterfaceToken failed!");
+        return;
+    }
+
+    if (!data.WriteUint64(screenId)) {
+        ROSEN_LOGE("CommitLayers: WriteUint64 screenId err.");
+        return;
+    }
+
+    if (!data.WriteUint32(layers.size())) {
+        ROSEN_LOGE("CommitLayers: WriteUint32 layers size err.");
+        return;
+    }
+
+    for (const auto& layer : layers) {
+        if (layer == nullptr) {
+            ROSEN_LOGE("CommitLayers: layer is nullptr");
+            continue;
+        }
+        auto bufferReleaseListener = new BufferReleaseListener(
+            [consumer = layer->GetSurface()](
+                sptr<SurfaceBuffer>& buffer,
+                const sptr<SyncFence>& fence) {
+                if (consumer != nullptr) {
+                    consumer->ReleaseBuffer(buffer, fence);
+                }
+                return GSERROR_OK;
+            });
+
+        layer->SetBufferReleaseListener(bufferReleaseListener);
+        if (!layer->Marshalling(data)) {
+            ROSEN_LOGE("CommitLayers: Write layer failed");
+            return;
+        }
+    }
+
+    option.SetFlags(MessageOption::TF_SYNC);
+
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::COMMIT_LAYERS);
+    int32_t err = SendRequest(code, data, reply, option);
+    if (err != NO_ERROR) {
+        ROSEN_LOGE("CommitLayers: SendRequest failed, err = %{public}d", err);
+        return;
+    }
+}
 
 void RSRenderServiceConnectionProxy::NotifyPageName(const std::string &packageName,
     const std::string &pageName, bool isEnter)

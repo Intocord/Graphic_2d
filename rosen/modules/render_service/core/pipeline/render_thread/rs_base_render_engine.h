@@ -18,7 +18,7 @@
 
 #include <memory>
 
-#include "hdi_layer_info.h"
+#include "transaction/hdi_layer_info.h"
 #include "pipeline/rs_paint_filter_canvas.h"
 #include "pipeline/rs_display_render_node.h"
 #include "pipeline/rs_surface_render_node.h"

@@ -157,6 +157,8 @@
 #include "rs_frame_blur_predict.h"
 #include "rs_frame_deadline_predict.h"
 
+#include "pipeline/hardware_thread/rs_hardware_thread_manager.h"
+
 using namespace FRAME_TRACE;
 static const std::string RS_INTERVAL_NAME = "renderservice";
 
@@ -3141,9 +3143,9 @@ bool RSMainThread::WaitHardwareThreadTaskExecute()
 
 void RSMainThread::NotifyHardwareThreadCanExecuteTask()
 {
-    RS_TRACE_NAME("RSMainThread::NotifyHardwareThreadCanExecuteTask");
-    std::lock_guard<std::mutex> lock(hardwareThreadTaskMutex_);
-    hardwareThreadTaskCond_.notify_one();
+    // 修改为使用默认屏幕的硬件线程
+    auto& hardwareThread = RSHardwareThread::Instance();
+    hardwareThreadCanExecuteTask_ = true;
 }
 
 void RSMainThread::RequestNextVSync(const std::string& fromWhom, int64_t lastVSyncTS)
@@ -5039,9 +5041,14 @@ bool RSMainThread::CheckUIExtensionCallbackDataChanged() const
     return false;
 }
 
-void RSMainThread::SetHardwareTaskNum(uint32_t num)
+void RSMainThread::SetHardwareTaskNum(uint32_t taskNum)
 {
-    rsVSyncDistributor_->SetHardwareTaskNum(num);
+    hardwareTaskNum_ = taskNum;
+}
+
+uint32_t RSMainThread::GetHardwareTaskNum() const
+{
+    return hardwareTaskNum_;
 }
 
 uint64_t RSMainThread::GetRealTimeOffsetOfDvsync(int64_t time)
@@ -5079,6 +5086,12 @@ void RSMainThread::NotifyPackageEvent(const std::vector<std::string>& packageLis
 void RSMainThread::NotifyTouchEvent(int32_t touchStatus, int32_t touchCnt)
 {
     rsVSyncDistributor_->NotifyTouchEvent(touchStatus, touchCnt);
+}
+
+uint32_t RSMainThread::GetHardwareTaskNum(ScreenId screenId)
+{
+    auto& hardwareThread = RSHardwareThreadManager::Instance().GetHardwareThread(screenId);
+    return hardwareThread.GetunExecuteTaskNum();
 }
 
 void RSMainThread::SetBufferInfo(std::string &name, int32_t bufferCount, int64_t lastFlushedTimeStamp)

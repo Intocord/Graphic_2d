@@ -161,6 +161,7 @@ enum class RSIRenderServiceConnectionInterfaceCode : CodeUnderlyingType {
 #ifdef RS_ENABLE_OVERLAY_DISPLAY
     SET_OVERLAY_DISPLAY_MODE,
 #endif
+    COMMIT_LAYERS,
     NOTIFY_PAGE_NAME,
     TEST_LOAD_FILE_SUB_TREE,
 // Special invocation. Do not change it.
