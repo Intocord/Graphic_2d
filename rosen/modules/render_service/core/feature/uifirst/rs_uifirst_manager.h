@@ -171,6 +171,15 @@ public:
         uifirstCacheState_.clear();
     }
 
+    void SetReclaimInterrupt(bool isInterrupt)
+    {
+        isReclaimInterrupt_.store(isInterrupt);
+    }
+    bool IsReclaimInterrupt()
+    {
+        return isReclaimInterrupt_.load();
+    }
+
     bool IsSubTreeNeedPrepareForSnapshot(RSSurfaceRenderNode& node);
     bool IsSubHighPriorityType(RSSurfaceRenderNode& node) const;
     void CheckHwcChildrenType(RSSurfaceRenderNode& node, SurfaceHwcNodeType& enabledType);
@@ -240,6 +249,8 @@ private:
     // for recents scene
     std::atomic<bool> isRecentTaskScene_ = false;
     std::atomic<bool> isCurrentFrameHasCardNodeReCreate_ = false;
+    // reclaim interrupt
+    std::atomic<bool> isReclaimInterrupt_ = false;
     static constexpr int CLEAR_RES_THRESHOLD = 3; // 3 frames  to clear resource
     int32_t scbPid_ = 0;
     std::atomic<int> noUifirstNodeFrameCount_ = 0;
