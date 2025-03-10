@@ -1840,8 +1840,8 @@ void RSUniRenderVisitor::UpdateHwcNodeInfoForAppNode(RSSurfaceRenderNode& node)
         if (!node.GetHardWareDisabledByReverse()) {
             node.SetHardwareForcedDisabledState(node.GetIsHwcPendingDisabled());
             if (node.GetIsHwcPendingDisabled()) {
-                RS_OPTIONAL_TRACE_NAME_FMT_TAG(IsTagEnabled(HITRACE_TAG_GRAPHIC_AGP), "hwc debug: name:%s id:%" PRIu64 "\
-                disabled by IsHwcPendingDisabled", node.GetName().c_str(), node.GetId());
+                RS_OPTIONAL_TRACE_NAME_FMT_TAG(IsTagEnabled(HITRACE_TAG_GRAPHIC_AGP), "hwc debug: name:%s \
+                id:%" PRIu64 "disabled by IsHwcPendingDisabled", node.GetName().c_str(), node.GetId());
             }
             node.SetIsHwcPendingDisabled(false);
         }
