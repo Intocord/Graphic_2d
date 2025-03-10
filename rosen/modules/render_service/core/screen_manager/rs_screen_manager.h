@@ -97,6 +97,10 @@ public:
 
     virtual const std::unordered_set<uint64_t> GetVirtualScreenBlackList(ScreenId id) const = 0;
 
+    virtual std::unordered_set<uint64_t> GetAllBlackList() const = 0;
+
+    virtual std::unordered_set<uint64_t> GetAllWhiteList() const = 0;
+
     virtual int32_t SetVirtualScreenSurface(ScreenId id, sptr<Surface> surface) = 0;
 
     virtual bool GetAndResetVirtualSurfaceUpdateFlag(ScreenId id) const = 0;
@@ -296,10 +300,7 @@ public:
 
     bool Init() noexcept override;
 
-    ScreenId GetDefaultScreenId() const override
-    {
-        return defaultScreenId_;
-    }
+    ScreenId GetDefaultScreenId() const override;
 
     std::vector<ScreenId> GetAllScreenIds() const override;
 
@@ -338,6 +339,10 @@ public:
     int32_t SetCastScreenEnableSkipWindow(ScreenId id, bool enable) override;
 
     const std::unordered_set<uint64_t> GetVirtualScreenBlackList(ScreenId id) const override;
+
+    std::unordered_set<uint64_t> GetAllBlackList() const override;
+
+    std::unordered_set<uint64_t> GetAllWhiteList() const override;
 
     int32_t SetVirtualScreenSurface(ScreenId id, sptr<Surface> surface) override;
 
@@ -611,7 +616,7 @@ private:
     std::unordered_map<ScreenId, uint32_t> screenBacklight_;
     std::unordered_map<ScreenId, ScreenRotation> screenCorrection_;
 
-    std::unordered_set<uint64_t> castScreenBlackLists_ = {};
+    std::unordered_set<uint64_t> castScreenBlackList_ = {};
 
     static std::once_flag createFlag_;
     static sptr<OHOS::Rosen::RSScreenManager> instance_;

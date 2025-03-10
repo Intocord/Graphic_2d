@@ -103,6 +103,16 @@ DirtyRegionDebugType RSSystemProperties::GetDirtyRegionDebugType()
     return {};
 }
 
+AdvancedDirtyRegionType RSSystemProperties::GetAdvancedDirtyRegionEnabled()
+{
+    return {};
+}
+
+DirtyAlignType RSSystemProperties::GetDirtyAlignEnabled()
+{
+    return {};
+}
+
 PartialRenderType RSSystemProperties::GetPartialRenderEnabled()
 {
     return {};
@@ -475,6 +485,11 @@ bool RSSystemProperties::GetTargetUIFirstDfxEnabled(std::vector<std::string>& Su
     return false;
 }
 
+bool RSSystemProperties::GetWideColorSpaceEnabled()
+{
+    return true;
+}
+
 bool RSSystemProperties::GetSecurityPermissionCheckEnabled()
 {
     return false;
@@ -598,6 +613,16 @@ bool RSSystemProperties::GetOptimizeParentNodeRegionEnabled()
 bool RSSystemProperties::GetOptimizeHwcComposeAreaEnabled()
 {
     return true;
+}
+
+bool RSSystemProperties::GetSurfaceOffscreenEnadbled()
+{
+    return true;
+}
+
+bool RSSystemProperties::GetNodeGroupGroupedByUIEnabled()
+{
+    return false;
 }
 } // namespace Rosen
 } // namespace OHOS
