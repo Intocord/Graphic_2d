@@ -17,6 +17,7 @@
 
 #include <list>
 #include "common/rs_macros.h"
+#include "drawable/rs_drawable.h"
 #include "memory/rs_dfx_string.h"
 #include "modifier/rs_render_modifier.h"
 #include "property/rs_properties.h"
@@ -43,6 +44,8 @@ public:
     void DrawPropertyDrawable(RSPropertyDrawableSlot slot, RSPaintFilterCanvas& canvas) const;
     void DrawPropertyDrawableRange(
         RSPropertyDrawableSlot begin, RSPropertyDrawableSlot end, RSPaintFilterCanvas& canvas) const;
+    void DrawPropertyDrawableRange(RSPropertyDrawableSlot begin, RSPropertyDrawableSlot end,
+        RSPaintFilterCanvas& canvas, RSDrawable::Ptr drawable) const;
 
 private:
     RSProperties renderProperties_;

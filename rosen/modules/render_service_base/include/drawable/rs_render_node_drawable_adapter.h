@@ -44,6 +44,7 @@ class RSSurfaceHandler;
 class RSContext;
 class RSDirtyRegionManager;
 class RSDrawWindowCache;
+// class RSPaintFilterCanvas;
 namespace Drawing {
 class Canvas;
 }
@@ -125,6 +126,26 @@ public:
 
     virtual void Draw(Drawing::Canvas& canvas) = 0;
     virtual void DumpDrawableTree(int32_t depth, std::string& out, const RSContext& context) const;
+
+    // void DrawV1(Drawing::Canvas& canvas, const Drawing::Rect& rect, int8_t index) const
+    // {
+    //     if (drawCmdList_.empty() || index < 0 || static_cast<uint32_t>(index) >= drawCmdList_.size()) {
+    //         return;
+    //     }
+    
+    //     if (UNLIKELY(skipType_ != SkipType::NONE)) {
+    //         auto skipIndex_ = GetSkipIndex();
+    //         if (index == skipIndex_) {
+    //             return;
+    //         }
+    //     }
+    
+    //     drawCmdList_[index](&canvas, &rect);
+    // }
+    // DrawCmdIndex GetDrawCmdList() const
+    // {
+    //     return drawCmdIndex_;
+    // }
 
     static SharedPtr OnGenerate(const std::shared_ptr<const RSRenderNode>& node);
     static SharedPtr GetDrawableById(NodeId id);

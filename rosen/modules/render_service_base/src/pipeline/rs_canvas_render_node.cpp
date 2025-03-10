@@ -202,8 +202,16 @@ void RSCanvasRenderNode::ProcessRenderBeforeChildren(RSPaintFilterCanvas& canvas
         DrawPropertyDrawableRange(
             RSPropertyDrawableSlot::FOREGROUND_FILTER, RSPropertyDrawableSlot::CUSTOM_CLIP_TO_FRAME, canvas);
     } else {
-        DrawPropertyDrawableRange(
-            RSPropertyDrawableSlot::SAVE_ALL, RSPropertyDrawableSlot::CUSTOM_CLIP_TO_FRAME, canvas);
+        auto drawable = GetBackgroundImageDrawable();
+        if (drawable) {
+            RS_LOGW("xxxd drawable exist4");
+            DrawPropertyDrawableRange(
+                RSPropertyDrawableSlot::SAVE_ALL, RSPropertyDrawableSlot::CUSTOM_CLIP_TO_FRAME, canvas, drawable);
+        } else {
+            RS_LOGE("xxxd drawable nullptr4");
+            DrawPropertyDrawableRange(
+                RSPropertyDrawableSlot::SAVE_ALL, RSPropertyDrawableSlot::CUSTOM_CLIP_TO_FRAME, canvas);
+        }
     }
 }
 

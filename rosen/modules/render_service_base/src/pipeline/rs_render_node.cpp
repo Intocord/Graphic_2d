@@ -2782,15 +2782,12 @@ void RSRenderNode::ApplyModifiers()
     }
 
     // Temporary code, copy matrix into render params
-    if (LIKELY(RSUniRenderJudgement::IsUniRender() && !isTextureExportNode_)) {
-        if (GetType() == RSRenderNodeType::CANVAS_DRAWING_NODE) {
-            auto canvasdrawingnode = ReinterpretCastTo<RSCanvasDrawingRenderNode>();
-            canvasdrawingnode->CheckCanvasDrawingPostPlaybacked();
-        }
-        UpdateDrawableVecV2();
-    } else {
-        UpdateDrawableVec();
+    if (GetType() == RSRenderNodeType::CANVAS_DRAWING_NODE) {
+        auto canvasdrawingnode = ReinterpretCastTo<RSCanvasDrawingRenderNode>();
+        canvasdrawingnode->CheckCanvasDrawingPostPlaybacked();
     }
+    UpdateDrawableVecV2();
+    UpdateDrawableVec();
 
     UpdateFilterCacheWithBackgroundDirty();
 

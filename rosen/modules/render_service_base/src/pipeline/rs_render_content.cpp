@@ -82,6 +82,38 @@ void RSRenderContent::DrawPropertyDrawableRange(
     castRecordingCanvas->DrawDrawFunc(std::move(drawFunc));
 }
 
+void RSRenderContent::DrawPropertyDrawableRange(RSPropertyDrawableSlot begin, RSPropertyDrawableSlot end,
+    RSPaintFilterCanvas& canvas, RSDrawable::Ptr drawable) const
+{
+    auto recordingCanvas = canvas.GetRecordingCanvas();
+    if (recordingCanvas == nullptr || !canvas.GetRecordDrawable()) {
+        // non-recording canvas, draw directly
+
+        for (int i = static_cast<int>(begin); i <= static_cast<int>(end); i++) {
+            if (i == static_cast<int>(RSPropertyDrawableSlot::BACKGROUND_IMAGE)) {
+                Drawing::Rect rect;
+                drawable->OnSync();
+                auto func = drawable->CreateDrawFunc();
+                func(&canvas, &rect);
+            }
+            if (propertyDrawablesVec_[i]) {
+                propertyDrawablesVec_[i]->Draw(*this, canvas);
+            }
+        }
+        return;
+    }
+
+    auto castRecordingCanvas = static_cast<ExtendRecordingCanvas*>(canvas.GetRecordingCanvas());
+    auto drawFunc =
+        [sharedPtr = shared_from_this(), begin, end, &drawable](Drawing::Canvas* canvas, const Drawing::Rect* rect) -> void {
+        if (auto canvasPtr = static_cast<RSPaintFilterCanvas*>(canvas)) {
+            sharedPtr->DrawPropertyDrawableRange(begin, end, *canvasPtr, drawable);
+        }
+    };
+    // recording canvas, record lambda that draws the drawable
+    castRecordingCanvas->DrawDrawFunc(std::move(drawFunc));
+}
+
 RSRenderNodeType RSRenderContent::GetType() const
 {
     return type_;
