@@ -28,6 +28,7 @@
 #include "params/rs_surface_render_params.h"
 #include "params/rs_display_render_params.h"
 #include "pipeline/render_thread/rs_base_render_engine.h"
+#include "pipeline/render_thread/rs_uni_render_thread.h"
 #include "pipeline/rs_surface_render_node.h"
 #include "pipeline/rs_draw_window_cache.h"
 
@@ -54,7 +55,6 @@ public:
     void OnCapture(Drawing::Canvas& canvas) override;
     bool CheckIfSurfaceSkipInMirror(const RSSurfaceRenderParams& surfaceParams);
     void SetVirtualScreenWhiteListRootId(const std::unordered_set<NodeId>& whiteList, NodeId id);
-    void ResetVirtualScreenWhiteListRootId(NodeId id);
 
     void SubDraw(Drawing::Canvas& canvas);
     void ClipRoundRect(Drawing::Canvas& canvas);
@@ -267,6 +267,8 @@ private:
     explicit RSSurfaceRenderNodeDrawable(std::shared_ptr<const RSRenderNode>&& node);
     bool DealWithUIFirstCache(
         RSPaintFilterCanvas& canvas, RSSurfaceRenderParams& surfaceParams, RSRenderThreadParams& uniParams);
+    bool IfDealWithSpecialLayers(RSPaintFilterCanvas& canvas, RSRenderThreadParams& uniParams,
+        const RSSurfaceRenderParams& surfaceParams, const RSSpecialLayerManager& specialLayerManager);
     void OnGeneralProcess(RSPaintFilterCanvas& canvas, RSSurfaceRenderParams& surfaceParams,
         RSRenderThreadParams& uniParams, bool isSelfDrawingSurface);
     void CaptureSurface(RSPaintFilterCanvas& canvas, RSSurfaceRenderParams& surfaceParams);
@@ -386,6 +388,21 @@ private:
     uint32_t uifirstPostOrder_ = 0;
 
     static inline bool isInRotationFixed_ = false;
+
+    class AutoWhiteListResetter {
+    public:
+        AutoWhiteListResetter(NodeId id) : curSurfaceNodeId_(id) {}
+
+        ~AutoWhiteListResetter()
+        {
+            if (RSUniRenderThread::GetCaptureParam().rootIdInWhiteList_ == curSurfaceNodeId_) {
+                RSUniRenderThread::GetCaptureParam().rootIdInWhiteList_ = INVALID_NODEID;
+            }
+        }
+    
+    private:
+        NodeId curSurfaceNodeId_ = INVALID_NODEID;
+    };
     bool lastGlobalPositionEnabled_ = false;
 };
 } // namespace DrawableV2

@@ -32,7 +32,6 @@
 #include "memory/rs_tag_tracker.h"
 #include "params/rs_display_render_params.h"
 #include "params/rs_surface_render_params.h"
-#include "pipeline/render_thread/rs_uni_render_thread.h"
 #include "pipeline/render_thread/rs_uni_render_util.h"
 #include "pipeline/rs_paint_filter_canvas.h"
 #include "pipeline/rs_surface_handler.h"
@@ -428,11 +427,19 @@ void RSSurfaceRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
             name_.c_str(), surfaceParams->GetId());
         return;
     }
-    if (CheckIfSurfaceSkipInMirror(*surfaceParams)) {
-        SetDrawSkipType(DrawSkipType::SURFACE_SKIP_IN_MIRROR);
-        RS_TRACE_NAME_FMT("RSSurfaceRenderNodeDrawable::OnDraw surface skipped in mirror name:[%s] id:%" PRIu64,
-            name_.c_str(), surfaceParams->GetId());
-        return;
+
+    bool IsVirtualMirror = RSUniRenderThread::GetCaptureParam().isMirror_ &&
+        uniParam->GetCompositeType() != RSDisplayRenderNode::CompositeType::UNI_RENDER_COMPOSITE;
+    if (IsVirtualMirror) {
+        auto whiteList = RSUniRenderThread::Instance().GetWhiteList();
+        SetVirtualScreenWhiteListRootId(whiteList, surfaceParams->GetId());
+        AutoWhiteListResetter autoWhiteListResetter(surfaceParams->GetId());
+        if (CheckIfSurfaceSkipInMirror(*surfaceParams)) {
+            SetDrawSkipType(DrawSkipType::SURFACE_SKIP_IN_MIRROR);
+            RS_TRACE_NAME_FMT("RSSurfaceRenderNodeDrawable::OnDraw surface skipped in mirror name:[%s] id:%" PRIu64,
+                name_.c_str(), surfaceParams->GetId());
+            return;
+        }
     }
     RS_LOGD("RSSurfaceRenderNodeDrawable ondraw name:%{public}s nodeId:[%{public}" PRIu64 "]", name_.c_str(),
         surfaceParams->GetId());
@@ -462,8 +469,15 @@ void RSSurfaceRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     if (hasSkipCacheLayer_ && curDrawingCacheRoot_) {
         curDrawingCacheRoot_->SetSkipCacheLayer(true);
     }
-    if (surfaceParams->GetHardCursorStatus()) {
-        SetDrawSkipType(DrawSkipType::HARD_CURSOR_ENAbLED);
+
+    if (IsVirtualMirror) {
+        if (surfaceParams->GetHardCursorStatus() && uniParam->HasPhysicMirror()) {
+            SetDrawSkipType(DrawSkipType::HARD_CURSOR_ENABLED);
+            RS_TRACE_NAME_FMT("RSSurfaceRenderNodeDrawable::OnDraw hardcursor skip SurfaceName:%s", name_.c_str());
+            return;
+        }
+    } else if (surfaceParams->GetHardCursorStatus()) {
+        SetDrawSkipType(DrawSkipType::HARD_CURSOR_ENABLED);
         RS_TRACE_NAME_FMT("RSSurfaceRenderNodeDrawable::OnDraw hardcursor skip SurfaceName:%s", name_.c_str());
         return;
     }
@@ -510,18 +524,40 @@ void RSSurfaceRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
         return;
     }
 
-    // Regional screen recording does not enable uifirst.
-    bool enableVisiableRect = RSUniRenderThread::Instance().GetEnableVisiableRect();
-    if (!enableVisiableRect) {
-        if (drawWindowCache_.DealWithCachedWindow(this, *rscanvas, *surfaceParams, *uniParam)) {
-            SetDrawSkipType(DrawSkipType::DEAL_WITH_CACHED_WINDOW);
-            return;
-        }
-        if (DealWithUIFirstCache(*rscanvas, *surfaceParams, *uniParam)) {
-            if (GetDrawSkipType() == DrawSkipType::NONE) {
-                SetDrawSkipType(DrawSkipType::UI_FIRST_CACHE_SKIP);
+    if (IsVirtualMirror) {
+        RS_LOGD("HDRService hasHdrPresent_: %{public}d, GetId: %{public}" PRIu64,
+            surfaceParams->GetHDRPresent(), surfaceParams->GetId());
+        bool hwcEnable = surfaceParams->GetHardwareEnabled();
+        surfaceParams->SetHardwareEnabled(false);
+        if (!(specialLayerManager.Find(HAS_GENERAL_SPECIAL) || surfaceParams->GetHDRPresent())) {
+            if (drawWindowCache_.DealWithCachedWindow(this, *rscanvas, *surfaceParams, *uniParam)) {
+                surfaceParams->SetHardwareEnabled(hwcEnable);
+                SetDrawSkipType(DrawSkipType::DEAL_WITH_CACHED_WINDOW);
+                return;
             }
-            return;
+            if (DealWithUIFirstCache(*rscanvas, *surfaceParams, *uniParam)) {
+                surfaceParams->SetHardwareEnabled(hwcEnable);
+                if (GetDrawSkipType() == DrawSkipType::NONE) {
+                    SetDrawSkipType(DrawSkipType::UI_FIRST_CACHE_SKIP);
+                }
+                return;
+            }
+        }
+        surfaceParams->SetHardwareEnabled(hwcEnable);
+    } else {
+        // Regional screen recording does not enable uifirst.
+        bool enableVisiableRect = RSUniRenderThread::Instance().GetEnableVisiableRect();
+        if (!enableVisiableRect) {
+            if (drawWindowCache_.DealWithCachedWindow(this, *rscanvas, *surfaceParams, *uniParam)) {
+                SetDrawSkipType(DrawSkipType::DEAL_WITH_CACHED_WINDOW);
+                return;
+            }
+            if (DealWithUIFirstCache(*rscanvas, *surfaceParams, *uniParam)) {
+                if (GetDrawSkipType() == DrawSkipType::NONE) {
+                    SetDrawSkipType(DrawSkipType::UI_FIRST_CACHE_SKIP);
+                }
+                return;
+            }
         }
     }
     
@@ -581,6 +617,10 @@ void RSSurfaceRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     }
     PreprocessUnobscuredUEC(*curCanvas_);
     surfaceParams->ApplyAlphaAndMatrixToCanvas(*curCanvas_, !needOffscreen);
+
+    if (IsVirtualMirror && IfDealWithSpecialLayers(*curCanvas_, *uniParam, *surfaceParams, specialLayerManager)) {
+        return;
+    }
 
     bool isSelfDrawingSurface = surfaceParams->GetSurfaceNodeType() == RSSurfaceNodeType::SELF_DRAWING_NODE &&
         !surfaceParams->IsSpherizeValid() && !surfaceParams->IsAttractionValid();
@@ -732,6 +772,7 @@ void RSSurfaceRenderNodeDrawable::OnCapture(Drawing::Canvas& canvas)
     // process white list
     auto whiteList = RSUniRenderThread::Instance().GetWhiteList();
     SetVirtualScreenWhiteListRootId(whiteList, surfaceParams->GetId());
+    AutoWhiteListResetter autoWhiteListResetter(surfaceParams->GetId());
 
     if (RSSystemProperties::GetCacheOptimizeRotateEnable() &&
         surfaceParams->GetName().find(WALLPAPER) != std::string::npos) {
@@ -748,7 +789,7 @@ void RSSurfaceRenderNodeDrawable::OnCapture(Drawing::Canvas& canvas)
 
     if (surfaceParams->GetHardCursorStatus() &&
         (uniParam->HasPhysicMirror() || RSUniRenderThread::GetCaptureParam().isSnapshot_)) {
-        SetDrawSkipType(DrawSkipType::HARD_CURSOR_ENAbLED);
+        SetDrawSkipType(DrawSkipType::HARD_CURSOR_ENABLED);
         RS_TRACE_NAME_FMT("RSSurfaceRenderNodeDrawable::OnCapture hardcursor skip SurfaceName:%s", name_.c_str());
         return;
     }
@@ -777,7 +818,6 @@ void RSSurfaceRenderNodeDrawable::OnCapture(Drawing::Canvas& canvas)
     }
 
     CaptureSurface(*rscanvas, *surfaceParams);
-    ResetVirtualScreenWhiteListRootId(surfaceParams->GetId());
 }
 
 bool RSSurfaceRenderNodeDrawable::CheckIfSurfaceSkipInMirror(const RSSurfaceRenderParams& surfaceParams)
@@ -820,14 +860,6 @@ void RSSurfaceRenderNodeDrawable::SetVirtualScreenWhiteListRootId(
         return;
     }
     RSUniRenderThread::GetCaptureParam().rootIdInWhiteList_ = id;
-}
-
-void RSSurfaceRenderNodeDrawable::ResetVirtualScreenWhiteListRootId(NodeId id)
-{
-    // only reset by the node which sets the flag
-    if (RSUniRenderThread::GetCaptureParam().rootIdInWhiteList_ == id) {
-        RSUniRenderThread::GetCaptureParam().rootIdInWhiteList_ = INVALID_NODEID;
-    }
 }
 
 void RSSurfaceRenderNodeDrawable::CaptureSurface(RSPaintFilterCanvas& canvas, RSSurfaceRenderParams& surfaceParams)
@@ -1194,7 +1226,7 @@ bool RSSurfaceRenderNodeDrawable::DealWithUIFirstCache(
     Drawing::Rect bounds = GetRenderParams() ? GetRenderParams()->GetBounds() : Drawing::Rect(0, 0, 0, 0);
     RSAutoCanvasRestore acr(&canvas);
     // Alpha and matrix have been applied in func CaptureSurface
-    if (!RSUniRenderThread::GetCaptureParam().isSnapshot_ && !RSUniRenderThread::GetCaptureParam().isMirror_) {
+    if (!RSUniRenderThread::GetCaptureParam().isSnapshot_) {
         canvas.MultiplyAlpha(surfaceParams.GetAlpha());
         canvas.ConcatMatrix(surfaceParams.GetMatrix());
     }
@@ -1251,6 +1283,34 @@ void RSSurfaceRenderNodeDrawable::DrawUIFirstDfx(RSPaintFilterCanvas& canvas, Mu
     canvas.AttachBrush(rectBrush);
     canvas.DrawRect(Drawing::Rect(0, 0, sizeDebug.x_, sizeDebug.y_));
     canvas.DetachBrush();
+}
+
+bool RSSurfaceRenderNodeDrawable::IfDealWithSpecialLayers(RSPaintFilterCanvas& canvas, RSRenderThreadParams& uniParams,
+    const RSSurfaceRenderParams& surfaceParams, const RSSpecialLayerManager& specialLayerManager)
+{
+    if ((UNLIKELY(specialLayerManager.Find(SpecialLayerType::SECURITY) && !uniParams.GetSecExemption())) ||
+        specialLayerManager.Find(SpecialLayerType::SKIP)) {
+        RS_LOGD("RSSurfaceRenderNodeDrawable::IfDealWithSpecialLayers: \
+            process RSSurfaceRenderNode(id:[%{public}" PRIu64
+                "] name:[%{public}s]) with security or skip layer",
+            surfaceParams.GetId(), name_.c_str());
+        RS_TRACE_NAME_FMT("IfDealWithSpecialLayers with security or skip layer.");
+        return true;
+    }
+
+    if (specialLayerManager.Find(SpecialLayerType::PROTECTED)) {
+        RS_LOGD("RSSurfaceRenderNodeDrawable::IfDealWithSpecialLayers: \
+            process RSSurfaceRenderNode(id:[%{public}" PRIu64 "] name:[%{public}s]) with protected layer.",
+            surfaceParams.GetId(), name_.c_str());
+        Drawing::Brush rectBrush;
+        rectBrush.SetColor(Drawing::Color::COLOR_BLACK);
+        canvas.AttachBrush(rectBrush);
+        canvas.DrawRect(Drawing::Rect(0, 0, surfaceParams.GetBounds().GetWidth(),
+            surfaceParams.GetBounds().GetHeight()));
+        canvas.DetachBrush();
+        return true;
+    }
+    return false;
 }
 
 void RSSurfaceRenderNodeDrawable::EnableGpuOverDrawDrawBufferOptimization(Drawing::Canvas& canvas,
