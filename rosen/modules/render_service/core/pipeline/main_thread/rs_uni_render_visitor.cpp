@@ -1840,28 +1840,26 @@ void RSUniRenderVisitor::UpdateHwcNodeInfoForAppNode(RSSurfaceRenderNode& node)
         if (!node.GetHardWareDisabledByReverse()) {
             node.SetHardwareForcedDisabledState(node.GetIsHwcPendingDisabled());
             if (node.GetIsHwcPendingDisabled()) {
-                RS_OPTIONAL_TRACE_NAME_FMT_TAG(IsTagEnabled(HITRACE_TAG_GRAPHIC_AGP),
-                    "hwc debug: name:%s id:%" PRIu64 " disabled by IsHwcPendingDisabled",
-                    node.GetName().c_str(), node.GetId());
+                RS_OPTIONAL_TRACE_NAME_FMT_TAG(IsTagEnabled(HITRACE_TAG_GRAPHIC_AGP), "hwc debug: name:%s id:%" PRIu64 "\
+                disabled by IsHwcPendingDisabled", node.GetName().c_str(), node.GetId());
             }
             node.SetIsHwcPendingDisabled(false);
         }
         node.SetInFixedRotation(displayNodeRotationChanged_ || isScreenRotationAnimating_);
-        if (!IsHardwareComposerEnabled() || !node.IsDynamicHardwareEnable() 
-            || curSurfaceNode_->GetVisibleRegion().IsEmpty() 
+        if (!IsHardwareComposerEnabled() || !node.IsDynamicHardwareEnable()
+            || curSurfaceNode_->GetVisibleRegion().IsEmpty()
             || !node.GetRSSurfaceHandler() || !node.GetRSSurfaceHandler()->GetBuffer()) {
             RS_OPTIONAL_TRACE_NAME_FMT_TAG(IsTagEnabled(HITRACE_TAG_GRAPHIC_AGP),
                 "hwc debug: name:%s id:%" PRIu64 " disabled by param/invisible/no buffer, "
                 "IsHardwareComposerEnabled[%d], IsDynamicHardwareEnable[%d], IsVisibleRegionEmpty[%d], IsNoBuffer[%d]",
                 node.GetName().c_str(), node.GetId(), IsHardwareComposerEnabled(), node.IsDynamicHardwareEnable(),
-                curSurfaceNode_->GetVisibleRegion().IsEmpty(), 
+                curSurfaceNode_->GetVisibleRegion().IsEmpty(),
                 node.GetRSSurfaceHandler() || node.GetRSSurfaceHandler()->GetBuffer());
 #ifdef HIPERF_TRACE_ENABLE
             RS_LOGW("hiperf_surface: name:%s disabled by param/invisible/no buffer, "
                 "surfaceRect: [%d, %d, %d, %d]->[%d, %d, %d, %d]", node.GetName().c_str(),
-                node.GetSrcRect().GetLeft(), node.GetSrcRect().GetRight(),
-                node.GetSrcRect().GetTop(), node.GetSrcRect().GetBottom(),
-                node.GetSrcRect().GetLeft(), node.GetSrcRect().GetRight(),
+                node.GetSrcRect().GetLeft(), node.GetSrcRect().GetRight(), node.GetSrcRect().GetTop(),
+                node.GetSrcRect().GetBottom(), node.GetSrcRect().GetLeft(), node.GetSrcRect().GetRight(),
                 node.GetSrcRect().GetTop(), node.GetSrcRect().GetBottom());
 #endif
             node.SetHardwareForcedDisabledState(true);
@@ -3602,8 +3600,8 @@ void RSUniRenderVisitor::UpdateHwcNodeEnableByGlobalCleanFilter(
             break;
         }
     }
-    RS_OPTIONAL_TRACE_NAME_FMT_TAG(isTagEnabled, "hwc debug: name:%s id:%" PRIu64", checkDrawAIBar:%d,\
-        intersectedWithAIBar:%d", hwcNodePtr.GetName().c_str(), hwcNodePtr.GetId(), checkDrawAIBar, intersectedWithAIBar);
+    RS_OPTIONAL_TRACE_NAME_FMT_TAG(isTagEnabled, "hwc debug: name:%s id:%" PRIu64", checkDrawAIBar:%d, intersected\
+        WithAIBar:%d", hwcNodePtr.GetName().c_str(), hwcNodePtr.GetId(), checkDrawAIBar, intersectedWithAIBar);
     if (checkDrawAIBar) {
         hwcNodePtr.SetHardwareNeedMakeImage(checkDrawAIBar);
     }
