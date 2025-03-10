@@ -539,6 +539,11 @@ bool RSSystemProperties::GetWideColorSpaceEnabled()
     return true;
 }
 
+bool RSSystemProperties::GetUifirstOcclusionEnabled()
+{
+    return false;
+}
+
 bool RSSystemProperties::GetRenderParallelEnabled()
 {
     return false;

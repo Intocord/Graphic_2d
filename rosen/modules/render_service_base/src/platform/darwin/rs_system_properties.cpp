@@ -490,6 +490,11 @@ bool RSSystemProperties::GetWideColorSpaceEnabled()
     return true;
 }
 
+bool RSSystemProperties::GetUifirstOcclusionEnabled()
+{
+    return false;
+}
+
 bool RSSystemProperties::GetSecurityPermissionCheckEnabled()
 {
     return false;
