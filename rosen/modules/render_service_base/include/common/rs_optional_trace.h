@@ -57,9 +57,9 @@ static inline int g_debugLevel = OHOS::Rosen::RSSystemProperties::GetDebugTraceL
         }                                                                   \
     } while (0)
 
-#define RS_OPTIONAL_TRACE_NAME_FMT_TAG(isTagEnable, fmt, ...)               \
+#define RS_OPTIONAL_TRACE_NAME_FMT_TAG(tagEnable, fmt, ...)                 \
     do {                                                                    \
-        if (isTagEnable) {                                                  \
+        if (tagEnable) {                                                    \
             HITRACE_METER_FMT(HITRACE_TAG_GRAPHIC_AGP, fmt, ##__VA_ARGS__); \
         }                                                                   \
     } while (0)
