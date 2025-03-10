@@ -1,17 +1,17 @@
 /*
-* Copyright (c) 2025 Huawei Device Co., Ltd.
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-*     http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ * Copyright (c) 2025 Huawei Device Co., Ltd.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 #include "platform/ohos/rs_modifiers_draw.h"
 
@@ -79,7 +79,7 @@ std::shared_ptr<Drawing::Surface> RSModifiersDraw::CreateSurfaceFromGpuContext(
         return nullptr;
     }
 
-    Drawing::BackendTexture backendTextureTmp = NativeBufferUtils::MakeBackendTextureFromNativeBufferClient(
+    Drawing::BackendTexture backendTextureTmp = NativeBufferUtils::MakeBackendTextureFromNativeBuffer(
         nativeWindowBufferTmp, surfaceBufferTmp->GetWidth(), surfaceBufferTmp->GetHeight());
     if (!backendTextureTmp.IsValid()) {
         DestroyNativeWindowBuffer(nativeWindowBufferTmp);
@@ -96,7 +96,7 @@ std::shared_ptr<Drawing::Surface> RSModifiersDraw::CreateSurfaceFromGpuContext(
         RS_LOGE("%{public}s Construct VulkanCleanupHelper fail.", __func__);
         return nullptr;
     }
-    auto gpuContext = RsVulkanContextClient::GetSingleton().CreateDrawingContext();
+    auto gpuContext = RsVulkanContextClient::GetSingleton().GetOrCreateDrawingContext();
     if (!gpuContext) {
         RS_LOGE("%{public}s CreateDrawingContext fail.", __func__);
         delete cleanUpHelper;
@@ -110,12 +110,12 @@ std::shared_ptr<Drawing::Surface> RSModifiersDraw::CreateSurfaceFromGpuContext(
         Drawing::ColorType::COLORTYPE_RGBA_8888, Drawing::ColorSpace::CreateSRGB(),
         NativeBufferUtils::DeleteVkImage, cleanUpHelper);
     if (!drawingSurface) {
-        // delete cleanUpHelper is not required because the MakeFromBackendTexture function handles it 
+        // delete cleanUpHelper is not required because the MakeFromBackendTexture function handles it
         RS_LOGE("%{public}s MakeFromBackendTexture fail.", __func__);
     }
     DestroyNativeWindowBuffer(nativeWindowBufferTmp);
-    return drawingSurface;  
-}   
+    return drawingSurface;
+}
 
 std::shared_ptr<Drawing::Surface> RSModifiersDraw::CreateSurfaceFromCpuContext(
     const std::unique_ptr<Media::PixelMap>& pixelMap)
@@ -165,7 +165,7 @@ std::unique_ptr<Media::PixelMap> RSModifiersDraw::CreatePixelMap(int32_t width, 
     return Media::PixelMap::Create(options);
 }
 
-RSModifiersDraw::SurfaceAndPixelMap RSModifiersDraw::GetSurfaceEntryByNodeId(NodeId nodeId)
+RSModifiersDraw::SurfaceEntry RSModifiersDraw::GetSurfaceEntryByNodeId(NodeId nodeId)
 {
     std::lock_guard<std::mutex> lock(surfaceEntryMutex_);
     auto it = surfaceEntryMap_.find(nodeId);
@@ -201,7 +201,7 @@ bool RSModifiersDraw::Playback(const std::shared_ptr<Drawing::Surface>& surface,
         canvas->SetMatrix(matrix);
     }
     canvas->Flush();
-    return canvas->isRenderWithForegroundColor();
+    return canvas->IsRenderWithForegroundColor();
 }
 
 void RSModifiersDraw::AddPixelMapDrawOp(const std::shared_ptr<Drawing::DrawCmdList>& cmdList,
@@ -220,7 +220,7 @@ void RSModifiersDraw::AddPixelMapDrawOp(const std::shared_ptr<Drawing::DrawCmdLi
     } else {
         cmdList->AddDrawOp<Drawing::DrawPixelMapWithParmOpItem::ConstructorHandle>(objectHandle, sampling, paintHandle);
     }
-    cmdList->SetHybridRenderType(Drawing::DrawCmdList::HybridRenderType::NONE);  
+    cmdList->SetHybridRenderType(Drawing::DrawCmdList::HybridRenderType::NONE);
 }
 
 void RSModifiersDraw::InvalidateSurfaceCache(const std::shared_ptr<Media::PixelMap>& pixelMap)
@@ -363,7 +363,7 @@ std::unique_ptr<RSTransactionData>& RSModifiersDraw::ConvertTransaction(
     RsFrameReport::GetInstance().ModifierReportSchedEvent(FrameSchedEvent::RS_MODIFIER_INFO, {});
     std::unique_ptr<ffrt::queue> queue = std::make_unique<ffrt::queue>(ffrt::queue_concurrent, "ModifiersDraw",
         ffrt::queue_attr().qos(ffrt::qos_user_interactive).max_concurrency(DEFAULT_MODIFIERS_DRAW_THREAD_LOOP_NUM));
-    std::vector<ffrt::task_handles> handles;
+    std::vector<ffrt::task_handle> handles;
     for (auto& [nodeId, followType, command] : transactionData->GetPayload()) {
         auto drawCmdList = command == nullptr ? nullptr : command->GetDrawCmdList();
         if (drawCmdList == nullptr) {
@@ -384,7 +384,7 @@ std::unique_ptr<RSTransactionData>& RSModifiersDraw::ConvertTransaction(
             case Drawing::DrawCmdList::HybridRenderType::SVG:
             case Drawing::DrawCmdList::HybridRenderType::HMSYMBOL:
                 if (RSSystemProperties::GetHybridRenderParallelConvertEnabled()) {
-                    handles.emplace_back(queue->submit_h([cmdlist = std::move(drawCmdList)]() {
+                    handles.emplace_back(queue->submit_h([cmdList = std::move(drawCmdList)]() {
                         ConvertCmdList(cmdList);
                     }));
                 } else {
@@ -424,7 +424,7 @@ std::unique_ptr<Media::PixelMap> RSModifiersDraw::GetPixelMapByNodeId(NodeId nod
 }
 
 void RSModifiersDraw::RemoveSurfaceByNodeId(NodeId nodeId, bool postTask)
-{  
+{
     if (postTask) {
         RSModifiersDrawThread::Instance().PostTask([nodeId]() { RemoveSurfaceByNodeId(nodeId, false); });
         return;
@@ -458,11 +458,15 @@ bool RSModifiersDraw::ResetSurfaceByNodeId(int32_t width, int32_t height, NodeId
         RS_LOGE("%{public}s Create pixelMap fail, nodeId: %{public}" PRId64, __func__, nodeId);
         return false;
     }
+    pixelMap->SetDisplayOnly(true);
     auto surface = CreateSurface(pixelMap, width, height);
     if (surface == nullptr) {
         RS_LOGE("%{public}s Create surface fail, nodeId: %{public}" PRId64, __func__, nodeId);
         return false;
     }
+    SurfaceEntry surfaceEntry {
+        .surface = surface, .pixelMap = std::move(pixelMap), .lastWidth = width, .lastHeight = height
+    };
     std::lock_guard<std::mutex> lock(surfaceEntryMutex_);
     surfaceEntryMap_.emplace(nodeId, surfaceEntry);
     return true;
