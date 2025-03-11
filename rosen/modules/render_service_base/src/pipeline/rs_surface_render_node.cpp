@@ -175,7 +175,8 @@ void RSSurfaceRenderNode::UpdateSrcRect(const Drawing::Canvas& canvas, const Dra
             (hasRotation ? (width + 1 < static_cast<int>(properties.GetBoundsWidth())) :
             (height + 1 < static_cast<int>(properties.GetBoundsHeight())));
 #ifndef ROSEN_CROSS_PLATFORM
-        RS_OPTIONAL_TRACE_NAME_FMT("UpdateSrcRect hwcDisableBySrc:%d localClip:[%.2f, %.2f, %.2f, %.2f]" \
+        RS_OPTIONAL_TRACE_NAME_FMT_TAG(IsTagEnabled(HITRACE_TAG_GRAPHIC_AGP), 
+            "UpdateSrcRect hwcDisableBySrc:%d localClip:[%.2f, %.2f, %.2f, %.2f]" \
             " bounds:[%.2f, %.2f] hasRotation:%d name:%s id:%llu",
             isHardwareForcedDisabledBySrcRect_,
             localClipRect.GetLeft(), localClipRect.GetTop(), localClipRect.GetWidth(), localClipRect.GetHeight(),
