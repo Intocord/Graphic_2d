@@ -28,6 +28,7 @@ namespace {
 const int SMALL2MEDIUM_RECV = 0;
 const int SMALL2MEDIUM_SEND = 1;
 const int SMALL2SMALL = 2;
+const int KEYMOUSE = 3;
 
 } // namespace
  
@@ -51,25 +52,7 @@ std::shared_ptr<Drawing::Image> GEWaterRippleFilter::ProcessImage(Drawing::Canva
     auto imageInfo = image->GetImageInfo();
     float height = imageInfo.GetHeight();
     float width = imageInfo.GetWidth();
-    std::shared_ptr<Drawing::RuntimeEffect> waterRipple;
-    switch (rippleMode_) {
-        case SMALL2MEDIUM_RECV: {
-            waterRipple = GetWaterRippleEffectSM(SMALL2MEDIUM_RECV);
-            break;
-        }
-        case SMALL2MEDIUM_SEND: {
-            waterRipple = GetWaterRippleEffectSM(SMALL2MEDIUM_SEND);
-            break;
-        }
-        case SMALL2SMALL: {
-            waterRipple = GetWaterRippleEffectSS();
-            break;
-        }
-        default: {
-            LOGE("GEWaterRippleFilter::ProcessImage: Not support current ripple mode");
-            return nullptr;
-        }
-    }
+    auto waterRipple = GetWaterRippleEffect();
     if (waterRipple == nullptr) {
         LOGE("GEWaterRippleFilter::ProcessImage g_waterRippleEffect init failed");
         return nullptr;
@@ -92,6 +75,33 @@ std::shared_ptr<Drawing::Image> GEWaterRippleFilter::ProcessImage(Drawing::Canva
     return invertedImage;
 }
 
+std::shared_ptr<Drawing::RuntimeEffect> GEWaterRippleFilter::GetWaterRippleEffect()
+{
+    switch (rippleMode_) {
+        case SMALL2MEDIUM_RECV: {
+            return GetWaterRippleEffectSM(SMALL2MEDIUM_RECV);
+            break;
+        }
+        case SMALL2MEDIUM_SEND: {
+            return GetWaterRippleEffectSM(SMALL2MEDIUM_SEND);
+            break;
+        }
+        case SMALL2SMALL: {
+            return GetWaterRippleEffectSS();
+            break;
+        }
+        case KEYMOUSE: {
+            return GetWaterRippleEffectKM();
+            break;
+        }
+        default: {
+            LOGE("GEWaterRippleFilter::ProcessImage: Not support current ripple mode");
+            return nullptr;
+            break;
+        }
+    }
+}
+
 std::shared_ptr<Drawing::RuntimeEffect> GEWaterRippleFilter::GetWaterRippleEffectSM(const int rippleMode)
 {
     static std::shared_ptr<Drawing::RuntimeEffect> g_waterRippleEffectSM = nullptr;
@@ -110,6 +120,15 @@ std::shared_ptr<Drawing::RuntimeEffect> GEWaterRippleFilter::GetWaterRippleEffec
         g_waterRippleEffectSS = Drawing::RuntimeEffect::CreateForShader(shaderStringSSmutual);
     }
     return g_waterRippleEffectSS;
+}
+
+std::shared_ptr<Drawing::RuntimeEffect> GEWaterRippleFilter::GetWaterRippleEffectKM()
+{
+    static std::shared_ptr<Drawing::RuntimeEffect> g_waterRippleEffectKM = nullptr;
+    if (g_waterRippleEffectKM == nullptr) {
+        g_waterRippleEffectKM = Drawing::RuntimeEffect::CreateForShader(shaderStringSSmutual);
+    }
+    return g_waterRippleEffectKM;
 }
 
 } // namespace Rosen
