@@ -1578,7 +1578,8 @@ bool RSUniRenderUtil::IsHwcEnabledByGravity(RSSurfaceRenderNode& node, const Gra
     // When renderfit mode is not Gravity::RESIZE or Gravity::TOP_LEFT,
     // we currently disable hardware composer.
     if (frameGravity != Gravity::RESIZE && frameGravity != Gravity::TOP_LEFT) {
-        RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 "disabled by frameGravity[%d]",
+        RS_OPTIONAL_TRACE_NAME_FMT_TAG(IsTagEnabled(HITRACE_TAG_GRAPHIC_AGP),
+            "hwc debug: name:%s id:%" PRIu64 "disabled by frameGravity[%d]",
             node.GetName().c_str(), node.GetId(), static_cast<int>(frameGravity));
         node.SetHardwareForcedDisabledState(true);
         return false;
@@ -1816,7 +1817,8 @@ bool RSUniRenderUtil::IsHwcEnabledByScalingMode(RSSurfaceRenderNode& node, const
 {
     // We temporarily disabled HWC when scalingMode is freeze or no_scale_crop
     if (scalingMode == ScalingMode::SCALING_MODE_FREEZE || scalingMode == ScalingMode::SCALING_MODE_NO_SCALE_CROP) {
-        RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 "disabled by scalingMode[%d]",
+        RS_OPTIONAL_TRACE_NAME_FMT_TAG(IsTagEnabled(HITRACE_TAG_GRAPHIC_AGP),
+            "hwc debug: name:%s id:%" PRIu64 "disabled by scalingMode[%d]",
             node.GetName().c_str(), node.GetId(), static_cast<int>(scalingMode));
         node.SetHardwareForcedDisabledState(true);
         return false;
@@ -2284,7 +2286,8 @@ void RSUniRenderUtil::UpdateHwcNodeProperty(std::shared_ptr<RSSurfaceRenderNode>
             hwcNode->SetAbsRotation(hwcNode->GetAbsRotation() + parent->GetRenderProperties().GetRotation());
         });
     if (isNodeRenderByDrawingCache) {
-        RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by drawing cache",
+        RS_OPTIONAL_TRACE_NAME_FMT_TAG(IsTagEnabled(HITRACE_TAG_GRAPHIC_AGP),
+            "hwc debug: name:%s id:%" PRIu64 " disabled by drawing cache",
             hwcNode->GetName().c_str(), hwcNode->GetId());
         hwcNode->SetHardwareForcedDisabledState(isNodeRenderByDrawingCache);
     }
