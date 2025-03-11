@@ -1054,22 +1054,24 @@ int32_t RSRenderServiceConnection::SetVirtualScreenResolution(ScreenId id, uint3
     }
 }
 
-void RSRenderServiceConnection::MarkPowerOffNeedProcessOneFrame()
+ErrCode RSRenderServiceConnection::MarkPowerOffNeedProcessOneFrame()
 {
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
-    if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
-#ifdef RS_ENABLE_GPU
-        renderThread_.PostTask(
-            [weakThis = wptr<RSRenderServiceConnection>(this)]() {
-                sptr<RSRenderServiceConnection> connection = weakThis.promote();
-                if (connection == nullptr || connection->screenManager_ == nullptr) {
-                    return;
-                }
-                connection->screenManager_->MarkPowerOffNeedProcessOneFrame();
-            }
-        );
-#endif
+    if (renderType != UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
+        return ERR_INVALID_VALUE;
     }
+#ifdef RS_ENABLE_GPU
+    renderThread_.PostTask(
+        [weakThis = wptr<RSRenderServiceConnection>(this)]() {
+            sptr<RSRenderServiceConnection> connection = weakThis.promote();
+            if (connection == nullptr || connection->screenManager_ == nullptr) {
+                return;
+            }
+            connection->screenManager_->MarkPowerOffNeedProcessOneFrame();
+        }
+    );
+#endif
+    return ERR_OK;
 }
 
 ErrCode RSRenderServiceConnection::RepaintEverything()
@@ -1107,22 +1109,24 @@ void RSRenderServiceConnection::ForceRefreshOneFrameWithNextVSync()
     mainThread_->PostTask(task);
 }
 
-void RSRenderServiceConnection::DisablePowerOffRenderControl(ScreenId id)
+ErrCode RSRenderServiceConnection::DisablePowerOffRenderControl(ScreenId id)
 {
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
-    if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
-#ifdef RS_ENABLE_GPU
-        renderThread_.PostTask(
-            [weakThis = wptr<RSRenderServiceConnection>(this), id]() {
-                sptr<RSRenderServiceConnection> connection = weakThis.promote();
-                if (connection == nullptr || connection->screenManager_ == nullptr) {
-                    return;
-                }
-                connection->screenManager_->DisablePowerOffRenderControl(id);
-            }
-        );
-#endif
+    if (renderType != UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
+        return ERR_INVALID_VALUE;
     }
+#ifdef RS_ENABLE_GPU
+    renderThread_.PostTask(
+        [weakThis = wptr<RSRenderServiceConnection>(this), id]() {
+            sptr<RSRenderServiceConnection> connection = weakThis.promote();
+            if (connection == nullptr || connection->screenManager_ == nullptr) {
+                return;
+            }
+            connection->screenManager_->DisablePowerOffRenderControl(id);
+        }
+    );
+#endif
+    return ERR_OK;
 }
 
 void RSRenderServiceConnection::SetScreenPowerStatus(ScreenId id, ScreenPowerStatus status)
@@ -2688,19 +2692,22 @@ void RSRenderServiceConnection::DropFrameByPid(const std::vector<int32_t> pidLis
     );
 }
 
-int32_t RSRenderServiceConnection::RegisterUIExtensionCallback(uint64_t userId, sptr<RSIUIExtensionCallback> callback,
-    bool unobscured)
+ErrCode RSRenderServiceConnection::RegisterUIExtensionCallback(uint64_t userId, sptr<RSIUIExtensionCallback> callback,
+    int32_t& statusCode, bool unobscured)
 {
     std::lock_guard<std::mutex> lock(mutex_);
     if (!mainThread_) {
-        return StatusCode::INVALID_ARGUMENTS;
+        statusCode = StatusCode::INVALID_ARGUMENTS;
+        return ERR_INVALID_VALUE;
     }
     if (!callback) {
         RS_LOGE("RSRenderServiceConnection::RegisterUIExtensionCallback register null callback, failed.");
-        return StatusCode::INVALID_ARGUMENTS;
+        statusCode = StatusCode::INVALID_ARGUMENTS;
+        return ERR_INVALID_VALUE;
     }
     mainThread_->RegisterUIExtensionCallback(remotePid_, userId, callback, unobscured);
-    return StatusCode::SUCCESS;
+    statusCode = StatusCode::SUCCESS;
+    return ERR_OK;
 }
 
 bool RSRenderServiceConnection::SetVirtualScreenStatus(ScreenId id, VirtualScreenStatus screenStatus)

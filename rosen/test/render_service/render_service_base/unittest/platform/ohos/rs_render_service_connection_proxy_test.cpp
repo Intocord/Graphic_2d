@@ -1092,8 +1092,11 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, RegisterUIExtensionCallback, TestSi
     auto remoteObject = samgr->GetSystemAbility(RENDER_SERVICE);
     sptr<RSIUIExtensionCallback> callback = iface_cast<RSIUIExtensionCallback>(remoteObject);
     uint64_t userId = 0;
-    ASSERT_EQ(proxy->RegisterUIExtensionCallback(userId, nullptr), INVALID_ARGUMENTS);
-    ASSERT_EQ(proxy->RegisterUIExtensionCallback(userId, callback), RS_CONNECTION_ERROR);
+    int32_t statusCode = 0;
+    proxy->RegisterUIExtensionCallback(userId, nullptr, statusCode);
+    ASSERT_EQ(statusCode, INVALID_ARGUMENTS);
+    proxy->RegisterUIExtensionCallback(userId, callback, statusCode);
+    ASSERT_EQ(statusCode, RS_CONNECTION_ERROR);
 }
 
 /**

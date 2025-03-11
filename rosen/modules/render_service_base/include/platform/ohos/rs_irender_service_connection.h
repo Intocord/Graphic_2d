@@ -163,13 +163,13 @@ public:
 
     virtual int32_t SetVirtualScreenResolution(ScreenId id, uint32_t width, uint32_t height) = 0;
 
-    virtual void MarkPowerOffNeedProcessOneFrame() = 0;
+    virtual ErrCode MarkPowerOffNeedProcessOneFrame() = 0;
 
     virtual ErrCode RepaintEverything() = 0;
 
     virtual void ForceRefreshOneFrameWithNextVSync() = 0;
 
-    virtual void DisablePowerOffRenderControl(ScreenId id) = 0;
+    virtual ErrCode DisablePowerOffRenderControl(ScreenId id) = 0;
 
     virtual void SetScreenPowerStatus(ScreenId id, ScreenPowerStatus status) = 0;
 
@@ -350,8 +350,8 @@ public:
 
     virtual ErrCode SetVmaCacheStatus(bool flag) = 0;
 
-    virtual int32_t RegisterUIExtensionCallback(uint64_t userId, sptr<RSIUIExtensionCallback> callback,
-        bool unobscured = false) = 0;
+    virtual ErrCode RegisterUIExtensionCallback(uint64_t userId, sptr<RSIUIExtensionCallback> callback,
+        int32_t& statusCode, bool unobscured = false) = 0;
 
     virtual bool SetAncoForceDoDirect(bool direct) = 0;
 

@@ -161,13 +161,13 @@ private:
 
     int32_t SetVirtualScreenResolution(ScreenId id, uint32_t width, uint32_t height) override;
 
-    void MarkPowerOffNeedProcessOneFrame() override;
+    ErrCode MarkPowerOffNeedProcessOneFrame() override;
 
     ErrCode RepaintEverything() override;
 
     void ForceRefreshOneFrameWithNextVSync() override;
 
-    void DisablePowerOffRenderControl(ScreenId id) override;
+    ErrCode DisablePowerOffRenderControl(ScreenId id) override;
 
     void SetScreenPowerStatus(ScreenId id, ScreenPowerStatus status) override;
 
@@ -340,8 +340,8 @@ private:
 
     ErrCode SetVmaCacheStatus(bool flag) override;
 
-    int32_t RegisterUIExtensionCallback(uint64_t userId, sptr<RSIUIExtensionCallback> callback,
-        bool unobscured = false) override;
+    ErrCode RegisterUIExtensionCallback(uint64_t userId, sptr<RSIUIExtensionCallback> callback,
+        int32_t& statusCode, bool unobscured = false) override;
 
 #ifdef TP_FEATURE_ENABLE
     void SetTpFeatureConfig(int32_t feature, const char* config, TpFeatureConfigType tpFeatureConfigType) override;
