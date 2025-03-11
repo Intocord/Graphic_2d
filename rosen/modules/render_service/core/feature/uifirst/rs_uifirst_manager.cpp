@@ -100,7 +100,6 @@ bool RSUifirstManager::SetUifirstNodeEnableParam(RSSurfaceRenderNode& node, Mult
     return ret;
 }
 
-// unref in sub when cache done
 void RSUifirstManager::AddProcessDoneNode(NodeId id)
 {
     // mutex
