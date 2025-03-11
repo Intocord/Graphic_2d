@@ -48,7 +48,7 @@ namespace {
 
 RSUifirstManager& RSUifirstManager::Instance()
 {
-    static RSUifirstManager instance; // store in mainthread instance ?
+    static RSUifirstManager instance;
     return instance;
 }
 
@@ -119,7 +119,6 @@ void RSUifirstManager::ResetUifirstNode(std::shared_ptr<RSSurfaceRenderNode>& no
     }
     nodePtr->SetUifirstUseStarting(false);
     if (SetUifirstNodeEnableParam(*nodePtr, MultiThreadCacheType::NONE)) {
-        // enable ->disable
         SetNodeNeedForceUpdateFlag(true);
         pendingForceUpdateNode_.push_back(nodePtr->GetId());
     }
