@@ -166,12 +166,12 @@ void RSSurfaceRenderNode::UpdateSrcRect(const Drawing::Canvas& canvas, const Dra
             (hasRotation ? (width + 1 < static_cast<int>(properties.GetBoundsWidth())) :
             (height + 1 < static_cast<int>(properties.GetBoundsHeight())));
 #ifndef ROSEN_CROSS_PLATFORM
-        RS_OPTIONAL_TRACE_NAME_FMT("UpdateSrcRect hwcDisableBySrc:%d localClip:[%.2f, %.2f, %.2f, %.2f]" \
+        RS_OPTIONAL_TRACE_NAME_FMT_TAG(IsTagEnabled(HITRACE_TAG_GRAPHIC_AGP),
+            "UpdateSrcRect hwcDisableBySrc:%d localClip:[%.2f, %.2f, %.2f, %.2f]" \
             " bounds:[%.2f, %.2f] hasRotation:%d name:%s id:%llu",
             isHardwareForcedDisabledBySrcRect_,
             localClipRect.GetLeft(), localClipRect.GetTop(), localClipRect.GetWidth(), localClipRect.GetHeight(),
-            properties.GetBoundsWidth(), properties.GetBoundsHeight(), hasRotation,
-            GetName().c_str(), GetId());
+            properties.GetBoundsWidth(), properties.GetBoundsHeight(), hasRotation, GetName().c_str(), GetId());
 #endif
     }
 }
@@ -211,8 +211,11 @@ void RSSurfaceRenderNode::UpdateInfoForClonedNode(NodeId nodeId)
     if (isClonedNode && IsMainWindowType()) {
         SetNeedCacheSurface(true);
         SetHwcChildrenDisabledState();
-        RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " children disabled by isCloneNode",
+#ifndef ROSEN_CROSS_PLATFORM
+        RS_OPTIONAL_TRACE_NAME_FMT_TAG(IsTagEnabled(HITRACE_TAG_GRAPHIC_AGP),
+            "hwc debug: name:%s id:%" PRIu64 " children disabled by isCloneNode",
             GetName().c_str(), GetId());
+#endif
     }
     SetIsCloned(isClonedNode);
 }
@@ -1694,7 +1697,8 @@ void RSSurfaceRenderNode::UpdateHwcNodeLayerInfo(GraphicTransformType transform,
         layer.boundRect.w, layer.boundRect.h,
         buffer ? buffer->GetSurfaceBufferWidth() : 0, buffer ? buffer->GetSurfaceBufferHeight() : 0,
         transform, layer.zOrder, !IsHardwareForcedDisabled(), isLastFrameHwcEnabled_);
-    RS_OPTIONAL_TRACE_NAME_FMT("hwc debug:UpdateHwcNodeLayerInfo: name:%s id:%lu, bufferFormat:%d,"
+    RS_OPTIONAL_TRACE_NAME_FMT_TAG(IsTagEnabled(HITRACE_TAG_GRAPHIC_AGP),
+        "hwc debug:UpdateHwcNodeLayerInfo: name:%s id:%lu, bufferFormat:%d,"
         " src:%s, dst:%s, bounds:[%d, %d], buffer:[%d, %d], transform:%d, zOrder:%d, cur:%d, last:%d",
         GetName().c_str(), GetId(), buffer ? buffer->GetFormat() : -1,
         srcRect_.ToString().c_str(),
@@ -2506,14 +2510,20 @@ void RSSurfaceRenderNode::SetHwcChildrenDisabledState()
         if (hwcNodes.empty()) {
             return;
         }
+#ifndef ROSEN_CROSS_PLATFORM
+        bool isTagEnabled = IsTagEnabled(HITRACE_TAG_GRAPHIC_AGP);
+#endif
         for (auto hwcNode : hwcNodes) {
             auto hwcNodePtr = hwcNode.lock();
             if (!hwcNodePtr || hwcNodePtr->IsHardwareForcedDisabled()) {
                 continue;
             }
             hwcNodePtr->SetHardwareForcedDisabledState(true);
-            RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by parent",
+#ifndef ROSEN_CROSS_PLATFORM
+            RS_OPTIONAL_TRACE_NAME_FMT_TAG(isTagEnabled,
+                "hwc debug: name:%s id:%" PRIu64 " disabled by parent",
                 GetName().c_str(), GetId());
+#endif
         }
     } else if (IsLeashWindow()) {
         for (auto& child : *GetChildren()) {
