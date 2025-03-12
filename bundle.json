@@ -116,7 +116,8 @@
           "graphic_2d_ext"
         ],
         "third_party": [
-          "skia"
+          "skia",
+		  "vk-gl-cts"
         ]
       },
       "build": {
