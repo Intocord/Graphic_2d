@@ -118,16 +118,16 @@ HWTEST_F(RSModifiersDrawTest, CreateSurfaceFromCpuContextTest001, TestSize.Level
 }
 
 /**
-* @tc.name: CreateSurfaceFromCpuContextTest002
-* @tc.desc: test results of CreateSurfaceFromCpuContext
-* @tc.type:FUNC
-* @tc.require:
-*/
+ * @tc.name: CreateSurfaceFromCpuContextTest002
+ * @tc.desc: test results of CreateSurfaceFromCpuContext
+ * @tc.type:FUNC
+ * @tc.require:
+ */
 HWTEST_F(RSModifiersDrawTest, CreateSurfaceFromCpuContextTest002, TestSize.Level1)
 {
-auto pixelMap = std::make_unique<Media::PixelMap>();
-auto result = RSModifiersDraw::CreateSurfaceFromCpuContext(pixelMap);
-ASSERT_EQ(result, nullptr);
+    auto pixelMap = std::make_unique<Media::PixelMap>();
+    auto result = RSModifiersDraw::CreateSurfaceFromCpuContext(pixelMap);
+    ASSERT_EQ(result, nullptr);
 }
 
 /**
@@ -194,7 +194,7 @@ HWTEST_F(RSModifiersDrawTest, AddPixelMapDrawOpTest, TestSize.Level1)
     auto pixelMap = std::make_shared<Media::PixelMap>();
     int32_t width = 100;
     int32_t height = 100;
-    RSModifiersDraw::AddPixelMapDrawOp(cmdList, pixelMap, width, height);
+    RSModifiersDraw::AddPixelMapDrawOp(cmdList, pixelMap, width, height, false);
     ASSERT_NE(cmdList, nullptr);
 }
 
@@ -409,7 +409,7 @@ HWTEST_F(RSModifiersDrawTest, GetPixelMapByNodeIdTest001, TestSize.Level1)
     auto result = RSModifiersDraw::GetPixelMapByNodeId(nodeId);
     ASSERT_NE(result, nullptr);
     RSModifiersDraw::RemoveSurfaceByNodeId(nodeId, false);
-    auto result = RSModifiersDraw::GetPixelMapByNodeId(nodeId);
+    result = RSModifiersDraw::GetPixelMapByNodeId(nodeId);
     ASSERT_EQ(result, nullptr);
 }
 
