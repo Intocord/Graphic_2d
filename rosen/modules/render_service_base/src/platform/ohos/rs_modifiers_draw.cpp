@@ -301,26 +301,6 @@ void RSModifiersDraw::ConvertCmdListForCanvas(const std::shared_ptr<Drawing::Dra
 
 void RSModifiersDraw::ConvertCmdList(const std::shared_ptr<Drawing::DrawCmdList>& cmdList)
 {
-    auto width = cmdList->GetWidth();
-    auto height = cmdList->GetHeight();
-    auto opPixelMap = CreatePixelMap(width, height);
-    if (opPixelMap == nullptr) {
-        RS_LOGE("%{public}s Create pixelMap fail, Ops: %{public}s", __func__, cmdList->GetOpsWithDesc().c_str());
-        return;
-    }
-    opPixelMap->SetDisplayOnly(true);
-    auto surface = CreateSurface(opPixelMap, width, height);
-    if (surface == nullptr) {
-        RS_LOGE("%{public}s Create surface fail, Ops: %{public}s", __func__, cmdList->GetOpsWithDesc().c_str());
-        return;
-    }
-    if (surface->GetCanvas() == nullptr) {
-        RS_LOGE("%{public}s null canvas", __func__);
-        return;
-    }
-    auto isRenderWithForegroundColor = Playback(surface, cmdList, false);
-    cmdList->ClearOp();
-    AddPixelMapDrawOp(cmdList, std::move(opPixelMap), width, height, isRenderWithForegroundColor);
 }
 
 bool RSModifiersDraw::TargetCommad(
