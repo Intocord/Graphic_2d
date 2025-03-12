@@ -1,37 +1,13 @@
-/**
- * @tc.name: ProcessPendingRefreshRate
- * @tc.desc: Verify the result of ProcessPendingRefreshRate function
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(HgmFrameRateMgrTest, ProcessPendingRefreshRate, Function | SmallTest | Level1)
-{
-    HgmFrameRateManager frameRateMgr;
-    std::vector<std::weak_ptr<RSRenderNode>> uiFwkDirtyNodes;
-    bool disableSafeVote = true;
-    frameRateMgr.multiAppStrategy_.SetDisableSafeVoteValue(disableSafeVote);
+    TAG_LOGD(AceLogTag::ACE_DISPLAY_SYNC, "Id[%{public}" PRIu64 "] Type[%{public}d] FrameRateRange[%{public}d, "
+        "%{public}d, %{public}d], DrawFPS[%{public}d] VSyncRate[%{public}d] Rate[%{public}d] noSkip[%{public}d]",
+        GetId(), static_cast<int32_t>(uiObjectType_), data_->rateRange_->min_, data_->rateRange_->max_,
 
-    frameRateMgr.UpdateUIFrameworkDirtyNodes(uiFwkDirtyNodes, 0);
-    FrameRateLinkerMap appFrameRateLinkers;
-    const std::map<uint64_t, int> vRatesMap;
-    frameRateMgr.UniProcessDataForLtpo(currTime, frameRateMgr.rsFrameRateLinker_,
-        appFrameRateLinkers, vRatesMap);
-    auto& hgmCore = HgmCore::Instance();
-    hgmCore.ltpoEnabled_ = false;
-    FrameRateLinkerId id;
-    frameRateMgr.rsFrameRateLinker_  = std::make_shared<RSRenderFrameRateLinker>(id);
-    frameRateMgr.UpdateSoftVSync(true);
-    int64_t vsyncid = 0;
-    uint32_t rsRate = 0;
-    bool isUiDvsyncOn = false;
-    frameRateMgr.pendingRefreshRate_ = nullptr;
-    frameRateMgr.ProcessPendingRefreshRate(currTime, vsyncid, rsRate, isUiDvsyncOn);
-    frameRateMgr.lastPendingConstraintRelativeTime_ = currTime;
-    frameRateMgr.ProcessPendingRefreshRate(currTime, vsyncid, rsRate, isUiDvsyncOn);
-    ASSERT_EQ(HgmCore::Instance().pendingConstraintRelativeTime_,
-        frameRateMgr.lastPendingConstraintRelativeTime_);
-    frameRateMgr.HandleThermalFrameRate(true);
-}
+
+            TAG_LOGD(AceLogTag::ACE_DISPLAY_SYNC, "UIDisplaySyncMapSize:%{public}d Id:%{public}d"
+                " FrameRateRange: {%{public}d, %{public}d, %{public}d}",
+
+
+
 /*
  * Copyright (c) 2024 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
