@@ -1789,6 +1789,7 @@ bool HgmFrameRateManager::UpdateUIFrameworkDirtyNodes(
         }
         for (const auto& [uiFwkDirtyNodeName, pid] : uiFrameworkDirtyNodeName) {
             if (multiAppStrategy_.CheckPidValid(pid, true)) {
+                multiAppStrategy_.RecordUIFwkDirtyNodeName(pid, uiFwkDirtyNodeName);
                 idleDetector_.UpdateSurfaceTime(uiFwkDirtyNodeName, timestamp, pid, UIFWKType::FROM_UNKNOWN);
             }
         }

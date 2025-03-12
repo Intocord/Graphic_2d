@@ -121,6 +121,7 @@
       *HgmIdleDetector::UpdateSurfaceState*;
 
       *HgmMultiAppStrategy::AnalyzePkgParam*;
+      *HgmMultiAppStrategy::BuildHiviewDFXSendNodeNames*;
       *HgmMultiAppStrategy::CalcVote*;
       *HgmMultiAppStrategy::CheckPackageInConfigList*;
       *HgmMultiAppStrategy::GetAppStrategyConfig*;
@@ -132,6 +133,7 @@
       *HgmMultiAppStrategy::HandleTouchInfo*;
       *HgmMultiAppStrategy::HgmMultiAppStrategy*;
       *HgmMultiAppStrategy::OnStrategyChange*;
+      *HgmMultiAppStrategy::RecordUIFwkDirtyNodeName*;
       *HgmMultiAppStrategy::SetAppStrategyConfig*;
       *HgmMultiAppStrategy::UpdateAppStrategyConfigCache*;
 

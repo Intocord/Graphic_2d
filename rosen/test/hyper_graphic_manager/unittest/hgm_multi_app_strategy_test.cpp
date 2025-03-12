@@ -45,6 +45,11 @@ namespace {
     const std::string strategyName1 = "115";
     const std::string pkgName1 = "com.app15";
     constexpr int32_t appType1 = 20015;
+    struct NodeInfo {
+        pid_t pid;
+        std::string nodeName;
+        std::string result;
+    };
 }
 
 struct PkgParam {
@@ -634,6 +639,49 @@ HWTEST_F(HgmMultiAppStrategyTest, CheckPackageInConfigList, Function | SmallTest
     std::vector<std::string> pkgs = {"com.app10", "com.app15"};
     multiAppStrategy_->CheckPackageInConfigList(pkgs);
     ASSERT_EQ(pkgs[0], "com.app10");
+}
+
+/**
+ * @tc.name: RecordUIFwkDirtyNodeName
+ * @tc.desc: Verify the result of RecordUIFwkDirtyNodeName
+ * @tc.type: FUNC
+ * @tc.require: IAHFXD
+ */
+HWTEST_F(HgmMultiAppStrategyTest, RecordUIFwkDirtyNodeName, Function | SmallTest | Level1)
+{
+    std::string str = "";
+    std::vector<std::string> pkgs = {"com.app10", "com.app15", "com.app20", "com.app25",
+        "com.app30", "com.app35", "com.app40", "com.app45"};
+    std::vector<NodeInfo> tests = {
+        {0, "nodeName", ""}, // 0 -> pkgs[0]
+        {0, "nodeName1", ""},
+        {0, "nodeName2", ""},
+        {0, "nodeName3", ""},
+        {0, "nodeName4", ""},
+        {0, "nodeName5", ""},
+        {0, "nodeName6", ""},
+        {0, "nodeName7", "com.app10:nodeName7,nodeName6,nodeName3,nodeName2,nodeName4,nodeName1,nodeName5,nodeName;"},
+        {0, "nodeName", ""},
+        {1, "nodeName", ""}, // 1 -> pkgs[1]
+        {2, "nodeName", ""}, // 2 -> pkgs[2]
+        {3, "nodeName", ""}, // 3 -> pkgs[3]
+        {4, "nodeName", ""}, // 4 -> pkgs[4]
+        {5, "nodeName", ""}, // 5 -> pkgs[5]
+        {6, "nodeName", ""}, // 6 -> pkgs[6]
+        {7, "nodeName", "com.app45:nodeName;com.app40:nodeName;com.app35:nodeName;com.app10:nodeName;"
+            "com.app20:nodeName;com.app25:nodeName;com.app30:nodeName;com.app15:nodeName;"} // 7 -> pkgs[7]
+    };
+
+    auto it = pkgs.begin();
+    for (; it != pkgs.end(); ++it) {
+        multiAppStrategy_->foregroundPidAppMap_.emplace(std::distance(pkgs.begin(), it),
+            std::pair<int32_t, std::string>{0, *it});
+    }
+
+    for (const auto& test : tests) {
+        str = multiAppStrategy_->RecordUIFwkDirtyNodeName(test.pid, test.nodeName);
+        ASSERT_EQ(str, test.result);
+    }
 }
 
 /**

@@ -23,12 +23,17 @@
 #include "hgm_core.h"
 #include "hgm_energy_consumption_policy.h"
 #include "hgm_frame_rate_manager.h"
+#include "hisysevent.h"
 #include "rs_trace.h"
 #include "xml_parser.h"
 
 namespace OHOS {
 namespace Rosen {
 namespace {
+    static constexpr size_t APP_NAME_LENGTH = 32;
+    static constexpr size_t NODE_NAME_LENGTH = 16;
+    static constexpr uint32_t APP_NAME_NUMS = 8;
+    static constexpr uint32_t NODE_NAME_NUMS = 8;
     static PolicyConfigData::ScreenSetting defaultScreenSetting;
     static PolicyConfigData::StrategyConfigMap defaultStrategyConfigMap;
     static PolicyConfigData::StrategyConfigMap defaultAppStrategyConfigMap;
@@ -376,6 +381,86 @@ std::tuple<std::string, pid_t, int32_t> HgmMultiAppStrategy::AnalyzePkgParam(con
     }
 
     return { pkgName, pid, appType };
+}
+
+void HgmMultiAppStrategy::HiviewDFXSendNodeNamesFunc(const std::string& hiviewDFXSendNodeNames)
+{
+    if (!hiviewDFXSendNodeNames.empty()) {
+        HgmTaskHandleThread::Instance().PostTask([this, hiviewDFXSendNodeNames] () {
+            HiSysEventWrite(OHOS::HiviewDFX::HiSysEvent::Domain::GRAPHIC, "HGM_VOTER_INFO",
+                OHOS::HiviewDFX::HiSysEvent::EventType::STATISTIC, "MSG", hiviewDFXSendNodeNames);
+            HGM_LOGD("HiviewDFXSendNodeNames :%{public}s", hiviewDFXSendNodeNames.c_str());
+        });
+    }
+}
+
+std::string HgmMultiAppStrategy::BuildHiviewDFXSendNodeNames() const
+{
+    size_t bufferSize = 0;
+    size_t symbolSize = 1;
+    for (const auto& [key, valueSet] : recordMap_) {
+        bufferSize += key.size() + symbolSize;
+        for (const auto& value : valueSet) {
+            bufferSize += value.size() + symbolSize;
+        }
+        bufferSize += symbolSize;
+    }
+
+    size_t offset = 0;
+    int32_t result = 0;
+    std::vector<char> buffer(bufferSize + symbolSize);
+    for (const auto& [key, valueSet] : recordMap_) {
+        result = sprintf_s(buffer.data() + offset, bufferSize - offset, "%s:", key.c_str());
+        if (result == -1) {
+            return "";
+        }
+        offset += result;
+        for (const auto& value : valueSet) {
+            result = sprintf_s(buffer.data() + offset, bufferSize - offset, "%s,", value.c_str());
+            if (result == -1) {
+                return "";
+            }
+            offset += result;
+        }
+        if (!valueSet.empty()) {
+            buffer[offset - symbolSize] = ';';
+        }
+    }
+    return std::string(buffer.data());
+}
+
+std::string HgmMultiAppStrategy::RecordUIFwkDirtyNodeName(pid_t pid, const std::string& uiFwkDirtyNodeName)
+{
+    std::string appName = "";
+    std::string nodeName = uiFwkDirtyNodeName;
+    std::string result = "";
+    auto it = foregroundPidAppMap_.find(pid);
+    if (it != foregroundPidAppMap_.end()) {
+        appName = foregroundPidAppMap_[pid].second;
+    } else {
+        return "";
+    }
+    if (appName.length() >= APP_NAME_LENGTH) {
+        appName = appName.substr(appName.length() - APP_NAME_LENGTH);
+    }
+    nodeName = nodeName.substr(0, NODE_NAME_LENGTH);
+    for (auto& [key, valueSet] : recordMap_) {
+        if (key == appName) {
+            valueSet.emplace(nodeName);
+            break;
+        }
+    }
+    recordMap_.try_emplace(appName, std::unordered_set<std::string>{nodeName});
+    if (recordMap_.size() >= APP_NAME_NUMS || recordMap_[appName].size() >= NODE_NAME_NUMS) {
+        result = BuildHiviewDFXSendNodeNames();
+        recordMap_.clear();
+        HiviewDFXSendNodeNamesFunc(result);
+        return result;
+    } else {
+        result = BuildHiviewDFXSendNodeNames();
+        HGM_LOGD("HiviewDFXSendNodeNames :%{public}s", result.c_str());
+    }
+    return "";
 }
 
 void HgmMultiAppStrategy::OnLightFactor(PolicyConfigData::StrategyConfig& strategyRes) const
