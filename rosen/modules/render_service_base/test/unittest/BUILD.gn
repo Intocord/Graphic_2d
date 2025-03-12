@@ -20,5 +20,6 @@ group("unittest") {
     "animation:RSRenderAnimationTest",
     "render:RSRenderTest",
     "transaction:RSTransactionTest",
+    "memory:RSMemoryTest",
   ]
 }
