@@ -28,6 +28,7 @@
 #include "image/image.h"
 #include "image/yuv_info.h"
 #include "image/picture.h"
+#include "platform/ohos/backend/rs_vulkan_context.h"
 #include "render_context/render_context.h"
 #include "utils/matrix.h"
 #include "utils/size.h"
@@ -577,10 +578,7 @@ HWTEST_F(ImageTest, MakeFromYUVAPixmapsTest001, TestSize.Level1)
  */
 HWTEST_F(ImageTest, MakeFromYUVAPixmapsTest002, TestSize.Level1)
 {
-    auto renderContext = std::make_shared<RenderContext>();
-    renderContext->InitializeEglContext();
-    renderContext->SetUpGpuContext();
-    auto gpuContext = renderContext->GetSharedDrGPUContext();
+    auto gpuContext = RsVulkanContext::GetSingleton().CreateDrawingContext();
     ASSERT_NE(gpuContext, nullptr);
 
     YUVInfo info(100, 100, YUVInfo::PlaneConfig::Y_UV, YUVInfo::SubSampling::K420,
@@ -599,10 +597,7 @@ HWTEST_F(ImageTest, MakeFromYUVAPixmapsTest002, TestSize.Level1)
  */
 HWTEST_F(ImageTest, MakeFromYUVAPixmapsTest003, TestSize.Level1)
 {
-    auto renderContext = std::make_shared<RenderContext>();
-    renderContext->InitializeEglContext();
-    renderContext->SetUpGpuContext();
-    auto gpuContext = renderContext->GetSharedDrGPUContext();
+    auto gpuContext = RsVulkanContext::GetSingleton().CreateDrawingContext();
     ASSERT_NE(gpuContext, nullptr);
 
     size_t bufferSize = g_testJpgLength;
@@ -635,10 +630,7 @@ HWTEST_F(ImageTest, MakeFromYUVAPixmapsTest003, TestSize.Level1)
  */
 HWTEST_F(ImageTest, MakeFromYUVAPixmapsTest004, TestSize.Level1)
 {
-    auto renderContext = std::make_shared<RenderContext>();
-    renderContext->InitializeEglContext();
-    renderContext->SetUpGpuContext();
-    auto gpuContext = renderContext->GetSharedDrGPUContext();
+    auto gpuContext = RsVulkanContext::GetSingleton().CreateDrawingContext();
     ASSERT_NE(gpuContext, nullptr);
 
     size_t bufferSize = g_testJpgLength;
@@ -671,10 +663,7 @@ HWTEST_F(ImageTest, MakeFromYUVAPixmapsTest004, TestSize.Level1)
  */
 HWTEST_F(ImageTest, MakeFromYUVAPixmapsTest005, TestSize.Level1)
 {
-    auto renderContext = std::make_shared<RenderContext>();
-    renderContext->InitializeEglContext();
-    renderContext->SetUpGpuContext();
-    auto gpuContext = renderContext->GetSharedDrGPUContext();
+    auto gpuContext = RsVulkanContext::GetSingleton().CreateDrawingContext();
     ASSERT_NE(gpuContext, nullptr);
 
     size_t bufferSize = g_testJpgLength;
@@ -707,10 +696,7 @@ HWTEST_F(ImageTest, MakeFromYUVAPixmapsTest005, TestSize.Level1)
  */
 HWTEST_F(ImageTest, MakeFromYUVAPixmapsTest006, TestSize.Level1)
 {
-    auto renderContext = std::make_shared<RenderContext>();
-    renderContext->InitializeEglContext();
-    renderContext->SetUpGpuContext();
-    auto gpuContext = renderContext->GetSharedDrGPUContext();
+    auto gpuContext = RsVulkanContext::GetSingleton().CreateDrawingContext();
     ASSERT_NE(gpuContext, nullptr);
 
     size_t bufferSize = g_testJpgLength;
