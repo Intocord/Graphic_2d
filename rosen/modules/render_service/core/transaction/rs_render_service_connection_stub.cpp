@@ -1492,6 +1492,7 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_GAMUT): {
             ScreenId id{INVALID_SCREEN_ID};
+            RS_LOGE("ccc");
             int32_t modeIdx{0};
             if (!data.ReadUint64(id) || !data.ReadInt32(modeIdx)) {
                 ret = ERR_INVALID_DATA;
