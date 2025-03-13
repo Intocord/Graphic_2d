@@ -68,6 +68,7 @@ CacheProcessStatus RSSurfaceRenderNodeDrawable::GetCacheSurfaceProcessedStatus()
 void RSSurfaceRenderNodeDrawable::SetCacheSurfaceProcessedStatus(CacheProcessStatus cacheProcessStatus)
 {
     if (cacheProcessStatus == CacheProcessStatus::DONE || cacheProcessStatus == CacheProcessStatus::SKIPPED) {
+        ROSEN_LOGE("1");
         RSUiFirstProcessStateCheckerHelper::NotifyAll([this, cacheProcessStatus] {
             uiFirstParams.cacheProcessStatus_.store(cacheProcessStatus);
         });
