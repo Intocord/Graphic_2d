@@ -636,6 +636,10 @@ void RSRenderServiceClient::NotifyDynamicModeEvent(bool enableDynamicMode)
 {
 }
 
+void RSRenderServiceClient::NotifyHgmConfigEvent(const std::string &eventName, bool state)
+{
+}
+
 void RSRenderServiceClient::SetCacheEnabledForRotation(bool isEnabled)
 {
 }
@@ -736,11 +740,26 @@ void RSRenderServiceClient::SetWindowContainer(NodeId nodeId, bool value)
 {
 }
 
+int32_t RSRenderServiceClient::RegisterSelfDrawingNodeRectChangeCallback(
+    const SelfDrawingNodeRectChangeCallback& callback)
+{
+    return {};
+}
+
 #ifdef RS_ENABLE_OVERLAY_DISPLAY
 int32_t SetOverlayDisplayMode(int32_t mode)
 {
     return {};
 }
 #endif
+
+void RSRenderServiceClient::NotifyPageName(const std::string &packageName,
+    const std::string &pageName, bool isEnter)
+{
+}
+
+void RSRenderServiceClient::TestLoadFileSubTreeToNode(NodeId nodeId, const std::string &filePath)
+{
+}
 } // namespace Rosen
 } // namespace OHOS

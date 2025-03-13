@@ -13,17 +13,19 @@
  * limitations under the License.
  */
 
-#include "luminance/rs_luminance_control.h"
 #include "rs_trace.h"
 
 #include "common/rs_optional_trace.h"
+#include "display_engine/rs_luminance_control.h"
 #include "drawable/rs_surface_render_node_drawable.h"
 #include "feature/uifirst/rs_sub_thread_manager.h"
 #include "feature/uifirst/rs_uifirst_manager.h"
+#include "feature_cfg/graphic_feature_param_manager.h"
+#include "memory/rs_memory_manager.h"
 #include "params/rs_display_render_params.h"
 #include "pipeline/render_thread/rs_uni_render_util.h"
 #include "pipeline/rs_canvas_render_node.h"
-#include "pipeline/rs_main_thread.h"
+#include "pipeline/main_thread/rs_main_thread.h"
 #include "platform/common/rs_log.h"
 
 // use in mainthread, post subthread, not affect renderthread
@@ -339,6 +341,10 @@ void RSUifirstManager::ProcessDoneNode()
             it++;
         }
     }
+    for (auto& surfaceNode : pindingResetWindowCachedNodes_) {
+        ResetUifirstNode(surfaceNode);
+    }
+    pindingResetWindowCachedNodes_.clear();
 
     for (auto it = subthreadProcessingNode_.begin(); it != subthreadProcessingNode_.end();) {
         auto id = it->first;
@@ -474,7 +480,6 @@ bool RSUifirstManager::CheckVisibleDirtyRegionIsEmpty(const std::shared_ptr<RSSu
 void RSUifirstManager::DoPurgePendingPostNodes(std::unordered_map<NodeId,
     std::shared_ptr<RSSurfaceRenderNode>>& pendingNode)
 {
-    auto deviceType = RSMainThread::Instance()->GetDeviceType();
     for (auto it = pendingNode.begin(); it != pendingNode.end();) {
         auto id = it->first;
         auto drawable = GetSurfaceDrawableByID(id);
@@ -495,10 +500,11 @@ void RSUifirstManager::DoPurgePendingPostNodes(std::unordered_map<NodeId,
             continue;
         }
 
-        bool staticContent = drawable->IsCurFrameStatic(deviceType);
-        RS_TRACE_NAME_FMT("Purge node name: %s, HasCachedTexture:%d, staticContent: %d",
-            surfaceParams->GetName().c_str(), drawable->HasCachedTexture(), staticContent);
-        if (drawable->HasCachedTexture() && (staticContent || CheckVisibleDirtyRegionIsEmpty(node)) &&
+        bool staticContent = drawable->IsCurFrameStatic();
+        RS_TRACE_NAME_FMT("Purge node name: %s, PurgeEnable:%d, HasCachedTexture:%d, staticContent: %d",
+            surfaceParams->GetName().c_str(), purgeEnable_, drawable->HasCachedTexture(), staticContent);
+        if (purgeEnable_ && drawable->HasCachedTexture() &&
+            (staticContent || CheckVisibleDirtyRegionIsEmpty(node)) &&
             (subthreadProcessingNode_.find(id) == subthreadProcessingNode_.end()) &&
             !drawable->IsSubThreadSkip()) {
             RS_OPTIONAL_TRACE_NAME_FMT("Purge node name %s", surfaceParams->GetName().c_str());
@@ -1073,6 +1079,7 @@ void RSUifirstManager::AddReuseNode(NodeId id)
 
 void RSUifirstManager::OnProcessEventResponse(DataBaseRs& info)
 {
+    RSReclaimMemoryManager::Instance().InterruptReclaimTask(info.sceneId);
     RS_OPTIONAL_TRACE_NAME_FMT("uifirst uniqueId:%" PRId64", appPid:%" PRId32", sceneId:%s",
         info.uniqueId, info.appPid, info.sceneId.c_str());
     EventInfo eventInfo = {GetCurSysTime(), 0, info.uniqueId, info.appPid, info.sceneId, {}};
@@ -1337,7 +1344,85 @@ bool RSUifirstManager::IsNonFocusWindowCache(RSSurfaceRenderNode& node, bool ani
             surfaceName.c_str(), focus, optFocus, animation, node.GetUIFirstSwitch());
         return false;
     }
-    return node.QuerySubAssignable(isDisplayRotation);
+    return RSUifirstManager::Instance().QuerySubAssignable(node, isDisplayRotation);
+}
+
+bool RSUifirstManager::IsToSubByAppAnimation() const
+{
+    for (auto& it : currentFrameEvent_) {
+        if (std::find(toSubByAppAnimation_.begin(), toSubByAppAnimation_.end(), it.sceneId) !=
+            toSubByAppAnimation_.end()) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool RSUifirstManager::GetSubNodeIsTransparent(RSSurfaceRenderNode& node, std::string& dfxMsg)
+{
+    bool hasTransparent = false;
+    if (node.IsLeashWindow()) {
+        for (auto &child : *node.GetSortedChildren()) {
+            auto childSurfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(child);
+            if (childSurfaceNode == nullptr) {
+                continue;
+            }
+            hasTransparent |= childSurfaceNode->IsTransparent();
+        }
+    } else {
+        hasTransparent = node.IsTransparent();
+    }
+    if (!hasTransparent || !IsToSubByAppAnimation()) {
+        // if not transparent, no need to check IsToSubByAppAnimation;
+        return hasTransparent;
+    }
+
+    bool isAbilityBgColorTransparent = true;
+    if (node.IsLeashWindow()) {
+        for (auto &child : *node.GetSortedChildren()) {
+            auto childSurfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(child);
+            if (childSurfaceNode == nullptr) {
+                continue;
+            }
+            const auto& properties = childSurfaceNode->GetRenderProperties();
+            if (properties.GetNeedDrawBehindWindow() || (childSurfaceNode->GetAbilityBgAlpha() < UINT8_MAX)) {
+                isAbilityBgColorTransparent = true;
+                dfxMsg = "AbBgAlpha: " + std::to_string(childSurfaceNode->GetAbilityBgAlpha()) + " behindWindow: " +
+                    std::to_string(properties.GetNeedDrawBehindWindow());
+                break;
+            } else {
+                isAbilityBgColorTransparent = false;
+            }
+        }
+    } else {
+        const auto& properties = node.GetRenderProperties();
+        isAbilityBgColorTransparent = properties.GetNeedDrawBehindWindow() || (node.GetAbilityBgAlpha() < UINT8_MAX);
+        dfxMsg = "AbBgAlpha: " + std::to_string(node.GetAbilityBgAlpha()) + " behindWindow: " +
+            std::to_string(properties.GetNeedDrawBehindWindow());
+    }
+    return isAbilityBgColorTransparent;
+}
+
+bool RSUifirstManager::QuerySubAssignable(RSSurfaceRenderNode& node, bool isRotation)
+{
+    if (!node.IsFirstLevelNode()) {
+        return false;
+    }
+
+    auto childHasVisibleFilter = node.ChildHasVisibleFilter();
+    auto hasFilter = node.HasFilter();
+    auto globalAlpha = node.GetGlobalAlpha();
+    auto hasProtectedLayer = node.GetSpecialLayerMgr().Find(SpecialLayerType::HAS_PROTECTED);
+    std::string dfxMsg;
+    auto hasTransparentSurface = GetSubNodeIsTransparent(node, dfxMsg);
+
+    RS_TRACE_NAME_FMT("SubThreadAssignable node[%lld] hasTransparent: %d, childHasVisibleFilter: %d, hasFilter: %d,"
+        "isRotation: %d & %d globalAlpha[%f], hasProtectedLayer: %d %s", node.GetId(), hasTransparentSurface,
+        childHasVisibleFilter, hasFilter, isRotation, RSSystemProperties::GetCacheOptimizeRotateEnable(), globalAlpha,
+        hasProtectedLayer, dfxMsg.c_str());
+    bool rotateOptimize = RSSystemProperties::GetCacheOptimizeRotateEnable() ?
+        !(isRotation && ROSEN_EQ(globalAlpha, 0.0f)) : !isRotation;
+    return !(hasTransparentSurface && childHasVisibleFilter) && !hasFilter && rotateOptimize && !hasProtectedLayer;
 }
 
 bool RSUifirstManager::ForceUpdateUifirstNodes(RSSurfaceRenderNode& node)
@@ -1394,14 +1479,21 @@ void RSUifirstManager::UpdateUifirstNodes(RSSurfaceRenderNode& node, bool ancest
         // purpose: to avoid that RT waits uifirst cache long time when switching to uifirst first frame,
         // draw and cache win in RT on first frame, then use RT thread cache to draw until uifirst cache ready.
         if (node.GetLastFrameUifirstFlag() == MultiThreadCacheType::NONE && !node.GetSubThreadAssignable()) {
+            RS_TRACE_NAME_FMT("AssignMainThread selfAndParentShouldPaint: %d, skipDraw: %d",
+                node.GetSelfAndParentShouldPaint(), node.GetSkipDraw());
             UifirstStateChange(node, MultiThreadCacheType::NONE);   // mark as draw win in RT thread
-            node.SetSubThreadAssignable(true);                      // mark as assignable to uifirst next frame
-            node.SetNeedCacheSurface(true);                         // mark as that needs cache win in RT
+            if (node.GetSelfAndParentShouldPaint() && !node.GetSkipDraw()) {
+                node.SetSubThreadAssignable(true);                      // mark as assignable to uifirst next frame
+                node.SetNeedCacheSurface(true);                         // mark as that needs cache win in RT
 
-            // disable HWC, to prevent the rect of self-drawing nodes in cache from becoming transparent
-            node.SetHwcChildrenDisabledState();
-            RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " children disabled by uifirst first frame",
-                node.GetName().c_str(), node.GetId());
+                // disable HWC, to prevent the rect of self-drawing nodes in cache from becoming transparent
+                node.SetHwcChildrenDisabledState();
+                RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " children disabled by uifirst first frame",
+                    node.GetName().c_str(), node.GetId());
+
+                auto func = &RSUifirstManager::ProcessTreeStateChange;
+                node.RegisterTreeStateChangeCallback(func);
+            }
         } else {
             UifirstStateChange(node, MultiThreadCacheType::NONFOCUS_WINDOW);
         }
@@ -1583,8 +1675,11 @@ void RSUifirstManager::ProcessTreeStateChange(RSSurfaceRenderNode& node)
 
 void RSUifirstManager::DisableUifirstNode(RSSurfaceRenderNode& node)
 {
-    RS_TRACE_NAME_FMT("DisableUifirstNode");
+    RS_TRACE_NAME_FMT("DisableUifirstNode node[%lld] %s", node.GetId(), node.GetName().c_str());
     UifirstStateChange(node, MultiThreadCacheType::NONE);
+
+    auto surfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(node.shared_from_this());
+    pindingResetWindowCachedNodes_.emplace_back(surfaceNode);
 }
 
 void RSUifirstManager::AddCapturedNodes(NodeId id)
@@ -1643,6 +1738,21 @@ UiFirstModeType RSUifirstManager::GetUiFirstMode()
         return isFreeMultiWindowEnabled_ ? UiFirstModeType::MULTI_WINDOW_MODE : UiFirstModeType::SINGLE_WINDOW_MODE;
     }
     return UiFirstModeType::SINGLE_WINDOW_MODE;
+}
+
+void RSUifirstManager::ReadUIFirstCcmParam()
+{
+    auto uifirstFeature = GraphicFeatureParamManager::GetInstance().GetFeatureParam("UIFirstConfig");
+    std::shared_ptr<UIFirstParam> uifirstParam = std::make_shared<UIFirstParam>();
+    isUiFirstOn_ = uifirstParam->IsUIFirstEnable();
+    isCardUiFirstOn_ = uifirstParam->IsCardUIFirstEnable();
+    auto param = std::static_pointer_cast<UIFirstParam>(uifirstFeature);
+    if (param) {
+        isUiFirstOn_ = param->IsUIFirstEnable();
+        isCardUiFirstOn_ = param->IsCardUIFirstEnable();
+        RS_LOGI("RSUifirstManager::ReadUIFirstCcmParam isUiFirstOn_=%{public}d isCardUiFirstOn_=%{public}d",
+            isUiFirstOn_, isCardUiFirstOn_);
+    }
 }
 
 bool RSUiFirstProcessStateCheckerHelper::CheckMatchAndWaitNotify(const RSRenderParams& params, bool checkMatch)

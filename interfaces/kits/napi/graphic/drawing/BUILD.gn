@@ -29,6 +29,7 @@ config("local_drawing_config") {
 
   include_dirs = [
     "../drawing",
+    "../../../../../rosen/modules/2d_engine/rosen_text/skia_txt",
     "../../../../../rosen/modules/2d_graphics/include",
     "../../../../../rosen/modules/2d_graphics/src",
     "../../../../../rosen/modules/2d_graphics/src/drawing/engine_adapter",
@@ -150,6 +151,7 @@ if (is_arkui_x) {
       external_deps += [
         "ability_runtime:abilitykit_native",
         "ability_runtime:app_context",
+        "ability_runtime:napi_common",
         "hilog:libhilog",
         "image_framework:image_native",
         "init:libbegetutil",

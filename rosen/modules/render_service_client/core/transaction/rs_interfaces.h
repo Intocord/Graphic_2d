@@ -300,6 +300,8 @@ public:
 
     void NotifyDynamicModeEvent(bool enableDynamicMode);
 
+    void NotifyHgmConfigEvent(const std::string &eventName, bool state);
+
     void ReportEventResponse(DataBaseRs info);
 
     void ReportEventComplete(DataBaseRs info);
@@ -362,9 +364,15 @@ public:
 
     void SetWindowContainer(NodeId nodeId, bool value);
 
+    int32_t RegisterSelfDrawingNodeRectChangeCallback(const SelfDrawingNodeRectChangeCallback& callback);
+
 #ifdef RS_ENABLE_OVERLAY_DISPLAY
     int32_t SetOverlayDisplayMode(int32_t mode);
 #endif
+
+    void NotifyPageName(const std::string &packageName, const std::string &pageName, bool isEnter);
+
+    void TestLoadFileSubTreeToNode(NodeId nodeId, const std::string &filePath);
 private:
     RSInterfaces();
     ~RSInterfaces() noexcept;

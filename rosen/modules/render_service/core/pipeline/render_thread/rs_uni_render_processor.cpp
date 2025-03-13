@@ -19,19 +19,20 @@
 
 #include "hdi_layer.h"
 #include "hdi_layer_info.h"
-#include "luminance/rs_luminance_control.h"
 #include "rs_trace.h"
 #include "rs_uni_render_util.h"
 #include "string_utils.h"
 #include "surface_type.h"
 
 #include "common/rs_optional_trace.h"
+#include "display_engine/rs_luminance_control.h"
 #include "drawable/rs_display_render_node_drawable.h"
 #include "drawable/rs_surface_render_node_drawable.h"
 #include "feature/uifirst/rs_sub_thread_manager.h"
 #include "params/rs_display_render_params.h"
 #include "params/rs_surface_render_params.h"
 #include "feature/round_corner_display/rs_rcd_surface_render_node.h"
+#include "feature/round_corner_display/rs_rcd_surface_render_node_drawable.h"
 #include "platform/common/rs_log.h"
 
 namespace OHOS {
@@ -401,6 +402,18 @@ void RSUniRenderProcessor::ProcessRcdSurface(RSRcdSurfaceRenderNode& node)
     if (layer == nullptr) {
         RS_LOGE("RSUniRenderProcessor::ProcessRcdSurface: failed to createLayer for node(id: %{public}" PRIu64 ")",
             node.GetId());
+        return;
+    }
+    layers_.emplace_back(layer);
+}
+
+void RSUniRenderProcessor::ProcessRcdSurfaceForRenderThread(DrawableV2::RSRcdSurfaceRenderNodeDrawable &rcdDrawable)
+{
+    auto layer = uniComposerAdapter_->CreateLayer(rcdDrawable);
+    if (layer == nullptr) {
+        RS_LOGE("RSUniRenderProcessor::ProcessRcdSurfaceForRenderThread: failed to createLayer for node(id: "
+                "%{public}" PRIu64 ")",
+            rcdDrawable.GetId());
         return;
     }
     layers_.emplace_back(layer);
