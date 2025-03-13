@@ -2278,6 +2278,23 @@ std::vector<std::pair<uint64_t, int64_t>> RSProfiler::AnimeGetStartTimesFlattene
     return headerAnimeStartTimes;
 }
 
+void RSProfiler::TestClearSubTree(const ArgList& args)
+{
+    TestClearFileSubTree();
+    Respond("Clear SubTree Success");
+}
+
+void RSProfiler::TestClearFileSubTree()
+{
+    FilterMockNode(*g_context);
+    constexpr int maxCountForSecurity = 1000;
+    for (int i = 0; !RSRenderNodeGC::Instance().IsBucketQueueEmpty() && i < maxCountForSecurity; i++) {
+        RSRenderNodeGC::Instance().ReleaseNodeBucket();
+    }
+    RSTypefaceCache::Instance().ReplayClear();
+    ImageCache::Reset();
+}
+
 void RSProfiler::TestLoadFileSubTree(NodeId nodeId, const std::string &filePath)
 {
     auto node = GetRenderNode(nodeId);

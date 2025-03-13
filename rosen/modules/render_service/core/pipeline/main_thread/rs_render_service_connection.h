@@ -378,6 +378,8 @@ private:
 
     void TestLoadFileSubTreeToNode(NodeId nodeId, const std::string &filePath) override {};
 
+    void TestClearFileSubTree() override {};
+
     pid_t remotePid_;
     wptr<RSRenderService> renderService_;
     RSMainThread* mainThread_ = nullptr;

@@ -4493,5 +4493,23 @@ void RSRenderServiceConnectionProxy::TestLoadFileSubTreeToNode(NodeId nodeId, co
         return;
     }
 }
+
+void RSRenderServiceConnectionProxy::TestClearFileSubTree()
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::TestClearFileSubTree: write token err.");
+        return;
+    }
+    option.SetFlags(MessageOption::TF_ASYNC);
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::TEST_CLEAR_FILE_SUB_TREE);
+    int32_t err = SendRequest(code, data, reply, option);
+    if (err != NO_ERROR) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::TestClearFileSubTree: Send Request err.");
+        return;
+    }
+}
 } // namespace Rosen
 } // namespace OHOS
