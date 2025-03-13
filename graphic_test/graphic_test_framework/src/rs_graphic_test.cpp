@@ -212,6 +212,7 @@ void RSGraphicTest::TearDown()
     WaitTimeout(RSParameterParse::Instance().testCaseWaitTime);
 
     GetRootNode()->ResetTestSurface();
+    RSInterfaces::GetInstance().TestClearFileSubTree();
     RSGraphicTestDirector::Instance().FlushMessage();
     WaitTimeout(RSParameterParse::Instance().testCaseWaitTime);
 }
