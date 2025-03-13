@@ -916,6 +916,7 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::UNREGISTER_FRAME_RATE_LINKER): {
             FrameRateLinkerId id{0};
             if (!data.ReadUint64(id)) {
+                ROSEN_LOGE("1");
                 ret = ERR_INVALID_DATA;
                 break;
             }
