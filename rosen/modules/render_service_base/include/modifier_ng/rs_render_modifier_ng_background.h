@@ -17,10 +17,11 @@
 #define RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_BACKGROUND_H
 
 #include "modifier_ng/rs_render_modifier_ng.h"
+#include "render/rs_filter.h"
 
 namespace OHOS::Rosen::ModifierNG {
 
-class RSB_EXPORT RSBackgroundFilterRenderModifier : public RSDisplayListRenderModifier {
+class RSB_EXPORT RSBackgroundFilterRenderModifier : public RSFilterRenderModifier {
 public:
     RSBackgroundFilterRenderModifier() = default;
     ~RSBackgroundFilterRenderModifier() override = default;
@@ -32,7 +33,22 @@ public:
     };
 
 private:
-    // void onApply(RSModifierContext& context) override;
+    inline float DecreasePrecision(float value)
+    {
+        // preserve two digital precision when calculating hash, this can reuse filterCache as much as possible.
+        return 0.01 * round(value * 100);
+    }
+    bool IsBackgroundMaterialFilterValid() const;
+    bool IsBackgroundBlurRadiusXValid() const;
+    bool IsBackgroundBlurRadiusYValid() const;
+    bool IsWaterRippleValid() const;
+    void GenerateBackgroundBlurFilter();
+    void GenerateBackgroundMaterialBlurFilter();
+    void GenerateBackgroundMaterialFuzedBlurFilter();
+    void GenerateAIBarFilter();
+    void GenerateMagnifierFilter();
+    void GenerateWaterRippleFilter();
+    void onApply(RSModifierContext& context) override;
 };
 
 } // namespace OHOS::Rosen::ModifierNG

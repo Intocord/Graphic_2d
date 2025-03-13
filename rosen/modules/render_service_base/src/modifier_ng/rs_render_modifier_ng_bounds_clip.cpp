@@ -59,7 +59,7 @@ void RSBoundsClipRenderModifier::onApply(RSModifierContext& context)
         canvas.ClipRect(
             RSPropertyDrawableUtils::Rect2DrawingRect(context.GetBoundsRect()), Drawing::ClipOp::INTERSECT, false);
     }
-    context.clipBounds_.clipToBounds_ = clipBounds_->GetDrawingPath();
+    context.clipBounds_.clipToBounds_ = clipBounds_;
     context.clipBounds_.clipRRect_ = *rrect_;
     needSync_ = true;
 }

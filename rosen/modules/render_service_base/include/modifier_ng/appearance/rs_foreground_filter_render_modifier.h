@@ -17,8 +17,32 @@
 #define RENDER_SERVICE_BASE_MODIFIER_NG_RS_FOREGROUND_FILTER_RENDER_MODIFIER_H
 
 #include "modifier_ng/rs_render_modifier_ng.h"
+// TODO: remove it
+#include "render/rs_shadow.h"
 
-namespace OHOS::Rosen::ModifierNG {
+namespace OHOS::Rosen {
+class RSMotionBlurFilter;
+class RSForegroundEffectFilter;
+class RSSpherizeEffectFilter;
+class RSFlyOutShaderFilter;
+class RSAttractionEffectFilter;
+class RSColorfulShadowFilter;
+class RSDistortionFilter;
+
+namespace ModifierNG {
+class RSB_EXPORT RSBeginForegroundFilterDrawable : public RSDrawable {
+public:
+    RSBeginForegroundFilterDrawable() = default;
+    ~RSBeginForegroundFilterDrawable() override = default;
+    void Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) override;
+    void Purge() override {};
+    void SetBoundsRect(const RectF& boundsRect);
+
+private:
+    void onSync() override;
+    RectF boundsRect_;
+    RectF stagingBoundsRect_;
+};
 
 class RSB_EXPORT RSForegroundFilterRenderModifier : public RSRenderModifier {
 public:
@@ -31,8 +55,35 @@ public:
         return Type;
     };
 
-private:
-};
+    void Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) override;
+    std::shared_ptr<RSBeginForegroundFilterDrawable> GetBeginForegroundFilterDrawable();
 
-} // namespace OHOS::Rosen::ModifierNG
+private:
+    static const bool IS_UNI_RENDER;
+    std::shared_ptr<RSMotionBlurFilter> GenerateMotionBlurFilterIfValid();
+    std::shared_ptr<RSForegroundEffectFilter> GenerateForegroundEffectFilterIfValid();
+    std::shared_ptr<RSSpherizeEffectFilter> GenerateSphereEffectFilterIfValid();
+    std::shared_ptr<RSFlyOutShaderFilter> GenerateFlyOutShaderFilterIfValid();
+    std::shared_ptr<RSAttractionEffectFilter> GenerateAttractionEffectFilterIfValid(const RSModifierContext& context);
+    std::shared_ptr<RSColorfulShadowFilter> GenerateColorfulShadowFilterIfValid(const RSModifierContext& context);
+    std::shared_ptr<RSDistortionFilter> GenerateDistortionFilterIfValid();
+    void onApply(RSModifierContext& context) override;
+    void onSync() override;
+
+    std::shared_ptr<OHOS::Rosen::RSFilter> filter_;
+    std::shared_ptr<OHOS::Rosen::RSFilter> stagingFilter_;
+    std::shared_ptr<RSBeginForegroundFilterDrawable> beginForegroundFilterDrawable_;
+
+    // TODO: remove it
+    std::optional<RSShadow> shadow_;
+    RectI attractionEffectCurrentDirtyRegion_ = { 0, 0, 0, 0 };
+    float GetShadowElevation() const;
+    float GetShadowRadius() const;
+    std::shared_ptr<RSPath> GetShadowPath() const;
+    float GetShadowOffsetX() const;
+    float GetShadowOffsetY() const;
+    bool GetShadowIsFilled() const;
+};
+} // namespace ModifierNG
+} // namespace OHOS::Rosen
 #endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_FOREGROUND_FILTER_RENDER_MODIFIER_H

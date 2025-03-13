@@ -27,8 +27,8 @@ void RSShadowRenderModifier::onApply(RSModifierContext& context)
     }
 
     std::shared_ptr<RSPath> rsPath = Getter<std::shared_ptr<RSPath>>(RSPropertyType::SHADOW_PATH, nullptr);
-    // TODO: fix clipToBounds path
-    // statingPath_ = RSPropertyDrawableUtils::CreateShadowPath(rsPath, context.clipBounds_.clipToBounds_, context.GetRRect());
+    statingPath_ =
+        RSPropertyDrawableUtils::CreateShadowPath(rsPath, context.clipBounds_.clipToBounds_, context.GetRRect());
     statingOffsetX_ = Getter<float>(RSPropertyType::SHADOW_OFFSET_X, 0.f);
     statingOffsetY_ = Getter<float>(RSPropertyType::SHADOW_OFFSET_Y, 0.f);
     statingElevation_ = Getter<float>(RSPropertyType::SHADOW_ELEVATION, 0.f);
