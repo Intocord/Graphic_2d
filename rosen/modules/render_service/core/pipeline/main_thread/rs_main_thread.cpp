@@ -1722,14 +1722,14 @@ void RSMainThread::CollectInfoForHardwareComposer()
         doDirectComposition_ = false;
     }
 
-    bool isAdaptive = false;
+    int32_t isAdaptive = SupportASStatus::NOT_SUPPORT;
     std::string gameNodeName = "";
     bool isGameNodeOnTree = false;
 
     auto& hgmCore = OHOS::Rosen::HgmCore::Instance();
     auto frameRateMgr = hgmCore.GetFrameRateMgr();
     if (LIKELY(frameRateMgr != nullptr)) {
-        isAdaptive = frameRateMgr->IsAdaptive();
+        isAdaptive = frameRateMgr->AdaptiveStatus();
         gameNodeName = frameRateMgr->GetGameNodeName();
     }
 
@@ -1773,7 +1773,7 @@ void RSMainThread::CollectInfoForHardwareComposer()
                     surfaceNode->GetName().c_str(), surfaceNode->GetId());
             }
 
-            if (isAdaptive && gameNodeName == surfaceNode->GetName()) {
+            if (isAdaptive == SupportASStatus::SUPPORT_AS && gameNodeName == surfaceNode->GetName()) {
                 isGameNodeOnTree = true;
             }
 
@@ -1836,7 +1836,7 @@ void RSMainThread::CollectInfoForHardwareComposer()
                 isHardwareEnabledBufferUpdated_ = true;
             }
         });
-    if (isAdaptive && LIKELY(frameRateMgr != nullptr) && isGameNodeOnTree != isLastGameNodeOnTree_) {
+    if (isAdaptive == SupportASStatus::SUPPORT_AS && LIKELY(frameRateMgr != nullptr) && isGameNodeOnTree != isLastGameNodeOnTree_) {
         RS_TRACE_NAME_FMT("Adaptive Sync Mode, game node on tree: %d", isGameNodeOnTree);
         frameRateMgr->SetGameNodeOnTree(isGameNodeOnTree);
     }
