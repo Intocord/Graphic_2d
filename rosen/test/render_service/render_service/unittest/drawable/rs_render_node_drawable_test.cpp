@@ -565,7 +565,8 @@ HWTEST_F(RSRenderNodeDrawableTest, DrawDfxForCacheInfoTest, TestSize.Level1)
     Drawing::Canvas canvas;
     RSRenderParams params(RSRenderNodeDrawableTest::id);
     RSPaintFilterCanvas paintFilterCanvas(&canvas);
-    drawable->DrawDfxForCacheInfo(paintFilterCanvas);
+    auto displayParams = std::make_unique<RSDisplayRenderParams>(0);
+    drawable->DrawDfxForCacheInfo(paintFilterCanvas, displayParams);
     ASSERT_FALSE(drawable->isDrawingCacheEnabled_);
     ASSERT_TRUE(drawable->isDrawingCacheDfxEnabled_);
     ASSERT_FALSE(drawable->autoCacheDrawingEnable_);
