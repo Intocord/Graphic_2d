@@ -13,8 +13,10 @@
  * limitations under the License.
  */
 
+#include "hgm_core.h"
 #include "hgm_log.h"
 #include "hgm_task_handle_thread.h"
+#include "parameters.h"
 #include "xcollie/watchdog.h"
 #include <unistd.h>
 
@@ -22,6 +24,25 @@ namespace OHOS::Rosen {
 namespace {
 constexpr uint32_t WATCHDOG_TIMEVAL = 30000;
 constexpr uint32_t WATCHDOG_DELAY_TIME = 600000;
+constexpr uint32_t MAX_RETRY_TIMES = 3;
+constexpr uint32_t FRAME_RATE_REPORT_DELAY_TIME = 20000;
+std::function<void()> FrameRateReportTask = [] () {
+    if (system::GetBoolParameter("bootevent.boot.completed", false)) {
+        auto hgmFrameRateMgr = HgmCore::Instance().GetFrameRateMgr();
+        if (hgmFrameRateMgr != nullptr) {
+            HGM_LOGI("FrameRateReportTask run.");
+            hgmFrameRateMgr->SetSchedulePreferredFpsChange(true);
+            hgmFrameRateMgr->FrameRateReport();
+        }
+        return;
+    }
+    static uint32_t retryTimes = 0;
+    if (retryTimes < MAX_RETRY_TIMES) {
+        HGM_LOGI("FrameRateReportTask Retry: %{public}d", retryTimes);
+        HgmTaskHandleThread::Instance().PostTask(FrameRateReportTask, FRAME_RATE_REPORT_DELAY_TIME);
+        retryTimes++;
+    }
+};
 }
 
 HgmTaskHandleThread& HgmTaskHandleThread::Instance()
@@ -43,6 +64,7 @@ HgmTaskHandleThread::HgmTaskHandleThread() : runner_(AppExecFwk::EventRunner::Cr
             }
         };
         handler_->PostTask(task, WATCHDOG_DELAY_TIME);
+        handler_->PostTask(FrameRateReportTask, FRAME_RATE_REPORT_DELAY_TIME);
     }
 }
 
