@@ -96,9 +96,21 @@ public:
     void SetStoreCachePath(const std::string& filename);
     std::string GetStoreCachePath() const;
 
+#ifdef SKIA_OHOS
+    /**
+     * @brief cache small Texture on UnUni devices.
+     * @param isUniRender isUniRender A boolean value indicating whether to use the unified rendering mode.
+     */
+    void SetIsUniRender(bool isUniRender);
+    bool GetIsUniRender() const;
+#endif
+
 private:
     PersistentCache* persistentCache_ = nullptr;
     bool allowPathMaskCaching_ = true;
+#ifdef SKIA_OHOS
+    bool isUniRender_ = true;
+#endif
     std::string filePath_ = "";
 };
 
