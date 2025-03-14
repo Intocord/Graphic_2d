@@ -129,9 +129,6 @@ void RSSubThread::CreateShareEglContext()
         return;
     }
 #ifdef RS_ENABLE_GL
-    if (RSSystemProperties::GetGpuApiType() != GpuApiType::OPENGL) {
-        return;
-    }
     eglShareContext_ = renderContext_->CreateShareContext();
     if (eglShareContext_ == EGL_NO_CONTEXT) {
         RS_LOGE("eglShareContext_ is EGL_NO_CONTEXT");
@@ -147,7 +144,7 @@ void RSSubThread::CreateShareEglContext()
 void RSSubThread::DestroyShareEglContext()
 {
 #ifdef RS_ENABLE_GL
-    if (RSSystemProperties::GetGpuApiType() != GpuApiType::OPENGL) {
+    if (eglShareContext_ == nullptr) {
         return;
     }
     if (renderContext_ != nullptr) {

@@ -122,16 +122,12 @@ std::unique_ptr<RSRenderFrame> RSSurfaceRenderNodeDrawable::RequestFrame(
 #endif
     rsSurface->SetSurfaceBufferUsage(bufferUsage);
 
-#ifdef RS_ENABLE_GL
-    if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL &&
-        renderContext != nullptr) {
+#if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
+    if (renderContext != nullptr) {
         rsSurface->SetRenderContext(renderContext);
-    }
-#endif
-#ifdef RS_ENABLE_VK
-    if ((RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN ||
-        RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR) && skContext != nullptr) {
-        std::static_pointer_cast<RSSurfaceOhosVulkan>(rsSurface)->SetSkContext(skContext);
+        if (skContext != nullptr) {
+            renderContext->SetUpGpuContext(skContext);
+        }
     }
 #endif
     auto surfaceFrame = rsSurface->RequestFrame(config.width, config.height, 0);
