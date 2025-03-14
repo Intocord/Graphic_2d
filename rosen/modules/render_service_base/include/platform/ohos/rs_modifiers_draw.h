@@ -65,6 +65,8 @@ private:
 
     static void ConvertCmdListForCanvas(const std::shared_ptr<Drawing::DrawCmdList>& cmdList, NodeId nodeId);
 
+    static void DrawSnapshot(std::shared_ptr<Drawing::Canvas>& canvas, std::shared_ptr<Drawing::Image>& snapshot);
+
     static void ConvertCmdList(const std::shared_ptr<Drawing::DrawCmdList>& cmdList);
 
     static void Playback(const std::shared_ptr<Drawing::Surface>& surface,
