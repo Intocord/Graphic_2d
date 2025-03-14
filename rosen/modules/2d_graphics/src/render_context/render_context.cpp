@@ -290,10 +290,12 @@ bool RenderContext::SetUpGpuContext(std::shared_ptr<Drawing::GPUContext> drawing
     if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
         mHandler_ = std::make_shared<MemoryHandler>();
         auto glesVersion = reinterpret_cast<const char*>(glGetString(GL_VERSION));
+        Drawing::GPUContextOptions options;
         if (isUniRenderMode_) {
             cacheDir_ = UNIRENDER_CACHE_DIR;
+        } else {
+            options.SetIsUniRender(isUniRenderMode_);
         }
-        Drawing::GPUContextOptions options;
         if (glesVersion != nullptr) {
             auto size = glesVersion ? strlen(glesVersion) : 0;
             mHandler_->ConfigureContext(&options, glesVersion, size, cacheDir_, isUniRenderMode_);
