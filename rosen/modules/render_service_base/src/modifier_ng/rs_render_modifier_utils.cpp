@@ -18,7 +18,7 @@
 #include "pipeline/rs_recording_canvas.h"
 
 namespace OHOS::Rosen::ModifierNG {
-RSDisplayListModifierUpdater::RSDisplayListModifierUpdater(int width, int height, RSDisplayListRenderModifier* target)
+RSDisplayListModifierUpdater::RSDisplayListModifierUpdater(RSDisplayListRenderModifier* target)
     : target_(target)
 {
     // PLANNING: use RSRenderNode to determine the correct recording canvas size
@@ -28,8 +28,8 @@ RSDisplayListModifierUpdater::RSDisplayListModifierUpdater(int width, int height
 RSDisplayListModifierUpdater::~RSDisplayListModifierUpdater()
 {
     if (recordingCanvas_ && target_) {
-        // target_->stagingDrawCmd_ = recordingCanvas_->GetDrawCmdList();
-        // target_->needSync_ = true;
+        target_->stagingDrawCmd_ = recordingCanvas_->GetDrawCmdList();
+        target_->needSync_ = true;
         ExtendRecordingCanvas::Recycle(recordingCanvas_);
         recordingCanvas_.reset();
         target_ = nullptr;

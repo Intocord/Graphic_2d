@@ -87,6 +87,7 @@ public:
     void SetBgImageHeight(float height);
     void SetBgImagePositionX(float positionX);
     void SetBgImagePositionY(float positionY);
+    void SetBgImageDstRect(const Vector4f& dstRect);
 
     std::shared_ptr<RSImage> GetBgImage() const;
     Vector4f GetBgImageInnerRect() const;
@@ -94,6 +95,7 @@ public:
     float GetBgImageHeight() const;
     float GetBgImagePositionX() const;
     float GetBgImagePositionY() const;
+    Vector4f GetBgImageDstRect() const;
 
 protected:
 };
