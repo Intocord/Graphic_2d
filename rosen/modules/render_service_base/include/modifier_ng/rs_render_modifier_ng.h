@@ -238,6 +238,9 @@ protected:
     // Render Value
     Drawing::DrawCmdListPtr renderDrawCmd_;
     friend class RSDisplayListModifierUpdater;
+
+    std::string renderPropertyDescription_;
+    std::string stagingPropertyDescription_;
 };
 
 // Holds DrawCmdList

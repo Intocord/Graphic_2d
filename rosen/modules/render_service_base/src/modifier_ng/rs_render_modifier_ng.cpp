@@ -24,10 +24,10 @@ const RSRenderModifier::LegacyPropertyApplierMap RSRenderModifier::emptyLegacyPr
 
 void RSDrawable::Sync()
 {
-    // if (needSync_) {
-    //     onSync();
-    //     needSync_ = false;
-    // }
+    if (needSync_) {
+        onSync();
+        needSync_ = false;
+    }
 }
 
 // void RSDrawable::Purge()
@@ -179,6 +179,8 @@ void RSDisplayListRenderModifier::onSync()
 {
     std::swap(stagingDrawCmd_, renderDrawCmd_);
     stagingDrawCmd_.reset();
+    renderPropertyDescription_ = stagingPropertyDescription_;
+    stagingPropertyDescription_.clear();
 }
 
 void RSDisplayListRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)
