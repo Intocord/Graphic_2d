@@ -18,6 +18,7 @@
 
 #include "modifier_ng/geometry/rs_frame_modifier.h"
 #include "modifier_ng/rs_modifier_ng.h"
+#include "rs_frame_modifier.h"
 
 namespace OHOS::Rosen::ModifierNG {
 
@@ -25,6 +26,11 @@ void RSFrameModifier::SetFrame(Vector4f frame) {
     Setter(RSPropertyType::FRAME, frame);
 }
 
+
+void RSFrameModifier::SetFrameGravity(const Gravity & gravity)
+{
+    Setter<RSProperty, Gravity>(RSPropertyType::FRAME_GRAVITY, gravity);
+}
 // void RSFrameModifier::SetFrameSize(Vector2f size) {
 //     Setter(RSPropertyType::FRAME_SIZE, size);
 // }
@@ -51,6 +57,11 @@ void RSFrameModifier::SetFrame(Vector4f frame) {
 
 Vector4f RSFrameModifier::GetFrame() const {
     return Getter(RSPropertyType::FRAME, Vector4f(0.0f, 0.0f, 0.0f, 0.0f));
+}
+
+Gravity RSFrameModifier::GetFrameGravity() const
+{
+    return Getter<Gravity>(RSPropertyType::FRAME_GRAVITY, {});
 }
 
 // Vector2f RSFrameModifier::GetFrameSize() const {

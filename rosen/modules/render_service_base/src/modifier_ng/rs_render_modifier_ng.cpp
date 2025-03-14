@@ -15,10 +15,9 @@
 
 #include "modifier_ng/rs_render_modifier_ng.h"
 
-#include "platform/common/rs_log.h"
-
 #include "modifier_ng/rs_render_modifier_ng_overlay.h"
 #include "pipeline/rs_render_node.h"
+#include "platform/common/rs_log.h"
 
 namespace OHOS::Rosen::ModifierNG {
 const RSRenderModifier::LegacyPropertyApplierMap RSRenderModifier::emptyLegacyPropertyApplierMap_;
@@ -88,11 +87,11 @@ std::array<RSRenderModifier::Constructor, static_cast<uint8_t>(ModifierNG::RSMod
         nullptr, // FG_RESTORE_BOUNDS,
 
         // No clip (unless ClipToBounds is set)
-        nullptr,                               // POINT_LIGHT,
+        nullptr,                                     // POINT_LIGHT,
         [] { return new RSBorderRenderModifier(); }, // BORDER,
-        nullptr,                               // OVERLAY,
-        nullptr,                               // PARTICLE_EFFECT,
-        nullptr,                               // PIXEL_STRETCH,
+        nullptr,                                     // OVERLAY,
+        nullptr,                                     // PARTICLE_EFFECT,
+        nullptr,                                     // PIXEL_STRETCH,
 
         // Restore state
         nullptr, // RESTORE_BLENDER,
@@ -106,7 +105,7 @@ void RSRenderModifier::AttachProperty(RSPropertyType type, const std::shared_ptr
     if (!isInserted) {
         //
         return;
-    } 
+    }
     if (auto node = target_.lock()) {
         node->properties_.emplace(property->GetId(), property);
     }
@@ -122,16 +121,15 @@ void RSRenderModifier::DetachProperty(RSPropertyType type)
     }
     properties_.erase(it);
 }
-// void RSRenderModifier::Apply(RSModifierContext& context)
-// {
-//     if (!needApply_) {
-//         return;
-//     }
-//     // onApply(context);
-//     needApply_ = false;
-//     // needSync_ = true;
-// }
-
+void RSRenderModifier::Apply(RSModifierContext& context)
+{
+    if (!needApply_) {
+        return;
+    }
+    onApply(context);
+    needApply_ = false;
+    needSync_ = true;
+}
 void RSRenderModifier::ApplyLegacyProperty(RSProperties& properties)
 {
     if (!needApply_) {
@@ -139,7 +137,7 @@ void RSRenderModifier::ApplyLegacyProperty(RSProperties& properties)
     }
     needApply_ = false;
     const auto& map = GetLegacyPropertyApplierMap();
-    for (auto& [type, property]: properties_) {
+    for (auto& [type, property] : properties_) {
         auto it = map.find(type);
         if (it == map.end()) {
             RS_LOGE("apply legacy property failed, type: %{public}d", static_cast<int>(type));
@@ -159,49 +157,52 @@ bool RSRenderModifier::IsAttached() const
 }
 void RSRenderModifier::OnAttach(RSRenderNode& node)
 {
-    for (auto& [type, property]: properties_) {
+    for (auto& [type, property] : properties_) {
         node.properties_.emplace(property->GetId(), property);
     }
     target_ = node.weak_from_this();
 }
-void RSRenderModifier::OnDetach() {
+void RSRenderModifier::OnDetach()
+{
     auto target = target_.lock();
     if (target == nullptr) {
         return;
     }
-    for (auto& [type, property]: properties_) {
+    for (auto& [type, property] : properties_) {
         target->properties_.erase(property->GetId());
     }
     target_.reset();
 }
 
 // ===========================================================================
-// void RSDisplayListRenderModifier::onSync()
-// {
-//     std::swap(stagingDrawCmd_, renderDrawCmd_);
-//     stagingDrawCmd_.reset();
-// }
+void RSDisplayListRenderModifier::onSync()
+{
+    std::swap(stagingDrawCmd_, renderDrawCmd_);
+    stagingDrawCmd_.reset();
+}
 
-// void RSDisplayListRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)
-// {
-//     if (renderDrawCmd_ != nullptr) {
-//         renderDrawCmd_->Playback(canvas, &rect);
-//     }
-// }
+void RSDisplayListRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)
+{
+    if (renderDrawCmd_ != nullptr) {
+        renderDrawCmd_->Playback(canvas, &rect);
+    }
+}
 
-// void RSDisplayListRenderModifier::Purge()
-// {
-//     // stagingDrawCmd_.reset();
-//     needApply_ = true;
-//     needSync_ = true;
-// }
+void RSDisplayListRenderModifier::Purge()
+{
+    // stagingDrawCmd_.reset();
+    needApply_ = true;
+    needSync_ = true;
+}
 
-bool RSRenderModifier::Marshalling(Parcel& parcel) const {
-    return RSMarshallingHelper::Marshalling(parcel, GetType()) && RSMarshallingHelper::Marshalling(parcel, id_) && 
+bool RSRenderModifier::Marshalling(Parcel& parcel) const
+{
+    return RSMarshallingHelper::Marshalling(parcel, GetType()) && RSMarshallingHelper::Marshalling(parcel, id_) &&
            RSMarshallingHelper::Marshalling(parcel, properties_);
 }
 
-RSRenderModifier* RSRenderModifier::Unmarshalling(Parcel& parcel) {
+RSRenderModifier* RSRenderModifier::Unmarshalling(Parcel& parcel)
+{
     RSModifierType type = RSModifierType::MAX;
     if (!RSMarshallingHelper::Unmarshalling(parcel, type)) {
         return nullptr;
@@ -211,11 +212,12 @@ RSRenderModifier* RSRenderModifier::Unmarshalling(Parcel& parcel) {
         return nullptr;
     }
     RSRenderModifier* ret = constructor();
-    if (!RSMarshallingHelper::Unmarshalling(parcel, ret->id_) || !RSMarshallingHelper::Unmarshalling(parcel, ret->properties_)) {
+    if (!RSMarshallingHelper::Unmarshalling(parcel, ret->id_) ||
+        !RSMarshallingHelper::Unmarshalling(parcel, ret->properties_)) {
         delete ret;
         return nullptr;
     }
-    for (auto& [type, property]: ret->properties_) {
+    for (auto& [type, property] : ret->properties_) {
         // Attach property to RSRenderModifier
         (void)type;
         // property->Attach(ret)
