@@ -75,8 +75,8 @@ ohos_unittest("RSRenderServiceBaseIpcCallBacksTest") {
   ]
 
   external_deps = [
-    "graphics_effect:graphics_effect_core",
     "c_utils:utils",
+    "graphics_effect:graphics_effect_core",
     "hitrace:hitrace_meter",
     "init:libbegetutil",
   ]

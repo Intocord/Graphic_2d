@@ -60,8 +60,8 @@ ohos_unittest("RSRenderServiceBaseRSDrawableTest") {
 
   external_deps = [
     "c_utils:utils",
-    "graphics_effect:graphics_effect_core",
     "graphic_surface:buffer_handle",
+    "graphics_effect:graphics_effect_core",
     "hitrace:hitrace_meter",
     "init:libbegetutil",
   ]
