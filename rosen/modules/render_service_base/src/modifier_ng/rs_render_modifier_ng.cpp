@@ -229,15 +229,6 @@ RSRenderModifier* RSRenderModifier::Unmarshalling(Parcel& parcel) {
 // template<RSModifierType type>
 // void RSCustomRenderModifier<type>::onApply(RSModifierContext& context)
 // {
-//     // TODO: map RSModifierType to RSPropertyType
-//     // auto drawCmdType = RSPropertyType::CONTENT_STYLE;
-
-//     // stagingDrawCmd_ = Getter<std::shared_ptr<RSDrawable>>(drawCmdType, nullptr);
-// }
-
-// template<RSModifierType type>
-// void RSCustomRenderModifier<type>::onApply(RSModifierContext& context)
-// {
 //     auto node = target_.lock();
 //     if (node->GetType() == RSRenderNodeType::CANVAS_DRAWING_NODE) {
 //         needClearOp_ = true;

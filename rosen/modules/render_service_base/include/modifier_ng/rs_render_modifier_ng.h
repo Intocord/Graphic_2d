@@ -240,8 +240,7 @@ protected:
     // Render Value
     Drawing::DrawCmdListPtr renderDrawCmd_;
 
-    // friend class RSDisplayListModifierUpdater;
-
+    friend class RSDisplayListModifierUpdater;
 private:
     // void onApply(RSModifierContext& context) override;
 };

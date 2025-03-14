@@ -26,32 +26,15 @@ public:
     RSChildrenDrawable() = default;
     ~RSChildrenDrawable() override = default;
 
-    // bool IsAttached() const;
-    // void OnAttach(RSRenderNode& node);
-    // void OnDetach();
-
     // TBD
     static inline constexpr auto Type = ModifierNG::RSModifierType::CHILDREN;
     ModifierNG::RSModifierType GetType() const { return Type; };
 
-    // void Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) override
-    // {
-    //     onDraw(canvas, rect);
-    // }
-
-    // void Purge() override
-    // {
-    //     onPurge();
-    //     onSync();
-    // }
-
 protected:
-    // void onApply(RSModifierContext& context);
     void onSync() override;
     void onDraw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect);
     void onPurge();
 
-    // bool needApply_ = true;
     // std::weak_ptr<RSRenderNode> target_;
     
 private:
