@@ -14,6 +14,7 @@
  */
 
 #include "modifier_ng/rs_render_modifier_ng_appearance.h"
+#include "pipeline/rs_canvas_drawing_render_node.h"
 
 #include "property/rs_properties.h"
 
@@ -28,6 +29,19 @@ const RSTransitionStyleRenderModifier::LegacyPropertyApplierMap
     RSTransitionStyleRenderModifier::LegacyPropertyApplierMap_ = {
 
     };
+
+void RSTransitionStyleRenderModifier::onApply(RSModifierContext& context)
+{
+    auto node = target_.lock();
+    if (node->GetType() == RSRenderNodeType::CANVAS_DRAWING_NODE) {
+        needClearOp_ = true;
+    }
+    stagingIsCanvasNode_ = node->IsInstanceOf<RSCanvasRenderNode>() &&
+        !node->IsInstanceOf<RSCanvasDrawingRenderNode>();
+    stagingGravity_ = context.frameGravity_;
+    stagingDrawCmd_ = Getter<Drawing::DrawCmdListPtr>(RSPropertyType::TRANSITION, nullptr);
+    needSync_ = true;
+}
 
 const RSOutlineRenderModifier::LegacyPropertyApplierMap RSOutlineRenderModifier::LegacyPropertyApplierMap_ = {
     { RSPropertyType::OUTLINE_COLOR,

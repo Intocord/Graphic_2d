@@ -139,16 +139,20 @@ private:
     // void onApply(RSModifierContext& context) override;
 };
 
-class RSB_EXPORT RSBackgroundStyleRenderModifier : public RSDisplayListRenderModifier {
+// class RSB_EXPORT RSBackgroundStyleRenderModifier : public RSDisplayListRenderModifier {
+class RSB_EXPORT RSBackgroundStyleRenderModifier : public RSCustomRenderModifier<RSModifierType::BACKGROUND_STYLE> {
 public:
     RSBackgroundStyleRenderModifier() = default;
+    RSBackgroundStyleRenderModifier(const std::shared_ptr<RSRenderProperty<Drawing::DrawCmdListPtr>>& properties) 
+    {
+        if (properties) {
+            properties_.emplace(std::make_pair(RSPropertyType::BACKGROUND_STYLE, properties));
+        }
+    }
     ~RSBackgroundStyleRenderModifier() override = default;
 
-    static inline constexpr auto Type = ModifierNG::RSModifierType::BACKGROUND_STYLE;
-    ModifierNG::RSModifierType GetType() const override
-    {
-        return Type;
-    };
+protected:
+    void onApply(RSModifierContext& context) override;
 
 private:
     static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
@@ -156,7 +160,6 @@ private:
     {
         return LegacyPropertyApplierMap_;
     }
-    // void onApply(RSModifierContext& context) override;
 };
 
 } // namespace OHOS::Rosen::ModifierNG

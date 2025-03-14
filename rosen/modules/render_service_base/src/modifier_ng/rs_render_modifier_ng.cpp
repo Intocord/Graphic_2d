@@ -16,9 +16,11 @@
 #include "modifier_ng/rs_render_modifier_ng.h"
 
 #include "platform/common/rs_log.h"
-
+#include "drawable/rs_property_drawable_utils.h"
 #include "modifier_ng/rs_render_modifier_ng_overlay.h"
 #include "pipeline/rs_render_node.h"
+
+#include "rs_profiler.h"
 
 namespace OHOS::Rosen::ModifierNG {
 const RSRenderModifier::LegacyPropertyApplierMap RSRenderModifier::emptyLegacyPropertyApplierMap_;
@@ -232,4 +234,89 @@ RSRenderModifier* RSRenderModifier::Unmarshalling(Parcel& parcel) {
 
 //     // stagingDrawCmd_ = Getter<std::shared_ptr<RSDrawable>>(drawCmdType, nullptr);
 // }
+
+// template<RSModifierType type>
+// void RSCustomRenderModifier<type>::onApply(RSModifierContext& context)
+// {
+//     auto node = target_.lock();
+//     if (node->GetType() == RSRenderNodeType::CANVAS_DRAWING_NODE) {
+//         needClearOp_ = true;
+//     }
+//     stagingIsCanvasNode_ = node->IsInstanceOf<RSCanvasRenderNode>() &&
+//         !node->IsInstanceOf<RSCanvasDrawingRenderNode>();
+//     stagingGravity_ = context.frameGravity_;
+//     switch (Type) {
+//         case RSModifierType::TRANSITION:
+//             stagingDrawCmd_ = Getter<Drawing::DrawCmdListPtr>(RSPropertyType::TRANSITION, nullptr);
+//             break;
+//         case RSModifierType::BACKGROUND_STYLE:
+//             stagingDrawCmd_ = Getter<Drawing::DrawCmdListPtr>(RSPropertyType::BACKGROUND_STYLE, nullptr);
+//             break;
+//         case RSModifierType::CONTENT_STYLE:
+//             stagingDrawCmd_ = Getter<Drawing::DrawCmdListPtr>(RSPropertyType::CONTENT_STYLE, nullptr);
+//             break;
+//         case RSModifierType::FOREGROUND_STYLE:
+//             stagingDrawCmd_ = Getter<Drawing::DrawCmdListPtr>(RSPropertyType::FOREGROUND_STYLE, nullptr);
+//             break;
+//         case RSModifierType::OVERLAY_STYLE:
+//             stagingDrawCmd_ = Getter<Drawing::DrawCmdListPtr>(RSPropertyType::OVERLAY_STYLE, nullptr);
+//             break;
+//         default:
+//             break;
+//     }
+// }
+
+template<RSModifierType T>
+void RSCustomRenderModifier<T>::onSync()
+{
+    if (!needSync_) {
+        return;
+    }
+    gravity_ = stagingGravity_;
+    isCanvasNode_ = stagingIsCanvasNode_;
+    std::swap(stagingDrawCmd_, renderDrawCmd_);
+    stagingGravity_ = Gravity::DEFAULT;
+    stagingIsCanvasNode_ = false;
+    stagingDrawCmd_.reset();
+    needSync_ = false;
+}
+
+template<RSModifierType T>
+void RSCustomRenderModifier<T>::onDraw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)
+{
+    if (!renderDrawCmd_) {
+        return;
+    }
+    Drawing::Matrix mat;
+    if (isCanvasNode_ && 
+            RSPropertyDrawableUtils::GetGravityMatrix(gravity_, rect, renderDrawCmd_->GetWidth(),
+                renderDrawCmd_->GetHeight(), mat)) {
+        canvas.ConcatMatrix(mat);
+    }
+    renderDrawCmd_->Playback(canvas, &rect);
+    if (needClearOp_ && Type == RSModifierType::CONTENT_STYLE) {
+        RS_PROFILER_DRAWING_NODE_ADD_CLEAROP(renderDrawCmd_);
+    }
+}
+
+template<RSModifierType T>
+void RSCustomRenderModifier<T>::onPurge()
+{
+    if (stagingDrawCmd_) {
+        stagingDrawCmd_->Purge();
+    }
+    stagingDrawCmd_.reset();
+    stagingGravity_ = Gravity::DEFAULT;
+    stagingIsCanvasNode_ = false;
+    needSync_ = true;
+    onSync();
+    needApply_ = true;
+}
+
+template class RSCustomRenderModifier<RSModifierType::TRANSITION>;
+template class RSCustomRenderModifier<RSModifierType::BACKGROUND_STYLE>;
+template class RSCustomRenderModifier<RSModifierType::CONTENT_STYLE>;
+template class RSCustomRenderModifier<RSModifierType::FOREGROUND_STYLE>;
+template class RSCustomRenderModifier<RSModifierType::OVERLAY_STYLE>;
+
 } // namespace OHOS::Rosen::ModifierNG

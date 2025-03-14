@@ -17,6 +17,10 @@
 #define RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_OVERLAY_H
 
 #include "modifier_ng/rs_render_modifier_ng.h"
+#include "animation/rs_render_particle.h"
+#include "draw/canvas.h"
+#include "image/image.h"
+#include "render/rs_image.h"
 
 namespace OHOS::Rosen::ModifierNG {
 
@@ -30,7 +34,92 @@ public:
 
 private:
     // void onApply(RSModifierContext& context) override;
-    static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;    const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override
+    static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
+    const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override
+    {
+        return LegacyPropertyApplierMap_;
+    }
+};
+
+class RSB_EXPORT RSParticleRenderModifier : public RSDisplayListRenderModifier {
+public:
+    RSParticleRenderModifier() = default;
+    ~RSParticleRenderModifier() override = default;
+
+    static inline constexpr auto Type = ModifierNG::RSModifierType::PARTICLE_EFFECT;
+    ModifierNG::RSModifierType GetType() const override { return Type; };
+
+protected:
+    void onApply(RSModifierContext& context);
+    void onDraw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect);
+    void onSync() override;
+    void onPurge();
+
+    bool needSync_ = true;
+
+private:
+    static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
+    const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override
+    {
+        return LegacyPropertyApplierMap_;
+    }
+
+    std::shared_ptr<Drawing::Image> MakeCircleImage(int radius);
+    Drawing::RSXform MakeRSXform(Vector2f ofs, Vector2f position, float spin, float scale);
+    void CaculatePointAtlsArry(
+        const std::shared_ptr<RSRenderParticle>& particle, Vector2f position, float opacity, float scale);
+    void CaculateImageAtlsArry(Drawing::Canvas& canvas, const std::shared_ptr<RSRenderParticle>& particle,
+        Vector2f position, float opacity, float scale);
+    void DrawImageFill(Drawing::Canvas& canvas, const std::shared_ptr<RSRenderParticle>& particle,
+        Vector2f position, float opacity, float scale);
+    void DrawParticles(Drawing::Canvas& canvas);
+    void DrawCircle(Drawing::Canvas& canvas);
+    void DrawImages(Drawing::Canvas& canvas);
+
+    void clearStagingValues();
+
+    std::vector<std::shared_ptr<RSRenderParticle>> stagingParticles_;
+    size_t stagingImageCount_;
+    std::vector<std::shared_ptr<RSImage>> stagingImageVector_;
+    std::vector<int> stagingCount_; // image numbers
+    std::vector<std::vector<Drawing::RSXform>> stagingImageRsxform_;
+    std::vector<std::vector<Drawing::Rect>> stagingImageTex_;
+    std::vector<std::vector<Drawing::ColorQuad>> stagingImageColors_;
+
+    std::vector<std::shared_ptr<RSRenderParticle>> particles_;
+    size_t imageCount_;
+    std::vector<std::shared_ptr<RSImage>> imageVector_;
+    std::vector<int> count_; // image numbers
+    std::vector<std::vector<Drawing::RSXform>> imageRsxform_;
+    std::vector<std::vector<Drawing::Rect>> imageTex_;
+    std::vector<std::vector<Drawing::ColorQuad>> imageColors_;
+
+    std::shared_ptr<Drawing::Image> circleImage_;
+    size_t pointCount_ = 0;
+    std::vector<Drawing::RSXform> pointRsxform_;
+    std::vector<Drawing::Rect> pointTex_;
+    std::vector<Drawing::ColorQuad> pointColors_;
+
+};
+
+// class RSB_EXPORT RSOverlayStyleRenderModifier : public RSDisplayListRenderModifier {
+class RSB_EXPORT RSOverlayStyleRenderModifier : public RSCustomRenderModifier<RSModifierType::OVERLAY_STYLE> {
+public:
+    RSOverlayStyleRenderModifier() = default;
+    RSOverlayStyleRenderModifier(const std::shared_ptr<RSRenderProperty<Drawing::DrawCmdListPtr>>& properties) 
+    {
+        if (properties) {
+            properties_.emplace(std::make_pair(RSPropertyType::OVERLAY_STYLE, properties));
+        }
+    }
+    ~RSOverlayStyleRenderModifier() override = default;
+
+protected:
+    void onApply(RSModifierContext& context) override;
+    
+private:
+    static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
+    const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override
     {
         return LegacyPropertyApplierMap_;
     }

@@ -23,6 +23,7 @@
 #include "modifier/rs_render_property.h"
 #include "modifier_ng/rs_render_modifier_ng_type.h"
 #include "pipeline/rs_paint_filter_canvas.h"
+#include "property/rs_properties_def.h"
 
 namespace OHOS::Rosen {
 class RSProperties;
@@ -217,6 +218,29 @@ public:
 
     static inline constexpr auto Type = type;
     ModifierNG::RSModifierType GetType() const override { return Type; };
+
+    // void Apply(RSModifierContext& context);
+
+protected:
+    virtual void onApply(RSModifierContext& context) = 0;
+    void onSync() override;
+    void onDraw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect);
+    void onPurge();
+
+    bool needSync_ = true;
+    bool needClearOp_ = false;
+
+    bool isCanvasNode_ = false;
+    bool stagingIsCanvasNode_ = false;
+    Gravity gravity_ = Gravity::DEFAULT;
+    Gravity stagingGravity_ = Gravity::DEFAULT;
+
+    // Staging Value
+    Drawing::DrawCmdListPtr stagingDrawCmd_;
+    // Render Value
+    Drawing::DrawCmdListPtr renderDrawCmd_;
+
+    // friend class RSDisplayListModifierUpdater;
 
 private:
     // void onApply(RSModifierContext& context) override;
