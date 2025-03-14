@@ -287,6 +287,8 @@ HgmErrCode HgmMultiAppStrategy::GetAppStrategyConfig(
     const std::string& pkgName, PolicyConfigData::StrategyConfig& strategyRes)
 {
     if (appStrategyConfigMapCache_.find(pkgName) != appStrategyConfigMapCache_.end()) {
+        RS_TRACE_NAME_FMT("get %s strategy from appStrategyConfigMapCache_", pkgName.c_str());
+        HGM_LOGI("get %{public}s strategy from appStrategyConfigMapCache_", pkgName.c_str());
         strategyRes = appStrategyConfigMapCache_.at(pkgName);
         return EXEC_SUCCESS;
     }
@@ -533,7 +535,7 @@ void HgmMultiAppStrategy::SetAppStrategyConfig(
         return;
     }
     for (const auto& [configName, configValue] : newConfig) {
-        HGM_LOGD("handle %{public}s config %{public}s = %{public}s",
+        HGM_LOGI("handle %{public}s config %{public}s = %{public}s",
             pkgName.c_str(), configName.c_str(), configValue.c_str());
         if (APP_STRATEGY_CONFIG_HANDLE_MAP.find(configName) != APP_STRATEGY_CONFIG_HANDLE_MAP.end()) {
             APP_STRATEGY_CONFIG_HANDLE_MAP.at(configName)(configValue, appStrategyConfig);
