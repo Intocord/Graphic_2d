@@ -80,7 +80,7 @@ void RSParticleRenderModifier::onSync()
     needSync_ = false;
 }
 
-void RSParticleRenderModifier::onDraw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)
+void RSParticleRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)
 {
     if (particles_.empty()) {
         ROSEN_LOGE("RSParticleRenderModifier::Draw particles_ is empty");
@@ -108,7 +108,7 @@ void RSParticleRenderModifier::onDraw(RSPaintFilterCanvas& canvas, Drawing::Rect
     DrawParticles(canvas);
 }
 
-void RSParticleRenderModifier::onPurge()
+void RSParticleRenderModifier::Purge()
 {
     clearStagingValues();
     needSync_ = true;

@@ -220,12 +220,12 @@ public:
     ModifierNG::RSModifierType GetType() const override { return Type; };
 
     // void Apply(RSModifierContext& context);
+    void Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) override;
+    void Purge() override;
 
 protected:
     virtual void onApply(RSModifierContext& context) = 0;
     void onSync() override;
-    void onDraw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect);
-    void onPurge();
 
     bool needSync_ = true;
     bool needClearOp_ = false;

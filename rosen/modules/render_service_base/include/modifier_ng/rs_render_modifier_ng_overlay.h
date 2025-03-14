@@ -49,11 +49,12 @@ public:
     static inline constexpr auto Type = ModifierNG::RSModifierType::PARTICLE_EFFECT;
     ModifierNG::RSModifierType GetType() const override { return Type; };
 
+    void Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) override;
+    void Purge() override;
+
 protected:
     void onApply(RSModifierContext& context);
-    void onDraw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect);
     void onSync() override;
-    void onPurge();
 
     bool needSync_ = true;
 

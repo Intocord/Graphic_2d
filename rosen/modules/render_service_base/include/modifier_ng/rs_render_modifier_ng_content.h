@@ -30,10 +30,11 @@ public:
     static inline constexpr auto Type = ModifierNG::RSModifierType::CHILDREN;
     ModifierNG::RSModifierType GetType() const { return Type; };
 
+    void Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) override;
+    void Purge() override;
+
 protected:
     void onSync() override;
-    void onDraw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect);
-    void onPurge();
 
     // std::weak_ptr<RSRenderNode> target_;
     

@@ -273,7 +273,7 @@ void RSCustomRenderModifier<T>::onSync()
 }
 
 template<RSModifierType T>
-void RSCustomRenderModifier<T>::onDraw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)
+void RSCustomRenderModifier<T>::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)
 {
     if (!renderDrawCmd_) {
         return;
@@ -291,7 +291,7 @@ void RSCustomRenderModifier<T>::onDraw(RSPaintFilterCanvas& canvas, Drawing::Rec
 }
 
 template<RSModifierType T>
-void RSCustomRenderModifier<T>::onPurge()
+void RSCustomRenderModifier<T>::Purge()
 {
     if (stagingDrawCmd_) {
         stagingDrawCmd_->Purge();

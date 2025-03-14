@@ -27,7 +27,7 @@ void RSChildrenDrawable::onSync()
     needSync_ = false;
 }
 
-void RSChildrenDrawable::onDraw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)
+void RSChildrenDrawable::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)
 {
 
     for (size_t i = 0; i < childrenDrawableVec_.size(); i++) {
@@ -42,7 +42,7 @@ void RSChildrenDrawable::onDraw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect
     }
 }
 
-void RSChildrenDrawable::onPurge()
+void RSChildrenDrawable::Purge()
 {
     stagingChildrenDrawableVec_.clear();
     needSync_ = true;
