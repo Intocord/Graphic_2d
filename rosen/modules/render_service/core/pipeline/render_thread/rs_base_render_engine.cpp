@@ -58,38 +58,32 @@ RSBaseRenderEngine::~RSBaseRenderEngine() noexcept
 {
 }
 
+
 void RSBaseRenderEngine::Init()
 {
 #if (defined RS_ENABLE_GL) || (defined RS_ENABLE_VK)
-    renderContext_ = std::make_shared<RenderContext>();
-#ifdef RS_ENABLE_GL
-    if (!RSSystemProperties::IsUseVulkan()) {
-        renderContext_->InitializeEglContext();
-    }
-#endif
-    if (RSUniRenderJudgement::IsUniRender()) {
-        RS_LOGI("RSRenderEngine::RSRenderEngine set new cacheDir");
-        renderContext_->SetUniRenderMode(true);
-    }
-#if defined(RS_ENABLE_VK)
-    if (RSSystemProperties::IsUseVulkan()) {
-        skContext_ = RsVulkanContext::GetSingleton().CreateDrawingContext();
-        vkImageManager_ = std::make_shared<RSVkImageManager>();
-        renderContext_->SetUpGpuContext(skContext_);
-    } else {
+    renderContext_ = RenderContext::Create();
+    if (renderContext_) {
+        renderContext_->Init();
+        if (RSUniRenderJudgement::IsUniRender()) {
+            renderContext_->SetUniRenderMode(true);
+        }
         renderContext_->SetUpGpuContext();
     }
-#else
-    renderContext_->SetUpGpuContext();
-#endif
-#endif // RS_ENABLE_GL || RS_ENABLE_VK
-#if (defined(RS_ENABLE_EGLIMAGE) && defined(RS_ENABLE_GPU))
-    eglImageManager_ = std::make_shared<RSEglImageManager>(renderContext_->GetEGLDisplay());
-#endif // RS_ENABLE_EGLIMAGE
+
+    if (RSSystemProperties::IsUseVulkan()) {
+        vkImageManager_ = std::make_shared<RSVkImageManager>();
+    } else {
+        eglImageManager_ = std::make_shared<RSEglImageManager>(renderContext_->GetEGLDisplay());
+    }
+
+#endif// RS_ENABLE_GL || RS_ENABLE_VK
+
 #ifdef USE_VIDEO_PROCESSING_ENGINE
     colorSpaceConverterDisplay_ = Media::VideoProcessingEngine::ColorSpaceConverterDisplay::Create();
 #endif
 }
+
 
 void RSBaseRenderEngine::InitCapture()
 {
@@ -100,27 +94,16 @@ void RSBaseRenderEngine::InitCapture()
 #endif
 
 #if (defined RS_ENABLE_GL) || (defined RS_ENABLE_VK)
-    captureRenderContext_ = std::make_shared<RenderContext>();
-#ifdef RS_ENABLE_GL
-    if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
-        captureRenderContext_->InitializeEglContext();
-    }
-#endif
-    if (RSUniRenderJudgement::IsUniRender()) {
-        captureRenderContext_->SetUniRenderMode(true);
-    }
-#if defined(RS_ENABLE_VK)
-    if (RSSystemProperties::IsUseVulkan()) {
-        captureSkContext_ = RsVulkanContext::GetSingleton().CreateDrawingContext();
-        captureRenderContext_->SetUpGpuContext(captureSkContext_);
-    } else {
+    captureRenderContext_ = RenderContext::Create();
+    if (captureRenderContext_) {
+        if (RSUniRenderJudgement::IsUniRender()) {
+            captureRenderContext_->SetUniRenderMode(true);
+        }
         captureRenderContext_->SetUpGpuContext();
     }
-#else
-    captureRenderContext_->SetUpGpuContext();
 #endif
-#endif // RS_ENABLE_GL || RS_ENABLE_VK
 }
+
 
 void RSBaseRenderEngine::ResetCurrentContext()
 {
@@ -129,25 +112,13 @@ void RSBaseRenderEngine::ResetCurrentContext()
         RS_LOGE("This render context is nullptr.");
         return;
     }
-#endif
-#if (defined RS_ENABLE_GL)
-    if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
-        renderContext_->ShareMakeCurrentNoSurface(EGL_NO_CONTEXT);
-        if (captureRenderContext_) {
-            captureRenderContext_->ShareMakeCurrentNoSurface(EGL_NO_CONTEXT);
-        }
+    renderContext_->AbandonContext();
+    if (captureRenderContext_) {
+        captureRenderContext_->AbandonContext();
     }
 #endif
-
-#if defined(RS_ENABLE_VK) // end RS_ENABLE_GL and enter RS_ENABLE_VK
-    if (RSSystemProperties::IsUseVulkan()) {
-        renderContext_->AbandonContext();
-        if (captureRenderContext_) {
-            captureRenderContext_->AbandonContext();
-        }
-    }
-#endif // end RS_ENABLE_GL and RS_ENABLE_VK
 }
+
 
 bool RSBaseRenderEngine::NeedForceCPU(const std::vector<LayerInfoPtr>& layers)
 {
@@ -245,6 +216,7 @@ std::shared_ptr<Drawing::Image> RSBaseRenderEngine::CreateEglImageFromBuffer(RSP
 #endif // RS_ENABLE_EGLIMAGE
 }
 
+
 std::unique_ptr<RSRenderFrame> RSBaseRenderEngine::RequestFrame(
     const std::shared_ptr<RSSurfaceOhos>& rsSurface,
     const BufferRequestConfig& config, bool forceCPU, bool useAFBC,
@@ -258,7 +230,8 @@ std::unique_ptr<RSRenderFrame> RSBaseRenderEngine::RequestFrame(
     }
     RS_OPTIONAL_TRACE_BEGIN("RSBaseRenderEngine::RequestFrame(RSSurface)");
 #ifdef RS_ENABLE_VK
-    RSTagTracker tagTracker(skContext_.get(), RSTagTracker::TAGTYPE::TAG_ACQUIRE_SURFACE);
+    // TODO :  need VK ifelse
+    RSTagTracker tagTracker(renderContext_->GetGrContext().get(), RSTagTracker::TAGTYPE::TAG_ACQUIRE_SURFACE);
 #endif
     rsSurface->SetColorSpace(config.colorGamut);
     rsSurface->SetSurfacePixelFormat(config.format);
@@ -280,17 +253,12 @@ std::unique_ptr<RSRenderFrame> RSBaseRenderEngine::RequestFrame(
     rsSurface->SetSurfaceBufferUsage(bufferUsage);
 
     // check if we can use GPU context
-#ifdef RS_ENABLE_GL
-    if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL &&
-        renderContext_ != nullptr) {
+#if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
+    if (renderContext_ != nullptr) {
         rsSurface->SetRenderContext(renderContext_.get());
     }
 #endif
-#ifdef RS_ENABLE_VK
-    if (RSSystemProperties::IsUseVulkan() && skContext_ != nullptr) {
-        std::static_pointer_cast<RSSurfaceOhosVulkan>(rsSurface)->SetSkContext(skContext_);
-    }
-#endif
+
     auto surfaceFrame = rsSurface->RequestFrame(config.width, config.height, 0, useAFBC,
         frameContextConfig.isProtected);
     RS_OPTIONAL_TRACE_END();
@@ -300,7 +268,6 @@ std::unique_ptr<RSRenderFrame> RSBaseRenderEngine::RequestFrame(
     }
     return std::make_unique<RSRenderFrame>(rsSurface, std::move(surfaceFrame));
 }
-
 std::unique_ptr<RSRenderFrame> RSBaseRenderEngine::RequestFrame(const sptr<Surface>& targetSurface,
     const BufferRequestConfig& config, bool forceCPU, bool useAFBC,
     const FrameContextConfig& frameContextConfig)
@@ -313,21 +280,17 @@ std::unique_ptr<RSRenderFrame> RSBaseRenderEngine::RequestFrame(const sptr<Surfa
     }
 
     std::shared_ptr<RSSurfaceOhos> rsSurface = nullptr;
-#if (defined RS_ENABLE_GL) && (defined RS_ENABLE_EGLIMAGE)
+#if (defined RS_ENABLE_GL) && (defined RS_ENABLE_EGLIMAGE) || defined(RS_ENABLE_VK)
     if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
-        if (forceCPU) {
-            rsSurface = std::make_shared<RSSurfaceOhosRaster>(targetSurface);
-        } else {
-            rsSurface = std::make_shared<RSSurfaceOhosGl>(targetSurface);
-        }
+        rsSurface = std::make_shared<RSSurfaceOhosGl>(targetSurface);
     }
-#endif
-#if (defined RS_ENABLE_VK)
+
     if (RSSystemProperties::IsUseVulkan()) {
         rsSurface = std::make_shared<RSSurfaceOhosVulkan>(targetSurface);
     }
 #endif
-    if (rsSurface == nullptr) {
+
+    if (forceCPU || rsSurface == nullptr) {
         rsSurface = std::make_shared<RSSurfaceOhosRaster>(targetSurface);
     }
     RS_OPTIONAL_TRACE_END();
@@ -344,23 +307,20 @@ std::shared_ptr<RSSurfaceOhos> RSBaseRenderEngine::MakeRSSurface(const sptr<Surf
     }
 
     std::shared_ptr<RSSurfaceOhos> rsSurface = nullptr;
-#if (defined RS_ENABLE_GL) && (defined RS_ENABLE_EGLIMAGE)
+#if (defined RS_ENABLE_GL) && (defined RS_ENABLE_EGLIMAGE) || defined(RS_ENABLE_VK)
     if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
-        if (forceCPU) {
-            rsSurface = std::make_shared<RSSurfaceOhosRaster>(targetSurface);
-        } else {
-            rsSurface = std::make_shared<RSSurfaceOhosGl>(targetSurface);
-        }
+        rsSurface = std::make_shared<RSSurfaceOhosGl>(targetSurface);
     }
-#endif
-#if (defined RS_ENABLE_VK)
+
     if (RSSystemProperties::IsUseVulkan()) {
         rsSurface = std::make_shared<RSSurfaceOhosVulkan>(targetSurface);
     }
 #endif
-    if (rsSurface == nullptr) {
+
+    if (forceCPU || rsSurface == nullptr) {
         rsSurface = std::make_shared<RSSurfaceOhosRaster>(targetSurface);
     }
+
     return rsSurface;
 }
 
@@ -978,5 +938,28 @@ void RSBaseRenderEngine::ClearVirtualScreenCacheSet()
     }
 #endif // RS_ENABLE_VK
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+//#endif
+
+
+
 } // namespace Rosen
 } // namespace OHOS

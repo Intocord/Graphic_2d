@@ -218,11 +218,11 @@ public:
     }
     const std::shared_ptr<Drawing::GPUContext> GetSkContext() const
     {
-        return skContext_;
+        return renderContext_->GetGrContext();
     }
     const std::shared_ptr<Drawing::GPUContext> GetCaptureSkContext() const
     {
-        return captureSkContext_;
+        return captureRenderContext_->GetGrContext();
     }
 #endif
     void DumpVkImageInfo(std::string &dumpString);
@@ -252,8 +252,6 @@ private:
     std::shared_ptr<RSEglImageManager> eglImageManager_ = nullptr;
 #endif // RS_ENABLE_EGLIMAGE
 #ifdef RS_ENABLE_VK
-    std::shared_ptr<Drawing::GPUContext> skContext_ = nullptr;
-    std::shared_ptr<Drawing::GPUContext> captureSkContext_ = nullptr;
     std::shared_ptr<RSVkImageManager> vkImageManager_ = nullptr;
 #endif
     using SurfaceId = uint64_t;

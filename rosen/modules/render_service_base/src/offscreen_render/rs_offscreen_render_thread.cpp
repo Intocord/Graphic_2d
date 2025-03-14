@@ -41,19 +41,12 @@ RSOffscreenRenderThread::RSOffscreenRenderThread()
     }
 #if (defined(ROSEN_OHOS) && defined(RS_ENABLE_GPU))
     PostTask([this]() {
-        renderContext_ = std::make_shared<RenderContext>();
-#if defined(RS_ENABLE_GL)
-        if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
-            renderContext_->InitializeEglContext();
-        renderContext_->SetUpGpuContext(nullptr);
+        renderContext_ = RenderContextBase::Create();
+#if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
+        if (renderContext_) {
+            renderContext_->SetUpGpuContext();
         }
-#endif // RS_ENABLE_GL
-#if defined(RS_ENABLE_VK)
-        if (RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN ||
-            RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR) {
-            renderContext_->SetUpGpuContext(nullptr);
-        }
-#endif // RS_ENABLE_VK
+#endif 
     });
 #endif
 

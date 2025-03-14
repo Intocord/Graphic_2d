@@ -360,8 +360,7 @@ std::shared_ptr<Drawing::Surface> RSUiCaptureTaskParallel::CreateSurface(
     Drawing::ImageInfo info = Drawing::ImageInfo{pixelmap->GetWidth(), pixelmap->GetHeight(),
         Drawing::ColorType::COLORTYPE_RGBA_8888, Drawing::AlphaType::ALPHATYPE_PREMUL};
 
-#if (defined RS_ENABLE_GL) && (defined RS_ENABLE_EGLIMAGE)
-    if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
+#if (defined RS_ENABLE_GL) && (defined RS_ENABLE_EGLIMAGE) || defined(RS_ENABLE_VK)
         auto renderContext = RSUniRenderThread::Instance().GetRenderEngine()->GetRenderContext();
         if (renderContext == nullptr) {
             RS_LOGE("RSUiCaptureTaskParallel::CreateSurface: renderContext is nullptr");
@@ -369,13 +368,6 @@ std::shared_ptr<Drawing::Surface> RSUiCaptureTaskParallel::CreateSurface(
         }
         renderContext->SetUpGpuContext(nullptr);
         return Drawing::Surface::MakeRenderTarget(renderContext->GetDrGPUContext(), false, info);
-    }
-#endif
-#ifdef RS_ENABLE_VK
-    if (RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN ||
-        RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR) {
-        return Drawing::Surface::MakeRenderTarget(
-            RSUniRenderThread::Instance().GetRenderEngine()->GetSkContext().get(), false, info);
     }
 #endif
 

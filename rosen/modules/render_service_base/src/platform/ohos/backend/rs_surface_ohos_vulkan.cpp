@@ -193,7 +193,7 @@ std::unique_ptr<RSSurfaceFrame> RSSurfaceOhosVulkan::RequestFrame(
         ROSEN_LOGD("RSSurfaceOhosVulkan: create native window");
     }
 
-    if (!mSkContext) {
+    if (!context_->GetGrContext()) {
         ROSEN_LOGE("RSSurfaceOhosVulkan: skia context is nullptr");
         return nullptr;
     }
@@ -227,7 +227,7 @@ std::unique_ptr<RSSurfaceFrame> RSSurfaceOhosVulkan::RequestFrame(
         nativeSurface.window = mNativeWindow;
         nativeSurface.graphicColorGamut = colorSpace_;
         if (!NativeBufferUtils::MakeFromNativeWindowBuffer(
-            mSkContext, nativeWindowBuffer, nativeSurface, width, height, isProtected)
+            context_->GetGrContext(), nativeWindowBuffer, nativeSurface, width, height, isProtected)
             || !nativeSurface.drawingSurface) {
             ROSEN_LOGE("RSSurfaceOhosVulkan: skSurface is null, return");
             mSurfaceList.pop_back();
@@ -266,7 +266,7 @@ std::unique_ptr<RSSurfaceFrame> RSSurfaceOhosVulkan::RequestFrame(
     std::unique_ptr<RSSurfaceFrameOhosVulkan> frame =
         std::make_unique<RSSurfaceFrameOhosVulkan>(nativeSurface.drawingSurface, width, height, bufferAge);
     std::unique_ptr<RSSurfaceFrame> ret(std::move(frame));
-    mSkContext->BeginFrame();
+    context_->GetGrContext()->BeginFrame();
     return ret;
 }
 
@@ -290,7 +290,7 @@ bool RSSurfaceOhosVulkan::FlushFrame(std::unique_ptr<RSSurfaceFrame>& frame, uin
         return false;
     }
 #ifdef RS_ENABLE_PREFETCH
-    __builtin_prefetch(&mSkContext, 0, 1);
+    __builtin_prefetch(&context_->GetGrContext(), 0, 1);
 #endif
     auto& vkContext = RsVulkanContext::GetSingleton().GetRsVulkanInterface();
 
@@ -306,7 +306,7 @@ bool RSSurfaceOhosVulkan::FlushFrame(std::unique_ptr<RSSurfaceFrame>& frame, uin
 
     auto& surface = mSurfaceMap[mSurfaceList.front()];
 
-    RSTagTracker tagTracker(mSkContext.get(), RSTagTracker::TAGTYPE::TAG_ACQUIRE_SURFACE);
+    RSTagTracker tagTracker(context_->GetGrContext().get(), RSTagTracker::TAGTYPE::TAG_ACQUIRE_SURFACE);
 
     auto* callbackInfo = new RsVulkanInterface::CallbackSemaphoreInfo(vkContext, semaphore, -1);
 
@@ -326,8 +326,8 @@ bool RSSurfaceOhosVulkan::FlushFrame(std::unique_ptr<RSSurfaceFrame>& frame, uin
     {
         RS_TRACE_NAME("Submit");
         RSTimer timer("Submit");
-        mSkContext->Submit();
-        mSkContext->EndFrame();
+        context_->GetGrContext()->Submit();
+        context_->GetGrContext()->EndFrame();
     }
     
     int fenceFd = -1;
