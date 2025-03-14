@@ -27,9 +27,11 @@
 #include "render/rs_aibar_shader_filter.h"
 #include "render/rs_grey_shader_filter.h"
 #include "render/rs_kawase_blur_shader_filter.h"
+#include "render/rs_light_blur_filter.h"
 #include "render/rs_mesa_blur_shader_filter.h"
 #include "render/rs_linear_gradient_blur_shader_filter.h"
 #include "render/rs_maskcolor_shader_filter.h"
+#include "render/rs_shader_filter.h"
 #include "src/core/SkOpts.h"
 
 namespace OHOS {
@@ -48,6 +50,13 @@ const std::map<int, std::string> FILTER_TYPE_MAP {
     { RSFilter::DISTORT, "RSDistortionFilter" },
 };
 }
+
+static bool CanApplyColorFilterInsteadOfKawaseFilter(float kawaseBlurRadius)
+{
+    static constexpr float epsilon = 0.999f;
+    return ROSEN_LE(kawaseBlurRadius, epsilon);
+}
+
 RSDrawingFilter::RSDrawingFilter(std::shared_ptr<Drawing::ImageFilter> imageFilter, uint32_t hash)
     : RSFilter(), imageFilter_(imageFilter)
 {
@@ -319,7 +328,7 @@ void RSDrawingFilter::ApplyColorFilter(Drawing::Canvas& canvas, const std::share
 
 void RSDrawingFilter::ApplyImageEffect(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image>& image,
     const std::shared_ptr<Drawing::GEVisualEffectContainer>& visualEffectContainer,
-    const DrawImageRectAttributes& attr)
+    const DrawImageRectAttributes& attr, bool useLightBlurInsteadOfBlurFilter)
 {
     auto geRender = std::make_shared<GraphicsEffectEngine::GERender>();
     if (geRender == nullptr) {
@@ -333,13 +342,16 @@ void RSDrawingFilter::ApplyImageEffect(Drawing::Canvas& canvas, const std::share
         return;
     }
     auto brush = GetBrush(attr.brushAlpha);
+    if (useLightBlurInsteadOfBlurFilter) {
+        LightBlurParameter para { attr.src, attr.dst, brush, attr.manager };
+        LightBlurFilter::GetLightBlurFilter().ApplyLightBlur(canvas, outImage, para);
+        return;
+    }
     std::shared_ptr<RSShaderFilter> kawaseShaderFilter = GetShaderFilterWithType(RSShaderFilter::KAWASE);
     if (kawaseShaderFilter != nullptr) {
         auto tmpFilter = std::static_pointer_cast<RSKawaseBlurShaderFilter>(kawaseShaderFilter);
         auto radius = tmpFilter->GetRadius();
-
-        static constexpr float epsilon = 0.999f;
-        if (ROSEN_LE(radius, epsilon)) {
+        if (CanApplyColorFilterInsteadOfKawaseFilter(radius)) {
             ApplyColorFilter(canvas, outImage, attr.src, attr.dst, attr.brushAlpha);
             return;
         }
@@ -357,15 +369,19 @@ void RSDrawingFilter::ApplyImageEffect(Drawing::Canvas& canvas, const std::share
                 ROSEN_LOGE("RSDrawingFilter::DrawImageRect blurImage is null");
                 return;
             }
-            canvas.AttachBrush(brush);
-            canvas.DrawImageRect(*blurImage, attr.src, attr.dst, Drawing::SamplingOptions());
-            canvas.DetachBrush();
+            DrawImageRectOnCanvas(canvas, brush, *blurImage, attr.src, attr.dst);
             RS_OPTIONAL_TRACE_NAME("ApplyKawaseBlur " + std::to_string(radius));
         }
         return;
     }
+    DrawImageRectOnCanvas(canvas, brush, *outImage, attr.src, attr.dst);
+}
+
+void RSDrawingFilter::DrawImageRectOnCanvas(Drawing::Canvas& canvas, const Drawing::Brush& brush,
+    const Drawing::Image& image, const Drawing::Rect& src, const Drawing::Rect& dst) const
+{
     canvas.AttachBrush(brush);
-    canvas.DrawImageRect(*outImage, attr.src, attr.dst, Drawing::SamplingOptions());
+    canvas.DrawImageRect(image, src, dst, Drawing::SamplingOptions());
     canvas.DetachBrush();
 }
 
@@ -396,10 +412,23 @@ void RSDrawingFilter::DrawImageRectInternal(Drawing::Canvas& canvas, const std::
         ROSEN_LOGE("RSDrawingFilter::DrawImageRect visualEffectContainer is null");
         return;
     }
+    bool useLightBlur = false;
     for (const auto& filter : shaderFilters_) {
         if (filter->GetShaderFilterType() == RSShaderFilter::KAWASE) {
             kawaseHpsFilter = true;
+            auto tmpFilter = std::static_pointer_cast<RSKawaseBlurShaderFilter>(filter);
+            if (LightBlurFilter::GetLightBlurEnable() && !tmpFilter->GetDisableSystemAdaptation() &&
+                !CanApplyColorFilterInsteadOfKawaseFilter(tmpFilter->GetRadius())) {
+                useLightBlur = true;
+            }
             continue;
+        }
+        if (LightBlurFilter::GetLightBlurEnable() && filter->GetShaderFilterType() == RSShaderFilter::MESA) {
+            auto tmpFilter = std::static_pointer_cast<RSMESABlurShaderFilter>(filter);
+            if (!tmpFilter->GetDisableSystemAdaptation()) {
+                useLightBlur = true;
+                continue;
+            }
         }
         filter->GenerateGEVisualEffect(visualEffectContainer);
     }
@@ -407,14 +436,14 @@ void RSDrawingFilter::DrawImageRectInternal(Drawing::Canvas& canvas, const std::
     if (attr.discardCanvas && kawaseHpsFilter && ROSEN_EQ(brush.GetColor().GetAlphaF(), 1.0f)) {
         canvas.Discard();
     }
-    ApplyImageEffect(canvas, image, visualEffectContainer, attr);
+    ApplyImageEffect(canvas, image, visualEffectContainer, attr, useLightBlur);
 }
 
 void RSDrawingFilter::DrawImageRect(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image> image,
     const Drawing::Rect& src, const Drawing::Rect& dst, const DrawImageRectParams params)
 {
     float canvasAlpha = canvas.GetAlpha();
-    DrawImageRectAttributes attr = { src, dst, params.discardCanvas, 1.0f };
+    DrawImageRectAttributes attr = { src, dst, params.discardCanvas, 1.0f, params.manager };
     if (params.offscreenDraw || ROSEN_EQ(canvasAlpha, 1.0f) || ROSEN_EQ(canvasAlpha, 0.0f)) {
         DrawImageRectInternal(canvas, image, attr);
         return;

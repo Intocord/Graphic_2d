@@ -23,10 +23,11 @@ namespace OHOS {
 namespace Rosen {
 class RSB_EXPORT RSMESABlurShaderFilter : public RSShaderFilter {
 public:
-    RSMESABlurShaderFilter(int radius);
-    RSMESABlurShaderFilter(int radius, float greyCoefLow, float greyCoefHigh);
+    RSMESABlurShaderFilter(int radius, bool disableSystemAdaptation = true);
+    RSMESABlurShaderFilter(int radius, float greyCoefLow, float greyCoefHigh, bool disableSystemAdaptation = true);
     ~RSMESABlurShaderFilter() override;
     int GetRadius() const;
+    bool GetDisableSystemAdaptation() const;
     void CalculateHash();
     void SetPixelStretchParams(std::shared_ptr<RSPixelStretchParams>& param);
     void SetRadius(int radius);
@@ -44,6 +45,7 @@ private:
     float greyCoefHigh_ = 0.f;
     mutable std::mutex pixelStretchParamsMutex_;
     std::shared_ptr<RSPixelStretchParams> pixelStretchParam_ = nullptr;
+    bool disableSystemAdaptation_ {true};
     friend class RSMarshallingHelper;
 };
 } // namespace Rosen

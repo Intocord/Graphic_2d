@@ -252,6 +252,8 @@ public:
     void SetForegroundEffectRadius(const float foregroundEffectRadius);
     float GetForegroundEffectRadius() const;
     bool IsForegroundEffectRadiusValid() const;
+    void SetFgEffectDisableSystemAdaptation(const bool disableSystemAdaptation);
+    bool GetFgEffectDisableSystemAdaptation() const;
     void SetForegroundEffectDirty(bool dirty);
     bool GetForegroundEffectDirty() const;
     void SetForegroundFilterCache(const std::shared_ptr<RSFilter>& foregroundFilterCache);
@@ -350,6 +352,12 @@ public:
     float GetBackgroundBlurRadiusY() const;
     bool IsBackgroundBlurRadiusYValid() const;
 
+    void SetBgBlurDisableSystemAdaptation(bool disableSystemAdaptation);
+    bool GetBgBlurDisableSystemAdaptation() const;
+
+    void SetBgMaterialBlurDisableSystemAdaptation(bool disableSystemAdaptation);
+    bool GetBgMaterialBlurDisableSystemAdaptation() const;
+
     void SetForegroundBlurRadius(float ForegroundBlurRadius);
     float GetForegroundBlurRadius() const;
     bool IsForegroundBlurRadiusValid() const;
@@ -376,6 +384,12 @@ public:
     void SetForegroundBlurRadiusY(float foregroundBlurRadiusY);
     float GetForegroundBlurRadiusY() const;
     bool IsForegroundBlurRadiusYValid() const;
+
+    void SetFgBlurDisableSystemAdaptation(bool disableSystemAdaptation);
+    bool GetFgBlurDisableSystemAdaptation() const;
+
+    void SetFgMaterialBlurDisableSystemAdaptation(bool disableSystemAdaptation);
+    bool GetFgMaterialBlurDisableSystemAdaptation() const;
 
     bool IsBackgroundMaterialFilterValid() const;
     bool IsForegroundMaterialFilterVaild() const;
@@ -640,6 +654,11 @@ private:
     bool distortionEffectDirty_ = false;
     bool haveEffectRegion_ = false;
     bool isAttractionValid_ = false;
+    bool fgEffectDisableSystemAdaptation_ = true;
+    bool bgBlurDisableSystemAdaptation = true;
+    bool bgMaterialBlurDisableSystemAdaptation = true;
+    bool fgBlurDisableSystemAdaptation = true;
+    bool fgMaterialBlurDisableSystemAdaptation = true;
     float frameOffsetX_ = 0.f;
     float frameOffsetY_ = 0.f;
     float alpha_ = 1.f;

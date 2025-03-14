@@ -1915,7 +1915,8 @@ void RSNode::SetForegroundEffectRadius(const float blurRadius)
 
 void RSNode::SetForegroundEffectDisableSystemAdaptation(bool disableSystemAdaptation)
 {
-    return;
+    SetProperty<RSFgEffectDisableSystemAdaptationModifier, RSProperty<bool>>(
+        RSModifierType::FG_EFFECT_DISABLE_SYSTEM_ADAPTATION, disableSystemAdaptation);
 }
 
 void RSNode::SetBackgroundFilter(const std::shared_ptr<RSFilter>& backgroundFilter)
@@ -1940,12 +1941,14 @@ void RSNode::SetBackgroundFilter(const std::shared_ptr<RSFilter>& backgroundFilt
         SetBackgroundBlurBrightness(Brightness);
         SetBackgroundBlurMaskColor(MaskColor);
         SetBackgroundBlurColorMode(ColorMode);
+        SetBgMaterialBlurDisableSystemAdaptation(materialFilter->GetDisableSystemAdaptation());
     } else if (backgroundFilter->GetFilterType() == RSFilter::BLUR) {
         auto blurFilter = std::static_pointer_cast<RSBlurFilter>(backgroundFilter);
         float blurRadiusX = blurFilter->GetBlurRadiusX();
         float blurRadiusY = blurFilter->GetBlurRadiusY();
         SetBackgroundBlurRadiusX(blurRadiusX);
         SetBackgroundBlurRadiusY(blurRadiusY);
+        SetBgBlurDisableSystemAdaptation(blurFilter->GetDisableSystemAdaptation());
     }
 }
 
@@ -1971,12 +1974,14 @@ void RSNode::SetFilter(const std::shared_ptr<RSFilter>& filter)
         SetForegroundBlurBrightness(Brightness);
         SetForegroundBlurMaskColor(MaskColor);
         SetForegroundBlurColorMode(ColorMode);
+        SetFgBlurDisableSystemAdaptation(materialFilter->GetDisableSystemAdaptation());
     } else if (filter->GetFilterType() == RSFilter::BLUR) {
         auto blurFilter = std::static_pointer_cast<RSBlurFilter>(filter);
         float blurRadiusX = blurFilter->GetBlurRadiusX();
         float blurRadiusY = blurFilter->GetBlurRadiusY();
         SetForegroundBlurRadiusX(blurRadiusX);
         SetForegroundBlurRadiusY(blurRadiusY);
+        SetFgBlurDisableSystemAdaptation(blurFilter->GetDisableSystemAdaptation());
     }
 }
 
@@ -2429,6 +2434,18 @@ void RSNode::SetBackgroundBlurRadiusY(float blurRadiusY)
         RSModifierType::BACKGROUND_BLUR_RADIUS_Y, blurRadiusY);
 }
 
+void RSNode::SetBgBlurDisableSystemAdaptation(bool disableSystemAdaptation)
+{
+    SetProperty<RSBgBlurDisableSystemAdaptationModifier, RSProperty<bool>>(
+        RSModifierType::BG_BLUR_DISABLE_SYSTEM_ADAPTATION, disableSystemAdaptation);
+}
+
+void RSNode::SetBgMaterialBlurDisableSystemAdaptation(bool disableSystemAdaptation)
+{
+    SetProperty<RSBgMaterialBlurDisableSystemAdaptationModifier, RSProperty<bool>>(
+        RSModifierType::BG_MATERIAL_BLUR_DISABLE_SYSTEM_ADAPTATION, disableSystemAdaptation);
+}
+
 void RSNode::SetForegroundBlurRadius(float radius)
 {
     SetProperty<RSForegroundBlurRadiusModifier, RSAnimatableProperty<float>>(
@@ -2469,6 +2486,18 @@ void RSNode::SetForegroundBlurRadiusY(float blurRadiusY)
 {
     SetProperty<RSForegroundBlurRadiusYModifier, RSAnimatableProperty<float>>(
         RSModifierType::FOREGROUND_BLUR_RADIUS_Y, blurRadiusY);
+}
+
+void RSNode::SetFgBlurDisableSystemAdaptation(bool disableSystemAdaptation)
+{
+    SetProperty<RSFgBlurDisableSystemAdaptationModifier, RSProperty<bool>>(
+        RSModifierType::FG_BLUR_DISABLE_SYSTEM_ADAPTATION, disableSystemAdaptation);
+}
+
+void RSNode::SetFgMaterialBlurDisableSystemAdaptation(bool disableSystemAdaptation)
+{
+    SetProperty<RSFgMaterialBlurDisableSystemAdaptationModifier, RSProperty<bool>>(
+        RSModifierType::FG_MATERIAL_BLUR_DISABLE_SYSTEM_ADAPTATION, disableSystemAdaptation);
 }
 
 bool RSNode::AnimationCallback(AnimationId animationId, AnimationCallbackEvent event)

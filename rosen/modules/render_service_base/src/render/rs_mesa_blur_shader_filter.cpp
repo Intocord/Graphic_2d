@@ -22,15 +22,17 @@
 
 namespace OHOS {
 namespace Rosen {
-RSMESABlurShaderFilter::RSMESABlurShaderFilter(int radius)
-    : radius_(radius)
+RSMESABlurShaderFilter::RSMESABlurShaderFilter(int radius, bool disableSystemAdaptation)
+    : radius_(radius), disableSystemAdaptation_(disableSystemAdaptation)
 {
     type_ = ShaderFilterType::MESA;
     CalculateHash();
 }
 
-RSMESABlurShaderFilter::RSMESABlurShaderFilter(int radius, float greyCoefLow, float greyCoefHigh)
-    : radius_(radius), greyCoefLow_(greyCoefLow), greyCoefHigh_(greyCoefHigh)
+RSMESABlurShaderFilter::RSMESABlurShaderFilter(int radius, float greyCoefLow, float greyCoefHigh,
+    bool disableSystemAdaptation)
+    : radius_(radius), greyCoefLow_(greyCoefLow), greyCoefHigh_(greyCoefHigh),
+    disableSystemAdaptation_(disableSystemAdaptation)
 {
     type_ = ShaderFilterType::MESA;
     CalculateHash();
@@ -49,6 +51,11 @@ void RSMESABlurShaderFilter::SetRadius(int radius)
     CalculateHash();
 }
 
+bool RSMESABlurShaderFilter::GetDisableSystemAdaptation() const
+{
+    return disableSystemAdaptation_;
+}
+
 void RSMESABlurShaderFilter::SetPixelStretchParams(std::shared_ptr<RSPixelStretchParams>& param)
 {
     {
@@ -63,6 +70,7 @@ void RSMESABlurShaderFilter::CalculateHash()
     hash_ = SkOpts::hash(&radius_, sizeof(radius_), 0);
     hash_ = SkOpts::hash(&greyCoefLow_, sizeof(greyCoefLow_), hash_);
     hash_ = SkOpts::hash(&greyCoefHigh_, sizeof(greyCoefHigh_), hash_);
+    hash_ = SkOpts::hash(&disableSystemAdaptation_, sizeof(disableSystemAdaptation_), hash_);
     if (auto localParams = GetPixelStretchParams()) {
         hash_ = SkOpts::hash(&localParams->offsetX_, sizeof(localParams->offsetX_), hash_);
         hash_ = SkOpts::hash(&localParams->offsetY_, sizeof(localParams->offsetY_), hash_);

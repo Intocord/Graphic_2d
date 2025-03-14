@@ -19,6 +19,7 @@
 #include "draw/surface.h"
 #include "pipeline/rs_paint_filter_canvas.h"
 #include "platform/common/rs_log.h"
+#include "render/rs_light_blur_filter.h"
 #include "src/core/SkOpts.h"
 
 namespace OHOS {
@@ -27,8 +28,8 @@ namespace Rosen {
 std::mutex RSForegroundEffectFilter::blurEffectMutex_;
 std::shared_ptr<Drawing::RuntimeEffect> RSForegroundEffectFilter::blurEffect_ = nullptr;
 
-RSForegroundEffectFilter::RSForegroundEffectFilter(float blurRadius)
-    : RSDrawingFilterOriginal(nullptr)
+RSForegroundEffectFilter::RSForegroundEffectFilter(float blurRadius, bool disableSystemAdaptation)
+    : RSDrawingFilterOriginal(nullptr), disableSystemAdaptation_(disableSystemAdaptation)
 {
     type_ = FilterType::FOREGROUND_EFFECT;
     MakeForegroundEffect();
@@ -36,6 +37,7 @@ RSForegroundEffectFilter::RSForegroundEffectFilter(float blurRadius)
 
     hash_ = SkOpts::hash(&type_, sizeof(type_), 0);
     hash_ = SkOpts::hash(&blurRadius_, sizeof(blurRadius_), hash_);
+    hash_ = SkOpts::hash(&disableSystemAdaptation_, sizeof(disableSystemAdaptation_), hash_);
 }
 
 RSForegroundEffectFilter::~RSForegroundEffectFilter() = default;
@@ -50,6 +52,11 @@ std::string RSForegroundEffectFilter::GetDescription()
 float RSForegroundEffectFilter::GetRadius() const
 {
     return blurRadius_;
+}
+
+bool RSForegroundEffectFilter::GetDisableSystemAdaptation() const
+{
+    return disableSystemAdaptation_;
 }
 
 bool RSForegroundEffectFilter::IsValid() const
@@ -254,6 +261,11 @@ void RSForegroundEffectFilter::ApplyForegroundEffect(Drawing::Canvas& canvas,
 void RSForegroundEffectFilter::DrawImageRect(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image>& image,
     const Drawing::Rect& src, const Drawing::Rect& dst) const
 {
+    if (LightBlurFilter::GetLightBlurEnable() && IsValid()) {
+        LightBlurParameter para { .src=src, .dst=dst, .manager=nullptr };
+        LightBlurFilter::GetLightBlurFilter().ApplyLightBlur(canvas, image, para);
+        return;
+    }
     ForegroundEffectParam param = ForegroundEffectParam(src, dst);
     ApplyForegroundEffect(canvas, image, param);
 }

@@ -181,6 +181,7 @@ constexpr static std::array<ResetPropertyFunc, static_cast<int>(RSModifierType::
     [](RSProperties* prop) { prop->SetIlluminatedType(-1); },            // ILLUMINATED_TYPE
     [](RSProperties* prop) { prop->SetBloom({}); },                      // BLOOM
     [](RSProperties* prop) { prop->SetForegroundEffectRadius(0.f); },    // FOREGROUND_EFFECT_RADIUS
+    [](RSProperties* prop) { prop->SetFgEffectDisableSystemAdaptation(true); }, // FG_EFFECT_DISABLE_SYSTEM_ADAPTATION
     [](RSProperties* prop) { prop->SetUseShadowBatching(false); },       // USE_SHADOW_BATCHING
     [](RSProperties* prop) { prop->SetMotionBlurPara({}); },             // MOTION_BLUR_PARA
     [](RSProperties* prop) { prop->SetEmitterUpdater({}); },             // PARTICLE_EMITTER_UPDATER
@@ -197,6 +198,10 @@ constexpr static std::array<ResetPropertyFunc, static_cast<int>(RSModifierType::
     [](RSProperties* prop) { prop->SetBackgroundBlurColorMode(BLUR_COLOR_MODE::DEFAULT); }, // BACKGROUND_BLUR_COLORMODE
     [](RSProperties* prop) { prop->SetBackgroundBlurRadiusX(0.f); },     // BACKGROUND_BLUR_RADIUS_X
     [](RSProperties* prop) { prop->SetBackgroundBlurRadiusY(0.f); },     // BACKGROUND_BLUR_RADIUS_Y
+    [](RSProperties* prop) { prop->SetBgBlurDisableSystemAdaptation(true); }, // BG_BLUR_DISABLE_SYSTEM_ADAPTATION
+    [](RSProperties* prop) {
+        prop->SetBgMaterialBlurDisableSystemAdaptation(true);            // BG_MATERIAL_BLUR_DISABLE_SYSTEM_ADAPTATION
+    },
     [](RSProperties* prop) { prop->SetForegroundBlurRadius(0.f); },      // FOREGROUND_BLUR_RADIUS
     [](RSProperties* prop) { prop->SetForegroundBlurSaturation({}); },   // FOREGROUND_BLUR_SATURATION
     [](RSProperties* prop) { prop->SetForegroundBlurBrightness({}); },   // FOREGROUND_BLUR_BRIGHTNESS
@@ -204,6 +209,10 @@ constexpr static std::array<ResetPropertyFunc, static_cast<int>(RSModifierType::
     [](RSProperties* prop) { prop->SetForegroundBlurColorMode(BLUR_COLOR_MODE::DEFAULT); }, // FOREGROUND_BLUR_COLORMODE
     [](RSProperties* prop) { prop->SetForegroundBlurRadiusX(0.f); },     // FOREGROUND_BLUR_RADIUS_X
     [](RSProperties* prop) { prop->SetForegroundBlurRadiusY(0.f); },     // FOREGROUND_BLUR_RADIUS_Y
+    [](RSProperties* prop) { prop->SetFgBlurDisableSystemAdaptation(true); }, // FG_BLUR_DISABLE_SYSTEM_ADAPTATION
+    [](RSProperties* prop) {
+        prop->SetFgMaterialBlurDisableSystemAdaptation(true);            // FG_MATERIAL_BLUR_DISABLE_SYSTEM_ADAPTATION
+    },
     [](RSProperties* prop) { prop->SetAttractionFraction(0.f); },        // ATTRACTION_FRACTION
     [](RSProperties* prop) { prop->SetAttractionDstPoint({}); },         // ATTRACTION_DSTPOINT
 };
@@ -1333,6 +1342,19 @@ void RSProperties::SetForegroundEffectRadius(const float foregroundEffectRadius)
 float RSProperties::GetForegroundEffectRadius() const
 {
     return foregroundEffectRadius_;
+}
+
+void RSProperties::SetFgEffectDisableSystemAdaptation(const bool disableSystemAdaptation)
+{
+    fgEffectDisableSystemAdaptation_ = disableSystemAdaptation;
+    isDrawn_ = true;
+    filterNeedUpdate_ = true;
+    SetDirty();
+}
+
+bool RSProperties::GetFgEffectDisableSystemAdaptation() const
+{
+    return fgEffectDisableSystemAdaptation_;
 }
 
 bool RSProperties::IsForegroundEffectRadiusValid() const
@@ -2724,6 +2746,34 @@ bool RSProperties::IsBackgroundBlurRadiusYValid() const
     return ROSEN_GNE(GetBackgroundBlurRadiusY(), 0.999f);
 }
 
+void RSProperties::SetBgBlurDisableSystemAdaptation(bool disableSystemAdaptation)
+{
+    bgBlurDisableSystemAdaptation = disableSystemAdaptation;
+    isDrawn_ = true;
+    filterNeedUpdate_ = true;
+    SetDirty();
+    contentDirty_ = true;
+}
+
+bool RSProperties::GetBgBlurDisableSystemAdaptation() const
+{
+    return bgBlurDisableSystemAdaptation;
+}
+
+void RSProperties::SetBgMaterialBlurDisableSystemAdaptation(bool disableSystemAdaptation)
+{
+    bgMaterialBlurDisableSystemAdaptation = disableSystemAdaptation;
+    isDrawn_ = true;
+    filterNeedUpdate_ = true;
+    SetDirty();
+    contentDirty_ = true;
+}
+
+bool RSProperties::GetBgMaterialBlurDisableSystemAdaptation() const
+{
+    return bgMaterialBlurDisableSystemAdaptation;
+}
+
 void RSProperties::SetForegroundBlurRadius(float foregroundBlurRadius)
 {
     foregroundBlurRadius_ = foregroundBlurRadius;
@@ -2863,6 +2913,34 @@ bool RSProperties::IsForegroundBlurRadiusYValid() const
     return ROSEN_GNE(GetForegroundBlurRadiusY(), 0.999f);
 }
 
+void RSProperties::SetFgBlurDisableSystemAdaptation(bool disableSystemAdaptation)
+{
+    fgBlurDisableSystemAdaptation = disableSystemAdaptation;
+    isDrawn_ = true;
+    filterNeedUpdate_ = true;
+    SetDirty();
+    contentDirty_ = true;
+}
+
+bool RSProperties::GetFgBlurDisableSystemAdaptation() const
+{
+    return fgBlurDisableSystemAdaptation;
+}
+
+void RSProperties::SetFgMaterialBlurDisableSystemAdaptation(bool disableSystemAdaptation)
+{
+    fgMaterialBlurDisableSystemAdaptation = disableSystemAdaptation;
+    isDrawn_ = true;
+    filterNeedUpdate_ = true;
+    SetDirty();
+    contentDirty_ = true;
+}
+
+bool RSProperties::GetFgMaterialBlurDisableSystemAdaptation() const
+{
+    return fgMaterialBlurDisableSystemAdaptation;
+}
+
 bool RSProperties::IsBackgroundMaterialFilterValid() const
 {
     return IsBackgroundBlurRadiusValid() || IsBackgroundBlurBrightnessValid() || IsBackgroundBlurSaturationValid();
@@ -2903,9 +2981,10 @@ void RSProperties::GenerateBackgroundBlurFilter()
         std::shared_ptr<RSMESABlurShaderFilter> mesaBlurShaderFilter;
         if (greyCoef_.has_value()) {
             mesaBlurShaderFilter = std::make_shared<RSMESABlurShaderFilter>(backgroundBlurRadiusX_,
-                greyCoef_->x_, greyCoef_->y_);
+                greyCoef_->x_, greyCoef_->y_, bgBlurDisableSystemAdaptation);
         } else {
-            mesaBlurShaderFilter = std::make_shared<RSMESABlurShaderFilter>(backgroundBlurRadiusX_);
+            mesaBlurShaderFilter = std::make_shared<RSMESABlurShaderFilter>(
+                backgroundBlurRadiusX_, bgBlurDisableSystemAdaptation);
         }
         originalFilter = std::make_shared<RSDrawingFilter>(mesaBlurShaderFilter);
         originalFilter->SetSkipFrame(RSDrawingFilter::CanSkipFrame(backgroundBlurRadiusX_));
@@ -2922,7 +3001,7 @@ void RSProperties::GenerateBackgroundBlurFilter()
 
     if (RSSystemProperties::GetKawaseEnabled()) {
         std::shared_ptr<RSKawaseBlurShaderFilter> kawaseBlurFilter =
-            std::make_shared<RSKawaseBlurShaderFilter>(backgroundBlurRadiusX_);
+            std::make_shared<RSKawaseBlurShaderFilter>(backgroundBlurRadiusX_, bgBlurDisableSystemAdaptation);
         if (originalFilter == nullptr) {
             originalFilter = std::make_shared<RSDrawingFilter>(kawaseBlurFilter);
         } else {
@@ -2974,7 +3053,7 @@ void RSProperties::GenerateBackgroundMaterialBlurFilter()
 
     if (RSSystemProperties::GetKawaseEnabled()) {
         std::shared_ptr<RSKawaseBlurShaderFilter> kawaseBlurFilter =
-            std::make_shared<RSKawaseBlurShaderFilter>(backgroundBlurRadius_);
+            std::make_shared<RSKawaseBlurShaderFilter>(backgroundBlurRadius_, bgMaterialBlurDisableSystemAdaptation);
         auto colorImageFilter = Drawing::ImageFilter::CreateColorFilterImageFilter(*colorFilter, nullptr);
         originalFilter = originalFilter?
             originalFilter->Compose(colorImageFilter, hash) : std::make_shared<RSDrawingFilter>(colorImageFilter, hash);
@@ -3005,9 +3084,10 @@ void RSProperties::GenerateForegroundBlurFilter()
         std::shared_ptr<RSMESABlurShaderFilter> mesaBlurShaderFilter;
         if (greyCoef_.has_value()) {
             mesaBlurShaderFilter = std::make_shared<RSMESABlurShaderFilter>(foregroundBlurRadiusX_,
-                greyCoef_->x_, greyCoef_->y_);
+                greyCoef_->x_, greyCoef_->y_, fgBlurDisableSystemAdaptation);
         } else {
-            mesaBlurShaderFilter = std::make_shared<RSMESABlurShaderFilter>(foregroundBlurRadiusX_);
+            mesaBlurShaderFilter = std::make_shared<RSMESABlurShaderFilter>(
+                foregroundBlurRadiusX_, fgBlurDisableSystemAdaptation);
         }
         originalFilter = std::make_shared<RSDrawingFilter>(mesaBlurShaderFilter);
         originalFilter->SetSkipFrame(RSDrawingFilter::CanSkipFrame(foregroundBlurRadiusX_));
@@ -3023,7 +3103,7 @@ void RSProperties::GenerateForegroundBlurFilter()
     }
     if (RSSystemProperties::GetKawaseEnabled()) {
         std::shared_ptr<RSKawaseBlurShaderFilter> kawaseBlurFilter =
-            std::make_shared<RSKawaseBlurShaderFilter>(foregroundBlurRadiusX_);
+            std::make_shared<RSKawaseBlurShaderFilter>(foregroundBlurRadiusX_, fgBlurDisableSystemAdaptation);
         if (originalFilter == nullptr) {
             originalFilter = std::make_shared<RSDrawingFilter>(kawaseBlurFilter);
         } else {
@@ -3068,7 +3148,7 @@ void RSProperties::GenerateForegroundMaterialBlurFilter()
 
     if (RSSystemProperties::GetKawaseEnabled()) {
         std::shared_ptr<RSKawaseBlurShaderFilter> kawaseBlurFilter =
-            std::make_shared<RSKawaseBlurShaderFilter>(foregroundBlurRadius_);
+            std::make_shared<RSKawaseBlurShaderFilter>(foregroundBlurRadius_, fgMaterialBlurDisableSystemAdaptation);
         auto colorImageFilter = Drawing::ImageFilter::CreateColorFilterImageFilter(*colorFilter, nullptr);
         originalFilter = originalFilter?
             originalFilter->Compose(colorImageFilter, hash) : std::make_shared<RSDrawingFilter>(colorImageFilter, hash);
@@ -3095,9 +3175,10 @@ void RSProperties::GenerateBackgroundMaterialFuzedBlurFilter()
     std::shared_ptr<RSMESABlurShaderFilter> mesaBlurShaderFilter;
     if (greyCoef_.has_value()) {
         mesaBlurShaderFilter = std::make_shared<RSMESABlurShaderFilter>(backgroundBlurRadius_,
-            greyCoef_->x_, greyCoef_->y_);
+            greyCoef_->x_, greyCoef_->y_, bgMaterialBlurDisableSystemAdaptation);
     } else {
-        mesaBlurShaderFilter = std::make_shared<RSMESABlurShaderFilter>(backgroundBlurRadius_);
+        mesaBlurShaderFilter = std::make_shared<RSMESABlurShaderFilter>(
+            backgroundBlurRadius_, bgMaterialBlurDisableSystemAdaptation);
     }
     originalFilter = std::make_shared<RSDrawingFilter>(mesaBlurShaderFilter);
     uint32_t hash = SkOpts::hash(&backgroundBlurRadius_, sizeof(backgroundBlurRadius_), 0);
@@ -3119,9 +3200,10 @@ void RSProperties::GenerateCompositingMaterialFuzedBlurFilter()
     std::shared_ptr<RSMESABlurShaderFilter> mesaBlurShaderFilter;
     if (greyCoef_.has_value()) {
         mesaBlurShaderFilter = std::make_shared<RSMESABlurShaderFilter>(foregroundBlurRadius_,
-            greyCoef_->x_, greyCoef_->y_);
+            greyCoef_->x_, greyCoef_->y_, fgMaterialBlurDisableSystemAdaptation);
     } else {
-        mesaBlurShaderFilter = std::make_shared<RSMESABlurShaderFilter>(foregroundBlurRadius_);
+        mesaBlurShaderFilter = std::make_shared<RSMESABlurShaderFilter>(
+            foregroundBlurRadius_, fgMaterialBlurDisableSystemAdaptation);
     }
     originalFilter = std::make_shared<RSDrawingFilter>(mesaBlurShaderFilter);
     uint32_t hash = SkOpts::hash(&foregroundBlurRadius_, sizeof(foregroundBlurRadius_), 0);
@@ -4442,7 +4524,8 @@ void RSProperties::UpdateForegroundFilter()
             foregroundFilter_ = motionBlurFilter;
         }
     } else if (IsForegroundEffectRadiusValid()) {
-        auto foregroundEffectFilter = std::make_shared<RSForegroundEffectFilter>(foregroundEffectRadius_);
+        auto foregroundEffectFilter = std::make_shared<RSForegroundEffectFilter>(foregroundEffectRadius_,
+            fgEffectDisableSystemAdaptation_);
         if (IS_UNI_RENDER) {
             foregroundFilterCache_ = foregroundEffectFilter;
         } else {

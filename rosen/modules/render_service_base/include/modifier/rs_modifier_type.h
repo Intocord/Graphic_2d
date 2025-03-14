@@ -135,6 +135,7 @@ enum class RSModifierType : int16_t {
     ILLUMINATED_TYPE,
     BLOOM,
     FOREGROUND_EFFECT_RADIUS,
+    FG_EFFECT_DISABLE_SYSTEM_ADAPTATION,
     USE_SHADOW_BATCHING,
     MOTION_BLUR_PARA,
     PARTICLE_EMITTER_UPDATER,
@@ -151,6 +152,8 @@ enum class RSModifierType : int16_t {
     BACKGROUND_BLUR_COLOR_MODE,
     BACKGROUND_BLUR_RADIUS_X,
     BACKGROUND_BLUR_RADIUS_Y,
+    BG_BLUR_DISABLE_SYSTEM_ADAPTATION,
+    BG_MATERIAL_BLUR_DISABLE_SYSTEM_ADAPTATION,
     FOREGROUND_BLUR_RADIUS,
     FOREGROUND_BLUR_SATURATION,
     FOREGROUND_BLUR_BRIGHTNESS,
@@ -158,6 +161,8 @@ enum class RSModifierType : int16_t {
     FOREGROUND_BLUR_COLOR_MODE,
     FOREGROUND_BLUR_RADIUS_X,
     FOREGROUND_BLUR_RADIUS_Y,
+    FG_BLUR_DISABLE_SYSTEM_ADAPTATION,
+    FG_MATERIAL_BLUR_DISABLE_SYSTEM_ADAPTATION,
     ATTRACTION_FRACTION,
     ATTRACTION_DSTPOINT,
     CUSTOM,
@@ -328,6 +333,7 @@ public:
             case RSModifierType::BLOOM: return "Bloom";
             case RSModifierType::FOREGROUND_EFFECT_RADIUS: return "ForegroundEffectRadius";
             case RSModifierType::USE_SHADOW_BATCHING: return "UseShadowBatching";
+            case RSModifierType::FG_EFFECT_DISABLE_SYSTEM_ADAPTATION: return "FgEffectDisableSystemAdaptation";
             case RSModifierType::MOTION_BLUR_PARA: return "MotionBlurPara";
             case RSModifierType::PARTICLE_EMITTER_UPDATER: return "ParticleEmitterUpdater";
             case RSModifierType::PARTICLE_NOISE_FIELD: return "ParticleNoiseField";
@@ -340,6 +346,9 @@ public:
             case RSModifierType::BACKGROUND_BLUR_COLOR_MODE: return "BackgroundBlurColorMode";
             case RSModifierType::BACKGROUND_BLUR_RADIUS_X: return "BackgroundBlurRadiusX";
             case RSModifierType::BACKGROUND_BLUR_RADIUS_Y: return "BackgroundBlurRadiusY";
+            case RSModifierType::BG_BLUR_DISABLE_SYSTEM_ADAPTATION: return "BgBlurDisableSystemAdaptation";
+            case RSModifierType::BG_MATERIAL_BLUR_DISABLE_SYSTEM_ADAPTATION:
+                return "BgMaterialBlurDisableSystemAdaptation";
             case RSModifierType::FOREGROUND_BLUR_RADIUS: return "ForegroundBlurRadius";
             case RSModifierType::FOREGROUND_BLUR_SATURATION: return "ForegroundBlurSaturation";
             case RSModifierType::FOREGROUND_BLUR_BRIGHTNESS: return "ForegroundBlurBrightness";
@@ -347,6 +356,9 @@ public:
             case RSModifierType::FOREGROUND_BLUR_COLOR_MODE: return "ForegroundBlurColorMode";
             case RSModifierType::FOREGROUND_BLUR_RADIUS_X: return "ForegroundBlurRadiusX";
             case RSModifierType::FOREGROUND_BLUR_RADIUS_Y: return "ForegroundBlurRadiusY";
+            case RSModifierType::FG_BLUR_DISABLE_SYSTEM_ADAPTATION: return "FgBlurDisableSystemAdaptation";
+            case RSModifierType::FG_MATERIAL_BLUR_DISABLE_SYSTEM_ADAPTATION:
+                return "FgMaterialBlurDisableSystemAdaptation";
             case RSModifierType::CUSTOM: return "Custom";
             case RSModifierType::EXTENDED: return "Extended";
             case RSModifierType::TRANSITION: return "Transition";

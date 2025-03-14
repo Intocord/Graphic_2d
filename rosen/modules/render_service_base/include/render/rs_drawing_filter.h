@@ -23,7 +23,9 @@
 #include "effect/color_matrix.h"
 #include "effect/image_filter.h"
 #include "effect/runtime_shader_builder.h"
+#include "image/image.h"
 #include "render/rs_filter.h"
+#include "render/rs_filter_cache_manager.h"
 #include "render/rs_kawase_blur.h"
 #include "render/rs_shader_filter.h"
 #include "render/rs_hps_blur.h"
@@ -46,12 +48,14 @@ public:
     Drawing::Brush GetBrush(float brushAlpha = 1.0f) const;
 
     struct DrawImageRectParams {
+        RSFilterCacheManager* manager;
         bool discardCanvas;
         bool offscreenDraw;
     };
 
     void DrawImageRect(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image> image,
-        const Drawing::Rect& src, const Drawing::Rect& dst, const DrawImageRectParams params = { false, false });
+        const Drawing::Rect& src, const Drawing::Rect& dst,
+        const DrawImageRectParams params = { nullptr, false, false });
     std::vector<std::shared_ptr<RSShaderFilter>> GetShaderFilters() const;
     void InsertShaderFilter(std::shared_ptr<RSShaderFilter> shaderFilter);
     std::shared_ptr<Drawing::ImageFilter> GetImageFilter() const;
@@ -103,6 +107,7 @@ private:
         Drawing::Rect dst;
         bool discardCanvas;
         float brushAlpha;
+        RSFilterCacheManager* manager;
     };
     void DrawImageRectInternal(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image> image,
         const DrawImageRectAttributes& attr);
@@ -111,7 +116,9 @@ private:
 
     void ApplyImageEffect(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image>& image,
         const std::shared_ptr<Drawing::GEVisualEffectContainer>& visualEffectContainer,
-        const DrawImageRectAttributes& attr);
+        const DrawImageRectAttributes& attr, bool useLightBlurInsteadOfBlurFilter);
+    void DrawImageRectOnCanvas(Drawing::Canvas& canvas, const Drawing::Brush& brush, const Drawing::Image& image,
+        const Drawing::Rect& src, const Drawing::Rect& dst) const;
     std::string GetFilterTypeString() const;
     std::shared_ptr<Drawing::ImageFilter> imageFilter_ = nullptr;
     std::vector<std::shared_ptr<RSShaderFilter>> shaderFilters_;
