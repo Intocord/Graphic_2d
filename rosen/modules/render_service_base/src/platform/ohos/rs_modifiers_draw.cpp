@@ -225,24 +225,6 @@ void RSModifiersDraw::AddPixelMapDrawOp(const std::shared_ptr<Drawing::DrawCmdLi
 
 void RSModifiersDraw::InvalidateSurfaceCache(const std::shared_ptr<Media::PixelMap>& pixelMap)
 {
-    if (pixelMap == nullptr || pixelMap->GetAllocatorType() != Media::AllocatorType::DMA_ALLOC) {
-        RS_LOGE("%{public}s PixelMap null or not DMA", __func__);
-        return;
-    }
-    SurfaceBuffer* surfaceBuffer = reinterpret_cast<SurfaceBuffer*>(pixelMap->GetFd());
-    if (surfaceBuffer == nullptr || !(surfaceBuffer->GetUsage() & BUFFER_USAGE_MEM_MMZ_CACHE)) {
-        RS_LOGE("%{public}s SurfaceBuffer null or no usage BUFFER_USAGE_MEM_MMZ_CACHE", __func__);
-        return;
-    }
-    auto error = surfaceBuffer->Map();
-    if (error != GSERROR_OK) {
-        RS_LOGE("%{public}s Map failed, error=%{public}d", __func__, error);
-        return;
-    }
-    error = surfaceBuffer->InvalidateCache();
-    if (error != GSERROR_OK) {
-        RS_LOGE("%{public}s InvalidateCache failed, error=%{public}d", __func__, error);
-    }
 }
 
 void RSModifiersDraw::ConvertCmdListForCanvas(const std::shared_ptr<Drawing::DrawCmdList>& cmdList, NodeId nodeId)
