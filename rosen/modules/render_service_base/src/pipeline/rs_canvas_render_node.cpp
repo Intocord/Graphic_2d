@@ -292,6 +292,22 @@ bool RSCanvasRenderNode::GetHDRPresent() const
     return hasHdrPresent_;
 }
 
+void RSCanvasRenderNode::SetIsWideColorGamut(bool isWideColorGamut)
+{
+    if (isWideColorGamut_ == isWideColorGamut) {
+        return;
+    }
+    if (IsOnTheTree()) {
+        SetWideColorGamutNum(isWideColorGamut, GetInstanceRootNodeId());
+    }
+    isWideColorGamut_ = isWideColorGamut;
+}
+
+bool RSCanvasRenderNode::GetIsWideColorGamut() const
+{
+    return isWideColorGamut_;
+}
+
 // [Attention] Only used in PC window resize scene now
 void RSCanvasRenderNode::SetLinkedRootNodeId(NodeId rootNodeId)
 {

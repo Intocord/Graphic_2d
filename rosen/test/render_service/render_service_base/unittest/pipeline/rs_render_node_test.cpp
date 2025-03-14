@@ -1850,6 +1850,25 @@ HWTEST_F(RSRenderNodeTest, ParentChildRelationshipTest006, TestSize.Level1)
 }
 
 /**
+ * @tc.name: SetWideColorGamutNum001
+ * @tc.desc: SetWideColorGamutNum test
+ * @tc.type: FUNC
+ * @tc.require: issueIBF3VR
+ */
+HWTEST_F(RSRenderNodeTest, SetWideColorGamutNum001, TestSize.Level1)
+{
+    NodeId id = 1;
+    auto node = std::make_shared<RSRenderNode>(id);
+    node->SetWideColorGamutNum(false, id);
+    EXPECT_TRUE(node->GetContext().lock() == nullptr);
+
+    auto sContext = std::make_shared<RSContext>();
+    node->context_ = sContext;
+    node->SetWideColorGamutNum(true, id);
+    EXPECT_TRUE(node->GetContext().lock() != nullptr);
+}
+
+/**
  * @tc.name: RSRenderNodeTreeTest007
  * @tc.desc: SetIsOnTheTree ResetChildRelevantFlags and UpdateChildrenRect test
  * @tc.type: FUNC

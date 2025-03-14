@@ -259,6 +259,36 @@ HWTEST_F(RSCanvasRenderNodeTest, SetHDRPresent002, TestSize.Level1)
 }
 
 /**
+ * @tc.name: SetIsWideColorGamut001
+ * @tc.desc: test true of SetIsWideColorGamut
+ * @tc.type: FUNC
+ * @tc.require: issueIB6Y6O
+ */
+HWTEST_F(RSCanvasRenderNodeTest, SetIsWideColorGamut001, TestSize.Level1)
+{
+    NodeId nodeId = 0;
+    std::weak_ptr<RSContext> context;
+    RSCanvasRenderNode rsCanvasRenderNode(nodeId, context);
+    rsCanvasRenderNode.SetIsWideColorGamut(true);
+    EXPECT_TRUE(rsCanvasRenderNode.GetIsWideColorGamut());
+}
+
+/**
+ * @tc.name: SetIsWideColorGamut002
+ * @tc.desc: test false of SetIsWideColorGamut
+ * @tc.type: FUNC
+ * @tc.require: issueIB6Y6O
+ */
+HWTEST_F(RSCanvasRenderNodeTest, SetIsWideColorGamut002, TestSize.Level1)
+{
+    NodeId nodeId = 0;
+    std::weak_ptr<RSContext> context;
+    RSCanvasRenderNode rsCanvasRenderNode(nodeId, context);
+    rsCanvasRenderNode.SetIsWideColorGamut(false);
+    EXPECT_FALSE(rsCanvasRenderNode.GetIsWideColorGamut());
+}
+
+/**
  * @tc.name: DrawShadow
  * @tc.desc: test results of DrawShadow
  * @tc.type:FUNC

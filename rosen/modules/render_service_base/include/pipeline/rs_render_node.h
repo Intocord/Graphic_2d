@@ -837,6 +837,8 @@ public:
     }
     void SetHdrNum(bool flag, NodeId instanceRootNodeId);
 
+    void SetWideColorGamutNum(bool flag, NodeId instanceRootNodeId);
+
     void SetIsAccessibilityConfigChanged(bool isAccessibilityConfigChanged)
     {
         isAccessibilityConfigChanged_ = isAccessibilityConfigChanged;
