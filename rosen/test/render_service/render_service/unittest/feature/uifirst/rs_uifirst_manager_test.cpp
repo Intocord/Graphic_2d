@@ -808,6 +808,22 @@ HWTEST_F(RSUifirstManagerTest, UpdateUifirstNodesPC, TestSize.Level1)
     uifirstManager_.rotationChanged_ = true;
     uifirstManager_.UpdateUifirstNodes(*surfaceNode2, true);
     ASSERT_EQ(surfaceNode2->lastFrameUifirstFlag_, MultiThreadCacheType::NONE);
+    // 10. surfaceNode2 should not paint
+    uifirstManager_.rotationChanged_ = false;
+    surfaceNode2->SetSelfAndParentShouldPaint(false);
+    surfaceNode2->SetSubThreadAssignable(false);
+    surfaceNode2->SetSkipDraw(false);
+    uifirstManager_.UpdateUifirstNodes(*surfaceNode2, true);
+    ASSERT_EQ(surfaceNode2->lastFrameUifirstFlag_, MultiThreadCacheType::NONE);
+    ASSERT_EQ(surfaceNode2->GetSubThreadAssignable(), false);
+    // 11. surfaceNode2 should paint
+    uifirstManager_.rotationChanged_ = false;
+    surfaceNode2->SetSelfAndParentShouldPaint(true);
+    surfaceNode2->SetSubThreadAssignable(false);
+    surfaceNode2->SetSkipDraw(false);
+    uifirstManager_.UpdateUifirstNodes(*surfaceNode2, true);
+    ASSERT_EQ(surfaceNode2->lastFrameUifirstFlag_, MultiThreadCacheType::NONE);
+    ASSERT_EQ(surfaceNode2->GetSubThreadAssignable(), true);
     mainThread_->deviceType_ = DeviceType::PHONE;
     uifirstManager_.isUiFirstOn_ = false;
     uifirstManager_.rotationChanged_ = false;
