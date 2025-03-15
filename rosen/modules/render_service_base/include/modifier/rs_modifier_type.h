@@ -151,6 +151,7 @@ enum class RSModifierType : int16_t {
     BACKGROUND_BLUR_COLOR_MODE,
     BACKGROUND_BLUR_RADIUS_X,
     BACKGROUND_BLUR_RADIUS_Y,
+    BG_BLUR_DISABLE_SYSTEM_ADAPTATION,
     FOREGROUND_BLUR_RADIUS,
     FOREGROUND_BLUR_SATURATION,
     FOREGROUND_BLUR_BRIGHTNESS,
@@ -158,6 +159,7 @@ enum class RSModifierType : int16_t {
     FOREGROUND_BLUR_COLOR_MODE,
     FOREGROUND_BLUR_RADIUS_X,
     FOREGROUND_BLUR_RADIUS_Y,
+    FG_BLUR_DISABLE_SYSTEM_ADAPTATION,
     ATTRACTION_FRACTION,
     ATTRACTION_DSTPOINT,
     CUSTOM,
@@ -340,6 +342,7 @@ public:
             case RSModifierType::BACKGROUND_BLUR_COLOR_MODE: return "BackgroundBlurColorMode";
             case RSModifierType::BACKGROUND_BLUR_RADIUS_X: return "BackgroundBlurRadiusX";
             case RSModifierType::BACKGROUND_BLUR_RADIUS_Y: return "BackgroundBlurRadiusY";
+            case RSModifierType::BG_BLUR_DISABLE_SYSTEM_ADAPTATION: return "BgBlurDisableSystemAdaptation";
             case RSModifierType::FOREGROUND_BLUR_RADIUS: return "ForegroundBlurRadius";
             case RSModifierType::FOREGROUND_BLUR_SATURATION: return "ForegroundBlurSaturation";
             case RSModifierType::FOREGROUND_BLUR_BRIGHTNESS: return "ForegroundBlurBrightness";
@@ -347,6 +350,7 @@ public:
             case RSModifierType::FOREGROUND_BLUR_COLOR_MODE: return "ForegroundBlurColorMode";
             case RSModifierType::FOREGROUND_BLUR_RADIUS_X: return "ForegroundBlurRadiusX";
             case RSModifierType::FOREGROUND_BLUR_RADIUS_Y: return "ForegroundBlurRadiusY";
+            case RSModifierType::FG_BLUR_DISABLE_SYSTEM_ADAPTATION: return "FgBlurDisableSystemAdaptation";
             case RSModifierType::CUSTOM: return "Custom";
             case RSModifierType::EXTENDED: return "Extended";
             case RSModifierType::TRANSITION: return "Transition";
