@@ -25,7 +25,7 @@ config("render_service_link_config") {
     ]
 
     if (graphic_2d_feature_enable_pgo && enable_enhanced_opt) {
-      ldflags += [ 
+      ldflags += [
         "-Wl,--aarch64-inline-plt",
         "-Wl,-plugin-opt=-split-machine-functions",
         "-Wl,-mllvm",
@@ -35,11 +35,11 @@ config("render_service_link_config") {
         "-Wl,-mfs-psi-cutoff=999500",
         "-Wl,-z",
         "-Wl,keep-text-section-prefix",
-        "-Wl,--symbol-ordering-file=" + rebase_path(
-          "${graphic_2d_feature_pgo_path}/librender_service.txt",
-          root_build_dir),
+        "-Wl,--symbol-ordering-file=" +
+            rebase_path("${graphic_2d_feature_pgo_path}/librender_service.txt",
+                        root_build_dir),
         "-Wl,--no-warn-symbol-ordering",
-       ]
+      ]
     }
   }
 }
