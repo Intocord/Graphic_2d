@@ -167,8 +167,8 @@ HWTEST_F(HgmXmlParserTest, IsNumber, Function | SmallTest | Level1)
 }
 
 /**
- * @tc.name: IsSameNodes
- * @tc.desc: Verify the result of IsSameNodes function
+ * @tc.name: MergeXmlNodes
+ * @tc.desc: Verify the result of MergeXmlNodes function
  * @tc.type: FUNC
  * @tc.require:
  */
@@ -201,15 +201,42 @@ HWTEST_F(HgmXmlParserTest, IsSameNodes, Function | SmallTest | Level1)
     EXPECT_EQ(XMLParser::IsSameNodes(node10, node11), true);
     EXPECT_EQ(XMLParser::IsSameNodes(node11, node12), false);
     EXPECT_EQ(XMLParser::IsSameNodes(node13, node14), false);
+
+    EXPECT_EQ(MergeXmlNodes(node1, nullptr, false), false);//nullptr
+    EXPECT_EQ(MergeXmlNodes(nullptr, node1, false), false);//nullptr
+    EXPECT_EQ(MergeXmlNodes(nullptr, nullptr, false), false);//nullptr
+    EXPECT_EQ(MergeXmlNodes(node1, node2, true), true);//no child
+    xmlAddChild(node1, node13);
+    xmlAddChild(node2, node14);
+    EXPECT_EQ(MergeXmlNodes(node1, node2, true), false);//no id name
+    xmlAddChild(node4, node7);
+    xmlAddChild(node5, node8);
+    xmlAddChild(node8, node10);
+    EXPECT_EQ(MergeXmlNodes(node1, node2, true), true);//no id name
+
+    xmlFreeNode(node14);
+    xmlFreeNode(node13);
+    xmlFreeNode(node12);
+    xmlFreeNode(node11);
+    xmlFreeNode(node10);
+    xmlFreeNode(node9);
+    xmlFreeNode(node8);
+    xmlFreeNode(node7);
+    xmlFreeNode(node6);
+    xmlFreeNode(node5);
+    xmlFreeNode(node4);
+    xmlFreeNode(node3);
+    xmlFreeNode(node2);
+    xmlFreeNode(node1);
 }
 
 /**
- * @tc.name: MergeXmlNodes
- * @tc.desc: Verify the result of MergeXmlNodes function
+ * @tc.name: MergeXmlDocs
+ * @tc.desc: Verify the result of MergeXmlDocs function
  * @tc.type: FUNC
  * @tc.require:
  */
-HWTEST_F(HgmXmlParserTest, MergeXmlNodes, Function | SmallTest | Level1)
+HWTEST_F(HgmXmlParserTest, MergeXmlDocs, Function | SmallTest | Level1)
 {
     std::string destXmlContent = (R"(<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
                                 <!-- Copyright (c) 2025 Huawei Device Co., Ltd.
