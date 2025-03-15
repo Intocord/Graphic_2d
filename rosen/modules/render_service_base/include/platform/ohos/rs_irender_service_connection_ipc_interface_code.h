@@ -164,6 +164,7 @@ enum class RSIRenderServiceConnectionInterfaceCode : CodeUnderlyingType {
 #endif
     NOTIFY_PAGE_NAME,
     TEST_LOAD_FILE_SUB_TREE,
+    TEST_CLEAR_FILE_SUB_TREE,
 // Special invocation. Do not change it.
     NOTIFY_LIGHT_FACTOR_STATUS = 1000,
     NOTIFY_PACKAGE_EVENT = 1001,

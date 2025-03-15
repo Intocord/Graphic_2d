@@ -70,6 +70,7 @@
 #define RS_PROFILER_DRAWING_NODE_ADD_CLEAROP(drawCmdList) RSProfiler::DrawingNodeAddClearOp(drawCmdList)
 #define RS_PROFILER_PROCESS_ADD_CHILD(parent, child, index) RSProfiler::ProcessAddChild(parent, child, index)
 #define RS_PROFILER_TEST_LOAD_FILE_SUB_TREE(nodeId, path) RSProfiler::TestLoadFileSubTree(nodeId, path)
+#define RS_PROFILER_TEST_CLEAR_FILE_SUB_TREE() RSProfiler::TestClearFileSubTree()
 #else
 #define RS_PROFILER_INIT(renderSevice)
 #define RS_PROFILER_ON_FRAME_BEGIN(syncTime)
@@ -108,6 +109,7 @@
 #define RS_PROFILER_DRAWING_NODE_ADD_CLEAROP(drawCmdList) (drawCmdList)->ClearOp()
 #define RS_PROFILER_PROCESS_ADD_CHILD(parent, child, index) false
 #define RS_PROFILER_TEST_LOAD_FILE_SUB_TREE(nodeId, path)
+#define RS_PROFILER_TEST_CLEAR_FILE_SUB_TREE()
 #endif
 
 #ifdef RS_PROFILER_ENABLED
@@ -219,6 +221,7 @@ public:
 
     RSB_EXPORT static std::vector<RSRenderNode::WeakPtr>& GetChildOfDisplayNodesPostponed();
     RSB_EXPORT static void TestLoadFileSubTree(NodeId nodeId, const std::string &filePath);
+    RSB_EXPORT static void TestClearFileSubTree();
 public:
     RSB_EXPORT static bool IsParcelMock(const Parcel& parcel);
     RSB_EXPORT static bool IsSharedMemoryEnabled();
@@ -481,6 +484,7 @@ private:
 
     static void TestSaveSubTree(const ArgList& args);
     static void TestLoadSubTree(const ArgList& args);
+    static void TestClearSubTree(const ArgList& args);
 private:
     using CommandRegistry = std::map<std::string, void (*)(const ArgList&)>;
     static const CommandRegistry COMMANDS;

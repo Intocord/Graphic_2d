@@ -758,5 +758,9 @@ void RSRenderServiceClient::NotifyPageName(const std::string &packageName,
 void RSRenderServiceClient::TestLoadFileSubTreeToNode(NodeId nodeId, const std::string &filePath)
 {
 }
+
+void RSRenderServiceClient::TestClearFileSubTree()
+{
+}
 } // namespace Rosen
 } // namespace OHOS
