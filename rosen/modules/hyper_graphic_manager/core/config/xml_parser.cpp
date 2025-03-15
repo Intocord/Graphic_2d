@@ -23,14 +23,24 @@ constexpr uint32_t FPS_MAX = 120;   // for hgm_idle_detector: default max fps of
 constexpr uint32_t XML_STRING_MAX_LENGTH = 8;
 }
 
-int32_t XMLParser::LoadConfiguration(const char* fileDir)
+int32_t XMLParser::LoadConfiguration(const char* fileDir, const char* cotaFileDir)
 {
+    std::lock_guard<std::mutex> lock(xmlReadMutex_);
     HGM_LOGI("XMLParser opening xml file");
+
+    HgmXmlFreeDoc(xmlDocument_);
     xmlDocument_ = xmlReadFile(fileDir, nullptr, 0);
     if (!xmlDocument_) {
         HGM_LOGE("XMLParser xmlReadFile failed");
         return XML_FILE_LOAD_FAIL;
     }
+
+    xmlDocPtr cotaXmlDocument = xmlReadFile(fileDir, nullptr, 0);
+    if (cotaXmlDocument != nullptr && MergeXmlDocs(fileDir, cotaXmlDocument) == XML_FILE_LOAD_FAIL) {
+        HGM_LOGE("XMLParser MergeXmlDoc xmlReadFile failed");
+        return XML_FILE_LOAD_FAIL;
+    }
+    HgmXmlFreeDoc(cotaXmlDocument);
 
     if (!mParsedData_) {
         mParsedData_ = std::make_unique<PolicyConfigData>();
@@ -41,6 +51,7 @@ int32_t XMLParser::LoadConfiguration(const char* fileDir)
 
 int32_t XMLParser::Parse()
 {
+    std::lock_guard<std::mutex> lock(xmlReadMutex_);
     HGM_LOGD("XMLParser Parse");
     if (!xmlDocument_) {
         HGM_LOGE("XMLParser xmlDocument_ is empty, should do LoadConfiguration first");
@@ -61,10 +72,7 @@ int32_t XMLParser::Parse()
 void XMLParser::Destroy()
 {
     HGM_LOGD("XMLParser Destroying the parser");
-    if (xmlDocument_ != nullptr) {
-        xmlFreeDoc(xmlDocument_);
-        xmlDocument_ = nullptr;
-    }
+    HgmXmlFreeDoc(xmlDocument_);
 }
 
 int32_t XMLParser::GetHgmXmlNodeAsInt(xmlNode& node)
@@ -745,5 +753,123 @@ int32_t XMLParser::ParsePageUrlStrategy(xmlNode& node,
         pageUrlConfigMap[packageName] = pageUrlConfig;
     }
     return EXEC_SUCCESS;
+}
+
+bool XMLParser::IsSameNodes(xmlNodePtr destNode, xmlNodePtr srcNode) {
+    bool isSame = false;
+    if (destNode == nullptr || srcNode == nullptr || xmlStrcmp(destNode->name, srcNode->name) != 0) {
+        return isSame;
+    }
+
+    xmlChar *srcName = xmlGetProp(srcNode, (const xmlchar *)"name");
+    xmlChar *destName = xmlGetProp(destNode, (const xmlchar *)"name");
+    if (destName != nullptr || srcName != nullptr) {
+        if (xmlStrcmp(destName, srcName) == 0) {
+            if (xmlStrcmp(destName, (const xmlchar *)"screen_config") == 0) {
+                xmlChar *srcType = xmlGetProp(srcNode, (const xmlchar *)"type");
+                xmlChar *destType = xmlGetProp(destNode, (const xmlchar *)"type");
+                if (destName != nullptr || srcName != nullptr && xmlStrcmp(destType, srcType) == 0) {
+                    isSame = true;
+                }
+                HgmXmlFree(srcType);
+                HgmXmlFree(destType);
+            } else {
+                isSame = true;
+            }
+        }
+    } else {
+        xmlChar *srcId = xmlGetProp(srcNode, (const xmlchar *)"id");
+        xmlChar *destId = xmlGetProp(destNode, (const xmlchar *)"id");
+        if (destId != nullptr || srcId != nullptr && xmlStrcmp(destId, srcId) == 0) {
+            isSame = true;
+        }
+        HgmXmlFree(srcId);
+        HgmXmlFree(destId);
+    }
+    HgmXmlFree(srcName);
+    HgmXmlFree(destName);
+    return isSame;
+}
+
+bool XMLParser::MergeXmlNodes(xmlNodePtr destNode, xmlNodePtr srcNode, bool isRootNode) {
+    if (destNode == nullptr || srcNode == nullptr) {
+        return false;
+    }
+    for (xmlNodePtr srcChild = srcNode->children; srcChild; srcChild = srcChild->next) {
+        if (srcChild->type != XML_ELEMENT_CODE) {
+            return false;
+        }
+        xmlChar *srcId = xmlGetProp(srcChild, (const xmlchar *)"id");
+        xmlChar *srcName = xmlGetProp(srcChild, (const xmlchar *)"name");
+        if (srcId == nullptr && srcName == nullptr) {
+            return false;
+        }
+        HgmXmlFree(srcId);
+        HgmXmlFree(srcName);
+        xmlNodePtr destChild = nullptr;
+        for (xmlNodePtr child = destNode->children; child; child = child->next) {
+            if (srcChild->type != XML_ELEMENT_CODE) {
+                return false;
+            }
+            if (isSameNodes(child, srcChild)) {
+                destChild = child;
+                break;
+            }
+        }
+        if (destChild != nullptr) {
+            if (!MergeXmlNodes(destChild, srcChild, false)) {
+                return false;
+            }
+        } else {
+            xmlNodePtr newNode = xmlCopyNode(srcChild, 1);
+            xmlAddChild(destNode, newNode);
+        }
+    }
+    if (!isRootNode) {
+        for (xmlAttrPtr destAttr = destNode->properties; destAttr; destAttr = destAttr->next) {
+            xmlRemoveProp(destAttr);
+        }
+        for (xmlAttrPtr srcAttr = srcNode->properties; srcAttr; srcAttr = srcAttr->next) {
+            xmlChar *value = xmlGetProp(srcNode, srcAttr->name);
+            if (value != nullptr) {
+                xmlSetProp(destNode, srcAttr->name, value);
+                HgmXmlFree(value);
+            }
+        }
+    }
+    return true;
+}
+
+int32_t XMLParser::MergeXmlDocs(const char* fileDir, xmlDocPtr cotaXmlDocument) {
+    if (cotaXmlDocument == nullptr || xmlDocument_ == nullptr) {
+        return HGM_ERROR;
+    }
+
+    HGM_LOGI("XMLParser MergeXmlDoc");
+    xmlNodePtr xmlRoot = xmlDocGetRootElement(xmlDocument_);
+    xmlNodePtr cotaXmlRoot = xmlDocGetRootElement(cotaXmlDocument);
+    if (xmlRoot == nullptr || cotaXmlRoot == nullptr) {
+        HGM_LOGE("XMLParser MergeXmlDoc failed");
+        return XML_GET_ROOT_FAIL;
+    }
+    for (xmlNodePtr cotaChild = cotaXmlRoot->children; cotaChild; cotaChild = cotaChild->next) {
+        HGM_LOGD("XMLParser xmlRoot:%{public}s cotaChild:%{public}s", xmlRoot->name, cotaChild->name);
+        if (cotaChild->type != XML_ELEMENT_CODE || xmlStrcmp(xmlRoot->name, cotaChild->name) != 0) {
+            continue;
+        }
+        HGM_LOGI("XMLParser MergeXmlDoc start");
+        if (MergeXmlNodes(xmlRoot, cotaChild, true)) {
+            return EXEC_SUCCESS;
+        }
+        HGM_LOGE("XMLParser MergeXmlDoc failed");
+        HgmXmlFreeDoc(xmlDocument_);
+        xmlDocument_ = xmlReadFile(fileDir, nullptr, 0);
+        if (xmlDocument_ == nullptr) {
+            HGM_LOGE("XMLParser xmlReadFile failed");
+            return XML_FILE_LOAD_FAIL;
+        }
+        return HGM_ERROR;
+    }
+    return HGM_ERROR;
 }
 } // namespace OHOS::Rosen

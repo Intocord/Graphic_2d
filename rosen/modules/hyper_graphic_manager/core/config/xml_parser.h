@@ -28,7 +28,7 @@
 namespace OHOS::Rosen {
 class XMLParser {
 public:
-    int32_t LoadConfiguration(const char* fileDir);
+    int32_t LoadConfiguration(const char* fileDir, const char* cotaFileDir);
     int32_t Parse();
     void Destroy();
 
@@ -41,11 +41,28 @@ public:
 
     std::unique_ptr<PolicyConfigData> GetParsedData()
     {
+
+        std::lock_guard<std::mutex> lock(xmlReadMutex_);
         return std::move(mParsedData_);
     }
 
     static bool IsNumber(const std::string& str);
 
+    void HgmXmlFree(xmlchar *content)
+    {
+        if (content) {
+            xmlFree(content);
+            content = nullptr;
+        }
+    }
+
+    void HgmXmlFreeDoc(xmlchar *content)
+    {
+        if (content) {
+            xmlFreeDoc(content);
+            content = nullptr;
+        }
+    }
 private:
     static int32_t GetHgmXmlNodeAsInt(xmlNode &node);
     bool ParseInternal(xmlNode &node);
@@ -77,6 +94,10 @@ private:
         std::unordered_map<std::string, PolicyConfigData::PageUrlConfig> &pageUrlConfigMap);
     xmlDoc *xmlDocument_ = nullptr;
     std::unique_ptr<PolicyConfigData> mParsedData_ = nullptr;
+    mutable std::mutex xmlReadMutex_;
+    bool IsSameNodes(xmlNodePtr destNode, xmlNodePtr srcNode);
+    bool MergeXmlNodes(xmlNodePtr destNode, xmlNodePtr srcNode, bool isRootNode);
+    int32_t MergeXmlDocs(const char* fileDir, xmlDocPtr cotaXmlDocument);
 };
 } // namespace OHOS::Rosen
 #endif // HGM_XML_PARSER_H
