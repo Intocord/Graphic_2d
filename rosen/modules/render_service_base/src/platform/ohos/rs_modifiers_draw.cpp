@@ -214,7 +214,7 @@ void RSModifiersDraw::AddPixelMapDrawOp(const std::shared_ptr<Drawing::DrawCmdLi
     paintHandle.isAntiAlias = true;
     paintHandle.blenderEnabled = true;
     paintHandle.style = Drawing::Paint::PaintStyle::PAINT_FILL;
-    Drawing::SamplingOptions sampling(Drawing::FilterMode::LINEAR, Drawing::MipmapMode::LINEAR);
+    Drawing::SamplingOptions sampling(Drawing::FilterMode::LINEAR, Drawing::MipmapMode::NONE);
     if (isRenderWithForegroundColor) {
         cmdList->AddDrawOp<Drawing::DrawHybridPixelMapOpItem::ConstructorHandle>(objectHandle, sampling, paintHandle);
     } else {
@@ -282,7 +282,7 @@ void RSModifiersDraw::DrawSnapshot(std::shared_ptr<Drawing::Canvas>& canvas, std
     if (canvas == nullptr || snapshot == nullptr) {
         return;
     }
-    Drawing::SamplingOptions sampling(Drawing::FilterMode::LINEAR, Drawing::MipmapMode::LINEAR);
+    Drawing::SamplingOptions sampling(Drawing::FilterMode::LINEAR, Drawing::MipmapMode::NONE);
     Drawing::Brush brush;
     canvas->AttachBrush(brush);
     canvas->DrawImage(*snapshot.get(), 0, 0, sampling);
