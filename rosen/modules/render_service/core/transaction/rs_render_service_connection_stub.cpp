@@ -189,6 +189,7 @@ static constexpr std::array descriptorCheckList = {
 #endif
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_PAGE_NAME),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::TEST_LOAD_FILE_SUB_TREE),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::TEST_CLEAR_FILE_SUB_TREE),
 };
 
 void CopyFileDescriptor(MessageParcel& old, MessageParcel& copied)
@@ -2981,6 +2982,10 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 break;
             }
             RS_PROFILER_TEST_LOAD_FILE_SUB_TREE(nodeId, filePath);
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::TEST_CLEAR_FILE_SUB_TREE) : {
+            RS_PROFILER_TEST_CLEAR_FILE_SUB_TREE();
             break;
         }
         default: {

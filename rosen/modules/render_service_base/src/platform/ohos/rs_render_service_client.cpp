@@ -2066,5 +2066,13 @@ void RSRenderServiceClient::TestLoadFileSubTreeToNode(NodeId nodeId, const std::
         renderService->TestLoadFileSubTreeToNode(nodeId, filePath);
     }
 }
+
+void RSRenderServiceClient::TestClearFileSubTree()
+{
+    auto renderService = RSRenderServiceConnectHub::GetRenderService();
+    if (renderService != nullptr) {
+        renderService->TestClearFileSubTree();
+    }
+}
 } // namespace Rosen
 } // namespace OHOS

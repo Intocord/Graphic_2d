@@ -1000,5 +1000,10 @@ void RSInterfaces::TestLoadFileSubTreeToNode(NodeId nodeId, const std::string &f
 {
     renderServiceClient_->TestLoadFileSubTreeToNode(nodeId, filePath);
 }
+
+void RSInterfaces::TestClearFileSubTree()
+{
+    renderServiceClient_->TestClearFileSubTree();
+}
 } // namespace Rosen
 } // namespace OHOS

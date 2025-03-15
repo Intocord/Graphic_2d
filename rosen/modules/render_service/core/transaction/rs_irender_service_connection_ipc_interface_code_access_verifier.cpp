@@ -499,6 +499,10 @@ bool RSIRenderServiceConnectionInterfaceCodeAccessVerifier::IsExclusiveVerificat
             hasPermission = IsStartByHdcd();
             break;
         }
+        case static_cast<CodeUnderlyingType>(CodeEnumType::TEST_CLEAR_FILE_SUB_TREE): {
+            hasPermission = IsStartByHdcd();
+            break;
+        }
         default: {
             break;
         }
