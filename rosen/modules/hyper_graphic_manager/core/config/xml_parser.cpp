@@ -763,12 +763,12 @@ bool XMLParser::IsSameNodes(xmlNodePtr destNode, xmlNodePtr srcNode) {
 
     xmlChar *srcName = xmlGetProp(srcNode, (const xmlchar *)"name");
     xmlChar *destName = xmlGetProp(destNode, (const xmlchar *)"name");
-    if (destName != nullptr || srcName != nullptr) {
-        if (xmlStrcmp(destName, srcName) == 0) {
+    if (srcName != nullptr) {
+        if (destName != nullptr && xmlStrcmp(destName, srcName) == 0) {
             if (xmlStrcmp(destName, (const xmlchar *)"screen_config") == 0) {
                 xmlChar *srcType = xmlGetProp(srcNode, (const xmlchar *)"type");
                 xmlChar *destType = xmlGetProp(destNode, (const xmlchar *)"type");
-                if (destName != nullptr || srcName != nullptr && xmlStrcmp(destType, srcType) == 0) {
+                if (destType != nullptr && srcType != nullptr && xmlStrcmp(destType, srcType) == 0) {
                     isSame = true;
                 }
                 HgmXmlFree(srcType);
@@ -780,7 +780,7 @@ bool XMLParser::IsSameNodes(xmlNodePtr destNode, xmlNodePtr srcNode) {
     } else {
         xmlChar *srcId = xmlGetProp(srcNode, (const xmlchar *)"id");
         xmlChar *destId = xmlGetProp(destNode, (const xmlchar *)"id");
-        if (destId != nullptr || srcId != nullptr && xmlStrcmp(destId, srcId) == 0) {
+        if (destId != nullptr && srcId != nullptr && xmlStrcmp(destId, srcId) == 0) {
             isSame = true;
         }
         HgmXmlFree(srcId);
@@ -857,7 +857,7 @@ int32_t XMLParser::MergeXmlDocs(const char* fileDir, xmlDocPtr cotaXmlDocument) 
         if (cotaChild->type != XML_ELEMENT_CODE || xmlStrcmp(xmlRoot->name, cotaChild->name) != 0) {
             continue;
         }
-        HGM_LOGI("XMLParser MergeXmlDoc start");
+        HGM_LOGI("XMLParser MergeXmlDoc node %{public}s", cotaChild->name);
         if (MergeXmlNodes(xmlRoot, cotaChild, true)) {
             return EXEC_SUCCESS;
         }
