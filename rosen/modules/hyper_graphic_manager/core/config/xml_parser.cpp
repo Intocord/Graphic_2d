@@ -761,12 +761,12 @@ bool XMLParser::IsSameNodes(xmlNodePtr destNode, xmlNodePtr srcNode) {
         return isSame;
     }
 
-    xmlChar *srcName = xmlGetProp(srcNode, (const xmlchar *)"name");
-    xmlChar *destName = xmlGetProp(destNode, (const xmlchar *)"name");
+    xmlChar *srcName = xmlGetProp(srcNode, (const xmlChar *)"name");
+    xmlChar *destName = xmlGetProp(destNode, (const xmlChar *)"name");
     if (srcName != nullptr && destName != nullptr && xmlStrcmp(destName, srcName) == 0) {
-        if (xmlStrcmp(destName, (const xmlchar *)"screen_config") == 0) {
-            xmlChar *srcType = xmlGetProp(srcNode, (const xmlchar *)"type");
-            xmlChar *destType = xmlGetProp(destNode, (const xmlchar *)"type");
+        if (xmlStrcmp(destName, (const xmlChar *)"screen_config") == 0) {
+            xmlChar *srcType = xmlGetProp(srcNode, (const xmlChar *)"type");
+            xmlChar *destType = xmlGetProp(destNode, (const xmlChar *)"type");
             if (destType != nullptr && srcType != nullptr && xmlStrcmp(destType, srcType) == 0) {
                 isSame = true;
             }
@@ -776,8 +776,8 @@ bool XMLParser::IsSameNodes(xmlNodePtr destNode, xmlNodePtr srcNode) {
             isSame = true;
         }
     } else if (srcName == nullptr && destName == nullptr) {
-        xmlChar *srcId = xmlGetProp(srcNode, (const xmlchar *)"id");
-        xmlChar *destId = xmlGetProp(destNode, (const xmlchar *)"id");
+        xmlChar *srcId = xmlGetProp(srcNode, (const xmlChar *)"id");
+        xmlChar *destId = xmlGetProp(destNode, (const xmlChar *)"id");
         if (destId != nullptr && srcId != nullptr && xmlStrcmp(destId, srcId) == 0) {
             isSame = true;
         }
@@ -797,8 +797,8 @@ bool XMLParser::MergeXmlNodes(xmlNodePtr destNode, xmlNodePtr srcNode, bool isRo
         if (srcChild->type != XML_ELEMENT_CODE) {
             return false;
         }
-        xmlChar *srcId = xmlGetProp(srcChild, (const xmlchar *)"id");
-        xmlChar *srcName = xmlGetProp(srcChild, (const xmlchar *)"name");
+        xmlChar *srcId = xmlGetProp(srcChild, (const xmlChar *)"id");
+        xmlChar *srcName = xmlGetProp(srcChild, (const xmlChar *)"name");
         if (srcId == nullptr && srcName == nullptr) {
             return false;
         }
@@ -806,7 +806,7 @@ bool XMLParser::MergeXmlNodes(xmlNodePtr destNode, xmlNodePtr srcNode, bool isRo
         HgmXmlFree(srcName);
         xmlNodePtr destChild = nullptr;
         for (xmlNodePtr child = destNode->children; child; child = child->next) {
-            if (srcChild->type != XML_ELEMENT_CODE) {
+            if (child->type != XML_ELEMENT_CODE) {
                 return false;
             }
             if (isSameNodes(child, srcChild)) {

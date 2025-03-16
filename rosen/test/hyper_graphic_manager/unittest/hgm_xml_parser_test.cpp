@@ -215,7 +215,7 @@ HWTEST_F(HgmXmlParserTest, IsSameNodes, Function | SmallTest | Level1)
     xmlAddChild(node8, node10);
     EXPECT_EQ(parser.MergeXmlNodes(node4, node5, true), true);
 
-    xmlChar *propId = xmlGetProp(node9, (const xmlchar *)"id");
+    xmlChar *propId = xmlGetProp(node9, (const xmlChar *)"id");
     EXPECT_NE(propId, nullptr);
     parser.HgmXmlFree(propId);
     EXPECT_EQ(propId, nullptr);
