@@ -203,8 +203,8 @@ HWTEST_F(HgmXmlParserTest, IsSameNodes, Function | SmallTest | Level1)
     EXPECT_EQ(parser.IsSameNodes(node11, node12), false);
     EXPECT_EQ(parser.IsSameNodes(node13, node14), false);
 
-    EXPECT_EQ(parser.MergeXmlNodes(node1, nullptr, false), false); //src nullptr
-    EXPECT_EQ(parser.MergeXmlNodes(nullptr, node1, false), false); //dest nullptr
+    EXPECT_EQ(parser.MergeXmlNodes(node1, nullptr, false), false); // src nullptr
+    EXPECT_EQ(parser.MergeXmlNodes(nullptr, node1, false), false); // dest nullptr
     EXPECT_EQ(parser.MergeXmlNodes(nullptr, nullptr, false), false); // all nullptr
     EXPECT_EQ(parser.MergeXmlNodes(node1, node2, true), true); // src no child
     xmlAddChild(node1, node13);
@@ -214,6 +214,11 @@ HWTEST_F(HgmXmlParserTest, IsSameNodes, Function | SmallTest | Level1)
     xmlAddChild(node5, node8);
     xmlAddChild(node8, node10);
     EXPECT_EQ(parser.MergeXmlNodes(node4, node5, true), true);
+
+    xmlChar *propId = xmlGetProp(node9, (const xmlchar *)"id");
+    EXPECT_NE(propId, nullptr);
+    parser.HgmXmlFree(propId);
+    EXPECT_EQ(propId, nullptr);
 
     xmlFreeNode(node14);
     xmlFreeNode(node13);
