@@ -435,7 +435,6 @@ HWTEST_F(HgmXmlParserTest, MergeXmlDocs, Function | SmallTest | Level1)
     EXPECT_NE(parser.xmlDocument_, nullptr);
     EXPECT_EQ(parser.MergeXmlDocs(config, cotaWrongHgmDocPtr), HGM_ERROR);
 
-    
     HgmXmlFreeDoc(parser.xmlDocument_);
     HgmXmlFreeDoc(cotaDocPtr);
     HgmXmlFreeDoc(cotaNoIdAndNameDocPtr);
