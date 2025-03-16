@@ -265,7 +265,6 @@ HWTEST_F(HgmXmlParserTest, MergeXmlDocs, Function | SmallTest | Level1)
                                         <Setting name="-2" id="1">
                                         <Setting name="-4" id="2">
                                     </Params>
-
                                     <Params name="r_strategy_config">
                                         <Strategy name="1" min="1" max="2" dynamicMode="0"/>
                                         <Strategy name="2" min="3" max="4" dynamicMode="0"/>
@@ -279,14 +278,12 @@ HWTEST_F(HgmXmlParserTest, MergeXmlDocs, Function | SmallTest | Level1)
                                         <Strategy name="AAAAA" type="AAAAA"/>
                                         <Strategy name="BBBBB" type="BBBBB"/>
                                     </Params>
-
                                     <Params name="screen_config" type="AAAAA">
                                         <Setting id="-1" strategy="2">
                                             <Category name="xxxx_config1">
                                                 <xxxx_config name="AAAAA" value="0"/>
                                                 <xxxx_config name="AAAAA" value="360"/>
                                             </Category>
-
                                             <Category name="xxxx_config2">
                                                 <DynamicSettings name="AAAAA">
                                                     <SpeedThresholds name="1" min="1000" max="10000" preferred_value="1000"/>
@@ -296,7 +293,6 @@ HWTEST_F(HgmXmlParserTest, MergeXmlDocs, Function | SmallTest | Level1)
                                                 <DynamicSettings name="BBBBB">
                                                 </DynamicSettings>
                                             </Category>
-
                                             <Category name="xxxx_config3" multi_strategy="AAAA">
                                                 <App name="1" strategy="1000"/>
                                                 <App name="2" strategy="2000"/>
@@ -307,7 +303,6 @@ HWTEST_F(HgmXmlParserTest, MergeXmlDocs, Function | SmallTest | Level1)
                                         <Setting id="2" strategy="4">
                                         </Setting>
                                     </Params>
-
                                     <Params name="screen_config" type="BBBBB">
                                         <Setting id="-1" strategy="5">
                                         </Setting>
@@ -324,7 +319,6 @@ HWTEST_F(HgmXmlParserTest, MergeXmlDocs, Function | SmallTest | Level1)
                                                 <Setting name="-3" id="2">
                                                 <Setting name="-4" id="3">
                                             </Params>
-
                                             <Params name="r_strategy_config">
                                                 <Strategy name="1" min="2" max="2" dynamicMode="0"/>
                                                 <Strategy name="2" min="3" max="3" dynamicMode="0"/>
@@ -337,14 +331,12 @@ HWTEST_F(HgmXmlParserTest, MergeXmlDocs, Function | SmallTest | Level1)
                                                 <Strategy name="BBBBB" type="BBBBB"/>
                                                 <Strategy name="CCCCC" type="CCCCC"/>
                                             </Params>
-
                                             <Params name="screen_config" type="AAAAA">
                                                 <Setting id="-1" strategy="2">
                                                     <Category name="xxxx_config1">
                                                         <xxxx_config name="AAAAA" value="20"/>
                                                         <xxxx_config name="CCCCC" value="360"/>
                                                     </Category>
-
                                                     <Category name="xxxx_config2">
                                                         <DynamicSettings name="AAAAA">
                                                             <SpeedThresholds name="2" min="10000" max="20000" preferred_value="20000"/>
@@ -357,7 +349,6 @@ HWTEST_F(HgmXmlParserTest, MergeXmlDocs, Function | SmallTest | Level1)
                                                             <SpeedThresholds name="1" min="1000" max="1000" preferred_value="1000"/>
                                                         </DynamicSettings>
                                                     </Category>
-
                                                     <Category name="xxxx_config3">
                                                         <App name="1" strategy="3000"/>
                                                         <App name="3" strategy="2000"/>
@@ -368,13 +359,11 @@ HWTEST_F(HgmXmlParserTest, MergeXmlDocs, Function | SmallTest | Level1)
                                                 <Setting id="3" strategy="3">
                                                 </Setting>
                                             </Params>
-
                                             <Params name="screen_config" type="BBBBB">
                                                 <Setting id="-1" strategy="2">
                                                     <Category name="xxxx_config1">
                                                         <xxxx_config name="AAAAA" value="20"/>
                                                     </Category>
-
                                                     <Category name="xxxx_config2">
                                                         <DynamicSettings name="AAAAA">
                                                             <SpeedThresholds name="1" min="1000" max="10000" preferred_value="1000"/>
@@ -382,14 +371,12 @@ HWTEST_F(HgmXmlParserTest, MergeXmlDocs, Function | SmallTest | Level1)
                                                         <DynamicSettings name="BBBBB">
                                                         </DynamicSettings>
                                                     </Category>
-
                                                     <Category name="xxxx_config3" multi_strategy="focus">
                                                     </Category>
                                                 </Setting>
                                                 <Setting id="2" strategy="4">
                                                 </Setting>
                                             </Params>
-
                                             <Params name="screen_config" type="AAAA">
                                                 <Setting id="-1" strategy="5">
                                                 </Setting>
