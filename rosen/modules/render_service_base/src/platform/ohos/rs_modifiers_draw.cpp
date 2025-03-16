@@ -214,7 +214,7 @@ void RSModifiersDraw::AddPixelMapDrawOp(const std::shared_ptr<Drawing::DrawCmdLi
     paintHandle.isAntiAlias = true;
     paintHandle.blenderEnabled = true;
     paintHandle.style = Drawing::Paint::PaintStyle::PAINT_FILL;
-    Drawing::SamplingOptions sampling(Drawing::FilterMode::LINEAR, Drawing::MipmapMode::LINEAR);
+    Drawing::SamplingOptions sampling(Drawing::FilterMode::LINEAR, Drawing::MipmapMode::NONE);
     if (isRenderWithForegroundColor) {
         cmdList->AddDrawOp<Drawing::DrawHybridPixelMapOpItem::ConstructorHandle>(objectHandle, sampling, paintHandle);
     } else {
@@ -274,11 +274,7 @@ void RSModifiersDraw::ConvertCmdListForCanvas(const std::shared_ptr<Drawing::Dra
         return;
     }
     if (snapshot != nullptr) {
-        Drawing::SamplingOptions sampling(Drawing::FilterMode::LINEAR, Drawing::MipmapMode::LINEAR);
-        Drawing::Brush brush;
-        canvas->AttachBrush(brush);
-        canvas->DrawImage(*snapshot.get(), 0, 0, sampling);
-        canvas->DetachBrush();
+        DrawSnapshot(canvas, snapshot);
     }
     auto isRenderWithForegroundColor = Playback(surface, cmdList, true);
     surfaceEntry.snapshot = surface->GetImageSnapshot();
@@ -297,6 +293,18 @@ void RSModifiersDraw::ConvertCmdListForCanvas(const std::shared_ptr<Drawing::Dra
     }
     cmdList->ClearOp();
     AddPixelMapDrawOp(cmdList, pixelMap, width, height, isRenderWithForegroundColor);
+}
+
+void RSModifiersDraw::DrawSnapshot(std::shared_ptr<Drawing::Canvas>& canvas, std::shared_ptr<Drawing::Image>& snapshot)
+{
+    if (canvas == nullptr || snapshot == nullptr) {
+        return;
+    }
+    Drawing::SamplingOptions sampling(Drawing::FilterMode::LINEAR, Drawing::MipmapMode::NONE);
+    Drawing::Brush brush;
+    canvas->AttachBrush(brush);
+    canvas->DrawImage(*snapshot.get(), 0, 0, sampling);
+    canvas->DetachBrush();
 }
 
 void RSModifiersDraw::ConvertCmdList(const std::shared_ptr<Drawing::DrawCmdList>& cmdList)
@@ -376,6 +384,7 @@ std::unique_ptr<RSTransactionData>& RSModifiersDraw::ConvertTransaction(
 
         RS_OPTIONAL_TRACE_NAME_FMT("RSModifiersDraw hybridRenderType=%d, width=%d, height=%d, nodeId=%" PRId64,
             hybridRenderType, drawCmdList->GetWidth(), drawCmdList->GetHeight(), command->GetNodeId());
+        bool convertForNonCanvas = false;
         switch (hybridRenderType) {
             case Drawing::DrawCmdList::HybridRenderType::CANVAS:
                 ConvertCmdListForCanvas(drawCmdList, command->GetNodeId());
@@ -383,16 +392,19 @@ std::unique_ptr<RSTransactionData>& RSModifiersDraw::ConvertTransaction(
             case Drawing::DrawCmdList::HybridRenderType::TEXT:
             case Drawing::DrawCmdList::HybridRenderType::SVG:
             case Drawing::DrawCmdList::HybridRenderType::HMSYMBOL:
-                if (RSSystemProperties::GetHybridRenderParallelConvertEnabled()) {
-                    handles.emplace_back(queue->submit_h([cmdList = std::move(drawCmdList)]() {
-                        ConvertCmdList(cmdList);
-                    }));
-                } else {
-                    ConvertCmdList(drawCmdList);
-                }
+                convertForNonCanvas = true;
                 break;
             default:
                 break;
+        }
+        if (convertForNonCanvas) {
+            if (RSSystemProperties::GetHybridRenderParallelConvertEnabled()) {
+                handles.emplace_back(queue->submit_h([cmdList = std::move(drawCmdList)]() {
+                    ConvertCmdList(cmdList);
+                }));
+            } else {
+                ConvertCmdList(drawCmdList);
+            }
         }
     }
     for (auto& handle : handles) {
