@@ -763,21 +763,19 @@ bool XMLParser::IsSameNodes(xmlNodePtr destNode, xmlNodePtr srcNode) {
 
     xmlChar *srcName = xmlGetProp(srcNode, (const xmlchar *)"name");
     xmlChar *destName = xmlGetProp(destNode, (const xmlchar *)"name");
-    if (srcName != nullptr) {
-        if (destName != nullptr && xmlStrcmp(destName, srcName) == 0) {
-            if (xmlStrcmp(destName, (const xmlchar *)"screen_config") == 0) {
-                xmlChar *srcType = xmlGetProp(srcNode, (const xmlchar *)"type");
-                xmlChar *destType = xmlGetProp(destNode, (const xmlchar *)"type");
-                if (destType != nullptr && srcType != nullptr && xmlStrcmp(destType, srcType) == 0) {
-                    isSame = true;
-                }
-                HgmXmlFree(srcType);
-                HgmXmlFree(destType);
-            } else {
+    if (srcName != nullptr && destName != nullptr && xmlStrcmp(destName, srcName) == 0) {
+        if (xmlStrcmp(destName, (const xmlchar *)"screen_config") == 0) {
+            xmlChar *srcType = xmlGetProp(srcNode, (const xmlchar *)"type");
+            xmlChar *destType = xmlGetProp(destNode, (const xmlchar *)"type");
+            if (destType != nullptr && srcType != nullptr && xmlStrcmp(destType, srcType) == 0) {
                 isSame = true;
             }
+            HgmXmlFree(srcType);
+            HgmXmlFree(destType);
+        } else {
+            isSame = true;
         }
-    } else {
+    } else if (srcName == nullptr && destName == nullptr) {
         xmlChar *srcId = xmlGetProp(srcNode, (const xmlchar *)"id");
         xmlChar *destId = xmlGetProp(destNode, (const xmlchar *)"id");
         if (destId != nullptr && srcId != nullptr && xmlStrcmp(destId, srcId) == 0) {
@@ -859,6 +857,7 @@ int32_t XMLParser::MergeXmlDocs(const char* fileDir, xmlDocPtr cotaXmlDocument) 
         }
         HGM_LOGI("XMLParser MergeXmlDoc node %{public}s", cotaChild->name);
         if (MergeXmlNodes(xmlRoot, cotaChild, true)) {
+            HGM_LOGI("XMLParser MergeXmlDoc success");
             return EXEC_SUCCESS;
         }
         HGM_LOGE("XMLParser MergeXmlDoc failed");
