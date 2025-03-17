@@ -44,6 +44,7 @@ config("export_config") {
     "$rosen_root/modules/render_service_base/include",
     "$rosen_root/modules/texgine/texgine_drawing/src",
     "$rosen_root/modules/2d_engine/rosen_text/export",
+    "$rosen_root/modules/graphics_effect/include"
   ]
 
   if (rs_enable_gpu) {
