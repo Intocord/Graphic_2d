@@ -251,6 +251,18 @@ void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vecto
             RS_LOGI("RSHardwareThread::CommitAndReleaseLayers task return, %{public}s", surfaceName.c_str());
             return;
         }
+        // check if the screen is going to power off no need to commitAndRelease layer
+        ScreenId id = output->GetScreenId();
+        auto screenManager = CreateOrGetScreenManager();
+        if (!screenManager) {
+            return;
+        }
+        if (screenManager->IsScreenPowerOff(id)) {
+            ClearFrameBuffers(output);
+            unExecuteTaskNum_--;
+            RS_TRACE_NAME_FMT("RSHardwareThread::CommitAndReleaseLayers ScreenId: %d now power off clean buffers", id);
+            return;
+        }
         int64_t startTimeNs = 0;
         int64_t endTimeNs = 0;
         RS_LOGI_IF(DEBUG_COMPOSER, "RSHardwareThread::CommitAndReleaseData hasGameScene is %{public}d %{public}s",
