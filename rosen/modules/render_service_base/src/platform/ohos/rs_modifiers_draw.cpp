@@ -291,12 +291,60 @@ void RSModifiersDraw::DrawSnapshot(std::shared_ptr<Drawing::Canvas>& canvas, std
 
 void RSModifiersDraw::ConvertCmdList(const std::shared_ptr<Drawing::DrawCmdList>& cmdList)
 {
+    auto width = cmdList->GetWidth();
+    auto height = cmdList->GetHeight();
+    auto opPixelMap = CreatePixelMap(width, height);
+    if (opPixelMap == nullptr) {
+        RS_LOGE("%{public}s Create pixelMap fail, Ops: %{public}s", __func__, cmdList->GetOpsWithDesc().c_str());
+        return;
+    }
+    opPixelMap->SetDisplayOnly(true);
+    auto surface = CreateSurface(opPixelMap, width, height);
+    if (surface == nullptr) {
+        RS_LOGE("%{public}s Create surface fail, Ops: %{public}s", __func__, cmdList->GetOpsWithDesc().c_str());
+        return;
+    }
+    if (surface->GetCanvas() == nullptr) {
+        RS_LOGE("%{public}s null canvas", __func__);
+        return;
+    }
+    auto isRenderWithForegroundColor = Playback(surface, cmdList, false);
+    cmdList->ClearOp();
+    AddPixelMapDrawOp(cmdList, std::move(opPixelMap), width, height, isRenderWithForegroundColor);
 }
 
 bool RSModifiersDraw::TargetCommad(
     Drawing::DrawCmdList::HybridRenderType hybridRenderType, uint16_t type, uint16_t subType, bool cmdListEmpty)
 {
-    return true;
+    if (hybridRenderType == Drawing::DrawCmdList::HybridRenderType::NONE) {
+        return false;
+    }
+    if (hybridRenderType != Drawing::DrawCmdList::HybridRenderType::CANVAS && cmdListEmpty) {
+        return false;
+    }
+#ifdef ACCESSIBILITY_ENABLE
+    if (RSModifiersDrawThread::Instance().GetHighContrast() &&
+        hybridRenderType == Drawing::DrawCmdList::HybridRenderType::TEXT) {
+        return false;
+    }
+#endif
+    bool targetCmd = false;
+    switch (type) {
+        case RSCommandType::RS_NODE:
+            if (subType == RSNodeCommandType::UPDATE_MODIFIER_DRAW_CMD_LIST ||
+                subType == RSNodeCommandType::ADD_MODIFIER) {
+                targetCmd = true;
+            }
+            break;
+        case RSCommandType::CANVAS_NODE:
+            if (subType == RSCanvasNodeCommandType::CANVAS_NODE_UPDATE_RECORDING) {
+                targetCmd = true;
+            }
+            break;
+        default:
+            break;
+    }
+    return targetCmd;
 }
 
 std::unique_ptr<RSTransactionData>& RSModifiersDraw::ConvertTransaction(
@@ -371,15 +419,80 @@ std::unique_ptr<Media::PixelMap> RSModifiersDraw::GetPixelMapByNodeId(NodeId nod
 
 void RSModifiersDraw::RemoveSurfaceByNodeId(NodeId nodeId, bool postTask)
 {
+    if (postTask) {
+        RSModifiersDrawThread::Instance().PostTask([nodeId]() { RemoveSurfaceByNodeId(nodeId, false); });
+        return;
+    }
+    {
+        std::lock_guard<std::mutex> lock(dirtyNodeMutex_);
+        auto it = dirtyNodes_.find(nodeId);
+        if (it != dirtyNodes_.end()) {
+            dirtyNodes_.erase(it);
+        }
+    }
+    {
+        std::lock_guard<std::mutex> lock(surfaceEntryMutex_);
+        auto it = surfaceEntryMap_.find(nodeId);
+        if (it != surfaceEntryMap_.end()) {
+            surfaceEntryMap_.erase(it);
+        }
+    }
 }
 
 bool RSModifiersDraw::ResetSurfaceByNodeId(int32_t width, int32_t height, NodeId nodeId, bool postTask)
 {
+    if (postTask) {
+        RSModifiersDrawThread::Instance().PostTask(
+            [width, height, nodeId]() { ResetSurfaceByNodeId(width, height, nodeId, false); });
+        return true;
+    }
+    RemoveSurfaceByNodeId(nodeId);
+    auto pixelMap = CreatePixelMap(width, height);
+    if (pixelMap == nullptr) {
+        RS_LOGE("%{public}s Create pixelMap fail, nodeId: %{public}" PRId64, __func__, nodeId);
+        return false;
+    }
+    pixelMap->SetDisplayOnly(true);
+    auto surface = CreateSurface(pixelMap, width, height);
+    if (surface == nullptr) {
+        RS_LOGE("%{public}s Create surface fail, nodeId: %{public}" PRId64, __func__, nodeId);
+        return false;
+    }
+    SurfaceEntry surfaceEntry {
+        .surface = surface, .pixelMap = std::move(pixelMap), .lastWidth = width, .lastHeight = height
+    };
+    std::lock_guard<std::mutex> lock(surfaceEntryMutex_);
+    surfaceEntryMap_.emplace(nodeId, surfaceEntry);
     return true;
 }
 
 void RSModifiersDraw::CreateNextFrameSurface()
 {
+    std::lock_guard<std::mutex> lock(dirtyNodeMutex_);
+    for (auto nodeId : dirtyNodes_) {
+        auto surfaceEntry = GetSurfaceEntryByNodeId(nodeId);
+        if (surfaceEntry.surface != nullptr && surfaceEntry.pixelMap != nullptr) {
+            continue;
+        }
+        auto lastWidth = surfaceEntry.lastWidth;
+        auto lastHeight = surfaceEntry.lastHeight;
+        auto pixelMap = CreatePixelMap(lastWidth, lastHeight);
+        if (pixelMap == nullptr) {
+            RS_LOGE("%{public}s Create pixelMap fail, nodeId: %{public}" PRId64, __func__, nodeId);
+            continue;
+        }
+        pixelMap->SetDisplayOnly(true);
+        auto surface = CreateSurface(pixelMap, lastWidth, lastHeight);
+        if (surface == nullptr) {
+            RS_LOGE("%{public}s Create surface fail, nodeId: %{public}" PRId64, __func__, nodeId);
+            continue;
+        }
+        surfaceEntry.surface = surface;
+        surfaceEntry.pixelMap = std::move(pixelMap);
+        std::lock_guard<std::mutex> lock(surfaceEntryMutex_);
+        surfaceEntryMap_[nodeId] = surfaceEntry;
+    }
+    dirtyNodes_.clear();
 }
 } // namespace Rosen
 } // namespace OHOS
