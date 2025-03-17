@@ -77,8 +77,6 @@ template("effect_ndk_source_set") {
         "image_framework:pixelmap_ndk",
       ]
       deps = [ "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base" ]
-      cflags = [ "-fstack-protector-strong" ]
-      cflags_cc += [ "-fstack-protector-strong" ]
     } else {
       deps = []
       cflags = [ "-std=c++17" ]
