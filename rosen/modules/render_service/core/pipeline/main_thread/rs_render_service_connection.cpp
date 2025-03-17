@@ -2459,7 +2459,7 @@ void RSRenderServiceConnection::NotifyPackageEvent(uint32_t listSize, const std:
     });
 }
 
-void RSRenderServiceConnection::NotifyAppStrategyConfigChangeEvent(const std::string& pkgName, uint32_t listSize,
+ErrCode RSRenderServiceConnection::NotifyAppStrategyConfigChangeEvent(const std::string& pkgName, uint32_t listSize,
     const std::vector<std::pair<std::string, std::string>>& newConfig)
 {
     HgmTaskHandleThread::Instance().PostTask([pid = remotePid_, listSize, pkgName, newConfig] () {
@@ -2468,6 +2468,7 @@ void RSRenderServiceConnection::NotifyAppStrategyConfigChangeEvent(const std::st
             frameRateMgr->HandleAppStrategyConfigEvent(pid, pkgName, newConfig);
         }
     });
+    return ERR_OK;
 }
 
 void RSRenderServiceConnection::NotifyRefreshRateEvent(const EventInfo& eventInfo)
