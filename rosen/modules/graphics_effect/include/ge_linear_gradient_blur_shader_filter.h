@@ -26,7 +26,7 @@
 
 namespace OHOS {
 namespace Rosen {
-class GELinearGradientBlurShaderFilter : public GEShaderFilter {
+class GE_EXPORT GELinearGradientBlurShaderFilter : public GEShaderFilter {
 public:
     GELinearGradientBlurShaderFilter(const Drawing::GELinearGradientBlurShaderFilterParams& params);
     GELinearGradientBlurShaderFilter(const GELinearGradientBlurShaderFilter&) = delete;
