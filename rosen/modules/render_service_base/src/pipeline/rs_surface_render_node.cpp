@@ -3283,7 +3283,7 @@ bool RSSurfaceRenderNode::NeedDrawBehindWindow() const
 
 bool RSSurfaceRenderNode::GetBehindWindowFilterEnabled() const
 {
-    auto& drawCmdModifiers = const_cast<RSRenderContent::DrawCmdContainer&>(GetDrawCmdModifiers());
+    auto& drawCmdModifiers = const_cast<RSRenderNode::DrawCmdContainer&>(GetDrawCmdModifiers());
     auto itr = drawCmdModifiers.find(RSModifierType::BEHIND_WINDOW_FILTER_ENABLED);
     if (itr == drawCmdModifiers.end() || itr->second.empty()) {
         return true; // default value
