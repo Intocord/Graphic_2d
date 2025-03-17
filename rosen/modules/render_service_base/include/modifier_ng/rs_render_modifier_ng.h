@@ -31,7 +31,7 @@ namespace ModifierNG {
         Drawing::Rect frame_;
         Drawing::Rect bounds_;
         Drawing::Rect clipToFrame_;
-        std::shared_ptr<RSPath> clipBounds;
+        std::shared_ptr<RSPath> clipBounds_;
         Gravity frameGravity_;
         Vector4f borderRadius_; //cornerRadius
 

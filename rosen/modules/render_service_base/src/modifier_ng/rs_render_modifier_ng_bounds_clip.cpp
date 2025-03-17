@@ -54,7 +54,7 @@ void OHOS::Rosen::ModifierNG::RSBoundsClipRenderModifier::onApply(RSModifierCont
         canvas.ClipRect(
             RSPropertyDrawableUtils::Rect2DrawingRect(context.GetBoundsRect()), Drawing::ClipOp::INTERSECT, false);
     }
-    context.clipBounds = clipBounds->GetDrawingPath();
+    context.clipBounds_ = clipBounds;
     needSync_ = true;
 }
 
