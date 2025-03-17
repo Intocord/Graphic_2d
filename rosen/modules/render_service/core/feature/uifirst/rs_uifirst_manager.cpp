@@ -1152,7 +1152,7 @@ void RSUifirstManager::OnProcessAnimateScene(SystemAnimatedScenes systemAnimated
         systemAnimatedScene == SystemAnimatedScenes::ENTER_MISSION_CENTER) && !isRecentTaskScene_.load()) {
         isRecentTaskScene_ = true;
     } else if ((systemAnimatedScene == SystemAnimatedScenes::EXIT_RECENTS ||
-        systemAnimatedScene == SystemAnimatedScenes::ENTER_MISSION_CENTER) && isRecentTaskScene_.load()) {
+        systemAnimatedScene == SystemAnimatedScenes::EXIT_MISSION_CENTER) && isRecentTaskScene_.load()) {
         isRecentTaskScene_ = false;
     } else if ((systemAnimatedScene == SystemAnimatedScenes::ENTER_SPLIT_SCREEN) && !isSplitScreenScene_.load()) {
         isSplitScreenScene_ = true;
