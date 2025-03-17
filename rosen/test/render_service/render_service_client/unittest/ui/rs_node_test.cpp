@@ -6280,7 +6280,7 @@ HWTEST_F(RSNodeTest, SetNodeName, TestSize.Level1)
 
 #ifdef RS_ENABLE_VK
 /**
- * @tc.name: GetHybridRender001
+ * @tc.name: HybridRender001
  * @tc.desc: Test SetHybridRender and GetHybridRender
  * @tc.type: FUNC
  * @tc.require: IBFOIN

@@ -3889,12 +3889,12 @@ HWTEST_F(RSCanvasNodeTest, UnMarshalling002, TestSize.Level1)
 
 #ifdef RS_ENABLE_VK
 /**
- * @tc.name: GetBitMap001
- * @tc.desc: Test GetBitMap
+ * @tc.name: GetBitmap001
+ * @tc.desc: Test GetBitmap
  * @tc.type: FUNC
  * @tc.require: IBFOIN
  */
-HWTEST_F(RSCanvasNodeTest, GetBitMap001, TestSize.Level1)
+HWTEST_F(RSCanvasNodeTest, GetBitmap001, TestSize.Level1)
 {
     RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
     canvasNode->SetHybridRender(false);
@@ -3904,12 +3904,12 @@ HWTEST_F(RSCanvasNodeTest, GetBitMap001, TestSize.Level1)
 }
 
 /**
- * @tc.name: GetBitMap002
- * @tc.desc: Test GetBitMap
+ * @tc.name: GetBitmap002
+ * @tc.desc: Test GetBitmap
  * @tc.type: FUNC
  * @tc.require: IBFOIN
  */
-HWTEST_F(RSCanvasNodeTest, GetBitMap002, TestSize.Level1)
+HWTEST_F(RSCanvasNodeTest, GetBitmap002, TestSize.Level1)
 {
     RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
     canvasNode->SetHybridRender(true);
@@ -3919,45 +3919,45 @@ HWTEST_F(RSCanvasNodeTest, GetBitMap002, TestSize.Level1)
 }
 
 /**
- * @tc.name: GetPixelMap001
- * @tc.desc: Test GetPixelMap
+ * @tc.name: GetPixelmap001
+ * @tc.desc: Test GetPixelmap
  * @tc.type: FUNC
  * @tc.require: IBFOIN
  */
-HWTEST_F(RSCanvasNodeTest, GetPixelMap001, TestSize.Level1)
+HWTEST_F(RSCanvasNodeTest, GetPixelmap001, TestSize.Level1)
 {
     RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
     canvasNode->SetHybridRender(false);
-    auto ret = canvasNode->GetPixelMap(nullptr);
+    auto ret = canvasNode->GetPixelmap(nullptr);
     EXPECT_EQ(ret, false);
 }
 
 /**
- * @tc.name: GetPixelMap002
- * @tc.desc: Test GetPixelMap
+ * @tc.name: GetPixelmap002
+ * @tc.desc: Test GetPixelmap
  * @tc.type: FUNC
  * @tc.require: IBFOIN
  */
-HWTEST_F(RSCanvasNodeTest, GetPixelMap002, TestSize.Level1)
+HWTEST_F(RSCanvasNodeTest, GetPixelmap002, TestSize.Level1)
 {
     RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
     canvasNode->SetHybridRender(true);
-    auto ret = canvasNode->GetPixelMap(nullptr);
+    auto ret = canvasNode->GetPixelmap(nullptr);
     EXPECT_EQ(ret, false);
 }
 
 /**
- * @tc.name: GetPixelMap003
- * @tc.desc: Test GetPixelMap
+ * @tc.name: GetPixelmap003
+ * @tc.desc: Test GetPixelmap
  * @tc.type: FUNC
  * @tc.require: IBFOIN
  */
-HWTEST_F(RSCanvasNodeTest, GetPixelMap003, TestSize.Level1)
+HWTEST_F(RSCanvasNodeTest, GetPixelmap003, TestSize.Level1)
 {
     RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
     canvasNode->SetHybridRender(true);
     Drawing::Rect rect = {0, 0, 0, 0};
-    auto ret = canvasNode->GetPixelMap(nullptr, nullptr, &rect);
+    auto ret = canvasNode->GetPixelmap(nullptr, nullptr, &rect);
     EXPECT_EQ(ret, false);
 }
 

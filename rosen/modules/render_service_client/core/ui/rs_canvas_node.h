@@ -63,8 +63,8 @@ public:
     static SharedPtr Unmarshalling(Parcel& parcel);
 
 #ifdef RS_ENABLE_VK
-    bool GetBitMap(Drawing::Bitmap& bitmap, std::shared_ptr<Drawing::DrawCmdList> drawCmdList = nullptr);
-    bool GetPixelMap(std::shared_ptr<Media::PixelMap> pixelMap,
+    bool GetBitmap(Drawing::Bitmap& bitmap, std::shared_ptr<Drawing::DrawCmdList> drawCmdList = nullptr);
+    bool GetPixelmap(std::shared_ptr<Media::PixelMap> pixelMap,
         std::shared_ptr<Drawing::DrawCmdList> drawCmdList = nullptr, const Drawing::Rect* rect = nullptr);
     bool ResetSurface(int width, int height);
 #endif
