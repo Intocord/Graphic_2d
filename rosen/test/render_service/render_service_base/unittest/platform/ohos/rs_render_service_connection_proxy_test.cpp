@@ -821,7 +821,9 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, GetBitmap, TestSize.Level1)
 HWTEST_F(RSRenderServiceConnectionProxyTest, SetVirtualMirrorScreenScaleMode, TestSize.Level1)
 {
     ScreenId id = 1;
-    EXPECT_EQ(proxy->SetScreenSkipFrameInterval(id, 1), 2);
+    int32_t statusCode = SUCCESS;
+    EXPECT_EQ(proxy->SetScreenSkipFrameInterval(id, 1, statusCode), ERR_INVALID_VALUE);
+    EXPECT_EQ(statusCode, 2);
     EXPECT_FALSE(proxy->SetVirtualMirrorScreenCanvasRotation(id, true));
     ASSERT_FALSE(proxy->SetVirtualMirrorScreenScaleMode(id, ScreenScaleMode::UNISCALE_MODE));
 }

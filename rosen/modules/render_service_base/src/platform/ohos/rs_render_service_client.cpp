@@ -498,7 +498,9 @@ int32_t RSRenderServiceClient::SetVirtualScreenSecurityExemptionList(
         return RENDER_SERVICE_NULL;
     }
 
-    return renderService->SetVirtualScreenSecurityExemptionList(id, securityExemptionList);
+    int32_t statusCode = SUCCESS;
+    renderService->SetVirtualScreenSecurityExemptionList(id, securityExemptionList, statusCode);
+    return statusCode;
 }
 
 int32_t RSRenderServiceClient::SetScreenSecurityMask(ScreenId id,
@@ -519,7 +521,9 @@ int32_t RSRenderServiceClient::SetMirrorScreenVisibleRect(ScreenId id, const Rec
         return RENDER_SERVICE_NULL;
     }
 
-    return renderService->SetMirrorScreenVisibleRect(id, mainScreenRect, supportRotation);
+    int32_t statusCode = SUCCESS;
+    renderService->SetMirrorScreenVisibleRect(id, mainScreenRect, statusCode, supportRotation);
+    return statusCode;
 }
 
 int32_t RSRenderServiceClient::SetCastScreenEnableSkipWindow(ScreenId id, bool enable)
@@ -1297,7 +1301,9 @@ int32_t RSRenderServiceClient::SetScreenSkipFrameInterval(ScreenId id, uint32_t 
     if (renderService == nullptr) {
         return RENDER_SERVICE_NULL;
     }
-    return renderService->SetScreenSkipFrameInterval(id, skipFrameInterval);
+    int32_t statusCode = SUCCESS;
+    renderService->SetScreenSkipFrameInterval(id, skipFrameInterval, statusCode);
+    return statusCode;
 }
 
 int32_t RSRenderServiceClient::SetVirtualScreenRefreshRate(

@@ -106,13 +106,14 @@ private:
 
     ErrCode RemoveVirtualScreenBlackList(ScreenId id, std::vector<NodeId>& blackListVector, int32_t& repCode) override;
 
-    int32_t SetVirtualScreenSecurityExemptionList(
-        ScreenId id, const std::vector<NodeId>& securityExemptionList) override;
+    ErrCode SetVirtualScreenSecurityExemptionList(
+        ScreenId id, const std::vector<NodeId>& securityExemptionList, int32_t& statusCode) override;
 
     int32_t SetScreenSecurityMask(ScreenId id,
         std::shared_ptr<Media::PixelMap> securityMask) override;
 
-    int32_t SetMirrorScreenVisibleRect(ScreenId id, const Rect& mainScreenRect, bool supportRotation = false) override;
+    ErrCode SetMirrorScreenVisibleRect(
+        ScreenId id, const Rect& mainScreenRect, int32_t& statusCode, bool supportRotation = false) override;
 
     int32_t SetCastScreenEnableSkipWindow(ScreenId id, bool enable) override;
     
@@ -262,7 +263,7 @@ private:
 
     int32_t GetDisplayIdentificationData(ScreenId id, uint8_t& outPort, std::vector<uint8_t>& edidData) override;
 
-    int32_t SetScreenSkipFrameInterval(ScreenId id, uint32_t skipFrameInterval) override;
+    ErrCode SetScreenSkipFrameInterval(ScreenId id, uint32_t skipFrameInterval, int32_t& statusCode) override;
 
     int32_t SetVirtualScreenRefreshRate(ScreenId id, uint32_t maxRefreshRate, uint32_t& actualRefreshRate) override;
 

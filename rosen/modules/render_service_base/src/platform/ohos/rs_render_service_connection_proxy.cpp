@@ -720,13 +720,13 @@ ErrCode RSRenderServiceConnectionProxy::RemoveVirtualScreenBlackList(
     return ERR_OK;
 }
 
-int32_t RSRenderServiceConnectionProxy::SetVirtualScreenSecurityExemptionList(
-    ScreenId id,
-    const std::vector<NodeId>& securityExemptionList)
+ErrCode RSRenderServiceConnectionProxy::SetVirtualScreenSecurityExemptionList(
+    ScreenId id, const std::vector<NodeId>& securityExemptionList, int32_t& statusCode)
 {
     if (securityExemptionList.size() > MAX_SECURITY_EXEMPTION_LIST_NUMBER) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::SetVirtualScreenSecurityExemptionList: too many lists.");
-        return INVALID_ARGUMENTS;
+        statusCode = INVALID_ARGUMENTS;
+        return ERR_INVALID_VALUE;
     }
     MessageParcel data;
     MessageParcel reply;
@@ -734,28 +734,32 @@ int32_t RSRenderServiceConnectionProxy::SetVirtualScreenSecurityExemptionList(
 
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("SetVirtualScreenSecurityExemptionList: WriteInterfaceToken GetDescriptor err.");
-        return WRITE_PARCEL_ERR;
+        statusCode = WRITE_PARCEL_ERR;
+        return ERR_INVALID_VALUE;
     }
 
     option.SetFlags(MessageOption::TF_SYNC);
     if (!data.WriteUint64(id)) {
         ROSEN_LOGE("SetVirtualScreenSecurityExemptionList: WriteUint64 id err.");
-        return WRITE_PARCEL_ERR;
+        statusCode = WRITE_PARCEL_ERR;
+        return ERR_INVALID_VALUE;
     }
     if (!data.WriteUInt64Vector(securityExemptionList)) {
         ROSEN_LOGE("SetVirtualScreenSecurityExemptionList: WriteUInt64Vector securityExemptionList err.");
-        return WRITE_PARCEL_ERR;
+        statusCode = WRITE_PARCEL_ERR;
+        return ERR_INVALID_VALUE;
     }
     uint32_t code = static_cast<uint32_t>(
         RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_SCREEN_SECURITY_EXEMPTION_LIST);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::SetVirtualScreenSecurityExemptionList: Send Request err.");
-        return RS_CONNECTION_ERROR;
+        statusCode = RS_CONNECTION_ERROR;
+        return ERR_INVALID_VALUE;
     }
 
-    int32_t status = reply.ReadInt32();
-    return status;
+    statusCode = reply.ReadInt32();
+    return ERR_OK;
 }
 
 int32_t RSRenderServiceConnectionProxy::SetScreenSecurityMask(ScreenId id,
@@ -796,8 +800,8 @@ int32_t RSRenderServiceConnectionProxy::SetScreenSecurityMask(ScreenId id,
     return SUCCESS;
 }
 
-int32_t RSRenderServiceConnectionProxy::SetMirrorScreenVisibleRect(
-    ScreenId id, const Rect& mainScreenRect, bool supportRotation)
+ErrCode RSRenderServiceConnectionProxy::SetMirrorScreenVisibleRect(
+    ScreenId id, const Rect& mainScreenRect, int32_t& statusCode, bool supportRotation)
 {
     MessageParcel data;
     MessageParcel reply;
@@ -805,33 +809,38 @@ int32_t RSRenderServiceConnectionProxy::SetMirrorScreenVisibleRect(
 
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("SetMirrorScreenVisibleRect: WriteInterfaceToken GetDescriptor err.");
-        return WRITE_PARCEL_ERR;
+        statusCode = WRITE_PARCEL_ERR;
+        return ERR_INVALID_VALUE;
     }
 
     option.SetFlags(MessageOption::TF_SYNC);
     if (!data.WriteUint64(id)) {
         ROSEN_LOGE("SetMirrorScreenVisibleRect: WriteUint64 id err.");
-        return WRITE_PARCEL_ERR;
+        statusCode = WRITE_PARCEL_ERR;
+        return ERR_INVALID_VALUE;
     }
     if (!data.WriteInt32(mainScreenRect.x) || !data.WriteInt32(mainScreenRect.y) ||
         !data.WriteInt32(mainScreenRect.w) || !data.WriteInt32(mainScreenRect.h)) {
         ROSEN_LOGE("SetMirrorScreenVisibleRect: WriteInt32 mainScreenRect err.");
-        return WRITE_PARCEL_ERR;
+        statusCode = WRITE_PARCEL_ERR;
+        return ERR_INVALID_VALUE;
     }
     if (!data.WriteBool(supportRotation)) {
         ROSEN_LOGE("SetMirrorScreenVisibleRect: WriteBool supportRotation err.");
-        return WRITE_PARCEL_ERR;
+        statusCode = WRITE_PARCEL_ERR;
+        return ERR_INVALID_VALUE;
     }
     uint32_t code = static_cast<uint32_t>(
         RSIRenderServiceConnectionInterfaceCode::SET_MIRROR_SCREEN_VISIBLE_RECT);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::SetMirrorScreenVisibleRect: Send Request err.");
-        return RS_CONNECTION_ERROR;
+        statusCode = RS_CONNECTION_ERROR;
+        return ERR_INVALID_VALUE;
     }
 
-    int32_t status = reply.ReadInt32();
-    return status;
+    statusCode = reply.ReadInt32();
+    return ERR_OK;
 }
 
 int32_t RSRenderServiceConnectionProxy::SetCastScreenEnableSkipWindow(ScreenId id, bool enable)
@@ -2925,31 +2934,37 @@ int32_t RSRenderServiceConnectionProxy::GetDisplayIdentificationData(ScreenId id
     return result;
 }
 
-int32_t RSRenderServiceConnectionProxy::SetScreenSkipFrameInterval(ScreenId id, uint32_t skipFrameInterval)
+ErrCode RSRenderServiceConnectionProxy::SetScreenSkipFrameInterval(
+    ScreenId id, uint32_t skipFrameInterval, int32_t& statusCode)
 {
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("SetScreenSkipFrameInterval: WriteInterfaceToken GetDescriptor err.");
-        return RS_CONNECTION_ERROR;
+        statusCode = RS_CONNECTION_ERROR;
+        return ERR_INVALID_VALUE;
     }
     option.SetFlags(MessageOption::TF_SYNC);
     if (!data.WriteUint64(id)) {
         ROSEN_LOGE("SetScreenSkipFrameInterval: WriteUint64 id err.");
-        return WRITE_PARCEL_ERR;
+        statusCode = WRITE_PARCEL_ERR;
+        return ERR_INVALID_VALUE;
     }
     if (!data.WriteUint32(skipFrameInterval)) {
         ROSEN_LOGE("SetScreenSkipFrameInterval: WriteUint32 skipFrameInterval err.");
         return WRITE_PARCEL_ERR;
+        return ERR_INVALID_VALUE;
     }
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_SKIP_FRAME_INTERVAL);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
-        return RS_CONNECTION_ERROR;
+        statusCode = RS_CONNECTION_ERROR;
+        return ERR_INVALID_VALUE;
     }
-    int32_t result = reply.ReadInt32();
-    return result;
+
+    statusCode = reply.ReadInt32();
+    return ERR_OK;
 }
 
 int32_t RSRenderServiceConnectionProxy::SetVirtualScreenRefreshRate(

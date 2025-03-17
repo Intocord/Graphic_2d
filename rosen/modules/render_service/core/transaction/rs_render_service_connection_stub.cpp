@@ -676,8 +676,9 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 ret = ERR_INVALID_DATA;
                 break;
             }
-            int32_t status = SetVirtualScreenSecurityExemptionList(id, securityExemptionList);
-            if (!reply.WriteInt32(status)) {
+            int32_t statusCode{SUCCESS};
+            if (SetVirtualScreenSecurityExemptionList(id, securityExemptionList, statusCode) != ERR_OK ||
+                !reply.WriteInt32(statusCode)) {
                 ret = ERR_INVALID_REPLY;
             }
             break;
@@ -729,8 +730,9 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 ret = ERR_INVALID_DATA;
                 break;
             }
-            int32_t status = SetMirrorScreenVisibleRect(id, mainScreenRect, supportRotation);
-            if (!reply.WriteInt32(status)) {
+            int32_t statusCode{SUCCESS};
+            if (SetMirrorScreenVisibleRect(id, mainScreenRect, statusCode, supportRotation) != ERR_OK ||
+                !reply.WriteInt32(statusCode)) {
                 ret = ERR_INVALID_REPLY;
             }
             break;
@@ -2082,8 +2084,9 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 ret = ERR_INVALID_DATA;
                 break;
             }
-            int32_t result = SetScreenSkipFrameInterval(id, skipFrameInterval);
-            if (!reply.WriteInt32(result)) {
+            int32_t statusCode{SUCCESS};
+            if (SetScreenSkipFrameInterval(id, skipFrameInterval, statusCode) != ERR_OK ||
+                !reply.WriteInt32(statusCode)) {
                 ret = ERR_INVALID_REPLY;
             }
             break;
