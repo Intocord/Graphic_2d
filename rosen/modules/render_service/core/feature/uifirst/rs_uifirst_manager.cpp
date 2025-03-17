@@ -1346,7 +1346,7 @@ bool RSUifirstManager::IsNonFocusWindowCache(RSSurfaceRenderNode& node, bool ani
     // disable uifirst when leash window has no app window at rencent task scene or splitscreen scene
     if (node.IsLeashWindow() && node.IsScale() && !LeashWindowContainMainWindow(node) &&
         (RSUifirstManager::Instance().IsRecentTaskScene() || RSUifirstManager::Instance().IsSplitScreenScene())) {
-        RS_TRACE_NAME("has no app window, disable uifirst");
+        RS_TRACE_NAME("leash window has no app window, disable uifirst");
         return false;
     }
     return RSUifirstManager::Instance().QuerySubAssignable(node, isDisplayRotation);
