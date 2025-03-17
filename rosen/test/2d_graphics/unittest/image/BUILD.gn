@@ -14,7 +14,7 @@
 import("//build/test.gni")
 import("//foundation/graphic/graphic_2d/graphic_config.gni")
 
-module_output_path = "graphic_2d/rosen/modules/2d_graphics/image"
+module_output_path = "graphic_2d/graphic_2d/rosen/modules/2d_graphics/image"
 
 ohos_unittest("2d_graphics_image_test") {
   module_out_path = module_output_path
@@ -31,6 +31,7 @@ ohos_unittest("2d_graphics_image_test") {
   }
 
   include_dirs = [
+    "$graphic_2d_root/rosen/modules/render_service_base/src",
     "//foundation/graphic/graphic_2d/rosen/modules/2d_graphics/include",
     "//foundation/graphic/graphic_2d/rosen/modules/2d_graphics/src",
     "//third_party/googletest/googletest/include",
@@ -48,7 +49,7 @@ ohos_unittest("2d_graphics_image_test") {
     defines += [ "RS_ENABLE_GPU" ]
   }
   defines += gpu_defines
-
+  part_name = "graphic_2d"
   subsystem_name = "graphic"
   external_deps = [
     "c_utils:utils",
