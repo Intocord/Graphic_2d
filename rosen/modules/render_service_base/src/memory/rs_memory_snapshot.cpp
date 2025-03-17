@@ -14,8 +14,11 @@
  */
 #include "memory/rs_memory_snapshot.h"
 
+#include "common/rs_singleton.h"
 #include "platform/common/rs_log.h"
 #include <vector>
+
+#include "app_mgr_client.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -50,6 +53,10 @@ void MemorySnapshot::AddCpuMemory(const pid_t pid, const size_t size)
             shouldReport = true;
             cpuMemory = mInfo.cpuMemory;
         }
+
+        int32_t uid;
+        auto& appMgrClient = RSSingleton<AppExecFwk::AppMgrClient>::GetInstance();
+        appMgrClient.GetBundleNameByPid(pid, mInfo.bundleName, uid);
     }
     if (shouldReport && callback_) {
         callback_(pid, cpuMemory, false);
@@ -156,16 +163,12 @@ void MemorySnapshot::PrintMemorySnapshotToHilog()
             return scoreA > scoreB;
         });
 
-    std::string hilogInfo = "[";
+    RS_LOGE("TotalMemoryOverReport. TotalMemory:[%{public}zuKB]", totalMemory_ / MEMUNIT_RATE);
     for (size_t i = 0 ; i < HILOG_INFO_COUNT && i < memorySnapshotsList.size() ; i++) {
         MemorySnapshotInfo info = memorySnapshotsList[i];
-        hilogInfo += "pid[" + std::to_string(info.pid) +
-            "] cpu[" + std::to_string(info.cpuMemory / MEMUNIT_RATE) +
-            "KB] gpu[" + std::to_string(info.gpuMemory / MEMUNIT_RATE) + "KB], ";
+        RS_LOGE("pid : %{public}d %{public}s, cpu : %{public}zuKB, gpu : %{public}zuKB",
+            info.pid, info.bundleName.c_str(), info.cpuMemory / MEMUNIT_RATE, info.gpuMemory / MEMUNIT_RATE);
     }
-    hilogInfo += "]";
-    RS_LOGE("TotalMemoryOverReport. TotalMemory:[%{public}zuKB], memorySnapshots:%{public}s",
-        totalMemory_ / MEMUNIT_RATE, hilogInfo.c_str());
 
     memorySnapshotHilogTime_ = currentTime + MEMORY_SNAPSHOT_INTERVAL;
 }
