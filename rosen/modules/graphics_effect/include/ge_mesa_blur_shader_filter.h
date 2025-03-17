@@ -30,7 +30,7 @@
 
 namespace OHOS {
 namespace Rosen {
-class GEMESABlurShaderFilter : public GEShaderFilter {
+class GE_EXPORT GEMESABlurShaderFilter : public GEShaderFilter {
 public:
     GEMESABlurShaderFilter(const Drawing::GEMESABlurShaderFilterParams& params);
     ~GEMESABlurShaderFilter() override = default;
