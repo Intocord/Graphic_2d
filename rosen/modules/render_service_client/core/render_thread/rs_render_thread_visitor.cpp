@@ -612,6 +612,8 @@ void RSRenderThreadVisitor::ProcessCanvasRenderNode(RSCanvasRenderNode& node)
         return;
     }
 #endif
+    RSAutoCanvasRestore acr(canvas_, RSPaintFilterCanvas::SaveType::kAll);
+    node.ApplyAlphaAndBoundsGeometry(*canvas_);
     const auto& property = node.GetRenderProperties();
     if (property.IsSpherizeValid()) {
         if (node.GetCacheType() != CacheType::ANIMATE_PROPERTY) {
