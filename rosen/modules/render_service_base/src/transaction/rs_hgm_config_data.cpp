@@ -58,6 +58,11 @@ RSHgmConfigData* RSHgmConfigData::Unmarshalling(Parcel& parcel)
         data->AddAnimDynamicItem(item);
     }
 
+    len = static_cast<size_t>(pageNameSize);
+    if (len > readableSize || len > data->configData_.max_size()) {
+        RS_LOGE("RSHgmConfigData Unmarshalling Failed read vector, size:%zu, readableSize:%zu", len, readableSize);
+        return data;
+    }
     if (!parcel.ReadUint32(pageNameSize)) {
         RS_LOGE("RSHgmConfigData Unmarshalling read data failed");
         return data;
