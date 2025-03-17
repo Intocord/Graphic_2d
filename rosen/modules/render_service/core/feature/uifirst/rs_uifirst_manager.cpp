@@ -1151,7 +1151,7 @@ void RSUifirstManager::OnProcessAnimateScene(SystemAnimatedScenes systemAnimated
     if ((systemAnimatedScene == SystemAnimatedScenes::ENTER_RECENTS ||
         systemAnimatedScene == SystemAnimatedScenes::ENTER_MISSION_CENTER) && !isRecentTaskScene_.load()) {
         isRecentTaskScene_ = true;
-    } else if ((systemAnimatedScene == SystemAnimatedScenes::ENTER_RECENTS ||
+    } else if ((systemAnimatedScene == SystemAnimatedScenes::EXIT_RECENTS ||
         systemAnimatedScene == SystemAnimatedScenes::ENTER_MISSION_CENTER) && isRecentTaskScene_.load()) {
         isRecentTaskScene_ = false;
     } else if ((systemAnimatedScene == SystemAnimatedScenes::ENTER_SPLIT_SCREEN) && !isSplitScreenScene_.load()) {
@@ -1344,8 +1344,9 @@ bool RSUifirstManager::IsNonFocusWindowCache(RSSurfaceRenderNode& node, bool ani
         return false;
     }
     // disable uifirst when leash window has no app window at rencent task scene or splitscreen scene
-    if (node.IsLeashWindow() && node.IsScale() && (!LeashWindowContainMainWindow(node)) &&
+    if (node.IsLeashWindow() && node.IsScale() && !LeashWindowContainMainWindow(node) &&
         (RSUifirstManager::Instance().IsRecentTaskScene() || RSUifirstManager::Instance().IsSplitScreenScene())) {
+        RS_TRACE_NAME("has no app window, disable uifirst");
         return false;
     }
     return RSUifirstManager::Instance().QuerySubAssignable(node, isDisplayRotation);
