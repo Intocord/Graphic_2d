@@ -245,7 +245,7 @@ private:
     bool isLtpo_ = true;
     bool isRefreshNeed_ = true;
     int32_t stylusMode_ = -1;
-    int32_t idleFps_ = 60;
+    int32_t idleFps_ = OLED_60_HZ;
     VoteInfo lastVoteInfo_;
     HgmMultiAppStrategy multiAppStrategy_;
     HgmTouchManager touchManager_;
