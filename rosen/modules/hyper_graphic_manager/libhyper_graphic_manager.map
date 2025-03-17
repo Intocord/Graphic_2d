@@ -206,6 +206,11 @@
       *XMLParser::Parse*;
       *XMLParser::StringToVector*;
       *XMLParser::XMLParser*;
+      *XMLParser::HgmXmlFree*;
+      *XMLParser::HgmXmlFreeDoc*;
+      *XMLParser::IsSameNodes*;
+      *XMLParser::MergeXmlNodes*;
+      *XMLParser::MergeXmlDocs*;
     };
   local: *;
 };

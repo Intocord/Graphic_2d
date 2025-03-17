@@ -16,6 +16,7 @@
 #ifndef HGM_XML_PARSER_H
 #define HGM_XML_PARSER_H
 
+#include <mutex>
 #include <string>
 #include <unordered_map>
 
@@ -80,7 +81,7 @@ private:
     std::unique_ptr<PolicyConfigData> mParsedData_ = nullptr;
 
     mutable std::mutex xmlReadMutex_;
-    void HgmXmlFree(xmlchar *content)
+    void HgmXmlFree(xmlChar *content)
     {
         if (content) {
             xmlFree(content);
@@ -88,7 +89,7 @@ private:
         }
     }
 
-    void HgmXmlFreeDoc(xmlchar *content)
+    void HgmXmlFreeDoc(xmlDoc *content)
     {
         if (content) {
             xmlFreeDoc(content);

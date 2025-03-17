@@ -14,6 +14,7 @@
  */
 #include "xml_parser.h"
 #include <algorithm>
+#include <parameters.h>
 
 #include "config_policy_utils.h"
 
@@ -34,13 +35,15 @@ int32_t XMLParser::LoadConfiguration(const char* fileDir, const char* cotaFileDi
         HGM_LOGE("XMLParser xmlReadFile failed");
         return XML_FILE_LOAD_FAIL;
     }
-
-    xmlDocPtr cotaXmlDocument = xmlReadFile(fileDir, nullptr, 0);
-    if (cotaXmlDocument != nullptr && MergeXmlDocs(fileDir, cotaXmlDocument) == XML_FILE_LOAD_FAIL) {
-        HGM_LOGE("XMLParser MergeXmlDoc xmlReadFile failed");
-        return XML_FILE_LOAD_FAIL;
+    if（std::atoi((system::GetParameter("persist.sys.graphic.hgmXmlInMerge", "0")).c_str()) == 0）{
+        system::SetParameter("persist.sys.graphic.hgmXmlInMerge", "1")；
+        xmlDocPtr cotaXmlDocument = xmlReadFile(fileDir, nullptr, 0);
+        if (cotaXmlDocument != nullptr && MergeXmlDocs(fileDir, cotaXmlDocument) == XML_FILE_LOAD_FAIL) {
+            HGM_LOGE("XMLParser MergeXmlDoc xmlReadFile failed");
+            return XML_FILE_LOAD_FAIL;
+        }
+        HgmXmlFreeDoc(cotaXmlDocument);
     }
-    HgmXmlFreeDoc(cotaXmlDocument);
 
     if (!mParsedData_) {
         mParsedData_ = std::make_unique<PolicyConfigData>();
@@ -66,6 +69,7 @@ int32_t XMLParser::Parse()
     if (ParseInternal(*root) == false) {
         return XML_PARSE_INTERNAL_FAIL;
     }
+    system::SetParameter("persist.sys.graphic.hgmXmlInMerge", "0")；
     return EXEC_SUCCESS;
 }
 
@@ -794,7 +798,7 @@ bool XMLParser::MergeXmlNodes(xmlNodePtr destNode, xmlNodePtr srcNode, bool isRo
         return false;
     }
     for (xmlNodePtr srcChild = srcNode->children; srcChild; srcChild = srcChild->next) {
-        if (srcChild->type != XML_ELEMENT_CODE) {
+        if (srcChild->type != XML_ELEMENT_NODE) {
             return false;
         }
         xmlChar *srcId = xmlGetProp(srcChild, (const xmlChar *)"id");
@@ -806,10 +810,10 @@ bool XMLParser::MergeXmlNodes(xmlNodePtr destNode, xmlNodePtr srcNode, bool isRo
         HgmXmlFree(srcName);
         xmlNodePtr destChild = nullptr;
         for (xmlNodePtr child = destNode->children; child; child = child->next) {
-            if (child->type != XML_ELEMENT_CODE) {
+            if (child->type != XML_ELEMENT_NODE) {
                 return false;
             }
-            if (isSameNodes(child, srcChild)) {
+            if (IsSameNodes(child, srcChild)) {
                 destChild = child;
                 break;
             }
@@ -852,7 +856,7 @@ int32_t XMLParser::MergeXmlDocs(const char* fileDir, xmlDocPtr cotaXmlDocument) 
     }
     for (xmlNodePtr cotaChild = cotaXmlRoot->children; cotaChild; cotaChild = cotaChild->next) {
         HGM_LOGD("XMLParser xmlRoot:%{public}s cotaChild:%{public}s", xmlRoot->name, cotaChild->name);
-        if (cotaChild->type != XML_ELEMENT_CODE || xmlStrcmp(xmlRoot->name, cotaChild->name) != 0) {
+        if (cotaChild->type != XML_ELEMENT_NODE || xmlStrcmp(xmlRoot->name, cotaChild->name) != 0) {
             continue;
         }
         HGM_LOGI("XMLParser MergeXmlDoc node %{public}s", cotaChild->name);

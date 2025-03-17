@@ -334,8 +334,8 @@ private:
         return mPolicyConfigData_ != nullptr && !mPolicyConfigData_->refreshRateForSettings_.empty();
     }
 
-    static constexpr char configFileProduct[] = "/sys_prod/etc/graphic/hgm_policy_config.xml";
-    static constexpr char cotaConfigFileProduct[] = "/sys_prod/etc/graphic/cota_config.xml";
+    static constexpr char CONFIG_FILE_PRODUCT[] = "/sys_prod/etc/graphic/hgm_policy_config.xml";
+    static constexpr char COTA_CONFIG_FILE_PRODUCT[] = "/sys_prod/etc/graphic/cota_config.xml";
     std::unique_ptr<XMLParser> mParser_ = nullptr;
     std::shared_ptr<PolicyConfigData> mPolicyConfigData_ = nullptr;
 

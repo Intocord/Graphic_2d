@@ -29,8 +29,6 @@ public:
     static void TearDownTestCase();
     void SetUp();
     void TearDown();
-    xmlNodePtr createXmlNode(const char* nodeName, std::map<std::string, std::string> propMap);
-    xmlDocPtr stringToXmlDoc(const char* xmlContent);
     static constexpr char config[] = "/sys_prod/etc/graphic/hgm_policy_config.xml";
     static constexpr char invalidConfig[] = "/sys_prod/etc/graphic/invalid_config.xml";
     static constexpr char cotaConfig[] = "/sys_prod/etc/graphic/cota_config.xml";
@@ -40,7 +38,8 @@ void HgmXmlParserTest::SetUpTestCase() {}
 void HgmXmlParserTest::TearDownTestCase() {}
 void HgmXmlParserTest::SetUp() {}
 void HgmXmlParserTest::TearDown() {}
-xmlNodePtr HgmXmlParserTest::createXmlNode(const char* nodeName, std::map<std::string, std::string> propMap) {
+
+xmlNodePtr createXmlNode(const char* nodeName, std::map<std::string, std::string> propMap) {
     xmlNodePtr node = xmlNewNode(NULL, (const xmlChar*)nodeName);
     if (node == nullptr) {
         return node;
@@ -50,8 +49,8 @@ xmlNodePtr HgmXmlParserTest::createXmlNode(const char* nodeName, std::map<std::s
     }
     return node;
 }
-xmlDocPtr HgmXmlParserTest::stringToXmlDoc(const char* xmlContent) {
-    xmlDocPtr docPtr = xmlReadMemory(xmlContent.c_str(), xmlContent.size(), nullptr, nullptr, 0)
+xmlDocPtr stringToXmlDoc(const std::string& xmlContent) {
+    xmlDocPtr docPtr = xmlReadMemory(xmlContent.c_str(), xmlContent.size(), nullptr, nullptr, 0);
     return docPtr;
 }
 
@@ -93,7 +92,7 @@ HWTEST_F(HgmXmlParserTest, LoadConfiguration, Function | SmallTest | Level1)
 HWTEST_F(HgmXmlParserTest, Parse, Function | SmallTest | Level1)
 {
     std::unique_ptr<XMLParser> parser = std::make_unique<XMLParser>();
-    int32_t load = parser->LoadConfiguration(config);
+    int32_t load = parser->LoadConfiguration(config, cotaConfig);
     EXPECT_GE(load, EXEC_SUCCESS);
     parser->Parse();
     parser->GetParsedData();
@@ -167,8 +166,8 @@ HWTEST_F(HgmXmlParserTest, IsNumber, Function | SmallTest | Level1)
 }
 
 /**
- * @tc.name: MergeXmlNodes
- * @tc.desc: Verify the result of MergeXmlNodes function
+ * @tc.name: IsSameNodes
+ * @tc.desc: Verify the result of IsSameNodes function
  * @tc.type: FUNC
  * @tc.require:
  */
@@ -189,35 +188,35 @@ HWTEST_F(HgmXmlParserTest, IsSameNodes, Function | SmallTest | Level1)
     xmlNodePtr node12 = createXmlNode("Parames", {{"name", "screen_config"}, {"type", "LTPO-DEFAULT2"}});
     xmlNodePtr node13 = createXmlNode("Parames", {{"test", "screen_config"}, {"type", "LTPO-DEFAULT"}});
     xmlNodePtr node14 = createXmlNode("Parames", {{"test", "screen_config"}, {"type", "LTPO-DEFAULT"}});
-    EXPECT_EQ(parser.IsSameNodes(node1, nullptr), false);
-    EXPECT_EQ(parser.IsSameNodes(nullptr, node1), false);
-    EXPECT_EQ(parser.IsSameNodes(nullptr, nullptr), false);
-    EXPECT_EQ(parser.IsSameNodes(node1, node2), true);
-    EXPECT_EQ(parser.IsSameNodes(node1, node3), false);
-    EXPECT_EQ(parser.IsSameNodes(node4, node5), true);
-    EXPECT_EQ(parser.IsSameNodes(node4, node6), false);
-    EXPECT_EQ(parser.IsSameNodes(node4, node7), false);
-    EXPECT_EQ(parser.IsSameNodes(node7, node8), true);
-    EXPECT_EQ(parser.IsSameNodes(node8, node9), false);
-    EXPECT_EQ(parser.IsSameNodes(node10, node11), true);
-    EXPECT_EQ(parser.IsSameNodes(node11, node12), false);
-    EXPECT_EQ(parser.IsSameNodes(node13, node14), false);
+    EXPECT_EQ(parser->IsSameNodes(node1, nullptr), false);
+    EXPECT_EQ(parser->IsSameNodes(nullptr, node1), false);
+    EXPECT_EQ(parser->IsSameNodes(nullptr, nullptr), false);
+    EXPECT_EQ(parser->IsSameNodes(node1, node2), true);
+    EXPECT_EQ(parser->IsSameNodes(node1, node3), false);
+    EXPECT_EQ(parser->IsSameNodes(node4, node5), true);
+    EXPECT_EQ(parser->IsSameNodes(node4, node6), false);
+    EXPECT_EQ(parser->IsSameNodes(node4, node7), false);
+    EXPECT_EQ(parser->IsSameNodes(node7, node8), true);
+    EXPECT_EQ(parser->IsSameNodes(node8, node9), false);
+    EXPECT_EQ(parser->IsSameNodes(node10, node11), true);
+    EXPECT_EQ(parser->IsSameNodes(node11, node12), false);
+    EXPECT_EQ(parser->IsSameNodes(node13, node14), false);
 
-    EXPECT_EQ(parser.MergeXmlNodes(node1, nullptr, false), false); // src nullptr
-    EXPECT_EQ(parser.MergeXmlNodes(nullptr, node1, false), false); // dest nullptr
-    EXPECT_EQ(parser.MergeXmlNodes(nullptr, nullptr, false), false); // all nullptr
-    EXPECT_EQ(parser.MergeXmlNodes(node1, node2, true), true); // src no child
+    EXPECT_EQ(parser->MergeXmlNodes(node1, nullptr, false), false); // src nullptr
+    EXPECT_EQ(parser->MergeXmlNodes(nullptr, node1, false), false); // dest nullptr
+    EXPECT_EQ(parser->MergeXmlNodes(nullptr, nullptr, false), false); // all nullptr
+    EXPECT_EQ(parser->MergeXmlNodes(node1, node2, true), true); // src no child
     xmlAddChild(node1, node13);
     xmlAddChild(node2, node14);
-    EXPECT_EQ(parser.MergeXmlNodes(node1, node2, true), false); // src no id and name
+    EXPECT_EQ(parser->MergeXmlNodes(node1, node2, true), false); // src no id and name
     xmlAddChild(node4, node7);
     xmlAddChild(node5, node8);
     xmlAddChild(node8, node10);
-    EXPECT_EQ(parser.MergeXmlNodes(node4, node5, true), true);
+    EXPECT_EQ(parser->MergeXmlNodes(node4, node5, true), true);
 
     xmlChar *propId = xmlGetProp(node9, (const xmlChar *)"id");
     EXPECT_NE(propId, nullptr);
-    parser.HgmXmlFree(propId);
+    parser->HgmXmlFree(propId);
     EXPECT_EQ(propId, nullptr);
 
     xmlFreeNode(node14);
@@ -399,48 +398,48 @@ HWTEST_F(HgmXmlParserTest, MergeXmlDocs, Function | SmallTest | Level1)
     std::string srcXmlContentWrong = ("HgmConfig");
 
     std::unique_ptr<XMLParser> parser = std::make_unique<XMLParser>();
-    xmlDocPtr tempXmlDocument = parser.xmlDocument_;
+    xmlDocPtr tempXmlDocument = parser->xmlDocument_;
 
-    parser.xmlDocument_ = stringToXmlDoc(destXmlContent);
-    EXPECT_NE(parser.xmlDocument_, nullptr);
+    parser->xmlDocument_ = stringToXmlDoc(destXmlContent);
+    EXPECT_NE(parser->xmlDocument_, nullptr);
     xmlDocPtr cotaNoIdAndNameDocPtr = stringToXmlDoc(srcXmlContentNoIdAndName);
     EXPECT_NE(cotaNoIdAndNameDocPtr, nullptr);
-    EXPECT_EQ(parser.MergeXmlDocs(config, cotaNoIdAndNameDocPtr), HGM_ERROR);
-    EXPECT_EQ(parser.MergeXmlDocs(invalidConfig, cotaNoIdAndNameDocPtr), XML_FILE_LOAD_FAIL);
-    HgmXmlFreeDoc(cotaNoIdAndNameDocPtr);
+    EXPECT_EQ(parser->MergeXmlDocs(config, cotaNoIdAndNameDocPtr), HGM_ERROR);
+    EXPECT_EQ(parser->MergeXmlDocs(invalidConfig, cotaNoIdAndNameDocPtr), XML_FILE_LOAD_FAIL);
+    parser->HgmXmlFreeDoc(cotaNoIdAndNameDocPtr);
 
-    HgmXmlFreeDoc(parser.xmlDocument_);
-    EXPECT_EQ(parser.xmlDocument_, nullptr);
+    parser->HgmXmlFreeDoc(parser->xmlDocument_);
+    EXPECT_EQ(parser->xmlDocument_, nullptr);
     xmlDocPtr cotaDocPtr = stringToXmlDoc(srcXmlContent);
     EXPECT_NE(cotaDocPtr, nullptr);
-    EXPECT_EQ(parser.MergeXmlDocs(config, cotaDocPtr), HGM_ERROR);
-    parser.xmlDocument_ = stringToXmlDoc(destXmlContent);
-    EXPECT_NE(parser.xmlDocument_, nullptr);
-    EXPECT_EQ(parser.MergeXmlDocs(config, cotaDocPtr), EXEC_SUCCESS);
-    HgmXmlFreeDoc(cotaDocPtr);
+    EXPECT_EQ(parser->MergeXmlDocs(config, cotaDocPtr), HGM_ERROR);
+    parser->xmlDocument_ = stringToXmlDoc(destXmlContent);
+    EXPECT_NE(parser->xmlDocument_, nullptr);
+    EXPECT_EQ(parser->MergeXmlDocs(config, cotaDocPtr), EXEC_SUCCESS);
+    parser->HgmXmlFreeDoc(cotaDocPtr);
 
-    HgmXmlFreeDoc(parser.xmlDocument_);
-    parser.xmlDocument_ = stringToXmlDoc(destXmlContent);
-    EXPECT_NE(parser.xmlDocument_, nullptr);
+    parser->HgmXmlFreeDoc(parser->xmlDocument_);
+    parser->xmlDocument_ = stringToXmlDoc(destXmlContent);
+    EXPECT_NE(parser->xmlDocument_, nullptr);
     xmlDocPtr cotaNoHgmDocPtr = stringToXmlDoc(srcXmlContentNoHgm);
     EXPECT_NE(cotaNoHgmDocPtr, nullptr);
-    EXPECT_EQ(parser.MergeXmlDocs(config, cotaNoHgmDocPtr), HGM_ERROR);
-    HgmXmlFreeDoc(cotaNoHgmDocPtr);
+    EXPECT_EQ(parser->MergeXmlDocs(config, cotaNoHgmDocPtr), HGM_ERROR);
+    parser->HgmXmlFreeDoc(cotaNoHgmDocPtr);
 
-    HgmXmlFreeDoc(parser.xmlDocument_);
+    parser->HgmXmlFreeDoc(parser->xmlDocument_);
     xmlDocPtr cotaWrongHgmDocPtr = stringToXmlDoc(srcXmlContentWrong);
     EXPECT_EQ(cotaWrongHgmDocPtr, nullptr);
-    EXPECT_EQ(parser.MergeXmlDocs(config, cotaWrongHgmDocPtr), HGM_ERROR);
-    parser.xmlDocument_ = stringToXmlDoc(destXmlContent);
-    EXPECT_NE(parser.xmlDocument_, nullptr);
-    EXPECT_EQ(parser.MergeXmlDocs(config, cotaWrongHgmDocPtr), HGM_ERROR);
+    EXPECT_EQ(parser->MergeXmlDocs(config, cotaWrongHgmDocPtr), HGM_ERROR);
+    parser->xmlDocument_ = stringToXmlDoc(destXmlContent);
+    EXPECT_NE(parser->xmlDocument_, nullptr);
+    EXPECT_EQ(parser->MergeXmlDocs(config, cotaWrongHgmDocPtr), HGM_ERROR);
 
-    HgmXmlFreeDoc(parser.xmlDocument_);
-    HgmXmlFreeDoc(cotaDocPtr);
-    HgmXmlFreeDoc(cotaNoIdAndNameDocPtr);
-    HgmXmlFreeDoc(cotaNoHgmDocPtr);
-    HgmXmlFreeDoc(cotaWrongHgmDocPtr);
-    parser.xmlDocument_ = tempXmlDocument;
+    parser->HgmXmlFreeDoc(parser->xmlDocument_);
+    parser->HgmXmlFreeDoc(cotaDocPtr);
+    parser->HgmXmlFreeDoc(cotaNoIdAndNameDocPtr);
+    parser->HgmXmlFreeDoc(cotaNoHgmDocPtr);
+    parser->HgmXmlFreeDoc(cotaWrongHgmDocPtr);
+    parser->xmlDocument_ = tempXmlDocument;
     tempXmlDocument = nullptr;
 }
 } // namespace Rosen
