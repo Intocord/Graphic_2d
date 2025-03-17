@@ -1452,7 +1452,7 @@ int32_t RSRenderServiceConnectionProxy::SetVirtualScreenResolution(ScreenId id, 
     return status;
 }
 
-void RSRenderServiceConnectionProxy::MarkPowerOffNeedProcessOneFrame()
+ErrCode RSRenderServiceConnectionProxy::MarkPowerOffNeedProcessOneFrame()
 {
     MessageParcel data;
     MessageParcel reply;
@@ -1460,15 +1460,13 @@ void RSRenderServiceConnectionProxy::MarkPowerOffNeedProcessOneFrame()
 
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::MarkPowerOffNeedProcessOneFrame: Send Request err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
     option.SetFlags(MessageOption::TF_SYNC);
     uint32_t code =
         static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::MARK_POWER_OFF_NEED_PROCESS_ONE_FRAME);
     int32_t err = SendRequest(code, data, reply, option);
-    if (err != NO_ERROR) {
-        return;
-    }
+    return err != NO_ERROR ? ERR_INVALID_VALUE : ERR_OK;
 }
 
 ErrCode RSRenderServiceConnectionProxy::RepaintEverything()
@@ -1510,7 +1508,7 @@ void RSRenderServiceConnectionProxy::ForceRefreshOneFrameWithNextVSync()
     }
 }
 
-void RSRenderServiceConnectionProxy::DisablePowerOffRenderControl(ScreenId id)
+ErrCode RSRenderServiceConnectionProxy::DisablePowerOffRenderControl(ScreenId id)
 {
     MessageParcel data;
     MessageParcel reply;
@@ -1518,18 +1516,16 @@ void RSRenderServiceConnectionProxy::DisablePowerOffRenderControl(ScreenId id)
 
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("DisablePowerOffRenderControl: WriteInterfaceToken GetDescriptor err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
     option.SetFlags(MessageOption::TF_SYNC);
     if (!data.WriteUint64(id)) {
         ROSEN_LOGE("DisablePowerOffRenderControl: WriteUint64 id err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::DISABLE_RENDER_CONTROL_SCREEN);
     int32_t err = SendRequest(code, data, reply, option);
-    if (err != NO_ERROR) {
-        return;
-    }
+    return err != NO_ERROR ? ERR_INVALID_VALUE : ERR_OK;
 }
 
 void RSRenderServiceConnectionProxy::SetScreenPowerStatus(ScreenId id, ScreenPowerStatus status)
@@ -4213,33 +4209,38 @@ void RSRenderServiceConnectionProxy::DropFrameByPid(const std::vector<int32_t> p
     }
 }
 
-int32_t RSRenderServiceConnectionProxy::RegisterUIExtensionCallback(
-    uint64_t userId, sptr<RSIUIExtensionCallback> callback, bool unobscured)
+ErrCode RSRenderServiceConnectionProxy::RegisterUIExtensionCallback(
+    uint64_t userId, sptr<RSIUIExtensionCallback> callback, int32_t& statusCode, bool unobscured)
 {
     if (callback == nullptr) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::RegisterUIExtensionCallback: callback is nullptr.");
-        return INVALID_ARGUMENTS;
+        statusCode = INVALID_ARGUMENTS;
+        return ERR_INVALID_VALUE;
     }
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("RegisterUIExtensionCallback: WriteInterfaceToken GetDescriptor err.");
-        return RS_CONNECTION_ERROR;
+        statusCode = RS_CONNECTION_ERROR;
+        return ERR_INVALID_VALUE;
     }
     option.SetFlags(MessageOption::TF_SYNC);
     if (data.WriteUint64(userId) && data.WriteRemoteObject(callback->AsObject()) && data.WriteBool(unobscured)) {
         uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REGISTER_UIEXTENSION_CALLBACK);
         int32_t err = SendRequest(code, data, reply, option);
         if (err != NO_ERROR) {
-            return RS_CONNECTION_ERROR;
+            statusCode = RS_CONNECTION_ERROR;
+            return ERR_INVALID_VALUE;
         }
         int32_t result = reply.ReadInt32();
         return result;
     } else {
         ROSEN_LOGE("RegisterUIExtensionCallback: WriteUint64[userId] OR WriteRemoteObject[callback] err.");
-        return RS_CONNECTION_ERROR;
+        statusCode = RS_CONNECTION_ERROR;
+        return ERR_INVALID_VALUE;
     }
+    return ERR_OK;
 }
 
 bool RSRenderServiceConnectionProxy::SetVirtualScreenStatus(ScreenId id, VirtualScreenStatus screenStatus)

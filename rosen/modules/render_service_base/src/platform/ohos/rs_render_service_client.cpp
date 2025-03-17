@@ -1847,7 +1847,9 @@ int32_t RSRenderServiceClient::RegisterUIExtensionCallback(uint64_t userId, cons
         return RENDER_SERVICE_NULL;
     }
     sptr<CustomUIExtensionCallback> cb = new CustomUIExtensionCallback(callback);
-    return renderService->RegisterUIExtensionCallback(userId, cb, unobscured);
+    int32_t statusCode = 0;
+    renderService->RegisterUIExtensionCallback(userId, cb, statusCode, unobscured);
+    return statusCode;
 }
 
 bool RSRenderServiceClient::SetAncoForceDoDirect(bool direct)

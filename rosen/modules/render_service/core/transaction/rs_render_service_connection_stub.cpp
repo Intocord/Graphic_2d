@@ -2770,8 +2770,9 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 ret = ERR_INVALID_DATA;
                 break;
             }
-            int32_t status = RegisterUIExtensionCallback(userId, callback, unobscured);
-            if (!reply.WriteInt32(status)) {
+            int32_t status = 0;
+            if (RegisterUIExtensionCallback(userId, callback, status, unobscured) != ERR_OK ||
+                !reply.WriteInt32(status)) {
                 ret = ERR_INVALID_REPLY;
             }
             break;
