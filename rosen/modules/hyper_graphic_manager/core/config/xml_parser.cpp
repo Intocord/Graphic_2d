@@ -35,8 +35,8 @@ int32_t XMLParser::LoadConfiguration(const char* fileDir, const char* cotaFileDi
         HGM_LOGE("XMLParser xmlReadFile failed");
         return XML_FILE_LOAD_FAIL;
     }
-    if（std::atoi((system::GetParameter("persist.sys.graphic.hgmXmlInMerge", "0")).c_str()) == 0）{
-        system::SetParameter("persist.sys.graphic.hgmXmlInMerge", "1")；
+    if (std::atoi((system::GetParameter("persist.sys.graphic.hgmXmlInMerge", "0")).c_str()) == 0) {
+        system::SetParameter("persist.sys.graphic.hgmXmlInMerge", "1");
         xmlDocPtr cotaXmlDocument = xmlReadFile(fileDir, nullptr, 0);
         if (cotaXmlDocument != nullptr && MergeXmlDocs(fileDir, cotaXmlDocument) == XML_FILE_LOAD_FAIL) {
             HGM_LOGE("XMLParser MergeXmlDoc xmlReadFile failed");
@@ -69,7 +69,7 @@ int32_t XMLParser::Parse()
     if (ParseInternal(*root) == false) {
         return XML_PARSE_INTERNAL_FAIL;
     }
-    system::SetParameter("persist.sys.graphic.hgmXmlInMerge", "0")；
+    system::SetParameter("persist.sys.graphic.hgmXmlInMerge", "0");
     return EXEC_SUCCESS;
 }
 
@@ -759,7 +759,8 @@ int32_t XMLParser::ParsePageUrlStrategy(xmlNode& node,
     return EXEC_SUCCESS;
 }
 
-bool XMLParser::IsSameNodes(xmlNodePtr destNode, xmlNodePtr srcNode) {
+bool XMLParser::IsSameNodes(xmlNodePtr destNode, xmlNodePtr srcNode)
+{
     bool isSame = false;
     if (destNode == nullptr || srcNode == nullptr || xmlStrcmp(destNode->name, srcNode->name) != 0) {
         return isSame;
@@ -793,7 +794,8 @@ bool XMLParser::IsSameNodes(xmlNodePtr destNode, xmlNodePtr srcNode) {
     return isSame;
 }
 
-bool XMLParser::MergeXmlNodes(xmlNodePtr destNode, xmlNodePtr srcNode, bool isRootNode) {
+bool XMLParser::MergeXmlNodes(xmlNodePtr destNode, xmlNodePtr srcNode, bool isRootNode)
+{
     if (destNode == nullptr || srcNode == nullptr) {
         return false;
     }
@@ -842,7 +844,8 @@ bool XMLParser::MergeXmlNodes(xmlNodePtr destNode, xmlNodePtr srcNode, bool isRo
     return true;
 }
 
-int32_t XMLParser::MergeXmlDocs(const char* fileDir, xmlDocPtr cotaXmlDocument) {
+int32_t XMLParser::MergeXmlDocs(const char* fileDir, xmlDocPtr cotaXmlDocument)
+{
     if (cotaXmlDocument == nullptr || xmlDocument_ == nullptr) {
         return HGM_ERROR;
     }

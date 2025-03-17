@@ -32,6 +32,7 @@ public:
     static constexpr char config[] = "/sys_prod/etc/graphic/hgm_policy_config.xml";
     static constexpr char invalidConfig[] = "/sys_prod/etc/graphic/invalid_config.xml";
     static constexpr char cotaConfig[] = "/sys_prod/etc/graphic/cota_config.xml";
+    static constexpr int stringLogLength = 3700;
 };
 
 void HgmXmlParserTest::SetUpTestCase() {}
@@ -39,7 +40,8 @@ void HgmXmlParserTest::TearDownTestCase() {}
 void HgmXmlParserTest::SetUp() {}
 void HgmXmlParserTest::TearDown() {}
 
-xmlNodePtr createXmlNode(const char* nodeName, std::map<std::string, std::string> propMap) {
+xmlNodePtr CreateXmlNode(const char* nodeName, std::map<std::string, std::string> propMap)
+{
     xmlNodePtr node = xmlNewNode(NULL, (const xmlChar*)nodeName);
     if (node == nullptr) {
         return node;
@@ -49,9 +51,28 @@ xmlNodePtr createXmlNode(const char* nodeName, std::map<std::string, std::string
     }
     return node;
 }
-xmlDocPtr stringToXmlDoc(const std::string& xmlContent) {
+
+xmlDocPtr StringToXmlDoc(const std::string& xmlContent)
+{
     xmlDocPtr docPtr = xmlReadMemory(xmlContent.c_str(), xmlContent.size(), nullptr, nullptr, 0);
     return docPtr;
+}
+
+void LogXmlDoc(xmlDocPtr docPtr)
+{
+    if (docPtr == nullptr) {
+        return;
+    }
+    xmlChar* xmlBuffer;
+    int bufferSize;
+    xmlDocDumpFormatMemory(docPtr, &xmlBuffer, &bufferSize, 1);
+    std::string xmlContentStr((char *)xmlBuffer);
+    xmlFree(xmlBuffer);
+    int i = 0;
+    while (i < xmlContentStr.size()) {
+        HGM_LOGI("XMLParser LogXmlDoc %{public}s", xmlContentStr.substr(i, stringLogLength).c_str());
+        i = i + stringLogLength
+    }
 }
 
 /**
@@ -174,20 +195,20 @@ HWTEST_F(HgmXmlParserTest, IsNumber, Function | SmallTest | Level1)
 HWTEST_F(HgmXmlParserTest, IsSameNodes, Function | SmallTest | Level1)
 {
     std::unique_ptr<XMLParser> parser = std::make_unique<XMLParser>();
-    xmlNodePtr node1 = createXmlNode("Param", {{"name", "default_mode"}, {"value", "1"}});
-    xmlNodePtr node2 = createXmlNode("Param", {{"name", "default_mode"}, {"value", "1"}});
-    xmlNodePtr node3 = createXmlNode("Params", {{"name", "default_mode"}, {"value", "1"}});
-    xmlNodePtr node4 = createXmlNode("Setting", {{"name", "-1"}, {"id", "-1"}});
-    xmlNodePtr node5 = createXmlNode("Setting", {{"name", "-1"}, {"id", "1"}});
-    xmlNodePtr node6 = createXmlNode("Setting", {{"name", "1"}, {"id", "-1"}});
-    xmlNodePtr node7 = createXmlNode("Setting", {{"id", "-1"}, {"Strategy", "8"}});
-    xmlNodePtr node8 = createXmlNode("Setting", {{"id", "-1"}, {"Strategy", "9"}});
-    xmlNodePtr node9 = createXmlNode("Setting", {{"id", "1"}, {"Strategy", "9"}});
-    xmlNodePtr node10 = createXmlNode("Parames", {{"name", "screen_config"}, {"type", "LTPO-DEFAULT"}});
-    xmlNodePtr node11 = createXmlNode("Parames", {{"name", "screen_config"}, {"type", "LTPO-DEFAULT"}});
-    xmlNodePtr node12 = createXmlNode("Parames", {{"name", "screen_config"}, {"type", "LTPO-DEFAULT2"}});
-    xmlNodePtr node13 = createXmlNode("Parames", {{"test", "screen_config"}, {"type", "LTPO-DEFAULT"}});
-    xmlNodePtr node14 = createXmlNode("Parames", {{"test", "screen_config"}, {"type", "LTPO-DEFAULT"}});
+    xmlNodePtr node1 = CreateXmlNode("Param", {{"name", "default_mode"}, {"value", "1"}});
+    xmlNodePtr node2 = CreateXmlNode("Param", {{"name", "default_mode"}, {"value", "1"}});
+    xmlNodePtr node3 = CreateXmlNode("Params", {{"name", "default_mode"}, {"value", "1"}});
+    xmlNodePtr node4 = CreateXmlNode("Setting", {{"name", "-1"}, {"id", "-1"}});
+    xmlNodePtr node5 = CreateXmlNode("Setting", {{"name", "-1"}, {"id", "1"}});
+    xmlNodePtr node6 = CreateXmlNode("Setting", {{"name", "1"}, {"id", "-1"}});
+    xmlNodePtr node7 = CreateXmlNode("Setting", {{"id", "-1"}, {"Strategy", "8"}});
+    xmlNodePtr node8 = CreateXmlNode("Setting", {{"id", "-1"}, {"Strategy", "9"}});
+    xmlNodePtr node9 = CreateXmlNode("Setting", {{"id", "1"}, {"Strategy", "9"}});
+    xmlNodePtr node10 = CreateXmlNode("Parames", {{"name", "screen_config"}, {"type", "LTPO-DEFAULT"}});
+    xmlNodePtr node11 = CreateXmlNode("Parames", {{"name", "screen_config"}, {"type", "LTPO-DEFAULT"}});
+    xmlNodePtr node12 = CreateXmlNode("Parames", {{"name", "screen_config"}, {"type", "LTPO-DEFAULT2"}});
+    xmlNodePtr node13 = CreateXmlNode("Parames", {{"test", "screen_config"}, {"type", "LTPO-DEFAULT"}});
+    xmlNodePtr node14 = CreateXmlNode("Parames", {{"test", "screen_config"}, {"type", "LTPO-DEFAULT"}});
     EXPECT_EQ(parser->IsSameNodes(node1, nullptr), false);
     EXPECT_EQ(parser->IsSameNodes(nullptr, node1), false);
     EXPECT_EQ(parser->IsSameNodes(nullptr, nullptr), false);
@@ -400,9 +421,9 @@ HWTEST_F(HgmXmlParserTest, MergeXmlDocs, Function | SmallTest | Level1)
     std::unique_ptr<XMLParser> parser = std::make_unique<XMLParser>();
     xmlDocPtr tempXmlDocument = parser->xmlDocument_;
 
-    parser->xmlDocument_ = stringToXmlDoc(destXmlContent);
+    parser->xmlDocument_ = StringToXmlDoc(destXmlContent);
     EXPECT_NE(parser->xmlDocument_, nullptr);
-    xmlDocPtr cotaNoIdAndNameDocPtr = stringToXmlDoc(srcXmlContentNoIdAndName);
+    xmlDocPtr cotaNoIdAndNameDocPtr = StringToXmlDoc(srcXmlContentNoIdAndName);
     EXPECT_NE(cotaNoIdAndNameDocPtr, nullptr);
     EXPECT_EQ(parser->MergeXmlDocs(config, cotaNoIdAndNameDocPtr), HGM_ERROR);
     EXPECT_EQ(parser->MergeXmlDocs(invalidConfig, cotaNoIdAndNameDocPtr), XML_FILE_LOAD_FAIL);
@@ -410,27 +431,28 @@ HWTEST_F(HgmXmlParserTest, MergeXmlDocs, Function | SmallTest | Level1)
 
     parser->HgmXmlFreeDoc(parser->xmlDocument_);
     EXPECT_EQ(parser->xmlDocument_, nullptr);
-    xmlDocPtr cotaDocPtr = stringToXmlDoc(srcXmlContent);
+    xmlDocPtr cotaDocPtr = StringToXmlDoc(srcXmlContent);
     EXPECT_NE(cotaDocPtr, nullptr);
     EXPECT_EQ(parser->MergeXmlDocs(config, cotaDocPtr), HGM_ERROR);
-    parser->xmlDocument_ = stringToXmlDoc(destXmlContent);
+    parser->xmlDocument_ = StringToXmlDoc(destXmlContent);
     EXPECT_NE(parser->xmlDocument_, nullptr);
     EXPECT_EQ(parser->MergeXmlDocs(config, cotaDocPtr), EXEC_SUCCESS);
+    LogXmlDoc(parser->xmlDocument_);
     parser->HgmXmlFreeDoc(cotaDocPtr);
 
     parser->HgmXmlFreeDoc(parser->xmlDocument_);
-    parser->xmlDocument_ = stringToXmlDoc(destXmlContent);
+    parser->xmlDocument_ = StringToXmlDoc(destXmlContent);
     EXPECT_NE(parser->xmlDocument_, nullptr);
-    xmlDocPtr cotaNoHgmDocPtr = stringToXmlDoc(srcXmlContentNoHgm);
+    xmlDocPtr cotaNoHgmDocPtr = StringToXmlDoc(srcXmlContentNoHgm);
     EXPECT_NE(cotaNoHgmDocPtr, nullptr);
     EXPECT_EQ(parser->MergeXmlDocs(config, cotaNoHgmDocPtr), HGM_ERROR);
     parser->HgmXmlFreeDoc(cotaNoHgmDocPtr);
 
     parser->HgmXmlFreeDoc(parser->xmlDocument_);
-    xmlDocPtr cotaWrongHgmDocPtr = stringToXmlDoc(srcXmlContentWrong);
+    xmlDocPtr cotaWrongHgmDocPtr = StringToXmlDoc(srcXmlContentWrong);
     EXPECT_EQ(cotaWrongHgmDocPtr, nullptr);
     EXPECT_EQ(parser->MergeXmlDocs(config, cotaWrongHgmDocPtr), HGM_ERROR);
-    parser->xmlDocument_ = stringToXmlDoc(destXmlContent);
+    parser->xmlDocument_ = StringToXmlDoc(destXmlContent);
     EXPECT_NE(parser->xmlDocument_, nullptr);
     EXPECT_EQ(parser->MergeXmlDocs(config, cotaWrongHgmDocPtr), HGM_ERROR);
 
