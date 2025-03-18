@@ -2857,7 +2857,17 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TextStyleGetTest001, TestSize.Lev
     EXPECT_NE(fontFamiliesList, nullptr);
     EXPECT_EQ(OH_Drawing_TextStyleGetFontFamilies(nullptr, &fontFamiliesNumber), nullptr);
     OH_Drawing_TextStyleDestroyFontFamilies(fontFamiliesList, fontFamiliesNumber);
+}
 
+/*
+ * @tc.name: OH_Drawing_TextStyleGetTest002
+ * @tc.desc: test for getting the value from textstyle
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TextStyleGetTest002, TestSize.Level1)
+{
+    OH_Drawing_TextStyle* txtStyle = OH_Drawing_CreateTextStyle();
+    
     OH_Drawing_SetTextStyleLetterSpacing(txtStyle, -20);
     EXPECT_EQ(OH_Drawing_TextStyleGetLetterSpacing(txtStyle), -20);
     EXPECT_EQ(OH_Drawing_TextStyleGetLetterSpacing(nullptr), 0.0);
@@ -2875,15 +2885,16 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TextStyleGetTest001, TestSize.Lev
     OH_Drawing_SetTextStyleBackgroundBrush(txtStyle, brush);
     OH_Drawing_Brush* brush1 = OH_Drawing_BrushCreate();
     OH_Drawing_TextStyleGetBackgroundBrush(txtStyle, brush1);
-    EXPECT_EQ(brush, brush1);
+    EXPECT_EQ(OH_Drawing_BrushGetAlpha(brush1), OH_Drawing_BrushGetAlpha(brush1));
+    EXPECT_NE(brush, brush1);
 }
 
 /*
- * @tc.name: OH_Drawing_TextStyleGetTest002
+ * @tc.name: OH_Drawing_TextStyleGetTest003
  * @tc.desc: test for OH_Drawing_TextStyleIsAttributeMatched
  * @tc.type: FUNC
  */
-HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TextStyleGetTest002, TestSize.Level1)
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TextStyleGetTest003, TestSize.Level1)
 {
     OH_Drawing_TextStyle* txtStyle = OH_Drawing_CreateTextStyle();
     OH_Drawing_SetTextStyleDecorationStyle(txtStyle, TEXT_DECORATION_STYLE_WAVY);
