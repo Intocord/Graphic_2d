@@ -37,7 +37,7 @@ int32_t XMLParser::LoadConfiguration(const char* fileDir, const char* cotaFileDi
     }
     if (std::atoi((system::GetParameter("persist.sys.graphic.hgmXmlInMerge", "0")).c_str()) == 0) {
         system::SetParameter("persist.sys.graphic.hgmXmlInMerge", "1");
-        xmlDocPtr cotaXmlDocument = xmlReadFile(fileDir, nullptr, 0);
+        xmlDocPtr cotaXmlDocument = xmlReadFile(cotaFileDir, nullptr, 0);
         if (cotaXmlDocument != nullptr && MergeXmlDocs(fileDir, cotaXmlDocument) == XML_FILE_LOAD_FAIL) {
             HGM_LOGE("XMLParser MergeXmlDoc xmlReadFile failed");
             return XML_FILE_LOAD_FAIL;
