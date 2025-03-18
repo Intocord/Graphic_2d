@@ -195,6 +195,12 @@ public:
     HgmIdleDetector& GetIdleDetector() { return idleDetector_; }
     // only called by RSMainThread
     void UpdateSurfaceTime(const std::string& surfaceName, pid_t pid, UIFWKType uiFwkType);
+
+    void SetSchedulePreferredFpsChange(bool schedulePreferredFpsChange)
+    {
+        schedulePreferredFpsChange_ = schedulePreferredFpsChange;
+    }
+
     void SetSchedulerPreferredFps(uint32_t schedulePreferredFps)
     {
         if (schedulePreferredFps_ != schedulePreferredFps) {
@@ -225,6 +231,7 @@ public:
     void CleanPageUrlVote(pid_t pid);
     void HandlePageUrlEvent();
     void NotifyPageName(pid_t pid, const std::string &packageName, const std::string &pageName, bool isEnter);
+    void FrameRateReport();
 private:
     void Reset();
     void UpdateAppSupportedState();
@@ -237,7 +244,6 @@ private:
     void HandleFrameRateChangeForLTPO(uint64_t timestamp, bool followRs);
     void UpdateSoftVSync(bool followRs);
     void SetChangeGeneratorRateValid(bool valid);
-    void FrameRateReport();
     uint32_t CalcRefreshRate(const ScreenId id, const FrameRateRange& range) const;
     static uint32_t GetDrawingFrameRate(const uint32_t refreshRate, const FrameRateRange& range);
     int32_t GetPreferredFps(const std::string& type, float velocityMM, float areaMM, float lengthMM) const;

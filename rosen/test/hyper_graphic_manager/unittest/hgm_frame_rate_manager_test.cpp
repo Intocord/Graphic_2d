@@ -755,8 +755,9 @@ HWTEST_F(HgmFrameRateMgrTest, FrameRateReportTest, Function | SmallTest | Level2
     mgr.FrameRateReport();
     mgr.curRefreshRateMode_ = 0;
     mgr.schedulePreferredFps_ = 0;
-    mgr.schedulePreferredFpsChange_ = true;
+    mgr.SetSchedulePreferredFpsChange(true);
     mgr.FrameRateReport();
+    EXPECT_EQ(mgr.schedulePreferredFpsChange_, false);
 }
 
 /**
