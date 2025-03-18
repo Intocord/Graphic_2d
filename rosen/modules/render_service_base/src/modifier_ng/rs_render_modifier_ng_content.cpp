@@ -21,7 +21,6 @@ void RSChildrenDrawable::onSync()
 {
     std::swap(stagingChildrenDrawableVec_, childrenDrawableVec_);
     stagingChildrenDrawableVec_.clear();
-    needSync_ = false;
 }
 
 void RSChildrenDrawable::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)
