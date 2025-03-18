@@ -186,9 +186,6 @@ public:
     static GraphicTransformType GetRotateTransform(GraphicTransformType transform);
     static GraphicTransformType GetFlipTransform(GraphicTransformType transform);
 
-    // GraphicTransformType from hdi layer info is clockwise, for surface and surface node is anti-clockwise
-    // need conversion here
-    static GraphicTransformType ClockwiseToAntiClockwiseTransform(GraphicTransformType transform);
     static int RotateEnumToInt(ScreenRotation rotation);
     static int RotateEnumToInt(GraphicTransformType rotation);
     static GraphicTransformType RotateEnumToInt(int angle,

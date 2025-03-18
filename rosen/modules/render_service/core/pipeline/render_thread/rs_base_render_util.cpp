@@ -1879,33 +1879,6 @@ GraphicTransformType RSBaseRenderUtil::GetFlipTransform(GraphicTransformType tra
     }
 }
 
-GraphicTransformType RSBaseRenderUtil::ClockwiseToAntiClockwiseTransform(GraphicTransformType transform)
-{
-    switch (transform) {
-        case GraphicTransformType::GRAPHIC_ROTATE_90: {
-            return GraphicTransformType::GRAPHIC_ROTATE_270;
-        }
-        case GraphicTransformType::GRAPHIC_ROTATE_270: {
-            return GraphicTransformType::GRAPHIC_ROTATE_90;
-        }
-        case GraphicTransformType::GRAPHIC_FLIP_H_ROT90: {
-            return GraphicTransformType::GRAPHIC_FLIP_V_ROT90;
-        }
-        case GraphicTransformType::GRAPHIC_FLIP_H_ROT270: {
-            return GraphicTransformType::GRAPHIC_FLIP_V_ROT270;
-        }
-        case GraphicTransformType::GRAPHIC_FLIP_V_ROT90: {
-            return GraphicTransformType::GRAPHIC_FLIP_H_ROT90;
-        }
-        case GraphicTransformType::GRAPHIC_FLIP_V_ROT270: {
-            return GraphicTransformType::GRAPHIC_FLIP_H_ROT270;
-        }
-        default: {
-            return transform;
-        }
-    }
-}
-
 int RSBaseRenderUtil::RotateEnumToInt(ScreenRotation rotation)
 {
     static const std::map<ScreenRotation, int> screenRotationEnumToIntMap = {
