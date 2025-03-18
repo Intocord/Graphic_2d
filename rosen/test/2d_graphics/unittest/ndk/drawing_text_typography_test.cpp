@@ -2808,6 +2808,125 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest112, TestSize.Level
 }
 
 /*
+ * @tc.name: OH_Drawing_TextStyleGetTest001
+ * @tc.desc: test for getting the value from textstyle
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TextStyleGetTest001, TestSize.Level1)
+{
+    OH_Drawing_TextStyle* txtStyle = OH_Drawing_CreateTextStyle();
+    OH_Drawing_SetTextStyleDecorationStyle(txtStyle, TEXT_DECORATION_STYLE_WAVY); // 装饰线
+    EXPECT_EQ(OH_Drawing_TextStyleGetDecorationStyle(txtStyle), 4);
+    EXPECT_EQ(OH_Drawing_TextStyleGetDecorationStyle(nullptr), TEXT_DECORATION_STYLE_SOLID);
+
+    OH_Drawing_SetTextStyleHalfLeading(txtStyle, false); 
+    EXPECT_EQ(OH_Drawing_TextStyleGetHalfLeading(txtStyle), false);
+    EXPECT_EQ(OH_Drawing_TextStyleGetHalfLeading(nullptr), TEXT_DECORATION_STYLE_SOLID);
+    OH_Drawing_SetTextStyleHalfLeading(txtStyle, -2);
+    EXPECT_EQ(OH_Drawing_TextStyleGetHalfLeading(txtStyle), true);
+    OH_Drawing_SetTextStyleHalfLeading(txtStyle, 20);
+    EXPECT_EQ(OH_Drawing_TextStyleGetHalfLeading(txtStyle), true);
+
+    OH_Drawing_SetTextStyleFontWeight(txtStyle, FONT_WEIGHT_200);
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontWeight(txtStyle), 1);
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontWeight(nullptr), FONT_WEIGHT_400);
+    OH_Drawing_SetTextStyleFontWeight(txtStyle, -100);
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontWeight(txtStyle), FONT_WEIGHT_400);
+
+    // The current value does not take effect and the returned enumeration value is 1
+    OH_Drawing_SetTextStyleFontStyle(txtStyle, FONT_STYLE_OBLIQUE);
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontStyle(txtStyle), 1);
+    OH_Drawing_SetTextStyleFontStyle(txtStyle, FONT_STYLE_ITALIC);
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontStyle(txtStyle), 1);
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontStyle(nullptr), FONT_STYLE_NORMAL);
+    OH_Drawing_SetTextStyleFontStyle(txtStyle, -1);
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontStyle(txtStyle), FONT_STYLE_NORMAL);
+
+
+    OH_Drawing_SetTextStyleBaseLine(txtStyle, TEXT_BASELINE_IDEOGRAPHIC);
+    EXPECT_EQ(OH_Drawing_TextStyleGetBaseline(txtStyle), 1);
+    EXPECT_EQ(OH_Drawing_TextStyleGetBaseline(nullptr), TEXT_BASELINE_ALPHABETIC);
+    OH_Drawing_SetTextStyleBaseLine(txtStyle, -5);
+    EXPECT_EQ(OH_Drawing_TextStyleGetBaseline(txtStyle), TEXT_BASELINE_ALPHABETIC);
+
+    const char* fontFamilies[] = { "Text", "Text2" };
+    OH_Drawing_SetTextStyleFontFamilies(txtStyle, 2, fontFamilies);
+    size_t fontFamiliesNumber;
+    char** fontFamiliesList = OH_Drawing_TextStyleGetFontFamilies(txtStyle, &fontFamiliesNumber);
+    EXPECT_EQ(fontFamiliesNumber, 2);
+    EXPECT_NE(fontFamiliesList, nullptr);
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontFamilies(nullptr, &fontFamiliesNumber), nullptr);
+    OH_Drawing_TextStyleDestroyFontFamilies(fontFamiliesList, fontFamiliesNumber);
+
+    OH_Drawing_SetTextStyleLetterSpacing(txtStyle, -20);
+    EXPECT_EQ(OH_Drawing_TextStyleGetLetterSpacing(txtStyle), -20);
+    EXPECT_EQ(OH_Drawing_TextStyleGetLetterSpacing(nullptr), 0.0);
+
+    OH_Drawing_SetTextStyleWordSpacing(txtStyle, -30);
+    EXPECT_EQ(OH_Drawing_TextStyleGetWordSpacing(txtStyle), -30);
+    EXPECT_EQ(OH_Drawing_TextStyleGetWordSpacing(nullptr), 0.0);
+
+    OH_Drawing_SetTextStyleLocale(txtStyle, "zh-Hans");
+    EXPECT_EQ(std::strcmp(OH_Drawing_TextStyleGetLocale(txtStyle), "zh-Hans"), 0);
+    EXPECT_EQ(OH_Drawing_TextStyleGetLocale(nullptr), nullptr);
+
+    OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
+    OH_Drawing_BrushSetColor(brush, OH_Drawing_ColorSetArgb(255, 50, 0, 255));
+    OH_Drawing_SetTextStyleBackgroundBrush(txtStyle, brush);
+    OH_Drawing_Brush* brush1 = OH_Drawing_BrushCreate();
+    OH_Drawing_TextStyleGetBackgroundBrush(txtStyle, brush1);
+    EXPECT_EQ(brush, brush1);
+}
+
+/*
+ * @tc.name: OH_Drawing_TextStyleGetTest002
+ * @tc.desc: test for OH_Drawing_TextStyleIsAttributeMatched
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TextStyleGetTest002, TestSize.Level1)
+{
+    OH_Drawing_TextStyle* txtStyle = OH_Drawing_CreateTextStyle();
+    OH_Drawing_SetTextStyleDecorationStyle(txtStyle, TEXT_DECORATION_STYLE_WAVY);
+    OH_Drawing_SetTextStyleHalfLeading(txtStyle, false);
+    OH_Drawing_SetTextStyleFontWeight(txtStyle, FONT_WEIGHT_200);
+    OH_Drawing_SetTextStyleFontStyle(txtStyle, FONT_STYLE_OBLIQUE);
+    OH_Drawing_SetTextStyleBaseLine(txtStyle, TEXT_BASELINE_IDEOGRAPHIC);
+    const char* fontFamilies[] = { "Text", "Text2" };
+    OH_Drawing_SetTextStyleFontFamilies(txtStyle, 2, fontFamilies);
+    OH_Drawing_SetTextStyleLetterSpacing(txtStyle, -20);
+    OH_Drawing_SetTextStyleWordSpacing(txtStyle, -30);
+    OH_Drawing_SetTextStyleLocale(txtStyle, "zh-Hans");
+
+    OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
+    OH_Drawing_BrushSetColor(brush, OH_Drawing_ColorSetArgb(255, 50, 0, 255));
+    OH_Drawing_SetTextStyleBackgroundBrush(txtStyle, brush);
+
+    OH_Drawing_TextShadow* shadow = OH_Drawing_CreateTextShadow();
+    OH_Drawing_Point* point = OH_Drawing_PointCreate(10, -5);
+    OH_Drawing_SetTextShadow(shadow, OH_Drawing_ColorSetArgb(255, 255, 0, 255), point, 10);
+    OH_Drawing_TextStyleAddShadow(txtStyle, shadow);
+
+    EXPECT_EQ(OH_Drawing_TextStyleIsAttributeMatched(txtStyle, txtStyle, TEXT_STYLE_NONE), false);
+    EXPECT_EQ(OH_Drawing_TextStyleIsAttributeMatched(txtStyle, txtStyle, TEXT_STYLE_BACKGROUND), true);
+    EXPECT_EQ(OH_Drawing_TextStyleIsAttributeMatched(txtStyle, txtStyle, TEXT_STYLE_ALL_ATTRIBUTES), true);
+    EXPECT_EQ(OH_Drawing_TextStyleIsAttributeMatched(txtStyle, txtStyle, TEXT_STYLE_FONT), true);
+    EXPECT_EQ(OH_Drawing_TextStyleIsAttributeMatched(txtStyle, txtStyle, TEXT_STYLE_SHADOW), true);
+    EXPECT_EQ(OH_Drawing_TextStyleIsAttributeMatched(txtStyle, txtStyle, TEXT_STYLE_DECORATIONS), true);
+    EXPECT_EQ(OH_Drawing_TextStyleIsAttributeMatched(txtStyle, txtStyle, TEXT_STYLE_WORD_SPACING), true);
+    EXPECT_EQ(OH_Drawing_TextStyleIsAttributeMatched(txtStyle, txtStyle, TEXT_STYLE_LETTER_SPACING), true);
+
+    OH_Drawing_TextStyle* textStyle2 = OH_Drawing_CreateTextStyle();
+    EXPECT_EQ(OH_Drawing_TextStyleIsAttributeMatched(txtStyle, textStyle2, TEXT_STYLE_NONE), false);
+    EXPECT_EQ(OH_Drawing_TextStyleIsAttributeMatched(txtStyle, textStyle2, TEXT_STYLE_BACKGROUND), false);
+    EXPECT_EQ(OH_Drawing_TextStyleIsAttributeMatched(txtStyle, textStyle2, TEXT_STYLE_ALL_ATTRIBUTES), false);
+    EXPECT_EQ(OH_Drawing_TextStyleIsAttributeMatched(txtStyle, textStyle2, TEXT_STYLE_FONT), false);
+    EXPECT_EQ(OH_Drawing_TextStyleIsAttributeMatched(txtStyle, textStyle2, TEXT_STYLE_SHADOW), false);
+    EXPECT_EQ(OH_Drawing_TextStyleIsAttributeMatched(txtStyle, textStyle2, TEXT_STYLE_DECORATIONS), false);
+    EXPECT_EQ(OH_Drawing_TextStyleIsAttributeMatched(txtStyle, textStyle2, TEXT_STYLE_WORD_SPACING), false);
+    EXPECT_EQ(OH_Drawing_TextStyleIsAttributeMatched(txtStyle, textStyle2, TEXT_STYLE_LETTER_SPACING), false);
+}
+
+/*
  * @tc.name: OH_Drawing_FontParserGetSystemFontListTest001
  * @tc.desc: test for the OH_Drawing_FontParserGetSystemFontList.
  * @tc.type: FUNC
