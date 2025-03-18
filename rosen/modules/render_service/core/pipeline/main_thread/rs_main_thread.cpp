@@ -792,6 +792,8 @@ void RSMainThread::UpdateGpuContextCacheSize()
     if (systemCacheLimitsResourceSize > 0) {
         gpuContext->SetResourceCacheLimits(maxResources, systemCacheLimitsResourceSize);
     }
+    auto purgeableMaxCount = RSSystemParameters::GetPurgeableResourceLimit();
+    gpuContext->SetPurgeableResourceLimit(purgeableMaxCount);
 #endif
 }
 
@@ -1132,7 +1134,8 @@ bool RSMainThread::CheckParallelSubThreadNodesStatus()
     cacheCmdSkippedInfo_.clear();
     cacheCmdSkippedNodes_.clear();
     if (subThreadNodes_.empty() &&
-        (deviceType_ != DeviceType::PC || (leashWindowCount_ > 0 && isUiFirstOn_ == false))) {
+        (RSUifirstManager::Instance().GetUiFirstType() != UiFirstCcmType::MULTI
+            || (leashWindowCount_ > 0 && isUiFirstOn_ == false))) {
 #ifdef RS_ENABLE_GPU
         if (!isUniRender_) {
             RSSubThreadManager::Instance()->ResetSubThreadGrContext(); // planning: move to prepare
@@ -1527,15 +1530,10 @@ void RSMainThread::ConsumeAndUpdateAllNodes()
     if (!isUniRender_) {
         dividedRenderbufferTimestamps_.clear();
     }
-
-    static bool isCCMDrmEnabled = std::static_pointer_cast<DRMParam>(
-        GraphicFeatureParamManager::GetInstance().GetFeatureParam(FEATURE_CONFIGS[DRM]))->IsDrmEnable();
-    bool isDrmEnabled = RSSystemProperties::GetDrmEnabled() && isCCMDrmEnabled;
-
     const auto& nodeMap = GetContext().GetNodeMap();
     bool isHdrSwitchChanged = RSLuminanceControl::Get().IsHdrPictureOn() != prevHdrSwitchStatus_;
     nodeMap.TraverseSurfaceNodes(
-        [this, &needRequestNextVsync, isHdrSwitchChanged, isDrmEnabled](
+        [this, &needRequestNextVsync, isHdrSwitchChanged](
             const std::shared_ptr<RSSurfaceRenderNode>& surfaceNode) mutable {
         if (surfaceNode == nullptr) {
             return;
@@ -1627,7 +1625,7 @@ void RSMainThread::ConsumeAndUpdateAllNodes()
         }
 #ifdef RS_ENABLE_VK
         if ((RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN ||
-            RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR) && isDrmEnabled &&
+            RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR) &&
             (surfaceHandler->GetBufferUsage() & BUFFER_USAGE_PROTECTED)) {
             if (!surfaceNode->GetSpecialLayerMgr().Find(SpecialLayerType::PROTECTED)) {
                 surfaceNode->SetProtectedLayer(true);
@@ -2146,8 +2144,8 @@ void RSMainThread::ProcessHgmFrameRate(uint64_t timestamp)
         return;
     }
 
-    bool isAdaptive = frameRateMgr->IsAdaptive();
-    if (isAdaptive) {
+    int32_t isAdaptive = frameRateMgr->AdaptiveStatus();
+    if (isAdaptive == SupportASStatus::SUPPORT_AS) {
         frameRateMgr->HandleGameNode(GetContext().GetNodeMap());
     }
 

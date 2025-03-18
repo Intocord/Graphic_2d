@@ -103,6 +103,14 @@ RsSurfaceCaptureType RSSystemParameters::GetRsSurfaceCaptureType()
     return static_cast<RsSurfaceCaptureType>(ConvertToInt(type, 0));
 }
 
+bool RSSystemParameters::GetVRateControlEnabled()
+{
+    static CachedHandle g_Handle = CachedParameterCreate("rosen.vRateControl.enabled", "1");
+    int changed = 0;
+    const char *enable = CachedParameterGetChanged(g_Handle, &changed);
+    return ConvertToInt(enable, 1) != 0;
+}
+
 bool RSSystemParameters::GetVSyncControlEnabled()
 {
     static bool vsyncControlEnabled =
@@ -255,6 +263,13 @@ int32_t RSSystemParameters::GetWindowScreenScanType()
 {
     static int32_t screenScanType = system::GetIntParameter<int32_t>("const.window.screen.scan_type", 0);
     return screenScanType;
+}
+
+int32_t RSSystemParameters::GetPurgeableResourceLimit()
+{
+    static int32_t purgeableResourceLimit =
+        system::GetIntParameter<int32_t>("persist.sys.graphic.purgeableResourceLimit", 40000); // purge limit: 40000
+    return purgeableResourceLimit;
 }
 
 bool RSSystemParameters::GetAnimationOcclusionEnabled()

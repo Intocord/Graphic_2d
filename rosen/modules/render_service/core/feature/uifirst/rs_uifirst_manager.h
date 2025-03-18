@@ -100,6 +100,13 @@ public:
         isCardUiFirstOn_ = cardUiFirstSwitch;
     }
 
+    UiFirstCcmType GetUiFirstType() const
+    {
+        return uifirstType_;
+    }
+
+    void SetUiFirstType(int type);
+
     void SetPurgeEnable(bool purgeEnable)
     {
         purgeEnable_ = purgeEnable;
@@ -180,6 +187,7 @@ public:
     bool IsSubHighPriorityType(RSSurfaceRenderNode& node) const;
     void CheckHwcChildrenType(RSSurfaceRenderNode& node, SurfaceHwcNodeType& enabledType);
     void MarkSubHighPriorityType(RSSurfaceRenderNode& node);
+    void MarkPostNodesPriority();
 private:
     RSUifirstManager();
     ~RSUifirstManager() = default;
@@ -239,6 +247,7 @@ private:
     bool isUiFirstOn_ = false;
     bool purgeEnable_ = false;
     bool isCardUiFirstOn_ = false;
+    UiFirstCcmType uifirstType_ = UiFirstCcmType::SINGLE;
     bool hasForceUpdateNode_ = false;
     bool useDmaBuffer_ = false;
     bool isFreeMultiWindowEnabled_ = false;
@@ -257,6 +266,10 @@ private:
     std::vector<std::shared_ptr<RSRenderNode>> markForceUpdateByUifirst_;
 
     std::map<NodeId, CacheProcessStatus> uifirstCacheState_;
+
+    // priority
+    bool isFocusNodeFound_ = false;
+    pid_t focusNodeThreadIndex_ = UINT32_MAX;
 
     // only use in RT
     std::unordered_map<NodeId, std::shared_ptr<DrawableV2::RSRenderNodeDrawableAdapter>> subthreadProcessingNode_;
