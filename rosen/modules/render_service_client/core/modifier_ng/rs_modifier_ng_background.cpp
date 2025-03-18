@@ -106,35 +106,55 @@ Vector4f RSBackgroundImageModifier::GetBgImageInnerRect() const
 }
 void RSBackgroundImageModifier::SetBgImageWidth(float width)
 {
-    Setter(RSPropertyType::BG_IMAGE_WIDTH, width);
+    Vector4f dstRect = RSBackgroundImageModifier::GetBgImageDstRect();
+    dstRect[2] = width; // 2 index of width
+    SetBgImageDstRect(dstRect);
 }
 float RSBackgroundImageModifier::GetBgImageWidth() const
 {
-    return Getter(RSPropertyType::BG_IMAGE_WIDTH, 0.f);
+    Vector4f dstRect = RSBackgroundImageModifier::GetBgImageDstRect();
+    return dstRect[2]; // 2 index of width
 }
 void RSBackgroundImageModifier::SetBgImageHeight(float height)
 {
-    Setter(RSPropertyType::BG_IMAGE_HEIGHT, height);
+    Vector4f dstRect = RSBackgroundImageModifier::GetBgImageDstRect();
+    dstRect[3] = height; // 3 index of height
+    SetBgImageDstRect(dstRect);
 }
 float RSBackgroundImageModifier::GetBgImageHeight() const
 {
-    return Getter(RSPropertyType::BG_IMAGE_HEIGHT, 0.f);
+    Vector4f dstRect = RSBackgroundImageModifier::GetBgImageDstRect();
+    return dstRect[3]; // 3 index of height
 }
 void RSBackgroundImageModifier::SetBgImagePositionX(float positionX)
 {
-    Setter(RSPropertyType::BG_IMAGE_POSITION_X, positionX);
+    Vector4f dstRect = RSBackgroundImageModifier::GetBgImageDstRect();
+    dstRect[0] = positionX; // 0 index of position x
+    SetBgImageDstRect(dstRect);
 }
 float RSBackgroundImageModifier::GetBgImagePositionX() const
 {
-    return Getter(RSPropertyType::BG_IMAGE_POSITION_X, 0.f);
+    Vector4f dstRect = RSBackgroundImageModifier::GetBgImageDstRect();
+    return dstRect[0]; // 0 index of position x
 }
 void RSBackgroundImageModifier::SetBgImagePositionY(float positionY)
 {
-    Setter(RSPropertyType::BG_IMAGE_POSITION_Y, positionY);
+    Vector4f dstRect = RSBackgroundImageModifier::GetBgImageDstRect();
+    dstRect[1] = positionY; // 1 index of position y
+    SetBgImageDstRect(dstRect);
 }
 float RSBackgroundImageModifier::GetBgImagePositionY() const
 {
-    return Getter(RSPropertyType::BG_IMAGE_POSITION_Y, 0.f);
+    Vector4f dstRect = RSBackgroundImageModifier::GetBgImageDstRect();
+    return dstRect[1]; // 1 index of position y
+}
+void RSBackgroundImageModifier::SetBgImageDstRect(const Vector4f& dstRect)
+{
+    Setter(RSPropertyType::BG_IMAGE_DST_RECT, dstRect);
+}
+Vector4f RSBackgroundImageModifier::GetBgImageDstRect() const
+{
+    return Getter(RSPropertyType::BG_IMAGE_DST_RECT, Vector4f(0.f));
 }
 
 // ===========================================================================

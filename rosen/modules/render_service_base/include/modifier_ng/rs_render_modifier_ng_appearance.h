@@ -17,68 +17,9 @@
 #define RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_APPEARANCE_H
 
 #include "modifier_ng/rs_render_modifier_ng.h"
+#include "render/rs_border.h"
 
 namespace OHOS::Rosen::ModifierNG {
-
-class RSB_EXPORT RSMaskRenderModifier : public RSDisplayListRenderModifier {
-public:
-    RSMaskRenderModifier() = default;
-    ~RSMaskRenderModifier() override = default;
-
-    static inline constexpr auto Type = ModifierNG::RSModifierType::MASK;
-    ModifierNG::RSModifierType GetType() const override
-    {
-        return Type;
-    };
-
-private:
-    static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
-    const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override
-    {
-        return LegacyPropertyApplierMap_;
-    }
-    // void onApply(RSModifierContext& context) override;
-};
-
-class RSB_EXPORT RSOutlineRenderModifier : public RSDisplayListRenderModifier {
-public:
-    RSOutlineRenderModifier() = default;
-    ~RSOutlineRenderModifier() override = default;
-
-    static inline constexpr auto Type = ModifierNG::RSModifierType::OUTLINE;
-    ModifierNG::RSModifierType GetType() const override
-    {
-        return Type;
-    };
-
-private:
-    static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
-    const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override
-    {
-        return LegacyPropertyApplierMap_;
-    }
-    // void onApply(RSModifierContext& context) override;
-};
-
-class RSB_EXPORT RSShadowRenderModifier : public RSDisplayListRenderModifier {
-public:
-    RSShadowRenderModifier() = default;
-    ~RSShadowRenderModifier() override = default;
-
-    static inline constexpr auto Type = ModifierNG::RSModifierType::SHADOW;
-    ModifierNG::RSModifierType GetType() const override
-    {
-        return Type;
-    };
-
-private:
-    static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
-    const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override
-    {
-        return LegacyPropertyApplierMap_;
-    }
-    // void onApply(RSModifierContext& context) override;
-};
 
 } // namespace OHOS::Rosen::ModifierNG
 #endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_APPEARANCE_H

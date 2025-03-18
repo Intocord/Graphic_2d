@@ -25,6 +25,7 @@
 #include "common/rs_macros.h"
 #include "common/rs_rect.h"
 #include "drawable/rs_property_drawable.h"
+#include "modifier_ng/background/rs_useeffect_render_modifier.h"
 #include "recording/recording_canvas.h"
 #include "pipeline/rs_render_content.h"
 #include "utils/rect.h"
@@ -329,6 +330,7 @@ private:
     friend class RSUseEffectDrawable;
     friend class RSRenderNodeDrawable;
     friend class OHOS::Rosen::RSDrawWindowCache;
+    friend class ModifierNG::RSUseEffectRenderModifier;
 };
 
 // RSRenderNodeSingleDrawableLocker: tool class that ensures drawable is exclusively used at the same time.

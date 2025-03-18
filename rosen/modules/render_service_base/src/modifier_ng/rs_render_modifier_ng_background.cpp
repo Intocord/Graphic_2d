@@ -16,64 +16,17 @@
 #include "modifier_ng/rs_render_modifier_ng_background.h"
 #include "pipeline/rs_canvas_drawing_render_node.h"
 
+#include "drawable/rs_property_drawable_utils.h"
+#include "modifier_ng/rs_render_modifier_utils.h"
+#include "pipeline/rs_recording_canvas.h"
 #include "property/rs_properties.h"
+#include "property/rs_properties_painter.h"
 
 namespace OHOS::Rosen::ModifierNG {
 
-// void RSMaskRenderModifier::onApply(RSModifierContext& context) {}
-
 // void RSTransitionStyleRenderModifier::onApply(RSModifierContext& context) {}
 
-// void RSOutlineRenderModifier::onApply(RSModifierContext& context) {}
-
-// void RSShadowRenderModifier::onApply(RSModifierContext& context) {}
-
-// void RSBackgroundColorRenderModifier::onApply(RSModifierContext& context) {}
-
-// void RSBackgroundShaderRenderModifier::onApply(RSModifierContext& context) {}
-
-// void RSBackgroundImageRenderModifier::onApply(RSModifierContext& context) {}
-
-// void RSBackgroundFilterRenderModifier::onApply(RSModifierContext& context) {}
-
 // void RSBackgroundStyleRenderModifier::onApply(RSModifierContext& context) {}
-
-const RSBackgroundColorRenderModifier::LegacyPropertyApplierMap
-    RSBackgroundColorRenderModifier::LegacyPropertyApplierMap_ = {
-        { RSPropertyType::BACKGROUND_COLOR,
-            RSRenderModifier::PropertyApplyHelper<Color, &RSProperties::SetBackgroundColor> },
-        { RSPropertyType::BG_BRIGHTNESS_RATES,
-            RSRenderModifier::PropertyApplyHelper<Vector4f, &RSProperties::SetBgBrightnessRates> },
-        { RSPropertyType::BG_BRIGHTNESS_SATURATION,
-            RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetBgBrightnessSaturation> },
-        { RSPropertyType::BG_BRIGHTNESS_POSCOEFF,
-            RSRenderModifier::PropertyApplyHelper<Vector4f, &RSProperties::SetBgBrightnessPosCoeff> },
-        { RSPropertyType::BG_BRIGHTNESS_NEGCOEFF,
-            RSRenderModifier::PropertyApplyHelper<Vector4f, &RSProperties::SetBgBrightnessNegCoeff> },
-        { RSPropertyType::BG_BRIGHTNESS_FRACTION,
-            RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetBgBrightnessFract> },
-    };
-
-const RSBackgroundShaderRenderModifier::LegacyPropertyApplierMap
-    RSBackgroundShaderRenderModifier::LegacyPropertyApplierMap_ = {
-
-    };
-
-const RSBackgroundImageRenderModifier::LegacyPropertyApplierMap
-    RSBackgroundImageRenderModifier::LegacyPropertyApplierMap_ = {
-        { RSPropertyType::BG_IMAGE,
-            RSRenderModifier::PropertyApplyHelper<std::shared_ptr<RSImage>, &RSProperties::SetBgImage> },
-        { RSPropertyType::BG_IMAGE_INNER_RECT,
-            RSRenderModifier::PropertyApplyHelper<Vector4f, &RSProperties::SetBgImageInnerRect> },
-        { RSPropertyType::BG_IMAGE_WIDTH,
-            RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetBgImageWidth> },
-        { RSPropertyType::BG_IMAGE_HEIGHT,
-            RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetBgImageHeight> },
-        { RSPropertyType::BG_IMAGE_POSITION_X,
-            RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetBgImagePositionX> },
-        { RSPropertyType::BG_IMAGE_POSITION_Y,
-            RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetBgImagePositionY> },
-    };
 
 const RSBackgroundFilterRenderModifier::LegacyPropertyApplierMap
     RSBackgroundFilterRenderModifier::LegacyPropertyApplierMap_ = {
@@ -99,19 +52,6 @@ const RSBackgroundFilterRenderModifier::LegacyPropertyApplierMap
             RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetBackgroundBlurRadiusX> },
         { RSPropertyType::BACKGROUND_BLUR_RADIUS_Y,
             RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetBackgroundBlurRadiusY> },
-    };
-
-const RSUseEffectRenderModifier::LegacyPropertyApplierMap RSUseEffectRenderModifier::LegacyPropertyApplierMap_ = {
-    { RSPropertyType::USE_EFFECT, RSRenderModifier::PropertyApplyHelper<bool, &RSProperties::SetUseEffect> },
-    { RSPropertyType::USE_EFFECT_TYPE, RSRenderModifier::PropertyApplyHelper<int, &RSProperties::SetUseEffectType> },
-};
-
-const RSDynamicLightUpRenderModifier::LegacyPropertyApplierMap
-    RSDynamicLightUpRenderModifier::LegacyPropertyApplierMap_ = {
-        { RSPropertyType::DYNAMIC_LIGHT_UP_RATE,
-            RSRenderModifier::PropertyApplyHelper<std::optional<float>, &RSProperties::SetDynamicLightUpRate> },
-        { RSPropertyType::DYNAMIC_LIGHT_UP_DEGREE,
-            RSRenderModifier::PropertyApplyHelper<std::optional<float>, &RSProperties::SetDynamicLightUpDegree> },
     };
 
 } // namespace OHOS::Rosen::ModifierNG
