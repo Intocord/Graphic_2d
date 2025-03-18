@@ -16,6 +16,7 @@
 #ifndef HGM_XML_PARSER_H
 #define HGM_XML_PARSER_H
 
+#include <mutex>
 #include <string>
 #include <unordered_map>
 
@@ -26,9 +27,11 @@
 #include "hgm_log.h"
 
 namespace OHOS::Rosen {
+constexpr int LOG_LENGTH_LIMIT = 3700;
+
 class XMLParser {
 public:
-    int32_t LoadConfiguration(const char* fileDir);
+    int32_t LoadConfiguration(const char* fileDir, const char* cotaFileDir);
     int32_t Parse();
     void Destroy();
 
@@ -41,11 +44,12 @@ public:
 
     std::unique_ptr<PolicyConfigData> GetParsedData()
     {
+
+        std::lock_guard<std::mutex> lock(xmlReadMutex_);
         return std::move(mParsedData_);
     }
 
     static bool IsNumber(const std::string& str);
-
 private:
     static int32_t GetHgmXmlNodeAsInt(xmlNode &node);
     bool ParseInternal(xmlNode &node);
@@ -77,6 +81,45 @@ private:
         std::unordered_map<std::string, PolicyConfigData::PageUrlConfig> &pageUrlConfigMap);
     xmlDoc *xmlDocument_ = nullptr;
     std::unique_ptr<PolicyConfigData> mParsedData_ = nullptr;
+
+    mutable std::mutex xmlReadMutex_;
+    void HgmXmlFree(xmlChar *content)
+    {
+        if (content) {
+            xmlFree(content);
+            content = nullptr;
+        }
+    }
+
+    void HgmXmlFreeDoc(xmlDoc *content)
+    {
+        if (content) {
+            xmlFreeDoc(content);
+            content = nullptr;
+        }
+    }
+
+    void LogXmlDoc(xmlDocPtr docPtr)
+    {
+        if (docPtr == nullptr) {
+            HGM_LOGI("XMLParser LogXmlDoc nullptr");
+            return;
+        }
+        xmlChar* xmlBuffer;
+        int bufferSize;
+        xmlDocDumpFormatMemory(docPtr, &xmlBuffer, &bufferSize, 1);
+        std::string xmlContentStr((char *)xmlBuffer);
+        xmlFree(xmlBuffer);
+        std::string::size_type i = 0;
+        while (i < xmlContentStr.size()) {
+            HGM_LOGI("XMLParser LogXmlDoc %{public}s", xmlContentStr.substr(i, LOG_LENGTH_LIMIT).c_str());
+            i = i + LOG_LENGTH_LIMIT;
+        }
+    }
+
+    bool IsSameNodes(xmlNodePtr destNode, xmlNodePtr srcNode);
+    bool MergeXmlNodes(xmlNodePtr destNode, xmlNodePtr srcNode, bool isRootNode);
+    int32_t MergeXmlDocs(const char* fileDir, xmlDocPtr cotaXmlDocument);
 };
 } // namespace OHOS::Rosen
 #endif // HGM_XML_PARSER_H
