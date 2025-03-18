@@ -71,8 +71,8 @@ enum FeatureModule {
     UI_CAPTURE,
     DEEPLY_REL_GPU_RES,
     Accessibility,
-    VRate,
-    RotateOffScreen,
+    VRATE,
+    ROTATEOFFSCREEN,
 };
 
 enum ParseErrCode {
