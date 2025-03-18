@@ -170,7 +170,7 @@ void RSSurfaceFpsManager::DumpByPid(std::string& result, pid_t pid)
 
 void RSSurfaceFpsManager::ClearDumpByPid(std::string& result, pid_t pid)
 {
-    const auto& surfaceFps = GetSurfaceFpsByPid(pid);
+    const auto& surfaceFps = GetSurfaceFps(pid);
     if (surfaceFps == nullptr) {
         return ;
     }
