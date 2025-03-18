@@ -89,8 +89,6 @@ public:
     static Drawing::RoundRect RRect2DrawingRRect(const RRect& rr);
     static Drawing::Rect Rect2DrawingRect(const RectF& r);
     static Drawing::ColorQuad CalcAverageColor(std::shared_ptr<Drawing::Image> imageSnapshot);
-    static void DrawSpherize(const RSProperties& properties, RSPaintFilterCanvas& canvas,
-        const std::shared_ptr<Drawing::Surface>& spherizeSurface);
     static std::shared_ptr<Drawing::Blender> MakeDynamicBrightnessBlender(const RSDynamicBrightnessPara& params);
     static std::shared_ptr<Drawing::RuntimeBlenderBuilder> MakeDynamicBrightnessBuilder();
     static std::shared_ptr<Drawing::Blender> MakeDynamicLightUpBlender(

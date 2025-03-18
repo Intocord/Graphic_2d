@@ -504,14 +504,14 @@ HWTEST_F(RSUniRenderUtilTest, IsNeedClientTest002, Function | SmallTest | Level2
     std::shared_ptr<RSSurfaceRenderNode> node = std::make_shared<RSSurfaceRenderNode>(1);
     ASSERT_NE(node, nullptr);
     ComposeInfo info;
-    node->renderContent_->renderProperties_.SetRotation(1.0f);
+    node->renderProperties_.SetRotation(1.0f);
     EXPECT_TRUE(RSUniRenderUtil::IsNeedClient(*node, info));
-    node->renderContent_->renderProperties_.SetRotationX(1.0f);
+    node->renderProperties_.SetRotationX(1.0f);
     EXPECT_TRUE(RSUniRenderUtil::IsNeedClient(*node, info));
-    node->renderContent_->renderProperties_.SetRotationY(1.0f);
+    node->renderProperties_.SetRotationY(1.0f);
     EXPECT_TRUE(RSUniRenderUtil::IsNeedClient(*node, info));
     Quaternion quaternion(90.0f, 90.0f, 90.0f, 90.0f);
-    node->renderContent_->renderProperties_.SetQuaternion(quaternion);
+    node->renderProperties_.SetQuaternion(quaternion);
     EXPECT_TRUE(RSUniRenderUtil::IsNeedClient(*node, info));
 }
 
@@ -619,14 +619,14 @@ HWTEST_F(RSUniRenderUtilTest, DealWithNodeGravityOldVersionTest, Function | Smal
     RSSurfaceRenderNode node(id);
     ScreenInfo screenInfo;
     node.GetRSSurfaceHandler()->buffer_.buffer = OHOS::SurfaceBuffer::Create();
-    node.renderContent_->renderProperties_.frameGravity_ = Gravity::RESIZE;
+    node.renderProperties_.frameGravity_ = Gravity::RESIZE;
     RSUniRenderUtil::DealWithNodeGravityOldVersion(node, screenInfo);
-    node.renderContent_->renderProperties_.frameGravity_ = Gravity::TOP_LEFT;
+    node.renderProperties_.frameGravity_ = Gravity::TOP_LEFT;
     RSUniRenderUtil::DealWithNodeGravityOldVersion(node, screenInfo);
-    node.renderContent_->renderProperties_.frameGravity_ = Gravity::DEFAULT;
-    node.renderContent_->renderProperties_.boundsGeo_->SetHeight(-1.0f);
+    node.renderProperties_.frameGravity_ = Gravity::DEFAULT;
+    node.renderProperties_.boundsGeo_->SetHeight(-1.0f);
     RSUniRenderUtil::DealWithNodeGravityOldVersion(node, screenInfo);
-    node.renderContent_->renderProperties_.boundsGeo_->SetWidth(-1.0f);
+    node.renderProperties_.boundsGeo_->SetWidth(-1.0f);
     RSUniRenderUtil::DealWithNodeGravityOldVersion(node, screenInfo);
     screenInfo.rotation = ScreenRotation::ROTATION_90;
     RSUniRenderUtil::DealWithNodeGravityOldVersion(node, screenInfo);
@@ -688,14 +688,14 @@ HWTEST_F(RSUniRenderUtilTest, DealWithNodeGravityTest, Function | SmallTest | Le
     RSSurfaceRenderNode node(id);
     ScreenInfo screenInfo;
     node.GetRSSurfaceHandler()->buffer_.buffer = OHOS::SurfaceBuffer::Create();
-    node.renderContent_->renderProperties_.frameGravity_ = Gravity::RESIZE;
+    node.renderProperties_.frameGravity_ = Gravity::RESIZE;
     RSUniRenderUtil::DealWithNodeGravity(node, matrix);
-    node.renderContent_->renderProperties_.frameGravity_ = Gravity::TOP_LEFT;
+    node.renderProperties_.frameGravity_ = Gravity::TOP_LEFT;
     RSUniRenderUtil::DealWithNodeGravity(node, matrix);
-    node.renderContent_->renderProperties_.frameGravity_ = Gravity::DEFAULT;
-    node.renderContent_->renderProperties_.boundsGeo_->SetHeight(-1.0f);
+    node.renderProperties_.frameGravity_ = Gravity::DEFAULT;
+    node.renderProperties_.boundsGeo_->SetHeight(-1.0f);
     RSUniRenderUtil::DealWithNodeGravity(node, matrix);
-    node.renderContent_->renderProperties_.boundsGeo_->SetWidth(-1.0f);
+    node.renderProperties_.boundsGeo_->SetWidth(-1.0f);
     RSUniRenderUtil::DealWithNodeGravity(node, matrix);
     screenInfo.rotation = ScreenRotation::ROTATION_90;
     RSUniRenderUtil::DealWithNodeGravity(node, matrix);
@@ -760,9 +760,9 @@ HWTEST_F(RSUniRenderUtilTest, DealWithNodeGravityTest004, Function | SmallTest |
     node1.GetRSSurfaceHandler()->buffer_.buffer->SetSurfaceBufferWidth(1080);
     node1.GetRSSurfaceHandler()->buffer_.buffer->SetSurfaceBufferHeight(1653);
     node1.GetRSSurfaceHandler()->consumer_ = OHOS::IConsumerSurface::Create();
-    node1.renderContent_->renderProperties_.SetBoundsWidth(1080);
-    node1.renderContent_->renderProperties_.SetBoundsHeight(1653);
-    node1.renderContent_->renderProperties_.frameGravity_ = Gravity::TOP_LEFT;
+    node1.renderProperties_.SetBoundsWidth(1080);
+    node1.renderProperties_.SetBoundsHeight(1653);
+    node1.renderProperties_.frameGravity_ = Gravity::TOP_LEFT;
     node1.SetDstRect({0, 1106, 1080, 1135});
     node1.SetSrcRect({0, 0, 1080, 1135});
     node1.isFixRotationByUser_ = false;
@@ -783,9 +783,9 @@ HWTEST_F(RSUniRenderUtilTest, DealWithNodeGravityTest004, Function | SmallTest |
     node2.GetRSSurfaceHandler()->buffer_.buffer->SetSurfaceBufferWidth(1080);
     node2.GetRSSurfaceHandler()->buffer_.buffer->SetSurfaceBufferHeight(1647);
     node2.GetRSSurfaceHandler()->consumer_ = OHOS::IConsumerSurface::Create();
-    node2.renderContent_->renderProperties_.SetBoundsWidth(1080);
-    node2.renderContent_->renderProperties_.SetBoundsHeight(1647);
-    node2.renderContent_->renderProperties_.frameGravity_ = Gravity::TOP_LEFT;
+    node2.renderProperties_.SetBoundsWidth(1080);
+    node2.renderProperties_.SetBoundsHeight(1647);
+    node2.renderProperties_.frameGravity_ = Gravity::TOP_LEFT;
     node2.SetDstRect({873, 75, 358, 699});
     node2.SetSrcRect({0, 0, 1080, 554});
     node2.isFixRotationByUser_ = false;
@@ -831,9 +831,9 @@ HWTEST_F(RSUniRenderUtilTest, DealWithScalingModeTest, Function | SmallTest | Le
     node1.GetRSSurfaceHandler()->buffer_.buffer->SetSurfaceBufferWidth(1080);
     node1.GetRSSurfaceHandler()->buffer_.buffer->SetSurfaceBufferHeight(1653);
     node1.GetRSSurfaceHandler()->consumer_ = OHOS::IConsumerSurface::Create();
-    node1.renderContent_->renderProperties_.SetBoundsWidth(1080);
-    node1.renderContent_->renderProperties_.SetBoundsHeight(1653);
-    node1.renderContent_->renderProperties_.frameGravity_ = Gravity::TOP_LEFT;
+    node1.renderProperties_.SetBoundsWidth(1080);
+    node1.renderProperties_.SetBoundsHeight(1653);
+    node1.renderProperties_.frameGravity_ = Gravity::TOP_LEFT;
     node1.SetDstRect({0, 1106, 1080, 1135});
     node1.SetSrcRect({0, 0, 1080, 1135});
     node1.isFixRotationByUser_ = false;
@@ -1191,12 +1191,12 @@ HWTEST_F(RSUniRenderUtilTest, SortSubThreadNodesTest, TestSize.Level1)
     std::shared_ptr<RSSurfaceRenderNode> nodeTest4 = nullptr;
 
     nodeTest1->SetPriority(NodePriorityType::SUB_FOCUSNODE_PRIORITY);
-    nodeTest1->renderContent_->renderProperties_.SetPositionZ(1.0f);
+    nodeTest1->renderProperties_.SetPositionZ(1.0f);
     nodeTest2->SetPriority(NodePriorityType::MAIN_PRIORITY);
     // for test
-    nodeTest2->renderContent_->renderProperties_.SetPositionZ(2.0f);
+    nodeTest2->renderProperties_.SetPositionZ(2.0f);
     nodeTest3->SetPriority(NodePriorityType::MAIN_PRIORITY);
-    nodeTest3->renderContent_->renderProperties_.SetPositionZ(1.0f);
+    nodeTest3->renderProperties_.SetPositionZ(1.0f);
 
     subThreadNodes.push_back(nodeTest1);
     subThreadNodes.push_back(nodeTest2);
@@ -1961,7 +1961,7 @@ HWTEST_F(RSUniRenderUtilTest, GetMatrix_002, TestSize.Level2)
     NodeId id = 1;
     std::shared_ptr<RSRenderNode> node = std::make_shared<RSRenderNode>(id);
     ASSERT_NE(node, nullptr);
-    node->renderContent_->renderProperties_.boundsGeo_ = nullptr;
+    node->renderProperties_.boundsGeo_ = nullptr;
     ASSERT_EQ(RSUniRenderUtil::GetMatrix(node), std::nullopt);
 }
 
@@ -1976,8 +1976,8 @@ HWTEST_F(RSUniRenderUtilTest, GetMatrix_003, TestSize.Level2)
     NodeId id = 1;
     std::shared_ptr<RSRenderNode> node = std::make_shared<RSRenderNode>(id);
     ASSERT_NE(node, nullptr);
-    node->renderContent_->renderProperties_.boundsGeo_ = std::make_shared<RSObjAbsGeometry>();
-    ASSERT_EQ(RSUniRenderUtil::GetMatrix(node), node->renderContent_->renderProperties_.boundsGeo_->GetMatrix());
+    node->renderProperties_.boundsGeo_ = std::make_shared<RSObjAbsGeometry>();
+    ASSERT_EQ(RSUniRenderUtil::GetMatrix(node), node->renderProperties_.boundsGeo_->GetMatrix());
 }
 
 /*
@@ -1991,9 +1991,9 @@ HWTEST_F(RSUniRenderUtilTest, GetMatrix_004, TestSize.Level2)
     NodeId id = 1;
     std::shared_ptr<RSRenderNode> node = std::make_shared<RSRenderNode>(id);
     ASSERT_NE(node, nullptr);
-    node->renderContent_->renderProperties_.boundsGeo_ = std::make_shared<RSObjAbsGeometry>();
-    node->renderContent_->renderProperties_.sandbox_ = std::make_unique<Sandbox>();
-    node->renderContent_->renderProperties_.sandbox_->position_ = std::make_optional<Vector2f>(1.0f, 1.0f);
+    node->renderProperties_.boundsGeo_ = std::make_shared<RSObjAbsGeometry>();
+    node->renderProperties_.sandbox_ = std::make_unique<Sandbox>();
+    node->renderProperties_.sandbox_->position_ = std::make_optional<Vector2f>(1.0f, 1.0f);
     ASSERT_EQ(RSUniRenderUtil::GetMatrix(node), std::nullopt);
 }
 
@@ -2008,13 +2008,13 @@ HWTEST_F(RSUniRenderUtilTest, GetMatrix_005, TestSize.Level2)
     NodeId parentId = 0;
     std::shared_ptr<RSRenderNode> parentNode = std::make_shared<RSRenderNode>(parentId);
     ASSERT_NE(parentNode, nullptr);
-    parentNode->renderContent_->renderProperties_.boundsGeo_ = nullptr;
+    parentNode->renderProperties_.boundsGeo_ = nullptr;
     NodeId id = 1;
     std::shared_ptr<RSRenderNode> node = std::make_shared<RSRenderNode>(id);
     ASSERT_NE(node, nullptr);
-    node->renderContent_->renderProperties_.boundsGeo_ = std::make_shared<RSObjAbsGeometry>();
-    node->renderContent_->renderProperties_.sandbox_ = std::make_unique<Sandbox>();
-    node->renderContent_->renderProperties_.sandbox_->position_ = std::make_optional<Vector2f>(1.0f, 1.0f);
+    node->renderProperties_.boundsGeo_ = std::make_shared<RSObjAbsGeometry>();
+    node->renderProperties_.sandbox_ = std::make_unique<Sandbox>();
+    node->renderProperties_.sandbox_->position_ = std::make_optional<Vector2f>(1.0f, 1.0f);
     node->SetParent(parentNode);
     ASSERT_EQ(RSUniRenderUtil::GetMatrix(node), Drawing::Matrix());
 }
@@ -2030,17 +2030,17 @@ HWTEST_F(RSUniRenderUtilTest, GetMatrix_006, TestSize.Level2)
     NodeId parentId = 0;
     std::shared_ptr<RSRenderNode> parentNode = std::make_shared<RSRenderNode>(parentId);
     ASSERT_NE(parentNode, nullptr);
-    parentNode->renderContent_->renderProperties_.boundsGeo_ = std::make_shared<RSObjAbsGeometry>();
+    parentNode->renderProperties_.boundsGeo_ = std::make_shared<RSObjAbsGeometry>();
     NodeId id = 1;
     std::shared_ptr<RSRenderNode> node = std::make_shared<RSRenderNode>(id);
     ASSERT_NE(node, nullptr);
-    node->renderContent_->renderProperties_.boundsGeo_ = std::make_shared<RSObjAbsGeometry>();
-    node->renderContent_->renderProperties_.sandbox_ = std::make_unique<Sandbox>();
-    node->renderContent_->renderProperties_.sandbox_->position_ = std::make_optional<Vector2f>(1.0f, 1.0f);
+    node->renderProperties_.boundsGeo_ = std::make_shared<RSObjAbsGeometry>();
+    node->renderProperties_.sandbox_ = std::make_unique<Sandbox>();
+    node->renderProperties_.sandbox_->position_ = std::make_optional<Vector2f>(1.0f, 1.0f);
     node->SetParent(parentNode);
     auto invertAbsParentMatrix = Drawing::Matrix();
-    parentNode->renderContent_->renderProperties_.boundsGeo_->GetAbsMatrix().Invert(invertAbsParentMatrix);
-    auto assertResult = node->renderContent_->renderProperties_.boundsGeo_->GetAbsMatrix();
+    parentNode->renderProperties_.boundsGeo_->GetAbsMatrix().Invert(invertAbsParentMatrix);
+    auto assertResult = node->renderProperties_.boundsGeo_->GetAbsMatrix();
     assertResult.PostConcat(invertAbsParentMatrix);
     ASSERT_EQ(RSUniRenderUtil::GetMatrix(node), assertResult);
 }
