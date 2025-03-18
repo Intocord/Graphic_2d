@@ -14,7 +14,6 @@
  */
 
 #include "modifier_ng/rs_render_modifier_ng_background.h"
-#include "pipeline/rs_canvas_drawing_render_node.h"
 
 #include "drawable/rs_property_drawable_utils.h"
 #include "modifier_ng/rs_render_modifier_utils.h"
