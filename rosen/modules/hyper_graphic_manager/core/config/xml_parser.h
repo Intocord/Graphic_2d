@@ -96,6 +96,25 @@ private:
             content = nullptr;
         }
     }
+
+    void LogXmlDoc(xmlDocPtr docPtr)
+    {
+        if (docPtr == nullptr) {
+            HGM_LOGI("XMLParser LogXmlDoc nullptr");
+            return;
+        }
+        xmlChar* xmlBuffer;
+        int bufferSize;
+        xmlDocDumpFormatMemory(docPtr, &xmlBuffer, &bufferSize, 1);
+        std::string xmlContentStr((char *)xmlBuffer);
+        xmlFree(xmlBuffer);
+        int i = 0;
+        while (i < xmlContentStr.size()) {
+            HGM_LOGI("XMLParser LogXmlDoc %{public}s", xmlContentStr.substr(i, stringLogLength).c_str());
+            i = i + stringLogLength
+        }
+    }
+
     bool IsSameNodes(xmlNodePtr destNode, xmlNodePtr srcNode);
     bool MergeXmlNodes(xmlNodePtr destNode, xmlNodePtr srcNode, bool isRootNode);
     int32_t MergeXmlDocs(const char* fileDir, xmlDocPtr cotaXmlDocument);

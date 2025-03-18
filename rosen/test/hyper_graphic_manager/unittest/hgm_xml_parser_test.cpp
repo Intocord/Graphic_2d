@@ -58,23 +58,6 @@ xmlDocPtr StringToXmlDoc(const std::string& xmlContent)
     return docPtr;
 }
 
-void LogXmlDoc(xmlDocPtr docPtr)
-{
-    if (docPtr == nullptr) {
-        return;
-    }
-    xmlChar* xmlBuffer;
-    int bufferSize;
-    xmlDocDumpFormatMemory(docPtr, &xmlBuffer, &bufferSize, 1);
-    std::string xmlContentStr((char *)xmlBuffer);
-    xmlFree(xmlBuffer);
-    int i = 0;
-    while (i < xmlContentStr.size()) {
-        HGM_LOGI("XMLParser LogXmlDoc %{public}s", xmlContentStr.substr(i, stringLogLength).c_str());
-        i = i + stringLogLength
-    }
-}
-
 /**
  * @tc.name: LoadConfiguration
  * @tc.desc: Verify the result of LoadConfiguration function
@@ -333,6 +316,8 @@ HWTEST_F(HgmXmlParserTest, MergeXmlDocs, Function | SmallTest | Level1)
                                     </Params>
                                 </HgmConfig>)");
     std::string srcXmlContent = (R"(<XmlConfig>
+                                        <HgmConfig2>
+                                        <HgmConfig2>
                                         <HgmConfig>
                                             <Param name="default_mode" value="0"/>
                                             <Params name="strategy_4settings">
@@ -437,7 +422,7 @@ HWTEST_F(HgmXmlParserTest, MergeXmlDocs, Function | SmallTest | Level1)
     parser->xmlDocument_ = StringToXmlDoc(destXmlContent);
     EXPECT_NE(parser->xmlDocument_, nullptr);
     EXPECT_EQ(parser->MergeXmlDocs(config, cotaDocPtr), EXEC_SUCCESS);
-    LogXmlDoc(parser->xmlDocument_);
+    parser->LogXmlDoc(parser->xmlDocument_);
     parser->HgmXmlFreeDoc(cotaDocPtr);
 
     parser->HgmXmlFreeDoc(parser->xmlDocument_);

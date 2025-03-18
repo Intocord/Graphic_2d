@@ -43,6 +43,7 @@ int32_t XMLParser::LoadConfiguration(const char* fileDir, const char* cotaFileDi
             return XML_FILE_LOAD_FAIL;
         }
         HgmXmlFreeDoc(cotaXmlDocument);
+        LogXmlDoc(xmlDocument_);
     }
 
     if (!mParsedData_) {
@@ -801,7 +802,7 @@ bool XMLParser::MergeXmlNodes(xmlNodePtr destNode, xmlNodePtr srcNode, bool isRo
     }
     for (xmlNodePtr srcChild = srcNode->children; srcChild; srcChild = srcChild->next) {
         if (srcChild->type != XML_ELEMENT_NODE) {
-            return false;
+            continue;
         }
         xmlChar *srcId = xmlGetProp(srcChild, (const xmlChar *)"id");
         xmlChar *srcName = xmlGetProp(srcChild, (const xmlChar *)"name");
@@ -813,7 +814,7 @@ bool XMLParser::MergeXmlNodes(xmlNodePtr destNode, xmlNodePtr srcNode, bool isRo
         xmlNodePtr destChild = nullptr;
         for (xmlNodePtr child = destNode->children; child; child = child->next) {
             if (child->type != XML_ELEMENT_NODE) {
-                return false;
+                continue;
             }
             if (IsSameNodes(child, srcChild)) {
                 destChild = child;
@@ -858,7 +859,7 @@ int32_t XMLParser::MergeXmlDocs(const char* fileDir, xmlDocPtr cotaXmlDocument)
         return XML_GET_ROOT_FAIL;
     }
     for (xmlNodePtr cotaChild = cotaXmlRoot->children; cotaChild; cotaChild = cotaChild->next) {
-        HGM_LOGD("XMLParser xmlRoot:%{public}s cotaChild:%{public}s", xmlRoot->name, cotaChild->name);
+        HGM_LOGI("XMLParser xmlRoot:%{public}s cotaChild:%{public}s", xmlRoot->name, cotaChild->name);
         if (cotaChild->type != XML_ELEMENT_NODE || xmlStrcmp(xmlRoot->name, cotaChild->name) != 0) {
             continue;
         }

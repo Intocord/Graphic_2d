@@ -208,6 +208,7 @@
       *XMLParser::XMLParser*;
       *XMLParser::HgmXmlFree*;
       *XMLParser::HgmXmlFreeDoc*;
+      *XMLParser::LogXmlDoc*;
       *XMLParser::IsSameNodes*;
       *XMLParser::MergeXmlNodes*;
       *XMLParser::MergeXmlDocs*;
