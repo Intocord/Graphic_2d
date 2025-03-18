@@ -244,16 +244,12 @@ void RSCustomRenderModifier<T>::onApply(RSModifierContext& context)
 template<RSModifierType T>
 void RSCustomRenderModifier<T>::onSync()
 {
-    if (!needSync_) {
-        return;
-    }
     gravity_ = stagingGravity_;
     isCanvasNode_ = stagingIsCanvasNode_;
     std::swap(stagingDrawCmd_, renderDrawCmd_);
     stagingGravity_ = Gravity::DEFAULT;
     stagingIsCanvasNode_ = false;
     stagingDrawCmd_.reset();
-    needSync_ = false;
 }
 
 template<RSModifierType T>
@@ -284,7 +280,6 @@ void RSCustomRenderModifier<T>::Purge()
     stagingGravity_ = Gravity::DEFAULT;
     stagingIsCanvasNode_ = false;
     needSync_ = true;
-    onSync();
     needApply_ = true;
 }
 
