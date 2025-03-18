@@ -342,6 +342,11 @@ public:
         return shouldPaint_;
     }
 
+    inline RectI GetInnerAbsDrawRect() const noexcept
+    {
+        return innerAbsDrawRect_;
+    }
+
     // dirty rect of current frame after update dirty, last frame before update
     RectI GetOldDirty() const;
     // dirty rect in display of current frame after update dirty, last frame before update
@@ -1065,7 +1070,10 @@ private:
     bool isSelfDrawingNode_ = false;
     RectF selfDrawingNodeDirtyRect_;
     RectI selfDrawingNodeAbsDirtyRect_;
+    RectF selfDrawingNodeAbsDirtyRectF_;
     RectI oldAbsDrawRect_;
+    // round in by absDrawRectF_ or selfDrawingNodeAbsDirtyRectF_, and apply the clip of parent component
+    RectI innerAbsDrawRect_;
     // used in old pipline
     RectI oldRectFromRenderProperties_;
     // including enlarged draw region
@@ -1077,6 +1085,7 @@ private:
     RectI localDistortionEffectRect_;
     // map parentMatrix
     RectI absDrawRect_;
+    RectF absDrawRectF_;
     pid_t appPid_ = 0;
 
     bool isTextureExportNode_ = false;
