@@ -211,13 +211,13 @@ protected:
 
 class styleTypeConvertor {
 public:
-    static styleTypeConvertor& getInstance()
+    static const styleTypeConvertor& getInstance()
     {
         static styleTypeConvertor instance;
         return instance;
     }
 
-    ModifierNG::RSPropertyType getPropertyType(ModifierNG::RSModifierType T)
+    const ModifierNG::RSPropertyType getPropertyType(ModifierNG::RSModifierType T)
     {
         return map_[T];
     }
@@ -229,7 +229,7 @@ private:
     styleTypeConvertor(const styleTypeConvertor&) = delete;
     styleTypeConvertor& operator=(const styleTypeConvertor&) = delete;
 
-    std::unordered_map<ModifierNG::RSModifierType, ModifierNG::RSPropertyType> map_ = {
+    static inline std::unordered_map<ModifierNG::RSModifierType, ModifierNG::RSPropertyType> map_ = {
         { ModifierNG::RSModifierType::TRANSITION, ModifierNG::RSPropertyType::TRANSITION },
         { ModifierNG::RSModifierType::BACKGROUND_STYLE, ModifierNG::RSPropertyType::BACKGROUND_STYLE },
         { ModifierNG::RSModifierType::CONTENT_STYLE, ModifierNG::RSPropertyType::CONTENT_STYLE },
@@ -265,7 +265,7 @@ protected:
     Gravity gravity_ = Gravity::DEFAULT;
     Gravity stagingGravity_ = Gravity::DEFAULT;
 
-    friend class RSDisplayListModifierUpdater;
+    // friend class RSDisplayListModifierUpdater;
 private:
     // void onApply(RSModifierContext& context) override;
 };
