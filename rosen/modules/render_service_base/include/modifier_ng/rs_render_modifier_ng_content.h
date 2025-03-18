@@ -39,7 +39,7 @@ protected:
     // std::weak_ptr<RSRenderNode> target_;
     
 private:
-    bool needSync_ = false;
+    // bool needSync_ = false;
     std::vector<std::shared_ptr<DrawableV2::RSRenderNodeDrawableAdapter>> childrenDrawableVec_;
     std::vector<std::shared_ptr<DrawableV2::RSRenderNodeDrawableAdapter>> stagingChildrenDrawableVec_;
 
