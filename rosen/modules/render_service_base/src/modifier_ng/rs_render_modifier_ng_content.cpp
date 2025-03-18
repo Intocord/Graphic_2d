@@ -19,9 +19,6 @@
 namespace OHOS::Rosen::ModifierNG {
 void RSChildrenDrawable::onSync()
 {
-    if (!needSync_) {
-        return;
-    }
     std::swap(stagingChildrenDrawableVec_, childrenDrawableVec_);
     stagingChildrenDrawableVec_.clear();
     needSync_ = false;
