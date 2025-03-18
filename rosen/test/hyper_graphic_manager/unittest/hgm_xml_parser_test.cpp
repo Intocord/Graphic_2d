@@ -32,7 +32,6 @@ public:
     static constexpr char config[] = "/sys_prod/etc/graphic/hgm_policy_config.xml";
     static constexpr char invalidConfig[] = "/sys_prod/etc/graphic/invalid_config.xml";
     static constexpr char cotaConfig[] = "/sys_prod/etc/graphic/cota_config.xml";
-    static constexpr int stringLogLength = 3700;
 };
 
 void HgmXmlParserTest::SetUpTestCase() {}

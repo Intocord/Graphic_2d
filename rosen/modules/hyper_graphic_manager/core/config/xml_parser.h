@@ -27,6 +27,8 @@
 #include "hgm_log.h"
 
 namespace OHOS::Rosen {
+constexpr int LOG_LENGTH_LIMIT = 3700;
+
 class XMLParser {
 public:
     int32_t LoadConfiguration(const char* fileDir, const char* cotaFileDir);
@@ -108,10 +110,10 @@ private:
         xmlDocDumpFormatMemory(docPtr, &xmlBuffer, &bufferSize, 1);
         std::string xmlContentStr((char *)xmlBuffer);
         xmlFree(xmlBuffer);
-        int i = 0;
+        std::string::size_type i = 0;
         while (i < xmlContentStr.size()) {
-            HGM_LOGI("XMLParser LogXmlDoc %{public}s", xmlContentStr.substr(i, stringLogLength).c_str());
-            i = i + stringLogLength
+            HGM_LOGI("XMLParser LogXmlDoc %{public}s", xmlContentStr.substr(i, LOG_LENGTH_LIMIT).c_str());
+            i = i + LOG_LENGTH_LIMIT;
         }
     }
 
