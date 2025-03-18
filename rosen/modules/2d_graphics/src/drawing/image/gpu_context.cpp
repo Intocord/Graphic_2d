@@ -274,6 +274,18 @@ std::string GPUContextOptions::GetStoreCachePath() const
 {
     return filePath_;
 }
+
+#ifdef SKIA_OHOS
+void GPUContextOptions::SetIsUniRender(bool isUniRender)
+{
+    isUniRender_ = isUniRender;
+}
+
+bool GPUContextOptions::GetIsUniRender() const
+{
+    return isUniRender_;
+}
+#endif
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

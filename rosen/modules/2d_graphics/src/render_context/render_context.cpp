@@ -294,6 +294,9 @@ bool RenderContext::SetUpGpuContext(std::shared_ptr<Drawing::GPUContext> drawing
             cacheDir_ = UNIRENDER_CACHE_DIR;
         }
         Drawing::GPUContextOptions options;
+#ifdef SKIA_OHOS
+        options.SetIsUniRender(isUniRenderMode_);
+#endif
         if (glesVersion != nullptr) {
             auto size = glesVersion ? strlen(glesVersion) : 0;
             mHandler_->ConfigureContext(&options, glesVersion, size, cacheDir_, isUniRenderMode_);
