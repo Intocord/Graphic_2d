@@ -275,9 +275,10 @@ void RSParticleRenderModifier::DrawCircle(Drawing::Canvas& canvas)
 
 void RSParticleRenderModifier::DrawImages(Drawing::Canvas& canvas)
 {
-    while (imageCount_--) {
-        if (imageVector_[imageCount_] != nullptr) {
-            auto pixelmap = imageVector_[imageCount_]->GetPixelMap();
+    int imgIdx = imageCount_;
+    while (imgIdx--) {
+        if (imageVector_[imgIdx] != nullptr) {
+            auto pixelmap = imageVector_[imgIdx]->GetPixelMap();
             if (!pixelmap) {
                 ROSEN_LOGE("RSParticleRenderModifier::Draw !pixel");
                 return;
@@ -289,10 +290,10 @@ void RSParticleRenderModifier::DrawImages(Drawing::Canvas& canvas)
             }
             Drawing::Brush brush;
             brush.SetAntiAlias(true);
-            int count = count_[imageCount_];
-            Drawing::RSXform* rsxform = imageRsxform_[imageCount_].data();
-            Drawing::Rect* tex = imageTex_[imageCount_].data();
-            Drawing::ColorQuad* colors = imageColors_[imageCount_].data();
+            int count = count_[imgIdx];
+            Drawing::RSXform* rsxform = imageRsxform_[imgIdx].data();
+            Drawing::Rect* tex = imageTex_[imgIdx].data();
+            Drawing::ColorQuad* colors = imageColors_[imgIdx].data();
             canvas.AttachBrush(brush);
             while (count > MAX_ATLAS_COUNT) {
                 canvas.DrawAtlas(image.get(), rsxform, tex, colors, MAX_ATLAS_COUNT, Drawing::BlendMode::SRC_IN,
