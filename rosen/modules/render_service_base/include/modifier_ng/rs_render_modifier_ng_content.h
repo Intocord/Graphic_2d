@@ -48,51 +48,5 @@ private:
     // bool OnSharedTransition(const std::shared_ptr<RSRenderNode>& node);
 };
 
-// class RSB_EXPORT RSContentStyleRenderModifier : public RSDisplayListRenderModifier {
-class RSB_EXPORT RSContentStyleRenderModifier : public RSCustomRenderModifier<RSModifierType::CONTENT_STYLE> {
-public:
-    RSContentStyleRenderModifier() = default;
-    RSContentStyleRenderModifier(const std::shared_ptr<RSRenderProperty<Drawing::DrawCmdListPtr>>& properties) 
-    {
-        if (properties) {
-            properties_.emplace(std::make_pair(RSPropertyType::CONTENT_STYLE, properties));
-        }
-    }
-    ~RSContentStyleRenderModifier() override = default;
-
-protected:
-    void onApply(RSModifierContext& context) override;
-    
-private:
-    static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
-    const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override
-    {
-        return LegacyPropertyApplierMap_;
-    }
-};
-
-// class RSB_EXPORT RSForegroundStyleRenderModifier : public RSDisplayListRenderModifier {
-class RSB_EXPORT RSForegroundStyleRenderModifier : public RSCustomRenderModifier<RSModifierType::FOREGROUND_STYLE> {
-public:
-    RSForegroundStyleRenderModifier() = default;
-    RSForegroundStyleRenderModifier(const std::shared_ptr<RSRenderProperty<Drawing::DrawCmdListPtr>>& properties) 
-    {
-        if (properties) {
-            properties_.emplace(std::make_pair(RSPropertyType::FOREGROUND_STYLE, properties));
-        }
-    }
-    ~RSForegroundStyleRenderModifier() override = default;
-
-protected:
-    void onApply(RSModifierContext& context) override;
-    
-private:
-    static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
-    const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override
-    {
-        return LegacyPropertyApplierMap_;
-    }
-};
-
 } // namespace OHOS::Rosen::ModifierNG
 #endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_CONTENT_H

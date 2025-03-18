@@ -40,29 +40,6 @@ private:
     // void onApply(RSModifierContext& context) override;
 };
 
-// class RSB_EXPORT RSTransitionStyleRenderModifier : public RSDisplayListRenderModifier {
-class RSB_EXPORT RSTransitionStyleRenderModifier : public RSCustomRenderModifier<RSModifierType::TRANSITION> {
-public:
-    RSTransitionStyleRenderModifier() = default;
-    RSTransitionStyleRenderModifier(const std::shared_ptr<RSRenderProperty<Drawing::DrawCmdListPtr>>& properties)
-    {
-        if (properties) {
-            properties_.emplace(std::make_pair(RSPropertyType::TRANSITION, properties));
-        }
-    }
-    ~RSTransitionStyleRenderModifier() override = default;
-
-protected:
-    void onApply(RSModifierContext& context) override;
-
-private:
-    static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
-    const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override
-    {
-        return LegacyPropertyApplierMap_;
-    }
-};
-
 class RSB_EXPORT RSOutlineRenderModifier : public RSDisplayListRenderModifier {
 public:
     RSOutlineRenderModifier() = default;

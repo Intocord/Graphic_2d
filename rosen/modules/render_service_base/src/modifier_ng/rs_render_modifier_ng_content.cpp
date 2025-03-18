@@ -49,40 +49,4 @@ void RSChildrenDrawable::Purge()
     onSync();
 }
 
-const RSContentStyleRenderModifier::LegacyPropertyApplierMap
-    RSContentStyleRenderModifier::LegacyPropertyApplierMap_ = {
-
-    };
-
-void RSContentStyleRenderModifier::onApply(RSModifierContext& context)
-{
-    auto node = target_.lock();
-    if (node->GetType() == RSRenderNodeType::CANVAS_DRAWING_NODE) {
-        needClearOp_ = true;
-    }
-    stagingIsCanvasNode_ = node->IsInstanceOf<RSCanvasRenderNode>() &&
-        !node->IsInstanceOf<RSCanvasDrawingRenderNode>();
-    stagingGravity_ = context.frameGravity_;
-    stagingDrawCmd_ = Getter<Drawing::DrawCmdListPtr>(RSPropertyType::CONTENT_STYLE, nullptr);
-    needSync_ = true;
-}
-
-const RSForegroundStyleRenderModifier::LegacyPropertyApplierMap
-    RSForegroundStyleRenderModifier::LegacyPropertyApplierMap_ = {
-
-    };
-
-void RSForegroundStyleRenderModifier::onApply(RSModifierContext& context)
-{
-    auto node = target_.lock();
-    if (node->GetType() == RSRenderNodeType::CANVAS_DRAWING_NODE) {
-        needClearOp_ = true;
-    }
-    stagingIsCanvasNode_ = node->IsInstanceOf<RSCanvasRenderNode>() &&
-        !node->IsInstanceOf<RSCanvasDrawingRenderNode>();
-    stagingGravity_ = context.frameGravity_;
-    stagingDrawCmd_ = Getter<Drawing::DrawCmdListPtr>(RSPropertyType::FOREGROUND_STYLE, nullptr);
-    needSync_ = true;
-}
-
 } // namespace OHOS::Rosen::ModifierNG

@@ -319,22 +319,4 @@ void RSParticleRenderModifier::clearStagingValues(){
     stagingImageColors_.clear();
 }
 
-const RSOverlayStyleRenderModifier::LegacyPropertyApplierMap
-    RSOverlayStyleRenderModifier::LegacyPropertyApplierMap_ = {
-
-    };
-
-void RSOverlayStyleRenderModifier::onApply(RSModifierContext& context)
-{
-    auto node = target_.lock();
-    if (node->GetType() == RSRenderNodeType::CANVAS_DRAWING_NODE) {
-        needClearOp_ = true;
-    }
-    stagingIsCanvasNode_ = node->IsInstanceOf<RSCanvasRenderNode>() &&
-        !node->IsInstanceOf<RSCanvasDrawingRenderNode>();
-    stagingGravity_ = context.frameGravity_;
-    stagingDrawCmd_ = Getter<Drawing::DrawCmdListPtr>(RSPropertyType::OVERLAY_STYLE, nullptr);
-    needSync_ = true;
-}
-
 } // namespace OHOS::Rosen::ModifierNG

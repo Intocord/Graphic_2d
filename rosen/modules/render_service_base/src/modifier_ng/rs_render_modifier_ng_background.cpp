@@ -114,22 +114,4 @@ const RSDynamicLightUpRenderModifier::LegacyPropertyApplierMap
             RSRenderModifier::PropertyApplyHelper<std::optional<float>, &RSProperties::SetDynamicLightUpDegree> },
     };
 
-const RSBackgroundStyleRenderModifier::LegacyPropertyApplierMap
-    RSBackgroundStyleRenderModifier::LegacyPropertyApplierMap_ = {
-
-    };
-
-void RSBackgroundStyleRenderModifier::onApply(RSModifierContext& context)
-{
-    auto node = target_.lock();
-    if (node->GetType() == RSRenderNodeType::CANVAS_DRAWING_NODE) {
-        needClearOp_ = true;
-    }
-    stagingIsCanvasNode_ = node->IsInstanceOf<RSCanvasRenderNode>() &&
-        !node->IsInstanceOf<RSCanvasDrawingRenderNode>();
-    stagingGravity_ = context.frameGravity_;
-    stagingDrawCmd_ = Getter<Drawing::DrawCmdListPtr>(RSPropertyType::BACKGROUND_STYLE, nullptr);
-    needSync_ = true;
-}
-
 } // namespace OHOS::Rosen::ModifierNG

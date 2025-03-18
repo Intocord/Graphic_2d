@@ -226,36 +226,20 @@ RSRenderModifier* RSRenderModifier::Unmarshalling(Parcel& parcel) {
 }
 
 // ===========================================================================
-// template<RSModifierType type>
-// void RSCustomRenderModifier<type>::onApply(RSModifierContext& context)
-// {
-//     auto node = target_.lock();
-//     if (node->GetType() == RSRenderNodeType::CANVAS_DRAWING_NODE) {
-//         needClearOp_ = true;
-//     }
-//     stagingIsCanvasNode_ = node->IsInstanceOf<RSCanvasRenderNode>() &&
-//         !node->IsInstanceOf<RSCanvasDrawingRenderNode>();
-//     stagingGravity_ = context.frameGravity_;
-//     switch (Type) {
-//         case RSModifierType::TRANSITION:
-//             stagingDrawCmd_ = Getter<Drawing::DrawCmdListPtr>(RSPropertyType::TRANSITION, nullptr);
-//             break;
-//         case RSModifierType::BACKGROUND_STYLE:
-//             stagingDrawCmd_ = Getter<Drawing::DrawCmdListPtr>(RSPropertyType::BACKGROUND_STYLE, nullptr);
-//             break;
-//         case RSModifierType::CONTENT_STYLE:
-//             stagingDrawCmd_ = Getter<Drawing::DrawCmdListPtr>(RSPropertyType::CONTENT_STYLE, nullptr);
-//             break;
-//         case RSModifierType::FOREGROUND_STYLE:
-//             stagingDrawCmd_ = Getter<Drawing::DrawCmdListPtr>(RSPropertyType::FOREGROUND_STYLE, nullptr);
-//             break;
-//         case RSModifierType::OVERLAY_STYLE:
-//             stagingDrawCmd_ = Getter<Drawing::DrawCmdListPtr>(RSPropertyType::OVERLAY_STYLE, nullptr);
-//             break;
-//         default:
-//             break;
-//     }
-// }
+template<RSModifierType T>
+void RSCustomRenderModifier<T>::onApply(RSModifierContext& context)
+{
+    auto node = target_.lock();
+    if (node->GetType() == RSRenderNodeType::CANVAS_DRAWING_NODE) {
+        needClearOp_ = true;
+    }
+    stagingIsCanvasNode_ = node->IsInstanceOf<RSCanvasRenderNode>() &&
+        !node->IsInstanceOf<RSCanvasDrawingRenderNode>();
+    stagingGravity_ = context.frameGravity_;
+    ModifierNG::RSPropertyType propType = styleTypeConvertor::getInstance().getPropertyType(Type);
+    stagingDrawCmd_ = Getter<Drawing::DrawCmdListPtr>(propType, nullptr);
+    needSync_ = true;
+}
 
 template<RSModifierType T>
 void RSCustomRenderModifier<T>::onSync()

@@ -103,28 +103,5 @@ private:
 
 };
 
-// class RSB_EXPORT RSOverlayStyleRenderModifier : public RSDisplayListRenderModifier {
-class RSB_EXPORT RSOverlayStyleRenderModifier : public RSCustomRenderModifier<RSModifierType::OVERLAY_STYLE> {
-public:
-    RSOverlayStyleRenderModifier() = default;
-    RSOverlayStyleRenderModifier(const std::shared_ptr<RSRenderProperty<Drawing::DrawCmdListPtr>>& properties) 
-    {
-        if (properties) {
-            properties_.emplace(std::make_pair(RSPropertyType::OVERLAY_STYLE, properties));
-        }
-    }
-    ~RSOverlayStyleRenderModifier() override = default;
-
-protected:
-    void onApply(RSModifierContext& context) override;
-    
-private:
-    static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
-    const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override
-    {
-        return LegacyPropertyApplierMap_;
-    }
-};
-
 } // namespace OHOS::Rosen::ModifierNG
 #endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_OVERLAY_H

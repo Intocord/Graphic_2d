@@ -209,6 +209,35 @@ protected:
     // friend class RSDisplayListModifierUpdater;
 };
 
+class styleTypeConvertor {
+public:
+    static styleTypeConvertor& getInstance()
+    {
+        static styleTypeConvertor instance;
+        return instance;
+    }
+
+    ModifierNG::RSPropertyType getPropertyType(ModifierNG::RSModifierType T)
+    {
+        return map_[T];
+    }
+
+private:
+    styleTypeConvertor() = default;
+    ~styleTypeConvertor() = default;
+
+    styleTypeConvertor(const styleTypeConvertor&) = delete;
+    styleTypeConvertor& operator=(const styleTypeConvertor&) = delete;
+
+    std::unordered_map<ModifierNG::RSModifierType, ModifierNG::RSPropertyType> map_ = {
+        { ModifierNG::RSModifierType::TRANSITION, ModifierNG::RSPropertyType::TRANSITION },
+        { ModifierNG::RSModifierType::BACKGROUND_STYLE, ModifierNG::RSPropertyType::BACKGROUND_STYLE },
+        { ModifierNG::RSModifierType::CONTENT_STYLE, ModifierNG::RSPropertyType::CONTENT_STYLE },
+        { ModifierNG::RSModifierType::FOREGROUND_STYLE, ModifierNG::RSPropertyType::FOREGROUND_STYLE },
+        { ModifierNG::RSModifierType::OVERLAY_STYLE, ModifierNG::RSPropertyType::OVERLAY_STYLE },
+    }
+};
+
 // Holds DrawCmdList
 template<RSModifierType type>
 class RSB_EXPORT RSCustomRenderModifier : public RSDisplayListRenderModifier {
@@ -219,26 +248,22 @@ public:
     static inline constexpr auto Type = type;
     ModifierNG::RSModifierType GetType() const override { return Type; };
 
-    // void Apply(RSModifierContext& context);
     void Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) override;
     void Purge() override;
 
 protected:
-    virtual void onApply(RSModifierContext& context) = 0;
+    void onApply(RSModifierContext& context) override;
     void onSync() override;
 
-    bool needSync_ = true;
+    // bool needSync_ = true;
     bool needClearOp_ = false;
 
     bool isCanvasNode_ = false;
     bool stagingIsCanvasNode_ = false;
+
+    // TBD
     Gravity gravity_ = Gravity::DEFAULT;
     Gravity stagingGravity_ = Gravity::DEFAULT;
-
-    // Staging Value
-    Drawing::DrawCmdListPtr stagingDrawCmd_;
-    // Render Value
-    Drawing::DrawCmdListPtr renderDrawCmd_;
 
     friend class RSDisplayListModifierUpdater;
 private:
