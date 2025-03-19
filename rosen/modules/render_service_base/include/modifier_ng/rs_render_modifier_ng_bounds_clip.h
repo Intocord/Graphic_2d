@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024-2025 Huawei Device Co., Ltd.
+ * Copyright (c) 2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -23,26 +23,27 @@ public:
     RSBoundsClipRenderModifier() = default;
     ~RSBoundsClipRenderModifier() override = default;
 
-    //void SetClipBounds(const std::shared_ptr<RSPath>& clipToBounds);
+    // void SetClipBounds(const std::shared_ptr<RSPath>& clipToBounds);
+    // RectF GetBoundsRect(RSModifierContext& context) const;
 
     static inline constexpr auto Type = ModifierNG::RSModifierType::CLIP_TO_BOUNDS;
     ModifierNG::RSModifierType GetType() const override
     {
         return Type;
     };
+
 protected:
     // void onSync() override;
-
 
 private:
     void onApply(RSModifierContext& context) override;
 
     bool GetClipToRRect();
 
-    //std::shared_ptr<RRect> rrect = nullptr;
-    std::optional<RRect> rrect;
-    std::shared_ptr<RSPath> clipBounds = nullptr;
-    bool clipToBounds = false;
+    // std::shared_ptr<RRect> rrect = nullptr;
+    std::shared_ptr<RRect> rrect_;
+    std::shared_ptr<RSPath> clipBounds_ = nullptr;
+    bool clipToBounds_ = false;
     // std::shared_ptr<RRect> renderRrect = nullptr;
     // std::shared_ptr<RSPath> renderClipBounds = nullptr;
     // bool renderClipToBounds = false;

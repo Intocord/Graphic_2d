@@ -62,7 +62,7 @@ public:
 
     void SetScale(const Vector2f& scale);
     void SetScaleZ(float scaleZ);
-   void SetSkew(const Vector2f& skew);
+    void SetSkew(const Vector2f& skew);
     void SetPersp(const Vector4f& persp);
     Vector2f GetScale() const;
     float GetScaleZ() const;

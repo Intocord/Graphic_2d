@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024-2025 Huawei Device Co., Ltd.
+ * Copyright (c) 2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -29,22 +29,21 @@ public:
         return Type;
     };
 
-private : 
-        void onApply(RSModifierContext& context) override;
-        bool isFrameValid();
+private:
+    void onApply(RSModifierContext& context) override;
+    bool isFrameValid();
 
-        void CalculateFrameOffset(RSModifierContext& context);
+    void CalculateFrameOffset(RSModifierContext& context);
 
-        Vector4f frame = { 0.0f, 0.0f, 0.0f, 0.0f };
-        Gravity frameGravity = Gravity{};
+    Vector4f frame = { 0.0f, 0.0f, 0.0f, 0.0f };
+    Gravity frameGravity = Gravity {};
 
-            // Vector4f renderFrame;
+    // Vector4f renderFrame;
 
-            float frameOffsetX_ = 0.0f;
-        float frameOffsetY_ = 0.0f;
+    float frameOffsetX_ = 0.0f;
+    float frameOffsetY_ = 0.0f;
 
-        
-        bool isDrawn_ = false;
+    bool isDrawn_ = false;
 };
 
 } // namespace OHOS::Rosen::ModifierNG

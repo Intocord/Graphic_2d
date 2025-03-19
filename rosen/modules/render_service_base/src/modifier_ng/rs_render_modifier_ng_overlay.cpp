@@ -32,6 +32,6 @@ const RSBorderRenderModifier::LegacyPropertyApplierMap RSBorderRenderModifier::L
         RSRenderModifier::PropertyApplyHelper<Vector4f, &RSProperties::SetBorderDashGap> },
 };
 
-} // namespace OHOS::Rosen::ModifierNG
-
 void OHOS::Rosen::ModifierNG::RSBorderRenderModifier::onApply(RSModifierContext& context) {}
+
+} // namespace OHOS::Rosen::ModifierNG

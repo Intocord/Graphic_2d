@@ -1,3 +1,17 @@
+/*
+ * Copyright (c) 2025 Huawei Device Co., Ltd.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 #include "modifier_ng/rs_render_modifier_ng_bounds_clip.h"
 
 #include "gfx/performance/rs_perfmonitor_reporter.h"
@@ -23,28 +37,29 @@
 //     needSync_ = false;
 // }
 
-void OHOS::Rosen::ModifierNG::RSBoundsClipRenderModifier::onApply(RSModifierContext& context)
+namespace OHOS::Rosen::ModifierNG {
+
+void RSBoundsClipRenderModifier::onApply(RSModifierContext& context)
 {
-    rrect = (*Getter<std::shared_ptr<RRect>>(RSPropertyType::CLIP_RRECT, nullptr));
-    clipBounds = Getter<std::shared_ptr<RSPath>>(RSPropertyType::CLIP_BOUNDS, nullptr);
-    clipToBounds = Getter<bool>(RSPropertyType::CLIP_TO_BOUNDS, false);
+    rrect_ = Getter<std::shared_ptr<RRect>>(RSPropertyType::CLIP_RRECT, nullptr);
+    clipBounds_ = Getter<std::shared_ptr<RSPath>>(RSPropertyType::CLIP_BOUNDS, nullptr);
+    clipToBounds_ = Getter<bool>(RSPropertyType::CLIP_TO_BOUNDS, false);
 
     auto node = target_.lock();
     // RSProperties& properties = node.GetRenderProperties();
     RSDisplayListModifierUpdater updater(0, 0, this);
     auto& canvas = *updater.GetRecordingCanvas();
-    if (clipBounds != nullptr) {
-        canvas.ClipPath(clipBounds->GetDrawingPath(), Drawing::ClipOp::INTERSECT, true);
+    if (clipBounds_ != nullptr) {
+        canvas.ClipPath(clipBounds_->GetDrawingPath(), Drawing::ClipOp::INTERSECT, true);
 
     } else if (GetClipToRRect()) {
-        canvas.ClipRoundRect(RSPropertyDrawableUtils::RRect2DrawingRRect(rrect.value()), Drawing::ClipOp::INTERSECT, true);
+        canvas.ClipRoundRect(RSPropertyDrawableUtils::RRect2DrawingRRect(*rrect_), Drawing::ClipOp::INTERSECT, true);
 
-    } else if (context.borderRadius_.IsZero()) {
+    } else if (context.clipBounds_.borderRadius_.IsZero()) {
         canvas.ClipRoundRect(
             RSPropertyDrawableUtils::RRect2DrawingRRect(context.GetRRect()), Drawing::ClipOp::INTERSECT, true);
 
-    } else if (node->GetType() == RSRenderNodeType::SURFACE_NODE &&
-               RSSystemProperties::GetCacheEnabledForRotation() &&
+    } else if (node->GetType() == RSRenderNodeType::SURFACE_NODE && RSSystemProperties::GetCacheEnabledForRotation() &&
                node->ReinterpretCastTo<RSSurfaceRenderNode>()->IsAppWindow()) {
         Drawing::Rect rect = RSPropertyDrawableUtils::Rect2DrawingRect(context.GetBoundsRect());
         Drawing::RectI iRect(rect.GetLeft(), rect.GetTop(), rect.GetRight(), rect.GetBottom());
@@ -54,11 +69,14 @@ void OHOS::Rosen::ModifierNG::RSBoundsClipRenderModifier::onApply(RSModifierCont
         canvas.ClipRect(
             RSPropertyDrawableUtils::Rect2DrawingRect(context.GetBoundsRect()), Drawing::ClipOp::INTERSECT, false);
     }
-    context.clipBounds_ = clipBounds;
+    context.clipBounds_.clipToBounds_ = clipBounds_->GetDrawingPath();
+    context.clipBounds_.clipRRect_ = *rrect_;
     needSync_ = true;
 }
 
-bool OHOS::Rosen::ModifierNG::RSBoundsClipRenderModifier::GetClipToRRect()
+bool RSBoundsClipRenderModifier::GetClipToRRect()
 {
-    return rrect.has_value() && !rrect->rect_.IsEmpty();
+    return rrect_ && !rrect_->rect_.IsEmpty();
 }
+
+} // namespace OHOS::Rosen::ModifierNG

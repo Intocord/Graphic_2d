@@ -27,33 +27,27 @@
 namespace OHOS::Rosen {
 class RSProperties;
 namespace ModifierNG {
-    struct RSModifierContext {
-        Drawing::Rect frame_;
-        Drawing::Rect bounds_;
-        Drawing::Rect clipToFrame_;
-        std::shared_ptr<RSPath> clipBounds_;
-        Gravity frameGravity_;
-        Vector4f borderRadius_; //cornerRadius
-
-        RRect GetRRect() const
-        {
-            return RRect(GetBoundsRect(), borderRadius_);
-        }
-        RectF GetBoundsRect() const
-        {
-            auto rect = RectF();
-            if ((frame_.GetWidth() <= 0) && (frame_.GetHeight() <= 0)) {
-                if (!std::isinf(frame_.GetWidth()) && !std::isinf(frame_.GetHeight())) {
-                    rect = { 0, 0, frame_.GetWidth(), frame_.GetHeight() };
-                }
-            } else {
-                if (!std::isinf(bounds_.GetWidth()) && !std::isinf(bounds_.GetHeight())) {
-                    rect = { 0, 0, bounds_.GetWidth(), bounds_.GetHeight() };
-                }
-            }
-            return rect;
-        }
-    };
+struct RSClipBoundsParams {
+    Vector4f borderRadius_; // cornerRadius
+    Drawing::Path clipToBounds_;
+    std::optional<RRect> clipRRect_;
+};
+struct RSModifierContext {
+    Drawing::Rect frame_;
+    Drawing::Rect bounds_;
+    Gravity frameGravity_;
+    RSClipBoundsParams clipBounds_;
+    RRect GetRRect() const
+    {
+        return RRect(GetBoundsRect(), clipBounds_.borderRadius_);
+    }
+    RectF GetBoundsRect() const
+    {
+        return (frame_.GetWidth() <= 0 && frame_.GetHeight() <= 0)
+                   ? RectF { 0, 0, frame_.GetWidth(), frame_.GetHeight() }
+                   : RectF { 0, 0, bounds_.GetWidth(), bounds_.GetHeight() };
+    }
+};
 
 class RSB_EXPORT RSDrawable {
 public:
@@ -231,7 +225,7 @@ protected:
     RSDisplayListRenderModifier() = default;
     ~RSDisplayListRenderModifier() override = default;
 
-   void onSync() override;
+    void onSync() override;
 
     // Staging Value
     Drawing::DrawCmdListPtr stagingDrawCmd_;
@@ -257,7 +251,7 @@ public:
     };
 
 private:
-    //void onApply(RSModifierContext& context) override;
+    // void onApply(RSModifierContext& context) override;
 };
 
 } // namespace ModifierNG
