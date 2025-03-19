@@ -2827,6 +2827,12 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TextStyleGetTest001, TestSize.Lev
     OH_Drawing_SetTextStyleHalfLeading(txtStyle, 20);
     EXPECT_EQ(OH_Drawing_TextStyleGetHalfLeading(txtStyle), true);
 
+    OH_Drawing_SetTextStyleFontSize(txtStyle, -20); // This value does not actually take effect.
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontSize(txtStyle), -20);
+    OH_Drawing_SetTextStyleFontSize(txtStyle, 10.5632);
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontSize(txtStyle), 10.5632);
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontSize(nullptr), 0.0);
+
     OH_Drawing_SetTextStyleFontWeight(txtStyle, FONT_WEIGHT_200);
     EXPECT_EQ(OH_Drawing_TextStyleGetFontWeight(txtStyle), 1);
     EXPECT_EQ(OH_Drawing_TextStyleGetFontWeight(nullptr), FONT_WEIGHT_400);
@@ -2867,13 +2873,22 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TextStyleGetTest001, TestSize.Lev
 HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TextStyleGetTest002, TestSize.Level1)
 {
     OH_Drawing_TextStyle* txtStyle = OH_Drawing_CreateTextStyle();
-    
     OH_Drawing_SetTextStyleLetterSpacing(txtStyle, -20);
     EXPECT_EQ(OH_Drawing_TextStyleGetLetterSpacing(txtStyle), -20);
+    OH_Drawing_SetTextStyleLetterSpacing(txtStyle, 0.56);
+    EXPECT_EQ(OH_Drawing_TextStyleGetLetterSpacing(txtStyle), 0.56);
     EXPECT_EQ(OH_Drawing_TextStyleGetLetterSpacing(nullptr), 0.0);
+
+    OH_Drawing_SetTextStyleFontHeight(txtStyle, -0.50);
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontHeight(txtStyle), -0.50);
+    OH_Drawing_SetTextStyleFontHeight(txtStyle, 0.5632);
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontHeight(txtStyle), 0.5632);
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontHeight(nullptr), 0.0);
 
     OH_Drawing_SetTextStyleWordSpacing(txtStyle, -30);
     EXPECT_EQ(OH_Drawing_TextStyleGetWordSpacing(txtStyle), -30);
+    OH_Drawing_SetTextStyleWordSpacing(txtStyle, -2.50);
+    EXPECT_EQ(OH_Drawing_TextStyleGetWordSpacing(txtStyle), -2.50);
     EXPECT_EQ(OH_Drawing_TextStyleGetWordSpacing(nullptr), 0.0);
 
     OH_Drawing_SetTextStyleLocale(txtStyle, "zh-Hans");
@@ -2887,14 +2902,104 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TextStyleGetTest002, TestSize.Lev
     OH_Drawing_TextStyleGetBackgroundBrush(txtStyle, brush1);
     EXPECT_EQ(OH_Drawing_BrushGetAlpha(brush), OH_Drawing_BrushGetAlpha(brush1));
     EXPECT_NE(brush, brush1);
+
+    EXPECT_EQ(OH_Drawing_TextStyleIsPlaceholder(txtStyle), false);
+    EXPECT_EQ(OH_Drawing_TextStyleIsPlaceholder(txtStyle), false);
+    EXPECT_EQ(OH_Drawing_TextStyleIsPlaceholder(nullptr), false);
+    OH_Drawing_TextStyleSetPlaceholder(txtStyle);
+    EXPECT_EQ(OH_Drawing_TextStyleIsPlaceholder(txtStyle), true);
+    OH_Drawing_TextStyleSetPlaceholder(txtStyle);
+    EXPECT_EQ(OH_Drawing_TextStyleIsPlaceholder(txtStyle), true);
 }
 
 /*
  * @tc.name: OH_Drawing_TextStyleGetTest003
- * @tc.desc: test for OH_Drawing_TextStyleIsAttributeMatched
+ * @tc.desc: test for OH_Drawing_SetTextStyleFontStyleStruct
  * @tc.type: FUNC
  */
 HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TextStyleGetTest003, TestSize.Level1)
+{
+    OH_Drawing_TextStyle* txtStyle = OH_Drawing_CreateTextStyle();
+
+    OH_Drawing_FontStyleStruct fontStyle;
+    OH_Drawing_SetTextStyleFontStyleStruct(txtStyle, fontStyle);
+    OH_Drawing_FontStyleStruct fontStyle1 = OH_Drawing_TextStyleGetFontStyleStruct(txtStyle);
+    EXPECT_EQ(fontStyle1.slant, FONT_STYLE_NORMAL);
+    EXPECT_EQ(fontStyle1.slant, 0);
+    EXPECT_EQ(fontStyle1.width, FONT_WIDTH_ULTRA_CONDENSED);
+    EXPECT_EQ(fontStyle1.width, 1);
+    EXPECT_EQ(fontStyle1.weight, FONT_WEIGHT_400);
+    EXPECT_EQ(fontStyle1.weight, 3);
+
+    fontStyle.slant = FONT_STYLE_OBLIQUE;
+    fontStyle.weight = FONT_WEIGHT_600;
+    fontStyle.width = FONT_WIDTH_EXTRA_EXPANDED;
+    OH_Drawing_SetTextStyleFontStyleStruct(txtStyle, fontStyle);
+    fontStyle1 = OH_Drawing_TextStyleGetFontStyleStruct(txtStyle);
+    EXPECT_EQ(fontStyle1.slant, fontStyle.slant);
+    EXPECT_EQ(fontStyle1.weight, fontStyle.weight);
+    EXPECT_EQ(fontStyle1.width, fontStyle.width);
+    EXPECT_EQ(fontStyle1.slant, FONT_STYLE_OBLIQUE);
+    EXPECT_EQ(fontStyle1.slant, 1);
+    EXPECT_EQ(fontStyle1.width, FONT_WIDTH_EXTRA_EXPANDED);
+    EXPECT_EQ(fontStyle1.weight, FONT_WEIGHT_600);
+
+    fontStyle.slant = (OH_Drawing_FontStyle)-1;
+    fontStyle.weight = (OH_Drawing_FontWeight)-1;
+    fontStyle.width = (OH_Drawing_FontWidth)-1;
+    OH_Drawing_SetTextStyleFontStyleStruct(txtStyle, fontStyle);
+    fontStyle1 = OH_Drawing_TextStyleGetFontStyleStruct(txtStyle);
+    EXPECT_EQ(fontStyle1.slant, FONT_STYLE_NORMAL);
+    EXPECT_EQ(fontStyle1.width, FONT_WIDTH_ULTRA_CONDENSED);
+    EXPECT_EQ(fontStyle1.weight, FONT_WEIGHT_400);
+
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontStyleStruct(nullptr).slant, FONT_STYLE_NORMAL);
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontStyleStruct(nullptr).width, FONT_WIDTH_ULTRA_CONDENSED);
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontStyleStruct(nullptr).weight, FONT_WEIGHT_400);
+}
+
+/*
+ * @tc.name: OH_Drawing_TextStyleGetTest004
+ * @tc.desc: test for TextStyle fontFeature
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TextStyleGetTest004, TestSize.Level1)
+{
+    OH_Drawing_TextStyle* txtStyle = OH_Drawing_CreateTextStyle();
+    OH_Drawing_TextStyleAddFontFeature(txtStyle, "frac", 1);
+    OH_Drawing_TextStyleAddFontFeature(txtStyle, "numr", 1);
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontFeatureSize(txtStyle), 2);
+    OH_Drawing_TextStyleClearFontFeature(txtStyle);
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontFeatureSize(txtStyle), 0);
+
+    OH_Drawing_TextStyleAddFontFeature(txtStyle, "frac", 1);
+    OH_Drawing_TextStyleAddFontFeature(txtStyle, "frac", 0);
+    OH_Drawing_TextStyleAddFontFeature(txtStyle, "numr", 1);
+    OH_Drawing_TextStyleAddFontFeature(txtStyle, "liga", 1);
+    OH_Drawing_TextStyleAddFontFeature(txtStyle, "liga", 1);
+    OH_Drawing_TextStyleAddFontFeature(txtStyle, "", 1);
+    OH_Drawing_TextStyleAddFontFeature(txtStyle, "testtesttesttesttest", 10);
+    size_t mySize = OH_Drawing_TextStyleGetFontFeatureSize(txtStyle);
+    EXPECT_EQ(mySize, 7);
+
+    OH_Drawing_FontFeature* myFontFeatures = OH_Drawing_TextStyleGetFontFeatures(txtStyle);
+    EXPECT_EQ(myFontFeatures[0].tag, "frac");
+    EXPECT_EQ(myFontFeatures[0].value, 1);
+    EXPECT_EQ(myFontFeatures[5].tag, "");
+    EXPECT_EQ(myFontFeatures[5].value, 1);
+    EXPECT_EQ(myFontFeatures[3].tag, myFontFeatures[4].tag);
+    EXPECT_EQ(myFontFeatures[3].value, myFontFeatures[4].value);
+    EXPECT_EQ(myFontFeatures[mySize - 1].tag, "testtesttesttesttest");
+    EXPECT_EQ(myFontFeatures[mySize - 1].value, 10);
+    OH_Drawing_TextStyleDestroyFontFeatures(myFontFeatures, mySize);
+}
+
+/*
+ * @tc.name: OH_Drawing_TextStyleGetTest005
+ * @tc.desc: test for OH_Drawing_TextStyleIsAttributeMatched
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TextStyleGetTest005, TestSize.Level1)
 {
     OH_Drawing_TextStyle* txtStyle = OH_Drawing_CreateTextStyle();
     OH_Drawing_SetTextStyleDecorationStyle(txtStyle, TEXT_DECORATION_STYLE_WAVY);
