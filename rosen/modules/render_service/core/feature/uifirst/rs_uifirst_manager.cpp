@@ -1194,10 +1194,16 @@ void RSUifirstManager::PrepareCurrentFrameEvent()
 void RSUifirstManager::OnProcessAnimateScene(SystemAnimatedScenes systemAnimatedScene)
 {
     RS_TRACE_NAME_FMT("RSUifirstManager::OnProcessAnimateScene systemAnimatedScene:%d", systemAnimatedScene);
-    if ((systemAnimatedScene == SystemAnimatedScenes::ENTER_RECENTS) && !isRecentTaskScene_.load()) {
+    if ((systemAnimatedScene == SystemAnimatedScenes::ENTER_RECENTS ||
+        systemAnimatedScene == SystemAnimatedScenes::ENTER_MISSION_CENTER) && !isRecentTaskScene_.load()) {
         isRecentTaskScene_ = true;
-    } else if ((systemAnimatedScene == SystemAnimatedScenes::EXIT_RECENTS) && isRecentTaskScene_.load()) {
+    } else if ((systemAnimatedScene == SystemAnimatedScenes::EXIT_RECENTS ||
+        systemAnimatedScene == SystemAnimatedScenes::EXIT_MISSION_CENTER) && isRecentTaskScene_.load()) {
         isRecentTaskScene_ = false;
+    } else if ((systemAnimatedScene == SystemAnimatedScenes::ENTER_SPLIT_SCREEN) && !isSplitScreenScene_.load()) {
+        isSplitScreenScene_ = true;
+    } else if ((systemAnimatedScene == SystemAnimatedScenes::EXIT_SPLIT_SCREEN) && isSplitScreenScene_.load()) {
+        isSplitScreenScene_ = false;
     }
 }
 
@@ -1381,6 +1387,12 @@ bool RSUifirstManager::IsNonFocusWindowCache(RSSurfaceRenderNode& node, bool ani
         !animation || modalAnimation)) {
         RS_TRACE_NAME_FMT("IsNonFocusWindowCache: surfaceName[%s] focus:%d optFocus:%d animation:%d switch:%d",
             surfaceName.c_str(), focus, optFocus, animation, node.GetUIFirstSwitch());
+        return false;
+    }
+    // disable uifirst when leash window has no app window at rencent task scene or splitscreen scene
+    if (node.IsLeashWindow() && node.IsScale() && !LeashWindowContainMainWindow(node) &&
+        (RSUifirstManager::Instance().IsRecentTaskScene() || RSUifirstManager::Instance().IsSplitScreenScene())) {
+        RS_TRACE_NAME("leash window has no app window, disable uifirst");
         return false;
     }
     return RSUifirstManager::Instance().QuerySubAssignable(node, isDisplayRotation);
