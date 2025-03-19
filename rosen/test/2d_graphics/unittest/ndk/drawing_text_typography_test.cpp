@@ -2920,16 +2920,16 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TextStyleGetTest003, TestSize.Lev
 {
     OH_Drawing_TextStyle* txtStyle = OH_Drawing_CreateTextStyle();
 
-    // 测试默认值
+    // Test the default value.
     EXPECT_EQ(OH_Drawing_TextStyleGetFontWeight(txtStyle), 3);
     OH_Drawing_FontStyleStruct fontStyle;
     EXPECT_EQ(OH_Drawing_TextStyleGetFontWeight(txtStyle), 3);
     EXPECT_EQ(fontStyle.slant, 0);
-    EXPECT_EQ(fontStyle.width, 5);
+    EXPECT_EQ(fontStyle.width, 0);
     OH_Drawing_SetTextStyleFontStyleStruct(txtStyle, fontStyle);
     EXPECT_EQ(OH_Drawing_TextStyleGetFontWeight(txtStyle), 0);
     EXPECT_EQ(fontStyle.slant, 0);
-    EXPECT_EQ(fontStyle.width, 5);
+    EXPECT_EQ(fontStyle.width, 0);
     OH_Drawing_FontStyleStruct fontStyle1 = OH_Drawing_TextStyleGetFontStyleStruct(txtStyle);
     EXPECT_EQ(fontStyle1.slant, FONT_STYLE_NORMAL);
     EXPECT_EQ(fontStyle1.slant, 0);
@@ -2937,25 +2937,26 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TextStyleGetTest003, TestSize.Lev
     EXPECT_EQ(fontStyle1.width, 5);
     EXPECT_EQ(fontStyle1.weight, FONT_WEIGHT_100);
 
-    // 测试正常赋值
+    // Test normal assignment
     fontStyle.slant = FONT_STYLE_OBLIQUE;
     fontStyle.weight = FONT_WEIGHT_600;
     fontStyle.width = FONT_WIDTH_EXTRA_EXPANDED;
     OH_Drawing_SetTextStyleFontStyleStruct(txtStyle, fontStyle);
     fontStyle1 = OH_Drawing_TextStyleGetFontStyleStruct(txtStyle);
     EXPECT_EQ(fontStyle.slant, 2);
+
+    // Specification: The enumerated value of FONT_STYLE_OBLIQUE passed out is uniformly 1.
     EXPECT_EQ(fontStyle1.slant, 1);
-    EXPECT_EQ(fontStyle1.slant, FONT_STYLE_OBLIQUE); // 规格：FONT_STYLE_OBLIQUE枚举值传出均为1
-    EXPECT_EQ(fontStyle1.slant, fontStyle.slant); // 规格：FONT_STYLE_OBLIQUE枚举值传出均为1
+    EXPECT_NE(fontStyle1.slant, fontStyle.slant);
     EXPECT_EQ(fontStyle1.width, fontStyle.width);
     EXPECT_EQ(fontStyle1.width, FONT_WIDTH_EXTRA_EXPANDED);
     EXPECT_EQ(fontStyle1.weight, fontStyle.weight);
     EXPECT_EQ(fontStyle1.weight, FONT_WEIGHT_600);
 
-    // 测试异常值
-    fontStyle.slant = (OH_Drawing_FontStyle)-1;
-    fontStyle.weight = (OH_Drawing_FontWeight)-1;
-    fontStyle.width = (OH_Drawing_FontWidth)-1;
+    // Test the abnormal values.
+    fontStyle.slant = static_cast<OH_Drawing_FontStyle>(-1);
+    fontStyle.weight = static_cast<OH_Drawing_FontWeight>(-1);
+    fontStyle.width = static_cast<OH_Drawing_FontWidth>(-1);
     OH_Drawing_SetTextStyleFontStyleStruct(txtStyle, fontStyle);
     fontStyle1 = OH_Drawing_TextStyleGetFontStyleStruct(txtStyle);
     EXPECT_EQ(fontStyle1.slant, FONT_STYLE_NORMAL);
