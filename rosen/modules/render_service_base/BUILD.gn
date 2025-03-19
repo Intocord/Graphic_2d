@@ -138,7 +138,6 @@ ohos_source_set("render_service_base_src") {
     "src/modifier_ng/rs_render_modifier_ng_transition.cpp",
     "src/modifier_ng/rs_render_modifier_ng.cpp",
     "src/modifier_ng/rs_render_modifier_utils.cpp",
-    
 
     #command
     "src/command/rs_animation_command.cpp",

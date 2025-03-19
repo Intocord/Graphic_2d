@@ -13,84 +13,83 @@
  * limitations under the License.
  */
 
- #include "modifier_ng/background/rs_useeffect_render_modifier.h"
+#include "modifier_ng/background/rs_useeffect_render_modifier.h"
 
- #include "common/rs_optional_trace.h"
- #include "drawable/rs_property_drawable_utils.h"
- #include "drawable/rs_render_node_drawable_adapter.h"
- #include "pipeline/rs_effect_render_node.h"
- #include "pipeline/rs_paint_filter_canvas.h"
- #include "platform/common/rs_log.h"
- 
- namespace OHOS::Rosen::ModifierNG {
- 
- void RSUseEffectRenderModifier::onApply(RSModifierContext& context)
- {
-     if (!Getter<bool>(RSPropertyType::USE_EFFECT, false)) {
-         return;
-     }
- 
-     stagingUseEffectType_ = static_cast<UseEffectType>(
-         Getter<int>(RSPropertyType::USE_EFFECT_TYPE, static_cast<int>(UseEffectType::DEFAULT)));
- 
-     // Find effect render node
-     auto node = target_.lock();
-     if (!node) {
-         return;
-     }
-     auto parentNode = node->GetParent().lock();
-     while (parentNode && !parentNode->IsInstanceOf<RSEffectRenderNode>()) {
-         parentNode = parentNode->GetParent().lock();
-     }
-     if (parentNode) {
-         effectRenderNodeDrawableWeakRef_ = parentNode->GetRenderDrawable();
-     } else {
-         ROSEN_LOGD("RSUseEffectDrawable::OnGenerate: find EffectRenderNode failed.");
-     }
-     needSync_ = true;
- }
- 
- void RSUseEffectRenderModifier::onSync()
- {
-     if (!needSync_) {
-         return;
-     }
- 
-     renderUseEffectType_ = stagingUseEffectType_;
-     needSync_ = false;
- }
- 
- void RSUseEffectRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)
- {
-     if (!RSSystemProperties::GetEffectMergeEnabled()) {
-         return;
-     }
- 
-     if (renderUseEffectType_ == UseEffectType::BEHIND_WINDOW && canvas.GetIsWindowFreezeCapture()) {
-         RS_OPTIONAL_TRACE_NAME_FMT("RSUseEffectDrawable::CreateDrawFunc drawBehindWindow in surface capturing");
-         RS_LOGD("RSUseEffectDrawable::CreateDrawFunc drawBehindWindow in surface capturing");
-         canvas.Clear(Drawing::Color::COLOR_TRANSPARENT);
-         return;
-     }
-     const auto& effectData = canvas.GetEffectData();
-     if (renderUseEffectType_ != UseEffectType::BEHIND_WINDOW &&
-         (effectData == nullptr || effectData->cachedImage_ == nullptr)) {
-         ROSEN_LOGD("RSPropertyDrawableUtils::DrawUseEffect effectData null, try to generate.");
-         auto drawable = effectRenderNodeDrawableWeakRef_.lock();
-         if (!drawable) {
-             return;
-         }
-         RS_TRACE_NAME_FMT("RSPropertyDrawableUtils::DrawUseEffect Fallback");
-         RSAutoCanvasRestore arc(&canvas, RSPaintFilterCanvas::SaveType::kEnv);
-         bool disableFilterCache = canvas.GetDisableFilterCache();
-         canvas.SetDisableFilterCache(true);
-         int8_t index = drawable->drawCmdIndex_.backgroundFilterIndex_;
-         drawable->DrawImpl(static_cast<Drawing::Canvas&>(canvas), rect, index);
-         canvas.SetDisableFilterCache(disableFilterCache);
-         RSPropertyDrawableUtils::DrawUseEffect(&canvas, renderUseEffectType_);
-         return;
-     }
-     RSPropertyDrawableUtils::DrawUseEffect(&canvas, renderUseEffectType_);
- }
- } // namespace OHOS::Rosen::ModifierNG
- 
+#include "common/rs_optional_trace.h"
+#include "drawable/rs_property_drawable_utils.h"
+#include "drawable/rs_render_node_drawable_adapter.h"
+#include "pipeline/rs_effect_render_node.h"
+#include "pipeline/rs_paint_filter_canvas.h"
+#include "platform/common/rs_log.h"
+
+namespace OHOS::Rosen::ModifierNG {
+
+void RSUseEffectRenderModifier::onApply(RSModifierContext& context)
+{
+    if (!Getter<bool>(RSPropertyType::USE_EFFECT, false)) {
+        return;
+    }
+
+    stagingUseEffectType_ = static_cast<UseEffectType>(
+        Getter<int>(RSPropertyType::USE_EFFECT_TYPE, static_cast<int>(UseEffectType::DEFAULT)));
+
+    // Find effect render node
+    auto node = target_.lock();
+    if (!node) {
+        return;
+    }
+    auto parentNode = node->GetParent().lock();
+    while (parentNode && !parentNode->IsInstanceOf<RSEffectRenderNode>()) {
+        parentNode = parentNode->GetParent().lock();
+    }
+    if (parentNode) {
+        effectRenderNodeDrawableWeakRef_ = parentNode->GetRenderDrawable();
+    } else {
+        ROSEN_LOGD("RSUseEffectDrawable::OnGenerate: find EffectRenderNode failed.");
+    }
+    needSync_ = true;
+}
+
+void RSUseEffectRenderModifier::onSync()
+{
+    if (!needSync_) {
+        return;
+    }
+
+    renderUseEffectType_ = stagingUseEffectType_;
+    needSync_ = false;
+}
+
+void RSUseEffectRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)
+{
+    if (!RSSystemProperties::GetEffectMergeEnabled()) {
+        return;
+    }
+
+    if (renderUseEffectType_ == UseEffectType::BEHIND_WINDOW && canvas.GetIsWindowFreezeCapture()) {
+        RS_OPTIONAL_TRACE_NAME_FMT("RSUseEffectDrawable::CreateDrawFunc drawBehindWindow in surface capturing");
+        RS_LOGD("RSUseEffectDrawable::CreateDrawFunc drawBehindWindow in surface capturing");
+        canvas.Clear(Drawing::Color::COLOR_TRANSPARENT);
+        return;
+    }
+    const auto& effectData = canvas.GetEffectData();
+    if (renderUseEffectType_ != UseEffectType::BEHIND_WINDOW &&
+        (effectData == nullptr || effectData->cachedImage_ == nullptr)) {
+        ROSEN_LOGD("RSPropertyDrawableUtils::DrawUseEffect effectData null, try to generate.");
+        auto drawable = effectRenderNodeDrawableWeakRef_.lock();
+        if (!drawable) {
+            return;
+        }
+        RS_TRACE_NAME_FMT("RSPropertyDrawableUtils::DrawUseEffect Fallback");
+        RSAutoCanvasRestore arc(&canvas, RSPaintFilterCanvas::SaveType::kEnv);
+        bool disableFilterCache = canvas.GetDisableFilterCache();
+        canvas.SetDisableFilterCache(true);
+        int8_t index = drawable->drawCmdIndex_.backgroundFilterIndex_;
+        drawable->DrawImpl(static_cast<Drawing::Canvas&>(canvas), rect, index);
+        canvas.SetDisableFilterCache(disableFilterCache);
+        RSPropertyDrawableUtils::DrawUseEffect(&canvas, renderUseEffectType_);
+        return;
+    }
+    RSPropertyDrawableUtils::DrawUseEffect(&canvas, renderUseEffectType_);
+}
+} // namespace OHOS::Rosen::ModifierNG

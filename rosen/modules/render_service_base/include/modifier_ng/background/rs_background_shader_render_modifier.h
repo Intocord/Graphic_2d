@@ -13,27 +13,26 @@
  * limitations under the License.
  */
 
- #ifndef RENDER_SERVICE_BASE_MODIFIER_NG_RS_BACKGROUND_SHADER_RENDER_MODIFIER_H
- #define RENDER_SERVICE_BASE_MODIFIER_NG_RS_BACKGROUND_SHADER_RENDER_MODIFIER_H
- 
- #include "modifier_ng/rs_render_modifier_ng.h"
- 
- namespace OHOS::Rosen::ModifierNG {
- 
- class RSB_EXPORT RSBackgroundShaderRenderModifier : public RSDisplayListRenderModifier {
- public:
-     RSBackgroundShaderRenderModifier() = default;
-     ~RSBackgroundShaderRenderModifier() override = default;
- 
-     static inline constexpr auto Type = ModifierNG::RSModifierType::BACKGROUND_SHADER;
-     ModifierNG::RSModifierType GetType() const override
-     {
-         return Type;
-     };
- 
- private:
-     void onApply(RSModifierContext& context) override;
- };
- } // namespace OHOS::Rosen::ModifierNG
- #endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_BACKGROUND_SHADER_RENDER_MODIFIER_H
- 
+#ifndef RENDER_SERVICE_BASE_MODIFIER_NG_RS_BACKGROUND_SHADER_RENDER_MODIFIER_H
+#define RENDER_SERVICE_BASE_MODIFIER_NG_RS_BACKGROUND_SHADER_RENDER_MODIFIER_H
+
+#include "modifier_ng/rs_render_modifier_ng.h"
+
+namespace OHOS::Rosen::ModifierNG {
+
+class RSB_EXPORT RSBackgroundShaderRenderModifier : public RSDisplayListRenderModifier {
+public:
+    RSBackgroundShaderRenderModifier() = default;
+    ~RSBackgroundShaderRenderModifier() override = default;
+
+    static inline constexpr auto Type = ModifierNG::RSModifierType::BACKGROUND_SHADER;
+    ModifierNG::RSModifierType GetType() const override
+    {
+        return Type;
+    }
+
+private:
+    void onApply(RSModifierContext& context) override;
+};
+} // namespace OHOS::Rosen::ModifierNG
+#endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_BACKGROUND_SHADER_RENDER_MODIFIER_H
