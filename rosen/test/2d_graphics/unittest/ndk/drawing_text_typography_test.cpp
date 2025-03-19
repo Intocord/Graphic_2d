@@ -2819,7 +2819,7 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TextStyleGetTest001, TestSize.Lev
     EXPECT_EQ(OH_Drawing_TextStyleGetDecorationStyle(txtStyle), 4);
     EXPECT_EQ(OH_Drawing_TextStyleGetDecorationStyle(nullptr), TEXT_DECORATION_STYLE_SOLID);
 
-    OH_Drawing_SetTextStyleHalfLeading(txtStyle, false); 
+    OH_Drawing_SetTextStyleHalfLeading(txtStyle, false);
     EXPECT_EQ(OH_Drawing_TextStyleGetHalfLeading(txtStyle), false);
     EXPECT_EQ(OH_Drawing_TextStyleGetHalfLeading(nullptr), TEXT_DECORATION_STYLE_SOLID);
     OH_Drawing_SetTextStyleHalfLeading(txtStyle, -2);
@@ -2885,7 +2885,7 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TextStyleGetTest002, TestSize.Lev
     OH_Drawing_SetTextStyleBackgroundBrush(txtStyle, brush);
     OH_Drawing_Brush* brush1 = OH_Drawing_BrushCreate();
     OH_Drawing_TextStyleGetBackgroundBrush(txtStyle, brush1);
-    EXPECT_EQ(OH_Drawing_BrushGetAlpha(brush1), OH_Drawing_BrushGetAlpha(brush1));
+    EXPECT_EQ(OH_Drawing_BrushGetAlpha(brush), OH_Drawing_BrushGetAlpha(brush1));
     EXPECT_NE(brush, brush1);
 }
 
