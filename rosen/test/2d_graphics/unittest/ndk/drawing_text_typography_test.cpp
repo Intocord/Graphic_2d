@@ -2920,16 +2920,24 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TextStyleGetTest003, TestSize.Lev
 {
     OH_Drawing_TextStyle* txtStyle = OH_Drawing_CreateTextStyle();
 
+    // 测试默认值
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontWeight(txtStyle), 3);
     OH_Drawing_FontStyleStruct fontStyle;
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontWeight(txtStyle), 3);
+    EXPECT_EQ(fontStyle.slant, 0);
+    EXPECT_EQ(fontStyle.width, 5);
     OH_Drawing_SetTextStyleFontStyleStruct(txtStyle, fontStyle);
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontWeight(txtStyle), 0);
+    EXPECT_EQ(fontStyle.slant, 0);
+    EXPECT_EQ(fontStyle.width, 5);
     OH_Drawing_FontStyleStruct fontStyle1 = OH_Drawing_TextStyleGetFontStyleStruct(txtStyle);
     EXPECT_EQ(fontStyle1.slant, FONT_STYLE_NORMAL);
     EXPECT_EQ(fontStyle1.slant, 0);
     EXPECT_EQ(fontStyle1.width, FONT_WIDTH_NORMAL);
     EXPECT_EQ(fontStyle1.width, 5);
-    EXPECT_EQ(fontStyle1.weight, FONT_WEIGHT_100); // 怎么行为不一致
-    EXPECT_EQ(fontStyle1.weight, 0);
+    EXPECT_EQ(fontStyle1.weight, FONT_WEIGHT_100);
 
+    // 测试正常赋值
     fontStyle.slant = FONT_STYLE_OBLIQUE;
     fontStyle.weight = FONT_WEIGHT_600;
     fontStyle.width = FONT_WIDTH_EXTRA_EXPANDED;
@@ -2939,13 +2947,12 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TextStyleGetTest003, TestSize.Lev
     EXPECT_EQ(fontStyle1.slant, 1);
     EXPECT_EQ(fontStyle1.slant, FONT_STYLE_OBLIQUE); // 规格：FONT_STYLE_OBLIQUE枚举值传出均为1
     EXPECT_EQ(fontStyle1.slant, fontStyle.slant); // 规格：FONT_STYLE_OBLIQUE枚举值传出均为1
-
     EXPECT_EQ(fontStyle1.width, fontStyle.width);
     EXPECT_EQ(fontStyle1.width, FONT_WIDTH_EXTRA_EXPANDED);
-
     EXPECT_EQ(fontStyle1.weight, fontStyle.weight);
     EXPECT_EQ(fontStyle1.weight, FONT_WEIGHT_600);
 
+    // 测试异常值
     fontStyle.slant = (OH_Drawing_FontStyle)-1;
     fontStyle.weight = (OH_Drawing_FontWeight)-1;
     fontStyle.width = (OH_Drawing_FontWidth)-1;
@@ -2954,7 +2961,6 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TextStyleGetTest003, TestSize.Lev
     EXPECT_EQ(fontStyle1.slant, FONT_STYLE_NORMAL);
     EXPECT_EQ(fontStyle1.width, FONT_WIDTH_NORMAL);
     EXPECT_EQ(fontStyle1.weight, FONT_WEIGHT_400);
-
     EXPECT_EQ(OH_Drawing_TextStyleGetFontStyleStruct(nullptr).slant, FONT_STYLE_NORMAL);
     EXPECT_EQ(OH_Drawing_TextStyleGetFontStyleStruct(nullptr).width, FONT_WIDTH_NORMAL);
     EXPECT_EQ(OH_Drawing_TextStyleGetFontStyleStruct(nullptr).weight, FONT_WEIGHT_400);
