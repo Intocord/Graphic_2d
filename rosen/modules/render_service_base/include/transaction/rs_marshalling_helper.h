@@ -27,6 +27,7 @@
 
 #include "image/image.h"
 #include "text/hm_symbol.h"
+#include "platform/common/rs_log.h"
 
 
 namespace OHOS {
@@ -111,6 +112,7 @@ public:
     static bool Marshalling(Parcel& parcel, const std::string& val)
     {
         if (!parcel.WriteString(val)) {
+            RS_LOGE("Marshalling Write string failed");
             return false;
         }
         return true;
@@ -118,6 +120,7 @@ public:
     static bool Unmarshalling(Parcel& parcel, std::string& val)
     {
         if (!parcel.ReadString(val)) {
+            RS_LOGE("Marshalling Read string failed");
             return false;
         }
         return true;
@@ -315,6 +318,7 @@ public:
     static bool Marshalling(Parcel& parcel, const std::map<T, P>& val)
     {
         if (!parcel.WriteUint32(val.size())) {
+            RS_LOGE("Marshalling Write val.size failed");
             return false;
         }
         for (const auto& [key, value] : val) {
@@ -354,6 +358,9 @@ public:
         for (const auto& item : val) {
             success = success && Marshalling(parcel, item);
         }
+        if (!success) {
+            RS_LOGE("Marshalling Write vector<T> failed");
+        }
         return success;
     }
     template<typename T>
@@ -381,11 +388,13 @@ public:
     {
         if (!val.has_value()) {
             if (!parcel.WriteBool(false)) {
+                RS_LOGE("Marshalling Write false in optional<T> failed");
                 return false;
             }
             return true;
         }
         if (!parcel.WriteBool(true)) {
+            RS_LOGE("Marshalling Write true in optional<T> failed");
             return false;
         }
         return Marshalling(parcel, val.value());
@@ -394,6 +403,7 @@ public:
     static bool Unmarshalling(Parcel& parcel, std::optional<T>& val)
     {
         if (!parcel.ReadBool()) {
+            RS_LOGE("Unmarshalling Read optional<T> failed");
             val.reset();
             return true;
         }
