@@ -30,7 +30,7 @@ public:
     RSDisplayListModifierUpdater& operator=(const RSDisplayListModifierUpdater&) = delete;
     RSDisplayListModifierUpdater& operator=(const RSDisplayListModifierUpdater&&) = delete;
 
-    explicit RSDisplayListModifierUpdater(int width, int height, RSDisplayListRenderModifier* target);
+    explicit RSDisplayListModifierUpdater(RSDisplayListRenderModifier* target);
     virtual ~RSDisplayListModifierUpdater();
     const std::unique_ptr<ExtendRecordingCanvas>& GetRecordingCanvas() const;
 
