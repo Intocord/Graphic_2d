@@ -64,12 +64,8 @@ void RSBackgroundThread::PostSyncTask(const std::function<void()>& task)
 }
 
 #if defined(RS_ENABLE_UNI_RENDER) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
-#ifdef RS_ENABLE_GL
 void RSBackgroundThread::CreateShareEglContext()
 {
-    if (RSSystemProperties::IsUseVulkan()) {
-        return;
-    }
     if (renderContext_ == nullptr) {
         RS_LOGE("renderContext_ is nullptr.");
         return;
@@ -84,7 +80,6 @@ void RSBackgroundThread::CreateShareEglContext()
         return;
     }
 }
-#endif
 void RSBackgroundThread::InitRenderContext(RenderContext* context)
 {
     renderContext_ = context;
@@ -107,7 +102,7 @@ std::shared_ptr<Drawing::GPUContext> RSBackgroundThread::GetShareGPUContext() co
 std::shared_ptr<Drawing::GPUContext> RSBackgroundThread::CreateShareGPUContext()
 {
     RS_TRACE_NAME("CreateShareGrContext");
-#ifdef RS_ENABLE_GL
+
     if (!RSSystemProperties::IsUseVulkan()) {
         auto gpuContext = std::make_shared<Drawing::GPUContext>();
         if (gpuContext == nullptr) {
@@ -127,9 +122,9 @@ std::shared_ptr<Drawing::GPUContext> RSBackgroundThread::CreateShareGPUContext()
         }
         return gpuContext;
     }
-#endif
 
-#ifdef RS_ENABLE_VK
+
+
     if (RSSystemProperties::IsUseVulkan()) {
         auto gpuContext = RsVulkanContext::GetSingleton().CreateDrawingContext();
         if (gpuContext == nullptr) {
@@ -138,7 +133,7 @@ std::shared_ptr<Drawing::GPUContext> RSBackgroundThread::CreateShareGPUContext()
         }
         return gpuContext;
     }
-#endif
+
     return nullptr;
 }
 
