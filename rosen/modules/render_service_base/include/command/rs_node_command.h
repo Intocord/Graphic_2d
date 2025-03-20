@@ -62,6 +62,7 @@ enum RSNodeCommandType : uint16_t {
     SET_OUT_OF_PARENT = 0x0202,
     SET_TAKE_SURFACE_CAPTURE_FOR_UI_FLAG = 0x0203,
     SET_UIFIRST_SWITCH = 0x0204,
+    SET_SPLIT_OR_FULL_SCREEN = 0x0205,
 
     REGISTER_GEOMETRY_TRANSITION = 0x0300,
     UNREGISTER_GEOMETRY_TRANSITION = 0x0301,
@@ -164,6 +165,7 @@ public:
     static void CommitDumpClientNodeTree(RSContext& context, NodeId nodeId, pid_t pid, uint32_t taskId,
         const std::string& result);
     static RSB_EXPORT void SetCommitDumpNodeTreeProcessor(CommitDumpNodeTreeProcessor processor);
+    static void SetIsSplitOrFullScreen(RSContext& context, NodeId nodeId, bool isSplitOrFullScreen);
 };
 
 ADD_COMMAND(RSAddModifier,
@@ -327,6 +329,10 @@ ADD_COMMAND(RSDumpClientNodeTree,
 ADD_COMMAND(RSCommitDumpClientNodeTree,
     ARG(PERMISSION_APP, RS_NODE, COMMIT_DUMP_CLIENT_NODE_TREE,
         RSNodeCommandHelper::CommitDumpClientNodeTree, NodeId, pid_t, uint32_t, std::string))
+
+ADD_COMMAND(RSSetIsSplitOrFullScreen,
+    ARG(PERMISSION_APP, RS_NODE, SET_SPLIT_OR_FULL_SCREEN,
+        RSNodeCommandHelper::SetIsSplitOrFullScreen, NodeId, bool))
 } // namespace Rosen
 } // namespace OHOS
 

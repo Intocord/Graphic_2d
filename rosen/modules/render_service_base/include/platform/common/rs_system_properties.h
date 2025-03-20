@@ -258,6 +258,7 @@ public:
     static bool GetUIFirstOptScheduleEnabled();
     static bool GetUIFirstDirtyEnabled();
     static bool GetUIFirstDirtyDebugEnabled();
+    static bool GetWallpaperUIFirstEnabled();
     static bool GetTargetUIFirstDfxEnabled(std::vector<std::string>& SurfaceNames);
     static bool GetWideColorSpaceEnabled();
     static bool GetSurfaceOffscreenEnadbled();

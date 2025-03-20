@@ -477,6 +477,9 @@ private:
 
     bool zoomStateChange_ = false;
 
+    // Judge wallpaper uifirst
+    bool isSplitOrFullScreen_ = false;
+
     // anco RSSurfaceNode process
     bool ancoHasGpu_ = false;
     std::unordered_set<std::shared_ptr<RSSurfaceRenderNode>> ancoNodes_;

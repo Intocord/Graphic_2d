@@ -2693,6 +2693,16 @@ bool RSRenderNode::ChildHasSharedTransition() const
     return childHasSharedTransition_;
 }
 
+void RSRenderNode::SetIsSplitOrFullScreen(bool isSplitOrFullScreen)
+{
+    isSplitOrFullScreen_ = isSplitOrFullScreen;
+}
+
+bool RSRenderNOde::GetIsSplitOrFullScreen()
+{
+    return isSplitOrFullScreen_;
+}
+
 void RSRenderNode::MarkForegroundFilterCache()
 {
     if (GetRenderProperties().GetForegroundFilterCache() != nullptr) {
