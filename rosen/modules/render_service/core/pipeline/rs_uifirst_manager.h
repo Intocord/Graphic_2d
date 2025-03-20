@@ -157,7 +157,7 @@ public:
     }
 
     bool IsSubTreeNeedPrepareForSnapshot(RSSurfaceRenderNode& node);
-
+    void MarkPostNodesPriority();
 private:
     RSUifirstManager();
     ~RSUifirstManager() = default;
@@ -217,6 +217,10 @@ private:
     bool rotationChanged_ = false;
 
     std::map<NodeId, CacheProcessStatus> uifirstCacheState_;
+
+    // priority
+    bool isFocusNodeFound_ = false;
+    pid_t focusNodeThreadIndex_ = UINT32_MAX;
 
     // only use in RT
     std::unordered_map<NodeId, std::shared_ptr<DrawableV2::RSRenderNodeDrawableAdapter>> subthreadProcessingNode_;
