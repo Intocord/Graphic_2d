@@ -55,8 +55,6 @@ public:
     explicit RSHardwareThread(ScreenId screenId);
     ~RSHardwareThread() = default;
 
-    static RSHardwareThread& Instance();
-
     void Start();
     void PostTask(const std::function<void()>& task);
     void PostSyncTask(const std::function<void()>& task);

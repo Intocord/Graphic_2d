@@ -1887,7 +1887,7 @@ void RSScreenManager::ClearFpsDump(std::string& dumpString, std::string& arg)
 void RSScreenManager::ClearFrameBufferIfNeed()
 {
 #ifdef RS_ENABLE_GPU
-    std::lock_guard<std::mutex> lock(mutex_);
+    std::lock_guard<std::mutex> lock(screenMapmutex_);
     for (const auto& [id, screen] : screens_) {
         if (!screen || !screen->GetOutput()) {
             RS_LOGE("%{public}s: screen %{public}" PRIu64 " not found.", __func__, id);

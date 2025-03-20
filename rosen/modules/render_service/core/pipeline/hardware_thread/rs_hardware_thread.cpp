@@ -96,11 +96,6 @@ RSHardwareThread::RSHardwareThread(ScreenId screenId)
     RS_LOGI("RSHardwareThread::RSHardwareThread() for screenId: %{public}" PRIu64 "!", screenId);
 }
 
-RSHardwareThread& RSHardwareThread::Instance()
-{
-    return RSHardwareThreadManager::Instance().GetHardwareThread(screenId_);
-}
-
 void RSHardwareThread::Start()
 {
     RS_LOGI("RSHardwareThread::Start() for screenId: %{public}" PRIu64 "!", screenId_);
