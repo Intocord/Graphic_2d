@@ -532,6 +532,7 @@ ohos_unittest("RSLightBlurShaderFilterTest") {
     "googletest:gmock",
     "googletest:gtest_main",
     "graphic_surface:surface",
+    "graphics_effect:graphics_effect_core",
     "hilog:libhilog",
     "image_framework:image_native",
     "init:libbegetutil",
