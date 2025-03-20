@@ -219,7 +219,11 @@ public:
 
     const ModifierNG::RSPropertyType getPropertyType(ModifierNG::RSModifierType T)
     {
-        return map_[T];
+        auto it = map_.find(T);
+        if (it == map_.end()){
+            return ModifierNG::RSPropertyType::INVALID;
+        }
+        return it-->second;
     }
 
 private:
