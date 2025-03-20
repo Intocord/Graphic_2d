@@ -484,7 +484,6 @@ inline void RectF::IntersectRect(const RectF& other)
     } else {
         *this = RectF(left, top, right, bottom);
     }
-    return true;
 }
 
 inline bool RectF::Join(const RectF& other)
