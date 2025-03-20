@@ -135,9 +135,13 @@ ohos_source_set("render_service_base_src") {
     "src/modifier_ng/rs_render_modifier_ng_content.cpp",
     "src/modifier_ng/rs_render_modifier_ng_foreground.cpp",
     "src/modifier_ng/rs_render_modifier_ng_overlay.cpp",
-    "src/modifier_ng/rs_render_modifier_ng_transition.cpp",
     "src/modifier_ng/rs_render_modifier_ng.cpp",
     "src/modifier_ng/rs_render_modifier_utils.cpp",
+    "src/modifier_ng/rs_render_modifier_ng_frame.cpp",
+    "src/modifier_ng/rs_render_modifier_ng_frame_clip.cpp",
+    "src/modifier_ng/rs_render_modifier_ng_bounds.cpp",
+    "src/modifier_ng/rs_render_modifier_ng_bounds_clip.cpp",
+    "src/modifier_ng/rs_render_modifier_ng_transition.cpp",
 
     #command
     "src/command/rs_animation_command.cpp",
