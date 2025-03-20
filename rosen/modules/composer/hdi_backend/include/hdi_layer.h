@@ -20,7 +20,7 @@
 #include <stdint.h>
 #include <surface.h>
 #include "hdi_device.h"
-#include "transaction/hdi_layer_info.h"
+#include "hdi_layer_info.h"
 
 
 namespace OHOS {

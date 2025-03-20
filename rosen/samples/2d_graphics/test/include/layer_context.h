@@ -18,7 +18,7 @@
 
 #include <surface.h>
 
-#include "transaction/hdi_layer_info.h"
+#include "hdi_layer_info.h"
 #include "sync_fence.h"
 
 #include "draw/canvas.h"

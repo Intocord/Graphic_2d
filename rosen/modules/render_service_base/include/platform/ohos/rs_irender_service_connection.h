@@ -46,7 +46,6 @@
 #include "ipc_callbacks/rs_iocclusion_change_callback.h"
 #include "ipc_callbacks/rs_iuiextension_callback.h"
 #include "vsync_iconnection_token.h"
-#include "transaction/hdi_layer_info.h"
 
 namespace OHOS {
 namespace Rosen {

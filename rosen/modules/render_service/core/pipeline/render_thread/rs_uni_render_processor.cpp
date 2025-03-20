@@ -18,7 +18,7 @@
 #include <vector>
 
 #include "hdi_layer.h"
-#include "transaction/hdi_layer_info.h"
+#include "hdi_layer_info.h"
 #include "rs_trace.h"
 #include "rs_uni_render_util.h"
 #include "string_utils.h"

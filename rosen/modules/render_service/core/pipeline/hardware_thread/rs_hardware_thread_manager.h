@@ -24,7 +24,7 @@
 #include "common/rs_singleton.h"
 #include "screen_manager/screen_types.h"
 #include "hdi_backend.h"
-#include "transaction/hdi_layer_info.h"
+#include "hdi_layer_info.h"
 
 namespace OHOS {
 namespace Rosen {
