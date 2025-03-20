@@ -477,8 +477,8 @@ inline void RectF::IntersectRect(const RectF& other)
 {
     scalar left = std::max(left_, other.left_);
     scalar top = std::max(top_, other.top_);
-    scalar right = std::min(right, other.right_);
-    scalar bottom = std::min(bottom, other.bottom_);
+    scalar right = std::min(right_, other.right_);
+    scalar bottom = std::min(bottom_, other.bottom_);
     if (right <= left || bottom <= top) {
         *this = RectF();
     } else {
