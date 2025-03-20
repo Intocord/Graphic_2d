@@ -3422,7 +3422,8 @@ void RSUniRenderVisitor::UpdateHWCNodeClipRect(std::shared_ptr<RSSurfaceRenderNo
                 childRectMapped.Intersect(clipBoundRectMapped);
             }
             if (parentProperties.GetClipToFrame()) {
-                auto left = parentProperties.GetFrameOffsetX() * parentGeoPtr->GetMatrix().Get(Drawing::Matrix::SCALE_X);
+                auto left = parentProperties.GetFrameOffsetX() *
+                    parentGeoPtr->GetMatrix().Get(Drawing::Matrix::SCALE_X);
                 auto top = parentProperties.GetFrameOffsetY() * parentGeoPtr->GetMatrix().Get(Drawing::Matrix::SCALE_Y);
                 Drawing::Rect clipFrameRect(
                     left, top, left + parentProperties.GetFrameWidth(), top + parentProperties.GetFrameHeight());

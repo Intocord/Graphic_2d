@@ -317,7 +317,7 @@ public:
      */
     inline bool Intersect(const RectF& other);
 
-    inline bool IntersectRect(const RectF& other);
+    inline void IntersectRect(const RectF& other);
 
     /*
      * @brief        If other is valid, sets RectF to the union of itself and other.
