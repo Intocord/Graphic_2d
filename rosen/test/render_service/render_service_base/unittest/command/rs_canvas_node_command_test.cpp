@@ -164,6 +164,23 @@ HWTEST_F(RSCanvasNodeCommandTest, ClearRecording001, TestSize.Level1)
 }
 
 /**
+ * @tc.name: SetIsWideColorGamut001
+ * @tc.desc: test results of SetIsWideColorGamut
+ * @tc.type: FUNC
+ * @tc.require: issueI9P2KH
+ */
+HWTEST_F(RSCanvasNodeCommandTest, SetIsWideColorGamut001, TestSize.Level1)
+{
+    RSContext context;
+    NodeId id = static_cast<NodeId>(1);
+    RSCanvasNodeCommandHelper::Create(context, id, true);
+
+    RSCanvasNodeCommandHelper::SetIsWideColorGamut(context, id, true);
+    RSCanvasNodeCommandHelper::SetIsWideColorGamut(context, id, false);
+    EXPECT_TRUE(id);
+}
+
+/**
  * @tc.name: SetLinkedRootNodeId
  * @tc.desc: test SetLinkedRootNodeId
  * @tc.type: FUNC

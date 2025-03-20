@@ -26,6 +26,7 @@
 
 #include "animation/rs_render_animation.h"
 #include "common/rs_common_def.h"
+#include "common/rs_common_hook.h"
 #include "common/rs_obj_abs_geometry.h"
 #include "common/rs_optional_trace.h"
 #include "drawable/rs_misc_drawable.h"
@@ -469,6 +470,31 @@ void RSRenderNode::SetHdrNum(bool flag, NodeId instanceRootNodeId)
     }
 }
 
+void RSRenderNode::SetWideColorGamutNum(bool flag, NodeId instanceRootNodeId)
+{
+    if (!RsCommonHook::Instance().GetP3NodeCountFlag()) {
+        return;
+    }
+
+    auto context = GetContext().lock();
+    if (!context) {
+        ROSEN_LOGE("RSRenderNode::SetWideColorGamutNum: Invalid context");
+        return;
+    }
+    auto parentInstance = context->GetNodeMap().GetRenderNode(instanceRootNodeId);
+    if (!parentInstance) {
+        ROSEN_LOGE("RSRenderNode::SetWideColorGamutNum: get parent instance root node info failed.");
+        return;
+    }
+    if (auto parentSurface = parentInstance->ReinterpretCastTo<RSSurfaceRenderNode>()) {
+        if (flag) {
+            parentSurface->IncreaseWideColorGamutNum();
+        } else {
+            parentSurface->ReduceWideColorGamutNum();
+        }
+    }
+}
+
 void RSRenderNode::SetIsOnTheTree(bool flag, NodeId instanceRootNodeId, NodeId firstLevelNodeId,
     NodeId cacheNodeId, NodeId uifirstRootNodeId, NodeId displayNodeId)
 {
@@ -485,12 +511,21 @@ void RSRenderNode::SetIsOnTheTree(bool flag, NodeId instanceRootNodeId, NodeId f
     // Need to count upeer or lower trees of HDR nodes
     if (GetType() == RSRenderNodeType::CANVAS_NODE) {
         auto canvasNode = RSBaseRenderNode::ReinterpretCast<RSCanvasRenderNode>(shared_from_this());
-        if (canvasNode != nullptr && canvasNode->GetHDRPresent()) {
-            NodeId parentNodeId = flag ? instanceRootNodeId : instanceRootNodeId_;
-            ROSEN_LOGD("RSRenderNode::SetIsOnTheTree HDRClient canvasNode[id:%{public}" PRIu64 " name:%{public}s]"
-                " parent'S id:%{public}" PRIu64 " ", canvasNode->GetId(), canvasNode->GetNodeName().c_str(),
-                parentNodeId);
-            SetHdrNum(flag, parentNodeId);
+        if (canvasNode != nullptr) {
+            if (canvasNode->GetHDRPresent()) {
+                NodeId parentNodeId = flag ? instanceRootNodeId : instanceRootNodeId_;
+                ROSEN_LOGD("RSRenderNode::SetIsOnTheTree HDRClient canvasNode[id:%{public}" PRIu64 " name:%{public}s]"
+                    " parent'S id:%{public}" PRIu64 " ", canvasNode->GetId(), canvasNode->GetNodeName().c_str(),
+                    parentNodeId);
+                SetHdrNum(flag, parentNodeId);
+            }
+            if (canvasNode->GetIsWideColorGamut()) {
+                NodeId parentNodeId = flag ? instanceRootNodeId : instanceRootNodeId_;
+                ROSEN_LOGD("RSRenderNode::SetIsOnTheTree ColorGamut canvasNode[id:%{public}" PRIu64 " name:%{public}s]"
+                    " parent'S id:%{public}" PRIu64 " ", canvasNode->GetId(), canvasNode->GetNodeName().c_str(),
+                    parentNodeId);
+                SetWideColorGamutNum(flag, parentNodeId);
+            }
         }
     }
 

@@ -59,11 +59,7 @@ int32_t ColorGamutParamParse::ParseColorGamutInternal(FeatureParamMapType &featu
     auto val = ExtractPropertyValue("value", *currNode);
     if (colorGamutParam_ != nullptr && xmlParamType == PARSE_XML_FEATURE_SWITCH) {
         bool isEnabled = ParseFeatureSwitch(val);
-        if (name == "CoveredSurfaceCloseP3") {
-            colorGamutParam_->SetCoveredSurfaceCloseP3(isEnabled);
-            RS_LOGI("ColorGamutParamParse parse CoveredSurfaceCloseP3 %{public}d",
-                colorGamutParam_->IsCoveredSurfaceCloseP3());
-        } else if (name == "SLRCloseP3") {
+        if (name == "SLRCloseP3") {
             colorGamutParam_->SetSLRCloseP3(isEnabled);
             RS_LOGI("ColorGamutParamParse parse SLRCloseP3 %{public}d", colorGamutParam_->IsSLRCloseP3());
         }

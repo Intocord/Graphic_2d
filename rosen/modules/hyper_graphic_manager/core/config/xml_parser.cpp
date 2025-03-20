@@ -144,6 +144,22 @@ int32_t XMLParser::ParseSubSequentParams(xmlNode& node, std::string& paraName)
             mParsedData_->virtualDisplayConfigs_.clear();
             mParsedData_->virtualDisplaySwitch_ = false;
         }
+    } else if (paraName == "p3_node_count_config") {
+        if (ExtractPropertyValue("switch", node) == "1") {
+            setResult = ParseSimplex(node, mParsedData_->p3NodeCountConfigs_, "strategy");
+            mParsedData_->p3NodeCountSwitch_ = true;
+        } else {
+            mParsedData_->p3NodeCountConfigs_.clear();
+            mParsedData_->p3NodeCountSwitch_ = false;
+        }
+    } else if (paraName == "is_covered_surface_close_p3_config") {
+        if (ExtractPropertyValue("switch", node) == "1") {
+            setResult = ParseSimplex(node, mParsedData_->isCoveredSurfaceCloseP3Configs_, "strategy");
+            mParsedData_->isCoveredSurfaceCloseP3_ = true;
+        } else {
+            mParsedData_->isCoveredSurfaceCloseP3Configs_.clear();
+            mParsedData_->isCoveredSurfaceCloseP3_ = false;
+        }
     } else if (paraName == "safe_vote") {
         // "1": enable
         mParsedData_->safeVoteEnabled = ExtractPropertyValue("switch", node) == "1";

@@ -1118,6 +1118,49 @@ void RSSurfaceRenderNode::ReduceHDRNum()
     RS_LOGD("RSSurfaceRenderNode::ReduceHDRNum HDRClient hdrNum_: %{public}d", hdrNum_);
 }
 
+bool RSSurfaceRenderNode::GetIsWideColorGamut() const
+{
+    return wideColorGamutNum_ > 0;
+}
+
+void RSSurfaceRenderNode::IncreaseWideColorGamutNum()
+{
+#ifndef ROSEN_CROSS_PLATFORM
+    wideColorGamutNum_++;
+    if (wideColorGamutNum_ == 1 && colorSpace_ == GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB) {
+        auto firstLevelNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(GetFirstLevelNode());
+        if (!firstLevelNode) {
+            RS_LOGE("RSSurfaceRenderNode::IncreaseWideColorGamutNum firstLevelNode is nullptr");
+            return;
+        }
+        firstLevelNode->SetFirstLevelNodeColorGamut(true);
+    }
+    RS_LOGD("RSSurfaceRenderNode::IncreaseWideColorGamutNum ColorGamut wideColorGamutNum_: %{public}d",
+        wideColorGamutNum_);
+#endif
+}
+
+void RSSurfaceRenderNode::ReduceWideColorGamutNum()
+{
+#ifndef ROSEN_CROSS_PLATFORM
+    if (wideColorGamutNum_ == 0) {
+        ROSEN_LOGE("RSSurfaceRenderNode::ReduceWideColorGamutNum error");
+        return;
+    }
+    wideColorGamutNum_--;
+    if (wideColorGamutNum_ == 0 && colorSpace_ == GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB) {
+        auto firstLevelNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(GetFirstLevelNode());
+        if (!firstLevelNode) {
+            RS_LOGE("RSSurfaceRenderNode::ReduceWideColorGamutNum firstLevelNode is nullptr");
+            return;
+        }
+        firstLevelNode->SetFirstLevelNodeColorGamut(false);
+    }
+    RS_LOGD("RSSurfaceRenderNode::ReduceWideColorGamutNum ColorGamut wideColorGamutNum_: %{public}d",
+        wideColorGamutNum_);
+#endif
+}
+
 void RSSurfaceRenderNode::SetForceUIFirstChanged(bool forceUIFirstChanged)
 {
     forceUIFirstChanged_ = forceUIFirstChanged;
@@ -1221,18 +1264,23 @@ void RSSurfaceRenderNode::SetColorSpace(GraphicColorGamut colorSpace)
     if (!isOnTheTree_) {
         return;
     }
-    auto firstLevelNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(GetFirstLevelNode());
-    if (!firstLevelNode) {
-        RS_LOGE("RSSurfaceRenderNode::SetColorSpace firstLevelNode is nullptr");
-        return;
+    if (wideColorGamutNum_ == 0) {
+        auto firstLevelNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(GetFirstLevelNode());
+        if (!firstLevelNode) {
+            RS_LOGE("RSSurfaceRenderNode::SetColorSpace firstLevelNode is nullptr");
+            return;
+        }
+        firstLevelNode->SetFirstLevelNodeColorGamut(colorSpace != GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB);
     }
-    firstLevelNode->SetFirstLevelNodeColorGamut(colorSpace != GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB);
 }
 
 GraphicColorGamut RSSurfaceRenderNode::GetColorSpace() const
 {
     if (!RSSystemProperties::GetWideColorSpaceEnabled()) {
         return GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
+    }
+    if (wideColorGamutNum_ > 0) {
+        return GraphicColorGamut::GRAPHIC_COLOR_GAMUT_DISPLAY_P3;
     }
     return colorSpace_;
 }

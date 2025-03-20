@@ -24,15 +24,12 @@ public:
     ColorGamutParam() = default;
     ~ColorGamutParam() = default;
 
-    bool IsCoveredSurfaceCloseP3() const;
     bool IsSLRCloseP3() const;
 
 protected:
-    void SetCoveredSurfaceCloseP3(bool isEnable);
     void SetSLRCloseP3(bool isEnable);
 
 private:
-    bool isCoveredSurfaceCloseP3_ = true;
     bool isSLRCloseP3_ = true;
 
     friend class ColorGamutParamParse;

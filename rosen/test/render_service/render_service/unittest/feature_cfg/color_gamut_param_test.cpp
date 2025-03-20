@@ -37,21 +37,6 @@ void ColorGamutParamTest::SetUp() {}
 void ColorGamutParamTest::TearDown() {}
 
 /**
- * @tc.name: SetCoveredSurfaceCloseP3
- * @tc.desc: Verify the SetCoveredSurfaceCloseP3 function
- * @tc.type: FUNC
- * @tc.require: #IBIE4T
- */
-HWTEST_F(ColorGamutParamTest, SetCoveredSurfaceCloseP3, Function | SmallTest | Level1)
-{
-    ColorGamutParam colorGamutParam;
-    colorGamutParam.SetCoveredSurfaceCloseP3(true);
-    EXPECT_EQ(colorGamutParam.isCoveredSurfaceCloseP3_, true);
-    colorGamutParam.SetCoveredSurfaceCloseP3(false);
-    EXPECT_EQ(colorGamutParam.isCoveredSurfaceCloseP3_, false);
-}
-
-/**
  * @tc.name: SetSLRCloseP3
  * @tc.desc: Verify the SetSLRCloseP3 function
  * @tc.type: FUNC
@@ -64,21 +49,6 @@ HWTEST_F(ColorGamutParamTest, SetSLRCloseP3, Function | SmallTest | Level1)
     EXPECT_EQ(colorGamutParam.isSLRCloseP3_, true);
     colorGamutParam.SetSLRCloseP3(false);
     EXPECT_EQ(colorGamutParam.isSLRCloseP3_, false);
-}
-
-/**
- * @tc.name: IsCoveredSurfaceCloseP3
- * @tc.desc: Verify the result of IsCoveredSurfaceCloseP3 function
- * @tc.type: FUNC
- * @tc.require: #IBIE4T
- */
-HWTEST_F(ColorGamutParamTest, IsCoveredSurfaceCloseP3, Function | SmallTest | Level1)
-{
-    ColorGamutParam colorGamutParam;
-    colorGamutParam.isCoveredSurfaceCloseP3_ = true;
-    EXPECT_TRUE(colorGamutParam.IsCoveredSurfaceCloseP3());
-    colorGamutParam.isCoveredSurfaceCloseP3_ = false;
-    EXPECT_FALSE(colorGamutParam.IsCoveredSurfaceCloseP3());
 }
 
 /**
