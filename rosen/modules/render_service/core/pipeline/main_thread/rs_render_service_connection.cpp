@@ -860,7 +860,7 @@ void RSRenderServiceConnection::SetScreenActiveMode(ScreenId id, uint32_t modeId
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
-        return RSHardwareThread::Instance().ScheduleTask(
+        return RSHardwareThreadManage::Instance().GetHardWareThread(id)->ScheduleTask(
             [=]() { screenManager_->SetScreenActiveMode(id, modeId); }).wait();
 #endif
     } else if (mainThread_ != nullptr) {
@@ -1002,14 +1002,17 @@ ErrCode RSRenderServiceConnection::GetRefreshInfo(pid_t pid, std::string& enable
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
-        RSHardwareThread::Instance().ScheduleTask(
-            [weakThis = wptr<RSRenderServiceConnection>(this), &dumpString, &nodeId]() {
-                sptr<RSRenderServiceConnection> connection = weakThis.promote();
-                if (connection == nullptr || connection->screenManager_ == nullptr) {
-                    return;
-                }
-                RSSurfaceFpsManager::GetInstance().Dump(dumpString, nodeId);
-            }).wait();
+        const auto& screenIds = RSHardwareThreadManage::Instance().GetAllScreenIds();
+        for (const auto& id : screenIds) {
+            RSHardwareThreadManage::Instance().GetHardwareThread(id)->ScheduleTask(
+                [weakThis = wptr<RSRenderServiceConnection>(this), &dumpString, &nodeId]() {
+                    sptr<RSRenderServiceConnection> connection = weakThis.promote();
+                    if (connection == nullptr || connection->screenManager_ == nullptr) {
+                        return;
+                    }
+                    RSSurfaceFpsManager::GetInstance().Dump(dumpString, nodeId);
+                }).wait();
+        }
 #endif
     } else {
         mainThread_->ScheduleTask(
@@ -1048,7 +1051,7 @@ int32_t RSRenderServiceConnection::SetVirtualScreenResolution(ScreenId id, uint3
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
-        return RSHardwareThread::Instance().ScheduleTask(
+        return RSHardwareThreadManage::Instance().GetHardwareThread(id).ScheduleTask(
             [=]() { return screenManager_->SetVirtualScreenResolution(id, width, height); }).get();
 #else
         return StatusCode::SCREEN_NOT_FOUND;
@@ -1141,7 +1144,7 @@ void RSRenderServiceConnection::SetScreenPowerStatus(ScreenId id, ScreenPowerSta
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
-        RSHardwareThread::Instance().ScheduleTask(
+        RSHardwareThreadManage::Instance().GetHardwareThread(id).ScheduleTask(
             [=]() { screenManager_->SetScreenPowerStatus(id, status); }).wait();
         mainThread_->SetDiscardJankFrames(true);
         renderThread_.SetDiscardJankFrames(true);
@@ -1423,7 +1426,7 @@ RSScreenModeInfo RSRenderServiceConnection::GetScreenActiveMode(ScreenId id)
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
-        RSHardwareThread::Instance().ScheduleTask(
+        RSHardwareThreadManage::Instance().GetHardwareThread(id).ScheduleTask(
             [=, &screenModeInfo]() { return screenManager_->GetScreenActiveMode(id, screenModeInfo); }).wait();
 #else
         return screenModeInfo;
@@ -1489,7 +1492,7 @@ std::vector<RSScreenModeInfo> RSRenderServiceConnection::GetScreenSupportedModes
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
-        return RSHardwareThread::Instance().ScheduleTask(
+        return RSHardwareThreadManage::Instance().GetHardwareThread(id).ScheduleTask(
             [=]() { return screenManager_->GetScreenSupportedModes(id); }).get();
 #else
         return std::vector<RSScreenModeInfo>();
@@ -1511,7 +1514,7 @@ RSScreenCapability RSRenderServiceConnection::GetScreenCapability(ScreenId id)
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
-        return RSHardwareThread::Instance().ScheduleTask(
+        return RSHardwareThreadManage::Instance().GetHardwareThread(id).ScheduleTask(
             [=]() { return screenManager_->GetScreenCapability(id); }).get();
 #else
         return screenCapability;
@@ -1532,7 +1535,7 @@ ScreenPowerStatus RSRenderServiceConnection::GetScreenPowerStatus(ScreenId id)
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
-        return RSHardwareThread::Instance().ScheduleTask(
+        return RSHardwareThreadManage::Instance().GetHardwareThread(id).ScheduleTask(
             [=]() { return screenManager_->GetScreenPowerStatus(id); }).get();
 #else
         return ScreenPowerStatus::INVALID_POWER_STATUS;
@@ -1554,7 +1557,7 @@ RSScreenData RSRenderServiceConnection::GetScreenData(ScreenId id)
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
-        return RSHardwareThread::Instance().ScheduleTask(
+        return RSHardwareThreadManage::Instance().GetHardwareThread(id).ScheduleTask(
             [=]() { return screenManager_->GetScreenData(id); }).get();
 #else
         return screenData;
@@ -1575,7 +1578,7 @@ int32_t RSRenderServiceConnection::GetScreenBacklight(ScreenId id)
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
-        return RSHardwareThread::Instance().ScheduleTask(
+        return RSHardwareThreadManage::Instance().GetHardwareThread(id).ScheduleTask(
             [=]() { return screenManager_->GetScreenBacklight(id); }).get();
 #else
         return INVALID_BACKLIGHT_VALUE;
@@ -1672,7 +1675,7 @@ int32_t RSRenderServiceConnection::GetScreenSupportedColorGamuts(ScreenId id, st
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
-        return RSHardwareThread::Instance().ScheduleTask(
+        return RSHardwareThreadManage::Instance().GetHardwareThread(id).ScheduleTask(
             [=, &mode]() { return screenManager_->GetScreenSupportedColorGamuts(id, mode); }).get();
 #else
         return StatusCode::SCREEN_NOT_FOUND;
@@ -1693,7 +1696,7 @@ int32_t RSRenderServiceConnection::GetScreenSupportedMetaDataKeys(ScreenId id, s
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
-        return RSHardwareThread::Instance().ScheduleTask(
+        return RSHardwareThreadManage::Instance().GetHardwareThread(id).ScheduleTask(
             [=, &keys]() { return screenManager_->GetScreenSupportedMetaDataKeys(id, keys); }).get();
 #else
         return StatusCode::SCREEN_NOT_FOUND;
@@ -1714,7 +1717,7 @@ int32_t RSRenderServiceConnection::GetScreenColorGamut(ScreenId id, ScreenColorG
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
-        return RSHardwareThread::Instance().ScheduleTask(
+        return RSHardwareThreadManage::Instance().GetHardwareThread(id).ScheduleTask(
             [=, &mode]() { return screenManager_->GetScreenColorGamut(id, mode); }).get();
 #else
         return StatusCode::SCREEN_NOT_FOUND;
@@ -1735,7 +1738,7 @@ int32_t RSRenderServiceConnection::SetScreenColorGamut(ScreenId id, int32_t mode
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
-        return RSHardwareThread::Instance().ScheduleTask(
+        return RSHardwareThreadManage::Instance().GetHardwareThread(id).ScheduleTask(
             [=]() { return screenManager_->SetScreenColorGamut(id, modeIdx); }).get();
 #else
         return StatusCode::SCREEN_NOT_FOUND;
@@ -1756,7 +1759,7 @@ int32_t RSRenderServiceConnection::SetScreenGamutMap(ScreenId id, ScreenGamutMap
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
-        return RSHardwareThread::Instance().ScheduleTask(
+        return RSHardwareThreadManage::Instance().GetHardwareThread(id).ScheduleTask(
             [=]() { return screenManager_->SetScreenGamutMap(id, mode); }).get();
 #else
         return StatusCode::SCREEN_NOT_FOUND;
@@ -1822,7 +1825,7 @@ int32_t RSRenderServiceConnection::GetScreenGamutMap(ScreenId id, ScreenGamutMap
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
-        return RSHardwareThread::Instance().ScheduleTask(
+        return RSHardwareThreadManage::Instance().GetHardwareThread(id).ScheduleTask(
             [=, &mode]() { return screenManager_->GetScreenGamutMap(id, mode); }).get();
 #else
         return StatusCode::SCREEN_NOT_FOUND;
@@ -1853,7 +1856,7 @@ ErrCode RSRenderServiceConnection::GetPixelFormat(ScreenId id, GraphicPixelForma
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
-        resCode = RSHardwareThread::Instance().ScheduleTask(
+        resCode = RSHardwareThreadManage::Instance().GetHardwareThread(id).ScheduleTask(
             [=, &pixelFormat]() { return screenManager_->GetPixelFormat(id, pixelFormat); }).get();
         return ERR_OK;
 #else
@@ -1879,7 +1882,7 @@ ErrCode RSRenderServiceConnection::SetPixelFormat(ScreenId id, GraphicPixelForma
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
-        resCode = RSHardwareThread::Instance().ScheduleTask(
+        resCode = RSHardwareThreadManage::Instance().GetHardwareThread(id).ScheduleTask(
             [=]() { return screenManager_->SetPixelFormat(id, pixelFormat); }).get();
         return ERR_OK;
 #else
@@ -1906,7 +1909,7 @@ ErrCode RSRenderServiceConnection::GetScreenSupportedHDRFormats(
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
-        resCode = RSHardwareThread::Instance().ScheduleTask(
+        resCode = RSHardwareThreadManage::Instance().GetHardwareThread(id).ScheduleTask(
             [=, &hdrFormats]() { return screenManager_->GetScreenSupportedHDRFormats(id, hdrFormats); }).get();
         return ERR_OK;
 #else
@@ -1932,7 +1935,7 @@ ErrCode RSRenderServiceConnection::GetScreenHDRFormat(ScreenId id, ScreenHDRForm
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
-        resCode = RSHardwareThread::Instance().ScheduleTask(
+        resCode = RSHardwareThreadManage::Instance().GetHardwareThread(id).ScheduleTask(
             [=, &hdrFormat]() { return screenManager_->GetScreenHDRFormat(id, hdrFormat); }).get();
         return ERR_OK;
 #else
@@ -1958,7 +1961,7 @@ ErrCode RSRenderServiceConnection::SetScreenHDRFormat(ScreenId id, int32_t modeI
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
-        resCode = RSHardwareThread::Instance().ScheduleTask(
+        resCode = RSHardwareThreadManage::Instance().GetHardwareThread(id).ScheduleTask(
             [=]() { return screenManager_->SetScreenHDRFormat(id, modeIdx); }).get();
         return ERR_OK;
 #else
@@ -1985,7 +1988,7 @@ ErrCode RSRenderServiceConnection::GetScreenSupportedColorSpaces(
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
-        resCode = RSHardwareThread::Instance().ScheduleTask(
+        resCode = RSHardwareThreadManage::Instance().GetHardwareThread(id).ScheduleTask(
             [=, &colorSpaces]() { return screenManager_->GetScreenSupportedColorSpaces(id, colorSpaces); }).get();
         return ERR_OK;
 #else
@@ -2012,7 +2015,7 @@ ErrCode RSRenderServiceConnection::GetScreenColorSpace(
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
-        resCode = RSHardwareThread::Instance().ScheduleTask(
+        resCode = RSHardwareThreadManage::Instance().GetHardwareThread(id).ScheduleTask(
             [=, &colorSpace]() { return screenManager_->GetScreenColorSpace(id, colorSpace); }).get();
         return ERR_OK;
 #else
@@ -2039,7 +2042,7 @@ ErrCode RSRenderServiceConnection::SetScreenColorSpace(
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
-        resCode = RSHardwareThread::Instance().ScheduleTask(
+        resCode = RSHardwareThreadManage::Instance().GetHardwareThread(id).ScheduleTask(
             [=]() { return screenManager_->SetScreenColorSpace(id, colorSpace); }).get();
         return ERR_OK;
 #else
@@ -2195,7 +2198,7 @@ int32_t RSRenderServiceConnection::SetScreenSkipFrameInterval(ScreenId id, uint3
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
-        return RSHardwareThread::Instance().ScheduleTask(
+        return RSHardwareThreadManage::Instance().GetHardwareThread(id).ScheduleTask(
             [=]() { return screenManager_->SetScreenSkipFrameInterval(id, skipFrameInterval); }).get();
 #else
         return StatusCode::SCREEN_NOT_FOUND;
@@ -2400,7 +2403,7 @@ int32_t RSRenderServiceConnection::ResizeVirtualScreen(ScreenId id, uint32_t wid
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
-        return RSHardwareThread::Instance().ScheduleTask(
+        return RSHardwareThreadManage::Instance().GetHardwareThread(id).ScheduleTask(
             [weakThis = wptr<RSRenderServiceConnection>(this), id, width, height]() -> int32_t {
                 sptr<RSRenderServiceConnection> connection = weakThis.promote();
                 if (connection == nullptr || connection->screenManager_ == nullptr) {

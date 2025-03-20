@@ -43,6 +43,7 @@
 #include "feature/round_corner_display/rs_round_corner_display_manager.h"
 #include "feature/round_corner_display/rs_message_bus.h"
 #include "feature/uifirst/rs_uifirst_manager.h"
+#include "pipeline/hardware_thread/rs_hardware_thread_manager.h"
 #include "pipeline/render_thread/rs_base_render_engine.h"
 #include "pipeline/rs_display_render_node.h"
 #include "pipeline/main_thread/rs_main_thread.h"
@@ -413,8 +414,9 @@ bool RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip(
     }
     if (!RSMainThread::Instance()->WaitHardwareThreadTaskExecute()) {
         RS_LOGW("RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip: hardwareThread task has too many to Execute"
-                " TaskNum:[%{public}d]", RSHardwareThread::Instance().GetunExecuteTaskNum());
-        RSHardwareThread::Instance().DumpEventQueue();
+            " TaskNum:[%{public}d]",
+            RSHardwareThreadManager::Instance().GetHardwareThread(params.GetScreenId()).GetunExecuteTaskNum());
+        RSHardwareThreadManager::Instance().GetHardwareThread(params.GetScreenId()).DumpEventQueue();
     }
     processor->ProcessDisplaySurfaceForRenderThread(*this);
 
@@ -931,8 +933,9 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
 
     if (!RSMainThread::Instance()->WaitHardwareThreadTaskExecute()) {
         RS_LOGW("RSDisplayRenderNodeDrawable::ondraw: hardwareThread task has too many to Execute"
-                " TaskNum:[%{public}d]", RSHardwareThread::Instance().GetunExecuteTaskNum());
-        RSHardwareThread::Instance().DumpEventQueue();
+            " TaskNum:[%{public}d]",
+            RSHardwareThreadManager::Instance().GetHardwareThread(params->GetScreenId()).GetunExecuteTaskNum());
+        RSHardwareThreadManager::Instance().GetHardwareThread(params->GetScreenId())..DumpEventQueue();
     }
 
     RS_TRACE_BEGIN("RSDisplayRenderNodeDrawable CommitLayer");

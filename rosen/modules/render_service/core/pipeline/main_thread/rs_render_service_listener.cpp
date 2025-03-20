@@ -172,20 +172,22 @@ void RSRenderServiceListener::CleanLayerBufferCache()
         return;
     }
     uint64_t surfaceId = consumer->GetUniqueId();
-    RSHardwareThread::Instance().PostTask([surfaceId]() {
-        sptr<RSScreenManager> screenManager = CreateOrGetScreenManager();
-        if (!screenManager) {
-            RS_LOGE("RSRenderServiceListener get screenManager fail!");
-            return;
-        }
-        std::vector<ScreenId> screenIds = screenManager->GetAllScreenIds();
-        for (size_t i = 0; i < screenIds.size(); ++i) {
-            auto output = screenManager->GetOutput(screenIds[i]);
-            if (output == nullptr) {
-                continue;
+    const auto& screenIds = RSHardwareThreadManage::Instance().GetAllScreenIds();
+    for (const auto& id : screenIds) {
+        RSHardwareThreadManage::Instance().GetHardwareThread(id)->PostTask([surfaceId]() {
+            sptr<RSScreenManager> screenManager = CreateOrGetScreenManager();
+            if (!screenManager) {
+                RS_LOGE("RSRenderServiceListener get screenManager fail!");
+                return;
             }
-            output->CleanLayerBufferBySurfaceId(surfaceId);
-        }
+            std::vector<ScreenId> screenIds = screenManager->GetAllScreenIds();
+            for (size_t i = 0; i < screenIds.size(); ++i) {
+                auto output = screenManager->GetOutput(screenIds[i]);
+                if (output == nullptr) {
+                    continue;
+                }
+                output->CleanLayerBufferBySurfaceId(surfaceId);
+            }
     });
 }
 
