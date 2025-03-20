@@ -1624,7 +1624,7 @@ bool RSRenderNode::CheckAndUpdateGeoTrans(std::shared_ptr<RSObjAbsGeometry>& geo
 
 void RSRenderNode::UpdateAbsDirtyRegion(RSDirtyRegionManager& dirtyManager, const RectI& clipRect)
 {
-    dirtyManager.MergeDirtyRect(oldDirty_);
+    auto oldDirtyRect = oldDirty_;
     if (absDrawRect_ != oldAbsDrawRect_) {
         if (isSelfDrawingNode_) {
             // merge self drawing node last frame size and join current frame size to absDrawRect_ when changed
@@ -1633,16 +1633,17 @@ void RSRenderNode::UpdateAbsDirtyRegion(RSDirtyRegionManager& dirtyManager, cons
         }
         oldAbsDrawRect_ = absDrawRect_;
     }
-    // easily merge oldDirty if switch to invisible
-    if (!shouldPaint_ && isLastVisible_) {
-        return;
-    }
     auto dirtyRect = isSelfDrawingNode_ ? selfDrawingNodeAbsDirtyRect_ : absDrawRect_;
     dirtyRect = IsFirstLevelCrossNode() ? dirtyRect : dirtyRect.IntersectRect(clipRect);
     oldDirty_ = dirtyRect;
     oldDirtyInSurface_ = oldDirty_.IntersectRect(dirtyManager.GetSurfaceRect());
+    // easily merge oldDirty if switch to invisible
+    if ((!shouldPaint_ && isLastVisible_) || dirtyRect.IsEmpty()) {
+        dirtyManager.MergeDirtyRect(oldDirtyRect);
+        return;
+    }
     if (!dirtyRect.IsEmpty()) {
-        dirtyManager.MergeDirtyRect(dirtyRect);
+        dirtyManager.MergeDirtyRect(dirtyRect.JoinRect(oldDirtyRect));
         isDirtyRegionUpdated_ = true;
     }
     // compute inward-rounding abs draw rect, used for opaque region calculations
@@ -2185,11 +2186,6 @@ bool RSRenderNode::GetAbsMatrixReverse(const RSRenderNode& rootNode, Drawing::Ma
     return true;
 }
 
-inline static Drawing::Rect Rect2DrawingRect(const RectF& r)
-{
-    return Drawing::Rect(r.left_, r.top_, r.left_ + r.width_, r.top_ + r.height_);
-}
-
 void RSRenderNode::UpdateFilterRegionInSkippedSubTree(RSDirtyRegionManager& dirtyManager,
     const RSRenderNode& subTreeRoot, RectI& filterRect, const RectI& clipRect)
 {
@@ -2197,13 +2193,9 @@ void RSRenderNode::UpdateFilterRegionInSkippedSubTree(RSDirtyRegionManager& dirt
     if (!GetAbsMatrixReverse(subTreeRoot, absMatrix)) {
         return;
     }
-    Drawing::RectF absDrawRect;
-    absMatrix.MapRect(absDrawRect, Rect2DrawingRect(selfDrawRect_));
-    absDrawRect_ = RectI(absDrawRect.GetLeft(), absDrawRect.GetTop(), absDrawRect.GetWidth(), absDrawRect.GetHeight());
+    absDrawRect_ = RSObjAbsGeometry::MapRect(selfDrawRect_, absMatrix);
     oldDirtyInSurface_ = absDrawRect_.IntersectRect(clipRect);
-    Drawing::RectF absRect;
-    absMatrix.MapRect(absRect, Rect2DrawingRect(GetRenderProperties().GetBoundsRect()));
-    filterRect = RectI(absRect.GetLeft(), absRect.GetTop(), absRect.GetWidth(), absRect.GetHeight());
+    filterRect = RSObjAbsGeometry::MapRect(GetRenderProperties().GetBoundsRect(), absMatrix);
     filterRect = filterRect.IntersectRect(clipRect);
     filterRegion_ = filterRect;
     if (filterRect == lastFilterRegion_) {
