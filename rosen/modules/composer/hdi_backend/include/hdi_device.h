@@ -20,7 +20,7 @@
 #include <refbase.h>
 #include <unordered_map>
 #include <sync_fence.h>
-#include "transaction/hdi_display_type.h"
+#include "hdi_display_type.h"
 
 namespace OHOS {
 namespace Rosen {

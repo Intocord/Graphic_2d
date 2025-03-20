@@ -26,6 +26,7 @@
 namespace OHOS {
 namespace Rosen {
 
+using LayerInfoPtr = std::shared_ptr<HdiLayerInfo>;
 struct FPSInfo {
     int64_t presentTime;
     std::vector<std::string> windowsName;

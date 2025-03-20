@@ -79,8 +79,6 @@
 #include "platform/ohos/backend/rs_vulkan_context.h"
 #endif
 
-#include "pipeline/hardware_thread/rs_hardware_thread_manager.h"
-
 namespace OHOS {
 namespace Rosen {
 namespace {
