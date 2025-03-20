@@ -46,7 +46,7 @@ public:
 
     void SetQuaternion(const Quaternion& quaternion);
     void SetRotation(float degree);
-    void SetRotationX(float degree);
+   void SetRotationX(float degree);
     void SetRotationY(float degree);
     Quaternion GetQuaternion() const;
     float GetRotation() const;
