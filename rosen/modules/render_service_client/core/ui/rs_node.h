@@ -42,6 +42,7 @@
 #include "ui_effect/filter/include/filter_water_ripple_para.h"
 #include "ui_effect/filter/include/filter_fly_out_para.h"
 #include "ui_effect/filter/include/filter_distort_para.h"
+#include "modifier_ng/rs_node_modifier_data_ng.h"
 
 #include "recording/recording_canvas.h"
 
@@ -642,6 +643,7 @@ private:
 
     std::map<ModifierId, std::shared_ptr<ModifierNG::RSModifier>> modifiersNG_;
     std::array<std::shared_ptr<ModifierNG::RSModifier>, 45> modifiersNGCreatedBySetter_;
+    ModifierNG::RSNodeModifierData modifierDataNG_;
 
     std::shared_ptr<RectF> drawRegion_;
     OutOfParentType outOfParent_ = OutOfParentType::UNKNOWN;
