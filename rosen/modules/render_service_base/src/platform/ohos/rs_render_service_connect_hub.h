@@ -35,8 +35,8 @@ public:
         }
     }
 
-    static sptr<RSRenderServiceConnectHub> GetInstance();
 private:
+    static sptr<RSRenderServiceConnectHub> GetInstance();
     static void Init();
     static void Destroy();
 
