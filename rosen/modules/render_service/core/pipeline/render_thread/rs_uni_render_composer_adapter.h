@@ -88,9 +88,7 @@ private:
     bool CheckStatusBeforeCreateLayer(DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable) const;
     void SetPreBufferInfo(RSSurfaceHandler& surfaceHandler, ComposeInfo& info) const;
 
-    std::shared_ptr<HdiOutput> output_;
     ScreenInfo screenInfo_;
-    HdiBackend *hdiBackend_ = nullptr;
     // The offset on dst screen for all layers.
     int32_t offsetX_ = 0;
     int32_t offsetY_ = 0;

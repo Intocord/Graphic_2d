@@ -24,6 +24,7 @@
 #include "platform/common/rs_system_properties.h"
 #include "transaction/rs_ashmem_helper.h"
 #include "transaction/rs_marshalling_helper.h"
+#include "transaction/buffer_release_listener_stub.h"
 #include "rs_trace.h"
 
 namespace OHOS {

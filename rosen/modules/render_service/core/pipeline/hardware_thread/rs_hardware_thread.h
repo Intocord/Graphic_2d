@@ -45,9 +45,18 @@ struct RefreshRateParam {
     uint64_t fastComposeTimeStampDiff = 0;
 };
 
-class RSHardwareThread {
+class RSHardwareThreadManager;
+
+class RSHardwareThread : public std::enable_shared_from_this<RSHardwareThread> {
 public:
+    using RedrawCallback = std::function<void(const sptr<Surface>&, const std::vector<LayerInfoPtr>&, uint32_t)>;
+
+    // 修改为支持多实例
+    explicit RSHardwareThread(ScreenId screenId);
+    ~RSHardwareThread() = default;
+
     static RSHardwareThread& Instance();
+
     void Start();
     void PostTask(const std::function<void()>& task);
     void PostSyncTask(const std::function<void()>& task);
@@ -73,13 +82,16 @@ public:
     void PreAllocateProtectedBuffer(sptr<SurfaceBuffer> buffer, uint64_t screenId);
     void ChangeLayersForActiveRectOutside(std::vector<LayerInfoPtr>& layers, ScreenId screenId);
     void DumpVkImageInfo(std::string &dumpString);
+
+    // 获取当前线程的screenId
+    ScreenId GetScreenId() const { return screenId_; }
+
+    // 添加一个新方法，用于检查当前线程是否负责处理指定的screenId
+    bool IsResponsibleForScreen(ScreenId screenId) const { return screenId_ == screenId; }
+
 private:
-    RSHardwareThread() = default;
-    ~RSHardwareThread() = default;
-    RSHardwareThread(const RSHardwareThread&);
-    RSHardwareThread(const RSHardwareThread&&);
-    RSHardwareThread& operator=(const RSHardwareThread&);
-    RSHardwareThread& operator=(const RSHardwareThread&&);
+    // 添加screenId成员变量
+    ScreenId screenId_ = 0;
 
     void OnPrepareComplete(sptr<Surface>& surface, const PrepareCompleteParam& param, void* data);
     void Redraw(const sptr<Surface>& surface, const std::vector<LayerInfoPtr>& layers, uint32_t screenId);
@@ -98,10 +110,12 @@ private:
     void CalculateDelayTime(OHOS::Rosen::HgmCore& hgmCore, RefreshRateParam param, uint32_t currentRate,
         int64_t currTime);
     std::shared_ptr<RSSurfaceOhos> CreateFrameBufferSurfaceOhos(const sptr<Surface>& surface);
+    
 #ifdef RES_SCHED_ENABLE
     void SubScribeSystemAbility();
     sptr<VSyncSystemAbilityListener> saStatusChangeListener_ = nullptr;
 #endif
+
 #ifdef USE_VIDEO_PROCESSING_ENGINE
     static GraphicColorGamut ComputeTargetColorGamut(const std::vector<LayerInfoPtr>& layers);
     static GraphicPixelFormat ComputeTargetPixelFormat(const std::vector<LayerInfoPtr>& layers);
@@ -111,6 +125,7 @@ private:
 
     static GraphicColorGamut ComputeTargetColorGamut(const sptr<SurfaceBuffer> &buffer);
     static GraphicPixelFormat ComputeTargetPixelFormat(const sptr<SurfaceBuffer> &buffer);
+    
     std::shared_ptr<AppExecFwk::EventRunner> runner_ = nullptr;
     std::shared_ptr<AppExecFwk::EventHandler> handler_ = nullptr;
     HdiBackend *hdiBackend_ = nullptr;
@@ -119,7 +134,7 @@ private:
     std::mutex mutex_;
     std::atomic<uint32_t> unExecuteTaskNum_ = 0;
     int hardwareTid_ = -1;
-    std::unordered_map<uint64_t,std::shared_ptr<RSSurfaceOhos>> frameBufferSurfaceOhosMap_;
+    std::unordered_map<uint64_t, std::shared_ptr<RSSurfaceOhos>> frameBufferSurfaceOhosMap_;
 
     HgmRefreshRates hgmRefreshRates_ = HgmRefreshRates::SET_RATE_NULL;
     RSVBlankIdleCorrector vblankIdleCorrector_;

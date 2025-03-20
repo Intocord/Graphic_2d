@@ -96,12 +96,15 @@ void RSUniRenderComposerAdapter::CommitLayers(const std::vector<LayerInfoPtr>& l
         RS_LOGE("RSUniRenderComposerAdapter::CommitLayers: backend is nullptr");
         return;
     }
-
     if (output_ == nullptr) {
         RS_LOGE("RSUniRenderComposerAdapter::CommitLayers: output is nullptr");
         return;
     }
-    RSHardwareThread::Instance().CommitAndReleaseLayers(output_, layers);
+    if (layers.empty()) {
+        RS_LOGE("RSUniRenderComposerAdapter::layers is empty");
+        return;
+    }
+    RSHardwareThreadManager::Instance().GetHardwareThread(screenInfo_.id).CommitAndReleaseLayers(output_, layers);
 }
 
 void RSUniRenderComposerAdapter::SetPreBufferInfo(RSSurfaceHandler& surfaceHandler, ComposeInfo& info) const
@@ -998,7 +1001,6 @@ bool RSUniRenderComposerAdapter::CheckStatusBeforeCreateLayer(
         RS_LOGE("RSUniRenderComposerAdapter::CheckStatusBeforeCreateLayer: output is nullptr");
         return false;
     }
-
     auto& params = surfaceDrawable.GetRenderParams();
     if (!params) {
         RS_LOGE("RSUniRenderComposerAdapter::CheckBeforeCreateLayer false, params is nullptr");
@@ -1467,6 +1469,10 @@ LayerInfoPtr RSUniRenderComposerAdapter::CreateLayer(RSDisplayRenderNode& node)
 
 LayerInfoPtr RSUniRenderComposerAdapter::CreateLayer(RSSurfaceRenderNode& node) const
 {
+    if (output_ == nullptr) {
+        RS_LOGE("RSUniRenderComposerAdapter::CreateLayer: output is nullptr");
+        return nullptr;
+    }
     const auto& consumer = node.GetRSSurfaceHandler()->GetConsumer();
     if (consumer == nullptr) {
         RS_LOGE("RSUniRenderComposerAdapter::CreateLayer get consumer fail");

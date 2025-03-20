@@ -22,7 +22,7 @@
 #include <surface.h>
 #include <event_handler.h>
 #include "hdi_backend.h"
-#include "hdi_layer_info.h"
+#include "transaction/hdi_layer_info.h"
 #include "hdi_output.h"
 #include "hdi_screen.h"
 #include "drawing_utils.h"
