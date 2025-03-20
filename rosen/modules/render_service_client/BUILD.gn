@@ -123,6 +123,8 @@ template("render_service_client_source_set") {
       "core/modifier_ng/geometry/rs_bounds_modifier.cpp",
       "core/modifier_ng/geometry/rs_bounds_clip_modifier.cpp",
       "core/modifier_ng/geometry/rs_frame_clip_modifier.cpp",
+      "core/modifier_ng/rs_node_modifier_data_ng.cpp",
+      "core/modifier_ng/rs_modifier_manager_ng.cpp",
 
 
       #pipeline
