@@ -13,47 +13,65 @@
  * limitations under the License.
  */
 
- #ifndef RENDER_SERVICE_BASE_MODIFIER_NG_RS_SHADOW_RENDER_MODIFIER_H
- #define RENDER_SERVICE_BASE_MODIFIER_NG_RS_SHADOW_RENDER_MODIFIER_H
- 
- #include "modifier_ng/rs_render_modifier_ng.h"
- 
- namespace OHOS::Rosen::ModifierNG {
- 
- class RSB_EXPORT RSShadowRenderModifier : public RSRenderModifier {
- public:
-     RSShadowRenderModifier() = default;
-     ~RSShadowRenderModifier() override = default;
- 
-     static inline constexpr auto Type = ModifierNG::RSModifierType::SHADOW;
-     ModifierNG::RSModifierType GetType() const override
-     {
-         return Type;
-     };
- 
-     void Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) override;
- 
- private:
-     struct ShadowParams {
-         bool isFilled {false};
-         float offsetX {0.0f};
-         float offsetY {0.0f};
-         float elevation {0.0f};
-         float radius {0.0f};
-         int colorStrategy {0};
-         Drawing::Path path;
-         Color color;
-         float alpha {1.0f};
-         bool mask{false};
-     };
- 
-     bool IsShadowValid();
-     void onApply(RSModifierContext& context) override;
-     void onSync() override;
- 
-     ShadowParams statingShadowParams_;
-     ShadowParams renderShadowParams_;
- };
- } // namespace OHOS::Rosen::ModifierNG
- #endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_SHADOW_RENDER_MODIFIER_H
- 
+#ifndef RENDER_SERVICE_BASE_MODIFIER_NG_RS_SHADOW_RENDER_MODIFIER_H
+#define RENDER_SERVICE_BASE_MODIFIER_NG_RS_SHADOW_RENDER_MODIFIER_H
+
+#include "modifier_ng/rs_render_modifier_ng.h"
+
+namespace OHOS::Rosen::ModifierNG {
+
+class RSB_EXPORT RSShadowRenderModifier : public RSRenderModifier {
+public:
+    RSShadowRenderModifier() = default;
+    ~RSShadowRenderModifier() override = default;
+
+    static inline constexpr auto Type = ModifierNG::RSModifierType::SHADOW;
+    ModifierNG::RSModifierType GetType() const override
+    {
+        return Type;
+    }
+
+    void Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) override;
+
+private:
+    struct ShadowParams {
+        bool isFilled { false };
+        float offsetX { 0.0f };
+        float offsetY { 0.0f };
+        float elevation { 0.0f };
+        float radius { 0.0f };
+        int colorStrategy { 0 };
+        Drawing::Path path;
+        Color color;
+        float alpha { 1.0f };
+        bool mask { false };
+    };
+
+    bool IsShadowValid();
+    void onApply(RSModifierContext& context) override;
+    void onSync() override;
+
+    bool statingIsFilled_ { false };
+    float statingOffsetX_ { 0.0f };
+    float statingOffsetY_ { 0.0f };
+    float statingElevation_ { 0.0f };
+    float statingRadius_ { 0.0f };
+    int statingColorStrategy_ { 0 };
+    Drawing::Path statingPath_;
+    Color statingColor_;
+    float statingAlpha_ { 1.0f };
+    bool statingMask_ { false };
+
+    bool renderIsFilled_ { false };
+    float renderOffsetX_ { 0.0f };
+    float renderOffsetY_ { 0.0f };
+    float renderElevation_ { 0.0f };
+    float renderRadius_ { 0.0f };
+    int renderColorStrategy_ { 0 };
+    Drawing::Path renderPath_;
+    Color renderColor_;
+    float renderAlpha_ { 1.0f };
+    bool renderMask_ { false };
+};
+} // namespace OHOS::Rosen::ModifierNG
+#endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_SHADOW_RENDER_MODIFIER_H

@@ -13,9 +13,11 @@
  * limitations under the License.
  */
 
-#ifndef RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_BACKGROUND_H
-#define RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_BACKGROUND_H
+#ifndef RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_TRANSITION_H
+#define RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_TRANSITION_H
 
+#include "common/rs_obj_geometry.h"
+#include "common/rs_vector4.h"
 #include "modifier_ng/rs_render_modifier_ng.h"
 #include "property/rs_properties.h"
 
@@ -29,16 +31,20 @@ public:
     ~RSTransformRenderModifier() override = default;
 
     static inline constexpr auto Type = ModifierNG::RSModifierType::TRANSFORM;
-    ModifierNG::RSModifierType GetType() const override { return Type; };
+    ModifierNG::RSModifierType GetType() const override
+    {
+        return Type;
+    };
 
     void Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) override;
 
 private:
-    static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;    const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override
+    static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
+    const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override
     {
         return LegacyPropertyApplierMap_;
     }
-    // void onApply(RSModifierContext& context) override;
+    void onApply(RSModifierContext& context) override;
     void onSync() override;
 
     void UpdateMatrix2D(RSModifierContext& context);

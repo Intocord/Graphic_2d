@@ -150,11 +150,11 @@ float RSBackgroundImageModifier::GetBgImagePositionY() const
 }
 void RSBackgroundImageModifier::SetBgImageDstRect(const Vector4f& dstRect)
 {
-    Setter(RSPropertyType::BG_IMAGE_DST_RECT, dstRect);
+    Setter(RSPropertyType::BG_IMAGE_RECT, dstRect);
 }
 Vector4f RSBackgroundImageModifier::GetBgImageDstRect() const
 {
-    return Getter(RSPropertyType::BG_IMAGE_DST_RECT, Vector4f(0.f));
+    return Getter(RSPropertyType::BG_IMAGE_RECT, Vector4f(0.f));
 }
 
 // ===========================================================================

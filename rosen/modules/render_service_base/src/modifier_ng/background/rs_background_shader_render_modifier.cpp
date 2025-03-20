@@ -13,35 +13,35 @@
  * limitations under the License.
  */
 
- #include "modifier_ng/background/rs_background_shader_render_modifier.h"
+#include "modifier_ng/background/rs_background_shader_render_modifier.h"
 
- #include "drawable/rs_property_drawable_utils.h"
- #include "modifier_ng/rs_render_modifier_utils.h"
- #include "pipeline/rs_recording_canvas.h"
- #include "property/rs_properties_painter.h"
- 
- namespace OHOS::Rosen::ModifierNG {
- 
- void RSBackgroundShaderRenderModifier::onApply(RSModifierContext& context) {
-     const auto& bgShader = Getter<std::shared_ptr<RSShader>>(RSPropertyType::BACKGROUND_SHADER, nullptr);
-     if (!bgShader) {
-         return;
-     }
- 
-     // regenerate stagingDrawCmdList_
-     RSDisplayListModifierUpdater updater(this);
-     Drawing::Canvas& canvas = *updater.GetRecordingCanvas();
-     Drawing::Brush brush;
-     auto shaderEffect = bgShader->GetDrawingShader();
-     // do not draw if shaderEffect is nullptr and keep RSShader behavior consistent
-     if (shaderEffect == nullptr && bgShader->GetShaderType() != RSShader::ShaderType::DRAWING) {
-         return;
-     }
-     brush.SetShaderEffect(shaderEffect);
-     canvas.AttachBrush(brush);
-     canvas.DrawRect(RSPropertiesPainter::Rect2DrawingRect(context.GetBoundsRect()));
-     canvas.DetachBrush();
- }
- 
- } // namespace OHOS::Rosen::ModifierNG
- 
+#include "drawable/rs_property_drawable_utils.h"
+#include "modifier_ng/rs_render_modifier_utils.h"
+#include "pipeline/rs_recording_canvas.h"
+#include "property/rs_properties_painter.h"
+
+namespace OHOS::Rosen::ModifierNG {
+
+void RSBackgroundShaderRenderModifier::onApply(RSModifierContext& context)
+{
+    const auto& bgShader = Getter<std::shared_ptr<RSShader>>(RSPropertyType::BACKGROUND_SHADER, nullptr);
+    if (!bgShader) {
+        return;
+    }
+
+    // regenerate stagingDrawCmdList_
+    RSDisplayListModifierUpdater updater(this);
+    Drawing::Canvas& canvas = *updater.GetRecordingCanvas();
+    Drawing::Brush brush;
+    auto shaderEffect = bgShader->GetDrawingShader();
+    // do not draw if shaderEffect is nullptr and keep RSShader behavior consistent
+    if (shaderEffect == nullptr && bgShader->GetShaderType() != RSShader::ShaderType::DRAWING) {
+        return;
+    }
+    brush.SetShaderEffect(shaderEffect);
+    canvas.AttachBrush(brush);
+    canvas.DrawRect(RSPropertiesPainter::Rect2DrawingRect(context.GetBoundsRect()));
+    canvas.DetachBrush();
+}
+
+} // namespace OHOS::Rosen::ModifierNG

@@ -13,37 +13,36 @@
  * limitations under the License.
  */
 
- #ifndef RENDER_SERVICE_BASE_MODIFIER_NG_RS_DYNAMIC_LIGHTUP_RENDER_MODIFIER_H
- #define RENDER_SERVICE_BASE_MODIFIER_NG_RS_DYNAMIC_LIGHTUP_RENDER_MODIFIER_H
- 
- #include "modifier_ng/rs_render_modifier_ng.h"
- 
- namespace OHOS::Rosen::ModifierNG {
- 
- class RSB_EXPORT RSDynamicLightupRenderModifier : public RSRenderModifier {
- public:
-     RSDynamicLightupRenderModifier() = default;
-     ~RSDynamicLightupRenderModifier() override = default;
- 
-     static inline constexpr auto Type = ModifierNG::RSModifierType::DYNAMIC_LIGHT_UP;
-     ModifierNG::RSModifierType GetType() const override
-     {
-         return Type;
-     };
- 
-     void Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) override;
- 
- private:
-     void onApply(RSModifierContext& context) override;
-     void onSync() override;
-     bool IsDynamicLightUpValid() const;
-     static std::shared_ptr<Drawing::Blender> MakeDynamicLightUpBlender(float rate, float degree, float alpha);
- 
-     float renderDynamicLightUpRate_ = 0.0f;
-     float renderDynamicLightUpDeg_ = 0.0f;
-     float stagingDynamicLightUpRate_ = 0.0f;
-     float stagingDynamicLightUpDeg_ = 0.0f;
- };
- } // namespace OHOS::Rosen::ModifierNG
- #endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_DYNAMIC_LIGHTUP_RENDER_MODIFIER_H
- 
+#ifndef RENDER_SERVICE_BASE_MODIFIER_NG_RS_DYNAMIC_LIGHTUP_RENDER_MODIFIER_H
+#define RENDER_SERVICE_BASE_MODIFIER_NG_RS_DYNAMIC_LIGHTUP_RENDER_MODIFIER_H
+
+#include "modifier_ng/rs_render_modifier_ng.h"
+
+namespace OHOS::Rosen::ModifierNG {
+
+class RSB_EXPORT RSDynamicLightupRenderModifier : public RSRenderModifier {
+public:
+    RSDynamicLightupRenderModifier() = default;
+    ~RSDynamicLightupRenderModifier() override = default;
+
+    static inline constexpr auto Type = ModifierNG::RSModifierType::DYNAMIC_LIGHT_UP;
+    ModifierNG::RSModifierType GetType() const override
+    {
+        return Type;
+    }
+
+    void Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) override;
+
+private:
+    void onApply(RSModifierContext& context) override;
+    void onSync() override;
+    bool IsDynamicLightUpValid() const;
+    static std::shared_ptr<Drawing::Blender> MakeDynamicLightUpBlender(float rate, float degree, float alpha);
+
+    float renderDynamicLightUpRate_ = 0.0f;
+    float renderDynamicLightUpDeg_ = 0.0f;
+    float stagingDynamicLightUpRate_ = 0.0f;
+    float stagingDynamicLightUpDeg_ = 0.0f;
+};
+} // namespace OHOS::Rosen::ModifierNG
+#endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_DYNAMIC_LIGHTUP_RENDER_MODIFIER_H

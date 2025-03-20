@@ -13,39 +13,38 @@
  * limitations under the License.
  */
 
- #ifndef RENDER_SERVICE_BASE_MODIFIER_NG_RS_USE_EFFECT_RENDER_MODIFIER_H
- #define RENDER_SERVICE_BASE_MODIFIER_NG_RS_USE_EFFECT_RENDER_MODIFIER_H
- 
- #include "modifier_ng/rs_render_modifier_ng.h"
- #include "property/rs_properties_def.h"
- 
- namespace OHOS::Rosen::DrawableV2 {
- class RSRenderNodeDrawableAdapter;
- }
- 
- namespace OHOS::Rosen::ModifierNG {
- 
- class RSB_EXPORT RSUseEffectRenderModifier : public RSRenderModifier {
- public:
-     RSUseEffectRenderModifier() = default;
-     ~RSUseEffectRenderModifier() override = default;
- 
-     static inline constexpr auto Type = ModifierNG::RSModifierType::USE_EFFECT;
-     ModifierNG::RSModifierType GetType() const override
-     {
-         return Type;
-     };
- 
-     void Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) override;
- 
- private:
-     void onApply(RSModifierContext& context) override;
-     void onSync() override;
- 
-     UseEffectType stagingUseEffectType_ = UseEffectType::DEFAULT;
-     UseEffectType renderUseEffectType_ = UseEffectType::DEFAULT;
-     std::weak_ptr<Rosen::DrawableV2::RSRenderNodeDrawableAdapter> effectRenderNodeDrawableWeakRef_;
- };
- } // namespace OHOS::Rosen::ModifierNG
- #endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_USE_EFFECT_RENDER_MODIFIER_H
- 
+#ifndef RENDER_SERVICE_BASE_MODIFIER_NG_RS_USE_EFFECT_RENDER_MODIFIER_H
+#define RENDER_SERVICE_BASE_MODIFIER_NG_RS_USE_EFFECT_RENDER_MODIFIER_H
+
+#include "modifier_ng/rs_render_modifier_ng.h"
+#include "property/rs_properties_def.h"
+
+namespace OHOS::Rosen::DrawableV2 {
+class RSRenderNodeDrawableAdapter;
+}
+
+namespace OHOS::Rosen::ModifierNG {
+
+class RSB_EXPORT RSUseEffectRenderModifier : public RSRenderModifier {
+public:
+    RSUseEffectRenderModifier() = default;
+    ~RSUseEffectRenderModifier() override = default;
+
+    static inline constexpr auto Type = ModifierNG::RSModifierType::USE_EFFECT;
+    ModifierNG::RSModifierType GetType() const override
+    {
+        return Type;
+    }
+
+    void Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) override;
+
+private:
+    void onApply(RSModifierContext& context) override;
+    void onSync() override;
+
+    UseEffectType stagingUseEffectType_ = UseEffectType::DEFAULT;
+    UseEffectType renderUseEffectType_ = UseEffectType::DEFAULT;
+    std::weak_ptr<Rosen::DrawableV2::RSRenderNodeDrawableAdapter> effectRenderNodeDrawableWeakRef_;
+};
+} // namespace OHOS::Rosen::ModifierNG
+#endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_USE_EFFECT_RENDER_MODIFIER_H

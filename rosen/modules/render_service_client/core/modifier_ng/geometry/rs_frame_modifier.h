@@ -36,6 +36,7 @@ public:
     }
 
     void SetFrame(Vector4f frame);
+    void SetFrameGravity(const Gravity& gravity);
     // void SetFrameSize(Vector2f size);
     // void SetFrameWidth(float width);
     // void SetFrameHeight(float height);
@@ -43,6 +44,7 @@ public:
     // void SetFramePositionX(float positionX);
     // void SetFramePositionY(float positionY);
     Vector4f GetFrame() const;
+    Gravity GetFrameGravity() const;
     // Vector2f GetFrameSize() const;
     // float GetFrameWidth() const;
     // float GetFrameHeight() const;
