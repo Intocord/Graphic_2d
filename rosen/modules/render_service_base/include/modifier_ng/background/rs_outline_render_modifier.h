@@ -13,34 +13,33 @@
  * limitations under the License.
  */
 
- #ifndef RENDER_SERVICE_BASE_MODIFIER_NG_RS_OUTLINE_RENDER_MODIFIER_H
- #define RENDER_SERVICE_BASE_MODIFIER_NG_RS_OUTLINE_RENDER_MODIFIER_H
- 
- #include "modifier_ng/rs_render_modifier_ng.h"
- #include "render/rs_border.h"
- 
- namespace OHOS::Rosen::ModifierNG {
- 
- class RSB_EXPORT RSOutlineRenderModifier : public RSDisplayListRenderModifier {
- public:
-     RSOutlineRenderModifier() = default;
-     ~RSOutlineRenderModifier() override = default;
- 
-     static inline constexpr auto Type = ModifierNG::RSModifierType::OUTLINE;
-     ModifierNG::RSModifierType GetType() const override
-     {
-         return Type;
-     };
- 
- private:
-     void onApply(RSModifierContext& context) override;
- 
-     bool IsOutlineValid();
-     std::shared_ptr<RSBorder> GetOutline();
-     RRect GetInnerRRect(const RSModifierContext& context, const std::shared_ptr<RSBorder>& border);
-     void DrawBorder(const RSModifierContext& context, Drawing::Canvas& canvas, const std::shared_ptr<RSBorder>& border,
-         bool isOutline);
- };
- } // namespace OHOS::Rosen::ModifierNG
- #endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_OUTLINE_RENDER_MODIFIER_H
- 
+#ifndef RENDER_SERVICE_BASE_MODIFIER_NG_RS_OUTLINE_RENDER_MODIFIER_H
+#define RENDER_SERVICE_BASE_MODIFIER_NG_RS_OUTLINE_RENDER_MODIFIER_H
+
+#include "modifier_ng/rs_render_modifier_ng.h"
+#include "render/rs_border.h"
+
+namespace OHOS::Rosen::ModifierNG {
+
+class RSB_EXPORT RSOutlineRenderModifier : public RSDisplayListRenderModifier {
+public:
+    RSOutlineRenderModifier() = default;
+    ~RSOutlineRenderModifier() override = default;
+
+    static inline constexpr auto Type = ModifierNG::RSModifierType::OUTLINE;
+    ModifierNG::RSModifierType GetType() const override
+    {
+        return Type;
+    }
+
+private:
+    void onApply(RSModifierContext& context) override;
+
+    bool IsOutlineValid();
+    std::shared_ptr<RSBorder> GetOutline();
+    RRect GetInnerRRect(const RSModifierContext& context, const std::shared_ptr<RSBorder>& border);
+    void DrawBorder(const RSModifierContext& context, Drawing::Canvas& canvas, const std::shared_ptr<RSBorder>& border,
+        bool isOutline);
+};
+} // namespace OHOS::Rosen::ModifierNG
+#endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_OUTLINE_RENDER_MODIFIER_H
