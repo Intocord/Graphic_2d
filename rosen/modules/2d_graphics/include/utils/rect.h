@@ -317,6 +317,8 @@ public:
      */
     inline bool Intersect(const RectF& other);
 
+    inline bool IntersectRect(const RectF& other);
+
     /*
      * @brief        If other is valid, sets RectF to the union of itself and other.
      * @param other  expansion RectF.
@@ -468,6 +470,20 @@ inline bool RectF::Intersect(const RectF& other)
         return false;
     }
     *this = rectF;
+    return true;
+}
+
+inline void RectF::IntersectRect(const RectF& other)
+{
+    scalar left = std::max(left_, other.left_);
+    scalar top = std::max(top_, other.top_);
+    scalar right = std::min(right, other.right_);
+    scalar bottom = std::min(bottom, other.bottom_);
+    if (right <= left || bottom <= top) {
+        *this = RectF();
+    } else {
+        *this = RectF(left, top, right, bottom);
+    }
     return true;
 }
 
