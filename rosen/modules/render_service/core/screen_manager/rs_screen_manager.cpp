@@ -1820,13 +1820,25 @@ void RSScreenManager::RemoveScreenChangeCallback(const sptr<RSIScreenChangeCallb
 void RSScreenManager::DisplayDump(std::string& dumpString, bool isAllScreens, ScreenId id)
 {
     std::lock_guard<std::mutex> lock(screenMapmutex_);
-    auto iter = screens_.find(id);
-    if (iter != screens_.end()) {
-        if (iter->second == nullptr) {
-            RS_LOGE("%{public}s: screen %{public}" PRIu64 " not found.", __func__, id);
-            continue;
+    if (isAllScreens) {
+        int32_t index = 0;
+        for (const auto& [id, screen] : screens_) {
+            if (screen == nullptr) {
+                RS_LOGE("%{public}s: screen %{public}" PRIu64 " not found.", __func__, id);
+                continue;
+            }
+            screen->DisplayDump(index, dumpString);
+            index++;
         }
-        iter->second->DisplayDump(id, dumpString);
+    } else {
+        auto iter = screens_.find(id);
+        if (iter != screens_.end()) {
+            if (iter->second == nullptr) {
+                RS_LOGE("%{public}s: screen %{public}" PRIu64 " not found.", __func__, id);
+                continue;
+            }
+            iter->second->DisplayDump(id, dumpString);
+        }
     }
     if (isFoldScreenFlag_) {
         dumpString += "===================\n";
@@ -1856,32 +1868,52 @@ void RSScreenManager::SurfaceDump(std::string& dumpString)
 void RSScreenManager::FpsDump(std::string& dumpString, std::string& arg, bool isAllScreens, ScreenId id)
 {
     std::lock_guard<std::mutex> lock(screenMapmutex_);
-    int32_t index = 0;
     dumpString += "\n-- The recently fps records info of screens:\n";
-    auto iter = screens_.find(id);
-    if (iter != screens_.end()) {
-        if (iter->second == nullptr) {
-            RS_LOGE("%{public}s: screen %{public}" PRIu64 " not found.", __func__, id);
-            continue;
+    if (isAllScreens) {
+        int32_t index = 0;
+        for (const auto& [id, screen] : screens_) {
+            if (screen == nullptr) {
+                RS_LOGE("%{public}s: screen %{public}" PRIu64 " not found.", __func__, id);
+                continue;
+            }
+            screen->FpsDump(index, dumpString, arg);
+            index++;
         }
-        iter->second->FpsDump(index, dumpString, arg);
-        index++;
+    } else {
+        auto iter = screens_.find(id);
+        if (iter != screens_.end()) {
+            if (iter->second == nullptr) {
+                RS_LOGE("%{public}s: screen %{public}" PRIu64 " not found.", __func__, id);
+                continue;
+            }
+            iter->second->FpsDump(id, dumpString, arg);
+        }
     }
 }
 
 void RSScreenManager::ClearFpsDump(std::string& dumpString, std::string& arg, bool isAllScreens, ScreenId id)
 {
     std::lock_guard<std::mutex> lock(screenMapmutex_);
-    int32_t index = 0;
     dumpString += "\n-- Clear fps records info of screens:\n";
-    auto iter = screens_.find(id);
-    if (iter != screens_.end()) {
-        if (iter->second == nullptr) {
-            RS_LOGE("%{public}s: screen %{public}" PRIu64 " not found.", __func__, id);
-            continue;
+    if (isAllScreens) {
+        int32_t index = 0;
+        for (const auto& [id, screen] : screens_) {
+            if (screen == nullptr) {
+                RS_LOGE("%{public}s: screen %{public}" PRIu64 " not found.", __func__, id);
+                continue;
+            }
+            screen->ClearFpsDump(index, dumpString, arg);
+            index++;
         }
-        iter->second->ClearFpsDump(index, dumpString, arg);
-        index++;
+    } else {
+        auto iter = screens_.find(id);
+        if (iter != screens_.end()) {
+            if (iter->second == nullptr) {
+                RS_LOGE("%{public}s: screen %{public}" PRIu64 " not found.", __func__, id);
+                continue;
+            }
+            iter->second->ClearFpsDump(id, dumpString, arg);
+        }
     }
 }
 
@@ -1921,10 +1953,16 @@ int32_t RSScreenManager::SetScreenConstraint(ScreenId id, uint64_t timestamp, Sc
 void RSScreenManager::HitchsDump(std::string& dumpString, std::string& arg, bool isAllScreens, ScreenId id)
 {
     std::lock_guard<std::mutex> lock(screenMapmutex_);
-    int32_t index = 0;
     dumpString += "\n-- The recently window hitchs records info of screens:\n";
     if (isAllScreens) {
-        
+        int32_t index = 0;
+        for (const auto& [id, screen] : screens_) {
+        if (screen == nullptr) {
+            RS_LOGE("%{public}s: screen %{public}" PRIu64 " not found.", __func__, id);
+            continue;
+        }
+        screen->HitchsDump(index, dumpString, arg);
+        index++;
     } else {
         auto iter = screens_.find(id);
         if (iter != screens_.end()) {
@@ -1932,8 +1970,7 @@ void RSScreenManager::HitchsDump(std::string& dumpString, std::string& arg, bool
                 RS_LOGE("%{public}s: screen %{public}" PRIu64 " not found.", __func__, id);
                 continue;
             }
-            iter->second->HitchsDump(index, dumpString, arg);
-            index++;
+            iter->second->HitchsDump(id, dumpString, arg);
         }
     }
 }

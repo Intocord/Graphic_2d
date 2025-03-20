@@ -350,11 +350,11 @@ void RSRenderService::DumpFps(std::string& dumpString, std::string& fpsArg) cons
     const auto& screenIds = RSHardwareThreadManage::Instance().GetAllScreenIds();
     for (const auto& id : screenIds) {
         RSHardwareThreadManage::Instance().GetHardwareThread(id)->ScheduleTask(
-            [this, &dumpString, &fpsArg, &id]() { return screenManager_->FpsDump(dumpString, fpsArg, id); }).wait();
+            [this, &dumpString, &fpsArg, &id]() { return screenManager_->FpsDump(dumpString, fpsArg, false, id); }).wait();
 #endif
     } else {
         mainThread_->ScheduleTask(
-            [this, &dumpString, &fpsArg]() { return screenManager_->FpsDump(dumpString, fpsArg); }).wait();
+            [this, &dumpString, &fpsArg]() { return screenManager_->FpsDump(dumpString, fpsArg, true, 0); }).wait();
     }
 }
 
@@ -419,13 +419,13 @@ void RSRenderService::ClearFps(std::string& dumpString, std::string& fpsArg) con
         for (const auto& id : screenIds) {
             RSHardwareThreadManage::Instance().GetHardwareThread(id)->ScheduleTask(
             [this, &dumpString, &fpsArg, &id]() {
-                return screenManager_->ClearFpsDump(dumpString, fpsArg, id);
+                return screenManager_->ClearFpsDump(dumpString, fpsArg, false, id);
             }).wait();
 #endif
     } else {
         mainThread_->ScheduleTask(
             [this, &dumpString, &fpsArg]() {
-                return screenManager_->ClearFpsDump(dumpString, fpsArg);
+                return screenManager_->ClearFpsDump(dumpString, fpsArg, true, 0);
             }).wait();
     }
 }
@@ -515,11 +515,11 @@ void RSRenderService::WindowHitchsDump(
             const auto& screenIds = RSHardwareThreadManage::Instance().GetAllScreenIds();
             for (const auto& id : screenIds) {
                 RSHardwareThreadManage::Instance().GetHardwareThread(id)->ScheduleTask(
-                    [this, &dumpString, &layerArg, &id]() { return screenManager_->HitchsDump(dumpString, layerArg, id); }).wait();
+                    [this, &dumpString, &layerArg, &id]() { return screenManager_->HitchsDump(dumpString, layerArg, false, id); }).wait();
 #endif
         } else {
             mainThread_->ScheduleTask(
-                [this, &dumpString, &layerArg]() { return screenManager_->HitchsDump(dumpString, layerArg); }).wait();
+                [this, &dumpString, &layerArg]() { return screenManager_->HitchsDump(dumpString, layerArg, true, 0); }).wait();
         }
     }
 }
@@ -782,10 +782,10 @@ void RSRenderService::RegisterRSGfxFuncs()
             onst auto& screenIds = RSHardwareThreadManage::Instance().GetAllScreenIds();
             for (const auto& id : screenIds) {
                 RSHardwareThreadManage::Instance().GetHardwareThread(id)->ScheduleTask(
-                    [this, &dumpString, &id]() { screenManager_->DisplayDump(dumpString, id); }).wait();
+                    [this, &dumpString, &id]() { screenManager_->DisplayDump(dumpString, false, id); }).wait();
 #endif
         } else {
-            mainThread_->ScheduleTask([this, &dumpString]() { screenManager_->DisplayDump(dumpString); }).wait();
+            mainThread_->ScheduleTask([this, &dumpString]() { screenManager_->DisplayDump(dumpString, true, 0); }).wait();
         }
     };
 
