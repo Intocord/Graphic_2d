@@ -370,6 +370,17 @@ public:
         return originScreenRotation_;
     }
 
+    void UpdateLastFrameRotation(bool isCurFrameRotating)
+    {
+        isFirstFrameAfterRotation_ = isLastFrameRotating_ && !isCurFrameRotating;
+        isLastFrameRotating_ = isCurFrameRotating;
+    }
+
+    bool IsFirstFrameAfterRotation() const
+    {
+        return isFirstFrameAfterRotation_;
+    }
+
     void SetInitMatrix(const Drawing::Matrix& matrix) {
         initMatrix_ = matrix;
         isFirstTimeToProcessor_ = false;
@@ -618,6 +629,9 @@ private:
     bool isSecurityExemption_ = false;
     bool hasSecLayerInVisibleRect_ = false;
     bool hasSecLayerInVisibleRectChanged_ = false;
+    // use for not skip subtree prepare in first frame after rotation
+    bool isLastFrameRotating_ = false;
+    bool isFirstFrameAfterRotation_ = false;
     // Use in vulkan parallel rendering
     bool isParallelDisplayNode_ = false;
     mutable bool isNeedWaitNewScbPid_ = false;

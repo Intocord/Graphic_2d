@@ -5895,4 +5895,35 @@ HWTEST_F(RSUniRenderVisitorTest, UpdateDisplayRcdRenderNodeTest, TestSize.Level2
     ASSERT_NE(rsUniRenderVisitor->curDisplayNode_, nullptr);
     rsUniRenderVisitor->UpdateDisplayRcdRenderNode();
 }
+
+/*
+ * @tc.name: ForcePrepareSubTreeTest
+ * @tc.desc: Test ForcePrepareSubTree
+ * @tc.type: FUNC
+ * @tc.require: issuesIBV535
+ */
+HWTEST_F(RSUniRenderVisitorTest, ForcePrepareSubTreeTest, TestSize.Level2)
+{
+    auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
+    ASSERT_NE(rsUniRenderVisitor->curDisplayNode_, nullptr);
+    ASSERT_NE(rsUniRenderVisitor->curSurfaceNode_, nullptr);
+    EXPECT_FALSE(rsUniRenderVisitor->ForcePrepareSubTree());
+
+    NodeId id = 1;
+    RSDisplayNodeConfig config;
+    rsUniRenderVisitor->curDisplayNode_ = std::make_shared<RSDisplayRenderNode>(id, config);
+    rsUniRenderVisitor->curSurfaceNode_ = RSTestUtil::CreateSurfaceNode();
+    rsUniRenderVisitor->curSurfaceNode_->SetNeedCollectHwcNode(true);
+    EXPECT_TRUE(rsUniRenderVisitor->ForcePrepareSubTree());
+
+    rsUniRenderVisitor->curSurfaceNode_->SetNeedCollectHwcNode(false);
+    RSMainThread::Instance()->SetAccessibilityConfigChanged(true);
+    EXPECT_TRUE(rsUniRenderVisitor->ForcePrepareSubTree());
+
+    RSMainThread::Instance()->SetAccessibilityConfigChanged(false);
+    rsUniRenderVisitor->curDisplayNode_->UpdateLastFrameRotation(false);
+    rsUniRenderVisitor->curDisplayNode_->UpdateLastFrameRotation(true);
+    rsUniRenderVisitor->curDisplayNode_->UpdateLastFrameRotation(false);
+    EXPECT_TRUE(rsUniRenderVisitor->ForcePrepareSubTree());
+}
 } // OHOS::Rosen
