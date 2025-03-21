@@ -301,12 +301,12 @@ GLuint RSEglImageManager::MapEglImageFromSurfaceBuffer(const sptr<OHOS::SurfaceB
     return CreateImageCacheFromBuffer(buffer, threadIndex);
 }
 
-void RSEglImageManager::ShrinkCachesIfNeeded(bool isForUniRedraw)
+void RSEglImageManager::ShrinkCachesIfNeeded(unint32_t screenId, bool isForUniRedraw)
 {
     while (cacheQueue_.size() > MAX_CACHE_SIZE) {
         const int32_t id = cacheQueue_.front();
         if (isForUniRedraw) {
-            UnMapEglImageFromSurfaceBufferForUniRedraw(id);
+            UnMapEglImageFromSurfaceBufferForUniRedraw(id, screenId);
         } else {
             UnMapEglImageFromSurfaceBuffer(id);
         }
@@ -342,19 +342,16 @@ void RSEglImageManager::UnMapEglImageFromSurfaceBuffer(int32_t seqNum)
     RSTaskDispatcher::GetInstance().PostTask(threadIndex, func);
 }
 
-void RSEglImageManager::UnMapEglImageFromSurfaceBufferForUniRedraw(int32_t seqNum)
+void RSEglImageManager::UnMapEglImageFromSurfaceBufferForUniRedraw(int32_t seqNum, unint32_t screenId)
 {
-    const auto& screenIds = RSHardwareThreadManager::Instance().GetAllScreenIds();
-    for (const auto& id : screenIds) {
-        RSHardwareThreadManager::Instance().GetHardwareThread(id)->PostTask([this, seqNum]() {
-            std::lock_guard<std::mutex> lock(opMutex_);
-            if (imageCacheSeqs_.count(seqNum) == 0) {
-                return;
-            }
-            (void)imageCacheSeqs_.erase(seqNum);
-            RS_LOGD("RSEglImageManager::UnMapEglImageFromSurfaceBufferForRedraw");
-        });
-    }
+    RSHardwareThreadManager::Instance().GetHardwareThread(screenId)->PostTask([this, seqNum]() {
+        std::lock_guard<std::mutex> lock(opMutex_);
+        if (imageCacheSeqs_.count(seqNum) == 0) {
+            return;
+        }
+        (void)imageCacheSeqs_.erase(seqNum);
+        RS_LOGD("RSEglImageManager::UnMapEglImageFromSurfaceBufferForRedraw");
+    });
 }
 } // namespace Rosen
 } // namespace OHOS

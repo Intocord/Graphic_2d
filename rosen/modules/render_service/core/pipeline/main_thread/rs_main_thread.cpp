@@ -2667,12 +2667,20 @@ void RSMainThread::Render()
         if (!rsVisitor->ShouldForceSerial() && RSInnovation::GetParallelCompositionEnabled(isUniRender_)) {
             doParallelComposition = DoParallelComposition(rootNode);
         }
-        if (doParallelComposition) {
-            renderEngine_->ShrinkCachesIfNeeded();
-            return;
+        auto child = rootNode->GetFirstChild();
+        if (child != nullptr && child->IsInstanceOf<RSDisplayRenderNode>()) {
+            auto displayNode = child->ReinterpretCastTo<RSDisplayRenderNode>();
+            if (displayNode == nullptr) {
+                return;
+            }
+            auto screenId = displayNode->GetScreenId();
+            if (doParallelComposition) {
+                renderEngine_->ShrinkCachesIfNeeded(screenId);
+                return;
+            }
+            rootNode->Process(rsVisitor);
+            renderEngine_->ShrinkCachesIfNeeded(screenId);
         }
-        rootNode->Process(rsVisitor);
-        renderEngine_->ShrinkCachesIfNeeded();
     }
     if (!isUniRender_) {
         CallbackDrawContextStatusToWMS();
