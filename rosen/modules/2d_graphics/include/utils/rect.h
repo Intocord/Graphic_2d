@@ -318,7 +318,7 @@ public:
     inline bool Intersect(const RectF& other);
 
     /*
-    * @brief        If RectF intersects [0, 0, 0, 0],the result is [0, 0, 0, 0].
+    * @brief        If RectF and another RectF do not intersect, the result is [0, 0, 0, 0].
     * @param other  limit of result.
     * @return       true if other and RectF have area in common.
     */
