@@ -1295,7 +1295,9 @@ void RSRenderServiceConnection::TakeSelfSurfaceCapture(
         RS_LOGE("%{public}s mainThread_ is nullptr", __func__);
         return;
     }
-    std::function<void()> selfCaptureTask = [id, callback, captureConfig]() -> void {
+    bool isSystemCalling = RSInterfaceCodeAccessVerifierBase::IsSystemCalling(
+        RSIRenderServiceConnectionInterfaceCodeAccessVerifier::codeEnumTypeName_ + "::TAKE_SELF_SURFACE_CAPTURE");
+    std::function<void()> selfCaptureTask = [id, callback, captureConfig, isSystemCalling]() -> void {
         auto node = RSMainThread::Instance()->GetContext().GetNodeMap().GetRenderNode(id);
         if (node == nullptr) {
             RS_LOGE("RSRenderServiceConnection::TakeSelfSurfaceCapture failed, node is nullptr");
@@ -1304,9 +1306,6 @@ void RSRenderServiceConnection::TakeSelfSurfaceCapture(
             }
             return;
         }
-        bool isSystemCalling = RSInterfaceCodeAccessVerifierBase::IsSystemCalling(
-            RSIRenderServiceConnectionInterfaceCodeAccessVerifier::codeEnumTypeName_ +
-            "::TAKE_SELF_SURFACE_CAPTURE");
         RSSurfaceCaptureParam captureParam;
         captureParam.id = id;
         captureParam.config = captureConfig;
@@ -2796,14 +2795,17 @@ int32_t RSRenderServiceConnection::RegisterUIExtensionCallback(uint64_t userId, 
     return StatusCode::SUCCESS;
 }
 
-bool RSRenderServiceConnection::SetVirtualScreenStatus(ScreenId id, VirtualScreenStatus screenStatus)
+ErrCode RSRenderServiceConnection::SetVirtualScreenStatus(ScreenId id,
+    VirtualScreenStatus screenStatus, bool& success)
 {
     if (!screenManager_) {
+        success = false;
         return StatusCode::SCREEN_NOT_FOUND;
     }
     RS_LOGD("RSRenderServiceConnection::SetVirtualScreenStatus ScreenId:%{public}" PRIu64 " screenStatus:%{public}d",
         id, screenStatus);
-    return screenManager_->SetVirtualScreenStatus(id, screenStatus);
+    success = screenManager_->SetVirtualScreenStatus(id, screenStatus);
+    return StatusCode::SUCCESS;
 }
 
 ErrCode RSRenderServiceConnection::SetAncoForceDoDirect(bool direct, bool& res)
@@ -2940,7 +2942,7 @@ ErrCode RSRenderServiceConnection::SetOverlayDisplayMode(int32_t mode)
 }
 #endif
 
-void RSRenderServiceConnection::NotifyPageName(const std::string &packageName,
+ErrCode RSRenderServiceConnection::NotifyPageName(const std::string &packageName,
     const std::string &pageName, bool isEnter)
 {
     HgmTaskHandleThread::Instance().PostTask([pid = remotePid_, packageName, pageName, isEnter]() {
@@ -2949,6 +2951,7 @@ void RSRenderServiceConnection::NotifyPageName(const std::string &packageName,
             frameRateMgr->NotifyPageName(pid, packageName, pageName, isEnter);
         }
     });
+    return StatusCode::SUCCESS;
 }
 } // namespace Rosen
 } // namespace OHOS
