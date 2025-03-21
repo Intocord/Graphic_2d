@@ -28,15 +28,6 @@
 #include "render/rs_drawing_filter.h"
 #include "render/rs_linear_gradient_blur_shader_filter.h"
 
-// void OHOS::Rosen::ModifierNG::RSBoundsClipRenderModifier::onSync() {
-//     if (needSync_) {
-//         renderRrect = std::move(rrect);
-//         renderClipBounds = std::move(clipBounds);
-//         renderClipToBounds = clipToBounds;
-//     }
-//     needSync_ = false;
-// }
-
 namespace OHOS::Rosen::ModifierNG {
 
 void RSBoundsClipRenderModifier::onApply(RSModifierContext& context)
@@ -46,8 +37,7 @@ void RSBoundsClipRenderModifier::onApply(RSModifierContext& context)
     clipToBounds_ = Getter<bool>(RSPropertyType::CLIP_TO_BOUNDS, false);
 
     auto node = target_.lock();
-    // RSProperties& properties = node.GetRenderProperties();
-    RSDisplayListModifierUpdater updater(0, 0, this);
+    RSDisplayListModifierUpdater updater(this);
     auto& canvas = *updater.GetRecordingCanvas();
     if (clipBounds_ != nullptr) {
         canvas.ClipPath(clipBounds_->GetDrawingPath(), Drawing::ClipOp::INTERSECT, true);

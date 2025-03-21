@@ -78,7 +78,7 @@ void RSOutlineRenderModifier::DrawBorder(
         canvas.DetachBrush();
         return;
     }
-    bool isZero = isOutline ? border->GetRadiusFour().IsZero() : context.borderRadius_.IsZero();
+    bool isZero = isOutline ? border->GetRadiusFour().IsZero() : context.clipBounds_.borderRadius_.IsZero();
     if (isZero && border->ApplyFourLine(pen)) {
         RectF rectf = isOutline ? context.GetBoundsRect().MakeOutset(border->GetWidthFour()) : context.GetBoundsRect();
         border->PaintFourLine(canvas, pen, rectf);
@@ -121,7 +121,7 @@ RRect RSOutlineRenderModifier::GetInnerRRect(const RSModifierContext& context, c
         rect.width_ -= border->GetWidth(RSBorder::LEFT) + border->GetWidth(RSBorder::RIGHT);
         rect.height_ -= border->GetWidth(RSBorder::TOP) + border->GetWidth(RSBorder::BOTTOM);
     }
-    RRect rrect = RRect(rect, context.borderRadius_);
+    RRect rrect = RRect(rect, context.clipBounds_.borderRadius_);
     if (border) {
         rrect.radius_[0] -= { border->GetWidth(RSBorder::LEFT), border->GetWidth(RSBorder::TOP) };
         rrect.radius_[1] -= { border->GetWidth(RSBorder::RIGHT), border->GetWidth(RSBorder::TOP) };

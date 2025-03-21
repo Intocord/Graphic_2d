@@ -19,24 +19,4 @@
 
 namespace OHOS::Rosen::ModifierNG {
 
-const RSForegroundFilterRenderModifier::LegacyPropertyApplierMap
-    RSForegroundFilterRenderModifier::LegacyPropertyApplierMap_ = {
-        { RSPropertyType::SPHERIZE, RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetSpherize> },
-        { RSPropertyType::FOREGROUND_EFFECT_RADIUS,
-            RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetForegroundEffectRadius> },
-        { RSPropertyType::MOTION_BLUR_PARA,
-            RSRenderModifier::PropertyApplyHelper<std::shared_ptr<MotionBlurParam>, &RSProperties::SetMotionBlurPara> },
-        { RSPropertyType::FLY_OUT_PARAMS,
-            RSRenderModifier::PropertyApplyHelper<std::optional<RSFlyOutPara>, &RSProperties::SetFlyOutParams> },
-        { RSPropertyType::FLY_OUT_DEGREE,
-            RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetFlyOutDegree> },
-        { RSPropertyType::DISTORTION_K,
-            RSRenderModifier::PropertyApplyHelper<std::optional<float>, &RSProperties::SetDistortionK> },
-        { RSPropertyType::ATTRACTION_FRACTION,
-            RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetAttractionFraction> },
-        { RSPropertyType::SHADOW_MASK, RSRenderModifier::PropertyApplyHelper<bool, &RSProperties::SetShadowMask> },
-        { RSPropertyType::ATTRACTION_DSTPOINT,
-            RSRenderModifier::PropertyApplyHelper<Vector2f, &RSProperties::SetAttractionDstPoint> }
-    };
-
 } // namespace OHOS::Rosen::ModifierNG

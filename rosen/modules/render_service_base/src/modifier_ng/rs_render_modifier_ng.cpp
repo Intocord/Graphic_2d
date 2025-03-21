@@ -15,29 +15,29 @@
 
 #include "modifier_ng/rs_render_modifier_ng.h"
 
-#include "modifier_ng/overlay/rs_border_render_modifier.h"
-#include "drawable/rs_property_drawable_utils.h"
-#include "modifier_ng/rs_render_modifier_ng_overlay.h"
-#include "pipeline/rs_render_node.h"
-#include "platform/common/rs_log.h"
-
 #include "rs_profiler.h"
 
+#include "drawable/rs_property_drawable_utils.h"
+#include "modifier_ng/overlay/rs_border_render_modifier.h"
+#include "modifier_ng/rs_render_modifier_ng_overlay.h"
+#include "pipeline/rs_canvas_render_node.h"
+#include "platform/common/rs_log.h"
+
 namespace OHOS::Rosen::ModifierNG {
-const RSRenderModifier::LegacyPropertyApplierMap RSRenderModifier::emptyLegacyPropertyApplierMap_;
 
 void RSDrawable::Sync()
 {
-    if (needSync_) {
-        onSync();
-        needSync_ = false;
+    if (!needSync_) {
+        return;
     }
+    onSync();
+    needSync_ = false;
 }
 
-// void RSDrawable::Purge()
-// {
-//     needSync_ = true;
-// }
+void RSDrawable::Purge()
+{
+    needSync_ = true;
+}
 
 // ==========================================================================
 std::array<RSRenderModifier::Constructor, static_cast<uint8_t>(ModifierNG::RSModifierType::MAX)>
@@ -134,27 +134,12 @@ void RSRenderModifier::Apply(RSModifierContext& context)
     needApply_ = false;
     needSync_ = true;
 }
-void RSRenderModifier::ApplyLegacyProperty(RSProperties& properties)
+void RSRenderModifier::Purge()
 {
-    if (!needApply_) {
-        return;
-    }
-    needApply_ = false;
-    const auto& map = GetLegacyPropertyApplierMap();
-    for (auto& [type, property] : properties_) {
-        auto it = map.find(type);
-        if (it == map.end()) {
-            RS_LOGE("apply legacy property failed, type: %{public}d", static_cast<int>(type));
-            continue;
-        }
-        it->second(properties, *property);
-    }
+    needApply_ = true;
+    RSDrawable::Purge();
 }
 
-// void RSRenderModifier::Purge()
-// {
-//     needApply_ = true;
-// }
 bool RSRenderModifier::IsAttached() const
 {
     return !target_.expired();
@@ -239,10 +224,9 @@ void RSCustomRenderModifier<T>::onApply(RSModifierContext& context)
     if (node->GetType() == RSRenderNodeType::CANVAS_DRAWING_NODE) {
         needClearOp_ = true;
     }
-    stagingIsCanvasNode_ = node->IsInstanceOf<RSCanvasRenderNode>() &&
-        !node->IsInstanceOf<RSCanvasDrawingRenderNode>();
+    stagingIsCanvasNode_ = node->template IsInstanceOf<RSCanvasRenderNode>();
     stagingGravity_ = context.frameGravity_;
-    ModifierNG::RSPropertyType propType = styleTypeConvertor::getInstance().getPropertyType(Type);
+    ModifierNG::RSPropertyType propType = styleTypeConvertor::getPropertyType(Type);
     stagingDrawCmd_ = Getter<Drawing::DrawCmdListPtr>(propType, nullptr);
     needSync_ = true;
 }

@@ -27,30 +27,4 @@ namespace OHOS::Rosen::ModifierNG {
 
 // void RSBackgroundStyleRenderModifier::onApply(RSModifierContext& context) {}
 
-const RSBackgroundFilterRenderModifier::LegacyPropertyApplierMap
-    RSBackgroundFilterRenderModifier::LegacyPropertyApplierMap_ = {
-        { RSPropertyType::SYSTEMBAREFFECT,
-            RSRenderModifier::PropertyApplyHelper<bool, &RSProperties::SetSystemBarEffect> },
-        { RSPropertyType::WATER_RIPPLE_PROGRESS,
-            RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetWaterRippleProgress> },
-        { RSPropertyType::WATER_RIPPLE_PARAMS, RSRenderModifier::PropertyApplyHelper<std::optional<RSWaterRipplePara>,
-                                                   &RSProperties::SetWaterRippleParams> },
-        { RSPropertyType::MAGNIFIER_PARA, RSRenderModifier::PropertyApplyHelper<std::shared_ptr<RSMagnifierParams>,
-                                              &RSProperties::SetMagnifierParams> },
-        { RSPropertyType::BACKGROUND_BLUR_RADIUS,
-            RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetBackgroundBlurRadius> },
-        { RSPropertyType::BACKGROUND_BLUR_SATURATION,
-            RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetBackgroundBlurSaturation> },
-        { RSPropertyType::BACKGROUND_BLUR_BRIGHTNESS,
-            RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetBackgroundBlurBrightness> },
-        { RSPropertyType::BACKGROUND_BLUR_MASK_COLOR,
-            RSRenderModifier::PropertyApplyHelper<Color, &RSProperties::SetBackgroundBlurMaskColor> },
-        { RSPropertyType::BACKGROUND_BLUR_COLOR_MODE,
-            RSRenderModifier::PropertyApplyHelper<int, &RSProperties::SetBackgroundBlurColorMode> },
-        { RSPropertyType::BACKGROUND_BLUR_RADIUS_X,
-            RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetBackgroundBlurRadiusX> },
-        { RSPropertyType::BACKGROUND_BLUR_RADIUS_Y,
-            RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetBackgroundBlurRadiusY> },
-    };
-
 } // namespace OHOS::Rosen::ModifierNG

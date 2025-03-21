@@ -27,7 +27,8 @@ void RSShadowRenderModifier::onApply(RSModifierContext& context)
     }
 
     std::shared_ptr<RSPath> rsPath = Getter<std::shared_ptr<RSPath>>(RSPropertyType::SHADOW_PATH, nullptr);
-    statingPath_ = RSPropertyDrawableUtils::CreateShadowPath(rsPath, context.clipBounds_, context.GetRRect());
+    // TODO: fix clipToBounds path
+    // statingPath_ = RSPropertyDrawableUtils::CreateShadowPath(rsPath, context.clipBounds_.clipToBounds_, context.GetRRect());
     statingOffsetX_ = Getter<float>(RSPropertyType::SHADOW_OFFSET_X, 0.f);
     statingOffsetY_ = Getter<float>(RSPropertyType::SHADOW_OFFSET_Y, 0.f);
     statingElevation_ = Getter<float>(RSPropertyType::SHADOW_ELEVATION, 0.f);
@@ -37,15 +38,10 @@ void RSShadowRenderModifier::onApply(RSModifierContext& context)
     statingRadius_ = Getter<float>(RSPropertyType::SHADOW_RADIUS, 0.f);
     statingMask_ = Getter<bool>(RSPropertyType::SHADOW_MASK, false);
     statingAlpha_ = Getter<bool>(RSPropertyType::SHADOW_ALPHA, 1.f);
-    needSync_ = true;
 }
 
 void RSShadowRenderModifier::onSync()
 {
-    if (!needSync_) {
-        return;
-    }
-
     renderPath_ = std::move(statingPath_);
     renderColor_ = std::move(statingColor_);
     renderOffsetX_ = statingOffsetX_;
@@ -56,7 +52,6 @@ void RSShadowRenderModifier::onSync()
     renderColorStrategy_ = statingColorStrategy_;
     renderAlpha_ = statingAlpha_;
     renderMask_ = statingMask_;
-    needSync_ = false;
 }
 
 bool RSShadowRenderModifier::IsShadowValid()

@@ -86,8 +86,6 @@ public:
     // RSRenderProperty(s) to staging value
     void Apply(RSModifierContext& context);
     void Purge() override;
-    
-    void ApplyLegacyProperty(RSProperties& properties);
 
     void AttachProperty(RSPropertyType type, const std::shared_ptr<RSRenderPropertyBase>& property);
     void DetachProperty(RSPropertyType type);
@@ -154,35 +152,6 @@ protected:
         }
     }
 
-    using LegacyPropertyApplier = std::function<void(RSProperties& context, RSRenderPropertyBase&)>;
-    using LegacyPropertyApplierMap = std::unordered_map<ModifierNG::RSPropertyType, LegacyPropertyApplier>;
-
-    template<typename T, auto Setter>
-    static void PropertyApplyHelper(RSProperties& properties, RSRenderPropertyBase& property)
-    {
-        const auto& value = static_cast<RSRenderProperty<T>&>(property).GetRef();
-        (properties.*Setter)(value);
-    }
-    template<typename T, auto Setter, auto Getter>
-    static void PropertyApplyHelperAdd(RSProperties& properties, RSRenderPropertyBase& property)
-    {
-        const auto& orig = (properties.*Getter)();
-        const auto& value = static_cast<RSRenderProperty<T>&>(property).GetRef();
-        const auto newValue = Add(orig, value);
-        (properties.*Setter)(newValue);
-    }
-    template<typename T, auto Setter, auto Getter>
-    static void PropertyApplyHelperMultiply(RSProperties& properties, RSRenderPropertyBase& property)
-    {
-        const auto& orig = (properties.*Getter)();
-        const auto& value = static_cast<RSRenderProperty<T>&>(property).GetRef();
-        const auto newValue = Multiply(orig, value);
-        (properties.*Setter)(newValue);
-    }
-
-    static const LegacyPropertyApplierMap emptyLegacyPropertyApplierMap_;
-    virtual const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const { return emptyLegacyPropertyApplierMap_; };
-
     using Constructor = std::function<RSRenderModifier*()>;
 
 private:
@@ -238,19 +207,13 @@ protected:
 
 class styleTypeConvertor {
 public:
-    static const styleTypeConvertor& getInstance()
-    {
-        static styleTypeConvertor instance;
-        return instance;
-    }
-
-    const ModifierNG::RSPropertyType getPropertyType(ModifierNG::RSModifierType T)
+    static ModifierNG::RSPropertyType getPropertyType(ModifierNG::RSModifierType T)
     {
         auto it = map_.find(T);
         if (it == map_.end()){
             return ModifierNG::RSPropertyType::INVALID;
         }
-        return it-->second;
+        return it->second;
     }
 
 private:
@@ -266,7 +229,7 @@ private:
         { ModifierNG::RSModifierType::CONTENT_STYLE, ModifierNG::RSPropertyType::CONTENT_STYLE },
         { ModifierNG::RSModifierType::FOREGROUND_STYLE, ModifierNG::RSPropertyType::FOREGROUND_STYLE },
         { ModifierNG::RSModifierType::OVERLAY_STYLE, ModifierNG::RSPropertyType::OVERLAY_STYLE },
-    }
+    };
 };
 
 // Holds DrawCmdList

@@ -16,61 +16,37 @@
 #ifndef RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_OVERLAY_H
 #define RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_OVERLAY_H
 
-#include "modifier_ng/rs_render_modifier_ng.h"
 #include "animation/rs_render_particle.h"
-#include "draw/canvas.h"
-#include "image/image.h"
-#include "render/rs_image.h"
+#include "modifier_ng/overlay/rs_border_render_modifier.h"
 
 namespace OHOS::Rosen::ModifierNG {
-
-class RSB_EXPORT RSBorderRenderModifier : public RSDisplayListRenderModifier {
-public:
-    RSBorderRenderModifier() = default;
-    ~RSBorderRenderModifier() override = default;
-
-    static inline constexpr auto Type = ModifierNG::RSModifierType::BORDER;
-    ModifierNG::RSModifierType GetType() const override
-    {
-        return Type;
-    };
-
-private:
-    // void onApply(RSModifierContext& context) override;
-    // static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
-    // const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override
-    // {
-    //     return LegacyPropertyApplierMap_;
-    // }
-};
 
 class RSB_EXPORT RSParticleRenderModifier : public RSDisplayListRenderModifier {
 public:
     RSParticleRenderModifier() = default;
-    RSParticleRenderModifier(std::shared_ptr<OHOS::Rosen::RSRenderProperty<
-            OHOS::Rosen::RSRenderParticleVector>> property) {
+    RSParticleRenderModifier(
+        std::shared_ptr<OHOS::Rosen::RSRenderProperty<OHOS::Rosen::RSRenderParticleVector>> property)
+    {
         properties_.emplace(RSPropertyType::PARTICLE, property);
     }
     ~RSParticleRenderModifier() override = default;
 
     static inline constexpr auto Type = ModifierNG::RSModifierType::PARTICLE_EFFECT;
-    ModifierNG::RSModifierType GetType() const override { return Type; };
+    ModifierNG::RSModifierType GetType() const override
+    {
+        return Type;
+    };
 
     void Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) override;
     void Purge() override;
 
 protected:
-    void onApply(RSModifierContext& context);
+    void onApply(RSModifierContext& context) override;
     void onSync() override;
 
     bool needSync_ = true;
 
 private:
-    static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
-    const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override
-    {
-        return LegacyPropertyApplierMap_;
-    }
 
     std::shared_ptr<Drawing::Image> MakeCircleImage(int radius);
     Drawing::RSXform MakeRSXform(Vector2f ofs, Vector2f position, float spin, float scale);
@@ -78,8 +54,8 @@ private:
         const std::shared_ptr<RSRenderParticle>& particle, Vector2f position, float opacity, float scale);
     void CaculateImageAtlsArry(Drawing::Canvas& canvas, const std::shared_ptr<RSRenderParticle>& particle,
         Vector2f position, float opacity, float scale);
-    void DrawImageFill(Drawing::Canvas& canvas, const std::shared_ptr<RSRenderParticle>& particle,
-        Vector2f position, float opacity, float scale);
+    void DrawImageFill(Drawing::Canvas& canvas, const std::shared_ptr<RSRenderParticle>& particle, Vector2f position,
+        float opacity, float scale);
     void DrawParticles(Drawing::Canvas& canvas);
     void DrawCircle(Drawing::Canvas& canvas);
     void DrawImages(Drawing::Canvas& canvas);
@@ -107,7 +83,6 @@ private:
     std::vector<Drawing::RSXform> pointRsxform_;
     std::vector<Drawing::Rect> pointTex_;
     std::vector<Drawing::ColorQuad> pointColors_;
-
 };
 
 } // namespace OHOS::Rosen::ModifierNG

@@ -29,28 +29,6 @@ constexpr float INCH_TO_PIXEL = 72;
 constexpr float EPSILON = 1e-6f;
 constexpr float DEGREE_TO_RADIAN = M_PI / 180;
 
-const RSTransformRenderModifier::LegacyPropertyApplierMap RSTransformRenderModifier::LegacyPropertyApplierMap_ = {
-    { RSPropertyType::TRANSLATE,
-        PropertyApplyHelperAdd<Vector2f, &RSProperties::SetTranslate, &RSProperties::GetTranslate> },
-    { RSPropertyType::TRANSLATE_Z,
-        PropertyApplyHelperAdd<float, &RSProperties::SetTranslateZ, &RSProperties::GetTranslateZ> },
-    { RSPropertyType::SCALE,
-        RSRenderModifier::PropertyApplyHelperMultiply<Vector2f, &RSProperties::SetScale, &RSProperties::GetScale> },
-    { RSPropertyType::ROTATION,
-        RSRenderModifier::PropertyApplyHelperMultiply<float, &RSProperties::SetRotation, &RSProperties::GetRotation> },
-    { RSPropertyType::ROTATION_X,
-        RSRenderModifier::PropertyApplyHelperAdd<float, &RSProperties::SetRotationX, &RSProperties::GetRotationX> },
-    { RSPropertyType::ROTATION_Y,
-        RSRenderModifier::PropertyApplyHelperAdd<float, &RSProperties::SetRotationY, &RSProperties::GetRotationY> },
-    { RSPropertyType::QUATERNION, RSRenderModifier::PropertyApplyHelper<Quaternion, &RSProperties::SetQuaternion> },
-    { RSPropertyType::SKEW,
-        RSRenderModifier::PropertyApplyHelperAdd<Vector3f, &RSProperties::SetSkew, &RSProperties::GetSkew> },
-    { RSPropertyType::PIVOT, RSRenderModifier::PropertyApplyHelper<Vector2f, &RSProperties::SetPivot> },
-    { RSPropertyType::PIVOT_Z, RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetPivotZ> },
-    { RSPropertyType::POSITION_Z_APPLICABLE_CAMERA3D,
-        RSRenderModifier::PropertyApplyHelper<bool, &RSProperties::SetPositionZApplicableCamera3D> },
-    { RSPropertyType::PERSP, RSRenderModifier::PropertyApplyHelper<Vector4f, &RSProperties::SetPersp> },
-};
 void RSTransformRenderModifier::onApply(RSModifierContext& context)
 {
     stagingMatrix_.Reset();

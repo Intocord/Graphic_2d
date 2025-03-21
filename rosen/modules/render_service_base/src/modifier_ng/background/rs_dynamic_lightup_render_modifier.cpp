@@ -32,18 +32,12 @@ void RSDynamicLightupRenderModifier::onApply(RSModifierContext& context)
 
     stagingDynamicLightUpRate_ = Getter<float>(RSPropertyType::DYNAMIC_LIGHT_UP_RATE, 0.f);
     stagingDynamicLightUpDeg_ = Getter<float>(RSPropertyType::DYNAMIC_LIGHT_UP_DEGREE, 0.f);
-    needSync_ = true;
 }
 
 void RSDynamicLightupRenderModifier::onSync()
 {
-    if (!needSync_) {
-        return;
-    }
-
     renderDynamicLightUpRate_ = stagingDynamicLightUpRate_;
     renderDynamicLightUpDeg_ = stagingDynamicLightUpDeg_;
-    needSync_ = false;
 }
 
 bool RSDynamicLightupRenderModifier::IsDynamicLightUpValid() const

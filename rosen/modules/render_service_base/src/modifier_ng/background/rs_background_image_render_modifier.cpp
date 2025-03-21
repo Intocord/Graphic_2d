@@ -60,17 +60,12 @@ void RSBackgroundImageRenderModifier::onApply(RSModifierContext& context)
     stagingBgImage_->SetDstRect(RectF(dstRect.x_, dstRect.y_, dstRect.x_ + dstRect.z_, dstRect.y_ + dstRect.w_));
     stagingBgImage_->SetInnerRect(std::make_optional<Drawing::RectI>(
         innerRect.x_, innerRect.y_, innerRect.x_ + innerRect.z_, innerRect.y_ + innerRect.w_));
-    needSync_ = true;
 }
 
 void RSBackgroundImageRenderModifier::onSync()
 {
-    if (!needSync_) {
-        return;
-    }
     renderBgImage_ = std::move(stagingBgImage_);
     renderBoundsRect_ = stagingBoundsRect_;
-    needSync_ = false;
 }
 
 void RSBackgroundImageRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)
