@@ -374,11 +374,13 @@ void RSSurfaceRenderNode::CollectSelfDrawingChild(
     OnTreeStateChanged();
 }
 
-void RSSurfaceRenderNode::FindScreenId()
+ScreenId RSSurfaceRenderNode::FindScreenId()
 {
+    if (screenId_ != INVALID_SCREEN_ID) {
+        return screenId_;
+    }
     // The results found across screen windows are inaccurate
     auto nodeTemp = GetParent().lock();
-    screenId_ = -1;
     while (nodeTemp != nullptr) {
         if (nodeTemp->GetId() == 0) {
             break;
@@ -386,10 +388,11 @@ void RSSurfaceRenderNode::FindScreenId()
         if (nodeTemp->GetType() == RSRenderNodeType::DISPLAY_NODE) {
             auto displayNode = RSBaseRenderNode::ReinterpretCast<RSDisplayRenderNode>(nodeTemp);
             screenId_ = displayNode->GetScreenId();
-            break;
+            return screenId_;
         }
         nodeTemp = nodeTemp->GetParent().lock();
     }
+    return INVALID_SCREEN_ID;
 }
 
 void RSSurfaceRenderNode::OnTreeStateChanged()

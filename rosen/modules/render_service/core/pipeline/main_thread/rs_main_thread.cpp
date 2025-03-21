@@ -1650,7 +1650,7 @@ void RSMainThread::ConsumeAndUpdateAllNodes()
                 }
                 auto protectedBuffer = surfaceHandler->GetBuffer();
                 auto preAllocateProtectedBufferTask = [buffer = protectedBuffer, screenId = protectedLayerScreenId]() {
-                    RSHardwareThreadManage::Instance().GetHardwareThread(screenId)->PreAllocateProtectedBuffer(buffer, screenId);
+                    RSHardwareThreadManager::Instance().GetHardwareThread(screenId)->PreAllocateProtectedBuffer(buffer, screenId);
                 };
                 RSBackgroundThread::Instance().PostTask(preAllocateProtectedBufferTask);
             }
@@ -1929,8 +1929,8 @@ void RSMainThread::ReleaseAllNodesBuffer()
                         };
                         surfaceHandler->ResetPreBuffer();
 #ifdef RS_ENABLE_GPU
-                        // RSHardwareThread::Instance().PostTask(releaseTask);
-                        releaseTask();
+                        auto screenId = surfaceNode->FindScreenId();
+                        RSHardwareThreadManager::Instance().GetHardwareThread(screenId)->PostTask(releaseTask);
 #endif
                     }
                 }
@@ -2314,9 +2314,9 @@ void RSMainThread::ClearUnmappedCache()
         if (engine) {
             engine->ClearCacheSet(bufferIds);
         }
-        const auto& screenIds = RSHardwareThreadManage::Instance().GetAllScreenIds();
+        const auto& screenIds = RSHardwareThreadManager::Instance().GetAllScreenIds();
         for (const auto& id : screenIds) {
-            RSHardwareThreadManage::Instance().GetHardwareThread(id)->ClearRedrawGPUCompositionCache(bufferIds);
+            RSHardwareThreadManager::Instance().GetHardwareThread(id)->ClearRedrawGPUCompositionCache(bufferIds);
         }
     }
     if (!bufferMirrorIds.empty()) {
@@ -2527,13 +2527,13 @@ bool RSMainThread::DoDirectComposition(std::shared_ptr<RSBaseRenderNode> rootNod
 #endif
     }
 
-    // if (!RSMainThread::Instance()->WaitHardwareThreadTaskExecute()) {
-    //     RS_LOGW("RSMainThread::DoDirectComposition: hardwareThread task has too many to Execute"
-    //             " TaskNum:[%{public}d]", RSHardwareThread::Instance().GetunExecuteTaskNum());
-    //     RSHardwareThread::Instance().DumpEventQueue();
-    // }
+    auto screenId = displayNode->GetScreenId();
+    if (!RSMainThread::Instance()->WaitHardwareThreadTaskExecute(screenId)) {
+        RS_LOGW("RSMainThread::DoDirectComposition: hardwareThread task has too many to Execute TaskNum:[%{public}d]",
+            RSHardwareThreadManager::Instance().GetHardwareThread(screenId)->GetunExecuteTaskNum());
+        RSHardwareThreadManager::Instance().GetHardwareThread(screenId)->DumpEventQueue();
+    }
 #ifdef RS_ENABLE_GPU
-    uint32_t screenId = displayNode->GetScreenId();
     for (auto& surfaceNode : hardwareEnabledNodes_) {
         if (surfaceNode == nullptr) {
             RS_LOGE("RSMainThread::DoDirectComposition: surfaceNode is null!");
@@ -3129,14 +3129,14 @@ bool RSMainThread::CheckSurfaceOcclusionNeedProcess(NodeId id)
     return true;
 }
 
-bool RSMainThread::WaitHardwareThreadTaskExecute()
+bool RSMainThread::WaitHardwareThreadTaskExecute(uint64_t screenId)
 {
 #ifdef RS_ENABLE_GPU
-    // std::unique_lock<std::mutex> lock(hardwareThreadTaskMutex_);
-    // return hardwareThreadTaskCond_.wait_until(lock, std::chrono::system_clock::now() +
-    //     std::chrono::milliseconds(WAIT_FOR_HARDWARE_THREAD_TASK_TIMEOUT),
-    //     []() { return RSHardwareThread::Instance().GetunExecuteTaskNum() <= HARDWARE_THREAD_TASK_NUM; });
-    return true;
+    std::unique_lock<std::mutex> lock(hardwareThreadTaskMutex_);
+    return hardwareThreadTaskCond_.wait_until(lock, std::chrono::system_clock::now() +
+        std::chrono::milliseconds(WAIT_FOR_HARDWARE_THREAD_TASK_TIMEOUT),
+        []() { return RSHardwareThreadManager::Instance().GetHardwareThread(screenId)->GetunExecuteTaskNum() <=
+            HARDWARE_THREAD_TASK_NUM; });
 #else
     return false;
 #endif
@@ -3264,9 +3264,9 @@ void RSMainThread::ProcessScreenHotPlugEvents()
     if (!screenManager_->TrySimpleProcessHotPlugEvents()) {
         auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
         if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
-            const auto& screenIds = RSHardwareThreadManage::Instance().GetAllScreenIds();
+            const auto& screenIds = RSHardwareThreadManager::Instance().GetAllScreenIds();
             for (const auto& id : screenIds) {
-                RSHardwareThreadManage::Instance().GetHardwareThread(id)->PostTask([=]() { screenManager_->ProcessScreenHotPlugEvents(); });
+                RSHardwareThreadManager::Instance().GetHardwareThread(id)->PostTask([=]() { screenManager_->ProcessScreenHotPlugEvents(); });
             }
         } else {
             PostTask([=]() { screenManager_->ProcessScreenHotPlugEvents(); });
@@ -4155,7 +4155,10 @@ void RSMainThread::DumpMem(std::unordered_set<std::u16string>& argSets, std::str
     dumpString.append(log.GetString());
 
     RSUniRenderThread::Instance().DumpVkImageInfo(dumpString);
-    // RSHardwareThread::Instance().DumpVkImageInfo(dumpString);
+    const auto& screenIds = RSHardwareThreadManager::Instance().GetAllScreenIds();
+    for (const auto& id : screenIds) {
+        RSHardwareThreadManager::Instance().GetHardwareThread(id)->DumpVkImageInfo(dumpString);
+    }
 #else
     dumpString.append("No GPU in this device");
 #endif
@@ -4742,13 +4745,14 @@ void RSMainThread::UpdateRogSizeIfNeeded()
         if (displayNode == nullptr) {
             return;
         }
-        RSHardwareThread::Instance().PostTask([displayNode]() {
+        auto screenId = displayNode->GetScreenId();
+        RSHardwareThreadManager::Instance().GetHardwareThread(screenId)->PostTask([displayNode]() {
             auto screenManager = CreateOrGetScreenManager();
             if (screenManager == nullptr) {
                 return;
             }
             screenManager->SetRogScreenResolution(
-                displayNode->GetScreenId(), displayNode->GetRogWidth(), displayNode->GetRogHeight());
+                screenId, displayNode->GetRogWidth(), displayNode->GetRogHeight());
         });
     }
 }

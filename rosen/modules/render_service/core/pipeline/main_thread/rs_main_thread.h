@@ -191,7 +191,7 @@ public:
     void ClearSurfaceOcclusionChangeCallback(pid_t pid);
     bool SurfaceOcclusionCallBackIfOnTreeStateChanged();
 
-    bool WaitHardwareThreadTaskExecute();
+    bool WaitHardwareThreadTaskExecute(uint64_t screenId);
     void NotifyHardwareThreadCanExecuteTask();
 
     void ClearTransactionDataPidInfo(pid_t remotePid);

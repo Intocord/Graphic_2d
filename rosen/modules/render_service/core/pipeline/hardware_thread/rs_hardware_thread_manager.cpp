@@ -71,11 +71,5 @@ void RSHardwareThreadManager::ClearAllHardwareThreads()
     RS_LOGI("RSHardwareThreadManager::ClearAllHardwareThreads clearing all hardware threads");
     hardwareThreadMap_.clear();
 }
-
-void RSHardwareThreadManager::CommitAndReleaseLayers(ScreenId screenId, OutputPtr output, const std::vector<LayerInfoPtr>& layers)
-{
-    auto& hardwareThread = GetHardwareThread(screenId);
-    hardwareThread.CommitAndReleaseLayers(output, layers);
-}
 } // namespace Rosen
 } // namespace OHOS 

@@ -1023,7 +1023,7 @@ public:
 
     bool LeashWindowRelatedAppWindowOccluded(std::vector<std::shared_ptr<RSSurfaceRenderNode>>& appNode);
 
-    void FindScreenId();
+    ScreenId FindScreenId();
 
     void OnTreeStateChanged() override;
 

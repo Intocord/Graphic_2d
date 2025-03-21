@@ -45,8 +45,6 @@ public:
     
     // 清理所有硬件线程
     void ClearAllHardwareThreads();
-
-    void CommitAndReleaseLayers(ScreenId screenId, OutputPtr output, const std::vector<LayerInfoPtr>& layers);
 private:
     RSHardwareThreadManager() = default;
     ~RSHardwareThreadManager() = default;

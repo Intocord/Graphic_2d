@@ -412,7 +412,7 @@ bool RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip(
             processor->CreateLayerForRenderThread(*surfaceDrawable);
         }
     }
-    if (!RSMainThread::Instance()->WaitHardwareThreadTaskExecute()) {
+    if (!RSMainThread::Instance()->WaitHardwareThreadTaskExecute(params.GetScreenId())) {
         RS_LOGW("RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip: hardwareThread task has too many to Execute"
             " TaskNum:[%{public}d]",
             RSHardwareThreadManager::Instance().GetHardwareThread(params.GetScreenId()).GetunExecuteTaskNum());
@@ -931,7 +931,7 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     // process round corner display
     DoScreenRcdTask(*params, processor);
 
-    if (!RSMainThread::Instance()->WaitHardwareThreadTaskExecute()) {
+    if (!RSMainThread::Instance()->WaitHardwareThreadTaskExecute(params->GetScreenId())) {
         RS_LOGW("RSDisplayRenderNodeDrawable::ondraw: hardwareThread task has too many to Execute"
             " TaskNum:[%{public}d]",
             RSHardwareThreadManager::Instance().GetHardwareThread(params->GetScreenId()).GetunExecuteTaskNum());

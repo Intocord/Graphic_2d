@@ -1830,6 +1830,15 @@ void RSScreenManager::DisplayDump(std::string& dumpString, bool isAllScreens, Sc
             screen->DisplayDump(index, dumpString);
             index++;
         }
+        if (isFoldScreenFlag_) {
+            dumpString += "===================\n";
+            dumpString += "foldScreenIds_ size is " + std::to_string(foldScreenIds_.size()) + "\n";
+            for (auto &[screenId, status] : foldScreenIds_) {
+                dumpString += "foldScreenId:" + std::to_string(screenId) +
+                    ", isConnected:" + std::to_string(status.isConnected) +
+                    ", isPowerOn:" + std::to_string(status.isPowerOn) + "\n";
+            }
+        }
     } else {
         auto iter = screens_.find(id);
         if (iter != screens_.end()) {
@@ -1839,14 +1848,12 @@ void RSScreenManager::DisplayDump(std::string& dumpString, bool isAllScreens, Sc
             }
             iter->second->DisplayDump(id, dumpString);
         }
-    }
-    if (isFoldScreenFlag_) {
-        dumpString += "===================\n";
-        dumpString += "foldScreenIds_ size is " + std::to_string(foldScreenIds_.size()) + "\n";
-        for (auto &[screenId, status] : foldScreenIds_) {
-            dumpString += "foldScreenId:" + std::to_string(screenId) +
-                ", isConnected:" + std::to_string(status.isConnected) +
-                ", isPowerOn:" + std::to_string(status.isPowerOn) + "\n";
+        if (isFoldScreenFlag_) {
+            dumpString += "===================\n";
+            dumpString += "foldScreenIds_ size is " + std::to_string(foldScreenIds_.size()) +
+                "foldScreenId:" + std::to_string(id) +
+                ", isConnected:" + std::to_string(foldScreenIds_[id].isConnected) +
+                ", isPowerOn:" + std::to_string(foldScreenIds_[id].isPowerOn) + "\n";
         }
     }
 }
@@ -1868,8 +1875,8 @@ void RSScreenManager::SurfaceDump(std::string& dumpString)
 void RSScreenManager::FpsDump(std::string& dumpString, std::string& arg, bool isAllScreens, ScreenId id)
 {
     std::lock_guard<std::mutex> lock(screenMapmutex_);
-    dumpString += "\n-- The recently fps records info of screens:\n";
     if (isAllScreens) {
+        dumpString += "\n-- The recently fps records info of screens:\n";
         int32_t index = 0;
         for (const auto& [id, screen] : screens_) {
             if (screen == nullptr) {
@@ -1894,8 +1901,8 @@ void RSScreenManager::FpsDump(std::string& dumpString, std::string& arg, bool is
 void RSScreenManager::ClearFpsDump(std::string& dumpString, std::string& arg, bool isAllScreens, ScreenId id)
 {
     std::lock_guard<std::mutex> lock(screenMapmutex_);
-    dumpString += "\n-- Clear fps records info of screens:\n";
     if (isAllScreens) {
+        dumpString += "\n-- Clear fps records info of screens:\n";
         int32_t index = 0;
         for (const auto& [id, screen] : screens_) {
             if (screen == nullptr) {
@@ -1953,8 +1960,8 @@ int32_t RSScreenManager::SetScreenConstraint(ScreenId id, uint64_t timestamp, Sc
 void RSScreenManager::HitchsDump(std::string& dumpString, std::string& arg, bool isAllScreens, ScreenId id)
 {
     std::lock_guard<std::mutex> lock(screenMapmutex_);
-    dumpString += "\n-- The recently window hitchs records info of screens:\n";
     if (isAllScreens) {
+        dumpString += "\n-- The recently window hitchs records info of screens:\n";
         int32_t index = 0;
         for (const auto& [id, screen] : screens_) {
         if (screen == nullptr) {

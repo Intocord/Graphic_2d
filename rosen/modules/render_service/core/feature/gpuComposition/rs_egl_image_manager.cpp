@@ -344,9 +344,9 @@ void RSEglImageManager::UnMapEglImageFromSurfaceBuffer(int32_t seqNum)
 
 void RSEglImageManager::UnMapEglImageFromSurfaceBufferForUniRedraw(int32_t seqNum)
 {
-    const auto& screenIds = RSHardwareThreadManage::Instance().GetAllScreenIds();
+    const auto& screenIds = RSHardwareThreadManager::Instance().GetAllScreenIds();
     for (const auto& id : screenIds) {
-        RSHardwareThreadManage::Instance().GetHardwareThread(id)->PostTask([this, seqNum]() {
+        RSHardwareThreadManager::Instance().GetHardwareThread(id)->PostTask([this, seqNum]() {
             std::lock_guard<std::mutex> lock(opMutex_);
             if (imageCacheSeqs_.count(seqNum) == 0) {
                 return;
