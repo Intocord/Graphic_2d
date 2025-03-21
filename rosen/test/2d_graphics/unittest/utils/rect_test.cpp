@@ -430,10 +430,10 @@ HWTEST_F(RectTest, IntersectRect001, TestSize.Level1)
     RectF rectf1(1.0f, 2.0f, 3.0f, 4.0f);
     RectF rectf2;
     EXPECT_FALSE(rectf1.IntersectRect(rectf2));
-    EXPECT_EQ(0.0f, rectf1->GetLeft());
-    EXPECT_EQ(0.0f, rectf1->GetTop());
-    EXPECT_EQ(0.0f, rectf1->GetRight());
-    EXPECT_EQ(0.0f, rectf1->GetBottom());
+    EXPECT_EQ(0.0f, rectf1.GetLeft());
+    EXPECT_EQ(0.0f, rectf1.GetTop());
+    EXPECT_EQ(0.0f, rectf1.GetRight());
+    EXPECT_EQ(0.0f, rectf1.GetBottom());
 }
 
 /**
@@ -460,10 +460,10 @@ HWTEST_F(RectTest, IntersectRect003, TestSize.Level1)
     RectF rectf1(1.0f, 2.0f, 3.0f, 4.0f);
     RectF rectf2(1.0f, 2.0f, 3.0f, 5.0f);
     EXPECT_TRUE(rectf2.IntersectRect(rectf1));
-    EXPECT_EQ(1.0f, rectf2->GetLeft());
-    EXPECT_EQ(2.0f, rectf2->GetTop());
-    EXPECT_EQ(3.0f, rectf2->GetRight());
-    EXPECT_EQ(4.0f, rectf2->GetBottom());
+    EXPECT_EQ(1.0f, rectf2.GetLeft());
+    EXPECT_EQ(2.0f, rectf2.GetTop());
+    EXPECT_EQ(3.0f, rectf2.GetRight());
+    EXPECT_EQ(4.0f, rectf2.GetBottom());
 }
 
 /**
