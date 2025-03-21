@@ -317,8 +317,12 @@ public:
      */
     inline bool Intersect(const RectF& other);
 
-    inline void IntersectRect(const RectF& other);
-
+    /*
+    * @brief        If RectF intersects [0, 0, 0, 0],the result is [0, 0, 0, 0].
+    * @param other  limit of result.
+    * @return       true if other and RectF have area in common.
+    */
+    inline bool IntersectRect(const RectF& other);
     /*
      * @brief        If other is valid, sets RectF to the union of itself and other.
      * @param other  expansion RectF.
@@ -473,7 +477,7 @@ inline bool RectF::Intersect(const RectF& other)
     return true;
 }
 
-inline void RectF::IntersectRect(const RectF& other)
+inline bool RectF::IntersectRect(const RectF& other)
 {
     scalar left = std::max(left_, other.left_);
     scalar top = std::max(top_, other.top_);
@@ -481,10 +485,11 @@ inline void RectF::IntersectRect(const RectF& other)
     scalar bottom = std::min(bottom, other.bottom_);
     if (right <= left || bottom <= top) {
         *this = RectF();
+        return false;
     } else {
         *this = RectF(left, top, right, bottom);
+        return true;
     }
-    return true;
 }
 
 inline bool RectF::Join(const RectF& other)
