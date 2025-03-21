@@ -37,7 +37,7 @@
 #include "feature/uifirst/rs_sub_thread_manager.h"
 #include "feature/uifirst/rs_uifirst_manager.h"
 #include "graphic_feature_param_manager.h"
-#include "pipeline/hardware_thread/rs_hardware_thread.h"
+#include "pipeline/hardware_thread/rs_hardware_thread_manager.h"
 #include "pipeline/main_thread/rs_main_thread.h"
 #include "pipeline/rs_render_node_gc.h"
 #include "pipeline/rs_surface_handler.h"
@@ -419,17 +419,20 @@ void RSUniRenderThread::ReleaseSelfDrawingNodeBuffer()
     if (releaseTasks.empty()) {
         return;
     }
-    auto releaseBufferTask = [releaseTasks]() {
-        for (const auto& task : releaseTasks) {
-            task();
-        }
-    };
-    auto delayTime = RSHardwareThread::Instance().delayTime_;
-    if (delayTime > 0) {
-        RSHardwareThread::Instance().PostDelayTask(releaseBufferTask, delayTime);
-    } else {
-        RSHardwareThread::Instance().PostTask(releaseBufferTask);
+    for (const auto& task : releaseTasks) {
+        task();
     }
+    // auto releaseBufferTask = [releaseTasks]() {
+    //     for (const auto& task : releaseTasks) {
+    //         task();
+    //     }
+    // };
+    // auto delayTime = RSHardwareThread::Instance().delayTime_;
+    // if (delayTime > 0) {
+    //     RSHardwareThread::Instance().PostDelayTask(releaseBufferTask, delayTime);
+    // } else {
+    //     RSHardwareThread::Instance().PostTask(releaseBufferTask);
+    // }
 }
 
 void RSUniRenderThread::ReleaseSurface()
