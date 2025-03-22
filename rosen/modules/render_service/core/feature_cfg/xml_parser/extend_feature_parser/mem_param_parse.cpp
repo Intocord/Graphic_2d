@@ -69,7 +69,7 @@ int32_t MEMParamParse::ParseMemInternal(FeatureParamMapType &featureMap, xmlNode
             RS_LOGI("MEMParamParse parse DeeplyReleaseGpuResourceEnabled %{public}d",
                 memParam_->IsDeeplyRelGpuResEnable());
         }
-    } 
+    }
 
     return PARSE_EXEC_SUCCESS;
 }
