@@ -3134,7 +3134,7 @@ bool RSMainThread::WaitHardwareThreadTaskExecute(uint64_t screenId)
     std::unique_lock<std::mutex> lock(hardwareThreadTaskMutex_);
     return hardwareThreadTaskCond_.wait_until(lock, std::chrono::system_clock::now() +
         std::chrono::milliseconds(WAIT_FOR_HARDWARE_THREAD_TASK_TIMEOUT),
-        []() { return RSHardwareThreadManager::Instance().GetHardwareThread(screenId)->GetunExecuteTaskNum() <=
+        [screenId]() { return RSHardwareThreadManager::Instance().GetHardwareThread(screenId)->GetunExecuteTaskNum() <=
             HARDWARE_THREAD_TASK_NUM; });
 #else
     return false;

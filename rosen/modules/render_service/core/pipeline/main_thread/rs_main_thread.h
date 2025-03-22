@@ -365,7 +365,7 @@ public:
     bool IsOcclusionNodesNeedSync(NodeId id, bool useCurWindow);
 
     void CallbackDrawContextStatusToWMS(bool isUniRender = false);
-    void SetHardwareTaskNum(uint32_t taskNum);
+    void SetHardwareTaskNum(uint32_t num);
     void RegisterUIExtensionCallback(pid_t pid, uint64_t userId, sptr<RSIUIExtensionCallback> callback,
         bool unobscured = false);
     void UnRegisterUIExtensionCallback(pid_t pid);
@@ -838,8 +838,6 @@ private:
     std::atomic<uint64_t> dvsyncRsTimestamp_ = 0;
     std::string dumpInfo_;
     std::atomic<uint32_t> currentNum_ = 0;
-    bool hardwareThreadCanExecuteTask_ = false;
-    uint32_t hardwareTaskNum_ = 0;
 #if defined(ACCESSIBILITY_ENABLE)
     std::shared_ptr<AccessibilityObserver> accessibilityObserver_;
 #endif
