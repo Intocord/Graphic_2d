@@ -366,9 +366,6 @@ public:
 
     void CallbackDrawContextStatusToWMS(bool isUniRender = false);
     void SetHardwareTaskNum(uint32_t taskNum);
-    uint32_t GetHardwareTaskNum() const;
-    // 添加新方法，用于获取指定screenId的硬件线程任务数
-    uint32_t GetHardwareTaskNum(ScreenId screenId);
     void RegisterUIExtensionCallback(pid_t pid, uint64_t userId, sptr<RSIUIExtensionCallback> callback,
         bool unobscured = false);
     void UnRegisterUIExtensionCallback(pid_t pid);

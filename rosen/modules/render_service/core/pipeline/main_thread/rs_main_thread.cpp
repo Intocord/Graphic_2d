@@ -2605,6 +2605,7 @@ void RSMainThread::Render()
         RS_LOGE("RSMainThread::Render GetGlobalRootRenderNode fail");
         return;
     }
+    UpdateDisplayNodeScreenId();
     if (isUniRender_) {
 #ifdef RS_ENABLE_GPU
         auto& hgmCore = OHOS::Rosen::HgmCore::Instance();
@@ -2667,20 +2668,12 @@ void RSMainThread::Render()
         if (!rsVisitor->ShouldForceSerial() && RSInnovation::GetParallelCompositionEnabled(isUniRender_)) {
             doParallelComposition = DoParallelComposition(rootNode);
         }
-        auto child = rootNode->GetFirstChild();
-        if (child != nullptr && child->IsInstanceOf<RSDisplayRenderNode>()) {
-            auto displayNode = child->ReinterpretCastTo<RSDisplayRenderNode>();
-            if (displayNode == nullptr) {
-                return;
-            }
-            auto screenId = displayNode->GetScreenId();
-            if (doParallelComposition) {
-                renderEngine_->ShrinkCachesIfNeeded(screenId);
-                return;
-            }
-            rootNode->Process(rsVisitor);
-            renderEngine_->ShrinkCachesIfNeeded(screenId);
+        if (doParallelComposition) {
+            renderEngine_->ShrinkCachesIfNeeded(displayNodeScreenId_);
+            return;
         }
+        rootNode->Process(rsVisitor);
+        renderEngine_->ShrinkCachesIfNeeded(displayNodeScreenId_);
     }
     if (!isUniRender_) {
         CallbackDrawContextStatusToWMS();
@@ -2713,8 +2706,6 @@ void RSMainThread::OnUniRenderDraw()
         });
         isNeedResetClearMemoryTask_ = false;
     }
-
-    UpdateDisplayNodeScreenId();
 #endif
 }
 
@@ -3272,10 +3263,8 @@ void RSMainThread::ProcessScreenHotPlugEvents()
     if (!screenManager_->TrySimpleProcessHotPlugEvents()) {
         auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
         if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
-            const auto& screenIds = RSHardwareThreadManager::Instance().GetAllScreenIds();
-            for (const auto& id : screenIds) {
-                RSHardwareThreadManager::Instance().GetHardwareThread(id)->PostTask([=]() { screenManager_->ProcessScreenHotPlugEvents(); });
-            }
+            RSHardwareThreadManager::Instance().GetHardwareThread(displayNodeScreenId_)->PostTask(
+                [=]() { screenManager_->ProcessScreenHotPlugEvents(); });
         } else {
             PostTask([=]() { screenManager_->ProcessScreenHotPlugEvents(); });
         }
@@ -5121,14 +5110,9 @@ bool RSMainThread::CheckUIExtensionCallbackDataChanged() const
     return false;
 }
 
-void RSMainThread::SetHardwareTaskNum(uint32_t taskNum)
+void RSMainThread::SetHardwareTaskNum(uint32_t num)
 {
-    hardwareTaskNum_ = taskNum;
-}
-
-uint32_t RSMainThread::GetHardwareTaskNum() const
-{
-    return hardwareTaskNum_;
+    rsVSyncDistributor_->SetHardwareTaskNum(num);
 }
 
 uint64_t RSMainThread::GetRealTimeOffsetOfDvsync(int64_t time)
@@ -5166,12 +5150,6 @@ void RSMainThread::NotifyPackageEvent(const std::vector<std::string>& packageLis
 void RSMainThread::NotifyTouchEvent(int32_t touchStatus, int32_t touchCnt)
 {
     rsVSyncDistributor_->NotifyTouchEvent(touchStatus, touchCnt);
-}
-
-uint32_t RSMainThread::GetHardwareTaskNum(ScreenId screenId)
-{
-    auto& hardwareThread = RSHardwareThreadManager::Instance().GetHardwareThread(screenId);
-    return hardwareThread.GetunExecuteTaskNum();
 }
 
 void RSMainThread::SetBufferInfo(std::string &name, int32_t bufferCount, int64_t lastFlushedTimeStamp)
