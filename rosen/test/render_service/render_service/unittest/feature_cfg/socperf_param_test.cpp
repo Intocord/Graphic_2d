@@ -52,21 +52,6 @@ HWTEST_F(SOCPerfParamTest, SetMultilayersSOCPerfEnable, Function | SmallTest | L
 }
 
 /**
- * @tc.name: SetUnlockSOCPerfEnable
- * @tc.desc: Verify the SetUnlockSOCPerfEnable function
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(SOCPerfParamTest, SetUnlockSOCPerfEnable, Function | SmallTest | Level1)
-{
-    SOCPerfParam socPerfParam;
-    socPerfParam.SetUnlockSOCPerfEnable(true);
-    EXPECT_EQ(socPerfParam.isUnlockSOCPerfEnable_, true);
-    socPerfParam.SetUnlockSOCPerfEnable(false);
-    EXPECT_EQ(socPerfParam.isUnlockSOCPerfEnable_, false);
-}
-
-/**
  * @tc.name: SetBlurSOCPerfEnable
  * @tc.desc: Verify the SetBlurSOCPerfEnable function
  * @tc.type: FUNC
@@ -94,21 +79,6 @@ HWTEST_F(SOCPerfParamTest, IsMultilayersSOCPerfEnable, Function | SmallTest | Le
     EXPECT_TRUE(socPerfParam.IsMultilayersSOCPerfEnable());
     socPerfParam.isMultilayersSOCPerfEnable_ = false;
     EXPECT_FALSE(socPerfParam.IsMultilayersSOCPerfEnable());
-}
-
-/**
- * @tc.name: IsUnlockSOCPerfEnable
- * @tc.desc: Verify the result of IsUnlockSOCPerfEnable function
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(SOCPerfParamTest, IsUnlockSOCPerfEnable, Function | SmallTest | Level1)
-{
-    SOCPerfParam socPerfParam;
-    socPerfParam.isUnlockSOCPerfEnable_ = true;
-    EXPECT_TRUE(socPerfParam.IsUnlockSOCPerfEnable());
-    socPerfParam.isUnlockSOCPerfEnable_ = false;
-    EXPECT_FALSE(socPerfParam.IsUnlockSOCPerfEnable());
 }
 
 /**

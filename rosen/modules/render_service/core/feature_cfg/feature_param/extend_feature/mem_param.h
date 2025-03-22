@@ -25,12 +25,15 @@ public:
     ~MEMParam() = default;
 
     std::string GetRSWatchPoint() const;
+    static bool IsDeeplyRelGpuResEnable()
 
 protected:
     void SetRSWatchPoint(std::string rsWatchPoint);
+    static void SetDeeplyRelGpuResEnable(bool isDeeplyRelGpuResEnable);
 
 private:
     std::string rsWatchPoint_ = "";
+    inline static bool isDeeplyRelGpuResEnable_ = false;
 
     friend class MEMParamParse;
 };

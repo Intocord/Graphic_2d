@@ -25,4 +25,14 @@ void MEMParam::SetRSWatchPoint(std::string rsWatchPoint)
 {
     rsWatchPoint_ = rsWatchPoint;
 }
+
+bool MEMParam::IsDeeplyRelGpuResEnable()
+{
+    return isDeeplyRelGpuResEnable_;
+}
+
+void MEMParam::SetDeeplyRelGpuResEnable(bool isDeeplyRelGpuResEnable)
+{
+    isDeeplyRelGpuResEnable_ = isDeeplyRelGpuResEnable;
+}
 } // namespace OHOS::Rosen

@@ -48,5 +48,35 @@ HWTEST_F(MEMParamTest, SetRSWatchPoint, Function | SmallTest | Level1)
     memParam.SetRSWatchPoint("RsWatchPoint");
     EXPECT_EQ(memParam.GetRSWatchPoint(), "RsWatchPoint");
 }
+
+/**
+ * @tc.name: SetDeeplyRelGpuResEnable
+ * @tc.desc: Verify the SetDeeplyRelGpuResEnable function
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(MEMParamTest, SetDeeplyRelGpuResEnable, Function | SmallTest | Level1)
+{
+    MEMParam memParam;
+    memParam.SetDeeplyRelGpuResEnable(true);
+    EXPECT_EQ(memParam.isDeeplyRelGpuResEnable_, true);
+    memParam.SetDeeplyRelGpuResEnable(false);
+    EXPECT_EQ(memParam.isDeeplyRelGpuResEnable_, false);
+}
+
+/**
+ * @tc.name: IsDeeplyRelGpuResEnable
+ * @tc.desc: Verify the result of IsDeeplyRelGpuResEnable function
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(MEMParamTest, IsDeeplyRelGpuResEnable, Function | SmallTest | Level1)
+{
+    MEMParam memParam;
+    memParam.isDeeplyRelGpuResEnable_ = true;
+    EXPECT_TRUE(memParam.IsDeeplyRelGpuResEnable());
+    memParam.isDeeplyRelGpuResEnable_ = false;
+    EXPECT_FALSE(memParam.IsDeeplyRelGpuResEnable());
+}
 } // namespace Rosen
 } // namespace OHOS

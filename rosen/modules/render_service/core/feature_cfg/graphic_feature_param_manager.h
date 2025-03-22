@@ -65,8 +65,6 @@
 #include "socperf_param.h"
 #include "surface_capture_param_parse.h"
 #include "surface_capture_param.h"
-#include "gpu_resource_release_param_parse.h"
-#include "gpu_resource_release_param.h"
 #include "ui_capture_param_parse.h"
 #include "ui_capture_param.h"
 

@@ -61,6 +61,10 @@ int32_t MEMParamParse::ParseMemInternal(FeatureParamMapType &featureMap, xmlNode
         if (name == "RsWatchPoint") {
             memParam_->SetRSWatchPoint(val);
             RS_LOGI("MEMParamParse parse RSWatchPoint %{public}s", memParam_->GetRSWatchPoint().c_str());
+        } else if (name == "DeeplyReleaseGpuResourceEnabled") {
+            memParam_->SetDeeplyRelGpuResEnable(isEnabled);
+            RS_LOGI("MEMParamParse parse DeeplyReleaseGpuResourceEnabled %{public}d",
+                memParam_->IsDeeplyRelGpuResEnable());
         }
     }
 
