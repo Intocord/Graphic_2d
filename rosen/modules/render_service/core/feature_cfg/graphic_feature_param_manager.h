@@ -113,8 +113,6 @@ const std::vector<ModuleConfig> FEATURE_MODULES = {
         [] {return std::make_unique<SurfaceCaptureParam>(); }},
     {FEATURE_CONFIGS[UI_CAPTURE], [] {return std::make_unique<UICaptureParamParse>(); },
         [] {return std::make_unique<UICaptureParam>(); }},
-    {FEATURE_CONFIGS[DEEPLY_REL_GPU_RES], [] { return std::make_unique<DeeplyRelGpuResParamParse>(); },
-        [] { return std::make_unique<DeeplyRelGpuResParam>(); }},
     {FEATURE_CONFIGS[ACCESSIBILITY], [] { return std::make_unique<AccessibilityParamParse>(); },
         [] { return std::make_unique<AccessibilityParam>(); }},
     {FEATURE_CONFIGS[VRate], [] { return std::make_unique<VRateParamParse>(); },

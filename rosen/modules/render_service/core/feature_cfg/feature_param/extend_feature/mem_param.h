@@ -25,7 +25,7 @@ public:
     ~MEMParam() = default;
 
     std::string GetRSWatchPoint() const;
-    static bool IsDeeplyRelGpuResEnable()
+    static bool IsDeeplyRelGpuResEnable();
 
 protected:
     void SetRSWatchPoint(std::string rsWatchPoint);
