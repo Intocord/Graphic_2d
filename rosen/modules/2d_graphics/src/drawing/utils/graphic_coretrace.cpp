@@ -26,12 +26,12 @@ namespace Drawing {
 bool IsRecordCoreTraceEnabled()
 {
 #ifdef ROSEN_OHOS
-    static const bool RECORD_CORE_TRACE_ENABLED =
+    static const bool recordCoreTraceEnabled =
         std::atoi((OHOS::system::GetParameter("persist.sys.graphic.openRecordCoreTrace", "0").c_str())) != 0;
 #else
-    static const bool RECORD_CORE_TRACE_ENABLED = false;
+    static const bool recordCoreTraceEnabled = false;
 #endif
-    return RECORD_CORE_TRACE_ENABLED;
+    return recordCoreTraceEnabled;
 }
 
 } // namespace Drawing
