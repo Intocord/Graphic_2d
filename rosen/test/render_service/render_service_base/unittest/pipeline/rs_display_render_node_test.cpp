@@ -872,4 +872,34 @@ HWTEST_F(RSDisplayRenderNodeTest, SetVirtualScreenMuteStatus, TestSize.Level1)
     displayNode->SetVirtualScreenMuteStatus(true);
     ASSERT_TRUE(displayNode->GetVirtualScreenMuteStatus());
 }
+
+/**
+ * @tc.name: UpdateLastFrameRotation
+ * @tc.desc: test results of UpdateLastFrameRotation
+ * @tc.type: FUNC
+ * @tc.require: issuesIBV535
+ */
+HWTEST_F(RSDisplayRenderNodeTest, UpdateLastFrameRotation, TestSize.Level1)
+{
+    auto displayNode = std::make_shared<RSDisplayRenderNode>(id, config, context);
+    bool isCurFrameRotating = false;
+    displayNode->UpdateLastFrameRotation(isCurFrameRotating);
+    EXPECT_FALSE(displayNode->isFirstFrameAfterRotation());
+
+    isCurFrameRotating = true;
+    displayNode->UpdateLastFrameRotation(isCurFrameRotating);
+    EXPECT_FALSE(displayNode->isFirstFrameAfterRotation());
+
+    isCurFrameRotating = true;
+    displayNode->UpdateLastFrameRotation(isCurFrameRotating);
+    EXPECT_FALSE(displayNode->isFirstFrameAfterRotation());
+
+    isCurFrameRotating = false;
+    displayNode->UpdateLastFrameRotation(isCurFrameRotating);
+    EXPECT_TRUE(displayNode->isFirstFrameAfterRotation());
+
+    isCurFrameRotating = false;
+    displayNode->UpdateLastFrameRotation(isCurFrameRotating);
+    EXPECT_FALSE(displayNode->isFirstFrameAfterRotation());
+}
 } // namespace OHOS::Rosen

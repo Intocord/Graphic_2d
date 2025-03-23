@@ -309,7 +309,11 @@ private:
 
     bool ForcePrepareSubTree()
     {
-        return (curSurfaceNode_ && curSurfaceNode_->GetNeedCollectHwcNode()) || IsAccessibilityConfigChanged();
+        if (curDisplayNode_ == nullptr || curSurfaceNode_ == nullptr) {
+            return false;
+        }
+        return curSurfaceNode_->GetNeedCollectHwcNode() || IsAccessibilityConfigChanged() ||
+               curDisplayNode_->IsFirstFrameAfterRotation();
     }
 
     inline bool IsValidInVirtualScreen(const RSSurfaceRenderNode& node) const
