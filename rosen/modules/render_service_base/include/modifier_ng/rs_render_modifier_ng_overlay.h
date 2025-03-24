@@ -47,6 +47,10 @@ private:
 class RSB_EXPORT RSParticleRenderModifier : public RSDisplayListRenderModifier {
 public:
     RSParticleRenderModifier() = default;
+    RSParticleRenderModifier(std::shared_ptr<OHOS::Rosen::RSRenderProperty<
+            OHOS::Rosen::RSRenderParticleVector>> property) {
+        properties_.emplace(RSPropertyType::PARTICLE, property);
+    }
     ~RSParticleRenderModifier() override = default;
 
     static inline constexpr auto Type = ModifierNG::RSModifierType::PARTICLE_EFFECT;
