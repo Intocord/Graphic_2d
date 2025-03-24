@@ -57,6 +57,141 @@ HWTEST_F(DotMatrixShaderParamsTest, RotateEffectParamsMarshalling001, TestSize.L
 }
 
 /**
+ * @tc.name: RotateEffectParamsMarshallingDotMatrixDirectionTOP
+ * @tc.desc: Verify function GetDescription
+ * @tc.type:FUNC
+ */
+HWTEST_F(DotMatrixShaderParamsTest, RotateEffectParamsMarshallingDotMatrixDirectionTOP, TestSize.Level1)
+{
+    RotateEffectParams params;
+    params.pathDirection_ = DotMatrixDirection::TOP;
+    Parcel parcel;
+    EXPECT_TRUE(params.Marshalling(parcel));
+    params.effectColors_.resize(0);
+    EXPECT_TRUE(params.Marshalling(parcel));
+}
+
+/**
+ * @tc.name: RotateEffectParamsMarshallingDotMatrixDirectionTOP_RIGHT
+ * @tc.desc: Verify function GetDescription
+ * @tc.type:FUNC
+ */
+HWTEST_F(DotMatrixShaderParamsTest, RotateEffectParamsMarshallingDotMatrixDirectionTOP_RIGHT, TestSize.Level1)
+{
+    RotateEffectParams params;
+    params.pathDirection_ = DotMatrixDirection::TOP_RIGHT;
+    Parcel parcel;
+    EXPECT_TRUE(params.Marshalling(parcel));
+    params.effectColors_.resize(0);
+    EXPECT_TRUE(params.Marshalling(parcel));
+}
+
+/**
+ * @tc.name: RotateEffectParamsMarshallingDotMatrixDirectionRIGHT
+ * @tc.desc: Verify function GetDescription
+ * @tc.type:FUNC
+ */
+HWTEST_F(DotMatrixShaderParamsTest, RotateEffectParamsMarshallingDotMatrixDirectionRIGHT, TestSize.Level1)
+{
+    RotateEffectParams params;
+    params.pathDirection_ = DotMatrixDirection::RIGHT;
+    Parcel parcel;
+    EXPECT_TRUE(params.Marshalling(parcel));
+    params.effectColors_.resize(0);
+    EXPECT_TRUE(params.Marshalling(parcel));
+}
+
+/**
+ * @tc.name: RotateEffectParamsMarshallingDotMatrixDirectionBOTTOM_RIGHT
+ * @tc.desc: Verify function GetDescription
+ * @tc.type:FUNC
+ */
+HWTEST_F(DotMatrixShaderParamsTest, RotateEffectParamsMarshallingDotMatrixDirectionBOTTOM_RIGHT, TestSize.Level1)
+{
+    RotateEffectParams params;
+    params.pathDirection_ = DotMatrixDirection::BOTTOM_RIGHT;
+    Parcel parcel;
+    EXPECT_TRUE(params.Marshalling(parcel));
+    params.effectColors_.resize(0);
+    EXPECT_TRUE(params.Marshalling(parcel));
+}
+
+/**
+ * @tc.name: RotateEffectParamsMarshallingDotMatrixDirectionBOTTOM
+ * @tc.desc: Verify function GetDescription
+ * @tc.type:FUNC
+ */
+HWTEST_F(DotMatrixShaderParamsTest, RotateEffectParamsMarshallingDotMatrixDirectionBOTTOM, TestSize.Level1)
+{
+    RotateEffectParams params;
+    params.pathDirection_ = DotMatrixDirection::BOTTOM;
+    Parcel parcel;
+    EXPECT_TRUE(params.Marshalling(parcel));
+    params.effectColors_.resize(0);
+    EXPECT_TRUE(params.Marshalling(parcel));
+}
+
+/**
+ * @tc.name: RotateEffectParamsMarshallingDotMatrixDirectionBOTTOM_LEFT
+ * @tc.desc: Verify function GetDescription
+ * @tc.type:FUNC
+ */
+HWTEST_F(DotMatrixShaderParamsTest, RotateEffectParamsMarshallingDotMatrixDirectionBOTTOM_LEFT, TestSize.Level1)
+{
+    RotateEffectParams params;
+    params.pathDirection_ = DotMatrixDirection::BOTTOM_LEFT;
+    Parcel parcel;
+    EXPECT_TRUE(params.Marshalling(parcel));
+    params.effectColors_.resize(0);
+    EXPECT_TRUE(params.Marshalling(parcel));
+}
+
+/**
+ * @tc.name: RotateEffectParamsMarshallingDotMatrixDirectionLEFT
+ * @tc.desc: Verify function GetDescription
+ * @tc.type:FUNC
+ */
+HWTEST_F(DotMatrixShaderParamsTest, RotateEffectParamsMarshallingDotMatrixDirectionLEFT, TestSize.Level1)
+{
+    RotateEffectParams params;
+    params.pathDirection_ = DotMatrixDirection::LEFT;
+    Parcel parcel;
+    EXPECT_TRUE(params.Marshalling(parcel));
+    params.effectColors_.resize(0);
+    EXPECT_TRUE(params.Marshalling(parcel));
+}
+
+/**
+ * @tc.name: RotateEffectParamsMarshallingDotMatrixDirectionTOP_LEFT
+ * @tc.desc: Verify function GetDescription
+ * @tc.type:FUNC
+ */
+HWTEST_F(DotMatrixShaderParamsTest, RotateEffectParamsMarshallingDotMatrixDirectionTOP_LEFT, TestSize.Level1)
+{
+    RotateEffectParams params;
+    params.pathDirection_ = DotMatrixDirection::TOP_LEFT;
+    Parcel parcel;
+    EXPECT_TRUE(params.Marshalling(parcel));
+    params.effectColors_.resize(0);
+    EXPECT_TRUE(params.Marshalling(parcel));
+}
+
+/**
+ * @tc.name: RotateEffectParamsMarshallingDotMatrixDirectionMAX
+ * @tc.desc: Verify function GetDescription
+ * @tc.type:FUNC
+ */
+HWTEST_F(DotMatrixShaderParamsTest, RotateEffectParamsMarshallingDotMatrixDirectionMAX, TestSize.Level1)
+{
+    RotateEffectParams params;
+    params.pathDirection_ = DotMatrixDirection::MAX;
+    Parcel parcel;
+    EXPECT_TRUE(params.Marshalling(parcel));
+    params.effectColors_.resize(0);
+    EXPECT_TRUE(params.Marshalling(parcel));
+}
+
+/**
  * @tc.name: RotateEffectParamsUnmarshalling001
  * @tc.desc: Verify function GetDescription
  * @tc.type:FUNC
