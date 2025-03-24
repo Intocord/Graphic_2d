@@ -13,7 +13,15 @@
  * limitations under the License.
  */
 
+#include <cstdint>
 #include <gtest/gtest.h>
+#include <memory>
+#include "parameters.h"
+
+#include "memory/rs_memory_track.h"
+#include "recording/record_cmd.h"
+#include "render_service_profiler/rs_profiler.h"
+#include "render_service_profiler/rs_profiler_settings.h"
 
 #include "animation/rs_particle_noise_field.h"
 #include "animation/rs_render_curve_animation.h"
@@ -28,10 +36,10 @@
 #include "common/rs_common_def.h"
 #include "common/rs_matrix3.h"
 #include "common/rs_vector4.h"
-#include "memory/rs_memory_track.h"
 #include "modifier/rs_render_modifier.h"
 #include "pipeline/rs_draw_cmd.h"
 #include "platform/common/rs_log.h"
+#include "platform/common/rs_system_properties.h"
 #include "render/rs_blur_filter.h"
 #include "render/rs_filter.h"
 #include "render/rs_gradient_blur_para.h"
@@ -44,8 +52,9 @@
 #include "render/rs_path.h"
 #include "render/rs_pixel_map_shader.h"
 #include "render/rs_shader.h"
-#include "recording/record_cmd.h"
 #include "transaction/rs_ashmem_helper.h"
+#include "transaction/rs_marshalling_helper.h"
+#include "utils/data.h"
 
 #ifdef ROSEN_OHOS
 #include "buffer_utils.h"
@@ -60,6 +69,7 @@ using namespace testing::ext;
 namespace OHOS {
 namespace Rosen {
 class RSMarshallingHelperTest : public testing::Test {
+    static bool profilerEnabled_;
 public:
     static void SetUpTestCase();
     static void TearDownTestCase();
@@ -67,8 +77,19 @@ public:
     void TearDown() override;
 };
 
-void RSMarshallingHelperTest::SetUpTestCase() {}
-void RSMarshallingHelperTest::TearDownTestCase() {}
+bool RSMarshallingHelperTest::profilerEnabled_ = false;
+
+void RSMarshallingHelperTest::SetUpTestCase()
+{
+    profilerEnabled_ = system::GetBoolParameter("persist.graphic.profiler.enabled", false);
+    system::SetParameter("persist.graphic.profiler.enabled", "0");
+}
+
+void RSMarshallingHelperTest::TearDownTestCase()
+{
+    system::SetParameter("persist.graphic.profiler.enabled", profilerEnabled_ ? "1" : "0");
+}
+
 void RSMarshallingHelperTest::SetUp() {}
 void RSMarshallingHelperTest::TearDown() {}
 
@@ -1660,6 +1681,128 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest044, TestSize.Level1)
             EXPECT_FALSE(RSMarshallingHelper::Unmarshalling(tmpParcel, ptr));
         }
     }
+}
+
+/**
+ * @tc.name: ConsistencyWithSmallData
+ * @tc.desc: Verify function marshal, unmarshal and skip is consistent.
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSMarshallingHelperTest, ConsistencyWithSmallData, TestSize.Level1)
+{
+    EXPECT_FALSE(system::GetBoolParameter("persist.graphic.profiler.enabled", true));
+    Parcel parcel;
+    // data should be std::shared_ptr<Drawing::Data>
+    // because Marshalling working for std::shared_ptr<Drawing::Data>
+    auto data = std::make_shared<Drawing::Data>();
+    const size_t length = 100;
+    const size_t position = 108;
+
+    void *allocated = malloc(length);
+    EXPECT_TRUE(data->BuildFromMalloc(allocated, length));
+    // Read and Write Position should be zero
+    EXPECT_EQ(parcel.GetReadPosition(), 0);
+    EXPECT_EQ(parcel.GetWritePosition(), 0);
+
+    EXPECT_TRUE(RSMarshallingHelper::Marshalling(parcel, data));
+    // Read should be zero and Write Position should be X
+    EXPECT_EQ(parcel.GetReadPosition(), 0);
+    EXPECT_EQ(parcel.GetWritePosition(), position);
+    
+    EXPECT_TRUE(RSMarshallingHelper::Unmarshalling(parcel, data));
+    // Read and Write Position should be X
+    EXPECT_EQ(parcel.GetReadPosition(), position);
+    EXPECT_EQ(parcel.GetWritePosition(), position);
+    parcel.FlushBuffer();
+
+    // Read and Write Position should be zero
+    EXPECT_EQ(parcel.GetReadPosition(), 0);
+    EXPECT_EQ(parcel.GetWritePosition(), 0);
+
+    EXPECT_TRUE(RSMarshallingHelper::Marshalling(parcel, data));
+    // Read should be zero and Write Position should be X
+    EXPECT_EQ(parcel.GetReadPosition(), 0);
+    EXPECT_EQ(parcel.GetWritePosition(), position);
+
+    EXPECT_TRUE(RSMarshallingHelper::SkipData(parcel));
+    // Read and Write Position should be X
+    EXPECT_EQ(parcel.GetReadPosition(), position);
+    EXPECT_EQ(parcel.GetWritePosition(), position);
+    parcel.FlushBuffer();
+
+    EXPECT_TRUE(RSMarshallingHelper::Marshalling(parcel, data));
+    // Read should be zero and Write Position should be X
+    EXPECT_EQ(parcel.GetReadPosition(), 0);
+    EXPECT_EQ(parcel.GetWritePosition(), position);
+
+    parcel.SkipBytes(sizeof(int32_t));
+    EXPECT_TRUE(RSMarshallingHelper::SkipFromParcel(parcel, data->GetSize()));
+    // Read and Write Position should be X
+    EXPECT_EQ(parcel.GetReadPosition(), position);
+    EXPECT_EQ(parcel.GetWritePosition(), position);
+    parcel.FlushBuffer();
+}
+
+/**
+ * @tc.name: ConsistencyWithMediumData
+ * @tc.desc: Verify function marshal, unmarshal and skip is consistent.
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSMarshallingHelperTest, ConsistencyWithMediumData, TestSize.Level1)
+{
+    EXPECT_FALSE(system::GetBoolParameter("persist.graphic.profiler.enabled", true));
+    Parcel parcel;
+    // data should be std::shared_ptr<Drawing::Data>
+    // because Marshalling working for std::shared_ptr<Drawing::Data>
+    auto data = std::make_shared<Drawing::Data>();
+    const size_t length = 40'000;
+    const size_t position = 36;
+
+    void *allocated = malloc(length);
+    EXPECT_TRUE(data->BuildFromMalloc(allocated, length));
+    // Read and Write Position should be zero
+    EXPECT_EQ(parcel.GetReadPosition(), 0);
+    EXPECT_EQ(parcel.GetWritePosition(), 0);
+
+    EXPECT_TRUE(RSMarshallingHelper::Marshalling(parcel, data));
+    // Read should be zero and Write Position should be X
+    EXPECT_EQ(parcel.GetReadPosition(), 0);
+    EXPECT_EQ(parcel.GetWritePosition(), position);
+    
+    EXPECT_TRUE(RSMarshallingHelper::Unmarshalling(parcel, data));
+    // Read and Write Position should be X
+    EXPECT_EQ(parcel.GetReadPosition(), position);
+    EXPECT_EQ(parcel.GetWritePosition(), position);
+    parcel.FlushBuffer();
+
+    // Read and Write Position should be zero
+    EXPECT_EQ(parcel.GetReadPosition(), 0);
+    EXPECT_EQ(parcel.GetWritePosition(), 0);
+
+    EXPECT_TRUE(RSMarshallingHelper::Marshalling(parcel, data));
+    // Read should be zero and Write Position should be X
+    EXPECT_EQ(parcel.GetReadPosition(), 0);
+    EXPECT_EQ(parcel.GetWritePosition(), position);
+
+    EXPECT_TRUE(RSMarshallingHelper::SkipData(parcel));
+    // Read and Write Position should be X
+    EXPECT_EQ(parcel.GetReadPosition(), position);
+    EXPECT_EQ(parcel.GetWritePosition(), position);
+    parcel.FlushBuffer();
+
+    EXPECT_TRUE(RSMarshallingHelper::Marshalling(parcel, data));
+    // Read should be zero and Write Position should be X
+    EXPECT_EQ(parcel.GetReadPosition(), 0);
+    EXPECT_EQ(parcel.GetWritePosition(), position);
+
+    parcel.SkipBytes(sizeof(int32_t));
+    EXPECT_TRUE(RSMarshallingHelper::SkipFromParcel(parcel, data->GetSize()));
+    // Read and Write Position should be X
+    EXPECT_EQ(parcel.GetReadPosition(), position);
+    EXPECT_EQ(parcel.GetWritePosition(), position);
+    parcel.FlushBuffer();
 }
 } // namespace Rosen
 } // namespace OHOS

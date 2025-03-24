@@ -1237,7 +1237,7 @@ void RSProfiler::WriteParcelData(Parcel& parcel)
 {
     bool isClientEnabled = RSSystemProperties::GetProfilerEnabled();
     if (!parcel.WriteBool(isClientEnabled)) {
-        HRPE("Unable to write is_client_enabled");
+        HRPE("RSProfiler::WriteParcelData Unable to write is_client_enabled");
         return;
     }
 
@@ -1255,7 +1255,7 @@ const void* RSProfiler::ReadParcelData(Parcel& parcel, size_t size, bool& isMall
 {
     bool isClientEnabled = false;
     if (!parcel.ReadBool(isClientEnabled)) {
-        HRPE("Unable to read is_client_enabled");
+        HRPE("RSProfiler::ReadParcelData Unable to read is_client_enabled");
         return nullptr;
     }
     if (!isClientEnabled) {
