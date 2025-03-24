@@ -2605,7 +2605,7 @@ void RSMainThread::Render()
         RS_LOGE("RSMainThread::Render GetGlobalRootRenderNode fail");
         return;
     }
-    UpdateDisplayNodeScreenId();
+    
     if (isUniRender_) {
 #ifdef RS_ENABLE_GPU
         auto& hgmCore = OHOS::Rosen::HgmCore::Instance();
@@ -2669,11 +2669,11 @@ void RSMainThread::Render()
             doParallelComposition = DoParallelComposition(rootNode);
         }
         if (doParallelComposition) {
-            renderEngine_->ShrinkCachesIfNeeded(displayNodeScreenId_);
+            renderEngine_->ShrinkCachesIfNeeded();
             return;
         }
         rootNode->Process(rsVisitor);
-        renderEngine_->ShrinkCachesIfNeeded(displayNodeScreenId_);
+        renderEngine_->ShrinkCachesIfNeeded();
     }
     if (!isUniRender_) {
         CallbackDrawContextStatusToWMS();
@@ -2706,6 +2706,8 @@ void RSMainThread::OnUniRenderDraw()
         });
         isNeedResetClearMemoryTask_ = false;
     }
+
+    UpdateDisplayNodeScreenId();
 #endif
 }
 
@@ -3263,7 +3265,7 @@ void RSMainThread::ProcessScreenHotPlugEvents()
     if (!screenManager_->TrySimpleProcessHotPlugEvents()) {
         auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
         if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
-            RSHardwareThreadManager::Instance().GetHardwareThread(displayNodeScreenId_)->PostTask(
+            RSHardwareThreadManager::Instance().GetHardwareThread()->PostTask(
                 [=]() { screenManager_->ProcessScreenHotPlugEvents(); });
         } else {
             PostTask([=]() { screenManager_->ProcessScreenHotPlugEvents(); });

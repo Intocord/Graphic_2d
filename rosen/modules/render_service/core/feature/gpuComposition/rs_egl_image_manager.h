@@ -78,8 +78,7 @@ public:
     GLuint MapEglImageFromSurfaceBuffer(const sptr<OHOS::SurfaceBuffer>& buffer,
         const sptr<SyncFence>& acquireFence, pid_t threadIndex);
     void UnMapEglImageFromSurfaceBuffer(int32_t seqNum);
-    void UnMapEglImageFromSurfaceBufferForUniRedraw(int32_t seqNum, unint32_t screenId);
-    void ShrinkCachesIfNeeded(unint32_t screenId, bool isForUniRedraw = false); // only used for divided_render
+    void ShrinkCachesIfNeeded(); // only used for divided_render
     std::unique_ptr<ImageCacheSeq> CreateImageCacheFromBuffer(const sptr<OHOS::SurfaceBuffer>& buffer,
         const sptr<SyncFence>& acquireFence);
 private:

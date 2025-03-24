@@ -101,10 +101,6 @@ void RSUniRenderComposerAdapter::CommitLayers(const std::vector<LayerInfoPtr>& l
         RS_LOGE("RSUniRenderComposerAdapter::CommitLayers: output is nullptr");
         return;
     }
-    if (layers.empty()) {
-        RS_LOGE("RSUniRenderComposerAdapter::layers is empty");
-        return;
-    }
     RSHardwareThreadManager::Instance().GetHardwareThread(screenInfo_.id).CommitAndReleaseLayers(output_, layers);
 }
 

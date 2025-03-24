@@ -1002,17 +1002,10 @@ ErrCode RSRenderServiceConnection::GetRefreshInfo(pid_t pid, std::string& enable
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
-        const auto& screenIds = RSHardwareThreadManager::Instance().GetAllScreenIds();
-        for (const auto& id : screenIds) {
-            RSHardwareThreadManager::Instance().GetHardwareThread(id)->ScheduleTask(
-                [weakThis = wptr<RSRenderServiceConnection>(this), &dumpString, &nodeId]() {
-                    sptr<RSRenderServiceConnection> connection = weakThis.promote();
-                    if (connection == nullptr || connection->screenManager_ == nullptr) {
-                        return;
-                    }
-                    RSSurfaceFpsManager::GetInstance().Dump(dumpString, nodeId);
-                }).wait();
+        if (screenManager_ == nullptr) {
+            return;
         }
+        RSSurfaceFpsManager::GetInstance().Dump(dumpString, nodeId);
 #endif
     } else {
         mainThread_->ScheduleTask(

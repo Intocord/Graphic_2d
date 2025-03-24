@@ -172,22 +172,21 @@ void RSRenderServiceListener::CleanLayerBufferCache()
         return;
     }
     uint64_t surfaceId = consumer->GetUniqueId();
-    const auto& screenIds = RSHardwareThreadManager::Instance().GetAllScreenIds();
-    for (const auto& id : screenIds) {
-        RSHardwareThreadManager::Instance().GetHardwareThread(id)->PostTask([surfaceId]() {
-            sptr<RSScreenManager> screenManager = CreateOrGetScreenManager();
-            if (!screenManager) {
-                RS_LOGE("RSRenderServiceListener get screenManager fail!");
-                return;
+    auto screenId = node->FindScreenId();
+    RSHardwareThreadManager::Instance().GetHardwareThread(screenId)->PostTask([surfaceId]() {
+        sptr<RSScreenManager> screenManager = CreateOrGetScreenManager();
+        if (!screenManager) {
+            RS_LOGE("RSRenderServiceListener get screenManager fail!");
+            return;
+        }
+        std::vector<ScreenId> screenIds = screenManager->GetAllScreenIds();
+        for (size_t i = 0; i < screenIds.size(); ++i) {
+            auto output = screenManager->GetOutput(screenIds[i]);
+            if (output == nullptr) {
+                continue;
             }
-            std::vector<ScreenId> screenIds = screenManager->GetAllScreenIds();
-            for (size_t i = 0; i < screenIds.size(); ++i) {
-                auto output = screenManager->GetOutput(screenIds[i]);
-                if (output == nullptr) {
-                    continue;
-                }
-                output->CleanLayerBufferBySurfaceId(surfaceId);
-            }
+            output->CleanLayerBufferBySurfaceId(surfaceId);
+        }
     });
 }
 

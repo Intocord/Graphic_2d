@@ -198,7 +198,6 @@ HWTEST_F(RSEglImageManagerTest, UnMapEglImage001, TestSize.Level1)
     ASSERT_NE(eglImageManager_, nullptr);
     const int invalidSeqNum = -1;
     eglImageManager_->UnMapEglImageFromSurfaceBuffer(invalidSeqNum);
-    eglImageManager_->UnMapEglImageFromSurfaceBufferForUniRedraw(invalidSeqNum);
 }
 
 /**
