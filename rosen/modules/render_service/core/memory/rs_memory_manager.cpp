@@ -45,6 +45,7 @@
 #include "platform/common/rs_log.h"
 #include "platform/common/rs_system_properties.h"
 
+#include "ability_manager_client.h"
 #include "app_mgr_client.h"
 #include "hisysevent.h"
 #include "image/gpu_context.h"
@@ -82,11 +83,12 @@ constexpr const char* MEM_CPU_TYPE = "cpu";
 constexpr const char* MEM_GPU_TYPE = "gpu";
 constexpr const char* MEM_JEMALLOC_TYPE = "jemalloc";
 constexpr const char* MEM_SNAPSHOT = "snapshot";
+constexpr const char* DEFAULT_BUNDLENAME = "default_bundlename";
 constexpr int DUPM_STRING_BUF_SIZE = 4000;
 }
 
 std::mutex MemoryManager::mutex_;
-std::unordered_map<pid_t, std::pair<std::string, uint64_t>> MemoryManager::pidInfo_;
+std::unordered_map<pid_t, uint64_t> MemoryManager::pidInfo_;
 uint32_t MemoryManager::frameCount_ = 0;
 uint64_t MemoryManager::memoryWarning_ = UINT64_MAX;
 uint64_t MemoryManager::gpuMemoryControl_ = UINT64_MAX;
@@ -690,6 +692,8 @@ void MemoryManager::MemoryOverCheck(Drawing::GPUContext* gpuContext)
         return;
     }
     frameCount_ = 0;
+
+    FillMemorySnapshot();
     std::unordered_map<pid_t, size_t> gpuMemory;
     gpuContext->GetUpdatedMemoryMap(gpuMemory);
 
@@ -705,9 +709,8 @@ void MemoryManager::MemoryOverCheck(Drawing::GPUContext* gpuContext)
             totalMemoryReportTime_ = currentTime + MEMORY_REPORT_INTERVAL;
         }
 
-        std::string bundleName;
         bool needReport = false;
-        for (const auto& [pid, memoryInfo] : infoMap) {
+        for (auto& [pid, memoryInfo] : infoMap) {
             if (memoryInfo.TotalMemory() <= memoryWarning_) {
                 continue;
             }
@@ -716,19 +719,15 @@ void MemoryManager::MemoryOverCheck(Drawing::GPUContext* gpuContext)
                 std::lock_guard<std::mutex> lock(mutex_);
                 auto it = pidInfo_.find(pid);
                 if (it == pidInfo_.end()) {
-                    MemorySnapshotInfo info;
-                    MemorySnapshot::Instance().GetMemorySnapshotInfoByPid(pid, info);
-                    bundleName = info.bundleName;
-                    pidInfo_.emplace(pid, std::make_pair(bundleName, currentTime + MEMORY_REPORT_INTERVAL));
+                    pidInfo_.emplace(pid, currentTime + MEMORY_REPORT_INTERVAL);
                     needReport = true;
-                } else if (currentTime > it->second.second) {
-                    it->second.second = currentTime + MEMORY_REPORT_INTERVAL;
-                    bundleName = it->second.first;
+                } else if (currentTime > it->second) {
+                    it->second = currentTime + MEMORY_REPORT_INTERVAL;
                     needReport = true;
                 }
             }
             if (needReport) {
-                MemoryOverReport(pid, memoryInfo, bundleName, RSEventName::RENDER_MEMORY_OVER_WARNING);
+                MemoryOverReport(pid, memoryInfo, RSEventName::RENDER_MEMORY_OVER_WARNING);
             }
         }
     };
@@ -736,17 +735,32 @@ void MemoryManager::MemoryOverCheck(Drawing::GPUContext* gpuContext)
 #endif
 }
 
+void MemoryManager::FillMemorySnapshot() {
+    std::vector<pid_t> pidList;
+    MemorySnapshot::Instance().GetDirtyMemorySnapshot(pidList);
+    if (pidList.size() == 0) {
+        return;
+    }
+
+    std::unordered_map<pid_t, MemorySnapshotInfo> infoMap;
+#if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
+    for (auto& pid : pidList) {
+        MemorySnapshotInfo& mInfo = infoMap[pid];
+        int32_t uid;
+        auto& appMgrClient = RSSingleton<AppExecFwk::AppMgrClient>::GetInstance();
+        appMgrClient.GetBundleNameByPid(pid, mInfo.bundleName, uid);
+    }
+#endif
+    MemorySnapshot::Instance().FillMemorySnapshot(infoMap);
+}
+
 static void KillProcessByPid(const pid_t pid, const std::string& processName, const std::string& reason)
 {
-#ifdef RES_SCHED_ENABLE
-    std::unordered_map<std::string, std::string> killInfo;
-    killInfo["pid"] = std::to_string(pid);
-    killInfo["processName"] = processName;
-    killInfo["killReason"] = reason;
     if (pid > 0) {
         int32_t eventWriteStatus = -1;
-        int32_t killStatus = ResourceSchedule::ResSchedClient::GetInstance().KillProcess(killInfo);
-        if (killStatus == 0) {
+        AAFwk::ExitReason exitReason{AAFwk::Reason::REASON_RESOURCE_CONTROL, reason};
+        int32_t ret = (int32_t)AAFwk::AbilityManagerClient::GetInstance()->KillProcessWithReason(pid, exitReason);
+        if (ret != ERR_OK) {
             RS_TRACE_NAME("KillProcessByPid HiSysEventWrite");
             eventWriteStatus = HiSysEventWrite(HiviewDFX::HiSysEvent::Domain::FRAMEWORK, "PROCESS_KILL",
                 HiviewDFX::HiSysEvent::EventType::FAULT, "PID", pid, "PROCESS_NAME", processName,
@@ -755,9 +769,8 @@ static void KillProcessByPid(const pid_t pid, const std::string& processName, co
         // To prevent the print from being filtered, use RS_LOGE.
         RS_LOGE("KillProcessByPid, pid: %{public}d, process name: %{public}s, "
             "killStatus: %{public}d, eventWriteStatus: %{public}d, reason: %{public}s",
-            static_cast<int32_t>(pid), processName.c_str(), killStatus, eventWriteStatus, reason.c_str());
+            static_cast<int32_t>(pid), processName.c_str(), ret, eventWriteStatus, reason.c_str());
     }
-#endif
 }
 
 void MemoryManager::MemoryOverflow(pid_t pid, size_t overflowMemory, bool isGpu)
@@ -784,24 +797,23 @@ void MemoryManager::MemoryOverflow(pid_t pid, size_t overflowMemory, bool isGpu)
     std::string reason = "RENDER_MEMORY_OVER_ERROR: cpu[" + std::to_string(info.cpuMemory)
         + "], gpu[" + std::to_string(info.gpuMemory) + "], total["
         + std::to_string(info.TotalMemory()) + "]";
-    MemoryOverReport(pid, info, info.bundleName, RSEventName::RENDER_MEMORY_OVER_ERROR);
+    MemoryOverReport(pid, info, RSEventName::RENDER_MEMORY_OVER_ERROR);
     KillProcessByPid(pid, info.bundleName, reason);
     RS_LOGE("RSMemoryOverflow pid[%{public}d] cpu[%{public}zu] gpu[%{public}zu]", pid, info.cpuMemory, info.gpuMemory);
 }
 
-void MemoryManager::MemoryOverReport(const pid_t pid, const MemorySnapshotInfo& info, const std::string& bundleName,
-    const std::string& reportName)
+void MemoryManager::MemoryOverReport(const pid_t pid, const MemorySnapshotInfo& info, const std::string& reportName)
 {
     RS_TRACE_NAME("MemoryManager::MemoryOverReport HiSysEventWrite");
     int ret = RSHiSysEvent::EventWrite(reportName, RSEventType::RS_STATISTIC,
         "PID", pid,
-        "BUNDLE_NAME", bundleName,
+        "BUNDLE_NAME", info.bundleName,
         "CPU_MEMORY", info.cpuMemory,
         "GPU_MEMORY", info.gpuMemory,
         "TOTAL_MEMORY", info.TotalMemory());
     RS_LOGW("RSMemoryOverReport pid[%{public}d] bundleName[%{public}s] cpu[%{public}zu] "
         "gpu[%{public}zu] total[%{public}zu] ret[%{public}d]",
-        pid, bundleName.c_str(), info.cpuMemory, info.gpuMemory, info.TotalMemory(), ret);
+        pid, info.bundleName.c_str(), info.cpuMemory, info.gpuMemory, info.TotalMemory(), ret);
 }
 
 void MemoryManager::TotalMemoryOverReport(const std::unordered_map<pid_t, MemorySnapshotInfo>& infoMap)

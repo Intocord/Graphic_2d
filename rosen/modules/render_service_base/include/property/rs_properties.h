@@ -562,6 +562,7 @@ public:
 
     void SetColorBlendMode(int colorBlendMode);
     int GetColorBlendMode() const;
+    bool IsColorBlendModeValid() const;
     void SetColorBlendApplyType(int colorBlendApplyType);
     int GetColorBlendApplyType() const;
 
@@ -616,7 +617,7 @@ private:
 
     bool NeedClip() const;
     bool NeedBlurFuzed();
-    bool NeedLightBlur();
+    bool NeedLightBlur(bool disableSystemAdaptation);
 
     const RectF& GetBgImageRect() const;
     void GenerateRRect();
