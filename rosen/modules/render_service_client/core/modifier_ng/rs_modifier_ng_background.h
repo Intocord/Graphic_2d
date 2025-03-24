@@ -163,9 +163,9 @@ public:
     static inline constexpr auto Type = ModifierNG::RSModifierType::BEHIND_WINDOW_FILTER;
     ModifierNG::RSModifierType GetType() const override { return Type; };
 
-    void SetBehindWindowFilterRadius(const float behindWindowFilterRadius);
-    void SetBehindWindowFilterSaturation(const float behindWindowFilterSaturation);
-    void SetBehindWindowFilterBrightness(const float behindWindowFilterBrightness);
+    void SetBehindWindowFilterRadius(float behindWindowFilterRadius);
+    void SetBehindWindowFilterSaturation(float behindWindowFilterSaturation);
+    void SetBehindWindowFilterBrightness(float behindWindowFilterBrightness);
     void SetBehindWindowFilterMaskColor(const Color behindWindowFilterMaskColor);
 
     float GetBehindWindowFilterRadius() const;

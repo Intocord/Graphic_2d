@@ -48,13 +48,13 @@ const Vector4f RSOutlineModifier::GetOutlineWidth() const
 {
     return Getter(RSPropertyType::OUTLINE_WIDTH, Vector4f(0.f));
 }
-void RSOutlineModifier::SetOutlineStyle(const Vector4<BorderStyle>& style)
+void RSOutlineModifier::SetOutlineStyle(const Vector4<uint32_t>& style)
 {
     Setter<RSProperty>(RSPropertyType::OUTLINE_STYLE, style);
 }
-const Vector4<BorderStyle> RSOutlineModifier::GetOutlineStyle() const
+const Vector4<uint32_t> RSOutlineModifier::GetOutlineStyle() const
 {
-    return Getter(RSPropertyType::OUTLINE_STYLE, Vector4<BorderStyle>(BorderStyle::NONE));
+    return Getter(RSPropertyType::OUTLINE_STYLE, Vector4<uint32_t>());
 }
 void RSOutlineModifier::SetOutlineDashWidth(const Vector4f& dashWidth)
 {

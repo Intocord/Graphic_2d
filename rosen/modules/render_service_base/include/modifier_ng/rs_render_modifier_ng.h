@@ -83,6 +83,8 @@ protected:
 //   Clear staging values, and clear render value via a sync
 class RSB_EXPORT RSRenderModifier : public RSDrawable {
 public:
+    RSRenderModifier() = default;
+    ~RSRenderModifier() override = default;
     // RSRenderProperty(s) to staging value
     void Apply(RSModifierContext& context);
     void Purge() override;
@@ -104,8 +106,6 @@ public:
     [[nodiscard]] static RSRenderModifier* Unmarshalling(Parcel& parcel);
 
 protected:
-    RSRenderModifier() = default;
-    ~RSRenderModifier() override = default;
 
     virtual void onApply(RSModifierContext& context) = 0;
 

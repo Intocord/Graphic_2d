@@ -106,7 +106,7 @@ void RSModifier::AttachProperty(ModifierNG::RSPropertyType type, std::shared_ptr
         return;
     }
     std::unique_ptr<RSCommand> command = std::make_unique<RSModifierNGAttachProperty>(
-        node->GetId(), GetType(), id_, type, property->GetRenderProperty());
+        node->GetId(), id_, GetType(), type, property->GetRenderProperty());
     transactionProxy->AddCommand(command, node->IsUniRenderEnabled());
 }
 
@@ -133,7 +133,7 @@ void RSModifier::DetachProperty(ModifierNG::RSPropertyType type)
         return;
     }
     std::unique_ptr<RSCommand> command =
-        std::make_unique<RSModifierNGDetachProperty>(node->GetId(), GetType(), id_, type);
+        std::make_unique<RSModifierNGDetachProperty>(node->GetId(), id_, GetType(), type);
     transactionProxy->AddCommand(command, node->IsUniRenderEnabled());
 }
 

@@ -18,7 +18,7 @@
 namespace OHOS::Rosen::ModifierNG {
 // =============================================
 // RSPointLightModifier
-void RSPointLightModifier::SetLightIntensity(const float lightIntensity)
+void RSPointLightModifier::SetLightIntensity(float lightIntensity)
 {
     Setter(RSPropertyType::LIGHT_INTENSITY, lightIntensity);
 }
@@ -45,7 +45,7 @@ Vector4f RSPointLightModifier::GetLightPosition() const
     return Getter<Vector4f>(RSPropertyType::LIGHT_POSITION, {});
 }
 
-void RSPointLightModifier::SetIlluminatedBorderWidth(const float illuminatedBorderWidth)
+void RSPointLightModifier::SetIlluminatedBorderWidth(float illuminatedBorderWidth)
 {
     Setter(RSPropertyType::ILLUMINATED_BORDER_WIDTH, illuminatedBorderWidth);
 }
@@ -63,7 +63,7 @@ int RSPointLightModifier::GetIlluminatedType() const
     return Getter<int>(RSPropertyType::ILLUMINATED_TYPE, {});
 }
 
-void RSPointLightModifier::SetBloom(const float bloomIntensity)
+void RSPointLightModifier::SetBloom(float bloomIntensity)
 {
     Setter(RSPropertyType::BLOOM, bloomIntensity);
 }
@@ -92,13 +92,13 @@ Vector4f RSBorderModifier::GetBorderWidth() const
     return Getter<Vector4f>(RSPropertyType::BORDER_WIDTH, {});
 }
 
-void RSBorderModifier::SetBorderStyle(const Vector4<BorderStyle>& style)
+void RSBorderModifier::SetBorderStyle(const Vector4<uint32_t>& style)
 {
     Setter<RSProperty>(RSPropertyType::BORDER_STYLE, style);
 }
-Vector4<BorderStyle> RSBorderModifier::GetBorderStyle() const
+Vector4<uint32_t> RSBorderModifier::GetBorderStyle() const
 {
-    return Getter<Vector4<BorderStyle>>(RSPropertyType::BORDER_STYLE, {});
+    return Getter<Vector4<uint32_t>>(RSPropertyType::BORDER_STYLE, {});
 }
 
 void RSBorderModifier::SetBorderDashWidth(const Vector4f& dashWidth)

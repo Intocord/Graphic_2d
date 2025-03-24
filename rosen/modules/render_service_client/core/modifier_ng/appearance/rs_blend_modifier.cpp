@@ -41,7 +41,7 @@ Vector4f RSBlendModifier::GetFgBrightnessRates() const
 {
     return Getter(RSPropertyType::FG_BRIGHTNESS_RATES, Vector4f(0.f));
 }
-void RSBlendModifier::SetFgBrightnessSaturation(const float& saturation)
+void RSBlendModifier::SetFgBrightnessSaturation(float saturation)
 {
     Setter(RSPropertyType::FG_BRIGHTNESS_SATURATION, saturation);
 }
@@ -65,7 +65,7 @@ Vector4f RSBlendModifier::GetFgBrightnessNegCoeff() const
 {
     return Getter(RSPropertyType::FG_BRIGHTNESS_NEGCOEFF, Vector4f(0.f));
 }
-void RSBlendModifier::SetFgBrightnessFract(const float& fract)
+void RSBlendModifier::SetFgBrightnessFract(float fract)
 {
     Setter(RSPropertyType::FG_BRIGHTNESS_FRACTION, fract);
 }

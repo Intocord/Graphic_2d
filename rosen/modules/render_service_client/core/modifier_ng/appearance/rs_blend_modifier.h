@@ -31,10 +31,10 @@ public:
     void SetColorBlendMode(RSColorBlendMode colorBlendMode);
     void SetColorBlendApplyType(RSColorBlendApplyType colorBlendApplyType);
     void SetFgBrightnessRates(const Vector4f& rates);
-    void SetFgBrightnessSaturation(const float& saturation);
+    void SetFgBrightnessSaturation(float saturation);
     void SetFgBrightnessPosCoeff(const Vector4f& coeff);
     void SetFgBrightnessNegCoeff(const Vector4f& coeff);
-    void SetFgBrightnessFract(const float& fract);
+    void SetFgBrightnessFract(float fract);
 
     RSColorBlendMode GetColorBlendMode() const;
     RSColorBlendApplyType GetColorBlendApplyType() const ;

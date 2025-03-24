@@ -189,10 +189,11 @@ public:
 
     static void AddModifierNG(RSContext& context, NodeId nodeId, const std::shared_ptr<ModifierNG::RSRenderModifier>& modifier);
     static void RemoveModifierNG(RSContext& context, NodeId nodeId, ModifierNG::RSModifierType type, ModifierId id);
-    static void ModifierNGAttachProperty(RSContext& context, NodeId nodeId, ModifierNG::RSModifierType modifierType,
-        ModifierId modifierId, ModifierNG::RSPropertyType propertyType, std::shared_ptr<RSRenderPropertyBase> prop);
-    static void ModifierNGDetachProperty(RSContext& context, NodeId nodeId, ModifierNG::RSModifierType modifierType,
-        ModifierId modifierId, ModifierNG::RSPropertyType type);
+    static void ModifierNGAttachProperty(RSContext& context, NodeId nodeId, ModifierId modifierId,
+        ModifierNG::RSModifierType modifierType, ModifierNG::RSPropertyType propertyType,
+        std::shared_ptr<RSRenderPropertyBase> prop);
+    static void ModifierNGDetachProperty(RSContext& context, NodeId nodeId, ModifierId modifierId,
+        ModifierNG::RSModifierType modifierType, ModifierNG::RSPropertyType type);
 };
 
 ADD_COMMAND(RSAddModifier,
@@ -223,10 +224,6 @@ ADD_COMMAND(RSUpdatePropertyMatrix3f,
 ADD_COMMAND(RSUpdatePropertyQuaternion,
     ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_QUATERNION,
         RSNodeCommandHelper::UpdateAnimatableProperty<Quaternion>, NodeId, Quaternion, PropertyId, PropertyUpdateType))
-ADD_COMMAND(RSUpdatePropertyFilter,
-    ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_FILTER_PTR,
-        RSNodeCommandHelper::UpdateAnimatableProperty<std::shared_ptr<RSFilter>>,
-        NodeId, std::shared_ptr<RSFilter>, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyImage,
     ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_IMAGE_PTR,
         RSNodeCommandHelper::UpdateProperty<std::shared_ptr<RSImage>>,
@@ -239,10 +236,6 @@ ADD_COMMAND(RSUpdatePropertyPath,
     ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_PATH_PTR,
         RSNodeCommandHelper::UpdateProperty<std::shared_ptr<RSPath>>,
         NodeId, std::shared_ptr<RSPath>, PropertyId, PropertyUpdateType))
-ADD_COMMAND(RSUpdatePropertyDynamicBrightness,
-    ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_DYNAMIC_BRIGHTNESS,
-        RSNodeCommandHelper::UpdateProperty<RSDynamicBrightnessPara>,
-        NodeId, RSDynamicBrightnessPara, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyWaterRipple,
     ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_WATER_RIPPLE,
         RSNodeCommandHelper::UpdateProperty<RSWaterRipplePara>,
@@ -362,10 +355,10 @@ ADD_COMMAND(RSRemoveModifierNG,
         RSNodeCommandHelper::RemoveModifierNG, NodeId, ModifierNG::RSModifierType, ModifierId))
 ADD_COMMAND(RSModifierNGAttachProperty,
     ARG(PERMISSION_APP, RS_NODE, MODIFIER_NG_ATTACH_PROPERTY, RSNodeCommandHelper::ModifierNGAttachProperty, NodeId,
-        ModifierNG::RSModifierType, ModifierId, ModifierNG::RSPropertyType, std::shared_ptr<RSRenderPropertyBase>))
+        ModifierId, ModifierNG::RSModifierType, ModifierNG::RSPropertyType, std::shared_ptr<RSRenderPropertyBase>))
 ADD_COMMAND(RSModifierNGDetachProperty,
-    ARG(PERMISSION_APP, RS_NODE, MODIFIER_NG_DETACH_PROPERTY,
-        RSNodeCommandHelper::ModifierNGDetachProperty, NodeId, ModifierNG::RSModifierType, ModifierId, ModifierNG::RSPropertyType))
+    ARG(PERMISSION_APP, RS_NODE, MODIFIER_NG_DETACH_PROPERTY, RSNodeCommandHelper::ModifierNGDetachProperty, NodeId,
+        ModifierId, ModifierNG::RSModifierType, ModifierNG::RSPropertyType))
 } // namespace Rosen
 } // namespace OHOS
 

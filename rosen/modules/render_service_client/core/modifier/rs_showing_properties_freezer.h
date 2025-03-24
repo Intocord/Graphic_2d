@@ -60,8 +60,8 @@ public:
     std::optional<Vector4<Color>> GetBorderColor() const;
     std::optional<Vector4f> GetBorderWidth() const;
 
-    std::optional<std::shared_ptr<RSFilter>> GetBackgroundFilter() const;
-    std::optional<std::shared_ptr<RSFilter>> GetFilter() const;
+    // std::optional<std::shared_ptr<RSFilter>> GetBackgroundFilter() const;
+    // std::optional<std::shared_ptr<RSFilter>> GetFilter() const;
 
     std::optional<Color> GetShadowColor() const;
     std::optional<float> GetShadowOffsetX() const;

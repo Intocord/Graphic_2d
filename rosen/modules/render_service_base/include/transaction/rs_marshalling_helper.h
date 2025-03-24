@@ -83,6 +83,9 @@ template<typename T>
 class RectT;
 template<typename T>
 class RRectT;
+namespace ModifierNG {
+class RSRenderModifier;
+}
 
 class RSB_EXPORT RSMarshallingHelper {
 public:
@@ -277,6 +280,7 @@ public:
     DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<RSRenderTransitionEffect>)
 
     DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<RSRenderModifier>)
+    DECLARE_FUNCTION_OVERLOAD(std::shared_ptr<ModifierNG::RSRenderModifier>)
 #undef DECLARE_FUNCTION_OVERLOAD
 
     // reloaded marshalling & unmarshalling function for animation

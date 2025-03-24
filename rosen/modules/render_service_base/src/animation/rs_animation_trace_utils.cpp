@@ -36,25 +36,25 @@ std::string RSAnimationTraceUtils::ParseRenderPropertyVauleInner(
     std::string str;
     auto propertyType = value->GetPropertyType() == RSRenderPropertyType::INVALID ? type : value->GetPropertyType();
     switch (propertyType) {
-        case RSRenderPropertyType::PROPERTY_FLOAT: {
+        case RSRenderPropertyType::FLOAT: {
             auto property = std::static_pointer_cast<RSRenderAnimatableProperty<float>>(value);
             if (property) {
                 str = "float:" + std::to_string(property->Get());
             }
             break;
         }
-        case RSRenderPropertyType::PROPERTY_COLOR: {
+        case RSRenderPropertyType::COLOR: {
             auto property = std::static_pointer_cast<RSRenderAnimatableProperty<Color>>(value);
             if (property) {
                 str = "Color:" + std::to_string(property->Get().AsRgbaInt());
             }
             break;
         }
-        case RSRenderPropertyType::PROPERTY_MATRIX3F: {
+        case RSRenderPropertyType::MATRIX3F: {
             str = "Matrix3f";
             break;
         }
-        case RSRenderPropertyType::PROPERTY_QUATERNION: {
+        case RSRenderPropertyType::QUATERNION: {
             auto property = std::static_pointer_cast<RSRenderAnimatableProperty<Quaternion>>(value);
             if (property) {
                 str = "Quaternion:x:" + std::to_string(property->Get().x_) + "," +
@@ -64,16 +64,7 @@ std::string RSAnimationTraceUtils::ParseRenderPropertyVauleInner(
             }
             break;
         }
-        case RSRenderPropertyType::PROPERTY_FILTER: {
-            auto property = std::static_pointer_cast<RSRenderAnimatableProperty<std::shared_ptr<RSFilter>>>(value);
-            if (property && property->Get()) {
-                str = property->Get()->GetDescription();
-            } else {
-                str = "FILTER";
-            }
-            break;
-        }
-        case RSRenderPropertyType::PROPERTY_VECTOR2F: {
+        case RSRenderPropertyType::VECTOR2F: {
             auto property = std::static_pointer_cast<RSRenderAnimatableProperty<Vector2f>>(value);
             if (property) {
                 str = "Vector2f:x:" + std::to_string(property->Get().x_) + "," +
@@ -81,7 +72,7 @@ std::string RSAnimationTraceUtils::ParseRenderPropertyVauleInner(
             }
             break;
         }
-        case RSRenderPropertyType::PROPERTY_VECTOR4F: {
+        case RSRenderPropertyType::VECTOR4F: {
             auto property = std::static_pointer_cast<RSRenderAnimatableProperty<Vector4f>>(value);
             if (property) {
                 str = "Vector4f:x:" + std::to_string(property->Get().x_) + "," +
@@ -91,7 +82,7 @@ std::string RSAnimationTraceUtils::ParseRenderPropertyVauleInner(
             }
             break;
         }
-        case RSRenderPropertyType::PROPERTY_VECTOR4_COLOR: {
+        case RSRenderPropertyType::VECTOR4_COLOR: {
             auto property = std::static_pointer_cast<RSRenderAnimatableProperty<Vector4<Color>>>(value);
             if (property) {
                 str = "Vector4<Color>:x:" + std::to_string(property->Get().x_.AsRgbaInt()) + "," +

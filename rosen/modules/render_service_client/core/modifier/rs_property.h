@@ -34,8 +34,6 @@
 #include "modifier/rs_render_property.h"
 #include "pipeline/rs_node_map.h"
 #include "property/rs_properties_def.h"
-#include "render/rs_border.h"
-#include "render/rs_filter.h"
 #include "render/rs_image.h"
 #include "render/rs_mask.h"
 #include "render/rs_path.h"
@@ -334,11 +332,10 @@ protected:
 template<typename T>
 class RSAnimatableProperty : public RSProperty<T> {
     static_assert(std::is_integral_v<T> || std::is_floating_point_v<T> || std::is_same_v<Color, T> ||
-                  std::is_same_v<Matrix3f, T> || std::is_same_v<Vector2f, T> ||
-                  std::is_same_v<Vector3f, T> || std::is_same_v<Vector4f, T> ||
-                  std::is_same_v<Quaternion, T> || std::is_same_v<std::shared_ptr<RSFilter>, T> ||
-                  std::is_same_v<Vector4<Color>, T> || std::is_base_of_v<RSAnimatableArithmetic<T>, T> ||
-                  supports_animatable_arithmetic<T>::value || std::is_same_v<RRect, T>);
+                  std::is_same_v<Matrix3f, T> || std::is_same_v<Vector2f, T> || std::is_same_v<Vector3f, T> ||
+                  std::is_same_v<Vector4f, T> || std::is_same_v<Quaternion, T> || std::is_same_v<Vector4<Color>, T> ||
+                  std::is_base_of_v<RSAnimatableArithmetic<T>, T> || supports_animatable_arithmetic<T>::value ||
+                  std::is_same_v<RRect, T>);
 
 public:
     RSAnimatableProperty() : RSProperty<T>() {}
@@ -700,9 +697,6 @@ RSC_EXPORT void RSProperty<Matrix3f>::UpdateToRender(const Matrix3f& value, Prop
 template<>
 RSC_EXPORT void RSProperty<Quaternion>::UpdateToRender(const Quaternion& value, PropertyUpdateType type) const;
 template<>
-RSC_EXPORT void RSProperty<std::shared_ptr<RSFilter>>::UpdateToRender(
-    const std::shared_ptr<RSFilter>& value, PropertyUpdateType type) const;
-template<>
 RSC_EXPORT void RSProperty<std::shared_ptr<RSImage>>::UpdateToRender(
     const std::shared_ptr<RSImage>& value, PropertyUpdateType type) const;
 template<>
@@ -711,9 +705,6 @@ RSC_EXPORT void RSProperty<std::shared_ptr<RSMask>>::UpdateToRender(
 template<>
 RSC_EXPORT void RSProperty<std::shared_ptr<RSPath>>::UpdateToRender(
     const std::shared_ptr<RSPath>& value, PropertyUpdateType type) const;
-template<>
-RSC_EXPORT void RSProperty<RSDynamicBrightnessPara>::UpdateToRender(
-    const RSDynamicBrightnessPara& value, PropertyUpdateType type) const;
 template<>
 RSC_EXPORT void RSProperty<RSWaterRipplePara>::UpdateToRender(
     const RSWaterRipplePara& value, PropertyUpdateType type) const;
@@ -759,27 +750,6 @@ template<>
 RSC_EXPORT bool RSProperty<Vector2f>::IsValid(const Vector2f& value);
 template<>
 RSC_EXPORT bool RSProperty<Vector4f>::IsValid(const Vector4f& value);
-
-template<>
-RSC_EXPORT RSRenderPropertyType RSAnimatableProperty<float>::GetPropertyType() const;
-template<>
-RSC_EXPORT RSRenderPropertyType RSAnimatableProperty<Color>::GetPropertyType() const;
-template<>
-RSC_EXPORT RSRenderPropertyType RSAnimatableProperty<Matrix3f>::GetPropertyType() const;
-template<>
-RSC_EXPORT RSRenderPropertyType RSAnimatableProperty<Vector2f>::GetPropertyType() const;
-template<>
-RSC_EXPORT RSRenderPropertyType RSAnimatableProperty<Vector3f>::GetPropertyType() const;
-template<>
-RSC_EXPORT RSRenderPropertyType RSAnimatableProperty<Vector4f>::GetPropertyType() const;
-template<>
-RSC_EXPORT RSRenderPropertyType RSAnimatableProperty<Quaternion>::GetPropertyType() const;
-template<>
-RSC_EXPORT RSRenderPropertyType RSAnimatableProperty<std::shared_ptr<RSFilter>>::GetPropertyType() const;
-template<>
-RSC_EXPORT RSRenderPropertyType RSAnimatableProperty<Vector4<Color>>::GetPropertyType() const;
-template<>
-RSC_EXPORT RSRenderPropertyType RSAnimatableProperty<RRect>::GetPropertyType() const;
 } // namespace Rosen
 } // namespace OHOS
 
