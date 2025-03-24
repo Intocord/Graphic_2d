@@ -1340,7 +1340,12 @@ void RSScreenManager::SetScreenPowerStatus(ScreenId id, ScreenPowerStatus status
         RS_LOGW("[UL_POWER]RSScreenManager %{public}s: There is no screen for id %{public}" PRIu64 ".", __func__, id);
         return;
     }
-    screensIt->second->SetPowerStatus(static_cast<uint32_t>(status));
+    auto ret = screensIt->second->SetPowerStatus(static_cast<uint32_t>(status));
+    if (ret != static_cast<int32_t>(StatusCode::SUCCESS)) {
+        RS_LOGE("[UL_POWER]RSScreenManager %{public}s: Failed to set power status"
+                "of id %{public}" PRIu64 ".", __func__, id);
+        return;
+    }
 
     /*
      * If app adds the first frame when power on the screen, delete the code

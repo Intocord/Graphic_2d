@@ -378,21 +378,22 @@ int32_t RSScreen::GetActiveModePosByModeId(int32_t modeId) const
     return -1;
 }
 
-void RSScreen::SetPowerStatus(uint32_t powerStatus)
+int32_t RSScreen::SetPowerStatus(uint32_t powerStatus)
 {
     if (!hdiScreen_) {
         RS_LOGE("RSScreen %{public}s failed, hdiScreen_ is nullptr",  __func__);
-        return;
+        return StatusCode::HDI_ERROR;
     }
     if (IsVirtual()) {
         RS_LOGW("[UL_POWER]RSScreen %{public}s: virtual screen not support SetPowerStatus.", __func__);
-        return;
+        return StatusCode::HDI_ERROR;
     }
 
     RS_LOGI("[UL_POWER]RSScreen_%{public}" PRIu64 " SetPowerStatus, status is %{public}u", id_, powerStatus);
     RS_TRACE_NAME_FMT("[UL_POWER]Screen_%llu SetPowerStatus %u", id_, powerStatus);
     if (hdiScreen_->SetScreenPowerStatus(static_cast<GraphicDispPowerStatus>(powerStatus)) < 0) {
-        return;
+        RS_LOGW("[UL_POWER]RSScreen %{public}s failed to set power status", __func__);
+        return StatusCode::HDI_ERROR;
     }
 
     if (powerStatus == GraphicDispPowerStatus::GRAPHIC_POWER_STATUS_ON ||
@@ -402,6 +403,7 @@ void RSScreen::SetPowerStatus(uint32_t powerStatus)
             RS_LOGE("RSScreen %{public}s SetScreenVsyncEnabled failed", __func__);
         }
     }
+    return StatusCode::SUCCESS;
 }
 
 std::optional<GraphicDisplayModeInfo> RSScreen::GetActiveMode() const
