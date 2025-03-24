@@ -27,6 +27,7 @@
 #include <parameters.h>
 #include "param/sys_param.h"
 #include "common/rs_optional_trace.h"
+#include "gfx/first_frame_notifier/rs_first_frame_notifier.h"
 #include "rs_trace.h"
 
 #undef LOG_TAG
@@ -547,16 +548,10 @@ void RSScreenManager::ProcessPendingConnections()
         std::lock_guard<std::mutex> lock(hotPlugAndConnectMutex_);
         pendingConnectedIds = std::move(pendingConnectedIds_);
     }
-    auto multiScreenFeatureParam = std::static_pointer_cast<MultiScreenParam>(
-        GraphicFeatureParamManager::GetInstance().GetFeatureParam(FEATURE_CONFIGS[MULTISCREEN]));
-    if (!multiScreenFeatureParam) {
-        RS_LOGE("%{public}s multiScreenFeatureParam is null", __func__);
-        return;
-    }
     for (auto id : pendingConnectedIds) {
         if (!isHwcDead_) {
             TriggerCallbacks(id, ScreenEvent::CONNECTED);
-        } else if (id != 0 && multiScreenFeatureParam->IsRsReportHwcDead()) {
+        } else if (id != 0 && MultiScreenParam::IsRsReportHwcDead()) {
             TriggerCallbacks(id, ScreenEvent::CONNECTED, ScreenChangeReason::HWCDEAD);
         }
         auto screen = GetScreen(id);
@@ -1533,6 +1528,7 @@ void RSScreenManager::SetScreenPowerStatus(ScreenId id, ScreenPowerStatus status
      */
     if (status == ScreenPowerStatus::POWER_STATUS_ON ||
         status == ScreenPowerStatus::POWER_STATUS_ON_ADVANCED) {
+        RSFirstFrameNotifier::GetInstance().AddFirstFrameCommitScreen(id);
         auto mainThread = RSMainThread::Instance();
         if (mainThread == nullptr) {
             RS_LOGE("[UL_POWER] %{public}s: mainThread is nullptr", __func__);

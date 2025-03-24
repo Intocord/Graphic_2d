@@ -166,6 +166,7 @@ void ParagraphImpl::InitSymbolRuns()
             std::shared_ptr<HMSymbolRun> hmSymbolRun = std::make_shared<HMSymbolRun>();
             hmSymbolRun->SetAnimation(animationFunc_);
             hmSymbolRun->SetSymbolUid(p.symbol.GetSymbolUid());
+            hmSymbolRun->SetSymbolTxt(p.symbol);
             hmSymbols_.push_back(std::move(hmSymbolRun));
         }
     });
@@ -266,7 +267,7 @@ Range<size_t> ParagraphImpl::GetWordBoundary(size_t offset)
 Range<size_t> ParagraphImpl::GetActualTextRange(int lineNumber, bool includeSpaces)
 {
     RecordDifferentPthreadCall(__FUNCTION__);
-    if (lineNumber >=0 && lineNumber <= static_cast<int>(paragraph_->lineNumber())) {
+    if (lineNumber >= 0 && lineNumber < static_cast<int>(paragraph_->lineNumber())) {
         skt::SkRange<size_t> range = paragraph_->getActualTextRange(lineNumber, includeSpaces);
         return Range<size_t>(range.start, range.end);
     } else {
@@ -446,7 +447,7 @@ Drawing::RectI ParagraphImpl::GeneratePaintRegion(double x, double y)
     return Drawing::RectI(skIRect.left(), skIRect.top(), skIRect.right(), skIRect.bottom());
 }
 
-bool ParagraphImpl::IsLalyoutDone()
+bool ParagraphImpl::IsLayoutDone()
 {
     RecordDifferentPthreadCall(__FUNCTION__);
     return paragraph_->getState() >= skt::kFormatted ? true : false;
