@@ -2715,7 +2715,9 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 ret = ERR_INVALID_STATE;
                 break;
             }
-            NotifyAppStrategyConfigChangeEvent(pkgName, listSize, newConfig);
+            if (NotifyAppStrategyConfigChangeEvent(pkgName, listSize, newConfig) != ERR_OK) {
+                RS_LOGE("RSRenderServiceConnectionStub::NotifyAppStrategyConfigChangeEvent failed!");
+            }
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_REFRESH_RATE_EVENT) : {
             std::string eventName;

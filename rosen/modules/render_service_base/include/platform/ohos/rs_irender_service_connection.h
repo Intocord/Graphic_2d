@@ -290,6 +290,8 @@ public:
 
     virtual ErrCode RegisterHgmRefreshRateUpdateCallback(sptr<RSIHgmConfigChangeCallback> callback) = 0;
 
+    virtual int32_t RegisterFirstFrameCommitCallback(sptr<RSIFirstFrameCommitCallback> callback) = 0;
+
     virtual ErrCode RegisterFrameRateLinkerExpectedFpsUpdateCallback(int32_t pid,
         sptr<RSIFrameRateLinkerExpectedFpsUpdateCallback> callback) = 0;
 
@@ -305,7 +307,7 @@ public:
 
     virtual ErrCode NotifyPackageEvent(uint32_t listSize, const std::vector<std::string>& packageList) = 0;
 
-    virtual void NotifyAppStrategyConfigChangeEvent(const std::string& pkgName, uint32_t listSize,
+    virtual ErrCode NotifyAppStrategyConfigChangeEvent(const std::string& pkgName, uint32_t listSize,
         const std::vector<std::pair<std::string, std::string>>& newConfig) = 0;
 
     virtual ErrCode NotifyRefreshRateEvent(const EventInfo& eventInfo) = 0;

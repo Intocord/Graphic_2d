@@ -1020,7 +1020,7 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, SetCacheEnabledForRotation, TestSiz
     uint32_t listSize = 1;
     ASSERT_EQ(proxy->NotifyPackageEvent(listSize, packageList), ERR_OK);
     std::vector<std::pair<std::string, std::string>> newConfig;
-    proxy->NotifyAppStrategyConfigChangeEvent("test", 1, newConfig);
+    ASSERT_EQ(proxy->NotifyAppStrategyConfigChangeEvent("test", listSize, newConfig), ERR_OK);
     EventInfo eventInfo;
     ASSERT_EQ(proxy->NotifyRefreshRateEvent(eventInfo), ERR_OK);
     int32_t touchStatus = 1;

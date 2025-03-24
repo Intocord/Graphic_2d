@@ -3989,31 +3989,31 @@ ErrCode RSRenderServiceConnectionProxy::NotifyPackageEvent(uint32_t listSize,
     return ERR_OK;
 }
 
-void RSRenderServiceConnectionProxy::NotifyAppStrategyConfigChangeEvent(const std::string& pkgName, uint32_t listSize,
-    const std::vector<std::pair<std::string, std::string>>& newConfig)
+ErrCode RSRenderServiceConnectionProxy::NotifyAppStrategyConfigChangeEvent(const std::string& pkgName,
+    uint32_t listSize, const std::vector<std::pair<std::string, std::string>>& newConfig)
 {
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
-        return;
+        return ERR_INVALID_VALUE;
     }
 
     if (listSize != newConfig.size()) {
         ROSEN_LOGE("input size doesn't match");
-        return;
+        return ERR_INVALID_VALUE;
     }
 
     if (!data.WriteString(pkgName) || !data.WriteUint32(listSize)) {
         ROSEN_LOGE(
             "RSRenderServiceConnectionProxy::NotifyAppStrategyConfigChangeEvent Write pakName or listSize failed.");
-        return;
+        return ERR_INVALID_VALUE;
     }
 
     for (const auto& [key, value] : newConfig) {
         if (!data.WriteString(key) || !data.WriteString(value)) {
             ROSEN_LOGE("RSRenderServiceConnectionProxy::NotifyAppStrategyConfigChangeEvent Write key or value failed.");
-            return;
+            return ERR_INVALID_VALUE;
         }
     }
     option.SetFlags(MessageOption::TF_ASYNC);
@@ -4022,8 +4022,9 @@ void RSRenderServiceConnectionProxy::NotifyAppStrategyConfigChangeEvent(const st
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::NotifyAppStrategyConfigChangeEvent: Send Request err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
+    return ERR_OK;
 }
 
 ErrCode RSRenderServiceConnectionProxy::NotifyRefreshRateEvent(const EventInfo& eventInfo)

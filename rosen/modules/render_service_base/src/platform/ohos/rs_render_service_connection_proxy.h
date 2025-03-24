@@ -261,6 +261,8 @@ public:
 
     ErrCode RegisterHgmRefreshRateUpdateCallback(sptr<RSIHgmConfigChangeCallback> callback) override;
 
+    int32_t RegisterFirstFrameCommitCallback(sptr<RSIFirstFrameCommitCallback> callback) override;
+
     ErrCode RegisterFrameRateLinkerExpectedFpsUpdateCallback(int32_t dstPid,
         sptr<RSIFrameRateLinkerExpectedFpsUpdateCallback> callback) override;
 
@@ -278,7 +280,7 @@ public:
 
     ErrCode NotifyPackageEvent(uint32_t listSize, const std::vector<std::string>& packageList) override;
 
-    void NotifyAppStrategyConfigChangeEvent(const std::string& pkgName, uint32_t listSize,
+    ErrCode NotifyAppStrategyConfigChangeEvent(const std::string& pkgName, uint32_t listSize,
         const std::vector<std::pair<std::string, std::string>>& newConfig) override;
 
     ErrCode NotifyRefreshRateEvent(const EventInfo& eventInfo) override;
