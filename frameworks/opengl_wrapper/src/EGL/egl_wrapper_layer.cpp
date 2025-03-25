@@ -26,7 +26,7 @@
 
 namespace OHOS {
 namespace {
-#if (defined(__aarch64__) || defined(__x86_64__))
+#if (defined(__aarch64__) || defined(__x86_64__) || defined(__loongarch_lp64))
     constexpr const char *DEBUG_LAYERS_LIB_DIR = "/system/lib64/";
 #else
     constexpr const char *DEBUG_LAYERS_LIB_DIR = "/system/lib/";
