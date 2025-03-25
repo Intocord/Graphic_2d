@@ -26,6 +26,7 @@
 #include "param/sys_param.h"
 #include "utils/system_properties.h"
 #endif
+#include "ge_common.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -34,7 +35,7 @@ class GESystemProperties final {
 public:
     ~GESystemProperties() = default;
 
-    static std::string GetEventProperty(const std::string& paraName);
+    GE_EXPORT static std::string GetEventProperty(const std::string& paraName);
     static bool GetBoolSystemProperty(const char* name, bool defaultValue);
     static int ConvertToInt(const char* originValue, int defaultValue);
 
