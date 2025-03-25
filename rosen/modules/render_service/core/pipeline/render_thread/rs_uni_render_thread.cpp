@@ -371,7 +371,7 @@ void RSUniRenderThread::ReleaseSelfDrawingNodeBuffer()
     if (!renderThreadParams) {
         return;
     }
-    std::vector<std::function<void()>> releaseTasks;
+    std::vector<std::pair<std::function<void()>, uint64_t>> releaseTasks;
     for (const auto& drawable : renderThreadParams->GetSelfDrawables()) {
         if (UNLIKELY(!drawable)) {
             continue;
@@ -411,8 +411,9 @@ void RSUniRenderThread::ReleaseSelfDrawingNodeBuffer()
                 }
             };
             params->SetPreBuffer(nullptr);
+            std::pair<std::function<void()>, uint64_t> releaseTaskPair = {releaseTask, params->GetScreenId};
             if (surfaceParams->releaseInHardwareThreadTaskNum_ > 0) {
-                releaseTasks.emplace_back(releaseTask);
+                releaseTasks.emplace_back(releaseTaskPair);
                 surfaceParams->releaseInHardwareThreadTaskNum_--;
             } else {
                 releaseTask();
@@ -422,20 +423,14 @@ void RSUniRenderThread::ReleaseSelfDrawingNodeBuffer()
     if (releaseTasks.empty()) {
         return;
     }
-    for (const auto& task : releaseTasks) {
-        task();
+    for (const auto &[task, screenId] : releaseTasks) {
+        auto delayTime = RSHardwareThread::Instance().delayTime_;
+        if (delayTime > 0) {
+            RSHardwareThread::Instance().GetHardwareThread(screenId)->PostDelayTask(task, delayTime);
+        } else {
+            RSHardwareThread::Instance().GetHardwareThread(screenId)->PostTask(task);
+        }
     }
-    // auto releaseBufferTask = [releaseTasks]() {
-    //     for (const auto& task : releaseTasks) {
-    //         task();
-    //     }
-    // };
-    // auto delayTime = RSHardwareThread::Instance().delayTime_;
-    // if (delayTime > 0) {
-    //     RSHardwareThread::Instance().PostDelayTask(releaseBufferTask, delayTime);
-    // } else {
-    //     RSHardwareThread::Instance().PostTask(releaseBufferTask);
-    // }
 }
 
 void RSUniRenderThread::ReleaseSurface()

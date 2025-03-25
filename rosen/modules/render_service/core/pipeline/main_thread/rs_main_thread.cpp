@@ -3265,7 +3265,7 @@ void RSMainThread::ProcessScreenHotPlugEvents()
     if (!screenManager_->TrySimpleProcessHotPlugEvents()) {
         auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
         if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
-            RSHardwareThreadManager::Instance().GetHardwareThread()->PostTask(
+            RSHardwareThreadManager::Instance().GetHardwareThread()->PostTask(  // 由屏幕管理负责适配，涉及到屏幕热插拔对HWC线程的创建销毁
                 [=]() { screenManager_->ProcessScreenHotPlugEvents(); });
         } else {
             PostTask([=]() { screenManager_->ProcessScreenHotPlugEvents(); });
@@ -4156,6 +4156,7 @@ void RSMainThread::DumpMem(std::unordered_set<std::u16string>& argSets, std::str
     RSUniRenderThread::Instance().DumpVkImageInfo(dumpString);
     const auto& screenIds = RSHardwareThreadManager::Instance().GetAllScreenIds();
     for (const auto& id : screenIds) {
+        dumpString.append("VkImageInf screen id " + std::to_string(id) + "\n");
         RSHardwareThreadManager::Instance().GetHardwareThread(id)->DumpVkImageInfo(dumpString);
     }
 #else
