@@ -488,19 +488,20 @@ void RSScreenManager::CleanAndReinit()
         });
     } else {
 #ifdef RS_ENABLE_GPU
-        RSHardwareThread::Instance().PostTask([screenManager, this]() {
-            RS_LOGW("%{public}s: clean and reinit in hardware thread.", __func__);
-            screenManager->OnHwcDeadEvent();
-            if (!composer_) {
-                RS_LOGE("%{public}s: Failed to get composer.", __func__);
-                return;
-            }
-            composer_->ResetDevice();
-            if (!screenManager->Init()) {
-                RS_LOGE("%{public}s: Reinit failed, screenManager init failed in HardwareThread.", __func__);
-                return;
-            }
-        });
+        // 由屏幕管理负责适配
+        // RSHardwareThread::Instance().PostTask([screenManager, this]() {
+        //     RS_LOGW("%{public}s: clean and reinit in hardware thread.", __func__);
+        //     screenManager->OnHwcDeadEvent();
+        //     if (!composer_) {
+        //         RS_LOGE("%{public}s: Failed to get composer.", __func__);
+        //         return;
+        //     }
+        //     composer_->ResetDevice();
+        //     if (!screenManager->Init()) {
+        //         RS_LOGE("%{public}s: Reinit failed, screenManager init failed in HardwareThread.", __func__);
+        //         return;
+        //     }
+        // });
 #endif
     }
 }

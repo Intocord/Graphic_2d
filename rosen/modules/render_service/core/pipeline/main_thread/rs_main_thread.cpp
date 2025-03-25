@@ -530,6 +530,7 @@ void RSMainThread::Init()
     });
     RSSurfaceBufferCallbackManager::Instance().SetIsUniRender(true);
 #ifdef RS_ENABLE_GPU
+    // 和代码提交人确定修改方案
     // RSSurfaceBufferCallbackManager::Instance().SetRunPolicy([](auto task) {
     //     RSHardwareThread::Instance().PostTask(task);
     // });
@@ -4487,6 +4488,7 @@ void RSMainThread::RenderFrameStart(uint64_t timestamp)
         RsFrameReport::GetInstance().ReportSchedEvent(FrameSchedEvent::RS_BUFFER_COUNT, payload);
     }
 #ifdef RS_ENABLE_GPU
+    // 需要和原始代码提交人确定修改方案
     // int hardwareTid = RSHardwareThread::Instance().GetHardwareTid();
     // if (preHardwareTid_ != hardwareTid) {
     //     preHardwareTid_ = hardwareTid;
