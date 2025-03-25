@@ -225,6 +225,7 @@ void RSHardwareThread::ClearRefreshRateCounts(std::string& dumpString)
 
 void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vector<LayerInfoPtr>& layers)
 {
+    RS_LOGI("mcc1 enter RSHardwareThread::CommitAndReleaseLayers:");
     if (!handler_) {
         RS_LOGE("RSHardwareThread::CommitAndReleaseLayers handler is nullptr");
         return;
@@ -280,6 +281,7 @@ void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vecto
             output->SetLayerInfo(layers);
         }
         if (output->IsDeviceValid()) {
+            RS_LOGI("mcc1  output IsDeviceValid");
             hdiBackend_->Repaint(output);
             RecordTimestamp(layers);
         }

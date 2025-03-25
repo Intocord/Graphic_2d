@@ -183,6 +183,7 @@ int32_t HdiBackend::PrepareCompleteIfNeed(const OutputPtr &output, bool needFlus
 
 void HdiBackend::Repaint(const OutputPtr &output)
 {
+    HLOGD("mcc1 enter HdiBackend::Repaint:");
     ScopedBytrace bytrace(__func__);
     HLOGD("%{public}s: start", __func__);
 
