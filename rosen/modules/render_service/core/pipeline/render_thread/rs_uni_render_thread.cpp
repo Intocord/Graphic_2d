@@ -405,7 +405,7 @@ void RSUniRenderThread::ReleaseSelfDrawingNodeBuffer()
                     return;
                 }
                 auto ret = consumer->ReleaseBuffer(buffer, useReleaseFence ?
-                    RSHardwareThread::Instance().releaseFence_ : acquireFence);
+                    RSHardwareThreadManager::Instance().GetHardwareThread(params->GetScreenId)->releaseFence_ : acquireFence);
                 if (ret != OHOS::SURFACE_ERROR_OK) {
                     RS_LOGD("ReleaseSelfDrawingNodeBuffer failed ret:%{public}d", ret);
                 }
@@ -424,11 +424,11 @@ void RSUniRenderThread::ReleaseSelfDrawingNodeBuffer()
         return;
     }
     for (const auto &[task, screenId] : releaseTasks) {
-        auto delayTime = RSHardwareThread::Instance().delayTime_;
+        auto delayTime = RSHardwareThreadManager::Instance().GetHardwareThread(screenId)->delayTime_;
         if (delayTime > 0) {
-            RSHardwareThread::Instance().GetHardwareThread(screenId)->PostDelayTask(task, delayTime);
+            RSHardwareThreadManager::Instance().GetHardwareThread(screenId)->PostDelayTask(task, delayTime);
         } else {
-            RSHardwareThread::Instance().GetHardwareThread(screenId)->PostTask(task);
+            RSHardwareThreadManager::Instance().GetHardwareThread(screenId)->PostTask(task);
         }
     }
 }

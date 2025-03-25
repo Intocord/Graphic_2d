@@ -3265,7 +3265,7 @@ void RSMainThread::ProcessScreenHotPlugEvents()
     if (!screenManager_->TrySimpleProcessHotPlugEvents()) {
         auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
         if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
-            RSHardwareThreadManager::Instance().GetHardwareThread()->PostTask(  // 由屏幕管理负责适配，涉及到屏幕热插拔对HWC线程的创建销毁
+            RSHardwareThread::Instance.PostTask(  // 由屏幕管理负责适配，涉及到屏幕热插拔对HWC线程的创建销毁
                 [=]() { screenManager_->ProcessScreenHotPlugEvents(); });
         } else {
             PostTask([=]() { screenManager_->ProcessScreenHotPlugEvents(); });
@@ -4350,7 +4350,7 @@ void RSMainThread::ForceRefreshForUni(bool needDelay)
         if (screenManager_ != nullptr) {
             auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
             if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
-                RSHardwareThread::Instance().PostTask([=]() { screenManager_->ProcessScreenHotPlugEvents(); });
+                RSHardwareThread::Instance().PostTask([=]() { screenManager_->ProcessScreenHotPlugEvents(); }); // 由屏幕管理负责适配，涉及到屏幕热插拔对HWC线程的创建销毁
             } else {
                 PostTask([=]() { screenManager_->ProcessScreenHotPlugEvents(); });
             }
