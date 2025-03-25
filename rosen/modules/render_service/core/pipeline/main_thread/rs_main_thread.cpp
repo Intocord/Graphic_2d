@@ -4436,7 +4436,11 @@ void RSMainThread::PerfMultiWindow()
 
 void RSMainThread::RenderFrameStart(uint64_t timestamp)
 {
-    uint32_t unExecuteTaskNum = RSHardwareThread::Instance().GetunExecuteTaskNum();
+    uint32_t unExecuteTaskNum = 0;
+    const auto& screenIds = RSHardwareThreadManager::Instance().GetAllScreenIds();
+    for (const auto& id : screenIds) {
+        unExecuteTaskNum += RSHardwareThreadManager::Instance().GetHardwareThread(id)->GetunExecuteTaskNum();
+    }
     if (preUnExecuteTaskNum_ != unExecuteTaskNum) {
         preUnExecuteTaskNum_ = unExecuteTaskNum;
         std::unordered_map<std::string, std::string> payload = {};
