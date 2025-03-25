@@ -22,7 +22,7 @@
 using namespace OHOS;
 
 namespace {
-    const bool IS_COORDINATION_SUPPORT = 
+    const bool IS_COORDINATION_SUPPORT =
         system::GetBoolParameter("const.window.foldabledevice.is_coordination_support", false);
     const std::string FOLD_SCREEN_TYPE = system::GetParameter("const.window.foldscreen.type", "");
 }
@@ -44,8 +44,8 @@ void BootAssociativeDisplayStrategy::Display(int32_t duration, std::vector<BootA
     Rosen::ScreenId defaultId = interface.GetDefaultScreenId();
     Rosen::ScreenId activeId = interface.GetActiveScreenId();
     LOGI("defaultId: " BPUBU64 ", activeId: " BPUBU64 "", defaultId, activeId);
-    bool isSupportCoordiantion = IsSupportCoordination();
-    LOGI("isSupportCoordiantion = %{public}d", isSupportCoordiantion);
+    bool isSupportCoordination = IsSupportCoordination();
+    LOGI("isSupportCoordination = %{public}d", isSupportCoordination);
     if (defaultId != activeId && isSupportCoordination) {
         LOGD("SetScreenPowerStatus POWER_STATUS_OFF_FAKE: " BPUBU64 "", defaultId);
         interface.SetScreenPowerStatus(defaultId, Rosen::ScreenPowerStatus::POWER_STATUS_OFF_FAKE);
@@ -63,7 +63,9 @@ void BootAssociativeDisplayStrategy::Display(int32_t duration, std::vector<BootA
         int screenHeight = modeInfo.GetScreenHeight();
         operator_ = std::make_shared<BootAnimationOperation>();
         operator_->Init(config, screenWidth, screenHeight, duration);
-        operator_->GetThread().join();
+        if (operator_->GetThread().joinable()) {
+            operator_->GetThread().join();
+        }
 
         if (CheckNeedOtaCompile()) {
             bootCompileProgress_ = std::make_shared<BootCompileProgress>();
@@ -88,6 +90,6 @@ bool BootAssociativeDisplayStrategy::IsExtraVideoExist(const std::vector<BootAni
 
 bool BootAssociativeDisplayStrategy::IsSupportCoordination()
 {
-    //only psd return false
+    // only psd return false
     return IS_COORDINATION_SUPPORT || !(!FOLD_SCREEN_TYPE.empty() && FOLD_SCREEN_TYPE[0] == '2');
 }
