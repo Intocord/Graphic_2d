@@ -235,7 +235,8 @@ public:
     static void DrawBuffer(RSPaintFilterCanvas& canvas, BufferDrawParam& params);
 
     void ShrinkCachesIfNeeded(bool isForUniRedraw = false);
-    void ClearCacheSet(const std::set<int32_t> unmappedCache);
+    void ClearCacheSet(const std::set<int32_t> unmappedCache, bool isMatchVirtualScreen = false);
+    void ClearVirtualScreenCacheSet();
     static void SetColorFilterMode(ColorFilterMode mode);
     static ColorFilterMode GetColorFilterMode();
     static void SetHighContrast(bool enabled);
@@ -289,6 +290,7 @@ public:
         return captureSkContext_;
     }
 #endif
+    void DumpVkImageInfo(std::string &dumpString);
 protected:
     void DrawImage(RSPaintFilterCanvas& canvas, BufferDrawParam& params);
     static bool CheckIsHdrSurfaceBuffer(const sptr<SurfaceBuffer> surfaceNode);

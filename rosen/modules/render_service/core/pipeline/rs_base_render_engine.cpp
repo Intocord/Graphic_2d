@@ -670,7 +670,7 @@ void RSBaseRenderEngine::ColorSpaceConvertor(std::shared_ptr<Drawing::ShaderEffe
     BufferDrawParam& params, Media::VideoProcessingEngine::ColorSpaceConverterDisplayParameter& parameter)
 {
     RS_OPTIONAL_TRACE_BEGIN("RSBaseRenderEngine::ColorSpaceConvertor");
-    
+
     if (!SetColorSpaceConverterDisplayParameter(params, parameter)) {
         RS_OPTIONAL_TRACE_END();
         return;
@@ -727,6 +727,17 @@ std::shared_ptr<Drawing::ColorSpace> RSBaseRenderEngine::ConvertColorGamutToDraw
     return colorSpace;
 }
 
+void RSBaseRenderEngine::DumpVkImageInfo(std::string &dumpString)
+{
+#ifdef RS_ENABLE_VK
+    if (RSSystemProperties::IsUseVulkan() && vkImageManager_) {
+        vkImageManager_->DumpVkImageInfo(dumpString);
+    }
+#else
+    (void) dumpString;
+#endif
+}
+
 std::shared_ptr<Drawing::Image> RSBaseRenderEngine::CreateImageFromBuffer(RSPaintFilterCanvas& canvas,
     BufferDrawParam& params, VideoInfo& videoInfo)
 {
@@ -749,7 +760,10 @@ std::shared_ptr<Drawing::Image> RSBaseRenderEngine::CreateImageFromBuffer(RSPain
 #ifdef RS_ENABLE_VK
     if (RSSystemProperties::IsUseVulkan()) {
         auto imageCache = vkImageManager_->MapVkImageFromSurfaceBuffer(params.buffer,
-            params.acquireFence, params.threadIndex);
+            params.acquireFence, params.threadIndex, params.screenId);
+        if (params.buffer != nullptr && params.buffer->GetBufferDeleteFromCacheFlag()) {
+            vkImageManager_->UnMapVkImageFromSurfaceBuffer(params.buffer->GetSeqNum(), true);
+        }
         auto bitmapFormat = RSBaseRenderUtil::GenerateDrawingBitmapFormat(params.buffer);
 #ifndef ROSEN_EMULATOR
         auto surfaceOrigin = Drawing::TextureOrigin::TOP_LEFT;
@@ -839,7 +853,7 @@ void RSBaseRenderEngine::DrawImage(RSPaintFilterCanvas& canvas, BufferDrawParam&
         DrawImageRect(canvas, image, params, samplingOptions);
         return;
     }
- 
+
     if (inClrInfo.primaries == outClrInfo.primaries && inClrInfo.transfunc == outClrInfo.transfunc) {
         RS_LOGD("RSBaseRenderEngine::DrawImage primaries and transfunc equal.");
         DrawImageRect(canvas, image, params, samplingOptions);
@@ -907,6 +921,7 @@ void RSBaseRenderEngine::RegisterDeleteBufferListener(const sptr<IConsumerSurfac
     if (RSSystemProperties::IsUseVulkan()) {
         auto regUnMapVkImageFunc = [this, isForUniRedraw](int32_t bufferId) {
             RSMainThread::Instance()->AddToUnmappedCacheSet(bufferId);
+            RSMainThread::Instance()->AddToUnmappedMirrorCacheSet(bufferId);
         };
         if (consumer == nullptr ||
             (consumer->RegisterDeleteBufferListener(regUnMapVkImageFunc, isForUniRedraw) != GSERROR_OK)) {
@@ -965,14 +980,14 @@ void RSBaseRenderEngine::ShrinkCachesIfNeeded(bool isForUniRedraw)
 #endif // RS_ENABLE_EGLIMAGE
 }
 
-void RSBaseRenderEngine::ClearCacheSet(const std::set<int32_t> unmappedCache)
+void RSBaseRenderEngine::ClearCacheSet(const std::set<int32_t> unmappedCache, bool isMatchVirtualScreen)
 {
 #ifdef RS_ENABLE_VK
     if (RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN ||
         RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR) {
         if (vkImageManager_ != nullptr) {
             for (auto id : unmappedCache) {
-                vkImageManager_->UnMapVkImageFromSurfaceBuffer(id);
+                vkImageManager_->UnMapVkImageFromSurfaceBuffer(id, isMatchVirtualScreen);
             }
         }
     }
@@ -985,6 +1000,18 @@ void RSBaseRenderEngine::ClearCacheSet(const std::set<int32_t> unmappedCache)
         }
     }
 #endif // RS_ENABLE_EGLIMAGE
+}
+
+void RSBaseRenderEngine::ClearVirtualScreenCacheSet()
+{
+#ifdef RS_ENABLE_VK
+    if (RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN ||
+        RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR) {
+        if (vkImageManager_ != nullptr) {
+            vkImageManager_->UnMapAllVkImageVirtualScreenCache();
+        }
+    }
+#endif // RS_ENABLE_VK
 }
 } // namespace Rosen
 } // namespace OHOS
