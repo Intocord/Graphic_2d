@@ -36,15 +36,21 @@
 #include "shadow_layer_napi/js_shadow_layer.h"
 #include "text_blob_napi/js_text_blob.h"
 #include "tool_napi/js_tool.h"
+#include "hilog/log.h"
 
 namespace OHOS::Rosen {
 namespace Drawing {
 napi_value DrawingInit(napi_env env, napi_value exportObj)
 {
+    ROSEN_LOGE("Failed to DrawingInit1");
     JsFont::Init(env, exportObj);
+    ROSEN_LOGE("Failed to DrawingInit2");
     JsPath::Init(env, exportObj);
+    ROSEN_LOGE("Failed to DrawingInit3");
     JsTypeface::Init(env, exportObj);
+    ROSEN_LOGE("Failed to DrawingInit4");
     JsCanvas::Init(env, exportObj);
+    ROSEN_LOGE("Failed to DrawingInit6");
     JsEnum::Init(env, exportObj);
     JsColorFilter::Init(env, exportObj);
     JsTextBlob::Init(env, exportObj);
@@ -62,6 +68,7 @@ napi_value DrawingInit(napi_env env, napi_value exportObj)
     JsShadowLayer::Init(env, exportObj);
     JsMatrix::Init(env, exportObj);
     JsTool::Init(env, exportObj);
+    ROSEN_LOGE("Failed to DrawingInit end");
     return exportObj;
 }
 } // namespace Drawing

@@ -16,14 +16,44 @@
 #include <native_engine/native_engine.h>
 
 #include "js_drawing_init.h"
-
-static napi_module g_drawingModule = {
-    .nm_filename = "libdrawing_napi_register.so/drawing.js",
-    .nm_register_func = OHOS::Rosen::Drawing::DrawingInit,
-    .nm_modname = "graphics.drawing",
+#include "js_drawing_utils.h"
+// static napi_module g_drawingModule = {
+//     .nm_filename = "libdrawing_napi_register.so/drawing.js",
+//     .nm_register_func = OHOS::Rosen::Drawing::DrawingInit,
+//     .nm_modname = "graphics.drawing",
+// };
+static napi_value Export(napi_env env, napi_value exports)
+{
+    ROSEN_LOGE("DrawingInit Export");
+    OHOS::Rosen::Drawing::DrawingInit(env, exports);
+    return exports;
+}
+static napi_module drawingModule = {
+    // .nm_filename = "libdrawing_napi_register.so/drawing.js",
+    // .nm_register_func = OHOS::Rosen::Drawing::DrawingInit,
+    // .nm_modname = "graphics.drawing",
+    // .nm_version = 1,
+.nm_flags = 0,
+.nm_filename = nullptr,
+.nm_register_func =  Export,
+.nm_modname = "graphics.drawing",
+.nm_priv = ((void*)0),
+.reserved = {0}
 };
 
-extern "C" __attribute__((constructor)) void NAPI_drawing_AutoRegister()
+
+// extern "C" __attribute__((constructor)) void NAPI_drawing_AutoRegister()
+// {
+//     ROSEN_LOGE("Failed to DrawingInit1111");
+//     napi_module_register(&g_drawingModule);
+// }
+
+// /*
+//  * Module register function
+//  */
+extern "C" __attribute__((constructor)) void RegisterModule(void)
 {
-    napi_module_register(&g_drawingModule);
+        ROSEN_LOGE("RegisterModule DrawingInit");
+    napi_module_register(&drawingModule);
+    ROSEN_LOGE("RegisterModule DrawingInit end");
 }

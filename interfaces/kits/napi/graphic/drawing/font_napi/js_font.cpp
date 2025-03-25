@@ -85,6 +85,7 @@ bool JsFont::CreateConstructor(napi_env env)
 
 napi_value JsFont::Init(napi_env env, napi_value exportObj)
 {
+    ROSEN_LOGE("JsFont::Init");
     {
         std::lock_guard<std::mutex> lock(g_constructorInitMutex);
         if (!constructor_) {
