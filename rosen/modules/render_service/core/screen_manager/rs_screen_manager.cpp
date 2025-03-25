@@ -702,6 +702,7 @@ void RSScreenManager::ProcessScreenDisConnected(std::shared_ptr<HdiOutput>& outp
         TriggerCallbacks(id, ScreenEvent::DISCONNECTED);
         std::lock_guard<std::mutex> lock(screenMapmutex_);
         screens_.erase(id);
+        RS_LOGI("%{public}s: Screen(id %{public}" PRIu64 ") disconnected.", __func__, id);
     }
     {
         std::lock_guard<std::shared_mutex> lock(powerStatusMutex_);
