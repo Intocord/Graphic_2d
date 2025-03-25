@@ -176,7 +176,7 @@ public:
 
     static void DrawBuffer(RSPaintFilterCanvas& canvas, BufferDrawParam& params);
 
-    void ShrinkCachesIfNeeded(bool isForUniRedraw = false);
+    void ShrinkCachesIfNeeded();
     void ClearCacheSet(const std::set<uint32_t>& unmappedCache, bool isMatchVirtualScreen = false);
     void ClearVirtualScreenCacheSet();
     static void SetColorFilterMode(ColorFilterMode mode);

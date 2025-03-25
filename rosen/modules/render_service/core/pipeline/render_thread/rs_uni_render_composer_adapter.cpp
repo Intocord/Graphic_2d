@@ -23,6 +23,7 @@
 #include "drawable/rs_render_node_drawable_adapter.h"
 #include "drawable/rs_surface_render_node_drawable.h"
 #include "params/rs_render_params.h"
+#include "pipeline/hardware_thread/rs_hardware_thread_manager.h"
 #include "pipeline/render_thread/rs_divided_render_util.h"
 #include "pipeline/main_thread/rs_uni_render_listener.h"
 #include "params/rs_rcd_render_params.h"
@@ -96,12 +97,11 @@ void RSUniRenderComposerAdapter::CommitLayers(const std::vector<LayerInfoPtr>& l
         RS_LOGE("RSUniRenderComposerAdapter::CommitLayers: backend is nullptr");
         return;
     }
-
     if (output_ == nullptr) {
         RS_LOGE("RSUniRenderComposerAdapter::CommitLayers: output is nullptr");
         return;
     }
-    RSHardwareThread::Instance().CommitAndReleaseLayers(output_, layers);
+    RSHardwareThreadManager::Instance().GetHardwareThread(screenInfo_.id).CommitAndReleaseLayers(output_, layers);
 }
 
 void RSUniRenderComposerAdapter::SetPreBufferInfo(RSSurfaceHandler& surfaceHandler, ComposeInfo& info) const
@@ -1001,7 +1001,6 @@ bool RSUniRenderComposerAdapter::CheckStatusBeforeCreateLayer(
         RS_LOGE("RSUniRenderComposerAdapter::CheckStatusBeforeCreateLayer: output is nullptr");
         return false;
     }
-
     auto& params = surfaceDrawable.GetRenderParams();
     if (!params) {
         RS_LOGE("RSUniRenderComposerAdapter::CheckBeforeCreateLayer false, params is nullptr");

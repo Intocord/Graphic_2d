@@ -14,6 +14,7 @@
  */
 
 #include "rs_hardware_thread.h"
+#include "rs_hardware_thread_manager.h"
 
 #include <memory>
 #include <unistd.h>
@@ -90,17 +91,19 @@ static int64_t SystemTime()
     return int64_t(t.tv_sec) * 1000000000LL + t.tv_nsec; // 1000000000ns == 1s
 }
 
-RSHardwareThread& RSHardwareThread::Instance()
+RSHardwareThread::RSHardwareThread(ScreenId screenId)
+    : screenId_(screenId)
 {
-    static RSHardwareThread instance;
-    return instance;
+    RS_LOGI("RSHardwareThread::RSHardwareThread() for screenId: %{public}" PRIu64 "!", screenId);
 }
 
 void RSHardwareThread::Start()
 {
-    RS_LOGI("RSHardwareThread::Start()!");
+    RS_LOGI("RSHardwareThread::Start() for screenId: %{public}" PRIu64 "!", screenId_);
     hdiBackend_ = HdiBackend::GetInstance();
-    runner_ = AppExecFwk::EventRunner::Create("RSHardwareThread");
+    // 为每个线程创建唯一的名称
+    std::string threadName = "RSHardwareThread_" + std::to_string(screenId_);
+    runner_ = AppExecFwk::EventRunner::Create(threadName);
     handler_ = std::make_shared<AppExecFwk::EventHandler>(runner_);
     redrawCb_ = [this](const sptr<Surface>& surface, const std::vector<LayerInfoPtr>& layers, uint32_t screenId) {
         return this->Redraw(surface, layers, screenId);

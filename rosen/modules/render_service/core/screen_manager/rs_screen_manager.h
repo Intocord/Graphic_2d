@@ -161,15 +161,15 @@ public:
 
     virtual bool TrySimpleProcessHotPlugEvents() = 0;
 
-    virtual void DisplayDump(std::string& dumpString) = 0;
+    virtual void DisplayDump(std::string& dumpString, bool isAllScreens, ScreenId id) = 0;
 
     virtual void SurfaceDump(std::string& dumpString) = 0;
 
-    virtual void FpsDump(std::string& dumpString, std::string& arg) = 0;
+    virtual void FpsDump(std::string& dumpString, std::string& arg, bool isAllScreens, ScreenId id) = 0;
 
-    virtual void ClearFpsDump(std::string& dumpString, std::string& arg) = 0;
+    virtual void ClearFpsDump(std::string& dumpString, std::string& arg, bool isAllScreens, ScreenId id) = 0;
 
-    virtual void HitchsDump(std::string& dumpString, std::string& arg) = 0;
+    virtual void HitchsDump(std::string& dumpString, std::string& arg, bool isAllScreens, ScreenId id) = 0;
 
     virtual int32_t ResizeVirtualScreen(ScreenId id, uint32_t width, uint32_t height) = 0;
 
@@ -400,15 +400,15 @@ public:
 
     bool TrySimpleProcessHotPlugEvents() override;
 
-    void DisplayDump(std::string& dumpString) override;
+    void DisplayDump(std::string& dumpString, bool isAllScreens, ScreenId id) override;
 
     void SurfaceDump(std::string& dumpString) override;
 
-    void FpsDump(std::string& dumpString, std::string& arg) override;
+    void FpsDump(std::string& dumpString, std::string& arg, bool isAllScreens, ScreenId id) override;
 
-    void ClearFpsDump(std::string& dumpString, std::string& arg) override;
+    void ClearFpsDump(std::string& dumpString, std::string& arg, bool isAllScreens, ScreenId id) override;
 
-    void HitchsDump(std::string& dumpString, std::string& arg) override;
+    void HitchsDump(std::string& dumpString, std::string& arg, bool isAllScreens, ScreenId id) override;
 
     int32_t ResizeVirtualScreen(ScreenId id, uint32_t width, uint32_t height) override;
 

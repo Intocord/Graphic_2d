@@ -172,7 +172,8 @@ void RSRenderServiceListener::CleanLayerBufferCache()
         return;
     }
     uint64_t surfaceId = consumer->GetUniqueId();
-    RSHardwareThread::Instance().PostTask([surfaceId]() {
+    auto screenId = node->FindScreenId();
+    RSHardwareThreadManager::Instance().GetHardwareThread(screenId)->PostTask([surfaceId]() {
         sptr<RSScreenManager> screenManager = CreateOrGetScreenManager();
         if (!screenManager) {
             RS_LOGE("RSRenderServiceListener get screenManager fail!");
