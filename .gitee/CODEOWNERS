@@ -47,3 +47,11 @@ rosen/modules/render_service_client/core/animation/ @comicchang
 [uifirst]
 rosen/modules/render_service/core/feature/uifirst/ @conan13234
 rosen/modules/render_service/core/drawable/rs_ui_first_surface_render_node_drawable.cpp @conan13234
+
+[Render Profiler]
+rosen/test/render_service/render_service_profiler/unittest @huang_kaixing
+rosen/modules/render_service_base/include/command @huang_kaixing
+rosen/modules/render_service_base/include/common/rs_common_def.h @huang_kaixing
+rosen/modules/render_service_base/include/modifier/rs_modifier_type.h @huang_kaixing
+rosen/modules/render_service_base/include/platform/ohos/rs_irender_service_connection_ipc_interface_code.h @huang_kaixing
+
