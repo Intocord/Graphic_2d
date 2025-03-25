@@ -63,9 +63,7 @@ void BootAssociativeDisplayStrategy::Display(int32_t duration, std::vector<BootA
         int screenHeight = modeInfo.GetScreenHeight();
         operator_ = std::make_shared<BootAnimationOperation>();
         operator_->Init(config, screenWidth, screenHeight, duration);
-        if (operator_->GetThread().joinable()) {
-            operator_->GetThread().join();
-        }
+        operator_->GetThread().join();
 
         if (CheckNeedOtaCompile()) {
             bootCompileProgress_ = std::make_shared<BootCompileProgress>();
