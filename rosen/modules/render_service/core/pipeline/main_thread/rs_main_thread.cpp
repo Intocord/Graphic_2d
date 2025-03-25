@@ -3265,8 +3265,8 @@ void RSMainThread::ProcessScreenHotPlugEvents()
     if (!screenManager_->TrySimpleProcessHotPlugEvents()) {
         auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
         if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
-            RSHardwareThread::Instance.PostTask(  // 由屏幕管理负责适配，涉及到屏幕热插拔对HWC线程的创建销毁
-                [=]() { screenManager_->ProcessScreenHotPlugEvents(); });
+            // RSHardwareThread::Instance.PostTask(  // 由屏幕管理负责适配，涉及到屏幕热插拔对HWC线程的创建销毁
+            //     [=]() { screenManager_->ProcessScreenHotPlugEvents(); });
         } else {
             PostTask([=]() { screenManager_->ProcessScreenHotPlugEvents(); });
         }
@@ -4350,7 +4350,7 @@ void RSMainThread::ForceRefreshForUni(bool needDelay)
         if (screenManager_ != nullptr) {
             auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
             if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
-                RSHardwareThread::Instance().PostTask([=]() { screenManager_->ProcessScreenHotPlugEvents(); }); // 由屏幕管理负责适配，涉及到屏幕热插拔对HWC线程的创建销毁
+                // RSHardwareThread::Instance().PostTask([=]() { screenManager_->ProcessScreenHotPlugEvents(); }); // 由屏幕管理负责适配，涉及到屏幕热插拔对HWC线程的创建销毁
             } else {
                 PostTask([=]() { screenManager_->ProcessScreenHotPlugEvents(); });
             }
@@ -4448,13 +4448,13 @@ void RSMainThread::RenderFrameStart(uint64_t timestamp)
         RsFrameReport::GetInstance().ReportSchedEvent(FrameSchedEvent::RS_BUFFER_COUNT, payload);
     }
 #ifdef RS_ENABLE_GPU
-    int hardwareTid = RSHardwareThread::Instance().GetHardwareTid();
-    if (preHardwareTid_ != hardwareTid) {
-        preHardwareTid_ = hardwareTid;
-        std::unordered_map<std::string, std::string> param = {};
-        param["hardwareTid"] = std::to_string(preHardwareTid_);
-        RsFrameReport::GetInstance().ReportSchedEvent(FrameSchedEvent::RS_HARDWARE_INFO, param);
-    }
+    // int hardwareTid = RSHardwareThread::Instance().GetHardwareTid();
+    // if (preHardwareTid_ != hardwareTid) {
+    //     preHardwareTid_ = hardwareTid;
+    //     std::unordered_map<std::string, std::string> param = {};
+    //     param["hardwareTid"] = std::to_string(preHardwareTid_);
+    //     RsFrameReport::GetInstance().ReportSchedEvent(FrameSchedEvent::RS_HARDWARE_INFO, param);
+    // }
 #endif
     std::unordered_map<std::string, std::string> paramter = {};
     paramter["vsyncTime"] = std::to_string(timestamp);
