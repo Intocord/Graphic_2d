@@ -21,7 +21,6 @@
 #include <numeric>
 #include <system_error>
 
-#include "foundation/graphic/graphic_2d/utils/log/rs_trace.h"
 #include "rs_profiler_archive.h"
 #include "rs_profiler_cache.h"
 #include "rs_profiler_capture_recorder.h"
@@ -34,22 +33,24 @@
 #include "rs_profiler_packet.h"
 #include "rs_profiler_settings.h"
 #include "rs_profiler_telemetry.h"
+#include "rs_profiler_test_tree.h"
 
+#include "common/rs_common_def.h"
+#include "pipeline/render_thread/rs_uni_render_util.h"
 #include "params/rs_display_render_params.h"
 #include "pipeline/main_thread/rs_main_thread.h"
 #include "pipeline/rs_render_node_gc.h"
 #include "pipeline/main_thread/rs_render_service_connection.h"
-#include "pipeline/render_thread/rs_uni_render_util.h"
 #include "render/rs_typeface_cache.h"
 
 namespace OHOS::Rosen {
 
 // (user): Move to RSProfiler
 static RSRenderService* g_renderService = nullptr;
+static RSContext* g_context = nullptr;
+static RSMainThread* g_mainThread = nullptr;
 static std::atomic<int32_t> g_renderServiceCpuId = 0;
 static std::atomic<int32_t> g_renderServiceRenderCpuId = 0;
-static RSMainThread* g_mainThread = nullptr;
-static RSContext* g_context = nullptr;
 static uint64_t g_frameSyncTimestamp = 0u;
 static uint64_t g_frameBeginTimestamp = 0u;
 static uint64_t g_frameRenderBeginTimestamp = 0u;
@@ -336,8 +337,8 @@ void RSProfiler::CreateMockConnection(pid_t pid)
 
     auto tokenObj = new IRemoteStub<RSIConnectionToken>();
 
-    sptr<RSIRenderServiceConnection> newConn(new RSRenderServiceConnection(pid, g_renderService, g_mainThread,
-        g_renderService->screenManager_, tokenObj, g_renderService->appVSyncDistributor_));
+    sptr<RSIRenderServiceConnection> newConn(new RSRenderServiceConnection(pid, g_renderService,
+        g_mainThread, g_renderService->screenManager_, tokenObj, g_renderService->appVSyncDistributor_));
 
     sptr<RSIRenderServiceConnection> tmp;
 
@@ -802,67 +803,6 @@ bool RSProfiler::IsLoadSaveFirstScreenInProgress()
     return IsWriteEmulationMode() || IsReadEmulationMode();
 }
 
-void RSProfiler::HiddenSpaceTurnOn()
-{
-    if (!g_childOfDisplayNodes.empty()) {
-        HiddenSpaceTurnOff();
-    }
-
-    const auto& rootRenderNode = g_context->GetGlobalRootRenderNode();
-    if (rootRenderNode == nullptr) {
-        RS_LOGE("RSProfiler::HiddenSpaceTurnOn rootRenderNode is nullptr");
-        return;
-    }
-    auto& children = *rootRenderNode->GetChildren();
-    if (children.empty()) {
-        return;
-    }
-    if (auto& displayNode = children.front()) {
-        if (auto rootNode = GetRenderNode(Utils::PatchNodeId(0))) {
-            g_childOfDisplayNodes = *displayNode->GetChildren();
-
-            displayNode->ClearChildren();
-            displayNode->AddChild(rootNode);
-        }
-    }
-
-    g_mainThread->SetDirtyFlag();
-    AwakeRenderServiceThread();
-}
-
-void RSProfiler::HiddenSpaceTurnOff()
-{
-    const auto& rootRenderNode = g_context->GetGlobalRootRenderNode();
-    if (rootRenderNode == nullptr) {
-        RS_LOGE("RSProfiler::HiddenSpaceTurnOff rootRenderNode is nullptr");
-        return;
-    }
-    const auto& children = *rootRenderNode->GetChildren();
-    if (children.empty()) {
-        return;
-    }
-    if (auto& displayNode = children.front()) {
-        displayNode->ClearChildren();
-        for (const auto& child : g_childOfDisplayNodes) {
-            displayNode->AddChild(child);
-        }
-        auto& listPostponed = RSProfiler::GetChildOfDisplayNodesPostponed();
-        for (const auto& childWeak : listPostponed) {
-            if (auto child = childWeak.lock()) {
-                displayNode->AddChild(child);
-            }
-        }
-        listPostponed.clear();
-        FilterMockNode(*g_context);
-        RSTypefaceCache::Instance().ReplayClear();
-        g_childOfDisplayNodes.clear();
-    }
-
-    g_mainThread->SetDirtyFlag();
-
-    AwakeRenderServiceThread();
-}
-
 std::string RSProfiler::FirstFrameMarshalling(uint32_t fileVersion)
 {
     if (!g_context) {
@@ -1003,6 +943,67 @@ std::string RSProfiler::TypefaceUnmarshalling(std::stringstream& stream, uint32_
     return "";
 }
 
+void RSProfiler::HiddenSpaceTurnOn()
+{
+    if (!g_childOfDisplayNodes.empty()) {
+        HiddenSpaceTurnOff();
+    }
+
+    const auto& rootRenderNode = g_context->GetGlobalRootRenderNode();
+    if (rootRenderNode == nullptr) {
+        HRPE("RSProfiler::HiddenSpaceTurnOn rootRenderNode is nullptr");
+        return;
+    }
+    const auto& children = *rootRenderNode->GetChildren();
+    if (children.empty()) {
+        return;
+    }
+    if (auto& displayNode = children.front()) {
+        if (auto rootNode = GetRenderNode(Utils::PatchNodeId(0))) {
+            g_childOfDisplayNodes = *displayNode->GetChildren();
+
+            displayNode->ClearChildren();
+            displayNode->AddChild(rootNode);
+        }
+    }
+
+    g_mainThread->SetDirtyFlag();
+    AwakeRenderServiceThread();
+}
+
+void RSProfiler::HiddenSpaceTurnOff()
+{
+    const auto& rootRenderNode = g_context->GetGlobalRootRenderNode();
+    if (rootRenderNode == nullptr) {
+        HRPE("RSProfiler::HiddenSpaceTurnOff rootRenderNode is nullptr");
+        return;
+    }
+    const auto& children = *rootRenderNode->GetChildren();
+    if (children.empty()) {
+        return;
+    }
+    if (auto& displayNode = children.front()) {
+        displayNode->ClearChildren();
+        for (const auto& child : g_childOfDisplayNodes) {
+            displayNode->AddChild(child);
+        }
+        auto& listPostponed = RSProfiler::GetChildOfDisplayNodesPostponed();
+        for (const auto& childWeak : listPostponed) {
+            if (auto child = childWeak.lock()) {
+                displayNode->AddChild(child);
+            }
+        }
+        listPostponed.clear();
+        FilterMockNode(*g_context);
+        RSTypefaceCache::Instance().ReplayClear();
+        g_childOfDisplayNodes.clear();
+    }
+
+    g_mainThread->SetDirtyFlag();
+
+    AwakeRenderServiceThread();
+}
+
 void RSProfiler::SaveRdc(const ArgList& args)
 {
     g_rdcSent = false;
@@ -1011,19 +1012,6 @@ void RSProfiler::SaveRdc(const ArgList& args)
 
     AwakeRenderServiceThread();
     Respond("Recording current frame cmds (for .rdc) into : /data/default.drawing");
-}
-
-void RSProfiler::SaveSkp(const ArgList& args)
-{
-    const auto nodeId = args.Node();
-    RSCaptureRecorder::GetInstance().SetDrawingCanvasNodeId(nodeId);
-    if (nodeId == 0) {
-        RSSystemProperties::SetInstantRecording(true);
-        Respond("Recording full frame .skp");
-    } else {
-        Respond("Recording .skp for DrawingCanvasNode: id=" + std::to_string(nodeId));
-    }
-    AwakeRenderServiceThread();
 }
 
 void RSProfiler::ProcessSendingRdc()
@@ -1166,38 +1154,6 @@ void RSProfiler::SendMessage(const char* format, ...)
     Network::SendMessage(out);
 }
 
-void RSProfiler::SetSystemParameter(const ArgList& args)
-{
-    if (!SystemParameter::Set(args.String(0), args.String(1))) {
-        Respond("There is no such a system parameter");
-    }
-}
-
-void RSProfiler::GetSystemParameter(const ArgList& args)
-{
-    const auto parameter = SystemParameter::Find(args.String());
-    Respond(parameter ? parameter->ToString() : "There is no such a system parameter");
-}
-
-void RSProfiler::Reset(const ArgList& args)
-{
-    const ArgList dummy;
-    RecordStop(dummy);
-    PlaybackStop(dummy);
-
-    Utils::FileDelete(RSFile::GetDefaultPath());
-
-    SendMessage("Reset");
-
-    RSSystemProperties::SetProfilerDisabled();
-    HRPI("Reset: persist.graphic.profiler.enabled 0");
-}
-
-void RSProfiler::DumpSystemParameters(const ArgList& args)
-{
-    Respond(SystemParameter::Dump());
-}
-
 void RSProfiler::DumpConnections(const ArgList& args)
 {
     if (!g_renderService) {
@@ -1226,20 +1182,6 @@ void RSProfiler::DumpConnections(const ArgList& args)
     Respond(out);
 }
 
-void RSProfiler::DumpNodeModifiers(const ArgList& args)
-{
-    if (const auto node = GetRenderNode(args.Node())) {
-        Respond("Modifiers=" + DumpModifiers(*node));
-    }
-}
-
-void RSProfiler::DumpNodeProperties(const ArgList& args)
-{
-    if (const auto node = GetRenderNode(args.Node())) {
-        Respond("RenderProperties=" + DumpRenderProperties(*node));
-    }
-}
-
 void RSProfiler::DumpDrawingCanvasNodes(const ArgList& args)
 {
     if (!g_context) {
@@ -1259,22 +1201,6 @@ void RSProfiler::PlaybackSetImmediate(const ArgList& args)
 {
     g_playbackImmediate = args.Int64(0) ? true : false;
     Respond("Playback immediate mode: " + std::to_string(g_playbackImmediate));
-}
-
-void RSProfiler::PlaybackSetSpeed(const ArgList& args)
-{
-    const auto speed = args.Fp64();
-    if (BaseSetPlaybackSpeed(speed)) {
-        Respond("Playback speed: " + std::to_string(speed));
-    } else {
-        Respond("Playback speed: change rejected");
-    }
-}
-
-void RSProfiler::DrawingCanvasRedrawEnable(const ArgList& args)
-{
-    const auto enable = args.Uint64(); // 0 - disabled, >0 - enabled
-    RSProfiler::SetDrawingCanvasNodeRedraw(enable > 0);
 }
 
 void RSProfiler::DumpTree(const ArgList& args)
@@ -1332,19 +1258,6 @@ void RSProfiler::DumpTreeToJson(const ArgList& args)
     Respond(json.GetDumpString());
 }
 
-void RSProfiler::ClearFilter(const ArgList& args)
-{
-    const auto node = GetRenderNode(args.Node());
-    if (!node) {
-        Respond("error: node not found");
-        return;
-    }
-
-    node->GetMutableRenderProperties().backgroundFilter_ = nullptr;
-    Respond("OK");
-    AwakeRenderServiceThread();
-}
-
 void RSProfiler::DumpSurfaces(const ArgList& args)
 {
     if (!g_context) {
@@ -1398,14 +1311,6 @@ void RSProfiler::PatchNode(const ArgList& args)
     AwakeRenderServiceThread();
 }
 
-void RSProfiler::KillNode(const ArgList& args)
-{
-    if (const auto node = GetRenderNode(args.Node())) {
-        node->RemoveFromTree(false);
-        AwakeRenderServiceThread();
-        Respond("OK");
-    }
-}
 
 void RSProfiler::BlinkNode(const ArgList& args)
 {
@@ -1428,17 +1333,6 @@ void RSProfiler::BlinkNode(const ArgList& args)
             }
         }
 
-        AwakeRenderServiceThread();
-        Respond("OK");
-    }
-}
-
-void RSProfiler::AttachChild(const ArgList& args)
-{
-    auto child = GetRenderNode(args.Uint64(0));
-    auto parent = GetRenderNode(args.Uint64(1));
-    if (parent && child) {
-        parent->AddChild(child);
         AwakeRenderServiceThread();
         Respond("OK");
     }
@@ -1498,24 +1392,6 @@ void RSProfiler::GetRoot(const ArgList& args)
     }
 
     Respond(out);
-}
-
-void RSProfiler::GetDeviceInfo(const ArgList& args)
-{
-    Respond(RSTelemetry::GetDeviceInfoString());
-}
-
-void RSProfiler::GetDeviceFrequency(const ArgList& args)
-{
-    Respond(RSTelemetry::GetDeviceFrequencyString());
-    Respond(RSTelemetry::GetCpuAffinityString());
-}
-
-void RSProfiler::FixDeviceEnv(const ArgList& args)
-{
-    constexpr int32_t cpu = 8;
-    Utils::SetCpuAffinity(cpu);
-    Respond("OK");
 }
 
 void RSProfiler::GetPerfTree(const ArgList& args)
@@ -1631,28 +1507,6 @@ void RSProfiler::PrintNodeCacheLo(const std::shared_ptr<RSRenderNode>& node)
     Respond(nodeStr);
 }
 
-void RSProfiler::PrintNodeCache(const ArgList& args)
-{
-    NodeId nodeId = args.Uint64();
-    auto node = GetRenderNode(nodeId);
-    if (node == nullptr) {
-        Respond("node not found");
-        return;
-    }
-    PrintNodeCacheLo(node);
-}
-
-void RSProfiler::PrintNodeCacheAll(const ArgList& args)
-{
-    auto& nodeMap = RSMainThread::Instance()->GetContext().GetMutableNodeMap();
-    nodeMap.TraversalNodes([](const std::shared_ptr<RSBaseRenderNode>& node) {
-        if (node == nullptr) {
-            return;
-        }
-        PrintNodeCacheLo(node);
-    });
-}
-
 void RSProfiler::CalcPerfNode(const ArgList& args)
 {
     NodeId nodeId = args.Uint64();
@@ -1676,21 +1530,6 @@ void RSProfiler::CalcPerfNode(const ArgList& args)
     g_effectiveNodeTimeCount = timeCount;
     CalcPerfNodeAllStep();
     AwakeRenderServiceThread();
-}
-
-void RSProfiler::SocketShutdown(const ArgList& args)
-{
-    Network::ForceShutdown();
-}
-
-void RSProfiler::Version(const ArgList& args)
-{
-    Respond("Version: " + std::to_string(RSFILE_VERSION_LATEST));
-}
-
-void RSProfiler::FileVersion(const ArgList& args)
-{
-    Respond("File version: " + std::to_string(RSFILE_VERSION_LATEST));
 }
 
 void RSProfiler::CalcPerfNodeAll(const ArgList& args)
@@ -1769,6 +1608,38 @@ void RSProfiler::TestSwitch(const ArgList& args)
         HiddenSpaceTurnOff();
         Respond("OK: HiddenSpaceTurnOff");
     }
+}
+
+void RSProfiler::BuildTestTree(const ArgList& args)
+{
+    if (!g_context || !g_mainThread) {
+        return;
+    }
+
+    if (!RSProfiler::testTree_.empty()) {
+        SendMessage("Test tree already build");
+        return;
+    }
+
+    const NodeId defaultTopId = 54321000;
+    NodeId topId = args.Count() == 0 ? defaultTopId : args.Node();
+    bool withDisplay = args.Count() > 1;
+
+    auto testTreeBuilder = TestTreeBuilder();
+
+    RSProfiler::testTree_ = testTreeBuilder.Build(*g_context, topId, withDisplay);
+
+    SendMessage("Build test tree");
+}
+
+void RSProfiler::ClearTestTree(const ArgList& args)
+{
+    for (auto iter = RSProfiler::testTree_.rbegin(); iter != RSProfiler::testTree_.rend(); ++iter) {
+        (*iter)->RemoveFromTree();
+        (*iter)->RemoveAllModifiers();
+    }
+    RSProfiler::testTree_.clear();
+    SendMessage("Test tree cleared");
 }
 
 void RSProfiler::RecordStart(const ArgList& args)
@@ -1927,17 +1798,6 @@ void RSProfiler::AnimeGetStartTimesFromFile(std::unordered_map<AnimationId, std:
             list.push_back(item.second);
             animeMap.insert({ Utils::PatchNodeId(item.first), list });
         }
-    }
-}
-
-void RSProfiler::RecordSendBinary(const ArgList& args)
-{
-    bool flag = args.Int8(0);
-    Network::SetBlockBinary(!flag);
-    if (flag) {
-        SendMessage("Result: data will be sent to client during recording"); // DO NOT TOUCH!
-    } else {
-        SendMessage("Result: data will NOT be sent to client during recording"); // DO NOT TOUCH!
     }
 }
 
@@ -2151,22 +2011,6 @@ void RSProfiler::PlaybackPauseAt(const ArgList& args)
     Respond("OK");
 }
 
-void RSProfiler::PlaybackPauseClear(const ArgList& args)
-{
-    TimePauseClear();
-    Respond("OK");
-}
-
-void RSProfiler::PlaybackResume(const ArgList& args)
-{
-    if (!IsPlaying()) {
-        return;
-    }
-
-    TimePauseResume(Utils::Now());
-    ResetAnimationStamp();
-    Respond("OK");
-}
 
 void RSProfiler::ProcessCommands()
 {

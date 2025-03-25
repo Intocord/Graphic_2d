@@ -343,7 +343,6 @@ public:
     void SetVisualEffect(const VisualEffect* visualEffect);
 
     void SetForegroundEffectRadius(const float blurRadius);
-    void SetForegroundEffectDisableSystemAdaptation(bool disableSystemAdaptation);
     void SetBackgroundFilter(const std::shared_ptr<RSFilter>& backgroundFilter);
     void SetFilter(const std::shared_ptr<RSFilter>& filter);
     void SetLinearGradientBlurPara(const std::shared_ptr<RSLinearGradientBlurPara>& para);
@@ -622,6 +621,7 @@ private:
     void SetBackgroundBlurColorMode(int colorMode);
     void SetBackgroundBlurRadiusX(float blurRadiusX);
     void SetBackgroundBlurRadiusY(float blurRadiusY);
+    void SetBgBlurDisableSystemAdaptation(bool disableSystemAdaptation);
 
     void SetForegroundBlurRadius(float radius);
     void SetForegroundBlurSaturation(float saturation);
@@ -630,6 +630,7 @@ private:
     void SetForegroundBlurColorMode(int colorMode);
     void SetForegroundBlurRadiusX(float blurRadiusX);
     void SetForegroundBlurRadiusY(float blurRadiusY);
+    void SetFgBlurDisableSystemAdaptation(bool disableSystemAdaptation);
 
     bool AnimationCallback(AnimationId animationId, AnimationCallbackEvent event);
     bool HasPropertyAnimation(const PropertyId& id);

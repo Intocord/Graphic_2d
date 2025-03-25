@@ -15,7 +15,7 @@
 
 #include "hdi_layer.h"
 #include "hdi_log.h"
-#include "rs_trace.h"
+#include "common/rs_optional_trace.h"
 #include <algorithm>
 #include <cstring>
 #include <securec.h>
@@ -282,10 +282,8 @@ bool HdiLayer::CheckAndUpdateLayerBufferCahce(uint32_t sequence, uint32_t& index
 
 int32_t HdiLayer::SetLayerBuffer()
 {
-    RS_TRACE_NAME_FMT("SetLayerBuffer(layerid=%u)", layerId_);
-    if (layerInfo_->GetBuffer() != nullptr) {
-        currBuffer_ = layerInfo_->GetBuffer();
-    }
+    RS_OPTIONAL_TRACE_NAME_FMT("SetLayerBuffer(layerid=%u)", layerId_);
+    currBuffer_ = layerInfo_->GetBuffer();
     if (currBuffer_ == nullptr) {
         return GRAPHIC_DISPLAY_SUCCESS;
     }
@@ -819,8 +817,8 @@ int32_t HdiLayer::SetPerFrameParameterSdrNit()
         }
     }
 
-    std::vector<int8_t> valueBlob(sizeof(int32_t));
-    *reinterpret_cast<int32_t*>(valueBlob.data()) = layerInfo_->GetSdrNit();
+    std::vector<int8_t> valueBlob(sizeof(float));
+    *reinterpret_cast<float*>(valueBlob.data()) = layerInfo_->GetSdrNit();
     return device_->SetLayerPerFrameParameterSmq(
         screenId_, layerId_, GENERIC_METADATA_KEY_SDR_NIT, valueBlob);
 }
@@ -833,8 +831,8 @@ int32_t HdiLayer::SetPerFrameParameterDisplayNit()
         }
     }
 
-    std::vector<int8_t> valueBlob(sizeof(int32_t));
-    *reinterpret_cast<int32_t*>(valueBlob.data()) = layerInfo_->GetDisplayNit();
+    std::vector<int8_t> valueBlob(sizeof(float));
+    *reinterpret_cast<float*>(valueBlob.data()) = layerInfo_->GetDisplayNit();
     return device_->SetLayerPerFrameParameterSmq(
         screenId_, layerId_, GENERIC_METADATA_KEY_BRIGHTNESS_NIT, valueBlob);
 }
