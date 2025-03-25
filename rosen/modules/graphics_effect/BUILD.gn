@@ -32,23 +32,13 @@ ohos_source_set("graphics_effect_src") {
     "-FPIC",
     "-FS",
     "-D_FORTIFY_SOURCE=2",
-    "-fdata-sections",
-    "-ffunction-sections",
-    "-flto",
-    "-fvisibility=hidden",
   ]
   cflags_cc = [
-    "-std=c++17",
     "-O2",
     "-ftrapv",
     "-FPIC",
     "-FS",
     "-D_FORTIFY_SOURCE=2",
-    "-fdata-sections",
-    "-ffunction-sections",
-    "-flto",
-    "-fvisibility=hidden",
-    "-fvisibility-inlines-hidden",
   ]
 
   public_configs = [ ":export_config" ]
