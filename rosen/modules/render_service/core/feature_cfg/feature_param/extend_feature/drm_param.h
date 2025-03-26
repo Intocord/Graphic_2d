@@ -30,8 +30,7 @@ protected:
     static void SetDrmEnable(bool isEnable);
 
 private:
-    inline static bool isDrmEnable_ = false;
-
+    inline static bool isDrmEnable_ = true;
     friend class DRMParamParse;
 };
 } // namespace OHOS::Rosen
