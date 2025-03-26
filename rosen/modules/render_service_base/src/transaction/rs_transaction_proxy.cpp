@@ -23,6 +23,11 @@
 #include "platform/common/rs_system_properties.h"
 #include "rs_trace.h"
 
+#ifdef RS_ENABLE_VK
+#include "platform/ohos/rs_modifiers_draw.h"
+#include "pipeline/rs_modifiers_draw_thread.h"
+#endif
+
 namespace OHOS {
 namespace Rosen {
 std::once_flag RSTransactionProxy::flag_;
@@ -145,8 +150,14 @@ void RSTransactionProxy::FlushImplicitTransaction(uint64_t timestamp, const std:
         return;
     }
     timestamp_ = std::max(timestamp, timestamp_);
+#ifdef RS_ENABLE_VK
+    pid_t tid = gettid();
+#endif
     if (renderThreadClient_ != nullptr && !implicitCommonTransactionData_->IsEmpty()) {
         implicitCommonTransactionData_->timestamp_ = timestamp_;
+#ifdef RS_ENABLE_VK
+        implicitCommonTransactionData_->tid_ = tid;
+#endif
         implicitCommonTransactionData_->abilityName_ = abilityName;
         renderThreadClient_->CommitTransaction(implicitCommonTransactionData_);
         implicitCommonTransactionData_ = std::make_unique<RSTransactionData>();
@@ -158,8 +169,24 @@ void RSTransactionProxy::FlushImplicitTransaction(uint64_t timestamp, const std:
 
     if (renderServiceClient_ != nullptr && !implicitRemoteTransactionData_->IsEmpty()) {
         implicitRemoteTransactionData_->timestamp_ = timestamp_;
-        renderServiceClient_->CommitTransaction(implicitRemoteTransactionData_);
-        transactionDataIndex_ = implicitRemoteTransactionData_->GetIndex();
+#ifdef RS_ENABLE_VK
+        implicitCommonTransactionData_->tid_ = tid;
+        if (RSSystemProperties::GetHybridRenderEnabled()) {
+            auto task = [this, transactionData = std::move(implicitRemoteTransactionData_)]() mutable {
+                renderServiceClient_->CommitTransaction(RSModifiersDraw::ConvertTransaction(transactionData));
+                transactionDataIndex_ = transactionData->GetIndex();
+            };
+            RSModifiersDrawThread::Instance().ScheduleTask(task);
+            if (RSSystemProperties::GetHybridRenderCanvasDrawingNodeEnabled()) {
+                RSModifiersDrawThread::Instance().ScheduleTask([] { RSModifiersDraw::CreateNextFrameSurface(); });
+            }
+        } else {
+#endif
+            renderServiceClient_->CommitTransaction(implicitRemoteTransactionData_);
+            transactionDataIndex_ = implicitRemoteTransactionData_->GetIndex();
+#ifdef RS_ENABLE_VK
+        }
+#endif
         implicitRemoteTransactionData_ = std::make_unique<RSTransactionData>();
     } else {
         RS_LOGE_LIMIT(__func__, __line__, "FlushImplicitTransaction return, [renderServiceClient_:%{public}d," \

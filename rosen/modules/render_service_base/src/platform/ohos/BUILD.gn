@@ -133,6 +133,19 @@ ohos_source_set("rosen_ohos_sources") {
     "$graphic_2d_root/rosen/modules/composer/vsync:libvsync",
   ]
 
+  if (graphic_2d_feature_enable_vulkan) {
+    sources += [
+      "backend/rs_vulkan_context_client.cpp",
+      "rs_modifiers_draw.cpp",
+      "rs_modifiers_draw_thread.cpp",
+    ]
+  }
+
+  if (defined(graphic_2d_modifiers_draw_configs.vendor_root)) {
+    sources += graphic_2d_modifiers_draw_configs.librender_service_ext_modifiers_draw_sources
+    sources -= graphic_2d_modifiers_draw_configs.librender_service_ext_modifiers_draw_sources_del
+  }
+
   if (rs_enable_gpu) {
     include_dirs += [ "$graphic_2d_root/interfaces/inner_api/common" ]
 

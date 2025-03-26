@@ -38,6 +38,9 @@
 #include "ui/rs_surface_node.h"
 #include "ui/rs_ui_context.h"
 #include "ui/rs_ui_context_manager.h"
+#ifdef RS_ENABLE_VK
+#include "platform/ohos/rs_modifiers_draw_thread.h"
+#endif
 
 #ifdef _WIN32
 #include <windows.h>
@@ -102,6 +105,11 @@ void RSUIDirector::Init(bool shouldCreateRenderThread, bool isMultiInstance)
     } else {
         // force fallback animaiions send to RS if no render thread
         RSNodeMap::Instance().GetAnimationFallbackNode()->isRenderServiceNode_ = true; // ToDo
+#ifdef RS_ENABLE_VK
+        if (RSSystemProperties.GetHybridRenderEnabled() && !cacheDir_.empty()) {
+            RSModifiersDrawThread::Instance().SetCacheDir(cacheDir_);
+        }
+#endif
     }
     if (!cacheDir_.empty()) {
         RSRenderThread::Instance().SetCacheDir(cacheDir_);
