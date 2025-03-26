@@ -166,6 +166,9 @@ HWTEST_F(HgmTouchManagerTest, Up2IdleState001, Function | SmallTest | Level1)
             touchManager.OnEvent(TouchEvent::UP_TIMEOUT_EVENT);
             usleep(rsTimeoutUs);
             ASSERT_EQ(touchManager.GetState(), TouchState::IDLE_STATE);
+            touchManager.OnEvent(TouchEvent::RS_IDLE_TIMEOUT_EVENT);
+            usleep(rsTimeoutUs);
+            ASSERT_EQ(touchManager.GetState(), TouchState::IDLE_STATE);
         }
         STEP("State2String") {
             touchManager.State2String(undefinedState);

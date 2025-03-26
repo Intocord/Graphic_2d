@@ -33,6 +33,7 @@ namespace {
     const std::string STRATEGY = "5";
     const std::string PKG_NAME = "com.pkg.other";
     const std::string PAGE_NAME = "other";
+    const std::string PAGE_NAME1 = "other1";
 }
 
 class HgmAppPageUrlStrategyTest : public testing::Test {
@@ -127,6 +128,7 @@ HWTEST_F(HgmAppPageUrlStrategyTest, NotifyScreenSettingChange001, Function | Sma
  */
 HWTEST_F(HgmAppPageUrlStrategyTest, NotifyScreenSettingChange002, Function | SmallTest | Level1)
 {
+    pid_t pid = 1;
     PolicyConfigData::ScreenSetting screenSetting;
 
     appPageUrlStrategy_->SetPageUrlConfig(screenSetting_.pageUrlConfig);
@@ -138,6 +140,16 @@ HWTEST_F(HgmAppPageUrlStrategyTest, NotifyScreenSettingChange002, Function | Sma
     ASSERT_EQ(GetPageUrlVoteInfo(DEF_PID), HGM_ERROR);
     appPageUrlStrategy_->NotifyPageName(DEF_PID, PKG_NAME, PAGE_NAME, false);
     ASSERT_EQ(GetPageUrlVoteInfo(DEF_PID), HGM_ERROR);
+    appPageUrlStrategy_->CleanPageUrlVote(pid);
+    HgmAppPageUrlStrategy::VoterInfo voterInfo = {false, PKG_NAME, PAGE_NAME};
+    appPageUrlStrategy_->pageUrlVoterInfo_.try_emplace(0, voterInfo);
+    std::unordered_map<std::string, std::string> pageUrlConfig;
+    pageUrlConfig.try_emplace(PAGE_NAME1, PAGE_NAME1);
+    appPageUrlStrategy_->pageUrlConfig_.try_emplace(PKG_NAME, pageUrlConfig);
+    ASSERT_LE(appPageUrlStrategy_->pageUrlConfig_[PKG_NAME].count(PAGE_NAME), 0);
+    appPageUrlStrategy_->NotifyScreenSettingChange();
+    appPageUrlStrategy_->NotifyPageName(DEF_PID, PKG_NAME, PAGE_NAME, false);
+    ASSERT_LE(appPageUrlStrategy_->pageUrlConfig_[PKG_NAME].count(PAGE_NAME), 0);
 }
 } // namespace Rosen
 } // namespace OHOS

@@ -37,6 +37,7 @@ ohos_unittest("hyper_graphic_manager_test") {
   }
 
   sources = [
+    "hgm_xml_parser_test.cpp",
     "hgm_app_page_url_strategy_test.cpp",
     "hgm_energy_consumption_policy_test.cpp",
     "hgm_frame_rate_manager_test.cpp",
@@ -49,7 +50,6 @@ ohos_unittest("hyper_graphic_manager_test") {
     "hgm_task_handle_thread_test.cpp",
     "hgm_touch_manager_test.cpp",
     "hgm_vsync_generator_controller_test.cpp",
-    "hgm_xml_parser_test.cpp",
     "hyper_graphic_manager_test.cpp",
     "rs_frame_rate_vote_test.cpp",
     "rs_video_frame_rate_vote_test.cpp",
@@ -80,6 +80,7 @@ ohos_unittest("hyper_graphic_manager_test") {
     "hitrace:hitrace_meter",
     "init:libbeget_proxy",
     "init:libbegetutil",
+    "libxml2:libxml2",
   ]
 
   part_name = "graphic_2d"

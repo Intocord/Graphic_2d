@@ -65,6 +65,7 @@ HWTEST_F(HgmVSyncGeneratorControllerTest, ChangeGeneratorRate, TestSize.Level1)
     uint32_t controllerRate3 = 90;
     controller->ChangeGeneratorRate(controllerRate3, appChangeData);
     uint32_t controllerRate4 = 120;
+    controller->currentRate_ = controllerRate4;
     controller->ChangeGeneratorRate(controllerRate4, appChangeData);
 }
 
@@ -94,7 +95,7 @@ HWTEST_F(HgmVSyncGeneratorControllerTest, GetCurrentOffset, TestSize.Level1)
     EXPECT_EQ(controller->CalcVSyncQuickTriggerTime(0, 0), 0);
     EXPECT_EQ(controller->CalcVSyncQuickTriggerTime(0, 1), 0);
     controller->vsyncGenerator_ = nullptr;
-    EXPECT_EQ(controller->CalcVSyncQuickTriggerTime(0, 0), 0);
+    EXPECT_EQ(controller->CalcVSyncQuickTriggerTime(0, 1), 0);
 }
 
 /*
