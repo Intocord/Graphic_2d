@@ -141,7 +141,7 @@ std::shared_ptr<RSPath> RSShadowModifier::GetShadowPath() const
 }
 void RSShadowModifier::SetShadowMask(bool shadowMask)
 {
-    Setter(RSPropertyType::SHADOW_MASK, shadowMask);
+    Setter<RSProperty>(RSPropertyType::SHADOW_MASK, shadowMask);
 }
 bool RSShadowModifier::GetShadowMask() const
 {
@@ -149,7 +149,7 @@ bool RSShadowModifier::GetShadowMask() const
 }
 void RSShadowModifier::SetShadowColorStrategy(int shadowColorStrategy)
 {
-    Setter(RSPropertyType::SHADOW_COLOR_STRATEGY, shadowColorStrategy);
+    Setter<RSProperty>(RSPropertyType::SHADOW_COLOR_STRATEGY, shadowColorStrategy);
 }
 int RSShadowModifier::GetShadowColorStrategy() const
 {
@@ -157,7 +157,7 @@ int RSShadowModifier::GetShadowColorStrategy() const
 }
 void RSShadowModifier::SetShadowIsFilled(bool shadowIsFilled)
 {
-    Setter(RSPropertyType::SHADOW_IS_FILLED, shadowIsFilled);
+    Setter<RSProperty>(RSPropertyType::SHADOW_IS_FILLED, shadowIsFilled);
 }
 bool RSShadowModifier::GetShadowIsFilled() const
 {

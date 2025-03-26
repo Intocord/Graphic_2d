@@ -25,6 +25,7 @@
 #include "common/rs_rect.h"
 #include "modifier/rs_animatable_arithmetic.h"
 #include "modifier/rs_modifier_type.h"
+#include "platform/common/rs_log.h"
 #include "property/rs_properties_def.h"
 #include "transaction/rs_marshalling_helper.h"
 
@@ -34,13 +35,13 @@ class RSRenderNode;
 enum class ForegroundColorStrategyType;
 enum class Gravity;
 
-enum PropertyUpdateType : int8_t {
-    UPDATE_TYPE_OVERWRITE,       // overwrite by given value
+enum PropertyUpdateType : uint8_t {
+    UPDATE_TYPE_OVERWRITE = 0,   // overwrite by given value
     UPDATE_TYPE_INCREMENTAL,     // incremental update by given value
     UPDATE_TYPE_FORCE_OVERWRITE, // overwrite and cancel all previous animations
 };
 
-enum class RSRenderPropertyType : int16_t {
+enum class RSRenderPropertyType : uint8_t {
     INVALID = 0,
     BOOL,
     INT,
@@ -73,7 +74,7 @@ enum class RSRenderPropertyType : int16_t {
     RENDER_PARTICLE_VECTOR
 };
 
-enum class RSPropertyUnit : int16_t {
+enum class RSPropertyUnit : uint8_t {
     UNKNOWN = 0,
     PIXEL_POSITION,
     PIXEL_SIZE,
@@ -113,14 +114,10 @@ public:
         UpdatePropertyUnit(type);
     }
 
-    virtual void Dump(std::string& out) const {}
+    virtual void Dump(std::string& out) const = 0;
+    virtual size_t GetSize() const = 0;
 
-    virtual size_t GetSize() const
-    {
-        return sizeof(*this);
-    }
-
-    static bool Marshalling(Parcel& parcel, const std::shared_ptr<RSRenderPropertyBase>& val);
+    virtual bool RSB_EXPORT Marshalling(Parcel& parcel) = 0;
     [[nodiscard]] static bool Unmarshalling(Parcel& parcel, std::shared_ptr<RSRenderPropertyBase>& val);
 
 protected:
@@ -135,12 +132,7 @@ protected:
 
     virtual void SetValue(const std::shared_ptr<RSRenderPropertyBase>& value) {}
 
-    virtual void SetPropertyType(const RSRenderPropertyType type) {}
-
-    virtual RSRenderPropertyType GetPropertyType() const
-    {
-        return RSRenderPropertyType::INVALID;
-    }
+    virtual RSRenderPropertyType GetPropertyType() const = 0;
 
     virtual void SetPropertyUnit(RSPropertyUnit unit) {}
 
@@ -172,6 +164,18 @@ protected:
     PropertyId id_;
     std::weak_ptr<RSRenderNode> node_;
     RSModifierType modifierType_ { RSModifierType::INVALID };
+
+    using UnmarshallingFunc = std::function<bool (Parcel&, std::shared_ptr<RSRenderPropertyBase>&)>;
+    static std::unordered_map<uint16_t, UnmarshallingFunc> UnmarshallingFuncs_;
+
+    class RSPropertyUnmarshallingFuncRegister {
+    public:
+        RSPropertyUnmarshallingFuncRegister(bool isAnimatable, RSRenderPropertyType type, UnmarshallingFunc func)
+        {
+            uint16_t key = static_cast<uint16_t>(isAnimatable) << 8 | static_cast<uint16_t>(type);
+            UnmarshallingFuncs_[key] = func;
+        }
+    };
 
 private:
     virtual std::shared_ptr<RSRenderPropertyBase> Add(const std::shared_ptr<const RSRenderPropertyBase>& value)
@@ -235,7 +239,7 @@ public:
     {}
     ~RSRenderProperty() override = default;
 
-    void Set(const T& value)
+    virtual void Set(const T& value, PropertyUpdateType type = UPDATE_TYPE_OVERWRITE)
     {
         if (value == stagingValue_) {
             return;
@@ -257,7 +261,7 @@ public:
         return stagingValue_;
     }
 
-    virtual size_t GetSize() const override
+    size_t GetSize() const override
     {
         return sizeof(*this);
     }
@@ -280,12 +284,39 @@ protected:
     static const RSRenderPropertyType type_;
 
     std::function<void(const std::shared_ptr<RSRenderPropertyBase>&)> updateUIPropertyFunc_;
+    bool RSB_EXPORT Marshalling(Parcel& parcel) override
+    {
+        if (!RSMarshallingHelper::Marshalling(parcel, false)) {
+            ROSEN_LOGE("%s Write isAnimatable failed", __PRETTY_FUNCTION__);
+            return false;
+        }
+        if (!RSMarshallingHelper::Marshalling(parcel, type_)) {
+            ROSEN_LOGE("%s Write PropertyType failed", __PRETTY_FUNCTION__);
+            return false;
+        }
+        if (!RSMarshallingHelper::Marshalling(parcel, GetId())) {
+            ROSEN_LOGE("%s Write id failed", __PRETTY_FUNCTION__);
+            return false;
+        }
+        if (!RSMarshallingHelper::Marshalling(parcel, stagingValue_)) {
+            ROSEN_LOGE("%s Write value failed", __PRETTY_FUNCTION__);
+            return false;
+        }
+        return true;
+    }
+    static bool onUnmarshalling(Parcel& parcel, std::shared_ptr<RSRenderPropertyBase>& val);
+    inline static RSPropertyUnmarshallingFuncRegister unmarshallingFuncRegister_ { false, type_, onUnmarshalling };
 
     friend class RSMarshallingHelper;
 };
 
 template<typename T>
 class RSB_EXPORT_TMP RSRenderAnimatableProperty : public RSRenderProperty<T> {
+    static_assert(std::is_floating_point_v<T> || std::is_same_v<Color, T> || std::is_same_v<Matrix3f, T> ||
+                  std::is_same_v<Vector2f, T> || std::is_same_v<Vector3f, T> || std::is_same_v<Vector4f, T> ||
+                  std::is_same_v<Quaternion, T> || std::is_same_v<Vector4<Color>, T> ||
+                  std::is_base_of_v<RSAnimatableArithmetic<T>, T> || std::is_same_v<RRect, T>);
+
 public:
     RSRenderAnimatableProperty() : RSRenderProperty<T>() {}
     RSRenderAnimatableProperty(const T& value) : RSRenderProperty<T>(value, 0) {}
@@ -293,22 +324,29 @@ public:
     RSRenderAnimatableProperty(const T& value, const PropertyId& id, const RSRenderPropertyType type)
         : RSRenderProperty<T>(value, id)
     {}
-    RSRenderAnimatableProperty(
-        const T& value, const PropertyId& id, const RSRenderPropertyType type, const RSPropertyUnit unit)
+    RSRenderAnimatableProperty(const T& value, const PropertyId& id, const RSPropertyUnit unit)
         : RSRenderProperty<T>(value, id), unit_(unit)
     {}
     virtual ~RSRenderAnimatableProperty() = default;
 
-    void SetIncremental(const T& value)
+    void Set(const T& value, PropertyUpdateType type = UPDATE_TYPE_OVERWRITE) override
     {
-        RSRenderProperty<T>::Set(RSRenderProperty<T>::Get() + value);
+        if (type == UPDATE_TYPE_OVERWRITE && value == RSRenderProperty<T>::stagingValue_) {
+            return;
+        }
+        RSRenderProperty<T>::stagingValue_ =
+            type == UPDATE_TYPE_OVERWRITE ? value : static_cast<T>(RSRenderProperty<T>::Get() + value);
+        RSRenderProperty<T>::OnChange();
+        if (RSRenderProperty<T>::updateUIPropertyFunc_) {
+            RSRenderProperty<T>::updateUIPropertyFunc_(RSRenderProperty<T>::shared_from_this());
+        }
     }
 
 protected:
     const std::shared_ptr<RSRenderPropertyBase> Clone() const override
     {
         return std::make_shared<RSRenderAnimatableProperty<T>>(
-            RSRenderProperty<T>::stagingValue_, RSRenderProperty<T>::id_, RSRenderProperty<T>::type_, unit_);
+            RSRenderProperty<T>::stagingValue_, RSRenderProperty<T>::id_, unit_);
     }
 
     void SetValue(const std::shared_ptr<RSRenderPropertyBase>& value) override
@@ -359,6 +397,33 @@ protected:
         return std::make_shared<RSSpringValueEstimator<T>>();
     }
 
+    bool RSB_EXPORT Marshalling(Parcel& parcel) override
+    {
+        if (!RSMarshallingHelper::Marshalling(parcel, true)) {
+            ROSEN_LOGE("%s Write isAnimatable failed", __PRETTY_FUNCTION__);
+            return false;
+        }
+        if (!RSMarshallingHelper::Marshalling(parcel, this->type_)) {
+            ROSEN_LOGE("%s Write PropertyType failed", __PRETTY_FUNCTION__);
+            return false;
+        }
+        if (!RSMarshallingHelper::Marshalling(parcel, this->GetId())) {
+            ROSEN_LOGE("%s Write id failed", __PRETTY_FUNCTION__);
+            return false;
+        }
+        if (!RSMarshallingHelper::Marshalling(parcel, this->stagingValue_)) {
+            ROSEN_LOGE("%s Write value failed", __PRETTY_FUNCTION__);
+            return false;
+        }
+
+        if (!RSMarshallingHelper::Marshalling(parcel, GetPropertyUnit())) {
+            ROSEN_LOGE("%s Write unit failed", __PRETTY_FUNCTION__);
+            return false;
+        }
+        return true;
+    }
+    static bool onUnmarshalling(Parcel& parcel, std::shared_ptr<RSRenderPropertyBase>& val);
+
 private:
     RSPropertyUnit unit_ = RSPropertyUnit::UNKNOWN;
 
@@ -395,6 +460,8 @@ private:
         return true;
     }
 
+    inline static RSRenderPropertyBase::RSPropertyUnmarshallingFuncRegister unmarshallingFuncRegister_ { false,
+        RSRenderProperty<T>::type_, RSRenderAnimatableProperty<T>::onUnmarshalling };
     friend class RSMarshallingHelper;
     friend class RSRenderPathAnimation;
     friend class RSRenderPropertyBase;
@@ -546,7 +613,6 @@ template<>
 RSB_EXPORT const RSRenderPropertyType RSRenderProperty<RSFlyOutPara>::type_;
 template<>
 RSB_EXPORT const RSRenderPropertyType RSRenderProperty<RSRenderParticleVector>::type_;
-
 
 #if defined(_WIN32)
 extern template class RSRenderProperty<bool>;

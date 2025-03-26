@@ -97,7 +97,7 @@ public:
     static void RemoveAllModifiers(RSContext& context, NodeId nodeId);
 
     template<typename T>
-    static void UpdateAnimatableProperty(RSContext& context, NodeId nodeId, T value, PropertyId id, PropertyUpdateType type)
+    static void UpdateProperty(RSContext& context, NodeId nodeId, T value, PropertyId id, PropertyUpdateType type)
     {
         auto& nodeMap = context.GetNodeMap();
         auto node = nodeMap.GetRenderNode<RSRenderNode>(nodeId);
@@ -116,32 +116,10 @@ public:
         }
         if (auto property = node->GetProperty(id)) {
             // update RSModifierNG
-            if (type == UPDATE_TYPE_INCREMENTAL) {
-                std::static_pointer_cast<RSRenderAnimatableProperty<T>>(property)->SetIncremental(value);
-            } else {
-                std::static_pointer_cast<RSRenderProperty<T>>(property)->Set(value);;
-            }
+            std::static_pointer_cast<RSRenderProperty<T>>(property)->Set(value, type);
         }
     }
-    template<typename T>
-    static void UpdateProperty(RSContext& context, NodeId nodeId, T value, PropertyId id, PropertyUpdateType type)
-    {
-        auto& nodeMap = context.GetNodeMap();
-        auto node = nodeMap.GetRenderNode<RSRenderNode>(nodeId);
-        if (!node) {
-            return;
-        }
-        if (auto modifier = node->GetModifier(id)) {
-            // update RSModifier
-            std::shared_ptr<RSRenderPropertyBase> prop = std::make_shared<RSRenderProperty<T>>(value, id);
-            modifier->Update(prop, false);
-            return;
-        }
-        if (auto property = node->GetProperty(id)) {
-            // update RSModifierNG
-            std::static_pointer_cast<RSRenderProperty<T>>(property)->Set(value);;
-        }
-    }
+
     static void UpdateModifierDrawCmdList(
         RSContext& context, NodeId nodeId, Drawing::DrawCmdListPtr value, PropertyId id, bool isDelta)
     {
@@ -208,22 +186,22 @@ ADD_COMMAND(RSUpdatePropertyBool,
         RSNodeCommandHelper::UpdateProperty<bool>, NodeId, bool, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyFloat,
     ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_FLOAT,
-        RSNodeCommandHelper::UpdateAnimatableProperty<float>, NodeId, float, PropertyId, PropertyUpdateType))
+        RSNodeCommandHelper::UpdateProperty<float>, NodeId, float, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyInt,
     ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_INT,
-        RSNodeCommandHelper::UpdateAnimatableProperty<int>, NodeId, int, PropertyId, PropertyUpdateType))
+        RSNodeCommandHelper::UpdateProperty<int>, NodeId, int, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyColor,
     ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_COLOR,
-        RSNodeCommandHelper::UpdateAnimatableProperty<Color>, NodeId, Color, PropertyId, PropertyUpdateType))
+        RSNodeCommandHelper::UpdateProperty<Color>, NodeId, Color, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyGravity,
     ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_GRAVITY,
         RSNodeCommandHelper::UpdateProperty<Gravity>, NodeId, Gravity, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyMatrix3f,
     ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_MATRIX3F,
-        RSNodeCommandHelper::UpdateAnimatableProperty<Matrix3f>, NodeId, Matrix3f, PropertyId, PropertyUpdateType))
+        RSNodeCommandHelper::UpdateProperty<Matrix3f>, NodeId, Matrix3f, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyQuaternion,
     ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_QUATERNION,
-        RSNodeCommandHelper::UpdateAnimatableProperty<Quaternion>, NodeId, Quaternion, PropertyId, PropertyUpdateType))
+        RSNodeCommandHelper::UpdateProperty<Quaternion>, NodeId, Quaternion, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyImage,
     ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_IMAGE_PTR,
         RSNodeCommandHelper::UpdateProperty<std::shared_ptr<RSImage>>,
@@ -269,23 +247,23 @@ ADD_COMMAND(RSUpdatePropertyShader,
         NodeId, std::shared_ptr<RSShader>, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyVector2f,
     ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_VECTOR2F,
-        RSNodeCommandHelper::UpdateAnimatableProperty<Vector2f>, NodeId, Vector2f, PropertyId, PropertyUpdateType))
+        RSNodeCommandHelper::UpdateProperty<Vector2f>, NodeId, Vector2f, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyVector3f,
-    ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_VECTOR3F, RSNodeCommandHelper::UpdateAnimatableProperty<Vector3f>,
+    ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_VECTOR3F, RSNodeCommandHelper::UpdateProperty<Vector3f>,
         NodeId, Vector3f, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyBorderStyle,
     ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_VECTOR4_BORDER_STYLE,
-        RSNodeCommandHelper::UpdateAnimatableProperty<Vector4<uint32_t>>,
+        RSNodeCommandHelper::UpdateProperty<Vector4<uint32_t>>,
         NodeId, Vector4<uint32_t>, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyVector4Color,
     ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_VECTOR4_COLOR,
-        RSNodeCommandHelper::UpdateAnimatableProperty<Vector4<Color>>, NodeId, Vector4<Color>, PropertyId, PropertyUpdateType))
+        RSNodeCommandHelper::UpdateProperty<Vector4<Color>>, NodeId, Vector4<Color>, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyVector4f,
     ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_VECTOR4F,
-        RSNodeCommandHelper::UpdateAnimatableProperty<Vector4f>, NodeId, Vector4f, PropertyId, PropertyUpdateType))
+        RSNodeCommandHelper::UpdateProperty<Vector4f>, NodeId, Vector4f, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyRRect,
     ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_RRECT,
-        RSNodeCommandHelper::UpdateAnimatableProperty<RRect>, NodeId, RRect, PropertyId, PropertyUpdateType))
+        RSNodeCommandHelper::UpdateProperty<RRect>, NodeId, RRect, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyDrawCmdList,
     ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_DRAW_CMD_LIST,
         RSNodeCommandHelper::UpdateModifierDrawCmdList,

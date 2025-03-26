@@ -159,18 +159,9 @@ Vector4f RSBackgroundImageModifier::GetBgImageDstRect() const
 
 // ===========================================================================
 // RSBackgroundFilterModifier
-void RSBackgroundFilterModifier::SetBackgroundFilter(const std::shared_ptr<RSFilter>& backgroundFilter)
-{
-    // Setter<RSProperty, std::shared_ptr<RSFilter>>(RSPropertyType::BACKGROUND_FILTER, backgroundFilter);
-}
-std::shared_ptr<RSFilter> RSBackgroundFilterModifier::GetBackgroundFilter() const
-{
-    // return Getter(RSPropertyType::BACKGROUND_FILTER, nullptr);
-    return {};
-}
 void RSBackgroundFilterModifier::SetSystemBarEffect(bool systemBarEffect)
 {
-    Setter(RSPropertyType::SYSTEMBAREFFECT, systemBarEffect);
+    Setter<RSProperty>(RSPropertyType::SYSTEMBAREFFECT, systemBarEffect);
 }
 bool RSBackgroundFilterModifier::GetSystemBarEffect() const
 {
@@ -186,12 +177,11 @@ float RSBackgroundFilterModifier::GetWaterRippleProgress() const
 }
 void RSBackgroundFilterModifier::SetWaterRippleParams(const std::optional<RSWaterRipplePara>& para)
 {
-    // Setter<RSProperty, std::optional<RSWaterRipplePara>>(RSPropertyType::WATER_RIPPLE_PARAMS, para);
+    SetterOptional(RSPropertyType::WATER_RIPPLE_PARAMS, para);
 }
 std::optional<RSWaterRipplePara> RSBackgroundFilterModifier::GetWaterRippleParams() const
 {
-    // return Getter(RSPropertyType::WATER_RIPPLE_PARAMS, std::nullopt);
-    return {};
+    return GetterOptional<RSWaterRipplePara>(RSPropertyType::WATER_RIPPLE_PARAMS);
 }
 void RSBackgroundFilterModifier::SetMagnifierParams(const std::shared_ptr<RSMagnifierParams>& params)
 {
@@ -235,7 +225,7 @@ Color RSBackgroundFilterModifier::GetBackgroundBlurMaskColor() const
 }
 void RSBackgroundFilterModifier::SetBackgroundBlurColorMode(int backgroundColorMode)
 {
-    Setter(RSPropertyType::BACKGROUND_BLUR_COLOR_MODE, backgroundColorMode);
+    Setter<RSProperty>(RSPropertyType::BACKGROUND_BLUR_COLOR_MODE, backgroundColorMode);
 }
 int RSBackgroundFilterModifier::GetBackgroundBlurColorMode() const
 {
@@ -297,7 +287,7 @@ Color RSBehindWindowFilterModifier::GetBehindWindowFilterMaskColor() const
 // RSUseEffectModifier
 void RSUseEffectModifier::SetUseEffect(bool useEffect)
 {
-    Setter(RSPropertyType::USE_EFFECT, useEffect);
+    Setter<RSProperty>(RSPropertyType::USE_EFFECT, useEffect);
 }
 bool RSUseEffectModifier::GetUseEffect() const
 {
@@ -305,7 +295,7 @@ bool RSUseEffectModifier::GetUseEffect() const
 }
 void RSUseEffectModifier::SetUseEffectType(UseEffectType useEffectType)
 {
-    Setter(RSPropertyType::USE_EFFECT_TYPE, static_cast<int>(useEffectType));
+    Setter<RSProperty>(RSPropertyType::USE_EFFECT_TYPE, static_cast<int>(useEffectType));
 }
 UseEffectType RSUseEffectModifier::GetUseEffectType() const
 {
@@ -316,21 +306,19 @@ UseEffectType RSUseEffectModifier::GetUseEffectType() const
 // RSDynamicLightUpModifier
 void RSDynamicLightUpModifier::SetDynamicLightUpRate(const std::optional<float>& rate)
 {
-    // Setter<RSProperty, std::optional<float>>(RSPropertyType::DYNAMIC_LIGHT_UP_RATE, rate);
+    SetterOptional(RSPropertyType::DYNAMIC_LIGHT_UP_RATE, rate);
 }
 std::optional<float> RSDynamicLightUpModifier::GetDynamicLightUpRate() const
 {
-    // return Getter(RSPropertyType::DYNAMIC_LIGHT_UP_RATE, std::optional<float>(std::nullopt));
-    return {};
+    return GetterOptional<float>(RSPropertyType::DYNAMIC_LIGHT_UP_RATE);
 }
 void RSDynamicLightUpModifier::SetDynamicLightUpDegree(const std::optional<float>& lightUpDegree)
 {
-    // Setter<RSProperty, std::optional<float>>(RSPropertyType::DYNAMIC_LIGHT_UP_DEGREE, lightUpDegree);
+    SetterOptional(RSPropertyType::DYNAMIC_LIGHT_UP_DEGREE, lightUpDegree);
 }
 std::optional<float> RSDynamicLightUpModifier::GetDynamicLightUpDegree() const
 {
-    // return Getter(RSPropertyType::DYNAMIC_LIGHT_UP_DEGREE, std::optional<float>(std::nullopt));
-    return {};
+    return GetterOptional<float>(RSPropertyType::DYNAMIC_LIGHT_UP_DEGREE);
 }
 
 // ===========================================================================

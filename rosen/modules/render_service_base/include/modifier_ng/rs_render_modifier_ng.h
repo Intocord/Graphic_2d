@@ -156,7 +156,7 @@ protected:
 
 private:
     static std::array<Constructor, static_cast<uint8_t>(ModifierNG::RSModifierType::MAX)>
-        ConstructorLUT_; // <ModifierNG::RSModifierType::MAX> ConstructorLUT_;
+        ConstructorLUT_;
     template<typename T>
     static T Add(const T& a, const T& b)
     {

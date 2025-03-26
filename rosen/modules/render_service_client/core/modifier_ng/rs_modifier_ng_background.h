@@ -132,8 +132,6 @@ public:
     void SetBehindWindowFilterBrightness(float behindWindowFilterBrightness);
     void SetBehindWindowFilterMaskColor(Color behindWindowFilterMaskColor);
 
-    std::shared_ptr<RSFilter> GetBackgroundFilter() const;
-
     bool GetSystemBarEffect() const;
     float GetWaterRippleProgress() const;
     std::optional<RSWaterRipplePara> GetWaterRippleParams() const;

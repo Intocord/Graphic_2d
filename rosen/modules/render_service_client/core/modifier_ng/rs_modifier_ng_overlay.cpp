@@ -54,9 +54,9 @@ float RSPointLightModifier::GetIlluminatedBorderWidth() const
     return Getter<float>(RSPropertyType::ILLUMINATED_BORDER_WIDTH, {});
 }
 
-void RSPointLightModifier::SetIlluminatedType(const int illuminatedType)
+void RSPointLightModifier::SetIlluminatedType(int illuminatedType)
 {
-    Setter(RSPropertyType::ILLUMINATED_TYPE, illuminatedType);
+    Setter<RSProperty>(RSPropertyType::ILLUMINATED_TYPE, illuminatedType);
 }
 int RSPointLightModifier::GetIlluminatedType() const
 {
@@ -150,9 +150,9 @@ Vector4f RSPixelStretchModifier::GetPixelStretchSize() const
     return Getter<Vector4f>(RSPropertyType::PIXEL_STRETCH_SIZE, {});
 }
 
-void RSPixelStretchModifier::SetPixelStretchTileMode(const int stretchTileMode)
+void RSPixelStretchModifier::SetPixelStretchTileMode(int stretchTileMode)
 {
-    Setter<RSProperty, int>(RSPropertyType::PIXEL_STRETCH_TILE_MODE, stretchTileMode);
+    Setter<RSProperty>(RSPropertyType::PIXEL_STRETCH_TILE_MODE, stretchTileMode);
 }
 int RSPixelStretchModifier::GetPixelStretchTileMode() const
 {

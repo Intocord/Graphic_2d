@@ -339,5 +339,70 @@ bool RSProperty<Vector4f>::IsValid(const Vector4f& value)
     return !value.IsInfinite();
 }
 
+template<>
+const RSRenderPropertyType RSProperty<bool>::type_ = RSRenderPropertyType::BOOL;
+template<>
+const RSRenderPropertyType RSProperty<int>::type_ = RSRenderPropertyType::INT;
+template<>
+const RSRenderPropertyType RSProperty<float>::type_ = RSRenderPropertyType::FLOAT;
+template<>
+const RSRenderPropertyType RSProperty<Vector4<uint32_t>>::type_ = RSRenderPropertyType::VECTOR4_UINT32;
+template<>
+const RSRenderPropertyType RSProperty<Color>::type_ = RSRenderPropertyType::COLOR;
+template<>
+const RSRenderPropertyType RSProperty<Matrix3f>::type_ = RSRenderPropertyType::MATRIX3F;
+template<>
+const RSRenderPropertyType RSProperty<Quaternion>::type_ = RSRenderPropertyType::QUATERNION;
+template<>
+const RSRenderPropertyType RSProperty<Vector2f>::type_ = RSRenderPropertyType::VECTOR2F;
+template<>
+const RSRenderPropertyType RSProperty<Vector3f>::type_ = RSRenderPropertyType::VECTOR3F;
+template<>
+const RSRenderPropertyType RSProperty<Vector4f>::type_ = RSRenderPropertyType::VECTOR4F;
+template<>
+const RSRenderPropertyType RSProperty<Vector4<Color>>::type_ = RSRenderPropertyType::VECTOR4_COLOR;
+template<>
+const RSRenderPropertyType RSProperty<SkMatrix>::type_ = RSRenderPropertyType::SK_MATRIX;
+template<>
+const RSRenderPropertyType RSProperty<RRect>::type_ = RSRenderPropertyType::RRECT;
+template<>
+const RSRenderPropertyType RSProperty<Drawing::DrawCmdListPtr>::type_ = RSRenderPropertyType::DRAW_CMD_LIST;
+template<>
+const RSRenderPropertyType RSProperty<ForegroundColorStrategyType>::type_ =
+    RSRenderPropertyType::FOREGROUND_COLOR_STRATEGY;
+template<>
+const RSRenderPropertyType RSProperty<std::shared_ptr<RSShader>>::type_ = RSRenderPropertyType::RS_SHADER;
+template<>
+const RSRenderPropertyType RSProperty<std::shared_ptr<RSImage>>::type_ = RSRenderPropertyType::RS_IMAGE;
+template<>
+const RSRenderPropertyType RSProperty<std::shared_ptr<RSPath>>::type_ = RSRenderPropertyType::RS_PATH;
+template<>
+const RSRenderPropertyType RSProperty<Gravity>::type_ = RSRenderPropertyType::GRAVITY;
+template<>
+const RSRenderPropertyType RSProperty<Drawing::Matrix>::type_ = RSRenderPropertyType::DRAWING_MATRIX;
+template<>
+const RSRenderPropertyType RSProperty<std::shared_ptr<RSLinearGradientBlurPara>>::type_ =
+    RSRenderPropertyType::LINEAR_GRADIENT_BLUR_PARA;
+template<>
+const RSRenderPropertyType RSProperty<std::shared_ptr<RSMagnifierParams>>::type_ =
+    RSRenderPropertyType::MAGNIFIER_PARAMS;
+template<>
+const RSRenderPropertyType RSProperty<std::shared_ptr<MotionBlurParam>>::type_ =
+    RSRenderPropertyType::MOTION_BLUR_PARAM;
+template<>
+const RSRenderPropertyType RSProperty<std::vector<std::shared_ptr<EmitterUpdater>>>::type_ =
+    RSRenderPropertyType::VECTOR_EMITTER_UPDATER;
+template<>
+const RSRenderPropertyType RSProperty<std::shared_ptr<ParticleNoiseFields>>::type_ =
+    RSRenderPropertyType::PARTICLE_NOISE_FIELD;
+template<>
+const RSRenderPropertyType RSProperty<std::shared_ptr<RSMask>>::type_ = RSRenderPropertyType::RS_MASK;
+template<>
+const RSRenderPropertyType RSProperty<RSWaterRipplePara>::type_ = RSRenderPropertyType::WATER_RIPPLE_PARAMS;
+template<>
+const RSRenderPropertyType RSProperty<RSFlyOutPara>::type_ = RSRenderPropertyType::FLY_OUT_PARAMS;
+template<>
+const RSRenderPropertyType RSProperty<RSRenderParticleVector>::type_ = RSRenderPropertyType::RENDER_PARTICLE_VECTOR;
+
 } // namespace Rosen
 } // namespace OHOS

@@ -1126,9 +1126,9 @@ HWTEST_F(RSAnimationTest, AnimationSupplementTest022, TestSize.Level1)
     property->GetShowingValueAndCancelAnimation();
     property->RequestCancelAnimation();
     auto propertyUnit_ { RSPropertyUnit::UNKNOWN };
-    // property->SetPropertyUnit(propertyUnit_);
+    property->SetPropertyUnit(propertyUnit_);
     auto base = std::make_shared<RSRenderPropertyBase>();
-    // base->SetModifierType(RSModifierType::BOUNDS);
+    base->SetModifierType(RSModifierType::BOUNDS);
     auto type = base->GetModifierType();
     EXPECT_TRUE(type == RSModifierType::BOUNDS);
     property->SetValueFromRender(base);

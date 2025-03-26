@@ -171,9 +171,9 @@ Color RSCompositingFilterModifier::GetForegroundBlurMaskColor() const
     return Getter<Color>(RSPropertyType::FOREGROUND_BLUR_MASK_COLOR, {});
 }
 
-void RSCompositingFilterModifier::SetForegroundBlurColorMode(const int colorMode)
+void RSCompositingFilterModifier::SetForegroundBlurColorMode(int colorMode)
 {
-    Setter<RSProperty, int>(RSPropertyType::FOREGROUND_BLUR_COLOR_MODE, colorMode);
+    Setter<RSProperty>(RSPropertyType::FOREGROUND_BLUR_COLOR_MODE, colorMode);
 }
 int RSCompositingFilterModifier::GetForegroundBlurColorMode() const
 {

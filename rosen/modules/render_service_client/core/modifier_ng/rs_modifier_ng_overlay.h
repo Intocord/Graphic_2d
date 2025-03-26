@@ -37,7 +37,7 @@ public:
     Vector4f GetLightPosition() const;
     void SetIlluminatedBorderWidth(float illuminatedBorderWidth);
     float GetIlluminatedBorderWidth() const;
-    void SetIlluminatedType(const int illuminatedType);
+    void SetIlluminatedType(int illuminatedType);
     int GetIlluminatedType() const;
     void SetBloom(float bloomIntensity);
     float GetBloom() const;
@@ -87,7 +87,7 @@ public:
 
     void SetPixelStretchSize(const Vector4f& stretchSize);
     Vector4f GetPixelStretchSize() const;
-    void SetPixelStretchTileMode(const int stretchTileMode);
+    void SetPixelStretchTileMode(int stretchTileMode);
     int GetPixelStretchTileMode() const;
     void SetPixelStretchPercent(const Vector4f& stretchPercent);
     Vector4f GetPixelStretchPercent() const;

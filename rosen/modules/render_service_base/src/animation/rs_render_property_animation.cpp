@@ -68,7 +68,8 @@ void RSRenderPropertyAnimation::AttachRenderProperty(const std::shared_ptr<RSRen
     }
     InitValueEstimator();
     if (originValue_ != nullptr) {
-        property_->SetPropertyType(originValue_->GetPropertyType());
+        // property_->SetPropertyType(originValue_->GetPropertyType());
+        // TODO: check this
     }
 }
 

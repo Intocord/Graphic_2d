@@ -20,10 +20,11 @@
 #include "rs_profiler.h"
 
 #include "pipeline/rs_render_node.h"
-#include "platform/common/rs_log.h"
 
 namespace OHOS {
 namespace Rosen {
+
+std::unordered_map<uint16_t, RSRenderPropertyBase::UnmarshallingFunc> RSRenderPropertyBase::UnmarshallingFuncs_;
 
 void RSRenderPropertyBase::OnChange() const
 {
@@ -64,223 +65,22 @@ void RSRenderPropertyBase::UpdatePropertyUnit(RSModifierType type)
     }
 }
 
-bool RSRenderPropertyBase::Marshalling(Parcel& parcel, const std::shared_ptr<RSRenderPropertyBase>& val)
-{
-    if (val == nullptr) {
-        if (!parcel.WriteUint16(static_cast<int16_t>(RSModifierType::INVALID))) {
-            ROSEN_LOGE("RSRenderPropertyBase::Marshalling WriteUint16 1 failed");
-            return false;
-        }
-        return true;
-    }
-    RSRenderPropertyType type = val->GetPropertyType();
-    if (!(parcel.WriteInt16(static_cast<int16_t>(type)))) {
-        ROSEN_LOGE("RSRenderPropertyBase::Marshalling WriteUint16 2 failed");
-        return false;
-    }
-    RSPropertyUnit unit = val->GetPropertyUnit();
-    if (!(parcel.WriteInt16(static_cast<int16_t>(unit)))) {
-        ROSEN_LOGE("RSRenderPropertyBase::Marshalling WriteUint16 3 failed");
-        return false;
-    }
-    switch (type) {
-        case RSRenderPropertyType::FLOAT: {
-            auto property = std::static_pointer_cast<RSRenderAnimatableProperty<float>>(val);
-            if (property == nullptr) {
-                return false;
-            }
-            bool flag =
-                parcel.WriteUint64(property->GetId()) && RSMarshallingHelper::Marshalling(parcel, property->Get());
-            if (!flag) {
-                ROSEN_LOGE("RSRenderPropertyBase::Marshalling FLOAT failed");
-            }
-            return flag;
-        }
-        case RSRenderPropertyType::COLOR: {
-            auto property = std::static_pointer_cast<RSRenderAnimatableProperty<Color>>(val);
-            if (property == nullptr) {
-                return false;
-            }
-            bool flag =
-                parcel.WriteUint64(property->GetId()) && RSMarshallingHelper::Marshalling(parcel, property->Get());
-            if (!flag) {
-                ROSEN_LOGE("RSRenderPropertyBase::Marshalling COLOR failed");
-            }
-            return flag;
-        }
-        case RSRenderPropertyType::MATRIX3F: {
-            auto property = std::static_pointer_cast<RSRenderAnimatableProperty<Matrix3f>>(val);
-            if (property == nullptr) {
-                return false;
-            }
-            bool flag =
-                parcel.WriteUint64(property->GetId()) && RSMarshallingHelper::Marshalling(parcel, property->Get());
-            if (!flag) {
-                ROSEN_LOGE("RSRenderPropertyBase::Marshalling MATRIX3F failed");
-            }
-            return flag;
-        }
-        case RSRenderPropertyType::QUATERNION: {
-            auto property = std::static_pointer_cast<RSRenderAnimatableProperty<Quaternion>>(val);
-            if (property == nullptr) {
-                return false;
-            }
-            bool flag =
-                parcel.WriteUint64(property->GetId()) && RSMarshallingHelper::Marshalling(parcel, property->Get());
-            if (!flag) {
-                ROSEN_LOGE("RSRenderPropertyBase::Marshalling QUATERNION failed");
-            }
-            return flag;
-        }
-        case RSRenderPropertyType::VECTOR2F: {
-            auto property = std::static_pointer_cast<RSRenderAnimatableProperty<Vector2f>>(val);
-            if (property == nullptr) {
-                return false;
-            }
-            bool flag =
-                parcel.WriteUint64(property->GetId()) && RSMarshallingHelper::Marshalling(parcel, property->Get());
-            if (!flag) {
-                ROSEN_LOGE("RSRenderPropertyBase::Marshalling VECTOR2F failed");
-            }
-            return flag;
-        }
-        case RSRenderPropertyType::VECTOR4F: {
-            auto property = std::static_pointer_cast<RSRenderAnimatableProperty<Vector4f>>(val);
-            if (property == nullptr) {
-                return false;
-            }
-            bool flag =
-                parcel.WriteUint64(property->GetId()) && RSMarshallingHelper::Marshalling(parcel, property->Get());
-            if (!flag) {
-                ROSEN_LOGE("RSRenderPropertyBase::Marshalling VECTOR4F failed");
-            }
-            return flag;
-        }
-        case RSRenderPropertyType::VECTOR4_COLOR: {
-            auto property = std::static_pointer_cast<RSRenderAnimatableProperty<Vector4<Color>>>(val);
-            if (property == nullptr) {
-                return false;
-            }
-            bool flag =
-                parcel.WriteUint64(property->GetId()) && RSMarshallingHelper::Marshalling(parcel, property->Get());
-            if (!flag) {
-                ROSEN_LOGE("RSRenderPropertyBase::Marshalling VECTOR4_COLOR failed");
-            }
-            return flag;
-        }
-        case RSRenderPropertyType::RRECT: {
-            auto property = std::static_pointer_cast<RSRenderAnimatableProperty<RRect>>(val);
-            if (property == nullptr) {
-                return false;
-            }
-            bool flag =
-                parcel.WriteUint64(property->GetId()) && RSMarshallingHelper::Marshalling(parcel, property->Get());
-            if (!flag) {
-                ROSEN_LOGE("RSRenderPropertyBase::Marshalling RRECT failed");
-            }
-            return flag;
-        }
-        default: {
-            return false;
-        }
-    }
-    return true;
-}
-
 bool RSRenderPropertyBase::Unmarshalling(Parcel& parcel, std::shared_ptr<RSRenderPropertyBase>& val)
 {
-    int16_t typeId = 0;
-    if (!parcel.ReadInt16(typeId)) {
-        ROSEN_LOGE("RSRenderPropertyBase::Unmarshalling ReadInt16 1 failed");
+    bool isAnimatable = false;
+    if (!RSMarshallingHelper::Unmarshalling(parcel, isAnimatable)) {
         return false;
     }
-    RSRenderPropertyType type = static_cast<RSRenderPropertyType>(typeId);
-    if (type == RSRenderPropertyType::INVALID) {
-        val.reset();
-        return true;
-    }
-    int16_t unitId = 0;
-    if (!parcel.ReadInt16(unitId)) {
-        ROSEN_LOGE("RSRenderPropertyBase::Unmarshalling ReadInt16 2 failed");
+    RSRenderPropertyType type = RSRenderPropertyType::INVALID;
+    if (!RSMarshallingHelper::Unmarshalling(parcel, type)) {
         return false;
     }
-    RSPropertyUnit unit = static_cast<RSPropertyUnit>(unitId);
-    PropertyId id = 0;
-    if (!parcel.ReadUint64(id)) {
-        ROSEN_LOGE("RSRenderPropertyBase::Unmarshalling ReadInt16 3 failed");
+    uint16_t key = static_cast<uint16_t>(isAnimatable) << 8 | static_cast<uint16_t>(type);
+    auto it = UnmarshallingFuncs_.find(key);
+    if (it == UnmarshallingFuncs_.end()) {
         return false;
     }
-    RS_PROFILER_PATCH_NODE_ID(parcel, id);
-    switch (type) {
-        case RSRenderPropertyType::FLOAT: {
-            float value;
-            if (!RSMarshallingHelper::Unmarshalling(parcel, value)) {
-                return false;
-            }
-            val.reset(new RSRenderAnimatableProperty<float>(value, id, type, unit));
-            break;
-        }
-        case RSRenderPropertyType::COLOR: {
-            Color value;
-            if (!RSMarshallingHelper::Unmarshalling(parcel, value)) {
-                return false;
-            }
-            val.reset(new RSRenderAnimatableProperty<Color>(value, id, type, unit));
-            break;
-        }
-        case RSRenderPropertyType::MATRIX3F: {
-            Matrix3f value;
-            if (!RSMarshallingHelper::Unmarshalling(parcel, value)) {
-                return false;
-            }
-            val.reset(new RSRenderAnimatableProperty<Matrix3f>(value, id, type, unit));
-            break;
-        }
-        case RSRenderPropertyType::QUATERNION: {
-            Quaternion value;
-            if (!RSMarshallingHelper::Unmarshalling(parcel, value)) {
-                return false;
-            }
-            val.reset(new RSRenderAnimatableProperty<Quaternion>(value, id, type, unit));
-            break;
-        }
-        case RSRenderPropertyType::VECTOR2F: {
-            Vector2f value;
-            if (!RSMarshallingHelper::Unmarshalling(parcel, value)) {
-                return false;
-            }
-            val.reset(new RSRenderAnimatableProperty<Vector2f>(value, id, type, unit));
-            break;
-        }
-        case RSRenderPropertyType::VECTOR4F: {
-            Vector4f value;
-            if (!RSMarshallingHelper::Unmarshalling(parcel, value)) {
-                return false;
-            }
-            val.reset(new RSRenderAnimatableProperty<Vector4f>(value, id, type, unit));
-            break;
-        }
-        case RSRenderPropertyType::VECTOR4_COLOR: {
-            Vector4<Color> value;
-            if (!RSMarshallingHelper::Unmarshalling(parcel, value)) {
-                return false;
-            }
-            val.reset(new RSRenderAnimatableProperty<Vector4<Color>>(value, id, type, unit));
-            break;
-        }
-        case RSRenderPropertyType::RRECT: {
-            RRect value;
-            if (!RSMarshallingHelper::Unmarshalling(parcel, value)) {
-                return false;
-            }
-            val.reset(new RSRenderAnimatableProperty<RRect>(value, id, type, unit));
-            break;
-        }
-        default: {
-            return false;
-        }
-    }
-    return val != nullptr;
+    return (it->second)(parcel, val);
 }
 
 template<>
@@ -397,6 +197,43 @@ bool operator!=(
     }
 
     return !a->IsEqual(b);
+}
+
+template<typename T>
+bool RSRenderProperty<T>::onUnmarshalling(Parcel& parcel, std::shared_ptr<RSRenderPropertyBase>& val)
+{
+    auto ret = new RSRenderProperty<T>();
+    if (ret == nullptr) {
+        ROSEN_LOGE("%s Creating property failed", __PRETTY_FUNCTION__);
+        return false;
+    }
+    if (!RSMarshallingHelper::Unmarshalling(parcel, ret->id_) ||
+        !RSMarshallingHelper::Unmarshalling(parcel, ret->stagingValue_)) {
+        ROSEN_LOGE("%s Unmarshalling failed", __PRETTY_FUNCTION__);
+        delete ret;
+        return false;
+    }
+    val.reset(ret);
+    return true;
+}
+
+template<typename T>
+bool RSRenderAnimatableProperty<T>::onUnmarshalling(Parcel& parcel, std::shared_ptr<RSRenderPropertyBase>& val)
+{
+    auto ret = new RSRenderAnimatableProperty<T>();
+    if (ret == nullptr) {
+        ROSEN_LOGE("%s Creating property failed", __PRETTY_FUNCTION__);
+        return false;
+    }
+    if (!RSMarshallingHelper::Unmarshalling(parcel, ret->id_) ||
+        !RSMarshallingHelper::Unmarshalling(parcel, ret->stagingValue_) ||
+        !RSMarshallingHelper::Unmarshalling(parcel, ret->unit_)) {
+        ROSEN_LOGE("%s Unmarshalling failed", __PRETTY_FUNCTION__);
+        delete ret;
+        return false;
+    }
+    val.reset(ret);
+    return true;
 }
 
 template<>
@@ -804,40 +641,6 @@ bool RSRenderAnimatableProperty<RRect>::IsNearEqual(
     return true;
 }
 
-template class RSRenderProperty<bool>;
-template class RSRenderProperty<int>;
-template class RSRenderProperty<float>;
-template class RSRenderProperty<Vector4<uint32_t>>;
-template class RSRenderProperty<Vector4f>;
-template class RSRenderProperty<Quaternion>;
-template class RSRenderProperty<Vector2f>;
-template class RSRenderProperty<Matrix3f>;
-template class RSRenderProperty<Color>;
-template class RSRenderProperty<Vector4<Color>>;
-template class RSRenderProperty<RRect>;
-template class RSRenderProperty<Drawing::DrawCmdListPtr>;
-template class RSRenderProperty<ForegroundColorStrategyType>;
-template class RSRenderProperty<SkMatrix>;
-template class RSRenderProperty<std::shared_ptr<RSShader>>;
-template class RSRenderProperty<std::shared_ptr<RSImage>>;
-template class RSRenderProperty<std::shared_ptr<RSPath>>;
-template class RSRenderProperty<Gravity>;
-template class RSRenderProperty<Drawing::Matrix>;
-template class RSRenderProperty<std::shared_ptr<RSLinearGradientBlurPara>>;
-template class RSRenderProperty<std::shared_ptr<MotionBlurParam>>;
-template class RSRenderProperty<std::shared_ptr<RSMagnifierParams>>;
-template class RSRenderProperty<std::vector<std::shared_ptr<EmitterUpdater>>>;
-template class RSRenderProperty<std::shared_ptr<ParticleNoiseFields>>;
-template class RSRenderProperty<std::shared_ptr<RSMask>>;
-
-template class RSRenderAnimatableProperty<float>;
-template class RSRenderAnimatableProperty<Vector4f>;
-template class RSRenderAnimatableProperty<Quaternion>;
-template class RSRenderAnimatableProperty<Vector2f>;
-template class RSRenderAnimatableProperty<Matrix3f>;
-template class RSRenderAnimatableProperty<Color>;
-template class RSRenderAnimatableProperty<Vector4<Color>>;
-template class RSRenderAnimatableProperty<RRect>;
 
 template<>
 const RSRenderPropertyType RSRenderProperty<bool>::type_ = RSRenderPropertyType::BOOL;
@@ -903,6 +706,37 @@ template<>
 const RSRenderPropertyType RSRenderProperty<RSFlyOutPara>::type_ = RSRenderPropertyType::FLY_OUT_PARAMS;
 template<>
 const RSRenderPropertyType RSRenderProperty<RSRenderParticleVector>::type_ = RSRenderPropertyType::RENDER_PARTICLE_VECTOR;
+
+template class RSRenderProperty<bool>;
+template class RSRenderProperty<int>;
+template class RSRenderProperty<Vector4<uint32_t>>;
+template class RSRenderProperty<Drawing::DrawCmdListPtr>;
+template class RSRenderProperty<ForegroundColorStrategyType>;
+template class RSRenderProperty<SkMatrix>;
+template class RSRenderProperty<std::shared_ptr<RSShader>>;
+template class RSRenderProperty<std::shared_ptr<RSImage>>;
+template class RSRenderProperty<std::shared_ptr<RSPath>>;
+template class RSRenderProperty<Gravity>;
+template class RSRenderProperty<Drawing::Matrix>;
+template class RSRenderProperty<std::shared_ptr<RSLinearGradientBlurPara>>;
+template class RSRenderProperty<std::shared_ptr<MotionBlurParam>>;
+template class RSRenderProperty<std::shared_ptr<RSMagnifierParams>>;
+template class RSRenderProperty<std::vector<std::shared_ptr<EmitterUpdater>>>;
+template class RSRenderProperty<std::shared_ptr<ParticleNoiseFields>>;
+template class RSRenderProperty<std::shared_ptr<RSMask>>;
+template class RSRenderProperty<RSWaterRipplePara>;
+template class RSRenderProperty<RSFlyOutPara>;
+template class RSRenderProperty<RSRenderParticleVector>;
+
+template class RSRenderAnimatableProperty<float>;
+template class RSRenderAnimatableProperty<Quaternion>;
+template class RSRenderAnimatableProperty<Vector2f>;
+template class RSRenderAnimatableProperty<Vector3f>;
+template class RSRenderAnimatableProperty<Vector4f>;
+template class RSRenderAnimatableProperty<Matrix3f>;
+template class RSRenderAnimatableProperty<Color>;
+template class RSRenderAnimatableProperty<Vector4<Color>>;
+template class RSRenderAnimatableProperty<RRect>;
 
 } // namespace Rosen
 } // namespace OHOS

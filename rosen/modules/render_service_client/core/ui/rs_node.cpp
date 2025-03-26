@@ -1221,7 +1221,7 @@ void RSNode::SetParticleParams(std::vector<ParticleParams>& particleParams, cons
     }
 
     SetParticleDrawRegion(particleParams);
-    auto property = std::make_shared<RSPropertyBase>();
+    auto property = std::make_shared<RSProperty<int>>();
     auto propertyId = property->GetId();
     auto uiAnimation = std::make_shared<RSAnimationGroup>();
     auto animationId = uiAnimation->GetId();

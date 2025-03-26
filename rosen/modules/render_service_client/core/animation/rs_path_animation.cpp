@@ -321,19 +321,19 @@ const std::shared_ptr<RSPath> RSPathAnimation::PreProcessPath(const std::string&
 {
     auto startVector2f = std::static_pointer_cast<RSProperty<Vector2f>>(startValue);
     auto endVector2f = std::static_pointer_cast<RSProperty<Vector2f>>(endValue);
-    // if (startValue->GetPropertyType() == RSRenderPropertyType::VECTOR2F && startVector2f != nullptr &&
-    //     endVector2f != nullptr) {
-    //     return ProcessPath(path, startVector2f->Get()[0], startVector2f->Get()[1], endVector2f->Get()[0],
-    //         endVector2f->Get()[1]);
-    // }
+    if (startValue->GetPropertyType() == RSRenderPropertyType::VECTOR2F && startVector2f != nullptr &&
+        endVector2f != nullptr) {
+        return ProcessPath(path, startVector2f->Get()[0], startVector2f->Get()[1], endVector2f->Get()[0],
+            endVector2f->Get()[1]);
+    }
 
     auto startVector4f = std::static_pointer_cast<RSProperty<Vector4f>>(startValue);
-    // auto endVector4f = std::static_pointer_cast<RSProperty<Vector4f>>(endValue);
-    // if (startValue->GetPropertyType() == RSRenderPropertyType::VECTOR4F && startVector4f != nullptr &&
-    //     endVector4f != nullptr) {
-    //     return ProcessPath(path, startVector4f->Get()[0], startVector4f->Get()[1], endVector4f->Get()[0],
-    //         endVector4f->Get()[1]);
-    // }
+    auto endVector4f = std::static_pointer_cast<RSProperty<Vector4f>>(endValue);
+    if (startValue->GetPropertyType() == RSRenderPropertyType::VECTOR4F && startVector4f != nullptr &&
+        endVector4f != nullptr) {
+        return ProcessPath(path, startVector4f->Get()[0], startVector4f->Get()[1], endVector4f->Get()[0],
+            endVector4f->Get()[1]);
+    }
 
     return {};
 }
@@ -347,16 +347,16 @@ void RSPathAnimation::InitNeedPath(const std::shared_ptr<RSPropertyBase>& startV
     }
     auto startVector4f = std::static_pointer_cast<RSProperty<Vector4f>>(startValue);
     auto endVector4f = std::static_pointer_cast<RSProperty<Vector4f>>(endValue);
-    // if (startValue->GetPropertyType() == RSRenderPropertyType::VECTOR4F &&
-    //     startVector4f != nullptr && endVector4f != nullptr) {
-    //     Vector2f start(startVector4f->Get()[0], startVector4f->Get()[1]);
-    //     Vector2f end(endVector4f->Get()[0], endVector4f->Get()[1]);
-    //     isNeedPath_ = (start != end);
-    //     if (isNeedPath_) {
-    //         SetAdditive(false);
-    //     }
-    //     return;
-    // }
+    if (startValue->GetPropertyType() == RSRenderPropertyType::VECTOR4F &&
+        startVector4f != nullptr && endVector4f != nullptr) {
+        Vector2f start(startVector4f->Get()[0], startVector4f->Get()[1]);
+        Vector2f end(endVector4f->Get()[0], endVector4f->Get()[1]);
+        isNeedPath_ = (start != end);
+        if (isNeedPath_) {
+            SetAdditive(false);
+        }
+        return;
+    }
 
     SetAdditive(false);
 }

@@ -20,19 +20,11 @@ namespace OHOS::Rosen::ModifierNG {
 // RSTransformModifier
 void RSTransformModifier::SetSandBox(std::optional<Vector2f> parentPosition)
 {
-    if (!parentPosition.has_value()) {
-        properties_.erase(RSPropertyType::SANDBOX);
-        return;
-    }
-    Setter(RSPropertyType::SANDBOX, parentPosition.value());
+    SetterOptional(RSPropertyType::SANDBOX, parentPosition);
 }
 std::optional<Vector2f> RSTransformModifier::GetSandBox() const
 {
-    auto it = properties_.find(RSPropertyType::SANDBOX);
-    if (it == properties_.end()) {
-        return std::nullopt;
-    }
-    return std::static_pointer_cast<RSAnimatableProperty<Vector2f>>(it->second)->Get();
+    return GetterOptional<Vector2f>(RSPropertyType::SANDBOX);
 }
 
 void RSTransformModifier::SetPositionZ(float positionZ)
@@ -45,7 +37,7 @@ float RSTransformModifier::GetPositionZ() const
 }
 void RSTransformModifier::SetPositionZApplicableCamera3D(bool isApplicable)
 {
-    Setter(RSPropertyType::POSITION_Z_APPLICABLE_CAMERA3D, isApplicable);
+    Setter<RSProperty>(RSPropertyType::POSITION_Z_APPLICABLE_CAMERA3D, isApplicable);
 }
 bool RSTransformModifier::GetPositionZApplicableCamera3D() const
 {

@@ -66,7 +66,7 @@ public:
     float GetForegroundBlurBrightness() const;
     void SetForegroundBlurMaskColor(const Color maskColor);
     Color GetForegroundBlurMaskColor() const;
-    void SetForegroundBlurColorMode(const int colorMode);
+    void SetForegroundBlurColorMode(int colorMode);
     int GetForegroundBlurColorMode() const;
     void SetForegroundBlurRadiusX(float blurRadiusX);
     float GetForegroundBlurRadiusX() const;
