@@ -2861,5 +2861,10 @@ void RSRenderServiceConnection::NotifyPageName(const std::string &packageName,
         }
     });
 }
+
+bool RSRenderServiceConnection::GetHighContrastTextState()
+{
+    return RSBaseRenderEngine::IsHighContrastEnabled();
+}
 } // namespace Rosen
 } // namespace OHOS
