@@ -12,6 +12,8 @@
 # limitations under the License.
 
 import("//build/ohos.gni")
+import("//foundation/graphic/graphic_2d/ace_platforms.gni")
+import("//foundation/graphic/graphic_2d/graphic_config.gni")
 
 group("drawingnapi") {
   deps = [
@@ -36,32 +38,31 @@ config("local_drawing_config") {
   ]
 }
 
-ohos_shared_library("drawing_napi") {
-  sources = [ "drawing_module.cpp" ]
+if (is_arkui_x) {
+  ohos_source_set("drawing_napi") {
+    
+  #   sources = [ "drawing_module.cpp" ]
 
-  configs = [
-    ":drawing_config",
-    ":local_drawing_config",
-  ]
+    configs = [
+      ":drawing_config",
+      ":local_drawing_config",
+    ]
 
-  deps = [ ":drawing_napi_impl" ]
+    include_dirs = [
+      "//third_party/skia",
+      "//foundation/multimedia/image_framework/interfaces/innerkits/include",
+    ]
 
-  external_deps = [
-    "napi:ace_napi",
-    "skia:skia_canvaskit",
-  ]
-
-  if (current_os == "ohos" || current_os == "ohos_ng") {
-    cflags = [ "-fstack-protector-strong" ]
-    cflags_cc = [ "-fstack-protector-strong" ]
+    deps = [ ":drawing_napi_impl" ]
+    print("AAAAAA" + target_os)
+    # deps += [
+    # "//base/hiviewdfx/hilog/interfaces/native/innerkits:libhilog_${target_os}"]
+      deps += [ "//third_party/skia:skia_${target_os}" ]
+      deps += [ "//foundation/multimedia/image_framework/interfaces/innerkits:image_native"]
+    part_name = "graphic_2d"
+    subsystem_name = "graphic"
   }
 
-  relative_install_dir = "module/graphics"
-  part_name = "graphic_2d"
-  subsystem_name = "graphic"
-}
-
-if (is_arkui_x) {
   ohos_source_set("drawing_napi_impl") {
     sources = [
       "brush_napi/js_brush.cpp",
@@ -86,6 +87,7 @@ if (is_arkui_x) {
       "shader_effect_napi/js_shader_effect.cpp",
       "shadow_layer_napi/js_shadow_layer.cpp",
       "text_blob_napi/js_text_blob.cpp",
+      "tool_napi/js_tool.cpp",
     ]
 
     defines = []
@@ -97,6 +99,7 @@ if (is_arkui_x) {
       "../../../../../rosen/modules/render_service_base:librender_service_base_static",
       "//foundation/arkui/napi:ace_napi",
     ]
+
     defines += [ "MODULE_DRAWING" ]
     cflags_cc = [ "-std=c++17" ]
 
@@ -104,6 +107,30 @@ if (is_arkui_x) {
     subsystem_name = "graphic"
   }
 } else {
+  ohos_shared_library("drawing_napi") {
+    sources = [ "drawing_module.cpp" ]
+
+    configs = [
+      ":drawing_config",
+      ":local_drawing_config",
+    ]
+
+    deps = [ ":drawing_napi_impl" ]
+
+    external_deps = [
+      "napi:ace_napi",
+      "skia:skia_canvaskit",
+    ]
+
+    if (current_os == "ohos" || current_os == "ohos_ng") {
+      cflags = [ "-fstack-protector-strong" ]
+      cflags_cc = [ "-fstack-protector-strong" ]
+    }
+
+    relative_install_dir = "module/graphics"
+    part_name = "graphic_2d"
+    subsystem_name = "graphic"
+  }
   ohos_shared_library("drawing_napi_impl") {
     sources = [
       "brush_napi/js_brush.cpp",
