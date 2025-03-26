@@ -31,6 +31,56 @@ void RSMemoryTrackTest::SetUp() {}
 void RSMemoryTrackTest::TearDown() {}
 
 /**
+ * @tc.name: AddNodeRecordTest001
+ * @tc.desc: Test adding a node record with valid parameters.
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSMemoryTrackTest, AddNodeRecordTest001, testing::ext::TestSize.Level1)
+{
+    NodeId id = 1001;
+    MemoryInfo info = {1024, ExtractPid(id), id, MEMORY_TYPE::MEM_RENDER_NODE};
+    MemoryTrack::Instance().AddNodeRecord(id, info);
+    MemoryGraphic result = MemoryTrack::Instance().CountRSMemory(ExtractPid(id));
+    ASSERT_GT(result.GetCpuMemorySize(), 0);
+    MemoryTrack::Instance().RemoveNodeRecord(id);
+}
+
+/**
+ * @tc.name: AddNodeRecordTest002
+ * @tc.desc: Test adding a node record with duplicate NodeId.
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSMemoryTrackTest, AddNodeRecordTest002, testing::ext::TestSize.Level1)
+{
+    NodeId id = 1002;
+    MemoryInfo info1 = {2048, ExtractPid(id), id, MEMORY_TYPE::MEM_RENDER_NODE};
+    MemoryInfo info2 = {4096, ExtractPid(id), id, MEMORY_TYPE::MEM_RENDER_NODE};
+    MemoryTrack::Instance().AddNodeRecord(id, info1);
+    MemoryTrack::Instance().AddNodeRecord(id, info2);
+    MemoryGraphic result = MemoryTrack::Instance().CountRSMemory(ExtractPid(id));
+    ASSERT_EQ(result.GetCpuMemorySize(), 4096);
+    MemoryTrack::Instance().RemoveNodeRecord(id);
+}
+
+/**
+ * @tc.name: AddNodeRecordTest003
+ * @tc.desc: Test adding node with same size as existing record.
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSMemoryTrackTest, AddNodeRecordTest003, testing::ext::TestSize.Level1)
+{
+    NodeId id = 3001;
+    MemoryInfo info1 = {2048, ExtractPid(id), id, MEMORY_TYPE::MEM_RENDER_NODE};
+    MemoryInfo info2 = {2048, ExtractPid(id), id, MEMORY_TYPE::MEM_RENDER_NODE};
+    MemoryTrack::Instance().AddNodeRecord(id, info1);
+    MemoryTrack::Instance().AddNodeRecord(id, info2);
+    MemoryGraphic result = MemoryTrack::Instance().CountRSMemory(ExtractPid(id));
+    ASSERT_EQ(result.GetCpuMemorySize(), 2048);
+    MemoryTrack::Instance().RemoveNodeRecord(id);
+}
+
+/**
  * @tc.name: RemoveNodeRecordTest
  * @tc.desc: test
  * @tc.type: FUNC
@@ -75,6 +125,41 @@ HWTEST_F(RSMemoryTrackTest, CountRSMemoryTest002, testing::ext::TestSize.Level1)
     MemoryTrack::Instance().CountRSMemory(pid1);
     auto mem = memoryGraphic.GetCpuMemorySize();
     ASSERT_EQ(mem, 0);
+}
+
+/**
+ * @tc.name: CountRSMemoryTest003
+ * @tc.desc: Test counting memory for a valid PID with multiple nodes.
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSMemoryTrackTest, CountRSMemoryTest003, testing::ext::TestSize.Level1)
+{
+    pid_t pid = 1234;
+    NodeId id1 = 2001;
+    NodeId id2 = 2002;
+    MemoryInfo info1 = {1024, pid, id1, MEMORY_TYPE::MEM_RENDER_NODE};
+    MemoryInfo info2 = {2048, pid, id2, MEMORY_TYPE::MEM_RENDER_NODE};
+    MemoryTrack::Instance().AddNodeRecord(id1, info1);
+    MemoryTrack::Instance().AddNodeRecord(id2, info2);
+    MemoryGraphic result = MemoryTrack::Instance().CountRSMemory(pid);
+    ASSERT_EQ(result.GetCpuMemorySize(), 1024 + 2048);
+    MemoryTrack::Instance().RemoveNodeRecord(id1);
+    MemoryTrack::Instance().RemoveNodeRecord(id2);
+}
+
+/**
+ * @tc.name: CountRSMemoryTest004
+ * @tc.desc: Test counting memory for PID with no nodes.
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSMemoryTrackTest, CountRSMemoryTest004, testing::ext::TestSize.Level1)
+{
+    pid_t pid = 4001;
+    MemoryGraphic result = MemoryTrack::Instance().CountRSMemory(pid);
+    ASSERT_EQ(result.GetCpuMemorySize(), 0);
+    ASSERT_EQ(result.GetPid(), 0); // Verify default initialization
 }
 
 /**
@@ -147,6 +232,26 @@ HWTEST_F(RSMemoryTrackTest, GetAppMemorySizeInMBTest, testing::ext::TestSize.Lev
 {
     float ret = MemoryTrack::Instance().GetAppMemorySizeInMB();
     ASSERT_EQ(ret, 0);
+}
+
+/**
+ * @tc.name: GetAppMemorySizeInMBTest002
+ * @tc.desc: Test calculating app memory size with multiple pixel records.
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSMemoryTrackTest, GetAppMemorySizeInMBTest002, testing::ext::TestSize.Level1)
+{
+    const void* addr1 = reinterpret_cast<void*>(0x1000);
+    const void* addr2 = reinterpret_cast<void*>(0x2000);
+    MemoryInfo info1 = {2 * 1024 * 1024, 0, 0, MEMORY_TYPE::MEM_PIXELMAP};
+    MemoryInfo info2 = {3 * 1024 * 1024, 0, 0, MEMORY_TYPE::MEM_PIXELMAP};
+    MemoryTrack::Instance().AddPictureRecord(addr1, info1);
+    MemoryTrack::Instance().AddPictureRecord(addr2, info2);
+    float sizeMB = MemoryTrack::Instance().GetAppMemorySizeInMB();
+    ASSERT_FLOAT_EQ(sizeMB, (2 + 3) / 2.0f); // 50% 的权重
+    MemoryTrack::Instance().RemovePictureRecord(addr1);
+    MemoryTrack::Instance().RemovePictureRecord(addr2);
 }
 
 /**
@@ -262,6 +367,21 @@ HWTEST_F(RSMemoryTrackTest, RemoveNodeFromMapTest002, testing::ext::TestSize.Lev
     MemoryTrack::Instance().RemoveNodeOfPidFromMap(pid, size, id);
     int ret = 1;
     ASSERT_EQ(ret, 1);
+}
+
+/**
+ * @tc.name: RemoveNodeFromMapTest003
+ * @tc.desc: Test removing non-existent NodeId.
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSMemoryTrackTest, RemoveNodeFromMapTest003, testing::ext::TestSize.Level1)
+{
+    NodeId invalidId = 9999;
+    pid_t pid;
+    size_t size;
+    bool ret = MemoryTrack::Instance().RemoveNodeFromMap(invalidId, pid, size);
+    ASSERT_FALSE(ret); // Should return false
 }
 
 /**
