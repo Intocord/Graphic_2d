@@ -396,14 +396,13 @@ void RSUniRenderThread::ReleaseSelfDrawingNodeBuffer()
             }
             auto releaseTask = [buffer = preBuffer, consumer = surfaceDrawable->GetConsumerOnDraw(),
                                    useReleaseFence = surfaceParams->GetLastFrameHardwareEnabled(),
-                                   acquireFence = acquireFence_, params]() mutable {
+                                   acquireFence = acquireFence_, screenId = params->GetScreenId()]() mutable {
                 if (consumer == nullptr) {
                     RS_LOGE("ReleaseSelfDrawingNodeBuffer failed consumer nullptr");
                     return;
                 }
                 auto ret = consumer->ReleaseBuffer(buffer, useReleaseFence ?
-                    RSHardwareThreadManager::Instance().GetHardwareThread(
-                        params->GetScreenId()).releaseFence_ : acquireFence);
+                    RSHardwareThreadManager::Instance().GetHardwareThread(screenId).releaseFence_ : acquireFence);
                 if (ret != OHOS::SURFACE_ERROR_OK) {
                     RS_LOGD("ReleaseSelfDrawingNodeBuffer failed ret:%{public}d", ret);
                 }

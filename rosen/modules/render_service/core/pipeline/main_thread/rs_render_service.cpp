@@ -514,6 +514,7 @@ void RSRenderService::WindowHitchsDump(
             for (const auto& id : screenIds) {
                 RSHardwareThreadManager::Instance().GetHardwareThread(id).ScheduleTask(
                     [this, &dumpString, &layerArg, &id]() { return screenManager_->HitchsDump(dumpString, layerArg, false, id); }).wait();
+            }
 #endif
         } else {
             mainThread_->ScheduleTask(
