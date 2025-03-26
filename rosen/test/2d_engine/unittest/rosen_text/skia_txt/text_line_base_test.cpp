@@ -140,7 +140,7 @@ HWTEST_F(TextLineBaseTest, TextLineBaseTest005, TestSize.Level1)
     double descent = 0;
     double leading = 0;
     EXPECT_FLOAT_EQ(textLine_[0]->GetTypographicBounds(&ascent, &descent, &leading), 41.936081);
-    EXPECT_FLOAT_EQ(ascent, 14.848000);
+    EXPECT_FLOAT_EQ(ascent, -14.848000);
     EXPECT_FLOAT_EQ(descent, 3.904000);
     EXPECT_FLOAT_EQ(leading, 0.000000);
 
@@ -175,5 +175,51 @@ HWTEST_F(TextLineBaseTest, TextLineBaseTest006, TestSize.Level1)
     EXPECT_EQ(textLineBase->GetImageBounds().GetLeft(), 0);
     EXPECT_FLOAT_EQ(textLineBase->GetTrailingSpaceWidth(), 0.0);
     EXPECT_EQ(textLineBase->GetStringIndexForPosition({11.920029, 1}), 0);
+}
+
+/*
+ * @tc.name: TextLineBaseTest007
+ * @tc.desc: test for GetGlyphPositionAtCoordinate when the index of the ellipsis
+ *  exceeds the size of the fUTF16IndexForUTF8Index, the point is to the right of the ellipsisRun's rect
+ * @tc.type: FUNC
+ */
+HWTEST_F(TextLineBaseTest, TextLineBaseTest007, TestSize.Level1)
+{
+    ParagraphStyle paragraphStyle;
+    paragraphStyle.maxLines = 1;
+    std::shared_ptr<FontCollection> fontCollection = std::make_shared<FontCollection>();
+    ASSERT_NE(fontCollection, nullptr);
+    fontCollection->SetupDefaultFontManager();
+    std::shared_ptr<ParagraphBuilder> paragraphBuilder = ParagraphBuilder::Create(paragraphStyle, fontCollection);
+    ASSERT_NE(paragraphBuilder, nullptr);
+    paragraphBuilder->AddText(u"A\nB");
+    paragraph_ = paragraphBuilder->Build();
+    ASSERT_NE(paragraph_, nullptr);
+    paragraph_->Layout(layoutWidth_);
+    PositionWithAffinity pos = paragraph_->GetGlyphPositionAtCoordinate(40, 0);
+    EXPECT_EQ(pos.position, 3);
+}
+
+/*
+ * @tc.name: TextLineBaseTest008
+ * @tc.desc: test for GetGlyphPositionAtCoordinate when the index of the ellipsis
+ *  exceeds the size of the fUTF16IndexForUTF8Index, the point is inside the ellipsisRun's rect
+ * @tc.type: FUNC
+ */
+HWTEST_F(TextLineBaseTest, TextLineBaseTest008, TestSize.Level1)
+{
+    ParagraphStyle paragraphStyle;
+    paragraphStyle.maxLines = 1;
+    std::shared_ptr<FontCollection> fontCollection = std::make_shared<FontCollection>();
+    ASSERT_NE(fontCollection, nullptr);
+    fontCollection->SetupDefaultFontManager();
+    std::shared_ptr<ParagraphBuilder> paragraphBuilder = ParagraphBuilder::Create(paragraphStyle, fontCollection);
+    ASSERT_NE(paragraphBuilder, nullptr);
+    paragraphBuilder->AddText(u"\nB");
+    paragraph_ = paragraphBuilder->Build();
+    ASSERT_NE(paragraph_, nullptr);
+    paragraph_->Layout(layoutWidth_);
+    PositionWithAffinity pos = paragraph_->GetGlyphPositionAtCoordinate(10, 0);
+    EXPECT_EQ(pos.position, 2);
 }
 } // namespace txt

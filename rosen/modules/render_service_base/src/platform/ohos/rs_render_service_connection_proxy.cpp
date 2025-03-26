@@ -99,10 +99,10 @@ ErrCode RSRenderServiceConnectionProxy::CommitTransaction(std::unique_ptr<RSTran
     return ERR_OK;
 }
 
-void RSRenderServiceConnectionProxy::ExecuteSynchronousTask(const std::shared_ptr<RSSyncTask>& task)
+ErrCode RSRenderServiceConnectionProxy::ExecuteSynchronousTask(const std::shared_ptr<RSSyncTask>& task)
 {
     if (task == nullptr) {
-        return;
+        return ERR_INVALID_VALUE;
     }
 
     MessageParcel data;
@@ -110,22 +110,23 @@ void RSRenderServiceConnectionProxy::ExecuteSynchronousTask(const std::shared_pt
     MessageOption option;
     if (!data.WriteInterfaceToken(RSRenderServiceConnectionProxy::GetDescriptor())) {
         ROSEN_LOGE("ExecuteSynchronousTask WriteInterfaceToken failed");
-        return;
+        return ERR_INVALID_VALUE;
     }
     if (!task->Marshalling(data)) {
         ROSEN_LOGE("ExecuteSynchronousTask Marshalling failed");
-        return;
+        return ERR_INVALID_VALUE;
     }
     option.SetFlags(MessageOption::TF_SYNC);
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::EXECUTE_SYNCHRONOUS_TASK);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
-        return;
+        return ERR_INVALID_VALUE;
     }
 
     if (task->CheckHeader(reply)) {
         task->ReadFromParcel(reply);
     }
+    return ERR_OK;
 }
 
 bool RSRenderServiceConnectionProxy::FillParcelWithTransactionData(
@@ -182,7 +183,10 @@ ErrCode RSRenderServiceConnectionProxy::GetUniRenderEnabled(bool& enable)
     if (err != NO_ERROR) {
         return false;
     }
-    enable = reply.ReadBool();
+    if (!reply.ReadBool(enable)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::GetUniRenderEnabled Read enable failed!");
+        return ERR_INVALID_VALUE;
+    }
     return ERR_OK;
 }
 
@@ -226,7 +230,10 @@ ErrCode RSRenderServiceConnectionProxy::CreateNode(const RSDisplayNodeConfig& di
         return ERR_INVALID_VALUE;
     }
 
-    success = reply.ReadBool();
+    if (!reply.ReadBool(success)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::CreateNode Read success failed!");
+        return ERR_INVALID_VALUE;
+    }
     return ERR_OK;
 }
 
@@ -254,7 +261,10 @@ ErrCode RSRenderServiceConnectionProxy::CreateNode(const RSSurfaceRenderNodeConf
         return ERR_INVALID_VALUE;
     }
 
-    success = reply.ReadBool();
+    if (!reply.ReadBool(success)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::CreateNode Read success failed");
+        return ERR_INVALID_VALUE;
+    }
     return ERR_OK;
 }
 
@@ -308,15 +318,15 @@ ErrCode RSRenderServiceConnectionProxy::CreateNodeAndSurface(const RSSurfaceRend
     return ERR_OK;
 }
 
-sptr<IVSyncConnection> RSRenderServiceConnectionProxy::CreateVSyncConnection(const std::string& name,
-                                                                             const sptr<VSyncIConnectionToken>& token,
-                                                                             uint64_t id,
-                                                                             NodeId windowNodeId,
-                                                                             bool fromXcomponent)
+ErrCode RSRenderServiceConnectionProxy::CreateVSyncConnection(sptr<IVSyncConnection>& vsyncConn,
+                                                              const std::string& name,
+                                                              const sptr<VSyncIConnectionToken>& token,
+                                                              VSyncConnParam vsyncConnParam)
 {
     if (token == nullptr) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::CreateVSyncConnection: token is nullptr.");
-        return nullptr;
+        vsyncConn = nullptr;
+        return ERR_INVALID_VALUE;
     }
     MessageParcel data;
     MessageParcel reply;
@@ -324,40 +334,47 @@ sptr<IVSyncConnection> RSRenderServiceConnectionProxy::CreateVSyncConnection(con
 
     if (!data.WriteString(name)) {
         ROSEN_LOGE("CreateVSyncConnection: WriteString name err.");
-        return nullptr;
+        vsyncConn = nullptr;
+        return ERR_INVALID_VALUE;
     }
     if (!data.WriteRemoteObject(token->AsObject())) {
         ROSEN_LOGE("CreateVSyncConnection: WriteRemoteObject token->AsObject() err.");
-        return nullptr;
+        vsyncConn = nullptr;
+        return ERR_INVALID_VALUE;
     }
-    if (!data.WriteUint64(id)) {
+    if (!data.WriteUint64(vsyncConnParam.id)) {
         ROSEN_LOGE("CreateVSyncConnection: WriteUint64 id err.");
-        return nullptr;
+        vsyncConn = nullptr;
+        return ERR_INVALID_VALUE;
     }
-    if (!data.WriteUint64(windowNodeId)) {
+    if (!data.WriteUint64(vsyncConnParam.windowNodeId)) {
         ROSEN_LOGE("CreateVSyncConnection: WriteUint64 windowNodeId err.");
-        return nullptr;
+        vsyncConn = nullptr;
+        return ERR_INVALID_VALUE;
     }
     option.SetFlags(MessageOption::TF_SYNC);
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::CREATE_VSYNC_CONNECTION);
     if (!Remote()) {
-        return nullptr;
+        vsyncConn = nullptr;
+        return ERR_INVALID_VALUE;
     }
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
-        return nullptr;
+        vsyncConn = nullptr;
+        return ERR_INVALID_VALUE;
     }
 
     sptr<IRemoteObject> rObj = reply.ReadRemoteObject();
     if (rObj == nullptr) {
-        return nullptr;
+        vsyncConn = nullptr;
+        return ERR_INVALID_VALUE;
     }
-    sptr<IVSyncConnection> conn = iface_cast<IVSyncConnection>(rObj);
-    return conn;
+    vsyncConn = iface_cast<IVSyncConnection>(rObj);
+    return ERR_OK;
 }
 
 ErrCode RSRenderServiceConnectionProxy::GetPixelMapByProcessId(
-    std::vector<std::shared_ptr<Media::PixelMap>>& pixelMapVector, pid_t pid, int32_t& repCode)
+    std::vector<PixelMapInfo>& pixelMapInfoVector, pid_t pid, int32_t& repCode)
 {
     MessageParcel data;
     MessageParcel reply;
@@ -374,10 +391,13 @@ ErrCode RSRenderServiceConnectionProxy::GetPixelMapByProcessId(
         repCode = RS_CONNECTION_ERROR;
         return ERR_INVALID_VALUE;
     }
-    repCode = reply.ReadInt32();
+    if (!reply.ReadInt32(repCode)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::GetPixelMapByProcessId Read repCode failed");
+        return ERR_INVALID_VALUE;
+    }
     if (repCode == SUCCESS) {
-        pixelMapVector.clear();
-        if (!RSMarshallingHelper::UnmarshallingVec(reply, pixelMapVector)) {
+        pixelMapInfoVector.clear();
+        if (!RSMarshallingHelper::UnmarshallingVec(reply, pixelMapInfoVector)) {
             ROSEN_LOGE("RSRenderServiceConnectionProxy::GetPixelMapByProcessId: Unmarshalling failed");
         }
     } else {
@@ -424,6 +444,8 @@ ErrCode RSRenderServiceConnectionProxy::CreatePixelMapFromSurface(sptr<Surface> 
 
     if (reply.ReadBool()) {
         pixelMap.reset(Media::PixelMap::Unmarshalling(reply));
+    } else {
+        ROSEN_LOGE("CreatePixelMapFromSurface: ReadBool err.");
     }
     return ERR_OK;
 }
@@ -488,8 +510,11 @@ ScreenId RSRenderServiceConnectionProxy::GetDefaultScreenId()
     if (err != NO_ERROR) {
         return INVALID_SCREEN_ID;
     }
-
-    ScreenId id = reply.ReadUint64();
+    ScreenId id{0};
+    if (!reply.ReadUint64(id)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::GetDefaultScreenId Read id failed");
+        return ERR_INVALID_VALUE;
+    }
     return id;
 }
 
@@ -510,8 +535,11 @@ ScreenId RSRenderServiceConnectionProxy::GetActiveScreenId()
     if (err != NO_ERROR) {
         return INVALID_SCREEN_ID;
     }
-
-    ScreenId id = reply.ReadUint64();
+    uint64_t id{0};
+    if (!reply.ReadUint64(id)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::GetActiveScreenId Read id failed");
+        return ERR_INVALID_VALUE;
+    }
     return id;
 }
 
@@ -534,7 +562,11 @@ std::vector<ScreenId> RSRenderServiceConnectionProxy::GetAllScreenIds()
         return std::vector<ScreenId>();
     }
 
-    uint32_t size = reply.ReadUint32();
+    uint32_t size{0};
+    if (!reply.ReadUint32(size)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::GetAllScreenIds Read size failed");
+        return std::vector<ScreenId>();
+    }
     size_t readableSize = reply.GetReadableBytes() / sizeof(ScreenId);
     size_t len = static_cast<size_t>(size);
     if (len > readableSize || len > screenIds.max_size()) {
@@ -621,7 +653,11 @@ ScreenId RSRenderServiceConnectionProxy::CreateVirtualScreen(
         return INVALID_SCREEN_ID;
     }
 
-    ScreenId id = reply.ReadUint64();
+    uint64_t id{0};
+    if (!reply.ReadUint64(id)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::CreateVirtualScreen Read id failed");
+        return INVALID_SCREEN_ID;
+    }
     return id;
 }
 
@@ -760,7 +796,11 @@ int32_t RSRenderServiceConnectionProxy::SetVirtualScreenSecurityExemptionList(
         return RS_CONNECTION_ERROR;
     }
 
-    int32_t status = reply.ReadInt32();
+    int32_t status{0};
+    if (!reply.ReadInt32(status)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::SetVirtualScreenSecurityExemptionList Read status failed");
+        return READ_PARCEL_ERR;
+    }
     return status;
 }
 
@@ -836,7 +876,11 @@ int32_t RSRenderServiceConnectionProxy::SetMirrorScreenVisibleRect(
         return RS_CONNECTION_ERROR;
     }
 
-    int32_t status = reply.ReadInt32();
+    int32_t status{0};
+    if (!reply.ReadInt32(status)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::SetMirrorScreenVisibleRect Read status failed");
+        return READ_PARCEL_ERR;
+    }
     return status;
 }
 
@@ -1236,7 +1280,11 @@ uint32_t RSRenderServiceConnectionProxy::GetScreenCurrentRefreshRate(ScreenId id
         ROSEN_LOGE("RSRenderServiceProxy sendrequest error : %{public}d", err);
         return SUCCESS;
     }
-    uint32_t rate = reply.ReadUint32();
+    uint32_t rate{0};
+    if (!reply.ReadUint32(rate)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::GetScreenCurrentRefreshRate Read rate failed");
+        return READ_PARCEL_ERR;
+    }
     return rate;
 }
 
@@ -1257,7 +1305,11 @@ int32_t RSRenderServiceConnectionProxy::GetCurrentRefreshRateMode()
         ROSEN_LOGE("RSRenderServiceProxy sendrequest error : %{public}d", err);
         return SUCCESS;
     }
-    int32_t refreshRateMode = reply.ReadInt32();
+    int32_t refreshRateMode{0};
+    if (!reply.ReadInt32(refreshRateMode)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::GetCurrentRefreshRateMode Read refreshRateMode failed");
+        return READ_PARCEL_ERR;
+    }
     return refreshRateMode;
 }
 
@@ -1282,7 +1334,11 @@ std::vector<int32_t> RSRenderServiceConnectionProxy::GetScreenSupportedRefreshRa
     if (err != NO_ERROR) {
         return screenSupportedRates;
     }
-    uint64_t rateCount = reply.ReadUint64();
+    uint64_t rateCount{0};
+    if (!reply.ReadUint64(rateCount)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::GetScreenSupportedRefreshRates Read rateCount failed");
+        return screenSupportedRates;
+    }
     size_t readableSize = reply.GetReadableBytes();
     size_t len = static_cast<size_t>(rateCount);
     if (len > readableSize || len > screenSupportedRates.max_size()) {
@@ -1314,7 +1370,11 @@ bool RSRenderServiceConnectionProxy::GetShowRefreshRateEnabled()
         ROSEN_LOGE("RSRenderServiceProxy sendrequest error : %{public}d", err);
         return SUCCESS;
     }
-    bool enable = reply.ReadBool();
+    bool enable{false};
+    if (!reply.ReadBool(enable)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::GetCurrentRefreshRateMode Read enable failed");
+        return READ_PARCEL_ERR;
+    }
     return enable;
 }
 
@@ -1362,7 +1422,11 @@ uint32_t RSRenderServiceConnectionProxy::GetRealtimeRefreshRate(ScreenId id)
         ROSEN_LOGE("RSRenderServiceProxy sendrequest error : %{public}d", err);
         return SUCCESS;
     }
-    uint32_t rate = reply.ReadUint32();
+    uint32_t rate{0};
+    if (!reply.ReadUint32(rate)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::GetRealtimeRefreshRate Read rate failed");
+        return READ_PARCEL_ERR;
+    }
     return rate;
 }
 
@@ -1391,7 +1455,10 @@ ErrCode RSRenderServiceConnectionProxy::GetRefreshInfo(pid_t pid, std::string& e
         return ERR_INVALID_VALUE;
     }
 
-    enable = reply.ReadString();
+    if (!reply.ReadString(enable)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::GetRefreshInfo Read enable failed");
+        return ERR_INVALID_VALUE;
+    }
     return ERR_OK;
 }
 
@@ -1421,7 +1488,11 @@ int32_t RSRenderServiceConnectionProxy::SetPhysicalScreenResolution(ScreenId id,
         ROSEN_LOGE("RSRenderServiceConnectionProxy::SetPhysicalScreenResolution: SendRequest error.");
         return RS_CONNECTION_ERROR;
     }
-    int32_t status = reply.ReadInt32();
+    int32_t status{0};
+    if (!reply.ReadInt32(status)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::SetPhysicalScreenResolution Read status failed");
+        return READ_PARCEL_ERR;
+    }
     return status;
 }
 
@@ -1454,7 +1525,11 @@ int32_t RSRenderServiceConnectionProxy::SetVirtualScreenResolution(ScreenId id, 
         ROSEN_LOGE("RSRenderServiceConnectionProxy::SetVirtualScreenResolution: Send Request err.");
         return RS_CONNECTION_ERROR;
     }
-    int32_t status = reply.ReadInt32();
+    int32_t status{0};
+    if (!reply.ReadInt32(status)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::SetVirtualScreenResolution Read status failed");
+        return READ_PARCEL_ERR;
+    }
     return status;
 }
 
@@ -1623,6 +1698,38 @@ void RSRenderServiceConnectionProxy::TakeSurfaceCapture(NodeId id, sptr<RSISurfa
         return;
     }
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::TAKE_SURFACE_CAPTURE);
+    int32_t err = SendRequest(code, data, reply, option);
+    if (err != NO_ERROR) {
+        ROSEN_LOGE("%{public}s SendRequest() error[%{public}d]", __func__, err);
+        return;
+    }
+}
+
+void RSRenderServiceConnectionProxy::TakeSelfSurfaceCapture(NodeId id, sptr<RSISurfaceCaptureCallback> callback,
+    const RSSurfaceCaptureConfig& captureConfig)
+{
+    if (callback == nullptr) {
+        ROSEN_LOGE("%{public}s callback == nullptr", __func__);
+        return;
+    }
+
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    option.SetFlags(MessageOption::TF_ASYNC);
+    if (!data.WriteUint64(id)) {
+        ROSEN_LOGE("%{public}s write id failed", __func__);
+        return;
+    }
+    if (!data.WriteRemoteObject(callback->AsObject())) {
+        ROSEN_LOGE("%{public}s write callback failed", __func__);
+        return;
+    }
+    if (!WriteSurfaceCaptureConfig(captureConfig, data)) {
+        ROSEN_LOGE("%{public}s write captureConfig failed", __func__);
+        return;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::TAKE_SELF_SURFACE_CAPTURE);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
         ROSEN_LOGE("%{public}s SendRequest() error[%{public}d]", __func__, err);
@@ -1818,7 +1925,11 @@ std::vector<RSScreenModeInfo> RSRenderServiceConnectionProxy::GetScreenSupported
         return screenSupportedModes;
     }
 
-    uint64_t modeCount = reply.ReadUint64();
+    uint64_t modeCount{0};
+    if (!reply.ReadUint64(modeCount)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::GetScreenSupportedModes Read modeCount failed");
+        return screenSupportedModes;
+    }
     size_t readableSize = reply.GetReadableBytes();
     size_t len = static_cast<size_t>(modeCount);
     if (len > readableSize || len > screenSupportedModes.max_size()) {
@@ -1856,7 +1967,11 @@ ErrCode RSRenderServiceConnectionProxy::GetMemoryGraphics(std::vector<MemoryGrap
         return ERR_INVALID_VALUE;
     }
 
-    uint64_t count = reply.ReadUint64();
+    uint64_t count{0};
+    if (!reply.ReadUint64(count)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::GetMemoryGraphics Read count failed");
+        return ERR_INVALID_VALUE;
+    }
     size_t readableSize = reply.GetReadableBytes();
     size_t len = static_cast<size_t>(count);
     if (len > readableSize || len > memoryGraphics.max_size()) {
@@ -1896,8 +2011,10 @@ ErrCode RSRenderServiceConnectionProxy::GetTotalAppMemSize(float& cpuMemSize, fl
         return ERR_INVALID_VALUE;
     }
 
-    cpuMemSize = reply.ReadFloat();
-    gpuMemSize = reply.ReadFloat();
+    if (!reply.ReadFloat(cpuMemSize) || !reply.ReadFloat(gpuMemSize)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::GetTotalAppMemSize Read MemSize failed");
+        return READ_PARCEL_ERR;
+    }
     success = true;
     return ERR_OK;
 }
@@ -2028,7 +2145,11 @@ int32_t RSRenderServiceConnectionProxy::GetScreenBacklight(ScreenId id)
     if (err != NO_ERROR) {
         return INVALID_BACKLIGHT_VALUE;
     }
-    int32_t level = reply.ReadInt32();
+    int32_t level{0};
+    if (!reply.ReadInt32(level)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::GetScreenBacklight Read level failed");
+        return INVALID_BACKLIGHT_VALUE;
+    }
     return level;
 }
 
@@ -2149,7 +2270,11 @@ int32_t RSRenderServiceConnectionProxy::GetScreenSupportedColorGamuts(ScreenId i
     if (err != NO_ERROR) {
         return RS_CONNECTION_ERROR;
     }
-    int32_t result = reply.ReadInt32();
+    int32_t result{0};
+    if (!reply.ReadInt32(result)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::GetScreenSupportedColorGamuts Read result failed");
+        return READ_PARCEL_ERR;
+    }
     if (result == SUCCESS) {
         mode.clear();
         std::vector<uint32_t> modeRecv;
@@ -2181,7 +2306,11 @@ int32_t RSRenderServiceConnectionProxy::GetScreenSupportedMetaDataKeys(
     if (err != NO_ERROR) {
         return RS_CONNECTION_ERROR;
     }
-    int32_t result = reply.ReadInt32();
+    int32_t result{0};
+    if (!reply.ReadInt32(result)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::GetScreenSupportedMetaDataKeys Read result failed");
+        return READ_PARCEL_ERR;
+    }
     if (result == SUCCESS) {
         keys.clear();
         std::vector<uint32_t> keyRecv;
@@ -2212,9 +2341,18 @@ int32_t RSRenderServiceConnectionProxy::GetScreenColorGamut(ScreenId id, ScreenC
     if (err != NO_ERROR) {
         return RS_CONNECTION_ERROR;
     }
-    int32_t result = reply.ReadInt32();
+    int32_t result{0};
+    if (!reply.ReadInt32(result)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::GetScreenColorGamut Read result failed");
+        return READ_PARCEL_ERR;
+    }
     if (result == SUCCESS) {
-        mode = static_cast<ScreenColorGamut>(reply.ReadUint32());
+        uint32_t readMode{0};
+        if (!reply.ReadUint32(readMode)) {
+            ROSEN_LOGE("RSRenderServiceConnectionProxy::GetScreenColorGamut Read mode failed");
+            return READ_PARCEL_ERR;
+        }
+        mode = static_cast<ScreenColorGamut>(readMode);
     }
     return result;
 }
@@ -2242,7 +2380,11 @@ int32_t RSRenderServiceConnectionProxy::SetScreenColorGamut(ScreenId id, int32_t
     if (err != NO_ERROR) {
         return RS_CONNECTION_ERROR;
     }
-    int32_t result = reply.ReadInt32();
+    int32_t result{0};
+    if (!reply.ReadInt32(result)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::SetScreenColorGamut Read result failed");
+        return READ_PARCEL_ERR;
+    }
     return result;
 }
 
@@ -2269,7 +2411,11 @@ int32_t RSRenderServiceConnectionProxy::SetScreenGamutMap(ScreenId id, ScreenGam
     if (err != NO_ERROR) {
         return RS_CONNECTION_ERROR;
     }
-    int32_t result = reply.ReadInt32();
+    int32_t result{0};
+    if (!reply.ReadInt32(result)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::SetScreenGamutMap Read result failed");
+        return READ_PARCEL_ERR;
+    }
     return result;
 }
 
@@ -2296,7 +2442,11 @@ int32_t RSRenderServiceConnectionProxy::SetScreenCorrection(ScreenId id, ScreenR
     if (err != NO_ERROR) {
         return RS_CONNECTION_ERROR;
     }
-    int32_t result = reply.ReadInt32();
+    int32_t result{0};
+    if (!reply.ReadInt32(result)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::SetScreenCorrection Read result failed");
+        return READ_PARCEL_ERR;
+    }
     return result;
 }
 
@@ -2319,9 +2469,18 @@ int32_t RSRenderServiceConnectionProxy::GetScreenGamutMap(ScreenId id, ScreenGam
     if (err != NO_ERROR) {
         return RS_CONNECTION_ERROR;
     }
-    int32_t result = reply.ReadInt32();
+    int32_t result{0};
+    if (!reply.ReadInt32(result)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::GetScreenGamutMap Read result failed");
+        return READ_PARCEL_ERR;
+    }
     if (result == SUCCESS) {
-        mode = static_cast<ScreenGamutMap>(reply.ReadUint32());
+        uint32_t readMode{0};
+        if (!reply.ReadUint32(readMode)) {
+            ROSEN_LOGE("RSRenderServiceConnectionProxy::GetScreenGamutMap Read mode failed");
+            return READ_PARCEL_ERR;
+        }
+        mode = static_cast<ScreenGamutMap>(readMode);
     }
     return result;
 }
@@ -2345,7 +2504,11 @@ int32_t RSRenderServiceConnectionProxy::GetScreenHDRCapability(ScreenId id, RSSc
     if (err != NO_ERROR) {
         return RS_CONNECTION_ERROR;
     }
-    int32_t result = reply.ReadInt32();
+    int32_t result{0};
+    if (!reply.ReadInt32(result)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::GetScreenHDRCapability Read result failed");
+        return READ_PARCEL_ERR;
+    }
     if (result != SUCCESS) {
         return result;
     }
@@ -2357,7 +2520,7 @@ int32_t RSRenderServiceConnectionProxy::GetScreenHDRCapability(ScreenId id, RSSc
     return SUCCESS;
 }
 
-int32_t RSRenderServiceConnectionProxy::GetPixelFormat(ScreenId id, GraphicPixelFormat& pixelFormat)
+ErrCode RSRenderServiceConnectionProxy::GetPixelFormat(ScreenId id, GraphicPixelFormat& pixelFormat, int32_t& resCode)
 {
     MessageParcel data;
     MessageParcel reply;
@@ -2365,26 +2528,37 @@ int32_t RSRenderServiceConnectionProxy::GetPixelFormat(ScreenId id, GraphicPixel
 
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("GetPixelFormat: WriteInterfaceToken GetDescriptor err.");
-        return WRITE_PARCEL_ERR;
+        resCode = WRITE_PARCEL_ERR;
+        return ERR_INVALID_VALUE;
     }
     option.SetFlags(MessageOption::TF_SYNC);
     if (!data.WriteUint64(id)) {
         ROSEN_LOGE("GetPixelFormat: WriteUint64 id err.");
-        return WRITE_PARCEL_ERR;
+        resCode = WRITE_PARCEL_ERR;
+        return ERR_INVALID_VALUE;
     }
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_PIXEL_FORMAT);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
-        return RS_CONNECTION_ERROR;
+        resCode = RS_CONNECTION_ERROR;
+        return ERR_INVALID_VALUE;
     }
-    int32_t result = reply.ReadInt32();
-    if (result == SUCCESS) {
-        pixelFormat = static_cast<GraphicPixelFormat>(reply.ReadUint32());
+    if (!reply.ReadInt32(resCode)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::GetPixelFormat Read resCode failed");
+        return READ_PARCEL_ERR;
     }
-    return result;
+    if (resCode == SUCCESS) {
+        uint32_t readFormat{0};
+        if (!reply.ReadUint32(readFormat)) {
+            ROSEN_LOGE("RSRenderServiceConnectionProxy::GetPixelFormat Read readFormat failed");
+            return READ_PARCEL_ERR;
+        }
+        pixelFormat = static_cast<GraphicPixelFormat>(readFormat);
+    }
+    return ERR_OK;
 }
 
-int32_t RSRenderServiceConnectionProxy::SetPixelFormat(ScreenId id, GraphicPixelFormat pixelFormat)
+ErrCode RSRenderServiceConnectionProxy::SetPixelFormat(ScreenId id, GraphicPixelFormat pixelFormat, int32_t& resCode)
 {
     MessageParcel data;
     MessageParcel reply;
@@ -2392,192 +2566,240 @@ int32_t RSRenderServiceConnectionProxy::SetPixelFormat(ScreenId id, GraphicPixel
 
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("GetPixelFormat: WriteInterfaceToken GetDescriptor err.");
-        return WRITE_PARCEL_ERR;
+        resCode = WRITE_PARCEL_ERR;
+        return ERR_INVALID_VALUE;
     }
     option.SetFlags(MessageOption::TF_SYNC);
     if (!data.WriteUint64(id)) {
         ROSEN_LOGE("GetPixelFormat: WriteUint64 id err.");
-        return WRITE_PARCEL_ERR;
+        resCode = WRITE_PARCEL_ERR;
+        return ERR_INVALID_VALUE;
     }
     if (!data.WriteUint32(static_cast<uint32_t>(pixelFormat))) {
         ROSEN_LOGE("GetPixelFormat: WriteUint32 pixelFormat err.");
-        return WRITE_PARCEL_ERR;
+        resCode = WRITE_PARCEL_ERR;
+        return ERR_INVALID_VALUE;
     }
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_PIXEL_FORMAT);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
-        return RS_CONNECTION_ERROR;
+        resCode = RS_CONNECTION_ERROR;
+        return ERR_INVALID_VALUE;
     }
-    int32_t result = reply.ReadInt32();
-    return result;
+    resCode = reply.ReadInt32();
+    return ERR_OK;
 }
 
-int32_t RSRenderServiceConnectionProxy::GetScreenSupportedHDRFormats(
-    ScreenId id, std::vector<ScreenHDRFormat>& hdrFormats)
+ErrCode RSRenderServiceConnectionProxy::GetScreenSupportedHDRFormats(
+    ScreenId id, std::vector<ScreenHDRFormat>& hdrFormats, int32_t& resCode)
 {
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("GetScreenSupportedHDRFormats: WriteInterfaceToken GetDescriptor err.");
-        return RS_CONNECTION_ERROR;
+        resCode = RS_CONNECTION_ERROR;
+        return ERR_INVALID_VALUE;
     }
     option.SetFlags(MessageOption::TF_SYNC);
     if (!data.WriteUint64(id)) {
         ROSEN_LOGE("GetScreenSupportedHDRFormats: WriteUint64 id err.");
-        return WRITE_PARCEL_ERR;
+        resCode =  WRITE_PARCEL_ERR;
+        return ERR_INVALID_VALUE;
     }
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_SUPPORTED_HDR_FORMATS);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
-        return RS_CONNECTION_ERROR;
+        resCode =  RS_CONNECTION_ERROR;
+        return ERR_INVALID_VALUE;
     }
-    int32_t result = reply.ReadInt32();
-    if (result == SUCCESS) {
+    if (!reply.ReadInt32(resCode)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::GetScreenSupportedHDRFormats Read resCode failed");
+        return READ_PARCEL_ERR;
+    }
+    if (resCode == SUCCESS) {
         hdrFormats.clear();
         std::vector<uint32_t> hdrFormatsRecv;
         reply.ReadUInt32Vector(&hdrFormatsRecv);
         std::transform(hdrFormatsRecv.begin(), hdrFormatsRecv.end(), back_inserter(hdrFormats),
                        [](uint32_t i) -> ScreenHDRFormat {return static_cast<ScreenHDRFormat>(i);});
     }
-    return result;
+    return ERR_OK;
 }
 
-int32_t RSRenderServiceConnectionProxy::GetScreenHDRFormat(ScreenId id, ScreenHDRFormat& hdrFormat)
+ErrCode RSRenderServiceConnectionProxy::GetScreenHDRFormat(ScreenId id, ScreenHDRFormat& hdrFormat, int32_t& resCode)
 {
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("GetScreenHDRFormat: WriteInterfaceToken GetDescriptor err.");
-        return RS_CONNECTION_ERROR;
+        resCode = RS_CONNECTION_ERROR;
+        return ERR_INVALID_VALUE;
     }
     option.SetFlags(MessageOption::TF_SYNC);
     if (!data.WriteUint64(id)) {
         ROSEN_LOGE("GetScreenHDRFormat: WriteUint64 id err.");
-        return WRITE_PARCEL_ERR;
+        resCode = WRITE_PARCEL_ERR;
+        return ERR_INVALID_VALUE;
     }
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_HDR_FORMAT);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
-        return RS_CONNECTION_ERROR;
+        resCode = RS_CONNECTION_ERROR;
+        return ERR_INVALID_VALUE;
     }
-    int32_t result = reply.ReadInt32();
-    if (result == SUCCESS) {
-        hdrFormat = static_cast<ScreenHDRFormat>(reply.ReadUint32());
+    if (!reply.ReadInt32(resCode)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::GetScreenHDRFormat Read resCode failed");
+        return READ_PARCEL_ERR;
     }
-    return result;
+    if (resCode == SUCCESS) {
+        uint32_t readFormat{0};
+        if (!reply.ReadUint32(readFormat)) {
+            ROSEN_LOGE("RSRenderServiceConnectionProxy::GetScreenHDRFormat1 Read readFormat failed");
+            return READ_PARCEL_ERR;
+        }
+        hdrFormat = static_cast<ScreenHDRFormat>(readFormat);
+    }
+    return ERR_OK;
 }
 
-int32_t RSRenderServiceConnectionProxy::SetScreenHDRFormat(ScreenId id, int32_t modeIdx)
+ErrCode RSRenderServiceConnectionProxy::SetScreenHDRFormat(ScreenId id, int32_t modeIdx, int32_t& resCode)
 {
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("SetScreenHDRFormat: WriteInterfaceToken GetDescriptor err.");
-        return RS_CONNECTION_ERROR;
+        resCode = RS_CONNECTION_ERROR;
+        return ERR_INVALID_VALUE;
     }
     option.SetFlags(MessageOption::TF_SYNC);
     if (!data.WriteUint64(id)) {
         ROSEN_LOGE("SetScreenHDRFormat: WriteUint64 id err.");
-        return WRITE_PARCEL_ERR;
+        resCode = WRITE_PARCEL_ERR;
+        return ERR_INVALID_VALUE;
     }
     if (!data.WriteInt32(modeIdx)) {
         ROSEN_LOGE("SetScreenHDRFormat: WriteInt32 modeIdx err.");
-        return WRITE_PARCEL_ERR;
+        resCode = WRITE_PARCEL_ERR;
+        return ERR_INVALID_VALUE;
     }
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_HDR_FORMAT);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
-        return RS_CONNECTION_ERROR;
+        resCode = RS_CONNECTION_ERROR;
+        return ERR_INVALID_VALUE;
     }
-    int32_t result = reply.ReadInt32();
-    return result;
+    resCode = reply.ReadInt32();
+    return ERR_OK;
 }
 
-int32_t RSRenderServiceConnectionProxy::GetScreenSupportedColorSpaces(
-    ScreenId id, std::vector<GraphicCM_ColorSpaceType>& colorSpaces)
+ErrCode RSRenderServiceConnectionProxy::GetScreenSupportedColorSpaces(
+    ScreenId id, std::vector<GraphicCM_ColorSpaceType>& colorSpaces, int32_t& resCode)
 {
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("GetScreenSupportedColorSpaces: WriteInterfaceToken GetDescriptor err.");
-        return RS_CONNECTION_ERROR;
+        resCode = RS_CONNECTION_ERROR;
+        return ERR_INVALID_VALUE;
     }
     option.SetFlags(MessageOption::TF_SYNC);
     if (!data.WriteUint64(id)) {
         ROSEN_LOGE("GetScreenSupportedColorSpaces: WriteUint64 id err.");
-        return WRITE_PARCEL_ERR;
+        resCode = WRITE_PARCEL_ERR;
+        return ERR_INVALID_VALUE;
     }
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_SUPPORTED_COLORSPACES);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
-        return RS_CONNECTION_ERROR;
+        resCode = RS_CONNECTION_ERROR;
+        return ERR_INVALID_VALUE;
     }
-    int32_t result = reply.ReadInt32();
-    if (result == SUCCESS) {
+    if (!reply.ReadInt32(resCode)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::GetScreenSupportedColorSpaces Read resCode failed");
+        return READ_PARCEL_ERR;
+    }
+    if (resCode == SUCCESS) {
         colorSpaces.clear();
         std::vector<uint32_t> colorSpacesRecv;
         reply.ReadUInt32Vector(&colorSpacesRecv);
         std::transform(colorSpacesRecv.begin(), colorSpacesRecv.end(), back_inserter(colorSpaces),
                        [](uint32_t i) -> GraphicCM_ColorSpaceType {return static_cast<GraphicCM_ColorSpaceType>(i);});
     }
-    return result;
+    return ERR_OK;
 }
 
-int32_t RSRenderServiceConnectionProxy::GetScreenColorSpace(ScreenId id, GraphicCM_ColorSpaceType& colorSpace)
+ErrCode RSRenderServiceConnectionProxy::GetScreenColorSpace(
+    ScreenId id, GraphicCM_ColorSpaceType& colorSpace, int32_t& resCode)
 {
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("GetScreenColorSpace: WriteInterfaceToken GetDescriptor err.");
-        return RS_CONNECTION_ERROR;
+        resCode = RS_CONNECTION_ERROR;
+        return ERR_INVALID_VALUE;
     }
     option.SetFlags(MessageOption::TF_SYNC);
     if (!data.WriteUint64(id)) {
         ROSEN_LOGE("GetScreenColorSpace: WriteUint64 id err.");
-        return WRITE_PARCEL_ERR;
+        resCode = WRITE_PARCEL_ERR;
+        return ERR_INVALID_VALUE;
     }
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_COLORSPACE);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
-        return RS_CONNECTION_ERROR;
+        resCode = RS_CONNECTION_ERROR;
+        return ERR_INVALID_VALUE;
     }
-    int32_t result = reply.ReadInt32();
-    if (result == SUCCESS) {
-        colorSpace = static_cast<GraphicCM_ColorSpaceType>(reply.ReadUint32());
+    if (!reply.ReadInt32(resCode)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::GetScreenColorSpace Read resCode failed");
+        return READ_PARCEL_ERR;
     }
-    return result;
+    if (resCode == SUCCESS) {
+        uint32_t type{0};
+        if (!reply.ReadUint32(type)) {
+            ROSEN_LOGE("RSRenderServiceConnectionProxy::GetScreenColorSpace Read type failed");
+            return READ_PARCEL_ERR;
+        }
+        colorSpace = static_cast<GraphicCM_ColorSpaceType>(type);
+    }
+    return ERR_OK;
 }
 
-int32_t RSRenderServiceConnectionProxy::SetScreenColorSpace(ScreenId id, GraphicCM_ColorSpaceType colorSpace)
+ErrCode RSRenderServiceConnectionProxy::SetScreenColorSpace(
+    ScreenId id, GraphicCM_ColorSpaceType colorSpace, int32_t& resCode)
 {
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("SetScreenColorSpace: WriteInterfaceToken GetDescriptor err.");
-        return RS_CONNECTION_ERROR;
+        resCode = RS_CONNECTION_ERROR;
+        return ERR_INVALID_VALUE;
     }
     option.SetFlags(MessageOption::TF_SYNC);
     if (!data.WriteUint64(id)) {
         ROSEN_LOGE("SetScreenColorSpace: WriteUint64 id err.");
-        return WRITE_PARCEL_ERR;
+        resCode = WRITE_PARCEL_ERR;
+        return ERR_INVALID_VALUE;
     }
     if (!data.WriteInt32(colorSpace)) {
         ROSEN_LOGE("SetScreenColorSpace: WriteInt32 colorSpace err.");
-        return WRITE_PARCEL_ERR;
+        resCode = WRITE_PARCEL_ERR;
+        return ERR_INVALID_VALUE;
     }
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_COLORSPACE);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
-        return RS_CONNECTION_ERROR;
+        resCode = RS_CONNECTION_ERROR;
+        return ERR_INVALID_VALUE;
     }
-    int32_t result = reply.ReadInt32();
-    return result;
+    resCode = reply.ReadInt32();
+    return ERR_OK;
 }
 
 int32_t RSRenderServiceConnectionProxy::GetScreenType(ScreenId id, RSScreenType& screenType)
@@ -2601,7 +2823,12 @@ int32_t RSRenderServiceConnectionProxy::GetScreenType(ScreenId id, RSScreenType&
     }
     int32_t result = reply.ReadInt32();
     if (result == SUCCESS) {
-        screenType = static_cast<RSScreenType>(reply.ReadUint32());
+        uint32_t type{0};
+        if (!reply.ReadUint32(type)) {
+            ROSEN_LOGE("RSRenderServiceConnectionProxy::GetScreenType Read type failed");
+            return READ_PARCEL_ERR;
+        }
+        screenType = static_cast<RSScreenType>(type);
     }
     return result;
 }
@@ -2628,7 +2855,11 @@ ErrCode RSRenderServiceConnectionProxy::GetBitmap(NodeId id, Drawing::Bitmap& bi
         success = false;
         return ERR_INVALID_VALUE;
     }
-    bool result = reply.ReadBool();
+    bool result{false};
+    if (!reply.ReadBool(result)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::GetBitmap Read result failed");
+        return READ_PARCEL_ERR;
+    }
     if (!result || !RSMarshallingHelper::Unmarshalling(reply, bitmap)) {
         RS_LOGE("RSRenderServiceConnectionProxy::GetBitmap: Unmarshalling failed");
         success = false;
@@ -2662,7 +2893,11 @@ bool RSRenderServiceConnectionProxy::SetVirtualMirrorScreenCanvasRotation(Screen
     if (err != NO_ERROR) {
         return false;
     }
-    bool result = reply.ReadBool();
+    bool result{false};
+    if (!reply.ReadBool(result)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::SetVirtualMirrorScreenCanvasRotation Read result failed");
+        return READ_PARCEL_ERR;
+    }
     return result;
 }
 
@@ -2690,7 +2925,11 @@ bool RSRenderServiceConnectionProxy::SetVirtualMirrorScreenScaleMode(ScreenId id
     if (err != NO_ERROR) {
         return false;
     }
-    bool result = reply.ReadBool();
+    bool result{false};
+    if (!reply.ReadBool(result)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::SetVirtualMirrorScreenScaleMode Read result failed");
+        return READ_PARCEL_ERR;
+    }
     return result;
 }
 
@@ -2747,7 +2986,11 @@ ErrCode RSRenderServiceConnectionProxy::GetPixelmap(NodeId id, std::shared_ptr<M
         success = false;
         return ERR_INVALID_VALUE;
     }
-    bool result = reply.ReadBool();
+    bool result{false};
+    if (!reply.ReadBool(result)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::GetPixelmap Read result failed");
+        return READ_PARCEL_ERR;
+    }
     if (!result || !RSMarshallingHelper::Unmarshalling(reply, pixelmap)) {
         RS_LOGD("RSRenderServiceConnectionProxy::GetPixelmap: GetPixelmap failed");
         success = false;
@@ -2799,7 +3042,11 @@ bool RSRenderServiceConnectionProxy::RegisterTypeface(uint64_t globalUniqueId,
         RS_LOGD("RSRenderServiceConnectionProxy::RegisterTypeface: RegisterTypeface failed");
         return false;
     }
-    bool result = reply.ReadBool();
+    bool result{false};
+    if (!reply.ReadBool(result)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::RegisterTypeface Read result failed");
+        return READ_PARCEL_ERR;
+    }
     return result;
 }
 
@@ -2845,7 +3092,11 @@ int32_t RSRenderServiceConnectionProxy::GetDisplayIdentificationData(ScreenId id
     if (err != NO_ERROR) {
         return RS_CONNECTION_ERROR;
     }
-    int32_t result = reply.ReadInt32();
+    int32_t result{0};
+    if (!reply.ReadInt32(result)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::GetDisplayIdentificationData Read result failed");
+        return READ_PARCEL_ERR;
+    }
     if (result != SUCCESS) {
         RS_LOGE("RSRenderServiceConnectionProxy::GetDisplayIdentificationData: failed");
         return result;
@@ -2893,39 +3144,57 @@ int32_t RSRenderServiceConnectionProxy::SetScreenSkipFrameInterval(ScreenId id, 
     if (err != NO_ERROR) {
         return RS_CONNECTION_ERROR;
     }
-    int32_t result = reply.ReadInt32();
+    int32_t result{0};
+    if (!reply.ReadInt32(result)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::SetPixelFormat Read result failed");
+        return READ_PARCEL_ERR;
+    }
     return result;
 }
 
-int32_t RSRenderServiceConnectionProxy::SetVirtualScreenRefreshRate(
-    ScreenId id, uint32_t maxRefreshRate, uint32_t& actualRefreshRate)
+ErrCode RSRenderServiceConnectionProxy::SetVirtualScreenRefreshRate(
+    ScreenId id, uint32_t maxRefreshRate, uint32_t& actualRefreshRate, int32_t& retVal)
 {
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("SetVirtualScreenRefreshRate: WriteInterfaceToken GetDescriptor err.");
-        return RS_CONNECTION_ERROR;
+        retVal = RS_CONNECTION_ERROR;
+        return ERR_INVALID_VALUE;
     }
     option.SetFlags(MessageOption::TF_SYNC);
     if (!data.WriteUint64(id)) {
         ROSEN_LOGE("SetVirtualScreenRefreshRate: WriteUint64 id err.");
-        return WRITE_PARCEL_ERR;
+        retVal = WRITE_PARCEL_ERR;
+        return ERR_INVALID_VALUE;
     }
     if (!data.WriteUint32(maxRefreshRate)) {
         ROSEN_LOGE("SetVirtualScreenRefreshRate: WriteUint32 maxRefreshRate err.");
-        return WRITE_PARCEL_ERR;
+        retVal = WRITE_PARCEL_ERR;
+        return ERR_INVALID_VALUE;
     }
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_SCREEN_REFRESH_RATE);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
-        return RS_CONNECTION_ERROR;
+        retVal = RS_CONNECTION_ERROR;
+        return ERR_INVALID_VALUE;
     }
-    int32_t result = reply.ReadInt32();
+    int32_t result{0};
+    if (!reply.ReadInt32(result)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::SetVirtualScreenRefreshRate Read result failed");
+        retVal = READ_PARCEL_ERR;
+        return ERR_INVALID_VALUE;
+    }
     if (result == SUCCESS) {
-        actualRefreshRate = reply.ReadUint32();
+        if (!reply.ReadUint32(actualRefreshRate)) {
+            ROSEN_LOGE("RSRenderServiceConnectionProxy::SetVirtualScreenRefreshRate Read actualRefreshRate failed");
+            retVal = READ_PARCEL_ERR;
+            return ERR_INVALID_VALUE;
+        }
     }
-    return result;
+    retVal = result;
+    return ERR_OK;
 }
 
 uint32_t RSRenderServiceConnectionProxy::SetScreenActiveRect(
@@ -2953,7 +3222,12 @@ uint32_t RSRenderServiceConnectionProxy::SetScreenActiveRect(
     if (err != NO_ERROR) {
         return RS_CONNECTION_ERROR;
     }
-    return reply.ReadUint32();
+    uint32_t result{0};
+    if (!reply.ReadUint32(result)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::SetScreenActiveRect Read result failed");
+        return READ_PARCEL_ERR;
+    }
+    return result;
 }
 
 int32_t RSRenderServiceConnectionProxy::RegisterOcclusionChangeCallback(sptr<RSIOcclusionChangeCallback> callback)
@@ -3018,7 +3292,11 @@ int32_t RSRenderServiceConnectionProxy::RegisterSurfaceOcclusionChangeCallback(
     if (err != NO_ERROR) {
         return RS_CONNECTION_ERROR;
     }
-    int32_t result = reply.ReadInt32();
+    int32_t result{0};
+    if (!reply.ReadInt32(result)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::SetScreenHDRFormat Read result failed");
+        return READ_PARCEL_ERR;
+    }
     return result;
 }
 
@@ -3043,7 +3321,11 @@ int32_t RSRenderServiceConnectionProxy::UnRegisterSurfaceOcclusionChangeCallback
     if (err != NO_ERROR) {
         return RS_CONNECTION_ERROR;
     }
-    int32_t result = reply.ReadInt32();
+    int32_t result{0};
+    if (!reply.ReadInt32(result)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::SetScreenColorSpace Read result failed");
+        return READ_PARCEL_ERR;
+    }
     return result;
 }
 
@@ -3067,7 +3349,11 @@ int32_t RSRenderServiceConnectionProxy::RegisterHgmConfigChangeCallback(sptr<RSI
         ROSEN_LOGE("RSRenderServiceConnectionProxy::RegisterHgmConfigChangeCallback: Send Request err.");
         return RS_CONNECTION_ERROR;
     }
-    int32_t result = reply.ReadInt32();
+    int32_t result{0};
+    if (!reply.ReadInt32(result)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::RegisterHgmConfigChangeCallback Read result failed");
+        return READ_PARCEL_ERR;
+    }
     return result;
 }
 
@@ -3092,7 +3378,11 @@ int32_t RSRenderServiceConnectionProxy::RegisterHgmRefreshRateModeChangeCallback
         ROSEN_LOGE("RSRenderServiceConnectionProxy::RegisterHgmRefreshRateModeChangeCallback: Send Request err.");
         return RS_CONNECTION_ERROR;
     }
-    int32_t result = reply.ReadInt32();
+    int32_t result{0};
+    if (!reply.ReadInt32(result)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::RegisterHgmRefreshRateModeChangeCallback Read result failed");
+        return READ_PARCEL_ERR;
+    }
     return result;
 }
 
@@ -3126,6 +3416,46 @@ int32_t RSRenderServiceConnectionProxy::RegisterHgmRefreshRateUpdateCallback(
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::RegisterHgmRefreshRateModeChangeCallback: Send Request err.");
+        return RS_CONNECTION_ERROR;
+    }
+    int32_t result{0};
+    if (!reply.ReadInt32(result)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::RegisterHgmRefreshRateModeChangeCallback Read result failed");
+        return READ_PARCEL_ERR;
+    }
+    return result;
+}
+
+int32_t RSRenderServiceConnectionProxy::RegisterFirstFrameCommitCallback(
+    sptr<RSIFirstFrameCommitCallback> callback)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        ROSEN_LOGE("RegisterFirstFrameCommitCallback: WriteInterfaceToken GetDescriptor err.");
+        return RS_CONNECTION_ERROR;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    if (callback) {
+        if (!data.WriteBool(true)) {
+            ROSEN_LOGE("RegisterFirstFrameCommitCallback: WriteBool [true] err.");
+            return WRITE_PARCEL_ERR;
+        }
+        if (!data.WriteRemoteObject(callback->AsObject())) {
+            ROSEN_LOGE("RegisterFirstFrameCommitCallback: WriteRemoteObject callback->AsObject() err.");
+            return WRITE_PARCEL_ERR;
+        }
+    } else {
+        if (!data.WriteBool(false)) {
+            ROSEN_LOGE("RegisterFirstFrameCommitCallback: WriteBool [false] err.");
+            return WRITE_PARCEL_ERR;
+        }
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::ON_FIRST_FRAME_COMMIT);
+    int32_t err = SendRequest(code, data, reply, option);
+    if (err != NO_ERROR) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::RegisterFirstFrameCommitCallback: Send Request err.");
         return RS_CONNECTION_ERROR;
     }
     int32_t result = reply.ReadInt32();
@@ -3168,7 +3498,12 @@ int32_t RSRenderServiceConnectionProxy::RegisterFrameRateLinkerExpectedFpsUpdate
             "Send Request err.");
         return RS_CONNECTION_ERROR;
     }
-    int32_t result = reply.ReadInt32();
+    int32_t result{0};
+    if (!reply.ReadInt32(result)) {
+        ROSEN_LOGE(
+            "RSRenderServiceConnectionProxy::RegisterFrameRateLinkerExpectedFpsUpdateCallback Read result failed");
+        return READ_PARCEL_ERR;
+    }
     return result;
 }
 
@@ -3221,7 +3556,11 @@ bool RSRenderServiceConnectionProxy::SetSystemAnimatedScenes(
     if (err != NO_ERROR) {
         return false;
     }
-    bool result = reply.ReadBool();
+    bool result{0};
+    if (!reply.ReadBool(result)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::SetSystemAnimatedScenes Read result failed");
+        return READ_PARCEL_ERR;
+    }
     return result;
 }
 
@@ -3317,7 +3656,11 @@ int32_t RSRenderServiceConnectionProxy::ResizeVirtualScreen(ScreenId id, uint32_
         ROSEN_LOGE("RSRenderServiceConnectionProxy::ResizeVirtualScreen: Send Request err.");
         return RS_CONNECTION_ERROR;
     }
-    int32_t status = reply.ReadInt32();
+    int32_t status{0};
+    if (!reply.ReadInt32(status)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::ResizeVirtualScreen Read status failed");
+        return READ_PARCEL_ERR;
+    }
     return status;
 }
 
@@ -3716,11 +4059,14 @@ void RSRenderServiceConnectionProxy::NotifyAppStrategyConfigChangeEvent(const st
     }
 
     if (!data.WriteString(pkgName) || !data.WriteUint32(listSize)) {
+        ROSEN_LOGE(
+            "RSRenderServiceConnectionProxy::NotifyAppStrategyConfigChangeEvent Write pakName or listSize failed.");
         return;
     }
 
     for (const auto& [key, value] : newConfig) {
         if (!data.WriteString(key) || !data.WriteString(value)) {
+            ROSEN_LOGE("RSRenderServiceConnectionProxy::NotifyAppStrategyConfigChangeEvent Write key or value failed.");
             return;
         }
     }
@@ -3872,26 +4218,27 @@ ErrCode RSRenderServiceConnectionProxy::NotifyHgmConfigEvent(const std::string &
     return ERR_OK;
 }
 
-void RSRenderServiceConnectionProxy::SetCacheEnabledForRotation(bool isEnabled)
+ErrCode RSRenderServiceConnectionProxy::SetCacheEnabledForRotation(bool isEnabled)
 {
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("SetCacheEnabledForRotation: WriteInterfaceToken GetDescriptor err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
     if (!data.WriteBool(isEnabled)) {
         ROSEN_LOGE("SetCacheEnabledForRotation: WriteBool isEnabled err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
     option.SetFlags(MessageOption::TF_ASYNC);
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_ROTATION_CACHE_ENABLED);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::SetCacheEnabledForRotation: Send Request err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
+    return ERR_OK;
 }
 
 void RSRenderServiceConnectionProxy::SetOnRemoteDiedCallback(const OnRemoteDiedCallback& callback)
@@ -3923,10 +4270,24 @@ std::vector<ActiveDirtyRegionInfo> RSRenderServiceConnectionProxy::GetActiveDirt
         ROSEN_LOGE("RSRenderServiceConnectionProxy::GetActiveDirtyRegionInfo: Send Request err.");
         return activeDirtyRegionInfos;
     }
-    int32_t activeDirtyRegionInfosSize = reply.ReadInt32();
+    int32_t activeDirtyRegionInfosSize{0};
+    if (!reply.ReadInt32(activeDirtyRegionInfosSize)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::GetActiveDirtyRegionInfo Read activeDirtyRegionInfosSize failed");
+        return activeDirtyRegionInfos;
+    }
     while (activeDirtyRegionInfosSize--) {
-        activeDirtyRegionInfos.emplace_back(ActiveDirtyRegionInfo(reply.ReadInt64(), reply.ReadInt32(),
-            reply.ReadInt32(), reply.ReadString()));
+        int64_t activeDirtyRegionArea{0};
+        int32_t activeFramesNumber{0};
+        int32_t pidOfBelongsApp{0};
+        std::string windowName;
+        if (!reply.ReadInt64(activeDirtyRegionArea) || !reply.ReadInt32(activeFramesNumber) ||
+            !reply.ReadInt32(pidOfBelongsApp) || !reply.ReadString(windowName)) {
+            ROSEN_LOGE(
+                "RSRenderServiceConnectionProxy::GetActiveDirtyRegionInfo Read parcel failed");
+            return activeDirtyRegionInfos;
+        }
+        activeDirtyRegionInfos.emplace_back(
+            ActiveDirtyRegionInfo(activeDirtyRegionArea, activeFramesNumber, pidOfBelongsApp, windowName));
     }
     return activeDirtyRegionInfos;
 }
@@ -3948,7 +4309,17 @@ GlobalDirtyRegionInfo RSRenderServiceConnectionProxy::GetGlobalDirtyRegionInfo()
         ROSEN_LOGE("RSRenderServiceConnectionProxy::GetGlobalDirtyRegionInfo: Send Request err.");
         return globalDirtyRegionInfo;
     }
-    return GlobalDirtyRegionInfo(reply.ReadInt64(), reply.ReadInt32(), reply.ReadInt32(), reply.ReadInt32());
+    int64_t globalDirtyRegionAreas{0};
+    int32_t globalFramesNumber{0};
+    int32_t skipProcessFramesNumber{0};
+    int32_t mostSendingPidWhenDisplayNodeSkip{0};
+    if (!reply.ReadInt64(globalDirtyRegionAreas) || !reply.ReadInt32(globalFramesNumber) ||
+        !reply.ReadInt32(skipProcessFramesNumber) || !reply.ReadInt32(mostSendingPidWhenDisplayNodeSkip)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::GetGlobalDirtyRegionInfo Read parcel failed");
+        return globalDirtyRegionInfo;
+    }
+    return GlobalDirtyRegionInfo(
+        globalDirtyRegionAreas, globalFramesNumber, skipProcessFramesNumber, mostSendingPidWhenDisplayNodeSkip);
 }
 
 LayerComposeInfo RSRenderServiceConnectionProxy::GetLayerComposeInfo()
@@ -3968,7 +4339,15 @@ LayerComposeInfo RSRenderServiceConnectionProxy::GetLayerComposeInfo()
         ROSEN_LOGE("RSRenderServiceConnectionProxy::GetLayerComposeInfo: Send Request err.");
         return layerComposeInfo;
     }
-    return LayerComposeInfo(reply.ReadInt32(), reply.ReadInt32(), reply.ReadInt32());
+    int32_t uniformRenderFrameNumber{0};
+    int32_t offlineComposeFrameNumber{0};
+    int32_t redrawFrameNumber{0};
+    if (!reply.ReadInt32(uniformRenderFrameNumber) || !reply.ReadInt32(offlineComposeFrameNumber) ||
+        !reply.ReadInt32(redrawFrameNumber)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::GetLayerComposeInfo Read parcel failed");
+        return layerComposeInfo;
+    }
+    return LayerComposeInfo(uniformRenderFrameNumber, offlineComposeFrameNumber, redrawFrameNumber);
 }
 
 HwcDisabledReasonInfos RSRenderServiceConnectionProxy::GetHwcDisabledReasonInfo()
@@ -3989,7 +4368,11 @@ HwcDisabledReasonInfos RSRenderServiceConnectionProxy::GetHwcDisabledReasonInfo(
         ROSEN_LOGE("RSRenderServiceConnectionProxy::GetHwcDisabledReasonInfo: Send Request err.");
         return hwcDisabledReasonInfos;
     }
-    int32_t size = reply.ReadInt32();
+    int32_t size{0};
+    if (!reply.ReadInt32(size)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::GetHwcDisabledReasonInfo Read size failed");
+        return hwcDisabledReasonInfos;
+    }
     size_t readableSize = reply.GetReadableBytes() / HWC_DISABLED_REASON_INFO_MINIMUM_SIZE;
     size_t len = static_cast<size_t>(size);
     if (len > readableSize || len > hwcDisabledReasonInfos.max_size()) {
@@ -4112,26 +4495,27 @@ void RSRenderServiceConnectionProxy::SetVirtualScreenUsingStatus(bool isVirtualS
     }
 }
 
-void RSRenderServiceConnectionProxy::SetCurtainScreenUsingStatus(bool isCurtainScreenOn)
+ErrCode RSRenderServiceConnectionProxy::SetCurtainScreenUsingStatus(bool isCurtainScreenOn)
 {
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("SetCurtainScreenUsingStatus: WriteInterfaceToken GetDescriptor err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
     if (!data.WriteBool(isCurtainScreenOn)) {
         ROSEN_LOGE("SetCurtainScreenUsingStatus: WriteBool isCurtainScreenOn err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
     option.SetFlags(MessageOption::TF_ASYNC);
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_CURTAIN_SCREEN_USING_STATUS);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::SetCurtainScreenUsingStatus: Send Request err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
+    return ERR_OK;
 }
 
 void RSRenderServiceConnectionProxy::DropFrameByPid(const std::vector<int32_t> pidList)
@@ -4177,7 +4561,11 @@ int32_t RSRenderServiceConnectionProxy::RegisterUIExtensionCallback(
         if (err != NO_ERROR) {
             return RS_CONNECTION_ERROR;
         }
-        int32_t result = reply.ReadInt32();
+        int32_t result{0};
+        if (!reply.ReadInt32(result)) {
+            ROSEN_LOGE("RSRenderServiceConnectionProxy::RegisterUIExtensionCallback Read result failed");
+            return READ_PARCEL_ERR;
+        }
         return result;
     } else {
         ROSEN_LOGE("RegisterUIExtensionCallback: WriteUint64[userId] OR WriteRemoteObject[callback] err.");
@@ -4185,54 +4573,65 @@ int32_t RSRenderServiceConnectionProxy::RegisterUIExtensionCallback(
     }
 }
 
-bool RSRenderServiceConnectionProxy::SetVirtualScreenStatus(ScreenId id, VirtualScreenStatus screenStatus)
+ErrCode RSRenderServiceConnectionProxy::SetVirtualScreenStatus(ScreenId id,
+    VirtualScreenStatus screenStatus, bool& success)
 {
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("SetVirtualScreenStatus: WriteInterfaceToken GetDescriptor err.");
-        return false;
+        success = false;
+        return ERR_INVALID_VALUE;
     }
     option.SetFlags(MessageOption::TF_SYNC);
     if (!data.WriteUint64(id)) {
         ROSEN_LOGE("SetVirtualScreenStatus: WriteUint64 id err.");
-        return false;
+        success = false;
+        return ERR_INVALID_VALUE;
     }
     if (!data.WriteUint8(static_cast<uint8_t>(screenStatus))) {
         ROSEN_LOGE("SetVirtualScreenStatus: WriteUint8 screenStatus err.");
-        return false;
+        success = false;
+        return ERR_INVALID_VALUE;
     }
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_SCREEN_STATUS);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
-        return false;
+        success = false;
+        return ERR_INVALID_VALUE;
     }
-    bool result = reply.ReadBool();
-    return result;
+    if (!reply.ReadBool(success)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::SetVirtualScreenStatus Read result failed");
+        return READ_PARCEL_ERR;
+    }
+    return ERR_OK;
 }
 
-bool RSRenderServiceConnectionProxy::SetAncoForceDoDirect(bool direct)
+ErrCode RSRenderServiceConnectionProxy::SetAncoForceDoDirect(bool direct, bool& res)
 {
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("SetAncoForceDoDirect: WriteInterfaceToken GetDescriptor err.");
-        return false;
+        res = false;
+        return ERR_INVALID_VALUE;
     }
     option.SetFlags(MessageOption::TF_SYNC);
     if (data.WriteBool(direct)) {
         uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_ANCO_FORCE_DO_DIRECT);
         int32_t err = SendRequest(code, data, reply, option);
         if (err != NO_ERROR) {
-            return RS_CONNECTION_ERROR;
+            res = false;
+            return ERR_INVALID_VALUE;
         }
-        bool result = reply.ReadBool();
-        return result;
+        res = reply.ReadBool();
+        return ERR_OK;
     } else {
         ROSEN_LOGE("SetAncoForceDoDirect: WriteBool direct err.");
-        return RS_CONNECTION_ERROR;
+        res = false;
+        return ERR_INVALID_VALUE;
     }
 }
 
@@ -4394,7 +4793,11 @@ int32_t RSRenderServiceConnectionProxy::RegisterSelfDrawingNodeRectChangeCallbac
         ROSEN_LOGE("RegisterSelfDrawingNodeRectChangeCallback: Send request err.");
         return RS_CONNECTION_ERROR;
     }
-    int32_t result = reply.ReadInt32();
+    int32_t result{0};
+    if (!reply.ReadInt32(result)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::RegisterSelfDrawingNodeRectChangeCallback Read result failed");
+        return READ_PARCEL_ERR;
+    }
     return result;
 }
 
@@ -4460,13 +4863,17 @@ ErrCode RSRenderServiceConnectionProxy::SetOverlayDisplayMode(int32_t mode)
         ROSEN_LOGE("%{public}s: SendRequest failed. err:%{public}d.", __func__, err);
         return ERR_INVALID_VALUE;
     }
-    int32_t result = reply.ReadInt32();
+    int32_t result{0};
+    if (!reply.ReadInt32(result)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::SetOverlayDisplayMode Read result failed");
+        return READ_PARCEL_ERR;
+    }
     ROSEN_LOGI("%{public}s: mode:%{public}d, result:%{public}d.", __func__, mode, result);
     return result == 0 ? ERR_OK : ERR_INVALID_VALUE;
 }
 #endif
 
-void RSRenderServiceConnectionProxy::NotifyPageName(const std::string &packageName,
+ErrCode RSRenderServiceConnectionProxy::NotifyPageName(const std::string &packageName,
     const std::string &pageName, bool isEnter)
 {
     MessageParcel data;
@@ -4474,7 +4881,7 @@ void RSRenderServiceConnectionProxy::NotifyPageName(const std::string &packageNa
     MessageOption option;
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::NotifyPageName: write token err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
     option.SetFlags(MessageOption::TF_ASYNC);
     if (data.WriteString(packageName) && data.WriteString(pageName) && data.WriteBool(isEnter)) {
@@ -4482,11 +4889,13 @@ void RSRenderServiceConnectionProxy::NotifyPageName(const std::string &packageNa
         int32_t err = Remote()->SendRequest(code, data, reply, option);
         if (err != NO_ERROR) {
             ROSEN_LOGE("RSRenderServiceConnectionProxy::NotifyPageName: Send Request err.");
-            return;
+            return ERR_INVALID_VALUE;
         }
     } else {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::NotifyPageName: write data err.");
+        return ERR_INVALID_VALUE;
     }
+    return ERR_OK;
 }
 
 void RSRenderServiceConnectionProxy::TestLoadFileSubTreeToNode(NodeId nodeId, const std::string &filePath)

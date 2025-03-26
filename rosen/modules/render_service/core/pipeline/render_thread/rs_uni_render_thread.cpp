@@ -53,7 +53,6 @@
 #include "surface.h"
 #include "sync_fence.h"
 #include "system/rs_system_parameters.h"
-#include "gfx/dump/rs_dump_manager.h"
 
 #ifdef RES_SCHED_ENABLE
 #include <iservice_registry.h>
@@ -89,6 +88,7 @@ constexpr uint32_t RELEASE_IN_HARDWARE_THREAD_TASK_NUM = 4;
 constexpr uint64_t PERF_PERIOD_BLUR = 480000000;
 constexpr uint64_t PERF_PERIOD_BLUR_TIMEOUT = 80000000;
 constexpr size_t ONE_MEGABYTE = 1000 * 1000;
+constexpr uint32_t TIME_OF_PERFORM_DEFERRED_CLEAR_GPU_CACHE = 30;
 
 #ifdef OHOS_PLATFORM
 const std::string RECLAIM_FILE_STRING = "1"; // for HM
@@ -244,8 +244,6 @@ void RSUniRenderThread::Start()
         auto ptr = DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(rootNode);
         rootNodeDrawable_ = std::static_pointer_cast<DrawableV2::RSRenderNodeDrawable>(ptr);
     }
-
-    RSUniRenderGfxDumpInit();
 }
 
 std::shared_ptr<RSBaseRenderEngine> RSUniRenderThread::GetRenderEngine() const
@@ -875,7 +873,7 @@ void RSUniRenderThread::PostClearMemoryTask(ClearMemoryMoment moment, bool deepl
             this->isDefaultCleanTaskFinished_ = true;
             {
                 RS_TRACE_NAME_FMT("Purge unlocked resources when clear memory");
-                grContext->PurgeUnlockedResources(false);
+                grContext->PerformDeferredCleanup(std::chrono::seconds(TIME_OF_PERFORM_DEFERRED_CLEAR_GPU_CACHE));
             }
         }
         RSUifirstManager::Instance().TryReleaseTextureForIdleThread();
@@ -1122,18 +1120,6 @@ void RSUniRenderThread::RenderServiceTreeDump(std::string& dumpString)
         }
         rootNodeDrawable_->DumpDrawableTree(0, dumpString, RSMainThread::Instance()->GetContext());
     });
-}
-
-void RSUniRenderThread::RSUniRenderGfxDumpInit()
-{
-     // uni render tree
-    RSDumpFunc rsUniRenderTreeFunc = [this](const std::u16string &cmd, std::unordered_set<std::u16string> &argSets,
-                                            std::string &dumpString) -> void {
-        RenderServiceTreeDump(dumpString);
-    };
-
-    std::vector<RSDumpHander> handers = { { RSDumpID::DRAWABLE_INFO, rsUniRenderTreeFunc, RS_UNI_THREAD_TAG } };
-    RSDumpManager::GetInstance().Register(handers);
 }
 
 void RSUniRenderThread::UpdateDisplayNodeScreenId()

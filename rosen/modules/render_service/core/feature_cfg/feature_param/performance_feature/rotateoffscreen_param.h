@@ -27,9 +27,10 @@ public:
     static bool GetRotateOffScreenDisplayNodeEnable();
 
 protected:
-    void SetRotateOffScreenDisplayNodeEnable(bool enable);
+    static void SetRotateOffScreenDisplayNodeEnable(bool enable);
+
 private:
-    static bool isRotateOffScreenDisplayNodeEnable_;
+    inline static bool isRotateOffScreenDisplayNodeEnable_ = false;
 
     friend class RotateOffScreenParamParse;
 };

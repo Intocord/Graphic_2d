@@ -34,6 +34,7 @@
 #include "ipc_callbacks/buffer_available_callback_stub.h"
 #include "ipc_callbacks/buffer_clear_callback_stub.h"
 #include "ipc_callbacks/hgm_config_change_callback_stub.h"
+#include "ipc_callbacks/rs_first_frame_commit_callback_stub.h"
 #include "ipc_callbacks/rs_occlusion_change_callback_stub.h"
 #include "ipc_callbacks/rs_self_drawing_node_rect_change_callback_stub.h"
 #include "ipc_callbacks/rs_surface_buffer_callback_stub.h"
@@ -190,8 +191,9 @@ std::shared_ptr<VSyncReceiver> RSRenderServiceClient::CreateVSyncReceiver(
         return nullptr;
     }
     sptr<VSyncIConnectionToken> token = new IRemoteStub<VSyncIConnectionToken>();
-    sptr<IVSyncConnection> conn = renderService->
-        CreateVSyncConnection(name, token, id, windowNodeId, fromXcomponent);
+    sptr<IVSyncConnection> conn = nullptr;
+    VSyncConnParam vsyncConnParam = {id, windowNodeId, fromXcomponent};
+    renderService->CreateVSyncConnection(conn, name, token, vsyncConnParam);
     if (conn == nullptr) {
         ROSEN_LOGE("RSRenderServiceClient::CreateVSyncReceiver Failed");
         return nullptr;
@@ -199,15 +201,14 @@ std::shared_ptr<VSyncReceiver> RSRenderServiceClient::CreateVSyncReceiver(
     return std::make_shared<VSyncReceiver>(conn, token->AsObject(), looper, name);
 }
 
-int32_t RSRenderServiceClient::GetPixelMapByProcessId(
-    std::vector<std::shared_ptr<Media::PixelMap>>& pixelMapVector, pid_t pid)
+int32_t RSRenderServiceClient::GetPixelMapByProcessId(std::vector<PixelMapInfo>& pixelMapInfoVector, pid_t pid)
 {
     auto renderService = RSRenderServiceConnectHub::GetRenderService();
     if (renderService == nullptr) {
         return RENDER_SERVICE_NULL;
     }
     int32_t repCode;
-    renderService->GetPixelMapByProcessId(pixelMapVector, pid, repCode);
+    renderService->GetPixelMapByProcessId(pixelMapInfoVector, pid, repCode);
     return repCode;
 }
 
@@ -307,6 +308,37 @@ bool RSRenderServiceClient::TakeSurfaceCapture(NodeId id, std::shared_ptr<Surfac
         surfaceCaptureCbDirector_ = new SurfaceCaptureCallbackDirector(this);
     }
     renderService->TakeSurfaceCapture(id, surfaceCaptureCbDirector_, captureConfig, blurParam, specifiedAreaRect);
+    return true;
+}
+
+bool RSRenderServiceClient::TakeSelfSurfaceCapture(NodeId id, std::shared_ptr<SurfaceCaptureCallback> callback,
+    const RSSurfaceCaptureConfig& captureConfig)
+{
+    auto renderService = RSRenderServiceConnectHub::GetRenderService();
+    if (renderService == nullptr) {
+        ROSEN_LOGE("RSRenderServiceClient::TakeSelfSurfaceCapture renderService == nullptr!");
+        return false;
+    }
+    if (callback == nullptr) {
+        ROSEN_LOGE("RSRenderServiceClient::TakeSelfSurfaceCapture callback == nullptr!");
+        return false;
+    }
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        auto iter = surfaceCaptureCbMap_.find({ id, captureConfig });
+        if (iter != surfaceCaptureCbMap_.end()) {
+            ROSEN_LOGD("RSRenderServiceClient::TakeSelfSurfaceCapture surfaceCaptureCbMap_.count(id) != 0");
+            iter->second.emplace_back(callback);
+            return true;
+        }
+        std::vector<std::shared_ptr<SurfaceCaptureCallback>> callbackVector = {callback};
+        surfaceCaptureCbMap_.emplace(std::make_pair(id, captureConfig), callbackVector);
+    }
+
+    if (surfaceCaptureCbDirector_ == nullptr) {
+        surfaceCaptureCbDirector_ = new SurfaceCaptureCallbackDirector(this);
+    }
+    renderService->TakeSelfSurfaceCapture(id, surfaceCaptureCbDirector_, captureConfig);
     return true;
 }
 
@@ -1104,7 +1136,9 @@ int32_t RSRenderServiceClient::GetPixelFormat(ScreenId id, GraphicPixelFormat& p
         ROSEN_LOGE("RSRenderServiceClient::GetPixelFormat renderService == nullptr!");
         return RENDER_SERVICE_NULL;
     }
-    return renderService->GetPixelFormat(id, pixelFormat);
+    int32_t resCode;
+    renderService->GetPixelFormat(id, pixelFormat, resCode);
+    return resCode;
 }
 
 int32_t RSRenderServiceClient::SetPixelFormat(ScreenId id, GraphicPixelFormat pixelFormat)
@@ -1114,7 +1148,9 @@ int32_t RSRenderServiceClient::SetPixelFormat(ScreenId id, GraphicPixelFormat pi
         ROSEN_LOGE("RSRenderServiceClient::SetPixelFormat renderService == nullptr!");
         return RENDER_SERVICE_NULL;
     }
-    return renderService->SetPixelFormat(id, pixelFormat);
+    int32_t resCode;
+    renderService->SetPixelFormat(id, pixelFormat, resCode);
+    return resCode;
 }
 
 int32_t RSRenderServiceClient::GetScreenSupportedHDRFormats(ScreenId id, std::vector<ScreenHDRFormat>& hdrFormats)
@@ -1123,7 +1159,9 @@ int32_t RSRenderServiceClient::GetScreenSupportedHDRFormats(ScreenId id, std::ve
     if (renderService == nullptr) {
         return RENDER_SERVICE_NULL;
     }
-    return renderService->GetScreenSupportedHDRFormats(id, hdrFormats);
+    int32_t resCode;
+    renderService->GetScreenSupportedHDRFormats(id, hdrFormats, resCode);
+    return resCode;
 }
 
 int32_t RSRenderServiceClient::GetScreenHDRFormat(ScreenId id, ScreenHDRFormat& hdrFormat)
@@ -1132,7 +1170,9 @@ int32_t RSRenderServiceClient::GetScreenHDRFormat(ScreenId id, ScreenHDRFormat& 
     if (renderService == nullptr) {
         return RENDER_SERVICE_NULL;
     }
-    return renderService->GetScreenHDRFormat(id, hdrFormat);
+    int32_t resCode;
+    renderService->GetScreenHDRFormat(id, hdrFormat, resCode);
+    return resCode;
 }
 
 int32_t RSRenderServiceClient::SetScreenHDRFormat(ScreenId id, int32_t modeIdx)
@@ -1141,7 +1181,9 @@ int32_t RSRenderServiceClient::SetScreenHDRFormat(ScreenId id, int32_t modeIdx)
     if (renderService == nullptr) {
         return RENDER_SERVICE_NULL;
     }
-    return renderService->SetScreenHDRFormat(id, modeIdx);
+    int32_t resCode;
+    renderService->SetScreenHDRFormat(id, modeIdx, resCode);
+    return resCode;
 }
 
 int32_t RSRenderServiceClient::GetScreenSupportedColorSpaces(
@@ -1151,7 +1193,9 @@ int32_t RSRenderServiceClient::GetScreenSupportedColorSpaces(
     if (renderService == nullptr) {
         return RENDER_SERVICE_NULL;
     }
-    return renderService->GetScreenSupportedColorSpaces(id, colorSpaces);
+    int32_t resCode;
+    renderService->GetScreenSupportedColorSpaces(id, colorSpaces, resCode);
+    return resCode;
 }
 
 int32_t RSRenderServiceClient::GetScreenColorSpace(ScreenId id, GraphicCM_ColorSpaceType& colorSpace)
@@ -1160,7 +1204,9 @@ int32_t RSRenderServiceClient::GetScreenColorSpace(ScreenId id, GraphicCM_ColorS
     if (renderService == nullptr) {
         return RENDER_SERVICE_NULL;
     }
-    return renderService->GetScreenColorSpace(id, colorSpace);
+    int32_t resCode;
+    renderService->GetScreenColorSpace(id, colorSpace, resCode);
+    return resCode;
 }
 
 int32_t RSRenderServiceClient::SetScreenColorSpace(ScreenId id, GraphicCM_ColorSpaceType colorSpace)
@@ -1169,7 +1215,9 @@ int32_t RSRenderServiceClient::SetScreenColorSpace(ScreenId id, GraphicCM_ColorS
     if (renderService == nullptr) {
         return RENDER_SERVICE_NULL;
     }
-    return renderService->SetScreenColorSpace(id, colorSpace);
+    int32_t resCode;
+    renderService->SetScreenColorSpace(id, colorSpace, resCode);
+    return resCode;
 }
 
 int32_t RSRenderServiceClient::GetScreenType(ScreenId id, RSScreenType& screenType)
@@ -1261,7 +1309,9 @@ int32_t RSRenderServiceClient::SetVirtualScreenRefreshRate(
     if (renderService == nullptr) {
         return RENDER_SERVICE_NULL;
     }
-    return renderService->SetVirtualScreenRefreshRate(id, maxRefreshRate, actualRefreshRate);
+    int32_t retVal = 0;
+    renderService->SetVirtualScreenRefreshRate(id, maxRefreshRate, actualRefreshRate, retVal);
+    return retVal;
 }
 
 uint32_t RSRenderServiceClient::SetScreenActiveRect(ScreenId id, const Rect& activeRect)
@@ -1453,6 +1503,42 @@ int32_t RSRenderServiceClient::RegisterHgmRefreshRateUpdateCallback(
 
     ROSEN_LOGD("RSRenderServiceClient::RegisterHgmRefreshRateUpdateCallback called");
     return renderService->RegisterHgmRefreshRateUpdateCallback(cb);
+}
+
+class CustomFirstFrameCommitCallback : public RSFirstFrameCommitCallbackStub
+{
+public:
+    explicit CustomFirstFrameCommitCallback(const FirstFrameCommitCallback& callback) : cb_(callback) {}
+    ~CustomFirstFrameCommitCallback() override {};
+
+    void OnFirstFrameCommit(uint64_t screenId, int64_t timestamp) override
+    {
+        ROSEN_LOGD("CustomFirstFrameCommitCallback::OnFirstFrameCommit called");
+        if (cb_ != nullptr) {
+            cb_(screenId, timestamp);
+        }
+    }
+
+private:
+    FirstFrameCommitCallback cb_;
+};
+
+int32_t RSRenderServiceClient::RegisterFirstFrameCommitCallback(
+    const FirstFrameCommitCallback& callback)
+{
+    sptr<CustomFirstFrameCommitCallback> cb = nullptr;
+    auto renderService = RSRenderServiceConnectHub::GetRenderService();
+    if (renderService == nullptr) {
+        ROSEN_LOGE("RSRenderServiceClient::RegisterFirstFrameCommitCallback renderService == nullptr!");
+        return RENDER_SERVICE_NULL;
+    }
+
+    if (callback) {
+        cb = new CustomFirstFrameCommitCallback(callback);
+    }
+
+    ROSEN_LOGD("RSRenderServiceClient::RegisterFirstFrameCommitCallback called");
+    return renderService->RegisterFirstFrameCommitCallback(cb);
 }
 
 class CustomFrameRateLinkerExpectedFpsUpdateCallback : public RSFrameRateLinkerExpectedFpsUpdateCallbackStub
@@ -1808,7 +1894,9 @@ bool RSRenderServiceClient::SetAncoForceDoDirect(bool direct)
 {
     auto renderService = RSRenderServiceConnectHub::GetRenderService();
     if (renderService != nullptr) {
-        return renderService->SetAncoForceDoDirect(direct);
+        bool res;
+        renderService->SetAncoForceDoDirect(direct, res);
+        return res;
     }
     ROSEN_LOGE("RSRenderServiceClient::SetAncoForceDoDirect renderService is null");
     return false;
@@ -1817,10 +1905,11 @@ bool RSRenderServiceClient::SetAncoForceDoDirect(bool direct)
 bool RSRenderServiceClient::SetVirtualScreenStatus(ScreenId id, VirtualScreenStatus screenStatus)
 {
     auto renderService = RSRenderServiceConnectHub::GetRenderService();
+    bool success = false;
     if (renderService != nullptr) {
-        return renderService->SetVirtualScreenStatus(id, screenStatus);
+        renderService->SetVirtualScreenStatus(id, screenStatus, success);
     }
-    return false;
+    return success;
 }
 
 void RSRenderServiceClient::SetFreeMultiWindowStatus(bool enable)

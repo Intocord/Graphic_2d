@@ -151,6 +151,18 @@ public:
         return isHardwareEnableHint_;
     }
 
+    void SetSourceDisplayRenderNodeId(NodeId nodeId)
+    {
+        sourceDisplayRenderNodeId_ = nodeId;
+    }
+
+    NodeId GetSourceDisplayRenderNodeId() const
+    {
+        return sourceDisplayRenderNodeId_;
+    }
+
+    void SetSourceDisplayRenderNodeDrawable(DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr drawable);
+
     void SetExistTransparentHardwareEnabledNode(bool exist)
     {
         existTransparentHardwareEnabledNode_ = exist;
@@ -336,8 +348,7 @@ public:
             constexpr float DRM_MIN_ALPHA = 0.1f;
             return GetGlobalAlpha() < DRM_MIN_ALPHA; // if alpha less than 0.1, drm layer display black background.
         }
-        return isHardwareForcedDisabled_ ||
-            GetDstRect().GetWidth() <= 1 || GetDstRect().GetHeight() <= 1; // avoid fallback by composer
+        return isHardwareForcedDisabled_;
     }
 
     bool IsLeashOrMainWindow() const
@@ -468,6 +479,7 @@ public:
 
     void CollectSurface(const std::shared_ptr<RSBaseRenderNode>& node, std::vector<RSBaseRenderNode::SharedPtr>& vec,
         bool isUniRender, bool onlyFirstLevel) override;
+    void CollectSelfDrawingChild(const std::shared_ptr<RSBaseRenderNode>& node, std::vector<NodeId>& vec) override;
     void QuickPrepare(const std::shared_ptr<RSNodeVisitor>& visitor) override;
     // keep specified nodetype preparation
     virtual bool IsSubTreeNeedPrepare(bool filterInGloba, bool isOccluded = false) override;
@@ -513,6 +525,12 @@ public:
 
     void SetGlobalPositionEnabled(bool isEnabled);
     bool GetGlobalPositionEnabled() const override;
+
+    void SetDRMGlobalPositionEnabled(bool isEnabled);
+    bool GetDRMGlobalPositionEnabled() const;
+
+    void SetDRMCrossNode(bool isCrossNode);
+    bool IsDRMCrossNode() const;
 
     void SetSecurityLayer(bool isSecurityLayer);
     void SetLeashPersistentId(uint64_t leashPersistentId);
@@ -1291,9 +1309,10 @@ public:
     void SetSkipDraw(bool skip);
     bool GetSkipDraw() const;
     void SetHidePrivacyContent(bool needHidePrivacyContent);
-    void SetNeedOffscreen(bool needOffscreen) override;
+    void SetNeedOffscreen(bool needOffscreen);
     void SetSdrNit(float sdrNit);
     void SetDisplayNit(float displayNit);
+    void SetColorFollow(bool colorFollow);
     void SetBrightnessRatio(float brightnessRatio);
     void SetLayerLinearMatrix(const std::vector<float>& layerLinearMatrix);
     void SetSdrHasMetadata(bool hasMetadata);
@@ -1388,7 +1407,6 @@ public:
     bool NeedUpdateDrawableBehindWindow() const override;
     void SetOldNeedDrawBehindWindow(bool val);
     bool NeedDrawBehindWindow() const override;
-    bool GetBehindWindowFilterEnabled() const;
     void AddChildBlurBehindWindow(NodeId id) override;
     void RemoveChildBlurBehindWindow(NodeId id) override;
     void CalDrawBehindWindowRegion() override;
@@ -1443,6 +1461,17 @@ public:
         return dirtyManager_;
     }
 
+    // [Attention] Used in uifirst for checking whether node and parent should paint or not
+    void SetSelfAndParentShouldPaint(bool selfAndParentShouldPaint)
+    {
+        selfAndParentShouldPaint_ = selfAndParentShouldPaint;
+    }
+
+    bool GetSelfAndParentShouldPaint() const
+    {
+        return selfAndParentShouldPaint_;
+    }
+
 protected:
     void OnSync() override;
     void OnSkipSync() override;
@@ -1478,6 +1507,8 @@ private:
     RSSpecialLayerManager specialLayerManager_;
     bool specialLayerChanged_ = false;
     bool isGlobalPositionEnabled_ = false;
+    bool isDRMGlobalPositionEnabled_ = false;
+    bool isDRMCrossNode_ = false;
     bool hasFingerprint_ = false;
     // hdr video
     HdrStatus hdrVideoSurface_ = HdrStatus::NO_HDR;
@@ -1490,6 +1521,7 @@ private:
     // the self-drawing node use hardware composer in some condition,
     // such as transparent background.
     bool isHardwareEnableHint_ = false;
+    NodeId sourceDisplayRenderNodeId_ = INVALID_NODEID;
     const enum SurfaceWindowType surfaceWindowType_ = SurfaceWindowType::DEFAULT_WINDOW;
     bool isNotifyRTBufferAvailablePre_ = false;
     bool isRefresh_ = false;
@@ -1754,6 +1786,9 @@ private:
     std::unordered_map<std::string, bool> watermarkHandles_ = {};
     std::unordered_set<NodeId> childrenBlurBehindWindow_ = {};
     std::unordered_map<NodeId, Drawing::Matrix> crossNodeSkipDisplayConversionMatrices_ = {};
+
+    // used in uifirst for checking whether node and parents should paint or not
+    bool selfAndParentShouldPaint_ = true;
 
     // UIExtension record, <UIExtension, hostAPP>
     inline static std::unordered_map<NodeId, NodeId> secUIExtensionNodes_ = {};

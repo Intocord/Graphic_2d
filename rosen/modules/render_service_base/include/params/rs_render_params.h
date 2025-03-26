@@ -124,6 +124,13 @@ public:
 
     void SetFrameGravity(Gravity gravity);
 
+    void SetHDRBrightness(float hdrBrightness);
+
+    inline float GetHDRBrightness() const
+    {
+        return hdrBrightness_;
+    }
+
     void SetNeedFilter(bool needFilter);
 
     inline bool NeedFilter() const
@@ -362,10 +369,9 @@ public:
     bool HasUnobscuredUEC() const;
     void SetHasUnobscuredUEC(bool flag);
 
-    virtual void SetNeedOffscreen(bool needOffscreen);
-    virtual bool GetNeedOffscreen() const;
-
     // [Attention] Only used in PC window resize scene now
+    void EnableWindowKeyFrame(bool enable);
+    bool IsWindowKeyFrameEnabled() const;
     void SetLinkedRootNodeDrawable(DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr drawable);
     DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr GetLinkedRootNodeDrawable();
     void SetNeedSwapBuffer(bool needSwapBuffer);
@@ -390,7 +396,9 @@ private:
     RectF localDrawRect_;
     RectI absDrawRect_;
     Vector2f cacheSize_;
-    Gravity frameGravity_ = Gravity::CENTER;
+    Gravity frameGravity_ = Gravity::DEFAULT;
+    // default 1.0f means max available headroom
+    float hdrBrightness_ = 1.0f;
     bool freezeFlag_ = false;
     bool childHasVisibleEffect_ = false;
     bool childHasVisibleFilter_ = false;
@@ -425,10 +433,10 @@ private:
     // The angle at which the node rotates about the Z-axis
     float absRotation_ = 0.f;
     bool hasUnobscuredUEC_ = false;
-    bool needOffscreen_ = false;
 
     // [Attention] Only used in PC window resize scene now
     DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr linkedRootNodeDrawable_;
+    bool windowKeyframeEnabled_ = false;
     bool needSwapBuffer_ = false;
     Drawing::RectF cacheNodeFrameRect_;
 };

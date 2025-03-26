@@ -356,6 +356,15 @@ void RSRenderParams::SetFrameGravity(Gravity gravity)
     needSync_ = true;
 }
 
+void RSRenderParams::SetHDRBrightness(float hdrBrightness)
+{
+    if (hdrBrightness_ == hdrBrightness) {
+        return;
+    }
+    hdrBrightness_ = hdrBrightness;
+    needSync_ = true;
+}
+
 void RSRenderParams::SetNeedFilter(bool needFilter)
 {
     if (needFilter_ == needFilter) {
@@ -496,6 +505,7 @@ void RSRenderParams::OnSync(const std::unique_ptr<RSRenderParams>& target)
     target->drawingCacheIncludeProperty_ = drawingCacheIncludeProperty_;
     target->dirtyRegionInfoForDFX_ = dirtyRegionInfoForDFX_;
     target->alphaOffScreen_ = alphaOffScreen_;
+    target->hdrBrightness_ = hdrBrightness_;
     target->needFilter_ = needFilter_;
     target->renderNodeType_ = renderNodeType_;
     target->globalAlpha_ = globalAlpha_;
@@ -518,7 +528,7 @@ void RSRenderParams::OnSync(const std::unique_ptr<RSRenderParams>& target)
     target->hasUnobscuredUEC_ = hasUnobscuredUEC_;
 
     // [Attention] Only used in PC window resize scene now
-    target->needOffscreen_ = needOffscreen_;
+    target->windowKeyframeEnabled_ = windowKeyframeEnabled_;
     target->linkedRootNodeDrawable_ = linkedRootNodeDrawable_;
     target->needSwapBuffer_ = needSwapBuffer_;
     target->cacheNodeFrameRect_ = cacheNodeFrameRect_;
@@ -620,18 +630,21 @@ void RSRenderParams::SetCloneSourceDrawable(DrawableV2::RSRenderNodeDrawableAdap
     cloneSourceDrawable_ = drawable;
 }
 
-void RSRenderParams::SetNeedOffscreen(bool needOffscreen)
+// [Attention] Only used in PC window resize scene now
+void RSRenderParams::EnableWindowKeyFrame(bool enable)
 {
-    if (needOffscreen_ == needOffscreen) {
+    if (windowKeyframeEnabled_ == enable) {
         return;
     }
-    needOffscreen_ = needOffscreen;
+
+    windowKeyframeEnabled_ = enable;
     needSync_ = true;
 }
 
-bool RSRenderParams::GetNeedOffscreen() const
+// [Attention] Only used in PC window resize scene now
+bool RSRenderParams::IsWindowKeyFrameEnabled() const
 {
-    return needOffscreen_;
+    return windowKeyframeEnabled_;
 }
 
 // [Attention] Only used in PC window resize scene now

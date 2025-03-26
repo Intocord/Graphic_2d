@@ -29,6 +29,7 @@
 #include "render/rs_blur_filter.h"
 #include "render/rs_light_up_effect_filter.h"
 #include "platform/common/rs_log.h"
+#include "platform/common/rs_system_properties.h"
 #include "visitor/rs_node_visitor.h"
 #include "property/rs_property_drawable.h"
 
@@ -42,7 +43,7 @@ RSCanvasRenderNode::RSCanvasRenderNode(NodeId id, const std::weak_ptr<RSContext>
     : RSRenderNode(id, context, isTextureExportNode)
 {
 #ifndef ROSEN_ARKUI_X
-    MemoryInfo info = {sizeof(*this), ExtractPid(id), id, MEMORY_TYPE::MEM_RENDER_NODE};
+    MemoryInfo info = {sizeof(*this), ExtractPid(id), id, 0, MEMORY_TYPE::MEM_RENDER_NODE, ExtractPid(id)};
     MemoryTrack::Instance().AddNodeRecord(id, info);
 #endif
     MemorySnapshot::Instance().AddCpuMemory(ExtractPid(id), sizeof(*this));
@@ -294,6 +295,11 @@ bool RSCanvasRenderNode::GetHDRPresent() const
 // [Attention] Only used in PC window resize scene now
 void RSCanvasRenderNode::SetLinkedRootNodeId(NodeId rootNodeId)
 {
+    if (!RSSystemProperties::GetWindowKeyFrameEnabled()) {
+        RS_LOGW("RSCanvasRenderNode::SetLinkedRootNodeId WindowKeyFrame feature disabled");
+        return;
+    }
+
     linkedRootNodeId_ = rootNodeId;
 }
 

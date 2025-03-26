@@ -109,6 +109,7 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     int32_t y = GetData<int32_t>();
     int32_t w = GetData<int32_t>();
     int32_t h = GetData<int32_t>();
+    int32_t resCode;
     Rect activeRect {
         .x = x,
         .y = y,
@@ -136,6 +137,8 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     sptr<RSIOcclusionChangeCallback> rsIOcclusionChangeCallback = iface_cast<RSIOcclusionChangeCallback>(remoteObject);
     sptr<RSISurfaceOcclusionChangeCallback> callbackTwo = iface_cast<RSISurfaceOcclusionChangeCallback>(remoteObject);
     sptr<RSIHgmConfigChangeCallback> rsIHgmConfigChangeCallback = iface_cast<RSIHgmConfigChangeCallback>(remoteObject);
+    sptr<RSIFirstFrameCommitCallback> rsIFirstFrameCommitCallback =
+        iface_cast<RSIFirstFrameCommitCallback>(remoteObject);
     sptr<RSIFrameRateLinkerExpectedFpsUpdateCallback> rsIFrameRateLinkerExpectedFpsUpdateCallback =
         iface_cast<RSIFrameRateLinkerExpectedFpsUpdateCallback>(remoteObject);
     std::vector<ScreenColorGamut> mode;
@@ -177,7 +180,9 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     rsRenderServiceConnectionProxy.CreateNode(config, createNodeSuccess);
     sptr<Surface> sface = nullptr;
     rsRenderServiceConnectionProxy.CreateNodeAndSurface(config, sface);
-    rsRenderServiceConnectionProxy.CreateVSyncConnection(name, token, id1, windowNodeId);
+    sptr<IVSyncConnection> conn = nullptr;
+    VSyncConnParam vsyncConnParam = {id1, windowNodeId, false};
+    rsRenderServiceConnectionProxy.CreateVSyncConnection(conn, name, token, vsyncConnParam);
     std::shared_ptr<Media::PixelMap> pixelMap = nullptr;
     rsRenderServiceConnectionProxy.CreatePixelMapFromSurface(surface, srcRect, pixelMap);
     rsRenderServiceConnectionProxy.SetFocusAppInfo(pid1, uid, name, name, id1);
@@ -220,14 +225,14 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     rsRenderServiceConnectionProxy.SetScreenColorGamut(id1, uid);
     rsRenderServiceConnectionProxy.SetScreenGamutMap(id1, screenGamutMap);
     rsRenderServiceConnectionProxy.GetScreenHDRCapability(id1, screenHdrCapability);
-    rsRenderServiceConnectionProxy.GetPixelFormat(id1, pixelFormat);
-    rsRenderServiceConnectionProxy.SetPixelFormat(id1, pixelFormat);
-    rsRenderServiceConnectionProxy.GetScreenSupportedHDRFormats(id1, hdrFormats);
-    rsRenderServiceConnectionProxy.GetScreenHDRFormat(id1, screenHDRFormat);
-    rsRenderServiceConnectionProxy.SetScreenHDRFormat(id1, pid1);
-    rsRenderServiceConnectionProxy.GetScreenSupportedColorSpaces(id1, colorSpaces);
-    rsRenderServiceConnectionProxy.GetScreenColorSpace(id1, colorSpace);
-    rsRenderServiceConnectionProxy.SetScreenColorSpace(id1, colorSpace);
+    rsRenderServiceConnectionProxy.GetPixelFormat(id1, pixelFormat, resCode);
+    rsRenderServiceConnectionProxy.SetPixelFormat(id1, pixelFormat, resCode);
+    rsRenderServiceConnectionProxy.GetScreenSupportedHDRFormats(id1, hdrFormats, resCode);
+    rsRenderServiceConnectionProxy.GetScreenHDRFormat(id1, screenHDRFormat, resCode);
+    rsRenderServiceConnectionProxy.SetScreenHDRFormat(id1, pid1, resCode);
+    rsRenderServiceConnectionProxy.GetScreenSupportedColorSpaces(id1, colorSpaces, resCode);
+    rsRenderServiceConnectionProxy.GetScreenColorSpace(id1, colorSpace, resCode);
+    rsRenderServiceConnectionProxy.SetScreenColorSpace(id1, colorSpace, resCode);
     rsRenderServiceConnectionProxy.GetScreenType(id1, screenType);
     rsRenderServiceConnectionProxy.GetBitmap(id1, bitmap, getBitmapSuccess);
     rsRenderServiceConnectionProxy.GetPixelmap(id1, pixelmap, &rect, drawCmdList, getPixelmapSuccess);
@@ -240,6 +245,7 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     rsRenderServiceConnectionProxy.RegisterHgmConfigChangeCallback(rsIHgmConfigChangeCallback);
     rsRenderServiceConnectionProxy.RegisterHgmRefreshRateModeChangeCallback(rsIHgmConfigChangeCallback);
     rsRenderServiceConnectionProxy.RegisterHgmRefreshRateUpdateCallback(rsIHgmConfigChangeCallback);
+    rsRenderServiceConnectionProxy.RegisterFirstFrameCommitCallback(rsIFirstFrameCommitCallback);
     rsRenderServiceConnectionProxy.SetAppWindowNum(width);
     rsRenderServiceConnectionProxy.SetSystemAnimatedScenes(systemAnimatedScenes, false);
     rsRenderServiceConnectionProxy.ShowWatermark(watermarkImg, true);

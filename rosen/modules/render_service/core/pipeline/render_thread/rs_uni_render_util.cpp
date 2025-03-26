@@ -101,37 +101,6 @@ void RSUniRenderUtil::MergeDirtyRectAfterMergeHistory(
     }
 }
 
-Occlusion::Region RSUniRenderUtil::GetExpandedAllDirtyRegion(
-    ScreenInfo& screenInfo, Occlusion::Region& dirtyRegion, Occlusion::Region& globalDirtyRegion)
-{
-    Occlusion::Region expandedAllDirtyRegion;
-    Occlusion::Region allDirtyRegion{dirtyRegion.Or(globalDirtyRegion)};
-    constexpr int expandSizeByFloatRounding{1}; // Float rounding will additionally expand by 1 pixel
-    int expandSize = static_cast<int>(std::ceil(
-        (screenInfo.samplingDistance + expandSizeByFloatRounding) / screenInfo.samplingScale));
-    for (auto rect : allDirtyRegion.GetRegionRects()) {
-        rect.Expand(expandSize, expandSize, expandSize, expandSize);
-        Occlusion::Region expandedRegion{rect};
-        expandedAllDirtyRegion.OrSelf(expandedRegion);
-    }
-    return expandedAllDirtyRegion;
-}
-
-std::vector<RectI> RSUniRenderUtil::GetExpandedDamageRegion(ScreenInfo& screenInfo, std::vector<RectI>& rects)
-{
-    std::vector<RectI> dstDamageRegionrects;
-    for (const auto& rect : rects) {
-        Drawing::Matrix scaleMatrix;
-        scaleMatrix.SetScaleTranslate(screenInfo.samplingScale, screenInfo.samplingScale,
-            screenInfo.samplingTranslateX, screenInfo.samplingTranslateY);
-        RectI mappedRect = RSObjAbsGeometry::MapRect(rect.ConvertTo<float>(), scaleMatrix);
-        const Vector4<int> expandSize{screenInfo.samplingDistance, screenInfo.samplingDistance,
-            screenInfo.samplingDistance, screenInfo.samplingDistance};
-        dstDamageRegionrects.emplace_back(mappedRect.MakeOutset(expandSize));
-    }
-    return dstDamageRegionrects;
-}
-
 std::vector<RectI> RSUniRenderUtil::MergeDirtyHistory(DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable,
     int32_t bufferAge, ScreenInfo& screenInfo, RSDirtyRectsDfx& rsDirtyRectsDfx, RSDisplayRenderParams& params)
 {
@@ -142,7 +111,8 @@ std::vector<RectI> RSUniRenderUtil::MergeDirtyHistory(DrawableV2::RSDisplayRende
     RSUniRenderUtil::MergeDirtyHistoryForDrawable(displayDrawable, bufferAge, params, false);
     Occlusion::Region dirtyRegion = RSUniRenderUtil::MergeVisibleAdvancedDirtyRegion(
         curAllSurfaceDrawables, RSUniRenderThread::Instance().GetDrawStatusVec());
-    if (uniParam->GetAdvancedDirtyType() == AdvancedDirtyRegionType::DISABLED) {
+    if (uniParam->GetAdvancedDirtyType() == AdvancedDirtyRegionType::DISABLED &&
+        !uniParam->IsDirtyAlignEnabled()) {
         MergeDirtyRectAfterMergeHistory(dirtyManager, dirtyRegion);
     }
     RectI screenRectI(0, 0, static_cast<int32_t>(screenInfo.phyWidth), static_cast<int32_t>(screenInfo.phyHeight));
@@ -150,24 +120,14 @@ std::vector<RectI> RSUniRenderUtil::MergeDirtyHistory(DrawableV2::RSDisplayRende
     // overlay display expand dirty region
     RSOverlayDisplayManager::Instance().ExpandDirtyRegion(*dirtyManager, screenInfo, dirtyRegion);
 #endif
-    Occlusion::Region globalDirtyRegion = {};
-    Occlusion::Region damageRegion;
-    Occlusion::Region drawnRegion;
-    for (auto& rect : dirtyManager->GetAdvancedDirtyRegion()) {
+    Occlusion::Region globalDirtyRegion;
+    for (const auto& rect : dirtyManager->GetAdvancedDirtyRegion()) {
         Occlusion::Region region = Occlusion::Region(Occlusion::Rect(rect));
         globalDirtyRegion.OrSelf(region);
         GpuDirtyRegionCollection::GetInstance().UpdateGlobalDirtyInfoForDFX(rect.IntersectRect(screenRectI));
     }
-    if (screenInfo.isSamplingOn && screenInfo.samplingScale > 0) {
-        auto expandedAllDirtyRegion = GetExpandedAllDirtyRegion(screenInfo, dirtyRegion, globalDirtyRegion);
-        RSUniRenderUtil::SetAllSurfaceDrawableGlobalDirtyRegion(curAllSurfaceDrawables, expandedAllDirtyRegion);
-        rsDirtyRectsDfx.SetExpandedDirtyRegion(expandedAllDirtyRegion);
-    } else {
-        RSUniRenderUtil::SetAllSurfaceDrawableGlobalDirtyRegion(curAllSurfaceDrawables,
-            dirtyRegion.Or(globalDirtyRegion));
-    }
-    AdvancedDirtyRegionType dirtyRegionType = uniParam->GetAdvancedDirtyType();
-    switch (dirtyRegionType) {
+    Occlusion::Region damageRegion;
+    switch (uniParam->GetAdvancedDirtyType()) {
         case AdvancedDirtyRegionType::DISABLED:
             damageRegion = dirtyRegion.Or(globalDirtyRegion);
             break;
@@ -184,15 +144,23 @@ std::vector<RectI> RSUniRenderUtil::MergeDirtyHistory(DrawableV2::RSDisplayRende
             RS_TRACE_NAME_FMT("RSUniRenderUtil::MergeDirtyHistory unsupported advanced dirty region type");
             break;
     }
-    drawnRegion = uniParam->IsDirtyAlignEnabled() ?
-        damageRegion.GetAlignedRegion(MAX_DIRTY_ALIGNMENT_SIZE) : damageRegion;
+    Occlusion::Region drawnRegion;
+    if (screenInfo.isSamplingOn && screenInfo.samplingScale > 0) {
+        GetSampledDamageAndDrawnRegion(screenInfo, damageRegion, uniParam->IsDirtyAlignEnabled(),
+            damageRegion, drawnRegion);
+    } else {
+        drawnRegion = uniParam->IsDirtyAlignEnabled() ?
+            damageRegion.GetAlignedRegion(MAX_DIRTY_ALIGNMENT_SIZE) : damageRegion;
+    }
     RSUniRenderUtil::SetDrawRegionForQuickReject(curAllSurfaceDrawables, drawnRegion);
     rsDirtyRectsDfx.SetDirtyRegion(drawnRegion);
-    auto rects = RSUniRenderUtil::ScreenIntersectDirtyRects(damageRegion, screenInfo);
-    if (screenInfo.isSamplingOn && screenInfo.samplingScale > 0) {
-        return GetExpandedDamageRegion(screenInfo, rects);
+    auto damageRegionRects = RSUniRenderUtil::ScreenIntersectDirtyRects(damageRegion, screenInfo);
+    if (damageRegionRects.empty()) {
+        // When damageRegionRects is empty, SetDamageRegion function will not take effect and buffer will
+        // full screen refresh. Therefore, we need to insert an empty rect into the damageRegionRects array
+        damageRegionRects.emplace_back(RectI(0, 0, 0, 0));
     }
-    return rects;
+    return damageRegionRects;
 }
 
 std::vector<RectI> RSUniRenderUtil::MergeDirtyHistoryInVirtual(
@@ -806,11 +774,15 @@ BufferDrawParam RSUniRenderUtil::CreateBufferDrawParam(
     RSBaseRenderUtil::DealWithSurfaceRotationAndGravity(transform, gravity, localBounds, params, surfaceParams);
     RSBaseRenderUtil::FlipMatrix(transform, params);
     ScalingMode scalingMode = buffer->GetSurfaceBufferScalingMode();
+    RS_LOGD_IF(DEBUG_COMPOSER,
+        "RSUniRenderUtil::CreateBufferDrawParam(RSSurfaceRenderNode): Scaling mode is %{public}d", scalingMode);
     if (scalingMode == ScalingMode::SCALING_MODE_SCALE_CROP) {
         SrcRectScaleDown(params, buffer, consumer, localBounds);
     } else if (scalingMode == ScalingMode::SCALING_MODE_SCALE_FIT) {
         SrcRectScaleFit(params, buffer, consumer, localBounds);
     }
+    RS_LOGD_IF(DEBUG_COMPOSER,
+        "RSUniRenderUtil::CreateBufferDrawParam(RSSurfaceRenderNode): Parameters creation completed");
     return params;
 }
 
@@ -862,6 +834,8 @@ BufferDrawParam RSUniRenderUtil::CreateBufferDrawParam(
     } else if (scalingMode == ScalingMode::SCALING_MODE_SCALE_FIT) {
         SrcRectScaleFit(params, buffer, consumer, localBounds);
     }
+    RS_LOGD_IF(DEBUG_COMPOSER, "RSUniRenderUtil::CreateBufferDrawParam(DrawableV2::RSSurfaceRenderNodeDrawable):"
+        " Parameters creation completed");
     return params;
 }
 
@@ -907,6 +881,9 @@ BufferDrawParam RSUniRenderUtil::CreateBufferDrawParamForRotationFixed(
         static_cast<float>(dstRect.w), static_cast<float>(dstRect.h) };
     DealWithRotationAndGravityForRotationFixed(transform, renderParams.GetFrameGravity(), localBounds, params);
     RSBaseRenderUtil::FlipMatrix(transform, params);
+    RS_LOGD_IF(DEBUG_COMPOSER,
+        "RSUniRenderUtil::CreateBufferDrawParamForRotationFixed(DrawableV2::RSSurfaceRenderNodeDrawable):"
+        " Parameters creation completed");
     return params;
 }
 
@@ -954,6 +931,8 @@ BufferDrawParam RSUniRenderUtil::CreateBufferDrawParam(const RSDisplayRenderNode
     params.acquireFence = surfaceHandler->GetAcquireFence();
     SetSrcRect(params, buffer);
     params.dstRect = Drawing::Rect(0, 0, buffer->GetSurfaceBufferWidth(), buffer->GetSurfaceBufferHeight());
+    RS_LOGD_IF(DEBUG_COMPOSER,
+        "RSUniRenderUtil::CreateBufferDrawParam(RSDisplayRenderNode): Parameters creation completed");
     return params;
 }
 
@@ -974,6 +953,8 @@ BufferDrawParam RSUniRenderUtil::CreateBufferDrawParam(const RSSurfaceHandler& s
     bufferDrawParam.acquireFence = surfaceHandler.GetAcquireFence();
     SetSrcRect(bufferDrawParam, buffer);
     bufferDrawParam.dstRect = Drawing::Rect(0, 0, buffer->GetSurfaceBufferWidth(), buffer->GetSurfaceBufferHeight());
+    RS_LOGD_IF(DEBUG_COMPOSER,
+        "RSUniRenderUtil::CreateBufferDrawParam(RSSurfaceHandler): Parameters creation completed");
     return bufferDrawParam;
 }
 
@@ -1049,6 +1030,9 @@ BufferDrawParam RSUniRenderUtil::CreateLayerBufferDrawParam(const LayerInfoPtr& 
     } else if (scalingMode == ScalingMode::SCALING_MODE_SCALE_FIT) {
         SrcRectScaleFit(params, buffer, surface, localBounds);
     }
+
+    RS_LOGD_IF(DEBUG_COMPOSER,
+        "RSUniRenderUtil::CreateLayerBufferDrawParam(LayerInfoPtr): Parameters creation completed");
     return params;
 }
 
@@ -1543,17 +1527,13 @@ RectI RSUniRenderUtil::SrcRectRotateTransform(const SurfaceBuffer& buffer,
 Drawing::Rect RSUniRenderUtil::CalcSrcRectByBufferRotation(const SurfaceBuffer& buffer,
     const GraphicTransformType consumerTransformType, Drawing::Rect newSrcRect)
 {
-    const float frameWidth = buffer.GetSurfaceBufferWidth();
-    const float frameHeight = buffer.GetSurfaceBufferHeight();
-    int left = std::clamp<int>(newSrcRect.GetLeft(), 0, frameWidth);
-    int top = std::clamp<int>(newSrcRect.GetTop(), 0, frameHeight);
-    int width = std::clamp<int>(newSrcRect.GetWidth(), 0, frameWidth - left);
-    int height = std::clamp<int>(newSrcRect.GetHeight(), 0, frameHeight - top);
+    const auto frameWidth = buffer.GetSurfaceBufferWidth();
+    const auto frameHeight = buffer.GetSurfaceBufferHeight();
+    auto left = newSrcRect.left_;
+    auto top = newSrcRect.top_;
+    auto width = newSrcRect.right_ - newSrcRect.left_;
+    auto height = newSrcRect.bottom_ - newSrcRect.top_;
     switch (consumerTransformType) {
-        case GraphicTransformType::GRAPHIC_ROTATE_NONE: {
-            newSrcRect = Drawing::Rect(left, top, left + width, top + height);
-            break;
-        }
         case GraphicTransformType::GRAPHIC_ROTATE_90: {
             newSrcRect = Drawing::Rect(frameWidth - width - left, top, frameWidth - left, top + height);
             break;
@@ -1570,6 +1550,10 @@ Drawing::Rect RSUniRenderUtil::CalcSrcRectByBufferRotation(const SurfaceBuffer& 
         default:
             break;
     }
+    newSrcRect.left_ = std::clamp<int>(std::floor(newSrcRect.GetLeft()), 0, frameWidth);
+    newSrcRect.top_ = std::clamp<int>(std::floor(newSrcRect.GetTop()), 0, frameHeight);
+    newSrcRect.right_ = std::clamp<int>(std::ceil(newSrcRect.GetRight()), left, frameWidth);
+    newSrcRect.bottom_ = std::clamp<int>(std::ceil(newSrcRect.GetBottom()), top, frameHeight);
     return newSrcRect;
 }
 
@@ -1785,6 +1769,9 @@ GraphicTransformType RSUniRenderUtil::GetLayerTransform(RSSurfaceRenderNode& nod
 
 void RSUniRenderUtil::LayerCrop(RSSurfaceRenderNode& node, const ScreenInfo& screenInfo)
 {
+    if (node.GetDRMGlobalPositionEnabled()) {
+        return;
+    }
     auto dstRect = node.GetDstRect();
     auto srcRect = node.GetSrcRect();
     auto originSrcRect = srcRect;
@@ -2110,6 +2097,28 @@ void RSUniRenderUtil::ProcessCacheImageRect(RSPaintFilterCanvas& canvas, Drawing
     canvas.DetachBrush();
 }
 
+void RSUniRenderUtil::ProcessCacheImageForMultiScreenView(RSPaintFilterCanvas& canvas,
+    Drawing::Image& cacheImageProcessed, const RectF& rect)
+{
+    if (cacheImageProcessed.GetWidth() == 0 || cacheImageProcessed.GetHeight() == 0) {
+        RS_TRACE_NAME("ProcessCacheImageForMultiScreenView cacheImageProcessed is invalid");
+        return;
+    }
+    Drawing::Brush brush;
+    brush.SetAntiAlias(true);
+    canvas.AttachBrush(brush);
+    // Be cautious when changing FilterMode and MipmapMode that may affect clarity
+    auto sampling = Drawing::SamplingOptions(Drawing::FilterMode::LINEAR, Drawing::MipmapMode::NEAREST);
+    canvas.Save();
+    // Use Fill Mode
+    const float scaleX = rect.GetWidth() / cacheImageProcessed.GetWidth();
+    const float scaleY = rect.GetHeight() / cacheImageProcessed.GetHeight();
+    canvas.Scale(scaleX, scaleY);
+    canvas.DrawImage(cacheImageProcessed, 0, 0, sampling);
+    canvas.Restore();
+    canvas.DetachBrush();
+}
+
 void RSUniRenderUtil::FlushDmaSurfaceBuffer(Media::PixelMap* pixelMap)
 {
     if (!pixelMap || pixelMap->GetAllocatorType() != Media::AllocatorType::DMA_ALLOC) {
@@ -2203,6 +2212,7 @@ void RSUniRenderUtil::UpdateHwcNodeProperty(std::shared_ptr<RSSurfaceRenderNode>
     Drawing::Matrix totalMatrix = hwcNodeGeo->GetMatrix();
     auto hwcNodeRect = hwcNodeGeo->GetAbsRect();
     bool isNodeRenderByDrawingCache = false;
+    bool isNodeRenderBySaveLayer = false;
     hwcNode->SetAbsRotation(hwcNode->GetRenderProperties().GetRotation());
     RSUniRenderUtil::TraverseParentNodeAndReduce(
         hwcNode,
@@ -2282,11 +2292,21 @@ void RSUniRenderUtil::UpdateHwcNodeProperty(std::shared_ptr<RSSurfaceRenderNode>
         },
         [hwcNode](std::shared_ptr<RSRenderNode> parent) {
             hwcNode->SetAbsRotation(hwcNode->GetAbsRotation() + parent->GetRenderProperties().GetRotation());
+        },
+        [&isNodeRenderBySaveLayer](std::shared_ptr<RSRenderNode> parent) {
+            if (isNodeRenderBySaveLayer) {
+                return;
+            }
+            const auto& parentProperty = parent->GetRenderProperties();
+            const auto colorBlendApplyType = parentProperty.GetColorBlendApplyType();
+            isNodeRenderBySaveLayer = isNodeRenderBySaveLayer ||
+                colorBlendApplyType != static_cast<int>(RSColorBlendApplyType::FAST);
         });
-    if (isNodeRenderByDrawingCache) {
-        RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by drawing cache",
-            hwcNode->GetName().c_str(), hwcNode->GetId());
-        hwcNode->SetHardwareForcedDisabledState(isNodeRenderByDrawingCache);
+    if (isNodeRenderByDrawingCache || isNodeRenderBySaveLayer) {
+        RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by drawing cache or save layer, "
+            "isNodeRenderByDrawingCache[%d], isNodeRenderBySaveLayer[%d]",
+            hwcNode->GetName().c_str(), hwcNode->GetId(), isNodeRenderByDrawingCache, isNodeRenderBySaveLayer);
+        hwcNode->SetHardwareForcedDisabledState(true);
     }
     hwcNode->SetTotalMatrix(totalMatrix);
     hwcNode->SetGlobalAlpha(alpha);
@@ -2403,6 +2423,40 @@ Drawing::Rect RSUniRenderUtil::GetImageRegions(float screenWidth, float screenHe
         return dstRect;
     }
     return dstRect;
+}
+
+void RSUniRenderUtil::GetSampledDamageAndDrawnRegion(const ScreenInfo& screenInfo,
+    const Occlusion::Region& srcDamageRegion, bool isDirtyAlignEnabled, Occlusion::Region& sampledDamageRegion,
+    Occlusion::Region& sampledDrawnRegion)
+{
+    Drawing::Matrix scaleMatrix;
+    scaleMatrix.SetScaleTranslate(screenInfo.samplingScale, screenInfo.samplingScale,
+        screenInfo.samplingTranslateX, screenInfo.samplingTranslateY);
+    const Vector4<int> expandSize{screenInfo.samplingDistance, screenInfo.samplingDistance,
+        screenInfo.samplingDistance, screenInfo.samplingDistance};
+    auto rects = srcDamageRegion.GetRegionRectIs();
+    sampledDamageRegion.Reset();
+    for (const auto& rect : rects) {
+        RectI mappedRect = RSObjAbsGeometry::MapRect(rect.ConvertTo<float>(), scaleMatrix);
+        Occlusion::Region mappedAndExpandedRegion{mappedRect.MakeOutset(expandSize)};
+        sampledDamageRegion.OrSelf(mappedAndExpandedRegion);
+    }
+
+    Occlusion::Region drawnRegion = isDirtyAlignEnabled ?
+        sampledDamageRegion.GetAlignedRegion(MAX_DIRTY_ALIGNMENT_SIZE) : sampledDamageRegion;
+
+    Drawing::Matrix invertedScaleMatrix;
+    if (!scaleMatrix.Invert(invertedScaleMatrix)) {
+        RS_LOGW("%{public}s, invert scaleMatrix failed", __func__);
+        sampledDrawnRegion = drawnRegion;
+        return;
+    }
+    sampledDrawnRegion.Reset();
+    for (const auto& rect : drawnRegion.GetRegionRectIs()) {
+        RectI mappedRect = RSObjAbsGeometry::MapRect(rect.ConvertTo<float>(), invertedScaleMatrix);
+        Occlusion::Region mappedRegion{mappedRect};
+        sampledDrawnRegion.OrSelf(mappedRegion);
+    }
 }
 } // namespace Rosen
 } // namespace OHOS
