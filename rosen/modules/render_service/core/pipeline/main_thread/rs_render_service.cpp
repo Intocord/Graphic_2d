@@ -37,7 +37,7 @@
 #ifdef RS_ENABLE_GPU
 #include "feature/round_corner_display/rs_round_corner_display_manager.h"
 #endif
-#include "pipeline/hardware_thread/rs_hardware_thread_manage.h"
+#include "pipeline/hardware_thread/rs_hardware_thread_manager.h"
 #include "pipeline/rs_surface_render_node.h"
 #include "pipeline/rs_uni_render_judgement.h"
 #include "system/rs_system_parameters.h"
@@ -349,7 +349,7 @@ void RSRenderService::DumpFps(std::string& dumpString, std::string& fpsArg) cons
         dumpString += "\n-- The recently fps records info of screens:\n"
         const auto& screenIds = RSHardwareThreadManager::Instance().GetAllScreenIds();
         for (const auto& id : screenIds) {
-            RSHardwareThreadManager::Instance().GetHardwareThread(id)->ScheduleTask(
+            RSHardwareThreadManager::Instance().GetHardwareThread(id).ScheduleTask(
                 [this, &dumpString, &fpsArg, &id]() { return screenManager_->FpsDump(dumpString, fpsArg, false, id); }).wait();
         }
 #endif
@@ -416,7 +416,7 @@ void RSRenderService::ClearFps(std::string& dumpString, std::string& fpsArg) con
         dumpString += "\n-- Clear fps records info of screens:\n";
         const auto& screenIds = RSHardwareThreadManager::Instance().GetAllScreenIds();
         for (const auto& id : screenIds) {
-            RSHardwareThreadManager::Instance().GetHardwareThread(id)->ScheduleTask(
+            RSHardwareThreadManager::Instance().GetHardwareThread(id).ScheduleTask(
             [this, &dumpString, &fpsArg, &id]() {
                 return screenManager_->ClearFpsDump(dumpString, fpsArg, false, id);
             }).wait();
@@ -479,7 +479,7 @@ void RSRenderService::DumpRefreshRateCounts(std::string& dumpString) const
 #ifdef RS_ENABLE_GPU
     const auto& screenIds = RSHardwareThreadManager::Instance().GetAllScreenIds();
     for (const auto& id : screenIds) {
-        RSHardwareThreadManager::Instance().GetHardwareThread(id)->RefreshRateCounts(dumpString);
+        RSHardwareThreadManager::Instance().GetHardwareThread(id).RefreshRateCounts(dumpString);
     }
 #endif
 }
@@ -491,7 +491,7 @@ void RSRenderService::DumpClearRefreshRateCounts(std::string& dumpString) const
 #ifdef RS_ENABLE_GPU
     const auto& screenIds = RSHardwareThreadManager::Instance().GetAllScreenIds();
     for (const auto& id : screenIds) {
-        RSHardwareThreadManager::Instance().GetHardwareThread(id)->ClearRefreshRateCounts(dumpString);
+        RSHardwareThreadManager::Instance().GetHardwareThread(id).ClearRefreshRateCounts(dumpString);
     }
 #endif
 }
@@ -512,7 +512,7 @@ void RSRenderService::WindowHitchsDump(
             dumpString += "\n-- The recently window hitchs records info of screens:\n";
             const auto& screenIds = RSHardwareThreadManager::Instance().GetAllScreenIds();
             for (const auto& id : screenIds) {
-                RSHardwareThreadManager::Instance().GetHardwareThread(id)->ScheduleTask(
+                RSHardwareThreadManager::Instance().GetHardwareThread(id).ScheduleTask(
                     [this, &dumpString, &layerArg, &id]() { return screenManager_->HitchsDump(dumpString, layerArg, false, id); }).wait();
 #endif
         } else {
@@ -779,7 +779,7 @@ void RSRenderService::RegisterRSGfxFuncs()
 #ifdef RS_ENABLE_GPU
             const auto& screenIds = RSHardwareThreadManager::Instance().GetAllScreenIds();
             for (const auto& id : screenIds) {
-                RSHardwareThreadManager::Instance().GetHardwareThread(id)->ScheduleTask(
+                RSHardwareThreadManager::Instance().GetHardwareThread(id).ScheduleTask(
                     [this, &dumpString, &id]() { screenManager_->DisplayDump(dumpString, false, id); }).wait();
             }
 #endif

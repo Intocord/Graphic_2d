@@ -1833,7 +1833,7 @@ void RSScreenManager::DisplayDump(std::string& dumpString, bool isAllScreens, Sc
         if (iter != screens_.end()) {
             if (iter->second == nullptr) {
                 RS_LOGE("%{public}s: screen %{public}" PRIu64 " not found.", __func__, id);
-                continue;
+                retunn;
             }
             iter->second->DisplayDump(id, dumpString);
         }
@@ -1880,7 +1880,7 @@ void RSScreenManager::FpsDump(std::string& dumpString, std::string& arg, bool is
         if (iter != screens_.end()) {
             if (iter->second == nullptr) {
                 RS_LOGE("%{public}s: screen %{public}" PRIu64 " not found.", __func__, id);
-                continue;
+                return;
             }
             iter->second->FpsDump(id, dumpString, arg);
         }
@@ -1906,7 +1906,7 @@ void RSScreenManager::ClearFpsDump(std::string& dumpString, std::string& arg, bo
         if (iter != screens_.end()) {
             if (iter->second == nullptr) {
                 RS_LOGE("%{public}s: screen %{public}" PRIu64 " not found.", __func__, id);
-                continue;
+                return;
             }
             iter->second->ClearFpsDump(id, dumpString, arg);
         }
@@ -1953,18 +1953,19 @@ void RSScreenManager::HitchsDump(std::string& dumpString, std::string& arg, bool
         dumpString += "\n-- The recently window hitchs records info of screens:\n";
         int32_t index = 0;
         for (const auto& [id, screen] : screens_) {
-        if (screen == nullptr) {
-            RS_LOGE("%{public}s: screen %{public}" PRIu64 " not found.", __func__, id);
-            continue;
+            if (screen == nullptr) {
+                RS_LOGE("%{public}s: screen %{public}" PRIu64 " not found.", __func__, id);
+                continue;
+            }
+            screen->HitchsDump(index, dumpString, arg);
+            index++;
         }
-        screen->HitchsDump(index, dumpString, arg);
-        index++;
     } else {
         auto iter = screens_.find(id);
         if (iter != screens_.end()) {
             if (iter->second == nullptr) {
                 RS_LOGE("%{public}s: screen %{public}" PRIu64 " not found.", __func__, id);
-                continue;
+                return;
             }
             iter->second->HitchsDump(id, dumpString, arg);
         }

@@ -56,6 +56,7 @@
 #ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
 #include "pipeline/magic_pointer_render/rs_magic_pointer_render_manager.h"
 #endif
+#include "pipeline/hardware_thread/rs_hardware_thread_manager.h"
 #include "pipeline/hardware_thread/rs_realtime_refresh_rate_manager.h"
 #include "pipeline/rs_render_frame_rate_linker_map.h"
 #include "pipeline/rs_render_node_gc.h"
@@ -866,7 +867,7 @@ void RSRenderServiceConnection::SetScreenActiveMode(ScreenId id, uint32_t modeId
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
-        return RSHardwareThreadManager::Instance().GetHardWareThread(id)->ScheduleTask(
+        return RSHardwareThreadManager::Instance().GetHardWareThread(id).ScheduleTask(
             [=]() { screenManager_->SetScreenActiveMode(id, modeId); }).wait();
 #endif
     } else if (mainThread_ != nullptr) {

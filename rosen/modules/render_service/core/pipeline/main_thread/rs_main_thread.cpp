@@ -1655,7 +1655,7 @@ void RSMainThread::ConsumeAndUpdateAllNodes()
                 }
                 auto protectedBuffer = surfaceHandler->GetBuffer();
                 auto preAllocateProtectedBufferTask = [buffer = protectedBuffer, screenId = protectedLayerScreenId]() {
-                    RSHardwareThreadManager::Instance().GetHardwareThread(screenId)->PreAllocateProtectedBuffer(buffer, screenId);
+                    RSHardwareThreadManager::Instance().GetHardwareThread(screenId).PreAllocateProtectedBuffer(buffer, screenId);
                 };
                 RSBackgroundThread::Instance().PostTask(preAllocateProtectedBufferTask);
             }
@@ -1953,7 +1953,7 @@ void RSMainThread::ReleaseAllNodesBuffer()
                         surfaceHandler->ResetPreBuffer();
 #ifdef RS_ENABLE_GPU
                         auto screenId = surfaceNode->FindScreenId();
-                        RSHardwareThreadManager::Instance().GetHardwareThread(screenId)->PostTask(releaseTask);
+                        RSHardwareThreadManager::Instance().GetHardwareThread(screenId).PostTask(releaseTask);
 #endif
                     }
                 }
@@ -2338,7 +2338,7 @@ void RSMainThread::ClearUnmappedCache()
         }
         const auto& screenIds = RSHardwareThreadManager::Instance().GetAllScreenIds();
         for (const auto& id : screenIds) {
-            RSHardwareThreadManager::Instance().GetHardwareThread(id)->ClearRedrawGPUCompositionCache(bufferIds);
+            RSHardwareThreadManager::Instance().GetHardwareThread(id).ClearRedrawGPUCompositionCache(bufferIds);
         }
     }
     if (!bufferMirrorIds.empty()) {
@@ -2553,8 +2553,8 @@ bool RSMainThread::DoDirectComposition(std::shared_ptr<RSBaseRenderNode> rootNod
     auto screenId = displayNode->GetScreenId();
     if (!RSMainThread::Instance()->WaitHardwareThreadTaskExecute(screenId)) {
         RS_LOGW("RSMainThread::DoDirectComposition: hardwareThread task has too many to Execute TaskNum:[%{public}d]",
-            RSHardwareThreadManager::Instance().GetHardwareThread(screenId)->GetunExecuteTaskNum());
-        RSHardwareThreadManager::Instance().GetHardwareThread(screenId)->DumpEventQueue();
+            RSHardwareThreadManager::Instance().GetHardwareThread(screenId).GetunExecuteTaskNum());
+        RSHardwareThreadManager::Instance().GetHardwareThread(screenId).DumpEventQueue();
     }
 #ifdef RS_ENABLE_GPU
     for (auto& surfaceNode : hardwareEnabledNodes_) {
@@ -3173,7 +3173,7 @@ bool RSMainThread::WaitHardwareThreadTaskExecute(uint64_t screenId)
     std::unique_lock<std::mutex> lock(hardwareThreadTaskMutex_);
     return hardwareThreadTaskCond_.wait_until(lock, std::chrono::system_clock::now() +
         std::chrono::milliseconds(WAIT_FOR_HARDWARE_THREAD_TASK_TIMEOUT),
-        [screenId]() { return RSHardwareThreadManager::Instance().GetHardwareThread(screenId)->GetunExecuteTaskNum() <=
+        [screenId]() { return RSHardwareThreadManager::Instance().GetHardwareThread(screenId).GetunExecuteTaskNum() <=
             HARDWARE_THREAD_TASK_NUM; });
 #else
     return false;
@@ -4197,7 +4197,7 @@ void RSMainThread::DumpMem(std::unordered_set<std::u16string>& argSets, std::str
     const auto& screenIds = RSHardwareThreadManager::Instance().GetAllScreenIds();
     for (const auto& id : screenIds) {
         dumpString.append("VkImageInf screen id " + std::to_string(id) + "\n");
-        RSHardwareThreadManager::Instance().GetHardwareThread(id)->DumpVkImageInfo(dumpString);
+        RSHardwareThreadManager::Instance().GetHardwareThread(id).DumpVkImageInfo(dumpString);
     }
 #else
     dumpString.append("No GPU in this device");
@@ -4479,7 +4479,7 @@ void RSMainThread::RenderFrameStart(uint64_t timestamp)
     uint32_t unExecuteTaskNum = 0;
     const auto& screenIds = RSHardwareThreadManager::Instance().GetAllScreenIds();
     for (const auto& id : screenIds) {
-        unExecuteTaskNum += RSHardwareThreadManager::Instance().GetHardwareThread(id)->GetunExecuteTaskNum();
+        unExecuteTaskNum += RSHardwareThreadManager::Instance().GetHardwareThread(id).GetunExecuteTaskNum();
     }
     if (preUnExecuteTaskNum_ != unExecuteTaskNum) {
         preUnExecuteTaskNum_ = unExecuteTaskNum;
@@ -4791,13 +4791,13 @@ void RSMainThread::UpdateRogSizeIfNeeded()
             return;
         }
         auto screenId = displayNode->GetScreenId();
-        RSHardwareThreadManager::Instance().GetHardwareThread(screenId)->PostTask([displayNode]() {
+        RSHardwareThreadManager::Instance().GetHardwareThread(screenId).PostTask([displayNode]() {
             auto screenManager = CreateOrGetScreenManager();
             if (screenManager == nullptr) {
                 return;
             }
             screenManager->SetRogScreenResolution(
-                screenId, displayNode->GetRogWidth(), displayNode->GetRogHeight());
+                displayNode->GetScreenId(), displayNode->GetRogWidth(), displayNode->GetRogHeight());
         });
     }
 }

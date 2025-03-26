@@ -22,7 +22,7 @@
 #include "sync_fence.h"
 #include "rs_trace.h"
 #include "screen_manager/rs_screen_manager.h"
-#include "pipeline/hardware_thread/rs_hardware_thread.h"
+#include "pipeline/hardware_thread/rs_hardware_thread_manager.h"
 namespace OHOS {
 namespace Rosen {
 
@@ -173,7 +173,7 @@ void RSRenderServiceListener::CleanLayerBufferCache()
     }
     uint64_t surfaceId = consumer->GetUniqueId();
     auto screenId = node->FindScreenId();
-    RSHardwareThreadManager::Instance().GetHardwareThread(screenId)->PostTask([surfaceId]() {
+    RSHardwareThreadManager::Instance().GetHardwareThread(screenId).PostTask([surfaceId]() {
         sptr<RSScreenManager> screenManager = CreateOrGetScreenManager();
         if (!screenManager) {
             RS_LOGE("RSRenderServiceListener get screenManager fail!");

@@ -396,19 +396,20 @@ void RSUniRenderThread::ReleaseSelfDrawingNodeBuffer()
             }
             auto releaseTask = [buffer = preBuffer, consumer = surfaceDrawable->GetConsumerOnDraw(),
                                    useReleaseFence = surfaceParams->GetLastFrameHardwareEnabled(),
-                                   acquireFence = acquireFence_]() mutable {
+                                   acquireFence = acquireFence_, params]() mutable {
                 if (consumer == nullptr) {
                     RS_LOGE("ReleaseSelfDrawingNodeBuffer failed consumer nullptr");
                     return;
                 }
                 auto ret = consumer->ReleaseBuffer(buffer, useReleaseFence ?
-                    RSHardwareThreadManager::Instance().GetHardwareThread(params->GetScreenId)->releaseFence_ : acquireFence);
+                    RSHardwareThreadManager::Instance().GetHardwareThread(
+                        params->GetScreenId())->releaseFence_ : acquireFence);
                 if (ret != OHOS::SURFACE_ERROR_OK) {
                     RS_LOGD("ReleaseSelfDrawingNodeBuffer failed ret:%{public}d", ret);
                 }
             };
             params->SetPreBuffer(nullptr);
-            std::pair<std::function<void()>, uint64_t> releaseTaskPair = {releaseTask, params->GetScreenId};
+            std::pair<std::function<void()>, uint64_t> releaseTaskPair = {releaseTask, params->GetScreenId()};
             if (surfaceParams->releaseInHardwareThreadTaskNum_ > 0) {
                 releaseTasks.emplace_back(releaseTaskPair);
                 surfaceParams->releaseInHardwareThreadTaskNum_--;
@@ -423,9 +424,9 @@ void RSUniRenderThread::ReleaseSelfDrawingNodeBuffer()
     for (const auto &[task, screenId] : releaseTasks) {
         auto delayTime = RSHardwareThreadManager::Instance().GetHardwareThread(screenId)->delayTime_;
         if (delayTime > 0) {
-            RSHardwareThreadManager::Instance().GetHardwareThread(screenId)->PostDelayTask(task, delayTime);
+            RSHardwareThreadManager::Instance().GetHardwareThread(screenId).PostDelayTask(task, delayTime);
         } else {
-            RSHardwareThreadManager::Instance().GetHardwareThread(screenId)->PostTask(task);
+            RSHardwareThreadManager::Instance().GetHardwareThread(screenId).PostTask(task);
         }
     }
 }
