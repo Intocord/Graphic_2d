@@ -1833,7 +1833,7 @@ void RSScreenManager::DisplayDump(std::string& dumpString, bool isAllScreens, Sc
         if (iter != screens_.end()) {
             if (iter->second == nullptr) {
                 RS_LOGE("%{public}s: screen %{public}" PRIu64 " not found.", __func__, id);
-                retunn;
+                return;
             }
             iter->second->DisplayDump(id, dumpString);
         }

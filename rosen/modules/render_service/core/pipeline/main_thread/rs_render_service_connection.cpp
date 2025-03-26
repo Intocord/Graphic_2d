@@ -867,7 +867,7 @@ void RSRenderServiceConnection::SetScreenActiveMode(ScreenId id, uint32_t modeId
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
-        return RSHardwareThreadManager::Instance().GetHardWareThread(id).ScheduleTask(
+        return RSHardwareThreadManager::Instance().GetHardwareThread(id).ScheduleTask(
             [=]() { screenManager_->SetScreenActiveMode(id, modeId); }).wait();
 #endif
     } else if (mainThread_ != nullptr) {
@@ -1009,9 +1009,6 @@ ErrCode RSRenderServiceConnection::GetRefreshInfo(pid_t pid, std::string& enable
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
-        if (screenManager_ == nullptr) {
-            return;
-        }
         RSSurfaceFpsManager::GetInstance().Dump(dumpString, nodeId);
 #endif
     } else {
@@ -1144,7 +1141,7 @@ void RSRenderServiceConnection::SetScreenPowerStatus(ScreenId id, ScreenPowerSta
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
-        RSHardwareThreadManager::Instance().GetHardwareThread(id).ScheduleTask(
+        RSHardwareThreadManager::Instance().GetHardwareThread(id).ScheduleTask([=]() {
             if (status == ScreenPowerStatus::POWER_STATUS_ON) {
                 HgmCore::Instance().SetScreenSwitchDssEnable(id, false);
             }
@@ -2356,7 +2353,7 @@ int32_t RSRenderServiceConnection::RegisterFirstFrameCommitCallback(
 
     // 此处用的不对，会删除
     // RSHardwareThread::Instance().ScheduleTask([pid = remotePid_, &callback] () {
-        RSFirstFrameNotifier::GetInstance().RegisterFirstFrameCommitCallback(pid, callback);
+        RSFirstFrameNotifier::GetInstance().RegisterFirstFrameCommitCallback(remotePid_, callback);
     // }).wait();
     return StatusCode::SUCCESS;
 }

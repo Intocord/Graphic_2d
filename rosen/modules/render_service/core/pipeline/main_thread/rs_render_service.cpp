@@ -346,7 +346,7 @@ void RSRenderService::DumpFps(std::string& dumpString, std::string& fpsArg) cons
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
-        dumpString += "\n-- The recently fps records info of screens:\n"
+        dumpString += "\n-- The recently fps records info of screens:\n";
         const auto& screenIds = RSHardwareThreadManager::Instance().GetAllScreenIds();
         for (const auto& id : screenIds) {
             RSHardwareThreadManager::Instance().GetHardwareThread(id).ScheduleTask(
