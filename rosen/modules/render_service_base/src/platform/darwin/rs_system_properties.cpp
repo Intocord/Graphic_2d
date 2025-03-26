@@ -16,6 +16,8 @@
 #include "platform/common/rs_system_properties.h"
 
 #include "transaction/rs_render_service_client.h"
+#include "parameter.h"
+#include "parameters.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -634,5 +636,68 @@ bool RSSystemProperties::GetNodeGroupGroupedByUIEnabled()
 {
     return false;
 }
+
+#ifdef RS_ENABLE_VK
+bool RSSystemProperties::GetHybridRenderEnabled()
+{
+    return false;
+}
+
+int32_t RSSystemProperties::GetHybridRenderCcmEnabled()
+{
+    return 0;
+}
+
+bool RSSystemProperties::GetHybridRenderSystemEnabled()
+{
+    return false;
+}
+
+bool RSSystemProperties::GetHybridRenderDfxEnabled()
+{
+    return false;
+}
+
+uint32_t RSSystemProperties::GetHybridRenderTextBlobLenCount()
+{
+    return 0;
+}
+
+bool RSSystemProperties::GetHybridRenderParallelConvertEnabled()
+{
+    return false;
+}
+
+bool RSSystemProperties::GetHybridRenderCanvasDrawingNodeEnabled()
+{
+    return false;
+}
+
+bool RSSystemProperties::GetHybridRenderMemeoryReleaseEnabled()
+{
+    return false;
+}
+
+bool RSSystemProperties::GetHybridRenderTextBlobEnabled()
+{
+    return false;
+}
+
+bool RSSystemProperties::GetHybridRenderSvgEnabled()
+{
+    return false;
+}
+
+bool RSSystemProperties::GetHybridRenderHwsymbolEnabled()
+{
+    return false;
+}
+
+int32_t RSSystemProperties::GetHybridRenderSwitch(ComponentEnableSwitch bitSeq)
+{
+    return 0;
+}
+#endif
+
 } // namespace Rosen
 } // namespace OHOS
