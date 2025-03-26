@@ -45,6 +45,8 @@
 
 namespace OHOS {
 namespace Rosen {
+
+class RSOccluderHandler;
 class RSScreenManager : public RefBase {
 public:
     RSScreenManager() = default;
@@ -274,6 +276,12 @@ public:
     virtual bool IsScreenSwitching() const = 0;
 
     virtual int32_t SetScreenLinearMatrix(ScreenId id, const std::vector<float>& matrix) = 0;
+
+    virtual std::shared_ptr<OHOS::Rosen::RSOccluderHandler> GetOccluderHandler(ScreenId id) = 0;
+
+    virtual void AddOccluderHandler(ScreenId id, std::shared_ptr<OHOS::Rosen::RSOccluderHandler> ocHandlder) = 0;
+
+    virtual void RemoveOccluderHandler(ScreenId id) = 0;
 };
 
 sptr<RSScreenManager> CreateOrGetScreenManager();
@@ -532,6 +540,12 @@ public:
 
     int32_t SetScreenLinearMatrix(ScreenId id, const std::vector<float>& matrix) override;
 
+    std::shared_ptr<OHOS::Rosen::RSOccluderHandler> GetOccluderHandler(ScreenId id) override;
+
+    void AddOccluderHandler(ScreenId id, std::shared_ptr<OHOS::Rosen::RSOccluderHandler> ocHandlder) override;
+
+    void RemoveOccluderHandler(ScreenId id) override;
+
 private:
     RSScreenManager();
     ~RSScreenManager() noexcept override;
@@ -575,6 +589,7 @@ private:
 
     mutable std::mutex screenMapmutex_;
     std::map<ScreenId, std::shared_ptr<OHOS::Rosen::RSScreen>> screens_;
+    std::map<ScreenId, std::shared_ptr<OHOS::Rosen::RSOccluderHandler>> occluderHandlers_;
     using ScreenNode = decltype(screens_)::value_type;
     bool AnyScreenFits(std::function<bool(const ScreenNode&)> func) const;
 
