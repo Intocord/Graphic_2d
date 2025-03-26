@@ -107,6 +107,15 @@ void RSRootNode::RegisterNodeMap()
 RSRootNode::RSRootNode(bool isRenderServiceNode, bool isSamelayerRender, std::shared_ptr<RSUIContext> rsUIContext)
     : RSCanvasNode(isRenderServiceNode, isSamelayerRender, rsUIContext) {}
 
+void RSRootNode::SetOcclusionScene(int occlusionScene, NodeId keyNodeId)
+{
+    std::unique_ptr<RSCommand> command = std::make_unique<RSSetOcclusionScene>(GetId(), occlusionScene, keyNodeId);
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy != nullptr) {
+        transactionProxy->AddCommand(command, IsRenderServiceNode());
+    }
+}
+
 void RSRootNode::AttachRSSurfaceNode(std::shared_ptr<RSSurfaceNode> surfaceNode) const
 {
     if (!IsUniRenderEnabled() || isTextureExportNode_) {

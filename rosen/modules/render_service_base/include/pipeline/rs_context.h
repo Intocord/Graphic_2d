@@ -205,6 +205,10 @@ public:
     void InsertUiCaptureCmdsExecutedFlag(NodeId nodeId, bool flag);
     bool GetUiCaptureCmdsExecutedFlag(NodeId nodeId);
     void EraseUiCaptureCmdsExecutedFlag(NodeId nodeId);
+    NodeId GetOcclusionKeyNodeId();
+    int GetOcclusionScene();
+    bool GetAndClearOcclusionSceneState();
+    void SetOcclusionScene(int occlusionScene, NodeId keyNodeId);
 
 private:
     // This function is used for initialization, should be called once after constructor.
@@ -246,6 +250,9 @@ private:
     friend class RSDrawFrame;
 #endif
     friend class RSSurfaceCaptureTaskParallel;
+    NodeId keyNodeId_ = 0;
+    int occlusionScene_ = 0;
+    bool occlusionSceneChanged_ = false;
 #ifdef RS_PROFILER_ENABLED
     friend class RSProfiler;
 #endif
