@@ -634,5 +634,10 @@ bool RSSystemProperties::GetNodeGroupGroupedByUIEnabled()
 {
     return false;
 }
+
+bool RSSystemProperties::GetHybridRenderMemoryReleaseEnable()
+{
+    return false;
+}
 } // namespace Rosen
 } // namespace OHOS

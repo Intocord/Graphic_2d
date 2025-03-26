@@ -233,7 +233,7 @@ bool RSDisplayNode::IsMirrorDisplay() const
 }
 
 RSDisplayNode::RSDisplayNode(const RSDisplayNodeConfig& config, std::shared_ptr<RSUIContext> rsUIContext)
-    : RSNode(true, false, rsUIContext), screenId_(config.screenId), offsetX_(0), offsetY_(0),
+    : RSNode(true, false, rsUIContext, true), screenId_(config.screenId), offsetX_(0), offsetY_(0),
       isMirroredDisplay_(config.isMirrored)
 {
     (void)screenId_;
@@ -242,7 +242,7 @@ RSDisplayNode::RSDisplayNode(const RSDisplayNodeConfig& config, std::shared_ptr<
 }
 
 RSDisplayNode::RSDisplayNode(const RSDisplayNodeConfig& config, NodeId id, std::shared_ptr<RSUIContext> rsUIContext)
-    : RSNode(true, id, false, rsUIContext), screenId_(config.screenId), offsetX_(0), offsetY_(0),
+    : RSNode(true, id, false, rsUIContext, true), screenId_(config.screenId), offsetX_(0), offsetY_(0),
       isMirroredDisplay_(config.isMirrored)
 {}
 

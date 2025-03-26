@@ -559,11 +559,19 @@ public:
     void SetRSUIContext(std::shared_ptr<RSUIContext> rsUIContext);
 
     void SetSkipCheckInMultiInstance(bool isSkipCheckInMultiInstance);
+
+    void SetIsOnTheTree(bool flag);
+
+    bool GetIsOnTheTree()
+    {
+        return isOnTheTree_;
+    }
 protected:
     explicit RSNode(
-        bool isRenderServiceNode, bool isTextureExportNode = false, std::shared_ptr<RSUIContext> rsUIContext = nullptr);
+        bool isRenderServiceNode, bool isTextureExportNode = false, std::shared_ptr<RSUIContext> rsUIContext = nullptr,
+        bool isOnTheTree = false);
     explicit RSNode(bool isRenderServiceNode, NodeId id, bool isTextureExportNode = false,
-        std::shared_ptr<RSUIContext> rsUIContext = nullptr);
+        std::shared_ptr<RSUIContext> rsUIContext = nullptr, bool isOnTheTree = false);
 
     bool isRenderServiceNode_;
     bool isTextureExportNode_ = false;
@@ -690,6 +698,9 @@ private:
 
     std::recursive_mutex animationMutex_;
     mutable std::recursive_mutex propertyMutex_;
+
+    bool isOnTheTree_ = false;
+    bool isOnTheTreeInit_ = false;
 
     friend class RSUIDirector;
     friend class RSTransition;

@@ -1348,5 +1348,12 @@ bool RSSystemProperties::GetNodeGroupGroupedByUIEnabled()
         system::GetBoolParameter("const.graphic.enable_grouped_by_ui", false);
     return groupedByUIEnabled;
 }
+
+bool RSSystemProperties::GetHybridRenderMemoryReleaseEnable()
+{
+    static bool memoryReleaseEnable =
+        system::GetBoolParameter("persist.sys.graphic.hybrid_render_memory_release_enabled", true);
+    return memoryReleaseEnable;
+}
 } // namespace Rosen
 } // namespace OHOS

@@ -331,6 +331,7 @@ public:
     static bool GetOptimizeHwcComposeAreaEnabled();
     static bool GetWindowKeyFrameEnabled();
     static bool GetNodeGroupGroupedByUIEnabled();
+    static bool GetHybridRenderMemoryReleaseEnable();
 private:
     RSSystemProperties() = default;
 
