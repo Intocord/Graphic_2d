@@ -4488,14 +4488,17 @@ void RSMainThread::RenderFrameStart(uint64_t timestamp)
         RsFrameReport::GetInstance().ReportSchedEvent(FrameSchedEvent::RS_BUFFER_COUNT, payload);
     }
 #ifdef RS_ENABLE_GPU
-    // 需要和原始代码提交人确定修改方案
-    // int hardwareTid = RSHardwareThread::Instance().GetHardwareTid();
-    // if (preHardwareTid_ != hardwareTid) {
-    //     preHardwareTid_ = hardwareTid;
-    //     std::unordered_map<std::string, std::string> param = {};
-    //     param["hardwareTid"] = std::to_string(preHardwareTid_);
-    //     RsFrameReport::GetInstance().ReportSchedEvent(FrameSchedEvent::RS_HARDWARE_INFO, param);
-    // }
+    // If there is only one HWC thread, bind the core
+    const auto& screenIds = RSHardwareThreadManager::Instance().GetAllScreenIds();
+    if (screenIds.size() == 1) {
+        int hardwareTid = RSHardwareThreadManager::Instance().GetHardwareThread(screenIds.front()).GetHardwareTid();
+        if (preHardwareTid_ != hardwareTid) {
+            preHardwareTid_ = hardwareTid;
+            std::unordered_map<std::string, std::string> param = {};
+            param["hardwareTid"] = std::to_string(preHardwareTid_);
+            RsFrameReport::GetInstance().ReportSchedEvent(FrameSchedEvent::RS_HARDWARE_INFO, param);
+        }
+    }
 #endif
     std::unordered_map<std::string, std::string> paramter = {};
     paramter["vsyncTime"] = std::to_string(timestamp);
