@@ -48,7 +48,7 @@ struct RSSurfaceNodeConfig {
     std::shared_ptr<RSUIContext> rsUIContext = nullptr;
 };
 
-class RSC_EXPORT RSSurfaceNode : public RSNode {
+class RSC_EXPORT RSSurfaceNode : public RSNode, public Parcelable {
 public:
     static constexpr float POINTER_WINDOW_POSITION_Z = 9999;
 
@@ -98,7 +98,7 @@ public:
     void SetBoundsChangedCallback(BoundsChangedCallback callback) override;
     void SetAnimationFinished();
 
-    bool Marshalling(Parcel& parcel) const;
+    bool Marshalling(Parcel& parcel) const override;
     static SharedPtr Unmarshalling(Parcel& parcel);
     // Create RSProxyNode by unmarshalling RSSurfaceNode, return existing node if it exists in RSNodeMap.
     static RSNode::SharedPtr UnmarshallingAsProxyNode(Parcel& parcel);
