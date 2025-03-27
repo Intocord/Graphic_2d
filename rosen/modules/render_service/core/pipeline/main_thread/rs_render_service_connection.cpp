@@ -2351,10 +2351,7 @@ int32_t RSRenderServiceConnection::RegisterFirstFrameCommitCallback(
 {
     std::lock_guard<std::mutex> lock(mutex_);
 
-    // 此处用的不对，会删除
-    // RSHardwareThread::Instance().ScheduleTask([pid = remotePid_, &callback] () {
-        RSFirstFrameNotifier::GetInstance().RegisterFirstFrameCommitCallback(remotePid_, callback);
-    // }).wait();
+    RSFirstFrameNotifier::GetInstance().RegisterFirstFrameCommitCallback(remotePid_, callback);
     return StatusCode::SUCCESS;
 }
 
