@@ -65,4 +65,10 @@ enum class StrokeCap : uint32_t {
     MAX_VALUE = SQUARE,
     VALUE_NUM = MAX_VALUE + 1,
 };
+
+enum class FilterMode : uint32_t {
+    NEAREST = 0,
+    LINEAR = 1,
+    CUBIC = 2,
+};
 #endif // PAINTER_INCLUDE_DRAW_PAINTPROPERTIES_H

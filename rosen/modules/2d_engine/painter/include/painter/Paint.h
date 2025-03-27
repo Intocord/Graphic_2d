@@ -18,10 +18,15 @@
 
 #include <variant>
 
+#include "painter/BlendMode.h"
 #include "utils/utils.h"
-#include "draw/PaintProperties.h"
-#include "painter/color/Color.h"
 #include "Types.h"
+#include "utils/MatrixX.h"
+
+#include "painter/image/SamplerInfo.h"
+#include "painter/color/Color.h"
+#include "painter/geometry/Rect.h"
+#include "draw/PaintProperties.h"
 
 class Paint {
 public:

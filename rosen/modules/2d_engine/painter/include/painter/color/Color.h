@@ -18,6 +18,8 @@
 
 #include <algorithm>
 
+using ColorQuad = uint32_t;
+
 class Color {
 public:
     friend class PMColor;
@@ -25,11 +27,26 @@ public:
     Color(const Color& that) = default;
     Color(Color&& that) = default;
 
+    /**
+     * @brief The constructor of Color.
+     * @param inr The red component of the color.
+     * @param ing The green component of the color.
+     * @param inb The blue component of the color.
+     * @param ina The alpha component of the color.
+     * @version 1.0
+     */
     Color(float inr, float ing, float inb, float ina)
         : r(std::clamp(inr, 0.0f, 1.0f)),
           g(std::clamp(ing, 0.0f, 1.0f)),
           b(std::clamp(inb, 0.0f, 1.0f)),
           a(std::clamp(ina, 0.0f, 1.0f)) {}
+
+    /**
+     * @brief The constructor of Color.
+     * @param color A ColorQuad object, a color type represented in rgba format using uint32_t form.
+     * @version 1.0
+     */
+    explicit Color(const ColorQuad& color);
     ~Color() = default;
 
     Color& operator=(const Color& that) = default;
