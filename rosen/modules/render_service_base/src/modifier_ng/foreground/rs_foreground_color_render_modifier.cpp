@@ -1,0 +1,65 @@
+/*
+* Copyright (c) 2025 Huawei Device Co., Ltd.
+* Licensed under the Apache License, Version 2.0 (the "License");
+* you may not use this file except in compliance with the License.
+* You may obtain a copy of the License at
+*
+*     http://www.apache.org/licenses/LICENSE-2.0
+*
+* Unless required by applicable law or agreed to in writing, software
+* distributed under the License is distributed on an "AS IS" BASIS,
+* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+* See the License for the specific language governing permissions and
+* limitations under the License.
+*/
+
+#include "modifier_ng/foreground/rs_foreground_color_render_modifier.h"
+#include "modifier/rs_render_property.h"
+#include "property/rs_properties.h"
+#include "drawable/rs_property_drawable_utils.h"
+#include "modifier_ng/rs_render_modifier_utils.h"
+
+namespace OHOS::Rosen::ModifierNG {
+
+const RSForegroundColorRenderModifier::LegacyPropertyApplierMap RSForegroundColorRenderModifier::LegacyPropertyApplierMap_ = {
+    { RSPropertyType::FOREGROUND_COLOR, RSRenderModifier::PropertyApplyHelper<Color, &RSProperties::SetForegroundColor> },
+};
+
+void RSForegroundColorRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)
+{
+
+}
+
+/*
+* Protected Methods
+*/
+void RSForegroundColorRenderModifier::onApply(RSModifierContext& context)
+{
+    stagingFgColor_ = Getter(RSPropertyType::FOREGROUND_COLOR, RgbPalette::Transparent());
+
+    if (stagingFgColor_ == RgbPalette::Transparent()) {
+        // TODO: log
+        return;
+    }
+
+    RSDisplayListModifierUpdater updater(this);
+    Drawing::Canvas& canvas = *updater.GetRecordingCanvas();
+    Drawing::Brush brush;
+    brush.SetColor(Drawing::Color(stagingFgColor_.AsArgbInt()));
+    brush.SetAntiAlias(true);
+    canvas.AttachBrush(brush);
+    canvas.DrawRoundRect(RSPropertyDrawableUtils::RRect2DrawingRRect(context.GetRRect()));
+    canvas.DetachBrush();
+}
+
+void RSForegroundColorRenderModifier::onSync()
+{
+    if (!needSync_) {
+        return;
+    }
+
+    std::swap(stagingFgColor_, renderFgColor_);
+    needSync_ = false;
+}
+
+} // namespace OHOS::Rosen::ModifierNG
