@@ -67,7 +67,37 @@ public:
     void DrawCircle(float x, float y, float radius, const Paint &paint);
     void DrawArc(const Rect &bound, float startAngle, float sweepAngle, bool useCenter, const Paint &paint);
 
-    void DrawPath(const Path &path, const Paint &paint);
+    void DrawPath(const Path &path, const Paint &paint);\
+
+    /**
+    * @brief Replay an op list, currently unused externally.
+    * @param handle The op list to be replayed.
+    * @version 1.0
+    */
+    void DrawOpList(std::shared_ptr<OpList> handle);
+    /**
+    * @brief Check if an op list can be replayed, currently unused externally.
+    * @param handle The op list to be checked.
+    * @return Return 0 if it is replayable, otherwise return the error code. See CanDrawOpErrType.
+    * @version 1.0
+    */
+    int CanDrawOpList(std::shared_ptr<OpList> handle);
+    struct OpListDrawInfo {
+        // Sub drawareas on cached image, in local space
+        std::shared_ptr<std::vector<Rect>> mDrawAreas;
+        // Number of cached ops
+        int mOpCount;
+        // Percentage of op areas in total union area
+        int mAreaPercent;
+        // Bounding box of all cached ops
+        Rect mUnionRect;
+    };
+    /**
+    * @brief Get recorded op draw infos, must be called between Pre/PostOpListDrawArea.
+    * @return Recorded draw info struct.
+    * @version 1.0
+    */
+    OpListDrawInfo GetOpListDrawInfo();
 
 protected:
     virtual void WillSave();

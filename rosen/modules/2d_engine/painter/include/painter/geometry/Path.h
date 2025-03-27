@@ -72,9 +72,6 @@ enum class PathMeasureMatrixFlag {
     E_BOTH,
 };
 
-class PathImpl;
-class RawIterImpl;
-
 class Path {
 public:
     /*
@@ -92,7 +89,6 @@ public:
     void BuildToSVGString(std::string& str, PathEncoding encoding = PathEncoding::E_ABSOLUTE) const;
     Path();
     Path(const Path& path);
-    explicit Path(const std::shared_ptr<PathImpl>& impl);
     ~Path();
     Path& operator=(const Path& path);
 
@@ -336,7 +332,6 @@ public:
         float ConicWeight() const;
 
     private:
-        std::shared_ptr<RawIterImpl> mRawIterImpl = nullptr;
     };
 
     Path::Iter GetPathIterator(bool forceClose);
@@ -383,25 +378,16 @@ public:
     bool GetMatrix(bool forceClosed, float distance, PathMeasureMatrixFlag flag, Matrix3& matrix) const;
     uint32_t GetUniqueId() const;
     uint64_t GetShapeKey() const;
-    void SetImpl(std::shared_ptr<PathImpl> impl);
     // only works for stroke or strokeAndFill style
     static Path GetFillPath(const Path& path, const Paint& paint, float scale);
     static uint32_t ToTriangles(const Path& path, float scale, DSTL::Vector<uint32_t>& vertices,
         const Rect& clipBound = {});
     static uint32_t ToAATriangles(const Path& path, float scale, DSTL::Vector<uint32_t>& vertices,
         const Rect& clipBound = {});
-    PathImpl* GetImpl() const;
     std::shared_ptr<DataRef> Serialize() const;
     void Deserialize(const void* data, const size_t size);
 
 private:
-    // PATHIMPL_MAXSIZE : Size of class PathImpl
-    static constexpr size_t PATHIMPL_MAXSIZE = 16;
-    // PATHIMPL_MAXALIGN : Align of class PathImpl
-    static constexpr size_t PATHIMPL_MAXALIGN = 8;
-    // mPathImplStorage is similar to mRegionImplStorage ,
-    // PathImpl will be constructed in the memory space of mPathImplStorage.
-    alignas(PATHIMPL_MAXALIGN) uint8_t mPathImplStorage[PATHIMPL_MAXSIZE];
 };
 
 enum class PathOp {
