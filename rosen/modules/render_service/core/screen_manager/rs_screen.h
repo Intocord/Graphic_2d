@@ -19,14 +19,15 @@
 #include <memory>
 #include <mutex>
 #include <optional>
-#include <unordered_set>
 #include <shared_mutex>
+#include <unordered_set>
 
-#include <common/rs_rect.h>
-#include <surface_type.h>
+#include <hdi_display_type.h>
 #include <hdi_output.h>
 #include <hdi_screen.h>
-#include <hdi_display_type.h>
+#include <surface_type.h>
+
+#include <common/rs_rect.h>
 #include <screen_manager/screen_types.h>
 
 namespace OHOS {

@@ -18,15 +18,16 @@
 #include <algorithm>
 #include <cinttypes>
 
+#include "hisysevent.h"
+
 #include "graphic_feature_param_manager.h"
+#include "hgm_core.h"
 #include "pipeline/main_thread/rs_main_thread.h"
+#include "platform/common/rs_hisysevent.h"
 #include "platform/common/rs_log.h"
 #include "platform/common/rs_system_properties.h"
 #include "rs_trace.h"
 #include "string_utils.h"
-#include "hisysevent.h"
-#include "hgm_core.h"
-#include "platform/common/rs_hisysevent.h"
 
 #undef LOG_TAG
 #define LOG_TAG "RSScreen"
