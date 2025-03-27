@@ -746,6 +746,21 @@ HWTEST_F(VSyncGeneratorTest, AddListener003, Function | MediumTest| Level0)
 }
 
 /*
+* Function: AddListener004
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call AddListener
+ */
+HWTEST_F(VSyncGeneratorTest, AddListener004, Function | MediumTest| Level0)
+{
+    VSyncGeneratorTest::vsyncGenerator_->SetVSyncMode(VSYNC_MODE_LTPO);
+    VSyncGeneratorTest::vsyncGenerator_->UpdateMode(2, 0, 0);
+    sptr<VSyncGeneratorTestCallback> callback = new VSyncGeneratorTestCallback;
+    ASSERT_EQ(VSyncGeneratorTest::vsyncGenerator_->AddListener(2, callback, true, SystemTime()), VSYNC_ERROR_OK);
+}
+
+/*
 * Function: RemoveListener001
 * Type: Function
 * Rank: Important(2)

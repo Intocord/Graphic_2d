@@ -236,6 +236,7 @@ void VSyncGenerator::WaitForTimeout(int64_t occurTimestamp, int64_t nextTimeStam
             } else {
                 if (isUrgent_.load()) {
                     ListenerVsyncEventCB(occurTimestamp, nextTimeStamp, occurReferenceTime, isWakeup);
+                    return;
                 }
                 ScopedBytrace func("VSyncGenerator::ThreadLoop::Continue");
                 return;
@@ -595,11 +596,9 @@ std::vector<VSyncGenerator::Listener> VSyncGenerator::GetListenerTimeouted(
 std::vector<VSyncGenerator::Listener> VSyncGenerator::GetListenerTimeoutedLTPO(int64_t now, int64_t referenceTime)
 {
     std::vector<VSyncGenerator::Listener> ret;
-    bool isUrgent = false;
     int64_t offset = 0;
     for (uint32_t i = 0; i < listeners_.size(); i++) {
         if (listeners_[i].isUrgent_) {
-            isUrgent = true;
             offset = SystemTime() - listeners_[i].lastTime_;
             listeners_[i].isUrgent_ = false;
             listeners_[i].lastTime_ = SystemTime();
@@ -613,7 +612,7 @@ std::vector<VSyncGenerator::Listener> VSyncGenerator::GetListenerTimeoutedLTPO(i
             ret.push_back(listeners_[i]);
         }
     }
-    if (isUrgent) {
+    if (isUrgent_.load()) {
         referenceTime_ += offset;
         isUrgent_.store(false);
     }
