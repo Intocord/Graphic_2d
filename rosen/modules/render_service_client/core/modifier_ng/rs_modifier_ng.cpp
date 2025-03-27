@@ -19,6 +19,7 @@
 #include "modifier/rs_property.h"
 #include "modifier_ng/rs_modifier_ng_overlay.h"
 #include "modifier_ng/rs_render_modifier_ng.h"
+#include "platform/common/rs_log.h"
 #include "ui/rs_node.h"
 
 namespace OHOS::Rosen::ModifierNG {
@@ -88,6 +89,10 @@ std::array<RSModifier::Constructor, static_cast<uint8_t>(ModifierNG::RSModifierT
 
 void RSModifier::AttachProperty(ModifierNG::RSPropertyType type, std::shared_ptr<RSPropertyBase> property)
 {
+    if (property == nullptr) {
+        ROSEN_LOGE("Failed to attach property with type %d, property is null!", static_cast<int32_t>(type));
+        return;
+    }
     // replace existing property if any
     // TODO: maybe we should do this in a additive way?
     properties_[type] = property;
@@ -168,6 +173,10 @@ std::shared_ptr<RSRenderModifier> RSModifier::CreateRenderModifier()
     // renderModifier.reset(rawPointer);
     renderModifier->id_ = id_;
     for (auto& [type, property]: properties_) {
+        if (property == nullptr) {
+            ROSEN_LOGE("RSModifier::CreateRenderModifier property is null! type: %d", static_cast<int32_t>(type));
+            continue;
+        }
         renderModifier->properties_.emplace(type, property->GetRenderProperty());
     }
     // this function is only called before marshalling, no need to actually attach properties

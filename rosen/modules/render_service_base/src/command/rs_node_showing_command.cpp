@@ -67,7 +67,7 @@ bool RSNodeGetShowingPropertyAndCancelAnimation::ReadFromParcel(Parcel& parcel)
 {
     return RSMarshallingHelper::Unmarshalling(parcel, isTimeout_) &&
            RSMarshallingHelper::Unmarshalling(parcel, success_) &&
-           RSRenderPropertyBase::Unmarshalling(parcel, property_);
+           RSMarshallingHelper::Unmarshalling(parcel, property_);
 }
 
 void RSNodeGetShowingPropertyAndCancelAnimation::Process(RSContext& context)

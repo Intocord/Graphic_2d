@@ -2467,7 +2467,7 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<Modifier
         if (!parcel.ReadInt16(typeId)) {                                                                              \
             return false;                                                                                             \
         }                                                                                                             \
-        RSRenderPropertyType type = static_cast<RSRenderPropertyType>(typeId);                                        \
+        RSPropertyType type = static_cast<RSPropertyType>(typeId);                                                    \
         if (!parcel.ReadUint64(id)) {                                                                                 \
             return false;                                                                                             \
         }                                                                                                             \

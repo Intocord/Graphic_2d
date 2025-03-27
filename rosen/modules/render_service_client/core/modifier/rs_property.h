@@ -69,38 +69,6 @@ enum class ThresholdType {
     ZERO,    // 0.0f for noanimatable property
 };
 
-namespace {
-constexpr float DEFAULT_NEAR_ZERO_THRESHOLD = 1.0f / 256.0f;
-constexpr float FLOAT_NEAR_ZERO_COARSE_THRESHOLD = 1.0f / 256.0f;
-constexpr float FLOAT_NEAR_ZERO_MEDIUM_THRESHOLD = 1.0f / 1000.0f;
-constexpr float FLOAT_NEAR_ZERO_FINE_THRESHOLD = 1.0f / 3072.0f;
-constexpr float COLOR_NEAR_ZERO_THRESHOLD = 0.0f;
-constexpr float LAYOUT_NEAR_ZERO_THRESHOLD = 0.5f;
-constexpr float ZERO = 0.0f;
-} // namespace
-
-template<class...>
-struct make_void { using type = void; };
-template<class... T>
-using void_t = typename make_void<T...>::type;
-
-template<class T, class = void>
-struct supports_arithmetic : std::false_type {};
-template<class T>
-struct supports_arithmetic<T,
-    void_t<decltype(std::declval<T>() == std::declval<T>())>>
-        : std::true_type {};
-
-template<class T, class = void>
-struct supports_animatable_arithmetic : std::false_type {};
-template<class T>
-struct supports_animatable_arithmetic<T,
-    void_t<decltype(std::declval<T>() + std::declval<T>()),
-        decltype(std::declval<T>() - std::declval<T>()),
-        decltype(std::declval<T>() * std::declval<float>()),
-        decltype(std::declval<T>() == std::declval<T>())>>
-    : std::true_type {};
-
 namespace ModifierNG {
 class RSModifier;
 }
@@ -130,7 +98,7 @@ protected:
     virtual std::shared_ptr<RSPropertyBase> Clone() const = 0;
     virtual void SetMotionPathOption(const std::shared_ptr<RSMotionPathOption>& motionPathOption) {}
 
-    virtual RSRenderPropertyType GetPropertyType() const = 0;
+    virtual RSPropertyType GetPropertyType() const = 0;
 
     float GetThresholdByModifierType() const;
 
@@ -237,7 +205,7 @@ public:
     {
         stagingValue_ = value;
     }
-    virtual ~RSProperty() = default;
+    ~RSProperty() override = default;
 
     virtual void Set(const T& value)
     {
@@ -266,8 +234,8 @@ public:
     }
 
 protected:
-    RSRenderPropertyType GetPropertyType() const override { return type_; }
-    static const RSRenderPropertyType type_;
+    RSPropertyType GetPropertyType() const override { return type_; }
+    inline static const RSPropertyType type_ = RSPropertyType::INVALID;
 
     void UpdateToRender(const T& value, PropertyUpdateType type) const
     {}
@@ -319,7 +287,8 @@ class RSAnimatableProperty : public RSProperty<T> {
     static_assert(std::is_floating_point_v<T> || std::is_same_v<Color, T> || std::is_same_v<Matrix3f, T> ||
                   std::is_same_v<Vector2f, T> || std::is_same_v<Vector3f, T> || std::is_same_v<Vector4f, T> ||
                   std::is_same_v<Quaternion, T> || std::is_same_v<Vector4<Color>, T> ||
-                  std::is_base_of_v<RSAnimatableArithmetic<T>, T> || std::is_same_v<RRect, T>);
+                  supports_animatable_arithmetic<T>::value || std::is_base_of_v<RSAnimatableArithmetic<T>, T> ||
+                  std::is_same_v<RRect, T>);
 
 public:
     RSAnimatableProperty() : RSProperty<T>() {}
@@ -731,63 +700,69 @@ template<>
 RSC_EXPORT bool RSProperty<Vector4f>::IsValid(const Vector4f& value);
 
 template<>
-RSB_EXPORT const RSRenderPropertyType RSProperty<bool>::type_;
+inline const RSPropertyType RSProperty<bool>::type_ = RSPropertyType::BOOL;
 template<>
-RSB_EXPORT const RSRenderPropertyType RSProperty<int>::type_;
+inline const RSPropertyType RSProperty<int>::type_ = RSPropertyType::INT;
 template<>
-RSB_EXPORT const RSRenderPropertyType RSProperty<float>::type_;
+inline const RSPropertyType RSProperty<float>::type_ = RSPropertyType::FLOAT;
 template<>
-RSB_EXPORT const RSRenderPropertyType RSProperty<Vector4<uint32_t>>::type_;
+inline const RSPropertyType RSProperty<Vector4<uint32_t>>::type_ = RSPropertyType::VECTOR4_UINT32;
 template<>
-RSB_EXPORT const RSRenderPropertyType RSProperty<Color>::type_;
+inline const RSPropertyType RSProperty<Color>::type_ = RSPropertyType::RS_COLOR;
 template<>
-RSB_EXPORT const RSRenderPropertyType RSProperty<Matrix3f>::type_;
+inline const RSPropertyType RSProperty<Matrix3f>::type_ = RSPropertyType::MATRIX3F;
 template<>
-RSB_EXPORT const RSRenderPropertyType RSProperty<Quaternion>::type_;
+inline const RSPropertyType RSProperty<Quaternion>::type_ = RSPropertyType::QUATERNION;
 template<>
-RSB_EXPORT const RSRenderPropertyType RSProperty<Vector2f>::type_;
+inline const RSPropertyType RSProperty<Vector2f>::type_ = RSPropertyType::VECTOR2F;
 template<>
-RSB_EXPORT const RSRenderPropertyType RSProperty<Vector3f>::type_;
+inline const RSPropertyType RSProperty<Vector3f>::type_ = RSPropertyType::VECTOR3F;
 template<>
-RSB_EXPORT const RSRenderPropertyType RSProperty<Vector4f>::type_;
+inline const RSPropertyType RSProperty<Vector4f>::type_ = RSPropertyType::VECTOR4F;
 template<>
-RSB_EXPORT const RSRenderPropertyType RSProperty<Vector4<Color>>::type_;
+inline const RSPropertyType RSProperty<Vector4<Color>>::type_ = RSPropertyType::VECTOR4_COLOR;
 template<>
-RSB_EXPORT const RSRenderPropertyType RSProperty<SkMatrix>::type_;
+inline const RSPropertyType RSProperty<SkMatrix>::type_ = RSPropertyType::SK_MATRIX;
 template<>
-RSB_EXPORT const RSRenderPropertyType RSProperty<RRect>::type_;
+inline const RSPropertyType RSProperty<RRect>::type_ = RSPropertyType::RRECT;
 template<>
-RSB_EXPORT const RSRenderPropertyType RSProperty<Drawing::DrawCmdListPtr>::type_;
+inline const RSPropertyType RSProperty<Drawing::DrawCmdListPtr>::type_ = RSPropertyType::DRAW_CMD_LIST;
 template<>
-RSB_EXPORT const RSRenderPropertyType RSProperty<ForegroundColorStrategyType>::type_;
+inline const RSPropertyType RSProperty<ForegroundColorStrategyType>::type_ =
+    RSPropertyType::FOREGROUND_COLOR_STRATEGY;
 template<>
-RSB_EXPORT const RSRenderPropertyType RSProperty<std::shared_ptr<RSShader>>::type_;
+inline const RSPropertyType RSProperty<std::shared_ptr<RSShader>>::type_ = RSPropertyType::RS_SHADER;
 template<>
-RSB_EXPORT const RSRenderPropertyType RSProperty<std::shared_ptr<RSImage>>::type_;
+inline const RSPropertyType RSProperty<std::shared_ptr<RSImage>>::type_ = RSPropertyType::RS_IMAGE;
 template<>
-RSB_EXPORT const RSRenderPropertyType RSProperty<std::shared_ptr<RSPath>>::type_;
+inline const RSPropertyType RSProperty<std::shared_ptr<RSPath>>::type_ = RSPropertyType::RS_PATH;
 template<>
-RSB_EXPORT const RSRenderPropertyType RSProperty<Gravity>::type_;
+inline const RSPropertyType RSProperty<Gravity>::type_ = RSPropertyType::GRAVITY;
 template<>
-RSB_EXPORT const RSRenderPropertyType RSProperty<Drawing::Matrix>::type_;
+inline const RSPropertyType RSProperty<Drawing::Matrix>::type_ = RSPropertyType::DRAWING_MATRIX;
 template<>
-RSB_EXPORT const RSRenderPropertyType RSProperty<std::shared_ptr<RSLinearGradientBlurPara>>::type_;
+inline const RSPropertyType RSProperty<std::shared_ptr<RSLinearGradientBlurPara>>::type_ =
+    RSPropertyType::LINEAR_GRADIENT_BLUR_PARA;
 template<>
-RSB_EXPORT const RSRenderPropertyType RSProperty<std::shared_ptr<MotionBlurParam>>::type_;
+inline const RSPropertyType RSProperty<std::shared_ptr<RSMagnifierParams>>::type_ =
+    RSPropertyType::MAGNIFIER_PARAMS;
 template<>
-RSB_EXPORT const RSRenderPropertyType RSProperty<std::shared_ptr<RSMagnifierParams>>::type_;
+inline const RSPropertyType RSProperty<std::shared_ptr<MotionBlurParam>>::type_ =
+    RSPropertyType::MOTION_BLUR_PARAM;
 template<>
-RSB_EXPORT const RSRenderPropertyType RSProperty<std::vector<std::shared_ptr<EmitterUpdater>>>::type_;
+inline const RSPropertyType RSProperty<std::vector<std::shared_ptr<EmitterUpdater>>>::type_ =
+    RSPropertyType::VECTOR_EMITTER_UPDATER;
 template<>
-RSB_EXPORT const RSRenderPropertyType RSProperty<std::shared_ptr<ParticleNoiseFields>>::type_;
+inline const RSPropertyType RSProperty<std::shared_ptr<ParticleNoiseFields>>::type_ =
+    RSPropertyType::PARTICLE_NOISE_FIELD;
 template<>
-RSB_EXPORT const RSRenderPropertyType RSProperty<std::shared_ptr<RSMask>>::type_;
+inline const RSPropertyType RSProperty<std::shared_ptr<RSMask>>::type_ = RSPropertyType::RS_MASK;
 template<>
-RSB_EXPORT const RSRenderPropertyType RSProperty<RSWaterRipplePara>::type_;
+inline const RSPropertyType RSProperty<RSWaterRipplePara>::type_ = RSPropertyType::WATER_RIPPLE_PARAMS;
 template<>
-RSB_EXPORT const RSRenderPropertyType RSProperty<RSFlyOutPara>::type_;
+inline const RSPropertyType RSProperty<RSFlyOutPara>::type_ = RSPropertyType::FLY_OUT_PARAMS;
 template<>
-RSB_EXPORT const RSRenderPropertyType RSProperty<RSRenderParticleVector>::type_;
+inline const RSPropertyType RSProperty<RSRenderParticleVector>::type_ = RSPropertyType::RENDER_PARTICLE_VECTOR;
 } // namespace Rosen
 } // namespace OHOS
 

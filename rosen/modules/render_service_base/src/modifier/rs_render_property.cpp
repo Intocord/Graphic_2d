@@ -24,8 +24,6 @@
 namespace OHOS {
 namespace Rosen {
 
-std::unordered_map<uint16_t, RSRenderPropertyBase::UnmarshallingFunc> RSRenderPropertyBase::UnmarshallingFuncs_;
-
 void RSRenderPropertyBase::OnChange() const
 {
     if (auto node = node_.lock()) {
@@ -71,8 +69,11 @@ bool RSRenderPropertyBase::Unmarshalling(Parcel& parcel, std::shared_ptr<RSRende
     if (!RSMarshallingHelper::Unmarshalling(parcel, isAnimatable)) {
         return false;
     }
-    RSRenderPropertyType type = RSRenderPropertyType::INVALID;
+    RSPropertyType type = RSPropertyType::INVALID;
     if (!RSMarshallingHelper::Unmarshalling(parcel, type)) {
+        return false;
+    }
+    if (type == RSPropertyType::INVALID) {
         return false;
     }
     uint16_t key = static_cast<uint16_t>(isAnimatable) << 8 | static_cast<uint16_t>(type);
@@ -641,72 +642,6 @@ bool RSRenderAnimatableProperty<RRect>::IsNearEqual(
     return true;
 }
 
-
-template<>
-const RSRenderPropertyType RSRenderProperty<bool>::type_ = RSRenderPropertyType::BOOL;
-template<>
-const RSRenderPropertyType RSRenderProperty<int>::type_ = RSRenderPropertyType::INT;
-template<>
-const RSRenderPropertyType RSRenderProperty<float>::type_ = RSRenderPropertyType::FLOAT;
-template<>
-const RSRenderPropertyType RSRenderProperty<Vector4<uint32_t>>::type_ = RSRenderPropertyType::VECTOR4_UINT32;
-template<>
-const RSRenderPropertyType RSRenderProperty<Color>::type_ = RSRenderPropertyType::COLOR;
-template<>
-const RSRenderPropertyType RSRenderProperty<Matrix3f>::type_ = RSRenderPropertyType::MATRIX3F;
-template<>
-const RSRenderPropertyType RSRenderProperty<Quaternion>::type_ = RSRenderPropertyType::QUATERNION;
-template<>
-const RSRenderPropertyType RSRenderProperty<Vector2f>::type_ = RSRenderPropertyType::VECTOR2F;
-template<>
-const RSRenderPropertyType RSRenderProperty<Vector3f>::type_ = RSRenderPropertyType::VECTOR3F;
-template<>
-const RSRenderPropertyType RSRenderProperty<Vector4f>::type_ = RSRenderPropertyType::VECTOR4F;
-template<>
-const RSRenderPropertyType RSRenderProperty<Vector4<Color>>::type_ = RSRenderPropertyType::VECTOR4_COLOR;
-template<>
-const RSRenderPropertyType RSRenderProperty<SkMatrix>::type_ = RSRenderPropertyType::SK_MATRIX;
-template<>
-const RSRenderPropertyType RSRenderProperty<RRect>::type_ = RSRenderPropertyType::RRECT;
-template<>
-const RSRenderPropertyType RSRenderProperty<Drawing::DrawCmdListPtr>::type_ = RSRenderPropertyType::DRAW_CMD_LIST;
-template<>
-const RSRenderPropertyType RSRenderProperty<ForegroundColorStrategyType>::type_ =
-    RSRenderPropertyType::FOREGROUND_COLOR_STRATEGY;
-template<>
-const RSRenderPropertyType RSRenderProperty<std::shared_ptr<RSShader>>::type_ = RSRenderPropertyType::RS_SHADER;
-template<>
-const RSRenderPropertyType RSRenderProperty<std::shared_ptr<RSImage>>::type_ = RSRenderPropertyType::RS_IMAGE;
-template<>
-const RSRenderPropertyType RSRenderProperty<std::shared_ptr<RSPath>>::type_ = RSRenderPropertyType::RS_PATH;
-template<>
-const RSRenderPropertyType RSRenderProperty<Gravity>::type_ = RSRenderPropertyType::GRAVITY;
-template<>
-const RSRenderPropertyType RSRenderProperty<Drawing::Matrix>::type_ = RSRenderPropertyType::DRAWING_MATRIX;
-template<>
-const RSRenderPropertyType RSRenderProperty<std::shared_ptr<RSLinearGradientBlurPara>>::type_ =
-    RSRenderPropertyType::LINEAR_GRADIENT_BLUR_PARA;
-template<>
-const RSRenderPropertyType RSRenderProperty<std::shared_ptr<RSMagnifierParams>>::type_ =
-    RSRenderPropertyType::MAGNIFIER_PARAMS;
-template<>
-const RSRenderPropertyType RSRenderProperty<std::shared_ptr<MotionBlurParam>>::type_ =
-    RSRenderPropertyType::MOTION_BLUR_PARAM;
-template<>
-const RSRenderPropertyType RSRenderProperty<std::vector<std::shared_ptr<EmitterUpdater>>>::type_ =
-    RSRenderPropertyType::VECTOR_EMITTER_UPDATER;
-template<>
-const RSRenderPropertyType RSRenderProperty<std::shared_ptr<ParticleNoiseFields>>::type_ =
-    RSRenderPropertyType::PARTICLE_NOISE_FIELD;
-template<>
-const RSRenderPropertyType RSRenderProperty<std::shared_ptr<RSMask>>::type_ = RSRenderPropertyType::RS_MASK;
-template<>
-const RSRenderPropertyType RSRenderProperty<RSWaterRipplePara>::type_ = RSRenderPropertyType::WATER_RIPPLE_PARAMS;
-template<>
-const RSRenderPropertyType RSRenderProperty<RSFlyOutPara>::type_ = RSRenderPropertyType::FLY_OUT_PARAMS;
-template<>
-const RSRenderPropertyType RSRenderProperty<RSRenderParticleVector>::type_ = RSRenderPropertyType::RENDER_PARTICLE_VECTOR;
-
 template class RSRenderProperty<bool>;
 template class RSRenderProperty<int>;
 template class RSRenderProperty<Vector4<uint32_t>>;
@@ -737,6 +672,5 @@ template class RSRenderAnimatableProperty<Matrix3f>;
 template class RSRenderAnimatableProperty<Color>;
 template class RSRenderAnimatableProperty<Vector4<Color>>;
 template class RSRenderAnimatableProperty<RRect>;
-
 } // namespace Rosen
 } // namespace OHOS

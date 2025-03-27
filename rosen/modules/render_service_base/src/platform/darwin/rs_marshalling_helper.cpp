@@ -443,7 +443,7 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<Modifier
             ROSEN_LOGE("RSMarshallingHelper::Unmarshalling ReadInt16 failed");                                        \
             return false;                                                                                             \
         }                                                                                                             \
-        RSRenderPropertyType type = static_cast<RSRenderPropertyType>(typeId);                                        \
+        RSPropertyType type = static_cast<RSPropertyType>(typeId);                                                    \
         if (!parcel.ReadUint64(id)) {                                                                                 \
             ROSEN_LOGE("RSMarshallingHelper::Unmarshalling ReadUint64 failed");                                       \
             return false;                                                                                             \

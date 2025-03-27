@@ -301,8 +301,8 @@ bool RSRenderCurveAnimation::ParseParam(Parcel& parcel)
         return false;
     }
 
-    if (!(RSRenderPropertyBase::Unmarshalling(parcel, startValue_) &&
-            RSRenderPropertyBase::Unmarshalling(parcel, endValue_))) {
+    if (!(RSMarshallingHelper::Unmarshalling(parcel, startValue_) &&
+            RSMarshallingHelper::Unmarshalling(parcel, endValue_))) {
         ROSEN_LOGE("RSRenderCurveAnimation::ParseParam, Unmarshalling Fail");
         return false;
     }
@@ -361,8 +361,8 @@ bool RSRenderInterpolatingSpringAnimation::ParseParam(Parcel& parcel)
         return false;
     }
 
-    if (!(RSRenderPropertyBase::Unmarshalling(parcel, startValue_) &&
-            RSRenderPropertyBase::Unmarshalling(parcel, endValue_))) {
+    if (!(RSMarshallingHelper::Unmarshalling(parcel, startValue_) &&
+            RSMarshallingHelper::Unmarshalling(parcel, endValue_))) {
         ROSEN_LOGE("RSRenderInterpolatingSpringAnimation::ParseParam, RSRenderPropertyBase Fail");
         return false;
     }
@@ -465,7 +465,7 @@ bool RSRenderKeyframeAnimation::ParseParam(Parcel& parcel)
             return false;
         }
         std::shared_ptr<RSRenderPropertyBase> tupValue1;
-        if (!RSRenderPropertyBase::Unmarshalling(parcel, tupValue1)) {
+        if (!RSMarshallingHelper::Unmarshalling(parcel, tupValue1)) {
             return false;
         }
         std::shared_ptr<RSInterpolator> interpolator(RSInterpolator::Unmarshalling(parcel));
@@ -488,7 +488,7 @@ bool RSRenderKeyframeAnimation::ParseDurationKeyframesParam(Parcel& parcel, int 
             return false;
         }
         std::shared_ptr<RSRenderPropertyBase> tupValue1;
-        if (!RSRenderPropertyBase::Unmarshalling(parcel, tupValue1)) {
+        if (!RSMarshallingHelper::Unmarshalling(parcel, tupValue1)) {
             return false;
         }
         std::shared_ptr<RSInterpolator> interpolator(RSInterpolator::Unmarshalling(parcel));
@@ -554,8 +554,8 @@ bool RSRenderPathAnimation::ParseParam(Parcel& parcel)
         return false;
     }
 
-    if (!(RSRenderPropertyBase::Unmarshalling(parcel, startValue_) &&
-            RSRenderPropertyBase::Unmarshalling(parcel, endValue_) && parcel.ReadUint64(rotationId_))) {
+    if (!(RSMarshallingHelper::Unmarshalling(parcel, startValue_) &&
+            RSMarshallingHelper::Unmarshalling(parcel, endValue_) && parcel.ReadUint64(rotationId_))) {
         ROSEN_LOGE("RSRenderPathAnimation::ParseParam, Parse values failed");
         return false;
     }
@@ -596,7 +596,7 @@ bool RSRenderPropertyAnimation::ParseParam(Parcel& parcel)
         return false;
     }
     RS_PROFILER_PATCH_NODE_ID(parcel, propertyId_);
-    if (!RSRenderPropertyBase::Unmarshalling(parcel, originValue_)) {
+    if (!RSMarshallingHelper::Unmarshalling(parcel, originValue_)) {
         return false;
     }
     if (originValue_ == nullptr) {
@@ -658,8 +658,8 @@ bool RSRenderSpringAnimation::ParseParam(Parcel& parcel)
         return false;
     }
 
-    if (!(RSRenderPropertyBase::Unmarshalling(parcel, startValue_) &&
-            RSRenderPropertyBase::Unmarshalling(parcel, endValue_))) {
+    if (!(RSMarshallingHelper::Unmarshalling(parcel, startValue_) &&
+            RSMarshallingHelper::Unmarshalling(parcel, endValue_))) {
         ROSEN_LOGE("RSRenderSpringAnimation::ParseParam, RSRenderPropertyBase Fail");
         return false;
     }

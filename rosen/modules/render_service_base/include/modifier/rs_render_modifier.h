@@ -201,10 +201,8 @@ protected:
 class RSAnimatableRenderModifier : public RSRenderModifier {
 public:
     RSAnimatableRenderModifier(const std::shared_ptr<RSRenderPropertyBase>& property)
-        : property_(property)
-    {
-        // TODO: add check
-    }
+        : property_(property ? property : std::make_shared<RSRenderAnimatableProperty<float>>())
+    {}
 
     ~RSAnimatableRenderModifier() override = default;
 
