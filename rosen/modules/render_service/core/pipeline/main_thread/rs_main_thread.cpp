@@ -4288,6 +4288,31 @@ void RSMainThread::PerfAfterAnim(bool needRequestNextVsync)
     }
 }
 
+bool RSMainThread::CheckAdaptiveCompose()
+{
+    auto frameRateMgr = HgmCore::Instance().GetFrameRateMgr();
+    if (frameRateMgr == nullptr || !context_) {
+        return false;
+    }
+
+    auto adaptiveStatus = frameRateMgr->AdaptiveStatus();
+
+    if (adaptiveStatus == SupportASStatus::NOT_SUPPORT) {
+        return false;
+    }
+
+    bool onlyGameNodeOnTree = frameRateMgr->HandleGameNode(GetContext().GetNodeMap());
+    bool isNeedAdaptiveCompose = onlyGameNodeOnTree &&
+        context_->GetAnimatingNodeList().empty() &&
+        context_->GetNodeMap().GetVisibleLeashWindowCount() < MULTI_WINDOW_PERF_START_NUM;
+    
+    if (isNeedAdaptiveCompose) {
+        RequestNextVSync("UrgentSelfdrawing");
+        return true;
+    }
+    return false;
+}
+
 void RSMainThread::CheckFastCompose(int64_t lastFlushedDesiredPresentTimeStamp)
 {
     auto nowTime = SystemTime();
