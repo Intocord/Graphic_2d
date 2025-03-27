@@ -131,6 +131,7 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, CreateNodeAndSurface, TestSize.Leve
     ASSERT_EQ(proxy->CreateNodeAndSurface(RSSurfaceRenderNodeConfig(), surface), ERR_INVALID_VALUE);
 }
 
+
 /**
  * @tc.name: CreateVSyncConnection Test
  * @tc.desc: CreateVSyncConnection Test

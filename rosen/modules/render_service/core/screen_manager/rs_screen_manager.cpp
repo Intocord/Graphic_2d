@@ -827,6 +827,7 @@ void RSScreenManager::UpdateFoldScreenConnectStatusLocked(ScreenId screenId, boo
     }
 }
 
+
 uint64_t RSScreenManager::JudgeVSyncEnabledScreenWhileHotPlug(ScreenId screenId, bool connected)
 {
     std::unique_lock<std::mutex> lock(screenMapmutex_);
