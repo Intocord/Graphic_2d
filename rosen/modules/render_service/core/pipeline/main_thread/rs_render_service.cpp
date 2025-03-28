@@ -478,7 +478,7 @@ void RSRenderService::DumpRefreshRateCounts(std::string& dumpString) const
 #ifdef RS_ENABLE_GPU
     const auto& screenIds = RSHardwareThreadManager::Instance().GetAllScreenIds();
     for (const auto& id : screenIds) {
-        dumpString.append("-- RefreshRateCounts sreen: " std::to_string(id) + "\n");
+        dumpString.append("-- RefreshRateCounts sreen: " + std::to_string(id) + "\n");
         RSHardwareThreadManager::Instance().GetHardwareThread(id).RefreshRateCounts(dumpString);
     }
 #endif

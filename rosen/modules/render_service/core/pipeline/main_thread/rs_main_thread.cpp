@@ -4488,7 +4488,7 @@ void RSMainThread::RenderFrameStart(uint64_t timestamp)
     }
 #ifdef RS_ENABLE_GPU
     // If there is only one HWC thread, bind the core
-    const auto& screenIds = RSHardwareThreadManager::Instance().GetAllScreenIds();
+    screenIds = RSHardwareThreadManager::Instance().GetAllScreenIds();
     if (screenIds.size() == 1) {
         int hardwareTid = RSHardwareThreadManager::Instance().GetHardwareThread(screenIds.front()).GetHardwareTid();
         if (preHardwareTid_ != hardwareTid) {
