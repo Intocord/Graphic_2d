@@ -13,8 +13,8 @@
  * limitations under the License.
  */
 
-#ifndef DDGR_SRC_CORE_DRAW_GRAPHICS_BACKENDCPU_H
-#define DDGR_SRC_CORE_DRAW_GRAPHICS_BACKENDCPU_H
+#ifndef PAINTER_SRC_CORE_DRAW_GRAPHICS_BACKENDCPU_H
+#define PAINTER_SRC_CORE_DRAW_GRAPHICS_BACKENDCPU_H
 
 // META_BEGIN
 // FIELD: BASIC_PIPELINE
@@ -24,8 +24,6 @@
 #include <memory>
 
 #include "dstl/Vector.h"
-
-namespace DDGR {
 
 class BackendCpu : public BackendBase {
 public:
@@ -94,5 +92,4 @@ private:
     Bitmap mBitmap;
 };
 
-} // namespace DDGR
-#endif // DDGR_SRC_CORE_DRAW_GRAPHICS_BACKENDCPU_H
+#endif // PAINTER_SRC_CORE_DRAW_GRAPHICS_BACKENDCPU_H
