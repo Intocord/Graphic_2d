@@ -70,6 +70,9 @@ public:
         return bool(taskRunner_);
     }
 
+    void EraseOffTreeNode();
+    void InsertOffTreeNode();
+
 private:
     RSUIContext();
     RSUIContext(uint64_t token);
@@ -89,6 +92,8 @@ private:
     std::unordered_map<AnimationId, std::shared_ptr<RSAnimation>> animations_;
     std::unordered_map<PropertyId, uint32_t> animatingPropertyNum_;
     std::recursive_mutex animationMutex_;
+
+    std::unordered_set<NodeId> offTreeNodes_;
 
     TaskRunner taskRunner_ = TaskRunner();
 

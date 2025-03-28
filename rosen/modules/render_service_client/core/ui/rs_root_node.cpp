@@ -119,6 +119,7 @@ void RSRootNode::AttachRSSurfaceNode(std::shared_ptr<RSSurfaceNode> surfaceNode)
         AddCommand(command, true);
     }
     SetIsOnTheTree(surfaceNode->GetIsOnTheTree());
+    surfaceNode->AddChild(shared_from_this());
 }
 
 void RSRootNode::SetEnableRender(bool flag) const

@@ -3091,9 +3091,9 @@ void RSNode::SetIsOnTheTree(bool flag)
     isOnTheTree_ = flag;
 #ifdef RS_ENABLE_VK
     if (flag) {
-        RSModifiersDraw::EraseOffTreeNode(GetId());
+        rsContext->EraseOffTreeNode(GetId());
     } else {
-        RSModifiersDraw::InsertOffTreeNode(GetId());
+        rsContext->InsertOffTreeNode(GetId());
     }
 #endif
     for (const auto& childId : children_) {

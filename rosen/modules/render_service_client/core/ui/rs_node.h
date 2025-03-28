@@ -560,8 +560,6 @@ public:
 
     void SetSkipCheckInMultiInstance(bool isSkipCheckInMultiInstance);
 
-    void SetIsOnTheTree(bool flag);
-
     bool GetIsOnTheTree()
     {
         return isOnTheTree_;
@@ -607,6 +605,7 @@ protected:
     std::shared_ptr<RSTransactionHandler> GetRSTransaction() const;
     bool AddCommand(std::unique_ptr<RSCommand>& command, bool isRenderServiceCommand = false,
         FollowType followType = FollowType::NONE, NodeId nodeId = 0) const;
+    void SetIsOnTheTree(bool flag);
 
 private:
     static NodeId GenerateId();
