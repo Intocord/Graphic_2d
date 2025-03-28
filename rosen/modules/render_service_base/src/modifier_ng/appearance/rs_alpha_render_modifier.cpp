@@ -15,6 +15,7 @@
 
 #include "modifier_ng/appearance/rs_alpha_render_modifier.h"
 
+#include "modifier/rs_render_property.h"
 #include "property/rs_properties.h"
 
 namespace OHOS::Rosen::ModifierNG {
@@ -23,5 +24,38 @@ const RSAlphaRenderModifier::LegacyPropertyApplierMap RSAlphaRenderModifier::Leg
     { RSPropertyType::ALPHA, RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetAlpha> },
     { RSPropertyType::ALPHA_OFFSCREEN, RSRenderModifier::PropertyApplyHelper<bool, &RSProperties::SetAlphaOffscreen> }
 };
+
+void RSAlphaRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)
+{
+    if(renderAlphaOffscreen_) {
+        Drawing::Brush brush;
+        brush.SetAlpha(std::clamp(renderAlpha_, 0.f, 1.f) * UINT8_MAX);
+        Drawing::SaveLayerOps slr(&rect, &brush);
+        canvas.SaveLayer(slr);
+    }
+    else {
+        canvas.MultiplyAlpha(renderAlpha_);
+    }
+}
+
+/*
+* Protected Methods
+*/
+void RSAlphaRenderModifier::onApply(RSModifierContext& context)
+{
+    stagingAlpha_ = Getter(RSPropertyType::ALPHA, 1.0f);
+    stagingAlphaOffscreen_ = Getter(RSPropertyType::ALPHA_OFFSCREEN, false);
+}
+
+void RSAlphaRenderModifier::onSync()
+{
+    if (!needSync_) {
+        return;
+    }
+
+    std::swap(stagingAlpha_, renderAlpha_);
+    std::swap(stagingAlphaOffscreen_, renderAlphaOffscreen_);
+    needSync_ = false;
+}
 
 } // namespace OHOS::Rosen::ModifierNG

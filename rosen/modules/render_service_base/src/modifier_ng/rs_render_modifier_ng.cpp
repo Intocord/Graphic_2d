@@ -15,7 +15,7 @@
 
 #include "modifier_ng/rs_render_modifier_ng.h"
 
-#include "platform/common/rs_log.h"
+#include "modifier_ng/overlay/rs_border_render_modifier.h"
 #include "drawable/rs_property_drawable_utils.h"
 #include "modifier_ng/rs_render_modifier_ng_overlay.h"
 #include "pipeline/rs_render_node.h"

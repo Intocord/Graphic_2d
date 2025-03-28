@@ -35,7 +35,7 @@ struct RSClipBoundsParams {
 };
 struct RSModifierContext {
     Drawing::Rect frame_;
-    Drawing::Rect bounds_;
+    Drawing::Rect bounds_; 
     Gravity frameGravity_;
     RSClipBoundsParams clipBounds_;
     RRect GetRRect() const
@@ -58,7 +58,7 @@ public:
     virtual void Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) {};
 
     // clear staging values, and clear render value via a sync
-    virtual void Purge() {};
+    virtual void Purge();
 
 protected:
     RSDrawable() = default;
@@ -85,7 +85,8 @@ class RSB_EXPORT RSRenderModifier : public RSDrawable {
 public:
     // RSRenderProperty(s) to staging value
     void Apply(RSModifierContext& context);
-    // void Purge() override;
+    void Purge() override;
+    
     void ApplyLegacyProperty(RSProperties& properties);
 
     void AttachProperty(RSPropertyType type, const std::shared_ptr<RSRenderPropertyBase>& property);
@@ -180,10 +181,7 @@ protected:
     }
 
     static const LegacyPropertyApplierMap emptyLegacyPropertyApplierMap_;
-    virtual const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const
-    {
-        return emptyLegacyPropertyApplierMap_;
-    };
+    virtual const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const { return emptyLegacyPropertyApplierMap_; };
 
     using Constructor = std::function<RSRenderModifier*()>;
 

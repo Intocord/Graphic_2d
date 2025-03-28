@@ -25,20 +25,19 @@ constexpr float DOUBLE = 2.f;
 constexpr float DEFAULT_RADIUS = 100;
 constexpr int MAX_ATLAS_COUNT = 2000;
 
-// void RSBorderRenderModifier::onApply(RSModifierContext& context) {}
-const RSBorderRenderModifier::LegacyPropertyApplierMap RSBorderRenderModifier::LegacyPropertyApplierMap_ = {
-    { RSPropertyType::BORDER_WIDTH, RSRenderModifier::PropertyApplyHelper<Vector4f, &RSProperties::SetBorderWidth> },
-    { RSPropertyType::BORDER_COLOR,
-        RSRenderModifier::PropertyApplyHelper<Vector4<Color>, &RSProperties::SetBorderColor> },
-    { RSPropertyType::BORDER_STYLE,
-        RSRenderModifier::PropertyApplyHelper<Vector4<uint32_t>, &RSProperties::SetBorderStyle> },
-    { RSPropertyType::BORDER_DASH_WIDTH,
-        RSRenderModifier::PropertyApplyHelper<Vector4f, &RSProperties::SetBorderDashWidth> },
-    { RSPropertyType::BORDER_DASH_GAP,
-        RSRenderModifier::PropertyApplyHelper<Vector4f, &RSProperties::SetBorderDashGap> },
-};
+// const RSBorderRenderModifier::LegacyPropertyApplierMap RSBorderRenderModifier::LegacyPropertyApplierMap_ = {
+//     { RSPropertyType::BORDER_WIDTH, RSRenderModifier::PropertyApplyHelper<Vector4f, &RSProperties::SetBorderWidth> },
+//     { RSPropertyType::BORDER_COLOR,
+//         RSRenderModifier::PropertyApplyHelper<Vector4<Color>, &RSProperties::SetBorderColor> },
+//     { RSPropertyType::BORDER_STYLE,
+//         RSRenderModifier::PropertyApplyHelper<Vector4<uint32_t>, &RSProperties::SetBorderStyle> },
+//     { RSPropertyType::BORDER_DASH_WIDTH,
+//         RSRenderModifier::PropertyApplyHelper<Vector4f, &RSProperties::SetBorderDashWidth> },
+//     { RSPropertyType::BORDER_DASH_GAP,
+//         RSRenderModifier::PropertyApplyHelper<Vector4f, &RSProperties::SetBorderDashGap> },
+// };
 
-void OHOS::Rosen::ModifierNG::RSBorderRenderModifier::onApply(RSModifierContext& context) {}
+// void OHOS::Rosen::ModifierNG::RSBorderRenderModifier::onApply(RSModifierContext& context) {}
 
 const RSParticleRenderModifier::LegacyPropertyApplierMap RSParticleRenderModifier::LegacyPropertyApplierMap_ = {
     {RSPropertyType::PARTICLE, 
