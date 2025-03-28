@@ -226,7 +226,7 @@ void VSyncGenerator::WaitForTimeout(int64_t occurTimestamp, int64_t nextTimeStam
             RS_TRACE_NAME_FMT("WaitForTimeout occurTimestamp:%ld, nextTimeStamp:%ld", occurTimestamp, nextTimeStamp);
         }
 
-        // if is urgent, don't need to wait, we execute callback immediatelly
+        // if is urgent, don't need to wait, we execute callback immediately
         if (!isUrgent_.load()) {
             std::unique_lock<std::mutex> lck(waitForTimeoutMtx_);
             nextTimeStamp_ = nextTimeStamp;
@@ -234,6 +234,7 @@ void VSyncGenerator::WaitForTimeout(int64_t occurTimestamp, int64_t nextTimeStam
             if (err == std::cv_status::timeout) {
                 isWakeup = true;
             } else {
+                // upon being awakened and is urgent, execute immediately
                 if (isUrgent_.load()) {
                     ListenerVsyncEventCB(occurTimestamp, nextTimeStamp, occurReferenceTime, isWakeup);
                     return;
@@ -598,6 +599,7 @@ std::vector<VSyncGenerator::Listener> VSyncGenerator::GetListenerTimeoutedLTPO(i
     std::vector<VSyncGenerator::Listener> ret;
     int64_t offset = 0;
     for (uint32_t i = 0; i < listeners_.size(); i++) {
+        // if listener is urgent, must execute immediately，push to vector
         if (listeners_[i].isUrgent_) {
             offset = SystemTime() - listeners_[i].lastTime_;
             listeners_[i].isUrgent_ = false;
@@ -612,8 +614,10 @@ std::vector<VSyncGenerator::Listener> VSyncGenerator::GetListenerTimeoutedLTPO(i
             ret.push_back(listeners_[i]);
         }
     }
+    // if is urgent，change isUrgent_'s value to false
+    // change vsync's refrenceTime, and then vsync loop use this as a refrence point
     if (isUrgent_.load()) {
-        referenceTime_ += offset;
+        referenceTime_ = referenceTime_ + offset - wakeupDelay_;
         isUrgent_.store(false);
     }
     // Start of DVSync

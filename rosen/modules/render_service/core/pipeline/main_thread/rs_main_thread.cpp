@@ -2154,11 +2154,6 @@ void RSMainThread::ProcessHgmFrameRate(uint64_t timestamp)
         return;
     }
 
-    int32_t isAdaptive = frameRateMgr->AdaptiveStatus();
-    if (isAdaptive == SupportASStatus::SUPPORT_AS) {
-        frameRateMgr->HandleGameNode(GetContext().GetNodeMap());
-    }
-
     static std::once_flag initUIFwkTableFlag;
     std::call_once(initUIFwkTableFlag, [this]() {
         if (auto config = HgmCore::Instance().GetPolicyConfigData(); config != nullptr) {
@@ -4306,6 +4301,8 @@ bool RSMainThread::CheckAdaptiveCompose()
         context_->GetAnimatingNodeList().empty() &&
         context_->GetNodeMap().GetVisibleLeashWindowCount() < MULTI_WINDOW_PERF_START_NUM;
     
+    // in game adaptive sync mode and ignore animation scenario and mult-window scenario
+    // selfdrawing node request next vsync as UrgentSelfdrawing
     if (isNeedAdaptiveCompose) {
         RequestNextVSync("UrgentSelfdrawing");
         return true;

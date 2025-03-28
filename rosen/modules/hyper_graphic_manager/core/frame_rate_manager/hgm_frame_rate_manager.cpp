@@ -1816,7 +1816,7 @@ bool HgmFrameRateManager::HandleGameNode(const RSRenderNodeMap& nodeMap)
                 return;
             }
 
-            if (surfaceNode->IsOnTheTree() && surfaceNode->GetSurfaceNodeType == RSSurfaceNodeType::SELF_DRAWING_NODE) {
+            if (surfaceNode->IsOnTheTree() && surfaceNode->GetSurfaceNodeType() == RSSurfaceNodeType::SELF_DRAWING_NODE) {
                 if (gameNodeName != surfaceNode->GetName()) {
                     isOtherSelfNodeOnTree = true;
                 }

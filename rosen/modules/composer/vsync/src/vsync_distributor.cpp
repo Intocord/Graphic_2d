@@ -1047,10 +1047,13 @@ VsyncError VSyncDistributor::RequestNextVSync(const sptr<VSyncConnection> &conne
         EnableVSync(isUrgent);
         // Start of DVSync
         DVSyncRecordRNV(connection, fromWhom, lastVSyncTS);
-        NeedPreexecute = DVSyncCheckPreexecuteAndUpdateTs(connection, timestamp, period, vsyncCount);
+        // adaptive sync game mode, urgent scenario don't need to preexecute
+        if (!isUrgent) {
+            NeedPreexecute = DVSyncCheckPreexecuteAndUpdateTs(connection, timestamp, period, vsyncCount);
+        }
         lastNotifyTime_ = Now();
     }
-    if (NeedPreexecute && !isUrgent) {
+    if (NeedPreexecute) {
         ConnPostEvent(connection, timestamp, period, vsyncCount);
     }
     // End of DVSync
