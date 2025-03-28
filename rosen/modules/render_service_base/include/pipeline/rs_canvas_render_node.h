@@ -69,9 +69,9 @@ public:
     void SetHDRPresent(bool hasHdrPresent);
     bool GetHDRPresent() const;
 
-    void SetIsWideColorGamut(bool isWideColorGamut);
-    bool GetIsWideColorGamut() const;
-    void ModifyWideWindowColorGamutNum(bool flag);
+    void SetWideColorGamut(bool isWideColorGamut);
+    bool IsWideColorGamut() const;
+    void ModifyWindowWideColorGamutNum(bool flag);
 
     // [Attention] Only used in PC window resize scene now
     void SetLinkedRootNodeId(NodeId rootNodeId);

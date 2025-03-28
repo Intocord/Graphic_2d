@@ -88,7 +88,7 @@ void RSCanvasNode::SetHDRPresent(bool hdrPresent)
 
 void RSCanvasNode::SetIsWideColorGamut(bool isWideColorGamut)
 {
-    std::unique_ptr<RSCommand> command = std::make_unique<RSCanvasNodeSetIsWideColorGamut>(GetId(), isWideColorGamut);
+    std::unique_ptr<RSCommand> command = std::make_unique<RSCanvasNodeSetWideColorGamut>(GetId(), isWideColorGamut);
     AddCommand(command, true);
 }
 

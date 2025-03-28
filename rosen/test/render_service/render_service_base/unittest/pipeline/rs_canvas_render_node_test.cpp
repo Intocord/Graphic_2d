@@ -261,46 +261,46 @@ HWTEST_F(RSCanvasRenderNodeTest, SetHDRPresent002, TestSize.Level1)
 }
 
 /**
- * @tc.name: SetIsWideColorGamut001
- * @tc.desc: test true of SetIsWideColorGamut
+ * @tc.name: SetWideColorGamut001
+ * @tc.desc: test true of SetWideColorGamut
  * @tc.type: FUNC
  * @tc.require: issueIB6Y6O
  */
-HWTEST_F(RSCanvasRenderNodeTest, SetIsWideColorGamut001, TestSize.Level1)
+HWTEST_F(RSCanvasRenderNodeTest, SetWideColorGamut001, TestSize.Level1)
 {
     NodeId nodeId = 0;
     std::weak_ptr<RSContext> context;
     RSCanvasRenderNode rsCanvasRenderNode(nodeId, context);
-    rsCanvasRenderNode.SetIsWideColorGamut(true);
-    EXPECT_TRUE(rsCanvasRenderNode.GetIsWideColorGamut());
+    rsCanvasRenderNode.SetWideColorGamut(true);
+    EXPECT_TRUE(rsCanvasRenderNode.IsWideColorGamut());
 }
 
 /**
- * @tc.name: SetIsWideColorGamut002
- * @tc.desc: test false of SetIsWideColorGamut
+ * @tc.name: SetWideColorGamut002
+ * @tc.desc: test false of SetWideColorGamut
  * @tc.type: FUNC
  * @tc.require: issueIB6Y6O
  */
-HWTEST_F(RSCanvasRenderNodeTest, SetIsWideColorGamut002, TestSize.Level1)
+HWTEST_F(RSCanvasRenderNodeTest, SetWideColorGamut002, TestSize.Level1)
 {
     NodeId nodeId = 0;
     std::weak_ptr<RSContext> context;
     RSCanvasRenderNode rsCanvasRenderNode(nodeId, context);
-    rsCanvasRenderNode.SetIsWideColorGamut(false);
-    EXPECT_FALSE(rsCanvasRenderNode.GetIsWideColorGamut());
+    rsCanvasRenderNode.SetWideColorGamut(false);
+    EXPECT_FALSE(rsCanvasRenderNode.IsWideColorGamut());
 }
 
 /**
- * @tc.name: ModifyWideWindowColorGamutNum001
- * @tc.desc: test ModifyWideWindowColorGamutNum
+ * @tc.name: ModifyWindowWideColorGamutNum001
+ * @tc.desc: test ModifyWindowWideColorGamutNum
  * @tc.type: FUNC
  * @tc.require: issueIBF3VR
  */
-HWTEST_F(RSCanvasRenderNodeTest, ModifyWideWindowColorGamutNum001, TestSize.Level1)
+HWTEST_F(RSCanvasRenderNodeTest, ModifyWindowWideColorGamutNum001, TestSize.Level1)
 {
     NodeId testId = 0;
     std::shared_ptr<RSCanvasRenderNode> testNode = std::make_shared<RSCanvasRenderNode>(testId);
-    testNode->ModifyWideWindowColorGamutNum(false);
+    testNode->ModifyWindowWideColorGamutNum(false);
     EXPECT_TRUE(testNode->GetContext().lock() == nullptr);
 
     NodeId nodeId = 1;
@@ -313,10 +313,10 @@ HWTEST_F(RSCanvasRenderNodeTest, ModifyWideWindowColorGamutNum001, TestSize.Leve
     auto surfaceNode = context->GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(surfaceNodeId);
     node->instanceRootNodeId_ = surfaceNodeId;
     
-    node->ModifyWideWindowColorGamutNum(true);
-    ASSERT_EQ(surfaceNode->wideColorGamutNum_, 1);
-    node->ModifyWideWindowColorGamutNum(false);
-    ASSERT_EQ(surfaceNode->wideColorGamutNum_, 0);
+    node->ModifyWindowWideColorGamutNum(true);
+    ASSERT_EQ(surfaceNode->wideColorGamutResourceNum_, 1);
+    node->ModifyWindowWideColorGamutNum(false);
+    ASSERT_EQ(surfaceNode->wideColorGamutResourceNum_, 0);
 }
 
 /**

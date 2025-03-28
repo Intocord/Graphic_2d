@@ -108,8 +108,8 @@ void RSCanvasRenderNode::OnTreeStateChanged()
     RSRenderNode::OnTreeStateChanged();
 
     // When the P3 canvasNode is up or down the tree, it transmits color gamut information to appWindow node.
-    if (GetIsWideColorGamut()) {
-        ModifyWideWindowColorGamutNum(IsOnTheTree());
+    if (IsWideColorGamut()) {
+        ModifyWindowWideColorGamutNum(IsOnTheTree());
     }
 }
 
@@ -298,27 +298,27 @@ bool RSCanvasRenderNode::GetHDRPresent() const
     return hasHdrPresent_;
 }
 
-void RSCanvasRenderNode::SetIsWideColorGamut(bool isWideColorGamut)
+void RSCanvasRenderNode::SetWideColorGamut(bool isWideColorGamut)
 {
     if (isWideColorGamut_ == isWideColorGamut) {
         return;
     }
     if (IsOnTheTree()) {
-        ModifyWideWindowColorGamutNum(isWideColorGamut_);
+        ModifyWindowWideColorGamutNum(isWideColorGamut);
     }
     isWideColorGamut_ = isWideColorGamut;
 }
 
-bool RSCanvasRenderNode::GetIsWideColorGamut() const
+bool RSCanvasRenderNode::IsWideColorGamut() const
 {
     return isWideColorGamut_;
 }
 
-void RSCanvasRenderNode::ModifyWideWindowColorGamutNum(bool flag)
+void RSCanvasRenderNode::ModifyWindowWideColorGamutNum(bool flag)
 {
     auto parentInstance = GetInstanceRootNode();
     if (!parentInstance) {
-        RS_LOGE("RSCanvasRenderNode::ModifyWideWindowColorGamutNum get instanceRootNode failed.");
+        RS_LOGE("RSCanvasRenderNode::ModifyWindowWideColorGamutNum get instanceRootNode failed.");
         return;
     }
     if (auto parentSurface = parentInstance->ReinterpretCastTo<RSSurfaceRenderNode>()) {
