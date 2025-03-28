@@ -1914,21 +1914,23 @@ void RSScreenManager::ClearFpsDump(std::string& dumpString, std::string& arg, bo
 void RSScreenManager::ClearFrameBufferIfNeed()
 {
 #ifdef RS_ENABLE_GPU
-    std::lock_guard<std::mutex> lock(screenMapmutex_);
-    for (const auto& [id, screen] : screens_) {
-        if (!screen || !screen->GetOutput()) {
-            RS_LOGE("%{public}s: screen %{public}" PRIu64 " not found.", __func__, id);
-            continue;
+    RSHardwareThread::Instance().PostTask([this]() {
+        std::lock_guard<std::mutex> lock(screenMapmutex_);
+        for (const auto& [id, screen] : screens_) {
+            if (!screen || !screen->GetOutput()) {
+                RS_LOGE("%{public}s: screen %{public}" PRIu64 " not found.", __func__, id);
+                continue;
+            }
+            if (screen->GetHasProtectedLayer()) {
+                RS_TRACE_NAME_FMT("screen Id:%lu has protected layer.", id);
+                continue;
+            }
+            if (screen->GetOutput()->GetBufferCacheSize() > 0) {
+                RS_LOGI("%{public}s: screen %{public}" PRIu64 " ClearFrameBuffers.", __func__, id);
+                RSHardwareThread::Instance().ClearFrameBuffers(screen->GetOutput());
+            }
         }
-        if (screen->GetHasProtectedLayer()) {
-            RS_TRACE_NAME_FMT("screen Id:%lu has protected layer.", id);
-            continue;
-        }
-        if (screen->GetOutput()->GetBufferCacheSize() > 0) {
-            RS_LOGI("%{public}s: screen %{public}" PRIu64 " ClearFrameBuffers.", __func__, id);
-            RSHardwareThreadManager::Instance().GetHardwareThread(id).ClearFrameBuffers(screen->GetOutput());
-        }
-    }
+    });
 #endif
 }
 
