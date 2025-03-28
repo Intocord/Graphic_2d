@@ -23,6 +23,7 @@
 #include "modifier/rs_render_property.h"
 #include "modifier_ng/rs_render_modifier_ng_type.h"
 #include "pipeline/rs_paint_filter_canvas.h"
+#include "property/rs_properties_def.h"
 
 namespace OHOS::Rosen {
 class RSProperties;
@@ -235,6 +236,39 @@ protected:
     std::string stagingPropertyDescription_;
 };
 
+class styleTypeConvertor {
+public:
+    static const styleTypeConvertor& getInstance()
+    {
+        static styleTypeConvertor instance;
+        return instance;
+    }
+
+    const ModifierNG::RSPropertyType getPropertyType(ModifierNG::RSModifierType T)
+    {
+        auto it = map_.find(T);
+        if (it == map_.end()){
+            return ModifierNG::RSPropertyType::INVALID;
+        }
+        return it-->second;
+    }
+
+private:
+    styleTypeConvertor() = default;
+    ~styleTypeConvertor() = default;
+
+    styleTypeConvertor(const styleTypeConvertor&) = delete;
+    styleTypeConvertor& operator=(const styleTypeConvertor&) = delete;
+
+    static inline std::unordered_map<ModifierNG::RSModifierType, ModifierNG::RSPropertyType> map_ = {
+        { ModifierNG::RSModifierType::TRANSITION, ModifierNG::RSPropertyType::TRANSITION },
+        { ModifierNG::RSModifierType::BACKGROUND_STYLE, ModifierNG::RSPropertyType::BACKGROUND_STYLE },
+        { ModifierNG::RSModifierType::CONTENT_STYLE, ModifierNG::RSPropertyType::CONTENT_STYLE },
+        { ModifierNG::RSModifierType::FOREGROUND_STYLE, ModifierNG::RSPropertyType::FOREGROUND_STYLE },
+        { ModifierNG::RSModifierType::OVERLAY_STYLE, ModifierNG::RSPropertyType::OVERLAY_STYLE },
+    }
+};
+
 // Holds DrawCmdList
 template<RSModifierType type>
 class RSB_EXPORT RSCustomRenderModifier : public RSDisplayListRenderModifier {
@@ -248,6 +282,24 @@ public:
         return Type;
     };
 
+    void Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) override;
+    void Purge() override;
+
+protected:
+    void onApply(RSModifierContext& context) override;
+    void onSync() override;
+
+    // bool needSync_ = true;
+    bool needClearOp_ = false;
+
+    bool isCanvasNode_ = false;
+    bool stagingIsCanvasNode_ = false;
+
+    // TBD
+    Gravity gravity_ = Gravity::DEFAULT;
+    Gravity stagingGravity_ = Gravity::DEFAULT;
+
+    // friend class RSDisplayListModifierUpdater;
 private:
     // void onApply(RSModifierContext& context) override;
 };

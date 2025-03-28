@@ -14,6 +14,7 @@
  */
 
 #include "modifier_ng/rs_render_modifier_ng_appearance.h"
+#include "pipeline/rs_canvas_drawing_render_node.h"
 
 #include "drawable/rs_property_drawable_utils.h"
 #include "modifier_ng/rs_render_modifier_utils.h"
@@ -22,11 +23,5 @@
 #include "platform/common/rs_log.h"
 
 namespace OHOS::Rosen::ModifierNG {
-
-const RSTransitionStyleRenderModifier::LegacyPropertyApplierMap
-    RSTransitionStyleRenderModifier::LegacyPropertyApplierMap_ = {
-
-    };
-
 
 } // namespace OHOS::Rosen::ModifierNG

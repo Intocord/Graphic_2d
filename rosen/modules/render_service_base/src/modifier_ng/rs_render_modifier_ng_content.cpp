@@ -14,7 +14,35 @@
  */
 
 #include "modifier_ng/rs_render_modifier_ng_content.h"
+#include "pipeline/rs_canvas_drawing_render_node.h"
 
 namespace OHOS::Rosen::ModifierNG {
+void RSChildrenDrawable::onSync()
+{
+    std::swap(stagingChildrenDrawableVec_, childrenDrawableVec_);
+    stagingChildrenDrawableVec_.clear();
+}
+
+void RSChildrenDrawable::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)
+{
+
+    for (size_t i = 0; i < childrenDrawableVec_.size(); i++) {
+#ifdef RS_ENABLE_PREFETCH
+        size_t prefetchIndex = i + 2;
+        if (prefetchIndex < childrenDrawableVec_.size()) {
+            __builtin_prefetch(&(childrenDrawableVec_[prefetchIndex]), 0, 1);
+        }
+#endif
+        const auto& drawable = childrenDrawableVec_[i];
+        drawable->Draw(canvas);
+    }
+}
+
+void RSChildrenDrawable::Purge()
+{
+    stagingChildrenDrawableVec_.clear();
+    needSync_ = true;
+    onSync();
+}
 
 } // namespace OHOS::Rosen::ModifierNG

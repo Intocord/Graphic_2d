@@ -53,9 +53,4 @@ const RSBackgroundFilterRenderModifier::LegacyPropertyApplierMap
             RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetBackgroundBlurRadiusY> },
     };
 
-const RSBackgroundStyleRenderModifier::LegacyPropertyApplierMap
-    RSBackgroundStyleRenderModifier::LegacyPropertyApplierMap_ = {
-
-    };
-
 } // namespace OHOS::Rosen::ModifierNG

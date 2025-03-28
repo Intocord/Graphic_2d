@@ -40,25 +40,5 @@ private:
     // void onApply(RSModifierContext& context) override;
 };
 
-class RSB_EXPORT RSBackgroundStyleRenderModifier : public RSDisplayListRenderModifier {
-public:
-    RSBackgroundStyleRenderModifier() = default;
-    ~RSBackgroundStyleRenderModifier() override = default;
-
-    static inline constexpr auto Type = ModifierNG::RSModifierType::BACKGROUND_STYLE;
-    ModifierNG::RSModifierType GetType() const override
-    {
-        return Type;
-    };
-
-private:
-    static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
-    const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override
-    {
-        return LegacyPropertyApplierMap_;
-    }
-    // void onApply(RSModifierContext& context) override;
-};
-
 } // namespace OHOS::Rosen::ModifierNG
 #endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_BACKGROUND_H

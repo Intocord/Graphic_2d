@@ -17,8 +17,36 @@
 #define RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_CONTENT_H
 
 #include "modifier_ng/rs_render_modifier_ng.h"
+#include "drawable/rs_render_node_drawable_adapter.h"
 
 namespace OHOS::Rosen::ModifierNG {
+
+class RSB_EXPORT RSChildrenDrawable : public RSDrawable {
+public:
+    RSChildrenDrawable() = default;
+    ~RSChildrenDrawable() override = default;
+
+    // TBD
+    static inline constexpr auto Type = ModifierNG::RSModifierType::CHILDREN;
+    ModifierNG::RSModifierType GetType() const { return Type; };
+
+    void Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) override;
+    void Purge() override;
+
+protected:
+    void onSync() override;
+
+    // std::weak_ptr<RSRenderNode> target_;
+    
+private:
+    // bool needSync_ = false;
+    std::vector<std::shared_ptr<DrawableV2::RSRenderNodeDrawableAdapter>> childrenDrawableVec_;
+    std::vector<std::shared_ptr<DrawableV2::RSRenderNodeDrawableAdapter>> stagingChildrenDrawableVec_;
+
+    // Shared Transition related
+    // bool childrenHasSharedTransition_ = false;
+    // bool OnSharedTransition(const std::shared_ptr<RSRenderNode>& node);
+};
 
 } // namespace OHOS::Rosen::ModifierNG
 #endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_CONTENT_H
