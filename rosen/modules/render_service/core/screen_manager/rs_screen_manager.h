@@ -549,7 +549,7 @@ private:
     void AddScreenToHgm(std::shared_ptr<HdiOutput> &output);
     void ProcessScreenDisConnected(std::shared_ptr<HdiOutput> &output);
     void RemoveScreenFromHgm(std::shared_ptr<HdiOutput> &output);
-    void ProcessPendingConnections();
+    void ProcessPendingConnection(ScreenId id, bool isHwcDead);
     void HandleDefaultScreenDisConnected();
     void ForceRefreshOneFrame() const;
 
@@ -591,7 +591,6 @@ private:
 
     mutable std::mutex hotPlugAndConnectMutex_;
     std::map<ScreenId, ScreenHotPlugEvent> pendingHotPlugEvents_;
-    std::vector<ScreenId> pendingConnectedIds_;
 
     mutable std::shared_mutex powerStatusMutex_;
     std::unordered_map<ScreenId, uint32_t> screenPowerStatus_;
