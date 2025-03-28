@@ -20,7 +20,6 @@
 #include "hgm_core.h"
 #include "pipeline/rs_display_render_node.h"
 #include "pipeline/main_thread/rs_main_thread.h"
-#include "pipeline/hardware_thread/rs_hardware_thread_manager.h"
 #include "platform/common/rs_log.h"
 #include "vsync_sampler.h"
 #include <parameter.h>
@@ -423,7 +422,7 @@ void RSScreenManager::OnHwcDeadEvent()
                 continue;
             } else {
 #ifdef RS_ENABLE_GPU
-                RSHardwareThreadManager::Instance().GetHardwareThread(id).ClearFrameBuffers(screen->GetOutput());
+                RSHardwareThread::Instance().ClearFrameBuffers(screen->GetOutput());
 #endif
             }
         }
@@ -453,8 +452,8 @@ void RSScreenManager::OnScreenVBlankIdleEvent(uint32_t devId, uint64_t ns)
         return;
     }
 #ifdef RS_ENABLE_GPU
-    RSHardwareThreadManager::Instance().GetHardwareThread(screenId).PostTask([screenId, ns]() {
-        RSHardwareThreadManager::Instance().GetHardwareThread(screenId).OnScreenVBlankIdleCallback(screenId, ns);
+    RSHardwareThread::Instance().PostTask([screenId, ns]() {
+        RSHardwareThread::Instance().OnScreenVBlankIdleCallback(screenId, ns);
     });
 #endif
 }
@@ -488,20 +487,19 @@ void RSScreenManager::CleanAndReinit()
         });
     } else {
 #ifdef RS_ENABLE_GPU
-        // 由屏幕管理负责适配
-        // RSHardwareThread::Instance().PostTask([screenManager, this]() {
-        //     RS_LOGW("%{public}s: clean and reinit in hardware thread.", __func__);
-        //     screenManager->OnHwcDeadEvent();
-        //     if (!composer_) {
-        //         RS_LOGE("%{public}s: Failed to get composer.", __func__);
-        //         return;
-        //     }
-        //     composer_->ResetDevice();
-        //     if (!screenManager->Init()) {
-        //         RS_LOGE("%{public}s: Reinit failed, screenManager init failed in HardwareThread.", __func__);
-        //         return;
-        //     }
-        // });
+        RSHardwareThread::Instance().PostTask([screenManager, this]() {
+            RS_LOGW("%{public}s: clean and reinit in hardware thread.", __func__);
+            screenManager->OnHwcDeadEvent();
+            if (!composer_) {
+                RS_LOGE("%{public}s: Failed to get composer.", __func__);
+                return;
+            }
+            composer_->ResetDevice();
+            if (!screenManager->Init()) {
+                RS_LOGE("%{public}s: Reinit failed, screenManager init failed in HardwareThread.", __func__);
+                return;
+            }
+        });
 #endif
     }
 }
@@ -780,7 +778,7 @@ void RSScreenManager::RegSetScreenVsyncEnabledCallbackForHardwareThread(ScreenId
     vsyncSampler->SetVsyncEnabledScreenId(vsyncEnabledScreenId);
 #ifdef RS_ENABLE_GPU
     vsyncSampler->RegSetScreenVsyncEnabledCallback([this, vsyncEnabledScreenId](bool enabled) {
-        RSHardwareThreadManager::Instance().GetHardwareThread(vsyncEnabledScreenId).PostTask([this, vsyncEnabledScreenId, enabled]() {
+        RSHardwareThread::Instance().PostTask([this, vsyncEnabledScreenId, enabled]() {
             auto screen = GetScreen(vsyncEnabledScreenId);
             if (screen == nullptr) {
                 RS_LOGE("%{public}s screenVsyncEnabled:%{public}d set failed, "
@@ -1454,7 +1452,7 @@ uint32_t RSScreenManager::SetScreenActiveRect(ScreenId id, const GraphicIRect& a
         return StatusCode::SCREEN_NOT_FOUND;
     }
 
-    RSHardwareThreadManager::Instance().GetHardwareThread(id).ScheduleTask([screen, activeRect]() {
+    RSHardwareThread::Instance().ScheduleTask([screen, activeRect]() {
         if (screen->SetScreenActiveRect(activeRect) != StatusCode::SUCCESS) {
             RS_LOGW("%{public}s: Invalid param", __func__);
         }
@@ -1589,7 +1587,7 @@ void RSScreenManager::GetDefaultScreenActiveMode(RSScreenModeInfo& screenModeInf
 void RSScreenManager::ReleaseScreenDmaBuffer(uint64_t screenId)
 {
 #ifdef RS_ENABLE_GPU
-    RSHardwareThreadManager::Instance().GetHardwareThread(screenId).PostTask([screenId]() {
+    RSHardwareThread::Instance().PostTask([screenId]() {
         RS_TRACE_NAME("RSScreenManager ReleaseScreenDmaBuffer");
         auto screenManager = CreateOrGetScreenManager();
         if (screenManager == nullptr) {
@@ -2388,7 +2386,7 @@ int32_t RSScreenManager::SetScreenLinearMatrix(ScreenId id, const std::vector<fl
         screen->SetScreenLinearMatrix(matrix);
     };
 	// SetScreenLinearMatrix is SMQ API, which can only be executed in RSHardwareThread.
-    RSHardwareThreadManager::Instance().GetHardwareThread(id).PostTask(task);
+    RSHardwareThread::Instance().PostTask(task);
     return StatusCode::SUCCESS;
 }
 
