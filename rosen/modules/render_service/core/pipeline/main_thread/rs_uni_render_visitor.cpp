@@ -3581,8 +3581,10 @@ void RSUniRenderVisitor::CalcHwcNodeEnableByFilterRect(std::shared_ptr<RSSurface
         bool isBackground = filterNode->GetRenderProperties().GetBackgroundFilter() != nullptr;
         bool isReverseNode = filterNode->GetCurFrameInfoDetail().curFrameReverseChildren ||
             node->GetCurFrameInfoDetail().curFrameReverseChildren;
+        bool isSkipedNode = filterNode->GetCurFrameInfoDetail().curFrameSubTreeSkipped ||
+            node->GetCurFrameInfoDetail().curFrameSubTreeSkipped;
         if (filterZorder != 0 && node->zOrderForCalcHwcNodeEnableByFilter_ != 0 && isBackground && !isReverseNode &&
-            !isReverseOrder && node->zOrderForCalcHwcNodeEnableByFilter_ > filterZorder) {
+            !isReverseOrder && !isSkipedNode && node->zOrderForCalcHwcNodeEnableByFilter_ > filterZorder) {
             return;
         }
     }
