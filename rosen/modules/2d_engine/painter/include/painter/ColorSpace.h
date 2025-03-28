@@ -20,7 +20,7 @@
 #include <mutex>
 
 #include "data_stream/DataRef.h"
-#include "ddgr/Types.h"
+#include "painter/Types.h"
 #include "utils/MatrixX.h"
 
 inline constexpr float EPS_COLOR_SPACE = 1e-4;
