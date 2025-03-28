@@ -22,10 +22,12 @@
 #include "pipeline/main_thread/rs_main_thread.h"
 #include "pipeline/hardware_thread/rs_hardware_thread.h"
 #include "platform/common/rs_log.h"
+#include "platform/common/rs_system_properties.h"
 #include "vsync_sampler.h"
 #include <parameter.h>
 #include <parameters.h>
 #include "param/sys_param.h"
+#include "common/rs_background_thread.h"
 #include "common/rs_optional_trace.h"
 #include "gfx/first_frame_notifier/rs_first_frame_notifier.h"
 #include "rs_trace.h"
@@ -1523,36 +1525,47 @@ void RSScreenManager::SetScreenPowerStatus(ScreenId id, ScreenPowerStatus status
         UpdateVsyncEnabledScreenId(vsyncEnabledScreenId);
     }
 
-    /*
-     * If app adds the first frame when power on the screen, delete the code
-     */
-    if (status == ScreenPowerStatus::POWER_STATUS_ON ||
-        status == ScreenPowerStatus::POWER_STATUS_ON_ADVANCED) {
-        RSFirstFrameNotifier::GetInstance().AddFirstFrameCommitScreen(id);
-        auto mainThread = RSMainThread::Instance();
-        if (mainThread == nullptr) {
-            RS_LOGE("[UL_POWER] %{public}s: mainThread is nullptr", __func__);
-            return;
-        }
-        mainThread->PostTask([mainThread]() {
-            mainThread->SetDirtyFlag();
-            mainThread->SetScreenPowerOnChanged(true);
-        });
-        std::shared_lock<std::shared_mutex> lock(powerStatusMutex_);
-        if (screenPowerStatus_.count(id) == 0 ||
-            screenPowerStatus_[id] == ScreenPowerStatus::POWER_STATUS_OFF ||
-            screenPowerStatus_[id] == ScreenPowerStatus::POWER_STATUS_OFF_FAKE ||
-            screenPowerStatus_[id] == ScreenPowerStatus::POWER_STATUS_OFF_ADVANCED) {
-            mainThread->ForceRefreshForUni();
-        } else {
-            mainThread->RequestNextVSync();
-        }
-
-        RS_LOGI("[UL_POWER] %{public}s: PowerStatus %{public}d, request a frame", __func__, status);
+    // screen switch when screenoff
+    if (status == ScreenPowerStatus::POWER_STATUS_OFF) {
+        RS_TRACE_FMT("[PowerOffOngoing]Screen_%llu SetPowerStatus %u", id, status);
+        RS_LOGI("[POWER_OFF_ONGOING] ScreenID: %{public}" PRIu64 " PowerStatus is %{public}d",
+            id, status);
+        std::lock_guard<std::shared_mutex> lock(powerStatusMutex_);
+        screenPowerStatus_[id] = ScreenPowerStatus::POWER_STATUS_OFF_ONGOING;
     }
-    RSColorTemperature::Get().UpdateScreenStatus(id, status);
-    std::lock_guard<std::shared_mutex> lock(powerStatusMutex_);
-    screenPowerStatus_[id] = status;
+
+    RSBackgroundThread::Instance().PostTask([=]() {
+        /*
+         * If app adds the first frame when power on the screen, delete the code
+         */
+        if (status == ScreenPowerStatus::POWER_STATUS_ON ||
+            status == ScreenPowerStatus::POWER_STATUS_ON_ADVANCED) {
+            RSFirstFrameNotifier::GetInstance().AddFirstFrameCommitScreen(id);
+            auto mainThread = RSMainThread::Instance();
+            if (mainThread == nullptr) {
+                RS_LOGE("[UL_POWER] %{public}s: mainThread is nullptr", __func__);
+                return;
+            }
+            mainThread->PostTask([mainThread]() {
+                mainThread->SetDirtyFlag();
+                mainThread->SetScreenPowerOnChanged(true);
+            });
+            std::shared_lock<std::shared_mutex> lock(powerStatusMutex_);
+            if (screenPowerStatus_.count(id) == 0 ||
+                screenPowerStatus_[id] == ScreenPowerStatus::POWER_STATUS_OFF ||
+                screenPowerStatus_[id] == ScreenPowerStatus::POWER_STATUS_OFF_FAKE ||
+                screenPowerStatus_[id] == ScreenPowerStatus::POWER_STATUS_OFF_ADVANCED) {
+                mainThread->ForceRefreshForUni();
+            } else {
+                mainThread->RequestNextVSync();
+            }
+
+            RS_LOGI("[UL_POWER] %{public}s: PowerStatus %{public}d, request a frame", __func__, status);
+        }
+        RSColorTemperature::Get().UpdateScreenStatus(id, status);
+        std::lock_guard<std::shared_mutex> lock(powerStatusMutex_);
+        screenPowerStatus_[id] = status;
+    });
 }
 
 bool RSScreenManager::SetVirtualMirrorScreenCanvasRotation(ScreenId id, bool canvasRotation)
@@ -2247,7 +2260,8 @@ bool RSScreenManager::IsScreenPowerOff(ScreenId id) const
         return false;
     }
     return screenPowerStatus_.at(id) == GraphicDispPowerStatus::GRAPHIC_POWER_STATUS_SUSPEND ||
-        screenPowerStatus_.at(id) == GraphicDispPowerStatus::GRAPHIC_POWER_STATUS_OFF;
+        screenPowerStatus_.at(id) == GraphicDispPowerStatus::GRAPHIC_POWER_STATUS_OFF ||
+        screenPowerStatus_.at(id) == GraphicDispPowerStatus::GRAPHIC_POWER_STATUS_OFF_ONGOING;
 }
 
 void RSScreenManager::DisablePowerOffRenderControl(ScreenId id)
