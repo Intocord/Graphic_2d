@@ -23,8 +23,6 @@
 #include "rs_trace.h"
 #include "screen_manager/rs_screen_manager.h"
 #include "pipeline/hardware_thread/rs_hardware_thread.h"
-#include "hgm_core.h"
-#include "hgm_frame_rate_manager.h"
 namespace OHOS {
 namespace Rosen {
 
