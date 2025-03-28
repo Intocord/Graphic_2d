@@ -3302,7 +3302,7 @@ void RSMainThread::ProcessScreenHotPlugEvents()
     if (!screenManager_->TrySimpleProcessHotPlugEvents()) {
         auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
         if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
-            RSHardwareThread::Instance.PostTask([=]() { screenManager_->ProcessScreenHotPlugEvents(); });
+            RSHardwareThread::Instance().PostTask([=]() { screenManager_->ProcessScreenHotPlugEvents(); });
         } else {
             PostTask([=]() { screenManager_->ProcessScreenHotPlugEvents(); });
         }
