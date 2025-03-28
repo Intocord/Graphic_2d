@@ -197,7 +197,6 @@ ohos_shared_library("librender_service") {
       "core/drawable/rs_canvas_drawing_render_node_drawable.cpp",
       "core/drawable/rs_canvas_render_node_drawable.cpp",
       "core/drawable/rs_display_render_node_drawable.cpp",
-      "core/drawable/rs_dma_buffer_surface_render_node_drawable.cpp",
       "core/drawable/rs_effect_render_node_drawable.cpp",
       "core/drawable/rs_render_node_drawable.cpp",
       "core/drawable/rs_render_node_drawable_autocache.cpp",
@@ -250,7 +249,6 @@ ohos_shared_library("librender_service") {
     sources += [
       "core/feature/uifirst/rs_sub_thread.cpp",
       "core/feature/uifirst/rs_sub_thread_manager.cpp",
-      "core/feature/uifirst/rs_ui_first_render_listener.cpp",
       "core/pipeline/parallel_render/rs_render_task.cpp",
     ]
   }
@@ -289,7 +287,6 @@ ohos_shared_library("librender_service") {
     "$graphic_2d_root/rosen/modules/hyper_graphic_manager/core/utils",
     "$graphic_2d_root/rosen/modules/hyper_graphic_manager/frame_rate_vote",
     "$graphic_2d_root/rosen/modules/create_pixelmap_surface/include",
-    "$graphic_2d_root/rosen/modules/graphics_effect/include",
     "$graphic_2d_root/rosen/modules/frame_load/include",
   ]
   if (use_video_processing_engine) {
@@ -299,7 +296,6 @@ ohos_shared_library("librender_service") {
   deps = [
     "$graphic_2d_root/rosen/modules/composer:libcomposer",
     "$graphic_2d_root/rosen/modules/create_pixelmap_surface:create_pixelmap_surface",
-    "$graphic_2d_root/rosen/modules/graphics_effect:libgraphics_effect",
     "$graphic_2d_root/rosen/modules/hyper_graphic_manager:libhyper_graphic_manager",
     "$graphic_2d_root/rosen/modules/render_frame_trace:render_frame_trace",
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
@@ -334,7 +330,6 @@ ohos_shared_library("librender_service") {
       "$rosen_root/modules/render_service_profiler/rs_profiler_capturedata.cpp",
       "$rosen_root/modules/render_service_profiler/rs_profiler_command.cpp",
       "$rosen_root/modules/render_service_profiler/rs_profiler_file.cpp",
-      "$rosen_root/modules/render_service_profiler/rs_profiler_framesaver.cpp",
       "$rosen_root/modules/render_service_profiler/rs_profiler_network.cpp",
       "$rosen_root/modules/render_service_profiler/rs_profiler_packet.cpp",
       "$rosen_root/modules/render_service_profiler/rs_profiler_socket.cpp",
@@ -390,6 +385,7 @@ ohos_shared_library("librender_service") {
     "ffrt:libffrt",
     "graphic_surface:frame_report",
     "graphic_surface:surface",
+    "graphics_effect:graphics_effect_core",
     "hicollie:libhicollie",
     "hilog:libhilog",
     "hisysevent:libhisysevent",
