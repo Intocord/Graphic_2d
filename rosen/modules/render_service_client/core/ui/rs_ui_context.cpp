@@ -121,5 +121,14 @@ void RSUIContext::PostDelayTask(const std::function<void()>& task, uint32_t dela
     ROSEN_LOGD("multi-instance RSUIContext::PostDelayTask success token=%{public}" PRIu64, token_);
 }
 
+void RSUIContext::InsertOffTreeNode(NodeId id)
+{
+    offTreeNodes_.insert(id);
+}
+
+void RSUIContext::EraseOffTreeNode(NodeId id)
+{
+    offTreeNodes_.erase(id);
+}
 } // namespace Rosen
 } // namespace OHOS

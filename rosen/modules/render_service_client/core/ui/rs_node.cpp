@@ -96,7 +96,8 @@ bool IsPathAnimatableModifier(const RSModifierType& type)
 }
 }
 
-RSNode::RSNode(bool isRenderServiceNode, NodeId id, bool isTextureExportNode, std::shared_ptr<RSUIContext> rsUIContext)
+RSNode::RSNode(bool isRenderServiceNode, NodeId id, bool isTextureExportNode, std::shared_ptr<RSUIContext> rsUIContext,
+    bool isOnTheTree)
     : isRenderServiceNode_(isRenderServiceNode), isTextureExportNode_(isTextureExportNode), id_(id),
       rsUIContext_(rsUIContext), stagingPropertiesExtractor_(id, rsUIContext),
       showingPropertiesFreezer_(id, rsUIContext)
@@ -128,8 +129,9 @@ RSNode::RSNode(bool isRenderServiceNode, NodeId id, bool isTextureExportNode, st
     hasCreateRenderNodeInRS_ = !hasCreateRenderNodeInRT_;
 }
 
-RSNode::RSNode(bool isRenderServiceNode, bool isTextureExportNode, std::shared_ptr<RSUIContext> rsUIContext)
-    : RSNode(isRenderServiceNode, GenerateId(), isTextureExportNode, rsUIContext) {}
+RSNode::RSNode(bool isRenderServiceNode, bool isTextureExportNode, std::shared_ptr<RSUIContext> rsUIContext,
+    bool isOnTheTree)
+    : RSNode(isRenderServiceNode, GenerateId(), isTextureExportNode, rsUIContext, isOnTheTree) {}
 
 RSNode::~RSNode()
 {
@@ -3075,6 +3077,34 @@ bool RSNode::IsRenderServiceNode() const
     return (g_isUniRenderEnabled || isRenderServiceNode_) && (!isTextureExportNode_);
 }
 
+void RSNode::SetIsOnTheTree(bool flag)
+{
+    auto rsContext = rsUIContext_.lock();
+    if (rsContext != nullptr) {
+        return;
+    }
+
+    if (isOnTheTree_ == flag && isOnTheTreeInit_ == true) {
+        return;
+    }
+    isOnTheTreeInit_ = true;
+    isOnTheTree_ = flag;
+#ifdef RS_ENABLE_VK
+    if (flag) {
+        rsContext->EraseOffTreeNode(GetId());
+    } else {
+        rsContext->InsertOffTreeNode(GetId());
+    }
+#endif
+    for (const auto& childId : children_) {
+        auto childPtr = rsContext->GetNodeMap().GetNode(childId);
+        if (!childPtr) {
+            return;
+        }
+        childPtr->SetIsOnTheTree(flag);
+    }
+}
+
 void RSNode::AddChild(SharedPtr child, int index)
 {
     if (child == nullptr) {
@@ -3145,6 +3175,7 @@ void RSNode::MoveChild(SharedPtr child, int index)
     std::unique_ptr<RSCommand> command = std::make_unique<RSBaseNodeMoveChild>(id_, childId, index);
 
     AddCommand(command, IsRenderServiceNode(), GetFollowType(), id_);
+    child->SetIsOnTheTree(isOnTheTree_);
 }
 
 void RSNode::RemoveChild(SharedPtr child)
@@ -3170,6 +3201,7 @@ void RSNode::RemoveChild(SharedPtr child)
         RS_TRACE_NAME_FMT("RSNode::RemoveChild, Id: %" PRIu64 ", SurfaceNode:[Id: %" PRIu64 ", name: %s]",
             id_, childId, surfaceNode->GetName().c_str());
     }
+    child->SetIsOnTheTree(false);
 }
 
 void RSNode::RemoveChildByNodeId(NodeId childId)
@@ -3210,6 +3242,7 @@ void RSNode::AddCrossParentChild(SharedPtr child, int index)
     std::unique_ptr<RSCommand> command = std::make_unique<RSBaseNodeAddCrossParentChild>(id_, childId, index);
 
     AddCommand(command, IsRenderServiceNode(), GetFollowType(), id_);
+    child->SetIsOnTheTree(isOnTheTree_);
 }
 
 void RSNode::RemoveCrossParentChild(SharedPtr child, NodeId newParentId)
@@ -3318,6 +3351,7 @@ void RSNode::RemoveFromTree()
     std::unique_ptr<RSCommand> command = std::make_unique<RSBaseNodeRemoveFromTree>(nodeId);
     // always send Remove-From-Tree command
     AddCommand(command, IsRenderServiceNode(), GetFollowType(), nodeId);
+    SetIsOnTheTree(false);
 }
 
 void RSNode::ClearChildren()
@@ -3326,6 +3360,7 @@ void RSNode::ClearChildren()
         auto childPtr = rsUIContext_.lock() ? rsUIContext_.lock()->GetNodeMap().GetNode(child)
                                             : RSNodeMap::Instance().GetNode(child);
         if (childPtr) {
+            childPtr->SetIsOnTheTree(false);
             childPtr->SetParent(0);
             childPtr->MarkDirty(NodeDirtyType::APPEARANCE, true);
         }
