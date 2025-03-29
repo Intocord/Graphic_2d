@@ -1503,6 +1503,18 @@ int32_t RSScreenManager::SetRogScreenResolution(ScreenId id, uint32_t width, uin
     return SUCCESS;
 }
 
+void RSScreenManager::SetScreenWhenPowerOff(ScreenId id, ScreenPowerStatus status)
+{
+    if (status != ScreenPowerStatus::POWER_STATUS_OFF) {
+        return;
+    }
+    
+    RS_TRACE_NAME_FMT("[PowerOffOngoing]Screen_%llu SetPowerStatus %u", id, status);
+    RS_LOGI("[POWER_OFF_ONGOING] ScreenID: %{public}" PRIu64 " PowerStatus is %{public}d", id, status);
+    std::lock_guard<std::shared_mutex> lock(powerStatusMutex_);
+    screenPowerStatus_[id] = ScreenPowerStatus::POWER_STATUS_OFF_ONGOING;
+}
+
 void RSScreenManager::SetScreenPowerStatus(ScreenId id, ScreenPowerStatus status)
 {
     auto screen = GetScreen(id);
@@ -1526,13 +1538,7 @@ void RSScreenManager::SetScreenPowerStatus(ScreenId id, ScreenPowerStatus status
     }
 
     // screen switch when screenoff
-    if (status == ScreenPowerStatus::POWER_STATUS_OFF) {
-        RS_TRACE_FMT("[PowerOffOngoing]Screen_%llu SetPowerStatus %u", id, status);
-        RS_LOGI("[POWER_OFF_ONGOING] ScreenID: %{public}" PRIu64 " PowerStatus is %{public}d",
-            id, status);
-        std::lock_guard<std::shared_mutex> lock(powerStatusMutex_);
-        screenPowerStatus_[id] = ScreenPowerStatus::POWER_STATUS_OFF_ONGOING;
-    }
+    SetScreenWhenPowerOff(id, status);
 
     RSBackgroundThread::Instance().PostTask([=]() {
         /*
