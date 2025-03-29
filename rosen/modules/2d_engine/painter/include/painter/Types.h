@@ -28,4 +28,14 @@ enum class SrcRectConstraint : uint32_t {
     E_STRICT,
     E_FAST,
 };
+
+enum class Origin : uint32_t {
+    E_TOP_LEFT,
+    E_BOTTOM_LEFT,
+};
+
+using Unichar = int32_t;
+using GlyphID = uint16_t;
+using FontID = uint32_t;
+using FontTableID = uint32_t;
 #endif // PAINTER_INCLUDE_PAINTER_TYPES_H
