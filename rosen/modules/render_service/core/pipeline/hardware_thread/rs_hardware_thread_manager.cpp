@@ -28,15 +28,17 @@ RSHardwareThreadManager& RSHardwareThreadManager::Instance()
 
 RSHardwareThread& RSHardwareThreadManager::GetHardwareThread(ScreenId screenId)
 {
-    std::lock_guard<std::mutex> lock(mutex_);
-    auto iter = hardwareThreadMap_.find(screenId);
-    if (iter != hardwareThreadMap_.end()) {
-        return *(iter->second);
-    }
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        auto iter = hardwareThreadMap_.find(screenId);
+        if (iter != hardwareThreadMap_.end()) {
+            return *(iter->second);
+        }
 
-    // 创建新的硬件线程实例
-    auto thread = std::make_shared<RSHardwareThread>(screenId);
-    hardwareThreadMap_[screenId] = thread;
+        // 创建新的硬件线程实例
+        auto thread = std::make_shared<RSHardwareThread>(screenId);
+        hardwareThreadMap_[screenId] = thread;
+    }
     thread->Start();
     RS_LOGI("RSHardwareThreadManager::GetHardwareThread created new thread for screenId: %{public}" PRIu64 "", screenId);
     return *thread;
