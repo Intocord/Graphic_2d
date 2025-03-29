@@ -28,6 +28,7 @@ RSHardwareThreadManager& RSHardwareThreadManager::Instance()
 
 RSHardwareThread& RSHardwareThreadManager::GetHardwareThread(ScreenId screenId)
 {
+    std::shared_ptr<RSHardwareThread> thread;
     {
         std::lock_guard<std::mutex> lock(mutex_);
         auto iter = hardwareThreadMap_.find(screenId);
@@ -36,7 +37,7 @@ RSHardwareThread& RSHardwareThreadManager::GetHardwareThread(ScreenId screenId)
         }
 
         // 创建新的硬件线程实例
-        auto thread = std::make_shared<RSHardwareThread>(screenId);
+        thread = std::make_shared<RSHardwareThread>(screenId);
         hardwareThreadMap_[screenId] = thread;
     }
     thread->Start();
