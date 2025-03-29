@@ -20,6 +20,7 @@
 #include "painter/image/Bitmap.h"
 
 #include "data_stream/DataRef.h"
+#include "painter/ClipOp.h"
 #include "painter/color/Color.h"
 #include "painter/geometry/Path.h"
 #include "painter/geometry/Rect.h"
@@ -28,6 +29,8 @@
 #include "painter/Point.h"
 #include "painter/Types.h"
 #include "utils/MatrixX.h"
+#include "painter/Surface.h"
+#include "core/draw/graphics/BackendBase.h"
 
 class Canvas {
 public:

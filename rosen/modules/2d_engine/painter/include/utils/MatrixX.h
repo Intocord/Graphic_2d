@@ -22,6 +22,7 @@
 #include "painter/Point.h"
 #include "utils/VectorX.h"
 #include "utils/utils.h"
+#include "dfx/PAINTERLog.h"
 
 // Standard form matrix multiplication:
 //          | a b c |       | A B C |
@@ -328,7 +329,8 @@ public:
     inline float RC(size_t r, size_t c) const
     {
         if (r >= DIMENSION || c >= DIMENSION) {
-            return;
+            PAINTER_LOGE("PAINTER::Matrix%{public}zu::RC() - Invalid (r, c) = (%{public}zu, %{public}zu)",
+                DIMENSION, r, c);
         }
         return mMat[r][c];
     }
@@ -350,7 +352,7 @@ public:
     inline const Vector3& Row(size_t r) const
     {
         if (r >= DIMENSION) {
-            return;
+            PAINTER_LOGE("PAINTER::Matrix3::Row() - Invalid r = %{public}zu", r);
         }
         return mMat[r];
     }
@@ -394,7 +396,7 @@ public:
         @return true if Matrix does not contain perspective
     */
     bool IsAffine() const;
-    
+   
     /** Fills affine in row major order. Sets affine to:
 
             | scale-x  skew-x translate-x |
