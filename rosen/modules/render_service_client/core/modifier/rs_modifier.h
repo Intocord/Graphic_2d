@@ -25,7 +25,7 @@ namespace Rosen {
 class RSC_EXPORT RSModifier : public std::enable_shared_from_this<RSModifier> {
 public:
     explicit RSModifier(const std::shared_ptr<RSPropertyBase>& property)
-        : property_(property ? property : std::make_shared<RSPropertyBase>())
+        : property_(property ? property : std::make_shared<RSProperty<int>>())
     {}
 
     virtual ~RSModifier() = default;
@@ -42,7 +42,7 @@ public:
 
 protected:
     RSModifier(const std::shared_ptr<RSPropertyBase>& property, const RSModifierType type)
-        : property_(property ? property : std::make_shared<RSPropertyBase>())
+        : property_(property ? property : std::make_shared<RSProperty<int>>())
     {
         property_->type_ = type;
     }

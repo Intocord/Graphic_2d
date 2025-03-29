@@ -470,15 +470,6 @@ protected:
     std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override;
 };
 
-class RSC_EXPORT RSFilterModifier : public RSForegroundModifier {
-public:
-    explicit RSFilterModifier(const std::shared_ptr<RSPropertyBase>& property);
-    virtual ~RSFilterModifier() = default;
-protected:
-    RSModifierType GetModifierType() const override;
-    std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override;
-};
-
 class RSC_EXPORT RSBackgroundBlurRadiusModifier : public RSBackgroundModifier {
 public:
     explicit RSBackgroundBlurRadiusModifier(const std::shared_ptr<RSPropertyBase>& property);
@@ -816,15 +807,6 @@ class RSC_EXPORT RSMagnifierParamsModifier : public RSForegroundModifier {
 public:
     explicit RSMagnifierParamsModifier(const std::shared_ptr<RSPropertyBase>& property);
     virtual ~RSMagnifierParamsModifier() = default;
-protected:
-    RSModifierType GetModifierType() const override;
-    std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override;
-};
-
-class RSC_EXPORT RSBackgroundFilterModifier : public RSBackgroundModifier {
-public:
-    explicit RSBackgroundFilterModifier(const std::shared_ptr<RSPropertyBase>& property);
-    virtual ~RSBackgroundFilterModifier() = default;
 protected:
     RSModifierType GetModifierType() const override;
     std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override;

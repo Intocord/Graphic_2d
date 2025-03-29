@@ -14,23 +14,16 @@
 */
 
 #include "modifier_ng/overlay/rs_border_render_modifier.h"
+
 #include "drawable/rs_property_drawable_utils.h"
-#include "property/rs_properties.h"
 #include "modifier_ng/rs_render_modifier_utils.h"
+#include "pipeline/rs_recording_canvas.h"
+#include "property/rs_properties.h"
 
 namespace OHOS::Rosen::ModifierNG {
-
 namespace {
     constexpr int PARAM_TWO = 2;
 } // namespace
-
-const RSBorderRenderModifier::LegacyPropertyApplierMap RSBorderRenderModifier::LegacyPropertyApplierMap_ = {
-    { RSPropertyType::BORDER_COLOR, RSRenderModifier::PropertyApplyHelper<Vector4<Color>, &RSProperties::SetBorderColor> },
-    { RSPropertyType::BORDER_WIDTH, RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetBorderWidth> },
-    { RSPropertyType::BORDER_STYLE, RSRenderModifier::PropertyApplyHelper<Vector4<uint32_t>, &RSProperties::SetBorderStyle> },
-    { RSPropertyType::BORDER_DASH_WIDTH, RSRenderModifier::PropertyApplyHelper<Vector4f, &RSProperties::SetBorderDashWidth> },
-    { RSPropertyType::BORDER_DASH_GAP, RSRenderModifier::PropertyApplyHelper<Vector4f, &RSProperties::SetBorderDashGap> },
-};
 
 void RSBorderRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)
 {
@@ -92,7 +85,7 @@ void RSBorderRenderModifier::DrawBorder(RSModifierContext& context, Drawing::Can
         canvas.DetachBrush();
         return;
     }
-    Vector4f cornerRadius = context.borderRadius_;
+    Vector4f cornerRadius = context.clipBounds_.borderRadius_;
     bool isZero = isOutline ? border->GetRadiusFour().IsZero() : cornerRadius.IsZero();
     if (isZero && border->ApplyFourLine(pen)) {
         RectF boundsRect = context.GetBoundsRect();
@@ -154,7 +147,7 @@ RRect RSBorderRenderModifier::GetInnerRRectForDrawingBorder(
 RRect RSBorderRenderModifier::GetInnerRRect(RSModifierContext& context, const std::shared_ptr<RSBorder>& border)
 {
     auto rect = context.GetBoundsRect();
-    Vector4f cornerRadius = context.borderRadius_;
+    Vector4f cornerRadius = context.clipBounds_.borderRadius_;
     if (border) {
         rect.left_ += border->GetWidth(RSBorder::LEFT);
         rect.top_ += border->GetWidth(RSBorder::TOP);

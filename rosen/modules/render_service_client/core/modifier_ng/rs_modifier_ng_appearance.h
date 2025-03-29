@@ -65,14 +65,14 @@ public:
 
     void SetOutlineColor(const Vector4<Color>& color);
     void SetOutlineWidth(const Vector4f& width);
-    void SetOutlineStyle(const Vector4<BorderStyle>& style);
+    void SetOutlineStyle(const Vector4<uint32_t>& style);
     void SetOutlineDashWidth(const Vector4f& dashWidth);
     void SetOutlineDashGap(const Vector4f& dashGap);
     void SetOutlineRadius(const Vector4f& radius);
 
     const Vector4<Color> GetOutlineColor() const;
     const Vector4f GetOutlineWidth() const;
-    const Vector4<BorderStyle> GetOutlineStyle() const;
+    const Vector4<uint32_t> GetOutlineStyle() const;
     const Vector4f GetOutlineDashWidth() const;
     const Vector4f GetOutlineDashGap() const;
     const Vector4f GetOutlineRadius() const;

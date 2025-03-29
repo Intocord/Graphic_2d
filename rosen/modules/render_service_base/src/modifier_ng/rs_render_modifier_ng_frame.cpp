@@ -33,7 +33,7 @@ void RSFrameRenderModifier::onApply(RSModifierContext& context)
     context.frame_.SetRight(frame.z_);
     context.frame_.SetBottom(frame.w_);
     context.frameGravity_ = frameGravity;
-    RSDisplayListModifierUpdater updater(0, 0, this);
+    RSDisplayListModifierUpdater updater(this);
     CalculateFrameOffset(context);
     updater.GetRecordingCanvas()->Translate(frameOffsetX_, frameOffsetY_);
     needSync_ = true;

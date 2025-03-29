@@ -27,7 +27,7 @@ Vector4f RSCompositingFilterModifier::GetAiInvert() const
     return Getter<Vector4f>(RSPropertyType::AIINVERT, {});
 }
 
-void RSCompositingFilterModifier::SetGrayScale(const float grayScale)
+void RSCompositingFilterModifier::SetGrayScale(float grayScale)
 {
     Setter(RSPropertyType::GRAY_SCALE, grayScale);
 }
@@ -36,7 +36,7 @@ float RSCompositingFilterModifier::GetGrayScale() const
     return Getter<float>(RSPropertyType::GRAY_SCALE, {});
 }
 
-void RSCompositingFilterModifier::SetBrightness(const float brightness)
+void RSCompositingFilterModifier::SetBrightness(float brightness)
 {
     Setter(RSPropertyType::BRIGHTNESS, brightness);
 }
@@ -45,7 +45,7 @@ float RSCompositingFilterModifier::GetBrightness() const
     return Getter<float>(RSPropertyType::BRIGHTNESS, {});
 }
 
-void RSCompositingFilterModifier::SetContrast(const float contrast)
+void RSCompositingFilterModifier::SetContrast(float contrast)
 {
     Setter(RSPropertyType::CONTRAST, contrast);
 }
@@ -54,7 +54,7 @@ float RSCompositingFilterModifier::GetContrast() const
     return Getter<float>(RSPropertyType::CONTRAST, {});
 }
 
-void RSCompositingFilterModifier::SetSaturate(const float saturate)
+void RSCompositingFilterModifier::SetSaturate(float saturate)
 {
     Setter(RSPropertyType::SATURATE, saturate);
 }
@@ -63,7 +63,7 @@ float RSCompositingFilterModifier::GetSaturate() const
     return Getter<float>(RSPropertyType::SATURATE, {});
 }
 
-void RSCompositingFilterModifier::SetSepia(const float sepia)
+void RSCompositingFilterModifier::SetSepia(float sepia)
 {
     Setter(RSPropertyType::SEPIA, sepia);
 }
@@ -72,7 +72,7 @@ float RSCompositingFilterModifier::GetSepia() const
     return Getter<float>(RSPropertyType::SEPIA, {});
 }
 
-void RSCompositingFilterModifier::SetInvert(const float invert)
+void RSCompositingFilterModifier::SetInvert(float invert)
 {
     Setter(RSPropertyType::INVERT, invert);
 }
@@ -81,7 +81,7 @@ float RSCompositingFilterModifier::GetInvert() const
     return Getter<float>(RSPropertyType::INVERT, {});
 }
 
-void RSCompositingFilterModifier::SetHueRotate(const float hueRotate)
+void RSCompositingFilterModifier::SetHueRotate(float hueRotate)
 {
     Setter(RSPropertyType::HUE_ROTATE, hueRotate);
 }
@@ -99,7 +99,7 @@ Color RSCompositingFilterModifier::GetColorBlend() const
     return Getter<Color>(RSPropertyType::COLOR_BLEND, {});
 }
 
-void RSCompositingFilterModifier::SetLightUpEffectDegree(const float lightUpEffectDegree)
+void RSCompositingFilterModifier::SetLightUpEffectDegree(float lightUpEffectDegree)
 {
     Setter(RSPropertyType::LIGHT_UP_EFFECT_DEGREE, lightUpEffectDegree);
 }
@@ -108,7 +108,7 @@ float RSCompositingFilterModifier::GetLightUpEffectDegree() const
     return Getter<float>(RSPropertyType::LIGHT_UP_EFFECT_DEGREE, {});
 }
 
-void RSCompositingFilterModifier::SetDynamicDimDegree(const float dimDegree)
+void RSCompositingFilterModifier::SetDynamicDimDegree(float dimDegree)
 {
     Setter(RSPropertyType::DYNAMIC_DIM_DEGREE, dimDegree);
 }
@@ -119,7 +119,7 @@ float RSCompositingFilterModifier::GetDynamicDimDegree() const
 
 void RSCompositingFilterModifier::SetFilter(const std::shared_ptr<RSFilter>& filter)
 {
-    Setter(RSPropertyType::FILTER, filter);
+    // Setter(RSPropertyType::FILTER, filter);
 }
 std::shared_ptr<RSFilter> RSCompositingFilterModifier::GetFilter() const
 {
@@ -135,7 +135,7 @@ std::shared_ptr<RSLinearGradientBlurPara> RSCompositingFilterModifier::GetLinear
     return Getter<std::shared_ptr<RSLinearGradientBlurPara>>(RSPropertyType::LINEAR_GRADIENT_BLUR_PARA, {});
 }
 
-void RSCompositingFilterModifier::SetForegroundBlurRadius(const float radius)
+void RSCompositingFilterModifier::SetForegroundBlurRadius(float radius)
 {
     Setter(RSPropertyType::FOREGROUND_BLUR_RADIUS, radius);
 }
@@ -144,7 +144,7 @@ float RSCompositingFilterModifier::GetForegroundBlurRadius() const
     return Getter<float>(RSPropertyType::FOREGROUND_BLUR_RADIUS, {});
 }
 
-void RSCompositingFilterModifier::SetForegroundBlurSaturation(const float saturation)
+void RSCompositingFilterModifier::SetForegroundBlurSaturation(float saturation)
 {
     Setter(RSPropertyType::FOREGROUND_BLUR_SATURATION, saturation);
 }
@@ -153,7 +153,7 @@ float RSCompositingFilterModifier::GetForegroundBlurSaturation() const
     return Getter<float>(RSPropertyType::FOREGROUND_BLUR_SATURATION, {});
 }
 
-void RSCompositingFilterModifier::SetForegroundBlurBrightness(const float brightness)
+void RSCompositingFilterModifier::SetForegroundBlurBrightness(float brightness)
 {
     Setter(RSPropertyType::FOREGROUND_BLUR_BRIGHTNESS, brightness);
 }
@@ -171,16 +171,16 @@ Color RSCompositingFilterModifier::GetForegroundBlurMaskColor() const
     return Getter<Color>(RSPropertyType::FOREGROUND_BLUR_MASK_COLOR, {});
 }
 
-void RSCompositingFilterModifier::SetForegroundBlurColorMode(const int colorMode)
+void RSCompositingFilterModifier::SetForegroundBlurColorMode(int colorMode)
 {
-    Setter<RSProperty, int>(RSPropertyType::FOREGROUND_BLUR_COLOR_MODE, colorMode);
+    Setter<RSProperty>(RSPropertyType::FOREGROUND_BLUR_COLOR_MODE, colorMode);
 }
 int RSCompositingFilterModifier::GetForegroundBlurColorMode() const
 {
     return Getter<int>(RSPropertyType::FOREGROUND_BLUR_COLOR_MODE, {});
 }
 
-void RSCompositingFilterModifier::SetForegroundBlurRadiusX(const float blurRadiusX)
+void RSCompositingFilterModifier::SetForegroundBlurRadiusX(float blurRadiusX)
 {
     Setter(RSPropertyType::FOREGROUND_BLUR_RADIUS_X, blurRadiusX);
 }
@@ -189,7 +189,7 @@ float RSCompositingFilterModifier::GetForegroundBlurRadiusX() const
     return Getter<float>(RSPropertyType::FOREGROUND_BLUR_RADIUS_X, {});
 }
 
-void RSCompositingFilterModifier::SetForegroundBlurRadiusY(const float blurRadiusY)
+void RSCompositingFilterModifier::SetForegroundBlurRadiusY(float blurRadiusY)
 {
     Setter(RSPropertyType::FOREGROUND_BLUR_RADIUS_Y, blurRadiusY);
 }

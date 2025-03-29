@@ -48,13 +48,13 @@ const Vector4f RSOutlineModifier::GetOutlineWidth() const
 {
     return Getter(RSPropertyType::OUTLINE_WIDTH, Vector4f(0.f));
 }
-void RSOutlineModifier::SetOutlineStyle(const Vector4<BorderStyle>& style)
+void RSOutlineModifier::SetOutlineStyle(const Vector4<uint32_t>& style)
 {
     Setter<RSProperty>(RSPropertyType::OUTLINE_STYLE, style);
 }
-const Vector4<BorderStyle> RSOutlineModifier::GetOutlineStyle() const
+const Vector4<uint32_t> RSOutlineModifier::GetOutlineStyle() const
 {
-    return Getter(RSPropertyType::OUTLINE_STYLE, Vector4<BorderStyle>(BorderStyle::NONE));
+    return Getter(RSPropertyType::OUTLINE_STYLE, Vector4<uint32_t>());
 }
 void RSOutlineModifier::SetOutlineDashWidth(const Vector4f& dashWidth)
 {
@@ -141,7 +141,7 @@ std::shared_ptr<RSPath> RSShadowModifier::GetShadowPath() const
 }
 void RSShadowModifier::SetShadowMask(bool shadowMask)
 {
-    Setter(RSPropertyType::SHADOW_MASK, shadowMask);
+    Setter<RSProperty>(RSPropertyType::SHADOW_MASK, shadowMask);
 }
 bool RSShadowModifier::GetShadowMask() const
 {
@@ -149,7 +149,7 @@ bool RSShadowModifier::GetShadowMask() const
 }
 void RSShadowModifier::SetShadowColorStrategy(int shadowColorStrategy)
 {
-    Setter(RSPropertyType::SHADOW_COLOR_STRATEGY, shadowColorStrategy);
+    Setter<RSProperty>(RSPropertyType::SHADOW_COLOR_STRATEGY, shadowColorStrategy);
 }
 int RSShadowModifier::GetShadowColorStrategy() const
 {
@@ -157,7 +157,7 @@ int RSShadowModifier::GetShadowColorStrategy() const
 }
 void RSShadowModifier::SetShadowIsFilled(bool shadowIsFilled)
 {
-    Setter(RSPropertyType::SHADOW_IS_FILLED, shadowIsFilled);
+    Setter<RSProperty>(RSPropertyType::SHADOW_IS_FILLED, shadowIsFilled);
 }
 bool RSShadowModifier::GetShadowIsFilled() const
 {

@@ -21,15 +21,6 @@
 
 namespace OHOS::Rosen::ModifierNG {
 
-const RSPointLightRenderModifier::LegacyPropertyApplierMap RSPointLightRenderModifier::LegacyPropertyApplierMap_ = {
-    {RSPropertyType::LIGHT_INTENSITY, RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetLightIntensity>},
-    {RSPropertyType::LIGHT_COLOR, RSRenderModifier::PropertyApplyHelper<Color, &RSProperties::SetLightColor>},
-    {RSPropertyType::LIGHT_POSITION, RSRenderModifier::PropertyApplyHelper<Vector4f, &RSProperties::SetLightPosition>},
-    {RSPropertyType::ILLUMINATED_BORDER_WIDTH, RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetIlluminatedBorderWidth>},
-    {RSPropertyType::ILLUMINATED_TYPE, RSRenderModifier::PropertyApplyHelper<int, &RSProperties::SetIlluminatedType>},
-    {RSPropertyType::BLOOM, RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetBloom>},
-};
-
 void RSPointLightRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)
 {
     DrawLight(&canvas);

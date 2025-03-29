@@ -35,12 +35,6 @@ public:
     void Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) override;
 
 private:
-    static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
-    const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override
-    {
-        return LegacyPropertyApplierMap_;
-    }
-
     void onApply(RSModifierContext& context) override;
 
     void onSync() override;

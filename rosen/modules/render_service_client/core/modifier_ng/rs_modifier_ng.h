@@ -87,12 +87,38 @@ protected:
             AttachProperty(type, property);
         }
     }
+    template<typename T>
+    inline std::optional<T> GetterOptional(RSPropertyType type) const
+    {
+        auto it = properties_.find(type);
+        if (it == properties_.end()) {
+            return std::nullopt;
+        }
+        auto property = std::static_pointer_cast<RSProperty<T>>(it->second);
+        return property->Get();
+    }
+    template<template<typename> class PropertyType = RSProperty, typename T>
+    inline void SetterOptional(RSPropertyType type, const std::optional<T>& value)
+    {
+        if (!value.has_value()) {
+            DetachProperty(type);
+            return;
+        }
+        auto it = properties_.find(type);
+        if (it != properties_.end()) {
+            auto property = std::static_pointer_cast<PropertyType<T>>(it->second);
+            property->Set(value.value());
+        } else {
+            std::shared_ptr<RSPropertyBase> property = std::make_shared<PropertyType<T>>(value.value());
+            AttachProperty(type, property);
+        }
+    }
 
     using Constructor = std::function<RSModifier*()>;
 
 private:
     static std::array<Constructor, static_cast<uint8_t>(ModifierNG::RSModifierType::MAX)>
-        ConstructorLUT_; // <ModifierNG::RSModifierType::MAX> ConstructorLUT_;
+        ConstructorLUT_;
     friend class OHOS::Rosen::RSNode;
 };
 

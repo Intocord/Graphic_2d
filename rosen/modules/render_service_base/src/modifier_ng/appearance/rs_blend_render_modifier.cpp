@@ -24,22 +24,6 @@ namespace OHOS::Rosen::ModifierNG {
 
 constexpr int TRACE_LEVEL_TWO = 2;
 
-const RSBlendRenderModifier::LegacyPropertyApplierMap RSBlendRenderModifier::LegacyPropertyApplierMap_ = {
-    { RSPropertyType::COLOR_BLEND_MODE, RSRenderModifier::PropertyApplyHelper<int, &RSProperties::SetColorBlendMode> },
-    { RSPropertyType::COLOR_BLEND_APPLY_TYPE,
-        RSRenderModifier::PropertyApplyHelper<int, &RSProperties::SetColorBlendApplyType> },
-    { RSPropertyType::FG_BRIGHTNESS_RATES,
-        RSRenderModifier::PropertyApplyHelper<Vector4f, &RSProperties::SetFgBrightnessRates> },
-    { RSPropertyType::FG_BRIGHTNESS_SATURATION,
-        RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetFgBrightnessSaturation> },
-    { RSPropertyType::FG_BRIGHTNESS_POSCOEFF,
-        RSRenderModifier::PropertyApplyHelper<Vector4f, &RSProperties::SetFgBrightnessPosCoeff> },
-    { RSPropertyType::FG_BRIGHTNESS_NEGCOEFF,
-        RSRenderModifier::PropertyApplyHelper<Vector4f, &RSProperties::SetFgBrightnessNegCoeff> },
-    { RSPropertyType::FG_BRIGHTNESS_FRACTION,
-        RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetFgBrightnessFract> }
-};
-
 void RSBlendRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)
 {
     // TODO

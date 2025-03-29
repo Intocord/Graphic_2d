@@ -31,46 +31,46 @@ public:
     void SetAiInvert(const Vector4f& aiInvert);
     Vector4f GetAiInvert() const;
 
-    void SetGrayScale(const float grayScale);
+    void SetGrayScale(float grayScale);
     float GetGrayScale() const;
-    void SetBrightness(const float brightness);
+    void SetBrightness(float brightness);
     float GetBrightness() const;
-    void SetContrast(const float contrast);
+    void SetContrast(float contrast);
     float GetContrast() const;
-    void SetSaturate(const float saturate);
+    void SetSaturate(float saturate);
     float GetSaturate() const;
-    void SetSepia(const float sepia);
+    void SetSepia(float sepia);
     float GetSepia() const;
-    void SetInvert(const float invert);
+    void SetInvert(float invert);
     float GetInvert() const;
-    void SetHueRotate(const float hueRotate);
+    void SetHueRotate(float hueRotate);
     float GetHueRotate() const;
     void SetColorBlend(const Color colorBlend);
     Color GetColorBlend() const;
 
-    void SetLightUpEffectDegree(const float lightUpEffectDegree);
+    void SetLightUpEffectDegree(float lightUpEffectDegree);
     float GetLightUpEffectDegree() const;
 
-    void SetDynamicDimDegree(const float dimDegree);
+    void SetDynamicDimDegree(float dimDegree);
     float GetDynamicDimDegree() const;
 
     void SetFilter(const std::shared_ptr<RSFilter>& filter);
     std::shared_ptr<RSFilter> GetFilter() const;
     void SetLinearGradientBlurPara(const std::shared_ptr<RSLinearGradientBlurPara>& para);
     std::shared_ptr<RSLinearGradientBlurPara> GetLinearGradientBlurPara() const;
-    void SetForegroundBlurRadius(const float radius);
+    void SetForegroundBlurRadius(float radius);
     float GetForegroundBlurRadius() const;
-    void SetForegroundBlurSaturation(const float saturation);
+    void SetForegroundBlurSaturation(float saturation);
     float GetForegroundBlurSaturation() const;
-    void SetForegroundBlurBrightness(const float brightness);
+    void SetForegroundBlurBrightness(float brightness);
     float GetForegroundBlurBrightness() const;
     void SetForegroundBlurMaskColor(const Color maskColor);
     Color GetForegroundBlurMaskColor() const;
-    void SetForegroundBlurColorMode(const int colorMode);
+    void SetForegroundBlurColorMode(int colorMode);
     int GetForegroundBlurColorMode() const;
-    void SetForegroundBlurRadiusX(const float blurRadiusX);
+    void SetForegroundBlurRadiusX(float blurRadiusX);
     float GetForegroundBlurRadiusX() const;
-    void SetForegroundBlurRadiusY(const float blurRadiusY);
+    void SetForegroundBlurRadiusY(float blurRadiusY);
     float GetForegroundBlurRadiusY() const;
 };
 

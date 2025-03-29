@@ -31,7 +31,7 @@ RSRenderPropertyAnimation::RSRenderPropertyAnimation(AnimationId id, const Prope
 void RSRenderPropertyAnimation::DumpAnimationInfo(std::string& out) const
 {
     out += "Type:RSRenderPropertyAnimation";
-    RSRenderPropertyType type = RSRenderPropertyType::INVALID;
+    RSPropertyType type = RSPropertyType::INVALID;
     if (property_ != nullptr) {
         type = property_->GetPropertyType();
         out += ", ModifierType: " + std::to_string(static_cast<int16_t>(property_->GetModifierType()));
@@ -68,7 +68,8 @@ void RSRenderPropertyAnimation::AttachRenderProperty(const std::shared_ptr<RSRen
     }
     InitValueEstimator();
     if (originValue_ != nullptr) {
-        property_->SetPropertyType(originValue_->GetPropertyType());
+        // property_->SetPropertyType(originValue_->GetPropertyType());
+        // TODO: check this
     }
 }
 

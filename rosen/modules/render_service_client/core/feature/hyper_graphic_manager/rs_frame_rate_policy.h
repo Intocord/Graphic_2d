@@ -22,7 +22,7 @@
 
 namespace OHOS {
 namespace Rosen {
-enum class RSPropertyUnit : int16_t;
+enum class RSPropertyUnit : uint8_t;
 struct AnimDynamicAttribute {
     int32_t minSpeed = 0;
     int32_t maxSpeed = 0;

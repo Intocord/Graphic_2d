@@ -82,7 +82,7 @@ Vector2f RSForegroundFilterModifier::GetAttractionDstPoint() const
 }
 void RSForegroundFilterModifier::SetShadowMask(bool shadowMask)
 {
-    Setter(RSPropertyType::SHADOW_MASK, shadowMask);
+    Setter<RSProperty>(RSPropertyType::SHADOW_MASK, shadowMask);
 }
 bool RSForegroundFilterModifier::GetShadowMask()  const
 {

@@ -43,5 +43,4 @@ void RSBackgroundShaderRenderModifier::onApply(RSModifierContext& context)
     canvas.DrawRect(RSPropertiesPainter::Rect2DrawingRect(context.GetBoundsRect()));
     canvas.DetachBrush();
 }
-
 } // namespace OHOS::Rosen::ModifierNG

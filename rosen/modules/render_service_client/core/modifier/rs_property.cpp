@@ -25,6 +25,16 @@ namespace Rosen {
 namespace {
 constexpr int PID_SHIFT = 32;
 
+namespace {
+constexpr float DEFAULT_NEAR_ZERO_THRESHOLD = 1.0f / 256.0f;
+constexpr float FLOAT_NEAR_ZERO_COARSE_THRESHOLD = 1.0f / 256.0f;
+constexpr float FLOAT_NEAR_ZERO_MEDIUM_THRESHOLD = 1.0f / 1000.0f;
+constexpr float FLOAT_NEAR_ZERO_FINE_THRESHOLD = 1.0f / 3072.0f;
+constexpr float COLOR_NEAR_ZERO_THRESHOLD = 0.0f;
+constexpr float LAYOUT_NEAR_ZERO_THRESHOLD = 0.5f;
+constexpr float ZERO = 0.0f;
+} // namespace
+
 PropertyId GeneratePropertyId()
 {
     static pid_t pid_ = GetRealPid();
@@ -224,12 +234,6 @@ void RSProperty<Quaternion>::UpdateToRender(const Quaternion& value, PropertyUpd
     UPDATE_TO_RENDER(RSUpdatePropertyQuaternion, value, type);
 }
 template<>
-void RSProperty<std::shared_ptr<RSFilter>>::UpdateToRender(
-    const std::shared_ptr<RSFilter>& value, PropertyUpdateType type) const
-{
-    UPDATE_TO_RENDER(RSUpdatePropertyFilter, value, type);
-}
-template<>
 void RSProperty<std::shared_ptr<RSImage>>::UpdateToRender(
     const std::shared_ptr<RSImage>& value, PropertyUpdateType type) const
 {
@@ -246,12 +250,6 @@ void RSProperty<std::shared_ptr<RSPath>>::UpdateToRender(
     const std::shared_ptr<RSPath>& value, PropertyUpdateType type) const
 {
     UPDATE_TO_RENDER(RSUpdatePropertyPath, value, type);
-}
-template<>
-void RSProperty<RSDynamicBrightnessPara>::UpdateToRender(
-    const RSDynamicBrightnessPara& value, PropertyUpdateType type) const
-{
-    UPDATE_TO_RENDER(RSUpdatePropertyDynamicBrightness, value, type);
 }
 template<>
 void RSProperty<std::shared_ptr<RSLinearGradientBlurPara>>::UpdateToRender(
@@ -349,57 +347,6 @@ template<>
 bool RSProperty<Vector4f>::IsValid(const Vector4f& value)
 {
     return !value.IsInfinite();
-}
-
-template<>
-RSRenderPropertyType RSAnimatableProperty<float>::GetPropertyType() const
-{
-    return RSRenderPropertyType::PROPERTY_FLOAT;
-}
-template<>
-RSRenderPropertyType RSAnimatableProperty<Color>::GetPropertyType() const
-{
-    return RSRenderPropertyType::PROPERTY_COLOR;
-}
-template<>
-RSRenderPropertyType RSAnimatableProperty<Matrix3f>::GetPropertyType() const
-{
-    return RSRenderPropertyType::PROPERTY_MATRIX3F;
-}
-template<>
-RSRenderPropertyType RSAnimatableProperty<Vector2f>::GetPropertyType() const
-{
-    return RSRenderPropertyType::PROPERTY_VECTOR2F;
-}
-template<>
-RSRenderPropertyType RSAnimatableProperty<Vector3f>::GetPropertyType() const
-{
-    return RSRenderPropertyType::PROPERTY_VECTOR3F;
-}
-template<>
-RSRenderPropertyType RSAnimatableProperty<Vector4f>::GetPropertyType() const
-{
-    return RSRenderPropertyType::PROPERTY_VECTOR4F;
-}
-template<>
-RSRenderPropertyType RSAnimatableProperty<Quaternion>::GetPropertyType() const
-{
-    return RSRenderPropertyType::PROPERTY_QUATERNION;
-}
-template<>
-RSRenderPropertyType RSAnimatableProperty<std::shared_ptr<RSFilter>>::GetPropertyType() const
-{
-    return RSRenderPropertyType::PROPERTY_FILTER;
-}
-template<>
-RSRenderPropertyType RSAnimatableProperty<Vector4<Color>>::GetPropertyType() const
-{
-    return RSRenderPropertyType::PROPERTY_VECTOR4_COLOR;
-}
-template<>
-RSRenderPropertyType RSAnimatableProperty<RRect>::GetPropertyType() const
-{
-    return RSRenderPropertyType::PROPERTY_RRECT;
 }
 } // namespace Rosen
 } // namespace OHOS

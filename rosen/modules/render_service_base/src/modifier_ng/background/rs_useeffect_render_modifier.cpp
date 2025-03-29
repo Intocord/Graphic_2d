@@ -47,17 +47,11 @@ void RSUseEffectRenderModifier::onApply(RSModifierContext& context)
     } else {
         ROSEN_LOGD("RSUseEffectDrawable::OnGenerate: find EffectRenderNode failed.");
     }
-    needSync_ = true;
 }
 
 void RSUseEffectRenderModifier::onSync()
 {
-    if (!needSync_) {
-        return;
-    }
-
     renderUseEffectType_ = stagingUseEffectType_;
-    needSync_ = false;
 }
 
 void RSUseEffectRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)

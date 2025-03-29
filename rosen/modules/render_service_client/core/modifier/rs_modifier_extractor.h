@@ -75,8 +75,6 @@ public:
     Vector4f GetOutlineRadius() const;
 
     float GetForegroundEffectRadius() const;
-    std::shared_ptr<RSFilter> GetBackgroundFilter() const;
-    std::shared_ptr<RSFilter> GetFilter() const;
 
     Color GetShadowColor() const;
     float GetShadowOffsetX() const;

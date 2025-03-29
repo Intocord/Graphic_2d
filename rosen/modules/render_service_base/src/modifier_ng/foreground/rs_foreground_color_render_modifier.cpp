@@ -14,21 +14,15 @@
 */
 
 #include "modifier_ng/foreground/rs_foreground_color_render_modifier.h"
-#include "modifier/rs_render_property.h"
-#include "property/rs_properties.h"
+
 #include "drawable/rs_property_drawable_utils.h"
+#include "modifier/rs_render_property.h"
 #include "modifier_ng/rs_render_modifier_utils.h"
+#include "pipeline/rs_recording_canvas.h"
+#include "property/rs_properties.h"
 
 namespace OHOS::Rosen::ModifierNG {
-
-const RSForegroundColorRenderModifier::LegacyPropertyApplierMap RSForegroundColorRenderModifier::LegacyPropertyApplierMap_ = {
-    { RSPropertyType::FOREGROUND_COLOR, RSRenderModifier::PropertyApplyHelper<Color, &RSProperties::SetForegroundColor> },
-};
-
-void RSForegroundColorRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)
-{
-
-}
+void RSForegroundColorRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) {}
 
 /*
 * Protected Methods
@@ -43,13 +37,13 @@ void RSForegroundColorRenderModifier::onApply(RSModifierContext& context)
     }
 
     RSDisplayListModifierUpdater updater(this);
-    Drawing::Canvas& canvas = *updater.GetRecordingCanvas();
+    auto& canvas = updater.GetRecordingCanvas();
     Drawing::Brush brush;
     brush.SetColor(Drawing::Color(stagingFgColor_.AsArgbInt()));
     brush.SetAntiAlias(true);
-    canvas.AttachBrush(brush);
-    canvas.DrawRoundRect(RSPropertyDrawableUtils::RRect2DrawingRRect(context.GetRRect()));
-    canvas.DetachBrush();
+    canvas->AttachBrush(brush);
+    canvas->DrawRoundRect(RSPropertyDrawableUtils::RRect2DrawingRRect(context.GetRRect()));
+    canvas->DetachBrush();
 }
 
 void RSForegroundColorRenderModifier::onSync()

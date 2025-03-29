@@ -29,7 +29,7 @@ float RSAlphaModifier::GetAlpha() const
 
 void RSAlphaModifier::SetAlphaOffscreen(bool alphaOffscreen)
 {
-    Setter(RSPropertyType::ALPHA_OFFSCREEN, alphaOffscreen);
+    Setter<RSProperty>(RSPropertyType::ALPHA_OFFSCREEN, alphaOffscreen);
 }
 bool RSAlphaModifier::GetAlphaOffscreen() const
 {

@@ -29,17 +29,17 @@ public:
     static inline constexpr auto Type = ModifierNG::RSModifierType::POINT_LIGHT;
     ModifierNG::RSModifierType GetType() const override { return Type; };
 
-    void SetLightIntensity(const float lightIntensity);
+    void SetLightIntensity(float lightIntensity);
     float GetLightIntensity() const;
     void SetLightColor(const Color lightColor);
     Color GetLightColor() const;
     void SetLightPosition(const Vector4f& lightPosition);
     Vector4f GetLightPosition() const;
-    void SetIlluminatedBorderWidth(const float illuminatedBorderWidth);
+    void SetIlluminatedBorderWidth(float illuminatedBorderWidth);
     float GetIlluminatedBorderWidth() const;
-    void SetIlluminatedType(const int illuminatedType);
+    void SetIlluminatedType(int illuminatedType);
     int GetIlluminatedType() const;
-    void SetBloom(const float bloomIntensity);
+    void SetBloom(float bloomIntensity);
     float GetBloom() const;
 };
 
@@ -55,8 +55,8 @@ public:
     Vector4<Color> GetBorderColor() const;
     void SetBorderWidth(const Vector4f& width);
     Vector4f GetBorderWidth() const;
-    void SetBorderStyle(const Vector4<BorderStyle>& style);
-    Vector4<BorderStyle> GetBorderStyle() const;
+    void SetBorderStyle(const Vector4<uint32_t>& style);
+    Vector4<uint32_t> GetBorderStyle() const;
     void SetBorderDashWidth(const Vector4f& dashWidth);
     Vector4f GetBorderDashWidth() const;
     void SetBorderDashGap(const Vector4f& dashGap);
@@ -87,7 +87,7 @@ public:
 
     void SetPixelStretchSize(const Vector4f& stretchSize);
     Vector4f GetPixelStretchSize() const;
-    void SetPixelStretchTileMode(const int stretchTileMode);
+    void SetPixelStretchTileMode(int stretchTileMode);
     int GetPixelStretchTileMode() const;
     void SetPixelStretchPercent(const Vector4f& stretchPercent);
     Vector4f GetPixelStretchPercent() const;
