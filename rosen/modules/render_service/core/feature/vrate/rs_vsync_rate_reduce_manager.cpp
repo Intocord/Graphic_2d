@@ -22,7 +22,7 @@
 #include "common/rs_obj_abs_geometry.h"
 #include "common/rs_optional_trace.h"
 #include "graphic_feature_param_manager.h"
-#include "main_thread/rs_main_thread.h"
+#include "pipeline/main_thread/rs_main_thread.h"
 #include "platform/common/rs_log.h"
 #include "rs_trace.h"
 
