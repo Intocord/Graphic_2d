@@ -117,11 +117,6 @@ void RSHardwareThread::Start()
                     RsVulkanContext::GetSingleton().SetIsProtected(false);
                 }
 #endif
-                auto screenManager = CreateOrGetScreenManager();
-                if (screenManager == nullptr || !screenManager->Init()) {
-                    RS_LOGE("RSHardwareThread CreateOrGetScreenManager or init fail.");
-                    return;
-                }
 #ifdef RES_SCHED_ENABLE
                 SubScribeSystemAbility();
 #endif

@@ -114,6 +114,10 @@ bool RSRenderService::Init()
     } else {
 #ifdef RS_ENABLE_GPU
         RSUniRenderThread::Instance().Start();
+        if (screenManager_ == nullptr || !screenManager_->Init()) {
+            RS_LOGE("RSRenderService CreateOrGetScreenManager fail.");
+            return false;
+        }
         RSSingleton<RoundCornerDisplayManager>::GetInstance().RegisterRcdMsg();
 #endif
     }
