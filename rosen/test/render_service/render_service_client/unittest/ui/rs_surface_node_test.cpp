@@ -1394,6 +1394,21 @@ HWTEST_F(RSSurfaceNodeTest, ResetContextAlpha, TestSize.Level1)
 }
 
 /**
+ * @tc.name: SetClonedNodeId Test
+ * @tc.desc: test results of SetClonedNodeId
+ * @tc.type: FUNC
+ * @tc.require:issueIBX8OW
+ */
+HWTEST_F(RSSurfaceNodeTest, SetClonedNodeId, TestSize.Level1)
+{
+    RSSurfaceNodeConfig c;
+    RSSurfaceNode::SharedPtr surfaceNode = RSSurfaceNode::Create(c);
+    ASSERT_NE(surfaceNode, nullptr);
+    surfaceNode->SetClonedNodeId(INVALID_NODEID + 1);
+    ASSERT_NE(RSTransactionProxy::GetInstance()->implicitRemoteTransactionData_, nullptr);
+}
+
+/**
  * @tc.name: SetForeground Test
  * @tc.desc: SetForeground and SetForceUIFirst and SetAncoFlags and SetHDRPresent
  * @tc.type: FUNC
