@@ -1388,4 +1388,28 @@ HWTEST_F(NativeDrawingLineTest, NativeDrawingLineTest043, TestSize.Level1)
 
     OH_Drawing_DestroyTextLines(textLines);
 }
+
+/*
+ * @tc.name: NativeDrawingLineTest044
+ * @tc.desc: test for calling GetTextLines multiple times.
+ * @tc.type: FUNC
+ */
+HWTEST_F(NativeDrawingLineTest, NativeDrawingLineTest044, TestSize.Level1)
+{
+    PrepareCreateTextLine(
+        "Hello \t 中国 测 World \n !@#$%^&*~(){}[] 123 4567890 - = ,. < >、/ Drawing testlp 试 "
+        "Drawing \n\n   \u231A \u513B"
+        " \u00A9\uFE0F aaa clp11⌚😀😁🤣👨‍🔬👩‍👩‍👧‍👦👭مرحبا中国 测 World测试文本\n123");
+    OH_Drawing_Array* textLines = OH_Drawing_TypographyGetTextLines(typography_);
+    textLines = OH_Drawing_TypographyGetTextLines(typography_);
+    textLines = OH_Drawing_TypographyGetTextLines(typography_);
+    size_t size = OH_Drawing_GetDrawingArraySize(textLines);
+    EXPECT_EQ(size, 7);
+ 
+    auto textLine = OH_Drawing_GetTextLineByIndex(textLines, 1);
+    auto glyphCount = OH_Drawing_TextLineGetGlyphCount(textLine);
+    EXPECT_EQ(glyphCount, 35);
+   
+    OH_Drawing_DestroyTextLines(textLines);
+}
 }
