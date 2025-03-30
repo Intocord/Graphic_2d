@@ -1416,7 +1416,7 @@ void RSDisplayRenderNodeDrawable::WiredScreenProjection(
     rsDirtyRectsDfx.OnDrawVirtual(*curCanvas_);
     renderFrame->Flush();
     if (mirroredParams.GetSpecialLayerMgr().Find(SpecialLayerType::HAS_PROTECTED)) {
-        DRMCreateLayer(processor);
+        RSDrmUtil::DRMCreateLayer(processor);
         params.SetGlobalZOrder(params.GetGlobalZOrder() + 1);
     }
     processor->ProcessDisplaySurfaceForRenderThread(*this);
