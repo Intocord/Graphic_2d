@@ -240,7 +240,6 @@ private:
     Drawing::RectI lastVisibleRect_;
     int32_t offscreenTranslateX_ = 0;
     int32_t offscreenTranslateY_ = 0;
-    Drawing::Matrix curCanvasMatrix_;
 
     bool isRenderSkipIfScreenOff_ = false;
 };

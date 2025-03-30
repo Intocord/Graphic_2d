@@ -13,7 +13,9 @@
  * limitations under the License.
  */
 
-#include "rs_drm_util.cpp"
+#include "rs_drm_util.h"
+#include "pipeline/render_thread/rs_uni_render_thread.h"
+#include "pipeline/render_thread/rs_uni_render_util.h"
 
 namespace OHOS {
 namespace Rosen {
