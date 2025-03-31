@@ -29,6 +29,7 @@ group("unittest") {
     ":RSUniUiCaptureTest",
     ":RSVBlankIdleCorrectorTest",
     ":RSWindowKeyFrameTest",
+    ":RSOccluderHandlerTest",
   ]
   if (graphic_2d_feature_enable_rspipeline) {
     deps += [ ":RSUifirstManagerTest" ]
@@ -474,6 +475,17 @@ ohos_unittest("OverlayDisplayTest") {
       "video_processing_engine:videoprocessingengine",
     ]
   }
+}
+
+## Build RSOccluderHandlerTest
+ohos_unittest("RSOccluderHandlerTest") {
+  module_out_path = module_output_path
+  sources = [ "occluder_culling/rs_occluder_handler_test.cpp" ]
+  deps = [ ":rs_test_common" ]
+  external_deps = [
+    "c_utils:utils",
+    "hilog:libhilog",
+  ]
 }
 
 ## Build rs_test_common.a {{{
