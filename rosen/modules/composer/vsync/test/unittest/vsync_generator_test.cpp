@@ -754,8 +754,24 @@ HWTEST_F(VSyncGeneratorTest, AddListener003, Function | MediumTest| Level0)
  */
 HWTEST_F(VSyncGeneratorTest, AddListener004, Function | MediumTest| Level0)
 {
-    VSyncGeneratorTest::vsyncGenerator_->SetVSyncMode(VSYNC_MODE_LTPO);
-    VSyncGeneratorTest::vsyncGenerator_->UpdateMode(2, 0, 0);
+    auto generatorImpl = static_cast<impl::VSyncGenerator*>(VSyncGeneratorTest::vsyncGenerator_.GetRefPtr());
+    generatorImpl->listeners_.clear();
+    sptr<VSyncGeneratorTestCallback> callback = new VSyncGeneratorTestCallback;
+    ASSERT_EQ(VSyncGeneratorTest::vsyncGenerator_->AddListener(0, callback), VSYNC_ERROR_OK);
+    ASSERT_EQ(generatorImpl->listeners_.size(), 1);
+    ASSERT_EQ(VSyncGeneratorTest::vsyncGenerator_->AddListener(0, callback), VSYNC_ERROR_OK);
+    ASSERT_EQ(generatorImpl->listeners_.size(), 1);
+}
+
+/*
+* Function: AddListener005
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call AddListener
+ */
+HWTEST_F(VSyncGeneratorTest, AddListener005, Function | MediumTest| Level0)
+{
     sptr<VSyncGeneratorTestCallback> callback = new VSyncGeneratorTestCallback;
     ASSERT_EQ(VSyncGeneratorTest::vsyncGenerator_->AddListener(2, callback, true, SystemTime()), VSYNC_ERROR_OK);
 }
@@ -798,7 +814,7 @@ HWTEST_F(VSyncGeneratorTest, RemoveListener003, Function | MediumTest| Level0)
     sptr<VSyncGeneratorTestCallback> callback3 = new VSyncGeneratorTestCallback;
     VSyncGeneratorTest::vsyncGenerator_->AddListener(2, callback3);
     sptr<VSyncGeneratorTestCallback> callback4 = new VSyncGeneratorTestCallback;
-    ASSERT_EQ(VSyncGeneratorTest::vsyncGenerator_->RemoveListener(callback4), VSYNC_ERROR_INVALID_ARGUMENTS);
+    ASSERT_EQ(VSyncGeneratorTest::vsyncGenerator_->RemoveListener(callback4), VSYNC_ERROR_OK);
 }
 
 /*

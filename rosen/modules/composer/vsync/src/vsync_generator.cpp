@@ -233,12 +233,10 @@ void VSyncGenerator::WaitForTimeout(int64_t occurTimestamp, int64_t nextTimeStam
             auto err = waitForTimeoutCon_.wait_for(lck, std::chrono::nanoseconds(nextTimeStamp - occurTimestamp));
             if (err == std::cv_status::timeout) {
                 isWakeup = true;
-            } else {
+            } else if (!isUrgent_.load()) {
                 // upon being awakened and is urgent, execute immediately
-                if (isUrgent_.load()) {
-                    ListenerVsyncEventCB(occurTimestamp, nextTimeStamp, occurReferenceTime, isWakeup);
-                    return;
-                }
+                RS_TRACE_NAME_FMT("VSyncGenerator::WaitForTimeout  isurgent");
+            } else {
                 ScopedBytrace func("VSyncGenerator::ThreadLoop::Continue");
                 return;
             }
@@ -712,6 +710,12 @@ VsyncError VSyncGenerator::AddListener(int64_t phase,
         VLOGE("AddListener failed, cb is null.");
         return VSYNC_ERROR_INVALID_ARGUMENTS;
     }
+    for (auto it = listeners_.begin(); it < listeners_.end(); ++it) {
+        if (it->callback_ == cb) {
+            VLOGI("this listener has been added.");
+            return VSYNC_ERROR_OK;
+        }
+    }
     Listener listener;
     listener.phase_ = phase;
     listener.callback_ = cb;
@@ -1065,7 +1069,6 @@ VsyncError VSyncGenerator::RemoveListener(const sptr<OHOS::Rosen::VSyncGenerator
     }
     if (!removeFlag) {
         VLOGE("RemoveListener, not found, size = %{public}zu", listeners_.size());
-        return VSYNC_ERROR_INVALID_ARGUMENTS;
     }
     return VSYNC_ERROR_OK;
 }
