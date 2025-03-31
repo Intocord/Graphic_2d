@@ -2365,6 +2365,31 @@ std::shared_ptr<OHOS::Rosen::RSScreen> RSScreenManager::GetScreen(ScreenId id) c
     }
     return iter->second;
 }
+
+std::shared_ptr<OHOS::Rosen::RSOccluderHandler> RSScreenManager::GetOccluderHandler(ScreenId id)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    auto it = occluderHandlers_.find(id);
+    if (it == occluderHandlers_.end()) {
+        return nullptr;
+    }
+    return it->second;
+}
+
+void RSScreenManager::AddOccluderHandler(ScreenId id, std::shared_ptr<OHOS::Rosen::RSOccluderHandler> ocHandler)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    auto it = occluderHandlers_.find(id);
+    if (it == occluderHandlers_.end()) {
+        occluderHandlers_[id] = ocHandler;
+    }
+}
+
+void RSScreenManager::RemoveOccluderHandler(ScreenId id)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    occluderHandlers_.erase(id);
+}
 } // namespace impl
 
 sptr<RSScreenManager> CreateOrGetScreenManager()

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2024-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -84,6 +84,15 @@ void RSRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     RECORD_GPU_RESOURCE_DRAWABLE_CALLER(GetId())
     RSRenderNodeDrawable::TotalProcessedNodeCountInc();
     Drawing::Rect bounds = GetRenderParams() ? GetRenderParams()->GetFrameRect() : Drawing::Rect(0, 0, 0, 0);
+    auto paintFilterCanvas = static_cast<RSPaintFilterCanvas*>(&canvas);
+    if (GetId() != 0 && paintFilterCanvas->GetParallelThreadIdx() == UNI_RENDER_THREAD_INDEX) {
+        auto& uniParam = RSUniRenderThread::Instance().GetRSRenderThreadParams();
+        if (GetOpDropped() && uniParam->IsNodeDropped(GetId())) {
+            CollectInfoForUnobscuredUEC(canvas);
+            DrawChildren(canvas, bounds);
+            return;
+        }
+    }
 
     DrawBackground(canvas, bounds);
 
