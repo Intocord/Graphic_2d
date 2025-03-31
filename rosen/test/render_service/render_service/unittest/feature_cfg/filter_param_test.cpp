@@ -105,5 +105,20 @@ HWTEST_F(FilterParamTest, SimplifiedMesaModeTest, Function | SmallTest | Level1)
         EXPECT_EQ(FilterParam::GetSimplifiedMesaMode(), i);
     }
 }
+
+/**
+ * @tc.name: SetBlurAdaptiveAdjustAreaLimit
+ * @tc.desc: Verify the SetBlurAdaptiveAdjustAreaLimit and GetBlurAdaptiveAdjustAreaLimit function
+ * @tc.type: FUNC
+ * @tc.require: #IBIE4T
+ */
+HWTEST_F(FilterParamTest, SetBlurAdaptiveAdjustAreaLimitTest, Function | SmallTest | Level1)
+{
+    EXPECT_EQ(FilterParam::GetBlurAdaptiveAdjustAreaLimit(), 0);
+    FilterParam::SetBlurAdaptiveAdjustAreaLimit(100);
+    EXPECT_EQ(FilterParam::GetBlurAdaptiveAdjustAreaLimit(), 100);
+    FilterParam::SetBlurAdaptiveAdjustAreaLimit(-100);
+    EXPECT_EQ(FilterParam::GetBlurAdaptiveAdjustAreaLimit(), -100);
+}
 } // namespace Rosen
 } // namespace OHOS

@@ -2565,6 +2565,37 @@ HWTEST_F(RSPropertiesTest, GenerateForegroundFilter001, TestSize.Level1)
 }
 
 /**
+ * @tc.name: NeedLightBlur001
+ * @tc.desc: test NeedLightBlur
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSPropertiesTest, NeedLightBlur001, TestSize.Level1)
+{
+    auto enabled = RSProperties::blurAdaptiveAdjustEnabled_;
+    auto limit = RSProperties::blurAdaptiveAdjustAreaLimit_;
+    RSProperties properties;
+
+    RSProperties::SetBlurAdaptiveAdjustEnabledByCCM(true);
+    RSProperties::SetBlurAdaptiveAdjustAreaLimitByCCM(1000);
+
+    properties.SetBounds(Vector4f(0, 0, 100, 100));
+    EXPECT_TRUE(properties.NeedLightBlur(false));
+
+    properties.SetBounds(Vector4f(0, 0, 10, 10));
+    EXPECT_FALSE(properties.NeedLightBlur(false));
+
+    RSProperties::SetBlurAdaptiveAdjustEnabledByCCM(false);
+    EXPECT_FALSE(properties.NeedLightBlur(false));
+
+    RSProperties::SetBlurAdaptiveAdjustEnabledByCCM(true);
+    EXPECT_FALSE(properties.NeedLightBlur(true));
+
+    RSProperties::SetBlurAdaptiveAdjustEnabledByCCM(enabled);
+    RSProperties::SetBlurAdaptiveAdjustAreaLimitByCCM(limit);
+}
+
+/**
  * @tc.name: SetUseEffect002
  * @tc.desc: test results of SetUseEffect
  * @tc.type: FUNC
