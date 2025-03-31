@@ -102,7 +102,7 @@ void RSHardwareThread::Start()
     RS_LOGI("RSHardwareThread::Start() for screenId: %{public}" PRIu64 "!", screenId_);
     hdiBackend_ = HdiBackend::GetInstance();
     // 为每个线程创建唯一的名称
-    std::string threadName = "RSHardwareThread_" + std::to_string(screenId_);
+    std::string threadName = "RSHwThread_" + std::to_string(screenId_);
     runner_ = AppExecFwk::EventRunner::Create(threadName);
     handler_ = std::make_shared<AppExecFwk::EventHandler>(runner_);
     redrawCb_ = [this](const sptr<Surface>& surface, const std::vector<LayerInfoPtr>& layers, uint32_t screenId) {
