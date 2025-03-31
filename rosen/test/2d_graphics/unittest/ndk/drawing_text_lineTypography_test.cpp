@@ -324,7 +324,7 @@ HWTEST_F(LineTypographyTest, OH_Drawing_CreateLineTest010, TestSize.Level1)
     count = strlen(text) + 1;
     auto line2 = OH_Drawing_LineTypographyCreateLine(lineTypography, startIndex, count);
     EXPECT_EQ(line2, nullptr);
-    EXPECT_EQ(OH_Drawing_TextLineGetGlyphCount(line2), 0L);
+    EXPECT_EQ(OH_Drawing_TextLineGetGlyphCount(line2), 12L);
     OH_Drawing_DestroyTextLine(line2);
     OH_Drawing_DestroyLineTypography(lineTypography);
 }
