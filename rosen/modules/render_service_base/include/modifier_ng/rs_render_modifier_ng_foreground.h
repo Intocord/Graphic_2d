@@ -19,6 +19,32 @@
 #include "modifier_ng/rs_render_modifier_ng.h"
 
 namespace OHOS::Rosen::ModifierNG {
+class RSB_EXPORT RSCompositingFilterRenderModifier : public RSFilterRenderModifier {
+public:
+    RSCompositingFilterRenderModifier() = default;
+    ~RSCompositingFilterRenderModifier() override = default;
 
+    static inline constexpr auto Type = ModifierNG::RSModifierType::COMPOSITING_FILTER;
+    ModifierNG::RSModifierType GetType() const override
+    {
+        return Type;
+    };
+
+    bool IsForeground() const override
+    {
+        return true;
+    }
+
+private:
+    bool IsLinearGradientBlurValid();
+    bool IsForegroundMaterialFilterVaild() const;
+    bool IsForegroundBlurRadiusXValid() const;
+    bool IsForegroundBlurRadiusYValid() const;
+    void GenerateForegroundBlurFilter();
+    void GenerateLinearGradientBlurFilter(const RSModifierContext& context);
+    void GenerateForegroundMaterialBlurFilter();
+    void GenerateCompositingMaterialFuzedBlurFilter();
+    void onApply(RSModifierContext& context) override;
+};
 } // namespace OHOS::Rosen::ModifierNG
 #endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_FOREGROUND_H

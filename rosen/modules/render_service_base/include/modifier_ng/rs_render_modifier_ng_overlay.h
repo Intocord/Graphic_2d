@@ -17,7 +17,7 @@
 #define RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_OVERLAY_H
 
 #include "animation/rs_render_particle.h"
-#include "modifier_ng/overlay/rs_border_render_modifier.h"
+#include "modifier_ng/rs_render_modifier_ng.h"
 
 namespace OHOS::Rosen::ModifierNG {
 
