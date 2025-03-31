@@ -510,13 +510,19 @@ bool JsTool::GetResourceColor(napi_env env, napi_value res, uint32_t& result)
     if (valueType == napi_string) {
         size_t len = 0;
         napi_get_value_string_utf8(env, res, nullptr, 0, &len);
-        char str[len + 1];
+        char* str = new(std::nothrow) char[len + 1];
+        if (!str) {
+            ROSEN_LOGE("JsTool::GetResourceColor failed to create string buffer!");
+            return false;
+        }
         napi_get_value_string_utf8(env, res, str, len + 1, &len);
         std::string colorStr(str, len);
         if (!GetColorStringResult(colorStr, result)) {
+            delete[] str;
             ROSEN_LOGE("JsTool::GetResourceColor failed to GetColorStringResult!");
             return false;
         }
+        delete[] str;
     } else if (valueType == napi_number) {
         uint32_t colorNumber = 0;
         napi_get_value_uint32(env, res, &colorNumber);
