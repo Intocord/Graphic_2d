@@ -3324,5 +3324,30 @@ HWTEST_F(RSPropertiesTest, SetAndGetProperties001, TestSize.Level1)
     properties.SetPersp(Vector4f(2.0f, 2.0f, 2.0f, 2.0f));
     EXPECT_EQ(properties.GetPersp(), Vector4f(2.0f, 2.0f, 2.0f, 2.0f));
 }
+
+/**
+ * @tc.name: GenerateBackgroundLightBlurFilter001
+ * @tc.desc: test generate light blur filter
+ * @tc.type: FUNC
+ * @tc.require: issueIAP7XJ
+ */
+HWTEST_F(RSPropertiesTest, GenerateBackgroundLightBlurFilter001, TestSize.Level1)
+{
+    RSProperties properties;
+    properties.SetScaleZ(1.0f);
+    EXPECT_EQ(properties.GetScaleZ(), 1.0f);
+
+    properties.SetSkewZ(1.0f);
+    EXPECT_EQ(properties.GetSkewZ(), 1.0f);
+    properties.SetSkew(Vector3f(2.0f, 2.0f, 2.0f));
+    EXPECT_EQ(properties.GetSkew(), Vector3f(2.0f, 2.0f, 2.0f));
+
+    properties.SetPerspZ(1.0f);
+    EXPECT_EQ(properties.GetPerspZ(), 1.0f);
+    properties.SetPerspW(2.0f);
+    EXPECT_EQ(properties.GetPerspW(), 2.0f);
+    properties.SetPersp(Vector4f(2.0f, 2.0f, 2.0f, 2.0f));
+    EXPECT_EQ(properties.GetPersp(), Vector4f(2.0f, 2.0f, 2.0f, 2.0f));
+}
 } // namespace Rosen
 } // namespace OHOS

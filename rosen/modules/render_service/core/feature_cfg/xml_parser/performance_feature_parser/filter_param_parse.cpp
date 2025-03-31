@@ -21,6 +21,7 @@
 #define XML_PARAM_BLUR_ADAPTIVE_ADJUST "BlurAdaptiveAdjust"
 #define XML_PARAM_MESABLUR_ALL_ENABLED "MesablurAllEnabled"
 #define XML_PARAM_SIMPLIFIED_MESA_MODE "SimplifiedMesaMode"
+#define XML_PARAM_BLUR_ADAPTIVE_ADJUST_AREA_LIMIT "BlurAdaptiveAdjustAreaLimit"
 
 namespace OHOS::Rosen {
 
@@ -77,6 +78,11 @@ int32_t FilterParamParse::ParseFilterCacheInternal(xmlNode &node)
             int num = stoi(val);
             FilterParam::SetSimplifiedMesaMode(num);
             RS_LOGI("FilterParamParse parse SetSimplifiedMesaMode %{public}d", FilterParam::GetSimplifiedMesaMode());
+        } else if (name == XML_PARAM_BLUR_ADAPTIVE_ADJUST_AREA_LIMIT && IsNumber(val)) {
+            int num = stoi(val);
+            FilterParam::SetBlurAdaptiveAdjustAreaLimit(num);
+            RS_LOGI("FilterParamParse parse BlurAdaptiveAreaLimit %{public}d",
+                FilterParam::GetBlurAdaptiveAdjustAreaLimit());
         } else {
             RS_LOGD("FilterParamParse unknown feature name");
             return PARSE_ERROR;

@@ -284,9 +284,14 @@ bool RSProperties::filterCacheEnabled_ = false;
 #endif
 
 bool RSProperties::blurAdaptiveAdjustEnabled_ = false;
+int RSProperties::blurAdaptiveAdjustAreaLimit_ = 0;
 void RSProperties::SetBlurAdaptiveAdjustEnabledByCCM(bool isCCMBlurAdaptiveAdjustEnabled)
 {
     blurAdaptiveAdjustEnabled_ = isCCMBlurAdaptiveAdjustEnabled;
+}
+void RSProperties::SetBlurAdaptiveAdjustAreaLimitByCCM(int blurAdaptiveAdjustAreaLimit)
+{
+    blurAdaptiveAdjustAreaLimit_ = blurAdaptiveAdjustAreaLimit;
 }
 
 const bool RSProperties::IS_UNI_RENDER = RSUniRenderJudgement::IsUniRender();
@@ -2980,8 +2985,25 @@ std::shared_ptr<Drawing::ColorFilter> RSProperties::GetMaterialColorFilter(float
 
 bool RSProperties::NeedLightBlur(bool disableSystemAdaptation)
 {
-    return blurAdaptiveAdjustEnabled_ && !disableSystemAdaptation &&
-        (NeedBlurFuzed() || RSSystemProperties::GetKawaseEnabled());
+    if (!blurAdaptiveAdjustEnabled_) {
+        return false;
+    }
+
+    if (disableSystemAdaptation) {
+        return false;
+    }
+
+    auto rect = GetBoundsRect();
+    if (!rect.IsEmpty()) {
+        static const int64_t lengthLimit = 100000000;
+        int64_t width = std::ceil(rect.GetWidth());
+        int64_t height = std::ceil(rect.GetHeight());
+        if (width < lengthLimit && height < lengthLimit && width * height < blurAdaptiveAdjustAreaLimit_) {
+            return false;
+        }
+    }
+
+    return NeedBlurFuzed() || RSSystemProperties::GetKawaseEnabled();
 }
 
 std::shared_ptr<RSFilter> RSProperties::GenerateLightBlurFilter(float radius)
