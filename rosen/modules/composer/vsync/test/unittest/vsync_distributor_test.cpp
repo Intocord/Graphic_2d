@@ -184,13 +184,13 @@ HWTEST_F(VSyncDistributorTest, RequestNextVSync005, Function | MediumTest| Level
 }
 
 /*
-* Function: RequestNextVSync005
+* Function: RequestNextVSync006
 * Type: Function
 * Rank: Important(2)
 * EnvConditions: N/A
 * CaseDescription: 1. call RequestNextVSync
  */
-HWTEST_F(VSyncDistributorTest, RequestNextVSync005, Function | MediumTest| Level3)
+HWTEST_F(VSyncDistributorTest, RequestNextVSync006, Function | MediumTest| Level3)
 {
     sptr<VSyncConnection> conn = new VSyncConnection(vsyncDistributor, "VSyncDistributorTest");
     VSyncDistributorTest::vsyncDistributor->AddConnection(conn);
