@@ -66,6 +66,7 @@ SPText::ParagraphStyle Convert(const TypographyStyle& style)
         .fontSize = style.fontSize,
         .height = style.heightScale,
         .heightOverride = style.heightOnly,
+        .halfLeading = style.halfLeading,
         .strutEnabled = style.useLineStyle,
         .strutFontWeight = static_cast<SPText::FontWeight>(style.lineStyleFontWeight),
         .strutFontWidth = static_cast<SPText::FontWidth>(style.lineStyleFontWidth),
