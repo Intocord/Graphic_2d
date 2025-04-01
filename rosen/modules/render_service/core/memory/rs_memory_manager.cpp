@@ -519,13 +519,15 @@ void MemoryManager::DumpGpuStats(DfxString& log, const Drawing::GPUContext* gpuC
     }
 #endif
 #if defined (SK_VULKAN) && defined (SKIA_DFX_FOR_GPURESOURCE_CORETRACE)
-    static thread_local int tid = gettid();
-    log.AppendFormat("\n------------------\n[%s:%d] dumpAllCoreTrace:\n", GetThreadName(), tid);
-    std::stringstream allCoreTrace;
-    gpuContext->DumpAllCoreTrace(allCoreTrace);
-    std::string s;
-    while (std::getline(allCoreTrace, s, '\n')) {
-        log.AppendFormat("%s\n", s.c_str());
+    if (Drawing::IsRecordCoreTraceEnabled()) {
+        static thread_local int tid = gettid();
+        log.AppendFormat("\n------------------\n[%s:%d] dumpAllCoreTrace:\n", GetThreadName(), tid);
+        std::stringstream allCoreTrace;
+        gpuContext->DumpAllCoreTrace(allCoreTrace);
+        std::string s;
+        while (std::getline(allCoreTrace, s, '\n')) {
+            log.AppendFormat("%s\n", s.c_str());
+        }
     }
 #endif
 }
