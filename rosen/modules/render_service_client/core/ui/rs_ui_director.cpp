@@ -170,6 +170,9 @@ void RSUIDirector::GoForeground(bool isTextureExport)
             surfaceNode->SetAbilityState(RSSurfaceNodeAbilityState::FOREGROUND);
         }
     }
+#ifdef RS_ENABLE_VK
+    RSModifiersDraw::InsertForegroundRoot(root_);
+#endif
 }
 
 void RSUIDirector::GoBackground(bool isTextureExport)
@@ -200,6 +203,9 @@ void RSUIDirector::GoBackground(bool isTextureExport)
                 std::shared_ptr<RSSurface> rsSurface = RSSurfaceExtractor::ExtractRSSurface(surfaceNode);
                 if (rsSurface == nullptr) {
                     ROSEN_LOGE("rsSurface is nullptr");
+#ifdef RS_ENABLE_VK
+                    RSModifiersDraw::EraseForegroundRoot(root_);
+#endif
                     return;
                 }
                 rsSurface->ClearBuffer();
@@ -216,6 +222,9 @@ void RSUIDirector::GoBackground(bool isTextureExport)
         });
 #endif
     }
+#ifdef RS_ENABLE_VK
+    RSModifiersDraw::EraseForegroundRoot(root_);
+#endif
 }
 
 void RSUIDirector::Destroy(bool isTextureExport)
