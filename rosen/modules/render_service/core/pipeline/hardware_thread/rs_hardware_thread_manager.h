@@ -34,11 +34,10 @@ class RSHardwareThreadManager {
 public:
     static RSHardwareThreadManager& Instance();
     void CreateHardwareThread(ScreenId screenId);
-    std::shared_ptr<RSHardwareThread> GetHardwareThread(ScreenId screenId);
     void RemoveHardwareThread(ScreenId screenId);
+    std::shared_ptr<RSHardwareThread> GetHardwareThread(ScreenId screenId);
     std::vector<ScreenId> GetAllScreenIds() const;
     void ClearAllHardwareThreads();
-    void PostTask(ScreenId screenId, const std::function<void()>& task);
     bool IsPhysicalScreen(ScreenId screenId);
 
 private:
