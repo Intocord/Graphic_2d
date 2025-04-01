@@ -26,6 +26,7 @@
 
 namespace OHOS {
 namespace Rosen {
+constexpr int INVALID_INDEX = -1;
 namespace {
 bool RegisterTypefaceCallback()
 {
@@ -107,7 +108,7 @@ void RSRootNode::RegisterNodeMap()
 RSRootNode::RSRootNode(bool isRenderServiceNode, bool isSamelayerRender, std::shared_ptr<RSUIContext> rsUIContext)
     : RSCanvasNode(isRenderServiceNode, isSamelayerRender, rsUIContext) {}
 
-void RSRootNode::AttachRSSurfaceNode(std::shared_ptr<RSSurfaceNode> surfaceNode) const
+void RSRootNode::AttachRSSurfaceNode(std::shared_ptr<RSSurfaceNode> surfaceNode)
 {
     if (!IsUniRenderEnabled() || isTextureExportNode_) {
         std::unique_ptr<RSCommand> command = std::make_unique<RSRootNodeAttachRSSurfaceNode>(GetId(),
@@ -118,6 +119,8 @@ void RSRootNode::AttachRSSurfaceNode(std::shared_ptr<RSSurfaceNode> surfaceNode)
             std::make_unique<RSRootNodeAttachToUniSurfaceNode>(GetId(), surfaceNode->GetId());
         AddCommand(command, true);
     }
+    SetIsOnTheTree(surfaceNode->GetIsOnTheTree());
+    surfaceNode->AddChild(shared_from_this(), INVALID_INDEX);
 }
 
 void RSRootNode::SetEnableRender(bool flag) const
