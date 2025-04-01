@@ -28,6 +28,7 @@
 #include "common/rs_optional_trace.h"
 #include "common/rs_singleton.h"
 #include "common/rs_special_layer_manager.h"
+#include "feature/occlusion_culling/rs_occluder_handler.h"
 #include "feature/opinc/rs_opinc_manager.h"
 #include "feature/hdr/rs_hdr_util.h"
 #include "feature/uifirst/rs_sub_thread_manager.h"
@@ -837,6 +838,11 @@ void RSUniRenderVisitor::QuickPrepareDisplayRenderNode(RSDisplayRenderNode& node
     curSurfaceNoBelowDirtyFilter_.clear();
     curDisplayNode_->ResetMirroredDisplayChangedFlag();
     PrepareForMultiScreenViewDisplayNode(node);
+    if (curOccluderHandler_) {
+        curOccluderHandler_->UpdateSkipNodeProp();
+        curOccluderHandler_->NodeOccluderCalculate();
+        curOccluderHandler_ = nullptr;
+    }
 }
 
 void RSUniRenderVisitor::CheckFilterCacheNeedForceClearOrSave(RSRenderNode& node)
@@ -1058,6 +1064,22 @@ void RSUniRenderVisitor::QuickPrepareSurfaceRenderNode(RSSurfaceRenderNode& node
     }
     CollectSelfDrawingNodeRectInfo(node);
     hasAccumulatedClip_ = node.SetAccumulatedClipFlag(hasAccumulatedClip_);
+    if (curOccluderHandler_) {
++        auto context = node.GetContext().lock();
++        if (context && context->GetAndClearOcclusionSceneState()) {
++            curOccluderHandler_->SetOcclusionScene(node.GetInstanceRootNode(), context->GetOcclusionScene(),
++                context->GetOcclusionKeyNodeId());
++        }
++        const auto focusNodeId = RSMainThread::Instance()->GetFocusNodeId();
++        if (focusNodeId == node.GetId()) {
++            const auto& nodeMap = RSMainThread::Instance()->GetContext().GetNodeMap();
++            auto focusNode = nodeMap.GetRenderNode<RSRenderNode>(focusNodeId);
++            curOccluderHandler_->UpdateFocusNode(focusNode);
++        }
++        const auto offTreeIds = RSMainThread::Instance()->GetContext().GetMutableNodeMap().GetAndClearOffTreeNodeIds();
++        curOccluderHandler_->NodeOffTree(offTreeIds);
++        curOccluderHandler_->CollectNodeForOcclusion(node);
+    }
     bool isSubTreeNeedPrepare = node.IsSubTreeNeedPrepare(filterInGlobal_, IsSubTreeOccluded(node)) ||
         ForcePrepareSubTree();
     isSubTreeNeedPrepare ? QuickPrepareChildren(node) :
@@ -1677,6 +1699,13 @@ bool RSUniRenderVisitor::InitDisplayInfo(RSDisplayRenderNode& node)
         std::queue<NodeId>().swap(curMainAndLeashWindowNodesIds_);
     }
 
+    if (!curOccluderHandler_) {
+        curOccluderHandler_ = node.GetOccluderHandler();
+        if (!curOccluderHandler_) {
+            curOccluderHandler_ = std::make_shared<RSOccluderHandler>();
+            node.SetOccluderHandler(curOccluderHandler_);
+        }
+    }
     // 4. check isHardwareForcedDisabled
     auto& geoPtr = (node.GetRenderProperties().GetBoundsGeometry());
     if (geoPtr == nullptr) {
@@ -3905,9 +3934,15 @@ void RSUniRenderVisitor::PrepareRootRenderNode(RSRootRenderNode& node)
 
     node.EnableWindowKeyFrame(false);
 
+    if (curOccluderHandler_) {
+        curOccluderHandler_->CollectNodeForOcclusion(node);
+    }
     bool isSubTreeNeedPrepare = node.IsSubTreeNeedPrepare(filterInGlobal_) || ForcePrepareSubTree();
     isSubTreeNeedPrepare ? QuickPrepareChildren(node) :
         node.SubTreeSkipPrepare(*curSurfaceDirtyManager_, curDirty_, dirtyFlag_, prepareClipRect_);
+    if (curOccluderHandler_) {
+        curOccluderHandler_->CollectChildrenForOcclusion(node, isSubTreeNeedPrepare);
+    }
     PostPrepare(node, !isSubTreeNeedPrepare);
 
     curAlpha_ = prevAlpha;

@@ -497,6 +497,12 @@ void RSRenderNode::SetIsOnTheTree(bool flag, NodeId instanceRootNodeId, NodeId f
     isNewOnTree_ = flag && !isOnTheTree_;
     isOnTheTree_ = flag;
     displayNodeId_ = displayNodeId;
+
+    auto context = context_.lock();
+    if (context != nullptr && context->GetOcclusionScene() != 0) {
+        context->GetMutableNodeMap().AddOrRemoveOffTreeNode(id_, isOnTheTree_);
+    }
+
     if (isOnTheTree_) {
         instanceRootNodeId_ = instanceRootNodeId;
         firstLevelNodeId_ = firstLevelNodeId;
@@ -4488,7 +4494,7 @@ OutOfParentType RSRenderNode::GetOutOfParent() const
 {
     return outOfParent_;
 }
-RSRenderNode::NodeGroupType RSRenderNode::GetNodeGroupType()
+RSRenderNode::NodeGroupType RSRenderNode::GetNodeGroupType() const
 {
     uint8_t type = NodeGroupType::GROUP_TYPE_BUTT;
     while (type != NodeGroupType::NONE) {

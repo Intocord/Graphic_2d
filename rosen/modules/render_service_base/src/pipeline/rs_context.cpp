@@ -117,4 +117,28 @@ bool RSContext::GetUiCaptureCmdsExecutedFlag(NodeId nodeId)
         return true;
     }
 }
+
+int RSContext::GetOcclusionScene()
+{
+    return occlusionScene_;
+}
+
+NodeId RSContext::GetOcclusionKeyNodeId()
+{
+    return keyNodeId_;
+}
+
+bool RSContext::GetAndClearOcclusionSceneState()
+{
+    bool state = occlusionSceneChanged_;
+    occlusionSceneChanged_ = false;
+    return state;
+}
+
+void RSContext::SetOcclusionScene(int occlusionScene, NodeId keyNodeId)
+{
+    occlusionScene_ = occlusionScene;
+    keyNodeId_ = keyNodeId;
+    occlusionSceneChanged_ = true;
+}
 } // namespace OHOS::Rosen
