@@ -33,18 +33,14 @@ namespace Rosen {
 class RSHardwareThreadManager {
 public:
     static RSHardwareThreadManager& Instance();
-    
-    // 根据屏幕ID获取对应的硬件线程实例
-    RSHardwareThread& GetHardwareThread(ScreenId screenId);
-    
-    // 移除指定屏幕ID的硬件线程实例
+    void CreateHardwareThread(ScreenId screenId);
+    std::shared_ptr<RSHardwareThread> GetHardwareThread(ScreenId screenId);
     void RemoveHardwareThread(ScreenId screenId);
-    
-    // 获取所有硬件线程的屏幕ID列表
     std::vector<ScreenId> GetAllScreenIds() const;
-    
-    // 清理所有硬件线程
     void ClearAllHardwareThreads();
+    void PostTask(ScreenId screenId, const std::function<void()>& task);
+    bool IsPhysicalScreen(ScreenId screenId);
+
 private:
     RSHardwareThreadManager() = default;
     ~RSHardwareThreadManager() = default;

@@ -26,23 +26,35 @@ RSHardwareThreadManager& RSHardwareThreadManager::Instance()
     return instance;
 }
 
-RSHardwareThread& RSHardwareThreadManager::GetHardwareThread(ScreenId screenId)
+void RSHardwareThreadManager::CreateHardwareThread(ScreenId screenId)
 {
     std::shared_ptr<RSHardwareThread> thread;
     {
         std::lock_guard<std::mutex> lock(mutex_);
         auto iter = hardwareThreadMap_.find(screenId);
         if (iter != hardwareThreadMap_.end()) {
-            return *(iter->second);
+            RS_LOGE("RSHardwareThreadManager::GetHardwareThread repeat create screenid: %{public}" PRIu64, screenId);
+            return;
         }
 
-        // 创建新的硬件线程实例
         thread = std::make_shared<RSHardwareThread>(screenId);
         hardwareThreadMap_[screenId] = thread;
     }
     thread->Start();
-    RS_LOGI("RSHardwareThreadManager::GetHardwareThread created new thread for screenId: %{public}" PRIu64 "", screenId);
-    return *thread;
+    RS_LOGI("RSHardwareThreadManager::GetHardwareThread created new thread for screenId: %{public}" PRIu64, screenId);
+    return;
+}
+
+std::shared_ptr<RSHardwareThread> RSHardwareThreadManager::GetHardwareThread(ScreenId screenId)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    auto iter = hardwareThreadMap_.find(screenId);
+    if (iter != hardwareThreadMap_.end()) {
+        return iter->second;
+    } else {
+        RS_LOGE("RSHardwareThreadManager::GetHardwareThread not find screenId: %{public}" PRIu64, screenId);
+        return nullptr;
+    }
 }
 
 void RSHardwareThreadManager::RemoveHardwareThread(ScreenId screenId)
@@ -73,6 +85,16 @@ void RSHardwareThreadManager::ClearAllHardwareThreads()
     std::lock_guard<std::mutex> lock(mutex_);
     RS_LOGI("RSHardwareThreadManager::ClearAllHardwareThreads clearing all hardware threads");
     hardwareThreadMap_.clear();
+}
+
+bool RSHardwareThreadManager::IsPhysicalScreen(ScreenId screenId)
+{
+    auto screenManager = CreateOrGetScreenManager();
+    if (screenManager == nullptr) {
+        RS_LOGE("RSHardwareThreadManager::ScheduleTask CreateOrGetScreenManager fail");
+        return;
+    }
+    return screenManager->IsPhysicalScreen(screenId);
 }
 } // namespace Rosen
 } // namespace OHOS 

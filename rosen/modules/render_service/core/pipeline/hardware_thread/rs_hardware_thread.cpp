@@ -101,7 +101,6 @@ void RSHardwareThread::Start()
 {
     RS_LOGI("RSHardwareThread::Start() for screenId: %{public}" PRIu64 "!", screenId_);
     hdiBackend_ = HdiBackend::GetInstance();
-    // 为每个线程创建唯一的名称
     std::string threadName = "RSHwThread_" + std::to_string(screenId_);
     runner_ = AppExecFwk::EventRunner::Create(threadName);
     handler_ = std::make_shared<AppExecFwk::EventHandler>(runner_);
