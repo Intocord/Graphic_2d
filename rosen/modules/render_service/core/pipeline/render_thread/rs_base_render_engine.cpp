@@ -1010,7 +1010,7 @@ void RSBaseRenderEngine::RegisterDeleteBufferListener(RSSurfaceHandler& handler)
 #endif // #ifdef RS_ENABLE_EGLIMAGE
 }
 
-void RSBaseRenderEngine::ShrinkCachesIfNeeded(bool isForUniRedraw)
+void RSBaseRenderEngine::ShrinkCachesIfNeeded()
 {
 #ifdef RS_ENABLE_VK
     if (RSSystemProperties::IsUseVulkan()) {
@@ -1023,7 +1023,7 @@ void RSBaseRenderEngine::ShrinkCachesIfNeeded(bool isForUniRedraw)
 
 #if (defined(RS_ENABLE_EGLIMAGE) && defined(RS_ENABLE_GPU))
     if (eglImageManager_ != nullptr) {
-        eglImageManager_->ShrinkCachesIfNeeded(isForUniRedraw);
+        eglImageManager_->ShrinkCachesIfNeeded();
     }
 #endif // RS_ENABLE_EGLIMAGE
 }

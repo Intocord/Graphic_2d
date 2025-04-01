@@ -38,7 +38,7 @@
 #ifdef RS_ENABLE_GPU
 #include "feature/round_corner_display/rs_round_corner_display_manager.h"
 #endif
-#include "pipeline/hardware_thread/rs_hardware_thread.h"
+#include "pipeline/hardware_thread/rs_hardware_thread_manager.h"
 #include "pipeline/rs_surface_render_node.h"
 #include "pipeline/rs_uni_render_judgement.h"
 #include "render/rs_kawase_blur_shader_filter.h"
@@ -116,7 +116,10 @@ bool RSRenderService::Init()
     } else {
 #ifdef RS_ENABLE_GPU
         RSUniRenderThread::Instance().Start();
-        RSHardwareThread::Instance().Start();
+        if (screenManager_ == nullptr || !screenManager_->Init()) {
+            RS_LOGE("RSRenderService CreateOrGetScreenManager fail.");
+            return false;
+        }
         RSSingleton<RoundCornerDisplayManager>::GetInstance().RegisterRcdMsg();
 #endif
     }
@@ -349,12 +352,16 @@ void RSRenderService::DumpFps(std::string& dumpString, std::string& fpsArg) cons
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
-        RSHardwareThread::Instance().ScheduleTask(
-            [this, &dumpString, &fpsArg]() { return screenManager_->FpsDump(dumpString, fpsArg); }).wait();
+        const auto& screenIds = RSHardwareThreadManager::Instance().GetAllScreenIds();
+        for (const auto& id : screenIds) {
+            dumpString += "\n-- The recently fps records info of screen: " + std::to_string(id) + "\n";
+            RSHardwareThreadManager::Instance().GetHardwareThread(id).ScheduleTask(
+                [this, &dumpString, &fpsArg, &id]() { return screenManager_->FpsDump(dumpString, fpsArg, false, id); }).wait();
+        }
 #endif
     } else {
         mainThread_->ScheduleTask(
-            [this, &dumpString, &fpsArg]() { return screenManager_->FpsDump(dumpString, fpsArg); }).wait();
+            [this, &dumpString, &fpsArg]() { return screenManager_->FpsDump(dumpString, fpsArg, true, 0); }).wait();
     }
 }
 
@@ -374,10 +381,7 @@ void RSRenderService::DumpSurfaceNodeFps(std::string& dumpString, std::string& f
     });
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
-        RSHardwareThread::Instance().ScheduleTask(
-            [this, &dumpString, &nodeId]() {
-                return RSSurfaceFpsManager::GetInstance().Dump(dumpString, nodeId);
-            }).wait();
+        RSSurfaceFpsManager::GetInstance().Dump(dumpString, nodeId);
 #endif
     } else {
         mainThread_->ScheduleTask(
@@ -415,15 +419,19 @@ void RSRenderService::ClearFps(std::string& dumpString, std::string& fpsArg) con
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
-        RSHardwareThread::Instance().ScheduleTask(
-            [this, &dumpString, &fpsArg]() {
-                return screenManager_->ClearFpsDump(dumpString, fpsArg);
+        const auto& screenIds = RSHardwareThreadManager::Instance().GetAllScreenIds();
+        for (const auto& id : screenIds) {
+            dumpString += "\n-- Clear fps records info of screen: " + std::to_string(id) + "\n";
+            RSHardwareThreadManager::Instance().GetHardwareThread(id).ScheduleTask(
+            [this, &dumpString, &fpsArg, &id]() {
+                return screenManager_->ClearFpsDump(dumpString, fpsArg, false, id);
             }).wait();
+        }
 #endif
     } else {
         mainThread_->ScheduleTask(
             [this, &dumpString, &fpsArg]() {
-                return screenManager_->ClearFpsDump(dumpString, fpsArg);
+                return screenManager_->ClearFpsDump(dumpString, fpsArg, true, 0);
             }).wait();
     }
 }
@@ -444,10 +452,7 @@ void RSRenderService::ClearSurfaceNodeFps(std::string& dumpString, std::string& 
     });
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
-        RSHardwareThread::Instance().ScheduleTask(
-            [this, &dumpString, &nodeId]() {
-                return RSSurfaceFpsManager::GetInstance().ClearDump(dumpString, nodeId);
-            }).wait();
+        RSSurfaceFpsManager::GetInstance().ClearDump(dumpString, nodeId);
 #endif
     } else {
         mainThread_->ScheduleTask(
@@ -476,9 +481,12 @@ void RSRenderService::DumpRenderServiceTree(std::string& dumpString, bool forceD
 void RSRenderService::DumpRefreshRateCounts(std::string& dumpString) const
 {
     dumpString.append("\n");
-    dumpString.append("-- RefreshRateCounts: \n");
 #ifdef RS_ENABLE_GPU
-    RSHardwareThread::Instance().RefreshRateCounts(dumpString);
+    const auto& screenIds = RSHardwareThreadManager::Instance().GetAllScreenIds();
+    for (const auto& id : screenIds) {
+        dumpString.append("-- RefreshRateCounts sreen: " + std::to_string(id) + "\n");
+        RSHardwareThreadManager::Instance().GetHardwareThread(id).RefreshRateCounts(dumpString);
+    }
 #endif
 }
 
@@ -487,7 +495,10 @@ void RSRenderService::DumpClearRefreshRateCounts(std::string& dumpString) const
     dumpString.append("\n");
     dumpString.append("-- ClearRefreshRateCounts: \n");
 #ifdef RS_ENABLE_GPU
-    RSHardwareThread::Instance().ClearRefreshRateCounts(dumpString);
+    const auto& screenIds = RSHardwareThreadManager::Instance().GetAllScreenIds();
+    for (const auto& id : screenIds) {
+        RSHardwareThreadManager::Instance().GetHardwareThread(id).ClearRefreshRateCounts(dumpString);
+    }
 #endif
 }
 
@@ -504,12 +515,16 @@ void RSRenderService::WindowHitchsDump(
         auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
         if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
-            RSHardwareThread::Instance().ScheduleTask(
-                [this, &dumpString, &layerArg]() { return screenManager_->HitchsDump(dumpString, layerArg); }).wait();
+            const auto& screenIds = RSHardwareThreadManager::Instance().GetAllScreenIds();
+            for (const auto& id : screenIds) {
+                dumpString += "\n-- The recently window hitchs records info of screen: " + std::to_string(id)  + "\n";
+                RSHardwareThreadManager::Instance().GetHardwareThread(id).ScheduleTask(
+                    [this, &dumpString, &layerArg, &id]() { return screenManager_->HitchsDump(dumpString, layerArg, false, id); }).wait();
+            }
 #endif
         } else {
             mainThread_->ScheduleTask(
-                [this, &dumpString, &layerArg]() { return screenManager_->HitchsDump(dumpString, layerArg); }).wait();
+                [this, &dumpString, &layerArg]() { return screenManager_->HitchsDump(dumpString, layerArg, true, 0); }).wait();
         }
     }
 }
@@ -769,12 +784,15 @@ void RSRenderService::RegisterRSGfxFuncs()
         auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
         if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
-            RSHardwareThread::Instance()
-                .ScheduleTask([this, &dumpString]() { screenManager_->DisplayDump(dumpString); })
-                .wait();
+            const auto& screenIds = RSHardwareThreadManager::Instance().GetAllScreenIds();
+            for (const auto& id : screenIds) {
+                dumpString += "DisplayDump screen: " + std::to_string(id) + "\n";
+                RSHardwareThreadManager::Instance().GetHardwareThread(id).ScheduleTask(
+                    [this, &dumpString, &id]() { screenManager_->DisplayDump(dumpString, false, id); }).wait();
+            }
 #endif
         } else {
-            mainThread_->ScheduleTask([this, &dumpString]() { screenManager_->DisplayDump(dumpString); }).wait();
+            mainThread_->ScheduleTask([this, &dumpString]() { screenManager_->DisplayDump(dumpString, true, 0); }).wait();
         }
     };
 

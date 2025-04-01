@@ -43,6 +43,7 @@
 #include "feature/round_corner_display/rs_round_corner_display_manager.h"
 #include "feature/round_corner_display/rs_message_bus.h"
 #include "feature/uifirst/rs_uifirst_manager.h"
+#include "pipeline/hardware_thread/rs_hardware_thread_manager.h"
 #include "pipeline/render_thread/rs_base_render_engine.h"
 #include "pipeline/rs_display_render_node.h"
 #include "pipeline/main_thread/rs_main_thread.h"
@@ -429,10 +430,12 @@ bool RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip(
             processor->CreateLayerForRenderThread(*surfaceDrawable);
         }
     }
-    if (!RSMainThread::Instance()->WaitHardwareThreadTaskExecute()) {
+    auto screenId = params.GetScreenId();
+    if (!RSMainThread::Instance()->WaitHardwareThreadTaskExecute(screenId)) {
         RS_LOGW("RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip: hardwareThread task has too many to Execute"
-                " TaskNum:[%{public}d]", RSHardwareThread::Instance().GetunExecuteTaskNum());
-        RSHardwareThread::Instance().DumpEventQueue();
+            " TaskNum:[%{public}d]",
+            RSHardwareThreadManager::Instance().GetHardwareThread(screenId).GetunExecuteTaskNum());
+        RSHardwareThreadManager::Instance().GetHardwareThread(screenId).DumpEventQueue();
     }
     processor->ProcessDisplaySurfaceForRenderThread(*this);
 
@@ -942,10 +945,12 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     // process round corner display
     DoScreenRcdTask(*params, processor);
 
-    if (!RSMainThread::Instance()->WaitHardwareThreadTaskExecute()) {
+    auto screenId = params->GetScreenId();
+    if (!RSMainThread::Instance()->WaitHardwareThreadTaskExecute(screenId)) {
         RS_LOGW("RSDisplayRenderNodeDrawable::ondraw: hardwareThread task has too many to Execute"
-                " TaskNum:[%{public}d]", RSHardwareThread::Instance().GetunExecuteTaskNum());
-        RSHardwareThread::Instance().DumpEventQueue();
+            " TaskNum:[%{public}d]",
+            RSHardwareThreadManager::Instance().GetHardwareThread(screenId).GetunExecuteTaskNum());
+        RSHardwareThreadManager::Instance().GetHardwareThread(screenId).DumpEventQueue();
     }
 
     RS_TRACE_BEGIN("RSDisplayRenderNodeDrawable CommitLayer");

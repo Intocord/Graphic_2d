@@ -38,7 +38,7 @@
 #include "feature/uifirst/rs_sub_thread_manager.h"
 #include "feature/uifirst/rs_uifirst_manager.h"
 #include "graphic_feature_param_manager.h"
-#include "pipeline/hardware_thread/rs_hardware_thread.h"
+#include "pipeline/hardware_thread/rs_hardware_thread_manager.h"
 #include "pipeline/main_thread/rs_main_thread.h"
 #include "pipeline/rs_render_node_gc.h"
 #include "pipeline/rs_surface_handler.h"
@@ -369,7 +369,7 @@ void RSUniRenderThread::ReleaseSelfDrawingNodeBuffer()
     if (!renderThreadParams) {
         return;
     }
-    std::vector<std::function<void()>> releaseTasks;
+    std::vector<std::pair<std::function<void()>, uint64_t>> releaseTasks;
     for (const auto& drawable : renderThreadParams->GetSelfDrawables()) {
         if (UNLIKELY(!drawable)) {
             continue;
@@ -397,20 +397,21 @@ void RSUniRenderThread::ReleaseSelfDrawingNodeBuffer()
             }
             auto releaseTask = [buffer = preBuffer, consumer = surfaceDrawable->GetConsumerOnDraw(),
                                    useReleaseFence = surfaceParams->GetLastFrameHardwareEnabled(),
-                                   acquireFence = acquireFence_]() mutable {
+                                   acquireFence = acquireFence_, screenId = params->GetScreenId()]() mutable {
                 if (consumer == nullptr) {
                     RS_LOGE("ReleaseSelfDrawingNodeBuffer failed consumer nullptr");
                     return;
                 }
                 auto ret = consumer->ReleaseBuffer(buffer, useReleaseFence ?
-                    RSHardwareThread::Instance().releaseFence_ : acquireFence);
+                    RSHardwareThreadManager::Instance().GetHardwareThread(screenId).releaseFence_ : acquireFence);
                 if (ret != OHOS::SURFACE_ERROR_OK) {
                     RS_LOGD("ReleaseSelfDrawingNodeBuffer failed ret:%{public}d", ret);
                 }
             };
             params->SetPreBuffer(nullptr);
+            std::pair<std::function<void()>, uint64_t> releaseTaskPair = {releaseTask, params->GetScreenId()};
             if (surfaceParams->releaseInHardwareThreadTaskNum_ > 0) {
-                releaseTasks.emplace_back(releaseTask);
+                releaseTasks.emplace_back(releaseTaskPair);
                 surfaceParams->releaseInHardwareThreadTaskNum_--;
             } else {
                 releaseTask();
@@ -420,16 +421,13 @@ void RSUniRenderThread::ReleaseSelfDrawingNodeBuffer()
     if (releaseTasks.empty()) {
         return;
     }
-    auto releaseBufferTask = [releaseTasks]() {
-        for (const auto& task : releaseTasks) {
-            task();
+    for (const auto &[task, screenId] : releaseTasks) {
+        auto delayTime = RSHardwareThreadManager::Instance().GetHardwareThread(screenId).delayTime_;
+        if (delayTime > 0) {
+            RSHardwareThreadManager::Instance().GetHardwareThread(screenId).PostDelayTask(task, delayTime);
+        } else {
+            RSHardwareThreadManager::Instance().GetHardwareThread(screenId).PostTask(task);
         }
-    };
-    auto delayTime = RSHardwareThread::Instance().delayTime_;
-    if (delayTime > 0) {
-        RSHardwareThread::Instance().PostDelayTask(releaseBufferTask, delayTime);
-    } else {
-        RSHardwareThread::Instance().PostTask(releaseBufferTask);
     }
 }
 
