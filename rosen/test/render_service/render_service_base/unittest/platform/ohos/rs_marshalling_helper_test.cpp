@@ -14,6 +14,9 @@
  */
 
 #include <gtest/gtest.h>
+#include <parameters.h>
+
+#include "recording/record_cmd.h"
 
 #include "animation/rs_particle_noise_field.h"
 #include "animation/rs_render_curve_animation.h"
@@ -44,7 +47,6 @@
 #include "render/rs_path.h"
 #include "render/rs_pixel_map_shader.h"
 #include "render/rs_shader.h"
-#include "recording/record_cmd.h"
 #include "transaction/rs_ashmem_helper.h"
 
 #ifdef ROSEN_OHOS
@@ -71,6 +73,58 @@ void RSMarshallingHelperTest::SetUpTestCase() {}
 void RSMarshallingHelperTest::TearDownTestCase() {}
 void RSMarshallingHelperTest::SetUp() {}
 void RSMarshallingHelperTest::TearDown() {}
+
+void CheckConsistencyWithPixelMap(const Media::InitializationOptions& options, bool profilerEnable)
+{
+    Parcel parcel;
+    std::shared_ptr pixelMap = Media::PixelMap::Create(options);
+
+    EXPECT_TRUE(pixelMap != nullptr);
+
+    EXPECT_EQ(parcel.GetReadPosition(), 0);
+    EXPECT_EQ(parcel.GetWritePosition(), 0);
+
+    EXPECT_TRUE(RSMarshallingHelper::Marshalling(parcel, pixelMap));
+
+    EXPECT_EQ(parcel.GetReadPosition(), 0);
+    const size_t position = parcel.GetWritePosition();
+
+    EXPECT_TRUE(RSMarshallingHelper::Unmarshalling(parcel, pixelMap));
+
+    EXPECT_EQ(parcel.GetReadPosition(), position);
+    EXPECT_EQ(parcel.GetWritePosition(), position);
+
+    parcel.FlushBuffer();
+
+    EXPECT_EQ(parcel.GetReadPosition(), 0);
+    EXPECT_EQ(parcel.GetWritePosition(), 0);
+
+    EXPECT_TRUE(RSMarshallingHelper::Marshalling(parcel, pixelMap));
+
+    EXPECT_EQ(parcel.GetReadPosition(), 0);
+    EXPECT_EQ(parcel.GetWritePosition(), position);
+
+    EXPECT_TRUE(RSMarshallingHelper::SkipPixelMap(parcel));
+
+    EXPECT_EQ(parcel.GetReadPosition(), position);
+    EXPECT_EQ(parcel.GetWritePosition(), position);
+
+    parcel.FlushBuffer();
+
+    EXPECT_TRUE(RSMarshallingHelper::Marshalling(parcel, pixelMap));
+
+    EXPECT_EQ(parcel.GetReadPosition(), 0);
+    EXPECT_EQ(parcel.GetWritePosition(), position);
+
+    const size_t pixelMapSizeInParcel = profilerEnable ? 88 : 80;
+
+    EXPECT_TRUE(RSMarshallingHelper::SkipFromParcel(parcel, pixelMapSizeInParcel));
+    
+    EXPECT_EQ(parcel.GetReadPosition(), position);
+    EXPECT_EQ(parcel.GetWritePosition(), position);
+
+    parcel.FlushBuffer();
+}
 
 /**
  * @tc.name: MarshallingTest001
@@ -920,6 +974,114 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest025, TestSize.Level1)
     EXPECT_FALSE(RSMarshallingHelper::Unmarshalling(parcel, val));
     parcel.WriteInt32(-1);
     EXPECT_TRUE(RSMarshallingHelper::Unmarshalling(parcel, val));
+}
+
+/**
+ * @tc.name: ConsistencyWithSmallPixelMapWithoutProfiler
+ * @tc.desc: Verify function marshal, unmarshal and skip is consistent.
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSMarshallingHelperTest, ConsistencyWithSmallPixelMapWithoutProfiler, TestSize.Level1)
+{
+    OHOS::system::SetParameter("persist.graphic.profiler.enabled", "0");
+
+    Media::InitializationOptions options;
+    options.size.width = 20;
+    options.size.height = 33;
+    options.pixelFormat = Media::PixelFormat::RGBA_8888;
+
+    CheckConsistencyWithPixelMap(options, false);
+}
+
+/**
+ * @tc.name: ConsistencyWithMediumPixelMapWithoutProfiler
+ * @tc.desc: Verify function marshal, unmarshal and skip is consistent.
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSMarshallingHelperTest, ConsistencyWithMediumPixelMapWithoutProfiler, TestSize.Level1)
+{
+    OHOS::system::SetParameter("persist.graphic.profiler.enabled", "0");
+
+    Media::InitializationOptions options;
+    options.size.width = 860;
+    options.size.height = 520;
+    options.pixelFormat = Media::PixelFormat::RGBA_8888;
+
+    CheckConsistencyWithPixelMap(options, false);
+}
+
+/**
+ * @tc.name: ConsistencyWithBigPixelMapWithoutProfiler
+ * @tc.desc: Verify function marshal, unmarshal and skip is consistent.
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSMarshallingHelperTest, ConsistencyWithBigPixelMapWithoutProfiler, TestSize.Level1)
+{
+    OHOS::system::SetParameter("persist.graphic.profiler.enabled", "0");
+
+    Media::InitializationOptions options;
+    options.size.width = 2123;
+    options.size.height = 1987;
+    options.pixelFormat = Media::PixelFormat::RGBA_8888;
+
+    CheckConsistencyWithPixelMap(options, false);
+}
+
+/**
+ * @tc.name: ConsistencyWithSmallPixelMapWithProfiler
+ * @tc.desc: Verify function marshal, unmarshal and skip is consistent.
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSMarshallingHelperTest, ConsistencyWithSmallPixelMapWithProfiler, TestSize.Level1)
+{
+    OHOS::system::SetParameter("persist.graphic.profiler.enabled", "1");
+
+    Media::InitializationOptions options;
+    options.size.width = 20;
+    options.size.height = 33;
+    options.pixelFormat = Media::PixelFormat::RGBA_8888;
+
+    CheckConsistencyWithPixelMap(options, true);
+}
+
+/**
+ * @tc.name: ConsistencyWithMediumPixelMapWithProfiler
+ * @tc.desc: Verify function marshal, unmarshal and skip is consistent.
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSMarshallingHelperTest, ConsistencyWithMediumPixelMapWithProfiler, TestSize.Level1)
+{
+    OHOS::system::SetParameter("persist.graphic.profiler.enabled", "1");
+
+    Media::InitializationOptions options;
+    options.size.width = 860;
+    options.size.height = 520;
+    options.pixelFormat = Media::PixelFormat::RGBA_8888;
+
+    CheckConsistencyWithPixelMap(options, true);
+}
+
+/**
+ * @tc.name: ConsistencyWithBigPixelMapWithProfiler
+ * @tc.desc: Verify function marshal, unmarshal and skip is consistent.
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSMarshallingHelperTest, ConsistencyWithBigPixelMapWithProfiler, TestSize.Level1)
+{
+    OHOS::system::SetParameter("persist.graphic.profiler.enabled", "1");
+
+    Media::InitializationOptions options;
+    options.size.width = 2123;
+    options.size.height = 1987;
+    options.pixelFormat = Media::PixelFormat::RGBA_8888;
+
+    CheckConsistencyWithPixelMap(options, true);
 }
 
 /**
