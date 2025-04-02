@@ -437,6 +437,7 @@ void JsCanvas::Destructor(napi_env env, void *nativeObject, void *finalize)
 
 napi_value JsCanvas::Init(napi_env env, napi_value exportObj)
 {
+    ROSEN_LOGE("Drawing_napi: JsCanvas::Init");
     {
         std::lock_guard<std::mutex> lock(g_constructorInitMutex);
         if (!constructor_) {

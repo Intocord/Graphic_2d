@@ -17,9 +17,9 @@
 #define OHOS_JS_DRAWING_UTILS_H
 
 #include <map>
-#ifdef ROSEN_OHOS
+// #ifdef ROSEN_OHOS
 #include "hilog/log.h"
-#endif
+// #endif
 
 #include "common/rs_common_def.h"
 #include "draw/color.h"
@@ -484,24 +484,24 @@ std::shared_ptr<FontMgr> GetFontMgr(std::shared_ptr<Font> font);
 } // namespace Drawing
 } // namespace OHOS::Rosen
 
-#ifdef ROSEN_OHOS
+// #ifdef ROSEN_OHOS
 
 #undef LOG_DOMAIN
 #define LOG_DOMAIN 0xD001400
 
 #undef LOG_TAG
 #define LOG_TAG "JsDrawing"
-
+// #endif
 #define ROSEN_LOGI(format, ...)              \
     HILOG_INFO(LOG_CORE, format, ##__VA_ARGS__)
 #define ROSEN_LOGD(format, ...)               \
     HILOG_DEBUG(LOG_CORE, format, ##__VA_ARGS__)
 #define ROSEN_LOGE(format, ...)               \
     HILOG_ERROR(LOG_CORE, format, ##__VA_ARGS__)
-#else
-#define ROSEN_LOGI(format, ...)
-#define ROSEN_LOGD(format, ...)
-#define ROSEN_LOGE(format, ...)
-#endif
+// #else
+// #define ROSEN_LOGI(format, ...)
+// #define ROSEN_LOGD(format, ...)
+// #define ROSEN_LOGE(format, ...)
+// #endif
 
 #endif // OHOS_JS_DRAWING_UTILS_H
