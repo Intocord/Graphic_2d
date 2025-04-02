@@ -83,6 +83,14 @@ ImageFilter::ImageFilter(FilterType t, float radius, const std::vector<std::pair
     impl_->InitWithGradientBlur(radius, fractionStops, direction, blurType, input);
 }
 
+ImageFilter::ImageFilter(
+    FilterType t, const std::shared_ptr<Image>& image, const Rect& srcRect, const Rect& dstRect) noexcept
+    : ImageFilter()
+{
+    type_ = t;
+    impl_->InitWithBitmap(image, srcRect, dstRect);
+}
+
 ImageFilter::ImageFilter(FilterType t) noexcept
     : type_(t), impl_(ImplFactory::CreateImageFilterImpl())
 {}
@@ -94,6 +102,12 @@ ImageFilter::ImageFilter() noexcept
 ImageFilter::FilterType ImageFilter::GetType() const
 {
     return type_;
+}
+
+std::shared_ptr<ImageFilter> ImageFilter::CreateBitmapImageFilter(
+    const std::shared_ptr<Image>& image, const Rect& srcRect, const Rect& dstRect)
+{
+    return std::make_shared<ImageFilter>(ImageFilter::FilterType::BITMAP, image, srcRect, dstRect);
 }
 
 std::shared_ptr<ImageFilter> ImageFilter::CreateBlurImageFilter(scalar sigmaX, scalar sigmaY, TileMode mode,
