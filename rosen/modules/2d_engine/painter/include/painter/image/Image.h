@@ -19,20 +19,15 @@
 #include <set>
 #include <memory>
 
-// current sk struct is necessary
-#include "include/core/SkImage.h"
 
 #include "data_stream/DataRef.h"
 #include "painter/context/GrContext.h"
 #include "painter/geometry/Rect.h"
 #include "painter/Types.h"
-#include "painter/image/BackendTexture.h"
 #include "painter/image/Bitmap.h"
 #include "painter/image/ImageInfo.h"
 #include "painter/image/YUVAInfo.h"
 #include "painter/ColorSpace.h"
-#include "utils/GetterSetter.h"
-#include "utils/UniqueID.h"
 
 using PixmapReleaseCallbackType = void(*)(const void*, void*);
 using PixmapReleaseContextType = void*;
@@ -78,22 +73,6 @@ public:
      * @version 1.0
      */
     [[nodiscard]] static std::shared_ptr<Image> MakeFromEncoded(const std::shared_ptr<DataRef>& encodedData);
-
-    /**
-     * @brief Create an image from a backend texture.
-     * @param context           A GrContext object, providing an interface for interacting with the GPU.
-     * @param origin            The starting point of the image, which can be the top left or bottom left.
-     * @param backendTexture    A backend texture object, containing specific information about the texture.
-     * @param colortype         The color type, defining the color format of the image.
-     * @param alphatype         The alpha type, defining the alpha format of the image.
-     * @param colorSpace        The color space object, an optional parameter, default is nullptr.
-     * @param releaseCallback   The release callback function, an optional parameter, default is an empty function.
-     * @return                  A shared_ptr of the created image object.
-     * @version 1.0
-     */
-    [[nodiscard]] static std::shared_ptr<Image> MakeFromBackendTexture(GrContext *context, Origin origin,
-        const BackendTexture &backendTexture, ColorType colortype, AlphaType alphatype,
-        std::shared_ptr<ColorSpace> colorSpace = nullptr, const std::function<void()> &releaseCallback = {});
 
     [[nodiscard]] static std::shared_ptr<Image> MakeRasterData(const ImageInfo& info,
         std::shared_ptr<DataRef> data, size_t rowBytes);
@@ -167,13 +146,6 @@ public:
      */
     std::shared_ptr<Texture> GetTexture() const;
     virtual void SetTexture(std::shared_ptr<Texture> texture) {};
-    /**
-     * @brief: Get backend texture.
-     * @param origin    Pointer to the target Origin, default is nullptr.
-     * @return          Backend texture handle, invalid on failure.
-     * @version: 1.0
-     */
-    BackendTexture GetBackendTexture(Origin* origin = nullptr) const;
 
     virtual Origin GetOrigin() const = 0;
 
@@ -186,52 +158,71 @@ public:
     virtual bool ShouldTile(const Rect& surface, int* tileSize, GrContext* owner) = 0;
     void HintCacheGpuResource();
 
-    GETTER(GetUniqueID, IDType, mUniqueId)
-
     /**
      * @brief Get image info.
      * @return Const reference of image info.
      * @version 1.0
      */
-    CONST_REF_GETTER(GetImageInfo, ImageInfo, mImageInfo)
+    const ImageInfo &GetImageInfo() const
+    {
+        return mImageInfo;
+    }
+
     /**
      * @brief Get image's width.
      * @return image's width.
      * @version 1.0
      */
-    GETTER(GetWidth, uint32_t, mImageInfo.GetWidth())
+    uint32_t GetWidth() const
+    {
+        return mImageInfo.GetWidth();
+    }
+
     /**
      * @brief Get image's height.
      * @return image's height.
      * @version 1.0
      */
-    GETTER(GetHeight, uint32_t, mImageInfo.GetHeight())
+    uint32_t GetHeight() const
+    {
+        return mImageInfo.GetHeight();
+    }
+
     /**
      * @brief Get image's colorType.
      * @return image's colorType.
      * @version 1.0
      */
-    GETTER(GetColorType, ColorType, mImageInfo.GetColorType())
+    ColorType GetColorType() const
+    {
+        return mImageInfo.GetColorType();
+    }
+
     /**
      * @brief Get image's alphaType.
      * @return image's alphaType.
      * @version 1.0
      */
-    GETTER(GetAlphaType, AlphaType, mImageInfo.GetAlphaType())
+    AlphaType GetAlphaType() const
+    {
+        return mImageInfo.GetAlphaType();
+    }
 
     /**
      * @brief Get color space.
      * @return Const reference of color space pointer.
      * @version 1.0
      */
-    CONST_REF_GETTER(GetColorSpace, std::shared_ptr<ColorSpace>, mImageInfo.GetColorSpace())
+    const std::shared_ptr<ColorSpace> &GetColorSpace() const
+    {
+        return mImageInfo.GetColorSpace();
+    }
 #ifdef PAINTER_IMAGE_DEBUG
     vk::Image GetVkHandle();
 #endif
 
 protected:
-    explicit Image(const ImageInfo& imageInfo = {}, IDType uniqueId = 0);
-    virtual BackendTexture OnGetBackendTexture(Origin* origin = nullptr) const = 0;
+    // explicit Image(const ImageInfo& imageInfo = {}, IDType uniqueId = 0);
     virtual std::shared_ptr<Texture> OnGetTexture() const = 0;
     virtual bool OnPeekPixels(Pixmap* pixmap) const = 0;
     virtual bool OnReadPixels(const Pixmap& dst, int srcX, int srcY) const = 0;
@@ -246,11 +237,14 @@ protected:
     virtual bool OnAsLegacyBitmap(Bitmap& pixmap) const = 0;
     virtual std::shared_ptr<Image> OnMakeTextureImage(GrContext* context) const = 0;
     virtual void OnHintCacheGpuResource() {};
-    REF_GETTER(GetImageInfoRef, ImageInfo, mImageInfo)
+    ImageInfo &GetImageInfoRef()
+    {
+        return mImageInfo;
+    }
 
 private:
     ImageInfo mImageInfo;
-    IDType mUniqueId;
+    // IDType mUniqueId;
 };
 
 #endif // PAINTER_INCLUDE_PAINTER_IMAGE_IMAGE_H

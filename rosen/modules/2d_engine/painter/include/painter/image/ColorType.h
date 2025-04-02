@@ -36,4 +36,24 @@ enum class AlphaType : uint32_t {
     E_ENUM_COUNT,
     E_ENUM_MAX = E_ENUM_COUNT,
 };
+
+enum class CompressedType {
+    E_NONE,
+    E_ETC,
+    E_BC1_OPAQUE,
+    E_BC1,
+    E_ASTC_4X4,
+    E_ASTC_6X6,
+    E_ASTC_8X8,
+    E_UNKNOWN,
+    E_ENUM_COUNT,
+    E_ENUM_MAX = E_ENUM_COUNT,
+};
+
+enum class EncodedImageFormat {
+    E_JPEG = 3, // kJPEG = 3
+    E_PNG = 4, // kPNG = 4
+    E_WEBP = 6, // kWEBP = 6
+    E_UNKNOWN,
+};
 #endif // PAINTER_INCLUDE_PAINTER_IMAGE_COLORTYPE_H

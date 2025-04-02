@@ -32,6 +32,8 @@
 #include "painter/Surface.h"
 #include "core/draw/graphics/BackendBase.h"
 
+class OpList;
+
 class Canvas {
 public:
     explicit Canvas(const Bitmap& bitmap);
