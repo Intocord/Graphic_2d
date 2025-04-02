@@ -1276,7 +1276,8 @@ void RSUniRenderVisitor::CollectTopOcclusionSurfacesInfo(RSSurfaceRenderNode& no
     }
 }
 
-__attribute__((always_inline)) void RSUniRenderVisitor::PrepareForUIFirstNode(RSSurfaceRenderNode& node)
+__attribute__((always_inline))
+void RSUniRenderVisitor::PrepareForUIFirstNode(RSSurfaceRenderNode& node)
 {
     RSUifirstManager::Instance().MarkSubHighPriorityType(node);
     auto isSurface = CheckIfSurfaceForUIFirstDFX(node.GetName());

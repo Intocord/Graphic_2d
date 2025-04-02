@@ -104,7 +104,8 @@ void RSRenderNodeDrawable::OnCapture(Drawing::Canvas& canvas)
     RSRenderNodeDrawable::OnDraw(canvas);
 }
 
-__attribute__((always_inline)) void RSRenderNodeDrawable::GenerateCacheIfNeed(Drawing::Canvas& canvas, RSRenderParams& params)
+__attribute__((always_inline))
+void RSRenderNodeDrawable::GenerateCacheIfNeed(Drawing::Canvas& canvas, RSRenderParams& params)
 {
     RECORD_GPURESOURCE_CORETRACE_CALLER(Drawing::CoreFunction::
         RS_RSRENDERNODEDRAWABLE_GENERATECACHEIFNEED);
@@ -252,7 +253,8 @@ void RSRenderNodeDrawable::TraverseSubTreeAndDrawFilterWithClip(Drawing::Canvas&
     curDrawingCacheRoot_ = root;
 }
 
-__attribute__((always_inline)) void RSRenderNodeDrawable::CheckCacheTypeAndDraw(
+__attribute__((always_inline))
+void RSRenderNodeDrawable::CheckCacheTypeAndDraw(
     Drawing::Canvas& canvas, const RSRenderParams& params, bool isInCapture)
 {
     RECORD_GPURESOURCE_CORETRACE_CALLER(Drawing::CoreFunction::
