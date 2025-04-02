@@ -48,7 +48,7 @@ private:
     void GenerateAIBarFilter();
     void GenerateMagnifierFilter();
     void GenerateWaterRippleFilter();
-    void onApply(RSModifierContext& context) override;
+    void OnApply(RSModifierContext& context) override;
 };
 
 } // namespace OHOS::Rosen::ModifierNG

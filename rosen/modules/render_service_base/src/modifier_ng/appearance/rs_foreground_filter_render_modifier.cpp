@@ -153,7 +153,7 @@ std::shared_ptr<RSBeginForegroundFilterDrawable> RSForegroundFilterRenderModifie
     return beginForegroundFilterDrawable_;
 }
 
-void RSForegroundFilterRenderModifier::onApply(RSModifierContext& context)
+void RSForegroundFilterRenderModifier::OnApply(RSModifierContext& context)
 {
     if (auto filter = GenerateMotionBlurFilterIfValid()) {
         // if (IS_UNI_RENDER) {
@@ -195,7 +195,7 @@ void RSForegroundFilterRenderModifier::onApply(RSModifierContext& context)
     }
 }
 
-void RSForegroundFilterRenderModifier::onSync()
+void RSForegroundFilterRenderModifier::OnSync()
 {
     if (needSync_) {
         filter_ = std::move(stagingFilter_);
@@ -214,7 +214,7 @@ void RSBeginForegroundFilterDrawable::Draw(RSPaintFilterCanvas& canvas, Drawing:
     RSPropertyDrawableUtils::BeginForegroundFilter(canvas, boundsRect_);
 }
 
-void RSBeginForegroundFilterDrawable::onSync()
+void RSBeginForegroundFilterDrawable::OnSync()
 {
     if (needSync_) {
         boundsRect_ = stagingBoundsRect_;

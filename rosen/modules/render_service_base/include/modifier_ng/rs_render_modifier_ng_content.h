@@ -34,7 +34,7 @@ public:
     void Purge() override;
 
 protected:
-    void onSync() override;
+    void OnSync() override;
 
     // std::weak_ptr<RSRenderNode> target_;
     

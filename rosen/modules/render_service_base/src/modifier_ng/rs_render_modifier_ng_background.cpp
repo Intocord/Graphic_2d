@@ -32,16 +32,16 @@
 
 namespace OHOS::Rosen::ModifierNG {
 
-// void RSTransitionStyleRenderModifier::onApply(RSModifierContext& context) {}
+// void RSTransitionStyleRenderModifier::OnApply(RSModifierContext& context) {}
 
-// void RSBackgroundStyleRenderModifier::onApply(RSModifierContext& context) {}
+// void RSBackgroundStyleRenderModifier::OnApply(RSModifierContext& context) {}
 
-// void RSShadowRenderModifier::onApply(RSModifierContext& context) {}
-// void RSBackgroundColorRenderModifier::onApply(RSModifierContext& context) {}
+// void RSShadowRenderModifier::OnApply(RSModifierContext& context) {}
+// void RSBackgroundColorRenderModifier::OnApply(RSModifierContext& context) {}
 
-// void RSBackgroundShaderRenderModifier::onApply(RSModifierContext& context) {}
+// void RSBackgroundShaderRenderModifier::OnApply(RSModifierContext& context) {}
 
-// void RSBackgroundImageRenderModifier::onApply(RSModifierContext& context) {}
+// void RSBackgroundImageRenderModifier::OnApply(RSModifierContext& context) {}
 
 bool RSBackgroundFilterRenderModifier::IsBackgroundMaterialFilterValid() const
 {
@@ -271,7 +271,7 @@ void RSBackgroundFilterRenderModifier::GenerateWaterRippleFilter()
     }
 }
 
-void RSBackgroundFilterRenderModifier::onApply(RSModifierContext& context)
+void RSBackgroundFilterRenderModifier::OnApply(RSModifierContext& context)
 {
     if (HasProperty(RSPropertyType::AIINVERT) || Getter<bool>(RSPropertyType::SYSTEMBAREFFECT, false)) {
         GenerateAIBarFilter();

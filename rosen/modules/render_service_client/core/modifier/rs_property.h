@@ -64,7 +64,7 @@ enum class ThresholdType {
     COARSE,  // 1.0f / 256.0f
     MEDIUM,  // 1.0f / 1000.0f
     FINE,    // 1.0f / 3072.0f
-    COLOR,   // 0.0f
+    RS_COLOR,   // 0.0f
     DEFAULT, // 1.0f / 256.0f
     ZERO,    // 0.0f for noanimatable property
 };

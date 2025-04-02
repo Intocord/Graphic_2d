@@ -132,7 +132,7 @@ HWTEST_F(RSRenderAnimationDebugTraceTest, ParseRenderPropertyVaule001, TestSize.
     auto red = RgbPalette::Red();
     auto colorProperty = std::make_shared<RSRenderAnimatableProperty<Color>>(red);
     EXPECT_EQ(RSAnimationTraceUtils::GetInstance().ParseRenderPropertyVaule(colorProperty,
-        RSPropertyType::COLOR), "Color:4278190335");
+        RSPropertyType::RS_COLOR), "Color:4278190335");
     auto matrixProperty = std::make_shared<RSRenderAnimatableProperty<Matrix3f>>();
     EXPECT_EQ(RSAnimationTraceUtils::GetInstance().ParseRenderPropertyVaule(matrixProperty,
         RSPropertyType::MATRIX3F), "Matrix3f");

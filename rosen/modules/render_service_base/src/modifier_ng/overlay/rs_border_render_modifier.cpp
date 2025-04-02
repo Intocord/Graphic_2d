@@ -33,7 +33,7 @@ void RSBorderRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& re
 /*
 * Protected Methods
 */
-void RSBorderRenderModifier::onApply(RSModifierContext& context)
+void RSBorderRenderModifier::OnApply(RSModifierContext& context)
 {
     if (!stagingBorder_) {
         stagingBorder_ = std::make_shared<RSBorder>();
@@ -54,7 +54,7 @@ void RSBorderRenderModifier::onApply(RSModifierContext& context)
     DrawBorder(context, *updater.GetRecordingCanvas(), stagingBorder_, false);
 }
 
-void RSBorderRenderModifier::onSync()
+void RSBorderRenderModifier::OnSync()
 {
     if (!needSync_) {
         return;

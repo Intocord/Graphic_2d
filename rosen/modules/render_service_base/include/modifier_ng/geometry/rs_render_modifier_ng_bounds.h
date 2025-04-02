@@ -13,39 +13,33 @@
  * limitations under the License.
  */
 
-#ifndef RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_FRAME_H
-#define RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_FRAME_H
+#ifndef RENDER_SERVICE_BASE_MODIFIER_NG_GEOMETRY_RS_RENDER_MODIFIER_NG_BOUNDS_H
+#define RENDER_SERVICE_BASE_MODIFIER_NG_GEOMETRY_RS_RENDER_MODIFIER_NG_BOUNDS_H
 #include "modifier_ng/rs_render_modifier_ng.h"
 
 namespace OHOS::Rosen::ModifierNG {
-class RSB_EXPORT RSFrameRenderModifier : public RSDisplayListRenderModifier {
+class RSB_EXPORT RSBoundsRenderModifier : public RSDisplayListRenderModifier {
 public:
-    RSFrameRenderModifier() = default;
-    ~RSFrameRenderModifier() override = default;
+    RSBoundsRenderModifier() = default;
+    ~RSBoundsRenderModifier() override = default;
 
-    static inline constexpr auto Type = ModifierNG::RSModifierType::FRAME_OFFSET;
+    static inline constexpr auto Type = ModifierNG::RSModifierType::BOUNDS;
     ModifierNG::RSModifierType GetType() const override
     {
         return Type;
     };
 
+protected:
+    // void OnSync() override;
+
 private:
-    void onApply(RSModifierContext& context) override;
-    bool isFrameValid();
-
-    void CalculateFrameOffset(RSModifierContext& context);
-
-    Vector4f frame = { 0.0f, 0.0f, 0.0f, 0.0f };
-    Gravity frameGravity = Gravity {};
-
-    // Vector4f renderFrame;
-
-    float frameOffsetX_ = 0.0f;
-    float frameOffsetY_ = 0.0f;
-
-    bool isDrawn_ = false;
+    void OnApply(RSModifierContext& context) override;
+    Vector4f cornerRadius;
+    Vector4f bounds;
+    // Vector4f renderCornerRadius;
+    // Vector4f renderBounds;
 };
 
 } // namespace OHOS::Rosen::ModifierNG
 
-#endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_FRAME_H
+#endif // RENDER_SERVICE_BASE_MODIFIER_NG_GEOMETRY_RS_RENDER_MODIFIER_NG_BOUNDS_H

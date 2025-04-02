@@ -17,7 +17,7 @@
 #include "pipeline/rs_canvas_drawing_render_node.h"
 
 namespace OHOS::Rosen::ModifierNG {
-void RSChildrenDrawable::onSync()
+void RSChildrenDrawable::OnSync()
 {
     std::swap(stagingChildrenDrawableVec_, childrenDrawableVec_);
     stagingChildrenDrawableVec_.clear();
@@ -42,7 +42,7 @@ void RSChildrenDrawable::Purge()
 {
     stagingChildrenDrawableVec_.clear();
     needSync_ = true;
-    onSync();
+    OnSync();
 }
 
 } // namespace OHOS::Rosen::ModifierNG

@@ -48,8 +48,8 @@ private:
     };
 
     bool IsShadowValid();
-    void onApply(RSModifierContext& context) override;
-    void onSync() override;
+    void OnApply(RSModifierContext& context) override;
+    void OnSync() override;
 
     bool statingIsFilled_ { false };
     float statingOffsetX_ { 0.0f };

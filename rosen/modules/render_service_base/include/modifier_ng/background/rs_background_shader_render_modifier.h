@@ -32,7 +32,7 @@ public:
     }
 
 private:
-    void onApply(RSModifierContext& context) override;
+    void OnApply(RSModifierContext& context) override;
 };
 } // namespace OHOS::Rosen::ModifierNG
 #endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_BACKGROUND_SHADER_RENDER_MODIFIER_H

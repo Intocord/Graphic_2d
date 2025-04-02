@@ -39,8 +39,8 @@ public:
     void Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) override;
 
 private:
-    void onApply(RSModifierContext& context) override;
-    void onSync() override;
+    void OnApply(RSModifierContext& context) override;
+    void OnSync() override;
 
     void UpdateMatrix2D(RSModifierContext& context);
     void UpdateMatrix3D(RSModifierContext& context);
@@ -55,4 +55,4 @@ private:
 };
 
 } // namespace OHOS::Rosen::ModifierNG
-#endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_BACKGROUND_H
+#endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_TRANSITION_H

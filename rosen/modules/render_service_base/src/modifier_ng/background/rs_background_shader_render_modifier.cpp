@@ -22,7 +22,7 @@
 
 namespace OHOS::Rosen::ModifierNG {
 
-void RSBackgroundShaderRenderModifier::onApply(RSModifierContext& context)
+void RSBackgroundShaderRenderModifier::OnApply(RSModifierContext& context)
 {
     const auto& bgShader = Getter<std::shared_ptr<RSShader>>(RSPropertyType::BACKGROUND_SHADER, nullptr);
     if (!bgShader) {

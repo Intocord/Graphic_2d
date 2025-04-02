@@ -161,7 +161,7 @@ RSBehindWindowFilterMaskColorModifier::RSBehindWindowFilterMaskColorModifier(
     const std::shared_ptr<RSPropertyBase>& property) : RSBackgroundModifier(property,
     RSModifierType::BEHIND_WINDOW_FILTER_MASK_COLOR)
 {
-    property_->SetThresholdType(ThresholdType::COLOR);
+    property_->SetThresholdType(ThresholdType::RS_COLOR);
 }
 
 RSModifierType RSBehindWindowFilterMaskColorModifier::GetModifierType() const

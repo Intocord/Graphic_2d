@@ -24,7 +24,7 @@
 
 namespace OHOS::Rosen::ModifierNG {
 
-std::array<RSModifier::Constructor, static_cast<uint8_t>(ModifierNG::RSModifierType::MAX)>
+std::array<RSModifier::Constructor, ModifierNG::MODIFIER_TYPE_COUNT>
     RSModifier::ConstructorLUT_ = {
         nullptr, // SAVE_ALL = 0,
 
@@ -142,25 +142,30 @@ void RSModifier::DetachProperty(ModifierNG::RSPropertyType type)
     transactionProxy->AddCommand(command, node->IsUniRenderEnabled());
 }
 
-void RSModifier::onAttach(RSNode& node)
+void RSModifier::OnAttach(RSNode& node)
 {
     node_ = node.weak_from_this();
-    for (auto& [_, property]: properties_) {
+    for (auto& [_, property] : properties_) {
         property->target_ = node_;
     }
 }
 
-void RSModifier::onDetach()
+void RSModifier::OnDetach()
 {
     node_.reset();
-    for (auto& [_, property]: properties_) {
+    for (auto& [_, property] : properties_) {
         property->target_.reset();
     }
 }
 
 std::shared_ptr<RSRenderModifier> RSModifier::CreateRenderModifier()
 {
-    const auto& constructor = RSRenderModifier::ConstructorLUT_[static_cast<uint8_t>(GetType())];
+    uint8_t typeIndex = static_cast<uint8_t>(GetType());
+    if (typeIndex >= RSRenderModifier::constructorLUT_.size()) {
+        ROSEN_LOGE("ModifierRefactoring: Cannot find the modifier type in the look-up table."); // TODO: tbd
+        return nullptr;
+    }
+    const auto& constructor = RSRenderModifier::constructorLUT_[typeIndex];
     if (constructor == nullptr) {
         return nullptr;
     }

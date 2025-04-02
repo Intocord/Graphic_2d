@@ -29,7 +29,7 @@ constexpr float INCH_TO_PIXEL = 72;
 constexpr float EPSILON = 1e-6f;
 constexpr float DEGREE_TO_RADIAN = M_PI / 180;
 
-void RSTransformRenderModifier::onApply(RSModifierContext& context)
+void RSTransformRenderModifier::OnApply(RSModifierContext& context)
 {
     stagingMatrix_.Reset();
     if ((HasProperty(RSPropertyType::TRANSLATE_Z) && !ROSEN_EQ(Getter<float>(RSPropertyType::TRANSLATE_Z), 0.0f)) ||
@@ -42,7 +42,7 @@ void RSTransformRenderModifier::onApply(RSModifierContext& context)
     }
 }
 
-void RSTransformRenderModifier::onSync()
+void RSTransformRenderModifier::OnSync()
 {
     std::swap(stagingMatrix_, renderMatrix_);
 }

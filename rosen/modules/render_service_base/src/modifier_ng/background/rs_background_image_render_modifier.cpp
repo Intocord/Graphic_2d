@@ -47,7 +47,7 @@ RSBackgroundImageRenderModifier::~RSBackgroundImageRenderModifier()
 #endif
 }
 
-void RSBackgroundImageRenderModifier::onApply(RSModifierContext& context)
+void RSBackgroundImageRenderModifier::OnApply(RSModifierContext& context)
 {
     stagingBgImage_ = Getter<std::shared_ptr<RSImage>>(RSPropertyType::BG_IMAGE, nullptr);
     if (!stagingBgImage_) {
@@ -62,7 +62,7 @@ void RSBackgroundImageRenderModifier::onApply(RSModifierContext& context)
         innerRect.x_, innerRect.y_, innerRect.x_ + innerRect.z_, innerRect.y_ + innerRect.w_));
 }
 
-void RSBackgroundImageRenderModifier::onSync()
+void RSBackgroundImageRenderModifier::OnSync()
 {
     renderBgImage_ = std::move(stagingBgImage_);
     renderBoundsRect_ = stagingBoundsRect_;

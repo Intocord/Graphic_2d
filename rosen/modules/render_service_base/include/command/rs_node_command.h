@@ -18,7 +18,7 @@
 
 #include "command/rs_command_templates.h"
 #include "common/rs_macros.h"
-#include "modifier_ng/rs_render_modifier_ng_type.h"
+#include "modifier_ng/rs_modifier_ng_type.h"
 #include "pipeline/rs_render_node.h"
 
 namespace OHOS {
@@ -165,7 +165,8 @@ public:
         const std::string& result);
     static RSB_EXPORT void SetCommitDumpNodeTreeProcessor(CommitDumpNodeTreeProcessor processor);
 
-    static void AddModifierNG(RSContext& context, NodeId nodeId, const std::shared_ptr<ModifierNG::RSRenderModifier>& modifier);
+    static void AddModifierNG(
+        RSContext& context, NodeId nodeId, const std::shared_ptr<ModifierNG::RSRenderModifier>& modifier);
     static void RemoveModifierNG(RSContext& context, NodeId nodeId, ModifierNG::RSModifierType type, ModifierId id);
     static void ModifierNGAttachProperty(RSContext& context, NodeId nodeId, ModifierId modifierId,
         ModifierNG::RSModifierType modifierType, ModifierNG::RSPropertyType propertyType,

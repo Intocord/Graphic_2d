@@ -36,9 +36,9 @@ public:
     void Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) override;
 
 private:
-    void onApply(RSModifierContext& context) override;
+    void OnApply(RSModifierContext& context) override;
 
-    void onSync() override;
+    void OnSync() override;
 
     std::shared_ptr<RSBorder> stagingBorder_{nullptr};
     std::shared_ptr<RSBorder> renderBorder_{nullptr};

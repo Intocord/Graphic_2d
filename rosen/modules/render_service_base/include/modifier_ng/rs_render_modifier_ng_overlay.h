@@ -41,8 +41,8 @@ public:
     void Purge() override;
 
 protected:
-    void onApply(RSModifierContext& context) override;
-    void onSync() override;
+    void OnApply(RSModifierContext& context) override;
+    void OnSync() override;
 
     bool needSync_ = true;
 

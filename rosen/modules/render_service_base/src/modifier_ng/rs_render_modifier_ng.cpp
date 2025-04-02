@@ -36,7 +36,7 @@ void RSDrawable::Sync()
     if (!needSync_) {
         return;
     }
-    onSync();
+    OnSync();
     needSync_ = false;
 }
 
@@ -46,7 +46,7 @@ void RSDrawable::Purge()
 }
 
 // ==========================================================================
-std::array<RSRenderModifier::Constructor, static_cast<uint8_t>(ModifierNG::RSModifierType::MAX)>
+std::array<RSRenderModifier::Constructor, ModifierNG::MODIFIER_TYPE_COUNT>
     RSRenderModifier::ConstructorLUT_ = {
         nullptr, // SAVE_ALL = 0,
 
@@ -136,7 +136,7 @@ void RSRenderModifier::Apply(RSModifierContext& context)
     if (!needApply_) {
         return;
     }
-    onApply(context);
+    OnApply(context);
     needApply_ = false;
     needSync_ = true;
 }
@@ -170,7 +170,7 @@ void RSRenderModifier::OnDetach()
 }
 
 // ===========================================================================
-void RSDisplayListRenderModifier::onSync()
+void RSDisplayListRenderModifier::OnSync()
 {
     std::swap(stagingDrawCmd_, renderDrawCmd_);
     stagingDrawCmd_.reset();
@@ -204,7 +204,7 @@ RSRenderModifier* RSRenderModifier::Unmarshalling(Parcel& parcel)
     if (!RSMarshallingHelper::Unmarshalling(parcel, type)) {
         return nullptr;
     }
-    auto constructor = ConstructorLUT_[static_cast<uint8_t>(type)];
+    auto constructor = constructorLUT_[static_cast<uint8_t>(type)];
     if (constructor == nullptr) {
         return nullptr;
     }
@@ -224,7 +224,7 @@ RSRenderModifier* RSRenderModifier::Unmarshalling(Parcel& parcel)
 
 // ===========================================================================
 template<RSModifierType T>
-void RSCustomRenderModifier<T>::onApply(RSModifierContext& context)
+void RSCustomRenderModifier<T>::OnApply(RSModifierContext& context)
 {
     auto node = target_.lock();
     if (node->GetType() == RSRenderNodeType::CANVAS_DRAWING_NODE) {
@@ -232,13 +232,13 @@ void RSCustomRenderModifier<T>::onApply(RSModifierContext& context)
     }
     stagingIsCanvasNode_ = node->template IsInstanceOf<RSCanvasRenderNode>();
     stagingGravity_ = context.frameGravity_;
-    ModifierNG::RSPropertyType propType = styleTypeConvertor::getPropertyType(Type);
+    ModifierNG::RSPropertyType propType = StyleTypeConvertor::getPropertyType(Type);
     stagingDrawCmd_ = Getter<Drawing::DrawCmdListPtr>(propType, nullptr);
     needSync_ = true;
 }
 
 template<RSModifierType T>
-void RSCustomRenderModifier<T>::onSync()
+void RSCustomRenderModifier<T>::OnSync()
 {
     gravity_ = stagingGravity_;
     isCanvasNode_ = stagingIsCanvasNode_;
@@ -285,7 +285,7 @@ template class RSCustomRenderModifier<RSModifierType::FOREGROUND_STYLE>;
 template class RSCustomRenderModifier<RSModifierType::OVERLAY_STYLE>;
 
 // template<RSModifierType type>
-// void RSCustomRenderModifier<type>::onApply(RSModifierContext& context)
+// void RSCustomRenderModifier<type>::OnApply(RSModifierContext& context)
 // {
 //     // TODO: map RSModifierType to RSPropertyType
 //     // auto drawCmdType = RSPropertyType::CONTENT_STYLE;
@@ -399,7 +399,7 @@ void RSFilterRenderModifier::Purge()
     needSync_ = true;
 }
 
-void RSFilterRenderModifier::onSync()
+void RSFilterRenderModifier::OnSync()
 {
     if (needSync_) {
         filter_ = std::move(stagingFilter_);

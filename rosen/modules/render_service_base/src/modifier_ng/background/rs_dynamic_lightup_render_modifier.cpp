@@ -24,7 +24,7 @@
 namespace OHOS::Rosen::ModifierNG {
 constexpr int RS_TRACE_LEVEL_TWO = 2;
 
-void RSDynamicLightupRenderModifier::onApply(RSModifierContext& context)
+void RSDynamicLightupRenderModifier::OnApply(RSModifierContext& context)
 {
     if (!IsDynamicLightUpValid()) {
         return;
@@ -34,7 +34,7 @@ void RSDynamicLightupRenderModifier::onApply(RSModifierContext& context)
     stagingDynamicLightUpDeg_ = Getter<float>(RSPropertyType::DYNAMIC_LIGHT_UP_DEGREE, 0.f);
 }
 
-void RSDynamicLightupRenderModifier::onSync()
+void RSDynamicLightupRenderModifier::OnSync()
 {
     renderDynamicLightUpRate_ = stagingDynamicLightUpRate_;
     renderDynamicLightUpDeg_ = stagingDynamicLightUpDeg_;
