@@ -23,6 +23,8 @@
 #include "transaction/rs_render_service_client.h"
 #include "scene_board_judgement.h"
 #include "pipeline/rs_uni_render_judgement.h"
+#include "parameter.h"
+#include "parameters.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -36,6 +38,22 @@ constexpr int DEFAULT_DIRTY_ALIGN_ENABLED_VALUE = 0;
 constexpr int DEFAULT_CORRECTION_MODE_VALUE = 999;
 constexpr int DEFAULT_SCALE_MODE = 2;
 constexpr const char* DEFAULT_CLIP_RECT_THRESHOLD = "0.9";
+#ifdef RS_ENABLE_VK
+constexpr int DEFAULT_TEXTBLOB_LINE_COUNT = 9;
+struct GetComponentSwitch {
+    ComponentEnableSwitch type;
+    bool (*ComponentHybridSwitch)();
+};
+
+struct GetComponentSwitch ComponentSwitchTable[] = {
+    {ComponentEnableSwitch::TEXTBLOB, RSSystemProperties::GetHybridRenderTextBlobEnabled},
+    {ComponentEnableSwitch::SVG, RSSystemProperties::GetHybridRenderSvgEnabled},
+    {ComponentEnableSwitch::HWSYMBOL, RSSystemProperties::GetHybridRenderHwsymbolEnabled},
+    {ComponentEnableSwitch::CANVASDRAWINGNODE, RSSystemProperties::GetHybridRenderCanvasDrawingNodeEnabled},
+};
+
+#endif
+
 }
 
 #if (defined (ACE_ENABLE_GL) && defined (ACE_ENABLE_VK)) || (defined (RS_ENABLE_GL) && defined (RS_ENABLE_VK))
@@ -1335,5 +1353,97 @@ bool RSSystemProperties::GetNodeGroupGroupedByUIEnabled()
         system::GetBoolParameter("const.graphic.enable_grouped_by_ui", false);
     return groupedByUIEnabled;
 }
+
+#ifdef RS_ENABLE_VK
+bool RSSystemProperties::GetHybridRenderEnabled()
+{
+    return GetHybridRenderSystemEnabled() || GetHybridRenderCcmEnabled();
+}
+
+int32_t RSSystemProperties::GetHybridRenderCcmEnabled()
+{
+    static int32_t hybridRenderCcmEnabled = std::atoi((system::GetParameter("const.graphics.hybridrenderenable", "0")).c_str());
+    return hybridRenderCcmEnabled;
+}
+
+bool RSSystemProperties::GetHybridRenderSystemEnabled()
+{
+    static bool hybridRenderSystemEnabled = Drawing::SystemProperties::GetSystemGraphicGpuType() == GpuApiType::VULKAN &&
+        system::GetBoolParameter("persist.sys.graphic.hybrid_render", false);
+    return hybridRenderSystemEnabled;
+}
+
+bool RSSystemProperties::GetHybridRenderDfxEnabled()
+{
+    static bool hybridRenderDfxEnabled = GetHybridRenderSystemEnabled() &&
+        system::GetBoolParameter("persist.sys.graphic.hybrid_render_dfx_enabled", false);
+    return hybridRenderDfxEnabled;
+}
+
+uint32_t RSSystemProperties::GetHybridRenderTextBlobLenCount()
+{
+    static uint32_t textBlobLenCount = GetHybridRenderSystemEnabled() &&
+        system::GetIntParameter("persist.sys.graphic.hybrid_render_text_blob_len_count", DEFAULT_TEXTBLOB_LINE_COUNT);
+    return textBlobLenCount;
+}
+
+bool RSSystemProperties::GetHybridRenderParallelConvertEnabled()
+{
+    static bool paraConvertEnabled = GetHybridRenderSystemEnabled() &&
+        system::GetBoolParameter("persist.sys.graphic.hybrid_render_parallelconvert_enabled", false);
+    return paraConvertEnabled;
+}
+
+bool RSSystemProperties::GetHybridRenderCanvasDrawingNodeEnabled()
+{
+    static bool canvasDrawingNodeEnabled = GetHybridRenderSystemEnabled() &&
+        system::GetBoolParameter("persist.sys.graphic.hybrid_render_canvas_drawing_node_enabled", false);
+    return canvasDrawingNodeEnabled;
+}
+
+bool RSSystemProperties::GetHybridRenderMemeoryReleaseEnabled()
+{
+    static bool memoryReleaseEnabled = GetHybridRenderSystemEnabled() &&
+        system::GetBoolParameter("persist.sys.graphic.hybrid_render_memory_release_enabled", false);
+    return memoryReleaseEnabled;
+}
+
+bool RSSystemProperties::GetHybridRenderTextBlobEnabled()
+{
+    static bool textblobEnabled = GetHybridRenderSystemEnabled() &&
+        system::GetBoolParameter("persist.sys.graphic.hybrid_render_textblob_enabled", false);
+    return textblobEnabled;
+}
+
+bool RSSystemProperties::GetHybridRenderSvgEnabled()
+{
+    static bool svgEnabled = GetHybridRenderSystemEnabled() &&
+        system::GetBoolParameter("persist.sys.graphic.hybrid_render_svg_enabled", false);
+    return svgEnabled;
+}
+
+bool RSSystemProperties::GetHybridRenderHwsymbolEnabled()
+{
+    static bool hwsymbolEnabled = GetHybridRenderSystemEnabled() &&
+        system::GetBoolParameter("persist.sys.graphic.hybrid_render_hwsymbol_enabled", false);
+    return hwsymbolEnabled;
+}
+
+int32_t RSSystemProperties::GetHybridRenderSwitch(ComponentEnableSwitch bitSeq)
+{
+    static int32_t hybridRenderFeatureSwitch = std::stol((system::GetParameter("const.graphics.hybridrenderfeatureswitch", "0x00")).c_str(), nullptr, 16);
+    static std::vector<int> hybridRenderSystemProperty(std::size(ComponentSwitchTable));
+
+    if (!GetHybridRenderEnabled()) {
+        return 0;
+    }
+
+    hybridRenderSystemProperty[static_cast<int>(bitSeq)] = ComponentSwitchTable[static_cast<int>(bitSeq)].ComponentHybridSwitch();
+
+    return (GetHybridRenderCcmEnabled() && (!hybridRenderFeatureSwitch ? 1 : (1 << static_cast<int>(bitSeq)) & hybridRenderFeatureSwitch)) ||
+        hybridRenderSystemProperty[static_cast<int>(bitSeq)];
+}
+#endif
+
 } // namespace Rosen
 } // namespace OHOS
