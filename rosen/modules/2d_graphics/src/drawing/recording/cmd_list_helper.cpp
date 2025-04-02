@@ -656,12 +656,12 @@ std::shared_ptr<ShaderEffect> CmdListHelper::GetShaderEffectFromCmdList(const Cm
         if (!object) {
             return nullptr;
         }
-        void* baseObject = object->GenerateBaseObject();
+        std::shared_ptr<void> baseObject = object->GenerateBaseObject();
         if (!baseObject) {
             return nullptr;
         }
-        std::shared_ptr<ShaderEffect> shaderEffect;
-        shaderEffect.reset(reinterpret_cast<ShaderEffect*>(baseObject));
+        std::shared_ptr<ShaderEffect> shaderEffect =
+            std::static_pointer_cast<ShaderEffect>(baseObject);
         return shaderEffect;
     }
 
@@ -840,6 +840,14 @@ FlattenableHandle CmdListHelper::AddImageFilterToCmdList(CmdList& cmdList, const
         return { 0 };
     }
     ImageFilter::FilterType type = imageFilter->GetType();
+    if (type == ImageFilter::FilterType::EXTEND_FILTER) {
+        std::shared_ptr<ExtendObject> object = imageFilter->GetExtendObject();
+        if (!object) {
+            return  { 0 };
+        }
+        uint32_t offset = AddExtendObjectToCmdList(cmdList, object);
+        return {offset, 1, static_cast<uint32_t>(type)};
+    }
     auto data = imageFilter->Serialize();
     if (data == nullptr || data->GetSize() == 0) {
         return { 0 };
@@ -859,6 +867,19 @@ std::shared_ptr<ImageFilter> CmdListHelper::GetImageFilterFromCmdList(const CmdL
 {
     if (imageFilterHandle.size == 0) {
         return nullptr;
+    }
+    ImageFilter::FilterType type = static_cast<ImageFilter::FilterType>(imageFilterHandle.type);
+    if (type == ImageFilter::FilterType::EXTEND_FILTER) {
+        std::shared_ptr<ExtendObject> object = GetExtendObjectFromCmdList(cmdList, imageFilterHandle.offset);
+        if (object == nullptr) {
+            return nullptr;
+        }
+        std::shared_ptr<void> baseObject = object->GenerateBaseObject();
+        if (!baseObject) {
+            return nullptr;
+        }
+        std::shared_ptr<ImageFilter> imageFilter = std::static_pointer_cast<ImageFilter>(baseObject);
+        return imageFilter;
     }
 
     const void* ptr = cmdList.GetImageData(imageFilterHandle.offset, imageFilterHandle.size);

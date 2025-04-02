@@ -338,6 +338,18 @@ void Paint::Dump(std::string& out) const
     out += ']';
 }
 
+void Paint::ConvertExtendObjectToBase()
+{
+    std::shared_ptr<ImageFilter> imageFilter = filter_.GetImageFilter();
+    if (imageFilter && imageFilter->GetType() == ImageFilter::FilterType::EXTEND_FILTER) {
+        std::shared_ptr<void> imageFilterPtr = imageFilter->GetExtendObject()->GenerateBaseObject();
+        filter_.SetImageFilter(std::static_pointer_cast<ImageFilter>(imageFilterPtr));
+    }
+    if (shaderEffect_ && shaderEffect_->GetType() == ShaderEffect::ShaderEffectType::EXTEND_SHADER) {
+        std::shared_ptr<void> shaderEffectPtr = shaderEffect_->GetExtendObject()->GenerateBaseObject();
+        shaderEffect_ = std::static_pointer_cast<ShaderEffect>(shaderEffectPtr);
+    }
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

@@ -148,11 +148,13 @@ void Brush::SetAntiAlias(bool aa)
 
 bool Brush::CanComputeFastBounds()
 {
+    ConvertExtendObjectToBase();
     return StaticFactory::CanComputeFastBounds(*this);
 }
 
 const Rect& Brush::ComputeFastBounds(const Rect& orig, Rect* storage)
 {
+    ConvertExtendObjectToBase();
     return StaticFactory::ComputeFastBounds(*this, orig, storage);
 }
 
@@ -195,6 +197,19 @@ void Brush::Dump(std::string& out) const
     out += " blenderEnabled:" + std::string(blenderEnabled_ ? "true" : "false");
     out += " hasFilter:" + std::string(hasFilter_ ? "true" : "false");
     out += ']';
+}
+
+void Brush::ConvertExtendObjectToBase()
+{
+    std::shared_ptr<ImageFilter> imageFilter = filter_.GetImageFilter();
+    if (imageFilter && imageFilter->GetType() == ImageFilter::FilterType::EXTEND_FILTER) {
+        std::shared_ptr<void> imageFilterPtr = imageFilter->GetExtendObject()->GenerateBaseObject();
+        filter_.SetImageFilter(std::static_pointer_cast<ImageFilter>(imageFilterPtr));
+    }
+    if (shaderEffect_ && shaderEffect_->GetType() == ShaderEffect::ShaderEffectType::EXTEND_SHADER) {
+        std::shared_ptr<void> shaderEffectPtr = shaderEffect_->GetExtendObject()->GenerateBaseObject();
+        shaderEffect_ = std::static_pointer_cast<ShaderEffect>(shaderEffectPtr);
+    }
 }
 } // namespace Drawing
 } // namespace Rosen

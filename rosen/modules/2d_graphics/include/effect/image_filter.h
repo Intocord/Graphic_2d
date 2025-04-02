@@ -42,7 +42,9 @@ public:
         COMPOSE,
         GRADIENT_BLUR,
         BLEND,
-        SHADER
+        SHADER,
+        BITMAP,
+        EXTEND_FILTER
     };
     /**
      * @brief Create a filter that blurs its input by the separate X and Y sinma value.
@@ -132,6 +134,8 @@ public:
     static std::shared_ptr<ImageFilter> CreateShaderImageFilter(std::shared_ptr<ShaderEffect> shader,
         const Rect& cropRect = noCropRect);
 
+    static std::shared_ptr<ImageFilter> CreateExtendImageFilter(std::shared_ptr<ExtendObject> object);
+
     virtual ~ImageFilter() = default;
     FilterType GetType() const;
     virtual DrawingType GetDrawingType() const
@@ -167,12 +171,17 @@ public:
         std::shared_ptr<ImageFilter> foreground = nullptr,
         const Rect& cropRect = noCropRect) noexcept;
     ImageFilter(FilterType t, std::shared_ptr<ShaderEffect> shader, const Rect& cropRect = noCropRect) noexcept;
+    ImageFilter(FilterType t, const std::shared_ptr<Image>& image, const RectF& srcRect,
+        const RectF& dstRect) noexcept;
+    ImageFilter(FilterType t, std::shared_ptr<ExtendObject> object) noexcept;
+    std::shared_ptr<ExtendObject> GetExtendObject() const { return object_; }
 protected:
     ImageFilter() noexcept;
 
 private:
     FilterType type_;
     std::shared_ptr<ImageFilterImpl> impl_;
+    std::shared_ptr<ExtendObject> object_;
 };
 } // namespace Drawing
 } // namespace Rosen
