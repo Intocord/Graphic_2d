@@ -323,7 +323,7 @@ void MemoryManager::CountMemory(
     std::for_each(pids.begin(), pids.end(), countMem);
 }
 
-static std::tuple<uint64_t, std::string, RectI> FindGeoById(uint64_t nodeId)
+static std::tuple<uint64_t, std::string, RectI, bool> FindGeoById(uint64_t nodeId)
 {
     constexpr int maxTreeDepth = 256;
     const auto& nodeMap = RSMainThread::Instance()->GetContext().GetNodeMap();
@@ -331,8 +331,10 @@ static std::tuple<uint64_t, std::string, RectI> FindGeoById(uint64_t nodeId)
     uint64_t windowId = nodeId;
     std::string windowName = "NONE";
     RectI nodeFrameRect;
+    bool isNodeNull = false;
     if (!node) {
-        return { windowId, windowName, nodeFrameRect };
+        isNodeNull = true;
+        return { windowId, windowName, nodeFrameRect, isNodeNull };
     }
     nodeFrameRect =
         (node->GetRenderProperties().GetBoundsGeometry())->GetAbsRect();
@@ -346,6 +348,7 @@ static std::tuple<uint64_t, std::string, RectI> FindGeoById(uint64_t nodeId)
             windowName = surfaceNode->GetName();
             windowId = surfaceNode->GetId();
             windowsNameFlag = true;
+            isNodeNull = false;
             break;
         }
         parent = parent->GetParent().lock();
@@ -354,7 +357,7 @@ static std::tuple<uint64_t, std::string, RectI> FindGeoById(uint64_t nodeId)
     if (!windowsNameFlag) {
         windowName = "EXISTS-BUT-NO-SURFACE";
     }
-    return { windowId, windowName, nodeFrameRect };
+    return { windowId, windowName, nodeFrameRect, isNodeNull };
 }
 
 void MemoryManager::DumpRenderServiceMemory(DfxString& log)
