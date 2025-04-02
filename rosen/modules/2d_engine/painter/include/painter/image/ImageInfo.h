@@ -18,6 +18,7 @@
 
 #include <cstdint>
 #include "ColorType.h"
+#include "painter/ColorSpace.h"
 
 class ColorInfo {
 public:
@@ -36,19 +37,39 @@ public:
         return mColorType == oth.mColorType && mAlphaType == oth.mAlphaType;
     }
 
+    /**
+     * @brief Get colorType of ColorInfo
+     * @return colorType of ColorInfo
+     * @version 1.0
+     */
     ColorType GetColorType() const
     {
         return mColorType;
     }
-
+    /**
+     * @brief Get alphaType of ColorInfo
+     * @return alphaType of ColorInfo
+     * @version 1.0
+     */
     AlphaType GetAlphaType() const
     {
         return mAlphaType;
     }
+    /**
+     * @brief Get colorSpace of ColorInfo
+     * @return const reference of colorSpace of ColorInfo
+     * @version 1.0
+     */
+    const std::shared_ptr<ColorSpace> &GetColorSpace() const
+    {
+        return mColorSpace;
+    }
+
 
 private:
     ColorType mColorType = ColorType::E_UNKNOWN;
     AlphaType mAlphaType = AlphaType::E_UNKNOWN;
+    std::shared_ptr<ColorSpace> mColorSpace = nullptr;
 };
 
 class ImageInfo {
@@ -75,24 +96,50 @@ public:
         return !(operator == (that));
     }
 
+    /**
+     * @brief Get imageInfo's width.
+     * @return imageInfo's width.
+     * @version 1.0
+     */
     uint32_t GetWidth() const
     {
         return mWidth;
     }
-
+    /**
+     * @brief Get imageInfo's height.
+     * @return imageInfo's height.
+     * @version 1.0
+     */
     uint32_t GetHeight() const
     {
         return mHeight;
     }
-
+    /**
+     * @brief Get imageInfo's colorType.
+     * @return imageInfo's colorType.
+     * @version 1.0
+     */
     ColorType GetColorType() const
     {
         return mColorInfo.GetColorType();
     }
-
+    /**
+     * @brief Get imageInfo's alphaType.
+     * @return imageInfo's alphaType.
+     * @version 1.0
+     */
     AlphaType GetAlphaType() const
     {
         return mColorInfo.GetAlphaType();
+    }
+    /**
+     * @brief Get imageInfo's colorSpace.
+     * @return const reference of imageInfo's colorSpace.
+     * @version 1.0
+     */
+    const std::shared_ptr<ColorSpace> &GetColorSpace() const
+    {
+        return mColorInfo.GetColorSpace();
     }
 
     size_t BytesPerPixel() const;
