@@ -2607,7 +2607,7 @@ HWTEST_F(RSSurfaceRenderNodeTest, GetSourceDisplayRenderNodeId, TestSize.Level1)
  */
 HWTEST_F(RSSurfaceRenderNodeTest, SetAncoFlags, TestSize.Level1)
 {
-    RSSurfaceRenderNodeConfig config
+    RSSurfaceRenderNodeConfig config;
     auto node = std::make_shared<RSSurfaceRenderNode>(config);
     node->SetAncoFlags(static_cast<uint32_t>(AncoFlags::ANCO_SFV_NODE));
     ASSERT_EQ(node->GetAncoFlags(), static_cast<uint32_t>(AncoFlags::ANCO_SFV_NODE));
