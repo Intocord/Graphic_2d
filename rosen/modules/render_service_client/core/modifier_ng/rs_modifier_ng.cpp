@@ -160,12 +160,7 @@ void RSModifier::OnDetach()
 
 std::shared_ptr<RSRenderModifier> RSModifier::CreateRenderModifier()
 {
-    uint8_t typeIndex = static_cast<uint8_t>(GetType());
-    if (typeIndex >= RSRenderModifier::constructorLUT_.size()) {
-        ROSEN_LOGE("ModifierRefactoring: Cannot find the modifier type in the look-up table."); // TODO: tbd
-        return nullptr;
-    }
-    const auto& constructor = RSRenderModifier::constructorLUT_[typeIndex];
+    const auto& constructor = RSRenderModifier::ConstructorLUT_[static_cast<uint8_t>(GetType())];
     if (constructor == nullptr) {
         return nullptr;
     }
