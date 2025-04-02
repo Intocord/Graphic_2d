@@ -21,6 +21,8 @@
 
 #include "drawable/rs_property_drawable_utils.h"
 #include "modifier_ng/overlay/rs_border_render_modifier.h"
+#include "modifier_ng/rs_render_modifier_ng_background.h"
+#include "modifier_ng/rs_render_modifier_ng_content.h"
 #include "modifier_ng/rs_render_modifier_ng_overlay.h"
 #include "pipeline/rs_canvas_drawing_render_node.h"
 #include "pipeline/rs_canvas_render_node.h"
@@ -55,7 +57,7 @@ std::array<RSRenderModifier::Constructor, static_cast<uint8_t>(ModifierNG::RSMod
 
         // Bounds Geometry
         nullptr, // MASK,
-        nullptr, // TRANSITION,
+        [] { return new RSCustomRenderModifier<ModifierNG::RSModifierType::TRANSITION>(); }, // TRANSITION,
         nullptr, // ENV_FOREGROUND_COLOR,
         nullptr, // SHADOW,
         nullptr, // FOREGROUND_FILTER,
@@ -70,7 +72,7 @@ std::array<RSRenderModifier::Constructor, static_cast<uint8_t>(ModifierNG::RSMod
         nullptr, // BACKGROUND_IMAGE,
         nullptr, // BACKGROUND_FILTER,
         nullptr, // USE_EFFECT,
-        nullptr, // BACKGROUND_STYLE,
+        [] { return new RSCustomRenderModifier<ModifierNG::RSModifierType::BACKGROUND_STYLE>(); }, // BACKGROUND_STYLE,
         nullptr, // DYNAMIC_LIGHT_UP,
         nullptr, // ENV_FOREGROUND_COLOR_STRATEGY,
         nullptr, // BG_RESTORE_BOUNDS,
@@ -80,9 +82,9 @@ std::array<RSRenderModifier::Constructor, static_cast<uint8_t>(ModifierNG::RSMod
         nullptr, // FRAME_OFFSET,
         nullptr, // CLIP_TO_FRAME,
         nullptr, // CUSTOM_CLIP_TO_FRAME,
-        nullptr, // CONTENT_STYLE,
+        [] { return new RSCustomRenderModifier<ModifierNG::RSModifierType::CONTENT_STYLE>(); }, // CONTENT_STYLE,
         nullptr, // CHILDREN,
-        nullptr, // FOREGROUND_STYLE,
+        [] { return new RSCustomRenderModifier<ModifierNG::RSModifierType::FOREGROUND_STYLE>(); }, // FOREGROUND_STYLE,
         nullptr, // RESTORE_FRAME,
 
         // FG properties in Bounds clip
@@ -99,8 +101,8 @@ std::array<RSRenderModifier::Constructor, static_cast<uint8_t>(ModifierNG::RSMod
         // No clip (unless ClipToBounds is set)
         nullptr,                                     // POINT_LIGHT,
         [] { return new RSBorderRenderModifier(); }, // BORDER,
-        nullptr,                                     // OVERLAY,
-        nullptr,                                     // PARTICLE_EFFECT,
+        [] { return new RSCustomRenderModifier<ModifierNG::RSModifierType::OVERLAY_STYLE>(); }, // OVERLAY,
+        [] { return new RSParticleRenderModifier(); },                                     // PARTICLE_EFFECT,
         nullptr,                                     // PIXEL_STRETCH,
 
         // Restore state
@@ -117,6 +119,19 @@ void RSRenderModifier::AttachProperty(RSPropertyType type, const std::shared_ptr
         return;
     }
     if (auto node = target_.lock()) {
+        if (GetType() == RSModifierType::PARTICLE_EFFECT) {
+            property->SetModifierType(OHOS::Rosen::RSModifierType::PARTICLE);
+        } else if (GetType() == RSModifierType::TRANSITION) {
+            property->SetModifierType(OHOS::Rosen::RSModifierType::TRANSITION);
+        } else if (GetType() == RSModifierType::BACKGROUND_STYLE) {
+            property->SetModifierType(OHOS::Rosen::RSModifierType::BACKGROUND_STYLE);
+        } else if (GetType() == RSModifierType::CONTENT_STYLE) {
+            property->SetModifierType(OHOS::Rosen::RSModifierType::CONTENT_STYLE);
+        } else if (GetType() == RSModifierType::FOREGROUND_STYLE) {
+            property->SetModifierType(OHOS::Rosen::RSModifierType::FOREGROUND_STYLE);
+        } else if (GetType() == RSModifierType::OVERLAY_STYLE) {
+            property->SetModifierType(OHOS::Rosen::RSModifierType::OVERLAY_STYLE);
+        }
         node->properties_.emplace(property->GetId(), property);
     }
 }
@@ -153,6 +168,19 @@ bool RSRenderModifier::IsAttached() const
 void RSRenderModifier::OnAttach(RSRenderNode& node)
 {
     for (auto& [type, property] : properties_) {
+        if (GetType() == RSModifierType::PARTICLE_EFFECT) {
+            property->SetModifierType(OHOS::Rosen::RSModifierType::PARTICLE);
+        } else if (GetType() == RSModifierType::TRANSITION) {
+            property->SetModifierType(OHOS::Rosen::RSModifierType::TRANSITION);
+        } else if (GetType() == RSModifierType::BACKGROUND_STYLE) {
+            property->SetModifierType(OHOS::Rosen::RSModifierType::BACKGROUND_STYLE);
+        } else if (GetType() == RSModifierType::CONTENT_STYLE) {
+            property->SetModifierType(OHOS::Rosen::RSModifierType::CONTENT_STYLE);
+        } else if (GetType() == RSModifierType::FOREGROUND_STYLE) {
+            property->SetModifierType(OHOS::Rosen::RSModifierType::FOREGROUND_STYLE);
+        } else if (GetType() == RSModifierType::OVERLAY_STYLE) {
+            property->SetModifierType(OHOS::Rosen::RSModifierType::OVERLAY_STYLE);
+        }
         node.properties_.emplace(property->GetId(), property);
     }
     target_ = node.weak_from_this();

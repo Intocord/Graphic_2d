@@ -35,6 +35,8 @@ enum RSAnimationCommandType : uint16_t {
     ANIMATION_CREATE_CURVE,
     // particle animation
     ANIMATION_CREATE_PARTICLE,
+    // particle animation NG
+    ANIMATION_CREATE_PARTICLE_NG,
     // keyframe animation
     ANIMATION_CREATE_KEYFRAME,
     // path animation
@@ -102,6 +104,8 @@ public:
         RSContext& context, NodeId targetId, const std::shared_ptr<RSRenderAnimation>& animation);
     static void CreateParticleAnimation(RSContext& context, NodeId targetId,
         const std::shared_ptr<RSRenderParticleAnimation>& animation);
+    static void CreateParticleAnimationNG(RSContext& context, NodeId targetId,
+        const std::shared_ptr<RSRenderParticleAnimation>& animation);
 
     using AnimationCallbackProcessor = void (*)(NodeId, AnimationId, AnimationCallbackEvent);
     static void AnimationCallback(RSContext& context,
@@ -164,6 +168,11 @@ ADD_COMMAND(RSAnimationCreateCurve,
 // create particle animation
 ADD_COMMAND(RSAnimationCreateParticle,
     ARG(PERMISSION_APP, ANIMATION, ANIMATION_CREATE_PARTICLE, AnimationCommandHelper::CreateParticleAnimation, NodeId,
+        std::shared_ptr<RSRenderParticleAnimation>))
+
+// create particle animation in ModifierNG
+ADD_COMMAND(RSAnimationCreateParticleNG,
+    ARG(PERMISSION_APP, ANIMATION, ANIMATION_CREATE_PARTICLE_NG, AnimationCommandHelper::CreateParticleAnimationNG, NodeId,
         std::shared_ptr<RSRenderParticleAnimation>))
 
 // create keyframe animation

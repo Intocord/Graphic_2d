@@ -100,6 +100,11 @@ public:
 
     static inline constexpr auto Type = ModifierNG::RSModifierType::OVERLAY_STYLE;
     ModifierNG::RSModifierType GetType() const override { return Type; };
+    void Draw(RSDrawingContext& context) const override {
+        // TBD
+        return;
+    }
+
 protected:
     RSPropertyType GetInnerPropertyType() const override { return RSPropertyType::OVERLAY_STYLE; }
 };

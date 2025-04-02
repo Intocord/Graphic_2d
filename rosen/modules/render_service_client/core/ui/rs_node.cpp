@@ -43,6 +43,8 @@
 #include "modifier_ng/appearance/rs_foreground_filter_modifier.h"
 #include "modifier_ng/appearance/rs_visibility_modifier.h"
 #include "modifier_ng/rs_modifier_ng.h"
+#include "modifier_ng/rs_modifier_ng_appearance.h"
+#include "modifier_ng/rs_modifier_ng_background.h"
 #include "modifier_ng/rs_modifier_ng_content.h"
 #include "modifier_ng/rs_modifier_ng_foreground.h"
 #include "modifier_ng/rs_modifier_ng_overlay.h"
@@ -1232,13 +1234,16 @@ void RSNode::SetParticleParams(std::vector<ParticleParams>& particleParams, cons
     auto animation =
         std::make_shared<RSRenderParticleAnimation>(animationId, propertyId, std::move(particlesRenderParams));
 
-    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCreateParticle>(GetId(), animation);
+    // std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCreateParticle>(GetId(), animation);
+    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCreateParticleNG>(GetId(), animation);
     auto transactionProxy = RSTransactionProxy::GetInstance();
     if (transactionProxy != nullptr) {
         transactionProxy->AddCommand(command, IsRenderServiceNode(), GetFollowType(), GetId());
         if (NeedForcedSendToRemote()) {
+            // std::unique_ptr<RSCommand> cmdForRemote =
+            //     std::make_unique<RSAnimationCreateParticle>(GetId(), animation);
             std::unique_ptr<RSCommand> cmdForRemote =
-                std::make_unique<RSAnimationCreateParticle>(GetId(), animation);
+                std::make_unique<RSAnimationCreateParticleNG>(GetId(), animation);
             transactionProxy->AddCommand(cmdForRemote, true, GetFollowType(), GetId());
         }
     }
@@ -1299,18 +1304,18 @@ void RSNode::SetParticleDrawRegion(std::vector<ParticleParams>& particleParams)
 // Update Particle Emitter
 void RSNode::SetEmitterUpdater(const std::vector<std::shared_ptr<EmitterUpdater>>& para)
 {
-    SetProperty<RSEmitterUpdaterModifier, RSProperty<std::vector<std::shared_ptr<EmitterUpdater>>>>(
-        RSModifierType::PARTICLE_EMITTER_UPDATER, para);
-    // SetPropertyNG<ModifierNG::RSParticleEffectModifier, &ModifierNG::RSParticleEffectModifier::SetEmitterUpdater>(para);
+    // SetProperty<RSEmitterUpdaterModifier, RSProperty<std::vector<std::shared_ptr<EmitterUpdater>>>>(
+    //     RSModifierType::PARTICLE_EMITTER_UPDATER, para);
+    SetPropertyNG<ModifierNG::RSParticleEffectModifier, &ModifierNG::RSParticleEffectModifier::SetEmitterUpdater>(para);
 }
 
 // Set Particle Noise Field
 void RSNode::SetParticleNoiseFields(const std::shared_ptr<ParticleNoiseFields>& para)
 {
-    SetProperty<RSParticleNoiseFieldsModifier, RSProperty<std::shared_ptr<ParticleNoiseFields>>>(
-        RSModifierType::PARTICLE_NOISE_FIELD, para);
-    // SetPropertyNG<ModifierNG::RSParticleEffectModifier,
-    //     &ModifierNG::RSParticleEffectModifier::SetParticleNoiseFields>(para);
+    // SetProperty<RSParticleNoiseFieldsModifier, RSProperty<std::shared_ptr<ParticleNoiseFields>>>(
+    //     RSModifierType::PARTICLE_NOISE_FIELD, para);
+    SetPropertyNG<ModifierNG::RSParticleEffectModifier,
+        &ModifierNG::RSParticleEffectModifier::SetParticleNoiseFields>(para);
 }
 
 // foreground
