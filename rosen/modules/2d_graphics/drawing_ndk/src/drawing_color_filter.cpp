@@ -16,6 +16,7 @@
 #include "drawing_color_filter.h"
 
 #include "drawing_canvas_utils.h"
+#include "drawing_helper.h"
 
 #include "utils/log.h"
 #include "effect/color_filter.h"
@@ -73,6 +74,17 @@ OH_Drawing_ColorFilter* OH_Drawing_ColorFilterCreateSrgbGammaToLinear()
 OH_Drawing_ColorFilter* OH_Drawing_ColorFilterCreateLuma()
 {
     return (OH_Drawing_ColorFilter*)new ColorFilter(ColorFilter::FilterType::LUMA);
+}
+
+OH_Drawing_ColorFilter* OH_Drawing_ColorFilterCreateLighting(uint32_t mulColor, uint32_t addColor)
+{
+    NativeHandle<ColorFilter>* colorFilterHandle = new NativeHandle<ColorFilter>;
+    colorFilterHandle->value = ColorFilter::CreateLightingColorFilter(mulColor, addColor);
+    if (colorFilterHandle->value == nullptr) {
+        delete colorFilterHandle;
+        return nullptr;
+    }
+    return Helper::CastTo<NativeHandle<ColorFilter>*, OH_Drawing_ColorFilter*>(colorFilterHandle);
 }
 
 void OH_Drawing_ColorFilterDestroy(OH_Drawing_ColorFilter* cColorFilter)

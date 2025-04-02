@@ -16,7 +16,7 @@
 #include "drawing_image_filter.h"
 
 #include "drawing_canvas_utils.h"
-
+#include "drawing_helper.h"
 #include "effect/image_filter.h"
 
 using namespace OHOS;
@@ -49,6 +49,45 @@ OH_Drawing_ImageFilter* OH_Drawing_ImageFilterCreateFromColorFilter(
     }
     return (OH_Drawing_ImageFilter*)new ImageFilter(
         ImageFilter::FilterType::COLOR_FILTER, *CastToColorFilter(cf), CastToImageFilter(input));
+}
+
+OH_Drawing_ImageFilter* OH_Drawing_ImageFilterCreateOffset(float x, float y, OH_Drawing_ImageFilter* imageFilter)
+{
+    NativeHandle<ImageFilter>* inputHandle = nullptr;
+    if (imageFilter) {
+        inputHandle = Helper::CastTo<OH_Drawing_ImageFilter*, NativeHandle<ImageFilter>*>(imageFilter);
+    }
+    NativeHandle<ImageFilter>* imageFilterHandle = new NativeHandle<ImageFilter>;
+    imageFilterHandle->value =
+        ImageFilter::CreateOffsetImageFilter(x, y, inputHandle ? inputHandle->value : nullptr);
+    if (imageFilterHandle->value == nullptr) {
+        delete imageFilterHandle;
+        return nullptr;
+    }
+    g_drawingErrorCode = OH_DRAWING_SUCCESS;
+    return Helper::CastTo<NativeHandle<ImageFilter>*, OH_Drawing_ImageFilter*>(imageFilterHandle);
+}
+
+OH_Drawing_ImageFilter* OH_Drawing_ImageFilterCreateFromShaderEffect(OH_Drawing_ShaderEffect* shaderEffct)
+{
+    if (shaderEffct == nullptr) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
+        return nullptr;
+    }
+    NativeHandle<ShaderEffect>* shaderFilterHandle =
+        Helper::CastTo<OH_Drawing_ShaderEffect*, NativeHandle<ShaderEffect>*>(shaderEffct);
+    if (shaderFilterHandle->value == nullptr) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
+        return nullptr;
+    }
+    NativeHandle<ImageFilter>* imageFilterHandle = new NativeHandle<ImageFilter>;
+    imageFilterHandle->value = ImageFilter::CreateShaderImageFilter(shaderFilterHandle->value);
+    if (imageFilterHandle->value == nullptr) {
+        delete imageFilterHandle;
+        return nullptr;
+    }
+    g_drawingErrorCode = OH_DRAWING_SUCCESS;
+    return Helper::CastTo<NativeHandle<ImageFilter>*, OH_Drawing_ImageFilter*>(imageFilterHandle);
 }
 
 void OH_Drawing_ImageFilterDestroy(OH_Drawing_ImageFilter* cImageFilter)
