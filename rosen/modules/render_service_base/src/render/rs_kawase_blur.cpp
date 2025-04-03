@@ -328,6 +328,15 @@ std::shared_ptr<Drawing::Image> KawaseBlurFilter::ExecutePingPongBlur(Drawing::C
         blurBuilder.SetUniform("in_blurOffset", blur.radiusByPass * blurScale_, blur.radiusByPass * blurScale_);
         blurBuilder.SetUniform("in_maxSizeXY", blur.width * blurScale_, blur.height * blurScale_);
     }
+
+    auto tmpBlur = BuildScaledBlurChain(blurBuilder, canvas, scaledInfo, blur, isUsingAF);
+    return tmpBlur;
+}
+
+std::shared_ptr<Drawing::Image> KawaseBlurFilter::BuildScaledBlurChain(Drawing::RuntimeShaderBuilder& blurBuilder,
+    Drawing::Canvas& canvas, const Drawing::ImageInfo& scaledInfo, const BlurParams& blur, const bool isUsingAF) const
+{
+    const Drawing::SamplingOptions linear(Drawing::FilterMode::LINEAR, Drawing::MipmapMode::NONE);
 #ifdef RS_ENABLE_GPU
     std::shared_ptr<Drawing::Image> tmpBlur(blurBuilder.MakeImage(
         canvas.GetGPUContext().get(), nullptr, scaledInfo, false));
@@ -337,6 +346,10 @@ std::shared_ptr<Drawing::Image> KawaseBlurFilter::ExecutePingPongBlur(Drawing::C
     // And now we'll build our chain of scaled blur stages
     for (auto i = 1; i < blur.numberOfPasses; i++) {
         const float stepScale = static_cast<float>(i) * blurScale_;
+        if (tmpBlur == nullptr) {
+            ROSEN_LOGE("KawaseBlurFilter::BuildScaledBlurChain tmpBlur is nullptr.");
+            return nullptr;
+        }
         blurBuilder.SetChild("imageInput", Drawing::ShaderEffect::CreateImageShader(*tmpBlur, Drawing::TileMode::CLAMP,
             Drawing::TileMode::CLAMP, linear, Drawing::Matrix()));
 
@@ -358,6 +371,7 @@ std::shared_ptr<Drawing::Image> KawaseBlurFilter::ExecutePingPongBlur(Drawing::C
         tmpBlur = blurBuilder.MakeImage(nullptr, nullptr, scaledInfo, false);
 #endif
     }
+
     return tmpBlur;
 }
 

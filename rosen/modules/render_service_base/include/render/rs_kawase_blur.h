@@ -21,6 +21,7 @@
 #include "image/image.h"
 #include "utils/matrix.h"
 #include "utils/rect.h"
+#include "effect/runtime_shader_builder.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -71,6 +72,9 @@ private:
         const Drawing::ImageInfo& scaledInfo, const Drawing::SamplingOptions& linear) const;
     std::shared_ptr<Drawing::Image> ExecutePingPongBlur(Drawing::Canvas& canvas,
         const std::shared_ptr<Drawing::Image>& input, const KawaseParameter& kParam, const BlurParams& bParam) const;
+    std::shared_ptr<Drawing::Image> BuildScaledBlurChain(Drawing::RuntimeShaderBuilder& blurBuilder,
+        Drawing::Canvas& canvas, const Drawing::ImageInfo& scaledInfo, const BlurParams& blur,
+        const bool isUsingAF) const;
     bool ApplyBlur(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image>& image,
         const std::shared_ptr<Drawing::Image>& blurImage, const KawaseParameter& param) const;
     void ComputeRadiusAndScale(int radius);
