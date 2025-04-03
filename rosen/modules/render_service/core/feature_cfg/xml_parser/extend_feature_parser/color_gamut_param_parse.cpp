@@ -55,7 +55,6 @@ int32_t ColorGamutParamParse::ParseColorGamutInternal(xmlNode &node)
             RS_LOGI("ColorGamutParamParse parse SLRCloseP3 %{public}d", ColorGamutParam::IsSLRCloseP3());
         } else {
             RS_LOGE("ColorGamutParamParse parse %{public}s is not support", name.c_str());
-            return PARSE_ERROR;
         }
     }
 
