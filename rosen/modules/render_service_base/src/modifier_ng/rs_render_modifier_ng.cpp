@@ -228,7 +228,7 @@ RSRenderModifier* RSRenderModifier::Unmarshalling(Parcel& parcel)
     }
     for (auto& [type, property] : ret->properties_) {
         // Attach property to RSRenderModifier
-        ret->AttachProperty(type, property)
+        ret->AttachProperty(type, property);
     }
     return ret;
 }
