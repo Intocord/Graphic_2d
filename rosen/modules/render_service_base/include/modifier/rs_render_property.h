@@ -307,6 +307,7 @@ protected:
     inline static const RSPropertyType type_ = RSPropertyType::INVALID;
 
     std::function<void(const std::shared_ptr<RSRenderPropertyBase>&)> updateUIPropertyFunc_;
+
     bool RSB_EXPORT Marshalling(Parcel& parcel) override
     {
         if (this->type_ == RSPropertyType::INVALID) {
