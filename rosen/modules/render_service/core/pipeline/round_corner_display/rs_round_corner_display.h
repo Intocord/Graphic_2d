@@ -62,14 +62,15 @@ enum RoundCornerSurfaceType {
     BOTTOM_SURFACE
 };
 
+using RectU = RectT<uint32_t>;
 class RoundCornerDisplay {
 public:
     RoundCornerDisplay() {};
     explicit RoundCornerDisplay(NodeId id);
     virtual ~RoundCornerDisplay();
 
-    // update displayWidth_ and displayHeight_
-    void UpdateDisplayParameter(uint32_t width, uint32_t height);
+    // update Render Rect
+    void UpdateDisplayParameter(uint32_t left, uint32_t top, uint32_t width, uint32_t height);
 
     // update notchStatus_
     void UpdateNotchStatus(int status);
@@ -149,9 +150,9 @@ private:
     Drawing::Bitmap bitmapTopHidden_;
     Drawing::Bitmap bitmapBottomPortrait_;
     // display resolution
-    uint32_t displayWidth_ = 0;
-    uint32_t displayHeight_ = 0;
-
+    RectU displayRect_;
+    // last time rcv display resolution and notchState
+    RectU lastRcvDisplayRect_;
     // status of the notch
     int notchStatus_ = WINDOW_NOTCH_DEFAULT;
 

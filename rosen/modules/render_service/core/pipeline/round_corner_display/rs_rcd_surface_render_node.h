@@ -140,6 +140,10 @@ public:
 
     void SetRenderTargetId(NodeId id);
 
+    void SetRenderDisplayRect(const RectT<uint32_t>& rect)
+    {
+        displayRect_ = rect;
+    }
 private:
     float GetSurfaceWidth() const;
     float GetSurfaceHeight() const;
@@ -157,7 +161,7 @@ private:
     std::shared_ptr<RSSurface> surface_ = nullptr;
 #endif
     sptr<IBufferConsumerListener> consumerListener_;
-
+    RectT<uint32_t> displayRect_;
     RcdExtInfo rcdExtInfo_;
 
     CldInfo cldInfo_;
