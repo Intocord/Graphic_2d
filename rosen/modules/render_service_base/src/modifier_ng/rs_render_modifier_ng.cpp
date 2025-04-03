@@ -20,6 +20,7 @@
 #include "rs_trace.h"
 
 #include "drawable/rs_property_drawable_utils.h"
+#include "modifier_ng/appearance/rs_alpha_render_modifier.h"
 #include "modifier_ng/overlay/rs_border_render_modifier.h"
 #include "modifier_ng/rs_render_modifier_ng_overlay.h"
 #include "pipeline/rs_canvas_drawing_render_node.h"
@@ -48,78 +49,84 @@ void RSDrawable::Purge()
 // ==========================================================================
 std::array<RSRenderModifier::Constructor, ModifierNG::MODIFIER_TYPE_COUNT>
     RSRenderModifier::ConstructorLUT_ = {
-        nullptr, // SAVE_ALL = 0,
+        nullptr,                                            // INVALID
+        nullptr,                                            // SAVE_ALL
 
-        nullptr, // TRANSFORM,
-        nullptr, // ALPHA
+        nullptr,                                            // TRANSFORM
+        [] { return new RSAlphaRenderModifier(); },         // ALPHA
+        nullptr,                                            // VISIBILITY
 
         // Bounds Geometry
-        nullptr, // MASK,
-        nullptr, // TRANSITION,
-        nullptr, // ENV_FOREGROUND_COLOR,
-        nullptr, // SHADOW,
-        nullptr, // FOREGROUND_FILTER,
-        nullptr, // OUTLINE,
+        nullptr,                                            // MASK
+        nullptr,                                            // TRANSITION
+        nullptr,                                            // ENV_FOREGROUND_COLOR
+        nullptr,                                            // SHADOW
+        nullptr,                                            // FOREGROUND_FILTER
+        nullptr,                                            // OUTLINE
 
         // BG properties in Bounds Clip
-        nullptr, // BG_SAVE_BOUNDS,
-        nullptr, // CLIP_TO_BOUNDS,
-        nullptr, // BLENDER,
-        nullptr, // BACKGROUND_COLOR,
-        nullptr, // BACKGROUND_SHADER,
-        nullptr, // BACKGROUND_IMAGE,
-        nullptr, // BACKGROUND_FILTER,
-        nullptr, // USE_EFFECT,
-        nullptr, // BACKGROUND_STYLE,
-        nullptr, // DYNAMIC_LIGHT_UP,
-        nullptr, // ENV_FOREGROUND_COLOR_STRATEGY,
-        nullptr, // BG_RESTORE_BOUNDS,
+        nullptr,                                            // BG_SAVE_BOUNDS
+        nullptr,                                            // BOUNDS
+        nullptr,                                            // CLIP_TO_BOUNDS
+        nullptr,                                            // BLENDER
+        nullptr,                                            // BACKGROUND_COLOR
+        nullptr,                                            // BACKGROUND_SHADER
+        nullptr,                                            // BACKGROUND_IMAGE
+        nullptr,                                            // BEHIND_WINDOW_FILTER
+        nullptr,                                            // BACKGROUND_FILTER
+        nullptr,                                            // USE_EFFECT
+        nullptr,                                            // BACKGROUND_STYLE
+        nullptr,                                            // DYNAMIC_LIGHT_UP
+        nullptr,                                            // ENV_FOREGROUND_COLOR_STRATEGY
+        nullptr,                                            // BG_RESTORE_BOUNDS
 
         // Frame Geometry
-        nullptr, // SAVE_FRAME,
-        nullptr, // FRAME_OFFSET,
-        nullptr, // CLIP_TO_FRAME,
-        nullptr, // CUSTOM_CLIP_TO_FRAME,
-        nullptr, // CONTENT_STYLE,
-        nullptr, // CHILDREN,
-        nullptr, // FOREGROUND_STYLE,
-        nullptr, // RESTORE_FRAME,
+        nullptr,                                            // SAVE_FRAME
+        nullptr,                                            // FRAME_OFFSET
+        nullptr,                                            // CLIP_TO_FRAME
+        nullptr,                                            // CUSTOM_CLIP_TO_FRAME
+        nullptr,                                            // CONTENT_STYLE
+        nullptr,                                            // CHILDREN
+        nullptr,                                            // NODE_MODIFIER
+        nullptr,                                            // FOREGROUND_STYLE
+        nullptr,                                            // RESTORE_FRAME
 
         // FG properties in Bounds clip
-        nullptr, // FG_SAVE_BOUNDS,
-        nullptr, // FG_CLIP_TO_BOUNDS,
-        nullptr, // BINARIZATION,
-        nullptr, // COLOR_FILTER,
-        nullptr, // LIGHT_UP_EFFECT,
-        nullptr, // DYNAMIC_DIM,
-        nullptr, // COMPOSITING_FILTER,
-        nullptr, // FOREGROUND_COLOR,
-        nullptr, // FG_RESTORE_BOUNDS,
+        nullptr,                                            // FG_SAVE_BOUNDS
+        nullptr,                                            // FG_CLIP_TO_BOUNDS
+        nullptr,                                            // BINARIZATION
+        nullptr,                                            // COLOR_FILTER
+        nullptr,                                            // LIGHT_UP_EFFECT
+        nullptr,                                            // DYNAMIC_DIM
+        nullptr,                                            // COMPOSITING_FILTER
+        nullptr,                                            // FOREGROUND_COLOR
+        nullptr,                                            // FG_RESTORE_BOUNDS
 
         // No clip (unless ClipToBounds is set)
-        nullptr,                                     // POINT_LIGHT,
-        [] { return new RSBorderRenderModifier(); }, // BORDER,
-        nullptr,                                     // OVERLAY,
-        nullptr,                                     // PARTICLE_EFFECT,
-        nullptr,                                     // PIXEL_STRETCH,
+        nullptr,                                            // POINT_LIGHT
+        [] { return new RSBorderRenderModifier(); },        // BORDER
+        nullptr,                                            // OVERLAY_STYLE
+        nullptr,                                            // PARTICLE_EFFECT
+        nullptr,                                            // PIXEL_STRETCH
 
         // Restore state
-        nullptr, // RESTORE_BLENDER,
-        nullptr, // RESTORE_FOREGROUND_FILTER,
-        nullptr, // RESTORE_ALL,
+        nullptr,                                            // RESTORE_BLENDER
+        nullptr,                                            // RESTORE_FOREGROUND_FILTER
+        nullptr,                                            // RESTORE_ALL
     };
 
 void RSRenderModifier::AttachProperty(RSPropertyType type, const std::shared_ptr<RSRenderPropertyBase>& property)
 {
     auto [it, isInserted] = properties_.try_emplace(type, property);
     if (!isInserted) {
-        //
         return;
     }
     if (auto node = target_.lock()) {
         node->properties_.emplace(property->GetId(), property);
+        property->Attach(target_);
     }
 }
+
 void RSRenderModifier::DetachProperty(RSPropertyType type)
 {
     auto it = properties_.find(type);
@@ -131,6 +138,7 @@ void RSRenderModifier::DetachProperty(RSPropertyType type)
     }
     properties_.erase(it);
 }
+
 void RSRenderModifier::Apply(RSModifierContext& context)
 {
     if (!needApply_) {
@@ -140,6 +148,7 @@ void RSRenderModifier::Apply(RSModifierContext& context)
     needApply_ = false;
     needSync_ = true;
 }
+
 void RSRenderModifier::Purge()
 {
     needApply_ = true;
@@ -150,13 +159,16 @@ bool RSRenderModifier::IsAttached() const
 {
     return !target_.expired();
 }
+
 void RSRenderModifier::OnAttach(RSRenderNode& node)
 {
+    target_ = node.weak_from_this();
     for (auto& [type, property] : properties_) {
         node.properties_.emplace(property->GetId(), property);
+        property->Attach(target_);
     }
-    target_ = node.weak_from_this();
 }
+
 void RSRenderModifier::OnDetach()
 {
     auto target = target_.lock();
@@ -204,7 +216,7 @@ RSRenderModifier* RSRenderModifier::Unmarshalling(Parcel& parcel)
     if (!RSMarshallingHelper::Unmarshalling(parcel, type)) {
         return nullptr;
     }
-    auto constructor = constructorLUT_[static_cast<uint8_t>(type)];
+    auto constructor = ConstructorLUT_[static_cast<uint8_t>(type)];
     if (constructor == nullptr) {
         return nullptr;
     }
@@ -216,8 +228,7 @@ RSRenderModifier* RSRenderModifier::Unmarshalling(Parcel& parcel)
     }
     for (auto& [type, property] : ret->properties_) {
         // Attach property to RSRenderModifier
-        (void)type;
-        // property->Attach(ret)
+        ret->AttachProperty(type, property)
     }
     return ret;
 }

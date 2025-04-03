@@ -20,7 +20,6 @@
 #include "drawable/rs_render_node_drawable_adapter.h"
 
 namespace OHOS::Rosen::ModifierNG {
-
 class RSB_EXPORT RSChildrenDrawable : public RSDrawable {
 public:
     RSChildrenDrawable() = default;
@@ -37,7 +36,7 @@ protected:
     void OnSync() override;
 
     // std::weak_ptr<RSRenderNode> target_;
-    
+
 private:
     // bool needSync_ = false;
     std::vector<std::shared_ptr<DrawableV2::RSRenderNodeDrawableAdapter>> childrenDrawableVec_;
@@ -47,6 +46,5 @@ private:
     // bool childrenHasSharedTransition_ = false;
     // bool OnSharedTransition(const std::shared_ptr<RSRenderNode>& node);
 };
-
 } // namespace OHOS::Rosen::ModifierNG
 #endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_CONTENT_H

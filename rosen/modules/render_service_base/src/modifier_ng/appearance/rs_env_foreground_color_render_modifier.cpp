@@ -19,7 +19,6 @@
 #include "property/rs_properties.h"
 
 namespace OHOS::Rosen::ModifierNG {
-
 void RSEnvForegroundColorRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)
 {
     switch (renderEnvForegroundColorStrategy_) {
@@ -93,5 +92,4 @@ void RSEnvForegroundColorRenderModifier::OnSync()
 
     needSync_ = false;
 }
-
 } // namespace OHOS::Rosen::ModifierNG

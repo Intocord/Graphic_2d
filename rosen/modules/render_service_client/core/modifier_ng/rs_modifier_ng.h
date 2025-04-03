@@ -19,37 +19,16 @@
 #include <map>
 #include <memory>
 
-#include "sandbox_utils.h"
-
 #include "common/rs_common_def.h"
 #include "common/rs_macros.h"
 #include "modifier/rs_property.h"
 #include "modifier_ng/rs_modifier_ng_type.h"
-#include "platform/common/rs_log.h"
 
 namespace OHOS::Rosen {
 class RSNode;
 
 namespace ModifierNG {
 class RSRenderModifier;
-
-namespace {
-constexpr int PID_SHIFT_CLIENT_NG = 32;
-
-ModifierId GenerateModifierIdNG()
-{
-    static pid_t pid_ = GetRealPid();
-    static std::atomic<uint32_t> currentId_ = 1;
-
-    auto currentId = currentId_.fetch_add(1, std::memory_order_relaxed);
-    if (currentId == UINT32_MAX) {
-        // [PLANNING]:process the overflow situations
-        ROSEN_LOGE("Modifier Id overflow");
-    }
-
-    return ((ModifierId)pid_ << PID_SHIFT_CLIENT_NG) | currentId;
-}
-} // namespace
 
 class RSC_EXPORT RSModifier : public std::enable_shared_from_this<RSModifier> {
 public:
@@ -66,18 +45,6 @@ public:
 
     virtual ModifierNG::RSModifierType GetType() const = 0;
 
-    void SetDirty(const bool dirty)
-    {
-        if (isDirty_ != dirty) {
-            isDirty_ = dirty;
-        }
-    }
-
-    bool IsDirty() const
-    {
-        return isDirty_;
-    }
-
     std::shared_ptr<RSPropertyBase> GetProperty(RSPropertyType type)
     {
         auto it = properties_.find(type);
@@ -88,12 +55,12 @@ public:
     }
 
 protected:
-    RSModifier() : id_(GenerateModifierIdNG()) {};
+    RSModifier() = default;
     virtual ~RSModifier() = default;
 
     // only accept properties on white list ?
     std::map<ModifierNG::RSPropertyType, std::shared_ptr<RSPropertyBase>> properties_;
-    bool isDirty_ = false;
+    ModifierId id_;
     std::weak_ptr<RSNode> node_;
 
     virtual std::shared_ptr<RSRenderModifier> CreateRenderModifier();
@@ -149,6 +116,12 @@ protected:
             std::shared_ptr<RSPropertyBase> property = std::make_shared<PropertyType<T>>(value.value());
             AttachProperty(type, property);
         }
+    }
+
+    // TODO: used in the original code, but do we need this?
+    std::string GetModifierTypeString() const
+    {
+        return RSModifierTypeString::GetModifierTypeString(GetType());
     }
 
     using Constructor = std::function<RSModifier*()>;

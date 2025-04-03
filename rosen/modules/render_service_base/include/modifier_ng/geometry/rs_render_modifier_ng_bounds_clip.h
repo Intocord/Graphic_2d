@@ -48,7 +48,5 @@ private:
     // std::shared_ptr<RSPath> renderClipBounds = nullptr;
     // bool renderClipToBounds = false;
 };
-
 } // namespace OHOS::Rosen::ModifierNG
-
 #endif // RENDER_SERVICE_BASE_MODIFIER_NG_GEOMETRY_RS_RENDER_MODIFIER_NG_BOUNDS_CLIP_H

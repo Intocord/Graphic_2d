@@ -53,6 +53,5 @@ private:
     // Render Value
     Drawing::Matrix renderMatrix_;
 };
-
 } // namespace OHOS::Rosen::ModifierNG
 #endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_TRANSITION_H

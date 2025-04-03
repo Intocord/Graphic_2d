@@ -86,7 +86,7 @@ float RSPropertyBase::GetThresholdByThresholdType(ThresholdType thresholdType) c
             return FLOAT_NEAR_ZERO_MEDIUM_THRESHOLD;
         case ThresholdType::FINE:
             return FLOAT_NEAR_ZERO_FINE_THRESHOLD;
-        case ThresholdType::RS_COLOR:
+        case ThresholdType::COLOR:
             return COLOR_NEAR_ZERO_THRESHOLD;
         case ThresholdType::ZERO:
             return ZERO;

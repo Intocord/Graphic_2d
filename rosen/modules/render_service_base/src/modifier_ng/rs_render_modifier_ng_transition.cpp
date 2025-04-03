@@ -188,5 +188,4 @@ Drawing::Matrix44 RSTransformRenderModifier::RotateByQuaternion() const
 
     return matrix4;
 }
-
 } // namespace OHOS::Rosen::ModifierNG

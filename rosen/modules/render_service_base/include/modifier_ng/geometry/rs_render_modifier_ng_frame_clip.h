@@ -45,7 +45,5 @@ private:
     // Vector4f renderCustomClipToFrame = { 0.0f, 0.0f, 0.0f, 0.0f };
     // bool renderClipToFrame = false;
 };
-
 } // namespace OHOS::Rosen::ModifierNG
-
 #endif // RENDER_SERVICE_BASE_MODIFIER_NG_GEOMETRY_RS_RENDER_MODIFIER_NG_FRAME_CLIP_H

@@ -21,7 +21,7 @@
 #include "common/rs_macros.h"
 #include "common/rs_vector4.h"
 #include "modifier/rs_render_property.h"
-#include "modifier_ng/rs_render_modifier_ng_type.h"
+#include "modifier_ng/rs_modifier_ng_type.h"
 #include "pipeline/rs_paint_filter_canvas.h"
 #include "pipeline/rs_recording_canvas.h"
 #include "property/rs_filter_cache_manager.h"
@@ -170,6 +170,7 @@ private:
     {
         return a + b;
     }
+
     template<typename T>
     static T Add(const std::optional<T>& a, const T& b)
     {
@@ -187,6 +188,7 @@ private:
     {
         return a.has_value() ? *a * b : b;
     }
+
     friend class RSModifier;
     friend class OHOS::Rosen::RSRenderNode;
 };

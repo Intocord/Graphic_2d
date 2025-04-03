@@ -84,6 +84,5 @@ private:
     std::vector<Drawing::Rect> pointTex_;
     std::vector<Drawing::ColorQuad> pointColors_;
 };
-
 } // namespace OHOS::Rosen::ModifierNG
 #endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_OVERLAY_H

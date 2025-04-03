@@ -18,7 +18,6 @@
 #include "property/rs_properties.h"
 
 namespace OHOS::Rosen::ModifierNG {
-
 void RSVisibilityRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)
 {
     // TODO:??

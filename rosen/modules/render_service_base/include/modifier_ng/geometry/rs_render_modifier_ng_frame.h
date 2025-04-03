@@ -45,7 +45,5 @@ private:
 
     bool isDrawn_ = false;
 };
-
 } // namespace OHOS::Rosen::ModifierNG
-
 #endif // RENDER_SERVICE_BASE_MODIFIER_NG_GEOMETRY_RS_RENDER_MODIFIER_NG_FRAME_H
