@@ -23,7 +23,6 @@
 
 namespace OHOS {
 namespace Rosen {
-
 enum RSNodeCommandType : uint16_t {
     ADD_MODIFIER,
     REMOVE_MODIFIER,
@@ -339,5 +338,4 @@ ADD_COMMAND(RSModifierNGDetachProperty,
         ModifierId, ModifierNG::RSModifierType, ModifierNG::RSPropertyType))
 } // namespace Rosen
 } // namespace OHOS
-
 #endif // ROSEN_RENDER_SERVICE_BASE_COMMAND_RS_NODE_COMMAND_H
