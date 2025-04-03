@@ -56,13 +56,6 @@ int32_t HFBCParamParse::ParseHfbcInternal(xmlNode &node)
             RS_LOGE("HFBCParamParse parse MultiParam fail");
         }
         if (name == "HfbcDisable") {
-            HgmHfbcConfig& hfbcConfig = HgmCore::Instance().GetHfbcConfig();
-            hfbcConfig.SetHfbcConfigMap(HFBCParam::GetHfbcConfigMap());
-            if (val == "0") { // enable list mode
-                hfbcConfig.SetHfbcControlMode(false);
-            } else {
-                hfbcConfig.SetHfbcControlMode(true);
-            }
             HgmTaskHandleThread::Instance().PostTask([val] () {
                 HgmHfbcConfig& hfbcConfig = HgmCore::Instance().GetHfbcConfig();
                 RS_LOGI("HFBCParamParse postTask about hfbcConfig");
