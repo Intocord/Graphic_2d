@@ -190,7 +190,7 @@ private:
     }
 
     friend class RSModifier;
-    friend class OHOS::Rosen::RSRenderNode;
+    friend class RSRenderNode;
 };
 
 // =============================================
