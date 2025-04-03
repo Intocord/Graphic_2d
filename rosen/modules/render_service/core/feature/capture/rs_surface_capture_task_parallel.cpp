@@ -203,8 +203,6 @@ bool RSSurfaceCaptureTaskParallel::CreateResources()
 bool RSSurfaceCaptureTaskParallel::Run(
     sptr<RSISurfaceCaptureCallback> callback, const RSSurfaceCaptureParam& captureParam)
 {
-    RECORD_GPURESOURCE_CORETRACE_CALLER(Drawing::CoreFunction::
-        RS_RSSURFACECAPTURETASKPARALLEL_RUN);
 #if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
     SetupGpuContext();
     std::string nodeName("RSSurfaceCaptureTaskParallel");
