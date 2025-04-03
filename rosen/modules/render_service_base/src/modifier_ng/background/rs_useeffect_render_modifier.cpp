@@ -24,7 +24,7 @@
 
 namespace OHOS::Rosen::ModifierNG {
 
-void RSUseEffectRenderModifier::onApply(RSModifierContext& context)
+void RSUseEffectRenderModifier::OnApply(RSModifierContext& context)
 {
     if (!Getter<bool>(RSPropertyType::USE_EFFECT, false)) {
         return;
@@ -49,7 +49,7 @@ void RSUseEffectRenderModifier::onApply(RSModifierContext& context)
     }
 }
 
-void RSUseEffectRenderModifier::onSync()
+void RSUseEffectRenderModifier::OnSync()
 {
     renderUseEffectType_ = stagingUseEffectType_;
 }

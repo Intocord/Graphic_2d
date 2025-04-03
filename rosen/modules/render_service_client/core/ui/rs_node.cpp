@@ -631,12 +631,14 @@ template<typename ModifierType, auto Setter, typename T>
 void RSNode::SetPropertyNG(T value)
 {
     std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
-    // auto iter = modifiersNG_.find(type);
-    auto& modifier = modifiersNGCreatedBySetter_[static_cast<uint8_t>(ModifierType::Type)];
+    auto type = static_cast<uint8_t>(ModifierType::Type);
+    auto& modifier = modifiersNGCreatedBySetter_[type];
     // Create corresponding modifier if not exist
     if (modifier == nullptr) {
         modifier = std::make_shared<ModifierType>();
-        modifier->onAttach(*this);
+        modifier->OnAttach(*this);
+        modifiersNGCreatedBySetter_[type] = modifier;
+        AddModifier(modifier);
     }
     // Set value to modifier
     (*std::static_pointer_cast<ModifierType>(modifier).*Setter)(value);
@@ -655,15 +657,14 @@ void RSNode::SetAlpha(float alpha)
 void RSNode::SetAlphaOffscreen(bool alphaOffscreen)
 {
     SetProperty<RSAlphaOffscreenModifier, RSProperty<bool>>(RSModifierType::ALPHA_OFFSCREEN, alphaOffscreen);
-    // SetPropertyNG<ModifierNG::RSAlphaModifier,
-    //     &ModifierNG::RSAlphaModifier::SetAlphaOffscreen>(alphaOffscreen);
+    // SetPropertyNG<ModifierNG::RSAlphaModifier, &ModifierNG::RSAlphaModifier::SetAlphaOffscreen>(alphaOffscreen);
 }
 
 // Bounds
 void RSNode::SetBounds(const Vector4f& bounds)
 {
-    // SetProperty<RSBoundsModifier, RSAnimatableProperty<Vector4f>>(RSModifierType::BOUNDS, bounds);
-
+    SetProperty<RSBoundsModifier, RSAnimatableProperty<Vector4f>>(RSModifierType::BOUNDS, bounds);
+    // SetPropertyNG<ModifierNG::RSBoundsModifier, &ModifierNG::RSBoundsModifier::SetBounds>(bounds);
     OnBoundsSizeChanged();
     if (GetStagingProperties().GetBounds().x_ != 0 || GetStagingProperties().GetBounds().y_ != 0) {
         SetDrawNode();
@@ -1023,7 +1024,7 @@ void RSNode::SetScaleY(float scaleY)
     property->Set(scale);
 }
 
-void RSNode::SetScaleZ(const float& scaleZ)
+void RSNode::SetScaleZ(float scaleZ)
 {
     SetProperty<RSScaleZModifier, RSAnimatableProperty<float>>(RSModifierType::SCALE_Z, scaleZ);
 }
@@ -3307,8 +3308,11 @@ void RSNode::SetDrawNodeChangeCallback(DrawNodeChangeCallback callback)
 
 void RSNode::AddModifier(const std::shared_ptr<ModifierNG::RSModifier> modifier)
 {
+    if (modifier == nullptr) {
+        return;
+    }
     modifiersNG_.emplace(modifier->GetId(), modifier);
-    modifier->onAttach(*this);
+    modifier->OnAttach(*this);
 
     std::unique_ptr<RSCommand> command = std::make_unique<RSAddModifierNG>(GetId(), modifier->CreateRenderModifier());
     auto transactionProxy = RSTransactionProxy::GetInstance();
@@ -3326,7 +3330,7 @@ void RSNode::AddModifier(const std::shared_ptr<ModifierNG::RSModifier> modifier)
 
 void RSNode::RemoveModifier(const std::shared_ptr<ModifierNG::RSModifier> modifier)
 {
-    modifier->onDetach();
+    modifier->OnDetach();
     modifiersNG_.erase(modifier->GetId());
 
     std::unique_ptr<RSCommand> command =

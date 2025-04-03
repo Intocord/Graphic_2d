@@ -27,7 +27,7 @@ void RSForegroundColorRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing:
 /*
 * Protected Methods
 */
-void RSForegroundColorRenderModifier::onApply(RSModifierContext& context)
+void RSForegroundColorRenderModifier::OnApply(RSModifierContext& context)
 {
     stagingFgColor_ = Getter(RSPropertyType::FOREGROUND_COLOR, RgbPalette::Transparent());
 
@@ -46,7 +46,7 @@ void RSForegroundColorRenderModifier::onApply(RSModifierContext& context)
     canvas->DetachBrush();
 }
 
-void RSForegroundColorRenderModifier::onSync()
+void RSForegroundColorRenderModifier::OnSync()
 {
     if (!needSync_) {
         return;

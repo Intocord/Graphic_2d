@@ -34,9 +34,9 @@ public:
     void Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) override;
 
 private:
-    void onApply(RSModifierContext& context) override;
+    void OnApply(RSModifierContext& context) override;
 
-    void onSync() override;
+    void OnSync() override;
 
     // Staging Value
     float stagingAlpha_;
@@ -45,6 +45,5 @@ private:
     float renderAlpha_;
     bool renderAlphaOffscreen_;
 };
-
 } // namespace OHOS::Rosen::ModifierNG
 #endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_ALPHA_RENDER_MODIFIER_H

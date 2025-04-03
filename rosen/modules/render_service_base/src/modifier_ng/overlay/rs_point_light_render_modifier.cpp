@@ -26,7 +26,7 @@ void RSPointLightRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect
     DrawLight(&canvas);
 }
 
-void RSPointLightRenderModifier::onApply(RSModifierContext& context)
+void RSPointLightRenderModifier::OnApply(RSModifierContext& context)
 {
     float lightIntensity{0.0f};
 
@@ -87,7 +87,7 @@ void RSPointLightRenderModifier::onApply(RSModifierContext& context)
     }
 }
 
-void RSPointLightRenderModifier::onSync()
+void RSPointLightRenderModifier::OnSync()
 { 
     renderLightSourcesAndPosVec_.clear();
     const auto& lightSourcesAndPosMap  = illuminatedPtr_->GetLightSourcesAndPosMap();

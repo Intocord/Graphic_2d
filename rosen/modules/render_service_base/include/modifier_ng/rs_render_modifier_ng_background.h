@@ -20,7 +20,6 @@
 #include "render/rs_filter.h"
 
 namespace OHOS::Rosen::ModifierNG {
-
 class RSB_EXPORT RSBackgroundFilterRenderModifier : public RSFilterRenderModifier {
 public:
     RSBackgroundFilterRenderModifier() = default;
@@ -48,8 +47,7 @@ private:
     void GenerateAIBarFilter();
     void GenerateMagnifierFilter();
     void GenerateWaterRippleFilter();
-    void onApply(RSModifierContext& context) override;
+    void OnApply(RSModifierContext& context) override;
 };
-
 } // namespace OHOS::Rosen::ModifierNG
 #endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_BACKGROUND_H

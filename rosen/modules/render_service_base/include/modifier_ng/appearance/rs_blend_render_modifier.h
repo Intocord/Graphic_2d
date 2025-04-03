@@ -35,9 +35,9 @@ public:
     void Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) override;
 
 private:
-    void onApply(RSModifierContext& context) override;
+    void OnApply(RSModifierContext& context) override;
 
-    void onSync() override;
+    void OnSync() override;
 
     int stagingColorBlendMode_{0};
     int stagingColorBlendApplyType_{0};
@@ -53,6 +53,5 @@ private:
     std::string renderPropertyDescription_{""};
     bool renderIsDangerous_{false};
 };
-
 } // namespace OHOS::Rosen::ModifierNG
 #endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_BLEND_RENDER_MODIFIER_H

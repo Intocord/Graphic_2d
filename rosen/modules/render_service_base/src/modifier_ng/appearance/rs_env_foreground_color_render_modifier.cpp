@@ -19,7 +19,6 @@
 #include "property/rs_properties.h"
 
 namespace OHOS::Rosen::ModifierNG {
-
 void RSEnvForegroundColorRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)
 {
     switch (renderEnvForegroundColorStrategy_) {
@@ -36,7 +35,7 @@ void RSEnvForegroundColorRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawi
     }
 }
 
-void RSEnvForegroundColorRenderModifier::onApply(RSModifierContext& context)
+void RSEnvForegroundColorRenderModifier::OnApply(RSModifierContext& context)
 {
     // TODO: env foreground color onUpdate()
     // auto& drawCmdModifiers = const_cast<RSRenderContent::DrawCmdContainer&>(node.GetDrawCmdModifiers());
@@ -79,7 +78,7 @@ void RSEnvForegroundColorRenderModifier::onApply(RSModifierContext& context)
     stagingBoundsRect_ = { boundsGeo.GetLeft(), boundsGeo.GetTop(), boundsGeo.GetWidth(), boundsGeo.GetHeight() };
 }
 
-void RSEnvForegroundColorRenderModifier::onSync()
+void RSEnvForegroundColorRenderModifier::OnSync()
 {
     if (!needSync_) {
         return;
@@ -93,5 +92,4 @@ void RSEnvForegroundColorRenderModifier::onSync()
 
     needSync_ = false;
 }
-
 } // namespace OHOS::Rosen::ModifierNG

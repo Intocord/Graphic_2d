@@ -22,6 +22,7 @@ void RSFrameOffsetModifier::SetFrame(const Vector4f& bounds)
 {
     Setter(RSPropertyType::FRAME, bounds);
 }
+
 Vector4f RSFrameOffsetModifier::GetFrame() const
 {
     return Getter<Vector4f>(RSPropertyType::FRAME, {});
@@ -31,6 +32,7 @@ void RSFrameOffsetModifier::SetFrameGravity(const Gravity& gravity)
 {
     Setter<RSProperty, Gravity>(RSPropertyType::FRAME_GRAVITY, gravity);
 }
+
 Gravity RSFrameOffsetModifier::GetFrameGravity() const
 {
     return Getter<Gravity>(RSPropertyType::FRAME_GRAVITY, {});

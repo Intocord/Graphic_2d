@@ -46,6 +46,9 @@ class RSDrawWindowCache;
 namespace Drawing {
 class Canvas;
 }
+namespace ModifierNG {
+class RSUseEffectRenderModifier;
+}
 
 struct DrawCmdIndex {
     int8_t envForeGroundColorIndex_    = -1;

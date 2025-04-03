@@ -21,7 +21,6 @@
 #include "modifier_ng/rs_modifier_ng.h"
 
 namespace OHOS::Rosen {
-
 namespace ModifierNG {
 
 class RSC_EXPORT RSFrameClipModifier : public RSModifier {

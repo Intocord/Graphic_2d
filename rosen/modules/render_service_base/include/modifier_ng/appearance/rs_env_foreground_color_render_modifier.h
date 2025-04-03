@@ -36,9 +36,9 @@ public:
     void Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) override;
 
 private:
-    void onApply(RSModifierContext& context) override;
+    void OnApply(RSModifierContext& context) override;
 
-    void onSync() override;
+    void OnSync() override;
 
     // Staging Value
     Color stagingEnvForegroundColor_;
@@ -54,6 +54,5 @@ private:
     Color renderBackgroundColor_;
     Vector4f renderBoundsRect_;
 };
-
 } // namespace OHOS::Rosen::ModifierNG
 #endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_ENV_FOREGROUND_COLOR_RENDER_MODIFIER_H

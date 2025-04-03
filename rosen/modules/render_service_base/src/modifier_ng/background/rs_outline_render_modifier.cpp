@@ -22,7 +22,7 @@
 namespace OHOS::Rosen::ModifierNG {
 constexpr int PARAM_TWO = 2;
 
-void RSOutlineRenderModifier::onApply(RSModifierContext& context)
+void RSOutlineRenderModifier::OnApply(RSModifierContext& context)
 {
     auto outline = GetOutline();
     if (!outline) {

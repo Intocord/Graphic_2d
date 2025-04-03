@@ -33,7 +33,7 @@ public:
     }
 
 private:
-    void onApply(RSModifierContext& context) override;
+    void OnApply(RSModifierContext& context) override;
 
     bool IsBgBrightnessValid();
     std::string GetBgBrightnessDescription(const RSDynamicBrightnessPara& params);

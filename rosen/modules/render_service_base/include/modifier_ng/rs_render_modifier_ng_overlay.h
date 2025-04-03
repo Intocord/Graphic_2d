@@ -41,8 +41,8 @@ public:
     void Purge() override;
 
 protected:
-    void onApply(RSModifierContext& context) override;
-    void onSync() override;
+    void OnApply(RSModifierContext& context) override;
+    void OnSync() override;
 
     bool needSync_ = true;
 
@@ -84,6 +84,5 @@ private:
     std::vector<Drawing::Rect> pointTex_;
     std::vector<Drawing::ColorQuad> pointColors_;
 };
-
 } // namespace OHOS::Rosen::ModifierNG
 #endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_OVERLAY_H

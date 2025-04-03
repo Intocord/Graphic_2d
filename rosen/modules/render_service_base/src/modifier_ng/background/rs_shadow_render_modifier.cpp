@@ -20,7 +20,7 @@
 
 namespace OHOS::Rosen::ModifierNG {
 
-void RSShadowRenderModifier::onApply(RSModifierContext& context)
+void RSShadowRenderModifier::OnApply(RSModifierContext& context)
 {
     if (!IsShadowValid()) {
         return;
@@ -40,7 +40,7 @@ void RSShadowRenderModifier::onApply(RSModifierContext& context)
     statingAlpha_ = Getter<bool>(RSPropertyType::SHADOW_ALPHA, 1.f);
 }
 
-void RSShadowRenderModifier::onSync()
+void RSShadowRenderModifier::OnSync()
 {
     renderPath_ = std::move(statingPath_);
     renderColor_ = std::move(statingColor_);

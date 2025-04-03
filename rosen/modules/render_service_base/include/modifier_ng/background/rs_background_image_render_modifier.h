@@ -45,8 +45,8 @@ public:
     void Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) override;
 
 private:
-    void onApply(RSModifierContext& context) override;
-    void onSync() override;
+    void OnApply(RSModifierContext& context) override;
+    void OnSync() override;
 #if defined(ROSEN_OHOS) && defined(RS_ENABLE_VK)
     static Drawing::ColorType GetColorTypeFromVKFormat(VkFormat vkFormat);
     std::shared_ptr<Drawing::Image> MakeFromTextureForVK(Drawing::Canvas& canvas, SurfaceBuffer* surfaceBuffer);

@@ -17,6 +17,7 @@
 
 #include "command/rs_node_command.h"
 #include "modifier/rs_property.h"
+#include "modifier_ng/appearance/rs_alpha_modifier.h"
 #include "modifier_ng/rs_modifier_ng_overlay.h"
 #include "modifier_ng/rs_render_modifier_ng.h"
 #include "platform/common/rs_log.h"
@@ -24,67 +25,72 @@
 
 namespace OHOS::Rosen::ModifierNG {
 
-std::array<RSModifier::Constructor, static_cast<uint8_t>(ModifierNG::RSModifierType::MAX)>
+std::array<RSModifier::Constructor, ModifierNG::MODIFIER_TYPE_COUNT>
     RSModifier::ConstructorLUT_ = {
-        nullptr, // SAVE_ALL = 0,
+        nullptr,                                            // INVALID
+        nullptr,                                            // SAVE_ALL
 
-        nullptr, // TRANSFORM,
-        nullptr, // ALPHA,
+        nullptr,                                            // TRANSFORM
+        [] { return new RSAlphaModifier(); },               // ALPHA
+        nullptr,                                            // VISIBILITY
 
         // Bounds Geometry
-        nullptr, // MASK,
-        nullptr, // TRANSITION,
-        nullptr, // ENV_FOREGROUND_COLOR,
-        nullptr, // SHADOW,
-        nullptr, // FOREGROUND_FILTER,
-        nullptr, // OUTLINE,
+        nullptr,                                            // MASK
+        nullptr,                                            // TRANSITION
+        nullptr,                                            // ENV_FOREGROUND_COLOR
+        nullptr,                                            // SHADOW
+        nullptr,                                            // FOREGROUND_FILTER
+        nullptr,                                            // OUTLINE
 
         // BG properties in Bounds Clip
-        nullptr, // BG_SAVE_BOUNDS,
-        nullptr, // CLIP_TO_BOUNDS,
-        nullptr, // BLENDER,
-        nullptr, // BACKGROUND_COLOR,
-        nullptr, // BACKGROUND_SHADER,
-        nullptr, // BACKGROUND_IMAGE,
-        nullptr, // BACKGROUND_FILTER,
-        nullptr, // USE_EFFECT,
-        nullptr, // BACKGROUND_STYLE,
-        nullptr, // DYNAMIC_LIGHT_UP,
-        nullptr, // ENV_FOREGROUND_COLOR_STRATEGY,
-        nullptr, // BG_RESTORE_BOUNDS,
+        nullptr,                                            // BG_SAVE_BOUNDS
+        nullptr,                                            // BOUNDS
+        nullptr,                                            // CLIP_TO_BOUNDS
+        nullptr,                                            // BLENDER
+        nullptr,                                            // BACKGROUND_COLOR
+        nullptr,                                            // BACKGROUND_SHADER
+        nullptr,                                            // BACKGROUND_IMAGE
+        nullptr,                                            // BEHIND_WINDOW_FILTER
+        nullptr,                                            // BACKGROUND_FILTER
+        nullptr,                                            // USE_EFFECT
+        nullptr,                                            // BACKGROUND_STYLE
+        nullptr,                                            // DYNAMIC_LIGHT_UP
+        nullptr,                                            // ENV_FOREGROUND_COLOR_STRATEGY
+        nullptr,                                            // BG_RESTORE_BOUNDS
 
         // Frame Geometry
-        nullptr, // SAVE_FRAME,
-        nullptr, // FRAME_OFFSET,
-        nullptr, // CLIP_TO_FRAME,
-        nullptr, // CUSTOM_CLIP_TO_FRAME,
-        nullptr, // CONTENT_STYLE,
-        nullptr, // CHILDREN,
-        nullptr, // FOREGROUND_STYLE,
-        nullptr, // RESTORE_FRAME,
+        nullptr,                                            // SAVE_FRAME
+        nullptr,                                            // FRAME_OFFSET
+        nullptr,                                            // CLIP_TO_FRAME
+        nullptr,                                            // CUSTOM_CLIP_TO_FRAME
+        nullptr,                                            // CONTENT_STYLE
+        nullptr,                                            // CHILDREN
+        nullptr,                                            // NODE_MODIFIER
+        nullptr,                                            // FOREGROUND_STYLE
+        nullptr,                                            // RESTORE_FRAME
 
         // FG properties in Bounds clip
-        nullptr, // FG_SAVE_BOUNDS,
-        nullptr, // FG_CLIP_TO_BOUNDS,
-        nullptr, // BINARIZATION,
-        nullptr, // COLOR_FILTER,
-        nullptr, // LIGHT_UP_EFFECT,
-        nullptr, // DYNAMIC_DIM,
-        nullptr, // COMPOSITING_FILTER,
-        nullptr, // FOREGROUND_COLOR,
-        nullptr, // FG_RESTORE_BOUNDS,
+        nullptr,                                            // FG_SAVE_BOUNDS
+        nullptr,                                            // FG_CLIP_TO_BOUNDS
+        nullptr,                                            // BINARIZATION
+        nullptr,                                            // COLOR_FILTER
+        nullptr,                                            // LIGHT_UP_EFFECT
+        nullptr,                                            // DYNAMIC_DIM
+        nullptr,                                            // COMPOSITING_FILTER
+        nullptr,                                            // FOREGROUND_COLOR
+        nullptr,                                            // FG_RESTORE_BOUNDS
 
         // No clip (unless ClipToBounds is set)
-        nullptr,                               // POINT_LIGHT,
-        [] { return new RSBorderModifier(); }, // BORDER,
-        nullptr,                               // OVERLAY,
-        nullptr,                               // PARTICLE_EFFECT,
-        nullptr,                               // PIXEL_STRETCH,
+        nullptr,                                            // POINT_LIGHT
+        [] { return new RSBorderModifier(); },              // BORDER
+        nullptr,                                            // OVERLAY_STYLE
+        nullptr,                                            // PARTICLE_EFFECT
+        nullptr,                                            // PIXEL_STRETCH
 
         // Restore state
-        nullptr, // RESTORE_BLENDER,
-        nullptr, // RESTORE_FOREGROUND_FILTER,
-        nullptr, // RESTORE_ALL,
+        nullptr,                                            // RESTORE_BLENDER
+        nullptr,                                            // RESTORE_FOREGROUND_FILTER
+        nullptr,                                            // RESTORE_ALL
     };
 
 void RSModifier::AttachProperty(ModifierNG::RSPropertyType type, std::shared_ptr<RSPropertyBase> property)
@@ -142,18 +148,18 @@ void RSModifier::DetachProperty(ModifierNG::RSPropertyType type)
     transactionProxy->AddCommand(command, node->IsUniRenderEnabled());
 }
 
-void RSModifier::onAttach(RSNode& node)
+void RSModifier::OnAttach(RSNode& node)
 {
     node_ = node.weak_from_this();
-    for (auto& [_, property]: properties_) {
+    for (auto& [_, property] : properties_) {
         property->target_ = node_;
     }
 }
 
-void RSModifier::onDetach()
+void RSModifier::OnDetach()
 {
     node_.reset();
-    for (auto& [_, property]: properties_) {
+    for (auto& [_, property] : properties_) {
         property->target_.reset();
     }
 }
@@ -172,7 +178,7 @@ std::shared_ptr<RSRenderModifier> RSModifier::CreateRenderModifier()
         rawPointer, [](RSRenderModifier* rawPointer) { delete rawPointer; });
     // renderModifier.reset(rawPointer);
     renderModifier->id_ = id_;
-    for (auto& [type, property]: properties_) {
+    for (auto& [type, property] : properties_) {
         if (property == nullptr) {
             ROSEN_LOGE("RSModifier::CreateRenderModifier property is null! type: %d", static_cast<int32_t>(type));
             continue;
@@ -182,5 +188,4 @@ std::shared_ptr<RSRenderModifier> RSModifier::CreateRenderModifier()
     // this function is only called before marshalling, no need to actually attach properties
     return renderModifier;
 }
-
 } // namespace OHOS::Rosen::ModifierNG

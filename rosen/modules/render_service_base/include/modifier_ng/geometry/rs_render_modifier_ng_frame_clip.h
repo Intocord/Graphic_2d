@@ -13,8 +13,8 @@
  * limitations under the License.
  */
 
-#ifndef RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_FRAME_CLIP_H
-#define RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_FRAME_CLIP_H
+#ifndef RENDER_SERVICE_BASE_MODIFIER_NG_GEOMETRY_RS_RENDER_MODIFIER_NG_FRAME_CLIP_H
+#define RENDER_SERVICE_BASE_MODIFIER_NG_GEOMETRY_RS_RENDER_MODIFIER_NG_FRAME_CLIP_H
 #include "modifier_ng/rs_render_modifier_ng.h"
 
 namespace OHOS::Rosen::ModifierNG {
@@ -32,11 +32,11 @@ public:
     void Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) override;
 
 protected:
-    void onSync() override;
+    void OnSync() override;
 
 private:
     bool isFrameClipValid();
-    void onApply(RSModifierContext& context) override;
+    void OnApply(RSModifierContext& context) override;
 
     Drawing::Rect stagingClipRect_;
     Drawing::Rect renderClipRect_;
@@ -45,7 +45,5 @@ private:
     // Vector4f renderCustomClipToFrame = { 0.0f, 0.0f, 0.0f, 0.0f };
     // bool renderClipToFrame = false;
 };
-
 } // namespace OHOS::Rosen::ModifierNG
-
-#endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_FRAME_H
+#endif // RENDER_SERVICE_BASE_MODIFIER_NG_GEOMETRY_RS_RENDER_MODIFIER_NG_FRAME_CLIP_H

@@ -25,7 +25,7 @@ constexpr float DOUBLE = 2.f;
 constexpr float DEFAULT_RADIUS = 100;
 constexpr int MAX_ATLAS_COUNT = 2000;
 
-void RSParticleRenderModifier::onApply(RSModifierContext& context)
+void RSParticleRenderModifier::OnApply(RSModifierContext& context)
 {
     const auto& particleVector = Getter<RSRenderParticleVector>(RSPropertyType::PARTICLE);
     if (particleVector.GetParticleSize() == 0) {
@@ -42,7 +42,7 @@ void RSParticleRenderModifier::onApply(RSModifierContext& context)
     needSync_ = true;
 }
 
-void RSParticleRenderModifier::onSync()
+void RSParticleRenderModifier::OnSync()
 {
     std::swap(particles_, stagingParticles_);
     std::swap(imageCount_, stagingImageCount_);
@@ -94,7 +94,7 @@ void RSParticleRenderModifier::Purge()
 {
     clearStagingValues();
     needSync_ = true;
-    onSync();
+    OnSync();
     needApply_ = true;
 }
 

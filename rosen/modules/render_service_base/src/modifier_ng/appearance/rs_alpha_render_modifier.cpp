@@ -19,30 +19,28 @@
 #include "property/rs_properties.h"
 
 namespace OHOS::Rosen::ModifierNG {
-
 void RSAlphaRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)
 {
-    if(renderAlphaOffscreen_) {
+    if (renderAlphaOffscreen_) {
         Drawing::Brush brush;
         brush.SetAlpha(std::clamp(renderAlpha_, 0.f, 1.f) * UINT8_MAX);
         Drawing::SaveLayerOps slr(&rect, &brush);
         canvas.SaveLayer(slr);
-    }
-    else {
+    } else {
         canvas.MultiplyAlpha(renderAlpha_);
     }
 }
 
 /*
-* Protected Methods
-*/
-void RSAlphaRenderModifier::onApply(RSModifierContext& context)
+ * Protected Methods
+ */
+void RSAlphaRenderModifier::OnApply(RSModifierContext& context)
 {
     stagingAlpha_ = Getter(RSPropertyType::ALPHA, 1.0f);
     stagingAlphaOffscreen_ = Getter(RSPropertyType::ALPHA_OFFSCREEN, false);
 }
 
-void RSAlphaRenderModifier::onSync()
+void RSAlphaRenderModifier::OnSync()
 {
     if (!needSync_) {
         return;
@@ -52,5 +50,4 @@ void RSAlphaRenderModifier::onSync()
     std::swap(stagingAlphaOffscreen_, renderAlphaOffscreen_);
     needSync_ = false;
 }
-
 } // namespace OHOS::Rosen::ModifierNG

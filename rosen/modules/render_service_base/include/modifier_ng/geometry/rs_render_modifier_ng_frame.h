@@ -13,8 +13,8 @@
  * limitations under the License.
  */
 
-#ifndef RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_FRAME_H
-#define RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_FRAME_H
+#ifndef RENDER_SERVICE_BASE_MODIFIER_NG_GEOMETRY_RS_RENDER_MODIFIER_NG_FRAME_H
+#define RENDER_SERVICE_BASE_MODIFIER_NG_GEOMETRY_RS_RENDER_MODIFIER_NG_FRAME_H
 #include "modifier_ng/rs_render_modifier_ng.h"
 
 namespace OHOS::Rosen::ModifierNG {
@@ -30,7 +30,7 @@ public:
     };
 
 private:
-    void onApply(RSModifierContext& context) override;
+    void OnApply(RSModifierContext& context) override;
     bool isFrameValid();
 
     void CalculateFrameOffset(RSModifierContext& context);
@@ -45,7 +45,5 @@ private:
 
     bool isDrawn_ = false;
 };
-
 } // namespace OHOS::Rosen::ModifierNG
-
-#endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_FRAME_H
+#endif // RENDER_SERVICE_BASE_MODIFIER_NG_GEOMETRY_RS_RENDER_MODIFIER_NG_FRAME_H

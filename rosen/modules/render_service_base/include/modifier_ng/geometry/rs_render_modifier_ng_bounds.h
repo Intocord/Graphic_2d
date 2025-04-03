@@ -13,8 +13,8 @@
  * limitations under the License.
  */
 
-#ifndef RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_BOUNDS_H
-#define RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_BOUNDS_H
+#ifndef RENDER_SERVICE_BASE_MODIFIER_NG_GEOMETRY_RS_RENDER_MODIFIER_NG_BOUNDS_H
+#define RENDER_SERVICE_BASE_MODIFIER_NG_GEOMETRY_RS_RENDER_MODIFIER_NG_BOUNDS_H
 #include "modifier_ng/rs_render_modifier_ng.h"
 
 namespace OHOS::Rosen::ModifierNG {
@@ -30,16 +30,14 @@ public:
     };
 
 protected:
-    // void onSync() override;
+    // void OnSync() override;
 
 private:
-    void onApply(RSModifierContext& context) override;
+    void OnApply(RSModifierContext& context) override;
     Vector4f cornerRadius;
     Vector4f bounds;
     // Vector4f renderCornerRadius;
     // Vector4f renderBounds;
 };
-
 } // namespace OHOS::Rosen::ModifierNG
-
-#endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_NG_FRAME_H
+#endif // RENDER_SERVICE_BASE_MODIFIER_NG_GEOMETRY_RS_RENDER_MODIFIER_NG_BOUNDS_H

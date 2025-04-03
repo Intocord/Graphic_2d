@@ -92,11 +92,13 @@ public:
     static constexpr int UNMARSHALLING_MAX_VECTOR_SIZE = 65535;
     // default marshalling and unmarshalling method for POD types
     // [PLANNING]: implement marshalling & unmarshalling methods for other types (e.g. RSImage, drawCMDList)
+
     template<typename T>
     static bool Marshalling(Parcel& parcel, const T& val)
     {
         return parcel.WriteUnpadBuffer(&val, sizeof(T));
     }
+
     template<typename T>
     static bool Unmarshalling(Parcel& parcel, T& val)
     {
@@ -114,6 +116,7 @@ public:
     {
         return parcel.WriteString(val);
     }
+
     static bool Unmarshalling(Parcel& parcel, std::string& val)
     {
         return parcel.ReadString(val);
@@ -127,6 +130,7 @@ public:
         }
         return parcel.WriteUnpadBuffer(val, count * sizeof(T));
     }
+
     template<typename T>
     static bool UnmarshallingArray(Parcel& parcel, T*& val, int count)
     {
@@ -320,6 +324,7 @@ public:
         }
         return true;
     }
+
     template<typename T, typename P>
     static bool Unmarshalling(Parcel& parcel, std::map<T, P>& val)
     {
@@ -352,6 +357,7 @@ public:
         }
         return success;
     }
+
     template<typename T>
     static bool Unmarshalling(Parcel& parcel, std::vector<T>& val)
     {
@@ -382,6 +388,7 @@ public:
         parcel.WriteBool(true);
         return Marshalling(parcel, val.value());
     }
+
     template<typename T>
     static bool Unmarshalling(Parcel& parcel, std::optional<T>& val)
     {
@@ -402,6 +409,7 @@ public:
     {
         return Marshalling(parcel, val.first) && Marshalling(parcel, val.second);
     }
+
     template<class T1, class T2>
     static bool Unmarshalling(Parcel& parcel, std::pair<T1, T2>& val)
     {
@@ -413,6 +421,7 @@ public:
     {
         return Marshalling(parcel, first) && Marshalling(parcel, args...);
     }
+
     template<typename T, typename... Args>
     static bool Unmarshalling(Parcel& parcel, T& first, Args&... args)
     {
@@ -443,7 +452,6 @@ private:
     friend class RSProfiler;
 #endif
 };
-
 } // namespace Rosen
 } // namespace OHOS
 
