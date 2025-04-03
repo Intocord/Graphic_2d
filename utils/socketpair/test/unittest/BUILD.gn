@@ -47,9 +47,8 @@ ohos_static_library("socketpair_test_common") {
   testonly = true
   public_configs = [ ":socketpair_test_config" ]
 
-  public_deps = [
-    "//foundation/graphic/graphic_2d/utils/socketpair:socketpair",
-  ]
+  public_deps =
+      [ "//foundation/graphic/graphic_2d/utils/socketpair:socketpair" ]
   external_deps = [ "googletest:gtest_main" ]
   subsystem_name = "graphic"
   part_name = "graphic_2d"
