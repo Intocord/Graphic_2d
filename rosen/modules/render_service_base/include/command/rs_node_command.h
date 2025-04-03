@@ -128,11 +128,15 @@ public:
         if (!node) {
             return;
         }
-        auto modifier = node->GetModifier(id);
-        if (!modifier) {
+        if (auto modifier = node->GetModifier(id);) {
+            //  legacy modifier update
+            modifier->Update(prop, isDelta);
+        } else if (auto property = node->GetProperty(id)) {
+            // modifier ng update: directly update property
+            std::static_pointer_cast<RSRenderProperty<Drawing::DrawCmdListPtr>>(property)->Set(value, UPDATE_TYPE_OVERWRITE);
+        } else {
             return;
         }
-        modifier->Update(prop, isDelta);
         if (value) {
             value->UpdateNodeIdToPicture(nodeId);
         }
