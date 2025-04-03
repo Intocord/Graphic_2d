@@ -30,4 +30,12 @@ void RSRenderThreadParams::SetWatermarks(std::unordered_map<std::string, std::sh
     surfaceNodeWatermarks_ = watermarks;
 }
 
+bool RSRenderThreadParams::IsNodeDropped(NodeId id)
+{
+    if (dropNodes_.find(id) != dropNodes_.end()) {
+        return true;
+    }
+    return false;
+}
+
 } // namespace OHOS::Rosen

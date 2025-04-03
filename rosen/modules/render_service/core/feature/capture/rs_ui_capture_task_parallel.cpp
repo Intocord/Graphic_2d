@@ -268,7 +268,11 @@ bool RSUiCaptureTaskParallel::Run(sptr<RSISurfaceCaptureCallback> callback, cons
     RSUiFirstProcessStateCheckerHelper stateCheckerHepler(
         nodeParams->GetFirstLevelNodeId(), nodeParams->GetUifirstRootNodeId());
     RSUniRenderThread::SetCaptureParam(CaptureParam(true, true, false));
+    auto paintFilterCanvas = static_cast<RSPaintFilterCanvas*>(&canvas);
+    // Disable occlusion culling before capturing to ensure all objects are rendered
+    paintFilterCanvas->UpdateInCaptureStatus(true);
     nodeDrawable_->OnCapture(canvas);
+    paintFilterCanvas->UpdateInCaptureStatus(false);
     RSUniRenderThread::ResetCaptureParam();
 
 #if (defined (RS_ENABLE_GL) || defined (RS_ENABLE_VK)) && (defined RS_ENABLE_EGLIMAGE)
