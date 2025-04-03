@@ -122,6 +122,7 @@ protected:
             AttachProperty(type, property);
         }
     }
+
     template<typename T>
     inline std::optional<T> GetterOptional(RSPropertyType type) const
     {
@@ -132,6 +133,7 @@ protected:
         auto property = std::static_pointer_cast<RSProperty<T>>(it->second);
         return property->Get();
     }
+
     template<template<typename> class PropertyType = RSProperty, typename T>
     inline void SetterOptional(RSPropertyType type, const std::optional<T>& value)
     {
