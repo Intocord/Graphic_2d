@@ -24,7 +24,6 @@
 namespace OHOS {
 namespace Rosen {
 
-
 enum RSNodeCommandType : uint16_t {
     ADD_MODIFIER,
     REMOVE_MODIFIER,

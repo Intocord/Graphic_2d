@@ -73,9 +73,6 @@ class RSRenderSpringAnimation;
 class RSRenderTransition;
 class RSRenderTransitionEffect;
 class RSRenderModifier;
-namespace ModifierNG{
-    class RSRenderModifier;
-}
 class RSRenderPropertyBase;
 template<typename T>
 class RSRenderProperty;
