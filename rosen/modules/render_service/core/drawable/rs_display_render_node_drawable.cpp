@@ -1756,7 +1756,7 @@ void RSDisplayRenderNodeDrawable::OnCapture(Drawing::Canvas& canvas)
             rscanvas->ConcatMatrix(params->GetMatrix());
         }
 
-        RSRenderNodeDrawable::OnCapture(canvas);
+        RSRenderNodeDrawable::OnCapture(canvas); // 调用父类方法，绘制子树
         DrawWatermarkIfNeed(*params, *rscanvas);
         Drawing::Matrix invertMatrix;
         if (params->GetMatrix().Invert(invertMatrix)) {
@@ -1765,7 +1765,7 @@ void RSDisplayRenderNodeDrawable::OnCapture(Drawing::Canvas& canvas)
         RSDirtyRectsDfx rsDirtyRectsDfx(*this);
         rsDirtyRectsDfx.OnDraw(*rscanvas);
     } else {
-        DrawHardwareEnabledNodes(canvas, *params);
+        DrawHardwareEnabledNodes(canvas, *params); // HWC绘制，复用缓存
     }
 }
 
@@ -1778,8 +1778,8 @@ void RSDisplayRenderNodeDrawable::DrawHardwareEnabledNodes(Drawing::Canvas& canv
         RS_LOGE("RSDisplayRenderNodeDrawable::DrawHardwareEnabledNodes, rscanvas us nullptr");
         return;
     }
-
-    FindHardwareEnabledNodes(params);
+    // 绘制顺序,先绘制一般HWC图层，再绘制缓存，最后绘制Top的HWC图层
+    FindHardwareEnabledNodes(params); // 识别HWC图层
 
     uint32_t hwcNodesNum = static_cast<uint32_t>(params.GetHardwareEnabledDrawables().size());
     uint32_t hwcTopNodesNum = static_cast<uint32_t>(params.GetHardwareEnabledTopDrawables().size());
@@ -1802,7 +1802,7 @@ void RSDisplayRenderNodeDrawable::DrawHardwareEnabledNodes(Drawing::Canvas& canv
     // To get dump image
     // execute "param set rosen.dumpsurfacetype.enabled 4 && setenforce 0 && param set rosen.afbc.enabled 0"
     RSBaseRenderUtil::WriteSurfaceBufferToPng(drawParams.buffer);
-    renderEngine->DrawDisplayNodeWithParams(*rscanvas, *GetRSSurfaceHandlerOnDraw(), drawParams);
+    renderEngine->DrawDisplayNodeWithParams(*rscanvas, *GetRSSurfaceHandlerOnDraw(), drawParams); // 绘制缓存
 
     if (hwcTopNodesNum > 0) {
         AdjustZOrderAndDrawSurfaceNode(params.GetHardwareEnabledTopDrawables(), canvas, params);

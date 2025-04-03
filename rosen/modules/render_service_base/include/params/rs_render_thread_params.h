@@ -27,11 +27,11 @@
 
 namespace OHOS::Rosen {
 struct CaptureParam {
-    bool isSnapshot_ = false;
-    bool isSingleSurface_ = false;
-    bool isMirror_ = false;
+    bool isSnapshot_ = false; // 是否截图任务
+    bool isSingleSurface_ = false; // 截图还是截屏,截图true
+    bool isMirror_ = false; // 虚拟镜像屏
     NodeId rootIdInWhiteList_ = INVALID_NODEID;
-    bool isFirstNode_ = false;
+    bool isFirstNode_ = false; // 第一个节点不需要contact Canvas计算
     bool isSystemCalling_ = false;
     bool isSelfCapture_ = false;
     bool isNeedBlur_ = false;

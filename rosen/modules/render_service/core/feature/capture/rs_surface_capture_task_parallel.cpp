@@ -75,7 +75,7 @@ void RSSurfaceCaptureTaskParallel::CheckModifiers(NodeId id, bool useCurWindow)
     bool needSync = RSMainThread::Instance()->IsOcclusionNodesNeedSync(id, useCurWindow) ||
         RSPointerWindowManager::Instance().GetBoundHasUpdate() ||
         RSMainThread::Instance()->IsHardwareEnabledNodesNeedSync();
-    if (!needSync) {
+    if (!needSync) { // 通过needSync判断是否要去同步绘制渲染线程的内容
         return;
     }
     std::function<void()> syncTask = []() -> void {
@@ -102,7 +102,7 @@ void RSSurfaceCaptureTaskParallel::CheckModifiers(NodeId id, bool useCurWindow)
         pendingSyncNodes.clear();
         RSUifirstManager::Instance().UifirstCurStateClear();
     };
-    RSUniRenderThread::Instance().PostSyncTask(syncTask);
+    RSUniRenderThread::Instance().PostSyncTask(syncTask); // 抛更新绘制内容
 }
 
 void RSSurfaceCaptureTaskParallel::Capture(
@@ -117,15 +117,15 @@ void RSSurfaceCaptureTaskParallel::Capture(
     }
     std::shared_ptr<RSSurfaceCaptureTaskParallel> captureHandle =
         std::make_shared<RSSurfaceCaptureTaskParallel>(captureParam.id, captureParam.config);
-    if (!captureHandle->CreateResources()) {
-        callback->OnSurfaceCapture(captureParam.id, captureParam.config, nullptr);
+    if (!captureHandle->CreateResources()) { // 创建PixelMap和绘制的drawable
+        callback->OnSurfaceCapture(captureParam.id, captureParam.config, nullptr); // 创建资源失败，抛空指针
         return;
     }
 
     std::function<void()> captureTask = [captureHandle, callback, captureParam]() -> void {
         RS_TRACE_NAME("RSSurfaceCaptureTaskParallel::TakeSurfaceCapture");
-        if (!captureHandle->Run(callback, captureParam)) {
-            callback->OnSurfaceCapture(captureParam.id, captureParam.config, nullptr);
+        if (!captureHandle->Run(callback, captureParam)) { //执行截屏截图流程
+            callback->OnSurfaceCapture(captureParam.id, captureParam.config, nullptr); // 截屏失败，抛空指针
         }
     };
     RSUniRenderThread::Instance().PostSyncTask(captureTask);
@@ -226,8 +226,8 @@ bool RSSurfaceCaptureTaskParallel::Run(
     canvas.SetDisableFilterCache(true);
     RSSurfaceRenderParams* curNodeParams = nullptr;
     // Currently, capture do not support HDR display
-    canvas.SetOnMultipleScreen(true);
-    if (surfaceNodeDrawable_) {
+    canvas.SetOnMultipleScreen(true); // 截图当前不支持HDR，设置标志位，送VPE前HDRtoSDR
+    if (surfaceNodeDrawable_) { // 窗口截图
         curNodeParams = static_cast<RSSurfaceRenderParams*>(surfaceNodeDrawable_->GetRenderParams().get());
         RSUiFirstProcessStateCheckerHelper stateCheckerHelper(
             curNodeParams->GetFirstLevelNodeId(), curNodeParams->GetUifirstRootNodeId());
@@ -241,7 +241,7 @@ bool RSSurfaceCaptureTaskParallel::Run(
         if (captureParam.blurParam.isNeedBlur) {
             AddBlur(canvas, surface, captureParam.blurParam.blurRadius);
         }
-    } else if (displayNodeDrawable_) {
+    } else if (displayNodeDrawable_) { // 屏幕截屏
         RSUniRenderThread::SetCaptureParam(CaptureParam(true, false, false));
         displayNodeDrawable_->OnCapture(canvas);
     } else {
@@ -267,7 +267,7 @@ bool RSSurfaceCaptureTaskParallel::Run(
             RS_LOGE("RSSurfaceCaptureTaskParallel::Run: create capture task failed!");
             return false;
         }
-        RSBackgroundThread::Instance().PostTask(copytask);
+        RSBackgroundThread::Instance().PostTask(copytask); // 拷贝截图内容
         return true;
     } else {
         std::shared_ptr<Drawing::Image> img(surface.get()->GetImageSnapshot());
@@ -529,7 +529,8 @@ void RSSurfaceCaptureTaskParallel::AddBlur(
         if (captureConfig.useDma &&
             (RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN ||
             RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR)) {
-            sptr<SurfaceBuffer> surfaceBuffer = dmaMem.DmaMemAlloc(info, pixelmap);
+            // 使用DMA Buffer的分支
+            sptr<SurfaceBuffer> surfaceBuffer = dmaMem.DmaMemAlloc(info, pixelmap); // surface绑定pixelMap
             if (surfaceBuffer != nullptr && colorSpace != nullptr && !colorSpace->IsSRGB()) {
                 surfaceBuffer->SetSurfaceBufferColorGamut(GraphicColorGamut::GRAPHIC_COLOR_GAMUT_DISPLAY_P3);
             }
@@ -542,15 +543,16 @@ void RSSurfaceCaptureTaskParallel::AddBlur(
                 return;
             }
             auto tmpImg = std::make_shared<Drawing::Image>();
-            DrawCapturedImg(*tmpImg, *surface, backendTexture, textureOrigin, bitmapFormat);
+            DrawCapturedImg(*tmpImg, *surface, backendTexture, textureOrigin, bitmapFormat); // 绘制到surface上，会绘制到pixelMap
         } else {
+        // 直接使用Img的分支
 #else
         {
 #endif
             auto tmpImg = std::make_shared<Drawing::Image>();
             tmpImg->BuildFromTexture(*grContext, backendTexture.GetTextureInfo(),
                 textureOrigin, bitmapFormat, colorSpace);
-            if (!CopyDataToPixelMap(tmpImg, pixelmap, colorSpace)) {
+            if (!CopyDataToPixelMap(tmpImg, pixelmap, colorSpace)) { // 从Img拷贝到PixelMap
                 RS_LOGE("RSSurfaceCaptureTaskParallel: CopyDataToPixelMap failed");
                 callback->OnSurfaceCapture(id, captureConfig, nullptr);
                 RSUniRenderUtil::ClearNodeCacheSurface(

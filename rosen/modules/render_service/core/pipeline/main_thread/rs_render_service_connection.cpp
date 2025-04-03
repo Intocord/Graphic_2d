@@ -1226,6 +1226,7 @@ void TakeSurfaceCaptureForUIWithUni(NodeId id, sptr<RSISurfaceCaptureCallback> c
 }
 }
 
+// IPC截屏截图任务入口 IPC Thread
 void RSRenderServiceConnection::TakeSurfaceCapture(NodeId id, sptr<RSISurfaceCaptureCallback> callback,
     const RSSurfaceCaptureConfig& captureConfig, const RSSurfaceCaptureBlurParam& blurParam,
     const Drawing::Rect& specifiedAreaRect, RSSurfaceCapturePermissions permissions)
@@ -1290,12 +1291,12 @@ void RSRenderServiceConnection::TakeSurfaceCapture(NodeId id, sptr<RSISurfaceCap
             captureParam.config = captureConfig;
             captureParam.isSystemCalling = isSystemCalling;
             captureParam.blurParam = blurParam;
-            RSSurfaceCaptureTaskParallel::CheckModifiers(id, captureConfig.useCurWindow);
+            RSSurfaceCaptureTaskParallel::CheckModifiers(id, captureConfig.useCurWindow); // 根据遮挡关系遍历树ApplyModifier
             RSSurfaceCaptureTaskParallel::Capture(callback, captureParam);
 #endif
         }
     };
-    mainThread_->PostTask(captureTask);
+    mainThread_->PostTask(captureTask); // 向主线程丢一个截屏截图任务
 }
 
 void RSRenderServiceConnection::TakeSelfSurfaceCapture(
