@@ -426,9 +426,9 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByGlobalCleanFilter_001, TestSi
     ASSERT_NE(surfaceNode, nullptr);
 
     std::vector<std::pair<NodeId, RectI>> cleanFilter;
-    surfaceNode->SetDstRect(RectI());
+    surfaceNode->GetRenderProperties().GetBoundsGeometry()->SetAbsRect(RectI());
     cleanFilter.emplace_back(NodeId(0), RectI(50, 50, 100, 100));
-    ASSERT_FALSE(surfaceNode->GetDstRect().Intersect(cleanFilter[0].second));
+    ASSERT_FALSE(surfaceNode->GetRenderProperties().GetBoundsGeometry()->GetAbsRect().Intersect(cleanFilter[0].second));
 
     rsUniHwcVisitor->UpdateHwcNodeEnableByGlobalCleanFilter(cleanFilter, *surfaceNode);
     EXPECT_FALSE(surfaceNode->isHardwareForcedDisabled_);
@@ -448,7 +448,7 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByGlobalCleanFilter_002, TestSi
     ASSERT_NE(surfaceNode, nullptr);
 
     std::vector<std::pair<NodeId, RectI>> cleanFilter;
-    surfaceNode->SetDstRect(RectI(0, 0, 100, 100));
+    surfaceNode->GetRenderProperties().GetBoundsGeometry()->SetAbsRect(RectI(0, 0, 100, 100));
     cleanFilter.emplace_back(NodeId(0), RectI(50, 50, 100, 100));
     auto& nodeMap = RSMainThread::Instance()->GetContext().GetMutableNodeMap();
     constexpr NodeId id = 0;
@@ -473,7 +473,7 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByGlobalCleanFilter_003, TestSi
     ASSERT_NE(surfaceNode, nullptr);
 
     std::vector<std::pair<NodeId, RectI>> cleanFilter;
-    surfaceNode->SetDstRect(RectI(0, 0, 100, 100));
+    surfaceNode->GetRenderProperties().GetBoundsGeometry()->SetAbsRect(RectI(0, 0, 100, 100));
     cleanFilter.emplace_back(NodeId(1), RectI(50, 50, 100, 100));
     auto& nodeMap = RSMainThread::Instance()->GetContext().GetMutableNodeMap();
     constexpr NodeId id = 1;
@@ -484,6 +484,80 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByGlobalCleanFilter_003, TestSi
     ASSERT_FALSE(node->IsAIBarFilterCacheValid());
 
     rsUniHwcVisitor->UpdateHwcNodeEnableByGlobalCleanFilter(cleanFilter, *surfaceNode);
+    EXPECT_FALSE(surfaceNode->isHardwareForcedDisabled_);
+}
+
+/*
+ * @tc.name: UpdateHwcNodeEnableByGlobalDirtyFilter_001
+ * @tc.desc: Test UpdateHwcNodeEnableByGlobalDirtyFilter when Intersect return false.
+ * @tc.type: FUNC
+ * @tc.require: issueIAJY2P
+ */
+HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByGlobalDirtyFilter_001, TestSize.Level2)
+{
+    auto rsUniHwcVisitor = std::make_shared<RSUniHwcVisitor>();
+    ASSERT_NE(rsUniHwcVisitor, nullptr);
+    auto surfaceNode = RSTestUtil::CreateSurfaceNodeWithBuffer();
+    ASSERT_NE(surfaceNode, nullptr);
+
+    std::vector<std::pair<NodeId, RectI>> dirtyFilter;
+    surfaceNode->GetRenderProperties().GetBoundsGeometry()->SetAbsRect(RectI());
+    dirtyFilter.emplace_back(NodeId(0), RectI(50, 50, 100, 100));
+    ASSERT_FALSE(surfaceNode->GetDstRect().Intersect(dirtyFilter[0].second));
+
+    rsUniHwcVisitor->UpdateHwcNodeEnableByGlobalDirtyFilter(dirtyFilter, *surfaceNode);
+    EXPECT_FALSE(surfaceNode->isHardwareForcedDisabled_);
+}
+
+/*
+ * @tc.name: UpdateHwcNodeEnableByGlobalDirtyFilter_002
+ * @tc.desc: Test UpdateHwcNodeEnableByGlobalDirtyFilter when rendernode is nullptr.
+ * @tc.type: FUNC
+ * @tc.require: issueIAJY2P
+ */
+HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByGlobalDirtyFilter_002, TestSize.Level2)
+{
+    auto rsUniHwcVisitor = std::make_shared<RSUniHwcVisitor>();
+    ASSERT_NE(rsUniHwcVisitor, nullptr);
+    auto surfaceNode = RSTestUtil::CreateSurfaceNodeWithBuffer();
+    ASSERT_NE(surfaceNode, nullptr);
+
+    std::vector<std::pair<NodeId, RectI>> dirtyFilter;
+    surfaceNode->GetRenderProperties().GetBoundsGeometry()->SetAbsRect(RectI(0, 0, 100, 100));
+    dirtyFilter.emplace_back(NodeId(0), RectI(50, 50, 100, 100));
+    auto& nodeMap = RSMainThread::Instance()->GetContext().GetMutableNodeMap();
+    constexpr NodeId id = 0;
+    pid_t pid = ExtractPid(id);
+    nodeMap.renderNodeMap_[pid][id] = nullptr;
+
+    rsUniHwcVisitor->UpdateHwcNodeEnableByGlobalDirtyFilter(dirtyFilter, *surfaceNode);
+    EXPECT_FALSE(surfaceNode->isHardwareForcedDisabled_);
+}
+
+/*
+ * @tc.name: UpdateHwcNodeEnableByGlobalDirtyFilter_003
+ * @tc.desc: Test UpdateHwcNodeEnableByGlobalDirtyFilter when rendernode is not null.
+ * @tc.type: FUNC
+ * @tc.require: issueIAJY2P
+ */
+HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByGlobalDirtyFilter_003, TestSize.Level2)
+{
+    auto rsUniHwcVisitor = std::make_shared<RSUniHwcVisitor>();
+    ASSERT_NE(rsUniHwcVisitor, nullptr);
+    auto surfaceNode = RSTestUtil::CreateSurfaceNodeWithBuffer();
+    ASSERT_NE(surfaceNode, nullptr);
+
+    std::vector<std::pair<NodeId, RectI>> dirtyFilter;
+    surfaceNode->GetRenderProperties().GetBoundsGeometry()->SetAbsRect(RectI(0, 0, 100, 100));
+    dirtyFilter.emplace_back(NodeId(1), RectI(50, 50, 100, 100));
+    auto& nodeMap = RSMainThread::Instance()->GetContext().GetMutableNodeMap();
+    constexpr NodeId id = 1;
+    pid_t pid = ExtractPid(id);
+    auto node = std::make_shared<RSRenderNode>(id);
+    nodeMap.renderNodeMap_[pid][id] = node;
+    ASSERT_NE(node, nullptr);
+
+    rsUniHwcVisitor->UpdateHwcNodeEnableByGlobalDirtyFilter(dirtyFilter, *surfaceNode);
     EXPECT_FALSE(surfaceNode->isHardwareForcedDisabled_);
 }
 }
