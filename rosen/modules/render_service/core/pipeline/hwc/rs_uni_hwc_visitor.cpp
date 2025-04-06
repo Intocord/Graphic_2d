@@ -232,7 +232,7 @@ void RSUniHwcVisitor::UpdateHwcNodeEnableByGlobalFilter(std::shared_ptr<RSSurfac
         if (surfaceNode->GetId() == node->GetId()) {
             return;
         }
-        const auto& hwcNodes = surfaceNode->GetChildHardwareEnabledNodes(); 
+        const auto& hwcNodes = surfaceNode->GetChildHardwareEnabledNodes();
         if (hwcNodes.empty()) {
             continue;
         }
@@ -280,8 +280,8 @@ void RSUniHwcVisitor::UpdateHwcNodeEnableByGlobalCleanFilter(
         if (rendernode->IsAIBarFilter()) {
             intersectedWithAIBar = true;
             if (rendernode->IsAIBarFilterCacheValid()) {
-                ROSEN_LOGD("RSUniHwcVisitor::UpdateHwcNodeEnableByGlobalCleanFilter: skip intersection for using
-                    cache");
+                ROSEN_LOGD("RSUniHwcVisitor::UpdateHwcNodeEnableByGlobalCleanFilter: skip intersection for using "
+                    "cache");
                 continue;
             } else if (RSSystemProperties::GetHveFilterEnabled()) {
                 checkDrawAIBar = true;
