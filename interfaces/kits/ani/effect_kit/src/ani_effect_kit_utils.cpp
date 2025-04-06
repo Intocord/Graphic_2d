@@ -14,6 +14,7 @@
  */
 
 #include "ani_effect_kit_utils.h"
+#include <ani_signature_builder.h>
 
 #include "effect_utils.h"
 
@@ -24,12 +25,14 @@ ani_object AniEffectKitUtils::CreateAniObject(
     ani_env* env, const char* className, const char* methodSig, ani_long object)
 {
     ani_class cls;
+    // Pls replace manually
     if (env->FindClass(className, &cls) != ANI_OK) {
         EFFECT_LOG_E("Not found class");
         return AniEffectKitUtils::CreateAniUndefined(env);
     }
     ani_method ctor;
-    if (env->Class_FindMethod(cls, "<ctor>", methodSig, &ctor) != ANI_OK) {
+    auto methodCtor = arkts::ani_signature::Builder::BuildConstructorName();
+    if (env->Class_FindMethod(cls, methodCtor.c_str(), methodSig, &ctor) != ANI_OK) {
         EFFECT_LOG_E("Not found ani_method");
         return AniEffectKitUtils::CreateAniUndefined(env);
     }

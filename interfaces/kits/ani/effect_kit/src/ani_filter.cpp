@@ -14,6 +14,7 @@
  */
 
 #include "ani_filter.h"
+#include <ani_signature_builder.h>
 
 #include <atomic>
 #include <cstddef>
@@ -109,6 +110,7 @@ ani_status AniFilter::Init(ani_env* env)
 {
     static const char* className = ANI_CLASS_FILTER.c_str();
     ani_class cls;
+    // Pls replace manually
     if (env->FindClass(className, &cls) != ANI_OK) {
         EFFECT_LOG_E("Not found L@ohos/effectKit/effectKit/FilterInternal");
         return ANI_NOT_FOUND;

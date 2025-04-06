@@ -15,6 +15,7 @@
 
 #include "ani_color_space_manager.h"
 #include "ani_color_space_utils.h"
+#include <ani_signature_builder.h>
 
 #include <memory>
 #include <string>
@@ -30,12 +31,17 @@ static ani_error CreateAniError(ani_env *env, std::string&& errMsg)
 {
     ani_class cls {};
     static const char* className = ERROR_CLS_NAME.c_str();
+    // Pls replace manually
     if (ANI_OK != env->FindClass(className, &cls)) {
         ACMLOGE("Not found class '%{public}s'.", className);
         return nullptr;
     }
     ani_method ctor;
-    if (ANI_OK != env->Class_FindMethod(cls, "<ctor>", "Lstd/core/String;:V", &ctor)) {
+    auto methodCtor = arkts::ani_signature::Builder::BuildConstructorName();
+    arkts::ani_signature::SignatureBuilder methodCtorSigBuilder;
+    methodCtorSigBuilder.AddClass({"std", "core", "String"});
+    auto methodCtorSignature = methodCtorSigBuilder.BuildSignatureDescriptor();
+    if (ANI_OK != env->Class_FindMethod(cls, methodCtor.c_str(), methodCtorSignature.c_str(), &ctor)) {
         ACMLOGE("Not found ctor '%{public}s'.", className);
         return nullptr;
     }
@@ -62,12 +68,17 @@ static ani_object DoubleToObject(ani_env *env, double value)
     ani_double doubleValue = static_cast<ani_double>(value);
     ani_class aniClass;
     static const char* className = DOUBLE_CLS_NAME.c_str();
+    // Pls replace manually
     if (ANI_OK != env->FindClass(className, &aniClass)) {
         ACMLOGE("Not found '%{public}s'.", className);
         return aniObject;
     }
     ani_method ctorMethod;
-    if (ANI_OK != env->Class_FindMethod(aniClass, "<ctor>", "D:V", &ctorMethod)) {
+    auto methodCtor = arkts::ani_signature::Builder::BuildConstructorName();
+    arkts::ani_signature::SignatureBuilder methodCtorSigBuilder;
+    methodCtorSigBuilder.AddDouble();
+    auto methodCtorSignature = methodCtorSigBuilder.BuildSignatureDescriptor();
+    if (ANI_OK != env->Class_FindMethod(aniClass, methodCtor.c_str(), methodCtorSignature.c_str(), &ctorMethod)) {
         ACMLOGE("Class_GetMethod Failed '%{public}s <ctor>.'", className);
         return aniObject;
     }
@@ -119,13 +130,18 @@ ani_object AniColorSpaceManager::CreateByColorSpace(ani_env* env, ani_enum_item 
     std::unique_ptr<AniColorSpaceManager> nativeHandle = std::make_unique<AniColorSpaceManager>(colorSpace);
     ani_class cls;
     static const char* className = COLOR_SPACE_MANAGER_CLS_NAME.c_str();
+    // Pls replace manually
     if (ANI_OK != env->FindClass(className, &cls)) {
         ACMLOGI("Failed to find class: %{public}s", className);
         return result;
     }
 
     ani_method ctor;
-    if (ANI_OK != env->Class_FindMethod(cls, "<ctor>", "J:V", &ctor)) {
+    auto methodCtor = arkts::ani_signature::Builder::BuildConstructorName();
+    arkts::ani_signature::SignatureBuilder methodCtorSigBuilder;
+    methodCtorSigBuilder.AddLong();
+    auto methodCtorSignature = methodCtorSigBuilder.BuildSignatureDescriptor();
+    if (ANI_OK != env->Class_FindMethod(cls, methodCtor.c_str(), methodCtorSignature.c_str(), &ctor)) {
         ACMLOGI("Failed to find method: %{public}s", "ctor");
         return result;
     }
@@ -153,13 +169,18 @@ ani_object AniColorSpaceManager::CreateByColorSpacePrimaries(ani_env* env, ani_o
     std::unique_ptr<AniColorSpaceManager> nativeHandle = std::make_unique<AniColorSpaceManager>(colorSpace);
     ani_class cls;
     static const char* className = COLOR_SPACE_MANAGER_CLS_NAME.c_str();
+    // Pls replace manually
     if (ANI_OK != env->FindClass(className, &cls)) {
         ACMLOGI("Failed to find class: %{public}s", className);
         return result;
     }
 
     ani_method ctor;
-    if (ANI_OK != env->Class_FindMethod(cls, "<ctor>", "J:V", &ctor)) {
+    auto methodCtor = arkts::ani_signature::Builder::BuildConstructorName();
+    arkts::ani_signature::SignatureBuilder methodCtorSigBuilder;
+    methodCtorSigBuilder.AddLong();
+    auto methodCtorSignature = methodCtorSigBuilder.BuildSignatureDescriptor();
+    if (ANI_OK != env->Class_FindMethod(cls, methodCtor.c_str(), methodCtorSignature.c_str(), &ctor)) {
         ACMLOGI("Failed to find method: %{public}s", "ctor");
         return result;
     }
@@ -175,6 +196,7 @@ ani_status AniColorSpaceManager::AniColorSpaceManagerInit(ani_env *env)
 {
     ani_class cls;
     static const char* className = COLOR_SPACE_MANAGER_CLS_NAME.c_str();
+    // Pls replace manually
     ani_status status = env->FindClass(className, &cls);
     if (status != ANI_OK) {
         ACMLOGI("Failed to find class: %{public}s", className);
@@ -259,7 +281,8 @@ ani_enum_item AniColorSpaceManager::OnGetColorSpaceName(ani_env *env, ani_object
         ACMLOGI("[ANI]get color space name %{public}u, api type %{public}u", csName, iter->second);
         ani_enum enumType;
         std::string inputEnumNameStr = JS_TO_STRING_MAP.find(iter->second)->second;
-        if (ANI_OK != env->FindEnum("L@ohos/graphics/colorSpaceManager/colorSpaceManager/ColorSpace;", &enumType)) {
+        auto enumTypeColorSpace = arkts::ani_signature::Builder::BuildEnum({"@ohos", "graphics", "colorSpaceManager", "colorSpaceManager", "ColorSpace"});
+        if (ANI_OK != env->FindEnum(enumTypeColorSpace.Descriptor().c_str(), &enumType)) {
             ACMLOGE("[ANI]Find Enum Faild");
             return value;
         }
@@ -288,11 +311,16 @@ ani_ref AniColorSpaceManager::OnGetWhitePoint(ani_env *env, ani_object obj)
     std::array<float, DIMES_2> wp = colorSpaceToken_->GetWhitePoint();
 
     ani_class arrayCls = nullptr;
-    if (ANI_OK != env->FindClass("Lescompat/Array;", &arrayCls)) {
+    auto classTypeArray = arkts::ani_signature::Builder::BuildClass({"escompat", "Array"});
+    if (ANI_OK != env->FindClass(classTypeArray.Descriptor().c_str(), &arrayCls)) {
         ACMLOGE("[ANI]FindClass Lescompat/Array; Failed");
     }
     ani_method arrayCtor;
-    if (ANI_OK != env->Class_FindMethod(arrayCls, "<ctor>", "I:V", &arrayCtor)) {
+    auto methodCtor = arkts::ani_signature::Builder::BuildConstructorName();
+    arkts::ani_signature::SignatureBuilder methodCtorSigBuilder;
+    methodCtorSigBuilder.AddInt();
+    auto methodCtorSignature = methodCtorSigBuilder.BuildSignatureDescriptor();
+    if (ANI_OK != env->Class_FindMethod(arrayCls, methodCtor.c_str(), methodCtorSignature.c_str(), &arrayCtor)) {
         ACMLOGE("[ANI]Class_FindMethod <ctor> Failed");
     }
 

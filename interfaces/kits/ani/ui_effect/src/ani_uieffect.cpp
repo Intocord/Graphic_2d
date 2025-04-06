@@ -19,12 +19,14 @@ namespace Rosen {
 ani_object AniEffect::CreateAniObject(ani_env* env, std::string name, const char* signature, ani_long addr)
 {
     ani_class cls;
+    // Pls replace manually
     if (env->FindClass(name.c_str(), &cls) != ANI_OK) {
         UIEFFECT_LOG_E("not found '%{public}s'", name.c_str());
         return {};
     };
     ani_method ctor;
-    if (env->Class_FindMethod(cls, "<ctor>", signature, &ctor) != ANI_OK) {
+    auto methodCtor = arkts::ani_signature::Builder::BuildConstructorName();
+    if (env->Class_FindMethod(cls, methodCtor.c_str(), signature, &ctor) != ANI_OK) {
         UIEFFECT_LOG_E("get ctor failed '%{public}s'", name.c_str());
         return {};
     };
@@ -125,12 +127,14 @@ ani_object AniEffect::CreateBrightnessBlender(ani_env* env, ani_object obj, ani_
 {
     ani_object retVal {};
     ani_class cls;
+    // Pls replace manually
     if (env->FindClass(ANI_UIEFFECT_BRIGHTNESS_BLENDER.c_str(), &cls) != ANI_OK) {
         UIEFFECT_LOG_E("not found '%{public}s'", ANI_UIEFFECT_BRIGHTNESS_BLENDER.c_str());
         return {};
     };
     ani_method ctor;
-    if (env->Class_FindMethod(cls, "<ctor>", nullptr, &ctor) != ANI_OK) {
+    auto methodCtor = arkts::ani_signature::Builder::BuildConstructorName();
+    if (env->Class_FindMethod(cls, methodCtor.c_str(), nullptr, &ctor) != ANI_OK) {
         UIEFFECT_LOG_E("get ctor failed '%{public}s'", ANI_UIEFFECT_BRIGHTNESS_BLENDER.c_str());
         return {};
     };
@@ -177,6 +181,7 @@ ANI_EXPORT ani_status ANI_Constructor(ani_vm* vm, uint32_t* result)
     };
     static const char* staticClassName = "L@ohos/graphics/uiEffect/uiEffect;";
     ani_class staticCls;
+    // Pls replace manually
     if (env->FindClass(staticClassName, &staticCls) != ANI_OK) {
         UIEFFECT_LOG_E("[ANI_Constructor] FindClass failed");
         return ANI_ERROR;
@@ -193,6 +198,7 @@ ANI_EXPORT ani_status ANI_Constructor(ani_vm* vm, uint32_t* result)
     static const std::string ani_class_VisualEffect = "L@ohos/graphics/uiEffect/uiEffect/VisualEffectInternal;";
     static const char* className = ani_class_VisualEffect.c_str();
     ani_class cls;
+    // Pls replace manually
     if (env->FindClass(className, &cls) != ANI_OK) {
         UIEFFECT_LOG_E("Not found L@ohos/graphics/uiEffect/uiEffect/VisualEffectInternal;");
         return ANI_NOT_FOUND;
