@@ -55,6 +55,7 @@
 #include "drawable/rs_canvas_drawing_render_node_drawable.h"
 #include "feature/hdr/rs_hdr_util.h"
 #include "feature/anco_manager/rs_anco_manager.h"
+#include "feature/occlusion_culling/rs_occlusion_handler.h"
 #include "feature/opinc/rs_opinc_manager.h"
 #include "feature/uifirst/rs_uifirst_manager.h"
 #ifdef RS_ENABLE_OVERLAY_DISPLAY
@@ -2463,6 +2464,19 @@ void RSMainThread::UniRender(std::shared_ptr<RSBaseRenderNode> rootNode)
         renderThreadParams_->hardwareEnabledTypeDrawables_ = std::move(hardwareEnabledDrwawables_);
         renderThreadParams_->isOverDrawEnabled_ = isOverDrawEnabledOfCurFrame_;
         renderThreadParams_->isDrawingCacheDfxEnabled_ = isDrawingCacheDfxEnabledOfCurFrame_;
+        //Sync culled nodes(invisble nodes due to occlusion) to uni render thread.
+        renderThreadParams_->culledNodes_.clear();
+        for (const auto& child : *rootNode->GetSortedChildren()) {
+            auto displayNode = RSBaseRenderNode::ReinterpretCast<RSDisplayRenderNode>(child);
+            if (displayNode) {
+                auto occlusionHandler = displayNode->GetOcclusionHandler();
+                if (occlusionHandler) {
+                    RS_TRACE_NAME("RSMainThread::UniRender AcquireCulledNodes");
+                    auto culledNodes_ = occlusionHandler->AcquireCulledNodes();
+                    renderThreadParams_->culledNodes_.insert(culledNodes_.begin(), culledNodes_.end());
+                }
+            }
+        }
         isAccessibilityConfigChanged_ = false;
         isCurtainScreenUsingStatusChanged_ = false;
         RSPointLightManager::Instance()->PrepareLight();

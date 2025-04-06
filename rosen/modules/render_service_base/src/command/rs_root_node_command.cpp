@@ -68,5 +68,17 @@ void RootNodeCommandHelper::UpdateSuggestedBufferSize(RSContext& context, NodeId
         node->UpdateSuggestedBufferSize(width, height);
     }
 }
+
+void RootNodeCommandHelper::SetOcclusionScene(RSContext& context, NodeId nodeId,
+                                            int occlusionScene, NodeId keyNodeId)
+{
+    auto& nodeMap = context.GetNodeMap();
+    if (auto node = nodeMap.GetRenderNode<RSRootRenderNode>(nodeId)) {
+        auto instanceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(node->GetInstanceRootNode());
+        if (instanceNode != nullptr) {
+            instanceNode->SetOcclusionScene(occlusionScene, keyNodeId);
+        }
+    }
+}
 } // namespace Rosen
 } // namespace OHOS

@@ -141,6 +141,9 @@ public:
     ~RSSystemProperties() = default;
 
     // used by clients
+    static int GetOcDebugLevel();
+    static int GetOcDebugFrameNum();
+    static bool IsOcclusionCullingEnable();
     static std::string GetRecordingFile();
     static bool IsSceneBoardEnabled();
     static int GetDumpFrameNum();

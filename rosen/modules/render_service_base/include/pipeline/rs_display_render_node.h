@@ -41,6 +41,7 @@
 namespace OHOS {
 namespace Rosen {
 class RSSurfaceRenderNode;
+class RSOcclusionHandler;
 typedef void (*ReleaseDmaBufferTask)(uint64_t);
 
 class RSB_EXPORT RSDisplayRenderNode : public RSRenderNode {
@@ -594,6 +595,16 @@ public:
 
     void SetTargetSurfaceRenderNodeDrawable(DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr drawable);
 
+    void SetOcclusionHandler(std::shared_ptr<RSOcclusionHandler> occlusionHandler)
+    {
+        occlusionHandler_ = occlusionHandler;
+    }
+
+    std::shared_ptr<RSOcclusionHandler> GetOcclusionHandler() const
+    {
+        return occlusionHandler_;
+    }
+
 protected:
     void OnSync() override;
 private:
@@ -692,6 +703,7 @@ private:
 
     // Window Container
     std::shared_ptr<RSBaseRenderNode> windowContainer_;
+    std::shared_ptr<RSOcclusionHandler> occlusionHandler_ = nullptr;
 };
 } // namespace Rosen
 } // namespace OHOS

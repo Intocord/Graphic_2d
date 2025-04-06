@@ -28,6 +28,7 @@
 #include "common/rs_optional_trace.h"
 #include "common/rs_singleton.h"
 #include "common/rs_special_layer_manager.h"
+#include "feature/occlusion_culling/rs_occlusion_handler.h"
 #include "feature/opinc/rs_opinc_manager.h"
 #include "feature/hdr/rs_hdr_util.h"
 #include "feature/uifirst/rs_sub_thread_manager.h"
@@ -838,6 +839,11 @@ void RSUniRenderVisitor::QuickPrepareDisplayRenderNode(RSDisplayRenderNode& node
     curSurfaceNoBelowDirtyFilter_.clear();
     curDisplayNode_->ResetMirroredDisplayChangedFlag();
     PrepareForMultiScreenViewDisplayNode(node);
+    if (curOcclusionHandler_) {
+        curOcclusionHandler_->UpdateSkippedSubTreeProp();
+        curOcclusionHandler_->CalculateFrameOcclusion();
+        curOcclusionHandler_ = nullptr;
+    }
 }
 
 void RSUniRenderVisitor::CheckFilterCacheNeedForceClearOrSave(RSRenderNode& node)
@@ -1059,10 +1065,28 @@ void RSUniRenderVisitor::QuickPrepareSurfaceRenderNode(RSSurfaceRenderNode& node
     }
     CollectSelfDrawingNodeRectInfo(node);
     hasAccumulatedClip_ = node.SetAccumulatedClipFlag(hasAccumulatedClip_);
+    if (curOcclusionHandler_) {
+        const auto focusNodeId = RSMainThread::Instance()->GetFocusNodeId();
+        if (focusNodeId == node.GetId()) {
+            const auto& nodeMap = RSMainThread::Instance()->GetContext().GetNodeMap();
+            auto focusNode = nodeMap.GetRenderNode<RSRenderNode>(focusNodeId);
+            curOcclusionHandler_->UpdateFocusNode(focusNode);
+            if (node.GetAndClearOcclusionSceneState()) {
+                curOcclusionHandler_->SetOcclusionScene(node.GetInstanceRootNode(), node.GetOcclusionScene(),
+                    node.GetOcclusionKeyNodeId());
+            }
+            const auto offTreeIds = RSMainThread::Instance()->GetContext().GetMutableNodeMap().GetAndClearOffTreeNodeIds();
+            curOcclusionHandler_->ProcessOffTreeNodes(offTreeIds);
+            curOcclusionHandler_->CollectNode(node);
+        }
+    }
     bool isSubTreeNeedPrepare = node.IsSubTreeNeedPrepare(filterInGlobal_, IsSubTreeOccluded(node)) ||
         ForcePrepareSubTree();
     isSubTreeNeedPrepare ? QuickPrepareChildren(node) :
         node.SubTreeSkipPrepare(*curSurfaceDirtyManager_, curDirty_, dirtyFlag_, prepareClipRect_);
+    if (curOcclusionHandler_) {
+        curOcclusionHandler_->CollectSubTree(node, isSubTreeNeedPrepare);
+    }
     if (curSurfaceDirtyManager_ == nullptr) {
         RS_LOGE("RSUniRenderVisitor::QuickPrepareSurfaceRenderNode %{public}s curSurfaceDirtyManager "
             "is set to nullptr by QuickPrepareChildren", node.GetName().c_str());
@@ -1444,10 +1468,15 @@ void RSUniRenderVisitor::QuickPrepareEffectRenderNode(RSEffectRenderNode& node)
     node.UpdateCurCornerRadius(curCornerRadius_);
     // 1. Recursively traverse child nodes
     hasAccumulatedClip_ = node.SetAccumulatedClipFlag(hasAccumulatedClip_);
+    if (curOcclusionHandler_) {
+        curOcclusionHandler_->CollectNode(node);
+    }
     bool isSubTreeNeedPrepare = node.IsSubTreeNeedPrepare(filterInGlobal_) || ForcePrepareSubTree();
     isSubTreeNeedPrepare ? QuickPrepareChildren(node) :
         node.SubTreeSkipPrepare(*dirtyManager, curDirty_, dirtyFlag_, prepareClipRect_);
-
+    if (curOcclusionHandler_) {
+        curOcclusionHandler_->CollectSubTree(node, isSubTreeNeedPrepare);
+    }
     PostPrepare(node, !isSubTreeNeedPrepare);
     prepareClipRect_ = prepareClipRect;
     hasAccumulatedClip_ = hasAccumulatedClip;
@@ -1500,11 +1529,16 @@ void RSUniRenderVisitor::QuickPrepareCanvasRenderNode(RSCanvasRenderNode& node)
 
     // 1. Recursively traverse child nodes if above curSurfaceNode and subnode need draw
     hasAccumulatedClip_ = node.SetAccumulatedClipFlag(hasAccumulatedClip_);
+    if (curOcclusionHandler_) {
+        curOcclusionHandler_->CollectNode(node);
+    }
     bool isSubTreeNeedPrepare = !curSurfaceNode_ || node.IsSubTreeNeedPrepare(filterInGlobal_) ||
         ForcePrepareSubTree() || node.OpincForcePrepareSubTree(autoCacheEnable_);
     isSubTreeNeedPrepare ? QuickPrepareChildren(node) :
         node.SubTreeSkipPrepare(*dirtyManager, curDirty_, dirtyFlag_, prepareClipRect_);
-
+    if (curOcclusionHandler_) {
+        curOcclusionHandler_->CollectSubTree(node, isSubTreeNeedPrepare);
+    }
     PostPrepare(node, !isSubTreeNeedPrepare);
     prepareClipRect_ = prepareClipRect;
     hasAccumulatedClip_ = hasAccumulatedClip;
@@ -1689,7 +1723,13 @@ bool RSUniRenderVisitor::InitDisplayInfo(RSDisplayRenderNode& node)
     if (!curMainAndLeashWindowNodesIds_.empty()) {
         std::queue<NodeId>().swap(curMainAndLeashWindowNodesIds_);
     }
-
+    if (!curOcclusionHandler_) {
+        curOcclusionHandler_ = node.GetOcclusionHandler();
+        if (!curOcclusionHandler_) {
+            curOcclusionHandler_ = std::make_shared<RSOcclusionHandler>();
+            node.SetOcclusionHandler(curOcclusionHandler_);
+        }
+    }
     // 4. check isHardwareForcedDisabled
     auto& geoPtr = (node.GetRenderProperties().GetBoundsGeometry());
     if (geoPtr == nullptr) {
@@ -3919,9 +3959,15 @@ void RSUniRenderVisitor::PrepareRootRenderNode(RSRootRenderNode& node)
 
     node.EnableWindowKeyFrame(false);
 
+    if (curOcclusionHandler_) {
+        curOcclusionHandler_->CollectNode(node);
+    }
     bool isSubTreeNeedPrepare = node.IsSubTreeNeedPrepare(filterInGlobal_) || ForcePrepareSubTree();
     isSubTreeNeedPrepare ? QuickPrepareChildren(node) :
         node.SubTreeSkipPrepare(*curSurfaceDirtyManager_, curDirty_, dirtyFlag_, prepareClipRect_);
+    if (curOcclusionHandler_) {
+        curOcclusionHandler_->CollectSubTree(node, isSubTreeNeedPrepare);
+    }
     PostPrepare(node, !isSubTreeNeedPrepare);
 
     curAlpha_ = prevAlpha;

@@ -1479,7 +1479,10 @@ public:
     {
         return selfAndParentShouldPaint_;
     }
-
+    NodeId GetOcclusionKeyNodeId();
+    int GetOcclusionScene();
+    bool GetAndClearOcclusionSceneState();
+    void SetOcclusionScene(int occlusionScene, NodeId keyNodeId);
 protected:
     void OnSync() override;
     void OnSkipSync() override;
@@ -1732,6 +1735,9 @@ private:
     // valid filter nodes within, including itself
     std::vector<std::shared_ptr<RSRenderNode>> filterNodes_;
     std::unordered_map<NodeId, std::weak_ptr<RSRenderNode>> drawingCacheNodes_;
+    NodeId keyNodeId_ = 0;
+    int occlusionScene_ = 0;
+    bool occlusionSceneChanged_ = false;
 
     /*
         ContainerWindow configs acquired from arkui, including container window state, screen density, container border

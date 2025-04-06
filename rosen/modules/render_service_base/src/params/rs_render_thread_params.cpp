@@ -30,4 +30,12 @@ void RSRenderThreadParams::SetWatermarks(std::unordered_map<std::string, std::sh
     surfaceNodeWatermarks_ = watermarks;
 }
 
+bool RSRenderThreadParams::IsNodeCulled(NodeId id)
+{
+    if (culledNodes_.find(id) != culledNodes_.end()) {
+        return true;
+    }
+    return false;
+}
+
 } // namespace OHOS::Rosen

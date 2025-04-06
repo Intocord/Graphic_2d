@@ -420,5 +420,18 @@ const std::string RSRenderNodeMap::GetSelfDrawSurfaceNameByPid(pid_t nodePid) co
     return "";
 }
 
+void RSRenderNodeMap::AddOrRemoveOffTreeNode(NodeId nodeId, bool isOnTheTree)
+{
+    if (isOnTheTree) {
+        offTreeNodeSet_.erase(nodeId);
+    } else {
+        offTreeNodeSet_.insert(nodeId);
+    }
+}
+
+std::unordered_set<NodeId>&& RSRenderNodeMap::GetAndClearOffTreeNodeIds()
+{
+    return std::move(offTreeNodeSet_);
+}
 } // namespace Rosen
 } // namespace OHOS

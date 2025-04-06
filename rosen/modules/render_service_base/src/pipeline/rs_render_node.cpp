@@ -509,6 +509,11 @@ void RSRenderNode::SetIsOnTheTree(bool flag, NodeId instanceRootNodeId, NodeId f
         }
         firstLevelNodeId_ = firstLevelNodeId;
     }
+    auto instanceRootNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(GetInstanceRootNode());
+    auto context = context_.lock();
+    if (context != nullptr && instanceRootNode != nullptr && instanceRootNode->GetOcclusionScene() != 0) {
+        context->GetMutableNodeMap().AddOrRemoveOffTreeNode(id_, isOnTheTree_);
+    }
     // if node is marked as cacheRoot, update subtree status when update surface
     // in case prepare stage upper cacheRoot cannot specify dirty subnode
     if (cacheNodeId != INVALID_NODEID) {
@@ -4471,7 +4476,7 @@ OutOfParentType RSRenderNode::GetOutOfParent() const
 {
     return outOfParent_;
 }
-RSRenderNode::NodeGroupType RSRenderNode::GetNodeGroupType()
+RSRenderNode::NodeGroupType RSRenderNode::GetNodeGroupType() const
 {
     uint8_t type = NodeGroupType::GROUP_TYPE_BUTT;
     while (type != NodeGroupType::NONE) {
