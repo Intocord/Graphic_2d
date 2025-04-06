@@ -14,6 +14,7 @@
  */
 #include "ani_color_space_manager.h"
 #include "ani_color_space_utils.h"
+#include <ani_signature_builder.h>
 
 using namespace std;
 using namespace OHOS::ColorManager;
@@ -28,6 +29,7 @@ ANI_EXPORT ani_status ANI_Constructor(ani_vm *vm, uint32_t *result)
 
     static const char *staticNsName = "L@ohos/graphics/colorSpaceManager/colorSpaceManager;";
     ani_namespace kitNs;
+    // Pls replace manually
     status = env->FindNamespace(staticNsName, &kitNs);
     if (status != ANI_OK) {
         ACMLOGE("FindNamespace err");

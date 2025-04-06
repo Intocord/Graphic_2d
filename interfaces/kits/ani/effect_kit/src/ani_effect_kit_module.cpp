@@ -14,6 +14,7 @@
  */
 
 #include "ani_effect_kit_module.h"
+#include <ani_signature_builder.h>
 
 #include "effect_utils.h"
 
@@ -28,6 +29,7 @@ ANI_EXPORT ani_status ANI_Constructor(ani_vm* vm, uint32_t* result)
 
     static const char* staticClassName = "L@ohos/effectKit/effectKit;";
     ani_class staticCls;
+    // Pls replace manually
     if (env->FindClass(staticClassName, &staticCls) != ANI_OK) {
         EFFECT_LOG_I("[ANI_Constructor] FindClass failed");
         return ANI_ERROR;

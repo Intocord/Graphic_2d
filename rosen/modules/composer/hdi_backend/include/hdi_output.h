@@ -114,6 +114,9 @@ private:
     sptr<SurfaceBuffer> currFrameBuffer_ = nullptr;
     sptr<SurfaceBuffer> lastFrameBuffer_ = nullptr;
 
+    arkts::ani_signature::SignatureBuilder IsWifiActiveSigBuilder;
+    IsWifiActiveSigBuilder.SetReturnBoolean();
+    auto IsWifiActiveSignature = IsWifiActiveSigBuilder.BuildSignatureDescriptor();
     std::array<int64_t, COMPOSITION_RECORDS_NUM> compositionTimeRecords_ = {};
     uint32_t compTimeRcdIndex_ = 0;
     sptr<HdiFramebufferSurface> fbSurface_ = nullptr;

@@ -61,6 +61,7 @@ ohos_shared_library("colorspacemanager_ani") {
   external_deps = [
     "hilog:libhilog",
     "runtime_core:ani",
+    "runtime_core:ani_helpers",
     "runtime_core:libarkruntime",
   ]
 
