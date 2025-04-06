@@ -3556,5 +3556,28 @@ void RSSurfaceRenderNode::ResetIsBufferFlushed()
     AddToPendingSyncList();
 }
 
+int RSSurfaceRenderNode::GetOcclusionScene()
+{
+    return occlusionScene_;
+}
+
+NodeId RSSurfaceRenderNode::GetOcclusionKeyNodeId()
+{
+    return keyNodeId_;
+}
+
+bool RSSurfaceRenderNode::GetAndClearOcclusionSceneState()
+{
+    bool state = occlusionSceneChanged_;
+    occlusionSceneChanged_ = false;
+    return state;
+}
+
+void RSSurfaceRenderNode::SetOcclusionScene(int occlusionScene, NodeId keyNodeId)
+{
+    occlusionScene_ = occlusionScene;
+    keyNodeId_ = keyNodeId;
+    occlusionSceneChanged_ = true;
+}
 } // namespace Rosen
 } // namespace OHOS

@@ -77,6 +77,8 @@ public:
 
     // call from main thread
     std::vector<NodeId> GetSelfDrawingNodeInProcess(pid_t pid);
+    void AddOrRemoveOffTreeNode(NodeId nodeId, bool isOnTheTree);
+    std::unordered_set<NodeId>&& GetAndClearOffTreeNodeIds();
 private:
     explicit RSRenderNodeMap();
     ~RSRenderNodeMap() = default;
@@ -100,6 +102,7 @@ private:
     std::unordered_map<NodeId, bool> purgeableNodeMap_;
     std::unordered_map<pid_t, std::unordered_map<NodeId, std::shared_ptr<RSSurfaceRenderNode>>>
         selfDrawingNodeInProcess_;
+    std::unordered_set<NodeId> offTreeNodeSet_;
 
     void Initialize(const std::weak_ptr<RSContext>& context);
 

@@ -471,6 +471,7 @@ public:
     {
         return advancedDirtyType_;
     }
+    bool IsNodeCulled(NodeId id);
 private:
     // Used by hardware thred
     uint64_t timestamp_ = 0;
@@ -537,6 +538,7 @@ private:
 
     bool isSecurityExemption_ = false;
     ScreenInfo screenInfo_ = {};
+    std::unordered_set<NodeId> culledNodes_;
 
     friend class RSMainThread;
     friend class RSUniRenderVisitor;
