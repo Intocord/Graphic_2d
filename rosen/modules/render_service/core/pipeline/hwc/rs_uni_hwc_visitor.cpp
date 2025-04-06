@@ -232,7 +232,7 @@ void RSUniHwcVisitor::UpdateHwcNodeEnableByGlobalFilter(std::shared_ptr<RSSurfac
         if (surfaceNode->GetId() == node->GetId()) {
             return;
         }
-        const auto& hwcNodes = surfaceNode->GetChildHardwareEnabledNodes();
+        const auto& hwcNodes = surfaceNode->GetChildHardwareEnabledNodes(); 
         if (hwcNodes.empty()) {
             continue;
         }
@@ -254,7 +254,6 @@ void RSUniHwcVisitor::UpdateHwcNodeEnableByGlobalFilter(std::shared_ptr<RSSurfac
                     continue;
                 }
             }
-           
         }
     }
 }
@@ -324,11 +323,6 @@ void RSUniHwcVisitor::UpdateHwcNodeEnableByGlobalDirtyFilter(
             return;
         }
         if (geo->GetAbsRect().IntersectRect(filter->second).IsEmpty()) {
-            continue;
-        }
-        auto& rendernode = nodeMap.GetRenderNode<RSRenderNode>(filter->first);
-        if (rendernode == nullptr) {
-            ROSEN_LOGD("RSUniHwcVisitor::UpdateHwcNodeEnableByGlobalDirtyFilter: rendernode is null");
             continue;
         }
         RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by transparentDirtyFilter, filterId:"
