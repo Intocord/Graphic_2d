@@ -16,8 +16,8 @@
 #ifndef ROSEN_RENDER_SERVICE_BASE_PIPELINE_RS_OCCLUSION_NODE_H
 #define ROSEN_RENDER_SERVICE_BASE_PIPELINE_RS_OCCLUSION_NODE_H
 #include <cstdint>
-#include <vector>
 #include <string>
+#include <vector>
 
 #include "property/rs_properties.h"
 
