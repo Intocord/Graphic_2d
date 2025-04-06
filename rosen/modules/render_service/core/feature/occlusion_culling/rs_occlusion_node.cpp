@@ -16,9 +16,9 @@
 #include "feature/occlusion_culling/rs_occlusion_node.h"
 
 #include <sstream>
-#include "rs_trace.h"
 #include "platform/common/rs_log.h"
 #include "pipeline/rs_render_node.h"
+#include "rs_trace.h"
 
 namespace OHOS::Rosen {
 // When a node has a modifier that is not in the OPAQUE_MODIFIERS, it is judged as a non opaque node.
@@ -152,10 +152,10 @@ void OcclusionNode::CollectNodeProperties(const RSRenderNode& node)
     if (isSubTreeIgnored_) {
         return;
     }
-    auto& renderProperties = node.GetRenderProperties();
-    auto skew = renderProperties.GetSkew();
-    auto perspective = renderProperties.GetPersp();
-    auto degree = renderProperties.GetRotation();
+    const auto& renderProperties = node.GetRenderProperties();
+    const auto& skew = renderProperties.GetSkew();
+    const auto& perspective = renderProperties.GetPersp();
+    const auto& degree = renderProperties.GetRotation();
 
     if (!ROSEN_EQ(degree, 0.f) || !ROSEN_EQ(skew[0], 0.f) || !ROSEN_EQ(skew[1], 0.f) ||
         (node.GetSharedTransitionParam() != nullptr) ||
@@ -216,9 +216,9 @@ void OcclusionNode::SetOcNodeOpaqueInfo(const RSRenderNode& node)
 
 void OcclusionNode::CalculateDrawRect(const RSRenderNode& node, const RSProperties& renderProperties)
 {
-    auto originBounds = renderProperties.GetBounds();
-    auto translate = renderProperties.GetTranslate();
-    auto center = renderProperties.GetPivot();
+    const auto& originBounds = renderProperties.GetBounds();
+    const auto& translate = renderProperties.GetTranslate();
+    const auto& center = renderProperties.GetPivot();
     auto clipRRect = renderProperties.GetClipRRect().rect_;
 
     // calculate new pos.
@@ -323,8 +323,9 @@ bool OcclusionNode::IsOutOfRootRect(const RectI16 &absDrawRect)
 
 void OcclusionNode::UpdateClipRect(const RSRenderNode& node)
 {
-    int16_t boundsWidth = node.GetRenderProperties().GetBoundsWidth();
-    int16_t boundsHeight = node.GetRenderProperties().GetBoundsHeight();
+    auto& renderProperties = node.GetRenderProperties();
+    int16_t boundsWidth = renderProperties.GetBoundsWidth();
+    int16_t boundsHeight = renderProperties.GetBoundsHeight();
     clipOuterRect_.SetAll(0, 0, boundsWidth, boundsHeight);
     clipInnerRect_.SetAll(0, 0, boundsWidth, boundsHeight);
 }
