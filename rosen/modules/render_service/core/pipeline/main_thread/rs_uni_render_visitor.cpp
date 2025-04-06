@@ -1938,11 +1938,168 @@ void RSUniRenderVisitor::UpdateHwcNodeByTransform(RSSurfaceRenderNode& node, con
     rsUniHwcVisitor_->UpdateHwcNodeByTransform(node, totalMatrix);
 }
 
+bool RSUniRenderVisitor::CheckNodeOcclusion(const std::shared_ptr<RSRenderNode>& node,
+    const RectI& nodeAbsRect, Color& nodeBgColor)
+{
+    nodeBgColor = RgbPalette::Transparent();
+    if (node == nullptr) {
+        return false;
+    }
+    if (node->IsPureContainer() && !node->ShouldPaint()) {
+        return false;
+    }
+    const auto& canvasProperties = node->GetRenderProperties();
+    auto canvasAbsRect = RectI();
+    if (auto geo = canvasProperties.GetBoundsGeometry()) {
+        canvasAbsRect = geo->GetAbsRect();
+    }
+    if (!canvasAbsRect.IsEmpty() && !nodeAbsRect.IsEmpty() && canvasAbsRect.Intersect(nodeAbsRect)) {
+        if (node->GetType() != RSRenderNodeType::CANVAS_NODE) {
+            RS_LOGD("solidLayer: node type isn't canvas node, id:%{public}" PRIu64 " ", node->GetId());
+            return true;
+        }
+        bool isSolid =
+            canvasProperties.GetAlpha() == 1 && canvasProperties.GetBackgroundColor().GetAlpha() == MAX_ALPHA;
+        bool noDrawing = node->GetDrawCmdModifiers().size() == 0;
+        bool isTransparent = canvasProperties.GetBackgroundColor().GetAlpha() == 0;
+        if (nodeAbsRect.IsInsideOf(canvasAbsRect) && isSolid && noDrawing) {
+            nodeBgColor = canvasProperties.GetBackgroundColor();
+            RS_LOGD("solidLayer: canvas node color, id:%{public} " PRIu64 ", color:%{public}08x",
+                node->GetId(), nodeBgColor.AsArgbInt());
+            return false;
+        } else if (isTransparent) {
+            return false;
+        } else {
+            RS_LOGD("solidLayer: check node, id:%{public}" PRIu64 ", isSolid:%{public}d, noDrawing:%{public}d, "
+                    "isInsideOf:%{public}d", node->GetId(), isSolid, noDrawing,
+                    nodeAbsRect.IsInsideOf(canvasAbsRect));
+            return true;
+        }
+    }
+    return false;
+}
+
+bool RSUniRenderVisitor::GetSolidLayerEnabled()
+{
+    auto solidLayerFeatureParam = GraphicFeatureParamManager::GetInstance().GetFeatureParam(FEATURE_CONFIGS[HWC]);
+    auto solidLayerFeature = std::static_pointer_cast<HWCParam>(solidLayerFeatureParam);
+    bool isSolidLayerEnableByCfgSwitch = false;
+    if (solidLayerFeature != nullptr) {
+        isSolidLayerEnableByCfgSwitch = solidLayerFeature->IsSolidLayerEnable();
+    }
+    return (isSolidLayerEnableByCfgSwitch || RsCommonHook::Instance().GetIsWhiteListForSolidColorLayerFlag()) &&
+        RSSystemProperties::GetSolidLayerHwcEnabled();
+}
+
+void RSUniRenderVisitor::SolidLayerDisabled(RSSurfaceRenderNode& node)
+{
+    RS_OPTIONAL_TRACE_NAME_FMT("solidLayer: name:%s id:%" PRIu64 " solidlayer enabling condition is not met.",
+        node.GetName().c_str(), node.GetId());
+    RS_LOGD("solidLayer: solidlayer enabling condition is not met, name: %{public}s", node.GetName().c_str());
+    const auto& renderProperties = node.GetRenderProperties();
+    auto stagingSurfaceParams = static_cast<RSSurfaceRenderParams *>(node.GetStagingRenderParams().get());
+    Color appBackgroundColor = renderProperties.GetBackgroundColor();
+    bool isSpecialNodeType = 
+        RsCommonHook::Instance().GetHardwareEnabledByBackgroundAlphaFlag() || node.IsHardwareEnableHint();
+    // Non-xcom or pure black nodes are not processed and are allowed to pass.
+    if (static_cast<uint8_t>(appBackgroundColor.GetAlpha() == MAX_ALPHA &&
+        appBackgroundColor == RgbPalette::Black())) {
+        RS_LOGD("solidLayer: background color is black: %{public}s, go hwc directly", node.GetName().c_str());
+        return;
+    }
+    if (static_cast<uint8_t>(appBackgroundColor.GetAlpha()) == MAX_ALPHA &&
+        stagingSurfaceParams->GetSelfDrawingNodeType() != SelfDrawingNodeType::XCOM) {
+        RS_LOGD("solidLayer: solid color surface node: %{public}s, go hwc directly", node.GetName().c_str());
+        return;
+    }
+    if (static_cast<uint8_t>(appBackgroundColor.GetAlpha()) < MAX_ALPHA) {
+        if (!isSpecialNodeType) {
+            RS_OPTIONAL_TRACE_NAME_FMT("solidLayer: name:%s id:%" PRIu64 " disabled by background color alpha < 1",
+                node.GetName().c_str(), node.GetId());
+            RS_LOGD("solidLayer: disabled by background color alpha < 1: %{public}s", node.GetName().c_str());
+            PrintHiperfLog(&node, "background color alpha < 1");
+            node.SetHardwareForcedDisabledState(true);
+            HwcDisabledReasonCollection_.UpdateHwcDisabledReasonForDFX(
+                node.GetId(), HwcDisabledReasons::DISABLED_BY_BACKGROUND_ALPHA, node.GetName());
+        }
+    }
+    curSurfaceNode_->SetExistTransparentHardwareEnabledNode(true);
+    node.SetNodeHasBackgroundColorAlpha(true);
+}
+
+void RSUniRenderVisitor::SolidLayerEnabled(RSSurfaceRenderNode& node)
+{
+    if (!GetSolidLayerEnabled()) {
+        RS_LOGD("solidLayer: solidlayer enabling condition is met, but the switch is disabled! name: %{public}s",
+            node.GetName().c_str());
+        node.SetHardwareForcedDisabledState(true);
+        return;
+    }
+
+    RS_OPTIONAL_TRACE_NAME_FMT("solidLayer: name:%s id:%" PRIu64 " solidlayer enabling condition is met.",
+        node.GetName().c_str(), node.GetId());
+    RS_LOGD("solidLayer: solidlayer enabling condition is met, name: %{public}s", node.GetName().c_str());
+    const auto& renderProperties = node.GetRenderProperties();
+    auto stagingSurfaceParams = static_cast<RSSurfaceRenderParams *>(node.GetStagingRenderParams().get());
+    Color appBackgroundColor = renderProperties.GetBackgroundColor();
+    if (static_cast<uint8_t>(appBackgroundColor.GetAlpha() == 0)) {
+        appBackgroundColor = FindAppBackgroundColor(node);
+        RS_OPTIONAL_TRACE_NAME_FMT("solidLayer: background color found upwards in a transparent situation, name:%s "
+                                   "id:%" PRIu64 " color:%08x",
+            node.GetName().c_str(), node.GetId(), appBackgroundColor.AsArgbInt());
+        RS_LOGD("solidLayer: isPureTransparentEnabled color:%{public}08x", appBackgroundColor.AsArgbInt());
+        if (appBackgroundColor == RgbPalette::Black()) {
+            // The background is black and does not overlap other surface node.
+            RS_LOGD("solidLayer: background color is black: %{public}s", node.GetName().c_str());
+            return;
+        }
+    }
+    // No background color available
+    if (static_cast<uint8_t>(appBackgroundColor.GetAlpha()) < MAX_ALPHA) {
+        RS_OPTIONAL_TRACE_NAME_FMT("solidLayer: name:%s id:%" PRIu64 " disabled by background color not found",
+            node.GetName().c_str(), node.GetId());
+        RS_LOGD("solidLayer: disabled by background color not found: %{public}s ", node.GetName().c_str());
+        PrintHiperfLog(&node, "background color not found");
+        node.SetHardwareForcedDisabledState(true);
+        hwcDisabledReasonCollection_.UpdateHwcDisabledReasonForDFX(
+            node.GetId(), HwcDisabledReasons::DISABLED_BY_SOLID_BACKGROUND_ALPHA, node.GetName());
+        return;
+    }
+    RS_OPTIONAL_TRACE_NAME_FMT("solidLayer: Set solid layer color, name:%s id:" PRIu64 ", color:%08x",
+        node.GetName().c_str(), node.GetId(), appBackgroundColor.AsArgbInt());
+    RS_LOGD("solidLayer: Set solid layer color:%{public}08x", appBackgroundColor.AsArgbInt());
+    stagingSurfaceParams->SetIsHwcEnabledSolidLayer(true);
+    stagingSurfaceParams->SetSolidLayerColor(appBackgroundColor);
+}
+
 void RSUniRenderVisitor::UpdateHwcNodeEnableByBackgroundAlpha(RSSurfaceRenderNode& node)
 {
     if (node.GetAncoForceDoDirect()) {
         return;
     }
+
+    RS_LOGD("solidLayer: ==UpdateHwcNodeEnableByBackgroundAlpha==, name: %{public}s id: %{public}" PRIu64 "",
+        node.GetName().c_str(), node.GetId());
+    const auto& renderProperties = node.GetRenderProperties();
+    auto stagingSurfaceParams = static_cast<RSSurfaceRenderParams *>(node.GetStagingRenderParams().get());
+    Color appBackgroundColor = renderProperties.GetBackgroundColor();
+    // Enabling conditions: target type, overall a==1, pure color non-black/pure transparent,
+    // no bullet screen
+    bool isTargetNodeType = stagingSurfaceParams->GetSelfDrawingNodeType() == SelfDrawingNodeType::XCOM ||
+                            (node.IsRosenWeb() && static_cast<uint8_t>(appBackgroundColor.GetAlpha()) == 0);
+    bool isSpecialNodeType = 
+        RsCommonHook::Instance().GetHardwareEnabledByBackgroundAlphaFlag() || node.IsHardwareEnableHint();
+    bool isSolidLayerEnabled =
+        isTargetNodeType && isTargetColor && renderProperties.GetAlpha() == 1 && !isSpecialNodeType;
+    RS_LOGD("solidLayer: SolidLayer enabling conditions, isTargetNodeType:%{public}d, isTargetColor:%{public}d, "
+            "Alpha:%{public}d, !isSpecialNodeType:%{public}d", isTargetNodeType, isTargetColor,
+            renderProperties.GetAlpha() == 1, !isSpecialNodeType);
+    if (!isSolidLayerEnabled) {
+        SolidLayerEnabled(node);
+        return;
+    }
+    SolidLayerEnabled(true);
+
     bool bgTransport =
         static_cast<uint8_t>(node.GetRenderProperties().GetBackgroundColor().GetAlpha()) < UINT8_MAX;
     auto stagingSurfaceParams = static_cast<RSSurfaceRenderParams*>(node.GetStagingRenderParams().get());

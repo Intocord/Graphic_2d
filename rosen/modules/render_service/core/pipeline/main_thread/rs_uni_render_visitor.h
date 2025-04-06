@@ -226,6 +226,12 @@ private:
     // by processing dirty blurfilter node obscured.
     void ProcessFilterNodeObscured(std::shared_ptr<RSSurfaceRenderNode>& surfaceNode,
         Occlusion::Region& extendRegion, const RSRenderNodeMap& nodeMap);
+    const Color& FindAppBackgroundColor(RSSurfaceRenderNode& node);
+    bool CheckNodeOcclusion(const std::shared_ptr<RSRenderNode>& node,
+        const RectI& nodeAbsRect, Color& nodeBgColor);
+    bool GetSolidLayerEnabled();
+    void SolidLayerDisabled(RSSurfaceRenderNode& node);
+    void SolidLayerEnabled(RSSurfaceRenderNode& node);
     void UpdateHwcNodeEnableByBackgroundAlpha(RSSurfaceRenderNode& node);
     void UpdateHwcNodeEnableBySrcRect(RSSurfaceRenderNode& node);
     void UpdateHwcNodeEnableByBufferSize(RSSurfaceRenderNode& node);
