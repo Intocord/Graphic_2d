@@ -16,9 +16,9 @@
 #include "feature/occlusion_culling/rs_occlusion_handler.h"
 
 #include "feature/occlusion_culling/rs_occlusion_node.h"
-#include "rs_trace.h"
 #include "platform/common/rs_log.h"
 #include "pipeline/rs_render_node.h"
+#include "rs_trace.h"
 
 namespace OHOS::Rosen {
 void RSOcclusionHandler::SetOcclusionScene(const std::shared_ptr<RSRenderNode> rootNode,
@@ -59,25 +59,24 @@ void RSOcclusionHandler::TerminateOcclusionProcessing()
     activeSceneCount_ = 0;
 }
 
-void RSOcclusionHandler::ProcessOffTreeNodes(const std::unordered_set<NodeId>& ids)
+void RSOcclusionHandler::ProcessOffTreeNodes(const std::unordered_set<NodeId>& offTreeNodeIds)
 {
     if (!isOcclusionActive_ || occlusionNodes_.size() == 0) {
         return;
     }
-    for (auto &id : ids) {
+    for (auto &id : offTreeNodeIds) {
         if (keyOcclusionNodeId_ == id) {
             TerminateOcclusionProcessing();
         }
         auto it = occlusionNodes_.find(id);
-        if (it == occlusionNodes_.end()) {
+        if (it == occlusionNodes_.end() || it->second == nullptr) {
             continue;
         }
-        auto parentShared = (it->second)->GetParentOcNode().lock();
-        if (parentShared) {
+        if (auto parentShared = (it->second)->GetParentOcNode().lock()) {
             parentShared->RemoveChild(it->second);
         }
         occlusionNodes_.erase(it);
-        if (occlusionNodes_.size() == 0) {
+        if (occlusionNodes_.empty()) {
             return;
         }
     }
@@ -102,10 +101,9 @@ void RSOcclusionHandler::CollectRootNode(const RSRenderNode& node)
     auto ocNode = itNode != occlusionNodes_.end() ?
         itNode->second : std::make_shared<OcclusionNode>(node.GetId(), node.GetType());
     rootOcclusionNode_ = ocNode;
-    ocNode->MarkAsRootOcclusionNode(ocNode);
+    ocNode->MarkAsRootOcclusionNode();
     ocNode->UpdateClipRect(node);
     occlusionNodes_[ocNode->GetId()] = ocNode;
-    subTreeSkipPrepareNodes_.clear();
 }
 
 void RSOcclusionHandler::CollectNodeInner(const RSRenderNode& node)
@@ -116,13 +114,12 @@ void RSOcclusionHandler::CollectNodeInner(const RSRenderNode& node)
         return;
     }
     auto itParent = occlusionNodes_.find(parent->GetId());
-    if (itParent == occlusionNodes_.end()) {
+    if (itParent == occlusionNodes_.end() || itParent->second == nullptr) {
         return;
     }
     auto parentOcNode = itParent->second;
-
     auto itNode = occlusionNodes_.find(node.GetId());
-    auto ocNode = itNode != occlusionNodes_.end() ?
+    auto ocNode = (itNode != occlusionNodes_.end() && itNode->second != nullptr) ?
         itNode->second : std::make_shared<OcclusionNode>(nodeId, node.GetType());
 
     parentOcNode->ForwardOrderInsert(ocNode);
@@ -161,19 +158,15 @@ void RSOcclusionHandler::UpdateChildrenOutOfRectInfo(const RSRenderNode& node)
         return;
     }
     auto it = occlusionNodes_.find(node.GetId());
-    if (it == occlusionNodes_.end()) {
+    if (it == occlusionNodes_.end() || it->second == nullptr) {
         return;
     }
-    auto ocNode = it->second;
-    if (!ocNode) {
-        return;
-    }
-    ocNode->UpdateChildrenOutOfRectInfo(node.HasChildrenOutOfRect());
+    it->second->UpdateChildrenOutOfRectInfo(node.HasChildrenOutOfRect());
 }
 
 void RSOcclusionHandler::UpdateFocusNode(const std::shared_ptr<RSRenderNode> FocusNode)
 {
-    if (FocusNode->GetId() != focusNodeId_) {
+    if (FocusNode == nullptr || FocusNode->GetId() != focusNodeId_) {
         TerminateOcclusionProcessing();
     }
     focusNodeId_ = FocusNode->GetId();
@@ -188,12 +181,10 @@ void RSOcclusionHandler::UpdateSkippedSubTreeProp()
     RS_TRACE_NAME_FMT("RSOcclusionHandler::UpdateSubTreeProp.");
     for (auto nodeId : subTreeSkipPrepareNodes_) {
         auto it = occlusionNodes_.find(nodeId);
-        if (it == occlusionNodes_.end()) {
+        if (it == occlusionNodes_.end() || it->second == nullptr) {
             continue;
         }
-        if (it->second) {
-            it->second->UpdateSubTreeProp();
-        }
+        it->second->UpdateSubTreeProp();
     }
     subTreeSkipPrepareNodes_.clear();
 }
@@ -211,8 +202,8 @@ void RSOcclusionHandler::CalculateFrameOcclusion()
             rootOcclusionNode_->DetectOcclusion(culledNodes_);
         }
         RS_TRACE_NAME_FMT(
-            "Finish occluder calculation new new, the size of occluderNodeVec size is %d, culledNodes_ size is %d, "
-            "frameNums is %d",
+            "CalculateFrameOcclusion Finished, occlusionNodes size is %d, "
+            "culledNodes size is %d, processedFramesCount is %d",
             occlusionNodes_.size(), culledNodes_.size(), processedFramesCount_);
     }
     DebugPostOcclusionProcessing();
@@ -224,24 +215,22 @@ std::unordered_set<NodeId> RSOcclusionHandler::AcquireCulledNodes()
     return std::move(culledNodes_);
 }
 
-
-
 void RSOcclusionHandler::DumpSubTreeOcclusionInfo(std::shared_ptr<RSRenderNode> node)
 {
     if (!isOcclusionActive_ || node == nullptr) {
         return;
     }
     auto it = occlusionNodes_.find(node->GetId());
-    if (it == occlusionNodes_.end()) {
-        RS_TRACE_NAME_FMT("DumpSubTreeOcclusionInfo: ERROR, node id: %lld not collect", node->GetId());
+    if (it == occlusionNodes_.end() || it->second == nullptr) {
+        RS_TRACE_NAME_FMT("DumpSubTreeOcclusionInfo: error, node id: %lld not collect", node->GetId());
         for (auto& child : *node->GetSortedChildren()) {
             DumpSubTreeOcclusionInfo(child);
         }
         return;
     }
     auto ocNode = it->second;
-    bool isNodeculled =  culledNodes_.find(ocNode->GetId()) != culledNodes_.end();
-    RS_TRACE_NAME_FMT("%s isNodeculled %d", ocNode->GetOcclusionNodeInfoString().c_str(), isNodeculled);
+    bool isNodeCulled =  culledNodes_.find(ocNode->GetId()) != culledNodes_.end();
+    RS_TRACE_NAME_FMT("%s isNodeCulled %d", ocNode->GetOcclusionNodeInfoString().c_str(), isNodeCulled);
     for (auto& child : *node->GetSortedChildren()) {
         DumpSubTreeOcclusionInfo(child);
     }
@@ -249,13 +238,9 @@ void RSOcclusionHandler::DumpSubTreeOcclusionInfo(std::shared_ptr<RSRenderNode> 
 
 void RSOcclusionHandler::DebugPostOcclusionProcessing()
 {
-    RS_TRACE_NAME_FMT(__func__);
-    std::vector<std::shared_ptr<OcclusionNode>> occluderNodeVec;
+    std::vector<std::shared_ptr<OcclusionNode>> occlusionNodesVec;
     if (debugLevel_ > 0 && rootOcclusionNode_) {
-        rootOcclusionNode_->PreorderTraversal(occluderNodeVec);
-    }
-
-    if (debugLevel_ >= 2) {
+        rootOcclusionNode_->PreorderTraversal(occlusionNodesVec);
         DumpSubTreeOcclusionInfo(focusNode_.lock());
     }
 }
