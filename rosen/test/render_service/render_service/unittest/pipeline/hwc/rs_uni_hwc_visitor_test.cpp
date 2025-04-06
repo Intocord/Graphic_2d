@@ -362,7 +362,7 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByFilterRect001, TestSize.Level
 
     auto rsUniHwcVisitor = std::make_shared<RSUniHwcVisitor>();
     ASSERT_NE(rsUniHwcVisitor, nullptr);
-    rsUniHwcVisitor->UpdateHwcNodeEnableByFilterRect(surfaceNode1, rect, 1);
+    rsUniHwcVisitor->UpdateHwcNodeEnableByFilterRect(surfaceNode1, rect, 1, false, 0);
     ASSERT_TRUE(surfaceNode2->IsHardwareForcedDisabled());
 }
 
@@ -386,7 +386,7 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByFilterRect002, TestSize.Level
     RectI rect{left, top, width, height};
     auto rsUniHwcVisitor = std::make_shared<RSUniHwcVisitor>();
     ASSERT_NE(rsUniHwcVisitor, nullptr);
-    rsUniHwcVisitor->UpdateHwcNodeEnableByFilterRect(surfaceNode1, rect, 1);
+    rsUniHwcVisitor->UpdateHwcNodeEnableByFilterRect(surfaceNode1, rect, 1, false, 0);
 }
 
 /*
@@ -409,7 +409,7 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByFilterRect003, TestSize.Level
     RectI rect{left, top, width, height};
     auto rsUniHwcVisitor = std::make_shared<RSUniHwcVisitor>();
     ASSERT_NE(rsUniHwcVisitor, nullptr);
-    rsUniHwcVisitor->UpdateHwcNodeEnableByFilterRect(surfaceNode, rect, 1);
+    rsUniHwcVisitor->UpdateHwcNodeEnableByFilterRect(surfaceNode, rect, 1, false, 0);
 }
 
 /*
@@ -426,7 +426,10 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByGlobalCleanFilter_001, TestSi
     ASSERT_NE(surfaceNode, nullptr);
 
     std::vector<std::pair<NodeId, RectI>> cleanFilter;
-    surfaceNode->GetRenderProperties().GetBoundsGeometry()->SetAbsRect(RectI());
+    auto& properties = surfaceNode->GetMutableRenderProperties();
+    auto offset = std::nullopt;
+    auto matrix = Drawing::Matrix();
+    properties.UpdateGeometryByParent(&matrix, offset);
     cleanFilter.emplace_back(NodeId(0), RectI(50, 50, 100, 100));
     ASSERT_TRUE(surfaceNode->GetRenderProperties().GetBoundsGeometry()->GetAbsRect()
         .IntersectRect(cleanFilter[0].second).IsEmpty());
@@ -449,8 +452,11 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByGlobalCleanFilter_002, TestSi
     ASSERT_NE(surfaceNode, nullptr);
 
     std::vector<std::pair<NodeId, RectI>> cleanFilter;
-    auto geo = surfaceNode->GetRenderProperties().GetBoundsGeometry();
-    geo->SetAbsRect(RectI(0, 0, 100, 100));
+    auto& properties = surfaceNode->GetMutableRenderProperties();
+    auto offset = std::nullopt;
+    auto matrix = Drawing::Matrix();
+    matrix.SetScale(100, 100);
+    properties.UpdateGeometryByParent(&matrix, offset);
     cleanFilter.emplace_back(NodeId(0), RectI(50, 50, 100, 100));
     auto& nodeMap = RSMainThread::Instance()->GetContext().GetMutableNodeMap();
     constexpr NodeId id = 0;
@@ -475,8 +481,11 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByGlobalCleanFilter_003, TestSi
     ASSERT_NE(surfaceNode, nullptr);
 
     std::vector<std::pair<NodeId, RectI>> cleanFilter;
-    auto geo = surfaceNode->GetRenderProperties().GetBoundsGeometry();
-    geo->SetAbsRect(RectI(0, 0, 100, 100));
+    auto& properties = surfaceNode->GetMutableRenderProperties();
+    auto offset = std::nullopt;
+    auto matrix = Drawing::Matrix();
+    matrix.SetScale(100, 100);
+    properties.UpdateGeometryByParent(&matrix, offset);
     cleanFilter.emplace_back(NodeId(1), RectI(50, 50, 100, 100));
     auto& nodeMap = RSMainThread::Instance()->GetContext().GetMutableNodeMap();
     constexpr NodeId id = 1;
@@ -504,9 +513,12 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByGlobalDirtyFilter_001, TestSi
     ASSERT_NE(surfaceNode, nullptr);
 
     std::vector<std::pair<NodeId, RectI>> dirtyFilter;
-    auto geo = surfaceNode->GetRenderProperties().GetBoundsGeometry();
-    geo->SetAbsRect(RectI());
+    auto& properties = surfaceNode->GetMutableRenderProperties();
+    auto offset = std::nullopt;
+    auto matrix = Drawing::Matrix();
+    properties.UpdateGeometryByParent(&matrix, offset);
     dirtyFilter.emplace_back(NodeId(0), RectI(50, 50, 100, 100));
+    auto geo = surfaceNode->GetRenderProperties().GetBoundsGeometry();
     ASSERT_TRUE(geo->GetAbsRect().IntersectRect(dirtyFilter[0].second).IsEmpty());
 
     rsUniHwcVisitor->UpdateHwcNodeEnableByGlobalDirtyFilter(dirtyFilter, *surfaceNode);
@@ -527,9 +539,13 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByGlobalDirtyFilter_002, TestSi
     ASSERT_NE(surfaceNode, nullptr);
 
     std::vector<std::pair<NodeId, RectI>> dirtyFilter;
-    auto geo = surfaceNode->GetRenderProperties().GetBoundsGeometry();
-    geo->SetAbsRect(RectI(0, 0, 100, 100));
+    auto& properties = surfaceNode->GetMutableRenderProperties();
+    auto offset = std::nullopt;
+    auto matrix = Drawing::Matrix();
+    matrix.SetScale(100, 100);
+    properties.UpdateGeometryByParent(&matrix, offset);
     dirtyFilter.emplace_back(NodeId(0), RectI(50, 50, 100, 100));
+    auto geo = surfaceNode->GetRenderProperties().GetBoundsGeometry();
     ASSERT_FALSE(geo->GetAbsRect().IntersectRect(dirtyFilter[0].second).IsEmpty());
 
     rsUniHwcVisitor->UpdateHwcNodeEnableByGlobalDirtyFilter(dirtyFilter, *surfaceNode);
