@@ -44,8 +44,8 @@ public:
     void UpdateChildrenOutOfRectInfo(bool hasChildrenOutOfRect) {
         hasChildrenOutOfRect_ = hasChildrenOutOfRect;
     }
-    void MarkAsRootOcclusionNode(const std::shared_ptr<OcclusionNode>& ocNode) {
-        rootOcclusionNode_ = ocNode;
+    void MarkAsRootOcclusionNode() {
+        rootOcclusionNode_ = weak_from_this();
     }
     void ForwardOrderInsert(std::shared_ptr<OcclusionNode> newNode);
     bool RemoveChild(const std::shared_ptr<OcclusionNode>& child);

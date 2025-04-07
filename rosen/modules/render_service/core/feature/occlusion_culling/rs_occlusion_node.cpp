@@ -361,7 +361,7 @@ OcclusionCoverageInfo OcclusionNode::DetectOcclusionInner(OcclusionCoverageInfo&
     occludedById_ = 0;
     // Process nodes with high z-order first
     std::shared_ptr<OcclusionNode> child = lastChild_;
-    OcclusionCoverageInfo slefCoverage;
+    OcclusionCoverageInfo selfCoverage;
     OcclusionCoverageInfo maxChildCoverage;
     // Currently, only canvas nodes without clipping attributes can be culled
     if (type_ == RSRenderNodeType::CANVAS_NODE && !isNeedClip_) {
@@ -390,18 +390,18 @@ OcclusionCoverageInfo OcclusionNode::DetectOcclusionInner(OcclusionCoverageInfo&
     }
     // When the node is a opaque node, update the global coverage info
     if (isOpaque_) {
-        slefCoverage.area_ = innerRect_.GetWidth() * innerRect_.GetHeight();
-        slefCoverage.rect_ = innerRect_;
-        slefCoverage.id_ = id_;
-        if (slefCoverage.area_ > globalCoverage.area_) {
-            globalCoverage = slefCoverage;
+        selfCoverage.area_ = innerRect_.GetWidth() * innerRect_.GetHeight();
+        selfCoverage.rect_ = innerRect_;
+        selfCoverage.id_ = id_;
+        if (selfCoverage.area_ > globalCoverage.area_) {
+            globalCoverage = selfCoverage;
         }
     }
     //Return the maximum coverage info of the subtree
-    if (maxChildCoverage.area_ > slefCoverage.area_) {
+    if (maxChildCoverage.area_ > selfCoverage.area_) {
         return maxChildCoverage;
     }
-    return slefCoverage;
+    return selfCoverage;
 }
 
 //Used for debugging, comparing rs node tree and occlusion node tree
