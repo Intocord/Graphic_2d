@@ -45,8 +45,8 @@ std::shared_ptr<OHOS::Rosen::VSyncReceiver> CreateAndInitVSyncReceiver(
 {
     auto& rsClient = OHOS::Rosen::RSInterfaces::GetInstance();
     std::shared_ptr<OHOS::Rosen::VSyncReceiver> receiver;
-    if (nativeVsync == nullptr) {
-        return nullpt
+    if (nativeVSync == nullptr) {
+        return nullptr;
     }
     receiver = rsClient.CreateVSyncReceiver(
         vsyncName, nativeVSync->frameRateLinker_->GetId(), nullptr, windowID, isAssociatedWindow);

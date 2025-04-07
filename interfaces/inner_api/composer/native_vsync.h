@@ -52,14 +52,14 @@ typedef void (*OH_NativeVSync_FrameCallback)(long long timestamp, void *data);
  * @version 1.0
  */
 
- typedef stuct {
+typedef struct {
     /**The minimum frame rate of dynamical callback rate range */
     int32_t min;
     /**The maximum frame rate of dynamical callback rate range */
     int32_t max;
     /**The expected frame rate of dynamical callback rate range */
     int32_t expected;
- } OH_NativeVSync_ExpectedRateRange;
+} OH_NativeVSync_ExpectedRateRange;
 
 /**
  * @brief Creates a <b>NativeVsync</b> instance.\n
