@@ -3280,12 +3280,7 @@ void RSMainThread::ProcessScreenHotPlugEvents()
     }
 #ifdef RS_ENABLE_GPU
     if (!screenManager_->TrySimpleProcessHotPlugEvents()) {
-        auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
-        if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
-            RSHardwareThread::Instance().PostTask([=]() { screenManager_->ProcessScreenHotPlugEvents(); });
-        } else {
-            PostTask([=]() { screenManager_->ProcessScreenHotPlugEvents(); });
-        }
+        screenManager_->ProcessScreenHotPlugEvents();
     }
 #endif
 }
@@ -4360,12 +4355,7 @@ void RSMainThread::ForceRefreshForUni(bool needDelay)
         });
         auto screenManager_ = CreateOrGetScreenManager();
         if (screenManager_ != nullptr) {
-            auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
-            if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
-                RSHardwareThread::Instance().PostTask([=]() { screenManager_->ProcessScreenHotPlugEvents(); });
-            } else {
-                PostTask([=]() { screenManager_->ProcessScreenHotPlugEvents(); });
-            }
+            screenManager_->ProcessScreenHotPlugEvents();
         }
 #endif
     } else {
