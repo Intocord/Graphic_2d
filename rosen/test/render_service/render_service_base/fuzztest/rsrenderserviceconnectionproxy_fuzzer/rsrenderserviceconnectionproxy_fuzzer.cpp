@@ -98,6 +98,9 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     sptr<VSyncIConnectionToken> token;
     std::string name("name");
     uint64_t id1 = GetData<uint64_t>();
+    uint32_t rate = GetData<uint32_t>();
+    uint32_t rate1 = GetData<uint32_t>();
+    std::vector<int32_t> screenSupportedRates;
     int64_t id2 = GetData<int64_t>();
     uint64_t windowNodeId = GetData<uint64_t>();
     int32_t pid1 = GetData<int32_t>();
@@ -110,6 +113,7 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     int32_t w = GetData<int32_t>();
     int32_t h = GetData<int32_t>();
     int32_t resCode;
+    int32_t refreshRateMode = GetData<int32_t>();
     Rect activeRect {
         .x = x,
         .y = y,
@@ -171,6 +175,7 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     std::string getRefreshInfoEnable;
     bool getBitmapSuccess;
     bool getPixelmapSuccess;
+    bool enabled;
     rsRenderServiceConnectionProxy.CommitTransaction(transactionData);
     rsRenderServiceConnectionProxy.ExecuteSynchronousTask(task);
     rsRenderServiceConnectionProxy.GetMemoryGraphic(pid, memoryGraphic);
@@ -198,12 +203,12 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     rsRenderServiceConnectionProxy.SetScreenRefreshRate(id1, pid1, uid);
     rsRenderServiceConnectionProxy.SetRefreshRateMode(pid1);
     rsRenderServiceConnectionProxy.SyncFrameRateRange(id1, range, 0);
-    rsRenderServiceConnectionProxy.GetScreenCurrentRefreshRate(id1);
-    rsRenderServiceConnectionProxy.GetCurrentRefreshRateMode();
-    rsRenderServiceConnectionProxy.GetScreenSupportedRefreshRates(id1);
-    rsRenderServiceConnectionProxy.GetShowRefreshRateEnabled();
+    rsRenderServiceConnectionProxy.GetScreenCurrentRefreshRate(id1, rate);
+    rsRenderServiceConnectionProxy.GetCurrentRefreshRateMode(refreshRateMode);
+    rsRenderServiceConnectionProxy.GetScreenSupportedRefreshRates(id1, screenSupportedRates);
+    rsRenderServiceConnectionProxy.GetShowRefreshRateEnabled(enabled);
     rsRenderServiceConnectionProxy.SetShowRefreshRateEnabled(true, 0);
-    rsRenderServiceConnectionProxy.GetRealtimeRefreshRate(id1);
+    rsRenderServiceConnectionProxy.GetRealtimeRefreshRate(id1, rate1);
     rsRenderServiceConnectionProxy.GetRefreshInfo(id1, getRefreshInfoEnable);
     rsRenderServiceConnectionProxy.SetPhysicalScreenResolution(id1, width, height);
     rsRenderServiceConnectionProxy.SetVirtualScreenResolution(id1, width, height);
@@ -253,6 +258,13 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     rsRenderServiceConnectionProxy.ReportJankStats();
     rsRenderServiceConnectionProxy.NotifyLightFactorStatus(1);
     rsRenderServiceConnectionProxy.NotifyPackageEvent(width, packageList);
+    std::string pkgName = GetData<std::string>();
+    uint32_t listSize = GetData<uint32_t>();
+    std::string configKey = GetData<std::string>();
+    std::string configValue = GetData<std::string>();
+    std::vector<std::pair<std::string, std::string>> newConfig;
+    newConfig.push_back(make_pair(configKey, configValue));
+    rsRenderServiceConnectionProxy.NotifyAppStrategyConfigChangeEvent(pkgName, listSize, newConfig);
     rsRenderServiceConnectionProxy.NotifyRefreshRateEvent(eventInfo);
     rsRenderServiceConnectionProxy.NotifyTouchEvent(pid1, uid);
     rsRenderServiceConnectionProxy.NotifyDynamicModeEvent(true);

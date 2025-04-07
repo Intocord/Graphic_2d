@@ -360,7 +360,7 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, SetScreenRefreshRate, TestSize.Leve
     ScreenId id = 1;
     int32_t sceneId = 1;
     int32_t rate = 1;
-    proxy->SetScreenRefreshRate(id, sceneId, rate);
+    ASSERT_EQ(proxy->SetScreenRefreshRate(id, sceneId, rate), ERR_OK);
     ASSERT_EQ(proxy->transactionDataIndex_, 0);
 }
 
@@ -373,7 +373,7 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, SetScreenRefreshRate, TestSize.Leve
 HWTEST_F(RSRenderServiceConnectionProxyTest, SetRefreshRateMode, TestSize.Level1)
 {
     int32_t refreshRateMode = 1;
-    proxy->SetRefreshRateMode(refreshRateMode);
+    ASSERT_EQ(proxy->SetRefreshRateMode(refreshRateMode), ERR_OK);
     ASSERT_EQ(proxy->transactionDataIndex_, 0);
 }
 
@@ -387,7 +387,7 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, SyncFrameRateRange, TestSize.Level1
 {
     FrameRateLinkerId id = 1;
     FrameRateRange range;
-    proxy->SyncFrameRateRange(id, range, 0);
+    ASSERT_EQ(proxy->SyncFrameRateRange(id, range, 0), ERR_OK);
     ASSERT_EQ(proxy->transactionDataIndex_, 0);
 }
 
@@ -400,7 +400,7 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, SyncFrameRateRange, TestSize.Level1
 HWTEST_F(RSRenderServiceConnectionProxyTest, UnregisterFrameRateLinker, TestSize.Level1)
 {
     FrameRateLinkerId id = 1;
-    proxy->UnregisterFrameRateLinker(id);
+    ASSERT_EQ(proxy->UnregisterFrameRateLinker(id), ERR_OK);
     ASSERT_NE(proxy->transactionDataIndex_, 5);
 }
 
@@ -413,8 +413,12 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, UnregisterFrameRateLinker, TestSize
 HWTEST_F(RSRenderServiceConnectionProxyTest, GetCurrentRefreshRateMode, TestSize.Level1)
 {
     ScreenId id = 1;
-    EXPECT_EQ(proxy->GetScreenCurrentRefreshRate(id), 0);
-    ASSERT_EQ(proxy->GetCurrentRefreshRateMode(), 0);
+    uint32_t rate = 0;
+    int32_t refreshRateMode = 0;
+    ASSERT_EQ(proxy->GetScreenCurrentRefreshRate(id, rate), ERR_OK);
+    ASSERT_EQ(rate, 0);
+    ASSERT_EQ(proxy->GetCurrentRefreshRateMode(refreshRateMode), ERR_OK);
+    ASSERT_EQ(refreshRateMode, 0);
 }
 
 /**
@@ -426,8 +430,12 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, GetCurrentRefreshRateMode, TestSize
 HWTEST_F(RSRenderServiceConnectionProxyTest, GetScreenSupportedRefreshRates, TestSize.Level1)
 {
     ScreenId id = 1;
-    EXPECT_FALSE(proxy->GetShowRefreshRateEnabled());
-    ASSERT_EQ(proxy->GetScreenSupportedRefreshRates(id).size(), 0);
+    bool enabled = false;
+    std::vector<int32_t> screenSupportedRates;
+    ASSERT_EQ(proxy->GetShowRefreshRateEnabled(enabled), ERR_OK);
+    EXPECT_FALSE(enabled);
+    ASSERT_EQ(proxy->GetScreenSupportedRefreshRates(id, screenSupportedRates), ERR_OK);
+    ASSERT_EQ(screenSupportedRates.size(), 0);
 }
 
 /**
@@ -438,7 +446,7 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, GetScreenSupportedRefreshRates, Tes
  */
 HWTEST_F(RSRenderServiceConnectionProxyTest, SetShowRefreshRateEnabled, TestSize.Level1)
 {
-    proxy->SetShowRefreshRateEnabled(true, 0);
+    ASSERT_EQ(proxy->SetShowRefreshRateEnabled(true, 0), ERR_OK);
     ASSERT_EQ(proxy->transactionDataIndex_, 0);
 }
 
@@ -450,7 +458,9 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, SetShowRefreshRateEnabled, TestSize
  */
 HWTEST_F(RSRenderServiceConnectionProxyTest, GetRealtimeRefreshRate, TestSize.Level1)
 {
-    EXPECT_GE(proxy->GetRealtimeRefreshRate(INVALID_SCREEN_ID), 0);
+    uint32_t rate = 0;
+    ASSERT_EQ(proxy->GetRealtimeRefreshRate(INVALID_SCREEN_ID, rate), ERR_OK);
+    ASSERT_EQ(rate, 0);
 }
 
 /**
@@ -916,10 +926,14 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, RegisterHgmRefreshRateUpdateCallbac
     auto samgr = SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
     ASSERT_NE(samgr, nullptr);
     auto remoteObject = samgr->GetSystemAbility(RENDER_SERVICE);
+    int32_t dstPid = 0;
     sptr<RSIHgmConfigChangeCallback> callback = iface_cast<RSIHgmConfigChangeCallback>(remoteObject);
-    EXPECT_EQ(proxy->RegisterHgmConfigChangeCallback(callback), 2);
-    EXPECT_EQ(proxy->RegisterHgmRefreshRateModeChangeCallback(callback), 2);
-    ASSERT_EQ(proxy->RegisterHgmRefreshRateUpdateCallback(callback), 2);
+    sptr<RSIFrameRateLinkerExpectedFpsUpdateCallback> callback1 =
+        iface_cast<RSIFrameRateLinkerExpectedFpsUpdateCallback>(remoteObject);
+    ASSERT_EQ(proxy->RegisterHgmConfigChangeCallback(callback), ERR_OK);
+    ASSERT_EQ(proxy->RegisterHgmRefreshRateModeChangeCallback(callback), ERR_OK);
+    ASSERT_EQ(proxy->RegisterHgmRefreshRateUpdateCallback(callback), ERR_OK);
+    ASSERT_EQ(proxy->RegisterFrameRateLinkerExpectedFpsUpdateCallback(dstPid, callback1), ERR_OK);
 }
 
 /**
@@ -1006,8 +1020,9 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, NotifyLightFactorStatus, TestSize.L
     GameStateData info;
     proxy->ReportGameStateData(info);
     NodeId id = 1;
+    int32_t lightFactorStatus = 1;
     proxy->SetHardwareEnabled(id, true, SelfDrawingNodeType::DEFAULT, true);
-    proxy->NotifyLightFactorStatus(1);
+    ASSERT_EQ(proxy->NotifyLightFactorStatus(lightFactorStatus), ERR_OK);
     ASSERT_EQ(proxy->transactionDataIndex_, 0);
 }
 
@@ -1020,15 +1035,16 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, NotifyLightFactorStatus, TestSize.L
 HWTEST_F(RSRenderServiceConnectionProxyTest, SetCacheEnabledForRotation, TestSize.Level1)
 {
     std::vector<std::string> packageList;
-    proxy->NotifyPackageEvent(1, packageList);
+    uint32_t listSize = 1;
+    ASSERT_EQ(proxy->NotifyPackageEvent(listSize, packageList), ERR_OK);
     std::vector<std::pair<std::string, std::string>> newConfig;
-    proxy->NotifyAppStrategyConfigChangeEvent("test", 1, newConfig);
+    ASSERT_EQ(proxy->NotifyAppStrategyConfigChangeEvent("test", listSize, newConfig), ERR_OK);
     EventInfo eventInfo;
-    proxy->NotifyRefreshRateEvent(eventInfo);
+    ASSERT_EQ(proxy->NotifyRefreshRateEvent(eventInfo), ERR_OK);
     int32_t touchStatus = 1;
     int32_t touchCnt = 0;
-    proxy->NotifyTouchEvent(touchStatus, touchCnt);
-    proxy->NotifyDynamicModeEvent(true);
+    ASSERT_EQ(proxy->NotifyTouchEvent(touchStatus, touchCnt), ERR_OK);
+    ASSERT_EQ(proxy->NotifyDynamicModeEvent(true), ERR_OK);
     proxy->SetCacheEnabledForRotation(true);
     ASSERT_EQ(proxy->transactionDataIndex_, 0);
 }

@@ -1140,7 +1140,7 @@ void RSRenderServiceConnectionProxy::SetScreenActiveMode(ScreenId id, uint32_t m
     }
 }
 
-void RSRenderServiceConnectionProxy::SetScreenRefreshRate(ScreenId id, int32_t sceneId, int32_t rate)
+ErrCode RSRenderServiceConnectionProxy::SetScreenRefreshRate(ScreenId id, int32_t sceneId, int32_t rate)
 {
     MessageParcel data;
     MessageParcel reply;
@@ -1148,30 +1148,31 @@ void RSRenderServiceConnectionProxy::SetScreenRefreshRate(ScreenId id, int32_t s
 
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("SetScreenRefreshRate: WriteInterfaceToken GetDescriptor err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
-    option.SetFlags(MessageOption::TF_SYNC);
+    option.SetFlags(MessageOption::TF_ASYNC);
     if (!data.WriteUint64(id)) {
         ROSEN_LOGE("SetScreenRefreshRate: WriteUint64 id err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
     if (!data.WriteInt32(sceneId)) {
         ROSEN_LOGE("SetScreenRefreshRate: WriteInt32 sceneId err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
     if (!data.WriteInt32(rate)) {
         ROSEN_LOGE("SetScreenRefreshRate: WriteInt32 rate err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_REFRESH_RATE);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
         ROSEN_LOGE("RSRenderServiceProxy sendrequest error : %{public}d", err);
-        return;
+        return ERR_INVALID_VALUE;
     }
+    return ERR_OK;
 }
 
-void RSRenderServiceConnectionProxy::SetRefreshRateMode(int32_t refreshRateMode)
+ErrCode RSRenderServiceConnectionProxy::SetRefreshRateMode(int32_t refreshRateMode)
 {
     MessageParcel data;
     MessageParcel reply;
@@ -1179,22 +1180,23 @@ void RSRenderServiceConnectionProxy::SetRefreshRateMode(int32_t refreshRateMode)
 
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("SetRefreshRateMode: WriteInterfaceToken GetDescriptor err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
-    option.SetFlags(MessageOption::TF_SYNC);
+    option.SetFlags(MessageOption::TF_ASYNC);
     if (!data.WriteInt32(refreshRateMode)) {
         ROSEN_LOGE("SetRefreshRateMode: WriteInt32 refreshRateMode err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_REFRESH_RATE_MODE);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
         ROSEN_LOGE("RSRenderServiceProxy sendrequest error : %{public}d", err);
-        return;
+        return ERR_INVALID_VALUE;
     }
+    return ERR_OK;
 }
 
-void RSRenderServiceConnectionProxy::SyncFrameRateRange(FrameRateLinkerId id, const FrameRateRange& range,
+ErrCode RSRenderServiceConnectionProxy::SyncFrameRateRange(FrameRateLinkerId id, const FrameRateRange& range,
     int32_t animatorExpectedFrameRate)
 {
     MessageParcel data;
@@ -1203,32 +1205,33 @@ void RSRenderServiceConnectionProxy::SyncFrameRateRange(FrameRateLinkerId id, co
 
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("SyncFrameRateRange: WriteInterfaceToken GetDescriptor err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
 
-    option.SetFlags(MessageOption::TF_SYNC);
+    option.SetFlags(MessageOption::TF_ASYNC);
     if (!data.WriteUint64(id)) {
         ROSEN_LOGE("SyncFrameRateRange: WriteUint64 id err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
     if (!data.WriteUint32(range.min_) || !data.WriteUint32(range.max_) ||
         !data.WriteUint32(range.preferred_) || !data.WriteUint32(range.type_) ||
         !data.WriteUint32(range.componentScene_)) {
         ROSEN_LOGE("SyncFrameRateRange: WriteUint32 range err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
     if (!data.WriteInt32(animatorExpectedFrameRate)) {
         ROSEN_LOGE("SyncFrameRateRange: WriteInt32 animatorExpectedFrameRate err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SYNC_FRAME_RATE_RANGE);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
         ROSEN_LOGE("RSRenderServiceProxy sendrequest error : %{public}d", err);
-        return;
+        return ERR_INVALID_VALUE;
     }
+    return ERR_OK;
 }
-void RSRenderServiceConnectionProxy::UnregisterFrameRateLinker(FrameRateLinkerId id)
+ErrCode RSRenderServiceConnectionProxy::UnregisterFrameRateLinker(FrameRateLinkerId id)
 {
     MessageParcel data;
     MessageParcel reply;
@@ -1236,23 +1239,24 @@ void RSRenderServiceConnectionProxy::UnregisterFrameRateLinker(FrameRateLinkerId
 
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("UnregisterFrameRateLinker: WriteInterfaceToken GetDescriptor err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
 
     option.SetFlags(MessageOption::TF_ASYNC);
     if (!data.WriteUint64(id)) {
         ROSEN_LOGE("UnregisterFrameRateLinker: WriteUint64 id err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::UNREGISTER_FRAME_RATE_LINKER);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
         ROSEN_LOGE("RSRenderServiceProxy sendrequest error : %{public}d", err);
-        return;
+        return ERR_INVALID_VALUE;
     }
+    return ERR_OK;
 }
 
-uint32_t RSRenderServiceConnectionProxy::GetScreenCurrentRefreshRate(ScreenId id)
+ErrCode RSRenderServiceConnectionProxy::GetScreenCurrentRefreshRate(ScreenId id, uint32_t& rate)
 {
     MessageParcel data;
     MessageParcel reply;
@@ -1260,28 +1264,27 @@ uint32_t RSRenderServiceConnectionProxy::GetScreenCurrentRefreshRate(ScreenId id
 
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("GetScreenCurrentRefreshRate: WriteInterfaceToken GetDescriptor err.");
-        return SUCCESS;
+        return ERR_INVALID_VALUE;
     }
-    option.SetFlags(MessageOption::TF_SYNC);
+    option.SetFlags(MessageOption::TF_ASYNC);
     if (!data.WriteUint64(id)) {
         ROSEN_LOGE("GetScreenCurrentRefreshRate: WriteUint64 id err.");
-        return SUCCESS;
+        return ERR_INVALID_VALUE;
     }
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_CURRENT_REFRESH_RATE);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
         ROSEN_LOGE("RSRenderServiceProxy sendrequest error : %{public}d", err);
-        return SUCCESS;
+        return ERR_INVALID_VALUE;
     }
-    uint32_t rate{0};
     if (!reply.ReadUint32(rate)) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::GetScreenCurrentRefreshRate Read rate failed");
-        return READ_PARCEL_ERR;
+        return ERR_INVALID_VALUE;
     }
-    return rate;
+    return ERR_OK;
 }
 
-int32_t RSRenderServiceConnectionProxy::GetCurrentRefreshRateMode()
+ErrCode RSRenderServiceConnectionProxy::GetCurrentRefreshRateMode(int32_t& refreshRateMode)
 {
     MessageParcel data;
     MessageParcel reply;
@@ -1289,64 +1292,63 @@ int32_t RSRenderServiceConnectionProxy::GetCurrentRefreshRateMode()
 
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("RSRenderServiceProxy failed to get descriptor");
-        return SUCCESS;
+        return ERR_INVALID_VALUE;
     }
-    option.SetFlags(MessageOption::TF_SYNC);
+    option.SetFlags(MessageOption::TF_ASYNC);
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_CURRENT_REFRESH_RATE_MODE);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
         ROSEN_LOGE("RSRenderServiceProxy sendrequest error : %{public}d", err);
-        return SUCCESS;
+        return ERR_INVALID_VALUE;
     }
-    int32_t refreshRateMode{0};
     if (!reply.ReadInt32(refreshRateMode)) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::GetCurrentRefreshRateMode Read refreshRateMode failed");
-        return READ_PARCEL_ERR;
+        return ERR_INVALID_VALUE;
     }
-    return refreshRateMode;
+    return ERR_OK;
 }
 
-std::vector<int32_t> RSRenderServiceConnectionProxy::GetScreenSupportedRefreshRates(ScreenId id)
+ErrCode RSRenderServiceConnectionProxy::GetScreenSupportedRefreshRates(ScreenId id,
+    std::vector<int32_t>& screenSupportedRates)
 {
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    std::vector<int32_t> screenSupportedRates;
 
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("GetScreenSupportedRefreshRates: WriteInterfaceToken GetDescriptor err.");
-        return screenSupportedRates;
+        return ERR_INVALID_VALUE;
     }
-    option.SetFlags(MessageOption::TF_SYNC);
+    option.SetFlags(MessageOption::TF_ASYNC);
     if (!data.WriteUint64(id)) {
         ROSEN_LOGE("GetScreenSupportedRefreshRates: WriteUint64 id err.");
-        return screenSupportedRates;
+        return ERR_INVALID_VALUE;
     }
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_SUPPORTED_REFRESH_RATES);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
-        return screenSupportedRates;
+        return ERR_INVALID_VALUE;
     }
     uint64_t rateCount{0};
     if (!reply.ReadUint64(rateCount)) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::GetScreenSupportedRefreshRates Read rateCount failed");
-        return screenSupportedRates;
+        return ERR_INVALID_VALUE;
     }
     size_t readableSize = reply.GetReadableBytes();
     size_t len = static_cast<size_t>(rateCount);
     if (len > readableSize || len > screenSupportedRates.max_size()) {
         RS_LOGE("RSRenderServiceConnectionProxy GetScreenSupportedRefreshRates "
             "fail read vector, size : %{public}zu, readableSize : %{public}zu", len, readableSize);
-        return screenSupportedRates;
+        return ERR_INVALID_VALUE;
     }
     screenSupportedRates.resize(rateCount);
     for (uint64_t rateIndex = 0; rateIndex < rateCount; rateIndex++) {
         screenSupportedRates[rateIndex] = reply.ReadInt32();
     }
-    return screenSupportedRates;
+    return ERR_OK;
 }
 
-bool RSRenderServiceConnectionProxy::GetShowRefreshRateEnabled()
+ErrCode RSRenderServiceConnectionProxy::GetShowRefreshRateEnabled(bool& enable)
 {
     MessageParcel data;
     MessageParcel reply;
@@ -1354,24 +1356,23 @@ bool RSRenderServiceConnectionProxy::GetShowRefreshRateEnabled()
 
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("RSRenderServiceProxy failed to get descriptor");
-        return SUCCESS;
+        return ERR_INVALID_VALUE;
     }
-    option.SetFlags(MessageOption::TF_SYNC);
+    option.SetFlags(MessageOption::TF_ASYNC);
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SHOW_REFRESH_RATE_ENABLED);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
         ROSEN_LOGE("RSRenderServiceProxy sendrequest error : %{public}d", err);
-        return SUCCESS;
+        return ERR_INVALID_VALUE;
     }
-    bool enable{false};
     if (!reply.ReadBool(enable)) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::GetCurrentRefreshRateMode Read enable failed");
-        return READ_PARCEL_ERR;
+        return ERR_INVALID_VALUE;
     }
-    return enable;
+    return ERR_OK;
 }
 
-void RSRenderServiceConnectionProxy::SetShowRefreshRateEnabled(bool enabled, int32_t type)
+ErrCode RSRenderServiceConnectionProxy::SetShowRefreshRateEnabled(bool enabled, int32_t type)
 {
     MessageParcel data;
     MessageParcel reply;
@@ -1379,22 +1380,23 @@ void RSRenderServiceConnectionProxy::SetShowRefreshRateEnabled(bool enabled, int
 
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("SetShowRefreshRateEnabled: WriteInterfaceToken GetDescriptor err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
-    option.SetFlags(MessageOption::TF_SYNC);
+    option.SetFlags(MessageOption::TF_ASYNC);
     if (!data.WriteBool(enabled) || !data.WriteInt32(type)) {
         ROSEN_LOGE("SetShowRefreshRateEnabled: WriteBool[enable] OR WriteInt32[type] err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SHOW_REFRESH_RATE_ENABLED);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
         ROSEN_LOGE("RSRenderServiceProxy sendrequest error : %{public}d", err);
-        return;
+        return ERR_INVALID_VALUE;
     }
+    return ERR_OK;
 }
 
-uint32_t RSRenderServiceConnectionProxy::GetRealtimeRefreshRate(ScreenId id)
+ErrCode RSRenderServiceConnectionProxy::GetRealtimeRefreshRate(ScreenId id, uint32_t& rate)
 {
     MessageParcel data;
     MessageParcel reply;
@@ -1402,25 +1404,24 @@ uint32_t RSRenderServiceConnectionProxy::GetRealtimeRefreshRate(ScreenId id)
 
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("GetRealtimeRefreshRate: WriteInterfaceToken GetDescriptor err.");
-        return SUCCESS;
+        return ERR_INVALID_VALUE;
     }
-    option.SetFlags(MessageOption::TF_SYNC);
+    option.SetFlags(MessageOption::TF_ASYNC);
     if (!data.WriteUint64(id)) {
         ROSEN_LOGE("GetRealtimeRefreshRate: WriteUint64 id err.");
-        return SUCCESS;
+        return ERR_INVALID_VALUE;
     }
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_REALTIME_REFRESH_RATE);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
         ROSEN_LOGE("RSRenderServiceProxy sendrequest error : %{public}d", err);
-        return SUCCESS;
+        return ERR_INVALID_VALUE;
     }
-    uint32_t rate{0};
     if (!reply.ReadUint32(rate)) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::GetRealtimeRefreshRate Read rate failed");
-        return READ_PARCEL_ERR;
+        return ERR_INVALID_VALUE;
     }
-    return rate;
+    return ERR_OK;
 }
 
 ErrCode RSRenderServiceConnectionProxy::GetRefreshInfo(pid_t pid, std::string& enable)
@@ -3322,35 +3323,35 @@ int32_t RSRenderServiceConnectionProxy::UnRegisterSurfaceOcclusionChangeCallback
     return result;
 }
 
-int32_t RSRenderServiceConnectionProxy::RegisterHgmConfigChangeCallback(sptr<RSIHgmConfigChangeCallback> callback)
+ErrCode RSRenderServiceConnectionProxy::RegisterHgmConfigChangeCallback(sptr<RSIHgmConfigChangeCallback> callback)
 {
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("RegisterHgmConfigChangeCallback: WriteInterfaceToken GetDescriptor err.");
-        return RS_CONNECTION_ERROR;
+        return ERR_INVALID_VALUE;
     }
-    option.SetFlags(MessageOption::TF_SYNC);
+    option.SetFlags(MessageOption::TF_ASYNC);
     if (!data.WriteRemoteObject(callback->AsObject())) {
         ROSEN_LOGE("RegisterHgmConfigChangeCallback: WriteRemoteObject callback->AsObject() err.");
-        return WRITE_PARCEL_ERR;
+        return ERR_INVALID_VALUE;
     }
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REGISTER_HGM_CFG_CALLBACK);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::RegisterHgmConfigChangeCallback: Send Request err.");
-        return RS_CONNECTION_ERROR;
+        return ERR_INVALID_VALUE;
     }
     int32_t result{0};
     if (!reply.ReadInt32(result)) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::RegisterHgmConfigChangeCallback Read result failed");
-        return READ_PARCEL_ERR;
+        return ERR_INVALID_VALUE;
     }
     return result;
 }
 
-int32_t RSRenderServiceConnectionProxy::RegisterHgmRefreshRateModeChangeCallback(
+ErrCode RSRenderServiceConnectionProxy::RegisterHgmRefreshRateModeChangeCallback(
     sptr<RSIHgmConfigChangeCallback> callback)
 {
     MessageParcel data;
@@ -3358,28 +3359,28 @@ int32_t RSRenderServiceConnectionProxy::RegisterHgmRefreshRateModeChangeCallback
     MessageOption option;
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("RegisterHgmRefreshRateModeChangeCallback: WriteInterfaceToken GetDescriptor err.");
-        return RS_CONNECTION_ERROR;
+        return ERR_INVALID_VALUE;
     }
-    option.SetFlags(MessageOption::TF_SYNC);
+    option.SetFlags(MessageOption::TF_ASYNC);
     if (!data.WriteRemoteObject(callback->AsObject())) {
         ROSEN_LOGE("RegisterHgmRefreshRateModeChangeCallback: WriteRemoteObject callback->AsObject() err.");
-        return WRITE_PARCEL_ERR;
+        return ERR_INVALID_VALUE;
     }
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REFRESH_RATE_MODE_CHANGE_CALLBACK);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::RegisterHgmRefreshRateModeChangeCallback: Send Request err.");
-        return RS_CONNECTION_ERROR;
+        return ERR_INVALID_VALUE;
     }
     int32_t result{0};
     if (!reply.ReadInt32(result)) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::RegisterHgmRefreshRateModeChangeCallback Read result failed");
-        return READ_PARCEL_ERR;
+        return ERR_INVALID_VALUE;
     }
     return result;
 }
 
-int32_t RSRenderServiceConnectionProxy::RegisterHgmRefreshRateUpdateCallback(
+ErrCode RSRenderServiceConnectionProxy::RegisterHgmRefreshRateUpdateCallback(
     sptr<RSIHgmConfigChangeCallback> callback)
 {
     MessageParcel data;
@@ -3387,34 +3388,34 @@ int32_t RSRenderServiceConnectionProxy::RegisterHgmRefreshRateUpdateCallback(
     MessageOption option;
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("RegisterHgmRefreshRateUpdateCallback: WriteInterfaceToken GetDescriptor err.");
-        return RS_CONNECTION_ERROR;
+        return ERR_INVALID_VALUE;
     }
-    option.SetFlags(MessageOption::TF_SYNC);
+    option.SetFlags(MessageOption::TF_ASYNC);
     if (callback) {
         if (!data.WriteBool(true)) {
             ROSEN_LOGE("RegisterHgmRefreshRateUpdateCallback: WriteBool [true] err.");
-            return WRITE_PARCEL_ERR;
+            return ERR_INVALID_VALUE;
         }
         if (!data.WriteRemoteObject(callback->AsObject())) {
             ROSEN_LOGE("RegisterHgmRefreshRateUpdateCallback: WriteRemoteObject callback->AsObject() err.");
-            return WRITE_PARCEL_ERR;
+            return ERR_INVALID_VALUE;
         }
     } else {
         if (!data.WriteBool(false)) {
             ROSEN_LOGE("RegisterHgmRefreshRateUpdateCallback: WriteBool [false] err.");
-            return WRITE_PARCEL_ERR;
+            return ERR_INVALID_VALUE;
         }
     }
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REFRESH_RATE_UPDATE_CALLBACK);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::RegisterHgmRefreshRateModeChangeCallback: Send Request err.");
-        return RS_CONNECTION_ERROR;
+        return ERR_INVALID_VALUE;
     }
     int32_t result{0};
     if (!reply.ReadInt32(result)) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::RegisterHgmRefreshRateModeChangeCallback Read result failed");
-        return READ_PARCEL_ERR;
+        return ERR_INVALID_VALUE;
     }
     return result;
 }
@@ -3455,7 +3456,7 @@ int32_t RSRenderServiceConnectionProxy::RegisterFirstFrameCommitCallback(
     return result;
 }
 
-int32_t RSRenderServiceConnectionProxy::RegisterFrameRateLinkerExpectedFpsUpdateCallback(int32_t dstPid,
+ErrCode RSRenderServiceConnectionProxy::RegisterFrameRateLinkerExpectedFpsUpdateCallback(int32_t dstPid,
     sptr<RSIFrameRateLinkerExpectedFpsUpdateCallback> callback)
 {
     MessageParcel data;
@@ -3464,22 +3465,22 @@ int32_t RSRenderServiceConnectionProxy::RegisterFrameRateLinkerExpectedFpsUpdate
 
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("RegisterFrameRateLinkerExpectedFpsUpdateCallback: WriteInterfaceToken GetDescriptor err.");
-        return WRITE_PARCEL_ERR;
+        return ERR_INVALID_VALUE;
     }
-    option.SetFlags(MessageOption::TF_SYNC);
+    option.SetFlags(MessageOption::TF_ASYNC);
     if (!data.WriteInt32(dstPid)) {
         ROSEN_LOGE("RegisterFrameRateLinkerExpectedFpsUpdateCallback: WriteInt32 dstPid err.");
-        return WRITE_PARCEL_ERR;
+        return ERR_INVALID_VALUE;
     }
     if (callback) {
         if (!data.WriteBool(true) || !data.WriteRemoteObject(callback->AsObject())) {
             ROSEN_LOGE("RegisterFrameRateLinkerExpectedFpsUpdateCallback: WriteBool[T] OR WriteRemoteObject[CB] err");
-            return WRITE_PARCEL_ERR;
+            return ERR_INVALID_VALUE;
         }
     } else {
         if (!data.WriteBool(false)) {
             ROSEN_LOGE("RegisterFrameRateLinkerExpectedFpsUpdateCallback: WriteBool [false] err.");
-            return WRITE_PARCEL_ERR;
+            return ERR_INVALID_VALUE;
         }
     }
 
@@ -3489,13 +3490,13 @@ int32_t RSRenderServiceConnectionProxy::RegisterFrameRateLinkerExpectedFpsUpdate
     if (err != NO_ERROR) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::RegisterFrameRateLinkerExpectedFpsUpdateCallback: "
             "Send Request err.");
-        return RS_CONNECTION_ERROR;
+        return ERR_INVALID_VALUE;
     }
     int32_t result{0};
     if (!reply.ReadInt32(result)) {
         ROSEN_LOGE(
             "RSRenderServiceConnectionProxy::RegisterFrameRateLinkerExpectedFpsUpdateCallback Read result failed");
-        return READ_PARCEL_ERR;
+        return ERR_INVALID_VALUE;
     }
     return result;
 }
@@ -4004,27 +4005,28 @@ ErrCode RSRenderServiceConnectionProxy::NotifyLightFactorStatus(int32_t lightFac
     return ERR_OK;
 }
 
-void RSRenderServiceConnectionProxy::NotifyPackageEvent(uint32_t listSize, const std::vector<std::string>& packageList)
+ErrCode RSRenderServiceConnectionProxy::NotifyPackageEvent(uint32_t listSize,
+    const std::vector<std::string>& packageList)
 {
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("NotifyPackageEvent: WriteInterfaceToken GetDescriptor err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
     if (listSize != packageList.size()) {
         ROSEN_LOGE("input size doesn't match");
-        return;
+        return ERR_INVALID_VALUE;
     }
     if (!data.WriteUint32(listSize)) {
         ROSEN_LOGE("NotifyPackageEvent: WriteUint32 listSize err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
     for (auto pkg : packageList) {
         if (!data.WriteString(pkg)) {
             ROSEN_LOGE("NotifyPackageEvent: WriteString pkg err.");
-            return;
+            return ERR_INVALID_VALUE;
         }
     }
     option.SetFlags(MessageOption::TF_ASYNC);
@@ -4032,35 +4034,36 @@ void RSRenderServiceConnectionProxy::NotifyPackageEvent(uint32_t listSize, const
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::NotifyPackageEvent: Send Request err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
+    return ERR_OK;
 }
 
-void RSRenderServiceConnectionProxy::NotifyAppStrategyConfigChangeEvent(const std::string& pkgName, uint32_t listSize,
-    const std::vector<std::pair<std::string, std::string>>& newConfig)
+ErrCode RSRenderServiceConnectionProxy::NotifyAppStrategyConfigChangeEvent(const std::string& pkgName,
+    uint32_t listSize, const std::vector<std::pair<std::string, std::string>>& newConfig)
 {
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
-        return;
+        return ERR_INVALID_VALUE;
     }
 
     if (listSize != newConfig.size()) {
         ROSEN_LOGE("input size doesn't match");
-        return;
+        return ERR_INVALID_VALUE;
     }
 
     if (!data.WriteString(pkgName) || !data.WriteUint32(listSize)) {
         ROSEN_LOGE(
             "RSRenderServiceConnectionProxy::NotifyAppStrategyConfigChangeEvent Write pakName or listSize failed.");
-        return;
+        return ERR_INVALID_VALUE;
     }
 
     for (const auto& [key, value] : newConfig) {
         if (!data.WriteString(key) || !data.WriteString(value)) {
             ROSEN_LOGE("RSRenderServiceConnectionProxy::NotifyAppStrategyConfigChangeEvent Write key or value failed.");
-            return;
+            return ERR_INVALID_VALUE;
         }
     }
     option.SetFlags(MessageOption::TF_ASYNC);
@@ -4069,46 +4072,48 @@ void RSRenderServiceConnectionProxy::NotifyAppStrategyConfigChangeEvent(const st
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::NotifyAppStrategyConfigChangeEvent: Send Request err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
+    return ERR_OK;
 }
 
-void RSRenderServiceConnectionProxy::NotifyRefreshRateEvent(const EventInfo& eventInfo)
+ErrCode RSRenderServiceConnectionProxy::NotifyRefreshRateEvent(const EventInfo& eventInfo)
 {
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("NotifyRefreshRateEvent: WriteInterfaceToken GetDescriptor err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
     if (!data.WriteString(eventInfo.eventName)) {
         ROSEN_LOGE("NotifyRefreshRateEvent: WriteString eventInfo.eventName err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
     if (!data.WriteBool(eventInfo.eventStatus)) {
         ROSEN_LOGE("NotifyRefreshRateEvent: WriteBool eventInfo.eventStatus err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
     if (!data.WriteUint32(eventInfo.minRefreshRate)) {
         ROSEN_LOGE("NotifyRefreshRateEvent: WriteUint32 eventInfo.minRefreshRate err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
     if (!data.WriteUint32(eventInfo.maxRefreshRate)) {
         ROSEN_LOGE("NotifyRefreshRateEvent: WriteUint32 eventInfo.maxRefreshRate err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
     if (!data.WriteString(eventInfo.description)) {
         ROSEN_LOGE("NotifyRefreshRateEvent: WriteString eventInfo.description err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
     option.SetFlags(MessageOption::TF_ASYNC);
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_REFRESH_RATE_EVENT);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::NotifyRefreshRateEvent: Send Request err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
+    return ERR_OK;
 }
 
 ErrCode RSRenderServiceConnectionProxy::NotifySoftVsyncEvent(uint32_t pid, uint32_t rateDiscount)
@@ -4138,52 +4143,54 @@ ErrCode RSRenderServiceConnectionProxy::NotifySoftVsyncEvent(uint32_t pid, uint3
     return ERR_OK;
 }
 
-void RSRenderServiceConnectionProxy::NotifyTouchEvent(int32_t touchStatus, int32_t touchCnt)
+ErrCode RSRenderServiceConnectionProxy::NotifyTouchEvent(int32_t touchStatus, int32_t touchCnt)
 {
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("NotifyTouchEvent: WriteInterfaceToken GetDescriptor err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
     if (!data.WriteInt32(touchStatus)) {
         ROSEN_LOGE("NotifyTouchEvent: WriteInt32 touchStatus err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
     if (!data.WriteInt32(touchCnt)) {
         ROSEN_LOGE("NotifyTouchEvent: WriteInt32 touchCnt err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
     option.SetFlags(MessageOption::TF_ASYNC);
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_TOUCH_EVENT);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::NotifyTouchEvent: Send Request err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
+    return ERR_OK;
 }
 
-void RSRenderServiceConnectionProxy::NotifyDynamicModeEvent(bool enableDynamicMode)
+ErrCode RSRenderServiceConnectionProxy::NotifyDynamicModeEvent(bool enableDynamicMode)
 {
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("NotifyDynamicModeEvent: WriteInterfaceToken GetDescriptor err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
     if (!data.WriteBool(enableDynamicMode)) {
         ROSEN_LOGE("NotifyDynamicModeEvent: WriteBool enableDynamicMode err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
     option.SetFlags(MessageOption::TF_ASYNC);
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_DYNAMIC_MODE_EVENT);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::NotifyDynamicModeEvent: Send Request err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
+    return ERR_OK;
 }
 
 ErrCode RSRenderServiceConnectionProxy::NotifyHgmConfigEvent(const std::string &eventName, bool state)

@@ -684,7 +684,7 @@ void RSRenderServiceClient::SyncFrameRateRange(FrameRateLinkerId id,
         return;
     }
 
-    return renderService->SyncFrameRateRange(id, range, animatorExpectedFrameRate);
+    renderService->SyncFrameRateRange(id, range, animatorExpectedFrameRate);
 }
 
 void RSRenderServiceClient::UnregisterFrameRateLinker(FrameRateLinkerId id)
@@ -705,7 +705,8 @@ uint32_t RSRenderServiceClient::GetScreenCurrentRefreshRate(ScreenId id)
         return RENDER_SERVICE_NULL;
     }
 
-    return renderService->GetScreenCurrentRefreshRate(id);
+    uint32_t rate = 0;
+    return renderService->GetScreenCurrentRefreshRate(id, rate);
 }
 
 int32_t RSRenderServiceClient::GetCurrentRefreshRateMode()
@@ -716,7 +717,8 @@ int32_t RSRenderServiceClient::GetCurrentRefreshRateMode()
         return RENDER_SERVICE_NULL;
     }
 
-    return renderService->GetCurrentRefreshRateMode();
+    int32_t refreshRateMode = 0;
+    return renderService->GetCurrentRefreshRateMode(refreshRateMode);
 }
 
 std::vector<int32_t> RSRenderServiceClient::GetScreenSupportedRefreshRates(ScreenId id)
@@ -727,7 +729,9 @@ std::vector<int32_t> RSRenderServiceClient::GetScreenSupportedRefreshRates(Scree
         return {};
     }
 
-    return renderService->GetScreenSupportedRefreshRates(id);
+    std::vector<int32_t> screenSupportedRates;
+    renderService->GetScreenSupportedRefreshRates(id, screenSupportedRates);
+    return screenSupportedRates;
 }
 
 bool RSRenderServiceClient::GetShowRefreshRateEnabled()
@@ -738,7 +742,8 @@ bool RSRenderServiceClient::GetShowRefreshRateEnabled()
         return false;
     }
 
-    return renderService->GetShowRefreshRateEnabled();
+    bool enable = false;
+    return renderService->GetShowRefreshRateEnabled(enable);
 }
 
 std::string RSRenderServiceClient::GetRefreshInfo(pid_t pid)
@@ -761,7 +766,7 @@ void RSRenderServiceClient::SetShowRefreshRateEnabled(bool enabled, int32_t type
         return;
     }
 
-    return renderService->SetShowRefreshRateEnabled(enabled, type);
+    renderService->SetShowRefreshRateEnabled(enabled, type);
 }
 
 uint32_t RSRenderServiceClient::GetRealtimeRefreshRate(ScreenId id)
@@ -772,7 +777,8 @@ uint32_t RSRenderServiceClient::GetRealtimeRefreshRate(ScreenId id)
         return RENDER_SERVICE_NULL;
     }
 
-    return renderService->GetRealtimeRefreshRate(id);
+    uint32_t rate = 0;
+    return renderService->GetRealtimeRefreshRate(id, rate);
 }
 
 int32_t RSRenderServiceClient::SetPhysicalScreenResolution(ScreenId id, uint32_t width, uint32_t height)

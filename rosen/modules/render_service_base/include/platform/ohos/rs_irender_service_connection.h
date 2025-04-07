@@ -139,26 +139,26 @@ public:
 
     virtual void SetScreenActiveMode(ScreenId id, uint32_t modeId) = 0;
 
-    virtual void SetScreenRefreshRate(ScreenId id, int32_t sceneId, int32_t rate) = 0;
+    virtual ErrCode SetScreenRefreshRate(ScreenId id, int32_t sceneId, int32_t rate) = 0;
 
-    virtual void SetRefreshRateMode(int32_t refreshRateMode) = 0;
+    virtual ErrCode SetRefreshRateMode(int32_t refreshRateMode) = 0;
 
-    virtual void SyncFrameRateRange(FrameRateLinkerId id, const FrameRateRange& range,
+    virtual ErrCode SyncFrameRateRange(FrameRateLinkerId id, const FrameRateRange& range,
         int32_t animatorExpectedFrameRate) = 0;
 
-    virtual void UnregisterFrameRateLinker(FrameRateLinkerId id) = 0;
+    virtual ErrCode UnregisterFrameRateLinker(FrameRateLinkerId id) = 0;
 
-    virtual uint32_t GetScreenCurrentRefreshRate(ScreenId id) = 0;
+    virtual ErrCode GetScreenCurrentRefreshRate(ScreenId id, uint32_t& rate) = 0;
 
-    virtual int32_t GetCurrentRefreshRateMode() = 0;
+    virtual ErrCode GetCurrentRefreshRateMode(int32_t& refreshRateMode) = 0;
 
-    virtual std::vector<int32_t> GetScreenSupportedRefreshRates(ScreenId id) = 0;
+    virtual ErrCode GetScreenSupportedRefreshRates(ScreenId id, std::vector<int32_t>& screenSupportedRates) = 0;
 
-    virtual bool GetShowRefreshRateEnabled() = 0;
+    virtual ErrCode GetShowRefreshRateEnabled(bool& enable) = 0;
 
-    virtual void SetShowRefreshRateEnabled(bool enabled, int32_t type) = 0;
+    virtual ErrCode SetShowRefreshRateEnabled(bool enabled, int32_t type) = 0;
 
-    virtual uint32_t GetRealtimeRefreshRate(ScreenId screenId) = 0;
+    virtual ErrCode GetRealtimeRefreshRate(ScreenId screenId, uint32_t& rate) = 0;
 
     virtual ErrCode GetRefreshInfo(pid_t pid, std::string& enable) = 0;
 
@@ -282,17 +282,17 @@ public:
 
     virtual int32_t UnRegisterSurfaceOcclusionChangeCallback(NodeId id) = 0;
 
-    virtual int32_t RegisterHgmConfigChangeCallback(sptr<RSIHgmConfigChangeCallback> callback) = 0;
+    virtual ErrCode RegisterHgmConfigChangeCallback(sptr<RSIHgmConfigChangeCallback> callback) = 0;
 
-    virtual int32_t RegisterHgmRefreshRateModeChangeCallback(sptr<RSIHgmConfigChangeCallback> callback) = 0;
+    virtual ErrCode RegisterHgmRefreshRateModeChangeCallback(sptr<RSIHgmConfigChangeCallback> callback) = 0;
 
     virtual ErrCode SetAppWindowNum(uint32_t num) = 0;
 
-    virtual int32_t RegisterHgmRefreshRateUpdateCallback(sptr<RSIHgmConfigChangeCallback> callback) = 0;
+    virtual ErrCode RegisterHgmRefreshRateUpdateCallback(sptr<RSIHgmConfigChangeCallback> callback) = 0;
 
     virtual int32_t RegisterFirstFrameCommitCallback(sptr<RSIFirstFrameCommitCallback> callback) = 0;
 
-    virtual int32_t RegisterFrameRateLinkerExpectedFpsUpdateCallback(int32_t pid,
+    virtual ErrCode RegisterFrameRateLinkerExpectedFpsUpdateCallback(int32_t pid,
         sptr<RSIFrameRateLinkerExpectedFpsUpdateCallback> callback) = 0;
 
     virtual bool SetSystemAnimatedScenes(SystemAnimatedScenes systemAnimatedScenes, bool isRegularAnimation) = 0;
@@ -305,18 +305,18 @@ public:
 
     virtual ErrCode NotifyLightFactorStatus(int32_t lightFactorStatus) = 0;
 
-    virtual void NotifyPackageEvent(uint32_t listSize, const std::vector<std::string>& packageList) = 0;
+    virtual ErrCode NotifyPackageEvent(uint32_t listSize, const std::vector<std::string>& packageList) = 0;
 
-    virtual void NotifyAppStrategyConfigChangeEvent(const std::string& pkgName, uint32_t listSize,
+    virtual ErrCode NotifyAppStrategyConfigChangeEvent(const std::string& pkgName, uint32_t listSize,
         const std::vector<std::pair<std::string, std::string>>& newConfig) = 0;
 
-    virtual void NotifyRefreshRateEvent(const EventInfo& eventInfo) = 0;
+    virtual ErrCode NotifyRefreshRateEvent(const EventInfo& eventInfo) = 0;
 
     virtual ErrCode NotifySoftVsyncEvent(uint32_t pid, uint32_t rateDiscount) = 0;
 
-    virtual void NotifyTouchEvent(int32_t touchStatus, int32_t touchCnt) = 0;
+    virtual ErrCode NotifyTouchEvent(int32_t touchStatus, int32_t touchCnt) = 0;
 
-    virtual void NotifyDynamicModeEvent(bool enableDynamicMode) = 0;
+    virtual ErrCode NotifyDynamicModeEvent(bool enableDynamicMode) = 0;
 
     virtual ErrCode NotifyHgmConfigEvent(const std::string &eventName, bool state) = 0;
 

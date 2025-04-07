@@ -134,26 +134,26 @@ private:
 
     void SetScreenActiveMode(ScreenId id, uint32_t modeId) override;
 
-    void SetScreenRefreshRate(ScreenId id, int32_t sceneId, int32_t rate) override;
+    ErrCode SetScreenRefreshRate(ScreenId id, int32_t sceneId, int32_t rate) override;
 
-    void SetRefreshRateMode(int32_t refreshRateMode) override;
+    ErrCode SetRefreshRateMode(int32_t refreshRateMode) override;
 
-    void SyncFrameRateRange(FrameRateLinkerId id, const FrameRateRange& range,
+    ErrCode SyncFrameRateRange(FrameRateLinkerId id, const FrameRateRange& range,
         int32_t animatorExpectedFrameRate) override;
 
-    void UnregisterFrameRateLinker(FrameRateLinkerId id) override;
+    ErrCode UnregisterFrameRateLinker(FrameRateLinkerId id) override;
 
-    uint32_t GetScreenCurrentRefreshRate(ScreenId id) override;
+    ErrCode GetScreenCurrentRefreshRate(ScreenId id, uint32_t& rate) override;
 
-    int32_t GetCurrentRefreshRateMode() override;
+    ErrCode GetCurrentRefreshRateMode(int32_t& refreshRateMode) override;
 
-    std::vector<int32_t> GetScreenSupportedRefreshRates(ScreenId id) override;
+    ErrCode GetScreenSupportedRefreshRates(ScreenId id, std::vector<int32_t>& screenSupportedRates) override;
 
-    bool GetShowRefreshRateEnabled() override;
+    ErrCode GetShowRefreshRateEnabled(bool& enable) override;
 
-    void SetShowRefreshRateEnabled(bool enabled, int32_t type) override;
+    ErrCode SetShowRefreshRateEnabled(bool enabled, int32_t type) override;
 
-    uint32_t GetRealtimeRefreshRate(ScreenId screenId) override;
+    ErrCode GetRealtimeRefreshRate(ScreenId screenId, uint32_t& rate) override;
 
     ErrCode GetRefreshInfo(pid_t pid, std::string& enable) override;
 
@@ -275,15 +275,15 @@ private:
 
     int32_t UnRegisterSurfaceOcclusionChangeCallback(NodeId id) override;
 
-    int32_t RegisterHgmConfigChangeCallback(sptr<RSIHgmConfigChangeCallback> callback) override;
+    ErrCode RegisterHgmConfigChangeCallback(sptr<RSIHgmConfigChangeCallback> callback) override;
 
-    int32_t RegisterHgmRefreshRateModeChangeCallback(sptr<RSIHgmConfigChangeCallback> callback) override;
+    ErrCode RegisterHgmRefreshRateModeChangeCallback(sptr<RSIHgmConfigChangeCallback> callback) override;
 
-    int32_t RegisterHgmRefreshRateUpdateCallback(sptr<RSIHgmConfigChangeCallback> callback) override;
+    ErrCode RegisterHgmRefreshRateUpdateCallback(sptr<RSIHgmConfigChangeCallback> callback) override;
 
     int32_t RegisterFirstFrameCommitCallback(sptr<RSIFirstFrameCommitCallback> callback) override;
 
-    int32_t RegisterFrameRateLinkerExpectedFpsUpdateCallback(int32_t dstPid,
+    ErrCode RegisterFrameRateLinkerExpectedFpsUpdateCallback(int32_t dstPid,
         sptr<RSIFrameRateLinkerExpectedFpsUpdateCallback> callback) override;
 
     ErrCode SetAppWindowNum(uint32_t num) override;
@@ -317,18 +317,18 @@ private:
 
     ErrCode NotifyLightFactorStatus(int32_t lightFactorStatus) override;
 
-    void NotifyPackageEvent(uint32_t listSize, const std::vector<std::string>& packageList) override;
+    ErrCode NotifyPackageEvent(uint32_t listSize, const std::vector<std::string>& packageList) override;
 
-    void NotifyAppStrategyConfigChangeEvent(const std::string& pkgName, uint32_t listSize,
+    ErrCode NotifyAppStrategyConfigChangeEvent(const std::string& pkgName, uint32_t listSize,
         const std::vector<std::pair<std::string, std::string>>& newConfig) override;
 
-    void NotifyRefreshRateEvent(const EventInfo& eventInfo) override;
+    ErrCode NotifyRefreshRateEvent(const EventInfo& eventInfo) override;
 
     ErrCode NotifySoftVsyncEvent(uint32_t pid, uint32_t rateDiscount) override;
 
-    void NotifyTouchEvent(int32_t touchStatus, int32_t touchCnt) override;
+    ErrCode NotifyTouchEvent(int32_t touchStatus, int32_t touchCnt) override;
 
-    void NotifyDynamicModeEvent(bool enableDynamicModeEvent) override;
+    ErrCode NotifyDynamicModeEvent(bool enableDynamicModeEvent) override;
 
     ErrCode NotifyHgmConfigEvent(const std::string &eventName, bool state) override;
 

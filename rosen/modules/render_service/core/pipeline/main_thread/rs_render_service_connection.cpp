@@ -875,7 +875,7 @@ void RSRenderServiceConnection::SetScreenActiveMode(ScreenId id, uint32_t modeId
     }
 }
 
-void RSRenderServiceConnection::SetScreenRefreshRate(ScreenId id, int32_t sceneId, int32_t rate)
+ErrCode RSRenderServiceConnection::SetScreenRefreshRate(ScreenId id, int32_t sceneId, int32_t rate)
 {
     ROSEN_TRACE_BEGIN(HITRACE_TAG_GRAPHIC_AGP, "RSRenderService::SetScreenRefreshRate");
     HgmTaskHandleThread::Instance().PostTask([id, sceneId, rate] () {
@@ -887,9 +887,10 @@ void RSRenderServiceConnection::SetScreenRefreshRate(ScreenId id, int32_t sceneI
         }
     });
     ROSEN_TRACE_END(HITRACE_TAG_GRAPHIC_AGP);
+    return ERR_OK;
 }
 
-void RSRenderServiceConnection::SetRefreshRateMode(int32_t refreshRateMode)
+ErrCode RSRenderServiceConnection::SetRefreshRateMode(int32_t refreshRateMode)
 {
     ROSEN_TRACE_BEGIN(HITRACE_TAG_GRAPHIC_AGP, "RSRenderService::SetRefreshRateMode");
     HgmTaskHandleThread::Instance().PostTask([refreshRateMode] () {
@@ -900,13 +901,14 @@ void RSRenderServiceConnection::SetRefreshRateMode(int32_t refreshRateMode)
         }
     });
     ROSEN_TRACE_END(HITRACE_TAG_GRAPHIC_AGP);
+    return ERR_OK;
 }
 
-void RSRenderServiceConnection::SyncFrameRateRange(FrameRateLinkerId id,
+ErrCode RSRenderServiceConnection::SyncFrameRateRange(FrameRateLinkerId id,
     const FrameRateRange& range, int32_t animatorExpectedFrameRate)
 {
     if (!mainThread_) {
-        return;
+        return ERR_INVALID_VALUE;
     }
     mainThread_->ScheduleTask(
         [weakThis = wptr<RSRenderServiceConnection>(this), id, &range, animatorExpectedFrameRate]() {
@@ -924,12 +926,13 @@ void RSRenderServiceConnection::SyncFrameRateRange(FrameRateLinkerId id,
             linker->SetExpectedRange(range);
             linker->SetAnimatorExpectedFrameRate(animatorExpectedFrameRate);
         }).wait();
+    return ERR_OK;
 }
 
-void RSRenderServiceConnection::UnregisterFrameRateLinker(FrameRateLinkerId id)
+ErrCode RSRenderServiceConnection::UnregisterFrameRateLinker(FrameRateLinkerId id)
 {
     if (!mainThread_) {
-        return;
+        return ERR_INVALID_VALUE;
     }
     mainThread_->ScheduleTask(
         [weakThis = wptr<RSRenderServiceConnection>(this), id]() {
@@ -946,40 +949,46 @@ void RSRenderServiceConnection::UnregisterFrameRateLinker(FrameRateLinkerId id)
             }
             linkerMap.UnregisterFrameRateLinker(id);
         }).wait();
+    return ERR_OK;
 }
 
-uint32_t RSRenderServiceConnection::GetScreenCurrentRefreshRate(ScreenId id)
+ErrCode RSRenderServiceConnection::GetScreenCurrentRefreshRate(ScreenId id, uint32_t& rate)
 {
-    uint32_t rate = HgmTaskHandleThread::Instance().ScheduleTask([id] () -> uint32_t {
+    rate = HgmTaskHandleThread::Instance().ScheduleTask([id] () -> uint32_t {
         return OHOS::Rosen::HgmCore::Instance().GetScreenCurrentRefreshRate(id);
     }).get();
     if (rate == 0) {
         RS_LOGW("GetScreenCurrentRefreshRate failed to get current refreshrate of"
             " screen : %{public}" PRIu64 "", id);
     }
-    return rate;
+    return ERR_OK;
 }
 
-std::vector<int32_t> RSRenderServiceConnection::GetScreenSupportedRefreshRates(ScreenId id)
+ErrCode RSRenderServiceConnection::GetScreenSupportedRefreshRates(ScreenId id,
+    std::vector<int32_t>& screenSupportedRates)
 {
-    return HgmTaskHandleThread::Instance().ScheduleTask([id] () -> std::vector<int32_t> {
+    screenSupportedRates = HgmTaskHandleThread::Instance().ScheduleTask([id] () -> std::vector<int32_t> {
         return OHOS::Rosen::HgmCore::Instance().GetScreenComponentRefreshRates(id);
     }).get();
+    return ERR_OK;
 }
 
-bool RSRenderServiceConnection::GetShowRefreshRateEnabled()
+ErrCode RSRenderServiceConnection::GetShowRefreshRateEnabled(bool& enable)
 {
-    return RSRealtimeRefreshRateManager::Instance().GetShowRefreshRateEnabled();
+    enable = RSRealtimeRefreshRateManager::Instance().GetShowRefreshRateEnabled();
+    return ERR_OK;
 }
 
-void RSRenderServiceConnection::SetShowRefreshRateEnabled(bool enabled, int32_t type)
+ErrCode RSRenderServiceConnection::SetShowRefreshRateEnabled(bool enabled, int32_t type)
 {
-    return RSRealtimeRefreshRateManager::Instance().SetShowRefreshRateEnabled(enabled, type);
+    RSRealtimeRefreshRateManager::Instance().SetShowRefreshRateEnabled(enabled, type);
+    return ERR_OK;
 }
 
-uint32_t RSRenderServiceConnection::GetRealtimeRefreshRate(ScreenId screenId)
+ErrCode RSRenderServiceConnection::GetRealtimeRefreshRate(ScreenId screenId, uint32_t& rate)
 {
-    return RSRealtimeRefreshRateManager::Instance().GetRealtimeRefreshRate(screenId);
+    rate = RSRealtimeRefreshRateManager::Instance().GetRealtimeRefreshRate(screenId);
+    return ERR_OK;
 }
 
 ErrCode RSRenderServiceConnection::GetRefreshInfo(pid_t pid, std::string& enable)
@@ -1031,11 +1040,12 @@ ErrCode RSRenderServiceConnection::GetRefreshInfo(pid_t pid, std::string& enable
     return ERR_OK;
 }
 
-int32_t RSRenderServiceConnection::GetCurrentRefreshRateMode()
+ErrCode RSRenderServiceConnection::GetCurrentRefreshRateMode(int32_t& refreshRateMode)
 {
-    return HgmTaskHandleThread::Instance().ScheduleTask([] () -> int32_t {
+    refreshRateMode = HgmTaskHandleThread::Instance().ScheduleTask([] () -> int32_t {
         return OHOS::Rosen::HgmCore::Instance().GetCurrentRefreshRateMode();
     }).get();
+    return ERR_OK;
 }
 
 int32_t RSRenderServiceConnection::SetPhysicalScreenResolution(ScreenId id, uint32_t width, uint32_t height)
@@ -2312,36 +2322,36 @@ int32_t RSRenderServiceConnection::UnRegisterSurfaceOcclusionChangeCallback(Node
     return StatusCode::SUCCESS;
 }
 
-int32_t RSRenderServiceConnection::RegisterHgmConfigChangeCallback(sptr<RSIHgmConfigChangeCallback> callback)
+ErrCode RSRenderServiceConnection::RegisterHgmConfigChangeCallback(sptr<RSIHgmConfigChangeCallback> callback)
 {
     std::lock_guard<std::mutex> lock(mutex_);
     if (!callback) {
         RS_LOGD("RSRenderServiceConnection::RegisterHgmConfigChangeCallback: callback is nullptr");
-        return StatusCode::INVALID_ARGUMENTS;
+        return ERR_INVALID_VALUE;
     }
 
     HgmTaskHandleThread::Instance().PostSyncTask([this, &callback] () {
         HgmConfigCallbackManager::GetInstance()->RegisterHgmConfigChangeCallback(remotePid_, callback);
     });
-    return StatusCode::SUCCESS;
+    return ERR_OK;
 }
 
-int32_t RSRenderServiceConnection::RegisterHgmRefreshRateModeChangeCallback(
+ErrCode RSRenderServiceConnection::RegisterHgmRefreshRateModeChangeCallback(
     sptr<RSIHgmConfigChangeCallback> callback)
 {
     std::lock_guard<std::mutex> lock(mutex_);
     if (!callback) {
         RS_LOGD("RSRenderServiceConnection::RegisterHgmRefreshRateModeChangeCallback: callback is nullptr");
-        return StatusCode::INVALID_ARGUMENTS;
+        return ERR_INVALID_VALUE;
     }
 
     HgmTaskHandleThread::Instance().PostSyncTask([this, &callback] () {
         HgmConfigCallbackManager::GetInstance()->RegisterHgmRefreshRateModeChangeCallback(remotePid_, callback);
     });
-    return StatusCode::SUCCESS;
+    return ERR_OK;
 }
 
-int32_t RSRenderServiceConnection::RegisterHgmRefreshRateUpdateCallback(
+ErrCode RSRenderServiceConnection::RegisterHgmRefreshRateUpdateCallback(
     sptr<RSIHgmConfigChangeCallback> callback)
 {
     std::lock_guard<std::mutex> lock(mutex_);
@@ -2349,7 +2359,7 @@ int32_t RSRenderServiceConnection::RegisterHgmRefreshRateUpdateCallback(
     HgmTaskHandleThread::Instance().PostSyncTask([this, &callback] () {
         HgmConfigCallbackManager::GetInstance()->RegisterHgmRefreshRateUpdateCallback(remotePid_, callback);
     });
-    return StatusCode::SUCCESS;
+    return ERR_OK;
 }
 
 int32_t RSRenderServiceConnection::RegisterFirstFrameCommitCallback(
@@ -2360,11 +2370,11 @@ int32_t RSRenderServiceConnection::RegisterFirstFrameCommitCallback(
     return StatusCode::SUCCESS;
 }
 
-int32_t RSRenderServiceConnection::RegisterFrameRateLinkerExpectedFpsUpdateCallback(int32_t dstPid,
+ErrCode RSRenderServiceConnection::RegisterFrameRateLinkerExpectedFpsUpdateCallback(int32_t dstPid,
     sptr<RSIFrameRateLinkerExpectedFpsUpdateCallback> callback)
 {
     if (!mainThread_ || dstPid == 0) {
-        return StatusCode::INVALID_ARGUMENTS;
+        return ERR_INVALID_VALUE;
     }
     auto task = [pid = remotePid_, dstPid, callback, weakThis = wptr<RSRenderServiceConnection>(this)]() {
         sptr<RSRenderServiceConnection> connection = weakThis.promote();
@@ -2375,7 +2385,7 @@ int32_t RSRenderServiceConnection::RegisterFrameRateLinkerExpectedFpsUpdateCallb
             .RegisterFrameRateLinkerExpectedFpsUpdateCallback(pid, dstPid, callback);
     };
     mainThread_->PostTask(task);
-    return StatusCode::SUCCESS;
+    return ERR_OK;
 }
 
 ErrCode RSRenderServiceConnection::SetAppWindowNum(uint32_t num)
@@ -2480,7 +2490,7 @@ ErrCode RSRenderServiceConnection::NotifyLightFactorStatus(int32_t lightFactorSt
     return ERR_OK;
 }
 
-void RSRenderServiceConnection::NotifyPackageEvent(uint32_t listSize, const std::vector<std::string>& packageList)
+ErrCode RSRenderServiceConnection::NotifyPackageEvent(uint32_t listSize, const std::vector<std::string>& packageList)
 {
     mainThread_->NotifyPackageEvent(packageList);
     HgmTaskHandleThread::Instance().PostTask([pid = remotePid_, listSize, packageList]() {
@@ -2489,9 +2499,10 @@ void RSRenderServiceConnection::NotifyPackageEvent(uint32_t listSize, const std:
             frameRateMgr->HandlePackageEvent(pid, packageList);
         }
     });
+    return ERR_OK;
 }
 
-void RSRenderServiceConnection::NotifyAppStrategyConfigChangeEvent(const std::string& pkgName, uint32_t listSize,
+ErrCode RSRenderServiceConnection::NotifyAppStrategyConfigChangeEvent(const std::string& pkgName, uint32_t listSize,
     const std::vector<std::pair<std::string, std::string>>& newConfig)
 {
     HgmTaskHandleThread::Instance().PostTask([pid = remotePid_, listSize, pkgName, newConfig] () {
@@ -2500,13 +2511,14 @@ void RSRenderServiceConnection::NotifyAppStrategyConfigChangeEvent(const std::st
             frameRateMgr->HandleAppStrategyConfigEvent(pid, pkgName, newConfig);
         }
     });
+    return ERR_OK;
 }
 
-void RSRenderServiceConnection::NotifyRefreshRateEvent(const EventInfo& eventInfo)
+ErrCode RSRenderServiceConnection::NotifyRefreshRateEvent(const EventInfo& eventInfo)
 {
     if (VOTER_SCENE_BLUR == eventInfo.eventName) {
         RsFrameBlurPredict::GetInstance().TakeEffectBlurScene(eventInfo);
-        return;
+        return ERR_INVALID_VALUE;
     }
 
     HgmTaskHandleThread::Instance().PostTask([pid = remotePid_, eventInfo]() {
@@ -2515,6 +2527,7 @@ void RSRenderServiceConnection::NotifyRefreshRateEvent(const EventInfo& eventInf
             frameRateMgr->HandleRefreshRateEvent(pid, eventInfo);
         }
     });
+    return ERR_OK;
 }
 
 ErrCode RSRenderServiceConnection::NotifySoftVsyncEvent(uint32_t pid, uint32_t rateDiscount)
@@ -2526,7 +2539,7 @@ ErrCode RSRenderServiceConnection::NotifySoftVsyncEvent(uint32_t pid, uint32_t r
     return ERR_OK;
 }
 
-void RSRenderServiceConnection::NotifyTouchEvent(int32_t touchStatus, int32_t touchCnt)
+ErrCode RSRenderServiceConnection::NotifyTouchEvent(int32_t touchStatus, int32_t touchCnt)
 {
     if (mainThread_ != nullptr) {
         mainThread_->NotifyTouchEvent(touchStatus, touchCnt);
@@ -2535,9 +2548,10 @@ void RSRenderServiceConnection::NotifyTouchEvent(int32_t touchStatus, int32_t to
     if (frameRateMgr != nullptr) {
         frameRateMgr->HandleTouchEvent(remotePid_, touchStatus, touchCnt);
     }
+    return ERR_OK;
 }
 
-void RSRenderServiceConnection::NotifyDynamicModeEvent(bool enableDynamicModeEvent)
+ErrCode RSRenderServiceConnection::NotifyDynamicModeEvent(bool enableDynamicModeEvent)
 {
     HgmTaskHandleThread::Instance().PostTask([enableDynamicModeEvent] () {
         auto frameRateMgr = HgmCore::Instance().GetFrameRateMgr();
@@ -2547,6 +2561,7 @@ void RSRenderServiceConnection::NotifyDynamicModeEvent(bool enableDynamicModeEve
         }
         frameRateMgr->HandleDynamicModeEvent(enableDynamicModeEvent);
     });
+    return ERR_OK;
 }
 
 ErrCode RSRenderServiceConnection::NotifyHgmConfigEvent(const std::string &eventName, bool state)

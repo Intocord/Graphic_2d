@@ -478,15 +478,18 @@ bool DoSetScreenRefreshRate()
     ScreenId id = GetData<uint64_t>();
     int32_t sceneId = GetData<int32_t>();
     int32_t rate = GetData<int32_t>();
+    uint32_t refreshRate = GetData<uint32_t>();
     bool enabled = GetData<bool>();
     int32_t type = GetData<int32_t>();
+    int32_t refreshRateMode = GetData<int32_t>();
+    std::vector<int32_t> screenSupportedRates;
     rsConn_->SetScreenRefreshRate(id, sceneId, rate);
-    rsConn_->GetScreenCurrentRefreshRate(id);
-    rsConn_->GetScreenSupportedRefreshRates(id);
-    rsConn_->GetCurrentRefreshRateMode();
-    rsConn_->GetShowRefreshRateEnabled();
+    rsConn_->GetScreenCurrentRefreshRate(id, refreshRate);
+    rsConn_->GetScreenSupportedRefreshRates(id, screenSupportedRates);
+    rsConn_->GetCurrentRefreshRateMode(refreshRateMode);
+    rsConn_->GetShowRefreshRateEnabled(enabled);
     rsConn_->SetShowRefreshRateEnabled(enabled, type);
-    rsConn_->GetRealtimeRefreshRate(id);
+    rsConn_->GetRealtimeRefreshRate(id, refreshRate);
     return true;
 }
 
