@@ -2371,7 +2371,7 @@ void RSProperties::RecordCurDirtyStatus()
     curContentDirty_ = contentDirty_;
 }
 
-void RSProperties::AccmulateDirtyStatus()
+void RSProperties::AccumulateDirtyStatus()
 {
     isDirty_ = isDirty_ || curIsDirty_;
     geoDirty_ = geoDirty_ || curGeoDirty_;
