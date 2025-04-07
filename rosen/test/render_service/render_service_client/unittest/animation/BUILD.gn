@@ -43,11 +43,13 @@ ohos_unittest("RSRenderServiceClientAnimationTest") {
 
   deps = [
     "../../../../../modules/render_service_client:render_service_client_src",
-    "//third_party/googletest:gtest_main",
   ]
 
   subsystem_name = "graphic"
-  external_deps = [ "c_utils:utils" ]
+  external_deps = [
+    "c_utils:utils",
+    "googletest:gtest_main",
+  ]
 }
 
 ###############################################################################
