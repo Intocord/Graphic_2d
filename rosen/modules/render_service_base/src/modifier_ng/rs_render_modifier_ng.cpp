@@ -21,7 +21,13 @@
 
 #include "drawable/rs_property_drawable_utils.h"
 #include "modifier_ng/appearance/rs_foreground_filter_render_modifier.h"
+#include "modifier_ng/background/rs_background_color_render_modifier.h"
+#include "modifier_ng/background/rs_background_image_render_modifier.h"
+#include "modifier_ng/background/rs_background_shader_render_modifier.h"
 #include "modifier_ng/appearance/rs_alpha_render_modifier.h"
+#include "modifier_ng/appearance/rs_blend_render_modifier.h"
+#include "modifier_ng/appearance/rs_env_foreground_color_render_modifier.h"
+#include "modifier_ng/rs_render_modifier_ng_background.h"
 #include "modifier_ng/overlay/rs_border_render_modifier.h"
 #include "modifier_ng/rs_render_modifier_ng_background.h"
 #include "modifier_ng/rs_render_modifier_ng_foreground.h"
@@ -53,75 +59,75 @@ void RSDrawable::Purge()
 // ==========================================================================
 std::array<RSRenderModifier::Constructor, ModifierNG::MODIFIER_TYPE_COUNT>
     RSRenderModifier::ConstructorLUT_ = {
-        nullptr,                                            // INVALID
-        nullptr,                                            // SAVE_ALL
+        nullptr,                                                    // INVALID
+        nullptr,                                                    // SAVE_ALL
 
-        nullptr,                                            // TRANSFORM
-        [] { return new RSAlphaRenderModifier(); },         // ALPHA
-        nullptr,                                            // VISIBILITY
+        nullptr,                                                    // TRANSFORM
+        [] { return new RSAlphaRenderModifier(); },                 // ALPHA
+        nullptr,                                                    // VISIBILITY
 
         // Bounds Geometry
-        nullptr,                                            // MASK
+        nullptr,                                                    // MASK
         [] { return new RSCustomRenderModifier<
-            ModifierNG::RSModifierType::TRANSITION>(); },   // TRANSITION
-        nullptr,                                            // ENV_FOREGROUND_COLOR
-        nullptr,                                            // SHADOW
-        nullptr,                                            // BEGIN_FOREGROUND_FILTER
-        nullptr,                                            // OUTLINE
+            ModifierNG::RSModifierType::TRANSITION>(); },           // TRANSITION
+        [] { return new RSEnvForegroundColorRenderModifier(); },    // ENV_FOREGROUND_COLOR
+        nullptr,                                                    // SHADOW
+        nullptr,                                                    // BEGIN_FOREGROUND_FILTER
+        nullptr,                                                    // OUTLINE
 
         // BG properties in Bounds Clip
-        nullptr,                                            // BG_SAVE_BOUNDS
-        nullptr,                                            // BOUNDS
-        nullptr,                                            // CLIP_TO_BOUNDS
-        nullptr,                                            // BLENDER
-        nullptr,                                            // BACKGROUND_COLOR
-        nullptr,                                            // BACKGROUND_SHADER
-        nullptr,                                            // BACKGROUND_IMAGE
-        nullptr,                                            // BEHIND_WINDOW_FILTER
-        [] { return new RSBackgroundFilterRenderModifier(); },  // BACKGROUND_FILTER
-        nullptr,                                            // USE_EFFECT
+        nullptr,                                                    // BG_SAVE_BOUNDS
+        nullptr,                                                    // BOUNDS
+        nullptr,                                                    // CLIP_TO_BOUNDS
+        [] { return new RSBlendRenderModifier(); },                 // BLENDER
+        [] { return new RSBackgroundColorRenderModifier(); },       // BACKGROUND_COLOR
+        [] { return new RSBackgroundShaderRenderModifier(); },      // BACKGROUND_SHADER
+        [] { return new RSBackgroundImageRenderModifier(); },       // BACKGROUND_IMAGE
+        nullptr,                                                    // BEHIND_WINDOW_FILTER
+        [] { return new RSBackgroundFilterRenderModifier(); },      // BACKGROUND_FILTER
+        nullptr,                                                    // USE_EFFECT
         [] { return new RSCustomRenderModifier<
-            ModifierNG::RSModifierType::BACKGROUND_STYLE>(); },  // BACKGROUND_STYLE
-        nullptr,                                            // DYNAMIC_LIGHT_UP
-        nullptr,                                            // ENV_FOREGROUND_COLOR_STRATEGY
-        nullptr,                                            // BG_RESTORE_BOUNDS
+            ModifierNG::RSModifierType::BACKGROUND_STYLE>(); },     // BACKGROUND_STYLE
+        nullptr,                                                    // DYNAMIC_LIGHT_UP
+        nullptr,                                                    // ENV_FOREGROUND_COLOR_STRATEGY
+        nullptr,                                                    // BG_RESTORE_BOUNDS
 
         // Frame Geometry
-        nullptr,                                            // SAVE_FRAME
-        nullptr,                                            // FRAME_OFFSET
-        nullptr,                                            // CLIP_TO_FRAME
-        nullptr,                                            // CUSTOM_CLIP_TO_FRAME
+        nullptr,                                                    // SAVE_FRAME
+        nullptr,                                                    // FRAME_OFFSET
+        nullptr,                                                    // CLIP_TO_FRAME
+        nullptr,                                                    // CUSTOM_CLIP_TO_FRAME
         [] { return new RSCustomRenderModifier<
-            ModifierNG::RSModifierType::CONTENT_STYLE>(); },  // CONTENT_STYLE
-        nullptr,                                            // CHILDREN
-        nullptr,                                            // NODE_MODIFIER
+            ModifierNG::RSModifierType::CONTENT_STYLE>(); },        // CONTENT_STYLE
+        nullptr,                                                    // CHILDREN
+        nullptr,                                                    // NODE_MODIFIER
         [] { return new RSCustomRenderModifier<
-            ModifierNG::RSModifierType::FOREGROUND_STYLE>(); },  // FOREGROUND_STYLE
-        nullptr,                                            // RESTORE_FRAME
+            ModifierNG::RSModifierType::FOREGROUND_STYLE>(); },     // FOREGROUND_STYLE
+        nullptr,                                                    // RESTORE_FRAME
 
         // FG properties in Bounds clip
-        nullptr,                                            // FG_SAVE_BOUNDS
-        nullptr,                                            // FG_CLIP_TO_BOUNDS
-        nullptr,                                            // BINARIZATION
-        nullptr,                                            // COLOR_FILTER
-        nullptr,                                            // LIGHT_UP_EFFECT
-        nullptr,                                            // DYNAMIC_DIM
-        [] { return new RSCompositingFilterRenderModifier(); },  // COMPOSITING_FILTER
-        nullptr,                                            // FOREGROUND_COLOR
-        nullptr,                                            // FG_RESTORE_BOUNDS
+        nullptr,                                                    // FG_SAVE_BOUNDS
+        nullptr,                                                    // FG_CLIP_TO_BOUNDS
+        nullptr,                                                    // BINARIZATION
+        nullptr,                                                    // COLOR_FILTER
+        nullptr,                                                    // LIGHT_UP_EFFECT
+        nullptr,                                                    // DYNAMIC_DIM
+        [] { return new RSCompositingFilterRenderModifier(); },     // COMPOSITING_FILTER
+        nullptr,                                                    // FOREGROUND_COLOR
+        nullptr,                                                    // FG_RESTORE_BOUNDS
 
         // No clip (unless ClipToBounds is set)
-        nullptr,                                            // POINT_LIGHT
-        [] { return new RSBorderRenderModifier(); },        // BORDER
+        nullptr,                                                    // POINT_LIGHT
+        [] { return new RSBorderRenderModifier(); },                // BORDER
         [] { return new RSCustomRenderModifier<
-            ModifierNG::RSModifierType::OVERLAY_STYLE>(); },  // OVERLAY_STYLE
-        [] { return new RSParticleRenderModifier(); },      // PARTICLE_EFFECT
-        nullptr,                                            // PIXEL_STRETCH
+            ModifierNG::RSModifierType::OVERLAY_STYLE>(); },        // OVERLAY_STYLE
+        [] { return new RSParticleRenderModifier(); },              // PARTICLE_EFFECT
+        nullptr,                                                    // PIXEL_STRETCH
 
         // Restore state
-        nullptr,                                            // RESTORE_BLENDER
-        [] { return new RSForegroundFilterRenderModifier(); },  // FOREGROUND_FILTER
-        nullptr,                                            // RESTORE_ALL
+        nullptr,                                                    // RESTORE_BLENDER
+        [] { return new RSForegroundFilterRenderModifier(); },      // FOREGROUND_FILTER
+        nullptr,                                                    // RESTORE_ALL
     };
 
 void RSRenderModifier::AttachProperty(RSPropertyType type, const std::shared_ptr<RSRenderPropertyBase>& property)
@@ -241,8 +247,14 @@ void RSDisplayListRenderModifier::Purge()
 
 bool RSRenderModifier::Marshalling(Parcel& parcel) const
 {
-    return RSMarshallingHelper::Marshalling(parcel, GetType()) && RSMarshallingHelper::Marshalling(parcel, id_) &&
-           RSMarshallingHelper::Marshalling(parcel, properties_);
+    auto ret = RSMarshallingHelper::Marshalling(parcel, GetType());
+    if (ret) {
+        ret = RSMarshallingHelper::Marshalling(parcel, id_);
+    }
+    if (ret) {
+        ret = RSMarshallingHelper::Marshalling(parcel, properties_);
+    }
+    return ret;
 }
 
 RSRenderModifier* RSRenderModifier::Unmarshalling(Parcel& parcel)

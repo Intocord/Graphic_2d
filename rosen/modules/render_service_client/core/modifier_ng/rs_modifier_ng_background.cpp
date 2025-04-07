@@ -64,7 +64,7 @@ void RSBackgroundColorModifier::SetBgBrightnessFract(float fraction)
 }
 float RSBackgroundColorModifier::GetBgBrightnessFract() const
 {
-    return Getter(RSPropertyType::BG_BRIGHTNESS_FRACTION, 0.f);
+    return Getter(RSPropertyType::BG_BRIGHTNESS_FRACTION, 1.f);
 }
 
 // ===========================================================================
