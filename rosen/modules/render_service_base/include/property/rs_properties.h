@@ -584,6 +584,7 @@ public:
 
     static void SetFilterCacheEnabledByCCM(bool isCCMFilterCacheEnable);
     static void SetBlurAdaptiveAdjustEnabledByCCM(bool isCCMBlurAdaptiveAdjustEnabled);
+    static void SetBlurAdaptiveAdjustAreaLimitByCCM(int blurAdaptiveAdjustAreaLimit);
 
 private:
     inline float DecreasePrecision(float value)
@@ -762,6 +763,7 @@ private:
     static bool filterCacheEnabled_;
 #endif
     static bool blurAdaptiveAdjustEnabled_;
+    static int blurAdaptiveAdjustAreaLimit_;
     static const bool IS_UNI_RENDER;
     static const bool FOREGROUND_FILTER_ENABLED;
 

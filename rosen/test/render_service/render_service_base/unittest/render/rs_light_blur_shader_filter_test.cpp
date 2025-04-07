@@ -88,5 +88,28 @@ HWTEST_F(RSLightBlurShaderFilterTest, RSLightBlurShaderFilterTest003, TestSize.L
     EXPECT_EQ(filter->GetRadius(), 1);
     filter->ApplyLightBlur(canvas, image, para);
 }
+
+/**
+ * @tc.name: RSLightBlurShaderFilterTest004
+ * @tc.desc: Verify function ApplyLightBlur
+ * @tc.type:FUNC
+ * @tc.require: issuesI9UWCD
+ */
+HWTEST_F(RSLightBlurShaderFilterTest, RSLightBlurShaderFilterTest004, TestSize.Level1)
+{
+    Drawing::Bitmap bitmap;
+    Drawing::BitmapFormat format { Drawing::COLORTYPE_RGBA_8888, Drawing::ALPHATYPE_OPAQUE };
+    bitmap.Build(10, 10, format);
+    std::shared_ptr<Drawing::Image> image = std::make_shared<Drawing::Image>();
+    EXPECT_TRUE(image->BuildFromBitmap(bitmap));
+    int radius = 1;
+    auto filter = std::make_shared<RSLightBlurShaderFilter>(radius);
+    Drawing::Canvas canvas;
+    Drawing::Rect src(0, 0, 5, 5);
+    Drawing::Rect dst(0, 0, 5, 5);
+    LightBlurParameter para { src, dst, Drawing::Brush() };
+    EXPECT_EQ(filter->GetRadius(), 1);
+    filter->ApplyLightBlur(canvas, image, para);
+}
 } // namespace Rosen
 } // namespace OHOS
