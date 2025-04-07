@@ -39,19 +39,17 @@ static OH_NativeVSync* OH_NativeVSync_NativeVSyncToOHNativeVSync(NativeVSync* na
 
 std::shared_ptr<OHOS::Rosen::VSyncReceiver> CreateAndInitVSyncReceiver(
     const std::string& vsyncName,
+    NativeVSync* nativeVSync,
     uint64_t windowID = 0,
-    bool isAssociatedWindow = false,
-    NativeVSync* nativeVSync = nullptr)
+    bool isAssociatedWindow = false)
 {
     auto& rsClient = OHOS::Rosen::RSInterfaces::GetInstance();
     std::shared_ptr<OHOS::Rosen::VSyncReceiver> receiver;
-    if (isAssociatedWindow) {
-        nativeVSync->frameRateLinker_ = OHOS::Rosen::RSFrameRateLinker::Create();
-        receiver = rsClient.CreateVSyncReceiver(
-            vsyncName, nativeVSync->frameRateLinker_->GetId(), nullptr, windowID, true);
-    } else {
-        receiver = rsClient.CreateVSyncReceiver(vsyncName);
+    if (nativeVSync == nullptr) {
+        return nullptr;
     }
+    receiver = rsClient.CreateVSyncReceiver(
+        vsyncName, nativeVSync->frameRateLinker_->GetId(), nullptr, windowID, isAssociatedWindow);
     if (receiver == nullptr) {
         VLOGE("Create VSyncReceiver failed");
         return nullptr;
@@ -72,7 +70,9 @@ OH_NativeVSync* OH_NativeVSync_Create(const char* name, unsigned int length)
     }
     std::string vsyncName(name, length);
     NativeVSync* nativeVSync = new NativeVSync;
-    auto receiver = CreateAndInitVSyncReceiver(vsyncName, 0, true, nativeVSync);
+    nativeVSync->frameRateLinker_ = OHOS::Rosen::RSFrameRateLinker::Create();
+    nativeVSync->frameRateLinker_->SetEnable(true);
+    auto receiver = CreateAndInitVSyncReceiver(vsyncName, nativeVSync);
     if (receiver == nullptr) {
         VLOGE("receiver is nullptr, please check");
         delete nativeVSync;
@@ -90,7 +90,7 @@ OH_NativeVSync* OH_NativeVSync_Create_ForAssociatedWindow(uint64_t windowID, con
     }
     std::string vsyncName(name, length);
     NativeVSync* nativeVSync = new NativeVSync;
-    auto receiver = CreateAndInitVSyncReceiver(vsyncName, windowID, true, nativeVSync);
+    auto receiver = CreateAndInitVSyncReceiver(vsyncName, nativeVSync, windowID, true);
     if (receiver == nullptr) {
         VLOGE("receiver is nullptr, please check");
         delete nativeVSync;
@@ -158,4 +158,26 @@ int OH_NativeVSync_DVSyncSwitch(OH_NativeVSync* ohNativeVSync, bool enable)
         return VSYNC_ERROR_INVALID_ARGUMENTS;
     }
     return nativeVSync->receiver_->SetNativeDVSyncSwitch(enable);
+}
+
+int OH_NativeVSync_SetExpectedFrameRateRange(OH_NativeVSync* nativeVsync, OH_NativeVSync_ExpectedRateRange* range)
+{
+    NativeVSync* nativeVSync = OH_NativeVSync_OHNativeVSyncToNativeVSync(nativeVsync);
+    if (nativeVSync == nullptr || range == nullptr) {
+        VLOGE("parameter is nullptr, please check");
+        return VSYNC_ERROR_INVALID_ARGUMENTS;
+    }
+
+    OHOS::Rosen::FrameRateRange frameRateRange(range->min, range->max, range->expected);
+    if (!frameRateRange.IsValid()) {
+        VLOGE("ExpectedRateRange Error, please check.");
+        return VSYNC_ERROR_INVALID_ARGUMENTS;
+    }
+
+    if (nativeVSync->frameRateLinker_ && nativeVSync->frameRateLinker_->IsEnable()) {
+        OHOS::Rosen::FrameRateRange range = {0, RANGE_MAX_REFRESHRATE, frameRateRange.preferred_,
+            OHOS::Rosen::DISPLAY_SYNC_FRAME_RATE_TYPE};
+        nativeVSync->frameRateLinker_->UpdateFrameRateRangeImme(range);
+    }
+    return VSYNC_ERROR_OK;
 }
