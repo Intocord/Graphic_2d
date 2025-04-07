@@ -50,7 +50,7 @@ private:
         return LegacyPropertyApplierMap_;
     }
 
-    void OnApply(RSModifierContext& context) override;
+    bool OnApply(RSModifierContext& context) override;
     void OnSync() override;
 #if defined(ROSEN_OHOS) && defined(RS_ENABLE_VK)
     static Drawing::ColorType GetColorTypeFromVKFormat(VkFormat vkFormat);

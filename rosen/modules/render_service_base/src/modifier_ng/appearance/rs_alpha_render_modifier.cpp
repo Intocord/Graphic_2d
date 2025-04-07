@@ -40,20 +40,16 @@ void RSAlphaRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rec
 /*
  * Protected Methods
  */
-void RSAlphaRenderModifier::OnApply(RSModifierContext& context)
+bool RSAlphaRenderModifier::OnApply(RSModifierContext& context)
 {
     stagingAlpha_ = Getter(RSPropertyType::ALPHA, 1.0f);
     stagingAlphaOffscreen_ = Getter(RSPropertyType::ALPHA_OFFSCREEN, false);
+    return ROSEN_EQ(stagingAlpha_, 1.0f);
 }
 
 void RSAlphaRenderModifier::OnSync()
 {
-    if (!needSync_) {
-        return;
-    }
-
     std::swap(stagingAlpha_, renderAlpha_);
     std::swap(stagingAlphaOffscreen_, renderAlphaOffscreen_);
-    needSync_ = false;
 }
 } // namespace OHOS::Rosen::ModifierNG

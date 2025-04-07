@@ -1187,7 +1187,7 @@ void RSRenderNode::SetContentDirty()
 
 void RSRenderNode::SetDirty(bool forceAddToActiveList)
 {
-    bool dirtyEmpty = dirtyTypes_.none();
+    bool dirtyEmpty = dirtyTypes_.none() && dirtyTypesNG_.none();
     // TO avoid redundant add, only add if both: 1. on-tree node 2. newly dirty node (or forceAddToActiveList = true)
     if (dirtyStatus_ == NodeDirty::CLEAN || dirtyEmpty || forceAddToActiveList) {
         if (auto context = GetContext().lock()) {
@@ -2662,32 +2662,26 @@ void RSRenderNode::ResetAccumulateDirtyStatus()
 
 void RSRenderNode::RecordCurDirtyTypes()
 {
-    for (int i = 0; i < (int)RSModifierType::MAX_RS_MODIFIER_TYPE; i++) {
-        if (dirtyTypes_.test(static_cast<size_t>(i))) {
-            continue;
-        }
-        curDirtyTypes_.set(static_cast<int>(i), true);
-    }
+    curDirtyTypes_ |= dirtyTypes_;
+    curDirtyTypesNG_ |= dirtyTypesNG_;
 }
 
-void RSRenderNode::AccmulateDirtyTypes()
+void RSRenderNode::AccumulateDirtyTypes()
 {
-    for (int i = 0; i < (int)RSModifierType::MAX_RS_MODIFIER_TYPE; i++) {
-        if (curDirtyTypes_.test(static_cast<size_t>(i))) {
-            continue;
-        }
-        dirtyTypes_.set(static_cast<int>(i), true);
-    }
+    dirtyTypes_ |= curDirtyTypes_;
+    dirtyTypesNG_ |= curDirtyTypesNG_;
 }
 
-void RSRenderNode::ResetAccmulateDirtyTypes()
+void RSRenderNode::ResetAccumulateDirtyTypes()
 {
     dirtyTypes_.reset();
+    dirtyTypesNG_.reset();
 }
 
 void RSRenderNode::ApplyPositionZModifier()
 {
     constexpr auto positionZModifierType = static_cast<size_t>(RSModifierType::POSITION_Z);
+    // TODO: modifier NG adaption
     if (!dirtyTypes_.test(positionZModifierType)) {
         return;
     }
@@ -2725,6 +2719,7 @@ void RSRenderNode::MarkForegroundFilterCache()
 void RSRenderNode::ApplyModifier(RSModifierContext& context, std::shared_ptr<RSRenderModifier> modifier)
 {
     auto modifierType = modifier->GetType();
+    // TODO: modifier NG adaption
     if (!dirtyTypes_.test(static_cast<size_t>(modifierType))) {
         return;
     }
@@ -2751,6 +2746,7 @@ void RSRenderNode::ApplyModifiers()
         // if children has shared transition, force regenerate RSChildrenDrawable
         AddDirtyType(RSModifierType::CHILDREN);
     } else if (!RSRenderNode::IsDirty() || dirtyTypes_.none()) {
+        // TODO: modifier NG adaption
         RS_LOGD("RSRenderNode::apply modifiers RSRenderNode's dirty is false or dirtyTypes_ is none");
         // clean node, skip apply
         return;
@@ -2760,6 +2756,7 @@ void RSRenderNode::ApplyModifiers()
     RSModifierContext context = { GetMutableRenderProperties() };
 
     // Reset before apply modifiers
+        // TODO: modifier NG adaption
     GetMutableRenderProperties().ResetProperty(dirtyTypes_);
 
     // Apply modifiers
@@ -2785,6 +2782,7 @@ void RSRenderNode::ApplyModifiers()
     MarkForegroundFilterCache();
     UpdateShouldPaint();
 
+    // TODO: modifier NG adaption
     if (dirtyTypes_.test(static_cast<size_t>(RSModifierType::USE_EFFECT)) ||
         dirtyTypes_.test(static_cast<size_t>(RSModifierType::USE_EFFECT_TYPE))) {
         ProcessBehindWindowAfterApplyModifiers();
@@ -2820,6 +2818,7 @@ void RSRenderNode::ApplyModifiers()
     ClearResource();
     // update state
     dirtyTypes_.reset();
+    dirtyTypesNG_.reset();
     AddToPendingSyncList();
 
     // update rate decider scale reference size and scale.
@@ -5025,6 +5024,7 @@ void RSRenderNode::UpdateDrawableBehindWindow()
     AddDirtyType(RSModifierType::BACKGROUND_BLUR_RADIUS);
     SetContentDirty();
 #ifdef RS_ENABLE_GPU
+    // TODO: dirtyTypesNG
     auto dirtySlots = RSDrawable::CalculateDirtySlots(dirtyTypes_, drawableVec_);
     if (dirtySlots.empty()) {
         RS_LOGD("RSRenderNode::UpdateDrawableBehindWindow dirtySlots is empty");
@@ -5072,10 +5072,10 @@ void RSRenderNode::AddModifier(const std::shared_ptr<ModifierNG::RSRenderModifie
     }
     if (modifier->IsAttached()) {
         // other cleanup
-        modifier->OnDetach();
+        modifier->OnDetachModifier();
     }
     modifiersNG_[static_cast<uint8_t>(modifier->GetType())].emplace_back(modifier);
-    modifier->OnAttach(*this);
+    modifier->OnAttachModifier(*this);
 }
 
 void RSRenderNode::RemoveModifier(ModifierNG::RSModifierType type, ModifierId id)
@@ -5086,7 +5086,7 @@ void RSRenderNode::RemoveModifier(ModifierNG::RSModifierType type, ModifierId id
     if (it == slot.end()) {
         return;
     }
-    (*it)->OnDetach();
+    (*it)->OnDetachModifier();
     slot.erase(it);
 }
 
@@ -5094,7 +5094,7 @@ void RSRenderNode::RemoveAllModifiersNG()
 {
     for (auto& slot : modifiersNG_) {
         for (auto& modifier : slot) {
-            modifier->OnDetach();
+            modifier->OnDetachModifier();
         }
         slot.clear();
     }

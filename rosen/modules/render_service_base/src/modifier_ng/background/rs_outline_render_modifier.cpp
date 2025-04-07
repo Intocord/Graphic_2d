@@ -17,7 +17,6 @@
 
 #include "drawable/rs_property_drawable_utils.h"
 #include "modifier_ng/rs_render_modifier_utils.h"
-#include "pipeline/rs_recording_canvas.h"
 
 namespace OHOS::Rosen::ModifierNG {
 constexpr int PARAM_TWO = 2;
@@ -36,30 +35,23 @@ const RSOutlineRenderModifier::LegacyPropertyApplierMap RSOutlineRenderModifier:
                                           &RSProperties::SetOutlineRadius, &RSProperties::GetOutlineRadius> },
 };
 
-void RSOutlineRenderModifier::OnApply(RSModifierContext& context)
+bool RSOutlineRenderModifier::OnApply(RSModifierContext& context)
 {
-    auto outline = GetOutline();
-    if (!outline) {
-        return;
+    if (!(HasProperty(RSPropertyType::OUTLINE_COLOR) || HasProperty(RSPropertyType::OUTLINE_WIDTH) ||
+            HasProperty(RSPropertyType::OUTLINE_STYLE) || HasProperty(RSPropertyType::OUTLINE_DASH_WIDTH) ||
+            HasProperty(RSPropertyType::OUTLINE_DASH_GAP) || HasProperty(RSPropertyType::OUTLINE_RADIUS))) {
+        return false;
     }
+    auto outline = GetOutline();
     // regenerate stagingDrawCmdList_
     RSDisplayListModifierUpdater updater(this);
     RSOutlineRenderModifier::DrawBorder(context, *updater.GetRecordingCanvas(), outline, true);
-}
 
-bool RSOutlineRenderModifier::IsOutlineValid()
-{
-    return (HasProperty(RSPropertyType::OUTLINE_COLOR) || HasProperty(RSPropertyType::OUTLINE_WIDTH) ||
-            HasProperty(RSPropertyType::OUTLINE_STYLE) || HasProperty(RSPropertyType::OUTLINE_DASH_WIDTH) ||
-            HasProperty(RSPropertyType::OUTLINE_DASH_GAP) || HasProperty(RSPropertyType::OUTLINE_RADIUS));
+    return true;
 }
 
 std::shared_ptr<RSBorder> RSOutlineRenderModifier::GetOutline()
 {
-    if (!IsOutlineValid()) {
-        return nullptr;
-    }
-
     auto outline = std::make_shared<RSBorder>(true);
     outline->SetColorFour(Getter<Vector4<Color>>(RSPropertyType::OUTLINE_COLOR, Vector4<Color>()));
     outline->SetWidthFour(Getter<Vector4f>(RSPropertyType::OUTLINE_WIDTH, Vector4f(0.f)));

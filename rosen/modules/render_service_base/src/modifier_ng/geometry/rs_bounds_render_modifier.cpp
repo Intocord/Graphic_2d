@@ -30,7 +30,7 @@ void RSBoundsRenderModifier::OnSync()
     needSync_ = false;
 }
 
-void RSBoundsRenderModifier::OnApply(RSModifierContext& context)
+bool RSBoundsRenderModifier::OnApply(RSModifierContext& context)
 {
     bounds = Getter<Vector4f>(RSPropertyType::BOUNDS, { 0.0f, 0.0f, 0.0f, 0.0f });
     cornerRadius = Getter<Vector4f>(RSPropertyType::CORNER_RADIUS, { 0.0f, 0.0f, 0.0f, 0.0f });
@@ -39,5 +39,6 @@ void RSBoundsRenderModifier::OnApply(RSModifierContext& context)
     context.bounds_.SetRight(bounds.z_);
     context.bounds_.SetBottom(bounds.w_);
     context.clipBounds_.borderRadius_ = cornerRadius;
+    return true;
 }
 } // namespace OHOS::Rosen::ModifierNG

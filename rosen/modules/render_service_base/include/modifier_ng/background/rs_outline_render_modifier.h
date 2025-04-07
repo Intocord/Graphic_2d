@@ -38,9 +38,7 @@ private:
         return LegacyPropertyApplierMap_;
     }
 
-    void OnApply(RSModifierContext& context) override;
-
-    bool IsOutlineValid();
+    bool OnApply(RSModifierContext& context) override;
     std::shared_ptr<RSBorder> GetOutline();
     RRect GetInnerRRect(const RSModifierContext& context, const std::shared_ptr<RSBorder>& border);
     void DrawBorder(const RSModifierContext& context, Drawing::Canvas& canvas, const std::shared_ptr<RSBorder>& border,

@@ -43,7 +43,7 @@ private:
         return LegacyPropertyApplierMap_;
     }
 
-    void OnApply(RSModifierContext& context) override;
+    bool OnApply(RSModifierContext& context) override;
 
     bool GetClipToRRect();
 

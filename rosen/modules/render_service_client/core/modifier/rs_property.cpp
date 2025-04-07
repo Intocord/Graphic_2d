@@ -15,9 +15,11 @@
 
 #include "modifier/rs_property.h"
 
+#include "sandbox_utils.h"
+
 #include "command/rs_node_command.h"
 #include "modifier/rs_modifier.h"
-#include "sandbox_utils.h"
+#include "modifier_ng/rs_modifier_ng.h"
 #include "platform/common/rs_log.h"
 
 namespace OHOS {
@@ -55,8 +57,11 @@ RSPropertyBase::RSPropertyBase() : id_(GeneratePropertyId())
 
 void RSPropertyBase::MarkModifierDirty()
 {
-    auto modifier = modifier_.lock();
-    if (modifier != nullptr) {
+    if (auto modifier = modifier_.lock()) {
+        // ModifierNG set dirty
+        modifier->SetDirty(true);
+    } else if (auto modifier = modifierNG_.lock()) {
+        // legacy modifier set dirty
         modifier->SetDirty(true);
     }
 }

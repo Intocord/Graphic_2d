@@ -43,6 +43,8 @@ public:
     void AttachProperty(ModifierNG::RSPropertyType type, std::shared_ptr<RSPropertyBase> property);
     void DetachProperty(ModifierNG::RSPropertyType type);
 
+    void SetDirty(bool isDirty);
+
     virtual ModifierNG::RSModifierType GetType() const = 0;
 
     std::shared_ptr<RSPropertyBase> GetProperty(RSPropertyType type)

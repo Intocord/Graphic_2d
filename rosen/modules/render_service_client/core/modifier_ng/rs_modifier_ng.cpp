@@ -174,6 +174,11 @@ void RSModifier::OnDetach()
     }
 }
 
+void RSModifier::SetDirty(bool isDirty)
+{
+    // custom animation related logic
+}
+
 std::shared_ptr<RSRenderModifier> RSModifier::CreateRenderModifier()
 {
     const auto& constructor = RSRenderModifier::ConstructorLUT_[static_cast<uint8_t>(GetType())];

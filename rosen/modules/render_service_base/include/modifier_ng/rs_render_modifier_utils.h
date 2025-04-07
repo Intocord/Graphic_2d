@@ -17,6 +17,7 @@
 #define RENDER_SERVICE_BASE_MODIFIER_NG_RS_RENDER_MODIFIER_UTILS_H
 
 #include "modifier_ng/rs_render_modifier_ng.h"
+#include "pipeline/rs_recording_canvas.h"
 
 namespace OHOS::Rosen {
 class ExtendRecordingCanvas;

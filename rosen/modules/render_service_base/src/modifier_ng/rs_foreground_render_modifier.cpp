@@ -253,7 +253,7 @@ void RSCompositingFilterRenderModifier::GenerateForegroundBlurFilter()
     stagingFilter_->SetFilterType(RSFilter::BLUR);
 }
 
-void RSCompositingFilterRenderModifier::OnApply(RSModifierContext& context)
+bool RSCompositingFilterRenderModifier::OnApply(RSModifierContext& context)
 {
     if (IsLinearGradientBlurValid()) {
         GenerateLinearGradientBlurFilter(context);
@@ -270,5 +270,6 @@ void RSCompositingFilterRenderModifier::OnApply(RSModifierContext& context)
     if (stagingFilter_ != nullptr && !stagingFilter_->IsValid()) {
         stagingFilter_.reset();
     }
+    return stagingFilter_ != nullptr;
 }
 } // namespace OHOS::Rosen::ModifierNG

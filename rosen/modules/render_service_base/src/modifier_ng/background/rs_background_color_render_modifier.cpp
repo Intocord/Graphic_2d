@@ -39,11 +39,11 @@ const RSBackgroundColorRenderModifier::LegacyPropertyApplierMap
             RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetBgBrightnessFract> },
     };
 
-void RSBackgroundColorRenderModifier::OnApply(RSModifierContext& context)
+bool RSBackgroundColorRenderModifier::OnApply(RSModifierContext& context)
 {
     auto bgColor = Getter<Color>(RSPropertyType::BACKGROUND_COLOR, Color(RgbPalette::Transparent()));
     if (bgColor == RgbPalette::Transparent()) {
-        return;
+        return false;
     }
 
     // regenerate stagingDrawCmdList_
@@ -67,6 +67,7 @@ void RSBackgroundColorRenderModifier::OnApply(RSModifierContext& context)
     canvas.AttachBrush(brush);
     canvas.DrawRect(RSPropertiesPainter::Rect2DrawingRect(context.GetBoundsRect()));
     canvas.DetachBrush();
+    return true;
 }
 
 bool RSBackgroundColorRenderModifier::IsBgBrightnessValid()

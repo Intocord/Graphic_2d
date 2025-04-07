@@ -50,7 +50,7 @@ private:
     void GenerateLinearGradientBlurFilter(const RSModifierContext& context);
     void GenerateForegroundMaterialBlurFilter();
     void GenerateCompositingMaterialFuzedBlurFilter();
-    void OnApply(RSModifierContext& context) override;
+    bool OnApply(RSModifierContext& context) override;
 };
 } // namespace OHOS::Rosen::ModifierNG
 #endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_FOREGROUND_RENDER_MODIFIER_H

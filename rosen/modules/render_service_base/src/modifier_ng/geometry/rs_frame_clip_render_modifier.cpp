@@ -37,32 +37,25 @@ void RSFrameClipRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect&
 }
 void RSFrameClipRenderModifier::OnSync()
 {
-    if (needSync_) {
-        renderClipRect_ = stagingClipRect_;
-    }
-    needSync_ = false;
+    std::swap(stagingClipRect_, renderClipRect_);
 }
 
-bool RSFrameClipRenderModifier::isFrameClipValid()
+bool RSFrameClipRenderModifier::OnApply(RSModifierContext& context)
 {
-    return (HasProperty(RSPropertyType::CLIP_TO_FRAME) || HasProperty(RSPropertyType::CUSTOM_CLIP_TO_FRAME));
-}
-
-void RSFrameClipRenderModifier::OnApply(RSModifierContext& context)
-{
-    if (!isFrameClipValid()) {
-        return;
-    }
-    clipToFrame = Getter<bool>(RSPropertyType::CLIP_TO_FRAME);
-    Vector4f customClipToFrame = Getter<Vector4f>(RSPropertyType::CUSTOM_CLIP_TO_FRAME);
-
-    if (clipToFrame) {
-        stagingClipRect_ = RSPropertyDrawableUtils::Rect2DrawingRect({ context.frame_.GetLeft(),
-            context.frame_.GetTop(), context.frame_.GetWidth(), context.frame_.GetHeight() });
-    } else {
+     if (HasProperty(RSPropertyType::CLIP_TO_FRAME)) {
+        clipToFrame = Getter<bool>(RSPropertyType::CLIP_TO_FRAME);
+        if (!clipToFrame) {
+            stagingClipRect_ = RSPropertyDrawableUtils::Rect2DrawingRect({ context.frame_.GetLeft(),
+                context.frame_.GetTop(), context.frame_.GetWidth(), context.frame_.GetHeight() });
+            return true;
+        }
+    } 
+    if (HasProperty(RSPropertyType::CUSTOM_CLIP_TO_FRAME)) {
+        auto customClipToFrame = Getter<Vector4f>(RSPropertyType::CUSTOM_CLIP_TO_FRAME);
         stagingClipRect_ =
             Drawing::Rect(customClipToFrame.x_, customClipToFrame.y_, customClipToFrame.z_, customClipToFrame.w_);
+        return true;
     }
-    needSync_ = true;
+    return false;
 }
 } // namespace OHOS::Rosen::ModifierNG

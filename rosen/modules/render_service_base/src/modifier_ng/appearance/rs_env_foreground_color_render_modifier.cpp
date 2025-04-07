@@ -30,75 +30,35 @@ const RSEnvForegroundColorRenderModifier::LegacyPropertyApplierMap
 
 void RSEnvForegroundColorRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)
 {
-    switch (renderEnvForegroundColorStrategy_) {
+    switch (static_cast<ForegroundColorStrategyType>(renderEnvForegroundColorStrategy_)) {
         case ForegroundColorStrategyType::INVERT_BACKGROUNDCOLOR: {
             // TODO: we need to check if RSPropertyDrawableUtils::GetInvertBackgroundColor depends on RSProperties
-            Color color = RSPropertyDrawableUtils::GetInvertBackgroundColor(
-                canvas, renderNeedClipToBounds_, renderBoundsRect_, renderBackgroundColor_);
-            canvas.SetEnvForegroundColor(color);
+            // // Color color = RSPropertyDrawableUtils::GetInvertBackgroundColor(
+            //     canvas, renderNeedClipToBounds_, renderBoundsRect_, renderBackgroundColor_);
+            // canvas.SetEnvForegroundColor(color);
         }
         default: {
-            // Use the renderEnvForegroundColor if no stratgy is provided
+            // Use the renderEnvForegroundColor if no strategy is provided
             canvas.SetEnvForegroundColor(renderEnvForegroundColor_);
         }
     }
 }
 
-void RSEnvForegroundColorRenderModifier::OnApply(RSModifierContext& context)
+bool RSEnvForegroundColorRenderModifier::OnApply(RSModifierContext& context)
 {
-    // TODO: env foreground color onUpdate()
-    // auto& drawCmdModifiers = const_cast<RSRenderContent::DrawCmdContainer&>(node.GetDrawCmdModifiers());
-    // auto itr = drawCmdModifiers.find(RSModifierType::ENV_FOREGROUND_COLOR);
-    // if (itr == drawCmdModifiers.end() || itr->second.empty()) {
-    //     return false;
-    // }
-    // const auto& modifier = itr->second.back();
-    // auto renderProperty = std::static_pointer_cast<RSRenderAnimatableProperty<Color>>(modifier->GetProperty());
-    // stagingEnvFGColor_ = renderProperty->Get();
-    // needSync_ = true;
-    // return true;
-
-    // TODO: env foreground color strategy onUpdate()
-    // auto& drawCmdModifiers = const_cast<RSRenderContent::DrawCmdContainer&>(node.GetDrawCmdModifiers());
-    // auto itr = drawCmdModifiers.find(RSModifierType::ENV_FOREGROUND_COLOR_STRATEGY);
-    // if (itr == drawCmdModifiers.end() || itr->second.empty()) {
-    //     return false;
-    // }
-    // const auto& modifier = itr->second.back();
-    // auto property = std::static_pointer_cast<RSRenderProperty<ForegroundColorStrategyType>>(modifier->GetProperty());
-    // stagingEnvFGColorStrategy_ = property->Get();
-    // const auto& renderProperties = node.GetRenderProperties();
-    // stagingBackgroundColor_ = renderProperties.GetBackgroundColor();
-    // stagingNeedClipToBounds_ = renderProperties.GetClipToBounds();
-    // stagingBoundsRect_ = renderProperties.GetBounds();
-    // needSync_ = true;
-    // return true;
-
-    stagingEnvForegroundColor_ = Getter(RSPropertyType::ENV_FOREGROUND_COLOR, Color(0.0f, 0.0f, 0.0f, 1.0f));
-    stagingEnvForegroundColorStrategy_ =
-        Getter(RSPropertyType::ENV_FOREGROUND_COLOR_STRATEGY, ForegroundColorStrategyType::INVALID);
-
-    // TODO: we need to figure out how to get these values
-    // stagingNeedClipToBounds_;
-    // stagingBackgroundColor_;
-
-    // std::shared_ptr<RSObjAbsGeometry> boundsGeo_;
-    auto boundsGeo = context.GetBoundsRect();
-    stagingBoundsRect_ = { boundsGeo.GetLeft(), boundsGeo.GetTop(), boundsGeo.GetWidth(), boundsGeo.GetHeight() };
+    if (HasProperty(RSPropertyType::ENV_FOREGROUND_COLOR)) {
+        stagingEnvForegroundColor_ = Getter(RSPropertyType::ENV_FOREGROUND_COLOR, Color(0.0f, 0.0f, 0.0f, 1.0f));
+        stagingEnvForegroundColorStrategy_ = 0;
+    } else if (HasProperty(RSPropertyType::ENV_FOREGROUND_COLOR_STRATEGY)) {
+        stagingEnvForegroundColorStrategy_ = Getter<int>(RSPropertyType::ENV_FOREGROUND_COLOR_STRATEGY);
+        return true;
+    }
+    return false;
 }
 
 void RSEnvForegroundColorRenderModifier::OnSync()
 {
-    if (!needSync_) {
-        return;
-    }
-
     std::swap(stagingEnvForegroundColor_, renderEnvForegroundColor_);
     std::swap(stagingEnvForegroundColorStrategy_, renderEnvForegroundColorStrategy_);
-    std::swap(stagingNeedClipToBounds_, renderNeedClipToBounds_);
-    std::swap(stagingBackgroundColor_, renderBackgroundColor_);
-    std::swap(stagingBoundsRect_, renderBoundsRect_);
-
-    needSync_ = false;
 }
 } // namespace OHOS::Rosen::ModifierNG

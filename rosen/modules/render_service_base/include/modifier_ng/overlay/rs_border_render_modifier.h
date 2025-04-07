@@ -32,8 +32,6 @@ public:
         return Type;
     };
 
-    void Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) override;
-
 private:
     static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
     const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override
@@ -41,24 +39,18 @@ private:
         return LegacyPropertyApplierMap_;
     }
 
-    void OnApply(RSModifierContext& context) override;
+    bool OnApply(RSModifierContext& context) override;
 
-    void OnSync() override;
-
-    std::shared_ptr<RSBorder> stagingBorder_ { nullptr };
-    std::shared_ptr<RSBorder> renderBorder_ { nullptr };
-
-    static void DrawBorder(RSModifierContext& context, Drawing::Canvas& canvas, const std::shared_ptr<RSBorder>& border,
-        const bool& isOutline);
+    static void DrawBorder(
+        RSModifierContext& context, Drawing::Canvas& canvas, const RSBorder& border, const bool& isOutline);
 
     // Utilities
-    static RRect GetRRectForDrawingBorder(
-        RSModifierContext& context, const std::shared_ptr<RSBorder>& border, const bool& isOutline);
+    static RRect GetRRectForDrawingBorder(RSModifierContext& context, const RSBorder& border, const bool& isOutline);
 
     static RRect GetInnerRRectForDrawingBorder(
-        RSModifierContext& context, const std::shared_ptr<RSBorder>& border, const bool& isOutline);
+        RSModifierContext& context, const RSBorder& border, const bool& isOutline);
 
-    static RRect GetInnerRRect(RSModifierContext& context, const std::shared_ptr<RSBorder>& border);
+    static RRect GetInnerRRect(RSModifierContext& context, const RSBorder& border);
 };
 } // namespace OHOS::Rosen::ModifierNG
 #endif // RENDER_SERVICE_BASE_MODIFIER_NG_OVERLAY_RS_BORDER_RENDER_MODIFIER_H

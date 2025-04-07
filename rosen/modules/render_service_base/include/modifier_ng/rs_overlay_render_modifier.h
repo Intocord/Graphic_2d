@@ -40,7 +40,7 @@ public:
     void Purge() override;
 
 protected:
-    void OnApply(RSModifierContext& context) override;
+    bool OnApply(RSModifierContext& context) override;
     void OnSync() override;
 
     bool needSync_ = true;

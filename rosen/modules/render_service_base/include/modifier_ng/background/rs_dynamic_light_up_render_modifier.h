@@ -39,9 +39,8 @@ private:
         return LegacyPropertyApplierMap_;
     }
 
-    void OnApply(RSModifierContext& context) override;
+    bool OnApply(RSModifierContext& context) override;
     void OnSync() override;
-    bool IsDynamicLightUpValid() const;
     static std::shared_ptr<Drawing::Blender> MakeDynamicLightUpBlender(float rate, float degree, float alpha);
 
     float renderDynamicLightUpRate_ = 0.0f;

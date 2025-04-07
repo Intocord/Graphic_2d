@@ -54,7 +54,7 @@ private:
     };
 
     bool IsShadowValid();
-    void OnApply(RSModifierContext& context) override;
+    bool OnApply(RSModifierContext& context) override;
     void OnSync() override;
 
     bool statingIsFilled_ { false };

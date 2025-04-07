@@ -25,10 +25,10 @@ const RSFrameRenderModifier::LegacyPropertyApplierMap RSFrameRenderModifier::Leg
     { RSPropertyType::FRAME_GRAVITY, RSRenderModifier::PropertyApplyHelper<Gravity, &RSProperties::SetFrameGravity> },
 };
 
-void RSFrameRenderModifier::OnApply(RSModifierContext& context)
+bool RSFrameRenderModifier::OnApply(RSModifierContext& context)
 {
-    if (!isFrameValid()) {
-        return;
+    if (!HasProperty(RSPropertyType::FRAME)) {
+        return false;
     }
 
     frame = Getter<Vector4f>(RSPropertyType::FRAME);
@@ -41,12 +41,7 @@ void RSFrameRenderModifier::OnApply(RSModifierContext& context)
     RSDisplayListModifierUpdater updater(this);
     CalculateFrameOffset(context);
     updater.GetRecordingCanvas()->Translate(frameOffsetX_, frameOffsetY_);
-    needSync_ = true;
-}
-
-bool RSFrameRenderModifier::isFrameValid()
-{
-    return HasProperty(RSPropertyType::FRAME);
+    return true;
 }
 
 void RSFrameRenderModifier::CalculateFrameOffset(RSModifierContext& context)

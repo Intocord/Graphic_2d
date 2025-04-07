@@ -54,7 +54,7 @@ struct RSModifierContext {
     }
 };
 
-class RSB_EXPORT RSDrawable {
+class RSB_EXPORT RSDrawable : public std::enable_shared_from_this<RSDrawable> {
 public:
     // move staging value to render value
     void Sync();
@@ -79,11 +79,13 @@ protected:
 //   value
 // 2. Apply
 //   Apply RSRenderProperty(s) to staging value
-// 3. Sync
+// 3. GenerateDrawable
+//   Generate drawable from staging value
+// 4. Sync
 //   Move staging value to render value
-// 4. Draw
+// 5. Draw
 //   Use render value to draw on canvas
-// 5. Purge
+// 6. Purge
 //   Clear staging values, and clear render value via a sync
 class RSB_EXPORT RSRenderModifier : public RSDrawable {
 public:
@@ -91,7 +93,7 @@ public:
     ~RSRenderModifier() override = default;
 
     // RSRenderProperty(s) to staging value
-    void Apply(RSModifierContext& context);
+    bool Apply(RSModifierContext& context);
     void Purge() override;
     void ApplyLegacyProperty(RSProperties& properties);
 
@@ -99,8 +101,12 @@ public:
     void DetachProperty(RSPropertyType type);
 
     bool IsAttached() const;
-    void OnAttach(RSRenderNode& node);
-    void OnDetach();
+    void OnAttachModifier(RSRenderNode& node);
+    void OnDetachModifier();
+    void SetDirty();
+
+    // TODO: re-design this modifier->drawable procedure
+    virtual std::shared_ptr<const RSDrawable> GenerateDrawable() const { return shared_from_this(); }
 
     virtual ModifierNG::RSModifierType GetType() const = 0;
     ModifierId GetId() const
@@ -112,11 +118,11 @@ public:
     [[nodiscard]] static RSRenderModifier* Unmarshalling(Parcel& parcel);
 
 protected:
-    virtual void OnApply(RSModifierContext& context) = 0;
+    virtual bool OnApply(RSModifierContext& context) = 0;
 
     // only accept properties on white list ?
     ModifierId id_;
-    bool needApply_ = true;
+    bool dirty_ = true;
     std::weak_ptr<RSRenderNode> target_;
 
     // sub-class should not directly access properties_, use GetPropertyValue instead
@@ -126,20 +132,8 @@ protected:
     {
         return properties_.count(type);
     };
-
     template<typename T>
-    inline T Getter(RSPropertyType type) const
-    {
-        auto it = properties_.find(type);
-        if (it == properties_.end()) {
-            return {};
-        }
-        auto property = std::static_pointer_cast<RSRenderProperty<T>>(it->second);
-        return property->Get();
-    }
-
-    template<typename T>
-    inline T Getter(RSPropertyType type, const T& defaultValue) const
+    inline T Getter(RSPropertyType type, const T& defaultValue = {}) const
     {
         auto it = properties_.find(type);
         if (it == properties_.end()) {
@@ -148,7 +142,6 @@ protected:
         auto property = std::static_pointer_cast<RSRenderProperty<T>>(it->second);
         return property->Get();
     }
-
     template<template<typename> class PropertyType, typename T>
     inline void Setter(RSPropertyType type, const T& value)
     {
@@ -311,7 +304,7 @@ public:
     void Purge() override;
 
 protected:
-    void OnApply(RSModifierContext& context) override;
+    bool OnApply(RSModifierContext& context) override;
     void OnSync() override;
 
     // bool needSync_ = true;
@@ -327,7 +320,7 @@ protected:
     // friend class RSDisplayListModifierUpdater;
 
 private:
-    // void OnApply(RSModifierContext& context) override;
+    // bool OnApply(RSModifierContext& context) override;
 };
 
 class RSB_EXPORT RSFilterRenderModifier : public RSRenderModifier {

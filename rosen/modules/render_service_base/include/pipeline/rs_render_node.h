@@ -340,6 +340,11 @@ public:
         dirtyTypes_.set(static_cast<int>(type), true);
     }
 
+    void AddDirtyType(ModifierNG::RSModifierType type)
+    {
+        dirtyTypesNG_.set(static_cast<int>(type), true);
+    }
+
     std::tuple<bool, bool, bool> Animate(int64_t timestamp, int64_t period = 0, bool isDisplaySyncEnabled = false);
 
     bool IsClipBound() const;
@@ -981,6 +986,9 @@ protected:
     RectI filterRegion_;
     ModifierDirtyTypes dirtyTypes_;
     ModifierDirtyTypes curDirtyTypes_;
+
+    ModifierNG::ModifierDirtyTypes dirtyTypesNG_;
+    ModifierNG::ModifierDirtyTypes curDirtyTypesNG_;
 
     CurFrameInfoDetail curFrameInfoDetail_;
 
