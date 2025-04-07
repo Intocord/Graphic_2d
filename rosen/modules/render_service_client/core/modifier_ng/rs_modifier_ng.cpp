@@ -120,24 +120,6 @@ void RSModifier::AttachProperty(ModifierNG::RSPropertyType type, std::shared_ptr
     }
     property->target_ = node_;
 
-    if (type == ModifierNG::RSPropertyType::PARTICLE) {
-        property->type_ = OHOS::Rosen::RSModifierType::PARTICLE;
-    } else if (type == ModifierNG::RSPropertyType::PARTICLE_EMITTER_UPDATER) {
-        property->type_ = OHOS::Rosen::RSModifierType::PARTICLE_EMITTER_UPDATER;
-    } else if (type == ModifierNG::RSPropertyType::PARTICLE_NOISE_FIELD) {
-        property->type_ = OHOS::Rosen::RSModifierType::PARTICLE_NOISE_FIELD;
-    } else if (type == ModifierNG::RSPropertyType::TRANSITION) {
-        property->type_ = OHOS::Rosen::RSModifierType::TRANSITION;
-    } else if (type == ModifierNG::RSPropertyType::BACKGROUND_STYLE) {
-        property->type_ = OHOS::Rosen::RSModifierType::BACKGROUND_STYLE;
-    } else if (type == ModifierNG::RSPropertyType::CONTENT_STYLE) {
-        property->type_ = OHOS::Rosen::RSModifierType::CONTENT_STYLE;
-    } else if (type == ModifierNG::RSPropertyType::FOREGROUND_STYLE) {
-        property->type_ = OHOS::Rosen::RSModifierType::FOREGROUND_STYLE;
-    } else if (type == ModifierNG::RSPropertyType::OVERLAY_STYLE) {
-        property->type_ = OHOS::Rosen::RSModifierType::OVERLAY_STYLE;
-    }
-
     auto transactionProxy = RSTransactionProxy::GetInstance();
     if (transactionProxy == nullptr) {
         return;
