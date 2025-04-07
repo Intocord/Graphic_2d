@@ -49,6 +49,10 @@ std::shared_ptr<RSShader> RSShader::CreateRSShader(const ShaderType& type)
             shader = std::make_shared<RSShader>();
             break;
         }
+        case ShaderType::CUSTOM_SHADER: {
+            shader = std::make_shared<RSCustomShader>();
+            break;
+        }
         default:
             break;
     }
