@@ -14,6 +14,7 @@
  */
 
 #include "platform/common/rs_log.h"
+#include "rs_profiler.h"
 
 #include <cstdarg>
 #include <cstdio>
@@ -58,6 +59,22 @@ void RSLogOutput(RSLog::Tag tag, RSLog::Level level, const char* format, ...)
             break;
     }
     va_end(args);
+}
+
+void RSLogEOutput(const char* format, ...)
+{
+    va_list argptr;
+    va_start(argptr, format);
+    RS_PROFILER_RSLOGEOUTPUT(format, argptr);
+    va_end(argptr);
+}
+
+void RSLogWOutput(const char* format, ...)
+{
+    va_list argptr;
+    va_start(argptr, format);
+    RS_PROFILER_RSLOGWOUTPUT(format, argptr);
+    va_end(argptr);
 }
 
 RSLogManager::RSLogManager()

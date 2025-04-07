@@ -643,7 +643,15 @@ bool RSProfiler::MarshalPixelMap(Parcel& parcel, const std::shared_ptr<Media::Pi
         return map->Marshalling(parcel);
     }
 
-    const uint64_t id = ImageCache::New();
+    uint64_t id;
+    if (!IsWriteEmulationMode()){
+        id = Utils::ComposeNodeId(Utils::GetPid(), map->GetUniqueId());
+    } else {
+        id = ImageCache::New();
+    }
+    constexpr uint64_t flagIsImage = 1ull << 62;
+    id |= flagIsImage;
+
     if (!parcel.WriteUint64(id) || !map->Marshalling(parcel)) {
         HRPE("MarshalPixelMap: Unable to write id");
         return false;

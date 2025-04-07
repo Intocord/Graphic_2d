@@ -59,6 +59,9 @@ static std::atomic<uint32_t> g_commandExecuteCount = 0; // EXECUTE RSCOMMAND COU
 static std::mutex g_msgBaseMutex;
 static std::queue<std::string> g_msgBaseList;
 
+static std::mutex g_rsLogListMutex;
+static std::queue<RSProfilerLogMsg> g_rsLogList;
+
 static std::mutex g_mutexCommandOffsets;
 static std::map<uint32_t, std::vector<uint32_t>> g_parcelNumber2Offset;
 
@@ -81,6 +84,9 @@ std::atomic_bool RSProfiler::dcnRedraw_ = false;
 std::vector<RSRenderNode::WeakPtr> g_childOfDisplayNodesPostponed;
 
 static TextureRecordType g_textureRecordType = TextureRecordType::LZ4;
+
+static std::atomic<int> g_onTreeNodeCount = 0;
+static std::atomic<int> g_offTreeNodeCount = 0;
 
 constexpr size_t GetParcelMaxCapacity()
 {
@@ -757,6 +763,12 @@ std::string RSProfiler::UnmarshalNodes(RSContext& context, std::stringstream& da
         }
     }
 
+    MarkReplayNodesDirty(context);
+    return "";
+}
+
+void RSProfiler::MarkReplayNodesDirty(RSContext& context)
+{
     auto& nodeMap = context.GetMutableNodeMap();
     nodeMap.TraversalNodes([](const std::shared_ptr<RSBaseRenderNode>& node) {
         if (node == nullptr) {
@@ -767,8 +779,6 @@ std::string RSProfiler::UnmarshalNodes(RSContext& context, std::stringstream& da
             node->SetDirty();
         }
     });
-
-    return "";
 }
 
 std::string RSProfiler::UnmarshalNode(RSContext& context, std::stringstream& data, uint32_t fileVersion)
@@ -1309,7 +1319,7 @@ uint32_t RSProfiler::GetNodeDepth(const std::shared_ptr<RSRenderNode> node)
     return depth;
 }
 
-std::string RSProfiler::SendMessageBase()
+std::string RSProfiler::ReceiveMessageBase()
 {
     const std::lock_guard<std::mutex> guard(g_msgBaseMutex);
     if (g_msgBaseList.empty()) {
@@ -1496,6 +1506,127 @@ TextureRecordType RSProfiler::GetTextureRecordType()
 void RSProfiler::SetTextureRecordType(TextureRecordType type)
 {
     g_textureRecordType = type;
+}
+
+void RSProfiler::MetricRenderNodeInc(bool isOnTree)
+{
+    if (!IsEnabled() || !IsWriteMode()) {
+        return;
+    }
+    if (isOnTree) {
+        g_onTreeNodeCount++;
+    } else {
+        g_offTreeNodeCount++;
+    }
+}
+
+void RSProfiler::MetricRenderNodeDec(bool isOnTree)
+{
+    if (!IsEnabled() || !IsWriteMode()) {
+        return;
+    }
+    if (isOnTree) {
+        g_onTreeNodeCount--;
+    } else {
+        g_offTreeNodeCount--;
+    }
+}
+
+void RSProfiler::MetricRenderNodeChange(bool isOnTree)
+{
+    if (!IsEnabled() || !IsWriteMode()) {
+        return;
+    }
+    if (isOnTree) {
+        g_onTreeNodeCount++;
+        g_offTreeNodeCount--;
+    } else {
+        g_offTreeNodeCount++;
+        g_onTreeNodeCount--;
+    }
+}
+
+void RSProfiler::MetricRenderNodeGet(int &onTreeNodeCount, int &offTreeNodeCount)
+{
+    onTreeNodeCount = g_onTreeNodeCount;
+    offTreeNodeCount = g_offTreeNodeCount;
+}
+
+void RSProfiler::MetricRenderNodeInit(RSContext* context)
+{
+    if (!context) {
+        return;
+    }
+    g_onTreeNodeCount = 0;
+    g_offTreeNodeCount = 0;
+    auto globalRootNodeId = context->GetGlobalRootRenderNode()->GetId();
+    auto& nodeMap = context->GetMutableNodeMap();
+    nodeMap.TraversalNodes([globalRootNodeId](const std::shared_ptr<RSBaseRenderNode>& node) {
+        if (node == nullptr) {
+            return;
+        }
+        auto parentPtr = node->GetParent().lock();
+        for(;parentPtr && parentPtr->GetId() != globalRootNodeId; parentPtr = parentPtr->GetParent().lock());
+        if (parentPtr != nullptr) {
+            g_onTreeNodeCount++;
+        } else {
+            g_offTreeNodeCount++;
+        }
+    });
+}
+
+void RSProfiler::RSLogOutput(int type, const char* format, va_list argptr)
+{
+    if (!IsEnabled() || !IsWriteMode()) {
+        return;
+    }
+
+    // no access to vsnprintf_s_p in inner api of hilog - have to write naive code myself
+    constexpr int maxSize = 1024;
+    char format2[maxSize];
+    const char *ptr1 = format;
+    char *ptr2 = format2;
+    for(; *ptr1 && ptr2 - format2 < maxSize - 2; ) {
+        if (*ptr1 == '%') {
+            if (*(ptr1 + 1) == '%') {
+                *ptr2++ = *ptr1++;
+                *ptr2++ = *ptr1++;
+            } else if (strstr(ptr1 + 1, "{public}")) {
+                *ptr2++ = *ptr1++;
+                ptr1 += strlen("{public}");
+            } else {
+                // non-public member exist - break on it - don't print anymore
+                *ptr2++ = 0;
+                sprintf_s(format2, sizeof(format2) - 1, "%s{private}", format2);
+                ptr2 = format2 + strlen(format2);
+                break;
+            }
+        } else {
+            *ptr2++ = *ptr1++;
+        }
+    }
+    *ptr2++ = 0;
+
+    char buffer[maxSize];
+    vsprintf_s(buffer, maxSize, format2, argptr);
+    SendRSLogBase(type, buffer);
+}
+
+RSProfilerLogMsg RSProfiler::ReceiveRSLogBase()
+{
+    const std::lock_guard<std::mutex> guard(g_rsLogListMutex);
+    if (g_rsLogList.empty()) {
+        return RSProfilerLogMsg();
+    }
+    auto value = g_rsLogList.front();
+    g_rsLogList.pop();
+    return value;
+}
+
+void RSProfiler::SendRSLogBase(int type, const std::string& msg)
+{
+    const std::lock_guard<std::mutex> guard(g_rsLogListMutex);
+    g_rsLogList.push(RSProfilerLogMsg(type, Utils::Now(), msg));
 }
 
 } // namespace OHOS::Rosen
