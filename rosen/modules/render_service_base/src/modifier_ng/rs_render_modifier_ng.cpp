@@ -137,19 +137,6 @@ void RSRenderModifier::AttachProperty(RSPropertyType type, const std::shared_ptr
         return;
     }
     if (auto node = target_.lock()) {
-        if (GetType() == RSModifierType::PARTICLE_EFFECT) {
-            property->SetModifierType(OHOS::Rosen::RSModifierType::PARTICLE);
-        } else if (GetType() == RSModifierType::TRANSITION) {
-            property->SetModifierType(OHOS::Rosen::RSModifierType::TRANSITION);
-        } else if (GetType() == RSModifierType::BACKGROUND_STYLE) {
-            property->SetModifierType(OHOS::Rosen::RSModifierType::BACKGROUND_STYLE);
-        } else if (GetType() == RSModifierType::CONTENT_STYLE) {
-            property->SetModifierType(OHOS::Rosen::RSModifierType::CONTENT_STYLE);
-        } else if (GetType() == RSModifierType::FOREGROUND_STYLE) {
-            property->SetModifierType(OHOS::Rosen::RSModifierType::FOREGROUND_STYLE);
-        } else if (GetType() == RSModifierType::OVERLAY_STYLE) {
-            property->SetModifierType(OHOS::Rosen::RSModifierType::OVERLAY_STYLE);
-        }
         node->properties_.emplace(property->GetId(), property);
         property->Attach(target_);
     }
@@ -192,19 +179,6 @@ void RSRenderModifier::OnAttach(RSRenderNode& node)
 {
     target_ = node.weak_from_this();
     for (auto& [type, property] : properties_) {
-        if (GetType() == RSModifierType::PARTICLE_EFFECT) {
-            property->SetModifierType(OHOS::Rosen::RSModifierType::PARTICLE);
-        } else if (GetType() == RSModifierType::TRANSITION) {
-            property->SetModifierType(OHOS::Rosen::RSModifierType::TRANSITION);
-        } else if (GetType() == RSModifierType::BACKGROUND_STYLE) {
-            property->SetModifierType(OHOS::Rosen::RSModifierType::BACKGROUND_STYLE);
-        } else if (GetType() == RSModifierType::CONTENT_STYLE) {
-            property->SetModifierType(OHOS::Rosen::RSModifierType::CONTENT_STYLE);
-        } else if (GetType() == RSModifierType::FOREGROUND_STYLE) {
-            property->SetModifierType(OHOS::Rosen::RSModifierType::FOREGROUND_STYLE);
-        } else if (GetType() == RSModifierType::OVERLAY_STYLE) {
-            property->SetModifierType(OHOS::Rosen::RSModifierType::OVERLAY_STYLE);
-        }
         node.properties_.emplace(property->GetId(), property);
         property->Attach(target_);
     }
