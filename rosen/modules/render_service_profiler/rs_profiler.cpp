@@ -1257,7 +1257,9 @@ void RSProfiler::DumpTreeToJson(const ArgList& args)
     json.PopObject();
     Network::SendRSTreeDumpJSON(json.GetDumpString());
 
-    Respond(json.GetDumpString());
+    if (args.String() != "NOLOG") {
+        Respond(json.GetDumpString());
+    }
 }
 
 void RSProfiler::DumpSurfaces(const ArgList& args)
