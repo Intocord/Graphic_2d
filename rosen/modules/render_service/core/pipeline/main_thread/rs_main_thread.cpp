@@ -192,6 +192,7 @@ constexpr uint64_t PERF_PERIOD_MULTI_WINDOW = 80000000;
 constexpr uint32_t MULTI_WINDOW_PERF_START_NUM = 2;
 constexpr uint32_t MULTI_WINDOW_PERF_END_NUM = 4;
 constexpr uint32_t TIME_OF_EIGHT_FRAMES = 8000;
+constexpr uint32_t TIME_OF_CAPTURE_TASK_REMAIN = 500;
 constexpr uint32_t TIME_OF_THE_FRAMES = 1000;
 constexpr uint32_t WAIT_FOR_RELEASED_BUFFER_TIMEOUT = 3000;
 constexpr uint32_t WAIT_FOR_HARDWARE_THREAD_TASK_TIMEOUT = 3000;
@@ -2233,8 +2234,14 @@ void RSMainThread::PrepareUiCaptureTasks(std::shared_ptr<RSUniRenderVisitor> uni
     const auto& nodeMap = context_->GetNodeMap();
     for (auto [id, captureTask]: pendingUiCaptureTasks_) {
         auto node = nodeMap.GetRenderNode(id);
-        bool flag = context_->GetUiCaptureCmdsExecutedFlag(id);
-        if (!flag) {
+        auto cmdFlag = context_->GetUiCaptureCmdsExecutedFlag(id);
+        uint64_t duration = context_->GetCurrentSteadyTimeMs() - cmdFlag.second;
+        // when the time for executing uicapture cmds exceeds TIME_OF_CAPTURE_TASK_REMAIN, task is no longer remained
+        if (!cmdFlag.first && duration < TIME_OF_CAPTURE_TASK_REMAIN) {
+            RS_TRACE_NAME_FMT("RSMainThread::PrepareUiCaptureTasks cmds not be processed, id: %" PRIu64
+                              ", duration: %" PRIu64, id, duration);
+            RS_LOGD("RSMainThread::PrepareUiCaptureTasks cmds not be processed, id: %{public}" PRIu64
+                    ", duration: %{public}" PRIu64, id, duration);
             remainUiCaptureTasks.emplace_back(id, captureTask);
             continue;
         }
