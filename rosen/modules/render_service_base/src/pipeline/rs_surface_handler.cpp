@@ -67,8 +67,7 @@ void RSSurfaceHandler::ConsumeAndUpdateBufferInner(SurfaceBufferEntry& buffer)
     if (MetadataHelper::GetCropRectMetadata(buffer.buffer, crop) == GSERROR_OK) {
         buffer.buffer->SetCropMetadata({crop.left, crop.top, crop.width, crop.height});
     }
-    SetBuffer(buffer.buffer, buffer.acquireFence, buffer.damageRect, buffer.timestamp);
-    SetBufferSizeChanged(buffer.buffer);
+    UpdateBuffer(buffer.buffer, buffer.acquireFence, buffer.damageRect, buffer.timestamp);
     SetCurrentFrameBufferConsumed();
     RS_LOGD_IF(DEBUG_PIPELINE,
         "RsDebug surfaceHandler(id: %{public}" PRIu64 ") buffer update, "

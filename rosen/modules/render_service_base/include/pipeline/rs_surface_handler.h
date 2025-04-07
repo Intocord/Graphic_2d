@@ -183,6 +183,30 @@ public:
                              buffer->GetHeight() != preBuffer_.buffer->GetHeight();
     }
 
+    void UpdateBuffer(
+        const sptr<SurfaceBuffer>& buffer,
+        const sptr<SyncFence>& acquireFence,
+        const Rect& damage,
+        const int64_t timestamp)
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        preBuffer_.Reset();
+        preBuffer_ = buffer_;
+        buffer_.buffer = buffer;
+        if (buffer != nullptr) {
+            buffer_.seqNum = buffer->GetSeqNum();
+        }
+        buffer_.acquireFence = acquireFence;
+        buffer_.damageRect = damage;
+        buffer_.timestamp = timestamp;
+
+        if (preBuffer_.buffer == nullptr) {
+            return;
+        }
+        bufferSizeChanged_ = buffer->GetWidth() != preBuffer_.buffer->GetWidth() ||
+                             buffer->GetHeight() != preBuffer_.buffer->GetHeight();
+    }
+
     void SetBufferTransformTypeChanged(bool flag)
     {
         bufferTransformTypeChanged_ = flag;
