@@ -213,6 +213,10 @@ bool RSIRenderServiceConnectionInterfaceCodeAccessVerifier::IsExclusiveVerificat
             hasPermission = IsSystemCalling(codeEnumTypeName_ + "::SET_GLOBAL_DARK_COLOR_MODE");
             break;
         }
+        case static_cast<CodeUnderlyingType>(CodeEnumType::SET_TIMEOUT_FOR_VIRTUAL_SCREEN): {
+            hasPermission = IsSystemCalling(codeEnumTypeName_ + "::SET_TIMEOUT_FOR_VIRTUAL_SCREEN");
+            break;
+        }
         case static_cast<CodeUnderlyingType>(CodeEnumType::SET_VIRTUAL_SCREEN_BLACKLIST): {
             hasPermission = IsSystemCalling(codeEnumTypeName_ + "::SET_VIRTUAL_SCREEN_BLACKLIST");
             break;

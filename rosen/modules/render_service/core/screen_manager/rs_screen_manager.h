@@ -72,6 +72,8 @@ public:
         int flags = 0,
         std::vector<uint64_t> whiteList = {}) = 0;
 
+    virtual int32_t SetTimeoutForVirtualScreen(ScreenId id, uint32_t timeout) = 0;
+
     virtual int32_t SetVirtualScreenBlackList(ScreenId id, const std::vector<uint64_t>& blackList) = 0;
 
     virtual int32_t AddVirtualScreenBlackList(ScreenId id, const std::vector<uint64_t>& blackList) = 0;
@@ -320,6 +322,8 @@ public:
         ScreenId mirrorId,
         int32_t flags,
         std::vector<uint64_t> whiteList) override;
+    
+    int32_t SetTimeoutForVirtualScreen(ScreenId id, uint32_t timeout) override;
 
     int32_t SetVirtualScreenBlackList(ScreenId id, const std::vector<uint64_t>& blackList) override;
 

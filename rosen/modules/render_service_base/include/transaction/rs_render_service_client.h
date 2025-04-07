@@ -181,6 +181,8 @@ public:
 
     int32_t SetVirtualScreenSurface(ScreenId id, sptr<Surface> surface);
 
+    int32_t SetTimeoutForVirtualScreen(ScreenId id, uint32_t timeout);
+
     int32_t SetVirtualScreenBlackList(ScreenId id, std::vector<NodeId>& blackListVector);
 
     int32_t AddVirtualScreenBlackList(ScreenId id, std::vector<NodeId>& blackListVector);

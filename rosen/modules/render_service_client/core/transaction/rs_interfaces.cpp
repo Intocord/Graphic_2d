@@ -91,6 +91,11 @@ ScreenId RSInterfaces::CreateVirtualScreen(
     return renderServiceClient_->CreateVirtualScreen(name, width, height, surface, mirrorId, flags, whiteList);
 }
 
+int32_t RSInterfaces::SetTimeoutForVirtualScreen(ScreenId id, uint32_t timeout)
+{
+    return renderServiceClient_->SetTimeoutForVirtualScreen(id, timeout);
+}
+
 int32_t RSInterfaces::SetVirtualScreenBlackList(ScreenId id, std::vector<NodeId>& blackListVector)
 {
     return renderServiceClient_->SetVirtualScreenBlackList(id, blackListVector);

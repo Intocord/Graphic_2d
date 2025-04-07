@@ -49,10 +49,17 @@ RSBackgroundThread::RSBackgroundThread()
 #endif
 }
 
-void RSBackgroundThread::PostTask(const std::function<void()>& task)
+void RSBackgroundThread::PostTask(const std::function<void()>& task, const std::string& name, int64_t delayTime)
 {
     if (handler_) {
-        handler_->PostTask(task, AppExecFwk::EventQueue::Priority::IMMEDIATE);
+        handler_->PostTask(task, name, delayTime, AppExecFwk::EventQueue::Priority::IMMEDIATE);
+    }
+}
+
+void RSBackgroundThread::RemoveTask(const std::string& name)
+{
+    if (handler_) {
+        handler_->RemoveTask(name);
     }
 }
 

@@ -1121,6 +1121,26 @@ ScreenId RSScreenManager::CreateVirtualScreen(
     return newId;
 }
 
+int32_t RSScreenManager::SetTimeoutForVirtualScreen(ScreenId id, uint32_t timeout)
+{
+    auto virtualScreen = GetScreen(id);
+    if (virtualScreen == nullptr) {
+        RS_LOGW("%{public}s: There is no screen for id %{public}" PRIu64, __func__, id);
+        return StatusCode::SCREEN_NOT_FOUND;
+    }
+
+    // timeout should be larger than one frame time interval
+    if (timeout < 1000 / virtualScreen->GetScreenExpectedRefreshRate()) {
+        RS_LOGW("%{public}s: invalid timeout for id %{public}" PRIu64 "timeout: %{public}" PRIu32, __func__,
+            id, timeout);
+        return StatusCode::INVALID_ARGUMENTS
+    }
+    virtualScreen->SetRefreshTimeout(timeout);
+    RS_LOGI("%{public}s: timeout for id %{public}" PRIu64 "timeout: %{public}" PRIu32, __func__,
+        id, timeout);
+    return StatusCode::SUCCESS;
+}
+
 int32_t RSScreenManager::SetVirtualScreenBlackList(ScreenId id, const std::vector<uint64_t>& blackList)
 {
     std::unordered_set<NodeId> screenBlackList(blackList.begin(), blackList.end());

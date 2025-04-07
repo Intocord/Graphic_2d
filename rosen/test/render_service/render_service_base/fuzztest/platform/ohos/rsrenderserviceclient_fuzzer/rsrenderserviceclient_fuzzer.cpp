@@ -434,6 +434,24 @@ bool DoCreateVirtualScreen(const uint8_t* data, size_t size)
     return true;
 }
 
+bool DoSetTimeoutForVirtualScreen(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    std::shared_ptr<RSRenderServiceClient> client = std::make_shared<RSRenderServiceClient>();
+    ScreenId id = GetData<ScreenId>();
+    uint32_t timeout = GetData<uint32_t>();
+    client->SetTimeoutForVirtualScreen(id, timeout);
+    return true;
+}
+
 bool DoSetVirtualScreenBlackList(const uint8_t* data, size_t size)
 {
     if (data == nullptr) {

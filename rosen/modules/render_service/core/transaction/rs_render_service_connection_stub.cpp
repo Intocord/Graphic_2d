@@ -62,6 +62,7 @@ static constexpr std::array descriptorCheckList = {
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_PHYSICAL_SCREEN_RESOLUTION),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_SCREEN_RESOLUTION),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_SCREEN_SURFACE),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_TIMEOUT_FOR_VIRTUAL_SCREEN),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_SCREEN_BLACKLIST),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::ADD_VIRTUAL_SCREEN_BLACKLIST),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REMOVE_VIRTUAL_SCREEN_BLACKLIST),
@@ -643,6 +644,22 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             ScreenId id = CreateVirtualScreen(name, width, height, surface, mirrorId, flags, whiteList);
             if (!reply.WriteUint64(id)) {
                 RS_LOGE("RSRenderServiceConnectionStub::CREATE_VIRTUAL_SCREEN Write id failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_TIMEOUT_FOR_VIRTUAL_SCREEN): {
+            // read the parcel data.
+            ScreenId id{INVALID_SCREEN_ID};
+            uint32_t timeout{0};
+            if (!data.ReadUint64(id) || !data.ReadUint32(timeout)) {
+                RS_LOGE("RSRenderServiceConnectionStub::SET_TIMEOUT_FOR_VIRTUAL_SCREEN read parcel failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            int32_t status = SetTimeoutForVirtualScreen(id, timeout);
+            if (!reply.WriteInt32(status)) {
+                RS_LOGE("RSRenderServiceConnectionStub::SET_TIMEOUT_FOR_VIRTUAL_SCREEN Write status failed!");
                 ret = ERR_INVALID_REPLY;
             }
             break;

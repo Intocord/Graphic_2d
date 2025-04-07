@@ -120,6 +120,8 @@ public:
     virtual int32_t GetScreenColorSpace(GraphicCM_ColorSpaceType& colorSpace) const = 0;
     virtual int32_t SetScreenColorSpace(GraphicCM_ColorSpaceType colorSpace) = 0;
     virtual const std::unordered_set<uint64_t>& GetWhiteList() const = 0;
+    virtual void SetRefreshTimeout(const uint32_t timeout) = 0;
+    virtual uint32_t GetRefreshTimeout() const = 0;
     virtual void SetBlackList(const std::unordered_set<uint64_t>& blackList) = 0;
     virtual void AddBlackList(const std::vector<uint64_t>& blackList) = 0;
     virtual void RemoveBlackList(const std::vector<uint64_t>& blackList) = 0;
@@ -233,6 +235,8 @@ public:
     int32_t GetScreenColorSpace(GraphicCM_ColorSpaceType& colorSpace) const override;
     int32_t SetScreenColorSpace(GraphicCM_ColorSpaceType colorSpace) override;
     const std::unordered_set<uint64_t>& GetWhiteList() const override;
+    void SetRefreshTimeout(const uint32_t timeout) override;
+    uint32_t GetRefreshTimeout() const override;
     void SetBlackList(const std::unordered_set<uint64_t>& blackList) override;
     void AddBlackList(const std::vector<uint64_t>& blackList) override;
     void RemoveBlackList(const std::vector<uint64_t>& blackList) override;
@@ -329,6 +333,7 @@ private:
     uint32_t expectedRefreshRate_ = INVALID_EXPECTED_REFRESH_RATE;
     SkipFrameStrategy skipFrameStrategy_ = SKIP_FRAME_BY_INTERVAL;
     bool isEqualVsyncPeriod_ = true;
+    uint32_t refreshTimeout_ = 0;
 
     std::atomic<ScreenRotation> screenRotation_ = ScreenRotation::ROTATION_0;
     std::atomic<bool> canvasRotation_ = false; // just for virtual screen to use

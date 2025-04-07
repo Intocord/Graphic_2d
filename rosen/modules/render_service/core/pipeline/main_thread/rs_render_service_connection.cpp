@@ -697,6 +697,15 @@ ScreenId RSRenderServiceConnection::CreateVirtualScreen(
     return newVirtualScreenId;
 }
 
+int32_t RSRenderServiceConnection::SetTimeoutForVirtualScreen(ScreenId id, uint32_t timeout)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (!screenManager_) {
+        return StatusCode::SCREEN_MANAGER_NULL;
+    }
+    return screenManager_->SetTimeoutForVirtualScreen(id, timeout);
+}
+
 int32_t RSRenderServiceConnection::SetVirtualScreenBlackList(ScreenId id, std::vector<NodeId>& blackListVector)
 {
     if (blackListVector.empty()) {
