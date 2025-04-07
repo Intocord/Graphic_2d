@@ -24,7 +24,7 @@ public:
     RSTransformModifier() = default;
     ~RSTransformModifier() override = default;
 
-    static inline constexpr auto Type = ModifierNG::RSModifierType::BORDER;
+    static inline constexpr auto Type = ModifierNG::RSModifierType::INVALID;
     ModifierNG::RSModifierType GetType() const override
     {
         return Type;

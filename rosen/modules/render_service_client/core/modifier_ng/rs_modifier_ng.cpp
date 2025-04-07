@@ -18,6 +18,10 @@
 #include "command/rs_node_command.h"
 #include "modifier/rs_property.h"
 #include "modifier_ng/appearance/rs_alpha_modifier.h"
+#include "modifier_ng/appearance/rs_blend_modifier.h"
+#include "modifier_ng/appearance/rs_env_foreground_color_modifier.h"
+#include "modifier_ng/rs_modifier_ng_background.h"
+#include "modifier_ng/rs_modifier_ng_foreground.h"
 #include "modifier_ng/rs_modifier_ng_overlay.h"
 #include "modifier_ng/rs_render_modifier_ng.h"
 #include "platform/common/rs_log.h"
@@ -37,7 +41,7 @@ std::array<RSModifier::Constructor, ModifierNG::MODIFIER_TYPE_COUNT>
         // Bounds Geometry
         nullptr,                                            // MASK
         nullptr,                                            // TRANSITION
-        nullptr,                                            // ENV_FOREGROUND_COLOR
+        [] { return new RSEnvForegroundColorModifier(); },  // ENV_FOREGROUND_COLOR
         nullptr,                                            // SHADOW
         nullptr,                                            // FOREGROUND_FILTER
         nullptr,                                            // OUTLINE
@@ -46,16 +50,15 @@ std::array<RSModifier::Constructor, ModifierNG::MODIFIER_TYPE_COUNT>
         nullptr,                                            // BG_SAVE_BOUNDS
         nullptr,                                            // BOUNDS
         nullptr,                                            // CLIP_TO_BOUNDS
-        nullptr,                                            // BLENDER
-        nullptr,                                            // BACKGROUND_COLOR
-        nullptr,                                            // BACKGROUND_SHADER
-        nullptr,                                            // BACKGROUND_IMAGE
+        [] { return new RSBlendModifier(); },               // BLENDER
+        [] { return new RSBackgroundColorModifier(); },     // BACKGROUND_COLOR
+        [] { return new RSBackgroundShaderModifier(); },    // BACKGROUND_SHADER
+        [] { return new RSBackgroundImageModifier(); },     // BACKGROUND_IMAGE
         nullptr,                                            // BEHIND_WINDOW_FILTER
         nullptr,                                            // BACKGROUND_FILTER
         nullptr,                                            // USE_EFFECT
         nullptr,                                            // BACKGROUND_STYLE
         nullptr,                                            // DYNAMIC_LIGHT_UP
-        nullptr,                                            // ENV_FOREGROUND_COLOR_STRATEGY
         nullptr,                                            // BG_RESTORE_BOUNDS
 
         // Frame Geometry
@@ -111,7 +114,6 @@ void RSModifier::AttachProperty(ModifierNG::RSPropertyType type, std::shared_ptr
         return;
     }
     property->target_ = node_;
-
     auto transactionProxy = RSTransactionProxy::GetInstance();
     if (transactionProxy == nullptr) {
         return;

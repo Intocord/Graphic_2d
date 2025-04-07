@@ -39,7 +39,7 @@ void RSBlendModifier::SetFgBrightnessRates(const Vector4f& rates)
 }
 Vector4f RSBlendModifier::GetFgBrightnessRates() const
 {
-    return Getter(RSPropertyType::FG_BRIGHTNESS_RATES, Vector4f(0.f));
+    return Getter(RSPropertyType::FG_BRIGHTNESS_RATES, Vector4f());
 }
 void RSBlendModifier::SetFgBrightnessSaturation(float saturation)
 {
@@ -55,7 +55,7 @@ void RSBlendModifier::SetFgBrightnessPosCoeff(const Vector4f& coeff)
 }
 Vector4f RSBlendModifier::GetFgBrightnessPosCoeff() const
 {
-    return Getter(RSPropertyType::FG_BRIGHTNESS_POSCOEFF, Vector4f(0.f));
+    return Getter(RSPropertyType::FG_BRIGHTNESS_POSCOEFF, Vector4f());
 }
 void RSBlendModifier::SetFgBrightnessNegCoeff(const Vector4f& coeff)
 {
@@ -63,7 +63,7 @@ void RSBlendModifier::SetFgBrightnessNegCoeff(const Vector4f& coeff)
 }
 Vector4f RSBlendModifier::GetFgBrightnessNegCoeff() const
 {
-    return Getter(RSPropertyType::FG_BRIGHTNESS_NEGCOEFF, Vector4f(0.f));
+    return Getter(RSPropertyType::FG_BRIGHTNESS_NEGCOEFF, Vector4f());
 }
 void RSBlendModifier::SetFgBrightnessFract(float fract)
 {
@@ -71,6 +71,6 @@ void RSBlendModifier::SetFgBrightnessFract(float fract)
 }
 float RSBlendModifier::GetFgBrightnessFract() const
 {
-    return Getter(RSPropertyType::FG_BRIGHTNESS_FRACTION, 0.f);
+    return Getter(RSPropertyType::FG_BRIGHTNESS_FRACTION, 1.f);
 }
 } // namespace OHOS::Rosen::ModifierNG
