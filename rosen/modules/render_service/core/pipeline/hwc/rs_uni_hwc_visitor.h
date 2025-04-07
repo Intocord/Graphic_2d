@@ -45,6 +45,8 @@ public:
         RSSurfaceRenderNode& hwcNodePtr);
     void UpdateHwcNodeEnableByGlobalDirtyFilter(const std::vector<std::pair<NodeId, RectI>>& dirtyFilter,
         RSSurfaceRenderNode& hwcNodePtr);
+    // DFX
+    HwcDisabledReasonCollection& Statistics() { return hwcDisabledReasonCollection_; }
 
 private:
     friend class RSUniRenderVisitor;
@@ -58,6 +60,9 @@ private:
     int32_t curZorderForCalcHwcNodeEnableByFilter_ = 0;
 
     bool isOffscreen_ = false;
+
+    // use for hardware compose disabled reason collection
+    HwcDisabledReasonCollection& hwcDisabledReasonCollection_ = HwcDisabledReasonCollection::GetInstance();
 };
 } // namespace Rosen
 } // namespace OHOS
