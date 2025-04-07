@@ -174,7 +174,7 @@ int OH_NativeVSync_DVSyncSwitch(OH_NativeVSync* nativeVsync, bool enable);
 
 /**
  * @brief Set Vsync expected frame rate range.
- * 
+ *
  * @syscap SystemCapability.Graphic.Graphic2D.NativeVsync
  * @param nativeVsync Indicates the pointer to a NativeVsync
  * @param range Indicates the pointer to an expected rate range.
