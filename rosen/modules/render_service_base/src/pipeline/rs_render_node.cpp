@@ -2779,29 +2779,6 @@ void RSRenderNode::ApplyModifiers()
         }
     }
 
-    for (auto& slot : modifiersNG_) {
-        for (auto& modifier : slot) {
-            if (modifier->GetType() == ModifierNG::RSModifierType::PARTICLE_EFFECT) {
-                auto newParticleVec = modifier->Getter(ModifierNG::RSPropertyType::PARTICLE, RSRenderParticleVector());
-                GetMutableRenderProperties().SetParticles(newParticleVec);
-                context.properties_.SetParticles(newParticleVec);
-
-                std::vector<std::shared_ptr<EmitterUpdater>> emptyUpdater;
-                auto newEmitterUpdater = modifier->Getter(ModifierNG::RSPropertyType::PARTICLE_EMITTER_UPDATER, emptyUpdater);
-                if (!newEmitterUpdater.empty()) {
-                    GetMutableRenderProperties().SetEmitterUpdater(newEmitterUpdater);
-                    context.properties_.SetEmitterUpdater(newEmitterUpdater);
-                }
-
-                auto newNoiseFields = modifier->Getter(ModifierNG::RSPropertyType::PARTICLE_NOISE_FIELD, std::make_shared<ParticleNoiseFields>());
-                if (newNoiseFields->GetFieldCount() != 0) {
-                    GetMutableRenderProperties().SetParticleNoiseFields(newNoiseFields);
-                    context.properties_.SetParticleNoiseFields(newNoiseFields);
-                }
-            }
-        }
-    }
-
     // execute hooks
     GetMutableRenderProperties().OnApplyModifiers();
     OnApplyModifiers();
