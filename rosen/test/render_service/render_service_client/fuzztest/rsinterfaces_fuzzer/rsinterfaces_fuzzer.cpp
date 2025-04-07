@@ -241,7 +241,7 @@ bool DoVirtualScreenFuzzTest(const uint8_t* data, size_t size)
 
     // get data
     ScreenId id = GetData<ScreenId>();
-    int32_t refreshTimeout = GetData<int32_t>();
+    uint32_t refreshTimeout = GetData<uint32_t>();
 
     // test
     auto& rsInterfaces = RSInterfaces::GetInstance();

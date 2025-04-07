@@ -2041,7 +2041,7 @@ HWTEST_F(RSScreenManagerTest, SetTimeoutForVirtualScreen002, TestSize.Level1)
 
     uint32_t timeout = 100;
     ASSERT_EQ(screenManager->SetTimeoutForVirtualScreen(id, timeout), StatusCode::SCREEN_NOT_FOUND);
-    screenManagerImp.screens_.erase(id);
+    screenManagerImpl.screens_.erase(id);
 }
 
 /*
@@ -2070,7 +2070,7 @@ HWTEST_F(RSScreenManagerTest, SetTimeoutForVirtualScreen003, TestSize.Level1)
     uint32_t timeout = 1000 / expectedRefreshRate;
     ASSERT_EQ(screenManager->SetTimeoutForVirtualScreen(id, timeout - 1), StatusCode::INVALID_ARGUMENTS);
     ASSERT_EQ(screenManager->SetTimeoutForVirtualScreen(id, timeout), StatusCode::SUCCESS);
-    screenManagerImp.screens_.erase(id);
+    screenManagerImpl.screens_.erase(id);
 }
 
 /*
