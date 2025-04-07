@@ -29,6 +29,7 @@ public:
         DRAWING = 0,
         DOT_MATRIX,
         FLOW_LIGHT_SWEEP,
+        CUSTOM_SHADER,
     };
 
     RSShader() = default;

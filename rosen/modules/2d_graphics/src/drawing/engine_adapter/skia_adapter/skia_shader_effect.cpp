@@ -231,7 +231,6 @@ void SkiaShaderEffect::InitWithSweepGradient(const Point& centerPt, const std::v
 
 void SkiaShaderEffect::InitWithSdf(const SDFShapeBase& shape)
 {
-    // use sdf
     sk_sp<SkShader> skShader = shape.Build<sk_sp<SkShader>>();
     if (skShader == nullptr) {
         return;

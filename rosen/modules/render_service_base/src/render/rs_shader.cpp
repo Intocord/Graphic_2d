@@ -17,6 +17,7 @@
 #include "platform/common/rs_log.h"
 #include "render/rs_dot_matrix_shader.h"
 #include "render/rs_flow_light_sweep_shader.h"
+#include "render/rs_custom_shader.h"
 #include "ge_visual_effect_impl.h"
 
 namespace OHOS {
@@ -47,6 +48,10 @@ std::shared_ptr<RSShader> RSShader::CreateRSShader(const ShaderType& type)
         }
         case ShaderType::DRAWING: {
             shader = std::make_shared<RSShader>();
+            break;
+        }
+        case ShaderType::CUSTOM_SHADER: {
+            shader = std::make_shared<RSCustomShader>();
             break;
         }
         default:
