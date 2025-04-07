@@ -111,6 +111,9 @@ public:
     {
         return currentTimestamp_;
     }
+
+    uint64_t GetCurrentSteadyTimeMs() const;
+
     // add node info after cmd data process
     void AddActiveNode(const std::shared_ptr<RSRenderNode>& node);
     bool HasActiveNode(const std::shared_ptr<RSRenderNode>& node);
@@ -197,13 +200,8 @@ public:
         subSurfaceCntUpdateInfo_.emplace_back(info);
     }
 
-    std::unordered_map<NodeId, bool>& GetUiCaptureCmdsExecutedFlagMap()
-    {
-        return uiCaptureCmdsExecutedFlag_;
-    }
-
     void InsertUiCaptureCmdsExecutedFlag(NodeId nodeId, bool flag);
-    bool GetUiCaptureCmdsExecutedFlag(NodeId nodeId);
+    std::pair<bool, uint64_t> GetUiCaptureCmdsExecutedFlag(NodeId nodeId);
     void EraseUiCaptureCmdsExecutedFlag(NodeId nodeId);
 
 private:
@@ -237,7 +235,7 @@ private:
     std::unordered_map<NodeId, std::weak_ptr<RSRenderNode>> pendingSyncNodes_;
     std::vector<SubSurfaceCntUpdateInfo> subSurfaceCntUpdateInfo_;
 
-    std::unordered_map<NodeId, bool> uiCaptureCmdsExecutedFlag_;
+    std::unordered_map<NodeId, std::pair<bool, int64_t>> uiCaptureCmdsExecutedFlag_;
     mutable std::mutex uiCaptureCmdsExecutedMutex_;
 
     friend class RSRenderThread;
