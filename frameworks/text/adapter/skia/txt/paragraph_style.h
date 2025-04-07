@@ -68,6 +68,7 @@ public:
     double fontSize = 16;
     double height = 1;
     bool heightOverride = false;
+    bool halfLeading = false;
 
     bool strutEnabled = false;
     FontWeight strutFontWeight = FontWeight::W400;
