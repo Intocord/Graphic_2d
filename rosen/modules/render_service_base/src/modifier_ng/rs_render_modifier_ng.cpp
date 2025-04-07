@@ -20,9 +20,11 @@
 #include "rs_trace.h"
 
 #include "drawable/rs_property_drawable_utils.h"
+#include "modifier_ng/appearance/rs_foreground_filter_render_modifier.h"
 #include "modifier_ng/appearance/rs_alpha_render_modifier.h"
 #include "modifier_ng/overlay/rs_border_render_modifier.h"
 #include "modifier_ng/rs_render_modifier_ng_background.h"
+#include "modifier_ng/rs_render_modifier_ng_foreground.h"
 #include "modifier_ng/rs_render_modifier_ng_content.h"
 #include "modifier_ng/rs_render_modifier_ng_overlay.h"
 #include "pipeline/rs_canvas_drawing_render_node.h"
@@ -64,7 +66,7 @@ std::array<RSRenderModifier::Constructor, ModifierNG::MODIFIER_TYPE_COUNT>
             ModifierNG::RSModifierType::TRANSITION>(); },   // TRANSITION
         nullptr,                                            // ENV_FOREGROUND_COLOR
         nullptr,                                            // SHADOW
-        nullptr,                                            // FOREGROUND_FILTER
+        nullptr,                                            // BEGIN_FOREGROUND_FILTER
         nullptr,                                            // OUTLINE
 
         // BG properties in Bounds Clip
@@ -76,7 +78,7 @@ std::array<RSRenderModifier::Constructor, ModifierNG::MODIFIER_TYPE_COUNT>
         nullptr,                                            // BACKGROUND_SHADER
         nullptr,                                            // BACKGROUND_IMAGE
         nullptr,                                            // BEHIND_WINDOW_FILTER
-        nullptr,                                            // BACKGROUND_FILTER
+        [] { return new RSBackgroundFilterRenderModifier(); },  // BACKGROUND_FILTER
         nullptr,                                            // USE_EFFECT
         [] { return new RSCustomRenderModifier<
             ModifierNG::RSModifierType::BACKGROUND_STYLE>(); },  // BACKGROUND_STYLE
@@ -104,7 +106,7 @@ std::array<RSRenderModifier::Constructor, ModifierNG::MODIFIER_TYPE_COUNT>
         nullptr,                                            // COLOR_FILTER
         nullptr,                                            // LIGHT_UP_EFFECT
         nullptr,                                            // DYNAMIC_DIM
-        nullptr,                                            // COMPOSITING_FILTER
+        [] { return new RSCompositingFilterRenderModifier(); },  // COMPOSITING_FILTER
         nullptr,                                            // FOREGROUND_COLOR
         nullptr,                                            // FG_RESTORE_BOUNDS
 
@@ -118,7 +120,7 @@ std::array<RSRenderModifier::Constructor, ModifierNG::MODIFIER_TYPE_COUNT>
 
         // Restore state
         nullptr,                                            // RESTORE_BLENDER
-        nullptr,                                            // RESTORE_FOREGROUND_FILTER
+        [] { return new RSForegroundFilterRenderModifier(); },  // FOREGROUND_FILTER
         nullptr,                                            // RESTORE_ALL
     };
 

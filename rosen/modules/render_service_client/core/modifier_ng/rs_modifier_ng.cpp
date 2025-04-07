@@ -17,8 +17,10 @@
 
 #include "command/rs_node_command.h"
 #include "modifier/rs_property.h"
+#include "modifier_ng/appearance/rs_foreground_filter_modifier.h"
 #include "modifier_ng/rs_modifier_ng_appearance.h"
 #include "modifier_ng/rs_modifier_ng_background.h"
+#include "modifier_ng/rs_modifier_ng_foreground.h"
 #include "modifier_ng/rs_modifier_ng_content.h"
 #include "modifier_ng/appearance/rs_alpha_modifier.h"
 #include "modifier_ng/rs_modifier_ng_overlay.h"
@@ -42,7 +44,7 @@ std::array<RSModifier::Constructor, ModifierNG::MODIFIER_TYPE_COUNT>
         [] { return new RSTransitionStyleModifier(); },     // TRANSITION
         nullptr,                                            // ENV_FOREGROUND_COLOR
         nullptr,                                            // SHADOW
-        nullptr,                                            // FOREGROUND_FILTER
+        nullptr,                                            // BEGIN_FOREGROUND_FILTER
         nullptr,                                            // OUTLINE
 
         // BG properties in Bounds Clip
@@ -54,7 +56,7 @@ std::array<RSModifier::Constructor, ModifierNG::MODIFIER_TYPE_COUNT>
         nullptr,                                            // BACKGROUND_SHADER
         nullptr,                                            // BACKGROUND_IMAGE
         nullptr,                                            // BEHIND_WINDOW_FILTER
-        nullptr,                                            // BACKGROUND_FILTER
+        [] { return new RSBackgroundFilterModifier(); },    // BACKGROUND_FILTER
         nullptr,                                            // USE_EFFECT
         [] { return new RSBackgroundStyleModifier(); },     // BACKGROUND_STYLE
         nullptr,                                            // DYNAMIC_LIGHT_UP
@@ -79,7 +81,7 @@ std::array<RSModifier::Constructor, ModifierNG::MODIFIER_TYPE_COUNT>
         nullptr,                                            // COLOR_FILTER
         nullptr,                                            // LIGHT_UP_EFFECT
         nullptr,                                            // DYNAMIC_DIM
-        nullptr,                                            // COMPOSITING_FILTER
+        [] { return new RSCompositingFilterModifier(); },   // COMPOSITING_FILTER
         nullptr,                                            // FOREGROUND_COLOR
         nullptr,                                            // FG_RESTORE_BOUNDS
 
@@ -92,7 +94,7 @@ std::array<RSModifier::Constructor, ModifierNG::MODIFIER_TYPE_COUNT>
 
         // Restore state
         nullptr,                                            // RESTORE_BLENDER
-        nullptr,                                            // RESTORE_FOREGROUND_FILTER
+        [] { return new RSForegroundFilterModifier(); },    // FOREGROUND_FILTER
         nullptr,                                            // RESTORE_ALL
     };
 
