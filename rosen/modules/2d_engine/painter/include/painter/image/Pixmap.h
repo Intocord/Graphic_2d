@@ -17,6 +17,7 @@
 #define PAINTER_INCLUDE_PAINTER_IMAGE_PIXMAP_H
 
 #include "ImageInfo.h"
+#include "SamplerInfo.h"
 
 class Pixmap {
 public:
