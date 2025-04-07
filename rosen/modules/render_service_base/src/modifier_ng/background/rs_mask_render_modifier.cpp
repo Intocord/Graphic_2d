@@ -23,7 +23,7 @@
 
 namespace OHOS::Rosen::ModifierNG {
 
-void RSMaskRenderModifier::onApply(RSModifierContext& context)
+void RSMaskRenderModifier::OnApply(RSModifierContext& context)
 {
     std::shared_ptr<RSMask> mask = Getter<std::shared_ptr<RSMask>>(RSPropertyType::MASK, nullptr);
     if (mask == nullptr) {

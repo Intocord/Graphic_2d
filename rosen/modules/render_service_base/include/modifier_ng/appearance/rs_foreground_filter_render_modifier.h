@@ -39,7 +39,7 @@ public:
     void SetBoundsRect(const RectF& boundsRect);
 
 private:
-    void onSync() override;
+    void OnSync() override;
     RectF boundsRect_;
     RectF stagingBoundsRect_;
 };
@@ -67,8 +67,8 @@ private:
     std::shared_ptr<RSAttractionEffectFilter> GenerateAttractionEffectFilterIfValid(const RSModifierContext& context);
     std::shared_ptr<RSColorfulShadowFilter> GenerateColorfulShadowFilterIfValid(const RSModifierContext& context);
     std::shared_ptr<RSDistortionFilter> GenerateDistortionFilterIfValid();
-    void onApply(RSModifierContext& context) override;
-    void onSync() override;
+    void OnApply(RSModifierContext& context) override;
+    void OnSync() override;
 
     std::shared_ptr<OHOS::Rosen::RSFilter> filter_;
     std::shared_ptr<OHOS::Rosen::RSFilter> stagingFilter_;

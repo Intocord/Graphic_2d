@@ -149,13 +149,13 @@ float RSTransformModifier::GetScaleZ() const
     return Getter(RSPropertyType::SCALE_Z, 1.f);
 }
 
-void RSTransformModifier::SetSkew(const Vector2f& skew)
+void RSTransformModifier::SetSkew(const Vector3f& skew)
 {
     Setter(RSPropertyType::SKEW, skew);
 }
-Vector2f RSTransformModifier::GetSkew() const
+Vector3f RSTransformModifier::GetSkew() const
 {
-    return Getter(RSPropertyType::SKEW, Vector2f());
+    return Getter(RSPropertyType::SKEW, Vector3f());
 }
 
 void RSTransformModifier::SetPersp(const Vector4f& persp)

@@ -307,6 +307,7 @@ protected:
     inline static const RSPropertyType type_ = RSPropertyType::INVALID;
 
     std::function<void(const std::shared_ptr<RSRenderPropertyBase>&)> updateUIPropertyFunc_;
+
     bool RSB_EXPORT Marshalling(Parcel& parcel) override
     {
         if (this->type_ == RSPropertyType::INVALID) {
@@ -326,8 +327,9 @@ protected:
         }
         return true;
     }
-    static bool onUnmarshalling(Parcel& parcel, std::shared_ptr<RSRenderPropertyBase>& val);
-    inline static RSPropertyUnmarshallingFuncRegister unmarshallingFuncRegister_ { false, type_, onUnmarshalling };
+
+    static bool OnUnmarshalling(Parcel& parcel, std::shared_ptr<RSRenderPropertyBase>& val);
+    inline static RSPropertyUnmarshallingFuncRegister unmarshallingFuncRegister_ { false, type_, OnUnmarshalling };
 
     friend class RSMarshallingHelper;
 };
@@ -443,7 +445,8 @@ protected:
         }
         return true;
     }
-    static bool onUnmarshalling(Parcel& parcel, std::shared_ptr<RSRenderPropertyBase>& val);
+
+    static bool OnUnmarshalling(Parcel& parcel, std::shared_ptr<RSRenderPropertyBase>& val);
 
 private:
     RSPropertyUnit unit_ = RSPropertyUnit::UNKNOWN;
@@ -482,7 +485,7 @@ private:
     }
 
     inline static RSRenderPropertyBase::RSPropertyUnmarshallingFuncRegister unmarshallingFuncRegister_ { true,
-        RSRenderProperty<T>::type_, RSRenderAnimatableProperty<T>::onUnmarshalling };
+        RSRenderProperty<T>::type_, RSRenderAnimatableProperty<T>::OnUnmarshalling };
     friend class RSMarshallingHelper;
     friend class RSRenderPathAnimation;
     friend class RSRenderPropertyBase;

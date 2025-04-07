@@ -12,7 +12,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#include "modifier_ng/rs_render_modifier_ng_bounds_clip.h"
+#include "modifier_ng/geometry/rs_render_modifier_ng_bounds_clip.h"
 
 #include "gfx/performance/rs_perfmonitor_reporter.h"
 #include "rs_trace.h"
@@ -30,7 +30,7 @@
 
 namespace OHOS::Rosen::ModifierNG {
 
-void RSBoundsClipRenderModifier::onApply(RSModifierContext& context)
+void RSBoundsClipRenderModifier::OnApply(RSModifierContext& context)
 {
     rrect_ = Getter<std::shared_ptr<RRect>>(RSPropertyType::CLIP_RRECT, nullptr);
     clipBounds_ = Getter<std::shared_ptr<RSPath>>(RSPropertyType::CLIP_BOUNDS, nullptr);

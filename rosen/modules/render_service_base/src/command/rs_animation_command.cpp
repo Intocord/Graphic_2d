@@ -83,6 +83,8 @@ void AnimationCommandHelper::CreateAnimation(
     auto modifier = node->GetModifier(animation->GetPropertyId());
     if (modifier != nullptr) {
         animation->AttachRenderProperty(modifier->GetProperty());
+    } else if (auto property = node->GetProperty(animation->GetPropertyId())) {
+        animation->AttachRenderProperty(property);
     }
     auto currentTime = context.GetCurrentTimestamp();
     animation->SetStartTime(currentTime);

@@ -12,7 +12,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#include "modifier_ng/rs_render_modifier_ng_frame_clip.h"
+#include "modifier_ng/geometry/rs_render_modifier_ng_frame_clip.h"
 
 #include "drawable/rs_property_drawable.h"
 #include "drawable/rs_property_drawable_utils.h"
@@ -30,7 +30,7 @@ void RSFrameClipRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect&
         canvas.ClipRect(renderClipRect_);
     }
 }
-void RSFrameClipRenderModifier::onSync()
+void RSFrameClipRenderModifier::OnSync()
 {
     if (needSync_) {
         renderClipRect_ = stagingClipRect_;
@@ -43,7 +43,7 @@ bool RSFrameClipRenderModifier::isFrameClipValid()
     return (HasProperty(RSPropertyType::CLIP_TO_FRAME) || HasProperty(RSPropertyType::CUSTOM_CLIP_TO_FRAME));
 }
 
-void RSFrameClipRenderModifier::onApply(RSModifierContext& context)
+void RSFrameClipRenderModifier::OnApply(RSModifierContext& context)
 {
     if (!isFrameClipValid()) {
         return;

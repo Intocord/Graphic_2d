@@ -33,7 +33,7 @@ public:
     }
 
 private:
-    void onApply(RSModifierContext& context) override;
+    void OnApply(RSModifierContext& context) override;
 
     bool IsOutlineValid();
     std::shared_ptr<RSBorder> GetOutline();

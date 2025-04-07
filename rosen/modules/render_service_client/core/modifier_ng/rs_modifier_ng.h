@@ -22,7 +22,7 @@
 #include "common/rs_common_def.h"
 #include "common/rs_macros.h"
 #include "modifier/rs_property.h"
-#include "modifier_ng/rs_render_modifier_ng_type.h"
+#include "modifier_ng/rs_modifier_ng_type.h"
 
 namespace OHOS::Rosen {
 class RSNode;
@@ -37,8 +37,8 @@ public:
         return id_;
     }
 
-    void onAttach(RSNode& node);
-    void onDetach();
+    void OnAttach(RSNode& node);
+    void OnDetach();
 
     void AttachProperty(ModifierNG::RSPropertyType type, std::shared_ptr<RSPropertyBase> property);
     void DetachProperty(ModifierNG::RSPropertyType type);
@@ -65,6 +65,7 @@ protected:
 
     virtual std::shared_ptr<RSRenderModifier> CreateRenderModifier();
     virtual void UpdateToRender() {}
+
     template<typename T>
     inline T Getter(RSPropertyType type, const T& defaultValue) const
     {
@@ -75,6 +76,7 @@ protected:
         auto property = std::static_pointer_cast<RSProperty<T>>(it->second);
         return property->Get();
     }
+
     template<template<typename> class PropertyType = RSAnimatableProperty, typename T>
     inline void Setter(RSPropertyType type, const T& value)
     {
@@ -87,6 +89,7 @@ protected:
             AttachProperty(type, property);
         }
     }
+
     template<typename T>
     inline std::optional<T> GetterOptional(RSPropertyType type) const
     {
@@ -97,6 +100,7 @@ protected:
         auto property = std::static_pointer_cast<RSProperty<T>>(it->second);
         return property->Get();
     }
+
     template<template<typename> class PropertyType = RSProperty, typename T>
     inline void SetterOptional(RSPropertyType type, const std::optional<T>& value)
     {
@@ -114,15 +118,19 @@ protected:
         }
     }
 
+    // TODO: used in the original code, but do we need this?
+    std::string GetModifierTypeString() const
+    {
+        return RSModifierTypeString::GetModifierTypeString(GetType());
+    }
+
     using Constructor = std::function<RSModifier*()>;
 
 private:
-    static std::array<Constructor, static_cast<uint8_t>(ModifierNG::RSModifierType::MAX)>
-        ConstructorLUT_;
+    static std::array<Constructor, ModifierNG::MODIFIER_TYPE_COUNT> ConstructorLUT_;
+
     friend class OHOS::Rosen::RSNode;
 };
-
 } // namespace ModifierNG
 } // namespace OHOS::Rosen
-
 #endif // RENDER_SERVICE_CLIENT_CORE_MODIFIER_RS_MODIFIER__H

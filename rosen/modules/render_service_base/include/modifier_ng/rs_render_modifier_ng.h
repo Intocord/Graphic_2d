@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024-2025 Huawei Device Co., Ltd.
+ * Copyright (c) 2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -21,7 +21,7 @@
 #include "common/rs_macros.h"
 #include "common/rs_vector4.h"
 #include "modifier/rs_render_property.h"
-#include "modifier_ng/rs_render_modifier_ng_type.h"
+#include "modifier_ng/rs_modifier_ng_type.h"
 #include "pipeline/rs_paint_filter_canvas.h"
 #include "pipeline/rs_recording_canvas.h"
 #include "property/rs_filter_cache_manager.h"
@@ -30,6 +30,7 @@
 
 namespace OHOS::Rosen {
 class RSProperties;
+class RSRenderNode;
 namespace ModifierNG {
 struct RSClipBoundsParams {
     Vector4f borderRadius_; // cornerRadius
@@ -68,7 +69,7 @@ protected:
     virtual ~RSDrawable() = default;
     bool needSync_ = true; // need call sync
 
-    virtual void onSync() {};
+    virtual void OnSync() {};
 };
 
 // =============================================
@@ -88,6 +89,7 @@ class RSB_EXPORT RSRenderModifier : public RSDrawable {
 public:
     RSRenderModifier() = default;
     ~RSRenderModifier() override = default;
+
     // RSRenderProperty(s) to staging value
     void Apply(RSModifierContext& context);
     void Purge() override;
@@ -109,8 +111,7 @@ public:
     [[nodiscard]] static RSRenderModifier* Unmarshalling(Parcel& parcel);
 
 protected:
-
-    virtual void onApply(RSModifierContext& context) = 0;
+    virtual void OnApply(RSModifierContext& context) = 0;
 
     // only accept properties on white list ?
     ModifierId id_;
@@ -124,6 +125,7 @@ protected:
     {
         return properties_.count(type);
     };
+
     template<typename T>
     inline T Getter(RSPropertyType type) const
     {
@@ -134,6 +136,7 @@ protected:
         auto property = std::static_pointer_cast<RSRenderProperty<T>>(it->second);
         return property->Get();
     }
+
     template<typename T>
     inline T Getter(RSPropertyType type, const T& defaultValue) const
     {
@@ -144,12 +147,14 @@ protected:
         auto property = std::static_pointer_cast<RSRenderProperty<T>>(it->second);
         return property->Get();
     }
+
     template<template<typename> class PropertyType, typename T>
     inline void Setter(RSPropertyType type, const T& value)
     {
         auto it = properties_.find(type);
         if (it != properties_.end()) {
-            std::static_pointer_cast<PropertyType<T>>(it->second);
+            auto property = std::static_pointer_cast<PropertyType<T>>(it->second);
+            property->Set(value);
         } else {
             // should not happen
         }
@@ -158,13 +163,14 @@ protected:
     using Constructor = std::function<RSRenderModifier*()>;
 
 private:
-    static std::array<Constructor, static_cast<uint8_t>(ModifierNG::RSModifierType::MAX)>
-        ConstructorLUT_;
+    static std::array<Constructor, ModifierNG::MODIFIER_TYPE_COUNT> ConstructorLUT_;
+
     template<typename T>
     static T Add(const T& a, const T& b)
     {
         return a + b;
     }
+
     template<typename T>
     static T Add(const std::optional<T>& a, const T& b)
     {
@@ -176,11 +182,13 @@ private:
     {
         return a * b;
     }
+
     template<typename T>
     static T Multiply(const std::optional<T>& a, const T& b)
     {
         return a.has_value() ? *a * b : b;
     }
+
     friend class RSModifier;
     friend class RSRenderNode;
     friend class OHOS::Rosen::RSRenderNode;
@@ -197,7 +205,7 @@ protected:
     RSDisplayListRenderModifier() = default;
     ~RSDisplayListRenderModifier() override = default;
 
-    void onSync() override;
+    void OnSync() override;
 
     // Staging Value
     Drawing::DrawCmdListPtr stagingDrawCmd_;
@@ -209,7 +217,7 @@ protected:
     std::string stagingPropertyDescription_;
 };
 
-class styleTypeConvertor {
+class StyleTypeConvertor {
 public:
     static ModifierNG::RSPropertyType getPropertyType(ModifierNG::RSModifierType T)
     {
@@ -221,11 +229,11 @@ public:
     }
 
 private:
-    styleTypeConvertor() = default;
-    ~styleTypeConvertor() = default;
+    StyleTypeConvertor() = default;
+    ~StyleTypeConvertor() = default;
 
-    styleTypeConvertor(const styleTypeConvertor&) = delete;
-    styleTypeConvertor& operator=(const styleTypeConvertor&) = delete;
+    StyleTypeConvertor(const StyleTypeConvertor&) = delete;
+    StyleTypeConvertor& operator=(const StyleTypeConvertor&) = delete;
 
     static inline std::unordered_map<ModifierNG::RSModifierType, ModifierNG::RSPropertyType> map_ = {
         { ModifierNG::RSModifierType::TRANSITION, ModifierNG::RSPropertyType::TRANSITION },
@@ -253,8 +261,8 @@ public:
     void Purge() override;
 
 protected:
-    void onApply(RSModifierContext& context) override;
-    void onSync() override;
+    void OnApply(RSModifierContext& context) override;
+    void OnSync() override;
 
     // bool needSync_ = true;
     bool needClearOp_ = false;
@@ -267,8 +275,9 @@ protected:
     Gravity stagingGravity_ = Gravity::DEFAULT;
 
     // friend class RSDisplayListModifierUpdater;
+
 private:
-    // void onApply(RSModifierContext& context) override;
+    // void OnApply(RSModifierContext& context) override;
 };
 
 class RSB_EXPORT RSFilterRenderModifier : public RSRenderModifier {
@@ -340,7 +349,7 @@ protected:
     std::unique_ptr<RSFilterCacheManager> cacheManager_;
     RectI drawBehindWindowRegion_;
     RectI stagingDrawBehindWindowRegion_;
-    void onSync() override;
+    void OnSync() override;
 };
 } // namespace ModifierNG
 } // namespace OHOS::Rosen

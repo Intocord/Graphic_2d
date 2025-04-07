@@ -23,7 +23,7 @@
 namespace OHOS::Rosen::ModifierNG {
 constexpr int TRACE_LEVEL_TWO = 2;
 
-void RSBackgroundColorRenderModifier::onApply(RSModifierContext& context)
+void RSBackgroundColorRenderModifier::OnApply(RSModifierContext& context)
 {
     auto bgColor = Getter<Color>(RSPropertyType::BACKGROUND_COLOR, Color(RgbPalette::Transparent()));
     if (bgColor == RgbPalette::Transparent()) {

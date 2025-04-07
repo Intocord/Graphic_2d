@@ -46,7 +46,7 @@ public:
 
     void SetQuaternion(const Quaternion& quaternion);
     void SetRotation(float degree);
-   void SetRotationX(float degree);
+    void SetRotationX(float degree);
     void SetRotationY(float degree);
     Quaternion GetQuaternion() const;
     float GetRotation() const;
@@ -62,11 +62,11 @@ public:
 
     void SetScale(const Vector2f& scale);
     void SetScaleZ(float scaleZ);
-    void SetSkew(const Vector2f& skew);
+    void SetSkew(const Vector3f& skew);
     void SetPersp(const Vector4f& persp);
     Vector2f GetScale() const;
     float GetScaleZ() const;
-    Vector2f GetSkew() const;
+    Vector3f GetSkew() const;
     Vector4f GetPersp() const;
 };
 } // namespace OHOS::Rosen::ModifierNG

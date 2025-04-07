@@ -39,8 +39,8 @@ public:
     void Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) override;
 
 private:
-    void onApply(RSModifierContext& context) override;
-    void onSync() override;
+    void OnApply(RSModifierContext& context) override;
+    void OnSync() override;
 
     UseEffectType stagingUseEffectType_ = UseEffectType::DEFAULT;
     UseEffectType renderUseEffectType_ = UseEffectType::DEFAULT;

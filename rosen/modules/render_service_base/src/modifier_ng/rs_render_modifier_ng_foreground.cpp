@@ -202,7 +202,7 @@ void RSCompositingFilterRenderModifier::GenerateForegroundBlurFilter()
     stagingFilter_->SetFilterType(RSFilter::BLUR);
 }
 
-void RSCompositingFilterRenderModifier::onApply(RSModifierContext& context)
+void RSCompositingFilterRenderModifier::OnApply(RSModifierContext& context)
 {
     if (IsLinearGradientBlurValid()) {
         GenerateLinearGradientBlurFilter(context);

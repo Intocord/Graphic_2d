@@ -30,6 +30,7 @@
 #include "modifier/rs_modifier_extractor.h"
 #include "modifier/rs_modifier_type.h"
 #include "modifier/rs_showing_properties_freezer.h"
+#include "modifier_ng/rs_modifier_ng_type.h"
 #include "pipeline/rs_recording_canvas.h"
 #include "property/rs_properties.h"
 #include "render/rs_mask.h"
@@ -247,7 +248,7 @@ public:
     void SetScale(const Vector2f& scale);
     void SetScaleX(float scaleX);
     void SetScaleY(float scaleY);
-    void SetScaleZ(const float& scaleZ);
+    void SetScaleZ(float scaleZ);
 
     void SetSkew(float skew);
     void SetSkew(float skewX, float skewY);
@@ -642,7 +643,7 @@ private:
     std::map<RSModifierType, std::shared_ptr<RSModifier>> propertyModifiers_;
 
     std::map<ModifierId, std::shared_ptr<ModifierNG::RSModifier>> modifiersNG_;
-    std::array<std::shared_ptr<ModifierNG::RSModifier>, 45> modifiersNGCreatedBySetter_;
+    std::array<std::shared_ptr<ModifierNG::RSModifier>, ModifierNG::MODIFIER_TYPE_COUNT> modifiersNGCreatedBySetter_;
     ModifierNG::RSNodeModifierData modifierDataNG_;
 
     std::shared_ptr<RectF> drawRegion_;
@@ -666,6 +667,7 @@ private:
     friend class RSPathAnimation;
     friend class RSModifierExtractor;
     friend class RSModifier;
+    friend class ModifierNG::RSModifier;
     friend class RSKeyframeAnimation;
     friend class RSInterpolatingSpringAnimation;
     friend class RSImplicitCancelAnimationParam;

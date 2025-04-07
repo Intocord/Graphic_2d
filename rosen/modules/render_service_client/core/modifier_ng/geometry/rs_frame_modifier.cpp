@@ -26,11 +26,11 @@ void RSFrameModifier::SetFrame(Vector4f frame) {
     Setter(RSPropertyType::FRAME, frame);
 }
 
-
 void RSFrameModifier::SetFrameGravity(const Gravity & gravity)
 {
     Setter<RSProperty, Gravity>(RSPropertyType::FRAME_GRAVITY, gravity);
 }
+
 // void RSFrameModifier::SetFrameSize(Vector2f size) {
 //     Setter(RSPropertyType::FRAME_SIZE, size);
 // }

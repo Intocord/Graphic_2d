@@ -218,6 +218,7 @@ void RSNodeCommandHelper::RemoveModifierNG(
         node->RemoveModifier(type, id);
     }
 }
+
 void RSNodeCommandHelper::ModifierNGAttachProperty(RSContext& context, NodeId nodeId, ModifierId modifierId,
     ModifierNG::RSModifierType modifierType, ModifierNG::RSPropertyType propertyType,
     std::shared_ptr<RSRenderPropertyBase> prop)

@@ -5087,6 +5087,7 @@ size_t RSRenderNode::GetAllModifierSize()
 
     return totalSize;
 }
+
 void RSRenderNode::AddModifier(const std::shared_ptr<ModifierNG::RSRenderModifier>& modifier)
 {
     if (modifier == nullptr) {
@@ -5099,6 +5100,7 @@ void RSRenderNode::AddModifier(const std::shared_ptr<ModifierNG::RSRenderModifie
     modifiersNG_[static_cast<uint8_t>(modifier->GetType())].emplace_back(modifier);
     modifier->OnAttach(*this);
 }
+
 void RSRenderNode::RemoveModifier(ModifierNG::RSModifierType type, ModifierId id)
 {
     auto& slot = modifiersNG_[static_cast<uint8_t>(type)];
@@ -5110,6 +5112,7 @@ void RSRenderNode::RemoveModifier(ModifierNG::RSModifierType type, ModifierId id
     (*it)->OnDetach();
     slot.erase(it);
 }
+
 void RSRenderNode::RemoveAllModifiersNG()
 {
     for (auto& slot : modifiersNG_) {
@@ -5119,6 +5122,7 @@ void RSRenderNode::RemoveAllModifiersNG()
         slot.clear();
     }
 }
+
 std::shared_ptr<ModifierNG::RSRenderModifier> RSRenderNode::GetModifierNG(ModifierNG::RSModifierType type, ModifierId id)
 {
     auto& slot = modifiersNG_[static_cast<uint8_t>(type)];
@@ -5129,6 +5133,7 @@ std::shared_ptr<ModifierNG::RSRenderModifier> RSRenderNode::GetModifierNG(Modifi
     }
     return *it;
 }
+
 std::shared_ptr<ModifierNG::RSRenderModifier> RSRenderNode::GetModifierNG(PropertyId id)
 {
     auto property = GetProperty(id);
@@ -5147,6 +5152,5 @@ std::shared_ptr<RSRenderPropertyBase> RSRenderNode::GetProperty(PropertyId id)
     }
     return it->second;
 }
-
 } // namespace Rosen
 } // namespace OHOS

@@ -20,6 +20,7 @@
 #include "rs_trace.h"
 
 #include "drawable/rs_property_drawable_utils.h"
+#include "modifier_ng/appearance/rs_alpha_render_modifier.h"
 #include "modifier_ng/overlay/rs_border_render_modifier.h"
 #include "modifier_ng/rs_render_modifier_ng_background.h"
 #include "modifier_ng/rs_render_modifier_ng_content.h"
@@ -38,7 +39,7 @@ void RSDrawable::Sync()
     if (!needSync_) {
         return;
     }
-    onSync();
+    OnSync();
     needSync_ = false;
 }
 
@@ -48,74 +49,83 @@ void RSDrawable::Purge()
 }
 
 // ==========================================================================
-std::array<RSRenderModifier::Constructor, static_cast<uint8_t>(ModifierNG::RSModifierType::MAX)>
+std::array<RSRenderModifier::Constructor, ModifierNG::MODIFIER_TYPE_COUNT>
     RSRenderModifier::ConstructorLUT_ = {
-        nullptr, // SAVE_ALL = 0,
+        nullptr,                                            // INVALID
+        nullptr,                                            // SAVE_ALL
 
-        nullptr, // TRANSFORM,
-        nullptr, // ALPHA
+        nullptr,                                            // TRANSFORM
+        [] { return new RSAlphaRenderModifier(); },         // ALPHA
+        nullptr,                                            // VISIBILITY
 
         // Bounds Geometry
-        nullptr, // MASK,
-        [] { return new RSCustomRenderModifier<ModifierNG::RSModifierType::TRANSITION>(); }, // TRANSITION,
-        nullptr, // ENV_FOREGROUND_COLOR,
-        nullptr, // SHADOW,
-        nullptr, // FOREGROUND_FILTER,
-        nullptr, // OUTLINE,
+        nullptr,                                            // MASK
+        [] { return new RSCustomRenderModifier<
+            ModifierNG::RSModifierType::TRANSITION>(); },   // TRANSITION
+        nullptr,                                            // ENV_FOREGROUND_COLOR
+        nullptr,                                            // SHADOW
+        nullptr,                                            // FOREGROUND_FILTER
+        nullptr,                                            // OUTLINE
 
         // BG properties in Bounds Clip
-        nullptr, // BG_SAVE_BOUNDS,
-        nullptr, // CLIP_TO_BOUNDS,
-        nullptr, // BLENDER,
-        nullptr, // BACKGROUND_COLOR,
-        nullptr, // BACKGROUND_SHADER,
-        nullptr, // BACKGROUND_IMAGE,
-        nullptr, // BACKGROUND_FILTER,
-        nullptr, // USE_EFFECT,
-        [] { return new RSCustomRenderModifier<ModifierNG::RSModifierType::BACKGROUND_STYLE>(); }, // BACKGROUND_STYLE,
-        nullptr, // DYNAMIC_LIGHT_UP,
-        nullptr, // ENV_FOREGROUND_COLOR_STRATEGY,
-        nullptr, // BG_RESTORE_BOUNDS,
+        nullptr,                                            // BG_SAVE_BOUNDS
+        nullptr,                                            // BOUNDS
+        nullptr,                                            // CLIP_TO_BOUNDS
+        nullptr,                                            // BLENDER
+        nullptr,                                            // BACKGROUND_COLOR
+        nullptr,                                            // BACKGROUND_SHADER
+        nullptr,                                            // BACKGROUND_IMAGE
+        nullptr,                                            // BEHIND_WINDOW_FILTER
+        nullptr,                                            // BACKGROUND_FILTER
+        nullptr,                                            // USE_EFFECT
+        [] { return new RSCustomRenderModifier<
+            ModifierNG::RSModifierType::BACKGROUND_STYLE>(); },  // BACKGROUND_STYLE
+        nullptr,                                            // DYNAMIC_LIGHT_UP
+        nullptr,                                            // ENV_FOREGROUND_COLOR_STRATEGY
+        nullptr,                                            // BG_RESTORE_BOUNDS
 
         // Frame Geometry
-        nullptr, // SAVE_FRAME,
-        nullptr, // FRAME_OFFSET,
-        nullptr, // CLIP_TO_FRAME,
-        nullptr, // CUSTOM_CLIP_TO_FRAME,
-        [] { return new RSCustomRenderModifier<ModifierNG::RSModifierType::CONTENT_STYLE>(); }, // CONTENT_STYLE,
-        nullptr, // CHILDREN,
-        [] { return new RSCustomRenderModifier<ModifierNG::RSModifierType::FOREGROUND_STYLE>(); }, // FOREGROUND_STYLE,
-        nullptr, // RESTORE_FRAME,
+        nullptr,                                            // SAVE_FRAME
+        nullptr,                                            // FRAME_OFFSET
+        nullptr,                                            // CLIP_TO_FRAME
+        nullptr,                                            // CUSTOM_CLIP_TO_FRAME
+        [] { return new RSCustomRenderModifier<
+            ModifierNG::RSModifierType::CONTENT_STYLE>(); },  // CONTENT_STYLE
+        nullptr,                                            // CHILDREN
+        nullptr,                                            // NODE_MODIFIER
+        [] { return new RSCustomRenderModifier<
+            ModifierNG::RSModifierType::FOREGROUND_STYLE>(); },  // FOREGROUND_STYLE
+        nullptr,                                            // RESTORE_FRAME
 
         // FG properties in Bounds clip
-        nullptr, // FG_SAVE_BOUNDS,
-        nullptr, // FG_CLIP_TO_BOUNDS,
-        nullptr, // BINARIZATION,
-        nullptr, // COLOR_FILTER,
-        nullptr, // LIGHT_UP_EFFECT,
-        nullptr, // DYNAMIC_DIM,
-        nullptr, // COMPOSITING_FILTER,
-        nullptr, // FOREGROUND_COLOR,
-        nullptr, // FG_RESTORE_BOUNDS,
+        nullptr,                                            // FG_SAVE_BOUNDS
+        nullptr,                                            // FG_CLIP_TO_BOUNDS
+        nullptr,                                            // BINARIZATION
+        nullptr,                                            // COLOR_FILTER
+        nullptr,                                            // LIGHT_UP_EFFECT
+        nullptr,                                            // DYNAMIC_DIM
+        nullptr,                                            // COMPOSITING_FILTER
+        nullptr,                                            // FOREGROUND_COLOR
+        nullptr,                                            // FG_RESTORE_BOUNDS
 
         // No clip (unless ClipToBounds is set)
-        nullptr,                                     // POINT_LIGHT,
-        [] { return new RSBorderRenderModifier(); }, // BORDER,
-        [] { return new RSCustomRenderModifier<ModifierNG::RSModifierType::OVERLAY_STYLE>(); }, // OVERLAY,
-        [] { return new RSParticleRenderModifier(); },                                     // PARTICLE_EFFECT,
-        nullptr,                                     // PIXEL_STRETCH,
+        nullptr,                                            // POINT_LIGHT
+        [] { return new RSBorderRenderModifier(); },        // BORDER
+        [] { return new RSCustomRenderModifier<
+            ModifierNG::RSModifierType::OVERLAY_STYLE>(); },  // OVERLAY_STYLE
+        [] { return new RSParticleRenderModifier(); },      // PARTICLE_EFFECT
+        nullptr,                                            // PIXEL_STRETCH
 
         // Restore state
-        nullptr, // RESTORE_BLENDER,
-        nullptr, // RESTORE_FOREGROUND_FILTER,
-        nullptr, // RESTORE_ALL,
+        nullptr,                                            // RESTORE_BLENDER
+        nullptr,                                            // RESTORE_FOREGROUND_FILTER
+        nullptr,                                            // RESTORE_ALL
     };
 
 void RSRenderModifier::AttachProperty(RSPropertyType type, const std::shared_ptr<RSRenderPropertyBase>& property)
 {
     auto [it, isInserted] = properties_.try_emplace(type, property);
     if (!isInserted) {
-        //
         return;
     }
     if (auto node = target_.lock()) {
@@ -133,8 +143,10 @@ void RSRenderModifier::AttachProperty(RSPropertyType type, const std::shared_ptr
             property->SetModifierType(OHOS::Rosen::RSModifierType::OVERLAY_STYLE);
         }
         node->properties_.emplace(property->GetId(), property);
+        property->Attach(target_);
     }
 }
+
 void RSRenderModifier::DetachProperty(RSPropertyType type)
 {
     auto it = properties_.find(type);
@@ -146,15 +158,17 @@ void RSRenderModifier::DetachProperty(RSPropertyType type)
     }
     properties_.erase(it);
 }
+
 void RSRenderModifier::Apply(RSModifierContext& context)
 {
     if (!needApply_) {
         return;
     }
-    onApply(context);
+    OnApply(context);
     needApply_ = false;
     needSync_ = true;
 }
+
 void RSRenderModifier::Purge()
 {
     needApply_ = true;
@@ -165,8 +179,10 @@ bool RSRenderModifier::IsAttached() const
 {
     return !target_.expired();
 }
+
 void RSRenderModifier::OnAttach(RSRenderNode& node)
 {
+    target_ = node.weak_from_this();
     for (auto& [type, property] : properties_) {
         if (GetType() == RSModifierType::PARTICLE_EFFECT) {
             property->SetModifierType(OHOS::Rosen::RSModifierType::PARTICLE);
@@ -182,9 +198,10 @@ void RSRenderModifier::OnAttach(RSRenderNode& node)
             property->SetModifierType(OHOS::Rosen::RSModifierType::OVERLAY_STYLE);
         }
         node.properties_.emplace(property->GetId(), property);
+        property->Attach(target_);
     }
-    target_ = node.weak_from_this();
 }
+
 void RSRenderModifier::OnDetach()
 {
     auto target = target_.lock();
@@ -198,7 +215,7 @@ void RSRenderModifier::OnDetach()
 }
 
 // ===========================================================================
-void RSDisplayListRenderModifier::onSync()
+void RSDisplayListRenderModifier::OnSync()
 {
     std::swap(stagingDrawCmd_, renderDrawCmd_);
     stagingDrawCmd_.reset();
@@ -244,15 +261,14 @@ RSRenderModifier* RSRenderModifier::Unmarshalling(Parcel& parcel)
     }
     for (auto& [type, property] : ret->properties_) {
         // Attach property to RSRenderModifier
-        (void)type;
-        // property->Attach(ret)
+        ret->AttachProperty(type, property);
     }
     return ret;
 }
 
 // ===========================================================================
 template<RSModifierType T>
-void RSCustomRenderModifier<T>::onApply(RSModifierContext& context)
+void RSCustomRenderModifier<T>::OnApply(RSModifierContext& context)
 {
     auto node = target_.lock();
     if (node->GetType() == RSRenderNodeType::CANVAS_DRAWING_NODE) {
@@ -260,13 +276,13 @@ void RSCustomRenderModifier<T>::onApply(RSModifierContext& context)
     }
     stagingIsCanvasNode_ = node->template IsInstanceOf<RSCanvasRenderNode>();
     stagingGravity_ = context.frameGravity_;
-    ModifierNG::RSPropertyType propType = styleTypeConvertor::getPropertyType(Type);
+    ModifierNG::RSPropertyType propType = StyleTypeConvertor::getPropertyType(Type);
     stagingDrawCmd_ = Getter<Drawing::DrawCmdListPtr>(propType, nullptr);
     needSync_ = true;
 }
 
 template<RSModifierType T>
-void RSCustomRenderModifier<T>::onSync()
+void RSCustomRenderModifier<T>::OnSync()
 {
     gravity_ = stagingGravity_;
     isCanvasNode_ = stagingIsCanvasNode_;
@@ -313,7 +329,7 @@ template class RSCustomRenderModifier<RSModifierType::FOREGROUND_STYLE>;
 template class RSCustomRenderModifier<RSModifierType::OVERLAY_STYLE>;
 
 // template<RSModifierType type>
-// void RSCustomRenderModifier<type>::onApply(RSModifierContext& context)
+// void RSCustomRenderModifier<type>::OnApply(RSModifierContext& context)
 // {
 //     // TODO: map RSModifierType to RSPropertyType
 //     // auto drawCmdType = RSPropertyType::CONTENT_STYLE;
@@ -427,7 +443,7 @@ void RSFilterRenderModifier::Purge()
     needSync_ = true;
 }
 
-void RSFilterRenderModifier::onSync()
+void RSFilterRenderModifier::OnSync()
 {
     if (needSync_) {
         filter_ = std::move(stagingFilter_);

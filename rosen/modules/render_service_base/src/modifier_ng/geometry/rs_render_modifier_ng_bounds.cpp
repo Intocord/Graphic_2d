@@ -12,9 +12,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#include "modifier_ng/rs_render_modifier_ng_bounds.h"
+#include "modifier_ng/geometry/rs_render_modifier_ng_bounds.h"
 
-// void OHOS::Rosen::ModifierNG::RSBoundsRenderModifier::onSync() {
+// void OHOS::Rosen::ModifierNG::RSBoundsRenderModifier::OnSync() {
 //     if (needSync_) {
 //         renderCornerRadius = cornerRadius;
 //         renderBounds = bounds;
@@ -23,7 +23,7 @@
 // }
 namespace OHOS::Rosen::ModifierNG {
 
-void RSBoundsRenderModifier::onApply(RSModifierContext& context)
+void RSBoundsRenderModifier::OnApply(RSModifierContext& context)
 {
     bounds = Getter<Vector4f>(RSPropertyType::BOUNDS, { 0.0f, 0.0f, 0.0f, 0.0f });
     cornerRadius = Getter<Vector4f>(RSPropertyType::CORNER_RADIUS, { 0.0f, 0.0f, 0.0f, 0.0f });

@@ -201,7 +201,7 @@ bool operator!=(
 }
 
 template<typename T>
-bool RSRenderProperty<T>::onUnmarshalling(Parcel& parcel, std::shared_ptr<RSRenderPropertyBase>& val)
+bool RSRenderProperty<T>::OnUnmarshalling(Parcel& parcel, std::shared_ptr<RSRenderPropertyBase>& val)
 {
     auto ret = new RSRenderProperty<T>();
     if (ret == nullptr) {
@@ -219,7 +219,7 @@ bool RSRenderProperty<T>::onUnmarshalling(Parcel& parcel, std::shared_ptr<RSRend
 }
 
 template<typename T>
-bool RSRenderAnimatableProperty<T>::onUnmarshalling(Parcel& parcel, std::shared_ptr<RSRenderPropertyBase>& val)
+bool RSRenderAnimatableProperty<T>::OnUnmarshalling(Parcel& parcel, std::shared_ptr<RSRenderPropertyBase>& val)
 {
     auto ret = new RSRenderAnimatableProperty<T>();
     if (ret == nullptr) {

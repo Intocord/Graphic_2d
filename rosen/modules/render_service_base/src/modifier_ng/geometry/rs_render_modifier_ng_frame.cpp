@@ -12,7 +12,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#include "modifier_ng/rs_render_modifier_ng_frame.h"
+#include "modifier_ng/geometry/rs_render_modifier_ng_frame.h"
 
 #include "drawable/rs_property_drawable.h"
 #include "modifier_ng/rs_render_modifier_utils.h"
@@ -20,7 +20,7 @@
 
 namespace OHOS::Rosen::ModifierNG {
 
-void RSFrameRenderModifier::onApply(RSModifierContext& context)
+void RSFrameRenderModifier::OnApply(RSModifierContext& context)
 {
     if (!isFrameValid()) {
         return;

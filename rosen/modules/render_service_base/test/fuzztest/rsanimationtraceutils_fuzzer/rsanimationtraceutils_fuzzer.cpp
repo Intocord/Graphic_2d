@@ -113,7 +113,7 @@ namespace OHOS {
     RSAnimationTraceUtils::GetInstance().ParseRenderPropertyVaule(floatProperty, RSPropertyType::FLOAT);
     auto red = RgbPalette::Red();
     auto colorProperty = std::make_shared<RSRenderAnimatableProperty<Color>>(red);
-    RSAnimationTraceUtils::GetInstance().ParseRenderPropertyVaule(colorProperty, RSPropertyType::COLOR);
+    RSAnimationTraceUtils::GetInstance().ParseRenderPropertyVaule(colorProperty, RSPropertyType::RS_COLOR);
     auto matrixProperty = std::make_shared<RSRenderAnimatableProperty<Matrix3f>>();
     RSAnimationTraceUtils::GetInstance().ParseRenderPropertyVaule(matrixProperty,
         RSPropertyType::MATRIX3F);

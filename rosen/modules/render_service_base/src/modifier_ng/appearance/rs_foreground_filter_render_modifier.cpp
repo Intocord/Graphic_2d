@@ -16,7 +16,7 @@
 #include "modifier_ng/appearance/rs_foreground_filter_render_modifier.h"
 
 #include "drawable/rs_property_drawable_utils.h"
-#include "modifier_ng/rs_render_modifier_ng_type.h"
+#include "modifier_ng/rs_modifier_ng_type.h"
 #include "pipeline/rs_uni_render_judgement.h"
 #include "property/rs_properties.h"
 #include "render/rs_colorful_shadow_filter.h"
@@ -27,7 +27,6 @@
 #include "render/rs_spherize_effect_filter.h"
 
 namespace OHOS::Rosen::ModifierNG {
-
 constexpr float SPHERIZE_VALID_EPSILON = 0.001f;   // used to judge if spherize valid
 constexpr float ATTRACTION_VALID_EPSILON = 0.001f; // used to judge if attraction valid
 const bool RSForegroundFilterRenderModifier::IS_UNI_RENDER = RSUniRenderJudgement::IsUniRender();
@@ -153,7 +152,7 @@ std::shared_ptr<RSBeginForegroundFilterDrawable> RSForegroundFilterRenderModifie
     return beginForegroundFilterDrawable_;
 }
 
-void RSForegroundFilterRenderModifier::onApply(RSModifierContext& context)
+void RSForegroundFilterRenderModifier::OnApply(RSModifierContext& context)
 {
     if (auto filter = GenerateMotionBlurFilterIfValid()) {
         // if (IS_UNI_RENDER) {
@@ -195,7 +194,7 @@ void RSForegroundFilterRenderModifier::onApply(RSModifierContext& context)
     }
 }
 
-void RSForegroundFilterRenderModifier::onSync()
+void RSForegroundFilterRenderModifier::OnSync()
 {
     if (needSync_) {
         filter_ = std::move(stagingFilter_);
@@ -214,7 +213,7 @@ void RSBeginForegroundFilterDrawable::Draw(RSPaintFilterCanvas& canvas, Drawing:
     RSPropertyDrawableUtils::BeginForegroundFilter(canvas, boundsRect_);
 }
 
-void RSBeginForegroundFilterDrawable::onSync()
+void RSBeginForegroundFilterDrawable::OnSync()
 {
     if (needSync_) {
         boundsRect_ = stagingBoundsRect_;
