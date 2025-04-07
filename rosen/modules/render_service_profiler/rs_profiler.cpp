@@ -730,7 +730,7 @@ void RSProfiler::RenderServiceTreeDump(JsonWriter& out, pid_t pid)
 
     if (g_context) {
         auto& rootOffscreen = out["Offscreen node"];
-        DumpOffscreen(g_context, rootOffscreen, useMockPid, pid);
+        DumpOffscreen(*g_context, rootOffscreen, useMockPid, pid);
     }
 }
 
@@ -1257,7 +1257,9 @@ void RSProfiler::DumpTreeToJson(const ArgList& args)
     json.PopObject();
     Network::SendRSTreeDumpJSON(json.GetDumpString());
 
-    Respond(json.GetDumpString());
+    if (args.String() != "NOLOG") {
+        Network::SendMessage(json.GetDumpString());
+    }
 }
 
 void RSProfiler::DumpSurfaces(const ArgList& args)

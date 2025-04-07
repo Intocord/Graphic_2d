@@ -66,25 +66,24 @@ void RSProfiler::DumpNode(const RSRenderNode& node, JsonWriter& out, bool clearM
     out.PopObject();
 }
 
-void RSProfiler::DumpOffscreen(RSContext* context, JsonWriter& rootOffscreen, bool useMockPid, pid_t pid)
+void RSProfiler::DumpOffscreen(RSContext& context, JsonWriter& rootOffscreen, bool useMockPid, pid_t pid)
 {
-    if (!context) {
-        return;
-    }
     rootOffscreen.PushObject();
-    std::string typeOffScreen = "OFF_SCREEN";
-    rootOffscreen["type"] = typeOffScreen;
+    rootOffscreen["type"] = std::string("OFF_SCREEN");
     auto& children = rootOffscreen["children"];
     children.PushArray();
-    const auto& map = const_cast<RSContext&>(*context).GetMutableNodeMap();
-    for (const auto& [_, subMap] : map.renderNodeMap_) {
-        for (const auto& [_, node] : subMap) {
-            const auto parent = node->GetParent().lock();
-            if (!parent && (!pid || pid == Utils::ExtractPid(node->GetId()))) {
-                DumpNode(*node, children, useMockPid, pid > 0, false);
-            }
+
+    const auto& map = context.GetMutableNodeMap();
+    map.TraversalNodes([&pid, &children, &useMockPid](const std::shared_ptr<RSBaseRenderNode>& node) {
+        if (node == nullptr) {
+            return;
         }
-    }
+        const auto parent = node->GetParent().lock();
+        if (!parent && (!pid || pid == Utils::ExtractPid(node->GetId()))) {
+            DumpNode(*node, children, useMockPid, pid > 0, false);
+        }
+    });
+    
     children.PopArray();
     rootOffscreen.PopObject();
 }
