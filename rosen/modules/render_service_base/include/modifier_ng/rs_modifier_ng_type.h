@@ -48,7 +48,6 @@ enum class RSModifierType : uint8_t {
     USE_EFFECT,
     BACKGROUND_STYLE,
     DYNAMIC_LIGHT_UP,
-    ENV_FOREGROUND_COLOR_STRATEGY,
     BG_RESTORE_BOUNDS,
 
     // Frame Geometry
@@ -91,7 +90,7 @@ enum class RSModifierType : uint8_t {
     TRANSITION_PROPERTIES_END   = OUTLINE,
     // background properties, clipped by bounds by default
     BG_PROPERTIES_BEGIN         = BLENDER,
-    BG_PROPERTIES_END           = ENV_FOREGROUND_COLOR_STRATEGY,
+    BG_PROPERTIES_END           = DYNAMIC_LIGHT_UP,
     // content properties, can be clipped by ClipToFrame and ClipToBounds
     CONTENT_BEGIN               = FRAME_OFFSET,
     CONTENT_END                 = FOREGROUND_STYLE,
@@ -289,7 +288,6 @@ public:
             case RSModifierType::USE_EFFECT: return "UseEffect";
             case RSModifierType::BACKGROUND_STYLE: return "BackgroundStyle";
             case RSModifierType::DYNAMIC_LIGHT_UP: return "DynamicLightUp";
-            case RSModifierType::ENV_FOREGROUND_COLOR_STRATEGY: return "EnvForegroundColorStrategy";
             case RSModifierType::BG_RESTORE_BOUNDS: return "BgRestoreBounds";
             case RSModifierType::SAVE_FRAME: return "SaveFrame";
             case RSModifierType::FRAME_OFFSET: return "FrameOffset";
