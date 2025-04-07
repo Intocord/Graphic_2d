@@ -38,9 +38,9 @@ void PrevalidateParamParseTest::TearDown() {}
 
 /**
  * @tc.name: ParseFeatureParamTest001
- * @tc.desc: 
+ * @tc.desc: Verify the ParseFeatureParam function
  * @tc.type: FUNC
- * @tc.require: 
+ * @tc.require: issueIBZ2P9
  */
 HWTEST_F(PrevalidateParamTest, ParseFeatureParamTest001, Function | SmallTest | Level1)
 {
@@ -49,6 +49,21 @@ HWTEST_F(PrevalidateParamTest, ParseFeatureParamTest001, Function | SmallTest | 
     PrevalidateParamParse parse;
     auot ret = parse.ParseFeatureParam(featureMap, node);;
     ASSERT_EQ(ret, PARSE_GET_CHILD_FAIL);
+}
+
+/**
+ * @tc.name: ParseFeatureParamTest002
+ * @tc.desc: Verify the ParseFeatureParam function
+ * @tc.type: FUNC
+ * @tc.require: issueIBZ2P9
+ */
+HWTEST_F(PrevalidateParamTest, ParseFeatureParamTest002, Function | SmallTest | Level1)
+{
+   xmlNode node;
+   node.xmlChildrenNode = new xmlNode();
+   PrevalidateParamParse parse;
+   auot ret = parse.ParseFeatureParam(node);
+   ASSERT_EQ(ret, PARSE_EXEC_SUCCESS);
 }
 } // namespace Rosen
 } // namespace OHOS
