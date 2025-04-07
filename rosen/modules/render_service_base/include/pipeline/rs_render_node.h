@@ -1228,6 +1228,9 @@ private:
     void RecordCloneCrossNode(SharedPtr node);
 
     void OnRegister(const std::weak_ptr<RSContext>& context);
+    void SetIsOnTheTreeChildren(bool flag, NodeId instanceRootNodeId, NodeId firstLevelNodeId, NodeId cacheNodeId,
+        NodeId uifirstRootNodeId, NodeId displayNodeId);
+    void SetupStagingRenderParams();
 
     friend class DrawFuncOpItem;
     friend class RSAliasDrawable;

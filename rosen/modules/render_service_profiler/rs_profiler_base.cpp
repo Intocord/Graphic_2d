@@ -1566,7 +1566,8 @@ void RSProfiler::MetricRenderNodeInit(RSContext* context)
             return;
         }
         auto parentPtr = node->GetParent().lock();
-        for(;parentPtr && parentPtr->GetId() != globalRootNodeId; parentPtr = parentPtr->GetParent().lock());
+        for (; parentPtr && parentPtr->GetId() != globalRootNodeId; parentPtr = parentPtr->GetParent().lock())
+            ;
         if (parentPtr != nullptr) {
             g_onTreeNodeCount++;
         } else {
@@ -1584,9 +1585,10 @@ void RSProfiler::RSLogOutput(int type, const char* format, va_list argptr)
     // no access to vsnprintf_s_p in inner api of hilog - have to write naive code myself
     constexpr int maxSize = 1024;
     char format2[maxSize];
-    const char *ptr1 = format;
-    char *ptr2 = format2;
-    for(; *ptr1 && ptr2 - format2 < maxSize - 2; ) {
+    const char* ptr1 = format;
+    char* ptr2 = format2;
+    const auto size = maxSize - 2;
+    for (; *ptr1 && ptr2 - format2 < size;) {
         if (*ptr1 == '%') {
             if (*(ptr1 + 1) == '%') {
                 *ptr2++ = *ptr1++;
@@ -1594,10 +1596,8 @@ void RSProfiler::RSLogOutput(int type, const char* format, va_list argptr)
             } else if (strstr(ptr1 + 1, "{public}")) {
                 *ptr2++ = *ptr1++;
                 ptr1 += strlen("{public}");
-            } else {
-                // non-public member exist - break on it - don't print anymore
+            } else if (sprintf_s(format2, sizeof(format2) - 1, "%s{private}", format2) > 0) {
                 *ptr2++ = 0;
-                sprintf_s(format2, sizeof(format2) - 1, "%s{private}", format2);
                 ptr2 = format2 + strlen(format2);
                 break;
             }
@@ -1607,9 +1607,11 @@ void RSProfiler::RSLogOutput(int type, const char* format, va_list argptr)
     }
     *ptr2++ = 0;
 
-    char buffer[maxSize];
-    vsprintf_s(buffer, maxSize, format2, argptr);
-    SendRSLogBase(type, buffer);
+    std::string buffer(maxSize, '\0');
+    
+    if (vsprintf_s(buffer.data(), buffer.size(), format2, argptr) > 0) {
+        SendRSLogBase(type, buffer);
+    }
 }
 
 RSProfilerLogMsg RSProfiler::ReceiveRSLogBase()

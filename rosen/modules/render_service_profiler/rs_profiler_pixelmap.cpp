@@ -644,7 +644,7 @@ bool RSProfiler::MarshalPixelMap(Parcel& parcel, const std::shared_ptr<Media::Pi
     }
 
     uint64_t id;
-    if (!IsWriteEmulationMode()){
+    if (!IsWriteEmulationMode()) {
         id = Utils::ComposeNodeId(Utils::GetPid(), map->GetUniqueId());
     } else {
         id = ImageCache::New();

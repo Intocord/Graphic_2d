@@ -495,6 +495,8 @@ private:
     static void PlaybackSetSpeed(const ArgList& args);
     static void PlaybackSetImmediate(const ArgList& args);
 
+    static void WriteRSMetricsToRecordFile(double syncTime, uint64_t frameLen);
+
     static void RecordStart(const ArgList& args);
     static void RecordStop(const ArgList& args);
     static void RecordCompression(const ArgList& args);

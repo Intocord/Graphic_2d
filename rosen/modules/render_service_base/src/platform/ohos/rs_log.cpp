@@ -14,13 +14,14 @@
  */
 
 #include "platform/common/rs_log.h"
-#include "rs_profiler.h"
 
 #include <cstdarg>
 #include <cstdio>
 #include <securec.h>
 #include <hilog/log.h>
 #ifdef NOT_BUILD_FOR_OHOS_SDK
+#include "rs_profiler.h"
+
 #include <parameters.h>
 #endif
 
@@ -63,18 +64,22 @@ void RSLogOutput(RSLog::Tag tag, RSLog::Level level, const char* format, ...)
 
 void RSLogEOutput(const char* format, ...)
 {
+#ifdef NOT_BUILD_FOR_OHOS_SDK
     va_list argptr;
     va_start(argptr, format);
     RS_PROFILER_RSLOGEOUTPUT(format, argptr);
     va_end(argptr);
+#endif
 }
 
 void RSLogWOutput(const char* format, ...)
 {
+#ifdef NOT_BUILD_FOR_OHOS_SDK
     va_list argptr;
     va_start(argptr, format);
     RS_PROFILER_RSLOGWOUTPUT(format, argptr);
     va_end(argptr);
+#endif
 }
 
 RSLogManager::RSLogManager()

@@ -473,8 +473,44 @@ void RSRenderNode::SetHdrNum(bool flag, NodeId instanceRootNodeId)
     }
 }
 
-void RSRenderNode::SetIsOnTheTree(bool flag, NodeId instanceRootNodeId, NodeId firstLevelNodeId,
+void RSRenderNode::SetIsOnTheTreeChildren(bool flag, NodeId instanceRootNodeId, NodeId firstLevelNodeId,
     NodeId cacheNodeId, NodeId uifirstRootNodeId, NodeId displayNodeId)
+{
+#ifdef RS_ENABLE_GPU
+    for (auto& weakChild : children_) {
+        auto child = weakChild.lock();
+        if (child == nullptr) {
+            continue;
+        }
+        if (isOnTheTree_) {
+            AddPreFirstLevelNodeIdSet(child->GetPreFirstLevelNodeIdSet());
+        }
+        child->SetIsOnTheTree(
+            flag, instanceRootNodeId, firstLevelNodeId, cacheNodeId, uifirstRootNodeId, displayNodeId);
+    }
+
+    for (auto& [child, _] : disappearingChildren_) {
+        child->SetIsOnTheTree(
+            flag, instanceRootNodeId, firstLevelNodeId, cacheNodeId, uifirstRootNodeId, displayNodeId);
+    }
+#endif
+}
+
+void RSRenderNode::SetupStagingRenderParams()
+{
+#ifdef RS_ENABLE_GPU
+    if (stagingRenderParams_) {
+        bool ret = stagingRenderParams_->SetFirstLevelNode(firstLevelNodeId_);
+        ret |= stagingRenderParams_->SetUiFirstRootNode(uifirstRootNodeId_);
+        if (ret) {
+            AddToPendingSyncList();
+        }
+    }
+#endif
+}
+
+void RSRenderNode::SetIsOnTheTree(bool flag, NodeId instanceRootNodeId, NodeId firstLevelNodeId, NodeId cacheNodeId,
+    NodeId uifirstRootNodeId, NodeId displayNodeId)
 {
 #ifdef RS_ENABLE_GPU
     // We do not need to label a child when the child is removed from a parent that is not on the tree
@@ -525,31 +561,8 @@ void RSRenderNode::SetIsOnTheTree(bool flag, NodeId instanceRootNodeId, NodeId f
     if (uifirstRootNodeId != INVALID_NODEID) {
         uifirstRootNodeId_ = uifirstRootNodeId;
     }
-
-    if (stagingRenderParams_) {
-        bool ret = stagingRenderParams_->SetFirstLevelNode(firstLevelNodeId_);
-        ret |= stagingRenderParams_->SetUiFirstRootNode(uifirstRootNodeId_);
-        if (ret) {
-            AddToPendingSyncList();
-        }
-    }
-
-    for (auto& weakChild : children_) {
-        auto child = weakChild.lock();
-        if (child == nullptr) {
-            continue;
-        }
-        if (isOnTheTree_) {
-            AddPreFirstLevelNodeIdSet(child->GetPreFirstLevelNodeIdSet());
-        }
-        child->SetIsOnTheTree(flag, instanceRootNodeId, firstLevelNodeId, cacheNodeId,
-            uifirstRootNodeId, displayNodeId);
-    }
-
-    for (auto& [child, _] : disappearingChildren_) {
-        child->SetIsOnTheTree(flag, instanceRootNodeId, firstLevelNodeId, cacheNodeId,
-            uifirstRootNodeId, displayNodeId);
-    }
+    SetupStagingRenderParams();
+    SetIsOnTheTreeChildren(flag, instanceRootNodeId, firstLevelNodeId, cacheNodeId, uifirstRootNodeId, displayNodeId);
 #endif
 }
 

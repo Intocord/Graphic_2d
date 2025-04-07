@@ -1047,6 +1047,52 @@ static uint32_t GetImagesAdded()
     return added;
 }
 
+void RSProfiler::WriteRSMetricsToRecordFile(double syncTime, uint64_t frameLen)
+{
+    RSCaptureData captureData;
+    captureData.SetTime(syncTime);
+    captureData.SetProperty(RSCaptureData::KEY_RS_FRAME_NUMBER, g_frameNumber);
+    captureData.SetProperty(RSCaptureData::KEY_RS_SYNC_TIME, syncTime);
+    captureData.SetProperty(RSCaptureData::KEY_RS_FRAME_LEN, frameLen);
+    captureData.SetProperty(RSCaptureData::KEY_RS_CMD_COUNT, GetCommandCount());
+    captureData.SetProperty(RSCaptureData::KEY_RS_CMD_EXECUTE_COUNT, GetCommandExecuteCount());
+    captureData.SetProperty(RSCaptureData::KEY_RS_PARCEL_CMD_LIST, GetParcelCommandList());
+    captureData.SetProperty(RSCaptureData::KEY_RS_PIXEL_IMAGE_ADDED, GetImagesAdded());
+    captureData.SetProperty(RSCaptureData::KEY_RS_DIRTY_REGION, floor(g_dirtyRegionPercentage));
+    captureData.SetProperty(RSCaptureData::KEY_RS_DIRTY_REGION_LIST, g_dirtyRegionList.str());
+    captureData.SetProperty(RSCaptureData::KEY_RS_CPU_ID, g_renderServiceCpuId.load());
+    uint64_t vsyncId = g_mainThread ? g_mainThread->vsyncId_ : 0;
+    captureData.SetProperty(RSCaptureData::KEY_RS_VSYNC_ID, vsyncId);
+
+    if (!g_recordMinVsync) {
+        g_recordMinVsync = vsyncId;
+    }
+    if (g_recordMaxVsync < vsyncId) {
+        g_recordMaxVsync = vsyncId;
+    }
+
+    int onTreeNodeCount;
+    int offTreeNodeCount;
+    MetricRenderNodeGet(onTreeNodeCount, offTreeNodeCount);
+    RsMetricSet("m1", std::to_string(onTreeNodeCount));
+    RsMetricSet("m2", std::to_string(offTreeNodeCount));
+
+    // update general metrics
+    for (const auto& metric : g_recordRsMetric) {
+        captureData.SetProperty(metric.first, metric.second);
+    }
+    RsMetricClear();
+
+    std::vector<char> out;
+    DataWriter archive(out);
+    char headerType = static_cast<char>(PackageID::RS_PROFILER_RS_METRICS);
+    archive.Serialize(headerType);
+    captureData.Serialize(archive);
+
+    Network::SendBinary(out.data(), out.size());
+    g_recordFile.WriteRSMetrics(0, syncTime, out.data(), out.size());
+}
+
 void RSProfiler::RecordUpdate()
 {
     if (!IsRecording()) {
@@ -1056,7 +1102,7 @@ void RSProfiler::RecordUpdate()
     if (IsRecordAbortRequested()) {
         recordAbortRequested_ = false;
         SendMessage("Record: Exceeded memory limit. Abort"); // DO NOT TOUCH!
-        RecordStop(ArgList{});
+        RecordStop(ArgList {});
         return;
     }
 
@@ -1071,46 +1117,7 @@ void RSProfiler::RecordUpdate()
     }
 
     if (timeSinceRecordStart > 0.0) {
-        RSCaptureData captureData;
-        captureData.SetTime(timeSinceRecordStart);
-        captureData.SetProperty(RSCaptureData::KEY_RS_FRAME_NUMBER, g_frameNumber);
-        captureData.SetProperty(RSCaptureData::KEY_RS_SYNC_TIME, timeSinceRecordStartToSync);
-        captureData.SetProperty(RSCaptureData::KEY_RS_FRAME_LEN, frameLengthNanosecs);
-        captureData.SetProperty(RSCaptureData::KEY_RS_CMD_COUNT, GetCommandCount());
-        captureData.SetProperty(RSCaptureData::KEY_RS_CMD_EXECUTE_COUNT, GetCommandExecuteCount());
-        captureData.SetProperty(RSCaptureData::KEY_RS_PARCEL_CMD_LIST, GetParcelCommandList());
-        captureData.SetProperty(RSCaptureData::KEY_RS_PIXEL_IMAGE_ADDED, GetImagesAdded());
-        captureData.SetProperty(RSCaptureData::KEY_RS_DIRTY_REGION, floor(g_dirtyRegionPercentage));
-        captureData.SetProperty(RSCaptureData::KEY_RS_DIRTY_REGION_LIST, g_dirtyRegionList.str());
-        captureData.SetProperty(RSCaptureData::KEY_RS_CPU_ID, g_renderServiceCpuId.load());
-        uint64_t vsyncId = g_mainThread ? g_mainThread->vsyncId_ : 0;
-        captureData.SetProperty(RSCaptureData::KEY_RS_VSYNC_ID, vsyncId);
-        if (!g_recordMinVsync) {
-            g_recordMinVsync = vsyncId;
-        }
-        if (g_recordMaxVsync < vsyncId) {
-            g_recordMaxVsync = vsyncId;
-        }
-
-        int onTreeNodeCount, offTreeNodeCount;
-        MetricRenderNodeGet(onTreeNodeCount, offTreeNodeCount);
-        RsMetricSet("m1", std::to_string(onTreeNodeCount));
-        RsMetricSet("m2", std::to_string(offTreeNodeCount));
-
-        // update general metrics
-        for(const auto &metric : g_recordRsMetric) {
-            captureData.SetProperty(metric.first, metric.second);
-        }
-        RsMetricClear();
-
-        std::vector<char> out;
-        DataWriter archive(out);
-        char headerType = static_cast<char>(PackageID::RS_PROFILER_RS_METRICS);
-        archive.Serialize(headerType);
-        captureData.Serialize(archive);
-
-        Network::SendBinary(out.data(), out.size());
-        g_recordFile.WriteRSMetrics(0, timeSinceRecordStart, out.data(), out.size());
+        WriteRSMetricsToRecordFile(timeSinceRecordStartToSync, frameLengthNanosecs);
     }
 
     WriteBetaRecordMetrics(g_recordFile, timeSinceRecordStart);
@@ -1684,17 +1691,17 @@ void RSProfiler::PlaybackPrepareFirstFrame(const ArgList& args)
         int64_t reqVSyncId = args.Int64(1);
         int64_t realVSyncId = g_playbackFile.GetClosestVsyncId(reqVSyncId);
         if (reqVSyncId != realVSyncId) {
-            Respond("WARNING: vsyncId=" + std::to_string(reqVSyncId) + " absent chosen the closest vsyncId=" + std::to_string(realVSyncId));
+            Respond("WARNING: vsyncId=" + std::to_string(reqVSyncId) +
+                    " absent chosen the closest vsyncId=" + std::to_string(realVSyncId));
         }
         g_playbackPauseTime = g_playbackFile.ConvertVsyncId2Time(realVSyncId);
     }
 
     AnimeGetStartTimesFromFile(animeMap);
-    std::string dataFirstFrame = g_playbackFile.GetHeaderFirstFrame();
 
     // get first frame data
-    std::string errReason = FirstFrameUnmarshalling(dataFirstFrame, g_playbackFile.GetVersion());
-    if (errReason.size()) {
+    if (auto errReason = FirstFrameUnmarshalling(g_playbackFile.GetHeaderFirstFrame(), g_playbackFile.GetVersion());
+        !errReason.empty()) {
         Respond("Can't open file: " + errReason);
         FilterMockNode(*g_context);
         g_playbackFile.Close();
@@ -1913,7 +1920,8 @@ void RSProfiler::PlaybackPauseAt(const ArgList& args)
         int64_t reqVSyncId = args.Int64(1);
         int64_t realVSyncId = g_playbackFile.GetClosestVsyncId(reqVSyncId);
         if (reqVSyncId != realVSyncId) {
-            Respond("WARNING: vsyncId=" + std::to_string(reqVSyncId) + " absent chosen the closest vsyncId=" + std::to_string(realVSyncId));
+            Respond("WARNING: vsyncId=" + std::to_string(reqVSyncId) +
+                    " absent chosen the closest vsyncId=" + std::to_string(realVSyncId));
         }
         pauseAtTimeSec = g_playbackFile.ConvertVsyncId2Time(realVSyncId);
     } else {
@@ -2083,7 +2091,8 @@ void RSProfiler::LogEventMsg(int type, uint64_t curTime, const std::string& msg)
 
     RSCaptureData captureData;
     captureData.SetTime(timeSinceRecordStart);
-    captureData.SetProperty(RSCaptureData::KEY_EVENT_TYPE, type ? RSCaptureData::KEY_EVENT_TYPE_MSGWARN : RSCaptureData::KEY_EVENT_TYPE_MSGERR);
+    captureData.SetProperty(RSCaptureData::KEY_EVENT_TYPE,
+        type ? RSCaptureData::KEY_EVENT_TYPE_MSGWARN : RSCaptureData::KEY_EVENT_TYPE_MSGERR);
     captureData.SetProperty(RSCaptureData::KEY_EVENT_MSG, msg);
     std::vector<char> out;
     DataWriter archive(out);
