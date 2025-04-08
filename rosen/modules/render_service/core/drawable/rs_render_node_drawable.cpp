@@ -88,7 +88,7 @@ void RSRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     // Control-level occlusion culling, which takes effect only during the uni render thread,
     // non-capture, and non-off-screen rendering.
     if (GetId() != 0 && paintFilterCanvas->GetParallelThreadIdx() == UNI_RENDER_THREAD_INDEX &&
-        !paintFilterCanvas->GetInCaptureStatus() && GetOpDropped()) {
+        LIKELY(!RSUniRenderThread::IsInCaptureProcess()) && GetOpDropped()) {
         auto& uniParam = RSUniRenderThread::Instance().GetRSRenderThreadParams();
         if (LIKELY(uniParam) && uniParam->IsNodeCulled(GetId())) {
             CollectInfoForUnobscuredUEC(canvas);
