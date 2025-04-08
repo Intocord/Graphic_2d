@@ -2574,6 +2574,21 @@ HWTEST_F(RSUniRenderVisitorTest, UpdateHwcNodeEnableByRotateAndAlpha001, TestSiz
 }
 
 /**
+ * @tc.name: UpdateHwcNodeEnableBySrcRect001
+ * @tc.desc: Test UpdateHwcNodeEnableBySrcRect with empty node
+ * @tc.type: FUNC
+ * @tc.require: issueI9RR2Y
+ */
+HWTEST_F(RSUniRenderVisitorTest, UpdateHwcNodeEnableBySrcRect001, TestSize.Level2)
+{
+    auto node = RSTestUtil::CreateSurfaceNode();
+    auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
+
+    rsUniRenderVisitor->UpdateHwcNodeEnableBySrcRect(*node);
+    ASSERT_FALSE(node->isHardwareForcedDisabledBySrcRect_);
+}
+
+/**
  * @tc.name: UpdateDstRect001
  * @tc.desc: Test UpdateDstRect with empty rect
  * @tc.type: FUNC
