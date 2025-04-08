@@ -33,6 +33,8 @@ public:
     Paint();
     ~Paint() = default;
 
+    Paint(const Paint& paint) = default;
+    Paint& operator=(const Paint& paint) = default;
     /**
      * @brief Set fill color
      * @return Color type variable

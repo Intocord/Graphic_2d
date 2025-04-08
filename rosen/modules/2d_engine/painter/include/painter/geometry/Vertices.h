@@ -123,51 +123,101 @@ public:
         std::shared_ptr<Vertices> mVertices;
     };
 
+    /**
+     * @brief Get Vertex Mode
+     * @return Vertex Mode
+     * @version 1.0
+     */
     VertexMode GetMode() const
     {
         return mVertMode;
     }
 
+    /**
+     * @brief Get Vertex Count
+     * @return Vertex Count
+     * @version 1.0
+     */
     uint32_t GetVertexCount() const
     {
         return mDataSize.vertexCount;
     }
 
+    /**
+     * @brief Get Index Count
+     * @return Index Count
+     * @version 1.0
+     */
     uint32_t GetIndexCount() const
     {
         return mDataSize.indexCount;
     }
 
+    /**
+     * @brief Get Tex Count
+     * @return Tex Count
+     * @version 1.0
+     */
     uint32_t GetTexCount() const
     {
         return mDataSize.texCount;
     }
 
+    /**
+     * @brief Get Color Count
+     * @return Color Count
+     * @version 1.0
+     */
     uint32_t GetColorCount() const
     {
         return mDataSize.colorCount;
     }
 
-    const Rect &GetBBox() const
+    /**
+     * @brief Get Bounding Box
+     * @return const reference of Bounding Box
+     * @version 1.0
+     */
+    const Rect& GetBBox() const
     {
         return mBbox.rect;
     }
 
+    /**
+     * @brief Get const Pointer to Position
+     * @return const Pointer to Position
+     * @version 1.0
+     */
     Point* GetPosition() const
     {
         return mPositions;
     }
 
+    /**
+     * @brief Get const Pointer to Index
+     * @return const Pointer to Index
+     * @version 1.0
+     */
     uint16_t* GetIndex() const
     {
         return mIndices;
     }
 
+    /**
+     * @brief Get const Pointer to Tex
+     * @return const Pointer to Tex
+     * @version 1.0
+     */
     Point* GetTex() const
     {
         return mTexs;
     }
 
+    /**
+     * @brief Get const Pointer to Color
+     * @return const Pointer to Color
+     * @version 1.0
+     */
     Color* GetColor() const
     {
         return mColors;

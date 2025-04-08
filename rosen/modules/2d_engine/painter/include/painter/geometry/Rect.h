@@ -17,6 +17,7 @@
 #define PAINTER_INCLUDE_PAINTER_GEOMETRY_RECT_H
 
 #include <cstdint>
+#include "dstl/Vector.h"
 #include "utils/MatrixX.h"
 
 struct IRect {
@@ -35,6 +36,40 @@ struct IRect {
 
     uint32_t Width() const;
     uint32_t Height() const;
+
+    Rect ToRect() const;
+    bool IsEmpty() const;
+    /**
+     * @brief Check if *this contains oth. Having overlapped edges (e.g. x2 == oth.x2) is allowed.
+     * @param oth           other regularized IRect.
+     * @return              true if oth is empty, false if *this is empty. Otherwise returns whether *this contains oth.
+     * @version 1.0
+     */
+    bool Contains(const IRect& oth) const;
+
+    /**
+     * @brief Check if *this and oth have overlapped pixel. Having overlapped edges (e.g. x2 == oth.x1)
+     *        doesn't count as overlapped.
+     * @param oth           other regularized IRect.
+     * @return              true if *this and oth have overlapped pixel.
+     * @version 1.0
+     */
+    bool Overlaps(const IRect& oth) const;
+
+    void OutSet(int32_t dx, int32_t dy);
+    void InSet(int32_t dx, int32_t dy);
+    void Offset(int32_t dx, int32_t dy);
+
+    /**
+     * @brief Generate float vertices of four corners of *this.
+     * @return              A vector of four vertices (as Vector2)
+     * @version 1.0
+     */
+    DSTL::Vector<Vector2> GetVertices() const;
+    static IRect Intersect(const IRect &rect1, const IRect &rect2);
+    static IRect Union(const IRect &rect1, const IRect &rect2, bool ignoreEmpty = true);
+
+    bool operator==(const IRect &rhs) const;
 };
 
 struct Rect {
@@ -71,14 +106,6 @@ struct Rect {
     {
         return { x2, y2 };
     }
-
-    /**
-     * @brief Writes text representation of Rect to string.
-     * @param indentNum     The number of spaces preceding each line.
-     * @param name          The name of Rect.
-     * @return              A string that has already been written into Rect's information.
-     */
-    std::string DumpInfo(uint32_t indentNum = 0, const std::string& name = "Rect") const;
 
     bool operator==(const Rect &oth) const;
     bool operator!=(const Rect &oth) const;
@@ -187,8 +214,12 @@ struct Rect {
     Rect ApplyTranslate(const Vector2 &translate) const;
     Rect Transform(const Matrix3 &transform) const;
     Rect Sort() const;
-    Rect FitScissor() const;
 
+    /**
+     * @brief Generate vertices of four corners of *this.
+     * @return              A vector of four vertices (as Vector2)
+     */
+    DSTL::Vector<Vector2> GetVertices() const;
     static Rect ExtendMiterStroke(const Rect &raw, float width);
     static Rect Intersect(const Rect &rect1, const Rect &rect2);
     static Rect Union(const Rect &rect1, const Rect &rect2, bool ignoreEmpty = true);
@@ -197,5 +228,6 @@ struct Rect {
      * @brief Set rect to bounds of points.
      * @param pts           The points to be computed.
      */
+    void SetPointsBounds(const DSTL::Vector<Point>& pts);
 };
 #endif // PAINTER_INCLUDE_PAINTER_GEOMETRY_RECT_H
