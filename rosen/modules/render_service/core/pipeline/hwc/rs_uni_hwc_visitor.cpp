@@ -412,8 +412,8 @@ void RSUniHwcVisitor::UpdateHwcNodeRectInSkippedSubTree(const RSRenderNode& root
         UpdateDstRect(*hwcNodePtr, rect, clipRect);
         UpdateSrcRect(*hwcNodePtr, matrix);
         UpdateHwcNodeByTransform(*hwcNodePtr, matrix);
-        RSUniRenderVisitor::UpdateHwcNodeEnableByBackgroundAlpha(*hwcNodePtr);
-        RSUniRenderVisitor::UpdateHwcNodeEnableByBufferSize(*hwcNodePtr);
+        UpdateHwcNodeEnableByBackgroundAlpha(*hwcNodePtr);
+        UpdateHwcNodeEnableByBufferSize(*hwcNodePtr);
         hwcNodePtr->SetTotalMatrix(matrix);
         hwcNodePtr->SetOldDirtyInSurface(geoPtr->MapRect(hwcNodePtr->GetSelfDrawRect(), matrix));
     }
