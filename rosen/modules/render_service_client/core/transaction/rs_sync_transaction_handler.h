@@ -19,7 +19,7 @@
 #include <mutex>
 #include <vector>
 
-#include "event_handler.h"
+#include "platform/eventhandler/event_handler.h"
 
 #include "common/rs_macros.h"
 
