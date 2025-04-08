@@ -50,6 +50,7 @@ public:
         const RSRenderNode& rootNode);
     void UpdateHWCNodeClipRect(std::shared_ptr<RSSurfaceRenderNode>& hwcNodePtr, RectI& clipRect,
         const RSRenderNode& rootNode);
+    void UpdatePrepareClip(RSRenderNode& node);
 
     // DFX
     HwcDisabledReasonCollection& Statistics() { return hwcDisabledReasonCollection_; }
