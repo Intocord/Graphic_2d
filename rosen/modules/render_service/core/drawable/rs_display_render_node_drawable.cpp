@@ -416,23 +416,24 @@ void RSDisplayRenderNodeDrawable::PostClearMemoryTask() const
 
 void RSDisplayRenderNodeDrawable::PostVirtualScreenTimeoutTask(ScreenInfo& curScreenInfo) const
 {
-    if (curScreenInfo.isVirtual && curScreenInfo.refreshTimeout != 0) {
-        RSBackgroundThread::Instance().RemoveTask("virtual_screen_timeout_task");
-        RSBackgroundThread::Instance().PostTask(
-            []() {
-                auto mainThread = RSMainThread::Instance();
-                if (mainThread != nullptr && !mainThread->IsRequestedNextVSync()) {
-                    RS_TRACE_NAME("No RNV, ForceRefreshOneFrame");
-                    mainThread->PostTask([mainThread]() {
-                        mainThread->SetDirtyFlag();
-                    });
-                    mainThread->RequestNextVSync();
-                }
-            },
-            "virtual_screen_timeout_task", curScreenInfo.refreshTimeout);
-        RS_LOGI("%{public}s, task posted.", __func__);
-        RS_TRACE_NAME_FMT("%s task posted.", __func__);
+    if (!curScreenInfo.isVirtual || curScreenInfo.refreshTimeout == 0) {
+        return;
     }
+    RSBackgroundThread::Instance().RemoveTask("virtual_screen_timeout_task");
+    RSBackgroundThread::Instance().PostTask(
+        []() {
+            auto mainThread = RSMainThread::Instance();
+            if (mainThread != nullptr && !mainThread->IsRequestedNextVSync()) {
+                RS_TRACE_NAME("No RNV, ForceRefreshOneFrame");
+                mainThread->PostTask([mainThread]() {
+                    mainThread->SetDirtyFlag();
+                });
+                mainThread->RequestNextVSync();
+            }
+        },
+        "virtual_screen_timeout_task", curScreenInfo.refreshTimeout);
+    RS_LOGI("RSDisplayRenderNodeDrawable::%{public}s, task posted.", __func__);
+    RS_TRACE_NAME_FMT("RSDisplayRenderNodeDrawable::%s task posted.", __func__);
 }
 
 void RSDisplayRenderNodeDrawable::SetDisplayNodeSkipFlag(RSRenderThreadParams& uniParam, bool flag)

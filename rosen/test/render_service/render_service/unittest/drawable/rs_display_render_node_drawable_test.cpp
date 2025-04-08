@@ -885,6 +885,8 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, WiredScreenProjectionTest, TestSize.Le
  */
 HWTEST_F(RSDisplayRenderNodeDrawableTest, PostVirtualScreenTimeoutTask, TestSize.Level1)
 {
+    ASSERT_NE(displayDrawable_, nullptr);
+    
     ScreenInfo screenInfo;
     displayDrawable_->PostVirtualScreenTimeoutTask(screenInfo);
 

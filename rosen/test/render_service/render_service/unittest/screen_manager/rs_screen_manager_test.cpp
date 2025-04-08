@@ -2011,7 +2011,7 @@ HWTEST_F(RSScreenManagerTest, IsScreenPowerOffTest002, TestSize.Level1)
  * @tc.name: SetTimeoutForVirtualScreen001
  * @tc.desc: Test SetTimeoutForVirtualScreen, screen not found
  * @tc.type: FUNC
- * @tc.require: 
+ * @tc.require:
  */
 HWTEST_F(RSScreenManagerTest, SetTimeoutForVirtualScreen001, TestSize.Level1)
 {
@@ -2027,7 +2027,7 @@ HWTEST_F(RSScreenManagerTest, SetTimeoutForVirtualScreen001, TestSize.Level1)
  * @tc.name: SetTimeoutForVirtualScreen002
  * @tc.desc: Test SetTimeoutForVirtualScreen, screen nullptr
  * @tc.type: FUNC
- * @tc.require: 
+ * @tc.require:
  */
 HWTEST_F(RSScreenManagerTest, SetTimeoutForVirtualScreen002, TestSize.Level1)
 {
@@ -2048,7 +2048,7 @@ HWTEST_F(RSScreenManagerTest, SetTimeoutForVirtualScreen002, TestSize.Level1)
  * @tc.name: SetTimeoutForVirtualScreen003
  * @tc.desc: Test SetTimeoutForVirtualScreen, set timeout
  * @tc.type: FUNC
- * @tc.require: issueIAIMIW
+ * @tc.require:
  */
 HWTEST_F(RSScreenManagerTest, SetTimeoutForVirtualScreen003, TestSize.Level1)
 {

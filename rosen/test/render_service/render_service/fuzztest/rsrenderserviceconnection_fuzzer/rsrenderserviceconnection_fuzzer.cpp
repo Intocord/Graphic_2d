@@ -1418,7 +1418,6 @@ void DoFuzzerTest2()
     DoGetAllScreenIds();
     DoGetMemoryGraphics();
     DoGetTotalAppMemSize();
-    DoSetTimeoutForVirtualScreen();
     DoSetVirtualScreenBlackList();
     DoSetVirtualScreenSecurityExemptionList();
     DoSetCastScreenEnableSkipWindow();
@@ -1466,6 +1465,7 @@ void DoFuzzerTest3()
     DoNotifySoftVsyncEvent();
     DONotifyHgmConfigEvent();
     DoCreatePixelMapFromSurface();
+    DoSetTimeoutForVirtualScreen();
 #ifdef RS_ENABLE_OVERLAY_DISPLAY
     DoSetOverlayDisplayMode();
 #endif

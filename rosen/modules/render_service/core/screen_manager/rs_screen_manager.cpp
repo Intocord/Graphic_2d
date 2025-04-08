@@ -52,6 +52,7 @@ constexpr uint32_t MAX_VIRTUAL_SCREEN_WIDTH = 65536;
 constexpr uint32_t MAX_VIRTUAL_SCREEN_HEIGHT = 65536;
 constexpr uint32_t MAX_VIRTUAL_SCREEN_REFRESH_RATE = 120;
 constexpr uint32_t ORIGINAL_FOLD_SCREEN_AMOUNT = 2;
+constexpr uint32_t SECOND_TO_MILLISECOND = 1000;
 const std::string FORCE_REFRESH_ONE_FRAME_TASK_NAME = "ForceRefreshOneFrameIfNoRNV";
 void SensorPostureDataCallback(SensorEvent* event)
 {
@@ -1081,7 +1082,7 @@ int32_t RSScreenManager::SetTimeoutForVirtualScreen(ScreenId id, uint32_t timeou
     }
 
     // timeout should be larger than one frame time interval
-    if (timeout < 1000 / virtualScreen->GetScreenExpectedRefreshRate()) {
+    if (timeout < SECOND_TO_MILLISECOND / virtualScreen->GetScreenExpectedRefreshRate()) {
         RS_LOGW("%{public}s: invalid timeout for id %{public}" PRIu64 "timeout: %{public}" PRIu32, __func__,
             id, timeout);
         return StatusCode::INVALID_ARGUMENTS;
