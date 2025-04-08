@@ -33,14 +33,14 @@
 #include "memory/rs_memory_manager.h"
 #include "params/rs_display_render_params.h"
 #include "params/rs_surface_render_params.h"
-#include "pipeline/parallel_render/rs_sub_thread_manager.h"
 #include "feature/round_corner_display/rs_round_corner_display_manager.h"
+#include "feature/uifirst/rs_sub_thread_manager.h"
+#include "feature/uifirst/rs_uifirst_manager.h"
 #include "pipeline/hardware_thread/rs_hardware_thread.h"
 #include "pipeline/rs_main_thread.h"
 #include "pipeline/rs_render_node_gc.h"
 #include "pipeline/rs_surface_handler.h"
 #include "pipeline/rs_task_dispatcher.h"
-#include "pipeline/rs_uifirst_manager.h"
 #include "pipeline/sk_resource_manager.h"
 #include "platform/common/rs_log.h"
 #include "platform/ohos/rs_jank_stats.h"
@@ -52,6 +52,7 @@
 #include "surface.h"
 #include "sync_fence.h"
 #include "system/rs_system_parameters.h"
+#include "gfx/dump/rs_dump_manager.h"
 
 #ifdef RES_SCHED_ENABLE
 #include <iservice_registry.h>
@@ -175,6 +176,7 @@ void RSUniRenderThread::InitGrContext()
     if (!grContext) {
         return;
     }
+    RSMainThread::Instance()->InitVulkanErrorCallback(grContext);
     MemoryManager::SetGpuCacheSuppressWindowSwitch(
         grContext, RSSystemProperties::GetGpuCacheSuppressWindowEnabled());
     MemoryManager::SetGpuMemoryAsyncReclaimerSwitch(
@@ -239,6 +241,8 @@ void RSUniRenderThread::Start()
         auto ptr = DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(rootNode);
         rootNodeDrawable_ = std::static_pointer_cast<DrawableV2::RSRenderNodeDrawable>(ptr);
     }
+
+    RSUniRenderGfxDumpInit();
 }
 
 std::shared_ptr<RSBaseRenderEngine> RSUniRenderThread::GetRenderEngine() const
@@ -788,10 +792,10 @@ void RSUniRenderThread::DumpMem(DfxString& log)
     });
 }
 
-void RSUniRenderThread::ClearGPUCompositionCache(const std::set<uint32_t>& unmappedCache)
+void RSUniRenderThread::ClearGPUCompositionCache(const std::set<uint32_t>& unmappedCache, bool isMatchVirtualScreen)
 {
     if (uniRenderEngine_) {
-        uniRenderEngine_->ClearCacheSet(unmappedCache);
+        uniRenderEngine_->ClearCacheSet(unmappedCache, isMatchVirtualScreen);
     }
 }
 
@@ -1078,6 +1082,18 @@ void RSUniRenderThread::RenderServiceTreeDump(std::string& dumpString)
     });
 }
 
+void RSUniRenderThread::RSUniRenderGfxDumpInit()
+{
+     // uni render tree
+    RSDumpFunc rsUniRenderTreeFunc = [this](const std::u16string &cmd, std::unordered_set<std::u16string> &argSets,
+                                            std::string &dumpString) -> void {
+        RenderServiceTreeDump(dumpString);
+    };
+
+    std::vector<RSDumpHander> handers = { { RSDumpID::DRAWABLE_INFO, rsUniRenderTreeFunc, RS_UNI_THREAD_TAG } };
+    RSDumpManager::GetInstance().Register(handers);
+}
+
 void RSUniRenderThread::UpdateDisplayNodeScreenId()
 {
     const std::shared_ptr<RSBaseRenderNode> rootNode =
@@ -1114,7 +1130,7 @@ void RSUniRenderThread::SetVmaCacheStatus(bool flag)
 {
     static constexpr int MAX_VMA_CACHE_COUNT = 600;
     RS_LOGD("RSUniRenderThread::SetVmaCacheStatus(): %d, %d", vmaOptimizeFlag_, flag);
-    if (!vmaOptimizeFlag_) {
+    if (!vmaOptimizeFlag_ || !RSSystemProperties::GetVmaPreAllocEnabled()) {
         return;
     }
     std::lock_guard<std::mutex> lock(vmaCacheCountMutex_);

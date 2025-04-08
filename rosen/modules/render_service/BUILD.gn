@@ -121,17 +121,26 @@ ohos_shared_library("librender_service") {
   sources += [
     "core/feature_cfg/feature_param/extend_feature/drm_param.cpp",
     "core/feature_cfg/feature_param/extend_feature/hdr_param.cpp",
+    "core/feature_cfg/feature_param/extend_feature/hfbc_param.cpp",
     "core/feature_cfg/feature_param/feature_param.cpp",
     "core/feature_cfg/feature_param/performance_feature/hwc_param.cpp",
+    "core/feature_cfg/feature_param/performance_feature/opinc_param.cpp",
+    "core/feature_cfg/feature_param/performance_feature/uifirst_param.cpp",
     "core/feature_cfg/graphic_feature_param_manager.cpp",
     "core/feature_cfg/xml_parser/extend_feature_parser/drm_param_parse.cpp",
     "core/feature_cfg/xml_parser/extend_feature_parser/hdr_param_parse.cpp",
+    "core/feature_cfg/xml_parser/extend_feature_parser/hfbc_param_parse.cpp",
     "core/feature_cfg/xml_parser/performance_feature_parser/hwc_param_parse.cpp",
+    "core/feature_cfg/xml_parser/performance_feature_parser/opinc_param_parse.cpp",
+    "core/feature_cfg/xml_parser/performance_feature_parser/uifirst_param_parse.cpp",
     "core/feature_cfg/xml_parser/xml_parser_base.cpp",
   ]
 
   #blurPredict
-  sources += [ "$rosen_root/modules/frame_load/src/rs_frame_blur_predict.cpp" ]
+  sources += [
+    "$rosen_root/modules/frame_load/src/rs_frame_blur_predict.cpp",
+    "$rosen_root/modules/frame_load/src/rs_frame_deadline_predict.cpp",
+  ]
 
   #dfx
   sources += [ "core/drawable/dfx/rs_skp_capture_dfx.cpp" ]
@@ -167,6 +176,7 @@ ohos_shared_library("librender_service") {
       "core/feature/round_corner_display/rs_round_corner_config.cpp",
       "core/feature/round_corner_display/rs_round_corner_display.cpp",
       "core/feature/round_corner_display/rs_round_corner_display_manager.cpp",
+      "core/feature/uifirst/rs_uifirst_manager.cpp",
       "core/memory/rs_memory_manager.cpp",
       "core/pipeline/hardware_thread/rs_hardware_thread.cpp",
       "core/pipeline/render_thread/rs_draw_frame.cpp",
@@ -176,7 +186,6 @@ ohos_shared_library("librender_service") {
       "core/pipeline/render_thread/rs_uni_render_thread.cpp",
       "core/pipeline/render_thread/rs_uni_render_util.cpp",
       "core/pipeline/render_thread/rs_uni_render_virtual_processor.cpp",
-      "core/pipeline/rs_uifirst_manager.cpp",
       "core/pipeline/rs_uni_render_listener.cpp",
       "core/pipeline/rs_uni_render_visitor.cpp",
     ]
@@ -195,10 +204,10 @@ ohos_shared_library("librender_service") {
 
   if (rs_enable_parallel_render && rs_enable_gpu) {
     sources += [
+      "core/feature/uifirst/rs_sub_thread.cpp",
+      "core/feature/uifirst/rs_sub_thread_manager.cpp",
+      "core/feature/uifirst/rs_ui_first_render_listener.cpp",
       "core/pipeline/parallel_render/rs_render_task.cpp",
-      "core/pipeline/parallel_render/rs_sub_thread.cpp",
-      "core/pipeline/parallel_render/rs_sub_thread_manager.cpp",
-      "core/pipeline/parallel_render/rs_ui_first_render_listener.cpp",
     ]
   }
 
@@ -258,6 +267,10 @@ ohos_shared_library("librender_service") {
     include_dirs += [ "$graphic_2d_ext_root/chipset_vsync/include" ]
   }
 
+  if (graphic_2d_feature_overlay_display_enable) {
+    sources += [ "core/feature/overlay_display/rs_overlay_display_manager.cpp" ]
+  }
+
   if (rosen_is_ohos) {
     sources += [ "$rosen_root/modules/frame_report/src/rs_frame_report.cpp" ]
   } else if (!is_arkui_x) {
@@ -269,6 +282,7 @@ ohos_shared_library("librender_service") {
   if (rosen_is_ohos && graphic_2d_feature_rs_enable_profiler &&
       player_framework_enable) {
     defines += [ "RS_PROFILER_ENABLED" ]
+    defines += [ "RS_PROFILER_BETA_ENABLED" ]
     sources += [
       "$rosen_root/modules/render_service_profiler/rs_profiler.cpp",
       "$rosen_root/modules/render_service_profiler/rs_profiler_beta_recorder.cpp",

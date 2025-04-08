@@ -282,7 +282,7 @@ public:
     virtual int32_t RegisterFrameRateLinkerExpectedFpsUpdateCallback(int32_t pid,
         sptr<RSIFrameRateLinkerExpectedFpsUpdateCallback> callback) = 0;
 
-    virtual bool SetSystemAnimatedScenes(SystemAnimatedScenes systemAnimatedScenes) = 0;
+    virtual bool SetSystemAnimatedScenes(SystemAnimatedScenes systemAnimatedScenes, bool isRegularAnimation) = 0;
 
     virtual void ShowWatermark(const std::shared_ptr<Media::PixelMap> &watermarkImg, bool isShow) = 0;
 
@@ -294,6 +294,9 @@ public:
 
     virtual void NotifyPackageEvent(uint32_t listSize, const std::vector<std::string>& packageList) = 0;
 
+    virtual void NotifyAppStrategyConfigChangeEvent(const std::string& pkgName, uint32_t listSize,
+        const std::vector<std::pair<std::string, std::string>>& newConfig) = 0;
+
     virtual void NotifyRefreshRateEvent(const EventInfo& eventInfo) = 0;
 
     virtual void NotifySoftVsyncEvent(uint32_t pid, uint32_t rateDiscount) = 0;
@@ -301,6 +304,8 @@ public:
     virtual void NotifyTouchEvent(int32_t touchStatus, int32_t touchCnt) = 0;
 
     virtual void NotifyDynamicModeEvent(bool enableDynamicMode) = 0;
+
+    virtual void NotifyHgmConfigEvent(const std::string &eventName, bool state) = 0;
 
     virtual void ReportEventResponse(DataBaseRs info) = 0;
 
@@ -351,6 +356,12 @@ public:
     virtual bool SetVirtualScreenStatus(ScreenId id, VirtualScreenStatus screenStatus) = 0;
 
     virtual void SetFreeMultiWindowStatus(bool enable) = 0;
+
+    virtual int32_t GetDisplayIdentificationData(ScreenId id, uint8_t& outPort, std::vector<uint8_t>& edidData) = 0;
+
+#ifdef RS_ENABLE_OVERLAY_DISPLAY
+    virtual int32_t SetOverlayDisplayMode(int32_t mode) = 0;
+#endif
 
     virtual void SetLayerTop(const std::string &nodeIdStr, bool isTop) = 0;
 #ifdef TP_FEATURE_ENABLE

@@ -15,6 +15,7 @@
 
 #include "pipeline/rs_surface_render_node.h"
 
+#include "color_temp/rs_color_temp.h"
 #include "command/rs_command_verify_helper.h"
 #include "command/rs_surface_node_command.h"
 #include "common/rs_common_def.h"
@@ -212,15 +213,16 @@ bool RSSurfaceRenderNode::IsYUVBufferFormat() const
 #endif
 }
 
-void RSSurfaceRenderNode::UpdateInfoForClonedNode()
+void RSSurfaceRenderNode::UpdateInfoForClonedNode(NodeId nodeId)
 {
-    if (GetId() == clonedSourceNodeId_) {
+    bool isClonedNode = GetId() == nodeId;
+    if (isClonedNode && IsMainWindowType()) {
         SetNeedCacheSurface(true);
         SetHwcChildrenDisabledState();
         RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " children disabled by isCloneNode",
             GetName().c_str(), GetId());
     }
-    SetIsCloned(GetId() == clonedSourceNodeId_);
+    SetIsCloned(isClonedNode);
 }
 
 bool RSSurfaceRenderNode::ShouldPrepareSubnodes()
@@ -975,6 +977,15 @@ void RSSurfaceRenderNode::SetProtectedLayer(bool isProtectedLayer)
     UpdateSpecialLayerInfoByTypeChange(SpecialLayerType::PROTECTED, isProtectedLayer);
 }
 
+void RSSurfaceRenderNode::SetIsOutOfScreen(bool isOutOfScreen)
+{
+    auto stagingSurfaceParams = static_cast<RSSurfaceRenderParams*>(stagingRenderParams_.get());
+    if (stagingSurfaceParams) {
+        stagingSurfaceParams->SetIsOutOfScreen(isOutOfScreen);
+        AddToPendingSyncList();
+    }
+}
+
 bool RSSurfaceRenderNode::GetHasPrivacyContentLayer() const
 {
     return privacyContentLayerIds_.size() != 0;
@@ -1707,6 +1718,7 @@ void RSSurfaceRenderNode::UpdateHwcNodeLayerInfo(GraphicTransformType transform,
     surfaceParams->SetNeedMakeImage(IsHardwareNeedMakeImage());
     surfaceParams->SetLastFrameHardwareEnabled(isLastFrameHwcEnabled_);
     surfaceParams->SetInFixedRotation(isInFixedRotation_);
+    surfaceParams->SetAbsRotation(GetAbsRotation());
     // 1 means need source tuning
     if (RsCommonHook::Instance().GetVideoSurfaceFlag() && IsYUVBufferFormat()) {
         surfaceParams->SetLayerSourceTuning(1);
@@ -1886,7 +1898,7 @@ void RSSurfaceRenderNode::UpdateSurfaceCacheContentStaticFlag(bool isAccessibili
 {
 #ifdef RS_ENABLE_GPU
     auto contentStatic = false;
-    uifirstContentDirty_ = false;
+    auto uifirstContentDirty = false;
     if (IsLeashWindow()) {
         for (auto& child : *GetSortedChildren()) {
             if (!child) {
@@ -1897,17 +1909,15 @@ void RSSurfaceRenderNode::UpdateSurfaceCacheContentStaticFlag(bool isAccessibili
                 continue;
             }
             if (child->IsDirty() || child->IsSubTreeDirty()) {
-                uifirstContentDirty_ = true;
+                uifirstContentDirty = true;
             }
         }
         contentStatic = (!IsSubTreeDirty() || GetForceUpdateByUifirst()) && !HasRemovedChild();
-    } else if (IsAbilityComponent()) {
-        contentStatic = (!IsSubTreeDirty() || GetForceUpdateByUifirst()) && !IsContentDirty();
     } else {
-        contentStatic = surfaceCacheContentStatic_;
+        contentStatic = (!IsSubTreeDirty() || GetForceUpdateByUifirst()) && !IsContentDirty();
     }
     contentStatic = contentStatic && !isAccessibilityChanged;
-    uifirstContentDirty_ = uifirstContentDirty_ || HasRemovedChild();
+    uifirstContentDirty_ = uifirstContentDirty_ || uifirstContentDirty || HasRemovedChild();
     auto stagingSurfaceParams = static_cast<RSSurfaceRenderParams*>(stagingRenderParams_.get());
     if (stagingSurfaceParams) {
         stagingSurfaceParams->SetSurfaceCacheContentStatic(contentStatic, lastFrameSynced_);
@@ -2164,7 +2174,7 @@ RSSurfaceRenderNode::ContainerConfig RSSurfaceRenderNode::GetAbsContainerConfig(
             containerConfig_.innerRect_.top_,
             containerConfig_.innerRect_.width_,
             containerConfig_.innerRect_.height_};
-        auto rect = geoPtr->MapAbsRect(r).IntersectRect(GetOldDirtyInSurface());
+        auto rect = geoPtr->MapAbsRect(r).IntersectRect(GetAbsDrawRect());
         config.innerRect_ = rect;
         return config;
     } else {
@@ -2276,11 +2286,7 @@ void RSSurfaceRenderNode::RotateCorner(int rotationDegree, Vector4<int>& cornerR
 void RSSurfaceRenderNode::CheckAndUpdateOpaqueRegion(const RectI& screeninfo, const ScreenRotation screenRotation,
     const bool isFocusWindow)
 {
-    auto absRect = GetOldDirtyInSurface();
-    auto geoPtr = GetRenderProperties().GetBoundsGeometry();
-    if (geoPtr) {
-        absRect = absRect.IntersectRect(geoPtr->GetAbsRect());
-    }
+    auto absRect = GetAbsDrawRect();
     Vector4f tmpCornerRadius;
     Vector4f::Max(GetWindowCornerRadius(), GetGlobalCornerRadius(), tmpCornerRadius);
     Vector4<int> cornerRadius(static_cast<int>(std::round(tmpCornerRadius.x_)),
@@ -2289,6 +2295,7 @@ void RSSurfaceRenderNode::CheckAndUpdateOpaqueRegion(const RectI& screeninfo, co
                                 static_cast<int>(std::round(tmpCornerRadius.w_)));
     auto boundsGeometry = GetRenderProperties().GetBoundsGeometry();
     if (boundsGeometry) {
+        absRect = absRect.IntersectRect(boundsGeometry->GetAbsRect());
         const auto& absMatrix = boundsGeometry->GetAbsMatrix();
         auto rotationDegree = static_cast<int>(-round(atan2(absMatrix.Get(Drawing::Matrix::SKEW_X),
             absMatrix.Get(Drawing::Matrix::SCALE_X)) * (RS_ROTATION_180 / PI)));
@@ -2300,10 +2307,10 @@ void RSSurfaceRenderNode::CheckAndUpdateOpaqueRegion(const RectI& screeninfo, co
 
     if (!CheckOpaqueRegionBaseInfo(screeninfo, absRect, screenRotation, isFocusWindow, cornerRadius)) {
         if (absRect.IsEmpty()) {
-            RS_LOGD("%{public}s absRect is empty, dst rect: %{public}s, old dirty in surface: %{public}s",
-                GetName().c_str(), GetDstRect().ToString().c_str(), GetOldDirtyInSurface().ToString().c_str());
-            RS_TRACE_NAME_FMT("%s absRect is empty, dst rect: %s, old dirty in surface: %s",
-                GetName().c_str(), GetDstRect().ToString().c_str(), GetOldDirtyInSurface().ToString().c_str());
+            RS_LOGD("%{public}s absRect is empty, absDrawRect: %{public}s",
+                GetName().c_str(), GetAbsDrawRect().ToString().c_str());
+            RS_TRACE_NAME_FMT("%s absRect is empty, absDrawRect: %s",
+                GetName().c_str(), GetAbsDrawRect().ToString().c_str());
         }
         ResetSurfaceOpaqueRegion(screeninfo, absRect, screenRotation, isFocusWindow, cornerRadius);
         SetOpaqueRegionBaseInfo(screeninfo, absRect, screenRotation, isFocusWindow, cornerRadius);
@@ -2950,6 +2957,7 @@ void RSSurfaceRenderNode::UpdatePartialRenderParams()
     surfaceParams->SetTransparentRegion(GetTransparentRegion());
     surfaceParams->SetOpaqueRegion(GetOpaqueRegion());
     surfaceParams->SetRoundedCornerRegion(GetRoundedCornerRegion());
+    surfaceParams->SetFirstLevelCrossNode(IsFirstLevelCrossNode());
 #endif
 }
 
@@ -2976,6 +2984,12 @@ void RSSurfaceRenderNode::InitRenderParams()
         RS_LOGE("RSSurfaceRenderNode::InitRenderParams failed");
         return;
     }
+    auto surfaceParams = static_cast<RSSurfaceRenderParams*>(stagingRenderParams_.get());
+    if (surfaceParams == nullptr) {
+        RS_LOGE("RSSurfaceRenderNode::InitRenderParams surfaceParams is null");
+        return;
+    }
+    surfaceParams->SetIsUnobscuredUEC(IsUnobscuredUIExtensionNode());
 #endif
 }
 
@@ -2989,6 +3003,7 @@ void RSSurfaceRenderNode::UpdateRenderParams()
     }
     auto& properties = GetRenderProperties();
     surfaceParams->alpha_ = properties.GetAlpha();
+    surfaceParams->isClonedNodeOnTheTree_ = isClonedNodeOnTheTree_;
     surfaceParams->isCrossNode_ = IsCrossNode();
     surfaceParams->isSpherizeValid_ = properties.IsSpherizeValid();
     surfaceParams->isAttractionValid_ = properties.IsAttractionValid();
@@ -3020,8 +3035,7 @@ void RSSurfaceRenderNode::UpdateRenderParams()
     surfaceParams->leashPersistentId_ = leashPersistentId_;
     surfaceParams->hasSubSurfaceNodes_ = HasSubSurfaceNodes();
     surfaceParams->allSubSurfaceNodeIds_ = GetAllSubSurfaceNodeIds();
-    surfaceParams->crossNodeSkippedDisplayOffsets_ = crossNodeSkippedDisplayOffsets_;
-    surfaceParams->preparedDisplayOffset_ = { GetPreparedDisplayOffsetX(), GetPreparedDisplayOffsetY() };
+    surfaceParams->crossNodeSkipDisplayConversionMatrices_ = crossNodeSkipDisplayConversionMatrices_;
     surfaceParams->SetNeedSync(true);
 
     RSRenderNode::UpdateRenderParams();
@@ -3209,6 +3223,19 @@ void RSSurfaceRenderNode::SetBrightnessRatio(float brightnessRatio)
     auto stagingSurfaceParams = static_cast<RSSurfaceRenderParams*>(stagingRenderParams_.get());
     if (stagingSurfaceParams) {
         stagingSurfaceParams->SetBrightnessRatio(brightnessRatio);
+    }
+    if (stagingRenderParams_->NeedSync()) {
+        AddToPendingSyncList();
+    }
+#endif
+}
+
+void RSSurfaceRenderNode::SetLayerLinearMatrix(const std::vector<float>& layerLinearMatrix)
+{
+#ifdef RS_ENABLE_GPU
+    auto stagingSurfaceParams = static_cast<RSSurfaceRenderParams*>(stagingRenderParams_.get());
+    if (stagingSurfaceParams) {
+        stagingSurfaceParams->SetLayerLinearMatrix(layerLinearMatrix);
     }
     if (stagingRenderParams_->NeedSync()) {
         AddToPendingSyncList();
@@ -3405,6 +3432,11 @@ void RSSurfaceRenderNode::SetIsCloned(bool isCloned)
     AddToPendingSyncList();
 }
 
+void RSSurfaceRenderNode::SetIsClonedNodeOnTheTree(bool isOnTheTree)
+{
+    isClonedNodeOnTheTree_ = isOnTheTree;
+}
+
 void RSSurfaceRenderNode::ResetIsBufferFlushed()
 {
     if (stagingRenderParams_ == nullptr) {
@@ -3469,6 +3501,9 @@ void RSSurfaceRenderNode::UpdateSurfaceNodeNit(RSSurfaceRenderNode& surfaceNode,
     } else {
         surfaceNode.SetBrightnessRatio(std::pow(layerNits / displayNits, 1.0f / GAMMA2_2)); // gamma 2.2
     }
+    std::vector<float> layerLinearMatrix = RSColorTemp::Get().GetLayerLinearCct(screenId, ret == GSERROR_OK ?
+        hdrDynamicMetadataVec : std::vector<uint8_t>());
+    surfaceNode.SetLayerLinearMatrix(layerLinearMatrix);
     RS_LOGD("RSSurfaceRenderNode::UpdateSurfaceNodeNit layerNits: %{public}.2f, displayNits: %{public}.2f,"
         " sdrNits: %{public}.2f, scaler: %{public}.2f, HDRBrightness: %{public}f", layerNits, displayNits, sdrNits,
         scaler, surfaceNode.GetHDRBrightness());

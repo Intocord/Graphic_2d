@@ -70,6 +70,7 @@ public:
     void ClearRedrawGPUCompositionCache(const std::set<uint32_t>& bufferIds);
     void DumpEventQueue();
     void PreAllocateProtectedBuffer(sptr<SurfaceBuffer> buffer, uint64_t screenId);
+    void ChangeLayersForActiveRectOutside(std::vector<LayerInfoPtr>& layers, ScreenId screenId);
 private:
     RSHardwareThread() = default;
     ~RSHardwareThread() = default;
@@ -83,6 +84,7 @@ private:
     void RedrawScreenRCD(RSPaintFilterCanvas& canvas, const std::vector<LayerInfoPtr>& layers);
     void PerformSetActiveMode(OutputPtr output, uint64_t timestamp, uint64_t constraintRelativeTime);
     void ExecuteSwitchRefreshRate(const OutputPtr& output, uint32_t refreshRate);
+    void ChangeDssRefreshRate(ScreenId screenId, uint32_t refreshRate, bool followPipline);
     void AddRefreshRateCount(const OutputPtr& output);
     void RecordTimestamp(const std::vector<LayerInfoPtr>& layers);
     int64_t GetCurTimeCount();
@@ -115,7 +117,7 @@ private:
     std::mutex mutex_;
     std::atomic<uint32_t> unExecuteTaskNum_ = 0;
     int hardwareTid_ = -1;
-    std::shared_ptr<RSSurfaceOhos> frameBufferSurfaceOhos_;
+    std::unordered_map<uint64_t,std::shared_ptr<RSSurfaceOhos>> frameBufferSurfaceOhosMap_;
 
     HgmRefreshRates hgmRefreshRates_ = HgmRefreshRates::SET_RATE_NULL;
     RSVBlankIdleCorrector vblankIdleCorrector_;
@@ -132,6 +134,9 @@ private:
     std::mutex surfaceMutex_;
 
     bool needRetrySetRate_ = false;
+
+    std::unordered_map<ScreenId, OutputPtr> outputMap_;
+    RefreshRateParam refreshRateParam_;
 
     friend class RSUniRenderThread;
     friend class RSUifirstManager;

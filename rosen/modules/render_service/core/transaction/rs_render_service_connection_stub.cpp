@@ -84,6 +84,7 @@ static constexpr std::array descriptorCheckList = {
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REPAINT_EVERYTHING),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::FORCE_REFRESH_ONE_FRAME_WITH_NEXT_VSYNC),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::DISABLE_RENDER_CONTROL_SCREEN),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_DISPLAY_IDENTIFICATION_DATA),
 #ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_POINTER_COLOR_INVERSION_CONFIG),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_POINTER_COLOR_INVERSION_ENABLED),
@@ -150,6 +151,7 @@ static constexpr std::array descriptorCheckList = {
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REPORT_EVENT_GAMESTATE),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_TOUCH_EVENT),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_DYNAMIC_MODE_EVENT),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_HGMCONFIG_EVENT),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_HARDWARE_ENABLED),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_HIDE_PRIVACY_CONTENT),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REGISTER_SURFACE_OCCLUSION_CHANGE_CALLBACK),
@@ -181,6 +183,9 @@ static constexpr std::array descriptorCheckList = {
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::UNREGISTER_SURFACE_BUFFER_CALLBACK),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_LAYER_TOP),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_WINDOW_CONTAINER),
+#ifdef RS_ENABLE_OVERLAY_DISPLAY
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_OVERLAY_DISPLAY_MODE),
+#endif
 };
 
 void CopyFileDescriptor(MessageParcel& old, MessageParcel& copied)
@@ -989,6 +994,29 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             int32_t status = SetVirtualScreenResolution(id, width, height);
             if (!reply.WriteInt32(status)) {
                 ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_DISPLAY_IDENTIFICATION_DATA): {
+            ScreenId id{INVALID_SCREEN_ID};
+            uint8_t outPort{0};
+            std::vector<uint8_t> edidData{};
+            if (!data.ReadUint64(id)) {
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            int32_t result = GetDisplayIdentificationData(id, outPort, edidData);
+            if (!reply.WriteUint8(result)) {
+                ret = IPC_STUB_WRITE_PARCEL_ERR;
+                break;
+            }
+            if (result != SUCCESS) {
+                break;
+            }
+            if (!reply.WriteUint8(outPort) ||
+                !reply.WriteUint32(static_cast<uint32_t>(edidData.size())) ||
+                !reply.WriteBuffer(edidData.data(), edidData.size())) {
+                ret = IPC_STUB_WRITE_PARCEL_ERR;
             }
             break;
         }
@@ -2042,11 +2070,13 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
         case static_cast<uint32_t>(
             RSIRenderServiceConnectionInterfaceCode::SET_SYSTEM_ANIMATED_SCENES): {
             uint32_t systemAnimatedScenes{0};
-            if (!data.ReadUint32(systemAnimatedScenes)) {
+            bool isRegularAnimation{false};
+            if (!data.ReadUint32(systemAnimatedScenes) || !data.ReadBool(isRegularAnimation)) {
                 ret = ERR_INVALID_DATA;
                 break;
             }
-            bool result = SetSystemAnimatedScenes(static_cast<SystemAnimatedScenes>(systemAnimatedScenes));
+            bool result = SetSystemAnimatedScenes(
+                static_cast<SystemAnimatedScenes>(systemAnimatedScenes), isRegularAnimation);
             if (!reply.WriteBool(result)) {
                 ret = ERR_INVALID_REPLY;
             }
@@ -2276,6 +2306,36 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             NotifyPackageEvent(listSize, packageList);
             break;
         }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_APP_STRATEGY_CONFIG_CHANGE_EVENT) : {
+            std::string pkgName;
+            uint32_t listSize{0};
+            if (!data.ReadString(pkgName) || !data.ReadUint32(listSize)) {
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            const uint32_t MAX_LIST_SIZE = 50;
+            if (listSize > MAX_LIST_SIZE) {
+                ret = ERR_INVALID_STATE;
+                break;
+            }
+
+            std::vector<std::pair<std::string, std::string>> newConfig;
+            bool errFlag{false};
+            for (uint32_t i = 0; i < listSize; i++) {
+                std::string key;
+                std::string value;
+                if (!data.ReadString(key) || !data.ReadString(value)) {
+                    errFlag = true;
+                    break;
+                }
+                newConfig.push_back(make_pair(key, value));
+            }
+            if (errFlag) {
+                ret = ERR_INVALID_STATE;
+                break;
+            }
+            NotifyAppStrategyConfigChangeEvent(pkgName, listSize, newConfig);
+        }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_REFRESH_RATE_EVENT) : {
             std::string eventName;
             bool eventStatus{false};
@@ -2320,6 +2380,16 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 break;
             }
             NotifyTouchEvent(touchStatus, touchCnt);
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_HGMCONFIG_EVENT) : {
+            std::string eventName;
+            bool state{false};
+            if (!data.ReadString(eventName) || !data.ReadBool(state)) {
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            NotifyHgmConfigEvent(eventName, state);
             break;
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REGISTER_HGM_CFG_CALLBACK) : {
@@ -2695,6 +2765,19 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             SetWindowContainer(nodeId, isEnabled);
             break;
         }
+#ifdef RS_ENABLE_OVERLAY_DISPLAY
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_OVERLAY_DISPLAY_MODE) : {
+            RS_LOGI("RSRenderServicrConnectionStub::OnRemoteRequest SET_OVERLAY_DISPLAY_MODE");
+            int32_t mode{0};
+            if (!data.ReadInt32(mode)) {
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            int32_t result = SetOverlayDisplayMode(mode);
+            reply.WriteInt32(result);
+            break;
+        }
+#endif
         default: {
             return IPCObjectStub::OnRemoteRequest(code, data, reply, option);
         }

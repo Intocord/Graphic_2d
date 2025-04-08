@@ -4519,9 +4519,6 @@ HWTEST_F(RSMainThreadTest, ConnectChipsetVsyncSer, TestSize.Level2)
     mainThread->initVsyncServiceFlag_ = false;
     mainThread->ConnectChipsetVsyncSer();
     ASSERT_EQ(mainThread->initVsyncServiceFlag_, false);
-    mainThread->initVsyncServiceFlag_ = true;
-    mainThread->ConnectChipsetVsyncSer();
-    ASSERT_EQ(mainThread->initVsyncServiceFlag_, true);
 }
 #endif
 
@@ -4536,6 +4533,7 @@ HWTEST_F(RSMainThreadTest, SetVsyncInfo, TestSize.Level2)
 {
     auto mainThread = RSMainThread::Instance();
     ASSERT_NE(mainThread, nullptr);
+    ASSERT_NE(mainThread->context_, nullptr);
     auto receiver = mainThread->receiver_;
     if (mainThread->rsVSyncDistributor_ == nullptr) {
         auto vsyncGenerator = CreateVSyncGenerator();

@@ -441,7 +441,7 @@ VsyncError VSyncGenerator::RemoveDVSyncListener(const sptr<OHOS::Rosen::VSyncGen
     if (cb == nullptr) {
         return VSYNC_ERROR_INVALID_ARGUMENTS;
     }
-    dvsyncListener_ = {0, nullptr, 0, 0};
+    dvsyncListener_ = {0, nullptr, 0};
     return VSYNC_ERROR_OK;
 }
 // End of DVSync
@@ -666,9 +666,7 @@ VsyncError VSyncGenerator::UpdateMode(int64_t period, int64_t phase, int64_t ref
         return VSYNC_ERROR_INVALID_ARGUMENTS;
     }
     phase_ = phase;
-    if (period == 0) {
-        UpdateReferenceTimeLocked(referenceTime);
-    } else if (UpdatePeriodLocked(period) == VSYNC_ERROR_OK) {
+    if (period == 0 || UpdatePeriodLocked(period) == VSYNC_ERROR_OK) {
         UpdateReferenceTimeLocked(referenceTime);
     }
     startRefresh_ = false;

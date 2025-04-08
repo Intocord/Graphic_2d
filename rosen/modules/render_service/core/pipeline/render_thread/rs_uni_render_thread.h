@@ -126,7 +126,7 @@ public:
         return RSRenderThreadParamsManager::Instance().GetRSRenderThreadParams();
     }
 
-    void ClearGPUCompositionCache(const std::set<uint32_t>& unmappedCache);
+    void ClearGPUCompositionCache(const std::set<uint32_t>& unmappedCache, bool isMatchVirtualScreen = false);
 
     void RenderServiceTreeDump(std::string& dumpString);
     void ReleaseSurface();
@@ -198,6 +198,18 @@ public:
         return whiteList_;
     }
 
+    void SetVisibleRect(const Drawing::RectI& visibleRect)
+    {
+        std::lock_guard<std::mutex> lock(nodeListMutex_);
+        visibleRect_ = visibleRect;
+    }
+
+    const Drawing::RectI& GetVisibleRect() const
+    {
+        std::lock_guard<std::mutex> lock(nodeListMutex_);
+        return visibleRect_;
+    }
+
     void SetWallpaperTranslate(int32_t translateX, int32_t translateY)
     {
         std::lock_guard<std::mutex> lock(wallpaperTranslateMutex_);
@@ -210,12 +222,23 @@ public:
         return wallpaperTranslate_;
     }
 
+    void SetEnableVisiableRect(bool enableVisiableRect)
+    {
+        enableVisiableRect_.store(enableVisiableRect);
+    }
+
+    bool GetEnableVisiableRect() const
+    {
+        return enableVisiableRect_.load();
+    }
+
 private:
     RSUniRenderThread();
     ~RSUniRenderThread() noexcept;
     void Inittcache();
     void PerfForBlurIfNeeded();
     void PostReclaimMemoryTask(ClearMemoryMoment moment, bool isReclaim);
+    void RSUniRenderGfxDumpInit();
 
     bool displayNodeBufferReleased_ = false;
     // Those variable is used to manage memory.
@@ -232,6 +255,7 @@ private:
     std::atomic_bool mainLooping_ = false;
     std::atomic_bool discardJankFrames_ = false;
     std::atomic_bool skipJankAnimatorFrame_ = false;
+    std::atomic_bool enableVisiableRect_ = false;
     pid_t tid_ = 0;
     ClearMemoryMoment clearMoment_;
     int imageReleaseCount_ = 0;
@@ -266,6 +290,7 @@ private:
     mutable std::mutex nodeListMutex_;
     std::unordered_set<NodeId> blackList_ = {};
     std::unordered_set<NodeId> whiteList_ = {};
+    Drawing::RectI visibleRect_;
 
     std::mutex vmaCacheCountMutex_;
 

@@ -64,11 +64,11 @@ class VulkanCleanupHelper;
 struct SharedTransitionParam;
 
 struct CurFrameInfoDetail {
-    uint32_t curFramePrepareSeqNum;
-    uint32_t curFramePostPrepareSeqNum;
-    uint64_t curFrameVsyncId;
-    bool curFrameSubTreeSkipped;
-    bool curFrameReverseChildren;
+    uint32_t curFramePrepareSeqNum = 0;
+    uint32_t curFramePostPrepareSeqNum = 0;
+    uint64_t curFrameVsyncId = 0;
+    bool curFrameSubTreeSkipped = false;
+    bool curFrameReverseChildren = false;
 };
 
 class RSB_EXPORT RSRenderNode : public std::enable_shared_from_this<RSRenderNode>  {
@@ -110,7 +110,8 @@ public:
     void SetIsCrossNode(bool isCrossNode);
 
     // Only used in PC extend screen
-    void AddCrossScreenChild(const SharedPtr& child, NodeId cloneNodeId, int32_t index = -1);
+    void AddCrossScreenChild(const SharedPtr& child, NodeId cloneNodeId, int32_t index = -1,
+        bool autoClearCloneNode = false);
     void RemoveCrossScreenChild(const SharedPtr& child);
     void ClearCloneCrossNode();
 
@@ -277,6 +278,7 @@ public:
         childrenRect_.Clear();
     }
     RectI GetChildrenRect() const;
+    RectI GetRemovedChildrenRect() const;
 
     bool ChildHasVisibleFilter() const;
     void SetChildHasVisibleFilter(bool val);
@@ -875,10 +877,10 @@ public:
         return absRotation_;
     }
 
-    CurFrameInfoDetail& GetCurFrameInfoDetail()
-    {
-        return curFrameInfoDetail_;
-    }
+    CurFrameInfoDetail& GetCurFrameInfoDetail() { return curFrameInfoDetail_; }
+
+    bool HasUnobscuredUEC() const;
+    void SetHasUnobscuredUEC();
 
 protected:
     virtual void OnApplyModifiers() {}
@@ -919,6 +921,7 @@ protected:
     bool NeedRoutedBasedOnUIExtension(SharedPtr child);
 
     void UpdateDrawableVecV2();
+    void ClearDrawableVec2();
 
     inline void DrawPropertyDrawable(RSPropertyDrawableSlot slot, RSPaintFilterCanvas& canvas)
     {
@@ -973,11 +976,13 @@ protected:
     ModifierDirtyTypes curDirtyTypes_;
 
     CurFrameInfoDetail curFrameInfoDetail_;
+
 private:
     // mark cross node in physical extended screen model
     bool isCrossNode_ = false;
     bool isCloneCrossNode_ = false;
     bool isFirstLevelCrossNode_ = false;
+    bool autoClearCloneNode_ = false;
     bool isChildrenSorted_ = true;
     bool childrenHasSharedTransition_ = false;
     uint8_t nodeGroupType_ = NodeGroupType::NONE;
@@ -990,6 +995,8 @@ private:
     // Test pipeline
     bool addedToPendingSyncList_ = false;
     bool drawCmdListNeedSync_ = false;
+    bool drawableVecNeedClear_ = false;
+    bool unobscuredUECChildrenNeedSync_ = false;
     // accumulate all children's region rect for dirty merging when any child has been removed
     bool hasRemovedChild_ = false;
     bool lastFrameSubTreeSkipped_ = false;
@@ -1095,7 +1102,7 @@ private:
     std::shared_ptr<Drawing::Surface> cacheSurface_ = nullptr;
     std::shared_ptr<Drawing::Surface> cacheCompletedSurface_ = nullptr;
     std::shared_ptr<RectF> drawRegion_ = nullptr;
-    std::shared_ptr<std::unordered_set<std::shared_ptr<RSRenderNode>>> originUECChildren_ =
+    std::shared_ptr<std::unordered_set<std::shared_ptr<RSRenderNode>>> stagingUECChildren_ =
         std::make_shared<std::unordered_set<std::shared_ptr<RSRenderNode>>>();
     WeakPtr sourceCrossNode_;
     WeakPtr curCloneNodeParent_;
@@ -1115,6 +1122,7 @@ private:
     RectI oldDirtyInSurface_;
     RectI childrenRect_;
     RectI oldChildrenRect_;
+    RectI removedChildrenRect_;
     RectI oldClipRect_;
     // aim to record children rect in abs coords, without considering clip
     RectI absChildrenRect_;

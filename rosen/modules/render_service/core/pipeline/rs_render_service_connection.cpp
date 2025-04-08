@@ -37,11 +37,15 @@
 #include "feature/capture/rs_surface_capture_task.h"
 #include "feature/capture/rs_ui_capture_task_parallel.h"
 #include "feature/capture/rs_surface_capture_task_parallel.h"
+#ifdef RS_ENABLE_OVERLAY_DISPLAY
+#include "feature/overlay_display/rs_overlay_display_manager.h"
+#endif
 #include "include/gpu/GrDirectContext.h"
 #include "info_collection/rs_hdr_collection.h"
 #ifdef RS_ENABLE_GPU
-#include "pipeline/parallel_render/rs_sub_thread_manager.h"
+#include "feature/uifirst/rs_sub_thread_manager.h"
 #endif
+#include "feature/uifirst/rs_uifirst_manager.h"
 #include "pipeline/rs_canvas_drawing_render_node.h"
 #include "pipeline/rs_pointer_window_manager.h"
 #ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
@@ -55,7 +59,6 @@
 #include "pipeline/rs_surface_buffer_callback_manager.h"
 #include "pipeline/rs_surface_render_node.h"
 #include "pipeline/rs_task_dispatcher.h"
-#include "pipeline/rs_uifirst_manager.h"
 #include "pipeline/rs_uni_render_judgement.h"
 #include "pipeline/rs_unmarshal_thread.h"
 #include "pixel_map_from_surface.h"
@@ -102,6 +105,24 @@ RSRenderServiceConnection::RSRenderServiceConnection(
 {
     if (token_ == nullptr || !token_->AddDeathRecipient(connDeathRecipient_)) {
         RS_LOGW("RSRenderServiceConnection: Failed to set death recipient.");
+    }
+    if (renderService_ == nullptr) {
+        RS_LOGW("RSRenderServiceConnection: renderService_ is nullptr");
+    }
+    if (mainThread_ == nullptr) {
+        RS_LOGW("RSRenderServiceConnection: mainThread_ is nullptr");
+    }
+    if (screenManager_ == nullptr) {
+        RS_LOGW("RSRenderServiceConnection: screenManager_ is nullptr");
+    }
+    if (connDeathRecipient_ == nullptr) {
+        RS_LOGW("RSRenderServiceConnection: connDeathRecipient_ is nullptr");
+    }
+    if (ApplicationDeathRecipient_ == nullptr) {
+        RS_LOGW("RSRenderServiceConnection: ApplicationDeathRecipient_ is nullptr");
+    }
+    if (appVSyncDistributor_ == nullptr) {
+        RS_LOGW("RSRenderServiceConnection: appVSyncDistributor_ is nullptr");
     }
 }
 
@@ -154,6 +175,9 @@ void RSRenderServiceConnection::CleanFrameRateLinkers() noexcept
 
 void RSRenderServiceConnection::CleanFrameRateLinkerExpectedFpsCallbacks() noexcept
 {
+    if (mainThread_ == nullptr) {
+        return;
+    }
     auto& context = mainThread_->GetContext();
     auto& frameRateLinkerMap = context.GetMutableFrameRateLinkerMap();
     frameRateLinkerMap.UnRegisterExpectedFpsUpdateCallbackByListener(remotePid_);
@@ -462,13 +486,15 @@ sptr<IVSyncConnection> RSRenderServiceConnection::CreateVSyncConnection(const st
         return nullptr;
     }
     if (fromXcomponent) {
-        auto& node = RSMainThread::Instance()->GetContext().GetNodeMap()
-                    .GetRenderNode<RSRenderNode>(windowNodeId);
-        if (node == nullptr) {
-            RS_LOGE("RSRenderServiceConnection::CreateVSyncConnection:node is nullptr");
-            return nullptr;
-        }
-        windowNodeId = node->GetInstanceRootNodeId();
+        mainThread_->ScheduleTask([&windowNodeId]() {
+            auto& node = RSMainThread::Instance()->GetContext().GetNodeMap()
+                        .GetRenderNode<RSRenderNode>(windowNodeId);
+            if (node == nullptr) {
+                RS_LOGE("RSRenderServiceConnection::CreateVSyncConnection:node is nullptr");
+                return;
+            }
+            windowNodeId = node->GetInstanceRootNodeId();
+        }).wait();
     }
     sptr<VSyncConnection> conn = new VSyncConnection(appVSyncDistributor_, name, token->AsObject(), 0, windowNodeId);
     if (ExtractPid(id) == remotePid_) {
@@ -477,12 +503,13 @@ sptr<IVSyncConnection> RSRenderServiceConnection::CreateVSyncConnection(const st
                 HgmCore::Instance().SetHgmTaskFlag(true);
             }
         };
-        mainThread_->ScheduleTask([weakThis = wptr<RSRenderServiceConnection>(this), id, observer]() {
+        mainThread_->ScheduleTask([weakThis = wptr<RSRenderServiceConnection>(this), id, observer, name]() {
             sptr<RSRenderServiceConnection> connection = weakThis.promote();
             if (connection == nullptr || connection->mainThread_ == nullptr) {
                 return;
             }
             auto linker = std::make_shared<RSRenderFrameRateLinker>(id, observer);
+            linker->SetVsyncName(name);
             auto& context = connection->mainThread_->GetContext();
             auto& frameRateLinkerMap = context.GetMutableFrameRateLinkerMap();
             frameRateLinkerMap.RegisterFrameRateLinker(linker);
@@ -2007,6 +2034,16 @@ bool RSRenderServiceConnection::UnRegisterTypeface(uint64_t globalUniqueId)
     return true;
 }
 
+int32_t RSRenderServiceConnection::GetDisplayIdentificationData(ScreenId id, uint8_t& outPort,
+    std::vector<uint8_t>& edidData)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (!screenManager_) {
+        return StatusCode::SCREEN_NOT_FOUND;
+    }
+    return screenManager_->GetDisplayIdentificationData(id, outPort, edidData);
+}
+
 int32_t RSRenderServiceConnection::SetScreenSkipFrameInterval(ScreenId id, uint32_t skipFrameInterval)
 {
     if (!screenManager_) {
@@ -2050,14 +2087,22 @@ uint32_t RSRenderServiceConnection::SetScreenActiveRect(
         .w = activeRect.w,
         .h = activeRect.h,
     };
-    auto result = screenManager_->SetScreenActiveRect(id, dstActiveRect);
-    if (result != StatusCode::SUCCESS) {
-        RS_LOGE("SetScreenActiveRect Fail with result: %{public}d", result);
+    if (!mainThread_) {
+        return StatusCode::INVALID_ARGUMENTS;
     }
+    auto task = [weakScreenManager = wptr<RSScreenManager>(screenManager_), id, dstActiveRect]() -> void {
+        sptr<RSScreenManager> screenManager = weakScreenManager.promote();
+        if (!screenManager) {
+            return;
+        }
+        screenManager->SetScreenActiveRect(id, dstActiveRect);
+    };
+    mainThread_->ScheduleTask(task).wait();
+
     HgmTaskHandleThread::Instance().PostTask([id, dstActiveRect]() {
             OHOS::Rosen::HgmCore::Instance().NotifyScreenRectFrameRateChange(id, dstActiveRect);
     });
-    return result;
+    return StatusCode::SUCCESS;
 }
 
 int32_t RSRenderServiceConnection::RegisterOcclusionChangeCallback(sptr<RSIOcclusionChangeCallback> callback)
@@ -2172,7 +2217,8 @@ void RSRenderServiceConnection::SetAppWindowNum(uint32_t num)
     mainThread_->PostTask(task);
 }
 
-bool RSRenderServiceConnection::SetSystemAnimatedScenes(SystemAnimatedScenes systemAnimatedScenes)
+bool RSRenderServiceConnection::SetSystemAnimatedScenes(
+    SystemAnimatedScenes systemAnimatedScenes, bool isRegularAnimation)
 {
     std::lock_guard<std::mutex> lock(mutex_);
     if (!mainThread_) {
@@ -2180,7 +2226,7 @@ bool RSRenderServiceConnection::SetSystemAnimatedScenes(SystemAnimatedScenes sys
     }
 #ifdef RS_ENABLE_GPU
     RSUifirstManager::Instance().OnProcessAnimateScene(systemAnimatedScenes);
-    return mainThread_->SetSystemAnimatedScenes(systemAnimatedScenes);
+    return mainThread_->SetSystemAnimatedScenes(systemAnimatedScenes, isRegularAnimation);
 #else
     return false;
 #endif
@@ -2256,10 +2302,22 @@ void RSRenderServiceConnection::NotifyLightFactorStatus(int32_t lightFactorStatu
 
 void RSRenderServiceConnection::NotifyPackageEvent(uint32_t listSize, const std::vector<std::string>& packageList)
 {
+    mainThread_->NotifyPackageEvent(packageList);
     HgmTaskHandleThread::Instance().PostTask([pid = remotePid_, listSize, packageList]() {
         auto frameRateMgr = HgmCore::Instance().GetFrameRateMgr();
         if (frameRateMgr != nullptr) {
             frameRateMgr->HandlePackageEvent(pid, packageList);
+        }
+    });
+}
+
+void RSRenderServiceConnection::NotifyAppStrategyConfigChangeEvent(const std::string& pkgName, uint32_t listSize,
+    const std::vector<std::pair<std::string, std::string>>& newConfig)
+{
+    HgmTaskHandleThread::Instance().PostTask([pid = remotePid_, listSize, pkgName, newConfig] () {
+        auto frameRateMgr = HgmCore::Instance().GetFrameRateMgr();
+        if (frameRateMgr != nullptr) {
+            frameRateMgr->HandleAppStrategyConfigEvent(pid, pkgName, newConfig);
         }
     });
 }
@@ -2289,6 +2347,7 @@ void RSRenderServiceConnection::NotifySoftVsyncEvent(uint32_t pid, uint32_t rate
 
 void RSRenderServiceConnection::NotifyTouchEvent(int32_t touchStatus, int32_t touchCnt)
 {
+    mainThread_->NotifyTouchEvent(touchStatus, touchCnt);
     auto frameRateMgr = HgmCore::Instance().GetFrameRateMgr();
     if (frameRateMgr != nullptr) {
         frameRateMgr->HandleTouchEvent(remotePid_, touchStatus, touchCnt);
@@ -2304,6 +2363,20 @@ void RSRenderServiceConnection::NotifyDynamicModeEvent(bool enableDynamicModeEve
             return;
         }
         frameRateMgr->HandleDynamicModeEvent(enableDynamicModeEvent);
+    });
+}
+
+void RSRenderServiceConnection::NotifyHgmConfigEvent(const std::string &eventName, bool state)
+{
+    HgmTaskHandleThread::Instance().PostTask([eventName, state] () {
+        auto frameRateMgr = HgmCore::Instance().GetFrameRateMgr();
+        if (frameRateMgr == nullptr) {
+            RS_LOGW("RSRenderServiceConnection::NotifyHgmConfigEvent: frameRateMgr is nullptr.");
+            return;
+        }
+        if (eventName == "HGMCONFIG_HIGH_TEMP") {
+            frameRateMgr->HandleThermalFrameRate(state);
+        }
     });
 }
 
@@ -2674,5 +2747,13 @@ void RSRenderServiceConnection::SetWindowContainer(NodeId nodeId, bool value)
     };
     mainThread_->PostTask(task);
 }
+
+#ifdef RS_ENABLE_OVERLAY_DISPLAY
+int32_t RSRenderServiceConnection::SetOverlayDisplayMode(int32_t mode)
+{
+    RS_LOGI("RSRenderServiceConnection::SetOverlayDisplayMode: mode: [%{public}d]", mode);
+    return RSOverlayDisplayManager::Instance().SetOverlayDisplayMode(mode);
+}
+#endif
 } // namespace Rosen
 } // namespace OHOS

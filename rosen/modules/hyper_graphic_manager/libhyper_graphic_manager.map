@@ -40,6 +40,7 @@
       *HgmCore::RemoveScreen*;
       *HgmCore::SetASConfig*;
       *HgmCore::SetActiveScreenId*;
+      *HgmCore::SetHfbcConfigMap*;
       *HgmCore::SetRateAndResolution*;
       *HgmCore::SetRefreshRateMode*;
       *HgmCore::SetScreenRefreshRate*;
@@ -56,6 +57,12 @@
       *HgmEnergyConsumptionPolicy::SetUiEnergyConsumptionConfig*;
       *HgmEnergyConsumptionPolicy::StartNewAnimation*;
       *HgmEnergyConsumptionPolicy::StatisticAnimationTime*;
+      *HgmEnergyConsumptionPolicy::GetVideoCallVsyncChange*;
+      *HgmEnergyConsumptionPolicy::SetVideoCallSceneInfo*;
+      *HgmEnergyConsumptionPolicy::StatisticsVideoCallBufferCount*;
+      *HgmEnergyConsumptionPolicy::CheckOnlyVideoCallExist*;
+      *HgmEnergyConsumptionPolicy::GetVideoCallFrameRate*;
+      *HgmEnergyConsumptionPolicy::SetCurrentPkgName*;
 
       *HgmFrameRateManager::ChangePriority*;
       *HgmFrameRateManager::CleanVote*;
@@ -68,6 +75,7 @@
       *HgmFrameRateManager::GetLowBrightVec*;
       *HgmFrameRateManager::GetPreferredFps*;
       *HgmFrameRateManager::GetStylusVec*;
+      *HgmFrameRateManager::HandleAppStrategyConfigEvent*;
       *HgmFrameRateManager::HandleDynamicModeEvent*;
       *HgmFrameRateManager::HandleFrameRateChangeForLTPO*;
       *HgmFrameRateManager::HandleGamesEvent*;
@@ -80,6 +88,7 @@
       *HgmFrameRateManager::HandleSceneEvent*;
       *HgmFrameRateManager::HandleScreenPowerStatus*;
       *HgmFrameRateManager::HandleScreenRectFrameRate*;
+      *HgmFrameRateManager::HandleThermalFrameRate*;
       *HgmFrameRateManager::HandleTouchEvent*;
       *HgmFrameRateManager::HgmFrameRateManager*;
       *HgmFrameRateManager::Init*;
@@ -107,6 +116,7 @@
       *HgmMultiAppStrategy::AnalyzePkgParam*;
       *HgmMultiAppStrategy::CalcVote*;
       *HgmMultiAppStrategy::CheckPackageInConfigList*;
+      *HgmMultiAppStrategy::GetAppStrategyConfig*;
       *HgmMultiAppStrategy::GetVoteRes*;
       *HgmMultiAppStrategy::HandleLightFactorStatus*;
       *HgmMultiAppStrategy::HandleLowAmbientStatus*;
@@ -115,6 +125,8 @@
       *HgmMultiAppStrategy::HandleTouchInfo*;
       *HgmMultiAppStrategy::HgmMultiAppStrategy*;
       *HgmMultiAppStrategy::OnStrategyChange*;
+      *HgmMultiAppStrategy::SetAppStrategyConfig*;
+      *HgmMultiAppStrategy::UpdateAppStrategyConfigCache*;
 
       *HgmScreen::AddScreenModeInfo*;
       *HgmScreen::GetActiveRefreshRate*;

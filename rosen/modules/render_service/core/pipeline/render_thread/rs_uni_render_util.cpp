@@ -29,10 +29,13 @@
 #include "drawable/dfx/rs_dirty_rects_dfx.h"
 #include "drawable/rs_display_render_node_drawable.h"
 #include "drawable/rs_surface_render_node_drawable.h"
+#include "feature/uifirst/rs_sub_thread_manager.h"
+#ifdef RS_ENABLE_OVERLAY_DISPLAY
+#include "feature/overlay_display/rs_overlay_display_manager.h"
+#endif
 #include "info_collection/rs_gpu_dirty_region_collection.h"
 #include "params/rs_display_render_params.h"
 #include "params/rs_surface_render_params.h"
-#include "pipeline/parallel_render/rs_sub_thread_manager.h"
 #include "rs_base_render_util.h"
 #include "pipeline/rs_main_thread.h"
 #include "pipeline/rs_render_node.h"
@@ -100,6 +103,10 @@ std::vector<RectI> RSUniRenderUtil::MergeDirtyHistory(DrawableV2::RSDisplayRende
                 allDirtyRegion.GetRegionInfo().c_str(), bound.GetRectInfo().c_str());
         }
     }
+#ifdef RS_ENABLE_OVERLAY_DISPLAY
+    // overlay display expand dirty region
+    RSOverlayDisplayManager::Instance().ExpandDirtyRegion(*dirtyManager, screenInfo, dirtyRegion);
+#endif
     Occlusion::Region globalDirtyRegion{ Occlusion::Rect{ dirtyManager->GetDirtyRegion() } };
     if (screenInfo.isSamplingOn && screenInfo.samplingScale > 0) {
         Occlusion::Region allDirtyRegion{dirtyRegion.Or(globalDirtyRegion)};
@@ -332,6 +339,49 @@ Occlusion::Region RSUniRenderUtil::MergeVisibleDirtyRegionInVirtual(
     return allSurfaceVisibleDirtyRegion;
 }
 
+std::vector<RectI> RSUniRenderUtil::GetCurrentFrameVisibleDirty(
+    DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable, ScreenInfo& screenInfo, RSDisplayRenderParams& params)
+{
+    Occlusion::Region damageRegions;
+    auto& curAllSurfaceDrawables = params.GetAllMainAndLeashSurfaceDrawables();
+    // update all child surfacenode history
+    for (auto it = curAllSurfaceDrawables.rbegin(); it != curAllSurfaceDrawables.rend(); ++it) {
+        auto surfaceNodeDrawable = std::static_pointer_cast<DrawableV2::RSSurfaceRenderNodeDrawable>(*it);
+        if (surfaceNodeDrawable == nullptr) {
+            RS_LOGI("GetCurrentFrameVisibleDirty surfaceNodeDrawable is nullptr");
+            continue;
+        }
+        auto surfaceParams = static_cast<RSSurfaceRenderParams*>(surfaceNodeDrawable->GetRenderParams().get());
+        auto surfaceDirtyManager = surfaceNodeDrawable->GetSyncDirtyManager();
+        if (!surfaceParams || !surfaceDirtyManager) {
+            RS_LOGI("RSUniRenderUtil::GetCurrentFrameVisibleDirty node(%{public}" PRIu64") params or "
+                "dirty manager is nullptr", surfaceNodeDrawable->GetId());
+            continue;
+        }
+        if (!surfaceParams->IsAppWindow() || surfaceParams->GetDstRect().IsEmpty()) {
+            continue;
+        }
+        // for cross-display surface, only consider the dirty region on the first display (use global dirty for others).
+        if (surfaceParams->IsFirstLevelCrossNode() &&
+            !RSUniRenderThread::Instance().GetRSRenderThreadParams()->IsFirstVisitCrossNodeDisplay()) {
+            continue;
+        }
+        auto visibleRegion = surfaceParams->GetVisibleRegion();
+        auto surfaceCurrentFrameDirtyRegion = surfaceDirtyManager->GetCurrentFrameDirtyRegion();
+        Occlusion::Region currentFrameDirtyRegion { Occlusion::Rect {
+            surfaceCurrentFrameDirtyRegion.left_, surfaceCurrentFrameDirtyRegion.top_,
+            surfaceCurrentFrameDirtyRegion.GetRight(), surfaceCurrentFrameDirtyRegion.GetBottom() } };
+        Occlusion::Region damageRegion = currentFrameDirtyRegion.And(visibleRegion);
+        damageRegions.OrSelf(damageRegion);
+    }
+    auto rects = RSUniRenderUtil::ScreenIntersectDirtyRects(damageRegions, screenInfo);
+    RectI rect = displayDrawable.GetSyncDirtyManager()->GetDirtyRegionFlipWithinSurface();
+    if (!rect.IsEmpty()) {
+        rects.emplace_back(rect);
+    }
+    return rects;
+}
+
 void RSUniRenderUtil::SetAllSurfaceDrawableGlobalDityRegion(
     std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr>& allSurfaceDrawables,
     const Occlusion::Region& globalDirtyRegion)
@@ -492,11 +542,15 @@ void RSUniRenderUtil::SrcRectScaleDown(BufferDrawParam& params, const sptr<Surfa
     if (buffer == nullptr || surface == nullptr) {
         return;
     }
-    uint32_t newWidth = static_cast<uint32_t>(params.srcRect.GetWidth());
-    uint32_t newHeight = static_cast<uint32_t>(params.srcRect.GetHeight());
     // Canvas is able to handle the situation when the window is out of screen, using bounds instead of dst.
     uint32_t boundsWidth = static_cast<uint32_t>(localBounds.GetWidth());
     uint32_t boundsHeight = static_cast<uint32_t>(localBounds.GetHeight());
+    if (boundsWidth == 0 || boundsHeight == 0) {
+        RS_LOGE("RSUniRenderUtil::SrcRectScaleDown: boundsWidth or boundsHeight is 0");
+        return;
+    }
+    uint32_t newWidth = static_cast<uint32_t>(params.srcRect.GetWidth());
+    uint32_t newHeight = static_cast<uint32_t>(params.srcRect.GetHeight());
 
     uint32_t newWidthBoundsHeight = newWidth * boundsHeight;
     uint32_t newHeightBoundsWidth = newHeight * boundsWidth;
@@ -568,7 +622,12 @@ Drawing::Matrix RSUniRenderUtil::GetMatrixOfBufferToRelRect(const RSSurfaceRende
     params.dstRect = Drawing::Rect(0, 0, property.GetBoundsWidth(), property.GetBoundsHeight());
     auto transform = RSBaseRenderUtil::GetSurfaceBufferTransformType(consumer, buffer);
     RectF localBounds = { 0.0f, 0.0f, property.GetBoundsWidth(), property.GetBoundsHeight() };
-    RSBaseRenderUtil::DealWithSurfaceRotationAndGravity(transform, property.GetFrameGravity(), localBounds, params);
+    auto& renderParams = const_cast<RSSurfaceRenderNode&>(node).GetStagingRenderParams();
+    auto surfaceRenderParams = renderParams == nullptr
+                            ? nullptr
+                            : static_cast<RSSurfaceRenderParams*>(renderParams.get());
+    RSBaseRenderUtil::DealWithSurfaceRotationAndGravity(transform, property.GetFrameGravity(), localBounds, params,
+        surfaceRenderParams);
     RSBaseRenderUtil::FlipMatrix(transform, params);
     return params.matrix;
 }
@@ -695,6 +754,7 @@ BufferDrawParam RSUniRenderUtil::CreateBufferDrawParamForRotationFixed(
     params.sdrNits = renderParams.GetSdrNit();
     params.tmoNits = renderParams.GetDisplayNit();
     params.displayNits = params.tmoNits / std::pow(renderParams.GetBrightnessRatio(), GAMMA2_2); // gamma 2.2
+    params.layerLinearMatrix = renderParams.GetLayerLinearMatrix();
 #endif
 
     Drawing::Filter filter;
@@ -980,7 +1040,7 @@ int RSUniRenderUtil::GetRotationDegreeFromMatrix(Drawing::Matrix matrix)
     Drawing::Matrix::Buffer value;
     matrix.GetAll(value);
     return static_cast<int>(-round(atan2(value[Drawing::Matrix::Index::SKEW_X],
-        value[Drawing::Matrix::Index::SCALE_X]) * (180 / PI)));
+        value[Drawing::Matrix::Index::SCALE_X]) * (RS_ROTATION_180 / PI)));
 }
 
 float RSUniRenderUtil::GetFloatRotationDegreeFromMatrix(Drawing::Matrix matrix)
@@ -1488,45 +1548,6 @@ GraphicTransformType RSUniRenderUtil::GetRotateTransformForRotationFixed(RSSurfa
     return transformType;
 }
 
-RectI RSUniRenderUtil::SrcRectRotateTransform(RSSurfaceRenderNode& node, GraphicTransformType transformType)
-{
-    RectI srcRect = node.GetSrcRect();
-    int left = srcRect.GetLeft();
-    int top = srcRect.GetTop();
-    int width = srcRect.GetWidth();
-    int height = srcRect.GetHeight();
-    int boundsWidth = static_cast<int>(node.GetRenderProperties().GetBoundsWidth());
-    int boundsHeight = static_cast<int>(node.GetRenderProperties().GetBoundsHeight());
-    // Left > 0 means move xComponent to the left outside of the screen
-    // Top > 0 means move xComponent to the top outside of the screen
-    // The left and top should recalculate when transformType is not GRAPHIC_ROTATE_NONEq
-    // The width and height should exchange when transformType is GRAPHIC_ROTATE_270 and GRAPHIC_ROTATE_90
-    switch (transformType) {
-        case GraphicTransformType::GRAPHIC_ROTATE_270: {
-            left = std::max(top, 0);
-            top = std::max(boundsWidth - width - srcRect.GetLeft(), 0);
-            srcRect = RectI {left, top, height, width};
-            break;
-        }
-        case GraphicTransformType::GRAPHIC_ROTATE_180: {
-            left = std::max(boundsWidth - width - left, 0);
-            top = std::max(boundsHeight - height - top, 0);
-            srcRect = RectI {left, top, width, height};
-            break;
-        }
-        case GraphicTransformType::GRAPHIC_ROTATE_90: {
-            left = std::max(boundsHeight - height - top, 0);
-            top = std::max(srcRect.GetLeft(), 0);
-            srcRect = RectI {left, top, height, width};
-            break;
-        }
-        default: {
-            break;
-        }
-    }
-    return srcRect;
-}
-
 void RSUniRenderUtil::UpdateRealSrcRect(RSSurfaceRenderNode& node, const RectI& absRect)
 {
     auto surfaceHandler = node.GetRSSurfaceHandler();
@@ -1535,22 +1556,18 @@ void RSUniRenderUtil::UpdateRealSrcRect(RSSurfaceRenderNode& node, const RectI& 
     if (!consumer || !buffer) {
         return;
     }
-    auto transformType = GraphicTransformType::GRAPHIC_ROTATE_NONE;
-    if (node.GetFixRotationByUser()) {
-        transformType = RSUniRenderUtil::GetRotateTransformForRotationFixed(node, consumer);
-    } else {
-        transformType =
-            RSBaseRenderUtil::GetRotateTransform(RSBaseRenderUtil::GetSurfaceBufferTransformType(consumer, buffer));
-    }
-    auto srcRect = SrcRectRotateTransform(node, transformType);
+    auto bufferRotateTransformType = node.GetFixRotationByUser() ?
+        RSUniRenderUtil::GetRotateTransformForRotationFixed(node, consumer) :
+        RSBaseRenderUtil::GetRotateTransform(RSBaseRenderUtil::GetSurfaceBufferTransformType(consumer, buffer));
     const auto& property = node.GetRenderProperties();
-    const auto bufferWidth = buffer->GetSurfaceBufferWidth();
-    const auto bufferHeight = buffer->GetSurfaceBufferHeight();
-    auto boundsWidth = property.GetBoundsWidth();
-    auto boundsHeight = property.GetBoundsHeight();
-    if (transformType == GraphicTransformType::GRAPHIC_ROTATE_270 ||
-        transformType == GraphicTransformType::GRAPHIC_ROTATE_90) {
-        std::swap(boundsWidth, boundsHeight);
+    auto bufferWidth = buffer->GetSurfaceBufferWidth();
+    auto bufferHeight = buffer->GetSurfaceBufferHeight();
+    const auto boundsWidth = property.GetBoundsWidth();
+    const auto boundsHeight = property.GetBoundsHeight();
+    auto srcRect = node.GetSrcRect();
+    if (bufferRotateTransformType == GraphicTransformType::GRAPHIC_ROTATE_90 ||
+        bufferRotateTransformType == GraphicTransformType::GRAPHIC_ROTATE_270) {
+        std::swap(bufferWidth, bufferHeight);
     }
     if ((bufferWidth != boundsWidth || bufferHeight != boundsHeight) &&
         node.GetRenderProperties().GetFrameGravity() != Gravity::TOP_LEFT) {
@@ -1582,7 +1599,13 @@ void RSUniRenderUtil::UpdateRealSrcRect(RSSurfaceRenderNode& node, const RectI& 
         }
     }
     RectI bufferRect(0, 0, bufferWidth, bufferHeight);
-    RectI newSrcRect = srcRect.IntersectRect(bufferRect);
+    RectI calibratedSrcRect = srcRect.IntersectRect(bufferRect);
+    if (bufferRotateTransformType == GraphicTransformType::GRAPHIC_ROTATE_90 ||
+        bufferRotateTransformType == GraphicTransformType::GRAPHIC_ROTATE_270) {
+        std::swap(calibratedSrcRect.left_, calibratedSrcRect.top_);
+        std::swap(calibratedSrcRect.width_, calibratedSrcRect.height_);
+    }
+    auto newSrcRect = SrcRectRotateTransform(*buffer, bufferRotateTransformType, calibratedSrcRect);
     node.SetSrcRect(newSrcRect);
 }
 
@@ -1597,6 +1620,72 @@ GraphicTransformType RSUniRenderUtil::GetConsumerTransform(const RSSurfaceRender
     }
     GraphicTransformType consumerTransform = RSBaseRenderUtil::GetRotateTransform(transformType);
     return consumerTransform;
+}
+
+void RSUniRenderUtil::CalcSrcRectByBufferFlip(RSSurfaceRenderNode& node, const ScreenInfo& screenInfo)
+{
+    auto surfaceHandler = node.GetRSSurfaceHandler();
+    auto consumer = surfaceHandler->GetConsumer();
+    auto buffer = surfaceHandler->GetBuffer();
+    if (!consumer || !buffer) {
+        return;
+    }
+    const auto bufferWidth = buffer->GetSurfaceBufferWidth();
+    const auto bufferHeight = buffer->GetSurfaceBufferHeight();
+    const auto dstRect = node.GetDstRect();
+    RectI srcRect = node.GetSrcRect();
+    auto bufferFlipTransformType =
+        RSBaseRenderUtil::GetFlipTransform(RSBaseRenderUtil::GetSurfaceBufferTransformType(consumer, buffer));
+    switch (bufferFlipTransformType) {
+        case GraphicTransformType::GRAPHIC_FLIP_H: {
+            if (srcRect.left_ >= 0) {
+                srcRect.left_ = bufferWidth - srcRect.left_ - srcRect.width_;
+            } else if (dstRect.left_ + dstRect.width_ >= static_cast<int32_t>(screenInfo.width)) {
+                srcRect.left_ = bufferWidth - srcRect.width_;
+            }
+            break;
+        }
+        case GraphicTransformType::GRAPHIC_FLIP_V: {
+            if (srcRect.top_ >= 0) {
+                srcRect.top_ = bufferHeight - srcRect.top_ - srcRect.height_;
+            } else if (dstRect.top_ + dstRect.height_ >= static_cast<int32_t>(screenInfo.height)) {
+                srcRect.top_ = bufferHeight - srcRect.height_;
+            }
+            break;
+        }
+        default:
+            break;
+    }
+    node.SetSrcRect(srcRect);
+}
+
+RectI RSUniRenderUtil::SrcRectRotateTransform(const SurfaceBuffer& buffer,
+    const GraphicTransformType bufferRotateTransformType, const RectI& newSrcRect)
+{
+    const auto bufferWidth = buffer.GetSurfaceBufferWidth();
+    const auto bufferHeight = buffer.GetSurfaceBufferHeight();
+    int left = newSrcRect.GetLeft();
+    int top = newSrcRect.GetTop();
+    int width = newSrcRect.GetWidth();
+    int height = newSrcRect.GetHeight();
+    RectI srcRect(newSrcRect);
+    switch (bufferRotateTransformType) {
+        case GraphicTransformType::GRAPHIC_ROTATE_90: {
+            srcRect = RectI {bufferWidth - width - left, top, width, height};
+            break;
+        }
+        case GraphicTransformType::GRAPHIC_ROTATE_180: {
+            srcRect = RectI {bufferWidth - width - left, bufferHeight - height - top, width, height};
+            break;
+        }
+        case GraphicTransformType::GRAPHIC_ROTATE_270: {
+            srcRect = RectI {left, bufferHeight - height - top, width, height};
+            break;
+        }
+        default:
+            break;
+    }
+    return srcRect;
 }
 
 Drawing::Rect RSUniRenderUtil::CalcSrcRectByBufferRotation(const SurfaceBuffer& buffer,
@@ -1826,6 +1915,12 @@ GraphicTransformType RSUniRenderUtil::GetLayerTransform(RSSurfaceRenderNode& nod
     int totalRotation =
         (RSBaseRenderUtil::RotateEnumToInt(screenInfo.rotation) + surfaceNodeRotation + consumerTransform + 360) % 360;
     GraphicTransformType rotateEnum = RSBaseRenderUtil::RotateEnumToInt(totalRotation, consumerFlip);
+
+    RS_OPTIONAL_TRACE_NAME_FMT("RSUniRenderUtil::GetLayerTransform nodeId:[%llu] fixRotationByUser:[%s] "
+                               "surfaceNodeRotation:[%d] consumerTransform:[%d] rotateEnum:[%d]",
+                               node.GetId(), std::to_string(node.GetFixRotationByUser()).c_str(),
+                               surfaceNodeRotation, consumerTransform, rotateEnum);
+            
     return rotateEnum;
 }
 
@@ -1866,7 +1961,7 @@ void RSUniRenderUtil::DealWithScalingMode(RSSurfaceRenderNode& node, const Scree
         RS_LOGE("surface or buffer is nullptr");
         return;
     }
-
+    node.SetIsOutOfScreen(false);
     ScalingMode scalingMode = buffer->GetSurfaceBufferScalingMode();
     if (scalingMode == ScalingMode::SCALING_MODE_SCALE_CROP) {
         RSUniRenderUtil::LayerScaleDown(node);
@@ -1888,6 +1983,7 @@ void RSUniRenderUtil::DealWithScalingMode(RSSurfaceRenderNode& node, const Scree
                 absBoundsRect.GetLeft() + absBoundsRect.GetWidth() > screenInfo.width ||
                 absBoundsRect.GetTop() + absBoundsRect.GetHeight() > screenInfo.height) {
                 node.SetHardwareForcedDisabledState(true);
+                node.SetIsOutOfScreen(true);
                 RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name %s id %llu disabled by scale fit bounds out of screen. "
                     "bounds: %s, screenWidth: %u, screenHeight: %u bufferAspectRatio: %f, boundsAspectRatio: %f",
                     node.GetName().c_str(), node.GetId(), absBoundsRect.ToString().c_str(), screenInfo.width,
@@ -2189,7 +2285,7 @@ void RSUniRenderUtil::TraverseAndCollectUIExtensionInfo(std::shared_ptr<RSRender
     }
     // continue to traverse.
     for (const auto& child : *node->GetSortedChildren()) {
-        TraverseAndCollectUIExtensionInfo(child, boundsGeo.GetAbsMatrix(), hostId, callbackData);
+        TraverseAndCollectUIExtensionInfo(child, boundsGeo.GetAbsMatrix(), hostId, callbackData, isUnobscured);
     }
 }
 
@@ -2485,7 +2581,7 @@ Drawing::Rect RSUniRenderUtil::GetImageRegions(float screenWidth, float screenHe
     float realImageWidth, float realImageHeight)
 {
     auto dstRect = Drawing::Rect(0, 0, screenWidth, screenHeight);
-    if (realImageWidth == 0.0f || realImageHeight == 0.0f) {
+    if (ROSEN_EQ(realImageWidth, 0.0f) || ROSEN_EQ(realImageHeight, 0.0f)) {
         return dstRect;
     }
     float imageScaleWidth = screenWidth / static_cast<float>(realImageWidth);
