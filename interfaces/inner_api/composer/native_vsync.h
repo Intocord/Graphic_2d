@@ -48,7 +48,7 @@ typedef void (*OH_NativeVSync_FrameCallback)(long long timestamp, void *data);
 /**
  * @brief Defines the expected frame rate range struct.
  *
- * @since 9
+ * @since 20
  * @version 1.0
  */
 
