@@ -274,7 +274,7 @@ void RSUniHwcPrevalidateUtil::EmplaceSurfaceNodeLayer(
     std::vector<RequestLayerInfo>& prevalidLayers, RSSurfaceRenderNode::SharedPtr node,
     uint32_t curFps, uint32_t& zOrder, const ScreenInfo& screenInfo)
 {
-    auto transform = RSUniRenderUtil::GetLayerTransform(*node, screenInfo);
+    auto transform = RSUniHwcComputeUtil::GetLayerTransform(*node, screenInfo);
     RequestLayerInfo surfaceLayer;
     if (RSUniHwcPrevalidateUtil::GetInstance().CreateSurfaceNodeLayerInfo(
         zOrder++, node, transform, curFps, surfaceLayer)) {

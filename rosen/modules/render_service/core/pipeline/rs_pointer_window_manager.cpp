@@ -102,7 +102,7 @@ void RSPointerWindowManager::UpdatePointerInfo()
     if (surfaceNode == nullptr) {
         return;
     }
-    RSUniRenderUtil::UpdateHwcNodeProperty(surfaceNode);
+    RSUniHwcComputeUtil::UpdateHwcNodeProperty(surfaceNode);
 
     // 2.update (layerInfo.matrix = TotalMatrix)
     if (surfaceNode->GetScreenId() != INVALID_SCREEN_ID) {
@@ -112,7 +112,7 @@ void RSPointerWindowManager::UpdatePointerInfo()
             return;
         }
         auto screenInfo = screenManager->QueryScreenInfo(surfaceNode->GetScreenId());
-        auto transform = RSUniRenderUtil::GetLayerTransform(*surfaceNode, screenInfo);
+        auto transform = RSUniHwcComputeUtil::GetLayerTransform(*surfaceNode, screenInfo);
         surfaceNode->UpdateHwcNodeLayerInfo(transform, isPointerEnableHwc_);
     }
 #endif
