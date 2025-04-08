@@ -253,6 +253,7 @@ public:
     RSB_EXPORT static std::vector<RSRenderNode::WeakPtr>& GetChildOfDisplayNodesPostponed();
     RSB_EXPORT static void TestLoadFileSubTree(NodeId nodeId, const std::string &filePath);
 
+public:
     RSB_EXPORT static bool IsParcelMock(const Parcel& parcel);
     RSB_EXPORT static bool IsSharedMemoryEnabled();
     RSB_EXPORT static bool IsBetaRecordEnabled();
@@ -535,6 +536,7 @@ private:
 
     static void TestSaveSubTree(const ArgList& args);
     static void TestLoadSubTree(const ArgList& args);
+    static void TestClearSubTree(const ArgList& args);
 private:
     using CommandRegistry = std::map<std::string, void (*)(const ArgList&)>;
     static const CommandRegistry COMMANDS;
