@@ -891,13 +891,6 @@ VsyncError VSyncGenerator::SetVSyncMaxRefreshRate(uint32_t refreshRate)
     return VSYNC_ERROR_OK;
 }
 
-VsyncError VSyncGenerator::SetReferenceTimeOffset(int32_t offsetByPulseNum)
-{
-    std::lock_guard<std::mutex> locker(mutex_);
-    referenceTimeOffsetPulseNum_ = offsetByPulseNum;
-    return VSYNC_ERROR_OK;
-}
-
 VsyncError VSyncGenerator::StartRefresh()
 {
     RS_TRACE_NAME("StartRefresh");

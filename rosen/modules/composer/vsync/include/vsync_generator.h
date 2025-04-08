@@ -72,7 +72,6 @@ public:
     virtual VsyncError SetVSyncMaxRefreshRate(uint32_t refreshRate) = 0;
     virtual void Dump(std::string &result) = 0;
     virtual bool GetFrameRateChaingStatus() = 0;
-    virtual VsyncError SetReferenceTimeOffset(int32_t phaseByPulseNum) = 0;
     virtual VsyncError CheckAndUpdateReferenceTime(int64_t hardwareVsyncInterval, int64_t referenceTime) = 0;
     virtual void SetPendingMode(int64_t period, int64_t timestamp) = 0;
     virtual VsyncError StartRefresh() = 0;
@@ -122,7 +121,6 @@ public:
     VsyncError SetVSyncMaxRefreshRate(uint32_t refreshRate) override;
     void Dump(std::string &result) override;
     bool GetFrameRateChaingStatus() override;
-    VsyncError SetReferenceTimeOffset(int32_t phaseByPulseNum) override;
     VsyncError CheckAndUpdateReferenceTime(int64_t hardwareVsyncInterval, int64_t referenceTime) override;
     void SetPendingMode(int64_t period, int64_t timestamp) override;
     VsyncError StartRefresh() override;
