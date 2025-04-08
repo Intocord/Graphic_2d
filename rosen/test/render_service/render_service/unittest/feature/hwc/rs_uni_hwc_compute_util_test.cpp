@@ -639,7 +639,6 @@ HWTEST_F(RSUniHwcComputeUtilTest, GetConsumerTransformTest, Function | SmallTest
     ASSERT_EQ(consumerTransform, GRAPHIC_ROTATE_NONE);
 }
 
-
 /*
  * @tc.name: GetMatrix_001
  * @tc.desc: test GetMatrix with nullptr Node
