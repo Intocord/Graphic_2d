@@ -59,7 +59,7 @@ using namespace testing::ext;
 
 namespace OHOS {
 namespace Rosen {
-class RSMarshallingHelperTest : public testing::Test {
+class RSMarshallingHelperReliabilityTest : public testing::Test {
 public:
     static void SetUpTestCase();
     static void TearDownTestCase();
@@ -67,10 +67,10 @@ public:
     void TearDown() override;
 };
 
-void RSMarshallingHelperTest::SetUpTestCase() {}
-void RSMarshallingHelperTest::TearDownTestCase() {}
-void RSMarshallingHelperTest::SetUp() {}
-void RSMarshallingHelperTest::TearDown() {}
+void RSMarshallingHelperReliabilityTest::SetUpTestCase() {}
+void RSMarshallingHelperReliabilityTest::TearDownTestCase() {}
+void RSMarshallingHelperReliabilityTest::SetUp() {}
+void RSMarshallingHelperReliabilityTest::TearDown() {}
 
 /**
  * @tc.name: MarshallingTest001
@@ -78,7 +78,7 @@ void RSMarshallingHelperTest::TearDown() {}
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingTest001, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingTest001, TestSize.Level1)
 {
     Parcel parcel;
     std::shared_ptr<Drawing::Data> val;
@@ -95,7 +95,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest001, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest001, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingTest001, TestSize.Level1)
 {
     Parcel parcel;
     std::shared_ptr<Drawing::Data> val;
@@ -113,7 +113,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest001, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, SkipDataTest, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, SkipDataTest, TestSize.Level1)
 {
     Parcel parcel;
     EXPECT_TRUE(RSMarshallingHelper::SkipData(parcel));
@@ -127,7 +127,7 @@ HWTEST_F(RSMarshallingHelperTest, SkipDataTest, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingWithCopyTest, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingWithCopyTest, TestSize.Level1)
 {
     Parcel parcel;
     auto val = std::make_shared<Drawing::Data>();
@@ -142,7 +142,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingWithCopyTest, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingTest002, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingTest002, TestSize.Level1)
 {
     Parcel parcel;
     Drawing::Bitmap val;
@@ -155,7 +155,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest002, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest002, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingTest002, TestSize.Level1)
 {
     Parcel parcel;
     Drawing::Bitmap val;
@@ -168,7 +168,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest002, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingTest003, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingTest003, TestSize.Level1)
 {
     Parcel parcel;
     std::shared_ptr<Drawing::Typeface> typeface;
@@ -183,7 +183,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest003, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest003, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingTest003, TestSize.Level1)
 {
     Parcel parcel;
     std::shared_ptr<Drawing::Typeface> typeface;
@@ -196,7 +196,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest003, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingTest004, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingTest004, TestSize.Level1)
 {
     Parcel parcel;
     std::shared_ptr<Drawing::Image> val;
@@ -211,7 +211,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest004, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, ReadColorSpaceFromParcelTest, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, ReadColorSpaceFromParcelTest, TestSize.Level1)
 {
     Parcel parcel;
     auto colorSpace = std::make_shared<Drawing::ColorSpace>();
@@ -228,7 +228,7 @@ HWTEST_F(RSMarshallingHelperTest, ReadColorSpaceFromParcelTest, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingNoLazyGeneratedImageTest, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingNoLazyGeneratedImageTest, TestSize.Level1)
 {
     Parcel parcel;
     auto val = std::make_shared<Drawing::Image>();
@@ -242,7 +242,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingNoLazyGeneratedImageTest, TestSiz
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest004, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingTest004, TestSize.Level1)
 {
     Parcel parcel;
     auto val = std::make_shared<Drawing::Image>();
@@ -255,7 +255,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest004, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest005, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingTest005, TestSize.Level1)
 {
     Parcel parcel;
     std::shared_ptr<Drawing::Image> val;
@@ -272,7 +272,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest005, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, SkipImageTest, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, SkipImageTest, TestSize.Level1)
 {
     Parcel parcel;
     parcel.WriteInt32(-1);
@@ -291,7 +291,7 @@ HWTEST_F(RSMarshallingHelperTest, SkipImageTest, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingTest005, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingTest005, TestSize.Level1)
 {
     Parcel parcel;
     std::shared_ptr<RSShader> val;
@@ -310,7 +310,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest005, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest006, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingTest006, TestSize.Level1)
 {
     Parcel parcel;
     std::shared_ptr<RSShader> val;
@@ -328,7 +328,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest006, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingTest006, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingTest006, TestSize.Level1)
 {
     Parcel parcel;
     Drawing::Matrix val;
@@ -341,7 +341,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest006, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest007, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingTest007, TestSize.Level1)
 {
     Parcel parcel;
     Drawing::Matrix val;
@@ -356,7 +356,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest007, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingTest007, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingTest007, TestSize.Level1)
 {
     Parcel parcel;
     float blurRadius = 0.0f;
@@ -375,7 +375,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest007, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest008, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingTest008, TestSize.Level1)
 {
     Parcel parcel;
     std::shared_ptr<RSLinearGradientBlurPara> val;
@@ -392,7 +392,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest008, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingTest008, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingTest008, TestSize.Level1)
 {
     Parcel parcel;
     uint32_t emitterIndex = 1;
@@ -406,7 +406,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest008, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest009, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingTest009, TestSize.Level1)
 {
     Parcel parcel;
     std::shared_ptr<EmitterUpdater> val;
@@ -419,7 +419,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest009, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingTest009, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingTest009, TestSize.Level1)
 {
     Parcel parcel;
     std::vector<std::shared_ptr<EmitterUpdater>> val;
@@ -435,7 +435,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest009, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest010, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingTest010, TestSize.Level1)
 {
     Parcel parcel;
     std::vector<std::shared_ptr<EmitterUpdater>> val;
@@ -450,7 +450,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest010, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingTest010, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingTest010, TestSize.Level1)
 {
     Parcel parcel;
     Vector2f fieldSize;
@@ -465,7 +465,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest010, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest011, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingTest011, TestSize.Level1)
 {
     Parcel parcel;
     std::shared_ptr<ParticleNoiseField> val;
@@ -478,7 +478,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest011, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingTest011, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingTest011, TestSize.Level1)
 {
     Parcel parcel;
     Vector2f anchor;
@@ -492,7 +492,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest011, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest012, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingTest012, TestSize.Level1)
 {
     Parcel parcel;
     std::shared_ptr<MotionBlurParam> val;
@@ -505,7 +505,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest012, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingTest012, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingTest012, TestSize.Level1)
 {
     Parcel parcel;
     auto val = std::make_shared<ParticleNoiseFields>();
@@ -522,7 +522,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest012, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest013, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingTest013, TestSize.Level1)
 {
     Parcel parcel;
     std::shared_ptr<ParticleNoiseFields> val;
@@ -537,7 +537,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest013, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingTest013, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingTest013, TestSize.Level1)
 {
     Parcel parcel;
     EmitterConfig val;
@@ -550,7 +550,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest013, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest014, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingTest014, TestSize.Level1)
 {
     Parcel parcel;
     EmitterConfig val;
@@ -563,7 +563,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest014, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingTest014, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingTest014, TestSize.Level1)
 {
     Parcel parcel;
     ParticleVelocity val;
@@ -576,7 +576,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest014, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest015, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingTest015, TestSize.Level1)
 {
     Parcel parcel;
     ParticleVelocity val;
@@ -589,7 +589,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest015, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingTest015, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingTest015, TestSize.Level1)
 {
     Parcel parcel;
     Range<float> value(0.0f, 0.0f);
@@ -612,7 +612,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest015, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest016, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingTest016, TestSize.Level1)
 {
     Parcel parcel;
     RenderParticleParaType<float> val;
@@ -625,7 +625,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest016, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingTest016, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingTest016, TestSize.Level1)
 {
     Parcel parcel;
     Range<Color> colorVal(RSColor(0, 0, 0), RSColor(0, 0, 0));
@@ -654,7 +654,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest016, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest017, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingTest017, TestSize.Level1)
 {
     Parcel parcel;
     RenderParticleColorParaType val;
@@ -667,7 +667,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest017, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingTest017, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingTest017, TestSize.Level1)
 {
     Parcel parcel;
     EmitterConfig emitterConfig;
@@ -690,7 +690,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest017, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest018, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingTest018, TestSize.Level1)
 {
     Parcel parcel;
     std::shared_ptr<ParticleRenderParams> val;
@@ -703,7 +703,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest018, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingTest018, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingTest018, TestSize.Level1)
 {
     Parcel parcel;
     std::vector<std::shared_ptr<ParticleRenderParams>> val;
@@ -718,7 +718,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest018, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest019, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingTest019, TestSize.Level1)
 {
     Parcel parcel;
     std::vector<std::shared_ptr<ParticleRenderParams>> val;
@@ -733,7 +733,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest019, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingTest019, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingTest019, TestSize.Level1)
 {
     Parcel parcel;
     std::shared_ptr<RSPath> val;
@@ -749,7 +749,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest019, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest020, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingTest020, TestSize.Level1)
 {
     Parcel parcel;
     std::shared_ptr<RSPath> val;
@@ -766,7 +766,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest020, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingTest020, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingTest020, TestSize.Level1)
 {
     Parcel parcel;
     std::shared_ptr<RSMask> val;
@@ -782,7 +782,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest020, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest021, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingTest021, TestSize.Level1)
 {
     Parcel parcel;
     Drawing::Brush maskBrush;
@@ -798,7 +798,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest021, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingTest021, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingTest021, TestSize.Level1)
 {
     Parcel parcel;
     std::shared_ptr<RSFilter> val;
@@ -819,7 +819,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest021, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest022, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingTest022, TestSize.Level1)
 {
     Parcel parcel;
     std::shared_ptr<RSFilter> val;
@@ -838,7 +838,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest022, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingTest022, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingTest022, TestSize.Level1)
 {
     Parcel parcel;
     std::shared_ptr<RSImageBase> val;
@@ -853,7 +853,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest022, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest023, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingTest023, TestSize.Level1)
 {
     Parcel parcel;
     std::shared_ptr<RSImageBase> val = std::make_shared<RSImageBase>();
@@ -868,7 +868,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest023, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingTest023, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingTest023, TestSize.Level1)
 {
     Parcel parcel;
     std::shared_ptr<RSImage> val;
@@ -883,7 +883,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest023, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest024, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingTest024, TestSize.Level1)
 {
     Parcel parcel;
     std::shared_ptr<RSImage> val = std::make_shared<RSImage>();
@@ -898,7 +898,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest024, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingTest024, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingTest024, TestSize.Level1)
 {
     Parcel parcel;
     std::shared_ptr<Media::PixelMap> val;
@@ -913,7 +913,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest024, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest025, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingTest025, TestSize.Level1)
 {
     Parcel parcel;
     std::shared_ptr<Media::PixelMap> val = std::make_shared<Media::PixelMap>();
@@ -928,7 +928,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest025, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, SkipPixelMapTest, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, SkipPixelMapTest, TestSize.Level1)
 {
     Parcel parcel;
     EXPECT_TRUE(RSMarshallingHelper::SkipPixelMap(parcel));
@@ -942,7 +942,7 @@ HWTEST_F(RSMarshallingHelperTest, SkipPixelMapTest, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingTest025, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingTest025, TestSize.Level1)
 {
     Parcel parcel;
     std::shared_ptr<RectT<float>> val;
@@ -957,7 +957,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest025, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9NIKQ
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest026, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingTest026, TestSize.Level1)
 {
     Parcel parcel;
     std::shared_ptr<RectT<float>> val = std::make_shared<RectT<float>>();
@@ -972,7 +972,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest026, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9O78C
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingTest026, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingTest026, TestSize.Level1)
 {
     Parcel parcel;
     RRectT<float> val;
@@ -985,7 +985,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest026, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9O78C
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest027, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingTest027, TestSize.Level1)
 {
     Parcel parcel;
     RRectT<float> val;
@@ -998,7 +998,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest027, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9O78C
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingTest027, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingTest027, TestSize.Level1)
 {
     Parcel parcel;
     std::shared_ptr<Drawing::DrawCmdList> val;
@@ -1016,7 +1016,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest027, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9O78C
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest028, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingTest028, TestSize.Level1)
 {
     Parcel parcel;
     std::shared_ptr<Drawing::DrawCmdList> val;
@@ -1033,7 +1033,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest028, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9O78C
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingTest028, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingTest028, TestSize.Level1)
 {
     Parcel parcel;
     std::shared_ptr<RSExtendImageObject> val;
@@ -1048,7 +1048,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest028, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9O78C
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest029, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingTest029, TestSize.Level1)
 {
     Parcel parcel;
     std::shared_ptr<RSExtendImageObject> val = std::make_shared<RSExtendImageObject>();
@@ -1063,7 +1063,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest029, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9O78C
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingTest029, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingTest029, TestSize.Level1)
 {
     Parcel parcel;
     std::shared_ptr<RSExtendImageBaseObj> val;
@@ -1078,7 +1078,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest029, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9O78C
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest030, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingTest030, TestSize.Level1)
 {
     Parcel parcel;
     std::shared_ptr<RSExtendImageBaseObj> val = std::make_shared<RSExtendImageBaseObj>();
@@ -1093,7 +1093,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest030, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9O78C
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingTest030, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingTest030, TestSize.Level1)
 {
     Parcel parcel;
     std::shared_ptr<Drawing::MaskCmdList> val;
@@ -1113,7 +1113,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest030, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9O78C
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest031, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingTest031, TestSize.Level1)
 {
     Parcel parcel;
     std::shared_ptr<Drawing::MaskCmdList> val;
@@ -1130,7 +1130,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest031, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9O78C
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingTest031, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingTest031, TestSize.Level1)
 {
     Parcel parcel;
     std::shared_ptr<RSRenderModifier> val;
@@ -1143,7 +1143,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest031, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9O78C
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest032, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingTest032, TestSize.Level1)
 {
     Parcel parcel;
     std::shared_ptr<RSRenderModifier> val;
@@ -1156,7 +1156,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest032, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9O78C
  */
-HWTEST_F(RSMarshallingHelperTest, WriteToParcelTest, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, WriteToParcelTest, TestSize.Level1)
 {
     Parcel parcel;
     EXPECT_FALSE(RSMarshallingHelper::WriteToParcel(parcel, nullptr, 1));
@@ -1170,7 +1170,7 @@ HWTEST_F(RSMarshallingHelperTest, WriteToParcelTest, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9O78C
  */
-HWTEST_F(RSMarshallingHelperTest, ReadFromParcelTest, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, ReadFromParcelTest, TestSize.Level1)
 {
     Parcel parcel;
     bool isMalloc = false;
@@ -1186,7 +1186,7 @@ HWTEST_F(RSMarshallingHelperTest, ReadFromParcelTest, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9O78C
  */
-HWTEST_F(RSMarshallingHelperTest, SkipFromParcelTest, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, SkipFromParcelTest, TestSize.Level1)
 {
     Parcel parcel;
     EXPECT_FALSE(RSMarshallingHelper::SkipFromParcel(parcel, 0));
@@ -1202,7 +1202,7 @@ HWTEST_F(RSMarshallingHelperTest, SkipFromParcelTest, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9O78C
  */
-HWTEST_F(RSMarshallingHelperTest, SharedMemTest, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, SharedMemTest, TestSize.Level1)
 {
     std::thread::id tid = 1;
     RSMarshallingHelper::BeginNoSharedMem(tid);
@@ -1218,7 +1218,7 @@ HWTEST_F(RSMarshallingHelperTest, SharedMemTest, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9O78C
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingTest032, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingTest032, TestSize.Level1)
 {
     Parcel parcel;
     std::shared_ptr<RSRenderPropertyBase> val;
@@ -1231,7 +1231,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest032, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9O78C
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest033, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingTest033, TestSize.Level1)
 {
     Parcel parcel;
     std::shared_ptr<RSRenderPropertyBase> val;
@@ -1244,7 +1244,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest033, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9O78C
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingTest033, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingTest033, TestSize.Level1)
 {
     Parcel parcel;
     int val = 0;
@@ -1257,7 +1257,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest033, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9O78C
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest034, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingTest034, TestSize.Level1)
 {
     Parcel parcel;
     int val = 0;
@@ -1270,7 +1270,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest034, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9O78C
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingTest034, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingTest034, TestSize.Level1)
 {
     Parcel parcel;
     std::string val = "0";
@@ -1283,7 +1283,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest034, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9O78C
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest035, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingTest035, TestSize.Level1)
 {
     Parcel parcel;
     std::string val = "0";
@@ -1296,7 +1296,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest035, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9O78C
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingArrayTest, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingArrayTest, TestSize.Level1)
 {
     Parcel parcel;
     int val = 0;
@@ -1310,7 +1310,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingArrayTest, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9O78C
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingArrayTest, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingArrayTest, TestSize.Level1)
 {
     Parcel parcel;
     const int* val = nullptr;
@@ -1324,7 +1324,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingArrayTest, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9O78C
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingVecTest, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingVecTest, TestSize.Level1)
 {
     Parcel parcel;
     std::vector<int> val;
@@ -1339,7 +1339,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingVecTest, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9O78C
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingVecTest, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingVecTest, TestSize.Level1)
 {
     Parcel parcel;
     std::vector<int> val;
@@ -1352,7 +1352,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingVecTest, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9O78C
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingVec2Test, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingVec2Test, TestSize.Level1)
 {
     Parcel parcel;
     std::vector<std::vector<int>> val;
@@ -1368,7 +1368,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingVec2Test, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9O78C
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingVec2Test, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingVec2Test, TestSize.Level1)
 {
     Parcel parcel;
     std::vector<std::vector<int>> val;
@@ -1381,7 +1381,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingVec2Test, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9O78C
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingTest035, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingTest035, TestSize.Level1)
 {
     Parcel parcel;
     std::map<int, std::string> val;
@@ -1396,7 +1396,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest035, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9O78C
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest036, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingTest036, TestSize.Level1)
 {
     Parcel parcel;
     std::map<int, std::string> val;
@@ -1409,7 +1409,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest036, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9O78C
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingTest036, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingTest036, TestSize.Level1)
 {
     Parcel parcel;
     std::vector<int> val;
@@ -1423,7 +1423,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest036, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9O78C
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest037, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingTest037, TestSize.Level1)
 {
     Parcel parcel;
     std::vector<int> val;
@@ -1436,7 +1436,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest037, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9O78C
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingTest037, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingTest037, TestSize.Level1)
 {
     Parcel parcel;
     std::optional<int> val;
@@ -1451,7 +1451,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest037, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9O78C
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest038, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingTest038, TestSize.Level1)
 {
     Parcel parcel;
     std::optional<int> val;
@@ -1466,7 +1466,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest038, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9O78C
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingTest038, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingTest038, TestSize.Level1)
 {
     Parcel parcel;
     std::pair<int, int> val = { 1, 2 };
@@ -1479,7 +1479,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest038, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9O78C
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest039, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingTest039, TestSize.Level1)
 {
     Parcel parcel;
     std::pair<int, int> val = { 1, 2 };
@@ -1492,7 +1492,7 @@ HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest039, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9O78C
  */
-HWTEST_F(RSMarshallingHelperTest, MarshallingTest039, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, MarshallingTest039, TestSize.Level1)
 {
     Parcel parcel;
     int first = 1;
@@ -1506,7 +1506,7 @@ HWTEST_F(RSMarshallingHelperTest, MarshallingTest039, TestSize.Level1)
  * @tc.type:FUNC
  * @tc.require: issuesI9O78C
  */
-HWTEST_F(RSMarshallingHelperTest, UnmarshallingTest040, TestSize.Level1)
+HWTEST_F(RSMarshallingHelperReliabilityTest, UnmarshallingTest040, TestSize.Level1)
 {
     Parcel parcel;
     int first = 1;
