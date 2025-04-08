@@ -88,7 +88,6 @@ std::array<RSRenderModifier::Constructor, ModifierNG::MODIFIER_TYPE_COUNT>
         [] { return new RSCustomRenderModifier<
             ModifierNG::RSModifierType::BACKGROUND_STYLE>(); },     // BACKGROUND_STYLE
         nullptr,                                                    // DYNAMIC_LIGHT_UP
-        nullptr,                                                    // ENV_FOREGROUND_COLOR_STRATEGY
         nullptr,                                                    // BG_RESTORE_BOUNDS
 
         // Frame Geometry
