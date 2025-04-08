@@ -42,21 +42,11 @@ public:
 
     static std::shared_ptr<DataRef> DumpToData(std::shared_ptr<Blender> blender);
 
-    // virtual std::shared_ptr<Backend::FragmentProcessor> AsFragmentProcessor(
-    //     const AsFPArgs& asFPArgs) const = 0;
-
     virtual bool Equal(const Blender& other) = 0;
     EffectType GetEffectType() const override
     {
         return EffectType::BLENDER;
     }
-
-    /**
-     * @brief Writes text representation of Blender to string.
-     * @param indentNum     The number of spaces preceding each line.
-     * @return              A string that has already been written into Blender's information.
-     */
-    virtual std::string DumpInfo(uint32_t indentNum = 0) const override;
 
     virtual std::optional<BlendMode> AsBlendMode() const
     {

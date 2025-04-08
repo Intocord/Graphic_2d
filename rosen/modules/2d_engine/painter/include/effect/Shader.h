@@ -100,11 +100,6 @@ public:
         const TileMode tileMode = TileMode::CLAMP, const bool premultipliedAlpha = false,
         const Matrix3& localMatrix = Matrix3::Identity());
 
-    static std::shared_ptr<Shader> MakeLightUpShader(float lightUpDeg, std::shared_ptr<Shader> imageShader);
-
-    // static std::shared_ptr<Shader> MakePictureShader(std::shared_ptr<Picture> picture, SamplerInfo info,
-    //     const Matrix3& localMatrix, const Rect& rect);
-
     static std::shared_ptr<Shader> MakeFromData(std::shared_ptr<DataRef> data);
 
     static std::shared_ptr<DataRef> DumpToData(std::shared_ptr<Shader> shader);
@@ -114,20 +109,11 @@ public:
         return false;
     }
 
-    // virtual std::shared_ptr<Backend::FragmentProcessor> AsFragmentProcessor(const AsFPArgs& asFPArgs) const = 0;
-
     virtual bool Equal(const Shader& other) const = 0;
     EffectType GetEffectType() const override
     {
         return EffectType::SHADER;
     }
     virtual Type GetShaderType() const= 0;
-
-    /**
-     * @brief Writes text representation of Shader to string.
-     * @param indentNum     The number of spaces preceding each line.
-     * @return              A string that has already been written into Shader's information.
-     */
-    virtual std::string DumpInfo(uint32_t indentNum = 0) const override;
 };
 #endif // PAINTER_INCLUDE_EFFECT_SHADER_H
