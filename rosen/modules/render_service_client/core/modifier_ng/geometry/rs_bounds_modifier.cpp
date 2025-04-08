@@ -1,103 +1,115 @@
 /*
-* Copyright (c) 2025 Huawei Device Co., Ltd.
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-*     http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ * Copyright (c) 2025 Huawei Device Co., Ltd.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 #include "modifier_ng/geometry/rs_bounds_modifier.h"
-#include <optional>
+
 #include <memory>
+#include <optional>
 
 namespace OHOS::Rosen::ModifierNG {
-
-void RSBoundsModifier::SetBounds(Vector4f bounds) {
+void RSBoundsModifier::SetBounds(Vector4f bounds)
+{
     Setter<RSProperty>(RSPropertyType::BOUNDS, bounds);
 }
 
-void RSBoundsModifier::SetBoundsSize(Vector2f size) {
-    Vector4f bounds = {0.0f, 0.0f, 1.0f, 1.0f};
+void RSBoundsModifier::SetBoundsSize(Vector2f size)
+{
+    Vector4f bounds = { 0.0f, 0.0f, 1.0f, 1.0f };
     Vector4f oldBounds = Getter(RSPropertyType::BOUNDS, bounds);
-    SetBounds({oldBounds.x_, oldBounds.y_, size.x_, size.y_});
+    SetBounds({ oldBounds.x_, oldBounds.y_, size.x_, size.y_ });
 }
 
-void RSBoundsModifier::SetBoundsWidth(float width) {
-    Vector4f bounds = {0.0f, 0.0f, 1.0f, 1.0f};
+void RSBoundsModifier::SetBoundsWidth(float width)
+{
+    Vector4f bounds = { 0.0f, 0.0f, 1.0f, 1.0f };
     Vector4f oldBounds = Getter(RSPropertyType::BOUNDS, bounds);
-    SetBounds({oldBounds.x_, oldBounds.y_, width, oldBounds.w_});
+    SetBounds({ oldBounds.x_, oldBounds.y_, width, oldBounds.w_ });
 }
 
-void RSBoundsModifier::SetBoundsHeight(float height) {
-    Vector4f bounds = {0.0f, 0.0f, 1.0f, 1.0f};
+void RSBoundsModifier::SetBoundsHeight(float height)
+{
+    Vector4f bounds = { 0.0f, 0.0f, 1.0f, 1.0f };
     Vector4f oldBounds = Getter(RSPropertyType::BOUNDS, bounds);
-    SetBounds({oldBounds.x_, oldBounds.y_, oldBounds.z_, height});
+    SetBounds({ oldBounds.x_, oldBounds.y_, oldBounds.z_, height });
 }
 
-void RSBoundsModifier::SetBoundsPosition(Vector2f position) {
-    Vector4f bounds = {0.0f, 0.0f, 1.0f, 1.0f};
+void RSBoundsModifier::SetBoundsPosition(Vector2f position)
+{
+    Vector4f bounds = { 0.0f, 0.0f, 1.0f, 1.0f };
     Vector4f oldBounds = Getter(RSPropertyType::BOUNDS, bounds);
-    SetBounds({position.x_, position.y_, oldBounds.z_, oldBounds.w_});
+    SetBounds({ position.x_, position.y_, oldBounds.z_, oldBounds.w_ });
 }
 
-void RSBoundsModifier::SetBoundsPositionX(float positionX) {
-    Vector4f bounds = {0.0f, 0.0f, 1.0f, 1.0f};
+void RSBoundsModifier::SetBoundsPositionX(float positionX)
+{
+    Vector4f bounds = { 0.0f, 0.0f, 1.0f, 1.0f };
     Vector4f oldBounds = Getter(RSPropertyType::BOUNDS, bounds);
-    SetBounds({positionX, oldBounds.y_, oldBounds.z_, oldBounds.w_});
+    SetBounds({ positionX, oldBounds.y_, oldBounds.z_, oldBounds.w_ });
 }
 
-void RSBoundsModifier::SetBoundsPositionY(float positionY) {
-    Vector4f bounds = {0.0f, 0.0f, 1.0f, 1.0f};
+void RSBoundsModifier::SetBoundsPositionY(float positionY)
+{
+    Vector4f bounds = { 0.0f, 0.0f, 1.0f, 1.0f };
     Vector4f oldBounds = Getter(RSPropertyType::BOUNDS, bounds);
-    SetBounds({oldBounds.x_, positionY, oldBounds.z_, oldBounds.w_});
+    SetBounds({ oldBounds.x_, positionY, oldBounds.z_, oldBounds.w_ });
 }
 
-
-Vector4f RSBoundsModifier::GetBounds() const {
+Vector4f RSBoundsModifier::GetBounds() const
+{
     return Getter(RSPropertyType::BOUNDS, Vector4f());
 }
 
-Vector2f RSBoundsModifier::GetBoundsSize() const {
-    Vector4f defaultBounds = {0.0f, 0.0f, 1.0f, 1.0f};
+Vector2f RSBoundsModifier::GetBoundsSize() const
+{
+    Vector4f defaultBounds = { 0.0f, 0.0f, 1.0f, 1.0f };
     Vector4f bounds = Getter(RSPropertyType::BOUNDS, defaultBounds);
-    return {bounds.z_, bounds.w_};
+    return { bounds.z_, bounds.w_ };
 }
 
-float RSBoundsModifier::GetBoundsWidth() const {
-    Vector4f defaultBounds = {0.0f, 0.0f, 1.0f, 1.0f};
+float RSBoundsModifier::GetBoundsWidth() const
+{
+    Vector4f defaultBounds = { 0.0f, 0.0f, 1.0f, 1.0f };
     Vector4f bounds = Getter(RSPropertyType::BOUNDS, defaultBounds);
     return bounds.z_;
 }
 
-float RSBoundsModifier::GetBoundsHeight() const {
-    Vector4f defaultBounds = {0.0f, 0.0f, 1.0f, 1.0f};
+float RSBoundsModifier::GetBoundsHeight() const
+{
+    Vector4f defaultBounds = { 0.0f, 0.0f, 1.0f, 1.0f };
     Vector4f bounds = Getter(RSPropertyType::BOUNDS, defaultBounds);
     return bounds.w_;
 }
 
-Vector2f RSBoundsModifier::GetBoundsPosition() const {
-    Vector4f defaultBounds = {0.0f, 0.0f, 1.0f, 1.0f};
+Vector2f RSBoundsModifier::GetBoundsPosition() const
+{
+    Vector4f defaultBounds = { 0.0f, 0.0f, 1.0f, 1.0f };
     Vector4f bounds = Getter(RSPropertyType::BOUNDS, defaultBounds);
-    return {bounds.x_, bounds.y_};
+    return { bounds.x_, bounds.y_ };
 }
 
-float RSBoundsModifier::GetBoundsPositionX() const {
-    Vector4f defaultBounds = {0.0f, 0.0f, 1.0f, 1.0f};
+float RSBoundsModifier::GetBoundsPositionX() const
+{
+    Vector4f defaultBounds = { 0.0f, 0.0f, 1.0f, 1.0f };
     Vector4f bounds = Getter(RSPropertyType::BOUNDS, defaultBounds);
     return bounds.x_;
 }
 
-float RSBoundsModifier::GetBoundsPositionY() const {
-    Vector4f defaultBounds = {0.0f, 0.0f, 1.0f, 1.0f};
+float RSBoundsModifier::GetBoundsPositionY() const
+{
+    Vector4f defaultBounds = { 0.0f, 0.0f, 1.0f, 1.0f };
     Vector4f bounds = Getter(RSPropertyType::BOUNDS, defaultBounds);
     return bounds.y_;
 }
-
 } // namespace OHOS::Rosen::ModifierNG

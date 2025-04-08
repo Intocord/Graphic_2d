@@ -13,8 +13,8 @@
  * limitations under the License.
  */
 
-#ifndef RENDER_SERVICE_BASE_MODIFIER_NG_RS_FOREGROUND_FILTER_RENDER_MODIFIER_H
-#define RENDER_SERVICE_BASE_MODIFIER_NG_RS_FOREGROUND_FILTER_RENDER_MODIFIER_H
+#ifndef RENDER_SERVICE_BASE_MODIFIER_NG_APPEARANCE_RS_FOREGROUND_FILTER_RENDER_MODIFIER_H
+#define RENDER_SERVICE_BASE_MODIFIER_NG_APPEARANCE_RS_FOREGROUND_FILTER_RENDER_MODIFIER_H
 
 #include "modifier_ng/rs_render_modifier_ng.h"
 // TODO: remove it
@@ -59,6 +59,12 @@ public:
     std::shared_ptr<RSBeginForegroundFilterDrawable> GetBeginForegroundFilterDrawable();
 
 private:
+    static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
+    const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override
+    {
+        return LegacyPropertyApplierMap_;
+    }
+
     static const bool IS_UNI_RENDER;
     std::shared_ptr<RSMotionBlurFilter> GenerateMotionBlurFilterIfValid();
     std::shared_ptr<RSForegroundEffectFilter> GenerateForegroundEffectFilterIfValid();
@@ -86,4 +92,4 @@ private:
 };
 } // namespace ModifierNG
 } // namespace OHOS::Rosen
-#endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_FOREGROUND_FILTER_RENDER_MODIFIER_H
+#endif // RENDER_SERVICE_BASE_MODIFIER_NG_APPEARANCE_RS_FOREGROUND_FILTER_RENDER_MODIFIER_H

@@ -13,13 +13,12 @@
  * limitations under the License.
  */
 
-#ifndef RENDER_SERVICE_BASE_MODIFIER_NG_RS_BACKGROUND_SHADER_RENDER_MODIFIER_H
-#define RENDER_SERVICE_BASE_MODIFIER_NG_RS_BACKGROUND_SHADER_RENDER_MODIFIER_H
+#ifndef RENDER_SERVICE_BASE_MODIFIER_NG_BACKGROUND_RS_BACKGROUND_SHADER_RENDER_MODIFIER_H
+#define RENDER_SERVICE_BASE_MODIFIER_NG_BACKGROUND_RS_BACKGROUND_SHADER_RENDER_MODIFIER_H
 
 #include "modifier_ng/rs_render_modifier_ng.h"
 
 namespace OHOS::Rosen::ModifierNG {
-
 class RSB_EXPORT RSBackgroundShaderRenderModifier : public RSDisplayListRenderModifier {
 public:
     RSBackgroundShaderRenderModifier() = default;
@@ -32,7 +31,13 @@ public:
     }
 
 private:
+    static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
+    const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override
+    {
+        return LegacyPropertyApplierMap_;
+    }
+
     void OnApply(RSModifierContext& context) override;
 };
 } // namespace OHOS::Rosen::ModifierNG
-#endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_BACKGROUND_SHADER_RENDER_MODIFIER_H
+#endif // RENDER_SERVICE_BASE_MODIFIER_NG_BACKGROUND_RS_BACKGROUND_SHADER_RENDER_MODIFIER_H

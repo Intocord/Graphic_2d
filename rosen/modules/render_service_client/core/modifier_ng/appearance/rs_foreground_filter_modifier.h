@@ -13,20 +13,22 @@
  * limitations under the License.
  */
 
-#ifndef RENDER_SERVICE_CLIENT_CORE_MODIFIER_NG_RS_FOREGROUND_FILTER_MODIFIER_H
-#define RENDER_SERVICE_CLIENT_CORE_MODIFIER_NG_RS_FOREGROUND_FILTER_MODIFIER_H
+#ifndef RENDER_SERVICE_CLIENT_CORE_MODIFIER_NG_APPEARANCE_RS_FOREGROUND_FILTER_MODIFIER_H
+#define RENDER_SERVICE_CLIENT_CORE_MODIFIER_NG_APPEARANCE_RS_FOREGROUND_FILTER_MODIFIER_H
 
 #include "modifier_ng/rs_modifier_ng.h"
 
 namespace OHOS::Rosen::ModifierNG {
-class RSC_EXPORT RSForegroundFilterModifier : public RSModifier
-{
+class RSC_EXPORT RSForegroundFilterModifier : public RSModifier {
 public:
     RSForegroundFilterModifier() = default;
     ~RSForegroundFilterModifier() override = default;
 
     static inline constexpr auto Type = ModifierNG::RSModifierType::FOREGROUND_FILTER;
-    ModifierNG::RSModifierType GetType() const override { return Type; };
+    ModifierNG::RSModifierType GetType() const override
+    {
+        return Type;
+    };
 
     void SetSpherize(float spherize);
     void SetForegroundEffectRadius(float blurRadius);
@@ -49,5 +51,4 @@ public:
     bool GetShadowMask() const;
 };
 } // namespace OHOS::Rosen::ModifierNG
-
-#endif // RENDER_SERVICE_CLIENT_CORE_MODIFIER_NG_RS_FOREGROUND_FILTER_MODIFIER_H
+#endif // RENDER_SERVICE_CLIENT_CORE_MODIFIER_NG_APPEARANCE_RS_FOREGROUND_FILTER_MODIFIER_H

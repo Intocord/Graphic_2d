@@ -22,6 +22,9 @@
 #include "property/rs_properties_painter.h"
 
 namespace OHOS::Rosen::ModifierNG {
+const RSMaskRenderModifier::LegacyPropertyApplierMap RSMaskRenderModifier::LegacyPropertyApplierMap_ = {
+    { RSPropertyType::MASK, RSRenderModifier::PropertyApplyHelper<std::shared_ptr<RSMask>, &RSProperties::SetMask> },
+};
 
 void RSMaskRenderModifier::OnApply(RSModifierContext& context)
 {

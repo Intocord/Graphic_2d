@@ -40,6 +40,17 @@ namespace OHOS::Rosen::ModifierNG {
 constexpr uint8_t ASTC_HEADER_SIZE = 16;
 #endif
 
+const RSBackgroundImageRenderModifier::LegacyPropertyApplierMap
+    RSBackgroundImageRenderModifier::LegacyPropertyApplierMap_ = {
+        { RSPropertyType::BG_IMAGE,
+            RSRenderModifier::PropertyApplyHelper<std::shared_ptr<RSImage>, &RSProperties::SetBgImage> },
+        { RSPropertyType::BG_IMAGE_INNER_RECT,
+            RSRenderModifier::PropertyApplyHelperAdd<Vector4f, &RSProperties::SetBgImageInnerRect,
+                &RSProperties::GetBgImageInnerRect> },
+        { RSPropertyType::BG_IMAGE_RECT, RSRenderModifier::PropertyApplyHelperAdd<Vector4f,
+                                             &RSProperties::SetBgImageDstRect, &RSProperties::GetBgImageDstRect> },
+    };
+
 RSBackgroundImageRenderModifier::~RSBackgroundImageRenderModifier()
 {
 #if defined(ROSEN_OHOS) && defined(RS_ENABLE_VK)
@@ -57,7 +68,7 @@ void RSBackgroundImageRenderModifier::OnApply(RSModifierContext& context)
     stagingBoundsRect_ = RSPropertyDrawableUtils::Rect2DrawingRect(context.GetBoundsRect());
     auto innerRect = Getter<Vector4f>(RSPropertyType::BG_IMAGE_INNER_RECT, Vector4f(0.f));
     auto dstRect = Getter<Vector4f>(RSPropertyType::BG_IMAGE_RECT, Vector4f(0.f));
-    stagingBgImage_->SetDstRect(RectF(dstRect.x_, dstRect.y_, dstRect.x_ + dstRect.z_, dstRect.y_ + dstRect.w_));
+    stagingBgImage_->SetDstRect(RectF(dstRect));
     stagingBgImage_->SetInnerRect(std::make_optional<Drawing::RectI>(
         innerRect.x_, innerRect.y_, innerRect.x_ + innerRect.z_, innerRect.y_ + innerRect.w_));
 }

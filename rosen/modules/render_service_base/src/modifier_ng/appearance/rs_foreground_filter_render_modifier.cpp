@@ -31,6 +31,26 @@ constexpr float SPHERIZE_VALID_EPSILON = 0.001f;   // used to judge if spherize 
 constexpr float ATTRACTION_VALID_EPSILON = 0.001f; // used to judge if attraction valid
 const bool RSForegroundFilterRenderModifier::IS_UNI_RENDER = RSUniRenderJudgement::IsUniRender();
 
+const RSForegroundFilterRenderModifier::LegacyPropertyApplierMap
+    RSForegroundFilterRenderModifier::LegacyPropertyApplierMap_ = {
+        { RSPropertyType::SPHERIZE, RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetSpherize> },
+        { RSPropertyType::FOREGROUND_EFFECT_RADIUS,
+            RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetForegroundEffectRadius> },
+        { RSPropertyType::MOTION_BLUR_PARA,
+            RSRenderModifier::PropertyApplyHelper<std::shared_ptr<MotionBlurParam>, &RSProperties::SetMotionBlurPara> },
+        { RSPropertyType::FLY_OUT_PARAMS,
+            RSRenderModifier::PropertyApplyHelper<std::optional<RSFlyOutPara>, &RSProperties::SetFlyOutParams> },
+        { RSPropertyType::FLY_OUT_DEGREE, RSRenderModifier::PropertyApplyHelperAdd<float,
+                                              &RSProperties::SetFlyOutDegree, &RSProperties::GetFlyOutDegree> },
+        { RSPropertyType::DISTORTION_K, RSRenderModifier::PropertyApplyHelperAdd<std::optional<float>,
+                                            &RSProperties::SetDistortionK, &RSProperties::GetDistortionK> },
+        { RSPropertyType::ATTRACTION_FRACTION,
+            RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetAttractionFraction> },
+        { RSPropertyType::ATTRACTION_DSTPOINT,
+            RSRenderModifier::PropertyApplyHelper<Vector2f, &RSProperties::SetAttractionDstPoint> },
+        { RSPropertyType::SHADOW_MASK, RSRenderModifier::PropertyApplyHelper<bool, &RSProperties::SetShadowMask> },
+    };
+
 float RSForegroundFilterRenderModifier::GetShadowElevation() const
 {
     return shadow_ ? shadow_->GetElevation() : 0.f;

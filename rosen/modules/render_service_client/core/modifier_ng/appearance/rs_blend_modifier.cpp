@@ -16,7 +16,6 @@
 #include "modifier_ng/appearance/rs_blend_modifier.h"
 
 namespace OHOS::Rosen::ModifierNG {
-
 void RSBlendModifier::SetColorBlendMode(RSColorBlendMode colorBlendMode)
 {
     Setter<RSProperty>(RSPropertyType::COLOR_BLEND_MODE, static_cast<int>(colorBlendMode));

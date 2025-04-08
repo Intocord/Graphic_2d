@@ -43,7 +43,7 @@
 #include "ui_effect/filter/include/filter_water_ripple_para.h"
 #include "ui_effect/filter/include/filter_fly_out_para.h"
 #include "ui_effect/filter/include/filter_distort_para.h"
-#include "modifier_ng/rs_node_modifier_data_ng.h"
+#include "modifier_ng/rs_node_modifier_data.h"
 
 #include "recording/recording_canvas.h"
 

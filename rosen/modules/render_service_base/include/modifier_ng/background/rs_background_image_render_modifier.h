@@ -13,8 +13,8 @@
  * limitations under the License.
  */
 
-#ifndef RENDER_SERVICE_BASE_MODIFIER_NG_RS_BACKGROUND_IMAGE_RENDER_MODIFIER_H
-#define RENDER_SERVICE_BASE_MODIFIER_NG_RS_BACKGROUND_IMAGE_RENDER_MODIFIER_H
+#ifndef RENDER_SERVICE_BASE_MODIFIER_NG_BACKGROUND_RS_BACKGROUND_IMAGE_RENDER_MODIFIER_H
+#define RENDER_SERVICE_BASE_MODIFIER_NG_BACKGROUND_RS_BACKGROUND_IMAGE_RENDER_MODIFIER_H
 
 #include "modifier_ng/rs_render_modifier_ng.h"
 
@@ -30,7 +30,6 @@ class VulkanCleanupHelper;
 #endif
 
 namespace OHOS::Rosen::ModifierNG {
-
 class RSB_EXPORT RSBackgroundImageRenderModifier : public RSRenderModifier {
 public:
     RSBackgroundImageRenderModifier() = default;
@@ -45,6 +44,12 @@ public:
     void Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) override;
 
 private:
+    static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
+    const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override
+    {
+        return LegacyPropertyApplierMap_;
+    }
+
     void OnApply(RSModifierContext& context) override;
     void OnSync() override;
 #if defined(ROSEN_OHOS) && defined(RS_ENABLE_VK)
@@ -65,4 +70,4 @@ private:
     Drawing::Rect renderBoundsRect_;
 };
 } // namespace OHOS::Rosen::ModifierNG
-#endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_BACKGROUND_IMAGE_RENDER_MODIFIER_H
+#endif // RENDER_SERVICE_BASE_MODIFIER_NG_BACKGROUND_RS_BACKGROUND_IMAGE_RENDER_MODIFIER_H

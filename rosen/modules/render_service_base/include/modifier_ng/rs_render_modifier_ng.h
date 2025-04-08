@@ -93,6 +93,7 @@ public:
     // RSRenderProperty(s) to staging value
     void Apply(RSModifierContext& context);
     void Purge() override;
+    void ApplyLegacyProperty(RSProperties& properties);
 
     void AttachProperty(RSPropertyType type, const std::shared_ptr<RSRenderPropertyBase>& property);
     void DetachProperty(RSPropertyType type);
@@ -160,6 +161,41 @@ protected:
         }
     }
 
+    using LegacyPropertyApplier = std::function<void(RSProperties& context, RSRenderPropertyBase&)>;
+    using LegacyPropertyApplierMap = std::unordered_map<ModifierNG::RSPropertyType, LegacyPropertyApplier>;
+
+    template<typename T, auto Setter>
+    static void PropertyApplyHelper(RSProperties& properties, RSRenderPropertyBase& property)
+    {
+        const auto& value = static_cast<RSRenderProperty<T>&>(property).GetRef();
+        (properties.*Setter)(value);
+    }
+
+    template<typename T, auto Setter, auto Getter>
+    static void PropertyApplyHelperAdd(RSProperties& properties, RSRenderPropertyBase& property)
+    {
+        const auto& orig = (properties.*Getter)();
+        const auto& value = static_cast<RSRenderProperty<T>&>(property).GetRef();
+        const auto newValue = Add(orig, value);
+        (properties.*Setter)(newValue);
+    }
+
+    template<typename T, auto Setter, auto Getter>
+    static void PropertyApplyHelperMultiply(RSProperties& properties, RSRenderPropertyBase& property)
+    {
+        const auto& orig = (properties.*Getter)();
+        const auto& value = static_cast<RSRenderProperty<T>&>(property).GetRef();
+        const auto newValue = Multiply(orig, value);
+        (properties.*Setter)(newValue);
+    }
+
+    static const LegacyPropertyApplierMap emptyLegacyPropertyApplierMap_;
+
+    virtual const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const
+    {
+        return emptyLegacyPropertyApplierMap_;
+    };
+
     using Constructor = std::function<RSRenderModifier*()>;
 
 private:
@@ -175,6 +211,21 @@ private:
     static T Add(const std::optional<T>& a, const T& b)
     {
         return a.has_value() ? *a + b : b;
+    }
+
+    template<typename T>
+    static T Add(const std::optional<T>& a, const std::optional<T>& b)
+    {
+        if (a.has_value() && b.has_value()) {
+            return *a + *b;
+        }
+        if (!a.has_value() && b.has_value()) {
+            return *b;
+        }
+        if (a.has_value() && !b.has_value()) {
+            return *a;
+        }
+        return {};
     }
 
     template<typename T>

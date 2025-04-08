@@ -22,6 +22,20 @@
 namespace OHOS::Rosen::ModifierNG {
 constexpr int PARAM_TWO = 2;
 
+const RSOutlineRenderModifier::LegacyPropertyApplierMap RSOutlineRenderModifier::LegacyPropertyApplierMap_ = {
+    { RSPropertyType::OUTLINE_COLOR,
+        RSRenderModifier::PropertyApplyHelper<Vector4<Color>, &RSProperties::SetOutlineColor> },
+    { RSPropertyType::OUTLINE_WIDTH, RSRenderModifier::PropertyApplyHelper<Vector4f, &RSProperties::SetOutlineWidth> },
+    { RSPropertyType::OUTLINE_STYLE,
+        RSRenderModifier::PropertyApplyHelper<Vector4<uint32_t>, &RSProperties::SetOutlineStyle> },
+    { RSPropertyType::OUTLINE_DASH_WIDTH,
+        RSRenderModifier::PropertyApplyHelper<Vector4f, &RSProperties::SetOutlineDashWidth> },
+    { RSPropertyType::OUTLINE_DASH_GAP,
+        RSRenderModifier::PropertyApplyHelper<Vector4f, &RSProperties::SetOutlineDashGap> },
+    { RSPropertyType::OUTLINE_RADIUS, RSRenderModifier::PropertyApplyHelperAdd<Vector4f,
+                                          &RSProperties::SetOutlineRadius, &RSProperties::GetOutlineRadius> },
+};
+
 void RSOutlineRenderModifier::OnApply(RSModifierContext& context)
 {
     auto outline = GetOutline();
@@ -130,5 +144,4 @@ RRect RSOutlineRenderModifier::GetInnerRRect(const RSModifierContext& context, c
     }
     return rrect;
 }
-
 } // namespace OHOS::Rosen::ModifierNG

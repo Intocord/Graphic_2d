@@ -24,8 +24,8 @@
 #include "common/rs_common_hook.h"
 #include "modifier/rs_render_modifier.h"
 #include "modifier/rs_render_property.h"
+#include "modifier_ng/rs_overlay_render_modifier.h"
 #include "modifier_ng/rs_render_modifier_ng.h"
-#include "modifier_ng/rs_render_modifier_ng_overlay.h"
 #include "platform/common/rs_log.h"
 
 namespace OHOS {
@@ -133,8 +133,8 @@ void AnimationCommandHelper::CreateParticleAnimationNG(
     RsCommonHook::Instance().OnStartNewAnimation(animation->GetFrameRateRange().GetComponentName());
     auto propertyId = animation->GetPropertyId();
     node->GetAnimationManager().AddAnimation(animation);
-    auto property = std::make_shared<RSRenderProperty<RSRenderParticleVector>>(
-        animation->GetRenderParticle(), propertyId);
+    auto property =
+        std::make_shared<RSRenderProperty<RSRenderParticleVector>>(animation->GetRenderParticle(), propertyId);
     auto modifier = std::make_shared<ModifierNG::RSParticleRenderModifier>(property);
     node->AddModifier(modifier);
     animation->AttachRenderProperty(property);

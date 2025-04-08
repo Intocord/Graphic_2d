@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024-2025 Huawei Device Co., Ltd.
+ * Copyright (c) 2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -21,17 +21,17 @@
 #include "modifier_ng/appearance/rs_blend_modifier.h"
 #include "modifier_ng/appearance/rs_env_foreground_color_modifier.h"
 #include "modifier_ng/appearance/rs_foreground_filter_modifier.h"
-#include "modifier_ng/rs_modifier_ng_appearance.h"
-#include "modifier_ng/rs_modifier_ng_background.h"
-#include "modifier_ng/rs_modifier_ng_content.h"
-#include "modifier_ng/rs_modifier_ng_foreground.h"
-#include "modifier_ng/rs_modifier_ng_overlay.h"
+#include "modifier_ng/rs_appearance_modifier.h"
+#include "modifier_ng/rs_background_modifier.h"
+#include "modifier_ng/rs_content_modifier.h"
+#include "modifier_ng/rs_foreground_modifier.h"
+#include "modifier_ng/rs_overlay_modifier.h"
 #include "modifier_ng/rs_render_modifier_ng.h"
 #include "platform/common/rs_log.h"
 #include "ui/rs_node.h"
 
-namespace OHOS::Rosen::ModifierNG {
 
+namespace OHOS::Rosen::ModifierNG {
 std::array<RSModifier::Constructor, ModifierNG::MODIFIER_TYPE_COUNT>
     RSModifier::ConstructorLUT_ = {
         nullptr,                                            // INVALID
@@ -138,7 +138,7 @@ void RSModifier::DetachProperty(ModifierNG::RSPropertyType type)
     // actually do the detach
     // property->DetachModifier(shared_from_this());
     property->target_.reset();
-    
+
     auto node = node_.lock();
     if (!node) {
         // not attached yet

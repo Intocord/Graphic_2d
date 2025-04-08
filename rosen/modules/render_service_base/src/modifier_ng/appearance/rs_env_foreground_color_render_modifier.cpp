@@ -19,6 +19,15 @@
 #include "property/rs_properties.h"
 
 namespace OHOS::Rosen::ModifierNG {
+const RSEnvForegroundColorRenderModifier::LegacyPropertyApplierMap
+    RSEnvForegroundColorRenderModifier::LegacyPropertyApplierMap_ = {
+        // { RSPropertyType::ENV_FOREGROUND_COLOR,
+        //     RSRenderModifier::PropertyApplyHelper<Color, &RSProperties::SetEnvForegroundColor> },
+        // { RSPropertyType::ENV_FOREGROUND_COLOR_STRATEGY,
+        //     RSRenderModifier::PropertyApplyHelper<ForegroundColorStrategyType,
+        //         &RSProperties::SetEnvForegroundColorStrategy> },
+    };
+
 void RSEnvForegroundColorRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)
 {
     switch (renderEnvForegroundColorStrategy_) {

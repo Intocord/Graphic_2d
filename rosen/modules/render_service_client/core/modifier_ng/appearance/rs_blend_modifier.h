@@ -13,20 +13,22 @@
  * limitations under the License.
  */
 
-#ifndef RENDER_SERVICE_CLIENT_CORE_MODIFIER_NG_RS_BLEND_MODIFIER_H
-#define RENDER_SERVICE_CLIENT_CORE_MODIFIER_NG_RS_BLEND_MODIFIER_H
+#ifndef RENDER_SERVICE_CLIENT_CORE_MODIFIER_NG_APPEARANCE_RS_BLEND_MODIFIER_H
+#define RENDER_SERVICE_CLIENT_CORE_MODIFIER_NG_APPEARANCE_RS_BLEND_MODIFIER_H
 
 #include "modifier_ng/rs_modifier_ng.h"
 
 namespace OHOS::Rosen::ModifierNG {
-class RSC_EXPORT RSBlendModifier : public RSModifier
-{
+class RSC_EXPORT RSBlendModifier : public RSModifier {
 public:
     RSBlendModifier() = default;
     ~RSBlendModifier() override = default;
 
     static inline constexpr auto Type = ModifierNG::RSModifierType::BLENDER;
-    ModifierNG::RSModifierType GetType() const override { return Type; };
+    ModifierNG::RSModifierType GetType() const override
+    {
+        return Type;
+    };
 
     void SetColorBlendMode(RSColorBlendMode colorBlendMode);
     void SetColorBlendApplyType(RSColorBlendApplyType colorBlendApplyType);
@@ -37,7 +39,7 @@ public:
     void SetFgBrightnessFract(float fract);
 
     RSColorBlendMode GetColorBlendMode() const;
-    RSColorBlendApplyType GetColorBlendApplyType() const ;
+    RSColorBlendApplyType GetColorBlendApplyType() const;
     Vector4f GetFgBrightnessRates() const;
     float GetFgBrightnessSaturation() const;
     Vector4f GetFgBrightnessPosCoeff() const;
@@ -45,5 +47,4 @@ public:
     float GetFgBrightnessFract() const;
 };
 } // namespace OHOS::Rosen::ModifierNG
-
-#endif // RENDER_SERVICE_CLIENT_CORE_MODIFIER_NG_RS_BLEND_MODIFIER_H
+#endif // RENDER_SERVICE_CLIENT_CORE_MODIFIER_NG_APPEARANCE_RS_BLEND_MODIFIER_H

@@ -1,0 +1,59 @@
+/*
+ * Copyright (c) 2025 Huawei Device Co., Ltd.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#ifndef RENDER_SERVICE_BASE_MODIFIER_NG_GEOMETRY_RS_BOUNDS_CLIP_RENDER_MODIFIER_H
+#define RENDER_SERVICE_BASE_MODIFIER_NG_GEOMETRY_RS_BOUNDS_CLIP_RENDER_MODIFIER_H
+
+#include "modifier_ng/rs_render_modifier_ng.h"
+
+namespace OHOS::Rosen::ModifierNG {
+class RSB_EXPORT RSBoundsClipRenderModifier : public RSDisplayListRenderModifier {
+public:
+    RSBoundsClipRenderModifier() = default;
+    ~RSBoundsClipRenderModifier() override = default;
+
+    // void SetClipBounds(const std::shared_ptr<RSPath>& clipToBounds);
+    // RectF GetBoundsRect(RSModifierContext& context) const;
+
+    static inline constexpr auto Type = ModifierNG::RSModifierType::CLIP_TO_BOUNDS;
+    ModifierNG::RSModifierType GetType() const override
+    {
+        return Type;
+    };
+
+protected:
+    // void OnSync() override;
+
+private:
+    static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
+    const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override
+    {
+        return LegacyPropertyApplierMap_;
+    }
+
+    void OnApply(RSModifierContext& context) override;
+
+    bool GetClipToRRect();
+
+    // std::shared_ptr<RRect> rrect = nullptr;
+    std::shared_ptr<RRect> rrect_;
+    std::shared_ptr<RSPath> clipBounds_ = nullptr;
+    bool clipToBounds_ = false;
+    // std::shared_ptr<RRect> renderRrect = nullptr;
+    // std::shared_ptr<RSPath> renderClipBounds = nullptr;
+    // bool renderClipToBounds = false;
+};
+} // namespace OHOS::Rosen::ModifierNG
+#endif // RENDER_SERVICE_BASE_MODIFIER_NG_GEOMETRY_RS_BOUNDS_CLIP_RENDER_MODIFIER_H

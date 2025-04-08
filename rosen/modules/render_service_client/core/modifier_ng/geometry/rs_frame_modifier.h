@@ -13,17 +13,15 @@
  * limitations under the License.
  */
 
-#ifndef RENDER_SERVICE_CLIENT_CORE_MODIFIER_RS_FRAME_MODIFIER__H
-#define RENDER_SERVICE_CLIENT_CORE_MODIFIER_RS_FRAME_MODIFIER__H
+#ifndef RENDER_SERVICE_CLIENT_CORE_MODIFIER_NG_GEOMETRY_RS_FRAME_MODIFIER_H
+#define RENDER_SERVICE_CLIENT_CORE_MODIFIER_NG_GEOMETRY_RS_FRAME_MODIFIER_H
 
 #include "common/rs_common_def.h"
 #include "common/rs_macros.h"
 #include "modifier_ng/rs_modifier_ng.h"
 
 namespace OHOS::Rosen {
-    
 namespace ModifierNG {
-
 class RSC_EXPORT RSFrameModifier : public RSModifier {
 public:
     RSFrameModifier() = default;
@@ -57,5 +55,4 @@ public:
 
 } // namespace ModifierNG
 } // namespace OHOS::Rosen
-
-#endif // RENDER_SERVICE_CLIENT_CORE_MODIFIER_RS_FRAME_MODIFIER__H
+#endif // RENDER_SERVICE_CLIENT_CORE_MODIFIER_NG_GEOMETRY_RS_FRAME_MODIFIER_H

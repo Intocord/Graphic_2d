@@ -13,14 +13,13 @@
  * limitations under the License.
  */
 
-#ifndef RENDER_SERVICE_BASE_MODIFIER_NG_RS_BLEND_RENDER_MODIFIER_H
-#define RENDER_SERVICE_BASE_MODIFIER_NG_RS_BLEND_RENDER_MODIFIER_H
+#ifndef RENDER_SERVICE_BASE_MODIFIER_NG_APPEARANCE_RS_BLEND_RENDER_MODIFIER_H
+#define RENDER_SERVICE_BASE_MODIFIER_NG_APPEARANCE_RS_BLEND_RENDER_MODIFIER_H
 
 #include "modifier_ng/rs_render_modifier_ng.h"
 #include "property/rs_properties_def.h"
 
 namespace OHOS::Rosen::ModifierNG {
-
 class RSB_EXPORT RSBlendRenderModifier : public RSRenderModifier {
 public:
     RSBlendRenderModifier() = default;
@@ -35,23 +34,29 @@ public:
     void Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) override;
 
 private:
+    static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
+    const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override
+    {
+        return LegacyPropertyApplierMap_;
+    }
+
     void OnApply(RSModifierContext& context) override;
 
     void OnSync() override;
 
-    int stagingColorBlendMode_{0};
-    int stagingColorBlendApplyType_{0};
+    int stagingColorBlendMode_ { 0 };
+    int stagingColorBlendApplyType_ { 0 };
     std::optional<RSDynamicBrightnessPara> stagingFgBrightnessParams_;
-    std::shared_ptr<Drawing::Blender> stagingBlender_{nullptr};
-    std::string stagingPropertyDescription_{""};
-    bool stagingIsDangerous_{false};
+    std::shared_ptr<Drawing::Blender> stagingBlender_ { nullptr };
+    std::string stagingPropertyDescription_ { "" };
+    bool stagingIsDangerous_ { false };
 
-    int renderColorBlendMode_{0};
-    int renderColorBlendApplyType_{0};
+    int renderColorBlendMode_ { 0 };
+    int renderColorBlendApplyType_ { 0 };
     std::optional<RSDynamicBrightnessPara> renderFgBrightnessParams_;
-    std::shared_ptr<Drawing::Blender> renderBlender_{nullptr};
-    std::string renderPropertyDescription_{""};
-    bool renderIsDangerous_{false};
+    std::shared_ptr<Drawing::Blender> renderBlender_ { nullptr };
+    std::string renderPropertyDescription_ { "" };
+    bool renderIsDangerous_ { false };
 };
 } // namespace OHOS::Rosen::ModifierNG
-#endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_BLEND_RENDER_MODIFIER_H
+#endif // RENDER_SERVICE_BASE_MODIFIER_NG_APPEARANCE_RS_BLEND_RENDER_MODIFIER_H

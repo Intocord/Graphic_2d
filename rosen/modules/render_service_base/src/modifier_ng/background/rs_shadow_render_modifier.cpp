@@ -19,6 +19,21 @@
 #include "platform/common/rs_log.h"
 
 namespace OHOS::Rosen::ModifierNG {
+const RSShadowRenderModifier::LegacyPropertyApplierMap RSShadowRenderModifier::LegacyPropertyApplierMap_ = {
+    { RSPropertyType::SHADOW_COLOR, RSRenderModifier::PropertyApplyHelper<Color, &RSProperties::SetShadowColor> },
+    { RSPropertyType::SHADOW_OFFSET_X, RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetShadowOffsetX> },
+    { RSPropertyType::SHADOW_OFFSET_Y, RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetShadowOffsetY> },
+    { RSPropertyType::SHADOW_ALPHA, RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetShadowAlpha> },
+    { RSPropertyType::SHADOW_ELEVATION,
+        RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetShadowElevation> },
+    { RSPropertyType::SHADOW_RADIUS, RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetShadowRadius> },
+    { RSPropertyType::SHADOW_PATH,
+        RSRenderModifier::PropertyApplyHelper<std::shared_ptr<RSPath>, &RSProperties::SetShadowPath> },
+    { RSPropertyType::SHADOW_MASK, RSRenderModifier::PropertyApplyHelper<bool, &RSProperties::SetShadowMask> },
+    { RSPropertyType::SHADOW_COLOR_STRATEGY,
+        RSRenderModifier::PropertyApplyHelper<int, &RSProperties::SetShadowColorStrategy> },
+    { RSPropertyType::SHADOW_IS_FILLED, RSRenderModifier::PropertyApplyHelper<bool, &RSProperties::SetShadowIsFilled> },
+};
 
 void RSShadowRenderModifier::OnApply(RSModifierContext& context)
 {
@@ -87,5 +102,4 @@ void RSShadowRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& re
         return;
     }
 }
-
 } // namespace OHOS::Rosen::ModifierNG
