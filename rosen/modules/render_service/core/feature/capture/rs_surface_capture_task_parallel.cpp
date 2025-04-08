@@ -234,11 +234,7 @@ bool RSSurfaceCaptureTaskParallel::Run(
         RSUniRenderThread::SetCaptureParam(CaptureParam(true, true, false, true, captureParam.isSystemCalling,
             captureParam.isSelfCapture, captureParam.blurParam.isNeedBlur));
         canvas.SetIsWindowFreezeCapture(captureParam.isFreeze);
-        // Used to disable occlusion culling during snapshots to capture hidden content
-        auto paintFilterCanvas = static_cast<RSPaintFilterCanvas*>(&canvas);
-        paintFilterCanvas->UpdateInCaptureStatus(true);
         surfaceNodeDrawable_->OnCapture(canvas);
-        paintFilterCanvas->UpdateInCaptureStatus(false);
         if (captureParam.isFreeze) {
             surfaceNodeDrawable_->SetCacheImageByCapture(surface->GetImageSnapshot());
         }
@@ -246,12 +242,8 @@ bool RSSurfaceCaptureTaskParallel::Run(
             AddBlur(canvas, surface, captureParam.blurParam.blurRadius);
         }
     } else if (displayNodeDrawable_) {
-        // Used to disable occlusion culling during snapshots to capture hidden content
-        auto paintFilterCanvas = static_cast<RSPaintFilterCanvas*>(&canvas);
-        paintFilterCanvas->UpdateInCaptureStatus(true);
         RSUniRenderThread::SetCaptureParam(CaptureParam(true, false, false));
         displayNodeDrawable_->OnCapture(canvas);
-        paintFilterCanvas->UpdateInCaptureStatus(false);
     } else {
         RS_LOGE("RSSurfaceCaptureTaskParallel::Run: Invalid RSRenderNodeDrawable!");
         return false;
