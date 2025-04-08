@@ -49,7 +49,6 @@ ohos_unittest("RRSAccessibilityTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
-    "//third_party/googletest:gtest_main",
   ]
 
   public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
@@ -80,6 +79,7 @@ ohos_unittest("RRSAccessibilityTest") {
     "ipc:ipc_core",
     "samgr:samgr_proxy",
     "skia:skia_canvaskit",
+    "googletest:gtest_main",
   ]
 
   subsystem_name = "graphic"
@@ -117,7 +117,6 @@ ohos_unittest("RSAshmemHelperTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
-    "//third_party/googletest:gtest_main",
   ]
 
   public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
@@ -148,6 +147,7 @@ ohos_unittest("RSAshmemHelperTest") {
     "ipc:ipc_core",
     "samgr:samgr_proxy",
     "skia:skia_canvaskit",
+    "googletest:gtest_main",
   ]
 
   subsystem_name = "graphic"
@@ -185,7 +185,6 @@ ohos_unittest("RSEventDetectorTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
-    "//third_party/googletest:gtest_main",
   ]
 
   public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
@@ -216,6 +215,7 @@ ohos_unittest("RSEventDetectorTest") {
     "ipc:ipc_core",
     "samgr:samgr_proxy",
     "skia:skia_canvaskit",
+    "googletest:gtest_main",
   ]
 
   subsystem_name = "graphic"
@@ -253,7 +253,6 @@ ohos_unittest("RSEventMgrTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
-    "//third_party/googletest:gtest_main",
   ]
 
   public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
@@ -284,6 +283,7 @@ ohos_unittest("RSEventMgrTest") {
     "ipc:ipc_core",
     "samgr:samgr_proxy",
     "skia:skia_canvaskit",
+    "googletest:gtest_main",
   ]
 
   subsystem_name = "graphic"
@@ -389,7 +389,6 @@ ohos_unittest("RSInnovationTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
-    "//third_party/googletest:gtest_main",
   ]
 
   public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
@@ -420,6 +419,7 @@ ohos_unittest("RSInnovationTest") {
     "ipc:ipc_core",
     "samgr:samgr_proxy",
     "skia:skia_canvaskit",
+    "googletest:gtest_main",
   ]
 
   subsystem_name = "graphic"
@@ -457,7 +457,6 @@ ohos_unittest("RSJankStatsTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
-    "//third_party/googletest:gtest_main",
   ]
 
   public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
@@ -488,6 +487,7 @@ ohos_unittest("RSJankStatsTest") {
     "ipc:ipc_core",
     "samgr:samgr_proxy",
     "skia:skia_canvaskit",
+    "googletest:gtest_main",
   ]
 
   subsystem_name = "graphic"
@@ -525,7 +525,6 @@ ohos_unittest("RSLogTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
-    "//third_party/googletest:gtest_main",
   ]
 
   public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
@@ -556,6 +555,7 @@ ohos_unittest("RSLogTest") {
     "ipc:ipc_core",
     "samgr:samgr_proxy",
     "skia:skia_canvaskit",
+    "googletest:gtest_main",
   ]
 
   subsystem_name = "graphic"
@@ -593,7 +593,6 @@ ohos_unittest("RSMarshallingHelperTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
-    "//third_party/googletest:gtest_main",
   ]
 
   public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
@@ -624,6 +623,7 @@ ohos_unittest("RSMarshallingHelperTest") {
     "ipc:ipc_core",
     "samgr:samgr_proxy",
     "skia:skia_canvaskit",
+    "googletest:gtest_main",
   ]
 
   subsystem_name = "graphic"
@@ -661,7 +661,6 @@ ohos_unittest("RSNodeStatsTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
-    "//third_party/googletest:gtest_main",
   ]
 
   public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
@@ -692,6 +691,7 @@ ohos_unittest("RSNodeStatsTest") {
     "ipc:ipc_core",
     "samgr:samgr_proxy",
     "skia:skia_canvaskit",
+    "googletest:gtest_main",
   ]
 
   subsystem_name = "graphic"
@@ -729,7 +729,6 @@ ohos_unittest("RSClientTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
-    "//third_party/googletest:gtest_main",
   ]
 
   public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
@@ -760,6 +759,7 @@ ohos_unittest("RSClientTest") {
     "ipc:ipc_core",
     "samgr:samgr_proxy",
     "skia:skia_canvaskit",
+    "googletest:gtest_main",
   ]
 
   subsystem_name = "graphic"
@@ -797,7 +797,6 @@ ohos_unittest("RSRenderServiceConnectHubTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
-    "//third_party/googletest:gtest_main",
   ]
 
   public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
@@ -828,6 +827,7 @@ ohos_unittest("RSRenderServiceConnectHubTest") {
     "ipc:ipc_core",
     "samgr:samgr_proxy",
     "skia:skia_canvaskit",
+    "googletest:gtest_main",
   ]
 
   subsystem_name = "graphic"
@@ -865,7 +865,6 @@ ohos_unittest("RSRenderServiceConnectionProxyTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
-    "//third_party/googletest:gtest_main",
   ]
 
   public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
@@ -896,6 +895,7 @@ ohos_unittest("RSRenderServiceConnectionProxyTest") {
     "ipc:ipc_core",
     "samgr:samgr_proxy",
     "skia:skia_canvaskit",
+    "googletest:gtest_main",
   ]
 
   subsystem_name = "graphic"
@@ -933,7 +933,6 @@ ohos_unittest("RSProxyTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
-    "//third_party/googletest:gtest_main",
   ]
 
   public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
@@ -964,6 +963,7 @@ ohos_unittest("RSProxyTest") {
     "ipc:ipc_core",
     "samgr:samgr_proxy",
     "skia:skia_canvaskit",
+    "googletest:gtest_main",
   ]
 
   subsystem_name = "graphic"
@@ -1001,7 +1001,6 @@ ohos_unittest("RSSurfaceConverterTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
-    "//third_party/googletest:gtest_main",
   ]
 
   public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
@@ -1032,6 +1031,7 @@ ohos_unittest("RSSurfaceConverterTest") {
     "ipc:ipc_core",
     "samgr:samgr_proxy",
     "skia:skia_canvaskit",
+    "googletest:gtest_main",
   ]
 
   subsystem_name = "graphic"
@@ -1069,7 +1069,6 @@ ohos_unittest("RSSurfaceOhosTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
-    "//third_party/googletest:gtest_main",
   ]
 
   public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
@@ -1100,6 +1099,7 @@ ohos_unittest("RSSurfaceOhosTest") {
     "ipc:ipc_core",
     "samgr:samgr_proxy",
     "skia:skia_canvaskit",
+    "googletest:gtest_main",
   ]
 
   subsystem_name = "graphic"

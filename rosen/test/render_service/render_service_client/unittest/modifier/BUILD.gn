@@ -43,7 +43,6 @@ ohos_unittest("RSRenderServiceClientModifierTest") {
 
   deps = [
     "//foundation/graphic/graphic_2d/rosen/modules/render_service_client:render_service_client_src",
-    "//third_party/googletest:gtest_main",
   ]
 
   if (defined(use_rosen_drawing) && use_rosen_drawing) {
@@ -54,6 +53,7 @@ ohos_unittest("RSRenderServiceClientModifierTest") {
   external_deps = [
     "c_utils:utils",
     "hilog:libhilog",
+    "googletest:gtest_main",
   ]
 }
 
