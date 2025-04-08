@@ -37,7 +37,7 @@ public:
     * @param other  limit of result.
     * @return       true if other and RectF have area in common.
     */
-    inline void IntersectRect(const HwcRectI& other);
+    inline bool IntersectRect(const HwcRectI& other);
 
 private:
     int32_t left_;
@@ -65,7 +65,7 @@ inline HwcRectI::HwcRectI(const int l, const int t, const int r, const int b) no
     : RectI(l, t, r, b)
 {}
 
-inline void HwcRectI::IntersectRect(const HwcRectI& other)
+inline bool HwcRectI::IntersectRect(const HwcRectI& other)
 {
     HwcRectI hwcRectI(left_ > other.left_ ? left_ : other.left_, top_ > other.top_ ? top_ : other.top_,
         right_ > other.right_ ? right_ : other.right_, bottom_ > other.bottom_ ? bottom_ : other.bottom_);
@@ -91,7 +91,7 @@ public:
     * @param other  limit of result.
     * @return       true if other and RectF have area in common.
     */
-    inline void IntersectRect(const HwcRectF& other);
+    inline bool IntersectRect(const HwcRectF& other);
 
 private:
     scalar left_;
@@ -132,7 +132,7 @@ inline HwcRectF::HwcRectF(const scalar l, const scalar t, const scalar r, const 
     : RectF(l, t, r, b)
 {}
 
-inline void HwcRectF::IntersectRect(const HwcRectF& other)
+inline bool HwcRectF::IntersectRect(const HwcRectF& other)
 {
     HwcRectF hwcRectF(left_ > other.left_ ? left_ : other.left_, top_ > other.top_ ? top_ : other.top_,
         right_ > other.right_ ? right_ : other.right_, bottom_ > other.bottom_ ? bottom_ : other.bottom_);
