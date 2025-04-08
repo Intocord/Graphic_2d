@@ -39,6 +39,9 @@ public:
 
 void RSB_EXPORT RSLogOutput(RSLog::Tag tag, RSLog::Level level, const char* format, ...);
 
+void RSB_EXPORT RSLogEOutput(const char* format, ...);
+void RSB_EXPORT RSLogWOutput(const char* format, ...);
+
 enum RSLogFlag {
     // screen
     FLAG_DEBUG_SCREEN = 0x00000001,
@@ -126,9 +129,11 @@ private:
 #define RS_LOGD(format, ...) \
     HILOG_DEBUG(LOG_CORE, format, ##__VA_ARGS__)
 #define RS_LOGE(format, ...) \
-    HILOG_ERROR(LOG_CORE, format, ##__VA_ARGS__)
+    HILOG_ERROR(LOG_CORE, format, ##__VA_ARGS__); \
+    OHOS::Rosen::RSLogEOutput(format, ##__VA_ARGS__)
 #define RS_LOGW(format, ...) \
-    HILOG_WARN(LOG_CORE, format, ##__VA_ARGS__)
+    HILOG_WARN(LOG_CORE, format, ##__VA_ARGS__); \
+    OHOS::Rosen::RSLogWOutput(format, ##__VA_ARGS__)
 #define RS_LOGF(format, ...) \
     HILOG_FATAL(LOG_CORE, format, ##__VA_ARGS__)
 

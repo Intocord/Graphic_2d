@@ -100,6 +100,7 @@ static std::string g_testDataFrame;
 static std::vector<RSRenderNode::SharedPtr> g_childOfDisplayNodes;
 static uint32_t g_recordParcelNumber = 0;
 static bool g_playbackImmediate = false;
+static std::unordered_map<std::string, std::string> g_recordRsMetric;
 
 #pragma pack(push, 1)
 struct AlignedMessageParcel {
@@ -573,6 +574,8 @@ void RSProfiler::OnFrameBegin(uint64_t syncTime)
     g_renderServiceCpuId = Utils::GetCpuId();
     g_frameNumber++;
 
+    LogEventVSync(syncTime);
+
     BetaRecordOnFrameBegin();
     StartBetaRecord();
 }
@@ -620,15 +623,23 @@ void RSProfiler::OnFrameEnd()
 
     g_renderServiceCpuId = Utils::GetCpuId();
 
-    std::string value;
     constexpr int maxMsgPerFrame = 32;
-    value = SendMessageBase();
-    for (int i = 0; value != "" && i < maxMsgPerFrame; value = SendMessageBase(), i++) {
-        if (!value.length()) {
+    std::string msg_value = ReceiveMessageBase();
+    for (int i = 0; msg_value != "" && i < maxMsgPerFrame; msg_value = ReceiveMessageBase(), i++) {
+        if (!msg_value.length()) {
             break;
         }
-        Network::SendMessage(value);
+        Network::SendMessage(msg_value);
     }
+
+    RSProfilerLogMsg log_value = ReceiveRSLogBase();
+    for (int i = 0; log_value.time_ && i < maxMsgPerFrame; log_value = ReceiveRSLogBase(), i++) {
+        if (!log_value.msg_.length()) {
+            break;
+        }
+        LogEventMsg(log_value.type_, log_value.time_, log_value.msg_);
+    }
+
     BetaRecordOnFrameEnd();
 }
 
@@ -1087,6 +1098,17 @@ void RSProfiler::RecordUpdate()
             g_recordMaxVsync = vsyncId;
         }
 
+        int onTreeNodeCount, offTreeNodeCount;
+        MetricRenderNodeGet(onTreeNodeCount, offTreeNodeCount);
+        RsMetricSet("m1", std::to_string(onTreeNodeCount));
+        RsMetricSet("m2", std::to_string(offTreeNodeCount));
+
+        // update general metrics
+        for(const auto &metric : g_recordRsMetric) {
+            captureData.SetProperty(metric.first, metric.second);
+        }
+        RsMetricClear();
+
         std::vector<char> out;
         DataWriter archive(out);
         char headerType = static_cast<char>(PackageID::RS_PROFILER_RS_METRICS);
@@ -1209,30 +1231,6 @@ void RSProfiler::PlaybackSetImmediate(const ArgList& args)
     Respond("Playback immediate mode: " + std::to_string(g_playbackImmediate));
 }
 
-void RSProfiler::DumpTree(const ArgList& args)
-{
-    if (!g_context) {
-        return;
-    }
-
-    std::map<std::string, std::tuple<NodeId, std::string>> list;
-    GetSurfacesTrees(*g_context, list);
-
-    std::string out = "Tree: count=" + std::to_string(static_cast<int>(GetRenderNodeCount(*g_context))) +
-                      " time=" + std::to_string(Now()) + "\n";
-
-    const std::string& node = args.String();
-    for (const auto& item : list) {
-        if (std::strstr(item.first.data(), node.data())) {
-            out += "*** " + item.first + " pid=" + std::to_string(ExtractPid(std::get<0>(item.second))) +
-                   " lowId=" + std::to_string(Utils::ExtractNodeId(std::get<0>(item.second))) + "\n" +
-                   std::get<1>(item.second) + "\n";
-        }
-    }
-
-    Respond(out);
-}
-
 void RSProfiler::DumpTreeToJson(const ArgList& args)
 {
     if (!g_context || !g_mainThread) {
@@ -1264,27 +1262,6 @@ void RSProfiler::DumpTreeToJson(const ArgList& args)
     Respond(json.GetDumpString());
 }
 
-void RSProfiler::DumpSurfaces(const ArgList& args)
-{
-    if (!g_context) {
-        return;
-    }
-
-    std::map<NodeId, std::string> surfaces;
-    GetSurfacesTrees(*g_context, args.Pid(), surfaces);
-
-    std::string out;
-    for (const auto& item : surfaces) {
-        out += "*** " + std::to_string(item.first) + " pid=" + std::to_string(ExtractPid(item.first)) +
-               " lowId=" + std::to_string(Utils::ExtractNodeId(item.first)) + "\n" + item.second + "\n";
-    }
-
-    out += "TREE: count=" + std::to_string(static_cast<int32_t>(GetRenderNodeCount(*g_context))) +
-           " time=" + std::to_string(Now()) + "\n";
-
-    Respond(out);
-}
-
 void RSProfiler::DumpNodeSurface(const ArgList& args)
 {
     if (g_renderService) {
@@ -1293,30 +1270,6 @@ void RSProfiler::DumpNodeSurface(const ArgList& args)
         Respond(out);
     }
 }
-
-void RSProfiler::PatchNode(const ArgList& args)
-{
-    const auto node = GetRenderNode(args.Node());
-    if (!node) {
-        return;
-    }
-
-    const Vector4f screenRect = GetScreenRect(*g_context);
-
-    auto surfaceNode = static_cast<RSSurfaceRenderNode*>(node.get());
-    {
-        auto& region = const_cast<Occlusion::Region&>(surfaceNode->GetVisibleRegion());
-        region = Occlusion::Region({ screenRect[0], screenRect[1], screenRect[2], screenRect[3] }); // NOLINT
-    }
-
-    RSProperties& properties = node->GetMutableRenderProperties();
-    properties.SetBounds(screenRect);
-    properties.SetFrame(screenRect);
-    properties.SetDrawRegion(std::make_shared<RectF>(screenRect));
-
-    AwakeRenderServiceThread();
-}
-
 
 void RSProfiler::BlinkNode(const ArgList& args)
 {
@@ -1356,48 +1309,6 @@ void RSProfiler::KillPid(const ArgList& args)
         AwakeRenderServiceThread();
         Respond(out);
     }
-}
-
-void RSProfiler::GetRoot(const ArgList& args)
-{
-    if (!g_context) {
-        return;
-    }
-
-    std::string out;
-
-    const RSRenderNodeMap& map = g_context->GetMutableNodeMap();
-    std::shared_ptr<RSRenderNode> node = map.GetRenderNode<RSRenderNode>(GetRandomSurfaceNode(*g_context));
-    while (node && (node->GetId() != 0)) {
-        std::string type;
-        const RSRenderNodeType nodeType = node->GetType();
-        if (nodeType == RSRenderNodeType::UNKNOW) {
-            type = "UNKNOWN";
-        } else if (nodeType == RSRenderNodeType::RS_NODE) {
-            type = "NONE";
-        } else if (nodeType == RSRenderNodeType::DISPLAY_NODE) {
-            type = "DISPLAY_NODE";
-        } else if (nodeType == RSRenderNodeType::EFFECT_NODE) {
-            type = "EFFECT_NODE";
-        } else if (nodeType == RSRenderNodeType::ROOT_NODE) {
-            type = "ROOT_NODE";
-        } else if (nodeType == RSRenderNodeType::CANVAS_DRAWING_NODE) {
-            type = "CANVAS_DRAWING_NODE";
-        }
-
-        if (!type.empty()) {
-            out += "pid=" + std::to_string(GetPid(node)) + " node_id=" + std::to_string(GetNodeId(node)) + "|" + type +
-                   ";\n";
-        }
-
-        node = node->GetParent().lock();
-    };
-
-    if (node) {
-        out += "ROOT_ID=" + std::to_string(node->GetId()); // DISPLAY_NODE;ohos.sceneboard
-    }
-
-    Respond(out);
 }
 
 void RSProfiler::GetPerfTree(const ArgList& args)
@@ -1658,6 +1569,8 @@ void RSProfiler::RecordStart(const ArgList& args)
     g_recordStartTime = 0.0;
     g_recordParcelNumber = 0;
 
+    MetricRenderNodeInit(g_context);
+
     ImageCache::Reset();
     g_lastCacheImageCount = 0;
 
@@ -1680,6 +1593,8 @@ void RSProfiler::RecordStart(const ArgList& args)
     for (pid_t pid : pids) {
         g_recordFile.AddHeaderPid(pid);
     }
+
+    g_recordFile.LayerAddHeaderProperty(0, "MetricsList", RsMetricGetList());
 
     g_recordStartTime = Now();
     g_frameNumber = 0;
@@ -1772,7 +1687,12 @@ void RSProfiler::PlaybackPrepareFirstFrame(const ArgList& args)
 
     if (args.String(0) == "VSYNC") {
         g_playbackFile.CacheVsyncId2Time(0);
-        g_playbackPauseTime = g_playbackFile.ConvertVsyncId2Time(args.Int64(1));
+        int64_t reqVSyncId = args.Int64(1);
+        int64_t realVSyncId = g_playbackFile.GetClosestVsyncId(reqVSyncId);
+        if (reqVSyncId != realVSyncId) {
+            Respond("WARNING: vsyncId=" + std::to_string(reqVSyncId) + " absent chosen the closest vsyncId=" + std::to_string(realVSyncId));
+        }
+        g_playbackPauseTime = g_playbackFile.ConvertVsyncId2Time(realVSyncId);
     }
 
     AnimeGetStartTimesFromFile(animeMap);
@@ -1996,8 +1916,12 @@ void RSProfiler::PlaybackPauseAt(const ArgList& args)
 
     double pauseAtTimeSec;
     if (args.String(0) == "VSYNC") {
-        int64_t vsyncId = args.Int64(1);
-        pauseAtTimeSec = g_playbackFile.ConvertVsyncId2Time(vsyncId);
+        int64_t reqVSyncId = args.Int64(1);
+        int64_t realVSyncId = g_playbackFile.GetClosestVsyncId(reqVSyncId);
+        if (reqVSyncId != realVSyncId) {
+            Respond("WARNING: vsyncId=" + std::to_string(reqVSyncId) + " absent chosen the closest vsyncId=" + std::to_string(realVSyncId));
+        }
+        pauseAtTimeSec = g_playbackFile.ConvertVsyncId2Time(realVSyncId);
     } else {
         pauseAtTimeSec = args.Fp64();
     }
@@ -2023,6 +1947,9 @@ void RSProfiler::ProcessCommands()
     if (g_playbackWaitFrames > 0) {
         g_playbackWaitFrames--;
         SendMessage("awake_frame %d", g_playbackWaitFrames); // DO NOT TOUCH!
+        if (g_context) {
+            MarkReplayNodesDirty(*g_context);
+        }
         AwakeRenderServiceThread();
         return;
     }
@@ -2126,6 +2053,62 @@ std::vector<std::pair<uint64_t, int64_t>> RSProfiler::AnimeGetStartTimesFlattene
         }
     }
     return headerAnimeStartTimes;
+}
+
+void RSProfiler::LogEventVSync(uint64_t syncTime)
+{
+    if (!IsEnabled() || !IsRecording()) {
+        return;
+    }
+    double timeSinceRecordStart = Utils::ToSeconds(syncTime - Utils::ToNanoseconds(g_recordStartTime));
+
+    RSCaptureData captureData;
+    captureData.SetTime(timeSinceRecordStart);
+    captureData.SetProperty(RSCaptureData::KEY_EVENT_TYPE, RSCaptureData::KEY_EVENT_TYPE_VSYNC);
+    std::vector<char> out;
+    DataWriter archive(out);
+    char headerType = static_cast<char>(PackageID::RS_PROFILER_RS_EVENT);
+    archive.Serialize(headerType);
+    captureData.Serialize(archive);
+
+    Network::SendBinary(out.data(), out.size());
+    g_recordFile.WriteLogEvent(0, timeSinceRecordStart, out.data(), out.size());
+}
+
+void RSProfiler::LogEventMsg(int type, uint64_t curTime, const std::string& msg)
+{
+    if (!IsEnabled() || !IsRecording()) {
+        return;
+    }
+
+    uint64_t nanoRecordStartTime = Utils::ToNanoseconds(g_recordStartTime);
+    if (curTime < nanoRecordStartTime) {
+        return;
+    }
+    double timeSinceRecordStart = Utils::ToSeconds(curTime - nanoRecordStartTime);
+
+    RSCaptureData captureData;
+    captureData.SetTime(timeSinceRecordStart);
+    captureData.SetProperty(RSCaptureData::KEY_EVENT_TYPE, type ? RSCaptureData::KEY_EVENT_TYPE_MSGWARN : RSCaptureData::KEY_EVENT_TYPE_MSGERR);
+    captureData.SetProperty(RSCaptureData::KEY_EVENT_MSG, msg);
+    std::vector<char> out;
+    DataWriter archive(out);
+    char headerType = static_cast<char>(PackageID::RS_PROFILER_RS_EVENT);
+    archive.Serialize(headerType);
+    captureData.Serialize(archive);
+
+    Network::SendBinary(out.data(), out.size());
+    g_recordFile.WriteLogEvent(0, timeSinceRecordStart, out.data(), out.size());
+}
+
+void RSProfiler::RsMetricClear()
+{
+    g_recordRsMetric.clear();
+}
+
+void RSProfiler::RsMetricSet(std::string name, std::string value)
+{
+    g_recordRsMetric[name] = value;
 }
 
 void RSProfiler::TestLoadFileSubTree(NodeId nodeId, const std::string &filePath)
