@@ -32,7 +32,7 @@ enum class RSModifierType : uint8_t {
     TRANSITION,
     ENV_FOREGROUND_COLOR,
     SHADOW,
-    FOREGROUND_FILTER,
+    BEGIN_FOREGROUND_FILTER,
     OUTLINE,
 
     // BG properties in Bounds Clip
@@ -81,7 +81,7 @@ enum class RSModifierType : uint8_t {
 
     // Restore state
     RESTORE_BLENDER,
-    RESTORE_FOREGROUND_FILTER,
+    FOREGROUND_FILTER,
     RESTORE_ALL,
 
     // Annotations: Please remember to update this when new slots are added.
@@ -274,7 +274,7 @@ public:
             case RSModifierType::TRANSITION: return "Transition";
             case RSModifierType::ENV_FOREGROUND_COLOR: return "EnvForegroundColor";
             case RSModifierType::SHADOW: return "Shadow";
-            case RSModifierType::FOREGROUND_FILTER: return "ForegroundFilter";
+            case RSModifierType::BEGIN_FOREGROUND_FILTER: return "BeginForegroundFilter";
             case RSModifierType::OUTLINE: return "Outline";
             case RSModifierType::BG_SAVE_BOUNDS: return "BgSaveBounds";
             case RSModifierType::BOUNDS: return "Bounds";
@@ -313,7 +313,7 @@ public:
             case RSModifierType::PARTICLE_EFFECT: return "ParticleEffect";
             case RSModifierType::PIXEL_STRETCH: return "PixelStretch";
             case RSModifierType::RESTORE_BLENDER: return "RestoreBlender";
-            case RSModifierType::RESTORE_FOREGROUND_FILTER: return "RestoreForegroundFilter";
+            case RSModifierType::FOREGROUND_FILTER: return "ForegroundFilter";
             case RSModifierType::RESTORE_ALL: return "RestoreAll";
             case RSModifierType::MAX: return "Max";
             default: return "Unknown";

@@ -223,6 +223,11 @@ public:
         return Type;
     };
 
+    void Draw(RSDrawingContext& context) const override {
+        // TBD
+        return;
+    }
+
 protected:
 };
 

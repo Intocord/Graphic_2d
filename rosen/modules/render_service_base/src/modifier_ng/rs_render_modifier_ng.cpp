@@ -20,6 +20,7 @@
 #include "rs_trace.h"
 
 #include "drawable/rs_property_drawable_utils.h"
+#include "modifier_ng/appearance/rs_foreground_filter_render_modifier.h"
 #include "modifier_ng/background/rs_background_color_render_modifier.h"
 #include "modifier_ng/background/rs_background_image_render_modifier.h"
 #include "modifier_ng/background/rs_background_shader_render_modifier.h"
@@ -28,6 +29,9 @@
 #include "modifier_ng/appearance/rs_env_foreground_color_render_modifier.h"
 #include "modifier_ng/rs_render_modifier_ng_background.h"
 #include "modifier_ng/overlay/rs_border_render_modifier.h"
+#include "modifier_ng/rs_render_modifier_ng_background.h"
+#include "modifier_ng/rs_render_modifier_ng_foreground.h"
+#include "modifier_ng/rs_render_modifier_ng_content.h"
 #include "modifier_ng/rs_render_modifier_ng_overlay.h"
 #include "pipeline/rs_canvas_drawing_render_node.h"
 #include "pipeline/rs_canvas_render_node.h"
@@ -64,10 +68,11 @@ std::array<RSRenderModifier::Constructor, ModifierNG::MODIFIER_TYPE_COUNT>
 
         // Bounds Geometry
         nullptr,                                                    // MASK
-        nullptr,                                                    // TRANSITION
+        [] { return new RSCustomRenderModifier<
+            ModifierNG::RSModifierType::TRANSITION>(); },           // TRANSITION
         [] { return new RSEnvForegroundColorRenderModifier(); },    // ENV_FOREGROUND_COLOR
         nullptr,                                                    // SHADOW
-        nullptr,                                                    // FOREGROUND_FILTER
+        nullptr,                                                    // BEGIN_FOREGROUND_FILTER
         nullptr,                                                    // OUTLINE
 
         // BG properties in Bounds Clip
@@ -79,10 +84,12 @@ std::array<RSRenderModifier::Constructor, ModifierNG::MODIFIER_TYPE_COUNT>
         [] { return new RSBackgroundShaderRenderModifier(); },      // BACKGROUND_SHADER
         [] { return new RSBackgroundImageRenderModifier(); },       // BACKGROUND_IMAGE
         nullptr,                                                    // BEHIND_WINDOW_FILTER
-        nullptr,                                                    // BACKGROUND_FILTER
+        [] { return new RSBackgroundFilterRenderModifier(); },      // BACKGROUND_FILTER
         nullptr,                                                    // USE_EFFECT
-        nullptr,                                                    // BACKGROUND_STYLE
+        [] { return new RSCustomRenderModifier<
+            ModifierNG::RSModifierType::BACKGROUND_STYLE>(); },     // BACKGROUND_STYLE
         nullptr,                                                    // DYNAMIC_LIGHT_UP
+        nullptr,                                                    // ENV_FOREGROUND_COLOR_STRATEGY
         nullptr,                                                    // BG_RESTORE_BOUNDS
 
         // Frame Geometry
@@ -90,10 +97,12 @@ std::array<RSRenderModifier::Constructor, ModifierNG::MODIFIER_TYPE_COUNT>
         nullptr,                                                    // FRAME_OFFSET
         nullptr,                                                    // CLIP_TO_FRAME
         nullptr,                                                    // CUSTOM_CLIP_TO_FRAME
-        nullptr,                                                    // CONTENT_STYLE
+        [] { return new RSCustomRenderModifier<
+            ModifierNG::RSModifierType::CONTENT_STYLE>(); },        // CONTENT_STYLE
         nullptr,                                                    // CHILDREN
         nullptr,                                                    // NODE_MODIFIER
-        nullptr,                                                    // FOREGROUND_STYLE
+        [] { return new RSCustomRenderModifier<
+            ModifierNG::RSModifierType::FOREGROUND_STYLE>(); },     // FOREGROUND_STYLE
         nullptr,                                                    // RESTORE_FRAME
 
         // FG properties in Bounds clip
@@ -103,20 +112,21 @@ std::array<RSRenderModifier::Constructor, ModifierNG::MODIFIER_TYPE_COUNT>
         nullptr,                                                    // COLOR_FILTER
         nullptr,                                                    // LIGHT_UP_EFFECT
         nullptr,                                                    // DYNAMIC_DIM
-        nullptr,                                                    // COMPOSITING_FILTER
+        [] { return new RSCompositingFilterRenderModifier(); },     // COMPOSITING_FILTER
         nullptr,                                                    // FOREGROUND_COLOR
         nullptr,                                                    // FG_RESTORE_BOUNDS
 
         // No clip (unless ClipToBounds is set)
         nullptr,                                                    // POINT_LIGHT
         [] { return new RSBorderRenderModifier(); },                // BORDER
-        nullptr,                                                    // OVERLAY_STYLE
-        nullptr,                                                    // PARTICLE_EFFECT
+        [] { return new RSCustomRenderModifier<
+            ModifierNG::RSModifierType::OVERLAY_STYLE>(); },        // OVERLAY_STYLE
+        [] { return new RSParticleRenderModifier(); },              // PARTICLE_EFFECT
         nullptr,                                                    // PIXEL_STRETCH
 
         // Restore state
         nullptr,                                                    // RESTORE_BLENDER
-        nullptr,                                                    // RESTORE_FOREGROUND_FILTER
+        [] { return new RSForegroundFilterRenderModifier(); },      // FOREGROUND_FILTER
         nullptr,                                                    // RESTORE_ALL
     };
 

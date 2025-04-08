@@ -247,6 +247,38 @@ float RSBackgroundFilterModifier::GetBackgroundBlurRadiusY() const
 {
     return Getter(RSPropertyType::BACKGROUND_BLUR_RADIUS_Y, 0.f);
 }
+void RSBackgroundFilterModifier::SetBehindWindowFilterRadius(float behindWindowFilterRadius)
+{
+    Setter(RSPropertyType::BEHIND_WINDOW_FILTER_RADIUS, behindWindowFilterRadius);
+}
+float RSBackgroundFilterModifier::GetBehindWindowFilterRadius() const
+{
+    return Getter(RSPropertyType::BEHIND_WINDOW_FILTER_RADIUS, 0.f);
+}
+void RSBackgroundFilterModifier::SetBehindWindowFilterSaturation(float behindWindowFilterSaturation)
+{
+    Setter(RSPropertyType::BEHIND_WINDOW_FILTER_SATURATION, behindWindowFilterSaturation);
+}
+float RSBackgroundFilterModifier::GetBehindWindowFilterSaturation() const
+{
+    return Getter(RSPropertyType::BEHIND_WINDOW_FILTER_SATURATION, 0.f);
+}
+void RSBackgroundFilterModifier::SetBehindWindowFilterBrightness(float behindWindowFilterBrightness)
+{
+    Setter(RSPropertyType::BEHIND_WINDOW_FILTER_BRIGHTNESS, behindWindowFilterBrightness);
+}
+float RSBackgroundFilterModifier::GetBehindWindowFilterBrightness() const
+{
+    return Getter(RSPropertyType::BEHIND_WINDOW_FILTER_BRIGHTNESS, 0.f);
+}
+void RSBackgroundFilterModifier::SetBehindWindowFilterMaskColor(Color behindWindowFilterMaskColor)
+{
+    Setter(RSPropertyType::BEHIND_WINDOW_FILTER_MASK_COLOR, behindWindowFilterMaskColor);
+}
+Color RSBackgroundFilterModifier::GetBehindWindowFilterMaskColor() const
+{
+    return Getter(RSPropertyType::BEHIND_WINDOW_FILTER_MASK_COLOR, Color(RgbPalette::Transparent()));
+}
 
 // ===========================================================================
 // RSBehindWindowFilterModifier

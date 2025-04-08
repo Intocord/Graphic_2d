@@ -2778,6 +2778,7 @@ void RSRenderNode::ApplyModifiers()
             ApplyModifier(context, modifier);
         }
     }
+
     // execute hooks
     GetMutableRenderProperties().OnApplyModifiers();
     OnApplyModifiers();
