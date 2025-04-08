@@ -228,7 +228,7 @@ bool RSPhysicalScreenFuzzTest(const uint8_t* data, size_t size)
     return true;
 }
 
-bool DoVirtualScreenFuzzTest(const uint8_t* data, size_t size)
+bool DoSetTimeoutForVirtualScreenFuzzTest(const uint8_t* data, size_t size)
 {
     if (data == nullptr) {
         return false;
@@ -245,9 +245,7 @@ bool DoVirtualScreenFuzzTest(const uint8_t* data, size_t size)
 
     // test
     auto& rsInterfaces = RSInterfaces::GetInstance();
-
     rsInterfaces.SetTimeoutForVirtualScreen(id, refreshTimeout);
-
     return true;
 }
 
@@ -348,7 +346,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
 {
     /* Run your code on data */
     OHOS::Rosen::RSPhysicalScreenFuzzTest(data, size);
-    OHOS::Rosen::DoVirtualScreenFuzzTest(data, size);
+    OHOS::Rosen::DoSetTimeoutForVirtualScreenFuzzTest(data, size);
 #ifdef TP_FEATURE_ENABLE
     OHOS::Rosen::DoSetTpFeatureConfigFuzzTest(data, size);
 #endif
