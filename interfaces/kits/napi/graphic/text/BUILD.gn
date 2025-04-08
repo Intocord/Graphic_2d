@@ -12,8 +12,8 @@
 # limitations under the License.
 
 import("//build/ohos.gni")
+import("//foundation/graphic/graphic_2d/frameworks/text/config.gni")
 import("//foundation/graphic/graphic_2d/graphic_config.gni")
-import("//foundation/graphic/graphic_2d/text/config.gni")
 
 group("textnapi") {
   deps = [
@@ -105,6 +105,7 @@ ohos_shared_library("text_napi_impl") {
   external_deps = [
     "ability_runtime:abilitykit_native",
     "ability_runtime:app_context",
+    "eventhandler:libeventhandler",
     "graphic_surface:surface",
     "hilog:libhilog",
     "napi:ace_napi",
