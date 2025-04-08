@@ -4368,5 +4368,10 @@ void RSMainThread::SetFrameInfo(uint64_t frameCount)
     hgmCore.SetActualTimestamp(currentTimestamp);
     hgmCore.SetVsyncId(frameCount);
 }
+
+void RSMainThread::HandleTouchEvent(int32_t touchStatus, int32_t touchCnt)
+{
+    rsVSyncDistributor_->HandleTouchEvent(touchStatus, touchCnt);
+}
 } // namespace Rosen
 } // namespace OHOS

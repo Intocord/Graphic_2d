@@ -1238,5 +1238,14 @@ void VSyncDistributor::SetHardwareTaskNum(uint32_t num)
     }
 #endif
 }
+
+void VSyncDistributor::HandleTouchEvent(int32_t touchStatus, int32_t touchCnt)
+{
+#if defined(RS_ENABLE_DVSYNC)
+    if (IsDVsyncOn()) {
+        dvsync_->HandleTouchEvent(touchStatus, touchCnt);
+    }
+#endif
+}
 }
 }

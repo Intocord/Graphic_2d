@@ -1846,6 +1846,7 @@ void RSRenderServiceConnection::NotifyTouchEvent(int32_t touchStatus, int32_t to
     if (!mainThread_) {
         return;
     }
+    mainThread_->HandleTouchEvent(touchStatus, touchCnt);
     if (mainThread_->GetFrameRateMgr() == nullptr) {
         RS_LOGW("RSRenderServiceConnection::NotifyTouchEvent: frameRateMgr is nullptr.");
         return;

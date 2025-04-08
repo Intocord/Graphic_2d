@@ -138,7 +138,7 @@ public:
     void UpdatePendingReferenceTime(int64_t &timeStamp);
     void SetHardwareTaskNum(uint32_t num);
     uint64_t GetRealTimeOffsetOfDvsync(int64_t time);
-
+    void HandleTouchEvent(int32_t touchStatus, int32_t touchCnt);
 private:
 
     // check, add more info
