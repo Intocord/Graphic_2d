@@ -91,6 +91,7 @@ ohos_executable("dtk") {
     "function/font/dtk_Font_Scene_Transform_part8.cpp",
     "function/font/dtk_Font_Scene_Transform_part9.cpp",
     "function/font/dtk_font_fontstyleset_test.cpp",
+    "function/geometry/dtk_draw_line_test.cpp",
     "utils.cpp",
   ]
 
