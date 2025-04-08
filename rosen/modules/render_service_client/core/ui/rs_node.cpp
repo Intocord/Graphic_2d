@@ -2712,59 +2712,59 @@ void RSNode::SetAiInvert(const Vector4f& aiInvert)
 
 void RSNode::SetGrayScale(float grayScale)
 {
-    SetProperty<RSGrayScaleModifier, RSAnimatableProperty<float>>(RSModifierType::GRAY_SCALE, grayScale);
-    // SetPropertyNG<ModifierNG::RSCompositingFilterModifier,
-    //     &ModifierNG::RSCompositingFilterModifier::SetGrayScale>(grayScale);
+    // SetProperty<RSGrayScaleModifier, RSAnimatableProperty<float>>(RSModifierType::GRAY_SCALE, grayScale);
+    SetPropertyNG<ModifierNG::RSCompositingFilterModifier,
+        &ModifierNG::RSCompositingFilterModifier::SetGrayScale>(grayScale);
 }
 
 void RSNode::SetBrightness(float brightness)
 {
-    SetProperty<RSBrightnessModifier, RSAnimatableProperty<float>>(RSModifierType::BRIGHTNESS, brightness);
-    // SetPropertyNG<ModifierNG::RSCompositingFilterModifier,
-    //     &ModifierNG::RSCompositingFilterModifier::SetBrightness>(brightness);
+    // SetProperty<RSBrightnessModifier, RSAnimatableProperty<float>>(RSModifierType::BRIGHTNESS, brightness);
+    SetPropertyNG<ModifierNG::RSCompositingFilterModifier,
+        &ModifierNG::RSCompositingFilterModifier::SetBrightness>(brightness);
 }
 
 void RSNode::SetContrast(float contrast)
 {
-    SetProperty<RSContrastModifier, RSAnimatableProperty<float>>(RSModifierType::CONTRAST, contrast);
-    // SetPropertyNG<ModifierNG::RSCompositingFilterModifier,
-    //     &ModifierNG::RSCompositingFilterModifier::SetContrast>(contrast);
+    // SetProperty<RSContrastModifier, RSAnimatableProperty<float>>(RSModifierType::CONTRAST, contrast);
+    SetPropertyNG<ModifierNG::RSCompositingFilterModifier,
+        &ModifierNG::RSCompositingFilterModifier::SetContrast>(contrast);
 }
 
 void RSNode::SetSaturate(float saturate)
 {
-    SetProperty<RSSaturateModifier, RSAnimatableProperty<float>>(RSModifierType::SATURATE, saturate);
-    // SetPropertyNG<ModifierNG::RSCompositingFilterModifier,
-    //     &ModifierNG::RSCompositingFilterModifier::SetSaturate>(saturate);
+    // SetProperty<RSSaturateModifier, RSAnimatableProperty<float>>(RSModifierType::SATURATE, saturate);
+    SetPropertyNG<ModifierNG::RSCompositingFilterModifier,
+        &ModifierNG::RSCompositingFilterModifier::SetSaturate>(saturate);
 }
 
 void RSNode::SetSepia(float sepia)
 {
-    SetProperty<RSSepiaModifier, RSAnimatableProperty<float>>(RSModifierType::SEPIA, sepia);
-    // SetPropertyNG<ModifierNG::RSCompositingFilterModifier,
-    //     &ModifierNG::RSCompositingFilterModifier::SetSepia>(sepia);
+    // SetProperty<RSSepiaModifier, RSAnimatableProperty<float>>(RSModifierType::SEPIA, sepia);
+    SetPropertyNG<ModifierNG::RSCompositingFilterModifier,
+        &ModifierNG::RSCompositingFilterModifier::SetSepia>(sepia);
 }
 
 void RSNode::SetInvert(float invert)
 {
-    SetProperty<RSInvertModifier, RSAnimatableProperty<float>>(RSModifierType::INVERT, invert);
-    // SetPropertyNG<ModifierNG::RSCompositingFilterModifier,
-    //     &ModifierNG::RSCompositingFilterModifier::SetInvert>(invert);
+    // SetProperty<RSInvertModifier, RSAnimatableProperty<float>>(RSModifierType::INVERT, invert);
+    SetPropertyNG<ModifierNG::RSCompositingFilterModifier,
+        &ModifierNG::RSCompositingFilterModifier::SetInvert>(invert);
 }
 
 void RSNode::SetHueRotate(float hueRotate)
 {
-    SetProperty<RSHueRotateModifier, RSAnimatableProperty<float>>(RSModifierType::HUE_ROTATE, hueRotate);
-    // SetPropertyNG<ModifierNG::RSCompositingFilterModifier,
-    //     &ModifierNG::RSCompositingFilterModifier::SetHueRotate>(hueRotate);
+    // SetProperty<RSHueRotateModifier, RSAnimatableProperty<float>>(RSModifierType::HUE_ROTATE, hueRotate);
+    SetPropertyNG<ModifierNG::RSCompositingFilterModifier,
+        &ModifierNG::RSCompositingFilterModifier::SetHueRotate>(hueRotate);
 }
 
 void RSNode::SetColorBlend(uint32_t colorValue)
 {
     auto colorBlend = Color::FromArgbInt(colorValue);
-    SetProperty<RSColorBlendModifier, RSAnimatableProperty<Color>>(RSModifierType::COLOR_BLEND, colorBlend);
-    // SetPropertyNG<ModifierNG::RSCompositingFilterModifier,
-    //     &ModifierNG::RSCompositingFilterModifier::SetColorBlend>(colorBlend);
+    // SetProperty<RSColorBlendModifier, RSAnimatableProperty<Color>>(RSModifierType::COLOR_BLEND, colorBlend);
+    SetPropertyNG<ModifierNG::RSCompositingFilterModifier,
+        &ModifierNG::RSCompositingFilterModifier::SetColorBlend>(colorBlend);
 }
 
 void RSNode::SetLightUpEffectDegree(float lightUpEffectDegree)

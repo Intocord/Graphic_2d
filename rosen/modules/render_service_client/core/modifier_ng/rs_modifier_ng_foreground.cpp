@@ -33,7 +33,7 @@ void RSCompositingFilterModifier::SetGrayScale(float grayScale)
 }
 float RSCompositingFilterModifier::GetGrayScale() const
 {
-    return Getter<float>(RSPropertyType::GRAY_SCALE, {});
+    return Getter<float>(RSPropertyType::GRAY_SCALE, 0.f);
 }
 
 void RSCompositingFilterModifier::SetBrightness(float brightness)
@@ -42,7 +42,7 @@ void RSCompositingFilterModifier::SetBrightness(float brightness)
 }
 float RSCompositingFilterModifier::GetBrightness() const
 {
-    return Getter<float>(RSPropertyType::BRIGHTNESS, {});
+    return Getter<float>(RSPropertyType::BRIGHTNESS, 0.f);
 }
 
 void RSCompositingFilterModifier::SetContrast(float contrast)
@@ -51,7 +51,7 @@ void RSCompositingFilterModifier::SetContrast(float contrast)
 }
 float RSCompositingFilterModifier::GetContrast() const
 {
-    return Getter<float>(RSPropertyType::CONTRAST, {});
+    return Getter<float>(RSPropertyType::CONTRAST, 0.f);
 }
 
 void RSCompositingFilterModifier::SetSaturate(float saturate)
@@ -60,7 +60,7 @@ void RSCompositingFilterModifier::SetSaturate(float saturate)
 }
 float RSCompositingFilterModifier::GetSaturate() const
 {
-    return Getter<float>(RSPropertyType::SATURATE, {});
+    return Getter<float>(RSPropertyType::SATURATE, 0.f);
 }
 
 void RSCompositingFilterModifier::SetSepia(float sepia)
@@ -69,7 +69,7 @@ void RSCompositingFilterModifier::SetSepia(float sepia)
 }
 float RSCompositingFilterModifier::GetSepia() const
 {
-    return Getter<float>(RSPropertyType::SEPIA, {});
+    return Getter<float>(RSPropertyType::SEPIA, 0.f);
 }
 
 void RSCompositingFilterModifier::SetInvert(float invert)
@@ -78,7 +78,7 @@ void RSCompositingFilterModifier::SetInvert(float invert)
 }
 float RSCompositingFilterModifier::GetInvert() const
 {
-    return Getter<float>(RSPropertyType::INVERT, {});
+    return Getter<float>(RSPropertyType::INVERT, 0.f);
 }
 
 void RSCompositingFilterModifier::SetHueRotate(float hueRotate)
@@ -87,7 +87,7 @@ void RSCompositingFilterModifier::SetHueRotate(float hueRotate)
 }
 float RSCompositingFilterModifier::GetHueRotate() const
 {
-    return Getter<float>(RSPropertyType::HUE_ROTATE, {});
+    return Getter<float>(RSPropertyType::HUE_ROTATE, 0.f);
 }
 
 void RSCompositingFilterModifier::SetColorBlend(const Color colorBlend)
@@ -96,7 +96,7 @@ void RSCompositingFilterModifier::SetColorBlend(const Color colorBlend)
 }
 Color RSCompositingFilterModifier::GetColorBlend() const
 {
-    return Getter<Color>(RSPropertyType::COLOR_BLEND, {});
+    return Getter<Color>(RSPropertyType::COLOR_BLEND, Color(RgbPalette::Transparent()));
 }
 
 void RSCompositingFilterModifier::SetLightUpEffectDegree(float lightUpEffectDegree)
