@@ -132,13 +132,6 @@ public:
     }
 
     /**
-     * @brief Writes text representation of Image to string.
-     * @param indentNum     The number of spaces preceding each line.
-     * @return              A string that has already been written into Image's information.
-     */
-    std::string DumpInfo(uint32_t indentNum = 0) const;
-
-    /**
      * @brief: Get texture.
      * @param
      * @return A shared_ptr of texture
@@ -159,11 +152,21 @@ public:
     void HintCacheGpuResource();
 
     /**
+     * @brief Get unique ID.
+     * @return Const unique ID.
+     * @version 1.0
+     */
+    IDType GetUniqueID() const
+    {
+        return mUniqueId;
+    }
+
+    /**
      * @brief Get image info.
      * @return Const reference of image info.
      * @version 1.0
      */
-    const ImageInfo &GetImageInfo() const
+    const ImageInfo& GetImageInfo() const
     {
         return mImageInfo;
     }
@@ -213,7 +216,7 @@ public:
      * @return Const reference of color space pointer.
      * @version 1.0
      */
-    const std::shared_ptr<ColorSpace> &GetColorSpace() const
+    const std::shared_ptr<ColorSpace>& GetColorSpace() const
     {
         return mImageInfo.GetColorSpace();
     }
@@ -222,7 +225,7 @@ public:
 #endif
 
 protected:
-    // explicit Image(const ImageInfo& imageInfo = {}, IDType uniqueId = 0);
+    explicit Image(const ImageInfo& imageInfo = {}, IDType uniqueId = 0);
     virtual std::shared_ptr<Texture> OnGetTexture() const = 0;
     virtual bool OnPeekPixels(Pixmap* pixmap) const = 0;
     virtual bool OnReadPixels(const Pixmap& dst, int srcX, int srcY) const = 0;
@@ -237,14 +240,14 @@ protected:
     virtual bool OnAsLegacyBitmap(Bitmap& pixmap) const = 0;
     virtual std::shared_ptr<Image> OnMakeTextureImage(GrContext* context) const = 0;
     virtual void OnHintCacheGpuResource() {};
-    ImageInfo &GetImageInfoRef()
+    ImageInfo& GetImageInfoRef()
     {
         return mImageInfo;
     }
 
 private:
     ImageInfo mImageInfo;
-    // IDType mUniqueId;
+    IDType mUniqueId;
 };
 
 #endif // PAINTER_INCLUDE_PAINTER_IMAGE_IMAGE_H

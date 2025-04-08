@@ -59,33 +59,6 @@ inline constexpr TransferFunction SRGB_INVERSE = { 1.137283325f, -0.0f, 12.92000
     -0.0f, 0.416666657f };
 } // namespace PresetTransferFn
 
-namespace PresetGamut {
-inline const Matrix3 SRGB = Matrix3::MakeFromRowMajor(
-    0.436065674f, 0.385147095f, 0.143066406f,
-    0.222488403f, 0.716873169f, 0.060607910f,
-    0.013916016f, 0.097076416f, 0.714096069f);
-
-inline const Matrix3 ADOBE_RGB = Matrix3::MakeFromRowMajor(
-    0.60974, 0.20528, 0.14919,
-    0.31111, 0.62567, 0.06322,
-    0.01947, 0.06087, 0.74457);
-
-inline const Matrix3 DISPLAY_P3 = Matrix3::MakeFromRowMajor(
-    0.515102f, 0.291965f, 0.157153f,
-    0.241182f, 0.692236f, 0.0665819f,
-    -0.00104941f, 0.0418818f, 0.784378f);
-
-inline const Matrix3 REC2020 = Matrix3::MakeFromRowMajor(
-    0.673459f, 0.165661f, 0.125100f,
-    0.279033f, 0.675338f, 0.0456288f,
-    -0.00193139f, 0.0299794f, 0.797162f);
-
-inline const Matrix3 XYZ = Matrix3::MakeFromRowMajor(
-    1.0f, 0.0f, 0.0f,
-    0.0f, 1.0f, 0.0f,
-    0.0f, 0.0f, 1.0f);
-} // namespace PresetGamut
-
 constexpr uint32_t COLORSPACE_SERIALIZE_SIZE = sizeof(Matrix3) + sizeof(TransferFunction);
 
 enum class TransferFuncKind { E_BAD, E_SRGB, E_PQ, E_HLG, E_HLGINV };
@@ -104,7 +77,6 @@ public:
      * @version 1.0
      */
     bool IsSRGB() const;
-    Matrix3 ToXYZD50() const { return mToXYZD50; }
     const TransferFunction& TransferFn() const { return mTransferFn; }
     /**
      * @brief Return hash value of toXYZD50 mat(calculated when ColorSpace constructed)
@@ -144,13 +116,6 @@ public:
     static std::shared_ptr<ColorSpace> Deserialize(const void* data, const size_t size);
 
     /**
-     * @brief Writes text representation of ColorSpace to string.
-     * @param indentNum     The number of spaces preceding each line.
-     * @return              A string that has already been written into ColorSpace's information.
-     */
-    std::string DumpInfo(uint32_t indentNum = 0) const;
-
-    /**
      * @brief Return the inversion of toXYZD50 mat(lazily calculated when first called)
      * @return The inversed matrix.
      * @version 1.0
@@ -176,7 +141,6 @@ private:
     static std::shared_ptr<ColorSpace> GetSRGBLinearSingleton();
     void InitLazyFields() const;
     TransferFunction mTransferFn = PresetTransferFn::SRGB;
-    Matrix3 mToXYZD50 = PresetGamut::SRGB;
 
     mutable Matrix3 mToXYZD50Inverse;
     mutable TransferFunction mTransferFnInverse;

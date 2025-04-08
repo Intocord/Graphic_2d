@@ -48,6 +48,16 @@ public:
         return mRowBytes;
     }
 
+    /**
+     * @brief Get UniqueId of PixelRef
+     * @return  UniqueId of PixelRef
+     * @version 1.0
+     */
+    uint64_t GetId() const
+    {
+        return mId;
+    }
+
 protected:
     [[nodiscard]] static std::shared_ptr<PixelRef> Allocate(uint32_t width, uint32_t height, uint32_t rowBytes);
     PixelRef(uint32_t width, uint32_t height, uint32_t rowBytes);
@@ -57,5 +67,6 @@ private:
     uint32_t mWidth;
     uint32_t mHeight;
     uint32_t mRowBytes;
+    uint64_t mId;
 };
 #endif // PAINTER_INCLUDE_PAINTER_IMAGE_PIXELREF_H

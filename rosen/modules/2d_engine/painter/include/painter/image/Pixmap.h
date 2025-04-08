@@ -16,7 +16,10 @@
 #ifndef PAINTER_INCLUDE_PAINTER_IMAGE_PIXMAP_H
 #define PAINTER_INCLUDE_PAINTER_IMAGE_PIXMAP_H
 
-#include "ImageInfo.h"
+#include "painter/color/Color.h"
+#include "painter/image/ImageInfo.h"
+#include "painter/ColorSpace.h"
+#include "painter/geometry/Rect.h"
 
 class Pixmap {
 public:
@@ -29,34 +32,89 @@ public:
     void Reset();
     void Reset(const ImageInfo& info, uint32_t rowBytes, const void* addr);
 
+    /**
+     * @brief Set pixmap's colorSpace.
+     * @param colorSpace new colorSpace to be set
+     * @version 1.0
+     */
+    void SetColorSpace(std::shared_ptr<ColorSpace> colorSpace)
+    {
+        mImageInfo = mImageInfo.MakeColorSpace(colorSpace);
+    }
+
+    /**
+     * @brief Get pixmap's width.
+     * @return pixmap's width.
+     * @version 1.0
+     */
     uint32_t GetWidth() const
     {
         return mImageInfo.GetWidth();
     }
-
+ 
+    /**
+     * @brief Get pixmap's height.
+     * @return pixmap's height.
+     * @version 1.0
+     */
     uint32_t GetHeight() const
     {
         return mImageInfo.GetHeight();
     }
+ 
+    /**
+     * @brief Get color space.
+     * @return Const reference of color space pointer.
+     * @version 1.0
+     */
+    const std::shared_ptr<ColorSpace>& GetColorSpace() const
+    {
+        return mImageInfo.GetColorSpace();
+    }
 
+    /**
+     * @brief Get pixmap's colorType.
+     * @return pixmap's colorType.
+     * @version 1.0
+     */
     ColorType GetColorType() const
     {
         return mImageInfo.GetColorType();
     }
-
+ 
+    /**
+     * @brief Get pixmap's alphaType.
+     * @return pixmap's alphaType.
+     * @version 1.0
+     */
     AlphaType GetAlphaType() const
     {
         return mImageInfo.GetAlphaType();
     }
-
+ 
+    /**
+     * @brief Get pixmap's imageInfo.
+     * @return Const reference of pixmap's imageInfo.
+     * @version 1.0
+     */
+    const ImageInfo& GetImageInfo() const
+    {
+        return mImageInfo;
+    }
+ 
+    /**
+     * @brief Get pixmap's rowBytes.
+     * @return pixmap's rowBytes.
+     * @version 1.0
+     */
     uint32_t GetRowBytes() const
     {
         return mRowBytes;
     }
 
-    const ImageInfo& GetImageInfo() const
+    IRect GetBounds() const
     {
-        return mImageInfo;
+        return IRect::MakeWH(this->GetWidth(), this->GetHeight());
     }
 
     uint32_t BytesPerPixel() const

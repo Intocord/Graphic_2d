@@ -20,6 +20,7 @@
 
 #include "PixelRef.h"
 #include "Pixmap.h"
+#include "utils/UniqueID.h"
 
 enum class CopyStrategy {
     E_FLEXIBLE,
@@ -36,39 +37,94 @@ public:
     Bitmap& operator=(const Bitmap& oth);
     Bitmap& operator=(Bitmap&& oth) noexcept;
 
+    /**
+     * @brief Get pixel map.
+     * @return Const reference of pixel map.
+     * @version 1.0
+     */
     const Pixmap& GetPixmap() const
     {
         return mPixmap;
     }
 
+    /**
+     * @brief Get image info.
+     * @return Const reference of image info.
+     * @version 1.0
+     */
     const ImageInfo& GetImageInfo() const
     {
         return mPixmap.GetImageInfo();
     }
 
+    /**
+     * @brief Get width of pixel map.
+     * @return Const width of pixel map.
+     * @version 1.0
+     */
     uint32_t GetWidth() const
     {
         return mPixmap.GetWidth();
     }
 
+    /**
+     * @brief Get height of pixel map.
+     * @return Const height of pixel map.
+     * @version 1.0
+     */
     uint32_t GetHeight() const
     {
         return mPixmap.GetHeight();
     }
 
+    /**
+     * @brief Get color type of pixel map.
+     * @return Const color type of pixel map.
+     * @version 1.0
+     */
     ColorType GetColorType() const
     {
         return mPixmap.GetColorType();
     }
 
+    /**
+     * @brief Get alpha type of pixel map.
+     * @return Const alpha type of pixel map.
+     * @version 1.0
+     */
     AlphaType GetAlphaType() const
     {
         return mPixmap.GetAlphaType();
     }
 
+    /**
+     * @brief Get shared pointer of ColorSpace.
+     * @return Const shared pointer of ColorSpace.
+     * @version 1.0
+     */
+    std::shared_ptr<ColorSpace> GetColorSpace() const
+    {
+        return mPixmap.GetColorSpace();
+    }
+
+    /**
+     * @brief Get row bytes of pixel map.
+     * @return Const row bytes of pixel map.
+     * @version 1.0
+     */
     uint32_t GetRowBytes() const
     {
         return mPixmap.GetRowBytes();
+    }
+
+    /**
+     * @brief Get UniqueId of Bitmap
+     * @return  UniqueId of Bitmap
+     * @version 1.0
+     */
+    IDType GetUniqueID() const
+    {
+        return mPixelRef ? mPixelRef->GetId() : 0;
     }
 
     size_t ComputeByteSize() const
