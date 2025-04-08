@@ -14,6 +14,7 @@
  */
 #include "rs_uni_hwc_compute_util.h"
 
+#include "feature/hwc/rs_uni_hwc_rect.h"
 #include "common/rs_optional_trace.h"
 
 #undef LOG_TAG
