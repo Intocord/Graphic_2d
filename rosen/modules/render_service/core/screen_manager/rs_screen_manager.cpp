@@ -1082,7 +1082,7 @@ int32_t RSScreenManager::SetTimeoutForVirtualScreen(ScreenId id, uint32_t timeou
     }
 
     // timeout should be larger than one frame time interval
-    if (timeout < SECOND_TO_MILLISECOND / virtualScreen->GetScreenExpectedRefreshRate()) {
+    if (timeout != 0 && timeout < SECOND_TO_MILLISECOND / virtualScreen->GetScreenExpectedRefreshRate()) {
         RS_LOGW("%{public}s: invalid timeout for id %{public}" PRIu64 "timeout: %{public}" PRIu32, __func__,
             id, timeout);
         return StatusCode::INVALID_ARGUMENTS;
