@@ -17,7 +17,7 @@
 
 #include "drawable/rs_surface_render_node_drawable.h"
 #include "pipeline/main_thread/rs_main_thread.h"
-#include "render_thread/rs_uni_render_thread.h"
+#include "pipeline/render_thread/rs_uni_render_thread.h"
 #include "rs_trace.h"
 
 namespace OHOS {
@@ -96,7 +96,7 @@ bool RSDrawWindowCache::DealWithCachedWindow(DrawableV2::RSSurfaceRenderNodeDraw
     RSPaintFilterCanvas& canvas, RSSurfaceRenderParams& surfaceParams, RSRenderThreadParams& uniParam)
 {
     if (surfaceDrawable == nullptr ||
-        surfaceDrawable->HasCachedTexture() ||
+        surfaceDrawable->GetRsSubThreadCache().HasCachedTexture() ||
         !HasCache()) {
         ClearCache();
         return false;
@@ -129,7 +129,7 @@ bool RSDrawWindowCache::DealWithCachedWindow(DrawableV2::RSSurfaceRenderNodeDraw
         matrix.Translate(-surfaceDrawable->offsetX_, -surfaceDrawable->offsetY_);
         canvas.ConcatMatrix(matrix);
     }
-    auto boundSize = surfaceParams.GetFrameRect();
+    auto boundSize = surfaceParams.GetBounds();
     // draw background
     surfaceDrawable->DrawBackground(canvas, boundSize);
     const auto& gravityMatrix = surfaceDrawable->GetGravityMatrix(image_->GetWidth(), image_->GetHeight());
