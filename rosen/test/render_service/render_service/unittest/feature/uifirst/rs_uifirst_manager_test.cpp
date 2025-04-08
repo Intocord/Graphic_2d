@@ -467,7 +467,7 @@ HWTEST_F(RSUifirstManagerTest, SyncHDRDisplayParam, TestSize.Level1)
     auto surfaceDrawable = std::static_pointer_cast<RSSurfaceRenderNodeDrawable>(
         DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(surfaceNode));
     ASSERT_NE(surfaceDrawable, nullptr);
-    surfaceDrawable->SetTargetColorGamut(GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB);
+    surfaceDrawable->GetRsSubThreadCache().SetTargetColorGamut(GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB);
     NodeId id = 10;
     RSDisplayNodeConfig config;
     auto displayNode = std::make_shared<RSDisplayRenderNode>(id, config);
@@ -696,6 +696,7 @@ HWTEST_F(RSUifirstManagerTest, UpdateUifirstNodesPhone001, TestSize.Level1)
     auto surfaceNode1 = RSTestUtil::CreateSurfaceNode();
     surfaceNode1->SetSurfaceNodeType(RSSurfaceNodeType::LEASH_WINDOW_NODE);
     surfaceNode1->firstLevelNodeId_ = surfaceNode1->GetId();
+    surfaceNode1->SetSubThreadAssignable(true);
     // 1. surfaceNode1 only has animation.
     uifirstManager_.UpdateUifirstNodes(*surfaceNode1, true);
     ASSERT_EQ(surfaceNode1->lastFrameUifirstFlag_, MultiThreadCacheType::LEASH_WINDOW);
@@ -746,6 +747,7 @@ HWTEST_F(RSUifirstManagerTest, UpdateUifirstNodesPhone002, TestSize.Level1)
     surfaceNode1->SetIsScale(true);
     auto surfaceNode2 = RSTestUtil::CreateSurfaceNode();
     surfaceNode1->UpdateChildSubSurfaceNodes(surfaceNode2, true);
+    surfaceNode1->SetSubThreadAssignable(true);
     uifirstManager_.UpdateUifirstNodes(*surfaceNode1, false);
     ASSERT_EQ(surfaceNode1->lastFrameUifirstFlag_, MultiThreadCacheType::LEASH_WINDOW);
     uifirstManager_.isRecentTaskScene_ = false;
@@ -764,6 +766,7 @@ HWTEST_F(RSUifirstManagerTest, UpdateUifirstNodesPhone002, TestSize.Level1)
     uifirstManager_.negativeScreenNodeId_ = 1;
     surfaceNode3->instanceRootNodeId_ = 1;
     surfaceNode3->shouldPaint_ = true;
+    surfaceNode1->SetSubThreadAssignable(true);
     uifirstManager_.UpdateUifirstNodes(*surfaceNode3, false);
     ASSERT_EQ(surfaceNode3->lastFrameUifirstFlag_, MultiThreadCacheType::ARKTS_CARD);
 }
@@ -1254,23 +1257,8 @@ HWTEST_F(RSUifirstManagerTest, GetNodeStatus001, TestSize.Level1)
         DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(surfaceNode));
     uifirstManager_.subthreadProcessingNode_.clear();
     uifirstManager_.subthreadProcessingNode_.insert(std::make_pair(surfaceNode->GetId(), surfaceDrawable));
-    surfaceDrawable->SetCacheSurfaceProcessedStatus(CacheProcessStatus::DOING);
+    surfaceDrawable->GetRsSubThreadCache().SetCacheSurfaceProcessedStatus(CacheProcessStatus::DOING);
     EXPECT_EQ(uifirstManager_.GetNodeStatus(surfaceNode->GetId()), CacheProcessStatus::DOING);
-}
-
-/**
- * @tc.name: AddReuseNode001
- * @tc.desc: Test AddReuseNode
- * @tc.type: FUNC
- * @tc.require: issueIADDL3
- */
-HWTEST_F(RSUifirstManagerTest, AddReuseNode001, TestSize.Level1)
-{
-    uifirstManager_.AddReuseNode(0);
-    EXPECT_TRUE(uifirstManager_.reuseNodes_.empty());
-
-    uifirstManager_.AddReuseNode(1);
-    EXPECT_FALSE(uifirstManager_.reuseNodes_.empty());
 }
 
 /**
@@ -1536,7 +1524,7 @@ HWTEST_F(RSUifirstManagerTest, DoPurgePendingPostNodes001, TestSize.Level1)
     uifirstManager_.DoPurgePendingPostNodes(pendingNode);
     EXPECT_FALSE(pendingNode.empty());
 
-    adapter->hasHdrPresent_ = true;
+    adapter->GetRsSubThreadCache().hasHdrPresent_ = true;
     uifirstManager_.subthreadProcessingNode_.insert(std::make_pair(nodeId, adapter));
     uifirstManager_.DoPurgePendingPostNodes(pendingNode);
     EXPECT_FALSE(pendingNode.empty());
@@ -1738,7 +1726,7 @@ HWTEST_F(RSUifirstManagerTest, UpdateCompletedSurface, TestSize.Level1)
     uifirstManager_.subthreadProcessingNode_.insert(std::make_pair(surfaceNode->GetId(), surfaceDrawable));
 
     uifirstManager_.UpdateCompletedSurface(surfaceNode->GetId());
-    ASSERT_TRUE(surfaceDrawable->isTextureValid_);
+    ASSERT_TRUE(surfaceDrawable->GetRsSubThreadCache().isTextureValid_);
 }
 
 /**
