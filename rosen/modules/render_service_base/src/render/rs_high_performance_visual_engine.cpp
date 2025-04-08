@@ -15,6 +15,7 @@
 
 #include "render/rs_high_performance_visual_engine.h"
 #include "common/rs_optional_trace.h"
+#include "common/rs_color_palette.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -70,18 +71,19 @@ std::shared_ptr<Drawing::Image> HveFilter::SampleLayer(RSPaintFilterCanvas& canv
 
     std::shared_ptr<Drawing::Image> snapshot;
     std::vector<SurfaceNodeInfo> vecSurfaceNode = GetSurfaceNodeInfo();
-    size_t surfaceNodeSize = vecSurfaceNode.size();
-    RS_TRACE_NAME_FMT("surfaceNodeSize:%d", surfaceNodeSize);
     Drawing::RectI dstRect = Drawing::RectI(0, 0, widthUI, heightUI);
 
-    for (size_t i = 0; i < surfaceNodeSize; i++) {
+    for (size_t i = 0; i < vecSurfaceNode.size(); i++) {
         auto surfaceImage = vecSurfaceNode[i].surfaceImage_;
         Drawing::Matrix rotateMatrix = vecSurfaceNode[i].matrix_;
         Drawing::Rect parmSrcRect = vecSurfaceNode[i].srcRect_;
         Drawing::Rect parmDstRect = vecSurfaceNode[i].dstRect_;
-
+        Color solidLayerColor = vecSurfaceNode[i].solidLayerColor_;
         if (surfaceImage == nullptr) {
             continue;
+        }
+        if (solidLayerColor != RgbPalette::Transparent()) {
+            offscreenCanvas->Clear(static_cast<Drawing::ColorQuad>(solidLayerColor.AsArgbInt()));
         }
         offscreenCanvas->Save();
         offscreenCanvas->Translate(-srcRect.GetLeft(), -srcRect.GetTop());
