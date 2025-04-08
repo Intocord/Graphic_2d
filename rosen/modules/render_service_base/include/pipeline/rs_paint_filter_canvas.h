@@ -311,12 +311,6 @@ public:
     void SetHdrOn(bool isHdrOn);
     bool GetIsWindowFreezeCapture() const;
     void SetIsWindowFreezeCapture(bool isWindowFreezeCapture);
-    void UpdateInCaptureStatus(bool isInCapture) {
-        isInCapture_ = isInCapture;
-    }
-    bool GetInCaptureStatus() const {
-        return isInCapture_;
-    }
 
 protected:
     using Env = struct {
@@ -361,7 +355,6 @@ private:
     bool multipleScreen_ = false;
     bool isHdrOn_ = false;
     bool isWindowFreezeCapture_ = false;
-    bool isInCapture_ = false;
     CacheType cacheType_ { RSPaintFilterCanvas::CacheType::UNDEFINED };
     std::atomic_bool isHighContrastEnabled_ { false };
     GraphicColorGamut targetColorGamut_ = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
