@@ -160,7 +160,7 @@ int OH_NativeVSync_DVSyncSwitch(OH_NativeVSync* ohNativeVSync, bool enable)
     return nativeVSync->receiver_->SetNativeDVSyncSwitch(enable);
 }
 
-int OH_NativeVSync_SetExpectedFrameRateRange(OH_NativeVSync* nativeVsync, OH_NativeVSync_ExpectedRateRange* range)
+int OH_NativeVSync_SetExpectedFrameRateRange(OH_NativeVSync* nativeVsync, const OH_NativeVSync_ExpectedRateRange &range)
 {
     NativeVSync* nativeVSync = OH_NativeVSync_OHNativeVSyncToNativeVSync(nativeVsync);
     if (nativeVSync == nullptr || range == nullptr) {
@@ -168,15 +168,15 @@ int OH_NativeVSync_SetExpectedFrameRateRange(OH_NativeVSync* nativeVsync, OH_Nat
         return VSYNC_ERROR_INVALID_ARGUMENTS;
     }
 
-    OHOS::Rosen::FrameRateRange frameRateRange(range->min, range->max, range->expected);
+    OHOS::Rosen::FrameRateRange frameRateRange(range.min, range.max, range.expected);
     if (!frameRateRange.IsValid()) {
         VLOGE("ExpectedRateRange Error, please check.");
         return VSYNC_ERROR_INVALID_ARGUMENTS;
     }
 
     if (nativeVSync->frameRateLinker_ && nativeVSync->frameRateLinker_->IsEnable()) {
-        OHOS::Rosen::FrameRateRange range = {0, RANGE_MAX_REFRESHRATE, frameRateRange.preferred_,
-            OHOS::Rosen::DISPLAY_SYNC_FRAME_RATE_TYPE};
+        OHOS::Rosen::FrameRateRange range = {frameRateRange.min_, frameRateRange.max_,
+            frameRateRange.preferred_, OHOS::Rosen::DISPLAY_SYNC_FRAME_RATE_TYPE};
         nativeVSync->frameRateLinker_->UpdateFrameRateRangeImme(range);
     }
     return VSYNC_ERROR_OK;
