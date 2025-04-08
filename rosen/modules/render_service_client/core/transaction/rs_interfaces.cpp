@@ -351,6 +351,12 @@ bool RSInterfaces::TakeSurfaceCaptureForUI(std::shared_ptr<RSNode> node,
         ROSEN_LOGW("RSInterfaces::TakeSurfaceCaptureForUI rsnode is nullpter return");
         return false;
     }
+    // textureExportNode process cmds in renderThread of application process, isSync is unnecessar
+    if (node->IsTextureExportNode()) {
+        ROSEN_LOGD("RSInterfaces::TakeSurfaceCaptureForUI rsNode [%{public}" PRIu64
+                    "] is textureExportNode, set isSync false", node->GetId());
+        isSync = false;
+    }
     if (!((node->GetType() == RSUINodeType::ROOT_NODE) ||
           (node->GetType() == RSUINodeType::CANVAS_NODE) ||
           (node->GetType() == RSUINodeType::CANVAS_DRAWING_NODE) ||
