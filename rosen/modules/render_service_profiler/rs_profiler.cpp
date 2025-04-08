@@ -2119,29 +2119,6 @@ void RSProfiler::RsMetricSet(std::string name, std::string value)
     g_recordRsMetric[name] = value;
 }
 
-void RSProfiler::TestLoadFileSubTree(NodeId nodeId, const std::string &filePath)
-{
-    auto node = GetRenderNode(nodeId);
-    if (!node) {
-        RS_LOGE("RSProfiler::TestLoadFileSubTree node is nullptr");
-        return;
-    }
-
-    std::ifstream file(filePath);
-    if (!file.is_open()) {
-        std::error_code ec(errno, std::system_category());
-        RS_LOGE("RSProfiler::TestLoadFileSubTree read file failed: %{public}s", ec.message().c_str());
-        return;
-    }
-    std::stringstream stream;
-    stream << file.rdbuf();
-    file.close();
-    std::string errorReason = UnmarshalSubTree(*g_context, stream, *node, RSFILE_VERSION_LATEST);
-    if (errorReason.size()) {
-        RS_LOGE("RSProfiler::TestLoadFileSubTree failed: %{public}s", errorReason.c_str());
-    }
-}
-
 void RSProfiler::TestSaveSubTree(const ArgList& args)
 {
     const auto nodeId = args.Node();

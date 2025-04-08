@@ -74,7 +74,6 @@
 #define RS_PROFILER_RENDERNODE_INC(isOnTree) RSProfiler::MetricRenderNodeInc(isOnTree)
 #define RS_PROFILER_RENDERNODE_DEC(isOnTree) RSProfiler::MetricRenderNodeDec(isOnTree)
 #define RS_PROFILER_RENDERNODE_CHANGE(isOnTree) RSProfiler::MetricRenderNodeChange(isOnTree)
-#define RS_PROFILER_TEST_LOAD_FILE_SUB_TREE(nodeId, path) RSProfiler::TestLoadFileSubTree(nodeId, path)
 #else
 #define RS_PROFILER_INIT(renderSevice)
 #define RS_PROFILER_ON_FRAME_BEGIN(syncTime)
@@ -117,7 +116,6 @@
 #define RS_PROFILER_RENDERNODE_INC(isOnTree)
 #define RS_PROFILER_RENDERNODE_DEC(isOnTree)
 #define RS_PROFILER_RENDERNODE_CHANGE(isOnTree)
-#define RS_PROFILER_TEST_LOAD_FILE_SUB_TREE(nodeId, path)
 #endif
 
 #ifdef RS_PROFILER_ENABLED
@@ -251,7 +249,6 @@ public:
     RSB_EXPORT static void ReplayFixTrIndex(uint64_t curIndex, uint64_t& lastIndex);
 
     RSB_EXPORT static std::vector<RSRenderNode::WeakPtr>& GetChildOfDisplayNodesPostponed();
-    RSB_EXPORT static void TestLoadFileSubTree(NodeId nodeId, const std::string &filePath);
 
 public:
     RSB_EXPORT static bool IsParcelMock(const Parcel& parcel);
