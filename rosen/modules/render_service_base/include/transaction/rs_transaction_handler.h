@@ -16,7 +16,7 @@
 #ifndef ROSEN_RENDER_SERVICE_BASE_RS_TRANSACTION_HANDLER_H
 #define ROSEN_RENDER_SERVICE_BASE_RS_TRANSACTION_HANDLER_H
 
-#include <event_handler.h>
+#include <platform/eventhandler/event_handler.h>
 #include <memory>
 #include <mutex>
 #include <queue>
