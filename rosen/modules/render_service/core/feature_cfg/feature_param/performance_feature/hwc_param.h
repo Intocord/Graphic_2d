@@ -26,7 +26,7 @@ public:
     HWCParam() = default;
     ~HWCParam() = default;
 
-    bool IsHwcExpandingScreenEnabled() const;
+    static bool IsHwcExpandingScreenEnabled();
 
 protected:
     void SetSourceTuningForApp(std::string appName, std::string val);
@@ -35,7 +35,7 @@ protected:
     void MoveDataToHgmCore();
 
 private:
-    bool isHwcExpandingScreenEnabled_ = false;
+    inline static bool isHwcExpandingScreenEnabled_ = false;
     std::unordered_map<std::string, std::string> sourceTuningMap_;
     std::unordered_map<std::string, std::string> solidColorLayerMap_;
 

@@ -4636,6 +4636,7 @@ HWTEST_F(RSUniRenderVisitorTest, UpdateHardwareStateByHwcNodeBackgroundAlpha001,
     RectI rect;
     bool isHardwareEnableByBackgroundAlpha = false;
     rsUniRenderVisitor->UpdateHardwareStateByHwcNodeBackgroundAlpha(hwcNodes, rect, isHardwareEnableByBackgroundAlpha);
+    ASSERT_FALSE(surfaceNode->IsHardwareForcedDisabled());
 }
 
 /**
@@ -4660,6 +4661,7 @@ HWTEST_F(RSUniRenderVisitorTest, UpdateHardwareStateByHwcNodeBackgroundAlpha002,
     RectI rect;
     bool isHardwareEnableByBackgroundAlpha = false;
     rsUniRenderVisitor->UpdateHardwareStateByHwcNodeBackgroundAlpha(hwcNodes, rect, isHardwareEnableByBackgroundAlpha);
+    ASSERT_TRUE(surfaceNode->IsHardwareForcedDisabled());
 }
 
 /**
@@ -4686,6 +4688,8 @@ HWTEST_F(RSUniRenderVisitorTest, UpdateHardwareStateByHwcNodeBackgroundAlpha003,
     RectI rect;
     bool isHardwareEnableByBackgroundAlpha = false;
     rsUniRenderVisitor->UpdateHardwareStateByHwcNodeBackgroundAlpha(hwcNodes, rect, isHardwareEnableByBackgroundAlpha);
+    ASSERT_FALSE(surfaceNode1->IsHardwareForcedDisabled());
+    ASSERT_FALSE(surfaceNode2->IsHardwareForcedDisabled());
 }
 
 /**
@@ -4709,6 +4713,7 @@ HWTEST_F(RSUniRenderVisitorTest, UpdateHardwareStateByHwcNodeBackgroundAlpha004,
     RectI rect;
     bool isHardwareEnableByBackgroundAlpha = false;
     rsUniRenderVisitor->UpdateHardwareStateByHwcNodeBackgroundAlpha(hwcNodes, rect, isHardwareEnableByBackgroundAlpha);
+    ASSERT_TRUE(surfaceNode->IsHardwareForcedDisabled());
 }
 
 /**
@@ -4727,6 +4732,7 @@ HWTEST_F(RSUniRenderVisitorTest, UpdateHardwareStateByHwcNodeBackgroundAlpha005,
     RectI rect;
     bool isHardwareEnableByBackgroundAlpha = false;
     rsUniRenderVisitor->UpdateHardwareStateByHwcNodeBackgroundAlpha(hwcNodes, rect, isHardwareEnableByBackgroundAlpha);
+    ASSERT_FALSE(hwcNode->IsHardwareForcedDisabled());
 }
 
 /**
@@ -4765,6 +4771,9 @@ HWTEST_F(RSUniRenderVisitorTest, UpdateHardwareStateByHwcNodeBackgroundAlpha006,
     bool isHardwareEnableByBackgroundAlpha = false;
     rsUniRenderVisitor->UpdateHardwareStateByHwcNodeBackgroundAlpha(hwcNodes1, rect, isHardwareEnableByBackgroundAlpha);
     rsUniRenderVisitor->UpdateHardwareStateByHwcNodeBackgroundAlpha(hwcNodes2, rect, isHardwareEnableByBackgroundAlpha);
+    ASSERT_FALSE(surfaceNode1->IsHardwareForcedDisabled());
+    ASSERT_FALSE(surfaceNode2->IsHardwareForcedDisabled());
+    ASSERT_FALSE(surfaceNode3->IsHardwareForcedDisabled());
 }
 
 /**
