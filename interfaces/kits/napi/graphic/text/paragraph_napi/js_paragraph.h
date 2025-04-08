@@ -26,6 +26,7 @@ namespace OHOS::Rosen {
 class JsParagraph final {
 public:
     explicit JsParagraph(std::shared_ptr<Typography> paragraph);
+    explicit JsParagraph();
     ~JsParagraph();
 
     static napi_value Init(napi_env env, napi_value exportObj);
@@ -89,8 +90,6 @@ private:
     napi_value OnGetLineFontMetrics(napi_env env, napi_callback_info info);
     napi_value OnLayoutAsync(napi_env env, napi_callback_info info);
     static thread_local napi_ref constructor_;
-    static std::unique_ptr<Typography> g_Typography;
-    
     std::shared_ptr<Typography> paragraph_ = nullptr;
 };
 } // namespace OHOS::Rosen
