@@ -38,7 +38,6 @@
 #include "modifier_ng/rs_background_render_modifier.h"
 #include "modifier_ng/rs_foreground_render_modifier.h"
 #include "modifier_ng/rs_overlay_render_modifier.h"
-#include "modifier_ng/rs_render_modifier_ng_content.h"
 #include "pipeline/rs_canvas_drawing_render_node.h"
 #include "pipeline/rs_canvas_render_node.h"
 #include "pipeline/rs_render_node.h"
