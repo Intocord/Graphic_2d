@@ -21,6 +21,7 @@
 
 #include "pipeline/render_thread/rs_base_render_util.h"
 #include "pipeline/render_thread/rs_uni_render_util.h"
+#include "feature/hwc/rs_uni_hwc_compute_util.h"
 #include "pipeline/rs_pointer_window_manager.h"
 
 #include "common/rs_common_hook.h"

@@ -1504,7 +1504,7 @@ void RSUniRenderVisitor::UpdateRotationStatusForEffectNode(RSEffectRenderNode& n
 
 void RSUniRenderVisitor::UpdatePrepareClip(RSRenderNode& node)
 {
-    rsUniHwcVisitor_->UpdatePrepareClip(node);
+    hwcVisitor_->UpdatePrepareClip(node);
 }
 
 bool RSUniRenderVisitor::IsLeashAndHasMainSubNode(RSRenderNode& node) const
@@ -3291,7 +3291,7 @@ void RSUniRenderVisitor::CheckFilterNodeInSkippedSubTreeNeedClearCache(
 
 void RSUniRenderVisitor::UpdateHwcNodeRectInSkippedSubTree(const RSRenderNode& rootNode)
 {
-    rsUniHwcVisitor_->UpdateHwcNodeRectInSkippedSubTree(rootNode);
+    hwcVisitor_->UpdateHwcNodeRectInSkippedSubTree(rootNode);
 }
 
 bool RSUniRenderVisitor::IsStencilPixelOcclusionCullingEnable() const
