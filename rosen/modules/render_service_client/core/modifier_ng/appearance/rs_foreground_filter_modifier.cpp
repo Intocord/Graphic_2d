@@ -84,7 +84,7 @@ void RSForegroundFilterModifier::SetShadowMask(bool shadowMask)
 {
     Setter<RSProperty>(RSPropertyType::SHADOW_MASK, shadowMask);
 }
-bool RSForegroundFilterModifier::GetShadowMask()  const
+bool RSForegroundFilterModifier::GetShadowMask() const
 {
     return Getter(RSPropertyType::SHADOW_MASK, false);
 }

@@ -19,6 +19,12 @@
 #include "property/rs_properties.h"
 
 namespace OHOS::Rosen::ModifierNG {
+const RSAlphaRenderModifier::LegacyPropertyApplierMap RSAlphaRenderModifier::LegacyPropertyApplierMap_ = {
+    { RSPropertyType::ALPHA,
+        RSRenderModifier::PropertyApplyHelperMultiply<float, &RSProperties::SetAlpha, &RSProperties::GetAlpha> },
+    { RSPropertyType::ALPHA_OFFSCREEN, RSRenderModifier::PropertyApplyHelper<bool, &RSProperties::SetAlphaOffscreen> }
+};
+
 void RSAlphaRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)
 {
     if (renderAlphaOffscreen_) {

@@ -13,15 +13,14 @@
  * limitations under the License.
  */
 
-#ifndef RENDER_SERVICE_BASE_MODIFIER_NG_RS_ENV_FOREGROUND_COLOR_RENDER_MODIFIER_H
-#define RENDER_SERVICE_BASE_MODIFIER_NG_RS_ENV_FOREGROUND_COLOR_RENDER_MODIFIER_H
+#ifndef RENDER_SERVICE_BASE_MODIFIER_NG_APPEARANCE_RS_ENV_FOREGROUND_COLOR_RENDER_MODIFIER_H
+#define RENDER_SERVICE_BASE_MODIFIER_NG_APPEARANCE_RS_ENV_FOREGROUND_COLOR_RENDER_MODIFIER_H
 
 #include "draw/color.h"
-#include "property/rs_properties_def.h"
 #include "modifier_ng/rs_render_modifier_ng.h"
+#include "property/rs_properties_def.h"
 
 namespace OHOS::Rosen::ModifierNG {
-
 class RSB_EXPORT RSEnvForegroundColorRenderModifier : public RSRenderModifier {
 public:
     RSEnvForegroundColorRenderModifier() = default;
@@ -36,6 +35,12 @@ public:
     void Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) override;
 
 private:
+    static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
+    const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override
+    {
+        return LegacyPropertyApplierMap_;
+    }
+
     void OnApply(RSModifierContext& context) override;
 
     void OnSync() override;
@@ -55,4 +60,4 @@ private:
     Vector4f renderBoundsRect_;
 };
 } // namespace OHOS::Rosen::ModifierNG
-#endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_ENV_FOREGROUND_COLOR_RENDER_MODIFIER_H
+#endif // RENDER_SERVICE_BASE_MODIFIER_NG_APPEARANCE_RS_ENV_FOREGROUND_COLOR_RENDER_MODIFIER_H

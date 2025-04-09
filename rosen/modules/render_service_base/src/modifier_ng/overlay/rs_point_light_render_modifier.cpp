@@ -1,25 +1,36 @@
 /*
-* Copyright (c) 2025 Huawei Device Co., Ltd.
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-*     http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ * Copyright (c) 2025 Huawei Device Co., Ltd.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 #include "modifier_ng/overlay/rs_point_light_render_modifier.h"
-#include "property/rs_properties.h"
+
 #include "drawable/rs_property_drawable_utils.h"
-#include "property/rs_point_light_manager.h"
 #include "platform/common/rs_log.h"
+#include "property/rs_point_light_manager.h"
+#include "property/rs_properties.h"
 
 namespace OHOS::Rosen::ModifierNG {
+const RSPointLightRenderModifier::LegacyPropertyApplierMap RSPointLightRenderModifier::LegacyPropertyApplierMap_ = {
+    { RSPropertyType::LIGHT_INTENSITY, RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetLightIntensity> },
+    { RSPropertyType::LIGHT_COLOR, RSRenderModifier::PropertyApplyHelper<Color, &RSProperties::SetLightColor> },
+    { RSPropertyType::LIGHT_POSITION,
+        RSRenderModifier::PropertyApplyHelper<Vector4f, &RSProperties::SetLightPosition> },
+    { RSPropertyType::ILLUMINATED_BORDER_WIDTH,
+        RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetIlluminatedBorderWidth> },
+    { RSPropertyType::ILLUMINATED_TYPE, RSRenderModifier::PropertyApplyHelper<int, &RSProperties::SetIlluminatedType> },
+    { RSPropertyType::BLOOM, RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetBloom> },
+};
 
 void RSPointLightRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)
 {
@@ -28,7 +39,7 @@ void RSPointLightRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect
 
 void RSPointLightRenderModifier::OnApply(RSModifierContext& context)
 {
-    float lightIntensity{0.0f};
+    float lightIntensity { 0.0f };
 
     lightIntensity = Getter(RSPropertyType::LIGHT_INTENSITY, 0.0f);
     stagingBorderWidth_ = Getter(RSPropertyType::ILLUMINATED_BORDER_WIDTH, 0.0f);
@@ -37,8 +48,8 @@ void RSPointLightRenderModifier::OnApply(RSModifierContext& context)
 
     // OnApplyHelper(RSPropertyType::LIGHT_INTENSITY, lightIntensity, 0.0f);
     // OnApplyHelper(RSPropertyType::ILLUMINATED_BORDER_WIDTH, stagingBorderWidth_, 0.0f);
-    // OnApplyHelper<RSRenderProperty, IlluminatedType>(RSPropertyType::ILLUMINATED_TYPE, stagingIlluminatedType_, IlluminatedType::INVALID);
-    // OnApplyHelper(RSPropertyType::BLOOM, stagingBloomIntensity_, 0.0f);
+    // OnApplyHelper<RSRenderProperty, IlluminatedType>(RSPropertyType::ILLUMINATED_TYPE, stagingIlluminatedType_,
+    // IlluminatedType::INVALID); OnApplyHelper(RSPropertyType::BLOOM, stagingBloomIntensity_, 0.0f);
 
     if (!lightSourcePtr_) {
         lightSourcePtr_ = std::make_shared<RSLightSource>();
@@ -64,7 +75,6 @@ void RSPointLightRenderModifier::OnApply(RSModifierContext& context)
         RSPointLightManager::Instance()->UnRegisterIlluminated(renderNode);
     }
 
-
     // Light Intensity
     lightSourcePtr_->SetLightIntensity(lightIntensity);
     if (ROSEN_EQ(lightIntensity, INVALID_INTENSITY)) { // skip when resetFunc call
@@ -88,10 +98,10 @@ void RSPointLightRenderModifier::OnApply(RSModifierContext& context)
 }
 
 void RSPointLightRenderModifier::OnSync()
-{ 
+{
     renderLightSourcesAndPosVec_.clear();
-    const auto& lightSourcesAndPosMap  = illuminatedPtr_->GetLightSourcesAndPosMap();
-    for (auto &pair : lightSourcesAndPosMap) {
+    const auto& lightSourcesAndPosMap = illuminatedPtr_->GetLightSourcesAndPosMap();
+    for (auto& pair : lightSourcesAndPosMap) {
         renderLightSourcesAndPosVec_.push_back(pair);
     }
     illuminatedPtr_->ClearLightSourcesAndPosMap();
@@ -100,18 +110,18 @@ void RSPointLightRenderModifier::OnSync()
     }
 
     if (renderLightSourcesAndPosVec_.size() > MAX_LIGHT_SOURCES) {
-        std::sort(renderLightSourcesAndPosVec_.begin(), renderLightSourcesAndPosVec_.end(), [](const auto& x, const auto& y) {
-            return x.second.x_ * x.second.x_ + x.second.y_ * x.second.y_ <
-                   y.second.x_ * y.second.x_ + y.second.y_ * y.second.y_;
-        });
+        std::sort(
+            renderLightSourcesAndPosVec_.begin(), renderLightSourcesAndPosVec_.end(), [](const auto& x, const auto& y) {
+                return x.second.x_ * x.second.x_ + x.second.y_ * x.second.y_ <
+                       y.second.x_ * y.second.x_ + y.second.y_ * y.second.y_;
+            });
     }
     renderIlluminatedType_ = stagingIlluminatedType_;
     renderBorderWidth_ = std::ceil(stagingBorderWidth_);
     renderRect_ = stagingRect_;
 
     if (renderIlluminatedType_ == IlluminatedType::BORDER_CONTENT ||
-        renderIlluminatedType_ == IlluminatedType::BORDER ||
-        renderIlluminatedType_ == IlluminatedType::BLEND_BORDER ||
+        renderIlluminatedType_ == IlluminatedType::BORDER || renderIlluminatedType_ == IlluminatedType::BLEND_BORDER ||
         renderIlluminatedType_ == IlluminatedType::BLEND_BORDER_CONTENT) {
         // half width and half height requires divide by 2.0f
         Vector4f width = { renderBorderWidth_ / 2.0f };
@@ -133,8 +143,8 @@ void RSPointLightRenderModifier::OnSync()
 }
 
 /*
-* Private Methods
-*/
+ * Private Methods
+ */
 void RSPointLightRenderModifier::DrawLight(Drawing::Canvas* canvas) const
 {
     if (renderLightSourcesAndPosVec_.empty()) {
@@ -180,10 +190,10 @@ void RSPointLightRenderModifier::DrawLight(Drawing::Canvas* canvas) const
         DrawContentLight(*canvas, phongShaderBuilder, brush, lightIntensityArray);
         DrawBorderLight(*canvas, phongShaderBuilder, pen, lightIntensityArray);
     } else if ((renderIlluminatedType_ == IlluminatedType::CONTENT) ||
-        (renderIlluminatedType_ == IlluminatedType::BLEND_CONTENT)) {
+               (renderIlluminatedType_ == IlluminatedType::BLEND_CONTENT)) {
         DrawContentLight(*canvas, phongShaderBuilder, brush, lightIntensityArray);
     } else if ((renderIlluminatedType_ == IlluminatedType::BORDER) ||
-        (renderIlluminatedType_ == IlluminatedType::BLEND_BORDER)) {
+               (renderIlluminatedType_ == IlluminatedType::BLEND_BORDER)) {
         DrawBorderLight(*canvas, phongShaderBuilder, pen, lightIntensityArray);
     }
 }
@@ -298,5 +308,4 @@ void RSPointLightRenderModifier::DrawBorderLight(Drawing::Canvas& canvas,
         canvas.DetachPen();
     }
 }
-
 } // namespace OHOS::Rosen::ModifierNG

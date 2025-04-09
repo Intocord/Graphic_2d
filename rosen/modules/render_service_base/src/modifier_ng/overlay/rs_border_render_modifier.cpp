@@ -1,17 +1,17 @@
 /*
-* Copyright (c) 2025 Huawei Device Co., Ltd.
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-*     http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ * Copyright (c) 2025 Huawei Device Co., Ltd.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 #include "modifier_ng/overlay/rs_border_render_modifier.h"
 
@@ -22,8 +22,20 @@
 
 namespace OHOS::Rosen::ModifierNG {
 namespace {
-    constexpr int PARAM_TWO = 2;
+constexpr int PARAM_TWO = 2;
 } // namespace
+
+const RSBorderRenderModifier::LegacyPropertyApplierMap RSBorderRenderModifier::LegacyPropertyApplierMap_ = {
+    { RSPropertyType::BORDER_COLOR,
+        RSRenderModifier::PropertyApplyHelper<Vector4<Color>, &RSProperties::SetBorderColor> },
+    { RSPropertyType::BORDER_WIDTH, RSRenderModifier::PropertyApplyHelper<Vector4f, &RSProperties::SetBorderWidth> },
+    { RSPropertyType::BORDER_STYLE,
+        RSRenderModifier::PropertyApplyHelper<Vector4<uint32_t>, &RSProperties::SetBorderStyle> },
+    { RSPropertyType::BORDER_DASH_WIDTH,
+        RSRenderModifier::PropertyApplyHelper<Vector4f, &RSProperties::SetBorderDashWidth> },
+    { RSPropertyType::BORDER_DASH_GAP,
+        RSRenderModifier::PropertyApplyHelper<Vector4f, &RSProperties::SetBorderDashGap> },
+};
 
 void RSBorderRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)
 {
@@ -31,8 +43,8 @@ void RSBorderRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& re
 }
 
 /*
-* Protected Methods
-*/
+ * Protected Methods
+ */
 void RSBorderRenderModifier::OnApply(RSModifierContext& context)
 {
     if (!stagingBorder_) {
@@ -41,12 +53,13 @@ void RSBorderRenderModifier::OnApply(RSModifierContext& context)
 
     stagingBorder_->SetColorFour(Getter(RSPropertyType::BORDER_COLOR, Vector4<Color>(RgbPalette::Transparent())));
     stagingBorder_->SetWidthFour(Getter(RSPropertyType::BORDER_WIDTH, Vector4f(0.0f)));
-    stagingBorder_->SetStyleFour(Getter(RSPropertyType::BORDER_STYLE, Vector4<uint32_t>(static_cast<uint32_t>(BorderStyle::NONE))));
+    stagingBorder_->SetStyleFour(
+        Getter(RSPropertyType::BORDER_STYLE, Vector4<uint32_t>(static_cast<uint32_t>(BorderStyle::NONE))));
     stagingBorder_->SetDashWidthFour(Getter(RSPropertyType::BORDER_DASH_WIDTH, Vector4f(0.0f)));
     stagingBorder_->SetDashGapFour(Getter(RSPropertyType::BORDER_DASH_GAP, Vector4f(0.0f)));
 
     if (!stagingBorder_ || !stagingBorder_->HasBorder()) {
-        // TODO: log 
+        // TODO: log
         return;
     }
     // regenerate stagingDrawCmdList_
@@ -66,20 +79,20 @@ void RSBorderRenderModifier::OnSync()
 }
 
 /*
-* Private Methods
-*/
-void RSBorderRenderModifier::DrawBorder(RSModifierContext& context, Drawing::Canvas& canvas,
-    const std::shared_ptr<RSBorder>& border, const bool& isOutline)
+ * Private Methods
+ */
+void RSBorderRenderModifier::DrawBorder(
+    RSModifierContext& context, Drawing::Canvas& canvas, const std::shared_ptr<RSBorder>& border, const bool& isOutline)
 {
     Drawing::Brush brush;
     Drawing::Pen pen;
     brush.SetAntiAlias(true);
     pen.SetAntiAlias(true);
     if (border->ApplyFillStyle(brush)) {
-        auto roundRect = RSPropertyDrawableUtils::RRect2DrawingRRect(
-            GetRRectForDrawingBorder(context, border, isOutline)); // Use renderBorder here because we assume the DrawBorder is used at the render thread
-        auto innerRoundRect = RSPropertyDrawableUtils::RRect2DrawingRRect(
-            GetInnerRRectForDrawingBorder(context, border, isOutline));
+        auto roundRect = RSPropertyDrawableUtils::RRect2DrawingRRect(GetRRectForDrawingBorder(context, border,
+            isOutline)); // Use renderBorder here because we assume the DrawBorder is used at the render thread
+        auto innerRoundRect =
+            RSPropertyDrawableUtils::RRect2DrawingRRect(GetInnerRRectForDrawingBorder(context, border, isOutline));
         canvas.AttachBrush(brush);
         canvas.DrawNestedRoundRect(roundRect, innerRoundRect);
         canvas.DetachBrush();
@@ -89,8 +102,7 @@ void RSBorderRenderModifier::DrawBorder(RSModifierContext& context, Drawing::Can
     bool isZero = isOutline ? border->GetRadiusFour().IsZero() : cornerRadius.IsZero();
     if (isZero && border->ApplyFourLine(pen)) {
         RectF boundsRect = context.GetBoundsRect();
-        RectF rectf =
-            isOutline ? boundsRect.MakeOutset(border->GetWidthFour()) : boundsRect;
+        RectF rectf = isOutline ? boundsRect.MakeOutset(border->GetWidthFour()) : boundsRect;
         border->PaintFourLine(canvas, pen, rectf);
         return;
     }
@@ -110,7 +122,8 @@ void RSBorderRenderModifier::DrawBorder(RSModifierContext& context, Drawing::Can
 
     RSBorderGeo borderGeo;
     borderGeo.rrect = RSPropertyDrawableUtils::RRect2DrawingRRect(GetRRectForDrawingBorder(context, border, isOutline));
-    borderGeo.innerRRect = RSPropertyDrawableUtils::RRect2DrawingRRect(GetInnerRRectForDrawingBorder(context, border, isOutline));
+    borderGeo.innerRRect =
+        RSPropertyDrawableUtils::RRect2DrawingRRect(GetInnerRRectForDrawingBorder(context, border, isOutline));
     auto centerX = borderGeo.innerRRect.GetRect().GetLeft() + borderGeo.innerRRect.GetRect().GetWidth() / 2;
     auto centerY = borderGeo.innerRRect.GetRect().GetTop() + borderGeo.innerRRect.GetRect().GetHeight() / 2;
     borderGeo.center = { centerX, centerY };
@@ -122,8 +135,7 @@ void RSBorderRenderModifier::DrawBorder(RSModifierContext& context, Drawing::Can
 }
 
 RRect RSBorderRenderModifier::GetRRectForDrawingBorder(
-    RSModifierContext& context,
-    const std::shared_ptr<RSBorder>& border, const bool& isOutline)
+    RSModifierContext& context, const std::shared_ptr<RSBorder>& border, const bool& isOutline)
 {
     if (!border) {
         return {};
@@ -134,15 +146,13 @@ RRect RSBorderRenderModifier::GetRRectForDrawingBorder(
 }
 
 RRect RSBorderRenderModifier::GetInnerRRectForDrawingBorder(
-    RSModifierContext& context,
-    const std::shared_ptr<RSBorder>& border, const bool& isOutline)
+    RSModifierContext& context, const std::shared_ptr<RSBorder>& border, const bool& isOutline)
 {
     if (!border) {
         return {};
     }
     return isOutline ? context.GetRRect() : GetInnerRRect(context, border);
 }
-
 
 RRect RSBorderRenderModifier::GetInnerRRect(RSModifierContext& context, const std::shared_ptr<RSBorder>& border)
 {
@@ -163,5 +173,4 @@ RRect RSBorderRenderModifier::GetInnerRRect(RSModifierContext& context, const st
     }
     return rrect;
 }
-
 } // namespace OHOS::Rosen::ModifierNG

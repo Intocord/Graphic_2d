@@ -13,24 +13,25 @@
  * limitations under the License.
  */
 
-#ifndef RENDER_SERVICE_CLIENT_CORE_MODIFIER_NG_RS_VISIBILITY_MODIFIER_H
-#define RENDER_SERVICE_CLIENT_CORE_MODIFIER_NG_RS_VISIBILITY_MODIFIER_H
+#ifndef RENDER_SERVICE_CLIENT_CORE_MODIFIER_NG_APPEARANCE_RS_VISIBILITY_MODIFIER_H
+#define RENDER_SERVICE_CLIENT_CORE_MODIFIER_NG_APPEARANCE_RS_VISIBILITY_MODIFIER_H
 
 #include "modifier_ng/rs_modifier_ng.h"
 
 namespace OHOS::Rosen::ModifierNG {
-class RSC_EXPORT RSVisibilityModifier : public RSModifier
-{
+class RSC_EXPORT RSVisibilityModifier : public RSModifier {
 public:
     RSVisibilityModifier() = default;
     ~RSVisibilityModifier() override = default;
 
     static inline constexpr auto Type = ModifierNG::RSModifierType::VISIBILITY;
-    ModifierNG::RSModifierType GetType() const override { return Type; };
+    ModifierNG::RSModifierType GetType() const override
+    {
+        return Type;
+    };
 
     void SetVisible(bool visible);
     bool GetVisible() const;
 };
 } // namespace OHOS::Rosen::ModifierNG
-
-#endif // RENDER_SERVICE_CLIENT_CORE_MODIFIER_NG_RS_VISIBILITY_MODIFIER_H
+#endif // RENDER_SERVICE_CLIENT_CORE_MODIFIER_NG_APPEARANCE_RS_VISIBILITY_MODIFIER_H

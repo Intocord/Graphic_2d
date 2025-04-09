@@ -13,14 +13,13 @@
  * limitations under the License.
  */
 
-#ifndef RENDER_SERVICE_BASE_MODIFIER_NG_RS_OUTLINE_RENDER_MODIFIER_H
-#define RENDER_SERVICE_BASE_MODIFIER_NG_RS_OUTLINE_RENDER_MODIFIER_H
+#ifndef RENDER_SERVICE_BASE_MODIFIER_NG_BACKGROUND_RS_OUTLINE_RENDER_MODIFIER_H
+#define RENDER_SERVICE_BASE_MODIFIER_NG_BACKGROUND_RS_OUTLINE_RENDER_MODIFIER_H
 
 #include "modifier_ng/rs_render_modifier_ng.h"
 #include "render/rs_border.h"
 
 namespace OHOS::Rosen::ModifierNG {
-
 class RSB_EXPORT RSOutlineRenderModifier : public RSDisplayListRenderModifier {
 public:
     RSOutlineRenderModifier() = default;
@@ -33,6 +32,12 @@ public:
     }
 
 private:
+    static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
+    const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override
+    {
+        return LegacyPropertyApplierMap_;
+    }
+
     void OnApply(RSModifierContext& context) override;
 
     bool IsOutlineValid();
@@ -42,4 +47,4 @@ private:
         bool isOutline);
 };
 } // namespace OHOS::Rosen::ModifierNG
-#endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_OUTLINE_RENDER_MODIFIER_H
+#endif // RENDER_SERVICE_BASE_MODIFIER_NG_BACKGROUND_RS_OUTLINE_RENDER_MODIFIER_H

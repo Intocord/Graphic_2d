@@ -20,10 +20,10 @@
 #include "animation/rs_render_curve_animation.h"
 #include "animation/rs_render_interpolating_spring_animation.h"
 #include "animation/rs_render_keyframe_animation.h"
-#include "animation/rs_render_particle_animation.h"
 #include "animation/rs_render_path_animation.h"
 #include "animation/rs_render_spring_animation.h"
 #include "animation/rs_render_transition.h"
+#include "animation/rs_render_particle_animation.h"
 #include "command/rs_command_templates.h"
 #include "common/rs_macros.h"
 #include "pipeline/rs_render_node.h"
@@ -104,8 +104,8 @@ public:
         RSContext& context, NodeId targetId, const std::shared_ptr<RSRenderAnimation>& animation);
     static void CreateParticleAnimation(RSContext& context, NodeId targetId,
         const std::shared_ptr<RSRenderParticleAnimation>& animation);
-    static void CreateParticleAnimationNG(RSContext& context, NodeId targetId,
-        const std::shared_ptr<RSRenderParticleAnimation>& animation);
+    static void CreateParticleAnimationNG(
+        RSContext& context, NodeId targetId, const std::shared_ptr<RSRenderParticleAnimation>& animation);
 
     using AnimationCallbackProcessor = void (*)(NodeId, AnimationId, AnimationCallbackEvent);
     static void AnimationCallback(RSContext& context,
@@ -172,8 +172,8 @@ ADD_COMMAND(RSAnimationCreateParticle,
 
 // create particle animation in ModifierNG
 ADD_COMMAND(RSAnimationCreateParticleNG,
-    ARG(PERMISSION_APP, ANIMATION, ANIMATION_CREATE_PARTICLE_NG, AnimationCommandHelper::CreateParticleAnimationNG, NodeId,
-        std::shared_ptr<RSRenderParticleAnimation>))
+    ARG(PERMISSION_APP, ANIMATION, ANIMATION_CREATE_PARTICLE_NG, AnimationCommandHelper::CreateParticleAnimationNG,
+        NodeId, std::shared_ptr<RSRenderParticleAnimation>))
 
 // create keyframe animation
 ADD_COMMAND(RSAnimationCreateKeyframe,

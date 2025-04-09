@@ -13,20 +13,22 @@
  * limitations under the License.
  */
 
-#ifndef RENDER_SERVICE_CLIENT_CORE_MODIFIER_NG_RS_ENV_FOREGROUND_COLOR_MODIFIER_H
-#define RENDER_SERVICE_CLIENT_CORE_MODIFIER_NG_RS_ENV_FOREGROUND_COLOR_MODIFIER_H
+#ifndef RENDER_SERVICE_CLIENT_CORE_MODIFIER_NG_APPEARANCE_RS_ENV_FOREGROUND_COLOR_MODIFIER_H
+#define RENDER_SERVICE_CLIENT_CORE_MODIFIER_NG_APPEARANCE_RS_ENV_FOREGROUND_COLOR_MODIFIER_H
 
 #include "modifier_ng/rs_modifier_ng.h"
 
 namespace OHOS::Rosen::ModifierNG {
-class RSC_EXPORT RSEnvForegroundColorModifier : public RSModifier
-{
+class RSC_EXPORT RSEnvForegroundColorModifier : public RSModifier {
 public:
     RSEnvForegroundColorModifier() = default;
     ~RSEnvForegroundColorModifier() override = default;
 
     static inline constexpr auto Type = ModifierNG::RSModifierType::ENV_FOREGROUND_COLOR;
-    ModifierNG::RSModifierType GetType() const override { return Type; };
+    ModifierNG::RSModifierType GetType() const override
+    {
+        return Type;
+    };
 
     void SetEnvForegroundColor(Color Value);
     void SetEnvForegroundColorStrategy(ForegroundColorStrategyType strategyType);
@@ -35,5 +37,4 @@ public:
     ForegroundColorStrategyType GetEnvForegroundColorStrategy() const;
 };
 } // namespace OHOS::Rosen::ModifierNG
-
-#endif // RENDER_SERVICE_CLIENT_CORE_MODIFIER_NG_RS_ENV_FOREGROUND_COLOR_MODIFIER_H
+#endif // RENDER_SERVICE_CLIENT_CORE_MODIFIER_NG_APPEARANCE_RS_ENV_FOREGROUND_COLOR_MODIFIER_H

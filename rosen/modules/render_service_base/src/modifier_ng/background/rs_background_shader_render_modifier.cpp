@@ -21,6 +21,14 @@
 #include "property/rs_properties_painter.h"
 
 namespace OHOS::Rosen::ModifierNG {
+const RSBackgroundShaderRenderModifier::LegacyPropertyApplierMap
+    RSBackgroundShaderRenderModifier::LegacyPropertyApplierMap_ = {
+        { RSPropertyType::BACKGROUND_SHADER,
+            RSRenderModifier::PropertyApplyHelper<std::shared_ptr<RSShader>, &RSProperties::SetBackgroundShader> },
+        { RSPropertyType::BACKGROUND_SHADER_PROGRESS,
+            RSRenderModifier::PropertyApplyHelperAdd<float, &RSProperties::SetBackgroundShaderProgress,
+                &RSProperties::GetBackgroundShaderProgress> },
+    };
 
 void RSBackgroundShaderRenderModifier::OnApply(RSModifierContext& context)
 {

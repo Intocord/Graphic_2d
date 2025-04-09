@@ -13,13 +13,12 @@
  * limitations under the License.
  */
 
-#ifndef RENDER_SERVICE_BASE_MODIFIER_NG_RS_SHADOW_RENDER_MODIFIER_H
-#define RENDER_SERVICE_BASE_MODIFIER_NG_RS_SHADOW_RENDER_MODIFIER_H
+#ifndef RENDER_SERVICE_BASE_MODIFIER_NG_BACKGROUND_RS_SHADOW_RENDER_MODIFIER_H
+#define RENDER_SERVICE_BASE_MODIFIER_NG_BACKGROUND_RS_SHADOW_RENDER_MODIFIER_H
 
 #include "modifier_ng/rs_render_modifier_ng.h"
 
 namespace OHOS::Rosen::ModifierNG {
-
 class RSB_EXPORT RSShadowRenderModifier : public RSRenderModifier {
 public:
     RSShadowRenderModifier() = default;
@@ -34,6 +33,12 @@ public:
     void Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) override;
 
 private:
+    static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
+    const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override
+    {
+        return LegacyPropertyApplierMap_;
+    }
+
     struct ShadowParams {
         bool isFilled { false };
         float offsetX { 0.0f };
@@ -74,4 +79,4 @@ private:
     bool renderMask_ { false };
 };
 } // namespace OHOS::Rosen::ModifierNG
-#endif // RENDER_SERVICE_BASE_MODIFIER_NG_RS_SHADOW_RENDER_MODIFIER_H
+#endif // RENDER_SERVICE_BASE_MODIFIER_NG_BACKGROUND_RS_SHADOW_RENDER_MODIFIER_H

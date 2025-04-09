@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -13,8 +13,8 @@
  * limitations under the License.
  */
 
-#ifndef RENDER_SERVICE_CLIENT_CORE_MODIFIER_RS_MODIFIER__H
-#define RENDER_SERVICE_CLIENT_CORE_MODIFIER_RS_MODIFIER__H
+#ifndef RENDER_SERVICE_CLIENT_CORE_MODIFIER_NG_RS_MODIFIER_NG_H
+#define RENDER_SERVICE_CLIENT_CORE_MODIFIER_NG_RS_MODIFIER_NG_H
 
 #include <map>
 #include <memory>
@@ -133,4 +133,4 @@ private:
 };
 } // namespace ModifierNG
 } // namespace OHOS::Rosen
-#endif // RENDER_SERVICE_CLIENT_CORE_MODIFIER_RS_MODIFIER__H
+#endif // RENDER_SERVICE_CLIENT_CORE_MODIFIER_NG_RS_MODIFIER_NG_H

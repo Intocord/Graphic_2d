@@ -23,6 +23,10 @@
 #include "platform/common/rs_log.h"
 
 namespace OHOS::Rosen::ModifierNG {
+const RSUseEffectRenderModifier::LegacyPropertyApplierMap RSUseEffectRenderModifier::LegacyPropertyApplierMap_ = {
+    { RSPropertyType::USE_EFFECT, RSRenderModifier::PropertyApplyHelper<bool, &RSProperties::SetUseEffect> },
+    { RSPropertyType::USE_EFFECT_TYPE, RSRenderModifier::PropertyApplyHelper<int, &RSProperties::SetUseEffectType> },
+};
 
 void RSUseEffectRenderModifier::OnApply(RSModifierContext& context)
 {

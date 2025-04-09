@@ -23,6 +23,22 @@
 namespace OHOS::Rosen::ModifierNG {
 constexpr int TRACE_LEVEL_TWO = 2;
 
+const RSBackgroundColorRenderModifier::LegacyPropertyApplierMap
+    RSBackgroundColorRenderModifier::LegacyPropertyApplierMap_ = {
+        { RSPropertyType::BACKGROUND_COLOR, RSRenderModifier::PropertyApplyHelperAdd<Color,
+                                                &RSProperties::SetBackgroundColor, &RSProperties::GetBackgroundColor> },
+        { RSPropertyType::BG_BRIGHTNESS_RATES,
+            RSRenderModifier::PropertyApplyHelper<Vector4f, &RSProperties::SetBgBrightnessRates> },
+        { RSPropertyType::BG_BRIGHTNESS_SATURATION,
+            RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetBgBrightnessSaturation> },
+        { RSPropertyType::BG_BRIGHTNESS_POSCOEFF,
+            RSRenderModifier::PropertyApplyHelper<Vector4f, &RSProperties::SetBgBrightnessPosCoeff> },
+        { RSPropertyType::BG_BRIGHTNESS_NEGCOEFF,
+            RSRenderModifier::PropertyApplyHelper<Vector4f, &RSProperties::SetBgBrightnessNegCoeff> },
+        { RSPropertyType::BG_BRIGHTNESS_FRACTION,
+            RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetBgBrightnessFract> },
+    };
+
 void RSBackgroundColorRenderModifier::OnApply(RSModifierContext& context)
 {
     auto bgColor = Getter<Color>(RSPropertyType::BACKGROUND_COLOR, Color(RgbPalette::Transparent()));

@@ -683,5 +683,4 @@ extern template class RSRenderAnimatableProperty<Vector4<Color>>;
 #endif
 } // namespace Rosen
 } // namespace OHOS
-
 #endif // RENDER_SERVICE_CLIENT_CORE_ANIMATION_RS_RENDER_PROP_H

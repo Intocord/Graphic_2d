@@ -21,7 +21,6 @@
 #include "rs_frame_clip_modifier.h"
 
 namespace OHOS::Rosen::ModifierNG {
-
 void RSFrameClipModifier::SetClipToFrame(bool clipToFrame)
 {
     Setter<RSProperty>(RSPropertyType::CLIP_TO_FRAME, clipToFrame);
