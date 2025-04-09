@@ -275,6 +275,81 @@ HWTEST_F(NativeDrawingShaderEffectTest, NativeDrawingShaderEffectTest_ShaderEffe
     EXPECT_NE(colorShaderEffect, nullptr);
     OH_Drawing_ShaderEffectDestroy(colorShaderEffect);
 }
+
+/*
+ * @tc.name: OH_Drawing_ShaderEffectCreateBlendShader001
+ * @tc.desc: test for creates an <b>OH_Drawing_ShaderEffect</b> that generates a shader by two shaders.
+ * @tc.type: FUNC
+ * @tc.require: IAYWTV
+ */
+HWTEST_F(NativeDrawingShaderEffectTest, OH_Drawing_ShaderEffectCreateBlendShader001, TestSize.Level1)
+{
+    uint32_t gColors[] = { 0xFFFF0000, 0xFF00FF00, 0xFF0000FF, 0xFFFFFFFF, 0xFF000000 };
+    float_t gPos[] = { 0.25f, 0.75f }; // 0.25f: gradient color points, 0.75f: gradient color points
+    float radius = 200; // 200: gradient color radius
+    float x = 200; // 200: x coordinate
+    float y = 200; // 200: y coordinate
+    OH_Drawing_Point* centerPt = OH_Drawing_PointCreate(x, y);
+    OH_Drawing_ShaderEffect* srcEffect =
+        OH_Drawing_ShaderEffectCreateRadialGradient(centerPt, radius, gColors, gPos, 1, OH_Drawing_TileMode::REPEAT);
+    ASSERT_TRUE(srcEffect != nullptr);
+
+    x = 500; // 500: x coordinate
+    y = 500; // 500: y coordinate
+    OH_Drawing_Point* centerPtTwo = OH_Drawing_PointCreate(x, y);
+    OH_Drawing_ShaderEffect* dstEffect =
+        OH_Drawing_ShaderEffectCreateRadialGradient(centerPtTwo, radius, gColors, gPos, 1, OH_Drawing_TileMode::REPEAT);
+    ASSERT_TRUE(dstEffect != nullptr);
+
+    OH_Drawing_ShaderEffect* effect =
+        OH_Drawing_ShaderEffectCreateBlendShader(dstEffect, srcEffect, OH_Drawing_BlendMode::BLEND_MODE_SRC);
+    EXPECT_NE(effect, nullptr);
+
+    OH_Drawing_ShaderEffectDestroy(srcEffect);
+    OH_Drawing_ShaderEffectDestroy(dstEffect);
+    OH_Drawing_ShaderEffectDestroy(effect);
+    OH_Drawing_PointDestroy(centerPt);
+    OH_Drawing_PointDestroy(centerPtTwo);
+}
+
+/*
+ * @tc.name: OH_Drawing_ShaderEffectCreateBlendShader002
+ * @tc.desc: test for creates an <b>OH_Drawing_ShaderEffect</b> that generates a shader by two shaders.
+ * @tc.type: FUNC
+ * @tc.require: IAYWTV
+ */
+HWTEST_F(NativeDrawingShaderEffectTest, OH_Drawing_ShaderEffectCreateBlendShader002, TestSize.Level1)
+{
+    uint32_t gColors[] = { 0xFFFF0000, 0xFF00FF00, 0xFF0000FF, 0xFFFFFFFF, 0xFF000000 };
+    float_t gPos[] = { 0.25f, 0.75f }; // 0.25f: gradient color points, 0.75f: gradient color points
+    float radius = 200; // 200: gradient color radius
+    float x = 200; // 200: x coordinate
+    float y = 200; // 200: y coordinate
+    OH_Drawing_Point* centerPt = OH_Drawing_PointCreate(x, y);
+    OH_Drawing_ShaderEffect* srcEffect =
+        OH_Drawing_ShaderEffectCreateRadialGradient(centerPt, radius, gColors, gPos, 1, OH_Drawing_TileMode::REPEAT);
+    ASSERT_TRUE(srcEffect != nullptr);
+
+    x = 500; // 500: x coordinate
+    y = 500; // 500: y coordinate
+    OH_Drawing_Point* centerPtTwo = OH_Drawing_PointCreate(x, y);
+    OH_Drawing_ShaderEffect* dstEffect =
+        OH_Drawing_ShaderEffectCreateRadialGradient(centerPtTwo, radius, gColors, gPos, 1, OH_Drawing_TileMode::REPEAT);
+    ASSERT_TRUE(dstEffect != nullptr);
+
+    OH_Drawing_ShaderEffect* effect =
+        OH_Drawing_ShaderEffectCreateBlendShader(nullptr, srcEffect, OH_Drawing_BlendMode::BLEND_MODE_SRC);
+    EXPECT_EQ(effect, nullptr);
+
+    effect =
+        OH_Drawing_ShaderEffectCreateBlendShader(dstEffect, nullptr, OH_Drawing_BlendMode::BLEND_MODE_SRC);
+    EXPECT_EQ(effect, nullptr);
+
+    OH_Drawing_ShaderEffectDestroy(srcEffect);
+    OH_Drawing_ShaderEffectDestroy(dstEffect);
+    OH_Drawing_PointDestroy(centerPt);
+    OH_Drawing_PointDestroy(centerPtTwo);
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

@@ -52,6 +52,9 @@ static const Matrix* CastToMatrix(const OH_Drawing_Matrix* cMatrix)
 static OH_Drawing_ShaderEffect* CastShaderEffect(std::shared_ptr<ShaderEffect> shaderEffect)
 {
     NativeHandle<ShaderEffect>* shaderEffectHandle = new NativeHandle<ShaderEffect>;
+    if (shaderEffectHandle == nullptr) {
+        return nullptr;
+    }
     shaderEffectHandle->value = shaderEffect;
     return Helper::CastTo<NativeHandle<ShaderEffect>*, OH_Drawing_ShaderEffect*>(shaderEffectHandle);
 }
@@ -231,6 +234,27 @@ OH_Drawing_ShaderEffect* OH_Drawing_ShaderEffectCreateTwoPointConicalGradient(co
     return CastShaderEffect(ShaderEffect::CreateTwoPointConical(
         *CastToPoint(startPt), startRadius, *CastToPoint(endPt), endRadius, colorsVector, posVector,
         static_cast<TileMode>(cTileMode), cMatrix ? CastToMatrix(cMatrix) : nullptr));
+}
+
+OH_Drawing_ShaderEffect* OH_Drawing_ShaderEffectCreateBlendShader(OH_Drawing_ShaderEffect* dstShaderEffect,
+    OH_Drawing_ShaderEffect* srcShaderEffect, OH_Drawing_BlendMode blendMode)
+{
+    if (dstShaderEffect == nullptr || srcShaderEffect == nullptr) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
+        return nullptr;
+    }
+    if (blendMode < BLEND_MODE_CLEAR || blendMode > BLEND_MODE_LUMINOSITY) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_PARAMETER_OUT_OF_RANGE;
+        return nullptr;
+    }
+    auto dstHandle = Helper::CastTo<OH_Drawing_ShaderEffect*, NativeHandle<ShaderEffect>*>(dstShaderEffect);
+    auto srcHandle = Helper::CastTo<OH_Drawing_ShaderEffect*, NativeHandle<ShaderEffect>*>(srcShaderEffect);
+    if (dstHandle->value.get() == nullptr || srcHandle->value.get() == nullptr) {
+        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
+        return nullptr;
+    }
+    return CastShaderEffect(ShaderEffect::CreateBlendShader(*dstHandle->value,
+        *srcHandle->value, static_cast<BlendMode>(blendMode)));
 }
 
 void OH_Drawing_ShaderEffectDestroy(OH_Drawing_ShaderEffect* cShaderEffect)
