@@ -251,7 +251,12 @@ HWTEST_F(RSAnimationTest, AnimationStatusTest001, TestSize.Level1)
     animation->SetDuration(1000);
     RSAnimationTimingCurve curve = RSAnimationTimingCurve::CreateCubicCurve(0.42f, 0.0f, 0.58f, 1.0f);
     animation->SetTimingCurve(curve);
-    animation->SetFinishCallback([&]() { node->SetBoundsWidth(200); });
+    animation->SetFinishCallback([weakNode = std::weak_ptr<RSCanvasNode>(node)]() {
+        auto node_lock = weakNode.lock();
+        if (node_lock) {
+            node_lock->SetBoundsWidth(200);
+        }
+    });
     /**
      * @tc.steps: step2. start animation test status
      */
@@ -499,14 +504,15 @@ HWTEST_F(RSAnimationTest, AnimationFinishCallbackTest002, TestSize.Level1)
     int testData = 0;
     std::shared_ptr<AnimationFinishCallback> callback =
         std::make_shared<AnimationFinishCallback>([&]() { testData += 1; });
-    std::shared_ptr<AnimationFinishCallback> callbackCopy = callback;
+    std::shared_ptr<AnimationFinishCallback> callback2 =
+        std::make_shared<AnimationFinishCallback>([&]() { testData = 0; });
     /**
      * @tc.steps: step2. start animation finishCallback test
      */
-    callback.reset();
-    EXPECT_EQ(0, testData);
-    callbackCopy.reset();
-    EXPECT_EQ(1, testData);
+    callback.Execute();
+    EXPECT_TRUE(testData);
+    callback2.Execute();
+    EXPECT_FALSE(testData);
 }
 
 /**

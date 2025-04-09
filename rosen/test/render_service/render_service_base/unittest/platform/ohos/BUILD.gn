@@ -15,7 +15,7 @@ import("//build/test.gni")
 import("//foundation/graphic/graphic_2d/ace_platforms.gni")
 import("//foundation/graphic/graphic_2d/graphic_config.gni")
 
-module_output_path = "graphic_2d/rosen_engine/render_service_base/platform/ohos"
+module_output_path = "graphic_2d/graphic_2d/render_service_base/platform/ohos"
 
 ##############################  RRSAccessibilityTest  ##################################
 ohos_unittest("RRSAccessibilityTest") {
@@ -41,7 +41,6 @@ ohos_unittest("RRSAccessibilityTest") {
     "$graphic_2d_root/rosen/test/include",
 
     "$graphic_2d_root/prebuilts/librarys/gpu/include",
-    "//drivers/peripheral/display/interfaces/include/",
     "$graphic_2d_root/rosen/modules/render_service_client/core",
     "$graphic_2d_root/utils/log",
   ]
@@ -49,7 +48,6 @@ ohos_unittest("RRSAccessibilityTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
-    "//third_party/googletest:gtest_main",
   ]
 
   public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
@@ -109,7 +107,6 @@ ohos_unittest("RSAshmemHelperTest") {
     "$graphic_2d_root/rosen/test/include",
 
     "$graphic_2d_root/prebuilts/librarys/gpu/include",
-    "//drivers/peripheral/display/interfaces/include/",
     "$graphic_2d_root/rosen/modules/render_service_client/core",
     "$graphic_2d_root/utils/log",
   ]
@@ -117,7 +114,6 @@ ohos_unittest("RSAshmemHelperTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
-    "//third_party/googletest:gtest_main",
   ]
 
   public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
@@ -177,7 +173,6 @@ ohos_unittest("RSEventDetectorTest") {
     "$graphic_2d_root/rosen/test/include",
 
     "$graphic_2d_root/prebuilts/librarys/gpu/include",
-    "//drivers/peripheral/display/interfaces/include/",
     "$graphic_2d_root/rosen/modules/render_service_client/core",
     "$graphic_2d_root/utils/log",
   ]
@@ -185,7 +180,6 @@ ohos_unittest("RSEventDetectorTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
-    "//third_party/googletest:gtest_main",
   ]
 
   public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
@@ -245,7 +239,6 @@ ohos_unittest("RSEventMgrTest") {
     "$graphic_2d_root/rosen/test/include",
 
     "$graphic_2d_root/prebuilts/librarys/gpu/include",
-    "//drivers/peripheral/display/interfaces/include/",
     "$graphic_2d_root/rosen/modules/render_service_client/core",
     "$graphic_2d_root/utils/log",
   ]
@@ -253,7 +246,6 @@ ohos_unittest("RSEventMgrTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
-    "//third_party/googletest:gtest_main",
   ]
 
   public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
@@ -277,6 +269,73 @@ ohos_unittest("RSEventMgrTest") {
   external_deps = [
     "c_utils:utils",
     "eventhandler:libeventhandler",
+    "hilog:libhilog",
+    "hisysevent:libhisysevent",
+    "hitrace:hitrace_meter",
+    "init:libbegetutil",
+    "ipc:ipc_core",
+    "samgr:samgr_proxy",
+    "skia:skia_canvaskit",
+  ]
+
+  subsystem_name = "graphic"
+}
+
+##############################  RSHiSysEventTest  ##################################
+ohos_unittest("RSHiSysEventTest") {
+  module_out_path = module_output_path
+
+  sources = [ "rs_hisysevent_test.cpp" ]
+
+  cflags = [
+    "-Dprivate=public",
+    "-Dprotected=public",
+  ]
+
+  configs = [
+    ":render_test",
+    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+  ]
+
+  include_dirs = [
+    "$graphic_2d_root/rosen/modules/render_service_base/include",
+    "$graphic_2d_root/rosen/modules/render_service_base/src",
+    "$graphic_2d_root/rosen/modules/render_service_client/core",
+    "$graphic_2d_root/rosen/include",
+    "$graphic_2d_root/rosen/test/include",
+
+    "$graphic_2d_root/prebuilts/librarys/gpu/include",
+    "$graphic_2d_root/rosen/modules/render_service_client/core",
+    "$graphic_2d_root/utils/log",
+  ]
+
+  deps = [
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
+    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
+  ]
+
+  public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
+  public_external_deps = [
+    "graphic_surface:sync_fence",
+    "skia:skia_canvaskit",
+  ]
+
+  if (defined(input_ext_feature_magiccursor) && input_ext_feature_magiccursor) {
+    defines = [ "OHOS_BUILD_ENABLE_MAGICCURSOR" ]
+  }
+
+  if (rs_enable_gpu) {
+    public_deps += [
+      "$graphic_2d_root/frameworks/opengl_wrapper:EGL",
+      "$graphic_2d_root/frameworks/opengl_wrapper:GLESv3",
+    ]
+    public_external_deps += [ "openssl:libcrypto_shared" ]
+  }
+
+  external_deps = [
+    "c_utils:utils",
+    "eventhandler:libeventhandler",
+    "googletest:gtest_main",
     "hilog:libhilog",
     "hisysevent:libhisysevent",
     "hitrace:hitrace_meter",
@@ -313,7 +372,6 @@ ohos_unittest("RSInnovationTest") {
     "$graphic_2d_root/rosen/test/include",
 
     "$graphic_2d_root/prebuilts/librarys/gpu/include",
-    "//drivers/peripheral/display/interfaces/include/",
     "$graphic_2d_root/rosen/modules/render_service_client/core",
     "$graphic_2d_root/utils/log",
   ]
@@ -321,7 +379,6 @@ ohos_unittest("RSInnovationTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
-    "//third_party/googletest:gtest_main",
   ]
 
   public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
@@ -381,7 +438,6 @@ ohos_unittest("RSJankStatsTest") {
     "$graphic_2d_root/rosen/test/include",
 
     "$graphic_2d_root/prebuilts/librarys/gpu/include",
-    "//drivers/peripheral/display/interfaces/include/",
     "$graphic_2d_root/rosen/modules/render_service_client/core",
     "$graphic_2d_root/utils/log",
   ]
@@ -389,7 +445,6 @@ ohos_unittest("RSJankStatsTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
-    "//third_party/googletest:gtest_main",
   ]
 
   public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
@@ -449,7 +504,6 @@ ohos_unittest("RSLogTest") {
     "$graphic_2d_root/rosen/test/include",
 
     "$graphic_2d_root/prebuilts/librarys/gpu/include",
-    "//drivers/peripheral/display/interfaces/include/",
     "$graphic_2d_root/rosen/modules/render_service_client/core",
     "$graphic_2d_root/utils/log",
   ]
@@ -457,7 +511,6 @@ ohos_unittest("RSLogTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
-    "//third_party/googletest:gtest_main",
   ]
 
   public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
@@ -517,7 +570,6 @@ ohos_unittest("RSMarshallingHelperTest") {
     "$graphic_2d_root/rosen/test/include",
 
     "$graphic_2d_root/prebuilts/librarys/gpu/include",
-    "//drivers/peripheral/display/interfaces/include/",
     "$graphic_2d_root/rosen/modules/render_service_client/core",
     "$graphic_2d_root/utils/log",
   ]
@@ -525,7 +577,6 @@ ohos_unittest("RSMarshallingHelperTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
-    "//third_party/googletest:gtest_main",
   ]
 
   public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
@@ -585,7 +636,6 @@ ohos_unittest("RSNodeStatsTest") {
     "$graphic_2d_root/rosen/test/include",
 
     "$graphic_2d_root/prebuilts/librarys/gpu/include",
-    "//drivers/peripheral/display/interfaces/include/",
     "$graphic_2d_root/rosen/modules/render_service_client/core",
     "$graphic_2d_root/utils/log",
   ]
@@ -593,7 +643,6 @@ ohos_unittest("RSNodeStatsTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
-    "//third_party/googletest:gtest_main",
   ]
 
   public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
@@ -653,7 +702,6 @@ ohos_unittest("RSClientTest") {
     "$graphic_2d_root/rosen/test/include",
 
     "$graphic_2d_root/prebuilts/librarys/gpu/include",
-    "//drivers/peripheral/display/interfaces/include/",
     "$graphic_2d_root/rosen/modules/render_service_client/core",
     "$graphic_2d_root/utils/log",
   ]
@@ -661,7 +709,6 @@ ohos_unittest("RSClientTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
-    "//third_party/googletest:gtest_main",
   ]
 
   public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
@@ -721,7 +768,6 @@ ohos_unittest("RSRenderServiceConnectHubTest") {
     "$graphic_2d_root/rosen/test/include",
 
     "$graphic_2d_root/prebuilts/librarys/gpu/include",
-    "//drivers/peripheral/display/interfaces/include/",
     "$graphic_2d_root/rosen/modules/render_service_client/core",
     "$graphic_2d_root/utils/log",
   ]
@@ -729,7 +775,6 @@ ohos_unittest("RSRenderServiceConnectHubTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
-    "//third_party/googletest:gtest_main",
   ]
 
   public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
@@ -789,7 +834,6 @@ ohos_unittest("RSRenderServiceConnectionProxyTest") {
     "$graphic_2d_root/rosen/test/include",
 
     "$graphic_2d_root/prebuilts/librarys/gpu/include",
-    "//drivers/peripheral/display/interfaces/include/",
     "$graphic_2d_root/rosen/modules/render_service_client/core",
     "$graphic_2d_root/utils/log",
   ]
@@ -797,7 +841,6 @@ ohos_unittest("RSRenderServiceConnectionProxyTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
-    "//third_party/googletest:gtest_main",
   ]
 
   public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
@@ -857,7 +900,6 @@ ohos_unittest("RSProxyTest") {
     "$graphic_2d_root/rosen/test/include",
 
     "$graphic_2d_root/prebuilts/librarys/gpu/include",
-    "//drivers/peripheral/display/interfaces/include/",
     "$graphic_2d_root/rosen/modules/render_service_client/core",
     "$graphic_2d_root/utils/log",
   ]
@@ -865,7 +907,6 @@ ohos_unittest("RSProxyTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
-    "//third_party/googletest:gtest_main",
   ]
 
   public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
@@ -925,7 +966,6 @@ ohos_unittest("RSSurfaceConverterTest") {
     "$graphic_2d_root/rosen/test/include",
 
     "$graphic_2d_root/prebuilts/librarys/gpu/include",
-    "//drivers/peripheral/display/interfaces/include/",
     "$graphic_2d_root/rosen/modules/render_service_client/core",
     "$graphic_2d_root/utils/log",
   ]
@@ -933,7 +973,6 @@ ohos_unittest("RSSurfaceConverterTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
-    "//third_party/googletest:gtest_main",
   ]
 
   public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
@@ -993,7 +1032,6 @@ ohos_unittest("RSSurfaceOhosTest") {
     "$graphic_2d_root/rosen/test/include",
 
     "$graphic_2d_root/prebuilts/librarys/gpu/include",
-    "//drivers/peripheral/display/interfaces/include/",
     "$graphic_2d_root/rosen/modules/render_service_client/core",
     "$graphic_2d_root/utils/log",
   ]
@@ -1001,7 +1039,6 @@ ohos_unittest("RSSurfaceOhosTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
-    "//third_party/googletest:gtest_main",
   ]
 
   public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
@@ -1061,7 +1098,6 @@ ohos_unittest("RSSystemPropertiesTest") {
     "$graphic_2d_root/rosen/test/include",
 
     "$graphic_2d_root/prebuilts/librarys/gpu/include",
-    "//drivers/peripheral/display/interfaces/include/",
     "$graphic_2d_root/rosen/modules/render_service_client/core",
     "$graphic_2d_root/utils/log",
   ]
@@ -1069,7 +1105,6 @@ ohos_unittest("RSSystemPropertiesTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
-    "//third_party/googletest:gtest_main",
   ]
 
   public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
@@ -1128,7 +1163,6 @@ ohos_unittest("RSVsyncClientTest") {
     "$graphic_2d_root/rosen/include",
     "$graphic_2d_root/rosen/test/include",
     "$graphic_2d_root/prebuilts/librarys/gpu/include",
-    "//drivers/peripheral/display/interfaces/include/",
     "$graphic_2d_root/rosen/modules/render_service_client/core",
     "$graphic_2d_root/utils/log",
   ]
@@ -1136,7 +1170,6 @@ ohos_unittest("RSVsyncClientTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
-    "//third_party/googletest:gtest_main",
   ]
 
   public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
@@ -1190,6 +1223,7 @@ group("unittest") {
     ":RSClientTest",
     ":RSEventDetectorTest",
     ":RSEventMgrTest",
+    ":RSHiSysEventTest",
     ":RSInnovationTest",
     ":RSJankStatsTest",
     ":RSLogTest",

@@ -15,7 +15,7 @@ import("//build/test.gni")
 import("//foundation/graphic/graphic_2d/ace_platforms.gni")
 import("//foundation/graphic/graphic_2d/graphic_config.gni")
 
-module_output_path = "graphic_2d/rosen_engine/render_service_base/command"
+module_output_path = "graphic_2d/graphic_2d/render_service_base/command"
 
 ##############################  RSNodeCommandTest  ##################################
 ohos_unittest("RSNodeCommandTest") {
@@ -56,7 +56,6 @@ ohos_unittest("RSNodeCommandTest") {
 
   deps = [
     "//foundation/graphic/graphic_2d/rosen/modules/render_service_base:librender_service_base",
-    "//third_party/googletest:gtest_main",
   ]
 
   if (defined(use_rosen_drawing) && use_rosen_drawing) {

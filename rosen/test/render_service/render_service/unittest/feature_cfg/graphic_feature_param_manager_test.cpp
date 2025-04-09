@@ -20,7 +20,7 @@
 
 using namespace testing;
 using namespace testing::ext;
-std::set<std::string> featureSet = {"HdrConfig", "DrmConfig", "HwcConfig"};
+std::set<std::string> featureSet = {"ColorGamutConfig", "DrmConfig", "HwcConfig"};
 namespace OHOS {
 namespace Rosen {
 
@@ -85,6 +85,18 @@ HWTEST_F(GraphicFeatureParamManagerTest, GetFeatureParam, Function | SmallTest |
         featureParam = GraphicFeatureParamManager::GetInstance().GetFeatureParam(feature);
         ASSERT_NE(featureParam, nullptr);
     }
+}
+
+/**
+ * @tc.name: VectorlengthTest
+ * @tc.desc: Test Vector Length And Enum Length
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(GraphicFeatureParamManagerTest, VectorlengthTest, Function | SmallTest | Level1)
+{
+    ASSERT_EQ(static_cast<size_t>(FeatureModule::ENUM_LENGTH), std::size(FEATURE_CONFIGS));
+    ASSERT_EQ(static_cast<size_t>(FeatureModule::ENUM_LENGTH), std::size(FEATURE_MODULES));
 }
 } // namespace Rosen
 } // namespace OHOS

@@ -64,8 +64,6 @@ public:
     bool ShouldPaint() const;
 
     // opinc switch
-    bool IsOpincRenderCacheEnable();
-    bool IsOpincRealDrawCacheEnable();
     bool IsAutoCacheDebugEnable();
 
     void OpincCalculateBefore(Drawing::Canvas& canvas,
@@ -117,7 +115,8 @@ public:
 
     // dfx
     static void InitDfxForCacheInfo();
-    static void DrawDfxForCacheInfo(RSPaintFilterCanvas& canvas);
+    static void DrawDfxForCacheInfo(RSPaintFilterCanvas& canvas, const std::unique_ptr<RSRenderParams>& params);
+    static void SetAutoCacheEnable(bool autoCacheEnable);
 
 protected:
     explicit RSRenderNodeDrawable(std::shared_ptr<const RSRenderNode>&& node);
@@ -191,11 +190,13 @@ private:
 
     static inline std::mutex drawingCacheMapMutex_;
     static inline std::unordered_map<NodeId, int32_t> drawingCacheUpdateTimeMap_;
+    static inline std::mutex drawingCacheContiUpdateTimeMapMutex_;
+    static inline std::unordered_map<NodeId, int32_t> drawingCacheContinuousUpdateTimeMap_;
 
     static thread_local bool isOpDropped_;
     static thread_local bool isOffScreenWithClipHole_;
     static inline std::atomic<int> totalProcessedNodeCount_ = 0;
-    static inline std::atomic<int> processedNodeCount_ = 0;
+    static thread_local inline int processedNodeCount_ = 0;
     // used foe render group cache
 
     // opinc cache state
@@ -214,6 +215,7 @@ private:
         const std::vector<FilterNodeInfo>& filterInfoVec,
         Drawing::RectI& dstRect);
     void ClearDrawingCacheDataMap();
+    void ClearDrawingCacheContiUpdateTimeMap();
     NodeRecordState recordState_ = NodeRecordState::RECORD_NONE;
     NodeStrategyType rootNodeStragyType_ = NodeStrategyType::CACHE_NONE;
     NodeStrategyType temNodeStragyType_ = NodeStrategyType::CACHE_NONE;
@@ -230,6 +232,7 @@ private:
     }
     bool isOpincMarkCached_ = false;
     bool IsOpincNodeInScreenRect(RSRenderParams& params);
+    friend class RsSubThreadCache;
 };
 } // namespace DrawableV2
 } // namespace OHOS::Rosen

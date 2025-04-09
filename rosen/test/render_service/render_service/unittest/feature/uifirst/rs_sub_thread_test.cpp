@@ -18,6 +18,7 @@
 #include "gtest/gtest.h"
 
 #include "pipeline/render_thread/rs_base_render_engine.h"
+#include "pipeline/render_thread/rs_uni_render_engine.h"
 #include "pipeline/render_thread/rs_uni_render_thread.h"
 
 using namespace testing;
@@ -103,7 +104,13 @@ HWTEST_F(RsSubThreadTest, ResetGrContext, TestSize.Level1)
 {
     auto curThread = std::make_shared<RSSubThread>(nullptr, 0);
     ASSERT_TRUE(curThread != nullptr);
+    curThread->grContext_ = nullptr;
     curThread->ResetGrContext();
+    EXPECT_EQ(curThread->grContext_, nullptr);
+
+    curThread->grContext_ = std::make_shared<Drawing::GPUContext>();
+    curThread->ResetGrContext();
+    EXPECT_NE(curThread->grContext_, nullptr);
 }
 
 /**
@@ -119,24 +126,6 @@ HWTEST_F(RsSubThreadTest, AddToReleaseQueue, TestSize.Level1)
     auto curThread = std::make_shared<RSSubThread>(nullptr, 0);
     ASSERT_TRUE(curThread != nullptr);
     curThread->AddToReleaseQueue(std::move(surface));
-}
-
-/**
- * @tc.name: RenderCache
- * @tc.desc: Test RsSubThreadTest.RenderCache
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(RsSubThreadTest, RenderCache, TestSize.Level1)
-{
-    NodeId id = 0;
-    RSDisplayNodeConfig config;
-    auto rsDisplayRenderNode = std::make_shared<RSDisplayRenderNode>(id, config);
-    const std::shared_ptr<RSSuperRenderTask> threadTask_ = std::make_shared<RSSuperRenderTask>(rsDisplayRenderNode);
-
-    auto curThread = std::make_shared<RSSubThread>(nullptr, 0);
-    ASSERT_TRUE(curThread != nullptr);
-    curThread->RenderCache(threadTask_);
 }
 
 /**
@@ -180,6 +169,8 @@ HWTEST_F(RsSubThreadTest, DumpMemTest001, TestSize.Level1)
     auto curThread = std::make_shared<RSSubThread>(renderContext.get(), 0);
     DfxString log;
     curThread->grContext_ = std::make_shared<Drawing::GPUContext>();
+    auto renderNode = std::make_shared<RSSurfaceRenderNode>(0);
+    RSMainThread::Instance()->GetContext().GetMutableNodeMap().RegisterRenderNode(renderNode);
     curThread->DumpMem(log);
     EXPECT_TRUE(curThread->grContext_);
 }
@@ -207,9 +198,13 @@ HWTEST_F(RsSubThreadTest, ThreadSafetyReleaseTextureTest001, TestSize.Level1)
 {
     auto renderContext = std::make_shared<RenderContext>();
     auto curThread = std::make_shared<RSSubThread>(renderContext.get(), 0);
+    curThread->grContext_ = nullptr;
+    curThread->ThreadSafetyReleaseTexture();
+    EXPECT_EQ(curThread->grContext_, nullptr);
+
     curThread->grContext_ = std::make_shared<Drawing::GPUContext>();
     curThread->ThreadSafetyReleaseTexture();
-    EXPECT_TRUE(curThread->grContext_);
+    EXPECT_NE(curThread->grContext_, nullptr);
 }
 
 /**
@@ -265,55 +260,6 @@ HWTEST_F(RsSubThreadTest, CreateShareEglContext001, TestSize.Level1)
 }
 
 /**
- * @tc.name: RenderCache001
- * @tc.desc: Verify function RenderCache
- * @tc.type: FUNC
- * @tc.require: issueIAE59W
- */
-HWTEST_F(RsSubThreadTest, RenderCache001, TestSize.Level1)
-{
-    auto renderContext = std::make_shared<RenderContext>();
-    auto curThread = std::make_shared<RSSubThread>(renderContext.get(), 0);
-    std::shared_ptr<RSSuperRenderTask> threadTask = nullptr;
-    curThread->RenderCache(threadTask);
-    EXPECT_TRUE(curThread->renderContext_);
-
-    auto renderNode = std::make_shared<RSRenderNode>(0);
-    threadTask = std::make_shared<RSSuperRenderTask>(renderNode);
-    curThread->RenderCache(threadTask);
-    EXPECT_FALSE(threadTask->GetTaskSize());
-
-    RSSurfaceRenderNodeConfig config;
-    config.id = 1;
-    std::shared_ptr<RSSurfaceRenderNode> node = std::make_shared<RSSurfaceRenderNode>(config);
-    RSRenderTask::RenderNodeStage stage;
-    auto task = std::make_unique<RSRenderTask>(*node, stage);
-    task->node_ = node;
-    task->SetIdx(1);
-    threadTask->AddTask(std::move(task));
-    curThread->RenderCache(threadTask);
-    EXPECT_TRUE(threadTask->GetTaskSize());
-    EXPECT_FALSE(curThread->grContext_);
-
-    curThread->grContext_ = std::make_shared<Drawing::GPUContext>();
-    curThread->RenderCache(threadTask);
-    EXPECT_TRUE(curThread->grContext_);
-    threadTask->frameCount_ = 1;
-    curThread->RenderCache(threadTask);
-    EXPECT_TRUE(curThread->grContext_);
-
-    auto renderTask = std::make_unique<RSRenderTask>(*node, stage);
-    renderTask->node_ = nullptr;
-    threadTask->AddTask(std::move(renderTask));
-    curThread->RenderCache(threadTask);
-
-    auto rsRenderTask = std::make_unique<RSRenderTask>(*node, stage);
-    rsRenderTask->SetIdx(0);
-    threadTask->AddTask(std::move(rsRenderTask));
-    curThread->RenderCache(threadTask);
-}
-
-/**
  * @tc.name: DrawableCache001
  * @tc.desc: Verify function DrawableCache
  * @tc.type: FUNC
@@ -333,18 +279,44 @@ HWTEST_F(RsSubThreadTest, DrawableCache001, TestSize.Level1)
     curThread->DrawableCache(nodeDrawable);
     EXPECT_TRUE(curThread->grContext_);
 
-    nodeDrawable->renderParams_ = std::make_unique<RSRenderParams>(0);
+    nodeDrawable->renderParams_ = std::make_unique<RSSurfaceRenderParams>(0);
     curThread->DrawableCache(nodeDrawable);
     EXPECT_TRUE(nodeDrawable->GetRenderParams());
 
-    RSUifirstManager::Instance().useDmaBuffer_ = true;
-    nodeDrawable->name_ = "ScreenShotWindow";
+    nodeDrawable->GetRsSubThreadCache().SetTaskFrameCount(1);
     curThread->DrawableCache(nodeDrawable);
-    EXPECT_TRUE(nodeDrawable->UseDmaBuffer());
+    EXPECT_TRUE(nodeDrawable->GetRsSubThreadCache().GetTaskFrameCount());
+}
 
-    nodeDrawable->SetTaskFrameCount(1);
+/**
+ * @tc.name: DrawableCache002
+ * @tc.desc: Test subthread skip draw when frame mismatch
+ * @tc.type: FUNC
+ * @tc.require: issueIBVHE7
+ */
+HWTEST_F(RsSubThreadTest, DrawableCache002, TestSize.Level1)
+{
+    auto renderContext = std::make_shared<RenderContext>();
+    auto curThread = std::make_shared<RSSubThread>(renderContext.get(), 0);
+    curThread->grContext_ = std::make_shared<Drawing::GPUContext>();
+
+    auto node = std::make_shared<const RSSurfaceRenderNode>(0);
+    auto nodeDrawable = std::make_shared<DrawableV2::RSSurfaceRenderNodeDrawable>(std::move(node));
+    nodeDrawable->renderParams_ = std::make_unique<RSSurfaceRenderParams>(0);
+    nodeDrawable->GetRsSubThreadCache().isTextureValid_ = true;
+
+    // test task done
+    nodeDrawable->GetRsSubThreadCache().SetTaskFrameCount(1);
+    RSUniRenderThread::Instance().IncreaseFrameCount();
     curThread->DrawableCache(nodeDrawable);
-    EXPECT_TRUE(nodeDrawable->GetTaskFrameCount());
+    EXPECT_FALSE(nodeDrawable->GetRsSubThreadCache().IsSubThreadSkip());
+    EXPECT_EQ(nodeDrawable->GetRsSubThreadCache().GetCacheSurfaceProcessedStatus(), CacheProcessStatus::DONE);
+
+    // test task skipped
+    RSUniRenderThread::Instance().IncreaseFrameCount();
+    curThread->DrawableCache(nodeDrawable);
+    EXPECT_TRUE(nodeDrawable->GetRsSubThreadCache().IsSubThreadSkip());
+    EXPECT_EQ(nodeDrawable->GetRsSubThreadCache().GetCacheSurfaceProcessedStatus(), CacheProcessStatus::SKIPPED);
 }
 
 /**
@@ -358,31 +330,6 @@ HWTEST_F(RsSubThreadTest, CreateShareGrContext001, TestSize.Level1)
     auto renderContext = std::make_shared<RenderContext>();
     auto curThread = std::make_shared<RSSubThread>(renderContext.get(), 0);
     EXPECT_FALSE(curThread->CreateShareGrContext());
-}
-
-/**
- * @tc.name: DrawableCacheWithDma001
- * @tc.desc: Verify function DrawableCacheWithDma
- * @tc.type: FUNC
- * @tc.require: issueIAE59W
- */
-HWTEST_F(RsSubThreadTest, DrawableCacheWithDma001, TestSize.Level1)
-{
-    auto renderContext = std::make_shared<RenderContext>();
-    auto curThread = std::make_shared<RSSubThread>(renderContext.get(), 0);
-    auto node = std::make_shared<const RSSurfaceRenderNode>(0);
-    std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> nodeDrawable = nullptr;
-    curThread->DrawableCacheWithDma(nodeDrawable);
-
-    nodeDrawable = std::make_shared<DrawableV2::RSSurfaceRenderNodeDrawable>(std::move(node));
-    curThread->DrawableCacheWithDma(nodeDrawable);
-    EXPECT_FALSE(nodeDrawable->surfaceCreated_);
-
-    nodeDrawable->surfaceCreated_ = true;
-    curThread->DrawableCacheWithDma(nodeDrawable);
-    EXPECT_TRUE(curThread->renderContext_);
-    EXPECT_FALSE(curThread->grContext_);
-    EXPECT_TRUE(nodeDrawable->surfaceCreated_);
 }
 
 /**
@@ -403,8 +350,35 @@ HWTEST_F(RsSubThreadTest, ReleaseCacheSurfaceOnly001, TestSize.Level1)
     curThread->ReleaseCacheSurfaceOnly(nodeDrawable);
     EXPECT_FALSE(nodeDrawable->GetRenderParams());
 
-    nodeDrawable->renderParams_ = std::make_unique<RSRenderParams>(0);
+    nodeDrawable->renderParams_ = std::make_unique<RSSurfaceRenderParams>(0);
     curThread->ReleaseCacheSurfaceOnly(nodeDrawable);
     EXPECT_TRUE(nodeDrawable->GetRenderParams());
+}
+
+/**
+ * @tc.name: SetHighContrastIfEnabledTest
+ * @tc.desc: Test high contrast setter
+ * @tc.type: FUNC
+ * @tc.require: issueIBVHE7
+ */
+HWTEST_F(RsSubThreadTest, SetHighContrastIfEnabledTest, TestSize.Level1)
+{
+    auto renderContext = std::make_shared<RenderContext>();
+    auto curThread = std::make_shared<RSSubThread>(renderContext.get(), 0);
+
+    Drawing::Canvas canvas;
+    RSPaintFilterCanvas filterCanvas(&canvas);
+
+    auto renderEngine = std::make_shared<RSUniRenderEngine>();
+    RSUniRenderThread::Instance().uniRenderEngine_ = renderEngine;
+    ASSERT_NE(RSUniRenderThread::Instance().GetRenderEngine(), nullptr);
+
+    RSUniRenderThread::Instance().GetRenderEngine()->SetHighContrast(true);
+    curThread->SetHighContrastIfEnabled(filterCanvas);
+    EXPECT_TRUE(filterCanvas.isHighContrastEnabled());
+
+    RSUniRenderThread::Instance().GetRenderEngine()->SetHighContrast(false);
+    curThread->SetHighContrastIfEnabled(filterCanvas);
+    EXPECT_FALSE(filterCanvas.isHighContrastEnabled());
 }
 } // namespace OHOS::Rosen

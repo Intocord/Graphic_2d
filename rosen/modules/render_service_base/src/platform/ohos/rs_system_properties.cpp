@@ -31,9 +31,20 @@ constexpr int DEFAULT_CACHE_WIDTH = 1250;
 constexpr int DEFAULT_CACHE_HEIGHT = 2710;
 constexpr int DEFAULT_PARTIAL_RENDER_ENABLED_VALUE = 2;
 constexpr int DEFAULT_UNI_PARTIAL_RENDER_ENABLED_VALUE = 4;
+constexpr int DEFAULT_ADVANCED_DIRTY_REGION_ENABLED_VALUE = 1;
+constexpr int DEFAULT_DIRTY_ALIGN_ENABLED_VALUE = 0;
 constexpr int DEFAULT_CORRECTION_MODE_VALUE = 999;
 constexpr int DEFAULT_SCALE_MODE = 2;
 constexpr const char* DEFAULT_CLIP_RECT_THRESHOLD = "0.9";
+#ifdef RS_ENABLE_VK
+constexpr int DEFAULT_TEXTBLOB_LINE_COUNT = 9;
+struct GetComponentSwitch ComponentSwitchTable[] = {
+    {ComponentEnableSwitch::TEXTBLOB, RSSystemProperties::GetHybridRenderTextBlobEnabled},
+    {ComponentEnableSwitch::SVG, RSSystemProperties::GetHybridRenderSvgEnabled},
+    {ComponentEnableSwitch::HMSYMBOL, RSSystemProperties::GetHybridRenderHmsymbolEnabled},
+    {ComponentEnableSwitch::CANVAS, RSSystemProperties::GetHybridRenderCanvasEnabled},
+};
+#endif
 }
 
 #if (defined (ACE_ENABLE_GL) && defined (ACE_ENABLE_VK)) || (defined (RS_ENABLE_GL) && defined (RS_ENABLE_VK))
@@ -85,7 +96,7 @@ int RSSystemProperties::GetDumpFrameNum()
 int RSSystemProperties::GetSceneJankFrameThreshold()
 {
     static int sceneJankFrameThreshold =
-        std::atoi((system::GetParameter("persist.sys.graphic.sceneJankFrameThreshold", "50")).c_str());
+        std::stoi((system::GetParameter("persist.sys.graphic.sceneJankFrameThreshold", "50")).c_str());
     return sceneJankFrameThreshold;
 }
 
@@ -196,6 +207,12 @@ bool RSSystemProperties::GetAnimationTraceEnabled()
     return isNeedTrace;
 }
 
+bool RSSystemProperties::GetRSClientMultiInstanceEnabled()
+{
+    static bool isMultiInstance = system::GetParameter("persist.rosen.rsclientmultiinstance.enabled", "1") != "0";
+    return isMultiInstance;
+}
+
 bool RSSystemProperties::GetRSScreenRoundCornerEnable()
 {
     static bool isNeedScreenRCD = system::GetParameter("persist.rosen.screenroundcornerrcd.enabled", "1") != "0";
@@ -242,6 +259,31 @@ PartialRenderType RSSystemProperties::GetUniPartialRenderEnabled()
     static CachedHandle g_Handle = CachedParameterCreate("rosen.uni.partialrender.enabled", "4");
     const char *enable = CachedParameterGetChanged(g_Handle, &changed);
     return static_cast<PartialRenderType>(ConvertToInt(enable, DEFAULT_UNI_PARTIAL_RENDER_ENABLED_VALUE));
+}
+
+StencilPixelOcclusionCullingType RSSystemProperties::GetStencilPixelOcclusionCullingEnabled()
+{
+    static CachedHandle g_Handle = CachedParameterCreate("rosen.stencilpixelocclusionculling.enabled", "-1");
+    int changed = 0;
+    const char *enable = CachedParameterGetChanged(g_Handle, &changed);
+    return static_cast<StencilPixelOcclusionCullingType>(ConvertToInt(enable,
+        static_cast<int>(StencilPixelOcclusionCullingType::DEFAULT)));
+}
+
+AdvancedDirtyRegionType RSSystemProperties::GetAdvancedDirtyRegionEnabled()
+{
+    static CachedHandle g_Handle = CachedParameterCreate("rosen.advanceddirtyregion.enabled", "1");
+    int changed = 0;
+    const char *enable = CachedParameterGetChanged(g_Handle, &changed);
+    return static_cast<AdvancedDirtyRegionType>(ConvertToInt(enable, DEFAULT_ADVANCED_DIRTY_REGION_ENABLED_VALUE));
+}
+
+DirtyAlignType RSSystemProperties::GetDirtyAlignEnabled()
+{
+    static CachedHandle g_Handle = CachedParameterCreate("rosen.dirtyalign.enabled", "0");
+    int changed = 0;
+    const char *enable = CachedParameterGetChanged(g_Handle, &changed);
+    return static_cast<DirtyAlignType>(ConvertToInt(enable, DEFAULT_DIRTY_ALIGN_ENABLED_VALUE));
 }
 
 float RSSystemProperties::GetClipRectThreshold()
@@ -297,7 +339,7 @@ bool RSSystemProperties::GetReclaimMemoryEnabled()
     static CachedHandle g_Handle = CachedParameterCreate("persist.reclaim.memory.enabled", "1");
     int changed = 0;
     const char *enable = CachedParameterGetChanged(g_Handle, &changed);
-    return (ConvertToInt(enable, 1) != 0) && (system::GetParameter("const.product.devicetype", "pc") != "wearable");
+    return ConvertToInt(enable, 1) != 0;
 }
 
 bool RSSystemProperties::GetOcclusionEnabled()
@@ -783,6 +825,30 @@ bool RSSystemProperties::GetUIFirstEnabled()
 #endif
 }
 
+bool RSSystemProperties::GetUIFirstOptScheduleEnabled()
+{
+    static CachedHandle g_Handle = CachedParameterCreate("rosen.ui.first.optSchedule.enabled", "1");
+    int changed = 0;
+    const char *enable = CachedParameterGetChanged(g_Handle, &changed);
+    return ConvertToInt(enable, 1) != 0;
+}
+
+bool RSSystemProperties::GetUIFirstDirtyEnabled()
+{
+    static CachedHandle g_Handle = CachedParameterCreate("rosen.ui.first.dirty.enabled", "1");
+    int changed = 0;
+    const char *enable = CachedParameterGetChanged(g_Handle, &changed);
+    return ConvertToInt(enable, 1) != 0;
+}
+
+bool RSSystemProperties::GetUIFirstDirtyDebugEnabled()
+{
+    static CachedHandle g_Handle = CachedParameterCreate("rosen.ui.first.dirty.dfx.enabled", "0");
+    int changed = 0;
+    const char *enable = CachedParameterGetChanged(g_Handle, &changed);
+    return ConvertToInt(enable, 1) != 0;
+}
+
 bool RSSystemProperties::GetSurfaceOffscreenEnadbled()
 {
     static CachedHandle g_Handle = CachedParameterCreate("persist.sys.graphic.surfaceOffscreenEnabled", "1");
@@ -815,6 +881,14 @@ bool RSSystemProperties::GetTargetUIFirstDfxEnabled(std::vector<std::string>& Su
     SurfaceNames.clear();
     ParseDfxSurfaceNamesString(targetSurfacesStr, SurfaceNames, ",");
     return true;
+}
+
+bool RSSystemProperties::GetWideColorSpaceEnabled()
+{
+    static CachedHandle g_Handle = CachedParameterCreate("rosen.wide.colorspace.enabled", "1");
+    int changed = 0;
+    const char *enable = CachedParameterGetChanged(g_Handle, &changed);
+    return ConvertToInt(enable, 1) != 0;
 }
 
 bool RSSystemProperties::GetDebugTraceEnabled()
@@ -958,33 +1032,10 @@ int RSSystemProperties::WatchSystemProperty(const char* name, OnSystemPropertyCh
     return WatchParameter(name, func, context);
 }
 
-bool RSSystemProperties::GetSnapshotWithDMAEnabled()
-{
-    static bool isSupportDma = (system::GetParameter("const.product.devicetype", "pc") == "phone" ||
-        system::GetParameter("const.product.devicetype", "pc") == "tablet" ||
-        system::GetParameter("const.product.devicetype", "pc") == "pc" ||
-        system::GetParameter("const.product.devicetype", "pc") == "2in1") &&
-        system::GetBoolParameter("rosen.snapshotDma.enabled", true);
-    return isSupportDma;
-}
-
 bool RSSystemProperties::IsPhoneType()
 {
     static bool isPhone = system::GetParameter("const.product.devicetype", "pc") == "phone";
     return isPhone;
-}
-
-bool RSSystemProperties::IsTabletType()
-{
-    static bool isTablet = system::GetParameter("const.product.devicetype", "pc") == "tablet";
-    return isTablet;
-}
-
-bool RSSystemProperties::IsPcType()
-{
-    static bool isPc = (system::GetParameter("const.product.devicetype", "pc") == "pc") ||
-                       (system::GetParameter("const.product.devicetype", "pc") == "2in1");
-    return isPc;
 }
 
 bool RSSystemProperties::IsSuperFoldDisplay()
@@ -1115,13 +1166,6 @@ bool RSSystemProperties::GetViewOcclusionCullingEnabled()
 }
 #endif
 
-bool RSSystemProperties::GetSubSurfaceEnabled()
-{
-    static bool subSurfaceEnabled =
-        std::atoi((system::GetParameter("persist.sys.graphic.subSurface", "0")).c_str());
-    return subSurfaceEnabled;
-}
-
 bool RSSystemProperties::GetSecurityPermissionCheckEnabled()
 {
     static bool openSecurityPermissionCheck =
@@ -1166,12 +1210,16 @@ SubTreePrepareCheckType RSSystemProperties::GetSubTreePrepareCheckType()
     return static_cast<SubTreePrepareCheckType>(ConvertToInt(type, 2)); // Default value 2
 }
 
-bool RSSystemProperties::GetHDRImageEnable()
+bool RSSystemProperties::GetHdrImageEnabled()
 {
-    static CachedHandle g_Handle = CachedParameterCreate("rosen.hdrimage.enable", "1");
-    int changed = 0;
-    const char *num = CachedParameterGetChanged(g_Handle, &changed);
-    return ConvertToInt(num, 0);
+    static bool isHdrImageEnabled = system::GetBoolParameter("persist.sys.graphic.hdrimage.enabled", true);
+    return isHdrImageEnabled;
+}
+
+bool RSSystemProperties::GetHdrVideoEnabled()
+{
+    static bool isHdrVideoEnabled = system::GetBoolParameter("persist.sys.graphic.hdrvideo.enabled", true);
+    return isHdrVideoEnabled;
 }
 
 bool RSSystemProperties::IsForceClient()
@@ -1201,6 +1249,13 @@ uint32_t RSSystemProperties::GetUnMarshParallelSize()
         static_cast<uint32_t>(std::atoi(
             (system::GetParameter("rosen.graphic.UnmashParallelSize", "102400")).c_str())); // 100K
     return size;
+}
+
+bool RSSystemProperties::GetJankLoadOptimizeEnabled()
+{
+    static bool jankLoadOptimizeEnabled =
+        system::GetBoolParameter("persist.sys.graphic.jankLoadOptimize.enabled", true);
+    return jankLoadOptimizeEnabled;
 }
 
 int RSSystemProperties::GetRSNodeLimit()
@@ -1265,5 +1320,137 @@ bool RSSystemProperties::GetDmaReclaimParam()
 {
     return system::GetBoolParameter("resourceschedule.memmgr.dma.reclaimable", false);
 }
+
+bool RSSystemProperties::GetOptimizeParentNodeRegionEnabled()
+{
+    static CachedHandle g_Handle = CachedParameterCreate("rosen.graphic.optimizeParentNodeRegion.enabled", "1");
+    int changed = 0;
+    const char *enable = CachedParameterGetChanged(g_Handle, &changed);
+    return ConvertToInt(enable, 1) != 0;
+}
+
+bool RSSystemProperties::GetOptimizeHwcComposeAreaEnabled()
+{
+    static CachedHandle g_Handle = CachedParameterCreate("rosen.graphic.optimizeHwcComposeArea.enabled", "1");
+    int changed = 0;
+    const char *enable = CachedParameterGetChanged(g_Handle, &changed);
+    return ConvertToInt(enable, 1) != 0;
+}
+
+bool RSSystemProperties::GetWindowKeyFrameEnabled()
+{
+    static CachedHandle g_Handle = CachedParameterCreate("rosen.graphic.windowkeyframe.enabled", "1");
+    int changed = 0;
+    const char *enable = CachedParameterGetChanged(g_Handle, &changed);
+    return ConvertToInt(enable, 1) != 0;
+}
+
+bool RSSystemProperties::GetNodeGroupGroupedByUIEnabled()
+{
+    static auto groupedByUIEnabled =
+        system::GetBoolParameter("const.graphic.enable_grouped_by_ui", false);
+    return groupedByUIEnabled;
+}
+
+#ifdef RS_ENABLE_VK
+bool RSSystemProperties::GetHybridRenderEnabled()
+{
+    return GetHybridRenderSystemEnabled() || GetHybridRenderCcmEnabled();
+}
+
+int32_t RSSystemProperties::GetHybridRenderCcmEnabled()
+{
+    static int32_t hybridRenderCcmEnabled =
+        std::atoi((system::GetParameter("const.graphics.hybridrenderenable", "0")).c_str());
+    return hybridRenderCcmEnabled;
+}
+
+// The switch are for scheme debugging. After the scheme is stabilizated, the switch will be removed.
+bool RSSystemProperties::GetHybridRenderSystemEnabled()
+{
+    static bool hybridRenderSystemEnabled = Drawing::SystemProperties::IsUseVulkan() &&
+        system::GetBoolParameter("persist.sys.graphic.hybrid_render", false);
+    return hybridRenderSystemEnabled;
+}
+
+bool RSSystemProperties::GetHybridRenderDfxEnabled()
+{
+    static bool hybridRenderDfxEnabled = GetHybridRenderSystemEnabled() &&
+        system::GetBoolParameter("persist.sys.graphic.hybrid_render_dfx_enabled", false);
+    return hybridRenderDfxEnabled;
+}
+
+uint32_t RSSystemProperties::GetHybridRenderTextBlobLenCount()
+{
+    static uint32_t textBlobLenCount =
+        system::GetIntParameter("persist.sys.graphic.hybrid_render_text_blob_len_count", DEFAULT_TEXTBLOB_LINE_COUNT);
+    return textBlobLenCount;
+}
+
+bool RSSystemProperties::GetHybridRenderParallelConvertEnabled()
+{
+    static bool paraConvertEnabled = GetHybridRenderSystemEnabled() &&
+        system::GetBoolParameter("persist.sys.graphic.hybrid_render_parallelconvert_enabled", false);
+    return paraConvertEnabled;
+}
+
+// The switch are for scheme debugging. After the scheme is stabilizated, the switch will be removed.
+bool RSSystemProperties::GetHybridRenderCanvasEnabled()
+{
+    static bool canvasEnabled = GetHybridRenderSystemEnabled() &&
+        system::GetBoolParameter("persist.sys.graphic.hybrid_render_canvas_drawing_node_enabled", false);
+    return canvasEnabled;
+}
+
+bool RSSystemProperties::GetHybridRenderMemeoryReleaseEnabled()
+{
+    static bool memoryReleaseEnabled = GetHybridRenderSystemEnabled() &&
+        system::GetBoolParameter("persist.sys.graphic.hybrid_render_memory_release_enabled", false);
+    return memoryReleaseEnabled;
+}
+
+// The switch are for scheme debugging. After the scheme is stabilizated, the switch will be removed.
+bool RSSystemProperties::GetHybridRenderTextBlobEnabled()
+{
+    static bool textblobEnabled = GetHybridRenderSystemEnabled() &&
+        system::GetBoolParameter("persist.sys.graphic.hybrid_render_textblob_enabled", false);
+    return textblobEnabled;
+}
+
+// The switch are for scheme debugging. After the scheme is stabilizated, the switch will be removed.
+bool RSSystemProperties::GetHybridRenderSvgEnabled()
+{
+    static bool svgEnabled = GetHybridRenderSystemEnabled() &&
+        system::GetBoolParameter("persist.sys.graphic.hybrid_render_svg_enabled", false);
+    return svgEnabled;
+}
+
+// The switch are for scheme debugging. After the scheme is stabilizated, the switch will be removed.
+bool RSSystemProperties::GetHybridRenderHmsymbolEnabled()
+{
+    static bool hmsymbolEnabled = GetHybridRenderSystemEnabled() &&
+        system::GetBoolParameter("persist.sys.graphic.hybrid_render_hmsymbol_enabled", false);
+    return hmsymbolEnabled;
+}
+
+int32_t RSSystemProperties::GetHybridRenderSwitch(ComponentEnableSwitch bitSeq)
+{
+    static int32_t hybridRenderFeatureSwitch =
+        std::stol((system::GetParameter("const.graphics.hybridrenderfeatureswitch", "0x00")).c_str(), nullptr, 16);
+    static std::vector<int> hybridRenderSystemProperty(std::size(ComponentSwitchTable));
+
+    if (!GetHybridRenderEnabled()) {
+        return 0;
+    }
+
+    hybridRenderSystemProperty[static_cast<int>(bitSeq)] =
+        ComponentSwitchTable[static_cast<int>(bitSeq)].ComponentHybridSwitch();
+
+    return (GetHybridRenderCcmEnabled() && (!hybridRenderFeatureSwitch ?
+        1 : (1 << static_cast<int>(bitSeq)) & hybridRenderFeatureSwitch)) ||
+        hybridRenderSystemProperty[static_cast<int>(bitSeq)];
+}
+#endif
+
 } // namespace Rosen
 } // namespace OHOS

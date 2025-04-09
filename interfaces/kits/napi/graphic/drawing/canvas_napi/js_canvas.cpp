@@ -194,6 +194,10 @@ void DrawingPixelMapMesh(std::shared_ptr<Media::PixelMap> pixelMap, int column, 
     }
     Drawing::Point* texsPoint = builder.TexCoords();
     uint16_t* indices = builder.Indices();
+    if (!texsPoint || !indices) {
+        ROSEN_LOGE("Drawing_napi::textPoint or indices is nullptr");
+        return;
+    }
 
     const float height = static_cast<float>(pixelMap->GetHeight());
     const float width = static_cast<float>(pixelMap->GetWidth());
@@ -519,7 +523,8 @@ napi_value JsCanvas::OnDrawShadow(napi_env env, napi_callback_info info)
     JsPath* jsPath = nullptr;
     GET_UNWRAP_PARAM(ARGC_ZERO, jsPath);
 
-    Point3 offset, lightPos;
+    Point3 offset;
+    Point3 lightPos;
     if (!ConvertFromJsPoint3d(env, argv[ARGC_ONE], offset) || !ConvertFromJsPoint3d(env, argv[ARGC_TWO], lightPos)) {
         ROSEN_LOGE("JsCanvas::OnDrawShadow argv[ARGC_ONE] or argv[ARGC_TWO] is invalid.");
         return nullptr;
@@ -528,7 +533,8 @@ napi_value JsCanvas::OnDrawShadow(napi_env env, napi_callback_info info)
     double lightRadius = 0.0f;
     GET_DOUBLE_PARAM(ARGC_THREE, lightRadius);
 
-    ColorQuad ambientColor, spotColor;
+    ColorQuad ambientColor;
+    ColorQuad spotColor;
     if (!ConvertFromAdaptHexJsColor(env, argv[ARGC_FOUR], ambientColor) ||
         !ConvertFromAdaptHexJsColor(env, argv[ARGC_FIVE], spotColor)) {
         ROSEN_LOGE("JsCanvas::OnDrawShadow argv[ARGC_FOUR] or argv[ARGC_FIVE] is invalid.");
@@ -985,6 +991,10 @@ napi_value JsCanvas::OnDrawPoint(napi_env env, napi_callback_info info)
 
 static bool OnMakePoints(napi_env& env, Point* point, uint32_t size, napi_value& array)
 {
+    if (size > MAX_ELEMENTSIZE) {
+        ROSEN_LOGE("JsTextBlob::OnMakePoints size exceeds the upper limit");
+        return false;
+    }
     for (uint32_t i = 0; i < size; i++) {
         napi_value tempNumber = nullptr;
         napi_get_element(env, array, i, &tempNumber);
@@ -1182,10 +1192,8 @@ napi_value JsCanvas::OnDrawSingleCharacter(napi_env env, napi_callback_info info
         ROSEN_LOGE("JsCanvas::OnDrawSingleCharacter canvas is null");
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
-
     napi_value argv[ARGC_FOUR] = {nullptr};
     CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_FOUR);
-
     size_t len = 0;
     if (napi_get_value_string_utf8(env, argv[ARGC_ZERO], nullptr, 0, &len) != napi_ok) {
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Incorrect parameter0 type.");
@@ -1198,26 +1206,23 @@ napi_value JsCanvas::OnDrawSingleCharacter(napi_env env, napi_callback_info info
     if (napi_get_value_string_utf8(env, argv[ARGC_ZERO], str, len + 1, &len) != napi_ok) {
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Incorrect parameter0 type.");
     }
-
     JsFont* jsFont = nullptr;
     GET_UNWRAP_PARAM(ARGC_ONE, jsFont);
     double x = 0.0;
     GET_DOUBLE_PARAM(ARGC_TWO, x);
     double y = 0.0;
     GET_DOUBLE_PARAM(ARGC_THREE, y);
-
     std::shared_ptr<Font> font = jsFont->GetFont();
     if (font == nullptr) {
         ROSEN_LOGE("JsCanvas::OnDrawSingleCharacter font is nullptr");
         return nullptr;
     }
-    std::shared_ptr<Font> themeFont = GetThemeFont(font);
+    const char* currentStr = str;
+    int32_t unicode = SkUTF::NextUTF8(&currentStr, currentStr + len);
+    std::shared_ptr<Font> themeFont = MatchThemeFont(font, unicode);
     if (themeFont != nullptr) {
         font = themeFont;
     }
-
-    const char* currentStr = str;
-    int32_t unicode = SkUTF::NextUTF8(&currentStr, currentStr + len);
     size_t byteLen = currentStr - str;
     if (byteLen != len) {
         return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM,

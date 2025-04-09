@@ -29,6 +29,7 @@
 #include "skia_adapter/skia_graphics.h"
 #include "memory/rs_memory_graphic.h"
 #include "include/gpu/GrDirectContext.h"
+#include "utils/graphic_coretrace.h"
 #include "include/gpu/vk/GrVulkanTrackerInterface.h"
 #include "src/gpu/GrDirectContextPriv.h"
 
@@ -36,8 +37,10 @@
 #include "common/rs_obj_abs_geometry.h"
 #include "common/rs_singleton.h"
 #include "feature/uifirst/rs_sub_thread_manager.h"
+#include "feature_cfg/feature_param/extend_feature/mem_param.h"
+#include "feature_cfg/graphic_feature_param_manager.h"
 #include "memory/rs_tag_tracker.h"
-#include "pipeline/rs_main_thread.h"
+#include "pipeline/main_thread/rs_main_thread.h"
 #include "pipeline/rs_surface_render_node.h"
 #include "platform/common/rs_log.h"
 #include "platform/common/rs_system_properties.h"
@@ -45,14 +48,15 @@
 #include "app_mgr_client.h"
 #include "hisysevent.h"
 #include "image/gpu_context.h"
+#include "platform/common/rs_hisysevent.h"
+
+#ifdef RS_ENABLE_UNI_RENDER
+#include "ability_manager_client.h"
+#endif
 
 #ifdef RS_ENABLE_VK
 #include "feature/gpuComposition/rs_vk_image_manager.h"
 #include "platform/ohos/backend/rs_vulkan_context.h"
-#endif
-#ifdef RES_SCHED_ENABLE
-#include "res_sched_client.h"
-#include "res_sched_kill_reason.h"
 #endif
 static inline const char* GetThreadName()
 {
@@ -68,6 +72,8 @@ static inline const char* GetThreadName()
 namespace OHOS::Rosen {
 namespace {
 const std::string KERNEL_CONFIG_PATH = "/system/etc/hiview/kernel_leak_config.json";
+const std::string GPUMEM_INFO_PATH = "/proc/gpumem_process_info";
+const std::string EVENT_ENTER_RECENTS = "GESTURE_TO_RECENTS";
 constexpr uint32_t MEMUNIT_RATE = 1024;
 constexpr uint32_t MEMORY_REPORT_INTERVAL = 24 * 60 * 60 * 1000; // Each process can report at most once a day.
 constexpr uint32_t FRAME_NUMBER = 10; // Check memory every ten frames.
@@ -78,6 +84,7 @@ constexpr const char* MEM_GPU_TYPE = "gpu";
 constexpr const char* MEM_JEMALLOC_TYPE = "jemalloc";
 constexpr const char* MEM_SNAPSHOT = "snapshot";
 constexpr int DUPM_STRING_BUF_SIZE = 4000;
+constexpr int KILL_PROCESS_TYPE = 301;
 }
 
 std::mutex MemoryManager::mutex_;
@@ -316,7 +323,7 @@ void MemoryManager::CountMemory(
     std::for_each(pids.begin(), pids.end(), countMem);
 }
 
-static std::tuple<uint64_t, std::string, RectI> FindGeoById(uint64_t nodeId)
+static std::tuple<uint64_t, std::string, RectI, bool> FindGeoById(uint64_t nodeId)
 {
     constexpr int maxTreeDepth = 256;
     const auto& nodeMap = RSMainThread::Instance()->GetContext().GetNodeMap();
@@ -325,7 +332,7 @@ static std::tuple<uint64_t, std::string, RectI> FindGeoById(uint64_t nodeId)
     std::string windowName = "NONE";
     RectI nodeFrameRect;
     if (!node) {
-        return { windowId, windowName, nodeFrameRect };
+        return { windowId, windowName, nodeFrameRect, true };
     }
     nodeFrameRect =
         (node->GetRenderProperties().GetBoundsGeometry())->GetAbsRect();
@@ -347,7 +354,7 @@ static std::tuple<uint64_t, std::string, RectI> FindGeoById(uint64_t nodeId)
     if (!windowsNameFlag) {
         windowName = "EXISTS-BUT-NO-SURFACE";
     }
-    return { windowId, windowName, nodeFrameRect };
+    return { windowId, windowName, nodeFrameRect, false };
 }
 
 void MemoryManager::DumpRenderServiceMemory(DfxString& log)
@@ -355,6 +362,7 @@ void MemoryManager::DumpRenderServiceMemory(DfxString& log)
     log.AppendFormat("\n----------\nRenderService caches:\n");
     MemoryTrack::Instance().DumpMemoryStatistics(log, FindGeoById);
     RSMainThread::Instance()->RenderServiceAllNodeDump(log);
+    RSMainThread::Instance()->RenderServiceAllSurafceDump(log);
 }
 
 void MemoryManager::DumpDrawingCpuMemory(DfxString& log)
@@ -510,6 +518,16 @@ void MemoryManager::DumpGpuStats(DfxString& log, const Drawing::GPUContext* gpuC
         }
     }
 #endif
+#if defined (SK_VULKAN) && defined (SKIA_DFX_FOR_GPURESOURCE_CORETRACE)
+    static thread_local int tid = gettid();
+    log.AppendFormat("\n------------------\n[%s:%d] dumpAllCoreTrace:\n", GetThreadName(), tid);
+    std::stringstream allCoreTrace;
+    gpuContext->DumpAllCoreTrace(allCoreTrace);
+    std::string s;
+    while (std::getline(allCoreTrace, s, '\n')) {
+        log.AppendFormat("%s\n", s.c_str());
+    }
+#endif
 }
 
 void ProcessJemallocString(std::string* sp, const char* str)
@@ -599,6 +617,17 @@ uint64_t ParseMemoryLimit(const cJSON* json, const char* name)
 
 void MemoryManager::InitMemoryLimit()
 {
+    auto featureParam = GraphicFeatureParamManager::GetInstance().GetFeatureParam(FEATURE_CONFIGS[MEM]);
+    if (!featureParam) {
+        RS_LOGE("MemoryManager::InitMemoryLimit can not get mem featureParam");
+        return;
+    }
+    std::string rsWatchPointParamName = std::static_pointer_cast<MEMParam>(featureParam)->GetRSWatchPoint();
+    if (rsWatchPointParamName.empty()) {
+        RS_LOGI("MemoryManager::InitMemoryLimit can not find rsWatchPoint");
+        return;
+    }
+
     std::ifstream configFile;
     configFile.open(KERNEL_CONFIG_PATH);
     if (!configFile.is_open()) {
@@ -627,7 +656,7 @@ void MemoryManager::InitMemoryLimit()
         cJSON_Delete(root);
         return;
     }
-    cJSON* rsWatchPoint = cJSON_GetObjectItem(version, "rs_watchpoint");
+    cJSON* rsWatchPoint = cJSON_GetObjectItem(version, rsWatchPointParamName.c_str());
     if (rsWatchPoint == nullptr) {
         RS_LOGE("MemoryManager::InitMemoryLimit can not find rsWatchPoint");
         cJSON_Delete(root);
@@ -701,7 +730,7 @@ void MemoryManager::MemoryOverCheck(Drawing::GPUContext* gpuContext)
                 }
             }
             if (needReport) {
-                MemoryOverReport(pid, memoryInfo, bundleName, "RENDER_MEMORY_OVER_WARNING");
+                MemoryOverReport(pid, memoryInfo, bundleName, RSEventName::RENDER_MEMORY_OVER_WARNING);
             }
         }
     };
@@ -711,15 +740,13 @@ void MemoryManager::MemoryOverCheck(Drawing::GPUContext* gpuContext)
 
 static void KillProcessByPid(const pid_t pid, const std::string& processName, const std::string& reason)
 {
-#ifdef RES_SCHED_ENABLE
-    std::unordered_map<std::string, std::string> killInfo;
-    killInfo["pid"] = std::to_string(pid);
-    killInfo["processName"] = processName;
-    killInfo["killReason"] = reason;
+#ifdef RS_ENABLE_UNI_RENDER
     if (pid > 0) {
         int32_t eventWriteStatus = -1;
-        int32_t killStatus = ResourceSchedule::ResSchedClient::GetInstance().KillProcess(killInfo);
-        if (killStatus == 0) {
+        AAFwk::ExitReason killReason{AAFwk::Reason::REASON_RESOURCE_CONTROL, KILL_PROCESS_TYPE, reason};
+        int32_t ret = (int32_t)AAFwk::AbilityManagerClient::GetInstance()->KillProcessWithReason(pid, killReason);
+        if (ret != ERR_OK) {
+            RS_TRACE_NAME("KillProcessByPid HiSysEventWrite");
             eventWriteStatus = HiSysEventWrite(HiviewDFX::HiSysEvent::Domain::FRAMEWORK, "PROCESS_KILL",
                 HiviewDFX::HiSysEvent::EventType::FAULT, "PID", pid, "PROCESS_NAME", processName,
                 "MSG", reason, "FOREGROUND", false);
@@ -727,7 +754,7 @@ static void KillProcessByPid(const pid_t pid, const std::string& processName, co
         // To prevent the print from being filtered, use RS_LOGE.
         RS_LOGE("KillProcessByPid, pid: %{public}d, process name: %{public}s, "
             "killStatus: %{public}d, eventWriteStatus: %{public}d, reason: %{public}s",
-            static_cast<int32_t>(pid), processName.c_str(), killStatus, eventWriteStatus, reason.c_str());
+            static_cast<int32_t>(pid), processName.c_str(), ret, eventWriteStatus, reason.c_str());
     }
 #endif
 }
@@ -760,40 +787,38 @@ void MemoryManager::MemoryOverflow(pid_t pid, size_t overflowMemory, bool isGpu)
     std::string reason = "RENDER_MEMORY_OVER_ERROR: cpu[" + std::to_string(info.cpuMemory)
         + "], gpu[" + std::to_string(info.gpuMemory) + "], total["
         + std::to_string(info.TotalMemory()) + "]";
-    MemoryOverReport(pid, info, bundleName, "RENDER_MEMORY_OVER_ERROR");
+    MemoryOverReport(pid, info, bundleName, RSEventName::RENDER_MEMORY_OVER_ERROR);
     KillProcessByPid(pid, bundleName, reason);
     RS_LOGE("RSMemoryOverflow pid[%{public}d] cpu[%{public}zu] gpu[%{public}zu]", pid, info.cpuMemory, info.gpuMemory);
-}
-
-void MemoryManager::CheckIsClearApp()
-{
-    // Clear two Applications in one second, post task to reclaim.
-    auto& unirenderThread = RSUniRenderThread::Instance();
-    if (!unirenderThread.IsTimeToReclaim()) {
-        static std::chrono::steady_clock::time_point lastClearAppTime = std::chrono::steady_clock::now();
-        auto currentTime = std::chrono::steady_clock::now();
-        bool isTimeToReclaim = std::chrono::duration_cast<std::chrono::milliseconds>(
-            currentTime - lastClearAppTime).count() < CLEAR_TWO_APPS_TIME;
-        if (isTimeToReclaim) {
-            unirenderThread.ReclaimMemory();
-            unirenderThread.SetTimeToReclaim(true);
-        }
-        lastClearAppTime = currentTime;
-    }
 }
 
 void MemoryManager::MemoryOverReport(const pid_t pid, const MemorySnapshotInfo& info, const std::string& bundleName,
     const std::string& reportName)
 {
-    int ret = HiSysEventWrite(OHOS::HiviewDFX::HiSysEvent::Domain::GRAPHIC, reportName,
-        OHOS::HiviewDFX::HiSysEvent::EventType::STATISTIC, "PID", pid,
+    std::string gpuMemInfo;
+    std::ifstream gpuMemInfoFile;
+    gpuMemInfoFile.open(GPUMEM_INFO_PATH);
+    if (gpuMemInfoFile.is_open()) {
+        std::stringstream gpuMemInfoStream;
+        gpuMemInfoStream << gpuMemInfoFile.rdbuf();
+        gpuMemInfo = gpuMemInfoStream.str();
+        gpuMemInfoFile.close();
+    } else {
+        gpuMemInfo = reportName;
+        RS_LOGE("MemoryManager::MemoryOverReport can not open gpumem info");
+    }
+
+    RS_TRACE_NAME("MemoryManager::MemoryOverReport HiSysEventWrite");
+    int ret = RSHiSysEvent::EventWrite(reportName, RSEventType::RS_STATISTIC,
+        "PID", pid,
         "BUNDLE_NAME", bundleName,
         "CPU_MEMORY", info.cpuMemory,
         "GPU_MEMORY", info.gpuMemory,
-        "TOTAL_MEMORY", info.TotalMemory());
-    RS_LOGW("RSMemoryOverReport pid[%{public}d] bundleName[%{public}s] cpu[%{public}zu] "
-        "gpu[%{public}zu] total[%{public}zu] ret[%{public}d]",
-        pid, bundleName.c_str(), info.cpuMemory, info.gpuMemory, info.TotalMemory(), ret);
+        "TOTAL_MEMORY", info.TotalMemory(),
+        "GPU_PROCESS_INFO", gpuMemInfo);
+    RS_LOGW("hisysevent writ result=%{public}d, send event [FRAMEWORK,PROCESS_KILL], "
+        "pid[%{public}d] bundleName[%{public}s] cpu[%{public}zu] gpu[%{public}zu] total[%{public}zu]",
+        ret, pid, bundleName.c_str(), info.cpuMemory, info.gpuMemory, info.TotalMemory());
 }
 
 void MemoryManager::TotalMemoryOverReport(const std::unordered_map<pid_t, MemorySnapshotInfo>& infoMap)
@@ -853,4 +878,37 @@ void MemoryManager::DumpExitPidMem(std::string& log, int pid)
     dfxlog.AppendFormat("pid: %d totalSize: %zu \n", pid, (allNodeAndPixelmapSize + allModifySize + allGpuSize));
     log.append(dfxlog.GetString());
 }
+
+RSReclaimMemoryManager& RSReclaimMemoryManager::Instance()
+{
+    static RSReclaimMemoryManager instance;
+    return instance;
+}
+
+void RSReclaimMemoryManager::TriggerReclaimTask()
+{
+    // Clear two Applications in one second, post task to reclaim.
+    auto& unirenderThread = RSUniRenderThread::Instance();
+    if (!unirenderThread.IsTimeToReclaim()) {
+        static std::chrono::steady_clock::time_point lastClearAppTime = std::chrono::steady_clock::now();
+        auto currentTime = std::chrono::steady_clock::now();
+        bool isTimeToReclaim = std::chrono::duration_cast<std::chrono::milliseconds>(
+            currentTime - lastClearAppTime).count() < CLEAR_TWO_APPS_TIME;
+        if (isTimeToReclaim) {
+            unirenderThread.ReclaimMemory();
+            unirenderThread.SetTimeToReclaim(true);
+            isReclaimInterrupt_.store(false);
+        }
+        lastClearAppTime = currentTime;
+    }
+}
+
+void RSReclaimMemoryManager::InterruptReclaimTask(const std::string& sceneId)
+{
+    // When operate in launcher, interrupt reclaim task.
+    if (!isReclaimInterrupt_.load() && sceneId != EVENT_ENTER_RECENTS) {
+        isReclaimInterrupt_.store(true);
+    }
+}
+
 } // namespace OHOS::Rosen

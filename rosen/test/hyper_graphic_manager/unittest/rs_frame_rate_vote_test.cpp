@@ -17,7 +17,7 @@
 #include <test_header.h>
 
 #include "rs_frame_rate_vote.h"
-#include "hgm_core.h"
+#include "hgm_test_base.h"
 #include "surface_buffer_impl.h"
 
 using namespace testing;
@@ -27,7 +27,7 @@ namespace OHOS {
 namespace Rosen {
 namespace {
 }
-class RSFrameRateVoteTest : public testing::Test {
+class RSFrameRateVoteTest : public HgmTestBase {
 public:
     static void SetUpTestCase();
     static void TearDownTestCase();
@@ -35,17 +35,75 @@ public:
     void TearDown();
 };
 
-void RSFrameRateVoteTest::SetUpTestCase() {}
+void RSFrameRateVoteTest::SetUpTestCase()
+{
+    HgmTestBase::SetUpTestCase();
+}
 void RSFrameRateVoteTest::TearDownTestCase() {}
 void RSFrameRateVoteTest::SetUp() {}
 void RSFrameRateVoteTest::TearDown() {}
 
 /**
- * @tc.name: VideoFrameRateVote001
- * @tc.desc: Verify the result of VideoFrameRateVote function
+ * @tc.name: SetTransactionFlags001
+ * @tc.desc: Verify the result of SetTransactionFlags function
  * @tc.type: FUNC
  * @tc.require:
  */
+HWTEST_F(RSFrameRateVoteTest, SetTransactionFlags001, Function | SmallTest | Level1)
+{
+    std::string transactionFlags = "";
+    DelayedSingleton<RSFrameRateVote>::GetInstance()->SetTransactionFlags(transactionFlags);
+    ASSERT_EQ(DelayedSingleton<RSFrameRateVote>::GetInstance()->transactionFlags_, transactionFlags);
+}
+
+/**
+ * @tc.name: CheckSurfaceAndUi001
+ * @tc.desc: Verify the result of CheckSurfaceAndUi function
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSFrameRateVoteTest, CheckSurfaceAndUi001, Function | SmallTest | Level1)
+{
+    DelayedSingleton<RSFrameRateVote>::GetInstance()->transactionFlags_ = "";
+    DelayedSingleton<RSFrameRateVote>::GetInstance()->lastVotedPid_ = 1000;
+    ASSERT_EQ(DelayedSingleton<RSFrameRateVote>::GetInstance()->CheckSurfaceAndUi(
+        OHSurfaceSource::OH_SURFACE_SOURCE_VIDEO),
+        false);
+    DelayedSingleton<RSFrameRateVote>::GetInstance()->transactionFlags_ = "";
+    DelayedSingleton<RSFrameRateVote>::GetInstance()->lastVotedPid_ = 1000;
+    DelayedSingleton<RSFrameRateVote>::GetInstance()->CheckSurfaceAndUi(OHSurfaceSource::OH_SURFACE_SOURCE_DEFAULT);
+    usleep(40000);
+    ASSERT_EQ(DelayedSingleton<RSFrameRateVote>::GetInstance()->CheckSurfaceAndUi(
+        OHSurfaceSource::OH_SURFACE_SOURCE_DEFAULT),
+        true);
+    DelayedSingleton<RSFrameRateVote>::GetInstance()->transactionFlags_ = "1000,30";
+    DelayedSingleton<RSFrameRateVote>::GetInstance()->lastVotedPid_ = 1000;
+    DelayedSingleton<RSFrameRateVote>::GetInstance()->CheckSurfaceAndUi(OHSurfaceSource::OH_SURFACE_SOURCE_DEFAULT);
+    usleep(40000);
+    ASSERT_EQ(DelayedSingleton<RSFrameRateVote>::GetInstance()->CheckSurfaceAndUi(
+        OHSurfaceSource::OH_SURFACE_SOURCE_DEFAULT),
+        true);
+    DelayedSingleton<RSFrameRateVote>::GetInstance()->transactionFlags_ = "1000,30";
+    DelayedSingleton<RSFrameRateVote>::GetInstance()->lastVotedPid_ = 1000;
+    DelayedSingleton<RSFrameRateVote>::GetInstance()->CheckSurfaceAndUi(OHSurfaceSource::OH_SURFACE_SOURCE_VIDEO);
+    usleep(40000);
+    ASSERT_EQ(DelayedSingleton<RSFrameRateVote>::GetInstance()->CheckSurfaceAndUi(
+        OHSurfaceSource::OH_SURFACE_SOURCE_VIDEO),
+        true);
+    DelayedSingleton<RSFrameRateVote>::GetInstance()->transactionFlags_ = "500,30";
+    DelayedSingleton<RSFrameRateVote>::GetInstance()->lastVotedPid_ = 1000;
+    DelayedSingleton<RSFrameRateVote>::GetInstance()->CheckSurfaceAndUi(OHSurfaceSource::OH_SURFACE_SOURCE_DEFAULT);
+    usleep(40000);
+    ASSERT_EQ(DelayedSingleton<RSFrameRateVote>::GetInstance()->CheckSurfaceAndUi(
+        OHSurfaceSource::OH_SURFACE_SOURCE_DEFAULT),
+        true);
+    DelayedSingleton<RSFrameRateVote>::GetInstance()->transactionFlags_ = "500,30";
+    DelayedSingleton<RSFrameRateVote>::GetInstance()->lastVotedPid_ = 1000;
+    ASSERT_EQ(DelayedSingleton<RSFrameRateVote>::GetInstance()->CheckSurfaceAndUi(
+        OHSurfaceSource::OH_SURFACE_SOURCE_VIDEO),
+        false);
+}
+
 HWTEST_F(RSFrameRateVoteTest, VideoFrameRateVote001, Function | SmallTest | Level1)
 {
     sptr<SurfaceBuffer> nullBuffer = nullptr;
@@ -200,6 +258,8 @@ HWTEST_F(RSFrameRateVoteTest, NotifyRefreshRateEvent001, Function | SmallTest | 
     DelayedSingleton<RSFrameRateVote>::GetInstance()->NotifyRefreshRateEvent(DEFAULT_PID, eventInfo2);
     ASSERT_FALSE(DelayedSingleton<RSFrameRateVote>::GetInstance()->isVoted_);
     DelayedSingleton<RSFrameRateVote>::GetInstance()->NotifyRefreshRateEvent(DEFAULT_PID, eventInfo2);
+    pid_t pid1 = 1;
+    DelayedSingleton<RSFrameRateVote>::GetInstance()->NotifyRefreshRateEvent(pid1, eventInfo2);
 }
 } // namespace Rosen
 } // namespace OHOS

@@ -23,8 +23,8 @@
 #include <fcntl.h>
 #include <fuzzer/FuzzedDataProvider.h>
 
-#include "pipeline/rs_main_thread.h"
-#include "pipeline/rs_render_service_connection.h"
+#include "pipeline/main_thread/rs_main_thread.h"
+#include "pipeline/main_thread/rs_render_service_connection.h"
 #include "platform/ohos/rs_irender_service.h"
 #include "transaction/rs_render_service_connection_stub.h"
 #include "transaction/rs_transaction_proxy.h"
@@ -243,10 +243,9 @@ bool DoGetBitmap(const uint8_t* data, size_t size)
     g_pos = 0;
     auto newPid = getpid();
     auto screenManagerPtr = impl::RSScreenManager::GetInstance();
-    auto mainThread = RSMainThread::Instance();
     sptr<RSIConnectionToken> token_ = new IRemoteStub<RSIConnectionToken>();
     sptr<RSRenderServiceConnectionStub> connectionStub_ =
-        new RSRenderServiceConnection(newPid, nullptr, mainThread, screenManagerPtr, token_->AsObject(), nullptr);
+        new RSRenderServiceConnection(newPid, nullptr, nullptr, screenManagerPtr, token_->AsObject(), nullptr);
 
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_BITMAP);
     MessageParcel dataParcel;
@@ -677,22 +676,20 @@ bool DoGetScreenSupportedRefreshRates(const uint8_t* data, size_t size)
     g_size = size;
     g_pos = 0;
 
-    FuzzedDataProvider fdp(data, size);
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_SUPPORTED_REFRESH_RATES);
     auto newPid = getpid();
-
+    auto screenManagerPtr = impl::RSScreenManager::GetInstance();
+    auto mainThread = RSMainThread::Instance();
     sptr<RSIConnectionToken> token_ = new IRemoteStub<RSIConnectionToken>();
     sptr<RSRenderServiceConnectionStub> connectionStub_ =
-        new RSRenderServiceConnection(newPid, nullptr, nullptr, nullptr, token_->AsObject(), nullptr);
+        new RSRenderServiceConnection(newPid, nullptr, mainThread, screenManagerPtr, token_->AsObject(), nullptr);
 
     MessageOption option;
     MessageParcel dataParcel;
     MessageParcel replyParcel;
-
-    std::vector<uint8_t> subData =
-        fdp.ConsumeBytes<uint8_t>(fdp.ConsumeIntegralInRange<size_t>(0, fdp.remaining_bytes()));
+    ScreenId id = GetData<uint64_t>();
     dataParcel.WriteInterfaceToken(GetDescriptor());
-    dataParcel.WriteBuffer(subData.data(), subData.size());
+    dataParcel.WriteUint64(id);
     connectionStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
     return true;
 }
@@ -1292,12 +1289,18 @@ bool DoCreateNodeAndSurface(const uint8_t* data, size_t size)
     MessageOption option;
 
     NodeId id = static_cast<NodeId>(newPid) << 32;
+    uint8_t type = GetData<uint8_t>();
+    bool isTextureExportNode = GetData<bool>();
+    bool isSync = GetData<bool>();
+    uint8_t surfaceWindowType = GetData<uint8_t>();
+    bool unobscured = GetData<bool>();
     dataParcel.WriteUint64(id);
     dataParcel.WriteString("SurfaceName");
-    dataParcel.WriteUint8(0);
-    dataParcel.WriteBool(true);
-    dataParcel.WriteBool(true);
-    dataParcel.WriteUint8(0);
+    dataParcel.WriteUint8(type);
+    dataParcel.WriteBool(isTextureExportNode);
+    dataParcel.WriteBool(isSync);
+    dataParcel.WriteUint8(surfaceWindowType);
+    dataParcel.WriteBool(unobscured);
     connectionStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
     return true;
 }
@@ -2975,6 +2978,37 @@ bool DoNotifyDynamicModeEvent(const uint8_t* data, size_t size)
     return true;
 }
 
+bool DoNotifyHgmConfigEvent(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    FuzzedDataProvider fdp(data, size);
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_HGMCONFIG_EVENT);
+    auto newPid = getpid();
+
+    sptr<RSIConnectionToken> token_ = new IRemoteStub<RSIConnectionToken>();
+    sptr<RSRenderServiceConnectionStub> connectionStub_ =
+        new RSRenderServiceConnection(newPid, nullptr, nullptr, nullptr, token_->AsObject(), nullptr);
+
+    MessageOption option;
+    MessageParcel dataParcel;
+    MessageParcel replyParcel;
+
+    std::vector<uint8_t> subData =
+        fdp.ConsumeBytes<uint8_t>(fdp.ConsumeIntegralInRange<size_t>(0, fdp.remaining_bytes()));
+    dataParcel.WriteInterfaceToken(GetDescriptor());
+    dataParcel.WriteBuffer(subData.data(), subData.size());
+    connectionStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
+    return true;
+}
+
 bool DoSetFocusAppInfo()
 {
     int32_t pid = GetData<int32_t>();
@@ -3066,7 +3100,8 @@ bool DoSetSystemAnimatedScenes()
     }
     option.SetFlags(MessageOption::TF_SYNC);
     uint32_t systemAnimatedScenes = GetData<uint32_t>();
-    if (!dataP.WriteUint32(systemAnimatedScenes)) {
+    bool isRegularAnimation = GetData<bool>();
+    if (!dataP.WriteUint32(systemAnimatedScenes) || !dataP.WriteBool(isRegularAnimation)) {
         return false;
     }
     if (rsConnStub_ == nullptr) {
@@ -3252,8 +3287,12 @@ bool DoCreateVSyncConnection(const uint8_t* data, size_t size)
     auto screenManagerPtr = impl::RSScreenManager::GetInstance();
     auto mainThread = RSMainThread::Instance();
     sptr<RSIConnectionToken> token_ = new IRemoteStub<RSIConnectionToken>();
-    sptr<RSRenderServiceConnectionStub> connectionStub_ =
-        new RSRenderServiceConnection(newPid, nullptr, mainThread, screenManagerPtr, token_->AsObject(), nullptr);
+    DVSyncFeatureParam dvsyncParam;
+    auto generator = CreateVSyncGenerator();
+    auto appVSyncController = new VSyncController(generator, 0);
+    sptr<VSyncDistributor> appVSyncDistributor = new VSyncDistributor(appVSyncController, "app", dvsyncParam);
+    sptr<RSRenderServiceConnectionStub> connectionStub_ = new RSRenderServiceConnection(
+        newPid, nullptr, mainThread, screenManagerPtr, token_->AsObject(), appVSyncDistributor);
     MessageOption option;
     MessageParcel dataParcel;
     MessageParcel replyParcel;
@@ -3261,9 +3300,12 @@ bool DoCreateVSyncConnection(const uint8_t* data, size_t size)
     auto samgr = SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
     auto remoteObject = samgr->GetSystemAbility(RENDER_SERVICE);
     sptr<VSyncIConnectionToken> vsyncIConnectionToken_ = iface_cast<VSyncIConnectionToken>(remoteObject);
-
+    uint64_t id = GetData<uint64_t>();
+    NodeId windowNodeID = GetData<NodeId>();
     dataParcel.WriteString(" ");
     dataParcel.WriteRemoteObject(vsyncIConnectionToken_->AsObject());
+    dataParcel.WriteUint64(id);
+    dataParcel.WriteUint64(windowNodeID);
     dataParcel.RewindRead(0);
     connectionStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
     return true;
@@ -3424,9 +3466,11 @@ bool DoRegisterBufferAvailableListener(const uint8_t* data, size_t size)
     auto remoteObject = samgr->GetSystemAbility(RENDER_SERVICE);
     sptr<RSIBufferAvailableCallback> rsIBufferAvailableCallback_ = iface_cast<RSIBufferAvailableCallback>(remoteObject);
     auto nodeId = static_cast<NodeId>(newPid) << 32;
+    bool isFromRenderThread = GetData<bool>();
     dataParcel.WriteInterfaceToken(GetDescriptor());
     dataParcel.WriteUint64(nodeId);
     dataParcel.WriteRemoteObject(rsIBufferAvailableCallback_->AsObject());
+    dataParcel.WriteBool(isFromRenderThread);
     dataParcel.RewindRead(0);
     connectionStub_->OnRemoteRequest(code, dataParcel, replyParcel, option);
     return true;
@@ -3713,6 +3757,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     OHOS::Rosen::DoGetScreenColorSpace(data, size);
     OHOS::Rosen::DoSetScreenColorSpace(data, size);
     OHOS::Rosen::DoSetFocusAppInfo();
+    OHOS::Rosen::DoNotifyHgmConfigEvent(data, size);
     OHOS::Rosen::DoGetScreenSupportedColorGamuts();
     OHOS::Rosen::DoSetGlobalDarkColorMode();
     OHOS::Rosen::DoSetSystemAnimatedScenes();
@@ -3732,6 +3777,5 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     OHOS::Rosen::DoSetScreenRefreshRate(data, size);
     OHOS::Rosen::DoGetScreenCurrentRefreshRate(data, size);
     OHOS::Rosen::DoCreateNode(data, size);
-
     return 0;
 }

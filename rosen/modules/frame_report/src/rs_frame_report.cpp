@@ -40,14 +40,7 @@ RsFrameReport& RsFrameReport::GetInstance()
     return instance;
 }
 
-RsFrameReport::RsFrameReport() {}
-
-RsFrameReport::~RsFrameReport()
-{
-    CloseLibrary();
-}
-
-void RsFrameReport::Init()
+RsFrameReport::RsFrameReport()
 {
     int ret = LoadLibrary();
     if (!ret) {
@@ -59,6 +52,16 @@ void RsFrameReport::Init()
     if (initFunc_ != nullptr) {
         initFunc_();
     }
+}
+
+RsFrameReport::~RsFrameReport()
+{
+    CloseLibrary();
+}
+
+void RsFrameReport::Init()
+{
+    ReportSchedEvent(FrameSchedEvent::INIT, {});
 }
 
 bool RsFrameReport::LoadLibrary()
@@ -120,9 +123,6 @@ int RsFrameReport::GetEnable()
 
 void RsFrameReport::ReportSchedEvent(FrameSchedEvent event, const std::unordered_map<std::string, std::string> &payload)
 {
-    if (!GetEnable()) {
-        return;
-    }
     if (reportSchedEventFunc_ == nullptr) {
         reportSchedEventFunc_ = (ReportSchedEventFunc)LoadSymbol("ReportSchedEvent");
     }
@@ -133,11 +133,92 @@ void RsFrameReport::ReportSchedEvent(FrameSchedEvent event, const std::unordered
     }
 }
 
+void RsFrameReport::ProcessCommandsStart()
+{
+    if (processCommandsStartFun_ == nullptr) {
+        processCommandsStartFun_ = (ProcessCommandsStartFunc)LoadSymbol("ProcessCommandsStart");
+    }
+    if (processCommandsStartFun_ != nullptr) {
+        processCommandsStartFun_();
+    } else {
+        LOGE("RsFrameReport:[ProcessCommandsStart]load ProcessCommandsStart function failed!");
+    }
+}
+ 
+void RsFrameReport::AnimateStart()
+{
+    if (animateStartFunc_ == nullptr) {
+        animateStartFunc_ = (AnimateStartFunc)LoadSymbol("AnimateStart");
+    }
+    if (animateStartFunc_ != nullptr) {
+        animateStartFunc_();
+    } else {
+        LOGE("RsFrameReport:[AnimateStart]load AnimateStart function failed!");
+    }
+}
+ 
+void RsFrameReport::RenderStart(uint64_t timestamp)
+{
+    if (renderStartFunc_ == nullptr) {
+        renderStartFunc_ = (RenderStartFunc)LoadSymbol("RenderStart");
+    }
+    if (renderStartFunc_ != nullptr) {
+        renderStartFunc_(timestamp);
+    } else {
+        LOGE("RsFrameReport:[RenderStart]load RenderStart function failed!");
+    }
+}
+ 
+void RsFrameReport::RSRenderStart()
+{
+    if (parallelRenderStartFunc_ == nullptr) {
+        parallelRenderStartFunc_ = (ParallelRenderStartFunc)LoadSymbol("RSRenderStart");
+    }
+    if (parallelRenderStartFunc_ != nullptr) {
+        parallelRenderStartFunc_();
+    } else {
+        LOGE("RsFrameReport:[RSRenderStart]load RSRenderStart function failed!");
+    }
+}
+ 
+void RsFrameReport::RenderEnd()
+{
+    if (renderEndFunc_ == nullptr) {
+        renderEndFunc_ = (RenderEndFunc)LoadSymbol("RenderEnd");
+    }
+    if (renderEndFunc_ != nullptr) {
+        renderEndFunc_();
+    } else {
+        LOGE("RsFrameReport:[RenderEnd]load RenderEnd function failed!");
+    }
+}
+ 
+void RsFrameReport::RSRenderEnd()
+{
+    if (parallelRenderEndFunc_ == nullptr) {
+        parallelRenderEndFunc_ = (ParallelRenderEndFunc)LoadSymbol("RSRenderEnd");
+    }
+    if (parallelRenderEndFunc_ != nullptr) {
+        parallelRenderEndFunc_();
+    } else {
+        LOGE("RsFrameReport:[RSRenderEnd]load RSRenderEnd function failed!");
+    }
+}
+ 
+void RsFrameReport::SendCommandsStart()
+{
+    if (sendCommandsStartFunc_ == nullptr) {
+        sendCommandsStartFunc_ = (SendCommandsStartFunc)LoadSymbol("SendCommandsStart");
+    }
+    if (sendCommandsStartFunc_ != nullptr) {
+        sendCommandsStartFunc_();
+    } else {
+        LOGE("RsFrameReport:[SendCommandsStart]load SendCommandsStart function failed!");
+    }
+}
+
 void RsFrameReport::SetFrameParam(int requestId, int load, int schedFrameNum, int value)
 {
-    if (!GetEnable()) {
-        return;
-    }
     if (setFrameParamFunc_ == nullptr) {
         setFrameParamFunc_ = (SetFrameParamFunc)LoadSymbol("SetFrameParam");
     }
@@ -149,81 +230,24 @@ void RsFrameReport::SetFrameParam(int requestId, int load, int schedFrameNum, in
     }
 }
 
-void RsFrameReport::SendCommandsStart()
-{
-    if (!GetEnable()) {
-        return;
-    }
-    if (sendCommandsStartFunc_ == nullptr) {
-        sendCommandsStartFunc_ = (SendCommandsStartFunc)LoadSymbol("SendCommandsStart");
-    }
-
-    if (sendCommandsStartFunc_ != nullptr) {
-        sendCommandsStartFunc_();
-    } else {
-        LOGE("RsFrameReport:[SendCommandsStart]load SendCommandsStart function failed!");
-    }
-}
-
-void RsFrameReport::RenderStart(uint64_t timestamp)
-{
-    std::unordered_map<std::string, std::string> payload = {};
-    payload["vsyncTime"] = std::to_string(timestamp);
-    ReportSchedEvent(FrameSchedEvent::RS_RENDER_START, payload);
-}
-
-void RsFrameReport::RenderEnd()
-{
-    ReportSchedEvent(FrameSchedEvent::RS_RENDER_END, {});
-}
-
-void RsFrameReport::UniRenderStart()
-{
-    ReportSchedEvent(FrameSchedEvent::RS_UNI_RENDER_START, {});
-}
-
-void RsFrameReport::CheckUnblockMainThreadPoint()
+void RsFrameReport::UnblockMainThread()
 {
     ReportSchedEvent(FrameSchedEvent::RS_UNBLOCK_MAINTHREAD, {});
 }
 
-void RsFrameReport::CheckPostAndWaitPoint()
+void RsFrameReport::PostAndWait()
 {
     ReportSchedEvent(FrameSchedEvent::RS_POST_AND_WAIT, {});
 }
 
-void RsFrameReport::CheckBeginFlushPoint()
+void RsFrameReport::BeginFlush()
 {
     ReportSchedEvent(FrameSchedEvent::RS_BEGIN_FLUSH, {});
 }
 
-void RsFrameReport::ReportBufferCount(int count)
+void RsFrameReport::ReportDDGRTaskInfo()
 {
-    if (bufferCount_ == count) {
-        return;
-    }
-    bufferCount_ = count;
-    std::unordered_map<std::string, std::string> payload = {};
-    payload["bufferCount"] = std::to_string(count);
-    ReportSchedEvent(FrameSchedEvent::RS_BUFFER_COUNT, payload);
-}
-
-void RsFrameReport::ReportHardwareInfo(int tid)
-{
-    if (hardwareTid_ == tid) {
-        return;
-    }
-    hardwareTid_ = tid;
-    std::unordered_map<std::string, std::string> payload = {};
-    payload["hardwareTid"] = std::to_string(tid);
-    ReportSchedEvent(FrameSchedEvent::RS_HARDWARE_INFO, payload);
-}
-
-void RsFrameReport::ReportFrameDeadline(int deadline)
-{
-    std::unordered_map<std::string, std::string> payload = {};
-    payload["rsFrameDeadline"] = std::to_string(deadline);
-    ReportSchedEvent(FrameSchedEvent::RS_FRAME_DEADLINE, payload);
+    ReportSchedEvent(FrameSchedEvent::RS_DDGR_TASK, {});
 }
 } // namespace Rosen
 } // namespace OHOS

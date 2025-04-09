@@ -19,19 +19,19 @@
 
 #include "hdi_layer.h"
 #include "hdi_layer_info.h"
-#include "luminance/rs_luminance_control.h"
 #include "rs_trace.h"
 #include "rs_uni_render_util.h"
 #include "string_utils.h"
 #include "surface_type.h"
 
 #include "common/rs_optional_trace.h"
+#include "display_engine/rs_luminance_control.h"
 #include "drawable/rs_display_render_node_drawable.h"
 #include "drawable/rs_surface_render_node_drawable.h"
-#include "feature/uifirst/rs_sub_thread_manager.h"
 #include "params/rs_display_render_params.h"
 #include "params/rs_surface_render_params.h"
 #include "feature/round_corner_display/rs_rcd_surface_render_node.h"
+#include "feature/round_corner_display/rs_rcd_surface_render_node_drawable.h"
 #include "platform/common/rs_log.h"
 
 namespace OHOS {
@@ -55,7 +55,6 @@ bool RSUniRenderProcessor::Init(RSDisplayRenderNode& node, int32_t offsetX, int3
     // so we do not need to handle rotation in composer adapter any more,
     // just pass the buffer to composer straightly.
     screenInfo_.rotation = ScreenRotation::ROTATION_0;
-    isPhone_ = RSMainThread::Instance()->GetDeviceType() == DeviceType::PHONE;
     return uniComposerAdapter_->Init(screenInfo_, offsetX_, offsetY_, mirrorAdaptiveCoefficient_);
 }
 
@@ -69,7 +68,6 @@ bool RSUniRenderProcessor::InitForRenderThread(DrawableV2::RSDisplayRenderNodeDr
     // so we do not need to handle rotation in composer adapter any more,
     // just pass the buffer to composer straightly.
     screenInfo_.rotation = ScreenRotation::ROTATION_0;
-    isPhone_ = RSMainThread::Instance()->GetDeviceType() == DeviceType::PHONE;
     return uniComposerAdapter_->Init(screenInfo_, offsetX_, offsetY_, mirrorAdaptiveCoefficient_);
 }
 
@@ -164,38 +162,6 @@ void RSUniRenderProcessor::CreateLayerForRenderThread(DrawableV2::RSSurfaceRende
     params.SetLayerCreated(true);
 }
 
-void RSUniRenderProcessor::CreateUIFirstLayer(DrawableV2::RSSurfaceRenderNodeDrawable& drawable,
-    RSSurfaceRenderParams& params)
-{
-    auto surfaceHandler = drawable.GetMutableRSSurfaceHandlerUiFirstOnDraw();
-    if (!surfaceHandler) {
-        return;
-    }
-    auto buffer = surfaceHandler->GetBuffer();
-    if (buffer == nullptr && surfaceHandler->GetAvailableBufferCount() <= 0) {
-        RS_TRACE_NAME_FMT("HandleSubThreadNode wait %" PRIu64 "", params.GetId());
-        RSSubThreadManager::Instance()->WaitNodeTask(params.GetId());
-    }
-    if (!RSBaseRenderUtil::ConsumeAndUpdateBuffer(*surfaceHandler) || !surfaceHandler->GetBuffer()) {
-        RS_LOGE("CreateUIFirstLayer ConsumeAndUpdateBuffer or GetBuffer return  false");
-        return;
-    }
-    buffer = surfaceHandler->GetBuffer();
-    auto preBuffer = surfaceHandler->GetPreBuffer();
-    LayerInfoPtr layer = GetLayerInfo(
-        params, buffer, preBuffer, surfaceHandler->GetConsumer(), surfaceHandler->GetAcquireFence());
-    uniComposerAdapter_->SetMetaDataInfoToLayer(layer, params.GetBuffer(), surfaceHandler->GetConsumer());
-    layers_.emplace_back(layer);
-    auto& layerInfo = params.layerInfo_;
-    RS_LOGD("RSUniRenderProcessor::CreateUIFirstLayer: [%{public}s-%{public}" PRIu64 "] "
-        "src: %{public}d %{public}d %{public}d %{public}d, "
-        "dst: %{public}d %{public}d %{public}d %{public}d, zOrder: %{public}d, layerType: %{public}d",
-        drawable.GetName().c_str(), drawable.GetId(),
-        layerInfo.srcRect.x, layerInfo.srcRect.y, layerInfo.srcRect.w, layerInfo.srcRect.h,
-        layerInfo.dstRect.x, layerInfo.dstRect.y, layerInfo.dstRect.w, layerInfo.dstRect.h, layerInfo.zOrder,
-        static_cast<int>(layerInfo.layerType));
-}
-
 void RSUniRenderProcessor::CreateSolidColorLayer(LayerInfoPtr layer, RSSurfaceRenderParams& params)
 {
     auto color = params.GetBackgroundColor();
@@ -229,6 +195,9 @@ bool RSUniRenderProcessor::GetForceClientForDRM(RSSurfaceRenderParams& params)
         return true;
     }
     if (!params.GetCornerRadiusInfoForDRM().empty()) {
+        return true;
+    }
+    if (params.GetIsOutOfScreen() == true) {
         return true;
     }
     bool forceClientForDRM = false;
@@ -270,6 +239,13 @@ LayerInfoPtr RSUniRenderProcessor::GetLayerInfo(RSSurfaceRenderParams& params, s
         ((layerInfo.dstRect.w != layerInfo.srcRect.w) || (layerInfo.dstRect.h != layerInfo.srcRect.h))) {
         dstRect = {layerInfo.dstRect.x, layerInfo.dstRect.y, layerInfo.srcRect.w, layerInfo.srcRect.h};
     }
+    if (params.GetOffsetX() != 0 || params.GetOffsetY() != 0 || !ROSEN_EQ(params.GetRogWidthRatio(), 1.0f)) {
+        dstRect = {
+            static_cast<int>(std::round((layerInfo.dstRect.x - params.GetOffsetX()) * params.GetRogWidthRatio())),
+            static_cast<int>(std::round((layerInfo.dstRect.y - params.GetOffsetY()) * params.GetRogWidthRatio())),
+            static_cast<int>(std::round((layerInfo.dstRect.w * params.GetRogWidthRatio()))),
+            static_cast<int>(std::round((layerInfo.dstRect.h * params.GetRogWidthRatio())))};
+    }
     layer->SetLayerSize(dstRect);
     layer->SetBoundSize(layerInfo.boundRect);
     bool forceClientForDRM = GetForceClientForDRM(params);
@@ -308,60 +284,23 @@ LayerInfoPtr RSUniRenderProcessor::GetLayerInfo(RSSurfaceRenderParams& params, s
     layer->SetDirtyRegions(dirtyRegions);
 
     layer->SetBlendType(layerInfo.blendType);
-    ProcessLayerSetCropRect(layer, layerInfo, buffer);
+    layer->SetCropRect(layerInfo.srcRect);
     layer->SetGravity(layerInfo.gravity);
     layer->SetTransform(layerInfo.transformType);
     if (layerInfo.layerType == GraphicLayerType::GRAPHIC_LAYER_TYPE_CURSOR) {
         layer->SetTransform(GraphicTransformType::GRAPHIC_ROTATE_NONE);
     }
     auto matrix = GraphicMatrix {layerInfo.matrix.Get(Drawing::Matrix::Index::SCALE_X),
-        layerInfo.matrix.Get(Drawing::Matrix::Index::SKEW_X), layerInfo.matrix.Get(Drawing::Matrix::Index::TRANS_X),
+        layerInfo.matrix.Get(Drawing::Matrix::Index::SKEW_X),
+        layerInfo.matrix.Get(Drawing::Matrix::Index::TRANS_X) - params.GetOffsetX(),
         layerInfo.matrix.Get(Drawing::Matrix::Index::SKEW_Y), layerInfo.matrix.Get(Drawing::Matrix::Index::SCALE_Y),
-        layerInfo.matrix.Get(Drawing::Matrix::Index::TRANS_Y), layerInfo.matrix.Get(Drawing::Matrix::Index::PERSP_0),
+        layerInfo.matrix.Get(Drawing::Matrix::Index::TRANS_Y) - params.GetOffsetY(),
+        layerInfo.matrix.Get(Drawing::Matrix::Index::PERSP_0),
         layerInfo.matrix.Get(Drawing::Matrix::Index::PERSP_1), layerInfo.matrix.Get(Drawing::Matrix::Index::PERSP_2)};
     layer->SetMatrix(matrix);
     layer->SetLayerSourceTuning(params.GetLayerSourceTuning());
     layer->SetLayerArsr(layerInfo.arsrTag);
     return layer;
-}
-
-void RSUniRenderProcessor::ProcessLayerSetCropRect(LayerInfoPtr& layerInfoPtr, RSLayerInfo& layerInfo,
-    sptr<SurfaceBuffer> buffer)
-{
-    auto adaptedSrcRect = layerInfo.srcRect;
-    // Because the buffer is mirrored in the horiziontal/vertical directions,
-    // srcRect need to be adjusted.
-    switch (layerInfo.transformType) {
-        case GraphicTransformType::GRAPHIC_FLIP_H: [[fallthrough]];
-        case GraphicTransformType::GRAPHIC_FLIP_H_ROT180: {
-            // 1. Intersect the left border of the screen.
-            // map_x = (buffer_width - buffer_right_x)
-            if (adaptedSrcRect.x > 0) {
-                adaptedSrcRect.x = buffer->GetSurfaceBufferWidth() - adaptedSrcRect.x - adaptedSrcRect.w;
-            } else if (layerInfo.dstRect.x + layerInfo.dstRect.w >= static_cast<int32_t>(screenInfo_.width)) {
-                // 2. Intersect the right border of the screen.
-                // map_x = (buffer_width - buffer_right_x)
-                // Only left side adjustment can be triggerred on the narrow screen.
-                adaptedSrcRect.x =
-                    buffer ? (static_cast<int32_t>(buffer->GetSurfaceBufferWidth()) - adaptedSrcRect.w) : 0;
-            }
-            break;
-        }
-        case GraphicTransformType::GRAPHIC_FLIP_V: [[fallthrough]];
-        case GraphicTransformType::GRAPHIC_FLIP_V_ROT180: {
-            // The processing in the vertical direction is similar to that in the horizontal direction.
-            if (adaptedSrcRect.y > 0) {
-                adaptedSrcRect.y = buffer->GetSurfaceBufferHeight() - adaptedSrcRect.y - adaptedSrcRect.h;
-            } else if (layerInfo.dstRect.y + layerInfo.dstRect.h >= static_cast<int32_t>(screenInfo_.height)) {
-                adaptedSrcRect.y =
-                    buffer ? (static_cast<int32_t>(buffer->GetSurfaceBufferHeight()) - adaptedSrcRect.h) : 0;
-            }
-            break;
-        }
-        default:
-            break;
-    }
-    layerInfoPtr->SetCropRect(adaptedSrcRect);
 }
 
 void RSUniRenderProcessor::ProcessSurface(RSSurfaceRenderNode &node)
@@ -437,6 +376,18 @@ void RSUniRenderProcessor::ProcessRcdSurface(RSRcdSurfaceRenderNode& node)
     if (layer == nullptr) {
         RS_LOGE("RSUniRenderProcessor::ProcessRcdSurface: failed to createLayer for node(id: %{public}" PRIu64 ")",
             node.GetId());
+        return;
+    }
+    layers_.emplace_back(layer);
+}
+
+void RSUniRenderProcessor::ProcessRcdSurfaceForRenderThread(DrawableV2::RSRcdSurfaceRenderNodeDrawable &rcdDrawable)
+{
+    auto layer = uniComposerAdapter_->CreateLayer(rcdDrawable);
+    if (layer == nullptr) {
+        RS_LOGE("RSUniRenderProcessor::ProcessRcdSurfaceForRenderThread: failed to createLayer for node(id: "
+                "%{public}" PRIu64 ")",
+            rcdDrawable.GetId());
         return;
     }
     layers_.emplace_back(layer);

@@ -15,13 +15,16 @@
 
 #include "rs_sub_thread_manager.h"
 #include <chrono>
+#include "rs_sub_thread_cache.h"
 #include "rs_trace.h"
 
 #include "common/rs_singleton.h"
 #include "common/rs_optional_trace.h"
-#include "pipeline/rs_main_thread.h"
+#include "feature/uifirst/rs_uifirst_manager.h"
+#include "pipeline/main_thread/rs_main_thread.h"
 #include "pipeline/rs_task_dispatcher.h"
 #include "memory/rs_memory_manager.h"
+#include "utils/graphic_coretrace.h"
 
 namespace OHOS::Rosen {
 static constexpr uint32_t SUB_THREAD_NUM = 3;
@@ -112,7 +115,7 @@ float RSSubThreadManager::GetAppGpuMemoryInMB()
 
 void RSSubThreadManager::WaitNodeTask(uint64_t nodeId)
 {
-    RS_TRACE_NAME_FMT("SSubThreadManager::WaitNodeTask for node %d", nodeId);
+    RS_TRACE_NAME_FMT("RSSubThreadManager::WaitNodeTask for node %" PRIu64, nodeId);
     std::unique_lock<std::mutex> lock(parallelRenderMutex_);
     cvParallelRender_.wait_for(lock, std::chrono::milliseconds(WAIT_NODE_TASK_TIMEOUT), [&]() {
         return !nodeTaskState_[nodeId];
@@ -259,6 +262,8 @@ std::unordered_map<uint32_t, pid_t> RSSubThreadManager::GetReThreadIndexMap() co
 void RSSubThreadManager::ScheduleRenderNodeDrawable(
     std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> nodeDrawable)
 {
+    RECORD_GPURESOURCE_CORETRACE_CALLER(Drawing::CoreFunction::
+        RS_RSSUBTHREADMANAGER_SCHEDULERENDERNODEDRAWABLE);
     if (UNLIKELY(!nodeDrawable)) {
         RS_LOGE("RSSubThreadManager::ScheduleRenderNodeDrawable nodeDrawable nullptr");
         return;
@@ -278,11 +283,7 @@ void RSSubThreadManager::ScheduleRenderNodeDrawable(
 
     auto minDoingCacheProcessNum = threadList_[defaultThreadIndex_]->GetDoingCacheProcessNum();
     minLoadThreadIndex_ = defaultThreadIndex_;
-    unsigned int loadDefaultIndex = 0;
-    if (RSSystemProperties::IsPcType()) {
-        loadDefaultIndex = 1;
-    }
-    for (unsigned int j = loadDefaultIndex; j < SUB_THREAD_NUM; j++) {
+    for (unsigned int j = 0; j < SUB_THREAD_NUM; j++) {
         if (j == defaultThreadIndex_) {
             continue;
         }
@@ -292,19 +293,13 @@ void RSSubThreadManager::ScheduleRenderNodeDrawable(
         }
     }
     auto nowIdx = minLoadThreadIndex_;
-    if (threadIndexMap_.count(nodeDrawable->GetLastFrameUsedThreadIndex()) != 0) {
-        nowIdx = threadIndexMap_[nodeDrawable->GetLastFrameUsedThreadIndex()];
+    auto& rsSubThreadCache = nodeDrawable->GetRsSubThreadCache();
+    if (threadIndexMap_.count(rsSubThreadCache.GetLastFrameUsedThreadIndex()) != 0) {
+        nowIdx = threadIndexMap_[rsSubThreadCache.GetLastFrameUsedThreadIndex()];
     } else {
         defaultThreadIndex_++;
         if (defaultThreadIndex_ >= SUB_THREAD_NUM) {
-            defaultThreadIndex_ = loadDefaultIndex;
-        }
-    }
-    if (RSSystemProperties::IsPcType()) {
-        auto surfaceParams = static_cast<RSSurfaceRenderParams*>(nodeDrawable->GetRenderParams().get());
-        if (surfaceParams && surfaceParams->GetPreSubHighPriorityType() &&
-            threadList_[0]->GetDoingCacheProcessNum() < SUB_VIDEO_THREAD_TASKS_NUM_MAX) {
-            nowIdx = 0;
+            defaultThreadIndex_ = 0;
         }
     }
 
@@ -316,7 +311,7 @@ void RSSubThreadManager::ScheduleRenderNodeDrawable(
     }
     auto submittedFrameCount = RSUniRenderThread::Instance().GetFrameCount();
     subThread->DoingCacheProcessNumInc();
-    nodeDrawable->SetCacheSurfaceProcessedStatus(CacheProcessStatus::WAITING);
+    rsSubThreadCache.SetCacheSurfaceProcessedStatus(CacheProcessStatus::WAITING);
     subThread->PostTask([subThread, nodeDrawable, tid, submittedFrameCount,
                             uniParam = new RSRenderThreadParams(*rtUniParam)]() mutable {
         if (UNLIKELY(!uniParam)) {
@@ -329,8 +324,8 @@ void RSSubThreadManager::ScheduleRenderNodeDrawable(
         std::unique_ptr<RSRenderThreadParams> uniParamUnique(uniParam);
         /* Task run in SubThread, the uniParamUnique which is copyed from uniRenderThread will sync to SubTread */
         RSRenderThreadParamsManager::Instance().SetRSRenderThreadParams(std::move(uniParamUnique));
-        nodeDrawable->SetLastFrameUsedThreadIndex(tid);
-        nodeDrawable->SetTaskFrameCount(submittedFrameCount);
+        nodeDrawable->GetRsSubThreadCache().SetLastFrameUsedThreadIndex(tid);
+        nodeDrawable->GetRsSubThreadCache().SetTaskFrameCount(submittedFrameCount);
         subThread->DrawableCache(nodeDrawable);
         RSRenderThreadParamsManager::Instance().SetRSRenderThreadParams(nullptr);
     });
@@ -347,7 +342,7 @@ void RSSubThreadManager::ScheduleReleaseCacheSurfaceOnly(
     if (!param) {
         return;
     }
-    auto bindThreadIdx = nodeDrawable->GetLastFrameUsedThreadIndex();
+    auto bindThreadIdx = nodeDrawable->GetRsSubThreadCache().GetLastFrameUsedThreadIndex();
     if (!threadIndexMap_.count(bindThreadIdx)) {
         RS_LOGE("RSSubThreadManager::ScheduleReleaseCacheSurface invalid thread idx");
         return;

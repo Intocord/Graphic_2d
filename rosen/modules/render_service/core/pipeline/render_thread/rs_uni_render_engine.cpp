@@ -14,10 +14,12 @@
  */
 
 #include "common/rs_singleton.h"
+#include "display_engine/rs_luminance_control.h"
+#include "feature/hdr/rs_hdr_util.h"
 #include "info_collection/rs_layer_compose_collection.h"
-#include "luminance/rs_luminance_control.h"
 #include "rs_uni_render_engine.h"
 #include "rs_uni_render_util.h"
+#include "utils/graphic_coretrace.h"
 #ifdef RS_ENABLE_GPU
 #include "feature/round_corner_display/rs_round_corner_display_manager.h"
 #endif
@@ -45,6 +47,8 @@ void RSUniRenderEngine::DrawSurfaceNodeWithParams(RSPaintFilterCanvas& canvas,
     DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable, BufferDrawParam& params, PreProcessFunc preProcess,
     PostProcessFunc postProcess)
 {
+    RECORD_GPURESOURCE_CORETRACE_CALLER(Drawing::CoreFunction::
+        RS_RSUNIRENDERENGINE_DRAWSURFACENODEWITHPARAMS);
     canvas.Save();
     canvas.ConcatMatrix(params.matrix);
     if (!params.useCPU) {
@@ -110,14 +114,19 @@ void RSUniRenderEngine::DrawLayers(RSPaintFilterCanvas& canvas, const std::vecto
             params.sdrNits = layer->GetSdrNit();
             params.tmoNits = layer->GetDisplayNit();
             params.displayNits = params.tmoNits / std::pow(layer->GetBrightnessRatio(), 2.2f); // gamma 2.2
+            // color temperature
             params.layerLinearMatrix = layer->GetLayerLinearMatrix();
         }
-        if (CheckIsHdrSurfaceBuffer(layer->GetBuffer()) == HdrStatus::NO_HDR) {
+        if (RSHdrUtil::CheckIsHdrSurfaceBuffer(layer->GetBuffer()) == HdrStatus::NO_HDR) {
             params.brightnessRatio = layer->GetBrightnessRatio();
+            if (RSHdrUtil::CheckIsSurfaceBufferWithMetadata(layer->GetBuffer())) {
+                params.hasMetadata = true;
+            }
         } else {
             params.isHdrRedraw = true;
         }
 #endif
+        RS_TRACE_NAME_FMT("DrawLayerWithParams, surface name: %s ", layerSurface->GetName().c_str());
         DrawHdiLayerWithParams(canvas, layer, params);
         // Dfx for redraw region
         auto dstRect = layer->GetLayerSize();
@@ -183,18 +192,16 @@ void RSUniRenderEngine::DrawLayerPreProcess(RSPaintFilterCanvas& canvas, const L
 void RSUniRenderEngine::DrawHdiLayerWithParams(RSPaintFilterCanvas& canvas, const LayerInfoPtr& layer,
     BufferDrawParam& params)
 {
+    RS_LOGD_IF(DEBUG_COMPOSER, "RSUniRenderEngine::DrawHdiLayerWithParams: matrix=[%{public}.2f, %{public}.2f, "
+        "%{public}.2f, %{public}.2f, %{public}.2f, %{public}.2f, %{public}.2f, %{public}.2f, %{public}.2f]",
+        params.matrix.Get(Drawing::Matrix::SCALE_X), params.matrix.Get(Drawing::Matrix::SKEW_X),
+        params.matrix.Get(Drawing::Matrix::TRANS_X), params.matrix.Get(Drawing::Matrix::SKEW_Y),
+        params.matrix.Get(Drawing::Matrix::SCALE_Y), params.matrix.Get(Drawing::Matrix::TRANS_Y),
+        params.matrix.Get(Drawing::Matrix::PERSP_0), params.matrix.Get(Drawing::Matrix::PERSP_1),
+        params.matrix.Get(Drawing::Matrix::PERSP_2));
     canvas.ConcatMatrix(params.matrix);
     if (!params.useCPU) {
         RegisterDeleteBufferListener(layer->GetSurface(), true);
-        DrawImage(canvas, params);
-    } else {
-        DrawBuffer(canvas, params);
-    }
-}
-
-void RSUniRenderEngine::DrawUIFirstCacheWithParams(RSPaintFilterCanvas& canvas, BufferDrawParam& params)
-{
-    if (!params.useCPU) {
         DrawImage(canvas, params);
     } else {
         DrawBuffer(canvas, params);

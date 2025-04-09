@@ -130,6 +130,20 @@ HWTEST_F(RSInterfacesTest, GetScreenType002, Function | SmallTest | Level2)
 }
 
 /*
+ * @tc.name: SetPhysicalScreenResolution001
+ * @tc.desc: Test SetPhysicalScreenResolution
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSInterfacesTest, SetPhysicalScreenResolution001, Function | SmallTest | Level2)
+{
+    ScreenId id = INVALID_SCREEN_ID;
+    uint32_t newWidth = 1920;
+    uint32_t newHeight = 1080;
+    auto ret = rsInterfaces->SetPhysicalScreenResolution(id, newWidth, newHeight);
+    EXPECT_EQ(ret, StatusCode::RS_CONNECTION_ERROR);
+}
+
+/*
 * Function: SetVirtualScreenResolution/GetVirtualScreenResolution
 * Type: Function
 * Rank: Important(2)
@@ -1272,6 +1286,33 @@ HWTEST_F(RSInterfacesTest, UnRegisterHgmRefreshRateUpdateCallback_Test, Function
 }
 
 /*
+ * @tc.name: RegisterFirstFrameCommitCallback Test
+ * @tc.desc: RegisterFirstFrameCommitCallback Test
+ * @tc.type: FUNC
+ * @tc.require: issueIBTF2E
+ */
+HWTEST_F(RSInterfacesTest, RegisterFirstFrameCommitCallback_Test, Function | SmallTest | Level2)
+{
+    ASSERT_NE(rsInterfaces, nullptr);
+    FirstFrameCommitCallback cb = [](uint64_t screenId, int64_t timestamp){};
+    int32_t ret = rsInterfaces->RegisterFirstFrameCommitCallback(cb);
+    ASSERT_EQ(ret, 0);
+}
+
+/*
+ * @tc.name: UnRegisterFirstFrameCommitCallback Test
+ * @tc.desc: UnRegisterFirstFrameCommitCallback Test
+ * @tc.type: FUNC
+ * @tc.require: issueIBTF2E
+ */
+HWTEST_F(RSInterfacesTest, UnRegisterFirstFrameCommitCallback_Test, Function | SmallTest | Level2)
+{
+    ASSERT_NE(rsInterfaces, nullptr);
+    int32_t ret = rsInterfaces->UnRegisterFirstFrameCommitCallback();
+    ASSERT_EQ(ret, 0);
+}
+
+/*
  * @tc.name: RegisterHgmConfigChangeCallback Test
  * @tc.desc: RegisterHgmConfigChangeCallback Test
  * @tc.type: FUNC
@@ -1377,6 +1418,21 @@ HWTEST_F(RSInterfacesTest, NotifyDynamicModeEvent001, Function | SmallTest | Lev
     ASSERT_NE(rsInterfaces, nullptr);
     bool enableDynamicMode = false;
     rsInterfaces->NotifyDynamicModeEvent(enableDynamicMode);
+    ASSERT_NE(rsInterfaces, nullptr);
+}
+
+/*
+ * @tc.name: NotifyHgmConfigEvent001
+ * @tc.desc: Notify hgm config event to hgm
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSInterfacesTest, NotifyHgmConfigEvent001, Function | SmallTest | Level2)
+{
+    ASSERT_NE(rsInterfaces, nullptr);
+    std::string eventName = "HGMCONFIG_HIGH_TEMP";
+    bool state = false;
+    rsInterfaces->NotifyHgmConfigEvent(eventName, state);
     ASSERT_NE(rsInterfaces, nullptr);
 }
 
@@ -2211,6 +2267,20 @@ HWTEST_F(RSInterfacesTest, SetScreenSecurityMask_003, Function | SmallTest | Lev
 }
 
 /*
+ * @tc.name: RegisterSelfDrawingNodeRectChangeCallbackTest
+ * @tc.desc: Test RegisterSelfDrawingNodeRectChangeCallback
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSInterfacesTest, RegisterSelfDrawingNodeRectChangeCallbackTest, Function | SmallTest | Level2)
+{
+    ASSERT_NE(rsInterfaces, nullptr);
+    SelfDrawingNodeRectChangeCallback callback =
+        [](std::shared_ptr<RSSelfDrawingNodeRectData> SelfDrawingNodeRectData) {};
+    ASSERT_EQ(rsInterfaces->RegisterSelfDrawingNodeRectChangeCallback(callback), SUCCESS);
+}
+
+/*
  * @tc.name: NotifyScreenSwitched
  * @tc.desc: Test NotifyScreenSwitched.
  * @tc.type: FUNC
@@ -2220,6 +2290,45 @@ HWTEST_F(RSInterfacesTest, NotifyScreenSwitched, Function | SmallTest | Level2)
 {
     ASSERT_NE(rsInterfaces, nullptr);
     rsInterfaces->NotifyScreenSwitched();
+}
+
+/*
+ * @tc.name: NotifyPageName
+ * @tc.desc: Test NotifyPageName
+ * @tc.type: FUNC
+ * @tc.require: issueIBPH63
+ */
+HWTEST_F(RSInterfacesTest, NotifyPageName, Function | SmallTest | Level2)
+{
+    ASSERT_NE(rsInterfaces, nullptr);
+    rsInterfaces->NotifyPageName("com.package.other", "page", true);
+    rsInterfaces->NotifyPageName("com.package.other", "page", false);
+    ASSERT_NE(rsInterfaces, nullptr);
+}
+
+/*
+ * @tc.name: GetMemoryGraphics
+ * @tc.desc: Test GetMemoryGraphics
+ * @tc.type: FUNC
+ * @tc.require: issueIBPH63
+ */
+HWTEST_F(RSInterfacesTest, GetMemoryGraphics, Function | SmallTest | Level2)
+{
+    ASSERT_NE(rsInterfaces, nullptr);
+    rsInterfaces->GetMemoryGraphics();
+}
+
+/*
+ * @tc.name: SetAncoForceDoDirect
+ * @tc.desc: Test SetAncoForceDoDirect
+ * @tc.type: FUNC
+ * @tc.require: issueIBYASC
+ */
+HWTEST_F(RSInterfacesTest, SetAncoForceDoDirect, Function | SmallTest | Level2)
+{
+    ASSERT_NE(rsInterfaces, nullptr);
+    bool res = rsInterfaces->SetAncoForceDoDirect(false);
+    ASSERT_EQ(res, false);
 }
 } // namespace Rosen
 } // namespace OHOS

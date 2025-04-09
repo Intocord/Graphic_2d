@@ -14,6 +14,11 @@
 {
   global:
     extern "C++" {
+      *HgmAppPageUrlStrategy::CleanPageUrlVote*;
+      *HgmAppPageUrlStrategy::NotifyPageName*;
+      *HgmAppPageUrlStrategy::NotifyScreenSettingChange*;
+      *HgmAppPageUrlStrategy::SetPageUrlConfig*;
+
       *HgmConfigCallbackManager::GetInstance*;
       *HgmConfigCallbackManager::RegisterHgmConfigChangeCallback*;
       *HgmConfigCallbackManager::RegisterHgmRefreshRateModeChangeCallback*;
@@ -28,6 +33,7 @@
       *HgmCore::CheckCustomFrameRateModeValid*;
       *HgmCore::GetActiveScreen*;
       *HgmCore::GetCurrentRefreshRateMode*;
+      *HgmCore::GetHfbcConfig*;
       *HgmCore::GetIdealPeriod*;
       *HgmCore::GetModesToApply*;
       *HgmCore::GetScreen*;
@@ -40,7 +46,6 @@
       *HgmCore::RemoveScreen*;
       *HgmCore::SetASConfig*;
       *HgmCore::SetActiveScreenId*;
-      *HgmCore::SetHfbcConfigMap*;
       *HgmCore::SetRateAndResolution*;
       *HgmCore::SetRefreshRateMode*;
       *HgmCore::SetScreenRefreshRate*;
@@ -57,8 +62,16 @@
       *HgmEnergyConsumptionPolicy::SetUiEnergyConsumptionConfig*;
       *HgmEnergyConsumptionPolicy::StartNewAnimation*;
       *HgmEnergyConsumptionPolicy::StatisticAnimationTime*;
+      *HgmEnergyConsumptionPolicy::GetVideoCallVsyncChange*;
+      *HgmEnergyConsumptionPolicy::SetVideoCallSceneInfo*;
+      *HgmEnergyConsumptionPolicy::StatisticsVideoCallBufferCount*;
+      *HgmEnergyConsumptionPolicy::CheckOnlyVideoCallExist*;
+      *HgmEnergyConsumptionPolicy::GetVideoCallFrameRate*;
+      *HgmEnergyConsumptionPolicy::SetCurrentPkgName*;
 
+      *HgmFrameRateManager::CalcRefreshRate*;
       *HgmFrameRateManager::ChangePriority*;
+      *HgmFrameRateManager::CleanPageUrlVote*;
       *HgmFrameRateManager::CleanVote*;
       *HgmFrameRateManager::CollectFrameRateChange*;
       *HgmFrameRateManager::CollectVRateChange*;
@@ -82,29 +95,37 @@
       *HgmFrameRateManager::HandleSceneEvent*;
       *HgmFrameRateManager::HandleScreenPowerStatus*;
       *HgmFrameRateManager::HandleScreenRectFrameRate*;
+      *HgmFrameRateManager::HandleThermalFrameRate*;
       *HgmFrameRateManager::HandleTouchEvent*;
       *HgmFrameRateManager::HgmFrameRateManager*;
       *HgmFrameRateManager::Init*;
       *HgmFrameRateManager::MergeRangeByPriority*;
+      *HgmFrameRateManager::NotifyPageName*;
       *HgmFrameRateManager::ProcessAdaptiveSync*;
+      *HgmFrameRateManager::ProcessPageUrlVote*;
       *HgmFrameRateManager::ProcessPendingRefreshRate*;
       *HgmFrameRateManager::ProcessRefreshRateVote*;
       *HgmFrameRateManager::ReportHiSysEvent*;
       *HgmFrameRateManager::SetAceAnimatorVote*;
-      *HgmFrameRateManager::SetShowRefreshRateEnabled*;
+      *HgmFrameRateManager::SetTimeoutParamsFromConfig*;
       *HgmFrameRateManager::UniProcessDataForLtpo*;
       *HgmFrameRateManager::UpdateGuaranteedPlanVote*;
       *HgmFrameRateManager::UpdateSurfaceTime*;
       *HgmFrameRateManager::UpdateUIFrameworkDirtyNodes*;
       *HgmFrameRateManager::UpdateVoteRule*;
+      *HgmFrameRateManager::HandleGameNode*;
+      *HgmFrameRateManager::UpdateSoftVSync*;
 
       *HgmHfbcConfig::HandleHfbcConfig*;
+      *HgmHfbcConfig::SetHfbcConfigMap*;
+      *HgmHfbcConfig::SetHfbcControlMode*;
 
       *HgmIdleDetector::GetSurfaceIdleState*;
       *HgmIdleDetector::GetTouchUpExpectedFPS*;
       *HgmIdleDetector::SetAceAnimatorIdleState*;
       *HgmIdleDetector::SetAppSupportedState*;
       *HgmIdleDetector::UpdateSurfaceTime*;
+      *HgmIdleDetector::UpdateSurfaceState*;
 
       *HgmMultiAppStrategy::AnalyzePkgParam*;
       *HgmMultiAppStrategy::CalcVote*;
@@ -139,6 +160,7 @@
 
       *HgmSimpleTimer::HgmSimpleTimer*;
       *HgmSimpleTimer::Reset*;
+      *HgmSimpleTimer::SetInterval*;
       *HgmSimpleTimer::Start*;
       *HgmSimpleTimer::Stop*;
 
@@ -153,7 +175,15 @@
       *HgmTouchManager::HandleRsFrame*;
       *HgmTouchManager::HandleTouchEvent*;
       *HgmTouchManager::HgmTouchManager*;
+      *HgmTouchManager::SetUpTimeout*;
+      *HgmTouchManager::SetRsIdleTimeout*;
       *HgmTouchManager::State2String*;
+
+      *HgmPointerManager::CheckChangeStateValid*;
+      *HgmPointerManager::HandleRsFrame*;
+      *HgmPointerManager::HandleTimerReset*;
+      *HgmPointerManager::HgmPointerManager*;
+      *HgmPointerManager::State2String*;
 
       *HgmVSyncGeneratorController::CalcVSyncQuickTriggerTime*;
       *HgmVSyncGeneratorController::ChangeGeneratorRate*;
@@ -167,6 +197,8 @@
       *RSFrameRateVote::ReleaseSurfaceMap*;
       *RSFrameRateVote::SurfaceVideoVote*;
       *RSFrameRateVote::VideoFrameRateVote*;
+      *RSFrameRateVote::SetTransactionFlags*;
+      *RSFrameRateVote::CheckSurfaceAndUi*;
       *RSFrameRateVote::VoteRate*;
       *RSFrameRateVote::~RSFrameRateVote*;
 
