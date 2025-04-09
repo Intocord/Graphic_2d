@@ -359,75 +359,6 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByBufferSize, TestSize.Level1)
 }
 
 /**
- * @tc.name: UpdateHwcNodeEnableBySrcRect_001
- * @tc.desc: Test UpdateHwcNodeEnableBySrcRect when node is hardware forced disabled.
- * @tc.type: FUNC
- * @tc.require: issueIAJY2P
- */
-HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableBySrcRect_001, TestSize.Level2)
-{
-    auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
-    ASSERT_NE(rsUniRenderVisitor, nullptr);
-    auto rsUniHwcVisitor = std::make_shared<RSUniHwcVisitor>(*rsUniRenderVisitor);
-    ASSERT_NE(rsUniHwcVisitor, nullptr);
-
-    auto surfaceNode = RSTestUtil::CreateSurfaceNodeWithBuffer();
-    ASSERT_NE(surfaceNode, nullptr);
-
-    ASSERT_TRUE(surfaceNode->IsHardwareForcedDisabled());
-    rsUniHwcVisitor->UpdateHwcNodeEnableBySrcRect(*surfaceNode);
-}
-
-/**
- * @tc.name: UpdateHwcNodeEnableBySrcRect_002
- * @tc.desc: Test UpdateHwcNodeEnableBySrcRect when consumer is not nullptr.
- * @tc.type: FUNC
- * @tc.require: issueIAJY2P
- */
-HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableBySrcRect_002, TestSize.Level2)
-{
-    auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
-    ASSERT_NE(rsUniRenderVisitor, nullptr);
-    auto rsUniHwcVisitor = std::make_shared<RSUniHwcVisitor>(*rsUniRenderVisitor);
-    ASSERT_NE(rsUniHwcVisitor, nullptr);
-
-    auto surfaceNode = RSTestUtil::CreateSurfaceNodeWithBuffer();
-    ASSERT_NE(surfaceNode, nullptr);
-
-    surfaceNode->GetMultableSpecialLayerMgr().Set(SpecialLayerType::PROTECTED, true);
-    surfaceNode->isOnTheTree_ = true;
-    ASSERT_FALSE(surfaceNode->IsHardwareForcedDisabled());
-    ASSERT_NE(surfaceNode->GetRSSurfaceHandler()->GetConsumer(), nullptr);
-
-    rsUniHwcVisitor->UpdateHwcNodeEnableBySrcRect(*surfaceNode);
-}
-
-/**
- * @tc.name: UpdateHwcNodeEnableBySrcRect_003
- * @tc.desc: Test UpdateHwcNodeEnableBySrcRect when node is hardware disabled by src rect.
- * @tc.type: FUNC
- * @tc.require: issueIAJY2P
- */
-HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableBySrcRect_003, TestSize.Level2)
-{
-    auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
-    ASSERT_NE(rsUniRenderVisitor, nullptr);
-    auto rsUniHwcVisitor = std::make_shared<RSUniHwcVisitor>(*rsUniRenderVisitor);
-    ASSERT_NE(rsUniHwcVisitor, nullptr);
-
-    auto surfaceNode = RSTestUtil::CreateSurfaceNodeWithBuffer();
-    ASSERT_NE(surfaceNode, nullptr);
-
-    surfaceNode->GetMultableSpecialLayerMgr().Set(SpecialLayerType::PROTECTED, true);
-    surfaceNode->isOnTheTree_ = true;
-    ASSERT_FALSE(surfaceNode->IsHardwareForcedDisabled());
-    surfaceNode->isHardwareForcedDisabledBySrcRect_ = true;
-    ASSERT_TRUE(surfaceNode->IsHardwareDisabledBySrcRect());
-
-    rsUniHwcVisitor->UpdateHwcNodeEnableBySrcRect(*surfaceNode);
-}
-
-/**
  * @tc.name: UpdateHwcNodeEnable_001
  * @tc.desc: Test UpdateHwcNodeEnable when surfaceNode is nullptr.
  * @tc.type: FUNC
@@ -687,25 +618,6 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByRotateAndAlpha001, TestSize.L
 
     rsUniHwcVisitor->UpdateHwcNodeEnableByRotateAndAlpha(node);
     ASSERT_FALSE(node->isHardwareForcedDisabled_);
-}
-
-/**
- * @tc.name: UpdateHwcNodeEnableBySrcRect001
- * @tc.desc: Test UpdateHwcNodeEnableBySrcRect with empty node
- * @tc.type: FUNC
- * @tc.require: issueI9RR2Y
- */
-HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableBySrcRect001, TestSize.Level2)
-{
-    auto node = RSTestUtil::CreateSurfaceNode();
-
-    auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
-    ASSERT_NE(rsUniRenderVisitor, nullptr);
-    auto rsUniHwcVisitor = std::make_shared<RSUniHwcVisitor>(*rsUniRenderVisitor);
-    ASSERT_NE(rsUniHwcVisitor, nullptr);
-
-    rsUniHwcVisitor->UpdateHwcNodeEnableBySrcRect(*node);
-    ASSERT_FALSE(node->isHardwareForcedDisabledBySrcRect_);
 }
 
 /**
