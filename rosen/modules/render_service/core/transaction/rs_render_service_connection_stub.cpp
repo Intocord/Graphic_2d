@@ -1445,8 +1445,7 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_TOTAL_APP_MEM_SIZE): {
             float cpuMemSize = 0.f;
             float gpuMemSize = 0.f;
-            bool success;
-            if (GetTotalAppMemSize(cpuMemSize, gpuMemSize, success) != ERR_OK || !success ||
+            if (GetTotalAppMemSize(cpuMemSize, gpuMemSize) != ERR_OK ||
                 !reply.WriteFloat(cpuMemSize) || !reply.WriteFloat(gpuMemSize)) {
                 RS_LOGE("RSRenderServiceConnectionStub::GET_TOTAL_APP_MEM_SIZE Write parcel failed!");
                 ret = ERR_INVALID_REPLY;
@@ -1474,8 +1473,8 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 ret = ERR_INVALID_DATA;
                 break;
             }
-            ScreenPowerStatus status = GetScreenPowerStatus(id);
-            if (!reply.WriteUint32(static_cast<uint32_t>(status))) {
+            uint32_t powerStatus{static_cast<uint32_t>(INVALID_POWER_STATUS)};
+            if (GetScreenPowerStatus(id, powerStatus) != ERR_OK || !reply.WriteUint32(powerStatus)) {
                 RS_LOGE("RSRenderServiceConnectionStub::GET_SCREEN_POWER_STATUS Write status failed!");
                 ret = ERR_INVALID_REPLY;
             }
@@ -1502,8 +1501,8 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 ret = ERR_INVALID_DATA;
                 break;
             }
-            int32_t level = GetScreenBacklight(id);
-            if (!reply.WriteInt32(level)) {
+            int32_t backLightLevel{static_cast<int32_t>(INVALID_BACKLIGHT_VALUE)};
+            if (GetScreenBacklight(id, backLightLevel) != ERR_OK || !reply.WriteInt32(backLightLevel)) {
                 RS_LOGE("RSRenderServiceConnectionStub::GET_SCREEN_BACK_LIGHT Write level failed!");
                 ret = ERR_INVALID_REPLY;
             }
@@ -1742,8 +1741,7 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 ret = ERR_INVALID_DATA;
                 break;
             }
-            bool success;
-            if (SetGlobalDarkColorMode(isDark, success) != ERR_OK || !reply.WriteBool(success)) {
+            if (SetGlobalDarkColorMode(isDark) != ERR_OK) {
                 RS_LOGE("RSRenderServiceConnectionStub::SET_GLOBAL_DARK_COLOR_MODE Write result failed!");
                 ret = ERR_INVALID_REPLY;
             }
@@ -2275,8 +2273,9 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 ret = ERR_INVALID_DATA;
                 break;
             }
-            int32_t result = SetScreenSkipFrameInterval(id, skipFrameInterval);
-            if (!reply.WriteInt32(result)) {
+            int32_t statusCode{ SUCCESS };
+            if (SetScreenSkipFrameInterval(id, skipFrameInterval, statusCode) != ERR_OK ||
+                !reply.WriteInt32(statusCode)) {
                 RS_LOGE("RSRenderServiceConnectionStub::SET_SCREEN_SKIP_FRAME_INTERVAL Write result failed!");
                 ret = ERR_INVALID_REPLY;
             }

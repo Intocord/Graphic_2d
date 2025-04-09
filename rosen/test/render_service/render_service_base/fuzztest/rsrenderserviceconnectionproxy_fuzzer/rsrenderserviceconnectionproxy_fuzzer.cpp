@@ -165,7 +165,6 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     RSRenderServiceConnectionProxy rsRenderServiceConnectionProxy(remoteObject);
     MemoryGraphic memoryGraphic;
     std::vector<MemoryGraphic> memoryGraphics;
-    bool getTotalAppMemSizeSuccess;
     bool getUniRenderEnable;
     bool createNodeSuccess;
     std::string getRefreshInfoEnable;
@@ -185,13 +184,16 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     rsRenderServiceConnectionProxy.ExecuteSynchronousTask(task);
     rsRenderServiceConnectionProxy.GetMemoryGraphic(pid, memoryGraphic);
     rsRenderServiceConnectionProxy.GetMemoryGraphics(memoryGraphics);
-    rsRenderServiceConnectionProxy.GetTotalAppMemSize(cpuMemSize, gpuMemSize, getTotalAppMemSizeSuccess);
+    rsRenderServiceConnectionProxy.GetTotalAppMemSize(cpuMemSize, gpuMemSize);
     rsRenderServiceConnectionProxy.GetUniRenderEnabled(getUniRenderEnable);
     rsRenderServiceConnectionProxy.CreateNode(config, createNodeSuccess);
     sptr<Surface> sface = nullptr;
     rsRenderServiceConnectionProxy.CreateNodeAndSurface(config, sface);
     sptr<IVSyncConnection> conn = nullptr;
     VSyncConnParam vsyncConnParam = {id1, windowNodeId, false};
+    uint32_t powerStatus;
+    int32_t backlightlevel;
+
     rsRenderServiceConnectionProxy.CreateVSyncConnection(conn, name, token, vsyncConnParam);
     std::shared_ptr<Media::PixelMap> pixelMap = nullptr;
     rsRenderServiceConnectionProxy.CreatePixelMapFromSurface(surface, srcRect, pixelMap);
@@ -223,9 +225,9 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     rsRenderServiceConnectionProxy.GetScreenActiveMode(id1);
     rsRenderServiceConnectionProxy.GetScreenSupportedModes(id1);
     rsRenderServiceConnectionProxy.GetScreenCapability(id1);
-    rsRenderServiceConnectionProxy.GetScreenPowerStatus(id1);
+    rsRenderServiceConnectionProxy.GetScreenPowerStatus(id1, powerStatus);
     rsRenderServiceConnectionProxy.GetScreenData(id1);
-    rsRenderServiceConnectionProxy.GetScreenBacklight(id1);
+    rsRenderServiceConnectionProxy.GetScreenBacklight(id1, backlightlevel);
     rsRenderServiceConnectionProxy.SetScreenBacklight(id1, width);
     rsRenderServiceConnectionProxy.RegisterBufferAvailableListener(id1, callback2, true);
     rsRenderServiceConnectionProxy.RegisterBufferClearListener(id1, callback3);
@@ -248,7 +250,7 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     rsRenderServiceConnectionProxy.GetPixelmap(id1, pixelmap, &rect, drawCmdList, getPixelmapSuccess);
     rsRenderServiceConnectionProxy.RegisterTypeface(id1, typeface);
     rsRenderServiceConnectionProxy.UnRegisterTypeface(id1);
-    rsRenderServiceConnectionProxy.SetScreenSkipFrameInterval(id1, width);
+    rsRenderServiceConnectionProxy.SetScreenSkipFrameInterval(id1, width, resCode);
     rsRenderServiceConnectionProxy.RegisterOcclusionChangeCallback(rsIOcclusionChangeCallback, repCode);
     rsRenderServiceConnectionProxy.RegisterSurfaceOcclusionChangeCallback(id1, callbackTwo, partitionPoints);
     rsRenderServiceConnectionProxy.UnRegisterSurfaceOcclusionChangeCallback(id1);
