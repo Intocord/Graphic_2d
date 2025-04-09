@@ -168,7 +168,7 @@ public:
 
     virtual ErrCode RepaintEverything() = 0;
 
-    virtual void ForceRefreshOneFrameWithNextVSync() = 0;
+    virtual ErrCode ForceRefreshOneFrameWithNextVSync() = 0;
 
     virtual void DisablePowerOffRenderControl(ScreenId id) = 0;
 
@@ -325,7 +325,7 @@ public:
 
     virtual ErrCode ReportEventJankFrame(DataBaseRs info) = 0;
 
-    virtual void ReportGameStateData(GameStateData info) = 0;
+    virtual ErrCode ReportGameStateData(GameStateData info) = 0;
 
     virtual void ReportRsSceneJankStart(AppInfo info) = 0;
 

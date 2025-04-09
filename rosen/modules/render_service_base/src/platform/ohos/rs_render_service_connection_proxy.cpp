@@ -1571,7 +1571,7 @@ ErrCode RSRenderServiceConnectionProxy::RepaintEverything()
     return ERR_OK;
 }
 
-void RSRenderServiceConnectionProxy::ForceRefreshOneFrameWithNextVSync()
+ErrCode RSRenderServiceConnectionProxy::ForceRefreshOneFrameWithNextVSync()
 {
     MessageParcel data;
     MessageParcel reply;
@@ -1579,15 +1579,16 @@ void RSRenderServiceConnectionProxy::ForceRefreshOneFrameWithNextVSync()
 
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::ForceRefreshOneFrameWithNextVSync: Send Request err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
     option.SetFlags(MessageOption::TF_SYNC);
     uint32_t code =
         static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::FORCE_REFRESH_ONE_FRAME_WITH_NEXT_VSYNC);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
-        return;
+        return ERR_INVALID_VALUE;
     }
+    return ERR_OK;
 }
 
 void RSRenderServiceConnectionProxy::DisablePowerOffRenderControl(ScreenId id)
@@ -3917,22 +3918,23 @@ void RSRenderServiceConnectionProxy::ReportGameStateDataRs(
     option.SetFlags(MessageOption::TF_ASYNC);
 }
 
-void RSRenderServiceConnectionProxy::ReportGameStateData(GameStateData info)
+ErrCode RSRenderServiceConnectionProxy::ReportGameStateData(GameStateData info)
 {
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("ReportGameStateData: WriteInterfaceToken GetDescriptor err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
     ReportGameStateDataRs(data, reply, option, info);
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REPORT_EVENT_GAMESTATE);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::ReportGameStateData: Send Request err.");
-        return;
+        return ERR_INVALID_VALUE;
     }
+    return ERR_OK;
 }
 
 ErrCode RSRenderServiceConnectionProxy::SetHardwareEnabled(NodeId id, bool isEnabled,

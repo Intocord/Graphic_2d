@@ -1101,11 +1101,11 @@ ErrCode RSRenderServiceConnection::RepaintEverything()
     return ERR_OK;
 }
 
-void RSRenderServiceConnection::ForceRefreshOneFrameWithNextVSync()
+ErrCode RSRenderServiceConnection::ForceRefreshOneFrameWithNextVSync()
 {
     if (!mainThread_) {
         RS_LOGE("%{public}s mainThread_ is nullptr, return", __func__);
-        return;
+        return ERR_INVALID_VALUE;
     }
 
     auto task = [weakThis = wptr<RSRenderServiceConnection>(this)]() -> void {
@@ -1119,6 +1119,7 @@ void RSRenderServiceConnection::ForceRefreshOneFrameWithNextVSync()
         connection->mainThread_->RequestNextVSync();
     };
     mainThread_->PostTask(task);
+    return ERR_OK;
 }
 
 void RSRenderServiceConnection::DisablePowerOffRenderControl(ScreenId id)
@@ -2628,7 +2629,7 @@ void RSRenderServiceConnection::ReportRsSceneJankEnd(AppInfo info)
     renderThread_.PostTask(task);
 }
 
-void RSRenderServiceConnection::ReportGameStateData(GameStateData info)
+ErrCode RSRenderServiceConnection::ReportGameStateData(GameStateData info)
 {
     RS_LOGD("RSRenderServiceConnection::ReportGameStateData = %{public}s, uid = %{public}d, state = %{public}d, "
             "pid = %{public}d renderTid = %{public}d ",
