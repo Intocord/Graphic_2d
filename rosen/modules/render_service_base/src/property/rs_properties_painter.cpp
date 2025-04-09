@@ -325,6 +325,7 @@ void RSPropertiesPainter::GetShadowDirtyRect(RectI& dirtyShadow, const RSPropert
         if (brush.CanComputeFastBounds() && radiusInclude) {
             brush.ComputeFastBounds(shadowRect, &shadowRect);
         }
+        shadowRect.MakeOutset(1, 1);
     }
 
     auto& geoPtr = (properties.GetBoundsGeometry());
