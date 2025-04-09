@@ -56,6 +56,7 @@ void RSFirstFrameNotifier::OnFirstFrameCommitCallback(ScreenId screenId)
 
 void RSFirstFrameNotifier::ExecIfFirstFrameCommit(ScreenId screenId)
 {
+    std::unique_lock<std::mutex> lock(mtx);
     if (firstFrameCommitScreens_.find(screenId) != firstFrameCommitScreens_.end()) {
         RS_TRACE_NAME_FMT("ExecIfFirstFrameCommit screenId:%" PRIu64 ".", screenId);
         RS_LOGI("ExecIfFirstFrameCommit screenId:%{public}" PRIu64 ".", screenId);
@@ -68,6 +69,7 @@ void RSFirstFrameNotifier::ExecIfFirstFrameCommit(ScreenId screenId)
 
 void RSFirstFrameNotifier::AddFirstFrameCommitScreen(ScreenId screenId)
 {
+    std::unique_lock<std::mutex> lock(mtx);
     firstFrameCommitScreens_.insert(screenId);
 }
 }

@@ -18,6 +18,7 @@
 
 #include <string>
 #include <shared_mutex>
+#include <mutex>
 #include <array>
 
 #include "common/rs_common_def.h"
@@ -43,6 +44,7 @@ private:
     std::unordered_set<ScreenId> firstFrameCommitScreens_;
     std::unordered_map<pid_t, sptr<RSIFirstFrameCommitCallback>> firstFrameCommitCallbacks_;
     std::shared_mutex smtx;
+    std::mutex mtx;
 };
 }
 #endif
