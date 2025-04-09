@@ -495,6 +495,9 @@ public:
     void SetForceUIFirst(bool forceUIFirst);
     bool GetForceUIFirst() const;
 
+    bool GetForceDrawWithSkipped() const;
+    void SetForceDrawWithSkipped(bool GetForceDrawWithSkipped);
+
     void SetUIFirstIsPurge(bool IsPurge)
     {
         UIFirstIsPurge_ = IsPurge;
@@ -1563,6 +1566,7 @@ private:
     bool hasTransparentSurface_ = false;
     bool forceUIFirst_ = false;
     bool forceUIFirstChanged_ = false;
+    bool uifirstForceDrawWithSkipped_ = false;
     Drawing::Matrix bufferRelMatrix_ = Drawing::Matrix();
 
     std::atomic<int32_t> ancoFlags_ = 0;
