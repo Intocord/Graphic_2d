@@ -102,7 +102,7 @@ void RSPointerWindowManager::UpdatePointerInfo()
     if (surfaceNode == nullptr) {
         return;
     }
-    RSUniRenderUtil::UpdateHwcNodeProperty(surfaceNode);
+    RSUniHwcComputeUtil::UpdateHwcNodeProperty(surfaceNode);
 
     // 2.update (layerInfo.matrix = TotalMatrix)
     if (surfaceNode->GetScreenId() != INVALID_SCREEN_ID) {
