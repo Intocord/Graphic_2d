@@ -21,15 +21,19 @@
 #include "modifier_ng/appearance/rs_blend_modifier.h"
 #include "modifier_ng/appearance/rs_env_foreground_color_modifier.h"
 #include "modifier_ng/appearance/rs_foreground_filter_modifier.h"
+#include "modifier_ng/geometry/rs_bounds_clip_modifier.h"
+#include "modifier_ng/geometry/rs_bounds_modifier.h"
+#include "modifier_ng/geometry/rs_frame_clip_modifier.h"
+#include "modifier_ng/geometry/rs_frame_modifier.h"
 #include "modifier_ng/rs_appearance_modifier.h"
 #include "modifier_ng/rs_background_modifier.h"
 #include "modifier_ng/rs_content_modifier.h"
 #include "modifier_ng/rs_foreground_modifier.h"
 #include "modifier_ng/rs_overlay_modifier.h"
 #include "modifier_ng/rs_render_modifier_ng.h"
+#include "modifier_ng/rs_transition_modifier.h"
 #include "platform/common/rs_log.h"
 #include "ui/rs_node.h"
-
 
 namespace OHOS::Rosen::ModifierNG {
 std::array<RSModifier::Constructor, ModifierNG::MODIFIER_TYPE_COUNT>
@@ -37,7 +41,7 @@ std::array<RSModifier::Constructor, ModifierNG::MODIFIER_TYPE_COUNT>
         nullptr,                                            // INVALID
         nullptr,                                            // SAVE_ALL
 
-        nullptr,                                            // TRANSFORM
+        [] { return new RSTransformModifier(); },           // TRANSFORM
         [] { return new RSAlphaModifier(); },               // ALPHA
         nullptr,                                            // VISIBILITY
 
@@ -51,8 +55,8 @@ std::array<RSModifier::Constructor, ModifierNG::MODIFIER_TYPE_COUNT>
 
         // BG properties in Bounds Clip
         nullptr,                                            // BG_SAVE_BOUNDS
-        nullptr,                                            // BOUNDS
-        nullptr,                                            // CLIP_TO_BOUNDS
+        [] { return new RSBoundsModifier(); },              // BOUNDS
+        [] { return new RSBoundsClipModifier(); },          // CLIP_TO_BOUNDS
         [] { return new RSBlendModifier(); },               // BLENDER
         [] { return new RSBackgroundColorModifier(); },     // BACKGROUND_COLOR
         [] { return new RSBackgroundShaderModifier(); },    // BACKGROUND_SHADER
@@ -66,8 +70,8 @@ std::array<RSModifier::Constructor, ModifierNG::MODIFIER_TYPE_COUNT>
 
         // Frame Geometry
         nullptr,                                            // SAVE_FRAME
-        nullptr,                                            // FRAME_OFFSET
-        nullptr,                                            // CLIP_TO_FRAME
+        [] { return new RSFrameModifier(); },               // FRAME
+        [] { return new RSFrameClipModifier(); },           // CLIP_TO_FRAME
         nullptr,                                            // CUSTOM_CLIP_TO_FRAME
         [] { return new RSContentStyleModifier(); },        // CONTENT_STYLE
         nullptr,                                            // CHILDREN

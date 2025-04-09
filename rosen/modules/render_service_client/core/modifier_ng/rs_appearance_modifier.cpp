@@ -58,7 +58,7 @@ const Vector4<uint32_t> RSOutlineModifier::GetOutlineStyle() const
 }
 void RSOutlineModifier::SetOutlineDashWidth(const Vector4f& dashWidth)
 {
-    Setter(RSPropertyType::OUTLINE_DASH_WIDTH, dashWidth);
+    Setter<RSProperty>(RSPropertyType::OUTLINE_DASH_WIDTH, dashWidth);
 }
 const Vector4f RSOutlineModifier::GetOutlineDashWidth() const
 {
@@ -66,7 +66,7 @@ const Vector4f RSOutlineModifier::GetOutlineDashWidth() const
 }
 void RSOutlineModifier::SetOutlineDashGap(const Vector4f& dashGap)
 {
-    Setter(RSPropertyType::OUTLINE_DASH_GAP, dashGap);
+    Setter<RSProperty>(RSPropertyType::OUTLINE_DASH_GAP, dashGap);
 }
 const Vector4f RSOutlineModifier::GetOutlineDashGap() const
 {
@@ -162,5 +162,13 @@ void RSShadowModifier::SetShadowIsFilled(bool shadowIsFilled)
 bool RSShadowModifier::GetShadowIsFilled() const
 {
     return Getter(RSPropertyType::SHADOW_IS_FILLED, false);
+}
+void RSShadowModifier::SetUseShadowBatching(bool useShadowBatching)
+{
+    Setter<RSProperty>(RSPropertyType::USE_SHADOW_BATCHING, useShadowBatching);
+}
+bool RSShadowModifier::GetUseShadowBatching() const
+{
+    return Getter(RSPropertyType::USE_SHADOW_BATCHING, false);
 }
 } // namespace OHOS::Rosen::ModifierNG

@@ -52,7 +52,7 @@ enum class RSModifierType : uint8_t {
 
     // Frame Geometry
     SAVE_FRAME,
-    FRAME_OFFSET,
+    FRAME,
     CLIP_TO_FRAME,
     CUSTOM_CLIP_TO_FRAME,
     CONTENT_STYLE,
@@ -92,7 +92,7 @@ enum class RSModifierType : uint8_t {
     BG_PROPERTIES_BEGIN         = BLENDER,
     BG_PROPERTIES_END           = DYNAMIC_LIGHT_UP,
     // content properties, can be clipped by ClipToFrame and ClipToBounds
-    CONTENT_BEGIN               = FRAME_OFFSET,
+    CONTENT_BEGIN               = FRAME,
     CONTENT_END                 = FOREGROUND_STYLE,
     // foreground properties, clipped by bounds by default
     FG_PROPERTIES_BEGIN         = BINARIZATION,
@@ -290,7 +290,7 @@ public:
             case RSModifierType::DYNAMIC_LIGHT_UP: return "DynamicLightUp";
             case RSModifierType::BG_RESTORE_BOUNDS: return "BgRestoreBounds";
             case RSModifierType::SAVE_FRAME: return "SaveFrame";
-            case RSModifierType::FRAME_OFFSET: return "FrameOffset";
+            case RSModifierType::FRAME: return "Frame";
             case RSModifierType::CLIP_TO_FRAME: return "ClipToFrame";
             case RSModifierType::CUSTOM_CLIP_TO_FRAME: return "CustomClipToFrame";
             case RSModifierType::CONTENT_STYLE: return "ContentStyle";

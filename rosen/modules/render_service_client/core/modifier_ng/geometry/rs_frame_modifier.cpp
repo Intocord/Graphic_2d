@@ -32,29 +32,41 @@ void RSFrameModifier::SetFrameGravity(const Gravity& gravity)
     Setter<RSProperty, Gravity>(RSPropertyType::FRAME_GRAVITY, gravity);
 }
 
-// void RSFrameModifier::SetFrameSize(Vector2f size) {
-//     Setter(RSPropertyType::FRAME_SIZE, size);
-// }
+void RSFrameModifier::SetFrameSize(Vector2f size)
+{
+    Vector4f oldFrame = GetFrame();
+    SetFrame({ oldFrame.x_, oldFrame.y_, size.x_, size.y_ });
+}
 
-// void RSFrameModifier::SetFrameWidth(float width) {
-//     Setter(RSPropertyType::FRAME_WIDTH, width);
-// }
+void RSFrameModifier::SetFrameWidth(float width)
+{
+    Vector4f oldFrame = GetFrame();
+    SetFrame({ oldFrame.x_, oldFrame.y_, width, oldFrame.w_ });
+}
 
-// void RSFrameModifier::SetFrameHeight(float height) {
-//     Setter(RSPropertyType::FRAME_HEIGHT, height);
-// }
+void RSFrameModifier::SetFrameHeight(float height)
+{
+    Vector4f oldFrame = GetFrame();
+    SetFrame({ oldFrame.x_, oldFrame.y_, oldFrame.z_, height });
+}
 
-// void RSFrameModifier::SetFramePosition(Vector2f position) {
-//     Setter(RSPropertyType::FRAME_POSITION, position);
-// }
+void RSFrameModifier::SetFramePosition(Vector2f position)
+{
+    Vector4f oldFrame = GetFrame();
+    SetFrame({ position.x_, position.y_, oldFrame.z_, oldFrame.w_ });
+}
 
-// void RSFrameModifier::SetFramePositionX(float positionX) {
-//     Setter(RSPropertyType::FRAME_POSITION_X, positionX);
-// }
+void RSFrameModifier::SetFramePositionX(float positionX)
+{
+    Vector4f oldFrame = GetFrame();
+    SetFrame({ positionX, oldFrame.y_, oldFrame.z_, oldFrame.w_ });
+}
 
-// void RSFrameModifier::SetFramePositionY(float positionY) {
-//     Setter(RSPropertyType::FRAME_POSITION_Y, positionY);
-// }
+void RSFrameModifier::SetFramePositionY(float positionY)
+{
+    Vector4f oldFrame = GetFrame();
+    SetFrame({ oldFrame.x_, positionY, oldFrame.z_, oldFrame.w_ });
+}
 
 Vector4f RSFrameModifier::GetFrame() const
 {
@@ -66,35 +78,35 @@ Gravity RSFrameModifier::GetFrameGravity() const
     return Getter<Gravity>(RSPropertyType::FRAME_GRAVITY, {});
 }
 
-// Vector2f RSFrameModifier::GetFrameSize() const {
-//     return Getter(RSPropertyType::FRAME_SIZE, Vector2f(0.0f, 0.0f));
-// }
+Vector2f RSFrameModifier::GetFrameSize() const
+{
+    Vector4f frame = GetFrame();
+    return { frame.z_, frame.w_ };
+}
 
-// float RSFrameModifier::GetFrameWidth() const {
-//     return Getter(RSPropertyType::FRAME_WIDTH, 0.0f);
-// }
+float RSFrameModifier::GetFrameWidth() const
+{
+    return GetFrame().z_;
+}
 
-// float RSFrameModifier::GetFrameHeight() const {
-//     return Getter(RSPropertyType::FRAME_HEIGHT, 0.0f);
-// }
+float RSFrameModifier::GetFrameHeight() const
+{
+    return GetFrame().w_;
+}
 
-// Vector2f RSFrameModifier::GetFramePosition() const {
-//     return Getter(RSPropertyType::FRAME_POSITION, Vector2f(0.0f, 0.0f));
-// }
+Vector2f RSFrameModifier::GetFramePosition() const
+{
+    Vector4f frame = GetFrame();
+    return { frame.x_, frame.y_ };
+}
 
-// float RSFrameModifier::GetFramePositionX() const {
-//     return Getter(RSPropertyType::FRAME_POSITION_X, 0.0f);
-// }
+float RSFrameModifier::GetFramePositionX() const
+{
+    return GetFrame().x_;
+}
 
-// float RSFrameModifier::GetFramePositionY() const {
-//     return Getter(RSPropertyType::FRAME_POSITION_Y, 0.0f);
-// }
-
-// float RSFrameModifier::GetFrameOffsetX() const {
-//     return Getter(RSPropertyType::FRAME_OFFSET_X, 0.0f);
-// }
-
-// float RSFrameModifier::GetFrameOffsetY() const {
-//     return Getter(RSPropertyType::FRAME_OFFSET_Y, 0.0f);
-// }
+float RSFrameModifier::GetFramePositionY() const
+{
+    return GetFrame().y_;
+}
 } // namespace OHOS::Rosen::ModifierNG

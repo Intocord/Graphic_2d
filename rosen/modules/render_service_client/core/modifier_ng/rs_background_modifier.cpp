@@ -338,7 +338,7 @@ UseEffectType RSUseEffectModifier::GetUseEffectType() const
 // RSDynamicLightUpModifier
 void RSDynamicLightUpModifier::SetDynamicLightUpRate(const std::optional<float>& rate)
 {
-    SetterOptional(RSPropertyType::DYNAMIC_LIGHT_UP_RATE, rate);
+    SetterOptional<RSAnimatableProperty>(RSPropertyType::DYNAMIC_LIGHT_UP_RATE, rate);
 }
 std::optional<float> RSDynamicLightUpModifier::GetDynamicLightUpRate() const
 {
@@ -346,7 +346,7 @@ std::optional<float> RSDynamicLightUpModifier::GetDynamicLightUpRate() const
 }
 void RSDynamicLightUpModifier::SetDynamicLightUpDegree(const std::optional<float>& lightUpDegree)
 {
-    SetterOptional(RSPropertyType::DYNAMIC_LIGHT_UP_DEGREE, lightUpDegree);
+    SetterOptional<RSAnimatableProperty>(RSPropertyType::DYNAMIC_LIGHT_UP_DEGREE, lightUpDegree);
 }
 std::optional<float> RSDynamicLightUpModifier::GetDynamicLightUpDegree() const
 {

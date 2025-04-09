@@ -20,7 +20,7 @@ namespace OHOS::Rosen::ModifierNG {
 // RSTransformModifier
 void RSTransformModifier::SetSandBox(std::optional<Vector2f> parentPosition)
 {
-    SetterOptional(RSPropertyType::SANDBOX, parentPosition);
+    SetterOptional<RSAnimatableProperty>(RSPropertyType::SANDBOX, parentPosition);
 }
 std::optional<Vector2f> RSTransformModifier::GetSandBox() const
 {

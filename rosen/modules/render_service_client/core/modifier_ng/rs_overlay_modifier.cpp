@@ -103,7 +103,7 @@ Vector4<uint32_t> RSBorderModifier::GetBorderStyle() const
 
 void RSBorderModifier::SetBorderDashWidth(const Vector4f& dashWidth)
 {
-    Setter(RSPropertyType::BORDER_DASH_WIDTH, dashWidth);
+    Setter<RSProperty>(RSPropertyType::BORDER_DASH_WIDTH, dashWidth);
 }
 Vector4f RSBorderModifier::GetBorderDashWidth() const
 {
@@ -112,7 +112,7 @@ Vector4f RSBorderModifier::GetBorderDashWidth() const
 
 void RSBorderModifier::SetBorderDashGap(const Vector4f& dashGap)
 {
-    Setter(RSPropertyType::BORDER_DASH_GAP, dashGap);
+    Setter<RSProperty>(RSPropertyType::BORDER_DASH_GAP, dashGap);
 }
 Vector4f RSBorderModifier::GetBorderDashGap() const
 {

@@ -24,8 +24,8 @@ public:
     RSBoundsClipRenderModifier() = default;
     ~RSBoundsClipRenderModifier() override = default;
 
-    // void SetClipBounds(const std::shared_ptr<RSPath>& clipToBounds);
-    // RectF GetBoundsRect(RSModifierContext& context) const;
+    void SetClipBounds(const std::shared_ptr<RSPath>& clipToBounds);
+    RectF GetBoundsRect(RSModifierContext& context) const;
 
     static inline constexpr auto Type = ModifierNG::RSModifierType::CLIP_TO_BOUNDS;
     ModifierNG::RSModifierType GetType() const override
@@ -34,7 +34,7 @@ public:
     };
 
 protected:
-    // void OnSync() override;
+    void OnSync() override;
 
 private:
     static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
@@ -51,9 +51,9 @@ private:
     std::shared_ptr<RRect> rrect_;
     std::shared_ptr<RSPath> clipBounds_ = nullptr;
     bool clipToBounds_ = false;
-    // std::shared_ptr<RRect> renderRrect = nullptr;
-    // std::shared_ptr<RSPath> renderClipBounds = nullptr;
-    // bool renderClipToBounds = false;
+    std::shared_ptr<RRect> renderRrect_ = nullptr;
+    std::shared_ptr<RSPath> renderClipBounds_ = nullptr;
+    bool renderClipToBounds_ = false;
 };
 } // namespace OHOS::Rosen::ModifierNG
 #endif // RENDER_SERVICE_BASE_MODIFIER_NG_GEOMETRY_RS_BOUNDS_CLIP_RENDER_MODIFIER_H

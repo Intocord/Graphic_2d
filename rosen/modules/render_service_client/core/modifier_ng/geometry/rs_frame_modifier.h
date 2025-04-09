@@ -27,7 +27,7 @@ public:
     RSFrameModifier() = default;
     ~RSFrameModifier() = default;
 
-    static inline constexpr auto Type = ModifierNG::RSModifierType::FRAME_OFFSET;
+    static inline constexpr auto Type = ModifierNG::RSModifierType::FRAME;
     ModifierNG::RSModifierType GetType() const override
     {
         return Type;
@@ -35,24 +35,21 @@ public:
 
     void SetFrame(Vector4f frame);
     void SetFrameGravity(const Gravity& gravity);
-    // void SetFrameSize(Vector2f size);
-    // void SetFrameWidth(float width);
-    // void SetFrameHeight(float height);
-    // void SetFramePosition(Vector2f position);
-    // void SetFramePositionX(float positionX);
-    // void SetFramePositionY(float positionY);
+    void SetFrameSize(Vector2f size);
+    void SetFrameWidth(float width);
+    void SetFrameHeight(float height);
+    void SetFramePosition(Vector2f position);
+    void SetFramePositionX(float positionX);
+    void SetFramePositionY(float positionY);
     Vector4f GetFrame() const;
     Gravity GetFrameGravity() const;
-    // Vector2f GetFrameSize() const;
-    // float GetFrameWidth() const;
-    // float GetFrameHeight() const;
-    // Vector2f GetFramePosition() const;
-    // float GetFramePositionX() const;
-    // float GetFramePositionY() const;
-    // float GetFrameOffsetX() const;
-    // float GetFrameOffsetY() const;
+    Vector2f GetFrameSize() const;
+    float GetFrameWidth() const;
+    float GetFrameHeight() const;
+    Vector2f GetFramePosition() const;
+    float GetFramePositionX() const;
+    float GetFramePositionY() const;
 };
-
 } // namespace ModifierNG
 } // namespace OHOS::Rosen
 #endif // RENDER_SERVICE_CLIENT_CORE_MODIFIER_NG_GEOMETRY_RS_FRAME_MODIFIER_H

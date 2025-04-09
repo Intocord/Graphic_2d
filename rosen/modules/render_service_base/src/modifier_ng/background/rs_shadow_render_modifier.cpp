@@ -33,6 +33,8 @@ const RSShadowRenderModifier::LegacyPropertyApplierMap RSShadowRenderModifier::L
     { RSPropertyType::SHADOW_COLOR_STRATEGY,
         RSRenderModifier::PropertyApplyHelper<int, &RSProperties::SetShadowColorStrategy> },
     { RSPropertyType::SHADOW_IS_FILLED, RSRenderModifier::PropertyApplyHelper<bool, &RSProperties::SetShadowIsFilled> },
+    { RSPropertyType::USE_SHADOW_BATCHING,
+        RSRenderModifier::PropertyApplyHelper<bool, &RSProperties::SetUseShadowBatching> },
 };
 
 void RSShadowRenderModifier::OnApply(RSModifierContext& context)
@@ -53,6 +55,7 @@ void RSShadowRenderModifier::OnApply(RSModifierContext& context)
     statingRadius_ = Getter<float>(RSPropertyType::SHADOW_RADIUS, 0.f);
     statingMask_ = Getter<bool>(RSPropertyType::SHADOW_MASK, false);
     statingAlpha_ = Getter<bool>(RSPropertyType::SHADOW_ALPHA, 1.f);
+    statingUseShadowBatching_ = Getter<bool>(RSPropertyType::USE_SHADOW_BATCHING, false);
 }
 
 void RSShadowRenderModifier::OnSync()
@@ -67,6 +70,7 @@ void RSShadowRenderModifier::OnSync()
     renderColorStrategy_ = statingColorStrategy_;
     renderAlpha_ = statingAlpha_;
     renderMask_ = statingMask_;
+    renderUseShadowBatching_ = statingUseShadowBatching_;
 }
 
 bool RSShadowRenderModifier::IsShadowValid()

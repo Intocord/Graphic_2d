@@ -20,23 +20,6 @@
 #include "modifier_ng/rs_modifier_ng.h"
 
 namespace OHOS::Rosen::ModifierNG {
-class RSC_EXPORT RSFrameOffsetModifier : public RSModifier {
-public:
-    RSFrameOffsetModifier() = default;
-    ~RSFrameOffsetModifier() override = default;
-
-    static inline constexpr auto Type = ModifierNG::RSModifierType::FRAME_OFFSET;
-    ModifierNG::RSModifierType GetType() const override
-    {
-        return Type;
-    };
-
-    void SetFrame(const Vector4f& bounds);
-    Vector4f GetFrame() const;
-    void SetFrameGravity(const Gravity& gravity);
-    Gravity GetFrameGravity() const;
-};
-
 class RSC_EXPORT RSContentStyleModifier : public RSExtendedModifier {
 public:
     RSContentStyleModifier() = default;
