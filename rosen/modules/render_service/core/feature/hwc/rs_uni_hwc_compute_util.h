@@ -31,8 +31,6 @@ public:
         const GraphicTransformType consumerTransformType);
     static void DealWithNodeGravityOldVersion(RSSurfaceRenderNode& node, const ScreenInfo& screenInfo);
     static void DealWithScalingMode(RSSurfaceRenderNode& node, const Drawing::Matrix& totalMatrix);
-    static bool IsHwcEnabledByGravity(RSSurfaceRenderNode& node, const Gravity frameGravity);
-    static bool IsHwcEnabledByScalingMode(RSSurfaceRenderNode& node, const ScalingMode scalingMode);
     static void LayerCrop(RSSurfaceRenderNode& node, const ScreenInfo& screenInfo);
     static void LayerRotate(RSSurfaceRenderNode& node, const ScreenInfo& screenInfo);
     static RectI SrcRectRotateTransform(const SurfaceBuffer& buffer,
@@ -64,6 +62,21 @@ public:
     static bool HasNonZRotationTransform(Drawing::Matrix matrix);
     static GraphicTransformType GetLayerTransform(RSSurfaceRenderNode& node, const ScreenInfo& screenInfo);
     static std::optional<Drawing::Matrix> GetMatrix(std::shared_ptr<RSRenderNode> hwcNode);
+
+private:
+    template <typename T>
+    constexpr bool IS_NULLPTR(T* ptr)
+    {
+        return ptr == nullptr;
+    }
+
+    template <typename... Args>
+    constexpr bool IS_ANY_NULLPTR(Args*... args)
+    {
+        return (... || (args == nullptr));
+    }
+    static bool IsHwcEnabledByGravity(RSSurfaceRenderNode& node, const Gravity frameGravity);
+    static bool IsHwcEnabledByScalingMode(RSSurfaceRenderNode& node, const ScalingMode scalingMode);
 };
 } // namespace Rosen
 } // namespace OHOS
