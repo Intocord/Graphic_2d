@@ -2073,26 +2073,27 @@ RSScreenCapability RSRenderServiceConnectionProxy::GetScreenCapability(ScreenId 
     return screenCapability;
 }
 
-ScreenPowerStatus RSRenderServiceConnectionProxy::GetScreenPowerStatus(ScreenId id)
+ErrCode RSRenderServiceConnectionProxy::GetScreenPowerStatus(uint64_t screenId, unit32_t& status)
 {
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("GetScreenPowerStatus: WriteInterfaceToken GetDescriptor err.");
-        return INVALID_POWER_STATUS;
+        return ERR_INVALID_VALUE;
     }
     option.SetFlags(MessageOption::TF_SYNC);
-    if (!data.WriteUint64(id)) {
+    if (!data.WriteUint64(screenId)) {
         ROSEN_LOGE("GetScreenPowerStatus: WriteUint64 id err.");
-        return INVALID_POWER_STATUS;
+        return ERR_INVALID_VALUE;
     }
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_POWER_STATUS);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
-        return INVALID_POWER_STATUS;
+        return ERR_INVALID_VALUE;
     }
-    return static_cast<ScreenPowerStatus>(reply.ReadUint32());
+    status = reply.ReadUint32();
+    return ERR_OK;
 }
 
 RSScreenData RSRenderServiceConnectionProxy::GetScreenData(ScreenId id)
@@ -2123,31 +2124,30 @@ RSScreenData RSRenderServiceConnectionProxy::GetScreenData(ScreenId id)
     return screenData;
 }
 
-int32_t RSRenderServiceConnectionProxy::GetScreenBacklight(ScreenId id)
+ErrCode RSRenderServiceConnectionProxy::GetScreenBacklight(uint64_t id, int32_t& level)
 {
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("GetScreenBacklight: WriteInterfaceToken GetDescriptor err.");
-        return INVALID_BACKLIGHT_VALUE;
+        return ERR_INVALID_VALUE;
     }
     option.SetFlags(MessageOption::TF_SYNC);
     if (!data.WriteUint64(id)) {
         ROSEN_LOGE("GetScreenBacklight: WriteUint64 id err.");
-        return INVALID_BACKLIGHT_VALUE;
+        return ERR_INVALID_VALUE;
     }
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_BACK_LIGHT);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
-        return INVALID_BACKLIGHT_VALUE;
+        return ERR_INVALID_VALUE;
     }
-    int32_t level{0};
     if (!reply.ReadInt32(level)) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::GetScreenBacklight Read level failed");
-        return INVALID_BACKLIGHT_VALUE;
+        return ERR_INVALID_VALUE;
     }
-    return level;
+    return ERR_OK;
 }
 
 void RSRenderServiceConnectionProxy::SetScreenBacklight(ScreenId id, uint32_t level)
