@@ -72,7 +72,7 @@ napi_value JsParagraph::Constructor(napi_env env, napi_callback_info info)
 
     JsParagraph *jsParagraph = new(std::nothrow) JsParagraph();
     if (jsParagraph == nullptr) {
-        TEXT_LOGE("Failed to create JsParagraph");
+        TEXT_LOGE("Failed to create js paragraph.");
         return nullptr;
     }
 
@@ -768,7 +768,7 @@ napi_value JsParagraph::CreateJsTypography(napi_env env, std::unique_ptr<Typogra
     }
     JsParagraph* jsParagraph = new(std::nothrow) JsParagraph(std::move(typography));
     if (jsParagraph == nullptr) {
-        TEXT_LOGE("Failed to create JsParagraph.");
+        TEXT_LOGE("Failed to create js paragraph.");
         return nullptr;
     }
     napi_status status = napi_wrap(env, result, jsParagraph, JsParagraph::Destructor, nullptr, nullptr);
