@@ -741,6 +741,10 @@ void RSRenderServiceClient::SetLayerTop(const std::string &nodeIdStr, bool isTop
 {
 }
 
+void RSRenderServiceClient::SetColorFollow(const std::string &nodeIdStr, bool isColorFollow)
+{
+}
+
 void RSRenderServiceClient::NotifyScreenSwitched()
 {
 }
@@ -757,10 +761,6 @@ int32_t RSRenderServiceClient::RegisterSelfDrawingNodeRectChangeCallback(
 
 void RSRenderServiceClient::NotifyPageName(const std::string &packageName,
     const std::string &pageName, bool isEnter)
-{
-}
-
-void RSRenderServiceClient::TestLoadFileSubTreeToNode(NodeId nodeId, const std::string &filePath)
 {
 }
 } // namespace Rosen

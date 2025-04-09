@@ -355,8 +355,6 @@ public:
     int32_t RegisterSelfDrawingNodeRectChangeCallback(sptr<RSISelfDrawingNodeRectChangeCallback> callback) override;
 
     ErrCode NotifyPageName(const std::string &packageName, const std::string &pageName, bool isEnter) override;
-
-    void TestLoadFileSubTreeToNode(NodeId nodeId, const std::string &filePath) override;
 private:
     bool FillParcelWithTransactionData(
         std::unique_ptr<RSTransactionData>& transactionData, std::shared_ptr<MessageParcel>& data);
@@ -372,6 +370,8 @@ private:
     ErrCode SetAncoForceDoDirect(bool direct, bool& res) override;
 
     void SetLayerTop(const std::string &nodeIdStr, bool isTop) override;
+
+    void SetColorFollow(const std::string &nodeIdStr, bool isColorFollow) override;
 
 #ifdef RS_ENABLE_OVERLAY_DISPLAY
     ErrCode SetOverlayDisplayMode(int32_t mode) override;
