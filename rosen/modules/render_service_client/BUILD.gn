@@ -322,13 +322,13 @@ ohos_shared_library("librender_service_client") {
 
   public_deps = [ ":render_service_client_src" ]
 
-  external_deps = [ "hilog:libhilog" ]
+  external_deps = []
 
   if (enhanced_opt) {
     configs = [ ":render_service_client_link_config" ]
   }
 
-  public_external_deps = []
+  public_external_deps = [ "hilog:libhilog" ]
   if (rosen_is_ohos) {
     public_external_deps += [ "graphic_surface:surface" ]
   } else if (rosen_preview) {
