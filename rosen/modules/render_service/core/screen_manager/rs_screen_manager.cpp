@@ -19,7 +19,7 @@
 #include <parameters.h>
 #include "param/sys_param.h"
 
-#include "common/rs_background_thread.h"
+#include "common/rs_switching_thread.h"
 #include "common/rs_optional_trace.h"
 #include "display_engine/rs_color_temperature.h"
 #include "gfx/first_frame_notifier/rs_first_frame_notifier.h"
@@ -984,7 +984,7 @@ RSScreenCapability RSScreenManager::GetScreenCapability(ScreenId id) const
 ScreenPowerStatus RSScreenManager::GetScreenPowerStatus(ScreenId id) const
 {
     ScreenPowerStatus status = ScreenPowerStatus::INVALID_POWER_STATUS;
-    RSBackgroundThread::Instance().PostSyncTask([id, &status, this]() {
+    RSSwitchingThread::Instance().PostSyncTask([id, &status, this]() {
         auto screen = GetScreen(id);
         if (screen == nullptr) {
             RS_LOGW("%{public}s: There is no screen for id %{public}" PRIu64, __func__, id);
@@ -1533,7 +1533,7 @@ void RSScreenManager::UpdateScreenPowerStatus(ScreenId id, ScreenPowerStatus sta
 
 void RSScreenManager::SetScreenPowerStatus(ScreenId id, ScreenPowerStatus status)
 {
-    RSBackgroundThread::Instance().PostTask([id, status, this]() {
+    RSSwitchingThread::Instance().PostTask([id, status, this]() {
         if (status == ScreenPowerStatus::POWER_STATUS_OFF) {
             std::lock_guard<std::shared_mutex> lock(powerStatusMutex_);
             isScreenPoweringOff_.insert(id);
