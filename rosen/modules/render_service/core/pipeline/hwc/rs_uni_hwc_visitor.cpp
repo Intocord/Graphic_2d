@@ -20,6 +20,7 @@
 
 #include "common/rs_common_hook.h"
 #include "common/rs_optional_trace.h"
+#include "rs_profiler.h"
 
 namespace OHOS {
 namespace Rosen {
