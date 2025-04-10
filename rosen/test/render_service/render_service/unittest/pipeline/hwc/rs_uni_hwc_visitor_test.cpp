@@ -1379,7 +1379,7 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeRectInSkippedSubTree_005, TestSize.Le
     rsUniHwcVisitor->uniRenderVisitor_.curSurfaceNode_ = surfaceNode;
     NodeId displayNodeId = 3;
     RSDisplayNodeConfig config;
-    rsUniHwcVisitor->curDisplayNode_ = std::make_shared<RSDisplayRenderNode>(displayNodeId, config);
+    rsUniHwcVisitor->uniRenderVisitor_.curDisplayNode_ = std::make_shared<RSDisplayRenderNode>(displayNodeId, config);
     rsUniHwcVisitor->UpdateHwcNodeRectInSkippedSubTree(*parentNode);
 }
 
@@ -1430,7 +1430,7 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeRectInSkippedSubTree_006, TestSize.Le
     rsUniHwcVisitor->uniRenderVisitor_.curSurfaceNode_ = surfaceNode;
     NodeId displayNodeId = 4;
     RSDisplayNodeConfig config;
-    rsUniHwcVisitor->curDisplayNode_ = std::make_shared<RSDisplayRenderNode>(displayNodeId, config);
+    rsUniHwcVisitor->uniRenderVisitor_.curDisplayNode_ = std::make_shared<RSDisplayRenderNode>(displayNodeId, config);
     rsUniHwcVisitor->UpdateHwcNodeRectInSkippedSubTree(*parentNode);
 }
 
