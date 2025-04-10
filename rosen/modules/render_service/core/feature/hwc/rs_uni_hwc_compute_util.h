@@ -18,28 +18,36 @@
 #include "pipeline/render_thread/rs_uni_render_util.h"
 
 #include <utility>
-#include <functional>
 
 namespace OHOS {
 namespace Rosen {
+
+#define CHECK_NULL_VOID(...)                                    \
+    do {                                                        \
+        if (RSUniHwcComputeUtil::IS_ANY_NULLPTR(__VA_ARGS__)) { \
+            return;                                             \
+        }                                                       \
+    } while (0)
+
 class RSUniHwcComputeUtil {
 public:
-    template <typename T, typename F>
-    static void IS_NULLPTR(F&& f, T* ptr)
+    template <typename T>
+    constexpr static bool IS_NULLPTR(const T& ptr)
     {
-        if (ptr == nullptr) {
-            std::invoke(std::forward<F>(f));
+        if constexpr (std::is_pointer_v<T>) {
+            return ptr == nullptr;
+        } else {
+            return ptr.get() == nullptr;
         }
     }
-
-    template <typename... Args, typename F>
-    static void IS_ANY_NULLPTR(F&& f, Args*... args)
+    template <typename... Args>
+    constexpr static bool IS_ANY_NULLPTR(Args*... args)
     {
-        bool anyNull = false;
-        (void)std::array<int, sizeof...(Args)>{(anyNull |= (args == nullptr), 0)...};
-        if (anyNull) {
-            std::invoke(std::forward<F>(f));
-        }
+        const auto results = std::make_tuple((IS_NULLPTR(args))...);
+        const bool anyNull = std::apply([](const auto&... results){
+            return (result || ...);
+        }, results)
+        return anyNull;
     }
     static void CalcSrcRectByBufferFlip(RSSurfaceRenderNode& node, const ScreenInfo& screenInfo);
     static Drawing::Rect CalcSrcRectByBufferRotation(const SurfaceBuffer& buffer,
