@@ -116,11 +116,14 @@ private:
 #define ROSEN_LOGI(format, ...) \
     HILOG_INFO(LOG_CORE, format, ##__VA_ARGS__)
 #define ROSEN_LOGD(format, ...) \
-    HILOG_DEBUG(LOG_CORE, format, ##__VA_ARGS__)
+    HILOG_DEBUG(LOG_CORE, format, ##__VA_ARGS__); \
+    OHOS::Rosen::RSLogWOutput(format, ##__VA_ARGS__)
 #define ROSEN_LOGE(format, ...) \
-    HILOG_ERROR(LOG_CORE, format, ##__VA_ARGS__)
+    HILOG_ERROR(LOG_CORE, format, ##__VA_ARGS__); \
+    OHOS::Rosen::RSLogEOutput(format, ##__VA_ARGS__)
 #define ROSEN_LOGW(format, ...) \
-    HILOG_WARN(LOG_CORE, format, ##__VA_ARGS__)
+    HILOG_WARN(LOG_CORE, format, ##__VA_ARGS__); \
+    OHOS::Rosen::RSLogWOutput(format, ##__VA_ARGS__)
 #define ROSEN_LOGF(format, ...) \
     HILOG_FATAL(LOG_CORE, format, ##__VA_ARGS__)
 

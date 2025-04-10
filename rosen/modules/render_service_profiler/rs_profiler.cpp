@@ -636,7 +636,7 @@ void RSProfiler::OnFrameEnd()
         if (!log_value.msg_.length()) {
             break;
         }
-        LogEventMsg(log_value.type_, log_value.time_, log_value.msg_);
+        LogEventMsg(log_value.time_, log_value.type_, log_value.msg_);
     }
 
     BetaRecordOnFrameEnd();
@@ -1079,8 +1079,8 @@ void RSProfiler::WriteRSMetricsToRecordFile(double syncTime, uint64_t frameLen)
     int onTreeNodeCount;
     int offTreeNodeCount;
     MetricRenderNodeGet(onTreeNodeCount, offTreeNodeCount);
-    RsMetricSet("m1", std::to_string(onTreeNodeCount));
-    RsMetricSet("m2", std::to_string(offTreeNodeCount));
+    RsMetricSet("1m", std::to_string(onTreeNodeCount));
+    RsMetricSet("2m", std::to_string(offTreeNodeCount));
 
     // update general metrics
     for (const auto& metric : g_recordRsMetric) {
@@ -2062,16 +2062,25 @@ std::vector<std::pair<uint64_t, int64_t>> RSProfiler::AnimeGetStartTimesFlattene
     return headerAnimeStartTimes;
 }
 
-void RSProfiler::LogEventVSync(uint64_t syncTime)
+bool RSProfiler::LogEventStart(uint64_t curTime, RSCaptureData& captureData, double& timeSinceRecordStart)
 {
     if (!IsEnabled() || !IsRecording()) {
-        return;
+        return false;
     }
-    double timeSinceRecordStart = Utils::ToSeconds(syncTime - Utils::ToNanoseconds(g_recordStartTime));
 
-    RSCaptureData captureData;
+    uint64_t nanoRecordStartTime = Utils::ToNanoseconds(g_recordStartTime);
+    if (curTime < nanoRecordStartTime) {
+        return false;
+    }
+    timeSinceRecordStart = Utils::ToSeconds(curTime - nanoRecordStartTime);
+
     captureData.SetTime(timeSinceRecordStart);
-    captureData.SetProperty(RSCaptureData::KEY_EVENT_TYPE, RSCaptureData::KEY_EVENT_TYPE_VSYNC);
+    captureData.SetProperty(RSCaptureData::KEY_EVENT_TYPE, RSCaptureData::VAL_EVENT_TYPE_VSYNC);
+    return true;
+}
+
+void RSProfiler::LogEventFinish(RSCaptureData& captureData, double timeSinceRecordStart)
+{
     std::vector<char> out;
     DataWriter archive(out);
     char headerType = static_cast<char>(PackageID::RS_PROFILER_RS_EVENT);
@@ -2082,31 +2091,33 @@ void RSProfiler::LogEventVSync(uint64_t syncTime)
     g_recordFile.WriteLogEvent(0, timeSinceRecordStart, out.data(), out.size());
 }
 
-void RSProfiler::LogEventMsg(int type, uint64_t curTime, const std::string& msg)
+void RSProfiler::LogEventVSync(uint64_t syncTime)
 {
-    if (!IsEnabled() || !IsRecording()) {
-        return;
-    }
-
-    uint64_t nanoRecordStartTime = Utils::ToNanoseconds(g_recordStartTime);
-    if (curTime < nanoRecordStartTime) {
-        return;
-    }
-    double timeSinceRecordStart = Utils::ToSeconds(curTime - nanoRecordStartTime);
-
     RSCaptureData captureData;
-    captureData.SetTime(timeSinceRecordStart);
-    captureData.SetProperty(RSCaptureData::KEY_EVENT_TYPE,
-        type ? RSCaptureData::KEY_EVENT_TYPE_MSGWARN : RSCaptureData::KEY_EVENT_TYPE_MSGERR);
-    captureData.SetProperty(RSCaptureData::KEY_EVENT_MSG, msg);
-    std::vector<char> out;
-    DataWriter archive(out);
-    char headerType = static_cast<char>(PackageID::RS_PROFILER_RS_EVENT);
-    archive.Serialize(headerType);
-    captureData.Serialize(archive);
+    double timeSinceRecordStart;
+    if (!LogEventStart(syncTime, captureData, timeSinceRecordStart)) {
+        return;
+    }
+    captureData.SetProperty(RSCaptureData::KEY_EVENT_TYPE, RSCaptureData::VAL_EVENT_TYPE_VSYNC);
+    LogEventFinish(captureData, timeSinceRecordStart);
+}
 
-    Network::SendBinary(out.data(), out.size());
-    g_recordFile.WriteLogEvent(0, timeSinceRecordStart, out.data(), out.size());
+void RSProfiler::LogEventMsg(uint64_t curTime, RSProfilerLogType type, const std::string& msg)
+{
+    RSCaptureData captureData;
+    double timeSinceRecordStart;
+    if (!LogEventStart(curTime, captureData, timeSinceRecordStart)) {
+        return;
+    }
+    if (type == RSProfilerLogType::ERROR) {
+        captureData.SetProperty(RSCaptureData::KEY_EVENT_TYPE, RSCaptureData::VAL_EVENT_TYPE_MSGERR);
+    } else if (type == RSProfilerLogType::WARNING) {
+        captureData.SetProperty(RSCaptureData::KEY_EVENT_TYPE, RSCaptureData::VAL_EVENT_TYPE_MSGWARN);
+    } else if (type == RSProfilerLogType::PIXELMAP) {
+        captureData.SetProperty(RSCaptureData::KEY_EVENT_TYPE, RSCaptureData::VAL_EVENT_TYPE_PIXELMAP);
+    }
+    captureData.SetProperty(RSCaptureData::KEY_EVENT_MSG, msg);
+    LogEventFinish(captureData, timeSinceRecordStart);
 }
 
 void RSProfiler::RsMetricClear()
