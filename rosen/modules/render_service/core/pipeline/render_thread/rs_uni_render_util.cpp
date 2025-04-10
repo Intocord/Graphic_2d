@@ -1049,21 +1049,6 @@ BufferDrawParam RSUniRenderUtil::CreateLayerBufferDrawParam(const LayerInfoPtr& 
     return params;
 }
 
-bool RSUniRenderUtil::IsNeedClient(RSSurfaceRenderNode& node, const ComposeInfo& info)
-{
-    if (RSSystemProperties::IsForceClient()) {
-        RS_LOGD("RSUniRenderUtil::IsNeedClient: force client.");
-        return true;
-    }
-    const auto& property = node.GetRenderProperties();
-    if (!ROSEN_EQ(property.GetRotation(), 0.f) || !ROSEN_EQ(property.GetRotationX(), 0.f) ||
-        !ROSEN_EQ(property.GetRotationY(), 0.f) || property.GetQuaternion() != Quaternion()) {
-        RS_LOGD("RSUniRenderUtil::IsNeedClient need client with RSSurfaceRenderNode rotation");
-        return true;
-    }
-    return false;
-}
-
 Occlusion::Region RSUniRenderUtil::AlignedDirtyRegion(const Occlusion::Region& dirtyRegion, int32_t alignedBits)
 {
     Occlusion::Region alignedRegion;
@@ -1137,58 +1122,6 @@ bool RSUniRenderUtil::HasNonZRotationTransform(Drawing::Matrix matrix)
     int vectorZ = value[Drawing::Matrix::Index::SCALE_X] * value[Drawing::Matrix::Index::SCALE_Y] -
         value[Drawing::Matrix::Index::SKEW_Y] * value[Drawing::Matrix::Index::SKEW_X];
     return vectorZ < 0;
-}
-
-void RSUniRenderUtil::SortSubThreadNodes(std::list<std::shared_ptr<RSSurfaceRenderNode>>& subThreadNodes)
-{
-    // sort subThreadNodes by priority and z-order
-    subThreadNodes.sort([](const auto& first, const auto& second) -> bool {
-        auto node1 = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(first);
-        auto node2 = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(second);
-        if (node1 == nullptr || node2 == nullptr) {
-            ROSEN_LOGE(
-                "RSUniRenderUtil::SortSubThreadNodes sort nullptr found in subThreadNodes, this should not happen");
-            return false;
-        }
-        if (node1->GetPriority() == node2->GetPriority()) {
-            return node2->GetRenderProperties().GetPositionZ() < node1->GetRenderProperties().GetPositionZ();
-        } else {
-            return node1->GetPriority() < node2->GetPriority();
-        }
-    });
-}
-
-void RSUniRenderUtil::CacheSubThreadNodes(std::list<std::shared_ptr<RSSurfaceRenderNode>>& oldSubThreadNodes,
-    std::list<std::shared_ptr<RSSurfaceRenderNode>>& subThreadNodes)
-{
-    std::unordered_set<std::shared_ptr<RSSurfaceRenderNode>> nodes(subThreadNodes.begin(), subThreadNodes.end());
-    for (auto node : oldSubThreadNodes) {
-        if (nodes.count(node) > 0) {
-            continue;
-        }
-        // The node being processed by sub thread may have been removed.
-        if (node->GetCacheSurfaceProcessedStatus() == CacheProcessStatus::DOING) {
-            subThreadNodes.emplace_back(node);
-        }
-    }
-    oldSubThreadNodes.clear();
-    oldSubThreadNodes = subThreadNodes;
-}
-
-void RSUniRenderUtil::ClearCacheSurface(RSRenderNode& node, uint32_t threadIndex, bool isClearCompletedCacheSurface)
-{
-    RS_LOGD("ClearCacheSurface node: [%{public}" PRIu64 "]", node.GetId());
-    uint32_t cacheSurfaceThreadIndex = node.GetCacheSurfaceThreadIndex();
-    uint32_t completedSurfaceThreadIndex = node.GetCompletedSurfaceThreadIndex();
-    if (cacheSurfaceThreadIndex == threadIndex && completedSurfaceThreadIndex == threadIndex) {
-        node.ClearCacheSurface(isClearCompletedCacheSurface);
-        return;
-    }
-    std::shared_ptr<Drawing::Surface> completedCacheSurface = isClearCompletedCacheSurface ?
-        node.GetCompletedCacheSurface(threadIndex, false, true) : nullptr;
-    ClearNodeCacheSurface(node.GetCacheSurface(threadIndex, false, true),
-        std::move(completedCacheSurface), cacheSurfaceThreadIndex, completedSurfaceThreadIndex);
-    node.ClearCacheSurface(isClearCompletedCacheSurface);
 }
 
 void RSUniRenderUtil::ClearNodeCacheSurface(std::shared_ptr<Drawing::Surface>&& cacheSurface,
@@ -1297,7 +1230,8 @@ void RSUniRenderUtil::SetVkImageInfo(std::shared_ptr<OHOS::Rosen::Drawing::VKTex
     vkImageInfo->sharingMode = imageInfo.sharingMode;
 }
 
-Drawing::BackendTexture RSUniRenderUtil::MakeBackendTexture(uint32_t width, uint32_t height, VkFormat format)
+Drawing::BackendTexture RSUniRenderUtil::MakeBackendTexture(
+    uint32_t width, uint32_t height, pid_t pid, RSTagTracker::TAGTYPE tag, VkFormat format)
 {
     VkImageTiling tiling = VK_IMAGE_TILING_OPTIMAL;
     VkImageUsageFlags usage = VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT |
@@ -1351,6 +1285,11 @@ Drawing::BackendTexture RSUniRenderUtil::MakeBackendTexture(uint32_t width, uint
 
     vkContext.vkBindImageMemory(device, image, memory, 0);
 
+    OHOS::Rosen::RsVulkanMemStat& memStat = vkContext.GetRsVkMemStat();
+    auto time = std::chrono::time_point_cast<std::chrono::microseconds>(std::chrono::system_clock::now());
+    std::string timeStamp = std::to_string(static_cast<uint64_t>(time.time_since_epoch().count()));
+    memStat.InsertResource(timeStamp, pid, tag, static_cast<uint64_t>(memRequirements.size));
+
     OHOS::Rosen::Drawing::BackendTexture backendTexture(true);
     OHOS::Rosen::Drawing::TextureInfo textureInfo;
     textureInfo.SetWidth(width);
@@ -1361,6 +1300,7 @@ Drawing::BackendTexture RSUniRenderUtil::MakeBackendTexture(uint32_t width, uint
     vkImageInfo->vkImage = image;
     vkImageInfo->vkAlloc.memory = memory;
     vkImageInfo->vkAlloc.size = memRequirements.size;
+    vkImageInfo->vkAlloc.statName = timeStamp;
 
     SetVkImageInfo(vkImageInfo, imageInfo);
     textureInfo.SetVKTextureInfo(vkImageInfo);
@@ -1459,30 +1399,6 @@ void RSUniRenderUtil::OptimizedFlushAndSubmit(std::shared_ptr<Drawing::Surface>&
 #else
     surface->FlushAndSubmit(true);
 #endif
-}
-
-void RSUniRenderUtil::AccumulateMatrixAndAlpha(std::shared_ptr<RSSurfaceRenderNode>& hwcNode,
-    Drawing::Matrix& matrix, float& alpha)
-{
-    if (hwcNode == nullptr) {
-        return;
-    }
-    const auto& property = hwcNode->GetRenderProperties();
-    alpha = property.GetAlpha();
-    matrix = property.GetBoundsGeometry()->GetMatrix();
-    auto parent = hwcNode->GetParent().lock();
-    while (parent && parent->GetType() != RSRenderNodeType::DISPLAY_NODE) {
-        const auto& curProperty = parent->GetRenderProperties();
-        alpha *= curProperty.GetAlpha();
-        matrix.PostConcat(curProperty.GetBoundsGeometry()->GetMatrix());
-        parent = parent->GetParent().lock();
-    }
-    if (!parent) {
-        return;
-    }
-    const auto& parentProperty = parent->GetRenderProperties();
-    alpha *= parentProperty.GetAlpha();
-    matrix.PostConcat(parentProperty.GetBoundsGeometry()->GetMatrix());
 }
 
 SecRectInfo RSUniRenderUtil::GenerateSecRectInfoFromNode(RSRenderNode& node, RectI rect)

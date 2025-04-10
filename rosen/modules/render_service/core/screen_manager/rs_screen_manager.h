@@ -108,9 +108,9 @@ public:
     virtual int32_t SetPhysicalScreenResolution(ScreenId id, uint32_t width, uint32_t height) = 0;
 
     virtual void SetScreenPowerStatus(ScreenId id, ScreenPowerStatus status) = 0;
-    virtual void SetScreenPowerStatusForBackgroud(ScreenId id, ScreenPowerStatus status) = 0;
     virtual ScreenPowerStatus GetScreenPowerStatus(ScreenId id) const = 0;
     virtual bool IsScreenPoweringOn() const = 0;
+    virtual bool IsScreenPoweringOff(ScreenId id) const = 0;
     virtual bool IsScreenPowerOff(ScreenId id) const = 0;
     virtual bool IsAllScreensPowerOff() const = 0;
     virtual void DisablePowerOffRenderControl(ScreenId id) = 0;
@@ -175,6 +175,7 @@ public:
     virtual bool SetVirtualScreenStatus(ScreenId id, VirtualScreenStatus screenStatus) = 0;
     virtual VirtualScreenStatus GetVirtualScreenStatus(ScreenId id) const = 0;
 
+    virtual int32_t SetCastScreenEnableSkipWindow(ScreenId id, bool enable) = 0;
     virtual int32_t SetVirtualScreenBlackList(ScreenId id, const std::vector<uint64_t>& blackList) = 0;
     virtual int32_t AddVirtualScreenBlackList(ScreenId id, const std::vector<uint64_t>& blackList) = 0;
     virtual int32_t RemoveVirtualScreenBlackList(ScreenId id, const std::vector<uint64_t>& blackList) = 0;
@@ -194,7 +195,6 @@ public:
     virtual Rect GetMirrorScreenVisibleRect(ScreenId id) const = 0;
     virtual bool IsVisibleRectSupportRotation(ScreenId id) const = 0;
 
-    virtual int32_t SetCastScreenEnableSkipWindow(ScreenId id, bool enable) = 0;
     virtual int32_t SetVirtualScreenRefreshRate(ScreenId id, uint32_t maxRefreshRate, uint32_t& actualRefreshRate) = 0;
     virtual int32_t SetTimeoutForVirtualScreen(ScreenId id, uint32_t timeout) = 0;
 };
@@ -280,9 +280,9 @@ public:
     int32_t SetPhysicalScreenResolution(ScreenId id, uint32_t width, uint32_t height) override;
 
     void SetScreenPowerStatus(ScreenId id, ScreenPowerStatus status) override;
-    void SetScreenPowerStatusForBackgroud(ScreenId id, ScreenPowerStatus status) override;
     ScreenPowerStatus GetScreenPowerStatus(ScreenId id) const override;
     bool IsScreenPoweringOn() const override;
+    bool IsScreenPoweringOff(ScreenId id) const override;
     bool IsScreenPowerOff(ScreenId id) const override;
     bool IsAllScreensPowerOff() const override;
     void DisablePowerOffRenderControl(ScreenId id) override;
@@ -394,6 +394,8 @@ private:
     void ProcessScreenDisConnected(std::shared_ptr<HdiOutput>& output);
     void HandleDefaultScreenDisConnected();
 
+    void UpdateScreenPowerStatus(ScreenId id, ScreenPowerStatus status);
+
     void RegSetScreenVsyncEnabledCallbackForMainThread(ScreenId vsyncEnabledScreenId);
     void RegSetScreenVsyncEnabledCallbackForHardwareThread(ScreenId vsyncEnabledScreenId);
     void UpdateVsyncEnabledScreenId(ScreenId screenId);
@@ -426,9 +428,11 @@ private:
 
     HdiBackend *composer_ = nullptr;
     std::atomic<ScreenId> defaultScreenId_ = INVALID_SCREEN_ID;
+
+    std::mutex virtualScreenIdMutex_;
     std::queue<ScreenId> freeVirtualScreenIds_;
-    uint32_t virtualScreenCount_ = 0;
-    uint32_t currentVirtualScreenNum_ = 0;
+    std::atomic<uint32_t> virtualScreenCount_ = 0;
+    std::atomic<uint32_t> currentVirtualScreenNum_ = 0;
 
     mutable std::shared_mutex screenChangeCallbackMutex_;
     std::vector<sptr<RSIScreenChangeCallback>> screenChangeCallbacks_;
@@ -441,6 +445,7 @@ private:
 
     mutable std::shared_mutex powerStatusMutex_;
     std::unordered_map<ScreenId, uint32_t> screenPowerStatus_;
+    std::unordered_set<ScreenId> isScreenPoweringOff_;
 
     mutable std::shared_mutex backLightAndCorrectionMutex_;
     std::unordered_map<ScreenId, uint32_t> screenBacklight_;
@@ -449,10 +454,11 @@ private:
     mutable std::mutex blackListMutex_;
     std::unordered_set<uint64_t> castScreenBlackList_ = {};
 
+    uint64_t frameId_ = 0; // only used by SetScreenConstraint, called in hardware thread per frame
+
     static std::once_flag createFlag_;
     static sptr<OHOS::Rosen::RSScreenManager> instance_;
 
-    uint64_t frameId_ = 0;
     std::atomic<bool> powerOffNeedProcessOneFrame_ = false;
 
     mutable std::mutex renderControlMutex_;
