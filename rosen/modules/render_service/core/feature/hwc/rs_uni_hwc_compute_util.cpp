@@ -723,7 +723,7 @@ std::optional<Drawing::Matrix> RSUniHwcComputeUtil::GetMatrix(
     return relativeMat;
 }
 
-static void RSUniHwcComputeUtil::IntersectRect(Drawing::Rect& rect1, const Drawing::Rect& rect2)
+void RSUniHwcComputeUtil::IntersectRect(Drawing::Rect& rect1, const Drawing::Rect& rect2)
 {
     float left = std::max(rect1.left_, rect2.left_);
     float top = std::max(rect1.top_, rect2.top_);
