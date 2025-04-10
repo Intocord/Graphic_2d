@@ -82,7 +82,7 @@ public:
     static bool HasNonZRotationTransform(Drawing::Matrix matrix);
     static GraphicTransformType GetLayerTransform(RSSurfaceRenderNode& node, const ScreenInfo& screenInfo);
     static std::optional<Drawing::Matrix> GetMatrix(std::shared_ptr<RSRenderNode> hwcNode);
-    static void IntersectRect(Drawing::Rect rect1, Drawing::Rect rect2);
+    static void IntersectRect(Drawing::Rect& rect1, const Drawing::Rect& rect2);
 
 private:
     static bool IsHwcEnabledByGravity(RSSurfaceRenderNode& node, const Gravity frameGravity);

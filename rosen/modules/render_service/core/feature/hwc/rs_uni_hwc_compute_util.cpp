@@ -723,9 +723,14 @@ std::optional<Drawing::Matrix> RSUniHwcComputeUtil::GetMatrix(
     return relativeMat;
 }
 
-static void RSUniHwcComputeUtil::IntersectRect(Drawing::Rect rect1, Drawing::Rect rect2)
+static void RSUniHwcComputeUtil::IntersectRect(Drawing::Rect& rect1, const Drawing::Rect& rect2)
 {
-    return;
+    float left = std::max(rect1.left_, rect2.left_);
+    float top = std::max(rect1.top_, rect2.top_);
+    float right = std::min(rect1.right_, rect2.right_);
+    float bottom = std::min(rect1.bottom_, rect2.bottom_);
+    Drawing::Rect intersectedRect(left, top, right, bottom);
+    rect1 = intersectedRect.IsValid() ? intersectedRect : Drawing::Rect();
 }
 } // namespace Rosen
 } // namespace OHOS
