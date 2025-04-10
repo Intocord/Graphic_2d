@@ -736,7 +736,7 @@ ohos_unittest("RSBaseRenderEngineUnitTest") {
 ## Build RSRoundCornerDisplayTest
 ohos_unittest("RSRoundCornerDisplayTest") {
   module_out_path = module_output_path
-  sources = [ "rs_round_corner_display_test.cpp" ]
+  sources = [ "./feature_render/rs_feature_round_corner_display_test.cpp" ]
   include_dirs = [
     "//third_party/skia/src",
     "//third_party/skia/include/core",
