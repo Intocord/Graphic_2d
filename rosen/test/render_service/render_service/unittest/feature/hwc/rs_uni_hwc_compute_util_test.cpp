@@ -836,7 +836,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, HasNonZRotationTransform_003, Function | Small
  * @tc.name: IntersectRect_001
  * @tc.desc: test for seting RectF to intersection.
  * @tc.type: FUNC
- * @tc.require: I6ZMMK
+ * @tc.require:
  */
 HWTEST_F(RSUniHwcComputeUtilTest, IntersectRect_001, Function | SmallTest | Level1)
 {
@@ -853,7 +853,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, IntersectRect_001, Function | SmallTest | Leve
  * @tc.name: IntersectRect_002
  * @tc.desc: test for seting RectF to intersection.
  * @tc.type: FUNC
- * @tc.require: I6ZMMK
+ * @tc.require:
  */
 HWTEST_F(RSUniHwcComputeUtilTest, IntersectRect_002, Function | SmallTest | Level1)
 {
@@ -870,7 +870,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, IntersectRect_002, Function | SmallTest | Leve
  * @tc.name: IS_NULLPTR_001
  * @tc.desc: test for IS_NULLPTR
  * @tc.type: FUNC
- * @tc.require: I6ZMMK
+ * @tc.require:
  */
 HWTEST_F(RSUniHwcComputeUtilTest, IS_NULLPTR_001, Function | SmallTest | Level1)
 {
@@ -885,7 +885,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, IS_NULLPTR_001, Function | SmallTest | Level1)
  * @tc.name: IS_NULLPTR_002
  * @tc.desc: test for IS_NULLPTR
  * @tc.type: FUNC
- * @tc.require: I6ZMMK
+ * @tc.require:
  */
 HWTEST_F(RSUniHwcComputeUtilTest, IS_NULLPTR_002, Function | SmallTest | Level1)
 {
@@ -900,7 +900,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, IS_NULLPTR_002, Function | SmallTest | Level1)
  * @tc.name: IS_NULLPTR_003
  * @tc.desc: test for IS_NULLPTR
  * @tc.type: FUNC
- * @tc.require: I6ZMMK
+ * @tc.require:
  */
 HWTEST_F(RSUniHwcComputeUtilTest, IS_NULLPTR_003, Function | SmallTest | Level1)
 {
@@ -913,7 +913,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, IS_NULLPTR_003, Function | SmallTest | Level1)
  * @tc.name: IS_ANY_NULLPTR_001
  * @tc.desc: test for IS_ANY_NULLPTR
  * @tc.type: FUNC
- * @tc.require: I6ZMMK
+ * @tc.require:
  */
 HWTEST_F(RSUniHwcComputeUtilTest, IS_ANY_NULLPTR_001, Function | SmallTest | Level1)
 {
@@ -934,7 +934,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, IS_ANY_NULLPTR_001, Function | SmallTest | Lev
  * @tc.name: IS_ANY_NULLPTR_002
  * @tc.desc: test for IS_ANY_NULLPTR
  * @tc.type: FUNC
- * @tc.require: I6ZMMK
+ * @tc.require:
  */
 HWTEST_F(RSUniHwcComputeUtilTest, IS_ANY_NULLPTR_002, Function | SmallTest | Level1)
 {
@@ -955,7 +955,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, IS_ANY_NULLPTR_002, Function | SmallTest | Lev
  * @tc.name: IS_ANY_NULLPTR_003
  * @tc.desc: test for IS_ANY_NULLPTR
  * @tc.type: FUNC
- * @tc.require: I6ZMMK
+ * @tc.require:
  */
 HWTEST_F(RSUniHwcComputeUtilTest, IS_ANY_NULLPTR_003, Function | SmallTest | Level1)
 {
@@ -976,7 +976,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, IS_ANY_NULLPTR_003, Function | SmallTest | Lev
  * @tc.name: IS_ANY_NULLPTR_004
  * @tc.desc: test for IS_ANY_NULLPTR
  * @tc.type: FUNC
- * @tc.require: I6ZMMK
+ * @tc.require:
  */
 HWTEST_F(RSUniHwcComputeUtilTest, IS_ANY_NULLPTR_004, Function | SmallTest | Level1)
 {
