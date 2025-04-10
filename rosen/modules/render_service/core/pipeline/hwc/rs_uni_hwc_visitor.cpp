@@ -910,7 +910,8 @@ void RSUniHwcVisitor::UpdatePrepareClip(RSRenderNode& node)
 void RSUniHwcVisitor::UpdateTopSurfaceSrcRect(RSSurfaceRenderNode& node,
     const Drawing::Matrix& absMatrix, const RectI& absRect)
 {
-    auto canvas = std::make_unique<Rosen::Drawing::Canvas>(screenInfo_.phyWidth, screenInfo_.phyHeight);
+    auto canvas = std::make_unique<Rosen::Drawing::Canvas>(uniRenderVisitor_.screenInfo_.phyWidth,
+                                                           uniRenderVisitor_.screenInfo_.phyHeight);
     canvas->ConcatMatrix(absMatrix);
 
     const auto& dstRect = node.GetDstRect();
