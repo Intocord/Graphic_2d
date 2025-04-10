@@ -977,7 +977,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, IS_ANY_NULLPTR_004, Function | SmallTest | Lev
     uint8_t* ptr1 = new uint8_t;
     char* ptr2 = new char;
     std::unique_ptr<int> ptr3 = std::make_unique<int>(5);
-    EXPECT_FALSE(RSUniHwcComputeUtil::IS_ANY_NULLPTR(ptr1, ptr2, ptr3));
+    EXPECT_FALSE(RSUniHwcComputeUtil::IS_ANY_NULLPTR(ptr1, ptr2, std::move(ptr3)));
     delete ptr1;
     delete ptr2;
     ptr1 = nullptr;
