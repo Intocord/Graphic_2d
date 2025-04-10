@@ -833,7 +833,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, HasNonZRotationTransform_003, Function | Small
 }
 
 /**
- * @tc.name: IntersectRect001
+ * @tc.name: IntersectRect_001
  * @tc.desc: test for seting RectF to intersection.
  * @tc.type: FUNC
  * @tc.require: I6ZMMK
@@ -850,7 +850,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, IntersectRect_001, Function | SmallTest | Leve
 }
 
 /**
- * @tc.name: IntersectRect002
+ * @tc.name: IntersectRect_002
  * @tc.desc: test for seting RectF to intersection.
  * @tc.type: FUNC
  * @tc.require: I6ZMMK
@@ -867,67 +867,57 @@ HWTEST_F(RSUniHwcComputeUtilTest, IntersectRect_002, Function | SmallTest | Leve
 }
 
 /**
- * @tc.name: IS_NULLPTR
+ * @tc.name: IS_NULLPTR_001
  * @tc.desc: test for IS_NULLPTR
  * @tc.type: FUNC
  * @tc.require: I6ZMMK
  */
 HWTEST_F(RSUniHwcComputeUtilTest, IS_NULLPTR_001, Function | SmallTest | Level1)
 {
-    bool isNull = false;
     int* ptr1 = nullptr;
-    RSUniHwcComputeUtil::IS_NULLPTR([&]{ isNull = true; }, ptr1);
-    EXPECT_TRUE(isNull);
+    EXPECT_TRUE(RSUniHwcComputeUtil::IS_NULLPTR(ptr1));
     delete ptr1;
     ptr1 = nullptr;
 }
 
 /**
- * @tc.name: IS_NULLPTR
+ * @tc.name: IS_NULLPTR_002
  * @tc.desc: test for IS_NULLPTR
  * @tc.type: FUNC
  * @tc.require: I6ZMMK
  */
 HWTEST_F(RSUniHwcComputeUtilTest, IS_NULLPTR_002, Function | SmallTest | Level1)
 {
-    bool isNull = false;
     int* ptr1 = new int;
-    RSUniHwcComputeUtil::IS_NULLPTR([&]{ isNull = true; }, ptr1);
-    EXPECT_FALSE(isNull);
+    EXPECT_FALSE(RSUniHwcComputeUtil::IS_NULLPTR(ptr1));
     delete ptr1;
     ptr1 = nullptr;
 }
 
 /**
- * @tc.name: IS_NULLPTR
+ * @tc.name: IS_NULLPTR_003
  * @tc.desc: test for IS_NULLPTR
  * @tc.type: FUNC
  * @tc.require: I6ZMMK
  */
 HWTEST_F(RSUniHwcComputeUtilTest, IS_NULLPTR_003, Function | SmallTest | Level1)
 {
-    bool isNull = false;
-    int* ptr1 = new int;
-    RSUniHwcComputeUtil::IS_NULLPTR([&]{ isNull = true; }, ptr1);
-    EXPECT_FALSE(isNull);
-    delete ptr1;
-    ptr1 = nullptr;
+    std::unique_ptr<int> ptr1 = std::make_unique<int>(5);
+    EXPECT_FALSE(RSUniHwcComputeUtil::IS_NULLPTR(std::move(ptr1)));
 }
 
 /**
- * @tc.name: IS_ANY_NULLPTR
+ * @tc.name: IS_ANY_NULLPTR_001
  * @tc.desc: test for IS_ANY_NULLPTR
  * @tc.type: FUNC
  * @tc.require: I6ZMMK
  */
 HWTEST_F(RSUniHwcComputeUtilTest, IS_ANY_NULLPTR_001, Function | SmallTest | Level1)
 {
-    bool isNull = false;
     uint8_t* ptr1 = nullptr;
     char* ptr2 = nullptr;
     float* ptr3 = nullptr;
-    RSUniHwcComputeUtil::IS_ANY_NULLPTR([&]{ isNull = true; }, ptr1, ptr2, ptr3);
-    EXPECT_TRUE(isNull);
+    EXPECT_TRUE(RSUniHwcComputeUtil::IS_ANY_NULLPTR(ptr1, ptr2, ptr3));
     delete ptr1;
     delete ptr2;
     delete ptr3;
@@ -937,19 +927,17 @@ HWTEST_F(RSUniHwcComputeUtilTest, IS_ANY_NULLPTR_001, Function | SmallTest | Lev
 }
 
 /**
- * @tc.name: IS_ANY_NULLPTR
+ * @tc.name: IS_ANY_NULLPTR_002
  * @tc.desc: test for IS_ANY_NULLPTR
  * @tc.type: FUNC
  * @tc.require: I6ZMMK
  */
 HWTEST_F(RSUniHwcComputeUtilTest, IS_ANY_NULLPTR_002, Function | SmallTest | Level1)
 {
-    bool isNull = false;
     uint8_t* ptr1 = new uint8_t;
     char* ptr2 = nullptr;
     float* ptr3 = new float;
-    RSUniHwcComputeUtil::IS_ANY_NULLPTR([&]{ isNull = true; }, ptr1, ptr2, ptr3);
-    EXPECT_FALSE(isNull);
+    EXPECT_FALSE(RSUniHwcComputeUtil::IS_ANY_NULLPTR(ptr1, ptr2, ptr3));
     delete ptr1;
     delete ptr2;
     delete ptr3;
@@ -959,19 +947,17 @@ HWTEST_F(RSUniHwcComputeUtilTest, IS_ANY_NULLPTR_002, Function | SmallTest | Lev
 }
 
 /**
- * @tc.name: IS_ANY_NULLPTR
+ * @tc.name: IS_ANY_NULLPTR_003
  * @tc.desc: test for IS_ANY_NULLPTR
  * @tc.type: FUNC
  * @tc.require: I6ZMMK
  */
 HWTEST_F(RSUniHwcComputeUtilTest, IS_ANY_NULLPTR_003, Function | SmallTest | Level1)
 {
-    bool isNull = false;
     uint8_t* ptr1 = new uint8_t;
     char* ptr2 = new char;
     float* ptr3 = new float;
-    RSUniHwcComputeUtil::IS_ANY_NULLPTR([&]{ isNull = true; }, ptr1, ptr2, ptr3);
-    EXPECT_FALSE(isNull);
+    EXPECT_FALSE(RSUniHwcComputeUtil::IS_ANY_NULLPTR(ptr1, ptr2, ptr3));
     delete ptr1;
     delete ptr2;
     delete ptr3;
@@ -981,18 +967,17 @@ HWTEST_F(RSUniHwcComputeUtilTest, IS_ANY_NULLPTR_003, Function | SmallTest | Lev
 }
 
 /**
- * @tc.name: IS_ANY_NULLPTR
+ * @tc.name: IS_ANY_NULLPTR_004
  * @tc.desc: test for IS_ANY_NULLPTR
  * @tc.type: FUNC
  * @tc.require: I6ZMMK
  */
 HWTEST_F(RSUniHwcComputeUtilTest, IS_ANY_NULLPTR_004, Function | SmallTest | Level1)
 {
-    bool isNull = false;
     uint8_t* ptr1 = new uint8_t;
     char* ptr2 = new char;
-    RSUniHwcComputeUtil::IS_ANY_NULLPTR([&]{ isNull = true; }, ptr1, ptr2, ptr3);
-    EXPECT_FALSE(isNull);
+    std::unique_ptr<int> ptr3 = std::make_unique<int>(5);
+    EXPECT_FALSE(RSUniHwcComputeUtil::IS_ANY_NULLPTR(ptr1, ptr2, ptr3));
     delete ptr1;
     delete ptr2;
     ptr1 = nullptr;
