@@ -60,6 +60,8 @@ public:
         RSSurfaceRenderNode& hwcNode);
     void UpdateHwcNodeRectInSkippedSubTree(const RSRenderNode& rootNode);
     void UpdatePrepareClip(RSRenderNode& node);
+    void UpdateTopSurfaceSrcRect(RSSurfaceRenderNode& node,
+        const Drawing::Matrix& absMatrix, const RectI& absRect);
 
     // DFX
     HwcDisabledReasonCollection& Statistics() { return hwcDisabledReasonCollection_; }
