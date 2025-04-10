@@ -1400,6 +1400,13 @@
     "messageOption": "TF_ASYNC"
   },
   {
+    "testCaseDesc": "SET_TIMEOUT_FOR_VIRTUAL_SCREEN_TEST_001",
+    "interfaceName": "SET_TIMEOUT_FOR_VIRTUAL_SCREEN",
+    "inputParams": "WriteUint64;WriteUint32",
+    "writeInterfaceToken": true,
+    "messageOption": "TF_ASYNC"
+  },
+  {
     "testCaseDesc": "SET_VIRTUAL_SCREEN_BLACKLIST_TEST_001",
     "interfaceName": "SET_VIRTUAL_SCREEN_BLACKLIST",
     "inputParams": "WriteUint64;WriteUInt64Vector",
