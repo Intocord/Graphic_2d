@@ -1576,7 +1576,7 @@ void RSProfiler::MetricRenderNodeInit(RSContext* context)
     });
 }
 
-void RSProfiler::RSLogOutput(int type, const char* format, va_list argptr)
+void RSProfiler::RSLogOutput(RSProfilerLogType type, const char* format, va_list argptr)
 {
     if (!IsEnabled() || !IsWriteMode()) {
         return;
@@ -1625,7 +1625,7 @@ RSProfilerLogMsg RSProfiler::ReceiveRSLogBase()
     return value;
 }
 
-void RSProfiler::SendRSLogBase(int type, const std::string& msg)
+void RSProfiler::SendRSLogBase(RSProfilerLogType type, const std::string& msg)
 {
     const std::lock_guard<std::mutex> guard(g_rsLogListMutex);
     g_rsLogList.push(RSProfilerLogMsg(type, Utils::Now(), msg));

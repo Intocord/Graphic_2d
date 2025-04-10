@@ -30,6 +30,7 @@
 #include "pipeline/rs_render_node.h"
 #include "params/rs_display_render_params.h"
 #include "recording/draw_cmd_list.h"
+#include "rs_profiler_capturedata.h"
 
 #define RS_PROFILER_INIT(renderSevice) RSProfiler::Init(renderSevice)
 #define RS_PROFILER_ON_FRAME_BEGIN(syncTime) RSProfiler::OnFrameBegin(syncTime)
@@ -69,8 +70,8 @@
 #define RS_PROFILER_PATCH_TYPEFACE_ID(parcel, val) RSProfiler::PatchTypefaceId(parcel, val)
 #define RS_PROFILER_DRAWING_NODE_ADD_CLEAROP(drawCmdList) RSProfiler::DrawingNodeAddClearOp(drawCmdList)
 #define RS_PROFILER_PROCESS_ADD_CHILD(parent, child, index) RSProfiler::ProcessAddChild(parent, child, index)
-#define RS_PROFILER_RSLOGEOUTPUT(format, argptr) RSProfiler::RSLogOutput(0, format, argptr)
-#define RS_PROFILER_RSLOGWOUTPUT(format, argptr) RSProfiler::RSLogOutput(1, format, argptr)
+#define RS_PROFILER_RSLOGEOUTPUT(format, argptr) RSProfiler::RSLogOutput(RSProfilerLogType::ERROR, format, argptr)
+#define RS_PROFILER_RSLOGWOUTPUT(format, argptr) RSProfiler::RSLogOutput(RSProfilerLogType::WARNING, format, argptr)
 #define RS_PROFILER_RENDERNODE_INC(isOnTree) RSProfiler::MetricRenderNodeInc(isOnTree)
 #define RS_PROFILER_RENDERNODE_DEC(isOnTree) RSProfiler::MetricRenderNodeDec(isOnTree)
 #define RS_PROFILER_RENDERNODE_CHANGE(isOnTree) RSProfiler::MetricRenderNodeChange(isOnTree)
@@ -160,16 +161,23 @@ enum class TextureRecordType : int {
     NO_COMPRESSION = 3,
 };
 
+enum class RSProfilerLogType : int {
+    ERROR = 0,
+    WARNING = 1,
+    INFO = 2,
+    PIXELMAP = 3,
+};
+
 class RSProfilerLogMsg {
 public:
-    int type_;
+    RSProfilerLogType type_;
     uint64_t time_;
     std::string msg_;
 
-    RSProfilerLogMsg() : type_(0), time_(0), msg_("")
+    RSProfilerLogMsg() : type_(RSProfilerLogType::ERROR), time_(0), msg_("")
     {
     }
-    RSProfilerLogMsg(int type, uint64_t time, std::string msg) : type_(type), time_(time), msg_(msg)
+    RSProfilerLogMsg(RSProfilerLogType type, uint64_t time, std::string msg) : type_(type), time_(time), msg_(msg)
     {
     }
 };
@@ -245,7 +253,7 @@ public:
     RSB_EXPORT static std::string ReceiveMessageBase();
     RSB_EXPORT static void SendMessageBase(const std::string& msg);
     RSB_EXPORT static RSProfilerLogMsg ReceiveRSLogBase();
-    RSB_EXPORT static void SendRSLogBase(int type, const std::string& msg);
+    RSB_EXPORT static void SendRSLogBase(RSProfilerLogType type, const std::string& msg);
     RSB_EXPORT static void ReplayFixTrIndex(uint64_t curIndex, uint64_t& lastIndex);
 
     RSB_EXPORT static std::vector<RSRenderNode::WeakPtr>& GetChildOfDisplayNodesPostponed();
@@ -274,7 +282,7 @@ public:
     RSB_EXPORT static void RsMetricSet(std::string name, std::string value);
     RSB_EXPORT static std::string RsMetricGetList();
 
-    RSB_EXPORT static void RSLogOutput(int type, const char* format, va_list argptr);
+    RSB_EXPORT static void RSLogOutput(RSProfilerLogType type, const char* format, va_list argptr);
 
     RSB_EXPORT static void MetricRenderNodeInc(bool isOnTree);
     RSB_EXPORT static void MetricRenderNodeDec(bool isOnTree);
@@ -528,8 +536,10 @@ private:
     static void OnWorkModeChanged();
     static void ProcessSignalFlag();
 
+    static bool LogEventStart(uint64_t curTime, RSCaptureData& captureData, double& timeSinceRecordStart);
+    static void LogEventFinish(RSCaptureData& captureData, double timeSinceRecordStart);
     static void LogEventVSync(uint64_t syncTime);
-    RSB_EXPORT static void LogEventMsg(int type, uint64_t curTime, const std::string& msg);
+    RSB_EXPORT static void LogEventMsg(uint64_t curTime, RSProfilerLogType type, const std::string& msg);
 
     static void TestSaveSubTree(const ArgList& args);
     static void TestLoadSubTree(const ArgList& args);

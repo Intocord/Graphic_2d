@@ -39,9 +39,10 @@ public:
 
     // events
     inline static const std::string KEY_EVENT_TYPE = "evt_type"; // event type
-    inline static const std::string KEY_EVENT_TYPE_VSYNC = "val_vsync";
-    inline static const std::string KEY_EVENT_TYPE_MSGERR = "val_msgerr";
-    inline static const std::string KEY_EVENT_TYPE_MSGWARN = "val_msgwarn";
+    inline static const std::string VAL_EVENT_TYPE_VSYNC = "val_vsync";
+    inline static const std::string VAL_EVENT_TYPE_MSGERR = "val_msgerr";
+    inline static const std::string VAL_EVENT_TYPE_MSGWARN = "val_msgwarn";
+    inline static const std::string VAL_EVENT_TYPE_PIXELMAP = "val_pixelmap";
 
     inline static const std::string KEY_EVENT_MSG = "evt_msg"; // event param
 
