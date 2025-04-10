@@ -45,8 +45,8 @@ public:
     {
         const auto results = std::make_tuple((IS_NULLPTR(args))...);
         const bool anyNull = std::apply([](const auto&... results){
-            return (result || ...);
-        }, results)
+            return (results || ...);
+        }, results);
         return anyNull;
     }
     static void CalcSrcRectByBufferFlip(RSSurfaceRenderNode& node, const ScreenInfo& screenInfo);
