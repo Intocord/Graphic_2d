@@ -1201,7 +1201,7 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeRectInSkippedSubTree_001, TestSize.Le
     ASSERT_NE(parentNode, nullptr);
 
     {
-        rsUniHwcVisitor->curSurfaceNode_ = nullptr;
+        rsUniHwcVisitor->uniRenderVisitor_.curSurfaceNode_ = nullptr;
         rsUniHwcVisitor->UpdateHwcNodeRectInSkippedSubTree(*parentNode);
     }
 
@@ -1210,7 +1210,7 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeRectInSkippedSubTree_001, TestSize.Le
         ASSERT_NE(surfaceNode, nullptr);
         surfaceNode->ResetChildHardwareEnabledNodes();
         ASSERT_EQ(surfaceNode->GetChildHardwareEnabledNodes().size(), 0);
-        rsUniHwcVisitor->curSurfaceNode_ = surfaceNode;
+        rsUniHwcVisitor->uniRenderVisitor_.curSurfaceNode_ = surfaceNode;
         rsUniHwcVisitor->UpdateHwcNodeRectInSkippedSubTree(*parentNode);
     }
 }
@@ -1239,7 +1239,7 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeRectInSkippedSubTree_002, TestSize.Le
         ASSERT_EQ(childNode, nullptr);
         surfaceNode->ResetChildHardwareEnabledNodes();
         surfaceNode->AddChildHardwareEnabledNode(childNode);
-        rsUniHwcVisitor->curSurfaceNode_ = surfaceNode;
+        rsUniHwcVisitor->uniRenderVisitor_.curSurfaceNode_ = surfaceNode;
         rsUniHwcVisitor->UpdateHwcNodeRectInSkippedSubTree(*parentNode);
     }
 
@@ -1251,7 +1251,7 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeRectInSkippedSubTree_002, TestSize.Le
         ASSERT_FALSE(childNode->IsOnTheTree());
         surfaceNode->ResetChildHardwareEnabledNodes();
         surfaceNode->AddChildHardwareEnabledNode(childNode);
-        rsUniHwcVisitor->curSurfaceNode_ = surfaceNode;
+        rsUniHwcVisitor->uniRenderVisitor_.curSurfaceNode_ = surfaceNode;
         rsUniHwcVisitor->UpdateHwcNodeRectInSkippedSubTree(*parentNode);
     }
 
@@ -1265,7 +1265,7 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeRectInSkippedSubTree_002, TestSize.Le
         ASSERT_TRUE(childNode->GetCalcRectInPrepare());
         surfaceNode->ResetChildHardwareEnabledNodes();
         surfaceNode->AddChildHardwareEnabledNode(childNode);
-        rsUniHwcVisitor->curSurfaceNode_ = surfaceNode;
+        rsUniHwcVisitor->uniRenderVisitor_.curSurfaceNode_ = surfaceNode;
         rsUniHwcVisitor->UpdateHwcNodeRectInSkippedSubTree(*parentNode);
     }
 }
@@ -1298,7 +1298,7 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeRectInSkippedSubTree_003, TestSize.Le
     ASSERT_NE(surfaceNode, nullptr);
     surfaceNode->ResetChildHardwareEnabledNodes();
     surfaceNode->AddChildHardwareEnabledNode(childNode);
-    rsUniHwcVisitor->curSurfaceNode_ = surfaceNode;
+    rsUniHwcVisitor->uniRenderVisitor_.curSurfaceNode_ = surfaceNode;
     rsUniHwcVisitor->UpdateHwcNodeRectInSkippedSubTree(*parentNode);
 }
 
@@ -1339,7 +1339,7 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeRectInSkippedSubTree_004, TestSize.Le
     ASSERT_NE(surfaceNode, nullptr);
     surfaceNode->ResetChildHardwareEnabledNodes();
     surfaceNode->AddChildHardwareEnabledNode(childNode);
-    rsUniHwcVisitor->curSurfaceNode_ = surfaceNode;
+    rsUniHwcVisitor->uniRenderVisitor_.curSurfaceNode_ = surfaceNode;
     rsUniHwcVisitor->UpdateHwcNodeRectInSkippedSubTree(*parentNode);
 }
 
@@ -1376,7 +1376,7 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeRectInSkippedSubTree_005, TestSize.Le
     ASSERT_NE(surfaceNode, nullptr);
     surfaceNode->ResetChildHardwareEnabledNodes();
     surfaceNode->AddChildHardwareEnabledNode(childNode);
-    rsUniHwcVisitor->curSurfaceNode_ = surfaceNode;
+    rsUniHwcVisitor->uniRenderVisitor_.curSurfaceNode_ = surfaceNode;
     NodeId displayNodeId = 3;
     RSDisplayNodeConfig config;
     rsUniHwcVisitor->curDisplayNode_ = std::make_shared<RSDisplayRenderNode>(displayNodeId, config);
@@ -1427,7 +1427,7 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeRectInSkippedSubTree_006, TestSize.Le
     ASSERT_NE(surfaceNode, nullptr);
     surfaceNode->ResetChildHardwareEnabledNodes();
     surfaceNode->AddChildHardwareEnabledNode(childNode);
-    rsUniHwcVisitor->curSurfaceNode_ = surfaceNode;
+    rsUniHwcVisitor->uniRenderVisitor_.curSurfaceNode_ = surfaceNode;
     NodeId displayNodeId = 4;
     RSDisplayNodeConfig config;
     rsUniHwcVisitor->curDisplayNode_ = std::make_shared<RSDisplayRenderNode>(displayNodeId, config);
