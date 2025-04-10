@@ -36,12 +36,5 @@ public:
      */
     virtual EffectType GetEffectType() const = 0;
     virtual ~Effect() = default;
-
-    /**
-     * @brief Writes text representation of Effect to string.
-     * @param indentNum     The number of spaces preceding each line.
-     * @return              A string that has already been written into Effect's information.
-     */
-    virtual std::string DumpInfo(uint32_t indentNum = 0) const = 0;
 };
 #endif // PAINTER_INCLUDE_EFFECT_H

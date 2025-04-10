@@ -56,13 +56,6 @@ public:
     }
     virtual Type GetType() const = 0;
 
-    /**
-     * @brief Writes text representation of MaskFilter to string.
-     * @param indentNum     The number of spaces preceding each line.
-     * @return              A string that has already been written into MaskFilter's information.
-     */
-    virtual std::string DumpInfo(uint32_t indentNum = 0) const override;
-
     virtual bool CanComputeFastBounds() const
     {
         return false;
