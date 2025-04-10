@@ -41,7 +41,7 @@ public:
         }
     }
     template <typename... Args>
-    constexpr static bool IS_ANY_NULLPTR(Args*... args)
+    constexpr static bool IS_ANY_NULLPTR(Args... args)
     {
         const auto results = std::make_tuple((IS_NULLPTR(args))...);
         const bool anyNull = std::apply([](const auto&... results){
