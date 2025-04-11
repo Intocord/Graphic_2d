@@ -615,9 +615,7 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, GetTotalAppMemSize, TestSize.Level1
 {
     float cpuMemSize = 1.0f;
     float gpuMemSize = 1.0f;
-    bool success;
-    ASSERT_EQ(proxy->GetTotalAppMemSize(cpuMemSize, gpuMemSize, success), ERR_INVALID_VALUE);
-    ASSERT_FALSE(success);
+    ASSERT_EQ(proxy->GetTotalAppMemSize(cpuMemSize, gpuMemSize), ERR_INVALID_VALUE);
 }
 
 /**
@@ -636,7 +634,9 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, GetScreenPowerStatus, TestSize.Leve
     proxy->GetScreenCapability(id);
     EXPECT_EQ(proxy->GetScreenData(id).powerStatus_, INVALID_POWER_STATUS);
     EXPECT_EQ(proxy->GetScreenBacklight(id), -1);
-    ASSERT_EQ(proxy->GetScreenPowerStatus(id), ScreenPowerStatus::INVALID_POWER_STATUS);
+    uint32_t status;
+    proxy->GetScreenPowerStatus(id, status)
+    ASSERT_EQ(status, ScreenPowerStatus::INVALID_POWER_STATUS);
 }
 
 /**
@@ -848,7 +848,9 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, GetBitmap, TestSize.Level1)
 HWTEST_F(RSRenderServiceConnectionProxyTest, SetVirtualMirrorScreenScaleMode, TestSize.Level1)
 {
     ScreenId id = 1;
-    EXPECT_EQ(proxy->SetScreenSkipFrameInterval(id, 1), 2);
+    int32_t resCode;
+    proxy->SetScreenSkipFrameInterval(id, 1, resCode);
+    EXPECT_EQ(resCode, 2);
     EXPECT_FALSE(proxy->SetVirtualMirrorScreenCanvasRotation(id, true));
     ASSERT_FALSE(proxy->SetVirtualMirrorScreenScaleMode(id, ScreenScaleMode::UNISCALE_MODE));
 }

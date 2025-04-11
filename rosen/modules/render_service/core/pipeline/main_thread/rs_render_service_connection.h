@@ -163,7 +163,7 @@ private:
 
     ErrCode RepaintEverything() override;
 
-    void ForceRefreshOneFrameWithNextVSync() override;
+    ErrCode ForceRefreshOneFrameWithNextVSync() override;
 
     void DisablePowerOffRenderControl(ScreenId id) override;
 
@@ -225,7 +225,7 @@ private:
 
     bool SetVirtualMirrorScreenScaleMode(ScreenId id, ScreenScaleMode scaleMode) override;
 
-    ErrCode SetGlobalDarkColorMode(bool isDark, bool& success) override;
+    ErrCode SetGlobalDarkColorMode(bool isDark) override;
 
     int32_t GetScreenGamutMap(ScreenId id, ScreenGamutMap& mode) override;
 
@@ -259,7 +259,7 @@ private:
 
     int32_t GetDisplayIdentificationData(ScreenId id, uint8_t& outPort, std::vector<uint8_t>& edidData) override;
 
-    int32_t SetScreenSkipFrameInterval(ScreenId id, uint32_t skipFrameInterval) override;
+    ErrCode SetScreenSkipFrameInterval(uint64_t id, uint32_t skipFrameInterval, int32_t& resCode) override;
 
     ErrCode SetVirtualScreenRefreshRate(
         ScreenId id, uint32_t maxRefreshRate, uint32_t& actualRefreshRate, int32_t& retVal) override;
@@ -307,7 +307,7 @@ private:
 
     void ReportRsSceneJankEnd(AppInfo info) override;
 
-    void ReportGameStateData(GameStateData info) override;
+    ErrCode ReportGameStateData(GameStateData info) override;
 
     ErrCode SetHardwareEnabled(NodeId id, bool isEnabled, SelfDrawingNodeType selfDrawingType,
         bool dynamicHardwareEnable) override;
@@ -325,7 +325,7 @@ private:
 
     ErrCode NotifySoftVsyncEvent(uint32_t pid, uint32_t rateDiscount) override;
 
-    void NotifyTouchEvent(int32_t touchStatus, int32_t touchCnt) override;
+    ErrCode NotifyTouchEvent(int32_t touchStatus, int32_t touchCnt) override;
 
     void NotifyDynamicModeEvent(bool enableDynamicModeEvent) override;
 
@@ -363,7 +363,7 @@ private:
 
     void SetFreeMultiWindowStatus(bool enable) override;
 
-    void SetLayerTop(const std::string &nodeIdStr, bool isTop) override;
+    ErrCode SetLayerTop(const std::string &nodeIdStr, bool isTop) override;
 
     void SetColorFollow(const std::string &nodeIdStr, bool isColorFollow) override;
 

@@ -118,9 +118,7 @@ bool RSRenderServiceClient::GetTotalAppMemSize(float& cpuMemSize, float& gpuMemS
     if (renderService == nullptr) {
         return false;
     }
-    bool success;
-    renderService->GetTotalAppMemSize(cpuMemSize, gpuMemSize, success);
-    return success;
+    return renderService->GetTotalAppMemSize(cpuMemSize, gpuMemSize) == ERR_OK;
 }
 
 bool RSRenderServiceClient::CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId)
@@ -895,8 +893,9 @@ ScreenPowerStatus RSRenderServiceClient::GetScreenPowerStatus(ScreenId id)
     if (renderService == nullptr) {
         return ScreenPowerStatus::INVALID_POWER_STATUS;
     }
-
-    return renderService->GetScreenPowerStatus(id);
+    unint32_t status {static_cast<int32_t>(ScreenPowerStatus::INVALID_POWER_STATUS)};
+    renderService->GetScreenPowerStatus(id, status);
+    return static_cast<INVALID_POWER_STATUS>(status);
 }
 
 RSScreenData RSRenderServiceClient::GetScreenData(ScreenId id)
@@ -915,8 +914,9 @@ int32_t RSRenderServiceClient::GetScreenBacklight(ScreenId id)
     if (renderService == nullptr) {
         return INVALID_BACKLIGHT_VALUE;
     }
-
-    return renderService->GetScreenBacklight(id);
+    uint32_t backLightLevel = INVALID_BACKLIGHT_VALUE;
+    renderService->GetScreenBacklight(id, backLightLevel);
+    return backLightLevel;
 }
 
 void RSRenderServiceClient::SetScreenBacklight(ScreenId id, uint32_t level)
@@ -1107,9 +1107,7 @@ bool RSRenderServiceClient::SetGlobalDarkColorMode(bool isDark)
         ROSEN_LOGE("RSRenderServiceClient::SetGlobalDarkColorMode: renderService is nullptr");
         return false;
     }
-    bool success;
-    renderService->SetGlobalDarkColorMode(isDark, success);
-    return success;
+    return renderService->SetGlobalDarkColorMode(isDark) == ERR_OK;
 }
 
 int32_t RSRenderServiceClient::GetScreenGamutMap(ScreenId id, ScreenGamutMap& mode)
@@ -1301,7 +1299,9 @@ int32_t RSRenderServiceClient::SetScreenSkipFrameInterval(ScreenId id, uint32_t 
     if (renderService == nullptr) {
         return RENDER_SERVICE_NULL;
     }
-    return renderService->SetScreenSkipFrameInterval(id, skipFrameInterval);
+    int32_t statusCode = SUCCESS;
+    renderService->SetScreenSkipFrameInterval(id, skipFrameInterval, statusCode);
+    return statusCode;
 }
 
 int32_t RSRenderServiceClient::SetVirtualScreenRefreshRate(

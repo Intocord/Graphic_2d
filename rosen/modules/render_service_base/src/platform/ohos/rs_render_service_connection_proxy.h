@@ -35,7 +35,7 @@ public:
 
     ErrCode GetMemoryGraphic(int pid, MemoryGraphic& memoryGraphic) override;
     ErrCode GetMemoryGraphics(std::vector<MemoryGraphic>& memoryGraphics) override;
-    ErrCode GetTotalAppMemSize(float& cpuMemSize, float& gpuMemSize, bool& success) override;
+    ErrCode GetTotalAppMemSize(float& cpuMemSize, float& gpuMemSize) override;
 
     ErrCode GetUniRenderEnabled(bool& enable) override;
 
@@ -139,7 +139,7 @@ public:
 
     ErrCode RepaintEverything() override;
 
-    void ForceRefreshOneFrameWithNextVSync() override;
+    ErrCode ForceRefreshOneFrameWithNextVSync() override;
 
     void DisablePowerOffRenderControl(ScreenId id) override;
 
@@ -175,11 +175,11 @@ public:
 
     RSScreenCapability GetScreenCapability(ScreenId id) override;
 
-    ScreenPowerStatus GetScreenPowerStatus(ScreenId id) override;
+    ErrCode GetScreenPowerStatus(uint64_t screenId, unit32_t& status) override;
 
     RSScreenData GetScreenData(ScreenId id) override;
 
-    int32_t GetScreenBacklight(ScreenId id) override;
+    ErrCode GetScreenBacklight(uint64_t id, int32_t& level) override;
 
     void SetScreenBacklight(ScreenId id, uint32_t level) override;
 
@@ -205,7 +205,7 @@ public:
 
     bool SetVirtualMirrorScreenScaleMode(ScreenId id, ScreenScaleMode scaleMode) override;
 
-    ErrCode SetGlobalDarkColorMode(bool isDark, bool& success) override;
+    ErrCode SetGlobalDarkColorMode(bool isDark) override;
 
     int32_t GetScreenGamutMap(ScreenId id, ScreenGamutMap& mode) override;
 
@@ -239,7 +239,7 @@ public:
 
     int32_t GetDisplayIdentificationData(ScreenId id, uint8_t& outPort, std::vector<uint8_t>& edidData) override;
 
-    int32_t SetScreenSkipFrameInterval(ScreenId id, uint32_t skipFrameInterval) override;
+    ErrCode SetScreenSkipFrameInterval(uint64_t id, uint32_t skipFrameInterval, int32_t& resCode) override;
 
     ErrCode SetVirtualScreenRefreshRate(
         ScreenId id, uint32_t maxRefreshRate, uint32_t& actualRefreshRate, int32_t& retVal) override;
@@ -286,7 +286,7 @@ public:
 
     ErrCode NotifySoftVsyncEvent(uint32_t pid, uint32_t rateDiscount) override;
 
-    void NotifyTouchEvent(int32_t touchStatus, int32_t touchCnt) override;
+    ErrCode NotifyTouchEvent(int32_t touchStatus, int32_t touchCnt) override;
 
     void NotifyDynamicModeEvent(bool enableDynamicMode) override;
 
@@ -302,7 +302,7 @@ public:
 
     void ReportRsSceneJankEnd(AppInfo info) override;
 
-    void ReportGameStateData(GameStateData info) override;
+    ErrCode ReportGameStateData(GameStateData info) override;
 
     ErrCode SetHardwareEnabled(NodeId id, bool isEnabled, SelfDrawingNodeType selfDrawingType,
         bool dynamicHardwareEnable) override;
@@ -369,7 +369,7 @@ private:
 
     ErrCode SetAncoForceDoDirect(bool direct, bool& res) override;
 
-    void SetLayerTop(const std::string &nodeIdStr, bool isTop) override;
+    ErrCode SetLayerTop(const std::string &nodeIdStr, bool isTop) override;
 
     void SetColorFollow(const std::string &nodeIdStr, bool isColorFollow) override;
 

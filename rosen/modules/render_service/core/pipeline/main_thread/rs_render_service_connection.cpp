@@ -1092,11 +1092,11 @@ ErrCode RSRenderServiceConnection::RepaintEverything()
     return ERR_OK;
 }
 
-void RSRenderServiceConnection::ForceRefreshOneFrameWithNextVSync()
+ErrCode RSRenderServiceConnection::ForceRefreshOneFrameWithNextVSync()
 {
     if (!mainThread_) {
         RS_LOGE("%{public}s mainThread_ is nullptr, return", __func__);
-        return;
+        return ERR_INVALID_VALUE;
     }
 
     auto task = [weakThis = wptr<RSRenderServiceConnection>(this)]() -> void {
@@ -1110,6 +1110,7 @@ void RSRenderServiceConnection::ForceRefreshOneFrameWithNextVSync()
         connection->mainThread_->RequestNextVSync();
     };
     mainThread_->PostTask(task);
+    return ERR_OK;
 }
 
 void RSRenderServiceConnection::DisablePowerOffRenderControl(ScreenId id)
@@ -1437,13 +1438,12 @@ RSScreenModeInfo RSRenderServiceConnection::GetScreenActiveMode(ScreenId id)
     return screenModeInfo;
 }
 
-ErrCode RSRenderServiceConnection::GetTotalAppMemSize(float& cpuMemSize, float& gpuMemSize, bool& success)
+ErrCode RSRenderServiceConnection::GetTotalAppMemSize(float& cpuMemSize, float& gpuMemSize)
 {
 #ifdef RS_ENABLE_GPU
     RSMainThread::Instance()->GetAppMemoryInMB(cpuMemSize, gpuMemSize);
     gpuMemSize += RSSubThreadManager::Instance()->GetAppGpuMemoryInMB();
 #endif
-    success = true;
     return ERR_OK;
 }
 
@@ -1802,11 +1802,10 @@ bool RSRenderServiceConnection::SetVirtualMirrorScreenCanvasRotation(ScreenId id
     return screenManager_->SetVirtualMirrorScreenCanvasRotation(id, canvasRotation);
 }
 
-ErrCode RSRenderServiceConnection::SetGlobalDarkColorMode(bool isDark, bool& success)
+ErrCode RSRenderServiceConnection::SetGlobalDarkColorMode(bool isDark)
 {
     std::lock_guard<std::mutex> lock(mutex_);
     if (!mainThread_) {
-        success = false;
         return ERR_INVALID_VALUE;
     }
     auto task = [weakThis = wptr<RSRenderServiceConnection>(this), isDark]() {
@@ -1818,7 +1817,6 @@ ErrCode RSRenderServiceConnection::SetGlobalDarkColorMode(bool isDark, bool& suc
         connection->mainThread_->SetGlobalDarkColorMode(isDark);
     };
     mainThread_->PostTask(task);
-    success = true;
     return ERR_OK;
 }
 
@@ -2529,15 +2527,17 @@ ErrCode RSRenderServiceConnection::NotifySoftVsyncEvent(uint32_t pid, uint32_t r
     return ERR_OK;
 }
 
-void RSRenderServiceConnection::NotifyTouchEvent(int32_t touchStatus, int32_t touchCnt)
+ErrCode RSRenderServiceConnection::NotifyTouchEvent(int32_t touchStatus, int32_t touchCnt)
 {
     if (mainThread_ != nullptr) {
         mainThread_->NotifyTouchEvent(touchStatus, touchCnt);
+        return ERR_INVALID_VALUE;
     }
     auto frameRateMgr = HgmCore::Instance().GetFrameRateMgr();
     if (frameRateMgr != nullptr) {
         frameRateMgr->HandleTouchEvent(remotePid_, touchStatus, touchCnt);
     }
+    return ERR_OK;
 }
 
 void RSRenderServiceConnection::NotifyDynamicModeEvent(bool enableDynamicModeEvent)
@@ -2619,7 +2619,7 @@ void RSRenderServiceConnection::ReportRsSceneJankEnd(AppInfo info)
     renderThread_.PostTask(task);
 }
 
-void RSRenderServiceConnection::ReportGameStateData(GameStateData info)
+ErrCode RSRenderServiceConnection::ReportGameStateData(GameStateData info)
 {
     RS_LOGD("RSRenderServiceConnection::ReportGameStateData = %{public}s, uid = %{public}d, state = %{public}d, "
             "pid = %{public}d renderTid = %{public}d ",
@@ -2885,10 +2885,10 @@ ErrCode RSRenderServiceConnection::UnregisterSurfaceBufferCallback(pid_t pid, ui
     return ERR_OK;
 }
 
-void RSRenderServiceConnection::SetLayerTop(const std::string &nodeIdStr, bool isTop)
+ErrCode RSRenderServiceConnection::SetLayerTop(const std::string &nodeIdStr, bool isTop)
 {
     if (mainThread_ == nullptr) {
-        return;
+        return ERR_INVALID_VALUE;
     }
     auto task = [weakThis = wptr<RSRenderServiceConnection>(this), nodeIdStr, isTop]() -> void {
         sptr<RSRenderServiceConnection> connection = weakThis.promote();
@@ -2909,6 +2909,7 @@ void RSRenderServiceConnection::SetLayerTop(const std::string &nodeIdStr, bool i
         connection->mainThread_->RequestNextVSync();
     };
     mainThread_->PostTask(task);
+    return ERR_OK;
 }
 
 void RSRenderServiceConnection::SetColorFollow(const std::string &nodeIdStr, bool isColorFollow)

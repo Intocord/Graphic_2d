@@ -168,7 +168,7 @@ public:
 
     virtual ErrCode RepaintEverything() = 0;
 
-    virtual void ForceRefreshOneFrameWithNextVSync() = 0;
+    virtual ErrCode ForceRefreshOneFrameWithNextVSync() = 0;
 
     virtual void DisablePowerOffRenderControl(ScreenId id) = 0;
 
@@ -198,17 +198,17 @@ public:
 
     virtual RSScreenCapability GetScreenCapability(ScreenId id) = 0;
 
-    virtual ScreenPowerStatus GetScreenPowerStatus(ScreenId id) = 0;
+    virtual ErrCode GetScreenPowerStatus(uint64_t screenId, unit32_t& status) = 0;
 
     virtual RSScreenData GetScreenData(ScreenId id) = 0;
 
     virtual ErrCode GetMemoryGraphic(int pid, MemoryGraphic& memoryGraphic) = 0;
 
-    virtual ErrCode GetTotalAppMemSize(float& cpuMemSize, float& gpuMemSize, bool& success) = 0;
+    virtual ErrCode GetTotalAppMemSize(float& cpuMemSize, float& gpuMemSize) = 0;
 
     virtual ErrCode GetMemoryGraphics(std::vector<MemoryGraphic>& memoryGraphics) = 0;
 
-    virtual int32_t GetScreenBacklight(ScreenId id) = 0;
+    virtual ErrCode GetScreenBacklight(uint64_t id, int32_t& level) = 0;
 
     virtual void SetScreenBacklight(ScreenId id, uint32_t level) = 0;
 
@@ -234,7 +234,7 @@ public:
 
     virtual bool SetVirtualMirrorScreenScaleMode(ScreenId id, ScreenScaleMode scaleMode) = 0;
 
-    virtual ErrCode SetGlobalDarkColorMode(bool isDark, bool& success) = 0;
+    virtual ErrCode SetGlobalDarkColorMode(bool isDark) = 0;
 
     virtual int32_t GetScreenGamutMap(ScreenId id, ScreenGamutMap& mode) = 0;
 
@@ -266,7 +266,7 @@ public:
     virtual bool RegisterTypeface(uint64_t globalUniqueId, std::shared_ptr<Drawing::Typeface>& typeface) = 0;
     virtual bool UnRegisterTypeface(uint64_t globalUniqueId) = 0;
 
-    virtual int32_t SetScreenSkipFrameInterval(ScreenId id, uint32_t skipFrameInterval) = 0;
+    virtual ErrCode SetScreenSkipFrameInterval(uint64_t id, uint32_t skipFrameInterval, int32_t& resCode) = 0;
 
     virtual ErrCode SetVirtualScreenRefreshRate(
         ScreenId id, uint32_t maxRefreshRate, uint32_t& actualRefreshRate, int32_t& retVal) = 0;
@@ -313,7 +313,7 @@ public:
 
     virtual ErrCode NotifySoftVsyncEvent(uint32_t pid, uint32_t rateDiscount) = 0;
 
-    virtual void NotifyTouchEvent(int32_t touchStatus, int32_t touchCnt) = 0;
+    virtual ErrCode NotifyTouchEvent(int32_t touchStatus, int32_t touchCnt) = 0;
 
     virtual void NotifyDynamicModeEvent(bool enableDynamicMode) = 0;
 
@@ -325,7 +325,7 @@ public:
 
     virtual ErrCode ReportEventJankFrame(DataBaseRs info) = 0;
 
-    virtual void ReportGameStateData(GameStateData info) = 0;
+    virtual ErrCode ReportGameStateData(GameStateData info) = 0;
 
     virtual void ReportRsSceneJankStart(AppInfo info) = 0;
 
@@ -375,7 +375,7 @@ public:
     virtual ErrCode SetOverlayDisplayMode(int32_t mode) = 0;
 #endif
 
-    virtual void SetLayerTop(const std::string &nodeIdStr, bool isTop) = 0;
+    virtual ErrCode SetLayerTop(const std::string &nodeIdStr, bool isTop) = 0;
 
     virtual void SetColorFollow(const std::string &nodeIdStr, bool isColorFollow) = 0;
 #ifdef TP_FEATURE_ENABLE
