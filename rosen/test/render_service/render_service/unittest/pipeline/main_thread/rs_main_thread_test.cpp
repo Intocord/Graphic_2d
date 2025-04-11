@@ -4903,4 +4903,52 @@ HWTEST_F(RSMainThreadTest, RenderServiceAllSurafceDump01, TestSize.Level1)
     mainThread->RenderServiceAllSurafceDump(log);
 }
 
+/**
+ * @tc.name: IsBufferNeedUpdateTest
+ * @tc.desc: RenderServiceAllSurafceDump Test
+ * @tc.type: FUNC
+ * @tc.require: issueIB57QP
+ */
+HWTEST_F(RSMainThreadTest, IsBufferNeedUpdateTest, TestSize.Level1)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+    EXPECT_FALSE(mainThread->IsBufferNeedUpdate());
+    std::vector<std::shared_ptr<RSSurfaceRenderNode>> hardwareEnabledNodes;
+    mainThread->hardwareEnabledNodes_ = hardwareEnabledNodes;
+    NodeId id = 0;
+    auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(id, mainThread->context_);
+    sptr<SurfaceBuffer> preBuffer = OHOS::SurfaceBuffer::Create();
+    sptr<SyncFence> acquireFence = SyncFence::InvalidFence();
+    Rect damageRect = {0, 0, 0, 0};
+    int64_t timestamp = 0;
+    ASSERT_NE(surfaceNode->surfaceHandler_, nullptr);
+    surfaceNode->surfaceHandler_->SetBuffer(preBuffer, acquireFence, damageRect, timestamp);
+    surfaceNode->surfaceHandler_->isCurrentFrameBufferConsumed_ = true;
+    surfaceNode->lastFrameInVisibleRegion_ = true;
+    hardwareEnabledNodes.push_back(surfaceNode);
+    EXPECT_TRUE(mainThread->IsBufferNeedUpdate());
+}
+
+/**
+ * @tc.name: GetForceCommitLayerTest
+ * @tc.desc: RenderServiceAllSurafceDump Test
+ * @tc.type: FUNC
+ * @tc.require: issueIB57QP
+ */
+HWTEST_F(RSMainThreadTest, GetForceCommitLayerTest, TestSize.Level1)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+    mainThread->isHardwareEnabledBufferUpdated_ = false;
+    mainThread->forceUpdateUniRederFlag_ = false;
+    EXPECT_EQ(mainThread->GetForceCommitLayer(), 0);
+    uint32_t forceCommit = 0;
+    forceCommit |= ForceCommitType::ForceByHWCUpdate;
+    mainThread->isHardwareEnabledBufferUpdated_ = true;
+    EXPECT_EQ(mainThread->GetForceCommitLayer(), forceCommit);
+    mainThread->forceUpdateUniRederFlag_ = true;
+    forceCommit |= ForceCommitType::ForceByUniRenderFlag;
+    EXPECT_EQ(mainThread->GetForceCommitLayer(), forceCommit);
+}
 } // namespace OHOS::Rosen
