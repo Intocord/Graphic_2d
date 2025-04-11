@@ -312,7 +312,6 @@ void std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> RSDisplayRenderNod
         return std::static_pointer_cast<RSSurfaceRenderNodeDrawable>(surfaceDrawable);
     }
     return nullptr;
-
 }
 
 void RSDisplayRenderNodeDrawable::RenderOverDraw()
@@ -394,10 +393,10 @@ bool RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip(
 
     RS_TRACE_NAME_FMT("DisplayNode skip, isForceCommitLayer: %d, isHardCursor: %d",
         foreCommitLayer, hardCursorNeedCommit);
-    layerNeedCommit = 
+    layerNeedCommit =
         (foreCommitLayer & ~(ForceCommitType::ForcedByHWCUpdate | ForceCommitType::ForceByPointerWindow)) ||
         ((foreCommitLayer & ForceCommitType::ForcedByHWCUpdate) && params.GetForceUpdateHwcNode()) ||
-        ((foreCommitLayer & ForceCommitType::ForcedByHWCUpdate) && !hasHardCursor); 
+        ((foreCommitLayer & ForceCommitType::ForcedByHWCUpdate) && !hasHardCursor);
     if (!layerNeedCommit && !hardCursorNeedCommit) {
         RS_TRACE_NAME("DisplayNodeSkip skip commit");
         return true;

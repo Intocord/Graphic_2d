@@ -2305,8 +2305,7 @@ void RSUniRenderVisitor::UpdateLayerInVisibleRegin(std::vector<RSBaseRenderNode:
 {
     bool forceCommitLayers = false;
     bool layerInVisibleRegin = false;
-    for(auto& nodePtr : curMainAndLeashSurfaces)
-    {
+    for (auto& nodePtr : curMainAndLeashSurfaces) {
         auto surfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(nodePtr);
         if (!surfaceNode) {
             RS_LOGE("RSUniRenderVisitor::UpdateSurfaceDirtyAndGlobalDirty surfaceNode is nullptr");
@@ -2340,7 +2339,6 @@ void RSUniRenderVisitor::UpdateHwcNodeVisible(bool& layerInVisibleRegin, bool& f
         if (hwcNodePtr->IsHardwareForcedDisabled()) {
             continue;
         }
-        // hwc enable node
         Occlusion::Rect dstRect(hwcNodePtr->GetDstRect());
         if (surfaceNode->GetVisibleRegion().IsIntersectWith(dstRect)) {
             hwcNodePtr->setLastFramInVisibleRegin(true); // invisible Region
