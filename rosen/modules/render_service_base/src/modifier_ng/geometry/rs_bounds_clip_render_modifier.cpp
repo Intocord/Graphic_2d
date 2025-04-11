@@ -14,19 +14,11 @@
  */
 #include "modifier_ng/geometry/rs_bounds_clip_render_modifier.h"
 
-#include "gfx/performance/rs_perfmonitor_reporter.h"
-#include "rs_trace.h"
-
-#include "common/rs_optional_trace.h"
 #include "drawable/rs_property_drawable_utils.h"
 #include "modifier_ng/rs_render_modifier_utils.h"
 #include "pipeline/rs_recording_canvas.h"
 #include "pipeline/rs_render_node.h"
 #include "pipeline/rs_surface_render_node.h"
-#include "platform/common/rs_log.h"
-#include "property/rs_filter_cache_manager.h"
-#include "render/rs_drawing_filter.h"
-#include "render/rs_linear_gradient_blur_shader_filter.h"
 
 namespace OHOS::Rosen::ModifierNG {
 const RSBoundsClipRenderModifier::LegacyPropertyApplierMap RSBoundsClipRenderModifier::LegacyPropertyApplierMap_ = {

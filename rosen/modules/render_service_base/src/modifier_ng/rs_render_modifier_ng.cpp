@@ -425,8 +425,7 @@ void RSFilterRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& re
             std::ceil(absRect.GetBottom()));
         auto deviceRect = Drawing::RectI(0, 0, canvas.GetSurface()->Width(), canvas.GetSurface()->Height());
         bounds.Intersect(deviceRect);
-        RSPropertyDrawableUtils::DrawBackgroundEffect(
-            &canvas, filter_, cacheManager_, renderClearFilteredCacheAfterDrawing_, bounds, true);
+        RSPropertyDrawableUtils::DrawBackgroundEffect(&canvas, filter_, cacheManager_, bounds);
         return;
     }
     if (renderIntersectWithDRM_) {
@@ -447,8 +446,7 @@ void RSFilterRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& re
             }
         }
         int64_t startBlurTime = Drawing::PerfmonitorReporter::GetCurrentTime();
-        RSPropertyDrawableUtils::DrawFilter(
-            &canvas, filter_, cacheManager_, IsForeground(), renderClearFilteredCacheAfterDrawing_);
+        RSPropertyDrawableUtils::DrawFilter(&canvas, filter_, cacheManager_, IsForeground());
         int64_t blurDuration = Drawing::PerfmonitorReporter::GetCurrentTime() - startBlurTime;
         auto filterType = filter_->GetFilterType();
         RSPerfMonitorReporter::GetInstance().RecordBlurNode(

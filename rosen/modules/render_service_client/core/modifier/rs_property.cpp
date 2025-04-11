@@ -59,9 +59,6 @@ RSPropertyBase::RSPropertyBase() : id_(GeneratePropertyId())
 void RSPropertyBase::MarkModifierDirty()
 {
     if (auto modifier = modifier_.lock()) {
-        // ModifierNG set dirty
-        modifier->SetDirty(true);
-    } else if (auto modifier = modifierNG_.lock()) {
         // legacy modifier set dirty
         auto node = target_.lock();
         if (node && node->GetRSUIContext()) {
@@ -69,6 +66,9 @@ void RSPropertyBase::MarkModifierDirty()
         } else {
             modifier->SetDirty(true, RSModifierManagerMap::Instance()->GetModifierManager(gettid()));
         }
+    } else if (auto modifier = modifierNG_.lock()) {
+        // ModifierNG set dirty
+        modifier->SetDirty(true);
     }
 }
 

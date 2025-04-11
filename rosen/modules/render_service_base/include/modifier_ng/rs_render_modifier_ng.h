@@ -19,18 +19,16 @@
 #include "recording/draw_cmd_list.h"
 
 #include "common/rs_macros.h"
-#include "common/rs_vector4.h"
 #include "modifier/rs_render_property.h"
 #include "modifier_ng/rs_modifier_ng_type.h"
 #include "pipeline/rs_paint_filter_canvas.h"
 #include "pipeline/rs_recording_canvas.h"
-#include "property/rs_filter_cache_manager.h"
 #include "property/rs_properties_def.h"
-#include "render/rs_gradient_blur_para.h"
 
 namespace OHOS::Rosen {
 class RSProperties;
 class RSRenderNode;
+class RSFilterCacheManager;
 namespace ModifierNG {
 struct RSClipBoundsParams {
     Vector4f borderRadius_; // cornerRadius
