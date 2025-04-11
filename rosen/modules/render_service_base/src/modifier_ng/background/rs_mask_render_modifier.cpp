@@ -93,7 +93,6 @@ bool RSMaskRenderModifier::OnApply(RSModifierContext& context)
     Drawing::SaveLayerOps slrContent(&maskBounds, &maskPaint);
     canvas.SaveLayer(slrContent);
     canvas.ClipRect(maskBounds, Drawing::ClipOp::INTERSECT, true);
-
     return true;
 }
 } // namespace OHOS::Rosen::ModifierNG

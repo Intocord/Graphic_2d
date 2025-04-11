@@ -30,9 +30,6 @@ public:
         return Type;
     };
 
-protected:
-    void OnSync() override;
-
 private:
     static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
     const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override
@@ -41,10 +38,6 @@ private:
     }
 
     bool OnApply(RSModifierContext& context) override;
-    Vector4f cornerRadius;
-    Vector4f bounds;
-    Vector4f renderCornerRadius;
-    Vector4f renderBounds;
 };
 } // namespace OHOS::Rosen::ModifierNG
 #endif // RENDER_SERVICE_BASE_MODIFIER_NG_GEOMETRY_RS_BOUNDS_RENDER_MODIFIER_H

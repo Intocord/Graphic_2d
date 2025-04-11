@@ -38,14 +38,8 @@ private:
     }
 
     bool OnApply(RSModifierContext& context) override;
-    bool isFrameValid();
 
     void CalculateFrameOffset(RSModifierContext& context);
-
-    Vector4f frame = { 0.0f, 0.0f, 0.0f, 0.0f };
-    Gravity frameGravity = Gravity {};
-
-    // Vector4f renderFrame;
 
     float frameOffsetX_ = 0.0f;
     float frameOffsetY_ = 0.0f;

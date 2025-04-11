@@ -66,7 +66,7 @@ void RSParticleRenderModifier::OnSync()
     pointTex_.clear();
     pointColors_.clear();
 
-    clearStagingValues();
+    ClearStagingValues();
 }
 
 void RSParticleRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)
@@ -99,7 +99,7 @@ void RSParticleRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& 
 
 void RSParticleRenderModifier::Purge()
 {
-    clearStagingValues();
+    ClearStagingValues();
     OnSync();
 }
 
@@ -297,7 +297,7 @@ void RSParticleRenderModifier::DrawImages(Drawing::Canvas& canvas)
     }
 }
 
-void RSParticleRenderModifier::clearStagingValues()
+void RSParticleRenderModifier::ClearStagingValues()
 {
     stagingParticles_.clear();
     stagingImageCount_ = 0;

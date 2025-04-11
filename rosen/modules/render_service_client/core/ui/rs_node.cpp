@@ -48,6 +48,7 @@
 #include "modifier_ng/geometry/rs_bounds_clip_modifier.h"
 #include "modifier_ng/geometry/rs_bounds_modifier.h"
 #include "modifier_ng/geometry/rs_frame_clip_modifier.h"
+#include "modifier_ng/geometry/rs_frame_modifier.h"
 #include "modifier_ng/rs_appearance_modifier.h"
 #include "modifier_ng/rs_background_modifier.h"
 #include "modifier_ng/rs_content_modifier.h"
@@ -981,7 +982,7 @@ void RSNode::SetBoundsHeight(float height)
 void RSNode::SetFrame(const Vector4f& bounds)
 {
     SetProperty<RSFrameModifier, RSAnimatableProperty<Vector4f>>(RSModifierType::FRAME, bounds);
-    // SetPropertyNG<ModifierNG::RSFrameOffsetModifier, &ModifierNG::RSFrameOffsetModifier::SetFrame>(bounds);
+    // SetPropertyNG<ModifierNG::RSFrameModifier, &ModifierNG::RSFrameModifier::SetFrame>(bounds);
     if (bounds.x_ != 0 || bounds.y_ != 0) {
         SetDrawNode();
     }
@@ -1629,6 +1630,8 @@ void RSNode::SetBackgroundColor(uint32_t colorValue)
 {
     auto color = Color::FromArgbInt(colorValue);
     SetProperty<RSBackgroundColorModifier, RSAnimatableProperty<Color>>(RSModifierType::BACKGROUND_COLOR, color);
+    // SetPropertyNG<ModifierNG::RSBackgroundColorModifier, &ModifierNG::RSBackgroundColorModifier::SetBackgroundColor>(
+    //     color);
     if (color.GetAlpha() > 0) {
         SetDrawNode();
     }

@@ -2807,7 +2807,7 @@ CM_INLINE void RSRenderNode::ApplyModifiers()
     RSModifierContext context = { GetMutableRenderProperties() };
 
     // Reset before apply modifiers
-        // TODO: modifier NG adaption
+    // TODO: modifier NG adaption
     GetMutableRenderProperties().ResetProperty(dirtyTypes_);
 
     // Apply modifiers

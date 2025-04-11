@@ -40,7 +40,7 @@ bool RSUseEffectRenderModifier::OnApply(RSModifierContext& context)
     // Find effect render node
     auto node = target_.lock();
     if (!node) {
-        return true;
+        return false;
     }
     auto parentNode = node->GetParent().lock();
     while (parentNode && !parentNode->IsInstanceOf<RSEffectRenderNode>()) {

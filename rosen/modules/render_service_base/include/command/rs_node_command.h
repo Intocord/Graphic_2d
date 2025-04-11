@@ -135,7 +135,8 @@ public:
             modifier->Update(prop, isDelta);
         } else if (auto property = node->GetProperty(id)) {
             // ModifierNG: update RSRenderProperty
-            std::static_pointer_cast<RSRenderProperty<Drawing::DrawCmdListPtr>>(property)->Set(value, UPDATE_TYPE_OVERWRITE);
+            std::static_pointer_cast<RSRenderProperty<Drawing::DrawCmdListPtr>>(property)->Set(
+                value, UPDATE_TYPE_OVERWRITE);
         } else {
             return;
         }
@@ -334,7 +335,6 @@ ADD_COMMAND(RSDumpClientNodeTree,
 ADD_COMMAND(RSCommitDumpClientNodeTree,
     ARG(PERMISSION_APP, RS_NODE, COMMIT_DUMP_CLIENT_NODE_TREE,
         RSNodeCommandHelper::CommitDumpClientNodeTree, NodeId, pid_t, uint32_t, std::string))
-
 
 ADD_COMMAND(RSAddModifierNG,
     ARG(PERMISSION_APP, RS_NODE, ADD_MODIFIER_NG,

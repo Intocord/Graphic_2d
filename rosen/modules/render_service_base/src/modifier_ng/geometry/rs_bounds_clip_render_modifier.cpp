@@ -28,52 +28,39 @@ const RSBoundsClipRenderModifier::LegacyPropertyApplierMap RSBoundsClipRenderMod
     { RSPropertyType::CLIP_TO_BOUNDS, RSRenderModifier::PropertyApplyHelper<bool, &RSProperties::SetClipToBounds> },
 };
 
-void RSBoundsClipRenderModifier::OnSync()
-{
-    if (needSync_) {
-        renderRrect_ = std::move(rrect_);
-        renderClipBounds_ = std::move(clipBounds_);
-        renderClipToBounds_ = clipToBounds_;
-    }
-    needSync_ = false;
-}
-
 bool RSBoundsClipRenderModifier::OnApply(RSModifierContext& context)
 {
-    rrect_ = Getter<std::shared_ptr<RRect>>(RSPropertyType::CLIP_RRECT, nullptr);
-    clipBounds_ = Getter<std::shared_ptr<RSPath>>(RSPropertyType::CLIP_BOUNDS, nullptr);
-    clipToBounds_ = Getter<bool>(RSPropertyType::CLIP_TO_BOUNDS, false);
-
+    clipRRect_ = Getter<std::shared_ptr<RRect>>(RSPropertyType::CLIP_RRECT);
+    auto clipBounds_ = Getter<std::shared_ptr<RSPath>>(RSPropertyType::CLIP_BOUNDS);
+    auto clipToBounds_ = Getter<bool>(RSPropertyType::CLIP_TO_BOUNDS, false);
     auto node = target_.lock();
     RSDisplayListModifierUpdater updater(this);
     auto& canvas = *updater.GetRecordingCanvas();
     if (clipBounds_ != nullptr) {
         canvas.ClipPath(clipBounds_->GetDrawingPath(), Drawing::ClipOp::INTERSECT, true);
-
     } else if (GetClipToRRect()) {
-        canvas.ClipRoundRect(RSPropertyDrawableUtils::RRect2DrawingRRect(*rrect_), Drawing::ClipOp::INTERSECT, true);
-
-    } else if (context.clipBounds_.borderRadius_.IsZero()) {
+        canvas.ClipRoundRect(
+            RSPropertyDrawableUtils::RRect2DrawingRRect(*clipRRect_), Drawing::ClipOp::INTERSECT, true);
+    } else if (context.clipBoundsParams_.borderRadius_.IsZero()) {
         canvas.ClipRoundRect(
             RSPropertyDrawableUtils::RRect2DrawingRRect(context.GetRRect()), Drawing::ClipOp::INTERSECT, true);
-
     } else if (node->GetType() == RSRenderNodeType::SURFACE_NODE && RSSystemProperties::GetCacheEnabledForRotation() &&
                node->ReinterpretCastTo<RSSurfaceRenderNode>()->IsAppWindow()) {
         Drawing::Rect rect = RSPropertyDrawableUtils::Rect2DrawingRect(context.GetBoundsRect());
         Drawing::RectI iRect(rect.GetLeft(), rect.GetTop(), rect.GetRight(), rect.GetBottom());
         canvas.ClipIRect(iRect, Drawing::ClipOp::INTERSECT);
-
     } else {
         canvas.ClipRect(
             RSPropertyDrawableUtils::Rect2DrawingRect(context.GetBoundsRect()), Drawing::ClipOp::INTERSECT, false);
     }
-    context.clipBounds_.clipToBounds_ = clipBounds_;
-    context.clipBounds_.clipRRect_ = *rrect_;
+    context.clipBoundsParams_.clipToBounds_ = clipToBounds_;
+    context.clipBoundsParams_.clipBounds_ = clipBounds_;
+    context.clipBoundsParams_.clipRRect_ = *clipRRect_;
     return true;
 }
 
 bool RSBoundsClipRenderModifier::GetClipToRRect()
 {
-    return rrect_ && !rrect_->rect_.IsEmpty();
+    return clipRRect_ && !clipRRect_->rect_.IsEmpty();
 }
 } // namespace OHOS::Rosen::ModifierNG

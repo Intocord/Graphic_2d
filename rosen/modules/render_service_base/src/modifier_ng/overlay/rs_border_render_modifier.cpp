@@ -86,7 +86,7 @@ void RSBorderRenderModifier::DrawBorder(
         canvas.DetachBrush();
         return;
     }
-    Vector4f cornerRadius = context.clipBounds_.borderRadius_;
+    Vector4f cornerRadius = context.clipBoundsParams_.borderRadius_;
     bool isZero = isOutline ? border.GetRadiusFour().IsZero() : cornerRadius.IsZero();
     if (isZero && border.ApplyFourLine(pen)) {
         RectF boundsRect = context.GetBoundsRect();
@@ -138,7 +138,7 @@ RRect RSBorderRenderModifier::GetInnerRRectForDrawingBorder(
 RRect RSBorderRenderModifier::GetInnerRRect(RSModifierContext& context, const RSBorder& border)
 {
     auto rect = context.GetBoundsRect();
-    Vector4f cornerRadius = context.clipBounds_.borderRadius_;
+    Vector4f cornerRadius = context.clipBoundsParams_.borderRadius_;
     rect.left_ += border.GetWidth(RSBorder::LEFT);
     rect.top_ += border.GetWidth(RSBorder::TOP);
     rect.width_ -= border.GetWidth(RSBorder::LEFT) + border.GetWidth(RSBorder::RIGHT);

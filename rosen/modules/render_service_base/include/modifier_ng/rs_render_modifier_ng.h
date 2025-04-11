@@ -32,21 +32,22 @@ class RSFilterCacheManager;
 namespace ModifierNG {
 struct RSClipBoundsParams {
     Vector4f borderRadius_; // cornerRadius
-    std::shared_ptr<RSPath> clipToBounds_;
+    std::shared_ptr<RSPath> clipBounds_;
     std::optional<RRect> clipRRect_;
+    bool clipToBounds_ = false;
 };
 struct RSModifierContext {
     Drawing::Rect frame_;
     Drawing::Rect bounds_;
     Gravity frameGravity_;
-    RSClipBoundsParams clipBounds_;
+    RSClipBoundsParams clipBoundsParams_;
     RRect GetRRect() const
     {
-        return RRect(GetBoundsRect(), clipBounds_.borderRadius_);
+        return RRect(GetBoundsRect(), clipBoundsParams_.borderRadius_);
     }
     RectF GetBoundsRect() const
     {
-        return (frame_.GetWidth() <= 0 && frame_.GetHeight() <= 0)
+        return (frame_.GetWidth() > 0 && frame_.GetHeight() > 0)
                    ? RectF { 0, 0, frame_.GetWidth(), frame_.GetHeight() }
                    : RectF { 0, 0, bounds_.GetWidth(), bounds_.GetHeight() };
     }
@@ -305,7 +306,6 @@ protected:
     bool OnApply(RSModifierContext& context) override;
     void OnSync() override;
 
-    // bool needSync_ = true;
     bool needClearOp_ = false;
 
     bool isCanvasNode_ = false;
@@ -318,7 +318,6 @@ protected:
     // friend class RSDisplayListModifierUpdater;
 
 private:
-    // bool OnApply(RSModifierContext& context) override;
 };
 
 class RSB_EXPORT RSFilterRenderModifier : public RSRenderModifier {

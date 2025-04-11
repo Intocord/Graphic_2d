@@ -31,8 +31,8 @@ bool RSFrameRenderModifier::OnApply(RSModifierContext& context)
         return false;
     }
 
-    frame = Getter<Vector4f>(RSPropertyType::FRAME);
-    frameGravity = Getter<Gravity>(RSPropertyType::FRAME_GRAVITY, Gravity {});
+    auto frame = Getter<Vector4f>(RSPropertyType::FRAME, Vector4f());
+    auto frameGravity = Getter<Gravity>(RSPropertyType::FRAME_GRAVITY, Gravity::DEFAULT);
     context.frame_.SetLeft(frame.x_);
     context.frame_.SetTop(frame.y_);
     context.frame_.SetRight(frame.z_);

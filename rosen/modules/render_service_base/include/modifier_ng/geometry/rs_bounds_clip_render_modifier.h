@@ -34,7 +34,6 @@ public:
     };
 
 protected:
-    void OnSync() override;
 
 private:
     static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
@@ -47,13 +46,7 @@ private:
 
     bool GetClipToRRect();
 
-    // std::shared_ptr<RRect> rrect = nullptr;
-    std::shared_ptr<RRect> rrect_;
-    std::shared_ptr<RSPath> clipBounds_ = nullptr;
-    bool clipToBounds_ = false;
-    std::shared_ptr<RRect> renderRrect_ = nullptr;
-    std::shared_ptr<RSPath> renderClipBounds_ = nullptr;
-    bool renderClipToBounds_ = false;
+    std::shared_ptr<RRect> clipRRect_;
 };
 } // namespace OHOS::Rosen::ModifierNG
 #endif // RENDER_SERVICE_BASE_MODIFIER_NG_GEOMETRY_RS_BOUNDS_CLIP_RENDER_MODIFIER_H

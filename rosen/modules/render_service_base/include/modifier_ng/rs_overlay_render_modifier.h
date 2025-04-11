@@ -43,8 +43,6 @@ protected:
     bool OnApply(RSModifierContext& context) override;
     void OnSync() override;
 
-    bool needSync_ = true;
-
 private:
     static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
     const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override
@@ -64,7 +62,7 @@ private:
     void DrawCircle(Drawing::Canvas& canvas);
     void DrawImages(Drawing::Canvas& canvas);
 
-    void clearStagingValues();
+    void ClearStagingValues();
 
     std::vector<std::shared_ptr<RSRenderParticle>> stagingParticles_;
     size_t stagingImageCount_;

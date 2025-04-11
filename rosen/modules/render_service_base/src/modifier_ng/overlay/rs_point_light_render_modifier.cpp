@@ -92,7 +92,6 @@ bool RSPointLightRenderModifier::OnApply(RSModifierContext& context)
     rrect_ = context.GetRRect();
 
     if (!illuminatedPtr_ || !illuminatedPtr_->IsIlluminatedValid()) {
-        // TODO log
         return false;
     }
 
