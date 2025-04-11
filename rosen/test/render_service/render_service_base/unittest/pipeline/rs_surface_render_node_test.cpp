@@ -2520,5 +2520,19 @@ HWTEST_F(RSSurfaceRenderNodeTest, GetSourceDisplayRenderNodeId, TestSize.Level1)
     testNode->SetSourceDisplayRenderNodeId(sourceDisplayRenderNodeId);
     ASSERT_EQ(testNode->GetSourceDisplayRenderNodeId(), sourceDisplayRenderNodeId);
 }
+
+/**
+ * @tc.name: SetAncoFlags
+ * @tc.desc: SetAncoFlags and GetAncoFlags test.
+ * @tc.type: FUNC
+ * @tc.require: issueIBYAPP
+ */
+HWTEST_F(RSSurfaceRenderNodeTest, SetAncoFlags, TestSize.Level1)
+{
+    RSSurfaceRenderNodeConfig config;
+    auto node = std::make_shared<RSSurfaceRenderNode>(config);
+    node->SetAncoFlags(static_cast<uint32_t>(AncoFlags::ANCO_SFV_NODE));
+    ASSERT_EQ(node->GetAncoFlags(), static_cast<uint32_t>(AncoFlags::ANCO_SFV_NODE));
+}
 } // namespace Rosen
 } // namespace OHOS

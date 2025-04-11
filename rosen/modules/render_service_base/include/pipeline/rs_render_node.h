@@ -341,6 +341,9 @@ public:
     const RectI& GetAbsDrawRect() const;
     void UpdateAbsDrawRect();
 
+    virtual void SetAncoFlags([[maybe_unused]] uint32_t flags) {}
+    virtual uint32_t GetAncoFlags() const { return 0; }
+
     void ResetChangeState();
     void NodeDrawLargeAreaBlur(std::pair<bool, bool>& nodeDrawLargeAreaBlur);
     bool UpdateDrawRectAndDirtyRegion(RSDirtyRegionManager& dirtyManager, bool accumGeoDirty, const RectI& clipRect,

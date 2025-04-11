@@ -3098,7 +3098,8 @@ void RSUniRenderVisitor::UpdateHWCNodeClipRect(std::shared_ptr<RSSurfaceRenderNo
     RSRenderNode::SharedPtr hwcNodeParent = hwcNodePtr;
     while (hwcNodeParent && hwcNodeParent->GetType() != RSRenderNodeType::DISPLAY_NODE &&
            hwcNodeParent->GetId() != rootNode.GetId()) {
-        if (hwcNodeParent->GetType() == RSRenderNodeType::CANVAS_NODE) {
+        if (hwcNodeParent->GetType() == RSRenderNodeType::CANVAS_NODE ||
+            hwcNodeParent->GetAncoFlags() == static_cast<uint32_t>(AncoFlags::ANCO_SFV_NODE)) {
             const auto& parentProperties = hwcNodeParent->GetRenderProperties();
             const auto& parentGeoPtr = parentProperties.GetBoundsGeometry();
             parentGeoPtr->GetMatrix().MapRect(childRectMapped, childRectMapped);
@@ -3676,21 +3677,8 @@ void RSUniRenderVisitor::CollectSelfDrawingNodeRectInfo(RSSurfaceRenderNode& nod
 
 void RSUniRenderVisitor::UpdateAncoPrepareClip(RSSurfaceRenderNode& node)
 {
-    const auto& property = node.GetRenderProperties();
-    auto& geoPtr = property.GetBoundsGeometry();
-    if (geoPtr == nullptr) {
-        return;
-    }
     if (node.GetAncoFlags() == static_cast<uint32_t>(AncoFlags::ANCO_SFV_NODE)) {
-        // Dirty Region use abstract coordinate, property of node use relative coordinate
-        // BoundsRect(if exists) is mapped to absRect_ of RSObjAbsGeometry
-        if (property.GetClipToBounds()) {
-            prepareClipRect_ = prepareClipRect_.IntersectRect(geoPtr->GetAbsRect());
-        }
-        if (property.GetClipToRRect()) {
-            RectF rect = property.GetClipRRect().rect_;
-            prepareClipRect_ = prepareClipRect_.IntersectRect(geoPtr->MapAbsRect(rect));
-        }
+        UpdatePrepareClip(node);
     }
 }
 } // namespace Rosen

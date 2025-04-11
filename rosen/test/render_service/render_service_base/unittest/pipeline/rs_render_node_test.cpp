@@ -3068,5 +3068,17 @@ HWTEST_F(RSRenderNodeTest, GetIsFullChildrenListValid, TestSize.Level1)
     ASSERT_FALSE(renderNode->GetIsFullChildrenListValid());
 }
 
+/**
+ * @tc.name: SetAncoFlags
+ * @tc.desc: SetAncoFlags and GetAncoFlags test.
+ * @tc.type: FUNC
+ * @tc.require: issueIBYAPP
+ */
+HWTEST_F(RSRenderNodeTest, SetAncoFlags, TestSize.Level1)
+{
+    RSRenderNode node(id, context);
+    node.SetAncoFlags(0);
+    ASSERT_EQ(node.GetAncoFlags(), 0);
+}
 } // namespace Rosen
 } // namespace OHOS

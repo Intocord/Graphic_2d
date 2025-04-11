@@ -607,8 +607,8 @@ public:
     static void SetAncoForceDoDirect(bool direct);
     static bool GetOriAncoForceDoDirect();
     bool GetAncoForceDoDirect() const;
-    void SetAncoFlags(uint32_t flags);
-    uint32_t GetAncoFlags() const;
+    void SetAncoFlags(uint32_t flags) override;
+    uint32_t GetAncoFlags() const override;
 
     void SetHDRPresent(bool hasHdrPresent);
     bool GetHDRPresent() const;
