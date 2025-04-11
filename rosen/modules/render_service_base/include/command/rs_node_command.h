@@ -106,14 +106,12 @@ public:
             node->GetAnimationManager().CancelAnimationByPropertyId(id);
         }
         if (auto modifier = node->GetModifier(id)) {
-            // update RSModifier
+            // Legacy modifier: update RSRenderModifier
             std::shared_ptr<RSRenderPropertyBase> prop = std::make_shared<RSRenderProperty<T>>(value, id);
             bool isDelta = (type == UPDATE_TYPE_INCREMENTAL);
             modifier->Update(prop, isDelta);
-            return;
-        }
-        if (auto property = node->GetProperty(id)) {
-            // update RSModifierNG
+        } else if (auto property = node->GetProperty(id)) {
+            // ModifierNG: update RSRenderProperty
             std::static_pointer_cast<RSRenderProperty<T>>(property)->Set(value, type);
         }
     }
@@ -128,11 +126,11 @@ public:
         if (!node) {
             return;
         }
-        if (auto modifier = node->GetModifier(id);) {
-            //  legacy modifier update
+        if (auto modifier = node->GetModifier(id)) {
+            // Legacy modifier: update RSRenderModifier
             modifier->Update(prop, isDelta);
         } else if (auto property = node->GetProperty(id)) {
-            // modifier ng update: directly update property
+            // ModifierNG: update RSRenderProperty
             std::static_pointer_cast<RSRenderProperty<Drawing::DrawCmdListPtr>>(property)->Set(value, UPDATE_TYPE_OVERWRITE);
         } else {
             return;
