@@ -19,6 +19,7 @@
 #include <parameters.h>
 #include "param/sys_param.h"
 #include "screen_manager/rs_screen_manager.h"
+#include "screen_manager/rs_screen.h"
 #include "transaction/rs_interfaces.h"
 #include "mock_hdi_device.h"
 
