@@ -568,7 +568,11 @@ std::shared_ptr<Data> SkiaImage::Serialize() const
         return nullptr;
     }
 
+#ifdef USE_M133_SKIA
+    SkBinaryWriteBuffer writer({});
+#else
     SkBinaryWriteBuffer writer;
+#endif
     bool type = skiaImage_->isLazyGenerated();
     writer.writeBool(type);
     if (type) {

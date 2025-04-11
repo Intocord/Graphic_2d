@@ -17,7 +17,11 @@
 
 #include "include/core/SkSerialProcs.h"
 #include "tools/SkSharingProc.h"
+#ifdef USE_M133_SKIA
+#include "include/docs/SkMultiPictureDocument.h"
+#else
 #include "src/utils/SkMultiPictureDocument.h"
+#endif
 
 #include "skia_document.h"
 #include "skia_file_w_stream.h"

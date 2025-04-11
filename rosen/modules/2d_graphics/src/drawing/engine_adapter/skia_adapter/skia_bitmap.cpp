@@ -239,7 +239,11 @@ SkBitmap& SkiaBitmap::GetSkBitmap()
 
 std::shared_ptr<Data> SkiaBitmap::Serialize() const
 {
+#ifdef USE_M133_SKIA
+    SkBinaryWriteBuffer writer({});
+#else
     SkBinaryWriteBuffer writer;
+#endif
     size_t rb = skiaBitmap_.rowBytes();
     int width = skiaBitmap_.width();
     int height = skiaBitmap_.height();
