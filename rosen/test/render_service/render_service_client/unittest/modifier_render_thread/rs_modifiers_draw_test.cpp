@@ -21,7 +21,7 @@
 #include "common/rs_common_def.h"
 #include "modifier/rs_modifier_type.h"
 #include "pipeline/rs_paint_filter_canvas.h"
-#include "platform/ohos/rs_modifiers_draw.h"
+#include "modifier_render_thread/rs_modifiers_draw.h"
 #include "transaction/rs_transaction_data.h"
 
 using namespace testing;

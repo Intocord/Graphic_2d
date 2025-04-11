@@ -14,7 +14,7 @@
  */
 
 #include "gtest/gtest.h"
-#include "platform/ohos/rs_modifiers_draw_thread.h"
+#include "modifier_render_thread/rs_modifiers_draw_thread.h"
 #include "platform/ohos/backend/rs_vulkan_context_client.h"
 #include "render_context/shader_cache.h"
 
