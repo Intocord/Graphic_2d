@@ -319,7 +319,24 @@ void RSRenderService::DumpAllNodesMemSize(std::string& dumpString) const
     });
 }
 
-void RSRenderService::FPSDumpProcess(std::unordered_set<std::u16string>& argSets,
+static bool convertToLongLongUint(const std::string& str, uint64_t& value, int8_t base = 10)
+{
+    char* end;
+    errno = 0;
+    value = std::strtoull(str.c_str(), &end, base);
+    if (end == str.c_str()) {
+        return false;
+    }
+    if (errno == ERANGE && value == UULONG_MAX) {
+        return false;
+    }
+    if (*end != '\0') {
+        return false;
+    }
+    return true;
+}
+
+void RSRenderService::FPSDUMPProcess(std::unordered_set<std::u16string>& argSets,
     std::string& dumpString, const std::u16string& arg) const
 {
     auto iter = argSets.find(arg);
@@ -331,14 +348,25 @@ void RSRenderService::FPSDumpProcess(std::unordered_set<std::u16string>& argSets
         RS_LOGE("RSRenderService::FPSDumpProcess layer name is not specified");
         return ;
     }
-    RS_TRACE_NAME("RSRenderService::FPSDumpProcess");
-    auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
-    std::string option("");
-    std::string argStr("");
-    RSSurfaceFpsManager::GetInstance().ProcessParam(argSets, option, argStr);
-    if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL
-        && RSSurfaceFpsManager::GetInstance().IsSurface(option, argStr)) {
-        RSSurfaceFpsManager::GetInstance().DumpSurfaceNodeFps(dumpString, option, argStr);
+    RS_TRACE_NAME("RSRenderService::FPSDUMPProcess");
+    NodeId nodeId = 0;
+    std::string layerName("");
+    for (const std::u16string& arg : argSets) {
+        std::string argStr = std::wstring_convert<std::codecvt_utf8_utf16<char16_t>, char16_t> {}
+            .to_bytes(arg);
+        if (!argStr.empty() && IsNumber(argStr) && argStr.length() < 21) {
+            nodeId = std::stoull(argStr);
+        } else {
+            layerName = argStr;
+        }
+    }
+    if (option == "-id") {
+        NodeId nodeId = 0;
+        if (!convertToLongLongUint(argStr, nodeId)) {
+            dumpString = "The input nodeId is invalid, please re-enter";
+            return ;
+        }
+        DumpSurfaceNodeFpsById(dumpString, nodeId);
     } else {
         DumpFps(dumpString, argStr);
     }
@@ -370,14 +398,26 @@ void RSRenderService::FPSDumpClearProcess(std::unordered_set<std::u16string>& ar
         RS_LOGE("RSRenderService::FPSDumpClearProcess layer name is not specified");
         return ;
     }
-    RS_TRACE_NAME("RSRenderService::FPSDumpClearProcess");
-    auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
-    std::string option("");
-    std::string argStr("");
-    RSSurfaceFpsManager::GetInstance().ProcessParam(argSets, option, argStr);
-    if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL
-        && RSSurfaceFpsManager::GetInstance().IsSurface(option, argStr)) {
-        RSSurfaceFpsManager::GetInstance().ClearSurfaceNodeFps(dumpString, option, argStr);
+    RS_TRACE_NAME("RSRenderService::FPSDUMPClearProcess");
+    NodeId nodeId = 0;
+    std::string layerName("");
+    for (const std::u16string& arg : argSets) {
+        std::string argStr = std::wstring_convert<std::codecvt_utf8_utf16<char16_t>, char16_t> {}
+            .to_bytes(arg);
+        if (!argStr.empty() && IsNumber(argStr)) {
+            nodeId = std::stoull(argStr);
+        } else {
+            layerName = argStr;
+        }
+    }
+
+    if (option == "-id") {
+        NodeId nodeId = 0;
+        if (!convertToLongLongUint(argStr, nodeId)) {
+            dumpString = "The input nodeId is invalid, please re-enter";
+            return ;
+        }
+        ClearSurfaceNodeFpsById(dumpString, nodeId);
     } else {
         ClearFps(dumpString, argStr);
     }
