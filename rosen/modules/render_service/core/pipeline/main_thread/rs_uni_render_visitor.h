@@ -247,6 +247,10 @@ private:
     bool CheckIfRoundCornerIntersectDRM(const float& ratio, std::vector<float>& ratioVector,
         const Vector4f& instanceCornerRadius, const RectI& instanceAbsRect, const RectI& hwcAbsRect);
     void UpdateHwcNodeEnable();
+    void UpdateLayerInVisibleRegion(std::vector<RSBaseRenderNode::SharedPtr>& curMainAndLeashSurfaces);
+    void UpdateHwcNodesVisible(bool& layerInVisibleRegion, bool& forceCommitLayers,
+        const std::vector<std::weak_ptr<RSSurfaceRenderNode>>& hwcNodes,
+        std::shared_ptr<RSSurfaceRenderNode>& surfaceNode);
     void UpdateHwcNodeEnableByNodeBelow();
     void PrevalidateHwcNode();
     bool PrepareForCloneNode(RSSurfaceRenderNode& node);

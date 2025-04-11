@@ -190,6 +190,7 @@ private:
     void RenderOverDraw();
     bool SkipFrameByInterval(uint32_t refreshRate, uint32_t skipFrameInterval);
     bool SkipFrameByRefreshRate(uint32_t refreshRate, uint32_t expectedRefreshRate);
+    std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> GetHardCursorDrawable();
 
     using Registrar = RenderNodeDrawableRegistrar<RSRenderNodeType::DISPLAY_NODE, OnGenerate>;
     static Registrar instance_;
@@ -242,6 +243,7 @@ private:
     int32_t offscreenTranslateY_ = 0;
 
     bool isRenderSkipIfScreenOff_ = false;
+    bool lastHardCursorCommitSuccess_ = false;
 };
 } // namespace DrawableV2
 } // namespace OHOS::Rosen
