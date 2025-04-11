@@ -394,7 +394,7 @@ bool RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip(
     RS_TRACE_NAME_FMT("DisplayNode skip, isForceCommitLayer: %d, isHardCursor: %d",
         foreCommitLayer, hardCursorNeedCommit);
     layerNeedCommit =
-        (foreCommitLayer & ~(ForceCommitType::ForcedByHWCUpdate | ForceCommitType::ForceByPointerWindow)) ||
+        (foreCommitLayer & ~(ForceCommitType::ForcedByHWCUpdate | ForceCommitType::ForcedByPointerWindow)) ||
         ((foreCommitLayer & ForceCommitType::ForcedByHWCUpdate) && params.GetForceUpdateHwcNode()) ||
         ((foreCommitLayer & ForceCommitType::ForcedByPointerWindow) && !hasHardCursor);
     if (!layerNeedCommit && !hardCursorNeedCommit) {
