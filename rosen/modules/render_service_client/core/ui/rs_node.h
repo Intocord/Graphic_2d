@@ -549,8 +549,8 @@ public:
 
     static DrawNodeChangeCallback drawNodeChangeCallback_;
     static void SetDrawNodeChangeCallback(DrawNodeChangeCallback callback);
-    bool GetIsDrawn();
-    void SetDrawNode();
+    bool IsPureContainerNode();
+    void SetPureContainerNode(bool isPureContainer);
 
     std::shared_ptr<RSUIContext> GetRSUIContext()
     {
@@ -666,7 +666,7 @@ private:
     bool isNodeSingleFrameComposer_ = false;
 
     bool isSuggestOpincNode_ = false;
-    bool isDrawNode_ = false;
+    bool isPureContainerNode_ = true;
 
     bool isUifirstNode_ = true;
     bool isForceFlag_ = false;

@@ -603,7 +603,7 @@ void RSNode::AddAnimationInner(const std::shared_ptr<RSAnimation>& animation)
     std::unique_lock<std::recursive_mutex> lock(animationMutex_);
     animations_.emplace(animation->GetId(), animation);
     animatingPropertyNum_[animation->GetPropertyId()]++;
-    SetDrawNode();
+    SetPureContainerNode(false);
 }
 
 void RSNode::RemoveAnimationInner(const std::shared_ptr<RSAnimation>& animation)
@@ -861,9 +861,6 @@ void RSNode::SetProperty(RSModifierType modifierType, T value)
 void RSNode::SetAlpha(float alpha)
 {
     SetProperty<RSAlphaModifier, RSAnimatableProperty<float>>(RSModifierType::ALPHA, alpha);
-    if (alpha < 1) {
-        SetDrawNode();
-    }
 }
 
 void RSNode::SetAlphaOffscreen(bool alphaOffscreen)
@@ -876,9 +873,6 @@ void RSNode::SetBounds(const Vector4f& bounds)
 {
     SetProperty<RSBoundsModifier, RSAnimatableProperty<Vector4f>>(RSModifierType::BOUNDS, bounds);
     OnBoundsSizeChanged();
-    if (GetStagingProperties().GetBounds().x_ != 0 || GetStagingProperties().GetBounds().y_ != 0) {
-        SetDrawNode();
-    }
 }
 
 void RSNode::SetBounds(float positionX, float positionY, float width, float height)
@@ -936,10 +930,6 @@ void RSNode::SetBoundsHeight(float height)
 void RSNode::SetFrame(const Vector4f& bounds)
 {
     SetProperty<RSFrameModifier, RSAnimatableProperty<Vector4f>>(RSModifierType::FRAME, bounds);
-    if (GetStagingProperties().GetFrame().x_ != GetStagingProperties().GetBounds().x_
-        || GetStagingProperties().GetFrame().y_ != GetStagingProperties().GetBounds().y_) {
-        SetDrawNode();
-    }
 }
 
 void RSNode::SetFrame(float positionX, float positionY, float width, float height)
@@ -967,7 +957,6 @@ void RSNode::SetFramePositionX(float positionX)
     auto frame = property->Get();
     frame.x_ = positionX;
     property->Set(frame);
-    SetDrawNode();
 }
 
 void RSNode::SetFramePositionY(float positionY)
@@ -990,7 +979,6 @@ void RSNode::SetFramePositionY(float positionY)
     auto frame = property->Get();
     frame.y_ = positionY;
     property->Set(frame);
-    SetDrawNode();
 }
 
 void RSNode::SetSandBox(std::optional<Vector2f> parentPosition)
@@ -1571,9 +1559,6 @@ void RSNode::SetBackgroundColor(uint32_t colorValue)
 {
     auto color = Color::FromArgbInt(colorValue);
     SetProperty<RSBackgroundColorModifier, RSAnimatableProperty<Color>>(RSModifierType::BACKGROUND_COLOR, color);
-    if (color.GetAlpha() > 0) {
-        SetDrawNode();
-    }
 }
 
 void RSNode::SetBackgroundShader(const std::shared_ptr<RSShader>& shader)
@@ -2556,11 +2541,11 @@ void RSNode::AddModifier(const std::shared_ptr<RSModifier> modifier)
     if (modifier->GetModifierType() == RSModifierType::NODE_MODIFIER) {
         return;
     }
-    if (modifier->GetModifierType() > RSModifierType::FRAME &&
-        modifier->GetModifierType() != RSModifierType::BACKGROUND_COLOR &&
-        modifier->GetModifierType() != RSModifierType::ALPHA &&
-        modifier->GetModifierType() != RSModifierType::CORNER_RADIUS) {
-        SetDrawNode();
+    auto property = modifier->GetProperty();
+    if (property) {
+        property->CheckIfPureContainer();
+    } else {
+        SetPureContainerNode(false);
     }
     std::unique_ptr<RSCommand> command = std::make_unique<RSAddModifier>(GetId(), modifier->CreateRenderModifier());
     AddCommand(command, IsRenderServiceNode(), GetFollowType(), GetId());
@@ -2756,6 +2741,7 @@ bool RSNode::GetIsCustomTypeface()
 void RSNode::SetDrawRegion(std::shared_ptr<RectF> rect)
 {
     CHECK_FALSE_RETURN(CheckMultiThreadAccess(__func__));
+    SetPureContainerNode(false);
     if (drawRegion_ != rect) {
         drawRegion_ = rect;
         std::unique_ptr<RSCommand> command = std::make_unique<RSSetDrawRegion>(GetId(), rect);
@@ -2765,6 +2751,12 @@ void RSNode::SetDrawRegion(std::shared_ptr<RectF> rect)
 
 void RSNode::RegisterTransitionPair(NodeId inNodeId, NodeId outNodeId, const bool isInSameWindow)
 {
+    if (auto inNode = RSNodeMap::Instance().GetNode(inNodeId)) {
+        inNode->SetPureContainerNode(false);
+    }
+    if (auto outNode = RSNodeMap::Instance().GetNode(outNodeId)) {
+        outNode->SetPureContainerNode(false);
+    }
     std::unique_ptr<RSCommand> command =
         std::make_unique<RSRegisterGeometryTransitionNodePair>(inNodeId, outNodeId, isInSameWindow);
     auto transactionProxy = RSTransactionProxy::GetInstance();
@@ -2821,15 +2813,10 @@ void RSNode::MarkNodeGroup(bool isNodeGroup, bool isForced, bool includeProperty
         return;
     }
     isNodeGroup_ = isNodeGroup;
+    SetPureContainerNode(false);
     std::unique_ptr<RSCommand> command = std::make_unique<RSMarkNodeGroup>(GetId(), isNodeGroup, isForced,
         includeProperty);
     AddCommand(command, IsRenderServiceNode());
-    if (isNodeGroup_) {
-        SetDrawNode();
-        if (GetParent()) {
-            GetParent()->SetDrawNode();
-        }
-    }
 }
 
 void RSNode::MarkNodeSingleFrameComposer(bool isNodeSingleFrameComposer)
@@ -2850,15 +2837,10 @@ void RSNode::MarkSuggestOpincNode(bool isOpincNode, bool isNeedCalculate)
         return;
     }
     isSuggestOpincNode_ = isOpincNode;
+    SetPureContainerNode(false);
     std::unique_ptr<RSCommand> command = std::make_unique<RSMarkSuggestOpincNode>(GetId(),
         isOpincNode, isNeedCalculate);
     AddCommand(command, IsRenderServiceNode());
-    if (isSuggestOpincNode_) {
-        SetDrawNode();
-        if (GetParent()) {
-            GetParent()->SetDrawNode();
-        }
-    }
 }
 
 void RSNode::MarkUifirstNode(bool isUifirstNode)
@@ -2867,6 +2849,7 @@ void RSNode::MarkUifirstNode(bool isUifirstNode)
     if (isUifirstNode_ == isUifirstNode) {
         return;
     }
+    SetPureContainerNode(false);
     isUifirstNode_ = isUifirstNode;
     std::unique_ptr<RSCommand> command = std::make_unique<RSMarkUifirstNode>(GetId(), isUifirstNode);
     AddCommand(command, IsRenderServiceNode());
@@ -2878,26 +2861,27 @@ void RSNode::MarkUifirstNode(bool isForceFlag, bool isUifirstEnable)
     if (isForceFlag == isForceFlag_ && isUifirstEnable_ == isUifirstEnable) {
         return;
     }
+    SetPureContainerNode(false);
     isForceFlag_ = isForceFlag;
     isUifirstEnable_ = isUifirstEnable;
     std::unique_ptr<RSCommand> command = std::make_unique<RSForceUifirstNode>(GetId(), isForceFlag, isUifirstEnable);
     AddCommand(command, IsRenderServiceNode());
 }
 
-void RSNode::SetDrawNode()
+void RSNode::SetPureContainerNode(bool isPureContainer)
 {
-    if (isDrawNode_) {
+    if (isPureContainer == isPureContainerNode_) {
         return;
     }
-    isDrawNode_ = true;
-    if (drawNodeChangeCallback_) {
+    isPureContainerNode_ = isPureContainer;
+    if (!isPureContainerNode_ && drawNodeChangeCallback_) {
         drawNodeChangeCallback_(shared_from_this(), false);
     }
 }
 
-bool RSNode::GetIsDrawn()
+bool RSNode::IsPureContainerNode()
 {
-    return isDrawNode_;
+    return isPureContainerNode_;
 }
 
 void RSNode::SetUIFirstSwitch(RSUIFirstSwitch uiFirstSwitch)
@@ -2907,6 +2891,7 @@ void RSNode::SetUIFirstSwitch(RSUIFirstSwitch uiFirstSwitch)
         return;
     }
     uiFirstSwitch_ = uiFirstSwitch;
+    SetPureContainerNode(false);
     std::unique_ptr<RSCommand> command = std::make_unique<RSSetUIFirstSwitch>(GetId(), uiFirstSwitch);
     AddCommand(command, IsRenderServiceNode());
 }
@@ -3089,9 +3074,7 @@ void RSNode::AddChild(SharedPtr child, int index)
         // Disallow to add display node as child.
         return;
     }
-    if (frameNodeId_ < 0) {
-        child->SetDrawNode();
-    }
+    
     NodeId childId = child->GetId();
     if (child->parent_ != 0) {
         child->RemoveFromTree();
@@ -3366,6 +3349,7 @@ void RSNode::SyncTextureExport(bool isTextureExportNode)
     if (isTextureExportNode == isTextureExportNode_) {
         return;
     }
+    SetPureContainerNode(false);
     SetTextureExport(isTextureExportNode);
     for (uint32_t index = 0; index < children_.size(); index++) {
         auto childPtr = rsUIContext_.lock() ? rsUIContext_.lock()->GetNodeMap().GetNode(children_[index])

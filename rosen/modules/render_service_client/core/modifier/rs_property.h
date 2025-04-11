@@ -120,6 +120,25 @@ public:
         return 0.0f;
     }
 
+    void CheckIfPureContainer()
+    {
+        auto node = target_.lock();
+        if (node == nullptr) {
+            return;
+        }
+        if (type_ == RSModifierType::BOUNDS) {
+            if (node->GetStagingProperties().GetBounds().x_ != 0 || node->GetStagingProperties().GetBounds().y_ != 0) {
+                node->SetPureContainerNode(false);
+            }
+        } else if (type_ == RSModifierType::FRAME) {
+            if (node->GetStagingProperties().GetFrame().x_ != 0 || node->GetStagingProperties().GetFrame().y_ != 0) {
+                node->SetPureContainerNode(false);
+            }
+        } else {
+            node->SetPureContainerNode(false);
+        }
+    }
+
     virtual void SetValueFromRender(const std::shared_ptr<const RSRenderPropertyBase>& rsRenderPropertyBase) {};
 
 protected:
@@ -266,6 +285,7 @@ public:
         if (node == nullptr) {
             return;
         }
+        CheckIfPureContainer();
 
         MarkNodeDirty();
         UpdateExtendModifierForGeometry(node);
@@ -356,6 +376,7 @@ public:
             RSProperty<T>::stagingValue_ = value;
             return;
         }
+        RSProperty<T>::CheckIfPureContainer();
 
         RSProperty<T>::MarkNodeDirty();
         RSProperty<T>::UpdateExtendModifierForGeometry(node);
