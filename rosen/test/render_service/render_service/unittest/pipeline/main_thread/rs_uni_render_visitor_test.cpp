@@ -5631,8 +5631,8 @@ HWTEST_F(RSUniRenderVisitorTest, UpdateHwcNodesVisibleTest, TestSize.Level2)
     auto opacitySurfaceNode = std::make_shared<RSSurfaceRenderNode>(surfaceConfig);
     ASSERT_NE(opacitySurfaceNode, nullptr);
 
-    surfaceNode->setNodeHasBackgroundColorAlpha(true);
-    surfaceNode->setHardWareEnableHint(true);
+    surfaceNode->SetNodeHasBackgroundColorAlpha(true);
+    surfaceNode->SetHardwareEnableHint(true);
     surfaceNode->SetDstRect({0, 0, 100, 100});
     opacitySurfaceNode->SetDstRect({100, 0, 100, 100});
     opacitySurfaceNode->SetHardwareForcedDisabledState(true);
@@ -5641,7 +5641,7 @@ HWTEST_F(RSUniRenderVisitorTest, UpdateHwcNodesVisibleTest, TestSize.Level2)
     hwcNodes.push_back(std::weak_ptr<RSSurfaceRenderNode>(opacitySurfaceNode));
     hwcNodes.push_back(std::weak_ptr<RSSurfaceRenderNode>(surfaceNode));
     rsUniRenderVisitor->UpdateHwcNodesVisible(layerInVisibleRegion, forceCommitLayers, hwcNodes,
-        surfaceNode)；
+        surfaceNode);
     EXPECT_FALSE(layerInVisibleRegion);
     EXPECT_FALSE(forceCommitLayers);
 }
