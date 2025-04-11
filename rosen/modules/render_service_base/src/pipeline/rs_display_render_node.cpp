@@ -462,7 +462,7 @@ void RSDisplayRenderNode::SetForceUpdateHwcNode(bool needUpdate, bool layerInVis
     layerInVisibleRegion_ = layerInVisibleRegion;
     displayParams->SetForceUpdateHwcNode(needUpdate);
     if (stagingRenderParams_->NeedSync()) {
-        AddTodPendingSyncList();
+        AddToPendingSyncList();
     }
 }
 

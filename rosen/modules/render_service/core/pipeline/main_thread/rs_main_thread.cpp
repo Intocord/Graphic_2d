@@ -2600,7 +2600,7 @@ bool RSMainThread::IsBufferNeedUpdate()
         }
     
         if (surfaceNode->GetRSSurfaceHandler()->IsCurrentFrameBufferConsumed() &&
-            surfaceNode->GetLastFrameInVisibleRegin()) {
+            surfaceNode->GetLastFrameInVisibleRegion()) {
             bufferNeedUpdate = true;
             break;
         }
@@ -2617,10 +2617,10 @@ uint32_t RSMainThread::GetForceCommitLayer() const
 {
     uint32_t forceCommit = 0;
     if (isHardwareEnabledBufferUpdated_) {
-        forceCommit |= ForceCommitType::ForceByHWCUpdate;
+        forceCommit |= ForceCommitType::ForcedByHWCUpdate;
     }
     if (forceUpdateUniRenderFlag_) {
-        forceCommit != ForceCommitType::ForceByUniRenderFlag;
+        forceCommit |= ForceCommitType::ForcedByUniRenderFlag;
     }
     return forceCommit;
 }

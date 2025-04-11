@@ -2301,10 +2301,10 @@ void RSUniRenderVisitor::UpdateSurfaceDirtyAndGlobalDirty()
 #endif
 }
 
-void RSUniRenderVisitor::UpdateLayerInVisibleRegin(std::vector<RSBaseRenderNode::SharedPtr>& curMainAndLeashSurfaces)
+void RSUniRenderVisitor::UpdateLayerInVisibleRegion(std::vector<RSBaseRenderNode::SharedPtr>& curMainAndLeashSurfaces)
 {
     bool forceCommitLayers = false;
-    bool layerInVisibleRegin = false;
+    bool layerInVisibleRegion = false;
     for (auto& nodePtr : curMainAndLeashSurfaces) {
         auto surfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(nodePtr);
         if (!surfaceNode) {
@@ -2319,15 +2319,15 @@ void RSUniRenderVisitor::UpdateLayerInVisibleRegin(std::vector<RSBaseRenderNode:
             continue;
         }
 
-        UpdateHwcNodeVisible(layerInvisibleRegin, forceCommitLayers, hwcNodes, surfaceNode);
+        UpdateHwcNodesVisible(layerInvisibleRegion, forceCommitLayers, hwcNodes, surfaceNode);
         if (forceCommitLayers) {
             break;
         }
     }
-    curDisplayNode_->SetForceUpdateHwcNode(forceCommitLayers, layerInvisibleRegin);
+    curDisplayNode_->SetForceUpdateHwcNode(forceCommitLayers, layerInvisibleRegion);
 }
 
-void RSUniRenderVisitor::UpdateHwcNodeVisible(bool& layerInVisibleRegin, bool& forceCommitLayers,
+void RSUniRenderVisitor::UpdateHwcNodesVisible(bool& layerInVisibleRegion, bool& forceCommitLayers,
     const std::vector<std::weak_ptr<RSSurfaceRenderNode>>& hwcNodes,
     std::shared_ptr<RSSurfaceRenderNode>& surfaceNode)
 {
@@ -2341,14 +2341,14 @@ void RSUniRenderVisitor::UpdateHwcNodeVisible(bool& layerInVisibleRegin, bool& f
         }
         Occlusion::Rect dstRect(hwcNodePtr->GetDstRect());
         if (surfaceNode->GetVisibleRegion().IsIntersectWith(dstRect)) {
-            hwcNodePtr->setLastFramInVisibleRegin(true); // invisible Region
-            layerInVisibleRegin = true;
+            hwcNodePtr->setLastFrameInVisibleRegion(true); // invisible Region
+            layerInVisibleRegion = true;
             if (hwcNodePtr->GetRSSurfaceHandler()->IsCurrentFrameBufferConsumed()) {
                 forceCommitLayers = true;
                 break;
             }
         } else {
-            hwcNodePtr->setLastFramInVisibleRegin(false); //invisible Region
+            hwcNodePtr->setLastFrameInVisibleRegion(false); //invisible Region
         }
     }
 }
@@ -3491,7 +3491,7 @@ void RSUniRenderVisitor::SetUniRenderThreadParam(std::unique_ptr<RSRenderThreadP
     renderThreadParams->hasDisplayHdrOn_ = hasDisplayHdrOn_;
     renderThreadParams->hasMirrorDisplay_ = hasMirrorDisplay_;
     if (RSPointerWindowManager::Instance().IsNeedForceCommitByPointer()) {
-        renderThreadParams->isForceCommitLayer_ |= ForceCommitType::ForceByPointWindow;
+        renderThreadParams->isForceCommitLayer_ |= ForcedCommitType::ForceByPointerWindow;
     }
 }
 

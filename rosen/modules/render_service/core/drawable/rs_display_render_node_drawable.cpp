@@ -283,14 +283,14 @@ bool RSDisplayRenderNodeDrawable::HardCursorCreateLayer(std::shared_ptr<RSProces
     return false;
 }
 
-void std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> RSDisplayRenderNodeDrawable::GetHardCursorDrawable()
+std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> RSDisplayRenderNodeDrawable::GetHardCursorDrawable()
 {
     auto& uniParam = RSUniRenderThread::Instance().GetRSRenderThreadParams();
     if (!uniParam) {
         RS_LOGE("RSDisplayRenderNodeDrawable::HardCursorCreateLayer uniParam is null");
         return nullptr;
     }
-    auto& hardwareDrawables = uniParam->GetHardCursorDrawables();
+    auto& hardCursorDrawables = uniParam->GetHardCursorDrawables();
     if (hardCursorDrawables.empty()) {
         return nullptr;
     }
@@ -396,7 +396,7 @@ bool RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip(
     layerNeedCommit =
         (foreCommitLayer & ~(ForceCommitType::ForcedByHWCUpdate | ForceCommitType::ForceByPointerWindow)) ||
         ((foreCommitLayer & ForceCommitType::ForcedByHWCUpdate) && params.GetForceUpdateHwcNode()) ||
-        ((foreCommitLayer & ForceCommitType::ForcedByHWCUpdate) && !hasHardCursor);
+        ((foreCommitLayer & ForceCommitType::ForcedByPointerWindow) && !hasHardCursor);
     if (!layerNeedCommit && !hardCursorNeedCommit) {
         RS_TRACE_NAME("DisplayNodeSkip skip commit");
         return true;

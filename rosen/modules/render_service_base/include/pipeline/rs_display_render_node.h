@@ -591,6 +591,7 @@ public:
     {
         return layerInVisibleRegion_;
     }
+    
     void SetTargetSurfaceRenderNodeId(NodeId nodeId)
     {
         targetSurfaceRenderNodeId_ = nodeId;
