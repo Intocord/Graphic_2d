@@ -133,78 +133,19 @@ void RsFrameReport::ReportSchedEvent(FrameSchedEvent event, const std::unordered
     }
 }
 
-void RsFrameReport::ProcessCommandsStart()
+void RsFrameReport::SetFrameParam(int requestId, int load, int schedFrameNum, int value)
 {
-    if (processCommandsStartFun_ == nullptr) {
-        processCommandsStartFun_ = (ProcessCommandsStartFunc)LoadSymbol("ProcessCommandsStart");
+    if (setFrameParamFunc_ == nullptr) {
+        setFrameParamFunc_ = (SetFrameParamFunc)LoadSymbol("SetFrameParam");
     }
-    if (processCommandsStartFun_ != nullptr) {
-        processCommandsStartFun_();
+
+    if (setFrameParamFunc_ != nullptr) {
+        setFrameParamFunc_(requestId, load, schedFrameNum, value);
     } else {
-        LOGE("RsFrameReport:[ProcessCommandsStart]load ProcessCommandsStart function failed!");
+        LOGE("RsFrameReport:[SetFrameParam]load SetFrameParam function failed");
     }
 }
- 
-void RsFrameReport::AnimateStart()
-{
-    if (animateStartFunc_ == nullptr) {
-        animateStartFunc_ = (AnimateStartFunc)LoadSymbol("AnimateStart");
-    }
-    if (animateStartFunc_ != nullptr) {
-        animateStartFunc_();
-    } else {
-        LOGE("RsFrameReport:[AnimateStart]load AnimateStart function failed!");
-    }
-}
- 
-void RsFrameReport::RenderStart(uint64_t timestamp)
-{
-    if (renderStartFunc_ == nullptr) {
-        renderStartFunc_ = (RenderStartFunc)LoadSymbol("RenderStart");
-    }
-    if (renderStartFunc_ != nullptr) {
-        renderStartFunc_(timestamp);
-    } else {
-        LOGE("RsFrameReport:[RenderStart]load RenderStart function failed!");
-    }
-}
- 
-void RsFrameReport::RSRenderStart()
-{
-    if (parallelRenderStartFunc_ == nullptr) {
-        parallelRenderStartFunc_ = (ParallelRenderStartFunc)LoadSymbol("RSRenderStart");
-    }
-    if (parallelRenderStartFunc_ != nullptr) {
-        parallelRenderStartFunc_();
-    } else {
-        LOGE("RsFrameReport:[RSRenderStart]load RSRenderStart function failed!");
-    }
-}
- 
-void RsFrameReport::RenderEnd()
-{
-    if (renderEndFunc_ == nullptr) {
-        renderEndFunc_ = (RenderEndFunc)LoadSymbol("RenderEnd");
-    }
-    if (renderEndFunc_ != nullptr) {
-        renderEndFunc_();
-    } else {
-        LOGE("RsFrameReport:[RenderEnd]load RenderEnd function failed!");
-    }
-}
- 
-void RsFrameReport::RSRenderEnd()
-{
-    if (parallelRenderEndFunc_ == nullptr) {
-        parallelRenderEndFunc_ = (ParallelRenderEndFunc)LoadSymbol("RSRenderEnd");
-    }
-    if (parallelRenderEndFunc_ != nullptr) {
-        parallelRenderEndFunc_();
-    } else {
-        LOGE("RsFrameReport:[RSRenderEnd]load RSRenderEnd function failed!");
-    }
-}
- 
+
 void RsFrameReport::SendCommandsStart()
 {
     if (sendCommandsStartFunc_ == nullptr) {
@@ -217,17 +158,31 @@ void RsFrameReport::SendCommandsStart()
     }
 }
 
-void RsFrameReport::SetFrameParam(int requestId, int load, int schedFrameNum, int value)
+void RsFrameReport::RenderStart(uint64_t timestamp)
 {
-    if (setFrameParamFunc_ == nullptr) {
-        setFrameParamFunc_ = (SetFrameParamFunc)LoadSymbol("SetFrameParam");
-    }
+    std::unordered_map<std::string, std::string> payload = {};
+    payload["vsyncTime"] = std::to_string(timestamp);
+    ReportSchedEvent(FrameSchedEvent::RS_RENDER_START, payload);
+}
 
-    if (setFrameParamFunc_ != nullptr) {
-        setFrameParamFunc_(requestId, load, schedFrameNum, value);
-    } else {
-        LOGE("RsFrameReport:[SetFrameParam]load SetFrameParam function failed");
-    }
+void RsFrameReport::RenderEnd()
+{
+    ReportSchedEvent(FrameSchedEvent::RS_RENDER_END, {});
+}
+
+void RsFrameReport::DirectRenderEnd()
+{
+    ReportSchedEvent(FrameSchedEvent::RS_UNI_RENDER_END, {});
+}
+
+void RsFrameReport::UniRenderStart()
+{
+    ReportSchedEvent(FrameSchedEvent::RS_UNI_RENDER_START, {});
+}
+
+void RsFrameReport::UniRenderEnd()
+{
+    ReportSchedEvent(FrameSchedEvent::RS_UNI_RENDER_END, {});
 }
 
 void RsFrameReport::UnblockMainThread()
@@ -243,6 +198,35 @@ void RsFrameReport::PostAndWait()
 void RsFrameReport::BeginFlush()
 {
     ReportSchedEvent(FrameSchedEvent::RS_BEGIN_FLUSH, {});
+}
+
+void RsFrameReport::ReportBufferCount(int count)
+{
+    if (bufferCount_ == count) {
+        return;
+    }
+    bufferCount_ = count;
+    std::unordered_map<std::string, std::string> payload = {};
+    payload["bufferCount"] = std::to_string(count);
+    ReportSchedEvent(FrameSchedEvent::RS_BUFFER_COUNT, payload);
+}
+
+void RsFrameReport::ReportHardwareInfo(int tid)
+{
+    if (hardwareTid_ == tid) {
+        return;
+    }
+    hardwareTid_ = tid;
+    std::unordered_map<std::string, std::string> payload = {};
+    payload["hardwareTid"] = std::to_string(tid);
+    ReportSchedEvent(FrameSchedEvent::RS_HARDWARE_INFO, payload);
+}
+
+void RsFrameReport::ReportFrameDeadline(int deadline)
+{
+    std::unordered_map<std::string, std::string> payload = {};
+    payload["rsFrameDeadline"] = std::to_string(deadline);
+    ReportSchedEvent(FrameSchedEvent::RS_FRAME_DEADLINE, payload);
 }
 
 void RsFrameReport::ReportDDGRTaskInfo()
