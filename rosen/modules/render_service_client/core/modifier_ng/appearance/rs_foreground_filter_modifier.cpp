@@ -80,12 +80,4 @@ Vector2f RSForegroundFilterModifier::GetAttractionDstPoint() const
 {
     return Getter(RSPropertyType::ATTRACTION_DSTPOINT, Vector2f(1.f, 1.f));
 }
-void RSForegroundFilterModifier::SetShadowMask(bool shadowMask)
-{
-    Setter<RSProperty>(RSPropertyType::SHADOW_MASK, shadowMask);
-}
-bool RSForegroundFilterModifier::GetShadowMask() const
-{
-    return Getter(RSPropertyType::SHADOW_MASK, false);
-}
 } // namespace OHOS::Rosen::ModifierNG

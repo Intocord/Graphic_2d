@@ -105,8 +105,8 @@ public:
     void SetShadowPath(const std::shared_ptr<RSPath>& shadowPath);
     void SetShadowMask(bool shadowMask);
     void SetShadowColorStrategy(int shadowColorStrategy);
-
     void SetShadowIsFilled(bool shadowIsFilled);
+    void SetUseShadowBatching(bool useShadowBatching);
 
     Color GetShadowColor() const;
     float GetShadowOffsetX() const;
@@ -117,8 +117,8 @@ public:
     std::shared_ptr<RSPath> GetShadowPath() const;
     bool GetShadowMask() const;
     int GetShadowColorStrategy() const;
-
     bool GetShadowIsFilled() const;
+    bool GetUseShadowBatching() const;
 
 protected:
 };

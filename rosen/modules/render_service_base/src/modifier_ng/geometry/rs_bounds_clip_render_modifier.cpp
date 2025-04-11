@@ -36,6 +36,16 @@ const RSBoundsClipRenderModifier::LegacyPropertyApplierMap RSBoundsClipRenderMod
     { RSPropertyType::CLIP_TO_BOUNDS, RSRenderModifier::PropertyApplyHelper<bool, &RSProperties::SetClipToBounds> },
 };
 
+void RSBoundsClipRenderModifier::OnSync()
+{
+    if (needSync_) {
+        renderRrect_ = std::move(rrect_);
+        renderClipBounds_ = std::move(clipBounds_);
+        renderClipToBounds_ = clipToBounds_;
+    }
+    needSync_ = false;
+}
+
 void RSBoundsClipRenderModifier::OnApply(RSModifierContext& context)
 {
     rrect_ = Getter<std::shared_ptr<RRect>>(RSPropertyType::CLIP_RRECT, nullptr);

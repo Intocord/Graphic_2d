@@ -49,8 +49,7 @@ private:
     Drawing::Rect renderClipRect_;
     bool clipToFrame = false;
 
-    // Vector4f renderCustomClipToFrame = { 0.0f, 0.0f, 0.0f, 0.0f };
-    // bool renderClipToFrame = false;
+    Vector4f renderCustomClipToFrame;
 };
 } // namespace OHOS::Rosen::ModifierNG
 #endif // RENDER_SERVICE_BASE_MODIFIER_NG_GEOMETRY_RS_FRAME_CLIP_RENDER_MODIFIER_H

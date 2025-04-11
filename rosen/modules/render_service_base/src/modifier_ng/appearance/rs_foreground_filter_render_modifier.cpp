@@ -48,7 +48,6 @@ const RSForegroundFilterRenderModifier::LegacyPropertyApplierMap
             RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetAttractionFraction> },
         { RSPropertyType::ATTRACTION_DSTPOINT,
             RSRenderModifier::PropertyApplyHelper<Vector2f, &RSProperties::SetAttractionDstPoint> },
-        { RSPropertyType::SHADOW_MASK, RSRenderModifier::PropertyApplyHelper<bool, &RSProperties::SetShadowMask> },
     };
 
 float RSForegroundFilterRenderModifier::GetShadowElevation() const

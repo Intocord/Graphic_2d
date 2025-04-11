@@ -22,12 +22,12 @@ namespace OHOS::Rosen::ModifierNG {
 void RSBoundsClipModifier::SetClipRRect(const Vector4f& clipRect, const Vector4f& clipRadius)
 {
     auto rrectPtr = std::make_shared<RRect>(clipRect, clipRadius);
-    Setter<RSAnimatableProperty>(RSPropertyType::CLIP_RRECT, rrectPtr ? *rrectPtr : RRect());
+    Setter(RSPropertyType::CLIP_RRECT, rrectPtr ? *rrectPtr : RRect());
 }
 
 void RSBoundsClipModifier::SetClipRRect(const std::shared_ptr<RRect>& rrect)
 {
-    Setter<RSAnimatableProperty>(RSPropertyType::CLIP_RRECT, rrect ? *rrect : RRect());
+    Setter(RSPropertyType::CLIP_RRECT, rrect ? *rrect : RRect());
 }
 
 void RSBoundsClipModifier::SetClipBounds(const std::shared_ptr<RSPath>& clipToBounds)

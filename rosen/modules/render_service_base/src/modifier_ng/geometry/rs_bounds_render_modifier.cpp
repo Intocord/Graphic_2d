@@ -16,17 +16,19 @@
 
 #include "property/rs_properties.h"
 
-// void OHOS::Rosen::ModifierNG::RSBoundsRenderModifier::OnSync() {
-//     if (needSync_) {
-//         renderCornerRadius = cornerRadius;
-//         renderBounds = bounds;
-//     }
-//     needSync_ = false;
-// }
 namespace OHOS::Rosen::ModifierNG {
 const RSBoundsRenderModifier::LegacyPropertyApplierMap RSBoundsRenderModifier::LegacyPropertyApplierMap_ = {
     { RSPropertyType::BOUNDS, RSRenderModifier::PropertyApplyHelper<Vector4f, &RSProperties::SetBounds> },
 };
+
+void RSBoundsRenderModifier::OnSync()
+{
+    if (needSync_) {
+        renderCornerRadius = cornerRadius;
+        renderBounds = bounds;
+    }
+    needSync_ = false;
+}
 
 void RSBoundsRenderModifier::OnApply(RSModifierContext& context)
 {

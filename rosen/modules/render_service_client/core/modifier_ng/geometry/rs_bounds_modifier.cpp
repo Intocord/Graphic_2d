@@ -21,48 +21,42 @@
 namespace OHOS::Rosen::ModifierNG {
 void RSBoundsModifier::SetBounds(Vector4f bounds)
 {
-    Setter<RSProperty>(RSPropertyType::BOUNDS, bounds);
+    Setter(RSPropertyType::BOUNDS, bounds);
 }
 
 void RSBoundsModifier::SetBoundsSize(Vector2f size)
 {
-    Vector4f bounds = { 0.0f, 0.0f, 1.0f, 1.0f };
-    Vector4f oldBounds = Getter(RSPropertyType::BOUNDS, bounds);
+    Vector4f oldBounds = GetBounds();
     SetBounds({ oldBounds.x_, oldBounds.y_, size.x_, size.y_ });
 }
 
 void RSBoundsModifier::SetBoundsWidth(float width)
 {
-    Vector4f bounds = { 0.0f, 0.0f, 1.0f, 1.0f };
-    Vector4f oldBounds = Getter(RSPropertyType::BOUNDS, bounds);
+    Vector4f oldBounds = GetBounds();
     SetBounds({ oldBounds.x_, oldBounds.y_, width, oldBounds.w_ });
 }
 
 void RSBoundsModifier::SetBoundsHeight(float height)
 {
-    Vector4f bounds = { 0.0f, 0.0f, 1.0f, 1.0f };
-    Vector4f oldBounds = Getter(RSPropertyType::BOUNDS, bounds);
+    Vector4f oldBounds = GetBounds();
     SetBounds({ oldBounds.x_, oldBounds.y_, oldBounds.z_, height });
 }
 
 void RSBoundsModifier::SetBoundsPosition(Vector2f position)
 {
-    Vector4f bounds = { 0.0f, 0.0f, 1.0f, 1.0f };
-    Vector4f oldBounds = Getter(RSPropertyType::BOUNDS, bounds);
+    Vector4f oldBounds = GetBounds();
     SetBounds({ position.x_, position.y_, oldBounds.z_, oldBounds.w_ });
 }
 
 void RSBoundsModifier::SetBoundsPositionX(float positionX)
 {
-    Vector4f bounds = { 0.0f, 0.0f, 1.0f, 1.0f };
-    Vector4f oldBounds = Getter(RSPropertyType::BOUNDS, bounds);
+    Vector4f oldBounds = GetBounds();
     SetBounds({ positionX, oldBounds.y_, oldBounds.z_, oldBounds.w_ });
 }
 
 void RSBoundsModifier::SetBoundsPositionY(float positionY)
 {
-    Vector4f bounds = { 0.0f, 0.0f, 1.0f, 1.0f };
-    Vector4f oldBounds = Getter(RSPropertyType::BOUNDS, bounds);
+    Vector4f oldBounds = GetBounds();
     SetBounds({ oldBounds.x_, positionY, oldBounds.z_, oldBounds.w_ });
 }
 
@@ -73,43 +67,33 @@ Vector4f RSBoundsModifier::GetBounds() const
 
 Vector2f RSBoundsModifier::GetBoundsSize() const
 {
-    Vector4f defaultBounds = { 0.0f, 0.0f, 1.0f, 1.0f };
-    Vector4f bounds = Getter(RSPropertyType::BOUNDS, defaultBounds);
+    Vector4f bounds = GetBounds();
     return { bounds.z_, bounds.w_ };
 }
 
 float RSBoundsModifier::GetBoundsWidth() const
 {
-    Vector4f defaultBounds = { 0.0f, 0.0f, 1.0f, 1.0f };
-    Vector4f bounds = Getter(RSPropertyType::BOUNDS, defaultBounds);
-    return bounds.z_;
+    return GetBounds().z_;
 }
 
 float RSBoundsModifier::GetBoundsHeight() const
 {
-    Vector4f defaultBounds = { 0.0f, 0.0f, 1.0f, 1.0f };
-    Vector4f bounds = Getter(RSPropertyType::BOUNDS, defaultBounds);
-    return bounds.w_;
+    return GetBounds().w_;
 }
 
 Vector2f RSBoundsModifier::GetBoundsPosition() const
 {
-    Vector4f defaultBounds = { 0.0f, 0.0f, 1.0f, 1.0f };
-    Vector4f bounds = Getter(RSPropertyType::BOUNDS, defaultBounds);
+    Vector4f bounds = GetBounds();
     return { bounds.x_, bounds.y_ };
 }
 
 float RSBoundsModifier::GetBoundsPositionX() const
 {
-    Vector4f defaultBounds = { 0.0f, 0.0f, 1.0f, 1.0f };
-    Vector4f bounds = Getter(RSPropertyType::BOUNDS, defaultBounds);
-    return bounds.x_;
+    return GetBounds().x_;
 }
 
 float RSBoundsModifier::GetBoundsPositionY() const
 {
-    Vector4f defaultBounds = { 0.0f, 0.0f, 1.0f, 1.0f };
-    Vector4f bounds = Getter(RSPropertyType::BOUNDS, defaultBounds);
-    return bounds.y_;
+    return GetBounds().y_;
 }
 } // namespace OHOS::Rosen::ModifierNG

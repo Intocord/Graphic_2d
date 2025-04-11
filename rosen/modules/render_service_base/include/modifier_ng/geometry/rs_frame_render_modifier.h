@@ -24,7 +24,7 @@ public:
     RSFrameRenderModifier() = default;
     ~RSFrameRenderModifier() override = default;
 
-    static inline constexpr auto Type = ModifierNG::RSModifierType::FRAME_OFFSET;
+    static inline constexpr auto Type = ModifierNG::RSModifierType::FRAME;
     ModifierNG::RSModifierType GetType() const override
     {
         return Type;

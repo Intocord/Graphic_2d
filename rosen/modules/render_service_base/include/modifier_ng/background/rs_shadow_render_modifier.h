@@ -50,6 +50,7 @@ private:
         Color color;
         float alpha { 1.0f };
         bool mask { false };
+        bool useShadowBatching { false };
     };
 
     bool IsShadowValid();
@@ -66,6 +67,7 @@ private:
     Color statingColor_;
     float statingAlpha_ { 1.0f };
     bool statingMask_ { false };
+    bool statingUseShadowBatching_ { false };
 
     bool renderIsFilled_ { false };
     float renderOffsetX_ { 0.0f };
@@ -77,6 +79,7 @@ private:
     Color renderColor_;
     float renderAlpha_ { 1.0f };
     bool renderMask_ { false };
+    bool renderUseShadowBatching_ { false };
 };
 } // namespace OHOS::Rosen::ModifierNG
 #endif // RENDER_SERVICE_BASE_MODIFIER_NG_BACKGROUND_RS_SHADOW_RENDER_MODIFIER_H

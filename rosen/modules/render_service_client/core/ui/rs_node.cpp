@@ -20,6 +20,7 @@
 #include <sstream>
 #include <string>
 
+#include "feature/hyper_graphic_manager/rs_frame_rate_policy.h"
 #include "rs_trace.h"
 #include "sandbox_utils.h"
 
@@ -42,12 +43,16 @@
 #include "modifier_ng/appearance/rs_env_foreground_color_modifier.h"
 #include "modifier_ng/appearance/rs_foreground_filter_modifier.h"
 #include "modifier_ng/appearance/rs_visibility_modifier.h"
+#include "modifier_ng/geometry/rs_bounds_clip_modifier.h"
+#include "modifier_ng/geometry/rs_bounds_modifier.h"
+#include "modifier_ng/geometry/rs_frame_clip_modifier.h"
 #include "modifier_ng/rs_appearance_modifier.h"
 #include "modifier_ng/rs_background_modifier.h"
-#include "modifier_ng/rs_modifier_ng.h"
 #include "modifier_ng/rs_content_modifier.h"
 #include "modifier_ng/rs_foreground_modifier.h"
+#include "modifier_ng/rs_modifier_ng.h"
 #include "modifier_ng/rs_overlay_modifier.h"
+#include "modifier_ng/rs_transition_modifier.h"
 #include "pipeline/rs_node_map.h"
 #include "platform/common/rs_log.h"
 #include "render/rs_blur_filter.h"
@@ -58,7 +63,6 @@
 #include "ui/rs_canvas_drawing_node.h"
 #include "ui/rs_canvas_node.h"
 #include "ui/rs_display_node.h"
-#include "feature/hyper_graphic_manager/rs_frame_rate_policy.h"
 #include "ui/rs_proxy_node.h"
 #include "ui/rs_root_node.h"
 #include "ui/rs_surface_node.h"
@@ -687,10 +691,14 @@ void RSNode::SetBoundsWidth(float width)
         std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
         auto iter = propertyModifiers_.find(RSModifierType::BOUNDS);
         if (iter == propertyModifiers_.end()) {
+        // auto& modifier = modifiersNGCreatedBySetter_[static_cast<uint8_t>(RSModifierType::BOUNDS)];
+        // if (modifier == nullptr) {
             SetBounds(0.f, 0.f, width, 0.f);
             return;
         }
         property = std::static_pointer_cast<RSAnimatableProperty<Vector4f>>(iter->second->GetProperty());
+        // property = std::static_pointer_cast<RSAnimatableProperty<Vector4f>>(
+        //     modifier->GetProperty(ModifierNG::RSPropertyType::BOUNDS));
     }
 
     if (property == nullptr) {
@@ -709,10 +717,14 @@ void RSNode::SetBoundsHeight(float height)
         std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
         auto iter = propertyModifiers_.find(RSModifierType::BOUNDS);
         if (iter == propertyModifiers_.end()) {
+        // auto& modifier = modifiersNGCreatedBySetter_[static_cast<uint8_t>(RSModifierType::BOUNDS)];
+        // if (modifier == nullptr) {
             SetBounds(0.f, 0.f, 0.f, height);
             return;
         }
         property = std::static_pointer_cast<RSAnimatableProperty<Vector4f>>(iter->second->GetProperty());
+        // property = std::static_pointer_cast<RSAnimatableProperty<Vector4f>>(
+        //     modifier->GetProperty(ModifierNG::RSPropertyType::BOUNDS));
     }
 
     if (property == nullptr) {
@@ -810,6 +822,7 @@ void RSNode::SetPositionZApplicableCamera3D(bool isApplicable)
 {
     SetProperty<RSPositionZApplicableCamera3DModifier, RSProperty<bool>>(
         RSModifierType::POSITION_Z_APPLICABLE_CAMERA3D, isApplicable);
+    // SetPropertyNG<ModifierNG::RSTransformModifier, &ModifierNG::RSTransformModifier::SetPositionZApplicableCamera3D>(isApplicable);
 }
 
 // pivot
@@ -1051,6 +1064,7 @@ void RSNode::SetSkew(float skewX, float skewY, float skewZ)
 void RSNode::SetSkew(const Vector3f& skew)
 {
     SetProperty<RSSkewModifier, RSAnimatableProperty<Vector3f>>(RSModifierType::SKEW, skew);
+    // SetPropertyNG<ModifierNG::RSTransformModifier, &ModifierNG::RSTransformModifier::SetSkew>(skew);
 }
 
 void RSNode::SetSkewX(float skewX)
@@ -1854,6 +1868,7 @@ void RSNode::SetBgBrightnessFract(const float& fract)
 
 void RSNode::SetGreyCoef(const Vector2f greyCoef)
 {
+    // TODO Used for RSBackgroundFilterRenderModifier and RSCompositingFilterRenderModifier, need split
     SetProperty<RSGreyCoefModifier, RSAnimatableProperty<Vector2f>>(RSModifierType::GREY_COEF, greyCoef);
 }
 
@@ -1906,8 +1921,7 @@ void RSNode::SetShadowPath(const std::shared_ptr<RSPath>& shadowPath)
 void RSNode::SetShadowMask(bool shadowMask)
 {
     SetProperty<RSShadowMaskModifier, RSProperty<bool>>(RSModifierType::SHADOW_MASK, shadowMask);
-    // SetPropertyNG<ModifierNG::RSForegroundFilterModifier,
-    //     &ModifierNG::RSForegroundFilterModifier::SetShadowMask>(shadowMask);
+    // SetPropertyNG<ModifierNG::RSShadowModifier, &ModifierNG::RSShadowModifier::SetShadowMask>(shadowMask);
 }
 
 void RSNode::SetShadowIsFilled(bool shadowIsFilled)
@@ -1947,17 +1961,20 @@ void RSNode::SetClipBounds(const std::shared_ptr<RSPath>& path)
 void RSNode::SetClipToBounds(bool clipToBounds)
 {
     SetProperty<RSClipToBoundsModifier, RSProperty<bool>>(RSModifierType::CLIP_TO_BOUNDS, clipToBounds);
+    // SetPropertyNG<ModifierNG::RSBoundsClipModifier, &ModifierNG::RSBoundsClipModifier::SetClipToBounds>(clipToBounds);
 }
 
 void RSNode::SetClipToFrame(bool clipToFrame)
 {
     SetProperty<RSClipToFrameModifier, RSProperty<bool>>(RSModifierType::CLIP_TO_FRAME, clipToFrame);
+    //SetPropertyNG<ModifierNG::RSFrameClipModifier, &ModifierNG::RSFrameClipModifier::SetClipToFrame>(clipToFrame);
 }
 
 void RSNode::SetCustomClipToFrame(const Vector4f& clipRect)
 {
     SetProperty<RSCustomClipToFrameModifier, RSAnimatableProperty<Vector4f>>(
         RSModifierType::CUSTOM_CLIP_TO_FRAME, clipRect);
+    // SetPropertyNG<ModifierNG::RSFrameClipModifier, &ModifierNG::RSFrameClipModifier::SetCustomClipToFrame>(clipRect);
 }
 
 void RSNode::SetHDRBrightness(const float& hdrBrightness)

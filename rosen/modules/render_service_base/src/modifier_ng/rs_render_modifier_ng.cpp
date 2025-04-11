@@ -33,11 +33,16 @@
 #include "modifier_ng/background/rs_shadow_render_modifier.h"
 #include "modifier_ng/background/rs_useeffect_render_modifier.h"
 #include "modifier_ng/foreground/rs_foreground_color_render_modifier.h"
+#include "modifier_ng/geometry/rs_bounds_clip_render_modifier.h"
+#include "modifier_ng/geometry/rs_bounds_render_modifier.h"
+#include "modifier_ng/geometry/rs_frame_clip_render_modifier.h"
+#include "modifier_ng/geometry/rs_frame_render_modifier.h"
 #include "modifier_ng/overlay/rs_border_render_modifier.h"
 #include "modifier_ng/overlay/rs_point_light_render_modifier.h"
 #include "modifier_ng/rs_background_render_modifier.h"
 #include "modifier_ng/rs_foreground_render_modifier.h"
 #include "modifier_ng/rs_overlay_render_modifier.h"
+#include "modifier_ng/rs_transition_render_modifier.h"
 #include "pipeline/rs_canvas_drawing_render_node.h"
 #include "pipeline/rs_canvas_render_node.h"
 #include "pipeline/rs_render_node.h"
@@ -68,7 +73,7 @@ std::array<RSRenderModifier::Constructor, ModifierNG::MODIFIER_TYPE_COUNT>
         nullptr,                                                                        // INVALID
         nullptr,                                                                        // SAVE_ALL
 
-        nullptr,                                                                        // TRANSFORM
+        [] { return new RSTransformRenderModifier(); },                                 // TRANSFORM
         [] { return new RSAlphaRenderModifier(); },                                     // ALPHA
         nullptr,                                                                        // VISIBILITY
 
@@ -82,8 +87,8 @@ std::array<RSRenderModifier::Constructor, ModifierNG::MODIFIER_TYPE_COUNT>
 
         // BG properties in Bounds Clip
         nullptr,                                                                        // BG_SAVE_BOUNDS
-        nullptr,                                                                        // BOUNDS
-        nullptr,                                                                        // CLIP_TO_BOUNDS
+        [] { return new RSBoundsRenderModifier(); },                                    // BOUNDS
+        [] { return new RSBoundsClipRenderModifier(); },                                // CLIP_TO_BOUNDS
         [] { return new RSBlendRenderModifier(); },                                     // BLENDER
         [] { return new RSBackgroundColorRenderModifier(); },                           // BACKGROUND_COLOR
         [] { return new RSBackgroundShaderRenderModifier(); },                          // BACKGROUND_SHADER
@@ -97,8 +102,8 @@ std::array<RSRenderModifier::Constructor, ModifierNG::MODIFIER_TYPE_COUNT>
 
         // Frame Geometry
         nullptr,                                                                        // SAVE_FRAME
-        nullptr,                                                                        // FRAME_OFFSET
-        nullptr,                                                                        // CLIP_TO_FRAME
+        [] { return new RSFrameRenderModifier(); },                                     // FRAME
+        [] { return new RSFrameClipRenderModifier(); },                                 // CLIP_TO_FRAME
         nullptr,                                                                        // CUSTOM_CLIP_TO_FRAME
         [] { return new RSCustomRenderModifier<RSModifierType::CONTENT_STYLE>(); },     // CONTENT_STYLE
         nullptr,                                                                        // CHILDREN

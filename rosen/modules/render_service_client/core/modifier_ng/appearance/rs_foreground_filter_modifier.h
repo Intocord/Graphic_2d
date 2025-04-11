@@ -38,7 +38,6 @@ public:
     void SetDistortionK(float distortionK);
     void SetAttractionFraction(float fraction);
     void SetAttractionDstPoint(const Vector2f& dstPoint);
-    void SetShadowMask(bool shadowMask);
 
     float GetSpherize() const;
     float GetForegroundEffectRadius() const;
@@ -48,7 +47,6 @@ public:
     float GetDistortionK() const;
     float GetAttractionFraction() const;
     Vector2f GetAttractionDstPoint() const;
-    bool GetShadowMask() const;
 };
 } // namespace OHOS::Rosen::ModifierNG
 #endif // RENDER_SERVICE_CLIENT_CORE_MODIFIER_NG_APPEARANCE_RS_FOREGROUND_FILTER_MODIFIER_H

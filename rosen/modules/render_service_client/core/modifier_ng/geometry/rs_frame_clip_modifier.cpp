@@ -18,8 +18,6 @@
 #include <memory>
 #include <optional>
 
-#include "rs_frame_clip_modifier.h"
-
 namespace OHOS::Rosen::ModifierNG {
 void RSFrameClipModifier::SetClipToFrame(bool clipToFrame)
 {
@@ -28,6 +26,6 @@ void RSFrameClipModifier::SetClipToFrame(bool clipToFrame)
 
 void RSFrameClipModifier::SetCustomClipToFrame(const Vector4f& customClipToFrame)
 {
-    Setter<RSProperty>(RSPropertyType::CUSTOM_CLIP_TO_FRAME, customClipToFrame);
+    Setter(RSPropertyType::CUSTOM_CLIP_TO_FRAME, customClipToFrame);
 }
 } // namespace OHOS::Rosen::ModifierNG
