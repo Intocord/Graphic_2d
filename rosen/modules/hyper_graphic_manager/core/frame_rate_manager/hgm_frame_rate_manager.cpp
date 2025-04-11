@@ -18,6 +18,7 @@
 #include <algorithm>
 #include <chrono>
 #include <ctime>
+#include <limits>
 #include "common/rs_common_hook.h"
 #include "common/rs_optional_trace.h"
 #include "common/rs_thread_handler.h"
@@ -36,6 +37,7 @@
 #include "hdi_device.h"
 #include "pipeline/rs_surface_render_node.h"
 #include "platform/common/rs_hisysevent.h"
+#include "vsync_sampler.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -52,7 +54,10 @@ namespace {
     constexpr uint32_t VOTER_SCENE_PRIORITY_BEFORE_PACKAGES = 1;
     constexpr uint32_t VOTER_LTPO_PRIORITY_BEFORE_PACKAGES = 2;
     constexpr uint64_t BUFFER_IDLE_TIME_OUT = 200000000; // 200ms
+    constexpr long DRAG_SCENE_CHANGE_RATE_TIMEOUT = 100; // 100ms
     const static std::string UP_TIME_OUT_TASK_ID = "UP_TIME_OUT_TASK_ID";
+    const static std::string S_UP_TIMEOUT_MS = "up_timeout_ms";
+    const static std::string S_RS_IDLE_TIMEOUT_MS = "rs_idle_timeout_ms";
     const static std::string LOW_BRIGHT = "LowBright";
     const static std::string STYLUS_PEN = "StylusPen";
     // CAUTION: with priority
@@ -136,6 +141,7 @@ void HgmFrameRateManager::Init(sptr<VSyncController> rsController,
             curRefreshRateMode_ = configData->SettingModeId2XmlModeId(curRefreshRateMode_);
         }
         multiAppStrategy_.UpdateXmlConfigCache();
+        SetTimeoutParamsFromConfig(configData);
         GetLowBrightVec(configData);
         GetStylusVec(configData);
         UpdateEnergyConsumptionConfig();
@@ -146,6 +152,7 @@ void HgmFrameRateManager::Init(sptr<VSyncController> rsController,
     RegisterCoreCallbacksAndInitController(rsController, appController, vsyncGenerator);
     multiAppStrategy_.RegisterStrategyChangeCallback([this] (const PolicyConfigData::StrategyConfig& strategy) {
         DeliverRefreshRateVote({"VOTER_PACKAGES", strategy.min, strategy.max}, ADD_VOTE);
+        touchManager_.SetUpTimeout(strategy.upTimeOut);
         idleFps_ = strategy.idleFps;
         HandleIdleEvent(true);
     });
@@ -190,6 +197,31 @@ void HgmFrameRateManager::RegisterCoreCallbacksAndInitController(sptr<VSyncContr
     });
 
     controller_ = std::make_shared<HgmVSyncGeneratorController>(rsController, appController, vsyncGenerator);
+}
+
+void HgmFrameRateManager::SetTimeoutParamsFromConfig(const std::shared_ptr<PolicyConfigData>& configData)
+{
+    if (configData == nullptr || configData->timeoutStrategyConfig_.empty()) {
+        return;
+    }
+    int32_t upTimeoutMs = 0;
+    int32_t rsIdleTimeoutMs = 0;
+    if (configData->timeoutStrategyConfig_.find(S_UP_TIMEOUT_MS) != configData->timeoutStrategyConfig_.end() &&
+        XMLParser::IsNumber(configData->timeoutStrategyConfig_[S_UP_TIMEOUT_MS])) {
+        upTimeoutMs = static_cast<int32_t>(std::stoi(configData->timeoutStrategyConfig_[S_UP_TIMEOUT_MS]));
+    }
+    if (configData->timeoutStrategyConfig_.find(S_RS_IDLE_TIMEOUT_MS) != configData->timeoutStrategyConfig_.end() &&
+        XMLParser::IsNumber(configData->timeoutStrategyConfig_[S_RS_IDLE_TIMEOUT_MS])) {
+        rsIdleTimeoutMs = static_cast<int32_t>(std::stoi(configData->timeoutStrategyConfig_[S_RS_IDLE_TIMEOUT_MS]));
+    }
+    if (upTimeoutMs != 0) {
+        touchManager_.SetUpTimeout(upTimeoutMs);
+        HGM_LOGI("set upTimeout from Config");
+    }
+    if (rsIdleTimeoutMs != 0) {
+        touchManager_.SetRsIdleTimeout(rsIdleTimeoutMs);
+        HGM_LOGI("set rsIdleTimeout from Config");
+    }
 }
 
 void HgmFrameRateManager::InitTouchManager()
@@ -353,13 +385,33 @@ void HgmFrameRateManager::UpdateGuaranteedPlanVote(uint64_t timestamp)
 
 void HgmFrameRateManager::ProcessLtpoVote(const FrameRateRange& finalRange)
 {
+    isDragScene_ = finalRange.type_ == DRAG_SCENE_FRAME_RATE_TYPE;
     if (finalRange.IsValid()) {
-        auto refreshRate = CalcRefreshRate(curScreenId_.load(), finalRange);
+        auto refreshRate = AvoidChangeRateFrequent(CalcRefreshRate(curScreenId_.load(), finalRange));
+        RS_TRACE_NAME_FMT("ProcessLtpoVote isDragScene_: [%d], refreshRate: [%d], lastLtpoRefreshRate_: [%d]",
+            isDragScene_, refreshRate, lastLtpoRefreshRate_);
         DeliverRefreshRateVote(
             {"VOTER_LTPO", refreshRate, refreshRate, DEFAULT_PID, finalRange.GetExtInfo()}, ADD_VOTE);
     } else {
         DeliverRefreshRateVote({.voterName = "VOTER_LTPO"}, REMOVE_VOTE);
     }
+}
+
+uint32_t HgmFrameRateManager::AvoidChangeRateFrequent(uint32_t refreshRate)
+{
+    if (!isDragScene_) {
+        return refreshRate;
+    }
+
+    auto curTime = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now()
+                    .time_since_epoch()).count();
+    if (refreshRate < lastLtpoRefreshRate_ && curTime - lastLtpoVoteTime_ < DRAG_SCENE_CHANGE_RATE_TIMEOUT) {
+        return lastLtpoRefreshRate_;
+    }
+
+    lastLtpoRefreshRate_ = refreshRate;
+    lastLtpoVoteTime_ = curTime;
+    return refreshRate;
 }
 
 void HgmFrameRateManager::UniProcessDataForLtpo(uint64_t timestamp,
@@ -441,11 +493,13 @@ void HgmFrameRateManager::CollectVRateChange(uint64_t linkerId, FrameRateRange& 
     }
     int32_t& appFrameRate = finalRange.preferred_;
     // finalRange.preferred_ is 0 means that the appframerate want to be changed by self.
-    if (appFrameRate != 0) {
-        RS_OPTIONAL_TRACE_NAME_FMT("CollectVRateChange pid = %d , linkerId = %" PRIu64 ", vrate = %d "
-            "return because changed by self", ExtractPid(linkerId), linkerId, iter->second);
-        HGM_LOGD("CollectVRateChange linkerId = %{public}" PRIu64 ",vrate = %{public}d return because changed by self",
-                linkerId, iter->second);
+    if (appFrameRate != 0 && (finalRange.type_ != ACE_COMPONENT_FRAME_RATE_TYPE ||
+        (finalRange.type_ == ACE_COMPONENT_FRAME_RATE_TYPE && /*ArkUI Vote*/
+        iter->second != std::numeric_limits<int>::max()))) { /*invisible window*/
+        RS_OPTIONAL_TRACE_NAME_FMT("CollectVRateChange pid = %d , linkerId = %" PRIu64 ", vrate = %d return because "
+            "changed by self, not arkui vote, not invisble window", ExtractPid(linkerId), linkerId, iter->second);
+        HGM_LOGD("CollectVRateChange linkerId = %{public}" PRIu64 ",vrate = %{public}d return because changed by self,"
+            " not arkui vote, not invisble window", linkerId, iter->second);
         return;
     }
 
@@ -544,6 +598,9 @@ bool HgmFrameRateManager::CollectFrameRateChange(FrameRateRange finalRange,
         CollectVRateChange(linker.first, expectedRange);
         auto appFrameRate = touchManager_.GetState() == TouchState::IDLE_STATE ?
                             GetDrawingFrameRate(currRefreshRate_, expectedRange) : OLED_NULL_HZ;
+        if (CollectGameRateDiscountChange(linker.first, expectedRange)) {
+            appFrameRate = expectedRange.preferred_;
+        }
         if (appFrameRate != linker.second->GetFrameRate() || controllerRateChanged) {
             linker.second->SetFrameRate(appFrameRate);
             appChangeData_.emplace_back(linker.second->GetId(), appFrameRate);
@@ -593,17 +650,7 @@ void HgmFrameRateManager::HandleFrameRateChangeForLTPO(uint64_t timestamp, bool 
     // Start of DVSync
     int64_t delayTime = CreateVSyncGenerator()->SetCurrentRefreshRate(controllerRate_, lastRefreshRate);
     if (delayTime != 0) {
-        int64_t controllerRate = controllerRate_;
-        std::vector<std::pair<FrameRateLinkerId, uint32_t>> appChangeData = appChangeData_;
-        bool needUpdate = isNeedUpdateAppOffset_;
-        RSTaskMessage::RSTask task = [this, targetTime, controllerRate, appChangeData, needUpdate]() {
-            if (controller_) {
-                vsyncCountOfChangeGeneratorRate_ = controller_->ChangeGeneratorRate(controllerRate,
-                    appChangeData, targetTime, needUpdate);
-            }
-            CreateVSyncGenerator()->SetCurrentRefreshRate(0, 0);
-        };
-        HgmTaskHandleThread::Instance().PostTask(task, delayTime);
+        DVSyncTaskProcessor(delayTime, targetTime);
     } else if (controller_) {
         vsyncCountOfChangeGeneratorRate_ = controller_->ChangeGeneratorRate(
             controllerRate_, appChangeData_, targetTime, isNeedUpdateAppOffset_);
@@ -614,11 +661,26 @@ void HgmFrameRateManager::HandleFrameRateChangeForLTPO(uint64_t timestamp, bool 
     SetChangeGeneratorRateValid(false);
 }
 
+void HgmFrameRateManager::DVSyncTaskProcessor(int64_t delayTime, uint64_t targetTime)
+{
+    int64_t controllerRate = controllerRate_;
+    std::vector<std::pair<FrameRateLinkerId, uint32_t>> appChangeData = appChangeData_;
+    bool needUpdate = isNeedUpdateAppOffset_;
+    RSTaskMessage::RSTask task = [this, targetTime, controllerRate, appChangeData, needUpdate]() {
+        if (controller_) {
+            vsyncCountOfChangeGeneratorRate_ = controller_->ChangeGeneratorRate(controllerRate,
+                appChangeData, targetTime, needUpdate);
+        }
+        CreateVSyncGenerator()->SetCurrentRefreshRate(0, 0);
+    };
+    HgmTaskHandleThread::Instance().PostTask(task, delayTime);
+}
+
 void HgmFrameRateManager::GetLowBrightVec(const std::shared_ptr<PolicyConfigData>& configData)
 {
     isAmbientEffect_ = false;
     multiAppStrategy_.HandleLowAmbientStatus(isAmbientEffect_);
-    if (!configData) {
+    if (configData == nullptr) {
         return;
     }
 
@@ -851,7 +913,8 @@ void HgmFrameRateManager::HandlePackageEvent(pid_t pid, const std::vector<std::s
         cleanPidCallback_[pid].insert(CleanPidCallbackType::PACKAGE_EVENT);
     }
     // check whether to enable HFBC
-    HgmHfbcConfig::HandleHfbcConfig(packageList);
+    HgmHfbcConfig& hfbcConfig = HgmCore::Instance().GetHfbcConfig();
+    hfbcConfig.HandleHfbcConfig(packageList);
     if (multiAppStrategy_.HandlePkgsEvent(packageList) == EXEC_SUCCESS) {
         auto sceneListConfig = multiAppStrategy_.GetScreenSetting().sceneList;
         for (auto scenePid = sceneStack_.begin(); scenePid != sceneStack_.end();) {
@@ -1421,6 +1484,9 @@ bool HgmFrameRateManager::MergeLtpo2IdleVote(
                 continue;
             }
         }
+        if (isDragScene_ && curVoteInfo.voterName == "VOTER_TOUCH") {
+            continue;
+        }
         ProcessVoteLog(curVoteInfo, false);
         if (mergeSuccess) {
             mergedVoteRange.first = mergedVoteRange.first > curVoteInfo.min ? mergedVoteRange.first : curVoteInfo.min;
@@ -1452,39 +1518,36 @@ bool HgmFrameRateManager::IsCurrentScreenSupportAS()
 
 void HgmFrameRateManager::ProcessAdaptiveSync(const std::string& voterName)
 {
-    bool isAdaptiveSyncEnabled = HgmCore::Instance().GetAdaptiveSyncEnabled();
-
-    if (isGameSupportAS_ != SupportASStatus::SUPPORT_AS) {
-        isAdaptive_.store(isGameSupportAS_);
-        return;
-    }
-
-    if (!isAdaptiveSyncEnabled) {
-        return;
-    }
-
     // VOTER_GAMES wins, enter adaptive vsync mode
     bool isGameVoter = voterName == "VOTER_GAMES";
 
-    if ((isAdaptive_.load() == SupportASStatus::SUPPORT_AS && isGameVoter) ||
-        (isAdaptive_.load() == SupportASStatus::NOT_SUPPORT && !isGameVoter)) {
+    if (!isGameVoter) {
+        isAdaptive_.store(SupportASStatus::NOT_SUPPORT);
         return;
     }
 
-    if (isGameVoter && isGameSupportAS_ != SupportASStatus::SUPPORT_AS) {
+    if (isGameSupportAS_ == SupportASStatus::GAME_SCENE_SKIP) {
+        isAdaptive_.store(isGameSupportAS_);
+        return;
+    }
+    
+    if (!HgmCore::Instance().GetAdaptiveSyncEnabled()) {
+        return;
+    }
+
+    if (isGameSupportAS_ != SupportASStatus::SUPPORT_AS) {
         HGM_LOGI("this game does not support adaptive sync mode");
         return;
     }
 
-    if (isGameVoter && !IsCurrentScreenSupportAS()) {
+    if (!IsCurrentScreenSupportAS()) {
         HGM_LOGI("current screen not support adaptive sync mode");
         return;
     }
 
     HGM_LOGI("ProcessHgmFrameRate RSAdaptiveVsync change mode");
     RS_TRACE_BEGIN("ProcessHgmFrameRate RSAdaptiveVsync change mode");
-    isAdaptive_.load() == SupportASStatus::NOT_SUPPORT ? isAdaptive_.store(SupportASStatus::SUPPORT_AS) :
-        isAdaptive_.store(SupportASStatus::NOT_SUPPORT);
+    isAdaptive_.store(SupportASStatus::SUPPORT_AS);
     RS_TRACE_END();
 }
 
@@ -1502,6 +1565,8 @@ void HgmFrameRateManager::CheckAncoVoter(const std::string& voter, VoteInfo& cur
             min = static_cast<uint32_t>(configData->strategyConfigs_[ancoSceneIt->second.strategy].min);
             max = static_cast<uint32_t>(configData->strategyConfigs_[ancoSceneIt->second.strategy].max);
         }
+        min = std::max(min, curVoteInfo.min);
+        max = std::max(min, max);
         curVoteInfo.SetRange(min, max);
     }
 }
@@ -1589,6 +1654,9 @@ VoteInfo HgmFrameRateManager::ProcessRefreshRateVote()
         curScreenStrategyId_.c_str(), static_cast<int>(curScreenId_.load()), curRefreshRateMode_, min, max);
     SetResultVoteInfo(resultVoteInfo, min, max);
     ProcessAdaptiveSync(resultVoteInfo.voterName);
+
+    auto sampler = CreateVSyncSampler();
+    sampler->SetAdaptive(isAdaptive_.load() == SupportASStatus::SUPPORT_AS);
     return resultVoteInfo;
 }
 
@@ -1708,6 +1776,8 @@ void HgmFrameRateManager::CleanVote(pid_t pid)
         iter->second.clear();
     }
 
+    EraseGameRateDiscountMap(pid);
+
     if (pidRecord_.count(pid) == 0) {
         return;
     }
@@ -1721,9 +1791,8 @@ void HgmFrameRateManager::CleanVote(pid_t pid)
                 iter = voterInfo.first.erase(iter);
                 MarkVoteChange(voter);
                 break;
-            } else {
-                ++iter;
             }
+            ++iter;
         }
     }
 }
@@ -1807,20 +1876,31 @@ bool HgmFrameRateManager::UpdateUIFrameworkDirtyNodes(
     return true;
 }
 
-void HgmFrameRateManager::HandleGameNode(const RSRenderNodeMap& nodeMap)
+bool HgmFrameRateManager::HandleGameNode(const RSRenderNodeMap& nodeMap)
 {
     bool isGameSelfNodeOnTree = false;
+    bool isOtherSelfNodeOnTree = false;
     std::string gameNodeName = GetGameNodeName();
     nodeMap.TraverseSurfaceNodes(
-        [this, &isGameSelfNodeOnTree, &gameNodeName]
+        [this, &isGameSelfNodeOnTree, &gameNodeName, &isOtherSelfNodeOnTree]
         (const std::shared_ptr<RSSurfaceRenderNode>& surfaceNode) mutable {
-            if (surfaceNode->IsOnTheTree() && gameNodeName == surfaceNode->GetName()) {
-                isGameSelfNodeOnTree = true;
+            if (surfaceNode == nullptr) {
+                return;
+            }
+            if (surfaceNode->IsOnTheTree() &&
+                surfaceNode->GetSurfaceNodeType() == RSSurfaceNodeType::SELF_DRAWING_NODE) {
+                if (gameNodeName == surfaceNode->GetName()) {
+                    isGameSelfNodeOnTree = true;
+                } else {
+                    isOtherSelfNodeOnTree = true;
+                }
             }
         }
     );
-    RS_TRACE_NAME_FMT("HgmFrameRateManager::HandleGameNode, game node on tree: %d", isGameSelfNodeOnTree);
-    isGameNodeOnTree_.store(isGameSelfNodeOnTree);
+    RS_TRACE_NAME_FMT("HgmFrameRateManager::HandleGameNode, game node on tree: %d, other node no tree: %d",
+                      isGameSelfNodeOnTree, isOtherSelfNodeOnTree);
+    isGameNodeOnTree_.store(isGameSelfNodeOnTree && !isOtherSelfNodeOnTree);
+    return isGameSelfNodeOnTree && !isOtherSelfNodeOnTree;
 }
 
 void HgmFrameRateManager::HandleAppStrategyConfigEvent(pid_t pid, const std::string& pkgName,
@@ -1915,6 +1995,73 @@ void HgmFrameRateManager::FrameRateReportTask(uint32_t leftRetryTimes)
             }
         },
         FRAME_RATE_REPORT_DELAY_TIME);
+}
+
+bool HgmFrameRateManager::SetVsyncRateDiscountLTPO(const std::vector<uint64_t>& linkerIds, uint32_t rateDiscount)
+{
+    HgmTaskHandleThread::Instance().PostTask([this, linkerIds, rateDiscount] () {
+        for (auto linkerId : linkerIds) {
+            gameRateDiscountMap_[linkerId] = rateDiscount;
+        }
+        UpdateSoftVSync(false);
+    });
+    return true;
+}
+
+void HgmFrameRateManager::EraseGameRateDiscountMap(pid_t pid)
+{
+    for (auto iter = gameRateDiscountMap_.begin(); iter != gameRateDiscountMap_.end(); ++iter) {
+        if (ExtractPid(iter->first) == pid) {
+            gameRateDiscountMap_.erase(iter);
+            break;
+        }
+    }
+}
+
+bool HgmFrameRateManager::CollectGameRateDiscountChange(uint64_t linkerId, FrameRateRange& expectedRange)
+{
+    auto iter = gameRateDiscountMap_.find(linkerId);
+    if (iter == gameRateDiscountMap_.end()) {
+        return false;
+    }
+    if (iter->second == 1 || iter->second == 0) {
+        return false;
+    }
+    if (expectedRange.preferred_ == 0 && currRefreshRate_ == 0) {
+        return false;
+    }
+    int32_t tmpPreferred = expectedRange.preferred_;
+    int32_t tmpMin = expectedRange.min_;
+    int32_t tmpMax = expectedRange.max_;
+    if (expectedRange.preferred_ == 0) {
+        expectedRange.preferred_ = currRefreshRate_ / static_cast<int32_t>(iter->second);
+    } else {
+        expectedRange.preferred_ = std::min(expectedRange.preferred_, static_cast<int32_t>(currRefreshRate_)) /
+            static_cast<int32_t>(iter->second);
+    }
+    expectedRange.min_ = expectedRange.preferred_;
+    expectedRange.max_ = expectedRange.preferred_;
+
+    int32_t drawingFrameRate = GetDrawingFrameRate(currRefreshRate_, expectedRange);
+    if (drawingFrameRate != expectedRange.preferred_) {
+        RS_TRACE_NAME_FMT("CollectGameRateDiscountChange failed, linkerId=%" PRIu64
+            ", rateDiscount=%d, preferred=%d drawingFrameRate=%d currRefreshRate=%d",
+            linkerId, iter->second, expectedRange.preferred_, drawingFrameRate, static_cast<int32_t>(currRefreshRate_));
+        HGM_LOGD("CollectGameRateDiscountChange failed, linkerId=%{public}" PRIu64
+            ", rateDiscount=%{public}d, preferred=%{public}d drawingFrameRate=%{public}d currRefreshRate=%{public}d",
+            linkerId, iter->second, expectedRange.preferred_, drawingFrameRate, static_cast<int32_t>(currRefreshRate_));
+        expectedRange.preferred_ = tmpPreferred;
+        expectedRange.min_ = tmpMin;
+        expectedRange.max_ = tmpMax;
+        return false;
+    }
+    RS_TRACE_NAME_FMT("CollectGameRateDiscountChange linkerId=%" PRIu64
+        ", rateDiscount=%d, preferred=%d currRefreshRate=%d",
+        linkerId, iter->second, expectedRange.preferred_, static_cast<int32_t>(currRefreshRate_));
+    HGM_LOGD("CollectGameRateDiscountChange succeed, linkerId=%{public}" PRIu64
+        ", rateDiscount=%{public}d, preferred=%{public}d currRefreshRate=%{public}d",
+        linkerId, iter->second, expectedRange.preferred_, static_cast<int32_t>(currRefreshRate_));
+    return true;
 }
 } // namespace Rosen
 } // namespace OHOS
