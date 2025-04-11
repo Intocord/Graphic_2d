@@ -863,6 +863,14 @@ bool RSSystemProperties::GetUIFirstDebugEnabled()
     return debugEnable;
 }
 
+bool RSSystemParameters::GetWallpaperUIFirstEnabled()
+{
+    static CachedHandle g_Handle = CachedParameterCreate("rosen.wallpaper.uifirst.enabled", "1");
+    int changed = 0;
+    const char *enable = CachedParameterGetChanged(g_Handle, &changed);
+    return ConvertToInt(enable, 1) != 0;
+}
+
 bool RSSystemProperties::GetSingleDrawableLockerEnabled()
 {
     static bool lockerEnable = system::GetIntParameter("persist.sys.graphic.singleDrawableLocker.enable", 1) != 0;

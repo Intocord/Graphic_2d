@@ -361,6 +361,7 @@ enum class RSUIFirstSwitch {
     FORCE_ENABLE = 3,       // force open uifirst
     FORCE_ENABLE_LIMIT = 4, // force open uifirst, but for limited
     FORCE_DISABLE_NONFOCUS = 5, // force close uifirst when only in nonfocus window
+    FORCE_ENABLE_WALLPAPER = 6, // force open uifirst when only in wallpaper
 };
 
 enum class SelfDrawingNodeType : uint8_t {

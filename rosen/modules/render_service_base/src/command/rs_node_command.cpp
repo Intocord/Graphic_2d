@@ -196,5 +196,13 @@ void RSNodeCommandHelper::SetCommitDumpNodeTreeProcessor(CommitDumpNodeTreeProce
 {
     gCommitDumpNodeTreeProcessor = processor;
 }
+
+void RSNodeCommandHelper::SetIsSplitOrFullScreen(RSContext& context, NodeId nodeId, bool isSplitOrFullScreen)
+{
+    auto& nodeMap = context.GetNodeMap();
+    if (auto node = nodeMap.GetRenderNode<RSRenderNode>(nodeId)) {
+        node->SetIsSplitOrFullScreen(isSplitOrFullScreen);
+    }
+}
 } // namespace Rosen
 } // namespace OHOS

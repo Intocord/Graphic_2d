@@ -877,6 +877,8 @@ public:
 
     bool HasUnobscuredUEC() const;
     void SetHasUnobscuredUEC();
+    void SetIsSplitOrFullScreen();
+    bool GetIsSplitOrFullScreen();
 
     // Enable HWCompose
     RSHwcRecorder& GetHwcRecorder() { return hwcRecorder_; }
@@ -1062,6 +1064,8 @@ private:
     bool childrenHasUIExtension_ = false;
     bool isAccessibilityConfigChanged_ = false;
     const bool isPurgeable_;
+    // wallpaper uifirst
+    bool isSplitOrFullScreen_ = false;
     std::atomic<bool> isTunnelHandleChange_ = false;
     std::atomic<bool> isCacheSurfaceNeedUpdate_ = false;
     std::atomic<bool> commandExecuted_ = false;

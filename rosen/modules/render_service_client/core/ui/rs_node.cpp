@@ -3033,6 +3033,13 @@ void RSNode::SetOutOfParent(OutOfParentType outOfParent)
     }
 }
 
+void RSNode::SetIsSplitOrFullScreen(bool isSplitOrFullScreen)
+{
+    CHECK_FALSE_RETURN(CheckMultiThreadAccess(__func__));
+    std::unique_ptr<RSCommand> command = std::make_unique<RSSetIsSplitOrFullScreen>(GetId(), isSplitOrFullScreen);
+    AddCommand(command, IsRenderServiceNode());
+}
+
 NodeId RSNode::GenerateId()
 {
     static pid_t pid_ = GetRealPid();

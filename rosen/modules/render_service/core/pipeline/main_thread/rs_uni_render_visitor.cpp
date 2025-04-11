@@ -779,6 +779,7 @@ void RSUniRenderVisitor::QuickPrepareDisplayRenderNode(RSDisplayRenderNode& node
         curDisplayDirtyManager_->IsActiveSurfaceRectChanged();
     prepareClipRect_ = screenRect_;
     hasAccumulatedClip_ = false;
+    isSplitOrFullScreen_ = node.GetIsSplitOrFullScreen();
 
     globalShouldPaint_ = true;
     curAlpha_ = 1.0f;
@@ -793,6 +794,7 @@ void RSUniRenderVisitor::QuickPrepareDisplayRenderNode(RSDisplayRenderNode& node
         needRequestNextVsync_ = false;
     }
     RSUifirstManager::Instance().SetRotationChanged(displayNodeRotationChanged_ || isScreenRotationAnimating_);
+    RSUifirstManager::Instance().SetIsSplitOrFullScreen(isSplitOrFullScreen_);
     if (node.IsSubTreeDirty() || node.IsRotationChanged()) {
         rsDisplayNodeChildNum_ = 0;
         QuickPrepareChildren(node);

@@ -254,6 +254,7 @@ private:
     UiFirstCcmType uifirstType_ = UiFirstCcmType::SINGLE;
     bool hasForceUpdateNode_ = false;
     bool isFreeMultiWindowEnabled_ = false;
+    bool isSplitOrFullScreen_ = false;
     std::atomic<bool> currentFrameCanSkipFirstWait_ = false;
     // for recents scene
     std::atomic<bool> isRecentTaskScene_ = false;
@@ -373,6 +374,11 @@ public:
         notifyCv_.notify_all();
     }
     static bool CheckMatchAndWaitNotify(const RSRenderParams& params, bool checkMatch = true);
+
+    void SetIsSplitOrFullScreen(bool isSplitOrFullScreen)
+    {
+        isSplitOrFullScreen_ = isSplitOrFullScreen;
+    }
 private:
     static bool IsCurFirstLevelMatch(const RSRenderParams& params);
     static bool CheckAndWaitPreFirstLevelDrawableNotify(const RSRenderParams& params);

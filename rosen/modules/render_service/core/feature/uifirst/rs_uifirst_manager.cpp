@@ -1471,8 +1471,11 @@ bool RSUifirstManager::IsNonFocusWindowCache(RSSurfaceRenderNode& node, bool ani
 
     std::string surfaceName = node.GetName();
     bool needFilterSCB = node.GetSurfaceWindowType() == SurfaceWindowType::SYSTEM_SCB_WINDOW;
+    bool wallpaperUIFirst = RSUifirstManager::Instance().isSplitOrFullScreen_
+        && node.GetUIFirstSwitch() == RSUIFirstSwitch::FORCE_ENABLE_WALLPAPER;
     if (!(node.GetForceUIFirst() || node.GetUIFirstSwitch() == RSUIFirstSwitch::FORCE_ENABLE_LIMIT)
-        && (needFilterSCB || node.IsSelfDrawingType())) {
+        && (needFilterSCB || node.IsSelfDrawingType()
+        && !(wallpaperUIFirst && RSSystemProperties::GetWallpaperUIFirstEnabled()))) {
         return false;
     }
     bool focus = node.IsFocusedNode(RSMainThread::Instance()->GetFocusNodeId()) ||
