@@ -18,7 +18,6 @@
 
 #include <array>
 #include <map>
-#include <stdint.h>
 #include <vector>
 
 #include "screen_manager/screen_types.h"
@@ -74,23 +73,23 @@ public:
         RSDisplayRenderNode::SharedPtr node, const ScreenInfo &screenInfo, uint32_t fps, RequestLayerInfo &info);
     bool CreateRCDLayerInfo(
         RSRcdSurfaceRenderNode::SharedPtr node, const ScreenInfo &screenInfo, uint32_t fps, RequestLayerInfo &info);
-    bool CreateUIFirstLayerInfo(
-        RSSurfaceRenderNode::SharedPtr node, GraphicTransformType transform, uint32_t fps, RequestLayerInfo &info);
     bool IsPrevalidateEnable();
+    bool GetPrevalidateEnabled();
     void CollectSurfaceNodeLayerInfo(
         std::vector<RequestLayerInfo>& prevalidLayers, std::vector<RSBaseRenderNode::SharedPtr>& surfaceNodes,
         uint32_t curFps, uint32_t& zOrder, const ScreenInfo& screenInfo);
-    void CollectUIFirstLayerInfo(std::vector<RequestLayerInfo>& uiFirstLayers, uint32_t curFps, float zOrder,
-        const ScreenInfo& screenInfo);
 private:
     RSUniHwcPrevalidateUtil();
     ~RSUniHwcPrevalidateUtil();
 
     bool IsYUVBufferFormat(RSSurfaceRenderNode::SharedPtr node) const;
+    bool IsNeedDssRotate(GraphicTransformType transform) const;
     void CopyCldInfo(CldInfo src, RequestLayerInfo& info);
     void LayerRotate(
         RequestLayerInfo& info, const sptr<IConsumerSurface>& surface, const ScreenInfo &screenInfo);
     bool CheckIfDoArsrPre(const RSSurfaceRenderNode::SharedPtr node);
+    void CheckIfDoCopybit(const RSSurfaceRenderNode::SharedPtr node, GraphicTransformType transform,
+        RequestLayerInfo& info);
     static bool CheckHwcNodeAndGetPointerWindow(
         const RSSurfaceRenderNode::SharedPtr& node, RSSurfaceRenderNode::SharedPtr& pointerWindow);
     static void EmplaceSurfaceNodeLayer(
@@ -103,6 +102,7 @@ private:
     bool loadSuccess_ = false;
     bool isPrevalidateHwcNodeEnable_ = false;
     bool arsrPreEnabled_ = false;
+    bool isCopybitSupported_ = false;
 };
 } // namespace Rosen
 } // namespace OHOS

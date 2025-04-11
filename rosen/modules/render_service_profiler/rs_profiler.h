@@ -16,6 +16,10 @@
 #ifndef RENDER_SERVICE_PROFILER_H
 #define RENDER_SERVICE_PROFILER_H
 
+#include <memory>
+
+#include "rs_profiler_test_tree.h"
+#include "common/rs_macros.h"
 #ifdef RS_PROFILER_ENABLED
 
 #include <map>
@@ -139,6 +143,13 @@ class RSFile;
 
 enum class Mode : uint32_t { NONE = 0, READ = 1, WRITE = 2, READ_EMUL = 3, WRITE_EMUL = 4, SAVING = 5 };
 
+enum class TextureRecordType : int {
+    ONE_PIXEL = 0,
+    JPEG = 1,
+    LZ4 = 2,
+    NO_COMPRESSION = 3,
+};
+
 class RSProfiler final {
 public:
     static void Init(RSRenderService* renderService);
@@ -212,7 +223,6 @@ public:
     RSB_EXPORT static void ReplayFixTrIndex(uint64_t curIndex, uint64_t& lastIndex);
 
     RSB_EXPORT static std::vector<RSRenderNode::WeakPtr>& GetChildOfDisplayNodesPostponed();
-    
 public:
     RSB_EXPORT static bool IsParcelMock(const Parcel& parcel);
     RSB_EXPORT static bool IsSharedMemoryEnabled();
@@ -226,6 +236,9 @@ public:
     RSB_EXPORT static bool IsWriteMode();
     RSB_EXPORT static bool IsWriteEmulationMode();
     RSB_EXPORT static bool IsSavingMode();
+
+    RSB_EXPORT static TextureRecordType GetTextureRecordType();
+    RSB_EXPORT static void SetTextureRecordType(TextureRecordType type);
 
     RSB_EXPORT static void DrawingNodeAddClearOp(const std::shared_ptr<Drawing::DrawCmdList>& drawCmdList);
     RSB_EXPORT static void SetDrawingCanvasNodeRedraw(bool enable);
@@ -306,6 +319,15 @@ private:
         RSContext& context, std::stringstream& data, NodeId nodeId, uint32_t fileVersion);
     RSB_EXPORT static std::string UnmarshalNodeModifiers(
         RSRenderNode& node, std::stringstream& data, uint32_t fileVersion);
+
+    RSB_EXPORT static void MarshalSubTree(RSContext& context, std::stringstream& data,
+        const RSRenderNode& node, uint32_t fileVersion, bool clearImageCache = true);
+    RSB_EXPORT static void MarshalSubTreeLo(RSContext& context, std::stringstream& data,
+        const RSRenderNode& node, uint32_t fileVersion);
+    RSB_EXPORT static std::string UnmarshalSubTree(RSContext& context, std::stringstream& data,
+        RSRenderNode& attachNode, uint32_t fileVersion, bool clearImageCache = true);
+    RSB_EXPORT static std::string UnmarshalSubTreeLo(RSContext& context, std::stringstream& data,
+        RSRenderNode& attachNode, uint32_t fileVersion);
 
     RSB_EXPORT static NodeId AdjustNodeId(NodeId nodeId, bool clearMockFlag);
 
@@ -435,6 +457,7 @@ private:
 
     static void RecordStart(const ArgList& args);
     static void RecordStop(const ArgList& args);
+    static void RecordCompression(const ArgList& args);
     static void RecordUpdate();
     static void RecordSave();
     RSB_EXPORT static void RequestRecordAbort();
@@ -457,11 +480,16 @@ private:
     static void TestSaveFrame(const ArgList& args);
     static void TestLoadFrame(const ArgList& args);
     static void TestSwitch(const ArgList& args);
+    static void BuildTestTree(const ArgList& args);
+    static void ClearTestTree(const ArgList& args);
 
     static void OnFlagChangedCallback(const char *key, const char *value, void *context);
     static void OnWorkModeChanged();
     static void ProcessSignalFlag();
 
+    static void TestSaveSubTree(const ArgList& args);
+    static void TestLoadSubTree(const ArgList& args);
+    static void TestClearSubTree(const ArgList& args);
 private:
     using CommandRegistry = std::map<std::string, void (*)(const ArgList&)>;
     static const CommandRegistry COMMANDS;
@@ -481,6 +509,9 @@ private:
     // flag for enabling DRAWING_CANVAS_NODE redrawing
     RSB_EXPORT static std::atomic_bool dcnRedraw_;
     RSB_EXPORT static std::atomic_bool recordAbortRequested_;
+
+    RSB_EXPORT static std::vector<std::shared_ptr<RSRenderNode>> testTree_;
+    friend class TestTreeBuilder;
 };
 
 } // namespace OHOS::Rosen

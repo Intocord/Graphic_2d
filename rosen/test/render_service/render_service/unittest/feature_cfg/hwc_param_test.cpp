@@ -65,5 +65,19 @@ HWTEST_F(HwcParamTest, SetSolidColorLayerForApp, Function | SmallTest | Level1)
     hwcParam.SetSolidColorLayerForApp(appName, val);
     ASSERT_EQ(hwcParam.solidColorLayerMap_[appName], "1");
 }
+
+/**
+ * @tc.name: SetHwcExpandingScreenEnabled
+ * @tc.desc: Verify the SetHwcExpandingScreenEnabled function
+ * @tc.type: FUNC
+ * @tc.require: #IBOLM8
+ */
+HWTEST_F(HwcParamTest, SetHwcExpandingScreenEnabled, Function | SmallTest | Level1)
+{
+    HWCParam::SetHwcExpandingScreenEnabled(true);
+    ASSERT_TRUE(HWCParam::IsHwcExpandingScreenEnabled());
+    HWCParam::SetHwcExpandingScreenEnabled(false);
+    ASSERT_FALSE(HWCParam::IsHwcExpandingScreenEnabled());
+}
 } // namespace Rosen
 } // namespace OHOS

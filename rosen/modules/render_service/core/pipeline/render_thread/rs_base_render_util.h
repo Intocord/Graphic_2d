@@ -49,9 +49,9 @@ struct ComposeInfo {
     sptr<SyncFence> fence = SyncFence::InvalidFence();
     GraphicBlendType blendType = GraphicBlendType::GRAPHIC_BLEND_NONE;
     bool needClient = false;
-    int32_t sdrNit { 0 };
-    int32_t displayNit { 0 };
-    float brightnessRatio { 0.0 };
+    float sdrNit { 0.0f };
+    float displayNit { 0.0f };
+    float brightnessRatio { 0.0f };
     std::vector<float> layerLinearMatrix;
 };
 #ifdef RS_ENABLE_GPU
@@ -99,7 +99,9 @@ struct BufferDrawParam {
     std::vector<float> layerLinearMatrix;
     bool isHdrRedraw = false;
     bool isHdrToSdr = false;
+    bool hasMetadata = false; // SDR has metadata
 #endif
+    bool colorFollow = false;
     bool preRotation = false;
 };
 
@@ -150,7 +152,8 @@ public:
     static GSError DropFrameProcess(RSSurfaceHandler& surfaceHandler, uint64_t presentWhen = 0,
         bool adaptiveDVSyncEnable = false);
     static bool ConsumeAndUpdateBuffer(RSSurfaceHandler& surfaceHandler,
-        uint64_t presentWhen = CONSUME_DIRECTLY, bool dropFrameByPidEnable = false, bool adaptiveDVSyncEnable = false);
+        uint64_t presentWhen = CONSUME_DIRECTLY, bool dropFrameByPidEnable = false, bool adaptiveDVSyncEnable = false,
+        bool needConsume = true);
     static bool ReleaseBuffer(RSSurfaceHandler& surfaceHandler);
 
     static std::unique_ptr<RSTransactionData> ParseTransactionData(MessageParcel& parcel, uint32_t parcelNumber);
@@ -169,7 +172,6 @@ public:
     static bool IsColorFilterModeValid(ColorFilterMode mode);
 
     static bool WriteSurfaceRenderNodeToPng(const RSSurfaceRenderNode& node);
-    static bool WriteCacheRenderNodeToPng(const RSRenderNode& node);
     static bool WriteSurfaceBufferToPng(sptr<SurfaceBuffer>& buffer, uint64_t id = 0);
 
     static bool WritePixelMapToPng(Media::PixelMap& pixelMap);
@@ -184,14 +186,12 @@ public:
     static GraphicTransformType GetRotateTransform(GraphicTransformType transform);
     static GraphicTransformType GetFlipTransform(GraphicTransformType transform);
 
-    // GraphicTransformType from hdi layer info is clockwise, for surface and surface node is anti-clockwise
-    // need conversion here
-    static GraphicTransformType ClockwiseToAntiClockwiseTransform(GraphicTransformType transform);
     static int RotateEnumToInt(ScreenRotation rotation);
     static int RotateEnumToInt(GraphicTransformType rotation);
     static GraphicTransformType RotateEnumToInt(int angle,
         GraphicTransformType flip = GraphicTransformType::GRAPHIC_ROTATE_NONE);
     static Rect MergeBufferDamages(const std::vector<Rect>& damages);
+    static void MergeBufferDamages(Rect& surfaceDamage, const std::vector<Rect>& damages);
     static bool WriteCacheImageRenderNodeToPng(std::shared_ptr<Drawing::Surface> surface, std::string debugInfo);
     static bool WriteCacheImageRenderNodeToPng(std::shared_ptr<Drawing::Image> image, std::string debugInfo);
     static bool WriteCacheImageRenderNodeToPng(std::shared_ptr<Drawing::Bitmap> bitmap, std::string debugInfo);
@@ -200,6 +200,8 @@ public:
     static void IncAcquiredBufferCount();
     static void DecAcquiredBufferCount();
     static pid_t GetLastSendingPid();
+    static bool PortraitAngle(int angle);
+
 private:
     static bool CreateYuvToRGBABitMap(sptr<OHOS::SurfaceBuffer> buffer, std::vector<uint8_t>& newBuffer,
         Drawing::Bitmap& bitmap);

@@ -28,6 +28,7 @@
 #include <event_handler.h>
 
 #include "hgm_frame_rate_manager.h"
+#include "hgm_hfbc_config.h"
 #include "hgm_screen.h"
 #include "hgm_task_handle_thread.h"
 #include "vsync_type.h"
@@ -231,6 +232,11 @@ public:
         maxTE_ = maxTE;
     }
 
+    int32_t GetPluseNum() const
+    {
+        return pluseNum_;
+    }
+
     // called by RSMainThread/RSUniRenderThread
     bool GetDirectCompositionFlag() const
     {
@@ -243,8 +249,6 @@ public:
         doDirectComposition_.store(doDirectComposition);
     }
 
-    // called by RSMainThread
-    void SetHfbcConfigMap(const std::unordered_map<std::string, std::string>& hfbcConfig);
     // set refresh rates
     int32_t SetScreenRefreshRate(ScreenId id, int32_t sceneId, int32_t rate);
     static int32_t SetRateAndResolution(ScreenId id, int32_t sceneId, int32_t rate, int32_t width, int32_t height);
@@ -272,6 +276,7 @@ public:
     // for LTPO
     void SetLtpoConfig();
     void SetScreenConstraintConfig();
+    void SetPerformanceConfig();
     int64_t GetIdealPeriod(uint32_t rate);
     void RegisterRefreshRateModeChangeCallback(const RefreshRateModeChangeCallback& callback);
     void RegisterRefreshRateUpdateCallback(const RefreshRateUpdateCallback& callback);
@@ -309,6 +314,27 @@ public:
     {
         return multiSelfOwnedScreenEnable_.load();
     }
+
+    // only called/used by RSHardwareThread
+    bool IsSwitchDssEnable(ScreenId screenId) const
+    {
+        if (auto iter = screenSwitchDssEnableMap_.find(screenId); iter != screenSwitchDssEnableMap_.end()) {
+            return iter->second;
+        }
+        return false;
+    }
+
+    // only called/used by RSHardwareThread
+    void SetScreenSwitchDssEnable(ScreenId screenId, bool switchDssEnable)
+    {
+        screenSwitchDssEnableMap_[screenId] = switchDssEnable;
+    }
+
+    // called by RSMainThread
+    HgmHfbcConfig& GetHfbcConfig()
+    {
+        return hfbcConfig_;
+    }
 private:
     HgmCore();
     ~HgmCore() = default;
@@ -321,7 +347,7 @@ private:
     void CheckCustomFrameRateModeValid();
     int32_t InitXmlConfig();
     int32_t SetCustomRateMode(int32_t mode);
-    void SetASConfig(PolicyConfigData::ScreenSetting& curScreenSetting);
+    void SetASConfig(const PolicyConfigData::ScreenSetting& curScreenSetting);
 
     bool IsEnabled() const
     {
@@ -352,11 +378,12 @@ private:
     std::atomic<uint64_t> vsyncId_{ 0 };
     std::atomic<bool> isForceRefresh_{ false };
     std::atomic<uint64_t> fastComposeTimeStampDiff_{ 0 };
-    bool isDelayMode_ = false;
+    bool isDelayMode_ = true;
     bool ltpoEnabled_ = false;
     uint32_t maxTE_ = 0;
     uint32_t alignRate_ = 0;
     int64_t idealPipelineOffset_ = 0;
+    int32_t pluseNum_ = -1;
     int adaptiveSync_ = 0;
     int32_t pipelineOffsetPulseNum_ = 8;
     std::atomic<bool> vBlankIdleCorrectSwitch_{ false };
@@ -367,6 +394,8 @@ private:
     bool enableDynamicMode_ = true;
     std::atomic<bool> multiSelfOwnedScreenEnable_{ false };
     std::atomic<bool> postHgmTaskFlag_{ true };
+    std::unordered_map<ScreenId, bool> screenSwitchDssEnableMap_; // only called/used by RSHardwareThread
+    HgmHfbcConfig hfbcConfig_;
 
     friend class HWCParam;
 };

@@ -113,6 +113,12 @@ float RSRenderAnimatableProperty<Vector2f>::ToFloat() const
     return RSRenderProperty<Vector2f>::stagingValue_.GetLength();
 }
 
+template<>
+float RSRenderAnimatableProperty<Vector3f>::ToFloat() const
+{
+    return RSRenderProperty<Vector3f>::stagingValue_.GetLength();
+}
+
 std::shared_ptr<RSRenderPropertyBase> operator+=(
     const std::shared_ptr<RSRenderPropertyBase>& a, const std::shared_ptr<const RSRenderPropertyBase>& b)
 {
@@ -335,6 +341,15 @@ void RSRenderProperty<Vector2f>::Dump(std::string& out) const
     Vector2f v2f = Get();
     std::stringstream ss;
     ss << std::fixed << std::setprecision(1) << "[x:" << v2f.x_ << " y:" << v2f.y_ << "]";
+    out += ss.str();
+}
+
+template<>
+void RSRenderProperty<Vector3f>::Dump(std::string& out) const
+{
+    Vector3f v3f = Get();
+    std::stringstream ss;
+    ss << std::fixed << std::setprecision(1) << "[x:" << v3f.x_ << " y:" << v3f.y_ << " z:" << v3f.z_ << "]";
     out += ss.str();
 }
 
@@ -569,6 +584,18 @@ bool RSRenderAnimatableProperty<Vector2f>::IsNearEqual(
 }
 
 template<>
+bool RSRenderAnimatableProperty<Vector3f>::IsNearEqual(
+    const std::shared_ptr<RSRenderPropertyBase>& value, float zeroThreshold) const
+{
+    auto animatableProperty = std::static_pointer_cast<const RSRenderAnimatableProperty<Vector3f>>(value);
+    if (animatableProperty != nullptr) {
+        return RSRenderProperty<Vector3f>::stagingValue_.IsNearEqual(animatableProperty->Get(), zeroThreshold);
+    }
+    ROSEN_LOGE("RSRenderAnimatableProperty<Vector3f>::IsNearEqual: the value of the comparison is a null pointer!");
+    return true;
+}
+
+template<>
 bool RSRenderAnimatableProperty<Quaternion>::IsNearEqual(
     const std::shared_ptr<RSRenderPropertyBase>& value, float zeroThreshold) const
 {
@@ -627,7 +654,7 @@ bool RSRenderAnimatableProperty<Vector4<Color>>::IsNearEqual(
         auto otherValue = animatableProperty->Get();
         auto& otherData = otherValue.data_;
         int16_t threshold = static_cast<int16_t>(zeroThreshold);
-        return thisData[0].IsNearEqual(otherData[0], threshold) && thisData[2].IsNearEqual(otherData[2], threshold) &&
+        return thisData[0].IsNearEqual(otherData[0], threshold) && thisData[1].IsNearEqual(otherData[1], threshold) &&
                thisData[2].IsNearEqual(otherData[2], threshold) && thisData[3].IsNearEqual(otherData[3], threshold);
     }
     ROSEN_LOGE(

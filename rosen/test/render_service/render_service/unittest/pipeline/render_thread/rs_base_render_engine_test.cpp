@@ -41,12 +41,28 @@ void RSBaseRenderEngineUnitTest::SetUp() {}
 void RSBaseRenderEngineUnitTest::TearDown() {}
 
 /**
+ * @tc.name: ResetCurrentContextTest
+ * @tc.desc: Test ResetCurrentContext
+ * @tc.type: FUNC
+ * @tc.require: issueI6GJ1Z
+ */
+HWTEST_F(RSBaseRenderEngineUnitTest, ResetCurrentContextTest, TestSize.Level1)
+{
+    auto renderEngine = std::make_shared<RSRenderEngine>();
+    renderEngine->ResetCurrentContext();
+    ASSERT_EQ(renderEngine->renderContext_, nullptr);
+    renderEngine->renderContext_ = std::make_shared<RenderContext>();
+    renderEngine->ResetCurrentContext();
+    ASSERT_EQ(renderEngine->renderContext_, nullptr);
+}
+
+/**
  * @tc.name: SetHighContrast_001
  * @tc.desc: Test SetHighContrast, input false, expect RSBaseRenderEngine::IsHighContrastEnabled() to be same as input
  * @tc.type: FUNC
  * @tc.require: issueI6GJ1Z
  */
-HWTEST(RSBaseRenderEngineUnitTest, SetHighContrast_001, TestSize.Level1)
+HWTEST_F(RSBaseRenderEngineUnitTest, SetHighContrast_001, TestSize.Level1)
 {
     bool contrastEnabled = false;
     RSBaseRenderEngine::SetHighContrast(contrastEnabled);
@@ -59,7 +75,7 @@ HWTEST(RSBaseRenderEngineUnitTest, SetHighContrast_001, TestSize.Level1)
  * @tc.type: FUNC
  * @tc.require: issueI6GJ1Z
  */
-HWTEST(RSBaseRenderEngineUnitTest, SetHighContrast_002, TestSize.Level1)
+HWTEST_F(RSBaseRenderEngineUnitTest, SetHighContrast_002, TestSize.Level1)
 {
     bool contrastEnabled = true;
     RSBaseRenderEngine::SetHighContrast(contrastEnabled);
@@ -72,7 +88,7 @@ HWTEST(RSBaseRenderEngineUnitTest, SetHighContrast_002, TestSize.Level1)
  * @tc.type: FUNC
  * @tc.require: issueI6QM6E
  */
-HWTEST(RSBaseRenderEngineUnitTest, NeedForceCPU001, TestSize.Level1)
+HWTEST_F(RSBaseRenderEngineUnitTest, NeedForceCPU001, TestSize.Level1)
 {
     auto node = RSTestUtil::CreateSurfaceNodeWithBuffer();
     auto buffer = node->GetRSSurfaceHandler()->GetBuffer();
@@ -95,7 +111,7 @@ HWTEST(RSBaseRenderEngineUnitTest, NeedForceCPU001, TestSize.Level1)
  * @tc.type: FUNC
  * @tc.require: issueI6QM6E
  */
-HWTEST(RSBaseRenderEngineUnitTest, NeedForceCPU002, TestSize.Level1)
+HWTEST_F(RSBaseRenderEngineUnitTest, NeedForceCPU002, TestSize.Level1)
 {
     auto node = RSTestUtil::CreateSurfaceNodeWithBuffer();
     auto buffer = node->GetRSSurfaceHandler()->GetBuffer();
@@ -125,7 +141,7 @@ HWTEST(RSBaseRenderEngineUnitTest, NeedForceCPU002, TestSize.Level1)
  * @tc.type: FUNC
  * @tc.require: issueI6QM6E
  */
-HWTEST(RSBaseRenderEngineUnitTest, DrawDisplayNodeWithParams001, TestSize.Level1)
+HWTEST_F(RSBaseRenderEngineUnitTest, DrawDisplayNodeWithParams001, TestSize.Level1)
 {
     NodeId id = 0;
     RSDisplayNodeConfig config;
@@ -158,40 +174,6 @@ HWTEST(RSBaseRenderEngineUnitTest, DrawDisplayNodeWithParams001, TestSize.Level1
     }
 }
 
-/**
- * @tc.name: CheckIsHdrSurfaceBuffer001
- * @tc.desc: Test CheckIsHdrSurfaceBuffer
- * @tc.type: FUNC
- * @tc.require: issueI6QM6E
- */
-HWTEST(RSBaseRenderEngineUnitTest, CheckIsHdrSurfaceBuffer001, TestSize.Level1)
-{
-    auto renderEngine = std::make_shared<RSRenderEngine>();
-    auto node = RSTestUtil::CreateSurfaceNodeWithBuffer();
-    if (node->GetRSSurfaceHandler() == nullptr) {
-        return;
-    }
-    auto buffer = node->GetRSSurfaceHandler()->GetBuffer();
-    if (buffer == nullptr || buffer->GetBufferHandle() == nullptr) {
-        return;
-    }
-    buffer->GetBufferHandle()->format = GraphicPixelFormat::GRAPHIC_PIXEL_FMT_YCBCR_420_SP;
-    HdrStatus ret = renderEngine->CheckIsHdrSurfaceBuffer(buffer);
-    ASSERT_EQ(ret, HdrStatus::NO_HDR);
-    buffer->GetBufferHandle()->format = GraphicPixelFormat::GRAPHIC_PIXEL_FMT_YCBCR_P010;
-    ret = renderEngine->CheckIsHdrSurfaceBuffer(buffer);
-    ASSERT_EQ(ret, HdrStatus::NO_HDR);
-#ifdef USE_VIDEO_PROCESSING_ENGINE
-    uint32_t hdrType = HDI::Display::Graphic::Common::V2_1::CM_VIDEO_AI_HDR;
-    std::vector<uint8_t> metadataType;
-    metadataType.resize(sizeof(hdrType));
-    memcpy_s(metadataType.data(), metadataType.size(), &hdrType, sizeof(hdrType));
-    buffer->SetMetadata(Media::VideoProcessingEngine::ATTRKEY_HDR_METADATA_TYPE, metadataType);
-    ret = renderEngine->CheckIsHdrSurfaceBuffer(buffer);
-    ASSERT_EQ(ret, HdrStatus::AI_HDR_VIDEO);
-#endif
-}
-
 #ifdef RS_ENABLE_EGLIMAGE
 /**
  * @tc.name: CreateEglImageFromBuffer001
@@ -199,24 +181,20 @@ HWTEST(RSBaseRenderEngineUnitTest, CheckIsHdrSurfaceBuffer001, TestSize.Level1)
  * @tc.type: FUNC
  * @tc.require: issueI6QM6E
  */
-HWTEST(RSBaseRenderEngineUnitTest, CreateEglImageFromBuffer001, TestSize.Level1)
+HWTEST_F(RSBaseRenderEngineUnitTest, CreateEglImageFromBuffer001, TestSize.Level1)
 {
-    if (!RSSystemProperties::IsUseVulkan()) {
-        auto renderEngine = std::make_shared<RSRenderEngine>();
-        renderEngine->Init();
-        auto node = RSTestUtil::CreateSurfaceNodeWithBuffer();
-        std::unique_ptr<Drawing::Canvas> drawingCanvas = std::make_unique<Drawing::Canvas>(10, 10);
-        std::shared_ptr<RSPaintFilterCanvas> canvas = std::make_shared<RSPaintFilterCanvas>(drawingCanvas.get());
-        auto img = renderEngine->CreateEglImageFromBuffer(*canvas, nullptr, nullptr);
-        ASSERT_EQ(nullptr, img);
-        [[maybe_unused]] auto grContext = canvas->GetGPUContext();
-        grContext = nullptr;
-        img = renderEngine->CreateEglImageFromBuffer(*canvas, node->GetRSSurfaceHandler()->GetBuffer(), nullptr);
-        ASSERT_EQ(nullptr, img);
-    }
+    auto renderEngine = std::make_shared<RSRenderEngine>();
+    renderEngine->Init();
+    auto node = RSTestUtil::CreateSurfaceNodeWithBuffer();
+    std::unique_ptr<Drawing::Canvas> drawingCanvas = std::make_unique<Drawing::Canvas>(10, 10);
+    std::shared_ptr<RSPaintFilterCanvas> canvas = std::make_shared<RSPaintFilterCanvas>(drawingCanvas.get());
+    EGLDisplay display;
+    renderEngine->eglImageManager_ = std::make_shared<RSEglImageManager>(display);
+    auto img = renderEngine->CreateEglImageFromBuffer(*canvas, node->GetRSSurfaceHandler()->GetBuffer(), nullptr);
+    ASSERT_EQ(nullptr, img);
 }
 
-HWTEST(RSBaseRenderEngineUnitTest, DrawImageRect, TestSize.Level1)
+HWTEST_F(RSBaseRenderEngineUnitTest, DrawImageRect, TestSize.Level1)
 {
     Drawing::Canvas canvas;
     RSPaintFilterCanvas paintCanvase(&canvas);
@@ -243,7 +221,7 @@ HWTEST(RSBaseRenderEngineUnitTest, DrawImageRect, TestSize.Level1)
  * @tc.type: FUNC
  * @tc.require: issueI6QM6E
  */
-HWTEST(RSBaseRenderEngineUnitTest, RegisterDeleteBufferListener001, TestSize.Level1)
+HWTEST_F(RSBaseRenderEngineUnitTest, RegisterDeleteBufferListener001, TestSize.Level1)
 {
     auto renderEngine = std::make_shared<RSRenderEngine>();
     renderEngine->RegisterDeleteBufferListener(nullptr, true);
@@ -264,7 +242,7 @@ HWTEST(RSBaseRenderEngineUnitTest, RegisterDeleteBufferListener001, TestSize.Lev
  * @tc.type: FUNC
  * @tc.require: issueI6GJ1Z
  */
-HWTEST(RSBaseRenderEngineUnitTest, ConvertColorGamutToDrawingColorSpace, TestSize.Level1)
+HWTEST_F(RSBaseRenderEngineUnitTest, ConvertColorGamutToDrawingColorSpace, TestSize.Level1)
 {
     std::shared_ptr<Drawing::ColorSpace> colorSpace;
     colorSpace = RSBaseRenderEngine::ConvertColorGamutToDrawingColorSpace(GRAPHIC_COLOR_GAMUT_DISPLAY_P3);
@@ -283,7 +261,7 @@ HWTEST(RSBaseRenderEngineUnitTest, ConvertColorGamutToDrawingColorSpace, TestSiz
  * @tc.type: FUNC
  * @tc.require:
  */
-HWTEST(RSBaseRenderEngineUnitTest, ConvertDrawingColorSpaceToSpaceInfo, TestSize.Level1)
+HWTEST_F(RSBaseRenderEngineUnitTest, ConvertDrawingColorSpaceToSpaceInfo, TestSize.Level1)
 {
     using namespace HDI::Display::Graphic::Common::V1_0;
     std::shared_ptr<Drawing::ColorSpace> colorSpace;
@@ -311,7 +289,7 @@ HWTEST(RSBaseRenderEngineUnitTest, ConvertDrawingColorSpaceToSpaceInfo, TestSize
  * @tc.type: FUNC
  * @tc.require:
  */
-HWTEST(RSBaseRenderEngineUnitTest, GetCanvasColorSpace, TestSize.Level1)
+HWTEST_F(RSBaseRenderEngineUnitTest, GetCanvasColorSpace, TestSize.Level1)
 {
     std::unique_ptr<Drawing::Canvas> drawingCanvas = std::make_unique<Drawing::Canvas>(10, 10);
     std::shared_ptr<RSPaintFilterCanvas> canvas = std::make_shared<RSPaintFilterCanvas>(drawingCanvas.get());
@@ -325,7 +303,7 @@ HWTEST(RSBaseRenderEngineUnitTest, GetCanvasColorSpace, TestSize.Level1)
  * @tc.type: FUNC
  * @tc.require:
  */
-HWTEST(RSBaseRenderEngineUnitTest, CreateImageFromBuffer, TestSize.Level1)
+HWTEST_F(RSBaseRenderEngineUnitTest, CreateImageFromBuffer, TestSize.Level1)
 {
     auto renderEngine = std::make_shared<RSRenderEngine>();
     Drawing::Canvas canvas;
@@ -342,7 +320,7 @@ HWTEST(RSBaseRenderEngineUnitTest, CreateImageFromBuffer, TestSize.Level1)
  * @tc.type: FUNC
  * @tc.require:
  */
-HWTEST(RSBaseRenderEngineUnitTest, NeedBilinearInterpolation, TestSize.Level1)
+HWTEST_F(RSBaseRenderEngineUnitTest, NeedBilinearInterpolation, TestSize.Level1)
 {
     BufferDrawParam params;
     params.useBilinearInterpolation = false;

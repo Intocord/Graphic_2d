@@ -136,9 +136,9 @@ MemoryGraphic MemoryTrack::CountRSMemory(const pid_t pid)
     if (nodeInfoOfPid.empty()) {
         memNodeOfPidMap_.erase(pid);
     } else {
-        int totalMemSize = 0;
+        uint64_t totalMemSize = 0;
         std::for_each(nodeInfoOfPid.begin(), nodeInfoOfPid.end(), [&totalMemSize](MemoryNodeOfPid& info) {
-            totalMemSize += info.GetMemSize();
+            totalMemSize += static_cast<uint64_t>(info.GetMemSize());
         });
 
         for (auto it = memPicRecord_.begin(); it != memPicRecord_.end(); it++) {
@@ -164,7 +164,7 @@ float MemoryTrack::GetAppMemorySizeInMB()
 }
 
 void MemoryTrack::DumpMemoryStatistics(DfxString& log,
-    std::function<std::tuple<uint64_t, std::string, RectI> (uint64_t)> func)
+    std::function<std::tuple<uint64_t, std::string, RectI, bool> (uint64_t)> func)
 {
     std::vector<MemoryInfo> memPicRecord;
     {
@@ -186,12 +186,12 @@ void MemoryTrack::DumpMemoryNodeStatistics(DfxString& log)
 {
     log.AppendFormat("\nRSRenderNode:\n");
 
-    int totalSize = 0;
+    uint64_t totalSize = 0;
     int count = 0;
     //calculate by byte
     for (auto& [nodeId, info] : memNodeMap_) {
         //total of all
-        totalSize += static_cast<int>(info.size);
+        totalSize += static_cast<uint64_t>(info.size);
         count++;
     }
     log.AppendFormat("Total Node Size = %d KB (%d entries)\n", totalSize / BYTE_CONVERT, count);
@@ -314,14 +314,16 @@ std::string MemoryTrack::GenerateDumpTitle()
     std::string type_title = Data2String("Type", MEM_TYPE_STRING_LEN);
     std::string pixelmap_info_title = Data2String("Type,UseCnt,IsUnMap,UnMapCnt,Format", PIXELMAP_INFO_STRING_LEN);
     std::string pid_title = Data2String("Pid", MEM_PID_STRING_LEN);
+    std::string initial_pid_title = Data2String("InitialPid", MEM_PID_STRING_LEN);
     std::string wid_title = Data2String("Wid", MEM_WID_STRING_LEN);
     std::string uid_title = Data2String("Uid", MEM_UID_STRING_LEN);
     std::string surfaceNode_title = Data2String("SurfaceName", MEM_SURNODE_STRING_LEN);
     std::string frame_title = Data2String("Frame", MEM_FRAME_STRING_LEN);
     std::string nid_title = Data2String("NodeId", MEM_NODEID_STRING_LEN);
     std::string addr_tile = Data2String("Addr", MEM_ADDR_STRING_LEN);
-    return size_title + "\t" + type_title + "\t" + pixelmap_info_title + "\t" + pid_title + "\t" + wid_title + "\t" +
-        uid_title + "\t" + surfaceNode_title + "\t" + frame_title + nid_title + "\t" + addr_tile;
+    return size_title + "\t" + type_title + "\t" + pixelmap_info_title + "\t" + pid_title + "\t" + initial_pid_title +
+        "\t" + wid_title + "\t" + uid_title + "\t" + surfaceNode_title + "\t" + frame_title + nid_title +
+        "\t" + addr_tile;
 }
 
 std::string MemoryTrack::GenerateDetail(MemoryInfo info, uint64_t wId, std::string& wName, RectI& nFrame)
@@ -330,17 +332,18 @@ std::string MemoryTrack::GenerateDetail(MemoryInfo info, uint64_t wId, std::stri
     std::string type_str = Data2String(MemoryType2String(info.type), MEM_TYPE_STRING_LEN);
     std::string pixelmap_info_str = Data2String(PixelMapInfo2String(info), PIXELMAP_INFO_STRING_LEN);
     std::string pid_str = Data2String(std::to_string(ExtractPid(info.nid)), MEM_PID_STRING_LEN);
+    std::string initial_pid_str = Data2String(std::to_string(info.initialPid), MEM_PID_STRING_LEN);
     std::string wid_str = Data2String(std::to_string(wId), MEM_WID_STRING_LEN);
     std::string uid_str = Data2String(std::to_string(info.uid), MEM_UID_STRING_LEN);
     std::string wname_str = Data2String(wName, MEM_SURNODE_STRING_LEN);
     std::string frame_str = Data2String(nFrame.ToString(), MEM_FRAME_STRING_LEN);
     std::string nid_str = Data2String(std::to_string(info.nid), MEM_NODEID_STRING_LEN);
-    return size_str + "\t" + type_str + "\t" + pixelmap_info_str + "\t" + pid_str + "\t" + wid_str + "\t" +
-        uid_str + "\t" + wname_str + "\t" + frame_str + nid_str;
+    return size_str + "\t" + type_str + "\t" + pixelmap_info_str + "\t" + pid_str + "\t" + initial_pid_str +
+        "\t" + wid_str + "\t" + uid_str + "\t" + wname_str + "\t" + frame_str + nid_str;
 }
 
 void MemoryTrack::DumpMemoryPicStatistics(DfxString& log,
-    std::function<std::tuple<uint64_t, std::string, RectI> (uint64_t)> func,
+    std::function<std::tuple<uint64_t, std::string, RectI, bool> (uint64_t)> func,
     const std::vector<MemoryInfo>& memPicRecord)
 {
     log.AppendFormat("RSImageCache:\n");
@@ -350,13 +353,17 @@ void MemoryTrack::DumpMemoryPicStatistics(DfxString& log,
     int arrCount[MEM_MAX_SIZE] = {0};
     int arrWithoutDMATotal[MEM_MAX_SIZE] = {0};
     int arrWithoutDMACount[MEM_MAX_SIZE] = {0};
-    int totalSize = 0;
+    uint64_t totalSize = 0;
     int count = 0;
     int totalWithoutDMASize = 0;
     int countWithoutDMA = 0;
+    int totalNullNodeSize = 0;
+    int countNullNodes = 0;
+    int nullWithoutDMASize = 0;
+    int nullWithoutDMA = 0;
     //calculate by byte
     for (auto& info : memPicRecord) {
-        int size = static_cast<int>(info.size / BYTE_CONVERT); // k
+        int size = static_cast<uint64_t>(info.size / BYTE_CONVERT); // k
         //total of type
         arrTotal[info.type] += size;
         arrCount[info.type]++;
@@ -372,8 +379,19 @@ void MemoryTrack::DumpMemoryPicStatistics(DfxString& log,
             countWithoutDMA++;
         }
 
-        auto [windowId, windowName, nodeFrameRect] = func(info.nid);
-        log.AppendFormat("%s\n", GenerateDetail(info, windowId, windowName, nodeFrameRect).c_str());
+        auto [windowId, windowName, nodeFrameRect, isNodeNull] = func(info.nid);
+        log.AppendFormat("%s", GenerateDetail(info, windowId, windowName, nodeFrameRect).c_str());
+        if (info.type == MEMORY_TYPE::MEM_PIXELMAP) {
+            log.AppendFormat("     %d\n", isNodeNull ? 1 : 0);
+            if (isNodeNull) {
+                totalNullNodeSize += size;
+                countNullNodes++;
+                if (info.allocType != OHOS::Media::AllocatorType::DMA_ALLOC) {
+                    nullWithoutDMASize += size;
+                    nullWithoutDMA++;
+                }
+            }
+        }
     }
 
     for (uint32_t i = MEM_PIXELMAP; i < MEM_MAX_SIZE; i++) {
@@ -384,12 +402,25 @@ void MemoryTrack::DumpMemoryPicStatistics(DfxString& log,
     }
     log.AppendFormat("Total Size = %d KB (%d entries)\n", totalSize, count);
     log.AppendFormat("Total Without DMA Size = %d KB (%d entries)\n", totalWithoutDMASize, countWithoutDMA);
+    log.AppendFormat("MEM_PIXELMAP Null Nodes: Size = %d KB (%d entries)\n", totalNullNodeSize, countNullNodes);
+    log.AppendFormat("Null Nodes Without DMA: Size = %d KB (%d entries)\n", nullWithoutDMASize, nullWithoutDMA);
 }
 
 void MemoryTrack::AddPictureRecord(const void* addr, MemoryInfo info)
 {
     std::lock_guard<std::mutex> lock(mutex_);
     memPicRecord_.emplace(addr, info);
+}
+
+bool MemoryTrack::GetPictureRecordMemInfo(const void* addr, MemoryInfo& info)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    auto itr = memPicRecord_.find(addr);
+    if (itr != memPicRecord_.end()) {
+        info = itr->second;
+        return true;
+    }
+    return false;
 }
 
 void MemoryTrack::RemovePictureRecord(const void* addr)

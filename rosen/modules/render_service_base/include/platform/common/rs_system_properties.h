@@ -70,6 +70,23 @@ enum class PartialRenderType {
     SET_DAMAGE_BUT_COMPLETE_RENDER,             // 5, set full screen dirty region and set damage
 };
 
+enum class StencilPixelOcclusionCullingType {
+    DEFAULT = -1, // follow the ccm configuration
+    DISABLED = 0,
+    ENABLED = 1
+};
+
+enum class AdvancedDirtyRegionType {
+    DISABLED = 0,
+    SET_ADVANCED_SURFACE_AND_DISPLAY,
+    SET_ADVANCED_DISPLAY,
+};
+
+enum class DirtyAlignType {
+    DISABLED = 0,
+    ENABLED = 1,
+};
+
 enum class DumpSurfaceType {
     DISABLED = 0,
     SINGLESURFACE,
@@ -117,6 +134,20 @@ enum class DdgrOpincDfxType {
     OPINC_DFX_AUTO,
 };
 
+#ifdef RS_ENABLE_VK
+enum class ComponentEnableSwitch {
+    TEXTBLOB = 0,
+    SVG,
+    HMSYMBOL,
+    CANVAS,
+};
+
+struct GetComponentSwitch {
+    ComponentEnableSwitch type;
+    bool (*ComponentHybridSwitch)();
+};
+#endif
+
 using OnSystemPropertyChanged = void(*)(const char*, const char*, void*);
 
 class RSB_EXPORT RSSystemProperties final {
@@ -145,12 +176,16 @@ public:
     static bool GetRenderNodeTraceEnabled();
     static bool GetDrawOpTraceEnabled();
     static bool GetAnimationTraceEnabled();
+    static bool GetRSClientMultiInstanceEnabled();
     static bool GetRenderNodePurgeEnabled();
     static bool GetRSImagePurgeEnabled();
     static bool GetClosePixelMapFdEnabled();
     static DirtyRegionDebugType GetDirtyRegionDebugType();
+    static AdvancedDirtyRegionType GetAdvancedDirtyRegionEnabled();
+    static DirtyAlignType GetDirtyAlignEnabled();
     static PartialRenderType GetPartialRenderEnabled();
     static PartialRenderType GetUniPartialRenderEnabled();
+    static StencilPixelOcclusionCullingType GetStencilPixelOcclusionCullingEnabled();
     static float GetClipRectThreshold();
     static bool GetAllSurfaceVisibleDebugEnabled();
     static bool GetVirtualDirtyDebugEnabled();
@@ -178,7 +213,6 @@ public:
     static bool GetReleaseResourceEnabled();
     static bool GetReclaimMemoryEnabled();
     static bool GetRSScreenRoundCornerEnable();
-    static bool GetVmaPreAllocEnabled();
 
     static void SetDrawTextAsBitmap(bool flag);
     static bool GetDrawTextAsBitmap();
@@ -235,7 +269,11 @@ public:
     static bool GetSingleDrawableLockerEnabled();
     static bool GetUIFirstEnabled();
     static bool GetUIFirstDebugEnabled();
+    static bool GetUIFirstOptScheduleEnabled();
+    static bool GetUIFirstDirtyEnabled();
+    static bool GetUIFirstDirtyDebugEnabled();
     static bool GetTargetUIFirstDfxEnabled(std::vector<std::string>& SurfaceNames);
+    static bool GetWideColorSpaceEnabled();
     static bool GetSurfaceOffscreenEnadbled();
     static bool GetDebugTraceEnabled();
     static int GetDebugTraceLevel();
@@ -245,24 +283,21 @@ public:
     static bool GetASTCEnabled();
     static bool GetCachedBlurPartialRenderEnabled();
     static bool GetImageGpuResourceCacheEnable(int width, int height);
-    static bool GetSnapshotWithDMAEnabled();
     static bool GetDrmEnabled();
     static bool GetSurfaceNodeWatermarkEnabled();
     static bool IsPhoneType();
-    static bool IsTabletType();
-    static bool IsPcType();
     static bool IsSuperFoldDisplay();
     static bool IsBetaRelease();
     static bool GetSyncTransactionEnabled();
     static int GetSyncTransactionWaitDelay();
     static bool GetSingleFrameComposerEnabled();
     static bool GetSingleFrameComposerCanvasNodeEnabled();
-    static bool GetSubSurfaceEnabled();
     static bool GetSecurityPermissionCheckEnabled();
     static bool GetParallelUploadTexture();
     static bool GetEffectMergeEnabled();
     static SubTreePrepareCheckType GetSubTreePrepareCheckType();
-    static bool GetHDRImageEnable();
+    static bool GetHdrImageEnabled();
+    static bool GetHdrVideoEnabled();
     static bool IsForceClient();
     static bool GetDrmMarkedFilterEnabled();
     static bool GetUnmarshParallelFlag();
@@ -299,11 +334,32 @@ public:
         return RSSystemProperties::GetGpuApiType() != GpuApiType::OPENGL;
     }
 
+    static bool GetJankLoadOptimizeEnabled();
     static int GetRSNodeLimit();
     static std::string GetVersionType();
     static bool GetHwcDirtyRegionEnabled();
     static bool GetHveFilterEnabled();
     static bool GetDmaReclaimParam();
+    static bool GetOptimizeParentNodeRegionEnabled();
+    static bool GetOptimizeHwcComposeAreaEnabled();
+    static bool GetWindowKeyFrameEnabled();
+    static bool GetNodeGroupGroupedByUIEnabled();
+
+#ifdef RS_ENABLE_VK
+    static bool GetHybridRenderEnabled();
+    static bool GetHybridRenderDfxEnabled();
+    static uint32_t GetHybridRenderTextBlobLenCount();
+    static bool GetHybridRenderParallelConvertEnabled();
+    static bool GetHybridRenderCanvasEnabled();
+    static bool GetHybridRenderMemeoryReleaseEnabled();
+    static bool GetHybridRenderSystemEnabled();
+    static int32_t GetHybridRenderCcmEnabled();
+    static int32_t GetHybridRenderSwitch(ComponentEnableSwitch bitSeq);
+    static bool GetHybridRenderTextBlobEnabled();
+    static bool GetHybridRenderSvgEnabled();
+    static bool GetHybridRenderHmsymbolEnabled();
+#endif
+
 private:
     RSSystemProperties() = default;
 

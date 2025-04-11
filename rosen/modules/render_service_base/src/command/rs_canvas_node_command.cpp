@@ -80,5 +80,20 @@ void RSCanvasNodeCommandHelper::SetHDRPresent(RSContext& context, NodeId nodeId,
     }
 }
 
+// [Attention] Only used in PC window resize scene now
+void RSCanvasNodeCommandHelper::SetLinkedRootNodeId(RSContext& context, NodeId nodeId, NodeId rootNodeId)
+{
+    if (auto node = context.GetNodeMap().GetRenderNode<RSCanvasRenderNode>(nodeId)) {
+        node->SetLinkedRootNodeId(rootNodeId);
+    }
+}
+
+void RSCanvasNodeCommandHelper::SetIsWideColorGamut(RSContext& context, NodeId nodeId, bool isWideColorGamut)
+{
+    if (auto node = context.GetNodeMap().GetRenderNode<RSCanvasRenderNode>(nodeId)) {
+        node->SetIsWideColorGamut(isWideColorGamut);
+    }
+}
+
 } // namespace Rosen
 } // namespace OHOS

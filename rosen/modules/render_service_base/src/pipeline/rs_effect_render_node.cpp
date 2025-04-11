@@ -31,7 +31,7 @@ RSEffectRenderNode::RSEffectRenderNode(NodeId id, const std::weak_ptr<RSContext>
     : RSRenderNode(id, context, isTextureExportNode)
 {
 #ifndef ROSEN_ARKUI_X
-    MemoryInfo info = { sizeof(*this), ExtractPid(id), id, MEMORY_TYPE::MEM_RENDER_NODE };
+    MemoryInfo info = { sizeof(*this), ExtractPid(id), id, 0, MEMORY_TYPE::MEM_RENDER_NODE, ExtractPid(id) };
     MemoryTrack::Instance().AddNodeRecord(id, info);
 #endif
     MemorySnapshot::Instance().AddCpuMemory(ExtractPid(id), sizeof(*this));
@@ -81,7 +81,7 @@ void RSEffectRenderNode::ProcessRenderBeforeChildren(RSPaintFilterCanvas& canvas
     // 2. Background filter is null
     // 3. Canvas is offscreen
     if (!properties.GetHaveEffectRegion() || properties.GetBackgroundFilter() == nullptr ||
-        !RSSystemProperties::GetEffectMergeEnabled() ||
+        !(RSSystemProperties::GetEffectMergeEnabled() && RSFilterCacheManager::isCCMEffectMergeEnable_) ||
         canvas.GetCacheType() == RSPaintFilterCanvas::CacheType::OFFSCREEN) {
         canvas.SetEffectData(nullptr);
         return;
@@ -151,7 +151,7 @@ void RSEffectRenderNode::UpdateFilterCacheWithSelfDirty()
 {
 #ifdef RS_ENABLE_GPU
 #if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
-    if (!RSProperties::FilterCacheEnabled) {
+    if (!RSProperties::filterCacheEnabled_) {
         ROSEN_LOGE("RSEffectRenderNode::UpdateFilterCacheManagerWithCacheRegion filter cache is disabled.");
         return;
     }
@@ -199,10 +199,14 @@ bool RSEffectRenderNode::CheckFilterCacheNeedForceClear()
     RS_OPTIONAL_TRACE_NAME_FMT("RSEffectRenderNode[%llu]::CheckFilterCacheNeedForceClear foldStatusChanged_:%d,"
         " preRotationStatus_:%d, isRotationChanged_:%d, preStaticStatus_:%d, isStaticCached:%d",
         GetId(), foldStatusChanged_, preRotationStatus_, isRotationChanged_, preStaticStatus_, IsStaticCached());
-    RS_LOGD("RSEffectRenderNode[%{public}lld]::CheckFilterCacheNeedForceClear foldStatusChanged_:%{public}d,"
-        " preRotationStatus_:%{public}d, isRotationChanged_:%{public}d,"
-        " preStaticStatus_:%{public}d, isStaticCached:%{public}d", static_cast<long long>(GetId()),
-        foldStatusChanged_, preRotationStatus_, isRotationChanged_, preStaticStatus_, IsStaticCached());
+    if (preStaticStatus_ != isStaticCached_) {
+        RS_TRACE_NAME_FMT("RSEffectRenderNode[%llu]::CheckFilterCacheNeedForceClear"
+            " preStaticStatus_:%d, isStaticCached:%d", GetId(), preStaticStatus_, IsStaticCached());
+        RS_LOGI("RSEffectRenderNode[%{public}lld]::CheckFilterCacheNeedForceClear foldStatusChanged_:%{public}d,"
+            " preRotationStatus_:%{public}d, isRotationChanged_:%{public}d,"
+            " preStaticStatus_:%{public}d, isStaticCached:%{public}d", static_cast<long long>(GetId()),
+            foldStatusChanged_, preRotationStatus_, isRotationChanged_, preStaticStatus_, IsStaticCached());
+    }
     // case 3: the state of freeze changed to false, and the last cache maybe wrong.
     bool res = foldStatusChanged_ || (preRotationStatus_ != isRotationChanged_) ||
         (preStaticStatus_ != isStaticCached_ && isStaticCached_ == false);
@@ -260,7 +264,7 @@ void RSEffectRenderNode::MarkFilterHasEffectChildren()
     }
     effectParams->SetHasEffectChildren(ChildHasVisibleEffect());
 #if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
-    if (!RSProperties::FilterCacheEnabled) {
+    if (!RSProperties::filterCacheEnabled_) {
         UpdateDirtySlotsAndPendingNodes(RSDrawableSlot::BACKGROUND_FILTER);
     }
 #endif

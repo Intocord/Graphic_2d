@@ -21,6 +21,8 @@ namespace OHOS::Rosen {
 namespace {
 constexpr uint32_t FPS_MAX = 120;   // for hgm_idle_detector: default max fps of third framework
 constexpr uint32_t XML_STRING_MAX_LENGTH = 8;
+const static std::string S_UP_TIMEOUT_MS = "up_timeout_ms";
+constexpr int32_t UP_TIMEOUT_MS = 3000;
 }
 
 int32_t XMLParser::LoadConfiguration(const char* fileDir)
@@ -55,6 +57,14 @@ int32_t XMLParser::Parse()
     if (ParseInternal(*root) == false) {
         return XML_PARSE_INTERNAL_FAIL;
     }
+    auto& timeoutStrategyConfig = mParsedData_->timeoutStrategyConfig_;
+    if (timeoutStrategyConfig.find(S_UP_TIMEOUT_MS) != timeoutStrategyConfig.end() &&
+        IsNumber(timeoutStrategyConfig[S_UP_TIMEOUT_MS])) {
+        int32_t upTimeoutMs = static_cast<int32_t>(std::stoi(timeoutStrategyConfig[S_UP_TIMEOUT_MS]));
+        for (auto& [_, val] : mParsedData_->strategyConfigs_) {
+            val.upTimeOut = val.upTimeOut == UP_TIMEOUT_MS ? upTimeoutMs : val.upTimeOut;
+        }
+    }
     return EXEC_SUCCESS;
 }
 
@@ -67,7 +77,7 @@ void XMLParser::Destroy()
     }
 }
 
-int32_t XMLParser::GetHgmXmlNodeAsInt(xmlNode &node)
+int32_t XMLParser::GetHgmXmlNodeAsInt(xmlNode& node)
 {
     if (!xmlStrcmp(node.name, reinterpret_cast<const xmlChar*>("Param"))) {
         return HGM_XML_PARAM;
@@ -79,7 +89,7 @@ int32_t XMLParser::GetHgmXmlNodeAsInt(xmlNode &node)
     return HGM_XML_UNDEFINED;
 }
 
-bool XMLParser::ParseInternal(xmlNode &node)
+bool XMLParser::ParseInternal(xmlNode& node)
 {
     HGM_LOGD("XMLParser parsing an internal node");
     xmlNode *currNode = &node;
@@ -107,7 +117,7 @@ bool XMLParser::ParseInternal(xmlNode &node)
     return true;
 }
 
-int32_t XMLParser::ParseParam(xmlNode &node)
+int32_t XMLParser::ParseParam(xmlNode& node)
 {
     HGM_LOGI("XMLParser parsing a parameter");
     if (!mParsedData_) {
@@ -123,12 +133,22 @@ int32_t XMLParser::ParseParam(xmlNode &node)
 
         HGM_LOGI("HgmXMLParser ParseParam default_refreshrate_mode %{public}s",
                  mParsedData_->defaultRefreshRateMode_.c_str());
+    } else if (paraName == "p3_node_count_config") {
+        HGM_LOGD("XMLParser parsing p3_node_count_config");
+        if (ExtractPropertyValue("value", node) == "1") {
+            mParsedData_->p3NodeCountSwitch_ = true;
+        }
+    } else if (paraName == "is_covered_surface_close_p3_config") {
+        HGM_LOGD("XMLParser parsing is_covered_surface_close_p3_config");
+        if (ExtractPropertyValue("value", node) == "1") {
+            mParsedData_->isCoveredSurfaceCloseP3_ = true;
+        }
     }
 
     return EXEC_SUCCESS;
 }
 
-int32_t XMLParser::ParseSubSequentParams(xmlNode &node, std::string &paraName)
+int32_t XMLParser::ParseSubSequentParams(xmlNode& node, std::string& paraName)
 {
     int32_t setResult = EXEC_SUCCESS;
 
@@ -157,6 +177,10 @@ int32_t XMLParser::ParseSubSequentParams(xmlNode &node, std::string &paraName)
         setResult = ParseSimplex(node, mParsedData_->sourceTuningConfig_);
     } else if (paraName == "rs_solid_color_layer_config") {
         setResult = ParseSimplex(node, mParsedData_->solidLayerConfig_);
+    } else if (paraName == "timeout_strategy_config") {
+        setResult = ParseSimplex(node, mParsedData_->timeoutStrategyConfig_);
+    } else if (paraName == "video_call_layer_config") {
+        setResult = ParseSimplex(node, mParsedData_->videoCallLayerConfig_);
     } else {
         setResult = EXEC_SUCCESS;
     }
@@ -164,7 +188,7 @@ int32_t XMLParser::ParseSubSequentParams(xmlNode &node, std::string &paraName)
     return setResult;
 }
 
-int32_t XMLParser::ParseParams(xmlNode &node)
+int32_t XMLParser::ParseParams(xmlNode& node)
 {
     std::string paraName = ExtractPropertyValue("name", node);
     if (paraName.empty()) {
@@ -202,13 +226,13 @@ int32_t XMLParser::ParseParams(xmlNode &node)
     return EXEC_SUCCESS;
 }
 
-int32_t XMLParser::ParseVideoFrameVoteConfig(xmlNode &node)
+int32_t XMLParser::ParseVideoFrameVoteConfig(xmlNode& node)
 {
     mParsedData_->videoFrameRateVoteSwitch_ = ExtractPropertyValue("switch", node) == "1";
     return ParseSimplex(node, mParsedData_->videoFrameRateList_);
 }
 
-int32_t XMLParser::ParseStrategyConfig(xmlNode &node)
+int32_t XMLParser::ParseStrategyConfig(xmlNode& node)
 {
     HGM_LOGD("XMLParser parsing strategyConfig");
     xmlNode *currNode = &node;
@@ -224,33 +248,11 @@ int32_t XMLParser::ParseStrategyConfig(xmlNode &node)
         if (currNode->type != XML_ELEMENT_NODE) {
             continue;
         }
-
         auto name = ExtractPropertyValue("name", *currNode);
-        auto min = ExtractPropertyValue("min", *currNode);
-        auto max = ExtractPropertyValue("max", *currNode);
-        auto dynamicMode = ExtractPropertyValue("dynamicMode", *currNode);
-        auto idleFps = ExtractPropertyValue("idleFps", *currNode);
-        auto isFactor = ExtractPropertyValue("isFactor", *currNode) == "1"; // 1:true, other:false
-        auto drawMin = ExtractPropertyValue("drawMin", *currNode);
-        auto drawMax = ExtractPropertyValue("drawMax", *currNode);
-        auto down = ExtractPropertyValue("down", *currNode);
-        auto supportAS = ExtractPropertyValue("supportAS", *currNode) == "1"; // 1: true, other: false
-        if (!IsNumber(min) || !IsNumber(max) || !IsNumber(dynamicMode)) {
+        PolicyConfigData::StrategyConfig strategy;
+        if (!BuildStrategyConfig(*currNode, strategy)) {
             return HGM_ERROR;
         }
-
-        PolicyConfigData::StrategyConfig strategy;
-        strategy.min = std::stoi(min);
-        strategy.max = std::stoi(max);
-        strategy.dynamicMode = static_cast<DynamicModeType>(std::stoi(dynamicMode));
-        strategy.idleFps = IsNumber(idleFps) ?
-            std::clamp(std::stoi(idleFps), strategy.min, strategy.max) :
-            std::max(strategy.min, static_cast<int32_t>(OLED_60_HZ));
-        strategy.isFactor = isFactor;
-        strategy.drawMin = IsNumber(drawMin) ? std::stoi(drawMin) : 0;
-        strategy.drawMax = IsNumber(drawMax) ? std::stoi(drawMax) : 0;
-        strategy.down = IsNumber(down) ? std::stoi(down) : strategy.max;
-        strategy.supportAS = supportAS;
         ParseBufferStrategyList(*currNode, strategy);
         mParsedData_->strategyConfigs_[name] = strategy;
         HGM_LOGI("HgmXMLParser ParseStrategyConfig name=%{public}s min=%{public}d drawMin=%{public}d",
@@ -260,7 +262,7 @@ int32_t XMLParser::ParseStrategyConfig(xmlNode &node)
     return EXEC_SUCCESS;
 }
 
-void XMLParser::ParseAppBufferList(xmlNode &node)
+void XMLParser::ParseAppBufferList(xmlNode& node)
 {
     HGM_LOGD("XMLParser parsing ParseAppBufferList");
     xmlNode *currNode = &node;
@@ -280,7 +282,7 @@ void XMLParser::ParseAppBufferList(xmlNode &node)
     }
 }
 
-void XMLParser::ParseBufferStrategyList(xmlNode &node, PolicyConfigData::StrategyConfig &strategy)
+void XMLParser::ParseBufferStrategyList(xmlNode& node, PolicyConfigData::StrategyConfig& strategy)
 {
     if (mParsedData_->appBufferList_.empty()) {
         return;
@@ -298,7 +300,7 @@ void XMLParser::ParseBufferStrategyList(xmlNode &node, PolicyConfigData::Strateg
     }
 }
 
-int32_t XMLParser::ParseScreenConfig(xmlNode &node)
+int32_t XMLParser::ParseScreenConfig(xmlNode& node)
 {
     HGM_LOGD("XMLParser parsing screenConfig");
     xmlNode *currNode = &node;
@@ -332,11 +334,20 @@ int32_t XMLParser::ParseScreenConfig(xmlNode &node)
         screenConfig[id] = screenSetting;
         HGM_LOGI("HgmXMLParser ParseScreenConfig id=%{public}s", id.c_str());
     }
+    if (size_t pos = type.find(HGM_CONFIG_TYPE_THERMAL_SUFFIX); pos != std::string::npos) {
+        auto defaultScreenConfig = mParsedData_->screenConfigs_.find(type.substr(0, pos));
+        if (defaultScreenConfig != mParsedData_->screenConfigs_.end()) {
+            ReplenishMissThermalConfig(defaultScreenConfig->second, screenConfig);
+        } else {
+            HGM_LOGE("XMLParser failed to ReplenishMissThermalConfig %{public}s", type.c_str());
+            return EXEC_SUCCESS;
+        }
+    }
     mParsedData_->screenConfigs_[type] = screenConfig;
     return EXEC_SUCCESS;
 }
 
-int32_t XMLParser::ParseSubScreenConfig(xmlNode &node, PolicyConfigData::ScreenSetting& screenSetting)
+int32_t XMLParser::ParseSubScreenConfig(xmlNode& node, PolicyConfigData::ScreenSetting& screenSetting)
 {
     xmlNode *thresholdNode = &node;
     if (thresholdNode->type != XML_ELEMENT_NODE) {
@@ -368,6 +379,10 @@ int32_t XMLParser::ParseSubScreenConfig(xmlNode &node, PolicyConfigData::ScreenS
         setResult = ParseSimplex(*thresholdNode, screenSetting.uiPowerConfig);
     } else if (name == "component_power_config") {
         setResult = ParsePowerStrategy(*thresholdNode, screenSetting.componentPowerConfig);
+    } else if (name == "app_page_url_config") {
+        setResult = ParsePageUrlStrategy(*thresholdNode, screenSetting.pageUrlConfig);
+    } else if (name == "performance_config") {
+        setResult = ParsePerformanceConfig(*thresholdNode, screenSetting.performanceConfig);
     } else {
         setResult = EXEC_SUCCESS;
     }
@@ -378,9 +393,9 @@ int32_t XMLParser::ParseSubScreenConfig(xmlNode &node, PolicyConfigData::ScreenS
     return setResult;
 }
 
-int32_t XMLParser::ParseSimplex(xmlNode &node, std::unordered_map<std::string, std::string> &config,
-                                const std::string &valueName, const std::string &keyName,
-                                const bool &canBeEmpty)
+int32_t XMLParser::ParseSimplex(xmlNode& node, std::unordered_map<std::string, std::string>& config,
+                                const std::string& valueName, const std::string& keyName,
+                                const bool canBeEmpty)
 {
     HGM_LOGD("XMLParser parsing simplex");
     xmlNode *currNode = &node;
@@ -406,9 +421,8 @@ int32_t XMLParser::ParseSimplex(xmlNode &node, std::unordered_map<std::string, s
         if (value.empty()) {
             if (canBeEmpty) {
                 continue;
-            } else {
-                return XML_PARSE_INTERNAL_FAIL;
             }
+            return XML_PARSE_INTERNAL_FAIL;
         }
 
         config[key] = value;
@@ -420,7 +434,7 @@ int32_t XMLParser::ParseSimplex(xmlNode &node, std::unordered_map<std::string, s
     return EXEC_SUCCESS;
 }
 
-int32_t XMLParser::ParsePowerStrategy(xmlNode& node, std::unordered_map<std::string, int32_t> &powerConfig)
+int32_t XMLParser::ParsePowerStrategy(xmlNode& node, std::unordered_map<std::string, int32_t>& powerConfig)
 {
     std::unordered_map<std::string, std::string> configs;
     auto result = ParseSimplex(node, configs);
@@ -450,7 +464,7 @@ int32_t XMLParser::ParseSmallSizeDynamicSetting(xmlNode& node, PolicyConfigData:
     return ParseDynamicSetting(node, screenSetting.smallSizeAnimationDynamicSettings);
 }
 
-int32_t XMLParser::ParseDynamicSetting(xmlNode &node, PolicyConfigData::DynamicSettingMap &dynamicSettingMap)
+int32_t XMLParser::ParseDynamicSetting(xmlNode& node, PolicyConfigData::DynamicSettingMap& dynamicSettingMap)
 {
     HGM_LOGD("XMLParser parsing dynamicSetting");
     xmlNode *currNode = &node;
@@ -491,7 +505,7 @@ int32_t XMLParser::ParseDynamicSetting(xmlNode &node, PolicyConfigData::DynamicS
     return EXEC_SUCCESS;
 }
 
-int32_t XMLParser::ParseSceneList(xmlNode &node, PolicyConfigData::SceneConfigMap &sceneList)
+int32_t XMLParser::ParseSceneList(xmlNode& node, PolicyConfigData::SceneConfigMap& sceneList)
 {
     HGM_LOGD("XMLParser parsing sceneList");
     xmlNode *currNode = &node;
@@ -524,7 +538,7 @@ int32_t XMLParser::ParseSceneList(xmlNode &node, PolicyConfigData::SceneConfigMa
     return EXEC_SUCCESS;
 }
 
-int32_t XMLParser::ParseSupportedModeConfig(xmlNode &node, PolicyConfigData::SupportedModeConfig &supportedModeConfig)
+int32_t XMLParser::ParseSupportedModeConfig(xmlNode& node, PolicyConfigData::SupportedModeConfig& supportedModeConfig)
 {
     HGM_LOGD("XMLParser parsing supportedModeConfig");
     xmlNode *currNode = &node;
@@ -552,7 +566,7 @@ int32_t XMLParser::ParseSupportedModeConfig(xmlNode &node, PolicyConfigData::Sup
     return EXEC_SUCCESS;
 }
 
-int32_t XMLParser::ParseMultiAppStrategy(xmlNode &node, PolicyConfigData::ScreenSetting &screenSetting)
+int32_t XMLParser::ParseMultiAppStrategy(xmlNode& node, PolicyConfigData::ScreenSetting& screenSetting)
 {
     auto multiAppStrategy = ExtractPropertyValue("multi_app_strategy", node);
     if (multiAppStrategy == "focus") {
@@ -569,7 +583,7 @@ int32_t XMLParser::ParseMultiAppStrategy(xmlNode &node, PolicyConfigData::Screen
 }
 
 
-int32_t XMLParser::ParseAppTypes(xmlNode &node, std::unordered_map<int32_t, std::string> &appTypes)
+int32_t XMLParser::ParseAppTypes(xmlNode& node, std::unordered_map<int32_t, std::string>& appTypes)
 {
     HGM_LOGD("XMLParser parsing appTypes");
     xmlNode *currNode = &node;
@@ -597,7 +611,46 @@ int32_t XMLParser::ParseAppTypes(xmlNode &node, std::unordered_map<int32_t, std:
     return EXEC_SUCCESS;
 }
 
-std::string XMLParser::ExtractPropertyValue(const std::string &propName, xmlNode &node)
+int32_t XMLParser::ReplenishMissThermalConfig(const PolicyConfigData::ScreenConfig& screenConfigDefault,
+                                              PolicyConfigData::ScreenConfig& screenConfig)
+{
+    HGM_LOGD("HgmXMLParser ReplenishMissThermalConfig");
+    for (const auto& [id, screenSettingDefalut] : screenConfigDefault) {
+        if (screenConfig.find(id) == screenConfig.end()) {
+            screenConfig[id] = screenSettingDefalut;
+        }
+    }
+
+    return EXEC_SUCCESS;
+}
+
+int32_t XMLParser::ParsePerformanceConfig(
+    xmlNode& node, std::unordered_map<std::string, std::string>& performanceConfig)
+{
+    HGM_LOGD("XMLParser parsing performanceConfig");
+    xmlNode *currNode = &node;
+    if (currNode->xmlChildrenNode == nullptr) {
+        HGM_LOGD("XMLParser stop parsing performanceConfig, no children nodes");
+        return HGM_ERROR;
+    }
+
+    // re-parse
+    performanceConfig.clear();
+    currNode = currNode->xmlChildrenNode;
+    for (; currNode; currNode = currNode->next) {
+        if (currNode->type != XML_ELEMENT_NODE) {
+            continue;
+        }
+        auto name = ExtractPropertyValue("name", *currNode);
+        auto value = ExtractPropertyValue("value", *currNode);
+        performanceConfig[std::move(name)] = std::move(value);
+        HGM_LOGI("HgmXMLParser performanceConfig name=%{public}s strategy=%{public}s", name.c_str(), value.c_str());
+    }
+
+    return EXEC_SUCCESS;
+}
+
+std::string XMLParser::ExtractPropertyValue(const std::string& propName, xmlNode& node)
 {
     HGM_LOGD("XMLParser extracting value : %{public}s", propName.c_str());
     std::string propValue = "";
@@ -652,4 +705,73 @@ std::vector<uint32_t> XMLParser::StringToVector(const std::string &str, const st
     return vec;
 }
 
+int32_t XMLParser::ParsePageUrlStrategy(xmlNode& node,
+    std::unordered_map<std::string, PolicyConfigData::PageUrlConfig>& pageUrlConfigMap)
+{
+    pageUrlConfigMap.clear();
+    HGM_LOGD("XMLParser parsing PageUrlConfig");
+    xmlNode *currNode = &node;
+    if (currNode->xmlChildrenNode == nullptr) {
+        HGM_LOGE("XMLParser stop parsing PageUrlConfig, no children nodes");
+        return HGM_ERROR;
+    }
+
+    currNode = currNode->xmlChildrenNode;
+    for (; currNode; currNode = currNode->next) {
+        if (currNode->type != XML_ELEMENT_NODE) {
+            continue;
+        }
+        if (currNode->xmlChildrenNode == nullptr) {
+            HGM_LOGE("XMLParser stop parsing Package, no children nodes");
+            return HGM_ERROR;
+        }
+
+        xmlNode *childNode = currNode->xmlChildrenNode;
+        PolicyConfigData::PageUrlConfig pageUrlConfig;
+        for (; childNode; childNode = childNode->next) {
+            if (childNode->type != XML_ELEMENT_NODE) {
+                continue;
+            }
+            auto name = ExtractPropertyValue("name", *childNode);
+            auto strategy = ExtractPropertyValue("strategy", *childNode);
+            mParsedData_->pageNameList_.push_back(name);
+            pageUrlConfig[name] = strategy;
+        }
+        auto packageName = ExtractPropertyValue("name", *currNode);
+        pageUrlConfigMap[packageName] = pageUrlConfig;
+    }
+    return EXEC_SUCCESS;
+}
+
+bool XMLParser::BuildStrategyConfig(xmlNode &currNode, PolicyConfigData::StrategyConfig &strategy)
+{
+    auto min = ExtractPropertyValue("min", currNode);
+    auto max = ExtractPropertyValue("max", currNode);
+    auto dynamicMode = ExtractPropertyValue("dynamicMode", currNode);
+    auto pointerMode = ExtractPropertyValue("pointerMode", currNode);
+    auto idleFps = ExtractPropertyValue("idleFps", currNode);
+    auto isFactor = ExtractPropertyValue("isFactor", currNode) == "1"; // 1:true, other:false
+    auto drawMin = ExtractPropertyValue("drawMin", currNode);
+    auto drawMax = ExtractPropertyValue("drawMax", currNode);
+    auto down = ExtractPropertyValue("down", currNode);
+    auto supportAS = ExtractPropertyValue("supportAS", currNode);
+    auto upTimeOut = ExtractPropertyValue("upTimeOut", currNode);
+    if (!IsNumber(min) || !IsNumber(max) || !IsNumber(dynamicMode)) {
+        return false;
+    }
+    strategy.min = std::stoi(min);
+    strategy.max = std::stoi(max);
+    strategy.dynamicMode = static_cast<DynamicModeType>(std::stoi(dynamicMode));
+    strategy.pointerMode = IsNumber(pointerMode) ? static_cast<PointerModeType>(std::stoi(pointerMode)) :
+        PointerModeType::POINTER_DISENABLED;
+    strategy.idleFps = IsNumber(idleFps) ? std::clamp(std::stoi(idleFps), strategy.min, strategy.max) :
+        std::max(strategy.min, static_cast<int32_t>(OLED_60_HZ));
+    strategy.isFactor = isFactor;
+    strategy.drawMin = IsNumber(drawMin) ? std::stoi(drawMin) : 0;
+    strategy.drawMax = IsNumber(drawMax) ? std::stoi(drawMax) : 0;
+    strategy.down = IsNumber(down) ? std::stoi(down) : strategy.max;
+    strategy.supportAS = IsNumber(supportAS) ? std::stoi(supportAS) : 0;
+    strategy.upTimeOut = IsNumber(upTimeOut) ? std::stoi(upTimeOut) : UP_TIMEOUT_MS;
+    return true;
+}
 } // namespace OHOS::Rosen

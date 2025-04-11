@@ -17,8 +17,8 @@
 #include <limits>
 #include <test_header.h>
 
-#include "hgm_core.h"
 #include "hgm_frame_rate_manager.h"
+#include "hgm_test_base.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -28,9 +28,12 @@ namespace Rosen {
 namespace {
     constexpr int32_t waitTaskFinishNs = 100000;
 }
-class HgmTouchManagerTest : public testing::Test {
+class HgmTouchManagerTest : public HgmTestBase {
 public:
-    static void SetUpTestCase() {}
+    static void SetUpTestCase()
+    {
+        HgmTestBase::SetUpTestCase();
+    }
     static void TearDownTestCase() {}
     void SetUp() {}
     void TearDown() {}
@@ -103,36 +106,43 @@ HWTEST_F(HgmTouchManagerTest, ChangeState, Function | SmallTest | Level1)
  */
 HWTEST_F(HgmTouchManagerTest, Up2IdleState, Function | SmallTest | Level1)
 {
-    PART("CaseDescription") {
-        auto touchManager = HgmTouchManager();
-        const int32_t rsTimeoutUs = 610000;
-        const int32_t handleRsFrameTimeUs = 510000;
-        const int32_t handleRsFrameNum = 5;
+    auto touchManager = HgmTouchManager();
+    const int32_t rsTimeoutUs = 610000;
+    const int32_t handleRsFrameTimeUs = 150000;
+    const int32_t handleRsFrameNum = 20;
+    const int32_t skipTimeUs = 2600000;
+    const int32_t upOffsetTimeUs = 400000;
 
-        STEP("1. 600ms timeout") {
-            touchManager.ChangeState(TouchState::DOWN_STATE);
-            touchManager.ChangeState(TouchState::UP_STATE);
-            usleep(waitTaskFinishNs);
-            ASSERT_EQ(touchManager.GetState(), TouchState::UP_STATE);
+    // 1. 600ms timeout
+    touchManager.ChangeState(TouchState::DOWN_STATE);
+    touchManager.ChangeState(TouchState::UP_STATE);
+    usleep(waitTaskFinishNs);
+    ASSERT_EQ(touchManager.GetState(), TouchState::UP_STATE);
 
-            usleep(rsTimeoutUs);
-            ASSERT_EQ(touchManager.GetState(), TouchState::IDLE_STATE);
+    usleep(rsTimeoutUs);
+    ASSERT_EQ(touchManager.GetState(), TouchState::IDLE_STATE);
+
+    // 2. 3s timeout
+    touchManager.ChangeState(TouchState::DOWN_STATE);
+    touchManager.ChangeState(TouchState::UP_STATE);
+    auto start  = std::chrono::steady_clock::now();
+    usleep(waitTaskFinishNs);
+    ASSERT_EQ(touchManager.GetState(), TouchState::UP_STATE);
+
+    for (int i = 0; i < handleRsFrameNum; i++) {
+        touchManager.HandleRsFrame();
+        usleep(handleRsFrameTimeUs);
+        auto end  = std::chrono::steady_clock::now();
+        if (std::chrono::duration_cast<std::chrono::microseconds>(end - start).count() > skipTimeUs) {
+            break;
         }
-        STEP("2. 3s timeout") {
-            touchManager.ChangeState(TouchState::DOWN_STATE);
-            touchManager.ChangeState(TouchState::UP_STATE);
-            usleep(waitTaskFinishNs);
-            ASSERT_EQ(touchManager.GetState(), TouchState::UP_STATE);
-
-            for (int i = 0; i < handleRsFrameNum; i++) {
-                touchManager.HandleRsFrame();
-                usleep(handleRsFrameTimeUs);
-                ASSERT_EQ(touchManager.GetState(), TouchState::UP_STATE);
-            }
-            usleep(handleRsFrameTimeUs);
-            ASSERT_EQ(touchManager.GetState(), TouchState::IDLE_STATE);
-        }
+        ASSERT_EQ(touchManager.GetState(), TouchState::UP_STATE);
     }
+    touchManager.HandleRsFrame();
+    usleep(upOffsetTimeUs);
+    touchManager.HandleRsFrame();
+    usleep(upOffsetTimeUs);
+    ASSERT_EQ(touchManager.GetState(), TouchState::IDLE_STATE);
 }
 
 /**
@@ -157,6 +167,9 @@ HWTEST_F(HgmTouchManagerTest, Up2IdleState001, Function | SmallTest | Level1)
             ASSERT_EQ(touchManager.GetState(), TouchState::UP_STATE);
 
             touchManager.OnEvent(TouchEvent::UP_TIMEOUT_EVENT);
+            usleep(rsTimeoutUs);
+            ASSERT_EQ(touchManager.GetState(), TouchState::IDLE_STATE);
+            touchManager.OnEvent(TouchEvent::RS_IDLE_TIMEOUT_EVENT);
             usleep(rsTimeoutUs);
             ASSERT_EQ(touchManager.GetState(), TouchState::IDLE_STATE);
         }

@@ -25,11 +25,16 @@
 namespace OHOS {
 namespace Rosen {
 
+//Each command HAVE TO have UNIQUE ID in ALL HISTORY
+//If a command is not used and you want to delete it,
+//just COMMENT it - and never use this value anymore
 enum RSCanvasNodeCommandType : uint16_t {
-    CANVAS_NODE_CREATE,
-    CANVAS_NODE_UPDATE_RECORDING,
-    CANVAS_NODE_CLEAR_RECORDING,
-    CANVAS_NODE_SET_HDR_PRESENT,
+    CANVAS_NODE_CREATE = 0,
+    CANVAS_NODE_UPDATE_RECORDING = 1,
+    CANVAS_NODE_CLEAR_RECORDING = 2,
+    CANVAS_NODE_SET_HDR_PRESENT = 3,
+    CANVAS_NODE_SET_LINKED_ROOTNODE = 4,
+    CANVAS_NODE_SET_IS_WIDE_COLOR_GAMUT = 5,
 };
 
 namespace Drawing {
@@ -43,6 +48,11 @@ public:
         RSContext& context, NodeId id, std::shared_ptr<Drawing::DrawCmdList> drawCmds, uint16_t modifierType);
     static void ClearRecording(RSContext& context, NodeId id);
     static void SetHDRPresent(RSContext& context, NodeId nodeId, bool hdrPresent);
+    static void SetIsWideColorGamut(RSContext& context, NodeId nodeId, bool isWideColorGamut);
+
+    // [Attention] Only used in PC window resize scene now
+    static void SetLinkedRootNodeId(RSContext& context, NodeId nodeId, NodeId rootNodeId);
+
 private:
     static bool AddCmdToSingleFrameComposer(std::shared_ptr<RSCanvasRenderNode> node,
         std::shared_ptr<Drawing::DrawCmdList> drawCmds, RSModifierType type);
@@ -60,6 +70,14 @@ ADD_COMMAND(RSCanvasNodeClearRecording,
 ADD_COMMAND(RSCanvasNodeSetHDRPresent,
     ARG(PERMISSION_APP, CANVAS_NODE, CANVAS_NODE_SET_HDR_PRESENT,
         RSCanvasNodeCommandHelper::SetHDRPresent, NodeId, bool))
+ADD_COMMAND(RSCanvasNodeSetIsWideColorGamut,
+    ARG(PERMISSION_APP, CANVAS_NODE, CANVAS_NODE_SET_IS_WIDE_COLOR_GAMUT,
+        RSCanvasNodeCommandHelper::SetIsWideColorGamut, NodeId, bool))
+
+// [Attention] Only used in PC window resize scene now
+ADD_COMMAND(RSCanvasNodeSetLinkedRootNodeId,
+    ARG(PERMISSION_APP, CANVAS_NODE, CANVAS_NODE_SET_LINKED_ROOTNODE,
+        RSCanvasNodeCommandHelper::SetLinkedRootNodeId, NodeId, NodeId))
 
 } // namespace Rosen
 } // namespace OHOS

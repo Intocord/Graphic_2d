@@ -78,8 +78,9 @@ static const std::unordered_map<MATERIAL_BLUR_STYLE, MaterialParam> KAWASE_MATER
 const bool KAWASE_BLUR_ENABLED = RSSystemProperties::GetKawaseEnabled();
 const bool HPS_BLUR_ENABLED = RSSystemProperties::GetHpsBlurEnabled();
 
-RSMaterialFilter::RSMaterialFilter(int style, float dipScale, BLUR_COLOR_MODE mode, float ratio)
-    : RSDrawingFilterOriginal(nullptr), colorMode_(mode)
+RSMaterialFilter::RSMaterialFilter(int style, float dipScale, BLUR_COLOR_MODE mode, float ratio,
+    bool disableSystemAdaptation)
+    : RSDrawingFilterOriginal(nullptr), colorMode_(mode), disableSystemAdaptation_(disableSystemAdaptation)
 {
     imageFilter_ = RSMaterialFilter::CreateMaterialStyle(static_cast<MATERIAL_BLUR_STYLE>(style), dipScale, ratio);
     type_ = FilterType::MATERIAL;
@@ -88,12 +89,14 @@ RSMaterialFilter::RSMaterialFilter(int style, float dipScale, BLUR_COLOR_MODE mo
     hash_ = SkOpts::hash(&style, sizeof(style), hash_);
     hash_ = SkOpts::hash(&colorMode_, sizeof(colorMode_), hash_);
     hash_ = SkOpts::hash(&ratio, sizeof(ratio), hash_);
+    hash_ = SkOpts::hash(&disableSystemAdaptation_, sizeof(disableSystemAdaptation_), hash_);
 }
 
 RSMaterialFilter::RSMaterialFilter(MaterialParam materialParam, BLUR_COLOR_MODE mode)
     : RSDrawingFilterOriginal(nullptr), colorMode_(mode),
       radius_(materialParam.radius), saturation_(materialParam.saturation),
-      brightness_(materialParam.brightness), maskColor_(materialParam.maskColor)
+      brightness_(materialParam.brightness), maskColor_(materialParam.maskColor),
+      disableSystemAdaptation_(materialParam.disableSystemAdaptation)
 {
     imageFilter_ = RSMaterialFilter::CreateMaterialFilter(
         materialParam.radius, materialParam.saturation, materialParam.brightness);
@@ -111,6 +114,7 @@ RSMaterialFilter::RSMaterialFilter(MaterialParam materialParam, BLUR_COLOR_MODE 
     hash_ = SkOpts::hash(&brightnessForHash, sizeof(brightnessForHash), hash_);
     hash_ = SkOpts::hash(&maskColor_, sizeof(maskColor_), hash_);
     hash_ = SkOpts::hash(&colorMode_, sizeof(colorMode_), hash_);
+    hash_ = SkOpts::hash(&disableSystemAdaptation_, sizeof(disableSystemAdaptation_), hash_);
 }
 
 RSMaterialFilter::~RSMaterialFilter() = default;
@@ -149,7 +153,7 @@ std::shared_ptr<RSDrawingFilterOriginal> RSMaterialFilter::Compose(
     if (other == nullptr) {
         return nullptr;
     }
-    MaterialParam materialParam = {radius_, saturation_, brightness_, maskColor_};
+    MaterialParam materialParam = {radius_, saturation_, brightness_, maskColor_, disableSystemAdaptation_};
     std::shared_ptr<RSMaterialFilter> result = std::make_shared<RSMaterialFilter>(materialParam, colorMode_);
     result->imageFilter_ = Drawing::ImageFilter::CreateComposeImageFilter(imageFilter_, other->GetImageFilter());
     auto otherHash = other->Hash();
@@ -296,6 +300,11 @@ RSColor RSMaterialFilter::GetMaskColor() const
 BLUR_COLOR_MODE RSMaterialFilter::GetColorMode() const
 {
     return colorMode_;
+}
+
+bool RSMaterialFilter::GetDisableSystemAdaptation() const
+{
+    return disableSystemAdaptation_;
 }
 
 bool RSMaterialFilter::CanSkipFrame() const

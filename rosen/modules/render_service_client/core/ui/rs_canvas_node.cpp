@@ -26,6 +26,11 @@
 #include "pipeline/rs_draw_cmd_list.h"
 #include "pipeline/rs_node_map.h"
 #include "transaction/rs_transaction_proxy.h"
+#include "ui/rs_ui_context.h"
+#ifdef RS_ENABLE_VK
+#include "modifier_render_thread/rs_modifiers_draw.h"
+#include "media_errors.h"
+#endif
 
 #ifdef _WIN32
 #include <windows.h>
@@ -43,22 +48,30 @@
 #endif
 namespace OHOS {
 namespace Rosen {
-RSCanvasNode::SharedPtr RSCanvasNode::Create(bool isRenderServiceNode, bool isTextureExportNode)
+RSCanvasNode::SharedPtr RSCanvasNode::Create(
+    bool isRenderServiceNode, bool isTextureExportNode, std::shared_ptr<RSUIContext> rsUIContext)
 {
-    SharedPtr node(new RSCanvasNode(isRenderServiceNode, isTextureExportNode));
-    RSNodeMap::MutableInstance().RegisterNode(node);
-
-    auto transactionProxy = RSTransactionProxy::GetInstance();
-    if (transactionProxy == nullptr) {
-        return node;
+    SharedPtr node(new RSCanvasNode(isRenderServiceNode, isTextureExportNode, rsUIContext));
+    if (rsUIContext != nullptr) {
+        rsUIContext->GetMutableNodeMap().RegisterNode(node);
+    } else {
+        RSNodeMap::MutableInstance().RegisterNode(node);
     }
+
     std::unique_ptr<RSCommand> command = std::make_unique<RSCanvasNodeCreate>(node->GetId(), isTextureExportNode);
-    transactionProxy->AddCommand(command, node->IsRenderServiceNode());
+    node->AddCommand(command, node->IsRenderServiceNode());
     return node;
 }
 
-RSCanvasNode::RSCanvasNode(bool isRenderServiceNode, bool isTextureExportNode)
-    : RSNode(isRenderServiceNode, isTextureExportNode)
+RSCanvasNode::RSCanvasNode(bool isRenderServiceNode, bool isTextureExportNode, std::shared_ptr<RSUIContext> rsUIContext)
+    : RSNode(isRenderServiceNode, isTextureExportNode, rsUIContext)
+{
+    tid_ = gettid();
+}
+
+RSCanvasNode::RSCanvasNode(bool isRenderServiceNode, NodeId id, bool isTextureExportNode,
+    std::shared_ptr<RSUIContext> rsUIContext)
+    : RSNode(isRenderServiceNode, id, isTextureExportNode, rsUIContext)
 {
     tid_ = gettid();
 }
@@ -66,18 +79,26 @@ RSCanvasNode::RSCanvasNode(bool isRenderServiceNode, bool isTextureExportNode)
 RSCanvasNode::~RSCanvasNode()
 {
     CheckThread();
+#ifdef RS_ENABLE_VK
+    if (IsHybridRenderCanvas()) {
+        RSModifiersDraw::RemoveSurfaceByNodeId(GetId(), true);
+    }
+#endif
 }
 
 void RSCanvasNode::SetHDRPresent(bool hdrPresent)
 {
     CheckThread();
-    std::unique_ptr<RSCommand> command =
-        std::make_unique<RSCanvasNodeSetHDRPresent>(GetId(), hdrPresent);
-    auto transactionProxy = RSTransactionProxy::GetInstance();
-    if (transactionProxy != nullptr) {
+    std::unique_ptr<RSCommand> command = std::make_unique<RSCanvasNodeSetHDRPresent>(GetId(), hdrPresent);
+    if (AddCommand(command, true)) {
         ROSEN_LOGD("RSCanvasNode::SetHDRPresent HDRClient set hdr true");
-        transactionProxy->AddCommand(command, true);
     }
+}
+
+void RSCanvasNode::SetIsWideColorGamut(bool isWideColorGamut)
+{
+    std::unique_ptr<RSCommand> command = std::make_unique<RSCanvasNodeSetIsWideColorGamut>(GetId(), isWideColorGamut);
+    AddCommand(command, true);
 }
 
 ExtendRecordingCanvas* RSCanvasNode::BeginRecording(int width, int height)
@@ -89,16 +110,12 @@ ExtendRecordingCanvas* RSCanvasNode::BeginRecording(int width, int height)
     if (auto recording = recordingCanvas_->GetDrawCmdList()) {
         recording->SetIsNeedUnmarshalOnDestruct(!IsRenderServiceNode());
     }
-    auto transactionProxy = RSTransactionProxy::GetInstance();
-    if (transactionProxy == nullptr) {
-        return recordingCanvas_;
-    }
     if (!recordingUpdated_) {
         return recordingCanvas_;
     }
     recordingUpdated_ = false;
     std::unique_ptr<RSCommand> command = std::make_unique<RSCanvasNodeClearRecording>(GetId());
-    transactionProxy->AddCommand(command, IsRenderServiceNode());
+    AddCommand(command, IsRenderServiceNode());
     return recordingCanvas_;
 }
 
@@ -107,20 +124,27 @@ bool RSCanvasNode::IsRecording() const
     return recordingCanvas_ != nullptr;
 }
 
+void RSCanvasNode::RegisterNodeMap()
+{
+    auto rsContext = GetRSUIContext();
+    if (rsContext == nullptr) {
+        return;
+    }
+    auto& nodeMap = rsContext->GetMutableNodeMap();
+    nodeMap.RegisterNode(shared_from_this());
+}
+
 void RSCanvasNode::CreateRenderNodeForTextureExportSwitch()
 {
     CheckThread();
-    auto transactionProxy = RSTransactionProxy::GetInstance();
-    if (transactionProxy == nullptr) {
-        return;
-    }
-    std::unique_ptr<RSCommand> command = std::make_unique<RSCanvasNodeCreate>(GetId(), isTextureExportNode_);
+
     if (IsRenderServiceNode()) {
         hasCreateRenderNodeInRS_ = true;
     } else {
         hasCreateRenderNodeInRT_ = true;
     }
-    transactionProxy->AddCommand(command, IsRenderServiceNode());
+    std::unique_ptr<RSCommand> command = std::make_unique<RSCanvasNodeCreate>(GetId(), isTextureExportNode_);
+    AddCommand(command, IsRenderServiceNode());
 }
 
 void RSCanvasNode::FinishRecording()
@@ -139,14 +163,11 @@ void RSCanvasNode::FinishRecording()
         // replace drawOpItem with cached one (generated by CPU)
         recording->GenerateCache();
     }
-    auto transactionProxy = RSTransactionProxy::GetInstance();
-    if (transactionProxy == nullptr) {
-        return;
-    }
+
     std::unique_ptr<RSCommand> command = std::make_unique<RSCanvasNodeUpdateRecording>(GetId(), recording,
         drawContentLast_ ? static_cast<uint16_t>(RSModifierType::FOREGROUND_STYLE)
                          : static_cast<uint16_t>(RSModifierType::CONTENT_STYLE));
-    transactionProxy->AddCommand(command, IsRenderServiceNode());
+    AddCommand(command, IsRenderServiceNode());
     recordingUpdated_ = true;
 }
 
@@ -157,10 +178,7 @@ void RSCanvasNode::DrawOnNode(RSModifierType type, DrawFunc func)
     recordingCanvas->SetIsCustomTextType(isCustomTextType_);
     recordingCanvas->SetIsCustomTypeface(isCustomTypeface_);
     func(recordingCanvas);
-    auto transactionProxy = RSTransactionProxy::GetInstance();
-    if (transactionProxy == nullptr) {
-        return;
-    }
+
     auto recording = recordingCanvas->GetDrawCmdList();
     if (recording) {
         recording->SetIsNeedUnmarshalOnDestruct(!IsRenderServiceNode());
@@ -175,8 +193,9 @@ void RSCanvasNode::DrawOnNode(RSModifierType type, DrawFunc func)
     }
     std::unique_ptr<RSCommand> command =
         std::make_unique<RSCanvasNodeUpdateRecording>(GetId(), recording, static_cast<uint16_t>(type));
-    transactionProxy->AddCommand(command, IsRenderServiceNode());
-    recordingUpdated_ = true;
+    if (AddCommand(command, IsRenderServiceNode())) {
+        recordingUpdated_ = true;
+    }
 }
 
 float RSCanvasNode::GetPaintWidth() const
@@ -200,10 +219,7 @@ void RSCanvasNode::SetFreeze(bool isFreeze)
     CheckThread();
     RSNode::SetDrawNode();
     std::unique_ptr<RSCommand> command = std::make_unique<RSSetFreeze>(GetId(), isFreeze);
-    auto transactionProxy = RSTransactionProxy::GetInstance();
-    if (transactionProxy != nullptr) {
-        transactionProxy->AddCommand(command, true);
-    }
+    AddCommand(command, true);
 }
 
 void RSCanvasNode::OnBoundsSizeChanged() const
@@ -221,11 +237,125 @@ void RSCanvasNode::SetBoundsChangedCallback(BoundsChangedCallback callback)
   boundsChangedCallback_ = callback;
 }
 
+#ifdef RS_ENABLE_VK
+bool RSCanvasNode::GetBitmap(Drawing::Bitmap& bitmap, std::shared_ptr<Drawing::DrawCmdList> drawCmdList)
+{
+    if (!IsHybridRenderCanvas()) {
+        return false;
+    }
+    auto pixelMap = RSModifiersDraw::GetPixelMapByNodeId(GetId(), false);
+    if (pixelMap == nullptr) {
+        RS_LOGE("RSCanvasNode::GetBitmap pixelMap is nullptr");
+        return false;
+    }
+    Drawing::ImageInfo info(pixelMap->GetWidth(), pixelMap->GetHeight(),
+        Drawing::COLORTYPE_RGBA_8888, Drawing::ALPHATYPE_PREMUL);
+    if (!bitmap.InstallPixels(info, pixelMap->GetWritablePixels(), pixelMap->GetRowBytes())) {
+        RS_LOGE("RSCanvasNode::GetBitmap get bitmap fail");
+        return false;
+    }
+    return true;
+}
+
+bool RSCanvasNode::GetPixelmap(std::shared_ptr<Media::PixelMap> pixelMap,
+    std::shared_ptr<Drawing::DrawCmdList> drawCmdList, const Drawing::Rect* rect)
+{
+    if (!IsHybridRenderCanvas()) {
+        return false;
+    }
+    if (pixelMap == nullptr || rect == nullptr) {
+        RS_LOGE("RSCanvasNode::GetPixelmap pixelMap or rect is nullptr");
+        return false;
+    }
+    auto srcPixelMap = RSModifiersDraw::GetPixelMapByNodeId(GetId(), false);
+    if (srcPixelMap == nullptr) {
+        RS_LOGE("RSCanvasNode::GetPixelmap get source pixelMap fail");
+        return false;
+    }
+    Media::Rect srcRect = { rect->GetLeft(), rect->GetTop(), rect->GetWidth(), rect->GetHeight() };
+    auto ret = srcPixelMap->ReadPixels(Media::RWPixelsOptions { static_cast<uint8_t*>(pixelMap->GetWritablePixels()),
+        pixelMap->GetByteCount(), 0, pixelMap->GetRowStride(), srcRect, Media::PixelFormat::RGBA_8888 });
+    if (ret != Media::SUCCESS) {
+        RS_LOGE("RSCanvasNode::GetPixelmap get pixelMap fail");
+        return false;
+    }
+    return true;
+}
+
+bool RSCanvasNode::ResetSurface(int width, int height)
+{
+    if (!IsHybridRenderCanvas()) {
+        return false;
+    }
+    return RSModifiersDraw::ResetSurfaceByNodeId(width, height, this->GetId(), true);
+}
+#endif
+
 void RSCanvasNode::CheckThread()
 {
     if (tid_ != gettid()) {
         ROSEN_LOGE("RSCanvasNode::CheckThread Must be called on same thread");
     }
 }
+
+// [Attention] Only used in PC window resize scene now
+void RSCanvasNode::SetLinkedRootNodeId(NodeId rootNodeId)
+{
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy == nullptr) {
+        ROSEN_LOGE("RSCanvasNode::SetLinkedRootNodeId transactionProxy is nullptr");
+        return;
+    }
+
+    ROSEN_LOGI("RSCanvasNode::SetLinkedRootNodeId nodeId: %{public}" PRIu64 ", rootNode: %{public}" PRIu64 "",
+         GetId(), rootNodeId);
+    std::unique_ptr<RSCommand> command =
+        std::make_unique<RSCanvasNodeSetLinkedRootNodeId>(GetId(), rootNodeId);
+    transactionProxy->AddCommand(command, true);
+    linkedRootNodeId_ = rootNodeId;
+}
+
+// [Attention] Only used in PC window resize scene now
+NodeId RSCanvasNode::GetLinkedRootNodeId()
+{
+    return linkedRootNodeId_;
+}
+
+bool RSCanvasNode::Marshalling(Parcel& parcel) const
+{
+    bool success =
+        parcel.WriteUint64(GetId()) && parcel.WriteBool(IsRenderServiceNode()) && parcel.WriteUint64(linkedRootNodeId_);
+    if (!success) {
+        ROSEN_LOGE("RSCanvasNode::Marshalling, read parcel failed");
+    }
+    return success;
+}
+
+RSCanvasNode::SharedPtr RSCanvasNode::Unmarshalling(Parcel& parcel)
+{
+    uint64_t id = UINT64_MAX;
+    NodeId linkedRootNodeId = INVALID_NODEID;
+    bool isRenderServiceNode = false;
+    if (!(parcel.ReadUint64(id) && parcel.ReadBool(isRenderServiceNode) && parcel.ReadUint64(linkedRootNodeId))) {
+        ROSEN_LOGE("RSCanvasNode::Unmarshalling, read param failed");
+        return nullptr;
+    }
+
+    if (auto prevNode = RSNodeMap::Instance().GetNode(id)) {
+        RS_LOGW("RSCanvasNode::Unmarshalling, the node id is already in the map");
+        // if the node id is already in the map, we should not create a new node
+        return prevNode->ReinterpretCastTo<RSCanvasNode>();
+    }
+
+    SharedPtr canvasNode(new RSCanvasNode(isRenderServiceNode, id));
+    RSNodeMap::MutableInstance().RegisterNode(canvasNode);
+
+    // for nodes constructed by unmarshalling, we should not destroy the corresponding render node on destruction
+    canvasNode->skipDestroyCommandInDestructor_ = true;
+    canvasNode->linkedRootNodeId_ = linkedRootNodeId;
+
+    return canvasNode;
+}
+
 } // namespace Rosen
 } // namespace OHOS

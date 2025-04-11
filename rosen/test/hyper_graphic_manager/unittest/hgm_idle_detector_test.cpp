@@ -17,6 +17,7 @@
 #include <test_header.h>
 
 #include "hgm_idle_detector.h"
+#include "hgm_test_base.h"
 #include "pipeline/rs_render_node.h"
 
 using namespace testing;
@@ -30,6 +31,7 @@ namespace {
     const std::string rosenWeb = "RosenWeb";
     const std::string flutterBuffer = "oh_flutter";
     const std::string otherSurface = "Other_SF";
+    constexpr uint64_t  fromtest = 3;
     constexpr uint64_t  currTime = 100000000;
     constexpr uint64_t  lastTime = 200000000;
     constexpr uint32_t  fps30HZ = 30;
@@ -39,7 +41,7 @@ namespace {
     constexpr pid_t Pid = 0;
     const NodeId id = 0;
 }
-class HgmIdleDetectorTest : public testing::Test {
+class HgmIdleDetectorTest : public HgmTestBase {
 public:
     static void SetUpTestCase();
     static void TearDownTestCase();
@@ -47,7 +49,10 @@ public:
     void TearDown();
 };
 
-void HgmIdleDetectorTest::SetUpTestCase() {}
+void HgmIdleDetectorTest::SetUpTestCase()
+{
+    HgmTestBase::SetUpTestCase();
+}
 void HgmIdleDetectorTest::TearDownTestCase() {}
 void HgmIdleDetectorTest::SetUp() {}
 void HgmIdleDetectorTest::TearDown() {}
@@ -164,6 +169,12 @@ HWTEST_F(HgmIdleDetectorTest, SetAndGetSurfaceTimeState, Function | SmallTest | 
     idleDetector->bufferFpsMap_[otherSurface] = fps120HZ;
     idleDetector->UpdateSurfaceTime(bufferName, currTime, Pid, UIFWKType::FROM_UNKNOWN);
     ASSERT_TRUE(idleDetector->GetSurfaceIdleState());
+    idleDetector->UpdateSurfaceTime("", currTime, Pid, UIFWKType::FROM_SURFACE);
+    OHOS::Rosen::UIFWKType pidType = static_cast<OHOS::Rosen::UIFWKType>(fromtest);
+    idleDetector->UpdateSurfaceTime(bufferName, currTime, Pid, pidType);
+    std::string surfaceName = "surfaceName";
+    idleDetector->surfaceTimeMap_.try_emplace(surfaceName, currTime);
+    idleDetector->UpdateSurfaceState(currTime);
 }
 
 /**

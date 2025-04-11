@@ -25,6 +25,7 @@
 #include "drawable/rs_render_node_drawable_adapter.h"
 #include "params/rs_render_params.h"
 #include "pipeline/rs_base_render_node.h"
+#include "platform/common/rs_system_properties.h"
 #ifndef ROSEN_CROSS_PLATFORM
 #include "surface_buffer.h"
 #include "sync_fence.h"
@@ -47,6 +48,7 @@ struct RSLayerInfo {
     GraphicLayerType layerType = GraphicLayerType::GRAPHIC_LAYER_TYPE_GRAPHIC;
     int32_t layerSource;
     bool arsrTag = true;
+    bool copybitTag = false;
     bool operator==(const RSLayerInfo& layerInfo) const
     {
         return (srcRect == layerInfo.srcRect) && (dstRect == layerInfo.dstRect) &&
@@ -54,7 +56,7 @@ struct RSLayerInfo {
             (zOrder == layerInfo.zOrder) && (blendType == layerInfo.blendType) &&
             (transformType == layerInfo.transformType) && (ROSEN_EQ(alpha, layerInfo.alpha)) &&
             (layerSource == layerInfo.layerSource) && (layerType == layerInfo.layerType) &&
-            (arsrTag == layerInfo.arsrTag);
+            (arsrTag == layerInfo.arsrTag) && (copybitTag == layerInfo.copybitTag);
     }
 #endif
 };
@@ -138,6 +140,50 @@ public:
     {
         return animateState_;
     }
+    void SetStencilVal(int64_t stencilVal)
+    {
+        stencilVal_ = stencilVal;
+    }
+    int64_t GetStencilVal() const
+    {
+        return stencilVal_;
+    }
+    void SetOffsetX(int32_t offsetX)
+    {
+        offsetX_ = offsetX;
+    }
+    int32_t GetOffsetX() const
+    {
+        return offsetX_;
+    }
+    void SetOffsetY(int32_t offsetY)
+    {
+        offsetY_ = offsetY;
+    }
+    int32_t GetOffsetY() const
+    {
+        return offsetY_;
+    }
+    void SetRogWidthRatio(float rogWidthRatio)
+    {
+        rogWidthRatio_ = rogWidthRatio;
+    }
+    float GetRogWidthRatio() const
+    {
+        return rogWidthRatio_;
+    }
+    void SetIsOutOfScreen(bool isOutOfScreen)
+    {
+        if (isOutOfScreen_ == isOutOfScreen) {
+            return;
+        }
+        isOutOfScreen_ = isOutOfScreen;
+        needSync_ = true;
+    }
+    bool GetIsOutOfScreen()
+    {
+        return isOutOfScreen_;
+    }
     bool GetIsRotating() const
     {
         return isRotating_;
@@ -163,6 +209,11 @@ public:
     std::string GetName() const
     {
         return name_;
+    }
+
+    std::string GetBundleName() const
+    {
+        return bundleName_;
     }
 
     // [Attention] The function only used for unlocking screen for PC currently
@@ -262,6 +313,11 @@ public:
         return uiFirstFrameGravity_;
     }
 
+    RectI GetScreenRect() const;
+    void RecordScreenRect(RectI rect);
+    void RecordDirtyRegionMatrix(const Drawing::Matrix& matrix);
+    const Drawing::Matrix& GetDirtyRegionMatrix();
+
     void SetOcclusionVisible(bool visible);
     bool GetOcclusionVisible() const override;
 
@@ -321,6 +377,12 @@ public:
 
     void SetGlobalPositionEnabled(bool isEnabled);
     bool GetGlobalPositionEnabled() const;
+
+    void SetHwcGlobalPositionEnabled(bool isEnabled);
+    bool GetHwcGlobalPositionEnabled() const;
+
+    void SetHwcCrossNode(bool isCrossNode);
+    bool IsDRMCrossNode() const;
 
     void SetIsNodeToBeCaptured(bool isNodeToBeCaptured);
     bool IsNodeToBeCaptured() const;
@@ -479,6 +541,20 @@ public:
         return sdrNit_;
     }
 
+    void SetColorFollow(bool colorFollow)
+    {
+        if (colorFollow_ == colorFollow) {
+            return;
+        }
+        colorFollow_ = colorFollow;
+        needSync_ = true;
+    }
+
+    bool GetColorFollow() const
+    {
+        return colorFollow_;
+    }
+
     void SetDisplayNit(float displayNit)
     {
         if (ROSEN_EQ(displayNit_, displayNit)) {
@@ -521,6 +597,20 @@ public:
         return layerLinearMatrix_;
     }
 
+    void SetSdrHasMetadata(bool hasMetadata)
+    {
+        if (hasMetadata_ == hasMetadata) {
+            return;
+        }
+        hasMetadata_ = hasMetadata;
+        needSync_ = true;
+    }
+
+    bool GetSdrHasMetadata() const
+    {
+        return hasMetadata_;
+    }
+
     // [Attention] The function only used for unlocking screen for PC currently
     bool IsCloneNode() const;
 
@@ -532,6 +622,16 @@ public:
     void SetIsHwcEnabledBySolidLayer(bool isHwcEnabledBySolidLayer)
     {
         isHwcEnabledBySolidLayer_ = isHwcEnabledBySolidLayer;
+    }
+
+    const Color& GetSolidLayerColor() const
+    {
+        return solidLayerColor_;
+    }
+
+    void SetSolidLayerColor(Color solidLayerColor)
+    {
+        solidLayerColor_ = solidLayerColor;
     }
 
     void SetNeedCacheSurface(bool needCacheSurface);
@@ -592,12 +692,21 @@ public:
         return isBufferFlushed_;
     }
 
-    void MarkSurfaceCapturePipeline()
+    void SetIsUnobscuredUEC(bool flag)
     {
-        isSurfaceCapturePipeline_ = true;
+        IsUnobscuredUIExtension_ = flag;
     }
 
-protected:
+    bool IsUnobscuredUIExtension() const
+    {
+        return IsUnobscuredUIExtension_;
+    }
+
+    DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr GetSourceDisplayRenderNodeDrawable() const
+    {
+        return sourceDisplayRenderNodeDrawable_;
+    }
+
 private:
     bool isMainWindowType_ = false;
     bool isLeashWindow_ = false;
@@ -607,6 +716,7 @@ private:
     RSRenderNode::WeakPtr ancestorDisplayNode_;
     DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr ancestorDisplayDrawable_;
     DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr clonedNodeRenderDrawable_;
+    DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr sourceDisplayRenderNodeDrawable_;
 
     float alpha_ = 0;
     bool isClonedNodeOnTheTree_ = false;
@@ -622,6 +732,9 @@ private:
     bool uiFirstParentFlag_ = false;
     Color backgroundColor_ = RgbPalette::Transparent();
     bool isHwcEnabledBySolidLayer_ = false;
+    RectI screenRect_;
+    Drawing::Matrix dirtyRegionMatrix_;
+    Color solidLayerColor_ = RgbPalette::Transparent();
 
     RectI dstRect_;
     RectI oldDirtyInSurface_;
@@ -632,6 +745,8 @@ private:
     Occlusion::Region transparentRegion_;
     Occlusion::Region roundedCornerRegion_;
     Occlusion::Region opaqueRegion_;
+
+    bool IsUnobscuredUIExtension_ = false;
 
     LeashPersistentId leashPersistentId_ = INVALID_LEASH_PERSISTENTID;
 
@@ -664,6 +779,7 @@ private:
     bool isInFixedRotation_ = false;
     int32_t releaseInHardwareThreadTaskNum_ = 0;
     bool animateState_ = false;
+    bool isOutOfScreen_ = false;
     bool isRotating_ = false;
     bool isSubSurfaceNode_ = false;
     bool isGlobalPositionEnabled_ = false;
@@ -673,6 +789,7 @@ private:
     std::set<NodeId> privacyContentLayerIds_ = {};
     std::set<int32_t> bufferCacheSet_ = {};
     std::string name_= "";
+    std::string bundleName_= "";
     Vector4f overDrawBufferNodeCornerRadius_;
     bool isGpuOverDrawBufferOptimizeNode_ = false;
     bool isSkipDraw_ = false;
@@ -681,9 +798,16 @@ private:
     bool needOffscreen_ = false;
     bool layerCreated_ = false;
     int32_t layerSource_ = 0;
+    int64_t stencilVal_ = -1;
     std::unordered_map<std::string, bool> watermarkHandles_ = {};
     std::vector<float> drmCornerRadiusInfo_;
     bool isForceDisableClipHoleForDRM_ = false;
+
+    int32_t offsetX_ = 0;
+    int32_t offsetY_ = 0;
+    float rogWidthRatio_ = 1.0f;
+    bool isHwcGlobalPositionEnabled_ = false;
+    bool isHwcCrossNode_ = false;
 
     Drawing::Matrix totalMatrix_;
     float globalAlpha_ = 1.0f;
@@ -693,8 +817,11 @@ private:
     float sdrNit_ = 500.0f; // default sdrNit
     float displayNit_ = 500.0f; // default displayNit_
     float brightnessRatio_ = 1.0f; // 1.0f means no discount.
-    // color temp
-    std::vector<float> layerLinearMatrix_; // matrix_1
+    bool colorFollow_ = false;
+
+    // color temperature
+    std::vector<float> layerLinearMatrix_; // matrix for linear colorspace
+    bool hasMetadata_ = false; // SDR with metadata
     bool needCacheSurface_ = false;
     
     bool hasSubSurfaceNodes_ = false;
@@ -702,8 +829,6 @@ private:
     std::unordered_map<NodeId, Drawing::Matrix> crossNodeSkipDisplayConversionMatrices_ = {};
 
     uint32_t apiCompatibleVersion_ = 0;
-
-    bool isSurfaceCapturePipeline_ = false;
 
     friend class RSSurfaceRenderNode;
     friend class RSUniRenderProcessor;

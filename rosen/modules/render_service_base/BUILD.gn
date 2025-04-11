@@ -27,7 +27,8 @@ config("export_config") {
   defines += gpu_defines
 }
 
-if (!is_mingw && !is_mac && !is_cross_platform) {
+if (!is_mingw && !is_mac && !is_cross_platform &&
+    !(host_os == "linux" && host_cpu == "arm64")) {
   defines = [ "ENABLE_RUST" ]
   rust_cxx("particle_cxx_gen") {
     sources = [ "rust/src/lib.rs" ]
@@ -82,7 +83,6 @@ ohos_source_set("render_service_base_src") {
     "src/animation/rs_animation_manager.cpp",
     "src/animation/rs_animation_marshalling.cpp",
     "src/animation/rs_animation_rate_decider.cpp",
-    "src/animation/rs_animation_report.cpp",
     "src/animation/rs_animation_timing_protocol.cpp",
     "src/animation/rs_animation_trace_utils.cpp",
     "src/animation/rs_cubic_bezier_interpolator.cpp",
@@ -173,6 +173,7 @@ ohos_source_set("render_service_base_src") {
     "src/common/rs_obj_abs_geometry.cpp",
     "src/common/rs_occlusion_region.cpp",
     "src/common/rs_occlusion_region_helper.cpp",
+    "src/common/rs_rectangles_merger.cpp",
     "src/common/rs_special_layer_manager.cpp",
     "src/common/rs_thread_handler_generic.cpp",
     "src/common/rs_thread_looper_generic.cpp",
@@ -191,11 +192,15 @@ ohos_source_set("render_service_base_src") {
     "src/ipc_callbacks/hgm_config_change_callback_stub.cpp",
     "src/ipc_callbacks/rs_application_agent_proxy.cpp",
     "src/ipc_callbacks/rs_application_agent_stub.cpp",
+    "src/ipc_callbacks/rs_first_frame_commit_callback_proxy.cpp",
+    "src/ipc_callbacks/rs_first_frame_commit_callback_stub.cpp",
     "src/ipc_callbacks/rs_frame_rate_linker_expected_fps_update_callback_proxy.cpp",
     "src/ipc_callbacks/rs_frame_rate_linker_expected_fps_update_callback_stub.cpp",
     "src/ipc_callbacks/rs_occlusion_change_callback_proxy.cpp",
     "src/ipc_callbacks/rs_occlusion_change_callback_stub.cpp",
     "src/ipc_callbacks/rs_rt_refresh_callback.cpp",
+    "src/ipc_callbacks/rs_self_drawing_node_rect_change_callback_proxy.cpp",
+    "src/ipc_callbacks/rs_self_drawing_node_rect_change_callback_stub.cpp",
     "src/ipc_callbacks/rs_surface_buffer_callback.cpp",
     "src/ipc_callbacks/rs_surface_buffer_callback_proxy.cpp",
     "src/ipc_callbacks/rs_surface_buffer_callback_stub.cpp",
@@ -250,7 +255,6 @@ ohos_source_set("render_service_base_src") {
     "src/pipeline/sk_resource_manager.cpp",
 
     #property
-    "src/property/rs_filter_cache_manager.cpp",
     "src/property/rs_point_light_manager.cpp",
     "src/property/rs_properties.cpp",
     "src/property/rs_properties_painter.cpp",
@@ -272,6 +276,7 @@ ohos_source_set("render_service_base_src") {
     "src/render/rs_dot_matrix_shader.cpp",
     "src/render/rs_drawing_filter.cpp",
     "src/render/rs_filter.cpp",
+    "src/render/rs_filter_cache_manager.cpp",
     "src/render/rs_flow_light_sweep_shader.cpp",
     "src/render/rs_fly_out_shader_filter.cpp",
     "src/render/rs_foreground_effect_filter.cpp",
@@ -283,6 +288,7 @@ ohos_source_set("render_service_base_src") {
     "src/render/rs_image_cache.cpp",
     "src/render/rs_kawase_blur.cpp",
     "src/render/rs_kawase_blur_shader_filter.cpp",
+    "src/render/rs_light_blur_shader_filter.cpp",
     "src/render/rs_light_up_effect_filter.cpp",
     "src/render/rs_linear_gradient_blur_shader_filter.cpp",
     "src/render/rs_magnifier_shader_filter.cpp",
@@ -306,13 +312,16 @@ ohos_source_set("render_service_base_src") {
     #transaction
     "src/transaction/rs_hgm_config_data.cpp",
     "src/transaction/rs_occlusion_data.cpp",
+    "src/transaction/rs_self_drawing_node_rect_data.cpp",
     "src/transaction/rs_transaction_data.cpp",
+    "src/transaction/rs_transaction_handler.cpp",
     "src/transaction/rs_transaction_metric_collector.cpp",
     "src/transaction/rs_transaction_proxy.cpp",
     "src/transaction/rs_uiextension_data.cpp",
 
     #gfx
     "src/gfx/dump/rs_dump_manager.cpp",
+    "src/gfx/first_frame_notifier/rs_first_frame_notifier.cpp",
     "src/gfx/fps_info/rs_surface_fps.cpp",
     "src/gfx/fps_info/rs_surface_fps_manager.cpp",
     "src/gfx/performance/rs_perfmonitor_reporter.cpp",
@@ -330,6 +339,9 @@ ohos_source_set("render_service_base_src") {
     "src/info_collection/rs_hardware_compose_disabled_reason_collection.cpp",
     "src/info_collection/rs_hdr_collection.cpp",
     "src/info_collection/rs_layer_compose_collection.cpp",
+
+    #monitor
+    "src/monitor/self_drawing_node_monitor.cpp",
   ]
 
   if (rs_enable_gpu) {
@@ -348,6 +360,7 @@ ohos_source_set("render_service_base_src") {
       "src/params/rs_canvas_drawing_render_params.cpp",
       "src/params/rs_display_render_params.cpp",
       "src/params/rs_effect_render_params.cpp",
+      "src/params/rs_rcd_render_params.cpp",
       "src/params/rs_render_params.cpp",
       "src/params/rs_render_thread_params.cpp",
       "src/params/rs_surface_render_params.cpp",
@@ -365,19 +378,19 @@ ohos_source_set("render_service_base_src") {
 
   if (rosen_is_ohos) {
     sources += [
-      #color_temp
-      "src/color_temp/rs_color_temp.cpp",
+      #color_temperature
+      "src/display_engine/rs_color_temperature.cpp",
 
       #luminance
-      "src/luminance/rs_luminance_control.cpp",
+      "src/display_engine/rs_luminance_control.cpp",
     ]
   } else {
     sources += [
-      #color_temp
-      "src/color_temp/mingw/rs_color_temp.cpp",
+      #color_temperature
+      "src/display_engine/mingw/rs_color_temperature.cpp",
 
       #luminance
-      "src/luminance/mingw/rs_luminance_control.cpp",
+      "src/display_engine/mingw/rs_luminance_control.cpp",
     ]
   }
 
@@ -387,8 +400,6 @@ ohos_source_set("render_service_base_src") {
       "src/command/rs_display_node_command.cpp",
 
       #common
-      "src/common/rs_occlusion_region.cpp",
-      "src/common/rs_occlusion_region_helper.cpp",
       "src/common/rs_thread_handler_generic.cpp",
       "src/common/rs_thread_looper_generic.cpp",
       "src/common/rs_thread_looper_impl.cpp",
@@ -454,6 +465,7 @@ ohos_source_set("render_service_base_src") {
       }
       if (graphic_2d_feature_enable_pgo &&
           graphic_2d_feature_product != "default") {
+        defines += [ "CM_FEATURE_ENABLE" ]
         cflags += [
           "-fprofile-use=" + rebase_path(
                   "${graphic_2d_feature_pgo_path}/librender_service_base.profdata",
@@ -499,7 +511,6 @@ ohos_source_set("render_service_base_src") {
   include_dirs = [
     "$graphic_2d_root/rosen/modules/utils",
     "$graphic_2d_root/interfaces/inner_api/common",
-    "$graphic_2d_root/rosen/modules/graphics_effect/include",
     "$graphic_2d_root/rosen/modules/render_service_base/src",
     "$graphic_2d_root/rosen/modules/render_service_base/include",
     "$graphic_2d_root/utils/color_manager/export",
@@ -510,19 +521,24 @@ ohos_source_set("render_service_base_src") {
     include_dirs += [
       "$graphic_2d_root/utils/color_manager/export",
       "//foundation/multimedia/image_framework/interfaces/innerkits/include",
+      "//foundation/graphic/graphics_effect/include",
       "//foundation/graphic/graphic_surface/interfaces/inner_api/surface",
     ]
   }
 
   deps = [
     "$graphic_2d_root/utils/sandbox:sandbox_utils",
-    "$rosen_root/modules/graphics_effect:libgraphics_effect",
     "$rosen_root/modules/platform:hilog",
     "$rosen_root/modules/platform:ipc_core",
   ]
 
+  if (is_arkui_x) {
+    deps += [ "//foundation/graphic/graphics_effect:libgraphics_effect" ]
+  }
+
   external_deps = [
     "graphic_surface:surface_headers",
+    "graphics_effect:graphics_effect_core",
     "hilog:libhilog",
   ]
 
@@ -535,10 +551,12 @@ ohos_source_set("render_service_base_src") {
       "hicollie:libhicollie",
       "hisysevent:libhisysevent",
       "image_framework:image_native",
+      "lz4:liblz4_shared",
     ]
   }
 
-  if (!is_mingw && !is_mac && !is_cross_platform) {
+  if (!is_mingw && !is_mac && !is_cross_platform &&
+      !(host_os == "linux" && host_cpu == "arm64")) {
     defines += [ "ENABLE_RUST" ]
     sources += get_target_outputs(":particle_cxx_gen")
     include_dirs += [
@@ -554,7 +572,6 @@ ohos_source_set("render_service_base_src") {
 
   if (use_video_processing_engine) {
     defines += [ "USE_VIDEO_PROCESSING_ENGINE" ]
-    include_dirs += [ "$video_processing_engine_root/interfaces/inner_api" ]
     external_deps += [ "video_processing_engine:videoprocessingengine" ]
     sources += [ "src/render/rs_colorspace_convert.cpp" ]
   }
@@ -570,6 +587,12 @@ ohos_source_set("render_service_base_src") {
   if (rosen_is_ohos && defined(enable_ipc_security_access_counter) &&
       enable_ipc_security_access_counter) {
     defines += [ "ENABLE_IPC_SECURITY_ACCESS_COUNTER" ]
+  }
+
+  if (defined(graphic_2d_math_tools_configs.vendor_root)) {
+    sources +=
+        graphic_2d_math_tools_configs.librender_service_ext_math_tools_sources
+    sources -= graphic_2d_math_tools_configs.librender_service_ext_math_tools_sources_del
   }
 
   if (defined(use_rosen_drawing) && use_rosen_drawing) {
@@ -656,7 +679,21 @@ config("render_service_base_link_config") {
     ]
 
     if (graphic_2d_feature_enable_pgo && enable_enhanced_opt) {
-      ldflags += [ "-Wl,--aarch64-inline-plt" ]
+      ldflags += [
+        "-Wl,--aarch64-inline-plt",
+        "-Wl,-plugin-opt=-split-machine-functions",
+        "-Wl,-mllvm",
+        "-Wl,-fixup-unconditional-branch-unsafely",
+        "-Wl,--no-create-thunks-introduced-by-mfs",
+        "-Wl,-mllvm",
+        "-Wl,-mfs-psi-cutoff=999500",
+        "-Wl,-z",
+        "-Wl,keep-text-section-prefix",
+        "-Wl,--symbol-ordering-file=" + rebase_path(
+                "${graphic_2d_feature_pgo_path}/librender_service_base.txt",
+                root_build_dir),
+        "-Wl,--no-warn-symbol-ordering",
+      ]
     }
   }
 }

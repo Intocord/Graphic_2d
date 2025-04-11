@@ -18,6 +18,16 @@
 #include <optional>
 #include <unordered_map>
 
+#include "recording/recording_canvas.h"
+#include "ui_effect/effect/include/background_color_effect_para.h"
+#include "ui_effect/effect/include/visual_effect.h"
+#include "ui_effect/filter/include/filter.h"
+#include "ui_effect/filter/include/filter_blur_para.h"
+#include "ui_effect/filter/include/filter_distort_para.h"
+#include "ui_effect/filter/include/filter_fly_out_para.h"
+#include "ui_effect/filter/include/filter_pixel_stretch_para.h"
+#include "ui_effect/filter/include/filter_water_ripple_para.h"
+
 #include "animation/rs_animation_timing_curve.h"
 #include "animation/rs_animation_timing_protocol.h"
 #include "animation/rs_motion_path_option.h"
@@ -31,21 +41,13 @@
 #include "modifier/rs_modifier_type.h"
 #include "modifier/rs_showing_properties_freezer.h"
 #include "modifier_ng/rs_modifier_ng_type.h"
+#include "modifier_ng/rs_node_modifier_data.h"
 #include "pipeline/rs_recording_canvas.h"
 #include "property/rs_properties.h"
 #include "render/rs_mask.h"
 #include "render/rs_path.h"
-#include "ui_effect/effect/include/background_color_effect_para.h"
-#include "ui_effect/effect/include/visual_effect.h"
-#include "ui_effect/filter/include/filter.h"
-#include "ui_effect/filter/include/filter_pixel_stretch_para.h"
-#include "ui_effect/filter/include/filter_blur_para.h"
-#include "ui_effect/filter/include/filter_water_ripple_para.h"
-#include "ui_effect/filter/include/filter_fly_out_para.h"
-#include "ui_effect/filter/include/filter_distort_para.h"
-#include "modifier_ng/rs_node_modifier_data.h"
-
-#include "recording/recording_canvas.h"
+#include "transaction/rs_sync_transaction_handler.h"
+#include "transaction/rs_transaction_handler.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -64,6 +66,7 @@ namespace ModifierNG {
 class RSModifier;
 enum class RSModifierType : uint8_t;
 }
+class RSUIContext;
 
 class RSC_EXPORT RSNode : public std::enable_shared_from_this<RSNode> {
 public:
@@ -165,7 +168,7 @@ public:
         const RSAnimationTimingProtocol& timingProtocol, const RSAnimationTimingCurve& timingCurve,
         const PropertyCallback& callback);
 
-    static void RegisterTransitionPair(NodeId inNodeId, NodeId outNodeId);
+    static void RegisterTransitionPair(NodeId inNodeId, NodeId outNodeId, const bool isInSameWindow);
     static void UnregisterTransitionPair(NodeId inNodeId, NodeId outNodeId);
 
     static void OpenImplicitAnimation(const RSAnimationTimingProtocol& timingProtocol,
@@ -174,8 +177,9 @@ public:
     static bool CloseImplicitCancelAnimation();
     static bool IsImplicitAnimationOpen();
 
-    static void ExecuteWithoutAnimation(
-        const PropertyCallback& callback, std::shared_ptr<RSImplicitAnimator> implicitAnimator = nullptr);
+    static void ExecuteWithoutAnimation(const PropertyCallback& callback,
+        const std::shared_ptr<RSUIContext> rsUIContext = nullptr,
+        std::shared_ptr<RSImplicitAnimator> implicitAnimator = nullptr);
 
     static void AddKeyFrame(
         float fraction, const RSAnimationTimingCurve& timingCurve, const PropertyCallback& callback);
@@ -183,6 +187,36 @@ public:
     static void AddDurationKeyFrame(
         int duration, const RSAnimationTimingCurve& timingCurve, const PropertyCallback& callback);
 
+    // multi-instance
+    static std::vector<std::shared_ptr<RSAnimation>> Animate(const std::shared_ptr<RSUIContext> rsUIContext,
+        const RSAnimationTimingProtocol& timingProtocol,
+        const RSAnimationTimingCurve& timingCurve, const PropertyCallback& callback,
+        const std::function<void()>& finishCallback = nullptr, const std::function<void()>& repeatCallback = nullptr);
+    static std::vector<std::shared_ptr<RSAnimation>> AnimateWithCurrentOptions(
+        const std::shared_ptr<RSUIContext> rsUIContext, const PropertyCallback& callback,
+        const std::function<void()>& finishCallback, bool timingSensitive = true);
+    static std::vector<std::shared_ptr<RSAnimation>> AnimateWithCurrentCallback(
+        const std::shared_ptr<RSUIContext> rsUIContext, const RSAnimationTimingProtocol& timingProtocol,
+        const RSAnimationTimingCurve& timingCurve, const PropertyCallback& callback);
+
+    static void RegisterTransitionPair(const std::shared_ptr<RSUIContext> rsUIContext,
+        NodeId inNodeId, NodeId outNodeId, const bool isInSameWindow);
+    static void UnregisterTransitionPair(const std::shared_ptr<RSUIContext> rsUIContext,
+        NodeId inNodeId, NodeId outNodeId);
+
+    static void OpenImplicitAnimation(const std::shared_ptr<RSUIContext> rsUIContext,
+        const RSAnimationTimingProtocol& timingProtocol, const RSAnimationTimingCurve& timingCurve,
+        const std::function<void()>& finishCallback = nullptr);
+    static std::vector<std::shared_ptr<RSAnimation>> CloseImplicitAnimation(
+        const std::shared_ptr<RSUIContext> rsUIContext);
+    static bool CloseImplicitCancelAnimation(const std::shared_ptr<RSUIContext> rsUIContext);
+    static bool IsImplicitAnimationOpen(const std::shared_ptr<RSUIContext> rsUIContext);
+    static void AddKeyFrame(const std::shared_ptr<RSUIContext> rsUIContext, float fraction,
+        const RSAnimationTimingCurve& timingCurve, const PropertyCallback& callback);
+    static void AddKeyFrame(
+        const std::shared_ptr<RSUIContext> rsUIContext, float fraction, const PropertyCallback& callback);
+    static void AddDurationKeyFrame(const std::shared_ptr<RSUIContext> rsUIContext, int duration,
+        const RSAnimationTimingCurve& timingCurve, const PropertyCallback& callback);
     void NotifyTransition(const std::shared_ptr<const RSTransitionEffect>& effect, bool isTransitionIn);
 
     void AddAnimation(const std::shared_ptr<RSAnimation>& animation, bool isStartAnimation = true);
@@ -531,9 +565,24 @@ public:
     bool GetIsDrawn();
     void SetDrawNode();
 
+    std::shared_ptr<RSUIContext> GetRSUIContext()
+    {
+        return rsUIContext_.lock();
+    }
+    void SetRSUIContext(std::shared_ptr<RSUIContext> rsUIContext);
+
+    void SetSkipCheckInMultiInstance(bool isSkipCheckInMultiInstance);
+
+#ifdef RS_ENABLE_VK
+    bool IsHybridRenderCanvas() const;
+    void SetHybridRenderCanvas(bool hybridRenderCanvas);
+#endif
+
 protected:
-    explicit RSNode(bool isRenderServiceNode, bool isTextureExportNode = false);
-    explicit RSNode(bool isRenderServiceNode, NodeId id, bool isTextureExportNode = false);
+    explicit RSNode(
+        bool isRenderServiceNode, bool isTextureExportNode = false, std::shared_ptr<RSUIContext> rsUIContext = nullptr);
+    explicit RSNode(bool isRenderServiceNode, NodeId id, bool isTextureExportNode = false,
+        std::shared_ptr<RSUIContext> rsUIContext = nullptr);
 
     bool isRenderServiceNode_;
     bool isTextureExportNode_ = false;
@@ -564,6 +613,12 @@ protected:
     {
         return propertyMutex_;
     }
+    bool CheckMultiThreadAccess(const std::string& func) const;
+    virtual void RegisterNodeMap() {}
+    std::shared_ptr<RSTransactionHandler> GetRSTransaction() const;
+    bool AddCommand(std::unique_ptr<RSCommand>& command, bool isRenderServiceCommand = false,
+        FollowType followType = FollowType::NONE, NodeId nodeId = 0) const;
+
 private:
     static NodeId GenerateId();
     static void InitUniRenderEnabled();
@@ -585,6 +640,7 @@ private:
     void SetBackgroundBlurColorMode(int colorMode);
     void SetBackgroundBlurRadiusX(float blurRadiusX);
     void SetBackgroundBlurRadiusY(float blurRadiusY);
+    void SetBgBlurDisableSystemAdaptation(bool disableSystemAdaptation);
 
     void SetForegroundBlurRadius(float radius);
     void SetForegroundBlurSaturation(float saturation);
@@ -593,10 +649,12 @@ private:
     void SetForegroundBlurColorMode(int colorMode);
     void SetForegroundBlurRadiusX(float blurRadiusX);
     void SetForegroundBlurRadiusY(float blurRadiusY);
+    void SetFgBlurDisableSystemAdaptation(bool disableSystemAdaptation);
 
     bool AnimationCallback(AnimationId animationId, AnimationCallbackEvent event);
     bool HasPropertyAnimation(const PropertyId& id);
     std::vector<AnimationId> GetAnimationByPropertyId(const PropertyId& id);
+    bool FallbackAnimationsToContext();
     void FallbackAnimationsToRoot();
     void AddAnimationInner(const std::shared_ptr<RSAnimation>& animation);
     void FinishAnimationByProperty(const PropertyId& id);
@@ -607,7 +665,6 @@ private:
     void UpdateModifierMotionPathOption();
     void MarkAllExtendModifierDirty();
     void ResetExtendModifierDirty();
-    void UpdateImplicitAnimator();
     void SetParticleDrawRegion(std::vector<ParticleParams>& particleParams);
 
     // Planning: refactor RSUIAnimationManager and remove this method
@@ -621,7 +678,6 @@ private:
     float globalPositionX_ = 0.f;
     float globalPositionY_ = 0.f;
 
-    pid_t implicitAnimatorTid_ = 0;
     bool extendModifierIsDirty_ { false };
 
     bool isNodeGroup_ = false;
@@ -634,7 +690,9 @@ private:
     bool isUifirstNode_ = true;
     bool isForceFlag_ = false;
     bool isUifirstEnable_ = false;
+    bool isSkipCheckInMultiInstance_ = false;
     RSUIFirstSwitch uiFirstSwitch_ = RSUIFirstSwitch::NONE;
+    std::weak_ptr<RSUIContext> rsUIContext_;
 
     RSModifierExtractor stagingPropertiesExtractor_;
     RSShowingPropertiesFreezer showingPropertiesFreezer_;
@@ -652,11 +710,14 @@ private:
     std::unordered_map<AnimationId, std::shared_ptr<RSAnimation>> animations_;
     std::unordered_map<PropertyId, uint32_t> animatingPropertyNum_;
     std::shared_ptr<RSMotionPathOption> motionPathOption_;
-    std::shared_ptr<RSImplicitAnimator> implicitAnimator_;
     std::shared_ptr<const RSTransitionEffect> transitionEffect_;
 
     std::recursive_mutex animationMutex_;
     mutable std::recursive_mutex propertyMutex_;
+
+#ifdef RS_ENABLE_VK
+    bool hybridRenderCanvas_ = false;
+#endif
 
     friend class RSUIDirector;
     friend class RSTransition;

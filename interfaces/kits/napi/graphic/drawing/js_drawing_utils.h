@@ -27,6 +27,7 @@
 #include "native_engine/native_engine.h"
 #include "native_engine/native_value.h"
 #include "text/font.h"
+#include "text/font_mgr.h"
 #include "text/font_metrics.h"
 #include "text/font_types.h"
 #include "utils/point.h"
@@ -192,6 +193,7 @@ constexpr size_t ARGC_EIGHT = 8;
 constexpr size_t ARGC_NINE = 9;
 constexpr int NUMBER_TWO = 2;
 constexpr int MAX_PAIRS_PATHVERB = 4;
+constexpr int MAX_ELEMENTSIZE = 3000 * 3000;
 extern const char* const JSCOLOR[4];
 
 enum class DrawingErrorCode : int32_t {
@@ -478,6 +480,8 @@ inline napi_value GetColorAndConvertToJsValue(napi_env env, const Color& color)
 napi_value NapiThrowError(napi_env env, DrawingErrorCode err, const std::string& message);
 
 std::shared_ptr<Font> GetThemeFont(std::shared_ptr<Font> font);
+std::shared_ptr<Font> MatchThemeFont(std::shared_ptr<Font> font, int32_t unicode);
+std::shared_ptr<FontMgr> GetFontMgr(std::shared_ptr<Font> font);
 } // namespace Drawing
 } // namespace OHOS::Rosen
 

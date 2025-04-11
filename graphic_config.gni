@@ -223,10 +223,20 @@ check_broker_ext_file_args = [
   rebase_path(
       "//foundation/graphic/graphic_2d_ext/ohcore/build/broker_config.gni"),
 ]
+check_math_tools_ext_file_args = [
+  "--filename",
+  rebase_path(
+      "//foundation/graphic/graphic_2d_ext/math_tools/build/math_tools_config.gni"),
+]
 check_hgm_ext_file_args = [
   "--filename",
   rebase_path(
       "//foundation/graphic/graphic_2d_ext/hgm_manager/build/hgm_config.gni"),
+]
+check_modifiers_draw_ext_file_args = [
+  "--filename",
+  rebase_path(
+      "//foundation/graphic/graphic_2d_ext/modifiers_draw/build/modifiers_draw_config.gni"),
 ]
 
 if (exec_script(check_graphic_ext_file_script,
@@ -235,8 +245,8 @@ if (exec_script(check_graphic_ext_file_script,
   ddgr_ext_configs = {
     import("//foundation/graphic/graphic_2d_ext/ddgr/config.gni")
   }
+  import("//foundation/graphic/graphic_2d_ext/ddgr/config.gni")
   if (graphic_2d_feature_ace_enable_gpu && graphic_2d_feature_enable_vulkan) {
-    import("//foundation/graphic/graphic_2d_ext/ddgr/config.gni")
     if (defined(graphic_2d_ext_feature_enable_ddgr) &&
         graphic_2d_ext_feature_enable_ddgr) {
       gpu_defines += [ "ENABLE_DDGR_OPTIMIZE" ]
@@ -292,6 +302,17 @@ if (exec_script(check_graphic_ext_file_script,
   }
 }
 
+graphic_2d_math_tools_configs = {
+}
+if (exec_script(check_graphic_ext_file_script,
+                check_math_tools_ext_file_args,
+                "string") == "True") {
+  graphic_2d_math_tools_configs = {
+    import(
+        "//foundation/graphic/graphic_2d_ext/math_tools/build/math_tools_config.gni")
+  }
+}
+
 check_platform_ext_file_args = [
   "--filename",
   rebase_path("//foundation/graphic/graphic_2d_ext/platform/config.gni"),
@@ -304,6 +325,22 @@ if (exec_script(check_graphic_ext_file_script,
   graphic_2d_platform_configs = {
     import("//foundation/graphic/graphic_2d_ext/platform/config.gni")
   }
+}
+
+graphic_2d_modifiers_draw_configs = {
+}
+if (exec_script(check_graphic_ext_file_script,
+                check_modifiers_draw_ext_file_args,
+                "string") == "True") {
+  graphic_2d_modifiers_draw_configs = {
+    import(
+        "//foundation/graphic/graphic_2d_ext/modifiers_draw/build/modifiers_draw_config.gni")
+  }
+}
+
+if (graphic_2d_feature_enable_vulkan &&
+    defined(graphic_2d_modifiers_draw_configs.vendor_root)) {
+  gpu_defines += [ "ACE_ENABLE_HYBRID_RENDER" ]
 }
 
 flutter_root = "//third_party/flutter"
@@ -324,6 +361,8 @@ ace_root = "//foundation/arkui/ace_engine"
 bundlefwk_path = "//foundation/bundlemanager/bundle_framework"
 bundlefwk_inner_api_path = "${bundlefwk_path}/interfaces/inner_api"
 mindspore_root = "//third_party/mindspore"
+rosen_root = "//foundation/graphic/graphic_2d/rosen"
+drivers_display_interface = "//drivers/peripheral/display/interfaces"
 
 accessibility_enable = false
 if (defined(global_parts_info) &&

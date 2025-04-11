@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022-2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2022-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -31,6 +31,7 @@
 #include "gtest/gtest.h"
 #include "rosen_text/typography.h"
 #include "rosen_text/typography_create.h"
+#include "text_style.h"
 #include "txt/text_bundle_config_parser.h"
 
 using namespace OHOS::Rosen;
@@ -42,12 +43,104 @@ namespace {
 const double LEFT_POS = 50.0;
 const double RIGHT_POS = 150.0;
 const double ARC_FONT_SIZE = 30;
+const double DEFAULT_FONT_SIZE = 50;
+const char* DEFAULT_TEXT = "text";
+const char* DEFAULT_LONG_TEXT =
+    "中文你好世界。 English Hello World.中文你好世界。 English Hello World.中文你好世界。 English Hello "
+    "World.中文你好世界。 English Hello World.";
 const double MAX_WIDTH = 800.0;
 const double SWEEP_DEGREE = 180.0;
+constexpr static float FLOAT_DATA_EPSILON = 1e-6f;
+const std::string VIS_LIST_FILE_NAME = "/system/fonts/visibility_list.json";
 } // namespace
 
 class OH_Drawing_TypographyTest : public testing::Test {
+public:
+    void SetUp() override;
+    void TearDown() override;
+    void CreateTypographyHandler();
+    void CreateTypography();
+    void AddText();
+    void Layout();
+    void Paint();
+
+protected:
+    OH_Drawing_TypographyCreate* fHandler{nullptr};
+    OH_Drawing_Typography* fTypography{nullptr};
+    OH_Drawing_TypographyStyle* fTypoStyle{nullptr};
+    OH_Drawing_Canvas* fCanvas{nullptr};
+    OH_Drawing_Bitmap* fBitmap{nullptr};
+    int fLayoutWidth{50};
 };
+
+void OH_Drawing_TypographyTest::SetUp()
+{
+    fTypoStyle = OH_Drawing_CreateTypographyStyle();
+    ASSERT_NE(fTypoStyle, nullptr);
+    OH_Drawing_SetTypographyTextFontSize(fTypoStyle, DEFAULT_FONT_SIZE);
+}
+
+void OH_Drawing_TypographyTest::TearDown()
+{
+    if (fHandler != nullptr) {
+        OH_Drawing_DestroyTypographyHandler(fHandler);
+        fHandler = nullptr;
+    }
+    if (fTypography != nullptr) {
+        OH_Drawing_DestroyTypography(fTypography);
+        fTypography = nullptr;
+    }
+    if (fTypoStyle != nullptr) {
+        OH_Drawing_DestroyTypographyStyle(fTypoStyle);
+        fTypoStyle = nullptr;
+    }
+    if (fBitmap != nullptr) {
+        OH_Drawing_BitmapDestroy(fBitmap);
+        fBitmap = nullptr;
+    }
+    if (fCanvas != nullptr) {
+        OH_Drawing_CanvasDestroy(fCanvas);
+        fCanvas = nullptr;
+    }
+}
+
+void OH_Drawing_TypographyTest::CreateTypographyHandler()
+{
+    fHandler = OH_Drawing_CreateTypographyHandler(fTypoStyle, OH_Drawing_CreateFontCollection());
+    ASSERT_NE(fHandler, nullptr);
+}
+
+void OH_Drawing_TypographyTest::CreateTypography()
+{
+    fTypography = OH_Drawing_CreateTypography(fHandler);
+    ASSERT_NE(fTypography, nullptr);
+}
+
+void OH_Drawing_TypographyTest::AddText()
+{
+    OH_Drawing_TextStyle* txtStyle = OH_Drawing_CreateTextStyle();
+    ASSERT_NE(txtStyle, nullptr);
+    OH_Drawing_SetTextStyleFontSize(txtStyle, DEFAULT_FONT_SIZE);
+    OH_Drawing_TypographyHandlerPushTextStyle(fHandler, txtStyle);
+    OH_Drawing_TypographyHandlerAddText(fHandler, DEFAULT_TEXT);
+}
+
+
+void OH_Drawing_TypographyTest::Layout()
+{
+    OH_Drawing_TypographyLayout(fTypography, fLayoutWidth);
+}
+
+void OH_Drawing_TypographyTest::Paint()
+{
+    double position[2] = {10.0, 15.0};
+    fBitmap = OH_Drawing_BitmapCreate();
+    fCanvas = OH_Drawing_CanvasCreate();
+    ASSERT_NE(fTypography, nullptr);
+    OH_Drawing_CanvasBind(fCanvas, fBitmap);
+    OH_Drawing_CanvasClear(fCanvas, OH_Drawing_ColorSetArgb(0xFF, 0xFF, 0xFF, 0xFF));
+    OH_Drawing_TypographyPaint(fTypography, fCanvas, position[0], position[1]);
+}
 
 static TypographyStyle* ConvertToOriginalText(OH_Drawing_TypographyStyle* style)
 {
@@ -59,6 +152,46 @@ static TextStyle* ConvertToOriginalText(OH_Drawing_TextStyle* style)
     return reinterpret_cast<TextStyle*>(style);
 }
 
+static void CheckTypographyRectsForRange(OH_Drawing_Typography* typography)
+{
+    struct TextBoxTestCase {
+        size_t start;
+        size_t end;
+        OH_Drawing_RectHeightStyle heightStyle;
+        OH_Drawing_RectWidthStyle widthStyle;
+        float expectedLeft;
+        float expectedTop;
+        float expectedRight;
+        float expectedBottom;
+    };
+    std::vector<TextBoxTestCase> RANGE_TEST_RESULT = {
+        { 0, 2, RECT_HEIGHT_STYLE_MAX, RECT_WIDTH_STYLE_TIGHT, 0.0f, 0.0f, 239.999786f, 360.000000f },
+        { 5, 7, RECT_HEIGHT_STYLE_STRUCT, RECT_WIDTH_STYLE_TIGHT, 599.999451f, 60.0f, 839.999207f, 300.0f },
+        { 34, 36, RECT_HEIGHT_STYLE_INCLUDELINESPACETOP, RECT_WIDTH_STYLE_TIGHT, 806.039307f, 720.000000f,
+            1046.039062f, 1080.000000f },
+        { 37, 39, RECT_HEIGHT_STYLE_INCLUDELINESPACEMIDDLE, RECT_WIDTH_STYLE_TIGHT, 0.000000f, 1149.337036f,
+            239.999817f, 1509.337036f },
+        { 41, 43, RECT_HEIGHT_STYLE_INCLUDELINESPACEBOTTOM, RECT_WIDTH_STYLE_TIGHT, 479.999573f, 1218.674072f,
+            719.999329f, 1578.674072f },
+        { 45, 47, RECT_HEIGHT_STYLE_TIGHT, RECT_WIDTH_STYLE_TIGHT,
+            959.999084f, 1218.674072f, 1199.998779f, 1359.314209f },
+        { 49, 51, RECT_HEIGHT_STYLE_TIGHT, RECT_WIDTH_STYLE_MAX, 240.000000f, 1578.674072f, 480.000000f, 1719.314209f }
+    };
+    for (size_t i = 0; i < RANGE_TEST_RESULT.size(); ++i) {
+        auto rect = OH_Drawing_TypographyGetRectsForRange(typography, RANGE_TEST_RESULT[i].start,
+            RANGE_TEST_RESULT[i].end, RANGE_TEST_RESULT[i].heightStyle, RANGE_TEST_RESULT[i].widthStyle);
+        const auto& testCase = RANGE_TEST_RESULT[i];
+        const float left = OH_Drawing_GetLeftFromTextBox(rect, 0);
+        const float right = OH_Drawing_GetRightFromTextBox(rect, 0);
+        const float top = OH_Drawing_GetTopFromTextBox(rect, 0);
+        const float bottom = OH_Drawing_GetBottomFromTextBox(rect, 0);
+        EXPECT_NEAR(left, testCase.expectedLeft, FLOAT_DATA_EPSILON);
+        EXPECT_NEAR(right, testCase.expectedRight, FLOAT_DATA_EPSILON);
+        EXPECT_NEAR(top, testCase.expectedTop, FLOAT_DATA_EPSILON);
+        EXPECT_NEAR(bottom, testCase.expectedBottom, FLOAT_DATA_EPSILON);
+        OH_Drawing_TypographyDestroyTextBox(rect);
+    }
+}
 /*
  * @tc.name: OH_Drawing_TypographyTest001
  * @tc.desc: test for creating TypographyStyle
@@ -371,6 +504,8 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest016, TestSize.Level
     EXPECT_EQ(indents[1], OH_Drawing_TypographyGetIndentsWithIndex(typography, 1));
     EXPECT_EQ(indents[0], OH_Drawing_TypographyGetIndentsWithIndex(typography, 0));
     double maxWidth = 800.0;
+    EXPECT_EQ(static_cast<int>(OH_Drawing_TypographyGetAlphabeticBaseline(typography)), 0);
+    EXPECT_EQ(static_cast<int>(OH_Drawing_TypographyGetIdeographicBaseline(typography)), 0);
     OH_Drawing_TypographyLayout(typography, maxWidth);
     EXPECT_EQ(maxWidth, OH_Drawing_TypographyGetMaxWidth(typography));
     double position[2] = { 10.0, 15.0 };
@@ -398,43 +533,134 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest016, TestSize.Level
 }
 
 /*
- * @tc.name: OH_Drawing_TypographyTest017
- * @tc.desc: test for break strategy
+ * @tc.name: OH_Drawing_TypographyTest_BreakStrategy_001
+ * @tc.desc: test for break strategy GREEDY
  * @tc.type: FUNC
  */
-HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest017, TestSize.Level1)
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest_BreakStrategy_001, TestSize.Level1)
 {
-    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
-    OH_Drawing_SetTypographyTextBreakStrategy(typoStyle, BREAK_STRATEGY_GREEDY);
-    EXPECT_EQ(ConvertToOriginalText(typoStyle)->breakStrategy, BreakStrategy::GREEDY);
-    OH_Drawing_SetTypographyTextBreakStrategy(typoStyle, BREAK_STRATEGY_HIGH_QUALITY);
-    EXPECT_EQ(ConvertToOriginalText(typoStyle)->breakStrategy, BreakStrategy::HIGH_QUALITY);
-    OH_Drawing_SetTypographyTextBreakStrategy(typoStyle, BREAK_STRATEGY_BALANCED);
-    EXPECT_EQ(ConvertToOriginalText(typoStyle)->breakStrategy, BreakStrategy::BALANCED);
-    OH_Drawing_SetTypographyTextBreakStrategy(typoStyle, -1);
-    EXPECT_EQ(ConvertToOriginalText(typoStyle)->breakStrategy, BreakStrategy::GREEDY);
     OH_Drawing_SetTypographyTextBreakStrategy(nullptr, 0);
-    OH_Drawing_DestroyTypographyStyle(typoStyle);
+    OH_Drawing_SetTypographyTextBreakStrategy(fTypoStyle, -1);
+    EXPECT_EQ(ConvertToOriginalText(fTypoStyle)->breakStrategy, BreakStrategy::GREEDY);
+
+    OH_Drawing_SetTypographyTextBreakStrategy(fTypoStyle, BREAK_STRATEGY_GREEDY);
+    EXPECT_EQ(ConvertToOriginalText(fTypoStyle)->breakStrategy, BreakStrategy::GREEDY);
+    CreateTypographyHandler();
+    OH_Drawing_TypographyHandlerAddText(fHandler, DEFAULT_LONG_TEXT);
+    CreateTypography();
+    OH_Drawing_TypographyLayout(fTypography, 200);
+    EXPECT_EQ(OH_Drawing_TypographyGetHeight(fTypography), 1180);
+    EXPECT_EQ(::round(OH_Drawing_TypographyGetLongestLineWithIndent(fTypography)), 200);
 }
 
 /*
- * @tc.name: OH_Drawing_TypographyTest018
+ * @tc.name: OH_Drawing_TypographyTest_BreakStrategy_002
+ * @tc.desc: test for break strategy HIGH_QUALITY
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest_BreakStrategy_002, TestSize.Level1)
+{
+    OH_Drawing_SetTypographyTextBreakStrategy(fTypoStyle, BREAK_STRATEGY_HIGH_QUALITY);
+    EXPECT_EQ(ConvertToOriginalText(fTypoStyle)->breakStrategy, BreakStrategy::HIGH_QUALITY);
+    CreateTypographyHandler();
+    OH_Drawing_TypographyHandlerAddText(fHandler, DEFAULT_LONG_TEXT);
+    CreateTypography();
+    OH_Drawing_TypographyLayout(fTypography, 200);
+    EXPECT_EQ(OH_Drawing_TypographyGetHeight(fTypography), 1180);
+    EXPECT_EQ(::round(OH_Drawing_TypographyGetLongestLineWithIndent(fTypography)), 200);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest_BreakStrategy_003
+ * @tc.desc: test for break strategy BALANCED
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest_BreakStrategy_003, TestSize.Level1)
+{
+    OH_Drawing_SetTypographyTextBreakStrategy(fTypoStyle, BREAK_STRATEGY_BALANCED);
+    EXPECT_EQ(ConvertToOriginalText(fTypoStyle)->breakStrategy, BreakStrategy::BALANCED);
+    CreateTypographyHandler();
+    OH_Drawing_TypographyHandlerAddText(fHandler, DEFAULT_LONG_TEXT);
+    CreateTypography();
+    OH_Drawing_TypographyLayout(fTypography, 200);
+    EXPECT_EQ(OH_Drawing_TypographyGetHeight(fTypography), 1593);
+    EXPECT_EQ(::round(OH_Drawing_TypographyGetLongestLineWithIndent(fTypography)), 213);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest_wordBreak_001
  * @tc.desc: test for word break type
  * @tc.type: FUNC
  */
-HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest018, TestSize.Level1)
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest_wordBreak_001, TestSize.Level1)
 {
-    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
-    OH_Drawing_SetTypographyTextWordBreakType(typoStyle, WORD_BREAK_TYPE_NORMAL);
-    EXPECT_EQ(ConvertToOriginalText(typoStyle)->wordBreakType, WordBreakType::NORMAL);
-    OH_Drawing_SetTypographyTextWordBreakType(typoStyle, WORD_BREAK_TYPE_BREAK_ALL);
-    EXPECT_EQ(ConvertToOriginalText(typoStyle)->wordBreakType, WordBreakType::BREAK_ALL);
-    OH_Drawing_SetTypographyTextWordBreakType(typoStyle, WORD_BREAK_TYPE_BREAK_WORD);
-    EXPECT_EQ(ConvertToOriginalText(typoStyle)->wordBreakType, WordBreakType::BREAK_WORD);
-    OH_Drawing_SetTypographyTextWordBreakType(typoStyle, -1);
-    EXPECT_EQ(ConvertToOriginalText(typoStyle)->wordBreakType, WordBreakType::BREAK_WORD);
     OH_Drawing_SetTypographyTextWordBreakType(nullptr, 0);
-    OH_Drawing_DestroyTypographyStyle(typoStyle);
+    OH_Drawing_SetTypographyTextWordBreakType(fTypoStyle, -1);
+    EXPECT_EQ(ConvertToOriginalText(fTypoStyle)->wordBreakType, WordBreakType::BREAK_WORD);
+
+    OH_Drawing_SetTypographyTextWordBreakType(fTypoStyle, WORD_BREAK_TYPE_NORMAL);
+    EXPECT_EQ(ConvertToOriginalText(fTypoStyle)->wordBreakType, WordBreakType::NORMAL);
+    CreateTypographyHandler();
+    OH_Drawing_TypographyHandlerAddText(fHandler, DEFAULT_LONG_TEXT);
+    CreateTypography();
+    OH_Drawing_TypographyLayout(fTypography, 200);
+    EXPECT_EQ(OH_Drawing_TypographyGetLineCount(fTypography), 20);
+    EXPECT_EQ(OH_Drawing_TypographyGetHeight(fTypography), 1180);
+    EXPECT_EQ(::round(OH_Drawing_TypographyGetLongestLineWithIndent(fTypography)), 200);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest_wordBreak_002
+ * @tc.desc: test for word break type
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest_wordBreak_002, TestSize.Level1)
+{
+    OH_Drawing_SetTypographyTextWordBreakType(fTypoStyle, WORD_BREAK_TYPE_BREAK_ALL);
+    EXPECT_EQ(ConvertToOriginalText(fTypoStyle)->wordBreakType, WordBreakType::BREAK_ALL);
+    CreateTypographyHandler();
+    OH_Drawing_TypographyHandlerAddText(fHandler, DEFAULT_LONG_TEXT);
+    CreateTypography();
+    OH_Drawing_TypographyLayout(fTypography, 200);
+    EXPECT_EQ(OH_Drawing_TypographyGetLineCount(fTypography), 18);
+    EXPECT_EQ(OH_Drawing_TypographyGetHeight(fTypography), 1062);
+    EXPECT_EQ(::round(OH_Drawing_TypographyGetLongestLineWithIndent(fTypography)), 213);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest_wordBreak_003
+ * @tc.desc: test for word break type
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest_wordBreak_003, TestSize.Level1)
+{
+    OH_Drawing_SetTypographyTextWordBreakType(fTypoStyle, WORD_BREAK_TYPE_BREAK_WORD);
+    EXPECT_EQ(ConvertToOriginalText(fTypoStyle)->wordBreakType, WordBreakType::BREAK_WORD);
+    CreateTypographyHandler();
+    OH_Drawing_TypographyHandlerAddText(fHandler, DEFAULT_LONG_TEXT);
+    CreateTypography();
+    OH_Drawing_TypographyLayout(fTypography, 200);
+    EXPECT_EQ(OH_Drawing_TypographyGetLineCount(fTypography), 20);
+    EXPECT_EQ(OH_Drawing_TypographyGetHeight(fTypography), 1180);
+    EXPECT_EQ(::round(OH_Drawing_TypographyGetLongestLineWithIndent(fTypography)), 200);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest_wordBreak_004
+ * @tc.desc: test for word break type
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest_wordBreak_004, TestSize.Level1)
+{
+    OH_Drawing_SetTypographyTextWordBreakType(fTypoStyle, WORD_BREAK_TYPE_BREAK_HYPHEN);
+    EXPECT_EQ(ConvertToOriginalText(fTypoStyle)->wordBreakType, WordBreakType::BREAK_HYPHEN);
+    CreateTypographyHandler();
+    OH_Drawing_TypographyHandlerAddText(fHandler, DEFAULT_LONG_TEXT);
+    CreateTypography();
+    OH_Drawing_TypographyLayout(fTypography, 200);
+    EXPECT_EQ(OH_Drawing_TypographyGetLineCount(fTypography), 20);
+    EXPECT_EQ(OH_Drawing_TypographyGetHeight(fTypography), 1180);
+    EXPECT_EQ(::round(OH_Drawing_TypographyGetLongestLineWithIndent(fTypography)), 200);
 }
 
 /*
@@ -826,13 +1052,19 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest035, TestSize.Level
  */
 HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest036, TestSize.Level1)
 {
-    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
-    OH_Drawing_SetTypographyTextLineStyleFontSize(typoStyle, 80);
-    EXPECT_EQ(ConvertToOriginalText(typoStyle)->lineStyleFontSize, 80);
-    OH_Drawing_SetTypographyTextLineStyleFontSize(typoStyle, 40);
-    EXPECT_EQ(ConvertToOriginalText(typoStyle)->lineStyleFontSize, 40);
+    OH_Drawing_SetTypographyTextUseLineStyle(fTypoStyle, true);
+
+    OH_Drawing_SetTypographyTextLineStyleFontSize(fTypoStyle, 80);
+    EXPECT_EQ(OH_Drawing_TypographyTextlineStyleGetFontSize(fTypoStyle), 80);
+    OH_Drawing_SetTypographyTextLineStyleFontSize(fTypoStyle, 100);
+    EXPECT_EQ(OH_Drawing_TypographyTextlineStyleGetFontSize(fTypoStyle), 100);
     OH_Drawing_SetTypographyTextLineStyleFontSize(nullptr, 0);
-    OH_Drawing_DestroyTypographyStyle(typoStyle);
+
+    CreateTypographyHandler();
+    OH_Drawing_TypographyHandlerAddText(fHandler, DEFAULT_TEXT);
+    CreateTypography();
+    Layout();
+    EXPECT_EQ(OH_Drawing_TypographyGetLineHeight(fTypography, 0), 117);
 }
 
 /*
@@ -859,13 +1091,19 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest037, TestSize.Level
  */
 HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest038, TestSize.Level1)
 {
-    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
-    OH_Drawing_SetTypographyTextLineStyleSpacingScale(typoStyle, 1.0);
-    EXPECT_EQ(ConvertToOriginalText(typoStyle)->lineStyleSpacingScale, 1.0);
-    OH_Drawing_SetTypographyTextLineStyleSpacingScale(typoStyle, 2.0);
-    EXPECT_EQ(ConvertToOriginalText(typoStyle)->lineStyleSpacingScale, 2.0);
+    OH_Drawing_SetTypographyTextUseLineStyle(fTypoStyle, true);
+
+    OH_Drawing_SetTypographyTextLineStyleSpacingScale(fTypoStyle, 1.0);
+    EXPECT_EQ((ConvertToOriginalText(fTypoStyle)->lineStyleSpacingScale), 1.0);
+    OH_Drawing_SetTypographyTextLineStyleSpacingScale(fTypoStyle, 30.0);
+    EXPECT_EQ(OH_Drawing_TypographyTextlineStyleGetSpacingScale(fTypoStyle), 30.0);
     OH_Drawing_SetTypographyTextLineStyleSpacingScale(nullptr, 0);
-    OH_Drawing_DestroyTypographyStyle(typoStyle);
+
+    CreateTypographyHandler();
+    OH_Drawing_TypographyHandlerAddText(fHandler, DEFAULT_TEXT);
+    CreateTypography();
+    Layout();
+    EXPECT_EQ(OH_Drawing_TypographyGetLineHeight(fTypography, 0), 436);
 }
 
 /*
@@ -875,11 +1113,18 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest038, TestSize.Level
  */
 HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest039, TestSize.Level1)
 {
-    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
-    OH_Drawing_SetTypographyTextLineStyleFontHeight(typoStyle, 0.0);
-    EXPECT_EQ(ConvertToOriginalText(typoStyle)->lineStyleHeightScale, 0.0);
+    OH_Drawing_SetTypographyTextUseLineStyle(fTypoStyle, true);
+
     OH_Drawing_SetTypographyTextLineStyleFontHeight(nullptr, 0);
-    OH_Drawing_DestroyTypographyStyle(typoStyle);
+    OH_Drawing_SetTypographyTextLineStyleFontHeight(fTypoStyle, 10.5);
+    EXPECT_EQ(OH_Drawing_TypographyTextlineStyleGetHeightScale(fTypoStyle), 10.5);
+    EXPECT_TRUE(OH_Drawing_TypographyTextlineStyleGetHeightOnly(fTypoStyle));
+
+    CreateTypographyHandler();
+    OH_Drawing_TypographyHandlerAddText(fHandler, DEFAULT_TEXT);
+    CreateTypography();
+    Layout();
+    EXPECT_EQ(OH_Drawing_TypographyGetLineHeight(fTypography, 0), 147);
 }
 
 /*
@@ -922,9 +1167,7 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest040, TestSize.Level
     OH_Drawing_FontDescriptor* descriptor = OH_Drawing_CreateFontDescriptor();
     OH_Drawing_FontParser* parser = OH_Drawing_CreateFontParser();
 
-    static const std::string FILE_NAME = "/system/fonts/visibility_list.json";
-    std::ifstream fileStream(FILE_NAME.c_str());
-    if (fileStream.is_open()) {
+    if (std::filesystem::exists(VIS_LIST_FILE_NAME)) {
         size_t fontNum;
         char** list = OH_Drawing_FontParserGetSystemFontList(parser, &fontNum);
         EXPECT_NE(list, nullptr);
@@ -1076,30 +1319,26 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest043, TestSize.Level
  */
 HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest044, TestSize.Level1)
 {
-    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
+    CreateTypographyHandler();
     OH_Drawing_TextStyle* txtStyle = OH_Drawing_CreateTextStyle();
-    OH_Drawing_TypographyCreate* handler =
-        OH_Drawing_CreateTypographyHandler(typoStyle, OH_Drawing_CreateFontCollection());
-    EXPECT_NE(handler, nullptr);
-
     OH_Drawing_SetTextStyleColor(txtStyle, OH_Drawing_ColorSetArgb(0xFF, 0x00, 0x00, 0x00));
     double fontSize = 30;
     OH_Drawing_SetTextStyleFontSize(txtStyle, fontSize);
     OH_Drawing_SetTextStyleFontWeight(txtStyle, FONT_WEIGHT_400);
     bool halfLeading = true;
     OH_Drawing_SetTextStyleHalfLeading(txtStyle, halfLeading);
-    const char* fontFamilies[] = { "Roboto" };
+    const char* fontFamilies[] = {"Roboto"};
     OH_Drawing_SetTextStyleFontFamilies(txtStyle, 1, fontFamilies);
-    OH_Drawing_TypographyHandlerPushTextStyle(handler, txtStyle);
+    OH_Drawing_TypographyHandlerPushTextStyle(fHandler, txtStyle);
     const char* text = "OpenHarmony\n";
-    OH_Drawing_TypographyHandlerAddText(handler, text);
-    OH_Drawing_TypographyHandlerPopTextStyle(handler);
-    OH_Drawing_Typography* typography = OH_Drawing_CreateTypography(handler);
+    OH_Drawing_TypographyHandlerAddText(fHandler, text);
+    OH_Drawing_TypographyHandlerPopTextStyle(fHandler);
+    OH_Drawing_Typography* typography = OH_Drawing_CreateTypography(fHandler);
     double maxWidth = 800.0;
     OH_Drawing_TypographyLayout(typography, maxWidth);
-    double position[2] = { 10.0, 15.0 };
+    double position[2] = {10.0, 15.0};
     OH_Drawing_Bitmap* cBitmap = OH_Drawing_BitmapCreate();
-    OH_Drawing_BitmapFormat cFormat { COLOR_FORMAT_RGBA_8888, ALPHA_FORMAT_OPAQUE };
+    OH_Drawing_BitmapFormat cFormat{COLOR_FORMAT_RGBA_8888, ALPHA_FORMAT_OPAQUE};
     uint32_t width = 20;
     uint32_t height = 40;
     OH_Drawing_BitmapBuild(cBitmap, width, height, &cFormat);
@@ -1113,16 +1352,19 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest044, TestSize.Level
     OH_Drawing_DisableFontCollectionFallback(OH_Drawing_CreateFontCollection());
     OH_Drawing_DisableFontCollectionFallback(nullptr);
     OH_Drawing_DisableFontCollectionSystemFont(OH_Drawing_CreateFontCollection());
-    OH_Drawing_SetTypographyTextEllipsis(typoStyle, text);
-    OH_Drawing_SetTypographyTextLocale(typoStyle, text);
-    OH_Drawing_SetTypographyTextSplitRatio(typoStyle, fontSize);
-    OH_Drawing_TypographyGetTextStyle(typoStyle);
-    EXPECT_TRUE(OH_Drawing_TypographyGetEffectiveAlignment(typoStyle) >= 0);
-    EXPECT_NE(OH_Drawing_TypographyIsLineUnlimited(typoStyle), 0);
-    EXPECT_NE(OH_Drawing_TypographyIsEllipsized(typoStyle), 0);
-    OH_Drawing_SetTypographyTextStyle(typoStyle, txtStyle);
+    OH_Drawing_SetTypographyTextEllipsis(fTypoStyle, text);
+    OH_Drawing_SetTypographyTextLocale(fTypoStyle, text);
+    OH_Drawing_SetTypographyTextSplitRatio(fTypoStyle, fontSize);
+    OH_Drawing_TypographyGetTextStyle(fTypoStyle);
+    EXPECT_EQ(OH_Drawing_TypographyGetEffectiveAlignment(fTypoStyle), 0);
+    EXPECT_TRUE(OH_Drawing_TypographyIsLineUnlimited(fTypoStyle));
+    EXPECT_TRUE(OH_Drawing_TypographyIsEllipsized(fTypoStyle));
+    OH_Drawing_SetTypographyTextStyle(fTypoStyle, txtStyle);
+    OH_Drawing_TypographyLayout(typography, fLayoutWidth);
+    OH_Drawing_PositionAndAffinity* positionAndAffinity =
+        OH_Drawing_TypographyGetGlyphPositionAtCoordinateWithCluster(typography, 100, 10);
+    EXPECT_EQ(OH_Drawing_GetPositionFromPositionAndAffinity(positionAndAffinity), 2);
     OH_Drawing_DestroyTypography(typography);
-    OH_Drawing_DestroyTypographyHandler(handler);
 }
 
 /*
@@ -1312,20 +1554,32 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest048, TestSize.Level
  */
 HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest049, TestSize.Level1)
 {
-    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
+    OH_Drawing_SetTypographyTextFontHeight(fTypoStyle, 2);
     bool halfLeading = true;
-    OH_Drawing_SetTypographyTextHalfLeading(typoStyle, halfLeading);
-    EXPECT_TRUE(ConvertToOriginalText(typoStyle)->halfLeading);
-    OH_Drawing_SetTypographyTextLineStyleHalfLeading(typoStyle, halfLeading);
-    EXPECT_TRUE(ConvertToOriginalText(typoStyle)->lineStyleHalfLeading);
+    OH_Drawing_SetTypographyTextHalfLeading(fTypoStyle, halfLeading);
+    EXPECT_TRUE(ConvertToOriginalText(fTypoStyle)->halfLeading);
+
+    OH_Drawing_SetTypographyTextLineStyleHalfLeading(fTypoStyle, halfLeading);
+    EXPECT_TRUE(ConvertToOriginalText(fTypoStyle)->lineStyleHalfLeading);
+
+    OH_Drawing_SetTypographyTextLineStyleFontSize(fTypoStyle, 80);
+    EXPECT_EQ(OH_Drawing_TypographyTextlineStyleGetFontSize(fTypoStyle), 80);
+
     bool uselineStyle = true;
-    OH_Drawing_SetTypographyTextUseLineStyle(typoStyle, uselineStyle);
-    EXPECT_TRUE(ConvertToOriginalText(typoStyle)->useLineStyle);
-    bool linestyleOnly = false;
-    OH_Drawing_SetTypographyTextLineStyleOnly(typoStyle, linestyleOnly);
-    EXPECT_FALSE(ConvertToOriginalText(typoStyle)->lineStyleOnly);
+    OH_Drawing_SetTypographyTextUseLineStyle(fTypoStyle, uselineStyle);
+    EXPECT_TRUE(ConvertToOriginalText(fTypoStyle)->useLineStyle);
+
+    bool linestyleOnly = true;
+    OH_Drawing_SetTypographyTextLineStyleOnly(fTypoStyle, linestyleOnly);
+    EXPECT_TRUE(ConvertToOriginalText(fTypoStyle)->lineStyleOnly);
     OH_Drawing_SetTypographyTextLineStyleOnly(nullptr, 0);
-    OH_Drawing_DestroyTypographyStyle(typoStyle);
+
+    CreateTypographyHandler();
+    OH_Drawing_TypographyHandlerAddText(fHandler, DEFAULT_TEXT);
+    CreateTypography();
+    Layout();
+
+    EXPECT_EQ(OH_Drawing_TypographyGetLineHeight(fTypography, 0), 94);
 }
 
 /*
@@ -1447,23 +1701,74 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest052, TestSize.Level
 }
 
 /*
- * @tc.name: OH_Drawing_TypographyTest053
+ * @tc.name: OH_Drawing_TypographyTest_HeightBehavior_001
  * @tc.desc: test for getting the mode of leading over and under text
  * @tc.type: FUNC
  */
-HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest053, TestSize.Level1)
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest_HeightBehavior_001, TestSize.Level1)
 {
+    OH_Drawing_SetTypographyTextFontHeight(fTypoStyle, 10.01);
     EXPECT_EQ(OH_Drawing_TypographyTextGetHeightBehavior(nullptr), TEXT_HEIGHT_ALL);
-    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
-    OH_Drawing_TypographyTextSetHeightBehavior(typoStyle, TEXT_HEIGHT_ALL);
-    EXPECT_EQ(OH_Drawing_TypographyTextGetHeightBehavior(typoStyle), TEXT_HEIGHT_ALL);
-    OH_Drawing_TypographyTextSetHeightBehavior(typoStyle, TEXT_HEIGHT_DISABLE_FIRST_ASCENT);
-    EXPECT_EQ(OH_Drawing_TypographyTextGetHeightBehavior(typoStyle), TEXT_HEIGHT_DISABLE_FIRST_ASCENT);
-    OH_Drawing_TypographyTextSetHeightBehavior(typoStyle, TEXT_HEIGHT_DISABLE_LAST_ASCENT);
-    EXPECT_EQ(OH_Drawing_TypographyTextGetHeightBehavior(typoStyle), TEXT_HEIGHT_DISABLE_LAST_ASCENT);
-    OH_Drawing_TypographyTextSetHeightBehavior(typoStyle, TEXT_HEIGHT_DISABLE_ALL);
-    EXPECT_EQ(OH_Drawing_TypographyTextGetHeightBehavior(typoStyle), TEXT_HEIGHT_DISABLE_ALL);
-    OH_Drawing_DestroyTypographyStyle(typoStyle);
+
+    OH_Drawing_SetTypographyTextFontHeight(fTypoStyle, 10);
+    OH_Drawing_TypographyTextSetHeightBehavior(fTypoStyle, TEXT_HEIGHT_ALL);
+    EXPECT_EQ(OH_Drawing_TypographyTextGetHeightBehavior(fTypoStyle), TEXT_HEIGHT_ALL);
+    CreateTypographyHandler();
+    OH_Drawing_TypographyHandlerAddText(fHandler, DEFAULT_LONG_TEXT);
+    CreateTypography();
+    Layout();
+    EXPECT_EQ(OH_Drawing_TypographyGetHeight(fTypography), 38000);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest_HeightBehavior_002
+ * @tc.desc: test for getting the mode of leading over and under text
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest_HeightBehavior_002, TestSize.Level1)
+{
+    OH_Drawing_SetTypographyTextFontHeight(fTypoStyle, 10);
+    OH_Drawing_TypographyTextSetHeightBehavior(fTypoStyle, TEXT_HEIGHT_DISABLE_FIRST_ASCENT);
+    EXPECT_EQ(OH_Drawing_TypographyTextGetHeightBehavior(fTypoStyle), TEXT_HEIGHT_DISABLE_FIRST_ASCENT);
+    CreateTypographyHandler();
+    OH_Drawing_TypographyHandlerAddText(fHandler, DEFAULT_LONG_TEXT);
+    CreateTypography();
+    Layout();
+    EXPECT_EQ(OH_Drawing_TypographyGetHeight(fTypography), 37650);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest_HeightBehavior_003
+ * @tc.desc: test for getting the mode of leading over and under text
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest_HeightBehavior_003, TestSize.Level1)
+{
+    OH_Drawing_SetTypographyTextFontHeight(fTypoStyle, 10);
+    OH_Drawing_TypographyTextSetHeightBehavior(fTypoStyle, TEXT_HEIGHT_DISABLE_LAST_ASCENT);
+    EXPECT_EQ(OH_Drawing_TypographyTextGetHeightBehavior(fTypoStyle), TEXT_HEIGHT_DISABLE_LAST_ASCENT);
+    CreateTypographyHandler();
+    OH_Drawing_TypographyHandlerAddText(fHandler, DEFAULT_LONG_TEXT);
+    CreateTypography();
+    Layout();
+    EXPECT_EQ(OH_Drawing_TypographyGetHeight(fTypography), 37908);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest_HeightBehavior_004
+ * @tc.desc: test for getting the mode of leading over and under text
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest_HeightBehavior_004, TestSize.Level1)
+{
+    OH_Drawing_SetTypographyTextFontHeight(fTypoStyle, 10);
+    OH_Drawing_TypographyTextSetHeightBehavior(fTypoStyle, TEXT_HEIGHT_DISABLE_ALL);
+    EXPECT_EQ(OH_Drawing_TypographyTextGetHeightBehavior(fTypoStyle), TEXT_HEIGHT_DISABLE_ALL);
+    CreateTypographyHandler();
+    OH_Drawing_TypographyHandlerAddText(fHandler, DEFAULT_LONG_TEXT);
+    CreateTypography();
+    Layout();
+    EXPECT_EQ(OH_Drawing_TypographyGetHeight(fTypography), 37558);
 }
 
 /*
@@ -1473,25 +1778,23 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest053, TestSize.Level
  */
 HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest054, TestSize.Level1)
 {
-    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
-    ASSERT_NE(typoStyle, nullptr);
-    OH_Drawing_FontCollection* fontCollection = OH_Drawing_CreateFontCollection();
-    ASSERT_NE(fontCollection, nullptr);
-    OH_Drawing_TypographyCreate* handler = OH_Drawing_CreateTypographyHandler(typoStyle, fontCollection);
-    ASSERT_NE(handler, nullptr);
-    OH_Drawing_Typography* typography = OH_Drawing_CreateTypography(handler);
-    ASSERT_NE(typography, nullptr);
-    OH_Drawing_TypographyMarkDirty(typography);
+    CreateTypographyHandler();
+    AddText();
+    CreateTypography();
+    Layout();
+    EXPECT_EQ(OH_Drawing_TypographyGetHeight(fTypography), 118);
+    EXPECT_EQ(::round(OH_Drawing_TypographyGetLongestLineWithIndent(fTypography)), 45);
+    OH_Drawing_TypographyMarkDirty(fTypography);
     OH_Drawing_TypographyMarkDirty(nullptr);
-    OH_Drawing_DestroyTypographyStyle(typoStyle);
-    OH_Drawing_DestroyFontCollection(fontCollection);
-    OH_Drawing_DestroyTypographyHandler(handler);
-    OH_Drawing_DestroyTypography(typography);
+    Layout();
+    EXPECT_EQ(OH_Drawing_TypographyGetHeight(fTypography), 118);
+    EXPECT_EQ(::round(OH_Drawing_TypographyGetLongestLineWithIndent(fTypography)), 45);
+    Paint();
 }
 
 /*
  * @tc.name: OH_Drawing_TypographyTest055
- * @tc.desc: test for halfleading, uselinestyle linestyleonly of text typography
+ * @tc.desc: test for unresolved glyphs count of text typography
  * @tc.type: FUNC
  */
 HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest055, TestSize.Level1)
@@ -1502,10 +1805,18 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest055, TestSize.Level
     ASSERT_NE(fontCollection, nullptr);
     OH_Drawing_TypographyCreate* handler = OH_Drawing_CreateTypographyHandler(typoStyle, fontCollection);
     ASSERT_NE(handler, nullptr);
+    const char* text = "OpenHarmony";
+    OH_Drawing_TypographyHandlerAddText(handler, text);
     OH_Drawing_Typography* typography = OH_Drawing_CreateTypography(handler);
     ASSERT_NE(typography, nullptr);
     int32_t result = OH_Drawing_TypographyGetUnresolvedGlyphsCount(typography);
     EXPECT_NE(result, 0);
+    const char* unresolvedGlyphText = "\uFFFF";
+    OH_Drawing_TypographyHandlerAddText(handler, unresolvedGlyphText);
+    typography = OH_Drawing_CreateTypography(handler);
+    ASSERT_NE(typography, nullptr);
+    result = OH_Drawing_TypographyGetUnresolvedGlyphsCount(typography);
+    EXPECT_NE(result, 1);
     result = OH_Drawing_TypographyGetUnresolvedGlyphsCount(nullptr);
     EXPECT_EQ(result, 0);
     OH_Drawing_DestroyTypographyStyle(typoStyle);
@@ -1541,21 +1852,58 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest056, TestSize.Level
 }
 
 /*
- * @tc.name: OH_Drawing_TypographyTest057
+ * @tc.name: OH_Drawing_TypographyTest_LineStyle_001
  * @tc.desc: test for halfleading, uselinestyle linestyleonly of text typography
  * @tc.type: FUNC
  */
-HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest057, TestSize.Level1)
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest_LineStyle_001, TestSize.Level1)
 {
-    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
-    ASSERT_NE(typoStyle, nullptr);
-    bool useLineStyle = true;
-    OH_Drawing_SetTypographyTextUseLineStyle(typoStyle, useLineStyle);
-    bool result = OH_Drawing_TypographyTextGetLineStyle(typoStyle);
-    EXPECT_TRUE(result);
-    result = OH_Drawing_TypographyTextGetLineStyle(nullptr);
-    EXPECT_FALSE(result);
-    OH_Drawing_DestroyTypographyStyle(typoStyle);
+    OH_Drawing_SetTypographyTextUseLineStyle(fTypoStyle, true);
+    EXPECT_TRUE(OH_Drawing_TypographyTextGetLineStyle(fTypoStyle));
+    EXPECT_FALSE(OH_Drawing_TypographyTextGetLineStyle(nullptr));
+
+    CreateTypographyHandler();
+    OH_Drawing_TypographyHandlerAddText(fHandler, DEFAULT_TEXT);
+    CreateTypography();
+    Layout();
+    EXPECT_EQ(OH_Drawing_TypographyGetLineHeight(fTypography, 0), 59);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest_LineStyle_002
+ * @tc.desc: test for halfleading, uselinestyle linestyleonly of text typography
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest_LineStyle_002, TestSize.Level1)
+{
+    OH_Drawing_SetTypographyTextUseLineStyle(fTypoStyle, true);
+    EXPECT_TRUE(OH_Drawing_TypographyTextGetLineStyle(fTypoStyle));
+    EXPECT_FALSE(OH_Drawing_TypographyTextGetLineStyle(nullptr));
+    OH_Drawing_SetTypographyTextLineStyleFontSize(fTypoStyle, DEFAULT_FONT_SIZE + 1);
+
+    CreateTypographyHandler();
+    OH_Drawing_TypographyHandlerAddText(fHandler, DEFAULT_TEXT);
+    CreateTypography();
+    Layout();
+    EXPECT_EQ(OH_Drawing_TypographyGetLineHeight(fTypography, 0), 60);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest_LineStyle_003
+ * @tc.desc: test for halfleading, uselinestyle linestyleonly of text typography
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest_LineStyle_003, TestSize.Level1)
+{
+    OH_Drawing_SetTypographyTextUseLineStyle(fTypoStyle, true);
+    EXPECT_TRUE(OH_Drawing_TypographyTextGetLineStyle(fTypoStyle));
+    EXPECT_FALSE(OH_Drawing_TypographyTextGetLineStyle(nullptr));
+    OH_Drawing_SetTypographyTextLineStyleFontSize(fTypoStyle, DEFAULT_FONT_SIZE - 1);
+    CreateTypographyHandler();
+    OH_Drawing_TypographyHandlerAddText(fHandler, DEFAULT_TEXT);
+    CreateTypography();
+    Layout();
+    EXPECT_EQ(OH_Drawing_TypographyGetLineHeight(fTypography, 0), 59);
 }
 
 /*
@@ -1601,18 +1949,22 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest059, TestSize.Level
  */
 HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest060, TestSize.Level1)
 {
-    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
-    ASSERT_NE(typoStyle, nullptr);
+    OH_Drawing_SetTypographyTextUseLineStyle(fTypoStyle, true);
     size_t fontNum = 1; // 1 means font number for test
     const char* fontFamilies[] = { "Roboto" };
     int fontFamiliesNumber = 1; // 1 means font families number for test
-    OH_Drawing_SetTypographyTextLineStyleFontFamilies(typoStyle, fontFamiliesNumber, fontFamilies);
-    char** result = OH_Drawing_TypographyTextlineStyleGetFontFamilies(typoStyle, &fontNum);
+    OH_Drawing_SetTypographyTextLineStyleFontFamilies(fTypoStyle, fontFamiliesNumber, fontFamilies);
+    char** result = OH_Drawing_TypographyTextlineStyleGetFontFamilies(fTypoStyle, &fontNum);
     EXPECT_NE(result, nullptr);
     result = OH_Drawing_TypographyTextlineStyleGetFontFamilies(nullptr, &fontNum);
     EXPECT_EQ(result, nullptr);
     OH_Drawing_TypographyTextlineStyleDestroyFontFamilies(result, fontNum);
-    OH_Drawing_DestroyTypographyStyle(typoStyle);
+
+    CreateTypographyHandler();
+    OH_Drawing_TypographyHandlerAddText(fHandler, DEFAULT_TEXT);
+    CreateTypography();
+    Layout();
+    EXPECT_EQ(OH_Drawing_TypographyGetLineHeight(fTypography, 0), 59);
 }
 
 /*
@@ -1674,15 +2026,17 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest063, TestSize.Level
  */
 HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest064, TestSize.Level1)
 {
-    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
-    ASSERT_NE(typoStyle, nullptr);
-    bool lineStyleHalfLeading = true;
-    OH_Drawing_SetTypographyTextLineStyleHalfLeading(typoStyle, lineStyleHalfLeading);
-    bool result = OH_Drawing_TypographyTextlineStyleGetHalfLeading(typoStyle);
-    EXPECT_TRUE(result);
-    result = OH_Drawing_TypographyTextlineStyleGetHalfLeading(nullptr);
-    EXPECT_FALSE(result);
-    OH_Drawing_DestroyTypographyStyle(typoStyle);
+    OH_Drawing_SetTypographyTextUseLineStyle(fTypoStyle, true);
+
+    OH_Drawing_SetTypographyTextLineStyleHalfLeading(fTypoStyle, true);
+    EXPECT_TRUE(OH_Drawing_TypographyTextlineStyleGetHalfLeading(fTypoStyle));
+    EXPECT_FALSE(OH_Drawing_TypographyTextlineStyleGetHalfLeading(nullptr));
+
+    CreateTypographyHandler();
+    OH_Drawing_TypographyHandlerAddText(fHandler, DEFAULT_TEXT);
+    CreateTypography();
+    Layout();
+    EXPECT_EQ(OH_Drawing_TypographyGetLineHeight(fTypography, 0), 59);
 }
 
 /*
@@ -1738,7 +2092,7 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest067, TestSize.Level
 
 /*
  * @tc.name: OH_Drawing_TypographyTest068
- * @tc.desc: test for halfleading, uselinestyle linestyleonly of text typography
+ * @tc.desc: test typography ellipsis
  * @tc.type: FUNC
  */
 HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest068, TestSize.Level1)
@@ -1750,6 +2104,11 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest068, TestSize.Level
     result = OH_Drawing_TypographyGetTextEllipsis(nullptr);
     EXPECT_EQ(result, nullptr);
     OH_Drawing_TypographyDestroyEllipsis(result);
+    EXPECT_FALSE(OH_Drawing_TypographyIsEllipsized(typoStyle));
+    OH_Drawing_SetTypographyTextEllipsis(typoStyle, "");
+    EXPECT_FALSE(OH_Drawing_TypographyIsEllipsized(typoStyle));
+    OH_Drawing_SetTypographyTextEllipsis(typoStyle, "...");
+    EXPECT_TRUE(OH_Drawing_TypographyIsEllipsized(typoStyle));
     OH_Drawing_DestroyTypographyStyle(typoStyle);
 }
 
@@ -1768,6 +2127,24 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest069, TestSize.Level
     EXPECT_FALSE(result);
     result = OH_Drawing_TypographyStyleEquals(from, nullptr);
     EXPECT_FALSE(result);
+
+    OH_Drawing_SetTypographyTextFontWeight(from, FONT_WEIGHT_100);
+    EXPECT_FALSE(OH_Drawing_TypographyStyleEquals(from, to));
+
+    OH_Drawing_SetTypographyTextFontWeight(to, FONT_WEIGHT_100);
+    EXPECT_TRUE(OH_Drawing_TypographyStyleEquals(from, to));
+
+    OH_Drawing_TypographyStyleSetHintsEnabled(from, true);
+    EXPECT_TRUE(OH_Drawing_TypographyStyleEquals(from, to));
+
+    OH_Drawing_TextStyle* textStyle = OH_Drawing_CreateTextStyle();
+    OH_Drawing_SetTextStyleFontSize(textStyle, DEFAULT_FONT_SIZE);
+    OH_Drawing_SetTypographyTextStyle(from, textStyle);
+    EXPECT_TRUE(OH_Drawing_TypographyStyleEquals(from, to));
+
+    OH_Drawing_TypographyTextSetHeightBehavior(from, TEXT_HEIGHT_DISABLE_ALL);
+    EXPECT_TRUE(OH_Drawing_TypographyStyleEquals(from, to));
+
     OH_Drawing_DestroyTypographyStyle(from);
     OH_Drawing_DestroyTypographyStyle(to);
 }
@@ -1818,6 +2195,10 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest072, TestSize.Level
     OH_Drawing_FontConfigInfo* configJsonInfo = OH_Drawing_GetSystemFontConfigInfo(&code);
     if (configJsonInfo != nullptr) {
         EXPECT_EQ(code, SUCCESS_FONT_CONFIG_INFO);
+        uint32_t fontGenericInfoSize = configJsonInfo->fontGenericInfoSize;
+        uint32_t fallbackInfoSize = configJsonInfo->fallbackGroupSet[0].fallbackInfoSize;
+        EXPECT_EQ(fontGenericInfoSize, 5);
+        EXPECT_EQ(fallbackInfoSize, 135);
     } else {
         EXPECT_NE(code, SUCCESS_FONT_CONFIG_INFO);
     }
@@ -1851,41 +2232,6 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest073, TestSize.Level
     OH_Drawing_DestroyTypographyHandler(handler);
     OH_Drawing_DestroyTypographyStyle(typoStyle);
     OH_Drawing_DestroyTextStyle(txtStyle);
-}
-
-/*
- * @tc.name: OH_Drawing_TypographyTest074
- * @tc.desc: test for getting and setting strut style
- * @tc.type: FUNC
- */
-HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest074, TestSize.Level1)
-{
-    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
-    OH_Drawing_StrutStyle* strutstyle = new OH_Drawing_StrutStyle();
-    strutstyle->weight = FONT_WEIGHT_400;
-    strutstyle->style = FONT_STYLE_ITALIC;
-    // 17.0 For size
-    strutstyle->size = 17.0;
-    // 2.0 For heightScale
-    strutstyle->heightScale = 2;
-    strutstyle->heightOverride = true;
-    strutstyle->halfLeading = true;
-    // 3.0 For leading
-    strutstyle->leading = 3.0;
-    strutstyle->forceStrutHeight = true;
-    // 4 For families size
-    strutstyle->familiesSize = 4;
-    strutstyle->families = (char**)malloc(strutstyle->familiesSize * sizeof(char*));
-    const char* temp[] = { "1", "2", "3", "4" };
-    for (int i = 0; i < strutstyle->familiesSize; i++) {
-        // 2 For families member size
-        strutstyle->families[i] = (char*)malloc(2 * sizeof(char));
-        strcpy_s(strutstyle->families[i], 2, temp[i]);
-    }
-    OH_Drawing_SetTypographyStyleTextStrutStyle(typoStyle, strutstyle);
-    EXPECT_NE(OH_Drawing_TypographyStyleGetStrutStyle(typoStyle), nullptr);
-    OH_Drawing_TypographyStyleDestroyStrutStyle(strutstyle);
-    OH_Drawing_DestroyTypographyStyle(typoStyle);
 }
 
 /*
@@ -1926,35 +2272,119 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest076, TestSize.Level
 }
 
 /*
- * @tc.name: OH_Drawing_TypographyTest077
- * @tc.desc: test for strutstyle equals
- * @tc.type: FUNC
- */
-HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest077, TestSize.Level1)
-{
-    OH_Drawing_StrutStyle* from = new OH_Drawing_StrutStyle();
-    OH_Drawing_StrutStyle* to = new OH_Drawing_StrutStyle();
-    bool result = OH_Drawing_TypographyStyleStrutStyleEquals(from, to);
-    EXPECT_TRUE(result);
-    result = OH_Drawing_TypographyStyleStrutStyleEquals(nullptr, to);
-    EXPECT_FALSE(result);
-    result = OH_Drawing_TypographyStyleStrutStyleEquals(from, nullptr);
-    EXPECT_FALSE(result);
-    OH_Drawing_TypographyStyleDestroyStrutStyle(from);
-    OH_Drawing_TypographyStyleDestroyStrutStyle(to);
-}
-
-/*
- * @tc.name: OH_Drawing_TypographyTest078
+ * @tc.name: OH_Drawing_TypographyTextDirectionTest001
  * @tc.desc: test for gets the typoStyle alignment mode and whether to enable text prompts
  * @tc.type: FUNC
  */
-HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest078, TestSize.Level1)
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTextDirectionTest001, TestSize.Level1)
 {
-    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
-    EXPECT_EQ(OH_Drawing_TypographyStyleGetEffectiveAlignment(typoStyle), TEXT_ALIGN_LEFT);
-    EXPECT_FALSE(OH_Drawing_TypographyStyleIsHintEnabled(typoStyle));
-    OH_Drawing_DestroyTypographyStyle(typoStyle);
+    OH_Drawing_SetTypographyTextAlign(fTypoStyle, TEXT_ALIGN_START);
+    OH_Drawing_SetTypographyTextDirection(fTypoStyle, TEXT_DIRECTION_LTR);
+    EXPECT_EQ(OH_Drawing_TypographyStyleGetEffectiveAlignment(fTypoStyle), TEXT_ALIGN_LEFT);
+    OH_Drawing_SetTypographyTextDirection(fTypoStyle, TEXT_DIRECTION_RTL);
+    EXPECT_EQ(OH_Drawing_TypographyStyleGetEffectiveAlignment(fTypoStyle), TEXT_ALIGN_RIGHT);
+    CreateTypographyHandler();
+    AddText();
+    CreateTypography();
+    Layout();
+    OH_Drawing_TextBox* boxes =
+        OH_Drawing_TypographyGetRectsForRange(fTypography, 1, 2, RECT_HEIGHT_STYLE_TIGHT, RECT_WIDTH_STYLE_TIGHT);
+    EXPECT_EQ(::round(OH_Drawing_GetLeftFromTextBox(boxes, 0)), 23);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTextDirectionTest002
+ * @tc.desc: test for gets the typoStyle alignment mode and whether to enable text prompts
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTextDirectionTest002, TestSize.Level1)
+{
+    OH_Drawing_SetTypographyTextAlign(fTypoStyle, TEXT_ALIGN_END);
+    OH_Drawing_SetTypographyTextDirection(fTypoStyle, TEXT_DIRECTION_LTR);
+    EXPECT_EQ(OH_Drawing_TypographyStyleGetEffectiveAlignment(fTypoStyle), TEXT_ALIGN_RIGHT);
+    OH_Drawing_SetTypographyTextDirection(fTypoStyle, TEXT_DIRECTION_RTL);
+    EXPECT_EQ(OH_Drawing_TypographyStyleGetEffectiveAlignment(fTypoStyle), TEXT_ALIGN_LEFT);
+    CreateTypographyHandler();
+    AddText();
+    CreateTypography();
+    Layout();
+    OH_Drawing_TextBox* boxes =
+    OH_Drawing_TypographyGetRectsForRange(fTypography, 1, 2, RECT_HEIGHT_STYLE_TIGHT, RECT_WIDTH_STYLE_TIGHT);
+    EXPECT_EQ(::round(OH_Drawing_GetLeftFromTextBox(boxes, 0)), 18);
+}
+
+
+/*
+ * @tc.name: OH_Drawing_TypographyTextDirectionTest003
+ * @tc.desc: test for gets the typoStyle alignment mode and whether to enable text prompts
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTextDirectionTest003, TestSize.Level1)
+{
+    OH_Drawing_SetTypographyTextAlign(fTypoStyle, TEXT_ALIGN_CENTER);
+    EXPECT_EQ(OH_Drawing_TypographyStyleGetEffectiveAlignment(fTypoStyle), TEXT_ALIGN_CENTER);
+    CreateTypographyHandler();
+    AddText();
+    CreateTypography();
+    Layout();
+    OH_Drawing_TextBox* boxes =
+    OH_Drawing_TypographyGetRectsForRange(fTypography, 1, 2, RECT_HEIGHT_STYLE_TIGHT, RECT_WIDTH_STYLE_TIGHT);
+    EXPECT_EQ(::round(OH_Drawing_GetLeftFromTextBox(boxes, 0)), 20);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTextDirectionTest004
+ * @tc.desc: test for gets the typoStyle alignment mode and whether to enable text prompts
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTextDirectionTest004, TestSize.Level1)
+{
+    OH_Drawing_SetTypographyTextAlign(fTypoStyle, TEXT_ALIGN_JUSTIFY);
+    EXPECT_EQ(OH_Drawing_TypographyStyleGetEffectiveAlignment(fTypoStyle), TEXT_ALIGN_JUSTIFY);
+    CreateTypographyHandler();
+    AddText();
+    CreateTypography();
+    Layout();
+    OH_Drawing_TextBox* boxes =
+    OH_Drawing_TypographyGetRectsForRange(fTypography, 1, 2, RECT_HEIGHT_STYLE_TIGHT, RECT_WIDTH_STYLE_TIGHT);
+    EXPECT_EQ(::round(OH_Drawing_GetLeftFromTextBox(boxes, 0)), 18);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTextDirectionTest005
+ * @tc.desc: test for gets the typoStyle alignment mode and whether to enable text prompts
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTextDirectionTest005, TestSize.Level1)
+{
+    OH_Drawing_SetTypographyTextAlign(fTypoStyle, TEXT_ALIGN_LEFT);
+    EXPECT_EQ(OH_Drawing_TypographyStyleGetEffectiveAlignment(fTypoStyle), TEXT_ALIGN_LEFT);
+    CreateTypographyHandler();
+    AddText();
+    CreateTypography();
+    Layout();
+    OH_Drawing_TextBox* boxes =
+    OH_Drawing_TypographyGetRectsForRange(fTypography, 1, 2, RECT_HEIGHT_STYLE_TIGHT, RECT_WIDTH_STYLE_TIGHT);
+    EXPECT_EQ(::round(OH_Drawing_GetLeftFromTextBox(boxes, 0)), 18);
+}
+
+
+/*
+ * @tc.name: OH_Drawing_TypographyTextDirectionTest006
+ * @tc.desc: test for gets the typoStyle alignment mode and whether to enable text prompts
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTextDirectionTest006, TestSize.Level1)
+{
+    OH_Drawing_SetTypographyTextAlign(fTypoStyle, TEXT_ALIGN_RIGHT);
+    EXPECT_EQ(OH_Drawing_TypographyStyleGetEffectiveAlignment(fTypoStyle), TEXT_ALIGN_RIGHT);
+    CreateTypographyHandler();
+    AddText();
+    CreateTypography();
+    Layout();
+    OH_Drawing_TextBox* boxes =
+    OH_Drawing_TypographyGetRectsForRange(fTypography, 1, 2, RECT_HEIGHT_STYLE_TIGHT, RECT_WIDTH_STYLE_TIGHT);
+    EXPECT_EQ(::round(OH_Drawing_GetLeftFromTextBox(boxes, 0)), 23);
 }
 
 /*
@@ -1964,10 +2394,14 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest078, TestSize.Level
  */
 HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest079, TestSize.Level1)
 {
-    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
-    OH_Drawing_TypographyStyleSetHintsEnabled(typoStyle, true);
-    EXPECT_TRUE(ConvertToOriginalText(typoStyle)->hintingIsOn);
-    OH_Drawing_DestroyTypographyStyle(typoStyle);
+    OH_Drawing_TypographyStyleSetHintsEnabled(fTypoStyle, true);
+    EXPECT_TRUE(ConvertToOriginalText(fTypoStyle)->hintingIsOn);
+
+    CreateTypographyHandler();
+    AddText();
+    CreateTypography();
+    Layout();
+    Paint();
 }
 
 /*
@@ -2163,13 +2597,59 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest089, TestSize.Level
  */
 HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest090, TestSize.Level1)
 {
-    OH_Drawing_Typography* typography = nullptr;
-    OH_Drawing_LineMetrics* vectorMetrics = OH_Drawing_TypographyGetLineMetrics(typography);
-    OH_Drawing_TypographyGetLineMetrics(nullptr);
-    EXPECT_EQ(vectorMetrics, nullptr);
-    OH_Drawing_LineMetricsGetSize(nullptr);
-    EXPECT_EQ(OH_Drawing_LineMetricsGetSize(vectorMetrics), 0);
-    OH_Drawing_DestroyLineMetrics(vectorMetrics);
+    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
+    OH_Drawing_TextStyle *txtStyle = OH_Drawing_CreateTextStyle();
+    const char fontFamiliesTest[] = { 0x48, 0x61, 0x72, 0x6d, 0x6f, 0x6e, 0x79,
+        0x4f, 0x53, 0x5f, 0x53, 0x61, 0x6e, 0x73 };
+    const char *fontFamilies[] = {fontFamiliesTest};
+    OH_Drawing_SetTextStyleFontFamilies(txtStyle, 1, fontFamilies);
+    OH_Drawing_SetTextStyleFontSize(txtStyle, 50);
+    OH_Drawing_TypographyCreate* handler =
+        OH_Drawing_CreateTypographyHandler(typoStyle, OH_Drawing_CreateFontCollection());
+    OH_Drawing_TypographyHandlerPushTextStyle(handler, txtStyle);
+    const char *text = "这是一个排版信息获取接口的测试文本";
+    OH_Drawing_TypographyHandlerAddText(handler, text);
+    OH_Drawing_Typography* typography = OH_Drawing_CreateTypography(handler);
+    OH_Drawing_TypographyLayout(typography, MAX_WIDTH);
+
+    OH_Drawing_LineMetrics* lineMetrics = OH_Drawing_TypographyGetLineMetrics(typography);
+    EXPECT_NE(lineMetrics, nullptr);
+    int lineMetricsSize = OH_Drawing_LineMetricsGetSize(lineMetrics);
+    EXPECT_EQ(lineMetricsSize, 2);
+    OH_Drawing_Font_Metrics metrics = lineMetrics[0].firstCharMetrics;
+
+    OH_Drawing_LineMetrics lineMetric;
+    OH_Drawing_TypographyGetLineMetricsAt(typography, 0, &lineMetric);
+    OH_Drawing_Font_Metrics metric = lineMetric.firstCharMetrics;
+
+    EXPECT_EQ(lineMetric.ascender, lineMetrics[0].ascender);
+    EXPECT_EQ(lineMetric.descender, lineMetrics[0].descender);
+    EXPECT_EQ(lineMetric.width, lineMetrics[0].width);
+    EXPECT_EQ(lineMetric.height, lineMetrics[0].height);
+    EXPECT_EQ(lineMetric.x, lineMetrics[0].x);
+    EXPECT_EQ(lineMetric.y, lineMetrics[0].y);
+    EXPECT_EQ(lineMetric.startIndex, lineMetrics[0].startIndex);
+    EXPECT_EQ(lineMetric.endIndex, lineMetrics[0].endIndex);
+
+    EXPECT_EQ(metric.flags, metrics.flags);
+    EXPECT_EQ(metric.top, metrics.top);
+    EXPECT_EQ(metric.ascent, metrics.ascent);
+    EXPECT_EQ(metric.descent, metrics.descent);
+    EXPECT_EQ(metric.avgCharWidth, metrics.avgCharWidth);
+    EXPECT_EQ(metric.maxCharWidth, metrics.maxCharWidth);
+    EXPECT_EQ(metric.xMin, metrics.xMin);
+    EXPECT_EQ(metric.xMax, metrics.xMax);
+    EXPECT_EQ(metric.xHeight, metrics.xHeight);
+    EXPECT_EQ(metric.underlineThickness, metrics.underlineThickness);
+    EXPECT_EQ(metric.underlinePosition, metrics.underlinePosition);
+    EXPECT_EQ(metric.strikeoutThickness, metrics.strikeoutThickness);
+    EXPECT_EQ(metric.strikeoutPosition, metrics.strikeoutPosition);
+
+    OH_Drawing_DestroyLineMetrics(lineMetrics);
+    OH_Drawing_DestroyTypography(typography);
+    OH_Drawing_DestroyTextStyle(txtStyle);
+    OH_Drawing_DestroyTypographyHandler(handler);
+    OH_Drawing_DestroyTypographyStyle(typoStyle);
 }
 
 /*
@@ -2179,21 +2659,45 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest090, TestSize.Level
  */
 HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest091, TestSize.Level1)
 {
-    OH_Drawing_Typography* typography = nullptr;
-    OH_Drawing_LineMetrics* metrics = nullptr;
-    EXPECT_FALSE(OH_Drawing_TypographyGetLineMetricsAt(typography, 0, metrics));
     OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
+    OH_Drawing_TextStyle *txtStyle = OH_Drawing_CreateTextStyle();
+    const char fontFamiliesTest[] = { 0x48, 0x61, 0x72, 0x6d, 0x6f, 0x6e, 0x79,
+        0x4f, 0x53, 0x5f, 0x53, 0x61, 0x6e, 0x73 };
+    const char *fontFamilies[] = {fontFamiliesTest};
+    OH_Drawing_SetTextStyleFontFamilies(txtStyle, 1, fontFamilies);
+    OH_Drawing_SetTextStyleFontSize(txtStyle, 50);
     OH_Drawing_TypographyCreate* handler =
         OH_Drawing_CreateTypographyHandler(typoStyle, OH_Drawing_CreateFontCollection());
-    typography = OH_Drawing_CreateTypography(handler);
-    metrics = new OH_Drawing_LineMetrics();
-    EXPECT_FALSE(OH_Drawing_TypographyGetLineMetricsAt(nullptr, 0, nullptr));
-    EXPECT_FALSE(OH_Drawing_TypographyGetLineMetricsAt(typography, 0, nullptr));
-    EXPECT_FALSE(OH_Drawing_TypographyGetLineMetricsAt(typography, -1, metrics));
+    OH_Drawing_TypographyHandlerPushTextStyle(handler, txtStyle);
+    const char *text = "这是一个排版信息获取接口的测试文本";
+    OH_Drawing_TypographyHandlerAddText(handler, text);
+    OH_Drawing_Typography* typography = OH_Drawing_CreateTypography(handler);
+    OH_Drawing_TypographyLayout(typography, MAX_WIDTH);
+
+    OH_Drawing_LineMetrics lineMetric;
+    OH_Drawing_TypographyGetLineMetricsAt(typography, 0, &lineMetric);
+    EXPECT_NEAR(lineMetric.ascender, 46.399998, FLOAT_DATA_EPSILON);
+    EXPECT_NEAR(lineMetric.descender, 12.200000, FLOAT_DATA_EPSILON);
+    EXPECT_EQ(lineMetric.capHeight, 35.0);
+    EXPECT_EQ(lineMetric.xHeight, 25.0);
+    EXPECT_NEAR(lineMetric.width, 799.999146, FLOAT_DATA_EPSILON);
+    EXPECT_EQ(lineMetric.height, 59.0);
+    EXPECT_EQ(lineMetric.x, 0.0);
+    EXPECT_EQ(lineMetric.y, 0.0);
+    EXPECT_EQ(lineMetric.startIndex, 0);
+    EXPECT_EQ(lineMetric.endIndex, 16);
+
+    OH_Drawing_Font_Metrics metric = lineMetric.firstCharMetrics;
+    EXPECT_NEAR(metric.top, -52.799999, FLOAT_DATA_EPSILON);
+    EXPECT_NEAR(metric.underlineThickness, 2.500000, FLOAT_DATA_EPSILON);
+    EXPECT_NEAR(metric.underlinePosition, 10.350000, FLOAT_DATA_EPSILON);
+    EXPECT_NEAR(metric.strikeoutThickness, 2.500000, FLOAT_DATA_EPSILON);
+    EXPECT_NEAR(metric.strikeoutPosition, -15.000001, FLOAT_DATA_EPSILON);
+
+    OH_Drawing_DestroyTextStyle(txtStyle);
     OH_Drawing_DestroyTypography(typography);
     OH_Drawing_DestroyTypographyHandler(handler);
-    delete metrics;
-    metrics = nullptr;
+    OH_Drawing_DestroyTypographyStyle(typoStyle);
 }
 
 /*
@@ -2374,9 +2878,7 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest101, TestSize.Level
 HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest102, TestSize.Level1)
 {
     OH_Drawing_FontParser* parser = OH_Drawing_CreateFontParser();
-    static const std::string FILE_NAME = "/system/fonts/visibility_list.json";
-    std::ifstream fileStream(FILE_NAME.c_str());
-    if (fileStream.is_open()) {
+    if (std::filesystem::exists(VIS_LIST_FILE_NAME)) {
         size_t fontNum;
         char** list = OH_Drawing_FontParserGetSystemFontList(parser, &fontNum);
         EXPECT_NE(list, nullptr);
@@ -2387,6 +2889,8 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest102, TestSize.Level
         OH_Drawing_DestroySystemFontList(list, fontNum);
         OH_Drawing_DestroySystemFontList(nullptr, fontNum);
     }
+    char** listNull = OH_Drawing_FontParserGetSystemFontList(parser, nullptr);
+    EXPECT_EQ(listNull, nullptr);
     OH_Drawing_DestroyFontParser(parser);
 }
 
@@ -2421,7 +2925,9 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest104, TestSize.Level
     OH_Drawing_Canvas* cCanvas = OH_Drawing_CanvasCreate();
     OH_Drawing_CanvasClear(cCanvas, OH_Drawing_ColorSetArgb(0xFF, 0xFF, 0xFF, 0xFF));
     OH_Drawing_CanvasDrawPath(cCanvas, cPath);
+    OH_Drawing_TypographyPaintOnPath(nullptr, nullptr, nullptr, -1, -2);
     OH_Drawing_TypographyPaintOnPath(typography, cCanvas, cPath, ARC_FONT_SIZE, ARC_FONT_SIZE);
+    OH_Drawing_TypographyPaintOnPath(typography, cCanvas, cPath, 1.5, 100);
     OH_Drawing_Font_Metrics fontmetrics;
     EXPECT_TRUE(OH_Drawing_TextStyleGetFontMetrics(typography, txtStyle, &fontmetrics));
     OH_Drawing_SetTypographyTextStyle(typoStyle, txtStyle);
@@ -2483,34 +2989,55 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest103, TestSize.Level
  */
 HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest105, TestSize.Level1)
 {
-    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
-    OH_Drawing_TypographyCreate* handler =
-        OH_Drawing_CreateTypographyHandler(typoStyle, OH_Drawing_CreateFontCollection());
-    OH_Drawing_Typography* typography = OH_Drawing_CreateTypography(handler);
-    OH_Drawing_TextBox* textBox = OH_Drawing_TypographyGetRectsForPlaceholders(typography);
-    OH_Drawing_GetLeftFromTextBox(textBox, 0);
-    OH_Drawing_GetRightFromTextBox(textBox, 0);
-    OH_Drawing_GetTopFromTextBox(textBox, 0);
-    OH_Drawing_GetBottomFromTextBox(textBox, 0);
-    EXPECT_EQ(OH_Drawing_GetTextDirectionFromTextBox(textBox, 0), 0);
-    EXPECT_EQ(OH_Drawing_GetSizeOfTextBox(textBox), 0);
+    CreateTypographyHandler();
+
+    OH_Drawing_PlaceholderSpan placeholderSpan1 = {150, 150, ALIGNMENT_OFFSET_AT_BASELINE, TEXT_BASELINE_IDEOGRAPHIC,
+        0};
+    OH_Drawing_TypographyHandlerAddPlaceholder(fHandler, &placeholderSpan1);
+
+    OH_Drawing_PlaceholderSpan placeholderSpan2 = {100, 100, ALIGNMENT_ABOVE_BASELINE, TEXT_BASELINE_ALPHABETIC, 0};
+    OH_Drawing_TypographyHandlerAddPlaceholder(fHandler, &placeholderSpan2);
+
+    OH_Drawing_PlaceholderSpan placeholderSpan3 = {150, 150, ALIGNMENT_BELOW_BASELINE, TEXT_BASELINE_IDEOGRAPHIC, 0};
+    OH_Drawing_TypographyHandlerAddPlaceholder(fHandler, &placeholderSpan3);
+
+    OH_Drawing_PlaceholderSpan placeholderSpan4 = {70.5, 70.5, ALIGNMENT_TOP_OF_ROW_BOX, TEXT_BASELINE_ALPHABETIC, 0};
+    OH_Drawing_TypographyHandlerAddPlaceholder(fHandler, &placeholderSpan4);
+
+    OH_Drawing_PlaceholderSpan placeholderSpan5 = {150, 150, ALIGNMENT_BOTTOM_OF_ROW_BOX, TEXT_BASELINE_IDEOGRAPHIC, 0};
+    OH_Drawing_TypographyHandlerAddPlaceholder(fHandler, &placeholderSpan5);
+
+    OH_Drawing_PlaceholderSpan placeholderSpan6 = {0, 0, ALIGNMENT_CENTER_OF_ROW_BOX, TEXT_BASELINE_ALPHABETIC, 0};
+    OH_Drawing_TypographyHandlerAddPlaceholder(fHandler, &placeholderSpan6);
+
+    OH_Drawing_TypographyHandlerAddText(fHandler, DEFAULT_TEXT);
+    CreateTypography();
+    Layout();
+
+    OH_Drawing_TextBox* textBox = OH_Drawing_TypographyGetRectsForPlaceholders(fTypography);
+    EXPECT_EQ(OH_Drawing_GetLeftFromTextBox(textBox, 0), 0);
+    EXPECT_EQ(OH_Drawing_GetRightFromTextBox(textBox, 0), 150);
+    EXPECT_EQ(::round(OH_Drawing_GetTopFromTextBox(textBox, 0)), 0);
+    EXPECT_EQ(::round(OH_Drawing_GetBottomFromTextBox(textBox, 0)), 150);
+    EXPECT_EQ(OH_Drawing_GetTextDirectionFromTextBox(textBox, 0), 1);
+    EXPECT_EQ(OH_Drawing_GetSizeOfTextBox(textBox), 6);
 
     OH_Drawing_PositionAndAffinity* positionAndAffinity =
-        OH_Drawing_TypographyGetGlyphPositionAtCoordinate(typography, 1, 0);
-    OH_Drawing_GetPositionFromPositionAndAffinity(positionAndAffinity);
-    OH_Drawing_GetPositionFromPositionAndAffinity(nullptr);
-    OH_Drawing_GetAffinityFromPositionAndAffinity(positionAndAffinity);
-    OH_Drawing_GetAffinityFromPositionAndAffinity(nullptr);
+        OH_Drawing_TypographyGetGlyphPositionAtCoordinate(fTypography, 50.5, 10.5);
+    EXPECT_EQ(OH_Drawing_GetPositionFromPositionAndAffinity(positionAndAffinity), 0);
+    EXPECT_EQ(OH_Drawing_GetPositionFromPositionAndAffinity(nullptr), 0);
+    EXPECT_EQ(OH_Drawing_GetAffinityFromPositionAndAffinity(positionAndAffinity), 0);
+    EXPECT_EQ(OH_Drawing_GetAffinityFromPositionAndAffinity(nullptr), 0);
 
-    OH_Drawing_Range* range = OH_Drawing_TypographyGetWordBoundary(typography, 1);
-    OH_Drawing_GetStartFromRange(range);
-    OH_Drawing_GetStartFromRange(nullptr);
-    OH_Drawing_GetEndFromRange(range);
-    OH_Drawing_GetEndFromRange(nullptr);
-    OH_Drawing_TypographyGetLineHeight(typography, 1);
-    OH_Drawing_TypographyGetLineHeight(nullptr, 1);
-    OH_Drawing_TypographyGetLineWidth(typography, 1);
-    OH_Drawing_TypographyGetLineWidth(nullptr, 1);
+    OH_Drawing_Range* range = OH_Drawing_TypographyGetWordBoundary(fTypography, 1);
+    EXPECT_EQ(OH_Drawing_GetStartFromRange(range), 1);
+    EXPECT_EQ(OH_Drawing_GetStartFromRange(nullptr), 0);
+    EXPECT_EQ(OH_Drawing_GetEndFromRange(range), 2);
+    EXPECT_EQ(OH_Drawing_GetEndFromRange(nullptr), 0);
+    EXPECT_EQ(OH_Drawing_TypographyGetLineHeight(fTypography, 1), 112);
+    EXPECT_EQ(OH_Drawing_TypographyGetLineHeight(nullptr, 1), 0);
+    EXPECT_EQ(OH_Drawing_TypographyGetLineWidth(fTypography, 1), 100);
+    EXPECT_EQ(OH_Drawing_TypographyGetLineWidth(nullptr, 1), 0);
 }
 
 /*
@@ -2523,8 +3050,23 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest106, TestSize.Level
     OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
     OH_Drawing_TypographyCreate* handler =
         OH_Drawing_CreateTypographyHandler(typoStyle, OH_Drawing_CreateFontCollection());
+
+    OH_Drawing_PlaceholderSpan *placeholderSpan = new OH_Drawing_PlaceholderSpan();
+    placeholderSpan->width = 150.0;
+    placeholderSpan->height = 160.0;
+    OH_Drawing_TypographyHandlerAddPlaceholder(handler, placeholderSpan);
+    OH_Drawing_TypographyHandlerAddPlaceholder(handler, placeholderSpan);
     OH_Drawing_Typography* typography = OH_Drawing_CreateTypography(handler);
+    OH_Drawing_TypographyLayout(typography, MAX_WIDTH);
     OH_Drawing_TextBox* textBox = OH_Drawing_TypographyGetRectsForPlaceholders(typography);
+    int size = OH_Drawing_GetSizeOfTextBox(textBox);
+    EXPECT_EQ(size, 2);
+    for (int i = 0; i < size; i++) {
+        EXPECT_EQ(OH_Drawing_GetLeftFromTextBox(textBox, i), 0.000000 + i * 150.000000);
+        EXPECT_EQ(OH_Drawing_GetRightFromTextBox(textBox, i), 150.000000 + i * 150.000000);
+        EXPECT_EQ(static_cast<int>(OH_Drawing_GetTopFromTextBox(textBox, i)), 0);
+        EXPECT_EQ(static_cast<int>(OH_Drawing_GetBottomFromTextBox(textBox, i)), 159);
+    }
     OH_Drawing_TypographyGetRectsForPlaceholders(nullptr);
     EXPECT_NE(textBox, nullptr);
     OH_Drawing_DestroyTypographyStyle(typoStyle);
@@ -2535,12 +3077,14 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest106, TestSize.Level
 
 /*
  * @tc.name: OH_Drawing_TypographyTest107
- * @tc.desc: test for the textshadow.
+ * @tc.desc: test for default textshadow.
  * @tc.type: FUNC
  */
 HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest107, TestSize.Level1)
 {
+    // Test default scenario
     OH_Drawing_TextShadow* shadow = OH_Drawing_CreateTextShadow();
+    EXPECT_NE(shadow, nullptr);
     uint32_t color = 0;
     OH_Drawing_Point* offset = OH_Drawing_PointCreate(0, 0);
     double blurRadius = 0.0;
@@ -2552,6 +3096,63 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest107, TestSize.Level
     OH_Drawing_DestroyTextShadow(nullptr);
     OH_Drawing_PointDestroy(nullptr);
     EXPECT_NE(shadow, nullptr);
+}
+
+/*
+ * @tc.name: OH_Drawing_TextStyleAddShadowTest
+ * @tc.desc: test for multiple shadow parameters and abnormal shadow parameters.
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TextStyleAddShadowTest, TestSize.Level1)
+{
+    // Test the full shadow parameters of the scene
+    OH_Drawing_TextShadow* shadow2 = OH_Drawing_CreateTextShadow();
+    uint32_t color2 = OH_Drawing_ColorSetArgb(0xFF, 0xFF, 0x00, 0x00);
+    OH_Drawing_Point* offset2 = OH_Drawing_PointCreate(10, 10);
+    double blurRadius2 = 10.0;
+    OH_Drawing_SetTextShadow(shadow2, color2, offset2, blurRadius2);
+    OH_Drawing_TextStyle* textStyle = OH_Drawing_CreateTextStyle();
+    OH_Drawing_TextStyleAddShadow(textStyle, shadow2);
+    OH_Drawing_TextStyleAddShadow(textStyle, shadow2);
+    int getCount2 = OH_Drawing_TextStyleGetShadowCount(textStyle);
+    EXPECT_EQ(getCount2, 2);
+    OH_Drawing_TextStyleClearShadows(textStyle);
+    EXPECT_EQ(OH_Drawing_TextStyleGetShadowCount(textStyle), 0);
+    OH_Drawing_TextShadow* shadow21 = OH_Drawing_CreateTextShadow();
+    uint32_t color21 = OH_Drawing_ColorSetArgb(0xFF, 0x00, 0xFF, 0x00);
+    OH_Drawing_Point* offset21 = OH_Drawing_PointCreate(-10, -10);
+    double blurRadius21 = 20.0;
+    OH_Drawing_SetTextShadow(shadow21, color21, offset21, blurRadius21);
+    OH_Drawing_TextStyleAddShadow(textStyle, shadow21);
+    OH_Drawing_TextStyleAddShadow(textStyle, shadow2);
+    OH_Drawing_TextShadow* getShadow2 = OH_Drawing_TextStyleGetShadowWithIndex(textStyle, getCount2 - 1);
+    EXPECT_NE(getShadow2, nullptr);
+    OH_Drawing_TextShadow* getShadow21 = OH_Drawing_TextStyleGetShadowWithIndex(textStyle, 0);
+    EXPECT_NE(getShadow21, nullptr);
+    EXPECT_EQ(OH_Drawing_TextStyleGetShadowWithIndex(textStyle, -1), nullptr);
+    EXPECT_EQ(OH_Drawing_TextStyleGetShadowWithIndex(textStyle, getCount2), nullptr);
+    OH_Drawing_PointDestroy(offset2);
+    OH_Drawing_PointDestroy(offset21);
+    OH_Drawing_DestroyTextShadow(shadow2);
+    OH_Drawing_DestroyTextShadow(shadow21);
+    EXPECT_NE(shadow2, nullptr);
+    EXPECT_NE(shadow21, nullptr);
+
+    // Test the scene for abnormal shadow parameters
+    OH_Drawing_TextShadow* shadow3 = OH_Drawing_CreateTextShadow();
+    uint32_t color3 = -1;
+    OH_Drawing_Point* offset3 = OH_Drawing_PointCreate(10, 10);
+    double blurRadius3 = -10.0;
+    OH_Drawing_SetTextShadow(shadow3, color3, offset3, blurRadius3);
+    EXPECT_NE(shadow3, nullptr);
+    OH_Drawing_TextStyleAddShadow(textStyle, shadow3);
+    OH_Drawing_TextStyleAddShadow(textStyle, shadow3);
+    OH_Drawing_PointDestroy(offset3);
+    OH_Drawing_DestroyTextShadow(shadow3);
+    OH_Drawing_TextShadow* shadow3AllGet = OH_Drawing_TextStyleGetShadows(textStyle);
+    EXPECT_NE(shadow3AllGet, nullptr);
+    OH_Drawing_DestroyTextShadows(shadow3AllGet);
+    EXPECT_NE(shadow3AllGet, nullptr);
 }
 
 /*
@@ -2708,7 +3309,7 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest112, TestSize.Level
     const char* text = "\xF0\x9F\x98";
     OHOS::Rosen::SPText::TextBundleConfigParser::GetInstance().initStatus_ = true;
     OHOS::Rosen::SPText::TextBundleConfigParser::GetInstance().bundleApiVersion_ =
-        OHOS::Rosen::SPText::SINCE_API16_VERSION;
+        OHOS::Rosen::SPText::SINCE_API18_VERSION;
     OH_Drawing_TypographyHandlerAddText(handler, text);
     OHOS::Rosen::SPText::TextBundleConfigParser::GetInstance().initStatus_ = false;
     OH_Drawing_TypographyHandlerPopTextStyle(handler);
@@ -2722,6 +3323,1328 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest112, TestSize.Level
     OH_Drawing_DestroyTypography(typography);
     OH_Drawing_DestroyTypographyHandler(handler);
     OH_Drawing_DestroyTypographyStyle(typoStyle);
+    OH_Drawing_DestroyTextStyle(txtStyle);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest113
+ * @tc.desc: test for the input nullptr.
+ * @tc.type: FUNC
+ * @tc.require: IALK43
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest113, TestSize.Level1)
+{
+    OH_Drawing_TypographyCreate* handler = OH_Drawing_CreateTypographyHandler(nullptr, nullptr);
+    EXPECT_EQ(handler, nullptr);
+    OH_Drawing_DestroyTypographyHandler(handler);
+    handler = OH_Drawing_CreateTypographyHandler(OH_Drawing_CreateTypographyStyle(), OH_Drawing_CreateFontCollection());
+    OH_Drawing_TypographyHandlerPushTextStyle(handler, nullptr);
+    OH_Drawing_TypographyHandlerPopTextStyle(handler);
+    OH_Drawing_TypographyHandlerAddText(handler, nullptr);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest117
+ * @tc.desc: test for text tab with left alignment
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest117, TestSize.Level1)
+{
+    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
+    OH_Drawing_SetTypographyTextWordBreakType(typoStyle, WORD_BREAK_TYPE_BREAK_ALL);
+    OH_Drawing_SetTypographyTextMaxLines(typoStyle, 10);
+  
+    OH_Drawing_TextTab* tab = OH_Drawing_CreateTextTab(TEXT_ALIGN_LEFT, 100);
+    OH_Drawing_SetTypographyTextTab(typoStyle, tab);
+      
+    OH_Drawing_TypographyCreate *handler =
+        OH_Drawing_CreateTypographyHandler(typoStyle, OH_Drawing_CreateSharedFontCollection());
+    OH_Drawing_TextStyle *textStyle = OH_Drawing_CreateTextStyle();
+    OH_Drawing_SetTextStyleFontSize(textStyle, 52);
+    OH_Drawing_TypographyHandlerPushTextStyle(handler, textStyle);
+  
+    const char *text = "Hello\tWorld\tHello";
+    OH_Drawing_TypographyHandlerAddText(handler, text);
+    OH_Drawing_TypographyHandlerPopTextStyle(handler);
+  
+    OH_Drawing_Typography *typography = OH_Drawing_CreateTypography(handler);
+    OH_Drawing_TypographyLayout(typography, 1200);
+  
+    double width = OH_Drawing_TypographyGetLongestLine(typography);
+    EXPECT_NEAR(width, 522.772095, FLOAT_DATA_EPSILON);
+  
+    // branch coverage
+    OH_Drawing_SetTypographyTextTab(typoStyle, nullptr);
+  
+    OH_Drawing_DestroyTypography(typography);
+    OH_Drawing_DestroyTextStyle(textStyle);
+    OH_Drawing_DestroyTypographyHandler(handler);
+    OH_Drawing_DestroyTextTab(tab);
+    OH_Drawing_DestroyTypographyStyle(typoStyle);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest118
+ * @tc.desc: test for text tab with left alignment
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest118, TestSize.Level1)
+{
+    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
+    OH_Drawing_SetTypographyTextWordBreakType(typoStyle, WORD_BREAK_TYPE_BREAK_ALL);
+    OH_Drawing_SetTypographyTextMaxLines(typoStyle, 10);
+   
+    OH_Drawing_TextTab* tab = OH_Drawing_CreateTextTab(TEXT_ALIGN_RIGHT, 100);
+    OH_Drawing_SetTypographyTextTab(typoStyle, tab);
+       
+    OH_Drawing_TypographyCreate *handler =
+        OH_Drawing_CreateTypographyHandler(typoStyle, OH_Drawing_CreateSharedFontCollection());
+    OH_Drawing_TextStyle *textStyle = OH_Drawing_CreateTextStyle();
+    OH_Drawing_SetTextStyleFontSize(textStyle, 52);
+    OH_Drawing_TypographyHandlerPushTextStyle(handler, textStyle);
+   
+    const char *text = "Hello\tWorld\tHello";
+    OH_Drawing_TypographyHandlerAddText(handler, text);
+    OH_Drawing_TypographyHandlerPopTextStyle(handler);
+   
+    OH_Drawing_Typography *typography = OH_Drawing_CreateTypography(handler);
+    OH_Drawing_TypographyLayout(typography, 1200);
+   
+    double width = OH_Drawing_TypographyGetLongestLine(typography);
+    EXPECT_NEAR(width, 386.828308, FLOAT_DATA_EPSILON);
+   
+    // branch coverage
+    OH_Drawing_SetTypographyTextTab(typoStyle, nullptr);
+   
+    OH_Drawing_DestroyTypography(typography);
+    OH_Drawing_DestroyTextStyle(textStyle);
+    OH_Drawing_DestroyTypographyHandler(handler);
+    OH_Drawing_DestroyTextTab(tab);
+    OH_Drawing_DestroyTypographyStyle(typoStyle);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest119
+ * @tc.desc: test for text tab with center alignment
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest119, TestSize.Level1)
+{
+    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
+    OH_Drawing_SetTypographyTextWordBreakType(typoStyle, WORD_BREAK_TYPE_BREAK_ALL);
+    OH_Drawing_SetTypographyTextMaxLines(typoStyle, 10);
+    
+    OH_Drawing_TextTab* tab = OH_Drawing_CreateTextTab(TEXT_ALIGN_CENTER, 100);
+    OH_Drawing_SetTypographyTextTab(typoStyle, tab);
+        
+    OH_Drawing_TypographyCreate *handler =
+        OH_Drawing_CreateTypographyHandler(typoStyle, OH_Drawing_CreateSharedFontCollection());
+    OH_Drawing_TextStyle *textStyle = OH_Drawing_CreateTextStyle();
+    OH_Drawing_SetTextStyleFontSize(textStyle, 52);
+    OH_Drawing_TypographyHandlerPushTextStyle(handler, textStyle);
+    
+    const char *text = "Hello\tWorld\tHello";
+    OH_Drawing_TypographyHandlerAddText(handler, text);
+    OH_Drawing_TypographyHandlerPopTextStyle(handler);
+    
+    OH_Drawing_Typography *typography = OH_Drawing_CreateTypography(handler);
+    OH_Drawing_TypographyLayout(typography, 1200);
+    
+    double width = OH_Drawing_TypographyGetLongestLine(typography);
+    EXPECT_NEAR(width, 393.414185, FLOAT_DATA_EPSILON);
+    
+    // branch coverage
+    OH_Drawing_SetTypographyTextTab(typoStyle, nullptr);
+    
+    OH_Drawing_DestroyTypography(typography);
+    OH_Drawing_DestroyTextStyle(textStyle);
+    OH_Drawing_DestroyTypographyHandler(handler);
+    OH_Drawing_DestroyTextTab(tab);
+    OH_Drawing_DestroyTypographyStyle(typoStyle);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest120
+ * @tc.desc: test for setting both the texttab and text layout direction
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest120, TestSize.Level1)
+{
+    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
+    OH_Drawing_SetTypographyTextWordBreakType(typoStyle, WORD_BREAK_TYPE_BREAK_ALL);
+    OH_Drawing_SetTypographyTextMaxLines(typoStyle, 10);
+    OH_Drawing_SetTypographyTextAlign(typoStyle, TEXT_ALIGN_CENTER);
+     
+    OH_Drawing_TextTab* tab = OH_Drawing_CreateTextTab(TEXT_ALIGN_CENTER, 100);
+    OH_Drawing_SetTypographyTextTab(typoStyle, tab);
+         
+    OH_Drawing_TypographyCreate *handler =
+        OH_Drawing_CreateTypographyHandler(typoStyle, OH_Drawing_CreateSharedFontCollection());
+    OH_Drawing_TextStyle *textStyle = OH_Drawing_CreateTextStyle();
+    OH_Drawing_SetTextStyleFontSize(textStyle, 52);
+    OH_Drawing_TypographyHandlerPushTextStyle(handler, textStyle);
+     
+    const char *text = "Hello\tWorld\tHello";
+    OH_Drawing_TypographyHandlerAddText(handler, text);
+    OH_Drawing_TypographyHandlerPopTextStyle(handler);
+     
+    OH_Drawing_Typography *typography = OH_Drawing_CreateTypography(handler);
+    OH_Drawing_TypographyLayout(typography, 1200);
+     
+    double width = OH_Drawing_TypographyGetLongestLine(typography);
+    EXPECT_NEAR(width, 414.388336, FLOAT_DATA_EPSILON);
+     
+    // branch coverage
+    OH_Drawing_SetTypographyTextTab(typoStyle, nullptr);
+     
+    OH_Drawing_DestroyTypography(typography);
+    OH_Drawing_DestroyTextStyle(textStyle);
+    OH_Drawing_DestroyTypographyHandler(handler);
+    OH_Drawing_DestroyTextTab(tab);
+    OH_Drawing_DestroyTypographyStyle(typoStyle);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyTest121
+ * @tc.desc: test for setting both the texttab and ellipsis
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest121, TestSize.Level1)
+{
+    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
+    OH_Drawing_SetTypographyTextWordBreakType(typoStyle, WORD_BREAK_TYPE_BREAK_ALL);
+    OH_Drawing_SetTypographyTextMaxLines(typoStyle, 10);
+    OH_Drawing_SetTypographyTextEllipsis(typoStyle, "...");
+    OH_Drawing_SetTypographyTextEllipsisModal(typoStyle, ELLIPSIS_MODAL_TAIL);
+      
+    OH_Drawing_TextTab* tab = OH_Drawing_CreateTextTab(TEXT_ALIGN_CENTER, 100);
+    OH_Drawing_SetTypographyTextTab(typoStyle, tab);
+          
+    OH_Drawing_TypographyCreate *handler =
+        OH_Drawing_CreateTypographyHandler(typoStyle, OH_Drawing_CreateSharedFontCollection());
+    OH_Drawing_TextStyle *textStyle = OH_Drawing_CreateTextStyle();
+    OH_Drawing_SetTextStyleFontSize(textStyle, 52);
+    OH_Drawing_TypographyHandlerPushTextStyle(handler, textStyle);
+      
+    const char *text = "Hello\tWorld\tHello";
+    OH_Drawing_TypographyHandlerAddText(handler, text);
+    OH_Drawing_TypographyHandlerPopTextStyle(handler);
+      
+    OH_Drawing_Typography *typography = OH_Drawing_CreateTypography(handler);
+    OH_Drawing_TypographyLayout(typography, 1200);
+      
+    double width = OH_Drawing_TypographyGetLongestLine(typography);
+    EXPECT_NEAR(width, 414.388336, FLOAT_DATA_EPSILON);
+      
+    // branch coverage
+    OH_Drawing_SetTypographyTextTab(typoStyle, nullptr);
+      
+    OH_Drawing_DestroyTypography(typography);
+    OH_Drawing_DestroyTextStyle(textStyle);
+    OH_Drawing_DestroyTypographyHandler(handler);
+    OH_Drawing_DestroyTextTab(tab);
+    OH_Drawing_DestroyTypographyStyle(typoStyle);
+}
+
+/*
+ * @tc.name: OH_Drawing_TextStyleGetTest001
+ * @tc.desc: test for getting basic attributes from textstyle
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TextStyleGetTest001, TestSize.Level1)
+{
+    OH_Drawing_TextStyle* txtStyle = OH_Drawing_CreateTextStyle();
+    OH_Drawing_SetTextStyleDecorationStyle(txtStyle, TEXT_DECORATION_STYLE_WAVY);
+    EXPECT_EQ(OH_Drawing_TextStyleGetDecorationStyle(txtStyle), 4);
+    EXPECT_EQ(OH_Drawing_TextStyleGetDecorationStyle(nullptr), TEXT_DECORATION_STYLE_SOLID);
+
+    OH_Drawing_SetTextStyleHalfLeading(txtStyle, false);
+    EXPECT_FALSE(OH_Drawing_TextStyleGetHalfLeading(txtStyle));
+    EXPECT_EQ(OH_Drawing_TextStyleGetHalfLeading(nullptr), TEXT_DECORATION_STYLE_SOLID);
+    OH_Drawing_SetTextStyleHalfLeading(txtStyle, -2);
+    EXPECT_TRUE(OH_Drawing_TextStyleGetHalfLeading(txtStyle));
+    OH_Drawing_SetTextStyleHalfLeading(txtStyle, 20);
+    EXPECT_TRUE(OH_Drawing_TextStyleGetHalfLeading(txtStyle));
+
+    OH_Drawing_SetTextStyleFontSize(txtStyle, -20); // This value does not actually take effect.
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontSize(txtStyle), -20);
+    OH_Drawing_SetTextStyleFontSize(txtStyle, 10.5632);
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontSize(txtStyle), 10.5632);
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontSize(nullptr), 0.0);
+
+    OH_Drawing_SetTextStyleFontWeight(txtStyle, FONT_WEIGHT_200);
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontWeight(txtStyle), 1);
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontWeight(nullptr), FONT_WEIGHT_400);
+    OH_Drawing_SetTextStyleFontWeight(txtStyle, -100);
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontWeight(txtStyle), FONT_WEIGHT_400);
+
+    // The current value does not take effect and the returned enumeration value is 1
+    OH_Drawing_SetTextStyleFontStyle(txtStyle, FONT_STYLE_OBLIQUE);
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontStyle(txtStyle), 1);
+    OH_Drawing_SetTextStyleFontStyle(txtStyle, FONT_STYLE_ITALIC);
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontStyle(txtStyle), 1);
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontStyle(nullptr), FONT_STYLE_NORMAL);
+    OH_Drawing_SetTextStyleFontStyle(txtStyle, -1);
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontStyle(txtStyle), FONT_STYLE_NORMAL);
+
+    OH_Drawing_SetTextStyleBaseLine(txtStyle, TEXT_BASELINE_IDEOGRAPHIC);
+    EXPECT_EQ(OH_Drawing_TextStyleGetBaseline(txtStyle), 1);
+    EXPECT_EQ(OH_Drawing_TextStyleGetBaseline(nullptr), TEXT_BASELINE_ALPHABETIC);
+    OH_Drawing_SetTextStyleBaseLine(txtStyle, -5);
+    EXPECT_EQ(OH_Drawing_TextStyleGetBaseline(txtStyle), TEXT_BASELINE_ALPHABETIC);
+
+    const char* fontFamilies[] = { "Text", "Text2" };
+    OH_Drawing_SetTextStyleFontFamilies(txtStyle, 2, fontFamilies);
+    size_t fontFamiliesNumber;
+    char** fontFamiliesList = OH_Drawing_TextStyleGetFontFamilies(txtStyle, &fontFamiliesNumber);
+    EXPECT_EQ(fontFamiliesNumber, 2);
+    EXPECT_NE(fontFamiliesList, nullptr);
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontFamilies(nullptr, &fontFamiliesNumber), nullptr);
+    OH_Drawing_TextStyleDestroyFontFamilies(fontFamiliesList, fontFamiliesNumber);
+}
+
+/*
+ * @tc.name: OH_Drawing_TextStyleGetTest002
+ * @tc.desc: test for getting other attributes value from textstyle
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TextStyleGetTest002, TestSize.Level1)
+{
+    OH_Drawing_TextStyle* txtStyle = OH_Drawing_CreateTextStyle();
+    OH_Drawing_SetTextStyleLetterSpacing(txtStyle, -20);
+    EXPECT_EQ(OH_Drawing_TextStyleGetLetterSpacing(txtStyle), -20);
+    OH_Drawing_SetTextStyleLetterSpacing(txtStyle, 0.56);
+    EXPECT_EQ(OH_Drawing_TextStyleGetLetterSpacing(txtStyle), 0.56);
+    EXPECT_EQ(OH_Drawing_TextStyleGetLetterSpacing(nullptr), 0.0);
+
+    OH_Drawing_SetTextStyleFontHeight(txtStyle, -0.50);
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontHeight(txtStyle), -0.50);
+    OH_Drawing_SetTextStyleFontHeight(txtStyle, 0.5632);
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontHeight(txtStyle), 0.5632);
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontHeight(nullptr), 0.0);
+
+    OH_Drawing_SetTextStyleWordSpacing(txtStyle, -30);
+    EXPECT_EQ(OH_Drawing_TextStyleGetWordSpacing(txtStyle), -30);
+    OH_Drawing_SetTextStyleWordSpacing(txtStyle, -2.50);
+    EXPECT_EQ(OH_Drawing_TextStyleGetWordSpacing(txtStyle), -2.50);
+    EXPECT_EQ(OH_Drawing_TextStyleGetWordSpacing(nullptr), 0.0);
+
+    OH_Drawing_SetTextStyleLocale(txtStyle, "zh-Hans");
+    EXPECT_EQ(std::strcmp(OH_Drawing_TextStyleGetLocale(txtStyle), "zh-Hans"), 0);
+    EXPECT_EQ(OH_Drawing_TextStyleGetLocale(nullptr), nullptr);
+
+    OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
+    OH_Drawing_BrushSetColor(brush, OH_Drawing_ColorSetArgb(255, 50, 0, 255));
+    OH_Drawing_SetTextStyleBackgroundBrush(txtStyle, brush);
+    OH_Drawing_Brush* brush1 = OH_Drawing_BrushCreate();
+    OH_Drawing_TextStyleGetBackgroundBrush(txtStyle, brush1);
+    EXPECT_EQ(OH_Drawing_BrushGetAlpha(brush), OH_Drawing_BrushGetAlpha(brush1));
+    EXPECT_NE(brush, brush1);
+
+    EXPECT_FALSE(OH_Drawing_TextStyleIsPlaceholder(txtStyle));
+    EXPECT_FALSE(OH_Drawing_TextStyleIsPlaceholder(nullptr));
+    OH_Drawing_TextStyleSetPlaceholder(txtStyle);
+    EXPECT_TRUE(OH_Drawing_TextStyleIsPlaceholder(txtStyle));
+    OH_Drawing_TextStyleSetPlaceholder(txtStyle);
+    EXPECT_TRUE(OH_Drawing_TextStyleIsPlaceholder(txtStyle));
+}
+
+/*
+ * @tc.name: OH_Drawing_TextStyleGetTest003
+ * @tc.desc: test for OH_Drawing_SetTextStyleFontStyleStruct
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TextStyleGetTest003, TestSize.Level1)
+{
+    OH_Drawing_TextStyle* txtStyle = OH_Drawing_CreateTextStyle();
+
+    // Test the default value.
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontWeight(txtStyle), 3);
+    OH_Drawing_FontStyleStruct fontStyle;
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontWeight(txtStyle), 3);
+    EXPECT_EQ(fontStyle.slant, 0);
+    EXPECT_EQ(fontStyle.width, 0);
+    OH_Drawing_SetTextStyleFontStyleStruct(txtStyle, fontStyle);
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontWeight(txtStyle), 0);
+    EXPECT_EQ(fontStyle.slant, 0);
+    EXPECT_EQ(fontStyle.width, 0);
+    OH_Drawing_FontStyleStruct fontStyle1 = OH_Drawing_TextStyleGetFontStyleStruct(txtStyle);
+    EXPECT_EQ(fontStyle1.slant, FONT_STYLE_NORMAL);
+    EXPECT_EQ(fontStyle1.slant, 0);
+    EXPECT_EQ(fontStyle1.width, FONT_WIDTH_NORMAL);
+    EXPECT_EQ(fontStyle1.width, 5);
+    EXPECT_EQ(fontStyle1.weight, FONT_WEIGHT_100);
+
+    // Test normal assignment
+    fontStyle.slant = FONT_STYLE_OBLIQUE;
+    fontStyle.weight = FONT_WEIGHT_600;
+    fontStyle.width = FONT_WIDTH_EXTRA_EXPANDED;
+    OH_Drawing_SetTextStyleFontStyleStruct(txtStyle, fontStyle);
+    fontStyle1 = OH_Drawing_TextStyleGetFontStyleStruct(txtStyle);
+
+    // Specification: The enumerated value of FONT_STYLE_OBLIQUE passed out is uniformly 1.
+    EXPECT_EQ(fontStyle1.slant, 1);
+    EXPECT_NE(fontStyle1.slant, fontStyle.slant);
+    EXPECT_EQ(fontStyle1.width, fontStyle.width);
+    EXPECT_EQ(fontStyle1.width, FONT_WIDTH_EXTRA_EXPANDED);
+    EXPECT_EQ(fontStyle1.weight, fontStyle.weight);
+    EXPECT_EQ(fontStyle1.weight, FONT_WEIGHT_600);
+
+    // Test the abnormal values.
+    fontStyle.slant = static_cast<OH_Drawing_FontStyle>(-1);
+    fontStyle.weight = static_cast<OH_Drawing_FontWeight>(-1);
+    fontStyle.width = static_cast<OH_Drawing_FontWidth>(-1);
+    OH_Drawing_SetTextStyleFontStyleStruct(txtStyle, fontStyle);
+    fontStyle1 = OH_Drawing_TextStyleGetFontStyleStruct(txtStyle);
+    EXPECT_EQ(fontStyle1.slant, FONT_STYLE_NORMAL);
+    EXPECT_EQ(fontStyle1.width, FONT_WIDTH_NORMAL);
+    EXPECT_EQ(fontStyle1.weight, FONT_WEIGHT_400);
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontStyleStruct(nullptr).slant, FONT_STYLE_NORMAL);
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontStyleStruct(nullptr).width, FONT_WIDTH_NORMAL);
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontStyleStruct(nullptr).weight, FONT_WEIGHT_400);
+}
+
+/*
+ * @tc.name: OH_Drawing_TextStyleGetTest004
+ * @tc.desc: test for TextStyle fontFeature
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TextStyleGetTest004, TestSize.Level1)
+{
+    OH_Drawing_TextStyle* txtStyle = OH_Drawing_CreateTextStyle();
+    OH_Drawing_TextStyleAddFontFeature(txtStyle, "frac", 1);
+    OH_Drawing_TextStyleAddFontFeature(txtStyle, "numr", 1);
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontFeatureSize(txtStyle), 2);
+    OH_Drawing_TextStyleClearFontFeature(txtStyle);
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontFeatureSize(txtStyle), 0);
+
+    OH_Drawing_TextStyleAddFontFeature(txtStyle, "frac", 1);
+    OH_Drawing_TextStyleAddFontFeature(txtStyle, "frac", 0);
+    OH_Drawing_TextStyleAddFontFeature(txtStyle, "numr", 1);
+    OH_Drawing_TextStyleAddFontFeature(txtStyle, "liga", 1);
+    OH_Drawing_TextStyleAddFontFeature(txtStyle, "liga", 1);
+    OH_Drawing_TextStyleAddFontFeature(txtStyle, "", 1);
+    OH_Drawing_TextStyleAddFontFeature(txtStyle, "testtesttesttesttest", 10);
+    size_t mySize = OH_Drawing_TextStyleGetFontFeatureSize(txtStyle);
+    EXPECT_EQ(mySize, 7);
+
+    OH_Drawing_FontFeature* myFontFeatures = OH_Drawing_TextStyleGetFontFeatures(txtStyle);
+    EXPECT_STREQ(myFontFeatures[0].tag, "frac");
+    EXPECT_EQ(myFontFeatures[0].value, 1);
+    EXPECT_STREQ(myFontFeatures[5].tag, "");
+    EXPECT_EQ(myFontFeatures[5].value, 1);
+    EXPECT_STREQ(myFontFeatures[3].tag, myFontFeatures[4].tag);
+    EXPECT_EQ(myFontFeatures[3].value, myFontFeatures[4].value);
+    EXPECT_STREQ(myFontFeatures[mySize - 1].tag, "testtesttesttesttest");
+    EXPECT_EQ(myFontFeatures[mySize - 1].value, 10);
+    OH_Drawing_TextStyleDestroyFontFeatures(myFontFeatures, mySize);
+}
+
+/*
+ * @tc.name: OH_Drawing_TextStyleGetTest005
+ * @tc.desc: test for OH_Drawing_TextStyleIsAttributeMatched false
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TextStyleGetTest005, TestSize.Level1)
+{
+    OH_Drawing_TextStyle* txtStyle = OH_Drawing_CreateTextStyle();
+    OH_Drawing_SetTextStyleDecorationStyle(txtStyle, TEXT_DECORATION_STYLE_WAVY);
+    OH_Drawing_SetTextStyleHalfLeading(txtStyle, false);
+    OH_Drawing_SetTextStyleFontWeight(txtStyle, FONT_WEIGHT_200);
+    OH_Drawing_SetTextStyleFontStyle(txtStyle, FONT_STYLE_OBLIQUE);
+    OH_Drawing_SetTextStyleBaseLine(txtStyle, TEXT_BASELINE_IDEOGRAPHIC);
+    const char* fontFamilies[] = { "Text", "Text2" };
+    OH_Drawing_SetTextStyleFontFamilies(txtStyle, 2, fontFamilies);
+    OH_Drawing_SetTextStyleLetterSpacing(txtStyle, -20);
+    OH_Drawing_SetTextStyleWordSpacing(txtStyle, -30);
+    OH_Drawing_SetTextStyleLocale(txtStyle, "zh-Hans");
+
+    OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
+    OH_Drawing_BrushSetColor(brush, OH_Drawing_ColorSetArgb(255, 50, 0, 255));
+    OH_Drawing_SetTextStyleBackgroundBrush(txtStyle, brush);
+
+    OH_Drawing_TextShadow* shadow = OH_Drawing_CreateTextShadow();
+    OH_Drawing_Point* point = OH_Drawing_PointCreate(10, -5);
+    OH_Drawing_SetTextShadow(shadow, OH_Drawing_ColorSetArgb(255, 255, 0, 255), point, 10);
+    OH_Drawing_TextStyleAddShadow(txtStyle, shadow);
+
+    OH_Drawing_TextStyle* textStyleGet = OH_Drawing_CreateTextStyle();
+    EXPECT_FALSE(OH_Drawing_TextStyleIsAttributeMatched(txtStyle, textStyleGet, TEXT_STYLE_NONE));
+    EXPECT_FALSE(OH_Drawing_TextStyleIsAttributeMatched(txtStyle, textStyleGet, TEXT_STYLE_BACKGROUND));
+    EXPECT_FALSE(OH_Drawing_TextStyleIsAttributeMatched(txtStyle, textStyleGet, TEXT_STYLE_ALL_ATTRIBUTES));
+    EXPECT_FALSE(OH_Drawing_TextStyleIsAttributeMatched(txtStyle, textStyleGet, TEXT_STYLE_FONT));
+    EXPECT_FALSE(OH_Drawing_TextStyleIsAttributeMatched(txtStyle, textStyleGet, TEXT_STYLE_SHADOW));
+    EXPECT_FALSE(OH_Drawing_TextStyleIsAttributeMatched(txtStyle, textStyleGet, TEXT_STYLE_DECORATIONS));
+    EXPECT_FALSE(OH_Drawing_TextStyleIsAttributeMatched(txtStyle, textStyleGet, TEXT_STYLE_WORD_SPACING));
+    EXPECT_FALSE(OH_Drawing_TextStyleIsAttributeMatched(txtStyle, textStyleGet, TEXT_STYLE_LETTER_SPACING));
+}
+
+/*
+ * @tc.name: OH_Drawing_TextStyleGetTest006
+ * @tc.desc: test for OH_Drawing_TextStyleIsAttributeMatched true
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TextStyleGetTest006, TestSize.Level1)
+{
+    OH_Drawing_TextStyle* txtStyle = OH_Drawing_CreateTextStyle();
+    OH_Drawing_TextStyle* txtStyleCompare = OH_Drawing_CreateTextStyle();
+    OH_Drawing_SetTextStyleDecorationStyle(txtStyle, TEXT_DECORATION_STYLE_WAVY);
+    OH_Drawing_SetTextStyleDecorationStyle(txtStyleCompare, TEXT_DECORATION_STYLE_WAVY);
+    OH_Drawing_SetTextStyleHalfLeading(txtStyle, false);
+    OH_Drawing_SetTextStyleHalfLeading(txtStyleCompare, false);
+    OH_Drawing_SetTextStyleFontWeight(txtStyle, FONT_WEIGHT_200);
+    OH_Drawing_SetTextStyleFontWeight(txtStyleCompare, FONT_WEIGHT_200);
+    OH_Drawing_SetTextStyleFontStyle(txtStyle, FONT_STYLE_OBLIQUE);
+    OH_Drawing_SetTextStyleFontStyle(txtStyleCompare, FONT_STYLE_OBLIQUE);
+    OH_Drawing_SetTextStyleBaseLine(txtStyle, TEXT_BASELINE_IDEOGRAPHIC);
+    OH_Drawing_SetTextStyleBaseLine(txtStyleCompare, TEXT_BASELINE_IDEOGRAPHIC);
+    const char* fontFamilies[] = { "Text", "Text2" };
+    OH_Drawing_SetTextStyleFontFamilies(txtStyle, 2, fontFamilies);
+    OH_Drawing_SetTextStyleFontFamilies(txtStyleCompare, 2, fontFamilies);
+    OH_Drawing_SetTextStyleLetterSpacing(txtStyle, -20);
+    OH_Drawing_SetTextStyleLetterSpacing(txtStyleCompare, -20);
+    OH_Drawing_SetTextStyleWordSpacing(txtStyle, -30);
+    OH_Drawing_SetTextStyleWordSpacing(txtStyleCompare, -30);
+    OH_Drawing_SetTextStyleLocale(txtStyle, "zh-Hans");
+    OH_Drawing_SetTextStyleLocale(txtStyleCompare, "zh-Hans");
+
+    OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
+    OH_Drawing_BrushSetColor(brush, OH_Drawing_ColorSetArgb(255, 50, 0, 255));
+    OH_Drawing_SetTextStyleBackgroundBrush(txtStyle, brush);
+    OH_Drawing_SetTextStyleBackgroundBrush(txtStyleCompare, brush);
+
+    OH_Drawing_TextShadow* shadow = OH_Drawing_CreateTextShadow();
+    OH_Drawing_Point* point = OH_Drawing_PointCreate(10, -5);
+    OH_Drawing_SetTextShadow(shadow, OH_Drawing_ColorSetArgb(255, 255, 0, 255), point, 10);
+    OH_Drawing_TextStyleAddShadow(txtStyle, shadow);
+    OH_Drawing_TextStyleAddShadow(txtStyleCompare, shadow);
+
+    EXPECT_FALSE(OH_Drawing_TextStyleIsAttributeMatched(txtStyle, txtStyleCompare, TEXT_STYLE_NONE));
+    EXPECT_TRUE(OH_Drawing_TextStyleIsAttributeMatched(txtStyle, txtStyleCompare, TEXT_STYLE_BACKGROUND));
+    EXPECT_TRUE(OH_Drawing_TextStyleIsAttributeMatched(txtStyle, txtStyleCompare, TEXT_STYLE_ALL_ATTRIBUTES));
+    EXPECT_TRUE(OH_Drawing_TextStyleIsAttributeMatched(txtStyle, txtStyleCompare, TEXT_STYLE_FONT));
+    EXPECT_TRUE(OH_Drawing_TextStyleIsAttributeMatched(txtStyle, txtStyleCompare, TEXT_STYLE_SHADOW));
+    EXPECT_TRUE(OH_Drawing_TextStyleIsAttributeMatched(txtStyle, txtStyleCompare, TEXT_STYLE_DECORATIONS));
+    EXPECT_TRUE(OH_Drawing_TextStyleIsAttributeMatched(txtStyle, txtStyleCompare, TEXT_STYLE_WORD_SPACING));
+    EXPECT_TRUE(OH_Drawing_TextStyleIsAttributeMatched(txtStyle, txtStyleCompare, TEXT_STYLE_LETTER_SPACING));
+}
+
+/*
+ * @tc.name: OH_Drawing_FontParserGetSystemFontListTest001
+ * @tc.desc: test for the OH_Drawing_FontParserGetSystemFontList.
+ * @tc.type: FUNC
+ * @tc.require: IALK43
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_FontParserGetSystemFontListTest001, TestSize.Level1)
+{
+    OH_Drawing_FontParser* fontParser = OH_Drawing_CreateFontParser();
+    ASSERT_NE(fontParser, nullptr);
+    size_t value = 100; // 100 for test
+    size_t* num = &value;
+    if (std::filesystem::exists(VIS_LIST_FILE_NAME)) {
+        ASSERT_NE(OH_Drawing_FontParserGetSystemFontList(fontParser, num), nullptr);
+        EXPECT_EQ(value, 1);
+    } else {
+        ASSERT_EQ(OH_Drawing_FontParserGetSystemFontList(fontParser, num), nullptr);
+        EXPECT_EQ(value, 0);
+    }
+    num = nullptr;
+    ASSERT_EQ(OH_Drawing_FontParserGetSystemFontList(fontParser, num), nullptr);
+    fontParser = nullptr;
+    ASSERT_EQ(OH_Drawing_FontParserGetSystemFontList(fontParser, num), nullptr);
+}
+
+/*
+ * @tc.name: OH_Drawing_DestroySystemFontListTest001
+ * @tc.desc: test for the OH_Drawing_DestroySystemFontList.
+ * @tc.type: FUNC
+ * @tc.require: IALK43
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_DestroySystemFontListTest001, TestSize.Level1)
+{
+    char** fontList = new char*[3]; // 3 means the number of font
+    std::string tempStr1 = "Test1";
+    std::string tempStr3 = "Test3";
+    fontList[0] = new char[tempStr1.size() + 1];
+    std::copy(tempStr1.begin(), tempStr1.end(), fontList[0]);
+    fontList[0][tempStr1.size()] = '\0';
+    fontList[1] = nullptr;
+    fontList[2] = new char[tempStr3.size() + 1]; // 2 means the index of font
+    std::copy(tempStr3.begin(), tempStr3.end(), fontList[2]); // 2 means the index of font
+    fontList[2][tempStr3.size()] = '\0'; // 2 means the index of font
+    size_t num = 3; // 3 means the number of font
+    ASSERT_NE(fontList, nullptr);
+    OH_Drawing_DestroySystemFontList(fontList, num);
+
+    fontList = nullptr;
+    OH_Drawing_DestroySystemFontList(fontList, num);
+}
+
+/*
+ * @tc.name: OH_Drawing_FontParserGetFontByNameTest001
+ * @tc.desc: test for the OH_Drawing_FontParserGetFontByName.
+ * @tc.type: FUNC
+ * @tc.require: IALK43
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_FontParserGetFontByNameTest001, TestSize.Level1)
+{
+    OH_Drawing_FontParser* fontParser = OH_Drawing_CreateFontParser();
+    ASSERT_NE(fontParser, nullptr);
+    const char* name = "test";
+    OH_Drawing_FontDescriptor* fontDescriptor = OH_Drawing_FontParserGetFontByName(fontParser, name);
+    ASSERT_EQ(fontDescriptor, nullptr);
+
+    OH_Drawing_FontDescriptor* fontDescriptor1 = OH_Drawing_FontParserGetFontByName(fontParser, nullptr);
+    ASSERT_EQ(fontDescriptor1, nullptr);
+
+    OH_Drawing_FontDescriptor* fontDescriptor2 = OH_Drawing_FontParserGetFontByName(nullptr, name);
+    ASSERT_EQ(fontDescriptor2, nullptr);
+    OH_Drawing_DestroyFontParser(fontParser);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyGetLineMetricsTest001
+ * @tc.desc: test for the OH_Drawing_TypographyGetLineMetrics.
+ * @tc.type: FUNC
+ * @tc.require: IALK43
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyGetLineMetricsTest001, TestSize.Level1)
+{
+    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
+    OH_Drawing_TypographyCreate* handler = OH_Drawing_CreateTypographyHandler(typoStyle,
+        OH_Drawing_CreateFontCollection());
+    OH_Drawing_Typography* typography = OH_Drawing_CreateTypography(handler);
+    ASSERT_NE(typography, nullptr);
+    OH_Drawing_LineMetrics* lineMetrics = OH_Drawing_TypographyGetLineMetrics(typography);
+    ASSERT_EQ(lineMetrics, nullptr);
+    OH_Drawing_DestroyTypographyStyle(typoStyle);
+    OH_Drawing_DestroyTypographyHandler(handler);
+    OH_Drawing_DestroyTypography(typography);
+}
+
+/*
+ * @tc.name: OH_Drawing_TextStyleGetShadowCountTest001
+ * @tc.desc: test for the OH_Drawing_TextStyleGetShadowCount.
+ * @tc.type: FUNC
+ * @tc.require: IALK43
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TextStyleGetShadowCountTest001, TestSize.Level1)
+{
+    OH_Drawing_TextStyle* style = OH_Drawing_CreateTextStyle();
+    ASSERT_NE(style, nullptr);
+    ASSERT_EQ(OH_Drawing_TextStyleGetShadowCount(style), 0);
+    OH_Drawing_TextShadow* textShadow = OH_Drawing_TextStyleGetShadows(style);
+    ASSERT_NE(textShadow, nullptr);
+
+    ASSERT_EQ(OH_Drawing_TextStyleGetShadowCount(nullptr), 0);
+    OH_Drawing_TextShadow* textShadow1 = OH_Drawing_TextStyleGetShadows(nullptr);
+    ASSERT_EQ(textShadow1, nullptr);
+    OH_Drawing_DestroyTextStyle(style);
+    OH_Drawing_DestroyTextShadows(textShadow);
+}
+
+/*
+ * @tc.name: OH_Drawing_SetTextShadowTest001
+ * @tc.desc: test for the OH_Drawing_SetTextShadow.
+ * @tc.type: FUNC
+ * @tc.require: IALK43
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_SetTextShadowTest001, TestSize.Level1)
+{
+    OH_Drawing_TextStyle* style = OH_Drawing_CreateTextStyle();
+    OH_Drawing_TextShadow* originShadow = OH_Drawing_CreateTextShadow();
+    OH_Drawing_TextStyleAddShadow(style, originShadow);
+    OH_Drawing_TextShadow* shadow = OH_Drawing_TextStyleGetShadowWithIndex(style, 0);
+    ASSERT_NE(shadow, nullptr);
+    uint32_t color = 0;
+    OH_Drawing_Point* offset = OH_Drawing_PointCreate(0, 0);
+    ASSERT_NE(offset, nullptr);
+    double blurRadius = 0.0;
+    OH_Drawing_SetTextShadow(shadow, color, offset, blurRadius);
+    OH_Drawing_SetTextShadow(shadow, color, nullptr, blurRadius);
+    OH_Drawing_SetTextShadow(nullptr, color, offset, blurRadius);
+
+    OH_Drawing_DestroyTextStyle(style);
+    OH_Drawing_PointDestroy(offset);
+    OH_Drawing_DestroyTextShadow(originShadow);
+}
+
+/*
+ * @tc.name: OH_Drawing_TextStyleAddShadowTest001
+ * @tc.desc: test for the OH_Drawing_TextStyleAddShadow.
+ * @tc.type: FUNC
+ * @tc.require: IALK43
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TextStyleAddShadowTest001, TestSize.Level1)
+{
+    OH_Drawing_TextStyle* style = OH_Drawing_CreateTextStyle();
+    OH_Drawing_TextShadow* shadow = OH_Drawing_TextStyleGetShadows(style);
+    ASSERT_NE(shadow, nullptr);
+    OH_Drawing_TextStyleAddShadow(style, shadow);
+    EXPECT_NE(OH_Drawing_TextStyleGetShadows(style), nullptr);
+    OH_Drawing_TextStyleClearShadows(style);
+    OH_Drawing_TextStyleAddShadow(nullptr, shadow);
+    OH_Drawing_TextStyleClearShadows(nullptr);
+    OH_Drawing_TextStyleAddShadow(style, nullptr);
+    OH_Drawing_DestroyTextStyle(style);
+    OH_Drawing_DestroyTextShadows(shadow);
+}
+
+/*
+ * @tc.name: OH_Drawing_TextStyleGetShadowWithIndexTest001
+ * @tc.desc: test for the OH_Drawing_TextStyleGetShadowWithIndex.
+ * @tc.type: FUNC
+ * @tc.require: IALK43
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TextStyleGetShadowWithIndexTest001, TestSize.Level1)
+{
+    OH_Drawing_TextStyle* style = OH_Drawing_CreateTextStyle();
+    ASSERT_NE(style, nullptr);
+    OH_Drawing_TextShadow* textShadow = OH_Drawing_TextStyleGetShadowWithIndex(style, 0);
+    ASSERT_EQ(textShadow, nullptr);
+    // 2 for test
+    OH_Drawing_TextShadow* textShadow1 = OH_Drawing_TextStyleGetShadowWithIndex(style, 2);
+    ASSERT_EQ(textShadow1, nullptr);
+    // -1 for test
+    OH_Drawing_TextShadow* textShadow2 = OH_Drawing_TextStyleGetShadowWithIndex(style, -1);
+    ASSERT_EQ(textShadow2, nullptr);
+    // -1 for test
+    OH_Drawing_TextShadow* textShadow3 = OH_Drawing_TextStyleGetShadowWithIndex(nullptr, -1);
+    ASSERT_EQ(textShadow3, nullptr);
+    OH_Drawing_DestroyTextStyle(style);
+}
+
+/*
+ * @tc.name: OH_Drawing_TextStyleGetShadowsTest001
+ * @tc.desc: test for the OH_Drawing_DestroyTextShadows.
+ * @tc.type: FUNC
+ * @tc.require: IALK43
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TextStyleGetShadowsTest001, TestSize.Level1)
+{
+    OH_Drawing_TextStyle* style = OH_Drawing_CreateTextStyle();
+    OH_Drawing_TextShadow* shadow = OH_Drawing_TextStyleGetShadows(style);
+    ASSERT_NE(shadow, nullptr);
+    OH_Drawing_DestroyTextShadows(shadow);
+    OH_Drawing_DestroyTextShadows(nullptr);
+    OH_Drawing_DestroyTextStyle(style);
+}
+
+/*
+ * @tc.name: OH_Drawing_SetTypographyTextEllipsisTest001
+ * @tc.desc: test for the OH_Drawing_SetTypographyTextLocale.
+ * @tc.type: FUNC
+ * @tc.require: IALK43
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_SetTypographyTextEllipsisTest001, TestSize.Level1)
+{
+    OH_Drawing_TypographyStyle* style = OH_Drawing_CreateTypographyStyle();
+    ASSERT_NE(style, nullptr);
+    const char* locale = "zh-cn";
+    OH_Drawing_SetTypographyTextLocale(style, locale);
+    OH_Drawing_SetTypographyTextSplitRatio(style, 0.f);
+    OH_Drawing_TextStyle* textStyle = OH_Drawing_TypographyGetTextStyle(style);
+    ASSERT_NE(textStyle, nullptr);
+    ASSERT_EQ(OH_Drawing_TypographyGetEffectiveAlignment(style), 0);
+    ASSERT_EQ(OH_Drawing_TypographyIsLineUnlimited(style), true);
+    ASSERT_EQ(OH_Drawing_TypographyIsEllipsized(style), false);
+    const char* ellipsis = "ellipsis";
+    OH_Drawing_SetTypographyTextEllipsis(style, ellipsis);
+
+    const char* ellipsisVal = nullptr;
+    OH_Drawing_SetTypographyTextEllipsis(style, ellipsisVal);
+
+    const char* locale2 = "en-gb";
+    OH_Drawing_SetTypographyTextLocale(nullptr, locale2);
+    OH_Drawing_SetTypographyTextSplitRatio(nullptr, 0.f);
+    OH_Drawing_TextStyle* textStyle1 = OH_Drawing_TypographyGetTextStyle(nullptr);
+    ASSERT_EQ(textStyle1, nullptr);
+    ASSERT_EQ(OH_Drawing_TypographyGetEffectiveAlignment(nullptr), 0);
+    ASSERT_EQ(OH_Drawing_TypographyIsLineUnlimited(nullptr), false);
+    ASSERT_EQ(OH_Drawing_TypographyIsEllipsized(nullptr), false);
+    OH_Drawing_SetTypographyTextEllipsis(nullptr, ellipsisVal);
+    OH_Drawing_DestroyTypographyStyle(style);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyHandlerPushTextStyle001
+ * @tc.desc: test for the actual effective value of textstyle in each of the three scenarios.
+ * @tc.type: FUNC
+ * @tc.require: IALK43
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyHandlerPushTextStyle001, TestSize.Level1)
+{
+    // Use interfaces such as OH_Drawing_SetTypographyTextFontSize to test the fallback textstyle.
+    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
+    OH_Drawing_SetTypographyTextFontSize(typoStyle, 100);
+    OH_Drawing_SetTypographyTextFontHeight(typoStyle, 1);
+    OH_Drawing_TextStyle* textStyle = OH_Drawing_TypographyGetTextStyle(typoStyle);
+    ASSERT_NE(textStyle, nullptr);
+    OH_Drawing_TypographyCreate* handler =
+        OH_Drawing_CreateTypographyHandler(typoStyle, OH_Drawing_CreateSharedFontCollection());
+    ASSERT_NE(handler, nullptr);
+    const char* text = "test OH_Drawing_SetTypographyTextLineStylexxx";
+    OH_Drawing_TypographyHandlerAddText(handler, text);
+    OH_Drawing_Typography* typography = OH_Drawing_CreateTypography(handler);
+    double maxWidth = 10000.0;
+    OH_Drawing_TypographyLayout(typography, maxWidth);
+    EXPECT_EQ(OH_Drawing_TypographyGetHeight(typography), 100);
+
+    // After setting the default text style in typographstyle, the fallback text style becomes ineffective.
+    OH_Drawing_TypographyStyle* typoStyle2 = OH_Drawing_CreateTypographyStyle();
+    OH_Drawing_SetTypographyTextFontSize(typoStyle2, 500);
+    OH_Drawing_SetTypographyTextFontHeight(typoStyle2, 1);
+    OH_Drawing_TextStyle* textStyle2 = OH_Drawing_CreateTextStyle();
+    OH_Drawing_SetTextStyleFontSize(textStyle2, 30);
+    OH_Drawing_SetTextStyleFontHeight(textStyle2, 2);
+    OH_Drawing_SetTypographyTextStyle(typoStyle2, textStyle2);
+    OH_Drawing_TypographyCreate* handler2 =
+        OH_Drawing_CreateTypographyHandler(typoStyle2, OH_Drawing_CreateSharedFontCollection());
+    ASSERT_NE(handler2, nullptr);
+    const char* text2 = "test OH_Drawing_OH_Drawing_SetTypographyTextStyle, 该方法优先";
+    OH_Drawing_TypographyHandlerAddText(handler2, text2);
+    OH_Drawing_Typography* typography2 = OH_Drawing_CreateTypography(handler2);
+    OH_Drawing_TypographyLayout(typography2, maxWidth);
+    EXPECT_EQ(OH_Drawing_TypographyGetHeight(typography2), 60);
+
+    // After pushing a new text style, the default text style becomes ineffective.
+    OH_Drawing_TypographyStyle* typoStyle3 = OH_Drawing_CreateTypographyStyle();
+    OH_Drawing_SetTypographyTextFontSize(typoStyle3, 500);
+    OH_Drawing_SetTypographyTextFontHeight(typoStyle3, 1);
+    OH_Drawing_TextStyle* textStyle3 = OH_Drawing_CreateTextStyle();
+    OH_Drawing_SetTextStyleFontSize(textStyle3, 30);
+    OH_Drawing_SetTextStyleFontHeight(textStyle3, 2);
+    OH_Drawing_SetTypographyTextStyle(typoStyle3, textStyle3);
+    OH_Drawing_SetTextStyleFontSize(textStyle3, 80);
+    OH_Drawing_SetTextStyleFontHeight(textStyle3, 3);
+    OH_Drawing_TypographyCreate* handler3 =
+        OH_Drawing_CreateTypographyHandler(typoStyle3, OH_Drawing_CreateSharedFontCollection());
+    ASSERT_NE(handler3, nullptr);
+    OH_Drawing_TypographyHandlerPushTextStyle(handler3, textStyle3);
+    const char* text3 = "test OH_Drawing_TypographyHandlerPushTextStyle, 该方法优先";
+    OH_Drawing_TypographyHandlerAddText(handler3, text3);
+    OH_Drawing_Typography* typography3 = OH_Drawing_CreateTypography(handler3);
+    OH_Drawing_TypographyLayout(typography3, maxWidth);
+    EXPECT_EQ(OH_Drawing_TypographyGetHeight(typography3), 240);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyHandlerPushTextStyle002
+ * @tc.desc: test the height of Tibetan and Uighur in push textstyle scenarios.
+ * @tc.type: FUNC
+ * @tc.require: IALK43
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyHandlerPushTextStyle002, TestSize.Level1)
+{
+    // After pushing a new text style, the default text style becomes ineffective.
+    OH_Drawing_TypographyStyle* typoStyle3 = OH_Drawing_CreateTypographyStyle();
+    OH_Drawing_SetTypographyTextFontSize(typoStyle3, 500);
+    OH_Drawing_SetTypographyTextFontHeight(typoStyle3, 1);
+    OH_Drawing_TextStyle* textStyle3 = OH_Drawing_CreateTextStyle();
+    OH_Drawing_SetTextStyleFontSize(textStyle3, 30);
+    OH_Drawing_SetTextStyleFontHeight(textStyle3, 2);
+    OH_Drawing_SetTypographyTextStyle(typoStyle3, textStyle3);
+    OH_Drawing_SetTextStyleFontSize(textStyle3, 80);
+    OH_Drawing_SetTextStyleFontHeight(textStyle3, 3);
+    
+    // Testing the line height of Uyghur text in 'heightonly' mode
+    const char* text4 = "بۇ ئۇسۇل ئالدىنقى ئورۇندا";
+    OH_Drawing_TypographyCreate* handler4 =
+        OH_Drawing_CreateTypographyHandler(typoStyle3, OH_Drawing_CreateSharedFontCollection());
+    ASSERT_NE(handler4, nullptr);
+    OH_Drawing_TypographyHandlerPushTextStyle(handler4, textStyle3);
+    OH_Drawing_TypographyHandlerAddText(handler4, text4);
+    OH_Drawing_Typography* typography4 = OH_Drawing_CreateTypography(handler4);
+    double maxWidth = 10000.0;
+    OH_Drawing_TypographyLayout(typography4, maxWidth);
+    EXPECT_NE(OH_Drawing_TypographyGetHeight(typography4), 240);
+    EXPECT_EQ(OH_Drawing_TypographyGetHeight(typography4), 242);
+
+    // Testing the line height of Tibetan text in 'heightonly' mode.
+    const char* text5 = "ཐབས་ལམ་འདི་ལྡནཐབས་ལམ་འདི་ལྡན";
+    OH_Drawing_TypographyCreate* handler5 =
+        OH_Drawing_CreateTypographyHandler(typoStyle3, OH_Drawing_CreateSharedFontCollection());
+    ASSERT_NE(handler4, nullptr);
+    OH_Drawing_TypographyHandlerPushTextStyle(handler5, textStyle3);
+    OH_Drawing_TypographyHandlerAddText(handler5, text5);
+    OH_Drawing_Typography* typography5 = OH_Drawing_CreateTypography(handler5);
+    OH_Drawing_TypographyLayout(typography5, maxWidth);
+    EXPECT_NE(OH_Drawing_TypographyGetHeight(typography5), 240);
+    EXPECT_EQ(OH_Drawing_TypographyGetHeight(typography5), 190);
+}
+
+/*
+ * @tc.name: OH_Drawing_FontFamiliesTest001
+ * @tc.desc: test for the OH_Drawing_TypographyTextlineStyleDestroyFontFamilies.
+ * @tc.type: FUNC
+ * @tc.require: IALK43
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_FontFamiliesTest001, TestSize.Level1)
+{
+    char** fontFamilies = new char*[3]; // 3 means the number of font
+    std::string tempStr1 = "Test1";
+    std::string tempStr3 = "Test3";
+    fontFamilies[0] = new char[tempStr1.size() + 1];
+    std::copy(tempStr1.begin(), tempStr1.end(), fontFamilies[0]);
+    fontFamilies[0][tempStr1.size()] = '\0';
+    fontFamilies[1] = nullptr;
+    fontFamilies[2] = new char[tempStr3.size() + 1]; // 2 means the index of font
+    std::copy(tempStr3.begin(), tempStr3.end(), fontFamilies[2]); // 2 means the index of font
+    fontFamilies[2][tempStr3.size()] = '\0'; // 2 means the index of font
+    size_t num = 3; // 3 means the number of font
+    ASSERT_NE(fontFamilies, nullptr);
+    OH_Drawing_TypographyTextlineStyleDestroyFontFamilies(fontFamilies, num);
+
+    fontFamilies = nullptr;
+    OH_Drawing_TypographyTextlineStyleDestroyFontFamilies(fontFamilies, num);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyGetLineFontMetricsTest001
+ * @tc.desc: test for the OH_Drawing_TypographyGetLineFontMetrics.
+ * @tc.type: FUNC
+ * @tc.require: IALK43
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyGetLineFontMetricsTest001, TestSize.Level1)
+{
+    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
+    OH_Drawing_TypographyCreate* handler =
+        OH_Drawing_CreateTypographyHandler(typoStyle, OH_Drawing_CreateFontCollection());
+    OH_Drawing_Typography* typography = OH_Drawing_CreateTypography(handler);
+    ASSERT_NE(typography, nullptr);
+    size_t lineNumber = 1;
+    size_t fontMetrics = 1;
+    size_t* fontMetricsSize = &fontMetrics;
+    ASSERT_NE(fontMetricsSize, nullptr);
+    OH_Drawing_Font_Metrics* metrics = OH_Drawing_TypographyGetLineFontMetrics(typography, lineNumber, fontMetricsSize);
+    ASSERT_EQ(metrics, nullptr);
+
+    OH_Drawing_Font_Metrics* metrics1 = OH_Drawing_TypographyGetLineFontMetrics(typography, 0, fontMetricsSize);
+    ASSERT_EQ(metrics1, nullptr);
+    OH_Drawing_Font_Metrics* metrics2 = OH_Drawing_TypographyGetLineFontMetrics(typography, lineNumber, nullptr);
+    ASSERT_EQ(metrics2, nullptr);
+    OH_Drawing_Font_Metrics* metrics3 = OH_Drawing_TypographyGetLineFontMetrics(nullptr, lineNumber, fontMetricsSize);
+    ASSERT_EQ(metrics3, nullptr);
+    OH_Drawing_TypographyDestroyLineFontMetrics(metrics);
+    OH_Drawing_DestroyTypographyStyle(typoStyle);
+    OH_Drawing_DestroyTypographyHandler(handler);
+    OH_Drawing_DestroyTypography(typography);
+}
+
+/*
+ * @tc.name: OH_Drawing_TextStyleAddFontVariationTest001
+ * @tc.desc: test for the OH_Drawing_TextStyleAddFontVariation.
+ * @tc.type: FUNC
+ * @tc.require: IALK43
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TextStyleAddFontVariationTest001, TestSize.Level1)
+{
+    OH_Drawing_TypographyStyle* style = OH_Drawing_CreateTypographyStyle();
+    ASSERT_NE(style, nullptr);
+    OH_Drawing_TextStyle* textStyle = OH_Drawing_TypographyGetTextStyle(style);
+    ASSERT_NE(textStyle, nullptr);
+    const char* axis = "T";
+    const float value = 1.f;
+    OH_Drawing_TextStyleAddFontVariation(textStyle, axis, value);
+    OH_Drawing_TextStyleAddFontVariation(textStyle, nullptr, value);
+    OH_Drawing_TextStyleAddFontVariation(nullptr, axis, value);
+    OH_Drawing_DestroyTypographyStyle(style);
+}
+
+/*
+* @tc.name: OH_Drawing_TypographyLineInfoTest001
+* @tc.desc: test for getting line info and line font metrics for one line with white space
+* @tc.type: FUNC
+*/
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyLineInfoTest001, TestSize.Level1)
+{
+    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
+    OH_Drawing_TextStyle *txtStyle = OH_Drawing_CreateTextStyle();
+    const char fontFamiliesTest[] = { 0x48, 0x61, 0x72, 0x6d, 0x6f, 0x6e, 0x79,
+        0x4f, 0x53, 0x5f, 0x53, 0x61, 0x6e, 0x73 };
+    const char *fontFamilies[] = {fontFamiliesTest};
+    OH_Drawing_SetTextStyleFontFamilies(txtStyle, 1, fontFamilies);
+    OH_Drawing_SetTextStyleFontSize(txtStyle, 50);
+    OH_Drawing_TypographyCreate* handler =
+        OH_Drawing_CreateTypographyHandler(typoStyle, OH_Drawing_CreateFontCollection());
+    OH_Drawing_TypographyHandlerPushTextStyle(handler, txtStyle);
+    const char *text = "这是一个 test123排版信息获取接口   ";
+    OH_Drawing_TypographyHandlerAddText(handler, text);
+    OH_Drawing_Typography* typography = OH_Drawing_CreateTypography(handler);
+    OH_Drawing_TypographyLayout(typography, MAX_WIDTH);
+ 
+    OH_Drawing_LineMetrics lineInfoNoSpace;
+    OH_Drawing_TypographyGetLineInfo(typography, 0, true, false, &lineInfoNoSpace);
+    OH_Drawing_LineMetrics lineInfoHasSpace;
+    OH_Drawing_TypographyGetLineInfo(typography, 0, true, true, &lineInfoHasSpace);
+ 
+    EXPECT_EQ(lineInfoNoSpace.startIndex, 0);
+    EXPECT_EQ(lineInfoNoSpace.endIndex, 23);
+    EXPECT_NEAR(lineInfoNoSpace.width, 786.149231, FLOAT_DATA_EPSILON);
+    EXPECT_EQ(lineInfoHasSpace.startIndex, 0);
+    EXPECT_EQ(lineInfoHasSpace.endIndex, 23);
+    EXPECT_NEAR(lineInfoHasSpace.width, 826.649230, FLOAT_DATA_EPSILON);
+ 
+    OH_Drawing_Font_Metrics textStyleMetrics;
+    OH_Drawing_TextStyleGetFontMetrics(typography, txtStyle, &textStyleMetrics);
+    EXPECT_NEAR(textStyleMetrics.top, -52.799999, FLOAT_DATA_EPSILON);
+    EXPECT_NEAR(textStyleMetrics.avgCharWidth, 25.000000, FLOAT_DATA_EPSILON);
+    EXPECT_NEAR(textStyleMetrics.maxCharWidth, 124.300003, FLOAT_DATA_EPSILON);
+    EXPECT_NEAR(textStyleMetrics.xHeight, 25.000000, FLOAT_DATA_EPSILON);
+    EXPECT_NEAR(textStyleMetrics.capHeight, 35.000000, FLOAT_DATA_EPSILON);
+    EXPECT_NEAR(textStyleMetrics.underlineThickness, 2.500000, FLOAT_DATA_EPSILON);
+    EXPECT_NEAR(textStyleMetrics.underlinePosition, 10.350000, FLOAT_DATA_EPSILON);
+    EXPECT_NEAR(textStyleMetrics.strikeoutThickness, 2.500000, FLOAT_DATA_EPSILON);
+    EXPECT_NEAR(textStyleMetrics.strikeoutPosition, -15.000001, FLOAT_DATA_EPSILON);
+    OH_Drawing_DestroyTypography(typography);
+    OH_Drawing_DestroyTypographyStyle(typoStyle);
+    OH_Drawing_DestroyTypographyHandler(handler);
+    OH_Drawing_DestroyTextStyle(txtStyle);
+}
+
+/*
+* @tc.name: OH_Drawing_TypographyLineInfoTest002
+* @tc.desc: test for getting line info and line font metrics for one line with white space
+* @tc.type: FUNC
+*/
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyLineInfoTest002, TestSize.Level1)
+{
+    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
+    OH_Drawing_TextStyle *txtStyle = OH_Drawing_CreateTextStyle();
+    const char fontFamiliesTest[] = { 0x48, 0x61, 0x72, 0x6d, 0x6f, 0x6e, 0x79,
+        0x4f, 0x53, 0x5f, 0x53, 0x61, 0x6e, 0x73 };
+    const char *fontFamilies[] = {fontFamiliesTest};
+    OH_Drawing_SetTextStyleFontFamilies(txtStyle, 1, fontFamilies);
+    OH_Drawing_SetTextStyleFontSize(txtStyle, 50);
+    OH_Drawing_TypographyCreate* handler =
+        OH_Drawing_CreateTypographyHandler(typoStyle, OH_Drawing_CreateFontCollection());
+    OH_Drawing_TypographyHandlerPushTextStyle(handler, txtStyle);
+    const char *text = "这是一个 test123排版信息获取接口   123444  Test  ";
+    OH_Drawing_TypographyHandlerAddText(handler, text);
+    OH_Drawing_Typography* typography = OH_Drawing_CreateTypography(handler);
+    OH_Drawing_TypographyLayout(typography, MAX_WIDTH);
+ 
+    OH_Drawing_LineMetrics lineInfoNoSpace;
+    OH_Drawing_TypographyGetLineInfo(typography, 1, false, false, &lineInfoNoSpace);
+    OH_Drawing_LineMetrics lineInfoHasSpace;
+    OH_Drawing_TypographyGetLineInfo(typography, 1, false, true, &lineInfoHasSpace);
+ 
+    EXPECT_EQ(lineInfoNoSpace.startIndex, 23);
+    EXPECT_EQ(lineInfoNoSpace.endIndex, 37);
+    EXPECT_NEAR(lineInfoNoSpace.width, 289.999756, FLOAT_DATA_EPSILON);
+    EXPECT_EQ(lineInfoHasSpace.startIndex, 23);
+    EXPECT_EQ(lineInfoHasSpace.endIndex, 37);
+    EXPECT_NEAR(lineInfoHasSpace.width, 316.999756, FLOAT_DATA_EPSILON);
+ 
+    size_t fontMetricsSize = 0;
+    OH_Drawing_Font_Metrics* metrics = OH_Drawing_TypographyGetLineFontMetrics(typography, 2,
+         &fontMetricsSize);
+    EXPECT_NE(metrics, nullptr);
+    EXPECT_EQ(fontMetricsSize, 12);
+    EXPECT_NEAR(metrics[1].top, -52.799999, FLOAT_DATA_EPSILON);
+    EXPECT_NEAR(metrics[1].avgCharWidth, 25.000000, FLOAT_DATA_EPSILON);
+    EXPECT_NEAR(metrics[1].maxCharWidth, 124.300003, FLOAT_DATA_EPSILON);
+    EXPECT_NEAR(metrics[1].xMin, -27.400000, FLOAT_DATA_EPSILON);
+    EXPECT_NEAR(metrics[1].xMax, 96.900002, FLOAT_DATA_EPSILON);
+    EXPECT_NEAR(metrics[1].xHeight, 25.000000, FLOAT_DATA_EPSILON);
+    EXPECT_NEAR(metrics[1].capHeight, 35.000000, FLOAT_DATA_EPSILON);
+    EXPECT_NEAR(metrics[1].underlineThickness, 2.500000, FLOAT_DATA_EPSILON);
+    EXPECT_NEAR(metrics[1].underlinePosition, 10.350000, FLOAT_DATA_EPSILON);
+    EXPECT_NEAR(metrics[1].strikeoutThickness, 2.500000, FLOAT_DATA_EPSILON);
+    EXPECT_NEAR(metrics[1].strikeoutPosition, -15.000001, FLOAT_DATA_EPSILON);
+    OH_Drawing_TypographyDestroyLineFontMetrics(metrics);
+    OH_Drawing_DestroyTypography(typography);
+    OH_Drawing_DestroyTypographyStyle(typoStyle);
+    OH_Drawing_DestroyTypographyHandler(handler);
+    OH_Drawing_DestroyTextStyle(txtStyle);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypographyRectsForRangeTest001
+ * @tc.desc: test for typography rectsForRange
+ * @tc.type: FUNC
+ */
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyRectsForRangeTest001, TestSize.Level1)
+{
+    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
+    OH_Drawing_StrutStyle strutStyle = {
+        .weight = FONT_WEIGHT_400, .style = FONT_STYLE_NORMAL, .size = 120.0,
+        .heightScale = 2, .heightOverride = true, .halfLeading = true, .leading = 1.0
+    };
+    OH_Drawing_SetTypographyStyleTextStrutStyle(typoStyle, &strutStyle);
+    OH_Drawing_SetTypographyTextUseLineStyle(typoStyle, true);
+    OH_Drawing_TextStyle *txtStyle = OH_Drawing_CreateTextStyle();
+    OH_Drawing_SetTextStyleFontSize(txtStyle, 120);
+    OH_Drawing_TypographyCreate *handler =
+        OH_Drawing_CreateTypographyHandler(typoStyle, OH_Drawing_CreateFontCollection());
+    OH_Drawing_TypographyHandlerPushTextStyle(handler, txtStyle);
+    const char *text = "这是一个排版信息获取接口的测试文本: Hello World";
+    OH_Drawing_TypographyHandlerAddText(handler, text);
+    text = "这是一个排版信息获取接口的排版信息排版信息排版信息排版信息.";
+    OH_Drawing_TypographyHandlerAddText(handler, text);
+    OH_Drawing_Typography* typography = OH_Drawing_CreateTypography(handler);
+    OH_Drawing_TypographyLayout(typography, 1200.0);
+    CheckTypographyRectsForRange(typography);
+    OH_Drawing_DestroyTypographyStyle(typoStyle);
+    OH_Drawing_DestroyTypographyHandler(handler);
+    OH_Drawing_DestroyTypography(typography);
+}
+
+/*
+* @tc.name: OH_Drawing_TypographyDidExceedMaxLinesTest001
+* @tc.desc: test for typography mutiple lines.
+* @tc.type: FUNC
+*/
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyDidExceedMaxLinesTest001, TestSize.Level1)
+{
+    std::vector<pair<int, double>> lineResult = {
+        {75, 796.899231}, {59, 780.399231}, {59, 750.999268},
+        {59, 773.041809}, {59, 774.646362}, {68, 595.349548}, {59, 349.772766}};
+    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
+    OH_Drawing_TextStyle *txtStyle = OH_Drawing_CreateTextStyle();
+    OH_Drawing_SetTextStyleFontSize(txtStyle, 50);
+    const char *fontFamilies[] = {"HMOS Color Emoji", "Roboto"};
+    OH_Drawing_SetTypographyTextLineStyleFontFamilies(typoStyle, 2,  fontFamilies);
+    OH_Drawing_SetTextStyleFontStyle(txtStyle, FONT_STYLE_NORMAL);
+    OH_Drawing_TypographyCreate* handler =
+        OH_Drawing_CreateTypographyHandler(typoStyle, OH_Drawing_CreateFontCollection());
+    OH_Drawing_TypographyHandlerPushTextStyle(handler, txtStyle);
+    const char *text = "这是一个排版信息دددھساسااساساس获取接口的测试文本：Hello World 这\n是版信息获取接测试文本Drawing.";
+    OH_Drawing_TypographyHandlerAddText(handler, text);
+    text = "这是一个排版信息བསདབད获取接口的སངབངསབ测试文lo World 这是一个 ..... \u1234排版信息的测试文སསསས本Drawing.དདདདདད.       ";
+    OH_Drawing_TypographyHandlerAddText(handler, text);
+    OH_Drawing_Typography* typography = OH_Drawing_CreateTypography(handler);
+    OH_Drawing_TypographyLayout(typography, MAX_WIDTH);
+    size_t fontFamilyCount = 0;
+    char** fontFamiliesResult = OH_Drawing_TypographyTextlineStyleGetFontFamilies(typoStyle, &fontFamilyCount);
+    EXPECT_EQ(fontFamilyCount, 2);
+    for (size_t i = 0; i < fontFamilyCount; i++) {
+        EXPECT_STREQ(fontFamilies[i], fontFamiliesResult[i]);
+    }
+    int lineCount = OH_Drawing_TypographyGetLineCount(typography);
+    EXPECT_NEAR(OH_Drawing_TypographyGetLongestLine(typography), 796.899231, FLOAT_DATA_EPSILON);
+    EXPECT_NEAR(OH_Drawing_TypographyGetHeight(typography), 438.000000, FLOAT_DATA_EPSILON);
+    EXPECT_EQ(lineCount, 7);
+    EXPECT_EQ(OH_Drawing_TypographyDidExceedMaxLines(typography), false);
+    double maxLineWidth = 0.0, expectedLineHeight = 0.0;
+    for (int i = 0; i < lineCount; i++) {
+        double lineHeight = OH_Drawing_TypographyGetLineHeight(typography, i);
+        double lineWidth = OH_Drawing_TypographyGetLineWidth(typography, i);
+        EXPECT_NEAR(lineHeight, lineResult[i].first, FLOAT_DATA_EPSILON);
+        EXPECT_NEAR(lineWidth, lineResult[i].second, FLOAT_DATA_EPSILON);
+        maxLineWidth = std::max(maxLineWidth, lineWidth);
+        expectedLineHeight += lineHeight;
+    }
+    EXPECT_EQ(OH_Drawing_TypographyDidExceedMaxLines(typography), false);
+    EXPECT_NEAR(OH_Drawing_TypographyGetLongestLine(typography), maxLineWidth, FLOAT_DATA_EPSILON);
+    EXPECT_NEAR(OH_Drawing_TypographyGetHeight(typography), expectedLineHeight, FLOAT_DATA_EPSILON);
+    OH_Drawing_TypographyTextlineStyleDestroyFontFamilies(fontFamiliesResult, fontFamilyCount);
+    OH_Drawing_DestroyTypography(typography);
+    OH_Drawing_DestroyTypographyHandler(handler);
+    OH_Drawing_DestroyTypographyStyle(typoStyle);
+    OH_Drawing_DestroyTextStyle(txtStyle);
+}
+
+/*
+* @tc.name: OH_Drawing_TypographyGetWordBoundaryTest001
+* @tc.desc: test for typography mutiple lines，but set the maximum number of lines
+* @tc.type: FUNC
+*/
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyGetWordBoundaryTest001, TestSize.Level1)
+{
+    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
+    OH_Drawing_TextStyle *txtStyle = OH_Drawing_CreateTextStyle();
+    OH_Drawing_SetTextStyleColor(txtStyle, OH_Drawing_ColorSetArgb(0xFF, 0x11, 0x11, 0xFF));
+    OH_Drawing_SetTextStyleFontSize(txtStyle, 50);
+    OH_Drawing_SetTextStyleFontStyle(txtStyle, FONT_STYLE_NORMAL);
+    OH_Drawing_SetTypographyTextMaxLines(typoStyle, 2);
+    OH_Drawing_TypographyCreate* handler =
+        OH_Drawing_CreateTypographyHandler(typoStyle, OH_Drawing_CreateFontCollection());
+    OH_Drawing_TypographyHandlerPushTextStyle(handler, txtStyle);
+    const char *text = "这是一个排版信息دددھساسااساساس获取接口的测试文本：Hello World 这\n是版信息获取接测试文本Drawing.";
+    OH_Drawing_TypographyHandlerAddText(handler, text);
+    text = "这是一个排版信息བསདབད获取接口的སངབངསབ测试文lo World 这是一个 ..... \u1234排版信息";
+    OH_Drawing_TypographyHandlerAddText(handler, text);
+    text = "的测试文སསསས本Drawing.དདདདདད.       ";
+    OH_Drawing_TypographyHandlerAddText(handler, text);
+    OH_Drawing_Typography* typography = OH_Drawing_CreateTypography(handler);
+    OH_Drawing_TypographyLayout(typography, MAX_WIDTH);
+    bool isExceedMaxLines = OH_Drawing_TypographyDidExceedMaxLines(typography);
+    int currentLines = OH_Drawing_TypographyGetLineCount(typography);
+    int maxLines = OH_Drawing_TypographyGetTextMaxLines(typoStyle);
+    double longestLine = OH_Drawing_TypographyGetLongestLine(typography);
+    double longestLineIndent = OH_Drawing_TypographyGetLongestLineWithIndent(typography);
+
+    OH_Drawing_Range* rangeFirst = OH_Drawing_TypographyGetWordBoundary(typography, 0);
+    int startFirst = OH_Drawing_GetStartFromRange(rangeFirst);
+    int endFirst = OH_Drawing_GetEndFromRange(rangeFirst);
+    EXPECT_EQ(startFirst, 0);
+    EXPECT_EQ(endFirst, 1);
+    OH_Drawing_Range* rangeLast = OH_Drawing_TypographyGetWordBoundary(typography, 10);
+    int startLast = OH_Drawing_GetStartFromRange(rangeLast);
+    int endLast = OH_Drawing_GetEndFromRange(rangeLast);
+    EXPECT_EQ(startLast, 8);
+    EXPECT_EQ(endLast, 22);
+
+    OH_Drawing_Range* rangeWord = OH_Drawing_TypographyGetWordBoundary(typography, 34);
+    int startWord = OH_Drawing_GetStartFromRange(rangeWord);
+    int endWord = OH_Drawing_GetEndFromRange(rangeWord);
+    EXPECT_EQ(startWord, 32);
+    EXPECT_EQ(endWord, 37);
+
+    EXPECT_EQ(currentLines, 2);
+    EXPECT_EQ(maxLines, 2);
+    EXPECT_EQ(isExceedMaxLines, true);
+    EXPECT_EQ(longestLine, longestLineIndent);
+    EXPECT_NEAR(longestLine, 796.899231, FLOAT_DATA_EPSILON);
+
+    OH_Drawing_DestroyTypographyStyle(typoStyle);
+    OH_Drawing_DestroyTypography(typography);
+    OH_Drawing_DestroyTypographyHandler(handler);
+    OH_Drawing_DestroyTextStyle(txtStyle);
+}
+
+/*
+* @tc.name: OH_Drawing_TypographyGetIndentsWithIndexTest001
+* @tc.desc: test for typography mutiple lines，but set mutiple indents
+* @tc.type: FUNC
+*/
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyGetIndentsWithIndexTest001, TestSize.Level1)
+{
+    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
+    OH_Drawing_TextStyle *txtStyle = OH_Drawing_CreateTextStyle();
+    OH_Drawing_SetTextStyleColor(txtStyle, OH_Drawing_ColorSetArgb(0xFF, 0x11, 0x11, 0xFF));
+    OH_Drawing_SetTextStyleFontSize(txtStyle, 50);
+    OH_Drawing_TypographyCreate* handler =
+        OH_Drawing_CreateTypographyHandler(typoStyle, OH_Drawing_CreateFontCollection());
+    OH_Drawing_TypographyHandlerPushTextStyle(handler, txtStyle);
+    const char *text = "这是一个排版信息دددھساسااساساس获取接口的测试文本：Hello World 这\n是版信息获取接测试文本Drawing.";
+    OH_Drawing_TypographyHandlerAddText(handler, text);
+    text = "这是一个排版信息བསདབད获取接口的སངབངསབ测试文lo World这是一个 ..... \u1234排版信息的测试文སསསས本Drawing.དདདདདད.       ";
+    OH_Drawing_TypographyHandlerAddText(handler, text);
+    OH_Drawing_Typography* typography = OH_Drawing_CreateTypography(handler);
+    const float indents[2] = {500.0, 55.1};
+    int indentSize = 2;
+    OH_Drawing_TypographySetIndents(typography, indentSize, indents);
+    OH_Drawing_TypographyLayout(typography, MAX_WIDTH);
+    double longestLine = OH_Drawing_TypographyGetLongestLine(typography);
+    double longestLineIndent = OH_Drawing_TypographyGetLongestLineWithIndent(typography);
+    double lineCount = OH_Drawing_TypographyGetLineCount(typography);
+    double maxLineWidth = 0.0;
+    double maxLineWidthIndent = 0.0;
+    for (int i = 0; i < lineCount; i++) {
+        double lineWidth = OH_Drawing_TypographyGetLineWidth(typography, i);
+        maxLineWidth = std::max(maxLineWidth, lineWidth);
+        double indent = OH_Drawing_TypographyGetIndentsWithIndex(typography, i);
+        maxLineWidthIndent = std::max(maxLineWidthIndent, lineWidth + indent);
+    }
+    EXPECT_NEAR(longestLine, maxLineWidth, FLOAT_DATA_EPSILON);
+    EXPECT_NEAR(longestLineIndent, maxLineWidthIndent, 0.0001);
+    EXPECT_NEAR(longestLine, 739.896423, FLOAT_DATA_EPSILON);
+    EXPECT_NEAR(longestLineIndent, 799.999756, FLOAT_DATA_EPSILON);
+
+    double minIntrinsicWidth = OH_Drawing_TypographyGetMinIntrinsicWidth(typography);
+    double maxIntrinsicWidth = OH_Drawing_TypographyGetMaxIntrinsicWidth(typography);
+    EXPECT_NEAR(minIntrinsicWidth, 349.772766, FLOAT_DATA_EPSILON);
+    EXPECT_NEAR(maxIntrinsicWidth, 3338.310059, FLOAT_DATA_EPSILON);
+    OH_Drawing_DestroyTypography(typography);
+    OH_Drawing_DestroyTypographyStyle(typoStyle);
+    OH_Drawing_DestroyTypographyHandler(handler);
+    OH_Drawing_DestroyTextStyle(txtStyle);
+}
+
+/*
+* @tc.name: OH_Drawing_TypographyGetLineTextRangeTest001
+* @tc.desc: test for typography mutiple lines，but set Set end line spaces and ellipsis
+* @tc.type: FUNC
+*/
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyGetLineTextRangeTest001, TestSize.Level1)
+{
+    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
+    OH_Drawing_TextStyle *txtStyle = OH_Drawing_CreateTextStyle();
+    OH_Drawing_SetTextStyleColor(txtStyle, OH_Drawing_ColorSetArgb(0xFF, 0x11, 0x11, 0xFF));
+    OH_Drawing_SetTextStyleFontSize(txtStyle, 50);
+    OH_Drawing_SetTypographyTextMaxLines(typoStyle, 4);
+    OH_Drawing_TypographyCreate* handler =
+        OH_Drawing_CreateTypographyHandler(typoStyle, OH_Drawing_CreateFontCollection());
+    const char *elipss = "...";
+    OH_Drawing_SetTypographyTextEllipsis(typoStyle, elipss);
+    OH_Drawing_SetTypographyTextEllipsisModal(typoStyle, 2);
+    OH_Drawing_TypographyHandlerPushTextStyle(handler, txtStyle);
+    const char *text = "这是一个排版信息دددھساسااساساس获取接口的测试文本：Hello World     \n是版信息获取接测试文本Drawing.";
+    OH_Drawing_TypographyHandlerAddText(handler, text);
+    text = "这是一个排版信息བསདབད获取接口的སངབངསབ测试文lo World这是一个 ..... \u1234排版信息的测试文སསསས本Drawing.དདདདདད.       ";
+    OH_Drawing_TypographyHandlerAddText(handler, text);
+    OH_Drawing_Typography* typography = OH_Drawing_CreateTypography(handler);
+    OH_Drawing_TypographyLayout(typography, MAX_WIDTH);
+    double longestLine = OH_Drawing_TypographyGetLongestLine(typography);
+    double lineCount = OH_Drawing_TypographyGetLineCount(typography);
+    double maxLineWidth = 0.0;
+    for (int i = 0; i < lineCount; i++) {
+        double lineWidth = OH_Drawing_TypographyGetLineWidth(typography, i);
+        maxLineWidth = std::max(maxLineWidth, lineWidth);
+    }
+    OH_Drawing_Range *range1 = OH_Drawing_TypographyGetLineTextRange(typography, 1, false);
+    EXPECT_EQ(55, OH_Drawing_GetStartFromRange(range1));
+    EXPECT_EQ(93, OH_Drawing_GetEndFromRange(range1));
+    OH_Drawing_Range *range2 = OH_Drawing_TypographyGetLineTextRange(typography, 1, true);
+    EXPECT_EQ(55, OH_Drawing_GetStartFromRange(range2));
+    EXPECT_EQ(98, OH_Drawing_GetEndFromRange(range2));
+    EXPECT_NEAR(longestLine, maxLineWidth, FLOAT_DATA_EPSILON);
+    OH_Drawing_PositionAndAffinity* posAAClusrterDown =
+        OH_Drawing_TypographyGetGlyphPositionAtCoordinateWithCluster(typography, 80, 0);
+    int affinityClusterDown = OH_Drawing_GetAffinityFromPositionAndAffinity(posAAClusrterDown);
+    int aPositionClusterDown = OH_Drawing_GetPositionFromPositionAndAffinity(posAAClusrterDown);
+    EXPECT_EQ(0, affinityClusterDown);
+    EXPECT_EQ(2, aPositionClusterDown);
+    OH_Drawing_PositionAndAffinity* posAAClusrterUp =
+        OH_Drawing_TypographyGetGlyphPositionAtCoordinateWithCluster(typography, 100, 100);
+    int affinityClusterUp = OH_Drawing_GetAffinityFromPositionAndAffinity(posAAClusrterUp);
+    int aPositionClusterUp = OH_Drawing_GetPositionFromPositionAndAffinity(posAAClusrterUp);
+    EXPECT_EQ(1, affinityClusterUp);
+    EXPECT_EQ(25, aPositionClusterUp);
+    OH_Drawing_DestroyTypography(typography);
+    OH_Drawing_DestroyTypographyStyle(typoStyle);
+    OH_Drawing_DestroyTypographyHandler(handler);
+    OH_Drawing_DestroyTextStyle(txtStyle);
+}
+
+/*
+* @tc.name: OH_Drawing_TypographyGetLineTextRangeTest002
+* @tc.desc: test for typography mutiple lines，but set Set end line spaces and ellipsis
+* @tc.type: FUNC
+*/
+HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyGetLineTextRangeTest002, TestSize.Level1)
+{
+    OH_Drawing_TypographyStyle* typoStyle = OH_Drawing_CreateTypographyStyle();
+    OH_Drawing_TextStyle *txtStyle = OH_Drawing_CreateTextStyle();
+    OH_Drawing_SetTextStyleColor(txtStyle, OH_Drawing_ColorSetArgb(0xFF, 0x11, 0x11, 0xFF));
+    OH_Drawing_SetTextStyleFontSize(txtStyle, 50);
+    OH_Drawing_SetTypographyTextMaxLines(typoStyle, 4);
+    OH_Drawing_TypographyCreate* handler =
+        OH_Drawing_CreateTypographyHandler(typoStyle, OH_Drawing_CreateFontCollection());
+    const char *elipss = "...";
+    OH_Drawing_SetTypographyTextEllipsis(typoStyle, elipss);
+    OH_Drawing_SetTypographyTextEllipsisModal(typoStyle, 2);
+    OH_Drawing_TypographyHandlerPushTextStyle(handler, txtStyle);
+    const char *text = "这是一个排版信息دددھساسااساساس获取接口的测试文本：Hello World     \n是版信息获取接测试文本Drawing.";
+    OH_Drawing_TypographyHandlerAddText(handler, text);
+    text = "这是一个排版信息བསདབད获取接口的སངབངསབ测试文lo World这是一个 ..... \u1234排版信息的测试文སསསས本Drawing.དདདདདད.       ";
+    OH_Drawing_TypographyHandlerAddText(handler, text);
+
+    OH_Drawing_Typography* typography = OH_Drawing_CreateTypography(handler);
+    OH_Drawing_Range *range1 = OH_Drawing_TypographyGetLineTextRange(typography, 0, false);
+    EXPECT_EQ(0, OH_Drawing_GetStartFromRange(range1));
+    EXPECT_EQ(0, OH_Drawing_GetEndFromRange(range1));
+    OH_Drawing_TypographyLayout(typography, MAX_WIDTH);
+
+    double lineCount = OH_Drawing_TypographyGetLineCount(typography);
+    OH_Drawing_Range *range2 = OH_Drawing_TypographyGetLineTextRange(typography, lineCount, false);
+    EXPECT_EQ(0, OH_Drawing_GetStartFromRange(range2));
+    EXPECT_EQ(0, OH_Drawing_GetEndFromRange(range2));
+    OH_Drawing_DestroyTypography(typography);
+    OH_Drawing_DestroyTypographyStyle(typoStyle);
+    OH_Drawing_DestroyTypographyHandler(handler);
     OH_Drawing_DestroyTextStyle(txtStyle);
 }
 } // namespace OHOS

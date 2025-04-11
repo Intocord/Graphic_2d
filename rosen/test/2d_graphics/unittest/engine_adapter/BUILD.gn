@@ -14,16 +14,13 @@
 import("//build/test.gni")
 import("//foundation/graphic/graphic_2d/graphic_config.gni")
 
-module_output_path = "graphic_2d/rosen/modules/2d_graphics/engine_adapter"
+module_output_path =
+    "graphic_2d/graphic_2d/rosen/modules/2d_graphics/engine_adapter"
 
 ohos_unittest("2d_graphics_engine_adapter_test") {
   module_out_path = module_output_path
 
   sources = [ "static_factory_test.cpp" ]
-
-  include_dirs = [ "//third_party/googletest/googletest/include" ]
-
-  deps = [ "//third_party/googletest:gtest_main" ]
 
   defines = [ "ROSEN_OHOS" ]
   if (rs_enable_gpu) {

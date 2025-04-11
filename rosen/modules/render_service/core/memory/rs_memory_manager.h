@@ -72,17 +72,41 @@ private:
     static void DumpGpuStats(DfxString& log, const Drawing::GPUContext* gpuContext);
     static void DumpMallocStat(std::string& log);
     static void DumpMemorySnapshot(DfxString& log);
-    static void MemoryOverReport(const pid_t pid, const MemorySnapshotInfo& info, const std::string& bundleName,
-        const std::string& reportName);
+    static void FillMemorySnapshot();
+    static void MemoryOverReport(const pid_t pid, const MemorySnapshotInfo& info, const std::string& reportName);
     static void TotalMemoryOverReport(const std::unordered_map<pid_t, MemorySnapshotInfo>& infoMap);
     static void ErasePidInfo(const std::set<pid_t>& exitedPidSet);
 
     static std::mutex mutex_;
-    static std::unordered_map<pid_t, std::pair<std::string, uint64_t>> pidInfo_;
+    static std::unordered_map<pid_t, uint64_t> pidInfo_;
     static uint32_t frameCount_;
     static uint64_t memoryWarning_;
     static uint64_t gpuMemoryControl_;
     static uint64_t totalMemoryReportTime_;
+};
+
+class RSB_EXPORT RSReclaimMemoryManager {
+public:
+    static RSReclaimMemoryManager& Instance();
+
+    RSReclaimMemoryManager() = default;
+    ~RSReclaimMemoryManager() = default;
+
+    void TriggerReclaimTask();
+    void InterruptReclaimTask(const std::string& sceneId);
+
+    void SetReclaimInterrupt(bool isInterrupt)
+    {
+        isReclaimInterrupt_.store(isInterrupt);
+    }
+    bool IsReclaimInterrupt()
+    {
+        return isReclaimInterrupt_.load();
+    }
+private:
+    DISALLOW_COPY_AND_MOVE(RSReclaimMemoryManager);
+    // reclaim interrupt
+    std::atomic<bool> isReclaimInterrupt_ = false;
 };
 } // namespace OHOS::Rosen
 #endif

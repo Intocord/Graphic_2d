@@ -15,9 +15,8 @@
 
 #include <gtest/gtest.h>
 
-#include "hgm_core.h"
 #include "hgm_energy_consumption_policy.h"
-
+#include "hgm_test_base.h"
 #include "common/rs_common_hook.h"
 
 using namespace testing;
@@ -28,9 +27,12 @@ namespace Rosen {
 constexpr int DEFAULT_MAX_FPS = 120;
 constexpr int IDLE_FPS = 60;
 
-class HgmEnergyConsumptionPolicyTest : public testing::Test {
+class HgmEnergyConsumptionPolicyTest : public HgmTestBase {
 public:
-    static void SetUpTestCase() {}
+    static void SetUpTestCase()
+    {
+        HgmTestBase::SetUpTestCase();
+    }
     static void TearDownTestCase() {}
     void SetUp() {}
     void TearDown() {}
@@ -267,6 +269,8 @@ HWTEST_F(HgmEnergyConsumptionPolicyTest, GetUiAnimationIdleFpsTest1, TestSize.Le
     ASSERT_EQ(rsRange.max_, 30);
     ASSERT_EQ(rsRange.min_, 30);
     ASSERT_EQ(rsRange.preferred_, 30);
+    HgmEnergyConsumptionPolicy::Instance().isTouchIdle_ = true;
+    ASSERT_TRUE(HgmEnergyConsumptionPolicy::Instance().GetUiIdleFps(rsRange));
 }
 
 /**
@@ -379,7 +383,9 @@ HWTEST_F(HgmEnergyConsumptionPolicyTest, PrintEnergyConsumptionLogTest, TestSize
     rsRange.isEnergyAssurance_ = true;
     rsRange.componentScene_ = ComponentScene::SWIPER_FLING;
     HgmEnergyConsumptionPolicy::Instance().PrintEnergyConsumptionLog(rsRange);
-    ASSERT_EQ(rsRange.componentScene_, ComponentScene::SWIPER_FLING);
+    ASSERT_NE(HgmEnergyConsumptionPolicy::Instance().lastAssuranceLog_, "NO_CONSUMPTION_ASSURANCE");
+    rsRange.isEnergyAssurance_ = false;
+    HgmEnergyConsumptionPolicy::Instance().PrintEnergyConsumptionLog(rsRange);
 }
 
 /**
@@ -392,6 +398,126 @@ HWTEST_F(HgmEnergyConsumptionPolicyTest, SetTouchStateTest, TestSize.Level1)
 {
     HgmEnergyConsumptionPolicy::Instance().SetTouchState(TouchState::DOWN_STATE);
     ASSERT_EQ(HgmEnergyConsumptionPolicy::Instance().isTouchIdle_, false);
+}
+
+/**
+ * @tc.name: SetVideoCallSceneInfoTest
+ * @tc.desc: test results of SetVideoCallSceneInfoTest
+ * @tc.type: FUNC
+ * @tc.require: issuesIA96Q3
+ */
+HWTEST_F(HgmEnergyConsumptionPolicyTest, SetVideoCallSceneInfoTest, TestSize.Level1)
+{
+    EventInfo eventInfo = {
+        .eventName = "VOTER_VIDEO_CALL",
+        .maxRefreshRate = 15,
+        .description = "flutterVsyncName:1234",
+        .eventStatus = true,
+
+    };
+    HgmEnergyConsumptionPolicy::Instance().SetVideoCallSceneInfo(eventInfo);
+    ASSERT_EQ(HgmEnergyConsumptionPolicy::Instance().videoCallVsyncName_, "flutterVsyncName");
+    EventInfo eventInfo2 = {
+        .eventName = "VOTER_VIDEO_CALL",
+        .maxRefreshRate = 15,
+        .description = "flutterVsyncName:1234",
+        .eventStatus = false,
+    };
+    HgmEnergyConsumptionPolicy::Instance().SetVideoCallSceneInfo(eventInfo2);
+    ASSERT_EQ(HgmEnergyConsumptionPolicy::Instance().videoCallVsyncName_, "");
+}
+
+/**
+ * @tc.name: StatisticsVideoCallBufferCountTest
+ * @tc.desc: test results of StatisticsVideoCallBufferCountTest
+ * @tc.type: FUNC
+ * @tc.require: issuesIA96Q3
+ */
+HWTEST_F(HgmEnergyConsumptionPolicyTest, StatisticsVideoCallBufferCountTest, TestSize.Level1)
+{
+    EventInfo eventInfo = {
+        .eventName = "VOTER_VIDEO_CALL",
+        .maxRefreshRate = 15,
+        .description = "flutterVsyncName:1234",
+        .eventStatus = true,
+
+    };
+    HgmEnergyConsumptionPolicy::Instance().SetVideoCallSceneInfo(eventInfo);
+    std::string bufferNamePrefix = "buffer";
+    HgmEnergyConsumptionPolicy::Instance().videoCallLayerName_ = bufferNamePrefix;
+    pid_t pid = 1234;
+    for (int i = 0; i < 100; i++) {
+        HgmEnergyConsumptionPolicy::Instance().StatisticsVideoCallBufferCount(
+            pid, std::string(bufferNamePrefix) + std::to_string(i));
+    }
+    ASSERT_EQ(HgmEnergyConsumptionPolicy::Instance().videoBufferCount_.load(), 100);
+}
+
+/**
+ * @tc.name: CheckOnlyVideoCallExistTest
+ * @tc.desc: test results of CheckOnlyVideoCallExistTest
+ * @tc.type: FUNC
+ * @tc.require: issuesIA96Q3
+ */
+HWTEST_F(HgmEnergyConsumptionPolicyTest, CheckOnlyVideoCallExistTest, TestSize.Level1)
+{
+    auto& hgmEnergyConsumptionPolicy = HgmEnergyConsumptionPolicy::Instance();
+    hgmEnergyConsumptionPolicy.isEnableVideoCall_.store(true);
+    hgmEnergyConsumptionPolicy.videoBufferCount_.store(1);
+    hgmEnergyConsumptionPolicy.CheckOnlyVideoCallExist();
+    ASSERT_EQ(hgmEnergyConsumptionPolicy.isSubmitDecisionTask_.load(), true);
+}
+
+/**
+ * @tc.name: GetVideoCallVsyncChangeTest
+ * @tc.desc: test results of GetVideoCallVsyncChangeTest
+ * @tc.type: FUNC
+ * @tc.require: issuesIA96Q3
+ */
+HWTEST_F(HgmEnergyConsumptionPolicyTest, GetVideoCallVsyncChangeTest, TestSize.Level1)
+{
+    auto& hgmEnergyConsumptionPolicy = HgmEnergyConsumptionPolicy::Instance();
+    hgmEnergyConsumptionPolicy.isVideoCallVsyncChange_.store(true);
+    auto result = hgmEnergyConsumptionPolicy.GetVideoCallVsyncChange();
+    ASSERT_EQ(result, true);
+    ASSERT_EQ(hgmEnergyConsumptionPolicy.isVideoCallVsyncChange_.load(), false);
+}
+
+/**
+ * @tc.name: GetVideoCallFrameRateTest
+ * @tc.desc: test results of GetVideoCallFrameRateTest
+ * @tc.type: FUNC
+ * @tc.require: issuesIA96Q3
+ */
+HWTEST_F(HgmEnergyConsumptionPolicyTest, GetVideoCallFrameRateTest, TestSize.Level1)
+{
+    auto& hgmEnergyConsumptionPolicy = HgmEnergyConsumptionPolicy::Instance();
+    EventInfo eventInfo = {
+        .eventName = "VOTER_VIDEO_CALL",
+        .maxRefreshRate = 15,
+        .description = "flutterVsyncName:1234",
+        .eventStatus = true,
+
+    };
+    hgmEnergyConsumptionPolicy.SetVideoCallSceneInfo(eventInfo);
+    std::string vsyncName = "flutterVsyncName";
+    pid_t pid = 1234;
+    FrameRateRange frameRateRange;
+    hgmEnergyConsumptionPolicy.GetVideoCallFrameRate(pid, vsyncName, frameRateRange);
+    ASSERT_EQ(frameRateRange.preferred_, 0);
+}
+
+/**
+ * @tc.name: SetCurrentPkgNameTest
+ * @tc.desc: test results of SetCurrentPkgNameTest
+ * @tc.type: FUNC
+ * @tc.require: issuesIA96Q3
+ */
+HWTEST_F(HgmEnergyConsumptionPolicyTest, SetCurrentPkgNameTest, TestSize.Level1)
+{
+    std::vector<std::string> pkgNames;
+    HgmEnergyConsumptionPolicy::Instance().SetCurrentPkgName(pkgNames);
+    ASSERT_EQ(HgmEnergyConsumptionPolicy::Instance().videoCallLayerName_, "");
 }
 
 } // namespace Rosen

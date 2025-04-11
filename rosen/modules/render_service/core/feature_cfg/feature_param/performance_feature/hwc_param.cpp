@@ -30,10 +30,32 @@ void HWCParam::SetSolidColorLayerForApp(std::string appName, std::string val)
     solidColorLayerMap_[std::move(appName)] = std::move(val);
 }
 
+void HWCParam::SetHwcExpandingScreenEnabled(bool isEnabled)
+{
+    isHwcExpandingScreenEnabled_ = isEnabled;
+}
+
+bool HWCParam::IsHwcExpandingScreenEnabled()
+{
+    return isHwcExpandingScreenEnabled_;
+}
+
 void HWCParam::MoveDataToHgmCore()
 {
     HgmCore& hgmCore = HgmCore::Instance();
-    hgmCore.mPolicyConfigData_->sourceTuningConfig_ = std::move(sourceTuningMap_);
-    hgmCore.mPolicyConfigData_->solidLayerConfig_ = std::move(solidColorLayerMap_);
+    if (!hgmCore.mPolicyConfigData_) {
+        hgmCore.mPolicyConfigData_->hwcSourceTuningConfig_ = std::move(sourceTuningMap_);
+        hgmCore.mPolicyConfigData_->hwcSolidLayerConfig_ = std::move(solidColorLayerMap_);
+    }
+}
+
+bool HWCParam::IsSolidLayerEnable()
+{
+    return isSolidLayerEnable_;
+}
+
+void HWCParam::SetSolidLayerEnable(bool isEnable)
+{
+    isSolidLayerEnable_ = isEnable;
 }
 } // namespace OHOS::Rosen

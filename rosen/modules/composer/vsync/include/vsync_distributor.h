@@ -47,6 +47,12 @@ struct ConnectionInfo {
 };
 typedef void (*GCNotifyTask)(bool);
 
+struct DVSyncFeatureParam {
+    std::vector<bool> switchParams;
+    std::vector<uint32_t> bufferCountParams;
+    std::unordered_map<std::string, std::string> adaptiveConfigs;
+};
+
 class VSyncConnection : public VSyncConnectionStub {
 public:
     // id for LTPO, windowNodeId for vsync rate control
@@ -109,7 +115,7 @@ private:
 class VSyncDistributor : public RefBase, public VSyncController::Callback {
 public:
 
-    VSyncDistributor(sptr<VSyncController> controller, std::string name);
+    VSyncDistributor(sptr<VSyncController> controller, std::string name, DVSyncFeatureParam dvsyncParam = {});
     ~VSyncDistributor();
     // nocopyable
     VSyncDistributor(const VSyncDistributor &) = delete;
@@ -126,6 +132,7 @@ public:
     VsyncError SetHighPriorityVSyncRate(int32_t highPriorityRate, const sptr<VSyncConnection>& connection);
     VsyncError SetQosVSyncRate(uint64_t windowNodeId, int32_t rate, bool isSystemAnimateScene = false);
     VsyncError SetQosVSyncRateByPidPublic(uint32_t pid, uint32_t rate, bool isSystemAnimateScene);
+    VsyncError SetVsyncRateDiscountLTPS(uint32_t pid, const std::string &name, uint32_t rateDiscount);
 
     // used by DVSync
     bool IsDVsyncOn();
@@ -149,10 +156,12 @@ public:
     void FirstRequestVsync();
     void NotifyPackageEvent(const std::vector<std::string>& packageList);
     void NotifyTouchEvent(int32_t touchStatus, int32_t touchCnt);
-    bool AdaptiveDVSyncEnable(std::string nodeName);
+    void SetBufferInfo(std::string &name, int32_t bufferCount, int64_t lastFlushedTimeStamp);
+    bool AdaptiveDVSyncEnable(const std::string &nodeName, int64_t timeStamp, int32_t bufferCount, bool &needConsume);
 
     // used by V Rate
     std::vector<uint64_t> GetSurfaceNodeLinkerIds(uint64_t windowNodeId);
+    std::vector<uint64_t> GetVsyncNameLinkerIds(uint32_t pid, const std::string &name);
 
 private:
 
@@ -205,7 +214,7 @@ private:
     bool vsyncEnabled_;
     std::string name_;
     bool vsyncThreadRunning_ = false;
-    std::vector<std::pair<uint64_t, uint32_t>> changingConnsRefreshRates_; // std::pair<id, refresh rate>
+    std::unordered_map<uint64_t, uint32_t> changingConnsRefreshRates_; // std::pair<id, refresh rate>
     VSyncMode vsyncMode_ = VSYNC_MODE_LTPS; // default LTPS
     std::mutex changingConnsRefreshRatesMtx_;
     uint32_t generatorRefreshRate_ = 0;
@@ -231,7 +240,7 @@ private:
     void DisableDVSyncController();
     void OnDVSyncEvent(int64_t now, int64_t period,
         uint32_t refreshRate, VSyncMode vsyncMode, uint32_t vsyncMaxRefreshRate);
-    void InitDVSync();
+    void InitDVSync(DVSyncFeatureParam dvsyncParam = {});
     void DVSyncAddConnection(const sptr<VSyncConnection> &connection);
     void DVSyncDisableVSync();
     void RecordEnableVsync();
@@ -241,8 +250,11 @@ private:
     void DVSyncRecordRNV(const sptr<VSyncConnection> &connection, const std::string &fromWhom, int64_t lastVSyncTS);
     bool DVSyncCheckPreexecuteAndUpdateTs(const sptr<VSyncConnection> &connection, int64_t &timestamp,
         int64_t &period, int64_t &vsyncCount);
+    bool VSyncCheckPreexecuteAndUpdateTs(const sptr<VSyncConnection> &connection, int64_t &timestamp,
+        int64_t &period, int64_t &vsyncCount);
     sptr<VSyncController> dvsyncController_ = nullptr;
     bool dvsyncControllerEnabled_ = false;
+    std::map<pid_t, std::vector<sptr<VSyncConnection>>> unalliedWindowConnectionsMap_;
     // End of DVSync
     int64_t beforeWaitRnvTime_ = 0;
     int64_t afterWaitRnvTime_ = 0;

@@ -77,6 +77,11 @@ void VSyncSampler::ResetErrorLocked()
     }
 }
 
+void VSyncSampler::SetAdaptive(bool isAdaptive)
+{
+    isAdaptive_.store(isAdaptive);
+}
+
 void VSyncSampler::SetVsyncEnabledScreenId(uint64_t vsyncEnabledScreenId)
 {
     std::lock_guard<std::mutex> lock(mutex_);
@@ -85,18 +90,10 @@ void VSyncSampler::SetVsyncEnabledScreenId(uint64_t vsyncEnabledScreenId)
     vsyncEnabledScreenId_ = vsyncEnabledScreenId;
 }
 
-void VSyncSampler::SetIsFoldScreenFlag(bool isFoldScreenFlag)
+uint64_t VSyncSampler::GetVsyncEnabledScreenId()
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    RS_TRACE_NAME_FMT("SetIsFoldScreenFlag:%d", isFoldScreenFlag);
-    VLOGI("SetIsFoldScreenFlag:%{public}d", isFoldScreenFlag);
-    isFoldScreenFlag_ = isFoldScreenFlag;
-}
-
-void VSyncSampler::SetFoldScreenIds(const std::vector<uint64_t>& foldScreenIds)
-{
-    std::lock_guard<std::mutex> lock(mutex_);
-    foldScreenIds_ = foldScreenIds;
+    return vsyncEnabledScreenId_;
 }
 
 void VSyncSampler::SetVsyncSamplerEnabled(bool enabled)
@@ -191,9 +188,21 @@ bool VSyncSampler::AddSample(int64_t timeStamp)
     bool shouldDisableScreenVsync;
     {
         std::lock_guard<std::mutex> lock(mutex_);
-        if (numSamples_ > 0 && (timeStamp - samples_[(firstSampleIndex_ + numSamples_ - 1) % MAX_SAMPLES] <= 0)) {
-            numSamples_ = 0;
-            return true;
+        if (numSamples_ > 0) {
+            auto preSample = samples_[(firstSampleIndex_ + numSamples_ - 1) % MAX_SAMPLES];
+            auto intervalStamp = timeStamp - preSample;
+
+            if (intervalStamp <= 0) {
+                RS_TRACE_NAME_FMT("VSyncSampler::AddSample, invalid sample, preSample is larger");
+                numSamples_ = 0;
+                return true;
+            }
+            
+            if (isAdaptive_.load() && CreateVSyncGenerator()->CheckSampleIsAdaptive(intervalStamp)) {
+                RS_TRACE_NAME_FMT("VSyncSampler::AddSample, adaptive sample, intervalStamp:%ld", intervalStamp);
+                numSamples_ = 0;
+                return true;
+            }
         }
 
         if (numSamples_ < MAX_SAMPLES - 1) {
@@ -230,8 +239,8 @@ bool VSyncSampler::AddSample(int64_t timeStamp)
 void VSyncSampler::UpdateReferenceTimeLocked()
 {
     bool isFrameRateChanging = CreateVSyncGenerator()->GetFrameRateChaingStatus();
-    // update referenceTime at the first sample
-    if (!isFrameRateChanging && (numSamples_ == 1)) {
+    // update referenceTime at the first sample, unless in adaptive sync mode
+    if (!isFrameRateChanging && (numSamples_ == 1) && !isAdaptive_.load()) {
         phase_ = 0;
         referenceTime_ = samples_[firstSampleIndex_];
         CheckIfFirstRefreshAfterIdleLocked();
@@ -336,15 +345,7 @@ bool VSyncSampler::AddPresentFenceTime(uint32_t screenId, int64_t timestamp)
         return false;
     }
     std::lock_guard<std::mutex> lock(mutex_);
-    // if isFoldScreenFlag_ is true, vsyncEnabledScreenId is always 5,
-    // should not use vsyncEnabledScreenId to filter PresentFenceTime,
-    // so we record foldScreenIds and use this vector to filter PresentFenceTime.
-    if (isFoldScreenFlag_) {
-        auto it = std::find(foldScreenIds_.begin(), foldScreenIds_.end(), screenId);
-        if (it == foldScreenIds_.end()) {
-            return false;
-        }
-    } else if (screenId != vsyncEnabledScreenId_) {
+    if (screenId != vsyncEnabledScreenId_) {
         return false;
     }
     presentFenceTime_[presentFenceTimeOffset_] = timestamp;
@@ -450,12 +451,6 @@ void VSyncSampler::Dump(std::string &result)
     result += "]";
     result += "\npresentFenceTimeOffset:" + std::to_string(presentFenceTimeOffset_);
     result += "\nvsyncEnabledScreenId:" + std::to_string(vsyncEnabledScreenId_);
-    result += "\nisFoldScreenFlag:" + std::to_string(isFoldScreenFlag_);
-    result += "\nfoldScreenIds:[";
-    for (uint64_t foldScreenId : foldScreenIds_) {
-        result += std::to_string(foldScreenId) + ",";
-    }
-    result += "]";
 }
 
 VSyncSampler::~VSyncSampler()

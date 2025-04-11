@@ -96,9 +96,14 @@ std::shared_ptr<Drawing::Surface> CreateVulkanWindowSurface(Drawing::GPUContext*
         return nullptr;
     }
 
-    NativeBufferUtils::NativeSurfaceInfo* nativeSurface = new NativeBufferUtils::NativeSurfaceInfo();
+    NativeBufferUtils::NativeSurfaceInfo* nativeSurface = new(std::nothrow) NativeBufferUtils::NativeSurfaceInfo();
     if (nativeSurface == nullptr) {
         LOGE("CreateVulkanWindowSurface: create nativeSurface failed!");
+        NativeWindowCancelBuffer(nativeWindow, nativeWindowBuffer);
+        if (fenceFd != -1) {
+            close(fenceFd);
+            fenceFd = -1;
+        }
         return nullptr;
     }
 
@@ -177,9 +182,6 @@ bool FlushVulkanSurface(Drawing::Surface* surface)
     
     int fenceFd = -1;
     auto queue = vkContext.GetQueue();
-    if (vkContext.GetHardWareGrContext().get() == gpuContext) {
-        queue = vkContext.GetHardwareQueue();
-    }
     auto err = RsVulkanContext::HookedVkQueueSignalReleaseImageOHOS(
         queue, 1, &semaphore, nativeSurface->image, &fenceFd);
     if (err != VK_SUCCESS) {

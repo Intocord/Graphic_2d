@@ -37,7 +37,7 @@
 #include "feature/gpuComposition/rs_egl_image_manager.h"
 #endif // RS_ENABLE_EGLIMAGE
 #ifdef USE_VIDEO_PROCESSING_ENGINE
-#include "pipeline/colorspace_converter_display.h"
+#include "colorspace_converter_display.h"
 #endif
 
 namespace OHOS {
@@ -130,7 +130,6 @@ public:
     RSBaseRenderEngine();
     virtual ~RSBaseRenderEngine() noexcept;
     void Init(bool independentContext = false);
-    void InitCapture(bool independentContext = false);
     RSBaseRenderEngine(const RSBaseRenderEngine&) = delete;
     void operator=(const RSBaseRenderEngine&) = delete;
 
@@ -158,8 +157,6 @@ public:
         DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable, BufferDrawParam& params,
         PreProcessFunc preProcess = nullptr, PostProcessFunc postProcess = nullptr) {}
 
-    virtual void DrawUIFirstCacheWithParams(RSPaintFilterCanvas& canvas, BufferDrawParam& params) = 0;
-
     void DrawDisplayNodeWithParams(RSPaintFilterCanvas& canvas, RSDisplayRenderNode& node,
         BufferDrawParam& params);
     void DrawDisplayNodeWithParams(RSPaintFilterCanvas& canvas, RSSurfaceHandler& surfaceHandler,
@@ -185,16 +182,11 @@ public:
     static ColorFilterMode GetColorFilterMode();
     static void SetHighContrast(bool enabled);
     static bool IsHighContrastEnabled();
-    static HdrStatus CheckIsHdrSurfaceBuffer(const sptr<SurfaceBuffer> surfaceBuffer);
 
 #if (defined RS_ENABLE_GL) || (defined RS_ENABLE_VK)
     const std::shared_ptr<RenderContext>& GetRenderContext()
     {
         return renderContext_;
-    }
-    const std::shared_ptr<RenderContext>& GetCaptureRenderContext()
-    {
-        return captureRenderContext_;
     }
 #endif // RS_ENABLE_GL || RS_ENABLE_VK
     void ResetCurrentContext();
@@ -226,6 +218,7 @@ public:
         return captureSkContext_;
     }
 #endif
+    void DumpVkImageInfo(std::string &dumpString);
 protected:
     void DrawImage(RSPaintFilterCanvas& canvas, BufferDrawParam& params);
 
@@ -246,7 +239,6 @@ private:
 
 #if (defined RS_ENABLE_GL) || (defined RS_ENABLE_VK)
     std::shared_ptr<RenderContext> renderContext_ = nullptr;
-    std::shared_ptr<RenderContext> captureRenderContext_ = nullptr;
 #endif // RS_ENABLE_GL || RS_ENABLE_VK
 #if (defined(RS_ENABLE_EGLIMAGE) && defined(RS_ENABLE_GPU))
     std::shared_ptr<RSEglImageManager> eglImageManager_ = nullptr;

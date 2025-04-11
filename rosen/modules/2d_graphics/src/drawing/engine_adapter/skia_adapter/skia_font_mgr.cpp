@@ -25,6 +25,7 @@
 #endif
 
 #include "text/font_mgr.h"
+#include "txt/platform.h"
 #include "skia_adapter/skia_convert_utils.h"
 #include "skia_adapter/skia_font_style_set.h"
 #include "skia_adapter/skia_typeface.h"
@@ -38,7 +39,6 @@ namespace Rosen {
 namespace Drawing {
 namespace {
 const uint8_t MOVEBITS = 8;
-const std::string OHOS_THEME_FONT_LOW = "ohosthemefont";
 void SwapBytes(char16_t* srcStr, uint32_t len)
 {
     if (srcStr == nullptr || len == 0) {
@@ -115,12 +115,12 @@ bool SkiaFontMgr::CheckDynamicFontValid(const std::string &familyName, sk_sp<SkT
         checkStr.assign(name.c_str(), name.size());
     }
 
-    std::string lowFamilyName(checkStr.length(), 0);
-    std::transform(checkStr.begin(), checkStr.end(), lowFamilyName.begin(),
-        [](char c) { return (c & 0x80) ? c : ::tolower(c); }); // 0x80用于判断是否在0-127之间
-
-    if (lowFamilyName.compare(OHOS_THEME_FONT_LOW) == 0) {
-        TEXT_LOGE("Prohibited to use OhosThemeFont registered dynamic fonts");
+    std::string lowFamilyName(checkStr.length() + 1, 0);
+    std::transform(
+        checkStr.begin(), checkStr.end(), lowFamilyName.begin(), [](char c) { return (c & 0x80) ? c : ::tolower(c); });
+    if (lowFamilyName.find("ohosthemefont") == 0) {
+        TEXT_LOGE("Prohibited to use OhosThemeFont registered dynamic fonts: %{public}s %{public}zu",
+            lowFamilyName.c_str(), lowFamilyName.find("ohosthemefont"));
         return false;
     }
 

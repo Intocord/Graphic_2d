@@ -18,6 +18,8 @@
 #include "animation/rs_animation.h"
 #include "animation/rs_transition.h"
 #include "modifier/rs_property_modifier.h"
+#include "render/rs_filter.h"
+#include "render/rs_material_filter.h"
 #include "ui/rs_canvas_node.h"
 #include "ui/rs_surface_node.h"
 #include "ui/rs_display_node.h"
@@ -2257,6 +2259,8 @@ HWTEST_F(RSNodeTest, SetandGetBorderWidth005, TestSize.Level1)
 HWTEST_F(RSNodeTest, SetandGetBorderDashParams001, TestSize.Level1)
 {
     SetBorderDashParamsAndTest(FLOAT_DATA_ZERO);
+    auto rsNode = RSCanvasNode::Create();
+    ASSERT_NE(rsNode, nullptr);
 }
 
 /**
@@ -2267,6 +2271,8 @@ HWTEST_F(RSNodeTest, SetandGetBorderDashParams001, TestSize.Level1)
 HWTEST_F(RSNodeTest, SetandGetBorderDashParams002, TestSize.Level1)
 {
     SetBorderDashParamsAndTest(FLOAT_DATA_POSITIVE);
+    auto rsNode = RSCanvasNode::Create();
+    ASSERT_NE(rsNode, nullptr);
 }
 
 /**
@@ -2277,6 +2283,8 @@ HWTEST_F(RSNodeTest, SetandGetBorderDashParams002, TestSize.Level1)
 HWTEST_F(RSNodeTest, SetandGetBorderDashParams003, TestSize.Level1)
 {
     SetBorderDashParamsAndTest(FLOAT_DATA_NEGATIVE);
+    auto rsNode = RSCanvasNode::Create();
+    ASSERT_NE(rsNode, nullptr);
 }
 
 /**
@@ -2287,6 +2295,8 @@ HWTEST_F(RSNodeTest, SetandGetBorderDashParams003, TestSize.Level1)
 HWTEST_F(RSNodeTest, SetandGetBorderDashParams004, TestSize.Level1)
 {
     SetBorderDashParamsAndTest(FLOAT_DATA_MAX);
+    auto rsNode = RSCanvasNode::Create();
+    ASSERT_NE(rsNode, nullptr);
 }
 
 /**
@@ -2297,6 +2307,8 @@ HWTEST_F(RSNodeTest, SetandGetBorderDashParams004, TestSize.Level1)
 HWTEST_F(RSNodeTest, SetandGetBorderDashParams005, TestSize.Level1)
 {
     SetBorderDashParamsAndTest(FLOAT_DATA_MIN);
+    auto rsNode = RSCanvasNode::Create();
+    ASSERT_NE(rsNode, nullptr);
 }
 
 /**
@@ -2367,6 +2379,8 @@ HWTEST_F(RSNodeTest, SetandGetOutlineWidth005, TestSize.Level1)
 HWTEST_F(RSNodeTest, SetandGetOutlineDashParams001, TestSize.Level1)
 {
     SetOutlineDashParamsAndTest(FLOAT_DATA_ZERO);
+    auto rsNode = RSCanvasNode::Create();
+    ASSERT_NE(rsNode, nullptr);
 }
 
 /**
@@ -2377,6 +2391,8 @@ HWTEST_F(RSNodeTest, SetandGetOutlineDashParams001, TestSize.Level1)
 HWTEST_F(RSNodeTest, SetandGetOutlineDashParams002, TestSize.Level1)
 {
     SetOutlineDashParamsAndTest(FLOAT_DATA_POSITIVE);
+    auto rsNode = RSCanvasNode::Create();
+    ASSERT_NE(rsNode, nullptr);
 }
 
 /**
@@ -2387,6 +2403,8 @@ HWTEST_F(RSNodeTest, SetandGetOutlineDashParams002, TestSize.Level1)
 HWTEST_F(RSNodeTest, SetandGetOutlineDashParams003, TestSize.Level1)
 {
     SetOutlineDashParamsAndTest(FLOAT_DATA_NEGATIVE);
+    auto rsNode = RSCanvasNode::Create();
+    ASSERT_NE(rsNode, nullptr);
 }
 
 /**
@@ -2397,6 +2415,8 @@ HWTEST_F(RSNodeTest, SetandGetOutlineDashParams003, TestSize.Level1)
 HWTEST_F(RSNodeTest, SetandGetOutlineDashParams004, TestSize.Level1)
 {
     SetOutlineDashParamsAndTest(FLOAT_DATA_MAX);
+    auto rsNode = RSCanvasNode::Create();
+    ASSERT_NE(rsNode, nullptr);
 }
 
 /**
@@ -2407,6 +2427,8 @@ HWTEST_F(RSNodeTest, SetandGetOutlineDashParams004, TestSize.Level1)
 HWTEST_F(RSNodeTest, SetandGetOutlineDashParams005, TestSize.Level1)
 {
     SetOutlineDashParamsAndTest(FLOAT_DATA_MIN);
+    auto rsNode = RSCanvasNode::Create();
+    ASSERT_NE(rsNode, nullptr);
 }
 
 /**
@@ -3279,6 +3301,24 @@ HWTEST_F(RSNodeTest, SetandGetClipToFrame002, TestSize.Level1)
     auto rsNode = RSCanvasNode::Create();
     rsNode->SetClipToFrame(false);
     EXPECT_EQ(rsNode->GetStagingProperties().GetClipToFrame(), false);
+}
+
+/**
+ * @tc.name: GetAnimationsCount
+ * @tc.desc: test results of GetAnimationsCount
+ * @tc.type: FUNC
+ * @tc.require: issueIBWOU7
+ */
+HWTEST_F(RSNodeTest, GetAnimationsCount, TestSize.Level1)
+{
+    auto rsNode = RSCanvasNode::Create();
+    AnimationId animationId = 1;
+    auto animation = std::make_shared<RSAnimation>();
+    rsNode->animations_.clear();
+    EXPECT_TRUE(rsNode->animations_.empty());
+    rsNode->animations_.insert({ animationId, animation });
+    auto animationsSize = rsNode->GetAnimationsCount();
+    EXPECT_EQ(animationsSize, 1);
 }
 
 /**
@@ -4214,6 +4254,7 @@ HWTEST_F(RSNodeTest, CreateNormalFilter001, TestSize.Level1)
     rsNode->SetFilter(filter);
     EXPECT_TRUE(rsNode->GetStagingProperties().GetForegroundBlurRadiusX() == floatData[0]);
     EXPECT_TRUE(rsNode->GetStagingProperties().GetForegroundBlurRadiusY() == floatData[1]);
+    EXPECT_TRUE(rsNode->GetStagingProperties().GetFgBlurDisableSystemAdaptation());
 }
 
 /**
@@ -4224,10 +4265,11 @@ HWTEST_F(RSNodeTest, CreateNormalFilter001, TestSize.Level1)
 HWTEST_F(RSNodeTest, CreateNormalFilter002, TestSize.Level2)
 {
     auto rsNode = RSCanvasNode::Create();
-    std::shared_ptr<RSFilter> filter = RSFilter::CreateBlurFilter(floatData[1], floatData[2]);
+    std::shared_ptr<RSFilter> filter = RSFilter::CreateBlurFilter(floatData[1], floatData[2], false);
     rsNode->SetFilter(filter);
     EXPECT_TRUE(rsNode->GetStagingProperties().GetForegroundBlurRadiusX() == floatData[1]);
     EXPECT_TRUE(rsNode->GetStagingProperties().GetForegroundBlurRadiusY() == floatData[2]);
+    EXPECT_FALSE(rsNode->GetStagingProperties().GetFgBlurDisableSystemAdaptation());
 }
 
 /**
@@ -4270,6 +4312,72 @@ HWTEST_F(RSNodeTest, CreateNormalFilter005, TestSize.Level1)
     rsNode->SetFilter(filter);
     EXPECT_TRUE(rsNode->GetStagingProperties().GetForegroundBlurRadiusX() == floatData[4]);
     EXPECT_TRUE(rsNode->GetStagingProperties().GetForegroundBlurRadiusY() == floatData[0]);
+}
+
+/**
+ * @tc.name: CreateMaterialFilter001
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTest, CreateMaterialFilter001, TestSize.Level1)
+{
+    auto rsNode = RSCanvasNode::Create();
+    std::shared_ptr<RSFilter> filter = RSFilter::CreateMaterialFilter(
+        MATERIAL_BLUR_STYLE::STYLE_BACKGROUND_LARGE_DARK, floatData[0],
+        BLUR_COLOR_MODE::DEFAULT, floatData[1]);
+    rsNode->SetFilter(filter);
+    rsNode->SetBackgroundFilter(filter);
+    EXPECT_TRUE(rsNode->GetStagingProperties().GetFgBlurDisableSystemAdaptation());
+    EXPECT_TRUE(rsNode->GetStagingProperties().GetBgBlurDisableSystemAdaptation());
+}
+
+/**
+ * @tc.name: CreateMaterialFilter002
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTest, CreateMaterialFilter002, TestSize.Level2)
+{
+    auto rsNode = RSCanvasNode::Create();
+    std::shared_ptr<RSFilter> filter = RSFilter::CreateMaterialFilter(
+        floatData[0], floatData[1], floatData[2], 0xFFFFFFFF, BLUR_COLOR_MODE::DEFAULT);
+    rsNode->SetFilter(filter);
+    rsNode->SetBackgroundFilter(filter);
+    EXPECT_TRUE(rsNode->GetStagingProperties().GetFgBlurDisableSystemAdaptation());
+    EXPECT_TRUE(rsNode->GetStagingProperties().GetBgBlurDisableSystemAdaptation());
+}
+
+/**
+ * @tc.name: CreateMaterialFilter003
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTest, CreateMaterialFilter003, TestSize.Level1)
+{
+    auto rsNode = RSCanvasNode::Create();
+    std::shared_ptr<RSFilter> filter = RSFilter::CreateMaterialFilter(
+        MATERIAL_BLUR_STYLE::STYLE_BACKGROUND_LARGE_DARK, floatData[0],
+        BLUR_COLOR_MODE::DEFAULT, floatData[1], false);
+    rsNode->SetFilter(filter);
+    rsNode->SetBackgroundFilter(filter);
+    EXPECT_FALSE(rsNode->GetStagingProperties().GetFgBlurDisableSystemAdaptation());
+    EXPECT_FALSE(rsNode->GetStagingProperties().GetBgBlurDisableSystemAdaptation());
+}
+
+/**
+ * @tc.name: CreateMaterialFilter004
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTest, CreateMaterialFilter004, TestSize.Level2)
+{
+    auto rsNode = RSCanvasNode::Create();
+    std::shared_ptr<RSFilter> filter = RSFilter::CreateMaterialFilter(
+        floatData[0], floatData[1], floatData[2], 0xFFFFFFFF, BLUR_COLOR_MODE::DEFAULT, false);
+    rsNode->SetFilter(filter);
+    rsNode->SetBackgroundFilter(filter);
+    EXPECT_FALSE(rsNode->GetStagingProperties().GetFgBlurDisableSystemAdaptation());
+    EXPECT_FALSE(rsNode->GetStagingProperties().GetBgBlurDisableSystemAdaptation());
 }
 
 /**
@@ -4903,12 +5011,32 @@ HWTEST_F(RSNodeTest, SetColorBlendMode, TestSize.Level1)
 {
     auto rsNode = RSCanvasNode::Create();
     ASSERT_NE(rsNode, nullptr);
+    EXPECT_EQ(rsNode->GetStagingProperties().GetColorBlendMode(), static_cast<int>(RSColorBlendMode::NONE));
     RSColorBlendMode blendModeType = RSColorBlendMode::NONE;
     rsNode->SetColorBlendMode(blendModeType);
+    EXPECT_EQ(rsNode->GetStagingProperties().GetColorBlendMode(), static_cast<int>(RSColorBlendMode::NONE));
     blendModeType = RSColorBlendMode::DST_IN;
     rsNode->SetColorBlendMode(blendModeType);
+    EXPECT_EQ(rsNode->GetStagingProperties().GetColorBlendMode(), static_cast<int>(RSColorBlendMode::DST_IN));
     blendModeType = RSColorBlendMode::SRC_IN;
     rsNode->SetColorBlendMode(blendModeType);
+    EXPECT_EQ(rsNode->GetStagingProperties().GetColorBlendMode(), static_cast<int>(RSColorBlendMode::SRC_IN));
+}
+
+/**
+ * @tc.name: SetIsCrossNode
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSNodeTest, SetIsCrossNode, TestSize.Level1)
+{
+    auto rsNode = RSCanvasNode::Create();
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    EXPECT_NE(RSTransactionProxy::instance_, nullptr);
+    RSTransactionProxy::instance_ = nullptr;
+    rsNode->SetIsCrossNode(false);
+    EXPECT_EQ(RSTransactionProxy::instance_, nullptr);
+    RSTransactionProxy::instance_ = transactionProxy;
 }
 
 /**
@@ -5130,6 +5258,22 @@ HWTEST_F(RSNodeTest, AddKeyFrame, TestSize.Level1)
 }
 
 /**
+ * @tc.name: AddKeyFrame02
+ * @tc.desc: test results of AddKeyFrame02
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeTest, AddKeyFrame02, TestSize.Level1)
+{
+    auto rsNode = RSCanvasNode::Create();
+    ASSERT_NE(rsNode, nullptr);
+    RSAnimationTimingCurve timingCurve;
+    PropertyCallback propertyCallback = []() {};
+    rsNode->AddKeyFrame(nullptr, 1.f, timingCurve, propertyCallback);
+    rsNode->AddKeyFrame(nullptr, 1.f, propertyCallback);
+}
+
+/**
  * @tc.name: AddDurationKeyFrame
  * @tc.desc: test results of AddDurationKeyFrame
  * @tc.type: FUNC
@@ -5168,15 +5312,20 @@ HWTEST_F(RSNodeTest, ExecuteWithoutAnimation, TestSize.Level1)
     auto rsNode = RSCanvasNode::Create();
     PropertyCallback callback = nullptr;
     std::shared_ptr<RSImplicitAnimator> implicitAnimator = nullptr;
-    rsNode->ExecuteWithoutAnimation(callback, implicitAnimator);
+    std::shared_ptr<RSUIContext> rsUIContext = nullptr;
+    rsNode->ExecuteWithoutAnimation(callback, rsUIContext, implicitAnimator);
     EXPECT_EQ(callback, nullptr);
 
     callback = []() {};
-    rsNode->ExecuteWithoutAnimation(callback, implicitAnimator);
+    rsNode->ExecuteWithoutAnimation(callback, rsUIContext, implicitAnimator);
     EXPECT_EQ(implicitAnimator, nullptr);
 
+    rsUIContext = std::make_shared<RSUIContext>();
+    rsNode->ExecuteWithoutAnimation(callback, rsUIContext, implicitAnimator);
+    EXPECT_NE(rsUIContext, nullptr);
+
     implicitAnimator = std::make_shared<RSImplicitAnimator>();
-    rsNode->ExecuteWithoutAnimation(callback, implicitAnimator);
+    rsNode->ExecuteWithoutAnimation(callback, rsUIContext, implicitAnimator);
     EXPECT_NE(implicitAnimator, nullptr);
 }
 
@@ -6169,15 +6318,22 @@ HWTEST_F(RSNodeTest, SetUseShadowBatching, TestSize.Level1)
 HWTEST_F(RSNodeTest, SetColorBlendApplyType, TestSize.Level1)
 {
     auto rsNode = RSCanvasNode::Create();
+    ASSERT_FALSE(rsNode == nullptr);
+    EXPECT_EQ(rsNode->GetStagingProperties().GetColorBlendApplyType(), static_cast<int>(RSColorBlendApplyType::FAST));
     RSColorBlendApplyType colorBlendApplyType = RSColorBlendApplyType::FAST;
     rsNode->SetColorBlendApplyType(colorBlendApplyType);
+    EXPECT_EQ(rsNode->GetStagingProperties().GetColorBlendApplyType(), static_cast<int>(RSColorBlendApplyType::FAST));
     colorBlendApplyType = RSColorBlendApplyType::SAVE_LAYER;
     rsNode->SetColorBlendApplyType(colorBlendApplyType);
+    EXPECT_EQ(rsNode->GetStagingProperties().GetColorBlendApplyType(),
+        static_cast<int>(RSColorBlendApplyType::SAVE_LAYER));
     colorBlendApplyType = RSColorBlendApplyType::SAVE_LAYER_ALPHA;
     rsNode->SetColorBlendApplyType(colorBlendApplyType);
+    EXPECT_EQ(rsNode->GetStagingProperties().GetColorBlendApplyType(),
+        static_cast<int>(RSColorBlendApplyType::SAVE_LAYER_ALPHA));
     colorBlendApplyType = RSColorBlendApplyType::MAX;
     rsNode->SetColorBlendApplyType(colorBlendApplyType);
-    ASSERT_FALSE(rsNode == nullptr);
+    EXPECT_EQ(rsNode->GetStagingProperties().GetColorBlendApplyType(), static_cast<int>(RSColorBlendApplyType::MAX));
 }
 
 /**
@@ -6273,6 +6429,47 @@ HWTEST_F(RSNodeTest, SetNodeName, TestSize.Level1)
     EXPECT_NE(RSTransactionProxy::instance_, nullptr);
 }
 
+#ifdef RS_ENABLE_VK
+/**
+ * @tc.name: HybridRender001
+ * @tc.desc: Test SetHybridRenderCanvas and IsHybridRenderCanvas
+ * @tc.type: FUNC
+ * @tc.require: IBFOIN
+ */
+HWTEST_F(RSNodeTest, HybridRender001, TestSize.Level1)
+{
+    auto rsNode = RSCanvasNode::Create();
+    auto ret = rsNode->IsHybridRenderCanvas();
+    EXPECT_EQ(ret, false);
+
+    rsNode->SetHybridRenderCanvas(true);
+    ret = rsNode->IsHybridRenderCanvas();
+    EXPECT_EQ(ret, true);
+}
+
+/**
+ * @tc.name: Dump001
+ * @tc.desc: Test Dump
+ * @tc.type: FUNC
+ * @tc.require: IBFOIN
+ */
+HWTEST_F(RSNodeTest, Dump001, TestSize.Level1)
+{
+    RSSurfaceNodeConfig config = {
+        .SurfaceNodeName = "testNode"
+    };
+    RSSurfaceNode::SharedPtr rsNode = RSSurfaceNode::Create(config);
+    string out1;
+    rsNode->Dump(out1);
+    ASSERT_TRUE(!out1.empty());
+
+    rsNode->SetHybridRenderCanvas(true);
+    string out2;
+    rsNode->Dump(out2);
+    ASSERT_TRUE(!out2.empty());
+}
+#endif
+
 /**
  * @tc.name: SetTakeSurfaceForUIFlag
  * @tc.desc: test results of SetTakeSurfaceForUIFlag
@@ -6338,14 +6535,14 @@ HWTEST_F(RSNodeTest, NotifyTransition, TestSize.Level1)
 {
     auto rsNode = RSCanvasNode::Create();
     bool isTransitionIn = true;
-    std::shared_ptr<const RSTransitionEffect> effect;
-    rsNode->implicitAnimator_ = nullptr;
+    std::shared_ptr<const RSTransitionEffect> effect = std::make_shared<const RSTransitionEffect>();
+    rsNode->rsUIContext_.reset();
     rsNode->NotifyTransition(effect, isTransitionIn);
     EXPECT_NE(isTransitionIn, false);
 
-    rsNode->implicitAnimator_ = std::make_shared<RSImplicitAnimator>();
+    rsNode->rsUIContext_ = std::make_shared<RSUIContext>();
     rsNode->NotifyTransition(effect, isTransitionIn);
-    EXPECT_NE(rsNode->implicitAnimator_, nullptr);
+    EXPECT_NE(isTransitionIn, false);
 }
 
 /**
@@ -6726,22 +6923,6 @@ HWTEST_F(RSNodeTest, UpdateModifierMotionPathOption, TestSize.Level1)
 }
 
 /**
- * @tc.name: UpdateImplicitAnimator
- * @tc.desc: test results of UpdateImplicitAnimator
- * @tc.type: FUNC
- * @tc.require: issueI9KQ6R
- */
-HWTEST_F(RSNodeTest, UpdateImplicitAnimator, TestSize.Level1)
-{
-    auto rsNode = RSCanvasNode::Create();
-    rsNode->UpdateImplicitAnimator();
-
-    rsNode->implicitAnimatorTid_ = gettid();
-    rsNode->UpdateImplicitAnimator();
-    EXPECT_TRUE(rsNode->implicitAnimatorTid_ == gettid());
-}
-
-/**
  * @tc.name: GetModifierIds
  * @tc.desc: test results of GetModifierIds
  * @tc.type: FUNC
@@ -6913,7 +7094,7 @@ HWTEST_F(RSNodeTest, RegisterTransitionPair, TestSize.Level1)
     auto rsNode = RSCanvasNode::Create();
     NodeId inNodeId = 1;
     NodeId outNodeId = 1;
-    rsNode->RegisterTransitionPair(inNodeId, outNodeId);
+    rsNode->RegisterTransitionPair(inNodeId, outNodeId, true);
     EXPECT_NE(RSTransactionProxy::instance_, nullptr);
 }
 
@@ -7613,6 +7794,43 @@ HWTEST_F(RSNodeTest, UpdateGlobalGeometry, TestSize.Level1)
 }
 
 /**
+ * @tc.name: SetRSUIContext
+ * @tc.desc: test results of SetRSUIContext
+ * @tc.type: FUNC
+ * @tc.require: issueIBX6OE
+ */
+HWTEST_F(RSNodeTest, SetRSUIContext, TestSize.Level1)
+{
+    auto rsNode = RSCanvasNode::Create();
+    ASSERT_NE(rsNode, nullptr);
+    rsNode->SetRSUIContext(nullptr);
+    EXPECT_EQ(rsNode->GetRSUIContext(), nullptr);
+    auto rsUIContext = std::make_shared<RSUIContext>();
+    rsNode->SetRSUIContext(rsUIContext);
+    rsNode->SetRSUIContext(rsUIContext);
+    EXPECT_EQ(rsNode->GetRSUIContext(), rsUIContext);
+    auto rsUIContext2 = std::make_shared<RSUIContext>();
+    rsNode->SetRSUIContext(rsUIContext);
+    EXPECT_EQ(rsNode->GetRSUIContext(), rsUIContext2);
+}
+
+/**
+ * @tc.name: SetSkipCheckInMultiInstance
+ * @tc.desc: test results of SetSkipCheckInMultiInstance
+ * @tc.type: FUNC
+ * @tc.require: issueIBX6OE
+ */
+HWTEST_F(RSNodeTest, SetSkipCheckInMultiInstance, TestSize.Level1)
+{
+    auto rsNode = RSCanvasNode::Create();
+    ASSERT_NE(rsNode, nullptr);
+    rsNode->SetSkipCheckInMultiInstance(true);
+    EXPECT_TRUE(rsNode->isSkipCheckInMultiInstance_);
+    rsNode->SetSkipCheckInMultiInstance(false);
+    EXPECT_FALSE(rsNode->isSkipCheckInMultiInstance_);
+}
+
+/**
  * @tc.name: DumpTree
  * @tc.desc: test results of DumpTree
  * @tc.type: FUNC
@@ -7672,5 +7890,34 @@ HWTEST_F(RSNodeTest, MarkUifirstNode, TestSize.Level1)
 
     rsNode->MarkUifirstNode(false);
     EXPECT_TRUE(!rsNode->isUifirstNode_);
+}
+
+/**
+ * @tc.name: SetBackgroundShaderProgress001
+ * @tc.desc: SetBackgroundShaderProgress
+ * @tc.type: FUNC
+ * @tc.require: issueI9RLG7
+ */
+HWTEST_F(RSNodeTest, SetBackgroundShaderProgress001, TestSize.Level1)
+{
+    auto rsNode = RSCanvasNode::Create();
+    ASSERT_NE(rsNode, nullptr);
+    rsNode->SetBackgroundShaderProgress(1.0f);
+}
+
+/**
+ * @tc.name: SetUIFirstSwitch
+ * @tc.desc: test results of SetUIFirstSwitch
+ * @tc.type: FUNC
+ * @tc.require: issueIBVGNY
+ */
+HWTEST_F(RSNodeTest, SetUIFirstSwitch, TestSize.Level1)
+{
+    auto rsNode = RSCanvasNode::Create();
+    rsNode->SetUIFirstSwitch(RSUIFirstSwitch::NONE);
+    EXPECT_EQ(rsNode->uiFirstSwitch_, RSUIFirstSwitch::NONE);
+
+    rsNode->SetUIFirstSwitch(RSUIFirstSwitch::MODAL_WINDOW_CLOSE);
+    EXPECT_EQ(rsNode->uiFirstSwitch_, RSUIFirstSwitch::MODAL_WINDOW_CLOSE);
 }
 } // namespace OHOS::Rosen

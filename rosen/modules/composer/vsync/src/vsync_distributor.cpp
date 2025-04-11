@@ -52,6 +52,7 @@ constexpr int32_t SCHED_PRIORITY = 2;
 constexpr int32_t DEFAULT_VSYNC_RATE = 1;
 constexpr uint32_t SOCKET_CHANNEL_SIZE = 1024;
 constexpr int32_t VSYNC_CONNECTION_MAX_SIZE = 256;
+constexpr std::string_view URGENT_SELF_DRAWING = "UrgentSelfdrawing";
 }
 
 VSyncConnection::VSyncConnectionDeathRecipient::VSyncConnectionDeathRecipient(
@@ -311,7 +312,7 @@ VsyncError VSyncConnection::SetUiDvsyncConfig(int32_t bufferCount)
     return distributor->SetUiDvsyncConfig(bufferCount);
 }
 
-VSyncDistributor::VSyncDistributor(sptr<VSyncController> controller, std::string name)
+VSyncDistributor::VSyncDistributor(sptr<VSyncController> controller, std::string name, DVSyncFeatureParam dvsyncParam)
     : controller_(controller), mutex_(), con_(), connections_(),
     event_(), vsyncEnabled_(false), name_(name)
 {
@@ -329,7 +330,7 @@ VSyncDistributor::VSyncDistributor(sptr<VSyncController> controller, std::string
     }
 #endif
     // Start of DVSync
-    InitDVSync();
+    InitDVSync(dvsyncParam);
     // End of DVSync
 }
 
@@ -384,6 +385,11 @@ VsyncError VSyncDistributor::AddConnection(const sptr<VSyncConnection>& connecti
             }
         }
     } else {
+        pid_t extractPid = ExtractPid(connection->id_);
+        if (extractPid != 0) {
+            unalliedWindowConnectionsMap_[extractPid].push_back(connection);
+        }
+
         uint32_t tmpPid;
         if (QosGetPidByName(connection->info_.name_, tmpPid) == VSYNC_ERROR_OK) {
             connectionsMap_[tmpPid].push_back(connection);
@@ -411,6 +417,16 @@ VsyncError VSyncDistributor::RemoveConnection(const sptr<VSyncConnection>& conne
         connectionCounter_.erase(proxyPid);
     }
     connectionsMap_.erase(connection->windowNodeId_);
+    auto unalliedWindowConns = unalliedWindowConnectionsMap_.find(ExtractPid(connection->id_));
+    if (unalliedWindowConns != unalliedWindowConnectionsMap_.end()) {
+        auto connIter = find(unalliedWindowConns->second.begin(), unalliedWindowConns->second.end(), connection);
+        if (connIter != unalliedWindowConns->second.end()) {
+            unalliedWindowConns->second.erase(connIter);
+        }
+        if (unalliedWindowConns->second.empty()) {
+            unalliedWindowConnectionsMap_.erase(unalliedWindowConns);
+        }
+    }
     uint32_t tmpPid;
     if (QosGetPidByName(connection->info_.name_, tmpPid) == VSYNC_ERROR_OK) {
         pidWindowIdMap_.erase(tmpPid);
@@ -849,17 +865,7 @@ void VSyncDistributor::OnConnsRefreshRateChanged(const std::vector<std::pair<uin
 {
     std::lock_guard<std::mutex> locker(changingConnsRefreshRatesMtx_);
     for (auto refreshRate : refreshRates) {
-        bool found = false;
-        for (auto it = changingConnsRefreshRates_.begin(); it != changingConnsRefreshRates_.end(); it++) {
-            if ((*it).first == refreshRate.first) { // first is linkerId
-                (*it).second = refreshRate.second; // second is refreshRate
-                found = true;
-                break;
-            }
-        }
-        if (!found) {
-            changingConnsRefreshRates_.push_back(refreshRate);
-        }
+        changingConnsRefreshRates_[refreshRate.first] = refreshRate.second;
     }
 }
 
@@ -1037,6 +1043,7 @@ VsyncError VSyncDistributor::RequestNextVSync(const sptr<VSyncConnection> &conne
 
     RS_TRACE_NAME_FMT("%s_RequestNextVSync", connection->info_.name_.c_str());
     bool NeedPreexecute = false;
+    bool isUrgent = fromWhom == URGENT_SELF_DRAWING;
     int64_t timestamp = 0;
     int64_t period = 0;
     int64_t vsyncCount = 0;
@@ -1051,10 +1058,16 @@ VsyncError VSyncDistributor::RequestNextVSync(const sptr<VSyncConnection> &conne
             connection->rate_ = 0;
         }
         connection->triggerThisTime_ = true;
+        if (isUrgent) {
+            NeedPreexecute = VSyncCheckPreexecuteAndUpdateTs(connection, timestamp, period, vsyncCount);
+        }
         EnableVSync();
         // Start of DVSync
         DVSyncRecordRNV(connection, fromWhom, lastVSyncTS);
-        NeedPreexecute = DVSyncCheckPreexecuteAndUpdateTs(connection, timestamp, period, vsyncCount);
+        // adaptive sync game mode, urgent scenario don't need to preexecute
+        if (!isUrgent) {
+            NeedPreexecute = DVSyncCheckPreexecuteAndUpdateTs(connection, timestamp, period, vsyncCount);
+        }
         lastNotifyTime_ = Now();
     }
     if (NeedPreexecute) {
@@ -1196,6 +1209,25 @@ VsyncError VSyncDistributor::SetQosVSyncRateByPidPublic(uint32_t pid, uint32_t r
     return VSYNC_ERROR_OK;
 }
 
+std::vector<uint64_t> VSyncDistributor::GetVsyncNameLinkerIds(uint32_t pid, const std::string &name)
+{
+    std::lock_guard<std::mutex> locker(mutex_);
+    auto iter = unalliedWindowConnectionsMap_.find(pid);
+    if (iter == unalliedWindowConnectionsMap_.end()) {
+        return {};
+    }
+
+    std::vector<uint64_t> connLinkerIds {};
+    for (auto& connection : iter->second) {
+        if (connection != nullptr) {
+            if (connection->info_.name_.compare(name) == 0) {
+                connLinkerIds.push_back(connection->id_);
+            }
+        }
+    }
+    return connLinkerIds;
+}
+
 constexpr pid_t VSyncDistributor::ExtractPid(uint64_t id)
 {
     constexpr uint32_t bits = 32u;
@@ -1218,6 +1250,38 @@ std::vector<uint64_t> VSyncDistributor::GetSurfaceNodeLinkerIds(uint64_t windowN
     }
 
     return connectionLinkerIds;
+}
+
+VsyncError VSyncDistributor::SetVsyncRateDiscountLTPS(uint32_t pid, const std::string &name, uint32_t rateDiscount)
+{
+    std::lock_guard<std::mutex> locker(mutex_);
+    auto iter = unalliedWindowConnectionsMap_.find(pid);
+    if (iter == unalliedWindowConnectionsMap_.end()) {
+        return VSYNC_ERROR_INVALID_ARGUMENTS;
+    }
+
+    bool isNeedNotify = false;
+    for (auto& connection : iter->second) {
+        if (connection != nullptr && connection->highPriorityRate_ != static_cast<int32_t>(rateDiscount) &&
+            connection->info_.name_.compare(name) == 0) {
+            connection->highPriorityRate_ = static_cast<int32_t>(rateDiscount);
+            connection->highPriorityState_ = true;
+            VLOGD("SetVsyncRateDiscountLTPS conn name:%{public}s, highPriorityRate:%{public}d",
+                connection->info_.name_.c_str(), connection->highPriorityRate_);
+            isNeedNotify = true;
+        }
+    }
+    if (isNeedNotify) {
+#if defined(RS_ENABLE_DVSYNC)
+        if (dvsync_->IsFeatureEnabled()) {
+            con_.notify_all();
+        } else
+#endif
+        {
+            EnableVSync();
+        }
+    }
+    return VSYNC_ERROR_OK;
 }
 
 VsyncError VSyncDistributor::SetQosVSyncRate(uint64_t windowNodeId, int32_t rate, bool isSystemAnimateScene)
@@ -1254,22 +1318,21 @@ VsyncError VSyncDistributor::SetQosVSyncRate(uint64_t windowNodeId, int32_t rate
 void VSyncDistributor::ChangeConnsRateLocked(uint32_t vsyncMaxRefreshRate)
 {
     std::lock_guard<std::mutex> locker(changingConnsRefreshRatesMtx_);
-    for (auto connRefreshRate : changingConnsRefreshRates_) {
-        for (auto conn : connections_) {
-            if (conn->id_ != connRefreshRate.first) {
-                continue;
-            }
-            uint32_t refreshRate = connRefreshRate.second;
-            if ((generatorRefreshRate_ == 0) || (refreshRate == 0) ||
-                (vsyncMaxRefreshRate % refreshRate != 0) || (generatorRefreshRate_ % refreshRate != 0)) {
-                conn->refreshRate_ = 0;
-                conn->vsyncPulseFreq_ = 1;
-                continue;
-            }
-            conn->refreshRate_ = refreshRate;
-            conn->vsyncPulseFreq_ = vsyncMaxRefreshRate / refreshRate;
-            conn->referencePulseCount_ = event_.vsyncPulseCount;
+    for (auto conn : connections_) {
+        auto it = changingConnsRefreshRates_.find(conn->id_);
+        if (it == changingConnsRefreshRates_.end()) {
+            continue;
         }
+        uint32_t refreshRate = it->second;
+        if ((generatorRefreshRate_ == 0) || (refreshRate == 0) ||
+            (vsyncMaxRefreshRate % refreshRate != 0) || (generatorRefreshRate_ % refreshRate != 0)) {
+            conn->refreshRate_ = 0;
+            conn->vsyncPulseFreq_ = 1;
+            continue;
+        }
+        conn->refreshRate_ = refreshRate;
+        conn->vsyncPulseFreq_ = vsyncMaxRefreshRate / refreshRate;
+        conn->referencePulseCount_ = event_.vsyncPulseCount;
     }
     changingConnsRefreshRates_.clear();
 }
@@ -1294,17 +1357,12 @@ void VSyncDistributor::OnDVSyncEvent(int64_t now, int64_t period,
     }
 
     std::vector<sptr<VSyncConnection>> conns;
-    uint32_t generatorRefreshRate;
     int64_t vsyncCount;
     {
         bool waitForVsync = false;
         std::lock_guard<std::mutex> locker(mutex_);
         DVSync::Instance().RecordVSync(this, now, period, refreshRate, true);
         vsyncCount = DVSync::Instance().GetVsyncCount(event_.vsyncCount);
-        if (refreshRate > 0) {
-            event_.vsyncPulseCount += static_cast<int64_t>(vsyncMaxRefreshRate / refreshRate);
-            generatorRefreshRate_ = refreshRate;
-        }
         vsyncMode_ = vsyncMode;
         ChangeConnsRateLocked(vsyncMaxRefreshRate);
         // must ltpo mode
@@ -1326,17 +1384,15 @@ void VSyncDistributor::OnDVSyncEvent(int64_t now, int64_t period,
             conns.push_back(connections_[i]);
         }
 
-        if (!waitForVsync) {
+        if (!waitForVsync && !IsUiDvsyncOn()) {
             DisableDVSyncController();
             return;
         }
 
         countTraceValue_ = (countTraceValue_ + 1) % 2; // 2 : change num
         CountTrace(HITRACE_TAG_GRAPHIC_AGP, "vsync-" + name_, countTraceValue_);
-
-        generatorRefreshRate = generatorRefreshRate_;
     }
-    ConnectionsPostEvent(conns, now, period, generatorRefreshRate, vsyncCount, true);
+    ConnectionsPostEvent(conns, now, period, refreshRate, vsyncCount, true);
 #endif
 }
 // End of DVSync
@@ -1516,9 +1572,10 @@ void VSyncDistributor::SetHasNativeBuffer()
 #endif
 }
 
-void VSyncDistributor::InitDVSync()
+void VSyncDistributor::InitDVSync(DVSyncFeatureParam dvsyncParam)
 {
 #if defined(RS_ENABLE_DVSYNC_2)
+    DVSync::Instance().InitWithParam(dvsyncParam);
     bool IsEnable = DVSync::Instance().SetDistributor(isRs_, this);
     if (IsEnable && isRs_ == false) {
         auto generator = CreateVSyncGenerator();
@@ -1581,6 +1638,26 @@ void VSyncDistributor::DVSyncRecordRNV(const sptr<VSyncConnection> &connection, 
 #endif
 }
 
+bool VSyncDistributor::VSyncCheckPreexecuteAndUpdateTs(const sptr<VSyncConnection> &connection, int64_t &timestamp,
+    int64_t &period, int64_t &vsyncCount)
+{
+    if (controller_ == nullptr || vsyncEnabled_) {
+        return false;
+    }
+    bool NeedPreexecute = controller_->NeedPreexecuteAndUpdateTs(timestamp, period);
+    if (NeedPreexecute) {
+        RS_TRACE_NAME_FMT("VSyncDistributor::VSyncCheckPreexecuteAndUpdateTs timestamp:%ld, period:%ld",
+            timestamp, period);
+        event_.vsyncCount++;
+        vsyncCount = event_.vsyncCount;
+        if (connection->rate_ == 0) {
+            connection->rate_ = -1;
+        }
+        connection->triggerThisTime_ = false;
+    }
+    return NeedPreexecute;
+}
+
 bool VSyncDistributor::DVSyncCheckPreexecuteAndUpdateTs(const sptr<VSyncConnection> &connection, int64_t &timestamp,
     int64_t &period, int64_t &vsyncCount)
 {
@@ -1610,17 +1687,30 @@ void VSyncDistributor::NotifyPackageEvent(const std::vector<std::string>& packag
 
 void VSyncDistributor::NotifyTouchEvent(int32_t touchStatus, int32_t touchCnt)
 {
+#if defined(RS_ENABLE_DVSYNC)
+    if (IsDVsyncOn()) {
+        dvsync_->NotifyTouchEvent(touchStatus, touchCnt);
+    }
+#endif
 #if defined(RS_ENABLE_DVSYNC_2)
     DVSync::Instance().NotifyTouchEvent(touchStatus, touchCnt);
 #endif
 }
 
-bool VSyncDistributor::AdaptiveDVSyncEnable(std::string nodeName)
+bool VSyncDistributor::AdaptiveDVSyncEnable(const std::string &nodeName, int64_t timeStamp, int32_t bufferCount,
+    bool &needConsume)
 {
 #if defined(RS_ENABLE_DVSYNC_2)
-    return DVSync::Instance().AdaptiveDVSyncEnable(nodeName);
+    return DVSync::Instance().AdaptiveDVSyncEnable(nodeName, timeStamp, bufferCount, needConsume);
 #else
     return false;
+#endif
+}
+
+void VSyncDistributor::SetBufferInfo(std::string &name, int32_t bufferCount, int64_t lastFlushedTimeStamp)
+{
+#if defined(RS_ENABLE_DVSYNC_2)
+    DVSync::Instance().SetBufferInfo(name, bufferCount, lastFlushedTimeStamp);
 #endif
 }
 
@@ -1628,16 +1718,16 @@ void VSyncDistributor::PrintConnectionsStatus()
 {
     std::unique_lock<std::mutex> locker(mutex_);
     for (uint32_t i = 0; i < connections_.size(); i++) {
-        VLOGI("PrintConnectionsStatus, i:%{public}d, name:%{public}s, proxyPid:%{public}d"
+        VLOGW("[Info]PrintConnectionsStatus, i:%{public}d, name:%{public}s, proxyPid:%{public}d"
             ", highPriorityRate:%{public}d, rate:%{public}d, vsyncPulseFreq:%{public}u",
             i, connections_[i]->info_.name_.c_str(), connections_[i]->proxyPid_, connections_[i]->highPriorityRate_,
             connections_[i]->rate_, connections_[i]->vsyncPulseFreq_);
     }
-    VLOGI("PrintVSyncInfo, beforeWaitRnvTime %{public}" PRId64 " afterWaitRnvTime %{public}" PRId64
+    VLOGW("[Info]PrintVSyncInfo, beforeWaitRnvTime %{public}" PRId64 " afterWaitRnvTime %{public}" PRId64
         " lastNotifyTime %{public}" PRId64 " beforePostEvent %{public}" PRId64 " startPostEvent %{public}" PRId64,
         beforeWaitRnvTime_, afterWaitRnvTime_, lastNotifyTime_, beforePostEvent_.load(), startPostEvent_.load());
 #if defined(RS_ENABLE_DVSYNC)
-    VLOGI("DVSync featureEnable %{public}d on %{public}d needDVSyncRnv %{public}d, needDVSyncTrigger %{public}d",
+    VLOGW("[Info]DVSync featureEnable %{public}d on %{public}d needDVSyncRnv %{public}d, needDVSyncTrigger %{public}d",
         dvsync_->IsFeatureEnabled(), IsDVsyncOn(), dvsync_->NeedDVSyncRNV(), dvsync_->NeedDVSyncTrigger());
 #endif
 }

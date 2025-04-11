@@ -473,6 +473,16 @@ public:
         return arsrTag_;
     }
 
+    void SetLayerCopybit(bool copybitTag)
+    {
+        copybitTag_ = copybitTag;
+    }
+
+    bool GetLayerCopybit() const
+    {
+        return copybitTag_;
+    }
+
     void SetNeedBilinearInterpolation(bool need)
     {
         needBilinearInterpolation_ = need;
@@ -516,6 +526,7 @@ public:
         layerSource_ = layerInfo->GetLayerSourceTuning();
         rotationFixed_ = layerInfo->GetRotationFixed();
         arsrTag_ = layerInfo->GetLayerArsr();
+        copybitTag_ = layerInfo->GetLayerCopybit();
         needBilinearInterpolation_ = layerInfo->GetNeedBilinearInterpolation();
     }
 
@@ -634,14 +645,16 @@ private:
     bool needBilinearInterpolation_ = false;
     LayerMask layerMask_ = LayerMask::LAYER_MASK_NORMAL;
     mutable std::mutex mutex_;
-    int32_t sdrNit_ = 500; // default sdr nit
-    int32_t displayNit_ = 500; // default luminance for sdr
+    float sdrNit_ = 500.0f; // default sdr nit
+    float displayNit_ = 500.0f; // default luminance for sdr
     float brightnessRatio_ = 1.0f; // default ratio for sdr
-    std::vector<float> layerLinearMatrix_; // matrix_1 for nature tone
+    std::vector<float> layerLinearMatrix_
+        = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f}; // matrix for linear colorspace
     uint64_t nodeId_ = 0;
     int32_t layerSource_ = 0; // default layer source tag
     bool rotationFixed_ = false;
     bool arsrTag_ = true;
+    bool copybitTag_ = false;
     std::vector<float> drmCornerRadiusInfo_;
 };
 } // namespace Rosen

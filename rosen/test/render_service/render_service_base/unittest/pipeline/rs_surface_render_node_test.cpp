@@ -22,15 +22,15 @@
 #include <system_ability_definition.h>
 #include <unistd.h>
 
+#include "display_engine/rs_luminance_control.h"
 #include "ipc_callbacks/buffer_clear_callback_proxy.h"
 #include "gmock/gmock.h"
 #include "pipeline/rs_context.h"
 #include "params/rs_surface_render_params.h"
-#include "pipeline/rs_render_thread_visitor.h"
+#include "render_thread/rs_render_thread_visitor.h"
 #include "pipeline/rs_effect_render_node.h"
 #include "pipeline/rs_surface_render_node.h"
 #include "pipeline/rs_root_render_node.h"
-#include "luminance/rs_luminance_control.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -451,15 +451,15 @@ HWTEST_F(RSSurfaceRenderNodeTest, IsCloneNode, TestSize.Level1)
 }
 
 /**
- * @tc.name: SetClonedNodeId
- * @tc.desc: function test SetClonedNodeId
+ * @tc.name: SetClonedNodeInfo
+ * @tc.desc: function test SetClonedNodeInfo
  * @tc.type:FUNC
  * @tc.require: issueIBKU7U
  */
-HWTEST_F(RSSurfaceRenderNodeTest, SetClonedNodeId, TestSize.Level1)
+HWTEST_F(RSSurfaceRenderNodeTest, SetClonedNodeInfo, TestSize.Level1)
 {
     RSSurfaceRenderNode surfaceRenderNode(id, context);
-    surfaceRenderNode.SetClonedNodeId(id + 1);
+    surfaceRenderNode.SetClonedNodeInfo(id + 1, true);
     bool result = surfaceRenderNode.clonedSourceNodeId_ == id + 1;
     ASSERT_TRUE(result);
 }
@@ -650,6 +650,36 @@ HWTEST_F(RSSurfaceRenderNodeTest, SetGlobalPositionEnabledTest, TestSize.Level1)
     ASSERT_EQ(node->GetGlobalPositionEnabled(), true);
     node->SetGlobalPositionEnabled(false);
     ASSERT_FALSE(node->GetGlobalPositionEnabled());
+}
+
+/**
+ * @tc.name: SetHwcGlobalPositionEnabledTest
+ * @tc.desc: SetHwcGlobalPositionEnabled and GetHwcGlobalPositionEnabled
+ * @tc.type:FUNC
+ * @tc.require: issueIATYMW
+ */
+HWTEST_F(RSSurfaceRenderNodeTest, SetHwcGlobalPositionEnabledTest, TestSize.Level1)
+{
+    auto node = std::make_shared<RSSurfaceRenderNode>(id, context);
+    node->stagingRenderParams_ = std::make_unique<RSRenderParams>(id);
+    node->SetHwcGlobalPositionEnabled(true);
+    ASSERT_EQ(node->GetHwcGlobalPositionEnabled(), true);
+}
+
+/**
+ * @tc.name: SetHwcCrossNodeTest
+ * @tc.desc: SetHwcCrossNode and GetDRMCrossNode
+ * @tc.type:FUNC
+ * @tc.require: issueIATYMW
+ */
+HWTEST_F(RSSurfaceRenderNodeTest, SetHwcCrossNodeTest, TestSize.Level1)
+{
+    auto node = std::make_shared<RSSurfaceRenderNode>(id, context);
+    node->stagingRenderParams_ = std::make_unique<RSRenderParams>(id);
+    node->SetHwcCrossNode(true);
+    ASSERT_EQ(node->IsDRMCrossNode(), true);
+    node->SetHwcCrossNode(false);
+    ASSERT_FALSE(node->IsDRMCrossNode());
 }
 
 /**
@@ -852,109 +882,6 @@ HWTEST_F(RSSurfaceRenderNodeTest, SetSecurityLayer002, TestSize.Level2)
     securityLayerNode->SetSecurityLayer(true);
 
     ASSERT_TRUE(parentNode->GetSpecialLayerMgr().Find(SpecialLayerType::HAS_SECURITY));
-}
-
-/**
- * @tc.name: StoreMustRenewedInfo001
- * @tc.desc: Test StoreMustRenewedInfo while has filter
- * @tc.type: FUNC
- * @tc.require: issueI9ABGS
- */
-HWTEST_F(RSSurfaceRenderNodeTest, StoreMustRenewedInfo001, TestSize.Level2)
-{
-    auto node = std::make_shared<RSSurfaceRenderNode>(id, context);
-    ASSERT_NE(node, nullptr);
-    node->InitRenderParams();
-    node->SetChildHasVisibleFilter(true);
-    node->RSRenderNode::StoreMustRenewedInfo();
-    node->StoreMustRenewedInfo();
-    ASSERT_TRUE(node->HasMustRenewedInfo());
-}
-
-/**
- * @tc.name: StoreMustRenewedInfo002
- * @tc.desc: Test StoreMustRenewedInfo while has effect node
- * @tc.type: FUNC
- * @tc.require: issueI9ABGS
- */
-HWTEST_F(RSSurfaceRenderNodeTest, StoreMustRenewedInfo002, TestSize.Level2)
-{
-    auto node = std::make_shared<RSSurfaceRenderNode>(id, context);
-    ASSERT_NE(node, nullptr);
-
-    node->InitRenderParams();
-    node->SetChildHasVisibleEffect(true);
-    node->RSRenderNode::StoreMustRenewedInfo();
-    node->StoreMustRenewedInfo();
-    ASSERT_TRUE(node->HasMustRenewedInfo());
-}
-
-/**
- * @tc.name: StoreMustRenewedInfo003
- * @tc.desc: Test StoreMustRenewedInfo while has hardware node
- * @tc.type: FUNC
- * @tc.require: issueI9ABGS
- */
-HWTEST_F(RSSurfaceRenderNodeTest, StoreMustRenewedInfo003, TestSize.Level2)
-{
-    auto node = std::make_shared<RSSurfaceRenderNode>(id, context);
-    ASSERT_NE(node, nullptr);
-
-    node->SetHasHardwareNode(true);
-    node->RSRenderNode::StoreMustRenewedInfo();
-    node->StoreMustRenewedInfo();
-    ASSERT_TRUE(node->HasMustRenewedInfo());
-}
-
-/**
- * @tc.name: StoreMustRenewedInfo004
- * @tc.desc: Test StoreMustRenewedInfo while is skip layer
- * @tc.type: FUNC
- * @tc.require: issueI9ABGS
- */
-HWTEST_F(RSSurfaceRenderNodeTest, StoreMustRenewedInfo004, TestSize.Level2)
-{
-    auto node = std::make_shared<RSSurfaceRenderNode>(id, context);
-    ASSERT_NE(node, nullptr);
-
-    node->SetSkipLayer(true);
-    node->RSRenderNode::StoreMustRenewedInfo();
-    node->StoreMustRenewedInfo();
-    ASSERT_TRUE(node->HasMustRenewedInfo());
-}
-
-/**
- * @tc.name: StoreMustRenewedInfo005
- * @tc.desc: Test StoreMustRenewedInfo while is security layer
- * @tc.type: FUNC
- * @tc.require: issueI9ABGS
- */
-HWTEST_F(RSSurfaceRenderNodeTest, StoreMustRenewedInfo005, TestSize.Level2)
-{
-    auto node = std::make_shared<RSSurfaceRenderNode>(id, context);
-    ASSERT_NE(node, nullptr);
-
-    node->SetSecurityLayer(true);
-    node->RSRenderNode::StoreMustRenewedInfo();
-    node->StoreMustRenewedInfo();
-    ASSERT_TRUE(node->HasMustRenewedInfo());
-}
-
-/**
- * @tc.name: StoreMustRenewedInfo006
- * @tc.desc: Test StoreMustRenewedInfo while is protected layer
- * @tc.type: FUNC
- * @tc.require: issueI7ZSC2
- */
-HWTEST_F(RSSurfaceRenderNodeTest, StoreMustRenewedInfo006, TestSize.Level2)
-{
-    auto node = std::make_shared<RSSurfaceRenderNode>(id, context);
-    ASSERT_NE(node, nullptr);
-
-    node->SetProtectedLayer(true);
-    node->RSRenderNode::StoreMustRenewedInfo();
-    node->StoreMustRenewedInfo();
-    ASSERT_TRUE(node->HasMustRenewedInfo());
 }
 
 /**
@@ -1265,6 +1192,7 @@ HWTEST_F(RSSurfaceRenderNodeTest, CollectSurfaceTest, TestSize.Level1)
 
     testNode->nodeType_ = RSSurfaceNodeType::SCB_SCREEN_NODE;
     auto node = std::make_shared<RSBaseRenderNode>(id, context);
+    ASSERT_NE(node, nullptr);
     Drawing::Canvas canvasArgs;
     RSPaintFilterCanvas canvas(&canvasArgs);
     std::vector<std::shared_ptr<RSRenderNode>> vec;
@@ -1277,7 +1205,6 @@ HWTEST_F(RSSurfaceRenderNodeTest, CollectSurfaceTest, TestSize.Level1)
     testNode->CollectSurface(node, vec, true, false);
     testNode->nodeType_ = RSSurfaceNodeType::SELF_DRAWING_NODE;
     testNode->CollectSurface(node, vec, true, true);
-    ASSERT_FALSE(testNode->isSubSurfaceEnabled_);
 }
 
 /**
@@ -1450,6 +1377,21 @@ HWTEST_F(RSSurfaceRenderNodeTest, HdrVideoTest, TestSize.Level1)
     EXPECT_EQ(testNode->GetVideoHdrStatus(), HdrStatus::NO_HDR);
     testNode->SetVideoHdrStatus(HdrStatus::AI_HDR_VIDEO);
     EXPECT_EQ(testNode->GetVideoHdrStatus(), HdrStatus::AI_HDR_VIDEO);
+}
+
+/**
+ * @tc.name: MetadataTest
+ * @tc.desc: test results of SetHasMetadata, GetSdrHadMetadata
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSSurfaceRenderNodeTest, MetadataTest, TestSize.Level1)
+{
+    std::shared_ptr<RSSurfaceRenderNode> testNode = std::make_shared<RSSurfaceRenderNode>(id, context);
+    testNode->SetSdrHasMetadata(true);
+    EXPECT_EQ(testNode->GetSdrHasMetadata(), true);
+    testNode->SetSdrHasMetadata(false);
+    EXPECT_EQ(testNode->GetSdrHasMetadata(), false);
 }
 
 /**
@@ -1867,7 +1809,7 @@ HWTEST_F(RSSurfaceRenderNodeTest, CheckValidFilterCacheFullyCoverTargetTest, Tes
     node->CheckValidFilterCacheFullyCoverTarget(filterNode2, targetRect);
     EXPECT_FALSE(node->isFilterCacheStatusChanged_);
     auto drawable = std::make_shared<DrawableV2::RSFilterDrawable>();
-    drawable->isFilterCacheValid_ = true;
+    drawable->stagingCacheManager_->isFilterCacheValid_ = true;
     filterNode.drawableVec_[static_cast<uint32_t>(RSDrawableSlot::BACKGROUND_FILTER)] = drawable;
     node->isFilterCacheFullyCovered_ = false;
     node->CheckValidFilterCacheFullyCoverTarget(filterNode, targetRect);
@@ -1894,10 +1836,16 @@ HWTEST_F(RSSurfaceRenderNodeTest, UpdateSurfaceCacheContentStaticFlag, TestSize.
     EXPECT_TRUE(params->GetSurfaceCacheContentStatic());
 
     node->nodeType_ = RSSurfaceNodeType::APP_WINDOW_NODE;
-    node->surfaceCacheContentStatic_ = false;
+    node->UpdateSurfaceCacheContentStaticFlag(true);
+    EXPECT_FALSE(params->GetSurfaceCacheContentStatic());
+
+    node->isSubTreeDirty_ = true;
+    node->isContentDirty_ = true;
     node->UpdateSurfaceCacheContentStaticFlag(false);
     EXPECT_FALSE(params->GetSurfaceCacheContentStatic());
-    node->surfaceCacheContentStatic_ = true;
+
+    node->isSubTreeDirty_ = false;
+    node->isContentDirty_ = false;
     node->UpdateSurfaceCacheContentStaticFlag(false);
     EXPECT_TRUE(params->GetSurfaceCacheContentStatic());
 }
@@ -2219,6 +2167,43 @@ HWTEST_F(RSSurfaceRenderNodeTest, HDRPresentTest002, TestSize.Level1)
 }
 
 /**
+ * @tc.name: GetIsWideColorGamut001
+ * @tc.desc: GetIsWideColorGamut test
+ * @tc.type: FUNC
+ * @tc.require: issueIB6Y6O
+ */
+HWTEST_F(RSSurfaceRenderNodeTest, GetIsWideColorGamut001, TestSize.Level1)
+{
+    auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(id);
+    ASSERT_NE(surfaceNode, nullptr);
+
+    surfaceNode->wideColorGamutNum_ = 0;
+    ASSERT_FALSE(surfaceNode->GetIsWideColorGamut());
+    surfaceNode->wideColorGamutNum_++;
+    ASSERT_TRUE(surfaceNode->GetIsWideColorGamut());
+}
+
+/**
+ * @tc.name: IncreaseWideColorGamutNum001
+ * @tc.desc: IncreaseWideColorGamutNum and ReduceWideColorGamutNum test
+ * @tc.type: FUNC
+ * @tc.require: issueIB6Y6O
+ */
+HWTEST_F(RSSurfaceRenderNodeTest, IncreaseWideColorGamutNum001, TestSize.Level1)
+{
+    auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(id);
+    ASSERT_NE(surfaceNode, nullptr);
+    surfaceNode->wideColorGamutNum_ = 0;
+    EXPECT_TRUE(surfaceNode->GetContext().lock() == nullptr);
+
+    surfaceNode->firstLevelNodeId_ = id + 1;
+    surfaceNode->IncreaseWideColorGamutNum();
+    ASSERT_TRUE(surfaceNode->GetIsWideColorGamut());
+    surfaceNode->ReduceWideColorGamutNum();
+    ASSERT_FALSE(surfaceNode->GetIsWideColorGamut());
+}
+
+/**
  * @tc.name: CheckIfOcclusionReusable
  * @tc.desc: test results of CheckIfOcclusionReusable
  * @tc.type: FUNC
@@ -2291,6 +2276,20 @@ HWTEST_F(RSSurfaceRenderNodeTest, GetOriAncoForceDoDirect, TestSize.Level1)
 {
     RSSurfaceRenderNode::SetAncoForceDoDirect(false);
     EXPECT_FALSE(RSSurfaceRenderNode::GetOriAncoForceDoDirect());
+}
+
+/**
+ * @tc.name: SetStencilVal
+ * @tc.desc: test SetStencilVal
+ * @tc.type: FUNC
+ * @tc.require: issueIBO35Y
+ */
+HWTEST_F(RSSurfaceRenderNodeTest, SetStencilVal, TestSize.Level1)
+{
+    RSSurfaceRenderNodeConfig config;
+    auto rsSurfaceRenderNode = std::make_shared<RSSurfaceRenderNode>(config);
+    ASSERT_NE(rsSurfaceRenderNode, nullptr);
+    rsSurfaceRenderNode->SetStencilVal(-1);
 }
 
 /**
@@ -2443,6 +2442,31 @@ HWTEST_F(RSSurfaceRenderNodeTest, ResetIsBufferFlushed, TestSize.Level1)
 }
 
 /**
+ * @tc.name: ResetSurfaceNodeStates
+ * @tc.desc: test if node could Reset Surface Node States correctly
+ * @tc.type: FUNC
+ * @tc.require: #IBZ3UR
+ */
+HWTEST_F(RSSurfaceRenderNodeTest, ResetSurfaceNodeStates, TestSize.Level1)
+{
+    std::shared_ptr<RSSurfaceRenderNode> testNode = std::make_shared<RSSurfaceRenderNode>(id, context);
+    ASSERT_NE(testNode, nullptr);
+    testNode->stagingRenderParams_ = nullptr;
+    ASSERT_EQ(testNode->stagingRenderParams_, nullptr);
+    testNode->ResetSurfaceNodeStates();
+
+    testNode->stagingRenderParams_ = std::make_unique<RSSurfaceRenderParams>(id + 1);
+    ASSERT_NE(testNode->stagingRenderParams_, nullptr);
+
+    testNode->ResetSurfaceNodeStates();
+    auto surfaceParams = static_cast<RSSurfaceRenderParams*>(testNode->stagingRenderParams_.get());
+    ASSERT_FALSE(surfaceParams->GetIsBufferFlushed());
+    ASSERT_FALSE(testNode->GetAnimateState());
+    ASSERT_FALSE(testNode->IsRotating());
+    ASSERT_FALSE(testNode->IsSpecialLayerChanged());
+}
+
+/**
  * @tc.name: DealWithDrawBehindWindowTransparentRegion
  * @tc.desc: DealWithDrawBehindWindowTransparentRegion, without such effect, noting updated.
  * @tc.type: FUNC
@@ -2480,6 +2504,21 @@ HWTEST_F(RSSurfaceRenderNodeTest, DealWithDrawBehindWindowTransparentRegion002, 
 
     testNode->DealWithDrawBehindWindowTransparentRegion();
     ASSERT_FALSE(regionBeforeProcess.Sub(testNode->opaqueRegion_).IsEmpty());
+}
+
+/**
+ * @tc.name: GetSourceDisplayRenderNodeId
+ * @tc.desc: test Set/GetSourceDisplayRenderNodeId.
+ * @tc.type: FUNC
+ * @tc.require: issueIBJJRI
+ */
+HWTEST_F(RSSurfaceRenderNodeTest, GetSourceDisplayRenderNodeId, TestSize.Level1)
+{
+    auto testNode = std::make_shared<RSSurfaceRenderNode>(id, context);
+    ASSERT_NE(testNode, nullptr);
+    NodeId sourceDisplayRenderNodeId = 1;
+    testNode->SetSourceDisplayRenderNodeId(sourceDisplayRenderNodeId);
+    ASSERT_EQ(testNode->GetSourceDisplayRenderNodeId(), sourceDisplayRenderNodeId);
 }
 } // namespace Rosen
 } // namespace OHOS
