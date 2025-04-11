@@ -346,7 +346,7 @@ public:
         return isHardwareForcedDisabled_;
     }
 
-    bool SetLastFrameInVisibleRegion(bool inVisible)
+    void SetLastFrameInVisibleRegion(bool inVisible)
     {
         lastFrameInVisibleRegion_ = inVisible;
     }
