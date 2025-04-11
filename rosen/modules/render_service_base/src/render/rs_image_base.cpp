@@ -577,6 +577,11 @@ std::shared_ptr<Media::PixelMap> RSImageBase::GetPixelMap() const
     return pixelMap_;
 }
 
+std::shared_ptr<Drawing::Image> RSImageBase::GetImage() const
+{
+    return image_;
+}
+
 #if defined(ROSEN_OHOS) && defined(RS_ENABLE_VK)
 std::shared_ptr<Drawing::Image> RSImageBase::MakeFromTextureForVK(
     Drawing::Canvas& canvas, SurfaceBuffer* surfaceBuffer)
