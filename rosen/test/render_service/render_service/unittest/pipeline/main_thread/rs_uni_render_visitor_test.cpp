@@ -5614,7 +5614,7 @@ HWTEST_F(RSUniRenderVisitorTest, UpdateAncoPrepareClip001, TestSize.Level1)
  * @tc.name: UpdateHwcNodesVisibleTest
  * @tc.desc: Test UpdateHwcNodesVisibleTest;
  * @tc.type: FUNC
- * @tc.require: 
+ * @tc.require: issueIC0AQO
  */
 HWTEST_F(RSUniRenderVisitorTest, UpdateHwcNodesVisibleTest, TestSize.Level2)
 {

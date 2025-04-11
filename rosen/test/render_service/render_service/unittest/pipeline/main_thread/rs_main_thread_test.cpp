@@ -4907,7 +4907,7 @@ HWTEST_F(RSMainThreadTest, RenderServiceAllSurafceDump01, TestSize.Level1)
  * @tc.name: IsBufferNeedUpdateTest
  * @tc.desc: RenderServiceAllSurafceDump Test
  * @tc.type: FUNC
- * @tc.require: issueIB57QP
+ * @tc.require: issueIC0AQO
  */
 HWTEST_F(RSMainThreadTest, IsBufferNeedUpdateTest, TestSize.Level1)
 {
@@ -4934,7 +4934,7 @@ HWTEST_F(RSMainThreadTest, IsBufferNeedUpdateTest, TestSize.Level1)
  * @tc.name: GetForceCommitLayerTest
  * @tc.desc: GetForceCommitLayerTest
  * @tc.type: FUNC
- * @tc.require: issue
+ * @tc.require: issueIC0AQO
  */
 HWTEST_F(RSMainThreadTest, GetForceCommitLayerTest, TestSize.Level1)
 {

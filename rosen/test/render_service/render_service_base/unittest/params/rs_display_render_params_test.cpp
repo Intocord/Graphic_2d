@@ -301,7 +301,7 @@ HWTEST_F(RSDisplayRenderParamsTest, GetVirtualScreenMuteStatus, TestSize.Level1)
  * @tc.name: SetForceUpdateHwcNode
  * @tc.desc: test result of SetForceUpdateHwcNode
  * @tc.type: FUNC
- * @tc.require: 
+ * @tc.require: issueIC0AQO
  */
 HWTEST_F(RSDisplayRenderParamsTest, SetForceUpdateHwcNode, TestSize.Level1)
 {
