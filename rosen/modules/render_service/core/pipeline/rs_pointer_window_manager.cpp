@@ -23,6 +23,10 @@
 #endif
 namespace OHOS {
 namespace Rosen {
+namespace {
+constexpr int MIN_LAYER_WIDTH = 2;
+constexpr int MIN_LAYER_HEIGHT = 2;
+}
 RSPointerWindowManager& RSPointerWindowManager::Instance()
 {
     static RSPointerWindowManager instance;
@@ -170,7 +174,11 @@ void RSPointerWindowManager::HardCursorCreateLayerForDirect(std::shared_ptr<RSPr
                 params->SetPreBuffer(nullptr);
                 hardCursorNode->AddToPendingSyncList();
             }
-            RS_OPTIONAL_TRACE_NAME("HardCursorCreateLayerForDirect create layer");
+            auto layerInfo = params->GetLayerInfo();
+            RS_OPTIONAL_TRACE_NAME_FMT("HardCursorCreateLayerForDirect create layer ScreenId:%llu layerRect XYWH[%d %d %d %d],"
+                "cropRect XYWH[%d %d %d %d], transform:%d", hardCursorNode->GetScreenId(), layerInfo.dstRect.x, layerInfo.dstRect.y,
+                layerInfo.dstRect.w, layerInfo.dstRect.h,layerInfo.srcRect.x, layerInfo.srcRect.y, layerInfo.srcRect.w, 
+                layerInfo.srcRect.h, layerInfo.transformType);
             processor->CreateLayer(*hardCursorNode, *params);
         }
     }
@@ -221,6 +229,21 @@ void RSPointerWindowManager::CollectAllHardCursor(
         if (surfaceNodeDrawable && hardCursorNode.IsOnTheTree()) {
             hardCursorDrawableMap_.emplace(curDisplayNode->GetId(), hardCursorNode.GetRenderDrawable());
         }
+    }
+}
+
+void RSPointerWindowManager::CheckHardCursorValid(const RSSurfaceRenderNode& node)
+{
+    // DSS Hardware don't support the synthesis of layers with length and width less than 2
+    if(node.GetSrcRect().GetWidth() <= MIN_LAYER_WIDTH || node.GetSrcRect().GetHeight() <= MIN_LAYER_WIDTH) {
+        const auto& property = node.GetRenderProperties();
+        auto buffer = node.GetRSSurfaceHandler()->GetBuffer();
+        auto bufferWidth = buffer->GetSurfaceBufferWidth();
+        auto bufferHeight = buffer->GetSurfaceBufferHeight();
+        const auto boundsWidth = property.GetBoundsWidth();
+        const auto boundsHeight = property.GetBoundsHeight();
+        RS_LOGE("hardcursor srcRect error, %{public}d, %{public}d, %{public}f, %{public}f",
+            bufferWidth, bufferHeight, boundsWidth, boundsHeight);
     }
 }
 } // namespace Rosen

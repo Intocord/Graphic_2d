@@ -1320,6 +1320,11 @@ LayerInfoPtr RSUniRenderComposerAdapter::CreateBufferLayer(
     } else if (scalingMode == ScalingMode::SCALING_MODE_SCALE_FIT) {
         LayerScaleFit(layer);
     }
+    auto layerRect = layer->GetLayerSize();
+    auto cropRect = layer->GetCropRect();
+    RS_TRACE_NAME_FMT("CreateLayer ScreenId:%llu layerRect XYWH[%d %d %d %d], cropRect XYWH[%d %d %d %d], transform:%d",
+        screenInfo_.id, layerRect.x, layerRect.y, layerRect.w, layerRect.h,
+        cropRect.x, cropRect.y, cropRect.w, cropRect.h, layer->GetTransformType());
     return layer;
 }
 
