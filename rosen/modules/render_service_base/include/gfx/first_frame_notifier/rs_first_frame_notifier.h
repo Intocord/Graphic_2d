@@ -18,6 +18,7 @@
 
 #include <string>
 #include <shared_mutex>
+#include <mutex>
 #include <array>
 
 #include "common/rs_common_def.h"
@@ -40,9 +41,11 @@ private:
     RSFirstFrameNotifier& operator=(const RSFirstFrameNotifier&) = delete;
     RSFirstFrameNotifier& operator=(const RSFirstFrameNotifier&&) = delete;
 
+    std::mutex screensMutex_;
     std::unordered_set<ScreenId> firstFrameCommitScreens_;
+
+    std::shared_mutex callbacksMutex_;
     std::unordered_map<pid_t, sptr<RSIFirstFrameCommitCallback>> firstFrameCommitCallbacks_;
-    std::shared_mutex smtx;
 };
 }
 #endif
