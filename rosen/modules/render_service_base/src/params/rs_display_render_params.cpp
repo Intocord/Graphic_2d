@@ -61,6 +61,20 @@ bool RSDisplayRenderParams::GetMainAndLeashSurfaceDirty() const
     return isMainAndLeashSurfaceDirty_;
 }
 
+void RSDisplayRenderParams::SetForceUpdateHwcNode(bool needUpdate)
+{
+    if (needForceUpdateHwcNode_ == needUpdate) {
+        return;
+    }
+    needForceUpdateHwcNode_ = needUpdate;
+    needSync_ = true;
+}
+
+bool RSDisplayRenderParams::GetForceUpdateHwcNode() const
+{
+    return needForceUpdateHwcNode_;
+}
+
 void RSDisplayRenderParams::SetRotationChanged(bool changed)
 {
     if (isRotationChanged_ == changed) {
@@ -236,6 +250,7 @@ void RSDisplayRenderParams::OnSync(const std::unique_ptr<RSRenderParams>& target
     targetDisplayParams->targetSurfaceRenderNodeDrawable_ = targetSurfaceRenderNodeDrawable_;
     targetDisplayParams->roundCornerSurfaceDrawables_ = roundCornerSurfaceDrawables_;
     targetDisplayParams->virtualScreenMuteStatus_ = virtualScreenMuteStatus_;
+    targetDisplayParams->needForceUpdateHwcNode_ = needForceUpdateHwcNode_;
     RSRenderParams::OnSync(target);
 }
 

@@ -50,6 +50,14 @@ struct HardCursorInfo {
     NodeId id = INVALID_NODEID;
     DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr drawablePtr = nullptr;
 };
+
+enum ForceCommitType {
+    None = 0;
+    ForcedByUniRenderFlag = 1,
+    ForcedByHWCUpdate = 1 << 1;
+    ForcedByPointerWindow = 1 << 2,
+}
+
 class RSB_EXPORT RSRenderThreadParams {
 public:
     using DrawablesVec = std::vector<std::pair<NodeId,
@@ -289,12 +297,12 @@ public:
         return isCurtainScreenOn_;
     }
     
-    void SetForceCommitLayer(bool forceCommit)
+    void SetForceCommitLayer(uint32_t forceCommit)
     {
         isForceCommitLayer_ = forceCommit;
     }
 
-    bool GetForceCommitLayer() const
+    uint32_t GetForceCommitLayer() const
     {
         return isForceCommitLayer_;
     }
@@ -511,7 +519,7 @@ private:
     std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr> selfDrawables_;
     DrawablesVec hardwareEnabledTypeDrawables_;
     std::map<NodeId, DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr> hardCursorDrawableMap_;
-    bool isForceCommitLayer_ = false;
+    uint32_t isForceCommitLayer_ = 0;
     bool hasMirrorDisplay_ = false;
     // accumulatedDirtyRegion to decide whether to skip tranasparent nodes.
     Occlusion::Region accumulatedDirtyRegion_;
