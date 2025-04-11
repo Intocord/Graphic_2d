@@ -41,23 +41,17 @@ private:
         return LegacyPropertyApplierMap_;
     }
 
-    void OnApply(RSModifierContext& context) override;
+    bool OnApply(RSModifierContext& context) override;
 
     void OnSync() override;
 
     // Staging Value
     Color stagingEnvForegroundColor_;
-    ForegroundColorStrategyType stagingEnvForegroundColorStrategy_;
-    bool stagingNeedClipToBounds_;
-    Color stagingBackgroundColor_;
-    Vector4f stagingBoundsRect_;
+    int stagingEnvForegroundColorStrategy_;
 
     // Render Value
     Color renderEnvForegroundColor_;
-    ForegroundColorStrategyType renderEnvForegroundColorStrategy_;
-    bool renderNeedClipToBounds_;
-    Color renderBackgroundColor_;
-    Vector4f renderBoundsRect_;
+    int renderEnvForegroundColorStrategy_;
 };
 } // namespace OHOS::Rosen::ModifierNG
 #endif // RENDER_SERVICE_BASE_MODIFIER_NG_APPEARANCE_RS_ENV_FOREGROUND_COLOR_RENDER_MODIFIER_H

@@ -37,7 +37,7 @@ void RSPointLightRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect
     DrawLight(&canvas);
 }
 
-void RSPointLightRenderModifier::OnApply(RSModifierContext& context)
+bool RSPointLightRenderModifier::OnApply(RSModifierContext& context)
 {
     float lightIntensity { 0.0f };
 
@@ -78,7 +78,7 @@ void RSPointLightRenderModifier::OnApply(RSModifierContext& context)
     // Light Intensity
     lightSourcePtr_->SetLightIntensity(lightIntensity);
     if (ROSEN_EQ(lightIntensity, INVALID_INTENSITY)) { // skip when resetFunc call
-        return;
+        return false;
     }
     auto preIntensity = lightSourcePtr_->GetPreLightIntensity();
     bool preIntensityIsZero = ROSEN_EQ(preIntensity, 0.f);
@@ -93,8 +93,10 @@ void RSPointLightRenderModifier::OnApply(RSModifierContext& context)
 
     if (!illuminatedPtr_ || !illuminatedPtr_->IsIlluminatedValid()) {
         // TODO log
-        return;
+        return false;
     }
+
+    return true;
 }
 
 void RSPointLightRenderModifier::OnSync()

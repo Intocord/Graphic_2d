@@ -14,8 +14,7 @@
  */
 
 #include "modifier/rs_render_modifier.h"
-#include "draw/color.h"
-#include "image/bitmap.h"
+
 #include <memory>
 #include <unordered_map>
 
@@ -24,6 +23,8 @@
 #include "common/rs_obj_abs_geometry.h"
 #include "common/rs_vector2.h"
 #include "common/rs_vector4.h"
+#include "draw/color.h"
+#include "image/bitmap.h"
 #include "modifier/rs_modifier_type.h"
 #include "pipeline/rs_draw_cmd_list.h"
 #include "pipeline/rs_paint_filter_canvas.h"

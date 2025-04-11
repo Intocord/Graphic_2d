@@ -33,13 +33,15 @@ void RSForegroundColorRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing:
 /*
  * Protected Methods
  */
-void RSForegroundColorRenderModifier::OnApply(RSModifierContext& context)
+bool RSForegroundColorRenderModifier::OnApply(RSModifierContext& context)
 {
-    stagingFgColor_ = Getter(RSPropertyType::FOREGROUND_COLOR, RgbPalette::Transparent());
+    if (!HasProperty(RSPropertyType::FOREGROUND_COLOR)) {
+        return false;
+    }
+    stagingFgColor_ = Getter<Color>(RSPropertyType::FOREGROUND_COLOR);
 
     if (stagingFgColor_ == RgbPalette::Transparent()) {
-        // TODO: log
-        return;
+        return false;
     }
 
     RSDisplayListModifierUpdater updater(this);
@@ -50,15 +52,11 @@ void RSForegroundColorRenderModifier::OnApply(RSModifierContext& context)
     canvas->AttachBrush(brush);
     canvas->DrawRoundRect(RSPropertyDrawableUtils::RRect2DrawingRRect(context.GetRRect()));
     canvas->DetachBrush();
+    return true;
 }
 
 void RSForegroundColorRenderModifier::OnSync()
 {
-    if (!needSync_) {
-        return;
-    }
-
     std::swap(stagingFgColor_, renderFgColor_);
-    needSync_ = false;
 }
 } // namespace OHOS::Rosen::ModifierNG

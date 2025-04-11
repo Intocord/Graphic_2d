@@ -47,39 +47,28 @@ void RSBlendRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rec
 /*
  * Protected Methods
  */
-void RSBlendRenderModifier::OnApply(RSModifierContext& context)
+bool RSBlendRenderModifier::OnApply(RSModifierContext& context)
 {
     stagingColorBlendMode_ = Getter(RSPropertyType::COLOR_BLEND_MODE, 0);
     stagingColorBlendApplyType_ = Getter(RSPropertyType::COLOR_BLEND_APPLY_TYPE, 0);
 
-    if (stagingFgBrightnessParams_.has_value()) {
-        stagingFgBrightnessParams_ = std::make_optional<RSDynamicBrightnessPara>();
-    }
-    stagingFgBrightnessParams_->rates_ = Getter(RSPropertyType::FG_BRIGHTNESS_RATES, Vector4f());
-    stagingFgBrightnessParams_->saturation_ = Getter(RSPropertyType::FG_BRIGHTNESS_SATURATION, 0.0f);
-    stagingFgBrightnessParams_->posCoeff_ = Getter(RSPropertyType::FG_BRIGHTNESS_POSCOEFF, Vector4f());
-    stagingFgBrightnessParams_->negCoeff_ = Getter(RSPropertyType::FG_BRIGHTNESS_NEGCOEFF, Vector4f());
-    stagingFgBrightnessParams_->fraction_ = Getter(RSPropertyType::FG_BRIGHTNESS_FRACTION, 1.0f);
-
-    auto GetFgBrightnessDescription = [&](const std::optional<RSDynamicBrightnessPara>& fgParams) -> std::string {
-        if (fgParams.has_value() == false) {
-            return "";
-        }
-
-        std::string description = "ForegroundBrightness, cubicCoeff: " + std::to_string(fgParams->rates_.x_) +
-                                  ", quadCoeff: " + std::to_string(fgParams->rates_.y_) +
-                                  ", rate: " + std::to_string(fgParams->rates_.z_) +
-                                  ", lightUpDegree: " + std::to_string(fgParams->rates_.w_) +
-                                  ", saturation: " + std::to_string(fgParams->saturation_) +
-                                  ", fgBrightnessFract: " + std::to_string(fgParams->fraction_);
-        return description;
-    };
-
-    if (stagingFgBrightnessParams_.has_value() && stagingFgBrightnessParams_->IsValid()) {
+    if (HasProperty(RSPropertyType::FG_BRIGHTNESS_FRACTION) &&
+        ROSEN_LNE(Getter<float>(RSPropertyType::FG_BRIGHTNESS_FRACTION), 1.0f)) {
+        RSDynamicBrightnessPara para;
+        para.rates_ = Getter(RSPropertyType::FG_BRIGHTNESS_RATES, Vector4f());
+        para.saturation_ = Getter(RSPropertyType::FG_BRIGHTNESS_SATURATION, 0.0f);
+        para.posCoeff_ = Getter(RSPropertyType::FG_BRIGHTNESS_POSCOEFF, Vector4f());
+        para.negCoeff_ = Getter(RSPropertyType::FG_BRIGHTNESS_NEGCOEFF, Vector4f());
+        para.fraction_ = Getter(RSPropertyType::FG_BRIGHTNESS_FRACTION, 1.0f);
         if (Rosen::RSSystemProperties::GetDebugTraceLevel() >= TRACE_LEVEL_TWO) {
-            stagingPropertyDescription_ = GetFgBrightnessDescription(stagingFgBrightnessParams_);
+            stagingPropertyDescription_ = "ForegroundBrightness, cubicCoeff: " + std::to_string(para.rates_.x_) +
+                                          ", quadCoeff: " + std::to_string(para.rates_.y_) +
+                                          ", rate: " + std::to_string(para.rates_.z_) +
+                                          ", lightUpDegree: " + std::to_string(para.rates_.w_) +
+                                          ", saturation: " + std::to_string(para.saturation_) +
+                                          ", fgBrightnessFract: " + std::to_string(para.fraction_);
         }
-        stagingBlender_ = RSPropertyDrawableUtils::MakeDynamicBrightnessBlender(stagingFgBrightnessParams_.value());
+        stagingBlender_ = RSPropertyDrawableUtils::MakeDynamicBrightnessBlender(para);
         stagingIsDangerous_ = false;
     } else if (stagingColorBlendMode_ && stagingColorBlendMode_ != static_cast<int>(RSColorBlendMode::NONE)) {
         if (Rosen::RSSystemProperties::GetDebugTraceLevel() >= TRACE_LEVEL_TWO) {
@@ -92,23 +81,18 @@ void RSBlendRenderModifier::OnApply(RSModifierContext& context)
         stagingIsDangerous_ =
             RSPropertyDrawableUtils::IsDangerousBlendMode(stagingColorBlendMode_ - 1, stagingColorBlendApplyType_);
     } else {
-        // TODO: log
+        stagingBlender_.reset();
     }
+    return (stagingBlender_ != nullptr);
 }
 
 void RSBlendRenderModifier::OnSync()
 {
-    if (!needSync_) {
-        return;
-    }
-
     std::swap(stagingColorBlendMode_, renderColorBlendMode_);
     std::swap(stagingColorBlendApplyType_, renderColorBlendApplyType_);
-    std::swap(stagingFgBrightnessParams_, renderFgBrightnessParams_);
     renderBlender_.reset();
     std::swap(stagingBlender_, renderBlender_);
     std::swap(stagingPropertyDescription_, renderPropertyDescription_);
     std::swap(stagingIsDangerous_, renderIsDangerous_);
-    needSync_ = false;
 }
 } // namespace OHOS::Rosen::ModifierNG

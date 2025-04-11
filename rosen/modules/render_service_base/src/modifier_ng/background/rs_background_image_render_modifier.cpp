@@ -58,11 +58,14 @@ RSBackgroundImageRenderModifier::~RSBackgroundImageRenderModifier()
 #endif
 }
 
-void RSBackgroundImageRenderModifier::OnApply(RSModifierContext& context)
+bool RSBackgroundImageRenderModifier::OnApply(RSModifierContext& context)
 {
-    stagingBgImage_ = Getter<std::shared_ptr<RSImage>>(RSPropertyType::BG_IMAGE, nullptr);
+    if (!HasProperty(RSPropertyType::BG_IMAGE)) {
+        return false;
+    }
+    stagingBgImage_ = Getter<std::shared_ptr<RSImage>>(RSPropertyType::BG_IMAGE);
     if (!stagingBgImage_) {
-        return;
+        return false;
     }
 
     stagingBoundsRect_ = RSPropertyDrawableUtils::Rect2DrawingRect(context.GetBoundsRect());
@@ -71,6 +74,7 @@ void RSBackgroundImageRenderModifier::OnApply(RSModifierContext& context)
     stagingBgImage_->SetDstRect(RectF(dstRect));
     stagingBgImage_->SetInnerRect(std::make_optional<Drawing::RectI>(
         innerRect.x_, innerRect.y_, innerRect.x_ + innerRect.z_, innerRect.y_ + innerRect.w_));
+    return true;
 }
 
 void RSBackgroundImageRenderModifier::OnSync()

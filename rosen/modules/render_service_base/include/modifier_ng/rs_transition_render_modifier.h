@@ -16,10 +16,7 @@
 #ifndef RENDER_SERVICE_BASE_MODIFIER_NG_RS_TRANSITION_RENDER_MODIFIER_H
 #define RENDER_SERVICE_BASE_MODIFIER_NG_RS_TRANSITION_RENDER_MODIFIER_H
 
-#include "common/rs_obj_geometry.h"
-#include "common/rs_vector4.h"
 #include "modifier_ng/rs_render_modifier_ng.h"
-#include "property/rs_properties.h"
 
 namespace OHOS::Rosen::ModifierNG {
 class RSB_EXPORT RSTransformRenderModifier : public RSRenderModifier {
@@ -42,7 +39,7 @@ private:
         return LegacyPropertyApplierMap_;
     }
 
-    void OnApply(RSModifierContext& context) override;
+    bool OnApply(RSModifierContext& context) override;
     void OnSync() override;
 
     void UpdateMatrix2D(RSModifierContext& context);

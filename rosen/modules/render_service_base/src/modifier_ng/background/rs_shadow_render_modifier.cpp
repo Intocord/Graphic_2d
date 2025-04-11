@@ -37,10 +37,14 @@ const RSShadowRenderModifier::LegacyPropertyApplierMap RSShadowRenderModifier::L
         RSRenderModifier::PropertyApplyHelper<bool, &RSProperties::SetUseShadowBatching> },
 };
 
-void RSShadowRenderModifier::OnApply(RSModifierContext& context)
+bool RSShadowRenderModifier::OnApply(RSModifierContext& context)
 {
-    if (!IsShadowValid()) {
-        return;
+    if (!(HasProperty(RSPropertyType::SHADOW_PATH) || HasProperty(RSPropertyType::SHADOW_OFFSET_X) ||
+            HasProperty(RSPropertyType::SHADOW_OFFSET_Y) || HasProperty(RSPropertyType::SHADOW_ELEVATION) ||
+            HasProperty(RSPropertyType::SHADOW_COLOR) || HasProperty(RSPropertyType::SHADOW_IS_FILLED) ||
+            HasProperty(RSPropertyType::SHADOW_COLOR_STRATEGY) || HasProperty(RSPropertyType::SHADOW_RADIUS) ||
+            HasProperty(RSPropertyType::SHADOW_MASK) || HasProperty(RSPropertyType::SHADOW_ALPHA))) {
+        return false;
     }
 
     std::shared_ptr<RSPath> rsPath = Getter<std::shared_ptr<RSPath>>(RSPropertyType::SHADOW_PATH, nullptr);
@@ -56,6 +60,8 @@ void RSShadowRenderModifier::OnApply(RSModifierContext& context)
     statingMask_ = Getter<bool>(RSPropertyType::SHADOW_MASK, false);
     statingAlpha_ = Getter<bool>(RSPropertyType::SHADOW_ALPHA, 1.f);
     statingUseShadowBatching_ = Getter<bool>(RSPropertyType::USE_SHADOW_BATCHING, false);
+
+    return true;
 }
 
 void RSShadowRenderModifier::OnSync()
@@ -71,15 +77,6 @@ void RSShadowRenderModifier::OnSync()
     renderAlpha_ = statingAlpha_;
     renderMask_ = statingMask_;
     renderUseShadowBatching_ = statingUseShadowBatching_;
-}
-
-bool RSShadowRenderModifier::IsShadowValid()
-{
-    return (HasProperty(RSPropertyType::SHADOW_PATH) || HasProperty(RSPropertyType::SHADOW_OFFSET_X) ||
-            HasProperty(RSPropertyType::SHADOW_OFFSET_Y) || HasProperty(RSPropertyType::SHADOW_ELEVATION) ||
-            HasProperty(RSPropertyType::SHADOW_COLOR) || HasProperty(RSPropertyType::SHADOW_IS_FILLED) ||
-            HasProperty(RSPropertyType::SHADOW_COLOR_STRATEGY) || HasProperty(RSPropertyType::SHADOW_RADIUS) ||
-            HasProperty(RSPropertyType::SHADOW_MASK) || HasProperty(RSPropertyType::SHADOW_ALPHA));
 }
 
 void RSShadowRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)

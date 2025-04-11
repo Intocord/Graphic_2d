@@ -28,7 +28,6 @@ RSDisplayListModifierUpdater::~RSDisplayListModifierUpdater()
 {
     if (recordingCanvas_ && target_) {
         target_->stagingDrawCmd_ = recordingCanvas_->GetDrawCmdList();
-        target_->needSync_ = true;
         ExtendRecordingCanvas::Recycle(recordingCanvas_);
         recordingCanvas_.reset();
         target_ = nullptr;

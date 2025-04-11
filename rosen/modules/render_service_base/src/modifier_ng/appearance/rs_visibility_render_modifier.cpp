@@ -30,7 +30,7 @@ void RSVisibilityRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect
 /*
  * Protected Methods
  */
-void RSVisibilityRenderModifier::OnApply(RSModifierContext& context)
+bool RSVisibilityRenderModifier::OnApply(RSModifierContext& context)
 {
     // TODO: the if-else can be written as a template - later
     if (properties_.count(RSPropertyType::VISIBLE)) {
@@ -39,15 +39,11 @@ void RSVisibilityRenderModifier::OnApply(RSModifierContext& context)
     } else {
         stagingVisibility_ = false;
     }
+    return true;
 }
 
 void RSVisibilityRenderModifier::OnSync()
 {
-    if (!needSync_) {
-        return;
-    }
-
     std::swap(stagingVisibility_, renderVisibility_);
-    needSync_ = false;
 }
 } // namespace OHOS::Rosen::ModifierNG

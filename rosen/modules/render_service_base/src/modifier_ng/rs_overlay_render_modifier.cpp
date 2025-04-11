@@ -33,12 +33,12 @@ const RSParticleRenderModifier::LegacyPropertyApplierMap RSParticleRenderModifie
                                                 &RSProperties::SetParticleNoiseFields> },
 };
 
-void RSParticleRenderModifier::OnApply(RSModifierContext& context)
+bool RSParticleRenderModifier::OnApply(RSModifierContext& context)
 {
     const auto& particleVector = Getter<RSRenderParticleVector>(RSPropertyType::PARTICLE);
     if (particleVector.GetParticleSize() == 0) {
         ROSEN_LOGE("RSParticleRenderModifier::onApply particleVector has no particle stored");
-        return;
+        return false;
     }
     stagingParticles_ = particleVector.GetParticleVector();
     stagingImageCount_ = particleVector.GetParticleImageCount();
@@ -47,7 +47,7 @@ void RSParticleRenderModifier::OnApply(RSModifierContext& context)
     stagingImageRsxform_.resize(imageCount_);
     stagingImageTex_.resize(imageCount_);
     stagingImageColors_.resize(imageCount_);
-    needSync_ = true;
+    return true;
 }
 
 void RSParticleRenderModifier::OnSync()
@@ -67,7 +67,6 @@ void RSParticleRenderModifier::OnSync()
     pointColors_.clear();
 
     clearStagingValues();
-    needSync_ = false;
 }
 
 void RSParticleRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)
@@ -101,9 +100,7 @@ void RSParticleRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& 
 void RSParticleRenderModifier::Purge()
 {
     clearStagingValues();
-    needSync_ = true;
     OnSync();
-    needApply_ = true;
 }
 
 std::shared_ptr<Drawing::Image> RSParticleRenderModifier::MakeCircleImage(int radius)

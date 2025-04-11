@@ -99,7 +99,7 @@ protected:
 
     virtual void OnAttachToNode(const std::weak_ptr<RSNode>& target) {}
 
-    void SetDirty(const bool isDirty);
+    void SetDirty(bool isDirty);
 
     virtual void MarkNodeDirty() {}
 

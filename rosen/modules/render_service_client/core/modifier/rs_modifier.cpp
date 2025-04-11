@@ -32,7 +32,7 @@ void RSModifier::AttachProperty(const std::shared_ptr<RSPropertyBase>& property)
     }
 }
 
-void RSModifier::SetDirty(const bool isDirty)
+void RSModifier::SetDirty(bool isDirty)
 {
     if (!isDirty) {
         isDirty_ = isDirty;

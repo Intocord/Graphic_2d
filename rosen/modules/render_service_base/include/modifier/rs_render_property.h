@@ -33,6 +33,9 @@ namespace Rosen {
 class RSRenderNode;
 enum class ForegroundColorStrategyType;
 enum class Gravity;
+namespace ModifierNG {
+class RSRenderModifier;
+}
 
 template<class...>
 struct make_void { using type = void; };
@@ -118,17 +121,24 @@ public:
         return id_;
     }
 
+    // deprecated
     void Attach(std::weak_ptr<RSRenderNode> node)
     {
         node_ = node;
         OnChange();
     }
 
+    void Attach(std::weak_ptr<ModifierNG::RSRenderModifier> modifier)
+    {
+        modifier_ = modifier;
+    }
+
+    // deprecated
     RSModifierType GetModifierType() const
     {
         return modifierType_;
     }
-
+    // deprecated
     void SetModifierType(RSModifierType type)
     {
         modifierType_ = type;
@@ -183,8 +193,12 @@ protected:
     }
 
     PropertyId id_;
+    // deprecated
     std::weak_ptr<RSRenderNode> node_;
+    // deprecated
     RSModifierType modifierType_ { RSModifierType::INVALID };
+
+    std::weak_ptr<ModifierNG::RSRenderModifier> modifier_;
 
     using UnmarshallingFunc = std::function<bool (Parcel&, std::shared_ptr<RSRenderPropertyBase>&)>;
     inline static std::unordered_map<uint16_t, UnmarshallingFunc> UnmarshallingFuncs_;

@@ -60,7 +60,7 @@ const RSTransformRenderModifier::LegacyPropertyApplierMap RSTransformRenderModif
     { RSPropertyType::PERSP, RSRenderModifier::PropertyApplyHelper<Vector4f, &RSProperties::SetPersp> },
 };
 
-void RSTransformRenderModifier::OnApply(RSModifierContext& context)
+bool RSTransformRenderModifier::OnApply(RSModifierContext& context)
 {
     stagingMatrix_.Reset();
     if ((HasProperty(RSPropertyType::TRANSLATE_Z) && !ROSEN_EQ(Getter<float>(RSPropertyType::TRANSLATE_Z), 0.0f)) ||
@@ -71,6 +71,7 @@ void RSTransformRenderModifier::OnApply(RSModifierContext& context)
     } else {
         UpdateMatrix2D(context);
     }
+    return !stagingMatrix_.IsIdentity();
 }
 
 void RSTransformRenderModifier::OnSync()

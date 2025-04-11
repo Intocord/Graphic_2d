@@ -340,6 +340,11 @@ public:
         dirtyTypes_.set(static_cast<int>(type), true);
     }
 
+    void AddDirtyType(ModifierNG::RSModifierType type)
+    {
+        dirtyTypesNG_.set(static_cast<int>(type), true);
+    }
+
     std::tuple<bool, bool, bool> Animate(int64_t timestamp, int64_t period = 0, bool isDisplaySyncEnabled = false);
 
     bool IsClipBound() const;
@@ -735,13 +740,13 @@ public:
     const std::unique_ptr<RSRenderParams>& GetRenderParams() const;
 #endif
     void UpdatePointLightDirtySlot();
-    void AccmulateDirtyInOcclusion(bool isOccluded);
+    void AccumulateDirtyInOcclusion(bool isOccluded);
     void RecordCurDirtyStatus();
-    void AccmulateDirtyStatus();
-    void ResetAccmulateDirtyStatus();
+    void AccumulateDirtyStatus();
+    void ResetAccumulateDirtyStatus();
     void RecordCurDirtyTypes();
-    void AccmulateDirtyTypes();
-    void ResetAccmulateDirtyTypes();
+    void AccumulateDirtyTypes();
+    void ResetAccumulateDirtyTypes();
     void SetUifirstSyncFlag(bool needSync);
     void SetUifirstSkipPartialSync(bool skip)
     {
@@ -981,6 +986,9 @@ protected:
     RectI filterRegion_;
     ModifierDirtyTypes dirtyTypes_;
     ModifierDirtyTypes curDirtyTypes_;
+
+    ModifierNG::ModifierDirtyTypes dirtyTypesNG_;
+    ModifierNG::ModifierDirtyTypes curDirtyTypesNG_;
 
     CurFrameInfoDetail curFrameInfoDetail_;
 

@@ -38,7 +38,7 @@ private:
         return LegacyPropertyApplierMap_;
     }
 
-    void OnApply(RSModifierContext& context) override;
+    bool OnApply(RSModifierContext& context) override;
 
     bool IsBgBrightnessValid();
     std::string GetBgBrightnessDescription(const RSDynamicBrightnessPara& params);

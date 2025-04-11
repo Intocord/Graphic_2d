@@ -15,8 +15,6 @@
 
 #include "modifier_ng/rs_appearance_render_modifier.h"
 
-#include "property/rs_properties.h"
-
 namespace OHOS::Rosen::ModifierNG {
 
 } // namespace OHOS::Rosen::ModifierNG

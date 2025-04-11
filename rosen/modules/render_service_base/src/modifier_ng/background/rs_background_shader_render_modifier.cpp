@@ -30,11 +30,14 @@ const RSBackgroundShaderRenderModifier::LegacyPropertyApplierMap
                 &RSProperties::GetBackgroundShaderProgress> },
     };
 
-void RSBackgroundShaderRenderModifier::OnApply(RSModifierContext& context)
+bool RSBackgroundShaderRenderModifier::OnApply(RSModifierContext& context)
 {
+    if (!HasProperty(RSPropertyType::BACKGROUND_SHADER)) {
+        return false;
+    }
     const auto& bgShader = Getter<std::shared_ptr<RSShader>>(RSPropertyType::BACKGROUND_SHADER, nullptr);
     if (!bgShader) {
-        return;
+        return false;
     }
 
     // regenerate stagingDrawCmdList_
@@ -44,11 +47,12 @@ void RSBackgroundShaderRenderModifier::OnApply(RSModifierContext& context)
     auto shaderEffect = bgShader->GetDrawingShader();
     // do not draw if shaderEffect is nullptr and keep RSShader behavior consistent
     if (shaderEffect == nullptr && bgShader->GetShaderType() != RSShader::ShaderType::DRAWING) {
-        return;
+        return false;
     }
     brush.SetShaderEffect(shaderEffect);
     canvas.AttachBrush(brush);
     canvas.DrawRect(RSPropertiesPainter::Rect2DrawingRect(context.GetBoundsRect()));
     canvas.DetachBrush();
+    return true;
 }
 } // namespace OHOS::Rosen::ModifierNG

@@ -40,20 +40,18 @@ private:
         return LegacyPropertyApplierMap_;
     }
 
-    void OnApply(RSModifierContext& context) override;
+    bool OnApply(RSModifierContext& context) override;
 
     void OnSync() override;
 
     int stagingColorBlendMode_ { 0 };
     int stagingColorBlendApplyType_ { 0 };
-    std::optional<RSDynamicBrightnessPara> stagingFgBrightnessParams_;
     std::shared_ptr<Drawing::Blender> stagingBlender_ { nullptr };
     std::string stagingPropertyDescription_ { "" };
     bool stagingIsDangerous_ { false };
 
     int renderColorBlendMode_ { 0 };
     int renderColorBlendApplyType_ { 0 };
-    std::optional<RSDynamicBrightnessPara> renderFgBrightnessParams_;
     std::shared_ptr<Drawing::Blender> renderBlender_ { nullptr };
     std::string renderPropertyDescription_ { "" };
     bool renderIsDangerous_ { false };

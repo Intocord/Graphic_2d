@@ -292,7 +292,7 @@ void RSBackgroundFilterRenderModifier::GenerateWaterRippleFilter()
     }
 }
 
-void RSBackgroundFilterRenderModifier::OnApply(RSModifierContext& context)
+bool RSBackgroundFilterRenderModifier::OnApply(RSModifierContext& context)
 {
     if (HasProperty(RSPropertyType::AIINVERT) || Getter<bool>(RSPropertyType::SYSTEMBAREFFECT, false)) {
         GenerateAIBarFilter();
@@ -315,5 +315,6 @@ void RSBackgroundFilterRenderModifier::OnApply(RSModifierContext& context)
     if (stagingFilter_ != nullptr && !stagingFilter_->IsValid()) {
         stagingFilter_.reset();
     }
+    return stagingFilter_ != nullptr;
 }
 } // namespace OHOS::Rosen::ModifierNG

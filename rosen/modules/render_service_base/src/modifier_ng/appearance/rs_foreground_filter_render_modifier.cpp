@@ -171,55 +171,38 @@ std::shared_ptr<RSBeginForegroundFilterDrawable> RSForegroundFilterRenderModifie
     return beginForegroundFilterDrawable_;
 }
 
-void RSForegroundFilterRenderModifier::OnApply(RSModifierContext& context)
+bool RSForegroundFilterRenderModifier::OnApply(RSModifierContext& context)
 {
     if (auto filter = GenerateMotionBlurFilterIfValid()) {
-        // if (IS_UNI_RENDER) {
-        //     foregroundFilterCache_ = motionBlurFilter;
-        // } else {
         stagingFilter_ = filter;
-        // }
     } else if (auto filter = GenerateForegroundEffectFilterIfValid()) {
-        // if (IS_UNI_RENDER) {
-        //     foregroundFilterCache_ = filter;
-        // } else {
         stagingFilter_ = filter;
-        // }
     } else if (auto filter = GenerateSphereEffectFilterIfValid()) {
-        // if (IS_UNI_RENDER) {
-        //     foregroundFilterCache_ = filter;
-        // } else {
         stagingFilter_ = filter;
-        // }
     } else if (auto filter = GenerateFlyOutShaderFilterIfValid()) {
         stagingFilter_ = filter;
     } else if (auto filter = GenerateAttractionEffectFilterIfValid(context)) {
         stagingFilter_ = filter;
     } else if (auto filter = GenerateColorfulShadowFilterIfValid(context)) {
-        // if (IS_UNI_RENDER) {
-        //     foregroundFilterCache_ = filter;
-        // } else {
         stagingFilter_ = filter;
-        // }
     } else if (auto filter = GenerateDistortionFilterIfValid()) {
         stagingFilter_ = filter;
     } else {
         stagingFilter_.reset();
-        // foregroundFilterCache_.reset();
     }
     if (stagingFilter_) {
-        beginForegroundFilterDrawable_ = std::make_shared<RSBeginForegroundFilterDrawable>();
-        beginForegroundFilterDrawable_->SetBoundsRect(context.GetBoundsRect());
+        // beginForegroundFilterDrawable_ = std::make_shared<RSBeginForegroundFilterDrawable>();
+        // beginForegroundFilterDrawable_->SetBoundsRect(context.GetBoundsRect());
+        return true;
+    } else {
+        return false;
     }
 }
 
 void RSForegroundFilterRenderModifier::OnSync()
 {
-    if (needSync_) {
-        filter_ = std::move(stagingFilter_);
-        beginForegroundFilterDrawable_->Sync();
-        needSync_ = false;
-    }
+    std::swap(filter_, stagingFilter_);
+    beginForegroundFilterDrawable_->Sync();
 }
 
 void RSBeginForegroundFilterDrawable::SetBoundsRect(const RectF& boundsRect)
@@ -234,9 +217,6 @@ void RSBeginForegroundFilterDrawable::Draw(RSPaintFilterCanvas& canvas, Drawing:
 
 void RSBeginForegroundFilterDrawable::OnSync()
 {
-    if (needSync_) {
-        boundsRect_ = stagingBoundsRect_;
-        needSync_ = false;
-    }
+    std::swap(boundsRect_, stagingBoundsRect_);
 }
 } // namespace OHOS::Rosen::ModifierNG

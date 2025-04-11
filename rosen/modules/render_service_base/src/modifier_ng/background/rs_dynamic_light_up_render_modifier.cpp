@@ -16,10 +16,9 @@
 #include "modifier_ng/background/rs_dynamic_light_up_render_modifier.h"
 
 #include "common/rs_optional_trace.h"
-#include "pipeline/rs_recording_canvas.h"
+#include "effect/runtime_blender_builder.h"
 #include "platform/common/rs_log.h"
 #include "property/rs_properties.h"
-#include "property/rs_properties_painter.h"
 
 namespace OHOS::Rosen::ModifierNG {
 constexpr int RS_TRACE_LEVEL_TWO = 2;
@@ -32,29 +31,27 @@ const RSDynamicLightUpRenderModifier::LegacyPropertyApplierMap
             RSRenderModifier::PropertyApplyHelper<std::optional<float>, &RSProperties::SetDynamicLightUpDegree> },
     };
 
-void RSDynamicLightUpRenderModifier::OnApply(RSModifierContext& context)
+bool RSDynamicLightUpRenderModifier::OnApply(RSModifierContext& context)
 {
-    if (!IsDynamicLightUpValid()) {
-        return;
+    if (!HasProperty(RSPropertyType::DYNAMIC_LIGHT_UP_RATE) &&
+        !HasProperty(RSPropertyType::DYNAMIC_LIGHT_UP_DEGREE)) {
+        return false;
     }
+    auto rate = Getter<float>(RSPropertyType::DYNAMIC_LIGHT_UP_RATE);
+    auto degree = Getter<float>(RSPropertyType::DYNAMIC_LIGHT_UP_DEGREE);
 
-    stagingDynamicLightUpRate_ = Getter<float>(RSPropertyType::DYNAMIC_LIGHT_UP_RATE, 0.f);
-    stagingDynamicLightUpDeg_ = Getter<float>(RSPropertyType::DYNAMIC_LIGHT_UP_DEGREE, 0.f);
+    if (ROSEN_GNE(rate, 0.0) && ROSEN_GE(degree, -1.0) && ROSEN_LE(degree, 1.0)) {
+        stagingDynamicLightUpRate_ = Getter<float>(RSPropertyType::DYNAMIC_LIGHT_UP_RATE, 0.f);
+        stagingDynamicLightUpDeg_ = Getter<float>(RSPropertyType::DYNAMIC_LIGHT_UP_DEGREE, 0.f);
+        return true;
+    }
+    return false;
 }
 
 void RSDynamicLightUpRenderModifier::OnSync()
 {
     renderDynamicLightUpRate_ = stagingDynamicLightUpRate_;
     renderDynamicLightUpDeg_ = stagingDynamicLightUpDeg_;
-}
-
-bool RSDynamicLightUpRenderModifier::IsDynamicLightUpValid() const
-{
-    return (HasProperty(RSPropertyType::DYNAMIC_LIGHT_UP_RATE) &&
-            HasProperty(RSPropertyType::DYNAMIC_LIGHT_UP_DEGREE) &&
-            ROSEN_GNE(Getter<float>(RSPropertyType::DYNAMIC_LIGHT_UP_RATE, 0.f), 0.0) &&
-            ROSEN_GE(Getter<float>(RSPropertyType::DYNAMIC_LIGHT_UP_DEGREE, -1.0), -1.0) &&
-            ROSEN_LE(Getter<float>(RSPropertyType::DYNAMIC_LIGHT_UP_DEGREE, 1.0), 1.0));
 }
 
 void RSDynamicLightUpRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)

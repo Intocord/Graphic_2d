@@ -19,6 +19,7 @@
 
 #include "rs_profiler.h"
 
+#include "modifier_ng/rs_render_modifier_ng.h"
 #include "pipeline/rs_render_node.h"
 
 namespace OHOS {
@@ -26,7 +27,11 @@ namespace Rosen {
 
 void RSRenderPropertyBase::OnChange() const
 {
-    if (auto node = node_.lock()) {
+    if (auto modifier = modifier_.lock()) {
+        // modifier NG set dirty
+        modifier->SetDirty();
+    } else if (auto node = node_.lock()) {
+        // legacy modifier set dirty
         node->SetDirty();
         node->AddDirtyType(modifierType_);
         if (modifierType_ < RSModifierType::BOUNDS || modifierType_ > RSModifierType::TRANSLATE_Z ||

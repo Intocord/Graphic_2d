@@ -82,18 +82,19 @@ void RSNodeGetShowingPropertyAndCancelAnimation::Process(RSContext& context)
             "node [%{public}" PRIu64 "] or property is null!", targetId_);
         return;
     }
-    auto modifier = node->GetModifier(property_->GetId());
-    if (!modifier) {
+    std::shared_ptr<RSRenderPropertyBase> property;
+    if (auto modifier = node->GetModifier(property_->GetId())) {
+        property = modifier->GetProperty();
+    } else {
+        property = node->GetProperty(property_->GetId());
+    }
+    if (!property) {
         success_ = false;
         ROSEN_LOGE("RSNodeGetShowingPropertyAndCancelAnimation::Process, modifier is null!");
         return;
     }
-    property_ = modifier->GetProperty();
-    success_ = (property_ != nullptr);
-    if (success_) {
-        auto& animationManager = node->GetAnimationManager();
-        animationManager.CancelAnimationByPropertyId(property_->GetId());
-    }
+    auto& animationManager = node->GetAnimationManager();
+    animationManager.CancelAnimationByPropertyId(property_->GetId());
 }
 
 bool RSNodeGetShowingPropertyAndCancelAnimation::IsCallingPidValid(pid_t callingPid,
@@ -170,9 +171,10 @@ void RSNodeGetShowingPropertiesAndCancelAnimation::Process(RSContext& context)
                 "node [%{public}" PRIu64 "] is null!", nodeId);
             continue;
         }
-        auto modifier = node->GetModifier(propertyId);
-        if (modifier) {
+        if (auto modifier = node->GetModifier(propertyId)) {
             property = modifier->GetProperty();
+        } else {
+            property = node->GetProperty(propertyId);
         }
         node->GetAnimationManager().AttemptCancelAnimationByAnimationId(animations);
     }

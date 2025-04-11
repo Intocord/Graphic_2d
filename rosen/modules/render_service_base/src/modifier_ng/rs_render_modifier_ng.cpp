@@ -144,7 +144,9 @@ void RSRenderModifier::AttachProperty(RSPropertyType type, const std::shared_ptr
     if (auto node = target_.lock()) {
         node->properties_.emplace(property->GetId(), property);
         property->Attach(target_);
+        node->AddDirtyType(GetType());
     }
+    dirty_ = true;
 }
 
 void RSRenderModifier::DetachProperty(RSPropertyType type)
@@ -155,26 +157,31 @@ void RSRenderModifier::DetachProperty(RSPropertyType type)
     }
     if (auto node = target_.lock()) {
         node->properties_.erase(it->second->GetId());
+        node->AddDirtyType(GetType());
     }
     properties_.erase(it);
+    dirty_ = true;
 }
 
-void RSRenderModifier::Apply(RSModifierContext& context)
+bool RSRenderModifier::Apply(RSModifierContext& context)
 {
-    if (!needApply_) {
-        return;
+    if (!dirty_) {
+        return false;
     }
-    OnApply(context);
-    needApply_ = false;
-    needSync_ = true;
+    if (OnApply(context)) {
+        dirty_ = false;
+        needSync_ = true;
+        return true;
+    }
+    return false;
 }
 
 void RSRenderModifier::ApplyLegacyProperty(RSProperties& properties)
 {
-    if (!needApply_) {
+    if (!dirty_) {
         return;
     }
-    needApply_ = false;
+    dirty_ = false;
     const auto& map = GetLegacyPropertyApplierMap();
     for (auto& [type, property] : properties_) {
         auto it = map.find(type);
@@ -188,7 +195,7 @@ void RSRenderModifier::ApplyLegacyProperty(RSProperties& properties)
 
 void RSRenderModifier::Purge()
 {
-    needApply_ = true;
+    dirty_ = true;
     RSDrawable::Purge();
 }
 
@@ -197,8 +204,9 @@ bool RSRenderModifier::IsAttached() const
     return !target_.expired();
 }
 
-void RSRenderModifier::OnAttach(RSRenderNode& node)
+void RSRenderModifier::OnAttachModifier(RSRenderNode& node)
 {
+    node.AddDirtyType(GetType());
     target_ = node.weak_from_this();
     for (auto& [type, property] : properties_) {
         node.properties_.emplace(property->GetId(), property);
@@ -206,16 +214,28 @@ void RSRenderModifier::OnAttach(RSRenderNode& node)
     }
 }
 
-void RSRenderModifier::OnDetach()
+void RSRenderModifier::OnDetachModifier()
 {
-    auto target = target_.lock();
-    if (target == nullptr) {
+    auto node = target_.lock();
+    target_.reset();
+    if (node == nullptr) {
         return;
     }
     for (auto& [type, property] : properties_) {
-        target->properties_.erase(property->GetId());
+        node->properties_.erase(property->GetId());
     }
-    target_.reset();
+    node->AddDirtyType(GetType());
+}
+
+void RSRenderModifier::SetDirty()
+{
+    if (dirty_) {
+        return;
+    }
+    dirty_ = true;
+    if (auto node = target_.lock()) {
+        node->AddDirtyType(GetType());
+    }
 }
 
 // ===========================================================================
@@ -237,7 +257,7 @@ void RSDisplayListRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rec
 void RSDisplayListRenderModifier::Purge()
 {
     // stagingDrawCmd_.reset();
-    needApply_ = true;
+    dirty_ = true;
     needSync_ = true;
 }
 
@@ -278,7 +298,7 @@ RSRenderModifier* RSRenderModifier::Unmarshalling(Parcel& parcel)
 
 // ===========================================================================
 template<RSModifierType T>
-void RSCustomRenderModifier<T>::OnApply(RSModifierContext& context)
+bool RSCustomRenderModifier<T>::OnApply(RSModifierContext& context)
 {
     auto node = target_.lock();
     if (node->GetType() == RSRenderNodeType::CANVAS_DRAWING_NODE) {
@@ -288,7 +308,8 @@ void RSCustomRenderModifier<T>::OnApply(RSModifierContext& context)
     stagingGravity_ = context.frameGravity_;
     ModifierNG::RSPropertyType propType = StyleTypeConvertor::getPropertyType(Type);
     stagingDrawCmd_ = Getter<Drawing::DrawCmdListPtr>(propType, nullptr);
-    needSync_ = true;
+
+    return stagingDrawCmd_ != nullptr;
 }
 
 template<RSModifierType T>
@@ -329,7 +350,7 @@ void RSCustomRenderModifier<T>::Purge()
     stagingGravity_ = Gravity::DEFAULT;
     stagingIsCanvasNode_ = false;
     needSync_ = true;
-    needApply_ = true;
+    dirty_ = true;
 }
 
 template class RSCustomRenderModifier<RSModifierType::TRANSITION>;
@@ -337,15 +358,6 @@ template class RSCustomRenderModifier<RSModifierType::BACKGROUND_STYLE>;
 template class RSCustomRenderModifier<RSModifierType::CONTENT_STYLE>;
 template class RSCustomRenderModifier<RSModifierType::FOREGROUND_STYLE>;
 template class RSCustomRenderModifier<RSModifierType::OVERLAY_STYLE>;
-
-// template<RSModifierType type>
-// void RSCustomRenderModifier<type>::OnApply(RSModifierContext& context)
-// {
-//     // TODO: map RSModifierType to RSPropertyType
-//     // auto drawCmdType = RSPropertyType::CONTENT_STYLE;
-
-//     // stagingDrawCmd_ = Getter<std::shared_ptr<RSDrawable>>(drawCmdType, nullptr);
-// }
 
 bool RSFilterRenderModifier::NeedBlurFuzed()
 {
@@ -449,16 +461,13 @@ void RSFilterRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& re
 
 void RSFilterRenderModifier::Purge()
 {
-    needApply_ = true;
+    dirty_ = true;
     needSync_ = true;
 }
 
 void RSFilterRenderModifier::OnSync()
 {
-    if (needSync_) {
-        filter_ = std::move(stagingFilter_);
-        needSync_ = false;
-    }
+    filter_ = std::move(stagingFilter_);
 
     renderFilterHashChanged_ = stagingFilterHashChanged_;
     renderForceClearCacheForLastFrame_ = stagingForceClearCacheForLastFrame_;
@@ -488,7 +497,6 @@ void RSFilterRenderModifier::OnSync()
     isFilterCacheValid_ = false;
     stagingIsEffectNode_ = false;
     stagingIsSkipFrame_ = false;
-    needSync_ = false;
     stagingUpdateInterval_ = cacheUpdateInterval_;
     stagingLastCacheType_ = lastCacheType_;
 }

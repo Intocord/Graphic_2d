@@ -46,7 +46,7 @@ void RSBoundsClipRenderModifier::OnSync()
     needSync_ = false;
 }
 
-void RSBoundsClipRenderModifier::OnApply(RSModifierContext& context)
+bool RSBoundsClipRenderModifier::OnApply(RSModifierContext& context)
 {
     rrect_ = Getter<std::shared_ptr<RRect>>(RSPropertyType::CLIP_RRECT, nullptr);
     clipBounds_ = Getter<std::shared_ptr<RSPath>>(RSPropertyType::CLIP_BOUNDS, nullptr);
@@ -77,7 +77,7 @@ void RSBoundsClipRenderModifier::OnApply(RSModifierContext& context)
     }
     context.clipBounds_.clipToBounds_ = clipBounds_;
     context.clipBounds_.clipRRect_ = *rrect_;
-    needSync_ = true;
+    return true;
 }
 
 bool RSBoundsClipRenderModifier::GetClipToRRect()

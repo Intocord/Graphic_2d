@@ -26,16 +26,19 @@ const RSMaskRenderModifier::LegacyPropertyApplierMap RSMaskRenderModifier::Legac
     { RSPropertyType::MASK, RSRenderModifier::PropertyApplyHelper<std::shared_ptr<RSMask>, &RSProperties::SetMask> },
 };
 
-void RSMaskRenderModifier::OnApply(RSModifierContext& context)
+bool RSMaskRenderModifier::OnApply(RSModifierContext& context)
 {
-    std::shared_ptr<RSMask> mask = Getter<std::shared_ptr<RSMask>>(RSPropertyType::MASK, nullptr);
+    if (!HasProperty(RSPropertyType::MASK)) {
+        return false;
+    }
+    auto mask = Getter<std::shared_ptr<RSMask>>(RSPropertyType::MASK);
     if (mask == nullptr) {
         ROSEN_LOGE("mask of rendermodifier is null.");
-        return;
+        return false;
     }
     if (mask->IsSvgMask() && !mask->GetSvgDom() && !mask->GetSvgPicture()) {
         ROSEN_LOGE("RSMaskDrawable::OnUpdate not has Svg Mask property");
-        return;
+        return false;
     }
 
     RSDisplayListModifierUpdater updater(this);
@@ -90,5 +93,7 @@ void RSMaskRenderModifier::OnApply(RSModifierContext& context)
     Drawing::SaveLayerOps slrContent(&maskBounds, &maskPaint);
     canvas.SaveLayer(slrContent);
     canvas.ClipRect(maskBounds, Drawing::ClipOp::INTERSECT, true);
+
+    return true;
 }
 } // namespace OHOS::Rosen::ModifierNG

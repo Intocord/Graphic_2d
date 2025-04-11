@@ -73,7 +73,7 @@ private:
     std::shared_ptr<RSAttractionEffectFilter> GenerateAttractionEffectFilterIfValid(const RSModifierContext& context);
     std::shared_ptr<RSColorfulShadowFilter> GenerateColorfulShadowFilterIfValid(const RSModifierContext& context);
     std::shared_ptr<RSDistortionFilter> GenerateDistortionFilterIfValid();
-    void OnApply(RSModifierContext& context) override;
+    bool OnApply(RSModifierContext& context) override;
     void OnSync() override;
 
     std::shared_ptr<OHOS::Rosen::RSFilter> filter_;

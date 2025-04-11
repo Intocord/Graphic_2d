@@ -28,10 +28,10 @@ const RSUseEffectRenderModifier::LegacyPropertyApplierMap RSUseEffectRenderModif
     { RSPropertyType::USE_EFFECT_TYPE, RSRenderModifier::PropertyApplyHelper<int, &RSProperties::SetUseEffectType> },
 };
 
-void RSUseEffectRenderModifier::OnApply(RSModifierContext& context)
+bool RSUseEffectRenderModifier::OnApply(RSModifierContext& context)
 {
     if (!Getter<bool>(RSPropertyType::USE_EFFECT, false)) {
-        return;
+        return false;
     }
 
     stagingUseEffectType_ = static_cast<UseEffectType>(
@@ -40,7 +40,7 @@ void RSUseEffectRenderModifier::OnApply(RSModifierContext& context)
     // Find effect render node
     auto node = target_.lock();
     if (!node) {
-        return;
+        return true;
     }
     auto parentNode = node->GetParent().lock();
     while (parentNode && !parentNode->IsInstanceOf<RSEffectRenderNode>()) {
@@ -51,6 +51,7 @@ void RSUseEffectRenderModifier::OnApply(RSModifierContext& context)
     } else {
         ROSEN_LOGD("RSUseEffectDrawable::OnGenerate: find EffectRenderNode failed.");
     }
+    return true;
 }
 
 void RSUseEffectRenderModifier::OnSync()

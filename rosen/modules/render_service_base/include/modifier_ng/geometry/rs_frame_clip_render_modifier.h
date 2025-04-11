@@ -43,7 +43,7 @@ private:
     }
 
     bool isFrameClipValid();
-    void OnApply(RSModifierContext& context) override;
+    bool OnApply(RSModifierContext& context) override;
 
     Drawing::Rect stagingClipRect_;
     Drawing::Rect renderClipRect_;
