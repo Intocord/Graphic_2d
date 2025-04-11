@@ -452,6 +452,20 @@ void RSDisplayRenderNode::SetMainAndLeashSurfaceDirty(bool isDirty)
 #endif
 }
 
+void RSDisplayRenderNode::SetForceUpdateHwcNode(bool needUpdate, bool layerInVisibleRegion)
+{
+    auto displayParams = static_cast<RSDisplayRenderParams*>(stagingRenderParams_.get());
+    if (displayParams == nullptr) {
+        return;
+    }
+    needForceUpdateHwcNode_ = needUpdate;
+    layerInVisibleRegion_ = layerInVisibleRegion;
+    displayParams->SetForceUpdateHwcNode(needUpdate);
+    if (stagingRenderParams_->NeedSync()) {
+        AddToPendingSyncList();
+    }
+}
+
 void RSDisplayRenderNode::SetFingerprint(bool hasFingerprint)
 {
 #ifdef RS_ENABLE_GPU
