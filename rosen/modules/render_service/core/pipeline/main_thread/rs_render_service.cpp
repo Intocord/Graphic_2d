@@ -360,15 +360,14 @@ void RSRenderService::FPSDUMPProcess(std::unordered_set<std::u16string>& argSets
             layerName = argStr;
         }
     }
-    if (option == "-id") {
-        NodeId nodeId = 0;
-        if (!ConvertToLongLongUint(argStr, nodeId)) {
-            dumpString = "The input nodeId is invalid, please re-enter";
-            return ;
-        }
-        DumpSurfaceNodeFpsById(dumpString, nodeId);
-    } else {
+    if (option == "-name" && args.find(argStr) != args.end()) {
         DumpFps(dumpString, argStr);
+    } else {
+<<<<<<< HEAD
+        DumpFps(dumpString, argStr);
+=======
+        RSSurfaceFpsManager::GetInstance().DumpSurfaceNodeFps(dumpString, option, argStr);
+>>>>>>> update rosen/modules/render_service/core/pipeline/main_thread/rs_render_service.cpp.
     }
 }
 
@@ -386,7 +385,7 @@ void RSRenderService::DumpFps(std::string& dumpString, std::string& layerName) c
     }
 }
 
-void RSRenderService::FPSDumpClearProcess(std::unordered_set<std::u16string>& argSets,
+void RSRenderService::FPSDUMPClearProcess(std::unordered_set<std::u16string>& argSets,
     std::string& dumpString, const std::u16string& arg) const
 {
     auto iter = argSets.find(arg);
@@ -410,16 +409,10 @@ void RSRenderService::FPSDumpClearProcess(std::unordered_set<std::u16string>& ar
             layerName = argStr;
         }
     }
-
-    if (option == "-id") {
-        NodeId nodeId = 0;
-        if (!ConvertToLongLongUint(argStr, nodeId)) {
-            dumpString = "The input nodeId is invalid, please re-enter";
-            return ;
-        }
-        ClearSurfaceNodeFpsById(dumpString, nodeId);
-    } else {
+    if (option == "-name" && args.find(argStr) != args.end()) {
         ClearFps(dumpString, argStr);
+    } else {
+        RSSurfaceFpsManager::GetInstance().ClearSurfaceNodeFps(dumpString, option, argStr);
     }
 }
 
