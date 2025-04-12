@@ -76,9 +76,15 @@ public:
 
     int32_t SetVirtualScreenBlackList(ScreenId id, std::vector<NodeId>& blackListVector) override;
 
+    int32_t SetVirtualScreenTypeBlackList(ScreenId id, std::vector<NodeType>& typeBlackListVector) override;
+
     ErrCode AddVirtualScreenBlackList(ScreenId id, std::vector<NodeId>& blackListVector, int32_t& repCode) override;
+
+    ErrCode AddVirtualScreenTypeBlackList(ScreenId id, std::vector<NodeType>& typeBlackListVector, int32_t& repCode) override;
     
     ErrCode RemoveVirtualScreenBlackList(ScreenId id, std::vector<NodeId>& blackListVector, int32_t& repCode) override;
+
+    ErrCode RemoveVirtualScreenTypeBlackList(ScreenId id, std::vector<NodeType>& typeBlackListVector, int32_t& repCode) override;
 
     ErrCode SetWatermark(const std::string& name, std::shared_ptr<Media::PixelMap> watermark, bool& success) override;
 

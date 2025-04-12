@@ -99,10 +99,17 @@ public:
 
     virtual int32_t SetVirtualScreenBlackList(ScreenId id, std::vector<NodeId>& blackListVector) = 0;
 
+    virtual int32_t SetVirtualScreenTypeBlackList(ScreenId id, std::vector<NodeType>& typeBlackListVector) = 0;
+
     virtual ErrCode AddVirtualScreenBlackList(ScreenId id, std::vector<NodeId>& blackListVector, int32_t& repCode) = 0;
+
+    virtual ErrCode AddVirtualScreenTypeBlackList(ScreenId id, std::vector<NodeType>& typeBlackListVector, int32_t& repCode) = 0;
     
     virtual ErrCode RemoveVirtualScreenBlackList(
         ScreenId id, std::vector<NodeId>& blackListVector, int32_t& repCode) = 0;
+
+    virtual ErrCode RemoveVirtualScreenTypeBlackList(
+        ScreenId id, std::vector<NodeType>& typeBlackListVector, int32_t& repCode) = 0;
 
     virtual ErrCode SetWatermark(const std::string& name, std::shared_ptr<Media::PixelMap> watermark,
         bool& success) = 0;

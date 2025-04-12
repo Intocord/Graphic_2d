@@ -710,6 +710,19 @@ int32_t RSRenderServiceConnection::SetVirtualScreenBlackList(ScreenId id, std::v
     return screenManager_->SetVirtualScreenBlackList(id, blackListVector);
 }
 
+int32_t RSRenderServiceConnection::SetVirtualScreenTypeBlackList(ScreenId id,
+    std::vector<NodeType>& typeBlackListVector)
+{
+    if (typeBlackListVector.empty()) {
+        RS_LOGW("SetVirtualScreenTypeBlackList typeBlackList is empty.");
+    }
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (!screenManager_) {
+        return StatusCode::SCREEN_NOT_FOUND;
+    }
+    return screenManager_->SetVirtualScreenTypeBlackList(id, typeBlackListVector);
+}
+
 ErrCode RSRenderServiceConnection::AddVirtualScreenBlackList(
     ScreenId id, std::vector<NodeId>& blackListVector, int32_t& repCode)
 {
@@ -727,6 +740,23 @@ ErrCode RSRenderServiceConnection::AddVirtualScreenBlackList(
     return ERR_OK;
 }
 
+ErrCode RSRenderServiceConnection::AddVirtualScreenTypeBlackList(
+    ScreenId id, std::vector<NodeType>& typeBlackListVector, int32_t& repCode)
+{
+    if (typeBlackListVector.empty()) {
+        RS_LOGW("AddVirtualScreenTypeBlackList typeBlackList is empty.");
+        repCode = StatusCode::BLACKLIST_IS_EMPTY;
+        return ERR_INVALID_VALUE;
+    }
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (!screenManager_) {
+        repCode = StatusCode::SCREEN_NOT_FOUND;
+        return ERR_INVALID_VALUE;
+    }
+    repCode = screenManager_->AddVirtualScreenTypeBlackList(id, typeBlackListVector);
+    return ERR_OK;
+}
+
 ErrCode RSRenderServiceConnection::RemoveVirtualScreenBlackList(
     ScreenId id, std::vector<NodeId>& blackListVector, int32_t& repCode)
 {
@@ -741,6 +771,23 @@ ErrCode RSRenderServiceConnection::RemoveVirtualScreenBlackList(
         return ERR_INVALID_VALUE;
     }
     repCode = screenManager_->RemoveVirtualScreenBlackList(id, blackListVector);
+    return ERR_OK;
+}
+
+ErrCode RSRenderServiceConnection::RemoveVirtualScreenTypeBlackList(
+    ScreenId id, std::vector<NodeType>& typeBlackListVector, int32_t& repCode)
+{
+    if (typeBlackListVector.empty()) {
+        RS_LOGW("RemoveVirtualScreenTypeBlackList typeBlackList is empty.");
+        repCode = StatusCode::BLACKLIST_IS_EMPTY;
+        return ERR_INVALID_VALUE;
+    }
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (!screenManager_) {
+        repCode = StatusCode::SCREEN_NOT_FOUND;
+        return ERR_INVALID_VALUE;
+    }
+    repCode = screenManager_->RemoveVirtualScreenTypeBlackList(id, typeBlackListVector);
     return ERR_OK;
 }
 
