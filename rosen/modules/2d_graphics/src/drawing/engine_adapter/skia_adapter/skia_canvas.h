@@ -19,7 +19,9 @@
 #include "draw/canvas.h"
 #include "include/core/SkBitmap.h"
 #include "include/core/SkCanvas.h"
+#ifndef USE_M133_SKIA
 #include "include/core/HMSymbol.h"
+#endif
 #include "include/core/SkImage.h"
 #include "include/core/SkMatrix.h"
 #include "include/core/SkPaint.h"

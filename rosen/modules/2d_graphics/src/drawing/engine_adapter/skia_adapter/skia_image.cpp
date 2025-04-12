@@ -15,7 +15,11 @@
 
 #include "skia_image.h"
 
+#ifdef USE_M133_SKIA
+#include "src/base/SkAutoMalloc.h"
+#else
 #include "src/core/SkAutoMalloc.h"
+#endif
 #include "src/core/SkReadBuffer.h"
 #include "src/core/SkWriteBuffer.h"
 #include "src/image/SkImage_Base.h"

@@ -16,7 +16,9 @@
 #ifndef SKIA_HM_SYMBOL_CONFIG_OHOS_H
 #define SKIA_HM_SYMBOL_CONFIG_OHOS_H
 
+#ifndef USE_M133_SKIA
 #include "include/core/HMSymbol.h"
+#endif
 
 #include "text/hm_symbol.h"
 
