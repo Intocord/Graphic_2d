@@ -201,7 +201,13 @@ void RSUniRenderEngine::DrawHdiLayerWithParams(RSPaintFilterCanvas& canvas, cons
         params.matrix.Get(Drawing::Matrix::PERSP_2));
     canvas.ConcatMatrix(params.matrix);
     if (!params.useCPU) {
-        RegisterDeleteBufferListener(layer->GetSurface(), true);
+        bool needBufferDelete = true;
+#ifdef RS_ENABLE_VK
+        if (RSSystemProperties::IsUseVulkan()) {
+            needBufferDelete = !RSSystemProperties::GetHybridRenderEnabled();
+        }
+#endif
+        RegisterDeleteBufferListener(layer->GetSurface(), needBufferDelete);
         DrawImage(canvas, params);
     } else {
         DrawBuffer(canvas, params);
