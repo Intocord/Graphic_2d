@@ -1101,6 +1101,35 @@ int32_t RSScreenManager::SetVirtualScreenBlackList(ScreenId id, const std::vecto
     return SUCCESS;
 }
 
+int32_t RSScreenManager::SetVirtualScreenTypeBlackList(ScreenId id, const std::vector<uint8_t>& typeBlackList)
+{
+    std::unordered_set<NodeType> screenTypeBlackList(typeBlackList.begin(), typeBlackList.end());
+    if (id == INVALID_SCREEN_ID) {
+        RS_LOGI("%{public}s: Cast screen typeblacklists for id %{public}" PRIu64, __func__, id);
+        std::lock_guard<std::mutex> lock(typeBlackListMutex_);
+        castScreenTypeBlackList_ = screenTypeBlackList;
+        return SUCCESS;
+    }
+    auto virtualScreen = GetScreen(id);
+    if (virtualScreen == nullptr) {
+        RS_LOGW("%{public}s: There is no screen for id %{public}" PRIu64, __func__, id);
+        return SCREEN_NOT_FOUND;
+    }
+    RS_LOGI("%{public}s: Record screen typeblacklists for id %{public}" PRIu64, __func__, id);
+    virtualScreen->SetTypeBlackList(screenTypeBlackList);
+
+    ScreenId mainId = GetDefaultScreenId();
+    if (mainId != id) {
+        auto mainScreen = GetScreen(mainId);
+        if (mainScreen == nullptr) {
+            RS_LOGW("%{public}s: There is no screen for id %{public}" PRIu64, __func__, mainId);
+            return SCREEN_NOT_FOUND;
+        }
+        mainScreen->SetTypeBlackList(screenTypeBlackList);
+    }
+    return SUCCESS;
+}
+
 int32_t RSScreenManager::AddVirtualScreenBlackList(ScreenId id, const std::vector<uint64_t>& blackList)
 {
     if (id == INVALID_SCREEN_ID) {
@@ -1125,6 +1154,34 @@ int32_t RSScreenManager::AddVirtualScreenBlackList(ScreenId id, const std::vecto
             return SCREEN_NOT_FOUND;
         }
         mainScreen->AddBlackList(blackList);
+    }
+    return SUCCESS;
+}
+
+int32_t RSScreenManager::AddVirtualScreenTypeBlackList(ScreenId id, const std::vector<uint8_t>& typeBlackList)
+{
+    if (id == INVALID_SCREEN_ID) {
+        RS_LOGI("%{public}s: Cast screen typeblacklists", __func__);
+        std::lock_guard<std::mutex> lock(typeBlackListMutex_);
+        castScreenTypeBlackList_.insert(typeBlackList.cbegin(), typeBlackList.cend());
+        return SUCCESS;
+    }
+    auto virtualScreen = GetScreen(id);
+    if (virtualScreen == nullptr) {
+        RS_LOGW("%{public}s: There is no screen for id %{public}" PRIu64, __func__, id);
+        return SCREEN_NOT_FOUND;
+    }
+    RS_LOGI("%{public}s: Record screen typeblacklists for id %{public}" PRIu64, __func__, id);
+    virtualScreen->AddTypeBlackList(typeBlackList);
+
+    ScreenId mainId = GetDefaultScreenId();
+    if (mainId != id) {
+        auto mainScreen = GetScreen(mainId);
+        if (mainScreen == nullptr) {
+            RS_LOGW("%{public}s: There is no screen for id %{public}" PRIu64, __func__, mainId);
+            return SCREEN_NOT_FOUND;
+        }
+        mainScreen->AddTypeBlackList(typeBlackList);
     }
     return SUCCESS;
 }
@@ -1155,6 +1212,36 @@ int32_t RSScreenManager::RemoveVirtualScreenBlackList(ScreenId id, const std::ve
             return SCREEN_NOT_FOUND;
         }
         mainScreen->RemoveBlackList(blackList);
+    }
+    return SUCCESS;
+}
+
+int32_t RSScreenManager::RemoveVirtualScreenTypeBlackList(ScreenId id, const std::vector<uint8_t>& typeBlackList)
+{
+    if (id == INVALID_SCREEN_ID) {
+        RS_LOGI("%{public}s: Cast screen typeblacklists", __func__);
+        std::lock_guard<std::mutex> lock(typeBlackListMutex_);
+        for (const auto& list : typeBlackList) {
+            castScreenTypeBlackList_.erase(list);
+        }
+        return SUCCESS;
+    }
+    auto virtualScreen = GetScreen(id);
+    if (virtualScreen == nullptr) {
+        RS_LOGW("%{public}s: There is no screen for id %{public}" PRIu64, __func__, id);
+        return SCREEN_NOT_FOUND;
+    }
+    RS_LOGI("%{public}s: Record screen typeblacklists for id %{public}" PRIu64, __func__, id);
+    virtualScreen->RemoveTypeBlackList(typeBlackList);
+
+    ScreenId mainId = GetDefaultScreenId();
+    if (mainId != id) {
+        auto mainScreen = GetScreen(mainId);
+        if (mainScreen == nullptr) {
+            RS_LOGW("%{public}s: There is no screen for id %{public}" PRIu64, __func__, mainId);
+            return SCREEN_NOT_FOUND;
+        }
+        mainScreen->RemoveTypeBlackList(typeBlackList);
     }
     return SUCCESS;
 }
@@ -1281,6 +1368,22 @@ const std::unordered_set<NodeId> RSScreenManager::GetVirtualScreenBlackList(Scre
     }
     RS_LOGD("%{public}s: Record screen blacklists for id %{public}" PRIu64, __func__, id);
     return virtualScreen->GetBlackList();
+}
+
+const std::unordered_set<NodeType> RSScreenManager::GetVirtualScreenTypeBlackList(ScreenId id) const
+{
+    auto virtualScreen = GetScreen(id);
+    if (virtualScreen == nullptr) {
+        RS_LOGW("%{public}s: There is no screen for id %{public}" PRIu64, __func__, id);
+        return {};
+    }
+    if (virtualScreen->GetCastScreenEnableSkipWindow()) {
+        RS_LOGW("%{public}s: Cast screen typeblacklists for id %{public}" PRIu64, __func__, id);
+        std::lock_guard<std::mutex> lock(typeBlackListMutex_);
+        return castScreenTypeBlackList_;
+    }
+    RS_LOGD("%{public}s: Record screen typeblacklists for id %{public}" PRIu64, __func__, id);
+    return virtualScreen->GetTypeBlackList();
 }
 
 std::unordered_set<uint64_t> RSScreenManager::GetAllBlackList() const

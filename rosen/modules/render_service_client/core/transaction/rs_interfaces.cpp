@@ -91,14 +91,29 @@ int32_t RSInterfaces::SetVirtualScreenBlackList(ScreenId id, std::vector<NodeId>
     return renderServiceClient_->SetVirtualScreenBlackList(id, blackListVector);
 }
 
+int32_t RSInterfaces::SetVirtualScreenTypeBlackList(ScreenId id, std::vector<NodeType>& typeBlackListVector)
+{
+    return renderServiceClient_->SetVirtualScreenTypeBlackList(id, typeBlackListVector);
+}
+
 int32_t RSInterfaces::AddVirtualScreenBlackList(ScreenId id, std::vector<NodeId>& blackListVector)
 {
     return renderServiceClient_->AddVirtualScreenBlackList(id, blackListVector);
 }
 
+int32_t RSInterfaces::AddVirtualScreenTypeBlackList(ScreenId id, std::vector<NodeType>& typeBlackListVector)
+{
+    return renderServiceClient_->AddVirtualScreenTypeBlackList(id, typeBlackListVector);
+}
+
 int32_t RSInterfaces::RemoveVirtualScreenBlackList(ScreenId id, std::vector<NodeId>& blackListVector)
 {
     return renderServiceClient_->RemoveVirtualScreenBlackList(id, blackListVector);
+}
+
+int32_t RSInterfaces::RemoveVirtualScreenTypeBlackList(ScreenId id, std::vector<NodeType>& typeBlackListVector)
+{
+    return renderServiceClient_->RemoveVirtualScreenTypeBlackList(id, typeBlackListVector);
 }
 
 int32_t RSInterfaces::SetVirtualScreenSecurityExemptionList(

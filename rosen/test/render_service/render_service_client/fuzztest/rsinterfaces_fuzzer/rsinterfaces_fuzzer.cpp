@@ -160,9 +160,14 @@ bool RSPhysicalScreenFuzzTest(const uint8_t* data, size_t size)
     rsInterfaces.SetGlobalDarkColorMode(GetData<bool>());
     std::vector<NodeId> blackListVector = {};
     blackListVector.push_back(id);
+    std::vector<NodeType> typeBlackListVector = {};
+    typeBlackListVector.push_back(id);
     rsInterfaces.SetVirtualScreenBlackList(static_cast<ScreenId>(id), blackListVector);
+    rsInterfaces.SetVirtualScreenTypeBlackList(static_cast<ScreenId>(id), typeBlackListVector);
     rsInterfaces.AddVirtualScreenBlackList(static_cast<ScreenId>(id), blackListVector);
+    rsInterfaces.AddVirtualScreenTypeBlackList(static_cast<ScreenId>(id), typeBlackListVector);
     rsInterfaces.RemoveVirtualScreenBlackList(static_cast<ScreenId>(id), blackListVector);
+    rsInterfaces.RemoveVirtualScreenTypeBlackList(static_cast<ScreenId>(id), typeBlackListVector);
     rsInterfaces.SetScreenSecurityMask(static_cast<ScreenId>(id), nullptr);
     std::vector<NodeId> secExemptionList = {};
     secExemptionList.emplace_back(id);
