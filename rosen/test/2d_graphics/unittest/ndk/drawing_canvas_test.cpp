@@ -1940,6 +1940,7 @@ HWTEST_F(NativeDrawingCanvasTest, NativeDrawingCanvasTest_CanvasDrawPixelMapNine
 }
 
 /*
+<<<<<<< HEAD
  * @tc.name: NativeDrawingCanvasTest_CanvasCreateWithPixelMap001
  * @tc.desc: test for OH_Drawing_CanvasCreateWithPixelMap.
  * @tc.type: FUNC
@@ -1983,6 +1984,8 @@ HWTEST_F(NativeDrawingCanvasTest, NativeDrawingCanvasTest_CanvasCreateWithPixelM
 }
 
 /*
+=======
+>>>>>>> add_drawing_interface_c
  * @tc.name: NativeDrawingCanvasTest_ImageFilterCreateOffsetImageFilter001
  * @tc.desc: test for creates an OH_Drawing_ImageFilter object that instance with the provided x and y offset.
  * @tc.type: FUNC
