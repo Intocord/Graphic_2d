@@ -73,9 +73,15 @@ std::shared_ptr<Data> SkiaPicture::Serialize(SerialProcs* proc)
     }
     auto skProc = proc->GetImpl<SkiaSerialProcs>()->GetSkSerialProcs();
     if (proc->HasTypefaceProc()) {
+#ifdef USE_M133_SKIA
+        skProc->fTypefaceProc = [](SkTypeface* tf, void* ctx) -> sk_sp<SkData> {
+            return tf->serialize(SkTypeface::SerializeBehavior::kDoIncludeData);
+        };
+#else
         skProc->fTypefaceProc = [](SkTypeface* tf, void* ctx) {
             return tf->serialize(SkTypeface::SerializeBehavior::kDoIncludeData);
         };
+#endif
     }
     auto data = std::make_shared<Data>();
     auto skData = skiaPicture_->serialize(skProc);

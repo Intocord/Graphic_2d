@@ -53,7 +53,11 @@ bool SkiaPath::InitWithSVGString(const std::string& str)
 std::string SkiaPath::ConvertToSVGString() const
 {
     SkString skString;
+#ifdef USE_M133_SKIA
+    SkParsePath::ToSVGString(path_);
+#else
     SkParsePath::ToSVGString(path_, &skString);
+#endif
 
     return skString.c_str();
 }

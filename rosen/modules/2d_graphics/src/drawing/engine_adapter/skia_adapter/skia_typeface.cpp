@@ -19,7 +19,11 @@
 #include "include/core/SkFontStyle.h"
 #include "include/core/SkStream.h"
 #include "include/core/SkString.h"
+#ifdef USE_M133_SKIA
+#include "src/core/SkTHash.h"
+#else
 #include "include/private/SkTHash.h"
+#endif
 #include "skia_adapter/skia_convert_utils.h"
 #include "skia_adapter/skia_data.h"
 #include "skia_adapter/skia_memory_stream.h"

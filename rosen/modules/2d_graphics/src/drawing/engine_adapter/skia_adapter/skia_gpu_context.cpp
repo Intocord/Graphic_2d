@@ -14,8 +14,13 @@
  */
 
 #include "skia_gpu_context.h"
+#ifdef USE_M133_SKIA
+#include "include/gpu/ganesh/gl/GrGLInterface.h"
+#include "src/gpu/ganesh/GrDirectContextPriv.h"
+#else
 #include "include/gpu/gl/GrGLInterface.h"
 #include "src/gpu/GrDirectContextPriv.h"
+#endif
 #include "include/core/SkTypes.h"
 
 #include "skia_data.h"
@@ -81,15 +86,21 @@ static CommonPoolExecutor g_defaultExecutor;
 
 bool SkiaGPUContext::BuildFromGL(const GPUContextOptions& options)
 {
+#ifdef USE_M133_SKIA
+    sk_sp<const GrGLInterface> glInterface(GrGLMakeNativeInterface());
+#else
     sk_sp<const GrGLInterface> glInterface(GrGLCreateNativeInterface());
+#endif
     if (options.GetPersistentCache() != nullptr) {
         skiaPersistentCache_ = std::make_shared<SkiaPersistentCache>(options.GetPersistentCache());
     }
 
     GrContextOptions grOptions;
+#ifndef USE_M133_SKIA
     grOptions.fGpuPathRenderers &= ~GpuPathRenderers::kCoverageCounting;
     // fix svg antialiasing bug
     grOptions.fGpuPathRenderers &= ~GpuPathRenderers::kAtlas;
+#endif
     grOptions.fPreferExternalImagesOverES3 = true;
     grOptions.fDisableDistanceFieldPaths = true;
     grOptions.fAllowPathMaskCaching = options.GetAllowPathMaskCaching();
@@ -98,7 +109,11 @@ bool SkiaGPUContext::BuildFromGL(const GPUContextOptions& options)
 #ifdef SKIA_OHOS
     grOptions.clearSmallTexture = options.GetIsUniRender();
 #endif
+#ifdef USE_M133_SKIA
+    grContext_ = GrDirectContexts::MakeGL(std::move(glInterface), grOptions);
+#else
     grContext_ = GrDirectContext::MakeGL(std::move(glInterface), grOptions);
+#endif
     return grContext_ != nullptr ? true : false;
 }
 
@@ -155,7 +170,12 @@ void SkiaGPUContext::FlushAndSubmit(bool syncCpu)
         LOGD("SkiaGPUContext::FlushAndSubmit, grContext_ is nullptr");
         return;
     }
+#ifdef USE_M133_SKIA
+    GrSyncCpu syncCpuEnum = syncCpu ? GrSyncCpu::kYes : GrSyncCpu::kNo;
+    grContext_->flushAndSubmit(syncCpuEnum);
+#else
     grContext_->flushAndSubmit(syncCpu);
+#endif
 }
 
 void SkiaGPUContext::Submit()
