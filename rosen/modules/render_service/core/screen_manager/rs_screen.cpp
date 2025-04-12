@@ -1247,10 +1247,22 @@ void RSScreen::SetBlackList(const std::unordered_set<uint64_t>& blackList)
     blackList_ = blackList;
 }
 
+void RSScreen::SetTypeBlackList(const std::unordered_set<uint8_t>& typeBlackList)
+{
+    std::lock_guard<std::mutex> lock(typeBlackListMutex_);
+    typeBlackList_ = typeBlackList;
+}
+
 void RSScreen::AddBlackList(const std::vector<uint64_t>& blackList)
 {
     std::lock_guard<std::mutex> lock(blackListMutex_);
     blackList_.insert(blackList.cbegin(), blackList.cend());
+}
+
+void RSScreen::AddTypeBlackList(const std::vector<uint8_t>& typeBlackList)
+{
+    std::lock_guard<std::mutex> lock(typeBlackListMutex_);
+    typeBlackList_.insert(typeBlackList.cbegin(), typeBlackList.cend());
 }
 
 void RSScreen::RemoveBlackList(const std::vector<uint64_t>& blackList)
@@ -1258,6 +1270,14 @@ void RSScreen::RemoveBlackList(const std::vector<uint64_t>& blackList)
     std::lock_guard<std::mutex> lock(blackListMutex_);
     for (const auto& list : blackList) {
         blackList_.erase(list);
+    }
+}
+
+void RSScreen::RemoveTypeBlackList(const std::vector<uint8_t>& typeBlackList)
+{
+    std::lock_guard<std::mutex> lock(typeBlackListMutex_);
+    for (const auto& list : typeBlackList) {
+        typeBlackList_.erase(list);
     }
 }
 
@@ -1275,6 +1295,12 @@ const std::unordered_set<uint64_t> RSScreen::GetBlackList() const
 {
     std::lock_guard<std::mutex> lock(blackListMutex_);
     return blackList_;
+}
+
+const std::unordered_set<uint8_t> RSScreen::GetTypeBlackList() const
+{
+    std::lock_guard<std::mutex> lock(typeBlackListMutex_);
+    return typeBlackList_;
 }
 
 int32_t RSScreen::SetScreenConstraint(uint64_t frameId, uint64_t timestamp, ScreenConstraintType type)
