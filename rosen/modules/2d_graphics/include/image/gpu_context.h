@@ -52,6 +52,7 @@ struct GPUResourceTag {
     uint64_t fWid;  // id of window
     uint64_t fCid;  // id of component, a window may have many components
     uint32_t fFid;  // id of type
+    uint32_t fSid{0}; // id of source type in ondraw phase
     std::string fName;
 };
 
@@ -285,6 +286,12 @@ public:
      * @param tag               GPU resource tag used to set current GPU resource tag.
      */
     void SetCurrentGpuResourceTag(const GPUResourceTag &tag);
+
+    /**
+     * @brief                   Get current resource tag for gpu cache recycle.
+     * @return                  Current GPU resource tag used to set current GPU resource tag.
+     */
+    GPUResourceTag getCurrentGpuResourceTag() const;
 
     /**
      * @brief                   Get updated memory map.

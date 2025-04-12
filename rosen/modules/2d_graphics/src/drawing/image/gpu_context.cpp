@@ -188,6 +188,11 @@ void GPUContext::SetCurrentGpuResourceTag(const GPUResourceTag &tag)
     impl_->SetCurrentGpuResourceTag(tag);
 }
 
+GPUResourceTag GPUContext::getCurrentGpuResourceTag() const
+{
+    return impl_->getCurrentGpuResourceTag();
+}
+
 void GPUContext::GetUpdatedMemoryMap(std::unordered_map<pid_t, size_t> &out)
 {
     impl_->GetUpdatedMemoryMap(out);
