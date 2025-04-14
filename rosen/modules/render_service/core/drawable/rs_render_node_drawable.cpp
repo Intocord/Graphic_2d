@@ -680,9 +680,11 @@ std::shared_ptr<Drawing::Image> RSRenderNodeDrawable::GetCachedImage(RSPaintFilt
         }
         Drawing::TextureOrigin origin = Drawing::TextureOrigin::BOTTOM_LEFT;
         Drawing::BitmapFormat info = Drawing::BitmapFormat{cachedImage_->GetColorType(), cachedImage_->GetAlphaType()};
+        // Ensure the image's color space matches the target surface's color profile.
+        auto colorSpace = cachedSurface_->GetImageInfo().GetColorSpace();
         cachedImage_ = std::make_shared<Drawing::Image>();
         bool ret = cachedImage_->BuildFromTexture(*canvas.GetGPUContext(), cachedBackendTexture_.GetTextureInfo(),
-            origin, info, nullptr, NativeBufferUtils::DeleteVkImage, vulkanCleanupHelper_->Ref());
+            origin, info, colorSpace, NativeBufferUtils::DeleteVkImage, vulkanCleanupHelper_->Ref());
         if (!ret) {
             RS_LOGE("RSRenderNodeDrawable::GetCachedImage image BuildFromTexture failed");
             return nullptr;
