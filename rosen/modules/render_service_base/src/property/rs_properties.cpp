@@ -3941,8 +3941,7 @@ void RSProperties::GenerateColorFilter()
     }
     if (colorBlend_.has_value() && *colorBlend_ != RgbPalette::Transparent()) {
         auto colorBlend = colorBlend_.value();
-        filter = Drawing::ColorFilter::CreateBlendModeColorFilter(Drawing::Color::ColorQuadSetARGB(
-            colorBlend.GetAlpha(), colorBlend.GetRed(), colorBlend.GetGreen(), colorBlend.GetBlue()),
+        filter = Drawing::ColorFilter::CreateBlendModeColorFilter(colorBlend.AsArgbInt(),
             Drawing::BlendMode::PLUS);
         if (colorFilter_) {
             filter->Compose(*colorFilter_);
@@ -4593,7 +4592,7 @@ void RSProperties::UpdateFilter()
                   IsDynamicDimValid() || GetShadowColorStrategy() != SHADOW_COLOR_STRATEGY::COLOR_STRATEGY_NONE ||
                   foregroundFilter_ != nullptr || IsFgBrightnessValid() || IsBgBrightnessValid() ||
                   foregroundFilterCache_ != nullptr || IsWaterRippleValid() || needDrawBehindWindow_ ||
-                  mask_ || IsColorBlendModeValid();
+                  mask_;
 }
 
 void RSProperties::UpdateForegroundFilter()
@@ -4715,7 +4714,6 @@ void RSProperties::SetColorBlendMode(int colorBlendMode)
     }
     SetDirty();
     contentDirty_ = true;
-    filterNeedUpdate_ = true;
 }
 
 int RSProperties::GetColorBlendMode() const
@@ -4729,6 +4727,11 @@ bool RSProperties::IsColorBlendModeValid() const
            colorBlendMode_ != static_cast<int>(RSColorBlendMode::NONE);
 }
 
+bool RSProperties::IsColorBlendModeNone() const
+{
+    return colorBlendMode_ == static_cast<int>(RSColorBlendMode::NONE);
+}
+
 void RSProperties::SetColorBlendApplyType(int colorBlendApplyType)
 {
     colorBlendApplyType_ = std::clamp<int>(colorBlendApplyType, 0, static_cast<int>(RSColorBlendApplyType::MAX));
@@ -4740,6 +4743,11 @@ void RSProperties::SetColorBlendApplyType(int colorBlendApplyType)
 int RSProperties::GetColorBlendApplyType() const
 {
     return colorBlendApplyType_;
+}
+
+bool RSProperties::IsColorBlendApplyTypeOffscreen() const
+{
+    return colorBlendApplyType_ != static_cast<int>(RSColorBlendApplyType::FAST);
 }
 
 bool RSProperties::GetHaveEffectRegion() const

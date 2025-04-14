@@ -26,8 +26,8 @@ using namespace testing::ext;
 namespace OHOS::Rosen {
 class VsyncEnabledScreenIdTest : public testing::Test {
 public:
-   impl::VSyncSampler* GetVSyncSamplerImplPtr();
-   impl::RSScreenManager* GetRSScreenManagerImplPtr();
+    impl::VSyncSampler* GetVSyncSamplerImplPtr();
+    impl::RSScreenManager* GetRSScreenManagerImplPtr();
 };
 
 impl::VSyncSampler* VsyncEnabledScreenIdTest::GetVSyncSamplerImplPtr()
