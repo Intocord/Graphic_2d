@@ -1461,7 +1461,8 @@ void RSRenderNode::UpdateDisplaySyncRange()
     }
 }
 
-std::tuple<bool, bool, bool> RSRenderNode::Animate(int64_t timestamp, int64_t period, bool isDisplaySyncEnabled)
+std::tuple<bool, bool, bool, int64_t> RSRenderNode::Animate(
+    int64_t timestamp, int64_t period, bool isDisplaySyncEnabled)
 {
     if (displaySync_ && displaySync_->OnFrameSkip(timestamp, period, isDisplaySyncEnabled)) {
         return displaySync_->GetAnimateResult();

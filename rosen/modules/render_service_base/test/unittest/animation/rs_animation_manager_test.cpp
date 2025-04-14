@@ -204,19 +204,20 @@ HWTEST_F(RSAnimationManagerTest, Animate001, TestSize.Level1)
     bool hasRunningAnimation;
     bool needRequestNextVsync;
     bool isCalculateAnimationValue;
+    int64_t leftDelayTime;
 
     RSAnimationManager animationManager;
     animationManager.AddAnimation(renderCurveAnimation);
     EXPECT_TRUE(animationManager.GetFrameRateRange().preferred_ == 0);
     renderCurveAnimation->SetRepeatCount(-1);
 
-    std::tie(hasRunningAnimation, needRequestNextVsync, isCalculateAnimationValue) =
+    std::tie(hasRunningAnimation, needRequestNextVsync, isCalculateAnimationValue, leftDelayTime) =
         animationManager.Animate(0, false, RSSurfaceNodeAbilityState::FOREGROUND);
     EXPECT_FALSE(hasRunningAnimation);
     EXPECT_FALSE(needRequestNextVsync);
     EXPECT_FALSE(isCalculateAnimationValue);
 
-    std::tie(hasRunningAnimation, needRequestNextVsync, isCalculateAnimationValue) =
+    std::tie(hasRunningAnimation, needRequestNextVsync, isCalculateAnimationValue, leftDelayTime) =
         animationManager.Animate(0, true, RSSurfaceNodeAbilityState::BACKGROUND);
     EXPECT_FALSE(hasRunningAnimation);
     EXPECT_FALSE(needRequestNextVsync);
@@ -246,13 +247,14 @@ HWTEST_F(RSAnimationManagerTest, Animate002, TestSize.Level1)
     bool hasRunningAnimation;
     bool needRequestNextVsync;
     bool isCalculateAnimationValue;
+    int64_t leftDelayTime;
 
     RSAnimationManager animationManager;
     animationManager.AddAnimation(renderCurveAnimation);
 
     renderCurveAnimation->SetRepeatCount(1);
     renderCurveAnimation->Start();
-    std::tie(hasRunningAnimation, needRequestNextVsync, isCalculateAnimationValue) =
+    std::tie(hasRunningAnimation, needRequestNextVsync, isCalculateAnimationValue, leftDelayTime) =
         animationManager.Animate(0, true, RSSurfaceNodeAbilityState::BACKGROUND);
     EXPECT_FALSE(hasRunningAnimation);
     EXPECT_FALSE(needRequestNextVsync);
@@ -260,7 +262,7 @@ HWTEST_F(RSAnimationManagerTest, Animate002, TestSize.Level1)
 
     renderCurveAnimation->Start();
     renderCurveAnimation->Pause();
-    std::tie(hasRunningAnimation, needRequestNextVsync, isCalculateAnimationValue) =
+    std::tie(hasRunningAnimation, needRequestNextVsync, isCalculateAnimationValue, leftDelayTime) =
         animationManager.Animate(0, true, RSSurfaceNodeAbilityState::FOREGROUND);
     EXPECT_FALSE(hasRunningAnimation);
     EXPECT_FALSE(needRequestNextVsync);
@@ -268,7 +270,7 @@ HWTEST_F(RSAnimationManagerTest, Animate002, TestSize.Level1)
 
     renderCurveAnimation->Resume();
     renderCurveAnimation->Finish();
-    std::tie(hasRunningAnimation, needRequestNextVsync, isCalculateAnimationValue) =
+    std::tie(hasRunningAnimation, needRequestNextVsync, isCalculateAnimationValue, leftDelayTime) =
         animationManager.Animate(0, false, RSSurfaceNodeAbilityState::BACKGROUND);
     EXPECT_FALSE(hasRunningAnimation);
     EXPECT_FALSE(needRequestNextVsync);

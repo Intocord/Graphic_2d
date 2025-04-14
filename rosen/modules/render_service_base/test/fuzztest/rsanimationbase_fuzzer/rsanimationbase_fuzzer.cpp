@@ -89,7 +89,7 @@ namespace OHOS {
         // get data
         float animationScale = GetData<float>();
         int64_t time = GetData<int64_t>();
-        bool isInStartDelay = GetData<bool>();
+        int64_t leftDelayTime = GetData<int64_t>();
         bool isFinished = GetData<bool>();
         bool isRepeatFinished = GetData<bool>();
         bool isEnable = GetData<bool>();
@@ -103,7 +103,7 @@ namespace OHOS {
         RSAnimationFraction::GetAnimationScale();
         RSAnimationFraction::SetAnimationScale(animationScale);
         auto animationFraction = std::make_shared<RSAnimationFraction>();
-        std::tie(fraction, isInStartDelay, isFinished, isRepeatFinished) =
+        std::tie(fraction, leftDelayTime, isFinished, isRepeatFinished) =
             animationFraction->GetAnimationFraction(time);
         animationFraction->UpdateRemainTimeFraction(fraction, remainTime);
         animationFraction->GetRemainingRepeatCount();

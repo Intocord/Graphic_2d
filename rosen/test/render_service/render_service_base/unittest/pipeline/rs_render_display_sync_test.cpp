@@ -75,7 +75,7 @@ HWTEST_F(RSRenderDisplaySyncTest, SetAnimateResult, TestSize.Level1)
     uint64_t id = 1;
     auto displaySync = std::make_shared<RSRenderDisplaySync>(id);
     ASSERT_NE(displaySync, nullptr);
-    std::tuple<bool, bool, bool> result = {true, false, true};
+    std::tuple<bool, bool, bool, int64_t> result = {true, false, true, 0};
     displaySync->SetAnimateResult(result);
     EXPECT_EQ(displaySync->GetAnimateResult(), result);
 }
