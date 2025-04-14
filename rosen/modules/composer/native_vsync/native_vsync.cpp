@@ -163,7 +163,7 @@ int OH_NativeVSync_DVSyncSwitch(OH_NativeVSync* ohNativeVSync, bool enable)
 int OH_NativeVSync_SetExpectedFrameRateRange(OH_NativeVSync* nativeVsync, const OH_NativeVSync_ExpectedRateRange &range)
 {
     NativeVSync* nativeVSync = OH_NativeVSync_OHNativeVSyncToNativeVSync(nativeVsync);
-    if (nativeVSync == nullptr || range == nullptr) {
+    if (nativeVSync == nullptr) {
         VLOGE("parameter is nullptr, please check");
         return VSYNC_ERROR_INVALID_ARGUMENTS;
     }
