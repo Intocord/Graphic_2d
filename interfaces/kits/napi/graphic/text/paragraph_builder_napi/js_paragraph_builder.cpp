@@ -14,11 +14,14 @@
  */
 
 #include "js_paragraph_builder.h"
+
 #include "fontcollection_napi/js_fontcollection.h"
 #include "js_native_api.h"
 #include "line_typeset_napi/js_line_typeset.h"
 #include "napi_common.h"
 #include "paragraph_napi/js_paragraph.h"
+#include "txt/text_bundle_config_parser.h"
+
 #include "utils/string_util.h"
 #include "utils/text_log.h"
 
@@ -179,7 +182,11 @@ napi_value JsParagraphBuilder::OnAddText(napi_env env, napi_callback_info info)
             TEXT_LOGE("Invalid utf-8 text");
             return NapiThrowError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         }
-        typographyCreate_->AppendText(Str8ToStr16(text));
+        if (SPText::TextBundleConfigParser::GetInstance().IsTargetApiVersion(SPText::SINCE_API18_VERSION)) {
+            typographyCreate_->AppendText(Str8ToStr16ByIcu(text));
+        } else {
+            typographyCreate_->AppendText(Str8ToStr16(text));
+        }
     }
     return NapiGetUndefined(env);
 }
