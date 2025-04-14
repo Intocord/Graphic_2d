@@ -2470,10 +2470,8 @@ bool RSMainThread::DoDirectComposition(std::shared_ptr<RSBaseRenderNode> rootNod
         RS_LOGE("DoDirectComposition: ScreenState error!");
         return false;
     }
-    if (!displayNode->GetHwcNodeInVisibleRegion()) {
+    if (!displayNode->GetHwcNodeInVisibleRegion() || !BufferInVisibleRegionUpdate()) {
         RS_TRACE_NAME("DoDirectComposition no hwcNode in visibleRegion");
-        return true;
-    } else if (!IsBufferNeedUpdate()) {
         return true;
     }
 #ifdef RS_ENABLE_GPU
@@ -2575,7 +2573,7 @@ bool RSMainThread::DoDirectComposition(std::shared_ptr<RSBaseRenderNode> rootNod
     return true;
 }
 
-bool RSMainThread::IsBufferNeedUpdate()
+bool RSMainThread::BufferInVisibleRegionUpdate()
 {
     bool bufferNeedUpdate = false;
     for (auto& surfaceNode : hardwareEnabledNodes_) {

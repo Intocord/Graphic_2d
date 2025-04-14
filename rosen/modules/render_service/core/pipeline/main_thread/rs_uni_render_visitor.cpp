@@ -2261,7 +2261,7 @@ void RSUniRenderVisitor::UpdateHwcNodesVisible(bool& layerInVisibleRegion, bool&
         }
         Occlusion::Rect dstRect(hwcNodePtr->GetDstRect());
         if (surfaceNode->GetVisibleRegion().IsIntersectWith(dstRect)) {
-            hwcNodePtr->SetLastFrameInVisibleRegion(true); // invisible Region
+            hwcNodePtr->SetLastFrameInVisibleRegion(true); // visible Region
             layerInVisibleRegion = true;
             if (hwcNodePtr->GetRSSurfaceHandler()->IsCurrentFrameBufferConsumed()) {
                 forceCommitLayers = true;
@@ -2677,6 +2677,7 @@ void RSUniRenderVisitor::AccumulateSurfaceDirtyRegion(
             surfaceNode->GetCrossNodeSkipDisplayConversionMatrix(curDisplayNode_->GetId()));
     }
     auto surfaceDirtyRegion = Occlusion::Region{ Occlusion::Rect{ surfaceDirtyRect } };
+    accumulatedDirtyRegion.OrSelf(surfaceDirtyRegion);
 }
 
 void RSUniRenderVisitor::UpdateDisplayDirtyAndExtendVisibleRegion()
