@@ -143,7 +143,7 @@ std::shared_ptr<RSColorfulShadowFilter> RSForegroundFilterRenderModifier::Genera
         Drawing::scalar n1 = 0.25f * elevation * (1 + elevation / 128.0f); // 0.25f 128.0f
         Drawing::scalar blurRadius = elevation > 0.0f ? n1 : GetShadowRadius();
         Drawing::Path path = RSPropertyDrawableUtils::CreateShadowPath(
-            GetShadowPath(), context.clipBounds_.clipToBounds_, context.GetRRect());
+            GetShadowPath(), context.clipBoundsParams_.clipBounds_, context.GetRRect());
         return std::make_shared<RSColorfulShadowFilter>(
             blurRadius, GetShadowOffsetX(), GetShadowOffsetY(), path, GetShadowIsFilled());
     }

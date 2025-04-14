@@ -33,7 +33,7 @@ void RSEnvForegroundColorRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawi
     switch (static_cast<ForegroundColorStrategyType>(renderEnvForegroundColorStrategy_)) {
         case ForegroundColorStrategyType::INVERT_BACKGROUNDCOLOR: {
             // TODO: we need to check if RSPropertyDrawableUtils::GetInvertBackgroundColor depends on RSProperties
-            // // Color color = RSPropertyDrawableUtils::GetInvertBackgroundColor(
+            // Color color = RSPropertyDrawableUtils::GetInvertBackgroundColor(
             //     canvas, renderNeedClipToBounds_, renderBoundsRect_, renderBackgroundColor_);
             // canvas.SetEnvForegroundColor(color);
         }

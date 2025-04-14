@@ -31,8 +31,8 @@ bool RSFrameRenderModifier::OnApply(RSModifierContext& context)
         return false;
     }
 
-    frame = Getter<Vector4f>(RSPropertyType::FRAME);
-    frameGravity = Getter<Gravity>(RSPropertyType::FRAME_GRAVITY, Gravity {});
+    auto frame = Getter<Vector4f>(RSPropertyType::FRAME, Vector4f());
+    auto frameGravity = Getter<Gravity>(RSPropertyType::FRAME_GRAVITY, Gravity::DEFAULT);
     context.frame_.SetLeft(frame.x_);
     context.frame_.SetTop(frame.y_);
     context.frame_.SetRight(frame.z_);
@@ -49,12 +49,12 @@ void RSFrameRenderModifier::CalculateFrameOffset(RSModifierContext& context)
     frameOffsetX_ = context.frame_.GetLeft() - context.bounds_.GetLeft();
     frameOffsetY_ = context.frame_.GetTop() - context.bounds_.GetTop();
     if (isinf(frameOffsetX_)) {
-        frameOffsetX_ = 0.;
+        frameOffsetX_ = 0.f;
     }
     if (isinf(frameOffsetY_)) {
-        frameOffsetY_ = 0.;
+        frameOffsetY_ = 0.f;
     }
-    if (frameOffsetX_ != 0. || frameOffsetY_ != 0.) {
+    if (frameOffsetX_ != 0.f || frameOffsetY_ != 0.f) {
         isDrawn_ = true;
     }
 }

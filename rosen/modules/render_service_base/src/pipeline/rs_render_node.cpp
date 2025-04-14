@@ -2807,7 +2807,7 @@ CM_INLINE void RSRenderNode::ApplyModifiers()
     RSModifierContext context = { GetMutableRenderProperties() };
 
     // Reset before apply modifiers
-        // TODO: modifier NG adaption
+    // TODO: modifier NG adaption
     GetMutableRenderProperties().ResetProperty(dirtyTypes_);
 
     // Apply modifiers
@@ -5146,7 +5146,8 @@ void RSRenderNode::RemoveAllModifiersNG()
     }
 }
 
-std::shared_ptr<ModifierNG::RSRenderModifier> RSRenderNode::GetModifierNG(ModifierNG::RSModifierType type, ModifierId id)
+std::shared_ptr<ModifierNG::RSRenderModifier> RSRenderNode::GetModifierNG(
+    ModifierNG::RSModifierType type, ModifierId id)
 {
     auto& slot = modifiersNG_[static_cast<uint8_t>(type)];
     auto it =

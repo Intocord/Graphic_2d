@@ -35,6 +35,7 @@ void RSFrameClipRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect&
         canvas.ClipRect(renderClipRect_);
     }
 }
+
 void RSFrameClipRenderModifier::OnSync()
 {
     std::swap(stagingClipRect_, renderClipRect_);
@@ -42,14 +43,14 @@ void RSFrameClipRenderModifier::OnSync()
 
 bool RSFrameClipRenderModifier::OnApply(RSModifierContext& context)
 {
-     if (HasProperty(RSPropertyType::CLIP_TO_FRAME)) {
+    if (HasProperty(RSPropertyType::CLIP_TO_FRAME)) {
         clipToFrame = Getter<bool>(RSPropertyType::CLIP_TO_FRAME);
         if (!clipToFrame) {
             stagingClipRect_ = RSPropertyDrawableUtils::Rect2DrawingRect({ context.frame_.GetLeft(),
                 context.frame_.GetTop(), context.frame_.GetWidth(), context.frame_.GetHeight() });
             return true;
         }
-    } 
+    }
     if (HasProperty(RSPropertyType::CUSTOM_CLIP_TO_FRAME)) {
         auto customClipToFrame = Getter<Vector4f>(RSPropertyType::CUSTOM_CLIP_TO_FRAME);
         stagingClipRect_ =

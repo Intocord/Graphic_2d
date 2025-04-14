@@ -143,7 +143,7 @@ void RSRenderModifier::AttachProperty(RSPropertyType type, const std::shared_ptr
     }
     if (auto node = target_.lock()) {
         node->properties_.emplace(property->GetId(), property);
-        property->Attach(target_);
+        property->Attach(std::static_pointer_cast<RSRenderModifier>(shared_from_this()));
         node->AddDirtyType(GetType());
     }
     dirty_ = true;
@@ -210,8 +210,9 @@ void RSRenderModifier::OnAttachModifier(RSRenderNode& node)
     target_ = node.weak_from_this();
     for (auto& [type, property] : properties_) {
         node.properties_.emplace(property->GetId(), property);
-        property->Attach(target_);
+        property->Attach(std::static_pointer_cast<RSRenderModifier>(shared_from_this()));
     }
+    dirty_ = true;
 }
 
 void RSRenderModifier::OnDetachModifier()
@@ -308,7 +309,6 @@ bool RSCustomRenderModifier<T>::OnApply(RSModifierContext& context)
     stagingGravity_ = context.frameGravity_;
     ModifierNG::RSPropertyType propType = StyleTypeConvertor::getPropertyType(Type);
     stagingDrawCmd_ = Getter<Drawing::DrawCmdListPtr>(propType, nullptr);
-
     return stagingDrawCmd_ != nullptr;
 }
 
@@ -331,7 +331,7 @@ void RSCustomRenderModifier<T>::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect&
     }
     Drawing::Matrix mat;
     if (isCanvasNode_ && RSPropertyDrawableUtils::GetGravityMatrix(
-                             gravity_, rect, renderDrawCmd_->GetWidth(), renderDrawCmd_->GetHeight(), mat)) {
+        gravity_, rect, renderDrawCmd_->GetWidth(), renderDrawCmd_->GetHeight(), mat)) {
         canvas.ConcatMatrix(mat);
     }
     renderDrawCmd_->Playback(canvas, &rect);

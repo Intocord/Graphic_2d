@@ -39,7 +39,6 @@ bool RSDynamicLightUpRenderModifier::OnApply(RSModifierContext& context)
     }
     auto rate = Getter<float>(RSPropertyType::DYNAMIC_LIGHT_UP_RATE);
     auto degree = Getter<float>(RSPropertyType::DYNAMIC_LIGHT_UP_DEGREE);
-
     if (ROSEN_GNE(rate, 0.0) && ROSEN_GE(degree, -1.0) && ROSEN_LE(degree, 1.0)) {
         stagingDynamicLightUpRate_ = Getter<float>(RSPropertyType::DYNAMIC_LIGHT_UP_RATE, 0.f);
         stagingDynamicLightUpDeg_ = Getter<float>(RSPropertyType::DYNAMIC_LIGHT_UP_DEGREE, 0.f);

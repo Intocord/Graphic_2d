@@ -21,24 +21,15 @@ const RSBoundsRenderModifier::LegacyPropertyApplierMap RSBoundsRenderModifier::L
     { RSPropertyType::BOUNDS, RSRenderModifier::PropertyApplyHelper<Vector4f, &RSProperties::SetBounds> },
 };
 
-void RSBoundsRenderModifier::OnSync()
-{
-    if (needSync_) {
-        renderCornerRadius = cornerRadius;
-        renderBounds = bounds;
-    }
-    needSync_ = false;
-}
-
 bool RSBoundsRenderModifier::OnApply(RSModifierContext& context)
 {
-    bounds = Getter<Vector4f>(RSPropertyType::BOUNDS, { 0.0f, 0.0f, 0.0f, 0.0f });
-    cornerRadius = Getter<Vector4f>(RSPropertyType::CORNER_RADIUS, { 0.0f, 0.0f, 0.0f, 0.0f });
+    auto bounds = Getter<Vector4f>(RSPropertyType::BOUNDS, Vector4f());
+    auto cornerRadius = Getter<Vector4f>(RSPropertyType::CORNER_RADIUS, Vector4f());
     context.bounds_.SetLeft(bounds.x_);
     context.bounds_.SetTop(bounds.y_);
     context.bounds_.SetRight(bounds.z_);
     context.bounds_.SetBottom(bounds.w_);
-    context.clipBounds_.borderRadius_ = cornerRadius;
+    context.clipBoundsParams_.borderRadius_ = cornerRadius;
     return true;
 }
 } // namespace OHOS::Rosen::ModifierNG

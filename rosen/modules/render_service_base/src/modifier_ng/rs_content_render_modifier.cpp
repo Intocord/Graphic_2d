@@ -41,7 +41,6 @@ void RSChildrenDrawable::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)
 void RSChildrenDrawable::Purge()
 {
     stagingChildrenDrawableVec_.clear();
-    needSync_ = true;
     OnSync();
 }
 } // namespace OHOS::Rosen::ModifierNG

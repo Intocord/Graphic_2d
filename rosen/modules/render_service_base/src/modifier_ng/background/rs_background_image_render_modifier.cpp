@@ -195,8 +195,8 @@ std::shared_ptr<Drawing::Image> RSBackgroundImageRenderModifier::MakeFromTexture
     Drawing::ColorType colorType = GetColorTypeFromVKFormat(vkTextureInfo->format);
     Drawing::BitmapFormat bitmapFormat = { colorType, Drawing::AlphaType::ALPHATYPE_PREMUL };
     if (!dmaImage->BuildFromTexture(*canvas.GetGPUContext(), backendTexture_.GetTextureInfo(),
-            Drawing::TextureOrigin::TOP_LEFT, bitmapFormat, nullptr, NativeBufferUtils::DeleteVkImage,
-            cleanUpHelper_->Ref())) {
+        Drawing::TextureOrigin::TOP_LEFT, bitmapFormat, nullptr, NativeBufferUtils::DeleteVkImage,
+        cleanUpHelper_->Ref())) {
         RS_LOGE("RSBackgroundImageRenderModifier build image failed");
         return nullptr;
     }
