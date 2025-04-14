@@ -277,6 +277,8 @@ void RSSubThread::DrawableCache(std::shared_ptr<DrawableV2::RSSurfaceRenderNodeD
         nodeDrawable->SetSubThreadSkip(true);
         doingCacheProcessNum_--;
         RSSubThreadManager::Instance()->NodeTaskNotify(nodeId);
+        RSUifirstManager::Instance().AddProcessSkippedNode(nodeId);
+        RSMainThread::Instance()->RequestNextVSync("subthreadSkipped");
         return;
     }
     if (nodeDrawable->UseDmaBuffer()) {
@@ -294,7 +296,7 @@ void RSSubThread::DrawableCache(std::shared_ptr<DrawableV2::RSSurfaceRenderNodeD
 
     RSSubThreadManager::Instance()->NodeTaskNotify(nodeId);
 
-    RSMainThread::Instance()->RequestNextVSync("subthread");
+    RSMainThread::Instance()->RequestNextVSync("subthreadDone");
 
     // mark nodedrawable can release
     RSUifirstManager::Instance().AddProcessDoneNode(nodeId);
