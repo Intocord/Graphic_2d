@@ -43,6 +43,7 @@ namespace OHOS {
 namespace Rosen {
 class RSPaintFilterCanvas;
 class RSUniHwcVisitor;
+class RSOcclusionHandler;
 class RSUniRenderVisitor : public RSNodeVisitor {
 public:
     using SurfaceDirtyMgrPair = std::pair<std::shared_ptr<RSSurfaceRenderNode>, std::shared_ptr<RSSurfaceRenderNode>>;
@@ -306,6 +307,9 @@ private:
 
     void CollectSelfDrawingNodeRectInfo(RSSurfaceRenderNode& node);
 
+    void CollectSubTreeAndProcessOcclusion(RSRenderNode& node, bool subTreeSkipped);
+
+    void InitializeOcclusionHandler(RSRootRenderNode& node);
     friend class RSUniHwcVisitor;
     std::unique_ptr<RSUniHwcVisitor> hwcVisitor_;
 
@@ -447,6 +451,8 @@ private:
     bool globalShouldPaint_ = true;
 
     int32_t rsDisplayNodeChildNum_ = 0;
+
+    std::shared_ptr<RSOcclusionHandler> curOcclusionHandler_;
 };
 } // namespace Rosen
 } // namespace OHOS
