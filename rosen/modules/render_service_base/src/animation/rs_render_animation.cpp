@@ -265,7 +265,7 @@ void RSRenderAnimation::ProcessOnRepeatFinish()
     RSMessageProcessor::Instance().AddUIMessage(ExtractPid(id_), command);
 }
 
-bool RSRenderAnimation::Animate(int64_t time)
+std::tuple<bool, int64_t> RSRenderAnimation::Animate(int64_t time)
 {
     // calculateAnimationValue_ is embedded modify for stat animate frame drop
     calculateAnimationValue_ = true;
@@ -273,18 +273,18 @@ bool RSRenderAnimation::Animate(int64_t time)
     if (!IsRunning()) {
         ROSEN_LOGD("RSRenderAnimation::Animate, IsRunning is false!");
         RS_OPTIONAL_TRACE_NAME_FMT("Animation[%llu] animate not running, state is [%d]", id_, state_);
-        return state_ == AnimationState::FINISHED;
+        return { state_ == AnimationState::FINISHED, 0 };
     }
 
     // set start time and return
     if (needUpdateStartTime_) {
         SetStartTime(time);
-        return state_ == AnimationState::FINISHED;
+        return { state_ == AnimationState::FINISHED, 0 };
     }
 
     // if time not changed since last frame, return
     if (time == animationFraction_.GetLastFrameTime()) {
-        return state_ == AnimationState::FINISHED;
+        return { state_ == AnimationState::FINISHED, 0 };
     }
 
     if (needInitialize_) {
@@ -296,12 +296,12 @@ bool RSRenderAnimation::Animate(int64_t time)
     float frameInterval = (time - animationFraction_.GetLastFrameTime()) * 1.0f / NS_TO_S;
 
     // convert time to fraction
-    auto [fraction, isInStartDelay, isFinished, isRepeatFinished] = animationFraction_.GetAnimationFraction(time);
-    if (isInStartDelay) {
+    auto [fraction, leftDelayTime, isFinished, isRepeatFinished] = animationFraction_.GetAnimationFraction(time);
+    if (leftDelayTime > 0) {
         calculateAnimationValue_ = false;
         ProcessFillModeOnStart(fraction);
-        ROSEN_LOGD("RSRenderAnimation::Animate, isInStartDelay is true");
-        return false;
+        ROSEN_LOGD("RSRenderAnimation::Animate, leftDelayTime %{public}lu", leftDelayTime);
+        return { false, leftDelayTime };
     }
 
     RecordLastAnimateValue();
@@ -315,9 +315,9 @@ bool RSRenderAnimation::Animate(int64_t time)
     if (isFinished) {
         ProcessFillModeOnFinish(fraction);
         ROSEN_LOGD("RSRenderAnimation::Animate, isFinished is true");
-        return true;
+        return { true, 0 };
     }
-    return isFinished;
+    return { isFinished, 0 };
 }
 
 void RSRenderAnimation::SetStartTime(int64_t time)
