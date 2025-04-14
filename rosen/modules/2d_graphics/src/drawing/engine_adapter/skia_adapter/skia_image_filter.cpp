@@ -53,6 +53,17 @@ static inline SkTileMode ConvertToSkTileMode(const TileMode& mode)
     }
 }
 
+static inline SkFilterMode ConvertToSkFilterMode(const FilterMode& options) {
+    switch (options) {
+        case FilterMode::LINEAR:
+            return SkFilterMode::kLinear;
+        case FilterMode::NEAREST:
+            return SkFilterMode::kNearest;
+        default:
+            return SkFilterMode::kLinear;
+    }
+}
+
 void SkiaImageFilter::InitWithBlur(scalar sigmaX, scalar sigmaY, TileMode mode, const std::shared_ptr<ImageFilter> f,
     ImageBlurType blurType, const Rect& cropRect)
 {
@@ -149,21 +160,22 @@ void SkiaImageFilter::InitWithGradientBlur(float radius,
     return;
 }
 
-void SkiaImageFilter::InitWithBitmap(const std::shared_ptr<Image>& image, const Rect& srcRect, const Rect& dstRect)
+void SkiaImageFilter::InitWithImage(const std::shared_ptr<Image>& image, const Rect& srcRect, const Rect& dstRect,
+    const SamplingOptions& options)
 {
     if (image == nullptr) {
-        LOGD("SkiaImageFilter::InitWithBitmap: image is nullptr!");
+        LOGD("SkiaImageFilter::InitWithImage: image is nullptr!");
         return;
     }
     SkRect skSrcRect = SkRect::MakeLTRB(srcRect.GetLeft(), srcRect.GetTop(), srcRect.GetRight(), srcRect.GetBottom());
     SkRect skDstRect = SkRect::MakeLTRB(dstRect.GetLeft(), dstRect.GetTop(), dstRect.GetRight(), dstRect.GetBottom());
     auto imageImpl = image->GetImpl<SkiaImage>();
     if (imageImpl == nullptr) {
-        LOGD("SkiaImageFilter::InitWithBitmap: imageImpl is nullptr!");
+        LOGD("SkiaImageFilter::InitWithImage: imageImpl is nullptr!");
         return;
     }
-    filter_ = SkImageFilters::Image(
-        imageImpl->GetImage(), skSrcRect, skDstRect, SkSamplingOptions(SkFilterMode::kLinear));
+    filter_ = SkImageFilters::Image(imageImpl->GetImage(), skSrcRect, skDstRect,
+        SkSamplingOptions(ConvertToSkFilterMode(options.GetFilterMode())));
 }
 
 sk_sp<SkImageFilter> SkiaImageFilter::GetImageFilter() const
