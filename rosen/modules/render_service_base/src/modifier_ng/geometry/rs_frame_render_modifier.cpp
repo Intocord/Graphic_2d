@@ -49,12 +49,12 @@ void RSFrameRenderModifier::CalculateFrameOffset(RSModifierContext& context)
     frameOffsetX_ = context.frame_.GetLeft() - context.bounds_.GetLeft();
     frameOffsetY_ = context.frame_.GetTop() - context.bounds_.GetTop();
     if (isinf(frameOffsetX_)) {
-        frameOffsetX_ = 0.;
+        frameOffsetX_ = 0.f;
     }
     if (isinf(frameOffsetY_)) {
-        frameOffsetY_ = 0.;
+        frameOffsetY_ = 0.f;
     }
-    if (frameOffsetX_ != 0. || frameOffsetY_ != 0.) {
+    if (frameOffsetX_ != 0.f || frameOffsetY_ != 0.f) {
         isDrawn_ = true;
     }
 }

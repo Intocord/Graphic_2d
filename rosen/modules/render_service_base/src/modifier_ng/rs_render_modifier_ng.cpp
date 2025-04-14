@@ -331,7 +331,7 @@ void RSCustomRenderModifier<T>::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect&
     }
     Drawing::Matrix mat;
     if (isCanvasNode_ && RSPropertyDrawableUtils::GetGravityMatrix(
-                             gravity_, rect, renderDrawCmd_->GetWidth(), renderDrawCmd_->GetHeight(), mat)) {
+        gravity_, rect, renderDrawCmd_->GetWidth(), renderDrawCmd_->GetHeight(), mat)) {
         canvas.ConcatMatrix(mat);
     }
     renderDrawCmd_->Playback(canvas, &rect);
