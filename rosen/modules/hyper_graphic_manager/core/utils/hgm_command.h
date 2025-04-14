@@ -112,6 +112,8 @@ public:
         int32_t down;
         // Does this game app require Adaptive Sync? Yes/No/Skip Required
         int32_t supportAS;
+        // milliseconds
+        int32_t upTimeOut;
         // <bufferName, fps>
         std::unordered_map<std::string, int32_t> bufferFpsMap;
     };
@@ -205,8 +207,6 @@ public:
     // <"up_timeout_ms", 3000>
     std::unordered_map<std::string, std::string> timeoutStrategyConfig_;
     std::unordered_map<std::string, std::string> videoCallLayerConfig_;
-    // <"pkgName", "1">
-    std::unordered_map<std::string, std::string> hfbcConfig_;
     StrategyConfigMap strategyConfigs_;
     ScreenConfigMap screenConfigs_;
     SupportedModeMap supportedModeConfigs_;

@@ -57,7 +57,7 @@ void RSDrawFrame::RenderFrame()
     RS_TRACE_NAME_FMT("RenderFrame");
     // The destructor of GPUCompositonCacheGuard, a memory release check will be performed
     RSMainThread::GPUCompositonCacheGuard guard;
-    RsFrameReport::GetInstance().ReportSchedEvent(FrameSchedEvent::RS_UNI_RENDER_START, {});
+    RsFrameReport::GetInstance().UniRenderStart();
     JankStatsRenderFrameStart();
     unirenderInstance_.IncreaseFrameCount();
     RSUifirstManager::Instance().ProcessSubDoneNode();
@@ -69,7 +69,6 @@ void RSDrawFrame::RenderFrame()
     UnblockMainThread();
     RsFrameReport::GetInstance().UnblockMainThread();
     Render();
-    RsFrameReport::GetInstance().ReportSchedEvent(FrameSchedEvent::RS_RENDER_END, {});
     ReleaseSelfDrawingNodeBuffer();
     NotifyClearGpuCache();
     RSMainThread::Instance()->CallbackDrawContextStatusToWMS(true);
@@ -82,7 +81,7 @@ void RSDrawFrame::RenderFrame()
     MemoryManager::MemoryOverCheck(unirenderInstance_.GetRenderEngine()->GetRenderContext()->GetDrGPUContext());
     JankStatsRenderFrameEnd(doJankStats);
     RSPerfMonitorReporter::GetInstance().ReportAtRsFrameEnd();
-    RsFrameReport::GetInstance().RenderEnd();
+    RsFrameReport::GetInstance().UniRenderEnd();
 }
 
 void RSDrawFrame::NotifyClearGpuCache()
@@ -147,7 +146,7 @@ void RSDrawFrame::PostAndWait()
     }
 }
 
-void RSDrawFrame::PostDirectCompositionJankStats(const JankDurationParams& rsParams)
+void RSDrawFrame::PostDirectCompositionJankStats(const JankDurationParams& rsParams, bool optimizeLoad)
 {
     RS_TRACE_NAME_FMT("PostDirectCompositionJankStats, parallel type %d", static_cast<int>(rsParallelType_));
     switch (rsParallelType_) {
@@ -156,10 +155,17 @@ void RSDrawFrame::PostDirectCompositionJankStats(const JankDurationParams& rsPar
         case RsParallelType::RS_PARALLEL_TYPE_ASYNC: // wait until sync finish in render thread
         default: {
             bool isReportTaskDelayed = unirenderInstance_.IsMainLooping();
-            auto task = [rsParams, isReportTaskDelayed]() -> void {
-                RSJankStats::GetInstance().HandleDirectComposition(rsParams, isReportTaskDelayed);
-            };
-            unirenderInstance_.PostTask(task);
+            if (optimizeLoad) { // judge whether we should post task to unirender thread when we need to optimize load
+                auto postTaskHandler = [this](const std::function<void()>& task) {
+                    unirenderInstance_.PostTask(task);
+                };
+                RSJankStats::GetInstance().HandleDirectComposition(rsParams, isReportTaskDelayed, postTaskHandler);
+            } else { // directly post task to unirender thread when we do not need to optimize load
+                auto task = [rsParams, isReportTaskDelayed]() -> void {
+                    RSJankStats::GetInstance().HandleDirectComposition(rsParams, isReportTaskDelayed);
+                };
+                unirenderInstance_.PostTask(task);
+            }
         }
     }
 }

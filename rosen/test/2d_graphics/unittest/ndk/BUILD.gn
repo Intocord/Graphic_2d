@@ -12,8 +12,8 @@
 # limitations under the License.
 
 import("//build/test.gni")
+import("//foundation/graphic/graphic_2d/frameworks/text/config.gni")
 import("//foundation/graphic/graphic_2d/graphic_config.gni")
-import("//foundation/graphic/graphic_2d/text/config.gni")
 
 module_output_path = "graphic_2d/graphic_2d/rosen/modules/2d_graphics/ndk/"
 
@@ -52,6 +52,7 @@ ohos_unittest("2d_graphics_ndk_test") {
     "drawing_text_lineTypography_test.cpp",
     "drawing_text_line_test.cpp",
     "drawing_text_run_test.cpp",
+    "drawing_text_typography_strut_style_test.cpp",
     "drawing_text_typography_test.cpp",
     "drawing_typeface_test.cpp",
   ]
@@ -64,7 +65,6 @@ ohos_unittest("2d_graphics_ndk_test") {
     "$graphic_2d_root/rosen/modules/2d_graphics/src/drawing/engine_adapter",
     "$graphic_2d_root/rosen/modules/render_service_client",
     "$rosen_text_root/service/texgine/src",
-    "//third_party/googletest/googletest/include",
   ]
 
   cflags_cc = [
@@ -78,7 +78,6 @@ ohos_unittest("2d_graphics_ndk_test") {
       "$rosen_text_root/interface/export",
       "$rosen_text_root/adapter/skia",
       "$graphic_2d_root/rosen/modules/render_service_base/include",
-      "//third_party/skia",
     ]
     defines += [ "USE_GRAPHIC_TEXT_GINE" ]
   } else {
@@ -93,7 +92,6 @@ ohos_unittest("2d_graphics_ndk_test") {
     "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics",
     "$graphic_2d_root/rosen/modules/2d_graphics/drawing_ndk:native_drawing_ndk",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
-    "//third_party/googletest:gtest_main",
   ]
 
   subsystem_name = "graphic"
