@@ -4915,7 +4915,6 @@ HWTEST_F(RSMainThreadTest, IsBufferNeedUpdateTest, TestSize.Level1)
     ASSERT_NE(mainThread, nullptr);
     EXPECT_FALSE(mainThread->IsBufferNeedUpdate());
     std::vector<std::shared_ptr<RSSurfaceRenderNode>> hardwareEnabledNodes;
-    mainThread->hardwareEnabledNodes_ = hardwareEnabledNodes;
     NodeId id = 0;
     auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(id, mainThread->context_);
     sptr<SurfaceBuffer> preBuffer = OHOS::SurfaceBuffer::Create();
@@ -4927,6 +4926,7 @@ HWTEST_F(RSMainThreadTest, IsBufferNeedUpdateTest, TestSize.Level1)
     surfaceNode->surfaceHandler_->isCurrentFrameBufferConsumed_ = true;
     surfaceNode->lastFrameInVisibleRegion_ = true;
     hardwareEnabledNodes.push_back(surfaceNode);
+    mainThread->hardwareEnabledNodes_ = hardwareEnabledNodes;
     EXPECT_TRUE(mainThread->IsBufferNeedUpdate());
 }
 
