@@ -13,14 +13,12 @@
  * limitations under the License.
  */
 
-#undef private
-#define private public
-
-#undef protected
-#define protected public
-
 #include "gtest/gtest.h"
+#define private public
+#define protected public
 #include "gfx/performance/rs_perfmonitor_reporter.h"
+#undef private
+#undef protected
 #include "pipeline/rs_context.h"
 
 using namespace testing;
