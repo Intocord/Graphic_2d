@@ -86,7 +86,6 @@ HWTEST_F(RSPerfmonitorReporterTest, EndRendergroupMonitorTest, TestSize.Level1)
     startTime = high_resolution_clock::now();
     perfMonitor.EndRendergroupMonitor(startTime, nodeId3, ctx, updateTimes);
     EXPECT_EQ(perfMonitor.drawingCacheLastTwoTimestampMap_[nodeId3].size(), 1);
-
 }
 
 /**
