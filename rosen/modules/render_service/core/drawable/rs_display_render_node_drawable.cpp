@@ -334,6 +334,14 @@ void RSDisplayRenderNodeDrawable::RenderOverDraw()
     curCanvas_->DetachBrush();
 }
 
+static inline bool GetLayerNeedCommit(uint32_t foreCommitLayer, bool needForcepdateHwcNode, bool hasHardCursor)
+{
+    return (foreCommitLayer & ~(ForceCommitType::ForcedByHWCUpdate |
+            ForceCommitType::ForcedByPointerWindow)) ||
+            ((foreCommitLayer & ForceCommitType::ForcedByHWCUpdate) && needForcepdateHwcNode) ||
+            ((foreCommitLayer & ForceCommitType::ForcedByPointerWindow) && !hasHardCursor);
+}
+
 bool RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip(
     RSDisplayRenderParams& params, std::shared_ptr<RSProcessor> processor)
 {
@@ -410,14 +418,6 @@ bool RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip(
     DoScreenRcdTask(params, processor);
     processor->PostProcess();
     return true;
-}
-
-bool RSDisplayRenderNodeDrawable::GetLayerNeedCommit(uint32_t foreCommitLayer, bool needForcepdateHwcNode,
-    bool hasHardCursor)
-{
-    return (foreCommitLayer & ~(ForceCommitType::ForcedByHWCUpdate | ForceCommitType::ForcedByPointerWindow)) ||
-        ((foreCommitLayer & ForceCommitType::ForcedByHWCUpdate) && needForcepdateHwcNode) ||
-        ((foreCommitLayer & ForceCommitType::ForcedByPointerWindow) && !hasHardCursor);
 }
 
 void RSDisplayRenderNodeDrawable::PostClearMemoryTask() const
