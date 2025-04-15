@@ -49,9 +49,6 @@
 
 #include "text/font_mgr.h"
 
-#ifdef TP_FEATURE_ENABLE
-#include "screen_manager/touch_screen.h"
-#endif
 
 namespace OHOS {
 namespace Rosen {
@@ -103,9 +100,6 @@ bool RSRenderService::Init()
     // need called after GraphicFeatureParamManager::GetInstance().Init();
     FilterCCMInit();
 
-#ifdef TP_FEATURE_ENABLE
-    TOUCH_SCREEN->InitTouchScreen();
-#endif
     screenManager_ = CreateOrGetScreenManager();
     if (RSUniRenderJudgement::GetUniRenderEnabledType() != UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
         // screenManager initializtion executes in RSHHardwareThread under UNI_RENDER mode

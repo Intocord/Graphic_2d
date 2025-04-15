@@ -93,6 +93,7 @@
           "soc_perf",
           "accessibility",
           "frame_aware_sched",
+          "drivers_interface_tp_extra",
           "memmgr",
           "sensor",
           "qos_manager",
