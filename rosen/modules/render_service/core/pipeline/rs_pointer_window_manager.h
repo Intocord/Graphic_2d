@@ -153,8 +153,7 @@ public:
 
     bool CheckHardCursorSupport(uint32_t screenId);
     bool HasMirrorDisplay() const;
-    std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> GetHardCursorDrawable(const std::map<NodeId,
-     DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr>& hardCursorDrawables, int id);
+    std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> GetHardCursorDrawable(int id);
 
 private:
     bool isNeedForceCommitByPointer_{ false };
