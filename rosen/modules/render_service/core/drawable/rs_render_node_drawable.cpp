@@ -24,6 +24,7 @@
 #include "pipeline/render_thread/rs_uni_render_thread.h"
 #include "pipeline/render_thread/rs_uni_render_util.h"
 #include "pipeline/rs_paint_filter_canvas.h"
+#include "pipeline/rs_render_utils.h"
 #include "pipeline/rs_task_dispatcher.h"
 #include "platform/common/rs_log.h"
 #include "rs_trace.h"
@@ -583,7 +584,7 @@ void RSRenderNodeDrawable::InitCachedSurface(Drawing::GPUContext* gpuContext, co
             colorType = Drawing::ColorType::COLORTYPE_RGBA_F16;
             format = VK_FORMAT_R16G16B16A16_SFLOAT;
         }
-        cachedBackendTexture_ = RSUniRenderUtil::MakeBackendTexture(width, height, ExtractPid(nodeId_),
+        cachedBackendTexture_ = RSRenderUtils::MakeBackendTexture(width, height, ExtractPid(nodeId_),
             RSTagTracker::TAGTYPE::TAG_DRAW_RENDER_NODE, format);
         auto vkTextureInfo = cachedBackendTexture_.GetTextureInfo().GetVKTextureInfo();
         if (!cachedBackendTexture_.IsValid() || !vkTextureInfo) {
