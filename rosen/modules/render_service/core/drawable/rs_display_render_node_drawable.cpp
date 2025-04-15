@@ -354,7 +354,7 @@ bool RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip(
 #ifdef OHOS_PLATFORM
     RSUniRenderThread::Instance().SetSkipJankAnimatorFrame(true);
 #endif
-    auto hardCursorDrawable = RSPointWindowManager::Instance().GetHardCursorDrawable(GetId());
+    auto hardCursorDrawable = RSPointerWindowManager::Instance().GetHardCursorDrawable(GetId());
     bool hasHardCursor = (hardCursorDrawable != nullptr);
     bool hardCursorNeedCommit = (hasHardCursor != lastHardCursorCommitSuccess_);
     auto foreCommitLayer = RSUniRenderThread::Instance().GetRSRenderThreadParams()->GetForceCommitLayer();
