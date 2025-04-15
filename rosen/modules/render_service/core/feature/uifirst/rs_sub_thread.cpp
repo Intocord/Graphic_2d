@@ -220,6 +220,7 @@ void RSSubThread::DrawableCache(std::shared_ptr<DrawableV2::RSSurfaceRenderNodeD
     // mark nodedrawable can release
     RSUifirstManager::Instance().AddProcessDoneNode(nodeId);
     doingCacheProcessNum_--;
+    UpdateGpuMemoryInfo();
 }
 
 std::shared_ptr<Drawing::GPUContext> RSSubThread::CreateShareGrContext()
@@ -382,4 +383,13 @@ void RSSubThread::SetHighContrastIfEnabled(RSPaintFilterCanvas& canvas)
         canvas.SetHighContrast(renderEngine->IsHighContrastEnabled());
     }
 }
+
+void RSSubThread::UpdateGpuMemoryInfo()
+{
+    std::unordered_map<pid_t, size_t> gpuMem;
+    grContext_->GetUpdatedMemoryMap(gpuMem);
+    std::lock_guard<std::mutex> lock(memMutex_);
+    std::swap(gpuMemoryOfPid_, gpuMem);
+}
+
 }

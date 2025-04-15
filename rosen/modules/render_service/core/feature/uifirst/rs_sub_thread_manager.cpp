@@ -352,4 +352,17 @@ void RSSubThreadManager::ScheduleReleaseCacheSurfaceOnly(
     auto subThread = threadList_[nowIdx];
     subThread->PostTask([subThread, nodeDrawable]() { subThread->ReleaseCacheSurfaceOnly(nodeDrawable); });
 }
+
+void  RSSubThreadManager::GetGpuMemoryForReport(std::unordered_map<pid_t, size_t>& gpuMemoryOfPid)
+{
+    for (uint32_t i = 0; i < SUB_THREAD_NUM; i++) {
+        std::unordered_map<pid_t, size_t> gpuMem = threadList_[i]->GetGpuMemoryOfPid();
+        if (gpuMem.size() == 0) {
+            continue;
+        }
+        for (auto& [pid, memSize] : gpuMem) {
+            gpuMemoryOfPid[pid] += memSize;
+        }
+    }
+}
 } // namespace OHOS::Rosen

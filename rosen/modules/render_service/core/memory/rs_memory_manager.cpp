@@ -697,6 +697,11 @@ void MemoryManager::MemoryOverCheck(Drawing::GPUContext* gpuContext)
     gpuContext->GetUpdatedMemoryMap(gpuMemory);
 
     auto task = [gpuMemory = std::move(gpuMemory)]() {
+        std::unordered_map<pid_t, size_t> subthreadGpuMemory;
+        RSSubThreadManager::Instance()->GetGpuMemoryForReport(subthreadGpuMemory);
+        for (auto& [pid, memSize] : subthreadGpuMemory) {
+            gpuMemory[pid] += memSize;
+        }
         std::unordered_map<pid_t, MemorySnapshotInfo> infoMap;
         bool isTotalOver = false;
         MemorySnapshot::Instance().UpdateGpuMemoryInfo(gpuMemory, infoMap, isTotalOver);
