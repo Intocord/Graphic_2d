@@ -85,6 +85,9 @@ public:
         isEnable_.store(isEnable);
     }
 
+    void RemoveGCSurfaceNodeRecord(NodeId nodeId);
+    bool IsGCSurfaceNode(NodeId nodeId);
+
 private:
     GCLevel JudgeGCLevel(uint32_t remainBucketSize);
 
@@ -105,6 +108,7 @@ private:
         DRAWABLE_BUCKET_THR_LOW, DRAWABLE_BUCKET_THR_HIGH);
     std::mutex nodeMutex_;
     std::mutex drawableMutex_;
+    std::unordered_map<uint64_t, std::string> gcSurfaceNodeIdNameMap_;
 };
 } // namespace Rosen
 } // namespace OHOS

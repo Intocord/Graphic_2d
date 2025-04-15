@@ -108,6 +108,8 @@ public:
 
     void GetUpdatedMemoryMap(std::unordered_map<pid_t, size_t> &out) override;
 
+    void GetWindowMemoryMap(std::unordered_map<uint64_t, size_t> &out) override;
+
     void InitGpuMemoryLimit(MemoryOverflowCalllback callback, uint64_t size) override;
 #ifdef RS_ENABLE_VK
     void StoreVkPipelineCacheData() override;

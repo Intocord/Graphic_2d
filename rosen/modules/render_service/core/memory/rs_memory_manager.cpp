@@ -694,12 +694,23 @@ void MemoryManager::MemoryOverCheck(Drawing::GPUContext* gpuContext)
 
     FillMemorySnapshot();
     std::unordered_map<pid_t, size_t> gpuMemory;
+    std::unordered_map<uint64_t, size_t> gpuMemoryOfWid;
     gpuContext->GetUpdatedMemoryMap(gpuMemory);
-
-    auto task = [gpuMemory = std::move(gpuMemory)]() {
+    gpuContext->GetWindowMemoryMap(gpuMemoryOfWid);
+    
+    auto task = [gpuMemory = std::move(gpuMemory), gpuMemoryOfWid = std::move(gpuMemoryOfWid)]() {
+        std::unordered_map<pid_t, size_t> totalGpuMemoryOfPid;
+        std::unordered_map<uint64_t, size_t> totalGpuMemoryOfWid;
+        RSSubThreadManager::Instance()->GetGpuMemoryForReport(totalGpuMemoryOfPid, totalGpuMemoryOfWid);
+        for (auto& [pid, memSize] : gpuMemory) {
+            totalGpuMemoryOfPid[pid] += memSize;
+        }
+        for (auto& [wid, memSize] : gpuMemoryOfWid) {
+            totalGpuMemoryOfWid[wid] += memSize;
+        }
         std::unordered_map<pid_t, MemorySnapshotInfo> infoMap;
         bool isTotalOver = false;
-        MemorySnapshot::Instance().UpdateGpuMemoryInfo(gpuMemory, infoMap, isTotalOver);
+        MemorySnapshot::Instance().UpdateGpuMemoryInfo(totalGpuMemoryOfPid, totalGpuMemoryOfWid, infoMap, isTotalOver);
         auto now = std::chrono::steady_clock::now().time_since_epoch();
         uint64_t currentTime = std::chrono::duration_cast<std::chrono::milliseconds>(now).count();
         // total memory overflow of all processes in renderservice

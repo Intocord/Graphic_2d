@@ -60,6 +60,17 @@ public:
     {
         return grContext_;
     }
+    void UpdateGpuMemoryInfo();
+    std::unordered_map<pid_t, size_t> GetGpuMemoryOfPid()
+    {
+        std::lock_guard<std::mutex> lock(memMutex_);
+        return gpuMemoryOfPid_;
+    }
+    std::unordered_map<uint64_t, size_t> GetGpuMemoryOfWid()
+    {
+        std::lock_guard<std::mutex> lock(memMutex_);
+        return gpuMemoryOfWid_;
+    }
 
 private:
     void CreateShareEglContext();
@@ -78,6 +89,9 @@ private:
     std::mutex mutex_;
     std::queue<std::shared_ptr<Drawing::Surface>> tmpSurfaces_;
     std::atomic<unsigned int> doingCacheProcessNum_ = 0;
+    std::unordered_map<pid_t, size_t> gpuMemoryOfPid_;
+    std::unordered_map<uint64_t, size_t> gpuMemoryOfWid_;
+    std::mutex memMutex_;
 };
 }
 #endif // RENDER_SERVICE_CORE_PIPELINE_PARALLEL_RENDER_RS_SUB_THREAD_H
