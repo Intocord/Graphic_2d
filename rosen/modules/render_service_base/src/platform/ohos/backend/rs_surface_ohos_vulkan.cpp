@@ -164,6 +164,27 @@ int32_t RSSurfaceOhosVulkan::RequestNativeWindowBuffer(NativeWindowBuffer** nati
     return res;
 }
 
+bool RSSurfaceOhosVulkan::PreAllocateRedrawBuffer(int32_t width, int32_t height)
+{
+    if (mNativeWindow == nullptr) {
+        mNativeWindow = CreateNativeWindowFromSurface(&producer_);
+        ROSEN_LOGD("PreAllocateNormalBuffer: create native window");
+    }
+    for (int num = 0; num < 4; num++) {
+        NativeWindowBuffer* nativeWindowBuffer = nullptr;
+        int fenceFd = -1;
+        // 第5个参数为useAFBC，第6个参数为isProtected=false
+        if (RequestNativeWindowBuffer(&nativeWindowBuffer, width, height, fenceFd, true, false) != OHOS::GSERROR_OK) {
+            RS_TRACE_NAME("PreAllocateNormalBuffer failed.");
+            continue;
+        }
+        RS_TRACE_NAME("PreAllocateNormalBuffer normalSurfaceBufferList_ push back.");
+        std::lock_guard<std::mutex> lock(normalSurfaceBufferListMutex_);
+        normalSurfaceBufferList_.emplace_back(std::make_pair(nativeWindowBuffer, fenceFd));
+    }
+    return true;
+}
+
 bool RSSurfaceOhosVulkan::PreAllocateProtectedBuffer(int32_t width, int32_t height)
 {
     if (mNativeWindow == nullptr) {

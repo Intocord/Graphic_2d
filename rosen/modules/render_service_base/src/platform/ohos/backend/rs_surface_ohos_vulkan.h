@@ -92,6 +92,7 @@ public:
     int32_t RequestNativeWindowBuffer(NativeWindowBuffer** nativeWindowBuffer, int32_t width, int32_t height,
         int& fenceFd, bool useAFBC, bool isProtected = false);
     bool PreAllocateProtectedBuffer(int32_t width, int32_t height);
+    bool PreAllocateRedrawBuffer(int32_t width, int32_t height);
 private:
     struct NativeWindow* mNativeWindow = nullptr;
     int mWidth = -1;

@@ -143,6 +143,7 @@ void RSHardwareThread::Start()
             frameRateMgr->SetChangeDssRefreshRateCb(changeDssRefreshRateCb);
         }
     });
+    PreAllocateRedrawBuffer(0);
 }
 
 int RSHardwareThread::GetHardwareTid() const
@@ -521,6 +522,86 @@ int64_t RSHardwareThread::GetCurTimeCount()
 {
     auto curTime = std::chrono::system_clock::now().time_since_epoch();
     return std::chrono::duration_cast<std::chrono::microseconds>(curTime).count();
+}
+
+void PreAllocateNormalBuffer(uint64_t screenId)
+{
+    auto screenManager = CreateOrGetScreenManager();
+    if (screenManager == nullptr) {
+        RS_LOGE("screenManager is NULL");
+        return;
+    }
+    auto output = screenManager->GetOutput(ToScreenPhysicalId(screenId));
+    if (output == nullptr) {
+        RS_LOGE("output is NULL");
+        return;
+    }
+    auto fbSurface = output->GetFrameBufferSurface();
+    if (fbSurface == nullptr) {
+        RS_LOGE("fbSurface is NULL");
+        return;
+    }
+    
+    std::shared_ptr<RSSurfaceOhosVulkan> rsSurface;
+    auto surfaceId = fbSurface->GetUniqueId();
+    {
+        std::lock_guard<std::mutex> lock(frameBufferSurfaceOhosMapMutex_);
+        if (frameBufferSurfaceOhosMap_.count(surfaceId)) {
+            rsSurface = std::static_pointer_cast<RSSurfaceOhosVulkan>(frameBufferSurfaceOhosMap_[surfaceId]);
+        } else {
+            rsSurface = std::make_shared<RSSurfaceOhosVulkan>(fbSurface);
+            frameBufferSurfaceOhosMap_[surfaceId] = rsSurface;
+        }
+    }
+    
+    auto screenInfo = screenManager->QueryScreenInfo(screenId);
+    rsSurface->PreAllocateNormalBuffer(screenInfo.phyWidth, screenInfo.phyHeight);
+}
+
+void RSHardwareThread::PreAllocateRedrawBuffer(uint64_t screenId)
+{
+    auto screenManager = CreateOrGetScreenManager();
+    if (screenManager == nullptr) {
+        return;
+    }
+    
+    auto output = screenManager->GetOutput(ToScreenPhysicalId(screenId));
+    if (output == nullptr) {
+        return;
+    }
+    
+    auto fbSurface = output->GetFrameBufferSurface();
+    if (fbSurface == nullptr) {
+        return;
+    }
+    
+    auto surfaceId = fbSurface->GetUniqueId();
+    std::shared_ptr<RSSurfaceOhosVulkan> rsSurface;
+    
+    {
+        std::lock_guard<std::mutex> lock(frameBufferSurfaceOhosMapMutex_);
+        if (frameBufferSurfaceOhosMap_.count(surfaceId)) {
+            rsSurface = std::static_pointer_cast<RSSurfaceOhosVulkan>(frameBufferSurfaceOhosMap_[surfaceId]);
+        } else {
+            rsSurface = std::make_shared<RSSurfaceOhosVulkan>(fbSurface);
+            frameBufferSurfaceOhosMap_[surfaceId] = rsSurface;
+        }
+    }
+    
+    auto usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_MEM_DMA | BUFFER_USAGE_MEM_FB;
+    rsSurface->SetSurfaceBufferUsage(usage);
+    
+    auto screenInfo = screenManager->QueryScreenInfo(screenId);
+    
+    for (uint32_t num = 0; num < 4; ++num) {
+        NativeWindowBuffer* nativeWindowBuffer = nullptr;
+        int fenceFd = -1;
+        
+        if (rsSurface->RequestNativeWindowBuffer(&nativeWindowBuffer, 
+            screenInfo.phyWidth, screenInfo.phyHeight, fenceFd, true, false) != OHOS::GSERROR_OK) {
+            continue;
+        }
+    }
 }
 
 void RSHardwareThread::PreAllocateProtectedBuffer(sptr<SurfaceBuffer> buffer, uint64_t screenId)
