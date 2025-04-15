@@ -228,6 +228,12 @@ void RSPointerWindowManager::CollectAllHardCursor(
 std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> RSPointerWindowManager::GetHardCursorDrawable(
     const std::map<NodeId,DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr>& hardCursorDrawables, int id)
 {
+    auto& uniParam = RSUniRenderThread::Instance().GetRSRenderThreadParams();
+    if (!uniParam) {
+        RS_LOGE("RSDisplayRenderNodeDrawable::HardCursorCreateLayer uniParam is null");
+        return nullptr;
+    }
+    auto& hardCursorDrawables = uniParam->GetHardCursorDrawables();
     if (hardCursorDrawables.empty()) {
         return nullptr;
     }
