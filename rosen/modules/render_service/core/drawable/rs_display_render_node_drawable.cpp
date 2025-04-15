@@ -290,28 +290,8 @@ std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> RSDisplayRenderNodeDraw
         RS_LOGE("RSDisplayRenderNodeDrawable::HardCursorCreateLayer uniParam is null");
         return nullptr;
     }
-    auto& hardCursorDrawables = uniParam->GetHardCursorDrawables();
-    if (hardCursorDrawables.empty()) {
-        return nullptr;
-    }
-    auto iter = hardCursorDrawables.find(GetId());
-    if (iter == hardCursorDrawables.end()) {
-        return nullptr;
-    }
-    auto& hardCursorDrawable = iter->second;
-    if (!hardCursorDrawable) {
-        return nullptr;
-    }
-    auto surfaceParams = static_cast<RSSurfaceRenderParams*>(hardCursorDrawable->GetRenderParams().get());
-    if (!surfaceParams) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::HardCursorCreateLayer surfaceParams is null");
-        return nullptr;
-    }
-    auto surfaceDrawable = std::static_pointer_cast<RSSurfaceRenderNodeDrawable>(hardCursorDrawable);
-    if (surfaceDrawable && surfaceParams->GetHardCursorStatus()) {
-        return std::static_pointer_cast<RSSurfaceRenderNodeDrawable>(surfaceDrawable);
-    }
-    return nullptr;
+    return RSPointWindowManager::Instance().GetHardCursorDrawable(uniParam->GetHardCursorDrawables(),
+        GetId());
 }
 
 void RSDisplayRenderNodeDrawable::RenderOverDraw()

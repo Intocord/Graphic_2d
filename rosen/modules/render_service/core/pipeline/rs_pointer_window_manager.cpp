@@ -224,5 +224,31 @@ void RSPointerWindowManager::CollectAllHardCursor(
         }
     }
 }
+
+std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> RSPointerWindowManager::GetHardCursorDrawable(
+    const std::map<NodeId,DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr>& hardCursorDrawables, int id)
+{
+    if (hardCursorDrawables.empty()) {
+        return nullptr;
+    }
+    auto iter = hardCursorDrawables.find(GetId());
+    if (iter == hardCursorDrawables.end()) {
+        return nullptr;
+    }
+    auto& hardCursorDrawable = iter->second;
+    if (!hardCursorDrawable) {
+        return nullptr;
+    }
+    auto surfaceParams = static_cast<RSSurfaceRenderParams*>(hardCursorDrawable->GetRenderParams().get());
+    if (!surfaceParams) {
+        RS_LOGE("RSDisplayRenderNodeDrawable::HardCursorCreateLayer surfaceParams is null");
+        return nullptr;
+    }
+    auto surfaceDrawable = std::static_pointer_cast<DrawableV2::RSSurfaceRenderNodeDrawable>(hardCursorDrawable);
+    if (surfaceDrawable && surfaceParams->GetHardCursorStatus()) {
+        return std::static_pointer_cast<DrawableV2::RSSurfaceRenderNodeDrawable>(surfaceDrawable);
+    }
+    return nullptr;
+}
 } // namespace Rosen
 } // namespace OHOS
