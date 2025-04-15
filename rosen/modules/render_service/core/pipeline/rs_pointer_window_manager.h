@@ -20,6 +20,7 @@
 #include "pipeline/rs_display_render_node.h"
 #include "pipeline/rs_surface_render_node.h"
 #include "pipeline/rs_processor_factory.h"
+#include "drawable/rs_surface_render_node_drawable.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -152,6 +153,7 @@ public:
 
     bool CheckHardCursorSupport(uint32_t screenId);
     bool HasMirrorDisplay() const;
+    std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> GetHardCursorDrawable(int id);
 
 private:
     bool isNeedForceCommitByPointer_{ false };

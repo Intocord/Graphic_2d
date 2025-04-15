@@ -354,10 +354,16 @@ bool RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip(
 #ifdef OHOS_PLATFORM
     RSUniRenderThread::Instance().SetSkipJankAnimatorFrame(true);
 #endif
-    auto isHardCursor = HardCursorCreateLayer(processor);
+    auto hardCursorDrawable = RSPointWindowManager::Instance().GetHardCursorDrawable(GetId());
+    bool hasHardCursor = (hardCursorDrawable != nullptr);
+    bool hardCursorNeedCommit = (hasHardCursor != lastHardCursorCommitSuccess_);
+    auto foreCommitLayer = RSUniRenderThread::Instance().GetRSRenderThreadParams()->GetForceCommitLayer();
+    bool layerNeedCommit = true;
+
     RS_TRACE_NAME_FMT("DisplayNode skip, isForceCommitLayer: %d, isHardCursor: %d",
-        RSUniRenderThread::Instance().GetRSRenderThreadParams()->GetForceCommitLayer(), isHardCursor);
-    if (!RSUniRenderThread::Instance().GetRSRenderThreadParams()->GetForceCommitLayer() && !isHardCursor) {
+        foreCommitLayer, hardCursorNeedCommit);
+    layerNeedCommit = GetLayerNeedCommit(foreCommitLayer, params.GetForceUpdateHwcNode(), hasHardCursor);
+    if (!layerNeedCommit && !hardCursorNeedCommit) {
         RS_TRACE_NAME("DisplayNodeSkip skip commit");
         return true;
     }
@@ -366,7 +372,10 @@ bool RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip(
         RS_LOGE("RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip processor init failed");
         return false;
     }
-
+    lastHardCursorCommitSuccess_ = hasHardCursor;
+    if (hardCursorDrawable) {
+        processor->CreateLayerForRenderThread(*hardCursorDrawable);
+    }
     auto& hardwareDrawables =
         RSUniRenderThread::Instance().GetRSRenderThreadParams()->GetHardwareEnabledTypeDrawables();
     for (const auto& [displayNodeId, drawable] : hardwareDrawables) {
@@ -401,6 +410,14 @@ bool RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip(
     DoScreenRcdTask(params, processor);
     processor->PostProcess();
     return true;
+}
+
+bool RSDisplayRenderNodeDrawable::GetLayerNeedCommit(uint32_t foreCommitLayer, bool needForcepdateHwcNode,
+    bool hasHardCursor)
+{
+    return (foreCommitLayer & ~(ForceCommitType::ForcedByHWCUpdate | ForceCommitType::ForcedByPointerWindow)) ||
+        ((foreCommitLayer & ForceCommitType::ForcedByHWCUpdate) && needForcepdateHwcNode) ||
+        ((foreCommitLayer & ForceCommitType::ForcedByPointerWindow) && !hasHardCursor);
 }
 
 void RSDisplayRenderNodeDrawable::PostClearMemoryTask() const

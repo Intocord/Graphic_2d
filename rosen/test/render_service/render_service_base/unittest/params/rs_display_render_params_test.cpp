@@ -296,4 +296,21 @@ HWTEST_F(RSDisplayRenderParamsTest, GetVirtualScreenMuteStatus, TestSize.Level1)
     params.virtualScreenMuteStatus_ = true;
     ASSERT_TRUE(params.GetVirtualScreenMuteStatus());
 }
+
+/**
+ * @tc.name: SetForceUpdateHwcNode
+ * @tc.desc: test result of SetForceUpdateHwcNode
+ * @tc.type: FUNC
+ * @tc.require: issueIC0AQO
+ */
+HWTEST_F(RSDisplayRenderParamsTest, SetForceUpdateHwcNode, TestSize.Level1)
+{
+    constexpr NodeId id = TestSrc::limitNumber::Uint64[0];
+    RSDisplayRenderParams params(id);
+    params.needForceUpdateHwcNode_ = true;
+    params.SetForceUpdateHwcNode(true);
+    ASSERT_TRUE(params.needForceUpdateHwcNode_);
+    params.SetForceUpdateHwcNode(false);
+    ASSERT_FALSE(params.needForceUpdateHwcNode_);
+}
 } // namespace OHOS::Rosen

@@ -346,6 +346,16 @@ public:
         return isHardwareForcedDisabled_;
     }
 
+    void SetLastFrameInVisibleRegion(bool inVisible)
+    {
+        lastFrameInVisibleRegion_ = inVisible;
+    }
+
+    bool GetLastFrameInVisibleRegion() const
+    {
+        return lastFrameInVisibleRegion_;
+    }
+
     bool IsLeashOrMainWindow() const
     {
         return nodeType_ <= RSSurfaceNodeType::LEASH_WINDOW_NODE;
@@ -1618,6 +1628,7 @@ private:
     bool isSubSurfaceNode_ = false;
     bool isNodeToBeCaptured_ = false;
     bool doDirectComposition_ = true;
+    bool lastFrameInVisibleRegion_ = true;
     bool isSkipDraw_ = false;
     bool needHidePrivacyContent_ = false;
     bool isHardwareForcedByBackgroundAlpha_ = false;
