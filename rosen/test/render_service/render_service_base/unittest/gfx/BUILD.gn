@@ -34,11 +34,12 @@ ohos_unittest("RSRenderServiceBaseGfxTest") {
     "$graphic_2d_root/rosen/modules/render_service_base:export_config",
   ]
 
-  deps = [ "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base" ]
+  deps = [ "../../../../../modules/render_service_base:librender_service_base" ]
 
   cflags = [ "-Dprivate=public" ]
 
-  include_dirs = [ "$graphic_2d_root/rosen/modules/render_service_base/include" ]
+  include_dirs =
+      [ "$graphic_2d_root/rosen/modules/render_service_base/include" ]
 
   subsystem_name = "graphic"
 }
