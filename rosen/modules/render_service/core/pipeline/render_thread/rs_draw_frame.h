@@ -67,7 +67,7 @@ private:
     std::unordered_map<NodeId, std::weak_ptr<RSRenderNode>> stagingSyncCanvasDrawingNodes_;
     RsParallelType rsParallelType_;
     static bool debugTraceEnabled_;
-    int32_t startTime_ = 0;
+    int64_t startTime_ = 0;
     int longFrameCount_ = 0;
 };
 } // namespace Rosen
