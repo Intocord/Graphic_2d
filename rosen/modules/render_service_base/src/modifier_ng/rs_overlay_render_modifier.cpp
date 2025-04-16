@@ -33,6 +33,12 @@ const RSParticleRenderModifier::LegacyPropertyApplierMap RSParticleRenderModifie
                                                 &RSProperties::SetParticleNoiseFields> },
 };
 
+void RSParticleRenderModifier::ResetProperties(RSProperties& properties)
+{
+    properties.SetEmitterUpdater({});
+    properties.SetParticleNoiseFields({});
+}
+
 bool RSParticleRenderModifier::OnApply(RSModifierContext& context)
 {
     const auto& particleVector = Getter<RSRenderParticleVector>(RSPropertyType::PARTICLE);

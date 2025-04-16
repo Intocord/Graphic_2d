@@ -30,6 +30,12 @@ const RSBackgroundShaderRenderModifier::LegacyPropertyApplierMap
                 &RSProperties::GetBackgroundShaderProgress> },
     };
 
+void RSBackgroundShaderRenderModifier::ResetProperties(RSProperties& properties)
+{
+    properties.SetBackgroundShader({});
+    properties.SetBackgroundShaderProgress(0.f);
+}
+
 bool RSBackgroundShaderRenderModifier::OnApply(RSModifierContext& context)
 {
     if (!HasProperty(RSPropertyType::BACKGROUND_SHADER)) {

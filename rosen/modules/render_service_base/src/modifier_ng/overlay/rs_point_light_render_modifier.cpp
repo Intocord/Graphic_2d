@@ -32,6 +32,16 @@ const RSPointLightRenderModifier::LegacyPropertyApplierMap RSPointLightRenderMod
     { RSPropertyType::BLOOM, RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetBloom> },
 };
 
+void RSPointLightRenderModifier::ResetProperties(RSProperties& properties)
+{
+    properties.SetLightIntensity(-1.f);
+    properties.SetLightColor({});
+    properties.SetLightPosition({});
+    properties.SetIlluminatedBorderWidth({});
+    properties.SetIlluminatedType(-1);
+    properties.SetBloom({});
+}
+
 void RSPointLightRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)
 {
     DrawLight(&canvas);

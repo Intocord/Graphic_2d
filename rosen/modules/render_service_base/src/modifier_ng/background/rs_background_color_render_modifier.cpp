@@ -39,6 +39,16 @@ const RSBackgroundColorRenderModifier::LegacyPropertyApplierMap
             RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetBgBrightnessFract> },
     };
 
+void RSBackgroundColorRenderModifier::ResetProperties(RSProperties& properties)
+{
+    properties.SetBackgroundColor({});
+    properties.SetBgBrightnessRates({});
+    properties.SetBgBrightnessSaturation(0.0);
+    properties.SetBgBrightnessPosCoeff({});
+    properties.SetBgBrightnessNegCoeff({});
+    properties.SetBgBrightnessFract(1.0);
+}
+
 bool RSBackgroundColorRenderModifier::OnApply(RSModifierContext& context)
 {
     auto bgColor = Getter<Color>(RSPropertyType::BACKGROUND_COLOR, Color(RgbPalette::Transparent()));

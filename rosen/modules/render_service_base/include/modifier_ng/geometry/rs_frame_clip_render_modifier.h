@@ -32,6 +32,8 @@ public:
 
     void Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) override;
 
+    void ResetProperties(RSProperties& properties) override;
+
 protected:
     void OnSync() override;
 

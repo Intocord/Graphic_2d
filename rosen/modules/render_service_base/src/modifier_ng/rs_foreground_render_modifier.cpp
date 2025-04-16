@@ -76,6 +76,31 @@ const RSCompositingFilterRenderModifier::LegacyPropertyApplierMap
                 &RSProperties::GetForegroundBlurRadiusY> },
     };
 
+void RSCompositingFilterRenderModifier::ResetProperties(RSProperties& properties)
+{
+    properties.SetAiInvert({});
+    properties.SetGrayScale({});
+    properties.SetBrightness({});
+    properties.SetContrast({});
+    properties.SetSaturate({});
+    properties.SetSepia({});
+    properties.SetInvert({});
+    properties.SetHueRotate({});
+    properties.SetColorBlend({});
+    properties.SetLightUpEffect(1.f);
+    properties.SetDynamicDimDegree({});
+    properties.SetFilter({});
+    properties.SetLinearGradientBlurPara({});
+    properties.SetForegroundBlurRadius(0.f);
+    properties.SetForegroundBlurSaturation({});
+    properties.SetForegroundBlurBrightness({});
+    properties.SetForegroundBlurMaskColor(RSColor());
+    properties.SetForegroundBlurColorMode(BLUR_COLOR_MODE::DEFAULT);
+    properties.SetForegroundBlurRadiusX(0.f);
+    properties.SetForegroundBlurRadiusY(0.f);
+    properties.SetFgBlurDisableSystemAdaptation(true);
+}
+
 bool RSCompositingFilterRenderModifier::IsLinearGradientBlurValid()
 {
     if (HasProperty(RSPropertyType::LINEAR_GRADIENT_BLUR_PARA)) {

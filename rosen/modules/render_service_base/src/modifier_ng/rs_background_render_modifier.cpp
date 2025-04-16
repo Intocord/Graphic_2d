@@ -64,6 +64,22 @@ const RSBackgroundFilterRenderModifier::LegacyPropertyApplierMap
                 &RSProperties::GetBackgroundBlurRadiusY> },
     };
 
+void RSBackgroundFilterRenderModifier::ResetProperties(RSProperties& properties)
+{
+    properties.SetSystemBarEffect({});
+    properties.SetWaterRippleProgress(0.0f);
+    properties.SetWaterRippleParams({});
+    properties.SetMagnifierParams({});
+    properties.SetBackgroundBlurRadius(0.f);
+    properties.SetBackgroundBlurSaturation({});
+    properties.SetBackgroundBlurBrightness({});
+    properties.SetBackgroundBlurMaskColor(RSColor());
+    properties.SetBackgroundBlurColorMode(BLUR_COLOR_MODE::DEFAULT);
+    properties.SetBackgroundBlurRadiusX(0.f);
+    properties.SetBackgroundBlurRadiusY(0.f);
+    properties.SetBgBlurDisableSystemAdaptation(true);
+}
+
 bool RSBackgroundFilterRenderModifier::IsBackgroundMaterialFilterValid() const
 {
     auto backgroundBlurBrightness = Getter<float>(RSPropertyType::BACKGROUND_BLUR_BRIGHTNESS, 1.f);

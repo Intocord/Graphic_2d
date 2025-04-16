@@ -37,6 +37,21 @@ const RSShadowRenderModifier::LegacyPropertyApplierMap RSShadowRenderModifier::L
         RSRenderModifier::PropertyApplyHelper<bool, &RSProperties::SetUseShadowBatching> },
 };
 
+void RSShadowRenderModifier::ResetProperties(RSProperties& properties)
+{
+    properties.SetShadowColor({});
+    properties.SetShadowOffsetX(0.f);
+    properties.SetShadowOffsetY(0.f);
+    properties.SetShadowAlpha(0.f);
+    properties.SetShadowElevation(0.f);
+    properties.SetShadowRadius(0.f);
+    properties.SetShadowPath({});
+    properties.SetShadowMask(false);
+    properties.SetShadowColorStrategy(SHADOW_COLOR_STRATEGY::COLOR_STRATEGY_NONE);
+    properties.SetShadowIsFilled(false);
+    properties.SetUseShadowBatching(false);
+}
+
 bool RSShadowRenderModifier::OnApply(RSModifierContext& context)
 {
     if (!(HasProperty(RSPropertyType::SHADOW_PATH) || HasProperty(RSPropertyType::SHADOW_OFFSET_X) ||

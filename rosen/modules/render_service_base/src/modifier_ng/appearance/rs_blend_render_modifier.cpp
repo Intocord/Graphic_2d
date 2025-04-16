@@ -39,6 +39,17 @@ const RSBlendRenderModifier::LegacyPropertyApplierMap RSBlendRenderModifier::Leg
         RSRenderModifier::PropertyApplyHelper<float, &RSProperties::SetFgBrightnessFract> }
 };
 
+void RSBlendRenderModifier::ResetProperties(RSProperties& properties)
+{
+    properties.SetColorBlendMode(0);
+    properties.SetColorBlendApplyType(0);
+    properties.SetFgBrightnessRates({});
+    properties.SetFgBrightnessSaturation(0.0);
+    properties.SetFgBrightnessPosCoeff({});
+    properties.SetFgBrightnessNegCoeff({});
+    properties.SetFgBrightnessFract({});
+}
+
 void RSBlendRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)
 {
     // TODO

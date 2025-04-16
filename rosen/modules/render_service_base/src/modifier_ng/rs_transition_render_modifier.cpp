@@ -60,6 +60,27 @@ const RSTransformRenderModifier::LegacyPropertyApplierMap RSTransformRenderModif
     { RSPropertyType::PERSP, RSRenderModifier::PropertyApplyHelper<Vector4f, &RSProperties::SetPersp> },
 };
 
+void RSTransformRenderModifier::ResetProperties(RSProperties& properties)
+{
+    properties.ResetSandBox();
+    properties.SetPositionZ(0.f);
+    properties.SetPositionZApplicableCamera3D(true);
+    properties.SetPivot(Vector2f(0.5f, 0.5f));
+    properties.SetPivotZ(0.f);
+    properties.SetCornerRadius(0.f);
+    properties.SetQuaternion(Quaternion());
+    properties.SetRotation(0.f);
+    properties.SetRotationX(0.f);
+    properties.SetRotationY(0.f);
+    properties.SetCameraDistance(0.f);
+    properties.SetTranslate(Vector2f(0.f, 0.f));
+    properties.SetTranslateZ(0.f);
+    properties.SetScale(Vector2f(1.f, 1.f));
+    properties.SetScaleZ(1.f);
+    properties.SetSkew({ 0.f, 0.f, 0.f });
+    properties.SetPersp({ 0.f, 0.f, 0.f, 1.f });
+}
+
 bool RSTransformRenderModifier::OnApply(RSModifierContext& context)
 {
     stagingMatrix_.Reset();

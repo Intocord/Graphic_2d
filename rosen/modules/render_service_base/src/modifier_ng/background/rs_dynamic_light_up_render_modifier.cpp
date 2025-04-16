@@ -31,6 +31,12 @@ const RSDynamicLightUpRenderModifier::LegacyPropertyApplierMap
             RSRenderModifier::PropertyApplyHelper<std::optional<float>, &RSProperties::SetDynamicLightUpDegree> },
     };
 
+void RSDynamicLightUpRenderModifier::ResetProperties(RSProperties& properties)
+{
+    properties.SetDynamicLightUpRate({});
+    properties.SetDynamicLightUpDegree({});
+}
+
 bool RSDynamicLightUpRenderModifier::OnApply(RSModifierContext& context)
 {
     if (!HasProperty(RSPropertyType::DYNAMIC_LIGHT_UP_RATE) &&

@@ -25,6 +25,11 @@ const RSFrameRenderModifier::LegacyPropertyApplierMap RSFrameRenderModifier::Leg
     { RSPropertyType::FRAME_GRAVITY, RSRenderModifier::PropertyApplyHelper<Gravity, &RSProperties::SetFrameGravity> },
 };
 
+void RSFrameRenderModifier::ResetProperties(RSProperties& properties)
+{
+    properties.SetFrameGravity(Gravity::DEFAULT);
+}
+
 bool RSFrameRenderModifier::OnApply(RSModifierContext& context)
 {
     if (!HasProperty(RSPropertyType::FRAME)) {
