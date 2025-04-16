@@ -2578,7 +2578,7 @@ bool RSMainThread::BufferIsVisibleUpdate()
     bool bufferNeedUpdate = false;
     for (auto& surfaceNode : hardwareEnabledNodes_) {
         if (surfaceNode == nullptr) {
-            RS_LOGE("RSMainThread::DoDirectComposition: surfaceNode is null");
+            RS_LOGE("DoDirectComposition: surfaceNode is null");
             continue;
         }
         if (surfaceNode->GetRSSurfaceHandler()->IsCurrentFrameBufferConsumed() &&

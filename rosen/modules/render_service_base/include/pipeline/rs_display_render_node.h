@@ -582,9 +582,9 @@ public:
     void SetWindowContainer(std::shared_ptr<RSBaseRenderNode> container);
     std::shared_ptr<RSBaseRenderNode> GetWindowContainer() const;
     void SetForceUpdateHwcNode(bool needForceUpdate, bool layerIsVisible);
-    bool GetForceUpdateBySelfDrawingNode() const
+    bool GetForceUpdateByHwcNodes() const
     {
-        return needForceUpdateHwcNode_;
+        return needForceUpdateHwcNodes_;
     }
 
     bool GetHwcNodeIsVisible() const
@@ -649,7 +649,7 @@ private:
     // Use in MultiLayersPerf
     size_t surfaceCountForMultiLayersPerf_ = 0;
     int64_t lastRefreshTime_ = 0;
-    bool needForceUpdateHwcNode_ = false;
+    bool needForceUpdateHwcNodes_ = false;
     bool layerIsVisible_ = false;
     static ReleaseDmaBufferTask releaseScreenDmaBufferTask_;
     std::shared_ptr<RSDirtyRegionManager> dirtyManager_ = nullptr;

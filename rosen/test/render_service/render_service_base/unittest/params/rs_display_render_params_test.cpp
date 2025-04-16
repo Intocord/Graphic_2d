@@ -307,10 +307,10 @@ HWTEST_F(RSDisplayRenderParamsTest, SetForceUpdateHwcNode, TestSize.Level1)
 {
     constexpr NodeId id = TestSrc::limitNumber::Uint64[0];
     RSDisplayRenderParams params(id);
-    params.needForceUpdateHwcNode_ = true;
+    params.needForceUpdateHwcNodes_ = true;
     params.SetForceUpdateHwcNode(true);
-    ASSERT_TRUE(params.needForceUpdateHwcNode_);
+    ASSERT_TRUE(params.needForceUpdateHwcNodes_);
     params.SetForceUpdateHwcNode(false);
-    ASSERT_FALSE(params.needForceUpdateHwcNode_);
+    ASSERT_FALSE(params.needForceUpdateHwcNodes_);
 }
 } // namespace OHOS::Rosen

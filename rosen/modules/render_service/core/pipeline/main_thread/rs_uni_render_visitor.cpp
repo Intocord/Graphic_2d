@@ -2228,7 +2228,7 @@ void RSUniRenderVisitor::UpdateLayerIsVisible(std::vector<RSBaseRenderNode::Shar
     for (auto& nodePtr : curMainAndLeashSurfaces) {
         auto surfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(nodePtr);
         if (!surfaceNode) {
-            RS_LOGE("RSUniRenderVisitor::UpdateSurfaceDirtyAndGlobalDirty surfaceNode is nullptr");
+            RS_LOGE("UpdateSurfaceDirtyAndGlobalDirty surfaceNode is nullptr");
             continue;
         }
         if (surfaceNode->GetVisibleRegion().IsEmpty()) {
@@ -2239,7 +2239,7 @@ void RSUniRenderVisitor::UpdateLayerIsVisible(std::vector<RSBaseRenderNode::Shar
             continue;
         }
 
-        UpdateHwcNodesVisible(layerIsVisible, forceCommitLayers, hwcNodes, surfaceNode);
+        UpdateHwcNodesVisible(surfaceNode, layerIsVisible, forceCommitLayers, hwcNodes);
         if (forceCommitLayers) {
             break;
         }
@@ -2247,11 +2247,11 @@ void RSUniRenderVisitor::UpdateLayerIsVisible(std::vector<RSBaseRenderNode::Shar
     curDisplayNode_->SetForceUpdateHwcNode(forceCommitLayers, layerIsVisible);
 }
 
-void RSUniRenderVisitor::UpdateHwcNodesVisible(bool& layerIsVisible, bool& forceCommitLayers,
-    const std::vector<std::weak_ptr<RSSurfaceRenderNode>>& hwcNodes,
-    std::shared_ptr<RSSurfaceRenderNode>& surfaceNode)
+void RSUniRenderVisitor::UpdateHwcNodesVisible(std::shared_ptr<RSSurfaceRenderNode>& surfaceNode,
+    bool& layerIsVisible, bool& forceCommitLayers,
+    const std::vector<std::weak_ptr<RSSurfaceRenderNode>>& hwcNodes)
 {
-    for (auto hwcNode : hwcNodes) {
+    for (auto& hwcNode : hwcNodes) {
         auto hwcNodePtr = hwcNode.lock();
         if (!hwcNodePtr || !hwcNodePtr->IsOnTheTree()) {
             continue;

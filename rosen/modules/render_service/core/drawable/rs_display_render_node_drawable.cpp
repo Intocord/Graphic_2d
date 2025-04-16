@@ -334,7 +334,7 @@ void RSDisplayRenderNodeDrawable::RenderOverDraw()
     curCanvas_->DetachBrush();
 }
 
-static inline bool GetLayerNeedCommit(uint32_t forceCommitReason, bool needForcepUpdateHwcNode,
+static inline bool GetLayersNeedCommit(uint32_t forceCommitReason, bool needForcepUpdateHwcNode,
     bool hasHardCursor)
 {
     return (forceCommitReason & ~(ForceCommitReason::FORCED_BY_HWC_UPDATE |
@@ -365,13 +365,13 @@ bool RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip(
 #endif
     auto hardCursorDrawable = RSPointerWindowManager::Instance().GetHardCursorDrawable(GetId());
     bool hasHardCursor = (hardCursorDrawable != nullptr);
-    bool hardCursorNeedCommit = (hasHardCursor != lastHardCursorCommitSuccess_);
+    bool hardCursorNeedCommit = (hasHardCursor != HardCursorLastCommitSuccess_);
     auto forceCommitReason = RSUniRenderThread::Instance().GetRSRenderThreadParams()->GetForceCommitReason();
-    bool layerNeedCommit = GetLayerNeedCommit(forceCommitReason, params.GetForceUpdateBySelfDrawingNode(), hasHardCursor);
+    bool layersNeedCommit = GetLayersNeedCommit(forceCommitReason, params.GetForceUpdateByHwcNodes(), hasHardCursor);
 
-    RS_TRACE_NAME_FMT("DisplayNode skip, forceCommitReason: %d, params.GetForceUpdateBySelfDrawingNode() %d,
-        hardCursorNeedCommit: %d", forceCommitReason, params.GetForceUpdateBySelfDrawingNode(), hardCursorNeedCommit);
-    if (!layerNeedCommit && !hardCursorNeedCommit) {
+    RS_TRACE_NAME_FMT("DisplayNode skip, forceCommitReason: %d, params.GetForceUpdateByHwcNodes() %d,
+        hardCursorNeedCommit: %d", forceCommitReason, params.GetForceUpdateByHwcNodes(), hardCursorNeedCommit);
+    if (!layersNeedCommit && !hardCursorNeedCommit) {
         RS_TRACE_NAME("DisplayNodeSkip skip commit");
         return true;
     }
@@ -380,7 +380,7 @@ bool RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip(
         RS_LOGE("RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip processor init failed");
         return false;
     }
-    lastHardCursorCommitSuccess_ = hasHardCursor;
+    HardCursorLastCommitSuccess_ = hasHardCursor;
     if (hardCursorDrawable) {
         processor->CreateLayerForRenderThread(*hardCursorDrawable);
     }
