@@ -312,6 +312,16 @@ public:
     bool GetIsWindowFreezeCapture() const;
     void SetIsWindowFreezeCapture(bool isWindowFreezeCapture);
 
+    void SetCulledNodes(const std::unordered_set<NodeId>& culledNodes)
+    {
+        culledNodes_ = culledNodes;
+    }
+
+    const std::unordered_set<NodeId>& GetCulledNodes() const
+    {
+        return culledNodes_;
+    }
+
 protected:
     using Env = struct {
         Color envForegroundColor_;
@@ -365,6 +375,7 @@ private:
     Drawing::Surface* surface_ = nullptr;
     Drawing::Canvas* storeMainCanvas_ = nullptr; // store main canvas
     Drawing::Rect visibleRect_ = Drawing::Rect();
+    std::unordered_set<NodeId> culledNodes_;
 
     std::stack<float> alphaStack_;
     std::stack<Env> envStack_;

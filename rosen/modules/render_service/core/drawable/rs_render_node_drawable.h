@@ -233,6 +233,8 @@ private:
     bool isOpincMarkCached_ = false;
     bool IsOpincNodeInScreenRect(RSRenderParams& params);
     friend class RsSubThreadCache;
+
+    bool SkipCulledNodeAndDrawChildren(Drawing::Canvas& canvas, Drawing::Rect& bounds);
 };
 } // namespace DrawableV2
 } // namespace OHOS::Rosen

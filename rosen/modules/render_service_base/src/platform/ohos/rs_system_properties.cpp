@@ -78,6 +78,25 @@ static void ParseDfxSurfaceNamesString(const std::string& paramsStr,
     }
 }
 
+bool RSSystemProperties::IsOcclusionCullingEnable()
+{
+    return (system::GetParameter("persist.sys.graphic.hidden.enable", "0") != "0");
+}
+
+int RSSystemProperties::GetOcDebugLevel()
+{
+    std::string str = system::GetParameter("debug.ocdebug.level", "0");
+
+    return std::atoi(str.c_str());
+}
+
+int RSSystemProperties::GetOcDebugFrameNum()
+{
+    std::string str = system::GetParameter("debug.ocdebug.frame_num", "9999");
+
+    return std::atoi(str.c_str());
+}
+
 bool RSSystemProperties::IsSceneBoardEnabled()
 {
     static bool isSCBEnabled =  SceneBoardJudgement::IsSceneBoardEnabled();

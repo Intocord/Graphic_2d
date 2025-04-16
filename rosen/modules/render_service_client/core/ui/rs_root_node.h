@@ -35,6 +35,7 @@ public:
     static std::shared_ptr<RSNode> Create(bool isRenderServiceNode = false, bool isTextureExportNode = false,
         std::shared_ptr<RSUIContext> rsUIContext = nullptr);
 
+    void UpdateOcclusionCullingStatus(bool enable, NodeId keyOcclusionNodeId);
 protected:
     void AttachRSSurfaceNode(std::shared_ptr<RSSurfaceNode> surfaceNode);
     void SetEnableRender(bool flag) const;
