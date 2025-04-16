@@ -26,11 +26,17 @@ Document::Document(std::shared_ptr<DocumentImpl> documentImpl) noexcept : docume
 
 std::shared_ptr<Canvas> Document::BeginPage(float width, float height)
 {
+    if (documentImplPtr_ == nullptr) {
+        return nullptr;
+    }
     return documentImplPtr_->BeginPage(width, height);
 }
 
 void Document::EndPage()
 {
+    if (documentImplPtr_ == nullptr) {
+        return;
+    }
     return documentImplPtr_->EndPage();
 }
 
@@ -42,6 +48,9 @@ std::shared_ptr<Document> Document::MakeMultiPictureDocument(FileWStream* fileSt
 
 void Document::Close()
 {
+    if (documentImplPtr_ == nullptr) {
+        return;
+    }
     return documentImplPtr_->Close();
 }
 } // namespace Drawing
