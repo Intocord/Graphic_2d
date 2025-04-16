@@ -338,7 +338,7 @@ static inline bool GetLayersNeedCommit(uint32_t forceCommitReason, bool needForc
     bool hasHardCursor)
 {
     return (forceCommitReason & ~(ForceCommitReason::FORCED_BY_HWC_UPDATE |
-            ForceCommitReason::FORCED_BY_POINTER_WINDOW)) ||
+                                  ForceCommitReason::FORCED_BY_POINTER_WINDOW)) ||
             ((forceCommitReason & ForceCommitReason::FORCED_BY_HWC_UPDATE) && needForcepUpdateHwcNode) ||
             ((forceCommitReason & ForceCommitReason::FORCED_BY_POINTER_WINDOW) && !hasHardCursor);
 }
@@ -369,8 +369,8 @@ bool RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip(
     auto forceCommitReason = RSUniRenderThread::Instance().GetRSRenderThreadParams()->GetForceCommitReason();
     bool layersNeedCommit = GetLayersNeedCommit(forceCommitReason, params.GetForceUpdateByHwcNodes(), hasHardCursor);
 
-    RS_TRACE_NAME_FMT("DisplayNode skip, forceCommitReason: %d, params.GetForceUpdateByHwcNodes() %d,
-        hardCursorNeedCommit: %d", forceCommitReason, params.GetForceUpdateByHwcNodes(), hardCursorNeedCommit);
+    RS_TRACE_NAME_FMT("DisplayNode skip, forceCommitReason: %d, ForceUpdateByHwcNodes %d, "
+        "byHardCursor: %d", forceCommitReason, params.GetForceUpdateByHwcNodes(), hardCursorNeedCommit);
     if (!layersNeedCommit && !hardCursorNeedCommit) {
         RS_TRACE_NAME("DisplayNodeSkip skip commit");
         return true;

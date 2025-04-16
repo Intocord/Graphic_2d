@@ -2268,7 +2268,7 @@ void RSUniRenderVisitor::UpdateHwcNodesVisible(std::shared_ptr<RSSurfaceRenderNo
                 break;
             }
         } else {
-            hwcNodePtr->SetLastFrameIsVisible(false); //invisible Region
+            hwcNodePtr->SetLastFrameIsVisible(false); // invisible Region
         }
     }
 }
