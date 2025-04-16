@@ -2470,7 +2470,7 @@ bool RSMainThread::DoDirectComposition(std::shared_ptr<RSBaseRenderNode> rootNod
         RS_LOGE("DoDirectComposition: ScreenState error!");
         return false;
     }
-    if (!displayNode->GetHwcNodeInVisibleRegion() || !BufferInVisibleRegionUpdate()) {
+    if (children->size() == 1 && !displayNode->GetHwcNodeIsVisible() || !BufferIsVisibleUpdate()) {
         RS_TRACE_NAME("DoDirectComposition no hwcNode in visibleRegion");
         return true;
     }
@@ -2573,7 +2573,7 @@ bool RSMainThread::DoDirectComposition(std::shared_ptr<RSBaseRenderNode> rootNod
     return true;
 }
 
-bool RSMainThread::BufferInVisibleRegionUpdate()
+bool RSMainThread::BufferIsVisibleUpdate()
 {
     bool bufferNeedUpdate = false;
     for (auto& surfaceNode : hardwareEnabledNodes_) {
@@ -2582,7 +2582,7 @@ bool RSMainThread::BufferInVisibleRegionUpdate()
             continue;
         }
         if (surfaceNode->GetRSSurfaceHandler()->IsCurrentFrameBufferConsumed() &&
-            surfaceNode->GetLastFrameInVisibleRegion()) {
+            surfaceNode->GetLastFrameIsVisible()) {
             bufferNeedUpdate = true;
             break;
         }
@@ -2599,10 +2599,10 @@ uint32_t RSMainThread::GetForceCommitReason() const
 {
     uint32_t forceCommit = 0;
     if (isHardwareEnabledBufferUpdated_) {
-        forceCommit |= ForceCommitReason::ForcedByHWCUpdate;
+        forceCommit |= ForceCommitReason::FORCED_BY_HWC_UPDATE;
     }
     if (forceUpdateUniRenderFlag_) {
-        forceCommit |= ForceCommitReason::ForcedByUniRenderFlag;
+        forceCommit |= ForceCommitReason::FORCED_BY_UNIRENDER_FLAG;
     }
     return forceCommit;
 }

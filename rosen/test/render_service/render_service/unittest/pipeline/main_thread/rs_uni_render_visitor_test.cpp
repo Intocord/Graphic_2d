@@ -4725,7 +4725,7 @@ HWTEST_F(RSUniRenderVisitorTest, UpdateAncoPrepareClip001, TestSize.Level1)
  */
 HWTEST_F(RSUniRenderVisitorTest, UpdateHwcNodesVisibleTest, TestSize.Level2)
 {
-    bool layerInVisibleRegion = false;
+    bool layerIsVisible = false;
     bool forceCommitLayers = false;
     auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
     ASSERT_NE(rsUniRenderVisitor, nullptr);
@@ -4747,9 +4747,9 @@ HWTEST_F(RSUniRenderVisitorTest, UpdateHwcNodesVisibleTest, TestSize.Level2)
     std::vector<std::weak_ptr<RSSurfaceRenderNode>> hwcNodes;
     hwcNodes.push_back(std::weak_ptr<RSSurfaceRenderNode>(opacitySurfaceNode));
     hwcNodes.push_back(std::weak_ptr<RSSurfaceRenderNode>(surfaceNode));
-    rsUniRenderVisitor->UpdateHwcNodesVisible(layerInVisibleRegion, forceCommitLayers, hwcNodes,
+    rsUniRenderVisitor->UpdateHwcNodesVisible(layerIsVisible, forceCommitLayers, hwcNodes,
         surfaceNode);
-    EXPECT_FALSE(layerInVisibleRegion);
+    EXPECT_FALSE(layerIsVisible);
     EXPECT_FALSE(forceCommitLayers);
 }
 } // OHOS::Rosen

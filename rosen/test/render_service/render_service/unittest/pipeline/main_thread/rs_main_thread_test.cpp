@@ -4904,16 +4904,16 @@ HWTEST_F(RSMainThreadTest, RenderServiceAllSurafceDump01, TestSize.Level1)
 }
 
 /**
- * @tc.name: BufferInVisibleRegionUpdateTest
+ * @tc.name: BufferIsVisibleUpdateTest
  * @tc.desc: RenderServiceAllSurafceDump Test
  * @tc.type: FUNC
  * @tc.require: issueIC0AQO
  */
-HWTEST_F(RSMainThreadTest, BufferInVisibleRegionUpdateTest, TestSize.Level1)
+HWTEST_F(RSMainThreadTest, BufferIsVisibleUpdateTest, TestSize.Level1)
 {
     auto mainThread = RSMainThread::Instance();
     ASSERT_NE(mainThread, nullptr);
-    EXPECT_FALSE(mainThread->BufferInVisibleRegionUpdate());
+    EXPECT_FALSE(mainThread->BufferIsVisibleUpdate());
     std::vector<std::shared_ptr<RSSurfaceRenderNode>> hardwareEnabledNodes;
     NodeId id = 0;
     auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(id, mainThread->context_);
@@ -4924,10 +4924,10 @@ HWTEST_F(RSMainThreadTest, BufferInVisibleRegionUpdateTest, TestSize.Level1)
     ASSERT_NE(surfaceNode->surfaceHandler_, nullptr);
     surfaceNode->surfaceHandler_->SetBuffer(preBuffer, acquireFence, damageRect, timestamp);
     surfaceNode->surfaceHandler_->isCurrentFrameBufferConsumed_ = true;
-    surfaceNode->lastFrameInVisibleRegion_ = true;
+    surfaceNode->lastFrameIsVisible_ = true;
     hardwareEnabledNodes.push_back(surfaceNode);
     mainThread->hardwareEnabledNodes_ = hardwareEnabledNodes;
-    EXPECT_TRUE(mainThread->BufferInVisibleRegionUpdate());
+    EXPECT_TRUE(mainThread->BufferIsVisibleUpdate());
 }
 
 /**
@@ -4944,11 +4944,11 @@ HWTEST_F(RSMainThreadTest, GetForceCommitReasonTest, TestSize.Level1)
     mainThread->forceUpdateUniRenderFlag_ = false;
     EXPECT_EQ(mainThread->GetForceCommitReason(), 0);
     uint32_t forceCommit = 0;
-    forceCommit |= ForceCommitReason::ForcedByHWCUpdate;
+    forceCommit |= ForceCommitReason::FORCED_BY_HWC_UPDATE;
     mainThread->isHardwareEnabledBufferUpdated_ = true;
     EXPECT_EQ(mainThread->GetForceCommitReason(), forceCommit);
     mainThread->forceUpdateUniRenderFlag_ = true;
-    forceCommit |= ForceCommitReason::ForcedByUniRenderFlag;
+    forceCommit |= ForceCommitReason::FORCED_BY_UNIRENDER_FLAG;
     EXPECT_EQ(mainThread->GetForceCommitReason(), forceCommit);
 }
 } // namespace OHOS::Rosen

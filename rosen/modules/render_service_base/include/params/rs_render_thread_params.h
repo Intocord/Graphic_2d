@@ -52,10 +52,10 @@ struct HardCursorInfo {
 };
 
 enum ForceCommitReason {
-    None = 0,
-    ForcedByUniRenderFlag = 1,
-    ForcedByHWCUpdate = 1 << 1,
-    ForcedByPointerWindow = 1 << 2,
+    NONE = 0,
+    FORCED_BY_UNIRENDER_FLAG = 1,
+    FORCED_BY_HWC_UPDATE = 1 << 1,
+    FORCED_BY_POINTER_WINDOW = 1 << 2,
 };
 
 class RSB_EXPORT RSRenderThreadParams {

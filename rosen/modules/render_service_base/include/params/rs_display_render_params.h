@@ -199,7 +199,7 @@ public:
     {
         return virtualScreenMuteStatus_;
     }
-    void SetForceUpdateHwcNode(bool needUpdate);
+    void SetForceUpdateHwcNode(bool needForceUpdate);
     bool GetForceUpdateBySelfDrawingNode() const;
 
     // dfx

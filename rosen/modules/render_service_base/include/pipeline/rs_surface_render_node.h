@@ -346,14 +346,14 @@ public:
         return isHardwareForcedDisabled_;
     }
 
-    void SetLastFrameInVisibleRegion(bool inVisible)
+    void SetLastFrameIsVisible(bool inVisible)
     {
-        lastFrameInVisibleRegion_ = inVisible;
+        lastFrameIsVisible_ = inVisible;
     }
 
-    bool GetLastFrameInVisibleRegion() const
+    bool GetLastFrameIsVisible() const
     {
-        return lastFrameInVisibleRegion_;
+        return lastFrameIsVisible_;
     }
 
     bool IsLeashOrMainWindow() const
@@ -1628,7 +1628,7 @@ private:
     bool isSubSurfaceNode_ = false;
     bool isNodeToBeCaptured_ = false;
     bool doDirectComposition_ = true;
-    bool lastFrameInVisibleRegion_ = true;
+    bool lastFrameIsVisible_ = true;
     bool isSkipDraw_ = false;
     bool needHidePrivacyContent_ = false;
     bool isHardwareForcedByBackgroundAlpha_ = false;

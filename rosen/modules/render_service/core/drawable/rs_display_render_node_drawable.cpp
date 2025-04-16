@@ -334,12 +334,13 @@ void RSDisplayRenderNodeDrawable::RenderOverDraw()
     curCanvas_->DetachBrush();
 }
 
-static inline bool GetLayerNeedCommit(uint32_t forceCommitReason, bool needForcepdateHwcNode, bool hasHardCursor)
+static inline bool GetLayerNeedCommit(uint32_t forceCommitReason, bool needForcepUpdateHwcNode,
+    bool hasHardCursor)
 {
-    return (forceCommitReason & ~(ForceCommitReason::ForcedByHWCUpdate |
-            ForceCommitReason::ForcedByPointerWindow)) ||
-            ((forceCommitReason & ForceCommitReason::ForcedByHWCUpdate) && needForcepdateHwcNode) ||
-            ((forceCommitReason & ForceCommitReason::ForcedByPointerWindow) && !hasHardCursor);
+    return (forceCommitReason & ~(ForceCommitReason::FORCED_BY_HWC_UPDATE |
+            ForceCommitReason::FORCED_BY_POINTER_WINDOW)) ||
+            ((forceCommitReason & ForceCommitReason::FORCED_BY_HWC_UPDATE) && needForcepUpdateHwcNode) ||
+            ((forceCommitReason & ForceCommitReason::FORCED_BY_POINTER_WINDOW) && !hasHardCursor);
 }
 
 bool RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip(
@@ -369,7 +370,7 @@ bool RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip(
     bool layerNeedCommit = GetLayerNeedCommit(forceCommitReason, params.GetForceUpdateBySelfDrawingNode(), hasHardCursor);
 
     RS_TRACE_NAME_FMT("DisplayNode skip, forceCommitReason: %d, params.GetForceUpdateBySelfDrawingNode() %d,
-        isHardCursor: %d", forceCommitReason, params.GetForceUpdateBySelfDrawingNode(), hardCursorNeedCommit);
+        hardCursorNeedCommit: %d", forceCommitReason, params.GetForceUpdateBySelfDrawingNode(), hardCursorNeedCommit);
     if (!layerNeedCommit && !hardCursorNeedCommit) {
         RS_TRACE_NAME("DisplayNodeSkip skip commit");
         return true;

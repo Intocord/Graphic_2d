@@ -61,12 +61,12 @@ bool RSDisplayRenderParams::GetMainAndLeashSurfaceDirty() const
     return isMainAndLeashSurfaceDirty_;
 }
 
-void RSDisplayRenderParams::SetForceUpdateHwcNode(bool needUpdate)
+void RSDisplayRenderParams::SetForceUpdateHwcNode(bool needForceUpdate)
 {
-    if (needForceUpdateHwcNode_ == needUpdate) {
+    if (needForceUpdateHwcNode_ == needForceUpdate) {
         return;
     }
-    needForceUpdateHwcNode_ = needUpdate;
+    needForceUpdateHwcNode_ = needForceUpdate;
     needSync_ = true;
 }
 
