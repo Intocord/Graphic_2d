@@ -21,5 +21,6 @@ group("fuzztest") {
     "fontstyle_fuzzer:fuzztest",
     "fontstyleset_fuzzer:fuzztest",
     "hmsymbolconfigohos_fuzzer:fuzztest",
+    "textblob_fuzzer:fuzztest",
   ]
 }
