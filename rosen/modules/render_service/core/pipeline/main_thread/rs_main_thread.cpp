@@ -2595,14 +2595,14 @@ pid_t RSMainThread::GetDesktopPidForRotationScene() const
     return desktopPidForRotationScene_;
 }
 
-uint32_t RSMainThread::GetForceCommitLayer() const
+uint32_t RSMainThread::GetForceCommitReason() const
 {
     uint32_t forceCommit = 0;
     if (isHardwareEnabledBufferUpdated_) {
-        forceCommit |= ForceCommitType::ForcedByHWCUpdate;
+        forceCommit |= ForceCommitReason::ForcedByHWCUpdate;
     }
     if (forceUpdateUniRenderFlag_) {
-        forceCommit |= ForceCommitType::ForcedByUniRenderFlag;
+        forceCommit |= ForceCommitReason::ForcedByUniRenderFlag;
     }
     return forceCommit;
 }
@@ -2632,7 +2632,7 @@ void RSMainThread::Render()
         renderThreadParams_->SetRequestNextVsyncFlag(needRequestNextVsyncAnimate_);
         renderThreadParams_->SetPendingScreenRefreshRate(hgmCore.GetPendingScreenRefreshRate());
         renderThreadParams_->SetPendingConstraintRelativeTime(hgmCore.GetPendingConstraintRelativeTime());
-        renderThreadParams_->SetForceCommitLayer(GetForceCommitLayer());
+        renderThreadParams_->SetForceCommitLayer(GetForceCommitReason());
         renderThreadParams_->SetOcclusionEnabled(RSSystemProperties::GetOcclusionEnabled());
         renderThreadParams_->SetCacheEnabledForRotation(RSSystemProperties::GetCacheEnabledForRotation());
         renderThreadParams_->SetUIFirstCurrentFrameCanSkipFirstWait(

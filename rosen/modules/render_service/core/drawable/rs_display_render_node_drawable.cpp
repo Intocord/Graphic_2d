@@ -334,12 +334,12 @@ void RSDisplayRenderNodeDrawable::RenderOverDraw()
     curCanvas_->DetachBrush();
 }
 
-static inline bool GetLayerNeedCommit(uint32_t foreCommitLayer, bool needForcepdateHwcNode, bool hasHardCursor)
+static inline bool GetLayerNeedCommit(uint32_t forceCommitReason, bool needForcepdateHwcNode, bool hasHardCursor)
 {
-    return (foreCommitLayer & ~(ForceCommitType::ForcedByHWCUpdate |
-            ForceCommitType::ForcedByPointerWindow)) ||
-            ((foreCommitLayer & ForceCommitType::ForcedByHWCUpdate) && needForcepdateHwcNode) ||
-            ((foreCommitLayer & ForceCommitType::ForcedByPointerWindow) && !hasHardCursor);
+    return (forceCommitReason & ~(ForceCommitReason::ForcedByHWCUpdate |
+            ForceCommitReason::ForcedByPointerWindow)) ||
+            ((forceCommitReason & ForceCommitReason::ForcedByHWCUpdate) && needForcepdateHwcNode) ||
+            ((forceCommitReason & ForceCommitReason::ForcedByPointerWindow) && !hasHardCursor);
 }
 
 bool RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip(
@@ -365,12 +365,11 @@ bool RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip(
     auto hardCursorDrawable = RSPointerWindowManager::Instance().GetHardCursorDrawable(GetId());
     bool hasHardCursor = (hardCursorDrawable != nullptr);
     bool hardCursorNeedCommit = (hasHardCursor != lastHardCursorCommitSuccess_);
-    auto foreCommitLayer = RSUniRenderThread::Instance().GetRSRenderThreadParams()->GetForceCommitLayer();
-    bool layerNeedCommit = true;
+    auto forceCommitReason = RSUniRenderThread::Instance().GetRSRenderThreadParams()->GetForceCommitReason();
+    bool layerNeedCommit = GetLayerNeedCommit(forceCommitReason, params.GetForceUpdateBySelfDrawingNode(), hasHardCursor);
 
-    layerNeedCommit = GetLayerNeedCommit(foreCommitLayer, params.GetForceUpdateHwcNode(), hasHardCursor);
-    RS_TRACE_NAME_FMT("DisplayNode skip, isForceCommitLayer: %d, params.GetForceUpdateHwcNode() %d,
-        isHardCursor: %d", foreCommitLayer, params.GetForceUpdateHwcNode(), hardCursorNeedCommit);
+    RS_TRACE_NAME_FMT("DisplayNode skip, forceCommitReason: %d, params.GetForceUpdateBySelfDrawingNode() %d,
+        isHardCursor: %d", forceCommitReason, params.GetForceUpdateBySelfDrawingNode(), hardCursorNeedCommit);
     if (!layerNeedCommit && !hardCursorNeedCommit) {
         RS_TRACE_NAME("DisplayNodeSkip skip commit");
         return true;

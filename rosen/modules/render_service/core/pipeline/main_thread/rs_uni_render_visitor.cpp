@@ -3184,7 +3184,7 @@ void RSUniRenderVisitor::SetUniRenderThreadParam(std::unique_ptr<RSRenderThreadP
     renderThreadParams->hasDisplayHdrOn_ = hasDisplayHdrOn_;
     renderThreadParams->hasMirrorDisplay_ = hasMirrorDisplay_;
     if (RSPointerWindowManager::Instance().IsNeedForceCommitByPointer()) {
-        renderThreadParams->isForceCommitLayer_ |= ForceCommitType::ForcedByPointerWindow;
+        renderThreadParams->forceCommitReason_ |= ForceCommitReason::ForcedByPointerWindow;
     }
 }
 

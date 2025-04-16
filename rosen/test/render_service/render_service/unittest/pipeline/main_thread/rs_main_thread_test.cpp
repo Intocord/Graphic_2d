@@ -4931,24 +4931,24 @@ HWTEST_F(RSMainThreadTest, BufferInVisibleRegionUpdateTest, TestSize.Level1)
 }
 
 /**
- * @tc.name: GetForceCommitLayerTest
- * @tc.desc: GetForceCommitLayerTest
+ * @tc.name: GetForceCommitReasonTest
+ * @tc.desc: GetForceCommitReasonTest
  * @tc.type: FUNC
  * @tc.require: issueIC0AQO
  */
-HWTEST_F(RSMainThreadTest, GetForceCommitLayerTest, TestSize.Level1)
+HWTEST_F(RSMainThreadTest, GetForceCommitReasonTest, TestSize.Level1)
 {
     auto mainThread = RSMainThread::Instance();
     ASSERT_NE(mainThread, nullptr);
     mainThread->isHardwareEnabledBufferUpdated_ = false;
     mainThread->forceUpdateUniRenderFlag_ = false;
-    EXPECT_EQ(mainThread->GetForceCommitLayer(), 0);
+    EXPECT_EQ(mainThread->GetForceCommitReason(), 0);
     uint32_t forceCommit = 0;
-    forceCommit |= ForceCommitType::ForcedByHWCUpdate;
+    forceCommit |= ForceCommitReason::ForcedByHWCUpdate;
     mainThread->isHardwareEnabledBufferUpdated_ = true;
-    EXPECT_EQ(mainThread->GetForceCommitLayer(), forceCommit);
+    EXPECT_EQ(mainThread->GetForceCommitReason(), forceCommit);
     mainThread->forceUpdateUniRenderFlag_ = true;
-    forceCommit |= ForceCommitType::ForcedByUniRenderFlag;
-    EXPECT_EQ(mainThread->GetForceCommitLayer(), forceCommit);
+    forceCommit |= ForceCommitReason::ForcedByUniRenderFlag;
+    EXPECT_EQ(mainThread->GetForceCommitReason(), forceCommit);
 }
 } // namespace OHOS::Rosen

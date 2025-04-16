@@ -51,7 +51,7 @@ struct HardCursorInfo {
     DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr drawablePtr = nullptr;
 };
 
-enum ForceCommitType {
+enum ForceCommitReason {
     None = 0,
     ForcedByUniRenderFlag = 1,
     ForcedByHWCUpdate = 1 << 1,
@@ -299,12 +299,12 @@ public:
     
     void SetForceCommitLayer(uint32_t forceCommit)
     {
-        isForceCommitLayer_ = forceCommit;
+        forceCommitReason_ = forceCommit;
     }
 
-    uint32_t GetForceCommitLayer() const
+    uint32_t GetForceCommitReason() const
     {
-        return isForceCommitLayer_;
+        return forceCommitReason_;
     }
 
     void SetCacheEnabledForRotation(bool flag)
@@ -519,7 +519,7 @@ private:
     std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr> selfDrawables_;
     DrawablesVec hardwareEnabledTypeDrawables_;
     std::map<NodeId, DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr> hardCursorDrawableMap_;
-    uint32_t isForceCommitLayer_ = 0;
+    uint32_t forceCommitReason_ = 0;
     bool hasMirrorDisplay_ = false;
     // accumulatedDirtyRegion to decide whether to skip tranasparent nodes.
     Occlusion::Region accumulatedDirtyRegion_;

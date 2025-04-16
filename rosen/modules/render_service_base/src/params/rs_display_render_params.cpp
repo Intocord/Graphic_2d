@@ -70,7 +70,7 @@ void RSDisplayRenderParams::SetForceUpdateHwcNode(bool needUpdate)
     needSync_ = true;
 }
 
-bool RSDisplayRenderParams::GetForceUpdateHwcNode() const
+bool RSDisplayRenderParams::GetForceUpdateBySelfDrawingNode() const
 {
     return needForceUpdateHwcNode_;
 }
