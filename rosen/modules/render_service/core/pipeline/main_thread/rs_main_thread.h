@@ -98,7 +98,8 @@ public:
     void UpdateNeedDrawFocusChange(NodeId id);
     void ProcessDataBySingleFrameComposer(std::unique_ptr<RSTransactionData>& rsTransactionData);
     void RecvRSTransactionData(std::unique_ptr<RSTransactionData>& rsTransactionData);
-    void RequestNextVSync(const std::string& fromWhom = "unknown", int64_t lastVSyncTS = 0);
+    void RequestNextVSync(
+        const std::string& fromWhom = "unknown", int64_t lastVSyncTS = 0, int64_t requestVsyncTime = 0);
     void PostTask(RSTaskMessage::RSTask task);
     void PostTask(RSTaskMessage::RSTask task, const std::string& name, int64_t delayTime,
         AppExecFwk::EventQueue::Priority priority = AppExecFwk::EventQueue::Priority::IDLE);
@@ -693,7 +694,7 @@ private:
     std::map<pid_t, std::vector<std::unique_ptr<RSTransactionData>>> cachedSkipTransactionDataMap_;
     std::unordered_map<pid_t, uint64_t> transactionDataLastWaitTime_;
 
-    bool needRequestNextVsync_ = false;
+    int64_t needRequestNextVsyncTime_ = -1;
     bool isHdrSwitchChanged_ = false;
 
     /**
