@@ -25,7 +25,7 @@
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
-class Document {
+class DRAWING_API Document {
 public:
     Document() noexcept;
     explicit Document(std::shared_ptr<DocumentImpl> documentImpl) noexcept;

@@ -22,7 +22,7 @@ namespace OHOS {
 namespace Rosen {
 namespace Drawing {
 
-class FileWStream {
+class DRAWING_API FileWStream {
 public:
     FileWStream(const char path[]) noexcept;
     virtual ~FileWStream() {}
