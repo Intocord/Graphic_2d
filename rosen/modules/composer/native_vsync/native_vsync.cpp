@@ -176,7 +176,7 @@ int OH_NativeVSync_SetExpectedFrameRateRange(OH_NativeVSync* nativeVsync, const 
 
     if (nativeVSync->frameRateLinker_ && nativeVSync->frameRateLinker_->IsEnable()) {
         OHOS::Rosen::FrameRateRange range = {frameRateRange.min_, frameRateRange.max_,
-            frameRateRange.preferred_, OHOS::Rosen::DISPLAY_SYNC_FRAME_RATE_TYPE};
+            frameRateRange.preferred_, OHOS::Rosen::NATIVE_VSYNC_FRAME_RATE_TYPE};
         nativeVSync->frameRateLinker_->UpdateFrameRateRangeImme(range);
     }
     return VSYNC_ERROR_OK;
