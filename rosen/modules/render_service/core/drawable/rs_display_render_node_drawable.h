@@ -162,6 +162,7 @@ private:
     void DrawCurtainScreen() const;
     void RemoveClearMemoryTask() const;
     void PostClearMemoryTask() const;
+    void PostVirtualScreenTimeoutTask(ScreenInfo& curScreenInfo) const;
     void SetCanvasBlack(RSProcessor& processor);
     void SetSecurityMask(RSProcessor& processor);
     void SetScreenRotationForPointLight(RSDisplayRenderParams &params);

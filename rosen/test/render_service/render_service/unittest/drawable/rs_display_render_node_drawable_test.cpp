@@ -878,6 +878,26 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, WiredScreenProjectionTest, TestSize.Le
 }
 
 /**
+ * @tc.name: PostVirtualScreenTimeoutTask
+ * @tc.desc: test PostVirtualScreenTimeoutTask
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSDisplayRenderNodeDrawableTest, PostVirtualScreenTimeoutTask, TestSize.Level1)
+{
+    ASSERT_NE(displayDrawable_, nullptr);
+    
+    ScreenInfo screenInfo;
+    displayDrawable_->PostVirtualScreenTimeoutTask(screenInfo);
+
+    screenInfo.isVirtual = true;
+    displayDrawable_->PostVirtualScreenTimeoutTask(screenInfo);
+    
+    screenInfo.refreshTimeout = 10;
+    displayDrawable_->PostVirtualScreenTimeoutTask(screenInfo);
+}
+
+/**
  * @tc.name: SkipFrameByIntervalTest001
  * @tc.desc: test SkipFrameByInterval for refreshRate 0 and skipFrameInterval 0
  * @tc.type:FUNC

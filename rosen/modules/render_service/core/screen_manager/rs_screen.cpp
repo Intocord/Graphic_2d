@@ -1241,6 +1241,16 @@ const std::unordered_set<uint64_t>& RSScreen::GetWhiteList() const
     return whiteList_;
 }
 
+void RSScreen::SetRefreshTimeout(const uint32_t timeout)
+{
+    refreshTimeout_ = timeout;
+}
+
+uint32_t RSScreen::GetRefreshTimeout() const
+{
+    return refreshTimeout_;
+}
+
 void RSScreen::SetBlackList(const std::unordered_set<uint64_t>& blackList)
 {
     std::lock_guard<std::mutex> lock(blackListMutex_);

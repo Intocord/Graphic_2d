@@ -1749,6 +1749,33 @@ HWTEST_F(RSInterfacesTest, SetSystemAnimatedScenes, Function | SmallTest | Level
 }
 
 /*
+ * @tc.name: SetTimeoutForVirtualScreen
+ * @tc.desc: Test SetTimeoutForVirtualScreen
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSInterfacesTest, SetTimeoutForVirtualScreenTest, Function | SmallTest | Level2)
+{
+    auto cSurface = IConsumerSurface::Create();
+    ASSERT_NE(cSurface, nullptr);
+
+    auto producer = cSurface->GetProducer();
+    auto pSurface = Surface::CreateSurfaceAsProducer(producer);
+    EXPECT_NE(pSurface, nullptr);
+    uint32_t defaultWidth = 720;
+    uint32_t defaultHeight = 1280;
+
+    ScreenId virtualScreenId = rsInterfaces->CreateVirtualScreen(
+        "virtualScreen0", defaultWidth, defaultHeight, pSurface, INVALID_SCREEN_ID, -1);
+    EXPECT_NE(virtualScreenId, INVALID_SCREEN_ID);
+
+    int32_t ret = rsInterfaces->SetTimeoutForVirtualScreen(virtualScreenId, 0);
+    ASSERT_EQ(ret, StatusCode::SUCCESS);
+
+    rsInterfaces->RemoveVirtualScreen(virtualScreenId);
+}
+
+/*
  * @tc.name: SetVirtualScreenBlackList
  * @tc.desc: Test SetVirtualScreenBlackList
  * @tc.type: FUNC

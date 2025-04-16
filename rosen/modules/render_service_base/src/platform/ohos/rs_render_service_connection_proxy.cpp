@@ -667,6 +667,37 @@ ScreenId RSRenderServiceConnectionProxy::CreateVirtualScreen(
     return id;
 }
 
+int32_t RSRenderServiceConnectionProxy::SetTimeoutForVirtualScreen(ScreenId id, uint32_t timeout)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        ROSEN_LOGE("SetTimeoutForVirtualScreen: WriteInterfaceToken GetDescriptor err.");
+        return WRITE_PARCEL_ERR;
+    }
+
+    option.SetFlags(MessageOption::TF_ASYNC);
+    if (!data.WriteUint64(id)) {
+        ROSEN_LOGE("SetTimeoutForVirtualScreen: WriteUint64 id err.");
+        return WRITE_PARCEL_ERR;
+    }
+    if (!data.WriteUint32(timeout)) {
+        ROSEN_LOGE("SetTimeoutForVirtualScreen: WriteUint32 timeout err.");
+        return WRITE_PARCEL_ERR;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_TIMEOUT_FOR_VIRTUAL_SCREEN);
+    int32_t err = SendRequest(code, data, reply, option);
+    if (err != NO_ERROR) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::SetTimeoutForVirtualScreen: Send Request err.");
+        return RS_CONNECTION_ERROR;
+    }
+
+    int32_t status = reply.ReadInt32();
+    return status;
+}
+
 int32_t RSRenderServiceConnectionProxy::SetVirtualScreenBlackList(ScreenId id, std::vector<NodeId>& blackListVector)
 {
     MessageParcel data;

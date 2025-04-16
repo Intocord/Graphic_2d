@@ -171,6 +171,9 @@ public:
     virtual Rect GetMainScreenVisibleRect() const = 0;
     virtual bool GetVisibleRectSupportRotation() const = 0;
     virtual void SetVisibleRectSupportRotation(bool supportRotation) = 0;
+
+    virtual void SetRefreshTimeout(const uint32_t timeout) = 0;
+    virtual uint32_t GetRefreshTimeout() const = 0;
 };
 
 namespace impl {
@@ -306,6 +309,9 @@ public:
     bool GetVisibleRectSupportRotation() const override;
     void SetVisibleRectSupportRotation(bool supportRotation) override;
 
+    void SetRefreshTimeout(const uint32_t timeout) override;
+    uint32_t GetRefreshTimeout() const override;
+
 private:
     // create hdiScreen and get some information from drivers.
     void PhysicalScreenInit() noexcept;
@@ -378,6 +384,7 @@ private:
     uint32_t expectedRefreshRate_ = INVALID_EXPECTED_REFRESH_RATE;
     SkipFrameStrategy skipFrameStrategy_ = SKIP_FRAME_BY_INTERVAL;
     bool isEqualVsyncPeriod_ = true;
+    uint32_t refreshTimeout_ = 0;
 
     std::atomic<ScreenRotation> screenRotation_ = ScreenRotation::ROTATION_0;
     std::atomic<bool> canvasRotation_ = false; // just for virtual screen to use

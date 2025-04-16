@@ -23,6 +23,7 @@
 #include "rs_trace.h"
 #include "system/rs_system_parameters.h"
 
+#include "common/rs_background_thread.h"
 #include "common/rs_common_def.h"
 #include "common/rs_optional_trace.h"
 #include "common/rs_singleton.h"
@@ -412,6 +413,28 @@ void RSDisplayRenderNodeDrawable::PostClearMemoryTask() const
     }
 }
 
+void RSDisplayRenderNodeDrawable::PostVirtualScreenTimeoutTask(ScreenInfo& curScreenInfo) const
+{
+    if (!curScreenInfo.isVirtual || curScreenInfo.refreshTimeout == 0) {
+        return;
+    }
+    RSBackgroundThread::Instance().RemoveTask("virtual_screen_timeout_task");
+    RSBackgroundThread::Instance().PostTask(
+        []() {
+            auto mainThread = RSMainThread::Instance();
+            if (mainThread != nullptr && !mainThread->IsRequestedNextVSync()) {
+                RS_TRACE_NAME("No RNV, ForceRefreshOneFrame");
+                mainThread->PostTask([mainThread]() {
+                    mainThread->SetDirtyFlag();
+                });
+                mainThread->RequestNextVSync();
+            }
+        },
+        "virtual_screen_timeout_task", curScreenInfo.refreshTimeout);
+    RS_LOGI("RSDisplayRenderNodeDrawable::%{public}s, task posted.", __func__);
+    RS_TRACE_NAME_FMT("RSDisplayRenderNodeDrawable::%s task posted.", __func__);
+}
+
 void RSDisplayRenderNodeDrawable::SetDisplayNodeSkipFlag(RSRenderThreadParams& uniParam, bool flag)
 {
     isDisplayNodeSkipStatusChanged_ = (isDisplayNodeSkip_ != flag);
@@ -591,6 +614,7 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     ScreenInfo curScreenInfo = screenManager->QueryScreenInfo(paramScreenId);
     ScreenId activeScreenId = HgmCore::Instance().GetActiveScreenId();
     uint32_t activeScreenRefreshRate = HgmCore::Instance().GetScreenCurrentRefreshRate(activeScreenId);
+    PostVirtualScreenTimeoutTask(curScreenInfo);
 
     // when set expectedRefreshRate, the activeScreenRefreshRate maybe change from 60 to 120
     // so that need change whether equal vsync period and whether use virtual dirty

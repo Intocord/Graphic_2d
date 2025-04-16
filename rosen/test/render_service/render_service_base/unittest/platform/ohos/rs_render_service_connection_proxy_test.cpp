@@ -463,6 +463,19 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, GetRealtimeRefreshRate, TestSize.Le
 }
 
 /**
+ * @tc.name: SetTimeoutForVirtualScreen Test
+ * @tc.desc: SetTimeoutForVirtualScreen Test
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSRenderServiceConnectionProxyTest, SetTimeoutForVirtualScreen, TestSize.Level1)
+{
+    ScreenId id = 100;
+    uint32_t timeout = 100;
+    auto ret = proxy->SetTimeoutForVirtualScreen(id, timeout);
+    EXPECT_EQ(ret, StatusCode::SUCCESS);
+}
+
+/**
  * @tc.name: SetPhysicalScreenResolution Test
  * @tc.desc: SetPhysicalScreenResolution Test
  * @tc.type: FUNC

@@ -1539,6 +1539,32 @@ bool DoSetVirtualScreenStatus()
     return true;
 }
 
+bool DoSetTimeoutForVirtualScreen()
+{
+    uint64_t id = GetData<uint64_t>();
+    uint32_t timeout = GetData<uint32_t>();
+    MessageParcel dataP;
+    MessageParcel reply;
+    MessageOption option;
+    if (!dataP.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return false;
+    }
+    option.SetFlags(MessageOption::TF_ASYNC);
+    if (!dataP.WriteUint64(id)) {
+        return false;
+    }
+    if (!dataP.WriteUint32(timeout)) {
+        return false;
+    }
+
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_TIMEOUT_FOR_VIRTUAL_SCREEN);
+    if (rsConnStub_ == nullptr) {
+        return false;
+    }
+    rsConnStub_->OnRemoteRequest(code, dataP, reply, option);
+    return true;
+}
+
 bool DoSetVirtualScreenBlackList()
 {
     uint64_t id = GetData<uint64_t>();
@@ -3745,6 +3771,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     OHOS::Rosen::DoSetVirtualScreenResolution();
     OHOS::Rosen::DoGetVirtualScreenResolution();
     OHOS::Rosen::DoSetVirtualScreenStatus();
+    OHOS::Rosen::DoSetTimeoutForVirtualScreen();
     OHOS::Rosen::DoSetVirtualScreenBlackList();
     OHOS::Rosen::DoAddVirtualScreenBlackList();
     OHOS::Rosen::DoRemoveVirtualScreenBlackList();

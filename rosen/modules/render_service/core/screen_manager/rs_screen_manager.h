@@ -198,6 +198,7 @@ public:
     virtual bool IsVisibleRectSupportRotation(ScreenId id) const = 0;
 
     virtual int32_t SetVirtualScreenRefreshRate(ScreenId id, uint32_t maxRefreshRate, uint32_t& actualRefreshRate) = 0;
+    virtual int32_t SetTimeoutForVirtualScreen(ScreenId id, uint32_t timeout) = 0;
 };
 
 sptr<RSScreenManager> CreateOrGetScreenManager();
@@ -369,6 +370,7 @@ public:
     bool IsVisibleRectSupportRotation(ScreenId id) const override;
 
     int32_t SetVirtualScreenRefreshRate(ScreenId id, uint32_t maxRefreshRate, uint32_t& actualRefreshRate) override;
+    int32_t SetTimeoutForVirtualScreen(ScreenId id, uint32_t timeout) override;
 
 private:
     RSScreenManager() = default;

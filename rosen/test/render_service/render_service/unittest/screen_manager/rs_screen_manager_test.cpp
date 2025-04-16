@@ -1999,6 +1999,72 @@ HWTEST_F(RSScreenManagerTest, IsScreenPowerOffTest002, TestSize.Level1)
 }
 
 /*
+ * @tc.name: SetTimeoutForVirtualScreen001
+ * @tc.desc: Test SetTimeoutForVirtualScreen, screen not found
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSScreenManagerTest, SetTimeoutForVirtualScreen001, TestSize.Level1)
+{
+    auto screenManager = CreateOrGetScreenManager();
+    ASSERT_NE(nullptr, screenManager);
+
+    ScreenId id = INVALID_SCREEN_ID;
+    uint32_t timeout = 100;
+    ASSERT_EQ(screenManager->SetTimeoutForVirtualScreen(id, timeout), StatusCode::SCREEN_NOT_FOUND);
+}
+
+/*
+ * @tc.name: SetTimeoutForVirtualScreen002
+ * @tc.desc: Test SetTimeoutForVirtualScreen, screen nullptr
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSScreenManagerTest, SetTimeoutForVirtualScreen002, TestSize.Level1)
+{
+    auto screenManager = CreateOrGetScreenManager();
+    ASSERT_NE(nullptr, screenManager);
+    OHOS::Rosen::impl::RSScreenManager& screenManagerImpl =
+        static_cast<OHOS::Rosen::impl::RSScreenManager&>(*screenManager);
+
+    ScreenId id = 200;
+    screenManagerImpl.screens_[id] = nullptr;
+
+    uint32_t timeout = 100;
+    ASSERT_EQ(screenManager->SetTimeoutForVirtualScreen(id, timeout), StatusCode::SCREEN_NOT_FOUND);
+    screenManagerImpl.screens_.erase(id);
+}
+
+/*
+ * @tc.name: SetTimeoutForVirtualScreen003
+ * @tc.desc: Test SetTimeoutForVirtualScreen, set timeout
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSScreenManagerTest, SetTimeoutForVirtualScreen003, TestSize.Level1)
+{
+    auto screenManager = CreateOrGetScreenManager();
+    ASSERT_NE(nullptr, screenManager);
+    OHOS::Rosen::impl::RSScreenManager& screenManagerImpl =
+        static_cast<OHOS::Rosen::impl::RSScreenManager&>(*screenManager);
+
+    ScreenId id = 200;
+    uint32_t expectedRefreshRate = 60;
+
+    auto rsScreen0 =
+        std::make_shared<impl::RSScreen>(id, true, HdiOutput::CreateHdiOutput(100), nullptr);
+    EXPECT_NE(rsScreen0, nullptr);
+    rsScreen0->SetScreenExpectedRefreshRate(expectedRefreshRate);
+
+    screenManagerImpl.screens_[id] = rsScreen0;
+
+    uint32_t timeout = 1000 / expectedRefreshRate;
+    ASSERT_EQ(screenManager->SetTimeoutForVirtualScreen(id, timeout - 1), StatusCode::INVALID_ARGUMENTS);
+    ASSERT_EQ(screenManager->SetTimeoutForVirtualScreen(id, timeout), StatusCode::SUCCESS);
+    screenManagerImpl.screens_.erase(id);
+}
+
+/*
  * @tc.name: SetVirtualScreenBlackList001
  * @tc.desc: Test SetVirtualScreenBlackList, input invalid id
  * @tc.type: FUNC

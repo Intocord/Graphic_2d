@@ -797,6 +797,17 @@ bool DoGetTotalAppMemSize()
     return true;
 }
 
+bool DoSetTimeoutForVirtualScreen()
+{
+    if (rsConn_ == nullptr) {
+        return false;
+    }
+    uint64_t id = GetData<uint64_t>();
+    uint32_t timeout = GetData<uint32_t>();
+    rsConn_->SetTimeoutForVirtualScreen(id, timeout);
+    return true;
+}
+
 bool DoSetVirtualScreenBlackList()
 {
     if (rsConn_ == nullptr) {
@@ -1477,6 +1488,7 @@ void DoFuzzerTest3()
     DoNotifySoftVsyncEvent();
     DONotifyHgmConfigEvent();
     DoCreatePixelMapFromSurface();
+    DoSetTimeoutForVirtualScreen();
 #ifdef RS_ENABLE_OVERLAY_DISPLAY
     DoSetOverlayDisplayMode();
 #endif

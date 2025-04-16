@@ -448,6 +448,16 @@ ScreenId RSRenderServiceClient::CreateVirtualScreen(
     return renderService->CreateVirtualScreen(name, width, height, surface, mirrorId, flags, whiteList);
 }
 
+int32_t RSRenderServiceClient::SetTimeoutForVirtualScreen(ScreenId id, uint32_t timeout)
+{
+    auto renderService = RSRenderServiceConnectHub::GetRenderService();
+    if (renderService == nullptr) {
+        return RENDER_SERVICE_NULL;
+    }
+
+    return renderService->SetTimeoutForVirtualScreen(id, timeout);
+}
+
 int32_t RSRenderServiceClient::SetVirtualScreenBlackList(ScreenId id, std::vector<NodeId>& blackListVector)
 {
     auto renderService = RSRenderServiceConnectHub::GetRenderService();

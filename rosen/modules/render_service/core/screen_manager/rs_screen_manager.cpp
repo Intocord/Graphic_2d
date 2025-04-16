@@ -54,6 +54,7 @@ constexpr uint32_t MAX_VIRTUAL_SCREEN_WIDTH = 65536;
 constexpr uint32_t MAX_VIRTUAL_SCREEN_HEIGHT = 65536;
 constexpr uint32_t MAX_VIRTUAL_SCREEN_REFRESH_RATE = 120;
 constexpr uint32_t ORIGINAL_FOLD_SCREEN_AMOUNT = 2;
+constexpr uint32_t SECOND_TO_MILLISECOND = 1000;
 const std::string FORCE_REFRESH_ONE_FRAME_TASK_NAME = "ForceRefreshOneFrameIfNoRNV";
 void SensorPostureDataCallback(SensorEvent* event)
 {
@@ -1090,6 +1091,26 @@ ScreenId RSScreenManager::CreateVirtualScreen(
     ++currentVirtualScreenNum_;
     RS_LOGI("%{public}s: create virtual screen(id %{public}" PRIu64 ").", __func__, newId);
     return newId;
+}
+
+int32_t RSScreenManager::SetTimeoutForVirtualScreen(ScreenId id, uint32_t timeout)
+{
+    auto virtualScreen = GetScreen(id);
+    if (virtualScreen == nullptr) {
+        RS_LOGW("%{public}s: There is no screen for id %{public}" PRIu64, __func__, id);
+        return StatusCode::SCREEN_NOT_FOUND;
+    }
+
+    // timeout should be larger than one frame time interval
+    if (timeout != 0 && timeout < SECOND_TO_MILLISECOND / virtualScreen->GetScreenExpectedRefreshRate()) {
+        RS_LOGW("%{public}s: invalid timeout for id %{public}" PRIu64 "timeout: %{public}" PRIu32, __func__,
+            id, timeout);
+        return StatusCode::INVALID_ARGUMENTS;
+    }
+    virtualScreen->SetRefreshTimeout(timeout);
+    RS_LOGI("%{public}s: timeout for id %{public}" PRIu64 "timeout: %{public}" PRIu32, __func__,
+        id, timeout);
+    return StatusCode::SUCCESS;
 }
 
 int32_t RSScreenManager::SetVirtualScreenBlackList(ScreenId id, const std::vector<uint64_t>& blackList)
