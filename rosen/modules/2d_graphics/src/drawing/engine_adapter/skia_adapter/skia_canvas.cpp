@@ -265,6 +265,7 @@ void SkiaCanvas::DrawSdf(const SDFShapeBase& shape)
         return;
     }
     builder.uniform("width") = width;
+
 #ifdef USE_M133_SKIA
     auto shader = builder.makeShader(nullptr);
 #else
