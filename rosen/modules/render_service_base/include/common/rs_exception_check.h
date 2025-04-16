@@ -20,43 +20,6 @@
 namespace OHOS {
 namespace Rosen {
 
-class RSB_EXPORT RSTimer {
-public:
-    static inline int64_t GetNanoSeconds()
-    {
-        struct timespec ts;
-        (void)clock_gettime(CLOCK_MONOTONIC, &ts);
-        return ts.tv_sec * NANO + ts.tv_nsec;
-    }
-
-    static inline int64_t GetSeconds()
-    {
-        struct timespec ts;
-        (void)clock_gettime(CLOCK_REALTIME, &ts);
-        return ts.tv_sec;
-    }
-
-    explicit RSTimer(const char* tag, const int64_t threshold): tag_(tag),
-        timestamp_(GetNanoSeconds()), threshold_(threshold) {}
-
-    ~RSTimer()
-    {
-        int64_t durationMs = GetDuration();
-        if (durationMs > threshold_) {
-            RS_LOGE("%{public}s task too long: %{public}" PRIu64 " ms", tag_, durationMs);
-        }
-    }
-
-    int64_t GetDuration();
-
-private:
-    const char* tag_;
-    const int64_t timestamp_;
-    const int64_t threshold_;
-    static constexpr int64_t NANO = 1000000000LL;
-    static constexpr int64_t MILLI = 1000000LL;
-};
-
 struct RSB_EXPORT ExceptionCheck {
     void UploadRenderExceptionData();
     uint32_t pid_ = 0;

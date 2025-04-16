@@ -145,6 +145,8 @@ public:
     void SetImplicitAnimationEnd(bool isImplicitAnimationEnd);
     void SetAccumulatedBufferCount(int accumulatedBufferCount);
     bool IsAnimationEmpty();
+    int64_t GetCurrentSystimeMs() const;
+    int64_t GetCurrentSteadyTimeMs() const;
 
 private:
     RSJankStats() = default;
@@ -187,8 +189,6 @@ private:
     int64_t ConvertTimeToSystime(int64_t time) const;
     int64_t GetEffectiveFrameTime(bool isConsiderRsStartTime) const;
     float GetEffectiveFrameTimeFloat(bool isConsiderRsStartTime) const;
-    int64_t GetCurrentSystimeMs() const;
-    int64_t GetCurrentSteadyTimeMs() const;
     float GetCurrentSteadyTimeMsFloat() const;
 
     static constexpr uint16_t ANIMATION_TRACE_CHECK_FREQ = 20;

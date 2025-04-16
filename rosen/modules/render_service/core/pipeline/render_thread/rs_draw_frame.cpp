@@ -20,6 +20,7 @@
 
 #include "rs_trace.h"
 
+#include "common/rs_exception_check.h"
 #include "drawable/rs_canvas_drawing_render_node_drawable.h"
 #include "feature/uifirst/rs_uifirst_manager.h"
 #include "gfx/performance/rs_perfmonitor_reporter.h"
@@ -93,7 +94,7 @@ void RSDrawFrame::RenderFrame()
 
 void RSDrawFrame::StartCheck()
 {
-    timer_ = std::make_shared<RSTimer>("RenderFrame", RENDER_TIMEOUT);
+    startTime_ = RSJankStats::GetInstance().GetCurrentSteadyTimeMs();
 }
 
 void RSDrawFrame::EndCheck()
@@ -104,11 +105,12 @@ void RSDrawFrame::EndCheck()
     exceptionCheck.processName_ = "/system/bin/render_service";
     exceptionCheck.exceptionPoint_ = "render_pipeline_timeout";
 
-    if (timer_->GetDuration() >= RENDER_TIMEOUT) {
+    auto endTime = RSJankStats::GetInstance().GetCurrentSteadyTimeMs();
+    if (endTime - startTime_ >= RENDER_TIMEOUT) {
         if (++longFrameCount_ == 6) { // 6: render 6 consecutive frames are too long
             RS_LOGE("Render Six consecutive frames are too long.");
             exceptionCheck.exceptionCnt_ = longFrameCount_;
-            exceptionCheck.exceptionMoment_ = timer_->GetSeconds();
+            exceptionCheck.exceptionMoment_ = RSJankStats::GetInstance().GetCurrentSystimeMs();
             exceptionCheck.UploadRenderExceptionData();
         }
     } else {
@@ -116,7 +118,7 @@ void RSDrawFrame::EndCheck()
     }
     if (longFrameCount_ == RENDER_TIMEOUT_ABORT) {
         exceptionCheck.exceptionCnt_ = longFrameCount_;
-        exceptionCheck.exceptionMoment_ = timer_->GetSeconds();
+        exceptionCheck.exceptionMoment_ = RSJankStats::GetInstance().GetCurrentSystimeMs();
         exceptionCheck.UploadRenderExceptionData();
         sleep(1); // sleep 1s : abort will kill RS, sleep 1s for hisysevent report.
         abort(); // The RS process needs to be restarted because 12 consecutive frames times out.
