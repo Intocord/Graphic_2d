@@ -4946,9 +4946,9 @@ HWTEST_F(RSMainThreadTest, GetForceCommitReasonTest, TestSize.Level1)
     uint32_t forceCommitReason = 0;
     forceCommitReason |= ForceCommitReason::FORCED_BY_HWCUPDATE;
     mainThread->isHardwareEnabledBufferUpdated_ = true;
-    EXPECT_EQ(mainThread->GetForceCommitReason(), forceCommit);
+    EXPECT_EQ(mainThread->GetForceCommitReason(), forceCommitReason);
     mainThread->forceUpdateUniRenderFlag_ = true;
     forceCommitReason |= ForceCommitReason::FORCED_BY_UNIRENDERFLAG;
-    EXPECT_EQ(mainThread->GetForceCommitReason(), forceCommit);
+    EXPECT_EQ(mainThread->GetForceCommitReason(), forceCommitReason);
 }
 } // namespace OHOS::Rosen
