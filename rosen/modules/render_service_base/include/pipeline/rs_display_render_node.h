@@ -587,7 +587,7 @@ public:
         return needForceUpdateHwcNodes_;
     }
 
-    bool GetHwcNodeIsVisible() const
+    bool GetHasVisibleHwcNodes() const
     {
         return hasVisibleHwcNodes_;
     }
