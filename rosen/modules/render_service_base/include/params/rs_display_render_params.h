@@ -199,8 +199,8 @@ public:
     {
         return virtualScreenMuteStatus_;
     }
-    void SetNeedForceUpdateHwcNodes(bool needForceUpdate);
-    bool GetForceUpdateByHwcNodes() const;
+    void SetNeedForceUpdateHwcNodes(bool needForceUpdateHwcNodes);
+    bool GetNeedForceUpdateHwcNodes() const;
 
     // dfx
     std::string ToString() const override;
