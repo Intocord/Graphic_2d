@@ -951,11 +951,14 @@ protected:
     bool lastFrameHasVisibleEffect_ = false;
     bool waitSync_ = false;
     mutable bool isFullChildrenListValid_ = true;
+    mutable bool isChildrenSorted_ = true;
+    mutable bool childrenHasSharedTransition_ = false;
     bool isOnTheTree_ = false;
     bool isChildSupportUifirst_ = true;
     bool isUifirstNode_ = true;
     bool isForceFlag_ = false;
     bool isUifirstEnable_ = false;
+    bool addedToPendingSyncList_ = false;
     bool lastFrameSynced_ = true;
     bool srcOrClipedAbsDrawRectChangeFlag_ = false;
     bool startingWindowFlag_ = false;
@@ -987,8 +990,6 @@ private:
     bool isCloneCrossNode_ = false;
     bool isFirstLevelCrossNode_ = false;
     bool autoClearCloneNode_ = false;
-    bool isChildrenSorted_ = true;
-    bool childrenHasSharedTransition_ = false;
     uint8_t nodeGroupType_ = NodeGroupType::NONE;
     bool shouldPaint_ = true;
     // drawing group cache
@@ -997,7 +998,6 @@ private:
     uint8_t drawableVecStatus_ = 0;
     bool isOnlyBasicGeoTransform_ = true;
     // Test pipeline
-    bool addedToPendingSyncList_ = false;
     bool drawCmdListNeedSync_ = false;
     bool drawableVecNeedClear_ = false;
     bool unobscuredUECChildrenNeedSync_ = false;
