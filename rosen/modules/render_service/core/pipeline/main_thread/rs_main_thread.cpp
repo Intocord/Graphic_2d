@@ -2604,7 +2604,7 @@ uint32_t RSMainThread::GetForceCommitReason() const
     if (forceUpdateUniRenderFlag_) {
         forceCommitReason |= ForceCommitReason::FORCED_BY_UNIRENDERFLAG;
     }
-    return forceCommit;
+    return forceCommitReason;
 }
 
 void RSMainThread::Render()
