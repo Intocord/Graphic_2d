@@ -589,7 +589,7 @@ public:
 
     bool GetHwcNodeIsVisible() const
     {
-        return layerIsVisible_;
+        return hasVisibleHwcNodes_;
     }
     
     void SetTargetSurfaceRenderNodeId(NodeId nodeId)
@@ -650,7 +650,7 @@ private:
     size_t surfaceCountForMultiLayersPerf_ = 0;
     int64_t lastRefreshTime_ = 0;
     bool needForceUpdateHwcNodes_ = false;
-    bool layerIsVisible_ = false;
+    bool hasVisibleHwcNodes_ = false;
     static ReleaseDmaBufferTask releaseScreenDmaBufferTask_;
     std::shared_ptr<RSDirtyRegionManager> dirtyManager_ = nullptr;
     // Use in screen recording optimization

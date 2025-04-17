@@ -459,7 +459,7 @@ void RSDisplayRenderNode::SetNeedForceUpdateHwcNodes(bool needForceUpdate, bool 
         return;
     }
     needForceUpdateHwcNodes_ = needForceUpdate;
-    layerIsVisible_ = hasVisibleHwcNodes;
+    hasVisibleHwcNodes_ = hasVisibleHwcNodes;
     displayParams->SetNeedForceUpdateHwcNodes(needForceUpdate);
     if (stagingRenderParams_->NeedSync()) {
         AddToPendingSyncList();
