@@ -2599,10 +2599,10 @@ uint32_t RSMainThread::GetForceCommitReason() const
 {
     uint32_t forceCommit = 0;
     if (isHardwareEnabledBufferUpdated_) {
-        forceCommit |= ForceCommitReason::FORCED_BY_HWC_UPDATE;
+        forceCommit |= ForceCommitReason::FORCED_BY_HWCUPDATE;
     }
     if (forceUpdateUniRenderFlag_) {
-        forceCommit |= ForceCommitReason::FORCED_BY_UNIRENDER_FLAG;
+        forceCommit |= ForceCommitReason::FORCED_BY_UNIRENDERFLAG;
     }
     return forceCommit;
 }

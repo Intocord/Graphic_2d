@@ -2212,7 +2212,7 @@ void RSUniRenderVisitor::UpdateSurfaceDirtyAndGlobalDirty()
             curDisplayDirtyManager_->MergeDirtyRect(curDisplayDirtyManager_->GetSurfaceRect());
         }
     }
-    UpdateLayerIsVisible(curMainAndLeashSurfaces);
+    UpdateHasVisibleHwcNodes(curMainAndLeashSurfaces);
     curDisplayNode_->ClearCurrentSurfacePos();
     std::swap(preMainAndLeashWindowNodesIds_, curMainAndLeashWindowNodesIds_);
 
@@ -2221,10 +2221,10 @@ void RSUniRenderVisitor::UpdateSurfaceDirtyAndGlobalDirty()
 #endif
 }
 
-void RSUniRenderVisitor::UpdateLayerIsVisible(std::vector<RSBaseRenderNode::SharedPtr>& curMainAndLeashSurfaces)
+void RSUniRenderVisitor::UpdateHasVisibleHwcNodes(std::vector<RSBaseRenderNode::SharedPtr>& curMainAndLeashSurfaces)
 {
-    bool forceCommitLayers = false;
-    bool layerIsVisible = false;
+    bool needForceCommitLayers = false;
+    bool hasVisibleHwcNodes = false;
     for (auto& nodePtr : curMainAndLeashSurfaces) {
         auto surfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(nodePtr);
         if (!surfaceNode) {
@@ -2239,17 +2239,17 @@ void RSUniRenderVisitor::UpdateLayerIsVisible(std::vector<RSBaseRenderNode::Shar
             continue;
         }
 
-        UpdateHwcNodesVisible(surfaceNode, layerIsVisible, forceCommitLayers, hwcNodes);
-        if (forceCommitLayers) {
+        UpdateHwcNodesVisible(surfaceNode, hwcNodes, hasVisibleHwcNodes, needForceCommitLayers);
+        if (needForceCommitLayers) {
             break;
         }
     }
-    curDisplayNode_->SetForceUpdateHwcNode(forceCommitLayers, layerIsVisible);
+    curDisplayNode_->SetNeedForceUpdateHwcNodes(needForceCommitLayers, hasVisibleHwcNodes);
 }
 
 void RSUniRenderVisitor::UpdateHwcNodesVisible(std::shared_ptr<RSSurfaceRenderNode>& surfaceNode,
-    bool& layerIsVisible, bool& forceCommitLayers,
-    const std::vector<std::weak_ptr<RSSurfaceRenderNode>>& hwcNodes)
+    const std::vector<std::weak_ptr<RSSurfaceRenderNode>>& hwcNodes,
+    bool& hasVisibleHwcNodes, bool& needForceCommitLayers)
 {
     for (auto& hwcNode : hwcNodes) {
         auto hwcNodePtr = hwcNode.lock();
@@ -2262,9 +2262,9 @@ void RSUniRenderVisitor::UpdateHwcNodesVisible(std::shared_ptr<RSSurfaceRenderNo
         Occlusion::Rect dstRect(hwcNodePtr->GetDstRect());
         if (surfaceNode->GetVisibleRegion().IsIntersectWith(dstRect)) {
             hwcNodePtr->SetLastFrameIsVisible(true); // visible Region
-            layerIsVisible = true;
+            hasVisibleHwcNodes = true;
             if (hwcNodePtr->GetRSSurfaceHandler()->IsCurrentFrameBufferConsumed()) {
-                forceCommitLayers = true;
+                needForceCommitLayers = true;
                 break;
             }
         } else {
@@ -3184,7 +3184,7 @@ void RSUniRenderVisitor::SetUniRenderThreadParam(std::unique_ptr<RSRenderThreadP
     renderThreadParams->hasDisplayHdrOn_ = hasDisplayHdrOn_;
     renderThreadParams->hasMirrorDisplay_ = hasMirrorDisplay_;
     if (RSPointerWindowManager::Instance().IsNeedForceCommitByPointer()) {
-        renderThreadParams->forceCommitReason_ |= ForceCommitReason::FORCED_BY_POINTER_WINDOW;
+        renderThreadParams->forceCommitReason_ |= ForceCommitReason::FORCED_BY_POINTERWINDOW;
     }
 }
 

@@ -61,7 +61,7 @@ bool RSDisplayRenderParams::GetMainAndLeashSurfaceDirty() const
     return isMainAndLeashSurfaceDirty_;
 }
 
-void RSDisplayRenderParams::SetForceUpdateHwcNode(bool needForceUpdate)
+void RSDisplayRenderParams::SetNeedForceUpdateHwcNodes(bool needForceUpdate)
 {
     if (needForceUpdateHwcNodes_ == needForceUpdate) {
         return;

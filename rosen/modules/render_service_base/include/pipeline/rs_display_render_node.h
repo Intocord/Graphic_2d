@@ -581,7 +581,7 @@ public:
     // Window Container
     void SetWindowContainer(std::shared_ptr<RSBaseRenderNode> container);
     std::shared_ptr<RSBaseRenderNode> GetWindowContainer() const;
-    void SetForceUpdateHwcNode(bool needForceUpdate, bool layerIsVisible);
+    void SetNeedForceUpdateHwcNodes(bool needForceUpdate, bool hasVisibleHwcNodes);
     bool GetForceUpdateByHwcNodes() const
     {
         return needForceUpdateHwcNodes_;

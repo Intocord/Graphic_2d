@@ -452,15 +452,15 @@ void RSDisplayRenderNode::SetMainAndLeashSurfaceDirty(bool isDirty)
 #endif
 }
 
-void RSDisplayRenderNode::SetForceUpdateHwcNode(bool needForceUpdate, bool layerIsVisible)
+void RSDisplayRenderNode::SetNeedForceUpdateHwcNodes(bool needForceUpdate, bool hasVisibleHwcNodes)
 {
     auto displayParams = static_cast<RSDisplayRenderParams*>(stagingRenderParams_.get());
     if (displayParams == nullptr) {
         return;
     }
     needForceUpdateHwcNodes_ = needForceUpdate;
-    layerIsVisible_ = layerIsVisible;
-    displayParams->SetForceUpdateHwcNode(needForceUpdate);
+    layerIsVisible_ = hasVisibleHwcNodes;
+    displayParams->SetNeedForceUpdateHwcNodes(needForceUpdate);
     if (stagingRenderParams_->NeedSync()) {
         AddToPendingSyncList();
     }

@@ -334,13 +334,13 @@ void RSDisplayRenderNodeDrawable::RenderOverDraw()
     curCanvas_->DetachBrush();
 }
 
-static inline bool GetLayersNeedCommit(uint32_t forceCommitReason, bool needForcepUpdateHwcNode,
+static inline bool GetLayersNeedCommit(uint32_t forceCommitReason, bool needForceUpdateHwcNode,
     bool hasHardCursor)
 {
-    return (forceCommitReason & ~(ForceCommitReason::FORCED_BY_HWC_UPDATE |
-                                  ForceCommitReason::FORCED_BY_POINTER_WINDOW)) ||
-            ((forceCommitReason & ForceCommitReason::FORCED_BY_HWC_UPDATE) && needForcepUpdateHwcNode) ||
-            ((forceCommitReason & ForceCommitReason::FORCED_BY_POINTER_WINDOW) && !hasHardCursor);
+    return (forceCommitReason & ~(ForceCommitReason::FORCED_BY_HWCUPDATE |
+                                  ForceCommitReason::FORCED_BY_POINTERWINDOW)) ||
+           ((forceCommitReason & ForceCommitReason::FORCED_BY_HWCUPDATE) && needForceUpdateHwcNode) ||
+           ((forceCommitReason & ForceCommitReason::FORCED_BY_POINTERWINDOW) && !hasHardCursor);
 }
 
 bool RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip(
@@ -368,8 +368,7 @@ bool RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip(
     bool hardCursorNeedCommit = (hasHardCursor != HardCursorLastCommitSuccess_);
     auto forceCommitReason = RSUniRenderThread::Instance().GetRSRenderThreadParams()->GetForceCommitReason();
     bool layersNeedCommit = GetLayersNeedCommit(forceCommitReason, params.GetForceUpdateByHwcNodes(), hasHardCursor);
-
-    RS_TRACE_NAME_FMT("DisplayNode skip, forceCommitReason: %d, ForceUpdateByHwcNodes %d, "
+    RS_TRACE_NAME_FMT("DisplayNode skip, forceCommitReason: %d, forceUpdateByHwcNodes %d, "
         "byHardCursor: %d", forceCommitReason, params.GetForceUpdateByHwcNodes(), hardCursorNeedCommit);
     if (!layersNeedCommit && !hardCursorNeedCommit) {
         RS_TRACE_NAME("DisplayNodeSkip skip commit");
