@@ -367,9 +367,9 @@ bool RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip(
     bool hasHardCursor = (hardCursorDrawable != nullptr);
     bool hardCursorNeedCommit = (hasHardCursor != HardCursorLastCommitSuccess_);
     auto forceCommitReason = RSUniRenderThread::Instance().GetRSRenderThreadParams()->GetForceCommitReason();
-    bool layersNeedCommit = GetLayersNeedCommit(forceCommitReason, params.GetForceUpdateByHwcNodes(), hasHardCursor);
+    bool layersNeedCommit = GetLayersNeedCommit(forceCommitReason, params.GetNeedForceUpdateHwcNodes(), hasHardCursor);
     RS_TRACE_NAME_FMT("DisplayNode skip, forceCommitReason: %d, forceUpdateByHwcNodes %d, "
-        "byHardCursor: %d", forceCommitReason, params.GetForceUpdateByHwcNodes(), hardCursorNeedCommit);
+        "byHardCursor: %d", forceCommitReason, params.GetNeedForceUpdateHwcNodes(), hardCursorNeedCommit);
     if (!layersNeedCommit && !hardCursorNeedCommit) {
         RS_TRACE_NAME("DisplayNodeSkip skip commit");
         return true;
