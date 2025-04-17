@@ -21,11 +21,6 @@
 namespace OHOS {
 namespace Rosen {
 
-int64_t RSTimer::GetDuration()
-{
-    return (GetNanoSeconds() - timestamp_) / MILLI;
-}
-
 void ExceptionCheck::UploadRenderExceptionData()
 {
 #ifdef ROSEN_OHOS
