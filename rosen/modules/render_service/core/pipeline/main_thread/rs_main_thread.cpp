@@ -2470,7 +2470,7 @@ bool RSMainThread::DoDirectComposition(std::shared_ptr<RSBaseRenderNode> rootNod
         RS_LOGE("DoDirectComposition: ScreenState error!");
         return false;
     }
-    if (children->size() == 1 && !displayNode->GetHwcNodeIsVisible() || !BufferIsVisibleUpdate()) {
+    if (children->size() == 1 && (!displayNode->GetHwcNodeIsVisible() || !BufferIsVisibleUpdate())) {
         RS_TRACE_NAME("DoDirectComposition no hwcNode in visibleRegion");
         return true;
     }
