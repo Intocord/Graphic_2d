@@ -346,6 +346,16 @@ public:
         return isHardwareForcedDisabled_;
     }
 
+    void SetLastFrameIsVisible(bool lastFrameIsVisible)
+    {
+        lastFrameIsVisible_ = lastFrameIsVisible;
+    }
+
+    bool GetLastFrameIsVisible() const
+    {
+        return lastFrameIsVisible_;
+    }
+
     bool IsLeashOrMainWindow() const
     {
         return nodeType_ <= RSSurfaceNodeType::LEASH_WINDOW_NODE || nodeType_ == RSSurfaceNodeType::CURSOR_NODE;
