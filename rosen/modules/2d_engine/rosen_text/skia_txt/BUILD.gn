@@ -16,6 +16,8 @@ import("//foundation/graphic/graphic_2d/ace_platforms.gni")
 import("//foundation/graphic/graphic_2d/graphic_config.gni")
 import("$graphic_2d_root/rosen/modules/2d_engine/rosen_text/config.gni")
 
+import("//build/ohos_var.gni")
+
 config("skia_libtxt_config") {
   include_dirs = [
     "$graphic_2d_root/rosen/modules/2d_engine/rosen_text/export",
@@ -31,8 +33,13 @@ config("skia_libtxt_config") {
 }
 
 txt_root = "$rosen_root/modules/2d_engine/rosen_text/skia_txt/"
-skunicode_root = "//third_party/skia/modules/skunicode"
-skshaper_root = "//third_party/skia/modules/skshaper"
+if (use_m133_skia) {
+  skunicode_root = "//third_party/skia/m133/modules/skunicode"
+  skshaper_root = "//third_party/skia/m133/modules/skshaper"
+} else {
+  skunicode_root = "//third_party/skia/modules/skunicode"
+  skshaper_root = "//third_party/skia/modules/skshaper"
+}
 
 template("skia_libtxt") {
   forward_variables_from(invoker, "*")
@@ -97,17 +104,29 @@ template("skia_libtxt") {
       defines += [ "MODULE_TEXTING" ]
     }
 
-    defines += [ "OHOS_SUPPORT" ]
+    if (use_m133_skia) {
+      defines += [ "ENABLE_TEXT_ENHANCE" ]
+    } else {
+      defines += [ "OHOS_SUPPORT" ]
+    }
 
     is_cross_platform =
         current_os == "mac" || current_os == "mingw" || current_os == "linux" ||
         current_os == "android" || current_os == "ios"
 
     if (defined(use_rosen_drawing) && use_rosen_drawing) {
-      defines += [
-        "USE_ROSEN_DRAWING",
-        "USE_SKIA_TXT",
-      ]
+      if (use_m133_skia) {
+        defines += [
+          "USE_ROSEN_DRAWING",
+          "ENABLE_DRAWING_ADAPTER",
+          "USE_M133_SKIA",
+        ]
+      } else {
+        defines += [
+          "USE_ROSEN_DRAWING",
+          "USE_SKIA_TXT",
+        ]
+      }
       if (rs_enable_gpu) {
         defines += [ "RS_ENABLE_GPU" ]
       }
@@ -176,38 +195,77 @@ ohos_source_set("skia_paragraph") {
     "//third_party/skia/modules/skparagraph",
   ]
 
-  defines = [ "OHOS_SUPPORT" ]
+    if (use_m133_skia) {
+      defines = [ "ENABLE_TEXT_ENHANCE" ]
+    } else {
+      defines = [ "OHOS_SUPPORT" ]
+    }
 
-  sources = [
-    "//third_party/skia/modules/skparagraph/src/Decorations.cpp",
-    "//third_party/skia/modules/skparagraph/src/FontArguments.cpp",
-    "//third_party/skia/modules/skparagraph/src/FontCollection.cpp",
-    "//third_party/skia/modules/skparagraph/src/HyphenTrie.cpp",
-    "//third_party/skia/modules/skparagraph/src/Hyphenator.cpp",
-    "//third_party/skia/modules/skparagraph/src/OneLineShaper.cpp",
-    "//third_party/skia/modules/skparagraph/src/ParagraphBuilderImpl.cpp",
-    "//third_party/skia/modules/skparagraph/src/ParagraphCache.cpp",
-    "//third_party/skia/modules/skparagraph/src/ParagraphImpl.cpp",
-    "//third_party/skia/modules/skparagraph/src/ParagraphLineFetcherImpl.cpp",
-    "//third_party/skia/modules/skparagraph/src/ParagraphPainterImpl.cpp",
-    "//third_party/skia/modules/skparagraph/src/ParagraphStyle.cpp",
-    "//third_party/skia/modules/skparagraph/src/Run.cpp",
-    "//third_party/skia/modules/skparagraph/src/RunBaseImpl.cpp",
-    "//third_party/skia/modules/skparagraph/src/TextLine.cpp",
-    "//third_party/skia/modules/skparagraph/src/TextLineBaseImpl.cpp",
-    "//third_party/skia/modules/skparagraph/src/TextLineJustify.cpp",
-    "//third_party/skia/modules/skparagraph/src/TextShadow.cpp",
-    "//third_party/skia/modules/skparagraph/src/TextStyle.cpp",
-    "//third_party/skia/modules/skparagraph/src/TextTabAlign.cpp",
-    "//third_party/skia/modules/skparagraph/src/TextWrapper.cpp",
-    "//third_party/skia/modules/skparagraph/src/TypefaceFontProvider.cpp",
-  ]
+  if (use_m133_skia) {
+    sources = [
+      "//third_party/skia/m133/modules/skparagraph/src/Decorations.cpp",
+      # "//third_party/skia/m133/modules/skparagraph/src/FontArguments.cpp",
+      "//third_party/skia/m133/modules/skparagraph/src/FontCollection.cpp",
+      # "//third_party/skia/m133/modules/skparagraph/src/HyphenTrie.cpp",
+      # "//third_party/skia/m133/modules/skparagraph/src/Hyphenator.cpp",
+      # "//third_party/skia/m133/modules/skparagraph/src/OneLineShaper.cpp",
+      # "//third_party/skia/m133/m133modules/skparagraph/src/ParagraphBuilderImpl.cpp",
+      "//third_party/skia/m133/modules/skparagraph/src/ParagraphCache.cpp",
+      # "//third_party/skia/m133/modules/skparagraph/src/ParagraphImpl.cpp",
+      # "//third_party/skia/m133/modules/skparagraph/src/ParagraphLineFetcherImpl.cpp",
+      # "//third_party/skia/m133/modules/skparagraph/src/ParagraphPainterImpl.cpp",
+      # "//third_party/skia/m133/modules/skparagraph/src/ParagraphStyle.cpp",
+      "//third_party/skia/m133/modules/skparagraph/src/Run.cpp",
+      # "//third_party/skia/m133/modules/skparagraph/src/RunBaseImpl.cpp",
+      # "//third_party/skia/m133/modules/skparagraph/src/TextLine.cpp",
+      # "//third_party/skia/m133/modules/skparagraph/src/TextLineBaseImpl.cpp",
+      # "//third_party/skia/m133/modules/skparagraph/src/TextLineJustify.cpp",
+      # "//third_party/skia/m133/modules/skparagraph/src/TextShadow.cpp",
+      # "//third_party/skia/m133/modules/skparagraph/src/TextStyle.cpp",
+      # "//third_party/skia/m133/modules/skparagraph/src/TextTabAlign.cpp",
+      # "//third_party/skia/m133/modules/skparagraph/src/TextWrapper.cpp",
+      # "//third_party/skia/m133/modules/skparagraph/src/TypefaceFontProvider.cpp",
+    ]
+  } else {
+    sources = [
+      "//third_party/skia/modules/skparagraph/src/Decorations.cpp",
+      "//third_party/skia/modules/skparagraph/src/FontArguments.cpp",
+      "//third_party/skia/modules/skparagraph/src/FontCollection.cpp",
+      "//third_party/skia/modules/skparagraph/src/HyphenTrie.cpp",
+      "//third_party/skia/modules/skparagraph/src/Hyphenator.cpp",
+      "//third_party/skia/modules/skparagraph/src/OneLineShaper.cpp",
+      "//third_party/skia/modules/skparagraph/src/ParagraphBuilderImpl.cpp",
+      "//third_party/skia/modules/skparagraph/src/ParagraphCache.cpp",
+      "//third_party/skia/modules/skparagraph/src/ParagraphImpl.cpp",
+      "//third_party/skia/modules/skparagraph/src/ParagraphLineFetcherImpl.cpp",
+      "//third_party/skia/modules/skparagraph/src/ParagraphPainterImpl.cpp",
+      "//third_party/skia/modules/skparagraph/src/ParagraphStyle.cpp",
+      "//third_party/skia/modules/skparagraph/src/Run.cpp",
+      "//third_party/skia/modules/skparagraph/src/RunBaseImpl.cpp",
+      "//third_party/skia/modules/skparagraph/src/TextLine.cpp",
+      "//third_party/skia/modules/skparagraph/src/TextLineBaseImpl.cpp",
+      "//third_party/skia/modules/skparagraph/src/TextLineJustify.cpp",
+      "//third_party/skia/modules/skparagraph/src/TextShadow.cpp",
+      "//third_party/skia/modules/skparagraph/src/TextStyle.cpp",
+      "//third_party/skia/modules/skparagraph/src/TextTabAlign.cpp",
+      "//third_party/skia/modules/skparagraph/src/TextWrapper.cpp",
+      "//third_party/skia/modules/skparagraph/src/TypefaceFontProvider.cpp",
+    ]
+  }
 
   if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines += [
-      "USE_ROSEN_DRAWING",
-      "USE_SKIA_TXT",
-    ]
+    if (use_m133_skia) {
+      defines += [
+        "USE_ROSEN_DRAWING",
+        "ENABLE_DRAWING_ADAPTER",
+        "USE_M133_SKIA",
+      ]
+    } else {
+      defines += [
+        "USE_ROSEN_DRAWING",
+        "USE_SKIA_TXT",
+      ]
+    }
     if (rs_enable_gpu) {
       defines += [ "RS_ENABLE_GPU" ]
     }
@@ -300,10 +358,18 @@ ohos_source_set("skia_shaper") {
   defines = []
 
   if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines += [
-      "USE_ROSEN_DRAWING",
-      "USE_SKIA_TXT",
-    ]
+    if (use_m133_skia) {
+      defines += [
+        "USE_ROSEN_DRAWING",
+        "ENABLE_DRAWING_ADAPTER",
+        "USE_M133_SKIA",
+      ]
+    } else {
+      defines += [
+        "USE_ROSEN_DRAWING",
+        "USE_SKIA_TXT",
+      ]
+    }
     if (rs_enable_gpu) {
       defines += [ "RS_ENABLE_GPU" ]
     }
