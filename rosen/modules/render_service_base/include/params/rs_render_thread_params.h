@@ -297,9 +297,9 @@ public:
         return isCurtainScreenOn_;
     }
     
-    void SetForceCommitLayer(uint32_t forceCommit)
+    void SetForceCommitLayer(uint32_t forceCommitReason)
     {
-        forceCommitReason_ = forceCommit;
+        forceCommitReason_ = forceCommitReason;
     }
 
     uint32_t GetForceCommitReason() const

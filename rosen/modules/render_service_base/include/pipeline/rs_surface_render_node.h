@@ -346,9 +346,9 @@ public:
         return isHardwareForcedDisabled_;
     }
 
-    void SetLastFrameIsVisible(bool inVisible)
+    void SetLastFrameIsVisible(bool lastFrameIsVisible)
     {
-        lastFrameIsVisible_ = inVisible;
+        lastFrameIsVisible_ = lastFrameIsVisible;
     }
 
     bool GetLastFrameIsVisible() const
