@@ -63,7 +63,10 @@ void RSDisplayRenderNode::QuickPrepare(const std::shared_ptr<RSNodeVisitor>& vis
     if (!visitor) {
         return;
     }
-    ApplyModifiers();
+    if (!isFullChildrenListValid_ || !isChildrenSorted_ || childrenHasSharedTransition_
+        || !(!RSRenderNode::IsDirty() || dirtyTypes_.none())) {
+        ApplyModifiers();
+    }
     visitor->QuickPrepareDisplayRenderNode(*this);
 }
 
@@ -72,7 +75,10 @@ void RSDisplayRenderNode::Prepare(const std::shared_ptr<RSNodeVisitor>& visitor)
     if (!visitor) {
         return;
     }
-    ApplyModifiers();
+    if (!isFullChildrenListValid_ || !isChildrenSorted_ || childrenHasSharedTransition_
+        || !(!RSRenderNode::IsDirty() || dirtyTypes_.none())) {
+        ApplyModifiers();
+    }
     visitor->PrepareDisplayRenderNode(*this);
 }
 

@@ -80,7 +80,10 @@ void RSCanvasRenderNode::QuickPrepare(const std::shared_ptr<RSNodeVisitor>& visi
     if (!visitor) {
         return;
     }
-    ApplyModifiers();
+    if (!isFullChildrenListValid_ || !isChildrenSorted_ || childrenHasSharedTransition_
+        || !(!RSRenderNode::IsDirty() || dirtyTypes_.none())) {
+        ApplyModifiers();
+    }
     visitor->QuickPrepareCanvasRenderNode(*this);
 }
 
@@ -89,7 +92,10 @@ void RSCanvasRenderNode::Prepare(const std::shared_ptr<RSNodeVisitor>& visitor)
     if (!visitor) {
         return;
     }
-    ApplyModifiers();
+    if (!isFullChildrenListValid_ || !isChildrenSorted_ || childrenHasSharedTransition_
+        || !(!RSRenderNode::IsDirty() || dirtyTypes_.none())) {
+        ApplyModifiers();
+    }
     visitor->PrepareCanvasRenderNode(*this);
 }
 
