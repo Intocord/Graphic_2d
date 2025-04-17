@@ -365,7 +365,7 @@ bool RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip(
 #endif
     auto hardCursorDrawable = RSPointerWindowManager::Instance().GetHardCursorDrawable(GetId());
     bool hasHardCursor = (hardCursorDrawable != nullptr);
-    bool hardCursorNeedCommit = (hasHardCursor != HardCursorLastCommitSuccess_);
+    bool hardCursorNeedCommit = (hasHardCursor != hardCursorLastCommitSuccess_);
     auto forceCommitReason = RSUniRenderThread::Instance().GetRSRenderThreadParams()->GetForceCommitReason();
     bool layersNeedCommit = GetLayersNeedCommit(forceCommitReason, params.GetNeedForceUpdateHwcNodes(), hasHardCursor);
     RS_TRACE_NAME_FMT("DisplayNode skip, forceCommitReason: %d, forceUpdateByHwcNodes %d, "
@@ -379,7 +379,7 @@ bool RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip(
         RS_LOGE("RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip processor init failed");
         return false;
     }
-    HardCursorLastCommitSuccess_ = hasHardCursor;
+    hardCursorLastCommitSuccess_ = hasHardCursor;
     if (hardCursorDrawable) {
         processor->CreateLayerForRenderThread(*hardCursorDrawable);
     }
