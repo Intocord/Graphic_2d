@@ -32,6 +32,8 @@ public:
         return Type;
     };
 
+    void ResetProperties(RSProperties& properties) override;
+
 private:
     static const LegacyPropertyApplierMap LegacyPropertyApplierMap_;
     const LegacyPropertyApplierMap& GetLegacyPropertyApplierMap() const override

@@ -51,6 +51,13 @@ const RSBackgroundImageRenderModifier::LegacyPropertyApplierMap
                                              &RSProperties::SetBgImageDstRect, &RSProperties::GetBgImageDstRect> },
     };
 
+void RSBackgroundImageRenderModifier::ResetProperties(RSProperties& properties)
+{
+    properties.SetBgImage({});
+    properties.SetBgImageDstRect({});
+    properties.SetBgImageDstRect({});
+}
+
 RSBackgroundImageRenderModifier::~RSBackgroundImageRenderModifier()
 {
 #if defined(ROSEN_OHOS) && defined(RS_ENABLE_VK)

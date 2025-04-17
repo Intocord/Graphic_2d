@@ -50,6 +50,18 @@ const RSForegroundFilterRenderModifier::LegacyPropertyApplierMap
             RSRenderModifier::PropertyApplyHelper<Vector2f, &RSProperties::SetAttractionDstPoint> },
     };
 
+void RSForegroundFilterRenderModifier::ResetProperties(RSProperties& properties)
+{
+    properties.SetSpherize(0.f);
+    properties.SetForegroundEffectRadius(0.f);
+    properties.SetMotionBlurPara({});
+    properties.SetFlyOutParams({});
+    properties.SetFlyOutDegree(0.0f);
+    properties.SetDistortionK(0.0f);
+    properties.SetAttractionFraction(0.f);
+    properties.SetAttractionDstPoint({});
+}
+
 float RSForegroundFilterRenderModifier::GetShadowElevation() const
 {
     return shadow_ ? shadow_->GetElevation() : 0.f;

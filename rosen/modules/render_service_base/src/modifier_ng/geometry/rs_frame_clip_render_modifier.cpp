@@ -27,6 +27,11 @@ const RSFrameClipRenderModifier::LegacyPropertyApplierMap RSFrameClipRenderModif
     //     RSRenderModifier::PropertyApplyHelper<Vector4f, &RSProperties::SetCustomClipToFrame> },
 };
 
+void RSFrameClipRenderModifier::ResetProperties(RSProperties& properties)
+{
+    properties.SetClipToFrame(false);
+}
+
 void RSFrameClipRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)
 {
     if (clipToFrame) {

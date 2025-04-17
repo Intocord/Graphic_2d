@@ -28,6 +28,12 @@ const RSUseEffectRenderModifier::LegacyPropertyApplierMap RSUseEffectRenderModif
     { RSPropertyType::USE_EFFECT_TYPE, RSRenderModifier::PropertyApplyHelper<int, &RSProperties::SetUseEffectType> },
 };
 
+void RSUseEffectRenderModifier::ResetProperties(RSProperties& properties)
+{
+    properties.SetUseEffect(false);
+    properties.SetUseEffectType(0);
+}
+
 bool RSUseEffectRenderModifier::OnApply(RSModifierContext& context)
 {
     if (!Getter<bool>(RSPropertyType::USE_EFFECT, false)) {

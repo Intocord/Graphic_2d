@@ -26,6 +26,11 @@ const RSMaskRenderModifier::LegacyPropertyApplierMap RSMaskRenderModifier::Legac
     { RSPropertyType::MASK, RSRenderModifier::PropertyApplyHelper<std::shared_ptr<RSMask>, &RSProperties::SetMask> },
 };
 
+void RSMaskRenderModifier::ResetProperties(RSProperties& properties)
+{
+    properties.SetMask({});
+}
+
 bool RSMaskRenderModifier::OnApply(RSModifierContext& context)
 {
     if (!HasProperty(RSPropertyType::MASK)) {

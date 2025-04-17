@@ -25,6 +25,12 @@ const RSAlphaRenderModifier::LegacyPropertyApplierMap RSAlphaRenderModifier::Leg
     { RSPropertyType::ALPHA_OFFSCREEN, RSRenderModifier::PropertyApplyHelper<bool, &RSProperties::SetAlphaOffscreen> }
 };
 
+void RSAlphaRenderModifier::ResetProperties(RSProperties& properties)
+{
+    properties.SetAlpha(1.f);
+    properties.SetAlphaOffscreen(false);
+}
+
 void RSAlphaRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect)
 {
     if (renderAlphaOffscreen_) {

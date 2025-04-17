@@ -33,6 +33,8 @@ public:
         return Type;
     };
 
+    void ResetProperties(RSProperties& properties) override;
+
 protected:
 
 private:

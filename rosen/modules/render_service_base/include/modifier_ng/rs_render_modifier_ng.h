@@ -96,6 +96,8 @@ public:
     void Purge() override;
     void ApplyLegacyProperty(RSProperties& properties);
 
+    virtual void ResetProperties(RSProperties& properties) {}
+
     void AttachProperty(RSPropertyType type, const std::shared_ptr<RSRenderPropertyBase>& property);
     void DetachProperty(RSPropertyType type);
 

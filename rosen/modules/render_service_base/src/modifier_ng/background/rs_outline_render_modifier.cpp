@@ -35,6 +35,16 @@ const RSOutlineRenderModifier::LegacyPropertyApplierMap RSOutlineRenderModifier:
                                           &RSProperties::SetOutlineRadius, &RSProperties::GetOutlineRadius> },
 };
 
+void RSOutlineRenderModifier::ResetProperties(RSProperties& properties)
+{
+    properties.SetOutlineColor(RSColor());
+    properties.SetOutlineWidth(0.f);
+    properties.SetOutlineStyle((uint32_t)BorderStyle::NONE);
+    properties.SetOutlineDashWidth({ -1.f });
+    properties.SetOutlineDashGap({ -1.f });
+    properties.SetOutlineRadius(0.f);
+}
+
 bool RSOutlineRenderModifier::OnApply(RSModifierContext& context)
 {
     if (!(HasProperty(RSPropertyType::OUTLINE_COLOR) || HasProperty(RSPropertyType::OUTLINE_WIDTH) ||

@@ -37,6 +37,15 @@ const RSBorderRenderModifier::LegacyPropertyApplierMap RSBorderRenderModifier::L
         RSRenderModifier::PropertyApplyHelper<Vector4f, &RSProperties::SetBorderDashGap> },
 };
 
+void RSBorderRenderModifier::ResetProperties(RSProperties& properties)
+{
+    properties.SetBorderColor(RSColor());
+    properties.SetBorderWidth(0.f);
+    properties.SetBorderStyle((uint32_t)BorderStyle::NONE);
+    properties.SetBorderDashWidth({ -1.f });
+    properties.SetBorderDashGap({ -1.f });
+}
+
 /*
  * Protected Methods
  */

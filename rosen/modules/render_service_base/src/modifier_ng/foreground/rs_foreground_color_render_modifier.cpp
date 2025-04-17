@@ -28,6 +28,11 @@ const RSForegroundColorRenderModifier::LegacyPropertyApplierMap
                                                 &RSProperties::SetForegroundColor, &RSProperties::GetForegroundColor> },
     };
 
+void RSForegroundColorRenderModifier::ResetProperties(RSProperties& properties)
+{
+    properties.SetForegroundColor({});
+}
+
 void RSForegroundColorRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect& rect) {}
 
 /*

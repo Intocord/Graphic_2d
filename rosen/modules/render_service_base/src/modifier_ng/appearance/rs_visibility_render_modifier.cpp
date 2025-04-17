@@ -27,6 +27,11 @@ void RSVisibilityRenderModifier::Draw(RSPaintFilterCanvas& canvas, Drawing::Rect
     // TODO:??
 }
 
+void RSVisibilityRenderModifier::ResetProperties(RSProperties& properties)
+{
+    properties.SetVisible(true);
+}
+
 /*
  * Protected Methods
  */
