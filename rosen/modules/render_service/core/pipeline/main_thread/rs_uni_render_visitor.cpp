@@ -2232,7 +2232,7 @@ void RSUniRenderVisitor::UpdateSurfaceDirtyAndGlobalDirty()
 
 void RSUniRenderVisitor::UpdateHasVisibleHwcNodes(std::vector<RSBaseRenderNode::SharedPtr>& curMainAndLeashSurfaces)
 {
-    bool needForceCommitLayers = false;
+    bool needForceUpdateHwcNodes = false;
     bool hasVisibleHwcNodes = false;
     for (auto& nodePtr : curMainAndLeashSurfaces) {
         auto surfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(nodePtr);
@@ -2248,17 +2248,17 @@ void RSUniRenderVisitor::UpdateHasVisibleHwcNodes(std::vector<RSBaseRenderNode::
             continue;
         }
 
-        UpdateHwcNodesVisible(surfaceNode, hwcNodes, hasVisibleHwcNodes, needForceCommitLayers);
-        if (needForceCommitLayers) {
+        UpdateHwcNodesVisible(surfaceNode, hwcNodes, hasVisibleHwcNodes, needForceUpdateHwcNodes);
+        if (needForceUpdateHwcNodes) {
             break;
         }
     }
-    curDisplayNode_->SetNeedForceUpdateHwcNodes(needForceCommitLayers, hasVisibleHwcNodes);
+    curDisplayNode_->SetNeedForceUpdateHwcNodes(needForceUpdateHwcNodes, hasVisibleHwcNodes);
 }
 
 void RSUniRenderVisitor::UpdateHwcNodesVisible(std::shared_ptr<RSSurfaceRenderNode>& surfaceNode,
     const std::vector<std::weak_ptr<RSSurfaceRenderNode>>& hwcNodes,
-    bool& hasVisibleHwcNodes, bool& needForceCommitLayers)
+    bool& hasVisibleHwcNodes, bool& needForceUpdateHwcNodes)
 {
     for (auto& hwcNode : hwcNodes) {
         auto hwcNodePtr = hwcNode.lock();
@@ -2273,7 +2273,7 @@ void RSUniRenderVisitor::UpdateHwcNodesVisible(std::shared_ptr<RSSurfaceRenderNo
             hwcNodePtr->SetLastFrameIsVisible(true); // visible Region
             hasVisibleHwcNodes = true;
             if (hwcNodePtr->GetRSSurfaceHandler()->IsCurrentFrameBufferConsumed()) {
-                needForceCommitLayers = true;
+                needForceUpdateHwcNodes = true;
                 break;
             }
         } else {

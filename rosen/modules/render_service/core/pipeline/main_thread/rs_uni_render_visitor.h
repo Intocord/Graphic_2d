@@ -214,7 +214,7 @@ private:
     void UpdateHasVisibleHwcNodes(std::vector<RSBaseRenderNode::SharedPtr>& curMainAndLeashSurfaces);
     void UpdateHwcNodesVisible(std::shared_ptr<RSSurfaceRenderNode>& surfaceNode,
         const std::vector<std::weak_ptr<RSSurfaceRenderNode>>& hwcNodes,
-        bool& hasVisibleHwcNodes, bool& needForceCommitLayers);
+        bool& hasVisibleHwcNodes, bool& needForceUpdateHwcNodes);
     void PrevalidateHwcNode();
     bool PrepareForCloneNode(RSSurfaceRenderNode& node);
     void PrepareForCrossNode(RSSurfaceRenderNode& node);
