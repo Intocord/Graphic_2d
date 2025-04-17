@@ -308,7 +308,7 @@ void VSyncConnection::AddRequestVsyncTimestamp(int64_t requestVsyncTime)
     requestVsyncTimestamp_.insert(requestVsyncTime);
 }
 
-bool VSyncConnection::RemoveTriggeredVsync(int64_t currentTime)
+void VSyncConnection::RemoveTriggeredVsync(int64_t currentTime)
 {
     std::lock_guard<std::recursive_mutex> lock(vsyncTimeMutex_);
     for (auto iter = requestVsyncTimestamp_.begin(); iter != requestVsyncTimestamp_.end();) {
