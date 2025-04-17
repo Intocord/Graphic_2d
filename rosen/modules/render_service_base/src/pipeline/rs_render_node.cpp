@@ -3882,9 +3882,7 @@ void RSRenderNode::OnTreeStateChanged()
         stagingDrawCmdList_.clear();
         RS_PROFILER_KEEP_DRAW_CMD(drawCmdListNeedSync_); // false only when used for debugging
         uifirstNeedSync_ = true;
-        if (!addedToPendingSyncList_) {
-            AddToPendingSyncList();
-        }
+        AddToPendingSyncList();
     }
     auto& properties = GetMutableRenderProperties();
     bool useEffect = properties.GetUseEffect();
