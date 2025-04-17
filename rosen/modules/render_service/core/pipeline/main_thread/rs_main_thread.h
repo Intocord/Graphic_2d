@@ -220,7 +220,7 @@ public:
     bool IsAccessibilityConfigChanged() const;
     bool IsCurtainScreenUsingStatusChanged() const;
     bool IsFastComposeAllow(uint64_t unsignedVsyncPeriod, bool nextVsyncRequested,
-        uint64_t unsignedNowTime, uint64 lastVsyncTime);
+        uint64_t unsignedNowTime, uint64_t lastVsyncTime);
     void CheckFastCompose(int64_t bufferTimeStamp);
     void ForceRefreshForUni(bool needDelay = false);
     void TrimMem(std::unordered_set<std::u16string>& argSets, std::string& result);
