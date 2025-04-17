@@ -2597,12 +2597,12 @@ pid_t RSMainThread::GetDesktopPidForRotationScene() const
 
 uint32_t RSMainThread::GetForceCommitReason() const
 {
-    uint32_t forceCommit = 0;
+    uint32_t forceCommitReason = 0;
     if (isHardwareEnabledBufferUpdated_) {
-        forceCommit |= ForceCommitReason::FORCED_BY_HWCUPDATE;
+        forceCommitReason |= ForceCommitReason::FORCED_BY_HWCUPDATE;
     }
     if (forceUpdateUniRenderFlag_) {
-        forceCommit |= ForceCommitReason::FORCED_BY_UNIRENDERFLAG;
+        forceCommitReason |= ForceCommitReason::FORCED_BY_UNIRENDERFLAG;
     }
     return forceCommit;
 }
