@@ -42,8 +42,8 @@ namespace Rosen {
 class RSDirtyRectsDfx;
 class RSUniRenderUtil {
 public:
-    static void MergeDirtyRectAfterMergeHistory(
-        std::shared_ptr<RSDirtyRegionManager> dirtyManager, Occlusion::Region& dirtyRegion);
+    // planning: dirty region related functions should be moved to feature_utils
+    static void ExpandDamageRegionToSingleRect(Occlusion::Region& damageRegion);
     static std::vector<RectI> MergeDirtyHistory(DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable,
         int32_t bufferAge, ScreenInfo& screenInfo, RSDirtyRectsDfx& rsDirtyRectsDfx, RSDisplayRenderParams& params);
     // isSecScreen means that special layers can be displayed on the screen, for example wired mirror screen.
@@ -117,7 +117,7 @@ public:
     static void SetVkImageInfo(std::shared_ptr<OHOS::Rosen::Drawing::VKTextureInfo> vkImageInfo,
         const VkImageCreateInfo& imageInfo);
     static Drawing::BackendTexture MakeBackendTexture(uint32_t width, uint32_t height, pid_t pid,
-        RSTagTracker::TAGTYPE tag, VkFormat format = VK_FORMAT_R8G8B8A8_UNORM);
+        VkFormat format = VK_FORMAT_R8G8B8A8_UNORM);
 #endif
     static void OptimizedFlushAndSubmit(std::shared_ptr<Drawing::Surface>& surface,
         Drawing::GPUContext* const grContext, bool optFenceWait = true);
