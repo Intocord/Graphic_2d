@@ -17,6 +17,7 @@
 #include "pipeline/hardware_thread/rs_hardware_thread.h"
 #include "pipeline/render_thread/rs_uni_render_composer_adapter.h"
 #include "pipeline/render_thread/rs_uni_render_engine.h"
+#include "screen_manager/rs_screen.h"
 #include "foundation/graphic/graphic_2d/rosen/test/render_service/render_service/unittest/pipeline/rs_test_util.h"
 #include "foundation/graphic/graphic_2d/rosen/test/render_service/render_service/unittest/pipeline/mock/mock_hdi_device.h"
 #include "gfx/fps_info/rs_surface_fps_manager.h"
@@ -432,12 +433,17 @@ HWTEST_F(RSHardwareThreadTest, PerformSetActiveMode, TestSize.Level1)
     hgmCore.modeListToApply_->insert({screenId_, rate});
     hardwareThread.PerformSetActiveMode(output, 0, 0);
 
+    uint64_t timestamp = 0;
     auto supportedModes = screenManager->GetScreenSupportedModes(screenId_);
     ASSERT_EQ(supportedModes.size(), 0);
     HgmCore::Instance().hgmFrameRateMgr_->isAdaptive_ = true;
     HgmCore::Instance().hgmFrameRateMgr_->isGameNodeOnTree_ = true;
     hardwareThread.PerformSetActiveMode(output, 0, 0);
     HgmCore::Instance().hgmFrameRateMgr_ = nullptr;
+    hardwareThread.PerformSetActiveMode(output, 0, 0);
+    HgmCore::Instance().vBlankIdleCorrectSwitch_.store(true);
+    hardwareThread.vblankIdleCorrector_.isVBlankIdle_ = true;
+    hardwareThread.OnScreenVBlankIdleCallback(screenId_, timestamp);
     hardwareThread.PerformSetActiveMode(output, 0, 0);
 }
 

@@ -47,7 +47,7 @@ namespace OHOS::Rosen {
 
 // (user): Move to RSProfiler
 static RSRenderService* g_renderService = nullptr;
-static RSContext* g_context = nullptr;
+RSContext* RSProfiler::context_ = nullptr;
 static RSMainThread* g_mainThread = nullptr;
 static std::atomic<int32_t> g_renderServiceCpuId = 0;
 static std::atomic<int32_t> g_renderServiceRenderCpuId = 0;
@@ -164,10 +164,10 @@ void RSProfiler::SetDirtyRegion(const Occlusion::Region& dirtyRegion)
     const double maxPercentValue = 100.0;
     g_dirtyRegionPercentage = maxPercentValue;
 
-    if (!g_context) {
+    if (!context_) {
         return;
     }
-    std::shared_ptr<RSDisplayRenderNode> displayNode = GetDisplayNode(*g_context);
+    std::shared_ptr<RSDisplayRenderNode> displayNode = GetDisplayNode(*context_);
     if (!displayNode) {
         return;
     }
@@ -209,7 +209,7 @@ void RSProfiler::Init(RSRenderService* renderService)
 {
     g_renderService = renderService;
     g_mainThread = g_renderService ? g_renderService->mainThread_ : nullptr;
-    g_context = g_mainThread ? g_mainThread->context_.get() : nullptr;
+    context_ = g_mainThread ? g_mainThread->context_.get() : nullptr;
 
     RSSystemProperties::SetProfilerDisabled();
     RSSystemProperties::WatchSystemProperty(SYS_KEY_ENABLED, OnFlagChangedCallback, nullptr);
@@ -612,8 +612,8 @@ void RSProfiler::OnFrameEnd()
     RecordUpdate();
 
     UpdateDirtyRegionBetaRecord(g_dirtyRegionPercentage);
-    if (g_context) {
-        UpdateBetaRecord(*g_context);
+    if (context_) {
+        UpdateBetaRecord(*context_);
     }
     BlinkNodeUpdate();
     CalcPerfNodeUpdate();
@@ -691,7 +691,7 @@ void RSProfiler::RenderServiceTreeDump(JsonWriter& out, pid_t pid)
 {
     RS_TRACE_NAME("GetDumpTreeJSON");
 
-    if (!g_context) {
+    if (!context_) {
         return;
     }
 
@@ -702,7 +702,7 @@ void RSProfiler::RenderServiceTreeDump(JsonWriter& out, pid_t pid)
 
     auto& animation = out["Animation Node"];
     animation.PushArray();
-    for (auto& [nodeId, _] : g_context->animatingNodeList_) {
+    for (auto& [nodeId, _] : context_->animatingNodeList_) {
         if (!pid) {
             animation.Append(nodeId);
         } else if (pid == Utils::ExtractPid(nodeId)) {
@@ -711,7 +711,7 @@ void RSProfiler::RenderServiceTreeDump(JsonWriter& out, pid_t pid)
     }
     animation.PopArray();
 
-    auto rootNode = g_context->GetGlobalRootRenderNode();
+    auto rootNode = context_->GetGlobalRootRenderNode();
     if (pid) {
         rootNode = nullptr;
         auto& nodeMap = RSMainThread::Instance()->GetContext().GetMutableNodeMap();
@@ -798,14 +798,14 @@ void RSProfiler::AwakeRenderServiceThread()
 
 void RSProfiler::ResetAnimationStamp()
 {
-    if (g_mainThread && g_context) {
-        g_mainThread->lastAnimateTimestamp_ = g_context->GetCurrentTimestamp();
+    if (g_mainThread && context_) {
+        g_mainThread->lastAnimateTimestamp_ = context_->GetCurrentTimestamp();
     }
 }
 
 std::shared_ptr<RSRenderNode> RSProfiler::GetRenderNode(uint64_t id)
 {
-    return g_context ? g_context->GetMutableNodeMap().GetRenderNode(id) : nullptr;
+    return context_ ? context_->GetMutableNodeMap().GetRenderNode(id) : nullptr;
 }
 
 bool RSProfiler::IsLoadSaveFirstScreenInProgress()
@@ -815,7 +815,7 @@ bool RSProfiler::IsLoadSaveFirstScreenInProgress()
 
 std::string RSProfiler::FirstFrameMarshalling(uint32_t fileVersion)
 {
-    if (!g_context) {
+    if (!context_) {
         return "";
     }
 
@@ -829,7 +829,7 @@ std::string RSProfiler::FirstFrameMarshalling(uint32_t fileVersion)
 
     SetMode(Mode::WRITE_EMUL);
     DisableSharedMemory();
-    MarshalNodes(*g_context, stream, fileVersion);
+    MarshalNodes(*context_, stream, fileVersion);
     if (!stream.good()) {
         HRPD("strstream error with marshalling nodes");
     }
@@ -876,7 +876,7 @@ std::string RSProfiler::FirstFrameUnmarshalling(const std::string& data, uint32_
     SetMode(Mode::READ_EMUL);
 
     DisableSharedMemory();
-    errReason = UnmarshalNodes(*g_context, stream, fileVersion);
+    errReason = UnmarshalNodes(*context_, stream, fileVersion);
     EnableSharedMemory();
 
     SetMode(Mode::NONE);
@@ -965,7 +965,7 @@ void RSProfiler::HiddenSpaceTurnOn()
         HiddenSpaceTurnOff();
     }
 
-    const auto& rootRenderNode = g_context->GetGlobalRootRenderNode();
+    const auto& rootRenderNode = context_->GetGlobalRootRenderNode();
     if (rootRenderNode == nullptr) {
         HRPE("RSProfiler::HiddenSpaceTurnOn rootRenderNode is nullptr");
         return;
@@ -989,7 +989,7 @@ void RSProfiler::HiddenSpaceTurnOn()
 
 void RSProfiler::HiddenSpaceTurnOff()
 {
-    const auto& rootRenderNode = g_context->GetGlobalRootRenderNode();
+    const auto& rootRenderNode = context_->GetGlobalRootRenderNode();
     if (rootRenderNode == nullptr) {
         HRPE("RSProfiler::HiddenSpaceTurnOff rootRenderNode is nullptr");
         return;
@@ -1010,7 +1010,7 @@ void RSProfiler::HiddenSpaceTurnOff()
             }
         }
         listPostponed.clear();
-        FilterMockNode(*g_context);
+        FilterMockNode(*context_);
         RSTypefaceCache::Instance().ReplayClear();
         g_childOfDisplayNodes.clear();
     }
@@ -1218,10 +1218,10 @@ void RSProfiler::DumpConnections(const ArgList& args)
 
 void RSProfiler::DumpDrawingCanvasNodes(const ArgList& args)
 {
-    if (!g_context) {
+    if (!context_) {
         return;
     }
-    const auto& map = const_cast<RSContext&>(*g_context).GetMutableNodeMap();
+    const auto& map = const_cast<RSContext&>(*context_).GetMutableNodeMap();
     for (const auto& [_, subMap] : map.renderNodeMap_) {
         for (const auto& [_, node] : subMap) {
             if (node->GetType() == RSRenderNodeType::CANVAS_DRAWING_NODE) {
@@ -1237,9 +1237,33 @@ void RSProfiler::PlaybackSetImmediate(const ArgList& args)
     Respond("Playback immediate mode: " + std::to_string(g_playbackImmediate));
 }
 
+void RSProfiler::DumpTree(const ArgList& args)
+{
+    if (!context_) {
+        return;
+    }
+
+    std::map<std::string, std::tuple<NodeId, std::string>> list;
+    GetSurfacesTrees(*context_, list);
+
+    std::string out = "Tree: count=" + std::to_string(static_cast<int>(GetRenderNodeCount(*context_))) +
+                      " time=" + std::to_string(Now()) + "\n";
+
+    const std::string& node = args.String();
+    for (const auto& item : list) {
+        if (std::strstr(item.first.data(), node.data())) {
+            out += "*** " + item.first + " pid=" + std::to_string(ExtractPid(std::get<0>(item.second))) +
+                   " lowId=" + std::to_string(Utils::ExtractNodeId(std::get<0>(item.second))) + "\n" +
+                   std::get<1>(item.second) + "\n";
+        }
+    }
+
+    Respond(out);
+}
+
 void RSProfiler::DumpTreeToJson(const ArgList& args)
 {
-    if (!g_context || !g_mainThread) {
+    if (!context_ || !g_mainThread) {
         return;
     }
 
@@ -1249,7 +1273,7 @@ void RSProfiler::DumpTreeToJson(const ArgList& args)
     RenderServiceTreeDump(json, pid);
 
     auto& display = json["Display"];
-    auto displayNode = GetDisplayNode(*g_context);
+    auto displayNode = GetDisplayNode(*context_);
     auto dirtyManager = displayNode ? displayNode->GetDirtyManager() : nullptr;
     if (dirtyManager) {
         const auto displayRect = dirtyManager->GetSurfaceRect();
@@ -1268,6 +1292,27 @@ void RSProfiler::DumpTreeToJson(const ArgList& args)
     Respond(json.GetDumpString());
 }
 
+void RSProfiler::DumpSurfaces(const ArgList& args)
+{
+    if (!context_) {
+        return;
+    }
+
+    std::map<NodeId, std::string> surfaces;
+    GetSurfacesTrees(*context_, args.Pid(), surfaces);
+
+    std::string out;
+    for (const auto& item : surfaces) {
+        out += "*** " + std::to_string(item.first) + " pid=" + std::to_string(ExtractPid(item.first)) +
+               " lowId=" + std::to_string(Utils::ExtractNodeId(item.first)) + "\n" + item.second + "\n";
+    }
+
+    out += "TREE: count=" + std::to_string(static_cast<int32_t>(GetRenderNodeCount(*context_))) +
+           " time=" + std::to_string(Now()) + "\n";
+
+    Respond(out);
+}
+
 void RSProfiler::DumpNodeSurface(const ArgList& args)
 {
     if (g_renderService) {
@@ -1276,6 +1321,30 @@ void RSProfiler::DumpNodeSurface(const ArgList& args)
         Respond(out);
     }
 }
+
+void RSProfiler::PatchNode(const ArgList& args)
+{
+    const auto node = GetRenderNode(args.Node());
+    if (!node) {
+        return;
+    }
+
+    const Vector4f screenRect = GetScreenRect(*context_);
+
+    auto surfaceNode = static_cast<RSSurfaceRenderNode*>(node.get());
+    {
+        auto& region = const_cast<Occlusion::Region&>(surfaceNode->GetVisibleRegion());
+        region = Occlusion::Region({ screenRect[0], screenRect[1], screenRect[2], screenRect[3] }); // NOLINT
+    }
+
+    RSProperties& properties = node->GetMutableRenderProperties();
+    properties.SetBounds(screenRect);
+    properties.SetFrame(screenRect);
+    properties.SetDrawRegion(std::make_shared<RectF>(screenRect));
+
+    AwakeRenderServiceThread();
+}
+
 
 void RSProfiler::BlinkNode(const ArgList& args)
 {
@@ -1311,15 +1380,57 @@ void RSProfiler::KillPid(const ArgList& args)
         const std::string out =
             "parentPid=" + std::to_string(GetPid(parent)) + " parentNode=" + std::to_string(GetNodeId(parent));
 
-        g_context->GetMutableNodeMap().FilterNodeByPid(pid);
+        context_->GetMutableNodeMap().FilterNodeByPid(pid);
         AwakeRenderServiceThread();
         Respond(out);
     }
 }
 
+void RSProfiler::GetRoot(const ArgList& args)
+{
+    if (!context_) {
+        return;
+    }
+
+    std::string out;
+
+    const RSRenderNodeMap& map = context_->GetMutableNodeMap();
+    std::shared_ptr<RSRenderNode> node = map.GetRenderNode<RSRenderNode>(GetRandomSurfaceNode(*context_));
+    while (node && (node->GetId() != 0)) {
+        std::string type;
+        const RSRenderNodeType nodeType = node->GetType();
+        if (nodeType == RSRenderNodeType::UNKNOW) {
+            type = "UNKNOWN";
+        } else if (nodeType == RSRenderNodeType::RS_NODE) {
+            type = "NONE";
+        } else if (nodeType == RSRenderNodeType::DISPLAY_NODE) {
+            type = "DISPLAY_NODE";
+        } else if (nodeType == RSRenderNodeType::EFFECT_NODE) {
+            type = "EFFECT_NODE";
+        } else if (nodeType == RSRenderNodeType::ROOT_NODE) {
+            type = "ROOT_NODE";
+        } else if (nodeType == RSRenderNodeType::CANVAS_DRAWING_NODE) {
+            type = "CANVAS_DRAWING_NODE";
+        }
+
+        if (!type.empty()) {
+            out += "pid=" + std::to_string(GetPid(node)) + " node_id=" + std::to_string(GetNodeId(node)) + "|" + type +
+                   ";\n";
+        }
+
+        node = node->GetParent().lock();
+    };
+
+    if (node) {
+        out += "ROOT_ID=" + std::to_string(node->GetId()); // DISPLAY_NODE;ohos.sceneboard
+    }
+
+    Respond(out);
+}
+
 void RSProfiler::GetPerfTree(const ArgList& args)
 {
-    if (!g_context) {
+    if (!context_) {
         return;
     }
 
@@ -1335,7 +1446,7 @@ void RSProfiler::GetPerfTree(const ArgList& args)
     PerfTreeFlatten(rootNode, g_nodeListPerf, g_mapNode2Count, 0);
 
     std::string outString;
-    auto& nodeMap = g_context->GetMutableNodeMap();
+    auto& nodeMap = context_->GetMutableNodeMap();
     for (auto it = g_nodeListPerf.begin(); it != g_nodeListPerf.end(); it++) {
         auto node = nodeMap.GetRenderNode(it->first);
         if (!node) {
@@ -1535,7 +1646,7 @@ void RSProfiler::TestSwitch(const ArgList& args)
 
 void RSProfiler::BuildTestTree(const ArgList& args)
 {
-    if (!g_context || !g_mainThread) {
+    if (!context_ || !g_mainThread) {
         return;
     }
 
@@ -1550,7 +1661,7 @@ void RSProfiler::BuildTestTree(const ArgList& args)
 
     auto testTreeBuilder = TestTreeBuilder();
 
-    RSProfiler::testTree_ = testTreeBuilder.Build(*g_context, topId, withDisplay);
+    RSProfiler::testTree_ = testTreeBuilder.Build(*context_, topId, withDisplay);
 
     SendMessage("Build test tree");
 }
@@ -1590,7 +1701,7 @@ void RSProfiler::RecordStart(const ArgList& args)
 
     g_recordFile.AddLayer(); // add 0 layer
 
-    FilterMockNode(*g_context);
+    FilterMockNode(*context_);
     RSTypefaceCache::Instance().ReplayClear();
 
     g_recordFile.AddHeaderFirstFrame(FirstFrameMarshalling(g_recordFile.GetVersion()));
@@ -1708,7 +1819,7 @@ void RSProfiler::PlaybackPrepareFirstFrame(const ArgList& args)
     if (auto errReason = FirstFrameUnmarshalling(g_playbackFile.GetHeaderFirstFrame(), g_playbackFile.GetVersion());
         !errReason.empty()) {
         Respond("Can't open file: " + errReason);
-        FilterMockNode(*g_context);
+        FilterMockNode(*context_);
         g_playbackFile.Close();
         return;
     }
@@ -1810,7 +1921,7 @@ void RSProfiler::PlaybackStop(const ArgList& args)
         g_playbackShouldBeTerminated = true;
         HiddenSpaceTurnOff();
     }
-    FilterMockNode(*g_context);
+    FilterMockNode(*context_);
     constexpr int maxCountForSecurity = 1000;
     for (int i = 0; !RSRenderNodeGC::Instance().IsBucketQueueEmpty() && i < maxCountForSecurity; i++) {
         RSRenderNodeGC::Instance().ReleaseNodeBucket();
@@ -1887,7 +1998,7 @@ double RSProfiler::PlaybackUpdate(double deltaTime)
 void RSProfiler::PlaybackPrepare(const ArgList& args)
 {
     const pid_t pid = args.Pid();
-    if (!g_context || (pid == 0)) {
+    if (!context_ || (pid == 0)) {
         return;
     }
 
@@ -2140,7 +2251,7 @@ void RSProfiler::TestSaveSubTree(const ArgList& args)
     }
 
     std::stringstream stream;
-    MarshalSubTree(*g_context, stream, *node, RSFILE_VERSION_LATEST);
+    MarshalSubTree(*context_, stream, *node, RSFILE_VERSION_LATEST);
     std::string testDataSubTree = stream.str();
 
     Respond("Save SubTree Size: " + std::to_string(testDataSubTree.size()));
@@ -2182,7 +2293,7 @@ void RSProfiler::TestLoadSubTree(const ArgList& args)
     std::stringstream stream;
     stream << file.rdbuf();
     file.close();
-    std::string errorReason = UnmarshalSubTree(*g_context, stream, *node, RSFILE_VERSION_LATEST);
+    std::string errorReason = UnmarshalSubTree(*context_, stream, *node, RSFILE_VERSION_LATEST);
     if (errorReason.size()) {
         RS_LOGE("RSProfiler::TestLoadSubTree failed: %{public}s", errorReason.c_str());
         Respond("RSProfiler::TestLoadSubTree failed: " + errorReason);
@@ -2192,7 +2303,7 @@ void RSProfiler::TestLoadSubTree(const ArgList& args)
 
 void RSProfiler::TestClearSubTree(const ArgList& args)
 {
-    FilterMockNode(*g_context);
+    FilterMockNode(*context_);
     constexpr int maxCountForSecurity = 1000;
     for (int i = 0; !RSRenderNodeGC::Instance().IsBucketQueueEmpty() && i < maxCountForSecurity; i++) {
         RSRenderNodeGC::Instance().ReleaseNodeBucket();
