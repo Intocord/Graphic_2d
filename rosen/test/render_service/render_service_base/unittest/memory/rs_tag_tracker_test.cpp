@@ -58,6 +58,54 @@ HWTEST_F(RSTagTrackerTest, TagType2String001, TestSize.Level1)
 }
 
 /**
+ * @tc.name: SourceType2String001
+ * @tc.desc: test
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSTagTrackerTest, SourceType2String, TestSize.Level1)
+{
+    NodeId nodeId = static_cast<NodeId>(0);
+    RSTagTracker tagTracker(nullptr, nodeId, nodeId, RSTagTracker::TAGTYPE::TAG_FILTER, "SourceType2String001");
+    ASSERT_EQ("source_other", RSTagTracker::SourceType2String(RSTagTracker::SOURCETYPE::SOURCE_OTHER));
+    ASSERT_EQ("source_rscustommodifierdrawable",
+        RSTagTracker::SourceType2String(RSTagTracker::SOURCETYPE::SOURCE_RSCUSTOMMODIFIERDRAWABLE));
+    ASSERT_EQ("source_rsbeginblenderdrawable",
+        RSTagTracker::SourceType2String(RSTagTracker::SOURCETYPE::SOURCE_RSBEGINBLENDERDRAWABLE));
+    ASSERT_EQ("source_rsendblenderdrawable",
+        RSTagTracker::SourceType2String(RSTagTracker::SOURCETYPE::SOURCE_RSENDBLENDERDRAWABLE));
+    ASSERT_EQ("source_rsshadowdrawable",
+        RSTagTracker::SourceType2String(RSTagTracker::SOURCETYPE::SOURCE_RSSHADOWDRAWABLE));
+    ASSERT_EQ("source_rsbackgroundimagedrawable",
+        RSTagTracker::SourceType2String(RSTagTracker::SOURCETYPE::SOURCE_RSBACKGROUNDIMAGEDRAWABLE));
+    ASSERT_EQ("source_rsuseeffectdrawable",
+        RSTagTracker::SourceType2String(RSTagTracker::SOURCETYPE::SOURCE_RSUSEEFFECTDRAWABLE));
+    ASSERT_EQ("source_rsdynamiclightupdrawable",
+        RSTagTracker::SourceType2String(RSTagTracker::SOURCETYPE::SOURCE_RSDYNAMICLIGHTUPDRAWABLE));
+    ASSERT_EQ("source_rsbinarizationdrawable",
+        RSTagTracker::SourceType2String(RSTagTracker::SOURCETYPE::SOURCE_RSBINARIZATIONDRAWABLE));
+    ASSERT_EQ("source_rscolorfilterdrawable",
+        RSTagTracker::SourceType2String(RSTagTracker::SOURCETYPE::SOURCE_RSCOLORFILTERDRAWABLE));
+    ASSERT_EQ("source_rslightupeffectdrawable",
+        RSTagTracker::SourceType2String(RSTagTracker::SOURCETYPE::SOURCE_RSLIGHTUPEFFECTDRAWABLE));
+    ASSERT_EQ("source_rsdynamicdimdrawable",
+        RSTagTracker::SourceType2String(RSTagTracker::SOURCETYPE::SOURCE_RSDYNAMICDIMDRAWABLE));
+    ASSERT_EQ("source_rsforegroundfilterdrawable",
+        RSTagTracker::SourceType2String(RSTagTracker::SOURCETYPE::SOURCE_RSFOREGROUNDFILTERDRAWABLE));
+    ASSERT_EQ("source_rsforegroundfilterrestoredrawable",
+        RSTagTracker::SourceType2String(RSTagTracker::SOURCETYPE::SOURCE_RSFOREGROUNDFILTERRESTOREDRAWABLE));
+    ASSERT_EQ("source_rspixelstretchdrawable",
+        RSTagTracker::SourceType2String(RSTagTracker::SOURCETYPE::SOURCE_RSPIXELSTRETCHDRAWABLE));
+    ASSERT_EQ("source_rspointlightdrawable",
+        RSTagTracker::SourceType2String(RSTagTracker::SOURCETYPE::SOURCE_RSPOINTLIGHTDRAWABLE));
+    ASSERT_EQ("source_rspropertydrawable",
+        RSTagTracker::SourceType2String(RSTagTracker::SOURCETYPE::SOURCE_RSPROPERTYDRAWABLE));
+    ASSERT_EQ("source_rsfilterdrawable",
+        RSTagTracker::SourceType2String(RSTagTracker::SOURCETYPE::SOURCE_RSFILTERDRAWABLE));
+    ASSERT_EQ("", RSTagTracker::SourceType2String(static_cast<RSTagTracker::SOURCETYPE>(19)));
+}
+
+/**
  * @tc.name: RSTagTracker001
  * @tc.desc: test
  * @tc.type: FUNC

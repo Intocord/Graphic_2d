@@ -35,6 +35,25 @@ RSTagTracker::RSTagTracker(Drawing::GPUContext* gpuContext, RSTagTracker::TAGTYP
 #endif
 }
 
+RSTagTracker::RSTagTracker(Drawing::GPUContext* gpuContext, RSTagTracker::SOURCETYPE sourceType) : gpuContext_(gpuContext)
+{
+    if (!gpuContext_) {
+        return;
+    }
+    if (!g_releaseResourceEnabled_) {
+        return;
+    }
+#if defined (RS_ENABLE_GL) || defined (RS_ENABLE_VK)
+    Drawing::GPUResourceTag tag = gpuContext_->GetCurrentGpuResourceTag();
+    if (tag.fFid == 0) {
+        ROSEN_LOGE("RSTagTracker::RSTagTracker GpuResourceTag is Empty, sourceType is %{public}d", sourceType);
+        return;
+    }
+    tag.fSid = sourceType;
+    gpuContext_->SetCurrentGpuResourceTag(tag);
+#endif
+}
+
 void RSTagTracker::UpdateReleaseResourceEnabled(bool releaseResEnabled)
 {
     g_releaseResourceEnabled_ = releaseResEnabled;
@@ -94,6 +113,71 @@ std::string RSTagTracker::TagType2String(TAGTYPE type)
             break;
     }
     return tagType;
+}
+
+std::string RSTagTracker::SourceType2String(SOURCETYPE type)
+{
+    std::string sourceType;
+    switch (type) {
+        case SOURCE_OTHER :
+            sourceType = "source_other";
+            break;
+        case SOURCE_RSCUSTOMMODIFIERDRAWABLE :
+            sourceType = "source_rscustommodifierdrawable";
+            break;
+        case SOURCE_RSBEGINBLENDERDRAWABLE :
+            sourceType = "source_rsbeginblenderdrawable";
+            break;
+        case SOURCE_RSENDBLENDERDRAWABLE :
+            sourceType = "source_rsendblenderdrawable";
+            break;
+        case SOURCE_RSSHADOWDRAWABLE :
+            sourceType = "source_rsshadowdrawable";
+            break;
+        case SOURCE_RSBACKGROUNDIMAGEDRAWABLE :
+            sourceType = "source_rsbackgroundimagedrawable";
+            break;
+        case SOURCE_RSUSEEFFECTDRAWABLE :
+            sourceType = "source_rsuseeffectdrawable";
+            break;
+        case SOURCE_RSDYNAMICLIGHTUPDRAWABLE :
+            sourceType = "source_rsdynamiclightupdrawable";
+            break;
+        case SOURCE_RSBINARIZATIONDRAWABLE :
+            sourceType = "source_rsbinarizationdrawable";
+            break;
+        case SOURCE_RSCOLORFILTERDRAWABLE :
+            sourceType = "source_rscolorfilterdrawable";
+            break;
+        case SOURCE_RSLIGHTUPEFFECTDRAWABLE:
+            sourceType = "source_rslightupeffectdrawable";
+            break;
+        case SOURCE_RSDYNAMICDIMDRAWABLE:
+            sourceType = "source_rsdynamicdimdrawable";
+            break;
+        case SOURCE_RSFOREGROUNDFILTERDRAWABLE:
+            sourceType = "source_rsforegroundfilterdrawable";
+            break;
+        case SOURCE_RSFOREGROUNDFILTERRESTOREDRAWABLE:
+            sourceType = "source_rsforegroundfilterrestoredrawable";
+            break;
+        case SOURCE_RSPIXELSTRETCHDRAWABLE:
+            sourceType = "source_rspixelstretchdrawable";
+            break;
+        case SOURCE_RSPOINTLIGHTDRAWABLE:
+            sourceType = "source_rspointlightdrawable";
+            break;
+        case SOURCE_RSPROPERTYDRAWABLE:
+            sourceType = "source_rspropertydrawable";
+            break;
+        case SOURCE_RSFILTERDRAWABLE:
+            sourceType = "source_rsfilterdrawable";
+            break;
+        default :
+            sourceType = "";
+            break;
+    }
+    return sourceType;
 }
 
 RSTagTracker::RSTagTracker(Drawing::GPUContext* gpuContext, uint64_t wid, uint64_t cid, RSTagTracker::TAGTYPE tagType)
