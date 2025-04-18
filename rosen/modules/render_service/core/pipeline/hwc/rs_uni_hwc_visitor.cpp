@@ -625,8 +625,7 @@ void RSUniHwcVisitor::CalcHwcNodeEnableByFilterRect(std::shared_ptr<RSSurfaceRen
     auto bound = node->GetRenderProperties().GetBoundsGeometry()->GetAbsRect();
     bool isIntersect = !bound.IntersectRect(filterRect).IsEmpty();
     if (isIntersect) {
-        if (filterZorder != 0 && node->GetHwcRecorder().zOrderForCalcHwcNodeEnableByFilter_ != 0 &&
-            IsBackFilterBehindSurface(node, filterNodeId)) {
+        if (node->IsHardwareEnableHint() && filterZorder != 0 && IsBackFilterBehindSurface(node, filterNodeId)) {
 #ifdef HIPERF_TRACE_ENABLE
             RS_LOGW("hiperf_surface: name:%s has background filter behind surface", node->GetName().c_str());
 #endif
