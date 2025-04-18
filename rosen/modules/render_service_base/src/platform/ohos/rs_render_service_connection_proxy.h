@@ -346,7 +346,7 @@ public:
 
     ErrCode SetVirtualScreenStatus(ScreenId id, VirtualScreenStatus screenStatus, bool& success) override;
 
-    void SetFreeMultiWindowStatus(bool enable) override;
+    ErrCode SetFreeMultiWindowStatus(bool enable) override;
 
     ErrCode RegisterSurfaceBufferCallback(pid_t pid, uint64_t uid,
         sptr<RSISurfaceBufferCallback> callback) override;
