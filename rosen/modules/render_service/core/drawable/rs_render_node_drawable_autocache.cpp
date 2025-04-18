@@ -238,6 +238,7 @@ bool RSRenderNodeDrawable::IsOpincNodeInScreenRect(RSRenderParams& params)
     RS_OPTIONAL_TRACE_NAME_FMT("opincNodeAbsRect{%d %d %d %d}, screenRect{%d %d %d %d}",
         nodeAbsRect.GetLeft(), nodeAbsRect.GetTop(), nodeAbsRect.GetRight(), nodeAbsRect.GetBottom(),
         screenRectInfo_.GetLeft(), screenRectInfo_.GetTop(), screenRectInfo_.GetRight(), screenRectInfo_.GetBottom());
+    std::cout << &screenRectInfo_ << std::endl;
     if (!nodeAbsRect.IsEmpty() && nodeAbsRect.IsInsideOf(screenRectInfo_)) {
         return true;
     }
@@ -250,6 +251,7 @@ void RSRenderNodeDrawable::AfterDrawCache(NodeStrategyType& cacheStragy,
     if (!autoCacheEnable_) {
         return;
     }
+    std::cout << "into here" << std::endl;
     OpincCalculateAfter(canvas, isOpincDropNodeExt);
     if (rootNodeStragyType_ == NodeStrategyType::OPINC_AUTOCACHE && recordState_ == NodeRecordState::RECORD_CALCULATE) {
         bool isOnlyTranslate = false;

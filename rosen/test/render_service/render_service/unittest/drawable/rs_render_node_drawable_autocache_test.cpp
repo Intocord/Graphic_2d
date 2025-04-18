@@ -274,6 +274,27 @@ HWTEST(RSRenderNodeDrawableAutoCacheTest, BeforeDrawCacheTest, TestSize.Level1)
 }
 
 /**
+ * @tc.name: IsOpincNodeInScreenRect
+ * @tc.desc: Test If IsOpincNodeInScreenRect Can Run
+ * @tc.type: FUNC
+ * @tc.require: issueIAFM3H
+ */
+HWTEST(RSRenderNodeDrawableAutoCacheTest, IsOpincNodeInScreenRect, TestSize.Level1)
+{
+    NodeId nodeId = 0;
+    auto node = std::make_shared<RSRenderNode>(nodeId);
+    auto drawable = std::make_shared<RSRenderNodeDrawable>(std::move(node));
+    ASSERT_NE(drawable, nullptr);
+    RSRenderParams params(nodeId);
+    RectI drawRect(10, 10, 10, 10); 
+    params.SetAbsDrawRect(drawRect);
+    ASSERT_EQ(drawable->IsOpincNodeInScreenRect(params), false);
+    RSRenderNodeDrawable::screenRectInfo_ = {0, 0, 100, 100};
+    std::cout << &RSRenderNodeDrawable::screenRectInfo_ << std::endl;
+    ASSERT_EQ(drawable->IsOpincNodeInScreenRect(params), true);
+}
+
+/**
  * @tc.name: AfterDrawCacheTest
  * @tc.desc: Test If AfterDrawCache Can Run
  * @tc.type: FUNC
@@ -290,10 +311,10 @@ HWTEST(RSRenderNodeDrawableAutoCacheTest, AfterDrawCacheTest, TestSize.Level1)
     RSRenderParams params(nodeId);
     bool isOpincDropNodeExt = true;
     int opincRootTotalCount = 0;
-    drawable->autoCacheEnable_ = false;
+    drawable->RSRenderNodeDrawable::autoCacheEnable_ = false;
     drawable->AfterDrawCache(cacheStragy, canvas, params, isOpincDropNodeExt, opincRootTotalCount);
     ASSERT_FALSE(drawable->autoCacheEnable_);
-    drawable->autoCacheEnable_ = true;
+    drawable->RSRenderNodeDrawable::autoCacheEnable_ = true;
     drawable->rootNodeStragyType_ = NodeStrategyType::OPINC_AUTOCACHE;
     drawable->AfterDrawCache(cacheStragy, canvas, params, isOpincDropNodeExt, opincRootTotalCount);
     drawable->recordState_ = NodeRecordState::RECORD_CALCULATE;
