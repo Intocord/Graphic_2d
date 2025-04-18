@@ -208,7 +208,7 @@ ohos_source_set("skia_paragraph") {
       #"//third_party/skia/m133/m133modules/skparagraph/src/ParagraphBuilderImpl.cpp",
       "//third_party/skia/m133/modules/skparagraph/src/ParagraphCache.cpp",
       "//third_party/skia/m133/modules/skparagraph/src/ParagraphImpl.cpp",
-      #"//third_party/skia/m133/modules/skparagraph/src/ParagraphLineFetcherImpl.cpp",
+      "//third_party/skia/m133/modules/skparagraph/src/ParagraphLineFetcherImpl.cpp",
       #"//third_party/skia/m133/modules/skparagraph/src/ParagraphPainterImpl.cpp",
       #"//third_party/skia/m133/modules/skparagraph/src/ParagraphStyle.cpp",
       "//third_party/skia/m133/modules/skparagraph/src/Run.cpp",
