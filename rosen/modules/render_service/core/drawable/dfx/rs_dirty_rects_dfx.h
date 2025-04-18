@@ -62,7 +62,7 @@ private:
     const std::unique_ptr<RSRenderParams>& displayParams_;
 
     bool RefreshRateRotationProcess(RSPaintFilterCanvas& canvas,
-        ScreenRotation rotation, int translateWidth, int translateHeight);
+        ScreenRotation rotation, uint32_t translateWidth, uint32_t translateHeight);
     void DrawCurrentRefreshRate(RSPaintFilterCanvas& canvas);
     void DrawDirtyRectForDFX(RSPaintFilterCanvas& canvas, RectI dirtyRect,
         const Drawing::Color color, const RSPaintStyle fillType, int edgeWidth = 6) const;
