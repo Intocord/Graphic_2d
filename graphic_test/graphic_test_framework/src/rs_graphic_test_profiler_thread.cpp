@@ -43,6 +43,7 @@ void RSGraphicTestProfilerThread::Start()
 
 void RSGraphicTestProfilerThread::Stop()
 {
+    system("param set persist.graphic.profiler.enabled 0");
     if (runnig_) {
         runnig_ = false;
         cv_.notify_all();
