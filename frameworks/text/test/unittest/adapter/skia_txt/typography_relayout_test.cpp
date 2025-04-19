@@ -1125,5 +1125,42 @@ HWTEST_F(TypographyRelayoutTest, OHDrawingTypographyRelayoutTest027, TestSize.Le
     typography->Relayout(maxWidth, typographyStyle, relayoutTextStyles);
     EXPECT_TRUE(skia::textlayout::nearlyEqual(typography->GetHeight(), 37558));
 }
+/*
+ * @tc.name: OHDrawingTypographyRelayoutTest028
+ * @tc.desc: test the auto space style of relayout
+ * @tc.type: FUNC
+ */
+HWTEST_F(TypographyRelayoutTest, OHDrawingTypographyRelayoutTest028, TestSize.Level1)
+{
+    const double maxWidth = LAYOUT_WIDTH;
+    OHOS::Rosen::TypographyStyle typographyStyle;
+    typographyStyle.enableAutoSpace = false;
+
+    std::shared_ptr<OHOS::Rosen::FontCollection> fontCollection =
+        OHOS::Rosen::FontCollection::From(std::make_shared<txt::FontCollection>());
+    std::unique_ptr<OHOS::Rosen::TypographyCreate> typographyCreate =
+        OHOS::Rosen::TypographyCreate::Create(typographyStyle, fontCollection);
+    std::u16string text = u"嫌疑者X的牺牲。版权所有©2002-2001华为技术有限公司。卸载USB设备。";
+    OHOS::Rosen::TextStyle textStyle;
+    textStyle.fontSize = 40;
+    typographyCreate->PushStyle(textStyle);
+    typographyCreate->AppendText(text);
+    std::unique_ptr<OHOS::Rosen::Typography> typography = typographyCreate->CreateTypography();
+    typography->Layout(maxWidth);
+    double preLongestLineWithIndent = typography->GetLongestLineWithIndent();
+
+    typographyStyle.enableAutoSpace = true;
+    std::bitset<static_cast<size_t>(RelayoutParagraphStyleAttribute::PARAGRAPH_STYLE_ATTRIBUTE_BUTT)> styleBitset;
+    styleBitset.set(static_cast<size_t>(RelayoutParagraphStyleAttribute::SPACING));
+    styleBitset.set(static_cast<size_t>(RelayoutParagraphStyleAttribute::SPACING_IS_END));
+    typographyStyle.relayoutChangeBitmap = styleBitset;
+
+    std::vector<TextStyle> relayoutTextStyles;
+    relayoutTextStyles.push_back(textStyle);
+    typography->Relayout(maxWidth, typographyStyle, relayoutTextStyles);
+    double relayoutLongestLineWithIndent = typography->GetLongestLineWithIndent();
+
+    EXPECT_FALSE(skia::textlayout::nearlyEqual(preLongestLineWithIndent, relayoutLongestLineWithIndent));
+}
 } // namespace Rosen
 } // namespace OHOS
