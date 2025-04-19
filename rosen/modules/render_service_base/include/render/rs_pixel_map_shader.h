@@ -33,7 +33,7 @@ public:
     bool Unmarshalling(Parcel& parcel) override;
 #endif
     // Be Careful: this Function will return an Object Ptr which should be managed by Caller.
-    void* GenerateBaseObject() override;
+    std::shared_ptr<void> GenerateBaseObject() override;
 private:
     std::shared_ptr<Media::PixelMap> pixelMap_;
     Drawing::TileMode tileX_;

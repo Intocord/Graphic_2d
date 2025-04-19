@@ -2,7 +2,7 @@
  * Copyright (c) 2021-2023 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
+ * You may obtain a copy of the License CreateExtendObject
  *
  *     http://www.apache.org/licenses/LICENSE-2.0
  *
@@ -83,6 +83,18 @@ ImageFilter::ImageFilter(FilterType t, float radius, const std::vector<std::pair
     impl_->InitWithGradientBlur(radius, fractionStops, direction, blurType, input);
 }
 
+ImageFilter::ImageFilter(FilterType t, std::shared_ptr<ExtendObject> object) noexcept
+    : type_(t), object_(object)
+{}
+
+ImageFilter::ImageFilter(
+    FilterType t, const std::shared_ptr<Image>& image, const Rect& srcRect, const Rect& dstRect) noexcept
+    : ImageFilter()
+{
+    type_ = t;
+    impl_->InitWithBitmap(image, srcRect, dstRect);
+}
+
 ImageFilter::ImageFilter(FilterType t) noexcept
     : type_(t), impl_(ImplFactory::CreateImageFilterImpl())
 {}
@@ -94,6 +106,11 @@ ImageFilter::ImageFilter() noexcept
 ImageFilter::FilterType ImageFilter::GetType() const
 {
     return type_;
+}
+
+std::shared_ptr<ImageFilter> ImageFilter::CreateExtendImageFilter(std::shared_ptr<ExtendObject> object)
+{
+    return std::make_shared<ImageFilter>(ImageFilter::FilterType::EXTEND_FILTER, object);
 }
 
 std::shared_ptr<ImageFilter> ImageFilter::CreateBlurImageFilter(scalar sigmaX, scalar sigmaY, TileMode mode,

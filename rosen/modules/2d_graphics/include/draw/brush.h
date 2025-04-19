@@ -271,6 +271,7 @@ public:
     friend DRAWING_API bool operator!=(const Brush& b1, const Brush& b2);
 
     void Dump(std::string& out) const;
+    void ConvertExtendObjectToBase();
 
 private:
     Color color_;

@@ -29,15 +29,18 @@ namespace Rosen {
             return;                                                                        \
         }                                                                                  \
         if (brushValid && penValid && Paint::CanCombinePaint(paintBrush_, paintPen_)) {    \
+            paintPen_.ConvertExtendObjectToBase();                                         \
             paintPen_.SetStyle(Paint::PaintStyle::PAINT_FILL_STROKE);                      \
             impl_->func(__VA_ARGS__, paintPen_);                                           \
             paintPen_.SetStyle(Paint::PaintStyle::PAINT_STROKE);                           \
             return;                                                                        \
         }                                                                                  \
         if (brushValid) {                                                                  \
+            paintBrush_.ConvertExtendObjectToBase();                                       \
             impl_->func(__VA_ARGS__, paintBrush_);                                         \
         }                                                                                  \
         if (penValid) {                                                                    \
+            paintPen_.ConvertExtendObjectToBase();                                         \
             impl_->func(__VA_ARGS__, paintPen_);                                           \
         }                                                                                  \
     } while (0)
@@ -48,6 +51,7 @@ do {                                                                            
     bool brushValid = paintBrush_.IsValid();                                               \
     bool penValid = paintPen_.IsValid();                                                   \
     if (!brushValid && !penValid) {                                                        \
+        defaultPaint_.ConvertExtendObjectToBase();                                         \
         impl_->func(__VA_ARGS__, defaultPaint_);                                           \
         return;                                                                            \
     }                                                                                      \
@@ -62,6 +66,7 @@ do {                                                                            
             impl_->func(__VA_ARGS__, looperPaint);                                         \
             impl_->Restore();                                                              \
         }                                                                                  \
+        paintPen_.ConvertExtendObjectToBase();                                             \
         impl_->func(__VA_ARGS__, paintPen_);                                               \
         paintPen_.SetStyle(Paint::PaintStyle::PAINT_STROKE);                               \
         return;                                                                            \
@@ -76,6 +81,7 @@ do {                                                                            
             impl_->func(__VA_ARGS__, looperPaint);                                         \
             impl_->Restore();                                                              \
         }                                                                                  \
+        paintBrush_.ConvertExtendObjectToBase();                                           \
         impl_->func(__VA_ARGS__, paintBrush_);                                             \
     }                                                                                      \
     if (penValid) {                                                                        \
@@ -88,6 +94,7 @@ do {                                                                            
             impl_->func(__VA_ARGS__, looperPaint);                                         \
             impl_->Restore();                                                              \
         }                                                                                  \
+        paintPen_.ConvertExtendObjectToBase();                                             \
         impl_->func(__VA_ARGS__, paintPen_);                                               \
     }                                                                                      \
 } while (0)

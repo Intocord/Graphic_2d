@@ -108,6 +108,7 @@ public:
     friend bool operator!=(const Paint& p1, const Paint& p2);
 
     void Dump(std::string& out) const;
+    void ConvertExtendObjectToBase();
 
 private:
     bool antiAlias_ = false;

@@ -659,6 +659,7 @@ ohos_unittest("RSMaterialFilterTest") {
     "rs_motion_blur_filter_test.cpp",
     "rs_path_test.cpp",
     "rs_pixel_map_shader_test.cpp",
+    "rs_pixel_map_filter_test.cpp",
   ]
 
   cflags = [
