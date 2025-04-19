@@ -1151,8 +1151,7 @@ HWTEST_F(TypographyRelayoutTest, OHDrawingTypographyRelayoutTest028, TestSize.Le
 
     typographyStyle.enableAutoSpace = true;
     std::bitset<static_cast<size_t>(RelayoutParagraphStyleAttribute::PARAGRAPH_STYLE_ATTRIBUTE_BUTT)> styleBitset;
-    styleBitset.set(static_cast<size_t>(RelayoutParagraphStyleAttribute::SPACING));
-    styleBitset.set(static_cast<size_t>(RelayoutParagraphStyleAttribute::SPACING_IS_END));
+    styleBitset.set(static_cast<size_t>(RelayoutParagraphStyleAttribute::AUTO_SPACE));
     typographyStyle.relayoutChangeBitmap = styleBitset;
 
     std::vector<TextStyle> relayoutTextStyles;

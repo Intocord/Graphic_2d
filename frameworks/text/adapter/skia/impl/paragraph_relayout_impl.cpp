@@ -281,13 +281,13 @@ namespace {
         },
 
         [](skt::Paragraph& paragraph, const ParagraphStyle& style, skt::InternalState& state) {
-            paragraph.getParagraphStyle().setEnableAutoSpace(style.enableAutoSpace);
-            state = std::min(skt::InternalState::kIndexed, state);
-        },
-
-        [](skt::Paragraph& paragraph, const ParagraphStyle& style, skt::InternalState& state) {
             paragraph.getParagraphStyle().setTextHeightBehavior(
                 static_cast<skt::TextHeightBehavior>(style.textHeightBehavior));
+            state = std::min(skt::InternalState::kIndexed, state);
+        },
+        
+        [](skt::Paragraph& paragraph, const ParagraphStyle& style, skt::InternalState& state) {
+            paragraph.getParagraphStyle().setEnableAutoSpace(style.enableAutoSpace);
             state = std::min(skt::InternalState::kIndexed, state);
         }
     };

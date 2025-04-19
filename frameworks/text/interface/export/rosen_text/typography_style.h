@@ -54,6 +54,7 @@ enum class RelayoutParagraphStyleAttribute {
     SPACING = 24,
     SPACING_IS_END = 25,
     TEXT_HEIGHT_BEHAVIOR = 26,
+    AUTO_SPACE = 28,
 
     PARAGRAPH_STYLE_ATTRIBUTE_BUTT,
 };
