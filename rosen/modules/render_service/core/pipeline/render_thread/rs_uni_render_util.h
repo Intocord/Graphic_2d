@@ -144,7 +144,7 @@ public:
         frameRunningPeriodNumber_.store(frameRunningPeriodNumber);
     }
 
-    static int32_t GetFrameRunningPeriodNumber() const
+    static int32_t GetFrameRunningPeriodNumber()
     {
         return frameRunningPeriodNumber_.load();
     }

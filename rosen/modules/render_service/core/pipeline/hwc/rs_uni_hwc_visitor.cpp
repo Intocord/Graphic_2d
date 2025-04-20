@@ -527,7 +527,7 @@ void RSUniHwcVisitor::UpdateHwcNodeEnableByRunningPeriodNumber(std::shared_ptr<R
     const auto surfaceConsumer = hwcNode->GetRSSurfaceHandler()->GetConsumer();
     if (surfaceConsumer != nullptr) {
         if (surfaceConsumer->GetQueueSize() - RSUniRenderUtil::GetFrameRunningPeriodNumber() <= 1) {
-            RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " hardware task pile up",
+            RS_OPTIONAL_TRACE_NAME_FMT("name:%s id:%" PRIu64 " hardware task pile up",
                 hwcNode->GetName().c_str(), hwcNode->GetId());
             hwcNode->SetHardwareForcedDisabledState(true);
         }
