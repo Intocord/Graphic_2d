@@ -522,6 +522,18 @@ void RSUniHwcVisitor::UpdateHwcNodeEnableByRotateAndAlpha(std::shared_ptr<RSSurf
     }
 }
 
+void RSUniHwcVisitor::UpdateHwcNodeEnableByRunningPeriodNumber(std::shared_ptr<RSSurfaceRenderNode>& hwcNode)
+{
+    const auto surfaceConsumer = hwcNode->GetRSSurfaceHandler()->GetConsumer();
+    if (surfaceConsumer != nullptr) {
+        if (surfaceConsumer->GetQueueSize() - RSUniRenderUtil::GetFrameRunningPeriodNumber() <= 1) {
+            RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name:%s id:%" PRIu64 " hardware task pile up",
+                hwcNode->GetName().c_str(), hwcNode->GetId());
+            hwcNode->SetHardwareForcedDisabledState(true);
+        }
+    }
+}
+
 void RSUniHwcVisitor::UpdateHwcNodeEnable()
 {
     std::unordered_set<std::shared_ptr<RSSurfaceRenderNode>> ancoNodes;
@@ -575,6 +587,7 @@ void RSUniHwcVisitor::UpdateHwcNodeEnable()
             }
             RSUniHwcComputeUtil::UpdateHwcNodeProperty(hwcNodePtr);
             UpdateHwcNodeEnableByRotateAndAlpha(hwcNodePtr);
+            UpdateHwcNodeEnableByRunningPeriodNumber(hwcNodePtr);
             if ((hwcNodePtr->GetAncoFlags() & static_cast<uint32_t>(AncoFlags::IS_ANCO_NODE)) != 0) {
                 ancoNodes.insert(hwcNodePtr);
             }

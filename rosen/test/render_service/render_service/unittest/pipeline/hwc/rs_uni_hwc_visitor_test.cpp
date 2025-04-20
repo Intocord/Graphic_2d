@@ -605,6 +605,25 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByNodeBelow, TestSize.Level2)
 }
 
 /**
+ * @tc.name: UpdateHwcNodeEnableByRunningPeriodNumber001
+ * @tc.desc: Test UpdateHwcNodeEnableByRunningPeriodNumber for empty node
+ * @tc.type: FUNC
+ * @tc.require: issueI9RR2Y
+ */
+HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByRunningPeriodNumber001, TestSize.Level2)
+{
+    auto node = RSTestUtil::CreateSurfaceNode();
+
+    auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
+    ASSERT_NE(rsUniRenderVisitor, nullptr);
+    auto rsUniHwcVisitor = std::make_shared<RSUniHwcVisitor>(*rsUniRenderVisitor);
+    ASSERT_NE(rsUniHwcVisitor, nullptr);
+
+    rsUniHwcVisitor->UpdateHwcNodeEnableByRunningPeriodNumber(node);
+    ASSERT_FALSE(node->isHardwareForcedDisabled_);
+}
+
+/**
  * @tc.name: UpdateHwcNodeEnableByRotateAndAlpha001
  * @tc.desc: Test UpdateHwcNodeEnableByRotateAndAlpha for empty node
  * @tc.type: FUNC

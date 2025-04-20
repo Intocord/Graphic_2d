@@ -139,6 +139,15 @@ public:
     static void MultiLayersPerf(size_t layerNum);
     static Drawing::Rect GetImageRegions(float screenWidth, float screenHeight,
         float realImageWidth, float realImageHeight);
+    static void SetFrameRunningPeriodNumber(int32_t frameRunningPeriodNumber)
+    {
+        frameRunningPeriodNumber_.store(frameRunningPeriodNumber);
+    }
+
+    static int32_t GetFrameRunningPeriodNumber() const
+    {
+        return frameRunningPeriodNumber_.load();
+    }
 
 private:
     static void SetSrcRect(BufferDrawParam& params, const sptr<SurfaceBuffer>& buffer);
@@ -150,6 +159,7 @@ private:
 
     static inline int currentUIExtensionIndex_ = -1;
     static inline const std::string RELEASE_SURFACE_TASK = "releaseSurface";
+    static inline std::atomic<int32_t> frameRunningPeriodNumber_ = 0;
 };
 }
 }
