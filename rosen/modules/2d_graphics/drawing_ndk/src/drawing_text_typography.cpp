@@ -3491,3 +3491,10 @@ size_t OH_Drawing_GetDrawingArraySize(OH_Drawing_Array* drawingArray)
 
     return array->num;
 }
+
+void OH_Drawing_SetTypographyTextTrimLineEndSpace(OH_Drawing_TypographyStyle* style, bool trimLineEndSpace)
+{
+    if (style) {
+        ConvertToOriginalText<TypographyStyle>(style)->isTrimLineEndSpace = trimLineEndSpace;
+    }
+}

@@ -284,6 +284,11 @@ namespace {
             paragraph.getParagraphStyle().setTextHeightBehavior(
                 static_cast<skt::TextHeightBehavior>(style.textHeightBehavior));
             state = std::min(skt::InternalState::kIndexed, state);
+        },
+
+        [](skt::Paragraph& paragraph, const ParagraphStyle& style, skt::InternalState& state) {
+            paragraph.getParagraphStyle().setIsTrimLineEndSpace(style.isTrimLineEndSpace);
+            state = std::min(skt::InternalState::kLineBroken, state);
         }
     };
 

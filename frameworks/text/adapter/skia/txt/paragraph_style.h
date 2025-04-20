@@ -100,6 +100,7 @@ public:
         relayoutChangeBitmap;
     size_t defaultTextStyleUid { 0 };
     bool halfLeading { false };
+    bool isTrimLineEndSpace{false};
 };
 } // namespace SPText
 } // namespace Rosen
