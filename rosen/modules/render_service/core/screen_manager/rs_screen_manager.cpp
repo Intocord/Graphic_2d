@@ -1562,12 +1562,11 @@ void RSScreenManager::SetScreenPowerStatus(ScreenId id, ScreenPowerStatus status
     }
 
     ResetScreenPowerStatusTask();
+    if (status == ScreenPowerStatus::POWER_STATUS_OFF) {
+        std::lock_guard<std::shared_mutex> lock(powerStatusMutex_);
+        isScreenPoweringOff_.insert(id);
+    }
     RSSwitchingThread::Instance().PostTask([id, status, this]() {
-        if (status == ScreenPowerStatus::POWER_STATUS_OFF) {
-            std::lock_guard<std::shared_mutex> lock(powerStatusMutex_);
-            isScreenPoweringOff_.insert(id);
-        }
-
         UpdateScreenPowerStatus(id, status);
 
         {
