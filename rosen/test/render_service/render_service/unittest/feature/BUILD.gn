@@ -57,39 +57,6 @@ config("capture_test") {
   include_dirs = [ "$graphic_2d_root/rosen/modules/render_service/core" ]
 }
 
-## Build RSOcclusionHandlerTest
-ohos_unittest("RSOcclusionHandlerTest") {
-  module_out_path = module_output_path
-  sources = [ "occlusion_culling/rs_occlusion_handler_test.cpp" ]
-  deps = [
-    ":rs_test_common"
-  ]
-  include_dirs = [ "../../../../../modules/render_service_base/include" ]
-  external_deps = [
-    "c_utils:utils",
-    "hilog:libhilog",
-  ]
-}
-
-## Build RSOcclusionNodeTest
-ohos_unittest("RSOcclusionNodeTest") {
-  module_out_path = module_output_path
-  sources = [
-    "occlusion_culling/rs_occlusion_node_test.cpp"
-  ]
-  deps = [
-    ":rs_test_common",
-  ]
-  include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
-  ]
-  external_deps = [
-    "c_utils:utils",
-    "hilog:libhilog",
-  ]
-}
-
 ## Build RSSurfaceCaptureParallelTaskTest
 ohos_unittest("RSSurfaceCaptureParallelTaskTest") {
   module_out_path = module_output_path
@@ -258,6 +225,39 @@ ohos_unittest("RSUifirstManagerTest") {
   if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
     external_deps += [ "sensor:sensor_interface_native" ]
   }
+}
+
+## Build RSOcclusionHandlerTest
+ohos_unittest("RSOcclusionHandlerTest") {
+  module_out_path = module_output_path
+  sources = [ "occlusion_culling/rs_occlusion_handler_test.cpp" ]
+  deps = [
+    ":rs_test_common"
+  ]
+  include_dirs = [ "../../../../../modules/render_service_base/include" ]
+  external_deps = [
+    "c_utils:utils",
+    "hilog:libhilog",
+  ]
+}
+
+## Build RSOcclusionNodeTest
+ohos_unittest("RSOcclusionNodeTest") {
+  module_out_path = module_output_path
+  sources = [
+    "occlusion_culling/rs_occlusion_node_test.cpp"
+  ]
+  deps = [
+    ":rs_test_common",
+  ]
+  include_dirs = [
+    "$graphic_2d_root/rosen/modules/render_service_base/include",
+    "$graphic_2d_root/rosen/modules/render_service_client/core",
+  ]
+  external_deps = [
+    "c_utils:utils",
+    "hilog:libhilog",
+  ]
 }
 
 ## Build RSOpincManagerTest

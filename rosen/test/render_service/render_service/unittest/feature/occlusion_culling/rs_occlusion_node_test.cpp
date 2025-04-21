@@ -623,7 +623,7 @@ HWTEST_F(RSOcclusionNodeTest, DetectOcclusion_007, TestSize.Level1)
     firstChild->outerRect_ = { 10, 10, 640, 780 };
     secondChild->innerRect_ = { 11, 11, 640, 780 };
     secondChild->outerRect_ = { 10, 10, 640, 780 };
-    thirdChildp->innerRect_ = { 10, 400, 640, 390 };
+    thirdChild->innerRect_ = { 10, 400, 640, 390 };
     thirdChild->outerRect_ = { 10, 400, 640, 390 };
     std::unordered_set<NodeId> culledNodes;
     std::unordered_set<NodeId> offTreeNodes;
