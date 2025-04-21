@@ -335,15 +335,23 @@ ohos_shared_library("librender_service_client") {
     "../2d_graphics:export_config",
   ]
 
-  public_deps = [ ":render_service_client_src" ]
-
+  deps = [
+    ":render_service_client_src",
+    "$rosen_root/modules/render_service_base:render_service_base_src",
+  ]
   external_deps = [ "hilog:libhilog" ]
 
   if (enhanced_opt) {
     configs = [ ":render_service_client_link_config" ]
   }
 
-  public_external_deps = []
+  public_external_deps = [
+    "c_utils:utils",
+    "skia:skia_canvaskit",
+    "openssl:libcrypto_shared",
+    "graphic_surface:sync_fence",
+    "image_framework:image_native",
+  ]
   if (rosen_is_ohos) {
     public_external_deps += [ "graphic_surface:surface" ]
   } else if (rosen_preview) {
