@@ -21,6 +21,8 @@ group("unittest") {
   deps = [
     ":RSAncoManagerTest",
     ":RSHdrUtilTest",
+    ":RSOcclusionHandlerTest",
+    ":RSOcclusionNodeTest",
     ":RSOpincManagerTest",
     ":RSSubThreadCacheTest",
     ":RSSurfaceCaptureParallelTaskTest",
@@ -31,8 +33,6 @@ group("unittest") {
     ":RSUniUiCaptureTest",
     ":RSVBlankIdleCorrectorTest",
     ":RSWindowKeyFrameTest",
-    ":RSOcclusionHandlerTest",
-    ":RSOcclusionNodeTest",
   ]
   if (graphic_2d_feature_enable_rspipeline) {
     deps += [ ":RSUifirstManagerTest" ]

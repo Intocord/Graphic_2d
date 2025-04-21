@@ -14,18 +14,17 @@
  */
 
 #include "feature/occlusion_culling/rs_occlusion_node.h"
-#include "pipeline/rs_render_node.h"
-#include "modifier/rs_property_modifier.h"
-#include "modifier/rs_render_modifier.h"
+#include "gtest/gtest.h"
+
 #include "modifier/rs_modifier.h"
 #include "modifier/rs_modifier_type.h"
 #include "modifier/rs_property.h"
-#include "gtest/gtest.h"
+#include "modifier/rs_property_modifier.h"
+#include "modifier/rs_render_modifier.h"
+#include "pipeline/rs_render_node.h"
 
 using namespace testing;
 using namespace testing::ext;
-#define private public
-#define protected public
 
 namespace OHOS::Rosen {
 
@@ -37,8 +36,8 @@ public:
     void TearDown() override;
 };
 
-void RSOcclusionNodeTest::SetUpTestCase(){}
-void RSOcclusionNodeTest::TearDownTestCase(){}
+void RSOcclusionNodeTest::SetUpTestCase() {}
+void RSOcclusionNodeTest::TearDownTestCase() {}
 void RSOcclusionNodeTest::SetUp() {}
 void RSOcclusionNodeTest::TearDown() {}
 
@@ -252,7 +251,6 @@ HWTEST_F(RSOcclusionNodeTest, CollectNodeProperties_001, TestSize.Level1)
  */
 HWTEST_F(RSOcclusionNodeTest, CollectNodeProperties_002, TestSize.Level1)
 {
-    
     std::shared_ptr<OcclusionNode> rootNode = std::make_shared<OcclusionNode>(1, RSRenderNodeType::CANVAS_NODE);
     std::shared_ptr<OcclusionNode> parentOcNode = std::make_shared<OcclusionNode>(0, RSRenderNodeType::ROOT_NODE);
     std::shared_ptr<RSRenderNode> renderNode = std::make_shared<RSRenderNode>(0);
@@ -308,10 +306,10 @@ HWTEST_F(RSOcclusionNodeTest, CollectNodeProperties_004, TestSize.Level1)
     renderNode->renderContent_->renderProperties_.boundsGeo_->height_ = 120.f;
     rootNode->CollectNodeProperties(*renderNode);
     EXPECT_FALSE(rootNode->isSubTreeIgnored_);
-    EXPECT_FLOAT_EQ(rootNode->drawRect_.left_,0.f);
-    EXPECT_FLOAT_EQ(rootNode->drawRect_.top_,0.f);
-    EXPECT_FLOAT_EQ(rootNode->drawRect_.width_,120.f);
-    EXPECT_FLOAT_EQ(rootNode->drawRect_.height_,120.f);
+    EXPECT_FLOAT_EQ(rootNode->drawRect_.left_, 0.f);
+    EXPECT_FLOAT_EQ(rootNode->drawRect_.top_, 0.f);
+    EXPECT_FLOAT_EQ(rootNode->drawRect_.width_, 120.f);
+    EXPECT_FLOAT_EQ(rootNode->drawRect_.height_, 120.f);
 }
 
 /*
@@ -343,14 +341,14 @@ HWTEST_F(RSOcclusionNodeTest, CalculateNodeAllBounds_002, TestSize.Level1)
 {
     std::shared_ptr<OcclusionNode> rootNode = std::make_shared<OcclusionNode>(1, RSRenderNodeType::CANVAS_NODE);
     std::shared_ptr<OcclusionNode> parentOcNode = std::make_shared<OcclusionNode>(0, RSRenderNodeType::ROOT_NODE);
-    parentOcNode->localScale_ = {0.5f, 0.5f};
-    parentOcNode->absPositions_ = {50.0f, 100.0f};
-    parentOcNode->clipOuterRect_ = {60.0f, 60.0f ,300.0f, 300.0f};
-    parentOcNode->clipInnerRect_ = {60.0f, 60.0f ,300.0f, 300.0f};
+    parentOcNode->localScale_ = { 0.5f, 0.5f };
+    parentOcNode->absPositions_ = { 50.0f, 100.0f };
+    parentOcNode->clipOuterRect_ = { 60.0f, 60.0f, 300.0f, 300.0f };
+    parentOcNode->clipInnerRect_ = { 60.0f, 60.0f, 300.0f, 300.0f };
     rootNode->parentOcNode_ = parentOcNode;
-    rootNode->localPosition_ = {60.0f, 110.0f};
-    rootNode->drawRect_ = {60.0f, 60.0f ,300.0f, 300.0f};
-    rootNode->cornerRadius_ = {5.0f, 5.0f, 5.0f, 5.0f};
+    rootNode->localPosition_ = { 60.0f, 110.0f };
+    rootNode->drawRect_ = { 60.0f, 60.0f, 300.0f, 300.0f };
+    rootNode->cornerRadius_ = { 5.0f, 5.0f, 5.0f, 5.0f };
     // rootNode
     rootNode->CalculateNodeAllBounds();
     EXPECT_EQ(rootNode->innerRect_.ToString(), "[80, 135, 150, 140]");
@@ -386,17 +384,17 @@ HWTEST_F(RSOcclusionNodeTest, UpdateSubTreeProp_001, TestSize.Level1)
     std::shared_ptr<OcclusionNode> rootNode = std::make_shared<OcclusionNode>(1, RSRenderNodeType::CANVAS_NODE);
     std::shared_ptr<OcclusionNode> parentOcNode = std::make_shared<OcclusionNode>(0, RSRenderNodeType::ROOT_NODE);
     std::shared_ptr<OcclusionNode> children = std::make_shared<OcclusionNode>(2, RSRenderNodeType::CANVAS_NODE);
-    parentOcNode->localScale_ = {0.5f, 0.5f};
-    parentOcNode->absPositions_ = {50.0f, 100.0f};
-    parentOcNode->clipOuterRect_ = {60.0f, 60.0f ,300.0f, 300.0f};
-    parentOcNode->clipInnerRect_ = {60.0f, 60.0f ,300.0f, 300.0f};
+    parentOcNode->localScale_ = { 0.5f, 0.5f };
+    parentOcNode->absPositions_ = { 50.0f, 100.0f };
+    parentOcNode->clipOuterRect_ = { 60.0f, 60.0f, 300.0f, 300.0f };
+    parentOcNode->clipInnerRect_ = { 60.0f, 60.0f, 300.0f, 300.0f };
     rootNode->parentOcNode_ = parentOcNode;
     rootNode->lastChild_ = children;
-    rootNode->localPosition_ = {60.0f, 110.0f};
-    rootNode->drawRect_ = {60.0f, 60.0f ,300.0f, 300.0f};
-    children->drawRect_ = {40.0f, 40.0f ,400.0f, 400.0f};
+    rootNode->localPosition_ = { 60.0f, 110.0f };
+    rootNode->drawRect_ = { 60.0f, 60.0f, 300.0f, 300.0f };
+    children->drawRect_ = { 40.0f, 40.0f, 400.0f, 400.0f };
     children->parentOcNode_ = rootNode;
-    rootNode->cornerRadius_ = {5.0f, 5.0f, 5.0f, 5.0f};
+    rootNode->cornerRadius_ = { 5.0f, 5.0f, 5.0f, 5.0f };
     rootNode->UpdateSubTreeProp();
     EXPECT_EQ(rootNode->innerRect_.ToString(), "[80, 135, 150, 140]");
     EXPECT_EQ(rootNode->outerRect_.ToString(), "[80, 130, 150, 150]");
@@ -541,14 +539,14 @@ HWTEST_F(RSOcclusionNodeTest, DetectOcclusion_005, TestSize.Level1)
     firstChild->lastChild_ = thirdChild;
     firstChild->firstChild_ = secondChild;
     thirdChild->leftSibling_ = secondChild;
-    rootNode->innerRect_ = {0, 0, 1260, 2720};
-    rootNode->outerRect_ = {0, 0, 1260, 2720};
-    firstChild->innerRect_ = {10, 10, 640, 780};
-    firstChild->outerRect_ = {10, 10, 640, 780};
-    secondChild->innerRect_ = {10, 10, 640, 390};
-    secondChild->outerRect_ = {10, 10, 640, 390};
-    thirdChild->innerRect_ = {10, 400, 640, 390};
-    thirdChild->outerRect_ = {10, 400, 640, 390};
+    rootNode->innerRect_ = { 0, 0, 1260, 2720 };
+    rootNode->outerRect_ = { 0, 0, 1260, 2720 };
+    firstChild->innerRect_ = { 10, 10, 640, 780 };
+    firstChild->outerRect_ = { 10, 10, 640, 780 };
+    secondChild->innerRect_ = { 10, 10, 640, 390 };
+    secondChild->outerRect_ = { 10, 10, 640, 390 };
+    thirdChild->innerRect_ = { 10, 400, 640, 390 };
+    thirdChild->outerRect_ = { 10, 400, 640, 390 };
     std::unordered_set<NodeId> culledNodes;
     std::unordered_set<NodeId> offTreeNodes;
     rootNode->DetectOcclusion(culledNodes, offTreeNodes);
@@ -556,8 +554,8 @@ HWTEST_F(RSOcclusionNodeTest, DetectOcclusion_005, TestSize.Level1)
     EXPECT_EQ(culledNodes.size(), 0);
 
     // One pixel difference on the left
-    thirdChild->innerRect_ = {11, 10, 880, 1360};
-    thirdChild->outerRect_ = {11, 10, 880, 1360};
+    thirdChild->innerRect_ = { 11, 10, 880, 1360 };
+    thirdChild->outerRect_ = { 11, 10, 880, 1360 };
     rootNode->DetectOcclusion(culledNodes, offTreeNodes);
     thirdChild->isValidInCurrentFrame_ = true;
     thirdChild->isOpaque_ = true;
@@ -570,12 +568,12 @@ HWTEST_F(RSOcclusionNodeTest, DetectOcclusion_005, TestSize.Level1)
     EXPECT_EQ(culledNodes.size(), 0);
 
     // Inner and outer
-    firstChild->innerRect_ = {20, 20, 320, 390};
-    firstChild->outerRect_ = {10, 10, 640, 780};
-    secondChild->innerRect_ = {11, 11, 640, 780};
-    secondChild->outerRect_ = {10, 10, 640, 780};
-    thirdChild->innerRect_ = {10, 400, 640, 390};
-    thirdChild->outerRect_ = {10, 400, 640, 390};
+    firstChild->innerRect_ = { 20, 20, 320, 390 };
+    firstChild->outerRect_ = { 10, 10, 640, 780 };
+    secondChild->innerRect_ = { 11, 11, 640, 780 };
+    secondChild->outerRect_ = { 10, 10, 640, 780 };
+    thirdChild->innerRect_ = { 10, 400, 640, 390 };
+    thirdChild->outerRect_ = { 10, 400, 640, 390 };
     thirdChild->isValidInCurrentFrame_ = true;
     thirdChild->isOpaque_ = true;
     secondChild->isValidInCurrentFrame_ = true;
@@ -588,12 +586,12 @@ HWTEST_F(RSOcclusionNodeTest, DetectOcclusion_005, TestSize.Level1)
     EXPECT_EQ(culledNodes.size(), 0);
 
     // normal
-    firstChild->innerRect_ = {10, 10, 640, 780};
-    firstChild->outerRect_ = {10, 10, 640, 780};
-    secondChild->innerRect_ = {10, 10, 640, 390};
-    secondChild->outerRect_ = {10, 10, 640, 390};
-    thirdChild->innerRect_ = {9, 9, 641, 781};
-    thirdChild->outerRect_ = {9, 9, 641, 781};
+    firstChild->innerRect_ = { 10, 10, 640, 780 };
+    firstChild->outerRect_ = { 10, 10, 640, 780 };
+    secondChild->innerRect_ = { 10, 10, 640, 390 };
+    secondChild->outerRect_ = { 10, 10, 640, 390 };
+    thirdChild->innerRect_ = { 9, 9, 641, 781 };
+    thirdChild->outerRect_ = { 9, 9, 641, 781 };
     thirdChild->isValidInCurrentFrame_ = true;
     thirdChild->isOpaque_ = true;
     secondChild->isValidInCurrentFrame_ = true;
@@ -604,6 +602,5 @@ HWTEST_F(RSOcclusionNodeTest, DetectOcclusion_005, TestSize.Level1)
     rootNode->isOpaque_ = true;
     rootNode->DetectOcclusion(culledNodes, offTreeNodes);
     EXPECT_EQ(culledNodes.size(), 2);
-
 }
-}
+} // namespace OHOS::Rosen
