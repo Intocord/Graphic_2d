@@ -3574,7 +3574,11 @@ void RSMainThread::RecvRSTransactionData(std::unique_ptr<RSTransactionData>& rsT
         cachedTransactionDataMap_[rsTransactionData->GetSendingPid()].emplace_back(std::move(rsTransactionData));
 #endif
     } else {
-        ClassifyRSTransactionData(rsTransactionData);
+        RSMainThread::Instance()->PostTask([&rsTransactionData]() {
+            if (RSMainThread::Instance()) {
+                RSMainThread::Instance()->ClassifyRSTransactionData(rsTransactionData);
+            }
+        });
     }
     RequestNextVSync("UI", timestamp);
 }
