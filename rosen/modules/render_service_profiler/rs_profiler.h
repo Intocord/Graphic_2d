@@ -30,6 +30,7 @@
 #include "pipeline/rs_render_node.h"
 #include "params/rs_display_render_params.h"
 #include "recording/draw_cmd_list.h"
+#include "rs_profiler_capturedata.h"
 
 #define RS_PROFILER_INIT(renderSevice) RSProfiler::Init(renderSevice)
 #define RS_PROFILER_ON_FRAME_BEGIN(syncTime) RSProfiler::OnFrameBegin(syncTime)
@@ -70,6 +71,11 @@
 #define RS_PROFILER_DRAWING_NODE_ADD_CLEAROP(drawCmdList) RSProfiler::DrawingNodeAddClearOp(drawCmdList)
 #define RS_PROFILER_KEEP_DRAW_CMD(drawCmdListNeedSync) RSProfiler::KeepDrawCmd(drawCmdListNeedSync)
 #define RS_PROFILER_PROCESS_ADD_CHILD(parent, child, index) RSProfiler::ProcessAddChild(parent, child, index)
+#define RS_PROFILER_RSLOGEOUTPUT(format, argptr) RSProfiler::RSLogOutput(RSProfilerLogType::ERROR, format, argptr)
+#define RS_PROFILER_RSLOGWOUTPUT(format, argptr) RSProfiler::RSLogOutput(RSProfilerLogType::WARNING, format, argptr)
+#define RS_PROFILER_RENDERNODE_INC(isOnTree) RSProfiler::MetricRenderNodeInc(isOnTree)
+#define RS_PROFILER_RENDERNODE_DEC(isOnTree) RSProfiler::MetricRenderNodeDec(isOnTree)
+#define RS_PROFILER_RENDERNODE_CHANGE(isOnTree) RSProfiler::MetricRenderNodeChange(isOnTree)
 #else
 #define RS_PROFILER_INIT(renderSevice)
 #define RS_PROFILER_ON_FRAME_BEGIN(syncTime)
@@ -108,6 +114,11 @@
 #define RS_PROFILER_DRAWING_NODE_ADD_CLEAROP(drawCmdList) (drawCmdList)->ClearOp()
 #define RS_PROFILER_KEEP_DRAW_CMD(drawCmdListNeedSync) drawCmdListNeedSync = true
 #define RS_PROFILER_PROCESS_ADD_CHILD(parent, child, index) false
+#define RS_PROFILER_RSLOGEOUTPUT(format, argptr)
+#define RS_PROFILER_RSLOGWOUTPUT(format, argptr)
+#define RS_PROFILER_RENDERNODE_INC(isOnTree)
+#define RS_PROFILER_RENDERNODE_DEC(isOnTree)
+#define RS_PROFILER_RENDERNODE_CHANGE(isOnTree)
 #endif
 
 #ifdef RS_PROFILER_ENABLED
@@ -150,6 +161,27 @@ enum class TextureRecordType : int {
     JPEG = 1,
     LZ4 = 2,
     NO_COMPRESSION = 3,
+};
+
+enum class RSProfilerLogType : int {
+    ERROR = 0,
+    WARNING = 1,
+    INFO = 2,
+    PIXELMAP = 3,
+};
+
+class RSProfilerLogMsg {
+public:
+    RSProfilerLogType type_;
+    uint64_t time_;
+    std::string msg_;
+
+    RSProfilerLogMsg() : type_(RSProfilerLogType::ERROR), time_(0), msg_("")
+    {
+    }
+    RSProfilerLogMsg(RSProfilerLogType type, uint64_t time, std::string msg) : type_(type), time_(time), msg_(msg)
+    {
+    }
 };
 
 class RSProfiler final {
@@ -220,11 +252,14 @@ public:
     RSB_EXPORT static std::unordered_map<AnimationId, std::vector<int64_t>> &AnimeGetStartTimes();
     RSB_EXPORT static std::vector<std::pair<uint64_t, int64_t>> AnimeGetStartTimesFlattened(double recordStartTime);
     RSB_EXPORT static int64_t AnimeSetStartTime(AnimationId id, int64_t nanoTime);
-    RSB_EXPORT static std::string SendMessageBase();
+    RSB_EXPORT static std::string ReceiveMessageBase();
     RSB_EXPORT static void SendMessageBase(const std::string& msg);
+    RSB_EXPORT static RSProfilerLogMsg ReceiveRSLogBase();
+    RSB_EXPORT static void SendRSLogBase(RSProfilerLogType type, const std::string& msg);
     RSB_EXPORT static void ReplayFixTrIndex(uint64_t curIndex, uint64_t& lastIndex);
 
     RSB_EXPORT static std::vector<RSRenderNode::WeakPtr>& GetChildOfDisplayNodesPostponed();
+
 public:
     RSB_EXPORT static bool IsParcelMock(const Parcel& parcel);
     RSB_EXPORT static bool IsSharedMemoryEnabled();
@@ -247,8 +282,22 @@ public:
     RSB_EXPORT static void KeepDrawCmd(bool& drawCmdListNeedSync);
     RSB_EXPORT static void SetRenderNodeKeepDrawCmd(bool enable);
 
+    RSB_EXPORT static void RsMetricClear();
+    RSB_EXPORT static void RsMetricSet(std::string name, std::string value);
+    RSB_EXPORT static std::string RsMetricGetList();
+
+    RSB_EXPORT static void RSLogOutput(RSProfilerLogType type, const char* format, va_list argptr);
+
+    RSB_EXPORT static void MetricRenderNodeInc(bool isOnTree);
+    RSB_EXPORT static void MetricRenderNodeDec(bool isOnTree);
+    RSB_EXPORT static void MetricRenderNodeChange(bool isOnTree);
+    RSB_EXPORT static void MetricRenderNodeGet(int &onTreeNodeCount, int &offTreeNodeCount);
+    RSB_EXPORT static void MetricRenderNodeInit(RSContext* context);
+
 private:
     static const char* GetProcessNameByPid(int pid);
+
+    RSB_EXPORT static void MarkReplayNodesDirty(RSContext& context);
 
     RSB_EXPORT static void EnableSharedMemory();
     RSB_EXPORT static void DisableSharedMemory();
@@ -290,7 +339,6 @@ private:
     RSB_EXPORT static void BetaRecordOnFrameBegin();
     RSB_EXPORT static void BetaRecordOnFrameEnd();
 
-private:
     RSB_EXPORT static void SetTransactionTimeCorrection(double replayStartTime, double recordStartTime);
     RSB_EXPORT static void TimePauseAt(uint64_t curTime, uint64_t newPauseAfterTime, bool immediate);
     RSB_EXPORT static void TimePauseResume(uint64_t curTime);
@@ -430,7 +478,6 @@ private:
     static void DumpNodeProperties(const ArgList& args);
     static void DumpTree(const ArgList& args);
     static void DumpTreeToJson(const ArgList& args);
-    static void DumpSurfaces(const ArgList& args);
     static void DumpNodeSurface(const ArgList& args);
     static void ClearFilter(const ArgList& args);
     static void PrintNodeCache(const ArgList& args);
@@ -440,7 +487,6 @@ private:
     static void BlinkNode(const ArgList& args);
     static void AttachChild(const ArgList& args);
     static void KillPid(const ArgList& args);
-    static void GetRoot(const ArgList& args);
     static void GetDeviceInfo(const ArgList& args);
     static void GetDeviceFrequency(const ArgList& args);
     static void FixDeviceEnv(const ArgList& args);
@@ -462,9 +508,12 @@ private:
     static void PlaybackSetSpeed(const ArgList& args);
     static void PlaybackSetImmediate(const ArgList& args);
 
+    static void WriteRSMetricsToRecordFile(double syncTime, uint64_t frameLen);
+
     static void RecordStart(const ArgList& args);
     static void RecordStop(const ArgList& args);
     static void RecordCompression(const ArgList& args);
+    static void RecordMetrics(const ArgList& args);
     static void RecordUpdate();
     static void RecordSave();
     RSB_EXPORT static void RequestRecordAbort();
@@ -493,6 +542,11 @@ private:
     static void OnFlagChangedCallback(const char *key, const char *value, void *context);
     static void OnWorkModeChanged();
     static void ProcessSignalFlag();
+
+    static bool LogEventStart(uint64_t curTime, RSCaptureData& captureData, double& timeSinceRecordStart);
+    static void LogEventFinish(RSCaptureData& captureData, double timeSinceRecordStart);
+    static void LogEventVSync(uint64_t syncTime);
+    RSB_EXPORT static void LogEventMsg(uint64_t curTime, RSProfilerLogType type, const std::string& msg);
 
     static void TestSaveSubTree(const ArgList& args);
     static void TestLoadSubTree(const ArgList& args);

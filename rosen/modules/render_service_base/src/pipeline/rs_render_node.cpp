@@ -243,13 +243,17 @@ static inline bool IsPurgeAble()
 
 RSRenderNode::RSRenderNode(NodeId id, const std::weak_ptr<RSContext>& context, bool isTextureExportNode)
     : isTextureExportNode_(isTextureExportNode), isPurgeable_(IsPurgeAble()), id_(id), context_(context)
-{}
+{
+    RS_PROFILER_RENDERNODE_INC(isOnTheTree_);
+}
 
 RSRenderNode::RSRenderNode(
     NodeId id, bool isOnTheTree, const std::weak_ptr<RSContext>& context, bool isTextureExportNode)
     : isOnTheTree_(isOnTheTree), isTextureExportNode_(isTextureExportNode), isPurgeable_(IsPurgeAble()),
       id_(id), context_(context)
-{}
+{
+    RS_PROFILER_RENDERNODE_INC(isOnTheTree_);
+}
 
 void RSRenderNode::AddUIExtensionChild(SharedPtr child)
 {
@@ -489,8 +493,44 @@ void RSRenderNode::SetHdrNum(bool flag, NodeId instanceRootNodeId)
     }
 }
 
-void RSRenderNode::SetIsOnTheTree(bool flag, NodeId instanceRootNodeId, NodeId firstLevelNodeId,
+void RSRenderNode::SetIsOnTheTreeChildren(bool flag, NodeId instanceRootNodeId, NodeId firstLevelNodeId,
     NodeId cacheNodeId, NodeId uifirstRootNodeId, NodeId displayNodeId)
+{
+#ifdef RS_ENABLE_GPU
+    for (auto& weakChild : children_) {
+        auto child = weakChild.lock();
+        if (child == nullptr) {
+            continue;
+        }
+        if (isOnTheTree_) {
+            AddPreFirstLevelNodeIdSet(child->GetPreFirstLevelNodeIdSet());
+        }
+        child->SetIsOnTheTree(
+            flag, instanceRootNodeId, firstLevelNodeId, cacheNodeId, uifirstRootNodeId, displayNodeId);
+    }
+
+    for (auto& [child, _] : disappearingChildren_) {
+        child->SetIsOnTheTree(
+            flag, instanceRootNodeId, firstLevelNodeId, cacheNodeId, uifirstRootNodeId, displayNodeId);
+    }
+#endif
+}
+
+void RSRenderNode::SetupStagingRenderParams()
+{
+#ifdef RS_ENABLE_GPU
+    if (stagingRenderParams_) {
+        bool ret = stagingRenderParams_->SetFirstLevelNode(firstLevelNodeId_);
+        ret |= stagingRenderParams_->SetUiFirstRootNode(uifirstRootNodeId_);
+        if (ret) {
+            AddToPendingSyncList();
+        }
+    }
+#endif
+}
+
+void RSRenderNode::SetIsOnTheTree(bool flag, NodeId instanceRootNodeId, NodeId firstLevelNodeId, NodeId cacheNodeId,
+    NodeId uifirstRootNodeId, NodeId displayNodeId)
 {
 #ifdef RS_ENABLE_GPU
     // We do not need to label a child when the child is removed from a parent that is not on the tree
@@ -512,6 +552,10 @@ void RSRenderNode::SetIsOnTheTree(bool flag, NodeId instanceRootNodeId, NodeId f
                 parentNodeId);
             SetHdrNum(flag, parentNodeId);
         }
+    }
+
+    if (isOnTheTree_ != flag) {
+        RS_PROFILER_RENDERNODE_CHANGE(flag);
     }
 
     isNewOnTree_ = flag && !isOnTheTree_;
@@ -537,31 +581,8 @@ void RSRenderNode::SetIsOnTheTree(bool flag, NodeId instanceRootNodeId, NodeId f
     if (uifirstRootNodeId != INVALID_NODEID) {
         uifirstRootNodeId_ = uifirstRootNodeId;
     }
-
-    if (stagingRenderParams_) {
-        bool ret = stagingRenderParams_->SetFirstLevelNode(firstLevelNodeId_);
-        ret |= stagingRenderParams_->SetUiFirstRootNode(uifirstRootNodeId_);
-        if (ret) {
-            AddToPendingSyncList();
-        }
-    }
-
-    for (auto& weakChild : children_) {
-        auto child = weakChild.lock();
-        if (child == nullptr) {
-            continue;
-        }
-        if (isOnTheTree_) {
-            AddPreFirstLevelNodeIdSet(child->GetPreFirstLevelNodeIdSet());
-        }
-        child->SetIsOnTheTree(flag, instanceRootNodeId, firstLevelNodeId, cacheNodeId,
-            uifirstRootNodeId, displayNodeId);
-    }
-
-    for (auto& [child, _] : disappearingChildren_) {
-        child->SetIsOnTheTree(flag, instanceRootNodeId, firstLevelNodeId, cacheNodeId,
-            uifirstRootNodeId, displayNodeId);
-    }
+    SetupStagingRenderParams();
+    SetIsOnTheTreeChildren(flag, instanceRootNodeId, firstLevelNodeId, cacheNodeId, uifirstRootNodeId, displayNodeId);
 #endif
 }
 
@@ -1467,6 +1488,7 @@ void RSRenderNode::InternalRemoveSelfFromDisappearingChildren()
 
 RSRenderNode::~RSRenderNode()
 {
+    RS_PROFILER_RENDERNODE_DEC(isOnTheTree_);
     if (appPid_ != 0) {
         RSSingleFrameComposer::AddOrRemoveAppPidToMap(false, appPid_);
     }

@@ -25,6 +25,7 @@
 #include "rs_profiler_utils.h"
 #include "rs_profiler_log.h"
 #include "rs_profiler_pixelmap.h"
+#include "rs_profiler_json.h"
 
 #include "transaction/rs_marshalling_helper.h"
 #include "platform/common/rs_system_properties.h"
@@ -44,6 +45,11 @@ namespace OHOS::Rosen {
 ImageProperties::ImageProperties(PixelMap& map)
     : format(map.GetPixelFormat()), width(map.GetWidth()), height(map.GetHeight()),
       stride(map.GetRowStride())
+{}
+
+ImageProperties::ImageProperties(const ImageInfo& info)
+    : format(info.pixelFormat), width(info.size.width), height(info.size.height),
+      stride(PixelMap::GetRGBxRowDataSize(info))
 {}
 
 bool PixelMapStorage::IsSharedMemory(const PixelMap& map)
@@ -152,7 +158,8 @@ bool PixelMapStorage::PullSharedMemory(uint64_t id, const ImageInfo& info, Pixel
 
 void PixelMapStorage::PushSharedMemory(uint64_t id, const ImageInfo& info, const PixelMemInfo& memory, size_t skipBytes)
 {
-    PushImage(id, GenerateImageData(info, memory), skipBytes);
+    ImageProperties properties(info);
+    PushImage(false, id, GenerateImageData(info, memory), skipBytes, nullptr, &properties);
 }
 
 void PixelMapStorage::PushSharedMemory(uint64_t id, PixelMap& map)
@@ -165,7 +172,7 @@ void PixelMapStorage::PushSharedMemory(uint64_t id, PixelMap& map)
     const auto size = static_cast<size_t>(const_cast<PixelMap&>(map).GetByteCount());
     const ImageProperties properties(map);
     if (auto image = MapImage(*reinterpret_cast<const int32_t*>(map.GetFd()), size, PROT_READ)) {
-        PushImage(id, GenerateImageData(image, size, map), skipBytes, nullptr, &properties);
+        PushImage(false, id, GenerateImageData(image, size, map), skipBytes, nullptr, &properties);
         UnmapImage(image, size);
     }
 }
@@ -210,7 +217,7 @@ void PixelMapStorage::PushDmaMemory(uint64_t id, const ImageInfo& info, const Pi
     auto buffer = surfaceBuffer ? surfaceBuffer->GetBufferHandle() : nullptr;
     if (buffer) {
         const auto pixels = GenerateImageData(memory.base, buffer->size, memory.isAstc, GetBytesPerPixel(info));
-        PushImage(id, pixels, skipBytes, buffer);
+        PushImage(true, id, pixels, skipBytes, buffer);
     }
 }
 
@@ -226,7 +233,7 @@ void PixelMapStorage::PushDmaMemory(uint64_t id, PixelMap& map)
         GenerateImageData(reinterpret_cast<const uint8_t*>(surfaceBuffer->GetVirAddr()), buffer->size, map);
     MessageParcel parcel;
     surfaceBuffer->WriteToMessageParcel(parcel);
-    PushImage(id, pixels, parcel.GetReadableBytes(), buffer, &properties);
+    PushImage(true, id, pixels, parcel.GetReadableBytes(), buffer, &properties);
 }
 
 int32_t PixelMapStorage::EncodeSeqLZ4(const ImageData& source, ImageData& dst)
@@ -300,8 +307,8 @@ void PixelMapStorage::ExtractAlpha(const ImageData& image, ImageData& alpha, con
     }
 }
 
-void PixelMapStorage::PushImage(
-    uint64_t id, const ImageData& data, size_t skipBytes, BufferHandle* buffer, const ImageProperties* properties)
+void PixelMapStorage::PushImage(bool isDMA, uint64_t id, const ImageData& data, size_t skipBytes, BufferHandle* buffer,
+    const ImageProperties* properties)
 {
     if (data.empty()) {
         return;
@@ -313,6 +320,12 @@ void PixelMapStorage::PushImage(
 
     Image image;
     image.parcelSkipBytes = skipBytes;
+
+    JsonWriter json;
+    json.PushObject();
+    json["id"] = std::to_string(id);
+    json["type"] = isDMA ? "DMA" : "SHARED";
+
     if (buffer) {
         image.dmaSize = static_cast<size_t>(buffer->size);
         image.dmaWidth = buffer->width;
@@ -320,6 +333,20 @@ void PixelMapStorage::PushImage(
         image.dmaStride = buffer->stride;
         image.dmaFormat = buffer->format;
         image.dmaUsage = buffer->usage;
+
+        json["width"] = buffer->width;
+        json["height"] = buffer->height;
+        json["stride"] = buffer->stride;
+        json["format"] = buffer->format;
+        json.PopObject();
+        RSProfiler::SendRSLogBase(RSProfilerLogType::PIXELMAP, json.GetDumpString());
+    } else if (properties) {
+        json["width"] = properties->width;
+        json["height"] = properties->height;
+        json["stride"] = properties->stride;
+        json["format"] = static_cast<int>(properties->format);
+        json.PopObject();
+        RSProfiler::SendRSLogBase(RSProfilerLogType::PIXELMAP, json.GetDumpString());
     }
 
     EncodedType encodedType = EncodedType::NONE;
@@ -643,7 +670,15 @@ bool RSProfiler::MarshalPixelMap(Parcel& parcel, const std::shared_ptr<Media::Pi
         return map->Marshalling(parcel);
     }
 
-    const uint64_t id = ImageCache::New();
+    uint64_t id;
+    if (!IsWriteEmulationMode()) {
+        id = Utils::ComposeNodeId(Utils::GetPid(), map->GetUniqueId());
+    } else {
+        id = ImageCache::New();
+    }
+    constexpr uint64_t flagIsImage = 1ull << 62;
+    id |= flagIsImage;
+
     if (!parcel.WriteUint64(id) || !map->Marshalling(parcel)) {
         HRPE("MarshalPixelMap: Unable to write id");
         return false;
