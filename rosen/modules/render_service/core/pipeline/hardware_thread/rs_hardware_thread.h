@@ -89,6 +89,7 @@ private:
     void ChangeDssRefreshRate(ScreenId screenId, uint32_t refreshRate, bool followPipline);
     void AddRefreshRateCount(const OutputPtr& output);
     void RecordTimestamp(const std::vector<LayerInfoPtr>& layers);
+    void SetFrameRunningPeriodNumber(const int64_t idealPeriod, const int64_t actualTimestamp);
     int64_t GetCurTimeCount();
     int32_t AdaptiveModeStatus(const OutputPtr &output);
 

@@ -238,12 +238,14 @@ void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vecto
     auto& hgmCore = OHOS::Rosen::HgmCore::Instance();
     ScreenId curScreenId = hgmCore.GetActiveScreenId();
     uint32_t currentRate = hgmCore.GetScreenCurrentRefreshRate(curScreenId);
+    uint32_t idealPeriod = hgmCore.GetIdealPeriod(currentRate);
     bool hasGameScene = FrameReport::GetInstance().HasGameScene();
 #ifdef RES_SCHED_ENABLE
     ResschedEventListener::GetInstance()->ReportFrameToRSS();
 #endif
     RSTaskMessage::RSTask task = [this, output = output, layers = layers, param = param,
-        currentRate = currentRate, hasGameScene = hasGameScene, curScreenId = curScreenId]() {
+        currentRate = currentRate, hasGameScene = hasGameScene, curScreenId = curScreenId,
+        idealPeriod = idealPeriod]() {
 #ifdef HIPERF_TRACE_ENABLE
         RS_LOGW("hiperf_surface_counter3 %{public}" PRIu64 " ", static_cast<uint64_t>(layers.size()));
 #endif
@@ -326,6 +328,7 @@ void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vecto
             RSHiSysEvent::EventWrite(RSEventName::RS_HARDWARE_THREAD_LOAD_WARNING, RSEventType::RS_STATISTIC,
                 "FRAME_RATE", frameRate, "MISSED_FRAMES", missedFrames, "FRAME_TIME", frameTime);
         }
+        SetFrameRunningPeriodNumber(idealPeriod, param.actualTimestamp);
     };
     RSBaseRenderUtil::IncAcquiredBufferCount();
     unExecuteTaskNum_++;
@@ -355,6 +358,15 @@ void RSHardwareThread::CommitAndReleaseLayers(OutputPtr output, const std::vecto
     }
     lastCommitTime_ = currTime + delayTime_ * NS_MS_UNIT_CONVERSION;
     PostDelayTask(task, delayTime_);
+}
+
+void RSHardwareThread::SetFrameRunningPeriodNumber(const int64_t idealPeriod, const int64_t actualTimestamp)
+{
+    if (idealPeriod != 0) {
+        RSUniRenderUtil::SetFrameRunningPeriodNumber((SystemTime() - actualTimestamp) / idealPeriod);
+    } else {
+        RSUniRenderUtil::SetFrameRunningPeriodNumber(0);
+    }
 }
 
 void RSHardwareThread::ChangeLayersForActiveRectOutside(std::vector<LayerInfoPtr>& layers, ScreenId screenId)

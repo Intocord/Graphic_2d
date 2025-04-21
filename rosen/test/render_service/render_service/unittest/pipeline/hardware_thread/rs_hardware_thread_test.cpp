@@ -17,6 +17,7 @@
 #include "pipeline/hardware_thread/rs_hardware_thread.h"
 #include "pipeline/render_thread/rs_uni_render_composer_adapter.h"
 #include "pipeline/render_thread/rs_uni_render_engine.h"
+#include "pipeline/render_thread/rs_uni_render_util.h"
 #include "screen_manager/rs_screen.h"
 #include "foundation/graphic/graphic_2d/rosen/test/render_service/render_service/unittest/pipeline/rs_test_util.h"
 #include "foundation/graphic/graphic_2d/rosen/test/render_service/render_service/unittest/pipeline/mock/mock_hdi_device.h"
@@ -648,6 +649,23 @@ HWTEST_F(RSHardwareThreadTest, ChangeLayersForActiveRectOutside001, TestSize.Lev
     layers.emplace_back(layer);
     hardwareThread.ChangeLayersForActiveRectOutside(layers, screenId_);
     EXPECT_NE(layers.size(), 0);
+}
+
+/*
+ * @tc.name: SetFrameRunningPeriodNumber001
+ * @tc.desc: Test RSHardwareThreadTest.SetFrameRunningPeriodNumber
+ * @tc.type: FUNC
+ * @tc.require: issuesIBLTM5
+ */
+HWTEST_F(RSHardwareThreadTest, SetFrameRunningPeriodNumber001, TestSize.Level1)
+{
+    int64_t idealPeriod = 8333333;
+    int64_t actualTimestamp = 16666667;
+    SetFrameRunningPeriodNumber(idealPeriod, actualTimestamp);
+    auto frameRunningPeriodNumber = RSUniRenderUtil::GetFrameRunningPeriodNumber();
+    EXPECT_NE(frameRunningPeriodNumber, 0);
+    idealPeriod = 0;
+    EXPECT_EQ(frameRunningPeriodNumber, 0);
 }
 
 /*
