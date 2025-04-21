@@ -168,16 +168,17 @@ int OH_NativeVSync_SetExpectedFrameRateRange(OH_NativeVSync* nativeVsync, const 
         return VSYNC_ERROR_INVALID_ARGUMENTS;
     }
 
-    OHOS::Rosen::FrameRateRange frameRateRange(range.min, range.max, range.expected);
+    OHOS::Rosen::FrameRateRange frameRateRange(range.min, range.max, range.expected,
+        OHOS::Rosen::NATIVE_VSYNC_FRAME_RATE_TYPE);
+    VLOGI("NativeVsyncExpectedRateRange:{%{public}d, %{public}d, %{public}d}",
+        range.min, range.max, range.expected);
     if (!frameRateRange.IsValid()) {
         VLOGE("ExpectedRateRange Error, please check.");
         return VSYNC_ERROR_INVALID_ARGUMENTS;
     }
 
     if (nativeVSync->frameRateLinker_ && nativeVSync->frameRateLinker_->IsEnable()) {
-        OHOS::Rosen::FrameRateRange range = {frameRateRange.min_, frameRateRange.max_,
-            frameRateRange.preferred_, OHOS::Rosen::NATIVE_VSYNC_FRAME_RATE_TYPE};
-        nativeVSync->frameRateLinker_->UpdateFrameRateRangeImme(range);
+        nativeVSync->frameRateLinker_->UpdateFrameRateRangeImme(frameRateRange);
     }
     return VSYNC_ERROR_OK;
 }
