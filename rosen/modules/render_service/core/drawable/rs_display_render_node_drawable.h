@@ -248,7 +248,7 @@ private:
     bool isRenderSkipIfScreenOff_ = false;
 
     // mirror screen drawing path dfx
-    bool mirrorRedraw_ false;
+    bool mirrorRedraw_ = false;
 };
 } // namespace DrawableV2
 } // namespace OHOS::Rosen

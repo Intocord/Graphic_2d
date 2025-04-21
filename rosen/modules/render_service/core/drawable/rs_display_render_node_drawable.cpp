@@ -2438,7 +2438,7 @@ void RSDisplayRenderNodeDrawable::MirrorRedrawDFX(bool mirrorRedraw, ScreenId sc
 {
     if (mirrorRedraw_ != mirrorRedraw) {
         mirrorRedraw_ = mirrorRedraw;
-        RS_LOGI("RSDisplayRenderNodeDrawable::%{public}s mirror screenId %{public}" PRIu64
+        RS_LOGI("RSDisplayRenderNodeDrawable::%{public}s mirror screenId: %{public}" PRIu64
             " drawing path changed, mirrorRedraw_: %{public}d", __func__, screenId, mirrorRedraw_);
     }
 }
