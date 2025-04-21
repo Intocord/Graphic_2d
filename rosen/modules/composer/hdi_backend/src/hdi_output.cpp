@@ -41,7 +41,6 @@ namespace Rosen {
 static constexpr uint32_t NUMBER_OF_HISTORICAL_FRAMES = 2;
 static const std::string GENERIC_METADATA_KEY_ARSR_PRE_NEEDED = "ArsrDoEnhance";
 static const std::string GENERIC_METADATA_KEY_COPYBIT_NEEDED = "TryToDoCopybit";
-static int32_t g_enableMergeFence = OHOS::system::GetIntParameter<int32_t>("persist.sys.graphic.enableMergeFence", 1);
 
 std::shared_ptr<HdiOutput> HdiOutput::CreateHdiOutput(uint32_t screenId)
 {
@@ -54,6 +53,9 @@ HdiOutput::HdiOutput(uint32_t screenId) : screenId_(screenId)
     arsrPreEnabled_ = system::GetBoolParameter("const.display.enable_arsr_pre", true);
     arsrPreEnabledForVm_ = system::GetBoolParameter("const.display.enable_arsr_pre_for_vm", false);
     vmArsrWhiteList_ = system::GetParameter("const.display.vmlayer.whitelist", "unknown");
+
+    // LOAD OPTIMIZATION FLAG
+    enableSkipMergeFence_ = system::GetIntParameter<int32_t>("persist.sys.graphic.enableSkipMergeFence", 1);
 }
 
 HdiOutput::~HdiOutput()
@@ -82,8 +84,9 @@ GSError HdiOutput::ClearFrameBuffer()
     return ret;
 }
 
-RosenError HdiOutput::Init()
+RosenError HdiOutput::Init(LoadOptParam loadOptParam)
 {
+    InitLoadOptParam(loadOptParam);
     if (fbSurface_ != nullptr) {
         return ROSEN_ERROR_OK;
     }
@@ -112,6 +115,16 @@ RosenError HdiOutput::Init()
     historicalPresentfences_.clear();
 
     return ROSEN_ERROR_OK;
+}
+
+void HdiOutput::InitLoadOptParam(LoadOptParam& loadOptParam)
+{
+    loadOptParam_ = loadOptParam;
+    if (!loadOptParam_.switchParams.empty()) {
+        isMergeFenceSkippedOnPhone_ = loadOptParam_.switchParams.at(0);
+    } else {
+        HLOGE("[%{public}s] loadOptParam_ is empty!", __func__);
+    }
 }
 
 RosenError HdiOutput::SetHdiOutputDevice(HdiDevice* device)
@@ -741,7 +754,7 @@ std::map<LayerInfoPtr, sptr<SyncFence>> HdiOutput::GetLayersReleaseFenceLocked()
         }
 
         const LayerPtr &layer = iter->second;
-        if (g_enableMergeFence == 0) {
+        if (isMergeFenceSkippedOnPhone_ && enableSkipMergeFence_ == 1) {
             layer->SetReleaseFence(fences_[i]);
             res[layer->GetLayerInfo()] = fences_[i];
         } else {

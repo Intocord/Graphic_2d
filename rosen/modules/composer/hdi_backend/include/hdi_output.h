@@ -40,6 +40,11 @@ struct LayerDumpInfo {
     LayerPtr layer;
 };
 
+// Load Optimization Param
+struct LoadOptParam {
+    std::vector<bool> switchParams;
+};
+
 class HdiOutput {
 public:
     HdiOutput(uint32_t screenId);
@@ -60,10 +65,11 @@ public:
     {
         return device_ != nullptr;
     }
+    void InitLoadOptParam(LoadOptParam& loadOptParam);
     /* for RS end */
 
     static std::shared_ptr<HdiOutput> CreateHdiOutput(uint32_t screenId);
-    RosenError Init();
+    RosenError Init(LoadOptParam loadOptParam = {});
     void GetLayerInfos(std::vector<LayerInfoPtr>& layerInfos);
     void GetComposeClientLayers(std::vector<LayerPtr>& clientLayers);
     const std::vector<GraphicIRect>& GetOutputDamages();
@@ -140,6 +146,11 @@ private:
     std::string vmArsrWhiteList_ = "";
     // Protected framebuffer is allocated in advance
     std::atomic<bool> isProtectedBufferAllocated_ = false;
+
+    // Load Optimization Params
+    LoadOptParam loadOptParam_;
+    bool isMergeFenceSkippedOnPhone_ = false;
+    int32_t enableSkipMergeFence_ = 0;
 
     int32_t CreateLayerLocked(uint64_t surfaceId, const LayerInfoPtr &layerInfo);
     void DeletePrevLayersLocked();

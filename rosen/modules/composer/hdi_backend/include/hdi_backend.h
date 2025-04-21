@@ -54,6 +54,7 @@ public:
     RosenError RegScreenVBlankIdleCallback(OnVBlankIdleCallback func, void* data);
     void Repaint(const OutputPtr &output);
     void ResetDevice();
+    void InitLoadOptParam(LoadOptParam& loadOptParam);
     /* for RS end */
 
     /* only used for mock tests */
@@ -80,6 +81,7 @@ private:
     OnScreenRefreshFunc onScreenRefreshCb_ = nullptr;
     OnPrepareCompleteFunc onPrepareCompleteCb_ = nullptr;
     std::unordered_map<uint32_t, OutputPtr> outputs_;
+    LoadOptParam loadOptParam_;
 
     static void OnHdiBackendHotPlugEvent(uint32_t deviceId, bool connected, void *data);
     static void OnHdiBackendRefreshEvent(uint32_t deviceId, void *data);
