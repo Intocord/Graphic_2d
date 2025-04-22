@@ -345,6 +345,7 @@ public:
     static bool GetOptimizeHwcComposeAreaEnabled();
     static bool GetWindowKeyFrameEnabled();
     static bool GetNodeGroupGroupedByUIEnabled();
+    static bool GetTimeVsyncDisabled();
 
 #ifdef RS_ENABLE_VK
     static bool GetHybridRenderEnabled();
