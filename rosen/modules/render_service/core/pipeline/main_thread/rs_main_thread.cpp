@@ -4833,6 +4833,7 @@ void RSMainThread::UpdateRogSizeIfNeeded()
         if (displayNode == nullptr) {
             return;
         }
+        
         RSHardwareThread::Instance().PostTask([displayNode]() {
             auto screenManager = CreateOrGetScreenManager();
             if (screenManager == nullptr) {
