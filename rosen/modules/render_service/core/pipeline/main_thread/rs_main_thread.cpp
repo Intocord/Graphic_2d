@@ -1526,7 +1526,7 @@ void RSMainThread::ConsumeAndUpdateAllNodes()
 {
     ResetHardwareEnabledState(isUniRender_);
     RS_OPTIONAL_TRACE_BEGIN("RSMainThread::ConsumeAndUpdateAllNodes");
-    needRequestNextVsync_ = false;
+    needRequestNextVsyncTime_ = -1;
     if (!isUniRender_) {
         dividedRenderbufferTimestamps_.clear();
     }
@@ -1667,8 +1667,13 @@ void RSMainThread::ConsumeAndUpdateAllNodes()
             }
 #endif
             // still have buffer(s) to consume.
-            if (surfaceHandler->GetAvailableBufferCount() > 0) {
-                needRequestNextVsync_ = true;
+            const auto& consumer = surfaceHandler->GetConsumer();
+            int64_t nextVsyncTime = -1;
+            if (consumer != nullptr &&
+                consumer->GetFrontDesiredPresentTimeStamp(nextVsyncTime, timestamp_) == GSError::GSERROR_OK) {
+                if (needRequestNextVsyncTime_ == -1 || needRequestNextVsyncTime_ > nextVsyncTime) {
+                    needRequestNextVsyncTime_ = nextVsyncTime;
+                }
             }
             surfaceNode->SetVideoHdrStatus(RSHdrUtil::CheckIsHdrSurface(*surfaceNode));
             if (surfaceNode->GetVideoHdrStatus() == HdrStatus::NO_HDR) {
@@ -1678,8 +1683,8 @@ void RSMainThread::ConsumeAndUpdateAllNodes()
     }
     nodeMap.TraverseSurfaceNodes(consumeAndUpdateNode_);
     prevHdrSwitchStatus_ = RSLuminanceControl::Get().IsHdrPictureOn();
-    if (needRequestNextVsync_) {
-        RequestNextVSync();
+    if (needRequestNextVsyncTime_ != -1) {
+        RequestNextVSync("unknown", 0, needRequestNextVsyncTime_);
     }
     RS_OPTIONAL_TRACE_END();
 }
@@ -3183,7 +3188,7 @@ void RSMainThread::NotifyHardwareThreadCanExecuteTask()
     hardwareThreadTaskCond_.notify_one();
 }
 
-void RSMainThread::RequestNextVSync(const std::string& fromWhom, int64_t lastVSyncTS)
+void RSMainThread::RequestNextVSync(const std::string& fromWhom, int64_t lastVSyncTS, int64_t requestVsyncTime)
 {
     RS_OPTIONAL_TRACE_FUNC();
     VSyncReceiver::FrameCallback fcb = {
@@ -3201,7 +3206,7 @@ void RSMainThread::RequestNextVSync(const std::string& fromWhom, int64_t lastVSy
                 DumpEventHandlerInfo();
             }
         }
-        receiver_->RequestNextVSync(fcb, fromWhom, lastVSyncTS);
+        receiver_->RequestNextVSync(fcb, fromWhom, lastVSyncTS, requestVsyncTime < timestamp_ ? 0 : requestVsyncTime);
         if (requestNextVsyncNum_ >= VSYNC_LOG_ENABLED_TIMES_THRESHOLD &&
             requestNextVsyncNum_ % VSYNC_LOG_ENABLED_STEP_TIMES == 0) {
             vsyncGenerator_->PrintGeneratorStatus();

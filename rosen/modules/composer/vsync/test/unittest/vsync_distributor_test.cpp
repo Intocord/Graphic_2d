@@ -836,10 +836,10 @@ HWTEST_F(VSyncDistributorTest, SetQosVSyncRateByPidPublicTest001, Function | Med
 HWTEST_F(VSyncDistributorTest, TriggerNextConnPostEventTest001, Function | MediumTest| Level3)
 {
     sptr<VSyncConnection> conn = new VSyncConnection(vsyncDistributor, "test");
-    conn->triggerThisTime_ = false;
+    conn->requestVsyncTimestamp_.clear();
     vsyncDistributor->TriggerNext(conn);
     vsyncDistributor->ConnPostEvent(conn, 10000000, 8333333, 1);
-    ASSERT_EQ(conn->triggerThisTime_, true);
+    ASSERT_EQ(conn->requestVsyncTimestamp_.size() != 0, true);
 }
 
 /*

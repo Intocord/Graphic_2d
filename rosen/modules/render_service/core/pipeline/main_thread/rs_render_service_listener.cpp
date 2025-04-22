@@ -26,6 +26,13 @@
 namespace OHOS {
 namespace Rosen {
 
+static int64_t SystemTime()
+{
+    timespec t = {};
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return int64_t(t.tv_sec) * 1000000000LL + t.tv_nsec; // 1000000000ns == 1s
+}
+
 RSRenderServiceListener::~RSRenderServiceListener() {}
 
 RSRenderServiceListener::RSRenderServiceListener(std::weak_ptr<RSSurfaceRenderNode> surfaceRenderNode)
@@ -93,15 +100,17 @@ void RSRenderServiceListener::SetBufferInfoAndRequest(std::shared_ptr<RSSurfaceR
     uint64_t id = 0;
     int64_t lastConsumeTime = 0;
     uint32_t queueSize = 0;
+    int64_t frontDesiredPresentTimeStamp = 0;
     if (consumer != nullptr) {
         consumer->GetLastConsumeTime(lastConsumeTime);
+        consumer->GetFrontDesiredPresentTimeStamp(frontDesiredPresentTimeStamp, SystemTime());
         id = consumer->GetUniqueId();
         queueSize = consumer->GetQueueSize();
     }
     int32_t bufferCount = surfaceHandler->GetAvailableBufferCount();
     std::string name = node->GetName();
     RSMainThread::Instance()->SetBufferInfo(id, name, queueSize, bufferCount, lastConsumeTime);
-    RSMainThread::Instance()->RequestNextVSync("selfdrawing");
+    RSMainThread::Instance()->RequestNextVSync("selfdrawing", 0, frontDesiredPresentTimeStamp);
 }
 
 void RSRenderServiceListener::OnTunnelHandleChange()
