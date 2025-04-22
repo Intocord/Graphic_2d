@@ -629,7 +629,6 @@ bool RSSystemProperties::GetNodeGroupGroupedByUIEnabled()
     return false;
 }
 
-#ifdef RS_ENABLE_VK
 bool RSSystemProperties::GetHybridRenderEnabled()
 {
     return false;
@@ -694,7 +693,6 @@ int32_t RSSystemProperties::GetHybridRenderSwitch(ComponentEnableSwitch bitSeq)
 {
     return 0;
 }
-#endif
 
 } // namespace Rosen
 } // namespace OHOS
