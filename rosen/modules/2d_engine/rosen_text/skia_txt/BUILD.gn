@@ -105,7 +105,7 @@ template("skia_libtxt") {
       defines += [ "MODULE_TEXTING" ]
     }
 
-    if (use_m133_skia) {
+    if (use_new_skia) {
       defines += [ "ENABLE_TEXT_ENHANCE" ]
     } else {
       defines += [ "OHOS_SUPPORT" ]
@@ -116,7 +116,7 @@ template("skia_libtxt") {
         current_os == "android" || current_os == "ios"
 
     if (defined(use_rosen_drawing) && use_rosen_drawing) {
-      if (use_m133_skia) {
+      if (use_new_skia) {
         defines += [
           "USE_ROSEN_DRAWING",
           "ENABLE_DRAWING_ADAPTER",
@@ -196,7 +196,7 @@ ohos_source_set("skia_paragraph") {
     "$skia_root_new/modules/skparagraph",
   ]
 
-  if (use_m133_skia) {
+  if (use_new_skia) {
     defines = [ "ENABLE_TEXT_ENHANCE" ]
 
     sources = [
@@ -253,7 +253,7 @@ ohos_source_set("skia_paragraph") {
   }
 
   if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    if (use_m133_skia) {
+    if (use_new_skia) {
       defines += [
         "USE_ROSEN_DRAWING",
         "ENABLE_DRAWING_ADAPTER",
@@ -314,7 +314,13 @@ ohos_source_set("skia_unicode") {
 
   public_configs = [ ":skia_libtxt_config" ]
   include_dirs = []
-  defines = [ "OHOS_SUPPORT" ]
+
+  if (use_new_skia) {
+    defines = [ "ENABLE_TEXT_ENHANCE" ]
+  } else {
+    defines = [ "OHOS_SUPPORT" ]
+  }
+
   sources = []
 
   public = [ "$skunicode_root/include/SkUnicode.h" ]
@@ -357,7 +363,7 @@ ohos_source_set("skia_shaper") {
   defines = []
 
   if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    if (use_m133_skia) {
+    if (use_new_skia) {
       defines += [
         "USE_ROSEN_DRAWING",
         "ENABLE_DRAWING_ADAPTER",
