@@ -1215,7 +1215,6 @@ void SkiaCanvas::Flush()
 #else
     skCanvas_->flush();
 #endif
-
 }
 
 void SkiaCanvas::Clear(ColorQuad color)
