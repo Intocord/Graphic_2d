@@ -25,6 +25,29 @@
 #endif
 #include "wrapper_log.h"
 
+namespace {
+    bool CheckIfWhiteAPP()
+    {
+        const char* value = getenv("MESA_WHITE_APP");
+        if (value == nullptr) {
+            WLOGD(Failed to get env MESA_WHITE_APP);
+        }
+        std::string processName;
+        constexpr int pnameLen = 512;
+        char pName[pnameLen + 1] = {0};
+        bool res = OHOS::EglSystemLayersManager::GetProcessName(getpid(), pName, pnameLen);
+        if(!res) {
+            WLOGE("Failed to get the process name");
+        } else {
+            processName = pName;
+        }
+        return value || processName == std::string("com.zwsoft.zwcad.PE")
+                     || processName == std::string("com.samples.ndkxcomponent")
+                     || processName == std::string("com.gstarcad.hmos.gcad")
+                     || processName == std::string("com.example.test_hap");
+    }
+}
+
 namespace OHOS {
 EglWrapperDispatchTable gWrapperHook;
 GlHookTable gGlHookNoContext;
@@ -52,18 +75,23 @@ char const * const gEglApiNames[EGL_API_NUM] = {
     nullptr
 };
 
-char const * const gGlApiNames1[GL_API_NUM] = {
+char const * const gGlApiNames1[GLES_API_NUM] = {
 #include "gl1_hook_entries.in"
     nullptr
 };
 
-char const * const gGlApiNames2[GL_API_NUM] = {
+char const * const gGlApiNames2[GLES_API_NUM] = {
 #include "gl2_hook_entries.in"
     nullptr
 };
 
-char const * const gGlApiNames3[GL_API_NUM] = {
+char const * const gGlApiNames3[GLES_API_NUM] = {
 #include "gl3_hook_entries.in"
+    nullptr
+};
+
+char const * const gGlApiNames4[OPENGL_API_NUM] = {
+#include "gl4_hook_entries.in"
     nullptr
 };
 
@@ -99,6 +127,17 @@ bool EglCoreInit()
     if (!preInitializer.InitStat()) {
         WLOGE("preInit Error.");
         return false;
+    }
+
+    gWrapperHook.useMesa = CheckIfWhiteAPP();
+    if (gWrapperHook.useMesa) {
+        ThreadPrivateDataCtl::SetGlHookTable(&OHOS::gWrapperHook.gl);
+        EglWrapperLoader& loader(EglWrapperLoader::GetInstance());
+        if (!loader.Load(&gWrapperHook)) {
+            WLOGE("EglWrapperLoader Load Failed.");
+            return false;
+        }
+        return true;
     }
 
     WrapperHookTableInit();
