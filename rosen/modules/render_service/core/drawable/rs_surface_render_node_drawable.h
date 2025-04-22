@@ -141,6 +141,9 @@ private:
 
     // Watermark
     void DrawWatermark(RSPaintFilterCanvas& canvas, const RSSurfaceRenderParams& surfaceParams);
+    
+    // Draw local magnification region
+    void DrawMagnificationRegion(RSPaintFilterCanvas& canvas, const RSSurfaceRenderParams& params)
 
     bool RecordTimestamp(NodeId id, uint32_t seqNum);
 
