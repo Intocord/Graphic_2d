@@ -23,7 +23,11 @@
 #include <utility>
 
 #include "include/core/SkColorSpace.h"
+#ifndef ENABLE_M133_SKIA
 #include "include/third_party/skcms/skcms.h"
+#else
+#include "modules/skcms/skcms.h"
+#endif
 
 namespace OHOS {
 namespace ColorManager {
