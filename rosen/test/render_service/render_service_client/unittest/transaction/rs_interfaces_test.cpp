@@ -696,7 +696,6 @@ HWTEST_F(RSInterfacesTest, GetHighContrastTextState001, TestSize.Level1)
 {
     RSInterfaces& instance = RSInterfaces::GetInstance();
     instance.renderServiceClient_ = std::make_unique<RSRenderServiceClient>();
-    instance.GetHighContrastTextState();
-    EXPECT_TRUE(instance.renderServiceClient_ != nullptr);
+    EXPECT_EQ(instance.GetHighContrastTextState(), false);
 }
 } // namespace OHOS::Rosen
