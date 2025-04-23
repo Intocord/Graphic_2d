@@ -305,7 +305,6 @@ void RSUniHwcVisitor::SolidLayerDisabled(RSSurfaceRenderNode& node)
         node.GetName().c_str(), node.GetId());
     RS_LOGD("solidLayer: solidlayer enabling condition is not met, name: %{public}s", node.GetName().c_str());
     const auto& renderProperties = node.GetRenderProperties();
-    auto stagingSurfaceParams = static_cast<RSSurfaceRenderParams *>(node.GetStagingRenderParams().get());
     Color appBackgroundColor = renderProperties.GetBackgroundColor();
     bool isSpecialNodeType = RsCommonHook::Instance().GetHardwareEnabledByBackgroundAlphaFlag() ||
         node.IsHardwareEnableHint();
@@ -316,12 +315,12 @@ void RSUniHwcVisitor::SolidLayerDisabled(RSSurfaceRenderNode& node)
         return;
     }
     if (static_cast<uint8_t>(appBackgroundColor.GetAlpha()) == MAX_ALPHA &&
-        stagingSurfaceParams->GetSelfDrawingNodeType() != SelfDrawingNodeType::XCOM) {
+        (node.GetSelfDrawingNodeType() != SelfDrawingNodeType::XCOM || !node.IsRosenWeb())) {
         RS_LOGD("solidLayer: solid color surface node: %{public}s, go hwc directly", node.GetName().c_str());
         return;
     }
     if (static_cast<uint8_t>(appBackgroundColor.GetAlpha()) < MAX_ALPHA) {
-        if (!isSpecialNodeType) {
+        if (!isSpecialNodeType || node.IsRosenWeb()) {
             RS_OPTIONAL_TRACE_NAME_FMT("solidLayer: name:%s id:%" PRIu64 " disabled by background color alpha < 1",
                 node.GetName().c_str(), node.GetId());
             RS_LOGD("solidLayer: disabled by background color alpha < 1: %{public}s", node.GetName().c_str());
@@ -337,10 +336,15 @@ void RSUniHwcVisitor::SolidLayerDisabled(RSSurfaceRenderNode& node)
             node.SetHardwareForcedDisabledState(true);
             Statistics().UpdateHwcDisabledReasonForDFX(
                 node.GetId(), HwcDisabledReasons::DISABLED_BY_BACKGROUND_ALPHA, node.GetName());
+            return;
         }
+        uniRenderVisitor_.curSurfaceNode_->SetExistTransparentHardwareEnabledNode(true);
+        node.SetNodeHasBackgroundColorAlpha(true);
+    } else {
+        RS_OPTIONAL_TRACE_NAME_FMT("solidLayer: name:%s id:%" PRIu64 "disabled by background color alpha < 1",
+            node.GetName().c_str(), node.GetId());
+        node.SetHardwareForcedDisabledState(true);
     }
-    uniRenderVisitor_.curSurfaceNode_->SetExistTransparentHardwareEnabledNode(true);
-    node.SetNodeHasBackgroundColorAlpha(true);
 }
 
 void RSUniHwcVisitor::SolidLayerEnabled(RSSurfaceRenderNode& node)
@@ -403,11 +407,10 @@ void RSUniHwcVisitor::UpdateHwcNodeEnableByBackgroundAlpha(RSSurfaceRenderNode& 
     RS_LOGD("solidLayer: ==UpdateHwcNodeEnableByBackgroundAlpha==, name: %{public}s id: %{public}" PRIu64 "",
         node.GetName().c_str(), node.GetId());
     const auto& renderProperties = node.GetRenderProperties();
-    auto stagingSurfaceParams = static_cast<RSSurfaceRenderParams *>(node.GetStagingRenderParams().get());
     Color appBackgroundColor = renderProperties.GetBackgroundColor();
     // Enabling conditions: target type, overall a==1, pure color non-black/pure transparent,
     // no bullet screen
-    bool isTargetNodeType = stagingSurfaceParams->GetSelfDrawingNodeType() == SelfDrawingNodeType::XCOM ||
+    bool isTargetNodeType = node.GetSelfDrawingNodeType() == SelfDrawingNodeType::XCOM ||
                             (node.IsRosenWeb() && static_cast<uint8_t>(appBackgroundColor.GetAlpha()) == 0);
     bool isTargetColor = (static_cast<uint8_t>(appBackgroundColor.GetAlpha()) == MAX_ALPHA &&
                           appBackgroundColor != RgbPalette::Black()) ||
@@ -735,12 +738,6 @@ void RSUniHwcVisitor::UpdateHardwareStateByHwcNodeBackgroundAlpha(
     for (size_t i = 0; i < hwcNodes.size(); i++) {
         auto hwcNodePtr = hwcNodes[i].lock();
         if (!hwcNodePtr) {
-            continue;
-        }
-
-        if (hwcNodePtr->IsRosenWeb() && hwcNodePtr->IsNodeHasBackgroundColorAlpha() &&
-            !hwcNodePtr->IsHardwareForcedDisabled()) {
-            hwcNodePtr->SetHardwareForcedDisabledState(true);
             continue;
         }
 
