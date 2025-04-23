@@ -56,6 +56,8 @@ enum RSNodeCommandType : uint16_t {
     UPDATE_MODIFIER_RRECT = 0x0115,
     UPDATE_MODIFIER_DRAW_CMD_LIST = 0x0116,
     UPDATE_MODIFIER_DRAWING_MATRIX = 0x0117,
+    UPDATE_COLORPALLETE = 0x0118,
+    UPDATE_COLORPALLETE_VECTOR4 = 0x0119,
 
     SET_FREEZE = 0x0200,
     SET_DRAW_REGION = 0x0201,
@@ -82,6 +84,15 @@ enum RSNodeCommandType : uint16_t {
 
     DUMP_CLIENT_NODE_TREE = 0x0700,
     COMMIT_DUMP_CLIENT_NODE_TREE = 0x0701,
+};
+
+enum RSColorpalleteType : uint32_t {
+    FOREGROUND_COLOR = 0,
+    BACKGROUND_COLOR = 1,
+    BORDER_COLOR = 2,
+    OUTLINE_COLOR = 3,
+    SHADOW_COLOR = 4,
+    LIGHT_COLOR = 5,
 };
 
 class RSB_EXPORT RSNodeCommandHelper {
@@ -137,6 +148,12 @@ public:
             value->UpdateNodeIdToPicture(nodeId);
         }
     }
+
+    static void UpdateColorpallete(RSContext& context, NodeId nodeId,
+        std::map<uint32_t, Color> palleteMap, RSColorpalleteType type);
+
+    static void UpdateColorpalleteVector4(RSContext& context, NodeId nodeId,
+        std::map<uint32_t, Vector4<Color>> palleteMap, RSColorpalleteType type);
 
     static void SetFreeze(RSContext& context, NodeId nodeId, bool isFreeze);
     static void SetNodeName(RSContext& context, NodeId nodeId, std::string& nodeName);
@@ -271,6 +288,14 @@ ADD_COMMAND(RSUpdatePropertyDrawCmdList,
 ADD_COMMAND(RSUpdatePropertyDrawingMatrix,
     ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_DRAWING_MATRIX,
         RSNodeCommandHelper::UpdateModifier<Drawing::Matrix>, NodeId, Drawing::Matrix, PropertyId, PropertyUpdateType))
+ADD_COMMAND(RSUpdateColorpallete,
+    ARG(PERMISSION_APP, RS_NODE, UPDATE_COLORPALLETE,
+        RSNodeCommandHelper::UpdateColorpallete,
+        NodeId, std::map<uint32_t, Color>, RSColorpalleteType))
+ADD_COMMAND(RSUpdateColorpalleteVector4,
+    ARG(PERMISSION_APP, RS_NODE, UPDATE_COLORPALLETE_VECTOR4,
+        RSNodeCommandHelper::UpdateColorpalleteVector4,
+        NodeId, std::map<uint32_t, Vector4<Color>>, RSColorpalleteType))
 
 ADD_COMMAND(RSSetFreeze,
     ARG(PERMISSION_APP, RS_NODE, SET_FREEZE,

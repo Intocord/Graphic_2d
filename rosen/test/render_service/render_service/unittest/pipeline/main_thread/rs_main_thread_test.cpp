@@ -34,6 +34,7 @@
 #if defined(ACCESSIBILITY_ENABLE)
 #include "accessibility_config.h"
 #endif
+#include "pipeline/rs_colorpallete_process.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -4903,4 +4904,144 @@ HWTEST_F(RSMainThreadTest, RenderServiceAllSurafceDump01, TestSize.Level1)
     mainThread->RenderServiceAllSurafceDump(log);
 }
 
+/**
+ * @tc.name: colorpallete01
+ * @tc.desc: test results of colorpallete02
+ * @tc.type: FUNC
+ * @tc.require: issueIC2HWD
+ */
+HWTEST_F(RSMainThreadTest, colorpallete01, TestSize.Level1)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+
+    mainThread->colorpalleteAnimations_.clear();
+    ASSERT_EQ(mainThread->colorpalleteAnimations_.size(), 0);
+
+    std::shared_ptr<RSRenderAnimation> animation1 = std::make_shared<RSRenderAnimation>();
+    std::shared_ptr<RSRenderAnimation> animation2 = std::make_shared<RSRenderAnimation>();
+    mainThread->AddColorpalleteAnimations(1, animation1);
+    ASSERT_EQ(mainThread->colorpalleteAnimations_.size(), 1);
+    mainThread->AddColorpalleteAnimations(2, animation2);
+    ASSERT_EQ(mainThread->colorpalleteAnimations_.size(), 2);
+
+    mainThread->ProcessColorpalleteAnimations();
+    ASSERT_EQ(mainThread->colorpalleteAnimations_.size(), 0);
+
+    mainThread->colorpalleteAnimations_.clear();
+}
+
+/**
+ * @tc.name: colorpallete02
+ * @tc.desc: test results of colorpallete02
+ * @tc.type: FUNC
+ * @tc.require: issueIC2HWD
+ */
+HWTEST_F(RSMainThreadTest, colorpallete02, TestSize.Level1)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+
+    //  add node
+    uint32_t pid = 1;
+    std::shared_ptr<RSContext> context = mainThread->context_;
+    ASSERT_NE(context, nullptr);
+    NodeId nodeId = 0x0000000100000001;
+    auto node = std::make_shared<RSRenderNode>(nodeId);
+    context->nodeMap.renderNodeMap_[pid].insert({nodeId, node});
+
+    auto nodexx = context->GetNodeMap().GetRenderNode<RSRenderNode>(nodeId);
+    ASSERT_TRUE(nodexx != nullptr);
+    ASSERT_EQ(nodexx->GetId(), nodeId);
+
+    //  add node colorpallete
+    auto& properties = node->GetMutableRenderProperties();
+    std::map<uint32_t, Color> palletMap =
+        {{0, Color::FromArgbInt(0x33000000)}, {1, Color::FromArgbInt(0x33FFFFFF)}};
+    std::map<uint32_t, Vector4<Color>> palletMapV4 =
+        {{0, Vector4<Color>(Color::FromArgbInt(0x33000000))}, {1, Vector4<Color>(Color::FromArgbInt(0x33FFFFFF))}};
+    properties.SetBackgroundColorpallete(palletMap);
+    properties.SetForegroundColorpallete(palletMap);
+    properties.SetShadowColorpallete(palletMap);
+    properties.SetLightColorpallete(palletMap);
+    properties.SetBorderColorpallete(palletMapV4);
+    properties.SetOutlineColorpallete(palletMapV4);
+
+    //  add ColorpalleteNodeMap
+    context->AddColorpalleteNodeMap(nodeId, RSModifierType::BACKGROUND_COLOR);
+
+    Color defColor = Color::FromArgbInt(0x33FFFFFF);
+    Vector4<Color> defV4Color = Vector4<Color>(Color::FromArgbInt(0x33FFFFFF));
+    std::shared_ptr<RSRenderAnimatableProperty<Color>> renderProperty1 =
+        std::make_shared<RSRenderAnimatableProperty<Color>>(defColor, 1, RSRenderPropertyType::PROPERTY_COLOR);
+    std::shared_ptr<RSRenderAnimatableProperty<Color>> renderProperty2 =
+        std::make_shared<RSRenderAnimatableProperty<Color>>(defColor, 2, RSRenderPropertyType::PROPERTY_COLOR);
+    std::shared_ptr<RSRenderAnimatableProperty<Color>> renderProperty3 =
+        std::make_shared<RSRenderAnimatableProperty<Color>>(defColor, 3, RSRenderPropertyType::PROPERTY_COLOR);
+    std::shared_ptr<RSRenderAnimatableProperty<Color>> renderProperty4 =
+        std::make_shared<RSRenderAnimatableProperty<Color>>(defColor, 4, RSRenderPropertyType::PROPERTY_COLOR);
+    std::shared_ptr<RSRenderAnimatableProperty<Vector4<Color>>> renderProperty5 =
+        std::make_shared<RSRenderAnimatableProperty<Vector4<Color>>>(defV4Color, 5, RSRenderPropertyType::PROPERTY_VECTOR4_COLOR);
+    std::shared_ptr<RSRenderAnimatableProperty<Vector4<Color>>> renderProperty6 =
+        std::make_shared<RSRenderAnimatableProperty<Vector4<Color>>>(defV4Color, 6, RSRenderPropertyType::PROPERTY_VECTOR4_COLOR);
+    std::shared_ptr<RSRenderModifier> modify1 = std::make_shared<RSBackgroundColorRenderModifier>(renderProperty1);
+    std::shared_ptr<RSRenderModifier> modify2 = std::make_shared<RSForegroundColorRenderModifier>(renderProperty2);
+    std::shared_ptr<RSRenderModifier> modify3 = std::make_shared<RSShadowColorRenderModifier>(renderProperty3);
+    std::shared_ptr<RSRenderModifier> modify4 = std::make_shared<RSLightColorRenderModifier>(renderProperty4);
+    std::shared_ptr<RSRenderModifier> modify5 = std::make_shared<RSBorderColorRenderModifier>(renderProperty5);
+    std::shared_ptr<RSRenderModifier> modify6 = std::make_shared<RSOutlineColorRenderModifier>(renderProperty6);
+
+    node->modifiers_[1] = modify1;
+    node->modifiers_[2] = modify2;
+    node->modifiers_[3] = modify3;
+    node->modifiers_[4] = modify4;
+    node->modifiers_[5] = modify5;
+    node->modifiers_[6] = modify6;
+
+    ASSERT_EQ(modify1->GetType(), RSModifierType::BACKGROUND_COLOR);
+    ASSERT_EQ(modify2->GetType(), RSModifierType::FOREGROUND_COLOR);
+    ASSERT_EQ(modify3->GetType(), RSModifierType::SHADOW_COLOR);
+    ASSERT_EQ(modify4->GetType(), RSModifierType::LIGHT_COLOR);
+    ASSERT_EQ(modify5->GetType(), RSModifierType::BORDER_COLOR);
+    ASSERT_EQ(modify6->GetType(), RSModifierType::OUTLINE_COLOR);
+
+    std::set<RSModifierType> typeSet = {RSModifierType::BACKGROUND_COLOR, RSModifierType::FOREGROUND_COLOR,
+        RSModifierType::BORDER_COLOR, RSModifierType::OUTLINE_COLOR, RSModifierType::SHADOW_COLOR,
+        RSModifierType::LIGHT_COLOR};
+
+    mainThread->colorpalleteAnimations_.clear();
+    RSColorpalleteProcess::SwitchSingleNodeColorpalleteByAnimation(0, 0, typeSet);
+    ASSERT_EQ(mainThread->colorpalleteAnimations_.size(), 0);
+
+    RSColorpalleteProcess::SwitchSingleNodeColorpalleteByAnimation(0, nodeId, typeSet);
+    ASSERT_EQ(mainThread->colorpalleteAnimations_.size(), 6);
+    mainThread->colorpalleteAnimations_.clear();
+
+    RSColorpalleteProcess::SwitchSingleNodeColorpalleteNoAnimation(0, nodeId, typeSet);
+
+    //  error test
+    RSColorpalleteProcess::SwitchColorByColorpallete(0);
+
+    RSColorpalleteProcess::CreateSwitchColorpalleteAnimation(0, 1, 0, nullptr);
+    RSColorpalleteProcess::SwitchSingleNodeColorpalleteByAnimation(0, 1, typeSet);
+    RSColorpalleteProcess::SwitchSingleNodeColorpalleteNoAnimation(0, 1, typeSet);
+    RSProperties tmpProperties;
+    RSColorpalleteProcess::UpdateModifier(0, 1, 0, RSModifierType::INVALID);
+    RSColorpalleteProcess::UpdateModifier(0, nodeId, 0, RSModifierType::INVALID);
+    RSColorpalleteProcess::UpdateBackgroundColorModifier(0, 1, 0, tmpProperties);
+    RSColorpalleteProcess::UpdateForegroundColorModifier(0, 1, 0, tmpProperties);
+    RSColorpalleteProcess::UpdateBorderColorModifier(0, 1, 0, tmpProperties);
+    RSColorpalleteProcess::UpdateOutlineColorModifier(0, 1, 0, tmpProperties);
+    RSColorpalleteProcess::UpdateShadowColorModifier(0, 1, 0, tmpProperties);
+    RSColorpalleteProcess::UpdateLightColorModifier(0, 1, 0, tmpProperties);
+    
+    ASSERT_EQ(RSColorpalleteProcess::CreateBackgroundColorEndRenderProperty(0, renderProperty1, tmpProperties), nullptr);
+    ASSERT_EQ(RSColorpalleteProcess::CreateForegroundColorEndRenderProperty(0, renderProperty2, tmpProperties), nullptr);
+    ASSERT_EQ(RSColorpalleteProcess::CreateShadowColorEndRenderProperty(0, renderProperty3, tmpProperties), nullptr);
+    ASSERT_EQ(RSColorpalleteProcess::CreateLightColorEndRenderProperty(0, renderProperty4, tmpProperties), nullptr);
+    ASSERT_EQ(RSColorpalleteProcess::CreateBorderColorEndRenderProperty(0, renderProperty5, tmpProperties), nullptr);
+    ASSERT_EQ(RSColorpalleteProcess::CreateOutlineColorEndRenderProperty(0, renderProperty6, tmpProperties), nullptr);
+    ASSERT_EQ(RSColorpalleteProcess::CreateEndRenderProperty(0, 1, renderProperty1, RSModifierType::BACKGROUND_COLOR), nullptr);
+    ASSERT_EQ(RSColorpalleteProcess::CreateEndRenderProperty(0, nodeId, renderProperty1, RSModifierType::INVALID), nullptr);
+}
 } // namespace OHOS::Rosen

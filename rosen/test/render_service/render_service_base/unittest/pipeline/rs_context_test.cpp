@@ -192,4 +192,28 @@ HWTEST_F(RSContextTest, GetAnimatingNodeListTest001, TestSize.Level1)
     rSContext.UnregisterAnimatingRenderNode(1);
     EXPECT_TRUE(rSContext.GetAnimatingNodeList().empty());
 }
+
+/**
+ * @tc.name: colorpallete
+ * @tc.desc: test results of colorpallete
+ * @tc.type: FUNC
+ * @tc.require: issueIC2HWD
+ */
+HWTEST_F(RSContextTest, colorpallete, TestSize.Level1)
+{
+    RSContext rSContext;
+    rSContext.AddColorpalleteNodeMap(1, RSModifierType::BACKGROUND_COLOR);
+    rSContext.AddColorpalleteNodeMap(1, RSModifierType::FOREGROUND_COLOR);
+    ASSERT_EQ(rSContext.colorpalleteNodeMap_.size(), 1);
+    ASSERT_EQ(rSContext.colorpalleteNodeMap_[1].size(), 2);
+    rSContext.DeleteColorpalleteNodeMap(1, RSModifierType::BACKGROUND_COLOR);
+    rSContext.DeleteColorpalleteNodeMap(1, RSModifierType::FOREGROUND_COLOR);
+    ASSERT_EQ(rSContext.colorpalleteNodeMap_.size(), 0);
+
+    rSContext.AddColorpalleteNodeMap(1, RSModifierType::BACKGROUND_COLOR);
+    ASSERT_EQ(rSContext.colorpalleteNodeMap_.size(), 1);
+    rSContext.ClearColorpalleteNodeMapRedundancyData();
+    ASSERT_EQ(rSContext.colorpalleteNodeMap_.size(), 0);
+}
+
 } // namespace OHOS::Rosen

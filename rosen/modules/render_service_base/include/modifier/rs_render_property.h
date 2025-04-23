@@ -81,31 +81,31 @@ public:
     static bool Marshalling(Parcel& parcel, const std::shared_ptr<RSRenderPropertyBase>& val);
     [[nodiscard]] static bool Unmarshalling(Parcel& parcel, std::shared_ptr<RSRenderPropertyBase>& val);
 
-protected:
-    void OnChange() const;
-
-    void UpdatePropertyUnit(RSModifierType type);
-
     virtual const std::shared_ptr<RSRenderPropertyBase> Clone() const
     {
         return nullptr;
     }
-
-    virtual void SetValue(const std::shared_ptr<RSRenderPropertyBase>& value) {}
-
-    virtual void SetPropertyType(const RSRenderPropertyType type) {}
 
     virtual RSRenderPropertyType GetPropertyType() const
     {
         return RSRenderPropertyType::INVALID;
     }
 
-    virtual void SetPropertyUnit(RSPropertyUnit unit) {}
-
     virtual RSPropertyUnit GetPropertyUnit() const
     {
         return RSPropertyUnit::UNKNOWN;
     }
+
+protected:
+    void OnChange() const;
+
+    void UpdatePropertyUnit(RSModifierType type);
+
+    virtual void SetValue(const std::shared_ptr<RSRenderPropertyBase>& value) {}
+
+    virtual void SetPropertyType(const RSRenderPropertyType type) {}
+
+    virtual void SetPropertyUnit(RSPropertyUnit unit) {}
 
     virtual float ToFloat() const
     {

@@ -47,6 +47,7 @@
 #include "transaction/rs_transaction_handler.h"
 #include "transaction/rs_sync_transaction_handler.h"
 #include "recording/recording_canvas.h"
+#include "command/rs_node_command.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -303,7 +304,9 @@ public:
     void SetEmitterUpdater(const std::vector<std::shared_ptr<EmitterUpdater>>& para);
     void SetParticleNoiseFields(const std::shared_ptr<ParticleNoiseFields>& para);
     void SetForegroundColor(uint32_t colorValue);
+    void SetForegroundColorpallete(std::map<uint32_t, uint32_t>& typeColorMap);
     void SetBackgroundColor(uint32_t colorValue);
+    void SetBackgroundColorpallete(std::map<uint32_t, uint32_t>& typeColorMap);
     void SetBackgroundShader(const std::shared_ptr<RSShader>& shader);
     void SetBackgroundShaderProgress(const float& process);
 
@@ -319,6 +322,7 @@ public:
     void SetBorderColor(uint32_t colorValue);
     void SetBorderColor(uint32_t left, uint32_t top, uint32_t right, uint32_t bottom);
     void SetBorderColor(const Vector4<Color>& color);
+    void SetBorderColorpallete(std::map<uint32_t, Vector4<Color>>& typeColorMap);
     void SetBorderWidth(float width);
     void SetBorderWidth(float left, float top, float right, float bottom);
     void SetBorderWidth(const Vector4f& width);
@@ -332,6 +336,7 @@ public:
     void SetOuterBorderStyle(const Vector4<BorderStyle>& style);
     void SetOuterBorderRadius(const Vector4f& radius);
     void SetOutlineColor(const Vector4<Color>& color);
+    void SetOutlineColorpallete(std::map<uint32_t, Vector4<Color>>& typeColorMap);
     void SetOutlineWidth(const Vector4f& width);
     void SetOutlineStyle(const Vector4<BorderStyle>& style);
     void SetOutlineDashWidth(const Vector4f& dashWidth);
@@ -370,6 +375,7 @@ public:
     void SetCompositingFilter(const std::shared_ptr<RSFilter>& compositingFilter);
 
     void SetShadowColor(uint32_t colorValue);
+    void SetShadowColorpallete(std::map<uint32_t, uint32_t>& typeColorMap);
     void SetShadowOffset(float offsetX, float offsetY);
     void SetShadowOffsetX(float offsetX);
     void SetShadowOffsetY(float offsetY);
@@ -464,6 +470,8 @@ public:
     void SetLightIntensity(float lightIntensity);
 
     void SetLightColor(uint32_t lightColorValue);
+
+    void SetLightColorpallete(std::map<uint32_t, uint32_t>& typeColorMap);
 
     void SetLightPosition(const Vector4f& lightPosition);
 
@@ -664,6 +672,9 @@ private:
 
     // Planning: refactor RSUIAnimationManager and remove this method
     void ClearAllModifiers();
+
+    void SetColorpallete(std::map<uint32_t, uint32_t>& typeColorMap, RSColorpalleteType type);
+    void SetColorpallete(std::map<uint32_t, Vector4<Color>>& typeColorMap, RSColorpalleteType type);
 
     uint32_t dirtyType_ = static_cast<uint32_t>(NodeDirtyType::NOT_DIRTY);
 

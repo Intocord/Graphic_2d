@@ -128,6 +128,7 @@ ohos_shared_library("librender_service") {
     "core/pipeline/rs_processor_factory.cpp",
     "core/pipeline/rs_unmarshal_task_manager.cpp",
     "core/pipeline/slr_scale/rs_slr_scale.cpp",
+    "core/pipeline/rs_colorpallete_process.cpp",
     "core/screen_manager/rs_screen.cpp",
     "core/screen_manager/rs_screen_manager.cpp",
     "core/system/rs_system_parameters.cpp",

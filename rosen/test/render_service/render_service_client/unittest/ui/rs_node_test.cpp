@@ -7966,4 +7966,41 @@ HWTEST_F(RSNodeTest, SetUIFirstSwitch, TestSize.Level1)
     rsNode->SetUIFirstSwitch(RSUIFirstSwitch::MODAL_WINDOW_CLOSE);
     EXPECT_EQ(rsNode->uiFirstSwitch_, RSUIFirstSwitch::MODAL_WINDOW_CLOSE);
 }
+
+/**
+ * @tc.name: colorpallete
+ * @tc.desc: test results of colorpallete
+ * @tc.type: FUNC
+ * @tc.require: issueIC2HWD
+ */
+HWTEST_F(RSNodeTest, colorpallete, TestSize.Level1)
+{
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    ASSERT_TRUE(transactionProxy != nullptr);
+    transactionProxy->implicitRemoteTransactionData_->payload_.clear();
+    auto rsNode = RSCanvasNode::Create();
+    transactionProxy->implicitRemoteTransactionData_->payload_.clear();
+    std::map<uint32_t, uint32_t> typeColorMap = {{0, 0x33000000}, {1, 0x33FFFFFF}};
+    rsNode->SetBackgroundColorpallete(typeColorMap);
+    ASSERT_TRUE(transactionProxy->implicitRemoteTransactionData_->payload_.size() == 1);
+    ASSERT_EQ(transactionProxy->implicitRemoteTransactionData_->payload_.size(), 1);
+
+    rsNode->SetForegroundColorpallete(typeColorMap);
+    ASSERT_EQ(transactionProxy->implicitRemoteTransactionData_->payload_.size(), 2);
+
+    rsNode->SetShadowColorpallete(typeColorMap);
+    ASSERT_EQ(transactionProxy->implicitRemoteTransactionData_->payload_.size(), 3);
+
+    rsNode->SetLightColorpallete(typeColorMap);
+    ASSERT_EQ(transactionProxy->implicitRemoteTransactionData_->payload_.size(), 4);
+
+    std::map<uint32_t, Vector4<Color>> typeColor2Map =
+        {{0, Vector4<Color>(Color::FromArgbInt(0x33000000))}, {1, Vector4<Color>(Color::FromArgbInt(0x33FFFFFF))}};
+    rsNode->SetBorderColorpallete(typeColor2Map);
+    ASSERT_TRUE(transactionProxy->implicitRemoteTransactionData_->payload_.size() == 5);
+    rsNode->SetOutlineColorpallete(typeColor2Map);
+    ASSERT_TRUE(transactionProxy->implicitRemoteTransactionData_->payload_.size() == 6);
+
+    transactionProxy->implicitRemoteTransactionData_->payload_.clear();
+}
 } // namespace OHOS::Rosen

@@ -404,4 +404,60 @@ HWTEST_F(RSNodeCommandTest, DumpClientNodeTree001, TestSize.Level1)
 
     SUCCEED();
 }
+
+/**
+ * @tc.name: colorpallete
+ * @tc.desc: test results of colorpallete
+ * @tc.type: FUNC
+ * @tc.require: issueIC2HWD
+ */
+HWTEST_F(RSNodeCommandTest, colorpallete, TestSize.Level1)
+{
+    uint32_t pid = 1;
+    RSContext context;
+    NodeId nodeId = 0x0000000100000001;
+    auto node = std::make_shared<RSRenderNode>(nodeId);
+    context.nodeMap.renderNodeMap_[pid].insert({nodeId, node});
+ 
+    auto nodexx = context.GetNodeMap().GetRenderNode<RSRenderNode>(nodeId);
+    ASSERT_TRUE(nodexx != nullptr);
+    ASSERT_EQ(nodexx->GetId(), nodeId);
+
+    std::map<uint32_t, Color> palletMap =
+        {{0, Color::FromArgbInt(0x33000000)}, {1, Color::FromArgbInt(0x33FFFFFF)}};
+    std::map<uint32_t, Color> palletMap0;
+    std::map<uint32_t, Vector4<Color>> palletMapV4 =
+        {{0, Vector4<Color>(Color::FromArgbInt(0x33000000))}, {1, Vector4<Color>(Color::FromArgbInt(0x33FFFFFF))}};
+    std::map<uint32_t, Vector4<Color>> palletMap0V4;
+
+    auto& properties = node->GetMutableRenderProperties();
+
+    RSNodeCommandHelper::UpdateColorpallete(context, 1, palletMap, RSColorpalleteType::BACKGROUND_COLOR);
+    RSNodeCommandHelper::UpdateColorpallete(context, nodeId, palletMap, (RSColorpalleteType)100);
+    RSNodeCommandHelper::UpdateColorpalleteVector4(context, 1, palletMapV4, RSColorpalleteType::BACKGROUND_COLOR);
+    RSNodeCommandHelper::UpdateColorpalleteVector4(context, nodeId, palletMapV4, (RSColorpalleteType)100);
+
+    RSNodeCommandHelper::UpdateColorpallete(context, nodeId, palletMap, RSColorpalleteType::BACKGROUND_COLOR);
+    ASSERT_EQ(properties.GetBackgroundColorpallete().size(), 2);
+    RSNodeCommandHelper::UpdateColorpallete(context, nodeId, palletMap0, RSColorpalleteType::BACKGROUND_COLOR);
+    ASSERT_EQ(properties.GetBackgroundColorpallete().size(), 0);
+
+    RSNodeCommandHelper::UpdateColorpallete(context, nodeId, palletMap, RSColorpalleteType::FOREGROUND_COLOR);
+    ASSERT_EQ(properties.GetForegroundColorpallete().size(), 2);
+
+    RSNodeCommandHelper::UpdateColorpallete(context, nodeId, palletMap, RSColorpalleteType::SHADOW_COLOR);
+    ASSERT_EQ(properties.GetShadowColorpallete().size(), 2);
+
+    RSNodeCommandHelper::UpdateColorpallete(context, nodeId, palletMap, RSColorpalleteType::LIGHT_COLOR);
+    ASSERT_EQ(properties.GetLightColorpallete().size(), 2);
+
+    RSNodeCommandHelper::UpdateColorpalleteVector4(context, nodeId, palletMapV4, RSColorpalleteType::BORDER_COLOR);
+    ASSERT_EQ(properties.GetBorderColorpallete().size(), 2);
+    RSNodeCommandHelper::UpdateColorpalleteVector4(context, nodeId, palletMap0V4, RSColorpalleteType::BORDER_COLOR);
+    ASSERT_EQ(properties.GetBorderColorpallete().size(), 0);
+
+    RSNodeCommandHelper::UpdateColorpalleteVector4(context, nodeId, palletMapV4, RSColorpalleteType::OUTLINE_COLOR);
+    ASSERT_EQ(properties.GetOutlineColorpallete().size(), 2);
+}
+
 } // namespace OHOS::Rosen

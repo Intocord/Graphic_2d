@@ -3324,5 +3324,22 @@ HWTEST_F(RSPropertiesTest, SetAndGetProperties001, TestSize.Level1)
     properties.SetPersp(Vector4f(2.0f, 2.0f, 2.0f, 2.0f));
     EXPECT_EQ(properties.GetPersp(), Vector4f(2.0f, 2.0f, 2.0f, 2.0f));
 }
+
+/**
+ * @tc.name: colorpallete
+ * @tc.desc: test results of colorpallete
+ * @tc.type: FUNC
+ * @tc.require: issueIC2HWD
+ */
+HWTEST_F(RSPropertiesTest, colorpallete, TestSize.Level1)
+{
+    RSProperties properties;
+    ASSERT_EQ(properties.GetBackgroundColorpallete().size(), 0);
+    ASSERT_EQ(properties.GetForegroundColorpallete().size(), 0);
+    ASSERT_EQ(properties.GetBorderColorpallete().size(), 0);
+    ASSERT_EQ(properties.GetOutlineColorpallete().size(), 0);
+    ASSERT_EQ(properties.GetShadowColorpallete().size(), 0);
+    ASSERT_EQ(properties.GetLightColorpallete().size(), 0);
+}
 } // namespace Rosen
 } // namespace OHOS

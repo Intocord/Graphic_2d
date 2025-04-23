@@ -147,6 +147,16 @@ void RSBorder::SetColorFour(const Vector4<Color>& color)
     colors_ = { color.x_, color.y_, color.z_, color.w_ };
 }
 
+void RSBorder::SetColorpallete(std::map<uint32_t, Vector4<Color>>& colorpallete)
+{
+    colorpallete_ = colorpallete;
+}
+
+const std::map<uint32_t, Vector4<Color>>& RSBorder::GetColorpallete() const
+{
+    return colorpallete_;
+}
+
 void RSBorder::SetWidthFour(const Vector4f& width)
 {
     if (width.x_ == width.y_ && width.x_ == width.z_ && width.x_ == width.w_) {
