@@ -5239,5 +5239,6 @@ void RSMainThread::OnFmtTraceSwitchCallback(const char *key, const char *value, 
     }
     bool isTraceEnable = (std::atoi(value) != 0);
     RSSystemProperties::SetDebugFmtTraceEnabled(isTraceEnable);
-}} // namespace Rosen
+}
+} // namespace Rosen
 } // namespace OHOS
