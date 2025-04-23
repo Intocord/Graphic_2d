@@ -148,10 +148,10 @@ std::shared_ptr<Drawing::Image> RsSubThreadCache::GetCompletedImage(
                 return nullptr;
             }
         }
-        auto vkTexture = cacheCompletedBackendTexture_.GetTextureInfo().GetVKTextureInfo();
         // When the colorType is FP16, the colorspace of the uifirst buffer must be sRGB
         // In other cases, ensure the image's color space matches the target surface's color profile.
         auto colorSpace = Drawing::ColorSpace::CreateSRGB();
+        auto vkTexture = cacheCompletedBackendTexture_.GetTextureInfo().GetVKTextureInfo();
         if (vkTexture != nullptr && vkTexture->format == VK_FORMAT_R16G16B16A16_SFLOAT) {
             colorType = Drawing::ColorType::COLORTYPE_RGBA_F16;
         } else if (cacheCompletedSurface_) {
