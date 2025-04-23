@@ -22,6 +22,7 @@
 #include "get_object.h"
 #include "effect/path_effect.h"
 #include "utils/scalar.h"
+#include "utils/data.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -29,7 +30,7 @@ namespace Drawing {
 namespace {
     constexpr uint32_t MAX_ARRAY_SIZE = 5000;
 } // namespace
-bool PathEffectFuzzTest(const uint8_t* data, size_t size)
+bool PathEffectFuzzTest001(const uint8_t* data, size_t size)
 {
     if (data == nullptr) {
         return false;
@@ -81,6 +82,33 @@ bool PathEffectFuzzTest(const uint8_t* data, size_t size)
     }
     return true;
 }
+
+bool PathEffectFuzzTest002(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    PathEffect::PathEffectType type = GetObject<PathEffect::PathEffectType>();
+    PathEffect pathEffect = PathEffect(type);
+    PathEffect pathEffectTWO = PathEffect(type);
+    PathEffect::CreateSumPathEffect(pathEffect, pathEffectTWO);
+    PathEffect::CreateComposePathEffect(pathEffect, pathEffectTWO);
+    pathEffect.Serialize();
+    auto dataVal = std::make_shared<Drawing::Data>();
+    size_t length = GetObject<size_t>() % MAX_ARRAY_SIZE + 1;
+    auto dataPtr = std::make_unique<uint8_t[]>(length);
+    for (size_t i = 0; i < length; i++) {
+        dataPtr[i] = GetObject<uint8_t>();
+    }
+    dataPtr[length - 1] = '\0';
+    dataVal->BuildWithoutCopy(dataPtr.get(), length);
+    pathEffect.Deserialize(dataVal);
+    return true;
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
@@ -89,6 +117,7 @@ bool PathEffectFuzzTest(const uint8_t* data, size_t size)
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
 {
     /* Run your code on data */
-    OHOS::Rosen::Drawing::PathEffectFuzzTest(data, size);
+    OHOS::Rosen::Drawing::PathEffectFuzzTest001(data, size);
+    OHOS::Rosen::Drawing::PathEffectFuzzTest002(data, size);
     return 0;
 }
