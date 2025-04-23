@@ -198,59 +198,34 @@ ohos_source_set("skia_paragraph") {
 
   if (use_new_skia) {
     defines = [ "ENABLE_TEXT_ENHANCE" ]
-
-    sources = [
-      "$skia_root_new/modules/skparagraph/src/Decorations.cpp",
-      "$skia_root_new/modules/skparagraph/src/FontArguments.cpp",
-      "$skia_root_new/modules/skparagraph/src/FontCollection.cpp",
-      "$skia_root_new/modules/skparagraph/src/HyphenTrie.cpp",
-      "$skia_root_new/modules/skparagraph/src/Hyphenator.cpp",
-      "$skia_root_new/modules/skparagraph/src/OneLineShaper.cpp",
-      "$skia_root_new/modules/skparagraph/src/ParagraphBuilderImpl.cpp",
-      "$skia_root_new/modules/skparagraph/src/ParagraphCache.cpp",
-      "$skia_root_new/modules/skparagraph/src/ParagraphImpl.cpp",
-      "$skia_root_new/modules/skparagraph/src/ParagraphLineFetcherImpl.cpp",
-      "$skia_root_new/modules/skparagraph/src/ParagraphPainterImpl.cpp",
-      "$skia_root_new/modules/skparagraph/src/ParagraphStyle.cpp",
-      "$skia_root_new/modules/skparagraph/src/Run.cpp",
-      "$skia_root_new/modules/skparagraph/src/RunBaseImpl.cpp",
-      "$skia_root_new/modules/skparagraph/src/TextLine.cpp",
-      "$skia_root_new/modules/skparagraph/src/TextLineBaseImpl.cpp",
-      "$skia_root_new/modules/skparagraph/src/TextLineJustify.cpp",
-      "$skia_root_new/modules/skparagraph/src/TextShadow.cpp",
-      "$skia_root_new/modules/skparagraph/src/TextStyle.cpp",
-      "$skia_root_new/modules/skparagraph/src/TextTabAlign.cpp",
-      "$skia_root_new/modules/skparagraph/src/TextWrapper.cpp",
-      "$skia_root_new/modules/skparagraph/src/TypefaceFontProvider.cpp",
-    ]
   } else {
     defines = [ "OHOS_SUPPORT" ]
-
-    sources = [
-      "$skia_root_new/modules/skparagraph/src/Decorations.cpp",
-      "$skia_root_new/modules/skparagraph/src/FontArguments.cpp",
-      "$skia_root_new/modules/skparagraph/src/FontCollection.cpp",
-      "$skia_root_new/modules/skparagraph/src/HyphenTrie.cpp",
-      "$skia_root_new/modules/skparagraph/src/Hyphenator.cpp",
-      "$skia_root_new/modules/skparagraph/src/OneLineShaper.cpp",
-      "$skia_root_new/modules/skparagraph/src/ParagraphBuilderImpl.cpp",
-      "$skia_root_new/modules/skparagraph/src/ParagraphCache.cpp",
-      "$skia_root_new/modules/skparagraph/src/ParagraphImpl.cpp",
-      "$skia_root_new/modules/skparagraph/src/ParagraphLineFetcherImpl.cpp",
-      "$skia_root_new/modules/skparagraph/src/ParagraphPainterImpl.cpp",
-      "$skia_root_new/modules/skparagraph/src/ParagraphStyle.cpp",
-      "$skia_root_new/modules/skparagraph/src/Run.cpp",
-      "$skia_root_new/modules/skparagraph/src/RunBaseImpl.cpp",
-      "$skia_root_new/modules/skparagraph/src/TextLine.cpp",
-      "$skia_root_new/modules/skparagraph/src/TextLineBaseImpl.cpp",
-      "$skia_root_new/modules/skparagraph/src/TextLineJustify.cpp",
-      "$skia_root_new/modules/skparagraph/src/TextShadow.cpp",
-      "$skia_root_new/modules/skparagraph/src/TextStyle.cpp",
-      "$skia_root_new/modules/skparagraph/src/TextTabAlign.cpp",
-      "$skia_root_new/modules/skparagraph/src/TextWrapper.cpp",
-      "$skia_root_new/modules/skparagraph/src/TypefaceFontProvider.cpp",
-    ]
   }
+
+  sources = [
+    "$skia_root_new/modules/skparagraph/src/Decorations.cpp",
+    "$skia_root_new/modules/skparagraph/src/FontArguments.cpp",
+    "$skia_root_new/modules/skparagraph/src/FontCollection.cpp",
+    "$skia_root_new/modules/skparagraph/src/HyphenTrie.cpp",
+    "$skia_root_new/modules/skparagraph/src/Hyphenator.cpp",
+    "$skia_root_new/modules/skparagraph/src/OneLineShaper.cpp",
+    "$skia_root_new/modules/skparagraph/src/ParagraphBuilderImpl.cpp",
+    "$skia_root_new/modules/skparagraph/src/ParagraphCache.cpp",
+    "$skia_root_new/modules/skparagraph/src/ParagraphImpl.cpp",
+    "$skia_root_new/modules/skparagraph/src/ParagraphLineFetcherImpl.cpp",
+    "$skia_root_new/modules/skparagraph/src/ParagraphPainterImpl.cpp",
+    "$skia_root_new/modules/skparagraph/src/ParagraphStyle.cpp",
+    "$skia_root_new/modules/skparagraph/src/Run.cpp",
+    "$skia_root_new/modules/skparagraph/src/RunBaseImpl.cpp",
+    "$skia_root_new/modules/skparagraph/src/TextLine.cpp",
+    "$skia_root_new/modules/skparagraph/src/TextLineBaseImpl.cpp",
+    "$skia_root_new/modules/skparagraph/src/TextLineJustify.cpp",
+    "$skia_root_new/modules/skparagraph/src/TextShadow.cpp",
+    "$skia_root_new/modules/skparagraph/src/TextStyle.cpp",
+    "$skia_root_new/modules/skparagraph/src/TextTabAlign.cpp",
+    "$skia_root_new/modules/skparagraph/src/TextWrapper.cpp",
+    "$skia_root_new/modules/skparagraph/src/TypefaceFontProvider.cpp",
+  ]
 
   if (defined(use_rosen_drawing) && use_rosen_drawing) {
     if (use_new_skia) {

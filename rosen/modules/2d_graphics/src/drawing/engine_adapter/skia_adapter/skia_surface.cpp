@@ -130,11 +130,11 @@ bool SkiaSurface::Bind(const Image& image)
     }
 
     if (skImage->isLazyGenerated()) {
-    #ifdef USE_M133_SKIA
+#ifdef USE_M133_SKIA
         skImage = SkImages::TextureFromImage(grContext.get(), skImage.get());
-    #else
+#else
         skImage = skImage->makeTextureImage(grContext.get());
-    #endif
+#endif
     }
 
     GrSurfaceOrigin grSurfaceOrigin;
@@ -289,17 +289,17 @@ std::shared_ptr<Surface> SkiaSurface::MakeFromBackendTexture(GPUContext* gpuCont
 #ifdef RS_ENABLE_GL
     if (SystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
         GrBackendTexture glBackendTexture = SkiaTextureInfo::ConvertToGrBackendTexture(info);
-    #ifdef USE_M133_SKIA
+#ifdef USE_M133_SKIA
         skSurface = SkSurfaces::WrapBackendTexture(grContext.get(),
             glBackendTexture, SkiaTextureInfo::ConvertToGrSurfaceOrigin(origin),
             sampleCnt, SkiaImageInfo::ConvertToSkColorType(colorType),
             skColorSpace, &surfaceProps, deleteVkImage, cleanHelper);
-    #else
+#else
         skSurface = SkSurface::MakeFromBackendTexture(grContext.get(),
             glBackendTexture, SkiaTextureInfo::ConvertToGrSurfaceOrigin(origin),
             sampleCnt, SkiaImageInfo::ConvertToSkColorType(colorType),
             skColorSpace, &surfaceProps, deleteVkImage, cleanHelper);
-    #endif
+#endif
     }
 #endif
     if (skSurface == nullptr) {
@@ -531,6 +531,7 @@ void SkiaSurface::FlushAndSubmit(bool syncCpu)
         LOGD("skSurface is nullptr");
         return;
     }
+
 #ifdef USE_M133_SKIA
     skgpu::ganesh::FlushAndSubmit(skSurface_);
 #else
@@ -565,16 +566,16 @@ void SkiaSurface::Flush(FlushInfo *drawingflushInfo)
         flushInfo.fFinishedContext = static_cast<GrGpuFinishedContext>(drawingflushInfo->finishedContext);
         flushInfo.fSubmittedProc = drawingflushInfo->submittedProc;
         flushInfo.fSubmittedContext = static_cast<GrGpuSubmittedContext>(drawingflushInfo->submittedContext);
-    #ifdef USE_M133_SKIA
+#ifdef USE_M133_SKIA
         auto rContext = skSurface_->recordingContext();
         if (!rContext) {
             LOGD("rContext is nullptr");
         }
         rContext->asDirectContext()->flush(flushInfo);
-    #else
+#else
         skSurface_->flush(drawingflushInfo->backendSurfaceAccess == false ?
             SkSurface::BackendSurfaceAccess::kNoAccess : SkSurface::BackendSurfaceAccess::kPresent, flushInfo);
-    #endif
+#endif
         return;
     }
 #endif
@@ -609,13 +610,13 @@ void SkiaSurface::Wait(const std::vector<GrGLsync>& syncs)
     } else {
         std::vector<GrBackendSemaphore> semaphores;
         semaphores.reserve(count);
-    #ifndef USE_M133_SKIA
+#ifndef USE_M133_SKIA
         for (auto& sync : syncs) {
             GrBackendSemaphore backendSemaphore;
             backendSemaphore.initGL(sync);
             semaphores.emplace_back(backendSemaphore);
         }
-    #endif
+#endif
         skSurface_->wait(count, semaphores.data());
     }
 }

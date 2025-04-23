@@ -572,9 +572,9 @@ std::function<void(const std::function<void()>& task)> SkiaGPUContext::GetPostFu
 void SkiaGPUContext::VmaDefragment()
 {
     if (grContext_ != nullptr) {
-    #ifndef USE_M133_SKIA
+#ifndef USE_M133_SKIA
         grContext_->vmaDefragment();
-    #endif
+#endif
     }
 }
 } // namespace Drawing

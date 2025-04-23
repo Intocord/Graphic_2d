@@ -450,7 +450,6 @@ void SkiaTypeface::SetHash(uint32_t hash)
     skTypeface_->SetHash(hash);
 #endif
 }
-
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

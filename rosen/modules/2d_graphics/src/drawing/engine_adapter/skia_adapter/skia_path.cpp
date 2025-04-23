@@ -54,7 +54,7 @@ std::string SkiaPath::ConvertToSVGString() const
 {
     SkString skString;
 #ifdef USE_M133_SKIA
-    SkParsePath::ToSVGString(path_);
+    skString = SkParsePath::ToSVGString(path_);
 #else
     SkParsePath::ToSVGString(path_, &skString);
 #endif
