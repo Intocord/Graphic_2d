@@ -690,7 +690,7 @@ HWTEST_F(RSInterfacesTest, SetOverlayDisplayMode001, TestSize.Level1)
  * @tc.name: GetHighContrastTextState001
  * @tc.desc: test results of GetHighContrastTextState
  * @tc.type: FUNC
- * @tc.require: issueI97N4E
+ * @tc.require: issueIC3FUZ
  */
 HWTEST_F(RSInterfacesTest, GetHighContrastTextState001, TestSize.Level1)
 {
