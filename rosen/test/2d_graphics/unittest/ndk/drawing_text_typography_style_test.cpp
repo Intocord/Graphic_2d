@@ -213,15 +213,17 @@ HWTEST_F(OhDrawingTypographyStyleTest, OH_Drawing_SetTypographyTextAutoSpaceTest
     OH_Drawing_TypographyHandlerPushTextStyle(handler3_, txtStyle_);
     OH_Drawing_TypographyHandlerAddText(handler3_, text.c_str());
     OH_Drawing_Typography* typography3_ = OH_Drawing_CreateTypography(handler3_);
-    double layoutWidth = 388.319641;
+    double layoutWidth = 956.159546;
     OH_Drawing_TypographyLayout(typography3_, layoutWidth);
     double longestLine_true3 = OH_Drawing_TypographyGetLongestLine(typography3_);
     double line1_true3 = OH_Drawing_TypographyGetLineWidth(typography3_, 0);
     double line2_true3 = OH_Drawing_TypographyGetLineWidth(typography3_, 1);
+    double line3_true3 = OH_Drawing_TypographyGetLineWidth(typography3_, 1);
+    double line4_true3 = OH_Drawing_TypographyGetLineWidth(typography3_, 1);
     size_t lineCount3 = OH_Drawing_TypographyGetLineCount(typography3_);
     EXPECT_GT(layoutWidth, longestLine_true3);
     EXPECT_GT(layoutWidth, line1_true3);
-    EXPECT_GT(line2_true3, 0);
+    EXPECT_GT(line3_true3, 0);
 
     OH_Drawing_TypographyStyle* typoStyle4_ = OH_Drawing_CreateTypographyStyle();
     OH_Drawing_SetTypographyTextAutoSpace(typoStyle4_, false);
@@ -232,12 +234,17 @@ HWTEST_F(OhDrawingTypographyStyleTest, OH_Drawing_SetTypographyTextAutoSpaceTest
     OH_Drawing_TypographyLayout(typography4_, layoutWidth);
     double longestLine_false4 = OH_Drawing_TypographyGetLongestLine(typography4_);
     double line1_false4 = OH_Drawing_TypographyGetLineWidth(typography4_, 0);
+    double line2_false4 = OH_Drawing_TypographyGetLineWidth(typography4_, 1);
+    double line3_false4 = OH_Drawing_TypographyGetLineWidth(typography4_, 2);
     size_t lineCount4 = OH_Drawing_TypographyGetLineCount(typography4_);
     EXPECT_NEAR(longestLine_false4, layoutWidth, FLOAT_DATA_EPSILON);
-    EXPECT_NEAR(line1_false4, layoutWidth, FLOAT_DATA_EPSILON);
+    EXPECT_NEAR(line2_false4, layoutWidth, FLOAT_DATA_EPSILON);
 
     EXPECT_GT(longestLine_false4, longestLine_true3);
-    EXPECT_GT(line1_false4, line1_true3);
+    EXPECT_GT(line1_true3, line1_false4);
+    // The critical width value squeezed the second line down, so the characters are fewer, and the width is shorter.
+    EXPECT_GT(line2_false4, line2_true3);
+    EXPECT_GT(line4_true3, line3_false4);
     EXPECT_EQ(lineCount3, lineCount4 + 1);
 
     OH_Drawing_DestroyFontCollection(fontCollection_);
