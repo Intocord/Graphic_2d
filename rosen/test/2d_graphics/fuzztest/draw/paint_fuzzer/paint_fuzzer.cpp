@@ -103,13 +103,41 @@ bool PaintFuzzTest002(const uint8_t* data, size_t size)
     style = GetObject<uint32_t>();
     paint.SetJoinStyle(static_cast<Pen::JoinStyle>(style));
     paint.GetJoinStyle();
-    uint32_t mode = GetObject<uint32_t>();
+    uint32_t mode = GetObject<uint32_t>() % 29;
     paint.SetBlendMode(static_cast<BlendMode>(mode));
     paint.GetBlendMode();
     Filter filter;
     paint.SetFilter(filter);
     paint.GetFilter();
     paint.HasFilter();
+    ColorQuad color = GetObject<ColorQuad>();
+    std::shared_ptr<ShaderEffect> shaderEffect = ShaderEffect::CreateColorShader(color);
+    paint.SetShaderEffect(shaderEffect);
+    paint.GetShaderEffect();
+    scalar radius = GetObject<scalar>();
+    std::shared_ptr<PathEffect> pathEffect = PathEffect::CreateCornerPathEffect(radius);
+    paint.SetPathEffect(pathEffect);
+    paint.GetPathEffect();
+
+    std::shared_ptr<Blender> blender = Blender::CreateWithBlendMode(static_cast<BlendMode>(mode));
+    auto dataVal = std::make_shared<Data>();
+    size_t length = GetObject<size_t>() % 5000 + 1;
+    std::vector<char> dataText(length);
+    for (size_t i = 0; i < length; i++) {
+        dataText[i] = GetObject<char>();
+    }
+    dataText[length - 1] = '\0';
+    dataVal->BuildWithoutCopy(dataText.data(), length);
+    blender->Serialize();
+    blender->Deserialize(dataVal);
+    paint.SetBlender(blender);
+    paint.GetBlender();
+    float blurRadius = GetObject<float>();
+    scalar dx = GetObject<scalar>();
+    scalar dy = GetObject<scalar>();
+    std::shared_ptr<BlurDrawLooper> blurDrawLooper = BlurDrawLooper::CreateBlurDrawLooper(blurRadius, dx, dy, color);
+    paint.SetLooper(blurDrawLooper);
+    paint.GetLooper();
     return true;
 }
 

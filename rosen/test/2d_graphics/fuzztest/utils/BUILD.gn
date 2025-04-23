@@ -32,6 +32,7 @@ group("fuzztest") {
     "scalar_fuzzer:fuzztest",
     "size_fuzzer:fuzztest",
     "systemproperties_fuzzer:fuzztest",
+    "tracememorydump_fuzzer:fuzztest",
     "vertices_fuzzer:fuzztest",
   ]
 }
