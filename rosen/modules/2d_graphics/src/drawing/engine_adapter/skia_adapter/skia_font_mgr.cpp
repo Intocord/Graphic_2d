@@ -374,7 +374,7 @@ int SkiaFontMgr::ParseInstallFontConfig(const std::string& configPath, std::vect
         return ERROR_TYPE_OTHER;
     }
 #ifdef USE_M133_SKIA
-    return 0;
+    return ERROR_TYPE_OTHER; // Empty implementation
 #else
     return skFontMgr_->ParseInstallFontConfig(configPath, fontPathVec);
 #endif

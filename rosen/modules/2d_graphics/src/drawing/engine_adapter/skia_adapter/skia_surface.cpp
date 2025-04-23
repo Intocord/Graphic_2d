@@ -566,16 +566,16 @@ void SkiaSurface::Flush(FlushInfo *drawingflushInfo)
         flushInfo.fFinishedContext = static_cast<GrGpuFinishedContext>(drawingflushInfo->finishedContext);
         flushInfo.fSubmittedProc = drawingflushInfo->submittedProc;
         flushInfo.fSubmittedContext = static_cast<GrGpuSubmittedContext>(drawingflushInfo->submittedContext);
-    #ifdef USE_M133_SKIA
+#ifdef USE_M133_SKIA
         auto rContext = skSurface_->recordingContext();
         if (!rContext) {
             LOGD("rContext is nullptr");
         }
         rContext->asDirectContext()->flush(flushInfo);
-    #else
+#else
         skSurface_->flush(drawingflushInfo->backendSurfaceAccess == false ?
             SkSurface::BackendSurfaceAccess::kNoAccess : SkSurface::BackendSurfaceAccess::kPresent, flushInfo);
-    #endif
+#endif
         return;
     }
 #endif
