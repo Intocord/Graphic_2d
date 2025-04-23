@@ -122,7 +122,7 @@ private:
     RSModifiersDrawThread& operator=(const RSModifiersDrawThread&) = delete;
     RSModifiersDrawThread& operator=(const RSModifiersDrawThread&&) = delete;
 
-    static bool TargetCommad(
+    static bool TargetCommand(
         Drawing::DrawCmdList::HybridRenderType hybridRenderType, uint16_t type, uint16_t subType, bool cmdListEmpty);
 
 #ifdef ACCESSIBILITY_ENABLE

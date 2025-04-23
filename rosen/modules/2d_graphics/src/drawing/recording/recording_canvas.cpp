@@ -72,6 +72,16 @@ void RecordingCanvas::Reset(int32_t width, int32_t height, bool addDrawOpImmedia
     NoDrawCanvas::Reset(width, height);
 }
 
+void RecordingCanvas::ResetSize(int32_t width, int32_t height)
+{
+    if (cmdList_ == nullptr) {
+        return;
+    }
+    cmdList_->SetWidth(width);
+    cmdList_->SetHeight(height);
+    NoDrawCanvas::Reset(width, height);
+}
+
 void RecordingCanvas::DrawPoint(const Point& point)
 {
     if (!addDrawOpImmediate_) {

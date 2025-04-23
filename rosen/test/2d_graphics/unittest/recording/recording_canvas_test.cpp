@@ -42,6 +42,22 @@ void RecordingCanvasTest::SetUp() {}
 void RecordingCanvasTest::TearDown() {}
 
 /**
+ * @tc.name: ResetSize001
+ * @tc.desc: Test the ResetSize function.
+ * @tc.type: FUNC
+ * @tc.require: IC2UAC
+ */
+HWTEST_F(RecordingCanvasTest, ResetSize001, TestSize.Level1)
+{
+    auto recordingCanvas = std::make_shared<RecordingCanvas>(CANAS_WIDTH, CANAS_HEIGHT);
+    EXPECT_TRUE(recordingCanvas != nullptr);
+
+    recordingCanvas->ResetSize(CANAS_WIDTH + CANAS_WIDTH, CANAS_HEIGHT);
+    recordingCanvas->cmdList_ = nullptr;
+    recordingCanvas->ResetSize(CANAS_WIDTH + CANAS_WIDTH, CANAS_HEIGHT);
+}
+
+/**
  * @tc.name: DrawPoint001
  * @tc.desc: Test the playback of the DrawPoint function.
  * @tc.type: FUNC
