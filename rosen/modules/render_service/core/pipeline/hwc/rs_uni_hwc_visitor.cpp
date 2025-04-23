@@ -315,7 +315,7 @@ void RSUniHwcVisitor::SolidLayerDisabled(RSSurfaceRenderNode& node)
         return;
     }
     if (static_cast<uint8_t>(appBackgroundColor.GetAlpha()) == MAX_ALPHA &&
-        (node.GetSelfDrawingNodeType() != SelfDrawingNodeType::XCOM || !node.IsRosenWeb())) {
+        (node.GetSelfDrawingNodeType() != SelfDrawingNodeType::XCOM && !node.IsRosenWeb())) {
         RS_LOGD("solidLayer: solid color surface node: %{public}s, go hwc directly", node.GetName().c_str());
         return;
     }
