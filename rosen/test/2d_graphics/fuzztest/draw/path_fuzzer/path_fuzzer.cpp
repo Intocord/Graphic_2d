@@ -22,6 +22,7 @@
 #include "get_object.h"
 #include "draw/path.h"
 #include "utils/rect.h"
+#include "utils/data.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -256,6 +257,28 @@ bool PathFuzzTest004(const uint8_t* data, size_t size)
     path.SetFillStyle(static_cast<PathFillType>(fillstyle % FILLTYPE_SIZE));
     path.BuildFromInterpolate(src, ending, weight);
     path.Transform(matrix);
+    bool applyPerspectiveClip = GetObject<bool>();
+    path.TransformWithPerspectiveClip(matrix, &src, applyPerspectiveClip);
+    path.Offset(ptx, pty);
+    path.Offset(&src, ptx, pty);
+    path.IsValid();
+    bool forceClosed = GetObject<bool>();
+    path.GetLength(forceClosed);
+    path.IsClosed(forceClosed);
+    float distance = GetObject<float>();
+    uint32_t flags = GetObject<uint32_t>();
+    path.GetMatrix(forceClosed, distance, &matrix, static_cast<PathMeasureMatrixFlags>(flags % MATRIXFLAG_SIZE));
+    path.Serialize();
+
+    auto dataVal = std::make_shared<Drawing::Data>();
+    size_t length = GetObject<size_t>() % MAX_ARRAY_SIZE + 1;
+    auto dataPtr = std::make_unique<uint8_t[]>(length);
+    for (size_t i = 0; i < length; i++) {
+        dataPtr[i] = GetObject<uint8_t>();
+    }
+    dataPtr[length - 1] = '\0';
+    dataVal->BuildWithoutCopy(dataPtr.get(), length);
+    path.Deserialize(dataVal);
     return true;
 }
 
