@@ -107,6 +107,7 @@ struct TypographyStyle {
     float textSplitRatio = 0.5f;
     float paragraphSpacing { 0.0f };
     bool isEndAddParagraphSpacing { false };
+    bool enableAutoSpace {false};
 
     bool operator==(const TypographyStyle &rhs) const
     {
@@ -141,7 +142,8 @@ struct TypographyStyle {
             this->ellipsisModal == rhs.ellipsisModal &&
             skia::textlayout::nearlyEqual(this->textSplitRatio, rhs.textSplitRatio) &&
             this->defaultTextStyleUid == rhs.defaultTextStyleUid &&
-            this->tab == rhs.tab;
+            this->tab == rhs.tab &&
+            this->enableAutoSpace == rhs.enableAutoSpace;
     }
     TextStyle GetTextStyle() const;
     void SetTextStyle(TextStyle& textstyle);
