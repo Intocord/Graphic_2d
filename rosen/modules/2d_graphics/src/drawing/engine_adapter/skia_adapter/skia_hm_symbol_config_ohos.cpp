@@ -146,8 +146,6 @@ std::vector<std::vector<DrawingPiecewiseParameter>> SkiaHmSymbolConfigOhos::GetG
     return parameters;
 }
 #endif
-#endif
-
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

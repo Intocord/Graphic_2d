@@ -204,11 +204,11 @@ bool SkiaPaint::GetFillPath(const Pen& pen, const Path& src, Path& dst, const Re
 #ifdef USE_M133_SKIA
     if (!rect) {
         return skpathutils::FillPathWithPaint(srcPathImpl->GetMutablePath(), skPaint, &dstPathImpl->GetMutablePath(),
-                                              nullptr, matrixImpl->ExportMatrix());
+                                nullptr, matrixImpl->ExportMatrix());
     }
     SkRect skRect = SkRect::MakeLTRB(rect->GetLeft(), rect->GetTop(), rect->GetRight(), rect->GetBottom());
     return skpathutils::FillPathWithPaint(srcPathImpl->GetMutablePath(), skPaint, &dstPathImpl->GetMutablePath(),
-                                          &skRect, matrixImpl->ExportMatrix());
+                            &skRect, matrixImpl->ExportMatrix());
 #else
     if (!rect) {
         return skPaint.getFillPath(srcPathImpl->GetMutablePath(), &dstPathImpl->GetMutablePath(),

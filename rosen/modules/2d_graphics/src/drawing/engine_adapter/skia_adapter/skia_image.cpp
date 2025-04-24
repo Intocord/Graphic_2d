@@ -564,9 +564,9 @@ std::shared_ptr<Data> SkiaImage::EncodeToData(EncodedImageFormat encodedImageFor
         skData = SkJpegEncoder::Encode(grContext, skiaImage_.get(), options);
     } else if (encodedImageFormat == EncodedImageFormat::WEBP) {
         SkWebpEncoder::Options options;
-        if (quality == 100) { // quality is 100
+        if (quality == 100) {
             options.fCompression = SkWebpEncoder::Compression::kLossless;
-            options.fQuality = 75; // default options quality is 75
+            options.fQuality = 75;
         } else {
             options.fCompression = SkWebpEncoder::Compression::kLossy;
             options.fQuality = quality;

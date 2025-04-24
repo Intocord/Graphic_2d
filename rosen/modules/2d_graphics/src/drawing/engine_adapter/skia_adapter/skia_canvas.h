@@ -21,7 +21,6 @@
 #include "include/core/SkCanvas.h"
 #ifndef USE_M133_SKIA
 #include "include/core/HMSymbol.h"
-#endif
 #ifdef USE_M133_SKIA
 #include "include/gpu/ganesh/GrDirectContext.h"
 #else

@@ -17,7 +17,7 @@
 
 #include <mutex>
 
-#include "src/utils/SkUTF.h"
+#include "src/base/SkUTF.h"
 
 #ifdef ROSEN_OHOS
 #include "pixel_map_napi.h"

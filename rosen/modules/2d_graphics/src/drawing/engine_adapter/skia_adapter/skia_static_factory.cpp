@@ -259,7 +259,11 @@ void SkiaStaticFactory::ResetPerfEventData()
 #ifndef USE_M133_SKIA
 std::map<std::string, std::vector<uint16_t>> SkiaStaticFactory::GetBlurStatsData()
 {
+#ifdef USE_M133_SKIA
+    return std::map<std::string, std::vector<uint16_t>> {};
+#else
     return GrPerfMonitorReporter::GetInstance().getBlurStatsData();
+#endif
 }
 #endif
 
