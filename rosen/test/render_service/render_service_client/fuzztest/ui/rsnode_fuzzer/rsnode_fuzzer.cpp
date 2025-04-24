@@ -167,7 +167,8 @@ void RSNodeFuzzTestInner02(std::shared_ptr<RSSurfaceNode> surfaceNode)
     Vector4<BorderStyle> style(
         GetData<BorderStyle>(), GetData<BorderStyle>(), GetData<BorderStyle>(), GetData<BorderStyle>());
     std::map<uint32_t, uint32_t> typeColorMap = {{GetData<uint32_t>(), GetData<uint32_t>()}};
-    std::map<uint32_t, Vector4<Color>> typeColorV4Map = {{GetData<uint32_t>(), Vector4<Color>(Color::FromArgbInt(GetData<uint32_t>()))}};
+    std::map<uint32_t, Vector4<Color>> typeColorV4Map =
+        {{GetData<uint32_t>(), Vector4<Color>(Color::FromArgbInt(GetData<uint32_t>()))}};
 
     surfaceNode->SetForegroundColor(GetData<uint32_t>());
     surfaceNode->SetBackgroundColor(GetData<uint32_t>());
