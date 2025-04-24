@@ -2814,6 +2814,18 @@ void OH_Drawing_SetTypographyTextTab(OH_Drawing_TypographyStyle*, OH_Drawing_Tex
  */
 size_t OH_Drawing_GetDrawingArraySize(OH_Drawing_Array* drawingArray);
 
+/**
+ * @brief Sets whether to trim excess whitespace at the end of each line for text typography.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param style Indicates the pointer to an <b>OH_Drawing_TypographyStyle</b> object.
+ * @param trimLineEndSpace Boolean value indicating whether to trim excess whitespace at the end of each line for text
+ * typography to set.
+ * @since 20
+ * @version 1.0
+ */
+void OH_Drawing_SetTypographyTextTrimLineEndSpace(OH_Drawing_TypographyStyle* style, bool trimLineEndSpace);
+
 #ifdef __cplusplus
 }
 #endif

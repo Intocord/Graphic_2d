@@ -54,6 +54,7 @@ enum class RelayoutParagraphStyleAttribute {
     SPACING = 24,
     SPACING_IS_END = 25,
     TEXT_HEIGHT_BEHAVIOR = 26,
+    TRIM_LINE_END_SPACE = 27,
 
     PARAGRAPH_STYLE_ATTRIBUTE_BUTT,
 };
@@ -109,6 +110,7 @@ struct TypographyStyle {
     float textSplitRatio = 0.5f;
     float paragraphSpacing { 0.0f };
     bool isEndAddParagraphSpacing { false };
+    bool isTrimLineEndSpace{false};
 
     bool operator==(const TypographyStyle &rhs) const
     {
@@ -145,7 +147,8 @@ struct TypographyStyle {
             this->defaultTextStyleUid == rhs.defaultTextStyleUid &&
             this->tab == rhs.tab &&
             this->paragraphSpacing == rhs.paragraphSpacing &&
-            this->isEndAddParagraphSpacing == rhs.isEndAddParagraphSpacing;
+            this->isEndAddParagraphSpacing == rhs.isEndAddParagraphSpacing &&
+            this->isTrimLineEndSpace == rhs.isTrimLineEndSpace;
     }
     TextStyle GetTextStyle() const;
     void SetTextStyle(TextStyle& textstyle);
