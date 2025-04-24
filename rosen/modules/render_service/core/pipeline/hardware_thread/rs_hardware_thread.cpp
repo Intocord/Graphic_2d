@@ -98,6 +98,21 @@ RSHardwareThread& RSHardwareThread::Instance()
     return instance;
 }
 
+void InitLoadOptParam(LoadOptParam& loadOptParam)
+{
+    std::shared_ptr<FeatureParam> featureParam =
+        GraphicFeatureParamManager::GetInstance().GetFeatureParam(FEATURE_CONFIGS[LOAD_OPTIMIZATION]);
+    std::vector<bool> switchParams = {};
+    if (featureParam != nullptr) {
+        std::shared_ptr<LoadOptimizationParam> loadOptFeatureParam =
+            std::static_pointer_cast<LoadOptimizationParam>(featureParam);
+        switchParams = {
+            loadOptFeatureParam->IsMergeFenceSkipped(),
+        };
+    }
+    loadOptParam = { switchParams };
+}
+
 void RSHardwareThread::Start()
 {
     RS_LOGI("RSHardwareThread::Start()!");
@@ -134,6 +149,9 @@ void RSHardwareThread::Start()
     };
     if (hdiBackend_ != nullptr) {
         hdiBackend_->RegPrepareComplete(onPrepareCompleteFunc, this);
+        LoadOptParam loadOptParam = {};
+        InitLoadOptParam(loadOptParam);
+        hdiBackend_->InitLoadOptParam(loadOptParam);
     }
     auto changeDssRefreshRateCb = [this] (ScreenId screenId, uint32_t refreshRate, bool followPipline) {
         PostTask([this, screenId, refreshRate, followPipline] () {

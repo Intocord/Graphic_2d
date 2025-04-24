@@ -31,6 +31,14 @@ HdiBackend* HdiBackend::GetInstance()
     return &instance;
 }
 
+void HdiBackend::InitLoadOptParam(LoadOptParam& loadOptParam)
+{
+    loadOptParam_ = loadOptParam;
+    for (auto [id, output] : outputs_) {
+        output->InitLoadOptParam(loadOptParam_);
+    }
+}
+
 RosenError HdiBackend::RegScreenHotplug(OnScreenHotplugFunc func, void* data)
 {
     if (func == nullptr) {
@@ -335,7 +343,7 @@ void HdiBackend::OnHdiBackendConnected(uint32_t screenId, bool connected)
 void HdiBackend::CreateHdiOutput(uint32_t screenId)
 {
     OutputPtr newOutput = HdiOutput::CreateHdiOutput(screenId);
-    newOutput->Init();
+    newOutput->Init(loadOptParam_);
     outputs_.emplace(screenId, newOutput);
 }
 
