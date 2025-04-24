@@ -355,6 +355,133 @@ HWTEST_F(RSUniHwcComputeUtilTest, DealWithNodeGravityTest004, Function | SmallTe
 }
 
 /*
+ * @tc.name: DealWithNodeGravityTest005
+ * @tc.desc: Test DealWithNodeGravity when surfaceHandler is nullptr
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSUniHwcComputeUtilTest, DealWithNodeGravityTest005, Function | SmallTest | Level2)
+{
+    NodeId id = 1;
+    RSSurfaceRenderNode node(id);
+    Drawing::Matrix totalMatrix;
+    node.SetDstRect({0, 0, 100, 100});
+    RectI expectedDstRect = {0, 0, 100, 100};
+
+    node.surfaceHandler_ = nullptr;
+    RSUniHwcComputeUtil::DealWithNodeGravity(node, totalMatrix);
+    EXPECT_TRUE(node.GetDstRect() == expectedDstRect);
+}
+
+/*
+ * @tc.name: DealWithNodeGravityTest006
+ * @tc.desc: Test DealWithNodeGravity when buffer is nullptr
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSUniHwcComputeUtilTest, DealWithNodeGravityTest006, Function | SmallTest | Level2)
+{
+    NodeId id = 1;
+    RSSurfaceRenderNode node(id);
+    Drawing::Matrix totalMatrix;
+    node.SetDstRect({0, 0, 100, 100});
+    RectI expectedDstRect = {0, 0, 100, 100};
+
+    node.GetRSSurfaceHandler()->buffer_.buffer = nullptr;
+    node.GetRSSurfaceHandler()->consumer_ = OHOS::IConsumerSurface::Create();
+    RSUniHwcComputeUtil::DealWithNodeGravity(node, totalMatrix);
+    EXPECT_TRUE(node.GetDstRect() == expectedDstRect);
+}
+
+/*
+ * @tc.name: DealWithNodeGravityTest007
+ * @tc.desc: Test DealWithNodeGravity when consumer is nullptr
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSUniHwcComputeUtilTest, DealWithNodeGravityTest007, Function | SmallTest | Level2)
+{
+    NodeId id = 1;
+    RSSurfaceRenderNode node(id);
+    Drawing::Matrix totalMatrix;
+    node.SetDstRect({0, 0, 100, 100});
+    RectI expectedDstRect = {0, 0, 100, 100};
+
+    node.GetRSSurfaceHandler()->buffer_.buffer = OHOS::SurfaceBuffer::Create();
+    node.GetRSSurfaceHandler()->consumer_ = nullptr;
+    RSUniHwcComputeUtil::DealWithNodeGravity(node, totalMatrix);
+    EXPECT_TRUE(node.GetDstRect() == expectedDstRect);
+}
+
+/*
+ * @tc.name: DealWithNodeGravityTest008
+ * @tc.desc: Test DealWithNodeGravity when frameGravity is RESIZE
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSUniHwcComputeUtilTest, DealWithNodeGravityTest008, Function | SmallTest | Level2)
+{
+    NodeId id = 1;
+    RSSurfaceRenderNode node(id);
+    node.GetRSSurfaceHandler()->buffer_.buffer = OHOS::SurfaceBuffer::Create();
+    node.GetRSSurfaceHandler()->buffer_.buffer->SetSurfaceBufferTransform(GraphicTransformType::GRAPHIC_ROTATE_NONE);
+    node.GetRSSurfaceHandler()->buffer_.buffer->SetSurfaceBufferWidth(1080);
+    node.GetRSSurfaceHandler()->buffer_.buffer->SetSurfaceBufferHeight(1653);
+    node.GetRSSurfaceHandler()->consumer_ = OHOS::IConsumerSurface::Create();
+    node.renderContent_->renderProperties_.SetBoundsWidth(1080);
+    node.renderContent_->renderProperties_.SetBoundsHeight(1653);
+    node.renderContent_->renderProperties_.frameGravity_ = Gravity::RESIZE;
+    node.SetDstRect({0, 1106, 1080, 1135});
+    node.isFixRotationByUser_ = false;
+    Drawing::Matrix totalMatrix = Drawing::Matrix();
+    totalMatrix.SetMatrix(1, 0, 0, 0, 1, 1106, 0, 0, 1);
+    ScreenInfo screenInfo;
+    screenInfo.rotation = ScreenRotation::ROTATION_90;
+    RSUniHwcComputeUtil::DealWithNodeGravity(node, totalMatrix);
+    RectI expectedDstRect = {0, 1106, 1080, 1135};
+    EXPECT_TRUE(node1.GetDstRect() == expectedDstRect);
+}
+
+/*
+ * @tc.name: DealWithNodeGravityTest009
+ * @tc.desc: Test DealWithNodeGravity when transform is 90 or 270
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSUniHwcComputeUtilTest, DealWithNodeGravityTest009, Function | SmallTest | Level2)
+{
+    NodeId id = 1;
+    RSSurfaceRenderNode node1(id);
+    node1.GetRSSurfaceHandler()->buffer_.buffer = OHOS::SurfaceBuffer::Create();
+    node1.GetRSSurfaceHandler()->buffer_.buffer->SetSurfaceBufferTransform(GraphicTransformType::GRAPHIC_ROTATE_90);
+    node1.GetRSSurfaceHandler()->buffer_.buffer->SetSurfaceBufferWidth(1080);
+    node1.GetRSSurfaceHandler()->buffer_.buffer->SetSurfaceBufferHeight(1653);
+    node1.GetRSSurfaceHandler()->consumer_ = OHOS::IConsumerSurface::Create();
+    node1.renderContent_->renderProperties_.SetBoundsWidth(1080);
+    node1.renderContent_->renderProperties_.SetBoundsHeight(1653);
+    node1.renderContent_->renderProperties_.frameGravity_ = Gravity::TOP_LEFT;
+    node1.SetDstRect({0, 1106, 1080, 1135});
+    node1.SetSrcRect({0, 0, 1080, 1135});
+    node1.isFixRotationByUser_ = false;
+    Drawing::Matrix totalMatrix = Drawing::Matrix();
+    totalMatrix.SetMatrix(1, 0, 0, 0, 1, 1106, 0, 0, 1);
+    ScreenInfo screenInfo;
+    screenInfo.rotation = ScreenRotation::ROTATION_90;
+    RSUniHwcComputeUtil::DealWithNodeGravity(node1, totalMatrix);
+    RectI expectedDstRect = {0, 1106, 1080, 1135};
+    RectI expectedSrcRect = {0, 0, 1080, 1135};
+    EXPECT_TRUE(node1.GetDstRect() == expectedDstRect);
+    EXPECT_TRUE(node1.GetSrcRect() == expectedSrcRect);
+
+    node1.GetRSSurfaceHandler()->buffer_.buffer->SetSurfaceBufferTransform(GraphicTransformType::GRAPHIC_ROTATE_270);
+    RSUniHwcComputeUtil::DealWithNodeGravity(node1, totalMatrix);
+    expectedDstRect = {873, 75, 358, 699};
+    expectedSrcRect = {0, 0, 1080, 554};
+    EXPECT_TRUE(node1.GetDstRect() == expectedDstRect);
+    EXPECT_TRUE(node1.GetSrcRect() == expectedSrcRect);
+}
+
+/*
  * @tc.name: DealWithScalingMode
  * @tc.desc: Verify function DealWithScalingMode
  * @tc.type: FUNC
