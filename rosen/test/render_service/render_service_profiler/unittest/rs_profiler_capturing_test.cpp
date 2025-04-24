@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -64,19 +64,19 @@ HWTEST_F(RSProfilerCapturingTest, RSKeepDrawCmdTest, testing::ext::TestSize.Leve
  * @tc.type: FUNC
  * @tc.require:
  */
- HWTEST_F(RSProfilerCapturingTest, RSDrawingRedrawTest, testing::ext::TestSize.Level1)
- {
-     RSProfiler::testing_ = true;
-     EXPECT_NO_THROW({
-        auto res = 1000;
-        auto rect = Drawing::Rect(0, 0, res, res);
-        auto roundRect = Drawing::RoundRect(rect, static_cast<float>(res), static_cast<float>(res));
-        auto color = Drawing::Color::COLOR_RED;
-        auto paint = Drawing::Paint(color);
-        paint.SetStyle(Drawing::Paint::PaintStyle::PAINT_FILL);
-        auto drawRoundRect = std::make_shared<Drawing::DrawRoundRectOpItem>(roundRect, paint);
+HWTEST_F(RSProfilerCapturingTest, RSDrawingRedrawTest, testing::ext::TestSize.Level1)
+{
+    RSProfiler::testing_ = true;
+    EXPECT_NO_THROW({
+        const auto res = 1000;
         auto drawCmdList =
             std::make_shared<Drawing::DrawCmdList>(res, res, Drawing::DrawCmdList::UnmarshalMode::DEFERRED);
+        EXPECT_TRUE(drawCmdList != nullptr);
+        const auto roundRect = Drawing::RoundRect(
+            Drawing::Rect(0, 0, res, res), static_cast<float>(res), static_cast<float>(res));
+        auto paint = Drawing::Paint(Drawing::Color::COLOR_RED);
+        paint.SetStyle(Drawing::Paint::PaintStyle::PAINT_FILL);
+        const auto drawRoundRect = std::make_shared<Drawing::DrawRoundRectOpItem>(roundRect, paint);
         drawCmdList->AddDrawOp(drawRoundRect);
         EXPECT_TRUE(drawCmdList->drawOpItems_.size() == 1);
         // set to true via HRP command
@@ -87,8 +87,8 @@ HWTEST_F(RSProfilerCapturingTest, RSKeepDrawCmdTest, testing::ext::TestSize.Leve
         RSProfiler::SetDrawingCanvasNodeRedraw(false);
         RSProfiler::DrawingNodeAddClearOp(drawCmdList);
         EXPECT_TRUE(drawCmdList->drawOpItems_.size() == 0); // should clear
-     });
- }
+    });
+}
 
 /*
  * @tc.name: RSComponentCaptureTest
@@ -100,21 +100,21 @@ HWTEST_F(RSProfilerCapturingTest, RSComponentCaptureTest, testing::ext::TestSize
 {
     RSProfiler::testing_ = true;
     EXPECT_NO_THROW({
-        float res = 1000;
+        const auto res = 1000.0f;
         // by default should return nullptr
         auto canvas = RSCaptureRecorder::GetInstance().TryComponentScreenshotCapture(res, res);
         EXPECT_TRUE(canvas == nullptr);
-        RSCaptureRecorder::GetInstance().EndComponentScreenshotCapture(); // should return
-        // set to true
+        RSCaptureRecorder::GetInstance().EndComponentScreenshotCapture();
+        // set to true via HRP command
         RSCaptureRecorder::GetInstance().SetComponentScreenshotFlag(true);
         canvas = RSCaptureRecorder::GetInstance().TryComponentScreenshotCapture(res, res);
         EXPECT_TRUE(canvas != nullptr);
         RSCaptureRecorder::GetInstance().EndComponentScreenshotCapture(); // should return on skp saving
-        // set to false
+        // set to false via HRP command
         RSCaptureRecorder::GetInstance().SetComponentScreenshotFlag(false);
         canvas = RSCaptureRecorder::GetInstance().TryComponentScreenshotCapture(res, res);
         EXPECT_TRUE(canvas == nullptr);
-        RSCaptureRecorder::GetInstance().EndComponentScreenshotCapture(); // should return
+        RSCaptureRecorder::GetInstance().EndComponentScreenshotCapture();
     });
 }
 
@@ -128,8 +128,7 @@ HWTEST_F(RSProfilerCapturingTest, RSOffscreenCaptureTest, testing::ext::TestSize
 {
     RSProfiler::testing_ = true;
     EXPECT_NO_THROW({
-        float res = 1000;
-        // by default should return nullptr
+        const auto res = 1000.0f;
         auto canvas = RSCaptureRecorder::GetInstance().TryOffscreenCanvasCapture(res, res);
         EXPECT_TRUE(canvas != nullptr);
         RSCaptureRecorder::GetInstance().EndOffscreenCanvasCapture(); // should return on skp saving
@@ -146,12 +145,12 @@ HWTEST_F(RSProfilerCapturingTest, RSDrawingCaptureTest, testing::ext::TestSize.L
 {
     RSProfiler::testing_ = true;
     EXPECT_NO_THROW({
-        float res = 1000;
-        uint64_t nodeId = 12345;
+        const auto res = 1000.0f;
+        const uint64_t nodeId = 12345;
         // by default nodeId is 0, should return nullptr
         auto canvas = RSCaptureRecorder::GetInstance().TryDrawingCanvasCapture(res, res, nodeId);
         EXPECT_TRUE(canvas == nullptr);
-        RSCaptureRecorder::GetInstance().EndDrawingCanvasCapture(); // should return
+        RSCaptureRecorder::GetInstance().EndDrawingCanvasCapture();
         // set nodeId to the same value as used for capturing
         RSCaptureRecorder::GetInstance().SetDrawingCanvasNodeId(nodeId);
         canvas = RSCaptureRecorder::GetInstance().TryDrawingCanvasCapture(res, res, nodeId);
@@ -161,7 +160,7 @@ HWTEST_F(RSProfilerCapturingTest, RSDrawingCaptureTest, testing::ext::TestSize.L
         RSCaptureRecorder::GetInstance().InvalidateDrawingCanvasNodeId();
         canvas = RSCaptureRecorder::GetInstance().TryDrawingCanvasCapture(res, res, nodeId);
         EXPECT_TRUE(canvas == nullptr);
-        RSCaptureRecorder::GetInstance().EndDrawingCanvasCapture(); // should return
+        RSCaptureRecorder::GetInstance().EndDrawingCanvasCapture();
     });
 }
 
