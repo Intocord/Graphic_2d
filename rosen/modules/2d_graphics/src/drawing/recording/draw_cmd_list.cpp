@@ -432,7 +432,6 @@ void DrawCmdList::SetReplacedOpList(std::vector<std::pair<size_t, size_t>> repla
     replacedOpListForBuffer_ = replacedOpList;
 }
 
-#ifdef RS_ENABLE_VK
 DrawCmdList::HybridRenderType DrawCmdList::GetHybridRenderType() const
 {
     return hybridRenderType_;
@@ -442,7 +441,6 @@ void DrawCmdList::SetHybridRenderType(DrawCmdList::HybridRenderType hybridRender
 {
     hybridRenderType_ = hybridRenderType;
 }
-#endif
 
 void DrawCmdList::UpdateNodeIdToPicture(NodeId nodeId)
 {
