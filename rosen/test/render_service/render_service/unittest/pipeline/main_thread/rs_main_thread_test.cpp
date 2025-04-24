@@ -4992,8 +4992,8 @@ static void PrepareColorpalleteNodeModifiers()
     std::shared_ptr<RSContext> context = mainThread->context_;
     ASSERT_NE(context, nullptr);
     NodeId nodeId = 0x0000000100000001;
-    auto nodexx = context->GetNodeMap().GetRenderNode<RSRenderNode>(nodeId);
-    ASSERT_TRUE(nodexx != nullptr);
+    auto node = context->GetNodeMap().GetRenderNode<RSRenderNode>(nodeId);
+    ASSERT_TRUE(node != nullptr);
     //  add ColorpalleteNodeMap
     context->AddColorpalleteNodeMap(nodeId, RSModifierType::BACKGROUND_COLOR);
 
@@ -5061,7 +5061,8 @@ static void TestColorpalleteCreateProperty()
     std::shared_ptr<RSRenderModifier> modify4 = std::make_shared<RSLightColorRenderModifier>(renderProperty4);
     std::shared_ptr<RSRenderModifier> modify5 = std::make_shared<RSBorderColorRenderModifier>(renderProperty5);
     std::shared_ptr<RSRenderModifier> modify6 = std::make_shared<RSOutlineColorRenderModifier>(renderProperty6);
-
+    RSProperties tmpProperties;
+    NodeId nodeId = 0x0000000100000001;
     ASSERT_EQ(RSColorpalleteProcess::CreateBackgroundColorEndRenderProperty(0, renderProperty1, tmpProperties),
         nullptr);
     ASSERT_EQ(RSColorpalleteProcess::CreateForegroundColorEndRenderProperty(0, renderProperty2, tmpProperties),
@@ -5096,7 +5097,7 @@ HWTEST_F(RSMainThreadTest, colorpallete02, TestSize.Level1)
     auto nodexx = context->GetNodeMap().GetRenderNode<RSRenderNode>(nodeId);
     ASSERT_TRUE(nodexx != nullptr);
     PrepareColorpalleteNode();
-    PrepareColorpalleteNodeModifiers()
+    PrepareColorpalleteNodeModifiers();
 
     std::set<RSModifierType> typeSet = {RSModifierType::BACKGROUND_COLOR, RSModifierType::FOREGROUND_COLOR,
         RSModifierType::BORDER_COLOR, RSModifierType::OUTLINE_COLOR, RSModifierType::SHADOW_COLOR,
