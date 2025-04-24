@@ -417,6 +417,15 @@ void SkiaGPUContext::GetUpdatedMemoryMap(std::unordered_map<pid_t, size_t> &out)
     grContext_->getUpdatedMemoryMap(out);
 }
 
+void SkiaGPUContext::GetWindowMemoryMap(std::unordered_map<uint64_t, size_t> &out)
+{
+    if (!grContext_) {
+        LOGD("SkiaGPUContext::GetWindowMemoryMap, grContext_ is nullptr");
+        return;
+    }
+    grContext_->getWindowMemoryMap(out);
+}
+
 void SkiaGPUContext::InitGpuMemoryLimit(MemoryOverflowCalllback callback, uint64_t size)
 {
     if (!grContext_) {

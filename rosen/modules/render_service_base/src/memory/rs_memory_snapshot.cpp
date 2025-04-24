@@ -48,7 +48,7 @@ void MemorySnapshot::AddCpuMemory(const pid_t pid, const size_t size)
         MemorySnapshotInfo& mInfo = appMemorySnapshots_[pid];
         mInfo.pid = pid;
         mInfo.cpuMemory += size;
-        totalMemory_ += size;
+        totalCpuMemory_ += size;
         if (mInfo.cpuMemory > singleCpuMemoryLimit_ && mInfo.cpuMemory - size < singleCpuMemoryLimit_) {
             shouldReport = true;
             cpuMemory = mInfo.cpuMemory;
@@ -65,7 +65,7 @@ void MemorySnapshot::RemoveCpuMemory(const pid_t pid, const size_t size)
     auto it = appMemorySnapshots_.find(pid);
     if (it != appMemorySnapshots_.end()) {
         it->second.cpuMemory -= size;
-        totalMemory_ -= size;
+        totalCpuMemory_ -= size;
     }
 }
 
@@ -80,25 +80,37 @@ bool MemorySnapshot::GetMemorySnapshotInfoByPid(const pid_t pid, MemorySnapshotI
     return true;
 }
 
-void MemorySnapshot::UpdateGpuMemoryInfo(const std::unordered_map<pid_t, size_t>& gpuInfo,
+void MemorySnapshot::UpdateGpuMemoryInfo(const std::unordered_map<pid_t, size_t>& processGpuInfo,
+    const std::unordered_map<uint64_t, size_t>& windowGpuInfo,
     std::unordered_map<pid_t, MemorySnapshotInfo>& pidForReport, bool& isTotalOver)
 {
+    std::unordered_map<pid_t, size_t> realAllocGpuInfo;
+    for (auto& [wid, memSize] : windowGpuInfo) {
+        pid_t pid = ExtractPid(wid);
+        realAllocGpuInfo[pid] += memSize;
+    }
     std::lock_guard<std::mutex> lock(mutex_);
     for (auto& [pid, info] : appMemorySnapshots_) {
-        auto it = gpuInfo.find(pid);
-        if (it != gpuInfo.end()) {
-            totalMemory_ = totalMemory_ - info.gpuMemory + it->second;
+        auto it = processGpuInfo.find(pid);
+        if (it != processGpuInfo.end()) {
+            totalGpuMemory_ = totalGpuMemory_ - info.gpuMemory + it->second;
             info.gpuMemory = it->second;
         }
         if (info.TotalMemory() > singleMemoryWarning_) {
             pidForReport.emplace(pid, info);
         }
+        auto realAllocMemIt = realAllocGpuInfo.find(pid);
+        if (realAllocMemIt != realAllocGpuInfo.end()) {
+            totalRealGpuMemory_ = totalRealGpuMemory_ - info.realGpuMemory + realAllocMemIt->second;
+            info.realGpuMemory = realAllocMemIt->second;
+        }
     }
-    if (totalMemory_ > totalMemoryLimit_) {
+    size_t totalMem = totalCpuMemory_ + std::max(totalGpuMemory_, totalRealGpuMemory_);
+    if (totalMem > totalMemoryLimit_) {
         pidForReport = appMemorySnapshots_;
         isTotalOver = true;
     }
-    if (totalMemory_ > MEMORY_SNAPSHOT_PRINT_HILOG_LIMIT) {
+    if (totalMem > MEMORY_SNAPSHOT_PRINT_HILOG_LIMIT) {
         PrintMemorySnapshotToHilog();
     }
 }
@@ -109,7 +121,9 @@ void MemorySnapshot::EraseSnapshotInfoByPid(const std::set<pid_t>& exitedPidSet)
     for (auto pid : exitedPidSet) {
         auto it = appMemorySnapshots_.find(pid);
         if (it != appMemorySnapshots_.end()) {
-            totalMemory_ -= it->second.TotalMemory();
+            totalCpuMemory_  -= it->second.cpuMemory;
+            totalGpuMemory_ -= it->second.gpuMemory;
+            totalRealGpuMemory_ -= it->second.realGpuMemory;
             appMemorySnapshots_.erase(it);
         }
     }
@@ -154,7 +168,7 @@ void MemorySnapshot::FillMemorySnapshot(std::unordered_map<pid_t, MemorySnapshot
 
 size_t MemorySnapshot::GetTotalMemory()
 {
-    return totalMemory_;
+    return totalCpuMemory_ + totalGpuMemory_;
 }
 
 void MemorySnapshot::PrintMemorySnapshotToHilog()
@@ -179,12 +193,15 @@ void MemorySnapshot::PrintMemorySnapshotToHilog()
             return scoreA > scoreB;
         });
 
-    RS_LOGE("TotalMemoryOverReport. TotalMemory:[%{public}zuKB]", totalMemory_ / MEMUNIT_RATE);
+    RS_LOGE("TotalMemoryOverReport. TotalCpuMem:[%{public}zuKB] TotalGpuMem:[%{public}zuKB] "
+        "RealTotalGpuMem:[%{public}zuKB]",
+        totalCpuMemory_ / MEMUNIT_RATE, totalGpuMemory_ / MEMUNIT_RATE, totalRealGpuMemory_ / MEMUNIT_RATE);
     for (size_t i = 0 ; i < HILOG_INFO_COUNT && i < memorySnapshotsList.size() ; i++) {
         MemorySnapshotInfo info = memorySnapshotsList[i];
-        RS_LOGE("pid : %{public}d %{public}s, cpu : %{public}zuKB, gpu : %{public}zuKB",
-            static_cast<int32_t>(info.pid), info.bundleName.c_str(),
-            info.cpuMemory / MEMUNIT_RATE, info.gpuMemory / MEMUNIT_RATE);
+        RS_LOGE("pid : %{public}d %{public}s, cpu : %{public}zuKB, gpu : %{public}zuKB,"
+            " realGpu : %{public}zuKB",
+            static_cast<int32_t>(info.pid), info.bundleName.c_str(), info.cpuMemory / MEMUNIT_RATE,
+            info.gpuMemory / MEMUNIT_RATE, info.realGpuMemory / MEMUNIT_RATE);
     }
 
     memorySnapshotHilogTime_ = currentTime + MEMORY_SNAPSHOT_INTERVAL;
@@ -201,11 +218,12 @@ void MemorySnapshot::FindMaxValues(std::vector<MemorySnapshotInfo>& memorySnapsh
             maxCpu = snapshotInfo.cpuMemory;
         }
 
-        if (snapshotInfo.gpuMemory > maxGpu) {
-            maxGpu = snapshotInfo.gpuMemory;
+        size_t currentMaxGpu = std::max(snapshotInfo.gpuMemory, snapshotInfo.realGpuMemory);
+        if (currentMaxGpu > maxGpu) {
+            maxGpu = currentMaxGpu;
         }
 
-        size_t totalMemory = snapshotInfo.TotalMemory();
+        size_t totalMemory = snapshotInfo.cpuMemory + currentMaxGpu;
         if (totalMemory > maxSum) {
             maxSum = totalMemory;
         }
@@ -216,8 +234,10 @@ float MemorySnapshot::CalculateRiskScore(const MemorySnapshotInfo snapshotInfo,
     size_t maxCpu, size_t maxGpu, size_t maxSum)
 {
     float normCpu = (maxCpu == 0) ? 0 : static_cast<float>(snapshotInfo.cpuMemory) / maxCpu;
-    float normGpu = (maxGpu == 0) ? 0 : static_cast<float>(snapshotInfo.gpuMemory) / maxGpu;
-    float normSum = (maxSum == 0) ? 0 : static_cast<float>(snapshotInfo.TotalMemory()) / maxSum;
+    size_t currentMaxGpu = std::max(snapshotInfo.gpuMemory, snapshotInfo.realGpuMemory);
+    float normGpu = (maxGpu == 0) ? 0 : static_cast<float>(currentMaxGpu) / maxGpu;
+    float normSum =
+        (maxSum == 0) ? 0 : static_cast<float>(snapshotInfo.cpuMemory + currentMaxGpu) / maxSum;
     return WEIGHT_CPU * normCpu + WEIGHT_GPU * normGpu + WEIGHT_SUM * normSum;
 }
 }
