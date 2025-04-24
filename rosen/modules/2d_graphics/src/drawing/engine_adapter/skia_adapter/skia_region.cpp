@@ -36,10 +36,35 @@ bool SkiaRegion::Contains(int32_t x, int32_t y) const
     return skRegion_->contains(x, y);
 }
 
+bool SkiaRegion::Equals(const Region& a, const Region& b) const
+{
+    auto r1 = a.GetImpl<SkiaRegion>()->GetSkRegion();
+    auto r2 = b.GetImpl<SkiaRegion>()->GetSkRegion();
+    if (r1 == nullptr || r2 == nullptr) {
+        return false;
+    }
+    return *r1 == *r2;
+}
+
+void SkiaRegion::SetEmpty()
+{
+    skRegion_->setEmpty();
+}
+
 bool SkiaRegion::SetRect(const RectI& rectI)
 {
     auto skIRect = SkIRect::MakeLTRB(rectI.GetLeft(), rectI.GetTop(), rectI.GetRight(), rectI.GetBottom());
     return skRegion_->setRect(skIRect);
+}
+
+bool SkiaRegion::SetRegion(const Region& region)
+{
+    auto skRegion = region.GetImpl<SkiaRegion>()->GetSkRegion();
+    if (skRegion == nullptr) {
+        LOGD("SkiaRegion::SetRegion, skRegion is nullptr");
+        return false;
+    }
+    return skRegion_->setRegion(*skRegion);
 }
 
 bool SkiaRegion::SetPath(const Path& path, const Region& clip)
@@ -68,6 +93,17 @@ bool SkiaRegion::GetBoundaryPath(Path* path) const
     bool res = skRegion_->getBoundaryPath(&skPath);
     skiaPath->SetPath(skPath);
     return res;
+}
+
+RectI SkiaRegion::GetBounds() const
+{
+    auto iRect = skRegion_->getBounds();
+    return RectI(iRect.fLeft, iRect.fTop, iRect.fRight, iRect.fBottom);
+}
+
+bool SkiaRegion::IsComplex() const
+{
+    return skRegion_->isComplex();
 }
 
 bool SkiaRegion::IsIntersects(const Region& other) const
@@ -116,6 +152,21 @@ bool SkiaRegion::QuickReject(const RectI& rectI) const
 {
     auto skIRect = SkIRect::MakeLTRB(rectI.GetLeft(), rectI.GetTop(), rectI.GetRight(), rectI.GetBottom());
     return skRegion_->quickReject(skIRect);
+}
+
+bool SkiaRegion::QuickReject(const Region& region) const
+{
+    auto skRegion = region.GetImpl<SkiaRegion>()->GetSkRegion();
+    if (skRegion == nullptr) {
+        LOGD("SkiaRegion::QuickReject, skRegion is nullptr");
+        return false;
+    }
+    return skRegion_->quickReject(*skRegion);
+}
+
+void SkiaRegion::Translate(int32_t x, int32_t y)
+{
+    skRegion_->translate(x, y);
 }
 
 void SkiaRegion::Clone(const Region& other)
