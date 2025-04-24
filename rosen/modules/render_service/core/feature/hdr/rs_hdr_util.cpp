@@ -274,5 +274,33 @@ void RSHdrUtil::SetHDRParam(RSSurfaceRenderNode& node, bool flag)
     node.SetHDRPresent(flag);
 }
 
+void RSHdrUtil::UpdateHwcNodeHdrState(RSDisplayRenderNode& node)
+{
+    if (node.GetForceCloseHdr()) {
+        return;
+    }
+    auto& curMainAndLeashSurfaces = node.GetAllMainAndLeashSurfaces();
+    for (auto& nodePtr : curMainAndLeashSurfaces) {
+        auto surfaceNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(nodePtr);
+        if (!surfaceNode) {
+            RS_LOGE("RSHdrUtil::UpdateHwcNodeHdrState surfaceNode is nullptr");
+            continue;
+        }
+        const auto& hwcNodes = surfaceNode->GetChildHardwareEnabledNodes();
+        for (const auto& hwcNode : hwcNodes) {
+            auto hwcNodePtr = hwcNode.lock();
+            if (!hwcNodePtr || !hwcNodePtr->IsOnTheTree()) {
+                continue;
+            }
+            if (hwcNodePtr->IsHardwareForcedDisabled() &&
+                RSHdrUtil::CheckIsHdrSurface(*hwcNodePtr) != HdrStatus::NO_HDR) {
+                RS_LOGD("RSHdrUtil::UpdateHwcNodeHdrState SetHasUniRenderHdrSurface true");
+                node.SetHasUniRenderHdrSurface(true);
+                return;
+            }
+        }
+    };
+}
+
 } // namespace Rosen
 } // namespace OHOS

@@ -241,4 +241,61 @@ HWTEST_F(RSHdrUtilTest, SetHDRParamTest, TestSize.Level1)
     RSHdrUtil::SetHDRParam(*childNode, true);
 }
 
+/**
+ * @tc.name: UpdateHwcNodeHdrState
+ * @tc.desc: Test UpdateHwcNodeHdrState
+ * @tc.type: FUNC
+ * @tc.require: issueI6QM6E
+ */
+HWTEST_F(RSHdrUtilTest, UpdateHwcNodeHdrStateTest, TestSize.Level1)
+{
+    auto surfaceNode = RSTestUtil::CreateSurfaceNodeWithBuffer();
+    ASSERT_NE(surfaceNode, nullptr);
+
+    NodeId displayNodeId = 1;
+    RSDisplayNodeConfig config;
+    auto displayNode = std::make_shared<RSDisplayRenderNode>(displayNodeId, config);
+    EXPECT_EQ(displayNode->GetForceCloseHdr(), false);
+    displayNode->SetForceCloseHdr(true);
+    RSHdrUtil::UpdateHwcNodeHdrState(*displayNode);
+    EXPECT_EQ(displayNode->GetHasUniRenderHdrSurface(), false);
+    displayNode->SetForceCloseHdr(false);
+
+    RSSurfaceRenderNodeConfig surfaceConfig;
+    surfaceConfig.id = 1;
+    auto hwcNode1 = std::make_shared<RSSurfaceRenderNode>(surfaceConfig);
+    ASSERT_NE(hwcNode1, nullptr);
+    surfaceConfig.id = 2;
+    auto hwcNode2 = std::make_shared<RSSurfaceRenderNode>(surfaceConfig);
+    ASSERT_NE(hwcNode2, nullptr);
+    hwcNode1->SetIsOnTheTree(true);
+    hwcNode2->SetIsOnTheTree(false);
+    surfaceNode->AddChildHardwareEnabledNode(hwcNode1);
+    surfaceNode->AddChildHardwareEnabledNode(hwcNode2);
+    displayNode->curMainAndLeashSurfaceNodes_.push_back(surfaceNode);
+    RSHdrUtil::UpdateHwcNodeHdrState(*displayNode);
+    EXPECT_EQ(displayNode->GetHasUniRenderHdrSurface(), false);
+
+    auto hwcNode3 = RSTestUtil::CreateSurfaceNodeWithBuffer();
+    ASSERT_NE(hwcNode3, nullptr);
+    if (hwcNode3->GetRSSurfaceHandler() == nullptr) {
+        return;
+    }
+    hwcNode3->SetIsOnTheTree(true);
+    hwcNode3->SetHardwareForcedDisabledState(true);
+    surfaceNode->AddChildHardwareEnabledNode(hwcNode3);
+    auto buffer = hwcNode3->GetRSSurfaceHandler()->GetBuffer();
+    if (buffer == nullptr || buffer->GetBufferHandle() == nullptr) {
+        return;
+    }
+    buffer->GetBufferHandle()->format = GraphicPixelFormat::GRAPHIC_PIXEL_FMT_YCBCR_P010;
+    HDI::Display::Graphic::Common::V1_0::CM_ColorSpaceInfo colorSpaceInfo = {
+        .transfunc = HDI::Display::Graphic::Common::V1_0::TRANSFUNC_HLG
+    };
+    MetadataHelper::SetColorSpaceInfo(buffer, colorSpaceInfo);
+    EXPECT_EQ(RSHdrUtil::CheckIsHdrSurface(*hwcNode3), HdrStatus::HDR_VIDEO);
+    RSHdrUtil::UpdateHwcNodeHdrState(*displayNode);
+    EXPECT_EQ(displayNode->GetHasUniRenderHdrSurface(), true);
+}
+
 } // namespace OHOS::Rosen

@@ -811,6 +811,7 @@ void RSUniRenderVisitor::QuickPrepareDisplayRenderNode(RSDisplayRenderNode& node
     }
     PostPrepare(node);
     hwcVisitor_->UpdateHwcNodeEnable();
+    RSHdrUtil::UpdateHwcNodeHdrState(node);
     UpdateDisplayRcdRenderNode();
     UpdateSurfaceDirtyAndGlobalDirty();
     UpdateSurfaceOcclusionInfo();
