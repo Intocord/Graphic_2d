@@ -44,9 +44,9 @@ public:
 
     static void ClearOffTreeNodeMemory(NodeId nodeId);
 
-    static void InsertOffTreeNode(NodeId insatnceId, NodeId nodeId);
+    static void InsertOffTreeNode(NodeId instanceId, NodeId nodeId);
 
-    static void EraseOffTreeNode(NodeId insatnceId, NodeId nodeId);
+    static void EraseOffTreeNode(NodeId instanceId, NodeId nodeId);
 
     static void MergeOffTreeNodeSet();
 

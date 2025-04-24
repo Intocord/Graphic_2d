@@ -218,11 +218,9 @@ public:
 
     void SetReplacedOpList(std::vector<std::pair<size_t, size_t>> replacedOpList);
 
-#ifdef RS_ENABLE_VK
     DrawCmdList::HybridRenderType GetHybridRenderType() const;
 
     void SetHybridRenderType(DrawCmdList::HybridRenderType hybridRenderType);
-#endif
 
     void UpdateNodeIdToPicture(NodeId nodeId);
 
@@ -264,9 +262,7 @@ private:
     bool noNeedUICaptured_ = false;
     bool isCanvasDrawingOpLimitEnabled_ = false;
 
-#ifdef RS_ENABLE_VK
     DrawCmdList::HybridRenderType hybridRenderType_ = DrawCmdList::HybridRenderType::NONE;
-#endif
 };
 
 using DrawCmdListPtr = std::shared_ptr<DrawCmdList>;
