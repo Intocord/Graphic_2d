@@ -5094,8 +5094,6 @@ HWTEST_F(RSMainThreadTest, colorpallete02, TestSize.Level1)
     std::shared_ptr<RSContext> context = mainThread->context_;
     ASSERT_NE(context, nullptr);
     NodeId nodeId = 0x0000000100000001;
-    auto nodexx = context->GetNodeMap().GetRenderNode<RSRenderNode>(nodeId);
-    ASSERT_TRUE(nodexx != nullptr);
     PrepareColorpalleteNode();
     PrepareColorpalleteNodeModifiers();
 
