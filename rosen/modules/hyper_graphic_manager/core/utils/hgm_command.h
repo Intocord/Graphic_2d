@@ -86,9 +86,10 @@ enum class SceneType {
     SCREEN_RECORD,
 };
 
-enum PointerModeType : int32_t {
+enum InputEventType : uint32_t {
     POINTER_DISENABLED = 0,
-    POINTER_ENABLED = 1,
+    POINTER_ENABLED = 1u,
+    KEYBOARD_ENABLED = (1u<<1),
 };
 
 enum DynamicModeType : int32_t {
@@ -112,7 +113,7 @@ public:
         int32_t min;
         int32_t max;
         DynamicModeType dynamicMode;
-        PointerModeType pointerMode;
+        uint32_t inputMode;
         int32_t idleFps;
         bool isFactor;
         int32_t drawMin;

@@ -29,6 +29,8 @@
 #include "hgm_hfbc_config.h"
 #include "hgm_log.h"
 #include "hgm_screen_info.h"
+#include "input_manager.h"
+#include "key_event.h"
 #include "parameters.h"
 #include "rs_trace.h"
 #include "sandbox_utils.h"
@@ -96,6 +98,7 @@ namespace {
     constexpr uint32_t FRAME_RATE_REPORT_MAX_RETRY_TIMES = 3;
     constexpr uint32_t FRAME_RATE_REPORT_DELAY_TIME = 20000;
     const std::string VRATE_CONTROL_MINIFPS = "minifps";
+    static constexpr int32_t INVALID_MONITOR_ID = -1;
 }
 
 HgmFrameRateManager::HgmFrameRateManager()
@@ -154,6 +157,7 @@ void HgmFrameRateManager::Init(sptr<VSyncController> rsController,
         GetVRateMiniFPS(configData);
     }
 
+    RegisterStrategyChangeCallbackForKeyEvent();
     RegisterCoreCallbacksAndInitController(rsController, appController, vsyncGenerator);
     multiAppStrategy_.RegisterStrategyChangeCallback([this] (const PolicyConfigData::StrategyConfig& strategy) {
         DeliverRefreshRateVote({"VOTER_PACKAGES", strategy.min, strategy.max}, ADD_VOTE);
@@ -169,6 +173,33 @@ void HgmFrameRateManager::Init(sptr<VSyncController> rsController,
         ProcessPageUrlVote(pid, strategy, isAddVoter);
     });
     FrameRateReportTask(FRAME_RATE_REPORT_MAX_RETRY_TIMES);
+}
+
+void HgmFrameRateManager::RegisterStrategyChangeCallbackForKeyEvent()
+{
+    multiAppStrategy_.RegisterStrategyChangeCallback([this] (const PolicyConfigData::StrategyConfig& strategy){
+        if ((strategy.inputMode & InputEventType::KEYBOARD_ENABLED) != InputEventType::KEYBOARD_ENABLED) {
+            if (monitorId_ > INVALID_MONITOR_ID) {
+                MMI::InputManager::GetInstance()->RemoveMonitor(monitorId_);
+                monitorId_ = INVALID_MONITOR_ID;
+            }
+            return;
+        }
+        if(monitorId_ > INVALID_MONITOR_ID) {
+            return;
+        }
+        auto keyEventFun = [](std::shared_ptr<MMI::KeyEvent> event) {
+            int32_t keyAction = event->GetKeyAction();
+            HgmTaskHandleThread::Instance().PostTask([keyAction](){
+                auto &hgmCore = OHOS::Rosen::HgmCore::Instance();
+                hgmCore.GetFrameRateMgr()->HandleKeyEventTask(keyAction);
+            });
+        };
+        monitorId_ = MMI::InputManager::GetInstance()->AddMonitor(keyEventFun);
+        if (monitorId_ <= INVALID_MONITOR_ID) {
+            HGM_LOGE("AddMonitor keyEvent failed errorCode=%{public}d", monitorId_);
+        }
+    });
 }
 
 void HgmFrameRateManager::RegisterCoreCallbacksAndInitController(sptr<VSyncController> rsController,
@@ -1007,17 +1038,29 @@ void HgmFrameRateManager::HandleTouchEvent(pid_t pid, int32_t touchStatus, int32
     });
 }
 
+void HgmFrameRateManager::HandleKeyEventTask(pid_t pid, int32_t touchStatus, int32_t touchCnt)
+{
+    HGM_LOGD("[key event] active");
+    if (keyAction == MMI::KeyEvent::KEY_ACTION_DOWN || keyAction == MMI::KeyEvent::KEY_ACTION_UP) {
+        pointerManager_.HandleTimerReset();
+        pointerManager_.HandlePointerEvent(PointerEvent::POINTER_ACTIVE_EVENT, "");
+    }else{
+        HGM_LOGD("[key event] other keyAction not support");
+    }
+}
+
 void HgmFrameRateManager::HandleTouchTask(pid_t pid, int32_t touchStatus, int32_t touchCnt)
 {
     if (pid != DEFAULT_PID) {
         cleanPidCallback_[pid].insert(CleanPidCallbackType::TOUCH_EVENT);
     }
 
-    if (touchStatus == TOUCH_DOWN || touchStatus == TOUCH_PULL_DOWN) {
+    if (touchStatus == TOUCH_DOWN || touchStatus == TOUCH_PULL_DOWN || touchStatus == AXIS_BEGIN ||
+        touchStatus == AXIS_UPDATE) {
         HGM_LOGD("[touch manager] down");
         PolicyConfigData::StrategyConfig strategyRes;
         touchManager_.HandleTouchEvent(TouchEvent::DOWN_EVENT, "");
-    } else if (touchStatus == TOUCH_UP || touchStatus == TOUCH_PULL_UP) {
+    } else if (touchStatus == TOUCH_UP || touchStatus == TOUCH_PULL_UP || touchStatus == AXIS_END) {
         if (touchCnt != LAST_TOUCH_CNT) {
             return;
         }
@@ -1047,7 +1090,7 @@ void HgmFrameRateManager::HandlePointerTask(pid_t pid, int32_t pointerStatus, in
     if (pointerStatus ==  TOUCH_MOVE || pointerStatus ==  TOUCH_BUTTON_DOWN || pointerStatus ==  TOUCH_BUTTON_UP) {
         PolicyConfigData::StrategyConfig strategyRes;
         if (multiAppStrategy_.GetFocusAppStrategyConfig(strategyRes) == EXEC_SUCCESS &&
-            strategyRes.pointerMode != PointerModeType::POINTER_DISENABLED) {
+            strategyRes.inputMode & InputEventType::POINTER_ENABLED == InputEventType::POINTER_ENABLED) {
             HGM_LOGD("[pointer manager] active");
             pointerManager_.HandleTimerReset();
             pointerManager_.HandlePointerEvent(PointerEvent::POINTER_ACTIVE_EVENT, "");

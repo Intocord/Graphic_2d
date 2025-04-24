@@ -109,6 +109,7 @@ ohos_shared_library("libhyper_graphic_manager") {
     "hitrace:hitrace_meter",
     "init:libbeget_proxy",
     "init:libbegetutil",
+    "input:libmmi-client",
     "ipc:ipc_core",
     "libxml2:libxml2",
     "samgr:samgr_proxy",

@@ -167,7 +167,7 @@ void HgmFrameRateMgrTest::InitHgmFrameRateManager(HgmFrameRateManager &frameRate
     auto screenSetting = frameRateMgr.multiAppStrategy_.GetScreenSetting();
     frameRateMgr.HandleAppStrategyConfigEvent(DEFAULT_PID, "", {});
     strategyConfigs[settingStrategyName] = { .min = OLED_NULL_HZ, .max = OLED_120_HZ, .down = OLED_144_HZ,
-        .dynamicMode = DynamicModeType::TOUCH_ENABLED, .pointerMode = PointerModeType::POINTER_ENABLED,
+        .dynamicMode = DynamicModeType::TOUCH_ENABLED, .inputMode = InputEventType::POINTER_ENABLED,
         .isFactor = true };
     screenSetting.strategy = settingStrategyName;
     frameRateMgr.multiAppStrategy_.SetStrategyConfigs(strategyConfigs);

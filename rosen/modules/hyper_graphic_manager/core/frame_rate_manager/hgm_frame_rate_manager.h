@@ -54,6 +54,9 @@ enum TouchStatus : uint32_t {
     TOUCH_DOWN = 2,
     TOUCH_MOVE = 3,
     TOUCH_UP = 4,
+    AXIS_BEGIN = 5,
+    AXIS_UPDATE = 6,
+    AXIS_END = 7,
     TOUCH_BUTTON_DOWN = 8,
     TOUCH_BUTTON_UP = 9,
     TOUCH_PULL_DOWN = 12,
@@ -258,6 +261,7 @@ private:
     void HandleVirtualDisplayEvent(pid_t pid, EventInfo eventInfo);
     void HandleGamesEvent(pid_t pid, EventInfo eventInfo);
     void HandleMultiSelfOwnedScreenEvent(pid_t pid, EventInfo eventInfo);
+    void HandleKeyEventTask(int32_t keyAction);
     void HandleTouchTask(pid_t pid, int32_t touchStatus, int32_t touchCnt);
     void HandlePointerTask(pid_t pid, int32_t pointerStatus, int32_t pointerCnt);
     void HandleScreenFrameRate(std::string curScreenName);
@@ -282,6 +286,7 @@ private:
     void SetResultVoteInfo(VoteInfo& voteInfo, uint32_t min, uint32_t max);
     void UpdateEnergyConsumptionConfig();
     static void ProcessVoteLog(const VoteInfo& curVoteInfo, bool isSkip);
+    void RegisterStrategyChangeCallbackForKeyEvent();
     void RegisterCoreCallbacksAndInitController(sptr<VSyncController> rsController,
         sptr<VSyncController> appController, sptr<VSyncGenerator> vsyncGenerator);
     // vrate voting to hgm linkerId means that frameLinkerid, appFrameRate means that vrate
@@ -393,6 +398,7 @@ private:
     // Vrate
     //defalut value is 1, visiable lower than 10%.
     int32_t vrateControlMinifpsValue_ = 1;
+    int32_t monitorId_ = -1;
 };
 } // namespace Rosen
 } // namespace OHOS
