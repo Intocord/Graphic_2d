@@ -815,7 +815,7 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest022, TestSize.Level
 
     // Test the scenario of setting autospace for text containing multiple runs and lines paragraph.
     OHOS::Rosen::TypographyStyle typographyStyle1;
-    typographyStyle0.enableAutoSpace = true;
+    typographyStyle1.enableAutoSpace = true;
     std::shared_ptr<OHOS::Rosen::FontCollection> fontCollection1 =
         OHOS::Rosen::FontCollection::From(std::make_shared<txt::FontCollection>());
     std::unique_ptr<OHOS::Rosen::TypographyCreate> typographyCreate1 =
@@ -825,9 +825,9 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest022, TestSize.Level
     std::unique_ptr<OHOS::Rosen::Typography> typography1 = typographyCreate1->CreateTypography();
     typography1->Layout(maxWidth);
 
-    EXPECT_EQ(typography1->GetLineWidth(0) + style.fontSize / 8 * 3, typography1->GetLineWidth(0));
-    EXPECT_EQ(
-        typography0->GetLongestLineWithIndent() + style.fontSize / 8 * 3, typography1->GetLongestLineWithIndent());
+    EXPECT_NEAR(typography0->GetLineWidth(0) + style.fontSize / 8 * 3, typography1->GetLineWidth(0), 1e-6f);
+    EXPECT_NEAR(typography0->GetLongestLineWithIndent() + style.fontSize / 8 * 3,
+        typography1->GetLongestLineWithIndent(), 1e-6f);
 }
 
 /*
@@ -856,7 +856,7 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest023, TestSize.Level
 
     // Test the scenario of setting autospace for text containing multiple runs and lines paragraph.
     OHOS::Rosen::TypographyStyle typographyStyle1;
-    typographyStyle0.enableAutoSpace = true;
+    typographyStyle1.enableAutoSpace = true;
     std::shared_ptr<OHOS::Rosen::FontCollection> fontCollection1 =
         OHOS::Rosen::FontCollection::From(std::make_shared<txt::FontCollection>());
     std::unique_ptr<OHOS::Rosen::TypographyCreate> typographyCreate1 =
@@ -866,9 +866,9 @@ HWTEST_F(OH_Drawing_TypographyTest, OH_Drawing_TypographyTest023, TestSize.Level
     std::unique_ptr<OHOS::Rosen::Typography> typography1 = typographyCreate1->CreateTypography();
     typography1->Layout(maxWidth);
 
-    EXPECT_EQ(typography1->GetLineWidth(0) + style.fontSize / 8 * 2, typography1->GetLineWidth(0));
-    EXPECT_EQ(
-        typography0->GetLongestLineWithIndent() + style.fontSize / 8 * 2, typography1->GetLongestLineWithIndent());
+    EXPECT_NEAR(typography0->GetLineWidth(0) + style.fontSize / 8 * 2, typography1->GetLineWidth(0), 1e-6f);
+    EXPECT_NEAR(typography0->GetLongestLineWithIndent() + style.fontSize / 8 * 2,
+        typography1->GetLongestLineWithIndent(), 1e-6f);
 }
 } // namespace Rosen
 } // namespace OHOS
