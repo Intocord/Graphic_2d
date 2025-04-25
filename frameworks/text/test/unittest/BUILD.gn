@@ -21,5 +21,6 @@ group("unittest") {
     "skia_txt:unittest",
     "symbol_resource:unittest",
     "texgine:unittest",
+    "global_config:unittest"
   ]
 }
