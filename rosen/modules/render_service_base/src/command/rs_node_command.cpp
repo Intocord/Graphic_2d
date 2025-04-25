@@ -184,6 +184,15 @@ void RSNodeCommandHelper::SetDumpNodeTreeProcessor(DumpNodeTreeProcessor process
     gDumpNodeTreeProcessor = processor;
 }
 
+void RSNodeCommandHelper::SetUIToken(RSContext& context, NodeId nodeId, uint64_t token)
+{
+    auto& nodeMap = context.GetNodeMap();
+    auto node = nodeMap.GetRenderNode(nodeId);
+    if (node) {
+        node->SetUIContextToken(token);
+    }
+}
+
 void RSNodeCommandHelper::CommitDumpClientNodeTree(RSContext& context, NodeId nodeId, pid_t pid, uint32_t taskId,
     const std::string& result)
 {
