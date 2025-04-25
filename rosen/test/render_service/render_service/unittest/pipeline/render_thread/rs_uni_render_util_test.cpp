@@ -1369,6 +1369,55 @@ HWTEST_F(RSUniRenderUtilTest, MergeDirtyHistoryInVirtual001, TestSize.Level1)
 }
 
 /**
+ * @tc.name: SetDrawRegionForQuickReject001
+ * @tc.desc: test SetDrawRegionForQuickReject
+ * @tc.type: FUNC
+ * @tc.require: issueICDSYF
+ */
+HWTEST_F(RSUniRenderUtilTest, SetDrawRegionForQuickReject001, TestSize.Level1)
+{
+    constexpr int defaultDirtyRegionWidth{1000};
+    constexpr int defaultDirtyRegionHeight{2000};
+    Occlusion::Region mergedDirtyRects{Occlusion::Rect(0, 0, defaultDirtyRegionWidth, defaultDirtyRegionHeight)};
+
+    NodeId defaultSurfaceId = 10;
+    std::shared_ptr<RSSurfaceRenderNode> renderNode = std::make_shared<RSSurfaceRenderNode>(defaultSurfaceId);
+    auto surfaceAdapter = RSSurfaceRenderNodeDrawable::OnGenerate(renderNode);
+    ASSERT_TRUE(surfaceAdapter != nullptr);
+    std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr> allSurfaceDrawables{surfaceAdapter};
+
+    surfaceAdapter->renderParams_ = nullptr;
+    RSUniRenderUtil::SetDrawRegionForQuickReject(allSurfaceDrawables, mergedDirtyRects);
+    EXPECT_EQ(surfaceAdapter->GetDirtyRegionForQuickReject().empty(), true);
+
+    surfaceAdapter->renderParams_ = std::make_unique<RSSurfaceRenderParams>(defaultSurfaceId);
+    RSUniRenderUtil::SetDrawRegionForQuickReject(allSurfaceDrawables, mergedDirtyRects);
+    EXPECT_EQ(surfaceAdapter->GetDirtyRegionForQuickReject().empty(), true);
+
+    surfaceAdapter->renderParams_->isMainWindowType_ = false;
+    surfaceAdapter->renderParams_->isLeashWindow_ = false;
+    RSUniRenderUtil::SetDrawRegionForQuickReject(allSurfaceDrawables, mergedDirtyRects);
+    EXPECT_EQ(surfaceAdapter->GetDirtyRegionForQuickReject().empty(), true);
+
+    surfaceAdapter->renderParams_->isMainWindowType_ = false;
+    surfaceAdapter->renderParams_->isLeashWindow_ = true;
+    RSUniRenderUtil::SetDrawRegionForQuickReject(allSurfaceDrawables, mergedDirtyRects);
+    EXPECT_EQ(surfaceAdapter->GetDirtyRegionForQuickReject().empty(), false);
+
+    surfaceAdapter->dirtyRegionForQuickReject_.clear();
+    surfaceAdapter->renderParams_->isMainWindowType_ = true;
+    surfaceAdapter->renderParams_->isLeashWindow_ = false;
+    RSUniRenderUtil::SetDrawRegionForQuickReject(allSurfaceDrawables, mergedDirtyRects);
+    EXPECT_EQ(surfaceAdapter->GetDirtyRegionForQuickReject().empty(), false);
+
+    surfaceAdapter->dirtyRegionForQuickReject_.clear();
+    surfaceAdapter->renderParams_->isMainWindowType_ = true;
+    surfaceAdapter->renderParams_->isLeashWindow_ = true;
+    RSUniRenderUtil::SetDrawRegionForQuickReject(allSurfaceDrawables, mergedDirtyRects);
+    EXPECT_EQ(surfaceAdapter->GetDirtyRegionForQuickReject().empty(), false);
+}
+
+/**
  * @tc.name: FrameAwareTraceBoostTest
  * @tc.desc: test FrameAwareTraceBoost
  * @tc.type: FUNC
