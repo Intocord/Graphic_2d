@@ -68,8 +68,12 @@ public:
 
     bool IsValid() const;
 
+    void SetColorpallete(std::map<uint32_t, Color>& colorpallete);
+    const std::map<uint32_t, Color>& GetColorpallete() const;
+
 private:
     Color color_ = Color::FromArgbInt(DEFAULT_SPOT_COLOR);
+    std::map<uint32_t, Color> colorpallete_;
     float offsetX_ = DEFAULT_SHADOW_OFFSET_X;
     float offsetY_ = DEFAULT_SHADOW_OFFSET_Y;
     float radius_ = DEFAULT_SHADOW_RADIUS;

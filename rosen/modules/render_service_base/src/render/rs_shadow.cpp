@@ -128,5 +128,14 @@ bool RSShadow::IsValid() const
     return (ROSEN_GNE(GetElevation(), 0.f) && ROSEN_GNE(GetAlpha(), 0.f)) || (ROSEN_GNE(GetRadius(), 0.f));
 }
 
+void RSShadow::SetColorpallete(std::map<uint32_t, Color>& colorpallete)
+{
+    colorpallete_ = colorpallete;
+}
+
+const std::map<uint32_t, Color>& RSShadow::GetColorpallete() const
+{
+    return colorpallete_;
+}
 } // namespace Rosen
 } // namespace OHOS

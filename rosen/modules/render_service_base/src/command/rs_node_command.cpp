@@ -15,6 +15,7 @@
 
 #include "command/rs_node_command.h"
 #include "platform/common/rs_log.h"
+#include "rs_trace.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -195,6 +196,87 @@ void RSNodeCommandHelper::CommitDumpClientNodeTree(RSContext& context, NodeId no
 void RSNodeCommandHelper::SetCommitDumpNodeTreeProcessor(CommitDumpNodeTreeProcessor processor)
 {
     gCommitDumpNodeTreeProcessor = processor;
+}
+
+void RSNodeCommandHelper::UpdateColorpallete(RSContext& context, NodeId nodeId,
+    std::map<uint32_t, Color> palleteMap, RSColorpalleteType type)
+{
+    RS_TRACE_NAME_FMT("RSNodeCommandHelper::UpdateColorpallete: node: %llu, type:%u",
+        nodeId, type);
+    auto node = context.GetNodeMap().GetRenderNode<RSRenderNode>(nodeId);
+    if (node == nullptr) {
+        return;
+    }
+
+    RSModifierType modifierType = RSModifierType::INVALID;
+    auto& properties = node->GetMutableRenderProperties();
+    switch (type) {
+        case BACKGROUND_COLOR:
+            properties.SetBackgroundColorpallete(palleteMap);
+            modifierType = RSModifierType::BACKGROUND_COLOR;
+            break;
+        case FOREGROUND_COLOR:
+            properties.SetForegroundColorpallete(palleteMap);
+            modifierType = RSModifierType::FOREGROUND_COLOR;
+            break;
+        case SHADOW_COLOR:
+            properties.SetShadowColorpallete(palleteMap);
+            modifierType = RSModifierType::SHADOW_COLOR;
+            break;
+        case LIGHT_COLOR:
+            properties.SetLightColorpallete(palleteMap);
+            modifierType = RSModifierType::LIGHT_COLOR;
+            break;
+        default:
+            break;
+    }
+
+    if (modifierType == RSModifierType::INVALID) {
+        return;
+    }
+
+    if (palleteMap.empty()) {
+        context.DeleteColorpalleteNodeMap(nodeId, modifierType);
+        return;
+    }
+
+    context.AddColorpalleteNodeMap(nodeId, modifierType);
+}
+
+void RSNodeCommandHelper::UpdateColorpalleteVector4(RSContext& context, NodeId nodeId,
+    std::map<uint32_t, Vector4<Color>> palleteMap, RSColorpalleteType type)
+{
+    RS_TRACE_NAME_FMT("RSNodeCommandHelper::UpdateColorpalleteVector4: node: %llu, type:%u",
+        nodeId, type);
+    auto node = context.GetNodeMap().GetRenderNode<RSRenderNode>(nodeId);
+    if (node == nullptr) {
+        return;
+    }
+    RSModifierType modifierType = RSModifierType::INVALID;
+    auto& properties = node->GetMutableRenderProperties();
+    switch (type) {
+        case BORDER_COLOR:
+            properties.SetBorderColorpallete(palleteMap);
+            modifierType = RSModifierType::BORDER_COLOR;
+            break;
+        case OUTLINE_COLOR:
+            properties.SetOutlineColorpallete(palleteMap);
+            modifierType = RSModifierType::OUTLINE_COLOR;
+            break;
+        default:
+            break;
+    }
+
+    if (modifierType == RSModifierType::INVALID) {
+        return;
+    }
+
+    if (palleteMap.empty()) {
+        context.DeleteColorpalleteNodeMap(nodeId, modifierType);
+        return;
+    }
+
+    context.AddColorpalleteNodeMap(nodeId, modifierType);
 }
 } // namespace Rosen
 } // namespace OHOS

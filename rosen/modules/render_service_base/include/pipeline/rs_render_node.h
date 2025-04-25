@@ -874,6 +874,11 @@ public:
         return absRotation_;
     }
 
+    const std::map<PropertyId, std::shared_ptr<RSRenderModifier>>& GetModifiers() const
+    {
+        return modifiers_;
+    }
+
     CurFrameInfoDetail& GetCurFrameInfoDetail() { return curFrameInfoDetail_; }
 
     bool HasUnobscuredUEC() const;

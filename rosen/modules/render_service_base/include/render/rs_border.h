@@ -90,6 +90,8 @@ public:
     Vector4f GetDashWidthFour() const;
     Vector4f GetDashGapFour() const;
     Vector4f GetRadiusFour() const;
+    void SetColorpallete(std::map<uint32_t, Vector4<Color>>& colorpallete);
+    const std::map<uint32_t, Vector4<Color>>& GetColorpallete() const;
 
     bool HasBorder() const;
 
@@ -126,6 +128,7 @@ private:
     // Vectors containing uniform or four-sided border attributes.
     // If four-sided, the order of contents is left, top, right, bottom.
     std::vector<Color> colors_;
+    std::map<uint32_t, Vector4<Color>> colorpallete_;
     std::vector<float> widths_;
     std::vector<BorderStyle> styles_;
     // Dash params dashWidth and dashGap

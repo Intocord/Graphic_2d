@@ -206,6 +206,20 @@ public:
     bool GetUiCaptureCmdsExecutedFlag(NodeId nodeId);
     void EraseUiCaptureCmdsExecutedFlag(NodeId nodeId);
 
+    void AddColorpalleteNodeMap(NodeId id, RSModifierType type);
+    void DeleteColorpalleteNodeMap(NodeId id, RSModifierType type);
+    const std::unordered_map<NodeId, std::set<RSModifierType>>& GetColorpalleteNodeMap() const
+    {
+        return colorpalleteNodeMap_;
+    }
+
+    std::unordered_map<NodeId, std::set<RSModifierType>>& GetMutableColorpalleteNodeMap()
+    {
+        return colorpalleteNodeMap_;
+    }
+
+    void ClearColorpalleteNodeMapRedundancyData();
+
 private:
     // This function is used for initialization, should be called once after constructor.
     void Initialize();
@@ -239,6 +253,8 @@ private:
 
     std::unordered_map<NodeId, bool> uiCaptureCmdsExecutedFlag_;
     mutable std::mutex uiCaptureCmdsExecutedMutex_;
+
+    std::unordered_map<NodeId, std::set<RSModifierType>> colorpalleteNodeMap_;
 
     friend class RSRenderThread;
     friend class RSMainThread;

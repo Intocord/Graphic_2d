@@ -442,6 +442,7 @@ public:
     bool IsHardwareEnabledNodesNeedSync();
     bool WaitHardwareThreadTaskExecute();
     void NotifyHardwareThreadCanExecuteTask();
+    void AddColorpalleteAnimations(NodeId id, std::shared_ptr<RSRenderAnimation> animation);
 
 private:
     using TransactionDataIndexMap = std::unordered_map<pid_t,
@@ -571,6 +572,8 @@ private:
     void DumpEventHandlerInfo();
     std::string SubHistoryEventQueue(std::string input);
     std::string SubPriorityEventQueue(std::string input);
+
+    void ProcessColorpalleteAnimations();
 
     // Enable HWCompose
     void CollectInfoForHardwareComposer();
@@ -847,6 +850,8 @@ private:
 #endif
 
     std::function<void(const std::shared_ptr<RSSurfaceRenderNode>& surfaceNode)> consumeAndUpdateNode_;
+
+    std::vector<std::tuple<NodeId, std::shared_ptr<RSRenderAnimation>>> colorpalleteAnimations_;
 };
 } // namespace OHOS::Rosen
 #endif // RS_MAIN_THREAD

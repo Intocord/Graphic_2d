@@ -202,6 +202,8 @@ public:
     // foreground properties
     void SetForegroundColor(Color color);
     Color GetForegroundColor() const;
+    void SetForegroundColorpallete(std::map<uint32_t, Color>& foregroundColorpallete);
+    const std::map<uint32_t, Color>& GetForegroundColorpallete() const;
 
     // background properties
     void SetBackgroundColor(Color color);
@@ -222,6 +224,8 @@ public:
     float GetBgImageHeight() const;
     float GetBgImagePositionX() const;
     float GetBgImagePositionY() const;
+    void SetBackgroundColorpallete(std::map<uint32_t, Color>& backgroundColorpallete);
+    const std::map<uint32_t, Color>& GetBackgroundColorpallete() const;
 
     // border properties
     void SetBorderColor(Vector4<Color> color);
@@ -248,6 +252,10 @@ public:
     Vector4f GetOutlineDashGap() const;
     Vector4f GetOutlineRadius() const;
     const std::shared_ptr<RSBorder>& GetOutline() const;
+    void SetBorderColorpallete(std::map<uint32_t, Vector4<Color>>& colorpallete);
+    const std::map<uint32_t, Vector4<Color>>& GetBorderColorpallete() const;
+    void SetOutlineColorpallete(std::map<uint32_t, Vector4<Color>>& colorpallete);
+    const std::map<uint32_t, Vector4<Color>>& GetOutlineColorpallete() const;
 
     void SetForegroundEffectRadius(const float foregroundEffectRadius);
     float GetForegroundEffectRadius() const;
@@ -414,6 +422,8 @@ public:
     int GetShadowColorStrategy() const;
     const std::optional<RSShadow>& GetShadow() const;
     bool IsShadowValid() const;
+    void SetShadowColorpallete(std::map<uint32_t, Color>& colorpallete);
+    const std::map<uint32_t, Color>& GetShadowColorpallete() const;
 
     void SetFrameGravity(Gravity gravity);
     Gravity GetFrameGravity() const;
@@ -552,6 +562,9 @@ public:
     {
         return illuminatedPtr_;
     }
+
+    void SetLightColorpallete(std::map<uint32_t, Color>& colorpallete);
+    const std::map<uint32_t, Color>& GetLightColorpallete() const;
 
     void SetUseEffect(bool useEffect);
     bool GetUseEffect() const;

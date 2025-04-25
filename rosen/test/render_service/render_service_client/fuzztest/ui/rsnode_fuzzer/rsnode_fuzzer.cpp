@@ -166,6 +166,9 @@ void RSNodeFuzzTestInner02(std::shared_ptr<RSSurfaceNode> surfaceNode)
     Vector4f width(GetData<float>(), GetData<float>(), GetData<float>(), GetData<float>());
     Vector4<BorderStyle> style(
         GetData<BorderStyle>(), GetData<BorderStyle>(), GetData<BorderStyle>(), GetData<BorderStyle>());
+    std::map<uint32_t, uint32_t> typeColorMap = {{GetData<uint32_t>(), GetData<uint32_t>()}};
+    std::map<uint32_t, Vector4<Color>> typeColorV4Map =
+        {{GetData<uint32_t>(), Vector4<Color>(Color::FromArgbInt(GetData<uint32_t>()))}};
 
     surfaceNode->SetForegroundColor(GetData<uint32_t>());
     surfaceNode->SetBackgroundColor(GetData<uint32_t>());
@@ -205,6 +208,13 @@ void RSNodeFuzzTestInner02(std::shared_ptr<RSSurfaceNode> surfaceNode)
 
     surfaceNode->SetVisible(GetData<bool>());
     surfaceNode->SetPaintOrder(GetData<bool>());
+
+    surfaceNode->SetBackgroundColorpallete(typeColorMap);
+    surfaceNode->SetForegroundColorpallete(typeColorMap);
+    surfaceNode->SetShadowColorpallete(typeColorMap);
+    surfaceNode->SetLightColorpallete(typeColorMap);
+    surfaceNode->SetBorderColorpallete(typeColorV4Map);
+    surfaceNode->SetOutlineColorpallete(typeColorV4Map);
 }
 
 bool RSNodeFuzzTest(const uint8_t* data, size_t size)

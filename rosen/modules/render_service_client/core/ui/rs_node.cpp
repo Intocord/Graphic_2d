@@ -1571,12 +1571,16 @@ void RSNode::SetParticleNoiseFields(const std::shared_ptr<ParticleNoiseFields>& 
 // foreground
 void RSNode::SetForegroundColor(uint32_t colorValue)
 {
+    RS_TRACE_NAME_FMT("RSNode::SetForegroundColor, Id: %" PRIu64 ", %s, colorValue: 0x%x",
+        id_, GetNodeName().c_str(), colorValue);
     auto color = Color::FromArgbInt(colorValue);
     SetProperty<RSForegroundColorModifier, RSAnimatableProperty<Color>>(RSModifierType::FOREGROUND_COLOR, color);
 }
 
 void RSNode::SetBackgroundColor(uint32_t colorValue)
 {
+    RS_TRACE_NAME_FMT("RSNode::SetBackgroundColor, Id: %" PRIu64 ", %s, colorValue: 0x%x",
+        id_, GetNodeName().c_str(), colorValue);
     auto color = Color::FromArgbInt(colorValue);
     SetProperty<RSBackgroundColorModifier, RSAnimatableProperty<Color>>(RSModifierType::BACKGROUND_COLOR, color);
     if (color.GetAlpha() > 0) {
@@ -1662,6 +1666,9 @@ void RSNode::SetBorderColor(uint32_t left, uint32_t top, uint32_t right, uint32_
 // set inner border color
 void RSNode::SetBorderColor(const Vector4<Color>& color)
 {
+    RS_TRACE_NAME_FMT("RSNode::SetBorderColor, Id: %" PRIu64 ", %s, colors:[0x%x,0x%x,0x%x,0x%x]",
+        id_, GetNodeName().c_str(), color.x_.AsArgbInt(), color.y_.AsArgbInt(),
+        color.z_.AsArgbInt(), color.w_.AsArgbInt());
     SetProperty<RSBorderColorModifier, RSAnimatableProperty<Vector4<Color>>>(RSModifierType::BORDER_COLOR, color);
 }
 
@@ -1742,6 +1749,9 @@ void RSNode::SetOuterBorderRadius(const Vector4f& radius)
 
 void RSNode::SetOutlineColor(const Vector4<Color>& color)
 {
+    RS_TRACE_NAME_FMT("RSNode::SetOutlineColor, Id: %" PRIu64 ", %s, colors:[0x%x,0x%x,0x%x,0x%x]",
+        id_, GetNodeName().c_str(), color.x_.AsArgbInt(), color.y_.AsArgbInt(),
+        color.z_.AsArgbInt(), color.w_.AsArgbInt());
     SetProperty<RSOutlineColorModifier, RSAnimatableProperty<Vector4<Color>>>(
         RSModifierType::OUTLINE_COLOR, color);
 }
@@ -2117,6 +2127,8 @@ void RSNode::SetCompositingFilter(const std::shared_ptr<RSFilter>& compositingFi
 
 void RSNode::SetShadowColor(uint32_t colorValue)
 {
+    RS_TRACE_NAME_FMT("RSNode::SetShadowColor, Id: %" PRIu64 ", %s, colorValue: 0x%x",
+        id_, GetNodeName().c_str(), colorValue);
     auto color = Color::FromArgbInt(colorValue);
     SetProperty<RSShadowColorModifier, RSAnimatableProperty<Color>>(RSModifierType::SHADOW_COLOR, color);
 }
@@ -2941,6 +2953,8 @@ void RSNode::SetLightIntensity(float lightIntensity)
 void RSNode::SetLightColor(uint32_t lightColorValue)
 {
     CHECK_FALSE_RETURN(CheckMultiThreadAccess(__func__));
+    RS_TRACE_NAME_FMT("RSNode::SetLightColor, Id: %" PRIu64 ", %s, colorValue: 0x%x",
+        id_, GetNodeName().c_str(), lightColorValue);
     auto lightColor = Color::FromArgbInt(lightColorValue);
     SetProperty<RSLightColorModifier, RSAnimatableProperty<Color>>(RSModifierType::LIGHT_COLOR, lightColor);
 }
@@ -3608,5 +3622,57 @@ void RSNode::SetDrawNodeChangeCallback(DrawNodeChangeCallback callback)
     drawNodeChangeCallback_ = callback;
 }
 
+void RSNode::SetColorpallete(std::map<uint32_t, uint32_t>& typeColorMap, RSColorpalleteType type)
+{
+    RS_TRACE_NAME_FMT("RSNode::SetColorpallete, ColorpalleteType: %u, Id: %" PRIu64 ", typeColorMap[size: %d]",
+        type, id_, typeColorMap.size());
+    std::map<uint32_t, Color> palleteMap;
+    for (auto it = typeColorMap.begin(); it != typeColorMap.end(); ++it) {
+        palleteMap[it->first] = Color::FromArgbInt(it->second);
+    }
+    
+    std::unique_ptr<RSCommand> command =
+        std::make_unique<RSUpdateColorpallete>(GetId(), palleteMap, type);
+    AddCommand(command, true);
+}
+
+void RSNode::SetColorpallete(std::map<uint32_t, Vector4<Color>>& typeColorMap, RSColorpalleteType type)
+{
+    RS_TRACE_NAME_FMT("RSNode::SetColorpallete, ColorpalleteType: %u, Id: %" PRIu64 ", typeColorMap[size: %d]",
+        type, id_, typeColorMap.size());
+    std::unique_ptr<RSCommand> command =
+        std::make_unique<RSUpdateColorpalleteVector4>(GetId(), typeColorMap, type);
+    AddCommand(command, true);
+}
+
+void RSNode::SetForegroundColorpallete(std::map<uint32_t, uint32_t>& typeColorMap)
+{
+    SetColorpallete(typeColorMap, RSColorpalleteType::FOREGROUND_COLOR);
+}
+
+void RSNode::SetBackgroundColorpallete(std::map<uint32_t, uint32_t>& typeColorMap)
+{
+    SetColorpallete(typeColorMap, RSColorpalleteType::BACKGROUND_COLOR);
+}
+
+void RSNode::SetBorderColorpallete(std::map<uint32_t, Vector4<Color>>& typeColorMap)
+{
+    SetColorpallete(typeColorMap, RSColorpalleteType::BORDER_COLOR);
+}
+
+void RSNode::SetOutlineColorpallete(std::map<uint32_t, Vector4<Color>>& typeColorMap)
+{
+    SetColorpallete(typeColorMap, RSColorpalleteType::OUTLINE_COLOR);
+}
+
+void RSNode::SetShadowColorpallete(std::map<uint32_t, uint32_t>& typeColorMap)
+{
+    SetColorpallete(typeColorMap, RSColorpalleteType::SHADOW_COLOR);
+}
+
+void RSNode::SetLightColorpallete(std::map<uint32_t, uint32_t>& typeColorMap)
+{
+    SetColorpallete(typeColorMap, RSColorpalleteType::LIGHT_COLOR);
+}
 } // namespace Rosen
 } // namespace OHOS

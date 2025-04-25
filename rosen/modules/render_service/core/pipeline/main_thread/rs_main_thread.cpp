@@ -484,6 +484,7 @@ void RSMainThread::Init()
         SetRSEventDetectorLoopFinishTag();
         rsEventManager_.UpdateParam();
         ResetAnimateNodeFlag();
+        context_->ClearColorpalleteNodeMapRedundancyData();
         SKResourceManager::Instance().ReleaseResource();
         // release batched node from render tree (enabled by default, can be disabled in RSSystemProperties)
         RSRenderNodeGC::Instance().ReleaseFromTree();
@@ -1347,6 +1348,7 @@ void RSMainThread::CheckAndUpdateTransactionIndex(std::shared_ptr<TransactionDat
 void RSMainThread::ProcessCommandForUniRender()
 {
 #ifdef RS_ENABLE_GPU
+    ProcessColorpalleteAnimations();
     std::shared_ptr<TransactionDataMap> transactionDataEffective = nullptr;
     std::string transactionFlags;
     bool isNeedCacheCmd = CheckParallelSubThreadNodesStatus();
@@ -5253,6 +5255,21 @@ void RSMainThread::SetBufferInfo(uint64_t id, const std::string &name, uint32_t 
     rsVSyncDistributor_->SetBufferInfo(id, name, queueSize, bufferCount, lastConsumeTime);
 }
 
+void RSMainThread::AddColorpalleteAnimations(NodeId id, std::shared_ptr<RSRenderAnimation> animation)
+{
+    colorpalleteAnimations_.emplace_back(id, animation);
+}
+
+void RSMainThread::ProcessColorpalleteAnimations()
+{
+    RS_TRACE_NAME_FMT("ProcessColorpalleteAnimations: size: %u, time: %llu",
+        colorpalleteAnimations_.size(), context_->GetCurrentTimestamp());
+    for (auto [id, animation]: colorpalleteAnimations_) {
+        AnimationCommandHelper::CreateAnimation(*context_, id, animation);
+    }
+
+    colorpalleteAnimations_.clear();
+}
 void RSMainThread::OnFmtTraceSwitchCallback(const char *key, const char *value, void *context)
 {
     if (strcmp(key, ENABLE_DEBUG_FMT_TRACE) != 0) {

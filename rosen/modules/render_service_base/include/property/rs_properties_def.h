@@ -181,7 +181,9 @@ public:
     RectF bgImageRect_ = RectF();
     Vector4f bgImageInnerRect_ = Vector4f();
     Color backgroundColor_ = RgbPalette::Transparent();
+    std::map<uint32_t, Color> backgroundColorpallete_;
     Color foregroundColor_ = RgbPalette::Transparent();
+    std::map<uint32_t, Color> foregroundColorpallete_;
 };
 
 class Sandbox final {
@@ -259,6 +261,16 @@ public:
     {
         return radius_;
     }
+    
+    void SetLightColorpallete(std::map<uint32_t, Color>& lightColorpallete)
+    {
+        lightColorpallete_ = lightColorpallete;
+    }
+
+    const std::map<uint32_t, Color>& GetLightColorpallete() const
+    {
+        return lightColorpallete_;
+    }
 
 private:
     static float CalculateLightRadius(float lightPosZ)
@@ -274,6 +286,7 @@ private:
     float intensity_ = 0.f;
     float preIntensity_ = 0.f;
     Color lightColor_ = RgbPalette::White();
+    std::map<uint32_t, Color> lightColorpallete_;
     float radius_ = 0.f;
 };
 

@@ -67,6 +67,8 @@ const auto EMPTY_RECT = RectF();
 constexpr float SPHERIZE_VALID_EPSILON = 0.001f; // used to judge if spherize valid
 constexpr float ATTRACTION_VALID_EPSILON = 0.001f; // used to judge if attraction valid
 constexpr uint8_t BORDER_TYPE_NONE = (uint32_t)BorderStyle::NONE;
+const std::map<uint32_t, Color> EMPTY_COLORPALLETE = std::map<uint32_t, Color>();
+const std::map<uint32_t, Vector4<Color>> EMPTY_COLORPALLETE_VECTOR4 = std::map<uint32_t, Vector4<Color>>();
 
 using ResetPropertyFunc = void (*)(RSProperties* prop);
 // Every modifier before RSModifierType::CUSTOM is property modifier, and it should have a ResetPropertyFunc
@@ -4765,6 +4767,86 @@ void RSProperties::SetHaveEffectRegion(bool haveEffectRegion)
     }
 #endif
     haveEffectRegion_ = haveEffectRegion;
+}
+
+void RSProperties::SetBackgroundColorpallete(std::map<uint32_t, Color>& backgroundColorpallete)
+{
+    if (!decoration_) {
+        decoration_ = std::make_optional<Decoration>();
+    }
+
+    decoration_->backgroundColorpallete_ = backgroundColorpallete;
+}
+
+const std::map<uint32_t, Color>& RSProperties::GetBackgroundColorpallete() const
+{
+    return decoration_ ? decoration_->backgroundColorpallete_ : EMPTY_COLORPALLETE;
+}
+
+void RSProperties::SetForegroundColorpallete(std::map<uint32_t, Color>& foregroundColorpallete)
+{
+    if (!decoration_) {
+        decoration_ = std::make_optional<Decoration>();
+    }
+
+    decoration_->foregroundColorpallete_ = foregroundColorpallete;
+}
+
+const std::map<uint32_t, Color>& RSProperties::GetForegroundColorpallete() const
+{
+    return decoration_ ? decoration_->foregroundColorpallete_ : EMPTY_COLORPALLETE;
+}
+
+void RSProperties::SetBorderColorpallete(std::map<uint32_t, Vector4<Color>>& colorpallete)
+{
+    if (!border_) {
+        border_ = std::make_shared<RSBorder>();
+    }
+    border_->SetColorpallete(colorpallete);
+}
+
+const std::map<uint32_t, Vector4<Color>>& RSProperties::GetBorderColorpallete() const
+{
+    return border_ ? border_->GetColorpallete() : EMPTY_COLORPALLETE_VECTOR4;
+}
+
+void RSProperties::SetOutlineColorpallete(std::map<uint32_t, Vector4<Color>>& colorpallete)
+{
+    if (!outline_) {
+        outline_ = std::make_shared<RSBorder>(true);
+    }
+    outline_->SetColorpallete(colorpallete);
+}
+
+const std::map<uint32_t, Vector4<Color>>& RSProperties::GetOutlineColorpallete() const
+{
+    return outline_ ? outline_->GetColorpallete() : EMPTY_COLORPALLETE_VECTOR4;
+}
+
+void RSProperties::SetShadowColorpallete(std::map<uint32_t, Color>& colorpallete)
+{
+    if (!shadow_.has_value()) {
+        shadow_ = std::make_optional<RSShadow>();
+    }
+    shadow_->SetColorpallete(colorpallete);
+}
+
+const std::map<uint32_t, Color>& RSProperties::GetShadowColorpallete() const
+{
+    return shadow_ ? shadow_->GetColorpallete() : EMPTY_COLORPALLETE;
+}
+
+void RSProperties::SetLightColorpallete(std::map<uint32_t, Color>& colorpallete)
+{
+    if (!lightSourcePtr_) {
+        lightSourcePtr_ = std::make_shared<RSLightSource>();
+    }
+    lightSourcePtr_->SetLightColorpallete(colorpallete);
+}
+
+const std::map<uint32_t, Color>& RSProperties::GetLightColorpallete() const
+{
+    return lightSourcePtr_ ? lightSourcePtr_->GetLightColorpallete() : EMPTY_COLORPALLETE;
 }
 } // namespace Rosen
 } // namespace OHOS

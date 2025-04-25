@@ -17,6 +17,7 @@
 
 #include "pipeline/rs_render_node.h"
 #include "platform/common/rs_log.h"
+#include "rs_trace.h"
 
 namespace OHOS::Rosen {
 void RSContext::RegisterAnimatingRenderNode(const std::shared_ptr<RSRenderNode>& nodePtr)
@@ -116,5 +117,42 @@ bool RSContext::GetUiCaptureCmdsExecutedFlag(NodeId nodeId)
     } else {
         return true;
     }
+}
+
+void RSContext::AddColorpalleteNodeMap(NodeId id, RSModifierType type)
+{
+    if (colorpalleteNodeMap_.find(id) != colorpalleteNodeMap_.end()) {
+        colorpalleteNodeMap_[id].emplace(type);
+        return;
+    }
+
+    std::set<RSModifierType> typeSet = {type};
+    colorpalleteNodeMap_[id] = typeSet;
+}
+
+void RSContext::DeleteColorpalleteNodeMap(NodeId id, RSModifierType type)
+{
+    if (colorpalleteNodeMap_.find(id) == colorpalleteNodeMap_.end()) {
+        return;
+    }
+
+    colorpalleteNodeMap_[id].erase(type);
+    if (colorpalleteNodeMap_[id].empty()) {
+        colorpalleteNodeMap_.erase(id);
+    }
+}
+
+void RSContext::ClearColorpalleteNodeMapRedundancyData()
+{
+    for (auto it = colorpalleteNodeMap_.begin(); it != colorpalleteNodeMap_.end();) {
+        auto nodeId = it->first;
+        it++;
+        auto node = nodeMap.GetRenderNode<RSRenderNode>(nodeId);
+        if (node == nullptr) {
+            colorpalleteNodeMap_.erase(nodeId);
+        }
+    }
+    RS_TRACE_NAME_FMT("RSContext::ClearColorpalleteNodeMapRedundancyData: size: %u",
+        colorpalleteNodeMap_.size());
 }
 } // namespace OHOS::Rosen
