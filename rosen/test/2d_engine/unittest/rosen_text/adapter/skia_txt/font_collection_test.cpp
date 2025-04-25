@@ -15,9 +15,8 @@
 
 #include <fstream>
 
-#include "font_collection.h"
 #include "gtest/gtest.h"
-#include "txt/platform.h"
+#include "font_collection.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -78,41 +77,23 @@ HWTEST_F(OH_Drawing_FontCollectionTest, OH_Drawing_FontCollectionTest001, TestSi
 
 /*
  * @tc.name: OH_Drawing_FontCollectionTest002
- * @tc.desc: test for register same typeface
+ * @tc.desc: test for RegisterTypeface
  * @tc.type: FUNC
  */
 HWTEST_F(OH_Drawing_FontCollectionTest, OH_Drawing_FontCollectionTest002, TestSize.Level1)
 {
-    OHOS::Rosen::Drawing::Typeface::RegisterCallBackFunc([](auto) { return true; });
-    std::string sansData = GetFileData(sansFile_);
-    // 10000 just for test
-    const size_t minSize = 10000;
-    EXPECT_GE(sansData.size(), minSize);
-    auto typefaces = fontCollection_->LoadThemeFont(
-        "familyname", { { reinterpret_cast<const uint8_t*>(sansData.c_str()), sansData.size() } });
-    auto typefaces1 = fontCollection_->LoadThemeFont(
-        "familyname", { { reinterpret_cast<const uint8_t*>(sansData.c_str()), sansData.size() } });
-    ASSERT_EQ(typefaces.size(), 1);
-    ASSERT_EQ(typefaces1.size(), typefaces.size());
-    EXPECT_EQ(typefaces[0]->GetFamilyName(), typefaces1[0]->GetFamilyName());
-    auto themeFamilies = SPText::DefaultFamilyNameMgr::GetInstance().GetThemeFontFamilies();
-    ASSERT_EQ(themeFamilies.size(), typefaces.size());
-    ASSERT_EQ(fontMgr_->CountFamilies(), typefaces.size());
-
-    const char* result[] = { sansFamily_, cjkFamily_ };
-    for (size_t i = 0; i < themeFamilies.size(); i += 1) {
-        auto themeFamily = SPText::DefaultFamilyNameMgr::GetInstance().GenerateThemeFamilyName(i);
-        EXPECT_EQ(themeFamilies[i], themeFamily);
-        EXPECT_EQ(typefaces[i]->GetFamilyName(), result[i]);
-        auto styleSet = fontMgr_->MatchFamily(themeFamily.c_str());
-        ASSERT_NE(styleSet, nullptr);
-        EXPECT_EQ(styleSet->Count(), 1);
-        auto typeface = styleSet->CreateTypeface(0);
-        ASSERT_NE(typeface, nullptr);
-        EXPECT_EQ(typeface->GetFamilyName(), result[i]);
-    }
-    fontCollection_->ClearThemeFont();
-    EXPECT_EQ(fontMgr_->CountFamilies(), 0);
+    auto fontCollection = OHOS::Rosen::FontCollection::From(nullptr);
+    auto typeface = OHOS::Rosen::Drawing::Typeface::MakeDefault();
+    OHOS::Rosen::Drawing::Typeface::RegisterCallBackFunc([](std::shared_ptr<OHOS::Rosen::Drawing::Typeface> typeface) {
+        return false;
+    });
+    EXPECT_EQ(fontCollection->RegisterTypeface(typeface), false);
+    OHOS::Rosen::Drawing::Typeface::RegisterCallBackFunc([](std::shared_ptr<OHOS::Rosen::Drawing::Typeface> typeface) {
+        return typeface != nullptr;
+    });
+    EXPECT_EQ(fontCollection->RegisterTypeface(nullptr), false);
+    EXPECT_EQ(fontCollection->RegisterTypeface(typeface), true);
+    EXPECT_EQ(fontCollection->RegisterTypeface(typeface), true);
 }
 
 /*
@@ -151,141 +132,14 @@ HWTEST_F(OH_Drawing_FontCollectionTest, OH_Drawing_FontCollectionTest004, TestSi
 
     res = fontCollection_->LoadSymbolFont("testCustomSymbol", buffer.get(), bufferSize);
     EXPECT_EQ(res, LoadSymbolErrorCode::SUCCESS);
-    auto adaptFontCollection = reinterpret_cast<AdapterTxt::FontCollection*>(fontCollection_.get());
-    EXPECT_EQ(adaptFontCollection->typefaceSet_.size(), 1);
+    auto adaptFontCollection = reinterpret_cast<AdapterTxt::FontCollection*>(fontCollection.get());
+    EXPECT_EQ(adaptFontCollection->typefaces_.size(), 1);
 
     // When loading the same data repeatedly, return success without increasing the count;
     res = fontCollection_->LoadSymbolFont("testCustomSymbol", buffer.get(), bufferSize);
     EXPECT_EQ(res, LoadSymbolErrorCode::SUCCESS);
-    EXPECT_EQ(adaptFontCollection->typefaceSet_.size(), 1);
+    EXPECT_EQ(adaptFontCollection->typefaces_.size(), 1);
 }
 
-/*
- * @tc.name: OH_Drawing_FontCollectionTest005
- * @tc.desc: test for LoadThemeFont with 2 fonts
- * @tc.type: FUNC
- */
-HWTEST_F(OH_Drawing_FontCollectionTest, OH_Drawing_FontCollectionTest005, TestSize.Level1)
-{
-    OHOS::Rosen::Drawing::Typeface::RegisterCallBackFunc([](auto) { return true; });
-    std::string sansData = GetFileData(sansFile_);
-    std::string cjkData = GetFileData(cjkFile_);
-    // 10000 just for test
-    const size_t minSize = 10000;
-    EXPECT_GE(sansData.size(), minSize);
-    EXPECT_GE(cjkData.size(), minSize);
-    fontCollection_->ClearThemeFont();
-    auto typefaces = fontCollection_->LoadThemeFont(
-        "familyname", { { reinterpret_cast<const uint8_t*>(sansData.c_str()), sansData.size() },
-                          { reinterpret_cast<const uint8_t*>(cjkData.c_str()), cjkData.size() } });
-    // 2 is the theme families' size
-    ASSERT_EQ(typefaces.size(), 2);
-    auto themeFamilies = SPText::DefaultFamilyNameMgr::GetInstance().GetThemeFontFamilies();
-    ASSERT_EQ(themeFamilies.size(), typefaces.size());
-    ASSERT_EQ(fontMgr_->CountFamilies(), typefaces.size());
-
-    const char* result[] = { sansFamily_, cjkFamily_ };
-    for (size_t i = 0; i < themeFamilies.size(); i += 1) {
-        auto themeFamily = SPText::DefaultFamilyNameMgr::GetInstance().GenerateThemeFamilyName(i);
-        EXPECT_EQ(themeFamilies[i], themeFamily);
-        EXPECT_EQ(typefaces[i]->GetFamilyName(), result[i]);
-        auto styleSet = fontMgr_->MatchFamily(themeFamily.c_str());
-        ASSERT_NE(styleSet, nullptr);
-        EXPECT_EQ(styleSet->Count(), 1);
-        auto typeface = styleSet->CreateTypeface(0);
-        ASSERT_NE(typeface, nullptr);
-        EXPECT_EQ(typeface->GetFamilyName(), result[i]);
-    }
-
-    fontCollection_->ClearThemeFont();
-    EXPECT_EQ(fontMgr_->CountFamilies(), 0);
-}
-
-/*
- * @tc.name: OH_Drawing_FontCollectionTest006
- * @tc.desc: test for LoadThemeFont with 3 fonts
- * @tc.type: FUNC
- */
-HWTEST_F(OH_Drawing_FontCollectionTest, OH_Drawing_FontCollectionTest006, TestSize.Level1)
-{
-    OHOS::Rosen::Drawing::Typeface::RegisterCallBackFunc([](auto) { return true; });
-    std::string sansData = GetFileData(sansFile_);
-    std::string cjkData = GetFileData(cjkFile_);
-    std::string mathData = GetFileData(mathFile_);
-    // 10000 just for test
-    const size_t minSize = 10000;
-    EXPECT_GE(sansData.size(), minSize);
-    EXPECT_GE(cjkData.size(), minSize);
-    EXPECT_GE(mathData.size(), minSize);
-    fontCollection_->ClearThemeFont();
-    auto typefaces = fontCollection_->LoadThemeFont(
-        "familyname", { { reinterpret_cast<const uint8_t*>(sansData.c_str()), sansData.size() },
-                          { reinterpret_cast<const uint8_t*>(cjkData.c_str()), cjkData.size() },
-                          { reinterpret_cast<const uint8_t*>(mathData.c_str()), mathData.size() } });
-    // 3 is the theme families' size
-    ASSERT_EQ(typefaces.size(), 3);
-    auto themeFamilies = SPText::DefaultFamilyNameMgr::GetInstance().GetThemeFontFamilies();
-    ASSERT_EQ(themeFamilies.size(), typefaces.size());
-    ASSERT_EQ(fontMgr_->CountFamilies(), typefaces.size());
-    
-    const char* result[] = { sansFamily_, cjkFamily_, mathFamily_ };
-    for (size_t i = 0; i < themeFamilies.size(); i += 1) {
-        auto themeFamily = SPText::DefaultFamilyNameMgr::GetInstance().GenerateThemeFamilyName(i);
-        EXPECT_EQ(themeFamilies[i], themeFamily);
-        EXPECT_EQ(typefaces[i]->GetFamilyName(), result[i]);
-        auto styleSet = fontMgr_->MatchFamily(themeFamily.c_str());
-        ASSERT_NE(styleSet, nullptr);
-        EXPECT_EQ(styleSet->Count(), 1);
-        auto typeface = styleSet->CreateTypeface(0);
-        ASSERT_NE(typeface, nullptr);
-        EXPECT_EQ(typeface->GetFamilyName(), result[i]);
-    }
-
-    fontCollection_->ClearThemeFont();
-    EXPECT_EQ(fontMgr_->CountFamilies(), 0);
-}
-
-/*
- * @tc.name: OH_Drawing_FontCollectionTest007
- * @tc.desc: test for LoadThemeFont with 3 fonts but 1 is null
- * @tc.type: FUNC
- */
-HWTEST_F(OH_Drawing_FontCollectionTest, OH_Drawing_FontCollectionTest007, TestSize.Level1)
-{
-    OHOS::Rosen::Drawing::Typeface::RegisterCallBackFunc([](auto) { return true; });
-    std::string sansData = GetFileData(sansFile_);
-    std::string cjkData = GetFileData(cjkFile_);
-    // 10000 just for test
-    const size_t minSize = 10000;
-    EXPECT_GE(sansData.size(), minSize);
-    EXPECT_GE(cjkData.size(), minSize);
-    fontCollection_->ClearThemeFont();
-    auto typefaces = fontCollection_->LoadThemeFont(
-        "familyname", { { reinterpret_cast<const uint8_t*>(sansData.c_str()), sansData.size() },
-                        // size of "12345" is 5
-                        { reinterpret_cast<const uint8_t*>("12345"), 5 },
-                        { reinterpret_cast<const uint8_t*>(cjkData.c_str()), cjkData.size() }});
-    // 2 is the theme families' size
-    ASSERT_EQ(typefaces.size(), 2);
-    auto themeFamilies = SPText::DefaultFamilyNameMgr::GetInstance().GetThemeFontFamilies();
-    ASSERT_EQ(themeFamilies.size(), typefaces.size());
-    ASSERT_EQ(fontMgr_->CountFamilies(), typefaces.size());
-    
-    const char* result[] = { sansFamily_, cjkFamily_ };
-    for (size_t i = 0; i < themeFamilies.size(); i += 1) {
-        auto themeFamily = SPText::DefaultFamilyNameMgr::GetInstance().GenerateThemeFamilyName(i);
-        EXPECT_EQ(themeFamilies[i], themeFamily);
-        EXPECT_EQ(typefaces[i]->GetFamilyName(), result[i]);
-        auto styleSet = fontMgr_->MatchFamily(themeFamily.c_str());
-        ASSERT_NE(styleSet, nullptr);
-        EXPECT_EQ(styleSet->Count(), 1);
-        auto typeface = styleSet->CreateTypeface(0);
-        ASSERT_NE(typeface, nullptr);
-        EXPECT_EQ(typeface->GetFamilyName(), result[i]);
-    }
-
-    fontCollection_->ClearThemeFont();
-    EXPECT_EQ(fontMgr_->CountFamilies(), 0);
-}
 } // namespace Rosen
 } // namespace OHOS
