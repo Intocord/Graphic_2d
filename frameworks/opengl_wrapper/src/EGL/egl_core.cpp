@@ -28,10 +28,6 @@
 namespace {
     bool CheckIfWhiteAPP()
     {
-        const char* value = getenv("MESA_WHITE_APP");
-        if (value == nullptr) {
-            WLOGD(Failed to get env MESA_WHITE_APP);
-        }
         std::string processName;
         constexpr int pnameLen = 512;
         char pName[pnameLen + 1] = {0};
@@ -41,10 +37,8 @@ namespace {
         } else {
             processName = pName;
         }
-        return value || processName == std::string("com.zwsoft.zwcad.PE")
-                     || processName == std::string("com.samples.ndkxcomponent")
-                     || processName == std::string("com.gstarcad.hmos.gcad")
-                     || processName == std::string("com.example.test_hap");
+        return processName == std::string("com.zwsoft.zwcad.PE")
+            || processName == std::string("com.gstarcad.hmos.gcad");
     }
 }
 
