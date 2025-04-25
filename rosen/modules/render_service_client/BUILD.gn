@@ -335,7 +335,11 @@ ohos_shared_library("librender_service_client") {
     "../2d_graphics:export_config",
   ]
 
-  public_deps = [ ":render_service_client_src" ]
+  deps = [
+    ":render_service_client_src",
+    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$graphic_2d_root/frameworks/opengl_wrapper:EGL",
+  ]
 
   external_deps = [ "hilog:libhilog" ]
 
@@ -343,9 +347,18 @@ ohos_shared_library("librender_service_client") {
     configs = [ ":render_service_client_link_config" ]
   }
 
-  public_external_deps = []
+  public_external_deps = [
+    "graphic_surface:sync_fence",
+    "openssl:libcrypto_shared",
+    "skia:skia_canvaskit",
+  ]
+
   if (rosen_is_ohos) {
-    public_external_deps += [ "graphic_surface:surface" ]
+    public_external_deps += [
+      "c_utils:utils",
+      "graphic_surface:surface",
+      "image_framework:image_native",
+    ]
   } else if (rosen_preview) {
     public_external_deps += [ "graphic_surface:surface_headers" ]
   }
