@@ -14,13 +14,15 @@
 #####################hydra-fuzz###################
 import("//build/config/features.gni")
 import("//build/test.gni")
+import("//foundation/graphic/graphic_2d/graphic_config.gni")
+
 module_output_path = "graphic_2d/graphic_2d"
 
 ##############################fuzztest##########################################
 ohos_fuzztest("GpuContextFuzzTest") {
   module_out_path = module_output_path
   fuzz_config_file =
-      "../../../../../test/2d_graphics/fuzztest/image/gpucontext_fuzzer"
+      "$graphic_2d_root/rosen/test/2d_graphics/fuzztest/image/gpucontext_fuzzer"
 
   sources = [
     "get_object.h",
@@ -35,17 +37,17 @@ ohos_fuzztest("GpuContextFuzzTest") {
   ]
 
   include_dirs = [
-    "../../../../../modules/2d_graphics/include",
-    "../../../../../modules/2d_graphics/src",
-    "../../../../../modules/2d_graphics/src/render_context",
-    "../../../../../modules/render_service_base/include",
-    "../../../../../test/2d_graphics/fuzztest",
+    "$graphic_2d_root/rosen/modules/2d_graphics/include",
+    "$graphic_2d_root/rosen/modules/2d_graphics/src",
+    "$graphic_2d_root/rosen/modules/2d_graphics/src/render_context",
+    "$graphic_2d_root/rosen/modules/render_service_base/include",
+    "$graphic_2d_root/rosen/test/2d_graphics/fuzztest",
     "../third_party/openssl/include",
   ]
 
   deps = [
-    "../../../../../modules/2d_graphics:2d_graphics",
-    "../../../../../modules/render_service_base:librender_service_base",
+    "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
   ]
 
   external_deps = [
