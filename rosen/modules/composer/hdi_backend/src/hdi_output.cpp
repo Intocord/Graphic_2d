@@ -526,13 +526,13 @@ int32_t HdiOutput::CommitAndGetReleaseFence(
 int32_t HdiOutput::UpdateInfosAfterCommit(sptr<SyncFence> fbFence)
 {
     std::unique_lock<std::mutex> lock(mutex_);
-    if (thirdFrameAheadPresentFence_ == nullptr) {
-        return GRAPHIC_DISPLAY_NULL_PTR;
-    }
     UpdatePrevLayerInfoLocked();
 
     if (sampler_ == nullptr) {
         sampler_ = CreateVSyncSampler();
+    }
+    if (thirdFrameAheadPresentFence_ == nullptr) {
+        return GRAPHIC_DISPLAY_NULL_PTR;
     }
     int64_t timestamp = thirdFrameAheadPresentFence_->SyncFileReadTimestamp();
     bool startSample = false;
