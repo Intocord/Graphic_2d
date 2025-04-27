@@ -40,10 +40,10 @@ ohos_shared_library("libnative_display_soloist") {
     "$graphic_2d_root/utils/log",
     "$graphic_2d_root/interfaces/inner_api/common",
     "$graphic_2d_root/interfaces/inner_api/hyper_graphic_manager",
-    "$graphic_2d_root/rosen/modules/hyper_graphic_manager/core/config",
-    "$graphic_2d_root/rosen/modules/hyper_graphic_manager/core/native_display_soloist",
-    "$graphic_2d_root/rosen/modules/render_service_client/core/ui",
-    "$graphic_2d_root/rosen/modules/render_service_base/include/animation",
+    "$rosen_root/modules/hyper_graphic_manager/core/config",
+    "$rosen_root/modules/hyper_graphic_manager/core/native_display_soloist",
+    "$rosen_root/modules/render_service_client/core/ui",
+    "$rosen_root/modules/render_service_base/include/animation",
   ]
 
   configs = [ ":native_display_soloist_config" ]
@@ -52,8 +52,8 @@ ohos_shared_library("libnative_display_soloist") {
   output_extension = "so"
 
   deps = [
-    "$graphic_2d_root/rosen/modules/hyper_graphic_manager:libhyper_graphic_manager",
-    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
+    "$rosen_root/modules/hyper_graphic_manager:libhyper_graphic_manager",
+    "$rosen_root/modules/render_service_client:librender_service_client",
   ]
 
   innerapi_tags = [ "ndk" ]

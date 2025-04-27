@@ -22,8 +22,8 @@ ohos_executable("dtk") {
   }
   defines = []
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/2d_graphics/src/drawing/engine_adapter",
-    "$graphic_2d_root/rosen/test/dtk",
+    "$rosen_root/modules/2d_graphics/src/drawing/engine_adapter",
+    "$rosen_root/test/dtk",
   ]
 
   # function demo
@@ -95,12 +95,12 @@ ohos_executable("dtk") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics",
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/2d_graphics:2d_graphics",
+    "$rosen_root/modules/render_service_base:librender_service_base",
   ]
-  deps += [ "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client" ]
+  deps += [ "$rosen_root/modules/render_service_client:librender_service_client" ]
 
-  include_dirs += [ "$graphic_2d_root/rosen/modules/render_service_base/src" ]
+  include_dirs += [ "$rosen_root/modules/render_service_base/src" ]
   if (defined(use_rosen_drawing) && use_rosen_drawing) {
     defines += [ "USE_ROSEN_DRAWING" ]
   }

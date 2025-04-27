@@ -40,9 +40,9 @@ group("test") {
 config("render_test") {
   visibility = [ ":*" ]
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/render_service/core",
-    "$graphic_2d_root/rosen/modules/render_service_profiler",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/modules/render_service/core",
+    "$rosen_root/modules/render_service_profiler",
   ]
 }
 
@@ -54,12 +54,12 @@ ohos_unittest("RSProfilerArchiveTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service:librender_service",
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service:librender_service",
+    "$rosen_root/modules/render_service_base:librender_service_base",
   ]
 
   external_deps = [
@@ -78,7 +78,7 @@ ohos_unittest("RSProfilerCaptureDataTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   cflags = [
@@ -87,8 +87,8 @@ ohos_unittest("RSProfilerCaptureDataTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service:librender_service",
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service:librender_service",
+    "$rosen_root/modules/render_service_base:librender_service_base",
   ]
 
   external_deps = [
@@ -107,7 +107,7 @@ ohos_unittest("RSProfilerNetworkTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   cflags = [
@@ -116,8 +116,8 @@ ohos_unittest("RSProfilerNetworkTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service:librender_service",
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service:librender_service",
+    "$rosen_root/modules/render_service_base:librender_service_base",
   ]
 
   external_deps = [
@@ -136,7 +136,7 @@ ohos_unittest("RSProfilerPacketTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   cflags = [
@@ -145,8 +145,8 @@ ohos_unittest("RSProfilerPacketTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service:librender_service",
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service:librender_service",
+    "$rosen_root/modules/render_service_base:librender_service_base",
   ]
 
   external_deps = [
@@ -165,7 +165,7 @@ ohos_unittest("RSProfilerSocketTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   cflags = [
@@ -174,8 +174,8 @@ ohos_unittest("RSProfilerSocketTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service:librender_service",
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service:librender_service",
+    "$rosen_root/modules/render_service_base:librender_service_base",
   ]
 
   external_deps = [
@@ -195,7 +195,7 @@ ohos_unittest("RSProfilerTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   cflags = [
@@ -204,9 +204,9 @@ ohos_unittest("RSProfilerTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service:librender_service",
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/test/render_service/render_service/unittest/pipeline:rs_test_common",
+    "$rosen_root/modules/render_service:librender_service",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/test/render_service/render_service/unittest/pipeline:rs_test_common",
   ]
 
   external_deps = [
@@ -230,12 +230,12 @@ ohos_unittest("RSProfilerUtilsTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service:librender_service",
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service:librender_service",
+    "$rosen_root/modules/render_service_base:librender_service_base",
   ]
 
   external_deps = [
@@ -254,12 +254,12 @@ ohos_unittest("RSProfilerCommandTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service:librender_service",
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service:librender_service",
+    "$rosen_root/modules/render_service_base:librender_service_base",
   ]
 
   external_deps = [

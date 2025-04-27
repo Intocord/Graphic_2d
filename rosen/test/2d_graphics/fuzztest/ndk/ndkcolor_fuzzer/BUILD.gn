@@ -21,14 +21,14 @@ module_out_path = "graphic_2d/graphic_2d"
 ohos_fuzztest("NdkColorFuzzTest") {
   module_out_path = module_out_path
   fuzz_config_file =
-      "$graphic_2d_root/rosen/test/2d_graphics/fuzztest/ndk/ndkcolor_fuzzer"
+      "$rosen_root/test/2d_graphics/fuzztest/ndk/ndkcolor_fuzzer"
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/2d_graphics/include",
-    "$graphic_2d_root/rosen/modules/2d_graphics/src",
-    "$graphic_2d_root/rosen/modules/2d_graphics/src/drawing/engine_adapter",
-    "$graphic_2d_root/rosen/test/2d_graphics/fuzztest",
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
+    "$rosen_root/modules/2d_graphics/include",
+    "$rosen_root/modules/2d_graphics/src",
+    "$rosen_root/modules/2d_graphics/src/drawing/engine_adapter",
+    "$rosen_root/test/2d_graphics/fuzztest",
+    "$rosen_root/modules/render_service_base/include",
   ]
   cflags = [
     "-g",
@@ -42,7 +42,7 @@ ohos_fuzztest("NdkColorFuzzTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/2d_graphics/drawing_ndk:native_drawing_ndk",
+    "$rosen_root/modules/2d_graphics/drawing_ndk:native_drawing_ndk",
   ]
 
   part_name = "graphic_2d"

@@ -17,7 +17,7 @@ import("//foundation/graphic/graphic_2d/graphic_config.gni")
 ohos_unittest("frame_analyzer_test") {
   module_out_path = "graphic_2d/graphic_2d/frame_analyzer"
 
-  include_dirs = [ "$graphic_2d_root/rosen/modules/frame_analyzer/src" ]
+  include_dirs = [ "$rosen_root/modules/frame_analyzer/src" ]
 
   sources = [
     "frame_collector_test.cpp",

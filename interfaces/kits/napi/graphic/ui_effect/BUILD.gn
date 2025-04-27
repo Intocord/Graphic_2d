@@ -39,8 +39,8 @@ ohos_shared_library("uieffect_napi") {
   }
   include_dirs = [
     "include",
-    "$graphic_2d_root/rosen/modules/2d_graphics/include",
-    "$graphic_2d_root/rosen/modules/render_service_client/core/ui_effect",
+    "$rosen_root/modules/2d_graphics/include",
+    "$rosen_root/modules/render_service_client/core/ui_effect",
     "$graphic_2d_root/utils/log",
   ]
 
@@ -54,8 +54,8 @@ ohos_shared_library("uieffect_napi") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics",
-    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
+    "$rosen_root/modules/2d_graphics:2d_graphics",
+    "$rosen_root/modules/render_service_client:librender_service_client",
   ]
 
   external_deps = [

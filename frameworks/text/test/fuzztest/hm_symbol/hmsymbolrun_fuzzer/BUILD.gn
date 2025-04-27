@@ -42,7 +42,7 @@ ohos_fuzztest("HmSymbolRunFuzzTest") {
     "-fno-omit-frame-pointer",
   ]
 
-  deps = [ "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics" ]
+  deps = [ "$rosen_root/modules/2d_graphics:2d_graphics" ]
 
   part_name = "graphic_2d"
   subsystem_name = "graphic"

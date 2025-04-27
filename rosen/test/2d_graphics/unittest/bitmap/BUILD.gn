@@ -22,14 +22,14 @@ ohos_unittest("2d_graphics_bitmap_test") {
   sources = [ "bitmap_test.cpp" ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/2d_graphics/include",
-    "$graphic_2d_root/rosen/modules/2d_graphics/src",
+    "$rosen_root/modules/2d_graphics/include",
+    "$rosen_root/modules/2d_graphics/src",
   ]
 
   deps = [
     "$graphic_2d_root/frameworks/opengl_wrapper:EGL",
     "$graphic_2d_root/frameworks/opengl_wrapper:GLESv3",
-    "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics",
+    "$rosen_root/modules/2d_graphics:2d_graphics",
   ]
 
   defines = [ "ROSEN_OHOS" ]

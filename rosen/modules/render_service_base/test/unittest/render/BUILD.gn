@@ -25,8 +25,8 @@ ohos_unittest("RSRenderTest") {
   configs = [ ":rs_render_test_config" ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_base:render_service_base_src",
     "$third_party_path/googletest:gtest_main",
     "$window_base_path/wm:libwm",
   ]
@@ -45,7 +45,7 @@ config("rs_render_test_config") {
   visibility = [ ":*" ]
   include_dirs = [
     "$window_base_path/interfaces/innerkits",
-    "$graphic_2d_root/rosen/modules/render_service_base",
+    "$rosen_root/modules/render_service_base",
   ]
 
   cflags = [

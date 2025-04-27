@@ -22,15 +22,15 @@ config("libhyper_graphic_manager_config") {
     "core/frame_rate_manager",
     "core/hgm_screen_manager",
     "core/utils",
-    "$graphic_2d_root/rosen/modules/composer/hdi_backend/include",
-    "$graphic_2d_root/rosen/modules/platform/ipc_core",
-    "$graphic_2d_root/rosen/modules/render_service/core",
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/composer/vsync/include",
+    "$rosen_root/modules/composer/hdi_backend/include",
+    "$rosen_root/modules/platform/ipc_core",
+    "$rosen_root/modules/render_service/core",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/modules/composer/vsync/include",
     "$graphic_2d_root/utils/log",
     "$graphic_2d_root/interfaces/inner_api/composer",
     "$graphic_2d_root/interfaces/inner_api/common",
-    "$graphic_2d_root/rosen/modules/render_frame_trace/include",
+    "$rosen_root/modules/render_frame_trace/include",
     "$graphic_2d_root/utils/log",
     "$graphic_2d_root/utils/sandbox",
   ]
@@ -94,9 +94,9 @@ ohos_shared_library("libhyper_graphic_manager") {
   }
 
   deps = [
-    "$graphic_2d_root/rosen/modules/composer:libcomposer",
-    "$graphic_2d_root/rosen/modules/render_frame_trace:render_frame_trace",
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/composer:libcomposer",
+    "$rosen_root/modules/render_frame_trace:render_frame_trace",
+    "$rosen_root/modules/render_service_base:librender_service_base",
   ]
 
   external_deps = [

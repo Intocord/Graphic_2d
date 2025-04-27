@@ -39,11 +39,11 @@ ohos_unittest("EffectTest") {
   deps = [
     "$graphic_2d_root/frameworks/opengl_wrapper:EGL",
     "$graphic_2d_root/frameworks/opengl_wrapper:GLESv3",
-    "$graphic_2d_root/rosen/modules/effect/color_picker:color_picker",
-    "$graphic_2d_root/rosen/modules/effect/effect_common:effect_common",
-    "$graphic_2d_root/rosen/modules/effect/effect_ndk:native_effect_ndk",
-    "$graphic_2d_root/rosen/modules/effect/egl:libegl_effect",
-    "$graphic_2d_root/rosen/modules/effect/skia_effectChain:skeffectchain",
+    "$rosen_root/modules/effect/color_picker:color_picker",
+    "$rosen_root/modules/effect/effect_common:effect_common",
+    "$rosen_root/modules/effect/effect_ndk:native_effect_ndk",
+    "$rosen_root/modules/effect/egl:libegl_effect",
+    "$rosen_root/modules/effect/skia_effectChain:skeffectchain",
     "$graphic_2d_root/utils/color_manager:color_manager",
   ]
 
@@ -76,10 +76,10 @@ ohos_unittest("EffectTest") {
 config("effect_test_config") {
   visibility = [ ":*" ]
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/effect/color_picker/include",
-    "$graphic_2d_root/rosen/modules/effect/effect_common/include",
-    "$graphic_2d_root/rosen/modules/effect/effect_ndk/include",
-    "$graphic_2d_root/rosen/modules/effect/egl/include",
+    "$rosen_root/modules/effect/color_picker/include",
+    "$rosen_root/modules/effect/effect_common/include",
+    "$rosen_root/modules/effect/effect_ndk/include",
+    "$rosen_root/modules/effect/egl/include",
     "$graphic_2d_root/utils/color_manager/export",
   ]
 }

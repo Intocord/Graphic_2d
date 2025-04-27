@@ -19,21 +19,21 @@ module_output_path = "graphic_2d/graphic_2d"
 
 ##############################fuzztest##########################################
 ohos_fuzztest("PixelMapFromSurfaceGLFuzzTest") {
-  fuzz_config_file = "$graphic_2d_root/rosen/modules/create_pixelmap_surface/test/fuzztest/pixelmapfromsurfacegl_fuzzer"
+  fuzz_config_file = "$rosen_root/modules/create_pixelmap_surface/test/fuzztest/pixelmapfromsurfacegl_fuzzer"
   module_out_path = module_output_path
 
   include_dirs = [
     "$graphic_2d_root/interfaces/inner_api/common",
-    "$graphic_2d_root/rosen/modules/create_pixelmap_surface/include",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
+    "$rosen_root/modules/create_pixelmap_surface/include",
+    "$rosen_root/modules/render_service_client/core",
   ]
   include_dirs += [
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/render_service_base/src",
-    "$graphic_2d_root/rosen/modules/render_service_base",
-    "$graphic_2d_root/rosen/modules/render_service",
-    "$graphic_2d_root/rosen/modules/render_service/core",
-    "$graphic_2d_root/rosen/modules/2d_graphics/src/drawing/engine_adapter",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/modules/render_service_base/src",
+    "$rosen_root/modules/render_service_base",
+    "$rosen_root/modules/render_service",
+    "$rosen_root/modules/render_service/core",
+    "$rosen_root/modules/2d_graphics/src/drawing/engine_adapter",
   ]
   cflags = [
     "-g",
@@ -46,11 +46,11 @@ ohos_fuzztest("PixelMapFromSurfaceGLFuzzTest") {
     sources += [ "fuzz_rs_system_properties.cpp" ]
   }
   deps = [
-    "$graphic_2d_root/rosen/modules/create_pixelmap_surface:create_pixelmap_surface_src",
-    "$graphic_2d_root/rosen/modules/render_service:librender_service",
-    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
+    "$rosen_root/modules/create_pixelmap_surface:create_pixelmap_surface_src",
+    "$rosen_root/modules/render_service:librender_service",
+    "$rosen_root/modules/render_service_client:librender_service_client",
   ]
-  public_deps = [ "$graphic_2d_root/rosen/modules/composer:libcomposer" ]
+  public_deps = [ "$rosen_root/modules/composer:libcomposer" ]
   external_deps = [
     "c_utils:utils",
     "graphic_surface:surface",

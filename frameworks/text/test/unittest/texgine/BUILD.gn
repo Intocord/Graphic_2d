@@ -40,7 +40,7 @@ config("texgine_test_config") {
 group("common_deps") {
   testonly = true
   public_deps = [
-    "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics",
+    "$rosen_root/modules/2d_graphics:2d_graphics",
     "$graphic_2d_root/utils/test_header:test_header",
   ]
 }

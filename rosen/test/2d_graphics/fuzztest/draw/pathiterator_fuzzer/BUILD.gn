@@ -20,7 +20,7 @@ module_output_path = "graphic_2d/graphic_2d"
 ##############################fuzztest##########################################
 ohos_fuzztest("PathIteratorFuzzTest") {
   module_out_path = module_output_path
-  fuzz_config_file = "$graphic_2d_root/rosen/test/2d_graphics/fuzztest/draw/pathiterator_fuzzer"
+  fuzz_config_file = "$rosen_root/test/2d_graphics/fuzztest/draw/pathiterator_fuzzer"
 
   sources = [
     "get_object.h",
@@ -35,12 +35,12 @@ ohos_fuzztest("PathIteratorFuzzTest") {
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/2d_graphics/include",
-    "$graphic_2d_root/rosen/modules/2d_graphics/src",
-    "$graphic_2d_root/rosen/test/2d_graphics/fuzztest",
+    "$rosen_root/modules/2d_graphics/include",
+    "$rosen_root/modules/2d_graphics/src",
+    "$rosen_root/test/2d_graphics/fuzztest",
   ]
 
-  deps = [ "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics" ]
+  deps = [ "$rosen_root/modules/2d_graphics:2d_graphics" ]
 
   part_name = "graphic_2d"
   subsystem_name = "graphic"

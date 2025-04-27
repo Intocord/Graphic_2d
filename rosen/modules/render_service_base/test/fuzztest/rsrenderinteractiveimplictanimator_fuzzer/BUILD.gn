@@ -19,11 +19,11 @@ module_output_path = "graphic_2d/graphic_2d"
 
 ##############################fuzztest##########################################
 ohos_fuzztest("RSRenderInteractiveImplictAnimatorFuzzTest") {
-  fuzz_config_file = "$graphic_2d_root/rosen/modules/render_service_base/test/fuzztest/rsrenderinteractiveimplictanimator_fuzzer"
+  fuzz_config_file = "$rosen_root/modules/render_service_base/test/fuzztest/rsrenderinteractiveimplictanimator_fuzzer"
   module_out_path = module_output_path
 
   include_dirs =
-      [ "$graphic_2d_root/rosen/modules/render_service_base/include" ]
+      [ "$rosen_root/modules/render_service_base/include" ]
   cflags = [
     "-g",
     "-O0",
@@ -34,8 +34,8 @@ ohos_fuzztest("RSRenderInteractiveImplictAnimatorFuzzTest") {
   ]
   sources = [ "rsrenderinteractiveimplictanimator_fuzzer.cpp" ]
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_base:render_service_base_src",
   ]
 
   external_deps = [

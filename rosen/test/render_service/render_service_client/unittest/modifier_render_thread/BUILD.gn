@@ -25,13 +25,13 @@ ohos_unittest("RSModifiersDrawThreadTest") {
   sources = [ "rs_modifiers_draw_thread_test.cpp" ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/test/include",
-    "$graphic_2d_root/rosen/modules/render_service_base",
+    "$rosen_root/test/include",
+    "$rosen_root/modules/render_service_base",
   ]
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_config",
+    "$rosen_root/modules/render_service_client:render_service_client_config",
   ]
 
   cflags = [
@@ -40,8 +40,8 @@ ohos_unittest("RSModifiersDrawThreadTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_client:render_service_client_src",
   ]
 
   subsystem_name = "graphic"
@@ -64,13 +64,13 @@ ohos_unittest("RSModifiersDrawTest") {
   }
 
   include_dirs = [
-    "$graphic_2d_root/rosen/test/include",
-    "$graphic_2d_root/rosen/modules/render_service_base/src",
+    "$rosen_root/test/include",
+    "$rosen_root/modules/render_service_base/src",
   ]
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_config",
+    "$rosen_root/modules/render_service_client:render_service_client_config",
   ]
 
   cflags = [
@@ -79,9 +79,9 @@ ohos_unittest("RSModifiersDrawTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_base:render_service_base_src",
+    "$rosen_root/modules/render_service_client:render_service_client_src",
   ]
 
   subsystem_name = "graphic"
@@ -97,7 +97,7 @@ config("render_test") {
   visibility = [ ":*" ]
   include_dirs = [
     "$ace_root",
-    "$graphic_2d_root/rosen/modules/render_service_client",
+    "$rosen_root/modules/render_service_client",
   ]
 }
 

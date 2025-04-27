@@ -53,14 +53,14 @@ group("unittest") {
 
 ###############################################################################
 config("capture_test") {
-  include_dirs = [ "$graphic_2d_root/rosen/modules/render_service/core" ]
+  include_dirs = [ "$rosen_root/modules/render_service/core" ]
 }
 
 ## Build RSSurfaceCaptureParallelTaskTest
 ohos_unittest("RSSurfaceCaptureParallelTaskTest") {
   module_out_path = module_output_path
   sources = [
-    "$graphic_2d_root/rosen/modules/render_service_base/src/pipeline/rs_canvas_render_node.cpp",
+    "$rosen_root/modules/render_service_base/src/pipeline/rs_canvas_render_node.cpp",
     "capture/rs_surface_capture_task_parallel_test.cpp",
   ]
   deps = [ ":rs_test_common" ]
@@ -90,7 +90,7 @@ ohos_unittest("RSSurfaceCaptureParallelTaskTest") {
 ohos_unittest("RSSurfaceCaptureTaskTest") {
   module_out_path = module_output_path
   sources = [
-    "$graphic_2d_root/rosen/modules/render_service_base/src/pipeline/rs_canvas_render_node.cpp",
+    "$rosen_root/modules/render_service_base/src/pipeline/rs_canvas_render_node.cpp",
     "capture/rs_surface_capture_task_test.cpp",
   ]
   deps = [ ":rs_test_common" ]
@@ -147,7 +147,7 @@ ohos_unittest("RSHdrUtilTest") {
 ohos_unittest("RSUiCaptureTaskParallelTest") {
   module_out_path = module_output_path
   sources = [
-    "$graphic_2d_root/rosen/modules/render_service_base/src/pipeline/rs_canvas_render_node.cpp",
+    "$rosen_root/modules/render_service_base/src/pipeline/rs_canvas_render_node.cpp",
     "capture/rs_ui_capture_task_parallel_test.cpp",
   ]
   deps = [ ":rs_test_common" ]
@@ -177,7 +177,7 @@ ohos_unittest("RSUiCaptureTaskParallelTest") {
 ohos_unittest("RSUniUiCaptureTest") {
   module_out_path = module_output_path
   sources = [
-    "$graphic_2d_root/rosen/modules/render_service_base/src/pipeline/rs_canvas_render_node.cpp",
+    "$rosen_root/modules/render_service_base/src/pipeline/rs_canvas_render_node.cpp",
     "capture/rs_uni_ui_capture_test.cpp",
   ]
   deps = [
@@ -213,7 +213,7 @@ ohos_unittest("RSUniUiCaptureTest") {
 ohos_unittest("RSUifirstManagerTest") {
   module_out_path = module_output_path
   sources = [
-    "$graphic_2d_root/rosen/modules/render_service_base/src/pipeline/rs_canvas_render_node.cpp",
+    "$rosen_root/modules/render_service_base/src/pipeline/rs_canvas_render_node.cpp",
     "uifirst/rs_uifirst_manager_test.cpp",
   ]
   deps = [ ":rs_test_common" ]
@@ -284,7 +284,7 @@ ohos_unittest("RSSubThreadManagerTest") {
 ohos_unittest("RSSubThreadTest") {
   module_out_path = module_output_path
   sources = [
-    "$graphic_2d_root/rosen/test/unittest_main/test_main.cpp",
+    "$rosen_root/test/unittest_main/test_main.cpp",
     "uifirst/rs_sub_thread_test.cpp",
   ]
   deps = [ ":rs_test_common" ]
@@ -346,7 +346,7 @@ ohos_unittest("RSVsyncRateReduceManagerTest") {
 ohos_unittest("RSUniHwcPrevalidateUtilTest") {
   module_out_path = module_output_path
   sources = [
-    "$graphic_2d_root/rosen/modules/render_service_base/src/pipeline/rs_canvas_render_node.cpp",
+    "$rosen_root/modules/render_service_base/src/pipeline/rs_canvas_render_node.cpp",
     "hwc/rs_uni_hwc_prevalidate_util_test.cpp",
   ]
   deps = [
@@ -382,7 +382,7 @@ ohos_unittest("RSUniHwcPrevalidateUtilTest") {
 ohos_unittest("RSEglImageManagerTest") {
   module_out_path = module_output_path
   sources = [
-    "$graphic_2d_root/rosen/modules/render_service_base/src/pipeline/rs_canvas_render_node.cpp",
+    "$rosen_root/modules/render_service_base/src/pipeline/rs_canvas_render_node.cpp",
     "gpuComposition/rs_egl_image_manager_test.cpp",
   ]
   deps = [
@@ -418,7 +418,7 @@ ohos_unittest("RSEglImageManagerTest") {
 ohos_unittest("RSVBlankIdleCorrectorTest") {
   module_out_path = module_output_path
   sources = [
-    "$graphic_2d_root/rosen/modules/render_service_base/src/pipeline/rs_canvas_render_node.cpp",
+    "$rosen_root/modules/render_service_base/src/pipeline/rs_canvas_render_node.cpp",
     "hyper_graphic_manager/rs_vblank_idle_corrector_test.cpp",
   ]
   deps = [ ":rs_test_common" ]
@@ -449,7 +449,7 @@ ohos_unittest("RSVBlankIdleCorrectorTest") {
 ohos_unittest("RSAncoManagerTest") {
   module_out_path = module_output_path
   sources = [
-    "$graphic_2d_root/rosen/modules/render_service_base/src/pipeline/rs_canvas_render_node.cpp",
+    "$rosen_root/modules/render_service_base/src/pipeline/rs_canvas_render_node.cpp",
     "anco_manager/rs_anco_manager_test.cpp",
   ]
   deps = [ ":rs_test_common" ]
@@ -480,7 +480,7 @@ ohos_unittest("RSAncoManagerTest") {
 ohos_unittest("RSWindowKeyFrameTest") {
   module_out_path = module_output_path
   sources = [
-    "$graphic_2d_root/rosen/modules/render_service_base/src/pipeline/rs_canvas_render_node.cpp",
+    "$rosen_root/modules/render_service_base/src/pipeline/rs_canvas_render_node.cpp",
     "window_keyframe/rs_window_keyframe_buffer_test.cpp",
     "window_keyframe/rs_window_keyframe_node_info_test.cpp",
   ]
@@ -557,23 +557,23 @@ ohos_unittest("RSUniHwcComputeUtilTest") {
 ## Build rs_test_common.a {{{
 config("rs_test_common_public_config") {
   include_dirs = [
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/modules/hyper_graphic_manager/core/config",
-    "$graphic_2d_root/rosen/modules/hyper_graphic_manager/core/frame_rate_manager",
-    "$graphic_2d_root/rosen/modules/hyper_graphic_manager/core/hgm_screen_manager",
-    "$graphic_2d_root/rosen/modules/hyper_graphic_manager/core/utils",
-    "$graphic_2d_root/rosen/modules/render_service/core",
-    "$graphic_2d_root/rosen/modules/render_service/core/feature_cfg",
-    "$graphic_2d_root/rosen/modules/render_service/core/feature_cfg/feature_param",
-    "$graphic_2d_root/rosen/modules/render_service/core/feature_cfg/feature_param/extend_feature",
-    "$graphic_2d_root/rosen/modules/render_service/core/feature_cfg/feature_param/performance_feature",
-    "$graphic_2d_root/rosen/modules/render_service/core/feature_cfg/xml_parser",
-    "$graphic_2d_root/rosen/modules/render_service/core/feature_cfg/xml_parser/extend_feature_parser",
-    "$graphic_2d_root/rosen/modules/render_service/core/feature_cfg/xml_parser/performance_feature_parser",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
-    "$graphic_2d_root/rosen/modules/render_service_base/src",
-    "$graphic_2d_root/rosen/test/include",
-    "$graphic_2d_root/rosen/test/render_service/render_service/unittest",
+    "$rosen_root/include",
+    "$rosen_root/modules/hyper_graphic_manager/core/config",
+    "$rosen_root/modules/hyper_graphic_manager/core/frame_rate_manager",
+    "$rosen_root/modules/hyper_graphic_manager/core/hgm_screen_manager",
+    "$rosen_root/modules/hyper_graphic_manager/core/utils",
+    "$rosen_root/modules/render_service/core",
+    "$rosen_root/modules/render_service/core/feature_cfg",
+    "$rosen_root/modules/render_service/core/feature_cfg/feature_param",
+    "$rosen_root/modules/render_service/core/feature_cfg/feature_param/extend_feature",
+    "$rosen_root/modules/render_service/core/feature_cfg/feature_param/performance_feature",
+    "$rosen_root/modules/render_service/core/feature_cfg/xml_parser",
+    "$rosen_root/modules/render_service/core/feature_cfg/xml_parser/extend_feature_parser",
+    "$rosen_root/modules/render_service/core/feature_cfg/xml_parser/performance_feature_parser",
+    "$rosen_root/modules/render_service_client/core",
+    "$rosen_root/modules/render_service_base/src",
+    "$rosen_root/test/include",
+    "$rosen_root/test/render_service/render_service/unittest",
   ]
 
   cflags = [
@@ -594,14 +594,14 @@ ohos_static_library("rs_test_common") {
   public_configs = [ ":rs_test_common_public_config" ]
 
   public_deps = [
-    "$graphic_2d_root/rosen/modules/composer:libcomposer",
-    "$graphic_2d_root/rosen/modules/render_service:librender_service",
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
+    "$rosen_root/modules/composer:libcomposer",
+    "$rosen_root/modules/render_service:librender_service",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_client:librender_service_client",
   ]
 
   if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    public_deps += [ "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics" ]
+    public_deps += [ "$rosen_root/modules/2d_graphics:2d_graphics" ]
     defines += [ "USE_ROSEN_DRAWING" ]
   }
 

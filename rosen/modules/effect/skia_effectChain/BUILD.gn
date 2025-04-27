@@ -28,7 +28,7 @@ config("effect_SKeffectChian_config") {
     "-Wno-c++11-narrowing",
   ]
   include_dirs =
-      [ "$graphic_2d_root/rosen/modules/render_service_base/include" ]
+      [ "$rosen_root/modules/render_service_base/include" ]
 }
 
 config("effect_SKeffectChian_public_config") {
@@ -62,7 +62,7 @@ if (is_arkui_x) {
 
     if (target_os == "android") {
       public_deps +=
-          [ "$graphic_2d_root/rosen/modules/effect/egl:libegl_effect" ]
+          [ "$rosen_root/modules/effect/egl:libegl_effect" ]
 
       if (rs_enable_gpu) {
         defines += [ "RS_ENABLE_GPU" ]
@@ -95,7 +95,7 @@ if (is_arkui_x) {
   }
 } else {
   ohos_shared_library("skeffectchain") {
-    public_deps = [ "$graphic_2d_root/rosen/modules/effect/egl:libegl_effect" ]
+    public_deps = [ "$rosen_root/modules/effect/egl:libegl_effect" ]
 
     if (rs_enable_gpu) {
       defines = gpu_defines
@@ -132,7 +132,7 @@ if (is_arkui_x) {
 
     public_configs = [ ":effect_SKeffectChian_public_config" ]
 
-    deps = [ "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base" ]
+    deps = [ "$rosen_root/modules/render_service_base:librender_service_base" ]
 
     cflags_cc = [ "-std=c++17" ]
 

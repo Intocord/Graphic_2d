@@ -54,18 +54,18 @@ ohos_unittest("hyper_graphic_manager_test") {
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/hyper_graphic_manager/core/config",
-    "$graphic_2d_root/rosen/modules/hyper_graphic_manager/core/frame_rate_manager",
-    "$graphic_2d_root/rosen/modules/hyper_graphic_manager/core/hgm_screen_manager",
-    "$graphic_2d_root/rosen/modules/hyper_graphic_manager/core/utils",
-    "$graphic_2d_root/rosen/modules/hyper_graphic_manager/frame_rate_vote",
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
+    "$rosen_root/modules/hyper_graphic_manager/core/config",
+    "$rosen_root/modules/hyper_graphic_manager/core/frame_rate_manager",
+    "$rosen_root/modules/hyper_graphic_manager/core/hgm_screen_manager",
+    "$rosen_root/modules/hyper_graphic_manager/core/utils",
+    "$rosen_root/modules/hyper_graphic_manager/frame_rate_vote",
+    "$rosen_root/modules/render_service_base/include",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/hyper_graphic_manager:libhyper_graphic_manager",
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$rosen_root/modules/hyper_graphic_manager:libhyper_graphic_manager",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_base:render_service_base_src",
     "$graphic_2d_root/utils/test_header:test_header",
   ]
 
@@ -112,18 +112,18 @@ ohos_unittest("hgm_pointer_manager_test") {
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/hyper_graphic_manager/core/config",
-    "$graphic_2d_root/rosen/modules/hyper_graphic_manager/core/frame_rate_manager",
-    "$graphic_2d_root/rosen/modules/hyper_graphic_manager/core/hgm_screen_manager",
-    "$graphic_2d_root/rosen/modules/hyper_graphic_manager/core/utils",
-    "$graphic_2d_root/rosen/modules/hyper_graphic_manager/frame_rate_vote",
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
+    "$rosen_root/modules/hyper_graphic_manager/core/config",
+    "$rosen_root/modules/hyper_graphic_manager/core/frame_rate_manager",
+    "$rosen_root/modules/hyper_graphic_manager/core/hgm_screen_manager",
+    "$rosen_root/modules/hyper_graphic_manager/core/utils",
+    "$rosen_root/modules/hyper_graphic_manager/frame_rate_vote",
+    "$rosen_root/modules/render_service_base/include",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/hyper_graphic_manager:libhyper_graphic_manager",
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$rosen_root/modules/hyper_graphic_manager:libhyper_graphic_manager",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_base:render_service_base_src",
     "$graphic_2d_root/utils/test_header:test_header",
   ]
 
@@ -170,18 +170,18 @@ ohos_unittest("hgm_touch_manager_test") {
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/hyper_graphic_manager/core/config",
-    "$graphic_2d_root/rosen/modules/hyper_graphic_manager/core/frame_rate_manager",
-    "$graphic_2d_root/rosen/modules/hyper_graphic_manager/core/hgm_screen_manager",
-    "$graphic_2d_root/rosen/modules/hyper_graphic_manager/core/utils",
-    "$graphic_2d_root/rosen/modules/hyper_graphic_manager/frame_rate_vote",
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
+    "$rosen_root/modules/hyper_graphic_manager/core/config",
+    "$rosen_root/modules/hyper_graphic_manager/core/frame_rate_manager",
+    "$rosen_root/modules/hyper_graphic_manager/core/hgm_screen_manager",
+    "$rosen_root/modules/hyper_graphic_manager/core/utils",
+    "$rosen_root/modules/hyper_graphic_manager/frame_rate_vote",
+    "$rosen_root/modules/render_service_base/include",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/hyper_graphic_manager:libhyper_graphic_manager",
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$rosen_root/modules/hyper_graphic_manager:libhyper_graphic_manager",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_base:render_service_base_src",
     "$graphic_2d_root/utils/test_header:test_header",
   ]
 

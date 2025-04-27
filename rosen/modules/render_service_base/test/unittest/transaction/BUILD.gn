@@ -48,7 +48,7 @@ config("rs_transaction_test_config") {
   visibility = [ ":*" ]
   include_dirs = [
     "$window_base_path/interfaces/innerkits",
-    "$graphic_2d_root/rosen/modules/render_service_base",
+    "$rosen_root/modules/render_service_base",
   ]
 
   cflags = [

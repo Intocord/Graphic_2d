@@ -30,16 +30,16 @@ ohos_unittest("RSRenderServiceBaseScreenMangerTest") {
 
   configs = [
     ":transaction_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/test/include",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/include",
+    "$rosen_root/test/include",
   ]
 
-  deps = [ "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base" ]
+  deps = [ "$rosen_root/modules/render_service_base:librender_service_base" ]
 
   external_deps = [
     "c_utils:utils",
@@ -56,7 +56,7 @@ config("transaction_test") {
   visibility = [ ":*" ]
   include_dirs = [
     "$ace_root",
-    "$graphic_2d_root/rosen/modules/render_service_base",
+    "$rosen_root/modules/render_service_base",
   ]
 }
 

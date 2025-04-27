@@ -36,21 +36,21 @@ ohos_unittest("RSAibarShaderFilterTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/2d_graphics/src/drawing/engine_adapter/skia_adapter/",
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/test/include",
-    "$graphic_2d_root/rosen/modules/platform/eventhandler",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/modules/2d_graphics/src/drawing/engine_adapter/skia_adapter/",
+    "$rosen_root/include",
+    "$rosen_root/test/include",
+    "$rosen_root/modules/platform/eventhandler",
     "$graphic_2d_root/utils/log",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_base:render_service_base_src",
   ]
   external_deps = [
     "c_utils:utils",
@@ -87,21 +87,21 @@ ohos_unittest("RSBorderTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/2d_graphics/src/drawing/engine_adapter/skia_adapter/",
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/test/include",
-    "$graphic_2d_root/rosen/modules/platform/eventhandler",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/modules/2d_graphics/src/drawing/engine_adapter/skia_adapter/",
+    "$rosen_root/include",
+    "$rosen_root/test/include",
+    "$rosen_root/modules/platform/eventhandler",
     "$graphic_2d_root/utils/log",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_base:render_service_base_src",
   ]
   external_deps = [
     "c_utils:utils",
@@ -141,21 +141,21 @@ ohos_unittest("RSColorExtractTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/2d_graphics/src/drawing/engine_adapter/skia_adapter/",
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/test/include",
-    "$graphic_2d_root/rosen/modules/platform/eventhandler",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/modules/2d_graphics/src/drawing/engine_adapter/skia_adapter/",
+    "$rosen_root/include",
+    "$rosen_root/test/include",
+    "$rosen_root/modules/platform/eventhandler",
     "$graphic_2d_root/utils/log",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_base:render_service_base_src",
   ]
   external_deps = [
     "c_utils:utils",
@@ -201,21 +201,21 @@ ohos_unittest("RSColorfulShadowFilterTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/2d_graphics/src/drawing/engine_adapter/skia_adapter/",
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/test/include",
-    "$graphic_2d_root/rosen/modules/platform/eventhandler",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/modules/2d_graphics/src/drawing/engine_adapter/skia_adapter/",
+    "$rosen_root/include",
+    "$rosen_root/test/include",
+    "$rosen_root/modules/platform/eventhandler",
     "$graphic_2d_root/utils/log",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_base:render_service_base_src",
   ]
   external_deps = [
     "c_utils:utils",
@@ -255,21 +255,21 @@ ohos_unittest("RSImageCacheTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/2d_graphics/src/drawing/engine_adapter/skia_adapter/",
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/test/include",
-    "$graphic_2d_root/rosen/modules/platform/eventhandler",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/modules/2d_graphics/src/drawing/engine_adapter/skia_adapter/",
+    "$rosen_root/include",
+    "$rosen_root/test/include",
+    "$rosen_root/modules/platform/eventhandler",
     "$graphic_2d_root/utils/log",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_base:render_service_base_src",
   ]
   external_deps = [
     "c_utils:utils",
@@ -306,21 +306,21 @@ ohos_unittest("RSKawaseBlurShaderFilterTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/2d_graphics/src/drawing/engine_adapter/skia_adapter/",
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/test/include",
-    "$graphic_2d_root/rosen/modules/platform/eventhandler",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/modules/2d_graphics/src/drawing/engine_adapter/skia_adapter/",
+    "$rosen_root/include",
+    "$rosen_root/test/include",
+    "$rosen_root/modules/platform/eventhandler",
     "$graphic_2d_root/utils/log",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_base:render_service_base_src",
   ]
   external_deps = [
     "c_utils:utils",
@@ -357,21 +357,21 @@ ohos_unittest("RSHpsBlurTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/2d_graphics/src/drawing/engine_adapter/skia_adapter/",
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/test/include",
-    "$graphic_2d_root/rosen/modules/platform/eventhandler",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/modules/2d_graphics/src/drawing/engine_adapter/skia_adapter/",
+    "$rosen_root/include",
+    "$rosen_root/test/include",
+    "$rosen_root/modules/platform/eventhandler",
     "$graphic_2d_root/utils/log",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_base:render_service_base_src",
   ]
   external_deps = [
     "c_utils:utils",
@@ -408,21 +408,21 @@ ohos_unittest("RSHveFilterTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/2d_graphics/src/drawing/engine_adapter/skia_adapter/",
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/test/include",
-    "$graphic_2d_root/rosen/modules/platform/eventhandler",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/modules/2d_graphics/src/drawing/engine_adapter/skia_adapter/",
+    "$rosen_root/include",
+    "$rosen_root/test/include",
+    "$rosen_root/modules/platform/eventhandler",
     "$graphic_2d_root/utils/log",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_base:render_service_base_src",
   ]
 
   external_deps = [
@@ -453,21 +453,21 @@ ohos_unittest("RSMESABlurShaderFilterTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/2d_graphics/src/drawing/engine_adapter/skia_adapter/",
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/test/include",
-    "$graphic_2d_root/rosen/modules/platform/eventhandler",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/modules/2d_graphics/src/drawing/engine_adapter/skia_adapter/",
+    "$rosen_root/include",
+    "$rosen_root/test/include",
+    "$rosen_root/modules/platform/eventhandler",
     "$graphic_2d_root/utils/log",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_base:render_service_base_src",
   ]
   external_deps = [
     "c_utils:utils",
@@ -504,22 +504,22 @@ ohos_unittest("RSLightBlurShaderFilterTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/graphics_effect/include",
-    "$graphic_2d_root/rosen/modules/2d_graphics/src/drawing/engine_adapter/skia_adapter/",
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/test/include",
-    "$graphic_2d_root/rosen/modules/platform/eventhandler",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/modules/graphics_effect/include",
+    "$rosen_root/modules/2d_graphics/src/drawing/engine_adapter/skia_adapter/",
+    "$rosen_root/include",
+    "$rosen_root/test/include",
+    "$rosen_root/modules/platform/eventhandler",
     "$graphic_2d_root/utils/log",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_base:render_service_base_src",
   ]
   external_deps = [
     "c_utils:utils",
@@ -556,21 +556,21 @@ ohos_unittest("RSLightUpEffectFilterTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/2d_graphics/src/drawing/engine_adapter/skia_adapter/",
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/test/include",
-    "$graphic_2d_root/rosen/modules/platform/eventhandler",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/modules/2d_graphics/src/drawing/engine_adapter/skia_adapter/",
+    "$rosen_root/include",
+    "$rosen_root/test/include",
+    "$rosen_root/modules/platform/eventhandler",
     "$graphic_2d_root/utils/log",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_base:render_service_base_src",
   ]
   external_deps = [
     "c_utils:utils",
@@ -612,21 +612,21 @@ ohos_unittest("RSMagnifierShaderFilterTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/2d_graphics/src/drawing/engine_adapter/skia_adapter/",
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/test/include",
-    "$graphic_2d_root/rosen/modules/platform/eventhandler",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/modules/2d_graphics/src/drawing/engine_adapter/skia_adapter/",
+    "$rosen_root/include",
+    "$rosen_root/test/include",
+    "$rosen_root/modules/platform/eventhandler",
     "$graphic_2d_root/utils/log",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_base:render_service_base_src",
   ]
   external_deps = [
     "c_utils:utils",
@@ -668,21 +668,21 @@ ohos_unittest("RSMaterialFilterTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/2d_graphics/src/drawing/engine_adapter/skia_adapter/",
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/test/include",
-    "$graphic_2d_root/rosen/modules/platform/eventhandler",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/modules/2d_graphics/src/drawing/engine_adapter/skia_adapter/",
+    "$rosen_root/include",
+    "$rosen_root/test/include",
+    "$rosen_root/modules/platform/eventhandler",
     "$graphic_2d_root/utils/log",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_base:render_service_base_src",
   ]
   external_deps = [
     "c_utils:utils",
@@ -727,23 +727,23 @@ ohos_unittest("RSPixelMapUtilTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service/core",
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/2d_graphics/src/drawing/engine_adapter/skia_adapter/",
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/test/include",
-    "$graphic_2d_root/rosen/modules/platform/eventhandler",
+    "$rosen_root/modules/render_service/core",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/modules/2d_graphics/src/drawing/engine_adapter/skia_adapter/",
+    "$rosen_root/include",
+    "$rosen_root/test/include",
+    "$rosen_root/modules/platform/eventhandler",
     "$graphic_2d_root/utils/log",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service:librender_service",
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$rosen_root/modules/render_service:librender_service",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_base:render_service_base_src",
   ]
   external_deps = [
     "c_utils:utils",
@@ -780,23 +780,23 @@ ohos_unittest("RSColorspaceConvertTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service/core",
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/2d_graphics/src/drawing/engine_adapter/skia_adapter/",
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/test/include",
-    "$graphic_2d_root/rosen/modules/platform/eventhandler",
+    "$rosen_root/modules/render_service/core",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/modules/2d_graphics/src/drawing/engine_adapter/skia_adapter/",
+    "$rosen_root/include",
+    "$rosen_root/test/include",
+    "$rosen_root/modules/platform/eventhandler",
     "$graphic_2d_root/utils/log",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service:librender_service",
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$rosen_root/modules/render_service:librender_service",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_base:render_service_base_src",
   ]
   external_deps = [
     "c_utils:utils",
@@ -825,7 +825,7 @@ config("render_test") {
   visibility = [ ":*" ]
   include_dirs = [
     "$ace_root",
-    "$graphic_2d_root/rosen/modules/render_service_base",
+    "$rosen_root/modules/render_service_base",
   ]
 }
 

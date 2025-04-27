@@ -33,17 +33,17 @@ config("graphic_napi_hyper_graphic_manager_config") {
 
 ohos_shared_library("libhgmnapi") {
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/hyper_graphic_manager/core/config",
-    "$graphic_2d_root/rosen/modules/hyper_graphic_manager/core/utils",
-    "$graphic_2d_root/rosen/modules/render_service_base/include/screen_manager",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
+    "$rosen_root/modules/hyper_graphic_manager/core/config",
+    "$rosen_root/modules/hyper_graphic_manager/core/utils",
+    "$rosen_root/modules/render_service_base/include/screen_manager",
+    "$rosen_root/modules/render_service_client/core",
   ]
 
   configs = [ ":graphic_napi_hyper_graphic_manager_config" ]
 
   sources = [ "src/hyper_graphic_manager_napi.cpp" ]
 
-  deps = [ "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client" ]
+  deps = [ "$rosen_root/modules/render_service_client:librender_service_client" ]
 
   external_deps = [
     "c_utils:utils",

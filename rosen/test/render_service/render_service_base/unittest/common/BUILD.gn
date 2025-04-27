@@ -49,20 +49,20 @@ ohos_unittest("RSRenderServiceBaseCommonTest") {
 
   configs = [
     ":common_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/2d_graphics/include",
-    "$graphic_2d_root/rosen/modules/2d_graphics/src",
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/render_service_base/src",
-    "$graphic_2d_root/rosen/modules/render_service_base/src/common/",
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/test/include",
+    "$rosen_root/modules/2d_graphics/include",
+    "$rosen_root/modules/2d_graphics/src",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/modules/render_service_base/src",
+    "$rosen_root/modules/render_service_base/src/common/",
+    "$rosen_root/include",
+    "$rosen_root/test/include",
   ]
   if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    public_deps = [ "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics" ]
+    public_deps = [ "$rosen_root/modules/2d_graphics:2d_graphics" ]
   }
   if (defined(graphic_2d_math_tools_configs.vendor_root)) {
     sources +=
@@ -71,8 +71,8 @@ ohos_unittest("RSRenderServiceBaseCommonTest") {
         graphic_2d_math_tools_configs.librender_service_ext_math_tools_test_del
   }
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_base:render_service_base_src",
   ]
   external_deps = [
     "c_utils:utils",
@@ -92,7 +92,7 @@ config("common_test") {
   visibility = [ ":*" ]
   include_dirs = [
     "$ace_root",
-    "$graphic_2d_root/rosen/modules/render_service_base",
+    "$rosen_root/modules/render_service_base",
   ]
 }
 

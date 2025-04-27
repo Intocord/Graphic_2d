@@ -34,7 +34,7 @@ config("local_text") {
     "../text/fontdescriptor_napi/include",
     "../drawing",
     "$rosen_text_root/interface/export/rosen_text",
-    "$graphic_2d_root/rosen/modules/2d_graphics/include",
+    "$rosen_root/modules/2d_graphics/include",
     "$graphic_2d_root/interfaces/kits/napi/graphic/text/utils",
     "$rosen_text_root/service/texgine/src",
     "$rosen_text_root",
@@ -98,7 +98,7 @@ ohos_shared_library("text_napi_impl") {
 
   deps = [
     "$graphic_2d_root/interfaces/kits/napi/graphic/drawing:drawing_napi_impl",
-    "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics",
+    "$rosen_root/modules/2d_graphics:2d_graphics",
     "$rosen_text_root/service/texgine:libtexgine_source",
   ]
 
