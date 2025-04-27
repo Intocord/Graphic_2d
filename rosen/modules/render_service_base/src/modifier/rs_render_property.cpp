@@ -143,6 +143,13 @@ bool RSRenderPropertyBase::Marshalling(Parcel& parcel, const std::shared_ptr<RSR
             }
             return flag;
         }
+        case RSRenderPropertyType::PROPERTY_SHADER_PARAM: {
+            auto property = std::static_pointer_cast<RSRenderAnimatableProperty<std::vector<float>>>(val);
+            if (property == nullptr) {
+                return false;
+            }
+            return parcel.WriteUint64(property->GetId()) && RSMarshallingHelper::Marshalling(parcel, property->Get());
+        }
         case RSRenderPropertyType::PROPERTY_VECTOR2F: {
             auto property = std::static_pointer_cast<RSRenderAnimatableProperty<Vector2f>>(val);
             if (property == nullptr) {
@@ -261,6 +268,14 @@ bool RSRenderPropertyBase::Unmarshalling(Parcel& parcel, std::shared_ptr<RSRende
                 return false;
             }
             val.reset(new RSRenderAnimatableProperty<std::shared_ptr<RSFilter>>(value, id, type, unit));
+            break;
+        }
+        case RSRenderPropertyType::PROPERTY_SHADER_PARAM: {
+            std::vector<float> value;
+            if (!RSMarshallingHelper::Unmarshalling(parcel, value)) {
+                return false;
+            }
+            val.reset(new RSRenderAnimatableProperty<std::vector<float>>(value, id, type, unit));
             break;
         }
         case RSRenderPropertyType::PROPERTY_VECTOR2F: {
@@ -599,7 +614,11 @@ void RSRenderProperty<ForegroundColorStrategyType>::Dump(std::string& out) const
 template<>
 void RSRenderProperty<SkMatrix>::Dump(std::string& out) const
 {
+#ifdef USE_M133_SKIA
+    (void)out; // todo 侵入式修改待合入
+#else
     Get().dump(out, 0);
+#endif
 }
 
 template<>
@@ -930,5 +949,6 @@ template class RSRenderAnimatableProperty<Color>;
 template class RSRenderAnimatableProperty<std::shared_ptr<RSFilter>>;
 template class RSRenderAnimatableProperty<Vector4<Color>>;
 template class RSRenderAnimatableProperty<RRect>;
+template class RSRenderAnimatableProperty<std::vector<float>>;
 } // namespace Rosen
 } // namespace OHOS

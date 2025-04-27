@@ -210,6 +210,10 @@ public:
     std::shared_ptr<RSShader> GetBackgroundShader() const;
     void SetBackgroundShaderProgress(const float& progress);
     float GetBackgroundShaderProgress() const;
+
+    void SetComplexShaderParam(const std::vector<float>& param);
+    std::optional<std::vector<float>> GetComplexShaderParam() const;
+
     void SetBgImage(const std::shared_ptr<RSImage>& image);
     std::shared_ptr<RSImage> GetBgImage() const;
     void SetBgImageInnerRect(const Vector4f& rect);
@@ -566,7 +570,7 @@ public:
     void SetColorBlendApplyType(int colorBlendApplyType);
     int GetColorBlendApplyType() const;
 
-#if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
+#if (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
     const std::unique_ptr<RSFilterCacheManager>& GetFilterCacheManager(bool isForeground) const;
     void ClearFilterCache();
 #endif
@@ -712,6 +716,9 @@ private:
     std::optional<Vector4f> cornerRadius_;
     std::optional<RSShadow> shadow_;
 
+    std::shared_ptr<Drawing::RuntimeEffect> shaderEffect_ = nullptr;
+    std::optional<std::vector<float>> complexShaderParam_;
+
     std::optional<RSWaterRipplePara> waterRippleParams_ = std::nullopt;
     std::optional<RSFlyOutPara> flyOutParams_ = std::nullopt;
     std::optional<float> distortionK_ = std::nullopt;
@@ -753,7 +760,7 @@ private:
     Drawing::Matrix prevAbsMatrix_;
     RSRenderParticleVector particles_;
 
-#if defined(NEW_SKIA) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
+#if (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
     void CreateFilterCacheManagerIfNeed();
     std::unique_ptr<RSFilterCacheManager> backgroundFilterCacheManager_;
     std::unique_ptr<RSFilterCacheManager> foregroundFilterCacheManager_;

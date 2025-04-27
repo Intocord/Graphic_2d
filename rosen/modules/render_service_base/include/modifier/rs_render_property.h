@@ -24,6 +24,9 @@
 #include "modifier/rs_modifier_type.h"
 #include "recording/draw_cmd_list.h"
 #include "transaction/rs_marshalling_helper.h"
+#ifdef USE_M133_SKIA
+#include "include/core/SkMatrix.h"
+#endif
 
 namespace OHOS {
 namespace Rosen {
@@ -496,6 +499,7 @@ extern template class RSRenderAnimatableProperty<Matrix3f>;
 extern template class RSRenderAnimatableProperty<Color>;
 extern template class RSRenderAnimatableProperty<std::shared_ptr<RSFilter>>;
 extern template class RSRenderAnimatableProperty<Vector4<Color>>;
+extern template class RSRenderAnimatableProperty<std::vector<float>>;
 #endif
 } // namespace Rosen
 } // namespace OHOS

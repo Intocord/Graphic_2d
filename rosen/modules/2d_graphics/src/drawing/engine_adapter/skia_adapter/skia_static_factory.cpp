@@ -70,6 +70,12 @@ std::shared_ptr<Typeface> SkiaStaticFactory::MakeFromStream(std::unique_ptr<Memo
     return SkiaTypeface::MakeFromStream(std::move(memoryStream), index);
 }
 
+std::shared_ptr<Typeface> SkiaStaticFactory::MakeFromStream(std::unique_ptr<MemoryStream> memoryStream,
+    const FontArguments& fontArguments)
+{
+    return SkiaTypeface::MakeFromStream(std::move(memoryStream), fontArguments);
+}
+
 std::shared_ptr<Typeface> SkiaStaticFactory::MakeFromName(const char familyName[], FontStyle fontStyle)
 {
     return SkiaTypeface::MakeFromName(familyName, fontStyle);
@@ -256,12 +262,14 @@ void SkiaStaticFactory::ResetPerfEventData()
 #endif
 }
 
-#ifndef USE_M133_SKIA
 std::map<std::string, std::vector<uint16_t>> SkiaStaticFactory::GetBlurStatsData()
 {
+#ifdef USE_M133_SKIA
+    return std::map<std::string, std::vector<uint16_t>> {};
+#else
     return GrPerfMonitorReporter::GetInstance().getBlurStatsData();
-}
 #endif
+}
 
 std::map<std::string, RsBlurEvent> SkiaStaticFactory::GetBlurPerfEventData()
 {

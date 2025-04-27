@@ -232,11 +232,7 @@ std::shared_ptr<Typeface> SkiaTypeface::MakeFromFile(const char path[], const Fo
         LOGD("SkiaTypeface::MakeFromFile, skStream nullptr.");
         return nullptr;
     }
-#ifdef USE_M133_SKIA
-    auto skFontMgr = SkFontMgr::RefEmpty();
-#else
     auto skFontMgr = SkFontMgr::RefDefault();
-#endif
     if (skFontMgr == nullptr) {
         LOGD("SkiaTypeface::MakeFromFile, skFontMgr nullptr.");
         return nullptr;
@@ -304,6 +300,36 @@ std::shared_ptr<Typeface> SkiaTypeface::MakeFromStream(std::unique_ptr<MemoryStr
 #ifndef USE_M133_SKIA
     skTypeface->setIsCustomTypeface(true);
 #endif
+    std::shared_ptr<TypefaceImpl> typefaceImpl = std::make_shared<SkiaTypeface>(skTypeface);
+    return std::make_shared<Typeface>(typefaceImpl);
+}
+
+std::shared_ptr<Typeface> SkiaTypeface::MakeFromStream(std::unique_ptr<MemoryStream> memoryStream,
+    const FontArguments& fontArguments)
+{
+    if (!memoryStream) {
+        LOGD("SkiaTypeface::MakeFromStream, memoryStream nullptr");
+        return nullptr;
+    }
+    auto memoryStreamImpl = memoryStream->GetImpl<SkiaMemoryStream>();
+    if (memoryStreamImpl == nullptr) {
+        LOGD("SkiaTypeface::MakeFromStream, memoryStreamImpl nullptr");
+        return nullptr;
+    }
+    std::unique_ptr<SkStreamAsset> skMemoryStream = memoryStreamImpl->GetSkMemoryStream();
+
+    auto skFontMgr = SkFontMgr::RefDefault();
+    if (skFontMgr == nullptr) {
+        LOGE("SkiaTypeface::MakeFromStream, skFontMgr nullptr");
+    }
+    SkFontArguments skFontArguments;
+    SkiaConvertUtils::DrawingFontArgumentsCastToSkFontArguments(fontArguments, skFontArguments);
+    sk_sp<SkTypeface> skTypeface = skFontMgr->makeFromStream(std::move(skMemoryStream), skFontArguments);
+    if (!skTypeface) {
+        LOGD("SkiaTypeface::MakeFromStream, skTypeface nullptr.");
+        return nullptr;
+    }
+    skTypeface->setIsCustomTypeface(true);
     std::shared_ptr<TypefaceImpl> typefaceImpl = std::make_shared<SkiaTypeface>(skTypeface);
     return std::make_shared<Typeface>(typefaceImpl);
 }
