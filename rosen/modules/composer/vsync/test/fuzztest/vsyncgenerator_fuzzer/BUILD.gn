@@ -31,7 +31,7 @@ ohos_fuzztest("VsyncGeneratorFuzzTest") {
 
   include_dirs = [
     "$graphic_2d_root/interfaces/inner_api/common",
-    "$graphic_2d_root/rosen/modules/composer/vsync/include",
+    "$rosen_root/modules/composer/vsync/include",
   ]
   cflags = [
     "-g",
@@ -42,7 +42,7 @@ ohos_fuzztest("VsyncGeneratorFuzzTest") {
     "-Dprotected=public",
   ]
   sources = [ "vsyncgenerator_fuzzer.cpp" ]
-  deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
+  deps = [ "$rosen_root/modules/composer/vsync:libvsync" ]
   external_deps = [ "c_utils:utils" ]
 }
 

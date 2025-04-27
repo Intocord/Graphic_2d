@@ -22,10 +22,10 @@ ohos_shared_library("effect_common") {
     debug = false
   }
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/effect/color_picker/include",
-    "$graphic_2d_root/rosen/modules/effect/effect_common/include",
-    "$graphic_2d_root/rosen/modules/effect/egl/include",
-    "$graphic_2d_root/rosen/modules/effect/skia_effectChain/include",
+    "$rosen_root/modules/effect/color_picker/include",
+    "$rosen_root/modules/effect/effect_common/include",
+    "$rosen_root/modules/effect/egl/include",
+    "$rosen_root/modules/effect/skia_effectChain/include",
     "$graphic_2d_root/utils/color_manager/export",
   ]
 
@@ -34,8 +34,8 @@ ohos_shared_library("effect_common") {
   }
 
   deps = [
-    "$graphic_2d_root/rosen/modules/effect/color_picker:color_picker",
-    "$graphic_2d_root/rosen/modules/effect/skia_effectChain:skeffectchain",
+    "$rosen_root/modules/effect/color_picker:color_picker",
+    "$rosen_root/modules/effect/skia_effectChain:skeffectchain",
   ]
   external_deps = [
     "c_utils:utils",

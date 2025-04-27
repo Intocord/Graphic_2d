@@ -55,25 +55,25 @@ ohos_unittest("feature_cfg_test") {
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/modules/render_service/core",
-    "$graphic_2d_root/rosen/modules/hyper_graphic_manager/core/config",
-    "$graphic_2d_root/rosen/modules/hyper_graphic_manager/core/frame_rate_manager",
-    "$graphic_2d_root/rosen/modules/hyper_graphic_manager/core/hgm_screen_manager",
-    "$graphic_2d_root/rosen/modules/hyper_graphic_manager/core/utils",
-    "$graphic_2d_root/rosen/modules/render_service/core/feature_cfg",
-    "$graphic_2d_root/rosen/modules/render_service/core/feature_cfg/feature_param",
-    "$graphic_2d_root/rosen/modules/render_service/core/feature_cfg/feature_param/extend_feature",
-    "$graphic_2d_root/rosen/modules/render_service/core/feature_cfg/feature_param/performance_feature",
-    "$graphic_2d_root/rosen/modules/render_service/core/feature_cfg/xml_parser",
-    "$graphic_2d_root/rosen/modules/render_service/core/feature_cfg/xml_parser/extend_feature_parser",
-    "$graphic_2d_root/rosen/modules/render_service/core/feature_cfg/xml_parser/performance_feature_parser",
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/test/include",
+    "$rosen_root/include",
+    "$rosen_root/modules/render_service/core",
+    "$rosen_root/modules/hyper_graphic_manager/core/config",
+    "$rosen_root/modules/hyper_graphic_manager/core/frame_rate_manager",
+    "$rosen_root/modules/hyper_graphic_manager/core/hgm_screen_manager",
+    "$rosen_root/modules/hyper_graphic_manager/core/utils",
+    "$rosen_root/modules/render_service/core/feature_cfg",
+    "$rosen_root/modules/render_service/core/feature_cfg/feature_param",
+    "$rosen_root/modules/render_service/core/feature_cfg/feature_param/extend_feature",
+    "$rosen_root/modules/render_service/core/feature_cfg/feature_param/performance_feature",
+    "$rosen_root/modules/render_service/core/feature_cfg/xml_parser",
+    "$rosen_root/modules/render_service/core/feature_cfg/xml_parser/extend_feature_parser",
+    "$rosen_root/modules/render_service/core/feature_cfg/xml_parser/performance_feature_parser",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/test/include",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service:librender_service",
+    "$rosen_root/modules/render_service:librender_service",
     "$graphic_2d_root/utils/test_header:test_header",
   ]
 

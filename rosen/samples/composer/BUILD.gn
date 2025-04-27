@@ -27,10 +27,10 @@ config("hello_composer_config") {
 
 config("hello_composer_public_config") {
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/composer/hdi_backend/include",
-    "$graphic_2d_root/rosen/include/common",
-    "$graphic_2d_root/rosen/modules/composer/vsync/include",
-    "$graphic_2d_root/rosen/modules/render_service_base/src",
+    "$rosen_root/modules/composer/hdi_backend/include",
+    "$rosen_root/include/common",
+    "$rosen_root/modules/composer/vsync/include",
+    "$rosen_root/modules/render_service_base/src",
     "$graphic_2d_root/interfaces/inner_api/composer",
     "//foundation/communication/ipc/interfaces/innerkits/ipc_core/include",
   ]
@@ -49,7 +49,7 @@ ohos_executable("hello_composer") {
 
   public_configs = [ ":hello_composer_public_config" ]
 
-  deps = [ "$graphic_2d_root/rosen/modules/composer:libcomposer" ]
+  deps = [ "$rosen_root/modules/composer:libcomposer" ]
 
   external_deps = [
     "c_utils:utils",

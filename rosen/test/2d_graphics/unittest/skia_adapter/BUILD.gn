@@ -64,13 +64,13 @@ if (!defined(graphic_2d_ext_feature_enable_ddgr) ||
     ]
 
     include_dirs = [
-      "$graphic_2d_root/rosen/modules/2d_graphics/include",
-      "$graphic_2d_root/rosen/modules/2d_graphics/src",
-      "$graphic_2d_root/rosen/modules/2d_graphics/src/drawing/engine_adapter",
-      "$graphic_2d_root/rosen/modules/2d_graphics/src/drawing",
+      "$rosen_root/modules/2d_graphics/include",
+      "$rosen_root/modules/2d_graphics/src",
+      "$rosen_root/modules/2d_graphics/src/drawing/engine_adapter",
+      "$rosen_root/modules/2d_graphics/src/drawing",
     ]
 
-    deps = [ "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics" ]
+    deps = [ "$rosen_root/modules/2d_graphics:2d_graphics" ]
 
     external_deps = [
       "c_utils:utils",

@@ -25,18 +25,18 @@ ohos_unittest("VsyncEnabledScreenIdTest") {
   sources = [ "vsync_enabled_screen_id_test.cpp" ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service/core",
-    "$graphic_2d_root/rosen/modules/render_service_base/src",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/test/include",
+    "$rosen_root/modules/render_service/core",
+    "$rosen_root/modules/render_service_base/src",
+    "$rosen_root/modules/render_service_client/core",
+    "$rosen_root/include",
+    "$rosen_root/test/include",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/composer:libcomposer",
-    "$graphic_2d_root/rosen/modules/render_service:librender_service",
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
+    "$rosen_root/modules/composer:libcomposer",
+    "$rosen_root/modules/render_service:librender_service",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_client:librender_service_client",
   ]
 
   external_deps = [
@@ -73,19 +73,19 @@ ohos_unittest("RSScreenManagerTest") {
   configs = [ ":screen_manager_test" ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service/core",
-    "$graphic_2d_root/rosen/modules/render_service_base/src",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/test/include",
-    "$graphic_2d_root/rosen/test/render_service/render_service/unittest/pipeline/mock",
+    "$rosen_root/modules/render_service/core",
+    "$rosen_root/modules/render_service_base/src",
+    "$rosen_root/modules/render_service_client/core",
+    "$rosen_root/include",
+    "$rosen_root/test/include",
+    "$rosen_root/test/render_service/render_service/unittest/pipeline/mock",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/composer:libcomposer",
-    "$graphic_2d_root/rosen/modules/render_service:librender_service",
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
+    "$rosen_root/modules/composer:libcomposer",
+    "$rosen_root/modules/render_service:librender_service",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_client:librender_service_client",
   ]
 
   external_deps = [
@@ -117,12 +117,12 @@ ohos_unittest("TouchScreenTest") {
   configs = [ ":touch_screen_test" ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/test/include",
-    "$graphic_2d_root/rosen/modules/render_service/core",
+    "$rosen_root/include",
+    "$rosen_root/test/include",
+    "$rosen_root/modules/render_service/core",
   ]
 
-  deps = [ "$graphic_2d_root/rosen/modules/render_service:librender_service" ]
+  deps = [ "$rosen_root/modules/render_service:librender_service" ]
 
   external_deps = [
     "c_utils:utils",
@@ -154,19 +154,19 @@ ohos_unittest("RSScreenTest") {
   configs = [ ":screen_test" ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service/core",
-    "$graphic_2d_root/rosen/modules/render_service_base/src",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/test/include",
-    "$graphic_2d_root/rosen/test/render_service/render_service/unittest/pipeline/mock",
+    "$rosen_root/modules/render_service/core",
+    "$rosen_root/modules/render_service_base/src",
+    "$rosen_root/modules/render_service_client/core",
+    "$rosen_root/include",
+    "$rosen_root/test/include",
+    "$rosen_root/test/render_service/render_service/unittest/pipeline/mock",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/composer:libcomposer",
-    "$graphic_2d_root/rosen/modules/render_service:librender_service",
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
+    "$rosen_root/modules/composer:libcomposer",
+    "$rosen_root/modules/render_service:librender_service",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_client:librender_service_client",
   ]
 
   external_deps = [
@@ -191,20 +191,20 @@ ohos_unittest("RSScreenTest") {
 config("screen_manager_test") {
   #visibility = [ ":*" ]
   include_dirs =
-      [ "$graphic_2d_root/rosen/modules/render_service/core" ]
+      [ "$rosen_root/modules/render_service/core" ]
 }
 
 ###############################################################################
 config("touch_screen_test") {
   #visibility = [ ":*" ]
-  include_dirs = [ "$graphic_2d_root/rosen/modules/render_service/core" ]
+  include_dirs = [ "$rosen_root/modules/render_service/core" ]
 }
 
 ###############################################################################
 config("screen_test") {
   #visibility = [ ":*" ]
   include_dirs =
-      [ "$graphic_2d_root/rosen/modules/render_service/core" ]
+      [ "$rosen_root/modules/render_service/core" ]
 }
 
 group("unittest") {

@@ -30,27 +30,27 @@ ohos_unittest("RRSAccessibilityTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/render_service_base/src",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/test/include",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/modules/render_service_base/src",
+    "$rosen_root/modules/render_service_client/core",
+    "$rosen_root/include",
+    "$rosen_root/test/include",
 
     "$graphic_2d_root/prebuilts/librarys/gpu/include",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
+    "$rosen_root/modules/render_service_client/core",
     "$graphic_2d_root/utils/log",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_client:librender_service_client",
   ]
 
-  public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
+  public_deps = [ "$rosen_root/modules/composer/vsync:libvsync" ]
   public_external_deps = [
     "graphic_surface:sync_fence",
     "skia:skia_canvaskit",
@@ -96,27 +96,27 @@ ohos_unittest("RSAshmemHelperTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/render_service_base/src",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/test/include",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/modules/render_service_base/src",
+    "$rosen_root/modules/render_service_client/core",
+    "$rosen_root/include",
+    "$rosen_root/test/include",
 
     "$graphic_2d_root/prebuilts/librarys/gpu/include",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
+    "$rosen_root/modules/render_service_client/core",
     "$graphic_2d_root/utils/log",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_client:librender_service_client",
   ]
 
-  public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
+  public_deps = [ "$rosen_root/modules/composer/vsync:libvsync" ]
   public_external_deps = [
     "graphic_surface:sync_fence",
     "skia:skia_canvaskit",
@@ -162,27 +162,27 @@ ohos_unittest("RSEventDetectorTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/render_service_base/src",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/test/include",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/modules/render_service_base/src",
+    "$rosen_root/modules/render_service_client/core",
+    "$rosen_root/include",
+    "$rosen_root/test/include",
 
     "$graphic_2d_root/prebuilts/librarys/gpu/include",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
+    "$rosen_root/modules/render_service_client/core",
     "$graphic_2d_root/utils/log",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_client:librender_service_client",
   ]
 
-  public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
+  public_deps = [ "$rosen_root/modules/composer/vsync:libvsync" ]
   public_external_deps = [
     "graphic_surface:sync_fence",
     "skia:skia_canvaskit",
@@ -228,27 +228,27 @@ ohos_unittest("RSEventMgrTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/render_service_base/src",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/test/include",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/modules/render_service_base/src",
+    "$rosen_root/modules/render_service_client/core",
+    "$rosen_root/include",
+    "$rosen_root/test/include",
 
     "$graphic_2d_root/prebuilts/librarys/gpu/include",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
+    "$rosen_root/modules/render_service_client/core",
     "$graphic_2d_root/utils/log",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_client:librender_service_client",
   ]
 
-  public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
+  public_deps = [ "$rosen_root/modules/composer/vsync:libvsync" ]
   public_external_deps = [
     "graphic_surface:sync_fence",
     "skia:skia_canvaskit",
@@ -294,27 +294,27 @@ ohos_unittest("RSHiSysEventTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/render_service_base/src",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/test/include",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/modules/render_service_base/src",
+    "$rosen_root/modules/render_service_client/core",
+    "$rosen_root/include",
+    "$rosen_root/test/include",
 
     "$graphic_2d_root/prebuilts/librarys/gpu/include",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
+    "$rosen_root/modules/render_service_client/core",
     "$graphic_2d_root/utils/log",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_client:librender_service_client",
   ]
 
-  public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
+  public_deps = [ "$rosen_root/modules/composer/vsync:libvsync" ]
   public_external_deps = [
     "graphic_surface:sync_fence",
     "skia:skia_canvaskit",
@@ -361,27 +361,27 @@ ohos_unittest("RSInnovationTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/render_service_base/src",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/test/include",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/modules/render_service_base/src",
+    "$rosen_root/modules/render_service_client/core",
+    "$rosen_root/include",
+    "$rosen_root/test/include",
 
     "$graphic_2d_root/prebuilts/librarys/gpu/include",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
+    "$rosen_root/modules/render_service_client/core",
     "$graphic_2d_root/utils/log",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_client:librender_service_client",
   ]
 
-  public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
+  public_deps = [ "$rosen_root/modules/composer/vsync:libvsync" ]
   public_external_deps = [
     "graphic_surface:sync_fence",
     "skia:skia_canvaskit",
@@ -427,27 +427,27 @@ ohos_unittest("RSJankStatsTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/render_service_base/src",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/test/include",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/modules/render_service_base/src",
+    "$rosen_root/modules/render_service_client/core",
+    "$rosen_root/include",
+    "$rosen_root/test/include",
 
     "$graphic_2d_root/prebuilts/librarys/gpu/include",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
+    "$rosen_root/modules/render_service_client/core",
     "$graphic_2d_root/utils/log",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_client:librender_service_client",
   ]
 
-  public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
+  public_deps = [ "$rosen_root/modules/composer/vsync:libvsync" ]
   public_external_deps = [
     "graphic_surface:sync_fence",
     "skia:skia_canvaskit",
@@ -493,27 +493,27 @@ ohos_unittest("RSLogTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/render_service_base/src",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/test/include",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/modules/render_service_base/src",
+    "$rosen_root/modules/render_service_client/core",
+    "$rosen_root/include",
+    "$rosen_root/test/include",
 
     "$graphic_2d_root/prebuilts/librarys/gpu/include",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
+    "$rosen_root/modules/render_service_client/core",
     "$graphic_2d_root/utils/log",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_client:librender_service_client",
   ]
 
-  public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
+  public_deps = [ "$rosen_root/modules/composer/vsync:libvsync" ]
   public_external_deps = [
     "graphic_surface:sync_fence",
     "skia:skia_canvaskit",
@@ -559,27 +559,27 @@ ohos_unittest("RSMarshallingHelperTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/render_service_base/src",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/test/include",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/modules/render_service_base/src",
+    "$rosen_root/modules/render_service_client/core",
+    "$rosen_root/include",
+    "$rosen_root/test/include",
 
     "$graphic_2d_root/prebuilts/librarys/gpu/include",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
+    "$rosen_root/modules/render_service_client/core",
     "$graphic_2d_root/utils/log",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_client:librender_service_client",
   ]
 
-  public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
+  public_deps = [ "$rosen_root/modules/composer/vsync:libvsync" ]
   public_external_deps = [
     "graphic_surface:sync_fence",
     "skia:skia_canvaskit",
@@ -625,27 +625,27 @@ ohos_unittest("RSNodeStatsTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/render_service_base/src",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/test/include",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/modules/render_service_base/src",
+    "$rosen_root/modules/render_service_client/core",
+    "$rosen_root/include",
+    "$rosen_root/test/include",
 
     "$graphic_2d_root/prebuilts/librarys/gpu/include",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
+    "$rosen_root/modules/render_service_client/core",
     "$graphic_2d_root/utils/log",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_client:librender_service_client",
   ]
 
-  public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
+  public_deps = [ "$rosen_root/modules/composer/vsync:libvsync" ]
   public_external_deps = [
     "graphic_surface:sync_fence",
     "skia:skia_canvaskit",
@@ -691,27 +691,27 @@ ohos_unittest("RSClientTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/render_service_base/src",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/test/include",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/modules/render_service_base/src",
+    "$rosen_root/modules/render_service_client/core",
+    "$rosen_root/include",
+    "$rosen_root/test/include",
 
     "$graphic_2d_root/prebuilts/librarys/gpu/include",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
+    "$rosen_root/modules/render_service_client/core",
     "$graphic_2d_root/utils/log",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_client:librender_service_client",
   ]
 
-  public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
+  public_deps = [ "$rosen_root/modules/composer/vsync:libvsync" ]
   public_external_deps = [
     "graphic_surface:sync_fence",
     "skia:skia_canvaskit",
@@ -760,27 +760,27 @@ ohos_unittest("RSRenderServiceConnectHubTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/render_service_base/src",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/test/include",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/modules/render_service_base/src",
+    "$rosen_root/modules/render_service_client/core",
+    "$rosen_root/include",
+    "$rosen_root/test/include",
 
     "$graphic_2d_root/prebuilts/librarys/gpu/include",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
+    "$rosen_root/modules/render_service_client/core",
     "$graphic_2d_root/utils/log",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_client:librender_service_client",
   ]
 
-  public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
+  public_deps = [ "$rosen_root/modules/composer/vsync:libvsync" ]
   public_external_deps = [
     "graphic_surface:sync_fence",
     "skia:skia_canvaskit",
@@ -826,27 +826,27 @@ ohos_unittest("RSRenderServiceConnectionProxyTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/render_service_base/src",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/test/include",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/modules/render_service_base/src",
+    "$rosen_root/modules/render_service_client/core",
+    "$rosen_root/include",
+    "$rosen_root/test/include",
 
     "$graphic_2d_root/prebuilts/librarys/gpu/include",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
+    "$rosen_root/modules/render_service_client/core",
     "$graphic_2d_root/utils/log",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_client:librender_service_client",
   ]
 
-  public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
+  public_deps = [ "$rosen_root/modules/composer/vsync:libvsync" ]
   public_external_deps = [
     "graphic_surface:sync_fence",
     "skia:skia_canvaskit",
@@ -892,27 +892,27 @@ ohos_unittest("RSProxyTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/render_service_base/src",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/test/include",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/modules/render_service_base/src",
+    "$rosen_root/modules/render_service_client/core",
+    "$rosen_root/include",
+    "$rosen_root/test/include",
 
     "$graphic_2d_root/prebuilts/librarys/gpu/include",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
+    "$rosen_root/modules/render_service_client/core",
     "$graphic_2d_root/utils/log",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_client:librender_service_client",
   ]
 
-  public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
+  public_deps = [ "$rosen_root/modules/composer/vsync:libvsync" ]
   public_external_deps = [
     "graphic_surface:sync_fence",
     "skia:skia_canvaskit",
@@ -958,27 +958,27 @@ ohos_unittest("RSSurfaceConverterTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/render_service_base/src",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/test/include",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/modules/render_service_base/src",
+    "$rosen_root/modules/render_service_client/core",
+    "$rosen_root/include",
+    "$rosen_root/test/include",
 
     "$graphic_2d_root/prebuilts/librarys/gpu/include",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
+    "$rosen_root/modules/render_service_client/core",
     "$graphic_2d_root/utils/log",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_client:librender_service_client",
   ]
 
-  public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
+  public_deps = [ "$rosen_root/modules/composer/vsync:libvsync" ]
   public_external_deps = [
     "graphic_surface:sync_fence",
     "skia:skia_canvaskit",
@@ -1024,27 +1024,27 @@ ohos_unittest("RSSurfaceOhosTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/render_service_base/src",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/test/include",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/modules/render_service_base/src",
+    "$rosen_root/modules/render_service_client/core",
+    "$rosen_root/include",
+    "$rosen_root/test/include",
 
     "$graphic_2d_root/prebuilts/librarys/gpu/include",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
+    "$rosen_root/modules/render_service_client/core",
     "$graphic_2d_root/utils/log",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_client:librender_service_client",
   ]
 
-  public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
+  public_deps = [ "$rosen_root/modules/composer/vsync:libvsync" ]
   public_external_deps = [
     "graphic_surface:sync_fence",
     "skia:skia_canvaskit",
@@ -1090,27 +1090,27 @@ ohos_unittest("RSSystemPropertiesTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/render_service_base/src",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/test/include",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/modules/render_service_base/src",
+    "$rosen_root/modules/render_service_client/core",
+    "$rosen_root/include",
+    "$rosen_root/test/include",
 
     "$graphic_2d_root/prebuilts/librarys/gpu/include",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
+    "$rosen_root/modules/render_service_client/core",
     "$graphic_2d_root/utils/log",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_client:librender_service_client",
   ]
 
-  public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
+  public_deps = [ "$rosen_root/modules/composer/vsync:libvsync" ]
   public_external_deps = [
     "graphic_surface:sync_fence",
     "skia:skia_canvaskit",
@@ -1156,26 +1156,26 @@ ohos_unittest("RSVsyncClientTest") {
 
   configs = [
     ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
+    "$rosen_root/modules/render_service_base:export_config",
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/render_service_base/src",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/test/include",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/modules/render_service_base/src",
+    "$rosen_root/modules/render_service_client/core",
+    "$rosen_root/include",
+    "$rosen_root/test/include",
     "$graphic_2d_root/prebuilts/librarys/gpu/include",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
+    "$rosen_root/modules/render_service_client/core",
     "$graphic_2d_root/utils/log",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
+    "$rosen_root/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_client:librender_service_client",
   ]
 
-  public_deps = [ "$graphic_2d_root/rosen/modules/composer/vsync:libvsync" ]
+  public_deps = [ "$rosen_root/modules/composer/vsync:libvsync" ]
   public_external_deps = [
     "graphic_surface:sync_fence",
     "skia:skia_canvaskit",
@@ -1213,7 +1213,7 @@ config("render_test") {
   visibility = [ ":*" ]
   include_dirs = [
     "$ace_root",
-    "$graphic_2d_root/rosen/modules/render_service_base",
+    "$rosen_root/modules/render_service_base",
   ]
 }
 

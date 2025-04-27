@@ -47,11 +47,11 @@ ohos_unittest("bootanimation_test") {
 
   deps = [
     "$graphic_2d_root:libbootanimation_utils",
-    "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics",
-    "$graphic_2d_root/rosen/modules/composer:libcomposer",
-    "$graphic_2d_root/rosen/modules/render_service:librender_service",
-    "$graphic_2d_root/rosen/modules/render_service_base/src/platform:platform",
-    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
+    "$rosen_root/modules/2d_graphics:2d_graphics",
+    "$rosen_root/modules/composer:libcomposer",
+    "$rosen_root/modules/render_service:librender_service",
+    "$rosen_root/modules/render_service_base/src/platform:platform",
+    "$rosen_root/modules/render_service_client:librender_service_client",
   ]
 
   external_deps = [

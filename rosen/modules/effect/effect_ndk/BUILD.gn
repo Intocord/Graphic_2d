@@ -13,10 +13,10 @@
 
 import("//build/ohos.gni")
 import("//foundation/graphic/graphic_2d/graphic_config.gni")
-effect_root = "$graphic_2d_root/rosen/modules/effect"
+effect_root = "$rosen_root/modules/effect"
 effect_ndk_include_dir =
-    "$graphic_2d_root/rosen/modules/effect/effect_ndk/include"
-effect_ndk_src_dir = "$graphic_2d_root/rosen/modules/effect/effect_ndk/src"
+    "$rosen_root/modules/effect/effect_ndk/include"
+effect_ndk_src_dir = "$rosen_root/modules/effect/effect_ndk/src"
 
 config("export_config") {
   include_dirs = [ "$effect_ndk_include_dir" ]
@@ -64,7 +64,7 @@ template("effect_ndk_source_set") {
     }
 
     include_dirs = [
-      "$graphic_2d_root/rosen/modules/render_service_base/include",
+      "$rosen_root/modules/render_service_base/include",
       "$graphic_2d_root/modules/2d_graphics/include",
     ]
 
@@ -75,7 +75,7 @@ template("effect_ndk_source_set") {
         "image_framework:pixelmap",
         "image_framework:pixelmap_ndk",
       ]
-      deps = [ "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base" ]
+      deps = [ "$rosen_root/modules/render_service_base:librender_service_base" ]
       cflags = [ "-fstack-protector-strong" ]
       cflags_cc += [ "-fstack-protector-strong" ]
     } else {

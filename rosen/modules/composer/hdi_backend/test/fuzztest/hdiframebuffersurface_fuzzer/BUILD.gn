@@ -19,11 +19,11 @@ module_output_path = "graphic_2d/graphic_2d"
 
 ##############################fuzztest##########################################
 ohos_fuzztest("HdiFrameBufferSurfaceFuzzTest") {
-  fuzz_config_file = "$graphic_2d_root/rosen/modules/composer/hdi_backend/test/fuzztest/hdiframebuffersurface_fuzzer"
+  fuzz_config_file = "$rosen_root/modules/composer/hdi_backend/test/fuzztest/hdiframebuffersurface_fuzzer"
   module_out_path = module_output_path
 
   include_dirs =
-      [ "$graphic_2d_root/rosen/modules/composer/hdi_backend/include" ]
+      [ "$rosen_root/modules/composer/hdi_backend/include" ]
   cflags = [
     "-g",
     "-O0",
@@ -33,7 +33,7 @@ ohos_fuzztest("HdiFrameBufferSurfaceFuzzTest") {
     "-Dprotected=public",
   ]
   sources = [ "hdiframebuffersurface_fuzzer.cpp" ]
-  deps = [ "$graphic_2d_root/rosen/modules/composer:libcomposer" ]
+  deps = [ "$rosen_root/modules/composer:libcomposer" ]
 
   external_deps = [
     "c_utils:utils",

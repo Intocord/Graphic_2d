@@ -24,7 +24,7 @@ ohos_fuzztest("VsyncReceiverFuzzTest") {
 
   include_dirs = [
     "$graphic_2d_root/interfaces/inner_api/common",
-    "$graphic_2d_root/rosen/modules/composer/vsync/include",
+    "$rosen_root/modules/composer/vsync/include",
   ]
   cflags = [
     "-g",
@@ -36,7 +36,7 @@ ohos_fuzztest("VsyncReceiverFuzzTest") {
   ]
   sources = [ "vsyncreceiver_fuzzer.cpp" ]
   deps = [
-    "$graphic_2d_root/rosen/modules/composer/vsync:libvsync",
+    "$rosen_root/modules/composer/vsync:libvsync",
     "$graphic_2d_root/utils:socketpair",
   ]
   external_deps = [

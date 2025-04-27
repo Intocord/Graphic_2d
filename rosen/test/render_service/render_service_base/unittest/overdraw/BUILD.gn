@@ -39,7 +39,7 @@ ohos_unittest("overdraw_test") {
     "//foundation/graphic/graphic_2d/utils/test_header:test_header",
   ]
   if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    public_deps = [ "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics" ]
+    public_deps = [ "$rosen_root/modules/2d_graphics:2d_graphics" ]
   }
   external_deps = [
     "hilog:libhilog",

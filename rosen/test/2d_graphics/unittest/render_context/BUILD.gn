@@ -33,13 +33,13 @@ ohos_unittest("RenderContextTest") {
   sources = [ "render_context_test.cpp" ]
   deps = [
     ":render_context",
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/render_service_base:librender_service_base",
   ]
   if (defined(use_rosen_drawing) && use_rosen_drawing) {
     defines = [ "USE_ROSEN_DRAWING" ]
   }
   include_dirs =
-      [ "$graphic_2d_root/rosen/modules/render_service_base/include" ]
+      [ "$rosen_root/modules/render_service_base/include" ]
 
   external_deps = [
     "c_utils:utils",
@@ -50,7 +50,7 @@ ohos_unittest("RenderContextTest") {
 ## Build render_context.a {{{
 config("render_context_public_config") {
   include_dirs =
-      [ "$graphic_2d_root/rosen/modules/2d_graphics/src/render_context" ]
+      [ "$rosen_root/modules/2d_graphics/src/render_context" ]
 
   cflags = [
     "-Wall",
@@ -67,7 +67,7 @@ ohos_static_library("render_context") {
 
   public_configs = [ ":render_context_public_config" ]
 
-  public_deps = [ "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base" ]
+  public_deps = [ "$rosen_root/modules/render_service_base:librender_service_base" ]
   subsystem_name = "graphic"
   part_name = "graphic_2d"
 }
@@ -86,15 +86,15 @@ ohos_unittest("2d_graphics_shader_cache_test") {
   ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/2d_engine",
-    "$graphic_2d_root/rosen/modules/2d_graphics/src/render_context",
-    "$graphic_2d_root/rosen/modules/2d_graphics/include",
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
+    "$rosen_root/modules/2d_engine",
+    "$rosen_root/modules/2d_graphics/src/render_context",
+    "$rosen_root/modules/2d_graphics/include",
+    "$rosen_root/modules/render_service_base/include",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics",
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/2d_graphics:2d_graphics",
+    "$rosen_root/modules/render_service_base:librender_service_base",
   ]
 
   external_deps = [ "hilog:libhilog" ]

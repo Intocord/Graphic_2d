@@ -18,16 +18,16 @@ import("//foundation/graphic/graphic_2d/graphic_config.gni")
 config("rosen_text_public_config") {
   include_dirs = [
     "$rosen_text_root/interface/export",
-    "$graphic_2d_root/rosen/modules/2d_graphics/include",
-    "$graphic_2d_root/rosen/modules/2d_graphics/src",
-    "$graphic_2d_root/rosen/modules/2d_graphics/src/drawing",
-    "$graphic_2d_root/rosen/modules/2d_graphics/src/drawing/engine_adapter",
-    "$graphic_2d_root/rosen/modules",
-    "$graphic_2d_root/rosen/modules/render_service_client",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
-    "$graphic_2d_root/rosen/modules/render_service_base",
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/platform/image_native",
+    "$rosen_root/modules/2d_graphics/include",
+    "$rosen_root/modules/2d_graphics/src",
+    "$rosen_root/modules/2d_graphics/src/drawing",
+    "$rosen_root/modules/2d_graphics/src/drawing/engine_adapter",
+    "$rosen_root/modules",
+    "$rosen_root/modules/render_service_client",
+    "$rosen_root/modules/render_service_client/core",
+    "$rosen_root/modules/render_service_base",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/modules/platform/image_native",
   ]
 }
 

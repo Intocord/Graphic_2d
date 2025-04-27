@@ -23,11 +23,11 @@ ohos_unittest("RSCanvasDrawingNodeTest") {
 
   sources = [ "rs_canvas_drawing_node_test.cpp" ]
 
-  include_dirs = [ "$graphic_2d_root/rosen/test/include" ]
+  include_dirs = [ "$rosen_root/test/include" ]
 
   configs = [
     ":ui_test",
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_config",
+    "$rosen_root/modules/render_service_client:render_service_client_config",
   ]
 
   cflags = [
@@ -36,7 +36,7 @@ ohos_unittest("RSCanvasDrawingNodeTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
+    "$rosen_root/modules/render_service_client:render_service_client_src",
   ]
 
   subsystem_name = "graphic"
@@ -57,11 +57,11 @@ ohos_unittest("RSCanvasNodeTest") {
     defines = [ "RS_ENABLE_VK" ]
   }
 
-  include_dirs = [ "$graphic_2d_root/rosen/test/include" ]
+  include_dirs = [ "$rosen_root/test/include" ]
 
   configs = [
     ":ui_test",
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_config",
+    "$rosen_root/modules/render_service_client:render_service_client_config",
   ]
 
   cflags = [
@@ -70,7 +70,7 @@ ohos_unittest("RSCanvasNodeTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
+    "$rosen_root/modules/render_service_client:render_service_client_src",
   ]
 
   subsystem_name = "graphic"
@@ -87,11 +87,11 @@ ohos_unittest("RSDisplayNodeTest") {
 
   sources = [ "rs_display_node_test.cpp" ]
 
-  include_dirs = [ "$graphic_2d_root/rosen/test/include" ]
+  include_dirs = [ "$rosen_root/test/include" ]
 
   configs = [
     ":ui_test",
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_config",
+    "$rosen_root/modules/render_service_client:render_service_client_config",
   ]
 
   cflags = [
@@ -100,7 +100,7 @@ ohos_unittest("RSDisplayNodeTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
+    "$rosen_root/modules/render_service_client:render_service_client_src",
   ]
 
   subsystem_name = "graphic"
@@ -117,11 +117,11 @@ ohos_unittest("RSEffectNodeTest") {
 
   sources = [ "rs_effect_node_test.cpp" ]
 
-  include_dirs = [ "$graphic_2d_root/rosen/test/include" ]
+  include_dirs = [ "$rosen_root/test/include" ]
 
   configs = [
     ":ui_test",
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_config",
+    "$rosen_root/modules/render_service_client:render_service_client_config",
   ]
 
   cflags = [
@@ -130,7 +130,7 @@ ohos_unittest("RSEffectNodeTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
+    "$rosen_root/modules/render_service_client:render_service_client_src",
   ]
 
   subsystem_name = "graphic"
@@ -151,11 +151,11 @@ ohos_unittest("RSNodeTest") {
     defines = [ "RS_ENABLE_VK" ]
   }
 
-  include_dirs = [ "$graphic_2d_root/rosen/test/include" ]
+  include_dirs = [ "$rosen_root/test/include" ]
 
   configs = [
     ":ui_test",
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_config",
+    "$rosen_root/modules/render_service_client:render_service_client_config",
   ]
 
   cflags = [
@@ -164,7 +164,7 @@ ohos_unittest("RSNodeTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
+    "$rosen_root/modules/render_service_client:render_service_client_src",
   ]
 
   subsystem_name = "graphic"
@@ -181,11 +181,11 @@ ohos_unittest("RSProxyNodeTest") {
 
   sources = [ "rs_proxy_node_test.cpp" ]
 
-  include_dirs = [ "$graphic_2d_root/rosen/test/include" ]
+  include_dirs = [ "$rosen_root/test/include" ]
 
   configs = [
     ":ui_test",
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_config",
+    "$rosen_root/modules/render_service_client:render_service_client_config",
   ]
 
   cflags = [
@@ -194,7 +194,7 @@ ohos_unittest("RSProxyNodeTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
+    "$rosen_root/modules/render_service_client:render_service_client_src",
   ]
 
   subsystem_name = "graphic"
@@ -211,11 +211,11 @@ ohos_unittest("RSRootNodeTest") {
 
   sources = [ "rs_root_node_test.cpp" ]
 
-  include_dirs = [ "$graphic_2d_root/rosen/test/include" ]
+  include_dirs = [ "$rosen_root/test/include" ]
 
   configs = [
     ":ui_test",
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_config",
+    "$rosen_root/modules/render_service_client:render_service_client_config",
   ]
 
   cflags = [
@@ -224,7 +224,7 @@ ohos_unittest("RSRootNodeTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
+    "$rosen_root/modules/render_service_client:render_service_client_src",
   ]
 
   subsystem_name = "graphic"
@@ -241,11 +241,11 @@ ohos_unittest("RSSurfaceExtractorTest") {
 
   sources = [ "rs_surface_extractor_test.cpp" ]
 
-  include_dirs = [ "$graphic_2d_root/rosen/test/include" ]
+  include_dirs = [ "$rosen_root/test/include" ]
 
   configs = [
     ":ui_test",
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_config",
+    "$rosen_root/modules/render_service_client:render_service_client_config",
   ]
 
   cflags = [
@@ -254,7 +254,7 @@ ohos_unittest("RSSurfaceExtractorTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
+    "$rosen_root/modules/render_service_client:render_service_client_src",
   ]
 
   subsystem_name = "graphic"
@@ -271,11 +271,11 @@ ohos_unittest("RSSurfaceNodeTest") {
 
   sources = [ "rs_surface_node_test.cpp" ]
 
-  include_dirs = [ "$graphic_2d_root/rosen/test/include" ]
+  include_dirs = [ "$rosen_root/test/include" ]
 
   configs = [
     ":ui_test",
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_config",
+    "$rosen_root/modules/render_service_client:render_service_client_config",
   ]
 
   cflags = [
@@ -284,7 +284,7 @@ ohos_unittest("RSSurfaceNodeTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
+    "$rosen_root/modules/render_service_client:render_service_client_src",
   ]
 
   subsystem_name = "graphic"
@@ -302,11 +302,11 @@ ohos_unittest("RSTextureExportTest") {
 
   sources = [ "rs_texture_export_test.cpp" ]
 
-  include_dirs = [ "$graphic_2d_root/rosen/test/include" ]
+  include_dirs = [ "$rosen_root/test/include" ]
 
   configs = [
     ":ui_test",
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_config",
+    "$rosen_root/modules/render_service_client:render_service_client_config",
   ]
 
   cflags = [
@@ -315,7 +315,7 @@ ohos_unittest("RSTextureExportTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
+    "$rosen_root/modules/render_service_client:render_service_client_src",
   ]
 
   subsystem_name = "graphic"
@@ -336,11 +336,11 @@ ohos_unittest("RSUIDirectorTest") {
     defines = [ "RS_ENABLE_VK" ]
   }
 
-  include_dirs = [ "$graphic_2d_root/rosen/test/include" ]
+  include_dirs = [ "$rosen_root/test/include" ]
 
   configs = [
     ":ui_test",
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_config",
+    "$rosen_root/modules/render_service_client:render_service_client_config",
   ]
 
   cflags = [
@@ -349,7 +349,7 @@ ohos_unittest("RSUIDirectorTest") {
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/render_service_client:render_service_client_src",
+    "$rosen_root/modules/render_service_client:render_service_client_src",
   ]
 
   subsystem_name = "graphic"
@@ -365,7 +365,7 @@ config("ui_test") {
   visibility = [ ":*" ]
   include_dirs = [
     "$ace_root",
-    "$graphic_2d_root/rosen/modules/render_service_client",
+    "$rosen_root/modules/render_service_client",
   ]
 }
 

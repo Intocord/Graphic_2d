@@ -24,11 +24,11 @@ ohos_fuzztest("RSFrameRateVoteFuzzTest") {
       "../../../../test/hyper_graphic_manager/fuzztest/rsframeratevote_fuzzer"
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/hyper_graphic_manager/core/config",
-    "$graphic_2d_root/rosen/modules/hyper_graphic_manager/core/frame_rate_manager",
-    "$graphic_2d_root/rosen/modules/hyper_graphic_manager/core/hgm_screen_manager",
-    "$graphic_2d_root/rosen/modules/hyper_graphic_manager/core/utils",
-    "$graphic_2d_root/rosen/modules/hyper_graphic_manager/frame_rate_vote",
+    "$rosen_root/modules/hyper_graphic_manager/core/config",
+    "$rosen_root/modules/hyper_graphic_manager/core/frame_rate_manager",
+    "$rosen_root/modules/hyper_graphic_manager/core/hgm_screen_manager",
+    "$rosen_root/modules/hyper_graphic_manager/core/utils",
+    "$rosen_root/modules/hyper_graphic_manager/frame_rate_vote",
   ]
   cflags = [
     "-g",
@@ -38,8 +38,8 @@ ohos_fuzztest("RSFrameRateVoteFuzzTest") {
   ]
   sources = [ "rsframeratevote_fuzzer.cpp" ]
   deps = [
-    "$graphic_2d_root/rosen/modules/hyper_graphic_manager:libhyper_graphic_manager",
-    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
+    "$rosen_root/modules/hyper_graphic_manager:libhyper_graphic_manager",
+    "$rosen_root/modules/render_service_base:librender_service_base",
   ]
   external_deps = [
     "ffrt:libffrt",

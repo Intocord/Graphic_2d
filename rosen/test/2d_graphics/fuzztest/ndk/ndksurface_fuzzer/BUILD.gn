@@ -21,14 +21,14 @@ module_output_path = "graphic_2d/graphic_2d"
 ohos_fuzztest("NdkSurfaceFuzzTest") {
   module_out_path = module_output_path
   fuzz_config_file =
-      "$graphic_2d_root/rosen/test/2d_graphics/fuzztest/ndk/ndksurface_fuzzer"
+      "$rosen_root/test/2d_graphics/fuzztest/ndk/ndksurface_fuzzer"
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/2d_graphics/include",
-    "$graphic_2d_root/rosen/modules/2d_graphics/src",
-    "$graphic_2d_root/rosen/modules/2d_graphics/src/drawing/engine_adapter",
-    "$graphic_2d_root/rosen/test/2d_graphics/fuzztest",
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
+    "$rosen_root/modules/2d_graphics/include",
+    "$rosen_root/modules/2d_graphics/src",
+    "$rosen_root/modules/2d_graphics/src/drawing/engine_adapter",
+    "$rosen_root/test/2d_graphics/fuzztest",
+    "$rosen_root/modules/render_service_base/include",
   ]
 
   cflags = [
@@ -46,7 +46,7 @@ ohos_fuzztest("NdkSurfaceFuzzTest") {
   deps = [
     "$graphic_2d_root/frameworks/opengl_wrapper:EGL",
     "$graphic_2d_root/frameworks/opengl_wrapper:GLESv3",
-    "$graphic_2d_root/rosen/modules/2d_graphics/drawing_ndk:native_drawing_ndk",
+    "$rosen_root/modules/2d_graphics/drawing_ndk:native_drawing_ndk",
   ]
 
   external_deps = [ "openssl:libcrypto_shared" ]

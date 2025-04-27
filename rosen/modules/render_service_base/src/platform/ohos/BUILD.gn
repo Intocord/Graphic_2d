@@ -21,8 +21,8 @@ group("ohos") {
 
 config("export_config") {
   include_dirs = [
-    "$graphic_2d_root/rosen/include",
-    "$graphic_2d_root/rosen/modules/composer/vsync/include",
+    "$rosen_root/include",
+    "$rosen_root/modules/composer/vsync/include",
   ]
   defines = rs_common_define
 }
@@ -93,10 +93,10 @@ ohos_source_set("rosen_ohos_sources") {
     }
 
     sources += [
-      "$graphic_2d_root/rosen/modules/2d_graphics/src/render_context/cache_data.cpp",
-      "$graphic_2d_root/rosen/modules/2d_graphics/src/render_context/memory_handler.cpp",
-      "$graphic_2d_root/rosen/modules/2d_graphics/src/render_context/render_context.cpp",
-      "$graphic_2d_root/rosen/modules/2d_graphics/src/render_context/shader_cache.cpp",
+      "$rosen_root/modules/2d_graphics/src/render_context/cache_data.cpp",
+      "$rosen_root/modules/2d_graphics/src/render_context/memory_handler.cpp",
+      "$rosen_root/modules/2d_graphics/src/render_context/render_context.cpp",
+      "$rosen_root/modules/2d_graphics/src/render_context/shader_cache.cpp",
     ]
   }
 
@@ -106,17 +106,17 @@ ohos_source_set("rosen_ohos_sources") {
     if (defined(graphic_2d_platform_configs.shader_cache_utils_ext_sources)) {
       sources += graphic_2d_platform_configs.shader_cache_utils_ext_sources
     } else {
-      sources += [ "$graphic_2d_root/rosen/modules/2d_graphics/src/render_context/shader_cache_utils.cpp" ]
+      sources += [ "$rosen_root/modules/2d_graphics/src/render_context/shader_cache_utils.cpp" ]
     }
   } else {
     defines += [ "IS_ENABLE_DRM" ]
   }
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/modules/render_service_base/src",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/modules/render_service_base/src",
     "$graphic_2d_root/prebuilts/librarys/gpu/include",
-    "$graphic_2d_root/rosen/modules/render_service_client/core",
+    "$rosen_root/modules/render_service_client/core",
     "$graphic_2d_root/utils/log",
   ]
 
@@ -126,11 +126,11 @@ ohos_source_set("rosen_ohos_sources") {
     defines += [ "RS_PROFILER_ENABLED" ]
     defines += [ "RS_PROFILER_BETA_ENABLED" ]
   }
-  include_dirs += [ "$graphic_2d_root/rosen/modules/render_service_profiler" ]
+  include_dirs += [ "$rosen_root/modules/render_service_profiler" ]
 
   public_deps = [
-    "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics",
-    "$graphic_2d_root/rosen/modules/composer/vsync:libvsync",
+    "$rosen_root/modules/2d_graphics:2d_graphics",
+    "$rosen_root/modules/composer/vsync:libvsync",
   ]
 
   if (rs_enable_gpu) {

@@ -31,8 +31,8 @@ ohos_fuzztest("ConvertFuzzTest") {
     "$rosen_text_root/service",
     "$rosen_text_root/service/common",
     "$rosen_text_root/service/skia_txt",
-    "$graphic_2d_root/rosen/modules/render_service_base/include",
-    "$graphic_2d_root/rosen/test/2d_graphics/fuzztest",
+    "$rosen_root/modules/render_service_base/include",
+    "$rosen_root/test/2d_graphics/fuzztest",
     "./",
   ]
 
@@ -44,7 +44,7 @@ ohos_fuzztest("ConvertFuzzTest") {
     "-fno-omit-frame-pointer",
   ]
   deps = [
-    "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics",
+    "$rosen_root/modules/2d_graphics:2d_graphics",
     "$rosen_text_root/adapter/skia:skia_libtxt_$platform",
   ]
 

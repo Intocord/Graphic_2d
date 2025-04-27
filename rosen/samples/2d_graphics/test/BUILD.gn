@@ -47,19 +47,19 @@ ohos_executable("drawing_sample") {
   configs = [ ":drawing_sample_config" ]
 
   include_dirs = [
-    "$graphic_2d_root/rosen/modules/2d_graphics/include",
-    "$graphic_2d_root/rosen/modules/2d_graphics/src",
-    "$graphic_2d_root/rosen/samples/2d_graphics/test/include",
+    "$rosen_root/modules/2d_graphics/include",
+    "$rosen_root/modules/2d_graphics/src",
+    "$rosen_root/samples/2d_graphics/test/include",
     "//foundation/multimedia/image_framework/interfaces/innerkits/include",
-    "$graphic_2d_root/rosen/modules/composer/hdi_backend/include",
-    "$graphic_2d_root/rosen/include/common",
-    "$graphic_2d_root/rosen/modules/composer/vsync/include",
+    "$rosen_root/modules/composer/hdi_backend/include",
+    "$rosen_root/include/common",
+    "$rosen_root/modules/composer/vsync/include",
     "$graphic_2d_root/interfaces/inner_api/composer",
   ]
 
   deps = [
-    "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics",
-    "$graphic_2d_root/rosen/modules/composer:libcomposer",
+    "$rosen_root/modules/2d_graphics:2d_graphics",
+    "$rosen_root/modules/composer:libcomposer",
   ]
 
   external_deps = [
