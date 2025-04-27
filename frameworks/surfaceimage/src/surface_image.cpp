@@ -88,6 +88,7 @@ void SurfaceImage::InitSurfaceImage()
 
 void SurfaceImage::UpdateBasicInfo(const sptr<SurfaceBuffer>& buffer, int64_t timestamp)
 {
+    // test
     currentSurfaceBuffer_ = buffer;
     currentTimeStamp_ = timestamp;
     preBufferProperties_ = bufferProperties_;
