@@ -2829,7 +2829,7 @@ void OH_Drawing_SetTypographyTextTab(OH_Drawing_TypographyStyle*, OH_Drawing_Tex
  * @version 1.0
  */
 size_t OH_Drawing_GetDrawingArraySize(OH_Drawing_Array* drawingArray);
- 
+
 /**
  * @brief Sets whether to optimize whitespace at the end of each line for text typography.
  *
