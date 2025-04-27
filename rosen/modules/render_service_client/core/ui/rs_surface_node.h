@@ -32,7 +32,6 @@
 
 #include "platform/drawing/rs_surface.h"
 #include "platform/common/rs_surface_ext.h"
-#include "transaction/rs_transaction_proxy.h"
 #include "ui/rs_node.h"
 
 

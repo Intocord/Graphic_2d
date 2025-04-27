@@ -275,7 +275,8 @@
                 "render/rs_border.h",
                 "render/rs_image_base.h",
                 "screen_manager/screen_types.h",
-                "modifier/rs_animatable_arithmetic.h"
+                "modifier/rs_animatable_arithmetic.h",
+                "transaction/rs_transaction_proxy.h"
               ],
               "header_base": "//foundation/graphic/graphic_2d/rosen/modules/render_service_base/include"
             }

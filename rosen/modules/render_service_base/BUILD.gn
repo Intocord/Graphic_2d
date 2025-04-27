@@ -25,6 +25,72 @@ config("export_config") {
 
   defines = rs_common_define
   defines += gpu_defines
+
+  if (graphic_2d_feature_product != "wearable") {
+    defines += [ "IS_ENABLE_DRM" ]
+  }
+
+  if (enable_export_macro) {
+    defines += [ "ENABLE_EXPORT_MACRO" ]
+  }
+
+  if (current_os == "ohos") {
+    defines += [ "IS_OHOS" ]
+  }
+
+  if (!is_mingw && !is_mac && !is_cross_platform &&
+      !(host_os == "linux" && host_cpu == "arm64")) {
+    defines += [ "ENABLE_RUST" ]
+  }
+
+  if (rosen_is_ohos && defined(enable_ipc_security_access_counter) &&
+      enable_ipc_security_access_counter) {
+    defines += [ "ENABLE_IPC_SECURITY_ACCESS_COUNTER" ]
+  }
+
+  if (defined(use_rosen_drawing) && use_rosen_drawing) {
+    defines += [ "USE_ROSEN_DRAWING" ]
+    if (rs_enable_gpu) {
+      defines += [ "RS_ENABLE_GPU" ]
+    }
+  }
+
+  if (rosen_is_win) {
+    defines += [ "_USE_MATH_DEFINES" ]
+  }
+
+  if (defined(ddgr_ext_configs)) {
+    defines += ddgr_ext_configs.ddgr_defines
+  }
+
+  #profiler
+  if (rosen_is_ohos && graphic_2d_feature_rs_enable_profiler &&
+      player_framework_enable) {
+    defines += [ "RS_PROFILER_ENABLED" ]
+    defines += [ "RS_PROFILER_BETA_ENABLED" ]
+    if (defined(global_parts_info) &&
+        defined(global_parts_info.open_source_libyuv)) {
+      defines += [ "RS_PROFILER_SUPPORTS_PIXELMAP_YUV_EXT" ]
+    }
+  }
+
+  if (defined(global_parts_info) &&
+      defined(global_parts_info.resourceschedule_resource_schedule_service)) {
+    defines += [ "RES_BASE_SCHED_ENABLE" ]
+  }
+
+  if (is_ohos && is_clang && (target_cpu == "arm" || target_cpu == "arm64")) {
+    if (enhanced_opt) {
+      if (graphic_2d_feature_enable_pgo &&
+          graphic_2d_feature_product != "default") {
+         defines += [ "CM_FEATURE_ENABLE" ]
+      }
+    }
+  }
+
+  if (defined(enable_full_screen_recongnize) && enable_full_screen_recongnize) {
+    defines += [ "ENABLE_FULL_SCREEN_RECONGNIZE" ]
+  }
 }
 
 if (!is_mingw && !is_mac && !is_cross_platform &&
@@ -643,6 +709,8 @@ config("render_service_base_all_deps_config") {
     "$rosen_root/modules/2d_graphics/include",
     "$rosen_root/modules/2d_graphics/src",
     "$rosen_root/modules/2d_graphics/src/drawing/engine_adapter",
+    "$graphic_2d_root/rosen/modules/effect/egl/include",
+    "$graphic_2d_root/utils/socketpair/export",
   ]
 }
 
@@ -688,7 +756,12 @@ ohos_shared_library("librender_service_base") {
 
   sources = [ "src/common/rs_common_hook.cpp" ]
 
-  public_configs = [ ":render_service_base_all_deps_config" ]
+  public_configs = [
+    ":render_service_base_all_deps_config",
+    ":export_config",
+    "$graphic_2d_root/rosen/modules/composer/vsync:vsync_public_config",
+    "$graphic_2d_root/rosen/modules/2d_graphics:export_config"
+  ]
 
   if (enhanced_opt) {
     configs = [ ":render_service_base_link_config" ]
@@ -699,11 +772,20 @@ ohos_shared_library("librender_service_base") {
     "src/platform:platform",
   ]
 
-  public_deps = [ ":render_service_base_src" ]
+  deps += [ ":render_service_base_src" ]
 
   external_deps = [ "hilog:libhilog" ]
 
   public_external_deps = []
+  public_external_deps += [
+    "egl:libEGL",
+    "opengles:libGLES",
+  ]
+  if (is_arkui_x) {
+    public_external_deps += [ "//third_party/skia:skia_$platform" ]
+  } else {
+    public_external_deps += [ "skia:skia_canvaskit" ]
+  }
   if (rosen_is_ohos) {
     external_deps += [ "hisysevent:libhisysevent" ]
     public_external_deps += [
@@ -714,6 +796,41 @@ ohos_shared_library("librender_service_base") {
 
   if (rs_enable_gpu) {
     public_external_deps += [ "openssl:libcrypto_shared" ]
+  }
+
+  if (current_os == "ohos") {
+    public_external_deps += [ "c_utils:utils" ]
+  } else if (current_os == "android" || current_os == "ios") {
+    public_external_deps += [ "c_utils:utilsbase" ]
+  } else {
+    deps += [ "$graphic_2d_root/rosen/modules/platform/BUILD.gn:mock_utils" ]
+  }
+  if (current_os == "ios") {
+    public_configs += [ "$graphic_2d_root/rosen/modules/platform/BUILD.gn:ios_utils_config" ]
+  }
+
+  if (use_video_processing_engine) {
+    defines += [ "USE_VIDEO_PROCESSING_ENGINE" ]
+    public_external_deps += [ "video_processing_engine:videoprocessingengine" ]
+  }
+
+  if (rosen_is_ohos && defined(enable_ipc_security) && enable_ipc_security) {
+    defines += [ "ENABLE_IPC_SECURITY" ]
+    public_external_deps += [
+      "access_token:libaccesstoken_sdk",
+      "ipc:ipc_core",
+    ]
+  }
+  if (rosen_cross_platform) {
+    public_configs += [
+      "$rosen_root/modules/platform:eventhandler_config",
+      "$rosen_root/modules/platform:image_native_config",
+    ]
+  } else {
+    public_external_deps += [
+      "drivers_interface_display:display_commontype_idl_headers",
+      "hitrace:hitrace_meter",
+    ]
   }
 
   part_name = "graphic_2d"

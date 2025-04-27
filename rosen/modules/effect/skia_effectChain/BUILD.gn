@@ -99,6 +99,7 @@ if (is_arkui_x) {
 
     if (rs_enable_gpu) {
       defines = gpu_defines
+      defines += [ "RS_ENABLE_GPU" ]
       public_deps += [
         "$graphic_2d_root/frameworks/opengl_wrapper:EGL",
         "$graphic_2d_root/frameworks/opengl_wrapper:GLESv3",
