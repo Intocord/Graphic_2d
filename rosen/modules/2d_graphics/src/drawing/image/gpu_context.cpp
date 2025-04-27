@@ -16,6 +16,7 @@
 #include "image/gpu_context.h"
 
 #include "impl_factory.h"
+#include "static_factory.h"
 #ifdef RS_ENABLE_VK
 #include "include/gpu/vk/GrVkBackendContext.h"
 #endif
@@ -24,6 +25,16 @@
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
+
+void GPUResourceTag::SetCurrentNodeId(uint64_t nodeId)
+{
+#ifdef ROSEN_OHOS
+    if (SystemProperties::IsVkImageDfxEnabled()) {
+        StaticFactory::SetCurrentNodeId(nodeId);
+    }
+#endif
+}
+
 GPUContext::GPUContext() : impl_(ImplFactory::CreateGPUContextImpl()) {}
 
 bool GPUContext::BuildFromGL(const GPUContextOptions& options)
@@ -59,6 +70,13 @@ void GPUContext::GetResourceCacheLimits(int* maxResource, size_t* maxResourceByt
 void GPUContext::SetResourceCacheLimits(int maxResource, size_t maxResourceBytes)
 {
     impl_->SetResourceCacheLimits(maxResource, maxResourceBytes);
+}
+
+void GPUContext::SetPurgeableResourceLimit(int purgeableMaxCount)
+{
+    if (impl_) {
+        impl_->SetPurgeableResourceLimit(purgeableMaxCount);
+    }
 }
 
 void GPUContext::Flush()
@@ -106,6 +124,25 @@ void GPUContext::FreeGpuResources()
     impl_->FreeGpuResources();
 }
 
+void GPUContext::ReclaimResources()
+{
+    impl_->ReclaimResources();
+}
+
+void GPUContext::DumpAllResource(std::stringstream& dump) const
+{
+#ifdef ROSEN_OHOS
+    if (SystemProperties::IsVkImageDfxEnabled()) {
+        impl_->DumpAllResource(dump);
+    }
+#endif
+}
+
+void GPUContext::DumpAllCoreTrace(std::stringstream& dump) const
+{
+    impl_->DumpAllCoreTrace(dump);
+}
+
 void GPUContext::DumpGpuStats(std::string& out) const
 {
     impl_->DumpGpuStats(out);
@@ -129,6 +166,11 @@ void GPUContext::PurgeUnlockedResourcesByTag(bool scratchResourcesOnly, const GP
 void GPUContext::PurgeUnlockedResourcesByPid(bool scratchResourcesOnly, const std::set<pid_t>& exitedPidSet)
 {
     impl_->PurgeUnlockedResourcesByPid(scratchResourcesOnly, exitedPidSet);
+}
+
+void GPUContext::RegisterVulkanErrorCallback(const std::function<void()>& vulkanErrorCallback)
+{
+    impl_->RegisterVulkanErrorCallback(vulkanErrorCallback);
 }
 
 void GPUContext::PurgeUnlockAndSafeCacheGpuResources()
@@ -161,6 +203,11 @@ void GPUContext::SetCurrentGpuResourceTag(const GPUResourceTag &tag)
     impl_->SetCurrentGpuResourceTag(tag);
 }
 
+GPUResourceTag GPUContext::GetCurrentGpuResourceTag() const
+{
+    return impl_->GetCurrentGpuResourceTag();
+}
+
 void GPUContext::GetUpdatedMemoryMap(std::unordered_map<pid_t, size_t> &out)
 {
     impl_->GetUpdatedMemoryMap(out);
@@ -174,6 +221,16 @@ void GPUContext::InitGpuMemoryLimit(MemoryOverflowCalllback callback, uint64_t s
 void GPUContext::ResetContext()
 {
     impl_->ResetContext();
+}
+
+void GPUContext::GenerateSubmitInfo(int seq)
+{
+    impl_->GenerateSubmitInfo(seq);
+}
+
+void GPUContext::FlushCommands()
+{
+    impl_->FlushCommands();
 }
 
 #ifdef RS_ENABLE_VK
@@ -213,9 +270,9 @@ void GPUContext::SetGpuCacheSuppressWindowSwitch(bool enabled)
     impl_->SetGpuCacheSuppressWindowSwitch(enabled);
 }
 
-void GPUContext::SetGpuMemoryAsyncReclaimerSwitch(bool enabled)
+void GPUContext::SetGpuMemoryAsyncReclaimerSwitch(bool enabled, const std::function<void()>& setThreadPriority)
 {
-    impl_->SetGpuMemoryAsyncReclaimerSwitch(enabled);
+    impl_->SetGpuMemoryAsyncReclaimerSwitch(enabled, setThreadPriority);
 }
 
 void GPUContext::FlushGpuMemoryInWaitQueue()
@@ -228,6 +285,25 @@ void GPUContext::SuppressGpuCacheBelowCertainRatio(const std::function<bool(void
     impl_->SuppressGpuCacheBelowCertainRatio(nextFrameHasArrived);
 }
 
+void GPUContextOptions::SetStoreCachePath(const std::string& filePath)
+{
+    filePath_ = filePath;
+}
+
+std::string GPUContextOptions::GetStoreCachePath() const
+{
+    return filePath_;
+}
+
+void GPUContextOptions::SetIsUniRender(bool isUniRender)
+{
+    isUniRender_ = isUniRender;
+}
+
+bool GPUContextOptions::GetIsUniRender() const
+{
+    return isUniRender_;
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

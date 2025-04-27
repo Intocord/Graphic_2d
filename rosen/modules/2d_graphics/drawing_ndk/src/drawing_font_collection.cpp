@@ -17,14 +17,10 @@
 
 #include "rosen_text/font_collection.h"
 
-#ifndef USE_TEXGINE
 #ifdef USE_SKIA_TXT
-#include "adapter/skia_txt/font_collection.h"
+#include "skia_txt/font_collection.h"
 #else
-#include "adapter/txt/font_collection.h"
-#endif
-#else
-#include "texgine/font_collection.h"
+#include "txt/font_collection.h"
 #endif
 
 #include "utils/object_mgr.h"
@@ -126,4 +122,14 @@ void OH_Drawing_ClearFontCaches(OH_Drawing_FontCollection* fontCollection)
         return;
     }
     return;
+}
+
+OH_Drawing_FontCollection* OH_Drawing_GetFontCollectionGlobalInstance(void)
+{
+    std::shared_ptr<OHOS::Rosen::FontCollection> fc = OHOS::Rosen::FontCollection::Create();
+    OH_Drawing_FontCollection* pointer = reinterpret_cast<OH_Drawing_FontCollection*>(fc.get());
+    if (!FontCollectionMgr::GetInstance().Find(pointer)) {
+        FontCollectionMgr::GetInstance().Insert(pointer, fc);
+    }
+    return pointer;
 }

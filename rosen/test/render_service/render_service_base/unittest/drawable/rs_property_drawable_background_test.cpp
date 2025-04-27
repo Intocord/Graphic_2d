@@ -167,17 +167,12 @@ HWTEST_F(RSRSBinarizationDrawableTest, RSBackgroundColorDrawable, TestSize.Level
     node.renderContent_->GetMutableRenderProperties().SetBgBrightnessParams(params);
     node.renderContent_->GetMutableRenderProperties().SetBgBrightnessFract(0.0f);
     ASSERT_NE(DrawableV2::RSBackgroundColorDrawable::OnGenerate(node), nullptr);
-    RSSystemProperties::SetCacheEnabledForRotation(true);
-    node.renderContent_->GetMutableRenderProperties().SetBackgroundColor(Color(1, 1, 1, 1));
-    ASSERT_NE(DrawableV2::RSBackgroundColorDrawable::OnGenerate(node), nullptr);
     auto borderColor = Color(255, 255, 255, 255);
     auto borderStyle = static_cast<uint32_t>(BorderStyle::SOLID);
     node.renderContent_->GetMutableRenderProperties().SetBorderColor(
         { borderColor, borderColor, borderColor, borderColor });
     node.renderContent_->GetMutableRenderProperties().SetBorderStyle(
         { borderStyle, borderStyle, borderStyle, borderStyle });
-    ASSERT_NE(DrawableV2::RSBackgroundColorDrawable::OnGenerate(node), nullptr);
-    RSSystemProperties::SetCacheEnabledForRotation(false);
     ASSERT_NE(DrawableV2::RSBackgroundColorDrawable::OnGenerate(node), nullptr);
 }
 
@@ -196,16 +191,12 @@ HWTEST_F(RSRSBinarizationDrawableTest, RSBackgroundShaderDrawable, TestSize.Leve
     std::shared_ptr<RSShader> shader = RSShader::CreateRSShader();
     node.renderContent_->GetMutableRenderProperties().SetBackgroundShader(shader);
     ASSERT_NE(DrawableV2::RSBackgroundShaderDrawable::OnGenerate(node), nullptr);
-    RSSystemProperties::SetCacheEnabledForRotation(true);
-    ASSERT_NE(DrawableV2::RSBackgroundShaderDrawable::OnGenerate(node), nullptr);
     auto borderColor = Color(255, 255, 255, 255);
     auto borderStyle = static_cast<uint32_t>(BorderStyle::SOLID);
     node.renderContent_->GetMutableRenderProperties().SetBorderColor(
         { borderColor, borderColor, borderColor, borderColor });
     node.renderContent_->GetMutableRenderProperties().SetBorderStyle(
         { borderStyle, borderStyle, borderStyle, borderStyle });
-    ASSERT_NE(DrawableV2::RSBackgroundShaderDrawable::OnGenerate(node), nullptr);
-    RSSystemProperties::SetCacheEnabledForRotation(false);
     ASSERT_NE(DrawableV2::RSBackgroundShaderDrawable::OnGenerate(node), nullptr);
 }
 
@@ -422,8 +413,11 @@ HWTEST_F(RSRSBinarizationDrawableTest, RSBackgroundFilterDrawable002, TestSize.L
     ASSERT_NE(filterDrawable->stagingFilter_, nullptr);
     ASSERT_TRUE(filterDrawable->needSync_);
     ASSERT_TRUE(filterDrawable->stagingNeedDrawBehindWindow_);
+    RectI region(0, 0, 1, 1);
+    filterDrawable->stagingDrawBehindWindowRegion_ = region;
     filterDrawable->OnSync();
     ASSERT_TRUE(filterDrawable->needDrawBehindWindow_);
+    ASSERT_TRUE(filterDrawable->drawBehindWindowRegion_ == filterDrawable->stagingDrawBehindWindowRegion_);
 }
 
 /**
@@ -435,8 +429,12 @@ HWTEST_F(RSRSBinarizationDrawableTest, RSBackgroundFilterDrawable002, TestSize.L
 HWTEST_F(RSRSBinarizationDrawableTest, RSBackgroundEffectDrawable, TestSize.Level1)
 {
     auto drawable = std::make_shared<DrawableV2::RSBackgroundEffectDrawable>();
-    auto canvas = std::make_shared<Drawing::Canvas>();
-    auto filterCanvas = std::make_shared<RSPaintFilterCanvas>(canvas.get());
+    int width = 1270;
+    int height = 2560;
+    Drawing::ImageInfo imageInfo{ width, height, Drawing::COLORTYPE_RGBA_8888, Drawing::ALPHATYPE_PREMUL };
+    std::shared_ptr<Drawing::Surface> surface = Drawing::Surface::MakeRaster(imageInfo);
+    Drawing::Surface* surfacePtr = surface.get();
+    auto filterCanvas = std::make_shared<RSPaintFilterCanvas>(surfacePtr);
     auto rect = std::make_shared<Drawing::Rect>();
     auto drawFunc = drawable->CreateDrawFunc();
     drawFunc(filterCanvas.get(), rect.get());

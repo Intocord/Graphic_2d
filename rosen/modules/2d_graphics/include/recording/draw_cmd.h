@@ -89,6 +89,8 @@ public:
         IMAGE_WITH_PARM_OPITEM,
         PIXELMAP_WITH_PARM_OPITEM,
         PIXELMAP_RECT_OPITEM,
+        PIXELMAP_NINE_OPITEM,
+        PIXELMAP_LATTICE_OPITEM,
         REGION_OPITEM,
         PATCH_OPITEM,
         EDGEAAQUAD_OPITEM,
@@ -97,6 +99,7 @@ public:
         SURFACEBUFFER_OPITEM,
         DRAW_FUNC_OPITEM,
         RECORD_CMD_OPITEM,
+        HYBRID_RENDER_PIXELMAP_OPITEM,
     };
 
     static void BrushHandleToBrush(const BrushHandle& brushHandle, const DrawCmdList& cmdList, Brush& brush);
@@ -121,6 +124,8 @@ public:
     static std::function<std::shared_ptr<Drawing::Typeface>(uint64_t)> customTypefaceQueryfunc_;
 
     virtual void Purge() {}
+
+    size_t GetOpSize();
 };
 
 class DRAWING_API UnmarshallingHelper {
@@ -909,6 +914,8 @@ public:
     virtual void DumpItems(std::string& out) const override;
 
     std::shared_ptr<DrawImageRectOpItem> GenerateCachedOpItem(Canvas* canvas);
+    uint64_t GetTypefaceId();
+    Rect GetBounds() const;
 protected:
     void DrawHighContrast(Canvas* canvas, bool offSreen = false) const;
     void DrawHighContrastEnabled(Canvas* canvas) const;
@@ -918,6 +925,7 @@ private:
     scalar x_;
     scalar y_;
     std::shared_ptr<TextBlob> textBlob_;
+    uint64_t globalUniqueId_;
 };
 
 class DrawSymbolOpItem : public DrawWithPaintOpItem {

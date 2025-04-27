@@ -22,10 +22,13 @@
 namespace OHOS {
 namespace Rosen {
 
+//Each command HAVE TO have UNIQUE ID in ALL HISTORY
+//If a command is not used and you want to delete it,
+//just COMMENT it - and never use this value anymore
 enum RSProxyNodeCommandType : uint16_t {
-    PROXY_NODE_CREATE,
-    PROXY_NODE_RESET_CONTEXT_VARIABLE_CACHE,
-    REMOVE_MODIFIERS,
+    PROXY_NODE_CREATE = 0,
+    PROXY_NODE_RESET_CONTEXT_VARIABLE_CACHE = 1,
+    REMOVE_MODIFIERS = 2,
 };
 
 class RSB_EXPORT ProxyNodeCommandHelper {
@@ -34,9 +37,12 @@ public:
     static void ResetContextVariableCache(RSContext& context, NodeId id);
 };
 
-ADD_COMMAND(RSProxyNodeCreate, ARG(PROXY_NODE, PROXY_NODE_CREATE, ProxyNodeCommandHelper::Create, NodeId, NodeId))
+ADD_COMMAND(RSProxyNodeCreate,
+    ARG(PERMISSION_APP, PROXY_NODE, PROXY_NODE_CREATE,
+        ProxyNodeCommandHelper::Create, NodeId, NodeId))
 ADD_COMMAND(RSProxyNodeResetContextVariableCache,
-    ARG(PROXY_NODE, PROXY_NODE_RESET_CONTEXT_VARIABLE_CACHE, ProxyNodeCommandHelper::ResetContextVariableCache, NodeId))
+    ARG(PERMISSION_APP, PROXY_NODE, PROXY_NODE_RESET_CONTEXT_VARIABLE_CACHE,
+        ProxyNodeCommandHelper::ResetContextVariableCache, NodeId))
 
 } // namespace Rosen
 } // namespace OHOS

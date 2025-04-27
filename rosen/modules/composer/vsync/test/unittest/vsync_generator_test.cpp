@@ -74,6 +74,9 @@ void VSyncGeneratorTest::TearDownTestCase()
     sleep(WAIT_SYSTEM_ABILITY_REPORT_DATA_SECONDS);
     vsyncGenerator_ = nullptr;
     DestroyVSyncGenerator();
+    receiver->looper_->RemoveFileDescriptorListener(receiver->fd_);
+    receiver->looper_ = nullptr;
+    receiver->fd_ = -1;
 }
 
 class VSyncGeneratorTestCallback : public VSyncGenerator::Callback {
@@ -743,6 +746,24 @@ HWTEST_F(VSyncGeneratorTest, AddListener003, Function | MediumTest| Level0)
 }
 
 /*
+* Function: AddListener004
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: 1. call AddListener
+ */
+HWTEST_F(VSyncGeneratorTest, AddListener004, Function | MediumTest| Level0)
+{
+    auto generatorImpl = static_cast<impl::VSyncGenerator*>(VSyncGeneratorTest::vsyncGenerator_.GetRefPtr());
+    generatorImpl->listeners_.clear();
+    sptr<VSyncGeneratorTestCallback> callback = new VSyncGeneratorTestCallback;
+    ASSERT_EQ(VSyncGeneratorTest::vsyncGenerator_->AddListener(0, callback), VSYNC_ERROR_OK);
+    ASSERT_EQ(generatorImpl->listeners_.size(), 1);
+    ASSERT_EQ(VSyncGeneratorTest::vsyncGenerator_->AddListener(0, callback), VSYNC_ERROR_OK);
+    ASSERT_EQ(generatorImpl->listeners_.size(), 1);
+}
+
+/*
 * Function: RemoveListener001
 * Type: Function
 * Rank: Important(2)
@@ -780,7 +801,7 @@ HWTEST_F(VSyncGeneratorTest, RemoveListener003, Function | MediumTest| Level0)
     sptr<VSyncGeneratorTestCallback> callback3 = new VSyncGeneratorTestCallback;
     VSyncGeneratorTest::vsyncGenerator_->AddListener(2, callback3);
     sptr<VSyncGeneratorTestCallback> callback4 = new VSyncGeneratorTestCallback;
-    ASSERT_EQ(VSyncGeneratorTest::vsyncGenerator_->RemoveListener(callback4), VSYNC_ERROR_INVALID_ARGUMENTS);
+    ASSERT_EQ(VSyncGeneratorTest::vsyncGenerator_->RemoveListener(callback4), VSYNC_ERROR_OK);
 }
 
 /*
@@ -1016,6 +1037,174 @@ HWTEST_F(VSyncGeneratorTest, expectNextVsyncTimeTest008, Function | MediumTest| 
     auto ret = VSyncGeneratorTest::vsyncGenerator_->ChangeGeneratorRefreshRateModel(
         listenerRefreshRates, listenerPhaseOffset, refreshRate, rsVsyncCount, now + 110000000); // 110ms == 110000000ns
     ASSERT_EQ(ret, VSYNC_ERROR_INVALID_ARGUMENTS);
+}
+
+/*
+* Function: SetCurrentRefreshRateTest001
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: Test SetCurrentRefreshRate
+ */
+HWTEST_F(VSyncGeneratorTest, SetCurrentRefreshRateTest001, Function | MediumTest| Level0)
+{
+    uint32_t currRefreshRate = 60;
+    uint32_t lastRefreshRate = 30;
+    int64_t delayTime = VSyncGeneratorTest::vsyncGenerator_->SetCurrentRefreshRate(currRefreshRate, lastRefreshRate);
+    ASSERT_EQ(delayTime, 0);
+}
+
+/*
+* Function: DVSyncRateChangedTest001
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: Test DVSyncRateChanged
+ */
+HWTEST_F(VSyncGeneratorTest, DVSyncRateChangedTest001, Function | MediumTest| Level0)
+{
+    uint32_t currRefreshRate = 60;
+    bool frameRateChanged = false;
+    VSyncGeneratorTest::vsyncGenerator_->DVSyncRateChanged(currRefreshRate, frameRateChanged);
+    ASSERT_EQ(frameRateChanged, false);
+}
+
+/*
+* Function: AddDVSyncListenerTest001
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: Test AddDVSyncListener
+ */
+HWTEST_F(VSyncGeneratorTest, AddDVSyncListenerTest001, Function | MediumTest| Level0)
+{
+    sptr<VSyncGenerator::Callback> cb = nullptr;
+    int64_t phase = 0;
+    VsyncError error = VSyncGeneratorTest::vsyncGenerator_->AddDVSyncListener(phase, cb);
+    ASSERT_EQ(error, VSYNC_ERROR_INVALID_ARGUMENTS);
+}
+
+/*
+* Function: ComputeDVSyncListenerNextVSyncTimeStampTest001
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: Test ComputeDVSyncListenerNextVSyncTimeStamp
+ */
+HWTEST_F(VSyncGeneratorTest, ComputeDVSyncListenerNextVSyncTimeStampTest001, Function | MediumTest| Level0)
+{
+    impl::VSyncGenerator::Listener listener;
+    listener.lastTime_ = SystemTime();
+    listener.phase_ = 0;
+    listener.callback_ = nullptr;
+ 
+    auto vsyncGeneratorImpl = static_cast<impl::VSyncGenerator*>(VSyncGeneratorTest::vsyncGenerator_.GetRefPtr());
+    auto ret = vsyncGeneratorImpl->ComputeDVSyncListenerNextVSyncTimeStamp(listener, 0, 0, 0);
+    ASSERT_EQ(ret, INT64_MAX);
+}
+ 
+/*
+* Function: ComputeDVSyncListenerNextVSyncTimeStampTest002
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: Test ComputeDVSyncListenerNextVSyncTimeStamp
+ */
+HWTEST_F(VSyncGeneratorTest, ComputeDVSyncListenerNextVSyncTimeStampTest002, Function | MediumTest| Level0)
+{
+    impl::VSyncGenerator::Listener listener;
+    listener.lastTime_ = SystemTime();
+    listener.phase_ = 0;
+    listener.callback_ = nullptr;
+    int64_t period = 8333333; // 8333333ns (period of 120Hz)
+    int64_t now = period * 5 + listener.lastTime_;
+    int64_t referenceTime = period + listener.lastTime_;
+    auto vsyncGeneratorImpl = static_cast<impl::VSyncGenerator*>(VSyncGeneratorTest::vsyncGenerator_.GetRefPtr());
+    vsyncGeneratorImpl->phaseRecord_ = 0;
+    vsyncGeneratorImpl->wakeupDelay_ = 0;
+ 
+    auto ret = vsyncGeneratorImpl->ComputeDVSyncListenerNextVSyncTimeStamp(listener, now, referenceTime, period);
+    ASSERT_EQ(ret, 6 * period + listener.lastTime_);
+}
+ 
+/*
+* Function: ComputeDVSyncListenerNextVSyncTimeStampTest003
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: Test ComputeDVSyncListenerNextVSyncTimeStamp
+ */
+HWTEST_F(VSyncGeneratorTest, ComputeDVSyncListenerNextVSyncTimeStampTest003, Function | MediumTest| Level0)
+{
+    impl::VSyncGenerator::Listener listener;
+    listener.lastTime_ = SystemTime();
+    listener.phase_ = 0;
+    listener.callback_ = nullptr;
+    int64_t period = 8333333; // 8333333ns (period of 120Hz)
+    int64_t now = listener.lastTime_;
+    int64_t referenceTime = period + listener.lastTime_;
+    auto vsyncGeneratorImpl = static_cast<impl::VSyncGenerator*>(VSyncGeneratorTest::vsyncGenerator_.GetRefPtr());
+    vsyncGeneratorImpl->phaseRecord_ = 0;
+    vsyncGeneratorImpl->wakeupDelay_ = 0;
+    vsyncGeneratorImpl->vsyncMode_ = VSYNC_MODE_LTPO;
+    vsyncGeneratorImpl->refreshRateIsChanged_ = true;
+ 
+    auto ret = vsyncGeneratorImpl->ComputeDVSyncListenerNextVSyncTimeStamp(listener, now, referenceTime, period);
+    ASSERT_EQ(ret, referenceTime);
+}
+ 
+/*
+* Function: ComputeDVSyncListenerNextVSyncTimeStampTest004
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: Test ComputeDVSyncListenerNextVSyncTimeStamp
+ */
+HWTEST_F(VSyncGeneratorTest, ComputeDVSyncListenerNextVSyncTimeStampTest004, Function | MediumTest| Level0)
+{
+    impl::VSyncGenerator::Listener listener;
+    listener.lastTime_ = SystemTime();
+    listener.phase_ = 0;
+    listener.callback_ = nullptr;
+    int64_t period = 8333333; // 8333333ns (period of 120Hz)
+    int64_t now = listener.lastTime_;
+    int64_t referenceTime = period + listener.lastTime_;
+    auto vsyncGeneratorImpl = static_cast<impl::VSyncGenerator*>(VSyncGeneratorTest::vsyncGenerator_.GetRefPtr());
+    vsyncGeneratorImpl->phaseRecord_ = 0;
+    vsyncGeneratorImpl->wakeupDelay_ = 0;
+    vsyncGeneratorImpl->vsyncMode_ = VSYNC_MODE_LTPS;
+ 
+    auto ret = vsyncGeneratorImpl->ComputeDVSyncListenerNextVSyncTimeStamp(listener, now, referenceTime, period);
+    ASSERT_EQ(ret, referenceTime);
+}
+
+/*
+* Function: RemoveDVSyncListenerTest001
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: Test RemoveDVSyncListener
+ */
+HWTEST_F(VSyncGeneratorTest, RemoveDVSyncListenerTest001, Function | MediumTest| Level0)
+{
+    sptr<VSyncGenerator::Callback> cb = nullptr;
+    VsyncError error = VSyncGeneratorTest::vsyncGenerator_->RemoveDVSyncListener(cb);
+    ASSERT_EQ(error, VSYNC_ERROR_INVALID_ARGUMENTS);
+}
+
+/*
+* Function: CheckSampleIsAdaptiveTest001
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: Test CheckSampleIsAdaptive
+ */
+HWTEST_F(VSyncGeneratorTest, CheckSampleIsAdaptiveTest001, Function | MediumTest| Level0)
+{
+    // 20000000ns
+    ASSERT_EQ(VSyncGeneratorTest::vsyncGenerator_->CheckSampleIsAdaptive(20000000), true);
+    // 16500000ns
+    ASSERT_EQ(VSyncGeneratorTest::vsyncGenerator_->CheckSampleIsAdaptive(16500000), false);
 }
 } // namespace
 } // namespace Rosen

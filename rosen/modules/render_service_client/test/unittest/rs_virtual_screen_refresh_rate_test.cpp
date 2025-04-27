@@ -22,6 +22,10 @@
 
 #include "transaction/rs_interfaces.h"
 
+#include "accesstoken_kit.h"
+#include "nativetoken_kit.h"
+#include "token_setproc.h"
+
 using namespace testing::ext;
 
 namespace OHOS {
@@ -33,6 +37,22 @@ public:
     static void SetUpTestCase()
     {
         rsInterfaces = &(RSInterfaces::GetInstance());
+        uint64_t tokenId;
+        const char* perms[1];
+        perms[0] = "ohos.permission.CAPTURE_SCREEN";
+        NativeTokenInfoParams infoInstance = {
+            .dcapsNum = 0,
+            .permsNum = 1,
+            .aclsNum = 0,
+            .dcaps = NULL,
+            .perms = perms,
+            .acls = NULL,
+            .processName = "foundation",
+            .aplStr = "system_basic",
+        };
+        tokenId = GetAccessTokenId(&infoInstance);
+        SetSelfTokenID(tokenId);
+        OHOS::Security::AccessToken::AccessTokenKit::ReloadNativeTokenInfo();
     }
 
     static void TearDownTestCase()
@@ -68,7 +88,7 @@ HWTEST_F(RSVirtualScreenRefreshRateTest, SetVirtualScreenRefreshRate001, Functio
     uint32_t actualRefreshRate = 0;
     std::cout << "Set virtualScreenId:" << virtualScreenId << ", maxRefreshRate:" << maxRefreshRate << std::endl;
     int32_t ret = rsInterfaces->SetVirtualScreenRefreshRate(virtualScreenId, maxRefreshRate, actualRefreshRate);
-    EXPECT_EQ(actualRefreshRate, 60);
+    EXPECT_EQ(actualRefreshRate, 120);
     EXPECT_EQ(ret, StatusCode::SUCCESS);
 
     // recover
@@ -134,7 +154,7 @@ HWTEST_F(RSVirtualScreenRefreshRateTest, SetVirtualScreenRefreshRate003, Functio
     uint32_t actualRefreshRate = 0;
     std::cout << "Set virtualScreenId:" << virtualScreenId << ", maxRefreshRate:" << maxRefreshRate << std::endl;
     int32_t ret = rsInterfaces->SetVirtualScreenRefreshRate(virtualScreenId, maxRefreshRate, actualRefreshRate);
-    EXPECT_EQ(actualRefreshRate, 60);
+    EXPECT_EQ(actualRefreshRate, 61);
     EXPECT_EQ(ret, StatusCode::SUCCESS);
 
     // recover
@@ -169,8 +189,7 @@ HWTEST_F(RSVirtualScreenRefreshRateTest, SetVirtualScreenRefreshRate004, Functio
         std::cout << "Set virtualScreenId:" << virtualScreenId << ", maxRefreshRate:" << maxRefreshRate << std::endl;
         int32_t ret = rsInterfaces->SetVirtualScreenRefreshRate(virtualScreenId, maxRefreshRate, actualRefreshRate);
         EXPECT_EQ(ret, StatusCode::SUCCESS);
-        EXPECT_LE(actualRefreshRate, maxRefreshRate);
-        EXPECT_EQ(60 % actualRefreshRate, 0); // 60hz
+        EXPECT_EQ(actualRefreshRate, maxRefreshRate);
     }
 
     // recover

@@ -19,6 +19,7 @@
 #include <memory>
 
 #include "common/rs_macros.h"
+#include "common/rs_special_layer_manager.h"
 #include "params/rs_render_params.h"
 #include "pipeline/rs_display_render_node.h"
 #include "pipeline/rs_render_node.h"
@@ -37,6 +38,18 @@ public:
     void SetAllMainAndLeashSurfaces(std::vector<RSBaseRenderNode::SharedPtr>& allMainAndLeashSurfaces);
     void SetAllMainAndLeashSurfaceDrawables(
         std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr>& allMainAndLeashSurfaces);
+
+    inline void SetTopSurfaceOpaqueRects(const std::vector<Occlusion::Rect>& topSurfaceOpaqueRects)
+    {
+        topSurfaceOpaqueRects_ = topSurfaceOpaqueRects;
+    }
+
+    inline void SetTopSurfaceOpaqueRects(std::vector<Occlusion::Rect>&& topSurfaceOpaqueRects)
+    {
+        topSurfaceOpaqueRects_ = std::move(topSurfaceOpaqueRects);
+    }
+
+    const std::vector<Occlusion::Rect>& GetTopSurfaceOpaqueRects() const;
     int32_t GetDisplayOffsetX() const
     {
         return offsetX_;
@@ -61,6 +74,17 @@ public:
     {
         return mirrorSourceId_;
     }
+
+    bool IsDirtyAlignEnabled() const
+    {
+        return isDirtyAlignEnabled_;
+    }
+
+    void SetDirtyAlignEnabled(bool isDirtyAlignEnabled)
+    {
+        isDirtyAlignEnabled_ = isDirtyAlignEnabled;
+    }
+
     RSDisplayRenderNode::CompositeType GetCompositeType() const
     {
         return compositeType_;
@@ -85,21 +109,13 @@ public:
     {
         return hasChildCrossNode_;
     }
-    const std::map<ScreenId, bool>& GetDisplayHasSecSurface() const
+    RSSpecialLayerManager& GetMultableSpecialLayerMgr()
     {
-        return displayHasSecSurface_;
+        return specialLayerManager_;
     }
-    const std::map<ScreenId, bool>& GetDisplayHasSkipSurface() const
+    const RSSpecialLayerManager& GetSpecialLayerMgr() const
     {
-        return displayHasSkipSurface_;
-    }
-    const std::map<ScreenId, bool>& GetDisplayHasSnapshotSkipSurface() const
-    {
-        return displayHasSnapshotSkipSurface_;
-    }
-    const std::map<ScreenId, bool>& GetDisplayHasProtectedSurface() const
-    {
-        return displayHasProtectedSurface_;
+        return specialLayerManager_;
     }
     const std::map<ScreenId, bool>& GethasCaptureWindow() const
     {
@@ -125,11 +141,8 @@ public:
     float GetGlobalZOrder() const;
     void SetMainAndLeashSurfaceDirty(bool isDirty);
     bool GetMainAndLeashSurfaceDirty() const;
-    bool HasSecurityLayer() const;
-    bool HasSkipLayer() const;
-    bool HasSnapshotSkipLayer() const;
-    bool HasProtectedLayer() const;
     bool HasCaptureWindow() const;
+
     void SetNeedOffscreen(bool needOffscreen);
     bool GetNeedOffscreen() const;
 
@@ -153,6 +166,9 @@ public:
     void SetZoomed(bool isZoomed);
     bool GetZoomed() const;
 
+    void SetTargetSurfaceRenderNodeDrawable(DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr drawable);
+    DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr GetTargetSurfaceRenderNodeDrawable() const;
+
     bool IsSpecialLayerChanged() const
     {
         auto iter = displaySpecailSurfaceChanged_.find(screenId_);
@@ -174,19 +190,29 @@ public:
         return hasSecLayerInVisibleRectChanged_;
     }
 
+    std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr>& GetRoundCornerDrawables()
+    {
+        return roundCornerSurfaceDrawables_;
+    }
+
+    bool GetVirtualScreenMuteStatus() const
+    {
+        return virtualScreenMuteStatus_;
+    }
+    void SetNeedForceUpdateHwcNodes(bool needForceUpdateHwcNodes);
+    bool GetNeedForceUpdateHwcNodes() const;
+
     // dfx
     std::string ToString() const override;
 
     DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr GetMirrorSourceDrawable() override;
 private:
-    std::map<ScreenId, bool> displayHasSecSurface_;
-    std::map<ScreenId, bool> displayHasSkipSurface_;
-    std::map<ScreenId, bool> displayHasSnapshotSkipSurface_;
-    std::map<ScreenId, bool> displayHasProtectedSurface_;
+    RSSpecialLayerManager specialLayerManager_;
     std::map<ScreenId, bool> displaySpecailSurfaceChanged_;
     std::map<ScreenId, bool> hasCaptureWindow_;
     std::vector<RSBaseRenderNode::SharedPtr> allMainAndLeashSurfaces_;
     std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr> allMainAndLeashSurfaceDrawables_;
+    std::vector<Occlusion::Rect> topSurfaceOpaqueRects_;
     int32_t offsetX_ = -1;
     int32_t offsetY_ = -1;
     ScreenRotation nodeRotation_ = ScreenRotation::INVALID_SCREEN_ROTATION;
@@ -196,6 +222,7 @@ private:
     bool isSecurityExemption_ = false;
     bool hasSecLayerInVisibleRect_ = false;
     bool hasSecLayerInVisibleRectChanged_ = false;
+    bool isDirtyAlignEnabled_ = false;
     std::weak_ptr<RSDisplayRenderNode> mirrorSource_;
     std::shared_ptr<DrawableV2::RSRenderNodeDrawableAdapter> mirrorSourceDrawable_ = nullptr;
     NodeId mirrorSourceId_ = INVALID_NODEID;
@@ -206,16 +233,20 @@ private:
     bool isFirstVisitCrossNodeDisplay_ = false;
     bool hasChildCrossNode_ = false;
     bool isMainAndLeashSurfaceDirty_ = false;
+    bool needForceUpdateHwcNodes_ = false;
     bool needOffscreen_ = false;
     bool isRotationChanged_ = false;
     bool hasFingerprint_ = false;
     bool hasHdrPresent_ = false;
+    bool virtualScreenMuteStatus_ = false;
     float brightnessRatio_ = 1.0f;
     float zOrder_ = 0.0f;
     bool isZoomed_ = false;
+    // vector of rcd drawable, should be removed in OH 6.0 rcd refactoring
+    std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr> roundCornerSurfaceDrawables_;
+    DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr targetSurfaceRenderNodeDrawable_;
     friend class RSUniRenderVisitor;
     friend class RSDisplayRenderNode;
-    
     std::vector<std::shared_ptr<RSSurfaceRenderNode>> hardwareEnabledNodes_;
     std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr> hardwareEnabledDrawables_;
     // vector of hardwareEnabled nodes above displayNodeSurface like pointer window

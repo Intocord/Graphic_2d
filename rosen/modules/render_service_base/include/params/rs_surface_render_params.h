@@ -21,9 +21,11 @@
 #include <unordered_map>
 
 #include "common/rs_occlusion_region.h"
+#include "common/rs_special_layer_manager.h"
 #include "drawable/rs_render_node_drawable_adapter.h"
 #include "params/rs_render_params.h"
 #include "pipeline/rs_base_render_node.h"
+#include "platform/common/rs_system_properties.h"
 #ifndef ROSEN_CROSS_PLATFORM
 #include "surface_buffer.h"
 #include "sync_fence.h"
@@ -46,6 +48,7 @@ struct RSLayerInfo {
     GraphicLayerType layerType = GraphicLayerType::GRAPHIC_LAYER_TYPE_GRAPHIC;
     int32_t layerSource;
     bool arsrTag = true;
+    bool copybitTag = false;
     bool operator==(const RSLayerInfo& layerInfo) const
     {
         return (srcRect == layerInfo.srcRect) && (dstRect == layerInfo.dstRect) &&
@@ -53,7 +56,7 @@ struct RSLayerInfo {
             (zOrder == layerInfo.zOrder) && (blendType == layerInfo.blendType) &&
             (transformType == layerInfo.transformType) && (ROSEN_EQ(alpha, layerInfo.alpha)) &&
             (layerSource == layerInfo.layerSource) && (layerType == layerInfo.layerType) &&
-            (arsrTag == layerInfo.arsrTag);
+            (arsrTag == layerInfo.arsrTag) && (copybitTag == layerInfo.copybitTag);
     }
 #endif
 };
@@ -101,6 +104,10 @@ public:
     {
         return alpha_;
     }
+    bool IsClonedNodeOnTheTree() const
+    {
+        return isClonedNodeOnTheTree_;
+    }
     bool IsCrossNode() const
     {
         return isCrossNode_;
@@ -129,58 +136,65 @@ public:
     {
         return rrect_;
     }
-
-    bool GetIsSecurityLayer() const
-    {
-        return isSecurityLayer_;
-    }
-    bool GetIsSkipLayer() const
-    {
-        return isSkipLayer_;
-    }
-    bool GetIsSnapshotSkipLayer() const
-    {
-        return isSnapshotSkipLayer_;
-    }
-    bool GetIsProtectedLayer() const
-    {
-        return isProtectedLayer_;
-    }
     bool GetAnimateState() const
     {
         return animateState_;
+    }
+    void SetStencilVal(int64_t stencilVal)
+    {
+        stencilVal_ = stencilVal;
+    }
+    int64_t GetStencilVal() const
+    {
+        return stencilVal_;
+    }
+    void SetOffsetX(int32_t offsetX)
+    {
+        offsetX_ = offsetX;
+    }
+    int32_t GetOffsetX() const
+    {
+        return offsetX_;
+    }
+    void SetOffsetY(int32_t offsetY)
+    {
+        offsetY_ = offsetY;
+    }
+    int32_t GetOffsetY() const
+    {
+        return offsetY_;
+    }
+    void SetRogWidthRatio(float rogWidthRatio)
+    {
+        rogWidthRatio_ = rogWidthRatio;
+    }
+    float GetRogWidthRatio() const
+    {
+        return rogWidthRatio_;
+    }
+    void SetIsOutOfScreen(bool isOutOfScreen)
+    {
+        if (isOutOfScreen_ == isOutOfScreen) {
+            return;
+        }
+        isOutOfScreen_ = isOutOfScreen;
+        needSync_ = true;
+    }
+    bool GetIsOutOfScreen()
+    {
+        return isOutOfScreen_;
     }
     bool GetIsRotating() const
     {
         return isRotating_;
     }
-    const std::set<NodeId>& GetSecurityLayerIds() const
+    RSSpecialLayerManager& GetMultableSpecialLayerMgr()
     {
-        return securityLayerIds_;
+        return specialLayerManager_;
     }
-    const std::set<NodeId>& GetSkipLayerIds() const
+    const RSSpecialLayerManager& GetSpecialLayerMgr() const
     {
-        return skipLayerIds_;
-    }
-    const std::set<NodeId>& GetSnapshotSkipLayerIds() const
-    {
-        return snapshotSkipLayerIds_;
-    }
-    bool HasSecurityLayer()
-    {
-        return securityLayerIds_.size() != 0;
-    }
-    bool HasSkipLayer()
-    {
-        return skipLayerIds_.size() != 0;
-    }
-    bool HasSnapshotSkipLayer()
-    {
-        return snapshotSkipLayerIds_.size() != 0;
-    }
-    bool HasProtectedLayer()
-    {
-        return protectedLayerIds_.size() != 0;
+        return specialLayerManager_;
     }
     bool HasPrivacyContentLayer()
     {
@@ -197,6 +211,14 @@ public:
         return name_;
     }
 
+    std::string GetBundleName() const
+    {
+        return bundleName_;
+    }
+
+    // [Attention] The function only used for unlocking screen for PC currently
+    DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr GetClonedNodeRenderDrawable();
+
     void SetLeashWindowVisibleRegionEmptyParam(bool isLeashWindowVisibleRegionEmpty)
     {
         if (isLeashWindowVisibleRegionEmpty_ == isLeashWindowVisibleRegionEmpty) {
@@ -211,31 +233,19 @@ public:
         return isLeashWindowVisibleRegionEmpty_;
     }
 
-    void SetUifirstNodeEnableParam(MultiThreadCacheType isUifirst)
+    bool SetUifirstNodeEnableParam(MultiThreadCacheType isUifirst)
     {
         if (uiFirstFlag_ == isUifirst) {
-            return;
+            return false;
         }
         uiFirstFlag_ = isUifirst;
         needSync_ = true;
+        return true;
     }
 
     MultiThreadCacheType GetUifirstNodeEnableParam() const
     {
         return uiFirstFlag_;
-    }
-
-    void SetBufferClearCacheSet(const std::set<int32_t> bufferCacheSet)
-    {
-        if (bufferCacheSet.size() > 0) {
-            bufferCacheSet_ = bufferCacheSet;
-            needSync_ = true;
-        }
-    }
-
-    const std::set<int32_t> GetBufferClearCacheSet()
-    {
-        return bufferCacheSet_;
     }
 
     void SetIsParentUifirstNodeEnableParam(bool isUifirstParent)
@@ -303,6 +313,11 @@ public:
         return uiFirstFrameGravity_;
     }
 
+    RectI GetScreenRect() const;
+    void RecordScreenRect(RectI rect);
+    void RecordDirtyRegionMatrix(const Drawing::Matrix& matrix);
+    const Drawing::Matrix& GetDirtyRegionMatrix();
+
     void SetOcclusionVisible(bool visible);
     bool GetOcclusionVisible() const override;
 
@@ -336,8 +351,12 @@ public:
     const RSLayerInfo& GetLayerInfo() const override;
     void SetHardwareEnabled(bool enabled);
     bool GetHardwareEnabled() const override;
+    void SetNeedMakeImage(bool enabled);
+    bool GetNeedMakeImage() const override;
     void SetHardCursorStatus(bool status);
     bool GetHardCursorStatus() const override;
+    void SetPreSubHighPriorityType(bool enabledType);
+    bool GetPreSubHighPriorityType() const;
     void SetLastFrameHardwareEnabled(bool enabled);
     bool GetLastFrameHardwareEnabled() const override;
     void SetFixRotationByUser(bool flag);
@@ -358,6 +377,12 @@ public:
 
     void SetGlobalPositionEnabled(bool isEnabled);
     bool GetGlobalPositionEnabled() const;
+
+    void SetHwcGlobalPositionEnabled(bool isEnabled);
+    bool GetHwcGlobalPositionEnabled() const;
+
+    void SetHwcCrossNode(bool isCrossNode);
+    bool IsDRMCrossNode() const;
 
     void SetIsNodeToBeCaptured(bool isNodeToBeCaptured);
     bool IsNodeToBeCaptured() const;
@@ -469,12 +494,40 @@ public:
         needSync_ = true;
     }
 
+    void SetForceDisableClipHoleForDRM(bool isForceDisable)
+    {
+        if (isForceDisableClipHoleForDRM_ == isForceDisable) {
+            return;
+        }
+        isForceDisableClipHoleForDRM_ = isForceDisable;
+        needSync_ = true;
+    }
+
+    bool GetForceDisableClipHoleForDRM() const
+    {
+        return isForceDisableClipHoleForDRM_;
+    }
+
     const std::vector<float>& GetCornerRadiusInfoForDRM() const
     {
         return drmCornerRadiusInfo_;
     }
 
-    void SetSdrNit(int32_t sdrNit)
+    void SetHDRPresent(bool hasHdrPresent)
+    {
+        if (hasHdrPresent_ == hasHdrPresent) {
+            return;
+        }
+        hasHdrPresent_ = hasHdrPresent;
+        needSync_ = true;
+    }
+
+    bool GetHDRPresent() const
+    {
+        return hasHdrPresent_;
+    }
+
+    void SetSdrNit(float sdrNit)
     {
         if (ROSEN_EQ(sdrNit_, sdrNit)) {
             return;
@@ -483,12 +536,26 @@ public:
         needSync_ = true;
     }
 
-    int32_t GetSdrNit() const
+    float GetSdrNit() const
     {
         return sdrNit_;
     }
 
-    void SetDisplayNit(int32_t displayNit)
+    void SetColorFollow(bool colorFollow)
+    {
+        if (colorFollow_ == colorFollow) {
+            return;
+        }
+        colorFollow_ = colorFollow;
+        needSync_ = true;
+    }
+
+    bool GetColorFollow() const
+    {
+        return colorFollow_;
+    }
+
+    void SetDisplayNit(float displayNit)
     {
         if (ROSEN_EQ(displayNit_, displayNit)) {
             return;
@@ -497,7 +564,7 @@ public:
         needSync_ = true;
     }
 
-    int32_t GetDisplayNit() const
+    float GetDisplayNit() const
     {
         return displayNit_;
     }
@@ -516,7 +583,38 @@ public:
         return brightnessRatio_;
     }
 
-    bool GetIsHwcEnabledBySolidLayer()
+    void SetLayerLinearMatrix(const std::vector<float>& layerLinearMatrix)
+    {
+        if (layerLinearMatrix_ == layerLinearMatrix) {
+            return;
+        }
+        layerLinearMatrix_ = layerLinearMatrix;
+        needSync_ = true;
+    }
+
+    std::vector<float> GetLayerLinearMatrix() const
+    {
+        return layerLinearMatrix_;
+    }
+
+    void SetSdrHasMetadata(bool hasMetadata)
+    {
+        if (hasMetadata_ == hasMetadata) {
+            return;
+        }
+        hasMetadata_ = hasMetadata;
+        needSync_ = true;
+    }
+
+    bool GetSdrHasMetadata() const
+    {
+        return hasMetadata_;
+    }
+
+    // [Attention] The function only used for unlocking screen for PC currently
+    bool IsCloneNode() const;
+
+    bool GetIsHwcEnabledBySolidLayer() const
     {
         return isHwcEnabledBySolidLayer_;
     }
@@ -525,6 +623,9 @@ public:
     {
         isHwcEnabledBySolidLayer_ = isHwcEnabledBySolidLayer;
     }
+
+    Color GetSolidLayerColor() const { return solidLayerColor_; }
+    void SetSolidLayerColor(const Color& solidLayerColor) { solidLayerColor_ = solidLayerColor; }
 
     void SetNeedCacheSurface(bool needCacheSurface);
     bool GetNeedCacheSurface() const;
@@ -536,7 +637,69 @@ public:
     {
         return allSubSurfaceNodeIds_;
     }
-protected:
+    const std::unordered_map<NodeId, Drawing::Matrix>& GetCrossNodeSkipDisplayConversionMatrix() const
+    {
+        return crossNodeSkipDisplayConversionMatrices_;
+    }
+
+    void SetApiCompatibleVersion(uint32_t apiCompatibleVersion)
+    {
+        if (ROSEN_EQ(apiCompatibleVersion_, apiCompatibleVersion)) {
+            return;
+        }
+        apiCompatibleVersion_ = apiCompatibleVersion;
+        needSync_ = true;
+    }
+    uint32_t GetApiCompatibleVersion() const
+    {
+        return apiCompatibleVersion_;
+    }
+
+    // [Attention] The function only used for unlocking screen for PC currently
+    bool ClonedSourceNode() const
+    {
+        return clonedSourceNode_;
+    }
+
+    // [Attention] The function only used for unlocking screen for PC currently
+    void SetIsCloned(bool isCloned)
+    {
+        if (clonedSourceNode_ == isCloned) {
+            return;
+        }
+        clonedSourceNode_ = isCloned;
+        needSync_ = true;
+    }
+
+    void SetIsBufferFlushed(bool isBufferFlushed)
+    {
+        if (isBufferFlushed_ == isBufferFlushed) {
+            return;
+        }
+        isBufferFlushed_ = isBufferFlushed;
+        needSync_ = true;
+    }
+
+    bool GetIsBufferFlushed() const
+    {
+        return isBufferFlushed_;
+    }
+
+    void SetIsUnobscuredUEC(bool flag)
+    {
+        IsUnobscuredUIExtension_ = flag;
+    }
+
+    bool IsUnobscuredUIExtension() const
+    {
+        return IsUnobscuredUIExtension_;
+    }
+
+    DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr GetSourceDisplayRenderNodeDrawable() const
+    {
+        return sourceDisplayRenderNodeDrawable_;
+    }
+
 private:
     bool isMainWindowType_ = false;
     bool isLeashWindow_ = false;
@@ -545,9 +708,14 @@ private:
     SelfDrawingNodeType selfDrawingType_ = SelfDrawingNodeType::DEFAULT;
     RSRenderNode::WeakPtr ancestorDisplayNode_;
     DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr ancestorDisplayDrawable_;
+    DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr clonedNodeRenderDrawable_;
+    DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr sourceDisplayRenderNodeDrawable_;
 
     float alpha_ = 0;
+    bool isClonedNodeOnTheTree_ = false;
     bool isCrossNode_ = false;
+    bool isCloneNode_ = false;
+    bool clonedSourceNode_ = false;
     bool isTransparent_ = false;
     bool isSpherizeValid_ = false;
     bool isAttractionValid_ = false;
@@ -557,6 +725,9 @@ private:
     bool uiFirstParentFlag_ = false;
     Color backgroundColor_ = RgbPalette::Transparent();
     bool isHwcEnabledBySolidLayer_ = false;
+    RectI screenRect_;
+    Drawing::Matrix dirtyRegionMatrix_;
+    Color solidLayerColor_ = RgbPalette::Transparent();
 
     RectI dstRect_;
     RectI oldDirtyInSurface_;
@@ -567,6 +738,8 @@ private:
     Occlusion::Region transparentRegion_;
     Occlusion::Region roundedCornerRegion_;
     Occlusion::Region opaqueRegion_;
+
+    bool IsUnobscuredUIExtension_ = false;
 
     LeashPersistentId leashPersistentId_ = INVALID_LEASH_PERSISTENTID;
 
@@ -591,28 +764,25 @@ private:
     bool bufferSynced_ = true;
 #endif
     bool isHardwareEnabled_ = false;
+    bool needMakeImage_ = false;
     bool isHardCursor_ = false;
     bool isLastFrameHardwareEnabled_ = false;
+    bool subHighPriorityType_ = false;
     bool isFixRotationByUser_ = false;
     bool isInFixedRotation_ = false;
     int32_t releaseInHardwareThreadTaskNum_ = 0;
-    bool isSecurityLayer_ = false;
-    bool isSkipLayer_ = false;
-    bool isSnapshotSkipLayer_ = false;
-    bool isProtectedLayer_ = false;
     bool animateState_ = false;
+    bool isOutOfScreen_ = false;
     bool isRotating_ = false;
     bool isSubSurfaceNode_ = false;
     bool isGlobalPositionEnabled_ = false;
     Gravity uiFirstFrameGravity_ = Gravity::TOP_LEFT;
     bool isNodeToBeCaptured_ = false;
-    std::set<NodeId> skipLayerIds_= {};
-    std::set<NodeId> snapshotSkipLayerIds_= {};
-    std::set<NodeId> securityLayerIds_= {};
-    std::set<NodeId> protectedLayerIds_= {};
+    RSSpecialLayerManager specialLayerManager_;
     std::set<NodeId> privacyContentLayerIds_ = {};
     std::set<int32_t> bufferCacheSet_ = {};
     std::string name_= "";
+    std::string bundleName_= "";
     Vector4f overDrawBufferNodeCornerRadius_;
     bool isGpuOverDrawBufferOptimizeNode_ = false;
     bool isSkipDraw_ = false;
@@ -621,24 +791,43 @@ private:
     bool needOffscreen_ = false;
     bool layerCreated_ = false;
     int32_t layerSource_ = 0;
+    int64_t stencilVal_ = -1;
     std::unordered_map<std::string, bool> watermarkHandles_ = {};
     std::vector<float> drmCornerRadiusInfo_;
+    bool isForceDisableClipHoleForDRM_ = false;
+
+    int32_t offsetX_ = 0;
+    int32_t offsetY_ = 0;
+    float rogWidthRatio_ = 1.0f;
+    bool isHwcGlobalPositionEnabled_ = false;
+    bool isHwcCrossNode_ = false;
 
     Drawing::Matrix totalMatrix_;
     float globalAlpha_ = 1.0f;
     bool hasFingerprint_ = false;
     // hdr
-    int32_t sdrNit_ = 500; // default sdrNit
-    int32_t displayNit_ = 500; // default displayNit_
-    float brightnessRatio_ = 1.0; // 1.0f means no discount.
+    bool hasHdrPresent_ = false;
+    float sdrNit_ = 500.0f; // default sdrNit
+    float displayNit_ = 500.0f; // default displayNit_
+    float brightnessRatio_ = 1.0f; // 1.0f means no discount.
+    bool colorFollow_ = false;
+
+    // color temperature
+    std::vector<float> layerLinearMatrix_; // matrix for linear colorspace
+    bool hasMetadata_ = false; // SDR with metadata
     bool needCacheSurface_ = false;
     
     bool hasSubSurfaceNodes_ = false;
     std::unordered_set<NodeId> allSubSurfaceNodeIds_ = {};
+    std::unordered_map<NodeId, Drawing::Matrix> crossNodeSkipDisplayConversionMatrices_ = {};
+
+    uint32_t apiCompatibleVersion_ = 0;
 
     friend class RSSurfaceRenderNode;
     friend class RSUniRenderProcessor;
     friend class RSUniRenderThread;
+
+    bool isBufferFlushed_ = false;
 };
 } // namespace OHOS::Rosen
 #endif // RENDER_SERVICE_BASE_PARAMS_RS_SURFACE_RENDER_PARAMS_H

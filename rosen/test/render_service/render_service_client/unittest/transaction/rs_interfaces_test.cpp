@@ -16,6 +16,7 @@
 #include "impl_interface/typeface_impl.h"
 #include "skia_adapter/skia_typeface.h"
 
+#include "feature/capture/rs_ui_capture.h"
 #include "render/rs_typeface_cache.h"
 #include "transaction/rs_interfaces.h"
 #include "transaction/rs_render_service_client.h"
@@ -92,6 +93,118 @@ HWTEST_F(RSInterfacesTest, TakeSurfaceCaptureForUI002, TestSize.Level1)
 }
 
 /**
+ * @tc.name: TakeSurfaceCaptureForUI003
+ * @tc.desc: test results of TakeSurfaceCaptureForUI
+ * @tc.type: FUNC
+ * @tc.require: issueIA61E9
+ */
+HWTEST_F(RSInterfacesTest, TakeSurfaceCaptureForUI003, TestSize.Level1)
+{
+    std::shared_ptr<RSNode> node = nullptr;
+    std::shared_ptr<SurfaceCaptureCallback> callback = nullptr;
+    RSInterfaces& instance = RSInterfaces::GetInstance();
+    Drawing::Rect specifiedAreaRect(0.f, 0.f, 0.f, 0.f);
+    bool res = instance.TakeSurfaceCaptureForUI(node, callback, 1.f, 1.f, true, specifiedAreaRect);
+    EXPECT_TRUE(res == false);
+
+    node = std::make_shared<RSNode>(true);
+    res = instance.TakeSurfaceCaptureForUI(node, callback, 1.f, 1.f, true, specifiedAreaRect);
+    EXPECT_TRUE(res == false);
+}
+
+/**
+ * @tc.name: TakeSurfaceCaptureForUIWithConfig001
+ * @tc.desc: test results of TakeSurfaceCaptureForUIWithConfig
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSInterfacesTest, TakeSurfaceCaptureForUIWithConfig001, TestSize.Level1)
+{
+    class TestSurfaceCapture : public SurfaceCaptureCallback {
+    public:
+        explicit TestSurfaceCapture() {}
+        ~TestSurfaceCapture() {}
+        void OnSurfaceCapture(std::shared_ptr<Media::PixelMap> pixelmap) override {}
+    };
+    RSInterfaces& instance = RSInterfaces::GetInstance();
+    auto callback = std::make_shared<TestSurfaceCapture>();
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.scaleX = 1.f;
+    captureConfig.scaleY = 1.f;
+    captureConfig.isSync = true;
+    captureConfig.useDma = true;
+    bool res = instance.TakeSurfaceCaptureForUIWithConfig(nullptr, callback, captureConfig);
+    EXPECT_TRUE(res == false);
+
+    auto node = std::make_shared<RSNode>(true);
+    res = instance.TakeSurfaceCaptureForUIWithConfig(nullptr, callback, captureConfig);
+    EXPECT_TRUE(res == false);
+
+    RSUINodeType type = node->GetType();
+    type = RSUINodeType::UNKNOW;
+    res = instance.TakeSurfaceCaptureForUIWithConfig(nullptr, callback, captureConfig);
+    EXPECT_TRUE(res == false);
+
+    RSDisplayNodeConfig config;
+    auto rsDisplayNode = RSDisplayNode::Create(config);
+    res = instance.TakeSurfaceCaptureForUIWithConfig(rsDisplayNode, callback, captureConfig);
+    EXPECT_TRUE(res == false);
+}
+
+/**
+ * @tc.name: TakeSurfaceCaptureForUIWithConfig002
+ * @tc.desc: test results of TakeSurfaceCaptureForUIWithConfig
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSInterfacesTest, TakeSurfaceCaptureForUIWithConfig002, TestSize.Level1)
+{
+    std::shared_ptr<RSNode> node = nullptr;
+    std::shared_ptr<SurfaceCaptureCallback> callback = nullptr;
+    RSInterfaces& instance = RSInterfaces::GetInstance();
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.scaleX = 1.f;
+    captureConfig.scaleY = 1.f;
+    captureConfig.isSync = true;
+    captureConfig.useDma = true;
+    bool res = instance.TakeSurfaceCaptureForUIWithConfig(node, callback, captureConfig);
+    EXPECT_TRUE(res == false);
+
+    node = std::make_shared<RSNode>(true);
+    res = instance.TakeSurfaceCaptureForUIWithConfig(node, callback, captureConfig);
+    EXPECT_TRUE(res == false);
+
+    node = std::make_shared<RSCanvasNode>(true);
+    res = instance.TakeSurfaceCaptureForUIWithConfig(node, callback, captureConfig);
+    EXPECT_FALSE(res);
+}
+
+/**
+ * @tc.name: TakeSurfaceCaptureForUIWithConfig003
+ * @tc.desc: test results of TakeSurfaceCaptureForUIWithConfig
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSInterfacesTest, TakeSurfaceCaptureForUIWithConfig003, TestSize.Level1)
+{
+    std::shared_ptr<RSNode> node = nullptr;
+    std::shared_ptr<SurfaceCaptureCallback> callback = nullptr;
+    RSInterfaces& instance = RSInterfaces::GetInstance();
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.scaleX = 1.f;
+    captureConfig.scaleY = 1.f;
+    captureConfig.isSync = true;
+    captureConfig.useDma = true;
+    Drawing::Rect specifiedAreaRect(0.f, 0.f, 0.f, 0.f);
+    bool res = instance.TakeSurfaceCaptureForUIWithConfig(node, callback, captureConfig, specifiedAreaRect);
+    EXPECT_TRUE(res == false);
+
+    node = std::make_shared<RSNode>(true);
+    res = instance.TakeSurfaceCaptureForUIWithConfig(node, callback, captureConfig, specifiedAreaRect);
+    EXPECT_TRUE(res == false);
+}
+
+/**
  * @tc.name: SetHwcNodeBoundsTest
  * @tc.desc: test results of SetHwcNodeBounds
  * @tc.type: FUNC
@@ -151,7 +264,11 @@ HWTEST_F(RSInterfacesTest, GetMemoryGraphics001, TestSize.Level1)
     RSInterfaces& instance = RSInterfaces::GetInstance();
     instance.renderServiceClient_ = std::make_unique<RSRenderServiceClient>();
     auto res = instance.GetMemoryGraphics();
-    EXPECT_FALSE(res.empty());
+    if (!instance.renderServiceClient_->GetUniRenderEnabled()) {
+        EXPECT_TRUE(res.empty());
+    } else {
+        EXPECT_FALSE(res.empty());
+    }
 }
 
 /**
@@ -244,20 +361,6 @@ HWTEST_F(RSInterfacesTest, ReportEventJankFrame001, TestSize.Level1)
 }
 
 /**
- * @tc.name: SetDefaultDeviceRotationOffset001
- * @tc.desc: test results of SetDefaultDeviceRotationOffset
- * @tc.type: FUNC
- * @tc.require: issueIAS4B8
- */
-HWTEST_F(RSInterfacesTest, SetDefaultDeviceRotationOffset001, TestSize.Level1)
-{
-    RSInterfaces& instance = RSInterfaces::GetInstance();
-    instance.renderServiceClient_ = std::make_unique<RSRenderServiceClient>();
-    instance.SetDefaultDeviceRotationOffset(90);
-    EXPECT_TRUE(instance.renderServiceClient_ != nullptr);
-}
-
-/**
  * @tc.name: ReportGameStateData001
  * @tc.desc: test results of ReportGameStateData
  * @tc.type: FUNC
@@ -344,6 +447,20 @@ HWTEST_F(RSInterfacesTest, GetHardwareComposeDisabledReasonInfo001, TestSize.Lev
 }
 
 /**
+ * @tc.name: GetHdrOnDuration001
+ * @tc.desc: test results of GetHdrOnDuration
+ * @tc.type: FUNC
+ * @tc.require: issueIB4YDF
+ */
+HWTEST_F(RSInterfacesTest, GetHdrOnDuration001, TestSize.Level1)
+{
+    RSInterfaces& instance = RSInterfaces::GetInstance();
+    instance.renderServiceClient_ = std::make_unique<RSRenderServiceClient>();
+    EXPECT_GE(instance.GetHdrOnDuration(), 0);
+    EXPECT_TRUE(instance.renderServiceClient_ != nullptr);
+}
+
+/**
  * @tc.name: SetVmaCacheStatus001
  * @tc.desc: test results of SetVmaCacheStatus
  * @tc.type: FUNC
@@ -407,6 +524,20 @@ HWTEST_F(RSInterfacesTest, GetRefreshInfo001, TestSize.Level1)
 }
 
 /**
+ * @tc.name: GetRefreshInfoToSP001
+ * @tc.desc: test results of GetRefreshInfoToSP
+ * @tc.type: FUNC
+ * @tc.require: issueI97N4E
+ */
+HWTEST_F(RSInterfacesTest, GetRefreshInfoToSP001, TestSize.Level1)
+{
+    RSInterfaces& instance = RSInterfaces::GetInstance();
+    NodeId id = 0;
+    std::string str = instance.GetRefreshInfoToSP(id);
+    EXPECT_TRUE(str == "");
+}
+
+/**
  * @tc.name: SetWatermark001
  * @tc.desc: test results of SetWatermark
  * @tc.type: FUNC
@@ -414,9 +545,6 @@ HWTEST_F(RSInterfacesTest, GetRefreshInfo001, TestSize.Level1)
  */
 HWTEST_F(RSInterfacesTest, SetWatermark001, TestSize.Level1)
 {
-    if (!RSSystemProperties::IsPcType()) {
-        return;
-    }
     RSInterfaces& instance = RSInterfaces::GetInstance();
     std::shared_ptr<Media::PixelMap> pixelmap = std::make_shared<Media::PixelMap>();
     instance.renderServiceClient_ = nullptr;
@@ -425,7 +553,7 @@ HWTEST_F(RSInterfacesTest, SetWatermark001, TestSize.Level1)
 
     instance.renderServiceClient_ = std::make_unique<RSRenderServiceClient>();
     res = instance.SetWatermark("test", pixelmap);
-    EXPECT_TRUE(res);
+    EXPECT_FALSE(res);
 }
 
 /**
@@ -436,9 +564,6 @@ HWTEST_F(RSInterfacesTest, SetWatermark001, TestSize.Level1)
  */
 HWTEST_F(RSInterfacesTest, SetWatermark002, TestSize.Level1)
 {
-    if (!RSSystemProperties::IsPcType()) {
-        return;
-    }
     RSInterfaces& instance = RSInterfaces::GetInstance();
     std::shared_ptr<Media::PixelMap> pixelmap = std::make_shared<Media::PixelMap>();
 
@@ -448,15 +573,15 @@ HWTEST_F(RSInterfacesTest, SetWatermark002, TestSize.Level1)
 
     std::string name2(1, 't');
     res = instance.SetWatermark(name2, pixelmap);
-    EXPECT_TRUE(res);
+    EXPECT_FALSE(res);
 
     std::string name3(2, 't');
     res = instance.SetWatermark(name3, pixelmap);
-    EXPECT_TRUE(res);
+    EXPECT_FALSE(res);
 
     std::string name4(128, 't');
     res = instance.SetWatermark(name4, pixelmap);
-    EXPECT_TRUE(res);
+    EXPECT_FALSE(res);
 
     std::string name5(129, 't');
     res = instance.SetWatermark(name5, pixelmap);
@@ -464,7 +589,7 @@ HWTEST_F(RSInterfacesTest, SetWatermark002, TestSize.Level1)
 
     instance.renderServiceClient_ = std::make_unique<RSRenderServiceClient>();
     res = instance.SetWatermark("test", pixelmap);
-    EXPECT_TRUE(res);
+    EXPECT_FALSE(res);
 }
 
 /**
@@ -477,7 +602,8 @@ HWTEST_F(RSInterfacesTest, RegisterSurfaceBufferCallback001, TestSize.Level1)
 {
     class TestSurfaceBufferCallback : public SurfaceBufferCallback {
     public:
-        void OnFinish(uint64_t uid, const std::vector<uint32_t>& surfaceBufferIds) override {}
+        void OnFinish(const FinishCallbackRet& ret) {}
+        void OnAfterAcquireBuffer(const AfterAcquireBufferRet& ret) {}
     };
     RSInterfaces& instance = RSInterfaces::GetInstance();
     instance.renderServiceClient_ = std::make_unique<RSRenderServiceClient>();
@@ -502,5 +628,88 @@ HWTEST_F(RSInterfacesTest, UnregisterSurfaceBufferCallback001, TestSize.Level1)
     instance.renderServiceClient_ = std::make_unique<RSRenderServiceClient>();
     bool res = instance.UnregisterSurfaceBufferCallback(1, 1);
     EXPECT_FALSE(res);
+}
+
+/**
+ * @tc.name: RegisterAndUnRegisterFirstFrameCommitCallback001
+ * @tc.desc: test results of RegisterFirstFrameCommitCallback and UnRegisterFirstFrameCommitCallback
+ * @tc.type: FUNC
+ * @tc.require: issueIBTF2E
+ */
+HWTEST_F(RSInterfacesTest, RegisterAndUnRegisterFirstFrameCommitCallback001, TestSize.Level1)
+{
+    RSInterfaces& instance = RSInterfaces::GetInstance();
+    instance.renderServiceClient_ = std::make_unique<RSRenderServiceClient>();
+
+    auto callback = [](uint64_t, int64_t) {};
+    EXPECT_EQ(instance.RegisterFirstFrameCommitCallback(callback), 0);
+    EXPECT_EQ(instance.UnRegisterFirstFrameCommitCallback(), 0);
+}
+
+/**
+ * @tc.name: SetWindowContainer001
+ * @tc.desc: test results of SetWindowContainer
+ * @tc.type: FUNC
+ * @tc.require: issueIBIK1X
+ */
+HWTEST_F(RSInterfacesTest, SetWindowContainer001, TestSize.Level1)
+{
+    RSInterfaces& instance = RSInterfaces::GetInstance();
+    instance.renderServiceClient_ = std::make_unique<RSRenderServiceClient>();
+    NodeId nodeId = {};
+    instance.SetWindowContainer(nodeId, false);
+    EXPECT_TRUE(instance.renderServiceClient_ != nullptr);
+}
+
+/**
+ * @tc.name: GetPixelMapByProcessIdTest
+ * @tc.desc: test results of GetPixelMapByProcessId
+ * @tc.type: FUNC
+ * @tc.require: issueIBJFIK
+ */
+HWTEST_F(RSInterfacesTest, GetPixelMapByProcessIdTest, TestSize.Level1)
+{
+    RSInterfaces& instance = RSInterfaces::GetInstance();
+    pid_t pid = 0;
+    std::vector<PixelMapInfo> pixelMapInfoVector;
+    int32_t res = instance.GetPixelMapByProcessId(pixelMapInfoVector, pid);
+    EXPECT_EQ(res, SUCCESS);
+}
+
+#ifdef RS_ENABLE_OVERLAY_DISPLAY
+/**
+ * @tc.name: SetOverlayDisplayMode001
+ * @tc.desc: test results of SetOverlayDisplayMode
+ * @tc.type: FUNC
+ * @tc.require: issueIBHTL0
+ */
+HWTEST_F(RSInterfacesTest, SetOverlayDisplayMode001, TestSize.Level1)
+{
+    RSInterfaces& instance = RSInterfaces::GetInstance();
+    instance.renderServiceClient_ = std::make_unique<RSRenderServiceClient>();
+
+    // open overlay
+    int32_t mode = 1;
+    int32_t res = instance.SetOverlayDisplayMode(mode);
+    EXPECT_EQ(res, SUCCESS);
+
+    // close overlay
+    mode = 0;
+    res = instance.SetOverlayDisplayMode(mode);
+    EXPECT_EQ(res, SUCCESS);
+}
+#endif
+
+/**
+ * @tc.name: GetHighContrastTextState001
+ * @tc.desc: test results of GetHighContrastTextState
+ * @tc.type: FUNC
+ * @tc.require: issueIC3FUZ
+ */
+HWTEST_F(RSInterfacesTest, GetHighContrastTextState001, TestSize.Level1)
+{
+    RSInterfaces& instance = RSInterfaces::GetInstance();
+    instance.renderServiceClient_ = std::make_unique<RSRenderServiceClient>();
+    EXPECT_EQ(instance.GetHighContrastTextState(), false);
 }
 } // namespace OHOS::Rosen

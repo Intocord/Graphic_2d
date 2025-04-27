@@ -214,10 +214,7 @@ int32_t HdiDeviceImpl::SetScreenActiveRect(uint32_t screenId, const GraphicIRect
         .w = activeRect.w,
         .h = activeRect.h,
     };
-    // to call SetDisplayActiveRegion, when HDI is ok
-    (void)screenId;
-    (void)hdiActiveRect;
-    return GRAPHIC_DISPLAY_SUCCESS;
+    return g_composer->SetDisplayActiveRegion(screenId, hdiActiveRect);
 }
 
 int32_t HdiDeviceImpl::SetScreenOverlayResolution(uint32_t screenId, uint32_t width, uint32_t height)
@@ -374,6 +371,7 @@ int32_t HdiDeviceImpl::GetHDRCapabilityInfos(uint32_t screenId, GraphicHDRCapabi
     uint32_t formatCount = hdiInfo.formatCount;
     info.formats.clear();
     info.formats.reserve(formatCount);
+    info.formatCount = formatCount;
     for (uint32_t i = 0; i < formatCount; i++) {
         info.formats.emplace_back(static_cast<GraphicHDRFormat>(hdiInfo.formats[i]));
     }
@@ -442,6 +440,12 @@ int32_t HdiDeviceImpl::CommitAndGetReleaseFence(uint32_t screenId, sptr<SyncFenc
         }
     }
     return ret;
+}
+
+int32_t HdiDeviceImpl::GetDisplayIdentificationData(uint32_t screenId, uint8_t& outPort, std::vector<uint8_t>& edidData)
+{
+    CHECK_FUNC(g_composer);
+    return g_composer->GetDisplayIdentificationData(screenId, outPort, edidData);
 }
 /* set & get device screen info end */
 
@@ -645,6 +649,20 @@ int32_t HdiDeviceImpl::SetLayerPerFrameParameter(uint32_t devId, uint32_t layerI
 {
     CHECK_FUNC(g_composer);
     return g_composer->SetLayerPerFrameParameter(devId, layerId, key, value);
+}
+
+int32_t HdiDeviceImpl::SetLayerPerFrameParameterSmq(uint32_t devId, uint32_t layerId, const std::string& key,
+    const std::vector<int8_t>& value)
+{
+    CHECK_FUNC(g_composer);
+    return g_composer->SetLayerPerFrameParameter(devId, layerId, key, value);
+}
+
+int32_t HdiDeviceImpl::SetDisplayPerFrameParameterSmq(uint32_t devId, const std::string& key,
+    const std::vector<int8_t>& value)
+{
+    CHECK_FUNC(g_composer);
+    return g_composer->SetDisplayPerFrameParameterSmq(devId, key, value);
 }
 
 int32_t HdiDeviceImpl::SetLayerTunnelHandle(uint32_t screenId, uint32_t layerId, GraphicExtDataHandle *handle)

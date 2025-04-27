@@ -18,6 +18,7 @@
 #include <algorithm>
 #include <chrono>
 #include <ctime>
+#include <limits>
 #include "common/rs_common_hook.h"
 #include "common/rs_optional_trace.h"
 #include "common/rs_thread_handler.h"
@@ -25,6 +26,7 @@
 #include "hgm_config_callback_manager.h"
 #include "hgm_core.h"
 #include "hgm_energy_consumption_policy.h"
+#include "hgm_hfbc_config.h"
 #include "hgm_log.h"
 #include "hgm_screen_info.h"
 #include "parameters.h"
@@ -33,38 +35,48 @@
 #include "frame_rate_report.h"
 #include "hisysevent.h"
 #include "hdi_device.h"
+#include "pipeline/rs_surface_render_node.h"
+#include "platform/common/rs_hisysevent.h"
+#include "vsync_sampler.h"
 
 namespace OHOS {
 namespace Rosen {
 namespace {
-    constexpr float MARGIN = 0.00001;
-    constexpr float MIN_DRAWING_DIVISOR = 10.0f;
-    constexpr float DIVISOR_TWO = 2.0f;
-    constexpr uint32_t MULTIPLE_TWO = 2;
     constexpr int32_t IDLE_TIMER_EXPIRED = 200; // ms
+    constexpr int32_t CHANGE_GENERATOR_RATE_VALID_TIMEOUT = 20; //ms
     constexpr int64_t UNI_RENDER_VSYNC_OFFSET = 5000000; // ns
     constexpr int64_t UNI_RENDER_VSYNC_OFFSET_DELAY_MODE = -3300000; // ns
     constexpr uint32_t REPORT_VOTER_INFO_LIMIT = 20;
     constexpr int32_t LAST_TOUCH_CNT = 1;
 
     constexpr uint32_t FIRST_FRAME_TIME_OUT = 100; // 100ms
+    constexpr uint32_t DEFAULT_PRIORITY = 0;
     constexpr uint32_t VOTER_SCENE_PRIORITY_BEFORE_PACKAGES = 1;
-    constexpr int32_t RS_IDLE_TIMEOUT_MS = 600; // ms
+    constexpr uint32_t VOTER_LTPO_PRIORITY_BEFORE_PACKAGES = 2;
+    constexpr uint64_t BUFFER_IDLE_TIME_OUT = 200000000; // 200ms
+    constexpr long DRAG_SCENE_CHANGE_RATE_TIMEOUT = 100; // 100ms
     const static std::string UP_TIME_OUT_TASK_ID = "UP_TIME_OUT_TASK_ID";
+    const static std::string S_UP_TIMEOUT_MS = "up_timeout_ms";
+    const static std::string S_RS_IDLE_TIMEOUT_MS = "rs_idle_timeout_ms";
+    const static std::string LOW_BRIGHT = "LowBright";
+    const static std::string STYLUS_PEN = "StylusPen";
     // CAUTION: with priority
     const std::string VOTER_NAME[] = {
         "VOTER_THERMAL",
+        "VOTER_VIRTUALDISPLAY_FOR_CAR",
         "VOTER_VIRTUALDISPLAY",
         "VOTER_MUTIPHYSICALSCREEN",
         "VOTER_MULTISELFOWNEDSCREEN",
         "VOTER_POWER_MODE",
-        "VOTER_DISPLAY_ENGIN",
+        "VOTER_DISPLAY_ENGINE",
         "VOTER_GAMES",
         "VOTER_ANCO",
 
+        "VOTER_PAGE_URL",
         "VOTER_PACKAGES",
         "VOTER_LTPO",
         "VOTER_TOUCH",
+        "VOTER_POINTER",
         "VOTER_SCENE",
         "VOTER_VIDEO",
         "VOTER_IDLE"
@@ -72,12 +84,30 @@ namespace {
 
     constexpr int ADAPTIVE_SYNC_PROPERTY = 3;
     constexpr int DISPLAY_SUCCESS = 1;
+
+    constexpr int32_t STYLUS_NO_LINK = 0;
+    constexpr int32_t STYLUS_LINK_UNUSED = 1;
+    constexpr int32_t STYLUS_LINK_WRITE = 2;
+    constexpr int32_t VIRTUAL_KEYBOARD_FINGERS_MIN_CNT = 8;
+    const std::unordered_map<std::string, int32_t> STYLUS_STATUS_MAP = {
+        {"STYLUS_NO_LINK", STYLUS_NO_LINK},
+        {"STYLUS_LINK_UNUSED", STYLUS_LINK_UNUSED},
+        {"STYLUS_LINK_WRITE", STYLUS_LINK_WRITE}};
+    constexpr uint32_t FRAME_RATE_REPORT_MAX_RETRY_TIMES = 3;
+    constexpr uint32_t FRAME_RATE_REPORT_DELAY_TIME = 20000;
+    const std::string VRATE_CONTROL_MINIFPS = "minifps";
 }
 
 HgmFrameRateManager::HgmFrameRateManager()
-    : voterLtpoTimer_("voter_ltpo", std::chrono::milliseconds(IDLE_TIMER_EXPIRED), nullptr, [this] () {
-        if (forceUpdateCallback_ != nullptr) {
-            forceUpdateCallback_(false, true);
+    : changeGeneratorRateValidTimer_("ChangeGeneratorRateValid",
+        std::chrono::milliseconds(CHANGE_GENERATOR_RATE_VALID_TIMEOUT), nullptr, [this] () {
+            changeGeneratorRateValid_ = true;
+            UpdateSoftVSync(false);
+    }),
+    rsFrameRateTimer_("rsFrameRate", std::chrono::milliseconds(IDLE_TIMER_EXPIRED), nullptr, [this] () {
+        if (rsFrameRateLinker_ != nullptr) {
+            rsFrameRateLinker_->SetExpectedRange({});
+            UpdateSoftVSync(false);
         }
     }),
     voters_(std::begin(VOTER_NAME), std::end(VOTER_NAME))
@@ -106,28 +136,39 @@ void HgmFrameRateManager::Init(sptr<VSyncController> rsController,
         if (configData->screenStrategyConfigs_.find(curScreenName) != configData->screenStrategyConfigs_.end()) {
             curScreenStrategyId_ = configData->screenStrategyConfigs_[curScreenName];
         }
-        idleDetector_.UpdateSupportAppBufferList(configData->appBufferList_);
         if (curScreenStrategyId_.empty()) {
             curScreenStrategyId_ = "LTPO-DEFAULT";
         }
+        curScreenDefaultStrategyId_ = curScreenStrategyId_;
         if (curRefreshRateMode_ != HGM_REFRESHRATE_MODE_AUTO && configData->xmlCompatibleMode_) {
             curRefreshRateMode_ = configData->SettingModeId2XmlModeId(curRefreshRateMode_);
         }
         multiAppStrategy_.UpdateXmlConfigCache();
+        SetTimeoutParamsFromConfig(configData);
+        GetLowBrightVec(configData);
+        GetStylusVec(configData);
         UpdateEnergyConsumptionConfig();
         multiAppStrategy_.CalcVote();
         HandleIdleEvent(ADD_VOTE);
+        UpdateScreenExtStrategyConfig(configData->screenConfigs_);
+        GetVRateMiniFPS(configData);
     }
 
     RegisterCoreCallbacksAndInitController(rsController, appController, vsyncGenerator);
     multiAppStrategy_.RegisterStrategyChangeCallback([this] (const PolicyConfigData::StrategyConfig& strategy) {
         DeliverRefreshRateVote({"VOTER_PACKAGES", strategy.min, strategy.max}, ADD_VOTE);
-        idleFps_ = std::max(strategy.min, minIdleFps_);
+        touchManager_.SetUpTimeout(strategy.upTimeOut);
+        idleFps_ = strategy.idleFps;
         HandleIdleEvent(true);
     });
-    InitRsIdleTimer();
     InitTouchManager();
+    hgmCore.SetLtpoConfig();
     multiAppStrategy_.CalcVote();
+    appPageUrlStrategy_.RegisterPageUrlVoterCallback([this] (pid_t pid,
+        std::string strategy, const bool isAddVoter) {
+        ProcessPageUrlVote(pid, strategy, isAddVoter);
+    });
+    FrameRateReportTask(FRAME_RATE_REPORT_MAX_RETRY_TIMES);
 }
 
 void HgmFrameRateManager::RegisterCoreCallbacksAndInitController(sptr<VSyncController> rsController,
@@ -155,109 +196,91 @@ void HgmFrameRateManager::RegisterCoreCallbacksAndInitController(sptr<VSyncContr
     });
 
     hgmCore.RegisterRefreshRateUpdateCallback([](int32_t refreshRate) {
-        HgmConfigCallbackManager::GetInstance()->SyncRefreshRateUpdateCallback(refreshRate);
+        HgmTaskHandleThread::Instance().PostTask([refreshRate] () {
+            HgmConfigCallbackManager::GetInstance()->SyncRefreshRateUpdateCallback(refreshRate);
+        });
     });
 
     controller_ = std::make_shared<HgmVSyncGeneratorController>(rsController, appController, vsyncGenerator);
 }
 
-void HgmFrameRateManager::InitRsIdleTimer()
+void HgmFrameRateManager::SetTimeoutParamsFromConfig(const std::shared_ptr<PolicyConfigData>& configData)
 {
-    SetShowRefreshRateEnabled(false);
-
-    auto resetTask = [this] () {
-        PolicyConfigData::StrategyConfig strategy;
-        multiAppStrategy_.GetVoteRes(strategy);
-        minIdleFps_ = static_cast<int32_t>(OLED_60_HZ);
-        idleFps_ = std::max(strategy.min, minIdleFps_);
-        HandleIdleEvent(true);
-    };
-    auto timeoutTask = [this] () {
-        PolicyConfigData::StrategyConfig strategy;
-        multiAppStrategy_.GetVoteRes(strategy);
-        if (minIdleFps_ != strategy.idleFps) {
-            minIdleFps_ = strategy.idleFps;
-            DeliverRefreshRateVote({"VOTER_IDLE", minIdleFps_, minIdleFps_}, ADD_VOTE);
-            curSkipCount_ = 0;
-        }
-    };
-
-    static std::once_flag createFlag;
-    std::call_once(createFlag, [this, resetTask, timeoutTask] () {
-        rsIdleTimer_ = std::make_unique<HgmSimpleTimer>("rs_idle_timer",
-            std::chrono::milliseconds(RS_IDLE_TIMEOUT_MS), resetTask, timeoutTask);
-    });
+    if (configData == nullptr || configData->timeoutStrategyConfig_.empty()) {
+        return;
+    }
+    int32_t upTimeoutMs = 0;
+    int32_t rsIdleTimeoutMs = 0;
+    if (configData->timeoutStrategyConfig_.find(S_UP_TIMEOUT_MS) != configData->timeoutStrategyConfig_.end() &&
+        XMLParser::IsNumber(configData->timeoutStrategyConfig_[S_UP_TIMEOUT_MS])) {
+        upTimeoutMs = static_cast<int32_t>(std::stoi(configData->timeoutStrategyConfig_[S_UP_TIMEOUT_MS]));
+    }
+    if (configData->timeoutStrategyConfig_.find(S_RS_IDLE_TIMEOUT_MS) != configData->timeoutStrategyConfig_.end() &&
+        XMLParser::IsNumber(configData->timeoutStrategyConfig_[S_RS_IDLE_TIMEOUT_MS])) {
+        rsIdleTimeoutMs = static_cast<int32_t>(std::stoi(configData->timeoutStrategyConfig_[S_RS_IDLE_TIMEOUT_MS]));
+    }
+    if (upTimeoutMs != 0) {
+        touchManager_.SetUpTimeout(upTimeoutMs);
+        HGM_LOGI("set upTimeout from Config");
+    }
+    if (rsIdleTimeoutMs != 0) {
+        touchManager_.SetRsIdleTimeout(rsIdleTimeoutMs);
+        HGM_LOGI("set rsIdleTimeout from Config");
+    }
 }
 
 void HgmFrameRateManager::InitTouchManager()
 {
     static std::once_flag createFlag;
     std::call_once(createFlag, [this]() {
-        touchManager_.RegisterEventCallback(TouchEvent::UP_TIMEOUT_EVENT, [this] (TouchEvent event) {
-            SetSchedulerPreferredFps(OLED_60_HZ);
-            SetIsNeedUpdateAppOffset(true);
-            touchManager_.ChangeState(TouchState::IDLE_STATE);
-        });
+        auto updateTouchToMultiAppStrategy = [this](TouchState newState) {
+            HgmMultiAppStrategy::TouchInfo touchInfo = {
+                .pkgName = touchManager_.GetPkgName(),
+                .touchState = newState,
+            };
+            HgmEnergyConsumptionPolicy::Instance().SetTouchState(newState);
+            multiAppStrategy_.HandleTouchInfo(touchInfo);
+            UpdateSoftVSync(false);
+        };
         touchManager_.RegisterEventCallback(TouchEvent::DOWN_EVENT, [this] (TouchEvent event) {
             SetSchedulerPreferredFps(OLED_120_HZ);
             touchManager_.ChangeState(TouchState::DOWN_STATE);
         });
         touchManager_.RegisterEnterStateCallback(TouchState::DOWN_STATE,
-            [this] (TouchState lastState, TouchState newState) {
-            HgmMultiAppStrategy::TouchInfo touchInfo = {
-                .pkgName = touchManager_.GetPkgName(),
-                .touchState = newState,
-                .upExpectFps = OLED_120_HZ,
-            };
-            multiAppStrategy_.HandleTouchInfo(touchInfo);
+            [this, updateTouchToMultiAppStrategy] (TouchState lastState, TouchState newState) {
+            updateTouchToMultiAppStrategy(newState);
             startCheck_.store(false);
+            voterTouchEffective_.store(true);
+            forceUpdateCallback_(false, true);
         });
         touchManager_.RegisterEnterStateCallback(TouchState::IDLE_STATE,
-            [this] (TouchState lastState, TouchState newState) {
+            [this, updateTouchToMultiAppStrategy] (TouchState lastState, TouchState newState) {
+            SetSchedulerPreferredFps(OLED_60_HZ);
+            SetIsNeedUpdateAppOffset(true);
             startCheck_.store(false);
-            HgmMultiAppStrategy::TouchInfo touchInfo = {
-                .pkgName = touchManager_.GetPkgName(),
-                .touchState = newState,
-            };
-            multiAppStrategy_.HandleTouchInfo(touchInfo);
+            updateTouchToMultiAppStrategy(newState);
+            voterTouchEffective_.store(false);
         });
         touchManager_.RegisterEnterStateCallback(TouchState::UP_STATE,
-            [this] (TouchState lastState, TouchState newState) {
-            HgmTaskHandleThread::Instance().PostEvent(UP_TIME_OUT_TASK_ID, [this] () { startCheck_.store(true); },
-                FIRST_FRAME_TIME_OUT);
+            [this, updateTouchToMultiAppStrategy] (TouchState lastState, TouchState newState) {
+            HgmTaskHandleThread::Instance().PostEvent(UP_TIME_OUT_TASK_ID, [this] () {
+                startCheck_.store(true);
+                UpdateSoftVSync(false);
+            }, FIRST_FRAME_TIME_OUT);
+            updateTouchToMultiAppStrategy(newState);
         });
         touchManager_.RegisterExitStateCallback(TouchState::UP_STATE,
             [this] (TouchState lastState, TouchState newState) {
             HgmTaskHandleThread::Instance().RemoveEvent(UP_TIME_OUT_TASK_ID);
             startCheck_.store(false);
         });
-        InitPowerTouchManager();
     });
 }
 
-void HgmFrameRateManager::InitPowerTouchManager()
-{
-    powerTouchManager_.RegisterEventCallback(TouchEvent::DOWN_EVENT, [this] (TouchEvent event) {
-        powerTouchManager_.ChangeState(TouchState::DOWN_STATE);
-    });
-    powerTouchManager_.RegisterEnterStateCallback(TouchState::DOWN_STATE,
-        [](TouchState lastState, TouchState newState) {
-        HgmEnergyConsumptionPolicy::Instance().SetTouchState(TouchState::DOWN_STATE);
-    });
-    powerTouchManager_.RegisterEnterStateCallback(TouchState::UP_STATE,
-        [](TouchState lastState, TouchState newState) {
-        HgmEnergyConsumptionPolicy::Instance().SetTouchState(TouchState::UP_STATE);
-    });
-    powerTouchManager_.RegisterEnterStateCallback(TouchState::IDLE_STATE,
-        [](TouchState lastState, TouchState newState) {
-        HgmEnergyConsumptionPolicy::Instance().SetTouchState(TouchState::IDLE_STATE);
-    });
-}
 
 void HgmFrameRateManager::ProcessPendingRefreshRate(
-    uint64_t timestamp, int64_t vsyncId, uint32_t rsRate, const DvsyncInfo& dvsyncInfo)
+    uint64_t timestamp, int64_t vsyncId, uint32_t rsRate, bool isUiDvsyncOn)
 {
-    voterLtpoTimer_.Reset();
     std::lock_guard<std::mutex> lock(pendingMutex_);
     // ensure that vsync switching takes effect in this frame
     if (vsyncId < vsyncCountOfChangeGeneratorRate_) {
@@ -284,16 +307,17 @@ void HgmFrameRateManager::ProcessPendingRefreshRate(
         }
     }
 
-    if (curRefreshRateMode_ == HGM_REFRESHRATE_MODE_AUTO &&
-        dvsyncInfo.isUiDvsyncOn && GetCurScreenStrategyId().find("LTPO") != std::string::npos) {
+    if (hgmCore.GetLtpoEnabled() && isLtpo_ && rsRate > OLED_10_HZ &&
+        isUiDvsyncOn && GetCurScreenStrategyId().find("LTPO") != std::string::npos) {
         hgmCore.SetPendingScreenRefreshRate(rsRate);
         RS_TRACE_NAME_FMT("ProcessHgmFrameRate pendingRefreshRate: %d ui-dvsync", rsRate);
     }
-    changeGeneratorRateValid_.store(true);
+    SetChangeGeneratorRateValid(true);
 }
 
 void HgmFrameRateManager::UpdateSurfaceTime(const std::string& surfaceName, pid_t pid, UIFWKType uiFwkType)
 {
+    HgmEnergyConsumptionPolicy::Instance().StatisticsVideoCallBufferCount(pid, surfaceName);
     if (!voterTouchEffective_) {
         return;
     }
@@ -302,39 +326,28 @@ void HgmFrameRateManager::UpdateSurfaceTime(const std::string& surfaceName, pid_
 
 void HgmFrameRateManager::UpdateAppSupportedState()
 {
-    bool appNeedHighRefresh = false;
-    idleDetector_.ClearAppBufferList();
-    idleDetector_.ClearAppBufferBlackList();
     PolicyConfigData::StrategyConfig config;
-    if (multiAppStrategy_.GetFocusAppStrategyConfig(config) == EXEC_SUCCESS) {
-        if (config.dynamicMode == DynamicModeType::TOUCH_EXT_ENABLED) {
-            appNeedHighRefresh = true;
-        }
+    if (multiAppStrategy_.GetFocusAppStrategyConfig(config) == EXEC_SUCCESS &&
+        config.dynamicMode == DynamicModeType::TOUCH_EXT_ENABLED) {
+        idleDetector_.SetAppSupportedState(true);
+    } else {
+        idleDetector_.SetAppSupportedState(false);
     }
-    idleDetector_.UpdateAppBufferList(config.appBufferList);
-    idleDetector_.UpdateAppBufferBlackList(config.appBufferBlackList);
-    idleDetector_.SetAppSupportedState(appNeedHighRefresh);
+    idleDetector_.SetBufferFpsMap(std::move(config.bufferFpsMap));
 }
 
-void HgmFrameRateManager::SetAceAnimatorVote(const std::shared_ptr<RSRenderFrameRateLinker>& linker,
-    bool& needCheckAceAnimatorStatus)
+void HgmFrameRateManager::SetAceAnimatorVote(const std::shared_ptr<RSRenderFrameRateLinker>& linker)
 {
-    if (!needCheckAceAnimatorStatus || linker == nullptr) {
+    if (linker == nullptr) {
         return;
     }
     if (linker->GetAceAnimatorExpectedFrameRate() >= 0) {
-        needCheckAceAnimatorStatus = false;
         RS_TRACE_NAME_FMT("SetAceAnimatorVote PID = [%d]  linkerId = [%" PRIu64 "]  SetAceAnimatorIdleState[false] "
             "AnimatorExpectedFrameRate = [%d]", ExtractPid(linker->GetId()), linker->GetId(),
             linker->GetAceAnimatorExpectedFrameRate());
         idleDetector_.SetAceAnimatorIdleState(false);
         idleDetector_.UpdateAceAnimatorExpectedFrameRate(linker->GetAceAnimatorExpectedFrameRate());
-        return;
     }
-    RS_OPTIONAL_TRACE_NAME_FMT("SetAceAnimatorVote PID = [%d]  linkerId = [%" PRIu64 "] "
-        "SetAceAnimatorIdleState[true] AnimatorExpectedFrameRate = [%d]", ExtractPid(linker->GetId()),
-        linker->GetId(), linker->GetAceAnimatorExpectedFrameRate());
-    idleDetector_.SetAceAnimatorIdleState(true);
 }
 
 void HgmFrameRateManager::UpdateGuaranteedPlanVote(uint64_t timestamp)
@@ -342,30 +355,21 @@ void HgmFrameRateManager::UpdateGuaranteedPlanVote(uint64_t timestamp)
     if (!idleDetector_.GetAppSupportedState()) {
         return;
     }
+    idleDetector_.UpdateSurfaceState(timestamp);
     RS_TRACE_NAME_FMT("HgmFrameRateManager:: TouchState = [%d]  SurFaceIdleState = [%d]  AceAnimatorIdleState = [%d]",
-        touchManager_.GetState(), idleDetector_.GetSurfaceIdleState(timestamp),
-        idleDetector_.GetAceAnimatorIdleState());
+        touchManager_.GetState(), idleDetector_.GetSurfaceIdleState(), idleDetector_.GetAceAnimatorIdleState());
 
     // After touch up, wait FIRST_FRAME_TIME_OUT ms
     if (!startCheck_.load() || touchManager_.GetState() == TouchState::IDLE_STATE) {
-        needHighRefresh_ = false;
         lastTouchUpExpectFps_ = 0;
         return;
     }
 
-    // Check if third framework need high refresh
-    if (!needHighRefresh_) {
-        needHighRefresh_ = true;
-        if (!idleDetector_.ThirdFrameNeedHighRefresh()) {
-            touchManager_.HandleThirdFrameIdle();
-            return;
-        }
-    }
-
-    //Third frame need high refresh vote
-    if (idleDetector_.GetSurfaceIdleState(timestamp) && idleDetector_.GetAceAnimatorIdleState()) {
-        RS_TRACE_NAME_FMT("UpdateGuaranteedPlanVote:: Surface And Animator Idle, Vote Idle");
-        touchManager_.HandleThirdFrameIdle();
+    // remove the touch vote if third framework idle, otherwise vote the touch up fps
+    if (idleDetector_.GetSurfaceIdleState() && idleDetector_.GetAceAnimatorIdleState()) {
+        RS_TRACE_NAME_FMT("UpdateGuaranteedPlanVote:: Surface And Animator Idle, remove touch vote");
+        DeliverRefreshRateVote({"VOTER_TOUCH"}, REMOVE_VOTE);
+        lastTouchUpExpectFps_ = 0;
     } else {
         int32_t currTouchUpExpectedFPS = idleDetector_.GetTouchUpExpectedFPS();
         if (currTouchUpExpectedFPS == lastTouchUpExpectFps_) {
@@ -383,48 +387,75 @@ void HgmFrameRateManager::UpdateGuaranteedPlanVote(uint64_t timestamp)
 
 void HgmFrameRateManager::ProcessLtpoVote(const FrameRateRange& finalRange)
 {
+    isDragScene_ = finalRange.type_ == DRAG_SCENE_FRAME_RATE_TYPE;
     if (finalRange.IsValid()) {
-        auto refreshRate = CalcRefreshRate(curScreenId_.load(), finalRange);
+        auto refreshRate = AvoidChangeRateFrequent(CalcRefreshRate(curScreenId_.load(), finalRange));
+        RS_TRACE_NAME_FMT("ProcessLtpoVote isDragScene_: [%d], refreshRate: [%d], lastLtpoRefreshRate_: [%d]",
+            isDragScene_, refreshRate, lastLtpoRefreshRate_);
         DeliverRefreshRateVote(
             {"VOTER_LTPO", refreshRate, refreshRate, DEFAULT_PID, finalRange.GetExtInfo()}, ADD_VOTE);
-        voterLtpoTimer_.Start();
     } else {
         DeliverRefreshRateVote({.voterName = "VOTER_LTPO"}, REMOVE_VOTE);
     }
 }
 
+uint32_t HgmFrameRateManager::AvoidChangeRateFrequent(uint32_t refreshRate)
+{
+    if (!isDragScene_) {
+        return refreshRate;
+    }
+
+    auto curTime = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now()
+                    .time_since_epoch()).count();
+    if (refreshRate < lastLtpoRefreshRate_ && curTime - lastLtpoVoteTime_ < DRAG_SCENE_CHANGE_RATE_TIMEOUT) {
+        return lastLtpoRefreshRate_;
+    }
+
+    lastLtpoRefreshRate_ = refreshRate;
+    lastLtpoVoteTime_ = curTime;
+    return refreshRate;
+}
+
 void HgmFrameRateManager::UniProcessDataForLtpo(uint64_t timestamp,
-    std::shared_ptr<RSRenderFrameRateLinker> rsFrameRateLinker, const FrameRateLinkerMap& appFrameRateLinkers)
+    std::shared_ptr<RSRenderFrameRateLinker> rsFrameRateLinker, const FrameRateLinkerMap& appFrameRateLinkers,
+    const std::map<uint64_t, int>& vRatesMap)
 {
     RS_TRACE_FUNC();
-    Reset();
     timestamp_ = timestamp;
     rsFrameRateLinker_ = rsFrameRateLinker;
     appFrameRateLinkers_ = appFrameRateLinkers;
 
-    auto& hgmCore = HgmCore::Instance();
-    FrameRateRange finalRange;
-    if (curRefreshRateMode_ == HGM_REFRESHRATE_MODE_AUTO) {
-        finalRange = rsFrameRateLinker->GetExpectedRange();
-        bool needCheckAceAnimatorStatus = true;
-        for (auto linker : appFrameRateLinkers) {
-            if (!multiAppStrategy_.CheckPidValid(ExtractPid(linker.first))) {
-                continue;
-            }
-            SetAceAnimatorVote(linker.second, needCheckAceAnimatorStatus);
-            auto expectedRange = linker.second->GetExpectedRange();
-            HgmEnergyConsumptionPolicy::Instance().GetUiIdleFps(expectedRange);
-            if ((expectedRange.type_ & ANIMATION_STATE_FIRST_FRAME) != 0 &&
-                expectedRange.preferred_ < static_cast<int32_t>(currRefreshRate_)) {
-                expectedRange.Set(currRefreshRate_, currRefreshRate_, currRefreshRate_);
-            }
-            finalRange.Merge(expectedRange);
-        }
-        HgmEnergyConsumptionPolicy::Instance().PrintEnergyConsumptionLog(finalRange);
-        ProcessLtpoVote(finalRange);
-    }
+    vRatesMap_ = vRatesMap;
+    UpdateSoftVSync(true);
+}
 
-    UpdateGuaranteedPlanVote(timestamp);
+void HgmFrameRateManager::UpdateSoftVSync(bool followRs)
+{
+    if (rsFrameRateLinker_ == nullptr) {
+        return;
+    }
+    Reset();
+    FrameRateRange finalRange = rsFrameRateLinker_->GetExpectedRange();
+    HgmEnergyConsumptionPolicy::Instance().GetAnimationIdleFps(finalRange);
+    rsFrameRateLinker_->SetExpectedRange(finalRange);
+    idleDetector_.SetAceAnimatorIdleState(true);
+    for (auto linker : appFrameRateLinkers_) {
+        if (linker.second == nullptr || !multiAppStrategy_.CheckPidValid(ExtractPid(linker.first))) {
+            continue;
+        }
+        SetAceAnimatorVote(linker.second);
+        auto expectedRange = linker.second->GetExpectedRange();
+        if (!HgmEnergyConsumptionPolicy::Instance().GetUiIdleFps(expectedRange) &&
+            (expectedRange.type_ & ANIMATION_STATE_FIRST_FRAME) != 0 &&
+            expectedRange.preferred_ < static_cast<int32_t>(currRefreshRate_)) {
+            expectedRange.Set(currRefreshRate_, currRefreshRate_, currRefreshRate_);
+        }
+        finalRange.Merge(expectedRange);
+    }
+    HgmEnergyConsumptionPolicy::Instance().PrintEnergyConsumptionLog(finalRange);
+    ProcessLtpoVote(finalRange);
+
+    UpdateGuaranteedPlanVote(timestamp_);
     idleDetector_.ResetAceAnimatorExpectedFrameRate();
     // changeGenerator only once in a single vsync period
     if (!changeGeneratorRateValid_.load()) {
@@ -433,17 +464,93 @@ void HgmFrameRateManager::UniProcessDataForLtpo(uint64_t timestamp,
     // max used here
     finalRange = {lastVoteInfo_.max, lastVoteInfo_.max, lastVoteInfo_.max};
     RS_TRACE_NAME_FMT("VoteRes: %s[%d, %d]", lastVoteInfo_.voterName.c_str(), lastVoteInfo_.min, lastVoteInfo_.max);
-    currRefreshRate_ = CalcRefreshRate(curScreenId_.load(), finalRange);
-
-    bool frameRateChanged = CollectFrameRateChange(finalRange, rsFrameRateLinker, appFrameRateLinkers);
-    if (hgmCore.GetLtpoEnabled() && frameRateChanged) {
-        HandleFrameRateChangeForLTPO(timestamp, true);
+    bool needChangeDssRefreshRate = false;
+    auto refreshRate = CalcRefreshRate(curScreenId_.load(), finalRange);
+    if (currRefreshRate_.load() != refreshRate) {
+        currRefreshRate_.store(refreshRate);
+        schedulePreferredFpsChange_ = true;
+        needChangeDssRefreshRate = true;
+        FrameRateReport();
     }
+
+    bool frameRateChanged = CollectFrameRateChange(finalRange, rsFrameRateLinker_, appFrameRateLinkers_);
+    CheckRefreshRateChange(followRs, frameRateChanged, refreshRate, needChangeDssRefreshRate);
     ReportHiSysEvent(lastVoteInfo_);
+}
+
+void HgmFrameRateManager::GetVRateMiniFPS(const std::shared_ptr<PolicyConfigData>& configData)
+{
+    if (configData == nullptr) {
+        HGM_LOGE("GetVRateMiniFPS configData is nullptr use dafault value");
+        return;
+    }
+    if (configData->vRateControlList_.find(VRATE_CONTROL_MINIFPS) == configData->vRateControlList_.end()) {
+        HGM_LOGE("GetVRateMiniFPS VRATE_CONTROL_MINIFPS config is invalid use dafault value");
+        return;
+    }
+    if (!XMLParser::IsNumber(configData->vRateControlList_[VRATE_CONTROL_MINIFPS])) {
+        HGM_LOGE("GetVRateMiniFPS VRATE_CONTROL_MINIFPS config is Is Not Number use dafault value");
+        return;
+    }
+
+    vrateControlMinifpsValue_ = static_cast<int32_t>(std::stoi(configData->vRateControlList_[VRATE_CONTROL_MINIFPS]));
+    HGM_LOGI("GetVRateMiniFPS vrateControlMinifpsValue:%{public}d", vrateControlMinifpsValue_);
+}
+
+void HgmFrameRateManager::CollectVRateChange(uint64_t linkerId, FrameRateRange& finalRange)
+{
+    auto iter = vRatesMap_.find(linkerId);
+    if (iter == vRatesMap_.end()) {
+        RS_OPTIONAL_TRACE_NAME_FMT("CollectVRateChange not find pid = %d linkerId = %" PRIu64 " return",
+            ExtractPid(linkerId), linkerId);
+        HGM_LOGD("CollectVRateChange not find pid = %{public}d linkerId = %{public}" PRIu64 " return",
+            ExtractPid(linkerId), linkerId);
+        return;
+    }
+    if (iter->second == 1 || iter->second == 0) {
+        RS_OPTIONAL_TRACE_NAME_FMT("CollectVRateChange pid = %d , linkerId = %" PRIu64 ", vrate = %d return",
+            ExtractPid(linkerId), linkerId, iter->second);
+        HGM_LOGD("CollectVRateChange linkerId = %{public}" PRIu64 ",vrate = %{public}d return",
+                linkerId, iter->second);
+        return;
+    }
+    int32_t& appFrameRate = finalRange.preferred_;
+    // finalRange.preferred_ is 0 means that the appframerate want to be changed by self.
+    if (appFrameRate != 0 && (finalRange.type_ != ACE_COMPONENT_FRAME_RATE_TYPE ||
+        (finalRange.type_ == ACE_COMPONENT_FRAME_RATE_TYPE && /*ArkUI Vote*/
+        iter->second != std::numeric_limits<int>::max()))) { /*invisible window*/
+        RS_OPTIONAL_TRACE_NAME_FMT("CollectVRateChange pid = %d , linkerId = %" PRIu64 ", vrate = %d return because "
+            "changed by self, not arkui vote, not invisble window", ExtractPid(linkerId), linkerId, iter->second);
+        HGM_LOGD("CollectVRateChange linkerId = %{public}" PRIu64 ",vrate = %{public}d return because changed by self,"
+            " not arkui vote, not invisble window", linkerId, iter->second);
+        return;
+    }
+
+    appFrameRate = static_cast<int>(controllerRate_) / iter->second;
+    if (iter->second == std::numeric_limits<int>::max()) {
+        // invisible window 1 means app need not refreshing
+        appFrameRate = 1;
+    }
+
+    // vrate is int::max means app need not refreshing
+    if (appFrameRate == 0 && vrateControlMinifpsValue_ >= 0) {
+        appFrameRate = vrateControlMinifpsValue_;
+    }
+
+    finalRange.min_ = OLED_NULL_HZ;
+    finalRange.max_ = OLED_144_HZ;
+    RS_TRACE_NAME_FMT("CollectVRateChange modification pid = %d , linkerIdS = %" PRIu64 ",appFrameRate = %d,"
+        " vrate = %d, rsFrameRate = %u", ExtractPid(linkerId), linkerId, appFrameRate, iter->second, controllerRate_);
+    HGM_LOGD("CollectVRateChange modification linkerId = %{public}" PRIu64 ",appFrameRate = %{public}d,"
+        " vrate = %{public}d, rsFrameRate = %{public}u", linkerId, appFrameRate, iter->second, controllerRate_);
 }
 
 void HgmFrameRateManager::ReportHiSysEvent(const VoteInfo& frameRateVoteInfo)
 {
+    static bool reportHiSysEventEnabled = system::GetParameter("const.logsystem.versiontype", "") == "beta";
+    if (!reportHiSysEventEnabled) {
+        return;
+    }
     if (frameRateVoteInfo.voterName.empty()) {
         return;
     }
@@ -453,8 +560,8 @@ void HgmFrameRateManager::ReportHiSysEvent(const VoteInfo& frameRateVoteInfo)
         for (auto& [timestamp, voteInfo] : frameRateVoteInfoVec_) {
             msg += voteInfo.ToString(timestamp);
         }
-        HiSysEventWrite(OHOS::HiviewDFX::HiSysEvent::Domain::GRAPHIC, "HGM_VOTER_INFO",
-            OHOS::HiviewDFX::HiSysEvent::EventType::STATISTIC, "MSG", msg);
+        RS_TRACE_NAME("HgmFrameRateManager::ReportHiSysEvent HiSysEventWrite");
+        RSHiSysEvent::EventWrite(RSEventName::HGM_VOTER_INFO, RSEventType::RS_STATISTIC, "MSG", msg);
         frameRateVoteInfoVec_.clear();
     }
     if (needAdd) {
@@ -512,20 +619,19 @@ bool HgmFrameRateManager::CollectFrameRateChange(FrameRateRange finalRange,
         screenCurrentRefreshRate, rsFrameRate, finalRange.min_, finalRange.max_, finalRange.preferred_);
     RS_TRACE_INT("PreferredFrameRate", static_cast<int>(finalRange.preferred_));
 
+    appChangeData_.clear();
     for (auto linker : appFrameRateLinkers) {
         if (linker.second == nullptr) {
             continue;
         }
-        const auto& expectedRange = linker.second->GetExpectedRange();
-        auto appFrameRate = GetDrawingFrameRate(currRefreshRate_, expectedRange);
-        // The caculated drawing fps should be greater than or equal to preferred fps.
-        // e.g. The preferred fps is 72, the refresh rate is 120, the drawing fps will be 120, not 60.
-        if (appFrameRate < static_cast<uint32_t>(expectedRange.preferred_) &&
-            (appFrameRate * MULTIPLE_TWO <= currRefreshRate_)) {
-            appFrameRate = appFrameRate * MULTIPLE_TWO;
-        }
-        if (touchManager_.GetState() != TouchState::IDLE_STATE) {
-            appFrameRate = OLED_NULL_HZ;
+        auto expectedRange = linker.second->GetExpectedRange();
+        HgmEnergyConsumptionPolicy::Instance().GetVideoCallFrameRate(
+            ExtractPid(linker.first), linker.second->GetVsyncName(), expectedRange);
+        CollectVRateChange(linker.first, expectedRange);
+        auto appFrameRate = touchManager_.GetState() == TouchState::IDLE_STATE ?
+                            GetDrawingFrameRate(currRefreshRate_, expectedRange) : OLED_NULL_HZ;
+        if (CollectGameRateDiscountChange(linker.first, expectedRange)) {
+            appFrameRate = expectedRange.preferred_;
         }
         if (appFrameRate != linker.second->GetFrameRate() || controllerRateChanged) {
             linker.second->SetFrameRate(appFrameRate);
@@ -554,6 +660,7 @@ void HgmFrameRateManager::HandleFrameRateChangeForLTPO(uint64_t timestamp, bool 
     // low refresh rate switch to high refresh rate immediately.
     if (lastRefreshRate < OLED_60_HZ && currRefreshRate_ > lastRefreshRate) {
         hgmCore.SetPendingScreenRefreshRate(currRefreshRate_);
+        pendingRefreshRate_ = std::make_shared<uint32_t>(currRefreshRate_);
         hgmCore.SetScreenRefreshRateImme(currRefreshRate_);
         if (hgmCore.IsLowRateToHighQuickEnabled() && controller_) {
             targetTime = controller_->CalcVSyncQuickTriggerTime(timestamp, lastRefreshRate);
@@ -567,25 +674,96 @@ void HgmFrameRateManager::HandleFrameRateChangeForLTPO(uint64_t timestamp, bool 
         }
         // ChangeGeneratorRate delay 1 frame
         if (!followRs) {
-            // followRs == true means it need follow RS thread to make decision, otherwise it make decision on its own
-            if (forceUpdateCallback_ != nullptr) {
-                // force update to change the refresh rate soon, avoid unnecessary waiting vsync
-                forceUpdateCallback_(false, true);
-            }
+            changeGeneratorRateValidTimer_.Start();
             return;
         }
     }
 
-    if (controller_) {
+    // Start of DVSync
+    int64_t delayTime = CreateVSyncGenerator()->SetCurrentRefreshRate(controllerRate_, lastRefreshRate);
+    if (delayTime != 0) {
+        DVSyncTaskProcessor(delayTime, targetTime);
+    } else if (controller_) {
         vsyncCountOfChangeGeneratorRate_ = controller_->ChangeGeneratorRate(
             controllerRate_, appChangeData_, targetTime, isNeedUpdateAppOffset_);
     }
+    // End of DVSync
     isNeedUpdateAppOffset_ = false;
     pendingRefreshRate_ = std::make_shared<uint32_t>(currRefreshRate_);
-    if (forceUpdateCallback_ != nullptr) {
-        forceUpdateCallback_(false, true);
+    SetChangeGeneratorRateValid(false);
+}
+
+void HgmFrameRateManager::DVSyncTaskProcessor(int64_t delayTime, uint64_t targetTime)
+{
+    int64_t controllerRate = controllerRate_;
+    std::vector<std::pair<FrameRateLinkerId, uint32_t>> appChangeData = appChangeData_;
+    bool needUpdate = isNeedUpdateAppOffset_;
+    RSTaskMessage::RSTask task = [this, targetTime, controllerRate, appChangeData, needUpdate]() {
+        if (controller_) {
+            vsyncCountOfChangeGeneratorRate_ = controller_->ChangeGeneratorRate(controllerRate,
+                appChangeData, targetTime, needUpdate);
+        }
+        CreateVSyncGenerator()->SetCurrentRefreshRate(0, 0);
+    };
+    HgmTaskHandleThread::Instance().PostTask(task, delayTime);
+}
+
+void HgmFrameRateManager::GetLowBrightVec(const std::shared_ptr<PolicyConfigData>& configData)
+{
+    isAmbientEffect_ = false;
+    multiAppStrategy_.HandleLowAmbientStatus(isAmbientEffect_);
+    if (configData == nullptr) {
+        return;
     }
-    changeGeneratorRateValid_.store(false);
+
+    // obtain the refresh rate supported in low ambient light
+    if (configData->supportedModeConfigs_.find(curScreenStrategyId_) == configData->supportedModeConfigs_.end()) {
+        return;
+    }
+    auto supportedModeConfig = configData->supportedModeConfigs_[curScreenStrategyId_];
+    auto iter = supportedModeConfig.find(LOW_BRIGHT);
+    if (iter == supportedModeConfig.end() || iter->second.empty()) {
+        return;
+    }
+    auto supportRefreshRateVec = HgmCore::Instance().GetScreenSupportedRefreshRates(curScreenId_.load());
+    lowBrightVec_.clear();
+    for (auto rate : iter->second) {
+        auto it = std::find(supportRefreshRateVec.begin(), supportRefreshRateVec.end(), rate);
+        if (it != supportRefreshRateVec.end()) {
+            lowBrightVec_.push_back(*it);
+        }
+    }
+
+    if (lowBrightVec_.empty()) {
+        return;
+    }
+    isAmbientEffect_ = true;
+    multiAppStrategy_.HandleLowAmbientStatus(isAmbientEffect_);
+}
+
+void HgmFrameRateManager::GetStylusVec(const std::shared_ptr<PolicyConfigData>& configData)
+{
+    if (!configData) {
+        return;
+    }
+ 
+    // refresh rate for stylus pen
+    if (configData->supportedModeConfigs_.find(curScreenStrategyId_) == configData->supportedModeConfigs_.end()) {
+        return;
+    }
+    auto supportedModeConfig = configData->supportedModeConfigs_[curScreenStrategyId_];
+    auto iter = supportedModeConfig.find(STYLUS_PEN);
+    if (iter == supportedModeConfig.end() || iter->second.empty()) {
+        return;
+    }
+    auto supportRefreshRateVec = HgmCore::Instance().GetScreenSupportedRefreshRates(curScreenId_.load());
+    stylusVec_.clear();
+    for (auto rate : iter->second) {
+        auto it = std::find(supportRefreshRateVec.begin(), supportRefreshRateVec.end(), rate);
+        if (it != supportRefreshRateVec.end()) {
+            stylusVec_.push_back(rate);
+        }
+    }
 }
 
 uint32_t HgmFrameRateManager::CalcRefreshRate(const ScreenId id, const FrameRateRange& range) const
@@ -596,7 +774,17 @@ uint32_t HgmFrameRateManager::CalcRefreshRate(const ScreenId id, const FrameRate
     // 2. FrameRateRange[min, max, preferred] is [150, 150, 150], supported refreshRates
     // of current screen are {30, 60, 90}, the result will be 90.
     uint32_t refreshRate = currRefreshRate_;
-    auto supportRefreshRateVec = HgmCore::Instance().GetScreenSupportedRefreshRates(id);
+    std::vector<uint32_t> supportRefreshRateVec;
+    bool stylusFlag = (stylusMode_ == STYLUS_LINK_WRITE && !stylusVec_.empty());
+    if ((isLtpo_ && isAmbientStatus_ == LightFactorStatus::NORMAL_LOW && isAmbientEffect_) ||
+        (!isLtpo_ && isAmbientEffect_ && isAmbientStatus_ != LightFactorStatus::HIGH_LEVEL)) {
+        supportRefreshRateVec = lowBrightVec_;
+    } else if (stylusFlag) {
+        supportRefreshRateVec = stylusVec_;
+        HGM_LOGD("stylusVec size = %{public}zu", stylusVec_.size());
+    } else {
+        supportRefreshRateVec = HgmCore::Instance().GetScreenSupportedRefreshRates(id);
+    }
     if (supportRefreshRateVec.empty()) {
         return refreshRate;
     }
@@ -604,6 +792,9 @@ uint32_t HgmFrameRateManager::CalcRefreshRate(const ScreenId id, const FrameRate
     auto iter = std::lower_bound(supportRefreshRateVec.begin(), supportRefreshRateVec.end(), range.preferred_);
     if (iter != supportRefreshRateVec.end()) {
         refreshRate = *iter;
+        if (stylusFlag) {
+            return refreshRate;
+        }
         if (refreshRate > static_cast<uint32_t>(range.max_) &&
             (iter - supportRefreshRateVec.begin()) > 0) {
             iter--;
@@ -620,72 +811,24 @@ uint32_t HgmFrameRateManager::CalcRefreshRate(const ScreenId id, const FrameRate
 
 uint32_t HgmFrameRateManager::GetDrawingFrameRate(const uint32_t refreshRate, const FrameRateRange& range)
 {
-    // We will find a drawing fps, which is divisible by refreshRate.
-    // If the refreshRate is 60, the options of drawing fps are 60, 30, 15, 12, etc.
-    // 1. The preferred fps is divisible by refreshRate.
-    const float currRefreshRate = static_cast<float>(refreshRate);
-    const float preferredFps = static_cast<float>(range.preferred_);
-    if (preferredFps < MARGIN || currRefreshRate < MARGIN) {
+    if (refreshRate == 0 || range.preferred_ <= 0) {
         return 0;
     }
-    if (std::fmodf(currRefreshRate, range.preferred_) < MARGIN) {
-        return static_cast<uint32_t>(preferredFps);
+
+    uint32_t preferredFps = static_cast<uint32_t>(range.preferred_);
+    if (!range.IsValid() || preferredFps > refreshRate) {
+        return refreshRate;
     }
-    // 2. FrameRateRange is not dynamic, we will find the closest drawing fps to preferredFps.
-    // e.g. If the FrameRateRange of a surfaceNode is [50, 50, 50], the refreshRate is
-    // 90, the drawing fps of the surfaceNode should be 45.
-    if (!range.IsDynamic()) {
-        return static_cast<uint32_t>(currRefreshRate / std::round(refreshRate / preferredFps));
-    }
-    // 3. FrameRateRange is dynamic. We will find a divisible result in the range if possible.
-    // If several divisible options are in the range, the smoother, the better.
-    // The KPI of "smooth" is the ratio of lack.
-    // e.g. The preferred fps is 58, the refreshRate is 60. When the drawing fps is 60,
-    // we lack the least(the ratio is 2/60).
-    // The preferred fps is 34, the refreshRate is 60, the drawing fps will be 30(the ratio is 4/30).
-    int divisor = 1;
-    float drawingFps = currRefreshRate;
-    float dividedFps = currRefreshRate;
-    float currRatio = std::abs(dividedFps - preferredFps) / preferredFps;
-    float ratio = currRatio;
-    const float minDrawingFps = currRefreshRate / MIN_DRAWING_DIVISOR;
-    while (dividedFps > minDrawingFps - MARGIN) {
-        if (dividedFps < range.min_ || dividedFps <= static_cast<float>(range.preferred_) / DIVISOR_TWO) {
+
+    // find the smallest value in range of [preferredFps, refreshRate], which can exactly divide refreshRate
+    uint32_t divisor = refreshRate / preferredFps;
+    while (divisor > 1) {
+        if (refreshRate % divisor == 0) {
             break;
         }
-        if (dividedFps > range.max_) {
-            divisor++;
-            float preDividedFps = dividedFps;
-            dividedFps = currRefreshRate / static_cast<float>(divisor);
-            // If we cannot find a divisible result, the closer to the preferred, the better.
-            // e.g.FrameRateRange is [50, 80, 80], refreshrate is
-            // 90, the drawing frame rate is 90.
-            if (dividedFps < range.min_ && (preferredFps - dividedFps) > (preDividedFps - preferredFps)) {
-                drawingFps = preDividedFps;
-                break;
-            }
-            currRatio = std::abs(dividedFps - preferredFps) / preferredFps;
-            if (currRatio < ratio) {
-                ratio = currRatio;
-                drawingFps = dividedFps;
-            }
-            continue;
-        }
-        currRatio = std::min(std::fmodf(preferredFps, dividedFps),
-            std::fmodf(std::abs(dividedFps - preferredFps), dividedFps)) / dividedFps;
-        // When currRatio is almost zero, dividedFps is the perfect result
-        if (currRatio < MARGIN) {
-            drawingFps = dividedFps;
-            break;
-        }
-        if (currRatio < ratio) {
-            ratio = currRatio;
-            drawingFps = dividedFps;
-        }
-        divisor++;
-        dividedFps = currRefreshRate / static_cast<float>(divisor);
+        divisor--;
     }
-    return static_cast<uint32_t>(std::round(drawingFps));
+    return refreshRate / divisor;
 }
 
 void HgmFrameRateManager::Reset()
@@ -694,66 +837,106 @@ void HgmFrameRateManager::Reset()
     appChangeData_.clear();
 }
 
-int32_t HgmFrameRateManager::GetExpectedFrameRate(const RSPropertyUnit unit, float velocity) const
+int32_t HgmFrameRateManager::GetExpectedFrameRate(const RSPropertyUnit unit, float velocityPx,
+    int32_t areaPx, int32_t lengthPx) const
 {
-    switch (unit) {
-        case RSPropertyUnit::PIXEL_POSITION:
-            return GetPreferredFps("translate", PixelToMM(velocity));
-        case RSPropertyUnit::PIXEL_SIZE:
-        case RSPropertyUnit::RATIO_SCALE:
-            return GetPreferredFps("scale", PixelToMM(velocity));
-        case RSPropertyUnit::ANGLE_ROTATION:
-            return GetPreferredFps("rotation", PixelToMM(velocity));
-        default:
-            return 0;
+    static const std::map<RSPropertyUnit, std::string> typeMap = {
+        {RSPropertyUnit::PIXEL_POSITION, "translate"},
+        {RSPropertyUnit::PIXEL_SIZE, "scale"},
+        {RSPropertyUnit::RATIO_SCALE, "scale"},
+        {RSPropertyUnit::ANGLE_ROTATION, "rotation"}
+    };
+    if (auto it = typeMap.find(unit); it != typeMap.end()) {
+        return GetPreferredFps(it->second, PixelToMM(velocityPx), SqrPixelToSqrMM(areaPx), PixelToMM(lengthPx));
     }
+    return 0;
 }
 
-int32_t HgmFrameRateManager::GetPreferredFps(const std::string& type, float velocity) const
+int32_t HgmFrameRateManager::GetPreferredFps(const std::string& type, float velocityMM,
+    float areaSqrMM, float lengthMM) const
 {
     auto &configData = HgmCore::Instance().GetPolicyConfigData();
     if (!configData) {
         return 0;
     }
-    if (ROSEN_EQ(velocity, 0.f)) {
+    if (ROSEN_EQ(velocityMM, 0.f)) {
         return 0;
     }
+    const auto curScreenStrategyId = curScreenStrategyId_;
     const std::string settingMode = std::to_string(curRefreshRateMode_);
-    if (configData->screenConfigs_.count(curScreenStrategyId_) &&
-        configData->screenConfigs_[curScreenStrategyId_].count(settingMode) &&
-        configData->screenConfigs_[curScreenStrategyId_][settingMode].animationDynamicSettings.count(type)) {
-        auto& config = configData->screenConfigs_[curScreenStrategyId_][settingMode].animationDynamicSettings[type];
-        auto iter = std::find_if(config.begin(), config.end(), [&velocity](const auto& pair) {
-            return velocity >= pair.second.min && (velocity < pair.second.max || pair.second.max == -1);
-        });
+    if (configData->screenConfigs_.find(curScreenStrategyId) == configData->screenConfigs_.end() ||
+        configData->screenConfigs_[curScreenStrategyId].find(settingMode) ==
+        configData->screenConfigs_[curScreenStrategyId].end()) {
+        return 0;
+    }
+    auto& screenSetting = configData->screenConfigs_[curScreenStrategyId][settingMode];
+    auto matchFunc = [velocityMM](const auto& pair) {
+        return velocityMM >= pair.second.min && (velocityMM < pair.second.max || pair.second.max == -1);
+    };
+
+    // find result if it's small size animation
+    bool needCheck = screenSetting.smallSizeArea > 0 && screenSetting.smallSizeLength > 0;
+    bool matchArea = areaSqrMM > 0 && areaSqrMM < screenSetting.smallSizeArea;
+    bool matchLength = lengthMM > 0 && lengthMM < screenSetting.smallSizeLength;
+    if (needCheck && matchArea && matchLength &&
+        screenSetting.smallSizeAnimationDynamicSettings.find(type) !=
+        screenSetting.smallSizeAnimationDynamicSettings.end()) {
+        auto& config = screenSetting.smallSizeAnimationDynamicSettings[type];
+        auto iter = std::find_if(config.begin(), config.end(), matchFunc);
         if (iter != config.end()) {
-            RS_OPTIONAL_TRACE_NAME_FMT("GetPreferredFps: type: %s, speed: %f, rate: %d",
-                type.c_str(), velocity, iter->second.preferred_fps);
+            RS_OPTIONAL_TRACE_NAME_FMT("GetPreferredFps (small size): type: %s, speed: %f, area: %f, length: %f,"
+                "rate: %d", type.c_str(), velocityMM, areaSqrMM, lengthMM, iter->second.preferred_fps);
+            return iter->second.preferred_fps;
+        }
+    }
+
+    // it's not a small size animation or current small size config don't cover it, find result in normal config
+    if (screenSetting.animationDynamicSettings.find(type) != screenSetting.animationDynamicSettings.end()) {
+        auto& config = screenSetting.animationDynamicSettings[type];
+        auto iter = std::find_if(config.begin(), config.end(), matchFunc);
+        if (iter != config.end()) {
+            RS_OPTIONAL_TRACE_NAME_FMT("GetPreferredFps: type: %s, speed: %f, area: %f, length: %f, rate: %d",
+                type.c_str(), velocityMM, areaSqrMM, lengthMM, iter->second.preferred_fps);
             return iter->second.preferred_fps;
         }
     }
     return 0;
 }
 
-float HgmFrameRateManager::PixelToMM(float velocity)
+template<typename T>
+float HgmFrameRateManager::PixelToMM(T pixel)
 {
-    float velocityMM = 0.0f;
     auto& hgmCore = HgmCore::Instance();
     sptr<HgmScreen> hgmScreen = hgmCore.GetScreen(hgmCore.GetActiveScreenId());
     if (hgmScreen && hgmScreen->GetPpi() > 0.f) {
-        velocityMM = velocity / hgmScreen->GetPpi() * INCH_2_MM;
+        return pixel / hgmScreen->GetPpi() * INCH_2_MM;
     }
-    return velocityMM;
+    return 0.f;
 }
 
-void HgmFrameRateManager::HandleLightFactorStatus(pid_t pid, bool isSafe)
+template<typename T>
+float HgmFrameRateManager::SqrPixelToSqrMM(T sqrPixel)
+{
+    return PixelToMM(PixelToMM(sqrPixel));
+}
+
+void HgmFrameRateManager::HandleLightFactorStatus(pid_t pid, int32_t state)
 {
     // based on the light determine whether allowed to reduce the screen refresh rate to avoid screen flicker
-    HGM_LOGI("HandleLightFactorStatus status:%{public}u", isSafe);
+    // 1.normal strategy : there are two states {NORMAL_HIGH, NORMAL_LOW}
+    // NORMAL_HIGH : allowed to reduce the screen refresh rate; NORMAL_LOW : not allowed
+    // 2.brightness level strategy : there are three states {LOW_LEVEL, MIDDLE_LEVEL, HIGH_LEVEL}
+    // LOW_LEVEL : not allowed to reduce the screen refresh rate, up to 90Hz;
+    // MIDDLE_LEVEL : allowed to reduce the screen refresh rate, up to 90Hz;
+    // HIGH_LEVEL : allowed to reduce the screen refresh rate, up to 120Hz
+    HGM_LOGI("HandleLightFactorStatus status:%{public}d", state);
     if (pid != DEFAULT_PID) {
         cleanPidCallback_[pid].insert(CleanPidCallbackType::LIGHT_FACTOR);
     }
-    multiAppStrategy_.HandleLightFactorStatus(isSafe);
+    multiAppStrategy_.SetScreenType(isLtpo_);
+    multiAppStrategy_.HandleLightFactorStatus(state);
+    isAmbientStatus_ = state;
+    MarkVoteChange();
 }
 
 void HgmFrameRateManager::HandlePackageEvent(pid_t pid, const std::vector<std::string>& packageList)
@@ -761,6 +944,9 @@ void HgmFrameRateManager::HandlePackageEvent(pid_t pid, const std::vector<std::s
     if (pid != DEFAULT_PID) {
         cleanPidCallback_[pid].insert(CleanPidCallbackType::PACKAGE_EVENT);
     }
+    // check whether to enable HFBC
+    HgmHfbcConfig& hfbcConfig = HgmCore::Instance().GetHfbcConfig();
+    hfbcConfig.HandleHfbcConfig(packageList);
     if (multiAppStrategy_.HandlePkgsEvent(packageList) == EXEC_SUCCESS) {
         auto sceneListConfig = multiAppStrategy_.GetScreenSetting().sceneList;
         for (auto scenePid = sceneStack_.begin(); scenePid != sceneStack_.end();) {
@@ -774,12 +960,17 @@ void HgmFrameRateManager::HandlePackageEvent(pid_t pid, const std::vector<std::s
             scenePid = sceneStack_.erase(scenePid);
         }
     }
+    MarkVoteChange("VOTER_SCENE");
     UpdateAppSupportedState();
 }
 
 void HgmFrameRateManager::HandleRefreshRateEvent(pid_t pid, const EventInfo& eventInfo)
 {
     std::string eventName = eventInfo.eventName;
+    if (eventName == "VOTER_VIDEO_CALL") {
+        HgmEnergyConsumptionPolicy::Instance().SetVideoCallSceneInfo(eventInfo);
+        return;
+    }
     auto event = std::find(voters_.begin(), voters_.end(), eventName);
     if (event == voters_.end()) {
         HGM_LOGW("HgmFrameRateManager:unknown event, eventName is %{public}s", eventName.c_str());
@@ -804,11 +995,19 @@ void HgmFrameRateManager::HandleRefreshRateEvent(pid_t pid, const EventInfo& eve
 void HgmFrameRateManager::HandleTouchEvent(pid_t pid, int32_t touchStatus, int32_t touchCnt)
 {
     HGM_LOGD("HandleTouchEvent status:%{public}d", touchStatus);
-    if (voterGamesEffective_ && powerTouchManager_.GetState() == TouchState::DOWN_STATE) {
+    if (voterGamesEffective_ && touchManager_.GetState() == TouchState::DOWN_STATE) {
+        return;
+    }
+    if (voterGamesEffective_ &&
+        (touchStatus ==  TOUCH_MOVE || touchStatus ==  TOUCH_BUTTON_DOWN || touchStatus ==  TOUCH_BUTTON_UP)) {
         return;
     }
     HgmTaskHandleThread::Instance().PostTask([this, pid, touchStatus, touchCnt] () {
-        HandleTouchTask(pid, touchStatus, touchCnt);
+        if (touchStatus ==  TOUCH_MOVE || touchStatus ==  TOUCH_BUTTON_DOWN || touchStatus ==  TOUCH_BUTTON_UP) {
+            HandlePointerTask(pid, touchStatus, touchCnt);
+        } else {
+            HandleTouchTask(pid, touchStatus, touchCnt);
+        }
     });
 }
 
@@ -821,11 +1020,7 @@ void HgmFrameRateManager::HandleTouchTask(pid_t pid, int32_t touchStatus, int32_
     if (touchStatus == TOUCH_DOWN || touchStatus == TOUCH_PULL_DOWN) {
         HGM_LOGD("[touch manager] down");
         PolicyConfigData::StrategyConfig strategyRes;
-        powerTouchManager_.HandleTouchEvent(TouchEvent::DOWN_EVENT, "");
-        if (multiAppStrategy_.GetFocusAppStrategyConfig(strategyRes) == EXEC_SUCCESS &&
-            strategyRes.dynamicMode != DynamicModeType::TOUCH_DISENABLED) {
-            touchManager_.HandleTouchEvent(TouchEvent::DOWN_EVENT, "");
-        }
+        touchManager_.HandleTouchEvent(TouchEvent::DOWN_EVENT, "");
     } else if (touchStatus == TOUCH_UP || touchStatus == TOUCH_PULL_UP) {
         if (touchCnt != LAST_TOUCH_CNT) {
             return;
@@ -838,10 +1033,29 @@ void HgmFrameRateManager::HandleTouchTask(pid_t pid, int32_t touchStatus, int32_
         if (touchCnt == LAST_TOUCH_CNT) {
             HGM_LOGD("[touch manager] up");
             touchManager_.HandleTouchEvent(TouchEvent::UP_EVENT, "");
-            powerTouchManager_.HandleTouchEvent(TouchEvent::UP_EVENT, "");
         }
+    } else if (touchStatus == TOUCH_CANCEL && touchCnt >= VIRTUAL_KEYBOARD_FINGERS_MIN_CNT) {
+        HGM_LOGD("[touch manager] cancel");
+        touchManager_.HandleTouchEvent(TouchEvent::UP_EVENT, "");
     } else {
         HGM_LOGD("[touch manager] other touch status not support");
+    }
+}
+
+void HgmFrameRateManager::HandlePointerTask(pid_t pid, int32_t pointerStatus, int32_t pointerCnt)
+{
+    if (pid != DEFAULT_PID) {
+        cleanPidCallback_[pid].insert(CleanPidCallbackType::TOUCH_EVENT);
+    }
+
+    if (pointerStatus ==  TOUCH_MOVE || pointerStatus ==  TOUCH_BUTTON_DOWN || pointerStatus ==  TOUCH_BUTTON_UP) {
+        PolicyConfigData::StrategyConfig strategyRes;
+        if (multiAppStrategy_.GetFocusAppStrategyConfig(strategyRes) == EXEC_SUCCESS &&
+            strategyRes.pointerMode != PointerModeType::POINTER_DISENABLED) {
+            HGM_LOGD("[pointer manager] active");
+            pointerManager_.HandleTimerReset();
+            pointerManager_.HandlePointerEvent(PointerEvent::POINTER_ACTIVE_EVENT, "");
+        }
     }
 }
 
@@ -873,6 +1087,7 @@ void HgmFrameRateManager::HandleRefreshRateMode(int32_t refreshRateMode)
     DeliverRefreshRateVote({"VOTER_LTPO"}, REMOVE_VOTE);
     multiAppStrategy_.UpdateXmlConfigCache();
     UpdateEnergyConsumptionConfig();
+    HandlePageUrlEvent();
     multiAppStrategy_.CalcVote();
     HgmCore::Instance().SetLtpoConfig();
     HgmConfigCallbackManager::GetInstance()->SyncHgmConfigChangeCallback();
@@ -902,22 +1117,128 @@ void HgmFrameRateManager::HandleScreenPowerStatus(ScreenId id, ScreenPowerStatus
     }
     auto& hgmScreenInfo = HgmScreenInfo::GetInstance();
     auto isLtpo = hgmScreenInfo.IsLtpoType(hgmScreenInfo.GetScreenType(id));
-    auto configData = hgmCore.GetPolicyConfigData();
-    if (configData == nullptr) {
-        return;
-    }
     std::string curScreenName = "screen" + std::to_string(id) + "_" + (isLtpo ? "LTPO" : "LTPS");
-    curScreenStrategyId_ = configData->screenStrategyConfigs_[curScreenName];
-    if (curScreenStrategyId_.empty()) {
-        curScreenStrategyId_ = "LTPO-DEFAULT";
-    }
+
     isLtpo_ = isLtpo;
     lastCurScreenId_.store(curScreenId_.load());
     curScreenId_.store(id);
     hgmCore.SetActiveScreenId(curScreenId_.load());
     HGM_LOGD("curScreen change:%{public}d", static_cast<int>(curScreenId_.load()));
 
+    HandleScreenFrameRate(curScreenName);
+    HandlePageUrlEvent();
+}
+
+void HgmFrameRateManager::HandleScreenRectFrameRate(ScreenId id, const GraphicIRect& activeRect)
+{
+    RS_TRACE_NAME_FMT("HgmFrameRateManager::HandleScreenRectFrameRate screenId:%d activeRect(%d, %d, %d, %d)",
+        id, activeRect.x, activeRect.y, activeRect.w, activeRect.h);
+    auto& hgmScreenInfo = HgmScreenInfo::GetInstance();
+    auto& hgmCore = HgmCore::Instance();
+    auto screen = hgmCore.GetScreen(id);
+    if (!screen || !screen->GetSelfOwnedScreenFlag()) {
+        return;
+    }
+
+    auto isLtpo = hgmScreenInfo.IsLtpoType(hgmScreenInfo.GetScreenType(id));
+
+    std::string curScreenName = "screen" + std::to_string(id) + "_" + (isLtpo ? "LTPO" : "LTPS");
+    curScreenName += "_" + std::to_string(activeRect.x);
+    curScreenName += "_" + std::to_string(activeRect.y);
+    curScreenName += "_" + std::to_string(activeRect.w);
+    curScreenName += "_" + std::to_string(activeRect.h);
+    
+    HandleScreenFrameRate(curScreenName);
+}
+
+void HgmFrameRateManager::HandleScreenFrameRate(std::string curScreenName)
+{
+    auto& hgmCore = HgmCore::Instance();
+    auto configData = hgmCore.GetPolicyConfigData();
+    if (configData == nullptr) {
+        return;
+    }
+
+    if (configData->screenStrategyConfigs_.find(curScreenName) != configData->screenStrategyConfigs_.end()) {
+        curScreenStrategyId_ = configData->screenStrategyConfigs_[curScreenName];
+    } else {
+        curScreenStrategyId_ = "LTPO-DEFAULT";
+    }
+    curScreenDefaultStrategyId_ = curScreenStrategyId_;
+
+    curScreenStrategyId_ = GetCurScreenExtStrategyId();
+    UpdateScreenFrameRate();
+}
+
+void HgmFrameRateManager::HandleScreenExtStrategyChange(bool status, const std::string& suffix)
+{
+    if (screenExtStrategyMap_.find(suffix) == screenExtStrategyMap_.end()) {
+        return;
+    }
+    screenExtStrategyMap_[suffix].second = status;
+
+    std::string curScreenStrategyId = GetCurScreenExtStrategyId();
+    if (curScreenStrategyId != curScreenStrategyId_) {
+        RS_TRACE_NAME_FMT("HgmFrameRateManager::HandleScreenExtStrategyChange type:%s, status:%d",
+            curScreenStrategyId.c_str(), status);
+        HGM_LOGI("HgmFrameRateManager::HandleScreenExtStrategyChange type:%{public}s, status:%{public}d",
+            curScreenStrategyId.c_str(), status);
+        curScreenStrategyId_ = curScreenStrategyId;
+        UpdateScreenFrameRate();
+    }
+}
+
+std::string HgmFrameRateManager::GetCurScreenExtStrategyId()
+{
+    auto& hgmCore = HgmCore::Instance();
+    auto configData = hgmCore.GetPolicyConfigData();
+    if (configData == nullptr) {
+        return curScreenDefaultStrategyId_;
+    }
+
+    std::string suffix;
+    for (const auto& [key, value] : screenExtStrategyMap_) {
+        if (value.second && (screenExtStrategyMap_.find(suffix) == screenExtStrategyMap_.end() ||
+            value.first > screenExtStrategyMap_[suffix].first)) {
+            suffix = key;
+        }
+    }
+    std::string curScreenStrategyId = curScreenDefaultStrategyId_ + suffix;
+    if (configData->screenConfigs_.find(curScreenStrategyId) == configData->screenConfigs_.end()) {
+        HGM_LOGE("HgmFrameRateManager::HandleScreenExtStrategyChange not support %{public}s config", suffix.c_str());
+        return curScreenDefaultStrategyId_;
+    }
+    return curScreenStrategyId;
+}
+
+void HgmFrameRateManager::UpdateScreenExtStrategyConfig(const PolicyConfigData::ScreenConfigMap& screenConfigs)
+{
+    std::unordered_set<std::string> screenConfigKeys;
+    for (const auto& config : screenConfigs) {
+        screenConfigKeys.insert(config.first);
+    }
+
+    for (auto it = screenExtStrategyMap_.begin(); it != screenExtStrategyMap_.end();) {
+        if (std::find_if(screenConfigKeys.begin(), screenConfigKeys.end(),
+            [&](const auto &item) {return item.find(it->first) != std::string::npos; }) == screenConfigKeys.end()) {
+            it = screenExtStrategyMap_.erase(it);
+        } else {
+            ++it;
+        }
+    }
+}
+
+void HgmFrameRateManager::UpdateScreenFrameRate()
+{
+    auto& hgmCore = HgmCore::Instance();
+    auto configData = hgmCore.GetPolicyConfigData();
+    if (configData == nullptr) {
+        return;
+    }
+
     multiAppStrategy_.UpdateXmlConfigCache();
+    GetLowBrightVec(configData);
+    GetStylusVec(configData);
     UpdateEnergyConsumptionConfig();
 
     multiAppStrategy_.CalcVote();
@@ -931,32 +1252,14 @@ void HgmFrameRateManager::HandleScreenPowerStatus(ScreenId id, ScreenPowerStatus
     }
 
     if (!IsCurrentScreenSupportAS()) {
-        isAdaptive_.store(false);
+        isAdaptive_.store(SupportASStatus::NOT_SUPPORT);
     }
-}
-
-void HgmFrameRateManager::SetShowRefreshRateEnabled(bool enable)
-{
-    // Each time rsIdleTimer_ vote the idleFps by config, hgm will call forceUpdateCallback_, which lead to Reset of
-    // rsIdleTimer_, so the idleFps will be update(to 60hz at least) soon by rsIdleTimer_. With no new frame update
-    // for RS_IDLE_TIMEOUT_MS, rsIdleTimer_ will vote the idleFps by config again. To avoid entering this loop,
-    // rsIdleTimer_ should filter the RS frame.
-    // 1: the RefreshRate Change Request lead to 1 frame update.
-    constexpr int countToUpdateScreenRefreshRate = 1;
-    // 2: when ShowRefreshRate enabled, the change of RefreshRate need to update displayed value by 1 more update
-    constexpr int countToUpdateDisplayedFpsValue = 2;
-    skipFrame_ = enable ? countToUpdateDisplayedFpsValue : countToUpdateScreenRefreshRate;
 }
 
 void HgmFrameRateManager::HandleRsFrame()
 {
-    if (curSkipCount_ < skipFrame_) {
-        curSkipCount_++;
-    } else if (rsIdleTimer_) {
-        rsIdleTimer_->Start();
-    }
     touchManager_.HandleRsFrame();
-    powerTouchManager_.HandleRsFrame();
+    pointerManager_.HandleRsFrame();
 }
 
 void HgmFrameRateManager::HandleSceneEvent(pid_t pid, EventInfo eventInfo)
@@ -965,6 +1268,12 @@ void HgmFrameRateManager::HandleSceneEvent(pid_t pid, EventInfo eventInfo)
     auto screenSetting = multiAppStrategy_.GetScreenSetting();
     auto &gameSceneList = screenSetting.gameSceneList;
     auto &ancoSceneList = screenSetting.ancoSceneList;
+
+    // control the list of supported frame rates for stylus pen, not control frame rate directly
+    if (STYLUS_STATUS_MAP.find(sceneName) != STYLUS_STATUS_MAP.end()) {
+        stylusMode_ = STYLUS_STATUS_MAP.at(sceneName);
+        return;
+    }
 
     if (gameSceneList.find(sceneName) != gameSceneList.end()) {
         if (eventInfo.eventStatus == ADD_VOTE) {
@@ -1027,6 +1336,7 @@ void HgmFrameRateManager::HandleVirtualDisplayEvent(pid_t pid, EventInfo eventIn
 void HgmFrameRateManager::HandleGamesEvent(pid_t pid, EventInfo eventInfo)
 {
     if (!eventInfo.eventStatus) {
+        isGameSupportAS_ = SupportASStatus::NOT_SUPPORT;
         DeliverRefreshRateVote({"VOTER_GAMES"}, false);
         return;
     }
@@ -1041,8 +1351,10 @@ void HgmFrameRateManager::HandleGamesEvent(pid_t pid, EventInfo eventInfo)
     PolicyConfigData::StrategyConfig config;
     if (multiAppStrategy_.GetAppStrategyConfig(pkgName, config) == EXEC_SUCCESS) {
         isGameSupportAS_ = config.supportAS;
+        SetGameNodeName(multiAppStrategy_.GetGameNodeName(pkgName));
     } else {
-        isGameSupportAS_ = false;
+        isGameSupportAS_ = SupportASStatus::NOT_SUPPORT;
+        SetGameNodeName("");
     }
     DeliverRefreshRateVote(
         {"VOTER_GAMES", eventInfo.minRefreshRate, eventInfo.maxRefreshRate, gamePid}, eventInfo.eventStatus);
@@ -1058,55 +1370,46 @@ void HgmFrameRateManager::HandleMultiSelfOwnedScreenEvent(pid_t pid, EventInfo e
 
 void HgmFrameRateManager::MarkVoteChange(const std::string& voter)
 {
-    if (auto iter = voteRecord_.find(voter); voter != "" && (iter == voteRecord_.end() || !iter->second.second)) {
+    if (auto iter = voteRecord_.find(voter);
+        voter != "" && (iter == voteRecord_.end() || !iter->second.second) && !voterTouchEffective_) {
         return;
     }
-    RS_TRACE_NAME_FMT("MarkVoteChange:%s", voter.c_str());
     Reset();
 
     VoteInfo resultVoteInfo = ProcessRefreshRateVote();
     if (lastVoteInfo_ == resultVoteInfo) {
-        return;
+        if (!voterTouchEffective_) {
+            return;
+        }
+    } else {
+        lastVoteInfo_ = resultVoteInfo;
+        HGM_LOGI("Strategy:%{public}s Screen:%{public}d Mode:%{public}d -- %{public}s", curScreenStrategyId_.c_str(),
+            static_cast<int>(curScreenId_.load()), curRefreshRateMode_, resultVoteInfo.ToSimpleString().c_str());
     }
-    lastVoteInfo_ = resultVoteInfo;
-    HGM_LOGI("Strategy:%{public}s Screen:%{public}d Mode:%{public}d -- %{public}s", curScreenStrategyId_.c_str(),
-        static_cast<int>(curScreenId_.load()), curRefreshRateMode_, resultVoteInfo.ToSimpleString().c_str());
 
     // max used here
     FrameRateRange finalRange = {resultVoteInfo.max, resultVoteInfo.max, resultVoteInfo.max};
     auto refreshRate = CalcRefreshRate(curScreenId_.load(), finalRange);
-    if (refreshRate == currRefreshRate_) {
+    if (refreshRate == currRefreshRate_ && isAmbientStatus_ < LightFactorStatus::LOW_LEVEL && !voterTouchEffective_) {
         return;
     }
 
     // changeGenerator only once in a single vsync period
     if (!changeGeneratorRateValid_.load()) {
-        if (forceUpdateCallback_ != nullptr) {
-            // force update to change the refresh rate soon, avoid unnecessary waiting vsync
-            forceUpdateCallback_(false, true);
-        }
         return;
     }
-    currRefreshRate_ = refreshRate;
-    schedulePreferredFpsChange_ = true;
+    bool needChangeDssRefreshRate = currRefreshRate_.load() != refreshRate;
+    RS_TRACE_NAME_FMT("MarkVoteChange: %d %d", currRefreshRate_.load(), refreshRate);
+    currRefreshRate_.store(refreshRate);
+    schedulePreferredFpsChange_ = needChangeDssRefreshRate;
     FrameRateReport();
 
     bool frameRateChanged = false;
     if (rsFrameRateLinker_ != nullptr) {
         frameRateChanged = CollectFrameRateChange(finalRange, rsFrameRateLinker_, appFrameRateLinkers_);
     }
-    auto& hgmCore = HgmCore::Instance();
-    if (hgmCore.GetLtpoEnabled() && frameRateChanged) {
-        HandleFrameRateChangeForLTPO(timestamp_.load(), false);
-    } else {
-        std::lock_guard<std::mutex> lock(pendingMutex_);
-        pendingRefreshRate_ = std::make_shared<uint32_t>(currRefreshRate_);
-        if (currRefreshRate_ != hgmCore.GetPendingScreenRefreshRate()) {
-            if (forceUpdateCallback_ != nullptr) {
-                forceUpdateCallback_(false, true);
-            }
-        }
-    }
+
+    CheckRefreshRateChange(false, frameRateChanged, refreshRate, needChangeDssRefreshRate);
     ReportHiSysEvent(resultVoteInfo);
 }
 
@@ -1125,9 +1428,6 @@ void HgmFrameRateManager::DeliverRefreshRateVote(const VoteInfo& voteInfo, bool 
     auto& vec = voteRecord_[voteInfo.voterName].first;
 
     auto voter = voteInfo.voterName != "VOTER_PACKAGES" ? voteInfo.voterName : "";
-    if (voteInfo.voterName == "VOTER_TOUCH") {
-        voterTouchEffective_ = eventStatus;
-    }
 
     // clear
     if ((voteInfo.pid == 0) && (eventStatus == REMOVE_VOTE)) {
@@ -1217,17 +1517,22 @@ bool HgmFrameRateManager::MergeLtpo2IdleVote(
             continue;
         }
         if (curVoteInfo.voterName == "VOTER_VIDEO") {
+            std::string voterPkgName = "";
             auto foregroundPidApp = multiAppStrategy_.GetForegroundPidApp();
-            if (foregroundPidApp.find(curVoteInfo.pid) == foregroundPidApp.end()) {
-                ProcessVoteLog(curVoteInfo, true);
-                continue;
+            if (foregroundPidApp.find(curVoteInfo.pid) != foregroundPidApp.end()) {
+                voterPkgName = foregroundPidApp[curVoteInfo.pid].second;
+            } else if (auto pkgs = multiAppStrategy_.GetPackages(); !pkgs.empty()) { // Get the current package name
+                voterPkgName = std::get<0>(HgmMultiAppStrategy::AnalyzePkgParam(pkgs.front()));
             }
             auto configData = HgmCore::Instance().GetPolicyConfigData();
-            if (configData != nullptr && configData->videoFrameRateList_.find(
-                foregroundPidApp[curVoteInfo.pid].second) == configData->videoFrameRateList_.end()) {
+            if (configData != nullptr &&
+                configData->videoFrameRateList_.find(voterPkgName) == configData->videoFrameRateList_.end()) {
                 ProcessVoteLog(curVoteInfo, true);
                 continue;
             }
+        }
+        if (isDragScene_ && curVoteInfo.voterName == "VOTER_TOUCH") {
+            continue;
         }
         ProcessVoteLog(curVoteInfo, false);
         if (mergeSuccess) {
@@ -1260,31 +1565,36 @@ bool HgmFrameRateManager::IsCurrentScreenSupportAS()
 
 void HgmFrameRateManager::ProcessAdaptiveSync(const std::string& voterName)
 {
-    bool isAdaptiveSyncEnabled = HgmCore::Instance().GetAdaptiveSyncEnabled();
-    if (!isAdaptiveSyncEnabled) {
-        return;
-    }
-
     // VOTER_GAMES wins, enter adaptive vsync mode
     bool isGameVoter = voterName == "VOTER_GAMES";
 
-    if (isAdaptive_.load() == isGameVoter) {
+    if (!isGameVoter) {
+        isAdaptive_.store(SupportASStatus::NOT_SUPPORT);
         return;
     }
 
-    if (isGameVoter && !isGameSupportAS_) {
+    if (isGameSupportAS_ == SupportASStatus::GAME_SCENE_SKIP) {
+        isAdaptive_.store(isGameSupportAS_);
+        return;
+    }
+    
+    if (!HgmCore::Instance().GetAdaptiveSyncEnabled()) {
+        return;
+    }
+
+    if (isGameSupportAS_ != SupportASStatus::SUPPORT_AS) {
         HGM_LOGI("this game does not support adaptive sync mode");
         return;
     }
 
-    if (isGameVoter && !IsCurrentScreenSupportAS()) {
+    if (!IsCurrentScreenSupportAS()) {
         HGM_LOGI("current screen not support adaptive sync mode");
         return;
     }
 
     HGM_LOGI("ProcessHgmFrameRate RSAdaptiveVsync change mode");
     RS_TRACE_BEGIN("ProcessHgmFrameRate RSAdaptiveVsync change mode");
-    isAdaptive_.store(!isAdaptive_.load());
+    isAdaptive_.store(SupportASStatus::SUPPORT_AS);
     RS_TRACE_END();
 }
 
@@ -1302,6 +1612,8 @@ void HgmFrameRateManager::CheckAncoVoter(const std::string& voter, VoteInfo& cur
             min = static_cast<uint32_t>(configData->strategyConfigs_[ancoSceneIt->second.strategy].min);
             max = static_cast<uint32_t>(configData->strategyConfigs_[ancoSceneIt->second.strategy].max);
         }
+        min = std::max(min, curVoteInfo.min);
+        max = std::max(min, max);
         curVoteInfo.SetRange(min, max);
     }
 }
@@ -1326,16 +1638,20 @@ bool HgmFrameRateManager::ProcessRefreshRateVote(std::vector<std::string>::itera
         return false;
     }
     voteRecord_[voter].second = true;
-    if (voteRecord_[voter].first.empty()) {
+    auto& voteInfos = voteRecord_[voter].first;
+    auto firstValidVoteInfoIter = std::find_if(voteInfos.begin(), voteInfos.end(), [this] (auto& voteInfo) {
+        if (!multiAppStrategy_.CheckPidValid(voteInfo.pid)) {
+            ProcessVoteLog(voteInfo, true);
+            return false;
+        }
+        return true;
+    });
+    if (firstValidVoteInfoIter == voteInfos.end()) {
         return false;
     }
-    VoteInfo curVoteInfo = voteRecord_[voter].first.back();
-    if (!multiAppStrategy_.CheckPidValid(curVoteInfo.pid)) {
-        ProcessVoteLog(curVoteInfo, true);
-        return false;
-    }
+    auto curVoteInfo = *firstValidVoteInfoIter;
     if (voter == "VOTER_GAMES") {
-        if (!gameScenes_.empty()) {
+        if (!gameScenes_.empty() || !multiAppStrategy_.CheckPidValid(curVoteInfo.pid, true)) {
             ProcessVoteLog(curVoteInfo, true);
             return false;
         }
@@ -1385,11 +1701,45 @@ VoteInfo HgmFrameRateManager::ProcessRefreshRateVote()
         curScreenStrategyId_.c_str(), static_cast<int>(curScreenId_.load()), curRefreshRateMode_, min, max);
     SetResultVoteInfo(resultVoteInfo, min, max);
     ProcessAdaptiveSync(resultVoteInfo.voterName);
+
+    auto sampler = CreateVSyncSampler();
+    sampler->SetAdaptive(isAdaptive_.load() == SupportASStatus::SUPPORT_AS);
     return resultVoteInfo;
+}
+
+void HgmFrameRateManager::ChangePriority(uint32_t curScenePriority)
+{
+    // restore
+    voters_ = std::vector<std::string>(std::begin(VOTER_NAME), std::end(VOTER_NAME));
+    switch (curScenePriority) {
+        case VOTER_SCENE_PRIORITY_BEFORE_PACKAGES: {
+            auto scenePos1 = find(voters_.begin(), voters_.end(), "VOTER_SCENE");
+            voters_.erase(scenePos1);
+            auto packagesPos1 = find(voters_.begin(), voters_.end(), "VOTER_PACKAGES");
+            voters_.insert(packagesPos1, "VOTER_SCENE");
+            break;
+        }
+        case VOTER_LTPO_PRIORITY_BEFORE_PACKAGES: {
+            auto scenePos2 = find(voters_.begin(), voters_.end(), "VOTER_SCENE");
+            voters_.erase(scenePos2);
+            auto packagesPos2 = find(voters_.begin(), voters_.end(), "VOTER_PACKAGES");
+            voters_.insert(packagesPos2, "VOTER_SCENE");
+            auto ltpoPos2 = find(voters_.begin(), voters_.end(), "VOTER_LTPO");
+            voters_.erase(ltpoPos2);
+            auto packagesPos3 = find(voters_.begin(), voters_.end(), "VOTER_PACKAGES");
+            voters_.insert(packagesPos3, "VOTER_LTPO");
+            break;
+        }
+        default:
+            break;
+    }
 }
 
 void HgmFrameRateManager::UpdateVoteRule()
 {
+    // restore
+    ChangePriority(DEFAULT_PRIORITY);
+    multiAppStrategy_.SetDisableSafeVoteValue(false);
     // dynamic priority for scene
     if (sceneStack_.empty()) {
         // no active scene
@@ -1435,15 +1785,8 @@ void HgmFrameRateManager::UpdateVoteRule()
     HGM_LOGD("UpdateVoteRule: SceneName:%{public}s", lastScene.c_str());
     DeliverRefreshRateVote({"VOTER_SCENE", min, max, (*scenePos).second, lastScene}, ADD_VOTE);
 
-    // restore
-    voters_ = std::vector<std::string>(std::begin(VOTER_NAME), std::end(VOTER_NAME));
-
-    if (curScenePriority == VOTER_SCENE_PRIORITY_BEFORE_PACKAGES) {
-        auto srcPos = find(voters_.begin(), voters_.end(), "VOTER_SCENE");
-        voters_.erase(srcPos);
-        auto dstPos = find(voters_.begin(), voters_.end(), "VOTER_PACKAGES");
-        voters_.insert(dstPos, "VOTER_SCENE");
-    }
+    ChangePriority(curScenePriority);
+    multiAppStrategy_.SetDisableSafeVoteValue(curSceneConfig.disableSafeVote);
 }
 
 void HgmFrameRateManager::CleanVote(pid_t pid)
@@ -1456,7 +1799,7 @@ void HgmFrameRateManager::CleanVote(pid_t pid)
         for (auto cleanPidCallbackType : iter->second) {
             switch (cleanPidCallbackType) {
                 case CleanPidCallbackType::LIGHT_FACTOR:
-                    HandleLightFactorStatus(DEFAULT_PID, false);
+                    HandleLightFactorStatus(DEFAULT_PID, LightFactorStatus::NORMAL_HIGH);
                     break;
                 case CleanPidCallbackType::PACKAGE_EVENT:
                     HandlePackageEvent(DEFAULT_PID, {}); // handle empty pkg
@@ -1467,12 +1810,20 @@ void HgmFrameRateManager::CleanVote(pid_t pid)
                 case CleanPidCallbackType::GAMES:
                     DeliverRefreshRateVote({"VOTER_GAMES"}, false);
                     break;
+                case CleanPidCallbackType::APP_STRATEGY_CONFIG_EVENT:
+                    HandleAppStrategyConfigEvent(DEFAULT_PID, "", {});
+                    break;
+                case CleanPidCallbackType::PAGE_URL:
+                    CleanPageUrlVote(pid);
+                    break;
                 default:
                     break;
             }
         }
         iter->second.clear();
     }
+
+    EraseGameRateDiscountMap(pid);
 
     if (pidRecord_.count(pid) == 0) {
         return;
@@ -1487,9 +1838,8 @@ void HgmFrameRateManager::CleanVote(pid_t pid)
                 iter = voterInfo.first.erase(iter);
                 MarkVoteChange(voter);
                 break;
-            } else {
-                ++iter;
             }
+            ++iter;
         }
     }
 }
@@ -1529,12 +1879,14 @@ void HgmFrameRateManager::ProcessVoteLog(const VoteInfo& curVoteInfo, bool isSki
         curVoteInfo.voterName.c_str(), curVoteInfo.pid, curVoteInfo.min, curVoteInfo.max, isSkip ? " skip" : "");
 }
 
-void HgmFrameRateManager::UpdateUIFrameworkDirtyNodes(
+bool HgmFrameRateManager::UpdateUIFrameworkDirtyNodes(
     std::vector<std::weak_ptr<RSRenderNode>>& uiFwkDirtyNodes, uint64_t timestamp)
 {
     timestamp_ = timestamp;
+    HgmEnergyConsumptionPolicy::Instance().CheckOnlyVideoCallExist();
     if (!voterTouchEffective_ || voterGamesEffective_) {
-        return;
+        surfaceData_.clear();
+        return false;
     }
     std::unordered_map<std::string, pid_t> uiFrameworkDirtyNodeName;
     for (auto iter = uiFwkDirtyNodes.begin(); iter != uiFwkDirtyNodes.end();) {
@@ -1549,8 +1901,9 @@ void HgmFrameRateManager::UpdateUIFrameworkDirtyNodes(
         }
     }
 
-    if (uiFrameworkDirtyNodeName.empty() && surfaceData_.empty()) {
-        return;
+    if (uiFrameworkDirtyNodeName.empty() && surfaceData_.empty() &&
+        (timestamp - lastPostIdleDetectorTaskTimestamp_) < BUFFER_IDLE_TIME_OUT) {
+        return false;
     }
     HgmTaskHandleThread::Instance().PostTask([this, uiFrameworkDirtyNodeName, timestamp,
                                               surfaceData = surfaceData_] () {
@@ -1566,6 +1919,210 @@ void HgmFrameRateManager::UpdateUIFrameworkDirtyNodes(
         }
     });
     surfaceData_.clear();
+    lastPostIdleDetectorTaskTimestamp_ = timestamp;
+    return true;
+}
+
+bool HgmFrameRateManager::HandleGameNode(const RSRenderNodeMap& nodeMap)
+{
+    bool isGameSelfNodeOnTree = false;
+    bool isOtherSelfNodeOnTree = false;
+    std::string gameNodeName = GetGameNodeName();
+    nodeMap.TraverseSurfaceNodes(
+        [this, &isGameSelfNodeOnTree, &gameNodeName, &isOtherSelfNodeOnTree]
+        (const std::shared_ptr<RSSurfaceRenderNode>& surfaceNode) mutable {
+            if (surfaceNode == nullptr) {
+                return;
+            }
+            if (surfaceNode->IsOnTheTree() &&
+                surfaceNode->GetSurfaceNodeType() == RSSurfaceNodeType::SELF_DRAWING_NODE) {
+                if (gameNodeName == surfaceNode->GetName()) {
+                    isGameSelfNodeOnTree = true;
+                } else {
+                    isOtherSelfNodeOnTree = true;
+                }
+            }
+        }
+    );
+    RS_TRACE_NAME_FMT("HgmFrameRateManager::HandleGameNode, game node on tree: %d, other node no tree: %d",
+                      isGameSelfNodeOnTree, isOtherSelfNodeOnTree);
+    isGameNodeOnTree_.store(isGameSelfNodeOnTree && !isOtherSelfNodeOnTree);
+    return isGameSelfNodeOnTree && !isOtherSelfNodeOnTree;
+}
+
+void HgmFrameRateManager::HandleAppStrategyConfigEvent(pid_t pid, const std::string& pkgName,
+    const std::vector<std::pair<std::string, std::string>>& newConfig)
+{
+    if (pid != DEFAULT_PID) {
+        cleanPidCallback_[pid].insert(CleanPidCallbackType::APP_STRATEGY_CONFIG_EVENT);
+    }
+    multiAppStrategy_.SetAppStrategyConfig(pkgName, newConfig);
+}
+
+void HgmFrameRateManager::SetChangeGeneratorRateValid(bool valid)
+{
+    if (changeGeneratorRateValid_ == valid) {
+        return;
+    }
+    changeGeneratorRateValid_ = valid;
+    if (!valid) {
+        changeGeneratorRateValidTimer_.Start();
+    }
+}
+
+void HgmFrameRateManager::ProcessPageUrlVote(pid_t pid, std::string strategy, const bool isAddVoter)
+{
+    if (isAddVoter) {
+        PolicyConfigData::StrategyConfig strategyConfig;
+        if (multiAppStrategy_.GetStrategyConfig(strategy, strategyConfig) == EXEC_SUCCESS) {
+            auto min = strategyConfig.min;
+            auto max = strategyConfig.max;
+            DeliverRefreshRateVote({"VOTER_PAGE_URL", min, max, pid}, ADD_VOTE);
+        }
+        if (pid != DEFAULT_PID) {
+            cleanPidCallback_[pid].insert(CleanPidCallbackType::PAGE_URL);
+        }
+    } else {
+        DeliverRefreshRateVote({"VOTER_PAGE_URL", 0, 0, pid}, REMOVE_VOTE);
+    }
+}
+
+void HgmFrameRateManager::CleanPageUrlVote(pid_t pid)
+{
+    DeliverRefreshRateVote({"VOTER_PAGE_URL", 0, 0, pid}, REMOVE_VOTE);
+    appPageUrlStrategy_.CleanPageUrlVote(pid);
+}
+
+void HgmFrameRateManager::HandlePageUrlEvent()
+{
+    auto screenSetting = multiAppStrategy_.GetScreenSetting();
+    appPageUrlStrategy_.SetPageUrlConfig(screenSetting.pageUrlConfig);
+    appPageUrlStrategy_.NotifyScreenSettingChange();
+}
+
+void HgmFrameRateManager::NotifyPageName(pid_t pid, const std::string &packageName,
+    const std::string &pageName, bool isEnter)
+{
+    auto screenSetting = multiAppStrategy_.GetScreenSetting();
+    appPageUrlStrategy_.SetPageUrlConfig(screenSetting.pageUrlConfig);
+    appPageUrlStrategy_.NotifyPageName(pid, packageName, pageName, isEnter);
+}
+
+void HgmFrameRateManager::CheckNeedUpdateAppOffset(uint32_t refreshRate)
+{
+    if (refreshRate > OLED_60_HZ || isNeedUpdateAppOffset_) {
+        return;
+    }
+    if (auto iter = voteRecord_.find("VOTER_THERMAL");
+        iter != voteRecord_.end() && !iter->second.first.empty() &&
+        iter->second.first.back().max > 0 && iter->second.first.back().max <= OLED_60_HZ) {
+        isNeedUpdateAppOffset_ = true;
+        return;
+    }
+}
+
+void HgmFrameRateManager::CheckRefreshRateChange(
+    bool followRs, bool frameRateChanged, uint32_t refreshRate, bool needChangeDssRefreshRate)
+{
+    // 当dvsync在连续延迟切帧阶段，使用dvsync内记录的刷新率判断是否变化
+    CreateVSyncGenerator()->DVSyncRateChanged(controllerRate_, frameRateChanged);
+    CheckNeedUpdateAppOffset(refreshRate);
+    if (HgmCore::Instance().GetLtpoEnabled() && (frameRateChanged || isNeedUpdateAppOffset_)) {
+        HandleFrameRateChangeForLTPO(timestamp_.load(), followRs);
+        if (needChangeDssRefreshRate && changeDssRefreshRateCb_ != nullptr) {
+            changeDssRefreshRateCb_(curScreenId_.load(), refreshRate, true);
+        }
+    } else {
+        std::lock_guard<std::mutex> lock(pendingMutex_);
+        pendingRefreshRate_ = std::make_shared<uint32_t>(currRefreshRate_);
+        if (needChangeDssRefreshRate && changeDssRefreshRateCb_ != nullptr) {
+            changeDssRefreshRateCb_(curScreenId_.load(), refreshRate, true);
+        }
+    }
+}
+
+void HgmFrameRateManager::FrameRateReportTask(uint32_t leftRetryTimes)
+{
+    HgmTaskHandleThread::Instance().PostTask(
+        [this, leftRetryTimes] () {
+            if (leftRetryTimes == 1 || system::GetBoolParameter("bootevent.boot.completed", false)) {
+                HGM_LOGI("FrameRateReportTask run and left retry: %{public}d", leftRetryTimes);
+                schedulePreferredFpsChange_ = true;
+                FrameRateReport();
+                return;
+            }
+            if (leftRetryTimes > 1) {
+                FrameRateReportTask(leftRetryTimes - 1);
+            }
+        },
+        FRAME_RATE_REPORT_DELAY_TIME);
+}
+
+bool HgmFrameRateManager::SetVsyncRateDiscountLTPO(const std::vector<uint64_t>& linkerIds, uint32_t rateDiscount)
+{
+    HgmTaskHandleThread::Instance().PostTask([this, linkerIds, rateDiscount] () {
+        for (auto linkerId : linkerIds) {
+            gameRateDiscountMap_[linkerId] = rateDiscount;
+        }
+        UpdateSoftVSync(false);
+    });
+    return true;
+}
+
+void HgmFrameRateManager::EraseGameRateDiscountMap(pid_t pid)
+{
+    for (auto iter = gameRateDiscountMap_.begin(); iter != gameRateDiscountMap_.end(); ++iter) {
+        if (ExtractPid(iter->first) == pid) {
+            gameRateDiscountMap_.erase(iter);
+            break;
+        }
+    }
+}
+
+bool HgmFrameRateManager::CollectGameRateDiscountChange(uint64_t linkerId, FrameRateRange& expectedRange)
+{
+    auto iter = gameRateDiscountMap_.find(linkerId);
+    if (iter == gameRateDiscountMap_.end()) {
+        return false;
+    }
+    if (iter->second == 1 || iter->second == 0) {
+        return false;
+    }
+    if (expectedRange.preferred_ == 0 && currRefreshRate_ == 0) {
+        return false;
+    }
+    int32_t tmpPreferred = expectedRange.preferred_;
+    int32_t tmpMin = expectedRange.min_;
+    int32_t tmpMax = expectedRange.max_;
+    if (expectedRange.preferred_ == 0) {
+        expectedRange.preferred_ = currRefreshRate_ / static_cast<int32_t>(iter->second);
+    } else {
+        expectedRange.preferred_ = std::min(expectedRange.preferred_, static_cast<int32_t>(currRefreshRate_)) /
+            static_cast<int32_t>(iter->second);
+    }
+    expectedRange.min_ = expectedRange.preferred_;
+    expectedRange.max_ = expectedRange.preferred_;
+
+    int32_t drawingFrameRate = GetDrawingFrameRate(currRefreshRate_, expectedRange);
+    if (drawingFrameRate != expectedRange.preferred_) {
+        RS_TRACE_NAME_FMT("CollectGameRateDiscountChange failed, linkerId=%" PRIu64
+            ", rateDiscount=%d, preferred=%d drawingFrameRate=%d currRefreshRate=%d",
+            linkerId, iter->second, expectedRange.preferred_, drawingFrameRate, static_cast<int32_t>(currRefreshRate_));
+        HGM_LOGD("CollectGameRateDiscountChange failed, linkerId=%{public}" PRIu64
+            ", rateDiscount=%{public}d, preferred=%{public}d drawingFrameRate=%{public}d currRefreshRate=%{public}d",
+            linkerId, iter->second, expectedRange.preferred_, drawingFrameRate, static_cast<int32_t>(currRefreshRate_));
+        expectedRange.preferred_ = tmpPreferred;
+        expectedRange.min_ = tmpMin;
+        expectedRange.max_ = tmpMax;
+        return false;
+    }
+    RS_TRACE_NAME_FMT("CollectGameRateDiscountChange linkerId=%" PRIu64
+        ", rateDiscount=%d, preferred=%d currRefreshRate=%d",
+        linkerId, iter->second, expectedRange.preferred_, static_cast<int32_t>(currRefreshRate_));
+    HGM_LOGD("CollectGameRateDiscountChange succeed, linkerId=%{public}" PRIu64
+        ", rateDiscount=%{public}d, preferred=%{public}d currRefreshRate=%{public}d",
+        linkerId, iter->second, expectedRange.preferred_, static_cast<int32_t>(currRefreshRate_));
+    return true;
 }
 } // namespace Rosen
 } // namespace OHOS

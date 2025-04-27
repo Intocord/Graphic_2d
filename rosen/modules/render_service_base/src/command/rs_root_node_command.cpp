@@ -31,10 +31,11 @@ void RootNodeCommandHelper::Create(RSContext& context, NodeId id, bool isTexture
     context.GetMutableNodeMap().RegisterRenderNode(node);
 }
 
-void RootNodeCommandHelper::AttachRSSurfaceNode(RSContext& context, NodeId id, NodeId surfaceNodeId)
+void RootNodeCommandHelper::AttachRSSurfaceNode(RSContext& context, NodeId id, NodeId surfaceNodeId, uint64_t token)
 {
     if (auto node = context.GetNodeMap().GetRenderNode<RSRootRenderNode>(id)) {
         node->AttachRSSurfaceNode(surfaceNodeId);
+        node->AttachToken(token);
         context.GetGlobalRootRenderNode()->AddChild(node);
     }
 }
@@ -65,6 +66,17 @@ void RootNodeCommandHelper::UpdateSuggestedBufferSize(RSContext& context, NodeId
 {
     if (auto node = context.GetNodeMap().GetRenderNode<RSRootRenderNode>(id)) {
         node->UpdateSuggestedBufferSize(width, height);
+    }
+}
+
+void RootNodeCommandHelper::UpdateOcclusionCullingStatus(RSContext& context, NodeId nodeId,
+    bool enable, NodeId keyOcclusionNodeId)
+{
+    auto& nodeMap = context.GetNodeMap();
+    if (auto node = nodeMap.GetRenderNode<RSRootRenderNode>(nodeId)) {
+        if (auto occlusionParams = node->GetOcclusionParams()) {
+            occlusionParams->UpdateOcclusionCullingStatus(enable, keyOcclusionNodeId);
+        }
     }
 }
 } // namespace Rosen

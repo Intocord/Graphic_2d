@@ -23,14 +23,15 @@
 #include <utility>
 #include <vector>
 
-#include "sys_binder.h"
 #include "message_parcel.h"
 #include "rs_profiler.h"
 #include "rs_profiler_cache.h"
-#include "rs_profiler_network.h"
-#include "rs_profiler_utils.h"
+#include "rs_profiler_capture_recorder.h"
 #include "rs_profiler_file.h"
 #include "rs_profiler_log.h"
+#include "rs_profiler_network.h"
+#include "rs_profiler_utils.h"
+#include "sys_binder.h"
 
 #include "animation/rs_animation_manager.h"
 #include "command/rs_base_node_command.h"
@@ -40,55 +41,48 @@
 #include "command/rs_proxy_node_command.h"
 #include "command/rs_root_node_command.h"
 #include "command/rs_surface_node_command.h"
-#include "common/rs_common_def.h"
+#include "pipeline/rs_canvas_drawing_render_node.h"
 #include "pipeline/rs_display_render_node.h"
+#include "pipeline/rs_render_node.h"
 #include "pipeline/rs_surface_render_node.h"
 #include "transaction/rs_ashmem_helper.h"
 
 namespace OHOS::Rosen {
 
-static Mode g_mode = Mode::NONE;
+std::atomic_bool RSProfiler::recordAbortRequested_ = false;
+std::atomic_uint32_t RSProfiler::mode_ = static_cast<uint32_t>(Mode::NONE);
 static std::vector<pid_t> g_pids;
 static pid_t g_pid = 0;
 static NodeId g_parentNode = 0;
 static std::atomic<uint32_t> g_commandCount = 0;        // UNMARSHALLING RSCOMMAND COUNT
 static std::atomic<uint32_t> g_commandExecuteCount = 0; // EXECUTE RSCOMMAND COUNT
-constexpr uint32_t COMMAND_PARSE_LIST_COUNT = 1024;
-constexpr uint32_t COMMAND_PARSE_LIST_SIZE = COMMAND_PARSE_LIST_COUNT * 2 + 5;
 
 static std::mutex g_msgBaseMutex;
 static std::queue<std::string> g_msgBaseList;
 
-#pragma pack(push, 1)
-struct PacketParsedCommandList {
-    double packetTime;
-    uint32_t packetSize;
-    uint16_t cmdCount;
-    uint32_t cmdCode[COMMAND_PARSE_LIST_SIZE];
-};
-#pragma pack(pop)
-
-static thread_local PacketParsedCommandList g_commandParseBuffer;
-constexpr uint32_t COMMAND_LOOP_SIZE = 32;
-static PacketParsedCommandList g_commandLoop[COMMAND_LOOP_SIZE];
-static std::atomic<uint32_t> g_commandLoopIndexStart = 0;
-static std::atomic<uint32_t> g_commandLoopIndexEnd = 0;
+static std::mutex g_mutexCommandOffsets;
+static std::map<uint32_t, std::vector<uint32_t>> g_parcelNumber2Offset;
 
 static uint64_t g_pauseAfterTime = 0;
-static uint64_t g_pauseCumulativeTime = 0;
+static int64_t g_pauseCumulativeTime = 0;
 static int64_t g_transactionTimeCorrection = 0;
 static int64_t g_replayStartTimeNano = 0.0;
+static double g_replaySpeed = 1.0f;
 
 static const size_t PARCEL_MAX_CAPACITY = 234 * 1024 * 1024;
 
 static std::unordered_map<AnimationId, std::vector<int64_t>> g_animeStartMap;
 
 bool RSProfiler::testing_ = false;
+std::vector<std::shared_ptr<RSRenderNode>> RSProfiler::testTree_ = std::vector<std::shared_ptr<RSRenderNode>>();
 bool RSProfiler::enabled_ = RSSystemProperties::GetProfilerEnabled();
 bool RSProfiler::betaRecordingEnabled_ = RSSystemProperties::GetBetaRecordingMode() != 0;
 int8_t RSProfiler::signalFlagChanged_ = 0;
 std::atomic_bool RSProfiler::dcnRedraw_ = false;
+std::atomic_bool RSProfiler::renderNodeKeepDrawCmdList_ = false;
 std::vector<RSRenderNode::WeakPtr> g_childOfDisplayNodesPostponed;
+
+static TextureRecordType g_textureRecordType = TextureRecordType::LZ4;
 
 constexpr size_t GetParcelMaxCapacity()
 {
@@ -107,6 +101,36 @@ bool RSProfiler::IsBetaRecordEnabled()
 #else
     return false;
 #endif
+}
+
+bool RSProfiler::IsNoneMode()
+{
+    return GetMode() == Mode::NONE;
+}
+
+bool RSProfiler::IsReadMode()
+{
+    return GetMode() == Mode::READ;
+}
+
+bool RSProfiler::IsReadEmulationMode()
+{
+    return GetMode() == Mode::READ_EMUL;
+}
+
+bool RSProfiler::IsWriteMode()
+{
+    return GetMode() == Mode::WRITE;
+}
+
+bool RSProfiler::IsWriteEmulationMode()
+{
+    return GetMode() == Mode::WRITE_EMUL;
+}
+
+bool RSProfiler::IsSavingMode()
+{
+    return GetMode() == Mode::SAVING;
 }
 
 uint32_t RSProfiler::GetCommandCount()
@@ -152,13 +176,16 @@ std::shared_ptr<MessageParcel> RSProfiler::CopyParcel(const MessageParcel& parce
     }
 
     if (IsParcelMock(parcel)) {
-        auto* buffer = new uint8_t[sizeof(MessageParcel) + 1];
+        auto* buffer = new(std::nothrow) uint8_t[sizeof(MessageParcel) + 1];
+        if (!buffer) {
+            return std::make_shared<MessageParcel>();
+        }
         auto* mpPtr = new (buffer + 1) MessageParcel;
         return std::shared_ptr<MessageParcel>(mpPtr, [](MessageParcel* ptr) {
             ptr->~MessageParcel();
             auto* allocPtr = reinterpret_cast<uint8_t*>(ptr);
             allocPtr--;
-            delete allocPtr;
+            delete[] allocPtr;
         });
     }
 
@@ -171,7 +198,7 @@ NodeId RSProfiler::PatchPlainNodeId(const Parcel& parcel, NodeId id)
         return id;
     }
 
-    if ((g_mode != Mode::READ && g_mode != Mode::READ_EMUL) || !IsParcelMock(parcel)) {
+    if ((!IsReadMode() && !IsReadEmulationMode()) || !IsParcelMock(parcel)) {
         return id;
     }
 
@@ -184,9 +211,9 @@ void RSProfiler::PatchTypefaceId(const Parcel& parcel, std::shared_ptr<Drawing::
         return;
     }
 
-    if (g_mode == Mode::READ_EMUL) {
+    if (IsReadEmulationMode()) {
         val->PatchTypefaceIds();
-    } else if (g_mode == Mode::READ) {
+    } else if (IsReadMode()) {
         if (IsParcelMock(parcel)) {
             val->PatchTypefaceIds();
         }
@@ -195,11 +222,7 @@ void RSProfiler::PatchTypefaceId(const Parcel& parcel, std::shared_ptr<Drawing::
 
 pid_t RSProfiler::PatchPlainPid(const Parcel& parcel, pid_t pid)
 {
-    if (!IsEnabled()) {
-        return pid;
-    }
-
-    if ((g_mode != Mode::READ && g_mode != Mode::READ_EMUL) || !IsParcelMock(parcel)) {
+    if (!IsEnabled() || (!IsReadMode() && !IsReadEmulationMode()) || !IsParcelMock(parcel)) {
         return pid;
     }
 
@@ -208,16 +231,17 @@ pid_t RSProfiler::PatchPlainPid(const Parcel& parcel, pid_t pid)
 
 void RSProfiler::SetMode(Mode mode)
 {
-    g_mode = mode;
-    if (g_mode == Mode::NONE) {
+    mode_ = static_cast<uint32_t>(mode);
+    if (IsNoneMode()) {
         g_pauseAfterTime = 0;
         g_pauseCumulativeTime = 0;
+        g_replayStartTimeNano = 0;
     }
 }
 
 Mode RSProfiler::GetMode()
 {
-    return g_mode;
+    return static_cast<Mode>(mode_.load());
 }
 
 void RSProfiler::SetSubstitutingPid(const std::vector<pid_t>& pids, pid_t pid, NodeId parent)
@@ -247,16 +271,18 @@ uint64_t RSProfiler::PatchTime(uint64_t time)
     if (!IsEnabled()) {
         return time;
     }
-    if (g_mode != Mode::READ && g_mode != Mode::READ_EMUL) {
+    if (!IsReadMode() && !IsReadEmulationMode()) {
         return time;
     }
     if (time == 0.0) {
         return 0.0;
     }
     if (time >= g_pauseAfterTime && g_pauseAfterTime > 0) {
-        return g_pauseAfterTime - g_pauseCumulativeTime;
+        return (static_cast<int64_t>(g_pauseAfterTime) - g_pauseCumulativeTime - g_replayStartTimeNano) *
+            BaseGetPlaybackSpeed() + g_replayStartTimeNano;
     }
-    return time - g_pauseCumulativeTime;
+    return (static_cast<int64_t>(time) - g_pauseCumulativeTime - g_replayStartTimeNano) *
+        BaseGetPlaybackSpeed() + g_replayStartTimeNano;
 }
 
 uint64_t RSProfiler::PatchTransactionTime(const Parcel& parcel, uint64_t time)
@@ -265,16 +291,7 @@ uint64_t RSProfiler::PatchTransactionTime(const Parcel& parcel, uint64_t time)
         return time;
     }
 
-    if (g_mode == Mode::WRITE) {
-        g_commandParseBuffer.packetTime = Utils::ToSeconds(time);
-        g_commandParseBuffer.packetSize = parcel.GetDataSize();
-        uint32_t index = g_commandLoopIndexEnd++;
-        index %= COMMAND_LOOP_SIZE;
-        g_commandLoop[index] = g_commandParseBuffer;
-        g_commandParseBuffer.cmdCount = 0;
-    }
-
-    if (g_mode != Mode::READ) {
+    if (!IsReadMode()) {
         return time;
     }
     if (time == 0.0) {
@@ -287,21 +304,26 @@ uint64_t RSProfiler::PatchTransactionTime(const Parcel& parcel, uint64_t time)
     return PatchTime(time + g_transactionTimeCorrection);
 }
 
-void RSProfiler::TimePauseAt(uint64_t curTime, uint64_t newPauseAfterTime)
+void RSProfiler::TimePauseAt(uint64_t curTime, uint64_t newPauseAfterTime, bool immediate)
 {
     if (g_pauseAfterTime > 0) {
+        // second time pause
         if (curTime > g_pauseAfterTime) {
-            g_pauseCumulativeTime += curTime - g_pauseAfterTime;
+            g_pauseCumulativeTime += static_cast<int64_t>(curTime - g_pauseAfterTime);
         }
     }
     g_pauseAfterTime = newPauseAfterTime;
+    if (immediate) {
+        g_pauseCumulativeTime += static_cast<int64_t>(curTime - g_pauseAfterTime);
+        g_pauseAfterTime = curTime;
+    }
 }
 
 void RSProfiler::TimePauseResume(uint64_t curTime)
 {
     if (g_pauseAfterTime > 0) {
         if (curTime > g_pauseAfterTime) {
-            g_pauseCumulativeTime += curTime - g_pauseAfterTime;
+            g_pauseCumulativeTime += static_cast<int64_t>(curTime - g_pauseAfterTime);
         }
     }
     g_pauseAfterTime = 0;
@@ -589,6 +611,63 @@ static void MarshalRenderModifier(const RSRenderModifier& modifier, std::strings
     }
 }
 
+static void MarshalDrawCmdModifiers(
+    const RSRenderContent::DrawCmdContainer& container, std::stringstream& data, uint32_t fileVersion)
+{
+    const uint32_t drawModifierCount = container.size();
+    data.write(reinterpret_cast<const char*>(&drawModifierCount), sizeof(drawModifierCount));
+
+    for (const auto& [type, modifiers] : container) {
+        const uint32_t modifierCount = modifiers.size();
+        data.write(reinterpret_cast<const char*>(&modifierCount), sizeof(modifierCount));
+        for (const auto& modifier : modifiers) {
+            if (!modifier) {
+                continue;
+            }
+            if (auto oldCmdList = modifier->GetPropertyDrawCmdList()) {
+                auto newCmdList = std::make_shared<Drawing::DrawCmdList>(oldCmdList->GetWidth(),
+                    oldCmdList->GetHeight(), Drawing::DrawCmdList::UnmarshalMode::IMMEDIATE);
+                oldCmdList->MarshallingDrawOps(newCmdList.get());
+                newCmdList->PatchTypefaceIds(oldCmdList);
+
+                modifier->SetPropertyDrawCmdList(newCmdList);
+                MarshalRenderModifier(*modifier, data);
+                modifier->SetPropertyDrawCmdList(oldCmdList);
+            } else {
+                MarshalRenderModifier(*modifier, data);
+            }
+        }
+    }
+}
+
+static RSRenderContent::DrawCmdContainer GetDrawCmdModifiers(const RSCanvasDrawingRenderNode& node)
+{
+    const auto drawable = node.GetRenderDrawable();
+    auto image = drawable ? drawable->Snapshot() : nullptr;
+    if (!image) {
+        return node.GetDrawCmdModifiers();
+    }
+
+    const int32_t width = image->GetWidth();
+    const int32_t height = image->GetHeight();
+
+    const Drawing::Rect rect(0, 0, static_cast<float>(width), static_cast<float>(height));
+    auto drawOp = std::make_shared<Drawing::DrawImageRectOpItem>(*image, rect, rect,
+        Drawing::SamplingOptions(Drawing::FilterMode::LINEAR, Drawing::MipmapMode::LINEAR),
+        Drawing::SrcRectConstraint::FAST_SRC_RECT_CONSTRAINT, Drawing::Paint());
+
+    auto cmdList = std::make_shared<Drawing::DrawCmdList>(width, height, Drawing::DrawCmdList::UnmarshalMode::DEFERRED);
+    cmdList->AddDrawOp(drawOp);
+
+    auto property = std::make_shared<RSRenderProperty<Drawing::DrawCmdListPtr>>(cmdList, 0);
+    auto modifier = std::make_shared<RSDrawCmdListRenderModifier>(property);
+    modifier->SetType(RSModifierType::CONTENT_STYLE);
+
+    RSRenderContent::DrawCmdContainer container = node.GetDrawCmdModifiers();
+    container[modifier->GetType()].emplace_back(modifier);
+    return container;
+}
+
 void RSProfiler::MarshalNodeModifiers(const RSRenderNode& node, std::stringstream& data, uint32_t fileVersion)
 {
     data.write(reinterpret_cast<const char*>(&node.instanceRootNodeId_), sizeof(node.instanceRootNodeId_));
@@ -603,25 +682,11 @@ void RSProfiler::MarshalNodeModifiers(const RSRenderNode& node, std::stringstrea
         }
     }
 
-    const uint32_t drawModifierCount = node.renderContent_->drawCmdModifiers_.size();
-    data.write(reinterpret_cast<const char*>(&drawModifierCount), sizeof(drawModifierCount));
-
-    for (const auto& [type, modifiers] : node.renderContent_->drawCmdModifiers_) {
-        const uint32_t modifierCount = modifiers.size();
-        data.write(reinterpret_cast<const char*>(&modifierCount), sizeof(modifierCount));
-        for (const auto& modifier : modifiers) {
-            if (!modifier) {
-                continue;
-            }
-            if (auto commandList = reinterpret_cast<Drawing::DrawCmdList*>(modifier->GetDrawCmdListId())) {
-                std::string allocData = commandList->ProfilerPushAllocators();
-                commandList->MarshallingDrawOps();
-                MarshalRenderModifier(*modifier, data);
-                commandList->ProfilerPopAllocators(allocData);
-            } else {
-                MarshalRenderModifier(*modifier, data);
-            }
-        }
+    if (node.GetType () == RSRenderNodeType::CANVAS_DRAWING_NODE) {
+        auto& canvasDrawingNode = static_cast<const RSCanvasDrawingRenderNode&>(node);
+        MarshalDrawCmdModifiers(GetDrawCmdModifiers(canvasDrawingNode), data, fileVersion);
+    } else {
+        MarshalDrawCmdModifiers(node.GetDrawCmdModifiers(), data, fileVersion);
     }
 }
 
@@ -817,6 +882,23 @@ static RSRenderModifier* UnmarshalRenderModifier(std::stringstream& data, std::s
     return ptr;
 }
 
+static void SetupCanvasDrawingRenderNode(RSCanvasDrawingRenderNode& node)
+{
+    int32_t width = 0;
+    int32_t height = 0;
+    for (const auto& [type, modifiers] : node.GetDrawCmdModifiers()) {
+        for (const auto& modifier : modifiers) {
+            const auto commandList = modifier ? modifier->GetPropertyDrawCmdList() : nullptr;
+            if (commandList) {
+                width = std::max(width, commandList->GetWidth());
+                height = std::max(height, commandList->GetHeight());
+            }
+        }
+    }
+
+    node.ResetSurface(width, height);
+}
+
 std::string RSProfiler::UnmarshalNodeModifiers(RSRenderNode& node, std::stringstream& data, uint32_t fileVersion)
 {
     data.read(reinterpret_cast<char*>(&node.instanceRootNodeId_), sizeof(node.instanceRootNodeId_));
@@ -852,6 +934,10 @@ std::string RSProfiler::UnmarshalNodeModifiers(RSRenderNode& node, std::stringst
     }
     if (data.eof()) {
         return "UnmarshalNodeModifiers failed, file is damaged";
+    }
+
+    if (node.GetType() == RSRenderNodeType::CANVAS_DRAWING_NODE) {
+        SetupCanvasDrawingRenderNode(static_cast<RSCanvasDrawingRenderNode&>(node));
     }
 
     node.ApplyModifiers();
@@ -966,30 +1052,42 @@ void RSProfiler::SetTransactionTimeCorrection(double replayStartTime, double rec
     g_replayStartTimeNano = replayStartTime * NS_TO_S;
 }
 
-std::string RSProfiler::GetCommandParcelList(double recordStartTime)
+std::string RSProfiler::GetParcelCommandList()
 {
-    if (g_commandLoopIndexStart >= g_commandLoopIndexEnd) {
-        return "";
+    const std::lock_guard<std::mutex> guard(g_mutexCommandOffsets);
+    if (g_parcelNumber2Offset.size()) {
+        const auto it = g_parcelNumber2Offset.begin();
+        std::stringstream stream(std::ios::in | std::ios::out | std::ios::binary);
+        stream.write(reinterpret_cast<const char*>(&it->first), sizeof(it->first));
+        stream.write(reinterpret_cast<const char*>(it->second.data()), it->second.size() * sizeof(uint32_t));
+        g_parcelNumber2Offset.erase(it);
+        return stream.str();
     }
+    return "";
+}
 
-    uint32_t index = g_commandLoopIndexStart;
-    g_commandLoopIndexStart++;
-    index %= COMMAND_LOOP_SIZE;
-
-    std::string retStr;
-
-    uint16_t cmdCount = g_commandLoop[index].cmdCount;
-    if (cmdCount > COMMAND_PARSE_LIST_SIZE) {
-        cmdCount = COMMAND_PARSE_LIST_SIZE;
+void RSProfiler::PushOffset(std::vector<uint32_t>& commandOffsets, uint32_t offset)
+{
+    if (!IsEnabled()) {
+        return;
     }
-    if (cmdCount > 0) {
-        uint16_t copyBytes = sizeof(PacketParsedCommandList) - (COMMAND_PARSE_LIST_SIZE - cmdCount) * sizeof(uint32_t);
-        retStr.resize(copyBytes, ' ');
-        Utils::Move(retStr.data(), copyBytes, &g_commandLoop[index], copyBytes);
-        g_commandLoop[index].cmdCount = 0;
+    if (IsWriteMode()) {
+        commandOffsets.push_back(offset);
     }
+}
 
-    return retStr;
+void RSProfiler::PushOffsets(const Parcel& parcel, uint32_t parcelNumber, std::vector<uint32_t>& commandOffsets)
+{
+    if (!IsEnabled()) {
+        return;
+    }
+    if (!parcelNumber) {
+        return;
+    }
+    if (IsWriteMode()) {
+        const std::lock_guard<std::mutex> guard(g_mutexCommandOffsets);
+        g_parcelNumber2Offset[parcelNumber] = commandOffsets;
+    }
 }
 
 void RSProfiler::PatchCommand(const Parcel& parcel, RSCommand* command)
@@ -1001,19 +1099,12 @@ void RSProfiler::PatchCommand(const Parcel& parcel, RSCommand* command)
         return;
     }
 
-    if (g_mode == Mode::WRITE) {
-        g_commandCount++;
-        uint16_t cmdCount = g_commandParseBuffer.cmdCount;
-        if (cmdCount < COMMAND_PARSE_LIST_COUNT) {
-            constexpr uint32_t bits = 16u;
-            g_commandParseBuffer.cmdCode[cmdCount] =
-                command->GetType() + (static_cast<uint32_t>(command->GetSubType()) << bits);
-        }
-        g_commandParseBuffer.cmdCount++;
-    }
-
     if (command && IsParcelMock(parcel)) {
         command->Patch(Utils::PatchNodeId);
+    }
+    
+    if (IsWriteMode()) {
+        g_commandCount++;
     }
 }
 
@@ -1022,7 +1113,7 @@ void RSProfiler::ExecuteCommand(const RSCommand* command)
     if (!IsEnabled()) {
         return;
     }
-    if (g_mode != Mode::WRITE && g_mode != Mode::READ) {
+    if (!IsWriteMode() && !IsReadMode()) {
         return;
     }
     if (command == nullptr) {
@@ -1034,7 +1125,7 @@ void RSProfiler::ExecuteCommand(const RSCommand* command)
 
 uint32_t RSProfiler::PerfTreeFlatten(const std::shared_ptr<RSRenderNode> node,
     std::vector<std::pair<NodeId, uint32_t>>& nodeSet,
-    std::unordered_map<NodeId, uint32_t>& mapNode2Count, int depth)
+    std::unordered_map<NodeId, uint32_t>& mapNode2Count, uint32_t depth)
 {
     if (!node) {
         return 0;
@@ -1042,8 +1133,8 @@ uint32_t RSProfiler::PerfTreeFlatten(const std::shared_ptr<RSRenderNode> node,
 
     constexpr uint32_t depthToAnalyze = 10;
     uint32_t drawCmdListCount = CalcNodeCmdListCount(*node);
-    uint32_t valuableChildrenCount = 0;
     if (node->GetSortedChildren()) {
+        uint32_t valuableChildrenCount = 0;
         for (auto& child : *node->GetSortedChildren()) {
             if (child && child->GetType() != RSRenderNodeType::EFFECT_NODE && depth < depthToAnalyze) {
                 nodeSet.emplace_back(child->id_, depth + 1);
@@ -1126,19 +1217,25 @@ void RSProfiler::DrawingNodeAddClearOp(const std::shared_ptr<Drawing::DrawCmdLis
     drawCmdList->ClearOp();
 }
 
+void RSProfiler::SetRenderNodeKeepDrawCmd(bool enable)
+{
+    renderNodeKeepDrawCmdList_ = enable && IsEnabled();
+}
+
+void RSProfiler::KeepDrawCmd(bool& drawCmdListNeedSync)
+{
+    drawCmdListNeedSync = !renderNodeKeepDrawCmdList_;
+}
+
 static uint64_t NewAshmemDataCacheId()
 {
-    static uint32_t id = 0u;
+    static std::atomic_uint32_t id = 0u;
     return Utils::ComposeDataId(Utils::GetPid(), id++);
 }
 
 static void CacheAshmemData(uint64_t id, const uint8_t* data, size_t size)
 {
-    if (g_mode != Mode::WRITE) {
-        return;
-    }
-
-    if (data && (size > 0)) {
+    if (RSProfiler::IsWriteMode() && data && (size > 0)) {
         Image ashmem;
         ashmem.data.insert(ashmem.data.end(), data, data + size);
         ImageCache::Add(id, std::move(ashmem));
@@ -1147,7 +1244,7 @@ static void CacheAshmemData(uint64_t id, const uint8_t* data, size_t size)
 
 static const uint8_t* GetCachedAshmemData(uint64_t id)
 {
-    const auto ashmem = (g_mode == Mode::READ) ? ImageCache::Get(id) : nullptr;
+    const auto ashmem = RSProfiler::IsReadMode() ? ImageCache::Get(id) : nullptr;
     return ashmem ? ashmem->data.data() : nullptr;
 }
 
@@ -1163,7 +1260,10 @@ void RSProfiler::WriteParcelData(Parcel& parcel)
         return;
     }
 
-    parcel.WriteUint64(NewAshmemDataCacheId());
+    if (!parcel.WriteUint64(NewAshmemDataCacheId())) {
+        HRPE("Unable to write NewAshmemDataCacheId failed");
+        return;
+    }
 }
 
 const void* RSProfiler::ReadParcelData(Parcel& parcel, size_t size, bool& isMalloc)
@@ -1194,6 +1294,7 @@ bool RSProfiler::SkipParcelData(Parcel& parcel, size_t size)
 {
     bool isClientEnabled = false;
     if (!parcel.ReadBool(isClientEnabled)) {
+        HRPE("RSProfiler::SkipParcelData read isClientEnabled failed");
         return false;
     }
     if (!isClientEnabled) {
@@ -1202,7 +1303,7 @@ bool RSProfiler::SkipParcelData(Parcel& parcel, size_t size)
 
     [[maybe_unused]] const uint64_t id = parcel.ReadUint64();
 
-    if (g_mode == Mode::READ) {
+    if (IsReadMode()) {
         constexpr uint32_t skipBytes = 24u;
         parcel.SkipBytes(skipBytes);
         return true;
@@ -1247,7 +1348,7 @@ void RSProfiler::ReplayFixTrIndex(uint64_t curIndex, uint64_t& lastIndex)
     if (!IsEnabled()) {
         return;
     }
-    if (g_mode == Mode::READ) {
+    if (IsReadMode()) {
         if (lastIndex == 0) {
             lastIndex = curIndex - 1;
         }
@@ -1260,7 +1361,7 @@ int64_t RSProfiler::AnimeSetStartTime(AnimationId id, int64_t nanoTime)
         return nanoTime;
     }
 
-    if (g_mode == Mode::READ) {
+    if (IsReadMode()) {
         if (!g_animeStartMap.count(id)) {
             return nanoTime;
         }
@@ -1273,7 +1374,7 @@ int64_t RSProfiler::AnimeSetStartTime(AnimationId id, int64_t nanoTime)
             }
         }
         return minTime + g_replayStartTimeNano;
-    } else if (g_mode == Mode::WRITE) {
+    } else if (IsWriteMode()) {
         if (g_animeStartMap.count(id)) {
             g_animeStartMap[Utils::PatchNodeId(id)].push_back(nanoTime);
         } else {
@@ -1291,7 +1392,7 @@ bool RSProfiler::ProcessAddChild(RSRenderNode* parent, RSRenderNode::SharedPtr c
     if (!parent || !child || !IsEnabled()) {
         return false;
     }
-    if (RSProfiler::GetMode() != Mode::READ) {
+    if (!IsReadMode()) {
         return false;
     }
 
@@ -1308,6 +1409,121 @@ bool RSProfiler::ProcessAddChild(RSRenderNode* parent, RSRenderNode::SharedPtr c
 std::vector<RSRenderNode::WeakPtr>& RSProfiler::GetChildOfDisplayNodesPostponed()
 {
     return g_childOfDisplayNodesPostponed;
+}
+
+void RSProfiler::RequestRecordAbort()
+{
+    recordAbortRequested_ = true;
+}
+
+bool RSProfiler::IsRecordAbortRequested()
+{
+    return recordAbortRequested_;
+}
+
+bool RSProfiler::BaseSetPlaybackSpeed(double speed)
+{
+    float invSpeed = 1.0f;
+    if (speed <= .0f) {
+        return false;
+    } else {
+        invSpeed /= speed > 0.0f ? speed : 1.0f;
+    }
+
+    if (IsReadMode()) {
+        if (Utils::Now() >= g_pauseAfterTime && g_pauseAfterTime > 0) {
+            // paused can change speed but need adjust start time then
+            int64_t curTime = static_cast<int64_t>(g_pauseAfterTime) - g_pauseCumulativeTime - g_replayStartTimeNano;
+            g_pauseCumulativeTime = static_cast<int64_t>(g_pauseAfterTime) - g_replayStartTimeNano -
+                    curTime * g_replaySpeed * invSpeed;
+            g_replaySpeed = speed;
+            return true;
+        }
+        // change of speed when replay in progress is not possible
+        return false;
+    }
+    g_replaySpeed = speed;
+    return true;
+}
+
+double RSProfiler::BaseGetPlaybackSpeed()
+{
+    return g_replaySpeed;
+}
+
+void RSProfiler::MarshalSubTreeLo(RSContext& context, std::stringstream& data,
+    const RSRenderNode& node, uint32_t fileVersion)
+{
+    NodeId nodeId = node.GetId();
+    data.write(reinterpret_cast<const char*>(&nodeId), sizeof(nodeId));
+
+    MarshalNode(node, data, fileVersion);
+
+    const uint32_t count = node.children_.size();
+    data.write(reinterpret_cast<const char*>(&count), sizeof(count));
+    for (const auto& child : node.children_) {
+        if (auto childNode = child.lock().get()) {
+            MarshalSubTreeLo(context, data, *childNode, fileVersion);
+        }
+    }
+}
+
+std::string RSProfiler::UnmarshalSubTreeLo(RSContext& context, std::stringstream& data,
+    RSRenderNode& attachNode, uint32_t fileVersion)
+{
+    NodeId nodeId;
+    data.read(reinterpret_cast<char*>(&nodeId), sizeof(nodeId));
+
+    std::string errorReason = UnmarshalNode(context, data, fileVersion);
+    if (errorReason.size()) {
+        return errorReason;
+    }
+
+    auto node = context.GetMutableNodeMap().GetRenderNode(Utils::PatchNodeId(nodeId));
+    if (!node) {
+        return "Failed to create node";
+    }
+
+    attachNode.AddChild(node);
+
+    uint32_t childCount;
+    data.read(reinterpret_cast<char*>(&childCount), sizeof(childCount));
+    for (uint32_t i = 0; i < childCount; i++) {
+        errorReason = UnmarshalSubTreeLo(context, data, *node, fileVersion);
+        if (errorReason.size()) {
+            return errorReason;
+        }
+    }
+    return errorReason;
+}
+
+TextureRecordType RSProfiler::GetTextureRecordType()
+{
+    if (IsBetaRecordEnabled()) {
+        return TextureRecordType::ONE_PIXEL;
+    }
+    return g_textureRecordType;
+}
+
+void RSProfiler::SetTextureRecordType(TextureRecordType type)
+{
+    g_textureRecordType = type;
+}
+
+bool RSProfiler::IfNeedToSkipDuringReplay(Parcel& parcel)
+{
+    if (!IsEnabled()) {
+        return false;
+    }
+    if (!IsParcelMock(parcel)) {
+        return false;
+    }
+    if (IsReadEmulationMode() || IsReadMode()) {
+        constexpr size_t skipBytes = 388;
+        parcel.SkipBytes(skipBytes);
+        return true;
+    }
+    return false;
 }
 
 } // namespace OHOS::Rosen

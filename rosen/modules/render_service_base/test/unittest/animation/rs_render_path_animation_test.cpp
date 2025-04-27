@@ -391,7 +391,7 @@ HWTEST_F(RSRenderPathAnimationTest, OnAnimate003, TestSize.Level1)
     renderPathAnimation->valueEstimator_ = nullptr;
     renderPathAnimation->property_ = std::make_shared<RSRenderPropertyBase>();
     renderPathAnimation->property_->CreateRSValueEstimator(RSValueEstimatorType::CURVE_VALUE_ESTIMATOR);
-    EXPECT_TRUE(renderPathAnimation->valueEstimator_ == nullptr);
+    EXPECT_FALSE(renderPathAnimation->valueEstimator_);
     GTEST_LOG_(INFO) << "RSRenderPathAnimationTest OnAnimate003 end";
 }
 
@@ -447,6 +447,27 @@ HWTEST_F(RSRenderPathAnimationTest, OnAnimate005, TestSize.Level1)
     renderPathAnimation->SetRotationMode(RotationMode::ROTATE_AUTO);
     renderPathAnimation->OnAnimate(1.0f);
     GTEST_LOG_(INFO) << "RSRenderPathAnimationTest OnAnimate005 end";
+}
+
+/**
+ * @tc.name: OnAnimate006
+ * @tc.desc: Verify the OnAnimate
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSRenderPathAnimationTest, OnAnimate006, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "RSRenderPathAnimationTest OnAnimate006 start";
+    auto property = std::make_shared<RSRenderAnimatableProperty<Vector2f>>(PATH_ANIMATION_DEFAULT_VALUE);
+    auto property1 = std::make_shared<RSRenderAnimatableProperty<Vector2f>>(PATH_ANIMATION_START_VALUE);
+    auto property2 = std::make_shared<RSRenderAnimatableProperty<Vector2f>>(PATH_ANIMATION_END_VALUE);
+    auto path = RSPath::CreateRSPath(ANIMATION_PATH);
+    auto renderPathAnimation = std::make_shared<RSRenderPathAnimationMock>(ANIMATION_ID, PROPERTY_ID,
+        property, property1, property2, 1.0f, path);
+    EXPECT_TRUE(renderPathAnimation != nullptr);
+    renderPathAnimation->originValue_.reset();
+    EXPECT_TRUE(renderPathAnimation->GetOriginValue() == nullptr);
+    renderPathAnimation->OnAnimate(1.0f);
+    GTEST_LOG_(INFO) << "RSRenderPathAnimationTest OnAnimate006 end";
 }
 
 /**

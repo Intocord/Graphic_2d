@@ -22,11 +22,12 @@
 #include "common/rs_occlusion_region.h"
 #include "drawable/rs_render_node_drawable.h"
 #include "params/rs_render_thread_params.h"
-#include "pipeline/rs_base_render_engine.h"
+#include "pipeline/render_thread/rs_base_render_engine.h"
+#include "pipeline/render_thread/rs_uni_render_virtual_processor.h"
 #include "pipeline/rs_processor_factory.h"
 #include "pipeline/rs_render_node.h"
 #include "pipeline/rs_surface_handler.h"
-#include "pipeline/rs_uni_render_virtual_processor.h"
+#include "pipeline/slr_scale/rs_slr_scale.h"
 #include "screen_manager/rs_screen_manager.h"
 
 namespace OHOS::Rosen {
@@ -42,7 +43,10 @@ public:
     void DrawHardwareEnabledNodes(Drawing::Canvas& canvas);
     void DrawHardwareEnabledNodesMissedInCacheImage(Drawing::Canvas& canvas);
     void DrawHardwareEnabledTopNodesMissedInCacheImage(Drawing::Canvas& canvas);
-    void SwitchColorFilter(RSPaintFilterCanvas& canvas, float hdrBrightnessRatio = 1.f) const;
+    void SwitchColorFilter(RSPaintFilterCanvas& canvas, float hdrBrightnessRatio = 1.f,
+        bool displayP3Enable = false) const;
+    void SwitchColorFilterWithP3(RSPaintFilterCanvas& canvas, ColorFilterMode colorFilterMode,
+        float hdrBrightnessRatio = 1.f) const;
     void DrawHardCursorNodesMissedInCacheImage(Drawing::Canvas& canvas);
 
     std::shared_ptr<Drawing::Image> GetCacheImgForCapture() const
@@ -54,6 +58,12 @@ public:
     {
         cacheImgForCapture_ = cacheImgForCapture;
     }
+
+    std::shared_ptr<Drawing::Image> GetCacheImgForMultiScreenView() const
+    {
+        return cacheImgForMultiScreenView_;
+    }
+
     const std::shared_ptr<RSSurfaceHandler> GetRSSurfaceHandlerOnDraw() const
     {
         return surfaceHandler_;
@@ -115,16 +125,6 @@ public:
         isFirstTimeToProcessor_ = false;
     }
 
-    void SetUseCanvasSize(bool useCanvasSize)
-    {
-        useCanvasSize_ = useCanvasSize;
-    }
-
-    bool GetUseCanvasSize() const
-    {
-        return useCanvasSize_;
-    }
-
     ScreenRotation GetOriginScreenRotation() const
     {
         return originScreenRotation_;
@@ -134,6 +134,8 @@ public:
 private:
     explicit RSDisplayRenderNodeDrawable(std::shared_ptr<const RSRenderNode>&& node);
     bool CheckDisplayNodeSkip(RSDisplayRenderParams& params, std::shared_ptr<RSProcessor> processor);
+    void ClearCanvasStencil(RSPaintFilterCanvas& canvas, RSDisplayRenderParams& params,
+        RSRenderThreadParams& uniParam);
     std::unique_ptr<RSRenderFrame> RequestFrame(RSDisplayRenderParams& params, std::shared_ptr<RSProcessor> processor);
     void FindHardwareEnabledNodes(RSDisplayRenderParams& params);
     void AdjustZOrderAndDrawSurfaceNode(std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr>& drawables,
@@ -141,10 +143,11 @@ private:
     void WiredScreenProjection(RSDisplayRenderParams& params, std::shared_ptr<RSProcessor> processor);
     void ScaleAndRotateMirrorForWiredScreen(RSDisplayRenderNodeDrawable& mirroredDrawable);
     void DrawWiredMirrorCopy(RSDisplayRenderNodeDrawable& mirroredDrawable);
+    void DrawWiredMirrorOnDraw(RSDisplayRenderNodeDrawable& mirroredDrawable, RSDisplayRenderParams& params);
     std::vector<RectI> CalculateVirtualDirtyForWiredScreen(
         std::unique_ptr<RSRenderFrame>& renderFrame, RSDisplayRenderParams& params, Drawing::Matrix canvasMatrix);
     void DrawWatermarkIfNeed(RSDisplayRenderParams& params, RSPaintFilterCanvas& canvas) const;
-    void RotateMirrorCanvas(ScreenRotation& rotation, float mainWidth, float mainHeight);
+    void RotateMirrorCanvas(ScreenRotation& rotation, float width, float height);
 
     void DrawMirrorScreen(RSDisplayRenderParams& params,
         std::shared_ptr<RSProcessor> processor);
@@ -155,15 +158,24 @@ private:
         DrawFuncPtr drawFunc, RSRenderThreadParams& uniParam);
     void DrawMirrorCopy(RSDisplayRenderNodeDrawable& mirrorDrawable, RSDisplayRenderParams& params,
         std::shared_ptr<RSUniRenderVirtualProcessor> virtualProcesser, RSRenderThreadParams& uniParam);
-    void DrawExpandScreen(RSUniRenderVirtualProcessor& processor);
+    void DrawExpandScreen(RSDisplayRenderParams& params, RSUniRenderVirtualProcessor& processor);
     void DrawCurtainScreen() const;
     void RemoveClearMemoryTask() const;
     void PostClearMemoryTask() const;
     void SetCanvasBlack(RSProcessor& processor);
+    void SetSecurityMask(RSProcessor& processor);
+    void SetScreenRotationForPointLight(RSDisplayRenderParams &params);
     // Prepare for off-screen render
+    void UpdateSlrScale(ScreenInfo& screenInfo, RSDisplayRenderParams* params = nullptr);
+    void ScaleCanvasIfNeeded(const ScreenInfo& screenInfo);
+    void PrepareOffscreenRender(const RSDisplayRenderNodeDrawable& displayDrawable,
+        bool useFixedSize = false, bool useCanvasSize = true);
     void ClearTransparentBeforeSaveLayer();
-    void PrepareOffscreenRender(const RSDisplayRenderNodeDrawable& displayDrawable, bool useFixedSize = false);
-    void FinishOffscreenRender(const Drawing::SamplingOptions& sampling, float hdrBrightnessRatio = 1.0f);
+    static std::shared_ptr<Drawing::ShaderEffect> MakeBrightnessAdjustmentShader(
+        const std::shared_ptr<Drawing::Image>& image, const Drawing::SamplingOptions& sampling,
+        float hdrBrightnessRatio);
+    void FinishOffscreenRender(const Drawing::SamplingOptions& sampling,
+        bool isSamplingOn = false, float hdrBrightnessRatio = 1.0f);
     void PrepareHdrDraw(int32_t offscreenWidth, int32_t offscreenHeight);
     void FinishHdrDraw(Drawing::Brush& paint, float hdrBrightnessRatio);
     int32_t GetSpecialLayerType(RSDisplayRenderParams& params, bool isSecLayerInVisivleRect = true);
@@ -177,19 +189,24 @@ private:
     bool EnablescRGBForP3AndUiFirst(const GraphicColorGamut& currentGamut);
     void RenderOverDraw();
     bool SkipFrameByInterval(uint32_t refreshRate, uint32_t skipFrameInterval);
-    bool SkipFrameByRefreshRate(uint32_t refreshRate);
+    bool SkipFrameByRefreshRate(uint32_t refreshRate, uint32_t expectedRefreshRate);
+
+    void MirrorRedrawDFX(bool mirrorRedraw, ScreenId screenId);
 
     using Registrar = RenderNodeDrawableRegistrar<RSRenderNodeType::DISPLAY_NODE, OnGenerate>;
     static Registrar instance_;
     std::shared_ptr<RSSurfaceHandler> surfaceHandler_ = nullptr;
     mutable std::shared_ptr<RSPaintFilterCanvas> curCanvas_ = nullptr;
-    std::shared_ptr<Drawing::Surface> offscreenSurface_ = nullptr; // temporary holds offscreen surface
-    std::shared_ptr<RSPaintFilterCanvas> canvasBackup_ = nullptr; // backup current canvas before offscreen rende
+    std::shared_ptr<Drawing::Surface> offscreenSurface_ = nullptr; // temporarily holds offscreen surface
+    std::shared_ptr<RSPaintFilterCanvas> canvasBackup_ = nullptr; // backup current canvas before offscreen render
     std::unordered_set<NodeId> currentBlackList_ = {};
+    std::unordered_set<NodeType> currentTypeBlackList_ = {};
     std::unordered_set<NodeId> lastBlackList_ = {};
+    std::unordered_set<NodeType> lastTypeBlackList_ = {};
     bool curSecExemption_ = false;
     bool lastSecExemption_ = false;
     std::shared_ptr<Drawing::Image> cacheImgForCapture_ = nullptr;
+    std::shared_ptr<Drawing::Image> cacheImgForMultiScreenView_ = nullptr;
     int32_t specialLayerType_ = 0;
     bool castScreenEnableSkipWindow_ = false;
     bool isDisplayNodeSkip_ = false;
@@ -201,8 +218,6 @@ private:
     uint64_t virtualSurfaceUniqueId_ = 0;
     bool resetRotate_ = false;
     bool isFirstTimeToProcessor_ = true;
-    // Do not use canvas size when recording HDR screen
-    bool useCanvasSize_ = true;
     ScreenRotation originScreenRotation_ = ScreenRotation::INVALID_SCREEN_ROTATION;
     // dirty manager
     std::shared_ptr<RSDirtyRegionManager> syncDirtyManager_ = nullptr;
@@ -213,7 +228,12 @@ private:
     bool surfaceCreated_ = false;
     std::shared_ptr<RSSurface> surface_ = nullptr;
     std::shared_ptr<RSSurface> virtualSurface_ = nullptr;
+    std::unique_ptr<RSSLRScaleFunction> slrScale_;
 
+    static std::shared_ptr<Drawing::RuntimeEffect> brightnessAdjustmentShaderEffect_;
+
+    std::shared_ptr<RSSLRScaleFunction> scaleManager_ = nullptr;
+    bool isMirrorSLRCopy_ = false;
 #ifndef ROSEN_CROSS_PLATFORM
     sptr<IBufferConsumerListener> consumerListener_ = nullptr;
 #endif
@@ -222,6 +242,14 @@ private:
     bool enableVisibleRect_ = false;
     Drawing::RectI curVisibleRect_;
     Drawing::RectI lastVisibleRect_;
+    int32_t offscreenTranslateX_ = 0;
+    int32_t offscreenTranslateY_ = 0;
+
+    bool isRenderSkipIfScreenOff_ = false;
+    bool hardCursorLastCommitSuccess_ = false;
+
+    // mirror screen drawing path dfx
+    bool mirrorRedraw_ = false;
 };
 } // namespace DrawableV2
 } // namespace OHOS::Rosen

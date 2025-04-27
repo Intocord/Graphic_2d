@@ -75,6 +75,7 @@ const std::vector<struct JsEnumInt> WORD_BREAK_TYPE = {
     { "NORMAL", static_cast<size_t>(WordBreakType::NORMAL) },
     { "BREAK_ALL", static_cast<size_t>(WordBreakType::BREAK_ALL) },
     { "BREAK_WORD", static_cast<size_t>(WordBreakType::BREAK_WORD) },
+    { "BREAK_HYPHEN", static_cast<size_t>(WordBreakType::BREAK_HYPHEN) },
 };
 
 const std::vector<struct JsEnumInt> BREAK_STRATEGY = {
@@ -148,6 +149,7 @@ static const std::vector<struct JsEnumInt> g_systemFontType = {
     { "GENERIC", static_cast<size_t>(TextEngine::FontParser::SystemFontType::GENERIC) },
     { "STYLISH", static_cast<size_t>(TextEngine::FontParser::SystemFontType::STYLISH) },
     { "INSTALLED", static_cast<size_t>(TextEngine::FontParser::SystemFontType::INSTALLED) },
+    { "CUSTOMIZED", static_cast<size_t>(TextEngine::FontParser::SystemFontType::CUSTOMIZED) },
 };
 
 const std::map<std::string_view, const std::vector<struct JsEnumInt>&> INT_ENUM_CLASS_MAP = {
@@ -199,13 +201,15 @@ napi_value JsEnum::JsEnumIntInit(napi_env env, napi_value exports)
         napi_status napiStatus = napi_define_class(env, enumClassName.data(), NAPI_AUTO_LENGTH, napiConstructor,
             nullptr, property.size(), property.data(), &result);
         if (napiStatus != napi_ok) {
-            TEXT_LOGE("napi_define_class falied");
+            TEXT_LOGE("Failed to define class %{public}s, ret %{public}d",
+                enumClassName.data(), static_cast<int>(napiStatus));
             return nullptr;
         }
 
         napiStatus = napi_set_named_property(env, exports, enumClassName.data(), result);
         if (napiStatus != napi_ok) {
-            TEXT_LOGE("napi_set_named_property falied");
+            TEXT_LOGE("Failed to set %{public}s property, ret %{public}d",
+                enumClassName.data(), static_cast<int>(napiStatus));
             return nullptr;
         }
     }

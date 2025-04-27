@@ -15,12 +15,14 @@
 
 #include "pipeline/rs_render_node_map.h"
 #include "common/rs_common_def.h"
+#include "params/rs_render_params.h"
 #include "pipeline/rs_canvas_drawing_render_node.h"
 #include "pipeline/rs_render_node.h"
 #include "pipeline/rs_display_render_node.h"
 #include "pipeline/rs_render_node_gc.h"
 #include "pipeline/rs_surface_render_node.h"
 #include "platform/common/rs_log.h"
+#include "gfx/fps_info/rs_surface_fps_manager.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -38,6 +40,7 @@ RSRenderNodeMap::RSRenderNodeMap()
 {
     // add animation fallback node, NOTE: this is different from RSContext::globalRootRenderNode_
     renderNodeMap_[0][0] = std::make_shared<RSBaseRenderNode>(0);
+    renderNodeMap_[0][0]->stagingRenderParams_ = std::make_unique<RSRenderParams>(0);
 }
 
 void RSRenderNodeMap::Initialize(const std::weak_ptr<RSContext>& context)
@@ -166,11 +169,29 @@ bool RSRenderNodeMap::RegisterRenderNode(const std::shared_ptr<RSBaseRenderNode>
         AddUIExtensionSurfaceNode(surfaceNode);
         ObtainLauncherNodeId(surfaceNode);
         ObtainScreenLockWindowNodeId(surfaceNode);
+        if (surfaceNode->IsSelfDrawingType()) {
+            RSSurfaceFpsManager::GetInstance().RegisterSurfaceFps(id, surfaceNode->GetName());
+        }
     } else if (nodePtr->GetType() == RSRenderNodeType::CANVAS_DRAWING_NODE) {
         auto canvasDrawingNode = nodePtr->ReinterpretCastTo<RSCanvasDrawingRenderNode>();
         canvasDrawingNodeMap_.emplace(id, canvasDrawingNode);
     }
     return true;
+}
+
+void RSRenderNodeMap::RegisterUnTreeNode(NodeId id)
+{
+    unInTreeNodeSet_.emplace(id);
+}
+
+bool RSRenderNodeMap::UnRegisterUnTreeNode(NodeId id)
+{
+    auto iter = unInTreeNodeSet_.find(id);
+    if (iter != unInTreeNodeSet_.end()) {
+        unInTreeNodeSet_.erase(iter);
+        return true;
+    }
+    return false;
 }
 
 bool RSRenderNodeMap::RegisterDisplayRenderNode(const std::shared_ptr<RSDisplayRenderNode>& nodePtr)
@@ -201,11 +222,11 @@ void RSRenderNodeMap::UnregisterRenderNode(NodeId id)
     if (it != surfaceNodeMap_.end()) {
         RemoveUIExtensionSurfaceNode(it->second);
         surfaceNodeMap_.erase(id);
+        RSSurfaceFpsManager::GetInstance().UnregisterSurfaceFps(id);
     }
     residentSurfaceNodeMap_.erase(id);
     displayNodeMap_.erase(id);
     canvasDrawingNodeMap_.erase(id);
-    purgeableNodeMap_.erase(id);
 }
 
 void RSRenderNodeMap::MoveRenderNodeMap(
@@ -258,6 +279,7 @@ void RSRenderNodeMap::FilterNodeByPid(pid_t pid)
     EraseIf(surfaceNodeMap_, [pid, useBatchRemoving, this](const auto& pair) -> bool {
         bool shouldErase = (ExtractPid(pair.first) == pid);
         if (shouldErase) {
+            RSSurfaceFpsManager::GetInstance().UnregisterSurfaceFps(pair.first);
             RemoveUIExtensionSurfaceNode(pair.second);
         }
         if (shouldErase && pair.second && useBatchRemoving) {
@@ -277,6 +299,10 @@ void RSRenderNodeMap::FilterNodeByPid(pid_t pid)
         return ExtractPid(pair.first) == pid;
     });
 
+    EraseIf(selfDrawingNodeInProcess_, [pid](const auto& pair) -> bool {
+        return pair.first == pid;
+    });
+
     EraseIf(displayNodeMap_, [pid](const auto& pair) -> bool {
         if (ExtractPid(pair.first) != pid && pair.second) {
             ROSEN_LOGD("RSRenderNodeMap::FilterNodeByPid removing all nodes belong to pid %{public}llu",
@@ -284,6 +310,10 @@ void RSRenderNodeMap::FilterNodeByPid(pid_t pid)
             pair.second->FilterModifiersByPid(pid);
         }
         return ExtractPid(pair.first) == pid;
+    });
+
+    EraseIf(unInTreeNodeSet_, [pid](const auto& nodeId) -> bool {
+        return ExtractPid(nodeId) == pid;
     });
 
     if (auto fallbackNode = GetAnimationFallbackNode()) {
@@ -301,6 +331,17 @@ void RSRenderNodeMap::TraversalNodes(std::function<void (const std::shared_ptr<R
     }
 }
 
+void RSRenderNodeMap::TraversalNodesByPid(int pid,
+    std::function<void (const std::shared_ptr<RSBaseRenderNode>&)> func) const
+{
+    const auto& itr = renderNodeMap_.find(pid);
+    if (itr != renderNodeMap_.end()) {
+        for (const auto& [_, node] : itr->second) {
+            func(node);
+        }
+    }
+}
+
 void RSRenderNodeMap::TraverseCanvasDrawingNodes(
     std::function<void(const std::shared_ptr<RSCanvasDrawingRenderNode>&)> func) const
 {
@@ -313,6 +354,16 @@ void RSRenderNodeMap::TraverseSurfaceNodes(std::function<void (const std::shared
 {
     for (const auto& [_, node] : surfaceNodeMap_) {
         func(node);
+    }
+}
+
+void RSRenderNodeMap::TraverseSurfaceNodesBreakOnCondition(
+    std::function<bool (const std::shared_ptr<RSSurfaceRenderNode>&)> func) const
+{
+    for (const auto& [_, node] : surfaceNodeMap_) {
+        if (func(node)) {
+            break;
+        }
     }
 }
 
@@ -359,25 +410,60 @@ const std::shared_ptr<RSRenderNode> RSRenderNodeMap::GetAnimationFallbackNode() 
     return nullptr;
 }
 
-void RSRenderNodeMap::AddOffTreeNode(NodeId nodeId)
+std::vector<NodeId> RSRenderNodeMap::GetSelfDrawingNodeInProcess(pid_t pid)
 {
-    purgeableNodeMap_.insert(std::pair(nodeId, true));
-}
+    std::vector<NodeId> selfDrawingNodes;
+    std::vector<NodeId> sortedSelfDrawingNodes;
+    std::map<NodeId, std::shared_ptr<RSBaseRenderNode>> instanceNodeMap;
+    auto iter = renderNodeMap_.find(pid);
+    std::shared_ptr<RSBaseRenderNode> instanceRootNode;
 
-void RSRenderNodeMap::RemoveOffTreeNode(NodeId nodeId)
-{
-    purgeableNodeMap_.insert(std::pair(nodeId, false));
-}
+    if (iter == renderNodeMap_.end()) {
+        return selfDrawingNodes;
+    }
+    for (auto subIter = iter->second.begin(); subIter != iter->second.end(); ++subIter) {
+        if (!subIter->second) {
+            continue;
+        }
+        auto surfaceNode = subIter->second->ReinterpretCastTo<RSSurfaceRenderNode>();
+        if (surfaceNode && surfaceNode->IsSelfDrawingType() && surfaceNode->IsOnTheTree()) {
+            selfDrawingNodes.push_back(surfaceNode->GetId());
+            auto rootNode = surfaceNode->GetInstanceRootNode();
+            if (rootNode) {
+                instanceNodeMap.insert({ rootNode->GetId(), rootNode });
+            }
+        }
+    }
 
-std::unordered_map<NodeId, bool>&& RSRenderNodeMap::GetAndClearPurgeableNodeIds()
-{
-    return std::move(purgeableNodeMap_);
+    if (selfDrawingNodes.size() <= 1) {
+        return selfDrawingNodes;
+    }
+
+    std::vector<std::shared_ptr<RSSurfaceRenderNode>> instanceNodeVector;
+    for (const auto& pair : instanceNodeMap) {
+        auto node = pair.second->ReinterpretCastTo<RSSurfaceRenderNode>();
+        if (node && node->IsAppWindow()) {
+            instanceNodeVector.push_back(node);
+        } else {
+            return selfDrawingNodes;
+        }
+    }
+
+    std::stable_sort(
+        instanceNodeVector.begin(), instanceNodeVector.end(), [](const auto& first, const auto& second) -> bool {
+        return first->GetAppWindowZOrder() < second->GetAppWindowZOrder();
+    });
+
+    for (const auto& instanceNode : instanceNodeVector) {
+        instanceNode->CollectSelfDrawingChild(instanceNode, sortedSelfDrawingNodes);
+    }
+    return sortedSelfDrawingNodes;
 }
 
 const std::string RSRenderNodeMap::GetSelfDrawSurfaceNameByPid(pid_t nodePid) const
 {
     for (auto &t : surfaceNodeMap_) {
-        if (ExtractPid(t.first) == nodePid && t.second->IsSelfDrawingType()) {
+        if (ExtractPid(t.first) == nodePid && t.second->IsSelfDrawingType() && !t.second->IsRosenWeb()) {
             return t.second->GetName();
         }
     }

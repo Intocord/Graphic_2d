@@ -21,10 +21,13 @@
 
 namespace OHOS {
 namespace Rosen {
-
+    
+//Each command HAVE TO have UNIQUE ID in ALL HISTORY
+//If a command is not used and you want to delete it,
+//just COMMENT it - and never use this value anymore
 enum RSCanvasDrawingNodeCommandType : uint16_t {
-    CANVAS_DRAWING_NODE_CREATE,
-    CANVAS_DRAWING_NODE_RESET_SURFACE,
+    CANVAS_DRAWING_NODE_CREATE = 0,
+    CANVAS_DRAWING_NODE_RESET_SURFACE = 1,
 };
 
 class RSB_EXPORT RSCanvasDrawingNodeCommandHelper {
@@ -34,10 +37,11 @@ public:
 };
 
 ADD_COMMAND(RSCanvasDrawingNodeCreate,
-    ARG(CANVAS_DRAWING_NODE, CANVAS_DRAWING_NODE_CREATE, RSCanvasDrawingNodeCommandHelper::Create, NodeId, bool))
-ADD_COMMAND(
-    RSCanvasDrawingNodeResetSurface, ARG(CANVAS_DRAWING_NODE, CANVAS_DRAWING_NODE_RESET_SURFACE,
-                                         RSCanvasDrawingNodeCommandHelper::ResetSurface, NodeId, int32_t, int32_t))
+    ARG(PERMISSION_APP, CANVAS_DRAWING_NODE, CANVAS_DRAWING_NODE_CREATE,
+        RSCanvasDrawingNodeCommandHelper::Create, NodeId, bool))
+ADD_COMMAND(RSCanvasDrawingNodeResetSurface,
+    ARG(PERMISSION_APP, CANVAS_DRAWING_NODE, CANVAS_DRAWING_NODE_RESET_SURFACE,
+        RSCanvasDrawingNodeCommandHelper::ResetSurface, NodeId, int32_t, int32_t))
 
 } // namespace Rosen
 } // namespace OHOS

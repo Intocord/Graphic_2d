@@ -312,6 +312,74 @@ uint32_t CmdList::SetupBaseObj(const std::vector<std::shared_ptr<ExtendImageBase
     return imageBaseObjVec_.size();
 }
 
+uint32_t CmdList::AddImageNineObject(const std::shared_ptr<ExtendImageNineObject>& object)
+{
+    std::lock_guard<std::mutex> lock(imageNineObjectMutex_);
+    imageNineObjectVec_.emplace_back(object);
+    return static_cast<uint32_t>(imageNineObjectVec_.size()) - 1;
+}
+
+std::shared_ptr<ExtendImageNineObject> CmdList::GetImageNineObject(uint32_t id)
+{
+    std::lock_guard<std::mutex> lock(imageNineObjectMutex_);
+    if (id >= imageNineObjectVec_.size()) {
+        return nullptr;
+    }
+    return imageNineObjectVec_[id];
+}
+
+uint32_t CmdList::GetAllImageNineObject(std::vector<std::shared_ptr<ExtendImageNineObject>>& objectList)
+{
+    std::lock_guard<std::mutex> lock(imageNineObjectMutex_);
+    for (const auto &object : imageNineObjectVec_) {
+        objectList.emplace_back(object);
+    }
+    return objectList.size();
+}
+
+uint32_t CmdList::SetupImageNineObject(const std::vector<std::shared_ptr<ExtendImageNineObject>>& objectList)
+{
+    std::lock_guard<std::mutex> lock(imageNineObjectMutex_);
+    for (const auto &object : objectList) {
+        imageNineObjectVec_.emplace_back(object);
+    }
+    return imageNineObjectVec_.size();
+}
+
+uint32_t CmdList::AddImageLatticeObject(const std::shared_ptr<ExtendImageLatticeObject>& object)
+{
+    std::lock_guard<std::mutex> lock(imageLatticeObjectMutex_);
+    imageLatticeObjectVec_.emplace_back(object);
+    return static_cast<uint32_t>(imageLatticeObjectVec_.size()) - 1;
+}
+
+std::shared_ptr<ExtendImageLatticeObject> CmdList::GetImageLatticeObject(uint32_t id)
+{
+    std::lock_guard<std::mutex> lock(imageLatticeObjectMutex_);
+    if (id >= imageLatticeObjectVec_.size()) {
+        return nullptr;
+    }
+    return imageLatticeObjectVec_[id];
+}
+
+uint32_t CmdList::GetAllImageLatticeObject(std::vector<std::shared_ptr<ExtendImageLatticeObject>>& objectList)
+{
+    std::lock_guard<std::mutex> lock(imageLatticeObjectMutex_);
+    for (const auto &object : imageLatticeObjectVec_) {
+        objectList.emplace_back(object);
+    }
+    return objectList.size();
+}
+
+uint32_t CmdList::SetupImageLatticeObject(const std::vector<std::shared_ptr<ExtendImageLatticeObject>>& objectList)
+{
+    std::lock_guard<std::mutex> lock(imageLatticeObjectMutex_);
+    for (const auto &object : objectList) {
+        imageLatticeObjectVec_.emplace_back(object);
+    }
+    return imageLatticeObjectVec_.size();
+}
+
 void CmdList::CopyObjectTo(CmdList& other) const
 {
 #ifdef SUPPORT_OHOS_PIXMAP
@@ -375,111 +443,6 @@ std::shared_ptr<ExtendDrawFuncObj> CmdList::GetDrawFuncObj(uint32_t id)
         return nullptr;
     }
     return drawFuncObjVec_[id];
-}
-
-std::string CmdList::ProfilerPushAllocators()
-{
-    std::stringstream stream;
-    size_t size;
-
-    {
-        std::lock_guard<std::recursive_mutex> lock(mutex_);
-
-        size = opAllocator_.GetSize();
-        stream.write(reinterpret_cast<const char*>(&size), sizeof(size));
-        stream.write(reinterpret_cast<const char*>(opAllocator_.GetData()), opAllocator_.GetSize());
-
-        size = imageAllocator_.GetSize();
-        stream.write(reinterpret_cast<const char*>(&size), sizeof(size));
-        stream.write(reinterpret_cast<const char*>(imageAllocator_.GetData()), imageAllocator_.GetSize());
-
-        size = bitmapAllocator_.GetSize();
-        stream.write(reinterpret_cast<const char*>(&size), sizeof(size));
-        stream.write(reinterpret_cast<const char*>(bitmapAllocator_.GetData()), bitmapAllocator_.GetSize());
-
-        size = imageHandleVec_.size();
-        stream.write(reinterpret_cast<const char*>(&size), sizeof(size));
-    }
-
-    {
-        std::lock_guard<std::mutex> lock(imageObjectMutex_);
-        size = imageObjectVec_.size();
-        stream.write(reinterpret_cast<const char*>(&size), sizeof(size));
-    }
-
-    {
-        std::lock_guard<std::mutex> lock(imageBaseObjMutex_);
-        size = imageBaseObjVec_.size();
-        stream.write(reinterpret_cast<const char*>(&size), sizeof(size));
-    }
-
-    {
-        std::lock_guard<std::mutex> lock(extendObjectMutex_);
-        size = extendObjectVec_.size();
-        stream.write(reinterpret_cast<const char*>(&size), sizeof(size));
-    }
-
-    {
-        std::lock_guard<std::mutex> lock(drawFuncObjMutex_);
-        size = drawFuncObjVec_.size();
-        stream.write(reinterpret_cast<const char*>(&size), sizeof(size));
-    }
-
-    return stream.str();
-}
-
-void CmdList::ProfilerPopAllocators(const std::string& data)
-{
-    std::vector<uint8_t> buffer;
-    size_t bufferSize;
-    std::stringstream stream(data);
-    size_t size;
-
-    {
-        std::lock_guard<std::recursive_mutex> lock(mutex_);
-
-        stream.read(reinterpret_cast<char*>(&bufferSize), sizeof(bufferSize));
-        buffer.resize(bufferSize);
-        stream.read(reinterpret_cast<char*>(buffer.data()), bufferSize);
-        opAllocator_.BuildFromDataWithCopy(buffer.data(), bufferSize);
-
-        stream.read(reinterpret_cast<char*>(&bufferSize), sizeof(bufferSize));
-        buffer.resize(bufferSize);
-        stream.read(reinterpret_cast<char*>(buffer.data()), bufferSize);
-        imageAllocator_.BuildFromDataWithCopy(buffer.data(), bufferSize);
-
-        stream.read(reinterpret_cast<char*>(&bufferSize), sizeof(bufferSize));
-        buffer.resize(bufferSize);
-        stream.read(reinterpret_cast<char*>(buffer.data()), bufferSize);
-        bitmapAllocator_.BuildFromDataWithCopy(buffer.data(), bufferSize);
-
-        stream.read(reinterpret_cast<char*>(&size), sizeof(size));
-        imageHandleVec_.resize(size);
-    }
-
-    {
-        std::lock_guard<std::mutex> lock(imageObjectMutex_);
-        stream.read(reinterpret_cast<char*>(&size), sizeof(size));
-        imageObjectVec_.resize(size);
-    }
-
-    {
-        std::lock_guard<std::mutex> lock(imageBaseObjMutex_);
-        stream.read(reinterpret_cast<char*>(&size), sizeof(size));
-        imageBaseObjVec_.resize(size);
-    }
-
-    {
-        std::lock_guard<std::mutex> lock(extendObjectMutex_);
-        stream.read(reinterpret_cast<char*>(&size), sizeof(size));
-        extendObjectVec_.resize(size);
-    }
-
-    {
-        std::lock_guard<std::mutex> lock(drawFuncObjMutex_);
-        stream.read(reinterpret_cast<char*>(&size), sizeof(size));
-        drawFuncObjVec_.resize(size);
-    }
 }
 
 } // namespace Drawing

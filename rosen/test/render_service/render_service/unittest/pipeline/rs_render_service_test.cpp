@@ -15,9 +15,11 @@
 
 #include "gtest/gtest.h"
 #include "limit_number.h"
-#include "pipeline/rs_main_thread.h"
-#include "pipeline/rs_render_service.h"
+#include "pipeline/main_thread/rs_main_thread.h"
+#include "pipeline/main_thread/rs_render_service.h"
 #include "screen_manager/rs_screen_manager.h"
+#include "gfx/dump/rs_dump_manager.h"
+#include "graphic_feature_param_manager.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -107,41 +109,34 @@ HWTEST_F(RSRenderServiceUnitTest, DoDump002, TestSize.Level1)
     ASSERT_NE(dumpResult.size(), 0);
 }
 
-/**
- * @tc.name: DoDump003
- * @tc.desc: test DoDump, with different single arg.
- * @tc.type: FUNC
- * @tc.require: issueIAJCOS
- */
-HWTEST_F(RSRenderServiceUnitTest, DoDump003, TestSize.Level1)
+// resolve the problem of super-lager function.
+void DoDumpSingleArg(sptr<RSRenderService> renderService)
 {
-    auto renderService = GetAndInitRenderService();
-    ASSERT_NE(renderService, nullptr);
-    ASSERT_NE(renderService->mainThread_, nullptr);
-    ASSERT_NE(renderService->screenManager_, nullptr);
-
     std::string dumpResult = "";
-
+    
     dumpResult = GetDumpResult(renderService, u"screen");
     ASSERT_TRUE(dumpResult.find("screen") != std::string::npos);
 
     dumpResult = GetDumpResult(renderService, u"surface");
     ASSERT_TRUE(dumpResult.find("surface") != std::string::npos);
 
-    dumpResult = GetDumpResult(renderService, u"fps");
+    dumpResult = GetDumpResult(renderService, u"fps Surface");
+    ASSERT_TRUE(dumpResult.find("fps") != std::string::npos);
+
+    dumpResult = GetDumpResult(renderService, u"fps DisplayNode");
     ASSERT_TRUE(dumpResult.find("fps") != std::string::npos);
 
     dumpResult = GetDumpResult(renderService, u"nodeNotOnTree");
-    ASSERT_TRUE(dumpResult.find("Node Not On Tree") != std::string::npos);
+    ASSERT_TRUE(dumpResult.find("nodeNotOnTree") != std::string::npos);
 
     dumpResult = GetDumpResult(renderService, u"allSurfacesMem");
-    ASSERT_TRUE(dumpResult.find("All Surfaces Memory Size") != std::string::npos);
+    ASSERT_TRUE(dumpResult.find("allSurfacesMem") != std::string::npos);
 
     dumpResult = GetDumpResult(renderService, u"RSTree");
-    ASSERT_TRUE(dumpResult.find("RenderServiceTreeDump") != std::string::npos);
+    ASSERT_TRUE(dumpResult.find("RSTree") != std::string::npos);
 
     dumpResult = GetDumpResult(renderService, u"MultiRSTrees");
-    ASSERT_TRUE(dumpResult.find("RenderServiceTreeDump") != std::string::npos);
+    ASSERT_TRUE(dumpResult.find("MultiRSTrees") != std::string::npos);
 
     dumpResult = GetDumpResult(renderService, u"EventParamList");
     ASSERT_TRUE(dumpResult.find("EventParamList") != std::string::npos);
@@ -158,7 +153,10 @@ HWTEST_F(RSRenderServiceUnitTest, DoDump003, TestSize.Level1)
     dumpResult = GetDumpResult(renderService, u"surfacenode");
     ASSERT_TRUE(dumpResult.find("surfacenode") != std::string::npos);
 
-    dumpResult = GetDumpResult(renderService, u"fpsClear");
+    dumpResult = GetDumpResult(renderService, u"fpsClear Surface");
+    ASSERT_TRUE(dumpResult.find("fpsClear") != std::string::npos);
+
+    dumpResult = GetDumpResult(renderService, u"fpsClear DisplayNode");
     ASSERT_TRUE(dumpResult.find("fpsClear") != std::string::npos);
 
     dumpResult = GetDumpResult(renderService, u"dumpNode");
@@ -174,9 +172,70 @@ HWTEST_F(RSRenderServiceUnitTest, DoDump003, TestSize.Level1)
     ASSERT_TRUE(dumpResult.find("hitchs") != std::string::npos);
 
     dumpResult = GetDumpResult(renderService, u"rsLogFlag");
-    ASSERT_TRUE(dumpResult.find("dump") != std::string::npos);
+    ASSERT_TRUE(dumpResult.find("rsLogFlag") != std::string::npos);
 
     dumpResult = GetDumpResult(renderService, u"flushJankStatsRs");
     ASSERT_TRUE(dumpResult.find("flushJankStatsRs") != std::string::npos);
+
+    dumpResult = GetDumpResult(renderService, u"client");
+    ASSERT_TRUE(dumpResult.find("client") != std::string::npos);
 }
+
+/**
+ * @tc.name: DoDump003
+ * @tc.desc: test DoDump, with different single arg.
+ * @tc.type: FUNC
+ * @tc.require: issueIAJCOS
+ */
+HWTEST_F(RSRenderServiceUnitTest, DoDump003, TestSize.Level1)
+{
+    auto renderService = GetAndInitRenderService();
+    ASSERT_NE(renderService, nullptr);
+    ASSERT_NE(renderService->mainThread_, nullptr);
+    ASSERT_NE(renderService->screenManager_, nullptr);
+
+    DoDumpSingleArg(renderService);
+}
+
+/**
+ * @tc.name: RSGfxDumpInit001
+ * @tc.desc: test RSGfxDumpInit
+ * @tc.type: FUNC
+ * @tc.require: issueIAJCOS
+ */
+HWTEST_F(RSRenderServiceUnitTest, RSGfxDumpInit001, TestSize.Level1)
+{
+    auto renderService = GetAndInitRenderService();
+    ASSERT_NE(renderService, nullptr);
+
+    ASSERT_EQ(RSDumpManager::GetInstance().rsDumpHanderMap_.size(), 1);
+    renderService->RSGfxDumpInit();
+    ASSERT_NE(RSDumpManager::GetInstance().rsDumpHanderMap_.size(), 1);
+}
+
+/**
+ * @tc.name: InitLoadOptParams001
+ * @tc.desc: test InitLoadOptParams
+ * @tc.type: FUNC
+ * @tc.require: issueIC2UGT
+ */
+HWTEST_F(RSRenderServiceUnitTest, InitLoadOptParams001, TestSize.Level1)
+{
+    auto renderService = GetAndInitRenderService();
+    ASSERT_NE(renderService, nullptr);
+
+    LoadOptParams params;
+    renderService->InitLoadOptParams(params);
+
+    auto& paramsForScreen = params.loadOptParamsForScreen;
+    auto& paramsForHdiBackend = paramsForScreen.loadOptParamsForHdiBackend;
+    auto& paramsForHdiOutput = paramsForHdiBackend.loadOptParamsForHdiOutput;
+    auto& switchParams = paramsForHdiOutput.switchParams;
+    ASSERT_NE(switchParams.size(), 0);
+    ASSERT_TRUE(switchParams.find(IS_MERGE_FENCE_SKIPPED) != switchParams.end());
+
+    auto isMergeFenceSkipped = switchParams.at(IS_MERGE_FENCE_SKIPPED);
+    EXPECT_EQ(isMergeFenceSkipped, LoadOptimizationParam::IsMergeFenceSkipped());
+}
+
 } // namespace OHOS::Rosen

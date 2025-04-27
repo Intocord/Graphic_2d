@@ -32,6 +32,8 @@ class VSyncControllerCallback : public VSyncController::Callback {
 public:
     void OnVSyncEvent(int64_t now, int64_t period,
         uint32_t refreshRate, VSyncMode vsyncMode, uint32_t vsyncMaxRefreshRate) override;
+    void OnDVSyncEvent(int64_t now, int64_t period,
+        uint32_t refreshRate, VSyncMode vsyncMode, uint32_t vsyncMaxRefreshRate) override;
     void OnConnsRefreshRateChanged(const std::vector<std::pair<uint64_t, uint32_t>> &refreshRates) override;
 };
 
@@ -51,6 +53,8 @@ void VSyncControllerTest::TearDownTestCase()
 
 void VSyncControllerCallback::OnVSyncEvent(int64_t now, int64_t period,
     uint32_t refreshRate, VSyncMode vsyncMode, uint32_t vsyncMaxRefreshRate) {}
+void VSyncControllerCallback::OnDVSyncEvent(int64_t now, int64_t period,
+    uint32_t refreshRate, VSyncMode vsyncMode, uint32_t vsyncMaxRefreshRate) {}
 
 void VSyncControllerCallback::OnConnsRefreshRateChanged(const std::vector<std::pair<uint64_t, uint32_t>> &refreshRates)
 {
@@ -65,8 +69,9 @@ void VSyncControllerCallback::OnConnsRefreshRateChanged(const std::vector<std::p
  */
 HWTEST_F(VSyncControllerTest, SetEnable001, Function | MediumTest | Level2)
 {
-    bool isGeneratorEnable = false;
-    ASSERT_EQ(VSyncControllerTest::vsyncController_->SetEnable(true, isGeneratorEnable), VSYNC_ERROR_OK);
+    bool vsyncEnabledFlag = false;
+    ASSERT_EQ(VSyncControllerTest::vsyncController_->SetEnable(true, vsyncEnabledFlag), VSYNC_ERROR_OK);
+    ASSERT_EQ(vsyncEnabledFlag, true);
 }
 
 /*
@@ -117,8 +122,9 @@ HWTEST_F(VSyncControllerTest, SetPhaseOffset001, Function | MediumTest | Level2)
  */
 HWTEST_F(VSyncControllerTest, SetEnable002, Function | MediumTest | Level2)
 {
-    bool isGeneratorEnable = false;
-    ASSERT_EQ(VSyncControllerTest::vsyncController_->SetEnable(false, isGeneratorEnable), VSYNC_ERROR_OK);
+    bool vsyncEnabledFlag = true;
+    ASSERT_EQ(VSyncControllerTest::vsyncController_->SetEnable(false, vsyncEnabledFlag), VSYNC_ERROR_OK);
+    ASSERT_EQ(vsyncEnabledFlag, false);
 }
 
 /*

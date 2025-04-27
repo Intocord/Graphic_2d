@@ -25,58 +25,63 @@
 namespace OHOS {
 namespace Rosen {
 
+//Each command HAVE TO have UNIQUE ID in ALL HISTORY
+//If a command is not used and you want to delete it,
+//just COMMENT it - and never use this value anymore
 enum RSNodeCommandType : uint16_t {
-    ADD_MODIFIER,
-    REMOVE_MODIFIER,
+    ADD_MODIFIER = 0x0000,
+    REMOVE_MODIFIER = 0x0001,
 
-    UPDATE_MODIFIER_BOOL,
-    UPDATE_MODIFIER_FLOAT,
-    UPDATE_MODIFIER_INT,
-    UPDATE_MODIFIER_COLOR,
-    UPDATE_MODIFIER_GRAVITY,
-    UPDATE_MODIFIER_MATRIX3F,
-    UPDATE_MODIFIER_QUATERNION,
-    UPDATE_MODIFIER_FILTER_PTR,
-    UPDATE_MODIFIER_IMAGE_PTR,
-    UPDATE_MODIFIER_MASK_PTR,
-    UPDATE_MODIFIER_PATH_PTR,
-    UPDATE_MODIFIER_DYNAMIC_BRIGHTNESS,
-    UPDATE_MODIFIER_GRADIENT_BLUR_PTR,
-    UPDATE_MODIFIER_EMITTER_UPDATER_PTR,
-    UPDATE_MODIFIER_NOISE_FIELD_PTR,
-    UPDATE_MODIFIER_SHADER_PTR,
-    UPDATE_MODIFIER_VECTOR2F,
-    UPDATE_MODIFIER_VECTOR4_BORDER_STYLE,
-    UPDATE_MODIFIER_VECTOR4_COLOR,
-    UPDATE_MODIFIER_VECTOR4F,
-    UPDATE_MODIFIER_RRECT,
-    UPDATE_MODIFIER_DRAW_CMD_LIST,
-    UPDATE_MODIFIER_DRAWING_MATRIX,
+    UPDATE_MODIFIER_BOOL = 0x0100,
+    UPDATE_MODIFIER_FLOAT = 0x0101,
+    UPDATE_MODIFIER_INT = 0x0102,
+    UPDATE_MODIFIER_COLOR = 0x0103,
+    UPDATE_MODIFIER_GRAVITY = 0x0104,
+    UPDATE_MODIFIER_MATRIX3F = 0x0105,
+    UPDATE_MODIFIER_QUATERNION = 0x0106,
+    UPDATE_MODIFIER_FILTER_PTR = 0x0107,
+    UPDATE_MODIFIER_IMAGE_PTR = 0x0108,
+    UPDATE_MODIFIER_MASK_PTR = 0x0109,
+    UPDATE_MODIFIER_PATH_PTR = 0x010A,
+    UPDATE_MODIFIER_DYNAMIC_BRIGHTNESS = 0x010B,
+    UPDATE_MODIFIER_GRADIENT_BLUR_PTR = 0x010C,
+    UPDATE_MODIFIER_EMITTER_UPDATER_PTR = 0x010D,
+    UPDATE_MODIFIER_NOISE_FIELD_PTR = 0x010E,
+    UPDATE_MODIFIER_SHADER_PTR = 0x010F,
+    UPDATE_MODIFIER_VECTOR2F = 0x0110,
+    UPDATE_MODIFIER_VECTOR3F = 0x0111,
+    UPDATE_MODIFIER_VECTOR4_BORDER_STYLE = 0x0112,
+    UPDATE_MODIFIER_VECTOR4_COLOR = 0x0113,
+    UPDATE_MODIFIER_VECTOR4F = 0x0114,
+    UPDATE_MODIFIER_RRECT = 0x0115,
+    UPDATE_MODIFIER_DRAW_CMD_LIST = 0x0116,
+    UPDATE_MODIFIER_DRAWING_MATRIX = 0x0117,
 
-    SET_FREEZE,
-    SET_DRAW_REGION,
-    SET_OUT_OF_PARENT,
-    SET_TAKE_SURFACE_CAPTURE_FOR_UI_FLAG,
+    SET_FREEZE = 0x0200,
+    SET_DRAW_REGION = 0x0201,
+    SET_OUT_OF_PARENT = 0x0202,
+    SET_TAKE_SURFACE_CAPTURE_FOR_UI_FLAG = 0x0203,
+    SET_UIFIRST_SWITCH = 0x0204,
 
-    REGISTER_GEOMETRY_TRANSITION,
-    UNREGISTER_GEOMETRY_TRANSITION,
+    REGISTER_GEOMETRY_TRANSITION = 0x0300,
+    UNREGISTER_GEOMETRY_TRANSITION = 0x0301,
 
-    MARK_NODE_GROUP,
-    MARK_NODE_SINGLE_FRAME_COMPOSER,
-    MARK_SUGGEST_OPINC_NODE,
+    MARK_NODE_GROUP = 0x0400,
+    MARK_NODE_SINGLE_FRAME_COMPOSER = 0x0401,
+    MARK_SUGGEST_OPINC_NODE = 0x0402,
 
-    MARK_UIFIRST_NODE,
-    MARK_UIFIRST_NODE_FORCE,
+    MARK_UIFIRST_NODE = 0x0500,
+    MARK_UIFIRST_NODE_FORCE = 0x0501,
 
-    SET_NODE_NAME,
-    UPDATE_MODIFIER_MOTION_BLUR_PTR,
-    UPDATE_MODIFIER_MAGNIFIER_PTR,
-    UPDATE_MODIFIER_WATER_RIPPLE,
-    UPDATE_MODIFIER_FLY_OUT,
-    REMOVE_ALL_MODIFIERS,
+    SET_NODE_NAME = 0x0600,
+    UPDATE_MODIFIER_MOTION_BLUR_PTR = 0x0601,
+    UPDATE_MODIFIER_MAGNIFIER_PTR = 0x0602,
+    UPDATE_MODIFIER_WATER_RIPPLE = 0x0603,
+    UPDATE_MODIFIER_FLY_OUT = 0x0604,
+    REMOVE_ALL_MODIFIERS = 0x0605,
 
-    DUMP_CLIENT_NODE_TREE,
-    COMMIT_DUMP_CLIENT_NODE_TREE,
+    DUMP_CLIENT_NODE_TREE = 0x0700,
+    COMMIT_DUMP_CLIENT_NODE_TREE = 0x0701,
 };
 
 class RSB_EXPORT RSNodeCommandHelper {
@@ -142,10 +147,13 @@ public:
 
     static void MarkUifirstNode(RSContext& context, NodeId nodeId, bool isUifirstNode);
     static void ForceUifirstNode(RSContext& context, NodeId nodeId, bool isForceFlag, bool isUifirstEnable);
+    static void SetUIFirstSwitch(RSContext& context, NodeId nodeId, RSUIFirstSwitch uiFirstSwitch);
     static void SetDrawRegion(RSContext& context, NodeId nodeId, std::shared_ptr<RectF> rect);
     static void SetOutOfParent(RSContext& context, NodeId nodeId, OutOfParentType outOfParent);
+    static void SetTakeSurfaceForUIFlag(RSContext& context, NodeId nodeId);
 
-    static void RegisterGeometryTransitionPair(RSContext& context, NodeId inNodeId, NodeId outNodeId);
+    static void RegisterGeometryTransitionPair(RSContext& context, NodeId inNodeId, NodeId outNodeId,
+        const bool isInSameWindow);
     static void UnregisterGeometryTransitionPair(RSContext& context, NodeId inNodeId, NodeId outNodeId);
 
     using DumpNodeTreeProcessor = std::function<void(NodeId, pid_t, uint32_t)>;
@@ -159,136 +167,165 @@ public:
 };
 
 ADD_COMMAND(RSAddModifier,
-    ARG(RS_NODE, ADD_MODIFIER, RSNodeCommandHelper::AddModifier, NodeId, std::shared_ptr<RSRenderModifier>))
+    ARG(PERMISSION_APP, RS_NODE, ADD_MODIFIER,
+        RSNodeCommandHelper::AddModifier, NodeId, std::shared_ptr<RSRenderModifier>))
 ADD_COMMAND(RSRemoveModifier,
-    ARG(RS_NODE, REMOVE_MODIFIER, RSNodeCommandHelper::RemoveModifier, NodeId, PropertyId))
+    ARG(PERMISSION_APP, RS_NODE, REMOVE_MODIFIER,
+        RSNodeCommandHelper::RemoveModifier, NodeId, PropertyId))
 
 ADD_COMMAND(RSUpdatePropertyBool,
-    ARG(RS_NODE, UPDATE_MODIFIER_BOOL, RSNodeCommandHelper::UpdateModifier<bool>,
-        NodeId, bool, PropertyId, PropertyUpdateType))
+    ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_BOOL,
+        RSNodeCommandHelper::UpdateModifier<bool>, NodeId, bool, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyFloat,
-    ARG(RS_NODE, UPDATE_MODIFIER_FLOAT, RSNodeCommandHelper::UpdateModifier<float>,
-        NodeId, float, PropertyId, PropertyUpdateType))
+    ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_FLOAT,
+        RSNodeCommandHelper::UpdateModifier<float>, NodeId, float, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyInt,
-    ARG(RS_NODE, UPDATE_MODIFIER_INT, RSNodeCommandHelper::UpdateModifier<int>,
-        NodeId, int, PropertyId, PropertyUpdateType))
+    ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_INT,
+        RSNodeCommandHelper::UpdateModifier<int>, NodeId, int, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyColor,
-    ARG(RS_NODE, UPDATE_MODIFIER_COLOR, RSNodeCommandHelper::UpdateModifier<Color>,
-        NodeId, Color, PropertyId, PropertyUpdateType))
+    ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_COLOR,
+        RSNodeCommandHelper::UpdateModifier<Color>, NodeId, Color, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyGravity,
-    ARG(RS_NODE, UPDATE_MODIFIER_GRAVITY, RSNodeCommandHelper::UpdateModifier<Gravity>,
-        NodeId, Gravity, PropertyId, PropertyUpdateType))
+    ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_GRAVITY,
+        RSNodeCommandHelper::UpdateModifier<Gravity>, NodeId, Gravity, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyMatrix3f,
-    ARG(RS_NODE, UPDATE_MODIFIER_MATRIX3F, RSNodeCommandHelper::UpdateModifier<Matrix3f>,
-        NodeId, Matrix3f, PropertyId, PropertyUpdateType))
+    ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_MATRIX3F,
+        RSNodeCommandHelper::UpdateModifier<Matrix3f>, NodeId, Matrix3f, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyQuaternion,
-    ARG(RS_NODE, UPDATE_MODIFIER_QUATERNION, RSNodeCommandHelper::UpdateModifier<Quaternion>,
-        NodeId, Quaternion, PropertyId, PropertyUpdateType))
+    ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_QUATERNION,
+        RSNodeCommandHelper::UpdateModifier<Quaternion>, NodeId, Quaternion, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyFilter,
-    ARG(RS_NODE, UPDATE_MODIFIER_FILTER_PTR, RSNodeCommandHelper::UpdateModifier<std::shared_ptr<RSFilter>>,
+    ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_FILTER_PTR,
+        RSNodeCommandHelper::UpdateModifier<std::shared_ptr<RSFilter>>,
         NodeId, std::shared_ptr<RSFilter>, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyImage,
-    ARG(RS_NODE, UPDATE_MODIFIER_IMAGE_PTR, RSNodeCommandHelper::UpdateModifier<std::shared_ptr<RSImage>>,
+    ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_IMAGE_PTR,
+        RSNodeCommandHelper::UpdateModifier<std::shared_ptr<RSImage>>,
         NodeId, std::shared_ptr<RSImage>, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyMask,
-    ARG(RS_NODE, UPDATE_MODIFIER_MASK_PTR, RSNodeCommandHelper::UpdateModifier<std::shared_ptr<RSMask>>,
+    ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_MASK_PTR,
+        RSNodeCommandHelper::UpdateModifier<std::shared_ptr<RSMask>>,
         NodeId, std::shared_ptr<RSMask>, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyPath,
-    ARG(RS_NODE, UPDATE_MODIFIER_PATH_PTR, RSNodeCommandHelper::UpdateModifier<std::shared_ptr<RSPath>>,
+    ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_PATH_PTR,
+        RSNodeCommandHelper::UpdateModifier<std::shared_ptr<RSPath>>,
         NodeId, std::shared_ptr<RSPath>, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyDynamicBrightness,
-    ARG(RS_NODE, UPDATE_MODIFIER_DYNAMIC_BRIGHTNESS,
+    ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_DYNAMIC_BRIGHTNESS,
         RSNodeCommandHelper::UpdateModifier<RSDynamicBrightnessPara>,
         NodeId, RSDynamicBrightnessPara, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyWaterRipple,
-    ARG(RS_NODE, UPDATE_MODIFIER_WATER_RIPPLE,
+    ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_WATER_RIPPLE,
         RSNodeCommandHelper::UpdateModifier<RSWaterRipplePara>,
         NodeId, RSWaterRipplePara, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyFlyOut,
-    ARG(RS_NODE, UPDATE_MODIFIER_FLY_OUT,
-        RSNodeCommandHelper::UpdateModifier<RSFlyOutPara>,
-        NodeId, RSFlyOutPara, PropertyId, PropertyUpdateType))
+    ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_FLY_OUT,
+        RSNodeCommandHelper::UpdateModifier<RSFlyOutPara>, NodeId, RSFlyOutPara, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyLinearGradientBlurPara,
-    ARG(RS_NODE, UPDATE_MODIFIER_GRADIENT_BLUR_PTR,
+    ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_GRADIENT_BLUR_PTR,
         RSNodeCommandHelper::UpdateModifier<std::shared_ptr<RSLinearGradientBlurPara>>,
         NodeId, std::shared_ptr<RSLinearGradientBlurPara>, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyMotionBlurPara,
-    ARG(RS_NODE, UPDATE_MODIFIER_MOTION_BLUR_PTR,
+    ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_MOTION_BLUR_PTR,
         RSNodeCommandHelper::UpdateModifier<std::shared_ptr<MotionBlurParam>>,
         NodeId, std::shared_ptr<MotionBlurParam>, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyMagnifierPara,
-    ARG(RS_NODE, UPDATE_MODIFIER_MAGNIFIER_PTR,
+    ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_MAGNIFIER_PTR,
         RSNodeCommandHelper::UpdateModifier<std::shared_ptr<RSMagnifierParams>>,
         NodeId, std::shared_ptr<RSMagnifierParams>, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyEmitterUpdater,
-    ARG(RS_NODE, UPDATE_MODIFIER_EMITTER_UPDATER_PTR,
+    ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_EMITTER_UPDATER_PTR,
         RSNodeCommandHelper::UpdateModifier<std::vector<std::shared_ptr<EmitterUpdater>>>,
         NodeId, std::vector<std::shared_ptr<EmitterUpdater>>, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyParticleNoiseFields,
-    ARG(RS_NODE, UPDATE_MODIFIER_NOISE_FIELD_PTR,
+    ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_NOISE_FIELD_PTR,
         RSNodeCommandHelper::UpdateModifier<std::shared_ptr<ParticleNoiseFields>>,
         NodeId, std::shared_ptr<ParticleNoiseFields>, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyShader,
-    ARG(RS_NODE, UPDATE_MODIFIER_SHADER_PTR, RSNodeCommandHelper::UpdateModifier<std::shared_ptr<RSShader>>,
+    ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_SHADER_PTR,
+        RSNodeCommandHelper::UpdateModifier<std::shared_ptr<RSShader>>,
         NodeId, std::shared_ptr<RSShader>, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyVector2f,
-    ARG(RS_NODE, UPDATE_MODIFIER_VECTOR2F, RSNodeCommandHelper::UpdateModifier<Vector2f>,
-        NodeId, Vector2f, PropertyId, PropertyUpdateType))
+    ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_VECTOR2F,
+        RSNodeCommandHelper::UpdateModifier<Vector2f>, NodeId, Vector2f, PropertyId, PropertyUpdateType))
+ADD_COMMAND(RSUpdatePropertyVector3f,
+    ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_VECTOR3F, RSNodeCommandHelper::UpdateModifier<Vector3f>,
+        NodeId, Vector3f, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyBorderStyle,
-    ARG(RS_NODE, UPDATE_MODIFIER_VECTOR4_BORDER_STYLE, RSNodeCommandHelper::UpdateModifier<Vector4<uint32_t>>,
+    ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_VECTOR4_BORDER_STYLE,
+        RSNodeCommandHelper::UpdateModifier<Vector4<uint32_t>>,
         NodeId, Vector4<uint32_t>, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyVector4Color,
-    ARG(RS_NODE, UPDATE_MODIFIER_VECTOR4_COLOR, RSNodeCommandHelper::UpdateModifier<Vector4<Color>>,
-        NodeId, Vector4<Color>, PropertyId, PropertyUpdateType))
+    ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_VECTOR4_COLOR,
+        RSNodeCommandHelper::UpdateModifier<Vector4<Color>>, NodeId, Vector4<Color>, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyVector4f,
-    ARG(RS_NODE, UPDATE_MODIFIER_VECTOR4F, RSNodeCommandHelper::UpdateModifier<Vector4f>,
-        NodeId, Vector4f, PropertyId, PropertyUpdateType))
+    ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_VECTOR4F,
+        RSNodeCommandHelper::UpdateModifier<Vector4f>, NodeId, Vector4f, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyRRect,
-    ARG(RS_NODE, UPDATE_MODIFIER_RRECT, RSNodeCommandHelper::UpdateModifier<RRect>,
-        NodeId, RRect, PropertyId, PropertyUpdateType))
+    ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_RRECT,
+        RSNodeCommandHelper::UpdateModifier<RRect>, NodeId, RRect, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyDrawCmdList,
-    ARG(RS_NODE, UPDATE_MODIFIER_DRAW_CMD_LIST, RSNodeCommandHelper::UpdateModifierDrawCmdList,
+    ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_DRAW_CMD_LIST,
+        RSNodeCommandHelper::UpdateModifierDrawCmdList,
         NodeId, Drawing::DrawCmdListPtr, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyDrawingMatrix,
-    ARG(RS_NODE, UPDATE_MODIFIER_DRAWING_MATRIX, RSNodeCommandHelper::UpdateModifier<Drawing::Matrix>,
-        NodeId, Drawing::Matrix, PropertyId, PropertyUpdateType))
+    ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_DRAWING_MATRIX,
+        RSNodeCommandHelper::UpdateModifier<Drawing::Matrix>, NodeId, Drawing::Matrix, PropertyId, PropertyUpdateType))
 
 ADD_COMMAND(RSSetFreeze,
-    ARG(RS_NODE, SET_FREEZE, RSNodeCommandHelper::SetFreeze, NodeId, bool))
+    ARG(PERMISSION_APP, RS_NODE, SET_FREEZE,
+        RSNodeCommandHelper::SetFreeze, NodeId, bool))
 ADD_COMMAND(RSSetNodeName,
-    ARG(RS_NODE, SET_NODE_NAME, RSNodeCommandHelper::SetNodeName, NodeId, std::string))
+    ARG(PERMISSION_APP, RS_NODE, SET_NODE_NAME,
+        RSNodeCommandHelper::SetNodeName, NodeId, std::string))
 ADD_COMMAND(RSMarkNodeGroup,
-    ARG(RS_NODE, MARK_NODE_GROUP, RSNodeCommandHelper::MarkNodeGroup, NodeId, bool, bool, bool))
+    ARG(PERMISSION_APP, RS_NODE, MARK_NODE_GROUP,
+        RSNodeCommandHelper::MarkNodeGroup, NodeId, bool, bool, bool))
 ADD_COMMAND(RSMarkNodeSingleFrameComposer,
-    ARG(RS_NODE, MARK_NODE_SINGLE_FRAME_COMPOSER, RSNodeCommandHelper::MarkNodeSingleFrameComposer,
-        NodeId, bool, pid_t))
+    ARG(PERMISSION_APP, RS_NODE, MARK_NODE_SINGLE_FRAME_COMPOSER,
+        RSNodeCommandHelper::MarkNodeSingleFrameComposer, NodeId, bool, pid_t))
 ADD_COMMAND(RSMarkSuggestOpincNode,
-    ARG(RS_NODE, MARK_SUGGEST_OPINC_NODE, RSNodeCommandHelper::MarkSuggestOpincNode, NodeId, bool, bool))
+    ARG(PERMISSION_APP, RS_NODE, MARK_SUGGEST_OPINC_NODE,
+        RSNodeCommandHelper::MarkSuggestOpincNode, NodeId, bool, bool))
 
 ADD_COMMAND(RSMarkUifirstNode,
-    ARG(RS_NODE, MARK_UIFIRST_NODE, RSNodeCommandHelper::MarkUifirstNode, NodeId, bool))
+    ARG(PERMISSION_APP, RS_NODE, MARK_UIFIRST_NODE,
+        RSNodeCommandHelper::MarkUifirstNode, NodeId, bool))
 
 ADD_COMMAND(RSForceUifirstNode,
-    ARG(RS_NODE, MARK_UIFIRST_NODE_FORCE, RSNodeCommandHelper::ForceUifirstNode, NodeId, bool, bool))
+    ARG(PERMISSION_APP, RS_NODE, MARK_UIFIRST_NODE_FORCE,
+        RSNodeCommandHelper::ForceUifirstNode, NodeId, bool, bool))
+
+ADD_COMMAND(RSSetUIFirstSwitch,
+    ARG(PERMISSION_APP, RS_NODE, SET_UIFIRST_SWITCH,
+        RSNodeCommandHelper::SetUIFirstSwitch, NodeId, RSUIFirstSwitch))
 
 ADD_COMMAND(RSSetDrawRegion,
-    ARG(RS_NODE, SET_DRAW_REGION, RSNodeCommandHelper::SetDrawRegion,
-        NodeId, std::shared_ptr<RectF>))
+    ARG(PERMISSION_APP, RS_NODE, SET_DRAW_REGION,
+        RSNodeCommandHelper::SetDrawRegion, NodeId, std::shared_ptr<RectF>))
 ADD_COMMAND(RSSetOutOfParent,
-    ARG(RS_NODE, SET_OUT_OF_PARENT, RSNodeCommandHelper::SetOutOfParent,
-        NodeId, OutOfParentType))
+    ARG(PERMISSION_APP, RS_NODE, SET_OUT_OF_PARENT,
+        RSNodeCommandHelper::SetOutOfParent, NodeId, OutOfParentType))
+
+ADD_COMMAND(RSSetTakeSurfaceForUIFlag,
+    ARG(PERMISSION_APP, RS_NODE, SET_TAKE_SURFACE_CAPTURE_FOR_UI_FLAG,
+        RSNodeCommandHelper::SetTakeSurfaceForUIFlag, NodeId))
 
 ADD_COMMAND(RSRegisterGeometryTransitionNodePair,
-    ARG(RS_NODE, REGISTER_GEOMETRY_TRANSITION, RSNodeCommandHelper::RegisterGeometryTransitionPair, NodeId, NodeId))
+    ARG(PERMISSION_APP, RS_NODE, REGISTER_GEOMETRY_TRANSITION,
+        RSNodeCommandHelper::RegisterGeometryTransitionPair, NodeId, NodeId, bool))
 ADD_COMMAND(RSUnregisterGeometryTransitionNodePair,
-    ARG(RS_NODE, UNREGISTER_GEOMETRY_TRANSITION, RSNodeCommandHelper::UnregisterGeometryTransitionPair, NodeId, NodeId))
+    ARG(PERMISSION_APP, RS_NODE, UNREGISTER_GEOMETRY_TRANSITION,
+        RSNodeCommandHelper::UnregisterGeometryTransitionPair, NodeId, NodeId))
 ADD_COMMAND(RSRemoveAllModifiers,
-    ARG(RS_NODE, REMOVE_ALL_MODIFIERS, RSNodeCommandHelper::RemoveAllModifiers, NodeId))
+    ARG(PERMISSION_APP, RS_NODE, REMOVE_ALL_MODIFIERS,
+        RSNodeCommandHelper::RemoveAllModifiers, NodeId))
 
 ADD_COMMAND(RSDumpClientNodeTree,
-    ARG(RS_NODE, DUMP_CLIENT_NODE_TREE, RSNodeCommandHelper::DumpClientNodeTree, NodeId, pid_t, uint32_t))
+    ARG(PERMISSION_APP, RS_NODE, DUMP_CLIENT_NODE_TREE,
+        RSNodeCommandHelper::DumpClientNodeTree, NodeId, pid_t, uint32_t))
 ADD_COMMAND(RSCommitDumpClientNodeTree,
-    ARG(RS_NODE, COMMIT_DUMP_CLIENT_NODE_TREE,
+    ARG(PERMISSION_APP, RS_NODE, COMMIT_DUMP_CLIENT_NODE_TREE,
         RSNodeCommandHelper::CommitDumpClientNodeTree, NodeId, pid_t, uint32_t, std::string))
 } // namespace Rosen
 } // namespace OHOS

@@ -87,7 +87,8 @@ void RSCanvasNodeTest::TearDown() {}
 HWTEST_F(RSCanvasNodeTest, Create001, TestSize.Level1)
 {
 	// return shared_ptr
-    RSCanvasNode::Create();
+    RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
+    ASSERT_NE(canvasNode, nullptr);
 }
 
 /**
@@ -98,7 +99,8 @@ HWTEST_F(RSCanvasNodeTest, Create001, TestSize.Level1)
 HWTEST_F(RSCanvasNodeTest, Create002, TestSize.Level1)
 {
 	// return shared_ptr
-    RSCanvasNode::Create(true);
+    RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create(true);
+    ASSERT_NE(canvasNode, nullptr);
 }
 
 /**
@@ -109,7 +111,8 @@ HWTEST_F(RSCanvasNodeTest, Create002, TestSize.Level1)
 HWTEST_F(RSCanvasNodeTest, Create003, TestSize.Level1)
 {
 	// return shared_ptr
-    RSCanvasNode::Create(false);
+    RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create(false);
+    ASSERT_NE(canvasNode, nullptr);
 }
 
 
@@ -274,6 +277,7 @@ HWTEST_F(RSCanvasNodeTest, SetPaintOrder001, TestSize.Level1)
      * @tc.steps: step1. create canvasNode and RSUIDirector
      */
     RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
+    ASSERT_NE(canvasNode, nullptr);
     canvasNode->SetPaintOrder(true);
 }
 
@@ -735,6 +739,7 @@ HWTEST_F(RSCanvasNodeTest, SetandGetCornerRadius005, TestSize.Level1)
 HWTEST_F(RSCanvasNodeTest, SetandGetRotationThree001, TestSize.Level1)
 {
     RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
+    ASSERT_NE(canvasNode, nullptr);
     canvasNode->SetRotation(floatData[1], floatData[2], floatData[3]);
 }
 
@@ -1920,6 +1925,8 @@ HWTEST_F(RSCanvasNodeTest, SetandGetBorderWidth005, TestSize.Level1)
 HWTEST_F(RSCanvasNodeTest, SetandGetBorderDashParams001, TestSize.Level1)
 {
     SetBorderDashParamsAndTest(FLOAT_DATA_ZERO);
+    RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
+    ASSERT_NE(canvasNode, nullptr);
 }
 
 /**
@@ -1930,6 +1937,8 @@ HWTEST_F(RSCanvasNodeTest, SetandGetBorderDashParams001, TestSize.Level1)
 HWTEST_F(RSCanvasNodeTest, SetandGetBorderDashParams002, TestSize.Level1)
 {
     SetBorderDashParamsAndTest(FLOAT_DATA_POSITIVE);
+    RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
+    ASSERT_NE(canvasNode, nullptr);
 }
 
 /**
@@ -1940,6 +1949,8 @@ HWTEST_F(RSCanvasNodeTest, SetandGetBorderDashParams002, TestSize.Level1)
 HWTEST_F(RSCanvasNodeTest, SetandGetBorderDashParams003, TestSize.Level1)
 {
     SetBorderDashParamsAndTest(FLOAT_DATA_NEGATIVE);
+    RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
+    ASSERT_NE(canvasNode, nullptr);
 }
 
 /**
@@ -1950,6 +1961,8 @@ HWTEST_F(RSCanvasNodeTest, SetandGetBorderDashParams003, TestSize.Level1)
 HWTEST_F(RSCanvasNodeTest, SetandGetBorderDashParams004, TestSize.Level1)
 {
     SetBorderDashParamsAndTest(FLOAT_DATA_MAX);
+    RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
+    ASSERT_NE(canvasNode, nullptr);
 }
 
 /**
@@ -1960,6 +1973,8 @@ HWTEST_F(RSCanvasNodeTest, SetandGetBorderDashParams004, TestSize.Level1)
 HWTEST_F(RSCanvasNodeTest, SetandGetBorderDashParams005, TestSize.Level1)
 {
     SetBorderDashParamsAndTest(FLOAT_DATA_MIN);
+    RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
+    ASSERT_NE(canvasNode, nullptr);
 }
 
 /**
@@ -1970,6 +1985,8 @@ HWTEST_F(RSCanvasNodeTest, SetandGetBorderDashParams005, TestSize.Level1)
 HWTEST_F(RSCanvasNodeTest, SetandGetOutlineDashParams001, TestSize.Level1)
 {
     SetOutlineDashParamsAndTest(FLOAT_DATA_ZERO);
+    RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
+    ASSERT_NE(canvasNode, nullptr);
 }
 
 /**
@@ -1980,6 +1997,8 @@ HWTEST_F(RSCanvasNodeTest, SetandGetOutlineDashParams001, TestSize.Level1)
 HWTEST_F(RSCanvasNodeTest, SetandGetOutlineDashParams002, TestSize.Level1)
 {
     SetOutlineDashParamsAndTest(FLOAT_DATA_POSITIVE);
+    RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
+    ASSERT_NE(canvasNode, nullptr);
 }
 
 /**
@@ -1990,6 +2009,8 @@ HWTEST_F(RSCanvasNodeTest, SetandGetOutlineDashParams002, TestSize.Level1)
 HWTEST_F(RSCanvasNodeTest, SetandGetOutlineDashParams003, TestSize.Level1)
 {
     SetOutlineDashParamsAndTest(FLOAT_DATA_NEGATIVE);
+    RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
+    ASSERT_NE(canvasNode, nullptr);
 }
 
 /**
@@ -2000,6 +2021,8 @@ HWTEST_F(RSCanvasNodeTest, SetandGetOutlineDashParams003, TestSize.Level1)
 HWTEST_F(RSCanvasNodeTest, SetandGetOutlineDashParams004, TestSize.Level1)
 {
     SetOutlineDashParamsAndTest(FLOAT_DATA_MAX);
+    RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
+    ASSERT_NE(canvasNode, nullptr);
 }
 
 /**
@@ -2010,6 +2033,8 @@ HWTEST_F(RSCanvasNodeTest, SetandGetOutlineDashParams004, TestSize.Level1)
 HWTEST_F(RSCanvasNodeTest, SetandGetOutlineDashParams005, TestSize.Level1)
 {
     SetOutlineDashParamsAndTest(FLOAT_DATA_MIN);
+    RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
+    ASSERT_NE(canvasNode, nullptr);
 }
 
 /**
@@ -3089,6 +3114,7 @@ HWTEST_F(RSCanvasNodeTest, SetandGetFrameGravity012, TestSize.Level1)
 HWTEST_F(RSCanvasNodeTest, NotifyTransition001, TestSize.Level1)
 {
     RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
+    ASSERT_NE(canvasNode, nullptr);
     canvasNode->NotifyTransition(RSTransitionEffect::Create(), true);
 }
 
@@ -3100,6 +3126,7 @@ HWTEST_F(RSCanvasNodeTest, NotifyTransition001, TestSize.Level1)
 HWTEST_F(RSCanvasNodeTest, NotifyTransition002, TestSize.Level1)
 {
     RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
+    ASSERT_NE(canvasNode, nullptr);
     canvasNode->NotifyTransition(RSTransitionEffect::Create(), false);
 }
 
@@ -3228,6 +3255,7 @@ HWTEST_F(RSCanvasNodeTest, SetandGetBorderColor003, TestSize.Level1)
 HWTEST_F(RSCanvasNodeTest, SetandGetRotationVector001, TestSize.Level1)
 {
     RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
+    ASSERT_NE(canvasNode, nullptr);
     Vector4f quaternion(std::numeric_limits<int>::min(), 2.f, 3.f, 4.f);
     canvasNode->SetRotation(quaternion);
 }
@@ -3240,6 +3268,7 @@ HWTEST_F(RSCanvasNodeTest, SetandGetRotationVector001, TestSize.Level1)
 HWTEST_F(RSCanvasNodeTest, SetandGetTranslateVector001, TestSize.Level1)
 {
     RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
+    ASSERT_NE(canvasNode, nullptr);
     Vector2f quaternion(std::numeric_limits<int>::max(), 2.f);
     canvasNode->SetTranslate(quaternion);
 }
@@ -3405,6 +3434,7 @@ HWTEST_F(RSCanvasNodeTest, SetandGetClipBounds001, TestSize.Level1)
 HWTEST_F(RSCanvasNodeTest, GetId001, TestSize.Level1)
 {
     RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
+    ASSERT_NE(canvasNode, nullptr);
     canvasNode->GetId();
 }
 
@@ -3416,6 +3446,7 @@ HWTEST_F(RSCanvasNodeTest, GetId001, TestSize.Level1)
 HWTEST_F(RSCanvasNodeTest, GetStagingProperties001, TestSize.Level1)
 {
     RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
+    ASSERT_NE(canvasNode, nullptr);
     canvasNode->GetStagingProperties();
 }
 
@@ -3427,6 +3458,7 @@ HWTEST_F(RSCanvasNodeTest, GetStagingProperties001, TestSize.Level1)
 HWTEST_F(RSCanvasNodeTest, GetMotionPathOption002, TestSize.Level1)
 {
     RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
+    ASSERT_NE(canvasNode, nullptr);
     canvasNode->GetMotionPathOption();
 }
 
@@ -3438,6 +3470,7 @@ HWTEST_F(RSCanvasNodeTest, GetMotionPathOption002, TestSize.Level1)
 HWTEST_F(RSCanvasNodeTest, SetBgImage001, TestSize.Level1)
 {
     RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
+    ASSERT_NE(canvasNode, nullptr);
     auto image = std::make_shared<RSImage>();
     canvasNode->SetBgImage(image);
 }
@@ -3450,6 +3483,7 @@ HWTEST_F(RSCanvasNodeTest, SetBgImage001, TestSize.Level1)
 HWTEST_F(RSCanvasNodeTest, SetBackgroundShader001, TestSize.Level1)
 {
     RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
+    ASSERT_NE(canvasNode, nullptr);
     auto shader = RSShader::CreateRSShader();
     canvasNode->SetBackgroundShader(shader);
 }
@@ -3462,6 +3496,7 @@ HWTEST_F(RSCanvasNodeTest, SetBackgroundShader001, TestSize.Level1)
 HWTEST_F(RSCanvasNodeTest, SetCompositingFilter001, TestSize.Level1)
 {
     RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
+    ASSERT_NE(canvasNode, nullptr);
     auto compositingFilter = RSFilter::CreateBlurFilter(0.0f, 0.0f);
     canvasNode->SetCompositingFilter(compositingFilter);
 }
@@ -3474,6 +3509,7 @@ HWTEST_F(RSCanvasNodeTest, SetCompositingFilter001, TestSize.Level1)
 HWTEST_F(RSCanvasNodeTest, SetShadowPath001, TestSize.Level1)
 {
     RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
+    ASSERT_NE(canvasNode, nullptr);
     auto shadowpath = RSPath::CreateRSPath();
     canvasNode->SetShadowPath(shadowpath);
 }
@@ -3778,6 +3814,22 @@ HWTEST_F(RSCanvasNodeTest, SetHDRPresent001, TestSize.Level1)
 }
 
 /**
+ * @tc.name: SetIsWideColorGamutTest
+ * @tc.desc: test results of SetIsWideColorGamut
+ * @tc.type: FUNC
+ * @tc.require: issueIC1PS1
+ */
+HWTEST_F(RSCanvasNodeTest, SetIsWideColorGamutTest, TestSize.Level1)
+{
+    RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
+    canvasNode->SetIsWideColorGamut(true);
+    EXPECT_TRUE(RSTransactionProxy::instance_);
+
+    canvasNode->SetIsWideColorGamut(false);
+    EXPECT_TRUE(RSTransactionProxy::instance_);
+}
+
+/**
  * @tc.name: OnBoundsSizeChanged001
  * @tc.desc: test results of OnBoundsSizeChanged
  * @tc.type: FUNC
@@ -3793,4 +3845,184 @@ HWTEST_F(RSCanvasNodeTest, OnBoundsSizeChanged001, TestSize.Level1)
     canvasNode->OnBoundsSizeChanged();
     EXPECT_TRUE(RSTransactionProxy::instance_ != nullptr);
 }
+
+/**
+ * @tc.name: SetLinkedRootNodeId
+ * @tc.desc: test SetLinkedRootNodeId
+ * @tc.type: FUNC
+ * @tc.require: #IBPVN9
+ */
+HWTEST_F(RSCanvasNodeTest, SetLinkedRootNodeId, TestSize.Level1)
+{
+    NodeId rootNodeId = static_cast<NodeId>(1);
+    RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
+    EXPECT_NE(canvasNode, nullptr);
+    canvasNode->SetLinkedRootNodeId(rootNodeId);
+    EXPECT_EQ(rootNodeId, canvasNode->GetLinkedRootNodeId());
+}
+
+/**
+ * @tc.name: ConstructorWithNodeId
+ * @tc.desc: test constructor with node id
+ * @tc.type: FUNC
+ * @tc.require: #IBPVN9
+ */
+HWTEST_F(RSCanvasNodeTest, ConstructorWithNodeId, TestSize.Level1)
+{
+    NodeId id = static_cast<NodeId>(1);
+    bool isRenderServiceNode = true;
+    RSCanvasNode canvasNode(isRenderServiceNode, id);
+    EXPECT_EQ(canvasNode.IsRenderServiceNode(), isRenderServiceNode);
+    EXPECT_EQ(canvasNode.GetId(), id);
+}
+
+/**
+ * @tc.name: Marshalling
+ * @tc.desc: test Marshalling
+ * @tc.type: FUNC
+ * @tc.require: #IBPVN9
+ */
+HWTEST_F(RSCanvasNodeTest, Marshalling, TestSize.Level1)
+{
+    RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
+    EXPECT_NE(canvasNode, nullptr);
+
+    Parcel parcel;
+    EXPECT_TRUE(canvasNode->Marshalling(parcel));
+}
+
+/**
+ * @tc.name: UnMarshalling001
+ * @tc.desc: test UnMarshalling
+ * @tc.type: FUNC
+ * @tc.require: #IBPVN9
+ */
+HWTEST_F(RSCanvasNodeTest, UnMarshalling001, TestSize.Level1)
+{
+    Parcel parcel;
+    auto canvasNode = RSCanvasNode::Unmarshalling(parcel);
+    EXPECT_TRUE(canvasNode == nullptr);
+}
+
+/**
+ * @tc.name: UnMarshalling002
+ * @tc.desc: test UnMarshalling
+ * @tc.type: FUNC
+ * @tc.require: #IBPVN9
+ */
+HWTEST_F(RSCanvasNodeTest, UnMarshalling002, TestSize.Level1)
+{
+    RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
+    ASSERT_NE(canvasNode, nullptr);
+
+    Parcel parcel;
+    EXPECT_TRUE(canvasNode->Marshalling(parcel));
+    auto canvasNodeUm = RSCanvasNode::Unmarshalling(parcel);
+    ASSERT_NE(canvasNodeUm, nullptr);
+    EXPECT_EQ(canvasNodeUm->IsRenderServiceNode(), canvasNode->IsRenderServiceNode());
+    EXPECT_EQ(canvasNodeUm->GetId(), canvasNode->GetId());
+}
+
+#ifdef RS_ENABLE_VK
+/**
+ * @tc.name: GetBitmap001
+ * @tc.desc: Test GetBitmap
+ * @tc.type: FUNC
+ * @tc.require: IBFOIN
+ */
+HWTEST_F(RSCanvasNodeTest, GetBitmap001, TestSize.Level1)
+{
+    RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
+    canvasNode->SetHybridRenderCanvas(false);
+    Drawing::Bitmap bitmap;
+    auto ret = canvasNode->GetBitmap(bitmap);
+    EXPECT_EQ(ret, false);
+}
+
+/**
+ * @tc.name: GetBitmap002
+ * @tc.desc: Test GetBitmap
+ * @tc.type: FUNC
+ * @tc.require: IBFOIN
+ */
+HWTEST_F(RSCanvasNodeTest, GetBitmap002, TestSize.Level1)
+{
+    RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
+    canvasNode->SetHybridRenderCanvas(true);
+    Drawing::Bitmap bitmap;
+    auto ret = canvasNode->GetBitmap(bitmap);
+    EXPECT_EQ(ret, false);
+}
+
+/**
+ * @tc.name: GetPixelmap001
+ * @tc.desc: Test GetPixelmap
+ * @tc.type: FUNC
+ * @tc.require: IBFOIN
+ */
+HWTEST_F(RSCanvasNodeTest, GetPixelmap001, TestSize.Level1)
+{
+    RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
+    canvasNode->SetHybridRenderCanvas(false);
+    auto ret = canvasNode->GetPixelmap(nullptr);
+    EXPECT_EQ(ret, false);
+}
+
+/**
+ * @tc.name: GetPixelmap002
+ * @tc.desc: Test GetPixelmap
+ * @tc.type: FUNC
+ * @tc.require: IBFOIN
+ */
+HWTEST_F(RSCanvasNodeTest, GetPixelmap002, TestSize.Level1)
+{
+    RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
+    canvasNode->SetHybridRenderCanvas(true);
+    auto ret = canvasNode->GetPixelmap(nullptr);
+    EXPECT_EQ(ret, false);
+}
+
+/**
+ * @tc.name: GetPixelmap003
+ * @tc.desc: Test GetPixelmap
+ * @tc.type: FUNC
+ * @tc.require: IBFOIN
+ */
+HWTEST_F(RSCanvasNodeTest, GetPixelmap003, TestSize.Level1)
+{
+    RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
+    canvasNode->SetHybridRenderCanvas(true);
+    Drawing::Rect rect = {0, 0, 0, 0};
+    auto ret = canvasNode->GetPixelmap(nullptr, nullptr, &rect);
+    EXPECT_EQ(ret, false);
+}
+
+/**
+ * @tc.name: ResetSurface001
+ * @tc.desc: Test ResetSurface
+ * @tc.type: FUNC
+ * @tc.require: IBFOIN
+ */
+HWTEST_F(RSCanvasNodeTest, ResetSurface001, TestSize.Level1)
+{
+    RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
+    canvasNode->SetHybridRenderCanvas(false);
+    auto ret = canvasNode->ResetSurface(0, 0);
+    EXPECT_EQ(ret, false);
+}
+
+/**
+ * @tc.name: ResetSurface002
+ * @tc.desc: Test ResetSurface
+ * @tc.type: FUNC
+ * @tc.require: IBFOIN
+ */
+HWTEST_F(RSCanvasNodeTest, ResetSurface002, TestSize.Level1)
+{
+    RSCanvasNode::SharedPtr canvasNode = RSCanvasNode::Create();
+    canvasNode->SetHybridRenderCanvas(true);
+    auto ret = canvasNode->ResetSurface(0, 0);
+    EXPECT_EQ(ret, true);
+}
+#endif
 } // namespace OHOS::Rosen

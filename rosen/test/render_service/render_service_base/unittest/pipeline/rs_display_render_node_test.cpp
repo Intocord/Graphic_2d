@@ -16,9 +16,10 @@
 #include "gtest/gtest.h"
 
 #include "common/rs_obj_abs_geometry.h"
+#include "display_engine/rs_luminance_control.h"
 #include "pipeline/rs_canvas_render_node.h"
 #include "pipeline/rs_display_render_node.h"
-#include "pipeline/rs_render_thread_visitor.h"
+#include "render_thread/rs_render_thread_visitor.h"
 #include "pipeline/rs_surface_render_node.h"
 
 using namespace testing;
@@ -600,6 +601,55 @@ HWTEST_F(RSDisplayRenderNodeTest, HandleCurMainAndLeashSurfaceNodes005, TestSize
 }
 
 /**
+ * @tc.name: ForceCloseHdr
+ * @tc.desc: test results of Get and Set ForceCloseHdr
+ * @tc.type:FUNC
+ * @tc.require: issuesIB6QKS
+ */
+HWTEST_F(RSDisplayRenderNodeTest, ForceCloseHdrTest, TestSize.Level1)
+{
+    auto node = std::make_shared<RSDisplayRenderNode>(id, config, context);
+    ASSERT_NE(node, nullptr);
+    node->InitRenderParams();
+    node->SetForceCloseHdr(false);
+    EXPECT_EQ(node->GetForceCloseHdr(), false);
+    node->SetForceCloseHdr(true);
+    EXPECT_EQ(node->GetForceCloseHdr(), true);
+}
+
+/**
+ * @tc.name: HasUniRenderHdrSurface
+ * @tc.desc: test results of Get and Set HasUniRenderHdrSurface
+ * @tc.type:FUNC
+ * @tc.require: issuesIB6QKS
+ */
+HWTEST_F(RSDisplayRenderNodeTest, HasUniRenderHdrSurfaceTest, TestSize.Level1)
+{
+    auto node = std::make_shared<RSDisplayRenderNode>(id, config, context);
+    ASSERT_NE(node, nullptr);
+    node->InitRenderParams();
+    EXPECT_EQ(node->GetHasUniRenderHdrSurface(), false);
+    node->SetHasUniRenderHdrSurface(true);
+    EXPECT_EQ(node->GetHasUniRenderHdrSurface(), true);
+}
+
+/**
+ * @tc.name: IsLuminanceStatusChange
+ * @tc.desc: test results of Get and Set IsLuminanceStatusChange
+ * @tc.type:FUNC
+ * @tc.require: issuesIB6QKS
+ */
+HWTEST_F(RSDisplayRenderNodeTest, IsLuminanceStatusChangeTest, TestSize.Level1)
+{
+    auto node = std::make_shared<RSDisplayRenderNode>(id, config, context);
+    ASSERT_NE(node, nullptr);
+    node->InitRenderParams();
+    EXPECT_EQ(node->GetIsLuminanceStatusChange(), false);
+    node->SetIsLuminanceStatusChange(true);
+    EXPECT_EQ(node->GetIsLuminanceStatusChange(), true);
+}
+
+/**
  * @tc.name: AddSecurityLayer001
  * @tc.desc: test results of AddSecurityLayer
  * @tc.type:FUNC
@@ -707,5 +757,136 @@ HWTEST_F(RSDisplayRenderNodeTest, SetHasSecLayerInVisibleRect001, TestSize.Level
     displayNode->SetHasSecLayerInVisibleRect(true);
     EXPECT_EQ(displayNode->hasSecLayerInVisibleRect_, true);
     EXPECT_EQ(displayNode->hasSecLayerInVisibleRectChanged_, true);
+}
+
+/**
+ * @tc.name: GetColorSpaceTest
+ * @tc.desc: test results of GetColorSpace
+ * @tc.type:FUNC
+ * @tc.require: issuesIB6QKS
+ */
+HWTEST_F(RSDisplayRenderNodeTest, GetColorSpaceTest, TestSize.Level1)
+{
+    auto node = std::make_shared<RSDisplayRenderNode>(id, config, context);
+    node->InitRenderParams();
+    auto colorSpace = node->GetColorSpace();
+    ASSERT_EQ(GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB, colorSpace);
+}
+
+/**
+ * @tc.name: SetColorSpaceTest
+ * @tc.desc: test results of SetColorSpace
+ * @tc.type:FUNC
+ * @tc.require: issuesIB6QKS
+ */
+HWTEST_F(RSDisplayRenderNodeTest, SetColorSpaceTest, TestSize.Level1)
+{
+    auto node = std::make_shared<RSDisplayRenderNode>(id, config, context);
+    node->InitRenderParams();
+    node->SetColorSpace(GraphicColorGamut::GRAPHIC_COLOR_GAMUT_DISPLAY_P3);
+    auto colorSpace = node->GetColorSpace();
+    ASSERT_EQ(GraphicColorGamut::GRAPHIC_COLOR_GAMUT_DISPLAY_P3, colorSpace);
+}
+
+/**
+ * @tc.name: SetPixelFormat GetPixelFormat
+ * @tc.desc: test results of SetPixelFormat GetPixelFormat
+ * @tc.type:FUNC
+ * @tc.require: issuesIB6QKS
+ */
+HWTEST_F(RSDisplayRenderNodeTest, PixelFormatTest, TestSize.Level1)
+{
+    auto node = std::make_shared<RSDisplayRenderNode>(id, config, context);
+    node->InitRenderParams();
+    node->SetPixelFormat(GraphicPixelFormat::GRAPHIC_PIXEL_FMT_RGBA_8888);
+    ASSERT_EQ(GraphicPixelFormat::GRAPHIC_PIXEL_FMT_RGBA_8888, node->GetPixelFormat());
+    node->SetPixelFormat(GraphicPixelFormat::GRAPHIC_PIXEL_FMT_RGBA_1010102);
+    ASSERT_EQ(GraphicPixelFormat::GRAPHIC_PIXEL_FMT_RGBA_1010102, node->GetPixelFormat());
+}
+
+/**
+ * @tc.name: HdrStatusTest
+ * @tc.desc: test results of CollectHdrStatus, GetDisplayHdrStatus, ResetDisplayHdrStatus
+ * @tc.type: FUNC
+ * @tc.require: issuesIBANP9
+ */
+HWTEST_F(RSDisplayRenderNodeTest, HdrStatusTest, TestSize.Level1)
+{
+    auto displayNode = std::make_shared<RSDisplayRenderNode>(id, config, context);
+    displayNode->CollectHdrStatus(HdrStatus::HDR_PHOTO);
+    displayNode->CollectHdrStatus(HdrStatus::HDR_VIDEO);
+    displayNode->CollectHdrStatus(HdrStatus::AI_HDR_VIDEO);
+    EXPECT_EQ(displayNode->GetDisplayHdrStatus(), HdrStatus::HDR_PHOTO | HdrStatus::HDR_VIDEO |
+        HdrStatus::AI_HDR_VIDEO);
+    displayNode->ResetDisplayHdrStatus();
+    EXPECT_EQ(displayNode->GetDisplayHdrStatus(), HdrStatus::NO_HDR);
+}
+
+/**
+ * @tc.name: SetWindowContainer
+ * @tc.desc: test results of SetWindowContainer
+ * @tc.type: FUNC
+ * @tc.require: issuesIBIK1X
+ */
+HWTEST_F(RSDisplayRenderNodeTest, SetWindowContainer, TestSize.Level1)
+{
+    auto displayNode = std::make_shared<RSDisplayRenderNode>(id, config, context);
+    displayNode->SetWindowContainer(nullptr);
+    ASSERT_NE(displayNode, nullptr);
+}
+
+/**
+ * @tc.name: GetWindowContainer
+ * @tc.desc: test results of GetWindowContainer
+ * @tc.type: FUNC
+ * @tc.require: issuesIBIK1X
+ */
+HWTEST_F(RSDisplayRenderNodeTest, GetWindowContainer, TestSize.Level1)
+{
+    auto displayNode = std::make_shared<RSDisplayRenderNode>(id, config, context);
+    std::ignore = displayNode->GetWindowContainer();
+    ASSERT_NE(displayNode, nullptr);
+}
+
+/**
+ * @tc.name: GetTargetSurfaceRenderNodeId
+ * @tc.desc: test results of Set/GetTargetSurfaceRenderNodeId
+ * @tc.type: FUNC
+ * @tc.require: issuesIBIK1X
+ */
+HWTEST_F(RSDisplayRenderNodeTest, GetTargetSurfaceRenderNodeId, TestSize.Level1)
+{
+    NodeId id = 1;
+    auto displayNode = std::make_shared<RSDisplayRenderNode>(id, config, context);
+    NodeId targetSurfaceRenderNodeId = 2;
+    displayNode->SetTargetSurfaceRenderNodeId(targetSurfaceRenderNodeId);
+    ASSERT_EQ(displayNode->GetTargetSurfaceRenderNodeId(), targetSurfaceRenderNodeId);
+}
+
+/**
+ * @tc.name: GetVirtualScreenMuteStatus
+ * @tc.desc: test results of GetVirtualScreenMuteStatus
+ * @tc.type: FUNC
+ * @tc.require: issuesIBTNC3
+ */
+HWTEST_F(RSDisplayRenderNodeTest, GetVirtualScreenMuteStatus, TestSize.Level1)
+{
+    auto displayNode = std::make_shared<RSDisplayRenderNode>(id, config, context);
+    ASSERT_NE(displayNode, nullptr);
+    ASSERT_FALSE(displayNode->GetVirtualScreenMuteStatus());
+}
+
+/**
+ * @tc.name: SetVirtualScreenMuteStatus
+ * @tc.desc: test results of SetVirtualScreenMuteStatus
+ * @tc.type: FUNC
+ * @tc.require: issuesIBTNC3
+ */
+HWTEST_F(RSDisplayRenderNodeTest, SetVirtualScreenMuteStatus, TestSize.Level1)
+{
+    auto displayNode = std::make_shared<RSDisplayRenderNode>(id, config, context);
+    ASSERT_NE(displayNode, nullptr);
+    displayNode->SetVirtualScreenMuteStatus(true);
+    ASSERT_TRUE(displayNode->GetVirtualScreenMuteStatus());
 }
 } // namespace OHOS::Rosen

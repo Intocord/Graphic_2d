@@ -301,6 +301,7 @@ HWTEST_F(HdiOutputTest, ReleaseLayers, Function | MediumTest | Level1)
     auto &map = HdiOutputTest::hdiOutput_->layerIdMap_;
     for (auto &layer : map) {
         layer.second->GetLayerInfo()->SetIsSupportedPresentTimestamp(true);
+        EXPECT_EQ(layer.second->GetLayerInfo()->IsSupportedPresentTimestamp(), true);
     }
     sptr<SyncFence> fbFence = SyncFence::INVALID_FENCE;
     HdiOutputTest::hdiOutput_->ReleaseLayers(fbFence);
@@ -323,6 +324,7 @@ HWTEST_F(HdiOutputTest, DumpHitchs, Function | MediumTest | Level1)
     HdiOutputTest::hdiOutput_->SetLayerInfo(layerInfos);
     std::string ret = "";
     HdiOutputTest::hdiOutput_->DumpHitchs(ret, "UniRender");
+    EXPECT_EQ(ret, "\n");
     HdiOutputTest::hdiOutput_->DumpFps(ret, "UniRender");
 }
 
@@ -364,6 +366,25 @@ HWTEST_F(HdiOutputTest, DumpFps001, Function | MediumTest | Level1)
     std::string result;
     std::string arg;
     output->DumpFps(result, arg);
+}
+
+/*
+* Function: DumpCurrentFrameLayers001
+* Type: Function
+* Rank: Important(1)
+* EnvConditions: N/A
+* CaseDescription: 1.call DumpCurrentFrameLayers()
+*                  2.no crash
+*/
+HWTEST_F(HdiOutputTest, DumpCurrentFrameLayers001, Function | MediumTest | Level1)
+{
+    std::shared_ptr<HdiOutput> output = HdiOutput::CreateHdiOutput(0);
+    ASSERT_NE(output, nullptr);
+    for (size_t i = 0; i < 3; i++) {
+        output->surfaceIdMap_[i] = HdiLayer::CreateHdiLayer(i);
+        output->surfaceIdMap_[i]->UpdateLayerInfo(HdiLayerInfo::CreateHdiLayerInfo());
+    }
+    output->DumpCurrentFrameLayers();
 }
 
 /*
@@ -528,11 +549,11 @@ HWTEST_F(HdiOutputTest, GetBufferCacheSize001, Function | MediumTest | Level1)
 HWTEST_F(HdiOutputTest, StartVSyncSampler001, Function | MediumTest | Level1)
 {
     auto hdiOutput = HdiOutputTest::hdiOutput_;
-    hdiOutput->enableVsyncSample_.store(false);
+    CreateVSyncSampler()->SetVsyncSamplerEnabled(false);
     int32_t res = hdiOutput->StartVSyncSampler(true);
     EXPECT_EQ(res, GRAPHIC_DISPLAY_FAILURE);
 
-    hdiOutput->enableVsyncSample_.store(true);
+    CreateVSyncSampler()->SetVsyncSamplerEnabled(true);
     hdiOutput->sampler_ = nullptr;
     res = hdiOutput->StartVSyncSampler(false);
     EXPECT_EQ(res, GRAPHIC_DISPLAY_SUCCESS);
@@ -570,6 +591,137 @@ HWTEST_F(HdiOutputTest, ClearFpsDump001, Function | MediumTest | Level1)
     hdiOutput->ClearFpsDump(result, arg);
     EXPECT_EQ(
         result, static_cast<std::string>("\n\n The fps info of surface [xcomponentIdSurface] Id[0] is cleared.\n"));
+}
+
+/*
+ * Function: GetComposeClientLayers001
+ * Type: Function
+ * Rank: Important(1)
+ * EnvConditions: N/A
+ * CaseDescription: 1.call GetComposeClientLayers with layer is nullptr
+ *                  2.check clientLayers size
+ */
+HWTEST_F(HdiOutputTest, GetComposeClientLayers001, Function | MediumTest | Level1)
+{
+    auto hdiOutput = HdiOutputTest::hdiOutput_;
+    auto& layerIdMap = hdiOutput->layerIdMap_;
+    uint64_t id = 0;
+    layerIdMap[id] = nullptr;
+    std::vector<LayerPtr> clientLayers;
+    hdiOutput->GetComposeClientLayers(clientLayers);
+    EXPECT_EQ(clientLayers.size(), 0);
+}
+
+/*
+ * Function: GetComposeClientLayers002
+ * Type: Function
+ * Rank: Important(1)
+ * EnvConditions: N/A
+ * CaseDescription: 1.call GetComposeClientLayers with layerInfo is nullptr
+ *                  2.check clientLayers size
+ */
+HWTEST_F(HdiOutputTest, GetComposeClientLayers002, Function | MediumTest | Level1)
+{
+    auto hdiOutput = HdiOutputTest::hdiOutput_;
+    auto& layerIdMap = hdiOutput->layerIdMap_;
+    uint64_t id = 0;
+    LayerPtr layer = std::make_shared<HdiLayer>(id);
+    layer->layerInfo_ = nullptr;
+    layerIdMap[id] = layer;
+    std::vector<LayerPtr> clientLayers;
+    hdiOutput->GetComposeClientLayers(clientLayers);
+    EXPECT_EQ(clientLayers.size(), 0);
+}
+
+/*
+ * Function: ReleaseSurfaceBuffer001
+ * Type: Function
+ * Rank: Important(1)
+ * EnvConditions: N/A
+ * CaseDescription: 1.call ReleaseSurfaceBuffer with layer or layerInfo or layer's cSurface is nullptr
+ *                  2.check ret
+ */
+HWTEST_F(HdiOutputTest, ReleaseSurfaceBuffer001, Function | MediumTest | Level1)
+{
+    auto hdiOutput = HdiOutputTest::hdiOutput_;
+    auto& layerIdMap = hdiOutput->layerIdMap_;
+    uint64_t id = 0;
+    layerIdMap[id] = nullptr;
+    auto& layersId = hdiOutput->layersId_;
+    EXPECT_EQ(layersId.size(), 0);
+    sptr<SyncFence> releaseFence = nullptr;
+    hdiOutput->ReleaseSurfaceBuffer(releaseFence);
+    EXPECT_EQ(releaseFence, nullptr);
+
+    LayerPtr layer = std::make_shared<HdiLayer>(id);
+    layer->layerInfo_ = nullptr;
+    layerIdMap[id] = layer;
+    hdiOutput->ReleaseSurfaceBuffer(releaseFence);
+    EXPECT_EQ(releaseFence, nullptr);
+
+    LayerInfoPtr layerInfo = std::make_shared<HdiLayerInfo>();
+    layer->layerInfo_ = layerInfo;
+    layer->layerInfo_->cSurface_ = nullptr;
+    hdiOutput->ReleaseSurfaceBuffer(releaseFence);
+    EXPECT_EQ(releaseFence, nullptr);
+}
+
+/*
+ * Function: SetProtectedFrameBufferState
+ * Type: Function
+ * Rank: Important(1)
+ * EnvConditions: N/A
+ * CaseDescription: 1. preSetup: get hdiOutput
+ *                  2. operation: SetProtectedFrameBufferState and GetProtectedFrameBufferState
+ *                  3. result: return ProtectedFrameBufferState
+ */
+HWTEST_F(HdiOutputTest, SetProtectedFrameBufferState_001, testing::ext::TestSize.Level1)
+{
+    auto hdiOutput = HdiOutputTest::hdiOutput_;
+    EXPECT_EQ(hdiOutput->GetProtectedFrameBufferState(), false);
+    hdiOutput->SetProtectedFrameBufferState(true);
+    EXPECT_EQ(hdiOutput->GetProtectedFrameBufferState(), true);
+}
+
+/*
+* Function:  CleanLayerBufferBySurfaceId
+* Type: Function
+* Rank: Important(1)
+* EnvConditions: N/A
+* CaseDescription: 1.call CleanLayerBufferBySurfaceId() with valid param, no crash
+*                  2.call CleanLayerBufferBySurfaceId() with invalid param, no crash
+*/
+HWTEST_F(HdiOutputTest, CleanLayerBufferBySurfaceId_001, testing::ext::TestSize.Level1)
+{
+    std::shared_ptr<HdiOutput> output = HdiOutput::CreateHdiOutput(0);
+    ASSERT_NE(output, nullptr);
+    for (size_t i = 0; i < 3; i++) {
+        output->surfaceIdMap_[i] = HdiLayer::CreateHdiLayer(i);
+        output->surfaceIdMap_[i]->UpdateLayerInfo(HdiLayerInfo::CreateHdiLayerInfo());
+    }
+    for (size_t i = 0; i < 3; i++) {
+        output->CleanLayerBufferBySurfaceId(i);
+    }
+    // clean the nonexistent surface ID.
+    output->CleanLayerBufferBySurfaceId(4);
+}
+
+/*
+ * Function: InitLoadOptParams001
+ * Type: Function
+ * Rank: Important(1)
+ * EnvConditions: N/A
+ * CaseDescription: 1.call InitLoadOptParams
+ *                  2.check ret
+ */
+HWTEST_F(HdiOutputTest, InitLoadOptParams001, Function | MediumTest | Level1)
+{
+    auto hdiOutput = HdiOutputTest::hdiOutput_;
+    LoadOptParamsForHdiOutput params;
+    params.switchParams[IS_MERGE_FENCE_SKIPPED] = true;
+
+    hdiOutput->InitLoadOptParams(params);
+    EXPECT_TRUE(hdiOutput->isMergeFenceSkipped_);
 }
 } // namespace
 } // namespace Rosen

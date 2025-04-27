@@ -17,6 +17,7 @@
 
 #include "common/rs_obj_abs_geometry.h"
 #include "common/rs_optional_trace.h"
+#include "common/rs_special_layer_manager.h"
 #include "params/rs_display_render_params.h"
 #include "pipeline/rs_render_node.h"
 #include "pipeline/rs_surface_render_node.h"
@@ -30,18 +31,20 @@ constexpr int64_t MAX_JITTER_NS = 2000000; // 2ms
 
 RSDisplayRenderNode::RSDisplayRenderNode(
     NodeId id, const RSDisplayNodeConfig& config, const std::weak_ptr<RSContext>& context)
-    : RSRenderNode(id, context), screenId_(config.screenId), offsetX_(0), offsetY_(0),
-      isMirroredDisplay_(config.isMirrored), dirtyManager_(std::make_shared<RSDirtyRegionManager>(true))
+    : RSRenderNode(id, context), isMirroredDisplay_(config.isMirrored), offsetX_(0), offsetY_(0),
+      screenId_(config.screenId), dirtyManager_(std::make_shared<RSDirtyRegionManager>(true))
 {
-    RS_LOGI("RSDisplayRenderNode ctor id:%{public}" PRIu64 "", id);
-    MemoryInfo info = {sizeof(*this), ExtractPid(id), id, MEMORY_TYPE::MEM_RENDER_NODE};
+    RS_LOGI("RSScreen RSDisplayRenderNode ctor id:%{public}" PRIu64 ", config[screenid:%{public}" PRIu64
+        ", isMirrored:%{public}d, mirrorNodeId:%{public}" PRIu64 ", isSync:%{public}d]",
+        id, screenId_, config.isMirrored, config.mirrorNodeId, config.isSync);
+    MemoryInfo info = {sizeof(*this), ExtractPid(id), id, 0, MEMORY_TYPE::MEM_RENDER_NODE, ExtractPid(id)};
     MemoryTrack::Instance().AddNodeRecord(id, info);
     MemorySnapshot::Instance().AddCpuMemory(ExtractPid(id), sizeof(*this));
 }
 
 RSDisplayRenderNode::~RSDisplayRenderNode()
 {
-    RS_LOGI("RSDisplayRenderNode dtor id:%{public}" PRIu64 "", GetId());
+    RS_LOGI("RSScreen RSDisplayRenderNode dtor id:%{public}" PRIu64 ", screenId:%{public}" PRIu64, GetId(), screenId_);
     MemoryTrack::Instance().RemoveNodeRecord(GetId());
     MemorySnapshot::Instance().RemoveCpuMemory(ExtractPid(GetId()), sizeof(*this));
 }
@@ -83,11 +86,23 @@ void RSDisplayRenderNode::Process(const std::shared_ptr<RSNodeVisitor>& visitor)
 }
 
 void RSDisplayRenderNode::SetIsOnTheTree(bool flag, NodeId instanceRootNodeId, NodeId firstLevelNodeId,
-    NodeId cacheNodeId, NodeId uifirstRootNodeId)
+    NodeId cacheNodeId, NodeId uifirstRootNodeId, NodeId displayNodeId)
 {
     // if node is marked as cacheRoot, update subtree status when update surface
     // in case prepare stage upper cacheRoot cannot specify dirty subnode
-    RSRenderNode::SetIsOnTheTree(flag, GetId(), firstLevelNodeId, cacheNodeId, uifirstRootNodeId);
+    RSRenderNode::SetIsOnTheTree(flag, GetId(), firstLevelNodeId, cacheNodeId, uifirstRootNodeId, GetId());
+}
+
+void RSDisplayRenderNode::SetScreenId(uint64_t screenId)
+{
+    RS_TRACE_NAME_FMT("RSScreenManager %s:displayNode[%" PRIu64 "] change screen [%" PRIu64 "] "
+        "to [%" PRIu64 "].", __func__, GetId(), screenId_, screenId);
+    RS_LOGI("RSScreenManager %{public}s:displayNode[%{public}" PRIu64 "] change screen [%{public}" PRIu64 "] "
+        "to [%{public}" PRIu64 "].", __func__, GetId(), screenId_, screenId);
+    if (releaseScreenDmaBufferTask_ && screenId_ != screenId) {
+        releaseScreenDmaBufferTask_(screenId_);
+    }
+    screenId_ = screenId;
 }
 
 RSDisplayRenderNode::CompositeType RSDisplayRenderNode::GetCompositeType() const
@@ -140,9 +155,14 @@ bool RSDisplayRenderNode::GetSecurityDisplay() const
 
 void RSDisplayRenderNode::SetIsMirrorDisplay(bool isMirror)
 {
+    if (isMirroredDisplay_ != isMirror) {
+        hasMirroredDisplayChanged_ = true;
+    }
     isMirroredDisplay_ = isMirror;
-    RS_LOGD("RSDisplayRenderNode::SetIsMirrorDisplay, node id:[%{public}" PRIu64 "], isMirrorDisplay: [%{public}s]",
-        GetId(), IsMirrorDisplay() ? "true" : "false");
+    RS_TRACE_NAME_FMT("RSDisplayRenderNode::SetIsMirrorDisplay, node id:[%" PRIu64 "], isMirrorDisplay: [%d]",
+        GetId(), IsMirrorDisplay());
+    RS_LOGI("RSDisplayRenderNode::SetIsMirrorDisplay, node id:[%{public}" PRIu64 "], isMirrorDisplay: [%{public}d]",
+        GetId(), IsMirrorDisplay());
 }
 
 void RSDisplayRenderNode::SetBootAnimation(bool isBootAnimation)
@@ -167,12 +187,14 @@ bool RSDisplayRenderNode::GetBootAnimation() const
 
 void RSDisplayRenderNode::InitRenderParams()
 {
+#ifdef RS_ENABLE_GPU
     stagingRenderParams_ = std::make_unique<RSDisplayRenderParams>(GetId());
     DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(shared_from_this());
     if (renderDrawable_ == nullptr) {
         RS_LOGE("RSDisplayRenderNode::InitRenderParams failed");
         return;
     }
+#endif
 }
 
 ReleaseDmaBufferTask RSDisplayRenderNode::releaseScreenDmaBufferTask_;
@@ -187,6 +209,7 @@ void RSDisplayRenderNode::SetReleaseTask(ReleaseDmaBufferTask callback)
 
 void RSDisplayRenderNode::OnSync()
 {
+#ifdef RS_ENABLE_GPU
     RS_OPTIONAL_TRACE_NAME_FMT("RSDisplayRenderNode::OnSync global dirty[%s]",
         dirtyManager_->GetCurrentFrameDirtyRegion().ToString().c_str());
     auto displayParams = static_cast<RSDisplayRenderParams*>(stagingRenderParams_.get());
@@ -202,6 +225,7 @@ void RSDisplayRenderNode::OnSync()
     displayParams->SetZoomed(curZoomState_);
     displayParams->SetNeedSync(true);
     RSRenderNode::OnSync();
+#endif
 }
 
 void RSDisplayRenderNode::HandleCurMainAndLeashSurfaceNodes()
@@ -215,6 +239,7 @@ void RSDisplayRenderNode::HandleCurMainAndLeashSurfaceNodes()
         surfaceCountForMultiLayersPerf_++;
     }
     curMainAndLeashSurfaceNodes_.clear();
+    topSurfaceOpaqueRects_.clear();
 }
 
 void RSDisplayRenderNode::RecordMainAndLeashSurfaces(RSBaseRenderNode::SharedPtr surface)
@@ -222,33 +247,57 @@ void RSDisplayRenderNode::RecordMainAndLeashSurfaces(RSBaseRenderNode::SharedPtr
     curMainAndLeashSurfaceNodes_.push_back(surface);
 }
 
+Occlusion::Region RSDisplayRenderNode::GetTopSurfaceOpaqueRegion() const
+{
+    Occlusion::Region topSurfaceOpaqueRegion;
+    for (const auto& rect : topSurfaceOpaqueRects_) {
+        topSurfaceOpaqueRegion.OrSelf(rect);
+    }
+    return topSurfaceOpaqueRegion;
+}
+
+void RSDisplayRenderNode::RecordTopSurfaceOpaqueRects(Occlusion::Rect rect)
+{
+    topSurfaceOpaqueRects_.push_back(rect);
+}
+
 void RSDisplayRenderNode::UpdateRenderParams()
 {
+#ifdef RS_ENABLE_GPU
     auto displayParams = static_cast<RSDisplayRenderParams*>(stagingRenderParams_.get());
     if (displayParams == nullptr) {
         RS_LOGE("RSDisplayRenderNode::UpdateRenderParams displayParams is null");
         return;
     }
-    auto mirroredNode = GetMirrorSource().lock();
-    if (mirroredNode == nullptr) {
-        displayParams->mirrorSourceId_ = INVALID_NODEID;
-        RS_LOGW("RSDisplayRenderNode::UpdateRenderParams mirroredNode is null");
-    } else {
-        displayParams->mirrorSourceDrawable_ = mirroredNode->GetRenderDrawable();
-        displayParams->mirrorSourceId_ = mirroredNode->GetId();
-    }
-    displayParams->isSecurityExemption_ = isSecurityExemption_;
     displayParams->offsetX_ = GetDisplayOffsetX();
     displayParams->offsetY_ = GetDisplayOffsetY();
     displayParams->nodeRotation_ = GetRotation();
+    auto mirroredNode = GetMirrorSource().lock();
+    if (mirroredNode) {
+        displayParams->mirrorSourceDrawable_ = mirroredNode->GetRenderDrawable();
+        displayParams->virtualScreenMuteStatus_ = virtualScreenMuteStatus_;
+    } else {
+        displayParams->mirrorSourceDrawable_.reset();
+    }
+    displayParams->isSecurityExemption_ = isSecurityExemption_;
+    displayParams->mirrorSourceId_ = mirroredNode ? mirroredNode->GetId() : INVALID_NODEID;
     displayParams->mirrorSource_ = GetMirrorSource();
     displayParams->hasSecLayerInVisibleRect_ = hasSecLayerInVisibleRect_;
     displayParams->hasSecLayerInVisibleRectChanged_ = hasSecLayerInVisibleRectChanged_;
+    displayParams->roundCornerSurfaceDrawables_.clear();
+    if (rcdSurfaceNodeTop_ && rcdSurfaceNodeTop_->GetRenderDrawable() != nullptr) {
+        displayParams->roundCornerSurfaceDrawables_.push_back(rcdSurfaceNodeTop_->GetRenderDrawable());
+    }
+    if (rcdSurfaceNodeBottom_ && rcdSurfaceNodeBottom_->GetRenderDrawable() != nullptr) {
+        displayParams->roundCornerSurfaceDrawables_.push_back(rcdSurfaceNodeBottom_->GetRenderDrawable());
+    }
     RSRenderNode::UpdateRenderParams();
+#endif
 }
 
 void RSDisplayRenderNode::UpdateScreenRenderParams(ScreenRenderParams& screenRenderParams)
 {
+#ifdef RS_ENABLE_GPU
     auto displayParams = static_cast<RSDisplayRenderParams*>(stagingRenderParams_.get());
     if (displayParams == nullptr) {
         RS_LOGE("RSDisplayRenderNode::UpdateScreenRenderParams displayParams is null");
@@ -262,32 +311,35 @@ void RSDisplayRenderNode::UpdateScreenRenderParams(ScreenRenderParams& screenRen
     displayParams->isFirstVisitCrossNodeDisplay_ = IsFirstVisitCrossNodeDisplay();
     displayParams->isSecurityDisplay_ = GetSecurityDisplay();
     displayParams->screenInfo_ = std::move(screenRenderParams.screenInfo);
-    displayParams->displayHasSecSurface_ = std::move(screenRenderParams.displayHasSecSurface);
-    displayParams->displayHasSkipSurface_ = std::move(screenRenderParams.displayHasSkipSurface);
-    displayParams->displayHasSnapshotSkipSurface_ = std::move(screenRenderParams.displayHasSnapshotSkipSurface);
-    displayParams->displayHasProtectedSurface_ = std::move(screenRenderParams.displayHasProtectedSurface);
+    displayParams->specialLayerManager_ = specialLayerManager_;
     displayParams->displaySpecailSurfaceChanged_ = std::move(screenRenderParams.displaySpecailSurfaceChanged);
     displayParams->hasCaptureWindow_ = std::move(screenRenderParams.hasCaptureWindow);
+#endif
 }
 
 void RSDisplayRenderNode::UpdateOffscreenRenderParams(bool needOffscreen)
 {
+#ifdef RS_ENABLE_GPU
     auto displayParams = static_cast<RSDisplayRenderParams*>(stagingRenderParams_.get());
     if (displayParams == nullptr) {
         RS_LOGE("RSDisplayRenderNode::UpdateOffscreenRenderParams displayParams is null");
         return;
     }
     displayParams->SetNeedOffscreen(needOffscreen);
+#endif
 }
 
 void RSDisplayRenderNode::UpdatePartialRenderParams()
 {
+#ifdef RS_ENABLE_GPU
     auto displayParams = static_cast<RSDisplayRenderParams*>(stagingRenderParams_.get());
     if (displayParams == nullptr) {
         RS_LOGE("RSDisplayRenderNode::UpdatePartialRenderParams displayParams is null");
         return;
     }
     displayParams->SetAllMainAndLeashSurfaces(curMainAndLeashSurfaceNodes_);
+    displayParams->SetTopSurfaceOpaqueRects(std::move(topSurfaceOpaqueRects_));
+#endif
 }
 
 bool RSDisplayRenderNode::SkipFrame(uint32_t refreshRate, uint32_t skipFrameInterval)
@@ -327,12 +379,14 @@ bool RSDisplayRenderNode::SkipFrame(uint32_t refreshRate, uint32_t skipFrameInte
 
 void RSDisplayRenderNode::SetDisplayGlobalZOrder(float zOrder)
 {
+#ifdef RS_ENABLE_GPU
     auto displayParams = static_cast<RSDisplayRenderParams*>(stagingRenderParams_.get());
     if (displayParams == nullptr) {
         RS_LOGE("RSDisplayRenderNode::SetDisplayGlobalZOrder displayParams is null");
         return;
     }
     displayParams->SetGlobalZOrder(zOrder);
+#endif
 }
 
 
@@ -360,6 +414,7 @@ bool RSDisplayRenderNode::IsRotationChanged() const
 
 void RSDisplayRenderNode::UpdateRotation()
 {
+#ifdef RS_ENABLE_GPU
     auto displayParams = static_cast<RSDisplayRenderParams*>(stagingRenderParams_.get());
     if (displayParams == nullptr) {
         RS_LOGE("%{public}s displayParams is nullptr", __func__);
@@ -376,6 +431,7 @@ void RSDisplayRenderNode::UpdateRotation()
     preRotationStatus_ = curRotationStatus_;
     curRotationStatus_ = IsRotationChanged();
     displayParams->SetRotationChanged(curRotationStatus_);
+#endif
 }
 
 void RSDisplayRenderNode::UpdateDisplayDirtyManager(int32_t bufferage, bool useAlignedDirtyRegion)
@@ -392,6 +448,7 @@ void RSDisplayRenderNode::ClearCurrentSurfacePos()
 
 void RSDisplayRenderNode::SetMainAndLeashSurfaceDirty(bool isDirty)
 {
+#ifdef RS_ENABLE_GPU
     auto displayParams = static_cast<RSDisplayRenderParams*>(stagingRenderParams_.get());
     if (displayParams == nullptr) {
         RS_LOGE("%{public}s displayParams is nullptr", __func__);
@@ -401,10 +458,26 @@ void RSDisplayRenderNode::SetMainAndLeashSurfaceDirty(bool isDirty)
     if (stagingRenderParams_->NeedSync()) {
         AddToPendingSyncList();
     }
+#endif
+}
+
+void RSDisplayRenderNode::SetNeedForceUpdateHwcNodes(bool needForceUpdate, bool hasVisibleHwcNodes)
+{
+    auto displayParams = static_cast<RSDisplayRenderParams*>(stagingRenderParams_.get());
+    if (displayParams == nullptr) {
+        return;
+    }
+    needForceUpdateHwcNodes_ = needForceUpdate;
+    hasVisibleHwcNodes_ = hasVisibleHwcNodes;
+    displayParams->SetNeedForceUpdateHwcNodes(needForceUpdate);
+    if (stagingRenderParams_->NeedSync()) {
+        AddToPendingSyncList();
+    }
 }
 
 void RSDisplayRenderNode::SetFingerprint(bool hasFingerprint)
 {
+#ifdef RS_ENABLE_GPU
     if (hasFingerprint_ == hasFingerprint) {
         return;
     }
@@ -418,10 +491,12 @@ void RSDisplayRenderNode::SetFingerprint(bool hasFingerprint)
         AddToPendingSyncList();
     }
     hasFingerprint_ = hasFingerprint;
+#endif
 }
 
 void RSDisplayRenderNode::SetHDRPresent(bool hdrPresent)
 {
+#ifdef RS_ENABLE_GPU
     auto displayParams = static_cast<RSDisplayRenderParams*>(stagingRenderParams_.get());
     if (displayParams == nullptr) {
         RS_LOGE("%{public}s displayParams is nullptr", __func__);
@@ -431,15 +506,56 @@ void RSDisplayRenderNode::SetHDRPresent(bool hdrPresent)
     if (stagingRenderParams_->NeedSync()) {
         AddToPendingSyncList();
     }
+#endif
 }
 
 void RSDisplayRenderNode::SetBrightnessRatio(float brightnessRatio)
 {
+#ifdef RS_ENABLE_GPU
     auto displayParams = static_cast<RSDisplayRenderParams*>(stagingRenderParams_.get());
+    if (displayParams == nullptr) {
+        RS_LOGE("%{public}s displayParams is nullptr", __func__);
+        return;
+    }
     displayParams->SetBrightnessRatio(brightnessRatio);
     if (stagingRenderParams_->NeedSync()) {
         AddToPendingSyncList();
     }
+#endif
+}
+
+void RSDisplayRenderNode::SetColorSpace(const GraphicColorGamut& colorSpace)
+{
+#ifdef RS_ENABLE_GPU
+    if (colorSpace_ == colorSpace) {
+        return;
+    }
+    auto displayParams = static_cast<RSDisplayRenderParams*>(stagingRenderParams_.get());
+    if (displayParams == nullptr) {
+        RS_LOGE("%{public}s displayParams is nullptr", __func__);
+        return;
+    }
+    displayParams->SetNewColorSpace(colorSpace);
+    if (stagingRenderParams_->NeedSync()) {
+        AddToPendingSyncList();
+    }
+    colorSpace_ = colorSpace;
+#endif
+}
+
+GraphicColorGamut RSDisplayRenderNode::GetColorSpace() const
+{
+    return colorSpace_;
+}
+
+void RSDisplayRenderNode::SetForceCloseHdr(bool isForceCloseHdr)
+{
+    isForceCloseHdr_ = isForceCloseHdr;
+}
+
+bool RSDisplayRenderNode::GetForceCloseHdr() const
+{
+    return isForceCloseHdr_;
 }
 
 RSRenderNode::ChildrenListSharedPtr RSDisplayRenderNode::GetSortedChildren() const
@@ -460,7 +576,7 @@ RSRenderNode::ChildrenListSharedPtr RSDisplayRenderNode::GetSortedChildren() con
             }
         }
     }
-    if (isNeedWaitNewScbPid_) {
+    if (isNeedWaitNewScbPid_ && lastScbPid_ < 0) {
         return fullChildrenList;
     }
     std::vector<int32_t> oldScbPids = GetOldScbPids();
@@ -471,7 +587,8 @@ RSRenderNode::ChildrenListSharedPtr RSDisplayRenderNode::GetSortedChildren() con
         }
         auto childPid = ExtractPid(child->GetId());
         auto pidIter = std::find(oldScbPids.begin(), oldScbPids.end(), childPid);
-        if (pidIter != oldScbPids.end()) {
+        // only when isNeedWaitNewScbPid_ is ture, put lastScb's child to currentChildrenList_
+        if (pidIter != oldScbPids.end() && (!isNeedWaitNewScbPid_ || childPid != lastScbPid_)) {
             child->SetIsOntheTreeOnlyFlag(false);
             continue;
         } else if (childPid == currentScbPid) {
@@ -505,6 +622,52 @@ Occlusion::Region RSDisplayRenderNode::GetDisappearedSurfaceRegionBelowCurrent(N
 bool RSDisplayRenderNode::IsZoomStateChange() const
 {
     return preZoomState_ != curZoomState_;
+}
+
+
+void RSDisplayRenderNode::SetScreenStatusNotifyTask(ScreenStatusNotifyTask task)
+{
+    screenStatusNotifyTask_ = task;
+}
+
+void RSDisplayRenderNode::NotifyScreenNotSwitching()
+{
+    if (screenStatusNotifyTask_) {
+        screenStatusNotifyTask_(false);
+        ROSEN_LOGI("RSDisplayRenderNode::NotifyScreenNotSwitching SetScreenSwitchStatus true");
+        RS_TRACE_NAME_FMT("NotifyScreenNotSwitching");
+    }
+}
+
+void RSDisplayRenderNode::SetWindowContainer(std::shared_ptr<RSBaseRenderNode> container)
+{
+    if (auto oldContainer = std::exchange(windowContainer_, container)) {
+        if (container) {
+            RS_LOGD("RSDisplayRenderNode::SetWindowContainer oldContainer: %{public}" PRIu64
+                ", newContainer: %{public}" PRIu64, oldContainer->GetId(), container->GetId());
+        } else {
+            RS_LOGD("RSDisplayRenderNode::SetWindowContainer oldContainer: %{public}" PRIu64,
+                oldContainer->GetId());
+        }
+    }
+}
+
+std::shared_ptr<RSBaseRenderNode> RSDisplayRenderNode::GetWindowContainer() const
+{
+    return windowContainer_;
+}
+
+void RSDisplayRenderNode::SetTargetSurfaceRenderNodeDrawable(DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr drawable)
+{
+    auto displayParams = static_cast<RSDisplayRenderParams*>(stagingRenderParams_.get());
+    if (displayParams == nullptr) {
+        RS_LOGE("RSDisplayRenderNode::SetTargetSurfaceRenderNodeDrawable displayParams is null");
+        return;
+    }
+    displayParams->SetTargetSurfaceRenderNodeDrawable(drawable);
+    if (stagingRenderParams_->NeedSync()) {
+        AddToPendingSyncList();
+    }
 }
 } // namespace Rosen
 } // namespace OHOS

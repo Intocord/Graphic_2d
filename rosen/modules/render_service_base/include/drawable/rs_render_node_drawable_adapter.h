@@ -19,6 +19,8 @@
 #include <memory>
 #include <map>
 #include <mutex>
+#include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #include "common/rs_common_def.h"
@@ -99,7 +101,11 @@ enum class DrawSkipType : uint8_t {
     RENDER_SKIP_IF_SCREEN_OFF = 25,
     HARD_CURSOR_ENAbLED = 26,
     CHECK_MATCH_AND_WAIT_NOTIFY_FAIL = 27,
-    DEAL_WITH_CACHED_WINDOW = 28
+    DEAL_WITH_CACHED_WINDOW = 28,
+    MULTI_ACCESS = 29,
+    RENDER_SKIP_IF_SCREEN_SWITCHING = 30,
+    UI_FIRST_CACHE_FAIL = 31,
+    SURFACE_SKIP_IN_MIRROR = 32,
 };
 
 class RSB_EXPORT RSRenderNodeDrawableAdapter : public std::enable_shared_from_this<RSRenderNodeDrawableAdapter> {
@@ -199,6 +205,11 @@ public:
         return withoutFilterMatrixMap_;
     }
 
+    const std::unordered_map<NodeId, Drawing::Matrix>& GetUnobscuredUECMatrixMap() const
+    {
+        return unobscuredUECMatrixMap_;
+    }
+
     void SetLastDrawnFilterNodeId(NodeId nodeId)
     {
         lastDrawnFilterNodeId_ = nodeId;
@@ -216,12 +227,35 @@ public:
         }
     }
 
+    virtual void SetUIExtensionNeedToDraw(bool needToDraw) {}
+
+    virtual bool UIExtensionNeedToDraw() const
+    {
+        return false;
+    }
+
     void SetDrawSkipType(DrawSkipType type) {
         drawSkipType_ = type;
     }
 
     DrawSkipType GetDrawSkipType() {
         return drawSkipType_;
+    }
+
+    inline bool DrawableTryLockForDraw()
+    {
+        bool expected = false;
+        return isOnDraw_.compare_exchange_strong(expected, true);
+    }
+
+    inline void DrawableResetLock()
+    {
+        isOnDraw_.store(false);
+    }
+
+    virtual std::shared_ptr<Drawing::Image> Snapshot() const
+    {
+        return nullptr;
     }
 
 protected:
@@ -233,8 +267,10 @@ protected:
 
     // Draw functions
     void DrawAll(Drawing::Canvas& canvas, const Drawing::Rect& rect) const;
-    void DrawUifirstContentChildren(Drawing::Canvas& canvas, const Drawing::Rect& rect) const;
+    void DrawUifirstContentChildren(Drawing::Canvas& canvas, const Drawing::Rect& rect);
     void DrawBackground(Drawing::Canvas& canvas, const Drawing::Rect& rect) const;
+    void DrawLeashWindowBackground(Drawing::Canvas& canvas, const Drawing::Rect& rect,
+        bool isStencilPixelOcclusionCullingEnabled = false, int64_t stencilVal = -1) const;
     void DrawContent(Drawing::Canvas& canvas, const Drawing::Rect& rect) const;
     void DrawChildren(Drawing::Canvas& canvas, const Drawing::Rect& rect) const;
     void DrawForeground(Drawing::Canvas& canvas, const Drawing::Rect& rect) const;
@@ -252,6 +288,7 @@ protected:
     void DrawBeforeCacheWithProperty(Drawing::Canvas& canvas, const Drawing::Rect& rect) const;
     void DrawAfterCacheWithProperty(Drawing::Canvas& canvas, const Drawing::Rect& rect) const;
     void CollectInfoForNodeWithoutFilter(Drawing::Canvas& canvas);
+    void CollectInfoForUnobscuredUEC(Drawing::Canvas& canvas);
 
     // Note, the start is included, the end is excluded, so the range is [start, end)
     void DrawRangeImpl(Drawing::Canvas& canvas, const Drawing::Rect& rect, int8_t start, int8_t end) const;
@@ -276,6 +313,8 @@ protected:
     DrawCmdIndex uifirstDrawCmdIndex_;
     DrawCmdIndex drawCmdIndex_;
     std::unique_ptr<RSRenderParams> renderParams_;
+    static std::unordered_map<NodeId, Drawing::Matrix> unobscuredUECMatrixMap_;
+    std::shared_ptr<std::unordered_set<NodeId>> UECChildrenIds_ = std::make_shared<std::unordered_set<NodeId>>();
     std::unique_ptr<RSRenderParams> uifirstRenderParams_;
     std::vector<Drawing::RecordingCanvas::DrawFunc> uifirstDrawCmdList_;
     std::vector<Drawing::RecordingCanvas::DrawFunc> drawCmdList_;
@@ -305,6 +344,7 @@ private:
     static void RemoveDrawableFromCache(const NodeId nodeId);
     void UpdateFilterInfoForNodeGroup(RSPaintFilterCanvas* curCanvas);
     NodeId lastDrawnFilterNodeId_ = 0;
+    std::atomic<bool> isOnDraw_ = false;
 
     friend class OHOS::Rosen::RSRenderNode;
     friend class OHOS::Rosen::RSDisplayRenderNode;
@@ -315,6 +355,36 @@ private:
     friend class OHOS::Rosen::RSDrawWindowCache;
 };
 
+// RSRenderNodeSingleDrawableLocker: tool class that ensures drawable is exclusively used at the same time.
+class RSB_EXPORT RSRenderNodeSingleDrawableLocker {
+public:
+    RSRenderNodeSingleDrawableLocker() = delete;
+    inline RSRenderNodeSingleDrawableLocker(RSRenderNodeDrawableAdapter* drawable)
+        : drawable_(drawable), locked_(LIKELY(drawable != nullptr) && drawable->DrawableTryLockForDraw())
+    {}
+    inline ~RSRenderNodeSingleDrawableLocker()
+    {
+        if (LIKELY(locked_)) {
+            drawable_->DrawableResetLock();
+        }
+    }
+    inline bool IsLocked() const
+    {
+        return LIKELY(locked_);
+    }
+    struct MultiAccessReportInfo {
+        bool drawableNotNull = false;
+        bool paramNotNull = false;
+        RSRenderNodeType nodeType = RSRenderNodeType::UNKNOW;
+        NodeId nodeId = INVALID_NODEID;
+        NodeId uifirstRootNodeId = INVALID_NODEID;
+        NodeId firstLevelNodeId = INVALID_NODEID;
+    };
+    void DrawableOnDrawMultiAccessEventReport(const std::string& func) const;
+private:
+    RSRenderNodeDrawableAdapter* drawable_;
+    const bool locked_;
+};
 } // namespace DrawableV2
 } // namespace OHOS::Rosen
 #endif // RENDER_SERVICE_BASE_DRAWABLE_RS_RENDER_NODE_DRAWABLE_ADAPTER_H

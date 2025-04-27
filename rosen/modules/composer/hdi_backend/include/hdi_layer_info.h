@@ -21,7 +21,6 @@
 #include <surface.h>
 #include <sync_fence.h>
 #include "graphic_error.h"
-#include "hdi_log.h"
 #include "hdi_display_type.h"
 
 namespace OHOS {
@@ -403,12 +402,12 @@ public:
         presentTimestamp_ = timestamp;
     }
 
-    int32_t GetSdrNit() const
+    float GetSdrNit() const
     {
         return sdrNit_;
     }
 
-    int32_t GetDisplayNit() const
+    float GetDisplayNit() const
     {
         return displayNit_;
     }
@@ -418,12 +417,12 @@ public:
         return brightnessRatio_;
     }
 
-    void SetSdrNit(int32_t sdrNit)
+    void SetSdrNit(float sdrNit)
     {
         sdrNit_ = sdrNit;
     }
 
-    void SetDisplayNit(int32_t displayNit)
+    void SetDisplayNit(float displayNit)
     {
         displayNit_ = displayNit;
     }
@@ -431,6 +430,16 @@ public:
     void SetBrightnessRatio(float brightnessRatio)
     {
         brightnessRatio_ = brightnessRatio;
+    }
+
+    const std::vector<float>& GetLayerLinearMatrix() const
+    {
+        return layerLinearMatrix_;
+    }
+
+    void SetLayerLinearMatrix(const std::vector<float>& layerLinearMatrix)
+    {
+        layerLinearMatrix_ = layerLinearMatrix;
     }
 
     // source crop tuning
@@ -462,6 +471,16 @@ public:
     bool GetLayerArsr() const
     {
         return arsrTag_;
+    }
+
+    void SetLayerCopybit(bool copybitTag)
+    {
+        copybitTag_ = copybitTag;
+    }
+
+    bool GetLayerCopybit() const
+    {
+        return copybitTag_;
     }
 
     void SetNeedBilinearInterpolation(bool need)
@@ -500,11 +519,14 @@ public:
         pbuffer_= layerInfo->GetPreBuffer();
         acquireFence_ = layerInfo->GetAcquireFence();
         preMulti_ = layerInfo->IsPreMulti();
+        sdrNit_ = layerInfo->GetSdrNit();
         displayNit_ = layerInfo->GetDisplayNit();
         brightnessRatio_ = layerInfo->GetBrightnessRatio();
+        layerLinearMatrix_ = layerInfo->GetLayerLinearMatrix();
         layerSource_ = layerInfo->GetLayerSourceTuning();
         rotationFixed_ = layerInfo->GetRotationFixed();
         arsrTag_ = layerInfo->GetLayerArsr();
+        copybitTag_ = layerInfo->GetLayerCopybit();
         needBilinearInterpolation_ = layerInfo->GetNeedBilinearInterpolation();
     }
 
@@ -558,6 +580,14 @@ public:
             ", brightnessRatio = " + std::to_string(brightnessRatio_) + ", ";
     }
 
+    void DumpCurrentFrameLayer() const
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (cSurface_ != nullptr) {
+            cSurface_->DumpCurrentFrameLayer();
+        }
+    }
+
     RosenError SetLayerMaskInfo(LayerMask mask)
     {
         switch (mask) {
@@ -565,7 +595,6 @@ public:
             case LayerMask::LAYER_MASK_HBM_SYNC:
                 break;
             default:
-                HLOGE("Invalid argument [mask:%{public}d]", static_cast<int32_t>(mask));
                 return ROSEN_ERROR_INVALID_ARGUMENTS;
         }
 
@@ -624,13 +653,16 @@ private:
     bool needBilinearInterpolation_ = false;
     LayerMask layerMask_ = LayerMask::LAYER_MASK_NORMAL;
     mutable std::mutex mutex_;
-    int32_t sdrNit_ = 500; // default sdr nit
-    int32_t displayNit_ = 500; // default luminance for sdr
+    float sdrNit_ = 500.0f; // default sdr nit
+    float displayNit_ = 500.0f; // default luminance for sdr
     float brightnessRatio_ = 1.0f; // default ratio for sdr
+    std::vector<float> layerLinearMatrix_
+        = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f}; // matrix for linear colorspace
     uint64_t nodeId_ = 0;
     int32_t layerSource_ = 0; // default layer source tag
     bool rotationFixed_ = false;
     bool arsrTag_ = true;
+    bool copybitTag_ = false;
     std::vector<float> drmCornerRadiusInfo_;
 };
 } // namespace Rosen

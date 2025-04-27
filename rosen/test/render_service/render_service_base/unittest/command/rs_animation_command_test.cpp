@@ -26,20 +26,23 @@ public:
     static void TearDownTestCase();
     void SetUp() override;
     void TearDown() override;
-    static void TestProcessor(NodeId, AnimationId, AnimationCallbackEvent);
+    static void TestProcessor(NodeId, AnimationId, uint64_t, AnimationCallbackEvent);
 protected:
     static inline NodeId nodeId_;
     static inline AnimationId animationId_;
+    static inline uint64_t token_;
 };
 
 void RSAnimationCommandTest::SetUpTestCase() {}
 void RSAnimationCommandTest::TearDownTestCase() {}
 void RSAnimationCommandTest::SetUp() {}
 void RSAnimationCommandTest::TearDown() {}
-void RSAnimationCommandTest::TestProcessor(NodeId nodeId, AnimationId animId, AnimationCallbackEvent event)
+void RSAnimationCommandTest::TestProcessor(
+    NodeId nodeId, AnimationId animId, uint64_t token, AnimationCallbackEvent event)
 {
     nodeId_ = nodeId;
     animationId_ = animId;
+    token_ = token;
 }
 
 /**
@@ -52,11 +55,13 @@ HWTEST_F(RSAnimationCommandTest, TestRSAnimationCommand001, TestSize.Level1)
     RSContext context;
     NodeId targetId = static_cast<NodeId>(-1);
     AnimationId animId = static_cast<AnimationId>(1);
+    uint64_t token = 1;
     AnimationCallbackEvent event = static_cast<AnimationCallbackEvent>(1);
     AnimationCommandHelper::SetAnimationCallbackProcessor(TestProcessor);
-    AnimationCommandHelper::AnimationCallback(context, targetId, animId, event);
+    AnimationCommandHelper::AnimationCallback(context, targetId, animId, token, event);
     ASSERT_EQ(nodeId_, targetId);
     ASSERT_EQ(animationId_, animId);
+    ASSERT_EQ(token_, token);
 }
 
 /**
@@ -70,9 +75,11 @@ HWTEST_F(RSAnimationCommandTest, CreateParticleAnimation001, TestSize.Level1)
     NodeId targetId = static_cast<NodeId>(-1);
     std::shared_ptr<RSRenderParticleAnimation> animation = nullptr;
     AnimationCommandHelper::CreateParticleAnimation(context, targetId, animation);
+    ASSERT_TRUE(targetId);
 
     NodeId id = static_cast<NodeId>(1);
     RSContext context2;
+    ASSERT_EQ(id, static_cast<NodeId>(1));
 
     std::shared_ptr<RSBaseRenderNode> node = std::make_shared<RSBaseRenderNode>(id);
     context2.GetMutableNodeMap().RegisterRenderNode(node);
@@ -82,6 +89,7 @@ HWTEST_F(RSAnimationCommandTest, CreateParticleAnimation001, TestSize.Level1)
     AnimationCommandHelper::CreateParticleAnimation(context2, id, animation2);
 
     AnimationCommandHelper::CancelAnimation(context2, id, 0);
+    EXPECT_NE(node, nullptr);
 }
 
 /**
@@ -92,17 +100,15 @@ HWTEST_F(RSAnimationCommandTest, CreateParticleAnimation001, TestSize.Level1)
  */
 HWTEST_F(RSAnimationCommandTest, AnimationCallback001, TestSize.Level1)
 {
+    AnimationCommandHelper::AnimationCallbackProcessor processor = [](
+        NodeId nodeId, AnimationId animId, uint64_t token, AnimationCallbackEvent event) {};
+    AnimationCommandHelper::SetAnimationCallbackProcessor(processor);
     RSContext context;
     NodeId targetId = static_cast<NodeId>(-1);
     AnimationId animId = static_cast<AnimationId>(1);
+    uint64_t token = 1;
     AnimationCallbackEvent event = static_cast<AnimationCallbackEvent>(1);
-    AnimationCommandHelper::AnimationCallback(context, targetId, animId, event);
-    EXPECT_TRUE(targetId == -1);
-
-    AnimationCommandHelper::AnimationCallbackProcessor processor = [](NodeId nodeId, AnimationId animId,
-                                                                       AnimationCallbackEvent event) {};
-    AnimationCommandHelper::SetAnimationCallbackProcessor(processor);
-    AnimationCommandHelper::AnimationCallback(context, targetId, animId, event);
+    AnimationCommandHelper::AnimationCallback(context, targetId, animId, token, event);
     EXPECT_TRUE(targetId == -1);
 }
 
@@ -123,7 +129,7 @@ HWTEST_F(RSAnimationCommandTest, CreateAnimation001, TestSize.Level1)
     animation = std::make_shared<RSRenderAnimation>();
     AnimationCommandHelper::CreateAnimation(context, targetId, animation);
     auto nod = context.GetNodeMap().GetRenderNode<RSRenderNode>(targetId);
-    EXPECT_TRUE(targetId == 1);
+    EXPECT_TRUE(targetId);
 
     targetId = 0;
     auto node = context.GetNodeMap().GetRenderNode<RSRenderNode>(targetId);
@@ -132,13 +138,13 @@ HWTEST_F(RSAnimationCommandTest, CreateAnimation001, TestSize.Level1)
     auto modifier = std::make_shared<RSGeometryTransRenderModifier>(property);
     node->modifiers_[id] = modifier;
     AnimationCommandHelper::CreateAnimation(context, targetId, animation);
-    EXPECT_TRUE(modifier != nullptr);
+    EXPECT_TRUE(modifier);
 
     node->modifiers_.clear();
     id = 1;
     node->modifiers_[id] = modifier;
     AnimationCommandHelper::CreateAnimation(context, targetId, animation);
-    EXPECT_TRUE(modifier != nullptr);
+    EXPECT_TRUE(modifier);
 }
 
 /**
@@ -157,7 +163,7 @@ HWTEST_F(RSAnimationCommandTest, CreateParticleAnimation002, TestSize.Level1)
 
     animation = std::make_shared<RSRenderParticleAnimation>();
     AnimationCommandHelper::CreateParticleAnimation(context, targetId, animation);
-    EXPECT_TRUE(targetId == 1);
+    EXPECT_TRUE(targetId);
 
     targetId = 0;
     AnimationCommandHelper::CreateParticleAnimation(context, targetId, animation);
@@ -180,7 +186,7 @@ HWTEST_F(RSAnimationCommandTest, CancelAnimation001, TestSize.Level1)
 
     targetId = 0;
     AnimationCommandHelper::CancelAnimation(context, targetId, propertyId);
-    EXPECT_TRUE(targetId == 0);
+    EXPECT_FALSE(targetId);
 }
 
 /**

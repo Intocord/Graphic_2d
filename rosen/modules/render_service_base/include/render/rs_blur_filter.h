@@ -15,8 +15,6 @@
 #ifndef RENDER_SERVICE_CLIENT_CORE_RENDER_RS_BLUR_FILTER_H
 #define RENDER_SERVICE_CLIENT_CORE_RENDER_RS_BLUR_FILTER_H
 
-#include <optional>
-
 #include "include/core/SkColorFilter.h"
 #ifdef NEW_SKIA
 #include "include/effects/SkRuntimeEffect.h"
@@ -31,12 +29,13 @@ namespace OHOS {
 namespace Rosen {
 class RSB_EXPORT RSBlurFilter : public RSDrawingFilterOriginal {
 public:
-    RSBlurFilter(float blurRadiusX, float blurRadiusY);
+    RSBlurFilter(float blurRadiusX, float blurRadiusY, bool disableSystemAdaptation = true);
     RSBlurFilter(const RSBlurFilter&) = delete;
     RSBlurFilter operator=(const RSBlurFilter&) = delete;
     ~RSBlurFilter() override;
     float GetBlurRadiusX();
     float GetBlurRadiusY();
+    bool GetDisableSystemAdaptation();
     bool IsValid() const override;
     std::shared_ptr<RSDrawingFilterOriginal> Compose(
         const std::shared_ptr<RSDrawingFilterOriginal>& other) const override;
@@ -64,6 +63,7 @@ private:
     float blurRadiusX_;
     float blurRadiusY_;
     std::optional<Vector2f> greyCoef_;
+    bool disableSystemAdaptation_ {true};
 };
 } // namespace Rosen
 } // namespace OHOS

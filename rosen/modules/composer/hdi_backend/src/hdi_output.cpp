@@ -17,6 +17,7 @@
 #include <scoped_bytrace.h>
 #include <unordered_set>
 #include "rs_trace.h"
+#include "hdi_log.h"
 #include "hdi_output.h"
 #include "string_utils.h"
 #include "metadata_helper.h"
@@ -39,7 +40,7 @@ namespace OHOS {
 namespace Rosen {
 static constexpr uint32_t NUMBER_OF_HISTORICAL_FRAMES = 2;
 static const std::string GENERIC_METADATA_KEY_ARSR_PRE_NEEDED = "ArsrDoEnhance";
-static int32_t SOLID_SURFACE_COUNT = 0;
+static const std::string GENERIC_METADATA_KEY_COPYBIT_NEEDED = "TryToDoCopybit";
 
 std::shared_ptr<HdiOutput> HdiOutput::CreateHdiOutput(uint32_t screenId)
 {
@@ -52,6 +53,9 @@ HdiOutput::HdiOutput(uint32_t screenId) : screenId_(screenId)
     arsrPreEnabled_ = system::GetBoolParameter("const.display.enable_arsr_pre", true);
     arsrPreEnabledForVm_ = system::GetBoolParameter("const.display.enable_arsr_pre_for_vm", false);
     vmArsrWhiteList_ = system::GetParameter("const.display.vmlayer.whitelist", "unknown");
+
+    // LOAD OPTIMIZATION FLAG
+    isMergeFenceSkippedDfx_ = system::GetBoolParameter("persist.sys.graphic.enableSkipMergeFence", true);
 }
 
 HdiOutput::~HdiOutput()
@@ -72,6 +76,10 @@ GSError HdiOutput::ClearFrameBuffer()
     sptr<Surface> pFrameSurface = GetFrameBufferSurface();
     if (pFrameSurface != nullptr) {
         ret = pFrameSurface->CleanCache();
+    }
+    // reset HdiOutput preallocted framebuffer state
+    if (isProtectedBufferAllocated_.load()) {
+        isProtectedBufferAllocated_.store(false);
     }
     return ret;
 }
@@ -125,6 +133,7 @@ RosenError HdiOutput::SetHdiOutputDevice(HdiDevice* device)
 
 void HdiOutput::SetLayerInfo(const std::vector<LayerInfoPtr> &layerInfos)
 {
+    uint32_t solidLayerCount = 0;
     std::unique_lock<std::mutex> lock(mutex_);
     for (auto &layerInfo : layerInfos) {
         if (layerInfo == nullptr) {
@@ -132,17 +141,24 @@ void HdiOutput::SetLayerInfo(const std::vector<LayerInfoPtr> &layerInfos)
             continue;
         }
         if (layerInfo->GetSurface() == nullptr) {
-            int32_t ret = CreateLayerLocked(SOLID_SURFACE_COUNT++, layerInfo);
-            if (ret != GRAPHIC_DISPLAY_SUCCESS) {
-                HLOGE("HdiOutput::SetLayerInfo failed %{public}zu.", surfaceIdMap_.size());
+            if (layerInfo->GetCompositionType() != GraphicCompositionType::GRAPHIC_COMPOSITION_SOLID_COLOR) {
+                continue;
             }
+            auto iter = solidSurfaceIdMap_.find(solidLayerCount);
+            if (iter != solidSurfaceIdMap_.end()) {
+                const LayerPtr &layer = iter->second;
+                layer->UpdateLayerInfo(layerInfo);
+                solidLayerCount++;
+                continue;
+            }
+            CreateLayerLocked(solidLayerCount++, layerInfo);
             continue;
         }
 
         uint64_t surfaceId = layerInfo->GetSurface()->GetUniqueId();
         auto iter = surfaceIdMap_.find(surfaceId);
         if (iter != surfaceIdMap_.end()) {
-            const LayerPtr &layer = iter->second;
+            const LayerPtr& layer = iter->second;
             layer->UpdateLayerInfo(layerInfo);
             continue;
         }
@@ -157,8 +173,32 @@ void HdiOutput::SetLayerInfo(const std::vector<LayerInfoPtr> &layerInfos)
     ResetLayerStatusLocked();
 }
 
+void HdiOutput::CleanLayerBufferBySurfaceId(uint64_t surfaceId)
+{
+    std::unique_lock<std::mutex> lock(mutex_);
+    RS_TRACE_NAME_FMT("HdiOutput::CleanLayerBufferById, screenId=%u, surfaceId=%lu", screenId_, surfaceId);
+    auto iter = surfaceIdMap_.find(surfaceId);
+    if (iter == surfaceIdMap_.end()) {
+        return;
+    }
+    const LayerPtr& layer = iter->second;
+    if (layer) {
+        layer->ClearBufferCache();
+    }
+}
+
 void HdiOutput::DeletePrevLayersLocked()
 {
+    auto solidSurfaceIter = solidSurfaceIdMap_.begin();
+    while (solidSurfaceIter != solidSurfaceIdMap_.end()) {
+        const LayerPtr& layer = solidSurfaceIter->second;
+        if (!layer->GetLayerStatus()) {
+            solidSurfaceIdMap_.erase(solidSurfaceIter++);
+        } else {
+            ++solidSurfaceIter;
+        }
+    }
+
     auto surfaceIter = surfaceIdMap_.begin();
     while (surfaceIter != surfaceIdMap_.end()) {
         const LayerPtr &layer = surfaceIter->second;
@@ -196,6 +236,15 @@ bool HdiOutput::CheckSupportArsrPreMetadata()
     return false;
 }
 
+bool HdiOutput::CheckSupportCopybitMetadata()
+{
+    const auto& validKeys = device_->GetSupportedLayerPerFrameParameterKey();
+    if (std::find(validKeys.begin(), validKeys.end(), GENERIC_METADATA_KEY_COPYBIT_NEEDED) != validKeys.end()) {
+        return true;
+    }
+    return false;
+}
+
 int32_t HdiOutput::CreateLayerLocked(uint64_t surfaceId, const LayerInfoPtr &layerInfo)
 {
     LayerPtr layer = HdiLayer::CreateHdiLayer(screenId_);
@@ -204,11 +253,23 @@ int32_t HdiOutput::CreateLayerLocked(uint64_t surfaceId, const LayerInfoPtr &lay
         return GRAPHIC_DISPLAY_FAILURE;
     }
 
+    if (layerInfo->GetSurface() == nullptr && layerInfo->GetCompositionType() !=
+        GRAPHIC_COMPOSITION_SOLID_COLOR) {
+        HLOGE("CreateLayerLocked failed because the surface is null");
+        return GRAPHIC_DISPLAY_FAILURE;
+    }
+
     layer->UpdateLayerInfo(layerInfo);
     uint32_t layerId = layer->GetLayerId();
 
     layerIdMap_[layerId] = layer;
-    surfaceIdMap_[surfaceId] = layer;
+
+    if (layerInfo->GetCompositionType() == GraphicCompositionType::GRAPHIC_COMPOSITION_SOLID_COLOR) {
+        // solid layer's surfaceId is unique, use solidLayerCount as key, to avoid conflict with normal layer
+        solidSurfaceIdMap_[surfaceId] = layer;
+    } else {
+        surfaceIdMap_[surfaceId] = layer;
+    }
 
     if (device_ == nullptr) {
         HLOGE("[%{public}s]HdiDevice is nullptr.", __func__);
@@ -219,8 +280,16 @@ int32_t HdiOutput::CreateLayerLocked(uint64_t surfaceId, const LayerInfoPtr &lay
         (arsrPreEnabled_ && CheckSupportArsrPreMetadata() && CheckIfDoArsrPre(layerInfo))) {
         const std::vector<int8_t> valueBlob{static_cast<int8_t>(1)};
         if (device_->SetLayerPerFrameParameter(screenId_,
-            layerId, GENERIC_METADATA_KEY_ARSR_PRE_NEEDED, valueBlob) != 0) {
+            layerId, GENERIC_METADATA_KEY_ARSR_PRE_NEEDED, valueBlob) != GRAPHIC_DISPLAY_SUCCESS) {
             HLOGE("SetLayerPerFrameParameter Fail!");
+        }
+    }
+
+    if (layerInfo->GetLayerCopybit() && CheckSupportCopybitMetadata()) {
+        const std::vector<int8_t> valueBlob{static_cast<int8_t>(1)};
+        if (device_->SetLayerPerFrameParameter(screenId_,
+            layerId, GENERIC_METADATA_KEY_COPYBIT_NEEDED, valueBlob) != GRAPHIC_DISPLAY_SUCCESS) {
+                HLOGE("SetLayerPerFrameParameter Fail!");
         }
     }
 
@@ -241,7 +310,7 @@ void HdiOutput::GetComposeClientLayers(std::vector<LayerPtr>& clientLayers)
 {
     std::unique_lock<std::mutex> lock(mutex_);
     for (const auto &[first, layer] : layerIdMap_) {
-        if (layer == nullptr) {
+        if (layer == nullptr || layer->GetLayerInfo() == nullptr) {
             continue;
         }
         if (layer->GetLayerInfo()->GetCompositionType() == GraphicCompositionType::GRAPHIC_COMPOSITION_CLIENT ||
@@ -264,6 +333,7 @@ void HdiOutput::GetLayerInfos(std::vector<LayerInfoPtr>& layerInfos)
 
 void HdiOutput::UpdatePrevLayerInfoLocked()
 {
+    RS_TRACE_NAME_FMT("HdiOutput::UpdatePrevLayerInfoLocked, layerIdMap size %u", layerIdMap_.size());
     for (auto iter = layerIdMap_.begin(); iter != layerIdMap_.end(); iter++) {
         LayerPtr layer = iter->second;
         layer->SavePrevLayerInfo();
@@ -319,7 +389,7 @@ int32_t HdiOutput::PreProcessLayersComp()
     }
 
     for (const auto &[layerId, layer] : layerIdMap_) {
-        ret = layer->SetHdiLayerInfo();
+        ret = layer->SetHdiLayerInfo(isActiveRectSwitching_);
         if (ret != GRAPHIC_DISPLAY_SUCCESS) {
             HLOGE("Set hdi layer[id:%{public}d] info failed, ret %{public}d.", layer->GetLayerId(), ret);
             return GRAPHIC_DISPLAY_FAILURE;
@@ -362,7 +432,7 @@ int32_t HdiOutput::UpdateLayerCompType()
 
 bool HdiOutput::CheckAndUpdateClientBufferCahce(sptr<SurfaceBuffer> buffer, uint32_t& index)
 {
-    uint32_t bufferCahceSize = (uint32_t)bufferCache_.size();
+    uint32_t bufferCahceSize = static_cast<uint32_t>(bufferCache_.size());
     for (uint32_t i = 0; i < bufferCahceSize; i++) {
         if (bufferCache_[i] == buffer) {
             index = i;
@@ -375,7 +445,7 @@ bool HdiOutput::CheckAndUpdateClientBufferCahce(sptr<SurfaceBuffer> buffer, uint
         ClearBufferCache();
     }
 
-    index = (uint32_t)bufferCache_.size();
+    index = static_cast<uint32_t>(bufferCache_.size());
     bufferCache_.push_back(buffer);
     return false;
 }
@@ -424,7 +494,7 @@ bool HdiOutput::CheckIfDoArsrPreForVm(const LayerInfoPtr &layerInfo)
     char sep = ';';
     std::unordered_set<std::string> vmLayers;
     SplitString(vmArsrWhiteList_, vmLayers, sep);
-    if (vmLayers.count(layerInfo->GetSurface()->GetName()) > 0) {
+    if (layerInfo->GetSurface() != nullptr && vmLayers.count(layerInfo->GetSurface()->GetName()) > 0) {
         return true;
     }
     return false;
@@ -498,6 +568,7 @@ int32_t HdiOutput::CommitAndGetReleaseFence(
 
 int32_t HdiOutput::UpdateInfosAfterCommit(sptr<SyncFence> fbFence)
 {
+    RS_TRACE_NAME("HdiOutput::UpdateInfosAfterCommit");
     std::unique_lock<std::mutex> lock(mutex_);
     if (thirdFrameAheadPresentFence_ == nullptr) {
         return GRAPHIC_DISPLAY_NULL_PTR;
@@ -510,7 +581,7 @@ int32_t HdiOutput::UpdateInfosAfterCommit(sptr<SyncFence> fbFence)
     int64_t timestamp = thirdFrameAheadPresentFence_->SyncFileReadTimestamp();
     bool startSample = false;
     if (timestamp != SyncFence::FENCE_PENDING_TIMESTAMP) {
-        startSample = enableVsyncSample_.load() && sampler_->AddPresentFenceTime(timestamp);
+        startSample = sampler_->GetVsyncSamplerEnabled() && sampler_->AddPresentFenceTime(screenId_, timestamp);
         RecordCompositionTime(timestamp);
         bool presentTimeUpdated = false;
         LayerPtr uniRenderLayer = nullptr;
@@ -544,14 +615,18 @@ int32_t HdiOutput::UpdateInfosAfterCommit(sptr<SyncFence> fbFence)
 
 void HdiOutput::SetVsyncSamplerEnabled(bool enabled)
 {
-    RS_TRACE_NAME_FMT("HdiOutput::SetVsyncSamplerEnabled, enableVsyncSample_:%d", enabled);
-    HLOGI("Change enableVsyncSample_, value is %{public}d", enabled);
-    enableVsyncSample_.store(enabled);
+    if (sampler_ == nullptr) {
+        sampler_ = CreateVSyncSampler();
+    }
+    sampler_->SetVsyncSamplerEnabled(enabled);
 }
 
 bool HdiOutput::GetVsyncSamplerEnabled()
 {
-    return enableVsyncSample_.load();
+    if (sampler_ == nullptr) {
+        sampler_ = CreateVSyncSampler();
+    }
+    return sampler_->GetVsyncSamplerEnabled();
 }
 
 int32_t HdiOutput::ReleaseFramebuffer(const sptr<SyncFence>& releaseFence)
@@ -565,6 +640,7 @@ int32_t HdiOutput::ReleaseFramebuffer(const sptr<SyncFence>& releaseFence)
         if (!CheckFbSurface()) { // wrong check
             ret = GRAPHIC_DISPLAY_NULL_PTR;
         } else {
+            RS_TRACE_NAME_FMT("HdiOutput::ReleaseFramebuffer, seqNum %u", lastFrameBuffer_->GetSeqNum());
             ret = fbSurface_->ReleaseFramebuffer(lastFrameBuffer_, releaseFence);
         }
     }
@@ -585,7 +661,7 @@ void HdiOutput::ReleaseSurfaceBuffer(sptr<SyncFence>& releaseFence)
         if (buffer == nullptr) {
             return;
         }
-        RS_TRACE_NAME("HdiOutput::ReleaseBuffer");
+        RS_TRACE_NAME_FMT("HdiOutput::ReleaseBuffer, seqNum %u", buffer->GetSeqNum());
         auto ret = cSurface->ReleaseBuffer(buffer, releaseFence);
         if (ret == OHOS::SURFACE_ERROR_OK) {
             // reset prevBuffer if we release it successfully,
@@ -599,8 +675,9 @@ void HdiOutput::ReleaseSurfaceBuffer(sptr<SyncFence>& releaseFence)
         // When release fence's size is 0, the output may invalid, release all buffer
         // This situation may happen when killing composer_host
         for (const auto& [id, layer] : layerIdMap_) {
-            if (layer == nullptr || layer->GetLayerInfo()->GetSurface() == nullptr) {
-                HLOGW("HdiOutput::ReleaseLayers: layer or layer's cSurface is nullptr");
+            if (layer == nullptr || layer->GetLayerInfo() == nullptr ||
+                layer->GetLayerInfo()->GetSurface() == nullptr) {
+                HLOGW("HdiOutput::ReleaseLayers: layer or layerInfo or layer's cSurface is nullptr");
                 continue;
             }
             auto preBuffer = layer->GetLayerInfo()->GetPreBuffer();
@@ -639,8 +716,8 @@ void HdiOutput::ReleaseLayers(sptr<SyncFence>& releaseFence)
     // get present timestamp from and set present timestamp to cSurface
     std::unique_lock<std::mutex> lock(mutex_);
     for (const auto& [id, layer] : layerIdMap_) {
-        if (layer == nullptr || layer->GetLayerInfo()->GetSurface() == nullptr) {
-            HLOGW("HdiOutput::ReleaseLayers: layer or layer's cSurface is nullptr");
+        if (layer == nullptr || layer->GetLayerInfo() == nullptr || layer->GetLayerInfo()->GetSurface() == nullptr) {
+            HLOGW("HdiOutput::ReleaseLayers: layer or layerInfo or layer's cSurface is nullptr");
             continue;
         }
         layerPresentTimestamp(layer->GetLayerInfo(), layer->GetLayerInfo()->GetSurface());
@@ -666,10 +743,7 @@ std::map<LayerInfoPtr, sptr<SyncFence>> HdiOutput::GetLayersReleaseFenceLocked()
         }
 
         const LayerPtr &layer = iter->second;
-        if (layer == nullptr || layer->GetLayerInfo() == nullptr) {
-            continue;
-        }
-        if (layer->GetLayerInfo()->GetUniRenderFlag()) {
+        if (isMergeFenceSkipped_ && isMergeFenceSkippedDfx_) {
             layer->SetReleaseFence(fences_[i]);
             res[layer->GetLayerInfo()] = fences_[i];
         } else {
@@ -682,23 +756,14 @@ std::map<LayerInfoPtr, sptr<SyncFence>> HdiOutput::GetLayersReleaseFenceLocked()
 
 int32_t HdiOutput::StartVSyncSampler(bool forceReSample)
 {
-    ScopedBytrace func("HdiOutput::StartVSyncSampler, forceReSample:" + std::to_string(forceReSample));
-    if (!enableVsyncSample_.load()) {
-        ScopedBytrace func("disabled vsyncSample");
-        return GRAPHIC_DISPLAY_FAILURE;
-    }
     if (sampler_ == nullptr) {
         sampler_ = CreateVSyncSampler();
     }
-    bool alreadyStartSample = sampler_->GetHardwareVSyncStatus();
-    if (!forceReSample && alreadyStartSample) {
-        HLOGD("Already Start Sample.");
+    if (sampler_->StartSample(forceReSample) == VSYNC_ERROR_OK) {
         return GRAPHIC_DISPLAY_SUCCESS;
+    } else {
+        return GRAPHIC_DISPLAY_FAILURE;
     }
-    HLOGD("Enable Screen Vsync");
-    sampler_->SetScreenVsyncEnabledInRSMainThread(true);
-    sampler_->BeginSample();
-    return GRAPHIC_DISPLAY_SUCCESS;
 }
 
 void HdiOutput::SetPendingMode(int64_t period, int64_t timestamp)
@@ -728,7 +793,7 @@ void HdiOutput::Dump(std::string &result) const
         }
         auto surface = layer->GetLayerInfo()->GetSurface();
         const std::string& name = surface ? surface->GetName() :
-            "Layer Without Surface" + std::to_string(SOLID_SURFACE_COUNT);
+            "Layer Without Surface" + std::to_string(layer->GetLayerInfo()->GetZorder());
         auto info = layer->GetLayerInfo();
         result += "\n surface [" + name + "] NodeId[" + std::to_string(layerInfo.nodeId) + "]";
         result +=  " LayerId[" + std::to_string(layer->GetLayerId()) + "]:\n";
@@ -744,6 +809,23 @@ void HdiOutput::Dump(std::string &result) const
     CreateVSyncSampler()->Dump(result);
 }
 
+void HdiOutput::DumpCurrentFrameLayers() const
+{
+    std::vector<LayerDumpInfo> dumpLayerInfos;
+    std::unique_lock<std::mutex> lock(mutex_);
+    ReorderLayerInfoLocked(dumpLayerInfos);
+
+    for (const LayerDumpInfo &layerInfo : dumpLayerInfos) {
+        const LayerPtr &layer = layerInfo.layer;
+        if (layer == nullptr || layer->GetLayerInfo() == nullptr ||
+            layer->GetLayerInfo()->GetSurface() == nullptr) {
+            continue;
+        }
+        auto info = layer->GetLayerInfo();
+        info->DumpCurrentFrameLayer();
+    }
+}
+
 void HdiOutput::DumpFps(std::string &result, const std::string &arg) const
 {
     std::vector<LayerDumpInfo> dumpLayerInfos;
@@ -754,7 +836,7 @@ void HdiOutput::DumpFps(std::string &result, const std::string &arg) const
         result += "The fps of screen [Id:" + std::to_string(screenId_) + "] is:\n";
         const int32_t offset = compTimeRcdIndex_;
         for (uint32_t i = 0; i < COMPOSITION_RECORDS_NUM; i++) {
-            uint32_t order = (offset + i) % COMPOSITION_RECORDS_NUM;
+            uint32_t order = (offset + COMPOSITION_RECORDS_NUM - i - 1) % COMPOSITION_RECORDS_NUM;
             result += std::to_string(compositionTimeRecords_[order]) + "\n";
         }
         return;
@@ -840,15 +922,28 @@ static inline bool Cmp(const LayerDumpInfo &layer1, const LayerDumpInfo &layer2)
 
 void HdiOutput::ReorderLayerInfoLocked(std::vector<LayerDumpInfo> &dumpLayerInfos) const
 {
-    for (auto iter = surfaceIdMap_.begin(); iter != surfaceIdMap_.end(); ++iter) {
-        if (iter->second == nullptr || iter->second->GetLayerInfo() == nullptr) {
+    for (const auto& [surfaceId, layer] : surfaceIdMap_) {
+        if (layer == nullptr || layer->GetLayerInfo() == nullptr) {
             continue;
         }
         struct LayerDumpInfo layerInfo = {
-            .nodeId = iter->second->GetLayerInfo()->GetNodeId(),
-            .surfaceId = iter->first,
-            .layer = iter->second,
+            .nodeId = layer->GetLayerInfo()->GetNodeId(),
+            .surfaceId = surfaceId,
+            .layer = layer,
         };
+        dumpLayerInfos.emplace_back(layerInfo);
+    }
+
+    for (const auto& [solidSurfaceId, solidLayer] : solidSurfaceIdMap_) {
+        if (solidLayer == nullptr || solidLayer->GetLayerInfo() == nullptr) {
+            continue;
+        }
+        struct LayerDumpInfo layerInfo = {
+            .nodeId = solidLayer->GetLayerInfo()->GetNodeId(),
+            .surfaceId = solidSurfaceId,
+            .layer = solidLayer,
+        };
+
         dumpLayerInfos.emplace_back(layerInfo);
     }
 
@@ -870,6 +965,22 @@ void HdiOutput::ClearBufferCache()
         HLOGD("Call hdi ClearClientBuffer failed, ret is %{public}d", ret);
     }
     bufferCache_.clear();
+}
+
+void HdiOutput::SetActiveRectSwitchStatus(bool flag)
+{
+    isActiveRectSwitching_ = flag;
+}
+
+void HdiOutput::InitLoadOptParams(LoadOptParamsForHdiOutput& loadOptParamsForHdiOutput)
+{
+    loadOptParamsForHdiOutput_ = loadOptParamsForHdiOutput;
+    auto switchParams = loadOptParamsForHdiOutput_.switchParams;
+
+    isMergeFenceSkipped_ = (switchParams.find(IS_MERGE_FENCE_SKIPPED) != switchParams.end())
+                               ? switchParams.at(IS_MERGE_FENCE_SKIPPED)
+                               : false;
+    HLOGD("[%{public}s] %{public}s is %{public}d", __func__, IS_MERGE_FENCE_SKIPPED.c_str(), isMergeFenceSkipped_);
 }
 } // namespace Rosen
 } // namespace OHOS

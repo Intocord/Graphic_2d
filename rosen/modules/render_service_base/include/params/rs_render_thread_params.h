@@ -19,9 +19,11 @@
 #include <memory>
 #include <vector>
 #include "common/rs_occlusion_region.h"
+#include "pipeline/rs_display_render_node.h"
 #include "pipeline/rs_surface_render_node.h"
 #include "platform/ohos/rs_jank_stats.h"
 #include "property/rs_properties.h"
+#include "screen_manager/rs_screen_info.h"
 
 namespace OHOS::Rosen {
 struct CaptureParam {
@@ -29,27 +31,38 @@ struct CaptureParam {
     bool isSingleSurface_ = false;
     bool isMirror_ = false;
     NodeId rootIdInWhiteList_ = INVALID_NODEID;
-    float scaleX_ = 0.0f;
-    float scaleY_ = 0.0f;
     bool isFirstNode_ = false;
     bool isSystemCalling_ = false;
+    bool isSelfCapture_ = false;
+    bool isNeedBlur_ = false;
     CaptureParam() {}
-    CaptureParam(bool isSnapshot, bool isSingleSurface, bool isMirror,
-        float scaleX, float scaleY, bool isFirstNode = false, bool isSystemCalling = false)
+    CaptureParam(bool isSnapshot, bool isSingleSurface, bool isMirror, bool isFirstNode = false,
+        bool isSystemCalling = false, bool isSelfCapture = false, bool isNeedBlur = false)
         : isSnapshot_(isSnapshot),
         isSingleSurface_(isSingleSurface),
         isMirror_(isMirror),
-        scaleX_(scaleX),
-        scaleY_(scaleY),
         isFirstNode_(isFirstNode),
-        isSystemCalling_(isSystemCalling) {}
+        isSystemCalling_(isSystemCalling),
+        isSelfCapture_(isSelfCapture),
+        isNeedBlur_(isNeedBlur) {}
 };
 struct HardCursorInfo {
     NodeId id = INVALID_NODEID;
     DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr drawablePtr = nullptr;
 };
+
+enum ForceCommitReason {
+    NO_FORCE = 0,
+    FORCED_BY_UNI_RENDER_FLAG = 1,
+    FORCED_BY_HWC_UPDATE = 1 << 1,
+    FORCED_BY_POINTER_WINDOW = 1 << 2,
+};
+
 class RSB_EXPORT RSRenderThreadParams {
 public:
+    using DrawablesVec = std::vector<std::pair<NodeId,
+        DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr>>;
+
     RSRenderThreadParams() = default;
     virtual ~RSRenderThreadParams() = default;
 
@@ -93,6 +106,16 @@ public:
         isOpDropped_ = opDropped;
     }
 
+    bool IsDirtyAlignEnabled() const
+    {
+        return isDirtyAlignEnabled_;
+    }
+
+    bool IsStencilPixelOcclusionCullingEnabled() const
+    {
+        return isStencilPixelOcclusionCullingEnabled_;
+    }
+
     bool HasDisplayHdrOn() const
     {
         return hasDisplayHdrOn_;
@@ -116,6 +139,11 @@ public:
     void SetIsFirstVisitCrossNodeDisplay(bool isFirstVisitCrossNodeDisplay)
     {
         isFirstVisitCrossNodeDisplay_ = isFirstVisitCrossNodeDisplay;
+    }
+
+    CrossNodeOffScreenRenderDebugType GetCrossNodeOffScreenStatus() const
+    {
+        return isCrossNodeOffscreenOn_;
     }
 
     bool GetUIFirstDebugEnabled() const
@@ -173,19 +201,29 @@ public:
         return isForceRefresh_;
     }
 
+    void SetFastComposeTimeStampDiff(uint64_t fastComposeTimeStampDiff)
+    {
+        fastComposeTimeStampDiff_ = fastComposeTimeStampDiff;
+    }
+
+    uint64_t GetFastComposeTimeStampDiff() const
+    {
+        return fastComposeTimeStampDiff_;
+    }
+
     const std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr>& GetSelfDrawables() const
     {
         return selfDrawables_;
     }
 
-    const std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr>& GetHardwareEnabledTypeDrawables() const
+    const DrawablesVec& GetHardwareEnabledTypeDrawables() const
     {
         return hardwareEnabledTypeDrawables_;
     }
 
-    const HardCursorInfo& GetHardCursorDrawables() const
+    const std::map<NodeId, DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr>& GetHardCursorDrawables() const
     {
-        return hardCursorDrawables_;
+        return hardCursorDrawableMap_;
     }
     
     void SetPendingScreenRefreshRate(uint32_t rate)
@@ -259,14 +297,14 @@ public:
         return isCurtainScreenOn_;
     }
     
-    void SetForceCommitLayer(bool forceCommit)
+    void SetForceCommitLayer(uint32_t forceCommitReason)
     {
-        isForceCommitLayer_ = forceCommit;
+        forceCommitReason_ = forceCommitReason;
     }
 
-    bool GetForceCommitLayer() const
+    uint32_t GetForceCommitReason() const
     {
-        return isForceCommitLayer_;
+        return forceCommitReason_;
     }
 
     void SetCacheEnabledForRotation(bool flag)
@@ -277,26 +315,6 @@ public:
     bool GetCacheEnabledForRotation() const
     {
         return cacheEnabledForRotation_;
-    }
-
-    void SetScreenSwitchStatus(bool flag)
-    {
-        isScreenSwitching_ = flag;
-    }
-
-    bool GetScreenSwitchStatus() const
-    {
-        return isScreenSwitching_;
-    }
-
-    void SetRequestNextVsyncFlag(bool flag)
-    {
-        needRequestNextVsyncAnimate_ = flag;
-    }
-
-    bool GetRequestNextVsyncFlag() const
-    {
-        return needRequestNextVsyncAnimate_;
     }
 
     void SetOnVsyncStartTime(int64_t time)
@@ -414,6 +432,43 @@ public:
         return isDrawingCacheDfxEnabled_;
     }
 
+    const ScreenInfo& GetScreenInfo() const
+    {
+        return screenInfo_;
+    }
+
+    void SetScreenInfo(const ScreenInfo& info)
+    {
+        screenInfo_ = info;
+    }
+
+    RSDisplayRenderNode::CompositeType GetCompositeType() const
+    {
+        return compositeType_;
+    }
+
+    void SetCompositeType(RSDisplayRenderNode::CompositeType type)
+    {
+        compositeType_ = type;
+    }
+    NodeId GetCurrentVisitDisplayDrawableId() const
+    {
+        return currentVisitDisplayDrawableId_;
+    }
+    void SetCurrentVisitDisplayDrawableId(NodeId displayId)
+    {
+        currentVisitDisplayDrawableId_ = displayId;
+    }
+
+    bool HasPhysicMirror() const
+    {
+        return isMirrorScreen_ && compositeType_ == RSDisplayRenderNode::CompositeType::UNI_RENDER_COMPOSITE;
+    }
+
+    AdvancedDirtyRegionType GetAdvancedDirtyType() const
+    {
+        return advancedDirtyType_;
+    }
 private:
     // Used by hardware thred
     uint64_t timestamp_ = 0;
@@ -422,6 +477,7 @@ private:
     bool isForceRefresh_ = false;
     uint32_t pendingScreenRefreshRate_ = 0;
     uint64_t pendingConstraintRelativeTime_ = 0;
+    uint64_t fastComposeTimeStampDiff_ = 0;
     // RSDirtyRectsDfx dfx
     std::vector<std::string> dfxTargetSurfaceNames_;
     bool hasDisplayHdrOn_ = false;
@@ -436,7 +492,10 @@ private:
     bool isVisibleRegionDfxEnabled_ = false;
     bool isAllSurfaceVisibleDebugEnabled_ = false;
     bool isOpDropped_ = false;
+    bool isDirtyAlignEnabled_ = false;
+    bool isStencilPixelOcclusionCullingEnabled_ = false;
     bool isOcclusionEnabled_ = false;
+    CrossNodeOffScreenRenderDebugType isCrossNodeOffscreenOn_ = CrossNodeOffScreenRenderDebugType::ENABLE;
     bool isUIFirstDebugEnable_ = false;
     bool isUIFirstCurrentFrameCanSkipFirstWait_ = false;
     bool isVirtualDirtyDfxEnabled_ = false;
@@ -444,12 +503,13 @@ private:
     bool isExpandScreenDirtyEnabled_ = false;
     bool isMirrorScreenDirty_ = false;
     bool cacheEnabledForRotation_ = false;
-    bool isScreenSwitching_ = false;
+    NodeId currentVisitDisplayDrawableId_ = INVALID_NODEID;
+    AdvancedDirtyRegionType advancedDirtyType_ = AdvancedDirtyRegionType::DISABLED;
     DirtyRegionDebugType dirtyRegionDebugType_ = DirtyRegionDebugType::DISABLED;
     std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr> selfDrawables_;
-    std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr> hardwareEnabledTypeDrawables_;
-    HardCursorInfo hardCursorDrawables_;
-    bool isForceCommitLayer_ = false;
+    DrawablesVec hardwareEnabledTypeDrawables_;
+    std::map<NodeId, DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr> hardCursorDrawableMap_;
+    uint32_t forceCommitReason_ = 0;
     bool hasMirrorDisplay_ = false;
     // accumulatedDirtyRegion to decide whether to skip tranasparent nodes.
     Occlusion::Region accumulatedDirtyRegion_;
@@ -457,7 +517,6 @@ private:
     std::shared_ptr<Drawing::Image> watermarkImg_ = nullptr;
     std::unordered_map<std::string, std::shared_ptr<Media::PixelMap>> surfaceNodeWatermarks_;
 
-    bool needRequestNextVsyncAnimate_ = false;
     bool isOverDrawEnabled_ = false;
     bool isDrawingCacheDfxEnabled_ = false;
 
@@ -467,12 +526,14 @@ private:
     bool isUniRenderAndOnVsync_ = false;
     std::weak_ptr<RSContext> context_;
     bool isCurtainScreenOn_ = false;
+    RSDisplayRenderNode::CompositeType compositeType_ = RSDisplayRenderNode::CompositeType::HARDWARE_COMPOSITE;
 
     Drawing::Region clipRegion_;
     bool isImplicitAnimationEnd_ = false;
     bool discardJankFrames_ = false;
 
     bool isSecurityExemption_ = false;
+    ScreenInfo screenInfo_ = {};
 
     friend class RSMainThread;
     friend class RSUniRenderVisitor;

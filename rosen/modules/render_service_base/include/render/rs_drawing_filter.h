@@ -31,7 +31,7 @@
 namespace OHOS {
 namespace Rosen {
 class RSPaintFilterCanvas;
-class RSDrawingFilter : public RSFilter {
+class RSB_EXPORT RSDrawingFilter : public RSFilter {
 public:
     RSDrawingFilter(std::shared_ptr<Drawing::ImageFilter> imageFilter, uint32_t hash);
     RSDrawingFilter(std::shared_ptr<RSShaderFilter> shaderFilter);
@@ -109,9 +109,12 @@ private:
     float PrepareAlphaForOnScreenDraw(RSPaintFilterCanvas& paintFilterCanvas);
     std::shared_ptr<Drawing::ImageFilter> ProcessImageFilter(float brushAlpha) const;
 
+    bool ApplyImageEffectWithLightBlur(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image>& image,
+        const DrawImageRectAttributes& attr, const Drawing::Brush& brush);
     void ApplyImageEffect(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image>& image,
         const std::shared_ptr<Drawing::GEVisualEffectContainer>& visualEffectContainer,
         const DrawImageRectAttributes& attr);
+    std::string GetFilterTypeString() const;
     std::shared_ptr<Drawing::ImageFilter> imageFilter_ = nullptr;
     std::vector<std::shared_ptr<RSShaderFilter>> shaderFilters_;
     uint32_t imageFilterHash_ = 0;

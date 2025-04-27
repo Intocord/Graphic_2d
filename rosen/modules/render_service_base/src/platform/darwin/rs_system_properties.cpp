@@ -78,6 +78,11 @@ bool RSSystemProperties::GetAnimationTraceEnabled()
     return false;
 }
 
+bool RSSystemProperties::GetRSClientMultiInstanceEnabled()
+{
+    return false;
+}
+
 bool RSSystemProperties::GetRenderNodePurgeEnabled()
 {
     return false;
@@ -88,7 +93,22 @@ bool RSSystemProperties::GetRSImagePurgeEnabled()
     return false;
 }
 
+bool RSSystemProperties::GetClosePixelMapFdEnabled()
+{
+    return false;
+}
+
 DirtyRegionDebugType RSSystemProperties::GetDirtyRegionDebugType()
+{
+    return {};
+}
+
+AdvancedDirtyRegionType RSSystemProperties::GetAdvancedDirtyRegionEnabled()
+{
+    return {};
+}
+
+DirtyAlignType RSSystemProperties::GetDirtyAlignEnabled()
 {
     return {};
 }
@@ -99,6 +119,11 @@ PartialRenderType RSSystemProperties::GetPartialRenderEnabled()
 }
 
 PartialRenderType RSSystemProperties::GetUniPartialRenderEnabled()
+{
+    return {};
+}
+
+StencilPixelOcclusionCullingType RSSystemProperties::GetStencilPixelOcclusionCullingEnabled()
 {
     return {};
 }
@@ -176,24 +201,6 @@ bool RSSystemProperties::GetCacheEnabledForRotation()
     return {};
 }
 
-void RSSystemProperties::SetScreenSwitchStatus(bool flag)
-{
-}
-
-bool RSSystemProperties::GetScreenSwitchStatus()
-{
-    return false;
-}
-
-void RSSystemProperties::SetDefaultDeviceRotationOffset(uint32_t offset)
-{
-}
-
-uint32_t RSSystemProperties::GetDefaultDeviceRotationOffset()
-{
-    return {};
-}
-
 #ifndef NEW_SKIA
 bool RSSystemProperties::GetReleaseResourceEnabled()
 {
@@ -227,6 +234,11 @@ HgmRefreshRateModes RSSystemProperties::GetHgmRefreshRateModesEnabled()
 }
 
 bool RSSystemProperties::GetHardCursorEnabled()
+{
+    return false;
+}
+
+bool RSSystemProperties::GetSLRScaleEnabled()
 {
     return false;
 }
@@ -316,6 +328,11 @@ bool RSSystemProperties::IsFoldScreenFlag()
     return false;
 }
 
+bool RSSystemProperties::IsSmallFoldDevice()
+{
+    return false;
+}
+
 bool RSSystemProperties::GetKawaseEnabled()
 {
     return false;
@@ -331,7 +348,22 @@ bool RSSystemProperties::GetHpsBlurEnabled()
     return false;
 }
 
+float RSSystemProperties::GetHpsBlurNoiseFactor()
+{
+    return 0.f;
+}
+
 bool RSSystemProperties::GetMESABlurFuzedEnabled()
+{
+    return false;
+}
+
+int RSSystemProperties::GetSimplifiedMesaEnabled()
+{
+    return 0;
+}
+
+bool RSSystemProperties::GetForceKawaseDisabled()
 {
     return false;
 }
@@ -403,16 +435,6 @@ bool RSSystemProperties::IsPhoneType()
     return false;
 }
 
-bool RSSystemProperties::IsTabletType()
-{
-    return false;
-}
-
-bool RSSystemProperties::IsPcType()
-{
-    return false;
-}
-
 bool RSSystemProperties::IsBetaRelease()
 {
     return false;
@@ -453,14 +475,19 @@ bool RSSystemProperties::GetDiscardCanvasBeforeFilterEnabled()
     return false;
 }
 
-bool RSSystemProperties::GetSubSurfaceEnabled()
+bool RSSystemProperties::GetSingleDrawableLockerEnabled()
 {
-    return false;
+    return true;
 }
 
 bool RSSystemProperties::GetTargetUIFirstDfxEnabled(std::vector<std::string>& SurfaceNames)
 {
     return false;
+}
+
+bool RSSystemProperties::GetWideColorSpaceEnabled()
+{
+    return true;
 }
 
 bool RSSystemProperties::GetSecurityPermissionCheckEnabled()
@@ -572,5 +599,121 @@ bool RSSystemProperties::GetHwcDirtyRegionEnabled()
 {
     return false;
 }
+
+bool RSSystemProperties::GetHveFilterEnabled()
+{
+    return false;
+}
+
+bool RSSystemProperties::GetOptimizeParentNodeRegionEnabled()
+{
+    return true;
+}
+
+bool RSSystemProperties::GetOptimizeHwcComposeAreaEnabled()
+{
+    return true;
+}
+
+bool RSSystemProperties::GetSurfaceOffscreenEnadbled()
+{
+    return true;
+}
+
+bool RSSystemProperties::GetWindowKeyFrameEnabled()
+{
+    return true;
+}
+
+bool RSSystemProperties::GetNodeGroupGroupedByUIEnabled()
+{
+    return false;
+}
+
+bool RSSystemProperties::GetTimeVsyncDisabled()
+{
+    return false;
+}
+
+bool RSSystemProperties::GetHybridRenderEnabled()
+{
+    return false;
+}
+
+int32_t RSSystemProperties::GetHybridRenderCcmEnabled()
+{
+    return 0;
+}
+
+// The switch are for scheme debugging. After the scheme is stabilizated, the switch will be removed.
+bool RSSystemProperties::GetHybridRenderSystemEnabled()
+{
+    return false;
+}
+
+bool RSSystemProperties::GetHybridRenderDfxEnabled()
+{
+    return false;
+}
+
+uint32_t RSSystemProperties::GetHybridRenderTextBlobLenCount()
+{
+    return 0;
+}
+
+bool RSSystemProperties::GetHybridRenderParallelConvertEnabled()
+{
+    return false;
+}
+
+// The switch are for scheme debugging. After the scheme is stabilizated, the switch will be removed.
+bool RSSystemProperties::GetHybridRenderCanvasEnabled()
+{
+    return false;
+}
+
+bool RSSystemProperties::GetHybridRenderMemeoryReleaseEnabled()
+{
+    return false;
+}
+
+// The switch are for scheme debugging. After the scheme is stabilizated, the switch will be removed.
+bool RSSystemProperties::GetHybridRenderTextBlobEnabled()
+{
+    return false;
+}
+
+// The switch are for scheme debugging. After the scheme is stabilizated, the switch will be removed.
+bool RSSystemProperties::GetHybridRenderSvgEnabled()
+{
+    return false;
+}
+
+// The switch are for scheme debugging. After the scheme is stabilizated, the switch will be removed.
+bool RSSystemProperties::GetHybridRenderHmsymbolEnabled()
+{
+    return false;
+}
+
+int32_t RSSystemProperties::GetHybridRenderSwitch(ComponentEnableSwitch bitSeq)
+{
+    return 0;
+}
+
+bool RSSystemProperties::GetVKImageUseEnabled()
+{
+    return false;
+}
+
+void RSSystemProperties::SetDebugFmtTraceEnabled(bool flag)
+{
+    debugFmtTraceEnable_ = flag;
+}
+
+bool RSSystemProperties::GetDebugFmtTraceEnabled()
+{
+    return GetDebugTraceEnabled();
+}
+
 } // namespace Rosen
 } // namespace OHOS

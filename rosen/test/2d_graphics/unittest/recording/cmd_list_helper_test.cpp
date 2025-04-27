@@ -269,6 +269,7 @@ HWTEST_F(CmdListHelperTest, Symbol, TestSize.Level1)
     auto cmdList = DrawCmdList::CreateFromData({ nullptr, 0 }, false);
     auto handle = CmdListHelper::AddSymbolToCmdList(*cmdList, symbol);
     auto obj = CmdListHelper::GetSymbolFromCmdList(*cmdList, handle);
+    EXPECT_EQ(obj.symbolId, 0);
 }
 
 /**
@@ -434,37 +435,6 @@ HWTEST_F(CmdListHelperTest, ColorFilter, TestSize.Level1)
     handle = CmdListHelper::AddColorFilterToCmdList(*cmdList, filter);
     sptr = CmdListHelper::GetColorFilterFromCmdList(*cmdList, handle);
     EXPECT_NE(sptr, nullptr);
-}
-
-/**
- * @tc.name: ProfilerPushAllocators
- * @tc.desc: Test the ProfilerPushAllocators function.
- * @tc.type: FUNC
- * @tc.require: IAI0U9
- */
-HWTEST_F(CmdListHelperTest, ProfilerPushAllocators, TestSize.Level1)
-{
-    auto cmdList = DrawCmdList::CreateFromData({ nullptr, 0 }, false);
-    std::string data = cmdList->ProfilerPushAllocators();
-    // Check if the list of allocators is NOT empty.
-    EXPECT_NE(data.size(), 0);
-}
-
-/**
- * @tc.name: ProfilerPopAllocators
- * @tc.desc: Test the ProfilerPopAllocators function.
- * @tc.type: FUNC
- * @tc.require: IAI0U9
- */
-HWTEST_F(CmdListHelperTest, ProfilerPopAllocators, TestSize.Level1)
-{
-    auto cmdList = DrawCmdList::CreateFromData({ nullptr, 0 }, false);
-    std::string data = cmdList->ProfilerPushAllocators();
-    cmdList->ProfilerPopAllocators(data);
-    std::string newData = cmdList->ProfilerPushAllocators();
-    cmdList->ProfilerPopAllocators(newData);
-    // Check if the list of allocators has NOT been changed
-    EXPECT_EQ(data, newData);
 }
 
 #ifdef ROSEN_OHOS

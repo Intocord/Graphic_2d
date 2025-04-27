@@ -27,6 +27,7 @@
 #include "common/rs_background_thread.h"
 #include "common/rs_common_def.h"
 #include "platform/common/rs_log.h"
+#include "platform/common/rs_hisysevent.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -34,9 +35,10 @@ namespace {
 constexpr float HITCH_TIME_EPSILON = 0.0001f;        // 0.0001ms
 constexpr float VSYNC_PERIOD = 16.6f;                // 16.6ms
 constexpr float S_TO_MS = 1000.f;                    // s to ms
-constexpr int64_t ANIMATION_TIMEOUT = 5000;          // 5s
+constexpr int64_t ANIMATION_TIMEOUT = 10000;          // 10s
 constexpr int64_t S_TO_NS = 1000000000;              // s to ns
 constexpr int64_t VSYNC_JANK_LOG_THRESHOLED = 6;     // 6 times vsync
+constexpr int64_t INPUTTIME_TIMEOUT = 100000000;          // ns, 100ms
 }
 
 RSJankStats& RSJankStats::GetInstance()
@@ -65,6 +67,11 @@ void RSJankStats::SetAccumulatedBufferCount(int accumulatedBufferCount)
 void RSJankStats::SetStartTime(bool doDirectComposition)
 {
     std::lock_guard<std::mutex> lock(mutex_);
+    SetStartTimeInner(doDirectComposition);
+}
+
+void RSJankStats::SetStartTimeInner(bool doDirectComposition)
+{
     if (!doDirectComposition) {
         rtStartTime_ = GetCurrentSystimeMs();
         rtStartTimeSteady_ = GetCurrentSteadyTimeMs();
@@ -72,6 +79,8 @@ void RSJankStats::SetStartTime(bool doDirectComposition)
     if (isFirstSetStart_) {
         lastReportTime_ = rtStartTime_;
         lastReportTimeSteady_ = rtStartTimeSteady_;
+        lastSceneReportTime_ = rtStartTime_;
+        lastSceneReportTimeSteady_  = rtStartTimeSteady_;
     }
     for (auto &[animationId, jankFrames] : animateJankFrames_) {
         jankFrames.isReportEventResponse_ = jankFrames.isSetReportEventResponseTemp_;
@@ -85,10 +94,23 @@ void RSJankStats::SetStartTime(bool doDirectComposition)
     isFirstSetStart_ = false;
 }
 
+bool RSJankStats::IsAnimationEmpty()
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    return implicitAnimationTotal_ + explicitAnimationTotal_ == 0;
+}
+
 void RSJankStats::SetEndTime(bool skipJankAnimatorFrame, bool discardJankFrames, uint32_t dynamicRefreshRate,
                              bool doDirectComposition, bool isReportTaskDelayed)
 {
     std::lock_guard<std::mutex> lock(mutex_);
+    SetEndTimeInner(skipJankAnimatorFrame, discardJankFrames, dynamicRefreshRate, doDirectComposition,
+        isReportTaskDelayed);
+}
+
+void RSJankStats::SetEndTimeInner(bool skipJankAnimatorFrame, bool discardJankFrames, uint32_t dynamicRefreshRate,
+                                  bool doDirectComposition, bool isReportTaskDelayed)
+{
     if (rtStartTime_ == TIMESTAMP_INITIAL || rtStartTimeSteady_ == TIMESTAMP_INITIAL ||
         rsStartTime_ == TIMESTAMP_INITIAL || rsStartTimeSteady_ == TIMESTAMP_INITIAL) {
         ROSEN_LOGE("RSJankStats::SetEndTime startTime is not initialized");
@@ -98,30 +120,26 @@ void RSJankStats::SetEndTime(bool skipJankAnimatorFrame, bool discardJankFrames,
     if (!doDirectComposition) { UpdateEndTime(); }
     if (discardJankFrames) { ClearAllAnimation(); }
     SetRSJankStats(skipJankAnimatorFrame || discardJankFrames, dynamicRefreshRate);
+    ReportSceneJankFrame(dynamicRefreshRate);
     RecordJankFrame(dynamicRefreshRate);
 #ifdef RS_ENABLE_PREFETCH
     __builtin_prefetch(&firstFrameAppPids_, 0, 1);
 #endif
     for (auto &[animationId, jankFrames] : animateJankFrames_) {
         if (jankFrames.isReportEventResponse_) {
+            SetAnimationTraceBegin(animationId, jankFrames);
             ReportEventResponse(jankFrames);
-            jankFrames.isUpdateJankFrame_ = true;
         }
-        // skip jank frame statistic at the first frame of animation && at the end frame of implicit animation
+        // skip jank frame statistics at the first frame of animation && at the end frame of implicit animation
         if (jankFrames.isUpdateJankFrame_ && !jankFrames.isFirstFrame_ && !(!jankFrames.isDisplayAnimator_ &&
             (jankFrames.isReportEventComplete_ || jankFrames.isReportEventJankFrame_))) {
             UpdateJankFrame(jankFrames, skipJankAnimatorFrame, dynamicRefreshRate);
-        }
-        if (jankFrames.isReportEventResponse_ && !jankFrames.isAnimationEnded_) {
-            SetAnimationTraceBegin(animationId, jankFrames);
         }
         if (jankFrames.isReportEventJankFrame_) {
             RecordAnimationDynamicFrameRate(jankFrames, isReportTaskDelayed);
         }
         if (jankFrames.isReportEventComplete_ || jankFrames.isReportEventJankFrame_) {
             SetAnimationTraceEnd(jankFrames);
-            jankFrames.isUpdateJankFrame_ = false;
-            jankFrames.isAnimationEnded_ = true;
         }
         if (jankFrames.isReportEventComplete_) {
             ReportEventComplete(jankFrames);
@@ -162,27 +180,46 @@ void RSJankStats::UpdateEndTime()
     }
 }
 
-void RSJankStats::HandleDirectComposition(const JankDurationParams& rsParams, bool isReportTaskDelayed)
+bool RSJankStats::NeedPostTaskToUniRenderThread() const
 {
-    {
-        std::lock_guard<std::mutex> lock(mutex_);
-        rsStartTime_ = rsParams.timeStart_;
-        rsStartTimeSteady_ = rsParams.timeStartSteady_;
-        rtStartTime_ = rsParams.timeEnd_;
-        rtStartTimeSteady_ = rsParams.timeEndSteady_;
-        rtLastEndTime_ = rtEndTime_;
-        rtEndTime_ = rsParams.timeEnd_;
-        rtLastEndTimeSteady_ = rtEndTimeSteady_;
-        rtEndTimeSteady_ = rsParams.timeEndSteady_;
-        if (IS_CALCULATE_PRECISE_HITCH_TIME) {
-            rsStartTimeSteadyFloat_ = rsParams.timeStartSteadyFloat_;
-            rtLastEndTimeSteadyFloat_ = rtEndTimeSteadyFloat_;
-            rtEndTimeSteadyFloat_ = rsParams.timeEndSteadyFloat_;
+    for (const auto &[_, jankFrames] : animateJankFrames_) {
+        if (jankFrames.isReportEventResponse_ || jankFrames.isReportEventComplete_ ||
+            jankFrames.isReportEventJankFrame_) {
+            // report event will occur in this frame
+            return true;
         }
     }
-    SetStartTime(true);
-    SetEndTime(rsParams.skipJankAnimatorFrame_, rsParams.discardJankFrames_,
-               rsParams.refreshRate_, true, isReportTaskDelayed);
+    return false;
+}
+
+void RSJankStats::HandleDirectComposition(const JankDurationParams& rsParams, bool isReportTaskDelayed,
+    std::function<void(const std::function<void()>&)> postTaskHandler)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    rsStartTime_ = rsParams.timeStart_;
+    rsStartTimeSteady_ = rsParams.timeStartSteady_;
+    rtStartTime_ = rsParams.timeEnd_;
+    rtStartTimeSteady_ = rsParams.timeEndSteady_;
+    rtLastEndTime_ = rtEndTime_;
+    rtEndTime_ = rsParams.timeEnd_;
+    rtLastEndTimeSteady_ = rtEndTimeSteady_;
+    rtEndTimeSteady_ = rsParams.timeEndSteady_;
+    if (IS_CALCULATE_PRECISE_HITCH_TIME) {
+        rsStartTimeSteadyFloat_ = rsParams.timeStartSteadyFloat_;
+        rtLastEndTimeSteadyFloat_ = rtEndTimeSteadyFloat_;
+        rtEndTimeSteadyFloat_ = rsParams.timeEndSteadyFloat_;
+    }
+    SetStartTimeInner(true);
+    if (postTaskHandler == nullptr || !NeedPostTaskToUniRenderThread()) {
+        SetEndTimeInner(rsParams.skipJankAnimatorFrame_, rsParams.discardJankFrames_, rsParams.refreshRate_, true,
+            isReportTaskDelayed);
+    } else { // post task to unirender thread when report event occurs in direct composition scene
+        auto task = [this, rsParams, isReportTaskDelayed]() {
+            SetEndTime(rsParams.skipJankAnimatorFrame_, rsParams.discardJankFrames_, rsParams.refreshRate_, true,
+                isReportTaskDelayed);
+        };
+        postTaskHandler(task);
+    }
 }
 
 // dynamicRefreshRate is retained for future algorithm adjustment, keep it unused currently
@@ -214,9 +251,12 @@ void RSJankStats::SetRSJankStats(bool skipJankStats, uint32_t /* dynamicRefreshR
     } else {
         RS_TRACE_INT(JANK_FRAME_6F_COUNT_TRACE_NAME, missedVsync);
         lastJankFrame6FreqTimeSteady_ = rtEndTimeSteady_;
+        lastSceneJankFrame6FreqTimeSteady_ = rtEndTimeSteady_;
     }
     rsJankStats_[type]++;
+    rsSceneJankStats_[type]++;
     isNeedReportJankStats_ = true;
+    isNeedReportSceneJankStats_ = true;
     if (type == JANK_FRAME_6_FREQ) {
         RS_TRACE_INT(JANK_FRAME_1_TO_5F_COUNT_TRACE_NAME, 0);
     } else {
@@ -251,22 +291,22 @@ size_t RSJankStats::GetJankRangeType(int64_t missedVsync) const
 
 void RSJankStats::UpdateJankFrame(JankFrames& jankFrames, bool skipJankStats, uint32_t dynamicRefreshRate)
 {
+    if (jankFrames.startTime_ == TIMESTAMP_INITIAL) {
+        jankFrames.startTime_ = rsStartTime_;
+    }
     if (skipJankStats) {
         RS_TRACE_NAME("RSJankStats::UpdateJankFrame skip jank animator frame");
         return;
     }
-    if (jankFrames.startTime_ == TIMESTAMP_INITIAL || jankFrames.startTimeSteady_ == TIMESTAMP_INITIAL) {
-        jankFrames.startTime_ = rsStartTime_;
-        jankFrames.startTimeSteady_ = rsStartTimeSteady_;
-    }
-    jankFrames.lastEndTimeSteady_ = jankFrames.endTimeSteady_;
-    jankFrames.endTimeSteady_ = rtEndTimeSteady_;
     jankFrames.lastTotalFrames_ = jankFrames.totalFrames_;
     jankFrames.lastTotalFrameTimeSteady_ = jankFrames.totalFrameTimeSteady_;
     jankFrames.lastTotalMissedFrames_ = jankFrames.totalMissedFrames_;
     jankFrames.lastMaxFrameTimeSteady_ = jankFrames.maxFrameTimeSteady_;
+    jankFrames.lastMaxTechFrameTimeSteady_ = jankFrames.maxTechFrameTimeSteady_;
+    jankFrames.lastMaxRealFrameTimeSteady_ = jankFrames.maxRealFrameTimeSteady_;
     jankFrames.lastMaxSeqMissedFrames_ = jankFrames.maxSeqMissedFrames_;
     jankFrames.lastMaxFrameOccurenceTimeSteady_ = jankFrames.maxFrameOccurenceTimeSteady_;
+    jankFrames.lastMaxFrameRefreshRate_ = jankFrames.maxFrameRefreshRate_;
     if (dynamicRefreshRate == 0) {
         dynamicRefreshRate = STANDARD_REFRESH_RATE;
     }
@@ -275,12 +315,23 @@ void RSJankStats::UpdateJankFrame(JankFrames& jankFrames, bool skipJankStats, ui
         jankFrames.isDisplayAnimator_ || jankFrames.isFirstFrame_ || isFirstSetEnd_;
     const float accumulatedTime = accumulatedBufferCount_ * standardFrameTime;
     const int64_t frameDuration = std::max<int64_t>(0, GetEffectiveFrameTime(isConsiderRsStartTime) - accumulatedTime);
+    const int64_t frameTechDuration = GetEffectiveFrameTime(true);
     const int32_t missedFramesToReport = static_cast<int32_t>(frameDuration / VSYNC_PERIOD);
     jankFrames.totalFrames_++;
     jankFrames.totalFrameTimeSteady_ += frameDuration;
+    if (jankFrames.maxFrameRefreshRate_ == 0) {
+        jankFrames.maxFrameRefreshRate_ = dynamicRefreshRate;
+    }
     if (frameDuration > jankFrames.maxFrameTimeSteady_) {
         jankFrames.maxFrameOccurenceTimeSteady_ = rtEndTimeSteady_;
         jankFrames.maxFrameTimeSteady_ = frameDuration;
+        jankFrames.maxFrameRefreshRate_ = dynamicRefreshRate;
+    }
+    if (frameTechDuration > jankFrames.maxTechFrameTimeSteady_) {
+        jankFrames.maxTechFrameTimeSteady_ = frameTechDuration;
+    }
+    if (frameDuration > jankFrames.maxRealFrameTimeSteady_ && !jankFrames.isAnimationInterrupted_) {
+        jankFrames.maxRealFrameTimeSteady_ = frameDuration;
     }
     if (missedFramesToReport > 0) {
         jankFrames.totalMissedFrames_ += missedFramesToReport;
@@ -337,11 +388,12 @@ void RSJankStats::ReportJankStats()
     RS_TRACE_NAME("RSJankStats::ReportJankStats receive notification: reportTime " + std::to_string(reportTime) +
                   ", lastJankFrame6FreqTime " + std::to_string(lastJankFrame6FreqTime));
     RSBackgroundThread::Instance().PostTask([reportDuration, lastReportTime, rsJankStats]() {
-        auto reportName = "JANK_STATS_RS";
         RS_TRACE_NAME("RSJankStats::ReportJankStats in RSBackgroundThread");
-        HiSysEventWrite(OHOS::HiviewDFX::HiSysEvent::Domain::GRAPHIC, reportName,
-            OHOS::HiviewDFX::HiSysEvent::EventType::STATISTIC, "STARTTIME", static_cast<uint64_t>(lastReportTime),
-            "DURATION", static_cast<uint64_t>(reportDuration), "JANK_STATS", rsJankStats,
+        RSHiSysEvent::EventWrite(RSEventName::JANK_STATS_RS, RSEventType::RS_STATISTIC,
+            "STARTTIME", static_cast<uint64_t>(lastReportTime),
+            "DURATION", static_cast<uint64_t>(reportDuration), "JANK_STATS", rsJankStats, "PID", DEFAULT_INT_VALUE,
+            "BUNDLE_NAME", DEFAULT_STRING_VALUE, "PROCESS_NAME", DEFAULT_STRING_VALUE,
+            "VERSION_NAME", DEFAULT_STRING_VALUE, "VERSION_CODE", DEFAULT_INT_VALUE,
             "JANK_STATS_VER", JANK_RANGE_VERSION);
     });
     lastReportTime_ = reportTime;
@@ -349,6 +401,78 @@ void RSJankStats::ReportJankStats()
     lastJankFrame6FreqTimeSteady_ = TIMESTAMP_INITIAL;
     std::fill(rsJankStats_.begin(), rsJankStats_.end(), 0);
     isNeedReportJankStats_ = false;
+}
+
+void RSJankStats::ReportSceneJankStats(const AppInfo& appInfo)
+{
+    if (lastSceneReportTime_ == TIMESTAMP_INITIAL || lastSceneReportTimeSteady_ == TIMESTAMP_INITIAL) {
+        ROSEN_LOGE("RSJankStats::ReportSceneJankStats lastReportTime is not initialized");
+        return;
+    }
+    int64_t reportTime = GetCurrentSystimeMs();
+    int64_t reportTimeSteady = GetCurrentSteadyTimeMs();
+    if (!isNeedReportSceneJankStats_) {
+        ROSEN_LOGD("RSJankStats::ReportSceneJankStats Nothing need to report");
+        lastSceneReportTime_ = reportTime;
+        lastSceneReportTimeSteady_ = reportTimeSteady;
+        lastSceneJankFrame6FreqTimeSteady_ = TIMESTAMP_INITIAL;
+        std::fill(rsSceneJankStats_.begin(), rsSceneJankStats_.end(), 0);
+        return;
+    }
+    int64_t lastJankFrame6FreqTime = ((lastSceneJankFrame6FreqTimeSteady_ == TIMESTAMP_INITIAL) ? 0
+                                          : (reportTime - (reportTimeSteady - lastSceneJankFrame6FreqTimeSteady_)));
+    int64_t reportDuration = reportTimeSteady - lastSceneReportTimeSteady_;
+    int64_t lastReportTime = lastSceneReportTime_;
+    std::vector<uint16_t> rsSceneJankStats = rsSceneJankStats_;
+    RS_TRACE_NAME("RSJankStats::ReportSceneJankStats reportTime " + std::to_string(reportTime) +
+                  ", lastJankFrame6FreqTime " + std::to_string(lastJankFrame6FreqTime));
+
+    RSBackgroundThread::Instance().PostTask([reportDuration, lastReportTime, rsSceneJankStats, appInfo]() {
+        RS_TRACE_NAME("RSJankStats::ReportSceneJankStats in RSBackgroundThread");
+        RSHiSysEvent::EventWrite(RSEventName::JANK_STATS_RS, RSEventType::RS_STATISTIC,
+            "STARTTIME", static_cast<uint64_t>(lastReportTime),
+            "DURATION", static_cast<uint64_t>(reportDuration), "JANK_STATS", rsSceneJankStats, "PID", appInfo.pid,
+            "BUNDLE_NAME", appInfo.bundleName, "PROCESS_NAME", appInfo.processName,
+            "VERSION_NAME", appInfo.versionName, "VERSION_CODE", appInfo.versionCode,
+            "JANK_STATS_VER", JANK_SCENE_RANGE_VERSION);
+    });
+    appInfo_.startTime = 0;
+    appInfo_.endTime = 0;
+    appInfo_.pid = 0;
+    lastSceneReportTime_ = reportTime;
+    lastSceneReportTimeSteady_ = reportTimeSteady;
+    lastSceneJankFrame6FreqTimeSteady_ = TIMESTAMP_INITIAL;
+    std::fill(rsSceneJankStats_.begin(), rsSceneJankStats_.end(), 0);
+    isNeedReportSceneJankStats_ = false;
+    isLastReportSceneDone_ = true;
+}
+
+void RSJankStats::ReportSceneJankFrame(uint32_t dynamicRefreshRate)
+{
+    if (lastSceneReportTime_ == TIMESTAMP_INITIAL || lastSceneReportTimeSteady_ == TIMESTAMP_INITIAL) {
+        ROSEN_LOGE("RSJankStats::ReportSceneJankFrame lastSceneReportTime_ is not initialized");
+        return;
+    }
+
+    int64_t skipFrameTime = GetEffectiveFrameTime(true);
+    if (skipFrameTime < SCENE_JANK_FRAME_THRESHOLD) {
+        return;
+    }
+    if (dynamicRefreshRate == 0) {
+        dynamicRefreshRate = STANDARD_REFRESH_RATE;
+    }
+    const float accumulatedTime = accumulatedBufferCount_ * S_TO_MS / dynamicRefreshRate;
+
+    RS_TRACE_NAME("RSJankStats::ReportSceneJankFrame reportTime " + std::to_string(GetCurrentSystimeMs()));
+    const int64_t realSkipFrameTime = static_cast<int64_t>(std::max<float>(0.f, skipFrameTime - accumulatedTime));
+    RSBackgroundThread::Instance().PostTask([appInfo = appInfo_, skipFrameTime, realSkipFrameTime]() {
+        RS_TRACE_NAME("RSJankStats::ReportSceneJankFrame in RSBackgroundThread");
+        RSHiSysEvent::EventWrite(RSEventName::JANK_FRAME_RS, RSEventType::RS_FAULT,
+            "PID", appInfo.pid, "BUNDLE_NAME", appInfo.bundleName,
+            "PROCESS_NAME", appInfo.processName, "VERSION_NAME", appInfo.versionName,
+            "VERSION_CODE", appInfo.versionCode, "FILTER_TYPE", FILTER_TYPE,
+            "SKIPPED_FRAME_TIME", skipFrameTime, "REAL_SKIPPED_FRAME_TIME", realSkipFrameTime);
+    });
 }
 
 void RSJankStats::SetReportEventResponse(const DataBaseRs& info)
@@ -363,23 +487,33 @@ void RSJankStats::SetReportEventResponse(const DataBaseRs& info)
         return setTimeSteady - pair.second.setTimeSteady_ > ANIMATION_TIMEOUT;
     });
     const auto animationId = GetAnimationId(info);
-    if (animateJankFrames_.find(animationId) == animateJankFrames_.end()) {
-        JankFrames jankFrames;
-        jankFrames.info_ = info;
-        jankFrames.isSetReportEventResponse_ = true;
-        jankFrames.setTimeSteady_ = setTimeSteady;
-        jankFrames.isFirstFrame_ = true;
-        jankFrames.isFirstFrameTemp_ = true;
-        jankFrames.traceId_ = GetTraceIdInit(info, setTimeSteady);
-        jankFrames.isDisplayAnimator_ = info.isDisplayAnimator;
-        animateJankFrames_.emplace(animationId, jankFrames);
-    } else {
-        animateJankFrames_[animationId].info_ = info;
-        animateJankFrames_[animationId].isSetReportEventResponse_ = true;
-        if (animateJankFrames_.at(animationId).isDisplayAnimator_ != info.isDisplayAnimator) {
+    auto it = animateJankFrames_.find(animationId);
+    if (it != animateJankFrames_.end()) {
+        it->second.info_ = info;
+        it->second.isSetReportEventResponse_ = true;
+        if (it->second.isDisplayAnimator_ != info.isDisplayAnimator) {
             ROSEN_LOGW("RSJankStats::SetReportEventResponse isDisplayAnimator not consistent");
         }
+        return;
     }
+    for (auto &[animationId, jankFrames] : animateJankFrames_) {
+        if (info.inputTime - jankFrames.info_.beginVsyncTime > INPUTTIME_TIMEOUT &&
+            !jankFrames.isAnimationInterrupted_ && !jankFrames.isAnimationEnded_ &&
+            jankFrames.isUpdateJankFrame_) {
+            jankFrames.isAnimationInterrupted_ = true;
+            RS_TRACE_NAME("RSJankStats::SetReportEventResponse " + jankFrames.info_.sceneId +
+            " animation is interrupted by " + info.sceneId);
+        }
+    }
+    JankFrames jankFrames;
+    jankFrames.info_ = info;
+    jankFrames.isSetReportEventResponse_ = true;
+    jankFrames.setTimeSteady_ = setTimeSteady;
+    jankFrames.isFirstFrame_ = true;
+    jankFrames.isFirstFrameTemp_ = true;
+    jankFrames.traceId_ = GetTraceIdInit(info, setTimeSteady);
+    jankFrames.isDisplayAnimator_ = info.isDisplayAnimator;
+    animateJankFrames_.emplace(animationId, jankFrames);
 }
 
 void RSJankStats::SetReportEventComplete(const DataBaseRs& info)
@@ -416,6 +550,33 @@ void RSJankStats::SetReportEventJankFrame(const DataBaseRs& info, bool isReportT
     }
 }
 
+void RSJankStats::SetReportRsSceneJankStart(const AppInfo& info)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    RS_TRACE_NAME("RSJankStats::SetReportRsSceneJankStart receive notification: " + info.processName);
+    auto currentTime = GetCurrentSteadyTimeMs();
+    if (!isLastReportSceneDone_ && currentTime - appInfo_.startTime > MIN_FRAME_SHOW_TIME) {
+        appInfo_.endTime = currentTime;
+        ReportSceneJankStats(appInfo_);
+    }
+    appInfo_ = info;
+    appInfo_.startTime = currentTime;
+    isLastReportSceneDone_ = false;
+}
+
+void RSJankStats::SetReportRsSceneJankEnd(const AppInfo& info)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    RS_TRACE_NAME("RSJankStats::SetReportRsSceneJankEnd receive notification: " + info.processName);
+    if (isLastReportSceneDone_ || appInfo_.pid != info.pid) {
+        ROSEN_LOGE("RSJankStats::SetReportRsSceneJankEnd error scene");
+        return;
+    }
+
+    appInfo_.endTime = GetCurrentSteadyTimeMs();
+    ReportSceneJankStats(appInfo_);
+}
+
 void RSJankStats::HandleImplicitAnimationEndInAdvance(JankFrames& jankFrames, bool isReportTaskDelayed)
 {
     if (jankFrames.isDisplayAnimator_) {
@@ -426,8 +587,6 @@ void RSJankStats::HandleImplicitAnimationEndInAdvance(JankFrames& jankFrames, bo
     }
     if (jankFrames.isSetReportEventComplete_ || jankFrames.isSetReportEventJankFrame_) {
         SetAnimationTraceEnd(jankFrames);
-        jankFrames.isUpdateJankFrame_ = false;
-        jankFrames.isAnimationEnded_ = true;
     }
     if (jankFrames.isSetReportEventComplete_) {
         ReportEventComplete(jankFrames);
@@ -458,8 +617,6 @@ void RSJankStats::SetImplicitAnimationEnd(bool isImplicitAnimationEnd)
             continue;
         }
         SetAnimationTraceEnd(jankFrames);
-        jankFrames.isUpdateJankFrame_ = false;
-        jankFrames.isAnimationEnded_ = true;
     }
 }
 
@@ -468,20 +625,22 @@ void RSJankStats::ReportEventResponse(const JankFrames& jankFrames) const
     const auto &info = jankFrames.info_;
     int64_t inputTime = ConvertTimeToSystime(info.inputTime);
     int64_t beginVsyncTime = ConvertTimeToSystime(info.beginVsyncTime);
-    int64_t responseLatency = rtEndTime_ - inputTime;
-    uint64_t rtEndTime = static_cast<uint64_t>(rtEndTime_);
+    int64_t renderTime = jankFrames.traceCreateTime_;
+    if (renderTime == TIMESTAMP_INITIAL) {
+        renderTime = rtEndTime_;
+    }
+    int64_t responseLatency = renderTime - inputTime;
     RS_TRACE_NAME_FMT("RSJankStats::ReportEventResponse responseLatency is %" PRId64 "ms: %s",
                       responseLatency, GetSceneDescription(info).c_str());
-    RSBackgroundThread::Instance().PostTask([info, inputTime, beginVsyncTime, responseLatency, rtEndTime]() {
-        auto reportName = "INTERACTION_RESPONSE_LATENCY";
+    RSBackgroundThread::Instance().PostTask([info, inputTime, beginVsyncTime, responseLatency, renderTime]() {
         RS_TRACE_NAME("RSJankStats::ReportEventResponse in RSBackgroundThread");
-        HiSysEventWrite(OHOS::HiviewDFX::HiSysEvent::Domain::GRAPHIC, reportName,
-            OHOS::HiviewDFX::HiSysEvent::EventType::BEHAVIOR, "SCENE_ID", info.sceneId, "APP_PID", info.appPid,
+        RSHiSysEvent::EventWrite(RSEventName::INTERACTION_RESPONSE_LATENCY, RSEventType::RS_BEHAVIOR,
+            "SCENE_ID", info.sceneId, "APP_PID", info.appPid,
             "VERSION_CODE", info.versionCode, "VERSION_NAME", info.versionName, "BUNDLE_NAME", info.bundleName,
             "ABILITY_NAME", info.abilityName, "PROCESS_NAME", info.processName, "PAGE_URL", info.pageUrl,
             "SOURCE_TYPE", info.sourceType, "NOTE", info.note, "INPUT_TIME", static_cast<uint64_t>(inputTime),
-            "ANIMATION_START_TIME", static_cast<uint64_t>(beginVsyncTime), "RENDER_TIME", rtEndTime,
-            "RESPONSE_LATENCY", static_cast<uint64_t>(responseLatency));
+            "ANIMATION_START_TIME", static_cast<uint64_t>(beginVsyncTime), "RENDER_TIME",
+            static_cast<uint64_t>(renderTime), "RESPONSE_LATENCY", static_cast<uint64_t>(responseLatency));
     });
 }
 
@@ -493,15 +652,18 @@ void RSJankStats::ReportEventComplete(const JankFrames& jankFrames) const
     int64_t endVsyncTime = ConvertTimeToSystime(info.endVsyncTime);
     int64_t animationStartLatency = beginVsyncTime - inputTime;
     int64_t animationEndLatency = endVsyncTime - beginVsyncTime;
-    int64_t completedLatency = GetCurrentSystimeMs() - inputTime;
+    int64_t renderTime = jankFrames.traceTerminateTime_;
+    if (renderTime == TIMESTAMP_INITIAL) {
+        renderTime = rtEndTime_;
+    }
+    int64_t completedLatency = renderTime - inputTime;
     RS_TRACE_NAME_FMT("RSJankStats::ReportEventComplete e2eLatency is %" PRId64 "ms: %s",
                       completedLatency, GetSceneDescription(info).c_str());
     RSBackgroundThread::Instance().PostTask([
         info, inputTime, animationStartLatency, animationEndLatency, completedLatency]() {
-        auto reportName = "INTERACTION_COMPLETED_LATENCY";
         RS_TRACE_NAME("RSJankStats::ReportEventComplete in RSBackgroundThread");
-        HiSysEventWrite(OHOS::HiviewDFX::HiSysEvent::Domain::GRAPHIC, reportName,
-            OHOS::HiviewDFX::HiSysEvent::EventType::BEHAVIOR, "APP_PID", info.appPid, "VERSION_CODE", info.versionCode,
+        RSHiSysEvent::EventWrite(RSEventName::INTERACTION_COMPLETED_LATENCY, RSEventType::RS_BEHAVIOR,
+            "APP_PID", info.appPid, "VERSION_CODE", info.versionCode,
             "VERSION_NAME", info.versionName, "BUNDLE_NAME", info.bundleName, "ABILITY_NAME", info.abilityName,
             "PROCESS_NAME", info.processName, "PAGE_URL", info.pageUrl, "SCENE_ID", info.sceneId,
             "SOURCE_TYPE", info.sourceType, "NOTE", info.note, "INPUT_TIME", static_cast<uint64_t>(inputTime),
@@ -533,23 +695,28 @@ void RSJankStats::ReportEventJankFrameWithoutDelay(const JankFrames& jankFrames)
     int64_t duration = 0;
     GetMaxJankInfo(jankFrames, isReportTaskDelayed, maxFrameTimeFromStart, maxHitchTimeFromStart, duration);
     RS_TRACE_NAME_FMT(
-        "RSJankStats::ReportEventJankFrame maxFrameTime is %" PRId64 "ms, maxHitchTime is %" PRId64 "ms: %s",
+        "RSJankStats::ReportEventJankFrame maxFrameTime is %" PRId64 "ms, maxHitchTime is %" PRId64
+        "ms, maxTechFrameTime is %" PRId64 "ms, maxRealFrameTime is %" PRId64 "ms,"
+        "maxFrameRefreshRate is %" PRId32 "fps: %s",
         jankFrames.maxFrameTimeSteady_, static_cast<int64_t>(jankFrames.maxHitchTime_),
-        GetSceneDescription(info).c_str());
+        jankFrames.maxTechFrameTimeSteady_, jankFrames.maxRealFrameTimeSteady_,
+        jankFrames.maxFrameRefreshRate_, GetSceneDescription(info).c_str());
     RSBackgroundThread::Instance().PostTask([
         jankFrames, info, aveFrameTimeSteady, maxFrameTimeFromStart, maxHitchTimeFromStart, duration]() {
-        auto reportName = "INTERACTION_RENDER_JANK";
         RS_TRACE_NAME("RSJankStats::ReportEventJankFrame in RSBackgroundThread");
-        HiSysEventWrite(OHOS::HiviewDFX::HiSysEvent::Domain::GRAPHIC, reportName,
-            OHOS::HiviewDFX::HiSysEvent::EventType::STATISTIC, "UNIQUE_ID", info.uniqueId, "SCENE_ID", info.sceneId,
+        RSHiSysEvent::EventWrite(RSEventName::INTERACTION_RENDER_JANK, RSEventType::RS_STATISTIC,
+            "UNIQUE_ID", info.uniqueId, "SCENE_ID", info.sceneId,
             "PROCESS_NAME", info.processName, "MODULE_NAME", info.bundleName, "ABILITY_NAME", info.abilityName,
             "PAGE_URL", info.pageUrl, "TOTAL_FRAMES", jankFrames.totalFrames_, "TOTAL_MISSED_FRAMES",
             jankFrames.totalMissedFrames_, "MAX_FRAMETIME", static_cast<uint64_t>(jankFrames.maxFrameTimeSteady_),
+            "MAX_TECH_FRAMETIME", static_cast<uint64_t>(jankFrames.maxTechFrameTimeSteady_),
+            "MAX_REAL_FRAMETIME", static_cast<uint64_t>(jankFrames.maxRealFrameTimeSteady_),
             "MAX_FRAMETIME_SINCE_START", static_cast<uint64_t>(maxFrameTimeFromStart), "AVERAGE_FRAMETIME",
             aveFrameTimeSteady, "MAX_SEQ_MISSED_FRAMES", jankFrames.maxSeqMissedFrames_, "IS_FOLD_DISP", IS_FOLD_DISP,
             "BUNDLE_NAME_EX", info.note, "MAX_HITCH_TIME", static_cast<uint64_t>(jankFrames.maxHitchTime_),
             "MAX_HITCH_TIME_SINCE_START", static_cast<uint64_t>(maxHitchTimeFromStart),
-            "DURATION", static_cast<uint64_t>(duration));
+            "DURATION", static_cast<uint64_t>(duration),
+            "MAX_FRAME_REFRESH_RATE", static_cast<int32_t>(jankFrames.maxFrameRefreshRate_));
     });
 }
 
@@ -568,23 +735,30 @@ void RSJankStats::ReportEventJankFrameWithDelay(const JankFrames& jankFrames) co
     int64_t duration = 0;
     GetMaxJankInfo(jankFrames, isReportTaskDelayed, maxFrameTimeFromStart, maxHitchTimeFromStart, duration);
     RS_TRACE_NAME_FMT(
-        "RSJankStats::ReportEventJankFrame maxFrameTime is %" PRId64 "ms, maxHitchTime is %" PRId64 "ms: %s",
+        "RSJankStats::ReportEventJankFrame maxFrameTime is %" PRId64 "ms, maxHitchTime is %" PRId64
+        "ms, maxTechFrameTime is %" PRId64 "ms, maxRealFrameTime is %" PRId64 "ms,"
+        "maxFrameRefreshRate is %" PRId32 "fps: %s",
         jankFrames.lastMaxFrameTimeSteady_, static_cast<int64_t>(jankFrames.lastMaxHitchTime_),
-        GetSceneDescription(info).c_str());
+        jankFrames.lastMaxTechFrameTimeSteady_, jankFrames.lastMaxRealFrameTimeSteady_,
+        jankFrames.lastMaxFrameRefreshRate_, GetSceneDescription(info).c_str());
     RSBackgroundThread::Instance().PostTask([
         jankFrames, info, aveFrameTimeSteady, maxFrameTimeFromStart, maxHitchTimeFromStart, duration]() {
-        auto reportName = "INTERACTION_RENDER_JANK";
         RS_TRACE_NAME("RSJankStats::ReportEventJankFrame in RSBackgroundThread");
-        HiSysEventWrite(OHOS::HiviewDFX::HiSysEvent::Domain::GRAPHIC, reportName,
-            OHOS::HiviewDFX::HiSysEvent::EventType::STATISTIC, "UNIQUE_ID", info.uniqueId, "SCENE_ID", info.sceneId,
+        RSHiSysEvent::EventWrite(RSEventName::INTERACTION_RENDER_JANK, RSEventType::RS_STATISTIC,
+            "UNIQUE_ID", info.uniqueId, "SCENE_ID", info.sceneId,
             "PROCESS_NAME", info.processName, "MODULE_NAME", info.bundleName, "ABILITY_NAME", info.abilityName,
-            "PAGE_URL", info.pageUrl, "TOTAL_FRAMES", jankFrames.lastTotalFrames_, "TOTAL_MISSED_FRAMES",
-            jankFrames.lastTotalMissedFrames_, "MAX_FRAMETIME", static_cast<uint64_t>(
-            jankFrames.lastMaxFrameTimeSteady_), "MAX_FRAMETIME_SINCE_START", static_cast<uint64_t>(
-            maxFrameTimeFromStart), "AVERAGE_FRAMETIME", aveFrameTimeSteady, "MAX_SEQ_MISSED_FRAMES",
-            jankFrames.lastMaxSeqMissedFrames_, "IS_FOLD_DISP", IS_FOLD_DISP, "BUNDLE_NAME_EX", info.note,
-            "MAX_HITCH_TIME", static_cast<uint64_t>(jankFrames.lastMaxHitchTime_), "MAX_HITCH_TIME_SINCE_START",
-            static_cast<uint64_t>(maxHitchTimeFromStart), "DURATION", static_cast<uint64_t>(duration));
+            "PAGE_URL", info.pageUrl, "TOTAL_FRAMES", jankFrames.lastTotalFrames_,
+            "TOTAL_MISSED_FRAMES", jankFrames.lastTotalMissedFrames_,
+            "MAX_FRAMETIME", static_cast<uint64_t>(jankFrames.lastMaxFrameTimeSteady_),
+            "MAX_TECH_FRAMETIME", static_cast<uint64_t>(jankFrames.lastMaxTechFrameTimeSteady_),
+            "MAX_REAL_FRAMETIME", static_cast<uint64_t>(jankFrames.lastMaxRealFrameTimeSteady_),
+            "MAX_FRAMETIME_SINCE_START", static_cast<uint64_t>(maxFrameTimeFromStart),
+            "AVERAGE_FRAMETIME", aveFrameTimeSteady, "MAX_SEQ_MISSED_FRAMES", jankFrames.lastMaxSeqMissedFrames_,
+            "IS_FOLD_DISP", IS_FOLD_DISP, "BUNDLE_NAME_EX", info.note,
+            "MAX_HITCH_TIME", static_cast<uint64_t>(jankFrames.lastMaxHitchTime_),
+            "MAX_HITCH_TIME_SINCE_START", static_cast<uint64_t>(maxHitchTimeFromStart),
+            "DURATION", static_cast<uint64_t>(duration),
+            "MAX_FRAME_REFRESH_RATE", static_cast<int32_t>(jankFrames.lastMaxFrameRefreshRate_));
     });
 }
 
@@ -594,10 +768,8 @@ void RSJankStats::GetMaxJankInfo(const JankFrames& jankFrames, bool isReportTask
     maxFrameTimeFromStart = 0;
     maxHitchTimeFromStart = 0;
     duration = 0;
-    const int64_t startTimeSteady = ((jankFrames.traceCreateTimeSteady_ == TIMESTAMP_INITIAL) ?
-        jankFrames.startTimeSteady_ : jankFrames.traceCreateTimeSteady_);
-    const int64_t endTimeSteady = ((jankFrames.traceTerminateTimeSteady_ == TIMESTAMP_INITIAL) ?
-        jankFrames.endTimeSteady_ : jankFrames.traceTerminateTimeSteady_);
+    const int64_t startTimeSteady = jankFrames.traceCreateTimeSteady_;
+    const int64_t endTimeSteady = jankFrames.traceTerminateTimeSteady_;
     if (startTimeSteady == TIMESTAMP_INITIAL || endTimeSteady == TIMESTAMP_INITIAL) {
         return;
     }
@@ -642,10 +814,9 @@ void RSJankStats::ReportEventHitchTimeRatioWithoutDelay(const JankFrames& jankFr
     RS_TRACE_NAME_FMT("RSJankStats::ReportEventHitchTimeRatio hitch time ratio is %g ms/s: %s",
         hitchTimeRatio, GetSceneDescription(info).c_str());
     RSBackgroundThread::Instance().PostTask([jankFrames, info, beginVsyncTime, hitchTimeRatio]() {
-        auto reportName = "INTERACTION_HITCH_TIME_RATIO";
         RS_TRACE_NAME("RSJankStats::ReportEventHitchTimeRatio in RSBackgroundThread");
-        HiSysEventWrite(OHOS::HiviewDFX::HiSysEvent::Domain::GRAPHIC, reportName,
-            OHOS::HiviewDFX::HiSysEvent::EventType::STATISTIC, "UNIQUE_ID", info.uniqueId, "SCENE_ID", info.sceneId,
+        RSHiSysEvent::EventWrite(RSEventName::INTERACTION_HITCH_TIME_RATIO, RSEventType::RS_STATISTIC,
+            "UNIQUE_ID", info.uniqueId, "SCENE_ID", info.sceneId,
             "PROCESS_NAME", info.processName, "MODULE_NAME", info.bundleName, "ABILITY_NAME", info.abilityName,
             "PAGE_URL", info.pageUrl, "UI_START_TIME", static_cast<uint64_t>(beginVsyncTime),
             "RS_START_TIME", static_cast<uint64_t>(jankFrames.startTime_), "DURATION",
@@ -668,10 +839,9 @@ void RSJankStats::ReportEventHitchTimeRatioWithDelay(const JankFrames& jankFrame
     RS_TRACE_NAME_FMT("RSJankStats::ReportEventHitchTimeRatio hitch time ratio is %g ms/s: %s",
         hitchTimeRatio, GetSceneDescription(info).c_str());
     RSBackgroundThread::Instance().PostTask([jankFrames, info, beginVsyncTime, hitchTimeRatio]() {
-        auto reportName = "INTERACTION_HITCH_TIME_RATIO";
         RS_TRACE_NAME("RSJankStats::ReportEventHitchTimeRatio in RSBackgroundThread");
-        HiSysEventWrite(OHOS::HiviewDFX::HiSysEvent::Domain::GRAPHIC, reportName,
-            OHOS::HiviewDFX::HiSysEvent::EventType::STATISTIC, "UNIQUE_ID", info.uniqueId, "SCENE_ID", info.sceneId,
+        RSHiSysEvent::EventWrite(RSEventName::INTERACTION_HITCH_TIME_RATIO, RSEventType::RS_STATISTIC,
+            "UNIQUE_ID", info.uniqueId, "SCENE_ID", info.sceneId,
             "PROCESS_NAME", info.processName, "MODULE_NAME", info.bundleName, "ABILITY_NAME", info.abilityName,
             "PAGE_URL", info.pageUrl, "UI_START_TIME", static_cast<uint64_t>(beginVsyncTime),
             "RS_START_TIME", static_cast<uint64_t>(jankFrames.startTime_), "DURATION",
@@ -694,10 +864,9 @@ void RSJankStats::ReportEventFirstFrameByPid(pid_t appPid) const
 {
     RS_TRACE_NAME_FMT("RSJankStats::ReportEventFirstFrame app pid %d", appPid);
     RSBackgroundThread::Instance().PostTask([appPid]() {
-        auto reportName = "FIRST_FRAME_DRAWN";
         RS_TRACE_NAME("RSJankStats::ReportEventFirstFrame in RSBackgroundThread");
-        HiSysEventWrite(OHOS::HiviewDFX::HiSysEvent::Domain::GRAPHIC, reportName,
-            OHOS::HiviewDFX::HiSysEvent::EventType::BEHAVIOR, "APP_PID", static_cast<int32_t>(appPid));
+        RSHiSysEvent::EventWrite(RSEventName::FIRST_FRAME_DRAWN, RSEventType::RS_BEHAVIOR,
+            "APP_PID", static_cast<int32_t>(appPid));
     });
 }
 
@@ -779,6 +948,10 @@ void RSJankStats::RecordAnimationDynamicFrameRate(JankFrames& jankFrames, bool i
 
 void RSJankStats::SetAnimationTraceBegin(std::pair<int64_t, std::string> animationId, JankFrames& jankFrames)
 {
+    jankFrames.isUpdateJankFrame_ = true;
+    if (jankFrames.isAnimationEnded_) {
+        return;
+    }
     const int32_t traceId = jankFrames.traceId_;
     if (traceId == TRACE_ID_INITIAL) {
         ROSEN_LOGE("RSJankStats::SetAnimationTraceBegin traceId not initialized");
@@ -787,6 +960,7 @@ void RSJankStats::SetAnimationTraceBegin(std::pair<int64_t, std::string> animati
     if (animationAsyncTraces_.find(traceId) != animationAsyncTraces_.end()) {
         return;
     }
+    jankFrames.traceCreateTime_ = rtEndTime_;
     jankFrames.traceCreateTimeSteady_ = rtEndTimeSteady_;
     const auto &info = jankFrames.info_;
     const std::string traceName = GetSceneDescription(info);
@@ -805,6 +979,8 @@ void RSJankStats::SetAnimationTraceBegin(std::pair<int64_t, std::string> animati
 
 void RSJankStats::SetAnimationTraceEnd(JankFrames& jankFrames)
 {
+    jankFrames.isUpdateJankFrame_ = false;
+    jankFrames.isAnimationEnded_ = true;
     const int32_t traceId = jankFrames.traceId_;
     if (traceId == TRACE_ID_INITIAL) {
         ROSEN_LOGE("RSJankStats::SetAnimationTraceEnd traceId not initialized");
@@ -813,6 +989,7 @@ void RSJankStats::SetAnimationTraceEnd(JankFrames& jankFrames)
     if (animationAsyncTraces_.find(traceId) == animationAsyncTraces_.end()) {
         return;
     }
+    jankFrames.traceTerminateTime_ = rtEndTime_;
     jankFrames.traceTerminateTimeSteady_ = rtEndTimeSteady_;
     const bool isDisplayAnimator = animationAsyncTraces_.at(traceId).isDisplayAnimator_;
     RS_ASYNC_TRACE_END(animationAsyncTraces_.at(traceId).traceName_, traceId);

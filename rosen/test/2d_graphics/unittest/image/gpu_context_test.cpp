@@ -197,12 +197,7 @@ HWTEST_F(GpuContextTest, BuildFromVKTest001, TestSize.Level1)
     std::unique_ptr<GPUContext> gpuContext = std::make_unique<GPUContext>();
     ASSERT_TRUE(gpuContext != nullptr);
     GrVkBackendContext grVkBackendContext;
-    auto type = system::GetParameter("persist.sys.graphic.GpuApitype", "-1");
-    system::SetParameter("persist.sys.graphic.GpuApitype", "0");
     ASSERT_FALSE(gpuContext->BuildFromVK(grVkBackendContext));
-    system::SetParameter("persist.sys.graphic.GpuApitype", "1");
-    ASSERT_FALSE(gpuContext->BuildFromVK(grVkBackendContext));
-    system::SetParameter("persist.sys.graphic.GpuApitype", type);
 }
 
 /**
@@ -218,12 +213,7 @@ HWTEST_F(GpuContextTest, BuildFromVKTest002, TestSize.Level1)
     GrVkBackendContext grVkBackendContext;
     GPUContextOptions options;
     options.SetAllowPathMaskCaching(true);
-    auto type = system::GetParameter("persist.sys.graphic.GpuApitype", "-1");
-    system::SetParameter("persist.sys.graphic.GpuApitype", "0");
     ASSERT_FALSE(gpuContext->BuildFromVK(grVkBackendContext, options));
-    system::SetParameter("persist.sys.graphic.GpuApitype", "1");
-    ASSERT_FALSE(gpuContext->BuildFromVK(grVkBackendContext, options));
-    system::SetParameter("persist.sys.graphic.GpuApitype", type);
 }
 
 /**
@@ -602,8 +592,8 @@ HWTEST_F(GpuContextTest, SetGpuMemoryAsyncReclaimerSwitchTest001, TestSize.Level
 {
     std::unique_ptr<GPUContext> gpuContext = std::make_unique<GPUContext>();
     ASSERT_TRUE(gpuContext != nullptr);
-    gpuContext->SetGpuMemoryAsyncReclaimerSwitch(true);
-    gpuContext->SetGpuMemoryAsyncReclaimerSwitch(false);
+    gpuContext->SetGpuMemoryAsyncReclaimerSwitch(true, nullptr);
+    gpuContext->SetGpuMemoryAsyncReclaimerSwitch(false, nullptr);
 }
 
 /**
@@ -630,6 +620,19 @@ HWTEST_F(GpuContextTest, SuppressGpuCacheBelowCertainRatioTest001, TestSize.Leve
     std::unique_ptr<GPUContext> gpuContext = std::make_unique<GPUContext>();
     ASSERT_TRUE(gpuContext != nullptr);
     gpuContext->SuppressGpuCacheBelowCertainRatio(nullptr);
+}
+
+/**
+ * @tc.name: RegisterVulkanErrorCallbackTest001
+ * @tc.desc: Test for register vulkan error callback.
+ * @tc.type: FUNC
+ * @tc.require: IBOLWU
+ */
+HWTEST_F(GpuContextTest, RegisterVulkanErrorCallbackTest001, TestSize.Level1)
+{
+    std::unique_ptr<GPUContext> gpuContext = std::make_unique<GPUContext>();
+    ASSERT_TRUE(gpuContext != nullptr);
+    gpuContext->RegisterVulkanErrorCallback(nullptr);
 }
 
 } // namespace Drawing

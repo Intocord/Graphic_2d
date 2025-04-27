@@ -61,6 +61,11 @@ enum class ScreenEvent : uint8_t {
     UNKNOWN,
 };
 
+enum class ScreenChangeReason : uint8_t {
+    DEFAULT = 0,
+    HWCDEAD = 1,
+};
+
 enum class ScreenRotation : uint32_t {
     ROTATION_0 = 0,
     ROTATION_90,
@@ -100,6 +105,8 @@ typedef enum : uint32_t {
     POWER_STATUS_OFF_FAKE,
     POWER_STATUS_ON_ADVANCED,
     POWER_STATUS_OFF_ADVANCED,
+    POWER_STATUS_DOZE,
+    POWER_STATUS_DOZE_SUSPEND,
     POWER_STATUS_BUTT,
     INVALID_POWER_STATUS,
 } ScreenPowerStatus;
@@ -189,6 +196,9 @@ typedef enum : uint32_t {
     HDI_ERROR,
     SCREEN_MANAGER_NULL,
     BLACKLIST_IS_EMPTY,
+    SET_RATE_ERROR,
+    VIRTUAL_SCREEN,
+    READ_PARCEL_ERR,
 } StatusCode;
 
 typedef enum {

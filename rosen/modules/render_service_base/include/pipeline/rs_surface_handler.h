@@ -22,6 +22,7 @@
 #include "common/rs_common_def.h"
 #include "common/rs_macros.h"
 #include "platform/common/rs_log.h"
+#include "platform/common/rs_system_properties.h"
 #ifndef ROSEN_CROSS_PLATFORM
 #include <iconsumer_surface.h>
 #include <surface.h>
@@ -30,7 +31,7 @@
 
 namespace OHOS {
 namespace Rosen {
-using OnDeleteBufferFunc = std::function<void(int32_t)>;
+using OnDeleteBufferFunc = std::function<void(uint32_t)>;
 class RSB_EXPORT RSSurfaceHandler {
 public:
     // indicates which node this handler belongs to.
@@ -41,8 +42,8 @@ public:
 #ifndef ROSEN_CROSS_PLATFORM
         ~SurfaceBufferEntry() noexcept
         {
-            if (buffer != nullptr && bufferDeleteCb_ != nullptr) {
-                bufferDeleteCb_(buffer->GetSeqNum());
+            if (bufferDeleteCb_ != nullptr) {
+                bufferDeleteCb_(seqNum);
             }
         }
 
@@ -53,14 +54,16 @@ public:
             }
         }
 #endif
-        void Reset()
+        void Reset(bool needBufferDeleteCb = true)
         {
 #ifndef ROSEN_CROSS_PLATFORM
             if (buffer == nullptr) {
                 return;
             }
             if (bufferDeleteCb_) {
-                bufferDeleteCb_(buffer->GetSeqNum());
+                if (!RSSystemProperties::IsUseVulkan() || needBufferDeleteCb) {
+                    bufferDeleteCb_(buffer->GetSeqNum());
+                }
             }
             buffer = nullptr;
             acquireFence = SyncFence::InvalidFence();
@@ -75,6 +78,7 @@ public:
         sptr<SyncFence> releaseFence = SyncFence::InvalidFence();
         Rect damageRect = {0, 0, 0, 0};
         OnDeleteBufferFunc bufferDeleteCb_ = nullptr;
+        uint32_t seqNum = 0;
 #endif
         int64_t timestamp = 0;
     };
@@ -124,6 +128,9 @@ public:
         preBuffer_.Reset();
         preBuffer_ = buffer_;
         buffer_.buffer = buffer;
+        if (buffer != nullptr) {
+            buffer_.seqNum = buffer->GetSeqNum();
+        }
         buffer_.acquireFence = acquireFence;
         buffer_.damageRect = damage;
         buffer_.timestamp = timestamp;
@@ -178,6 +185,9 @@ public:
         bufferSizeChanged_ = buffer->GetWidth() != preBuffer_.buffer->GetWidth() ||
                              buffer->GetHeight() != preBuffer_.buffer->GetHeight();
     }
+
+    void UpdateBuffer(const sptr<SurfaceBuffer>& buffer, const sptr<SyncFence>& acquireFence, const Rect& damage,
+        const int64_t timestamp);
 
     void SetBufferTransformTypeChanged(bool flag)
     {

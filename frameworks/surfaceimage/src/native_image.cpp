@@ -124,6 +124,15 @@ int32_t OH_NativeImage_GetTransformMatrixV2(OH_NativeImage* image, float matrix[
     return image->consumer->GetTransformMatrixV2(matrix);
 }
 
+int32_t OH_NativeImage_GetBufferMatrix(OH_NativeImage* image, float matrix[16])
+{
+    if (image == nullptr || image->consumer == nullptr || matrix == nullptr) {
+        BLOGE("parameter error");
+        return SURFACE_ERROR_INVALID_PARAM;
+    }
+    return image->consumer->GetBufferMatrix(matrix);
+}
+
 int32_t OH_NativeImage_GetSurfaceId(OH_NativeImage* image, uint64_t* surfaceId)
 {
     if (image == nullptr || surfaceId == nullptr || image->consumer == nullptr) {
@@ -213,4 +222,13 @@ int32_t OH_ConsumerSurface_SetDefaultSize(OH_NativeImage* image, int32_t width, 
         return SURFACE_ERROR_INVALID_PARAM;
     }
     return image->consumer->SetDefaultSize(width, height);
+}
+
+int32_t OH_NativeImage_SetDropBufferMode(OH_NativeImage* image, bool isOpen)
+{
+    if (image == nullptr || image->consumer == nullptr) {
+        BLOGE("parameter error");
+        return SURFACE_ERROR_INVALID_PARAM;
+    }
+    return image->consumer->SetDropBufferSwitch(isOpen);
 }

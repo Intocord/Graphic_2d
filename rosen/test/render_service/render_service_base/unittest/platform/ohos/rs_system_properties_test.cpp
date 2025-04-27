@@ -231,6 +231,18 @@ HWTEST_F(RSSystemPropertiesTest, GetUniPartialRenderEnabled, TestSize.Level1)
 }
 
 /**
+ * @tc.name: GetStencilPixelOcclusionCullingEnabled
+ * @tc.desc: GetStencilPixelOcclusionCullingEnabled Test
+ * @tc.type:FUNC
+ * @tc.require: issueIBROZ2
+ */
+HWTEST_F(RSSystemPropertiesTest, GetStencilPixelOcclusionCullingEnabled, TestSize.Level1)
+{
+    EXPECT_EQ(
+        RSSystemProperties::GetStencilPixelOcclusionCullingEnabled(), StencilPixelOcclusionCullingType::DEFAULT);
+}
+
+/**
  * @tc.name: GetReleaseResourceEnabled
  * @tc.desc: GetReleaseResourceEnabled Test
  * @tc.type:FUNC
@@ -460,18 +472,6 @@ HWTEST_F(RSSystemPropertiesTest, GetCacheEnabledForRotation, TestSize.Level1)
 }
 
 /**
- * @tc.name: GetDefaultDeviceRotationOffset
- * @tc.desc: GetDefaultDeviceRotationOffset Test
- * @tc.type:FUNC
- * @tc.require: issueI9JZWC
- */
-HWTEST_F(RSSystemPropertiesTest, GetDefaultDeviceRotationOffset, TestSize.Level1)
-{
-    RSSystemProperties::SetDefaultDeviceRotationOffset(90);
-    ASSERT_TRUE(RSSystemProperties::GetDefaultDeviceRotationOffset() == 90);
-}
-
-/**
  * @tc.name: GetPrepareParallelRenderingEnabled
  * @tc.desc: GetPrepareParallelRenderingEnabled Test
  * @tc.type:FUNC
@@ -561,6 +561,28 @@ HWTEST_F(RSSystemPropertiesTest, GetAnimationScale, TestSize.Level1)
 }
 
 /**
+ * @tc.name: GetHdrImageEnabled
+ * @tc.desc: GetHdrImageEnabled Test
+ * @tc.type:FUNC
+ * @tc.require: issueI9JZWC
+ */
+HWTEST_F(RSSystemPropertiesTest, GetHdrImageEnabledTest, TestSize.Level1)
+{
+    ASSERT_TRUE(RSSystemProperties::GetHdrImageEnabled());
+}
+
+/**
+ * @tc.name: GetHdrVideoEnabled
+ * @tc.desc: GetHdrVideoEnabled Test
+ * @tc.type:FUNC
+ * @tc.require: issueI9JZWC
+ */
+HWTEST_F(RSSystemPropertiesTest, GetHdrVideoEnabledTest, TestSize.Level1)
+{
+    ASSERT_TRUE(RSSystemProperties::GetHdrVideoEnabled());
+}
+
+/**
  * @tc.name: GetFilterCacheEnabled
  * @tc.desc: GetFilterCacheEnabled Test
  * @tc.type:FUNC
@@ -638,6 +660,28 @@ HWTEST_F(RSSystemPropertiesTest, GetMESABlurFuzedEnabled, TestSize.Level1)
 }
 
 /**
+ * @tc.name: GetForceKawaseDisabled
+ * @tc.desc: GetForceKawaseDisabled Test
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSSystemPropertiesTest, GetForceKawaseDisabled, TestSize.Level1)
+{
+    ASSERT_FALSE(RSSystemProperties::GetForceKawaseDisabled());
+}
+
+/**
+ * @tc.name: GetSimplifiedMesaEnabled
+ * @tc.desc: GetSimplifiedMesaEnabled Test
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSSystemPropertiesTest, GetSimplifiedMesaEnabled, TestSize.Level1)
+{
+    ASSERT_EQ(RSSystemProperties::GetSimplifiedMesaEnabled(), 0);
+}
+
+/**
  * @tc.name: SetForceHpsBlurDisabled
  * @tc.desc: SetForceHpsBlurDisabled Test
  * @tc.type:FUNC
@@ -661,6 +705,17 @@ HWTEST_F(RSSystemPropertiesTest, GetHpsBlurEnabled, TestSize.Level1)
 {
     RSSystemProperties::SetForceHpsBlurDisabled(false);
     ASSERT_TRUE(RSSystemProperties::GetHpsBlurEnabled());
+}
+
+/**
+ * @tc.name: GetHpsBlurNoiseFactor
+ * @tc.desc: GetHpsBlurNoiseFactor Test
+ * @tc.type:FUNC
+ * @tc.require: issueI9JZWC
+ */
+HWTEST_F(RSSystemPropertiesTest, GetHpsBlurNoiseFactor, TestSize.Level1)
+{
+    ASSERT_TRUE(RSSystemProperties::GetHpsBlurNoiseFactor());
 }
 
 /**
@@ -752,6 +807,17 @@ HWTEST_F(RSSystemPropertiesTest, GetUIFirstEnabled, TestSize.Level1)
 }
 
 /**
+ * @tc.name: GetWideColorSpaceEnabled
+ * @tc.desc: GetWideColorSpaceEnabled Test
+ * @tc.type:FUNC
+ * @tc.require: issueI9JZWC
+ */
+HWTEST_F(RSSystemPropertiesTest, GetWideColorSpaceEnabled, TestSize.Level1)
+{
+    ASSERT_TRUE(RSSystemProperties::GetWideColorSpaceEnabled());
+}
+
+/**
  * @tc.name: GetUIFirstDebugEnabled
  * @tc.desc: GetUIFirstDebugEnabled Test
  * @tc.type:FUNC
@@ -763,25 +829,14 @@ HWTEST_F(RSSystemPropertiesTest, GetUIFirstDebugEnabled, TestSize.Level1)
 }
 
 /**
- * @tc.name: GetDebugTraceEnabled
- * @tc.desc: GetDebugTraceEnabled Test
+ * @tc.name: GetUIFirstBehindWindowFilterEnabled
+ * @tc.desc: GetUIFirstBehindWindowFilterEnabled Test
  * @tc.type:FUNC
- * @tc.require: issueI9JZWC
+ * @tc.require: issuesIC0HM8
  */
-HWTEST_F(RSSystemPropertiesTest, GetDebugTraceEnabled, TestSize.Level1)
+HWTEST_F(RSSystemPropertiesTest, GetUIFirstBehindWindowFilterEnabled, TestSize.Level1)
 {
-    ASSERT_FALSE(RSSystemProperties::GetDebugTraceEnabled());
-}
-
-/**
- * @tc.name: GetDebugTraceLevel
- * @tc.desc: GetDebugTraceLevel Test
- * @tc.type:FUNC
- * @tc.require: issueI9JZWC
- */
-HWTEST_F(RSSystemPropertiesTest, GetDebugTraceLevel, TestSize.Level1)
-{
-    ASSERT_EQ(RSSystemProperties::GetDebugTraceLevel(), 0);
+    ASSERT_TRUE(RSSystemProperties::GetUIFirstBehindWindowFilterEnabled());
 }
 
 /**
@@ -796,18 +851,13 @@ HWTEST_F(RSSystemPropertiesTest, GetDumpImgEnabled, TestSize.Level1)
 }
 
 /**
- * @tc.name: FindNodeInTargetListSucess
- * @tc.desc: FindNodeInTargetListSucess Test
+ * @tc.name: FindNodeInTargetListSuccess
+ * @tc.desc: FindNodeInTargetListSuccess Test
  * @tc.type:FUNC
  * @tc.require: issueI9V3Y2
  */
-HWTEST_F(RSSystemPropertiesTest, FindNodeInTargetListSucess, TestSize.Level1)
+HWTEST_F(RSSystemPropertiesTest, FindNodeInTargetListSuccess, TestSize.Level1)
 {
-    std::string targetStr1("");
-    system::SetParameter("persist.sys.graphic.traceTargetList", targetStr1);
-    std::string nodeStr1("A");
-    RSSystemProperties::FindNodeInTargetList(nodeStr1);
-
     std::string targetStr("A;B;C;D");
     system::SetParameter("persist.sys.graphic.traceTargetList", targetStr);
     std::string nodeStr("A");
@@ -899,7 +949,7 @@ HWTEST_F(RSSystemPropertiesTest, GetImageGpuResourceCacheEnable, TestSize.Level1
  */
 HWTEST_F(RSSystemPropertiesTest, GetBoolSystemProperty, TestSize.Level1)
 {
-    ASSERT_TRUE(RSSystemProperties::GetBoolSystemProperty(std::string("noName").c_str(), true));
+    EXPECT_FALSE(RSSystemProperties::GetBoolSystemProperty(std::string("noName").c_str(), false));
 }
 
 /**
@@ -916,17 +966,6 @@ HWTEST_F(RSSystemPropertiesTest, WatchSystemProperty, TestSize.Level1)
 }
 
 /**
- * @tc.name: GetSnapshotWithDMAEnabled
- * @tc.desc: GetSnapshotWithDMAEnabled Test
- * @tc.type:FUNC
- * @tc.require: issueI9JZWC
- */
-HWTEST_F(RSSystemPropertiesTest, GetSnapshotWithDMAEnabled, TestSize.Level1)
-{
-    ASSERT_FALSE(RSSystemProperties::GetSnapshotWithDMAEnabled());
-}
-
-/**
  * @tc.name: IsPhoneType
  * @tc.desc: IsPhoneType Test
  * @tc.type:FUNC
@@ -935,17 +974,6 @@ HWTEST_F(RSSystemPropertiesTest, GetSnapshotWithDMAEnabled, TestSize.Level1)
 HWTEST_F(RSSystemPropertiesTest, IsPhoneType, TestSize.Level1)
 {
     ASSERT_FALSE(RSSystemProperties::IsPhoneType());
-}
-
-/**
- * @tc.name: IsPcType
- * @tc.desc: IsPcType Test
- * @tc.type:FUNC
- * @tc.require: issueI9JZWC
- */
-HWTEST_F(RSSystemPropertiesTest, IsPcType, TestSize.Level1)
-{
-    ASSERT_FALSE(RSSystemProperties::IsPcType());
 }
 
 /**
@@ -1000,7 +1028,6 @@ HWTEST_F(RSSystemPropertiesTest, GetSingleFrameComposerCanvasNodeEnabled, TestSi
  */
 HWTEST_F(RSSystemPropertiesTest, GetSubTreePrepareCheckType, TestSize.Level1)
 {
-    EXPECT_FALSE(RSSystemProperties::GetSubSurfaceEnabled());
     EXPECT_FALSE(RSSystemProperties::GetSecurityPermissionCheckEnabled());
     EXPECT_TRUE(RSSystemProperties::GetEffectMergeEnabled());
     EXPECT_FALSE(RSSystemProperties::GetDumpUICaptureEnabled());
@@ -1009,5 +1036,175 @@ HWTEST_F(RSSystemPropertiesTest, GetSubTreePrepareCheckType, TestSize.Level1)
     ASSERT_EQ(RSSystemProperties::GetSubTreePrepareCheckType(), SubTreePrepareCheckType::ENABLED);
     EXPECT_TRUE(RSSystemProperties::GetBlurEffectTerminateLimit() > 0);
 }
+
+
+/**
+ * @tc.name: GetOptimizeParentNodeRegionEnabled
+ * @tc.desc: GetOptimizeParentNodeRegionEnabled Test
+ * @tc.type:FUNC
+ * @tc.require: issuesIBIA3V
+ */
+HWTEST_F(RSSystemPropertiesTest, GetOptimizeParentNodeRegionEnabled, TestSize.Level1)
+{
+    ASSERT_TRUE(RSSystemProperties::GetOptimizeParentNodeRegionEnabled());
+}
+
+/**
+ * @tc.name: GetOptimizeHwcComposeAreaEnabled
+ * @tc.desc: GetOptimizeHwcComposeAreaEnabled Test
+ * @tc.type:FUNC
+ * @tc.require: issuesIBIA3V
+ */
+HWTEST_F(RSSystemPropertiesTest, GetOptimizeHwcComposeAreaEnabled, TestSize.Level1)
+{
+    ASSERT_TRUE(RSSystemProperties::GetOptimizeHwcComposeAreaEnabled());
+}
+
+/**
+ * @tc.name: GetTimeVsyncDisabled
+ * @tc.desc: GetTimeVsyncDisabled Test
+ * @tc.type:FUNC
+ * @tc.require: issuesIBIA3V
+ */
+HWTEST_F(RSSystemPropertiesTest, GetTimeVsyncDisabled001, TestSize.Level1)
+{
+    ASSERT_FALSE(RSSystemProperties::GetTimeVsyncDisabled());
+}
+
+#ifdef RS_ENABLE_VK
+/**
+ * @tc.name: GetHybridRenderEnabled
+ * @tc.desc: GetHybridRenderEnabled Test
+ * @tc.type:FUNC
+ * @tc.require:issuesIC3UZH
+*/
+HWTEST_F(RSSystemPropertiesTest, GetHybridRenderEnabled, TestSize.Level1)
+{
+    EXPECT_FALSE(RSSystemProperties::GetHybridRenderEnabled());
+}
+ 
+ 
+/**
+ * @tc.name: GetHybridRenderCcmEnabled
+ * @tc.desc: GetHybridRenderCcmEnabled Test
+ * @tc.type:FUNC
+ * @tc.require:issuesIC3UZH
+*/
+HWTEST_F(RSSystemPropertiesTest, GetHybridRenderCcmEnabled, TestSize.Level1)
+{
+    EXPECT_FALSE(RSSystemProperties::GetHybridRenderCcmEnabled());
+}
+ 
+/**
+ * @tc.name: GetHybridRenderSystemEnabled
+ * @tc.desc: GetHybridRenderSystemEnabled Test
+ * @tc.type:FUNC
+ * @tc.require:issuesIC3UZH
+*/
+HWTEST_F(RSSystemPropertiesTest, GetHybridRenderSystemEnabled, TestSize.Level1)
+{
+    EXPECT_FALSE(RSSystemProperties::GetHybridRenderSystemEnabled());
+}
+ 
+/**
+ * @tc.name: GetHybridRenderDfxEnabled
+ * @tc.desc: GetHybridRenderDfxEnabled Test
+ * @tc.type:FUNC
+ * @tc.require:issuesIC3UZH
+*/
+HWTEST_F(RSSystemPropertiesTest, GetHybridRenderDfxEnabled, TestSize.Level1)
+{
+    EXPECT_FALSE(RSSystemProperties::GetHybridRenderDfxEnabled());
+}
+ 
+/**
+ * @tc.name: GetHybridRenderTextBlobLenCount
+ * @tc.desc: GetHybridRenderTextBlobLenCount Test
+ * @tc.type:FUNC
+ * @tc.require:issuesIC3UZH
+*/
+HWTEST_F(RSSystemPropertiesTest, GetHybridRenderTextBlobLenCount, TestSize.Level1)
+{
+    int testValue = 9;
+    EXPECT_EQ(RSSystemProperties::GetHybridRenderTextBlobLenCount(), testValue);
+}
+ 
+/**
+ * @tc.name: GetHybridRenderParallelConvertEnabled
+ * @tc.desc: GetHybridRenderParallelConvertEnabled Test
+ * @tc.type:FUNC
+ * @tc.require:issuesIC3UZH
+*/
+HWTEST_F(RSSystemPropertiesTest, GetHybridRenderParallelConvertEnabled, TestSize.Level1)
+{
+    EXPECT_FALSE(RSSystemProperties::GetHybridRenderParallelConvertEnabled());
+}
+ 
+/**
+ * @tc.name: GetHybridRenderCanvasEnabled
+ * @tc.desc: GetHybridRenderCanvasEnabled Test
+ * @tc.type:FUNC
+ * @tc.require:issuesIC3UZH
+*/
+HWTEST_F(RSSystemPropertiesTest, GetHybridRenderCanvasEnabled, TestSize.Level1)
+{
+    EXPECT_FALSE(RSSystemProperties::GetHybridRenderCanvasEnabled());
+}
+ 
+/**
+ * @tc.name: GetHybridRenderMemeoryReleaseEnabled
+ * @tc.desc: GetHybridRenderMemeoryReleaseEnabled Test
+ * @tc.type:FUNC
+ * @tc.require:issuesIC3UZH
+*/
+HWTEST_F(RSSystemPropertiesTest, GetHybridRenderMemeoryReleaseEnabled, TestSize.Level1)
+{
+    EXPECT_FALSE(RSSystemProperties::GetHybridRenderMemeoryReleaseEnabled());
+}
+
+/**
+ * @tc.name: GetHybridRenderTextBlobEnabled
+ * @tc.desc: GetHybridRenderTextBlobEnabled Test
+ * @tc.type:FUNC
+ * @tc.require:issuesIC3UZH
+*/
+HWTEST_F(RSSystemPropertiesTest, GetHybridRenderTextBlobEnabled, TestSize.Level1)
+{
+    EXPECT_FALSE(RSSystemProperties::GetHybridRenderTextBlobEnabled());
+}
+ 
+/**
+ * @tc.name: GetHybridRenderSvgEnabled
+ * @tc.desc: GetHybridRenderSvgEnabled Test
+ * @tc.type:FUNC
+ * @tc.require:issuesIC3UZH
+*/
+HWTEST_F(RSSystemPropertiesTest, GetHybridRenderSvgEnabled, TestSize.Level1)
+{
+    EXPECT_FALSE(RSSystemProperties::GetHybridRenderSvgEnabled());
+}
+ 
+/**
+ * @tc.name: GetHybridRenderHmsymbolEnabled
+ * @tc.desc: GetHybridRenderHmsymbolEnabled Test
+ * @tc.type:FUNC
+ * @tc.require:issuesIC3UZH
+*/
+HWTEST_F(RSSystemPropertiesTest, GetHybridRenderHmsymbolEnabled, TestSize.Level1)
+{
+    EXPECT_FALSE(RSSystemProperties::GetHybridRenderHmsymbolEnabled());
+}
+ 
+/**
+ * @tc.name: GetHybridRenderSwitch
+ * @tc.desc: GetHybridRenderSwitch Test
+ * @tc.type:FUNC
+ * @tc.require:issuesIC3UZH
+*/
+HWTEST_F(RSSystemPropertiesTest, GetHybridRenderSwitch, TestSize.Level1)
+{
+    EXPECT_EQ(RSSystemProperties::GetHybridRenderSwitch(ComponentEnableSwitch::TEXTBLOB), 0);
+}
+#endif
 } // namespace Rosen
 } // namespace OHOS

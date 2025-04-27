@@ -200,6 +200,27 @@ HWTEST_F(RSRenderModifierTest, RSEnvForegroundColorStrategyRenderModifier001, Te
 }
 
 /**
+ * @tc.name: RSHDRBrightnessRenderModifier
+ * @tc.desc: Test Marshalling and Update
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSRenderModifierTest, RSHDRBrightnessRenderModifier, TestSize.Level1)
+{
+    auto property = std::make_shared<RSRenderAnimatableProperty<float>>();
+    auto modifier = std::make_shared<RSHDRBrightnessRenderModifier>(property);
+    Parcel parcel;
+    EXPECT_TRUE(modifier->Marshalling(parcel));
+
+    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>();
+    auto modifier2 = std::make_shared<RSHDRBrightnessRenderModifier>(property2);
+    RSProperties properties;
+    RSModifierContext context(properties);
+    const std::shared_ptr<RSRenderPropertyBase> prop;
+    bool isDelta = false;
+    modifier2->Update(prop, isDelta);
+}
+
+/**
  * @tc.name: Apply
  * @tc.desc: Test Apply and Update and Marshalling
  * @tc.type: FUNC
@@ -308,8 +329,7 @@ HWTEST_F(RSRenderModifierTest, CanvasNull, TestSize.Level1)
     RSModifierContext context(properties);
     context.canvas_ = nullptr;
     modifier->Apply(context);
-    bool ret = false;
-    ASSERT_EQ(ret, false);
+    ASSERT_NE(modifier, nullptr);
 }
 
 /**
@@ -329,9 +349,7 @@ HWTEST_F(RSRenderModifierTest, CanvasNotNull, TestSize.Level1)
     Drawing::Canvas* canvas1 = new Drawing::Canvas();
     context.canvas_ = new RSPaintFilterCanvas(canvas1);
     modifier->Apply(context);
-
-    bool ret = true;
-    ASSERT_EQ(ret, true);
+    ASSERT_NE(modifier, nullptr);
 }
 
 /**
@@ -364,8 +382,7 @@ HWTEST_F(RSRenderModifierTest, Apply001, TestSize.Level1)
     RSProperties properties;
     RSModifierContext contextArgs(properties, &paintFilterCanvas);
     RSEFC->Apply(contextArgs);
-    bool ret = true;
-    ASSERT_TRUE(ret == true);
+    ASSERT_NE(RSEFC, nullptr);
 }
 
 /**
@@ -396,8 +413,7 @@ HWTEST_F(RSRenderModifierTest, Apply002, TestSize.Level1)
     RSProperties properties;
     RSModifierContext context(properties);
     modifier->Apply(context);
-    bool ret = true;
-    ASSERT_TRUE(ret == true);
+    ASSERT_NE(modifier, nullptr);
 }
 
 /**
@@ -421,8 +437,7 @@ HWTEST_F(RSRenderModifierTest, GetInvertBackgroundColor, TestSize.Level1)
     color.SetAlpha(0xff);
     contextArgs.properties_.SetBackgroundColor(color);
     modifier->GetInvertBackgroundColor(contextArgs);
-    bool ret = true;
-    ASSERT_TRUE(ret == true);
+    ASSERT_NE(modifier, nullptr);
 }
 
 /**
@@ -440,8 +455,7 @@ HWTEST_F(RSRenderModifierTest, Update001, TestSize.Level1)
     const std::shared_ptr<RSRenderPropertyBase> prop;
     bool isDelta = false;
     modifier->Update(prop, isDelta);
-    bool ret = true;
-    ASSERT_TRUE(ret == true);
+    ASSERT_NE(modifier, nullptr);
 }
 
 /**
@@ -459,8 +473,7 @@ HWTEST_F(RSRenderModifierTest, Apply003, TestSize.Level1)
     auto test = std::make_shared<RSRenderProperty<ForegroundColorStrategyType>>();
     modifier->property_ = test;
     modifier->Apply(context);
-    bool ret = true;
-    ASSERT_TRUE(ret == true);
+    ASSERT_NE(modifier, nullptr);
 }
 
 /**
@@ -477,8 +490,7 @@ HWTEST_F(RSRenderModifierTest, CalculateInvertColor, TestSize.Level1)
     RSModifierContext context(properties);
     Color backgroundColor;
     modifier->CalculateInvertColor(backgroundColor);
-    bool ret = true;
-    ASSERT_TRUE(ret == true);
+    ASSERT_NE(modifier, nullptr);
 }
 
 /**

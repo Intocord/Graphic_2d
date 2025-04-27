@@ -167,6 +167,20 @@ bool RSSurfaceRenderParams::GetHardwareEnabled() const
     return isHardwareEnabled_;
 }
 
+void RSSurfaceRenderParams::SetNeedMakeImage(bool enabled)
+{
+    if (needMakeImage_ == enabled) {
+        return;
+    }
+    needMakeImage_ = enabled;
+    needSync_ = true;
+}
+
+bool RSSurfaceRenderParams::GetNeedMakeImage() const
+{
+    return needMakeImage_;
+}
+
 void RSSurfaceRenderParams::SetHardCursorStatus(bool status)
 {
     if (isHardCursor_ == status) {
@@ -179,6 +193,20 @@ void RSSurfaceRenderParams::SetHardCursorStatus(bool status)
 bool RSSurfaceRenderParams::GetHardCursorStatus() const
 {
     return isHardCursor_;
+}
+
+void RSSurfaceRenderParams::SetPreSubHighPriorityType(bool enabledType)
+{
+    if (subHighPriorityType_ == enabledType) {
+        return;
+    }
+    subHighPriorityType_ = enabledType;
+    needSync_ = true;
+}
+
+bool RSSurfaceRenderParams::GetPreSubHighPriorityType() const
+{
+    return subHighPriorityType_;
 }
 
 void RSSurfaceRenderParams::SetLastFrameHardwareEnabled(bool enabled)
@@ -242,6 +270,9 @@ void RSSurfaceRenderParams::SetBuffer(const sptr<SurfaceBuffer>& buffer, const R
     buffer_ = buffer;
     damageRect_ = damageRect;
     needSync_ = true;
+    if (GetParamsType() == RSRenderParamsType::RS_PARAM_OWNED_BY_DRAWABLE) {
+        return;
+    }
     dirtyType_.set(RSRenderParamsDirtyType::BUFFER_INFO_DIRTY);
 }
 
@@ -259,6 +290,9 @@ void RSSurfaceRenderParams::SetPreBuffer(const sptr<SurfaceBuffer>& preBuffer)
 {
     preBuffer_ = preBuffer;
     needSync_ = true;
+    if (GetParamsType() == RSRenderParamsType::RS_PARAM_OWNED_BY_DRAWABLE) {
+        return;
+    }
     dirtyType_.set(RSRenderParamsDirtyType::BUFFER_INFO_DIRTY);
 }
 
@@ -372,6 +406,24 @@ bool RSSurfaceRenderParams::GetGlobalPositionEnabled() const
     return isGlobalPositionEnabled_;
 }
 
+void RSSurfaceRenderParams::SetHwcGlobalPositionEnabled(bool isEnabled)
+{
+    isHwcGlobalPositionEnabled_ = isEnabled;
+}
+bool RSSurfaceRenderParams::GetHwcGlobalPositionEnabled() const
+{
+    return isHwcGlobalPositionEnabled_;
+}
+
+void RSSurfaceRenderParams::SetHwcCrossNode(bool isCrossNode)
+{
+    isHwcCrossNode_ = isCrossNode;
+}
+bool RSSurfaceRenderParams::IsDRMCrossNode() const
+{
+    return isHwcCrossNode_;
+}
+
 void RSSurfaceRenderParams::SetIsNodeToBeCaptured(bool isNodeToBeCaptured)
 {
     isNodeToBeCaptured_ = isNodeToBeCaptured;
@@ -385,6 +437,16 @@ bool RSSurfaceRenderParams::IsNodeToBeCaptured() const
 void RSSurfaceRenderParams::SetSkipDraw(bool skip)
 {
     isSkipDraw_ = skip;
+}
+
+DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr RSSurfaceRenderParams::GetClonedNodeRenderDrawable()
+{
+    return clonedNodeRenderDrawable_;
+}
+
+bool RSSurfaceRenderParams::IsCloneNode() const
+{
+    return isCloneNode_;
 }
 
 bool RSSurfaceRenderParams::GetSkipDraw() const
@@ -422,6 +484,28 @@ bool RSSurfaceRenderParams::IsWatermarkEmpty() const
     return watermarkHandles_.empty();
 }
 
+RectI RSSurfaceRenderParams::GetScreenRect() const
+{
+    return screenRect_;
+}
+
+void RSSurfaceRenderParams::RecordScreenRect(RectI rect)
+{
+    screenRect_ = rect;
+    needSync_ = true;
+}
+
+void RSSurfaceRenderParams::RecordDirtyRegionMatrix(const Drawing::Matrix& matrix)
+{
+    dirtyRegionMatrix_ = matrix;
+    needSync_ = true;
+}
+
+const Drawing::Matrix& RSSurfaceRenderParams::GetDirtyRegionMatrix()
+{
+    return dirtyRegionMatrix_;
+}
+
 void RSSurfaceRenderParams::OnSync(const std::unique_ptr<RSRenderParams>& target)
 {
     auto targetSurfaceParams = static_cast<RSSurfaceRenderParams*>(target.get());
@@ -453,6 +537,11 @@ void RSSurfaceRenderParams::OnSync(const std::unique_ptr<RSRenderParams>& target
     targetSurfaceParams->selfDrawingType_ = selfDrawingType_;
     targetSurfaceParams->ancestorDisplayNode_ = ancestorDisplayNode_;
     targetSurfaceParams->ancestorDisplayDrawable_ = ancestorDisplayDrawable_;
+    targetSurfaceParams->sourceDisplayRenderNodeDrawable_ = sourceDisplayRenderNodeDrawable_;
+    targetSurfaceParams->clonedNodeRenderDrawable_ = clonedNodeRenderDrawable_;
+    targetSurfaceParams->isClonedNodeOnTheTree_ = isClonedNodeOnTheTree_;
+    targetSurfaceParams->isCloneNode_ = isCloneNode_;
+    targetSurfaceParams->clonedSourceNode_ = clonedSourceNode_;
     targetSurfaceParams->alpha_ = alpha_;
     targetSurfaceParams->isSpherizeValid_ = isSpherizeValid_;
     targetSurfaceParams->isAttractionValid_ = isAttractionValid_;
@@ -468,8 +557,11 @@ void RSSurfaceRenderParams::OnSync(const std::unique_ptr<RSRenderParams>& target
     targetSurfaceParams->oldDirtyInSurface_ = oldDirtyInSurface_;
     targetSurfaceParams->transparentRegion_ = transparentRegion_;
     targetSurfaceParams->isHardwareEnabled_ = isHardwareEnabled_;
+    targetSurfaceParams->needMakeImage_ = needMakeImage_;
     targetSurfaceParams->isHardCursor_ = isHardCursor_;
     targetSurfaceParams->isLastFrameHardwareEnabled_ = isLastFrameHardwareEnabled_;
+    targetSurfaceParams->stencilVal_ = stencilVal_;
+    targetSurfaceParams->subHighPriorityType_ = subHighPriorityType_;
     targetSurfaceParams->isFixRotationByUser_ = isFixRotationByUser_;
     targetSurfaceParams->isInFixedRotation_ = isInFixedRotation_;
     targetSurfaceParams->uiFirstFlag_ = uiFirstFlag_;
@@ -477,22 +569,17 @@ void RSSurfaceRenderParams::OnSync(const std::unique_ptr<RSRenderParams>& target
     targetSurfaceParams->uifirstUseStarting_ = uifirstUseStarting_;
     targetSurfaceParams->childrenDirtyRect_ = childrenDirtyRect_;
     targetSurfaceParams->isOccludedByFilterCache_ = isOccludedByFilterCache_;
-    targetSurfaceParams->isSecurityLayer_ = isSecurityLayer_;
     targetSurfaceParams->leashPersistentId_ = leashPersistentId_;
-    targetSurfaceParams->isSkipLayer_ = isSkipLayer_;
-    targetSurfaceParams->isSnapshotSkipLayer_ = isSnapshotSkipLayer_;
-    targetSurfaceParams->isProtectedLayer_ = isProtectedLayer_;
     targetSurfaceParams->drmCornerRadiusInfo_ = drmCornerRadiusInfo_;
+    targetSurfaceParams->isForceDisableClipHoleForDRM_ = isForceDisableClipHoleForDRM_;
     targetSurfaceParams->animateState_ = animateState_;
+    targetSurfaceParams->isOutOfScreen_ = isOutOfScreen_;
     targetSurfaceParams->isRotating_ = isRotating_;
-    targetSurfaceParams->skipLayerIds_= skipLayerIds_;
-    targetSurfaceParams->snapshotSkipLayerIds_= snapshotSkipLayerIds_;
-    targetSurfaceParams->securityLayerIds_= securityLayerIds_;
-    targetSurfaceParams->protectedLayerIds_ = protectedLayerIds_;
+    targetSurfaceParams->specialLayerManager_ = specialLayerManager_;
     targetSurfaceParams->privacyContentLayerIds_ = privacyContentLayerIds_;
     targetSurfaceParams->name_ = name_;
+    targetSurfaceParams->bundleName_ = bundleName_;
     targetSurfaceParams->surfaceCacheContentStatic_ = surfaceCacheContentStatic_;
-    targetSurfaceParams->bufferCacheSet_ = bufferCacheSet_;
     targetSurfaceParams->positionZ_ = positionZ_;
     targetSurfaceParams->isSubTreeDirty_ = isSubTreeDirty_;
     targetSurfaceParams->overDrawBufferNodeCornerRadius_ = overDrawBufferNodeCornerRadius_;
@@ -500,6 +587,8 @@ void RSSurfaceRenderParams::OnSync(const std::unique_ptr<RSRenderParams>& target
     targetSurfaceParams->isSubSurfaceNode_ = isSubSurfaceNode_;
     targetSurfaceParams->isGlobalPositionEnabled_ = isGlobalPositionEnabled_;
     targetSurfaceParams->isNodeToBeCaptured_ = isNodeToBeCaptured_;
+    targetSurfaceParams->isHwcGlobalPositionEnabled_ = isHwcGlobalPositionEnabled_;
+    targetSurfaceParams->isHwcCrossNode_ = isHwcCrossNode_;
     targetSurfaceParams->dstRect_ = dstRect_;
     targetSurfaceParams->isSkipDraw_ = isSkipDraw_;
     targetSurfaceParams->isLayerTop_ = isLayerTop_;
@@ -509,20 +598,32 @@ void RSSurfaceRenderParams::OnSync(const std::unique_ptr<RSRenderParams>& target
     targetSurfaceParams->roundedCornerRegion_ = roundedCornerRegion_;
     targetSurfaceParams->needOffscreen_ = needOffscreen_;
     targetSurfaceParams->layerSource_ = layerSource_;
+    targetSurfaceParams->hasHdrPresent_ = hasHdrPresent_;
     targetSurfaceParams->totalMatrix_ = totalMatrix_;
     targetSurfaceParams->visibleFilterChild_ = visibleFilterChild_;
     targetSurfaceParams->isTransparent_ = isTransparent_;
     targetSurfaceParams->globalAlpha_ = globalAlpha_;
+    targetSurfaceParams->IsUnobscuredUIExtension_ = IsUnobscuredUIExtension_;
     targetSurfaceParams->hasFingerprint_ = hasFingerprint_;
     targetSurfaceParams->watermarkHandles_ = watermarkHandles_;
     targetSurfaceParams->sdrNit_ = sdrNit_;
     targetSurfaceParams->displayNit_ = displayNit_;
     targetSurfaceParams->brightnessRatio_ = brightnessRatio_;
+    targetSurfaceParams->layerLinearMatrix_ = layerLinearMatrix_;
+    targetSurfaceParams->hasMetadata_ = hasMetadata_;
     targetSurfaceParams->watermarkHandles_ = watermarkHandles_;
     targetSurfaceParams->needCacheSurface_ = needCacheSurface_;
     targetSurfaceParams->isHwcEnabledBySolidLayer_ = isHwcEnabledBySolidLayer_;
+    targetSurfaceParams->solidLayerColor_ = solidLayerColor_;
     targetSurfaceParams->hasSubSurfaceNodes_ = hasSubSurfaceNodes_;
-    targetSurfaceParams->allSubSurfaceNodeIds_ = std::move(allSubSurfaceNodeIds_);
+    targetSurfaceParams->allSubSurfaceNodeIds_ = allSubSurfaceNodeIds_;
+    targetSurfaceParams->crossNodeSkipDisplayConversionMatrices_ = crossNodeSkipDisplayConversionMatrices_;
+    targetSurfaceParams->apiCompatibleVersion_ = apiCompatibleVersion_;
+    targetSurfaceParams->isBufferFlushed_ = isBufferFlushed_;
+    targetSurfaceParams->colorFollow_ = colorFollow_;
+    targetSurfaceParams->screenRect_ = screenRect_;
+    targetSurfaceParams->dirtyRegionMatrix_ = dirtyRegionMatrix_;
+    targetSurfaceParams->uiFirstFrameGravity_ = uiFirstFrameGravity_;
     RSRenderParams::OnSync(target);
 }
 
@@ -548,7 +649,8 @@ bool RSSurfaceRenderParams::IsVisibleDirtyRegionEmpty(const Drawing::Region curS
     if (IsMainWindowType()) {
         return curSurfaceDrawRegion.IsEmpty();
     }
-    if (IsLeashWindow() && !IsCrossNode()) {
+    if (IsLeashWindow() && (!IsCrossNode() ||
+        GetCrossNodeOffScreenStatus() == CrossNodeOffScreenRenderDebugType::DISABLED)) {
         return GetLeashWindowVisibleRegionEmptyParam();
     }
     return false;

@@ -135,7 +135,6 @@ class DRAWING_API CoreCanvas {
 public:
     CoreCanvas();
     explicit CoreCanvas(DrawingType type);
-    explicit CoreCanvas(void* rawCanvas);
     virtual ~CoreCanvas() {}
     void Bind(const Bitmap& bitmap);
 
@@ -145,6 +144,12 @@ public:
     {
         return DrawingType::COMMON;
     }
+
+    /**
+     * @brief inherite canvas status
+     * @return canvas canvas to be inherited
+     */
+    void InheriteState(Canvas* canvas);
 
     /**
      * @brief Gets the total matrix of Canvas to device.
@@ -303,6 +308,8 @@ public:
      */
     virtual void DrawPath(const Path& path);
 
+    virtual void DrawPathWithStencil(const Path& path, uint32_t stencilVal);
+
     /**
      * @brief              Use brush to fill the canvas.
      * @param brush        used to fill Canvas
@@ -428,6 +435,8 @@ public:
         int count, BlendMode mode, const SamplingOptions& sampling, const Rect* cullRect);
     virtual void DrawBitmap(const Bitmap& bitmap, const scalar px, const scalar py);
     virtual void DrawImage(const Image& image, const scalar px, const scalar py, const SamplingOptions& sampling);
+    virtual void DrawImageWithStencil(const Image& image, const scalar px, const scalar py,
+        const SamplingOptions& sampling, uint32_t stencilVal);
     virtual void DrawImageRect(const Image& image, const Rect& src, const Rect& dst, const SamplingOptions& sampling,
         SrcRectConstraint constraint = SrcRectConstraint::STRICT_SRC_RECT_CONSTRAINT);
     virtual void DrawImageRect(const Image& image, const Rect& dst, const SamplingOptions& sampling);
@@ -476,6 +485,9 @@ public:
 
     // symbol
     virtual void DrawSymbol(const DrawingHMSymbolData& symbol, Point locate);
+
+    // stencil culling
+    virtual void ClearStencil(const RectI& rect, uint32_t stencilVal);
 
     // clip
     /**
@@ -534,6 +546,20 @@ public:
      * @return true if clip is rect and not empty
      */
     virtual bool IsClipRect();
+
+    /**
+     * @deprecated this interface will be remove in furture and SHOULD NOT be used anymore.
+     * @brief Reset Clip States.
+     */
+    virtual void ResetClip();
+
+    /**
+     * @brief Returns true if clip is empty Path path, transformed by Matrix,
+     * can be quickly determined to be outside of clip.
+     * @param path Rect to compare with path
+     * @return true if path, transformed by Matrix, does not intersect clip
+     */
+    virtual bool QuickReject(const Path& path);
 
     /**
      * @brief Returns true if clip is empty Rect rect, transformed by Matrix,
@@ -734,6 +760,7 @@ public:
 protected:
     CoreCanvas(int32_t width, int32_t height);
     void BuildNoDraw(int32_t width, int32_t height);
+    void BuildStateInherite(int32_t width, int32_t height);
     void Reset(int32_t width, int32_t height);
     Paint paintBrush_;
     Paint paintPen_;

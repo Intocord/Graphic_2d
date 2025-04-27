@@ -43,12 +43,15 @@ public:
     RSFilter& operator=(const RSFilter&&) = delete;
     virtual std::string GetDescription();
     virtual std::string GetDetailedDescription();
-    static std::shared_ptr<RSFilter> CreateBlurFilter(float blurRadiusX, float blurRadiusY);
+    static std::shared_ptr<RSFilter> CreateBlurFilter(float blurRadiusX, float blurRadiusY,
+        bool disableSystemAdaptation = true);
     static std::shared_ptr<RSFilter> CreateMaterialFilter(
-        int style, float dipScale, BLUR_COLOR_MODE mode = DEFAULT, float ratio = 1.0);
+        int style, float dipScale, BLUR_COLOR_MODE mode = DEFAULT, float ratio = 1.0,
+        bool disableSystemAdaptation = true);
     static std::shared_ptr<RSFilter> CreateMaterialFilter(
         float radius, float saturation, float brightness, uint32_t colorValue,
-        BLUR_COLOR_MODE mode = BLUR_COLOR_MODE::DEFAULT);
+        BLUR_COLOR_MODE mode = BLUR_COLOR_MODE::DEFAULT,
+        bool disableSystemAdaptation = true);
     static std::shared_ptr<RSFilter> CreateLightUpEffectFilter(float lightUpDegree);
     static float RadiusVp2Sigma(float radiusVp, float dipScale);
 
@@ -64,9 +67,9 @@ public:
         SPHERIZE_EFFECT,
         COLORFUL_SHADOW,
         ATTRACTION_EFFECT,
-        MAGNIFIER,
         WATER_RIPPLE,
         COMPOUND_EFFECT,
+        MAGNIFIER,
         FLY_OUT,
         DISTORT,
     };

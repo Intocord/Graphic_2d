@@ -22,10 +22,12 @@
 #include <system_ability_definition.h>
 #include <unistd.h>
 
+#include "feature/capture/rs_ui_capture.h"
 #include "platform/ohos/rs_render_service_connection_proxy.h"
 #include "command/rs_animation_command.h"
 #include "command/rs_node_showing_command.h"
 #include "iconsumer_surface.h"
+#include "pixel_map.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -63,7 +65,7 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, CommitTransaction, TestSize.Level1)
     std::unique_ptr<RSTransactionData> transactionData;
     proxy->CommitTransaction(transactionData);
     transactionData = std::make_unique<RSTransactionData>();
-    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(1, 1, FINISHED);
+    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(1, 1, 1, FINISHED);
     NodeId nodeId = 1;
     FollowType followType = FollowType::FOLLOW_TO_PARENT;
     transactionData->AddCommand(command, nodeId, followType);
@@ -96,7 +98,8 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, ExecuteSynchronousTask, TestSize.Le
  */
 HWTEST_F(RSRenderServiceConnectionProxyTest, GetUniRenderEnabled, TestSize.Level1)
 {
-    proxy->GetUniRenderEnabled();
+    bool enable;
+    proxy->GetUniRenderEnabled(enable);
     ASSERT_EQ(proxy->transactionDataIndex_, 0);
 }
 
@@ -121,8 +124,11 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, FillParcelWithTransactionData, Test
  */
 HWTEST_F(RSRenderServiceConnectionProxyTest, CreateNodeAndSurface, TestSize.Level1)
 {
-    ASSERT_FALSE(proxy->CreateNode(RSSurfaceRenderNodeConfig()));
-    ASSERT_EQ(proxy->CreateNodeAndSurface(RSSurfaceRenderNodeConfig()), nullptr);
+    bool success;
+    ASSERT_EQ(proxy->CreateNode(RSSurfaceRenderNodeConfig(), success), ERR_INVALID_VALUE);
+    ASSERT_FALSE(success);
+    sptr<Surface> surface = nullptr;
+    ASSERT_EQ(proxy->CreateNodeAndSurface(RSSurfaceRenderNodeConfig(), surface), ERR_INVALID_VALUE);
 }
 
 /**
@@ -137,9 +143,13 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, CreateVSyncConnection, TestSize.Lev
     std::string name("name");
     uint64_t id = 1;
     NodeId windowNodeId = 1;
-    ASSERT_EQ(proxy->CreateVSyncConnection(name, token, id, windowNodeId), nullptr);
+    sptr<IVSyncConnection> conn = nullptr;
+    VSyncConnParam vsyncConnParam = {id, windowNodeId, false};
+    proxy->CreateVSyncConnection(conn, name, token, vsyncConnParam);
+    ASSERT_EQ(conn, nullptr);
     token = new IRemoteStub<VSyncIConnectionToken>();
-    ASSERT_EQ(proxy->CreateVSyncConnection(name, token, id, windowNodeId), nullptr);
+    proxy->CreateVSyncConnection(conn, name, token, vsyncConnParam);
+    ASSERT_EQ(conn, nullptr);
 }
 
 /**
@@ -152,11 +162,14 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, CreatePixelMapFromSurface, TestSize
 {
     sptr<Surface> surface;
     Rect srcRect;
-    ASSERT_EQ(proxy->CreatePixelMapFromSurface(surface, srcRect), nullptr);
+    std::shared_ptr<Media::PixelMap> pixelMap = nullptr;
+    proxy->CreatePixelMapFromSurface(surface, srcRect, pixelMap);
+    ASSERT_EQ(pixelMap, nullptr);
     sptr<IConsumerSurface> consumer = IConsumerSurface::Create("DisplayNode");
     sptr<IBufferProducer> producer = consumer->GetProducer();
     surface = Surface::CreateSurfaceAsProducer(producer);
-    ASSERT_EQ(proxy->CreatePixelMapFromSurface(surface, srcRect), nullptr);
+    proxy->CreatePixelMapFromSurface(surface, srcRect, pixelMap);
+    ASSERT_EQ(pixelMap, nullptr);
 }
 
 /**
@@ -172,7 +185,15 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, SetFocusAppInfo, TestSize.Level1)
     std::string bundleName("bundle");
     std::string abilityName("ability");
     uint64_t focusNodeId = 1;
-    ASSERT_EQ(proxy->SetFocusAppInfo(pid, uid, bundleName, abilityName, focusNodeId), 0);
+    FocusAppInfo info = {
+        .pid = pid,
+        .uid = uid,
+        .bundleName = bundleName,
+        .abilityName = abilityName,
+        .focusNodeId = focusNodeId};
+    int32_t repCode;
+    proxy->SetFocusAppInfo(info, repCode);
+    ASSERT_EQ(repCode, 0);
 }
 
 /**
@@ -183,8 +204,11 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, SetFocusAppInfo, TestSize.Level1)
  */
 HWTEST_F(RSRenderServiceConnectionProxyTest, GetAllScreenIds, TestSize.Level1)
 {
-    EXPECT_EQ(proxy->GetDefaultScreenId(), INVALID_SCREEN_ID);
-    EXPECT_EQ(proxy->GetActiveScreenId(), INVALID_SCREEN_ID);
+    uint64_t screenId;
+    proxy->GetDefaultScreenId(screenId);
+    EXPECT_EQ(screenId, INVALID_SCREEN_ID);
+    proxy->GetActiveScreenId(screenId);
+    EXPECT_EQ(screenId, INVALID_SCREEN_ID);
     EXPECT_EQ(proxy->GetAllScreenIds().size(), 0);
 }
 
@@ -332,7 +356,8 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, SetScreenActiveRect, TestSize.Level
         .w = 0,
         .h = 0,
     };
-    proxy->SetScreenActiveRect(id, activeRect);
+    uint32_t repCode;
+    proxy->SetScreenActiveRect(id, activeRect, repCode);
     ASSERT_NE(proxy->transactionDataIndex_, 0);
 }
 
@@ -413,7 +438,8 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, GetCurrentRefreshRateMode, TestSize
 HWTEST_F(RSRenderServiceConnectionProxyTest, GetScreenSupportedRefreshRates, TestSize.Level1)
 {
     ScreenId id = 1;
-    EXPECT_FALSE(proxy->GetShowRefreshRateEnabled());
+    bool enable;
+    EXPECT_FALSE(proxy->GetShowRefreshRateEnabled(enable));
     ASSERT_EQ(proxy->GetScreenSupportedRefreshRates(id).size(), 0);
 }
 
@@ -425,8 +451,33 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, GetScreenSupportedRefreshRates, Tes
  */
 HWTEST_F(RSRenderServiceConnectionProxyTest, SetShowRefreshRateEnabled, TestSize.Level1)
 {
-    proxy->SetShowRefreshRateEnabled(true);
+    proxy->SetShowRefreshRateEnabled(true, 0);
     ASSERT_EQ(proxy->transactionDataIndex_, 0);
+}
+
+/**
+ * @tc.name: GetCurrentRefreshRateMode Test
+ * @tc.desc: GetCurrentRefreshRateMode Test
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSRenderServiceConnectionProxyTest, GetRealtimeRefreshRate, TestSize.Level1)
+{
+    EXPECT_GE(proxy->GetRealtimeRefreshRate(INVALID_SCREEN_ID), 0);
+}
+
+/**
+ * @tc.name: SetPhysicalScreenResolution Test
+ * @tc.desc: SetPhysicalScreenResolution Test
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSRenderServiceConnectionProxyTest, SetPhysicalScreenResolution, TestSize.Level1)
+{
+    ScreenId id = INVALID_SCREEN_ID;
+    uint32_t newWidth = 1920;
+    uint32_t newHeight = 1080;
+    auto ret = proxy->SetPhysicalScreenResolution(id, newWidth, newHeight);
+    EXPECT_EQ(ret, StatusCode::RS_CONNECTION_ERROR);
 }
 
 /**
@@ -491,13 +542,17 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, TakeSurfaceCapture, TestSize.Level1
     captureConfig.useDma = false;
     captureConfig.captureType = SurfaceCaptureType::UICAPTURE;
     captureConfig.isSync = true;
-    proxy->TakeSurfaceCapture(id, callback, captureConfig);
+    RSSurfaceCaptureBlurParam blurParam;
+    blurParam.isNeedBlur = true;
+    blurParam.blurRadius = 10;
+    Drawing::Rect specifiedAreaRect(0.f, 0.f, 0.f, 0.f);
+    proxy->TakeSurfaceCapture(id, callback, captureConfig, blurParam, specifiedAreaRect);
 
     auto samgr = SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
     ASSERT_NE(samgr, nullptr);
     auto remoteObject = samgr->GetSystemAbility(RENDER_SERVICE);
     callback = iface_cast<RSISurfaceCaptureCallback>(remoteObject);
-    proxy->TakeSurfaceCapture(id, callback, captureConfig);
+    proxy->TakeSurfaceCapture(id, callback, captureConfig, blurParam, specifiedAreaRect);
     ASSERT_EQ(proxy->transactionDataIndex_, 0);
 }
 
@@ -535,7 +590,9 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, GetVirtualScreenResolution, TestSiz
 HWTEST_F(RSRenderServiceConnectionProxyTest, GetScreenActiveMode, TestSize.Level1)
 {
     ScreenId id = 1;
-    ASSERT_EQ(proxy->GetScreenActiveMode(id).width_, -1);
+    RSScreenModeInfo info;
+    proxy->GetScreenActiveMode(id, info);
+    ASSERT_EQ(info.width_, -1);
 }
 
 /**
@@ -548,7 +605,10 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, GetMemoryGraphics, TestSize.Level1)
 {
     ScreenId id = 1;
     EXPECT_EQ(proxy->GetScreenSupportedModes(id).size(), 0);
-    ASSERT_EQ(proxy->GetMemoryGraphics().size(), 0);
+
+    std::vector<MemoryGraphic> memoryGraphics;
+    proxy->GetMemoryGraphics(memoryGraphics);
+    ASSERT_EQ(memoryGraphics.size(), 0);
 }
 
 /**
@@ -561,7 +621,7 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, GetTotalAppMemSize, TestSize.Level1
 {
     float cpuMemSize = 1.0f;
     float gpuMemSize = 1.0f;
-    ASSERT_FALSE(proxy->GetTotalAppMemSize(cpuMemSize, gpuMemSize));
+    ASSERT_EQ(proxy->GetTotalAppMemSize(cpuMemSize, gpuMemSize), ERR_INVALID_VALUE);
 }
 
 /**
@@ -573,12 +633,18 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, GetTotalAppMemSize, TestSize.Level1
 HWTEST_F(RSRenderServiceConnectionProxyTest, GetScreenPowerStatus, TestSize.Level1)
 {
     int pid = 1;
-    EXPECT_EQ(proxy->GetMemoryGraphic(pid).pid_, 0);
+    MemoryGraphic memoryGraphic;
+    proxy->GetMemoryGraphic(pid, memoryGraphic);
+    EXPECT_EQ(memoryGraphic.pid_, 0);
     ScreenId id = 1;
     proxy->GetScreenCapability(id);
     EXPECT_EQ(proxy->GetScreenData(id).powerStatus_, INVALID_POWER_STATUS);
-    EXPECT_EQ(proxy->GetScreenBacklight(id), -1);
-    ASSERT_EQ(proxy->GetScreenPowerStatus(id), ScreenPowerStatus::INVALID_POWER_STATUS);
+    int32_t level = -1;
+    proxy->GetScreenBacklight(id, level);
+    EXPECT_EQ(level, -1);
+    uint32_t status;
+    proxy->GetScreenPowerStatus(id, status);
+    ASSERT_EQ(status, ScreenPowerStatus::INVALID_POWER_STATUS);
 }
 
 /**
@@ -703,8 +769,11 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, GetPixelFormat, TestSize.Level1)
 {
     ScreenId id = 1;
     GraphicPixelFormat pixelFormat = GRAPHIC_PIXEL_FMT_BGRA_8888;
-    EXPECT_EQ(proxy->SetPixelFormat(id, pixelFormat), 2);
-    ASSERT_EQ(proxy->GetPixelFormat(id, pixelFormat), 2);
+    int32_t resCode;
+    proxy->SetPixelFormat(id, pixelFormat, resCode);
+    EXPECT_EQ(resCode, RS_CONNECTION_ERROR);
+    proxy->GetPixelFormat(id, pixelFormat, resCode);
+    ASSERT_EQ(resCode, RS_CONNECTION_ERROR);
 }
 
 /**
@@ -717,9 +786,12 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, GetScreenHDRFormat, TestSize.Level1
 {
     ScreenId id = 1;
     std::vector<ScreenHDRFormat> hdrFormats;
-    ASSERT_EQ(proxy->GetScreenSupportedHDRFormats(id, hdrFormats), 2);
+    int32_t resCode;
+    proxy->GetScreenSupportedHDRFormats(id, hdrFormats, resCode);
+    ASSERT_EQ(resCode, RS_CONNECTION_ERROR);
     ScreenHDRFormat hdrFormat = IMAGE_HDR_ISO_DUAL;
-    ASSERT_EQ(proxy->GetScreenHDRFormat(id, hdrFormat), 2);
+    proxy->GetScreenHDRFormat(id, hdrFormat, resCode);
+    ASSERT_EQ(resCode, RS_CONNECTION_ERROR);
 }
 
 /**
@@ -732,9 +804,12 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, SetScreenHDRFormat, TestSize.Level1
 {
     ScreenId id = 1;
     int32_t modeIdx = 1;
-    ASSERT_EQ(proxy->SetScreenHDRFormat(id, modeIdx), 2);
+    int32_t resCode;
+    proxy->SetScreenHDRFormat(id, modeIdx, resCode);
+    ASSERT_EQ(resCode, RS_CONNECTION_ERROR);
     std::vector<GraphicCM_ColorSpaceType> colorSpaces;
-    ASSERT_EQ(proxy->GetScreenSupportedColorSpaces(id, colorSpaces), 2);
+    proxy->GetScreenSupportedColorSpaces(id, colorSpaces, resCode);
+    ASSERT_EQ(resCode, RS_CONNECTION_ERROR);
 }
 
 /**
@@ -747,9 +822,12 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, GetScreenColorSpace, TestSize.Level
 {
     ScreenId id = 1;
     GraphicCM_ColorSpaceType colorSpace = GraphicCM_ColorSpaceType::GRAPHIC_CM_SRGB_FULL;
-    ASSERT_EQ(proxy->SetScreenColorSpace(id, colorSpace), 2);
+    int32_t resCode;
+    proxy->SetScreenColorSpace(id, colorSpace, resCode);
+    ASSERT_EQ(resCode, RS_CONNECTION_ERROR);
     std::vector<GraphicCM_ColorSpaceType> colorSpaces;
-    ASSERT_EQ(proxy->GetScreenColorSpace(id, colorSpace), 2);
+    proxy->GetScreenColorSpace(id, colorSpace, resCode);
+    ASSERT_EQ(resCode, RS_CONNECTION_ERROR);
 }
 
 /**
@@ -764,7 +842,9 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, GetBitmap, TestSize.Level1)
     RSScreenType screenType = RSScreenType::VIRTUAL_TYPE_SCREEN;
     ASSERT_EQ(proxy->GetScreenType(id, screenType), 2);
     Drawing::Bitmap bitmap;
-    ASSERT_FALSE(proxy->GetBitmap(1, bitmap));
+    bool success;
+    ASSERT_EQ(proxy->GetBitmap(id, bitmap, success), ERR_INVALID_VALUE);
+    ASSERT_FALSE(success);
 }
 
 /**
@@ -776,7 +856,9 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, GetBitmap, TestSize.Level1)
 HWTEST_F(RSRenderServiceConnectionProxyTest, SetVirtualMirrorScreenScaleMode, TestSize.Level1)
 {
     ScreenId id = 1;
-    EXPECT_EQ(proxy->SetScreenSkipFrameInterval(id, 1), 2);
+    int32_t resCode;
+    proxy->SetScreenSkipFrameInterval(id, 1, resCode);
+    EXPECT_EQ(resCode, 2);
     EXPECT_FALSE(proxy->SetVirtualMirrorScreenCanvasRotation(id, true));
     ASSERT_FALSE(proxy->SetVirtualMirrorScreenScaleMode(id, ScreenScaleMode::UNISCALE_MODE));
 }
@@ -789,7 +871,7 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, SetVirtualMirrorScreenScaleMode, Te
  */
 HWTEST_F(RSRenderServiceConnectionProxyTest, SetGlobalDarkColorMode, TestSize.Level1)
 {
-    ASSERT_TRUE(proxy->SetGlobalDarkColorMode(true));
+    ASSERT_TRUE(proxy->SetGlobalDarkColorMode(true) == ERR_OK);
 }
 
 /**
@@ -804,7 +886,9 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, GetPixelmap, TestSize.Level1)
     Drawing::Rect rect;
     NodeId id = 1;
     std::shared_ptr<Drawing::DrawCmdList> drawCmdList = std::make_shared<Drawing::DrawCmdList>();
-    ASSERT_FALSE(proxy->GetPixelmap(id, pixelmap, &rect, drawCmdList));
+    bool result;
+    ASSERT_EQ(proxy->GetPixelmap(id, pixelmap, &rect, drawCmdList, result), ERR_INVALID_VALUE);
+    ASSERT_FALSE(result);
 }
 
 /**
@@ -832,7 +916,9 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, RegisterSurfaceOcclusionChangeCallb
     ASSERT_NE(samgr, nullptr);
     auto remoteObject = samgr->GetSystemAbility(RENDER_SERVICE);
     sptr<RSIOcclusionChangeCallback> callback = iface_cast<RSIOcclusionChangeCallback>(remoteObject);
-    EXPECT_NE(proxy->RegisterOcclusionChangeCallback(callback), -1);
+    int32_t repCode;
+    proxy->RegisterOcclusionChangeCallback(callback, repCode);
+    EXPECT_NE(repCode, -1);
     NodeId id = 1;
     proxy->UnRegisterSurfaceOcclusionChangeCallback(id);
     sptr<RSISurfaceOcclusionChangeCallback> callbackTwo = iface_cast<RSISurfaceOcclusionChangeCallback>(remoteObject);
@@ -858,6 +944,21 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, RegisterHgmRefreshRateUpdateCallbac
 }
 
 /**
+ * @tc.name: RegisterFirstFrameCommitCallback Test
+ * @tc.desc: RegisterFirstFrameCommitCallback Test
+ * @tc.type:FUNC
+ * @tc.require: issuesIBTF2E
+ */
+HWTEST_F(RSRenderServiceConnectionProxyTest, RegisterFirstFrameCommitCallback, TestSize.Level1)
+{
+    auto samgr = SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
+    ASSERT_NE(samgr, nullptr);
+    auto remoteObject = samgr->GetSystemAbility(RENDER_SERVICE);
+    sptr<RSIFirstFrameCommitCallback> callback = iface_cast<RSIFirstFrameCommitCallback>(remoteObject);
+    EXPECT_EQ(proxy->RegisterFirstFrameCommitCallback(callback), 2);
+}
+
+/**
  * @tc.name: SetSystemAnimatedScenes Test
  * @tc.desc: SetSystemAnimatedScenes Test
  * @tc.type:FUNC
@@ -866,7 +967,9 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, RegisterHgmRefreshRateUpdateCallbac
 HWTEST_F(RSRenderServiceConnectionProxyTest, SetSystemAnimatedScenes, TestSize.Level1)
 {
     proxy->SetAppWindowNum(1);
-    ASSERT_FALSE(proxy->SetSystemAnimatedScenes(SystemAnimatedScenes::ENTER_MISSION_CENTER));
+    bool success;
+    proxy->SetSystemAnimatedScenes(SystemAnimatedScenes::ENTER_MISSION_CENTER, false, success);
+    ASSERT_FALSE(success);
 }
 
 /**
@@ -927,7 +1030,7 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, NotifyLightFactorStatus, TestSize.L
     proxy->ReportGameStateData(info);
     NodeId id = 1;
     proxy->SetHardwareEnabled(id, true, SelfDrawingNodeType::DEFAULT, true);
-    proxy->NotifyLightFactorStatus(true);
+    proxy->NotifyLightFactorStatus(1);
     ASSERT_EQ(proxy->transactionDataIndex_, 0);
 }
 
@@ -941,6 +1044,8 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, SetCacheEnabledForRotation, TestSiz
 {
     std::vector<std::string> packageList;
     proxy->NotifyPackageEvent(1, packageList);
+    std::vector<std::pair<std::string, std::string>> newConfig;
+    proxy->NotifyAppStrategyConfigChangeEvent("test", 1, newConfig);
     EventInfo eventInfo;
     proxy->NotifyRefreshRateEvent(eventInfo);
     int32_t touchStatus = 1;
@@ -949,6 +1054,20 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, SetCacheEnabledForRotation, TestSiz
     proxy->NotifyDynamicModeEvent(true);
     proxy->SetCacheEnabledForRotation(true);
     ASSERT_EQ(proxy->transactionDataIndex_, 0);
+}
+
+/**
+ * @tc.name: NotifyHgmConfigEvent Test
+ * @tc.desc: NotifyHgmConfigEvent Test
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSRenderServiceConnectionProxyTest, NotifyHgmConfigEvent, TestSize.Level1)
+{
+    std::string eventName = "HGMCONFIG_HIGH_TEMP";
+    bool state = false;
+    proxy->NotifyHgmConfigEvent(eventName, state);
+    ASSERT_TRUE(proxy);
 }
 
 /**
@@ -1022,6 +1141,20 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, GetHwcDisabledReasonInfo, TestSize.
 }
 
 /**
+ * @tc.name: GetHdrOnDuration Test
+ * @tc.desc: GetHdrOnDuration Test
+ * @tc.type: FUNC
+ * @tc.require: issueIB4YDF
+ */
+HWTEST_F(RSRenderServiceConnectionProxyTest, GetHdrOnDuration, TestSize.Level1)
+{
+    ASSERT_NE(proxy, nullptr);
+    int64_t hdrOnDuration;
+    proxy->GetHdrOnDuration(hdrOnDuration);
+    ASSERT_TRUE(proxy);
+}
+
+/**
  * @tc.name: RegisterUIExtensionCallback Test
  * @tc.desc: RegisterUIExtensionCallback Test, with empty/non-empty callback.
  * @tc.type:FUNC
@@ -1049,7 +1182,7 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, SetLayerTop, TestSize.Level1)
     const std::string nodeIdStr = "123456";
     proxy->SetLayerTop(nodeIdStr, true);
     proxy->SetLayerTop(nodeIdStr, false);
-    ASSERT_TRUE(true);
+    ASSERT_TRUE(proxy);
 }
 
 /**
@@ -1062,7 +1195,35 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, SetFreeMultiWindowStatus, TestSize.
 {
     proxy->SetFreeMultiWindowStatus(true);
     proxy->SetFreeMultiWindowStatus(false);
-    ASSERT_TRUE(true);
+    ASSERT_TRUE(proxy);
+}
+
+/**
+ * @tc.name: SetWindowContainer Test
+ * @tc.desc: SetWindowContainer Test
+ * @tc.type:FUNC
+ * @tc.require: issueIBIK1X
+ */
+HWTEST_F(RSRenderServiceConnectionProxyTest, SetWindowContainer, TestSize.Level1)
+{
+    NodeId nodeId = {};
+    proxy->SetWindowContainer(nodeId, false);
+    ASSERT_TRUE(proxy);
+}
+
+/**
+ * @tc.name: GetPixelMapByProcessIdTest
+ * @tc.desc: Test GetPixelMapByProcessId
+ * @tc.type: FUNC
+ * @tc.require: issueIBJFIK
+ */
+HWTEST_F(RSRenderServiceConnectionProxyTest, GetPixelMapByProcessIdTest, TestSize.Level1)
+{
+    pid_t pid = 0;
+    std::vector<PixelMapInfo> pixelMapInfoVector;
+    int32_t repCode;
+    ASSERT_EQ(proxy->GetPixelMapByProcessId(pixelMapInfoVector, pid, repCode), ERR_INVALID_VALUE);
+    ASSERT_EQ(repCode, RS_CONNECTION_ERROR);
 }
 } // namespace Rosen
 } // namespace OHOS

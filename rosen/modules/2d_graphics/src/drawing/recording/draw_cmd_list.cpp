@@ -20,12 +20,16 @@
 
 #include "recording/draw_cmd.h"
 #include "recording/recording_canvas.h"
+#include "utils/graphic_coretrace.h"
 #include "utils/log.h"
 #include "utils/performanceCaculate.h"
 
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
+namespace {
+    constexpr uint32_t DRAWCMDLIST_OPSIZE_COUNT_LIMIT = 50000;
+}
 
 std::shared_ptr<DrawCmdList> DrawCmdList::CreateFromData(const CmdListData& data, bool isCopy)
 {
@@ -59,7 +63,7 @@ DrawCmdList::DrawCmdList(int32_t width, int32_t height, DrawCmdList::UnmarshalMo
 
 DrawCmdList::~DrawCmdList()
 {
-    if (drawOpItems_.size() == 0) {
+    if (drawOpItems_.size() == 0 && isNeedUnmarshalOnDestruct_) {
         UnmarshallingDrawOps();
     }
     ClearOp();
@@ -125,6 +129,16 @@ void DrawCmdList::SetHeight(int32_t height)
     height_ = height;
 }
 
+bool DrawCmdList::GetNoNeedUICaptured() const
+{
+    return noNeedUICaptured_;
+}
+
+void DrawCmdList::SetNoNeedUICaptured(bool noNeedUICaptured)
+{
+    noNeedUICaptured_ = noNeedUICaptured;
+}
+
 bool DrawCmdList::IsEmpty() const
 {
     if (mode_ == DrawCmdList::UnmarshalMode::DEFERRED) {
@@ -173,16 +187,19 @@ void DrawCmdList::Dump(std::string& out)
     }
 }
 
-void DrawCmdList::MarshallingDrawOps()
+void DrawCmdList::MarshallingDrawOps(Drawing::DrawCmdList *cmdlist)
 {
     if (mode_ == DrawCmdList::UnmarshalMode::IMMEDIATE) {
         return;
+    }
+    if (!cmdlist) {
+        cmdlist = this;
     }
     std::lock_guard<std::recursive_mutex> lock(mutex_);
     if (replacedOpListForVector_.empty()) {
         for (auto& op : drawOpItems_) {
             if (op) {
-                op->Marshalling(*this);
+                op->Marshalling(*cmdlist);
             }
         }
         return;
@@ -194,7 +211,7 @@ void DrawCmdList::MarshallingDrawOps()
     uint32_t opReplaceIndex = 0;
     for (auto index = 0u; index < drawOpItems_.size(); ++index) {
         if (drawOpItems_[index]) {
-            drawOpItems_[index]->Marshalling(*this);
+            drawOpItems_[index]->Marshalling(*cmdlist);
         }
         if (index == static_cast<size_t>(replacedOpListForVector_[opReplaceIndex].first)) {
             opIndexForCache[opReplaceIndex] = lastOpItemOffset_.value();
@@ -203,7 +220,7 @@ void DrawCmdList::MarshallingDrawOps()
     }
     for (auto index = 0u; index < replacedOpListForVector_.size(); ++index) {
         if (replacedOpListForVector_[index].second) {
-            replacedOpListForVector_[index].second->Marshalling(*this);
+            replacedOpListForVector_[index].second->Marshalling(*cmdlist);
         }
         replacedOpListForBuffer_.emplace_back(opIndexForCache[index], lastOpItemOffset_.value());
     }
@@ -214,7 +231,9 @@ void DrawCmdList::CaculatePerformanceOpType()
     size_t offset = offset_;
     const int caculatePerformaceCount = 500;    // 被测单接口用例至少出现500次以上
     std::map<uint32_t, uint32_t> opTypeCountMap;
+    uint32_t count = 0;
     do {
+        count++;
         void* itemPtr = opAllocator_.OffsetToAddr(offset, sizeof(OpItem));
         auto* curOpItemPtr = static_cast<OpItem*>(itemPtr);
         if (curOpItemPtr == nullptr) {
@@ -230,11 +249,14 @@ void DrawCmdList::CaculatePerformanceOpType()
         } else {
             opTypeCountMap[type] = 1;   // 记录出现的第1次
         }
+        if (curOpItemPtr->GetNextOpItemOffset() < offset + sizeof(OpItem)) {
+            break;
+        }
         offset = curOpItemPtr->GetNextOpItemOffset();
-    } while (offset != 0);
+    } while (offset != 0 && count <= MAX_OPITEMSIZE);
 }
 
-void DrawCmdList::UnmarshallingDrawOps()
+void DrawCmdList::UnmarshallingDrawOps(uint32_t* opItemCount)
 {
     if (PerformanceCaculate::GetDrawingTestRecordingEnabled()) {
         CaculatePerformanceOpType();
@@ -252,7 +274,12 @@ void DrawCmdList::UnmarshallingDrawOps()
     lastOpGenSize_ = 0;
     uint32_t opReplaceIndex = 0;
     size_t offset = offset_;
+    uint32_t count = 0;
     do {
+        count++;
+        if (opItemCount && ++(*opItemCount) > MAX_OPITEMSIZE) {
+            break;
+        }
         void* itemPtr = opAllocator_.OffsetToAddr(offset, sizeof(OpItem));
         auto* curOpItemPtr = static_cast<OpItem*>(itemPtr);
         if (curOpItemPtr == nullptr) {
@@ -262,6 +289,9 @@ void DrawCmdList::UnmarshallingDrawOps()
         uint32_t type = curOpItemPtr->GetType();
         auto op = player.Unmarshalling(type, itemPtr, opAllocator_.GetSize() - offset);
         if (!op) {
+            if (curOpItemPtr->GetNextOpItemOffset() < offset + sizeof(OpItem)) {
+                break;
+            }
             offset = curOpItemPtr->GetNextOpItemOffset();
             continue;
         }
@@ -286,17 +316,22 @@ void DrawCmdList::UnmarshallingDrawOps()
         } else {
             drawOpItems_.emplace_back(op);
         }
+        if (curOpItemPtr->GetNextOpItemOffset() < offset + sizeof(OpItem)) {
+            break;
+        }
         offset = curOpItemPtr->GetNextOpItemOffset();
         if (!replacedOpListForBuffer_.empty() && offset >= replacedOpListForBuffer_[0].second) {
             LOGD("DrawCmdList::UnmarshallingOps seek end by cache textOps");
             break;
         }
-    } while (offset != 0);
+    } while (offset != 0 && count <= MAX_OPITEMSIZE);
     lastOpGenSize_ = opAllocator_.GetSize();
 
-    if ((int)imageAllocator_.GetSize() > 0) {
-        imageAllocator_.ClearData();
-    }
+    opAllocator_.ClearData();
+    imageAllocator_.ClearData();
+    bitmapAllocator_.ClearData();
+    opAllocator_.Add(&width_, sizeof(int32_t));
+    opAllocator_.Add(&height_, sizeof(int32_t));
 
     if (performanceCaculateOpType_ != 0) {
         LOGI("Drawing Performance UnmarshallingDrawOps end %{public}lld", PerformanceCaculate::GetUpTime());
@@ -305,6 +340,12 @@ void DrawCmdList::UnmarshallingDrawOps()
 
 void DrawCmdList::Playback(Canvas& canvas, const Rect* rect)
 {
+    RECORD_GPURESOURCE_CORETRACE_CALLER(Drawing::CoreFunction::
+        GRAPHIC2D_DRAWCMDLIST_PLAYBACK);
+    if (canvas.GetUICapture() && noNeedUICaptured_) {
+        return;
+    }
+
     if (width_ <= 0 || height_ <= 0) {
         return;
     }
@@ -361,7 +402,7 @@ void DrawCmdList::GenerateCache(Canvas* canvas, const Rect* rect)
 #endif
 }
 
-bool DrawCmdList::GetIsCache()
+bool DrawCmdList::GetIsCache() const
 {
     return isCached_;
 }
@@ -371,7 +412,7 @@ void DrawCmdList::SetIsCache(bool isCached)
     isCached_ = isCached;
 }
 
-bool DrawCmdList::GetCachedHighContrast()
+bool DrawCmdList::GetCachedHighContrast() const
 {
     return cachedHighContrast_;
 }
@@ -389,6 +430,16 @@ std::vector<std::pair<size_t, size_t>> DrawCmdList::GetReplacedOpList()
 void DrawCmdList::SetReplacedOpList(std::vector<std::pair<size_t, size_t>> replacedOpList)
 {
     replacedOpListForBuffer_ = replacedOpList;
+}
+
+DrawCmdList::HybridRenderType DrawCmdList::GetHybridRenderType() const
+{
+    return hybridRenderType_;
+}
+
+void DrawCmdList::SetHybridRenderType(DrawCmdList::HybridRenderType hybridRenderType)
+{
+    hybridRenderType_ = hybridRenderType;
 }
 
 void DrawCmdList::UpdateNodeIdToPicture(NodeId nodeId)
@@ -452,7 +503,9 @@ void DrawCmdList::GenerateCacheByBuffer(Canvas* canvas, const Rect* rect)
     size_t offset = offset_;
     GenerateCachedOpItemPlayer player = { *this, canvas, rect };
     uint32_t maxOffset = opAllocator_.GetSize();
+    uint32_t count = 0;
     do {
+        count++;
         void* itemPtr = opAllocator_.OffsetToAddr(offset, sizeof(OpItem));
         auto* curOpItemPtr = static_cast<OpItem*>(itemPtr);
         if (curOpItemPtr == nullptr) {
@@ -463,9 +516,18 @@ void DrawCmdList::GenerateCacheByBuffer(Canvas* canvas, const Rect* rect)
         bool replaceSuccess = player.GenerateCachedOpItem(curOpItemPtr->GetType(), itemPtr, avaliableSize);
         if (replaceSuccess) {
             replacedOpListForBuffer_.push_back({offset, lastOpItemOffset_.value()});
+            itemPtr = opAllocator_.OffsetToAddr(offset, sizeof(OpItem));
+            curOpItemPtr = static_cast<OpItem*>(itemPtr);
+            if (curOpItemPtr == nullptr) {
+                LOGE("DrawCmdList::GenerateCache failed, opItem is nullptr");
+                break;
+            }
+        }
+        if (curOpItemPtr->GetNextOpItemOffset() < offset + sizeof(OpItem)) {
+            break;
         }
         offset = curOpItemPtr->GetNextOpItemOffset();
-    } while (offset != 0 && offset < maxOffset);
+    } while (offset != 0 && offset < maxOffset && count <= MAX_OPITEMSIZE);
     isCached_ = true;
     cachedHighContrast_ = canvas && canvas->isHighContrastEnabled();
 #endif
@@ -520,24 +582,32 @@ void DrawCmdList::PlaybackByVector(Canvas& canvas, const Rect* rect)
     if (drawOpItems_.empty()) {
         return;
     }
+    uint32_t opCount = 0;
     for (auto op : drawOpItems_) {
+        if (isCanvasDrawingOpLimitEnabled_ && opCount > DRAWCMDLIST_OPSIZE_COUNT_LIMIT) {
+            LOGE("DrawCmdList::PlaybackByVector Out of DrawOp limit, DrawOpCount: %{public}d", opCount);
+            break;
+        }
         if (op) {
             op->Playback(&canvas, rect);
+            ++opCount;
         }
     }
     canvas.DetachPaint();
 }
 
-void DrawCmdList::PlaybackByBuffer(Canvas& canvas, const Rect* rect)
+bool DrawCmdList::UnmarshallingDrawOpsSimple()
 {
     if (opAllocator_.GetSize() <= offset_) {
-        return;
+        return false;
     }
     size_t offset = offset_;
     if (lastOpGenSize_ != opAllocator_.GetSize()) {
+        uint32_t count = 0;
         UnmarshallingPlayer player = { *this };
         drawOpItems_.clear();
         do {
+            count++;
             void* itemPtr = opAllocator_.OffsetToAddr(offset, sizeof(OpItem));
             auto* curOpItemPtr = static_cast<OpItem*>(itemPtr);
             if (curOpItemPtr == nullptr) {
@@ -547,47 +617,80 @@ void DrawCmdList::PlaybackByBuffer(Canvas& canvas, const Rect* rect)
             if (auto op = player.Unmarshalling(type, itemPtr, opAllocator_.GetSize() - offset)) {
                 drawOpItems_.emplace_back(op);
             }
+            if (curOpItemPtr->GetNextOpItemOffset() < offset + sizeof(OpItem)) {
+                break;
+            }
             offset = curOpItemPtr->GetNextOpItemOffset();
-        } while (offset != 0);
+        } while (offset != 0 && count <= MAX_OPITEMSIZE);
         lastOpGenSize_ = opAllocator_.GetSize();
     }
+    return true;
+}
+
+void DrawCmdList::PlaybackByBuffer(Canvas& canvas, const Rect* rect)
+{
+    if (!UnmarshallingDrawOpsSimple()) {
+        return;
+    }
+    uint32_t opCount = 0;
     for (auto op : drawOpItems_) {
+        if (isCanvasDrawingOpLimitEnabled_ && opCount > DRAWCMDLIST_OPSIZE_COUNT_LIMIT) {
+            LOGE("DrawCmdList::PlaybackByBuffer Out of DrawOp limit, DrawOpCount: %{public}d", opCount);
+            break;
+        }
         if (op) {
             op->Playback(&canvas, rect);
+            ++opCount;
         }
     }
     canvas.DetachPaint();
 }
 
-size_t DrawCmdList::CountTextBlobNum()
+bool DrawCmdList::GetBounds(Rect& rect)
 {
-    size_t textBlobCnt = 0;
-    if (mode_ == DrawCmdList::UnmarshalMode::IMMEDIATE) {
-        size_t offset = offset_;
-        size_t maxOffset = opAllocator_.GetSize();
-        do {
-            void* itemPtr = opAllocator_.OffsetToAddr(offset, sizeof(OpItem));
-            auto* curOpItemPtr = static_cast<OpItem*>(itemPtr);
-            if (curOpItemPtr == nullptr) {
-                break;
-            }
-            uint32_t type = curOpItemPtr->GetType();
-            if (type == DrawOpItem::TEXT_BLOB_OPITEM) {
-                textBlobCnt++;
-            }
-            offset = curOpItemPtr->GetNextOpItemOffset();
-        } while (offset != 0 && offset < maxOffset);
+    std::lock_guard<std::recursive_mutex> lock(mutex_);
+    if (!UnmarshallingDrawOpsSimple()) {
+        return false;
     }
-    return textBlobCnt;
+    for (auto op : drawOpItems_) {
+        if (op == nullptr || op->GetType() != DrawOpItem::TEXT_BLOB_OPITEM) {
+            continue;
+        }
+        DrawTextBlobOpItem* textBlobOp = static_cast<DrawTextBlobOpItem*>(op.get());
+        rect.Join(textBlobOp->GetBounds());
+    }
+    return true;
 }
 
-void DrawCmdList::PatchTypefaceIds()
+void DrawCmdList::ProfilerTextBlob(void* handle, uint32_t count, std::shared_ptr<Drawing::DrawCmdList> refDrawCmdList)
 {
-    constexpr int bitNumber = 30 + 32;
-    uint64_t replayMask = (uint64_t)1 << bitNumber;
+    if (!handle) {
+        return;
+    }
+    DrawTextBlobOpItem::ConstructorHandle* constructorHandle =
+        static_cast<DrawTextBlobOpItem::ConstructorHandle*>(handle);
+    if (refDrawCmdList) {
+        if (count > 0 && count - 1 < refDrawCmdList->drawOpItems_.size()) {
+            auto drawOpItem = refDrawCmdList->drawOpItems_[count - 1];
+            if (drawOpItem && drawOpItem->GetType() == DrawOpItem::TEXT_BLOB_OPITEM) {
+                auto drawTextOpItem = static_cast<DrawTextBlobOpItem*>(drawOpItem.get());
+                constructorHandle->globalUniqueId = drawTextOpItem->GetTypefaceId();
+            }
+        }
+    } else if (constructorHandle->globalUniqueId) {
+        constexpr int bitNumber = 30 + 32;
+        uint64_t replayMask = (uint64_t)1 << bitNumber;
+        constructorHandle->globalUniqueId |= replayMask;
+    }
+}
+
+void DrawCmdList::PatchTypefaceIds(std::shared_ptr<Drawing::DrawCmdList> refDrawCmdList)
+{
     size_t offset = offset_;
     size_t maxOffset = opAllocator_.GetSize();
+    uint32_t count = 0;
     do {
+        count++;
         void* itemPtr = opAllocator_.OffsetToAddr(offset, sizeof(OpItem));
         auto* curOpItemPtr = static_cast<OpItem*>(itemPtr);
         if (curOpItemPtr == nullptr) {
@@ -597,12 +700,13 @@ void DrawCmdList::PatchTypefaceIds()
         if (type == DrawOpItem::TEXT_BLOB_OPITEM) {
             DrawTextBlobOpItem::ConstructorHandle* handle =
                 static_cast<DrawTextBlobOpItem::ConstructorHandle*>(curOpItemPtr);
-            if (handle->globalUniqueId) {
-                handle->globalUniqueId |= replayMask;
-            }
+            ProfilerTextBlob(handle, count, refDrawCmdList);
+        }
+        if (curOpItemPtr->GetNextOpItemOffset() < offset + sizeof(OpItem)) {
+            break;
         }
         offset = curOpItemPtr->GetNextOpItemOffset();
-    } while (offset != 0 && offset < maxOffset);
+    } while (offset != 0 && offset < maxOffset && count <= MAX_OPITEMSIZE);
 }
 
 void DrawCmdList::Purge()
@@ -614,12 +718,39 @@ void DrawCmdList::Purge()
         }
         auto type = op->GetType();
         if (type == DrawOpItem::PIXELMAP_RECT_OPITEM ||
-            type == DrawOpItem::PIXELMAP_WITH_PARM_OPITEM) {
+            type == DrawOpItem::PIXELMAP_WITH_PARM_OPITEM ||
+            type == DrawOpItem::PIXELMAP_NINE_OPITEM ||
+            type == DrawOpItem::PIXELMAP_LATTICE_OPITEM) {
             op->Purge();
         }
     }
 }
 
+void DrawCmdList::SetIsNeedUnmarshalOnDestruct(bool isNeedUnmarshalOnDestruct)
+{
+    isNeedUnmarshalOnDestruct_ = isNeedUnmarshalOnDestruct;
+}
+
+size_t DrawCmdList::GetSize()
+{
+    size_t totoalSize = sizeof(*this);
+
+    {
+        std::lock_guard<std::recursive_mutex> lock(mutex_);
+        totoalSize += opAllocator_.GetSize() + imageAllocator_.GetSize() + bitmapAllocator_.GetSize();
+        for (auto op : drawOpItems_) {
+            if (op) {
+                totoalSize += op->GetOpSize();
+            }
+        }
+    }
+    return totoalSize;
+}
+
+void DrawCmdList::SetCanvasDrawingOpLimitEnable(bool isEnable)
+{
+    isCanvasDrawingOpLimitEnabled_ = isEnable;
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

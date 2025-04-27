@@ -24,6 +24,11 @@
 #include <unistd.h>
 #include <unordered_map>
 
+#include "accesstoken_kit.h"
+#ifdef SUPPORT_ACCESS_TOKEN
+#include "nativetoken_kit.h"
+#include "token_setproc.h"
+#endif
 #include "ipc_object_proxy.h"
 #include "ipc_object_stub.h"
 #include "iremote_object.h"
@@ -34,8 +39,9 @@
 #include "ipc_callbacks/pointer_render/pointer_luminance_callback_stub.h"
 #endif
 #include "ipc_callbacks/rs_occlusion_change_callback_stub.h"
-#include "pipeline/rs_render_service.h"
-#include "pipeline/rs_render_service_connection.h"
+#include "ipc_callbacks/rs_first_frame_commit_callback_stub.h"
+#include "pipeline/main_thread/rs_render_service.h"
+#include "pipeline/main_thread/rs_render_service_connection.h"
 #include "platform/ohos/rs_render_service_connect_hub.cpp"
 #include "screen_manager/rs_screen_manager.h"
 #include "transaction/rs_render_service_client.h"
@@ -51,7 +57,6 @@ namespace {
 const uint8_t* g_data = nullptr;
 size_t g_size = 0;
 size_t g_pos;
-} // namespace
 
 template<class T>
 T GetData()
@@ -68,6 +73,20 @@ T GetData()
     g_pos += objectSize;
     return object;
 }
+
+template<>
+std::string GetData()
+{
+    size_t objectSize = GetData<uint8_t>();
+    std::string object(objectSize, '\0');
+    if (g_data == nullptr || objectSize > g_size - g_pos) {
+        return object;
+    }
+    object.assign(reinterpret_cast<const char*>(g_data + g_pos), objectSize);
+    g_pos += objectSize;
+    return object;
+}
+} // namespace
 
 bool Init(const uint8_t* data, size_t size)
 {
@@ -147,7 +166,8 @@ bool DoGetMemoryGraphic()
     }
 
     int pid = GetData<int>();
-    rsConn_->GetMemoryGraphic(pid);
+    MemoryGraphic memoryGraphic;
+    rsConn_->GetMemoryGraphic(pid, memoryGraphic);
     return true;
 }
 
@@ -157,7 +177,8 @@ bool DoGetMemoryGraphics()
         return false;
     }
 
-    rsConn_->GetMemoryGraphics();
+    std::vector<MemoryGraphic> memoryGraphics;
+    rsConn_->GetMemoryGraphics(memoryGraphics);
     return true;
 }
 
@@ -167,8 +188,10 @@ bool DoCreateNodeAndSurface()
         return false;
     }
     RSSurfaceRenderNodeConfig config = { .id = 0, .name = "test" };
-    rsConn_->CreateNode(config);
-    rsConn_->CreateNodeAndSurface(config);
+    bool success;
+    rsConn_->CreateNode(config, success);
+    sptr<Surface> surface = nullptr;
+    rsConn_->CreateNodeAndSurface(config, surface);
     return true;
 }
 
@@ -178,9 +201,10 @@ bool DoGetScreenBacklight()
         return false;
     }
     ScreenId id = GetData<uint64_t>();
-    uint32_t level = GetData<uint32_t>();
-    rsConn_->SetScreenBacklight(id, level);
-    rsConn_->GetScreenBacklight(id);
+    uint32_t setLevel = GetData<uint32_t>();
+    rsConn_->SetScreenBacklight(id, setLevel);
+    int32_t getLevel = GetData<int32_t>();
+    rsConn_->GetScreenBacklight(id, getLevel);
     return true;
 }
 
@@ -215,7 +239,18 @@ bool DoSetScreenSkipFrameInterval()
     }
     ScreenId id = GetData<uint64_t>();
     uint32_t skipFrameInterval = GetData<uint32_t>();
-    rsConn_->SetScreenSkipFrameInterval(id, skipFrameInterval);
+    int32_t resCode;
+    rsConn_->SetScreenSkipFrameInterval(id, skipFrameInterval, resCode);
+    return true;
+}
+
+bool DoSetPhysicalScreenResolution()
+{
+    if (rsConn_ == nullptr) {
+        return false;
+    }
+    ScreenId id = GetData<uint64_t>();
+    rsConn_->SetPhysicalScreenResolution(id, SCREEN_WIDTH, SCREEN_HEIGHT);
     return true;
 }
 
@@ -278,7 +313,7 @@ bool DoSetScreenPowerStatus()
     ScreenId id = GetData<uint64_t>();
     uint32_t status = GetData<uint32_t>();
     rsConn_->SetScreenPowerStatus(id, static_cast<ScreenPowerStatus>(status));
-    rsConn_->GetScreenPowerStatus(id);
+    rsConn_->GetScreenPowerStatus(id, status);
     return true;
 }
 
@@ -390,7 +425,8 @@ bool DoSetScreenActiveMode()
     ScreenId id = GetData<uint64_t>();
     uint32_t modeId = GetData<uint32_t>();
     rsConn_->SetScreenActiveMode(id, modeId);
-    rsConn_->GetScreenActiveMode(id);
+    RSScreenModeInfo screenModeInfo;
+    rsConn_->GetScreenActiveMode(id, screenModeInfo);
     return true;
 }
 
@@ -410,7 +446,8 @@ bool DoSetScreenActiveRect()
         .w = w,
         .h = h
     };
-    rsConn_->SetScreenActiveRect(id, activeRect);
+    uint32_t repCode;
+    rsConn_->SetScreenActiveRect(id, activeRect, repCode);
     return true;
 }
 
@@ -431,7 +468,9 @@ bool DoCreateVSyncConnection()
     }
     uint64_t id = GetData<uint64_t>();
     sptr<VSyncIConnectionToken> token = new IRemoteStub<VSyncIConnectionToken>();
-    rsConn_->CreateVSyncConnection("test", token, id);
+    sptr<IVSyncConnection> conn = nullptr;
+    VSyncConnParam vsyncConnParam = {id, 0, false};
+    rsConn_->CreateVSyncConnection(conn, "test", token, vsyncConnParam);
     return true;
 }
 
@@ -443,13 +482,15 @@ bool DoSetScreenRefreshRate()
     ScreenId id = GetData<uint64_t>();
     int32_t sceneId = GetData<int32_t>();
     int32_t rate = GetData<int32_t>();
-    bool enable = GetData<bool>();
+    bool enabled = GetData<bool>();
+    int32_t type = GetData<int32_t>();
     rsConn_->SetScreenRefreshRate(id, sceneId, rate);
     rsConn_->GetScreenCurrentRefreshRate(id);
     rsConn_->GetScreenSupportedRefreshRates(id);
     rsConn_->GetCurrentRefreshRateMode();
-    rsConn_->GetShowRefreshRateEnabled();
-    rsConn_->SetShowRefreshRateEnabled(enable);
+    rsConn_->GetShowRefreshRateEnabled(enabled);
+    rsConn_->SetShowRefreshRateEnabled(enabled, type);
+    rsConn_->GetRealtimeRefreshRate(id);
     return true;
 }
 
@@ -460,7 +501,8 @@ bool DoGetBitmap()
     }
     Drawing::Bitmap bm;
     NodeId id = GetData<uint64_t>();
-    rsConn_->GetBitmap(id, bm);
+    bool success;
+    rsConn_->GetBitmap(id, bm, success);
     return true;
 }
 
@@ -518,18 +560,36 @@ bool DoRegisterOcclusionChangeCallback()
     }
     OcclusionChangeCallback callback = [](std::shared_ptr<RSOcclusionData> data) {};
     sptr<CustomOcclusionChangeCallback> cb = new CustomOcclusionChangeCallback(callback);
-    rsConn_->RegisterOcclusionChangeCallback(cb);
+    int32_t repCode = GetData<int32_t>();
+    rsConn_->RegisterOcclusionChangeCallback(cb, repCode);
     return true;
 }
 
 bool DoShowWatermark()
 {
+#ifdef SUPPORT_ACCESS_TOKEN
     if (rsConn_ == nullptr) {
         return false;
     }
+    const char *perms[1];
+    perms[0] = "ohos.permission.UPDATE_CONFIGURATION";
+    NativeTokenInfoParams infoInstance = {
+        .dcapsNum = 0,
+        .permsNum = 1,
+        .aclsNum = 0,
+        .dcaps = NULL,
+        .perms = perms,
+        .acls = NULL,
+        .processName = "DoShowWatermark",
+        .aplStr = "system_core",
+    };
+    uint64_t tokenId = GetAccessTokenId(&infoInstance);
+    SetSelfTokenID(tokenId);
+    Security::AccessToken::AccessTokenKit::ReloadNativeTokenInfo();
     bool isShow = GetData<bool>();
     std::shared_ptr<Media::PixelMap> pixelMap1;
     rsConn_->ShowWatermark(pixelMap1, isShow);
+#endif
     return true;
 }
 
@@ -587,7 +647,14 @@ bool DoSetFocusAppInfo()
     std::string bundleName = GetData<std::string>();
     std::string abilityName = GetData<std::string>();
     uint64_t focusNodeId = GetData<uint64_t>();
-    rsConn_->SetFocusAppInfo(pid, uid, bundleName, abilityName, focusNodeId);
+    FocusAppInfo info = {
+        .pid = pid,
+        .uid = uid,
+        .bundleName = bundleName,
+        .abilityName = abilityName,
+        .focusNodeId = focusNodeId};
+    int32_t repCode = GetData<int32_t>();
+    rsConn_->SetFocusAppInfo(info, repCode);
     return true;
 }
 
@@ -598,7 +665,8 @@ bool DoSetAncoForceDoDirect()
     }
 
     bool direct = GetData<bool>();
-    rsConn_->SetAncoForceDoDirect(direct);
+    bool res;
+    rsConn_->SetAncoForceDoDirect(direct, res);
     return true;
 }
 
@@ -620,6 +688,18 @@ bool DoGetGlobalDirtyRegionInfo()
 
     rsConn_->GetGlobalDirtyRegionInfo();
     return true;
+}
+
+bool DoNotifySoftVsyncRateDiscountEvent()
+{
+    if (rsConn_ == nullptr) {
+        return false;
+    }
+    uint32_t pid = GetData<uint32_t>();
+    std::string name = GetData<std::string>();
+    uint32_t rateDiscount = GetData<uint32_t>();
+    bool result = rsConn_->NotifySoftVsyncRateDiscountEvent(pid, name, rateDiscount);
+    return result;
 }
 
 bool DoGetLayerComposeInfo()
@@ -647,7 +727,8 @@ bool DoGetUniRenderEnabled()
     if (rsConn_ == nullptr) {
         return false;
     }
-    rsConn_->GetUniRenderEnabled();
+    bool enable;
+    rsConn_->GetUniRenderEnabled(enable);
     return true;
 }
 
@@ -662,7 +743,8 @@ bool DoCreateNode1()
     displayNodeConfig.mirrorNodeId = GetData<uint64_t>();
     displayNodeConfig.isSync = GetData<bool>();
     uint64_t nodeId = GetData<uint64_t>();
-    rsConn_->CreateNode(displayNodeConfig, nodeId);
+    bool success;
+    rsConn_->CreateNode(displayNodeConfig, nodeId, success);
     return true;
 }
 
@@ -674,7 +756,8 @@ bool DoCreateNode2()
     RSSurfaceRenderNodeConfig config;
     config.id = GetData<uint64_t>();
     config.name = GetData<std::string>();
-    rsConn_->CreateNode(config);
+    bool success;
+    rsConn_->CreateNode(config, success);
     return true;
 }
 
@@ -683,7 +766,8 @@ bool DoGetDefaultScreenId()
     if (rsConn_ == nullptr) {
         return false;
     }
-    rsConn_->GetDefaultScreenId();
+    uint64_t screenId = GetData<uint64_t>();
+    rsConn_->GetDefaultScreenId(screenId);
     return true;
 }
 
@@ -692,7 +776,8 @@ bool DoGetActiveScreenId()
     if (rsConn_ == nullptr) {
         return false;
     }
-    rsConn_->GetActiveScreenId();
+    uint64_t screenId = GetData<uint64_t>();
+    rsConn_->GetActiveScreenId(screenId);
     return true;
 }
 
@@ -844,9 +929,10 @@ bool DoSetPixelFormat()
     }
     uint64_t id = GetData<uint64_t>();
     uint32_t pixelFormat = GetData<uint32_t>();
-    rsConn_->SetPixelFormat(id, static_cast<GraphicPixelFormat>(pixelFormat));
+    int32_t resCode;
+    rsConn_->SetPixelFormat(id, static_cast<GraphicPixelFormat>(pixelFormat), resCode);
     GraphicPixelFormat pixelFormat1;
-    rsConn_->GetPixelFormat(id, pixelFormat1);
+    rsConn_->GetPixelFormat(id, pixelFormat1, resCode);
     return true;
 }
 
@@ -857,11 +943,12 @@ bool DOGetScreenSupportedHDRFormats()
     }
     uint64_t id = GetData<uint64_t>();
     int32_t modeIdx = GetData<int32_t>();
-    rsConn_->SetScreenHDRFormat(id, modeIdx);
+    int32_t resCode;
+    rsConn_->SetScreenHDRFormat(id, modeIdx, resCode);
     ScreenHDRFormat hdrFormat;
-    rsConn_->GetScreenHDRFormat(id, hdrFormat);
+    rsConn_->GetScreenHDRFormat(id, hdrFormat, resCode);
     std::vector<ScreenHDRFormat> hdrFormats;
-    rsConn_->GetScreenSupportedHDRFormats(id, hdrFormats);
+    rsConn_->GetScreenSupportedHDRFormats(id, hdrFormats, resCode);
     return true;
 }
 
@@ -872,9 +959,10 @@ bool DOGetScreenSupportedColorSpaces()
     }
     uint64_t id = GetData<uint64_t>();
     uint32_t colorSpace = GetData<uint32_t>();
-    rsConn_->SetScreenColorSpace(id, static_cast<GraphicCM_ColorSpaceType>(colorSpace));
+    int32_t resCode;
+    rsConn_->SetScreenColorSpace(id, static_cast<GraphicCM_ColorSpaceType>(colorSpace), resCode);
     std::vector<GraphicCM_ColorSpaceType> colorSpaces;
-    rsConn_->GetScreenSupportedColorSpaces(id, colorSpaces);
+    rsConn_->GetScreenSupportedColorSpaces(id, colorSpaces, resCode);
     return true;
 }
 
@@ -886,7 +974,8 @@ bool DOSetVirtualScreenRefreshRate()
     uint64_t id = GetData<uint64_t>();
     uint32_t maxRefreshRate = GetData<uint32_t>();
     uint32_t actualRefreshRate = GetData<uint32_t>();
-    rsConn_->SetVirtualScreenRefreshRate(id, maxRefreshRate, actualRefreshRate);
+    int32_t resCode;
+    rsConn_->SetVirtualScreenRefreshRate(id, maxRefreshRate, actualRefreshRate, resCode);
     return true;
 }
 
@@ -896,7 +985,8 @@ bool DOSetSystemAnimatedScenes()
         return false;
     }
     uint32_t systemAnimatedScenes = GetData<uint32_t>();
-    rsConn_->SetSystemAnimatedScenes(static_cast<SystemAnimatedScenes>(systemAnimatedScenes));
+    bool success = GetData<bool>();
+    rsConn_->SetSystemAnimatedScenes(static_cast<SystemAnimatedScenes>(systemAnimatedScenes), false, success);
     return true;
 }
 
@@ -1023,7 +1113,8 @@ bool DOSetHidePrivacyContent()
     }
     uint32_t id = GetData<uint32_t>();
     bool needHidePrivacyContent = GetData<bool>();
-    rsConn_->SetHidePrivacyContent(id, needHidePrivacyContent);
+    uint32_t resCode;
+    rsConn_->SetHidePrivacyContent(id, needHidePrivacyContent, resCode);
     return true;
 }
 
@@ -1032,8 +1123,8 @@ bool DONotifyLightFactorStatus()
     if (rsConn_ == nullptr) {
         return false;
     }
-    bool isSafe = GetData<bool>();
-    rsConn_->NotifyLightFactorStatus(isSafe);
+    int32_t lightFactorStatus = GetData<int32_t>();
+    rsConn_->NotifyLightFactorStatus(lightFactorStatus);
     return true;
 }
 
@@ -1047,6 +1138,22 @@ bool DONotifyPackageEvent()
     std::vector<std::string> packageList;
     packageList.push_back(package);
     rsConn_->NotifyPackageEvent(listSize, packageList);
+    return true;
+}
+
+
+bool DONotifyAppStrategyConfigChangeEvent()
+{
+    if (rsConn_ == nullptr) {
+        return false;
+    }
+    std::string pkgName = GetData<std::string>();
+    uint32_t listSize = GetData<uint32_t>();
+    std::string configKey = GetData<std::string>();
+    std::string configValue = GetData<std::string>();
+    std::vector<std::pair<std::string, std::string>> newConfig;
+    newConfig.push_back(make_pair(configKey, configValue));
+    rsConn_->NotifyAppStrategyConfigChangeEvent(pkgName, listSize, newConfig);
     return true;
 }
 
@@ -1086,6 +1193,17 @@ bool DONotifyDynamicModeEvent()
     return true;
 }
 
+bool DONotifyHgmConfigEvent()
+{
+    if (rsConn_ == nullptr) {
+        return false;
+    }
+    std::string eventName = GetData<std::string>();
+    bool state = GetData<bool>();
+    rsConn_->NotifyHgmConfigEvent(eventName, state);
+    return true;
+}
+
 bool DOSetCacheEnabledForRotation()
 {
     if (rsConn_ == nullptr) {
@@ -1093,16 +1211,6 @@ bool DOSetCacheEnabledForRotation()
     }
     bool isEnabled = GetData<bool>();
     rsConn_->SetCacheEnabledForRotation(isEnabled);
-    return true;
-}
-
-bool DOSetDefaultDeviceRotationOffset()
-{
-    if (rsConn_ == nullptr) {
-        return false;
-    }
-    uint32_t offset = GetData<uint32_t>();
-    rsConn_->SetDefaultDeviceRotationOffset(offset);
     return true;
 }
 
@@ -1167,7 +1275,8 @@ bool DOSetVirtualScreenStatus()
     }
     uint64_t id = GetData<uint64_t>();
     uint64_t screenStatus = GetData<uint64_t>();
-    rsConn_->SetVirtualScreenStatus(id, static_cast<VirtualScreenStatus>(screenStatus));
+    bool success;
+    rsConn_->SetVirtualScreenStatus(id, static_cast<VirtualScreenStatus>(screenStatus), success);
     return true;
 }
 
@@ -1193,6 +1302,77 @@ bool DOSetFreeMultiWindowStatus()
     return true;
 }
 
+bool DoNotifySoftVsyncEvent()
+{
+    auto rsConn  = RSRenderServiceConnectHub::GetRenderService();
+    if (rsConn == nullptr) {
+        return false;
+    }
+    uint32_t pid = GetData<uint32_t>();
+    uint32_t rateDiscount = GetData<uint32_t>();
+    rsConn->NotifySoftVsyncEvent(pid, rateDiscount);
+    return true;
+}
+
+bool DoCreatePixelMapFromSurface()
+{
+    sptr<IConsumerSurface> cSurface = IConsumerSurface::Create("FuzzTest");
+    sptr<IBufferProducer> bp = cSurface->GetProducer();
+    sptr<Surface> pSurface = Surface::CreateSurfaceAsProducer(bp);
+    if (pSurface == nullptr) {
+        return false;
+    }
+
+    auto srcRect = Rect {
+        .x = GetData<int32_t>(),
+        .y = GetData<int32_t>(),
+        .w = GetData<int32_t>(),
+        .h = GetData<int32_t>(),
+    };
+    std::shared_ptr<Media::PixelMap> pixelMap = nullptr;
+    rsConn_->CreatePixelMapFromSurface(pSurface, srcRect, pixelMap);
+    return true;
+}
+
+#ifdef RS_ENABLE_OVERLAY_DISPLAY
+bool DoSetOverlayDisplayMode()
+{
+    if (rsConn_ == nullptr) {
+        return false;
+    }
+    int32_t mode = GetData<int32_t>();
+    rsConn_->SetOverlayDisplayMode(mode);
+    return true;
+}
+#endif
+
+class CustomFirstFrameCommitCallback : public RSFirstFrameCommitCallbackStub {
+public:
+    explicit CustomFirstFrameCommitCallback(const FirstFrameCommitCallback& callback) : cb_(callback) {}
+    ~CustomFirstFrameCommitCallback() override {};
+
+    void OnFirstFrameCommit(uint64_t screenId, int64_t timestamp) override
+    {
+        if (cb_ != nullptr) {
+            cb_(screenId, timestamp);
+        }
+    }
+
+private:
+    FirstFrameCommitCallback cb_;
+};
+
+bool DoRegisterFirstFrameCommitCallback()
+{
+    if (rsConn_ == nullptr) {
+        return false;
+    }
+    FirstFrameCommitCallback callback = [](uint64_t screenId, int64_t timestamp) {};
+    sptr<CustomFirstFrameCommitCallback> cb = new CustomFirstFrameCommitCallback(callback);
+    rsConn_->RegisterFirstFrameCommitCallback(cb);
+    return true;
+}
+
 void DoFuzzerTest1()
 {
     DoRegisterApplicationAgent();
@@ -1204,6 +1384,7 @@ void DoFuzzerTest1()
     DoGetScreenType();
     DoRegisterBufferAvailableListener();
     DoSetScreenSkipFrameInterval();
+    DoSetPhysicalScreenResolution();
     DoSetVirtualScreenResolution();
     DoGetScreenSupportedColorGamuts();
     DoGetScreenSupportedModes();
@@ -1228,7 +1409,9 @@ void DoFuzzerTest1()
     DoGetScreenData();
     DoGetScreenHDRCapability();
     DoRegisterOcclusionChangeCallback();
+#ifdef SUPPORT_ACCESS_TOKEN
     DoShowWatermark();
+#endif
     DoTakeSurfaceCapture();
     DoSetHwcNodeBounds();
     DoSetScreenChangeCallback();
@@ -1275,11 +1458,11 @@ void DoFuzzerTest2()
     DOSetHidePrivacyContent();
     DONotifyLightFactorStatus();
     DONotifyPackageEvent();
+    DONotifyAppStrategyConfigChangeEvent();
     DONotifyRefreshRateEvent();
     DONotifyTouchEvent();
     DONotifyDynamicModeEvent();
     DOSetCacheEnabledForRotation();
-    DOSetDefaultDeviceRotationOffset();
     DOSetOnRemoteDiedCallback();
     DOSetVmaCacheStatus();
 #ifdef TP_FEATURE_ENABLE
@@ -1290,6 +1473,17 @@ void DoFuzzerTest2()
     DOSetVirtualScreenStatus();
     DOSetLayerTop();
     DOSetFreeMultiWindowStatus();
+}
+
+void DoFuzzerTest3()
+{
+    DoNotifySoftVsyncEvent();
+    DONotifyHgmConfigEvent();
+    DoCreatePixelMapFromSurface();
+#ifdef RS_ENABLE_OVERLAY_DISPLAY
+    DoSetOverlayDisplayMode();
+#endif
+    DoRegisterFirstFrameCommitCallback();
 }
 } // namespace Rosen
 } // namespace OHOS
@@ -1303,5 +1497,6 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     /* Run your code on data */
     OHOS::Rosen::DoFuzzerTest1();
     OHOS::Rosen::DoFuzzerTest2();
+    OHOS::Rosen::DoFuzzerTest3();
     return 0;
 }

@@ -59,7 +59,7 @@ void RSFile::Create(const std::string& fname)
     headerOff_ = 0; // TEMP VALUE
     Utils::FileWrite(&headerOff_, sizeof(headerOff_), 1, file_);
 
-    writeDataOff_ = RSFileLayer::MARKUP_SIZE;
+    writeDataOff_ = Utils::FileTell(file_);
 
     wasChanged_ = true;
 }
@@ -728,8 +728,8 @@ double RSFile::ConvertVsyncId2Time(int64_t vsyncId)
     if (mapVsyncId2Time_.count(vsyncId)) {
         return mapVsyncId2Time_[vsyncId];
     }
-    constexpr int64_t MAX_INT64T = 0x7FFFFFFFFFFFFFFF;
-    int64_t minVSync = MAX_INT64T;
+    constexpr int64_t maxInt64t = std::numeric_limits<int64_t>::max();
+    int64_t minVSync = std::numeric_limits<int64_t>::max();
     int64_t maxVSync = -1;
     for (const auto& item : mapVsyncId2Time_) {
         if (minVSync > item.first) {
@@ -752,7 +752,7 @@ double RSFile::ConvertVsyncId2Time(int64_t vsyncId)
     return 0.0;
 }
 
-int64_t RSFile::ConvertTime2VsyncId(double time)
+int64_t RSFile::ConvertTime2VsyncId(double time) const
 {
     constexpr double numericError = 1e-5;
     for (const auto& item : mapVsyncId2Time_) {
@@ -774,7 +774,7 @@ void RSFile::CacheVsyncId2Time(uint32_t layer)
     LayerTrackPtr track = { &RSFileLayer::readindexRsMetrics, &RSFileLayer::rsMetrics };
 
     RSFileLayer& layerData = layerData_[layer];
-    auto& trackData = layerData.*track.markup;
+    const auto& trackData = layerData.*track.markup;
 
     double readTime;
     std::vector<char> data;

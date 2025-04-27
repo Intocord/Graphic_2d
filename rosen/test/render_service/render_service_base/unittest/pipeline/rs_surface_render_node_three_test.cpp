@@ -182,34 +182,6 @@ HWTEST_F(RSSurfaceRenderNodeThreeTest, IsUIFirstSelfDrawCheck, TestSize.Level1)
 }
 
 /**
- * @tc.name: IsCurFrameStatic
- * @tc.desc: test results of IsCurFrameStatic
- * @tc.type: FUNC
- * @tc.require: issueI9L0VL
- */
-HWTEST_F(RSSurfaceRenderNodeThreeTest, IsCurFrameStatic, TestSize.Level1)
-{
-    std::shared_ptr<RSSurfaceRenderNode> node = std::make_shared<RSSurfaceRenderNode>(id);
-    DeviceType deviceType = DeviceType::PHONE;
-    bool res = node->IsCurFrameStatic(deviceType);
-    ASSERT_TRUE(res);
-}
-
-/**
- * @tc.name: IsVisibleDirtyEmpty
- * @tc.desc: test results of IsVisibleDirtyEmpty
- * @tc.type: FUNC
- * @tc.require: issueI9L0VL
- */
-HWTEST_F(RSSurfaceRenderNodeThreeTest, IsVisibleDirtyEmpty, TestSize.Level1)
-{
-    std::shared_ptr<RSSurfaceRenderNode> node = std::make_shared<RSSurfaceRenderNode>(id);
-    DeviceType deviceType = DeviceType::PHONE;
-    bool res = node->IsVisibleDirtyEmpty(deviceType);
-    ASSERT_TRUE(res);
-}
-
-/**
  * @tc.name: UpdateCacheSurfaceDirtyManager
  * @tc.desc: test results of UpdateCacheSurfaceDirtyManager
  * @tc.type: FUNC
@@ -303,7 +275,7 @@ HWTEST_F(RSSurfaceRenderNodeThreeTest, QuerySubAssignable, TestSize.Level1)
     std::shared_ptr<RSSurfaceRenderNode> node = std::make_shared<RSSurfaceRenderNode>(id);
     bool isRotation = true;
     bool res = node->QuerySubAssignable(isRotation);
-    ASSERT_FALSE(res);
+    ASSERT_EQ(res, RSSystemProperties::GetCacheOptimizeRotateEnable());
 }
 
 /**
@@ -406,25 +378,6 @@ HWTEST_F(RSSurfaceRenderNodeThreeTest, GetCacheSurfaceProcessedStatus, TestSize.
 }
 
 /**
- * @tc.name: IsUIFirstCacheReusable
- * @tc.desc: test results of IsUIFirstCacheReusable
- * @tc.type: FUNC
- * @tc.require: issueI9L0VL
- */
-HWTEST_F(RSSurfaceRenderNodeThreeTest, IsUIFirstCacheReusable, TestSize.Level1)
-{
-    std::shared_ptr<RSSurfaceRenderNode> node = std::make_shared<RSSurfaceRenderNode>(id);
-    DeviceType deviceType = DeviceType::PHONE;
-    node->GetContextClipRegion();
-    ASSERT_FALSE(node->IsHistoryOccludedDirtyRegionNeedSubmit());
-    node->ClearHistoryUnSubmittedDirtyInfo();
-    ASSERT_FALSE(node->hasUnSubmittedOccludedDirtyRegion_);
-    node->UpdateHistoryUnsubmittedDirtyInfo();
-    ASSERT_TRUE(node->hasUnSubmittedOccludedDirtyRegion_);
-    ASSERT_FALSE(node->IsUIFirstCacheReusable(deviceType));
-}
-
-/**
  * @tc.name: GetLocalZOrder
  * @tc.desc: test results of GetLocalZOrder
  * @tc.type: FUNC
@@ -524,74 +477,6 @@ HWTEST_F(RSSurfaceRenderNodeThreeTest, NeedSetCallbackForRenderThreadRefresh, Te
 }
 
 /**
- * @tc.name: ProtectedLayer001
- * @tc.desc: Test ProtectedLayer when SetProtectedLayer is true.
- * @tc.type: FUNC
- * @tc.require: issueI7ZSC2
- */
-HWTEST_F(RSSurfaceRenderNodeThreeTest, ProtectedLayer001, TestSize.Level2)
-{
-    auto rsContext = std::make_shared<RSContext>();
-    auto node = std::make_shared<RSSurfaceRenderNode>(id, rsContext);
-    ASSERT_NE(node, nullptr);
-
-    node->SetProtectedLayer(true);
-    bool result = node->GetProtectedLayer();
-    ASSERT_EQ(result, true);
-}
-
-/**
- * @tc.name: ProtectedLayer002
- * @tc.desc: Test ProtectedLayer when SetProtectedLayer is false.
- * @tc.type: FUNC
- * @tc.require: issueI7ZSC2
- */
-HWTEST_F(RSSurfaceRenderNodeThreeTest, ProtectedLayer002, TestSize.Level2)
-{
-    auto rsContext = std::make_shared<RSContext>();
-    auto node = std::make_shared<RSSurfaceRenderNode>(id, rsContext);
-    ASSERT_NE(node, nullptr);
-
-    node->SetProtectedLayer(false);
-    bool result = node->GetProtectedLayer();
-    ASSERT_EQ(result, false);
-}
-
-/**
- * @tc.name: GetHasProtectedLayer001
- * @tc.desc: Test GetHasProtectedLayer when SetProtectedLayer is true.
- * @tc.type: FUNC
- * @tc.require: issueI7ZSC2
- */
-HWTEST_F(RSSurfaceRenderNodeThreeTest, GetHasProtectedLayer001, TestSize.Level2)
-{
-    auto rsContext = std::make_shared<RSContext>();
-    auto node = std::make_shared<RSSurfaceRenderNode>(id, rsContext);
-    ASSERT_NE(node, nullptr);
-
-    node->SetProtectedLayer(true);
-    bool result = node->GetHasProtectedLayer();
-    ASSERT_EQ(result, true);
-}
-
-/**
- * @tc.name: GetHasProtectedLayer002
- * @tc.desc: Test GetHasProtectedLayer when SetProtectedLayer is false.
- * @tc.type: FUNC
- * @tc.require: issueI7ZSC2
- */
-HWTEST_F(RSSurfaceRenderNodeThreeTest, GetHasProtectedLayer002, TestSize.Level2)
-{
-    auto rsContext = std::make_shared<RSContext>();
-    auto node = std::make_shared<RSSurfaceRenderNode>(id, rsContext);
-    ASSERT_NE(node, nullptr);
-
-    node->SetProtectedLayer(false);
-    bool result = node->GetHasProtectedLayer();
-    ASSERT_EQ(result, false);
-}
-
-/**
  * @tc.name: GetHasPrivacyContentLayer001
  * @tc.desc: Test GetHasPrivacyContentLayer when SetProtectedLayer is true.
  * @tc.type: FUNC
@@ -622,170 +507,6 @@ HWTEST_F(RSSurfaceRenderNodeThreeTest, GetHasPrivacyContentLayer002, TestSize.Le
 
     node->SetHidePrivacyContent(false);
     bool result = node->GetHasPrivacyContentLayer();
-    ASSERT_EQ(result, false);
-}
-
-/**
- * @tc.name: IsCurFrameStatic001
- * @tc.desc: Test IsCurFrameStatic when DeviceType is PC.
- * @tc.type: FUNC
- * @tc.require: issueI9P0BR
- */
-HWTEST_F(RSSurfaceRenderNodeThreeTest, IsCurFrameStatic001, TestSize.Level2)
-{
-    auto rsContext = std::make_shared<RSContext>();
-    auto node = std::make_shared<RSSurfaceRenderNode>(id, rsContext);
-    ASSERT_NE(node, nullptr);
-
-    bool result = node->IsCurFrameStatic(DeviceType::PC);
-    ASSERT_EQ(result, false);
-}
-
-/**
- * @tc.name: IsCurFrameStatic002
- * @tc.desc: Test IsCurFrameStatic when DeviceType is PHONE.
- * @tc.type: FUNC
- * @tc.require: issueI9P0BR
- */
-HWTEST_F(RSSurfaceRenderNodeThreeTest, IsCurFrameStatic002, TestSize.Level2)
-{
-    auto rsContext = std::make_shared<RSContext>();
-    auto node = std::make_shared<RSSurfaceRenderNode>(id, rsContext);
-    ASSERT_NE(node, nullptr);
-
-    bool result = node->IsCurFrameStatic(DeviceType::PHONE);
-    ASSERT_EQ(result, true);
-}
-
-/**
- * @tc.name: IsCurFrameStatic003
- * @tc.desc: Test IsCurFrameStatic when node is leashwiNode
- * @tc.type: FUNC
- * @tc.require: issueI9P0BR
- */
-HWTEST_F(RSSurfaceRenderNodeThreeTest, IsCurFrameStatic003, TestSize.Level2)
-{
-    auto rsContext = std::make_shared<RSContext>();
-    auto node = std::make_shared<RSSurfaceRenderNode>(id, rsContext);
-    ASSERT_NE(node, nullptr);
-    node->surfaceCacheContentStatic_ = true;
-    node->nodeType_ = RSSurfaceNodeType::LEASH_WINDOW_NODE;
-    bool result = node->IsCurFrameStatic(DeviceType::PC);
-    ASSERT_EQ(result, true);
-}
-
-/**
- * @tc.name: IsCurFrameStatic004
- * @tc.desc: Test IsCurFrameStatic when node is selfDrawingNode
- * @tc.type: FUNC
- * @tc.require: issueI9P0BR
- */
-HWTEST_F(RSSurfaceRenderNodeThreeTest, IsCurFrameStatic004, TestSize.Level2)
-{
-    auto rsContext = std::make_shared<RSContext>();
-    auto node = std::make_shared<RSSurfaceRenderNode>(id, rsContext);
-    ASSERT_NE(node, nullptr);
-    node->surfaceCacheContentStatic_ = true;
-    node->nodeType_ = RSSurfaceNodeType::SELF_DRAWING_NODE;
-    bool result = node->IsCurFrameStatic(DeviceType::PC);
-    ASSERT_EQ(result, false);
-}
-
-/**
- * @tc.name: IsCurFrameStatic005
- * @tc.desc: Test IsCurFrameStatic when childNode is contentStatic
- * @tc.type: FUNC
- * @tc.require: issueI9P0BR
- */
-HWTEST_F(RSSurfaceRenderNodeThreeTest, IsCurFrameStatic005, TestSize.Level2)
-{
-    auto rsContext = std::make_shared<RSContext>();
-    auto leash = std::make_shared<RSSurfaceRenderNode>(id, rsContext);
-    ASSERT_NE(leash, nullptr);
-    leash->surfaceCacheContentStatic_ = true;
-    leash->nodeType_ = RSSurfaceNodeType::LEASH_WINDOW_NODE;
-    auto app = std::make_shared<RSSurfaceRenderNode>(id + 1, rsContext);
-    ASSERT_NE(app, nullptr);
-    app->surfaceCacheContentStatic_ = true;
-    app->nodeType_ = RSSurfaceNodeType::APP_WINDOW_NODE;
-
-    leash->AddChild(app);
-    leash->GenerateFullChildrenList();
-    leash->lastFrameChildrenCnt_ = 1;
-    bool result = leash->IsCurFrameStatic(DeviceType::PC);
-    ASSERT_EQ(result, true);
-}
-
-/**
- * @tc.name: IsCurFrameStatic006
- * @tc.desc: Test IsCurFrameStatic when lastFrameChildrenCnt_ is 0
- * @tc.type: FUNC
- * @tc.require: issueI9P0BR
- */
-HWTEST_F(RSSurfaceRenderNodeThreeTest, IsCurFrameStatic006, TestSize.Level2)
-{
-    auto rsContext = std::make_shared<RSContext>();
-    auto leash = std::make_shared<RSSurfaceRenderNode>(id, rsContext);
-    ASSERT_NE(leash, nullptr);
-    leash->surfaceCacheContentStatic_ = true;
-    leash->nodeType_ = RSSurfaceNodeType::LEASH_WINDOW_NODE;
-    auto app = std::make_shared<RSSurfaceRenderNode>(id + 1, rsContext);
-    ASSERT_NE(app, nullptr);
-    app->surfaceCacheContentStatic_ = true;
-    app->nodeType_ = RSSurfaceNodeType::APP_WINDOW_NODE;
-
-    leash->AddChild(app);
-    leash->GenerateFullChildrenList();
-    bool result = leash->IsCurFrameStatic(DeviceType::PC);
-    ASSERT_EQ(result, false);
-}
-
-/**
- * @tc.name: IsCurFrameStatic007
- * @tc.desc: Test IsCurFrameStatic when lastFrameChildrenCnt_ is 0
- * @tc.type: FUNC
- * @tc.require: issueI9P0BR
- */
-HWTEST_F(RSSurfaceRenderNodeThreeTest, IsCurFrameStatic007, TestSize.Level2)
-{
-    auto rsContext = std::make_shared<RSContext>();
-    auto leash = std::make_shared<RSSurfaceRenderNode>(id, rsContext);
-    ASSERT_NE(leash, nullptr);
-    leash->surfaceCacheContentStatic_ = true;
-    leash->nodeType_ = RSSurfaceNodeType::LEASH_WINDOW_NODE;
-    auto app = std::make_shared<RSSurfaceRenderNode>(id + 1, rsContext);
-    ASSERT_NE(app, nullptr);
-    app->surfaceCacheContentStatic_ = false;
-    app->nodeType_ = RSSurfaceNodeType::APP_WINDOW_NODE;
-
-    leash->AddChild(app);
-    leash->GenerateFullChildrenList();
-    bool result = leash->IsCurFrameStatic(DeviceType::PC);
-    ASSERT_EQ(result, false);
-}
-
-/**
- * @tc.name: IsCurFrameStatic008
- * @tc.desc: Test IsCurFrameStatic when childNode is not contentStatic
- * @tc.type: FUNC
- * @tc.require: issueI9P0BR
- */
-HWTEST_F(RSSurfaceRenderNodeThreeTest, IsCurFrameStatic008, TestSize.Level2)
-{
-    auto rsContext = std::make_shared<RSContext>();
-    auto leash = std::make_shared<RSSurfaceRenderNode>(id, rsContext);
-    ASSERT_NE(leash, nullptr);
-    leash->surfaceCacheContentStatic_ = true;
-    leash->nodeType_ = RSSurfaceNodeType::LEASH_WINDOW_NODE;
-    auto app = std::make_shared<RSSurfaceRenderNode>(id + 1, rsContext);
-    ASSERT_NE(app, nullptr);
-    app->surfaceCacheContentStatic_ = false;
-    app->nodeType_ = RSSurfaceNodeType::APP_WINDOW_NODE;
-
-    leash->AddChild(app);
-    leash->GenerateFullChildrenList();
-    leash->lastFrameChildrenCnt_ = 1;
-    bool result = leash->IsCurFrameStatic(DeviceType::PC);
     ASSERT_EQ(result, false);
 }
 
@@ -1082,6 +803,43 @@ HWTEST_F(RSSurfaceRenderNodeThreeTest, QuickPrepare, TestSize.Level2)
     ASSERT_TRUE(node->IsScbScreen());
     node->QuickPrepare(visitor);
     node->isNotifyUIBufferAvailable_ = true;
+    ASSERT_TRUE(node->IsNotifyUIBufferAvailable());
+    node->QuickPrepare(visitor);
+    node->isNotifyUIBufferAvailable_ = false;
+    ASSERT_FALSE(node->IsNotifyUIBufferAvailable());
+    node->QuickPrepare(visitor);
+    ASSERT_TRUE(true);
+}
+
+/**
+ * @tc.name: QuickPrepare001
+ * @tc.desc: test results of QuickPrepare
+ * @tc.type:FUNC QuickPrepare
+ * @tc.require:
+ */
+HWTEST_F(RSSurfaceRenderNodeThreeTest, QuickPrepare001, TestSize.Level2)
+{
+    auto rsContext = std::make_shared<RSContext>();
+    auto node = std::make_shared<RSSurfaceRenderNode>(id, rsContext);
+    std::shared_ptr<RSNodeVisitor> visitor = nullptr;
+    node->QuickPrepare(visitor);
+    visitor = std::make_shared<RSTestVisitor>();
+    node->QuickPrepare(visitor);
+    node->nodeType_ = RSSurfaceNodeType::UI_EXTENSION_COMMON_NODE;
+    ASSERT_TRUE(node->IsUIExtension());
+    node->QuickPrepare(visitor);
+    node->isNotifyUIBufferAvailable_ = true;
+    node->isWaitUifirstFirstFrame_ = true;
+    ASSERT_TRUE(node->IsNotifyUIBufferAvailable());
+    node->QuickPrepare(visitor);
+    node->isNotifyUIBufferAvailable_ = false;
+    ASSERT_FALSE(node->IsNotifyUIBufferAvailable());
+    node->QuickPrepare(visitor);
+    node->nodeType_ = RSSurfaceNodeType::UI_EXTENSION_SECURE_NODE;
+    ASSERT_TRUE(node->IsUIExtension());
+    node->QuickPrepare(visitor);
+    node->isNotifyUIBufferAvailable_ = true;
+    node->isWaitUifirstFirstFrame_ = true;
     ASSERT_TRUE(node->IsNotifyUIBufferAvailable());
     node->QuickPrepare(visitor);
     node->isNotifyUIBufferAvailable_ = false;

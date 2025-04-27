@@ -25,6 +25,7 @@
 
 #include "common/rs_color.h"
 #include "common/rs_macros.h"
+#include "render/rs_filter.h"
 #include "screen_manager/screen_types.h"
 #include "surface_type.h"
 #include "utils/region.h"
@@ -63,13 +64,15 @@ public:
     void DrawOval(const Drawing::Rect& oval) override;
     void DrawCircle(const Drawing::Point& centerPt, Drawing::scalar radius) override;
     void DrawPath(const Drawing::Path& path) override;
+    void DrawPathWithStencil(const Drawing::Path& path, uint32_t stencilVal) override;
     void DrawBackground(const Drawing::Brush& brush) override;
     void DrawShadow(const Drawing::Path& path, const Drawing::Point3& planeParams,
         const Drawing::Point3& devLightPos, Drawing::scalar lightRadius,
         Drawing::Color ambientColor, Drawing::Color spotColor, Drawing::ShadowFlags flag) override;
     void DrawShadowStyle(const Drawing::Path& path, const Drawing::Point3& planeParams,
-        const Drawing::Point3& devLightPos, Drawing::scalar lightRadius, Drawing::Color ambientColor,
-        Drawing::Color spotColor, Drawing::ShadowFlags flag, bool isLimitElevation) override;
+        const Drawing::Point3& devLightPos, Drawing::scalar lightRadius,
+        Drawing::Color ambientColor, Drawing::Color spotColor, Drawing::ShadowFlags flag,
+        bool isLimitElevation) override;
     void DrawColor(Drawing::ColorQuad color, Drawing::BlendMode mode = Drawing::BlendMode::SRC_OVER) override;
     void DrawRegion(const Drawing::Region& region) override;
     void DrawPatch(const Drawing::Point cubics[12], const Drawing::ColorQuad colors[4],
@@ -90,6 +93,8 @@ public:
     void DrawBitmap(const Drawing::Bitmap& bitmap, const Drawing::scalar px, const Drawing::scalar py) override;
     void DrawImage(const Drawing::Image& image,
         const Drawing::scalar px, const Drawing::scalar py, const Drawing::SamplingOptions& sampling) override;
+    void DrawImageWithStencil(const Drawing::Image& image, const Drawing::scalar px, const Drawing::scalar py,
+        const Drawing::SamplingOptions& sampling, uint32_t stencilVal) override;
     void DrawImageRect(const Drawing::Image& image, const Drawing::Rect& src, const Drawing::Rect& dst,
         const Drawing::SamplingOptions& sampling, Drawing::SrcRectConstraint constraint) override;
     void DrawImageRect(const Drawing::Image& image,
@@ -97,6 +102,7 @@ public:
     void DrawPicture(const Drawing::Picture& picture) override;
     void DrawTextBlob(const Drawing::TextBlob* blob, const Drawing::scalar x, const Drawing::scalar y) override;
 
+    void ClearStencil(const Drawing::RectI& rect, uint32_t stencilVal) override;
     void ClipRect(const Drawing::Rect& rect, Drawing::ClipOp op = Drawing::ClipOp::INTERSECT,
         bool doAntiAlias = false) override;
     void ClipIRect(const Drawing::RectI& rect, Drawing::ClipOp op = Drawing::ClipOp::INTERSECT) override;
@@ -106,6 +112,7 @@ public:
     void ClipPath(const Drawing::Path& path, Drawing::ClipOp op = Drawing::ClipOp::INTERSECT,
         bool doAntiAlias = false) override;
     void ClipRegion(const Drawing::Region& region, Drawing::ClipOp op = Drawing::ClipOp::INTERSECT) override;
+    void ResetClip() override;
 
     void SetMatrix(const Drawing::Matrix& matrix) override;
     void ResetMatrix() override;
@@ -147,7 +154,7 @@ class RSB_EXPORT RSPaintFilterCanvas : public RSPaintFilterCanvasBase {
 public:
     RSPaintFilterCanvas(Drawing::Canvas* canvas, float alpha = 1.0f);
     RSPaintFilterCanvas(Drawing::Surface* surface, float alpha = 1.0f);
-    ~RSPaintFilterCanvas() override = default;;
+    ~RSPaintFilterCanvas() override = default;
 
     void CopyConfigurationToOffscreenCanvas(const RSPaintFilterCanvas& other);
     void PushDirtyRegion(Drawing::Region& resultRegion);
@@ -256,17 +263,6 @@ public:
     void SwapBackMainScreenData();
     void SavePCanvasList();
     void RestorePCanvasList();
-    void StoreCanvas()
-    {
-        if (storeMainCanvas_ == nullptr) {
-            storeMainCanvas_ = canvas_;
-        }
-    }
-
-    Drawing::Canvas* GetOriginalCanvas()
-    {
-        return storeMainCanvas_;
-    }
 
     // canvas status relate
     struct CanvasStatus {
@@ -284,21 +280,61 @@ public:
     {
         return offscreenDataList_;
     }
+
+    void StoreCanvas()
+    {
+        if (storeMainCanvas_ == nullptr) {
+            storeMainCanvas_ = canvas_;
+        }
+    }
+
+    Drawing::Canvas* GetOriginalCanvas()
+    {
+        return storeMainCanvas_;
+    }
+
     Drawing::DrawingType GetDrawingType() const override
     {
         return Drawing::DrawingType::PAINT_FILTER;
     }
-    bool IsCapture() const;
-    void SetCapture(bool isCapture);
+    bool IsOnMultipleScreen() const;
+    void SetOnMultipleScreen(bool multipleScreen);
     ScreenId GetScreenId() const;
     void SetScreenId(ScreenId screenId);
     GraphicColorGamut GetTargetColorGamut() const;
     void SetTargetColorGamut(GraphicColorGamut colorGamut);
+    float GetHDRBrightness() const;
+    void SetHDRBrightness(float hdrBrightness);
     float GetBrightnessRatio() const;
     void SetBrightnessRatio(float brightnessRatio);
     void CopyHDRConfiguration(const RSPaintFilterCanvas& other);
     bool GetHdrOn() const;
     void SetHdrOn(bool isHdrOn);
+    bool GetIsWindowFreezeCapture() const;
+    void SetIsWindowFreezeCapture(bool isWindowFreezeCapture);
+    bool GetIsDrawingCache() const;
+    void SetIsDrawingCache(bool isDrawingCache);
+
+    struct CacheBehindWindowData {
+        CacheBehindWindowData() = default;
+        CacheBehindWindowData(std::shared_ptr<RSFilter> filter, const Drawing::Rect rect);
+        ~CacheBehindWindowData() = default;
+        std::shared_ptr<RSFilter> filter_ = nullptr;
+        Drawing::Rect rect_ = {};
+    };
+    void SetCacheBehindWindowData(const std::shared_ptr<CacheBehindWindowData>& data);
+    const std::shared_ptr<CacheBehindWindowData>& GetCacheBehindWindowData() const;
+
+    // Set culled nodes for control-level occlusion culling
+    void SetCulledNodes(const std::unordered_set<NodeId>&& culledNodes)
+    {
+        culledNodes_ = std::move(culledNodes);
+    }
+    // Get culled nodes for control-level occlusion culling
+    const std::unordered_set<NodeId>& GetCulledNodes() const
+    {
+        return culledNodes_;
+    }
 
 protected:
     using Env = struct {
@@ -336,7 +372,27 @@ protected:
     }
 
 private:
+    bool isParallelCanvas_ = false;
+    bool disableFilterCache_ = false;
+    bool recordingState_ = false;
+    bool recordDrawable_ = false;
+    bool multipleScreen_ = false;
+    bool isHdrOn_ = false;
+    bool isWindowFreezeCapture_ = false;
+    // Drawing window cache or uifirst cache
+    bool isDrawingCache_ = false;
+    CacheType cacheType_ { RSPaintFilterCanvas::CacheType::UNDEFINED };
+    std::atomic_bool isHighContrastEnabled_ { false };
+    GraphicColorGamut targetColorGamut_ = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
+    float brightnessRatio_ = 1.0f; // Default 1.0f means no discount
+    float hdrBrightness_ = 1.0f; // Default 1.0f means max available headroom
+    ScreenId screenId_ = INVALID_SCREEN_ID;
+    uint32_t threadIndex_ = UNI_RENDER_THREAD_INDEX; // default
     Drawing::Surface* surface_ = nullptr;
+    Drawing::Canvas* storeMainCanvas_ = nullptr; // store main canvas
+    Drawing::Rect visibleRect_ = Drawing::Rect();
+    std::unordered_set<NodeId> culledNodes_; // store culled nodes for control-level occlusion culling
+
     std::stack<float> alphaStack_;
     std::stack<Env> envStack_;
 
@@ -351,24 +407,35 @@ private:
     std::stack<OffscreenData> offscreenDataList_; // store offscreen canvas & surface
     std::stack<Drawing::Surface*> storeMainScreenSurface_; // store surface_
     std::stack<Drawing::Canvas*> storeMainScreenCanvas_; // store canvas_
-    Drawing::Canvas* storeMainCanvas_ = nullptr; // store main canvas_
 
-    std::atomic_bool isHighContrastEnabled_ { false };
-    CacheType cacheType_ { RSPaintFilterCanvas::CacheType::UNDEFINED };
-    Drawing::Rect visibleRect_ = Drawing::Rect();
-
-    GraphicColorGamut targetColorGamut_ = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
-    float brightnessRatio_ = 1.0f; // Default 1.0f means no discount
-    ScreenId screenId_ = INVALID_SCREEN_ID;
-
-    uint32_t threadIndex_ = UNI_RENDER_THREAD_INDEX; // default
-    bool isParallelCanvas_ = false;
-    bool disableFilterCache_ = false;
-    bool recordingState_ = false;
-    bool recordDrawable_ = false;
-    bool isCapture_ = false;
-    bool isHdrOn_ = false;
+    std::shared_ptr<CacheBehindWindowData> cacheBehindWindowData_ = nullptr;
 };
+
+#ifdef RS_ENABLE_VK
+class RSHybridRenderPaintFilterCanvas : public RSPaintFilterCanvas {
+public:
+    RSHybridRenderPaintFilterCanvas(Drawing::Canvas* canvas, float alpha = 1.0f) : RSPaintFilterCanvas(canvas, alpha)
+    {}
+
+    RSHybridRenderPaintFilterCanvas(Drawing::Surface* surface, float alpha = 1.0f) : RSPaintFilterCanvas(surface, alpha)
+    {}
+
+    //Override the AttachPaint method
+    CoreCanvas& AttachPaint(const Drawing::Paint& paint) override;
+
+    bool IsRenderWithForegroundColor() const
+    {
+        return isRenderWithForegroundColor;
+    }
+
+    void SetRenderWithForegroundColor(bool renderFilterStatus)
+    {
+        isRenderWithForegroundColor = renderFilterStatus;
+    }
+private:
+    bool isRenderWithForegroundColor = false;
+};
+#endif
 
 // Helper class similar to SkAutoCanvasRestore, but also restores alpha and/or env
 class RSB_EXPORT RSAutoCanvasRestore {

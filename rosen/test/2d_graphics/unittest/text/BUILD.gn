@@ -14,19 +14,21 @@
 import("//build/test.gni")
 import("//foundation/graphic/graphic_2d/graphic_config.gni")
 
-module_output_path = "graphic_2d/rosen/modules/2d_graphics/text"
+module_output_path = "graphic_2d/graphic_2d/rosen/modules/2d_graphics/text"
 
 ohos_unittest("2d_graphics_text_test") {
   module_out_path = module_output_path
 
-  sources = [
-    "font_mgr_test.cpp",
-    "typeface_test.cpp",
+  cflags = [
+    "-Dprivate=public",
+    "-Dprotected=public",
   ]
 
-  include_dirs = [ "//third_party/googletest/googletest/include" ]
-
-  deps = [ "//third_party/googletest:gtest_main" ]
+  sources = [
+    "font_mgr_test.cpp",
+    "skfontmgr_test.cpp",
+    "typeface_test.cpp",
+  ]
 
   external_deps = [
     "c_utils:utils",

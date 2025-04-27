@@ -22,6 +22,7 @@
 #include "transaction/rs_render_service_client.h"
 #include "command/rs_command.h"
 #include "command/rs_node_showing_command.h"
+#include "core/transaction/rs_interfaces.h"
 #ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
 #include "ipc_callbacks/pointer_render/pointer_luminance_callback_stub.h"
 #endif
@@ -294,8 +295,20 @@ bool DoTriggerSurfaceCaptureCallback(const uint8_t* data, size_t size)
     opts.editable = GetData<bool>();
     opts.useSourceIfMatch = GetData<bool>();
     std::shared_ptr<Media::PixelMap>  pixelmap = Media::PixelMap::Create(opts);
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.scaleX = GetData<float>();
+    captureConfig.scaleY = GetData<float>();
+    captureConfig.useDma = GetData<bool>();
+    captureConfig.useCurWindow = GetData<bool>();
+    uint8_t type = GetData<uint8_t>();
+    captureConfig.captureType = static_cast<SurfaceCaptureType>(type);
+    captureConfig.isSync = GetData<bool>();
+    captureConfig.mainScreenRect.left_ = GetData<float>();
+    captureConfig.mainScreenRect.top_ = GetData<float>();
+    captureConfig.mainScreenRect.right_ = GetData<float>();
+    captureConfig.mainScreenRect.bottom_ = GetData<float>();
 
-    client->TriggerSurfaceCaptureCallback(id, pixelmap);
+    client->TriggerSurfaceCaptureCallback(id, captureConfig, pixelmap);
     return true;
 }
 
@@ -343,8 +356,13 @@ bool DoSetFocusAppInfo(const uint8_t* data, size_t size)
     std::string bundleName = "bundleName";
     std::string abilityName = "abilityName";
     uint64_t focusNodeId = GetData<uint64_t>();
-
-    client->SetFocusAppInfo(pid, uid, bundleName, abilityName, focusNodeId);
+    FocusAppInfo info = {
+        .pid = pid,
+        .uid = uid,
+        .bundleName = bundleName,
+        .abilityName = abilityName,
+        .focusNodeId = focusNodeId};
+    client->SetFocusAppInfo(info);
     return true;
 }
 
@@ -436,6 +454,64 @@ bool DoSetVirtualScreenBlackList(const uint8_t* data, size_t size)
     ScreenId id = GetData<ScreenId>();
     std::vector<NodeId> blackListVector;
     client->SetVirtualScreenBlackList(id, blackListVector);
+    return true;
+}
+
+bool DoAddVirtualScreenBlackList(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    std::shared_ptr<RSRenderServiceClient> client = std::make_shared<RSRenderServiceClient>();
+    ScreenId id = GetData<ScreenId>();
+    std::vector<NodeId> blackListVector;
+    client->AddVirtualScreenBlackList(id, blackListVector);
+    return true;
+}
+
+bool DoRemoveVirtualScreenBlackList(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    std::shared_ptr<RSRenderServiceClient> client = std::make_shared<RSRenderServiceClient>();
+    ScreenId id = GetData<ScreenId>();
+    std::vector<NodeId> blackListVector;
+    client->RemoveVirtualScreenBlackList(id, blackListVector);
+    return true;
+}
+
+bool DoDropFrameByPid(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    std::vector<int32_t> pidList;
+    uint8_t pidListSize = GetData<uint8_t>();
+    for (size_t i = 0; i < pidListSize; i++) {
+        pidList.push_back(GetData<int32_t>());
+    }
+
+    std::shared_ptr<RSRenderServiceClient> client = std::make_shared<RSRenderServiceClient>();
+    client->DropFrameByPid(pidList);
     return true;
 }
 
@@ -693,6 +769,23 @@ bool DoGetRefreshInfo(const uint8_t* data, size_t size)
     return true;
 }
 
+bool DoGetRefreshInfoToSP(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    std::shared_ptr<RSRenderServiceClient> client = std::make_shared<RSRenderServiceClient>();
+    NodeId id = GetData<NodeId>();
+    client->GetRefreshInfoToSP(id);
+    return true;
+}
+
 bool DoSetShowRefreshRateEnabled(const uint8_t* data, size_t size)
 {
     if (data == nullptr) {
@@ -705,8 +798,45 @@ bool DoSetShowRefreshRateEnabled(const uint8_t* data, size_t size)
     g_pos = 0;
 
     std::shared_ptr<RSRenderServiceClient> client = std::make_shared<RSRenderServiceClient>();
-    bool enable = GetData<bool>();
-    client->SetShowRefreshRateEnabled(enable);
+    bool enabled = GetData<bool>();
+    int32_t type = GetData<int32_t>();
+    client->SetShowRefreshRateEnabled(enabled, type);
+    return true;
+}
+
+bool DoGetRealtimeRefreshRate(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    std::shared_ptr<RSRenderServiceClient> client = std::make_shared<RSRenderServiceClient>();
+    ScreenId id = GetData<ScreenId>();
+    client->GetRealtimeRefreshRate(id);
+    return true;
+}
+
+bool DoSetPhysicalScreenResolution(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    std::shared_ptr<RSRenderServiceClient> client = std::make_shared<RSRenderServiceClient>();
+    ScreenId id = GetData<ScreenId>();
+    uint32_t width = GetData<uint32_t>();
+    uint32_t height = GetData<uint32_t>();
+    client->SetPhysicalScreenResolution(id, width, height);
     return true;
 }
 
@@ -1214,6 +1344,46 @@ bool DoRegisterHgmConfigChangeCallback(const uint8_t* data, size_t size)
     client->RegisterHgmRefreshRateModeChangeCallback(callback2);
     HgmRefreshRateUpdateCallback callback3;
     client->RegisterHgmRefreshRateUpdateCallback(callback3);
+    uint32_t dstPid = GetData<uint32_t>();
+    FrameRateLinkerExpectedFpsUpdateCallback callback4;
+    client->RegisterFrameRateLinkerExpectedFpsUpdateCallback(dstPid, callback4);
+
+    return true;
+}
+
+bool DoRegisterFrameRateLinkerExpectedFpsUpdateCallback(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    std::shared_ptr<RSInterfaces> rsInterfaces = std::make_shared<RSInterfaces>();
+    uint32_t dstPid = GetData<uint32_t>();
+    FrameRateLinkerExpectedFpsUpdateCallback callback;
+    rsInterfaces->RegisterFrameRateLinkerExpectedFpsUpdateCallback(dstPid, callback);
+
+    return true;
+}
+
+bool DoUnRegisterFrameRateLinkerExpectedFpsUpdateCallback(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    std::shared_ptr<RSInterfaces> rsInterfaces = std::make_shared<RSInterfaces>();
+    uint32_t dstPid = GetData<uint32_t>();
+    rsInterfaces->UnRegisterFrameRateLinkerExpectedFpsUpdateCallback(dstPid);
 
     return true;
 }
@@ -1249,7 +1419,7 @@ bool DoSetSystemAnimatedScenes(const uint8_t* data, size_t size)
 
     std::shared_ptr<RSRenderServiceClient> client = std::make_shared<RSRenderServiceClient>();
     SystemAnimatedScenes systemAnimatedScenes = SystemAnimatedScenes::ENTER_MISSION_CENTER;
-    client->SetSystemAnimatedScenes(systemAnimatedScenes);
+    client->SetSystemAnimatedScenes(systemAnimatedScenes, false);
     return true;
 }
 
@@ -1418,8 +1588,8 @@ bool DoNotifyLightFactorStatus(const uint8_t* data, size_t size)
     g_pos = 0;
 
     std::shared_ptr<RSRenderServiceClient> client = std::make_shared<RSRenderServiceClient>();
-    bool isSafe = GetData<bool>();
-    client->NotifyLightFactorStatus(isSafe);
+    int32_t lightFactorStatus = GetData<int32_t>();
+    client->NotifyLightFactorStatus(lightFactorStatus);
     return true;
 }
 
@@ -1438,6 +1608,28 @@ bool DoNotifyPackageEvent(const uint8_t* data, size_t size)
     uint32_t listSize = GetData<uint32_t>();
     std::vector<std::string> packageList;
     client->NotifyPackageEvent(listSize, packageList);
+    return true;
+}
+
+bool DONotifyAppStrategyConfigChangeEvent(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    std::shared_ptr<RSRenderServiceClient> client = std::make_shared<RSRenderServiceClient>();
+    std::string pkgName = GetData<std::string>();
+    uint32_t listSize = GetData<uint32_t>();
+    std::string configKey = GetData<std::string>();
+    std::string configValue = GetData<std::string>();
+    std::vector<std::pair<std::string, std::string>> newConfig;
+    newConfig.push_back(make_pair(configKey, configValue));
+    client->NotifyAppStrategyConfigChangeEvent(pkgName, listSize, newConfig);
     return true;
 }
 
@@ -1484,6 +1676,24 @@ bool DoNotifyTouchEvent(const uint8_t* data, size_t size)
     return true;
 }
 
+bool DoNotifyHgmConfigEvent(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    std::shared_ptr<RSRenderServiceClient> client = std::make_shared<RSRenderServiceClient>();
+    std::string eventName = "eventName";
+    bool state = GetData<bool>();
+    client->NotifyHgmConfigEvent(eventName, state);
+    return true;
+}
+
 bool DoSetCacheEnabledForRotation(const uint8_t* data, size_t size)
 {
     if (data == nullptr) {
@@ -1497,9 +1707,7 @@ bool DoSetCacheEnabledForRotation(const uint8_t* data, size_t size)
 
     std::shared_ptr<RSRenderServiceClient> client = std::make_shared<RSRenderServiceClient>();
     bool isEnabled = GetData<bool>();
-    uint32_t offset = GetData<uint32_t>();
     client->SetCacheEnabledForRotation(isEnabled);
-    client->SetDefaultDeviceRotationOffset(offset);
     return true;
 }
 
@@ -1642,7 +1850,12 @@ bool DoTriggerSurfaceBufferCallback(const uint8_t* data, size_t size)
     std::shared_ptr<RSRenderServiceClient> client = std::make_shared<RSRenderServiceClient>();
     uint64_t uid = GetData<uint64_t>();
     std::vector<uint32_t> surfaceBufferIds;
-    client->TriggerSurfaceBufferCallback(uid, surfaceBufferIds);
+    std::vector<uint8_t> isRenderedFlags;
+    client->TriggerOnFinish({
+        .uid = uid,
+        .surfaceBufferIds = surfaceBufferIds,
+        .isRenderedFlags = isRenderedFlags,
+    });
     return true;
 }
 
@@ -1850,7 +2063,13 @@ bool DoSetFocusAppInfo002(const uint8_t *data, size_t size)
     uint64_t focusNodeId = GetData<uint64_t>();
 
     RSRenderServiceConnectHub::GetInstance()->Destroy();
-    client->SetFocusAppInfo(pid, uid, bundleName, abilityName, focusNodeId);
+    FocusAppInfo info = {
+        .pid = pid,
+        .uid = uid,
+        .bundleName = bundleName,
+        .abilityName = abilityName,
+        .focusNodeId = focusNodeId};
+    client->SetFocusAppInfo(info);
     client->GetDefaultScreenId();
     client->GetActiveScreenId();
     client->GetAllScreenIds();
@@ -1903,6 +2122,48 @@ bool DoSetVirtualScreenBlackList002(const uint8_t *data, size_t size)
     return true;
 }
 
+bool DoAddVirtualScreenBlackList002(const uint8_t *data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    std::shared_ptr<RSRenderServiceClient> client = std::make_shared<RSRenderServiceClient>();
+    ScreenId id = GetData<ScreenId>();
+    std::vector<NodeId> blackListVector;
+    NodeId nodeId = GetData<ScreenId>();
+    blackListVector.push_back(nodeId);
+    RSRenderServiceConnectHub::GetInstance()->Destroy();
+    client->AddVirtualScreenBlackList(id, blackListVector);
+    return true;
+}
+
+bool DoRemoveVirtualScreenBlackList002(const uint8_t *data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    std::shared_ptr<RSRenderServiceClient> client = std::make_shared<RSRenderServiceClient>();
+    ScreenId id = GetData<ScreenId>();
+    std::vector<NodeId> blackListVector;
+    NodeId nodeId = GetData<ScreenId>();
+    blackListVector.push_back(nodeId);
+    RSRenderServiceConnectHub::GetInstance()->Destroy();
+    client->RemoveVirtualScreenBlackList(id, blackListVector);
+    return true;
+}
+
 bool DoSetCastScreenEnableSkipWindow002(const uint8_t *data, size_t size)
 {
     if (data == nullptr) {
@@ -1952,7 +2213,8 @@ bool DoSyncFrameRateRange002(const uint8_t *data, size_t size)
     FrameRateRange range;
     int32_t animatorExpectedFrameRate = GetData<int32_t>();
     ScreenId screenId = GetData<ScreenId>();
-    bool enable = GetData<bool>();
+    bool enabled = GetData<bool>();
+    int32_t type = GetData<int32_t>();
     uint32_t width = GetData<uint32_t>();
     uint32_t height = GetData<uint32_t>();
     RSRenderServiceConnectHub::GetInstance()->Destroy();
@@ -1963,7 +2225,8 @@ bool DoSyncFrameRateRange002(const uint8_t *data, size_t size)
     client->GetCurrentRefreshRateMode();
     client->GetScreenSupportedRefreshRates(screenId);
     client->GetShowRefreshRateEnabled();
-    client->SetShowRefreshRateEnabled(enable);
+    client->SetShowRefreshRateEnabled(enabled, type);
+    client->GetRealtimeRefreshRate(screenId);
     client->SetVirtualScreenResolution(screenId, width, height);
     client->GetVirtualScreenResolution(screenId);
     client->MarkPowerOffNeedProcessOneFrame();
@@ -2141,7 +2404,7 @@ bool DoRegisterOcclusionChangeCallback002(const uint8_t *data, size_t size)
     client->RegisterHgmConfigChangeCallback(hgmConfigChangeCallback);
     client->RegisterHgmRefreshRateModeChangeCallback(hgmRefreshRateModeChangeCallback);
     client->RegisterHgmRefreshRateUpdateCallback(hgmRefreshRateUpdateCallback);
-    client->SetSystemAnimatedScenes(systemAnimatedScenes);
+    client->SetSystemAnimatedScenes(systemAnimatedScenes, false);
     client->ResizeVirtualScreen(screenId, width, height);
     return true;
 }
@@ -2200,6 +2463,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     OHOS::Rosen::DoGetAllScreenIds(data, size);
     OHOS::Rosen::DoCreateVirtualScreen(data, size);
     OHOS::Rosen::DoSetVirtualScreenBlackList(data, size);
+    OHOS::Rosen::DoDropFrameByPid(data, size);
     OHOS::Rosen::DoSetWatermark(data, size);
     OHOS::Rosen::DoSetVirtualScreenSecurityExemptionList(data, size);
     OHOS::Rosen::DoSetCastScreenEnableSkipWindow(data, size);
@@ -2214,7 +2478,10 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     OHOS::Rosen::DoGetScreenSupportedRefreshRates(data, size);
     OHOS::Rosen::DoGetShowRefreshRateEnabled(data, size);
     OHOS::Rosen::DoGetRefreshInfo(data, size);
+    OHOS::Rosen::DoGetRefreshInfoToSP(data, size);
     OHOS::Rosen::DoSetShowRefreshRateEnabled(data, size);
+    OHOS::Rosen::DoGetRealtimeRefreshRate(data, size);
+    OHOS::Rosen::DoSetPhysicalScreenResolution(data, size);
     OHOS::Rosen::DoSetVirtualScreenResolution(data, size);
     OHOS::Rosen::DoGetVirtualScreenResolution(data, size);
     OHOS::Rosen::DoMarkPowerOffNeedProcessOneFrame(data, size);
@@ -2241,6 +2508,8 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     OHOS::Rosen::DoRegisterSurfaceOcclusionChangeCallback(data, size);
     OHOS::Rosen::DoRegisterHgmConfigChangeCallback(data, size);
     OHOS::Rosen::DoSetSystemAnimatedScenes(data, size);
+    OHOS::Rosen::DoRegisterFrameRateLinkerExpectedFpsUpdateCallback(data, size);
+    OHOS::Rosen::DoUnRegisterFrameRateLinkerExpectedFpsUpdateCallback(data, size);
     OHOS::Rosen::DoShowWatermark(data, size);
     OHOS::Rosen::DoResizeVirtualScreen(data, size);
     OHOS::Rosen::DoReportJankStats(data, size);
@@ -2250,9 +2519,11 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     OHOS::Rosen::DoSetHidePrivacyContent(data, size);
     OHOS::Rosen::DoNotifyLightFactorStatus(data, size);
     OHOS::Rosen::DoNotifyPackageEvent(data, size);
+    OHOS::Rosen::DONotifyAppStrategyConfigChangeEvent(data, size);
     OHOS::Rosen::DoNotifyRefreshRateEvent(data, size);
     OHOS::Rosen::DoNotifyTouchEvent(data, size);
     OHOS::Rosen::DoSetCacheEnabledForRotation(data, size);
+    OHOS::Rosen::DoNotifyHgmConfigEvent(data, size);
     OHOS::Rosen::DoSetOnRemoteDiedCallback(data, size);
     OHOS::Rosen::DoGetActiveDirtyRegionInfo(data, size);
     OHOS::Rosen::DoSetVmaCacheStatus(data, size);

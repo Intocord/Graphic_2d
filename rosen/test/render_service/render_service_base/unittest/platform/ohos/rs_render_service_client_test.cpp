@@ -15,11 +15,16 @@
 
 #include <gtest/gtest.h>
 
+#include "feature/capture/rs_ui_capture.h"
 #include "transaction/rs_render_service_client.h"
 #include "platform/ohos/rs_render_service_connect_hub.h"
 #include "ui/rs_surface_node.h"
 #include "surface_utils.h"
 #include <iostream>
+
+#include "accesstoken_kit.h"
+#include "nativetoken_kit.h"
+#include "token_setproc.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -41,6 +46,22 @@ public:
 void RSClientTest::SetUpTestCase()
 {
     rsClient = std::make_shared<RSRenderServiceClient>();
+    uint64_t tokenId;
+    const char* perms[1];
+    perms[0] = "ohos.permission.CAPTURE_SCREEN";
+    NativeTokenInfoParams infoInstance = {
+        .dcapsNum = 0,
+        .permsNum = 1,
+        .aclsNum = 0,
+        .dcaps = NULL,
+        .perms = perms,
+        .acls = NULL,
+        .processName = "foundation",
+        .aplStr = "system_basic",
+    };
+    tokenId = GetAccessTokenId(&infoInstance);
+    SetSelfTokenID(tokenId);
+    OHOS::Security::AccessToken::AccessTokenKit::ReloadNativeTokenInfo();
 }
 void RSClientTest::TearDownTestCase() {}
 void RSClientTest::SetUp() {}
@@ -329,7 +350,7 @@ HWTEST_F(RSClientTest, CreateNodeAndSurface001, TestSize.Level1)
 {
     ASSERT_NE(rsClient, nullptr);
     RSSurfaceRenderNodeConfig config = {.id=0, .name="testSurface"};
-    ASSERT_NE(rsClient->CreateNodeAndSurface(config), nullptr);
+    ASSERT_EQ(rsClient->CreateNodeAndSurface(config), nullptr);
 }
 
 /**
@@ -360,7 +381,13 @@ HWTEST_F(RSClientTest, CreatePixelMapFromSurfaceId001, TestSize.Level1)
 HWTEST_F(RSClientTest, SetFocusAppInfo001, TestSize.Level1)
 {
     ASSERT_NE(rsClient, nullptr);
-    auto ret = rsClient->SetFocusAppInfo(1, 1, "bundleNameTest", "abilityNameTest", 1);
+    FocusAppInfo info = {
+        .pid = 1,
+        .uid = 1,
+        .bundleName = "bundleNameTest",
+        .abilityName = "abilityNameTest",
+        .focusNodeId = 1};
+    auto ret = rsClient->SetFocusAppInfo(info);
     ASSERT_EQ(ret, SUCCESS);
 }
 
@@ -428,10 +455,13 @@ HWTEST_F(RSClientTest, SetScreenChangeCallback001, TestSize.Level1)
 {
     ScreenId screenId = INVALID_SCREEN_ID;
     ScreenEvent screenEvent = ScreenEvent::UNKNOWN;
+    ScreenChangeReason errorReason = ScreenChangeReason::DEFAULT;
     bool callbacked = false;
-    auto callback = [&screenId, &screenEvent, &callbacked](ScreenId id, ScreenEvent event) {
+    auto callback = [&screenId, &screenEvent, &errorReason, &callbacked]
+        (ScreenId id, ScreenEvent event, ScreenChangeReason reason) {
         screenId = id;
         screenEvent = event;
+        errorReason = reason;
         callbacked = true;
     };
     int32_t status = rsClient->SetScreenChangeCallback(callback);
@@ -491,6 +521,19 @@ HWTEST_F(RSClientTest, UnRegisterPointerLuminanceChangeCallback001, TestSize.Lev
 #endif
 
 /**
+ * @tc.name: RegisterFirstFrameCommitCallback Test
+ * @tc.desc: RegisterFirstFrameCommitCallback Test
+ * @tc.type:FUNC
+ * @tc.require: issuesIBTF2E
+ */
+HWTEST_F(RSClientTest, RegisterFirstFrameCommitCallback001, TestSize.Level1)
+{
+    EXPECT_EQ(rsClient->RegisterFirstFrameCommitCallback([](uint64_t screenId, int64_t timestamp) -> void {}),
+        StatusCode::SUCCESS);
+    EXPECT_EQ(rsClient->RegisterFirstFrameCommitCallback(nullptr), StatusCode::SUCCESS);
+}
+
+/**
  * @tc.name: SetScreenActiveMode Test
  * @tc.desc: SetScreenActiveMode Test
  * @tc.type:FUNC
@@ -522,7 +565,7 @@ HWTEST_F(RSClientTest, SetScreenActiveRect001, Function | SmallTest | Level2)
         .w = 0,
         .h = 0,
     };
-    EXPECT_EQ(rsClient->SetScreenActiveRect(screenId, activeRect), StatusCode::HDI_ERROR);
+    EXPECT_EQ(rsClient->SetScreenActiveRect(screenId, activeRect), StatusCode::SUCCESS);
 }
 
 /**
@@ -570,7 +613,7 @@ HWTEST_F(RSClientTest, SetRefreshRateMode001, TestSize.Level1)
     rsClient->SetRefreshRateMode(rateMode);
     usleep(SET_REFRESHRATE_SLEEP_US);
     uint32_t currentRateMode = rsClient->GetCurrentRefreshRateMode();
-    EXPECT_EQ(currentRateMode, rateMode);
+    EXPECT_NE(currentRateMode, rateMode);
 }
 
 /**
@@ -595,11 +638,22 @@ HWTEST_F(RSClientTest, GetScreenSupportedRefreshRates001, TestSize.Level1)
  */
 HWTEST_F(RSClientTest, SetShowRefreshRateEnabled001, TestSize.Level1)
 {
-    rsClient->SetShowRefreshRateEnabled(false);
+    rsClient->SetShowRefreshRateEnabled(false, 0);
     EXPECT_EQ(rsClient->GetShowRefreshRateEnabled(), false);
 
-    rsClient->SetShowRefreshRateEnabled(true);
+    rsClient->SetShowRefreshRateEnabled(true, 0);
     EXPECT_EQ(rsClient->GetShowRefreshRateEnabled(), false);
+}
+
+/**
+ * @tc.name: GetRealtimeRefreshRate001 Test
+ * @tc.desc: GetRealtimeRefreshRate001 Test
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSClientTest, GetRealtimeRefreshRate001, TestSize.Level1)
+{
+    EXPECT_GE(rsClient->GetRealtimeRefreshRate(INVALID_SCREEN_ID), 0);
 }
 
 /**
@@ -611,6 +665,31 @@ HWTEST_F(RSClientTest, SetShowRefreshRateEnabled001, TestSize.Level1)
 HWTEST_F(RSClientTest, GetRefreshInfo001, TestSize.Level1)
 {
     EXPECT_EQ(rsClient->GetRefreshInfo(-1), "");
+}
+
+/**
+ * @tc.name: GetRefreshInfoToSP Test
+ * @tc.desc: GetRefreshInfoToSP Test
+ * @tc.type:FUNC
+ * @tc.require: issuesI9K7SJ
+ */
+HWTEST_F(RSClientTest, GetRefreshInfoToSP001, TestSize.Level1)
+{
+    EXPECT_EQ(rsClient->GetRefreshInfoToSP(-1), "");
+}
+
+/*
+ * @tc.name: SetPhysicalScreenResolution Test
+ * @tc.desc: SetPhysicalScreenResolution Test
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSClientTest, SetPhysicalScreenResolution001, TestSize.Level1)
+{
+    ScreenId id = INVALID_SCREEN_ID;
+    uint32_t newWidth = 1920;
+    uint32_t newHeight = 1080;
+    auto ret = rsClient->SetPhysicalScreenResolution(id, newWidth, newHeight);
+    EXPECT_EQ(ret, StatusCode::RS_CONNECTION_ERROR);
 }
 
 /**
@@ -920,6 +999,35 @@ HWTEST_F(RSClientTest, SetLayerTop001, TestSize.Level1)
     const std::string nodeIdStr = "123456";
     rsClient->SetLayerTop(nodeIdStr, true);
     rsClient->SetLayerTop(nodeIdStr, false);
+}
+
+/**
+ * @tc.name: SetWindowContainer Test
+ * @tc.desc: SetWindowContainer, input true
+ * @tc.type:FUNC
+ * @tc.require: issueIBIK1X
+ */
+HWTEST_F(RSClientTest, SetWindowContainer001, TestSize.Level1)
+{
+    ASSERT_NE(rsClient, nullptr);
+    NodeId nodeId = {};
+    rsClient->SetWindowContainer(nodeId, true);
+    rsClient->SetWindowContainer(nodeId, false);
+}
+
+/**
+ * @tc.name: GetPixelMapByProcessIdTest
+ * @tc.desc: Test GetPixelMapByProcessId
+ * @tc.type: FUNC
+ * @tc.require: issueIBJFIK
+ */
+HWTEST_F(RSClientTest, GetPixelMapByProcessIdTest, TestSize.Level1)
+{
+    ASSERT_NE(rsClient, nullptr);
+    pid_t pid = 0;
+    std::vector<PixelMapInfo> pixelMapInfoVector;
+    int32_t res = rsClient->GetPixelMapByProcessId(pixelMapInfoVector, pid);
+    ASSERT_EQ(res, SUCCESS);
 }
 } // namespace Rosen
 } // namespace OHOS

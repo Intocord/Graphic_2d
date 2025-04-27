@@ -19,25 +19,32 @@
 #include "common/rs_obj_abs_geometry.h"
 #include "platform/common/rs_log.h"
 #include "property/rs_properties_painter.h"
+#include "render/rs_blur_filter.h"
 #include "render/rs_drawing_filter.h"
+#include "render/rs_foreground_effect_filter.h"
 #include "render/rs_kawase_blur_shader_filter.h"
 #include "render/rs_mesa_blur_shader_filter.h"
 #include "render/rs_linear_gradient_blur_shader_filter.h"
 #include "render/rs_magnifier_shader_filter.h"
 #include "render/rs_material_filter.h"
+#include "render/rs_motion_blur_filter.h"
+#include "render/rs_shader_filter.h"
 #include "render/rs_color_picker.h"
 #include "render/rs_maskcolor_shader_filter.h"
+#include "utils/graphic_coretrace.h"
 
 namespace OHOS {
 namespace Rosen {
 namespace {
 constexpr int TRACE_LEVEL_TWO = 2;
 constexpr int PARAM_DOUBLE = 2;
-} // namespace
+}
 
 std::shared_ptr<Drawing::RuntimeEffect> RSPropertyDrawableUtils::binarizationShaderEffect_ = nullptr;
 std::shared_ptr<Drawing::RuntimeEffect> RSPropertyDrawableUtils::dynamicDimShaderEffect_ = nullptr;
 std::shared_ptr<Drawing::RuntimeEffect> RSPropertyDrawableUtils::dynamicBrightnessBlenderEffect_ = nullptr;
+std::shared_ptr<Drawing::RuntimeEffect> RSPropertyDrawableUtils::dynamicBrightnessLinearBlenderEffect_ = nullptr;
+std::shared_ptr<Drawing::RuntimeEffect> RSPropertyDrawableUtils::lightUpEffectBlender_ = nullptr;
 
 Drawing::RoundRect RSPropertyDrawableUtils::RRect2DrawingRRect(const RRect& rr)
 {
@@ -132,7 +139,7 @@ bool RSPropertyDrawableUtils::PickColorSyn(Drawing::Canvas* canvas, Drawing::Pat
     }
     auto scaledImage = GpuScaleImage(canvas, shadowRegionImage);
     if (scaledImage == nullptr) {
-        ROSEN_LOGE("RSPropertyDrawableUtils::PickColorSyn scaledImage is null");
+        ROSEN_LOGE("RSPropertyDrawableUtils::PickColorSyn GpuScaleImageids null");
         return false;
     }
     std::shared_ptr<Drawing::Pixmap> dst;
@@ -266,7 +273,7 @@ void RSPropertyDrawableUtils::CeilMatrixTrans(Drawing::Canvas* canvas)
 
 void RSPropertyDrawableUtils::DrawFilter(Drawing::Canvas* canvas,
     const std::shared_ptr<RSFilter>& rsFilter, const std::unique_ptr<RSFilterCacheManager>& cacheManager,
-    const bool isForegroundFilter, bool shouldClearFilteredCache)
+    const bool isForegroundFilter)
 {
     if (!RSSystemProperties::GetBlurEnabled()) {
         ROSEN_LOGD("RSPropertyDrawableUtils::DrawFilter close blur.");
@@ -282,10 +289,12 @@ void RSPropertyDrawableUtils::DrawFilter(Drawing::Canvas* canvas,
     }
 
     auto filter = std::static_pointer_cast<RSDrawingFilter>(rsFilter);
-    auto clipIBounds = canvas->GetDeviceClipBounds();
+    auto clipIBounds = canvas->GetRoundInDeviceClipBounds();
     RS_OPTIONAL_TRACE_NAME("DrawFilter " + rsFilter->GetDescription());
     RS_OPTIONAL_TRACE_NAME_FMT_LEVEL(TRACE_LEVEL_TWO, "DrawFilter, filterType: %d, %s, bounds: %s",
-        rsFilter->GetFilterType(), rsFilter->GetDetailedDescription().c_str(), clipIBounds.ToString().c_str());
+        isForegroundFilter, rsFilter->GetDetailedDescription().c_str(), clipIBounds.ToString().c_str());
+    ROSEN_LOGD("RSPropertyDrawableUtils::DrawFilter filterType: %{public}d, %{public}s, bounds: %{public}s",
+        isForegroundFilter, rsFilter->GetDetailedDescription().c_str(), clipIBounds.ToString().c_str());
     g_blurCnt++;
 
     auto surface = canvas->GetSurface();
@@ -319,7 +328,7 @@ void RSPropertyDrawableUtils::DrawFilter(Drawing::Canvas* canvas,
 
 #if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
     // Optional use cacheManager to draw filter
-    if (!paintFilterCanvas->GetDisableFilterCache() && cacheManager != nullptr && RSProperties::FilterCacheEnabled) {
+    if (!paintFilterCanvas->GetDisableFilterCache() && cacheManager != nullptr && RSProperties::filterCacheEnabled_) {
         if (cacheManager->GetCachedType() == FilterCacheType::FILTERED_SNAPSHOT) {
             g_blurCnt--;
         }
@@ -328,10 +337,9 @@ void RSPropertyDrawableUtils::DrawFilter(Drawing::Canvas* canvas,
         if (rsShaderFilter != nullptr) {
             auto tmpFilter = std::static_pointer_cast<RSLinearGradientBlurShaderFilter>(rsShaderFilter);
             tmpFilter->IsOffscreenCanvas(true);
-            filter->SetSnapshotOutset(false);
         }
-        cacheManager->DrawFilter(*paintFilterCanvas, filter, shouldClearFilteredCache);
-        cacheManager->CompactFilterCache(shouldClearFilteredCache); // flag for clear witch cache after drawing
+        cacheManager->DrawFilter(*paintFilterCanvas, filter);
+        cacheManager->CompactFilterCache(); // flag for clear witch cache after drawing
         return;
     }
 #endif
@@ -341,15 +349,14 @@ void RSPropertyDrawableUtils::DrawFilter(Drawing::Canvas* canvas,
     if (rsShaderFilter != nullptr) {
         auto tmpFilter = std::static_pointer_cast<RSLinearGradientBlurShaderFilter>(rsShaderFilter);
         tmpFilter->IsOffscreenCanvas(true);
-        filter->SetSnapshotOutset(false);
     }
 
     if (imageClipIBounds.IsEmpty()) {
         return;
     }
-    auto imageSnapshot = surface->GetImageSnapshot(imageClipIBounds);
+    auto imageSnapshot = surface->GetImageSnapshot(imageClipIBounds, false);
     if (imageSnapshot == nullptr) {
-        ROSEN_LOGD("RSPropertyDrawableUtils::DrawFilter image null");
+        ROSEN_LOGE("RSPropertyDrawableUtils::DrawFilter image null");
         return;
     }
     if (RSSystemProperties::GetImageGpuResourceCacheEnable(imageSnapshot->GetWidth(), imageSnapshot->GetHeight())) {
@@ -432,7 +439,7 @@ int RSPropertyDrawableUtils::GetAndResetBlurCnt()
 
 void RSPropertyDrawableUtils::DrawBackgroundEffect(
     RSPaintFilterCanvas* canvas, const std::shared_ptr<RSFilter>& rsFilter,
-    const std::unique_ptr<RSFilterCacheManager>& cacheManager, bool shouldClearFilteredCache,
+    const std::unique_ptr<RSFilterCacheManager>& cacheManager,
     Drawing::RectI& bounds, bool behindWindow)
 {
     if (rsFilter == nullptr) {
@@ -454,14 +461,16 @@ void RSPropertyDrawableUtils::DrawBackgroundEffect(
     RS_OPTIONAL_TRACE_NAME("RSPropertyDrawableUtils::DrawBackgroundEffect " + rsFilter->GetDescription());
     RS_OPTIONAL_TRACE_NAME_FMT_LEVEL(TRACE_LEVEL_TWO, "EffectComponent, %s, bounds: %s",
         rsFilter->GetDetailedDescription().c_str(), clipIBounds.ToString().c_str());
+    ROSEN_LOGD("RSPropertyDrawableUtils::DrawBackgroundEffect EffectComponent, %{public}s, bounds: %{public}s",
+        rsFilter->GetDetailedDescription().c_str(), clipIBounds.ToString().c_str());
 #if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
     // Optional use cacheManager to draw filter
-    if (RSProperties::FilterCacheEnabled && cacheManager != nullptr && !canvas->GetDisableFilterCache()) {
+    if (RSProperties::filterCacheEnabled_ && cacheManager != nullptr && !canvas->GetDisableFilterCache()) {
         if (cacheManager->GetCachedType() == FilterCacheType::FILTERED_SNAPSHOT) {
             g_blurCnt--;
         }
         auto&& data = cacheManager->GeneratedCachedEffectData(*canvas, filter, clipIBounds, clipIBounds);
-        cacheManager->CompactFilterCache(shouldClearFilteredCache); // flag for clear witch cache after drawing
+        cacheManager->CompactFilterCache(); // flag for clear witch cache after drawing
         behindWindow ? canvas->SetBehindWindowData(data) : canvas->SetEffectData(data);
         return;
     }
@@ -533,23 +542,51 @@ void RSPropertyDrawableUtils::DrawLightUpEffect(Drawing::Canvas* canvas, const f
         return;
     }
 
-    auto clipBounds = canvas->GetDeviceClipBounds();
-    auto image = surface->GetImageSnapshot(clipBounds);
-    if (image == nullptr) {
-        ROSEN_LOGE("RSPropertyDrawableUtils::DrawLightUpEffect image is null");
-        return;
-    }
-
-    Drawing::Matrix scaleMat;
-    auto imageShader = Drawing::ShaderEffect::CreateImageShader(*image, Drawing::TileMode::CLAMP,
-        Drawing::TileMode::CLAMP, Drawing::SamplingOptions(Drawing::FilterMode::LINEAR), scaleMat);
-    auto shader = Drawing::ShaderEffect::CreateLightUp(lightUpEffectDegree, *imageShader);
+    auto blender = MakeLightUpEffectBlender(lightUpEffectDegree);
     Drawing::Brush brush;
-    brush.SetShaderEffect(shader);
-    Drawing::AutoCanvasRestore acr(*canvas, true);
-    canvas->ResetMatrix();
-    canvas->Translate(clipBounds.GetLeft(), clipBounds.GetTop());
+    brush.SetBlender(blender);
     canvas->DrawBackground(brush);
+}
+
+std::shared_ptr<Drawing::Blender> RSPropertyDrawableUtils::MakeLightUpEffectBlender(const float lightUpDeg)
+{
+    static constexpr char prog[] = R"(
+        uniform half lightUpDeg;
+
+        vec3 rgb2hsv(in vec3 c)
+        {
+            vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
+            vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
+            vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
+            float d = q.x - min(q.w, q.y);
+            float e = 1.0e-10;
+            return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + e)), d / (q.x + e), q.x);
+        }
+        vec3 hsv2rgb(in vec3 c)
+        {
+            vec3 rgb = clamp(abs(mod(c.x * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
+            return c.z * mix(vec3(1.0), rgb, c.y);
+        }
+        vec4 main(vec4 drawing_src, vec4 drawing_dst) {
+            drawing_dst = max(drawing_dst, 0.0);
+            vec3 c = vec3(drawing_dst.r, drawing_dst.g, drawing_dst.b);
+            vec3 hsv = rgb2hsv(c);
+            float satUpper = clamp(hsv.y * 1.2, 0.0, 1.0);
+            hsv.y = mix(satUpper, hsv.y, lightUpDeg);
+            hsv.z += lightUpDeg - 1.0;
+            hsv.z = max(hsv.z, 0.0);
+            return vec4(hsv2rgb(hsv), drawing_dst.a);
+        }
+    )";
+    if (lightUpEffectBlender_ == nullptr) {
+        lightUpEffectBlender_ = Drawing::RuntimeEffect::CreateForBlender(prog);
+        if (lightUpEffectBlender_ == nullptr) {
+            return nullptr;
+        }
+    }
+    auto builder = std::make_shared<Drawing::RuntimeBlenderBuilder>(lightUpEffectBlender_);
+    builder->SetUniform("lightUpDeg", lightUpDeg);
+    return builder->MakeBlender();
 }
 
 void RSPropertyDrawableUtils::DrawDynamicDim(Drawing::Canvas* canvas, const float dynamicDimDegree)
@@ -567,7 +604,7 @@ void RSPropertyDrawableUtils::DrawDynamicDim(Drawing::Canvas* canvas, const floa
     }
 
     auto clipBounds = canvas->GetDeviceClipBounds();
-    auto image = surface->GetImageSnapshot(clipBounds);
+    auto image = surface->GetImageSnapshot(clipBounds, false);
     if (image == nullptr) {
         ROSEN_LOGE("RSPropertyDrawableUtils::DrawDynamicDim image is null");
         return;
@@ -674,40 +711,95 @@ std::shared_ptr<Drawing::ShaderEffect> RSPropertyDrawableUtils::MakeBinarization
 }
 
 std::shared_ptr<Drawing::Blender> RSPropertyDrawableUtils::MakeDynamicBrightnessBlender(
-    const RSDynamicBrightnessPara& params, float ratio)
+    const RSDynamicBrightnessPara& params)
 {
     if (!RSSystemProperties::GetDynamicBrightnessEnabled()) {
         return nullptr;
     }
 
-    auto builder = MakeDynamicBrightnessBuilder();
-    if (!builder) {
-        ROSEN_LOGE("RSPropertyDrawableUtils::MakeDynamicBrightnessBlender make builder fail");
-        return nullptr;
+    std::shared_ptr<Drawing::RuntimeBlenderBuilder> builder;
+    if (ROSEN_EQ(params.rates_.x_, 0.f) && ROSEN_EQ(params.rates_.y_, 0.f) && ROSEN_EQ(params.fraction_, 0.f)) {
+        builder = MakeDynamicBrightnessLinearBuilder();
+        ROSEN_LOGD("RSPropertyDrawableUtils::MakeDynamicBrightnessBlender equivalent blender in the linear case");
+        if (!builder) {
+            ROSEN_LOGE("RSPropertyDrawableUtils::MakeDynamicBrightnessBlender make linear builder fail");
+            return nullptr;
+        }
+        // pre-process for pos and neg params
+        float minusSat = 1.f - params.saturation_;
+        bool swap = ROSEN_LE(minusSat, 0.f);
+        const auto& posCoeffTmp = swap ? params.negCoeff_ : params.posCoeff_;
+        const auto& negCoeffTmp = swap ? params.posCoeff_ : params.negCoeff_;
+        builder->SetUniform("ubo_posr", posCoeffTmp.x_ * minusSat);
+        builder->SetUniform("ubo_posg", posCoeffTmp.y_ * minusSat);
+        builder->SetUniform("ubo_posb", posCoeffTmp.z_ * minusSat);
+        builder->SetUniform("ubo_negr", negCoeffTmp.x_ * minusSat);
+        builder->SetUniform("ubo_negg", negCoeffTmp.y_ * minusSat);
+        builder->SetUniform("ubo_negb", negCoeffTmp.z_ * minusSat);
+    } else {
+        builder = MakeDynamicBrightnessBuilder();
+        if (!builder) {
+            ROSEN_LOGE("RSPropertyDrawableUtils::MakeDynamicBrightnessBlender make builder fail");
+            return nullptr;
+        }
+        builder->SetUniform("ubo_fract", std::clamp(params.fraction_, 0.0f, 1.0f));
+        builder->SetUniform("ubo_cubic", params.rates_.x_);
+        builder->SetUniform("ubo_quad", params.rates_.y_);
+        builder->SetUniform("ubo_baseSat", params.saturation_);
+        builder->SetUniform("ubo_posr", params.posCoeff_.x_);
+        builder->SetUniform("ubo_posg", params.posCoeff_.y_);
+        builder->SetUniform("ubo_posb", params.posCoeff_.z_);
+        builder->SetUniform("ubo_negr", params.negCoeff_.x_);
+        builder->SetUniform("ubo_negg", params.negCoeff_.y_);
+        builder->SetUniform("ubo_negb", params.negCoeff_.z_);
     }
 
     RS_OPTIONAL_TRACE_NAME("RSPropertyDrawableUtils::MakeDynamicBrightnessBlender");
-    builder->SetUniform("ubo_ratio", ratio);
-    builder->SetUniform("ubo_fract", std::clamp(params.fraction_, 0.0f, 1.0f));
-    builder->SetUniform("ubo_cubic", params.rates_.x_);
-    builder->SetUniform("ubo_quad", params.rates_.y_);
     builder->SetUniform("ubo_rate", params.rates_.z_);
     builder->SetUniform("ubo_degree", params.rates_.w_);
-    builder->SetUniform("ubo_baseSat", params.saturation_);
-    builder->SetUniform("ubo_posr", params.posCoeff_.x_);
-    builder->SetUniform("ubo_posg", params.posCoeff_.y_);
-    builder->SetUniform("ubo_posb", params.posCoeff_.z_);
-    builder->SetUniform("ubo_negr", params.negCoeff_.x_);
-    builder->SetUniform("ubo_negg", params.negCoeff_.y_);
-    builder->SetUniform("ubo_negb", params.negCoeff_.z_);
     return builder->MakeBlender();
+}
+
+std::shared_ptr<Drawing::RuntimeBlenderBuilder> RSPropertyDrawableUtils::MakeDynamicBrightnessLinearBuilder()
+{
+    RS_OPTIONAL_TRACE_NAME("RSPropertyDrawableUtils::MakeDynamicBrightnessLinearBuilder");
+    static constexpr char prog[] = R"(
+        uniform half ubo_rate;
+        uniform half ubo_degree;
+        uniform half ubo_posr;
+        uniform half ubo_posg;
+        uniform half ubo_posb;
+        uniform half ubo_negr;
+        uniform half ubo_negg;
+        uniform half ubo_negb;
+
+        const half3 baseVec = half3(0.2412016, 0.6922296, 0.0665688);
+        half3 sat(half3 inColor, half3 pos, half3 neg) {
+            half3 delta = dot(inColor, baseVec) - inColor;
+            half3 v = mix(neg, pos, step(0, delta));
+            return saturate(delta * v + inColor);
+        }
+
+        half4 main(half4 src, half4 dst) {
+            half2 coeff = half2(ubo_rate, ubo_degree);
+            half3 color = coeff.x * dst.rgb + coeff.y * dst.a;
+            half3 pos = half3(ubo_posr, ubo_posg, ubo_posb);
+            half3 neg = half3(ubo_negr, ubo_negg, ubo_negb);
+            color = sat(color, pos, neg);
+            return half4(mix(dst.rgb, color, src.a), dst.a);
+        }
+    )";
+    if (dynamicBrightnessLinearBlenderEffect_ == nullptr) {
+        dynamicBrightnessLinearBlenderEffect_ = Drawing::RuntimeEffect::CreateForBlender(prog);
+        if (dynamicBrightnessLinearBlenderEffect_ == nullptr) { return nullptr; }
+    }
+    return std::make_shared<Drawing::RuntimeBlenderBuilder>(dynamicBrightnessLinearBlenderEffect_);
 }
 
 std::shared_ptr<Drawing::RuntimeBlenderBuilder> RSPropertyDrawableUtils::MakeDynamicBrightnessBuilder()
 {
     RS_OPTIONAL_TRACE_NAME("RSPropertyDrawableUtils::MakeDynamicBrightnessBuilder");
     static constexpr char prog[] = R"(
-        uniform half ubo_ratio;
         uniform half ubo_fract;
         uniform half ubo_rate;
         uniform half ubo_degree;
@@ -722,31 +814,30 @@ std::shared_ptr<Drawing::RuntimeBlenderBuilder> RSPropertyDrawableUtils::MakeDyn
         uniform half ubo_negb;
 
         const vec3 baseVec = vec3(0.2412016, 0.6922296, 0.0665688);
-        const float eps = 1e-6;
+        const half eps = 1e-5;
         half3 getUnpremulRGB(half4 color) {
-            half factor = 1.0 / (max(ubo_ratio, eps) * max(color.a, eps));
-            return clamp(color.rgb * factor, 0.0, 1.0);
+            half factor = 1.0 / (max(color.a, eps));
+            return saturate(color.rgb * factor);
         }
         half3 gray(half3 x, half4 coeff) {
             return coeff.x * x * x * x + coeff.y * x * x + coeff.z * x + coeff.w;
         }
         half3 sat(half3 inColor, half n, half3 pos, half3 neg) {
-            half base = dot(inColor, baseVec) * (1.0 - n);
-            half3 delta = base + inColor * n - inColor;
-            half3 posDelta = inColor + delta * pos;
-            half3 negDelta = inColor + delta * neg;
-            half3 test = mix(negDelta, posDelta, step(0, delta));
-            return test;
+            half3 r = (1.0 - n) * inColor;
+            half base = dot(r, baseVec);
+            half3 delta = base - r;
+            half3 v = mix(neg, pos, step(0, delta));
+            return saturate(inColor + delta * v);
         }
+
         half4 main(half4 src, half4 dst) {
             half4 coeff = half4(ubo_cubic, ubo_quad, ubo_rate, ubo_degree);
             half3 color = gray(getUnpremulRGB(dst), coeff);
             half3 pos = half3(ubo_posr, ubo_posg, ubo_posb);
             half3 neg = half3(ubo_negr, ubo_negg, ubo_negb);
             color = sat(color, ubo_baseSat, pos, neg);
-            color = clamp(color, 0.0, 1.0);
             color = mix(color, getUnpremulRGB(src), ubo_fract);
-            return half4(mix(dst.rgb, color * ubo_ratio * dst.a, src.a), dst.a);
+            return half4(mix(dst.rgb, color * dst.a, src.a), dst.a);
         }
     )";
     if (dynamicBrightnessBlenderEffect_ == nullptr) {
@@ -813,27 +904,22 @@ void RSPropertyDrawableUtils::DrawPixelStretch(Drawing::Canvas* canvas, const st
         ROSEN_LOGE("RSPropertyDrawableUtils::DrawPixelStretch get invert matrix failed.");
         return;
     }
-
-    // convert local coord to world coord
-    Drawing::Rect tmpBounds;
-    auto bounds = Rect2DrawingRect(boundsRect);
-    if (!canvas->GetTotalMatrix().MapRect(tmpBounds, bounds)) {
-        ROSEN_LOGE("RSPropertyDrawableUtils::DrawPixelStretch map rect failed.");
-        return;
-    }
+    Drawing::Rect localClipBounds;
+    canvas->Save();
+    canvas->ClipRect(Rect2DrawingRect(boundsRect), Drawing::ClipOp::INTERSECT, false);
+    auto tmpBounds = canvas->GetDeviceClipBounds();
     RS_OPTIONAL_TRACE_NAME_FMT_LEVEL(TRACE_LEVEL_TWO,
         "RSPropertyDrawableUtils::DrawPixelStretch, tmpBounds: %s", tmpBounds.ToString().c_str());
-
+    canvas->Restore();
     Drawing::Rect clipBounds(
         tmpBounds.GetLeft(), tmpBounds.GetTop(), tmpBounds.GetRight() - 1, tmpBounds.GetBottom() - 1);
     Drawing::Rect fClipBounds(clipBounds.GetLeft(), clipBounds.GetTop(), clipBounds.GetRight(), clipBounds.GetBottom());
 
-    Drawing::Rect localClipBounds;
     if (!worldToLocalMat.MapRect(localClipBounds, fClipBounds)) {
         ROSEN_LOGE("RSPropertyDrawableUtils::DrawPixelStretch map rect failed.");
         return;
     }
-
+    auto bounds = Rect2DrawingRect(boundsRect);
     if (!bounds.Intersect(localClipBounds)) {
         ROSEN_LOGE("RSPropertyDrawableUtils::DrawPixelStretch intersect clipbounds failed");
         return;
@@ -924,14 +1010,13 @@ Drawing::Path RSPropertyDrawableUtils::CreateShadowPath(const std::shared_ptr<RS
 void RSPropertyDrawableUtils::DrawShadow(Drawing::Canvas* canvas, Drawing::Path& path, const float& offsetX,
     const float& offsetY, const float& elevation, const bool& isFilled, Color spotColor)
 {
+    RECORD_GPURESOURCE_CORETRACE_CALLER(Drawing::CoreFunction::
+        RS_RSPROPERTYDRAWABLEUTILS_DRAWSHADOW);
     RS_OPTIONAL_TRACE_NAME_FMT_LEVEL(TRACE_LEVEL_TWO,
         "RSPropertyDrawableUtils::DrawShadow, ShadowElevation: %f, ShadowOffsetX: "
         "%f, ShadowOffsetY: %f, bounds: %s",
         elevation, offsetX, offsetY, path.GetBounds().ToString().c_str());
     Drawing::AutoCanvasRestore acr(*canvas, true);
-    if (RSSystemProperties::IsPhoneType()) {
-        CeilMatrixTrans(canvas);
-    }
     if (!isFilled) {
         canvas->ClipPath(path, Drawing::ClipOp::DIFFERENCE, true);
     }
@@ -951,6 +1036,8 @@ void RSPropertyDrawableUtils::DrawShadow(Drawing::Canvas* canvas, Drawing::Path&
 void RSPropertyDrawableUtils::DrawShadowMaskFilter(Drawing::Canvas* canvas, Drawing::Path& path, const float& offsetX,
     const float& offsetY, const float& radius, const bool& isFilled, Color spotColor)
 {
+    RECORD_GPURESOURCE_CORETRACE_CALLER(Drawing::CoreFunction::
+        RS_RSPROPERTYDRAWABLEUTILS_DRAWSHADOWMASKFILTER);
     RS_OPTIONAL_TRACE_NAME_FMT_LEVEL(TRACE_LEVEL_TWO,
         "RSPropertyDrawableUtils::DrawShadowMaskFilter, Radius: %f, ShadowOffsetX: "
         "%f, ShadowOffsetY: %f, bounds: %s",
@@ -969,7 +1056,16 @@ void RSPropertyDrawableUtils::DrawShadowMaskFilter(Drawing::Canvas* canvas, Draw
         Drawing::MaskFilter::CreateBlurMaskFilter(Drawing::BlurType::NORMAL, radius));
     brush.SetFilter(filter);
     canvas->AttachBrush(brush);
-    canvas->DrawPath(path);
+    auto stencilVal = canvas->GetStencilVal();
+    if (stencilVal > 0) {
+        --stencilVal; // shadow positioned under app window
+    }
+    if (stencilVal > Drawing::Canvas::INVALID_STENCIL_VAL && stencilVal < canvas->GetMaxStencilVal()) {
+        RS_OPTIONAL_TRACE_NAME_FMT("DrawPathWithStencil, stencilVal: %" PRId64 "", stencilVal);
+        canvas->DrawPathWithStencil(path, static_cast<uint32_t>(stencilVal));
+    } else {
+        canvas->DrawPath(path);
+    }
     canvas->DetachBrush();
 }
 
@@ -977,7 +1073,8 @@ void RSPropertyDrawableUtils::DrawUseEffect(RSPaintFilterCanvas* canvas, UseEffe
 {
     const auto& effectData = useEffectType == UseEffectType::EFFECT_COMPONENT ?
         canvas->GetEffectData() : canvas->GetBehindWindowData();
-    if (effectData == nullptr || effectData->cachedImage_ == nullptr || !RSSystemProperties::GetEffectMergeEnabled()) {
+    if (effectData == nullptr || effectData->cachedImage_ == nullptr ||
+        !(RSSystemProperties::GetEffectMergeEnabled() && RSFilterCacheManager::isCCMEffectMergeEnable_)) {
         return;
     }
     RS_TRACE_FUNC();
@@ -1001,6 +1098,9 @@ void RSPropertyDrawableUtils::DrawUseEffect(RSPaintFilterCanvas* canvas, UseEffe
         static_cast<float>(effectData->cachedRect_.GetTop()), Drawing::SamplingOptions());
     RS_OPTIONAL_TRACE_NAME_FMT("RSPropertyDrawableUtils::DrawUseEffect cachedRect_:%s, DeviceClipBounds:%s, "
         "IdentityMatrix: %d", effectData->cachedRect_.ToString().c_str(),
+        canvas->GetDeviceClipBounds().ToString().c_str(), effectData->cachedMatrix_.IsIdentity());
+    ROSEN_LOGD("RSPropertyDrawableUtils::DrawUseEffect cachedRect_:%{public}s, DeviceClipBounds:%{public}s, "
+        "IdentityMatrix: %{public}d", effectData->cachedRect_.ToString().c_str(),
         canvas->GetDeviceClipBounds().ToString().c_str(), effectData->cachedMatrix_.IsIdentity());
     canvas->DetachBrush();
 }
@@ -1046,13 +1146,71 @@ void RSPropertyDrawableUtils::BeginBlender(RSPaintFilterCanvas& canvas, std::sha
 
     // save layer mode
     Drawing::Brush blendBrush_;
-    blendBrush_.SetAlphaF(canvas.GetAlpha());
+
+    // The savelayer in the RSPaintFilterCanvas will automatically apply alpha to the brush.
+    // If the alpha of the canvas is set to the brush here, the final transparency will be
+    // alpha * alpha, not alpha.
+    if (blendModeApplyType == static_cast<int>(RSColorBlendApplyType::SAVE_LAYER_ALPHA)) {
+        blendBrush_.SetAlphaF(canvas.GetAlpha());
+    }
     blendBrush_.SetBlender(blender);
     Drawing::SaveLayerOps maskLayerRec(nullptr, &blendBrush_, 0);
     canvas.SaveLayer(maskLayerRec);
     canvas.SetBlender(nullptr);
     canvas.SaveAlpha();
     canvas.SetAlpha(1.0f);
+}
+
+void RSPropertyDrawableUtils::DrawFilterWithDRM(Drawing::Canvas* canvas, bool isDark)
+{
+    Drawing::Brush brush;
+    int16_t alpha = 245; // give a nearly opaque mask to replace blur effect
+    RSColor demoColor;
+    if (isDark) {
+        int16_t rgb_dark = 80;
+        demoColor = RSColor(rgb_dark, rgb_dark, rgb_dark, alpha);
+    } else {
+        int16_t rgb_light = 235;
+        demoColor = RSColor(rgb_light, rgb_light, rgb_light, alpha);
+    }
+
+    float sat = 1.0f;
+    float brightness = 0.9f;
+    float normalizedDegree = brightness - sat;
+    const float brightnessMat[] = {
+        1.0f,
+        0.0f,
+        0.0f,
+        0.0f,
+        normalizedDegree,
+        0.0f,
+        1.0f,
+        0.0f,
+        0.0f,
+        normalizedDegree,
+        0.0f,
+        0.0f,
+        1.0f,
+        0.0f,
+        normalizedDegree,
+        0.0f,
+        0.0f,
+        0.0f,
+        1.0f,
+        0.0f,
+    };
+    Drawing::ColorMatrix cm;
+    cm.SetSaturation(sat);
+    float cmArray[Drawing::ColorMatrix::MATRIX_SIZE];
+    cm.GetArray(cmArray);
+    std::shared_ptr<Drawing::ColorFilter> filterCompose =
+        Drawing::ColorFilter::CreateComposeColorFilter(cmArray, brightnessMat);
+    auto colorImageFilter = Drawing::ImageFilter::CreateColorFilterImageFilter(*filterCompose, nullptr);
+    Drawing::Filter filter;
+    filter.SetImageFilter(colorImageFilter);
+    brush.SetFilter(filter);
+    brush.SetColor(demoColor.AsArgbInt());
+    canvas->DrawBackground(brush);
 }
 
 void RSPropertyDrawableUtils::EndBlender(RSPaintFilterCanvas& canvas, int blendModeApplyType)
@@ -1085,7 +1243,10 @@ Color RSPropertyDrawableUtils::GetInvertBackgroundColor(RSPaintFilterCanvas& can
         RS_LOGI("RSPropertyDrawableUtils::GetInvertBackgroundColor not alpha");
         return RSPropertyDrawableUtils::CalculateInvertColor(backgroundColor);
     }
-    auto imageSnapshot = canvas.GetSurface()->GetImageSnapshot(canvas.GetDeviceClipBounds());
+    auto surface = canvas.GetSurface();
+    std::shared_ptr<Drawing::Image> imageSnapshot = surface == nullptr ?
+        nullptr :
+        surface->GetImageSnapshot(canvas.GetDeviceClipBounds());
     if (imageSnapshot == nullptr) {
         RS_LOGI("RSPropertyDrawableUtils::GetInvertBackgroundColor imageSnapshot null");
         return Color(0);
@@ -1220,58 +1381,6 @@ bool RSPropertyDrawableUtils::GetGravityMatrix(const Gravity& gravity, const Dra
     }
 }
 
-void RSPropertyDrawableUtils::DrawFilterWithDRM(Drawing::Canvas* canvas, bool isDark)
-{
-    Drawing::Brush brush;
-    int16_t alpha = 245; // give a nearly opaque mask to replace blur effect
-    RSColor demoColor;
-    if (isDark) {
-        int16_t rgb_dark = 80;
-        demoColor = RSColor(rgb_dark, rgb_dark, rgb_dark, alpha);
-    } else {
-        int16_t rgb_light = 235;
-        demoColor = RSColor(rgb_light, rgb_light, rgb_light, alpha);
-    }
-
-    float sat = 1.0f;
-    float brightness = 0.9f;
-    float normalizedDegree = brightness - sat;
-    const float brightnessMat[] = {
-        1.0f,
-        0.0f,
-        0.0f,
-        0.0f,
-        normalizedDegree,
-        0.0f,
-        1.0f,
-        0.0f,
-        0.0f,
-        normalizedDegree,
-        0.0f,
-        0.0f,
-        1.0f,
-        0.0f,
-        normalizedDegree,
-        0.0f,
-        0.0f,
-        0.0f,
-        1.0f,
-        0.0f,
-    };
-    Drawing::ColorMatrix cm;
-    cm.SetSaturation(sat);
-    float cmArray[Drawing::ColorMatrix::MATRIX_SIZE];
-    cm.GetArray(cmArray);
-    std::shared_ptr<Drawing::ColorFilter> filterCompose =
-        Drawing::ColorFilter::CreateComposeColorFilter(cmArray, brightnessMat);
-    auto colorImageFilter = Drawing::ImageFilter::CreateColorFilterImageFilter(*filterCompose, nullptr);
-    Drawing::Filter filter;
-    filter.SetImageFilter(colorImageFilter);
-    brush.SetFilter(filter);
-    brush.SetColor(demoColor.AsArgbInt());
-    canvas->DrawBackground(brush);
-}
-
 bool RSPropertyDrawableUtils::RSFilterSetPixelStretch(const RSProperties& property,
     const std::shared_ptr<RSFilter>& filter)
 {
@@ -1339,7 +1448,7 @@ std::shared_ptr<RSFilter> RSPropertyDrawableUtils::GenerateBehindWindowFilter(fl
     std::shared_ptr<Drawing::ColorFilter> colorFilter = GenerateMaterialColorFilter(saturation, brightness);
     std::shared_ptr<Drawing::ImageFilter> blurColorFilter =
         Drawing::ImageFilter::CreateColorBlurImageFilter(*colorFilter, radius, radius);
-        std::shared_ptr<RSDrawingFilter> filter = nullptr;
+    std::shared_ptr<RSDrawingFilter> filter = nullptr;
     if (RSSystemProperties::GetKawaseEnabled()) {
         std::shared_ptr<RSKawaseBlurShaderFilter> kawaseBlurFilter = std::make_shared<RSKawaseBlurShaderFilter>(radius);
         auto colorImageFilter = Drawing::ImageFilter::CreateColorFilterImageFilter(*colorFilter, nullptr);
@@ -1377,5 +1486,50 @@ std::shared_ptr<Drawing::ColorFilter> RSPropertyDrawableUtils::GenerateMaterialC
     cm.GetArray(cmArray);
     return Drawing::ColorFilter::CreateComposeColorFilter(cmArray, brightnessMat, Drawing::Clamp::NO_CLAMP);
 }
+
+bool RSPropertyDrawableUtils::IsBlurFilterType(const RSFilter::FilterType& filterType)
+{
+    switch (filterType) {
+        case RSFilter::BLUR :
+        case RSFilter::MATERIAL :
+        case RSFilter::LINEAR_GRADIENT_BLUR :
+        case RSFilter::FOREGROUND_EFFECT :
+        case RSFilter::MOTION_BLUR :
+            return true;
+        default:
+            return false;
+    }
+}
+
+float RSPropertyDrawableUtils::GetBlurFilterRadius(const std::shared_ptr<RSFilter>& rsFilter)
+{
+    if (!rsFilter) {
+        return 0;
+    }
+    switch (rsFilter->GetFilterType()) {
+        case RSFilter::BLUR :
+            return std::static_pointer_cast<RSBlurFilter>(rsFilter)->GetBlurRadiusX();
+        case RSFilter::MATERIAL :
+            return std::static_pointer_cast<RSMaterialFilter>(rsFilter)->GetRadius();
+        case RSFilter::LINEAR_GRADIENT_BLUR :
+            {
+                auto filter = std::static_pointer_cast<RSDrawingFilter>(rsFilter);
+                std::shared_ptr<RSShaderFilter> rsShaderFilter =
+                    filter->GetShaderFilterWithType(RSShaderFilter::LINEAR_GRADIENT_BLUR);
+                if (rsShaderFilter != nullptr) {
+                    auto tmpFilter = std::static_pointer_cast<RSLinearGradientBlurShaderFilter>(rsShaderFilter);
+                    return tmpFilter->GetLinearGradientBlurRadius();
+                }
+                return 0;
+            }
+        case RSFilter::FOREGROUND_EFFECT :
+            return std::static_pointer_cast<RSForegroundEffectFilter>(rsFilter)->GetRadius();
+        case RSFilter::MOTION_BLUR :
+            return std::static_pointer_cast<RSMotionBlurFilter>(rsFilter)->GetRadius();
+        default:
+            return 0;
+    }
+}
+
 } // namespace Rosen
 } // namespace OHOS

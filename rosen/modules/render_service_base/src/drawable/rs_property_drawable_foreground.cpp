@@ -17,6 +17,7 @@
 
 #include "common/rs_obj_abs_geometry.h"
 #include "drawable/rs_property_drawable_utils.h"
+#include "memory/rs_tag_tracker.h"
 #include "pipeline/rs_recording_canvas.h"
 #include "pipeline/rs_render_node.h"
 #include "platform/common/rs_log.h"
@@ -64,6 +65,10 @@ Drawing::RecordingCanvas::DrawFunc RSBinarizationDrawable::CreateDrawFunc() cons
 {
     auto ptr = std::static_pointer_cast<const RSBinarizationDrawable>(shared_from_this());
     return [ptr](Drawing::Canvas* canvas, const Drawing::Rect* rect) {
+#ifdef RS_ENABLE_GPU
+        RSTagTracker tagTracker(canvas ? canvas->GetGPUContext().get() : nullptr,
+            RSTagTracker::SOURCETYPE::SOURCE_RSBINARIZATIONDRAWABLE);
+#endif
         RSPropertyDrawableUtils::DrawBinarization(canvas, ptr->aiInvert_);
     };
 }
@@ -100,6 +105,10 @@ Drawing::RecordingCanvas::DrawFunc RSColorFilterDrawable::CreateDrawFunc() const
 {
     auto ptr = std::static_pointer_cast<const RSColorFilterDrawable>(shared_from_this());
     return [ptr](Drawing::Canvas* canvas, const Drawing::Rect* rect) {
+#ifdef RS_ENABLE_GPU
+        RSTagTracker tagTracker(canvas ? canvas->GetGPUContext().get() : nullptr,
+            RSTagTracker::SOURCETYPE::SOURCE_RSCOLORFILTERDRAWABLE);
+#endif
         RSPropertyDrawableUtils::DrawColorFilter(canvas, ptr->filter_);
     };
 }
@@ -135,6 +144,10 @@ Drawing::RecordingCanvas::DrawFunc RSLightUpEffectDrawable::CreateDrawFunc() con
 {
     auto ptr = std::static_pointer_cast<const RSLightUpEffectDrawable>(shared_from_this());
     return [ptr](Drawing::Canvas* canvas, const Drawing::Rect* rect) {
+#ifdef RS_ENABLE_GPU
+        RSTagTracker tagTracker(canvas ? canvas->GetGPUContext().get() : nullptr,
+            RSTagTracker::SOURCETYPE::SOURCE_RSLIGHTUPEFFECTDRAWABLE);
+#endif
         RSPropertyDrawableUtils::DrawLightUpEffect(canvas, ptr->lightUpEffectDegree_);
     };
 }
@@ -170,6 +183,10 @@ Drawing::RecordingCanvas::DrawFunc RSDynamicDimDrawable::CreateDrawFunc() const
 {
     auto ptr = std::static_pointer_cast<const RSDynamicDimDrawable>(shared_from_this());
     return [ptr](Drawing::Canvas* canvas, const Drawing::Rect* rect) {
+#ifdef RS_ENABLE_GPU
+        RSTagTracker tagTracker(canvas ? canvas->GetGPUContext().get() : nullptr,
+            RSTagTracker::SOURCETYPE::SOURCE_RSDYNAMICDIMDRAWABLE);
+#endif
         RSPropertyDrawableUtils::DrawDynamicDim(canvas, ptr->dynamicDimDegree_);
     };
 }
@@ -212,6 +229,7 @@ RSDrawable::Ptr RSCompositingFilterDrawable::OnGenerate(const RSRenderNode& node
 bool RSCompositingFilterDrawable::OnUpdate(const RSRenderNode& node)
 {
     stagingNodeId_ = node.GetId();
+    stagingNodeName_ = node.GetNodeName();
     auto& rsFilter = node.GetRenderProperties().GetFilter();
     if (rsFilter == nullptr) {
         return false;
@@ -256,6 +274,10 @@ Drawing::RecordingCanvas::DrawFunc RSForegroundFilterDrawable::CreateDrawFunc() 
     auto ptr = std::static_pointer_cast<const RSForegroundFilterDrawable>(shared_from_this());
     return [ptr](Drawing::Canvas* canvas, const Drawing::Rect* rect) {
         auto paintFilterCanvas = static_cast<RSPaintFilterCanvas*>(canvas);
+#ifdef RS_ENABLE_GPU
+        RSTagTracker tagTracker(paintFilterCanvas ? paintFilterCanvas->GetGPUContext().get() : nullptr,
+            RSTagTracker::SOURCETYPE::SOURCE_RSFOREGROUNDFILTERDRAWABLE);
+#endif
         RSPropertyDrawableUtils::BeginForegroundFilter(*paintFilterCanvas, ptr->boundsRect_);
     };
 }
@@ -303,6 +325,10 @@ Drawing::RecordingCanvas::DrawFunc RSForegroundFilterRestoreDrawable::CreateDraw
     auto ptr = std::static_pointer_cast<const RSForegroundFilterRestoreDrawable>(shared_from_this());
     return [ptr](Drawing::Canvas* canvas, const Drawing::Rect* rect) {
         auto paintFilterCanvas = static_cast<RSPaintFilterCanvas*>(canvas);
+#ifdef RS_ENABLE_GPU
+        RSTagTracker tagTracker(paintFilterCanvas ? paintFilterCanvas->GetGPUContext().get() : nullptr,
+            RSTagTracker::SOURCETYPE::SOURCE_RSFOREGROUNDFILTERRESTOREDRAWABLE);
+#endif
         RSPropertyDrawableUtils::DrawForegroundFilter(*paintFilterCanvas, ptr->foregroundFilter_);
     };
 }
@@ -362,6 +388,10 @@ Drawing::RecordingCanvas::DrawFunc RSPixelStretchDrawable::CreateDrawFunc() cons
 {
     auto ptr = std::static_pointer_cast<const RSPixelStretchDrawable>(shared_from_this());
     return [ptr](Drawing::Canvas* canvas, const Drawing::Rect* rect) {
+#ifdef RS_ENABLE_GPU
+        RSTagTracker tagTracker(canvas ? canvas->GetGPUContext().get() : nullptr,
+            RSTagTracker::SOURCETYPE::SOURCE_RSPIXELSTRETCHDRAWABLE);
+#endif
         RSPropertyDrawableUtils::DrawPixelStretch(canvas, ptr->pixelStretch_, ptr->boundsRect_, ptr->boundsGeoValid_,
             static_cast<Drawing::TileMode>(ptr->pixelStretchTileMode_));
     };
@@ -474,6 +504,10 @@ Drawing::RecordingCanvas::DrawFunc RSPointLightDrawable::CreateDrawFunc() const
 {
     auto ptr = std::static_pointer_cast<const RSPointLightDrawable>(shared_from_this());
     return [ptr](Drawing::Canvas* canvas, const Drawing::Rect* rect) {
+#ifdef RS_ENABLE_GPU
+        RSTagTracker tagTracker(canvas ? canvas->GetGPUContext().get() : nullptr,
+            RSTagTracker::SOURCETYPE::SOURCE_RSPOINTLIGHTDRAWABLE);
+#endif
         ptr->DrawLight(canvas);
     };
 }
@@ -511,12 +545,9 @@ void RSPointLightDrawable::OnSync()
         illuminatedType_ == IlluminatedType::BORDER ||
         illuminatedType_ == IlluminatedType::BLEND_BORDER ||
         illuminatedType_ == IlluminatedType::BLEND_BORDER_CONTENT) {
-        auto borderRect = rrect.rect_;
-        float borderRadius = rrect.radius_[0].x_;
         // half width and half height requires divide by 2.0f
-        auto borderRRect = RRect(RectF(borderRect.left_ + borderWidth_ / 2.0f, borderRect.top_ + borderWidth_ / 2.0f,
-            borderRect.width_ - borderWidth_, borderRect.height_ - borderWidth_),
-            borderRadius - borderWidth_ / 2.0f, borderRadius - borderWidth_ / 2.0f);
+        Vector4f width = { borderWidth_ / 2.0f };
+        auto borderRRect = rrect.Inset(width);
         borderRRect_ = RSPropertyDrawableUtils::RRect2DrawingRRect(borderRRect);
     }
     if (illuminatedType_ == IlluminatedType::BORDER_CONTENT ||
@@ -585,7 +616,7 @@ void RSPointLightDrawable::DrawLight(Drawing::Canvas* canvas) const
 
 const std::shared_ptr<Drawing::RuntimeShaderBuilder>& RSPointLightDrawable::GetPhongShaderBuilder()
 {
-    static std::shared_ptr<Drawing::RuntimeShaderBuilder> phongShaderBuilder;
+    thread_local std::shared_ptr<Drawing::RuntimeShaderBuilder> phongShaderBuilder;
     if (phongShaderBuilder) {
         return phongShaderBuilder;
     }

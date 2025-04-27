@@ -16,9 +16,9 @@
 #include "gtest/gtest.h"
 #include "rs_test_util.h"
 
+#include "pipeline/render_thread/rs_uni_render_processor.h"
 #include "pipeline/rs_context.h"
 #include "pipeline/rs_pointer_window_manager.h"
-#include "pipeline/rs_uni_render_processor.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -40,7 +40,7 @@ void RSPointerWindowManagerTest::TearDown() {}
 
 /**
  * @tc.name: UpdatePointerDirtyToGlobalDirty
- * @tc.desc: Test UpdatePointerDirtyToGlobalDirty, SELF_DRAWING_WINDOW_NODE
+ * @tc.desc: Test UpdatePointerDirtyToGlobalDirty, CURSOR_NODE
  * @tc.type: FUNC
  * @tc.require: issueI7UGLR
  */
@@ -54,7 +54,7 @@ HWTEST_F(RSPointerWindowManagerTest, UpdatePointerDirtyToGlobalDirtyTest, TestSi
     auto displayNode = std::make_shared<RSDisplayRenderNode>(id, config, rsContext->weak_from_this());
     displayNode->InitRenderParams();
     auto node = RSTestUtil::CreateSurfaceNode();
-    node->nodeType_ = RSSurfaceNodeType::SELF_DRAWING_WINDOW_NODE;
+    node->nodeType_ = RSSurfaceNodeType::CURSOR_NODE;
     node->name_ = "pointer window";
     node->GetDirtyManager()->SetCurrentFrameDirtyRect(RectI{1, 1, 1, 1});
     // run
@@ -86,11 +86,12 @@ HWTEST_F(RSPointerWindowManagerTest, SetHardCursorNodeInfoTest001, TestSize.Leve
 HWTEST_F(RSPointerWindowManagerTest, SetHardCursorNodeInfoTest002, TestSize.Level2)
 {
     auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(1);
-    surfaceNode->nodeType_ = RSSurfaceNodeType::SELF_DRAWING_WINDOW_NODE;
+    surfaceNode->nodeType_ = RSSurfaceNodeType::CURSOR_NODE;
     surfaceNode->name_ = "pointer window";
+    surfaceNode->isOnTheTree_ = true;
     auto& rsPointerWindowManager = RSPointerWindowManager::Instance();
     rsPointerWindowManager.SetHardCursorNodeInfo(surfaceNode);
-    ASSERT_NE(rsPointerWindowManager.hardCursorNodes_, nullptr);
+    ASSERT_NE(rsPointerWindowManager.hardCursorNodeMap_.size(), 0);
 }
 /**
  * @tc.name: HardCursorCreateLayerForDirect
@@ -102,10 +103,18 @@ HWTEST_F(RSPointerWindowManagerTest, HardCursorCreateLayerForDirectTest, TestSiz
 {
     auto processor = std::make_shared<RSUniRenderProcessor>();
     ASSERT_NE(processor, nullptr);
+    auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(1);
+    surfaceNode->nodeType_ = RSSurfaceNodeType::SELF_DRAWING_WINDOW_NODE;
+    surfaceNode->name_ = "pointer window";
+    surfaceNode->isOnTheTree_ = true;
     auto& rsPointerWindowManager = RSPointerWindowManager::Instance();
+    rsPointerWindowManager.SetHardCursorNodeInfo(surfaceNode);
     auto& hardCursorNodes = rsPointerWindowManager.GetHardCursorNode();
-    ASSERT_NE(hardCursorNodes, nullptr);
-    hardCursorNodes->stagingRenderParams_ = std::make_unique<RSSurfaceRenderParams>(1);
+    ASSERT_NE(hardCursorNodes.size(), 0);
+    for (auto& [_, drawable] :  hardCursorNodes) {
+        auto hardCursorNode = drawable;
+        hardCursorNode->stagingRenderParams_ = std::make_unique<RSSurfaceRenderParams>(1);
+    }
     rsPointerWindowManager.HardCursorCreateLayerForDirect(processor);
 }
 

@@ -61,6 +61,8 @@ public:
 
     void Bind(const Bitmap& bitmap) override;
 
+    void InheriteState(Canvas* canvas) override;
+
     Matrix GetTotalMatrix() const override;
     Rect GetLocalClipBounds() const override;
     RectI GetDeviceClipBounds() const override;
@@ -88,6 +90,7 @@ public:
     void DrawOval(const Rect& oval, const Paint& paint) override;
     void DrawCircle(const Point& centerPt, scalar radius, const Paint& paint) override;
     void DrawPath(const Path& path, const Paint& paint) override;
+    void DrawPathWithStencil(const Path& path, uint32_t stencilVal, const Paint& paint) override;
     void DrawBackground(const Brush& brush) override;
     void DrawShadow(const Path& path, const Point3& planeParams, const Point3& devLightPos, scalar lightRadius,
         Color ambientColor, Color spotColor, ShadowFlags flag) override;
@@ -115,6 +118,8 @@ public:
     void DrawBitmap(const Bitmap& bitmap, const scalar px, const scalar py, const Paint& paint) override;
     void DrawImage(const Image& image, const scalar px, const scalar py, const SamplingOptions& sampling,
         const Paint& paint) override;
+    void DrawImageWithStencil(const Image& image, const scalar px, const scalar py,
+            const SamplingOptions& sampling, uint32_t stencilVal, const Paint& paint) override;
     void DrawImageRect(const Image& image, const Rect& src, const Rect& dst, const SamplingOptions& sampling,
         SrcRectConstraint constraint, const Paint& paint) override;
     void DrawImageRect(const Image& image, const Rect& dst, const SamplingOptions& sampling,
@@ -129,6 +134,9 @@ public:
     // symbol
     void DrawSymbol(const DrawingHMSymbolData& symbol, Point locate, const Paint& paint) override;
 
+    // stencil culling
+    void ClearStencil(const RectI& rect, uint32_t stencilVal) override;
+
     // clip
     void ClipRect(const Rect& rect, ClipOp op, bool doAntiAlias) override;
     void ClipIRect(const RectI& rect, ClipOp op = ClipOp::INTERSECT) override;
@@ -138,6 +146,8 @@ public:
     void ClipRegion(const Region& region, ClipOp op = ClipOp::INTERSECT) override;
     bool IsClipEmpty() override;
     bool IsClipRect() override;
+    void ResetClip() override;
+    bool QuickReject(const Path& path) override;
     bool QuickReject(const Rect& rect) override;
 
     // transform
@@ -164,6 +174,8 @@ public:
     void BuildOverDraw(std::shared_ptr<Canvas> canvas) override;
 
     void BuildNoDraw(int32_t width, int32_t height) override;
+
+    void BuildStateInherite(int32_t width, int32_t height) override;
 
     void Reset(int32_t width, int32_t height) override;
 

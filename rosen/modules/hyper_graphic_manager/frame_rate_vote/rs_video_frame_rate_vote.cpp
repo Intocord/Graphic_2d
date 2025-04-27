@@ -51,6 +51,11 @@ void RSVideoFrameRateVote::StartVideoFrameRateVote(double videoRate)
     SendDelayTask();
 }
 
+void RSVideoFrameRateVote::ReSetLastRate()
+{
+    lastRate_ = 0;
+}
+
 void RSVideoFrameRateVote::VoteVideoFrameRate(double videoRate)
 {
     int32_t intRate = static_cast<int32_t>(videoRate);
@@ -82,7 +87,7 @@ void RSVideoFrameRateVote::SendDelayTask()
 void RSVideoFrameRateVote::CancelDelayTask()
 {
     std::lock_guard<ffrt::mutex> autoLock(ffrtMutex_);
-    if (taskHandler_) {
+    if (ffrtQueue_ && taskHandler_) {
         ffrtQueue_->cancel(taskHandler_);
         taskHandler_ = nullptr;
     }

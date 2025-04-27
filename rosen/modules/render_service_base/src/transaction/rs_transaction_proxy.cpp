@@ -16,7 +16,12 @@
 #include "transaction/rs_transaction_proxy.h"
 #include <stdlib.h>
 
+#ifdef ROSEN_OHOS
+#include "mem_mgr_client.h"
+#endif
 #include "platform/common/rs_log.h"
+#include "platform/common/rs_system_properties.h"
+#include "rs_trace.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -77,6 +82,16 @@ void RSTransactionProxy::AddCommand(std::unique_ptr<RSCommand>& command, bool is
         "RSTransactionProxy::add command nodeId:%{public}" PRIu64 " isRenderServiceCommand:%{public}d"
         " followType:%{public}hu", nodeId, isRenderServiceCommand, followType);
     if (renderServiceClient_ != nullptr && (isRenderServiceCommand || renderThreadClient_ == nullptr)) {
+        #ifdef ROSEN_OHOS
+        int appPid = ExtractPid(nodeId);
+        if (isRenderServiceCommand && command->GetSubType() == RSCommandType::ANIMATION &&
+            RSSystemProperties::GetDmaReclaimParam()) {
+            RS_TRACE_NAME_FMT("MemoryStatusChanged from proxy pid[%d]", appPid);
+            Memory::MemMgrClient::GetInstance().MemoryStatusChanged(appPid,
+                static_cast<int32_t>(Memory::MemoryTypeCode::DMABUF),
+                static_cast<int32_t>(Memory::MemoryStatusCode::USED));
+        }
+        #endif
         AddRemoteCommand(command, nodeId, followType);
         return;
     }
@@ -130,8 +145,14 @@ void RSTransactionProxy::FlushImplicitTransaction(uint64_t timestamp, const std:
         return;
     }
     timestamp_ = std::max(timestamp, timestamp_);
+#ifdef RS_ENABLE_VK
+    thread_local pid_t tid = gettid();
+#endif
     if (renderThreadClient_ != nullptr && !implicitCommonTransactionData_->IsEmpty()) {
         implicitCommonTransactionData_->timestamp_ = timestamp_;
+#ifdef RS_ENABLE_VK
+        implicitCommonTransactionData_->tid_ = tid;
+#endif
         implicitCommonTransactionData_->abilityName_ = abilityName;
         renderThreadClient_->CommitTransaction(implicitCommonTransactionData_);
         implicitCommonTransactionData_ = std::make_unique<RSTransactionData>();
@@ -141,16 +162,26 @@ void RSTransactionProxy::FlushImplicitTransaction(uint64_t timestamp, const std:
         }
     }
 
-    if (renderServiceClient_ != nullptr && !implicitRemoteTransactionData_->IsEmpty()) {
-        implicitRemoteTransactionData_->timestamp_ = timestamp_;
-        renderServiceClient_->CommitTransaction(implicitRemoteTransactionData_);
-        transactionDataIndex_ = implicitRemoteTransactionData_->GetIndex();
-        implicitRemoteTransactionData_ = std::make_unique<RSTransactionData>();
-    } else {
-        RS_LOGE_LIMIT(__func__, __line__, "FlushImplicitTransaction return, [renderServiceClient_:%{public}d,]" \
-            " transactionData empty:%{public}d",
+    if (renderServiceClient_ == nullptr || implicitRemoteTransactionData_->IsEmpty()) {
+        RS_LOGE_LIMIT(__func__, __line__, "FlushImplicitTransaction return, [renderServiceClient_:%{public}d," \
+            " transactionData empty:%{public}d]",
             renderServiceClient_ != nullptr, implicitRemoteTransactionData_->IsEmpty());
+        return;
     }
+
+    auto transactionData = std::make_unique<RSTransactionData>();
+    std::swap(implicitRemoteTransactionData_, transactionData);
+    transactionData->timestamp_ = timestamp_;
+#ifdef RS_ENABLE_VK
+    transactionData->tid_ = tid;
+    if (RSSystemProperties::GetHybridRenderEnabled() && commitTransactionCallback_ != nullptr) {
+        commitTransactionCallback_(renderServiceClient_,
+            std::move(transactionData), transactionDataIndex_);
+        return;
+    }
+#endif
+    renderServiceClient_->CommitTransaction(transactionData);
+    transactionDataIndex_ = transactionData->GetIndex();
 }
 
 uint32_t RSTransactionProxy::GetTransactionDataIndex() const
@@ -191,6 +222,42 @@ void RSTransactionProxy::StartSyncTransaction()
 void RSTransactionProxy::CloseSyncTransaction()
 {
     needSync_ = false;
+}
+
+void RSTransactionProxy::StartCloseSyncTransactionFallbackTask(
+    std::shared_ptr<AppExecFwk::EventHandler> handler, bool isOpen)
+{
+    std::unique_lock<std::mutex> cmdLock(mutex_);
+    static uint32_t num = 0;
+    const std::string name = "CloseSyncTransactionFallbackTask";
+    const int timeOutDelay = 5000;
+    if (!handler) {
+        ROSEN_LOGD("StartCloseSyncTransactionFallbackTask handler is null");
+        return;
+    }
+    if (isOpen) {
+        num++;
+        auto taskName = name + std::to_string(num);
+        taskNames_.push(taskName);
+        auto task = [this]() {
+            RS_TRACE_NAME("CloseSyncTransaction timeout");
+            ROSEN_LOGE("CloseSyncTransaction timeout");
+            auto transactionProxy = RSTransactionProxy::GetInstance();
+            if (transactionProxy != nullptr) {
+                transactionProxy->CommitSyncTransaction();
+                transactionProxy->CloseSyncTransaction();
+            }
+            if (!taskNames_.empty()) {
+                taskNames_.pop();
+            }
+        };
+        handler->PostTask(task, taskName, timeOutDelay);
+    } else {
+        if (!taskNames_.empty()) {
+            handler->RemoveTask(taskNames_.front());
+            taskNames_.pop();
+        }
+    }
 }
 
 void RSTransactionProxy::Begin()

@@ -140,72 +140,6 @@ HWTEST_F(RSDisplayRenderParamsTest, SetNewPixelFormat, TestSize.Level1)
 }
 
 /**
- * @tc.name: HasSecurityLayer
- * @tc.desc:
- * @tc.type:FUNC
- * @tc.require:
- */
-HWTEST_F(RSDisplayRenderParamsTest, HasSecurityLayer, TestSize.Level1)
-{
-    constexpr NodeId id = TestSrc::limitNumber::Uint64[0];
-    RSDisplayRenderParams params(id);
-    auto displayHasSecSurface = params.GetDisplayHasSecSurface();
-    EXPECT_FALSE(params.HasSecurityLayer());
-
-    params.displayHasSecSurface_[params.screenId_] = true;
-    EXPECT_TRUE(params.HasSecurityLayer());
-}
-
-/**
- * @tc.name: HasSkipLayer
- * @tc.desc:
- * @tc.type:FUNC
- * @tc.require:
- */
-HWTEST_F(RSDisplayRenderParamsTest, HasSkipLayer, TestSize.Level1)
-{
-    constexpr NodeId id = TestSrc::limitNumber::Uint64[0];
-    RSDisplayRenderParams params(id);
-    EXPECT_FALSE(params.HasSkipLayer());
-
-    params.displayHasSkipSurface_[params.screenId_] = true;
-    EXPECT_TRUE(params.HasSkipLayer());
-}
-
-/**
- * @tc.name: HasSnapshotSkipLayer001
- * @tc.desc:
- * @tc.type:FUNC
- * @tc.require:
- */
-HWTEST_F(RSDisplayRenderParamsTest, HasSnapshotSkipLayer001, TestSize.Level1)
-{
-    constexpr NodeId id = TestSrc::limitNumber::Uint64[0];
-    RSDisplayRenderParams params(id);
-    EXPECT_FALSE(params.HasSnapshotSkipLayer());
-
-    params.displayHasSnapshotSkipSurface_[params.screenId_] = true;
-    EXPECT_TRUE(params.HasSnapshotSkipLayer());
-}
-
-/**
- * @tc.name: HasProtectedLayer
- * @tc.desc:
- * @tc.type:FUNC
- * @tc.require:
- */
-HWTEST_F(RSDisplayRenderParamsTest, HasProtectedLayer, TestSize.Level1)
-{
-    constexpr NodeId id = TestSrc::limitNumber::Uint64[2];
-    RSDisplayRenderParams params(id);
-    EXPECT_FALSE(params.HasProtectedLayer());
-
-    params.displayHasProtectedSurface_[params.screenId_] = true;
-    EXPECT_TRUE(params.HasProtectedLayer());
-}
-
-
-/**
  * @tc.name: HasCaptureWindow
  * @tc.desc:
  * @tc.type:FUNC
@@ -333,5 +267,50 @@ HWTEST_F(RSDisplayRenderParamsTest, HasSecLayerInVisibleRectChanged002, TestSize
     RSDisplayRenderParams params(id);
     params.hasSecLayerInVisibleRectChanged_ = true;
     EXPECT_EQ(params.HasSecLayerInVisibleRectChanged(), true);
+}
+
+/**
+ * @tc.name: GetTargetSurfaceRenderNodeDrawable
+ * @tc.desc: test result of Set/GetTargetSurfaceRenderNodeDrawable with invalid params
+ * @tc.type: FUNC
+ * @tc.require: issueIB2KBH
+ */
+HWTEST_F(RSDisplayRenderParamsTest, GetTargetSurfaceRenderNodeDrawable, TestSize.Level1)
+{
+    constexpr NodeId id = TestSrc::limitNumber::Uint64[0];
+    RSDisplayRenderParams params(id);
+    params.SetTargetSurfaceRenderNodeDrawable(std::weak_ptr<DrawableV2::RSRenderNodeDrawableAdapter>());
+    EXPECT_TRUE(params.GetTargetSurfaceRenderNodeDrawable().expired());
+}
+
+/**
+ * @tc.name: GetVirtualScreenMuteStatus
+ * @tc.desc: test result of GetVirtualScreenMuteStatus
+ * @tc.type: FUNC
+ * @tc.require: issueIBTNC3
+ */
+HWTEST_F(RSDisplayRenderParamsTest, GetVirtualScreenMuteStatus, TestSize.Level1)
+{
+    constexpr NodeId id = TestSrc::limitNumber::Uint64[0];
+    RSDisplayRenderParams params(id);
+    params.virtualScreenMuteStatus_ = true;
+    ASSERT_TRUE(params.GetVirtualScreenMuteStatus());
+}
+
+/**
+ * @tc.name: SetNeedForceUpdateHwcNodes
+ * @tc.desc: test result of SetNeedForceUpdateHwcNodes
+ * @tc.type: FUNC
+ * @tc.require: issueIC0AQO
+ */
+HWTEST_F(RSDisplayRenderParamsTest, SetNeedForceUpdateHwcNodes, TestSize.Level1)
+{
+    constexpr NodeId id = TestSrc::limitNumber::Uint64[0];
+    RSDisplayRenderParams params(id);
+    params.needForceUpdateHwcNodes_ = true;
+    params.SetNeedForceUpdateHwcNodes(true);
+    ASSERT_TRUE(params.needForceUpdateHwcNodes_);
+    params.SetNeedForceUpdateHwcNodes(false);
+    ASSERT_FALSE(params.needForceUpdateHwcNodes_);
 }
 } // namespace OHOS::Rosen

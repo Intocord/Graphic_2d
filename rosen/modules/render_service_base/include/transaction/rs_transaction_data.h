@@ -70,6 +70,8 @@ public:
         timestamp_ = timestamp;
     }
 
+    void ProfilerPushOffsets(Parcel& parcel, uint32_t parcelNumber);
+
     std::string GetAbilityName() const
     {
         return abilityName_;
@@ -99,6 +101,18 @@ public:
     {
         return pid_;
     }
+
+#ifdef RS_ENABLE_VK
+    void SetSendingTid(pid_t tid)
+    {
+        tid_ = tid;
+    }
+
+    pid_t GetSendingTid() const
+    {
+        return tid_;
+    }
+#endif
 
     void SetIndex(uint64_t index)
     {
@@ -170,8 +184,8 @@ public:
         return parentPid_;
     }
 
-    bool IsCallingPidValid(pid_t callingPid, const RSRenderNodeMap& nodeMap, pid_t& conflictCommandPid,
-        std::string& commandMapDesc) const;
+    bool IsCallingPidValid(pid_t callingPid, const RSRenderNodeMap& nodeMap) const;
+    void DumpCommand(std::string& dumpString);
 
 private:
     void AddCommand(std::unique_ptr<RSCommand>& command, NodeId nodeId, FollowType followType);
@@ -186,6 +200,10 @@ private:
     uint64_t timestamp_ = 0;
     std::string abilityName_;
     pid_t pid_ = 0;
+#ifdef RS_ENABLE_VK
+    // only use for hybrid render client, no need to marshalling
+    pid_t tid_ = 0;
+#endif
     uint64_t index_ = 0;
     mutable size_t marshallingIndex_ = 0;
     bool needSync_ { false };
@@ -194,10 +212,13 @@ private:
     int32_t syncTransactionCount_ { 0 };
     int32_t parentPid_ { -1 };
     uint64_t syncId_ { 0 };
+    uint32_t parcelNumber_ { 0 };
     static std::function<void(uint64_t, int, int)> alarmLogFunc;
     mutable std::mutex commandMutex_;
+    std::vector<uint32_t> commandOffsets_;
 
     friend class RSTransactionProxy;
+    friend class RSTransactionHandler;
     friend class RSMessageProcessor;
     friend class RSMainThread;
 };

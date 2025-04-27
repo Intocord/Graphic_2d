@@ -240,11 +240,11 @@ void RSMask::Dump(std::string& out) const
     }
     out += "] pixelMap[";
     if (pixelMap_ != nullptr) {
-        out += " pixelMap[width:" + std::to_string(pixelMap_->GetWidth());
+        out += " width:" + std::to_string(pixelMap_->GetWidth());
         out += " height:" + std::to_string(pixelMap_->GetHeight());
         out += " byteCount:" + std::to_string(pixelMap_->GetByteCount());
     }
-    out += "]";
+    out += ']';
     if (image_ != nullptr) {
         out += " image";
         image_->Dump(out);
@@ -291,6 +291,8 @@ bool RSMask::MarshallingPathAndBrush(Parcel& parcel) const
             maskBrush_.GetColorSpace()),
         Drawing::CmdListHelper::AddShaderEffectToCmdList(*maskCmdList,
             maskBrush_.GetShaderEffect()),
+        Drawing::CmdListHelper::AddBlenderToCmdList(*maskCmdList,
+            maskBrush_.GetBlender()),
         Drawing::CmdListHelper::AddColorFilterToCmdList(*maskCmdList,
             filter.GetColorFilter()),
         Drawing::CmdListHelper::AddImageFilterToCmdList(*maskCmdList,

@@ -80,7 +80,10 @@ namespace OHOS {
         EGLint attribList3 = GetData<EGLint>();
         EGLConfig config2 = GetData<EGLConfig>();
         NativeWindowType window1 = GetData<NativeWindowType>();
-        EGLint attribList4 = GetData<EGLint>();
+        EGLint attribList4[] = {
+            GetData<EGLint>(), GetData<EGLint>(),
+            EGL_NONE
+        };
         EGLContext context1 = GetData<EGLContext>();
         EGLSurface surf2 = GetData<EGLSurface>();
         EglWrapperDisplay* disp3 =  EglWrapperDisplay::GetWrapperDisplay(display1);
@@ -150,7 +153,7 @@ namespace OHOS {
         eglWrapperDisplay->ValidateEglContext(ctx2);
         eglWrapperDisplay->ValidateEglSurface(surf1);
         eglWrapperDisplay->CreateEglContext(config1, shareList1, &attribList3);
-        eglWrapperDisplay->CreateEglSurface(config2, window1, &attribList4);
+        eglWrapperDisplay->CreateEglSurface(config2, window1, attribList4);
         eglWrapperDisplay->DestroyEglContext(context1);
         eglWrapperDisplay->DestroyEglSurface(surf2);
         eglWrapperDisplay->AddObject(obj1);
@@ -165,18 +168,19 @@ namespace OHOS {
         eglWrapperDisplay->ReleaseTexImage(surf7, buffer2);
         eglWrapperDisplay->SurfaceAttrib(surf8, attribList9, value3);
         eglWrapperDisplay->CreatePbufferFromClientBuffer(buftype1, buffer3, config5, &attribList10);
-        eglWrapperDisplay->CreateImage(ctx4, target2, buffer4, &attribList11);
+        EGLImage image1 = static_cast<EGLImage>(eglWrapperDisplay->CreateImage(ctx4, target2, buffer4, &attribList11));
         eglWrapperDisplay->DestroyImage(img1);
         eglWrapperDisplay->CreatePlatformWindowSurface(config6, nativeWindow, &attribList12);
         eglWrapperDisplay->CreatePlatformPixmapSurface(config7, nativePixmap, &attribList13);
         eglWrapperDisplay->LockSurfaceKHR(surf9, &attribList14);
         eglWrapperDisplay->UnlockSurfaceKHR(surf10);
-        eglWrapperDisplay->CreateImageKHR(ctx5, target3, buffer5, &attribList15);
+        EGLImageKHR image2 = eglWrapperDisplay->CreateImageKHR(ctx5, target3, buffer5, &attribList15);
         eglWrapperDisplay->DestroyImageKHR(img2);
         eglWrapperDisplay->CreateStreamProducerSurfaceKHR(config8, stream, &attribList16);
         eglWrapperDisplay->SwapBuffersWithDamageKHR(draw2, &rects1, nRects1);
         eglWrapperDisplay->SetDamageRegionKHR(surf11, &rects2, nRects2);
-
+        eglWrapperDisplay->DestroyImage(image1);
+        eglWrapperDisplay->DestroyImageKHR(image2);
         return true;
     }
 }

@@ -23,6 +23,11 @@
 
 namespace OHOS {
 namespace Rosen {
+#ifdef ROSEN_OHOS
+bool RSKawaseBlurShaderFilter::isMesablurAllEnable_ = RSSystemProperties::GetForceKawaseDisabled();
+#else
+bool RSKawaseBlurShaderFilter::isMesablurAllEnable_ = false;
+#endif
 RSKawaseBlurShaderFilter::RSKawaseBlurShaderFilter(int radius)
     : radius_(radius)
 {
@@ -32,14 +37,35 @@ RSKawaseBlurShaderFilter::RSKawaseBlurShaderFilter(int radius)
 
 RSKawaseBlurShaderFilter::~RSKawaseBlurShaderFilter() = default;
 
+void RSKawaseBlurShaderFilter::SetMesablurAllEnabledByCCM(bool flag)
+{
+    isMesablurAllEnable_ = isMesablurAllEnable_ || flag;
+}
+
 int RSKawaseBlurShaderFilter::GetRadius() const
 {
     return radius_;
 }
 
+std::string RSKawaseBlurShaderFilter::GetDescription() const
+{
+    std::string filterString = ", radius: " + std::to_string(radius_) + " sigma";
+    if (isMesablurAllEnable_) {
+        filterString = filterString + ", replaced by Mesa.";
+    }
+    return filterString;
+}
+
 void RSKawaseBlurShaderFilter::GenerateGEVisualEffect(
     std::shared_ptr<Drawing::GEVisualEffectContainer> visualEffectContainer)
 {
+    if (isMesablurAllEnable_) {
+        // Substitute the blur algorithm
+        auto kawaseFilter = std::make_shared<Drawing::GEVisualEffect>("MESA_BLUR", Drawing::DrawingPaintType::BRUSH);
+        kawaseFilter->SetParam("MESA_BLUR_RADIUS", (int)radius_); // blur radius
+        visualEffectContainer->AddToChainedFilter(kawaseFilter);
+        return;
+    }
     auto kawaseFilter = std::make_shared<Drawing::GEVisualEffect>("KAWASE_BLUR", Drawing::DrawingPaintType::BRUSH);
     kawaseFilter->SetParam("KAWASE_BLUR_RADIUS", (int)radius_); // blur radius
     visualEffectContainer->AddToChainedFilter(kawaseFilter);

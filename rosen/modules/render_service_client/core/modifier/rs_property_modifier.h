@@ -68,6 +68,15 @@ protected:
     std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override;
 };
 
+class RSC_EXPORT RSPositionZApplicableCamera3DModifier : public RSGeometryModifier {
+public:
+    explicit RSPositionZApplicableCamera3DModifier(const std::shared_ptr<RSPropertyBase>& property);
+    virtual ~RSPositionZApplicableCamera3DModifier() = default;
+protected:
+    RSModifierType GetModifierType() const override;
+    std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override;
+};
+
 class RSC_EXPORT RSSandBoxModifier : public RSGeometryModifier {
 public:
     explicit RSSandBoxModifier(const std::shared_ptr<RSPropertyBase>& property);
@@ -151,6 +160,16 @@ class RSC_EXPORT RSScaleModifier : public RSGeometryModifier {
 public:
     explicit RSScaleModifier(const std::shared_ptr<RSPropertyBase>& property);
     virtual ~RSScaleModifier() = default;
+protected:
+    RSModifierType GetModifierType() const override;
+    std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override;
+    void Apply(const std::shared_ptr<RSObjAbsGeometry>& geometry) override;
+};
+
+class RSC_EXPORT RSScaleZModifier : public RSGeometryModifier {
+public:
+    explicit RSScaleZModifier(const std::shared_ptr<RSPropertyBase>& property);
+    virtual ~RSScaleZModifier() = default;
 protected:
     RSModifierType GetModifierType() const override;
     std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override;
@@ -275,6 +294,15 @@ class RSC_EXPORT RSBackgroundShaderModifier : public RSBackgroundModifier {
 public:
     explicit RSBackgroundShaderModifier(const std::shared_ptr<RSPropertyBase>& property);
     virtual ~RSBackgroundShaderModifier() = default;
+protected:
+    RSModifierType GetModifierType() const override;
+    std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override;
+};
+
+class RSC_EXPORT RSBackgroundShaderProgressModifier : public RSBackgroundModifier {
+public:
+    explicit RSBackgroundShaderProgressModifier(const std::shared_ptr<RSPropertyBase>& property);
+    virtual ~RSBackgroundShaderProgressModifier() = default;
 protected:
     RSModifierType GetModifierType() const override;
     std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override;
@@ -514,6 +542,15 @@ protected:
     std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override;
 };
 
+class RSC_EXPORT RSBgBlurDisableSystemAdaptationModifier : public RSBackgroundModifier {
+public:
+    explicit RSBgBlurDisableSystemAdaptationModifier(const std::shared_ptr<RSPropertyBase>& property);
+    virtual ~RSBgBlurDisableSystemAdaptationModifier() = default;
+protected:
+    RSModifierType GetModifierType() const override;
+    std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override;
+};
+
 class RSC_EXPORT RSForegroundBlurRadiusModifier : public RSForegroundModifier {
 public:
     explicit RSForegroundBlurRadiusModifier(const std::shared_ptr<RSPropertyBase>& property);
@@ -572,6 +609,15 @@ class RSC_EXPORT RSForegroundBlurRadiusYModifier : public RSForegroundModifier {
 public:
     explicit RSForegroundBlurRadiusYModifier(const std::shared_ptr<RSPropertyBase>& property);
     virtual ~RSForegroundBlurRadiusYModifier() = default;
+protected:
+    RSModifierType GetModifierType() const override;
+    std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override;
+};
+
+class RSC_EXPORT RSFgBlurDisableSystemAdaptationModifier : public RSForegroundModifier {
+public:
+    explicit RSFgBlurDisableSystemAdaptationModifier(const std::shared_ptr<RSPropertyBase>& property);
+    virtual ~RSFgBlurDisableSystemAdaptationModifier() = default;
 protected:
     RSModifierType GetModifierType() const override;
     std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override;
@@ -857,6 +903,15 @@ protected:
     std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override;
 };
 
+class RS_EXPORT RSHDRBrightnessModifier : public RSForegroundModifier {
+public:
+    explicit RSHDRBrightnessModifier(const std::shared_ptr<RSPropertyBase>& property);
+    virtual ~RSHDRBrightnessModifier() = default;
+
+protected:
+    RSModifierType GetModifierType() const override;
+    std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override;
+};
 
 class RSC_EXPORT RSVisibleModifier : public RSAppearanceModifier {
 public:

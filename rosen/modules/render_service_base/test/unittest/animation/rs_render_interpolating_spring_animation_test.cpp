@@ -223,7 +223,6 @@ HWTEST_F(RSRenderInterpolatingSpringAnimationTest, Marshalling006, TestSize.Leve
  */
 HWTEST_F(RSRenderInterpolatingSpringAnimationTest, Unmarshalling001, TestSize.Level1)
 {
-
     auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f,
         PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
     auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f,
@@ -282,7 +281,7 @@ HWTEST_F(RSRenderInterpolatingSpringAnimationTest, SetFraction001, TestSize.Leve
     renderInterpolatingSpringAnimation->valueEstimator_ = nullptr;
     renderInterpolatingSpringAnimation->property_ = std::make_shared<RSRenderPropertyBase>();
     renderInterpolatingSpringAnimation->property_->CreateRSValueEstimator(RSValueEstimatorType::CURVE_VALUE_ESTIMATOR);
-    EXPECT_TRUE(renderInterpolatingSpringAnimation->valueEstimator_ == nullptr);
+    EXPECT_FALSE(renderInterpolatingSpringAnimation->valueEstimator_);
 
     auto velocity = renderInterpolatingSpringAnimation->CalculateVelocity(0.0);
     EXPECT_TRUE(velocity == nullptr);
@@ -326,8 +325,14 @@ HWTEST_F(RSRenderInterpolatingSpringAnimationTest, SetZeroThreshold001, TestSize
 
     auto renderInterpolatingSpringAnimation = std::make_shared<RSRenderInterpolatingSpringAnimationMock>(
         ANIMATION_ID, PROPERTY_ID, property, property1, property2);
+
+    renderInterpolatingSpringAnimation->needLogicallyFinishCallback_ = true;
     renderInterpolatingSpringAnimation->SetZeroThreshold(-0.5f);
+    EXPECT_FALSE(renderInterpolatingSpringAnimation->needLogicallyFinishCallback_);
+
+    renderInterpolatingSpringAnimation->needLogicallyFinishCallback_ = false;
     renderInterpolatingSpringAnimation->SetZeroThreshold(0.5f);
+    EXPECT_TRUE(renderInterpolatingSpringAnimation->needLogicallyFinishCallback_);
 }
 
 /**

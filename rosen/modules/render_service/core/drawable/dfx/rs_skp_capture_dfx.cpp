@@ -17,7 +17,7 @@
 
 #include "rs_trace.h"
 
-#include "pipeline/rs_uni_render_thread.h"
+#include "pipeline/render_thread/rs_uni_render_thread.h"
 #include "platform/common/rs_log.h"
 #include "platform/common/rs_system_properties.h"
 
@@ -49,11 +49,13 @@ void RSSkpCaptureDfx::TryCapture() const
 
 void RSSkpCaptureDfx::EndCapture() const
 {
+#ifdef RS_ENABLE_GPU
     auto renderContext = RSUniRenderThread::Instance().GetRenderEngine()->GetRenderContext();
     if (!renderContext) {
         RS_LOGE("EndCapture renderContext is nullptr");
         return;
     }
+#endif
 #ifdef RS_PROFILER_ENABLED
     RSCaptureRecorder::GetInstance().EndInstantCapture();
 #endif

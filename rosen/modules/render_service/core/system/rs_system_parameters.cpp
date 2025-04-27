@@ -68,11 +68,10 @@ bool RSSystemParameters::GetDrawingCacheEnabledDfx()
     return ConvertToInt(enabledDfx, 0) != 0;
 }
 
-bool RSSystemParameters::GetShowRefreshRateEnabled()
+bool RSSystemParameters::GetShowRefreshRateEnabled(int *changed)
 {
     static CachedHandle g_Handle = CachedParameterCreate("rosen.showRefreshRate.enabled", "0");
-    int changed = 0;
-    const char *enabled = CachedParameterGetChanged(g_Handle, &changed);
+    const char *enabled = CachedParameterGetChanged(g_Handle, changed);
     return ConvertToInt(enabled, 0) != 0;
 }
 
@@ -102,6 +101,14 @@ RsSurfaceCaptureType RSSystemParameters::GetRsSurfaceCaptureType()
     int changed = 0;
     const char *type = CachedParameterGetChanged(g_Handle, &changed);
     return static_cast<RsSurfaceCaptureType>(ConvertToInt(type, 0));
+}
+
+bool RSSystemParameters::GetVRateControlEnabled()
+{
+    static CachedHandle g_Handle = CachedParameterCreate("rosen.vRateControl.enabled", "1");
+    int changed = 0;
+    const char *enable = CachedParameterGetChanged(g_Handle, &changed);
+    return ConvertToInt(enable, 1) != 0;
 }
 
 bool RSSystemParameters::GetVSyncControlEnabled()
@@ -164,6 +171,13 @@ bool RSSystemParameters::GetPrevalidateHwcNodeEnabled()
     return prevalidateHwcNodeEnabled;
 }
 
+bool RSSystemParameters::GetSolidLayerHwcEnabled()
+{
+    static bool solidLayerHwcEnabled =
+        std::atoi((system::GetParameter("persist.sys.graphic.solidLayer.Enabled", "1")).c_str()) != 0;
+    return solidLayerHwcEnabled;
+}
+
 bool RSSystemParameters::GetControlBufferConsumeEnabled()
 {
     static bool controlBufferConsume =
@@ -180,13 +194,6 @@ bool RSSystemParameters::GetHideNotchStatus()
         return false;
     }
     return (strcmp(enable, "2") == 0);
-}
-
-bool RSSystemParameters::GetUIFirstDmaBufferEnabled()
-{
-    static bool enable =
-        std::atoi((system::GetParameter("persist.sys.graphic.ui.first.dma.enabled", "1")).c_str()) != 0;
-    return enable;
 }
 
 bool RSSystemParameters::GetTcacheEnabled()
@@ -207,6 +214,85 @@ bool RSSystemParameters::IsNeedScRGBForP3(const GraphicColorGamut& currentGamut)
 {
     static bool isSupportScRGBForP3_ = system::GetBoolParameter("persist.sys.graphic.scrgb.enabled", false);
     return isSupportScRGBForP3_ && (currentGamut != GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB);
+}
+
+bool RSSystemParameters::GetWiredScreenOndrawEnabled()
+{
+    static CachedHandle g_Handle = CachedParameterCreate("rosen.wiredScreenOndraw.enabled", "1");
+    int changed = 0;
+    const char *enable = CachedParameterGetChanged(g_Handle, &changed);
+    return ConvertToInt(enable, 0) != 0;
+}
+
+bool RSSystemParameters::GetDebugMirrorOndrawEnabled()
+{
+    static CachedHandle g_Handle = CachedParameterCreate("rosen.debugMirrorOndraw.enabled", "0");
+    int changed = 0;
+    const char *enable = CachedParameterGetChanged(g_Handle, &changed);
+    return ConvertToInt(enable, 1) != 0;
+}
+
+bool RSSystemParameters::GetArsrPreEnabled()
+{
+    static bool flag = system::GetBoolParameter("const.display.enable_arsr_pre", true);
+    return flag;
+}
+
+bool RSSystemParameters::GetIsCopybitSupported()
+{
+    static bool flag = system::GetBoolParameter("const.display.support_copybit", false);
+    return flag;
+}
+
+bool RSSystemParameters::GetMultimediaEnableCameraRotationCompensation()
+{
+    static bool flag = system::GetBoolParameter("const.multimedia.enable_camera_rotation_compensation", 0);
+    return flag;
+}
+
+bool RSSystemParameters::GetCanvasDrawingNodeRegionEnabled()
+{
+    static CachedHandle g_Handle = CachedParameterCreate("rosen.canvas_drawing_node.region.enabled", "0");
+    int changed = 0;
+    const char *enable = CachedParameterGetChanged(g_Handle, &changed);
+    return ConvertToInt(enable, 0) != 0;
+}
+
+int32_t RSSystemParameters::GetWindowScreenScanType()
+{
+    static int32_t screenScanType = system::GetIntParameter<int32_t>("const.window.screen.scan_type", 0);
+    return screenScanType;
+}
+
+int32_t RSSystemParameters::GetPurgeableResourceLimit()
+{
+    static int32_t purgeableResourceLimit =
+        system::GetIntParameter<int32_t>("persist.sys.graphic.purgeableResourceLimit", 40000); // purge limit: 40000
+    return purgeableResourceLimit;
+}
+
+bool RSSystemParameters::GetAnimationOcclusionEnabled()
+{
+    static CachedHandle g_Handle = CachedParameterCreate("rosen.ani.occlusion.enabled", "1");
+    int changed = 0;
+    const char *enable = CachedParameterGetChanged(g_Handle, &changed);
+    return ConvertToInt(enable, 0) != 0;
+}
+
+bool RSSystemParameters::GetUIFirstPurgeEnabled()
+{
+    static CachedHandle g_Handle = CachedParameterCreate("rosen.uifirst.purge.enable", "1");
+    int changed = 0;
+    const char *enable = CachedParameterGetChanged(g_Handle, &changed);
+    return ConvertToInt(enable, 0) != 0;
+}
+
+bool RSSystemParameters::GetUIFirstOcclusionEnabled()
+{
+    static CachedHandle g_Handle = CachedParameterCreate("rosen.uni.uifirst.occlusion.enable", "1");
+    int changed = 0;
+    const char *enable = CachedParameterGetChanged(g_Handle, &changed);
+    return ConvertToInt(enable, 0);
 }
 } // namespace Rosen
 } // namespace OHOS

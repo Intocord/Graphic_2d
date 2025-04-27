@@ -90,10 +90,22 @@ static Drawing::AlphaType AlphaTypeToDrawingAlphaType(AlphaType alphaType)
 
 
 struct PixelMapReleaseContext {
-    explicit PixelMapReleaseContext(std::shared_ptr<PixelMap> pixelMap) : pixelMap_(pixelMap) {}
+    explicit PixelMapReleaseContext(std::shared_ptr<PixelMap> pixelMap) : pixelMap_(pixelMap)
+    {
+#ifdef ROSEN_OHOS
+        if (pixelMap_) {
+            pixelMap_->IncreaseUseCount();
+        }
+#endif
+    }
 
     ~PixelMapReleaseContext()
     {
+#ifdef ROSEN_OHOS
+        if (pixelMap_) {
+            pixelMap_->DecreaseUseCount();
+        }
+#endif
         pixelMap_ = nullptr;
     }
 
@@ -151,10 +163,10 @@ void RSPixelMapUtil::TransformDataSetForAstc(std::shared_ptr<Media::PixelMap> pi
     pixelMap->GetTransformData(transformData);
     Size realSize;
     pixelMap->GetAstcRealSize(realSize);
-    dst.SetLeft(dst.GetLeft() - (realSize.width - src.GetRight()) / HALF_F);
-    dst.SetTop(dst.GetTop() - (realSize.height - src.GetBottom()) / HALF_F);
-    dst.SetRight(dst.GetRight() + (realSize.width - src.GetRight()) / HALF_F);
-    dst.SetBottom(dst.GetBottom() + (realSize.height - src.GetBottom()) / HALF_F);
+    dst.SetLeft(dst.GetLeft() - std::abs((realSize.width - src.GetWidth()) / HALF_F));
+    dst.SetTop(dst.GetTop() - std::abs((realSize.height - src.GetHeight()) / HALF_F));
+    dst.SetRight(dst.GetRight() + std::abs((realSize.width - src.GetWidth()) / HALF_F));
+    dst.SetBottom(dst.GetBottom() + std::abs((realSize.height - src.GetHeight()) / HALF_F));
     if (transformData.scaleX != 0 && transformData.scaleY != 0) {
         src.SetRight(src.GetRight() / abs(transformData.scaleX));
         src.SetBottom(src.GetBottom() / abs(transformData.scaleY));
@@ -294,8 +306,10 @@ std::shared_ptr<Drawing::Image> RSPixelMapUtil::ConvertYUVPixelMapToDrawingImage
             YUVPixelFormatToSubSampling(imageInfo.pixelFormat),
             YUVPixelFormatToYUVColorSpace(imageInfo.pixelFormat),
             YUVPixelFormatToYUVDataType(imageInfo.pixelFormat));
+#ifdef RS_ENABLE_GPU
         return Drawing::Image::MakeFromYUVAPixmaps(*gpuContext, info,
             const_cast<void *>(reinterpret_cast<const void*>(pixelMap->GetPixels())));
+#endif
     }
     return nullptr;
 }
@@ -306,13 +320,7 @@ bool RSPixelMapUtil::IsSupportZeroCopy(std::shared_ptr<Media::PixelMap> pixelMap
     if (!(pixelMap->GetAllocatorType() == Media::AllocatorType::DMA_ALLOC)) {
         return false;
     }
-    ImageInfo imageInfo;
-    pixelMap->GetImageInfo(imageInfo);
-    if (imageInfo.pixelFormat == Media::PixelFormat::RGBA_8888) {
-        return sampling.GetMipmapMode() != Drawing::MipmapMode::LINEAR &&
-            RSSystemProperties::GetGpuApiType() != GpuApiType::OPENGL;
-    }
-    return true;
+    return RSSystemProperties::GetGpuApiType() != GpuApiType::OPENGL;
 }
 } // namespace Rosen
 } // namespace OHOS

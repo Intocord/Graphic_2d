@@ -444,9 +444,12 @@ HWTEST_F(RSDrawCmdTest, Playback008, TestSize.Level1)
     int height = 1;
     pid_t pid = {};
     uint64_t uid = {};
+    GraphicTransformType transform =
+        GraphicTransformType::GRAPHIC_ROTATE_NONE;
+    Drawing::Rect srcRect { 0, 0, 1, 1 };
     Drawing::PaintHandle paintHandle;
     Drawing::DrawSurfaceBufferOpItem::ConstructorHandle constructorHandle(
-        surfaceBufferId, offSetX, offSetY, width, height, pid, uid, paintHandle);
+        surfaceBufferId, offSetX, offSetY, width, height, pid, uid, transform, srcRect, paintHandle);
     Drawing::DrawSurfaceBufferOpItem drawSurfaceBufferOpItem(list, &constructorHandle);
     Drawing::Canvas canvas;
     Drawing::Rect rect;
@@ -477,9 +480,12 @@ HWTEST_F(RSDrawCmdTest, Playback009, TestSize.Level1)
     int height = 1;
     pid_t pid = {};
     uint64_t uid = {};
+    GraphicTransformType transform =
+        GraphicTransformType::GRAPHIC_ROTATE_NONE;
+    Drawing::Rect srcRect { 0, 0, 1, 1 };
     Drawing::PaintHandle paintHandle;
     Drawing::DrawSurfaceBufferOpItem::ConstructorHandle constructorHandle(
-        surfaceBufferId, offSetX, offSetY, width, height, pid, uid, paintHandle);
+        surfaceBufferId, offSetX, offSetY, width, height, pid, uid, transform, srcRect, paintHandle);
     Drawing::DrawSurfaceBufferOpItem drawSurfaceBufferOpItem(list, &constructorHandle);
     Drawing::BitmapFormat bitmapFormat =
         drawSurfaceBufferOpItem.CreateBitmapFormat(OH_NativeBuffer_Format::NATIVEBUFFER_PIXEL_FMT_RGBA_8888);
@@ -490,4 +496,100 @@ HWTEST_F(RSDrawCmdTest, Playback009, TestSize.Level1)
     ASSERT_EQ(bitmapFormat.colorType, Drawing::ColorType::COLORTYPE_RGB_888X);
     ASSERT_EQ(bitmapFormat.alphaType, Drawing::AlphaType::ALPHATYPE_OPAQUE);
 }
+
+/**
+ * @tc.name: CreateSamplingOptions
+ * @tc.desc: test results of CreateSamplingOptions
+ * @tc.type:FUNC
+ * @tc.require: issueIATYWQ
+ */
+HWTEST_F(RSDrawCmdTest, CreateSamplingOptions, TestSize.Level1)
+{
+    Drawing::Matrix matrix;
+
+    Drawing::scalar tx = 100;
+    Drawing::scalar ty = 100;
+    matrix.Translate(tx, ty);
+    Drawing::SamplingOptions samplingOptions;
+    samplingOptions = Drawing::DrawSurfaceBufferOpItem::CreateSamplingOptions(matrix);
+    ASSERT_EQ(samplingOptions.GetFilterMode(), Drawing::FilterMode::NEAREST);
+    ASSERT_EQ(samplingOptions.GetMipmapMode(), Drawing::MipmapMode::NONE);
+
+    Drawing::scalar sx = 10;
+    Drawing::scalar sy = 10;
+    matrix.SetScale(sx, sy);
+    samplingOptions = Drawing::DrawSurfaceBufferOpItem::CreateSamplingOptions(matrix);
+    ASSERT_EQ(samplingOptions.GetFilterMode(), Drawing::FilterMode::LINEAR);
+    ASSERT_EQ(samplingOptions.GetMipmapMode(), Drawing::MipmapMode::NONE);
+
+    Drawing::scalar rd = 30;
+    matrix.Rotate(rd, 0, 0);
+    samplingOptions = Drawing::DrawSurfaceBufferOpItem::CreateSamplingOptions(matrix);
+    ASSERT_EQ(samplingOptions.GetFilterMode(), Drawing::FilterMode::LINEAR);
+    ASSERT_EQ(samplingOptions.GetMipmapMode(), Drawing::MipmapMode::NONE);
+}
+
+#ifdef RS_ENABLE_VK
+/**
+ * @tc.name: DrawHybridPixelMapOpItem_Unmarshalling
+ * @tc.desc: test results of Unmarshalling
+ * @tc.type:FUNC
+ * @tc.require:issueIC3UZH
+ */
+HWTEST_F(RSDrawCmdTest, Unmarshalling005, TestSize.Level1)
+{
+    std::shared_ptr<Media::PixelMap> pixelMap;
+    Drawing::AdaptiveImageInfo rsImageInfo;
+    Drawing::SamplingOptions sampling;
+    Drawing::OpDataHandle objectHandle;
+    Drawing::PaintHandle paintHandle;
+    Drawing::Paint paint;
+    Drawing::DrawHybridPixelMapOpItem drawHybridPixelMapOpItem(pixelMap, rsImageInfo, sampling, paint);
+    Drawing::DrawCmdList cmdList;
+    drawHybridPixelMapOpItem.Marshalling(cmdList);
+    Drawing::DrawHybridPixelMapOpItem::ConstructorHandle handle(objectHandle, sampling, paintHandle);
+    ASSERT_NE(drawHybridPixelMapOpItem.Unmarshalling(cmdList, (void*)(&handle)), nullptr);
+}
+ 
+/**
+ * @tc.name: DrawHybridPixelMapOpItem_SetNodeId
+ * @tc.desc: test results of SetNodeId
+ * @tc.type:FUNC
+ * @tc.require:issueIC3UZH
+ */
+HWTEST_F(RSDrawCmdTest, SetNodeId006, TestSize.Level1)
+{
+    std::shared_ptr<Media::PixelMap> pixelMap;
+    Drawing::AdaptiveImageInfo rsImageInfo;
+    Drawing::SamplingOptions sampling;
+    Drawing::Paint paint;
+    Drawing::DrawHybridPixelMapOpItem drawHybridPixelMapOpItem(pixelMap, rsImageInfo, sampling, paint);
+    ASSERT_NE(drawHybridPixelMapOpItem.objectHandle_, nullptr);
+    drawHybridPixelMapOpItem.SetNodeId(id);
+    drawHybridPixelMapOpItem.objectHandle_ = nullptr;
+    drawHybridPixelMapOpItem.SetNodeId(id);
+}
+ 
+/**
+ * @tc.name: DrawHybridPixelMapOpItem_Playback
+ * @tc.desc: test results of Playback
+ * @tc.type:FUNC
+ * @tc.require:issueIC3UZH
+ */
+HWTEST_F(RSDrawCmdTest, Playback010, TestSize.Level1)
+{
+    Drawing::DrawCmdList cmdList;
+    Drawing::OpDataHandle objectHandle;
+    Drawing::SamplingOptions sampling;
+    Drawing::PaintHandle paintHandle;
+    Drawing::DrawHybridPixelMapOpItem::ConstructorHandle handle(objectHandle, sampling, paintHandle);
+    Drawing::DrawHybridPixelMapOpItem drawHybridPixelMapOpItem(cmdList, &handle);
+    Drawing::Canvas canvas;
+    Drawing::Rect rect;
+    ASSERT_EQ(drawHybridPixelMapOpItem.objectHandle_, nullptr);
+    drawHybridPixelMapOpItem.Playback(&canvas, &rect);
+    drawHybridPixelMapOpItem.objectHandle_ = nullptr;
+    drawHybridPixelMapOpItem.Playback(&canvas, &rect);
+}
+#endif
 } // namespace OHOS::Rosen

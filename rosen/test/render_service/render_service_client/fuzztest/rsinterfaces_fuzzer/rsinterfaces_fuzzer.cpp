@@ -26,23 +26,6 @@ const uint8_t* g_data = nullptr;
 size_t g_size = 0;
 size_t g_pos;
 const uint32_t usleepTime = 1000;
-} // namespace
-
-class SurfaceCaptureFuture : public SurfaceCaptureCallback {
-    public:
-         SurfaceCaptureFuture() = default;
-        ~SurfaceCaptureFuture() {};
-        void OnSurfaceCapture(std::shared_ptr<Media::PixelMap> pixelmap) override
-        {
-            pixelMap_ = pixelmap;
-        }
-        std::shared_ptr<Media::PixelMap> GetPixelMap()
-        {
-            return pixelMap_;
-        }
-    private:
-        std::shared_ptr<Media::PixelMap> pixelMap_ = nullptr;
-};
 
 /*
  * describe: get data from outside untrusted data(g_data) which size is according to sizeof(T)
@@ -64,6 +47,36 @@ T GetData()
     return object;
 }
 
+template<>
+std::string GetData()
+{
+    size_t objectSize = GetData<uint8_t>();
+    std::string object(objectSize, '\0');
+    if (g_data == nullptr || objectSize > g_size - g_pos) {
+        return object;
+    }
+    object.assign(reinterpret_cast<const char*>(g_data + g_pos), objectSize);
+    g_pos += objectSize;
+    return object;
+}
+} // namespace
+
+class SurfaceCaptureFuture : public SurfaceCaptureCallback {
+    public:
+        SurfaceCaptureFuture() = default;
+        ~SurfaceCaptureFuture() {}
+        void OnSurfaceCapture(std::shared_ptr<Media::PixelMap> pixelmap) override
+        {
+            pixelMap_ = pixelmap;
+        }
+        std::shared_ptr<Media::PixelMap> GetPixelMap()
+        {
+            return pixelMap_;
+        }
+    private:
+        std::shared_ptr<Media::PixelMap> pixelMap_ = nullptr;
+};
+
 bool RSPhysicalScreenFuzzTest(const uint8_t* data, size_t size)
 {
     if (data == nullptr) {
@@ -77,6 +90,7 @@ bool RSPhysicalScreenFuzzTest(const uint8_t* data, size_t size)
 
     // get data
     uint64_t id = GetData<uint64_t>();
+    uint8_t type = GetData<uint8_t>();
     uint32_t modeId = GetData<uint32_t>();
     uint32_t status = GetData<uint32_t>();
     uint32_t level = GetData<uint32_t>();
@@ -140,15 +154,20 @@ bool RSPhysicalScreenFuzzTest(const uint8_t* data, size_t size)
     std::vector<float> partitionPoints;
     rsInterfaces.RegisterSurfaceOcclusionChangeCallback(static_cast<NodeId>(id), surfaceOcclusionCb, partitionPoints);
     rsInterfaces.UnRegisterSurfaceOcclusionChangeCallback(static_cast<NodeId>(id));
+    rsInterfaces.SetPhysicalScreenResolution(static_cast<NodeId>(id), width, height);
     rsInterfaces.ResizeVirtualScreen(static_cast<NodeId>(id), width, height);
     rsInterfaces.SetVirtualMirrorScreenCanvasRotation(static_cast<ScreenId>(id), canvasRotation);
     rsInterfaces.SetVirtualMirrorScreenScaleMode(static_cast<ScreenId>(id), static_cast<ScreenScaleMode>(scaleMode));
     rsInterfaces.SetGlobalDarkColorMode(GetData<bool>());
     std::vector<NodeId> blackListVector = {};
     blackListVector.push_back(id);
+    std::vector<NodeType> typeBlackListVector = {};
+    typeBlackListVector.push_back(type);
     rsInterfaces.SetVirtualScreenBlackList(static_cast<ScreenId>(id), blackListVector);
+    rsInterfaces.SetVirtualScreenTypeBlackList(static_cast<ScreenId>(id), typeBlackListVector);
     rsInterfaces.AddVirtualScreenBlackList(static_cast<ScreenId>(id), blackListVector);
     rsInterfaces.RemoveVirtualScreenBlackList(static_cast<ScreenId>(id), blackListVector);
+    rsInterfaces.SetScreenSecurityMask(static_cast<ScreenId>(id), nullptr);
     std::vector<NodeId> secExemptionList = {};
     secExemptionList.emplace_back(id);
     rsInterfaces.SetVirtualScreenSecurityExemptionList(static_cast<ScreenId>(id), secExemptionList);
@@ -175,10 +194,13 @@ bool RSPhysicalScreenFuzzTest(const uint8_t* data, size_t size)
     rsInterfaces.RemoveVirtualScreen(static_cast<ScreenId>(id));
     ScreenId screenId = INVALID_SCREEN_ID;
     ScreenEvent screenEvent = ScreenEvent::UNKNOWN;
+    ScreenChangeReason errorReason = ScreenChangeReason::DEFAULT;
     bool callbacked = false;
-    ScreenChangeCallback changeCallback = [&screenId, &screenEvent, &callbacked](ScreenId id, ScreenEvent event) {
+    ScreenChangeCallback changeCallback = [&screenId, &screenEvent, &errorReason, &callbacked]
+        (ScreenId id, ScreenEvent event, ScreenChangeReason reason) {
         screenId = id;
         screenEvent = event;
+        errorReason = reason;
         callbacked = true;
     };
     rsInterfaces.SetScreenChangeCallback(changeCallback);
@@ -198,9 +220,15 @@ bool RSPhysicalScreenFuzzTest(const uint8_t* data, size_t size)
     VirtualScreenStatus screenStatus = VirtualScreenStatus::VIRTUAL_SCREEN_PLAY;
     rsInterfaces.SetVirtualScreenStatus(static_cast<ScreenId>(id), static_cast<VirtualScreenStatus>(screenStatus));
 
+    std::string packageName = GetData<std::string>();
+    std::string pageName = GetData<std::string>();
+    rsInterfaces.NotifyPageName(packageName, pageName, true);
+    rsInterfaces.NotifyPageName(packageName, pageName, false);
+
     std::string nodeIdStr = GetData<std::string>();
     bool isTop = GetData<bool>();
     rsInterfaces.SetLayerTop(nodeIdStr, isTop);
+    rsInterfaces.NotifyScreenSwitched();
     return true;
 }
 
@@ -247,6 +275,69 @@ bool DoSetFreeMultiWindowStatus(const uint8_t* data, size_t size)
     rsInterfaces.SetFreeMultiWindowStatus(enable);
     return true;
 }
+
+bool DoDropFrameByPid(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    // get data
+    std::vector<int32_t> pidList;
+    uint8_t pidListSize = GetData<uint8_t>();
+    for (size_t i = 0; i < pidListSize; i++) {
+        pidList.push_back(GetData<int32_t>());
+    };
+
+    // test
+    auto& rsInterfaces = RSInterfaces::GetInstance();
+    rsInterfaces.DropFrameByPid(pidList);
+    return true;
+}
+
+#ifdef RS_ENABLE_OVERLAY_DISPLAY
+bool DoSetOverlayDisplayModeFuzzTest(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    // get data
+    int32_t mode = GetData<int32_t>();
+
+    // test
+    auto& rsInterfaces = RSInterfaces::GetInstance();
+    rsInterfaces.SetOverlayDisplayMode(mode);
+    return true;
+}
+#endif
+
+bool DoGetHighContrastTextState(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    // test
+    auto& rsInterfaces = RSInterfaces::GetInstance();
+    rsInterfaces.GetHighContrastTextState();
+    return true;
+}
 } // namespace Rosen
 } // namespace OHOS
 
@@ -259,5 +350,10 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     OHOS::Rosen::DoSetTpFeatureConfigFuzzTest(data, size);
 #endif
     OHOS::Rosen::DoSetFreeMultiWindowStatus(data, size);
+    OHOS::Rosen::DoDropFrameByPid(data, size);
+#ifdef RS_ENABLE_OVERLAY_DISPLAY
+    OHOS::Rosen::DoSetOverlayDisplayModeFuzzTest(data, size);
+#endif
+    OHOS::Rosen::DoGetHighContrastTextState(data, size);
     return 0;
 }

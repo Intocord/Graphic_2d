@@ -40,8 +40,9 @@ public:
         AIBAR,
         LINEAR_GRADIENT_BLUR,
         MASK_COLOR,
-        MAGNIFIER,
         WATER_RIPPLE,
+        MAGNIFIER,
+        LIGHT_BLUR,
     };
 
     ShaderFilterType GetShaderFilterType() const

@@ -12,6 +12,7 @@
 # limitations under the License.
 
 import("//build/ohos.gni")
+import("//foundation/graphic/graphic_2d/graphic_config.gni")
 
 group("drawingnapi") {
   deps = [
@@ -29,10 +30,11 @@ config("local_drawing_config") {
 
   include_dirs = [
     "../drawing",
-    "../../../../../rosen/modules/2d_graphics/include",
-    "../../../../../rosen/modules/2d_graphics/src",
-    "../../../../../rosen/modules/2d_graphics/src/drawing/engine_adapter",
-    "../../../../../rosen/modules/render_service_base/include",
+    "$graphic_2d_root/frameworks/text/adapter/skia",
+    "$graphic_2d_root/rosen/modules/2d_graphics/include",
+    "$graphic_2d_root/rosen/modules/2d_graphics/src",
+    "$graphic_2d_root/rosen/modules/2d_graphics/src/drawing/engine_adapter",
+    "$graphic_2d_root/rosen/modules/render_service_base/include",
   ]
 }
 
@@ -50,11 +52,6 @@ ohos_shared_library("drawing_napi") {
     "napi:ace_napi",
     "skia:skia_canvaskit",
   ]
-
-  if (current_os == "ohos" || current_os == "ohos_ng") {
-    cflags = [ "-fstack-protector-strong" ]
-    cflags_cc = [ "-fstack-protector-strong" ]
-  }
 
   relative_install_dir = "module/graphics"
   part_name = "graphic_2d"
@@ -77,6 +74,7 @@ if (is_arkui_x) {
       "mask_filter_napi/js_mask_filter.cpp",
       "matrix_napi/js_matrix.cpp",
       "path_effect_napi/js_path_effect.cpp",
+      "path_iterator_napi/js_path_iterator.cpp",
       "path_napi/js_path.cpp",
       "pen_napi/js_pen.cpp",
       "region_napi/js_region.cpp",
@@ -92,8 +90,8 @@ if (is_arkui_x) {
     public_configs = [ ":drawing_config" ]
 
     deps = [
-      "../../../../../rosen/modules/2d_graphics:2d_graphics",
-      "../../../../../rosen/modules/render_service_base:librender_service_base_static",
+      "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics",
+      "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base_static",
       "//foundation/arkui/napi:ace_napi",
     ]
     defines += [ "MODULE_DRAWING" ]
@@ -118,6 +116,7 @@ if (is_arkui_x) {
       "mask_filter_napi/js_mask_filter.cpp",
       "matrix_napi/js_matrix.cpp",
       "path_effect_napi/js_path_effect.cpp",
+      "path_iterator_napi/js_path_iterator.cpp",
       "path_napi/js_path.cpp",
       "pen_napi/js_pen.cpp",
       "region_napi/js_region.cpp",
@@ -126,14 +125,15 @@ if (is_arkui_x) {
       "shader_effect_napi/js_shader_effect.cpp",
       "shadow_layer_napi/js_shadow_layer.cpp",
       "text_blob_napi/js_text_blob.cpp",
+      "tool_napi/js_tool.cpp",
     ]
     defines = []
     configs = [ ":local_drawing_config" ]
     public_configs = [ ":drawing_config" ]
 
     deps = [
-      "../../../../../rosen/modules/2d_graphics:2d_graphics",
-      "../../../../../rosen/modules/render_service_base:librender_service_base",
+      "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics",
+      "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     ]
 
     external_deps = [ "napi:ace_napi" ]
@@ -145,17 +145,18 @@ if (is_arkui_x) {
         ubsan = true
       }
       external_deps += [
+        "ability_runtime:abilitykit_native",
+        "ability_runtime:app_context",
+        "ability_runtime:napi_common",
+        "eventhandler:libeventhandler",
         "hilog:libhilog",
         "image_framework:image_native",
         "init:libbegetutil",
+        "resource_management:global_resmgr",
       ]
       deps += [ "../../../../../utils:libgraphic_utils" ]
       defines += [ "ROSEN_OHOS" ]
-      cflags = [ "-fstack-protector-strong" ]
-      cflags_cc = [
-        "-fstack-protector-strong",
-        "-std=c++17",
-      ]
+      cflags_cc = [ "-std=c++17" ]
     } else {
       defines += [ "MODULE_DRAWING" ]
       cflags_cc = [ "-std=c++17" ]

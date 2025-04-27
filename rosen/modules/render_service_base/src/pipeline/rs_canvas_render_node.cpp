@@ -23,11 +23,14 @@
 #include "recording/recording_canvas.h"
 #include "memory/rs_memory_track.h"
 #include "memory/rs_tag_tracker.h"
+#include "params/rs_render_params.h"
 #include "pipeline/rs_paint_filter_canvas.h"
+#include "pipeline/rs_surface_render_node.h"
 #include "property/rs_properties_painter.h"
 #include "render/rs_blur_filter.h"
 #include "render/rs_light_up_effect_filter.h"
 #include "platform/common/rs_log.h"
+#include "platform/common/rs_system_properties.h"
 #include "visitor/rs_node_visitor.h"
 #include "property/rs_property_drawable.h"
 
@@ -41,7 +44,7 @@ RSCanvasRenderNode::RSCanvasRenderNode(NodeId id, const std::weak_ptr<RSContext>
     : RSRenderNode(id, context, isTextureExportNode)
 {
 #ifndef ROSEN_ARKUI_X
-    MemoryInfo info = {sizeof(*this), ExtractPid(id), id, MEMORY_TYPE::MEM_RENDER_NODE};
+    MemoryInfo info = {sizeof(*this), ExtractPid(id), id, 0, MEMORY_TYPE::MEM_RENDER_NODE, ExtractPid(id)};
     MemoryTrack::Instance().AddNodeRecord(id, info);
 #endif
     MemorySnapshot::Instance().AddCpuMemory(ExtractPid(id), sizeof(*this));
@@ -103,6 +106,11 @@ void RSCanvasRenderNode::OnTreeStateChanged()
         AddToPendingSyncList();
     }
     RSRenderNode::OnTreeStateChanged();
+
+    // When the P3 canvasNode is up or down the tree, it transmits color gamut information to appWindow node.
+    if (GetIsWideColorGamut()) {
+        ModifyWideWindowColorGamutNum(IsOnTheTree());
+    }
 }
 
 bool RSCanvasRenderNode::OpincGetNodeSupportFlag()
@@ -199,9 +207,10 @@ void RSCanvasRenderNode::ProcessRenderBeforeChildren(RSPaintFilterCanvas& canvas
             RSPropertyDrawableSlot::SAVE_ALL, RSPropertyDrawableSlot::ENV_FOREGROUND_COLOR, canvas);
         // Just need to skip RSPropertyDrawableSlot::SHADOW
         DrawPropertyDrawableRange(
-            RSPropertyDrawableSlot::FOREGROUND_FILTER, RSPropertyDrawableSlot::CLIP_TO_FRAME, canvas);
+            RSPropertyDrawableSlot::FOREGROUND_FILTER, RSPropertyDrawableSlot::CUSTOM_CLIP_TO_FRAME, canvas);
     } else {
-        DrawPropertyDrawableRange(RSPropertyDrawableSlot::SAVE_ALL, RSPropertyDrawableSlot::CLIP_TO_FRAME, canvas);
+        DrawPropertyDrawableRange(
+            RSPropertyDrawableSlot::SAVE_ALL, RSPropertyDrawableSlot::CUSTOM_CLIP_TO_FRAME, canvas);
     }
 }
 
@@ -272,5 +281,71 @@ void RSCanvasRenderNode::InternalDrawContent(RSPaintFilterCanvas& canvas, bool n
             canvas);
     }
 }
+
+void RSCanvasRenderNode::SetHDRPresent(bool hasHdrPresent)
+{
+    if (hasHdrPresent_ == hasHdrPresent) {
+        return;
+    }
+    if (IsOnTheTree()) {
+        SetHdrNum(hasHdrPresent, GetInstanceRootNodeId());
+    }
+    hasHdrPresent_ = hasHdrPresent;
+}
+
+bool RSCanvasRenderNode::GetHDRPresent() const
+{
+    return hasHdrPresent_;
+}
+
+void RSCanvasRenderNode::SetIsWideColorGamut(bool isWideColorGamut)
+{
+    if (isWideColorGamut_ == isWideColorGamut) {
+        return;
+    }
+    if (IsOnTheTree()) {
+        ModifyWideWindowColorGamutNum(isWideColorGamut_);
+    }
+    isWideColorGamut_ = isWideColorGamut;
+}
+
+bool RSCanvasRenderNode::GetIsWideColorGamut() const
+{
+    return isWideColorGamut_;
+}
+
+void RSCanvasRenderNode::ModifyWideWindowColorGamutNum(bool flag)
+{
+    auto parentInstance = GetInstanceRootNode();
+    if (!parentInstance) {
+        RS_LOGE("RSCanvasRenderNode::ModifyWideWindowColorGamutNum get instanceRootNode failed.");
+        return;
+    }
+    if (auto parentSurface = parentInstance->ReinterpretCastTo<RSSurfaceRenderNode>()) {
+        if (flag) {
+            parentSurface->IncreaseWideColorGamutNum();
+        } else {
+            parentSurface->ReduceWideColorGamutNum();
+        }
+    }
+}
+
+// [Attention] Only used in PC window resize scene now
+void RSCanvasRenderNode::SetLinkedRootNodeId(NodeId rootNodeId)
+{
+    if (!RSSystemProperties::GetWindowKeyFrameEnabled()) {
+        RS_LOGW("RSCanvasRenderNode::SetLinkedRootNodeId WindowKeyFrame feature disabled");
+        return;
+    }
+
+    linkedRootNodeId_ = rootNodeId;
+}
+
+// [Attention] Only used in PC window resize scene now
+NodeId RSCanvasRenderNode::GetLinkedRootNodeId() const
+{
+    return linkedRootNodeId_;
+}
+
 } // namespace Rosen
 } // namespace OHOS

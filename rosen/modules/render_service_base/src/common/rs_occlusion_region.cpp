@@ -23,6 +23,29 @@
 namespace OHOS {
 namespace Rosen {
 namespace Occlusion {
+namespace {
+inline int Align(int num, int alignmentSize, bool upward)
+{
+    if (alignmentSize <= 1) {
+        return num;
+    }
+    int remainder = num % alignmentSize;
+    if (remainder == 0) {
+        return num;
+    }
+    return (num > 0 && upward) ? (num + (alignmentSize - remainder)) : (num - remainder);
+}
+
+inline int AlignUp(int num, int alignmentSize)
+{
+    return Align(num, alignmentSize, true);
+}
+
+inline int AlignDown(int num, int alignmentSize)
+{
+    return Align(num, alignmentSize, false);
+}
+}
 
 std::ostream& operator<<(std::ostream& os, const Rect& r)
 {
@@ -198,17 +221,37 @@ void Region::UpdateRects(Rects& r, std::vector<Range>& ranges, std::vector<int>&
 void Region::MakeBound()
 {
     if (rects_.size()) {
-        bound_ = rects_[0];
+        // Tell compiler there is no alias.
+        int left = rects_[0].left_;
+        int top = rects_[0].top_;
+        int right = rects_[0].right_;
+        int bottom = rects_[0].bottom_;
         for (const auto& r : rects_) {
-            bound_.left_ = std::min(r.left_, bound_.left_);
-            bound_.top_ = std::min(r.top_, bound_.top_);
-            bound_.right_ = std::max(r.right_, bound_.right_);
-            bound_.bottom_ = std::max(r.bottom_, bound_.bottom_);
+            left = std::min(r.left_, left);
+            top = std::min(r.top_, top);
+            right = std::max(r.right_, right);
+            bottom = std::max(r.bottom_, bottom);
         }
+        bound_.left_ = left;
+        bound_.top_ = top;
+        bound_.right_ = right;
+        bound_.bottom_ = bottom;
     }
 }
 
-void Region::RegionOp(Region& r1, Region& r2, Region& res, Region::OP op)
+Region Region::GetAlignedRegion(int alignmentSize) const
+{
+    Region alignedRegion;
+    for (const auto& rect : rects_) {
+        Rect alignedRect(AlignDown(rect.left_, alignmentSize), AlignDown(rect.top_, alignmentSize),
+            AlignUp(rect.right_, alignmentSize), AlignUp(rect.bottom_, alignmentSize));
+        Region alignedSubRegion{alignedRect};
+        alignedRegion.OrSelf(alignedSubRegion);
+    }
+    return alignedRegion;
+}
+
+void Region::RegionOp(Region& r1, const Region& r2, Region& res, Region::OP op)
 {
     if (r1.IsEmpty()) {
         if (op == Region::OP::AND || op == Region::OP::SUB) {
@@ -279,7 +322,7 @@ void Region::RegionOpLocal(Region& r1, Region& r2, Region& res, Region::OP op)
     res.MakeBound();
 }
 
-void Region::RegionOpAccelate(Region& r1, Region& r2, Region& res, Region::OP op)
+void Region::RegionOpAccelate(Region& r1, const Region& r2, Region& res, Region::OP op)
 {
     RectsPtr lhs(r1.CBegin(), r1.Size());
     RectsPtr rhs(r2.CBegin(), r2.Size());
@@ -307,55 +350,55 @@ void Region::RegionOpAccelate(Region& r1, Region& r2, Region& res, Region::OP op
     return;
 }
 
-Region& Region::OperationSelf(Region& r, Region::OP op)
+Region& Region::OperationSelf(const Region& r, Region::OP op)
 {
     Region r1(*this);
     RegionOp(r1, r, *this, op);
     return *this;
 }
 
-Region& Region::AndSelf(Region& r)
+Region& Region::AndSelf(const Region& r)
 {
     return OperationSelf(r, Region::OP::AND);
 }
 
-Region& Region::OrSelf(Region& r)
+Region& Region::OrSelf(const Region& r)
 {
     return OperationSelf(r, Region::OP::OR);
 }
 
-Region& Region::XOrSelf(Region& r)
+Region& Region::XOrSelf(const Region& r)
 {
     return OperationSelf(r, Region::OP::XOR);
 }
 
-Region& Region::SubSelf(Region& r)
+Region& Region::SubSelf(const Region& r)
 {
     return OperationSelf(r, Region::OP::SUB);
 }
 
-Region Region::And(Region& r)
+Region Region::And(const Region& r)
 {
     Region res;
     RegionOp(*this, r, res, Region::OP::AND);
     return res;
 }
 
-Region Region::Or(Region& r)
+Region Region::Or(const Region& r)
 {
     Region res;
     RegionOp(*this, r, res, Region::OP::OR);
     return res;
 }
 
-Region Region::Xor(Region& r)
+Region Region::Xor(const Region& r)
 {
     Region res;
     RegionOp(*this, r, res, Region::OP::XOR);
     return res;
 }
 
-Region Region::Sub(Region& r)
+Region Region::Sub(const Region& r)
 {
     Region res;
     RegionOp(*this, r, res, Region::OP::SUB);

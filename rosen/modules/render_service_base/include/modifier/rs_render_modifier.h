@@ -66,6 +66,14 @@ public:
         }
     }
 
+    size_t GetSize() {
+        auto property = GetProperty();
+        if (property != nullptr) {
+            return property->GetSize();
+        }
+        return 0;
+    }
+
     virtual RSModifierType GetType()
     {
         return RSModifierType::INVALID;
@@ -86,6 +94,11 @@ public:
     {
         return nullptr;
     }
+
+    virtual void SetPropertyDrawCmdList(std::shared_ptr<Drawing::DrawCmdList> ptr) const
+    {
+    }
+    
     virtual uint64_t GetDrawCmdListId() const
     {
         return 0;
@@ -167,6 +180,12 @@ public:
     {
         return property_->Get();
     }
+
+    void SetPropertyDrawCmdList(std::shared_ptr<Drawing::DrawCmdList> ptr) const override
+    {
+        return property_->Set(ptr);
+    }
+    
     uint64_t GetDrawCmdListId() const override
     {
         Drawing::DrawCmdListPtr drawCmd = property_->Get();
@@ -265,6 +284,22 @@ public:
     ~RSAppearanceRenderModifier() override = default;
 };
 
+class RSB_EXPORT RSHDRBrightnessRenderModifier : public RSAnimatableRenderModifier {
+public:
+    RSHDRBrightnessRenderModifier(const std::shared_ptr<RSRenderPropertyBase>& property)
+        : RSAnimatableRenderModifier(property)
+    {
+        property->SetModifierType(RSModifierType::HDR_BRIGHTNESS);
+    }
+    ~RSHDRBrightnessRenderModifier() override = default;
+    void Apply(RSModifierContext& context) const override;
+    void Update(const std::shared_ptr<RSRenderPropertyBase>& prop, bool isDelta) override;
+    bool Marshalling(Parcel& parcel) override;
+    RSModifierType GetType() override
+    {
+        return RSModifierType::HDR_BRIGHTNESS;
+    }
+};
 
 class RSB_EXPORT RSEnvForegroundColorRenderModifier : public RSForegroundRenderModifier {
 public:

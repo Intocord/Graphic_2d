@@ -26,6 +26,23 @@ class DrawOpItem;
 class DRAWING_API DrawCmdList : public CmdList {
 public:
     /**
+     * @brief   there are five enable type for Hybrid Render
+     * @param   NONE       default type, not enable Hybrid Render
+     * @param   TEXT       text type
+     * @param   SVG        svg type
+     * @param   HMSYMBOL   HMSymbol type
+     * @param   CANVAS     canvasDrawingNode type
+     * @detail  enable type for Hybrid Render
+     */
+    enum class HybridRenderType : uint32_t {
+        NONE,
+        TEXT,
+        SVG,
+        HMSYMBOL,
+        CANVAS
+    };
+
+    /**
      * @brief   there are two mode for DrawCmdList to add new op
      * @param   IMMEDIATE   add op to continouns buffer immediately, overload will benefit from this
      * @param   DEFERRED    add op to vector and then add to contiguous buffer if needed
@@ -125,18 +142,18 @@ public:
     /**
      * @brief   Marshalling Draw Ops Param from vector to contiguous buffers.
      */
-    void MarshallingDrawOps();
+    void MarshallingDrawOps(Drawing::DrawCmdList *cmdlist = nullptr);
 
     /**
      * @brief   Unmarshalling Draw Ops from contiguous buffers to vector
      *          it is only called by Unmarshalling-Thread, the mode should be set to DEFERRED when create.
      */
-    void UnmarshallingDrawOps();
+    void UnmarshallingDrawOps(uint32_t* opItemCount = nullptr);
 
     /**
      * @brief   Change typeface ids adding 1 << (30 + 32) - used for profiler replay
      */
-    void PatchTypefaceIds();
+    void PatchTypefaceIds(std::shared_ptr<Drawing::DrawCmdList> refDrawCmdList = nullptr);
 
     /**
      * @brief   Draw cmd is empty or not.
@@ -171,6 +188,16 @@ public:
     void SetHeight(int32_t height);
 
     /**
+     * @brief  Gets whether DrawCmdList needs to be UICaptured.
+     */
+    bool GetNoNeedUICaptured() const;
+
+    /**
+     * @brief  Sets whether DrawCmdList needs to be UICaptured.
+     */
+    void SetNoNeedUICaptured(bool noNeedUICaptured);
+
+    /**
      * @brief   Convert Textblob Op to Image Op, it is different for difference mode
      *          IMMEDIATE: the Image Op will add to the end of buffer, and the mapped offset will be recorded in
      *          replacedOpListForBuffer.
@@ -179,11 +206,11 @@ public:
      */
     void GenerateCache(Canvas* canvas = nullptr, const Rect* rect = nullptr);
 
-    bool GetIsCache();
+    bool GetIsCache() const;
 
     void SetIsCache(bool isCached);
 
-    bool GetCachedHighContrast();
+    bool GetCachedHighContrast() const;
 
     void SetCachedHighContrast(bool cachedHighContrast);
 
@@ -191,13 +218,24 @@ public:
 
     void SetReplacedOpList(std::vector<std::pair<size_t, size_t>> replacedOpList);
 
-    void UpdateNodeIdToPicture(NodeId nodeId);
+    DrawCmdList::HybridRenderType GetHybridRenderType() const;
 
-    size_t CountTextBlobNum();
+    void SetHybridRenderType(DrawCmdList::HybridRenderType hybridRenderType);
+
+    void UpdateNodeIdToPicture(NodeId nodeId);
 
     void Dump(std::string& out);
 
     void Purge();
+
+    void SetIsNeedUnmarshalOnDestruct(bool isNeedUnmarshalOnDestruct);
+
+    size_t GetSize();
+
+    void SetCanvasDrawingOpLimitEnable(bool isEnable);
+
+    bool GetBounds(Rect& rect);
+
 private:
     void ClearCache();
     void GenerateCacheByVector(Canvas* canvas, const Rect* rect);
@@ -205,8 +243,11 @@ private:
 
     void PlaybackToDrawCmdList(std::shared_ptr<DrawCmdList> drawCmdList);
     void PlaybackByVector(Canvas& canvas, const Rect* rect = nullptr);
+    bool UnmarshallingDrawOpsSimple();
     void PlaybackByBuffer(Canvas& canvas, const Rect* rect = nullptr);
     void CaculatePerformanceOpType();
+
+    void ProfilerTextBlob(void* handle, uint32_t count, std::shared_ptr<Drawing::DrawCmdList> refDrawCmdList = nullptr);
 
     int32_t width_;
     int32_t height_;
@@ -220,6 +261,11 @@ private:
     bool isCached_ = false;
     bool cachedHighContrast_ = false;
     uint32_t performanceCaculateOpType_ = 0;
+    bool isNeedUnmarshalOnDestruct_ = false;
+    bool noNeedUICaptured_ = false;
+    bool isCanvasDrawingOpLimitEnabled_ = false;
+
+    DrawCmdList::HybridRenderType hybridRenderType_ = DrawCmdList::HybridRenderType::NONE;
 };
 
 using DrawCmdListPtr = std::shared_ptr<DrawCmdList>;

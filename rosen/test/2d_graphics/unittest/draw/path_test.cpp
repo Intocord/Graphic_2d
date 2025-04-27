@@ -775,6 +775,22 @@ HWTEST_F(PathTest, SetFillStyle002, TestSize.Level1)
 }
 
 /**
+ * @tc.name: GetFillStyle001
+ * @tc.desc: Test Path's GetFillStyle
+ * @tc.type: FUNC
+ * @tc.require: IB742Z
+ */
+HWTEST_F(PathTest, GetFillStyle001, TestSize.Level1)
+{
+    auto path = std::make_unique<Path>();
+    ASSERT_TRUE(path != nullptr);
+    path->SetFillStyle(PathFillType::WINDING);
+    EXPECT_TRUE(path->GetFillStyle() == PathFillType::WINDING);
+    path->SetFillStyle(PathFillType::INVERSE_WINDING);
+    EXPECT_TRUE(path->GetFillStyle() == PathFillType::INVERSE_WINDING);
+}
+
+/**
  * @tc.name: Interpolate001
  * @tc.desc:
  * @tc.type: FUNC
@@ -1021,6 +1037,30 @@ HWTEST_F(PathTest, GetPositionAndTangent003, TestSize.Level1)
     Point point2(3.5f, 3.3f);
     path->AddRect(1.0f, 4.0f, 3.0f, 2.0f);
     EXPECT_TRUE(path->GetPositionAndTangent(0.1f, point1, point2, false));
+}
+
+/**
+ * @tc.name: GetSegment001
+ * @tc.desc: Test for Gets the path between the start and end points.
+ * @tc.type: FUNC
+ * @tc.require: I715J0
+ */
+HWTEST_F(PathTest, GetSegment001, TestSize.Level1)
+{
+    Path path;
+    path.MoveTo(100, 100);
+    path.LineTo(100, 200);
+    path.LineTo(200, 200);
+    Path newPath;
+    EXPECT_EQ(path.GetSegment(120, 180, &newPath, false, false), true);
+    EXPECT_EQ(path.GetSegment(120, 280, &newPath, false, true), true);
+    EXPECT_EQ(path.GetSegment(-50, 999, &newPath, false, true), true);
+    EXPECT_EQ(path.GetSegment(120, 180, &newPath, true, false), true);
+    EXPECT_EQ(path.GetSegment(120, 280, &newPath, true, true), true);
+    EXPECT_EQ(path.GetSegment(-50, 999, &newPath, true, true), true);
+    EXPECT_EQ(path.GetSegment(120, 120, &newPath, false, true), true);
+    EXPECT_EQ(path.GetSegment(130, 120, &newPath, false, true), false);
+    EXPECT_EQ(path.GetSegment(130, 120, nullptr, false, true), false);
 }
 
 /**

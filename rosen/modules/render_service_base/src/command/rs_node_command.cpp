@@ -14,6 +14,7 @@
  */
 
 #include "command/rs_node_command.h"
+#include "platform/common/rs_log.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -114,6 +115,14 @@ void RSNodeCommandHelper::ForceUifirstNode(RSContext& context, NodeId nodeId, bo
     }
 }
 
+void RSNodeCommandHelper::SetUIFirstSwitch(RSContext& context, NodeId nodeId, RSUIFirstSwitch uiFirstSwitch)
+{
+    auto& nodeMap = context.GetNodeMap();
+    if (auto node = nodeMap.GetRenderNode<RSRenderNode>(nodeId)) {
+        node->SetUIFirstSwitch(uiFirstSwitch);
+    }
+}
+
 void RSNodeCommandHelper::SetDrawRegion(RSContext& context, NodeId nodeId, std::shared_ptr<RectF> rect)
 {
     auto& nodeMap = context.GetNodeMap();
@@ -132,7 +141,13 @@ void RSNodeCommandHelper::SetOutOfParent(RSContext& context, NodeId nodeId, OutO
     }
 }
 
-void RSNodeCommandHelper::RegisterGeometryTransitionPair(RSContext& context, NodeId inNodeId, NodeId outNodeId)
+void RSNodeCommandHelper::SetTakeSurfaceForUIFlag(RSContext& context, NodeId nodeId)
+{
+    context.InsertUiCaptureCmdsExecutedFlag(nodeId, true);
+}
+
+void RSNodeCommandHelper::RegisterGeometryTransitionPair(RSContext& context, NodeId inNodeId, NodeId outNodeId,
+    const bool isInSameWindow)
 {
     auto& nodeMap = context.GetNodeMap();
     auto inNode = nodeMap.GetRenderNode<RSRenderNode>(inNodeId);
@@ -140,7 +155,7 @@ void RSNodeCommandHelper::RegisterGeometryTransitionPair(RSContext& context, Nod
     if (inNode == nullptr || outNode == nullptr) {
         return;
     }
-    auto sharedTransitionParam = std::make_shared<SharedTransitionParam>(inNode, outNode);
+    auto sharedTransitionParam = std::make_shared<SharedTransitionParam>(inNode, outNode, isInSameWindow);
     inNode->SetSharedTransitionParam(sharedTransitionParam);
     outNode->SetSharedTransitionParam(sharedTransitionParam);
 }

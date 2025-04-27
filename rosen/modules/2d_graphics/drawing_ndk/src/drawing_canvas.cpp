@@ -18,6 +18,7 @@
 #include "src/utils/SkUTF.h"
 
 #include "drawing_canvas_utils.h"
+#include "drawing_font_utils.h"
 #include "drawing_helper.h"
 #include "image_pixel_map_mdk.h"
 #include "native_pixel_map.h"
@@ -29,6 +30,11 @@
 using namespace OHOS;
 using namespace Rosen;
 using namespace Drawing;
+
+#ifdef OHOS_PLATFORM
+static std::mutex g_canvasMutex;
+static std::unordered_map<void*, std::shared_ptr<Media::PixelMap>> g_canvasMap;
+#endif
 
 static Canvas* CastToCanvas(OH_Drawing_Canvas* cCanvas)
 {
@@ -65,6 +71,11 @@ static const Drawing::Rect& CastToRect(const OH_Drawing_Rect& cRect)
     return reinterpret_cast<const Drawing::Rect&>(cRect);
 }
 
+static const Drawing::Rect* CastToRect(const OH_Drawing_Rect* cRect)
+{
+    return reinterpret_cast<const Drawing::Rect*>(cRect);
+}
+
 static const Point& CastToPoint(const OH_Drawing_Point& cPoint)
 {
     return reinterpret_cast<const Point&>(cPoint);
@@ -83,6 +94,11 @@ static const Point3& CastToPoint3(OH_Drawing_Point3D& cPoint3)
 static const RoundRect& CastToRoundRect(const OH_Drawing_RoundRect& cRoundRect)
 {
     return reinterpret_cast<const RoundRect&>(cRoundRect);
+}
+
+static const RoundRect* CastToRoundRect(const OH_Drawing_RoundRect* cRoundRect)
+{
+    return reinterpret_cast<const RoundRect*>(cRoundRect);
 }
 
 static const TextBlob* CastToTextBlob(const OH_Drawing_TextBlob* cTextBlob)
@@ -105,9 +121,9 @@ static const SamplingOptions& CastToSamplingOptions(const OH_Drawing_SamplingOpt
     return reinterpret_cast<const SamplingOptions&>(cSamplingOptions);
 }
 
-static const Font& CastToFont(const OH_Drawing_Font& cFont)
+static const Font* CastToFont(const OH_Drawing_Font* cFont)
 {
-    return reinterpret_cast<const Font&>(cFont);
+    return reinterpret_cast<const Font*>(cFont);
 }
 
 OH_Drawing_Canvas* OH_Drawing_CanvasCreate()
@@ -115,11 +131,53 @@ OH_Drawing_Canvas* OH_Drawing_CanvasCreate()
     return (OH_Drawing_Canvas*)new Canvas;
 }
 
+OH_Drawing_Canvas* OH_Drawing_CanvasCreateWithPixelMap(OH_Drawing_PixelMap* pixelMap)
+{
+#ifdef OHOS_PLATFORM
+    if (pixelMap == nullptr) {
+        return nullptr;
+    }
+    std::shared_ptr<Media::PixelMap> p = nullptr;
+    switch (NativePixelMapManager::GetInstance().GetNativePixelMapType(pixelMap)) {
+        case NativePixelMapType::OBJECT_FROM_C:
+            p = reinterpret_cast<OH_PixelmapNative*>(pixelMap)->GetInnerPixelmap();
+            break;
+        case NativePixelMapType::OBJECT_FROM_JS:
+            p = Media::PixelMapNative_GetPixelMap(reinterpret_cast<NativePixelMap_*>(pixelMap));
+            break;
+        default:
+            break;
+    }
+
+    Bitmap bitmap;
+    if (!DrawingCanvasUtils::ExtractDrawingBitmap(p, bitmap)) {
+        LOGE("OH_Drawing_CanvasCreateWithPixelMap: pixelMap is invalid!");
+        return nullptr;
+    }
+    Canvas* canvas = new Canvas();
+    canvas->Bind(bitmap);
+    {
+        std::lock_guard<std::mutex> lock(g_canvasMutex);
+        g_canvasMap.insert({canvas, p});
+    }
+    return (OH_Drawing_Canvas*)canvas;
+#else
+    return nullptr;
+#endif
+}
+
 void OH_Drawing_CanvasDestroy(OH_Drawing_Canvas* cCanvas)
 {
     if (!cCanvas) {
         return;
     }
+#ifdef OHOS_PLATFORM
+    auto iter = g_canvasMap.find(cCanvas);
+    if (iter != g_canvasMap.end()) {
+        std::lock_guard<std::mutex> lock(g_canvasMutex);
+        g_canvasMap.erase(iter);
+    }
+#endif
     delete CastToCanvas(cCanvas);
 }
 
@@ -249,6 +307,12 @@ void OH_Drawing_CanvasDrawLine(OH_Drawing_Canvas* cCanvas, float x1, float y1, f
     Point startPt(x1, y1);
     Point endPt(x2, y2);
     canvas->DrawLine(startPt, endPt);
+#ifdef OHOS_PLATFORM
+    auto iter = g_canvasMap.find(canvas);
+    if (iter != g_canvasMap.end() && iter->second != nullptr) {
+        iter->second->MarkDirty();
+    }
+#endif
 }
 
 void OH_Drawing_CanvasDrawPath(OH_Drawing_Canvas* cCanvas, const OH_Drawing_Path* cPath)
@@ -263,6 +327,12 @@ void OH_Drawing_CanvasDrawPath(OH_Drawing_Canvas* cCanvas, const OH_Drawing_Path
         return;
     }
     canvas->DrawPath(CastToPath(*cPath));
+#ifdef OHOS_PLATFORM
+    auto iter = g_canvasMap.find(canvas);
+    if (iter != g_canvasMap.end() && iter->second != nullptr) {
+        iter->second->MarkDirty();
+    }
+#endif
 }
 
 void OH_Drawing_CanvasDrawPoints(OH_Drawing_Canvas* cCanvas, OH_Drawing_PointMode mode,
@@ -284,6 +354,12 @@ void OH_Drawing_CanvasDrawPoints(OH_Drawing_Canvas* cCanvas, OH_Drawing_PointMod
     }
     const Point* points = reinterpret_cast<const Point*>(pts);
     canvas->DrawPoints(static_cast<PointMode>(mode), count, points);
+#ifdef OHOS_PLATFORM
+    auto iter = g_canvasMap.find(canvas);
+    if (iter != g_canvasMap.end() && iter->second != nullptr) {
+        iter->second->MarkDirty();
+    }
+#endif
 }
 
 void OH_Drawing_CanvasDrawVertices(OH_Drawing_Canvas* cCanvas, OH_Drawing_VertexMode vertexMode,
@@ -339,6 +415,12 @@ void OH_Drawing_CanvasDrawVertices(OH_Drawing_Canvas* cCanvas, OH_Drawing_Vertex
         texsPoint, colors, indices ? indexCount : 0, indices);
     if (result) {
         canvas->DrawVertices(*vertices, static_cast<BlendMode>(mode));
+#ifdef OHOS_PLATFORM
+        auto iter = g_canvasMap.find(canvas);
+        if (iter != g_canvasMap.end() && iter->second != nullptr) {
+            iter->second->MarkDirty();
+        }
+#endif
     }
     delete vertices;
     delete [] positionsPoint;
@@ -357,6 +439,12 @@ void OH_Drawing_CanvasDrawBackground(OH_Drawing_Canvas* cCanvas, const OH_Drawin
         return;
     }
     canvas->DrawBackground(CastToBrush(*cBrush));
+#ifdef OHOS_PLATFORM
+    auto iter = g_canvasMap.find(canvas);
+    if (iter != g_canvasMap.end() && iter->second != nullptr) {
+        iter->second->MarkDirty();
+    }
+#endif
 }
 
 void OH_Drawing_CanvasDrawRegion(OH_Drawing_Canvas* cCanvas, const OH_Drawing_Region* cRegion)
@@ -371,6 +459,12 @@ void OH_Drawing_CanvasDrawRegion(OH_Drawing_Canvas* cCanvas, const OH_Drawing_Re
         return;
     }
     canvas->DrawRegion(CastToRegion(*cRegion));
+#ifdef OHOS_PLATFORM
+    auto iter = g_canvasMap.find(canvas);
+    if (iter != g_canvasMap.end() && iter->second != nullptr) {
+        iter->second->MarkDirty();
+    }
+#endif
 }
 
 void OH_Drawing_CanvasDrawBitmap(OH_Drawing_Canvas* cCanvas, const OH_Drawing_Bitmap* cBitmap, float left, float top)
@@ -385,6 +479,45 @@ void OH_Drawing_CanvasDrawBitmap(OH_Drawing_Canvas* cCanvas, const OH_Drawing_Bi
         return;
     }
     canvas->DrawBitmap(CastToBitmap(*cBitmap), left, top);
+#ifdef OHOS_PLATFORM
+    auto iter = g_canvasMap.find(canvas);
+    if (iter != g_canvasMap.end() && iter->second != nullptr) {
+        iter->second->MarkDirty();
+    }
+#endif
+}
+
+OH_Drawing_ErrorCode OH_Drawing_CanvasDrawPixelMapNine(OH_Drawing_Canvas* cCanvas, OH_Drawing_PixelMap* pixelMap,
+    const OH_Drawing_Rect* center, const OH_Drawing_Rect* dst, OH_Drawing_FilterMode mode)
+{
+#ifdef OHOS_PLATFORM
+    Canvas* canvas = CastToCanvas(cCanvas);
+    if (canvas == nullptr || pixelMap == nullptr || dst == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    std::shared_ptr<Media::PixelMap> p = nullptr;
+    switch (NativePixelMapManager::GetInstance().GetNativePixelMapType(pixelMap)) {
+        case NativePixelMapType::OBJECT_FROM_C:
+            if (pixelMap) {
+                p = reinterpret_cast<OH_PixelmapNative*>(pixelMap)->GetInnerPixelmap();
+            }
+            break;
+        case NativePixelMapType::OBJECT_FROM_JS:
+            p = Media::PixelMapNative_GetPixelMap(reinterpret_cast<NativePixelMap_*>(pixelMap));
+            break;
+        default:
+            break;
+    }
+    OH_Drawing_ErrorCode errorCode = DrawingCanvasUtils::DrawPixelMapNine(canvas, p,
+        CastToRect(center), CastToRect(dst), static_cast<FilterMode>(mode));
+    auto iter = g_canvasMap.find(canvas);
+    if (iter != g_canvasMap.end() && iter->second != nullptr) {
+        iter->second->MarkDirty();
+    }
+    return errorCode;
+#else
+    return OH_DRAWING_SUCCESS;
+#endif
 }
 
 void OH_Drawing_CanvasDrawPixelMapRect(OH_Drawing_Canvas* cCanvas, OH_Drawing_PixelMap* pixelMap,
@@ -407,6 +540,10 @@ void OH_Drawing_CanvasDrawPixelMapRect(OH_Drawing_Canvas* cCanvas, OH_Drawing_Pi
     DrawingCanvasUtils::DrawPixelMapRect(CastToCanvas(cCanvas), p,
         reinterpret_cast<const Drawing::Rect*>(src), reinterpret_cast<const Drawing::Rect*>(dst),
         reinterpret_cast<const Drawing::SamplingOptions*>(cSampingOptions));
+    auto iter = g_canvasMap.find(cCanvas);
+    if (iter != g_canvasMap.end() && iter->second != nullptr) {
+        iter->second->MarkDirty();
+    }
 #endif
 }
 
@@ -430,6 +567,12 @@ void OH_Drawing_CanvasDrawBitmapRect(OH_Drawing_Canvas* cCanvas, const OH_Drawin
         canvas->DrawImageRect(*image, CastToRect(*src),
             CastToRect(*dst), cSampling ? CastToSamplingOptions(*cSampling) : Drawing::SamplingOptions());
     }
+#ifdef OHOS_PLATFORM
+    auto iter = g_canvasMap.find(canvas);
+    if (iter != g_canvasMap.end() && iter->second != nullptr) {
+        iter->second->MarkDirty();
+    }
+#endif
 }
 
 void OH_Drawing_CanvasDrawRect(OH_Drawing_Canvas* cCanvas, const OH_Drawing_Rect* cRect)
@@ -444,6 +587,12 @@ void OH_Drawing_CanvasDrawRect(OH_Drawing_Canvas* cCanvas, const OH_Drawing_Rect
         return;
     }
     canvas->DrawRect(CastToRect(*cRect));
+#ifdef OHOS_PLATFORM
+    auto iter = g_canvasMap.find(canvas);
+    if (iter != g_canvasMap.end() && iter->second != nullptr) {
+        iter->second->MarkDirty();
+    }
+#endif
 }
 
 void OH_Drawing_CanvasDrawCircle(OH_Drawing_Canvas* cCanvas, const OH_Drawing_Point* cPoint, float radius)
@@ -462,6 +611,12 @@ void OH_Drawing_CanvasDrawCircle(OH_Drawing_Canvas* cCanvas, const OH_Drawing_Po
         return;
     }
     canvas->DrawCircle(CastToPoint(*cPoint), radius);
+#ifdef OHOS_PLATFORM
+    auto iter = g_canvasMap.find(canvas);
+    if (iter != g_canvasMap.end() && iter->second != nullptr) {
+        iter->second->MarkDirty();
+    }
+#endif
 }
 
 void OH_Drawing_CanvasDrawOval(OH_Drawing_Canvas* cCanvas, const OH_Drawing_Rect* cRect)
@@ -476,6 +631,12 @@ void OH_Drawing_CanvasDrawOval(OH_Drawing_Canvas* cCanvas, const OH_Drawing_Rect
         return;
     }
     canvas->DrawOval(CastToRect(*cRect));
+#ifdef OHOS_PLATFORM
+    auto iter = g_canvasMap.find(canvas);
+    if (iter != g_canvasMap.end() && iter->second != nullptr) {
+        iter->second->MarkDirty();
+    }
+#endif
 }
 
 void OH_Drawing_CanvasDrawArc(OH_Drawing_Canvas* cCanvas, const OH_Drawing_Rect* cRect,
@@ -491,6 +652,38 @@ void OH_Drawing_CanvasDrawArc(OH_Drawing_Canvas* cCanvas, const OH_Drawing_Rect*
         return;
     }
     canvas->DrawArc(CastToRect(*cRect), startAngle, sweepAngle);
+#ifdef OHOS_PLATFORM
+    auto iter = g_canvasMap.find(canvas);
+    if (iter != g_canvasMap.end() && iter->second != nullptr) {
+        iter->second->MarkDirty();
+    }
+#endif
+}
+
+OH_Drawing_ErrorCode OH_Drawing_CanvasDrawArcWithCenter(OH_Drawing_Canvas* cCanvas, const OH_Drawing_Rect* cRect,
+    float startAngle, float sweepAngle, bool useCenter)
+{
+    Canvas* canvas = CastToCanvas(cCanvas);
+    if (canvas == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    const Drawing::Rect* rect = CastToRect(cRect);
+    if (rect == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+
+    if (useCenter) {
+        canvas->DrawPie(*rect, startAngle, sweepAngle);
+    } else {
+        canvas->DrawArc(*rect, startAngle, sweepAngle);
+    }
+#ifdef OHOS_PLATFORM
+    auto iter = g_canvasMap.find(canvas);
+    if (iter != g_canvasMap.end() && iter->second != nullptr) {
+        iter->second->MarkDirty();
+    }
+#endif
+    return OH_DRAWING_SUCCESS;
 }
 
 void OH_Drawing_CanvasDrawRoundRect(OH_Drawing_Canvas* cCanvas, const OH_Drawing_RoundRect* cRoundRect)
@@ -505,6 +698,37 @@ void OH_Drawing_CanvasDrawRoundRect(OH_Drawing_Canvas* cCanvas, const OH_Drawing
         return;
     }
     canvas->DrawRoundRect(CastToRoundRect(*cRoundRect));
+#ifdef OHOS_PLATFORM
+    auto iter = g_canvasMap.find(canvas);
+    if (iter != g_canvasMap.end() && iter->second != nullptr) {
+        iter->second->MarkDirty();
+    }
+#endif
+}
+
+OH_Drawing_ErrorCode OH_Drawing_CanvasDrawNestedRoundRect(OH_Drawing_Canvas* cCanvas, const OH_Drawing_RoundRect* outer,
+    const OH_Drawing_RoundRect* inner)
+{
+    const RoundRect* roundRectOuter = CastToRoundRect(outer);
+    if (roundRectOuter == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    const RoundRect* roundRectInner = CastToRoundRect(inner);
+    if (roundRectInner == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    Canvas* canvas = CastToCanvas(cCanvas);
+    if (canvas == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    canvas->DrawNestedRoundRect(*roundRectOuter, *roundRectInner);
+#ifdef OHOS_PLATFORM
+    auto iter = g_canvasMap.find(canvas);
+    if (iter != g_canvasMap.end() && iter->second != nullptr) {
+        iter->second->MarkDirty();
+    }
+#endif
+    return OH_DRAWING_SUCCESS;
 }
 
 OH_Drawing_ErrorCode OH_Drawing_CanvasDrawSingleCharacter(OH_Drawing_Canvas* cCanvas, const char* str,
@@ -523,7 +747,18 @@ OH_Drawing_ErrorCode OH_Drawing_CanvasDrawSingleCharacter(OH_Drawing_Canvas* cCa
     }
     const char* currentStr = str;
     int32_t unicode = SkUTF::NextUTF8(&currentStr, currentStr + len);
-    canvas->DrawSingleCharacter(unicode, CastToFont(*cFont), x, y);
+    const Font* font = CastToFont(cFont);
+    std::shared_ptr<Font> themeFont = DrawingFontUtils::MatchThemeFont(font, unicode);
+    if (themeFont != nullptr) {
+        font = themeFont.get();
+    }
+    canvas->DrawSingleCharacter(unicode, *font, x, y);
+#ifdef OHOS_PLATFORM
+    auto iter = g_canvasMap.find(canvas);
+    if (iter != g_canvasMap.end() && iter->second != nullptr) {
+        iter->second->MarkDirty();
+    }
+#endif
     return OH_DRAWING_SUCCESS;
 }
 
@@ -539,6 +774,12 @@ void OH_Drawing_CanvasDrawTextBlob(OH_Drawing_Canvas* cCanvas, const OH_Drawing_
         return;
     }
     canvas->DrawTextBlob(CastToTextBlob(cTextBlob), x, y);
+#ifdef OHOS_PLATFORM
+    auto iter = g_canvasMap.find(canvas);
+    if (iter != g_canvasMap.end() && iter->second != nullptr) {
+        iter->second->MarkDirty();
+    }
+#endif
 }
 
 void OH_Drawing_CanvasClipRect(OH_Drawing_Canvas* cCanvas, const OH_Drawing_Rect* cRect,
@@ -725,6 +966,12 @@ void OH_Drawing_CanvasDrawShadow(OH_Drawing_Canvas* cCanvas, OH_Drawing_Path* cP
     canvas->DrawShadow(*reinterpret_cast<Path*>(cPath), CastToPoint3(cPlaneParams),
         CastToPoint3(cDevLightPos), lightRadius, Color(ambientColor), Color(spotColor),
         static_cast<ShadowFlags>(flag));
+#ifdef OHOS_PLATFORM
+    auto iter = g_canvasMap.find(canvas);
+    if (iter != g_canvasMap.end() && iter->second != nullptr) {
+        iter->second->MarkDirty();
+    }
+#endif
 }
 
 void OH_Drawing_CanvasSetMatrix(OH_Drawing_Canvas* cCanvas, OH_Drawing_Matrix* matrix)
@@ -758,6 +1005,12 @@ void OH_Drawing_CanvasDrawImageRectWithSrc(OH_Drawing_Canvas* cCanvas, const OH_
     }
     canvas->DrawImageRect(CastToImage(*cImage), CastToRect(*src), CastToRect(*dst), cSampling
         ? CastToSamplingOptions(*cSampling) : Drawing::SamplingOptions(), static_cast<SrcRectConstraint>(constraint));
+#ifdef OHOS_PLATFORM
+    auto iter = g_canvasMap.find(canvas);
+    if (iter != g_canvasMap.end() && iter->second != nullptr) {
+        iter->second->MarkDirty();
+    }
+#endif
 }
 
 void OH_Drawing_CanvasDrawImageRect(OH_Drawing_Canvas* cCanvas, OH_Drawing_Image* cImage, OH_Drawing_Rect* dst,
@@ -770,6 +1023,12 @@ void OH_Drawing_CanvasDrawImageRect(OH_Drawing_Canvas* cCanvas, OH_Drawing_Image
     }
     canvas->DrawImageRect(CastToImage(*cImage), CastToRect(*dst),
         cSampling ? CastToSamplingOptions(*cSampling) : Drawing::SamplingOptions());
+#ifdef OHOS_PLATFORM
+    auto iter = g_canvasMap.find(canvas);
+    if (iter != g_canvasMap.end() && iter->second != nullptr) {
+        iter->second->MarkDirty();
+    }
+#endif
 }
 
 bool OH_Drawing_CanvasReadPixels(OH_Drawing_Canvas* cCanvas, OH_Drawing_Image_Info* cImageInfo,
@@ -851,6 +1110,12 @@ OH_Drawing_ErrorCode OH_Drawing_CanvasDrawPoint(OH_Drawing_Canvas* cCanvas, cons
         return OH_DRAWING_ERROR_INVALID_PARAMETER;
     }
     canvas->DrawPoint(CastToPoint(*cPoint));
+#ifdef OHOS_PLATFORM
+    auto iter = g_canvasMap.find(canvas);
+    if (iter != g_canvasMap.end() && iter->second != nullptr) {
+        iter->second->MarkDirty();
+    }
+#endif
     return OH_DRAWING_SUCCESS;
 }
 
@@ -867,6 +1132,12 @@ OH_Drawing_ErrorCode OH_Drawing_CanvasDrawColor(OH_Drawing_Canvas* cCanvas, uint
     }
 
     canvas->DrawColor(color, static_cast<BlendMode>(cBlendMode));
+#ifdef OHOS_PLATFORM
+    auto iter = g_canvasMap.find(canvas);
+    if (iter != g_canvasMap.end() && iter->second != nullptr) {
+        iter->second->MarkDirty();
+    }
+#endif
     return OH_DRAWING_SUCCESS;
 }
 
@@ -882,5 +1153,33 @@ OH_Drawing_ErrorCode OH_Drawing_CanvasDrawRecordCmd(OH_Drawing_Canvas* cCanvas,
         return OH_DRAWING_ERROR_INVALID_PARAMETER;
     }
     canvas->DrawRecordCmd(recordCmdHandle->value);
+    return OH_DRAWING_SUCCESS;
+}
+
+OH_Drawing_ErrorCode OH_Drawing_CanvasQuickRejectPath(OH_Drawing_Canvas* cCanvas, const OH_Drawing_Path* cPath,
+    bool* quickReject)
+{
+    if (quickReject == nullptr || cPath == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    Canvas* canvas = CastToCanvas(cCanvas);
+    if (canvas == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    *quickReject = canvas->QuickReject(CastToPath(*cPath));
+    return OH_DRAWING_SUCCESS;
+}
+
+OH_Drawing_ErrorCode OH_Drawing_CanvasQuickRejectRect(OH_Drawing_Canvas* cCanvas, const OH_Drawing_Rect* cRect,
+    bool* quickReject)
+{
+    if (quickReject == nullptr || cRect == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    Canvas* canvas = CastToCanvas(cCanvas);
+    if (canvas == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    *quickReject = canvas->QuickReject(CastToRect(*cRect));
     return OH_DRAWING_SUCCESS;
 }

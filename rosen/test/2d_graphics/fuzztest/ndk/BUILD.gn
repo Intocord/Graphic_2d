@@ -15,7 +15,6 @@ group("fuzztest") {
   testonly = true
 
   deps = [
-    "drawing_fuzzer:fuzztest",
     "ndkbitmap_fuzzer:fuzztest",
     "ndkbrush_fuzzer:fuzztest",
     "ndkcanvas_fuzzer:fuzztest",

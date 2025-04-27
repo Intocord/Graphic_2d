@@ -590,8 +590,9 @@ bool DoAnimationCallbackProcessor(const uint8_t* data, size_t size)
     std::shared_ptr<RSUIDirector> director = RSUIDirector::Create();
     NodeId nodeId = GetData<NodeId>();
     AnimationId animId = GetData<AnimationId>();
+    uint64_t token = GetData<uint64_t>();
     AnimationCallbackEvent event = GetData<AnimationCallbackEvent>();
-    director->AnimationCallbackProcessor(nodeId, animId, event);
+    director->AnimationCallbackProcessor(nodeId, animId, token, event);
     return true;
 }
 
@@ -681,7 +682,8 @@ bool DoDumpNodeTreeProcessor(const uint8_t* data, size_t size)
     NodeId nodeId = GetData<NodeId>();
     pid_t pid = GetData<pid_t>();
     uint32_t taskId = GetData<uint32_t>();
-    RSUIDirector::DumpNodeTreeProcessor(nodeId, pid, taskId);
+    std::shared_ptr<RSUIDirector> director = RSUIDirector::Create();
+    director->DumpNodeTreeProcessor(nodeId, pid, taskId);
     return true;
 }
 
@@ -703,6 +705,7 @@ bool DoPostDelayTask(const uint8_t* data, size_t size)
     };
     uint32_t delay = GetData<uint32_t>();
     int32_t instanceId = GetData<int32_t>();
+    director->PostDelayTask(task);
     director->PostDelayTask(task, delay, instanceId);
     return true;
 }

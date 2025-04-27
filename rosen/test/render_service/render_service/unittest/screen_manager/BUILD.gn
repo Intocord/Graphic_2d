@@ -15,40 +15,33 @@ import("//build/test.gni")
 import("//foundation/graphic/graphic_2d/ace_platforms.gni")
 import("//foundation/graphic/graphic_2d/graphic_config.gni")
 
-module_output_path = "graphic/rosen_engine/render_service/screen_manager"
+module_output_path =
+    "graphic_2d/graphic_2d/rosen_engine/render_service/screen_manager"
 
-##############################  RSScreenManagerTest  ##################################
-ohos_unittest("RSScreenManagerTest") {
+##############################  VsyncEnabledScreenIdTest  ##################################
+ohos_unittest("VsyncEnabledScreenIdTest") {
   module_out_path = module_output_path
 
-  sources = [
-    "../pipeline/mock/mock_hdi_device.cpp",
-    "rs_screen_manager_test.cpp",
-  ]
-
-  configs = [ ":screen_manager_test" ]
+  sources = [ "vsync_enabled_screen_id_test.cpp" ]
 
   include_dirs = [
-    "//foundation/graphic/graphic_2d/rosen/modules/render_service/core",
-    "//foundation/graphic/graphic_2d/rosen/modules/render_service_base/src",
-    "//foundation/graphic/graphic_2d/rosen/modules/render_service_client/core",
-    "//foundation/graphic/graphic_2d/rosen/include",
-    "//foundation/graphic/graphic_2d/rosen/test/include",
-    "//foundation/barrierfree/accessibility/interfaces/innerkits/acfwk/include",
-    "$graphic_2d_root/rosen/test/render_service/render_service/unittest/pipeline/mock",
+    "$graphic_2d_root/rosen/modules/render_service/core",
+    "$graphic_2d_root/rosen/modules/render_service_base/src",
+    "$graphic_2d_root/rosen/modules/render_service_client/core",
+    "$graphic_2d_root/rosen/include",
+    "$graphic_2d_root/rosen/test/include",
   ]
 
   deps = [
-    "//foundation/graphic/graphic_2d/rosen/modules/composer:libcomposer",
-    "//foundation/graphic/graphic_2d/rosen/modules/render_service:librender_service",
-    "//foundation/graphic/graphic_2d/rosen/modules/render_service_base:librender_service_base",
-    "//foundation/graphic/graphic_2d/rosen/modules/render_service_client:librender_service_client",
-    "//third_party/googletest:gmock_main",
-    "//third_party/googletest:gtest_main",
+    "$graphic_2d_root/rosen/modules/composer:libcomposer",
+    "$graphic_2d_root/rosen/modules/render_service:librender_service",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
+    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
   ]
 
   external_deps = [
     "c_utils:utils",
+    "googletest:gtest_main",
     "hilog:libhilog",
     "init:libbegetutil",
   ]
@@ -68,6 +61,87 @@ ohos_unittest("RSScreenManagerTest") {
   ]
 }
 
+##############################  RSScreenManagerTest  ##################################
+ohos_unittest("RSScreenManagerTest") {
+  module_out_path = module_output_path
+
+  sources = [
+    "../pipeline/mock/mock_hdi_device.cpp",
+    "rs_screen_manager_test.cpp",
+  ]
+
+  configs = [ ":screen_manager_test" ]
+
+  include_dirs = [
+    "$graphic_2d_root/rosen/modules/render_service/core",
+    "$graphic_2d_root/rosen/modules/render_service_base/src",
+    "$graphic_2d_root/rosen/modules/render_service_client/core",
+    "$graphic_2d_root/rosen/include",
+    "$graphic_2d_root/rosen/test/include",
+    "$graphic_2d_root/rosen/test/render_service/render_service/unittest/pipeline/mock",
+  ]
+
+  deps = [
+    "$graphic_2d_root/rosen/modules/composer:libcomposer",
+    "$graphic_2d_root/rosen/modules/render_service:librender_service",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
+    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
+  ]
+
+  external_deps = [
+    "c_utils:utils",
+    "googletest:gmock_main",
+    "hilog:libhilog",
+    "init:libbegetutil",
+  ]
+  if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
+    external_deps += [ "sensor:sensor_interface_native" ]
+    defines = [ "RS_SUBSCRIBE_SENSOR_ENABLE" ]
+  }
+
+  subsystem_name = "graphic"
+
+  cflags = [
+    "-Wall",
+    "-Werror",
+    "-g3",
+    "-Dprivate=public",
+    "-Dprotected=public",
+  ]
+}
+
+##############################  TouchScreenTest  ##################################
+ohos_unittest("TouchScreenTest") {
+  module_out_path = module_output_path
+  sources = [ "touch_screen_test.cpp" ]
+  configs = [ ":touch_screen_test" ]
+
+  include_dirs = [
+    "$graphic_2d_root/rosen/include",
+    "$graphic_2d_root/rosen/test/include",
+    "$graphic_2d_root/rosen/modules/render_service/core",
+  ]
+
+  deps = [ "$graphic_2d_root/rosen/modules/render_service:librender_service" ]
+
+  external_deps = [
+    "c_utils:utils",
+    "hilog:libhilog",
+    "init:libbegetutil",
+  ]
+
+  cflags = [
+    "-Wall",
+    "-Werror",
+    "-g3",
+    "-Dprivate=public",
+    "-Dprotected=public",
+  ]
+
+  subsystem_name = "graphic"
+  part_name = "graphic_2d"
+}
+
 ##############################  RSScreenTest  ##################################
 ohos_unittest("RSScreenTest") {
   module_out_path = module_output_path
@@ -80,26 +154,24 @@ ohos_unittest("RSScreenTest") {
   configs = [ ":screen_test" ]
 
   include_dirs = [
-    "//foundation/graphic/graphic_2d/rosen/modules/render_service/core",
-    "//foundation/graphic/graphic_2d/rosen/modules/render_service_base/src",
-    "//foundation/graphic/graphic_2d/rosen/modules/render_service_client/core",
-    "//foundation/graphic/graphic_2d/rosen/include",
-    "//foundation/graphic/graphic_2d/rosen/test/include",
-    "//foundation/barrierfree/accessibility/interfaces/innerkits/acfwk/include",
+    "$graphic_2d_root/rosen/modules/render_service/core",
+    "$graphic_2d_root/rosen/modules/render_service_base/src",
+    "$graphic_2d_root/rosen/modules/render_service_client/core",
+    "$graphic_2d_root/rosen/include",
+    "$graphic_2d_root/rosen/test/include",
     "$graphic_2d_root/rosen/test/render_service/render_service/unittest/pipeline/mock",
   ]
 
   deps = [
-    "//foundation/graphic/graphic_2d/rosen/modules/composer:libcomposer",
-    "//foundation/graphic/graphic_2d/rosen/modules/render_service:librender_service",
-    "//foundation/graphic/graphic_2d/rosen/modules/render_service_base:librender_service_base",
-    "//foundation/graphic/graphic_2d/rosen/modules/render_service_client:librender_service_client",
-    "//third_party/googletest:gmock_main",
-    "//third_party/googletest:gtest_main",
+    "$graphic_2d_root/rosen/modules/composer:libcomposer",
+    "$graphic_2d_root/rosen/modules/render_service:librender_service",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
+    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
   ]
 
   external_deps = [
     "c_utils:utils",
+    "googletest:gmock_main",
     "hilog:libhilog",
     "init:libbegetutil",
   ]
@@ -119,14 +191,20 @@ ohos_unittest("RSScreenTest") {
 config("screen_manager_test") {
   #visibility = [ ":*" ]
   include_dirs =
-      [ "//foundation/graphic/graphic_2d/rosen/modules/render_service/core" ]
+      [ "$graphic_2d_root/rosen/modules/render_service/core" ]
+}
+
+###############################################################################
+config("touch_screen_test") {
+  #visibility = [ ":*" ]
+  include_dirs = [ "$graphic_2d_root/rosen/modules/render_service/core" ]
 }
 
 ###############################################################################
 config("screen_test") {
   #visibility = [ ":*" ]
   include_dirs =
-      [ "//foundation/graphic/graphic_2d/rosen/modules/render_service/core" ]
+      [ "$graphic_2d_root/rosen/modules/render_service/core" ]
 }
 
 group("unittest") {
@@ -135,5 +213,9 @@ group("unittest") {
   deps = [
     ":RSScreenManagerTest",
     ":RSScreenTest",
+    ":VsyncEnabledScreenIdTest",
   ]
+  if (tp_feature_enable) {
+    deps += [ ":TouchScreenTest" ]
+  }
 }

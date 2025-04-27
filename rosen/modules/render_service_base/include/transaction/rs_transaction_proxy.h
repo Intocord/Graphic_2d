@@ -16,8 +16,10 @@
 #ifndef ROSEN_RENDER_SERVICE_BASE_RS_TRANSACTION_PROXY_H
 #define ROSEN_RENDER_SERVICE_BASE_RS_TRANSACTION_PROXY_H
 
+#include <event_handler.h>
 #include <memory>
 #include <mutex>
+#include <queue>
 #include <stack>
 
 #include "command/rs_command.h"
@@ -32,6 +34,10 @@ namespace OHOS {
 namespace Rosen {
 class RSSyncTask;
 using FlushEmptyCallback = std::function<bool(const uint64_t)>;
+#ifdef RS_ENABLE_VK
+using CommitTransactionCallback =
+    std::function<void(std::shared_ptr<RSIRenderClient>&, std::unique_ptr<RSTransactionData>&&, uint32_t&)>;
+#endif
 class RSB_EXPORT RSTransactionProxy final {
 public:
     static RSB_EXPORT RSTransactionProxy* GetInstance();
@@ -61,6 +67,13 @@ public:
         flushEmptyCallback_ = flushEmptyCallback;
     }
 
+#ifdef RS_ENABLE_VK
+    void SetCommitTransactionCallback(CommitTransactionCallback commitTransactionCallback)
+    {
+        commitTransactionCallback_ = commitTransactionCallback;
+    }
+#endif
+
     void SetSyncId(const uint64_t syncId)
     {
         syncId_ = syncId;
@@ -71,6 +84,8 @@ public:
     uint32_t GetTransactionDataIndex() const;
 
     bool IsEmpty() const;
+
+    void StartCloseSyncTransactionFallbackTask(std::shared_ptr<AppExecFwk::EventHandler> handler, bool isOpen);
 
 private:
     RSTransactionProxy();
@@ -106,7 +121,11 @@ private:
     bool needSync_ { false };
     uint64_t syncId_ { 0 };
     FlushEmptyCallback flushEmptyCallback_ = nullptr;
+#ifdef RS_ENABLE_VK
+    CommitTransactionCallback commitTransactionCallback_ = nullptr;
+#endif
     uint32_t transactionDataIndex_ = 0;
+    std::queue<std::string> taskNames_ {};
 };
 } // namespace Rosen
 } // namespace OHOS

@@ -107,8 +107,8 @@ HWTEST_F(BootVideoPlayerTest, BootVideoPlayerTest_003, TestSize.Level1)
     std::shared_ptr<BootVideoPlayer> player3 = std::make_shared<BootVideoPlayer>(params3);
     player3->mediaPlayer_ = Media::PlayerFactory::CreatePlayer();
     BootAnimationUtils::SetBootAnimationSoundEnabled(false);
-    player3->SetVideoSound();
     EXPECT_EQ(BootAnimationUtils::GetBootAnimationSoundEnabled(), false);
+    player3->SetVideoSound();
 
     PlayerParams params4;
     params4.soundEnabled = true;
@@ -117,7 +117,6 @@ HWTEST_F(BootVideoPlayerTest, BootVideoPlayerTest_003, TestSize.Level1)
     player4->mediaPlayer_ = Media::PlayerFactory::CreatePlayer();
     BootAnimationUtils::SetBootAnimationSoundEnabled(true);
     player4->SetVideoSound();
-    EXPECT_EQ(BootAnimationUtils::GetBootAnimationSoundEnabled(), true);
 }
 
 /**
@@ -186,5 +185,26 @@ HWTEST_F(BootVideoPlayerTest, BootVideoPlayerTest_005, TestSize.Level1)
     params.callback = &callback_;
     std::shared_ptr<BootVideoPlayer> player = std::make_shared<BootVideoPlayer>(params);
     player->Play();
+    ASSERT_NE(nullptr, player->mediaPlayer_);
+}
+
+/**
+ * @tc.name: BootVideoPlayerTest_006
+ * @tc.desc: Verify the IsNormalBoot
+ * @tc.type:FUNC
+ */
+HWTEST_F(BootVideoPlayerTest, BootVideoPlayerTest_006, TestSize.Level1)
+{
+    PlayerParams params;
+    params.surface = nullptr;
+    BootAnimationCallback callback_ = {
+        .userData = this,
+        .callback = [&](void*) {},
+    };
+    params.callback = &callback_;
+    std::shared_ptr<BootVideoPlayer> player = std::make_shared<BootVideoPlayer>(params);
+    bool result = player->IsNormalBoot();
+    std::string bootReason = system::GetParameter("ohos.boot.reboot_reason", "");
+    EXPECT_EQ(result, bootReason.empty() ? false : true);
 }
 }

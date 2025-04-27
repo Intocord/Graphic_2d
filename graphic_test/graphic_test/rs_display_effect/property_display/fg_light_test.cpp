@@ -22,14 +22,14 @@ namespace OHOS::Rosen {
 
 class ForegroundTest02 : public RSGraphicTest {
 private:
-    const int screenWidth = 1260;
-    const int screenHeight = 2720;
+    const int screenWidth = 1200;
+    const int screenHeight = 2000;
 
 public:
     // called before each tests
     void BeforeEach() override
     {
-        SetScreenSurfaceBounds({ 0, 0, screenWidth, screenHeight });
+        SetScreenSize(screenWidth, screenHeight);
         SetSurfaceColor(RSColor(0xff000000));
     }
 };

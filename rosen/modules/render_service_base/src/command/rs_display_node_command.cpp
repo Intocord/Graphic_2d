@@ -73,7 +73,7 @@ void DisplayNodeCommandHelper::SetScreenId(RSContext& context, NodeId id, uint64
 {
     if (auto node = context.GetNodeMap().GetRenderNode<RSDisplayRenderNode>(id)) {
         node->SetScreenId(screenId);
-        RSSystemProperties::SetScreenSwitchStatus(false);
+        node->NotifyScreenNotSwitching();
     }
 }
 
@@ -81,6 +81,13 @@ void DisplayNodeCommandHelper::SetRogSize(RSContext& context, NodeId id, uint32_
 {
     if (auto node = context.GetNodeMap().GetRenderNode<RSDisplayRenderNode>(id)) {
         node->SetRogSize(rogWidth, rogHeight);
+    }
+}
+
+void DisplayNodeCommandHelper::SetForceCloseHdr(RSContext& context, NodeId id, bool isForceCloseHdr)
+{
+    if (auto node = context.GetNodeMap().GetRenderNode<RSDisplayRenderNode>(id)) {
+        node->SetForceCloseHdr(isForceCloseHdr);
     }
 }
 
@@ -115,7 +122,7 @@ void DisplayNodeCommandHelper::SetDisplayMode(RSContext& context, NodeId id, con
             auto& nodeMap = context.GetNodeMap();
             auto mirrorSourceNode = nodeMap.GetRenderNode<RSDisplayRenderNode>(mirrorNodeId);
             if (mirrorSourceNode == nullptr) {
-                ROSEN_LOGD("DisplayNodeCommandHelper::SetDisplayMode fail, displayNodeId:[%{public}" PRIu64 "]"
+                ROSEN_LOGW("DisplayNodeCommandHelper::SetDisplayMode fail, displayNodeId:[%{public}" PRIu64 "]"
                     "mirrorNodeId:[%{public}" PRIu64 "]", id, mirrorNodeId);
                 return;
             }
@@ -139,6 +146,17 @@ void DisplayNodeCommandHelper::SetScbNodePid(RSContext& context, NodeId nodeId,
     if (auto node = context.GetNodeMap().GetRenderNode<RSDisplayRenderNode>(nodeId)) {
         ROSEN_LOGI("SetScbNodePid NodeId:[%{public}" PRIu64 "] currentPid:[%{public}d]", nodeId, currentScbPid);
         node->SetScbNodePid(oldScbPids, currentScbPid);
+    }
+}
+
+void DisplayNodeCommandHelper::SetVirtualScreenMuteStatus(RSContext& context, NodeId nodeId,
+    bool virtualScreenMuteStatus)
+{
+    if (auto node = context.GetNodeMap().GetRenderNode<RSDisplayRenderNode>(nodeId)) {
+        ROSEN_LOGI("SetVirtualScreenMuteStatus NodeId:[%{public}" PRIu64 "]"
+            " screenId: %{public}" PRIu64 " virtualScreenMuteStatus: %{public}d",
+            nodeId, node->GetScreenId(), virtualScreenMuteStatus);
+        node->SetVirtualScreenMuteStatus(virtualScreenMuteStatus);
     }
 }
 } // namespace Rosen

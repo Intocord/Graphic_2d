@@ -18,16 +18,19 @@
 #include <parameters.h>
 
 #include "drawable/rs_display_render_node_drawable.h"
+#include "feature/uifirst/rs_uifirst_manager.h"
 #include "params/rs_display_render_params.h"
 #include "params/rs_render_thread_params.h"
 #include "pipeline/rs_display_render_node.h"
-#include "pipeline/rs_hardware_thread.h"
-#include "pipeline/rs_render_engine.h"
-#include "pipeline/rs_uifirst_manager.h"
-#include "pipeline/rs_uni_render_thread.h"
-#include "pipeline/rs_uni_render_util.h"
-#include "pipeline/rs_uni_render_virtual_processor.h"
+#include "pipeline/hardware_thread/rs_hardware_thread.h"
+#include "pipeline/render_thread/rs_render_engine.h"
+#include "pipeline/render_thread/rs_uni_render_thread.h"
+#include "pipeline/render_thread/rs_uni_render_util.h"
+#include "pipeline/render_thread/rs_uni_render_virtual_processor.h"
 #include "platform/drawing/rs_surface_converter.h"
+#include "screen_manager/rs_screen.h"
+// xml parser
+#include "graphic_feature_param_manager.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -123,6 +126,64 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, CreateDisplayRenderNodeDrawable, TestS
 }
 
 /**
+ * @tc.name: UpdateSlrScale001
+ * @tc.desc: Test UpdateSlrScale
+ * @tc.type: FUNC
+ * @tc.require: #IBIOQ4
+ */
+HWTEST_F(RSDisplayRenderNodeDrawableTest, UpdateSlrScale001, TestSize.Level1)
+{
+    ASSERT_NE(displayDrawable_, nullptr);
+    auto param = system::GetParameter("rosen.SLRScale.enabled", "");
+    const int32_t width = DEFAULT_CANVAS_SIZE * 2;
+    const int32_t height = DEFAULT_CANVAS_SIZE * 2;
+    ScreenInfo screenInfo = {
+        .phyWidth = DEFAULT_CANVAS_SIZE,
+        .phyHeight = DEFAULT_CANVAS_SIZE,
+        .width = width,
+        .height = height,
+        .isSamplingOn = true,
+    };
+    system::SetParameter("rosen.SLRScale.enabled", "1");
+    displayDrawable_->UpdateSlrScale(screenInfo);
+    ASSERT_NE(displayDrawable_->slrScale_, nullptr);
+    EXPECT_EQ(screenInfo.samplingDistance, displayDrawable_->slrScale_->GetKernelSize());
+
+    system::SetParameter("rosen.SLRScale.enabled", "0");
+    displayDrawable_->UpdateSlrScale(screenInfo);
+    EXPECT_EQ(displayDrawable_->slrScale_, nullptr);
+    system::SetParameter("rosen.SLRScale.enabled", param);
+}
+
+/**
+ * @tc.name: ScaleCanvasIfNeeded
+ * @tc.desc: Test ScaleCanvasIfNeeded
+ * @tc.type: FUNC
+ * @tc.require: #I9NVOG
+ */
+HWTEST_F(RSDisplayRenderNodeDrawableTest, ScaleCanvasIfNeeded001, TestSize.Level1)
+{
+    ASSERT_NE(displayDrawable_, nullptr);
+    auto param = system::GetParameter("rosen.SLRScale.enabled", "");
+    ScreenInfo screenInfo = {
+        .phyWidth = DEFAULT_CANVAS_SIZE,
+        .phyHeight = DEFAULT_CANVAS_SIZE,
+        .width = DEFAULT_CANVAS_SIZE,
+        .height = DEFAULT_CANVAS_SIZE,
+        .isSamplingOn = false,
+    };
+    system::SetParameter("rosen.SLRScale.enabled", "1");
+    displayDrawable_->ScaleCanvasIfNeeded(screenInfo);
+    ASSERT_EQ(displayDrawable_->slrScale_, nullptr);
+
+    screenInfo.isSamplingOn = true;
+    system::SetParameter("rosen.SLRScale.enabled", "0");
+    displayDrawable_->ScaleCanvasIfNeeded(screenInfo);
+    ASSERT_EQ(displayDrawable_->slrScale_, nullptr);
+    system::SetParameter("rosen.SLRScale.enabled", param);
+}
+
+/**
  * @tc.name: PrepareOffscreenRender001
  * @tc.desc: Test PrepareOffscreenRender, if offscreenWidth/offscreenHeight were not initialized.
  * @tc.type: FUNC
@@ -134,9 +195,10 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, PrepareOffscreenRender001, TestSize.Le
     ASSERT_NE(renderNode_, nullptr);
     displayDrawable_->PrepareOffscreenRender(*displayDrawable_);
 
+    auto type = RotateOffScreenParam::GetRotateOffScreenDisplayNodeEnable();
+    RotateOffScreenParam::SetRotateOffScreenDisplayNodeEnable(true);
+
     auto params = static_cast<RSDisplayRenderParams*>(displayDrawable_->GetRenderParams().get());
-    auto type = system::GetParameter("const.window.foldscreen.type", "");
-    system::SetParameter("const.window.foldscreen.type", "1");
     params->isRotationChanged_ = true;
     params->frameRect_ = { 0.f, 0.f, 1.f, 0.f };
     displayDrawable_->PrepareOffscreenRender(*displayDrawable_);
@@ -150,7 +212,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, PrepareOffscreenRender001, TestSize.Le
     displayDrawable_->curCanvas_->surface_ = surface.get();
     displayDrawable_->PrepareOffscreenRender(*displayDrawable_);
     ASSERT_TRUE(displayDrawable_->curCanvas_->GetSurface());
-    system::SetParameter("const.window.foldscreen.type", type);
+    RotateOffScreenParam::SetRotateOffScreenDisplayNodeEnable(type);
 }
 
 /**
@@ -188,8 +250,8 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, ClearTransparentBeforeSaveLayer, TestS
     auto surfaceNode2 = std::make_shared<RSSurfaceRenderNode>(id);
     auto drawable2 = RSRenderNodeDrawableAdapter::OnGenerate(surfaceNode2);
     surfaceNode2->InitRenderParams();
-    rtThread.GetRSRenderThreadParams()->hardwareEnabledTypeDrawables_.push_back(drawable1);
-    rtThread.GetRSRenderThreadParams()->hardwareEnabledTypeDrawables_.push_back(drawable2);
+    rtThread.GetRSRenderThreadParams()->hardwareEnabledTypeDrawables_.push_back(std::make_pair(1, drawable1));
+    rtThread.GetRSRenderThreadParams()->hardwareEnabledTypeDrawables_.push_back(std::make_pair(1, drawable2));
     ASSERT_NE(renderNode_, nullptr);
     renderNode_->GetMutableRenderProperties().SetFrameWidth(DEFAULT_CANVAS_SIZE);
     renderNode_->GetMutableRenderProperties().SetFrameHeight(DEFAULT_CANVAS_SIZE);
@@ -435,6 +497,23 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, RenderOverDraw, TestSize.Level1)
 }
 
 /**
+ * @tc.name: SetScreenRotationForPointLight
+ * @tc.desc: Test SetScreenRotationForPointLight
+ * @tc.type: FUNC
+ * @tc.require: #I9NVOG
+ */
+HWTEST_F(RSDisplayRenderNodeDrawableTest, SetScreenRotationForPointLight, TestSize.Level1)
+{
+    ASSERT_NE(renderNode_, nullptr);
+    ASSERT_NE(displayDrawable_, nullptr);
+    ASSERT_NE(displayDrawable_->renderParams_, nullptr);
+
+    auto params = static_cast<RSDisplayRenderParams*>(displayDrawable_->GetRenderParams().get());
+    ASSERT_NE(params, nullptr);
+    displayDrawable_->SetScreenRotationForPointLight(*params);
+}
+
+/**
  * @tc.name: HardCursorCreateLayer
  * @tc.desc: Test HardCursorCreateLayer
  * @tc.type: FUNC
@@ -454,16 +533,18 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, HardCursorCreateLayerTest, TestSize.Le
     auto result = displayDrawable_->HardCursorCreateLayer(processor);
     ASSERT_EQ(result, false);
 
-    HardCursorInfo hardInfo;
-    hardInfo.id = 1;
-    auto renderNode = std::make_shared<RSRenderNode>(hardInfo.id);
-    hardInfo.drawablePtr = RSRenderNodeDrawableAdapter::OnGenerate(renderNode);
-    EXPECT_NE(hardInfo.drawablePtr, nullptr);
+    NodeId nodeId = 1;
+    auto renderNode = std::make_shared<RSRenderNode>(nodeId);
+    auto drawablePtr = RSRenderNodeDrawableAdapter::OnGenerate(renderNode);
+    EXPECT_NE(drawablePtr, nullptr);
+    RSUniRenderThread::Instance().GetRSRenderThreadParams()->hardCursorDrawableMap_ = {
+        {nodeId, drawablePtr}
+    };
     result = displayDrawable_->HardCursorCreateLayer(processor);
     ASSERT_EQ(result, false);
 
     NodeId id = 1;
-    hardInfo.drawablePtr->renderParams_ = std::make_unique<RSRenderParams>(id);
+    drawablePtr->renderParams_ = std::make_unique<RSRenderParams>(id);
     result = displayDrawable_->HardCursorCreateLayer(processor);
     ASSERT_EQ(result, false);
 }
@@ -487,21 +568,18 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, CheckDisplayNodeSkipTest, TestSize.Lev
     auto result = displayDrawable_->CheckDisplayNodeSkip(*params, processor);
     ASSERT_EQ(result, true);
 
-    std::shared_ptr<RSSurfaceRenderNodeDrawable> drawable = nullptr;
-    RSUifirstManager::Instance().pendingPostDrawables_.push_back(drawable);
-    result = displayDrawable_->CheckDisplayNodeSkip(*params, processor);
-    ASSERT_EQ(result, false);
-
     RSUniRenderThread::Instance().uniRenderEngine_ = std::make_shared<RSRenderEngine>();
-    RSUniRenderThread::Instance().GetRSRenderThreadParams()->isForceCommitLayer_ = true;
+    RSUniRenderThread::Instance().GetRSRenderThreadParams()->forceCommitReason_ = 1;
     result = displayDrawable_->CheckDisplayNodeSkip(*params, processor);
     ASSERT_EQ(result, true);
 
-    RSMainThread::Instance()->isDirty_ = true;
-    result = displayDrawable_->CheckDisplayNodeSkip(*params, processor);
-    ASSERT_EQ(result, false);
+    RSMainThread::Instance()->SetDirtyFlag(true);
+    if (RSMainThread::Instance()->GetDirtyFlag()) {
+        result = displayDrawable_->CheckDisplayNodeSkip(*params, processor);
+        ASSERT_EQ(result, false);
+    }
 
-    RSUifirstManager::Instance().hasDoneNode_ = true;
+    RSUifirstManager::Instance().hasForceUpdateNode_ = true;
     result = displayDrawable_->CheckDisplayNodeSkip(*params, processor);
     ASSERT_EQ(result, false);
 
@@ -514,10 +592,28 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, CheckDisplayNodeSkipTest, TestSize.Lev
     result = displayDrawable_->CheckDisplayNodeSkip(*params, processor);
     ASSERT_EQ(result, false);
     RSUniRenderThread::Instance().uniRenderEngine_ = nullptr;
-    RSUniRenderThread::Instance().GetRSRenderThreadParams()->isForceCommitLayer_ = false;
+    RSUniRenderThread::Instance().GetRSRenderThreadParams()->forceCommitReason_ = 0;
     RSMainThread::Instance()->isDirty_ = false;
-    RSUifirstManager::Instance().hasDoneNode_ = false;
-    RSUifirstManager::Instance().pendingPostDrawables_.clear();
+    RSUifirstManager::Instance().hasForceUpdateNode_ = false;
+
+    // mock off screen surface null
+    params->hasHdrPresent_ = true;
+    displayDrawable_->offscreenSurface_ = nullptr;
+    result = displayDrawable_->CheckDisplayNodeSkip(*params, processor);
+    EXPECT_EQ(result, false);
+
+    // mock HDR off screen surface in wrong format, here RGBA_8888
+    Drawing::ImageInfo info = Drawing::ImageInfo { DEFAULT_CANVAS_SIZE, DEFAULT_CANVAS_SIZE,
+        Drawing::COLORTYPE_RGBA_8888, Drawing::ALPHATYPE_PREMUL,
+        Drawing::ColorSpace::CreateSRGB()};
+    auto surface = std::make_shared<Drawing::Surface>();
+    displayDrawable_->offscreenSurface_ = surface->MakeSurface(info);
+    result = displayDrawable_->CheckDisplayNodeSkip(*params, processor);
+    EXPECT_EQ(result, false);
+
+    params->hasHdrPresent_ = false;
+    displayDrawable_->offscreenSurface_ = nullptr;
+    surface = nullptr;
 }
 
 /**
@@ -719,17 +815,70 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, DrawMirrorTest, TestSize.Level1)
 }
 
 /**
- * @tc.name: DrawExpandScreen
+ * @tc.name: DrawExpandScreen001
  * @tc.desc: Test DrawExpandScreen
  * @tc.type: FUNC
  * @tc.require: #I9NVOG
  */
-HWTEST_F(RSDisplayRenderNodeDrawableTest, DrawExpandScreenTest, TestSize.Level1)
+HWTEST_F(RSDisplayRenderNodeDrawableTest, DrawExpandScreenTest001, TestSize.Level1)
 {
     ASSERT_NE(displayDrawable_, nullptr);
+    NodeId id = 1;
+    auto virtualProcesser = std::make_shared<RSUniRenderVirtualProcessor>();
+    auto renderNode = std::make_shared<RSRenderNode>(id);
+    ASSERT_NE(renderNode, nullptr);
+    auto surfaceRenderNodeDrawable = DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(renderNode);
+    ASSERT_NE(surfaceRenderNodeDrawable, nullptr);
+    auto displayRenderParams = std::make_shared<RSDisplayRenderParams>(id);
+    displayRenderParams->SetTargetSurfaceRenderNodeDrawable(surfaceRenderNodeDrawable);
+    displayDrawable_->DrawExpandScreen(*displayRenderParams, *virtualProcesser);
+    ASSERT_EQ(displayDrawable_->GetCacheImgForMultiScreenView(), nullptr);
+}
 
-    auto virtualProcesser = new RSUniRenderVirtualProcessor();
-    displayDrawable_->DrawExpandScreen(*virtualProcesser);
+/**
+ * @tc.name: DrawExpandScreen002
+ * @tc.desc: Test DrawExpandScreen
+ * @tc.type: FUNC
+ * @tc.require: #I9NVOG
+ */
+HWTEST_F(RSDisplayRenderNodeDrawableTest, DrawExpandScreenTest002, TestSize.Level1)
+{
+    ASSERT_NE(displayDrawable_, nullptr);
+    NodeId id = 1;
+    auto virtualProcesser = std::make_shared<RSUniRenderVirtualProcessor>();
+    auto displayRenderParams = std::make_shared<RSDisplayRenderParams>(id);
+    displayRenderParams->SetTargetSurfaceRenderNodeDrawable(std::weak_ptr<RSSurfaceRenderNodeDrawable>());
+    displayDrawable_->DrawExpandScreen(*displayRenderParams, *virtualProcesser);
+    ASSERT_EQ(displayDrawable_->GetCacheImgForMultiScreenView(), nullptr);
+}
+
+/**
+ * @tc.name: ClearCanvasStencilTest001
+ * @tc.desc: Test ClearCanvasStencilTest
+ * @tc.type: FUNC
+ * @tc.require: #IBO35Y
+ */
+HWTEST_F(RSDisplayRenderNodeDrawableTest, ClearCanvasStencilTest001, TestSize.Level1)
+{
+    Drawing::Canvas drawingCanvas;
+    RSPaintFilterCanvas canvas(&drawingCanvas);
+
+    auto params = static_cast<RSDisplayRenderParams*>(displayDrawable_->GetRenderParams().get());
+    ASSERT_NE(params, nullptr);
+
+    auto uniParam = RSUniRenderThread::Instance().GetRSRenderThreadParams().get();
+    ASSERT_NE(uniParam, nullptr);
+
+    ASSERT_NE(displayDrawable_, nullptr);
+    displayDrawable_->ClearCanvasStencil(canvas, *params, *uniParam);
+
+    displayDrawable_->syncDirtyManager_ = std::make_shared<RSDirtyRegionManager>(false);
+    ASSERT_NE(displayDrawable_->syncDirtyManager_, nullptr);
+    auto dirtyManager = displayDrawable_->GetSyncDirtyManager();
+    ASSERT_NE(dirtyManager, nullptr);
+    Occlusion::Region allDirtyRegion{ Occlusion::Rect{ dirtyManager->GetDirtyRegion() } };
+    auto alignedRegion = allDirtyRegion.GetAlignedRegion(128);
+    ASSERT_TRUE(alignedRegion.IsEmpty());
 }
 
 /**
@@ -850,54 +999,58 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, SkipFrameByIntervalTest007, TestSize.L
 
 /**
  * @tc.name: SkipFrameByRefreshRateTest001
- * @tc.desc: test SkipFrameByRefreshRate with refreshRate 0
+ * @tc.desc: test SkipFrameByRefreshRate with expectedRefreshRate 0
  * @tc.type:FUNC
  * @tc.require:
  */
 HWTEST_F(RSDisplayRenderNodeDrawableTest, SkipFrameByRefreshRateTest001, TestSize.Level1)
 {
-    uint32_t refreshRate = 0;
-    ASSERT_FALSE(displayDrawable_->SkipFrameByRefreshRate(refreshRate));
+    uint32_t refreshRate = 60; // 60hz
+    uint32_t expectedRefreshRate = 0;
+    ASSERT_FALSE(displayDrawable_->SkipFrameByRefreshRate(refreshRate, expectedRefreshRate));
 }
 
 /**
  * @tc.name: SkipFrameByRefreshRateTest002
- * @tc.desc: test SkipFrameByRefreshRate with refreshRate UINT32_MAX
+ * @tc.desc: test SkipFrameByRefreshRate with expectedRefreshRate UINT32_MAX
  * @tc.type:FUNC
  * @tc.require:
  */
 HWTEST_F(RSDisplayRenderNodeDrawableTest, SkipFrameByRefreshRateTest002, TestSize.Level1)
 {
-    uint32_t refreshRate = UINT32_MAX;
-    ASSERT_FALSE(displayDrawable_->SkipFrameByRefreshRate(refreshRate));
+    uint32_t refreshRate = 60; // 60hz
+    uint32_t expectedRefreshRate = UINT32_MAX;
+    ASSERT_FALSE(displayDrawable_->SkipFrameByRefreshRate(refreshRate, expectedRefreshRate));
 }
 
 /**
  * @tc.name: SkipFrameByRefreshRateTest003
- * @tc.desc: test SkipFrameByRefreshRate with refreshRate 60
+ * @tc.desc: test SkipFrameByRefreshRate with expectedRefreshRate 60
  * @tc.type:FUNC
  * @tc.require:
  */
 HWTEST_F(RSDisplayRenderNodeDrawableTest, SkipFrameByRefreshRateTest003, TestSize.Level1)
 {
     uint32_t refreshRate = 60; // 60hz
-    displayDrawable_->SkipFrameByRefreshRate(refreshRate);
+    uint32_t expectedRefreshRate = 60; // 60hz
+    displayDrawable_->SkipFrameByRefreshRate(refreshRate, expectedRefreshRate);
     usleep(5000); // 5000us == 5ms
-    ASSERT_TRUE(displayDrawable_->SkipFrameByRefreshRate(refreshRate));
+    ASSERT_FALSE(displayDrawable_->SkipFrameByRefreshRate(refreshRate, expectedRefreshRate));
 }
 
 /**
  * @tc.name: SkipFrameByRefreshRateTest004
- * @tc.desc: test SkipFrameByRefreshRate with refreshRate 60
+ * @tc.desc: test SkipFrameByRefreshRate with expectedRefreshRate 60
  * @tc.type:FUNC
  * @tc.require:
  */
 HWTEST_F(RSDisplayRenderNodeDrawableTest, SkipFrameByRefreshRateTest004, TestSize.Level1)
 {
     uint32_t refreshRate = 60; // 60hz
-    displayDrawable_->SkipFrameByRefreshRate(refreshRate);
+    uint32_t expectedRefreshRate = 60; // 60hz
+    displayDrawable_->SkipFrameByRefreshRate(refreshRate, expectedRefreshRate);
     usleep(100000); // 100000us == 100ms
-    ASSERT_FALSE(displayDrawable_->SkipFrameByRefreshRate(refreshRate));
+    ASSERT_FALSE(displayDrawable_->SkipFrameByRefreshRate(refreshRate, expectedRefreshRate));
 }
 
 /**
@@ -932,6 +1085,505 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, SkipFrameTest002, TestSize.Level1)
     displayDrawable_->SkipFrame(refreshRate, screenInfo);
     usleep(5000); // 5000us == 5ms
     ASSERT_TRUE(displayDrawable_->SkipFrame(refreshRate, screenInfo));
+}
+
+/**
+ * @tc.name: SkipFrameIrregularRefreshRateTest001
+ * @tc.desc: test SkipFrame with SKIP_FRAME_BY_REFRESH_RATE
+ * @tc.type:FUNC
+ * @tc.require:
+ * CaseDescription: 1. preSetup: refreshRate is 60hz
+ *                  2. operation: test SkipFrame interface with irregular refresh rate --- 1hz
+ *                  3. result: actual refresh rate is about 1hz(20% fluctuation is allowed)
+ */
+HWTEST_F(RSDisplayRenderNodeDrawableTest, SkipFrameIrregularRefreshRateTest001, TestSize.Level1)
+{
+    uint32_t refreshRate = 60; // 60hz
+    uint32_t refreshRateInterval = 1000000 / refreshRate; // 1000000us == 1s
+    ScreenInfo screenInfo;
+    screenInfo.skipFrameStrategy = SKIP_FRAME_BY_REFRESH_RATE;
+    screenInfo.expectedRefreshRate = 1; // expectedRefreshRate 1
+    int actualRefreshRateCount = 0;
+    uint64_t startTime = static_cast<uint64_t>(
+        std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()).count());
+    uint64_t curTime = startTime;
+    while (curTime - startTime < 1000000000) {
+        RSMainThread::Instance()->curTime_ = curTime;
+        bool skipFrame = displayDrawable_->SkipFrame(refreshRate, screenInfo);
+        if (!skipFrame) {
+            actualRefreshRateCount++;
+        }
+        usleep(refreshRateInterval);
+        curTime = static_cast<uint64_t>(
+            std::chrono::duration_cast<std::chrono::nanoseconds>(
+                std::chrono::steady_clock::now().time_since_epoch()).count());
+    }
+    ASSERT_LE(abs(static_cast<int32_t>(actualRefreshRateCount - screenInfo.expectedRefreshRate)),
+        (screenInfo.expectedRefreshRate * 20 / 100));
+}
+
+/**
+ * @tc.name: SkipFrameIrregularRefreshRateTest002
+ * @tc.desc: test SkipFrame with SKIP_FRAME_BY_REFRESH_RATE
+ * @tc.type:FUNC
+ * @tc.require:
+ * CaseDescription: 1. preSetup: refreshRate is 60hz
+ *                  2. operation: test SkipFrame interface with irregular refresh rate --- 5hz
+ *                  3. result: actual refresh rate is about 5hz(20% fluctuation is allowed)
+ */
+HWTEST_F(RSDisplayRenderNodeDrawableTest, SkipFrameIrregularRefreshRateTest002, TestSize.Level1)
+{
+    uint32_t refreshRate = 60; // 60hz
+    uint32_t refreshRateInterval = 1000000 / refreshRate; // 1000000us == 1s
+    ScreenInfo screenInfo;
+    screenInfo.skipFrameStrategy = SKIP_FRAME_BY_REFRESH_RATE;
+    screenInfo.expectedRefreshRate = 5; // expectedRefreshRate 5
+    int actualRefreshRateCount = 0;
+    uint64_t startTime = static_cast<uint64_t>(
+        std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()).count());
+    uint64_t curTime = startTime;
+    while (curTime - startTime < 1000000000) {
+        RSMainThread::Instance()->curTime_ = curTime;
+        bool skipFrame = displayDrawable_->SkipFrame(refreshRate, screenInfo);
+        if (!skipFrame) {
+            actualRefreshRateCount++;
+        }
+        usleep(refreshRateInterval);
+        curTime = static_cast<uint64_t>(
+            std::chrono::duration_cast<std::chrono::nanoseconds>(
+                std::chrono::steady_clock::now().time_since_epoch()).count());
+    }
+    ASSERT_LE(abs(static_cast<int32_t>(actualRefreshRateCount - screenInfo.expectedRefreshRate)),
+        (screenInfo.expectedRefreshRate * 20 / 100));
+}
+
+/**
+ * @tc.name: SkipFrameIrregularRefreshRateTest003
+ * @tc.desc: test SkipFrame with SKIP_FRAME_BY_REFRESH_RATE
+ * @tc.type:FUNC
+ * @tc.require:
+ * CaseDescription: 1. preSetup: refreshRate is 60hz
+ *                  2. operation: test SkipFrame interface with irregular refresh rate --- 15hz
+ *                  3. result: actual refresh rate is about 15hz(20% fluctuation is allowed)
+ */
+HWTEST_F(RSDisplayRenderNodeDrawableTest, SkipFrameIrregularRefreshRateTest003, TestSize.Level1)
+{
+    uint32_t refreshRate = 60; // 60hz
+    uint32_t refreshRateInterval = 1000000 / refreshRate; // 1000000us == 1s
+    ScreenInfo screenInfo;
+    screenInfo.skipFrameStrategy = SKIP_FRAME_BY_REFRESH_RATE;
+    screenInfo.expectedRefreshRate = 15; // expectedRefreshRate 15
+    int actualRefreshRateCount = 0;
+    uint64_t startTime = static_cast<uint64_t>(
+        std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()).count());
+    uint64_t curTime = startTime;
+    while (curTime - startTime < 1000000000) {
+        RSMainThread::Instance()->curTime_ = curTime;
+        bool skipFrame = displayDrawable_->SkipFrame(refreshRate, screenInfo);
+        if (!skipFrame) {
+            actualRefreshRateCount++;
+        }
+        usleep(refreshRateInterval);
+        curTime = static_cast<uint64_t>(
+            std::chrono::duration_cast<std::chrono::nanoseconds>(
+                std::chrono::steady_clock::now().time_since_epoch()).count());
+    }
+    ASSERT_LE(abs(static_cast<int32_t>(actualRefreshRateCount - screenInfo.expectedRefreshRate)),
+        (screenInfo.expectedRefreshRate * 20 / 100));
+}
+
+/**
+ * @tc.name: SkipFrameIrregularRefreshRateTest004
+ * @tc.desc: test SkipFrame with SKIP_FRAME_BY_REFRESH_RATE
+ * @tc.type:FUNC
+ * @tc.require:
+ * CaseDescription: 1. preSetup: refreshRate is 60hz
+ *                  2. operation: test SkipFrame interface with irregular refresh rate --- 20hz
+ *                  3. result: actual refresh rate is about 20hz(20% fluctuation is allowed)
+ */
+HWTEST_F(RSDisplayRenderNodeDrawableTest, SkipFrameIrregularRefreshRateTest004, TestSize.Level1)
+{
+    uint32_t refreshRate = 60; // 60hz
+    uint32_t refreshRateInterval = 1000000 / refreshRate; // 1000000us == 1s
+    ScreenInfo screenInfo;
+    screenInfo.skipFrameStrategy = SKIP_FRAME_BY_REFRESH_RATE;
+    screenInfo.expectedRefreshRate = 20; // expectedRefreshRate 20
+    int actualRefreshRateCount = 0;
+    uint64_t startTime = static_cast<uint64_t>(
+        std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()).count());
+    uint64_t curTime = startTime;
+    while (curTime - startTime < 1000000000) {
+        RSMainThread::Instance()->curTime_ = curTime;
+        bool skipFrame = displayDrawable_->SkipFrame(refreshRate, screenInfo);
+        if (!skipFrame) {
+            actualRefreshRateCount++;
+        }
+        usleep(refreshRateInterval);
+        curTime = static_cast<uint64_t>(
+            std::chrono::duration_cast<std::chrono::nanoseconds>(
+                std::chrono::steady_clock::now().time_since_epoch()).count());
+    }
+    ASSERT_LE(abs(static_cast<int32_t>(actualRefreshRateCount - screenInfo.expectedRefreshRate)),
+        (screenInfo.expectedRefreshRate * 20 / 100));
+}
+
+/**
+ * @tc.name: SkipFrameIrregularRefreshRateTest005
+ * @tc.desc: test SkipFrame with SKIP_FRAME_BY_REFRESH_RATE
+ * @tc.type:FUNC
+ * @tc.require:
+ * CaseDescription: 1. preSetup: refreshRate is 60hz
+ *                  2. operation: test SkipFrame interface with irregular refresh rate --- 25hz
+ *                  3. result: actual refresh rate is about 25hz(20% fluctuation is allowed)
+ */
+HWTEST_F(RSDisplayRenderNodeDrawableTest, SkipFrameIrregularRefreshRateTest005, TestSize.Level1)
+{
+    uint32_t refreshRate = 60; // 60hz
+    uint32_t refreshRateInterval = 1000000 / refreshRate; // 1000000us == 1s
+    ScreenInfo screenInfo;
+    screenInfo.skipFrameStrategy = SKIP_FRAME_BY_REFRESH_RATE;
+    screenInfo.expectedRefreshRate = 25; // expectedRefreshRate 25
+    int actualRefreshRateCount = 0;
+    uint64_t startTime = static_cast<uint64_t>(
+        std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()).count());
+    uint64_t curTime = startTime;
+    while (curTime - startTime < 1000000000) {
+        RSMainThread::Instance()->curTime_ = curTime;
+        bool skipFrame = displayDrawable_->SkipFrame(refreshRate, screenInfo);
+        if (!skipFrame) {
+            actualRefreshRateCount++;
+        }
+        usleep(refreshRateInterval);
+        curTime = static_cast<uint64_t>(
+            std::chrono::duration_cast<std::chrono::nanoseconds>(
+                std::chrono::steady_clock::now().time_since_epoch()).count());
+    }
+    ASSERT_LE(abs(static_cast<int32_t>(actualRefreshRateCount - screenInfo.expectedRefreshRate)),
+        (screenInfo.expectedRefreshRate * 20 / 100));
+}
+
+/**
+ * @tc.name: SkipFrameIrregularRefreshRateTest006
+ * @tc.desc: test SkipFrame with SKIP_FRAME_BY_REFRESH_RATE
+ * @tc.type:FUNC
+ * @tc.require:
+ * CaseDescription: 1. preSetup: refreshRate is 60hz
+ *                  2. operation: test SkipFrame interface with irregular refresh rate --- 30hz
+ *                  3. result: actual refresh rate is about 30hz(20% fluctuation is allowed)
+ */
+HWTEST_F(RSDisplayRenderNodeDrawableTest, SkipFrameIrregularRefreshRateTest006, TestSize.Level1)
+{
+    uint32_t refreshRate = 60; // 60hz
+    uint32_t refreshRateInterval = 1000000 / refreshRate; // 1000000us == 1s
+    ScreenInfo screenInfo;
+    screenInfo.skipFrameStrategy = SKIP_FRAME_BY_REFRESH_RATE;
+    screenInfo.expectedRefreshRate = 30; // expectedRefreshRate 30
+    int actualRefreshRateCount = 0;
+    uint64_t startTime = static_cast<uint64_t>(
+        std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()).count());
+    uint64_t curTime = startTime;
+    while (curTime - startTime < 1000000000) {
+        RSMainThread::Instance()->curTime_ = curTime;
+        bool skipFrame = displayDrawable_->SkipFrame(refreshRate, screenInfo);
+        if (!skipFrame) {
+            actualRefreshRateCount++;
+        }
+        usleep(refreshRateInterval);
+        curTime = static_cast<uint64_t>(
+            std::chrono::duration_cast<std::chrono::nanoseconds>(
+                std::chrono::steady_clock::now().time_since_epoch()).count());
+    }
+    ASSERT_LE(abs(static_cast<int32_t>(actualRefreshRateCount - screenInfo.expectedRefreshRate)),
+        (screenInfo.expectedRefreshRate * 20 / 100));
+}
+
+/**
+ * @tc.name: SkipFrameIrregularRefreshRateTest007
+ * @tc.desc: test SkipFrame with SKIP_FRAME_BY_REFRESH_RATE
+ * @tc.type:FUNC
+ * @tc.require:
+ * CaseDescription: 1. preSetup: refreshRate is 60hz
+ *                  2. operation: test SkipFrame interface with irregular refresh rate --- 40hz
+ *                  3. result: actual refresh rate is about 40hz(20% fluctuation is allowed)
+ */
+HWTEST_F(RSDisplayRenderNodeDrawableTest, SkipFrameIrregularRefreshRateTest007, TestSize.Level1)
+{
+    uint32_t refreshRate = 60; // 60hz
+    uint32_t refreshRateInterval = 1000000 / refreshRate; // 1000000us == 1s
+    ScreenInfo screenInfo;
+    screenInfo.skipFrameStrategy = SKIP_FRAME_BY_REFRESH_RATE;
+    screenInfo.expectedRefreshRate = 40; // expectedRefreshRate 40
+    int actualRefreshRateCount = 0;
+    uint64_t startTime = static_cast<uint64_t>(
+        std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()).count());
+    uint64_t curTime = startTime;
+    while (curTime - startTime < 1000000000) {
+        RSMainThread::Instance()->curTime_ = curTime;
+        bool skipFrame = displayDrawable_->SkipFrame(refreshRate, screenInfo);
+        if (!skipFrame) {
+            actualRefreshRateCount++;
+        }
+        usleep(refreshRateInterval);
+        curTime = static_cast<uint64_t>(
+            std::chrono::duration_cast<std::chrono::nanoseconds>(
+                std::chrono::steady_clock::now().time_since_epoch()).count());
+    }
+    ASSERT_LE(abs(static_cast<int32_t>(actualRefreshRateCount - screenInfo.expectedRefreshRate)),
+        (screenInfo.expectedRefreshRate * 20 / 100));
+}
+
+/**
+ * @tc.name: SkipFrameIrregularRefreshRateTest008
+ * @tc.desc: test SkipFrame with SKIP_FRAME_BY_REFRESH_RATE
+ * @tc.type:FUNC
+ * @tc.require:
+ * CaseDescription: 1. preSetup: refreshRate is 60hz
+ *                  2. operation: test SkipFrame interface with irregular refresh rate --- 45hz
+ *                  3. result: actual refresh rate is about 45hz(20% fluctuation is allowed)
+ */
+HWTEST_F(RSDisplayRenderNodeDrawableTest, SkipFrameIrregularRefreshRateTest008, TestSize.Level1)
+{
+    uint32_t refreshRate = 60; // 60hz
+    uint32_t refreshRateInterval = 1000000 / refreshRate; // 1000000us == 1s
+    ScreenInfo screenInfo;
+    screenInfo.skipFrameStrategy = SKIP_FRAME_BY_REFRESH_RATE;
+    screenInfo.expectedRefreshRate = 45; // expectedRefreshRate 45
+    int actualRefreshRateCount = 0;
+    uint64_t startTime = static_cast<uint64_t>(
+        std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()).count());
+    uint64_t curTime = startTime;
+    while (curTime - startTime < 1000000000) {
+        RSMainThread::Instance()->curTime_ = curTime;
+        bool skipFrame = displayDrawable_->SkipFrame(refreshRate, screenInfo);
+        if (!skipFrame) {
+            actualRefreshRateCount++;
+        }
+        usleep(refreshRateInterval);
+        curTime = static_cast<uint64_t>(
+            std::chrono::duration_cast<std::chrono::nanoseconds>(
+                std::chrono::steady_clock::now().time_since_epoch()).count());
+    }
+    ASSERT_LE(abs(static_cast<int32_t>(actualRefreshRateCount - screenInfo.expectedRefreshRate)),
+        (screenInfo.expectedRefreshRate * 20 / 100));
+}
+
+/**
+ * @tc.name: SkipFrameIrregularRefreshRateTest009
+ * @tc.desc: test SkipFrame with SKIP_FRAME_BY_REFRESH_RATE
+ * @tc.type:FUNC
+ * @tc.require:
+ * CaseDescription: 1. preSetup: refreshRate is 60hz
+ *                  2. operation: test SkipFrame interface with irregular refresh rate --- 55hz
+ *                  3. result: actual refresh rate is about 55hz(20% fluctuation is allowed)
+ */
+HWTEST_F(RSDisplayRenderNodeDrawableTest, SkipFrameIrregularRefreshRateTest009, TestSize.Level1)
+{
+    uint32_t refreshRate = 60; // 60hz
+    uint32_t refreshRateInterval = 1000000 / refreshRate; // 1000000us == 1s
+    ScreenInfo screenInfo;
+    screenInfo.skipFrameStrategy = SKIP_FRAME_BY_REFRESH_RATE;
+    screenInfo.expectedRefreshRate = 55; // expectedRefreshRate 55
+    int actualRefreshRateCount = 0;
+    uint64_t startTime = static_cast<uint64_t>(
+        std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()).count());
+    uint64_t curTime = startTime;
+    while (curTime - startTime < 1000000000) {
+        RSMainThread::Instance()->curTime_ = curTime;
+        bool skipFrame = displayDrawable_->SkipFrame(refreshRate, screenInfo);
+        if (!skipFrame) {
+            actualRefreshRateCount++;
+        }
+        usleep(refreshRateInterval);
+        curTime = static_cast<uint64_t>(
+            std::chrono::duration_cast<std::chrono::nanoseconds>(
+                std::chrono::steady_clock::now().time_since_epoch()).count());
+    }
+    ASSERT_LE(abs(static_cast<int32_t>(actualRefreshRateCount - screenInfo.expectedRefreshRate)),
+        (screenInfo.expectedRefreshRate * 20 / 100));
+}
+
+/**
+ * @tc.name: SkipFrameIrregularRefreshRateTest010
+ * @tc.desc: test SkipFrame with SKIP_FRAME_BY_REFRESH_RATE
+ * @tc.type:FUNC
+ * @tc.require:
+ * CaseDescription: 1. preSetup: refreshRate is 60hz
+ *                  2. operation: test SkipFrame interface with irregular refresh rate --- 0hz
+ *                  3. result: 0hz is not allowed, the actual refresh rate will be 60hz(20% fluctuation is allowed)
+ */
+HWTEST_F(RSDisplayRenderNodeDrawableTest, SkipFrameIrregularRefreshRateTest010, TestSize.Level1)
+{
+    uint32_t refreshRate = 60; // 60hz
+    uint32_t refreshRateInterval = 1000000 / refreshRate; // 1000000us == 1s
+    ScreenInfo screenInfo;
+    screenInfo.skipFrameStrategy = SKIP_FRAME_BY_REFRESH_RATE;
+    screenInfo.expectedRefreshRate = 0; // expectedRefreshRate 0
+    int actualRefreshRateCount = 0;
+    uint64_t startTime = static_cast<uint64_t>(
+        std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()).count());
+    uint64_t curTime = startTime;
+    while (curTime - startTime < 1000000000) {
+        RSMainThread::Instance()->curTime_ = curTime;
+        bool skipFrame = displayDrawable_->SkipFrame(refreshRate, screenInfo);
+        if (!skipFrame) {
+            actualRefreshRateCount++;
+        }
+        usleep(refreshRateInterval);
+        curTime = static_cast<uint64_t>(
+            std::chrono::duration_cast<std::chrono::nanoseconds>(
+                std::chrono::steady_clock::now().time_since_epoch()).count());
+    }
+    ASSERT_LE(abs(static_cast<int32_t>(actualRefreshRateCount - refreshRate)), (refreshRate * 20 / 100));
+}
+
+/**
+ * @tc.name: SkipFrameIrregularRefreshRateTest011
+ * @tc.desc: test SkipFrame with SKIP_FRAME_BY_REFRESH_RATE
+ * @tc.type:FUNC
+ * @tc.require:
+ * CaseDescription: 1. preSetup: refreshRate is 60hz
+ *                  2. operation: test SkipFrame interface with irregular refresh rate --- 60hz
+ *                  3. result: actual refresh rate is about 60hz(20% fluctuation is allowed)
+ */
+HWTEST_F(RSDisplayRenderNodeDrawableTest, SkipFrameIrregularRefreshRateTest011, TestSize.Level1)
+{
+    uint32_t refreshRate = 60; // 60hz
+    uint32_t refreshRateInterval = 1000000 / refreshRate; // 1000000us == 1s
+    ScreenInfo screenInfo;
+    screenInfo.skipFrameStrategy = SKIP_FRAME_BY_REFRESH_RATE;
+    screenInfo.expectedRefreshRate = 60; // expectedRefreshRate 60
+    int actualRefreshRateCount = 0;
+    uint64_t startTime = static_cast<uint64_t>(
+        std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()).count());
+    uint64_t curTime = startTime;
+    while (curTime - startTime < 1000000000) {
+        RSMainThread::Instance()->curTime_ = curTime;
+        bool skipFrame = displayDrawable_->SkipFrame(refreshRate, screenInfo);
+        if (!skipFrame) {
+            actualRefreshRateCount++;
+        }
+        usleep(refreshRateInterval);
+        curTime = static_cast<uint64_t>(
+            std::chrono::duration_cast<std::chrono::nanoseconds>(
+                std::chrono::steady_clock::now().time_since_epoch()).count());
+    }
+    ASSERT_LE(abs(static_cast<int32_t>(actualRefreshRateCount - refreshRate)), (refreshRate * 20 / 100));
+}
+
+/**
+ * @tc.name: SkipFrameIrregularRefreshRateTest012
+ * @tc.desc: test SkipFrame with SKIP_FRAME_BY_REFRESH_RATE
+ * @tc.type:FUNC
+ * @tc.require:
+ * CaseDescription: 1. preSetup: refreshRate is 60hz
+ *                  2. operation: test SkipFrame interface with irregular refresh rate --- 61hz
+ *                  3. result: actual refresh rate is about 60hz(20% fluctuation is allowed)
+ */
+HWTEST_F(RSDisplayRenderNodeDrawableTest, SkipFrameIrregularRefreshRateTest012, TestSize.Level1)
+{
+    uint32_t refreshRate = 60; // 60hz
+    uint32_t refreshRateInterval = 1000000 / refreshRate; // 1000000us == 1s
+    ScreenInfo screenInfo;
+    screenInfo.skipFrameStrategy = SKIP_FRAME_BY_REFRESH_RATE;
+    screenInfo.expectedRefreshRate = 61; // expectedRefreshRate 61
+    int actualRefreshRateCount = 0;
+    uint64_t startTime = static_cast<uint64_t>(
+        std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()).count());
+    uint64_t curTime = startTime;
+    while (curTime - startTime < 1000000000) {
+        RSMainThread::Instance()->curTime_ = curTime;
+        bool skipFrame = displayDrawable_->SkipFrame(refreshRate, screenInfo);
+        if (!skipFrame) {
+            actualRefreshRateCount++;
+        }
+        usleep(refreshRateInterval);
+        curTime = static_cast<uint64_t>(
+            std::chrono::duration_cast<std::chrono::nanoseconds>(
+                std::chrono::steady_clock::now().time_since_epoch()).count());
+    }
+    ASSERT_LE(abs(static_cast<int32_t>(actualRefreshRateCount - refreshRate)), (refreshRate * 20 / 100));
+}
+
+/**
+ * @tc.name: SkipFrameIrregularRefreshRateTest013
+ * @tc.desc: test SkipFrame with SKIP_FRAME_BY_REFRESH_RATE
+ * @tc.type:FUNC
+ * @tc.require:
+ * CaseDescription: 1. preSetup: refreshRate is 60hz
+ *                  2. operation: test SkipFrame interface with irregular refresh rate --- UINT32_MAX hz
+ *                  3. result: actual refresh rate is about 60hz(20% fluctuation is allowed)
+ */
+HWTEST_F(RSDisplayRenderNodeDrawableTest, SkipFrameIrregularRefreshRateTest013, TestSize.Level1)
+{
+    uint32_t refreshRate = 60; // 60hz
+    uint32_t refreshRateInterval = 1000000 / refreshRate; // 1000000us == 1s
+    ScreenInfo screenInfo;
+    screenInfo.skipFrameStrategy = SKIP_FRAME_BY_REFRESH_RATE;
+    screenInfo.expectedRefreshRate = UINT32_MAX; // expectedRefreshRate UINT32_MAX
+    int actualRefreshRateCount = 0;
+    uint64_t startTime = static_cast<uint64_t>(
+        std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()).count());
+    uint64_t curTime = startTime;
+    while (curTime - startTime < 1000000000) {
+        RSMainThread::Instance()->curTime_ = curTime;
+        bool skipFrame = displayDrawable_->SkipFrame(refreshRate, screenInfo);
+        if (!skipFrame) {
+            actualRefreshRateCount++;
+        }
+        usleep(refreshRateInterval);
+        curTime = static_cast<uint64_t>(
+            std::chrono::duration_cast<std::chrono::nanoseconds>(
+                std::chrono::steady_clock::now().time_since_epoch()).count());
+    }
+    ASSERT_LE(abs(static_cast<int32_t>(actualRefreshRateCount - refreshRate)), (refreshRate * 20 / 100));
+}
+
+/**
+ * @tc.name: SkipFrameIrregularRefreshRateTest014
+ * @tc.desc: test SkipFrame with SKIP_FRAME_BY_REFRESH_RATE
+ * @tc.type:FUNC
+ * @tc.require:
+ * CaseDescription: 1. preSetup: refreshRate is 60hz
+ *                  2. operation: test SkipFrame interface with irregular refresh rate --- UINT32_MAX+1 hz
+ *                  3. result: actual refresh rate is about 60hz(20% fluctuation is allowed)
+ */
+HWTEST_F(RSDisplayRenderNodeDrawableTest, SkipFrameIrregularRefreshRateTest014, TestSize.Level1)
+{
+    uint32_t refreshRate = 60; // 60hz
+    uint32_t refreshRateInterval = 1000000 / refreshRate; // 1000000us == 1s
+    ScreenInfo screenInfo;
+    screenInfo.skipFrameStrategy = SKIP_FRAME_BY_REFRESH_RATE;
+    screenInfo.expectedRefreshRate = UINT32_MAX + 1; // expectedRefreshRate UINT32_MAX + 1
+    int actualRefreshRateCount = 0;
+    uint64_t startTime = static_cast<uint64_t>(
+        std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()).count());
+    uint64_t curTime = startTime;
+    while (curTime - startTime < 1000000000) {
+        RSMainThread::Instance()->curTime_ = curTime;
+        bool skipFrame = displayDrawable_->SkipFrame(refreshRate, screenInfo);
+        if (!skipFrame) {
+            actualRefreshRateCount++;
+        }
+        usleep(refreshRateInterval);
+        curTime = static_cast<uint64_t>(
+            std::chrono::duration_cast<std::chrono::nanoseconds>(
+                std::chrono::steady_clock::now().time_since_epoch()).count());
+    }
+    ASSERT_LE(abs(static_cast<int32_t>(actualRefreshRateCount - refreshRate)), (refreshRate * 20 / 100));
 }
 
 /**
@@ -1297,10 +1949,43 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, SwitchColorFilter, TestSize.Level1)
     RSUniRenderThread::Instance().uniRenderEngine_->colorFilterMode_ = ColorFilterMode::INVERT_COLOR_DISABLE_MODE;
     displayDrawable_->SwitchColorFilter(canvas);
     displayDrawable_->SwitchColorFilter(canvas, 0.6);
+    displayDrawable_->SwitchColorFilter(canvas, 0.6, true);
 
     RSUniRenderThread::Instance().uniRenderEngine_->colorFilterMode_ = ColorFilterMode::INVERT_COLOR_ENABLE_MODE;
     displayDrawable_->SwitchColorFilter(canvas);
     displayDrawable_->SwitchColorFilter(canvas, 0.6);
+    displayDrawable_->SwitchColorFilter(canvas, 0.6, true);
+
+    ASSERT_TRUE(RSUniRenderThread::Instance().GetRenderEngine());
+    RSUniRenderThread::Instance().uniRenderEngine_ = nullptr;
+}
+
+/**
+ * @tc.name: SwitchColorFilterWithP3
+ * @tc.desc: Test SwitchColorFilterWithP3
+ * @tc.type: FUNC
+ * @tc.require: issueIAGR5V
+ */
+HWTEST_F(RSDisplayRenderNodeDrawableTest, SwitchColorFilterWithP3, TestSize.Level1)
+{
+    ASSERT_NE(displayDrawable_, nullptr);
+    ASSERT_NE(displayDrawable_->renderParams_, nullptr);
+    Drawing::Canvas drawingCanvas(100, 100);
+    RSPaintFilterCanvas canvas(&drawingCanvas);
+    auto surface = std::make_shared<Drawing::Surface>();
+
+    Drawing::Bitmap bitmap;
+    Drawing::BitmapFormat bitmapFormat { Drawing::COLORTYPE_RGBA_8888, Drawing::ALPHATYPE_PREMUL };
+    bitmap.Build(10, 10, bitmapFormat);
+    surface->Bind(bitmap);
+    canvas.surface_ = surface.get();
+
+    ASSERT_FALSE(RSUniRenderThread::Instance().GetRenderEngine());
+    RSUniRenderThread::Instance().uniRenderEngine_ = std::make_shared<RSRenderEngine>();
+
+    ColorFilterMode colorFilterMode = ColorFilterMode::INVERT_COLOR_ENABLE_MODE;
+    displayDrawable_->SwitchColorFilterWithP3(canvas, colorFilterMode);
+    displayDrawable_->SwitchColorFilterWithP3(canvas, colorFilterMode, 0.6);
 
     ASSERT_TRUE(RSUniRenderThread::Instance().GetRenderEngine());
     RSUniRenderThread::Instance().uniRenderEngine_ = nullptr;
@@ -1320,6 +2005,32 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, FindHardwareEnabledNodes, TestSize.Lev
     ASSERT_NE(params, nullptr);
     displayDrawable_->FindHardwareEnabledNodes(*params);
     ASSERT_EQ(RSUniRenderThread::Instance().GetRSRenderThreadParams()->hardwareEnabledTypeDrawables_.size(), 2);
+
+    NodeId nodeId = 1;
+    auto renderNode = std::make_shared<RSRenderNode>(nodeId);
+    auto drawablePtr = RSRenderNodeDrawableAdapter::OnGenerate(renderNode);
+    EXPECT_NE(drawablePtr, nullptr);
+    RSUniRenderThread::Instance().GetRSRenderThreadParams()->hardCursorDrawableMap_ = {
+        {nodeId, drawablePtr}
+    };
+
+    RSUniRenderThread::GetCaptureParam().isSnapshot_ = false;
+    displayDrawable_->FindHardwareEnabledNodes(*params);
+    ASSERT_EQ(RSUniRenderThread::Instance().GetRSRenderThreadParams()->hardCursorDrawableMap_.size(), 1);
+}
+
+/**
+ * @tc.name: MakeBrightnessAdjustmentShader
+ * @tc.desc: Test MakeBrightnessAdjustmentShader
+ * @tc.type: FUNC
+ * @tc.require: issueIAGR5V
+ */
+HWTEST_F(RSDisplayRenderNodeDrawableTest, MakeBrightnessAdjustmentShader, TestSize.Level1)
+{
+    ASSERT_NE(displayDrawable_, nullptr);
+    auto image = std::make_shared<Drawing::Image>();
+    Drawing::SamplingOptions sampling;
+    ASSERT_NE(displayDrawable_->MakeBrightnessAdjustmentShader(image, sampling, 0.5f), nullptr);
 }
 
 /**
@@ -1383,21 +2094,6 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, SkipFrameByInterval, TestSize.Level1)
 }
 
 /**
- * @tc.name: UseCanvasSizeTest
- * @tc.desc: Test SetUseCanvasSize and GetUseCanvasSize
- * @tc.type: FUNC
- * @tc.require: issueIAGR5V
- */
-HWTEST_F(RSDisplayRenderNodeDrawableTest, UseCanvasSizeTest, TestSize.Level1)
-{
-    ASSERT_NE(displayDrawable_, nullptr);
-    displayDrawable_->SetUseCanvasSize(true);
-    EXPECT_TRUE(displayDrawable_->GetUseCanvasSize());
-    displayDrawable_->SetUseCanvasSize(false);
-    EXPECT_FALSE(displayDrawable_->GetUseCanvasSize());
-}
-
-/**
  * @tc.name: EnablescRGBForP3AndUiFirstTest
  * @tc.desc: Test ScRGB For P3 Controller
  * @tc.type: FUNC
@@ -1409,5 +2105,29 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, EnablescRGBForP3AndUiFirstTest, TestSi
     auto currentGamut = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
     auto result = displayDrawable_->EnablescRGBForP3AndUiFirst(currentGamut);
     EXPECT_FALSE(result);
+}
+
+HWTEST_F(RSDisplayRenderNodeDrawableTest, DrawWiredMirrorOnDraw, TestSize.Level2)
+{
+    ASSERT_NE(displayDrawable_, nullptr);
+    ASSERT_NE(mirroredDisplayDrawable_, nullptr);
+    auto params = static_cast<RSDisplayRenderParams*>(displayDrawable_->GetRenderParams().get());
+    RSRenderThreadParamsManager::Instance().renderThreadParams_ = nullptr;
+    displayDrawable_->DrawWiredMirrorOnDraw(*mirroredDisplayDrawable_, *params);
+    RSRenderThreadParamsManager::Instance().renderThreadParams_ = std::make_unique<RSRenderThreadParams>();
+    displayDrawable_->DrawWiredMirrorOnDraw(*mirroredDisplayDrawable_, *params);
+}
+
+/**
+ * @tc.name: SetSecurityMaskTest
+ * @tc.desc: Test SetSecurityMask
+ * @tc.type: FUNC
+ * @tc.require: issueIBCH1W
+ */
+HWTEST_F(RSDisplayRenderNodeDrawableTest, SetSecurityMaskTest, TestSize.Level2)
+{
+    ASSERT_NE(displayDrawable_, nullptr);
+    auto virtualProcesser = std::make_shared<RSUniRenderVirtualProcessor>();
+    displayDrawable_->SetSecurityMask(*virtualProcesser);
 }
 }

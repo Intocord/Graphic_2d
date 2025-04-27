@@ -24,25 +24,26 @@ ohos_fuzztest("HdiBackendFuzzTest") {
 
   include_dirs = [
     "$graphic_2d_root/rosen/modules/composer/hdi_backend/include",
-    "//foundation/communication/ipc/interfaces/innerkits/ipc_core/include",
   ]
   cflags = [
     "-g",
     "-O0",
     "-Wno-unused-variable",
     "-fno-omit-frame-pointer",
+    "-Dprivate=public",
+    "-Dprotected=public",
   ]
   sources = [ "hdibackend_fuzzer.cpp" ]
   deps = [
     "$graphic_2d_root/rosen/modules/composer:libcomposer",
     "$graphic_2d_root/utils:socketpair",
-    "//foundation/communication/ipc/interfaces/innerkits/ipc_core:ipc_core",
   ]
 
   external_deps = [
     "c_utils:utils",
     "graphic_surface:surface",
     "hilog:libhilog",
+    "ipc:ipc_core",
   ]
 }
 

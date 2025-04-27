@@ -46,7 +46,6 @@
         "graphic_2d_feature_tp_switch_enbale",
         "graphic_2d_feature_rs_enable_profiler",
         "graphic_2d_feature_enable_chipset_vsync",
-        "graphic_2d_feature_enable_ddgr",
         "graphic_2d_feature_enable_flutter_vulkan",
         "graphic_2d_feature_enable_opengl",
         "graphic_2d_feature_enable_opinc",
@@ -56,7 +55,8 @@
         "graphic_2d_feature_use_aps_igameservice_func",
         "graphic_2d_feature_use_igraphics_extend_hooks",
         "graphic_2d_feature_vkqueue_priority_enable",
-        "graphic_2d_feature_bootanimation_ext_enable"
+        "graphic_2d_feature_bootanimation_ext_enable",
+        "graphic_2d_feature_overlay_display_enable"
       ],
       "rom": "10000KB",
       "ram": "10000KB",
@@ -87,6 +87,7 @@
           "image_framework",
           "ipc",
           "graphic_surface",
+          "graphics_effect",
           "player_framework",
           "resource_schedule_service",
           "soc_perf",
@@ -110,7 +111,11 @@
           "libpng",
           "ffrt",
           "libxml2",
-          "skia"
+          "skia",
+          "lz4",
+          "faultloggerd",
+          "freetype",
+          "rust_cxx"
         ],
         "third_party": [
           "skia"
@@ -126,21 +131,18 @@
             "//foundation/graphic/graphic_2d/rosen/modules/composer:libcomposer",
             "//foundation/graphic/graphic_2d/rosen/modules/composer/native_vsync:libnative_vsync",
             "//foundation/graphic/graphic_2d/rosen/modules/2d_graphics:2d_graphics_packages",
-            "//foundation/graphic/graphic_2d/rosen/modules/effect/effectChain:libeffectchain",
             "//foundation/graphic/graphic_2d/rosen/modules/effect/color_picker:color_picker",
             "//foundation/graphic/graphic_2d/rosen/modules/effect/skia_effectChain:skeffectchain",
             "//foundation/graphic/graphic_2d/rosen/modules/effect/effect_ndk:native_effect_ndk",
             "//foundation/graphic/graphic_2d/frameworks/opengl_wrapper:EGL",
             "//foundation/graphic/graphic_2d/frameworks/opengl_wrapper:GLESv2",
             "//foundation/graphic/graphic_2d/frameworks/opengl_wrapper:GLESv3",
-            "//foundation/graphic/graphic_2d/rosen/modules/2d_engine/rosen_text:rosen_text",
             "//foundation/graphic/graphic_2d/rosen/modules/effect/egl:libegl_effect",
-            "//foundation/graphic/graphic_2d/rosen/modules/texgine:libtexgine",
             "//foundation/graphic/graphic_2d/frameworks/vulkan_layers:vulkan_swapchain_layer",
             "//foundation/graphic/graphic_2d/frameworks/vulkan_layers:vulkan_swapchain_layer_json",
-            "//foundation/graphic/graphic_2d/rosen/modules/graphics_effect:libgraphics_effect",
             "//foundation/graphic/graphic_2d/rosen/modules/hyper_graphic_manager/core/native_display_soloist:libnative_display_soloist",
-            "//foundation/graphic/graphic_2d/utils/color_manager/ndk:libnative_color_space_manager"
+            "//foundation/graphic/graphic_2d/utils/color_manager/ndk:libnative_color_space_manager",
+            "//foundation/graphic/graphic_2d/rosen/modules/2d_engine/ddgr:libddgr"
           ],
           "fwk_group": [
             "//foundation/graphic/graphic_2d/rosen/modules/render_service_base:librender_service_base",
@@ -290,7 +292,6 @@
                 "ui/rs_node.h",
                 "ui/rs_proxy_node.h",
                 "ui/rs_base_node.h",
-                "ui/rs_ui_share_context.h",
                 "ui/rs_ui_director.h",
                 "ui/rs_surface_extractor.h",
                 "ui/rs_surface_node.h",
@@ -342,18 +343,6 @@
           },
           {
             "type": "so",
-            "name": "//foundation/graphic/graphic_2d/rosen/modules/2d_graphics:2d_graphics_new",
-            "header": {
-              "header_files": [
-                "draw/canvas.h",
-                "draw/pen.h",
-                "image/bitmap.h"
-              ],
-              "header_base": "//foundation/graphic/graphic_2d/rosen/modules/2d_graphics/include"
-            }
-          },
-          {
-            "type": "so",
             "name": "//foundation/graphic/graphic_2d/rosen/modules/effect/color_picker:color_picker",
             "header": {
               "header_files": [
@@ -373,27 +362,6 @@
                 "export/color_space_convertor.h"
               ],
               "header_base": "//foundation/graphic/graphic_2d/utils/color_manager"
-            }
-          },
-          {
-            "type": "so",
-            "name": "//foundation/graphic/graphic_2d/rosen/modules/texgine:libtexgine",
-            "header": {
-              "header_files": [
-                "any_span.h",
-                "dynamic_file_font_provider.h",
-                "dynamic_font_provider.h",
-                "font_providers.h",
-                "ifont_provider.h",
-                "system_font_provider.h",
-                "text_style.h",
-                "theme_font_provider.h",
-                "typography_builder.h",
-                "typography_style.h",
-                "typography_types.h",
-                "typography.h"
-              ],
-              "header_base": "//foundation/graphic/graphic_2d/rosen/modules/texgine/export/texgine"
             }
           },
           {
@@ -431,21 +399,6 @@
           },
           {
             "type": "so",
-            "name": "//foundation/graphic/graphic_2d/rosen/modules/2d_engine/rosen_text:rosen_text",
-            "header": {
-              "header_files": [
-                "font_collection.h",
-                "typography_create.h",
-                "typography_style.h",
-                "text_style.h",
-                "typography.h",
-                "typography_types.h"
-              ],
-              "header_base": "//foundation/graphic/graphic_2d/rosen/modules/2d_engine/rosen_text/export/rosen_text"
-            }
-          },
-          {
-            "type": "so",
             "name": "//foundation/graphic/graphic_2d/interfaces/kits/cj/color_manager:cj_color_manager_ffi",
             "header": {
               "header_files": [
@@ -454,6 +407,22 @@
                 "color_mgr_ffi.h"
               ],
               "header_base": "//foundation/graphic/graphic_2d/interfaces/kits/cj/color_manager"
+            }
+          },
+          {
+            "type": "so",
+            "name": "//foundation/graphic/graphic_2d/interfaces/kits/cj/effect_kit:cj_effect_kit_ffi",
+            "header": {
+              "header_files": [],
+              "header_base": "//foundation/graphic/graphic_2d/interfaces/kits/cj/effect_kit"
+            }
+          },
+          {
+            "type": "so",
+            "name": "//foundation/graphic/graphic_2d/rosen/modules/2d_engine/ddgr:libddgr",
+            "header": {
+              "header_files": [],
+              "header_base": "//foundation/graphic/graphic_2d/rosen/modules/2d_engine/ddgr"
             }
           }
         ],
@@ -465,9 +434,10 @@
           "//foundation/graphic/graphic_2d/rosen/test/2d_graphics:test",
           "//foundation/graphic/graphic_2d/rosen/modules/animation/window_animation/test:test",
           "//foundation/graphic/graphic_2d/rosen/modules/render_service_base/test:test",
-          "//foundation/graphic/graphic_2d/rosen/test/2d_engine:test",
-          "//foundation/graphic/graphic_2d/rosen/modules/graphics_effect/test:test",
-          "//foundation/graphic/graphic_2d/rosen/test/2d_graphics/drawing:drawing_demo"
+          "//foundation/graphic/graphic_2d/rosen/modules/safuzz:safuzztest",
+          "//foundation/graphic/graphic_2d/rosen/test/2d_graphics/drawing:drawing_demo",
+          "//foundation/graphic/graphic_2d/rosen/test/dtk:dtk",
+          "//foundation/graphic/graphic_2d/frameworks/text/test:text_test"
         ]
       }
     }

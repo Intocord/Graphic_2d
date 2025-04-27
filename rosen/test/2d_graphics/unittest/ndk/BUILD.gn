@@ -12,19 +12,22 @@
 # limitations under the License.
 
 import("//build/test.gni")
+import("//foundation/graphic/graphic_2d/frameworks/text/config.gni")
 import("//foundation/graphic/graphic_2d/graphic_config.gni")
 
-module_output_path = "graphic_2d/rosen/modules/2d_graphics/ndk/"
+module_output_path = "graphic_2d/graphic_2d/rosen/modules/2d_graphics/ndk/"
 
 ohos_unittest("2d_graphics_ndk_test") {
   module_out_path = module_output_path
 
+  defines = []
   sources = [
     "drawing_bitmap_test.cpp",
     "drawing_brush_test.cpp",
     "drawing_canvas_test.cpp",
     "drawing_color_space_test.cpp",
     "drawing_color_test.cpp",
+    "drawing_error_code_test.cpp",
     "drawing_font_collection_test.cpp",
     "drawing_font_mgr_test.cpp",
     "drawing_font_test.cpp",
@@ -49,43 +52,63 @@ ohos_unittest("2d_graphics_ndk_test") {
     "drawing_text_lineTypography_test.cpp",
     "drawing_text_line_test.cpp",
     "drawing_text_run_test.cpp",
+    "drawing_text_typography_strut_style_test.cpp",
     "drawing_text_typography_test.cpp",
     "drawing_typeface_test.cpp",
   ]
 
   include_dirs = [
+    "$graphic_2d_root/rosen/modules/2d_graphics/drawing_ndk/drawing_utils",
     "$graphic_2d_root/rosen/modules/2d_graphics/drawing_ndk/include",
     "$graphic_2d_root/rosen/modules/2d_graphics/drawing_ndk/src",
     "$graphic_2d_root/rosen/modules/2d_graphics/src",
     "$graphic_2d_root/rosen/modules/2d_graphics/src/drawing/engine_adapter",
-    "//third_party/googletest/googletest/include",
+    "$graphic_2d_root/rosen/modules/render_service_client",
+    "$rosen_text_root/service/texgine/src",
   ]
+
+  cflags_cc = [
+    "-std=c++17",
+    "-Dprivate=public",
+    "-Dprotected=public",
+  ]
+
   if (enable_text_gine) {
     include_dirs += [
-      "$graphic_2d_root/rosen/modules/2d_engine/rosen_text/export",
+      "$rosen_text_root/interface/export",
+      "$rosen_text_root/adapter/skia",
       "$graphic_2d_root/rosen/modules/render_service_base/include",
-      "//third_party/skia",
     ]
-    defines = [ "USE_GRAPHIC_TEXT_GINE" ]
+    defines += [ "USE_GRAPHIC_TEXT_GINE" ]
   } else {
     include_dirs += [ "$graphic_2d_root/rosen/modules/2d_engine" ]
   }
+
+  defines += gpu_defines
 
   deps = [
     "$graphic_2d_root/frameworks/opengl_wrapper:EGL",
     "$graphic_2d_root/frameworks/opengl_wrapper:GLESv3",
     "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics",
     "$graphic_2d_root/rosen/modules/2d_graphics/drawing_ndk:native_drawing_ndk",
-    "//third_party/googletest:gtest_main",
+    "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
   ]
 
   subsystem_name = "graphic"
   external_deps = [
+    "bundle_framework:appexecfwk_base",
+    "bundle_framework:appexecfwk_core",
     "c_utils:utils",
+    "graphic_surface:surface_headers",
     "hilog:libhilog",
     "image_framework:pixelmap",
     "openssl:libcrypto_shared",
   ]
+
+  platform = current_os
+  if (platform == "ohos" || platform == "ohos_ng") {
+    defines += [ "OHOS_TEXT_ENABLE" ]
+  }
 }
 
 group("unittest") {

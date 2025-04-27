@@ -13,7 +13,6 @@
  * limitations under the License.
  */
 
-#include "pipeline/rs_display_render_node.h"
 #include "pipeline/rs_paint_filter_canvas.h"
 
 #include <algorithm>
@@ -21,6 +20,7 @@
 #include "draw/canvas.h"
 
 #include "platform/common/rs_log.h"
+#include "utils/graphic_coretrace.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -30,6 +30,9 @@ using namespace Drawing;
 RSPaintFilterCanvasBase::RSPaintFilterCanvasBase(Drawing::Canvas* canvas)
     : Canvas(canvas ? canvas->GetWidth() : 0, canvas ? canvas->GetHeight() : 0), canvas_(canvas)
 {
+#ifdef SKP_RECORDING_ENABLED
+    this->AddCanvas(canvas);
+#endif
 }
 
 Drawing::Matrix RSPaintFilterCanvasBase::GetTotalMatrix() const
@@ -52,7 +55,7 @@ Drawing::RectI RSPaintFilterCanvasBase::GetRoundInDeviceClipBounds() const
     return canvas_->GetRoundInDeviceClipBounds();
 }
 
-uint32_t RSPaintFilterCanvasBase::GetSaveCount() const
+CM_INLINE uint32_t RSPaintFilterCanvasBase::GetSaveCount() const
 {
     return canvas_->GetSaveCount();
 }
@@ -66,140 +69,312 @@ std::shared_ptr<Drawing::GPUContext> RSPaintFilterCanvasBase::GetGPUContext()
 
 void RSPaintFilterCanvasBase::DrawPoint(const Point& point)
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr && OnFilter()) {
+            (*iter)->DrawPoint(point);
+        }
+    }
+#else
     if (canvas_ != nullptr && OnFilter()) {
         canvas_->DrawPoint(point);
     }
+#endif
 }
 
 void RSPaintFilterCanvasBase::DrawSdf(const SDFShapeBase& shape)
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr && OnFilter()) {
+            (*iter)->DrawSdf(shape);
+        }
+    }
+#else
     if (canvas_ != nullptr && OnFilter()) {
         canvas_->DrawSdf(shape);
     }
+#endif
 }
 
 void RSPaintFilterCanvasBase::DrawPoints(PointMode mode, size_t count, const Point pts[])
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr && OnFilter()) {
+            (*iter)->DrawPoints(mode, count, pts);
+        }
+    }
+#else
     if (canvas_ != nullptr && OnFilter()) {
         canvas_->DrawPoints(mode, count, pts);
     }
+#endif
 }
 
 void RSPaintFilterCanvasBase::DrawLine(const Point& startPt, const Point& endPt)
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr && OnFilter()) {
+            (*iter)->DrawLine(startPt, endPt);
+        }
+    }
+#else
     if (canvas_ != nullptr && OnFilter()) {
         canvas_->DrawLine(startPt, endPt);
     }
+#endif
 }
 
 void RSPaintFilterCanvasBase::DrawRect(const Rect& rect)
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr && OnFilter()) {
+            (*iter)->DrawRect(rect);
+        }
+    }
+#else
     if (canvas_ != nullptr && OnFilter()) {
         canvas_->DrawRect(rect);
     }
+#endif
 }
 
 void RSPaintFilterCanvasBase::DrawRoundRect(const RoundRect& roundRect)
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr && OnFilter()) {
+            (*iter)->DrawRoundRect(roundRect);
+        }
+    }
+#else
     if (canvas_ != nullptr && OnFilter()) {
         canvas_->DrawRoundRect(roundRect);
     }
+#endif
 }
 
 void RSPaintFilterCanvasBase::DrawNestedRoundRect(const RoundRect& outer, const RoundRect& inner)
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr && OnFilter()) {
+            (*iter)->DrawNestedRoundRect(outer, inner);
+        }
+    }
+#else
     if (canvas_ != nullptr && OnFilter()) {
         canvas_->DrawNestedRoundRect(outer, inner);
     }
+#endif
 }
 
 void RSPaintFilterCanvasBase::DrawArc(const Rect& oval, scalar startAngle, scalar sweepAngle)
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr && OnFilter()) {
+            (*iter)->DrawArc(oval, startAngle, sweepAngle);
+        }
+    }
+#else
     if (canvas_ != nullptr && OnFilter()) {
         canvas_->DrawArc(oval, startAngle, sweepAngle);
     }
+#endif
 }
 
 void RSPaintFilterCanvasBase::DrawPie(const Rect& oval, scalar startAngle, scalar sweepAngle)
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr && OnFilter()) {
+            (*iter)->DrawPie(oval, startAngle, sweepAngle);
+        }
+    }
+#else
     if (canvas_ != nullptr && OnFilter()) {
         canvas_->DrawPie(oval, startAngle, sweepAngle);
     }
+#endif
 }
 
 void RSPaintFilterCanvasBase::DrawOval(const Rect& oval)
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr && OnFilter()) {
+            (*iter)->DrawOval(oval);
+        }
+    }
+#else
     if (canvas_ != nullptr && OnFilter()) {
         canvas_->DrawOval(oval);
     }
+#endif
 }
 
 void RSPaintFilterCanvasBase::DrawCircle(const Point& centerPt, scalar radius)
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr && OnFilter()) {
+            (*iter)->DrawCircle(centerPt, radius);
+        }
+    }
+#else
     if (canvas_ != nullptr && OnFilter()) {
         canvas_->DrawCircle(centerPt, radius);
     }
+#endif
 }
 
 void RSPaintFilterCanvasBase::DrawPath(const Path& path)
 {
+    RECORD_GPURESOURCE_CORETRACE_CALLER(Drawing::CoreFunction::
+        RS_RSPAINTFILTERCANVASBASE_DRAWPATH);
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr && OnFilter()) {
+            (*iter)->DrawPath(path);
+        }
+    }
+#else
     if (canvas_ != nullptr && OnFilter()) {
         canvas_->DrawPath(path);
     }
+#endif
+}
+
+void RSPaintFilterCanvasBase::DrawPathWithStencil(const Drawing::Path& path, uint32_t stencilVal)
+{
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr && OnFilter()) {
+            (*iter)->DrawPathWithStencil(path, stencilVal);
+        }
+    }
+#else
+    if (canvas_ != nullptr && OnFilter()) {
+        canvas_->DrawPathWithStencil(path, stencilVal);
+    }
+#endif
 }
 
 void RSPaintFilterCanvasBase::DrawBackground(const Brush& brush)
 {
     Brush b(brush);
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr && OnFilterWithBrush(b)) {
+            (*iter)->DrawBackground(b);
+        }
+    }
+#else
     if (canvas_ != nullptr && OnFilterWithBrush(b)) {
         canvas_->DrawBackground(b);
     }
+#endif
 }
 
 void RSPaintFilterCanvasBase::DrawShadow(const Path& path, const Point3& planeParams, const Point3& devLightPos,
     scalar lightRadius, Color ambientColor, Color spotColor, ShadowFlags flag)
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr && OnFilter()) {
+            (*iter)->DrawShadow(path, planeParams, devLightPos, lightRadius, ambientColor, spotColor, flag);
+        }
+    }
+#else
     if (canvas_ != nullptr && OnFilter()) {
         canvas_->DrawShadow(path, planeParams, devLightPos, lightRadius, ambientColor, spotColor, flag);
     }
+#endif
 }
 
 void RSPaintFilterCanvasBase::DrawShadowStyle(const Path& path, const Point3& planeParams, const Point3& devLightPos,
     scalar lightRadius, Color ambientColor, Color spotColor, ShadowFlags flag, bool isLimitElevation)
 {
+    RECORD_GPURESOURCE_CORETRACE_CALLER(Drawing::CoreFunction::
+        RS_RSPAINTFILTERCANVASBASE_DRAWSHADOWSTYLE);
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr && OnFilter()) {
+            (*iter)->DrawShadowStyle(
+                path, planeParams, devLightPos, lightRadius, ambientColor, spotColor, flag, isLimitElevation);
+        }
+    }
+#else
     if (canvas_ != nullptr && OnFilter()) {
         canvas_->DrawShadowStyle(
             path, planeParams, devLightPos, lightRadius, ambientColor, spotColor, flag, isLimitElevation);
     }
+#endif
 }
 
 void RSPaintFilterCanvasBase::DrawColor(Drawing::ColorQuad color, Drawing::BlendMode mode)
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr && OnFilter()) {
+            (*iter)->DrawColor(color, mode);
+        }
+    }
+#else
     if (canvas_ != nullptr && OnFilter()) {
         canvas_->DrawColor(color, mode);
     }
+#endif
 }
 
 void RSPaintFilterCanvasBase::DrawRegion(const Drawing::Region& region)
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr && OnFilter()) {
+            (*iter)->DrawRegion(region);
+        }
+    }
+#else
     if (canvas_ != nullptr && OnFilter()) {
         canvas_->DrawRegion(region);
     }
+#endif
 }
 
 void RSPaintFilterCanvasBase::DrawPatch(const Drawing::Point cubics[12], const Drawing::ColorQuad colors[4],
     const Drawing::Point texCoords[4], Drawing::BlendMode mode)
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr && OnFilter()) {
+            (*iter)->DrawPatch(cubics, colors, texCoords, mode);
+        }
+    }
+#else
     if (canvas_ != nullptr && OnFilter()) {
         canvas_->DrawPatch(cubics, colors, texCoords, mode);
     }
+#endif
 }
 
 void RSPaintFilterCanvasBase::DrawVertices(const Drawing::Vertices& vertices, Drawing::BlendMode mode)
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr && OnFilter()) {
+            (*iter)->DrawVertices(vertices, mode);
+        }
+    }
+#else
     if (canvas_ != nullptr && OnFilter()) {
         canvas_->DrawVertices(vertices, mode);
     }
+#endif
 }
 
 bool RSPaintFilterCanvasBase::OpCalculateBefore(const Matrix& matrix)
@@ -210,7 +385,7 @@ bool RSPaintFilterCanvasBase::OpCalculateBefore(const Matrix& matrix)
     return false;
 }
 
-std::shared_ptr<Drawing::OpListHandle> RSPaintFilterCanvasBase::OpCalculateAfter(const Rect& bound)
+std::shared_ptr<Drawing::OpListHandle> RSPaintFilterCanvasBase::OpCalculateAfter(const Drawing::Rect& bound)
 {
     if (canvas_ != nullptr && OnFilter()) {
         return canvas_->OpCalculateAfter(bound);
@@ -222,21 +397,52 @@ void RSPaintFilterCanvasBase::DrawAtlas(const Drawing::Image* atlas, const Drawi
     const Drawing::Rect tex[], const Drawing::ColorQuad colors[], int count, Drawing::BlendMode mode,
     const Drawing::SamplingOptions& sampling, const Drawing::Rect* cullRect)
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr && OnFilter()) {
+            (*iter)->DrawAtlas(atlas, xform, tex, colors, count, mode, sampling, cullRect);
+        }
+    }
+#else
     if (canvas_ != nullptr && OnFilter()) {
         canvas_->DrawAtlas(atlas, xform, tex, colors, count, mode, sampling, cullRect);
     }
+#endif
 }
 
 void RSPaintFilterCanvasBase::DrawBitmap(const Bitmap& bitmap, const scalar px, const scalar py)
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr && OnFilter()) {
+            (*iter)->DrawBitmap(bitmap, px, py);
+        }
+    }
+#else
     if (canvas_ != nullptr && OnFilter()) {
         canvas_->DrawBitmap(bitmap, px, py);
     }
+#endif
 }
 
 void RSPaintFilterCanvasBase::DrawImageNine(const Drawing::Image* image, const Drawing::RectI& center,
     const Drawing::Rect& dst, Drawing::FilterMode filter, const Drawing::Brush* brush)
 {
+    RECORD_GPURESOURCE_CORETRACE_CALLER(Drawing::CoreFunction::
+        RS_RSPAINTFILTERCANVASBASE_DRAWIMAGENINE);
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr && OnFilter()) {
+            if (brush) {
+                Drawing::Brush b(*brush);
+                OnFilterWithBrush(b);
+                (*iter)->DrawImageNine(image, center, dst, filter, &b);
+            } else {
+                (*iter)->DrawImageNine(image, center, dst, filter, GetFilteredBrush());
+            }
+        }
+    }
+#else
     if (canvas_ != nullptr && OnFilter()) {
         if (brush) {
             Drawing::Brush b(*brush);
@@ -246,166 +452,398 @@ void RSPaintFilterCanvasBase::DrawImageNine(const Drawing::Image* image, const D
             canvas_->DrawImageNine(image, center, dst, filter, GetFilteredBrush());
         }
     }
+#endif
 }
 
 void RSPaintFilterCanvasBase::DrawImageLattice(const Drawing::Image* image, const Drawing::Lattice& lattice,
     const Drawing::Rect& dst, Drawing::FilterMode filter)
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr && OnFilter()) {
+            (*iter)->DrawImageLattice(image, lattice, dst, filter);
+        }
+    }
+#else
     if (canvas_ != nullptr && OnFilter()) {
         canvas_->DrawImageLattice(image, lattice, dst, filter);
     }
+#endif
 }
 
 void RSPaintFilterCanvasBase::DrawImage(
     const Image& image, const scalar px, const scalar py, const SamplingOptions& sampling)
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr && OnFilter()) {
+            (*iter)->DrawImage(image, px, py, sampling);
+        }
+    }
+#else
     if (canvas_ != nullptr && OnFilter()) {
         canvas_->DrawImage(image, px, py, sampling);
     }
+#endif
+}
+
+void RSPaintFilterCanvasBase::DrawImageWithStencil(const Drawing::Image& image, const Drawing::scalar px,
+    const Drawing::scalar py, const Drawing::SamplingOptions& sampling, uint32_t stencilVal)
+{
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr && OnFilter()) {
+            (*iter)->DrawImageWithStencil(image, px, py, sampling, stencilVal);
+        }
+    }
+#else
+    if (canvas_ != nullptr && OnFilter()) {
+        canvas_->DrawImageWithStencil(image, px, py, sampling, stencilVal);
+    }
+#endif
 }
 
 void RSPaintFilterCanvasBase::DrawImageRect(const Image& image, const Rect& src, const Rect& dst,
     const SamplingOptions& sampling, SrcRectConstraint constraint)
 {
+    RECORD_GPURESOURCE_CORETRACE_CALLER(Drawing::CoreFunction::
+        RS_RSPAINTFILTERCANVASBASE_DRAWIMAGERECT);
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr && OnFilter()) {
+            (*iter)->DrawImageRect(image, src, dst, sampling, constraint);
+        }
+    }
+#else
     if (canvas_ != nullptr && OnFilter()) {
         canvas_->DrawImageRect(image, src, dst, sampling, constraint);
     }
+#endif
 }
 
 void RSPaintFilterCanvasBase::DrawImageRect(const Image& image, const Rect& dst, const SamplingOptions& sampling)
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr && OnFilter()) {
+            (*iter)->DrawImageRect(image, dst, sampling);
+        }
+    }
+#else
     if (canvas_ != nullptr && OnFilter()) {
         canvas_->DrawImageRect(image, dst, sampling);
     }
+#endif
 }
 
 void RSPaintFilterCanvasBase::DrawPicture(const Picture& picture)
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr && OnFilter()) {
+            (*iter)->DrawPicture(picture);
+        }
+    }
+#else
     if (canvas_ != nullptr && OnFilter()) {
         canvas_->DrawPicture(picture);
     }
+#endif
 }
 
 void RSPaintFilterCanvasBase::DrawTextBlob(
     const Drawing::TextBlob* blob, const Drawing::scalar x, const Drawing::scalar y)
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr && OnFilter()) {
+            (*iter)->DrawTextBlob(blob, x, y);
+        }
+    }
+#else
     if (canvas_ != nullptr && OnFilter()) {
         canvas_->DrawTextBlob(blob, x, y);
     }
+#endif
+}
+
+void RSPaintFilterCanvasBase::ClearStencil(const Drawing::RectI& rect, uint32_t stencilVal)
+{
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr) {
+            (*iter)->ClearStencil(rect, stencilVal);
+        }
+    }
+#else
+    if (canvas_ != nullptr) {
+        canvas_->ClearStencil(rect, stencilVal);
+    }
+#endif
 }
 
 void RSPaintFilterCanvasBase::ClipRect(const Drawing::Rect& rect, Drawing::ClipOp op, bool doAntiAlias)
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr) {
+            (*iter)->ClipRect(rect, op, doAntiAlias);
+        }
+    }
+#else
     if (canvas_ != nullptr) {
         canvas_->ClipRect(rect, op, doAntiAlias);
     }
+#endif
 }
 
 void RSPaintFilterCanvasBase::ClipIRect(const Drawing::RectI& rect, Drawing::ClipOp op)
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr) {
+            (*iter)->ClipIRect(rect, op);
+        }
+    }
+#else
     if (canvas_ != nullptr) {
         canvas_->ClipIRect(rect, op);
     }
+#endif
 }
 
 void RSPaintFilterCanvasBase::ClipRoundRect(const RoundRect& roundRect, ClipOp op, bool doAntiAlias)
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr) {
+            (*iter)->ClipRoundRect(roundRect, op, doAntiAlias);
+        }
+    }
+#else
     if (canvas_ != nullptr) {
         canvas_->ClipRoundRect(roundRect, op, doAntiAlias);
     }
+#endif
 }
 
 void RSPaintFilterCanvasBase::ClipRoundRect(const Drawing::Rect& rect,
     std::vector<Drawing::Point>& pts, bool doAntiAlias)
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr) {
+            (*iter)->ClipRoundRect(rect, pts, doAntiAlias);
+        }
+    }
+#else
     if (canvas_ != nullptr) {
         canvas_->ClipRoundRect(rect, pts, doAntiAlias);
     }
+#endif
 }
 
 void RSPaintFilterCanvasBase::ClipPath(const Path& path, ClipOp op, bool doAntiAlias)
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr) {
+            (*iter)->ClipPath(path, op, doAntiAlias);
+        }
+    }
+#else
     if (canvas_ != nullptr) {
         canvas_->ClipPath(path, op, doAntiAlias);
     }
+#endif
 }
 
 void RSPaintFilterCanvasBase::ClipRegion(const Region& region, ClipOp op)
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr) {
+            (*iter)->ClipRegion(region, op);
+        }
+    }
+#else
     if (canvas_ != nullptr) {
         canvas_->ClipRegion(region, op);
     }
+#endif
+}
+
+void RSPaintFilterCanvasBase::ResetClip()
+{
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr) {
+            (*iter)->ResetClip();
+        }
+    }
+#else
+    if (canvas_ != nullptr) {
+        canvas_->ResetClip();
+    }
+#endif
 }
 
 void RSPaintFilterCanvasBase::SetMatrix(const Matrix& matrix)
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr) {
+            (*iter)->SetMatrix(matrix);
+        }
+    }
+#else
     if (canvas_ != nullptr) {
         canvas_->SetMatrix(matrix);
     }
+#endif
 }
 
 void RSPaintFilterCanvasBase::ResetMatrix()
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr) {
+            (*iter)->ResetMatrix();
+        }
+    }
+#else
     if (canvas_ != nullptr) {
         canvas_->ResetMatrix();
     }
+#endif
 }
 
 void RSPaintFilterCanvasBase::ConcatMatrix(const Matrix& matrix)
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr) {
+            (*iter)->ConcatMatrix(matrix);
+        }
+    }
+#else
     if (canvas_ != nullptr) {
         canvas_->ConcatMatrix(matrix);
     }
+#endif
 }
 
 void RSPaintFilterCanvasBase::Translate(scalar dx, scalar dy)
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr) {
+            (*iter)->Translate(dx, dy);
+        }
+    }
+#else
     if (canvas_ != nullptr) {
         canvas_->Translate(dx, dy);
     }
+#endif
 }
 
 void RSPaintFilterCanvasBase::Scale(scalar sx, scalar sy)
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr) {
+            (*iter)->Scale(sx, sy);
+        }
+    }
+#else
     if (canvas_ != nullptr) {
         canvas_->Scale(sx, sy);
     }
+#endif
 }
 
 void RSPaintFilterCanvasBase::Rotate(scalar deg, scalar sx, scalar sy)
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr) {
+            (*iter)->Rotate(deg, sx, sy);
+        }
+    }
+#else
     if (canvas_ != nullptr) {
         canvas_->Rotate(deg, sx, sy);
     }
+#endif
 }
 
 void RSPaintFilterCanvasBase::Shear(scalar sx, scalar sy)
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr) {
+            (*iter)->Shear(sx, sy);
+        }
+    }
+#else
     if (canvas_ != nullptr) {
         canvas_->Shear(sx, sy);
     }
+#endif
 }
 
 void RSPaintFilterCanvasBase::Flush()
 {
+    RECORD_GPURESOURCE_CORETRACE_CALLER(Drawing::CoreFunction::
+        RS_RSPAINTFILTERCANVASBASE_FLUSH);
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr) {
+            (*iter)->Flush();
+        }
+    }
+#else
     if (canvas_ != nullptr) {
         canvas_->Flush();
     }
+#endif
 }
 
 void RSPaintFilterCanvasBase::Clear(ColorQuad color)
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr) {
+            (*iter)->Clear(color);
+        }
+    }
+#else
     if (canvas_ != nullptr) {
         canvas_->Clear(color);
     }
+#endif
 }
 
 uint32_t RSPaintFilterCanvasBase::Save()
 {
+#ifdef SKP_RECORDING_ENABLED
+    uint32_t count = 0U;
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr) {
+            auto c = (*iter)->Save();
+            if ((*iter) == canvas_) {
+                count = c;
+            }
+        }
+    }
+    return count;
+#else
     if (canvas_ != nullptr) {
         return canvas_->Save();
     }
     return 0;
+#endif
 }
 
 void RSPaintFilterCanvasBase::SaveLayer(const SaveLayerOps& saveLayerRec)
@@ -419,95 +857,191 @@ void RSPaintFilterCanvasBase::SaveLayer(const SaveLayerOps& saveLayerRec)
         OnFilterWithBrush(brush);
     }
     SaveLayerOps slo(saveLayerRec.GetBounds(), &brush, saveLayerRec.GetSaveLayerFlags());
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr) {
+            (*iter)->SaveLayer(slo);
+        }
+    }
+#else
     canvas_->SaveLayer(slo);
+#endif
 }
 
 void RSPaintFilterCanvasBase::Restore()
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr) {
+            (*iter)->Restore();
+        }
+    }
+#else
     if (canvas_ != nullptr) {
         canvas_->Restore();
     }
+#endif
 }
 
 void RSPaintFilterCanvasBase::Discard()
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr) {
+            (*iter)->Discard();
+        }
+    }
+#else
     if (canvas_ != nullptr) {
         canvas_->Discard();
     }
+#endif
 }
 
 CoreCanvas& RSPaintFilterCanvasBase::AttachPen(const Pen& pen)
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr) {
+            (*iter)->AttachPen(pen);
+        }
+    }
+#else
     if (canvas_ != nullptr) {
         canvas_->AttachPen(pen);
     }
+#endif
     return *this;
 }
 
 CoreCanvas& RSPaintFilterCanvasBase::AttachBrush(const Brush& brush)
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr) {
+            (*iter)->AttachBrush(brush);
+        }
+    }
+#else
     if (canvas_ != nullptr) {
         canvas_->AttachBrush(brush);
     }
+#endif
     return *this;
 }
 
 CoreCanvas& RSPaintFilterCanvasBase::AttachPaint(const Drawing::Paint& paint)
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr) {
+            (*iter)->AttachPaint(paint);
+        }
+    }
+#else
     if (canvas_ != nullptr) {
         canvas_->AttachPaint(paint);
     }
+#endif
     return *this;
 }
 
 CoreCanvas& RSPaintFilterCanvasBase::DetachPen()
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr) {
+            (*iter)->DetachPen();
+        }
+    }
+#else
     if (canvas_ != nullptr) {
         canvas_->DetachPen();
     }
+#endif
     return *this;
 }
 
 CoreCanvas& RSPaintFilterCanvasBase::DetachBrush()
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr) {
+            (*iter)->DetachBrush();
+        }
+    }
+#else
     if (canvas_ != nullptr) {
         canvas_->DetachBrush();
     }
+#endif
     return *this;
 }
 
 CoreCanvas& RSPaintFilterCanvasBase::DetachPaint()
 {
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr) {
+            (*iter)->DetachPaint();
+        }
+    }
+#else
     if (canvas_ != nullptr) {
         canvas_->DetachPaint();
     }
+#endif
     return *this;
 }
 
 bool RSPaintFilterCanvasBase::DrawBlurImage(const Drawing::Image& image, const Drawing::HpsBlurParameter& blurParams)
 {
     bool result = false;
-    if (canvas_ != nullptr) {
-        result |= canvas_->DrawBlurImage(image, blurParams);
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr) {
+            result = ((*iter)->DrawBlurImage(image, blurParams) || result);
+        }
     }
+#else
+    if (canvas_ != nullptr) {
+        result = canvas_->DrawBlurImage(image, blurParams);
+    }
+#endif
     return result;
 }
 
 std::array<int, 2> RSPaintFilterCanvasBase::CalcHpsBluredImageDimension(const Drawing::HpsBlurParameter& blurParams)
 {
     std::array<int, 2> result = {0, 0}; // There are 2 variables
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr) {
+            result = (*iter)->CalcHpsBluredImageDimension(blurParams);
+        }
+    }
+#else
     if (canvas_ != nullptr) {
         result = canvas_->CalcHpsBluredImageDimension(blurParams);
     }
+#endif
     return result;
 }
 
 bool RSPaintFilterCanvasBase::IsClipRect()
 {
     bool result = false;
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr) {
+            result = result || (*iter)->IsClipRect();
+        }
+    }
+#else
     if (canvas_ != nullptr) {
         result = canvas_->IsClipRect();
     }
+#endif
     return result;
 }
 
@@ -553,7 +1087,15 @@ CoreCanvas& RSPaintFilterCanvas::AttachPen(const Pen& pen)
         }
     }
 
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr) {
+            (*iter)->AttachPen(p);
+        }
+    }
+#else
     canvas_->AttachPen(p);
+#endif
     return *this;
 }
 
@@ -580,7 +1122,15 @@ CoreCanvas& RSPaintFilterCanvas::AttachBrush(const Brush& brush)
         }
     }
 
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr) {
+            (*iter)->AttachBrush(b);
+        }
+    }
+#else
     canvas_->AttachBrush(b);
+#endif
     return *this;
 }
 
@@ -607,7 +1157,15 @@ CoreCanvas& RSPaintFilterCanvas::AttachPaint(const Drawing::Paint& paint)
         }
     }
 
+#ifdef SKP_RECORDING_ENABLED
+    for (auto iter = pCanvasList_.begin(); iter != pCanvasList_.end(); ++iter) {
+        if ((*iter) != nullptr) {
+            (*iter)->AttachPaint(p);
+        }
+    }
+#else
     canvas_->AttachPaint(p);
+#endif
     return *this;
 }
 
@@ -620,7 +1178,6 @@ Drawing::Canvas* RSPaintFilterCanvas::GetRecordingCanvas() const
 {
     return recordingState_ ? canvas_ : nullptr;
 }
-
 
 bool RSPaintFilterCanvas::GetRecordingState() const
 {
@@ -802,6 +1359,8 @@ void RSPaintFilterCanvas::CopyHDRConfiguration(const RSPaintFilterCanvas& other)
     brightnessRatio_ = other.brightnessRatio_;
     screenId_ = other.screenId_;
     targetColorGamut_ = other.targetColorGamut_;
+    isHdrOn_ = other.isHdrOn_;
+    hdrBrightness_ = other.hdrBrightness_;
 }
 
 void RSPaintFilterCanvas::CopyConfigurationToOffscreenCanvas(const RSPaintFilterCanvas& other)
@@ -1020,13 +1579,13 @@ void RSPaintFilterCanvas::SaveLayer(const Drawing::SaveLayerOps& saveLayerOps)
     RSPaintFilterCanvasBase::SaveLayer(saveLayerOps);
 }
 
-bool RSPaintFilterCanvas::IsCapture() const
+bool RSPaintFilterCanvas::IsOnMultipleScreen() const
 {
-    return isCapture_;
+    return multipleScreen_;
 }
-void RSPaintFilterCanvas::SetCapture(bool isCapture)
+void RSPaintFilterCanvas::SetOnMultipleScreen(bool multipleScreen)
 {
-    isCapture_ = isCapture;
+    multipleScreen_ = multipleScreen;
 }
 
 ScreenId RSPaintFilterCanvas::GetScreenId() const
@@ -1049,6 +1608,16 @@ void RSPaintFilterCanvas::SetHdrOn(bool isHdrOn)
     isHdrOn_ = isHdrOn;
 }
 
+float RSPaintFilterCanvas::GetHDRBrightness() const
+{
+    return hdrBrightness_;
+}
+
+void RSPaintFilterCanvas::SetHDRBrightness(float hdrBrightness)
+{
+    hdrBrightness_ = hdrBrightness;
+}
+
 GraphicColorGamut RSPaintFilterCanvas::GetTargetColorGamut() const
 {
     return targetColorGamut_;
@@ -1067,6 +1636,50 @@ float RSPaintFilterCanvas::GetBrightnessRatio() const
 void RSPaintFilterCanvas::SetBrightnessRatio(float brightnessRatio)
 {
     brightnessRatio_ = brightnessRatio;
+}
+
+bool RSPaintFilterCanvas::GetIsWindowFreezeCapture() const
+{
+    return isWindowFreezeCapture_;
+}
+
+void RSPaintFilterCanvas::SetIsWindowFreezeCapture(bool isWindowFreezeCapture)
+{
+    isWindowFreezeCapture_ = isWindowFreezeCapture;
+}
+
+#ifdef RS_ENABLE_VK
+CoreCanvas& RSHybridRenderPaintFilterCanvas::AttachPaint(const Drawing::Paint& paint)
+{
+    if (paint.GetColor() == Color::COLOR_FOREGROUND) {
+        SetRenderWithForegroundColor(true);
+    }
+    return RSPaintFilterCanvas::AttachPaint(paint);
+}
+#endif
+bool RSPaintFilterCanvas::GetIsDrawingCache() const
+{
+    return isDrawingCache_;
+}
+
+void RSPaintFilterCanvas::SetIsDrawingCache(bool isDrawingCache)
+{
+    isDrawingCache_ = isDrawingCache;
+}
+
+RSPaintFilterCanvas::CacheBehindWindowData::CacheBehindWindowData(
+    std::shared_ptr<RSFilter> filter, const Drawing::Rect rect)
+    : filter_(filter), rect_(rect)
+{}
+
+void RSPaintFilterCanvas::SetCacheBehindWindowData(const std::shared_ptr<CacheBehindWindowData>& data)
+{
+    cacheBehindWindowData_ = data;
+}
+
+const std::shared_ptr<RSPaintFilterCanvas::CacheBehindWindowData>& RSPaintFilterCanvas::GetCacheBehindWindowData() const
+{
+    return cacheBehindWindowData_;
 }
 } // namespace Rosen
 } // namespace OHOS

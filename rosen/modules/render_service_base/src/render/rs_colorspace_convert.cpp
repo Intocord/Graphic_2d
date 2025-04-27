@@ -16,16 +16,19 @@
 
 #include <dlfcn.h>
 
+#include "display_engine/rs_color_temperature.h"
+#include "display_engine/rs_luminance_control.h"
 #include "effect/image_filter.h"
-#include "luminance/rs_luminance_control.h"
 #include "metadata_helper.h"
 #include "platform/common/rs_log.h"
+#include "rs_trace.h"
 
 namespace OHOS {
 namespace Rosen {
 
 namespace {
 constexpr float DEFAULT_SCALER = 1000.0f / 203.0f;
+constexpr size_t MATRIX_SIZE = 9;
 }; // namespace
 
 RSColorSpaceConvert::RSColorSpaceConvert()
@@ -78,10 +81,13 @@ RSColorSpaceConvert& RSColorSpaceConvert::Instance()
 
 bool RSColorSpaceConvert::ColorSpaceConvertor(std::shared_ptr<Drawing::ShaderEffect> inputShader,
     const sptr<SurfaceBuffer>& surfaceBuffer, Drawing::Paint& paint, GraphicColorGamut targetColorSpace,
-    ScreenId screenId, uint32_t dynamicRangeMode)
+    ScreenId screenId, uint32_t dynamicRangeMode, float hdrBrightness)
 {
     RS_LOGD("RSColorSpaceConvertor HDRDraw targetColorSpace: %{public}d, screenId: %{public}" PRIu64 ""
-        ", dynamicRangeMode: %{public}u", targetColorSpace, screenId, dynamicRangeMode);
+        ", dynamicRangeMode: %{public}u, hdrBrightness: %{public}f",
+        targetColorSpace, screenId, dynamicRangeMode, hdrBrightness);
+    RS_TRACE_NAME_FMT("RSColorSpaceConvertor HDRDraw targetColorSpace: %d, screenId: %" PRIu64 ""
+        ", dynamicRangeMode: %u, hdrBrightness: %f", targetColorSpace, screenId, dynamicRangeMode, hdrBrightness);
     VPEParameter parameter;
 
     if (inputShader == nullptr) {
@@ -90,7 +96,7 @@ bool RSColorSpaceConvert::ColorSpaceConvertor(std::shared_ptr<Drawing::ShaderEff
     }
 
     if (!SetColorSpaceConverterDisplayParameter(surfaceBuffer, parameter, targetColorSpace, screenId,
-        dynamicRangeMode)) {
+        dynamicRangeMode, hdrBrightness)) {
         return false;
     }
 
@@ -113,8 +119,53 @@ bool RSColorSpaceConvert::ColorSpaceConvertor(std::shared_ptr<Drawing::ShaderEff
     return true;
 }
 
+void RSColorSpaceConvert::GetHDRStaticMetadata(const sptr<SurfaceBuffer>& surfaceBuffer,
+    std::vector<uint8_t>& hdrStaticMetadata, GSError& ret)
+{
+    ret = MetadataHelper::GetHDRStaticMetadata(surfaceBuffer, hdrStaticMetadata);
+    if (ret != GSERROR_OK) {
+        RS_LOGD("RSColorSpaceConvert::GetHDRStaticMetadata failed with ret: %{public}u.", ret);
+    }
+}
+
+void RSColorSpaceConvert::GetHDRDynamicMetadata(const sptr<SurfaceBuffer>& surfaceBuffer,
+    std::vector<uint8_t>& hdrDynamicMetadata, GSError& ret)
+{
+    ret = MetadataHelper::GetHDRDynamicMetadata(surfaceBuffer, hdrDynamicMetadata);
+    if (ret != GSERROR_OK) {
+        RS_LOGD("RSColorSpaceConvert::GetHDRDynamicMetadata failed with ret: %{public}u.", ret);
+    }
+}
+
+void RSColorSpaceConvert::GetFOVMetadata(const sptr<SurfaceBuffer>& surfaceBuffer,
+    std::vector<uint8_t>& adaptiveFOVMetadata)
+{
+    if (surfaceBuffer == nullptr) {
+        RS_LOGE("surfaceBuffer is nullptr. Failed to get FOV metadata.");
+        return;
+    }
+    GSError ret = MetadataHelper::GetAdaptiveFOVMetadata(surfaceBuffer, adaptiveFOVMetadata);
+    if (ret != GSERROR_OK) {
+        RS_LOGD("RSColorSpaceConvert::GetFOVMetadata failed with ret: %{public}u.", ret);
+    }
+}
+
+void RSColorSpaceConvert::GetVideoDynamicMetadata(const sptr<SurfaceBuffer>& surfaceBuffer,
+    std::vector<uint8_t>& videoDynamicMetadata, GSError& ret)
+{
+    if (surfaceBuffer == nullptr) {
+        RS_LOGE("surfaceBuffer is nullptr. Failed to get videoDynamicMetadata.");
+        return;
+    }
+    ret = MetadataHelper::GetVideoDynamicMetadata(surfaceBuffer, videoDynamicMetadata);
+    if (ret != GSERROR_OK) {
+        RS_LOGD("RSColorSpaceConvert::GetVideoDynamicMetadata failed with ret: %{public}u.", ret);
+    }
+}
+
 bool RSColorSpaceConvert::SetColorSpaceConverterDisplayParameter(const sptr<SurfaceBuffer>& surfaceBuffer,
-    VPEParameter& parameter, GraphicColorGamut targetColorSpace, ScreenId screenId, uint32_t dynamicRangeMode)
+    VPEParameter& parameter, GraphicColorGamut targetColorSpace, ScreenId screenId, uint32_t dynamicRangeMode,
+    float hdrBrightness)
 {
     using namespace HDIV;
 
@@ -134,28 +185,23 @@ bool RSColorSpaceConvert::SetColorSpaceConverterDisplayParameter(const sptr<Surf
     parameter.inputColorSpace.metadataType = hdrMetadataType;
     parameter.outputColorSpace.metadataType = hdrMetadataType;
 
-    ret = MetadataHelper::GetHDRStaticMetadata(surfaceBuffer, parameter.staticMetadata);
-    if (ret != GSERROR_OK) {
-        RS_LOGD("bhdr GetHDRStaticMetadata failed with %{public}u.", ret);
-    }
+    GetHDRStaticMetadata(surfaceBuffer, parameter.staticMetadata, ret);
+    GetHDRDynamicMetadata(surfaceBuffer, parameter.dynamicMetadata, ret);
+    GetFOVMetadata(surfaceBuffer, parameter.adaptiveFOVMetadata);
 
     float scaler = DEFAULT_SCALER;
     auto& rsLuminance = RSLuminanceControl::Get();
     if (parameter.staticMetadata.size() != sizeof(HdrStaticMetadata)) {
         RS_LOGD("bhdr parameter.staticMetadata size is invalid");
+        scaler = hdrBrightness * (scaler - 1.0f) + 1.0f;
     } else {
         const auto& data = *reinterpret_cast<HdrStaticMetadata*>(parameter.staticMetadata.data());
-        scaler = rsLuminance.CalScaler(data.cta861.maxContentLightLevel);
+        scaler = rsLuminance.CalScaler(data.cta861.maxContentLightLevel,
+            ret == GSERROR_OK ? parameter.dynamicMetadata : std::vector<uint8_t>{}, hdrBrightness);
     }
 
     if (!rsLuminance.IsHdrPictureOn() || dynamicRangeMode == DynamicRangeMode::STANDARD) {
         scaler = 1.0f;
-        parameter.disableHeadRoom = true;
-    }
-
-    ret = MetadataHelper::GetHDRDynamicMetadata(surfaceBuffer, parameter.dynamicMetadata);
-    if (ret != GSERROR_OK) {
-        RS_LOGD("bhdr GetHDRDynamicMetadata failed with %{public}u.", ret);
     }
 
     float sdrNits = rsLuminance.GetSdrDisplayNits(screenId);
@@ -163,8 +209,18 @@ bool RSColorSpaceConvert::SetColorSpaceConverterDisplayParameter(const sptr<Surf
     parameter.tmoNits = std::clamp(sdrNits * scaler, sdrNits, displayNits);
     parameter.currentDisplayNits = displayNits;
     parameter.sdrNits = sdrNits;
-    RS_LOGD("bhdr TmoNits:%{public}f. DisplayNits:%{public}f. SdrNits:%{public}f. DynamicRangeMode:%{public}u",
-        parameter.tmoNits, parameter.currentDisplayNits, parameter.sdrNits, dynamicRangeMode);
+    // color temperature
+    parameter.layerLinearMatrix = RSColorTemperature::Get().GetLayerLinearCct(screenId, (ret == GSERROR_OK &&
+        dynamicRangeMode != DynamicRangeMode::STANDARD) ? parameter.dynamicMetadata : std::vector<uint8_t>(),
+        parameter.inputColorSpace.colorSpaceInfo.matrix);
+    if (parameter.layerLinearMatrix.size() >= MATRIX_SIZE) {
+        // main diagonal indices of a 3x3 matrix are 0, 4 and 8
+        RS_LOGD("bhdr Matrix[0]:%{public}.2f. Matrix[4]:%{public}.2f. Matrix[8]:%{public}.2f",
+            parameter.layerLinearMatrix[0], parameter.layerLinearMatrix[4], parameter.layerLinearMatrix[8]);
+    }
+    RS_LOGD("bhdr TmoNits:%{public}.2f. DisplayNits:%{public}.2f. SdrNits:%{public}.2f. DynamicRangeMode:%{public}u "
+        "hdrBrightness:%{public}f", parameter.tmoNits, parameter.currentDisplayNits, parameter.sdrNits,
+        dynamicRangeMode, hdrBrightness);
     return true;
 }
 

@@ -50,6 +50,8 @@ HWTEST_F(RSRenderThreadTest, Detach001, TestSize.Level1)
     /**
      * @tc.steps: step1. Detach
      */
+    RSRenderThread::Instance().PostPreTask();
+    EXPECT_TRUE(RSRenderThread::Instance().handler_ == nullptr);
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[1];
     RSRenderThread::Instance().Detach(nodeId);
 }
@@ -65,6 +67,8 @@ HWTEST_F(RSRenderThreadTest, Detach002, TestSize.Level1)
     /**
      * @tc.steps: step1. Detach
      */
+    RSRenderThread::Instance().PostPreTask();
+    EXPECT_TRUE(RSRenderThread::Instance().handler_ == nullptr);
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[1];
     RSCanvasRenderNode node(nodeId);
     RSRenderThread::Instance().Detach(node.GetId());
@@ -83,6 +87,7 @@ HWTEST_F(RSRenderThreadTest, RecvTransactionData001, TestSize.Level1)
      */
     std::unique_ptr<RSTransactionData> data = std::make_unique<RSTransactionData>();
     RSRenderThread::Instance().RecvTransactionData(data);
+    EXPECT_TRUE(data == nullptr);
 }
 
 /**
@@ -172,7 +177,7 @@ HWTEST_F(RSRenderThreadTest, GetTid001, TestSize.Level1)
  */
 HWTEST_F(RSRenderThreadTest, OnVsync001, TestSize.Level1)
 {
-    uint64_t timestamp = 123456; // for test
+    uint64_t timestamp = 123456; // for test update
     uint64_t frameCount = 1; // for test
     RSRenderThread::Instance().activeWindowCnt_ = 1;
     RSRenderThread::Instance().OnVsync(timestamp, frameCount);
@@ -220,7 +225,7 @@ HWTEST_F(RSRenderThreadTest, ProcessCommands001, TestSize.Level1)
  */
 HWTEST_F(RSRenderThreadTest, Animate001, TestSize.Level1)
 {
-    uint64_t timestamp = 1; // for test
+    uint64_t timestamp = 1; // for test update
     RSRenderThread::Instance().context_ = std::make_shared<RSContext>();
     RSRenderThread::Instance().context_->animatingNodeList_.clear();
     RSRenderThread::Instance().Animate(timestamp);

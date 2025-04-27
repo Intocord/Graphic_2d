@@ -41,7 +41,7 @@ public:
 #ifdef RS_ENABLE_GPU
     bool Bind(const Image& image) override;
     bool Bind(const FrameBuffer& frameBuffer) override;
-    BackendTexture GetBackendTexture(BackendAccess access) const override;
+    
 #ifdef RS_ENABLE_VK
     static std::shared_ptr<Surface> MakeFromBackendRenderTarget(GPUContext* gpuContext, const TextureInfo& info,
         TextureOrigin origin, ColorType colorType, std::shared_ptr<ColorSpace> colorSpace,
@@ -58,9 +58,11 @@ public:
 
     std::shared_ptr<Canvas> GetCanvas() const override;
     std::shared_ptr<Image> GetImageSnapshot() const override;
-    std::shared_ptr<Image> GetImageSnapshot(const RectI& bounds) const override;
+    std::shared_ptr<Image> GetImageSnapshot(const RectI& bounds, bool allowRefCache = true) const override;
+    void SetParallelRender(bool parallelEnable) override;
     std::shared_ptr<Surface> MakeSurface(int width, int height) const override;
     std::shared_ptr<Surface> MakeSurface(const ImageInfo& imageInfo) const override;
+    BackendTexture GetBackendTexture(BackendAccess access) const override;
     
     void SetSkSurface(const sk_sp<SkSurface>& skSurface);
     void FlushAndSubmit(bool syncCpu) override;

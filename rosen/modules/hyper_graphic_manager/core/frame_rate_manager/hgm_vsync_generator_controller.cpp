@@ -85,8 +85,8 @@ int64_t HgmVSyncGeneratorController::ChangeGeneratorRate(const uint32_t controll
         return vsyncCount;
     }
     int pulseNum;
-    if (RSSystemProperties::IsPcType()) {
-        pulseNum = 0;
+    if (auto configPluseNum = HgmCore::Instance().GetPluseNum(); configPluseNum != -1) {
+        pulseNum = configPluseNum;
     } else {
         if (isNeedUpdateAppOffset && controllerRate == OLED_60_HZ) {
             pulseNum = 0;
@@ -112,21 +112,12 @@ int64_t HgmVSyncGeneratorController::ChangeGeneratorRate(const uint32_t controll
         currentRate_ = controllerRate;
     } else {
         if (isNeedUpdateAppOffset) {
+            listenerPhase.cb = appController_;
             listenerPhase.phaseByPulseNum = pulseNum;
         }
         vsyncGenerator_->ChangeGeneratorRefreshRateModel(listenerRate, listenerPhase, controllerRate, vsyncCount);
     }
     return vsyncCount;
-}
-
-int64_t HgmVSyncGeneratorController::GetCurrentOffset() const
-{
-    return currentOffset_;
-}
-
-uint32_t HgmVSyncGeneratorController::GetCurrentRate() const
-{
-    return currentRate_;
 }
 } // namespace Rosen
 } // namespace OHOS

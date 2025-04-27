@@ -14,10 +14,15 @@
  */
 
 #include "js_paragraph_builder.h"
+
+#include <string>
+
 #include "fontcollection_napi/js_fontcollection.h"
+#include "js_native_api.h"
 #include "line_typeset_napi/js_line_typeset.h"
 #include "napi_common.h"
 #include "paragraph_napi/js_paragraph.h"
+#include "txt/text_bundle_config_parser.h"
 #include "utils/string_util.h"
 #include "utils/text_log.h"
 
@@ -159,25 +164,41 @@ napi_value JsParagraphBuilder::AddText(napi_env env, napi_callback_info info)
 napi_value JsParagraphBuilder::OnAddText(napi_env env, napi_callback_info info)
 {
     if (typographyCreate_ == nullptr) {
-        return NapiThrowError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+        return NapiThrowError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid typographyCreate");
     }
     size_t argc = ARGC_ONE;
     napi_value argv[ARGC_ONE] = {nullptr};
     napi_status status = napi_get_cb_info(env, info, &argc, argv, nullptr, nullptr);
     if (status != napi_ok || argc < ARGC_ONE) {
-        return NapiThrowError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+        return NapiThrowError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid param 0");
     }
     napi_valuetype valueType = napi_undefined;
     if (argv[0] == nullptr || napi_typeof(env, argv[0], &valueType) != napi_ok) {
         return NapiGetUndefined(env);
     }
-    std::string text = "";
-    if (ConvertFromJsValue(env, argv[0], text)) {
-        if (!IsUtf8(text.c_str(), text.size())) {
-            TEXT_LOGE("Invalid utf-8 text");
-            return NapiThrowError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+
+    if (SPText::TextBundleConfigParser::GetInstance().IsTargetApiVersion(SPText::SINCE_API18_VERSION)) {
+        size_t len = 0;
+        if (napi_get_value_string_utf16(env, argv[0], nullptr, 0, &len) != napi_ok) {
+            TEXT_LOGE("Failed to get utf16 length");
+            return NapiGetUndefined(env);
         }
-        typographyCreate_->AppendText(Str8ToStr16(text));
+
+        auto buffer = std::make_unique<char16_t[]>(len + 1);
+        if (napi_get_value_string_utf16(env, argv[0], buffer.get(), len + 1, &len) != napi_ok) {
+            TEXT_LOGE("Failed to get utf16");
+            return NapiGetUndefined(env);
+        }
+        typographyCreate_->AppendText(std::u16string {buffer.get()});
+    } else {
+        std::string text = "";
+        if (ConvertFromJsValue(env, argv[0], text)) {
+            if (!IsUtf8(text.c_str(), text.size())) {
+                TEXT_LOGE("Invalid utf-8 text");
+                return NapiThrowError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params");
+            }
+            typographyCreate_->AppendText(Str8ToStr16(text));
+        }
     }
     return NapiGetUndefined(env);
 }
@@ -206,7 +227,7 @@ napi_value JsParagraphBuilder::AddPlaceholder(napi_env env, napi_callback_info i
 napi_value JsParagraphBuilder::OnAddPlaceholder(napi_env env, napi_callback_info info)
 {
     if (typographyCreate_ == nullptr) {
-        TEXT_LOGE("Typography creator is null");
+        TEXT_LOGE("Null typography creator");
         return NapiThrowError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
     size_t argc = ARGC_ONE;
@@ -224,7 +245,7 @@ napi_value JsParagraphBuilder::OnAddPlaceholder(napi_env env, napi_callback_info
     PlaceholderSpan placeholderSpan;
     bool res = GetPlaceholderSpanFromJS(env, argv[0], placeholderSpan);
     if (!res) {
-        TEXT_LOGE("Failed to get placeholder from js");
+        TEXT_LOGE("Failed to get placeholder");
         return NapiGetUndefined(env);
     }
     typographyCreate_->AppendPlaceholder(placeholderSpan);
@@ -240,7 +261,7 @@ napi_value JsParagraphBuilder::Build(napi_env env, napi_callback_info info)
 napi_value JsParagraphBuilder::OnBuild(napi_env env, napi_callback_info info)
 {
     if (typographyCreate_ == nullptr) {
-        TEXT_LOGE("Typography builder is null");
+        TEXT_LOGE("Null typography builder");
         return NapiThrowError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
 
@@ -257,7 +278,7 @@ napi_value JsParagraphBuilder::BuildLineTypeset(napi_env env, napi_callback_info
 napi_value JsParagraphBuilder::OnBuildLineTypeset(napi_env env, napi_callback_info info)
 {
     if (typographyCreate_ == nullptr) {
-        TEXT_LOGE("Typography creator is null");
+        TEXT_LOGE("Null typography creator");
         return NapiThrowError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
     }
     std::unique_ptr<OHOS::Rosen::LineTypography> lineTypography = typographyCreate_->CreateLineTypography();
@@ -276,7 +297,7 @@ napi_value JsParagraphBuilder::AppendSymbol(napi_env env, napi_callback_info inf
 napi_value JsParagraphBuilder::OnAppendSymbol(napi_env env, napi_callback_info info)
 {
     if (typographyCreate_ == nullptr) {
-        TEXT_LOGE("Typography creator is null");
+        TEXT_LOGE("Null typography creator");
         return nullptr;
     }
     size_t argc = ARGC_ONE;

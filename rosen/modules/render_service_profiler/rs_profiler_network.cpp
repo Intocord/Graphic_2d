@@ -28,13 +28,14 @@
 #include "rs_profiler_socket.h"
 #include "rs_profiler_utils.h"
 
-#include "pipeline/rs_main_thread.h"
+#include "pipeline/main_thread/rs_main_thread.h"
 
 namespace OHOS::Rosen {
 
 std::atomic<bool> Network::isRunning_ = false;
 std::atomic<bool> Network::forceShutdown_ = false;
 std::atomic<bool> Network::blockBinary_ = false;
+std::chrono::steady_clock::time_point Network::ping_;
 
 std::mutex Network::incomingMutex_ {};
 std::queue<std::vector<std::string>> Network::incoming_ {};
@@ -55,6 +56,29 @@ static void AwakeRenderServiceThread()
 bool Network::IsRunning()
 {
     return isRunning_;
+}
+
+void Network::ResetPing()
+{
+    ping_ = std::chrono::steady_clock::now();
+}
+
+void Network::Ping(const Socket& socket)
+{
+    if (!socket.Connected()) {
+        return;
+    }
+
+    using namespace std::chrono_literals;
+    const std::chrono::milliseconds period = 1s;
+    const auto now = std::chrono::steady_clock::now();
+    if (now <= ping_ + period) {
+        return;
+    }
+
+    Packet packet(Packet::COMMAND);
+    packet.Write("ping");
+    SendPacket(packet);
 }
 
 void Network::Run()
@@ -80,7 +104,11 @@ void Network::Run()
             socket->Open(port);
         } else if (state == SocketState::CREATE) {
             socket->AcceptClient();
-        } else if (state == SocketState::ACCEPT) {
+            if (!socket->Connected()) {
+                usleep(20000); // 20000: sleep 20ms to reduce power consumption on standing by
+            }
+        } else if (state == SocketState::CONNECTED) {
+            Ping(*socket); // add ping packet to a queue
             Send(*socket);
             Receive(*socket);
         } else if (state == SocketState::SHUTDOWN) {
@@ -97,11 +125,11 @@ void Network::Stop()
     isRunning_ = false;
 }
 
-void Network::SendPacket(const Packet& packet)
+void Network::SendPacket(Packet& packet)
 {
     if (isRunning_) {
         const std::lock_guard<std::mutex> guard(outgoingMutex_);
-        outgoing_.emplace(const_cast<Packet&>(packet).Release());
+        outgoing_.emplace(packet.Release());
     }
 }
 
@@ -271,18 +299,22 @@ void Network::Send(Socket& socket)
 {
     std::vector<char> data;
 
-    bool nothingToSend = false;
-    while (!nothingToSend) {
+    while (socket.Connected()) {
+        data.clear();
+
         outgoingMutex_.lock();
-        nothingToSend = outgoing_.empty();
-        if (!nothingToSend) {
+        if (!outgoing_.empty()) {
             data.swap(outgoing_.front());
             outgoing_.pop();
         }
         outgoingMutex_.unlock();
 
-        if (!nothingToSend) {
-            socket.SendWhenReady(data.data(), data.size());
+        if (data.empty()) {
+            break;
+        }
+        
+        if (socket.SendWhenReady(data.data(), data.size())) {
+            ResetPing();
         }
     }
 }
@@ -331,13 +363,16 @@ void Network::Shutdown(Socket*& socket)
     AwakeRenderServiceThread();
 
     HRPE("Network: Shutdown");
-    RSSystemProperties::SetProfilerDisabled();
-    HRPE("Network: persist.graphic.profiler.enabled 0");
 }
 
 void Network::Receive(Socket& socket)
 {
-    if (!socket.Available()) {
+    if (!socket.Connected()) {
+        return;
+    }
+    constexpr int timeWait = 10;
+    if (socket.PollReceive(timeWait) == 0) {
+        // no data for 10 ms
         return;
     }
 
@@ -364,6 +399,8 @@ void Network::Receive(Socket& socket)
     } else if (packet.IsCommand()) {
         ProcessCommand(data.data(), data.size());
     }
+
+    ResetPing();
 }
 
 } // namespace OHOS::Rosen

@@ -63,6 +63,7 @@ static const std::unordered_map<RSModifierType, RSPropertyDrawableSlot> g_proper
     { RSModifierType::BOUNDS, RSPropertyDrawableSlot::BOUNDS_MATRIX },
     { RSModifierType::FRAME, RSPropertyDrawableSlot::FRAME_OFFSET },
     { RSModifierType::POSITION_Z, RSPropertyDrawableSlot::BOUNDS_MATRIX },
+    { RSModifierType::POSITION_Z_APPLICABLE_CAMERA3D, RSPropertyDrawableSlot::BOUNDS_MATRIX },
     { RSModifierType::PIVOT, RSPropertyDrawableSlot::BOUNDS_MATRIX },
     { RSModifierType::PIVOT_Z, RSPropertyDrawableSlot::BOUNDS_MATRIX },
     { RSModifierType::QUATERNION, RSPropertyDrawableSlot::BOUNDS_MATRIX },
@@ -71,6 +72,7 @@ static const std::unordered_map<RSModifierType, RSPropertyDrawableSlot> g_proper
     { RSModifierType::ROTATION_Y, RSPropertyDrawableSlot::BOUNDS_MATRIX },
     { RSModifierType::CAMERA_DISTANCE, RSPropertyDrawableSlot::BOUNDS_MATRIX },
     { RSModifierType::SCALE, RSPropertyDrawableSlot::BOUNDS_MATRIX },
+    { RSModifierType::SCALE_Z, RSPropertyDrawableSlot::BOUNDS_MATRIX },
     { RSModifierType::SKEW, RSPropertyDrawableSlot::BOUNDS_MATRIX },
     { RSModifierType::PERSP, RSPropertyDrawableSlot::BOUNDS_MATRIX },
     { RSModifierType::TRANSLATE, RSPropertyDrawableSlot::BOUNDS_MATRIX },
@@ -145,13 +147,6 @@ static const std::unordered_map<RSModifierType, RSPropertyDrawableSlot> g_proper
     { RSModifierType::COLOR_BLEND, RSPropertyDrawableSlot::COLOR_FILTER },
     { RSModifierType::PARTICLE, RSPropertyDrawableSlot::PARTICLE_EFFECT },
     { RSModifierType::SHADOW_IS_FILLED, RSPropertyDrawableSlot::INVALID },
-    { RSModifierType::FG_BRIGHTNESS_RATES, RSPropertyDrawableSlot::BLEND_MODE },
-    { RSModifierType::FG_BRIGHTNESS_SATURATION, RSPropertyDrawableSlot::BLEND_MODE },
-    { RSModifierType::FG_BRIGHTNESS_POSCOEFF, RSPropertyDrawableSlot::BLEND_MODE },
-    { RSModifierType::FG_BRIGHTNESS_NEGCOEFF, RSPropertyDrawableSlot::BLEND_MODE },
-    { RSModifierType::FG_BRIGHTNESS_FRACTION, RSPropertyDrawableSlot::BLEND_MODE },
-    { RSModifierType::COLOR_BLEND_MODE, RSPropertyDrawableSlot::BLEND_MODE },
-    { RSModifierType::COLOR_BLEND_APPLY_TYPE, RSPropertyDrawableSlot::BLEND_MODE },
     { RSModifierType::OUTLINE_COLOR, RSPropertyDrawableSlot::OUTLINE },
     { RSModifierType::OUTLINE_WIDTH, RSPropertyDrawableSlot::OUTLINE },
     { RSModifierType::OUTLINE_STYLE, RSPropertyDrawableSlot::OUTLINE },
@@ -159,6 +154,13 @@ static const std::unordered_map<RSModifierType, RSPropertyDrawableSlot> g_proper
     { RSModifierType::OUTLINE_DASH_GAP, RSPropertyDrawableSlot::OUTLINE },
     { RSModifierType::OUTLINE_RADIUS, RSPropertyDrawableSlot::OUTLINE },
     { RSModifierType::USE_SHADOW_BATCHING, RSPropertyDrawableSlot::INVALID },
+    { RSModifierType::FG_BRIGHTNESS_RATES, RSPropertyDrawableSlot::BLEND_MODE },
+    { RSModifierType::FG_BRIGHTNESS_SATURATION, RSPropertyDrawableSlot::BLEND_MODE },
+    { RSModifierType::FG_BRIGHTNESS_POSCOEFF, RSPropertyDrawableSlot::BLEND_MODE },
+    { RSModifierType::FG_BRIGHTNESS_NEGCOEFF, RSPropertyDrawableSlot::BLEND_MODE },
+    { RSModifierType::FG_BRIGHTNESS_FRACTION, RSPropertyDrawableSlot::BLEND_MODE },
+    { RSModifierType::COLOR_BLEND_MODE, RSPropertyDrawableSlot::BLEND_MODE },
+    { RSModifierType::COLOR_BLEND_APPLY_TYPE, RSPropertyDrawableSlot::BLEND_MODE },
     { RSModifierType::LIGHT_INTENSITY, RSPropertyDrawableSlot::POINT_LIGHT },
     { RSModifierType::LIGHT_COLOR, RSPropertyDrawableSlot::POINT_LIGHT },
     { RSModifierType::LIGHT_POSITION, RSPropertyDrawableSlot::POINT_LIGHT },
@@ -171,6 +173,7 @@ static const std::unordered_map<RSModifierType, RSPropertyDrawableSlot> g_proper
     { RSModifierType::BACKGROUND_BLUR_COLOR_MODE, RSPropertyDrawableSlot::BACKGROUND_FILTER },
     { RSModifierType::BACKGROUND_BLUR_RADIUS_X, RSPropertyDrawableSlot::BACKGROUND_FILTER },
     { RSModifierType::BACKGROUND_BLUR_RADIUS_Y, RSPropertyDrawableSlot::BACKGROUND_FILTER },
+    { RSModifierType::BG_BLUR_DISABLE_SYSTEM_ADAPTATION, RSPropertyDrawableSlot::BACKGROUND_FILTER },
     { RSModifierType::FOREGROUND_BLUR_RADIUS, RSPropertyDrawableSlot::COMPOSITING_FILTER },
     { RSModifierType::FOREGROUND_BLUR_SATURATION, RSPropertyDrawableSlot::COMPOSITING_FILTER },
     { RSModifierType::FOREGROUND_BLUR_BRIGHTNESS, RSPropertyDrawableSlot::COMPOSITING_FILTER },
@@ -178,6 +181,7 @@ static const std::unordered_map<RSModifierType, RSPropertyDrawableSlot> g_proper
     { RSModifierType::FOREGROUND_BLUR_COLOR_MODE, RSPropertyDrawableSlot::COMPOSITING_FILTER },
     { RSModifierType::FOREGROUND_BLUR_RADIUS_X, RSPropertyDrawableSlot::COMPOSITING_FILTER },
     { RSModifierType::FOREGROUND_BLUR_RADIUS_Y, RSPropertyDrawableSlot::COMPOSITING_FILTER },
+    { RSModifierType::FG_BLUR_DISABLE_SYSTEM_ADAPTATION, RSPropertyDrawableSlot::COMPOSITING_FILTER },
     { RSModifierType::ATTRACTION_FRACTION, RSPropertyDrawableSlot::INVALID },
     { RSModifierType::ATTRACTION_DSTPOINT, RSPropertyDrawableSlot::INVALID },
     { RSModifierType::CUSTOM, RSPropertyDrawableSlot::INVALID },
@@ -191,6 +195,7 @@ static const std::unordered_map<RSModifierType, RSPropertyDrawableSlot> g_proper
     { RSModifierType::ENV_FOREGROUND_COLOR, RSPropertyDrawableSlot::ENV_FOREGROUND_COLOR },
     { RSModifierType::ENV_FOREGROUND_COLOR_STRATEGY, RSPropertyDrawableSlot::ENV_FOREGROUND_COLOR_STRATEGY },
     { RSModifierType::CUSTOM_CLIP_TO_FRAME, RSPropertyDrawableSlot::CUSTOM_CLIP_TO_FRAME },
+    { RSModifierType::HDR_BRIGHTNESS, RSPropertyDrawableSlot::INVALID },
     { RSModifierType::PARTICLE_EMITTER_UPDATER, RSPropertyDrawableSlot::PARTICLE_EFFECT },
     { RSModifierType::PARTICLE_NOISE_FIELD, RSPropertyDrawableSlot::PARTICLE_EFFECT },
     { RSModifierType::DYNAMIC_DIM_DEGREE, RSPropertyDrawableSlot::DYNAMIC_DIM },
@@ -278,7 +283,7 @@ std::unordered_set<RSPropertyDrawableSlot> RSPropertyDrawable::GenerateDirtySlot
 {
     // Step 1.1: collect dirty slots
     std::unordered_set<RSPropertyDrawableSlot> dirtySlots;
-    for (uint8_t type = 0; type < static_cast<size_t>(RSModifierType::MAX_RS_MODIFIER_TYPE); type++) {
+    for (size_t type = 0; type < static_cast<size_t>(RSModifierType::MAX_RS_MODIFIER_TYPE); type++) {
         if (dirtyTypes[type]) {
             auto it = g_propertyToDrawableLut.find(static_cast<RSModifierType>(type));
             if (it == g_propertyToDrawableLut.end() || it->second == RSPropertyDrawableSlot::INVALID) {
