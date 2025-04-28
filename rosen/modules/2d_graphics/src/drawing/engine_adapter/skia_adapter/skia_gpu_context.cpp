@@ -96,9 +96,11 @@ bool SkiaGPUContext::BuildFromGL(const GPUContextOptions& options)
     }
 
     GrContextOptions grOptions;
+#ifndef USE_M133_SKIA
     grOptions.fGpuPathRenderers &= ~GpuPathRenderers::kCoverageCounting;
     // fix svg antialiasing bug
     grOptions.fGpuPathRenderers &= ~GpuPathRenderers::kAtlas;
+#endif
     grOptions.fPreferExternalImagesOverES3 = true;
     grOptions.fDisableDistanceFieldPaths = true;
     grOptions.fAllowPathMaskCaching = options.GetAllowPathMaskCaching();

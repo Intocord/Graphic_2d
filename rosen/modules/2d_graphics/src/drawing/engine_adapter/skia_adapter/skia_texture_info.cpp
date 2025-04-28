@@ -121,6 +121,10 @@ GrBackendTexture SkiaTextureInfo::ConvertToGrBackendTexture(const TextureInfo& i
     if (SystemProperties::IsUseVulkan()) {
         return ConvertToGrBackendVKTexture(info);
     } else {
+    #ifdef USE_M133_SKIA
+        GrBackendTexture backendTexture = GrBackendTextures::MakeGL(info.GetWidth(), info.GetHeight(),
+        static_cast<skgpu::Mipmapped>(info.GetIsMipMapped()? skgpu::Mipmapped::kYes : skgpu::Mipmapped::kNo), grGLTextureInfo);
+    #else
         GrGLTextureInfo grGLTextureInfo = { info.GetTarget(), info.GetID(), info.GetFormat() };
 #ifdef USE_M133_SKIA
         GrBackendTexture backendTexture = GrBackendTextures::MakeGL(info.GetWidth(), info.GetHeight(),

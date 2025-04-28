@@ -265,10 +265,10 @@ void SkiaCanvas::DrawSdf(const SDFShapeBase& shape)
         return;
     }
     builder.uniform("width") = width;
-#ifndef USE_M133_SKIA
-    auto shader = builder.makeShader(nullptr, false);
-#else
+#ifdef USE_M133_SKIA
     auto shader = builder.makeShader(nullptr);
+#else
+    auto shader = builder.makeShader(nullptr, false);
 #endif
     SkPaint paint;
     paint.setShader(shader);
@@ -485,6 +485,7 @@ void SkiaCanvas::DrawShadowStyle(const Path& path, const Point3& planeParams, co
         LOGD("skCanvas_ is null, return on line %{public}d", __LINE__);
         return;
     }
+#ifndef USE_M133_SKIA
     auto skPathImpl = path.GetImpl<SkiaPath>();
     const SkPoint3* point1 = reinterpret_cast<const SkPoint3*>(&planeParams);
     const SkPoint3* point2 = reinterpret_cast<const SkPoint3*>(&devLightPos);
@@ -500,6 +501,7 @@ void SkiaCanvas::DrawShadowStyle(const Path& path, const Point3& planeParams, co
             skCanvas_, skPathImpl->GetPath(), *point1, *point2, lightRadius, color1, color2, flags);
 #endif
     }
+#endif
 }
 
 void SkiaCanvas::DrawColor(ColorQuad color, BlendMode mode)
@@ -1205,13 +1207,14 @@ void SkiaCanvas::Flush()
         LOGD("skCanvas_ is null, return on line %{public}d", __LINE__);
         return;
     }
-#ifndef USE_M133_SKIA
-    skCanvas_->flush();
-#else
+#ifdef USE_M133_SKIA
     if (auto dContext = GrAsDirectContext(skCanvas_->recordingContext())) {
         dContext->flushAndSubmit();
     }
+#else
+    skCanvas_->flush();
 #endif
+
 }
 
 void SkiaCanvas::Clear(ColorQuad color)
