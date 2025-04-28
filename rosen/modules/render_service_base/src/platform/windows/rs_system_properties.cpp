@@ -77,6 +77,11 @@ bool RSSystemProperties::GetDrawOpTraceEnabled()
     return false;
 }
 
+bool RSSystemProperties::GetDrawOpLimitEnabled()
+{
+    return false;
+}
+
 bool RSSystemProperties::GetRenderNodePurgeEnabled()
 {
     return false;
@@ -166,13 +171,6 @@ bool RSSystemProperties::GetHighContrastStatus()
 {
     return {};
 }
-
-#ifndef NEW_SKIA
-bool RSSystemProperties::GetReleaseResourceEnabled()
-{
-    return {};
-}
-#endif
 
 uint32_t RSSystemProperties::GetCorrectionMode()
 {

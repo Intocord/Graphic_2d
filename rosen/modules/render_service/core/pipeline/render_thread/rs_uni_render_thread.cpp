@@ -29,7 +29,11 @@
 #include "graphic_common_c.h"
 #include "hgm_core.h"
 #include "include/core/SkGraphics.h"
+#ifdef USE_M133_SKIA
+#include "include/gpu/ganesh/GrDirectContext.h"
+#else
 #include "include/gpu/GrDirectContext.h"
+#endif
 #include "utils/graphic_coretrace.h"
 #include "memory/rs_memory_manager.h"
 #include "params/rs_display_render_params.h"
@@ -180,6 +184,9 @@ void RSUniRenderThread::InitGrContext()
         return;
     }
     RSMainThread::Instance()->InitVulkanErrorCallback(grContext);
+    if (RSSystemProperties::GetDrawOpLimitEnabled()) {
+        InitDrawOpOverCallback(grContext);
+    }
     MemoryManager::SetGpuCacheSuppressWindowSwitch(
         grContext, RSSystemProperties::GetGpuCacheSuppressWindowEnabled());
     MemoryManager::SetGpuMemoryAsyncReclaimerSwitch(
@@ -199,6 +206,21 @@ void RSUniRenderThread::Inittcache()
         // enable cache
         mallopt(M_SET_THREAD_CACHE, M_THREAD_CACHE_ENABLE);
     }
+}
+
+void RSUniRenderThread::InitDrawOpOverCallback(Drawing::GPUContext *gpuContext)
+{
+    gpuContext->RegisterDrawOpOverCallback([this](int32_t drawOpCount) {
+        ExceptionCheck exceptionCheck;
+        exceptionCheck.pid_ = getpid();
+        exceptionCheck.uid_ = getuid();
+        exceptionCheck.processName_ = "/system/bin/render_service";
+        exceptionCheck.exceptionCnt_ = drawOpCount;
+        exceptionCheck.exceptionMoment_ = RSTimer::GetSeconds();
+        exceptionCheck.exceptionPoint_ = "rs_drawOp_OverBudget";
+
+        exceptionCheck.UploadRenderExceptionData();
+    });
 }
 
 void RSUniRenderThread::Start()

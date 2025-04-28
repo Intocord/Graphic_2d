@@ -68,6 +68,11 @@ bool RSSystemProperties::GetDrawOpTraceEnabled()
     return false;
 }
 
+bool RSSystemProperties::GetDrawOpLimitEnabled()
+{
+    return false;
+}
+
 bool RSSystemProperties::GetRenderNodeTraceEnabled()
 {
     return {};
@@ -200,13 +205,6 @@ bool RSSystemProperties::GetCacheEnabledForRotation()
 {
     return {};
 }
-
-#ifndef NEW_SKIA
-bool RSSystemProperties::GetReleaseResourceEnabled()
-{
-    return {};
-}
-#endif
 
 ParallelRenderingType RSSystemProperties::GetPrepareParallelRenderingEnabled()
 {

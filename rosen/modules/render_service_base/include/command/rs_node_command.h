@@ -57,6 +57,7 @@ enum RSNodeCommandType : uint16_t {
     UPDATE_MODIFIER_DRAW_CMD_LIST = 0x0116,
     UPDATE_MODIFIER_DRAWING_MATRIX = 0x0117,
     UPDATE_MODIFIER_COMPLEX_SHADER_PARAM = 0X0118,
+    UPDATE_MODIFIER_UI_FILTER_PTR = 0X0119,
 
     SET_FREEZE = 0x0200,
     SET_DRAW_REGION = 0x0201,
@@ -83,6 +84,8 @@ enum RSNodeCommandType : uint16_t {
 
     DUMP_CLIENT_NODE_TREE = 0x0700,
     COMMIT_DUMP_CLIENT_NODE_TREE = 0x0701,
+
+    MARK_REPAINT_BOUNDARY = 0x0800,
 };
 
 class RSB_EXPORT RSNodeCommandHelper {
@@ -94,29 +97,20 @@ public:
     template<typename T>
     static void UpdateModifier(RSContext& context, NodeId nodeId, T value, PropertyId id, PropertyUpdateType type)
     {
-        std::shared_ptr<RSRenderPropertyBase> prop = std::make_shared<RSRenderProperty<T>>(value, id);
         auto& nodeMap = context.GetNodeMap();
         auto node = nodeMap.GetRenderNode<RSRenderNode>(nodeId);
         if (!node) {
             return;
         }
-        auto modifier = node->GetModifier(id);
-        if (!modifier) {
-            return;
+        if (type == UPDATE_TYPE_FORCE_OVERWRITE) {
+            node->GetAnimationManager().CancelAnimationByPropertyId(id);
         }
-        switch (type) {
-            case UPDATE_TYPE_OVERWRITE:
-                modifier->Update(prop, false);
-                break;
-            case UPDATE_TYPE_INCREMENTAL:
-                modifier->Update(prop, true);
-                break;
-            case UPDATE_TYPE_FORCE_OVERWRITE:
-                modifier->Update(prop, false);
-                node->GetAnimationManager().CancelAnimationByPropertyId(id);
-                break;
-            default:
-                break;
+        if (auto modifier = node->GetModifier(id)) {
+            std::shared_ptr<RSRenderPropertyBase> prop = std::make_shared<RSRenderProperty<T>>(value, id);
+            bool isDelta = (type == UPDATE_TYPE_INCREMENTAL);
+            modifier->Update(prop, isDelta);
+        } else if (auto property = node->GetProperty(id)) {
+            std::static_pointer_cast<RSRenderProperty<T>>(property)->Set(value, type);
         }
     }
     static void UpdateModifierDrawCmdList(
@@ -143,6 +137,7 @@ public:
     static void SetNodeName(RSContext& context, NodeId nodeId, std::string& nodeName);
     static void MarkNodeGroup(RSContext& context, NodeId nodeId, bool isNodeGroup, bool isForced,
         bool includeProperty);
+    static void MarkRepaintBoundary(RSContext& context, NodeId nodeId, bool isRepaintBoundary);
     static void MarkNodeSingleFrameComposer(RSContext& context, NodeId nodeId, bool isNodeFasterDraw, pid_t pid);
     static void MarkSuggestOpincNode(RSContext& context, NodeId nodeId, bool isOpincNode, bool isNeedCalculate);
 
@@ -199,6 +194,10 @@ ADD_COMMAND(RSUpdatePropertyFilter,
     ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_FILTER_PTR,
         RSNodeCommandHelper::UpdateModifier<std::shared_ptr<RSFilter>>,
         NodeId, std::shared_ptr<RSFilter>, PropertyId, PropertyUpdateType))
+ADD_COMMAND(RSUpdatePropertyUIFilter,
+    ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_UI_FILTER_PTR,
+        RSNodeCommandHelper::UpdateModifier<std::shared_ptr<RSRenderFilter>>,
+        NodeId, std::shared_ptr<RSRenderFilter>, PropertyId, PropertyUpdateType))
 ADD_COMMAND(RSUpdatePropertyImage,
     ARG(PERMISSION_APP, RS_NODE, UPDATE_MODIFIER_IMAGE_PTR,
         RSNodeCommandHelper::UpdateModifier<std::shared_ptr<RSImage>>,
@@ -286,6 +285,9 @@ ADD_COMMAND(RSSetNodeName,
 ADD_COMMAND(RSMarkNodeGroup,
     ARG(PERMISSION_APP, RS_NODE, MARK_NODE_GROUP,
         RSNodeCommandHelper::MarkNodeGroup, NodeId, bool, bool, bool))
+ADD_COMMAND(RSMarkRepaintBoundary,
+    ARG(PERMISSION_APP, RS_NODE, MARK_REPAINT_BOUNDARY,
+        RSNodeCommandHelper::MarkRepaintBoundary, NodeId, bool))
 ADD_COMMAND(RSMarkNodeSingleFrameComposer,
     ARG(PERMISSION_APP, RS_NODE, MARK_NODE_SINGLE_FRAME_COMPOSER,
         RSNodeCommandHelper::MarkNodeSingleFrameComposer, NodeId, bool, pid_t))
