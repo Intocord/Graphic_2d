@@ -16,7 +16,6 @@
 #include "rs_profiler_utils.h"
 
 #include <chrono>
-#include <cstdarg>
 #include <fcntl.h>
 #include <filesystem>
 #include <fstream>
@@ -36,24 +35,6 @@
 #endif
 
 namespace OHOS::Rosen {
-
-float Utils::Kilobytes(size_t bytes)
-{
-    constexpr float factor = 1024;
-    return static_cast<float>(bytes) / factor;
-}
-
-float Utils::Megabytes(size_t bytes)
-{
-    constexpr float factor = 1024 * 1024;
-    return static_cast<float>(bytes) / factor;
-}
-
-float Utils::Gigabytes(size_t bytes)
-{
-    constexpr float factor = 1024 * 1024 * 1024;
-    return static_cast<float>(bytes) / factor;
-}
 
 // Time routines
 uint64_t Utils::Now()
@@ -122,50 +103,18 @@ pid_t Utils::GetPid()
 #endif
 
 // String routines
-std::string Utils::Format(const char* format, va_list args)
-{
-    if (!format) {
-        return {};
-    }
-
-    va_list temporary;
-    va_copy(temporary, args);
-    const auto length = vsnprintf(nullptr, 0, format, temporary);
-    va_end(temporary);
-
-    if (length <= 0) {
-        return {};
-    }
-
-    std::string out(length + 1, 0);
-    const auto size = vsnprintf_s(out.data(), length + 1, length, format, args);
-    if ((size > 0) && (size <= length)) {
-        out.resize(size);
-    } else {
-        out.clear();
-    }
-    return out;
-}
-
-std::string Utils::Format(const char* format, ...)
-{
-    if (!format) {
-        return {};
-    }
-
-    va_list args;
-    va_start(args, format);
-    auto out = Format(format, args);
-    va_end(args);
-    return out;
-}
-
 std::vector<std::string> Utils::Split(const std::string& string)
 {
     std::istringstream stream(string);
     std::vector<std::string> parts { std::istream_iterator<std::string> { stream },
         std::istream_iterator<std::string> {} };
     return parts;
+}
+
+std::vector<std::string> Utils::Split(const std::string& string, const std::string& delimiter)
+{
+    const std::regex regex(delimiter);
+    return { std::sregex_token_iterator(string.begin(), string.end(), regex, -1), std::sregex_token_iterator() };
 }
 
 void Utils::Replace(const std::string& susbtring, std::string& string)
@@ -177,9 +126,21 @@ void Utils::Replace(const std::string& susbtring, std::string& string)
     }
 }
 
+std::string Utils::Lower(const std::string string)
+{
+    std::string out(string);
+    std::transform(out.begin(), out.end(), out.begin(), [](char c) { return std::tolower(c); });
+    return out;
+}
+
 std::string Utils::ExtractNumber(const std::string& string)
 {
     return std::regex_replace(string, std::regex("[^0-9]*([0-9]+).*"), std::string("$1"));
+}
+
+bool Utils::ToBool(const std::string& string)
+{
+    return (string == "1") || (Lower(string) == "true") || (Lower(string) == "on");
 }
 
 int8_t Utils::ToInt8(const std::string& string)
@@ -285,6 +246,11 @@ void Utils::ToNumber(const std::string& string, double& number)
     number = ToFp64(string);
 }
 
+void Utils::ToNumber(const std::string& string, bool& number)
+{
+    number = ToBool(string);
+}
+
 // Memory routines
 bool Utils::Move(void* destination, size_t destinationSize, const void* source, size_t size)
 {
@@ -301,8 +267,8 @@ std::string Utils::GetRealPath(const std::string& path)
 {
     std::string realPath;
     if (!PathToRealPath(path, realPath)) {
-        HRPD("PathToRealPath fails on %s !", path.data());
-        realPath.clear();
+        HRPE("PathToRealPath fails on %s !", path.data());
+        return path;
     }
     return realPath;
 }
@@ -312,9 +278,9 @@ std::string Utils::MakePath(const std::string& directory, const std::string& fil
     return NormalizePath(directory) + file;
 }
 
-std::string Utils::NormalizePath(const std::string& path)
+std::string Utils::NormalizePath(const std::string& path, char separator)
 {
-    return (path.rfind('/') != path.size() - 1) ? path + "/" : path;
+    return (path.rfind(separator) != path.size() - 1) ? path + separator : path;
 }
 
 std::string Utils::GetFileName(const std::string& path)
@@ -602,31 +568,39 @@ void Utils::FileSeek(FILE* file, int64_t offset, int origin)
     }
 }
 
-void Utils::FileRead(FILE* file, void* data, size_t size)
+bool Utils::FileRead(FILE* file, void* data, size_t size)
 {
     if (size == 0) { // Avoid the frequent logging when size is zero
-        return;
+        return true;
     }
+
     if (!data) {
         HRPE("FileRead: Data is null"); // NOLINT
-        return;
+        return false;
     }
 
     if (file == g_recordInMemoryFile) {
         g_recordInMemory.read(reinterpret_cast<char*>(data), size);
         g_recordInMemory.seekp(g_recordInMemory.tellg());
-        return;
+        return true;
     }
+
     if (fread(data, size, 1, file) < 1) {
         HRPE("FileRead: Error while reading from file"); // NOLINT
+        return false;
     }
+
+    return true;
 }
 
 void Utils::FileWrite(FILE* file, const void* data, size_t size)
 {
-    const size_t maxDataSize = 2'000'000'000; // To make sure size is a valid value
-    if (!data || (size == 0) || (size > maxDataSize)) {
-        HRPD("FileWrite: data or size is invalid, size %zu", size); // NOLINT
+    if (size == 0) { // Avoid the frequent logging when size is zero
+        return;
+    }
+
+    if (!data) {
+        HRPE("FileWrite: Data is null"); // NOLINT
         return;
     }
 
@@ -641,9 +615,9 @@ void Utils::FileWrite(FILE* file, const void* data, size_t size)
 }
 
 // deprecated
-void Utils::FileRead(void* data, size_t size, size_t count, FILE* file)
+bool Utils::FileRead(void* data, size_t size, size_t count, FILE* file)
 {
-    FileRead(file, data, size * count);
+    return FileRead(file, data, size * count);
 }
 
 // deprecated
