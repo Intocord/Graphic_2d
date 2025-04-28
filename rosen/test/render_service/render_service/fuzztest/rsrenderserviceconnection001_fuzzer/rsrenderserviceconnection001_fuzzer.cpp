@@ -51,7 +51,10 @@
 namespace OHOS {
 namespace Rosen {
 namespace {
-const uint8_t TARGET_SIZE = 32;
+const uint8_t DO_GET_DEFAULT_SCREEN_ID = 0;
+const uint8_t DO_GET_ACTIVE_SCREEN_ID = 1;
+const uint8_t DO_GET_ALL_SCREEN_IDS = 2;
+const uint8_t TARGET_SIZE = 3;
 
 sptr<RSIRenderServiceConnection> CONN = nullptr;
 const uint8_t* g_data = nullptr;
@@ -115,6 +118,14 @@ void CreateVirtualScreenStubbing(ScreenId screenId)
 }
 } // namespace Mock
 
+void DoGetDefaultScreenId()
+{}
+
+void DoGetActiveScreenId()
+{}
+
+void DoGetAllScreenIds()
+{}
 } // namespace Rosen
 } // namespace OHOS
 
@@ -144,6 +155,15 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     /* Run your code on data */
     uint8_t tarPos = OHOS::Rosen::GetData<uint8_t>() % OHOS::Rosen::TARGET_SIZE;
     switch (tarPos) {
+        case OHOS::Rosen::DO_GET_DEFAULT_SCREEN_ID:
+            OHOS::Rosen::DoGetDefaultScreenId();
+            break;
+        case OHOS::Rosen::DO_GET_ACTIVE_SCREEN_ID:
+            OHOS::Rosen::DoGetActiveScreenId();
+            break;
+        case OHOS::Rosen::DO_GET_ALL_SCREEN_IDS:
+            OHOS::Rosen::DoGetAllScreenIds();
+            break;
         default:
             return -1;
     }

@@ -51,7 +51,10 @@
 namespace OHOS {
 namespace Rosen {
 namespace {
-const uint8_t TARGET_SIZE = 32;
+const uint8_t DO_REGISTER_TYPEFACE = 0;
+const uint8_t DO_UNREGISTER_TYPEFACE = 1;
+const uint8_t DO_NEED_REGISTER_TYPEFACE = 2;
+const uint8_t TARGET_SIZE = 3;
 
 sptr<RSIRenderServiceConnection> CONN = nullptr;
 const uint8_t* g_data = nullptr;
@@ -115,6 +118,15 @@ void CreateVirtualScreenStubbing(ScreenId screenId)
 }
 } // namespace Mock
 
+void DoRegisterTypeface()
+{}
+
+void DoUnRegisterTypeface()
+{}
+
+// DO NOTHING
+void DoNeedRegisterTypeface()
+{}
 } // namespace Rosen
 } // namespace OHOS
 
@@ -144,6 +156,15 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     /* Run your code on data */
     uint8_t tarPos = OHOS::Rosen::GetData<uint8_t>() % OHOS::Rosen::TARGET_SIZE;
     switch (tarPos) {
+        case OHOS::Rosen::DO_REGISTER_TYPEFACE:
+            OHOS::Rosen::DoRegisterTypeface();
+            break;
+        case OHOS::Rosen::DO_UNREGISTER_TYPEFACE:
+            OHOS::Rosen::DoUnRegisterTypeface();
+            break;
+        case OHOS::Rosen::DO_NEED_REGISTER_TYPEFACE:
+            OHOS::Rosen::DoRegisterTypeface();
+            break;
         default:
             return -1;
     }

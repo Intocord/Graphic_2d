@@ -51,8 +51,6 @@
 namespace OHOS {
 namespace Rosen {
 namespace {
-const uint8_t TARGET_SIZE = 32;
-
 sptr<RSIRenderServiceConnection> CONN = nullptr;
 const uint8_t* g_data = nullptr;
 size_t g_size = 0;
@@ -115,6 +113,8 @@ void CreateVirtualScreenStubbing(ScreenId screenId)
 }
 } // namespace Mock
 
+void DoGetHighContrastTextState()
+{}
 } // namespace Rosen
 } // namespace OHOS
 
@@ -142,10 +142,6 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
         return -1;
     }
     /* Run your code on data */
-    uint8_t tarPos = OHOS::Rosen::GetData<uint8_t>() % OHOS::Rosen::TARGET_SIZE;
-    switch (tarPos) {
-        default:
-            return -1;
-    }
+    OHOS::Rosen::DoGetHighContrastTextState();
     return 0;
 }

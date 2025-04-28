@@ -51,7 +51,24 @@
 namespace OHOS {
 namespace Rosen {
 namespace {
-const uint8_t TARGET_SIZE = 32;
+const uint8_t DO_SET_SCREEN_CHANGE_CALLBACK = 0;
+const uint8_t DO_SET_SCREEN_ACTIVE_MODE = 1;
+const uint8_t DO_SET_SCREEN_REFRESH_RATE = 2;
+const uint8_t DO_SET_REFRESH_RATE_MODE = 3;
+const uint8_t DO_SYNC_FRAME_RATE_RANGE = 4;
+const uint8_t DO_UNREGISTER_FRAME_RATE_LINKER = 5;
+const uint8_t DO_GET_SCREEN_CURRENT_REFRESH_RATE = 6;
+const uint8_t DO_GET_CURRENT_REFRESH_RATE_MODE = 7;
+const uint8_t DO_GET_SCREEN_SUPPORTED_REFRESH_RATES = 8;
+const uint8_t DO_GET_SHOW_REFRESH_RATE_ENABLED = 9;
+const uint8_t DO_SET_SHOW_REFRESH_RATE_ENABLED = 10;
+const uint8_t DO_GET_REALTIME_REFRESH_RATE = 11;
+const uint8_t DO_GET_REFRESH_INFO = 12;
+const uint8_t DO_REFRESH_RATE_UPDATE_CALLBACK = 13;
+const uint8_t DO_REGISTER_FRAME_RATE_LINKER_EXPECTED_FPS_CALLBACK = 14;
+const uint8_t DO_REFRESH_RATE_MODE_CHANGE_CALLBACK = 15;
+const uint8_t DO_GET_REFRESH_INFO_TO_SP = 16;
+const uint8_t TARGET_SIZE = 17;
 
 sptr<RSIRenderServiceConnection> CONN = nullptr;
 const uint8_t* g_data = nullptr;
@@ -115,6 +132,56 @@ void CreateVirtualScreenStubbing(ScreenId screenId)
 }
 } // namespace Mock
 
+void DoSetScreenChangeCallback()
+{}
+
+void DoSetScreenActiveMode()
+{}
+
+void DoSetScreenRefreshRate()
+{}
+
+void DoSetRefreshRateMode()
+{}
+
+void DoSyncFrameRateRange()
+{}
+
+void DoUnregisterFrameRateLinker()
+{}
+
+void DoGetScreenCurrentRefreshRate()
+{}
+
+void DoGetCurrentRefreshRateMode()
+{}
+
+void DoGetScreenSupportedRefreshRates()
+{}
+
+void DoGetShowRefreshRateEnabled()
+{}
+
+void DoSetShowRefreshRateEnabled()
+{}
+
+void DoGetRealtimeRefreshRate()
+{}
+
+void DoGetRefreshInfo()
+{}
+
+void DoRegisterHgmRefreshRateUpdateCallback()
+{}
+
+void DoRegisterFrameRateLinkerExpectedFpsUpdateCallback()
+{}
+
+void DoRegisterHgmRefreshRateModeChangeCallback()
+{}
+
+void DoGetRefreshInfoToSP()
+{}
 } // namespace Rosen
 } // namespace OHOS
 
@@ -144,6 +211,57 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     /* Run your code on data */
     uint8_t tarPos = OHOS::Rosen::GetData<uint8_t>() % OHOS::Rosen::TARGET_SIZE;
     switch (tarPos) {
+        case OHOS::Rosen::DO_SET_SCREEN_CHANGE_CALLBACK:
+            OHOS::Rosen::DoSetScreenChangeCallback();
+            break;
+        case OHOS::Rosen::DO_SET_SCREEN_ACTIVE_MODE:
+            OHOS::Rosen::DoSetScreenActiveMode();
+            break;
+        case OHOS::Rosen::DO_SET_SCREEN_REFRESH_RATE:
+            OHOS::Rosen::DoSetScreenRefreshRate();
+            break;
+        case OHOS::Rosen::DO_SET_REFRESH_RATE_MODE:
+            OHOS::Rosen::DoSetRefreshRateMode();
+            break;
+        case OHOS::Rosen::DO_SYNC_FRAME_RATE_RANGE:
+            OHOS::Rosen::DoSyncFrameRateRange();
+            break;
+        case OHOS::Rosen::DO_UNREGISTER_FRAME_RATE_LINKER:
+            OHOS::Rosen::DoUnregisterFrameRateLinker();
+            break;
+        case OHOS::Rosen::DO_GET_SCREEN_CURRENT_REFRESH_RATE:
+            OHOS::Rosen::DoGetScreenCurrentRefreshRate();
+            break;
+        case OHOS::Rosen::DO_GET_CURRENT_REFRESH_RATE_MODE:
+            OHOS::Rosen::DoGetCurrentRefreshRateMode();
+            break;
+        case OHOS::Rosen::DO_GET_SCREEN_SUPPORTED_REFRESH_RATES:
+            OHOS::Rosen::DoGetScreenSupportedRefreshRates();
+            break;
+        case OHOS::Rosen::DO_GET_SHOW_REFRESH_RATE_ENABLED:
+            OHOS::Rosen::DoGetShowRefreshRateEnabled();
+            break;
+        case OHOS::Rosen::DO_SET_SHOW_REFRESH_RATE_ENABLED:
+            OHOS::Rosen::DoSetShowRefreshRateEnabled();
+            break;
+        case OHOS::Rosen::DO_GET_REALTIME_REFRESH_RATE:
+            OHOS::Rosen::DoGetRealtimeRefreshRate();
+            break;
+        case OHOS::Rosen::DO_GET_REFRESH_INFO:
+            OHOS::Rosen::DoGetRefreshInfo();
+            break;
+        case OHOS::Rosen::DO_REFRESH_RATE_UPDATE_CALLBACK:
+            OHOS::Rosen::DoRegisterHgmRefreshRateUpdateCallback();
+            break;
+        case OHOS::Rosen::DO_REGISTER_FRAME_RATE_LINKER_EXPECTED_FPS_CALLBACK:
+            OHOS::Rosen::DoRegisterFrameRateLinkerExpectedFpsUpdateCallback();
+            break;
+        case OHOS::Rosen::DO_REFRESH_RATE_MODE_CHANGE_CALLBACK:
+            OHOS::Rosen::DoRegisterHgmRefreshRateModeChangeCallback();
+            break;
+        case OHOS::Rosen::DO_GET_REFRESH_INFO_TO_SP:
+            OHOS::Rosen::DoGetRefreshInfoToSP();
+            break;
         default:
             return -1;
     }

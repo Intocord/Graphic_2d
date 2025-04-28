@@ -51,7 +51,9 @@
 namespace OHOS {
 namespace Rosen {
 namespace {
-const uint8_t TARGET_SIZE = 32;
+const uint8_t DO_GET_ACTIVE_DIRTY_REGION_INFO = 0;
+const uint8_t DO_GET_GLOBAL_DIRTY_REGION_INFO = 1;
+const uint8_t TARGET_SIZE = 2;
 
 sptr<RSIRenderServiceConnection> CONN = nullptr;
 const uint8_t* g_data = nullptr;
@@ -115,6 +117,11 @@ void CreateVirtualScreenStubbing(ScreenId screenId)
 }
 } // namespace Mock
 
+void DoGetActiveDirtyRegionInfo()
+{}
+
+void DoGetGlobalDirtyRegionInfo()
+{}
 } // namespace Rosen
 } // namespace OHOS
 
@@ -144,6 +151,12 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     /* Run your code on data */
     uint8_t tarPos = OHOS::Rosen::GetData<uint8_t>() % OHOS::Rosen::TARGET_SIZE;
     switch (tarPos) {
+        case OHOS::Rosen::DO_GET_ACTIVE_DIRTY_REGION_INFO:
+            OHOS::Rosen::DoGetActiveDirtyRegionInfo();
+            break;
+        case OHOS::Rosen::DO_GET_GLOBAL_DIRTY_REGION_INFO:
+            OHOS::Rosen::DoGetGlobalDirtyRegionInfo();
+            break;
         default:
             return -1;
     }

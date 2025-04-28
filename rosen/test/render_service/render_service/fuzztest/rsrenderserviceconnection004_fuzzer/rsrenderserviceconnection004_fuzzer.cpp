@@ -51,7 +51,11 @@
 namespace OHOS {
 namespace Rosen {
 namespace {
-const uint8_t TARGET_SIZE = 32;
+const uint8_t DO_SET_POINTER_COLOR_INVERSION_CONFIG = 1;
+const uint8_t DO_SET_POINTER_COLOR_INVERSION_ENABLED = 2;
+const uint8_t DO_REGISTER_POINTER_LUMINANCE_CALLBACK = 3;
+const uint8_t DO_UNREGISTER_POINTER_LUMINANCE_CALLBACK = 4;
+const uint8_t TARGET_SIZE = 4;
 
 sptr<RSIRenderServiceConnection> CONN = nullptr;
 const uint8_t* g_data = nullptr;
@@ -115,6 +119,17 @@ void CreateVirtualScreenStubbing(ScreenId screenId)
 }
 } // namespace Mock
 
+void DoSetPointerColorInversionConfig()
+{}
+
+void DoSetPointerColorInversionEnabled()
+{}
+
+void DoRegisterPointerLuminanceChangeCallback()
+{}
+
+void DoUnRegisterPointerLuminanceChangeCallback()
+{}
 } // namespace Rosen
 } // namespace OHOS
 
@@ -144,6 +159,18 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     /* Run your code on data */
     uint8_t tarPos = OHOS::Rosen::GetData<uint8_t>() % OHOS::Rosen::TARGET_SIZE;
     switch (tarPos) {
+        case OHOS::Rosen::DO_SET_POINTER_COLOR_INVERSION_CONFIG:
+            OHOS::Rosen::DoSetPointerColorInversionConfig();
+            break;
+        case OHOS::Rosen::DO_SET_POINTER_COLOR_INVERSION_ENABLED:
+            OHOS::Rosen::DoSetPointerColorInversionEnabled();
+            break;
+        case OHOS::Rosen::DO_REGISTER_POINTER_LUMINANCE_CALLBACK:
+            OHOS::Rosen::DoRegisterPointerLuminanceChangeCallback();
+            break;
+        case OHOS::Rosen::DO_UNREGISTER_POINTER_LUMINANCE_CALLBACK:
+            OHOS::Rosen::DoUnRegisterPointerLuminanceChangeCallback();
+            break;
         default:
             return -1;
     }

@@ -51,7 +51,13 @@
 namespace OHOS {
 namespace Rosen {
 namespace {
-const uint8_t TARGET_SIZE = 32;
+const uint8_t DO_SET_SCREEN_GAMUT = 0;
+const uint8_t DO_SET_SCREEN_GAMUT_MAP = 1;
+const uint8_t DO_SET_SCREEN_CORRECTION = 2;
+const uint8_t DO_SET_VIRTUAL_MIRROR_SCREEN_CANVAS_ROTATION = 3;
+const uint8_t DO_SET_VIRTUAL_MIRROR_SCREEN_SCALE_MODE = 4;
+const uint8_t DO_SET_GLOBAL_DARK_COLOR_MODE = 5;
+const uint8_t TARGET_SIZE = 6;
 
 sptr<RSIRenderServiceConnection> CONN = nullptr;
 const uint8_t* g_data = nullptr;
@@ -115,6 +121,23 @@ void CreateVirtualScreenStubbing(ScreenId screenId)
 }
 } // namespace Mock
 
+void DoSetScreenColorGamut()
+{}
+
+void DoSetScreenGamutMap()
+{}
+
+void DoSetScreenCorrection()
+{}
+
+void DoSetVirtualMirrorScreenCanvasRotation()
+{}
+
+void DoSetVirtualMirrorScreenScaleMode()
+{}
+
+void DoSetGlobalDarkColorMode()
+{}
 } // namespace Rosen
 } // namespace OHOS
 
@@ -144,6 +167,24 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     /* Run your code on data */
     uint8_t tarPos = OHOS::Rosen::GetData<uint8_t>() % OHOS::Rosen::TARGET_SIZE;
     switch (tarPos) {
+        case OHOS::Rosen::DO_SET_SCREEN_GAMUT:
+            OHOS::Rosen::DoSetScreenColorGamut();
+            break;
+        case OHOS::Rosen::DO_SET_SCREEN_GAMUT_MAP:
+            OHOS::Rosen::DoSetScreenGamutMap();
+            break;
+        case OHOS::Rosen::DO_SET_SCREEN_CORRECTION:
+            OHOS::Rosen::DoSetScreenCorrection();
+            break;
+        case OHOS::Rosen::DO_SET_VIRTUAL_MIRROR_SCREEN_CANVAS_ROTATION:
+            OHOS::Rosen::DoSetVirtualMirrorScreenCanvasRotation();
+            break;
+        case OHOS::Rosen::DO_SET_VIRTUAL_MIRROR_SCREEN_SCALE_MODE:
+            OHOS::Rosen::DoSetVirtualMirrorScreenScaleMode();
+            break;
+        case OHOS::Rosen::DO_SET_GLOBAL_DARK_COLOR_MODE:
+            OHOS::Rosen::DoSetGlobalDarkColorMode();
+            break;
         default:
             return -1;
     }

@@ -51,7 +51,14 @@
 namespace OHOS {
 namespace Rosen {
 namespace {
-const uint8_t TARGET_SIZE = 32;
+const uint8_t DO_REPORT_JANK_STATS = 0;
+const uint8_t DO_REPORT_EVENT_RESPONSE = 1;
+const uint8_t DO_REPORT_EVENT_COMPLETE = 2;
+const uint8_t DO_REPORT_EVENT_JANK_FRAME = 3;
+const uint8_t DO_REPORT_RS_SCENE_JANK_START = 4;
+const uint8_t DO_REPORT_RS_SCENE_JANK_END = 5;
+const uint8_t DO_REPORT_EVENT_GAMESTATE = 6;
+const uint8_t TARGET_SIZE = 7;
 
 sptr<RSIRenderServiceConnection> CONN = nullptr;
 const uint8_t* g_data = nullptr;
@@ -115,6 +122,26 @@ void CreateVirtualScreenStubbing(ScreenId screenId)
 }
 } // namespace Mock
 
+void DoReportJankStats()
+{}
+
+void DoReportEventResponse()
+{}
+
+void DoReportEventComplete()
+{}
+
+void DoReportEventJankFrame()
+{}
+
+void DoReportRsSceneJankStart()
+{}
+
+void DoReportRsSceneJankEnd()
+{}
+
+void DoReportGameStateData()
+{}
 } // namespace Rosen
 } // namespace OHOS
 
@@ -144,6 +171,27 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     /* Run your code on data */
     uint8_t tarPos = OHOS::Rosen::GetData<uint8_t>() % OHOS::Rosen::TARGET_SIZE;
     switch (tarPos) {
+        case OHOS::Rosen::DO_REPORT_JANK_STATS:
+            OHOS::Rosen::DoReportJankStats();
+            break;
+        case OHOS::Rosen::DO_REPORT_EVENT_RESPONSE:
+            OHOS::Rosen::DoReportEventResponse();
+            break;
+        case OHOS::Rosen::DO_REPORT_EVENT_COMPLETE:
+            OHOS::Rosen::DoReportEventComplete();
+            break;
+        case OHOS::Rosen::DO_REPORT_EVENT_JANK_FRAME:
+            OHOS::Rosen::DoReportEventJankFrame();
+            break;
+        case OHOS::Rosen::DO_REPORT_RS_SCENE_JANK_START:
+            OHOS::Rosen::DoReportRsSceneJankStart();
+            break;
+        case OHOS::Rosen::DO_REPORT_RS_SCENE_JANK_END:
+            OHOS::Rosen::DoReportRsSceneJankEnd();
+            break;
+        case OHOS::Rosen::DO_REPORT_EVENT_GAMESTATE:
+            OHOS::Rosen::DoReportGameStateData();
+            break;
         default:
             return -1;
     }

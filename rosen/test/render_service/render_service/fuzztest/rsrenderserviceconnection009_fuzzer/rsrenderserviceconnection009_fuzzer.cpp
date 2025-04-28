@@ -51,7 +51,9 @@
 namespace OHOS {
 namespace Rosen {
 namespace {
-const uint8_t TARGET_SIZE = 32;
+const uint8_t DO_SHOW_WATERMARK = 0;
+const uint8_t DO_SET_WATERMARK = 1;
+const uint8_t TARGET_SIZE = 2;
 
 sptr<RSIRenderServiceConnection> CONN = nullptr;
 const uint8_t* g_data = nullptr;
@@ -115,6 +117,11 @@ void CreateVirtualScreenStubbing(ScreenId screenId)
 }
 } // namespace Mock
 
+void DoShowWatermark()
+{}
+
+void DoSetWatermark()
+{}
 } // namespace Rosen
 } // namespace OHOS
 
@@ -144,6 +151,12 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     /* Run your code on data */
     uint8_t tarPos = OHOS::Rosen::GetData<uint8_t>() % OHOS::Rosen::TARGET_SIZE;
     switch (tarPos) {
+        case OHOS::Rosen::DO_SHOW_WATERMARK:
+            OHOS::Rosen::DoShowWatermark();
+            break;
+        case OHOS::Rosen::DO_SET_WATERMARK:
+            OHOS::Rosen::DoSetWatermark();
+            break;
         default:
             return -1;
     }

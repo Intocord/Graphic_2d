@@ -51,7 +51,17 @@
 namespace OHOS {
 namespace Rosen {
 namespace {
-const uint8_t TARGET_SIZE = 32;
+const uint8_t DO_GET_SCREEN_ACTIVE_MODE = 0;
+const uint8_t DO_GET_SCREEN_SUPPORTED_MODES = 1;
+const uint8_t DO_GET_SCREEN_CAPABILITY = 2;
+const uint8_t DO_GET_SCREEN_POWER_STATUS = 3;
+const uint8_t DO_GET_SCREEN_BACK_LIGHT = 4;
+const uint8_t DO_GET_SCREEN_DATA = 5;
+const uint8_t DO_GET_SCREEN_SUPPORTED_GAMUTS = 6;
+const uint8_t DO_GET_SCREEN_SUPPORTED_METADATAKEYS = 7;
+const uint8_t DO_GET_SCREEN_GAMUT = 8;
+const uint8_t DO_GET_SCREEN_GAMUT_MAP = 9;
+const uint8_t TARGET_SIZE = 10;
 
 sptr<RSIRenderServiceConnection> CONN = nullptr;
 const uint8_t* g_data = nullptr;
@@ -115,6 +125,35 @@ void CreateVirtualScreenStubbing(ScreenId screenId)
 }
 } // namespace Mock
 
+void DoGetScreenActiveMode()
+{}
+
+void DoGetScreenSupportedModes()
+{}
+
+void DoGetScreenCapability()
+{}
+
+void DoGetScreenPowerStatus()
+{}
+
+void DoGetScreenBacklight()
+{}
+
+void DoGetScreenData()
+{}
+
+void DoGetScreenSupportedColorGamuts()
+{}
+
+void DoGetScreenSupportedMetaDataKeys()
+{}
+
+void DoGetScreenColorGamut()
+{}
+
+void DoGetScreenGamutMap()
+{}
 } // namespace Rosen
 } // namespace OHOS
 
@@ -144,6 +183,36 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     /* Run your code on data */
     uint8_t tarPos = OHOS::Rosen::GetData<uint8_t>() % OHOS::Rosen::TARGET_SIZE;
     switch (tarPos) {
+        case OHOS::Rosen::DO_GET_SCREEN_ACTIVE_MODE:
+            OHOS::Rosen::DoGetScreenActiveMode();
+            break;
+        case OHOS::Rosen::DO_GET_SCREEN_SUPPORTED_MODES:
+            OHOS::Rosen::DoGetScreenSupportedModes();
+            break;
+        case OHOS::Rosen::DO_GET_SCREEN_CAPABILITY:
+            OHOS::Rosen::DoGetScreenCapability();
+            break;
+        case OHOS::Rosen::DO_GET_SCREEN_POWER_STATUS:
+            OHOS::Rosen::DoGetScreenPowerStatus();
+            break;
+        case OHOS::Rosen::DO_GET_SCREEN_BACK_LIGHT:
+            OHOS::Rosen::DoGetScreenBacklight();
+            break;
+        case OHOS::Rosen::DO_GET_SCREEN_DATA:
+            OHOS::Rosen::DoGetScreenData();
+            break;
+        case OHOS::Rosen::DO_GET_SCREEN_SUPPORTED_GAMUTS:
+            OHOS::Rosen::DoGetScreenSupportedColorGamuts();
+            break;
+        case OHOS::Rosen::DO_GET_SCREEN_SUPPORTED_METADATAKEYS:
+            OHOS::Rosen::DoGetScreenSupportedMetaDataKeys();
+            break;
+        case OHOS::Rosen::DO_GET_SCREEN_GAMUT:
+            OHOS::Rosen::DoGetScreenColorGamut();
+            break;
+        case OHOS::Rosen::DO_GET_SCREEN_GAMUT_MAP:
+            OHOS::Rosen::DoGetScreenGamutMap();
+            break;
         default:
             return -1;
     }

@@ -51,7 +51,21 @@
 namespace OHOS {
 namespace Rosen {
 namespace {
-const uint8_t TARGET_SIZE = 32;
+const uint8_t DO_CREATE_PIXEL_MAP_FROM_SURFACE = 0;
+const uint8_t DO_GET_SCREEN_HDR_CAPABILITY = 1;
+const uint8_t DO_SET_PIXEL_FORMAT = 2;
+const uint8_t DO_GET_PIXEL_FORMAT = 3;
+const uint8_t DO_GET_SCREEN_SUPPORTED_HDR_FORMATS = 4;
+const uint8_t DO_GET_SCREEN_HDR_FORMAT = 5;
+const uint8_t DO_SET_SCREEN_HDR_FORMAT = 6;
+const uint8_t DO_GET_SCREEN_SUPPORTED_COLORSPACES = 7;
+const uint8_t DO_GET_SCREEN_COLORSPACE = 8;
+const uint8_t DO_SET_SCREEN_COLORSPACE = 9;
+const uint8_t DO_GET_SCREEN_TYPE = 10;
+const uint8_t DO_SET_SCREEN_SKIP_FRAME_INTERVAL = 11;
+const uint8_t DO_GET_BITMAP = 12;
+const uint8_t DO_GET_PIXELMAP = 13;
+const uint8_t TARGET_SIZE = 14;
 
 sptr<RSIRenderServiceConnection> CONN = nullptr;
 const uint8_t* g_data = nullptr;
@@ -115,6 +129,47 @@ void CreateVirtualScreenStubbing(ScreenId screenId)
 }
 } // namespace Mock
 
+void DoCreatePixelMapFromSurface()
+{}
+
+void DoGetScreenHDRCapability()
+{}
+
+void DoSetPixelFormat()
+{}
+
+void DoGetPixelFormat()
+{}
+
+void DoGetScreenSupportedHDRFormats()
+{}
+
+void DoGetScreenHDRFormat()
+{}
+
+void DoSetScreenHDRFormat()
+{}
+
+void DoGetScreenSupportedColorSpaces()
+{}
+
+void DoGetScreenColorSpace()
+{}
+
+void DoSetScreenColorSpace()
+{}
+
+void DoGetScreenType()
+{}
+
+void DoSetScreenSkipFrameInterval()
+{}
+
+void DoGetBitmap()
+{}
+
+void DoGetPixelmap()
+{}
 } // namespace Rosen
 } // namespace OHOS
 
@@ -144,6 +199,48 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     /* Run your code on data */
     uint8_t tarPos = OHOS::Rosen::GetData<uint8_t>() % OHOS::Rosen::TARGET_SIZE;
     switch (tarPos) {
+        case OHOS::Rosen::DO_CREATE_PIXEL_MAP_FROM_SURFACE:
+            OHOS::Rosen::DoCreatePixelMapFromSurface();
+            break;
+        case OHOS::Rosen::DO_GET_SCREEN_HDR_CAPABILITY:
+            OHOS::Rosen::DoGetScreenHDRCapability();
+            break;
+        case OHOS::Rosen::DO_SET_PIXEL_FORMAT:
+            OHOS::Rosen::DoSetPixelFormat();
+            break;
+        case OHOS::Rosen::DO_GET_PIXEL_FORMAT:
+            OHOS::Rosen::DoGetPixelFormat();
+            break;
+        case OHOS::Rosen::DO_GET_SCREEN_SUPPORTED_HDR_FORMATS:
+            OHOS::Rosen::DoGetScreenSupportedHDRFormats();
+            break;
+        case OHOS::Rosen::DO_GET_SCREEN_HDR_FORMAT:
+            OHOS::Rosen::DoGetScreenHDRFormat();
+            break;
+        case OHOS::Rosen::DO_SET_SCREEN_HDR_FORMAT:
+            OHOS::Rosen::DoSetScreenHDRFormat();
+            break;
+        case OHOS::Rosen::DO_GET_SCREEN_SUPPORTED_COLORSPACES:
+            OHOS::Rosen::DoGetScreenSupportedColorSpaces();
+            break;
+        case OHOS::Rosen::DO_GET_SCREEN_COLORSPACE:
+            OHOS::Rosen::DoGetScreenColorSpace();
+            break;
+        case OHOS::Rosen::DO_SET_SCREEN_COLORSPACE:
+            OHOS::Rosen::DoSetScreenColorSpace();
+            break;
+        case OHOS::Rosen::DO_GET_SCREEN_TYPE:
+            OHOS::Rosen::DoGetScreenType();
+            break;
+        case OHOS::Rosen::DO_SET_SCREEN_SKIP_FRAME_INTERVAL:
+            OHOS::Rosen::DoSetScreenSkipFrameInterval();
+            break;
+        case OHOS::Rosen::DO_GET_BITMAP:
+            OHOS::Rosen::DoGetBitmap();
+            break;
+        case OHOS::Rosen::DO_GET_PIXELMAP:
+            OHOS::Rosen::DoGetPixelmap();
+            break;
         default:
             return -1;
     }

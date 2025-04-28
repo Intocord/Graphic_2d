@@ -51,7 +51,16 @@
 namespace OHOS {
 namespace Rosen {
 namespace {
-const uint8_t TARGET_SIZE = 32;
+const uint8_t DO_NOTIFY_LIGHT_FACTOR_STATUS = 0;
+const uint8_t DO_NOTIFY_PACKAGE_EVENT = 1;
+const uint8_t DO_NOTIFY_REFRESH_RATE_EVENT = 2;
+const uint8_t DO_NOTIFY_DYNAMIC_MODE_EVENT = 3;
+const uint8_t DO_NOTIFY_SOFT_VSYNC_EVENT = 4;
+const uint8_t DO_NOTIFY_APP_STRATEGY_CONFIG_CHANGE_EVENT = 5;
+const uint8_t DO_NOTIFY_HGMCONFIG_EVENT = 6;
+const uint8_t DO_NOTIFY_SCREEN_SWITCHED = 7;
+const uint8_t DO_NOTIFY_SOFT_VSYNC_RATE_DISCOUNT_EVENT = 8;
+const uint8_t TARGET_SIZE = 9;
 
 sptr<RSIRenderServiceConnection> CONN = nullptr;
 const uint8_t* g_data = nullptr;
@@ -101,9 +110,46 @@ bool Init(const uint8_t* data, size_t size)
 } // namespace
 
 namespace Mock{
+void CreateVirtualScreenStubbing(ScreenId screenId)
+{
+    uint32_t width = GetData<uint32_t>();
+    uint32_t height = GetData<uint32_t>();
+    int32_t flags = GetData<int32_t>();
+    std::string name = GetData<std::string>();
+    // Random name of IBufferProducer is not necessary
+    sptr<IBufferProducer> bp = IConsumerSurface::Create("DisplayNode")->GetProducer();
+    sptr<Surface> pSurface = Surface::CreateSurfaceAsProducer(bp);
 
+    CONN->CreateVirtualScreen(name, width, height, pSurface, screenId, flags);
+}
 } // namespace Mock
 
+void DoNotifyLightFactorStatus()
+{}
+
+void DoNotifyPackageEvent()
+{}
+
+void DoNotifyRefreshRateEvent()
+{}
+
+void DoNotifyDynamicModeEvent()
+{}
+
+void DoNotifySoftVsyncEvent()
+{}
+
+void DoNotifyAppStrategyConfigChangeEvent()
+{}
+
+void DoNotifyHgmConfigEvent()
+{}
+
+void DoNotifyScreenSwitched()
+{}
+
+void DoNotifySoftVsyncRateDiscountEvent()
+{}
 } // namespace Rosen
 } // namespace OHOS
 
@@ -133,6 +179,33 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     /* Run your code on data */
     uint8_t tarPos = OHOS::Rosen::GetData<uint8_t>() % OHOS::Rosen::TARGET_SIZE;
     switch (tarPos) {
+        case OHOS::Rosen::DO_NOTIFY_LIGHT_FACTOR_STATUS:
+            OHOS::Rosen::DoNotifyLightFactorStatus();
+            break;
+        case OHOS::Rosen::DO_NOTIFY_PACKAGE_EVENT:
+            OHOS::Rosen::DoNotifyPackageEvent();
+            break;
+        case OHOS::Rosen::DO_NOTIFY_REFRESH_RATE_EVENT:
+            OHOS::Rosen::DoNotifyRefreshRateEvent();
+            break;
+        case OHOS::Rosen::DO_NOTIFY_DYNAMIC_MODE_EVENT:
+            OHOS::Rosen::DoNotifyDynamicModeEvent();
+            break;
+        case OHOS::Rosen::DO_NOTIFY_SOFT_VSYNC_EVENT:
+            OHOS::Rosen::DoNotifySoftVsyncEvent();
+            break;
+        case OHOS::Rosen::DO_NOTIFY_APP_STRATEGY_CONFIG_CHANGE_EVENT:
+            OHOS::Rosen::DoNotifyAppStrategyConfigChangeEvent();
+            break;
+        case OHOS::Rosen::DO_NOTIFY_HGMCONFIG_EVENT:
+            OHOS::Rosen::DoNotifyHgmConfigEvent();
+            break;
+        case OHOS::Rosen::DO_NOTIFY_SCREEN_SWITCHED:
+            OHOS::Rosen::DoNotifyScreenSwitched();
+            break;
+        case OHOS::Rosen::DO_NOTIFY_SOFT_VSYNC_RATE_DISCOUNT_EVENT:
+            OHOS::Rosen::DoNotifySoftVsyncRateDiscountEvent();
+            break;
         default:
             return -1;
     }

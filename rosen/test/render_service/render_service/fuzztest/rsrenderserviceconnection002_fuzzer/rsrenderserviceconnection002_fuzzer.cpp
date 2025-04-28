@@ -51,7 +51,21 @@
 namespace OHOS {
 namespace Rosen {
 namespace {
-const uint8_t TARGET_SIZE = 32;
+const uint8_t DO_CREATE_VIRTUAL_SCREEN = 0,
+const uint8_t DO_SET_VIRTUAL_SCREEN_RESOLUTION = 1,
+const uint8_t DO_SET_VIRTUAL_SCREEN_SURFACE = 2,
+const uint8_t DO_SET_VIRTUAL_SCREEN_BLACKLIST = 3,
+const uint8_t DO_ADD_VIRTUAL_SCREEN_BLACKLIST = 4,
+const uint8_t DO_REMOVE_VIRTUAL_SCREEN_BLACKLIST = 5,
+const uint8_t DO_SET_VIRTUAL_SCREEN_SECURITY_EXEMPTION_LIST = 6,
+const uint8_t DO_REMOVE_VIRTUAL_SCREEN = 7,
+const uint8_t DO_GET_VIRTUAL_SCREEN_RESOLUTION = 8,
+const uint8_t DO_RESIZE_VIRTUAL_SCREEN = 9,
+const uint8_t DO_SET_VIRTUAL_SCREEN_USING_STATUS = 10,
+const uint8_t DO_SET_VIRTUAL_SCREEN_REFRESH_RATE = 11,
+const uint8_t DO_SET_VIRTUAL_SCREEN_STATUS = 12,
+const uint8_t DO_SET_VIRTUAL_SCREEN_TYPE_BLACKLIST = 13,
+const uint8_t TARGET_SIZE = 14;
 
 sptr<RSIRenderServiceConnection> CONN = nullptr;
 const uint8_t* g_data = nullptr;
@@ -115,6 +129,47 @@ void CreateVirtualScreenStubbing(ScreenId screenId)
 }
 } // namespace Mock
 
+void DoCreateVirtualScreen()
+{}
+
+void DoSetVirtualScreenResolution()
+{}
+
+void DoSetVirtualScreenSurface()
+{}
+
+void DoSetVirtualScreenBlackList()
+{}
+
+void DoAddVirtualScreenBlackList()
+{}
+
+void DoRemoveVirtualScreenBlackList()
+{}
+
+void DoSetVirtualScreenSecurityExemptionList()
+{}
+
+void DoRemoveVirtualScreen()
+{}
+
+void DoGetVirtualScreenResolution()
+{}
+
+void DoResizeVirtualScreen()
+{}
+
+void DoSetVirtualScreenUsingStatus()
+{}
+
+void DoSetVirtualScreenRefreshRate()
+{}
+
+void DoSetVirtualScreenStatus()
+{}
+
+void DoSetVirtualScreenTypeBlackList()
+{}
 } // namespace Rosen
 } // namespace OHOS
 
@@ -144,6 +199,48 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     /* Run your code on data */
     uint8_t tarPos = OHOS::Rosen::GetData<uint8_t>() % OHOS::Rosen::TARGET_SIZE;
     switch (tarPos) {
+        case OHOS::Rosen::DO_CREATE_VIRTUAL_SCREEN:
+            OHOS::Rosen::DoCreateVirtualScreen();
+            break;
+        case OHOS::Rosen::DO_SET_VIRTUAL_SCREEN_RESOLUTION:
+            OHOS::Rosen::DoSetVirtualScreenResolution();
+            break;
+        case OHOS::Rosen::DO_SET_VIRTUAL_SCREEN_SURFACE:
+            OHOS::Rosen::DoSetVirtualScreenSurface();
+            break;
+        case OHOS::Rosen::DO_SET_VIRTUAL_SCREEN_BLACKLIST:
+            OHOS::Rosen::DoSetVirtualScreenBlackList();
+            break;
+        case OHOS::Rosen::DO_ADD_VIRTUAL_SCREEN_BLACKLIST:
+            OHOS::Rosen::DoAddVirtualScreenBlackList();
+            break;
+        case OHOS::Rosen::DO_REMOVE_VIRTUAL_SCREEN_BLACKLIST:
+            OHOS::Rosen::DoRemoveVirtualScreenBlackList();
+            break;
+        case OHOS::Rosen::DO_SET_VIRTUAL_SCREEN_SECURITY_EXEMPTION_LIST:
+            OHOS::Rosen::DoSetVirtualScreenSecurityExemptionList();
+            break;
+        case OHOS::Rosen::DO_REMOVE_VIRTUAL_SCREEN:
+            OHOS::Rosen::DoRemoveVirtualScreen();
+            break;
+        case OHOS::Rosen::DO_GET_VIRTUAL_SCREEN_RESOLUTION:
+            OHOS::Rosen::DoGetVirtualScreenResolution();
+            break;
+        case OHOS::Rosen::DO_RESIZE_VIRTUAL_SCREEN:
+            OHOS::Rosen::DoResizeVirtualScreen();
+            break;
+        case OHOS::Rosen::DO_SET_VIRTUAL_SCREEN_USING_STATUS:
+            OHOS::Rosen::DoSetVirtualScreenUsingStatus();
+            break;
+        case OHOS::Rosen::DO_SET_VIRTUAL_SCREEN_REFRESH_RATE:
+            OHOS::Rosen::DoSetVirtualScreenRefreshRate();
+            break;
+        case OHOS::Rosen::DO_SET_VIRTUAL_SCREEN_STATUS:
+            OHOS::Rosen::DoSetVirtualScreenStatus();
+            break;
+        case OHOS::Rosen::DO_SET_VIRTUAL_SCREEN_TYPE_BLACKLIST:
+            OHOS::Rosen::DoSetVirtualScreenTypeBlackList();
+            break;
         default:
             return -1;
     }
