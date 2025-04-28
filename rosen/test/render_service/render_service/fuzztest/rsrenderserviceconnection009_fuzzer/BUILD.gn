@@ -18,9 +18,9 @@ import("//foundation/graphic/graphic_2d/graphic_config.gni")
 module_output_path = "graphic_2d/graphic_2d"
 
 ##############################fuzztest##########################################
-ohos_fuzztest("RSRenderServiceConnection001FuzzTest") {
+ohos_fuzztest("RSRenderServiceConnection009FuzzTest") {
   module_out_path = module_output_path
-  fuzz_config_file = "//foundation/graphic/graphic_2d/rosen/test/render_service/render_service/fuzztest/rsrenderserviceconnection001_fuzzer"
+  fuzz_config_file = "//foundation/graphic/graphic_2d/rosen/test/render_service/render_service/fuzztest/rsrenderserviceconnection009_fuzzer"
 
   include_dirs = [
     "$graphic_2d_root/rosen/modules/platform/ipc_core",
@@ -66,7 +66,7 @@ ohos_fuzztest("RSRenderServiceConnection001FuzzTest") {
     defines = [ "OHOS_BUILD_ENABLE_MAGICCURSOR" ]
   }
 
-  sources = [ "rsrenderserviceconnection001_fuzzer.cpp" ]
+  sources = [ "rsrenderserviceconnection009_fuzzer.cpp" ]
 
   external_deps = [
     "ability_base:base",
@@ -108,7 +108,7 @@ group("fuzztest") {
   deps = []
   deps += [
     # deps file
-    ":RSRenderServiceConnection001FuzzTest",
+    ":RSRenderServiceConnection009FuzzTest",
   ]
 }
 ###############################################################################

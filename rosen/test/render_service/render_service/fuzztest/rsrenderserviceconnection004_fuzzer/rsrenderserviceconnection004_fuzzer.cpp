@@ -13,7 +13,7 @@
  * limitations under the License.
  */
 
-#include "rsrenderserviceconnection_fuzzer.h"
+#include "rsrenderserviceconnection004_fuzzer.h"
 
 #include <climits>
 #include <cstddef>
@@ -101,7 +101,18 @@ bool Init(const uint8_t* data, size_t size)
 } // namespace
 
 namespace Mock{
+void CreateVirtualScreenStubbing(ScreenId screenId)
+{
+    uint32_t width = GetData<uint32_t>();
+    uint32_t height = GetData<uint32_t>();
+    int32_t flags = GetData<int32_t>();
+    std::string name = GetData<std::string>();
+    // Random name of IBufferProducer is not necessary
+    sptr<IBufferProducer> bp = IConsumerSurface::Create("DisplayNode")->GetProducer();
+    sptr<Surface> pSurface = Surface::CreateSurfaceAsProducer(bp);
 
+    CONN->CreateVirtualScreen(name, width, height, pSurface, screenId, flags);
+}
 } // namespace Mock
 
 } // namespace Rosen

@@ -12,9 +12,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#ifndef RSRENDERSERVICECONNECTION001_FUZZER_H
-#define RSRENDERSERVICECONNECTION001_FUZZER_H
+#ifndef RSRENDERSERVICECONNECTION006_FUZZER_H
+#define RSRENDERSERVICECONNECTION006_FUZZER_H
 
-#define FUZZ_PROJECT_NAME "rsrenderserviceconnection001_fuzzer"
+#define FUZZ_PROJECT_NAME "rsrenderserviceconnection006_fuzzer"
 
-#endif // RSRENDERSERVICECONNECTION001_FUZZER_H
+#endif // RSRENDERSERVICECONNECTION006_FUZZER_H
