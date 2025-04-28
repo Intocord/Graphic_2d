@@ -13,7 +13,7 @@
  * limitations under the License.
  */
 
-#include "rsrenderserviceconnection_fuzzer.h"
+#include "rsrenderserviceconnectionFFF_fuzzer.h"
 
 #include <climits>
 #include <cstddef>
