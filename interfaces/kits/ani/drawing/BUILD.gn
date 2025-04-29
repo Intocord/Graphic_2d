@@ -63,6 +63,7 @@ ohos_shared_library("drawing_ani") {
   sources = [
     "ani_drawing_module.cpp",
     "ani_drawing_utils.cpp",
+    "canvas_ani/ani_canvas.cpp",
     "brush_ani/ani_brush.cpp",
     "pen_ani/ani_pen.cpp",
   ]
@@ -74,6 +75,8 @@ ohos_shared_library("drawing_ani") {
   external_deps = [
     "c_utils:utils",
     "hilog:libhilog",
+    "image_framework:image",
+    "image_framework:image_ani",
     "runtime_core:ani",
     "runtime_core:libarkruntime",
   ]
