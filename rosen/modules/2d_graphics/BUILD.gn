@@ -67,6 +67,10 @@ template("graphics2d_source_set") {
       defines += [ "USE_SKIA_TXT" ]
     }
 
+    if (use_new_skia) {
+      defines += [ "ENABLE_TEXT_ENHANCE" ]
+    }
+
     public_deps = []
     external_deps = [ "napi:ace_napi" ]
     public_external_deps = []

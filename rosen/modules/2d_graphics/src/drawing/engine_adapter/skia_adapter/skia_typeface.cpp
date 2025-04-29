@@ -185,11 +185,11 @@ sk_sp<SkTypeface> SkiaTypeface::GetSkTypeface()
 
 std::shared_ptr<Typeface> SkiaTypeface::MakeDefault()
 {
-#ifdef USE_M133_SKIA
-    sk_sp<SkTypeface> skTypeface = SkTypeface::MakeEmpty();
-#else
+// #ifdef USE_M133_SKIA
+//     sk_sp<SkTypeface> skTypeface = SkTypeface::MakeEmpty();
+// #else
     sk_sp<SkTypeface> skTypeface = SkTypeface::MakeDefault();
-#endif
+// #endif
     if (!skTypeface) {
         LOGD("skTypeface nullptr, %{public}s, %{public}d", __FUNCTION__, __LINE__);
         return nullptr;
@@ -254,8 +254,9 @@ std::shared_ptr<Typeface> SkiaTypeface::MakeFromFile(const char path[], const Fo
 std::vector<std::shared_ptr<Typeface>> SkiaTypeface::GetSystemFonts()
 {
     std::vector<std::shared_ptr<Typeface>> typefaces;
-#ifndef USE_M133_SKIA
+//#ifndef USE_M133_SKIA
     std::vector<sk_sp<SkTypeface>> skTypefaces = SkTypeface::GetSystemFonts();
+    LOGE("SkiaTypeface::GetSystemFonts() skTypefaces.size() = %zu ", skTypefaces.size());
     if (skTypefaces.empty()) {
         return {};
     }
@@ -268,7 +269,7 @@ std::vector<std::shared_ptr<Typeface>> SkiaTypeface::GetSystemFonts()
         std::shared_ptr<TypefaceImpl> typefaceImpl = std::make_shared<SkiaTypeface>(item);
         typefaces.emplace_back(std::make_shared<Typeface>(typefaceImpl));
     }
-#endif
+//#endif
     return typefaces;
 }
 
@@ -284,7 +285,8 @@ std::shared_ptr<Typeface> SkiaTypeface::MakeFromStream(std::unique_ptr<MemoryStr
         return nullptr;
     }
 #ifdef USE_M133_SKIA
-    auto skFontMgr = SkFontMgr::RefEmpty();
+    //auto skFontMgr = SkFontMgr::RefEmpty();
+    auto skFontMgr = SkFontMgr::RefDefault();
     if (!skFontMgr) {
         LOGD("SkiaTypeface::MakeFromStream, skFontMgr is nullptr.");
         return nullptr;
@@ -343,7 +345,7 @@ std::shared_ptr<Typeface> SkiaTypeface::MakeFromName(const char familyName[], Fo
         LOGD("SkiaTypeface::MakeFromName, familyName is nullptr.");
         return nullptr;
     }
-    auto skFontMgr = SkFontMgr::RefEmpty();
+    auto skFontMgr = SkFontMgr::RefDefault();
     if (!skFontMgr) {
         LOGD("SkiaTypeface::MakeFromName, skFontMgr is nullptr.");
         return nullptr;
@@ -362,6 +364,8 @@ std::shared_ptr<Typeface> SkiaTypeface::MakeFromName(const char familyName[], Fo
 
 sk_sp<SkData> SkiaTypeface::SerializeTypeface(SkTypeface* typeface, void* ctx)
 {
+    LOGD("clp SkiaTypeface::SerializeTypeface, %{public}s, %{public}d typeface = %p ctx = %p ",
+        __FUNCTION__, __LINE__, typeface, ctx);
     if (!typeface) {
         LOGD("typeface nullptr, %{public}s, %{public}d", __FUNCTION__, __LINE__);
         return nullptr;
@@ -382,6 +386,8 @@ sk_sp<SkData> SkiaTypeface::SerializeTypeface(SkTypeface* typeface, void* ctx)
 
 sk_sp<SkTypeface> SkiaTypeface::DeserializeTypeface(const void* data, size_t length, void* ctx)
 {
+    LOGD("clp SkiaTypeface::DeserializeTypeface 000, %{public}s, %{public}d data = %p length = %zu  ctx = %p ",
+        __FUNCTION__, __LINE__, data, length, ctx);
     if (data == nullptr) {
         LOGD("data nullptr, %{public}s, %{public}d", __FUNCTION__, __LINE__);
         return nullptr;
@@ -391,7 +397,10 @@ sk_sp<SkTypeface> SkiaTypeface::DeserializeTypeface(const void* data, size_t len
     if (textblobCtx == nullptr || textblobCtx->GetTypeface() == nullptr) {
         SkMemoryStream stream(data, length);
 #ifdef USE_M133_SKIA
-        auto skFontMgr = SkFontMgr::RefEmpty();
+    LOGD("clp SkiaTypeface::DeserializeTypeface 100, %{public}s, %{public}d data = %p length = %zu  ctx = %p ",
+        __FUNCTION__, __LINE__, data, length, ctx);
+        //auto skFontMgr = SkFontMgr::RefEmpty();
+        auto skFontMgr = SkFontMgr::RefDefault();
         if (!skFontMgr) {
             LOGD("SkiaTypeface::DeserializeTypeface, skFontMgr is nullptr.");
             return nullptr;
@@ -401,6 +410,8 @@ sk_sp<SkTypeface> SkiaTypeface::DeserializeTypeface(const void* data, size_t len
         return SkTypeface::MakeDeserialize(&stream);
 #endif
     }
+    LOGD("clp SkiaTypeface::DeserializeTypeface 200, %{public}s, %{public}d data = %p length = %zu  ctx = %p ",
+        __FUNCTION__, __LINE__, data, length, ctx);
     auto& typeface = textblobCtx->GetTypeface();
     if (typeface == nullptr) {
         LOGD("typeface nullptr, %{public}s, %{public}d", __FUNCTION__, __LINE__);
@@ -412,11 +423,15 @@ sk_sp<SkTypeface> SkiaTypeface::DeserializeTypeface(const void* data, size_t len
         return nullptr;
     }
     auto skTypeface = skiaTypeface->GetSkTypeface();
+    LOGD("clp SkiaTypeface::DeserializeTypeface 900, %{public}s, %{public}d data = %p length = %zu  ctx = %p ",
+        __FUNCTION__, __LINE__, data, length, ctx);
     return skTypeface;
 }
 
 std::shared_ptr<Data> SkiaTypeface::Serialize() const
 {
+    LOGD("clp SkiaTypeface::Serialize 000, %{public}s, %{public}d ",
+        __FUNCTION__, __LINE__);
     if (!skTypeface_) {
         LOGD("skTypeface nullptr, %{public}s, %{public}d", __FUNCTION__, __LINE__);
         return nullptr;
@@ -436,7 +451,11 @@ std::shared_ptr<Typeface> SkiaTypeface::Deserialize(const void* data, size_t siz
 {
     SkMemoryStream stream(data, size);
 #ifdef USE_M133_SKIA
-    auto skFontMgr = SkFontMgr::RefEmpty();
+    LOGD("clp SkiaTypeface::Deserialize 100, %{public}s, %{public}d data = %p size = %zu ",
+        __FUNCTION__, __LINE__, data, size);
+    //auto skFontMgr = SkFontMgr::RefEmpty();
+    auto skFontMgr = SkFontMgr::RefDefault();
+
     if (!skFontMgr) {
         LOGD("SkiaTypeface::Deserialize, skFontMgr is nullptr.");
         return nullptr;
@@ -450,6 +469,8 @@ std::shared_ptr<Typeface> SkiaTypeface::Deserialize(const void* data, size_t siz
         return nullptr;
     }
     auto typefaceImpl = std::make_shared<SkiaTypeface>(skTypeface);
+    LOGD("clp SkiaTypeface::Deserialize 800, %{public}s, %{public}d data = %p size = %zu ",
+        __FUNCTION__, __LINE__, data, size);
     return std::make_shared<Typeface>(typefaceImpl);
 }
 
