@@ -14,6 +14,7 @@
  */
 
 import drawing from '@ohos.graphics.drawing';
+import image from '@ohos.multimedia.image';
 
 function testPen() {
     console.log(`testPen start`);
@@ -33,6 +34,24 @@ function testBrush() {
     brush.reset();
     console.log(`testBrush brush.getAlpha = ${brush.getAlpha()}`);
     console.log(`testBrush end`);
+}
+
+function testCanvas() {
+    console.log(`testCanvas start`);
+    let brush : drawing.Brush = new drawing.Brush();
+    const opts: image.InitializationOptions = {
+        size: { width: 480, height: 360 },
+        editable: true,
+        pixelFormat: image.PixelMapFormat.BGRA_8888,
+    };
+    let pixelMap: image.PixelMap = image.createPixelMapSync(opts);
+    if (pixelMap == undefined) {
+        console.log('Create image.createPixelMapSync failed');
+        return;
+    }
+    console.log('Create image.createPixelMapSync success');
+    let canvas : drawing.Canvas = new drawing.Canvas(pixelMap);
+    console.log(`testCanvas end`);
 }
 
 function main() {
