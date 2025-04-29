@@ -102,6 +102,11 @@ public:
         return nodeType_ == RSSurfaceNodeType::LEASH_WINDOW_NODE;
     }
 
+    bool IsAbilityMagnification() const
+    {
+        return nodeType_ == RSSurfaceNodeType::ABILITY_MAGNIFIFICATION_NODE;
+    }
+
     bool IsRosenWeb() const
     {
         return GetName().find("RosenWeb") != std::string::npos;

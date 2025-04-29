@@ -135,6 +135,11 @@ void RSSurfaceRenderNodeDrawable::OnGeneralProcess(RSPaintFilterCanvas& canvas,
         lastGlobalPositionEnabled_ = false;
     }
 
+    if (surfaceParams->GetSurfaceNodeType == RSSurfaceNodeType::ABILITY_MAGNIFIFICATION_NODE) {
+        DrawMagnificationRegion(canvas, surfaceParams);
+        return ;
+    }
+
     // 1. draw background
     if (surfaceParams.IsLeashWindow()) {
         DrawLeashWindowBackground(canvas, bounds,
@@ -210,6 +215,19 @@ void RSSurfaceRenderNodeDrawable::DrawWatermark(RSPaintFilterCanvas& canvas, con
         canvas.DrawRect(surfaceRect);
         canvas.DetachBrush();
     }
+}
+
+void RSSurfaceRenderNodeDrawable::DrawMagnificationRegion(RSPaintFilterCanvas& canvas, const RSSurfaceRenderParams& params)
+{
+    auto drawingSurface = canvas->GetSurface;
+
+    auto localRect = params.GetFrameRect();
+    auto imageSnapshot = drawingSurface->GetImageSnapshot(localRect);
+
+    auto magnificationRect = params.GetBounds();
+    canvas->DrawImageRect(imageSnapshot, magnificationRect, Drawing::SamplingOptions());
+
+    return ;
 }
 
 Drawing::Region RSSurfaceRenderNodeDrawable::CalculateVisibleDirtyRegion(RSRenderThreadParams& uniParam,
