@@ -3242,9 +3242,7 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             uint64_t mirrorId{0};
             uint64_t screenId{0};
             bool isMirrored{false};
-            if (!data.ReadUint64(mirrorId) ||
-                !data.ReadUint64(screenId) ||
-                !data.ReadBool(isMirrored)) {
+            if (!data.ReadUint64(screenId)) {
                 RS_LOGE("RSRenderServiceConnectionStub::CREATE_DISPLAY_NODE Read config failed!");
                 ret = ERR_INVALID_DATA;
                 break;

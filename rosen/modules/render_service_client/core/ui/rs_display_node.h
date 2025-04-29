@@ -37,34 +37,24 @@ public:
 
     static SharedPtr Create(
         const RSDisplayNodeConfig& displayNodeConfig, std::shared_ptr<RSUIContext> rsUIContext = nullptr);
-    // void AddDisplayNodeToTree();
-    // void RemoveDisplayNodeFromTree();
+    void AddDisplayNodeToTree();
+    void RemoveDisplayNodeFromTree();
 
     bool Marshalling(Parcel& parcel) const;
     static SharedPtr Unmarshalling(Parcel& parcel);
 
     void SetScreenId(uint64_t screenId);
 
-    // void SetDisplayOffset(int32_t offsetX, int32_t offsetY);
-
-    // void SetSecurityDisplay(bool isSecurityDisplay);
-
     void SetScreenRotation(const uint32_t& rotation);
 
     void SetDisplayNodeMirrorConfig(const RSDisplayNodeConfig& displayNodeConfig);
 
-    // bool GetSecurityDisplay() const;
-
     void SetForceCloseHdr(bool isForceCloseHdr);
-
-    bool IsMirrorDisplay() const;
 
     void SetBootAnimation(bool isBootAnimation);
     bool GetBootAnimation() const;
 
     void SetScbNodePid(const std::vector<int32_t>& oldPids, int32_t currentPid);
-
-    // void SetVirtualScreenMuteStatus(bool virtualScreenMuteStatus);
 
 protected:
     explicit RSDisplayNode(const RSDisplayNodeConfig& config, std::shared_ptr<RSUIContext> rsUIContext = nullptr);
@@ -79,10 +69,6 @@ private:
     bool CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId);
     void RegisterNodeMap() override;
     uint64_t screenId_;
-    int32_t offsetX_;
-    int32_t offsetY_;
-    // bool isSecurityDisplay_ = false;
-    bool isMirroredDisplay_ = false;
     bool isBootAnimation_ = false;
 };
 } // namespace Rosen

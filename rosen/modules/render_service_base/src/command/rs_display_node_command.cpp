@@ -47,31 +47,67 @@ bool TrySetDisplayNodeByScreenId(RSContext& context, ScreenId id, Lambda&& lambd
 
 void DisplayNodeCommandHelper::Create(RSContext& context, NodeId id, const RSDisplayNodeConfig& config)
 {
-    auto node = std::shared_ptr<RSDisplayRenderNode>(new RSDisplayRenderNode(id,
+    auto node = std::shared_ptr<RSLogicalDisplayRenderNode>(new RSLogicalDisplayRenderNode(id, config,
         config, context.weak_from_this()), RSRenderNodeGC::NodeDestructor);
     auto& nodeMap = context.GetMutableNodeMap();
-//     nodeMap.RegisterDisplayRenderNode(node);
-//     context.GetGlobalRootRenderNode()->AddChild(node);
-//     if (config.isMirrored) {
-//         auto mirrorSourceNode = nodeMap.GetRenderNode<RSDisplayRenderNode>(config.mirrorNodeId);
-//         if (mirrorSourceNode == nullptr) {
-//             return;
-//         }
-//         auto displayNode = RSBaseRenderNode::ReinterpretCast<RSDisplayRenderNode>(node);
-//         if (displayNode == nullptr) {
-//             RS_LOGE("DisplayNodeCommandHelper::Create displayNode is nullptr");
-//             return;
-//         }
-//         displayNode->SetMirrorSource(mirrorSourceNode);
-//     }
+    nodeMap.RegisterRenderNode(node);
+    if (config.screenId == INVALID_SCREEN_ID) {
+        return;
+    }
+    auto lambda = [&node](const std::shared_ptr<RSDisplayRenderNode>& displayRenderNode) {
+        displayRenderNode->AddChild(node);
+    };
+    if (!TrySetDisplayNodeByScreenId(context, config.screenId, lambda)) {
+        RS_LOGE("%{public}s Invalid ScreenId NodeId: %{public}" PRIu64
+            ", curNodeId: %{public}" PRIu64, __func__, config.screenId, id);
+    }
 }
 
-std::shared_ptr<RSDisplayRenderNode> DisplayNodeCommandHelper::CreateWithConfigInRS(
+std::shared_ptr<RSLogicalDisplayRenderNode> DisplayNodeCommandHelper::CreateWithConfigInRS(
     RSContext& context, NodeId id, const RSDisplayNodeConfig& config)
 {
-    auto node = std::shared_ptr<RSDisplayRenderNode>(new RSDisplayRenderNode(id, config,
+    auto node = std::shared_ptr<RSLogicalDisplayRenderNode>(new RSLogicalDisplayRenderNode(id, config,
         context.weak_from_this()), RSRenderNodeGC::NodeDestructor);
     return node;
+}
+
+void DisplayNodeCommandHelper::AddDisplayNodeToTree(RSContext& context, NodeId id)
+{
+    auto& nodeMap = context.GetMutableNodeMap();
+    auto logicalDisplayNode = nodeMap.GetRenderNode<RSLogicalDisplayRenderNode>(id);
+    if (logicalDisplayNode == nullptr) {
+        return;
+    }
+    auto screenId = logicalDisplayNode.GetScreenId();
+    if (screenId == INVALID_SCREEN_ID) {
+        RS_LOGE("%{public}s failed, screenId must be set before display node add to tree", __func__);
+        return;
+    }
+    auto lambda = [&logicalDisplayNode](const std::shared_ptr<RSDisplayRenderNode>& displayRenderNode) {
+        displayRenderNode->AddChild(logicalDisplayNode);
+    };
+    if (!TrySetDisplayNodeByScreenId(context, screenId, lambda)) {
+        RS_LOGE("%{public}s Invalid ScreenId NodeId: %{public}" PRIu64
+            ", curNodeId: %{public}" PRIu64, __func__, screenId, id);
+    }
+}
+
+void DisplayNodeCommandHelper::RemoveDisplayNodeFromTree(RSContext& context, NodeId id)
+{
+    auto& nodeMap = context.GetMutableNodeMap();
+    auto logicalDisplayNode = nodeMap.GetRenderNode<RSLogicalDisplayRenderNode>(id);
+    if (logicalDisplayNode == nullptr) {
+        return;
+    }
+
+    auto lambda = [&logicalDisplayNode, id](const std::shared_ptr<RSDisplayRenderNode>& displayRenderNode) {
+        displayRenderNode->RemoveChild(logicalDisplayNode);
+    };
+    auto screenId = logicalDisplayNode.GetScreenId();
+    if (!TrySetDisplayNodeByScreenId(context, screenId, lambda)) {
+        RS_LOGE("%{public}s Invalid ScreenId NodeId: %{public}" PRIu64
+            ", curNodeId: %{public}" PRIu64, __func__, screenId, id);
+    }
 }
 
 void DisplayNodeCommandHelper::SetScreenId(RSContext& context, NodeId id, uint64_t screenId)
@@ -83,18 +119,10 @@ void DisplayNodeCommandHelper::SetScreenId(RSContext& context, NodeId id, uint64
             ", curNodeId: %{public}" PRIu64, __func__, screenId, id);
         return;
     }
-    auto lambda = [&logicalDisplayNode, screenId, id](const std::shared_ptr<RSDisplayRenderNode>& displayRenderNode) {
-        displayRenderNode->AddChild(logicalDisplayNode);
-        logicalDisplayNode->SetScreenId(screenId);
-        RS_LOGI("%{public}s Append To NodeId: %{public}" PRIu64
-            ", curNodeId: %{public}" PRIu64, __func__, screenId, id);
-    };
-    if (!TrySetDisplayNodeByScreenId(context, screenId, lambda)) {
-        RS_LOGE("%{public}s Invalid ScreenId NodeId: %{public}" PRIu64
-            ", curNodeId: %{public}" PRIu64, __func__, screenId, id);
-    }
+    logicalDisplayNode->SetScreenId(screenId);
 }
 
+// todo
 void DisplayNodeCommandHelper::SetRogSize(RSContext& context, NodeId id, uint32_t rogWidth, uint32_t rogHeight)
 {
     if (auto node = context.GetNodeMap().GetRenderNode<RSLogicalDisplayRenderNode>(id)) {
@@ -130,19 +158,9 @@ void DisplayNodeCommandHelper::SetForceCloseHdr(RSContext& context, NodeId id, b
 void DisplayNodeCommandHelper::SetScreenRotation(RSContext& context, NodeId id, const ScreenRotation& screenRotation)
 {
     if (auto node = context.GetNodeMap().GetRenderNode<RSLogicalDisplayRenderNode>(id)) {
-        auto screenId = node->GetScreenId();
-        auto lambda = [screenRotation] (auto& node) {
-            node->SetScreenRotation(screenRotation);
-        };
-        if (!TrySetDisplayNodeByScreenId(context, screenId, lambda)) {
-            RS_LOGE("%{public}s Invalid ScreenId NodeId: %{public}" PRIu64
-            ", curNodeId: %{public}" PRIu64, __func__, screenId, id);
-        }
-    } else {
-        RS_LOGE("%{public}s Invalid NodeId curNodeId: %{public}" PRIu64, __func__, id);
+        node->SetScreenRotation(screenRotation);
     }
 }
-
 
 void DisplayNodeCommandHelper::SetBootAnimation(RSContext& context, NodeId nodeId, bool isBootAnimation)
 {

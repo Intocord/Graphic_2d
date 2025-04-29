@@ -17,8 +17,8 @@
 
 namespace OHOS::Rosen {
 RSLogicalDisplayRenderNode::RSLogicalDisplayRenderNode(NodeId nodeId,
-    const std::weak_ptr<RSContext>& context, bool isTextureExportNode)
-    : RSRenderNode(nodeId, context, isTextureExportNode) {}
+    const RSDisplayNodeConfig& config, const std::weak_ptr<RSContext>& context, bool isTextureExportNode)
+    : RSRenderNode(nodeId, context, isTextureExportNode), screenId_(config.screenId) {}
 
 RSLogicalDisplayRenderNode::~RSLogicalDisplayRenderNode() {}
 
