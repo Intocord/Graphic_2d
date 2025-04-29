@@ -2403,6 +2403,54 @@ bool RSScreenManager::IsVisibleRectSupportRotation(ScreenId id)
     return screen->GetVisibleRectSupportRotation();
 }
 
+void RSScreenManager::SetScreenOffset(ScreenId id, int32_t offsetX, int32_t offsetY)
+{
+    auto screen = GetScreen(id);
+    if (screen == nullptr) {
+        RS_LOGW("%{public}s: There is no screen for id %{public}" PRIu64, __func__, id);
+        return false;
+    }
+    if (screen->SetScreenOffset(offsetX, offsetY)) {
+        NotifyScreenInfoChange(screen);
+    }
+}
+
+void RSScreenManager::SetSecurityScreen(ScreenId id, bool isSecurityScreen)
+{
+    auto screen = GetScreen(id);
+    if (screen == nullptr) {
+        RS_LOGW("%{public}s: There is no screen for id %{public}" PRIu64, __func__, id);
+        return false;
+    }
+    if (screen->SetSecurityScreen(isSecurityScreen)) {
+        NotifyScreenInfoChange(screen);
+    }
+}
+
+void RSScreenManager::SetScreenMirrorConfig(ScreenId id, ScreenId mirroredId)
+{
+    auto screen = GetScreen(id);
+    if (screen == nullptr) {
+        RS_LOGW("%{public}s: There is no screen for id %{public}" PRIu64, __func__, id);
+        return false;
+    }
+    if (screen->SetMirror(mirroredId)) {
+        NotifyScreenInfoChange(screen);
+    }
+}
+
+void RSScreenManager::SetVirtualScreenMuteStatus(ScreenId id, bool muteStatus)
+{
+    auto screen = GetScreen(id);
+    if (screen == nullptr) {
+        RS_LOGW("%{public}s: There is no screen for id %{public}" PRIu64, __func__, id);
+        return false;
+    }
+    if (screen->SetVirtualScreenMuteStatus(muteStatus)) {
+        NotifyScreenInfoChange(screen);
+    }
+}
+
 bool RSScreenManager::AnyScreenFits(std::function<bool(const ScreenNode&)> func) const
 {
     std::lock_guard<std::mutex> lock(screenMapMutex_);
@@ -2415,6 +2463,11 @@ void RSScreenManager::TriggerCallbacks(ScreenId id, ScreenEvent event, ScreenCha
     for (const auto& cb : screenChangeCallbacks_) {
         cb->OnScreenChanged(id, event, reason);
     }
+}
+
+void RSScreenManager::NotifyScreenInfoChange(std::shared_ptr<OHOS::Rosen::RSScreen> screen) const
+{
+
 }
 
 std::shared_ptr<OHOS::Rosen::RSScreen> RSScreenManager::GetScreen(ScreenId id) const

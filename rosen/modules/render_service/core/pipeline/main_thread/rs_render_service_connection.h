@@ -270,6 +270,14 @@ private:
 
     ErrCode SetScreenActiveRect(ScreenId id, const Rect& activeRect, uint32_t& repCode) override;
 
+    void SetScreenOffset(ScreenId id, int32_t offsetX, int32_t offsetY) override;
+
+    void SetSecurityScreen(ScreenId id, bool isSecurityScreen) override;
+
+    void SetScreenMirrorConfig(ScreenId id, ScreenId mirroredId) override;
+
+    void SetVirtualScreenMuteStatus(ScreenId id, bool muteStatus) override;
+
     ErrCode RegisterOcclusionChangeCallback(sptr<RSIOcclusionChangeCallback> callback, int32_t& repCode) override;
 
     int32_t RegisterSurfaceOcclusionChangeCallback(

@@ -209,6 +209,11 @@ public:
     virtual int32_t SetVirtualScreenRefreshRate(ScreenId id, uint32_t maxRefreshRate, uint32_t& actualRefreshRate) = 0;
 
     virtual void InitLoadOptParams(LoadOptParamsForScreen& loadOptParamsForScreen) = 0;
+
+    virtual void SetScreenOffset(ScreenId id, int32_t offsetX, int32_t offsetY) = 0;
+    virtual void SetSecurityScreen(ScreenId id, bool isSecurityScreen) = 0;
+    virtual void SetScreenMirrorConfig(ScreenId id, ScreenId mirroredId) = 0;
+    virtual void SetVirtualScreenMuteStatus(ScreenId id, bool muteStatus) = 0;
 };
 
 sptr<RSScreenManager> CreateOrGetScreenManager();
@@ -380,6 +385,11 @@ public:
 
     void InitLoadOptParams(LoadOptParamsForScreen& loadOptParamsForScreen) override;
 
+    void SetScreenOffset(ScreenId id, int32_t offsetX, int32_t offsetY) override;
+    void SetSecurityScreen(ScreenId id, bool isSecurityScreen) override;
+    void SetScreenMirrorConfig(ScreenId id, ScreenId mirroredId) override;
+    void SetVirtualScreenMuteStatus(ScreenId id, bool muteStatus) override;
+
 private:
     RSScreenManager() = default;
     ~RSScreenManager() override = default;
@@ -418,6 +428,9 @@ private:
     void AddScreenToHgm(std::shared_ptr<HdiOutput>& output);
     void RemoveScreenFromHgm(std::shared_ptr<HdiOutput>& output);
 
+    ScreenInfoExt QueryScreenInfoExt(ScreenId id);
+
+
 #ifdef RS_SUBSCRIBE_SENSOR_ENABLE
     void RegisterSensorCallback();
     void UnRegisterSensorCallback();
@@ -428,6 +441,7 @@ private:
     std::shared_ptr<OHOS::Rosen::RSScreen> GetScreen(ScreenId id) const;
     void TriggerCallbacks(ScreenId id, ScreenEvent event,
         ScreenChangeReason reason = ScreenChangeReason::DEFAULT) const;
+    void NotifyScreenInfoChange(std::shared_ptr<OHOS::Rosen::RSScreen> screen) const;
 
     // virtual screen
     ScreenId GenerateVirtualScreenId();

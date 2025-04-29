@@ -229,9 +229,14 @@ ScreenId RSScreen::MirroredId() const
     return mirroredId_;
 }
 
-void RSScreen::SetMirror(ScreenId mirroredId)
+bool RSScreen::SetMirror(ScreenId mirroredId)
 {
+    if (!IsVirtual() || mirroredId_ == mirroredId) {
+        return false;
+    }
+
     mirroredId_ = mirroredId;
+    return true;
 }
 
 const std::string& RSScreen::Name() const
@@ -1385,6 +1390,57 @@ bool RSScreen::SetVirtualScreenStatus(VirtualScreenStatus screenStatus)
 VirtualScreenStatus RSScreen::GetVirtualScreenStatus() const
 {
     return screenStatus_;
+}
+
+bool RSScreen::SetVirtualScreenMuteStatus(bool muteStatus)
+{
+    if (!IsVirtual() || virtualScreenMuteStatus_ == muteStatus) {
+        return false;
+    }
+
+    virtualScreenMuteStatus_ = muteStatus;
+    return true;
+}
+
+bool RSScreen::GetVirtualScreenMuteStatus() const
+{
+    return virtualScreenMuteStatus_;
+}
+
+bool RSScreen::SetScreenOffset(int32_t offsetX, int32_t offsetY)
+{
+    if (offsetX_ == offsetX && offsetY_ == offsetY) {
+        return false;
+    }
+
+    offsetX_ = offsetX;
+    offsetY_ = offsetY;
+    return true;
+}
+
+int32_t RSScreen::GetOffsetX() const
+{
+    return offsetX_;
+}
+
+int32_t RSScreen::GetOffsetY() const
+{
+    return offsetY_;
+}
+
+bool RSScreen::SetSecurityScreen(bool isSecurityScreen)
+{
+    if (isSecurityScreen_ == isSecurityScreen) {
+        return false;
+    }
+
+    isSecurityScreen_ = isSecurityScreen;
+    return true;
+}
+
+bool RSScreen::GetSecurityScreen() const
+{
+    return isSecurityScreen_;
 }
 
 bool RSScreen::GetDisplayPropertyForHardCursor()

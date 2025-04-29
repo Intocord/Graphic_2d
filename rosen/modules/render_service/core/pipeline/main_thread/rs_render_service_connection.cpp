@@ -2336,6 +2336,38 @@ ErrCode RSRenderServiceConnection::SetScreenActiveRect(ScreenId id, const Rect& 
     return ERR_OK;
 }
 
+void RSRenderServiceConnection::SetScreenOffset(ScreenId id, int32_t offsetX, int32_t offsetY)
+{
+    if (!screenManager_) {
+        return;
+    }
+    screenManager_->SetScreenOffset(id, offsetX, offsetY);
+}
+
+void RSRenderServiceConnection::SetSecurityScreen(ScreenId id, bool isSecurityScreen)
+{
+    if (!screenManager_) {
+        return;
+    }
+    screenManager_->SetSecurityScreen(id, isSecurityScreen);
+}
+
+void RSRenderServiceConnection::SetScreenMirrorConfig(ScreenId id, ScreenId mirroredId)
+{
+    if (!screenManager_) {
+        return;
+    }
+    screenManager_->SetScreenMirrorConfig(id, mirroredId);
+}
+
+void RSRenderServiceConnection::SetVirtualScreenMuteStatus(ScreenId id, bool muteStatus)
+{
+    if (!screenManager_) {
+        return;
+    }
+    screenManager_->SetVirtualScreenMuteStatus(id, muteStatus);
+}
+
 ErrCode RSRenderServiceConnection::RegisterOcclusionChangeCallback(
     sptr<RSIOcclusionChangeCallback> callback, int32_t& repCode)
 {
