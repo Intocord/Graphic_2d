@@ -15,6 +15,7 @@
 #ifndef RENDER_SERVICE_CLIENT_CORE_COMMON_RS_COMMON_DEF_H
 #define RENDER_SERVICE_CLIENT_CORE_COMMON_RS_COMMON_DEF_H
 
+#include <atomic>
 #include <cmath>
 #include <functional>
 #include <limits.h>
@@ -541,6 +542,22 @@ inline constexpr int32_t ExtractTid(uint64_t token)
 {
     // extract high 32 bits of token as tid
     return static_cast<int32_t>(token >> 32);
+}
+
+inline constexpr uint64_t MakeNodeId(pdid_t pid, uint32_t uid)
+{
+    // combine pid and uid to nodeid
+    return (static_cast<uint64_t>(pid) << 32) | uid;
+}
+
+/**
+ * @brief Generate the unique nodeid for the node created on the server side.
+ * @return uint64_t The generated nodeid.
+ */
+inline uint64_t GenerateUniqueNodeIdForRS()
+{
+    static std::atomic<uint32_t> uid { 0 };
+    return MakeNodeId(getpid(), uid.fetch_add(1, std::memory_order_relaxed));
 }
 
 template<class Container, class Predicate>

@@ -36,4 +36,31 @@ void RSLogicalDisplayRenderNode::OnSync()
 {
     RSRenderNode::OnSync();
 }
+
+void RSLogicalDisplayRenderNode::QuickPrepare(const std::shared_ptr<RSNodeVisitor>& visitor)
+{
+    if (!visitor) {
+        return;
+    }
+    ApplyModifiers();
+    visitor->QuickPrepareLogicalDisplayRenderNode(*this);
+}
+
+void RSLogicalDisplayRenderNode::Prepare(const std::shared_ptr<RSNodeVisitor>& visitor)
+{
+    if (!visitor) {
+        return;
+    }
+    ApplyModifiers();
+    visitor->PrepareLogicalDisplayRenderNode(*this);
+}
+
+void RSLogicalDisplayRenderNode::Process(const std::shared_ptr<RSNodeVisitor>& visitor)
+{
+    if (!visitor) {
+        return;
+    }
+    RSRenderNode::RenderTraceDebug();
+    visitor->ProcessLogicalDisplayRenderNode(*this);
+}
 } // namespace OHOS::Rosen

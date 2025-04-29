@@ -21,7 +21,9 @@
 #include "common/rs_common_def.h"
 
 #include "drawable/rs_render_node_drawable.h"
+#include "params/rs_render_thread_params.h"
 #include "pipeline/rs_render_node.h"
+
 namespace OHOS::Rosen::DrawableV2 {
 class RSLogicalDisplayRenderNodeDrawable : public RSRenderNodeDrawable {
 public:
