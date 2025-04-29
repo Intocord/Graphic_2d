@@ -1358,6 +1358,42 @@ uint32_t RSRenderServiceClient::SetScreenActiveRect(ScreenId id, const Rect& act
     return repCode;
 }
 
+void RSRenderServiceClient::SetScreenOffset(ScreenId id, int32_t offsetX, int32_t offsetY)
+{
+    auto renderService = RSRenderServiceConnectHub::GetRenderService();
+    if (renderService == nullptr) {
+        return RENDER_SERVICE_NULL;
+    }
+    renderService->SetScreenOffset(id, offsetX, offsetY);
+}
+
+void RSRenderServiceClient::SetSecurityScreen(ScreenId id, bool isSecurityScreen)
+{
+    auto renderService = RSRenderServiceConnectHub::GetRenderService();
+    if (renderService == nullptr) {
+        return RENDER_SERVICE_NULL;
+    }
+    renderService->SetSecurityScreen(id, isSecurityScreen);
+}
+
+void RSRenderServiceClient::SetScreenMirrorConfig(ScreenId id, ScreenId mirroredId)
+{
+    auto renderService = RSRenderServiceConnectHub::GetRenderService();
+    if (renderService == nullptr) {
+        return RENDER_SERVICE_NULL;
+    }
+    renderService->SetScreenMirrorConfig(id, mirroredId);
+}
+
+void RSRenderServiceClient::SetVirtualScreenMuteStatus(ScreenId id, bool muteStatus)
+{
+    auto renderService = RSRenderServiceConnectHub::GetRenderService();
+    if (renderService == nullptr) {
+        return RENDER_SERVICE_NULL;
+    }
+    renderService->SetVirtualScreenMuteStatus(id, muteStatus);
+}
+
 class CustomOcclusionChangeCallback : public RSOcclusionChangeCallbackStub
 {
 public:

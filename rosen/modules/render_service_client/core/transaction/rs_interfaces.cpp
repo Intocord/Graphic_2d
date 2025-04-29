@@ -712,6 +712,26 @@ uint32_t RSInterfaces::SetScreenActiveRect(ScreenId id, const Rect& activeRect)
     return renderServiceClient_->SetScreenActiveRect(id, activeRect);
 }
 
+void RSInterfaces::SetScreenOffset(ScreenId id, int32_t offsetX, int32_t offsetY)
+{
+    renderServiceClient_->SetScreenOffset(id, offsetX, offsetY);
+}
+
+void RSInterfaces::SetSecurityScreen(ScreenId id, bool isSecurityScreen)
+{
+    renderServiceClient_->SetSecurityScreen(id, isSecurityScreen);
+}
+
+void RSInterfaces::SetScreenMirrorConfig(ScreenId id, ScreenId mirroredId)
+{
+    renderServiceClient_->SetScreenMirrorConfig(id, mirroredId);
+}
+
+void RSInterfaces::SetVirtualScreenMuteStatus(ScreenId id, bool muteStatus)
+{
+    renderServiceClient_->SetVirtualScreenMuteStatus(id, muteStatus);
+}
+
 int32_t RSInterfaces::SetVirtualScreenRefreshRate(ScreenId id, uint32_t maxRefreshRate, uint32_t& actualRefreshRate)
 {
     return renderServiceClient_->SetVirtualScreenRefreshRate(id, maxRefreshRate, actualRefreshRate);

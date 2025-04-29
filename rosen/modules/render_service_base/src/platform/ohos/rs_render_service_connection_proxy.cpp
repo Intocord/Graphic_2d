@@ -3313,6 +3313,106 @@ ErrCode RSRenderServiceConnectionProxy::SetScreenActiveRect(ScreenId id, const R
     return ERR_OK;
 }
 
+void RSRenderServiceConnectionProxy::SetScreenOffset(ScreenId id, int32_t offsetX, int32_t offsetY)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        ROSEN_LOGE("%{public}s: WriteInterfaceToken GetDescriptor err.", __func__);
+        repCode = RS_CONNECTION_ERROR;
+        return ERR_INVALID_VALUE;
+    }
+    option.SetFlags(MessageOption::ASYNC);
+
+    if (!data.WriteUint64(id) || !data.WriteInt32(offsetX) || !data.WriteInt32(offsetY)) {
+        ROSEN_LOGE("%{public}s: write error.", __func__);
+        return;
+    }
+
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_OFFSET);
+    int32_t err = SendRequest(code, data, reply, option);
+    if (err != NO_ERROR) {
+        repCode = RS_CONNECTION_ERROR;
+        return ERR_INVALID_VALUE;
+    }
+}
+
+void RSRenderServiceConnectionProxy::SetSecurityScreen(ScreenId id, bool isSecurityScreen)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        ROSEN_LOGE("%{public}s: WriteInterfaceToken GetDescriptor err.", __func__);
+        repCode = RS_CONNECTION_ERROR;
+        return ERR_INVALID_VALUE;
+    }
+    option.SetFlags(MessageOption::ASYNC);
+
+    if (!data.WriteUint64(id) || !data.WriteBool(isSecurityScreen)) {
+        ROSEN_LOGE("%{public}s: write error.", __func__);
+        return;
+    }
+
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SECURITY_SCREEN);
+    int32_t err = SendRequest(code, data, reply, option);
+    if (err != NO_ERROR) {
+        repCode = RS_CONNECTION_ERROR;
+        return ERR_INVALID_VALUE;
+    }
+}
+
+void RSRenderServiceConnectionProxy::SetScreenMirrorConfig(ScreenId id, ScreenId mirroredId)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        ROSEN_LOGE("%{public}s: WriteInterfaceToken GetDescriptor err.", __func__);
+        repCode = RS_CONNECTION_ERROR;
+        return ERR_INVALID_VALUE;
+    }
+    option.SetFlags(MessageOption::ASYNC);
+
+    if (!data.WriteUint64(id) || !data.WriteUint64(mirroredId)) {
+        ROSEN_LOGE("%{public}s: write error.", __func__);
+        return;
+    }
+
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_MIRROR_CONFIG);
+    int32_t err = SendRequest(code, data, reply, option);
+    if (err != NO_ERROR) {
+        repCode = RS_CONNECTION_ERROR;
+        return ERR_INVALID_VALUE;
+    }
+}
+
+void RSRenderServiceConnectionProxy::SetVirtualScreenMuteStatus(ScreenId id, bool muteStatus)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        ROSEN_LOGE("%{public}s: WriteInterfaceToken GetDescriptor err.", __func__);
+        repCode = RS_CONNECTION_ERROR;
+        return ERR_INVALID_VALUE;
+    }
+    option.SetFlags(MessageOption::ASYNC);
+
+    if (!data.WriteUint64(id) || !data.WriteBool(muteStatus)) {
+        ROSEN_LOGE("%{public}s: write error.", __func__);
+        return;
+    }
+
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_SCREEN_MUTE_STATUS);
+    int32_t err = SendRequest(code, data, reply, option);
+    if (err != NO_ERROR) {
+        repCode = RS_CONNECTION_ERROR;
+        return ERR_INVALID_VALUE;
+    }
+}
+
 ErrCode RSRenderServiceConnectionProxy::RegisterOcclusionChangeCallback(
     sptr<RSIOcclusionChangeCallback> callback, int32_t& repCode)
 {
