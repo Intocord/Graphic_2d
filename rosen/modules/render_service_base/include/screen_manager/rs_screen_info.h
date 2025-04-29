@@ -33,6 +33,16 @@ enum class ScreenState : uint8_t {
     UNKNOWN,
 };
 
+struct ScreenInfoExt {
+    ScreenId id = INVALID_SCREEN_ID;
+    int32_t offsetX = 0;
+    int32_t offsetY = 0;
+    bool isSecurityScreen = false;
+    bool isMirror = false;
+    ScreenId mirroredId = INVALID_SCREEN_ID;
+    bool virtualScreenMuteStatus = false;
+};
+
 struct ScreenInfo {
     ScreenId id = INVALID_SCREEN_ID;
     uint32_t width = 0; // render resolution
