@@ -384,6 +384,14 @@ void RSRenderNodeMap::TraverseDisplayNodes(std::function<void (const std::shared
     }
 }
 
+void RSRenderNodeMap::TraverseLogicalDisplayNodes(
+    std::function<void (const std::shared_ptr<RSLogicalDisplayRenderNode>&)> func) const
+{
+    for (const auto& [_, node] : logicalDisplayNodeMap_) {
+        func(node);
+    }
+}
+
 const ResidentSurfaceNodeMap& RSRenderNodeMap::GetResidentSurfaceNodeMap() const
 {
     return residentSurfaceNodeMap_;
