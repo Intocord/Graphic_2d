@@ -435,6 +435,8 @@ using RSSurfaceTextureInitTypeCallBack = std::function<void(int32_t&)>;
 
 struct RSDisplayNodeConfig {
     uint64_t screenId = 0;
+    bool isMirrored = false;
+    NodeId mirrorNodeId = 0;
     bool isSync = false;
 };
 

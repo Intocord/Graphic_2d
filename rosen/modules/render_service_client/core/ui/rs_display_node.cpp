@@ -81,21 +81,21 @@ void RSDisplayNode::RegisterNodeMap()
     nodeMap.RegisterNode(shared_from_this());
 }
 
-void RSDisplayNode::AddDisplayNodeToTree()
-{
-    std::unique_ptr<RSCommand> command = std::make_unique<RSDisplayNodeAddToTree>(GetId());
-    AddCommand(command, true);
-    SetIsOnTheTree(true);
-    ROSEN_LOGI("RSDisplayNode::AddDisplayNodeToTree, id:%{public}" PRIu64, GetId());
-}
+// void RSDisplayNode::AddDisplayNodeToTree()
+// {
+//     std::unique_ptr<RSCommand> command = std::make_unique<RSDisplayNodeAddToTree>(GetId());
+//     AddCommand(command, true);
+//     SetIsOnTheTree(true);
+//     ROSEN_LOGI("RSDisplayNode::AddDisplayNodeToTree, id:%{public}" PRIu64, GetId());
+// }
 
-void RSDisplayNode::RemoveDisplayNodeFromTree()
-{
-    std::unique_ptr<RSCommand> command = std::make_unique<RSDisplayNodeRemoveFromTree>(GetId());
-    AddCommand(command, true);
-    SetIsOnTheTree(false);
-    ROSEN_LOGI("RSDisplayNode::RemoveDisplayNodeFromTree, id:%{public}" PRIu64, GetId());
-}
+// void RSDisplayNode::RemoveDisplayNodeFromTree()
+// {
+//     std::unique_ptr<RSCommand> command = std::make_unique<RSDisplayNodeRemoveFromTree>(GetId());
+//     AddCommand(command, true);
+//     SetIsOnTheTree(false);
+//     ROSEN_LOGI("RSDisplayNode::RemoveDisplayNodeFromTree, id:%{public}" PRIu64, GetId());
+// }
 
 bool RSDisplayNode::Marshalling(Parcel& parcel) const
 {
@@ -173,26 +173,26 @@ void RSDisplayNode::OnBoundsSizeChanged() const
     AddCommand(command, true);
 }
 
-void RSDisplayNode::SetDisplayOffset(int32_t offsetX, int32_t offsetY)
-{
-    std::unique_ptr<RSCommand> command = std::make_unique<RSDisplayNodeSetDisplayOffset>(GetId(), offsetX, offsetY);
-    AddCommand(command, true);
-    ROSEN_LOGD("RSDisplayNode::SetDisplayOffset, offsetX:%{public}d, offsetY:%{public}d", offsetX, offsetY);
-}
+// void RSDisplayNode::SetDisplayOffset(int32_t offsetX, int32_t offsetY)
+// {
+//     std::unique_ptr<RSCommand> command = std::make_unique<RSDisplayNodeSetDisplayOffset>(GetId(), offsetX, offsetY);
+//     AddCommand(command, true);
+//     ROSEN_LOGD("RSDisplayNode::SetDisplayOffset, offsetX:%{public}d, offsetY:%{public}d", offsetX, offsetY);
+// }
 
-void RSDisplayNode::SetSecurityDisplay(bool isSecurityDisplay)
-{
-    isSecurityDisplay_ = isSecurityDisplay;
-    std::unique_ptr<RSCommand> command = std::make_unique<RSDisplayNodeSetSecurityDisplay>(GetId(), isSecurityDisplay);
-    AddCommand(command, true);
-    ROSEN_LOGD("RSDisplayNode::SetSecurityDisplay, displayNodeId:[%{public}" PRIu64 "]"
-        " isSecurityDisplay:[%{public}s]", GetId(), isSecurityDisplay ? "true" : "false");
-}
+// void RSDisplayNode::SetSecurityDisplay(bool isSecurityDisplay)
+// {
+//     isSecurityDisplay_ = isSecurityDisplay;
+//     std::unique_ptr<RSCommand> command = std::make_unique<RSDisplayNodeSetSecurityDisplay>(GetId(), isSecurityDisplay);
+//     AddCommand(command, true);
+//     ROSEN_LOGD("RSDisplayNode::SetSecurityDisplay, displayNodeId:[%{public}" PRIu64 "]"
+//         " isSecurityDisplay:[%{public}s]", GetId(), isSecurityDisplay ? "true" : "false");
+// }
 
-bool RSDisplayNode::GetSecurityDisplay() const
-{
-    return isSecurityDisplay_;
-}
+// bool RSDisplayNode::GetSecurityDisplay() const
+// {
+//     return isSecurityDisplay_;
+// }
 
 void RSDisplayNode::SetForceCloseHdr(bool isForceCloseHdr)
 {
@@ -284,14 +284,14 @@ void RSDisplayNode::SetScbNodePid(const std::vector<int32_t>& oldScbPids, int32_
     ROSEN_LOGI("SetScbNodePid %{public}s", oldPidsStr.str().c_str());
 }
 
-void RSDisplayNode::SetVirtualScreenMuteStatus(bool virtualScreenMuteStatus)
-{
-    std::unique_ptr<RSCommand> command =
-        std::make_unique<RSDisplayNodeSetVirtualScreenMuteStatus>(GetId(), virtualScreenMuteStatus);
-    AddCommand(command, true);
-    ROSEN_LOGI("RSDisplayNode::SetVirtualScreenMuteStatus, displayNodeId:[%{public}" PRIu64 "] "
-        "virtualScreenMuteStatus: %{public}d", GetId(), virtualScreenMuteStatus);
-}
+// void RSDisplayNode::SetVirtualScreenMuteStatus(bool virtualScreenMuteStatus)
+// {
+//     std::unique_ptr<RSCommand> command =
+//         std::make_unique<RSDisplayNodeSetVirtualScreenMuteStatus>(GetId(), virtualScreenMuteStatus);
+//     AddCommand(command, true);
+//     ROSEN_LOGI("RSDisplayNode::SetVirtualScreenMuteStatus, displayNodeId:[%{public}" PRIu64 "] "
+//         "virtualScreenMuteStatus: %{public}d", GetId(), virtualScreenMuteStatus);
+// }
 
 RSDisplayNode::~RSDisplayNode() = default;
 
