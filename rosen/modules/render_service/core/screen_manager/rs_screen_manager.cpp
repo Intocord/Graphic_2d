@@ -1791,7 +1791,7 @@ ScreenInfo RSScreenManager::QueryScreenInfo(ScreenId id) const
     return info;
 }
 
-ScreenInfoExt QueryScreenInfoExt(ScreenId id)
+ScreenInfoExt RSScreenManager::QueryScreenInfoExt(ScreenId id)
 {
     auto screen = GetScreen(id);
     if (screen == nullptr) {
@@ -2474,7 +2474,7 @@ void RSScreenManager::SetScreenOffset(ScreenId id, int32_t offsetX, int32_t offs
     auto screen = GetScreen(id);
     if (screen == nullptr) {
         RS_LOGW("%{public}s: There is no screen for id %{public}" PRIu64, __func__, id);
-        return false;
+        return;
     }
     if (screen->SetScreenOffset(offsetX, offsetY)) {
         NotifyScreenInfoChange(screen);
@@ -2486,7 +2486,7 @@ void RSScreenManager::SetSecurityScreen(ScreenId id, bool isSecurityScreen)
     auto screen = GetScreen(id);
     if (screen == nullptr) {
         RS_LOGW("%{public}s: There is no screen for id %{public}" PRIu64, __func__, id);
-        return false;
+        return;
     }
     if (screen->SetSecurityScreen(isSecurityScreen)) {
         NotifyScreenInfoChange(screen);
@@ -2498,7 +2498,7 @@ void RSScreenManager::SetScreenMirrorConfig(ScreenId id, ScreenId mirroredId)
     auto screen = GetScreen(id);
     if (screen == nullptr) {
         RS_LOGW("%{public}s: There is no screen for id %{public}" PRIu64, __func__, id);
-        return false;
+        return;
     }
     if (screen->SetMirror(mirroredId)) {
         NotifyScreenInfoChange(screen);
@@ -2510,7 +2510,7 @@ void RSScreenManager::SetVirtualScreenMuteStatus(ScreenId id, bool muteStatus)
     auto screen = GetScreen(id);
     if (screen == nullptr) {
         RS_LOGW("%{public}s: There is no screen for id %{public}" PRIu64, __func__, id);
-        return false;
+        return;
     }
     if (screen->SetVirtualScreenMuteStatus(muteStatus)) {
         NotifyScreenInfoChange(screen);

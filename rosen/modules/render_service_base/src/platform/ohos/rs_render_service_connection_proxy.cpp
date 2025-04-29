@@ -3320,10 +3320,9 @@ void RSRenderServiceConnectionProxy::SetScreenOffset(ScreenId id, int32_t offset
     MessageOption option;
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("%{public}s: WriteInterfaceToken GetDescriptor err.", __func__);
-        repCode = RS_CONNECTION_ERROR;
-        return ERR_INVALID_VALUE;
+        return;
     }
-    option.SetFlags(MessageOption::ASYNC);
+    option.SetFlags(MessageOption::TF_ASYNC);
 
     if (!data.WriteUint64(id) || !data.WriteInt32(offsetX) || !data.WriteInt32(offsetY)) {
         ROSEN_LOGE("%{public}s: write error.", __func__);
@@ -3333,8 +3332,7 @@ void RSRenderServiceConnectionProxy::SetScreenOffset(ScreenId id, int32_t offset
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_OFFSET);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
-        repCode = RS_CONNECTION_ERROR;
-        return ERR_INVALID_VALUE;
+        ROSEN_LOGE("%{public}s: Send Request err.", __func__);
     }
 }
 
@@ -3345,10 +3343,9 @@ void RSRenderServiceConnectionProxy::SetSecurityScreen(ScreenId id, bool isSecur
     MessageOption option;
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("%{public}s: WriteInterfaceToken GetDescriptor err.", __func__);
-        repCode = RS_CONNECTION_ERROR;
-        return ERR_INVALID_VALUE;
+        return;
     }
-    option.SetFlags(MessageOption::ASYNC);
+    option.SetFlags(MessageOption::TF_ASYNC);
 
     if (!data.WriteUint64(id) || !data.WriteBool(isSecurityScreen)) {
         ROSEN_LOGE("%{public}s: write error.", __func__);
@@ -3358,8 +3355,7 @@ void RSRenderServiceConnectionProxy::SetSecurityScreen(ScreenId id, bool isSecur
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SECURITY_SCREEN);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
-        repCode = RS_CONNECTION_ERROR;
-        return ERR_INVALID_VALUE;
+        ROSEN_LOGE("%{public}s: Send Request err.", __func__);
     }
 }
 
@@ -3370,10 +3366,9 @@ void RSRenderServiceConnectionProxy::SetScreenMirrorConfig(ScreenId id, ScreenId
     MessageOption option;
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("%{public}s: WriteInterfaceToken GetDescriptor err.", __func__);
-        repCode = RS_CONNECTION_ERROR;
-        return ERR_INVALID_VALUE;
+        return;
     }
-    option.SetFlags(MessageOption::ASYNC);
+    option.SetFlags(MessageOption::TF_ASYNC);
 
     if (!data.WriteUint64(id) || !data.WriteUint64(mirroredId)) {
         ROSEN_LOGE("%{public}s: write error.", __func__);
@@ -3383,8 +3378,7 @@ void RSRenderServiceConnectionProxy::SetScreenMirrorConfig(ScreenId id, ScreenId
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_SCREEN_MIRROR_CONFIG);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
-        repCode = RS_CONNECTION_ERROR;
-        return ERR_INVALID_VALUE;
+        ROSEN_LOGE("%{public}s: Send Request err.", __func__);
     }
 }
 
@@ -3395,10 +3389,9 @@ void RSRenderServiceConnectionProxy::SetVirtualScreenMuteStatus(ScreenId id, boo
     MessageOption option;
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
         ROSEN_LOGE("%{public}s: WriteInterfaceToken GetDescriptor err.", __func__);
-        repCode = RS_CONNECTION_ERROR;
-        return ERR_INVALID_VALUE;
+        return;
     }
-    option.SetFlags(MessageOption::ASYNC);
+    option.SetFlags(MessageOption::TF_ASYNC);
 
     if (!data.WriteUint64(id) || !data.WriteBool(muteStatus)) {
         ROSEN_LOGE("%{public}s: write error.", __func__);
@@ -3408,8 +3401,7 @@ void RSRenderServiceConnectionProxy::SetVirtualScreenMuteStatus(ScreenId id, boo
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_VIRTUAL_SCREEN_MUTE_STATUS);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
-        repCode = RS_CONNECTION_ERROR;
-        return ERR_INVALID_VALUE;
+        ROSEN_LOGE("%{public}s: Send Request err.", __func__);
     }
 }
 
