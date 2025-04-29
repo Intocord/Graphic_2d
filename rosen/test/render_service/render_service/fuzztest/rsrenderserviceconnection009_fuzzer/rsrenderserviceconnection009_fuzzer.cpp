@@ -56,7 +56,7 @@ const uint8_t DO_SET_WATERMARK = 1;
 const uint8_t TARGET_SIZE = 2;
 
 sptr<RSIRenderServiceConnection> CONN = nullptr;
-const uint8_t* g_data = nullptr;
+const uint8_t* DATA = nullptr;
 size_t g_size = 0;
 size_t g_pos;
 
@@ -65,10 +65,10 @@ T GetData()
 {
     T object {};
     size_t objectSize = sizeof(object);
-    if (g_data == nullptr || objectSize > g_size - g_pos) {
+    if (DATA == nullptr || objectSize > g_size - g_pos) {
         return object;
     }
-    errno_t ret = memcpy_s(&object, objectSize, g_data + g_pos, objectSize);
+    errno_t ret = memcpy_s(&object, objectSize, DATA + g_pos, objectSize);
     if (ret != EOK) {
         return {};
     }
@@ -81,10 +81,10 @@ std::string GetData()
 {
     size_t objectSize = GetData<uint8_t>();
     std::string object(objectSize, '\0');
-    if (g_data == nullptr || objectSize > g_size - g_pos) {
+    if (DATA == nullptr || objectSize > g_size - g_pos) {
         return object;
     }
-    object.assign(reinterpret_cast<const char*>(g_data + g_pos), objectSize);
+    object.assign(reinterpret_cast<const char*>(DATA + g_pos), objectSize);
     g_pos += objectSize;
     return object;
 }
@@ -95,14 +95,14 @@ bool Init(const uint8_t* data, size_t size)
         return false;
     }
 
-    g_data = data;
+    DATA = data;
     g_size = size;
     g_pos = 0;
     return true;
 }
 } // namespace
 
-namespace Mock{
+namespace Mock {
 void CreateVirtualScreenStubbing(ScreenId screenId)
 {
     uint32_t width = GetData<uint32_t>();

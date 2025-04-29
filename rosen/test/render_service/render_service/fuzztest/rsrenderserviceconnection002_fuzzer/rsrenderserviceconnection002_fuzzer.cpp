@@ -54,9 +54,9 @@ namespace {
 const uint8_t DO_CREATE_VIRTUAL_SCREEN = 0,
 const uint8_t DO_SET_VIRTUAL_SCREEN_RESOLUTION = 1,
 const uint8_t DO_SET_VIRTUAL_SCREEN_SURFACE = 2,
-const uint8_t DO_SET_VIRTUAL_SCREEN_BLACKLIST = 3,
-const uint8_t DO_ADD_VIRTUAL_SCREEN_BLACKLIST = 4,
-const uint8_t DO_REMOVE_VIRTUAL_SCREEN_BLACKLIST = 5,
+const uint8_t DO_SET_VIRTUAL_SCREEN_BLACK_LIST = 3,
+const uint8_t DO_ADD_VIRTUAL_SCREEN_BLACK_LIST = 4,
+const uint8_t DO_REMOVE_VIRTUAL_SCREEN_BLACK_LIST = 5,
 const uint8_t DO_SET_VIRTUAL_SCREEN_SECURITY_EXEMPTION_LIST = 6,
 const uint8_t DO_REMOVE_VIRTUAL_SCREEN = 7,
 const uint8_t DO_GET_VIRTUAL_SCREEN_RESOLUTION = 8,
@@ -64,11 +64,11 @@ const uint8_t DO_RESIZE_VIRTUAL_SCREEN = 9,
 const uint8_t DO_SET_VIRTUAL_SCREEN_USING_STATUS = 10,
 const uint8_t DO_SET_VIRTUAL_SCREEN_REFRESH_RATE = 11,
 const uint8_t DO_SET_VIRTUAL_SCREEN_STATUS = 12,
-const uint8_t DO_SET_VIRTUAL_SCREEN_TYPE_BLACKLIST = 13,
+const uint8_t DO_SET_VIRTUAL_SCREEN_TYPE_BLACK_LIST = 13,
 const uint8_t TARGET_SIZE = 14;
 
 sptr<RSIRenderServiceConnection> CONN = nullptr;
-const uint8_t* g_data = nullptr;
+const uint8_t* DATA = nullptr;
 size_t g_size = 0;
 size_t g_pos;
 
@@ -77,10 +77,10 @@ T GetData()
 {
     T object {};
     size_t objectSize = sizeof(object);
-    if (g_data == nullptr || objectSize > g_size - g_pos) {
+    if (DATA == nullptr || objectSize > g_size - g_pos) {
         return object;
     }
-    errno_t ret = memcpy_s(&object, objectSize, g_data + g_pos, objectSize);
+    errno_t ret = memcpy_s(&object, objectSize, DATA + g_pos, objectSize);
     if (ret != EOK) {
         return {};
     }
@@ -93,10 +93,10 @@ std::string GetData()
 {
     size_t objectSize = GetData<uint8_t>();
     std::string object(objectSize, '\0');
-    if (g_data == nullptr || objectSize > g_size - g_pos) {
+    if (DATA == nullptr || objectSize > g_size - g_pos) {
         return object;
     }
-    object.assign(reinterpret_cast<const char*>(g_data + g_pos), objectSize);
+    object.assign(reinterpret_cast<const char*>(DATA + g_pos), objectSize);
     g_pos += objectSize;
     return object;
 }
@@ -107,14 +107,14 @@ bool Init(const uint8_t* data, size_t size)
         return false;
     }
 
-    g_data = data;
+    DATA = data;
     g_size = size;
     g_pos = 0;
     return true;
 }
 } // namespace
 
-namespace Mock{
+namespace Mock {
 void CreateVirtualScreenStubbing(ScreenId screenId)
 {
     uint32_t width = GetData<uint32_t>();
@@ -208,13 +208,13 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
         case OHOS::Rosen::DO_SET_VIRTUAL_SCREEN_SURFACE:
             OHOS::Rosen::DoSetVirtualScreenSurface();
             break;
-        case OHOS::Rosen::DO_SET_VIRTUAL_SCREEN_BLACKLIST:
+        case OHOS::Rosen::DO_SET_VIRTUAL_SCREEN_BLACK_LIST:
             OHOS::Rosen::DoSetVirtualScreenBlackList();
             break;
-        case OHOS::Rosen::DO_ADD_VIRTUAL_SCREEN_BLACKLIST:
+        case OHOS::Rosen::DO_ADD_VIRTUAL_SCREEN_BLACK_LIST:
             OHOS::Rosen::DoAddVirtualScreenBlackList();
             break;
-        case OHOS::Rosen::DO_REMOVE_VIRTUAL_SCREEN_BLACKLIST:
+        case OHOS::Rosen::DO_REMOVE_VIRTUAL_SCREEN_BLACK_LIST:
             OHOS::Rosen::DoRemoveVirtualScreenBlackList();
             break;
         case OHOS::Rosen::DO_SET_VIRTUAL_SCREEN_SECURITY_EXEMPTION_LIST:
@@ -238,7 +238,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
         case OHOS::Rosen::DO_SET_VIRTUAL_SCREEN_STATUS:
             OHOS::Rosen::DoSetVirtualScreenStatus();
             break;
-        case OHOS::Rosen::DO_SET_VIRTUAL_SCREEN_TYPE_BLACKLIST:
+        case OHOS::Rosen::DO_SET_VIRTUAL_SCREEN_TYPE_BLACK_LIST:
             OHOS::Rosen::DoSetVirtualScreenTypeBlackList();
             break;
         default:
