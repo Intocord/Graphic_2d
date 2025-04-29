@@ -132,7 +132,8 @@ public:
     void HandleScreenPowerStatus(ScreenId id, ScreenPowerStatus status);
     bool IsLtpo() const { return isLtpo_; };
     void UniProcessDataForLtpo(uint64_t timestamp, std::shared_ptr<RSRenderFrameRateLinker> rsFrameRateLinker,
-        const FrameRateLinkerMap& appFrameRateLinkers, bool idleTimerExpired, const DvsyncInfo& dvsyncInfo);
+        const FrameRateLinkerMap& appFrameRateLinkers, bool idleTimerExpired, const DvsyncInfo& dvsyncInfo,
+        const std::map<uint64_t, int>& vRatesMap);
     void UniProcessDataForLtps(bool idleTimerExpired);
 
     int32_t GetExpectedFrameRate(const RSPropertyUnit unit, float velocity) const;
@@ -208,7 +209,10 @@ private:
         sptr<VSyncController> appController, sptr<VSyncGenerator> vsyncGenerator);
     void ProcessAncoRefreshRateVote(const std::string& voter, VoteInfo& curVoteInfo);
 
-    uint32_t currRefreshRate_ = 0;
+    // vrate voting to hgm linkerId means that frameLinkerid, appFrameRate means that vrate
+    void CollectVRateChange(uint64_t linkerId, FrameRateRange& appFrameRate);
+
+    std::atomic<uint32_t> currRefreshRate_ = 0;
     uint32_t controllerRate_ = 0;
     std::shared_ptr<uint32_t> pendingRefreshRate_ = nullptr;
     uint64_t pendingConstraintRelativeTime_ = 0;
@@ -253,6 +257,10 @@ private:
     bool isNeedUpdateAppOffset_ = false;
     uint32_t schedulePreferredFps_ = 60;
     int32_t schedulePreferredFpsChange_ = false;
+    std::shared_ptr<RSRenderFrameRateLinker> rsFrameRateLinker_ = nullptr;
+    FrameRateLinkerMap appFrameRateLinkers_;
+    // linkerid is key, vrate is value
+    std::map<uint64_t, int> vRatesMap_;
 };
 } // namespace Rosen
 } // namespace OHOS

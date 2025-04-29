@@ -360,6 +360,13 @@ private:
     bool isScreenRotationAnimating_ = false;
     bool displayNodeRotationChanged_ = false;
     std::vector<std::string> dfxTargetSurfaceNames_;
+
+    std::stack<std::shared_ptr<RSDirtyRegionManager>> surfaceDirtyManager_;
+    std::stack<std::shared_ptr<RSSurfaceRenderNode>> surfaceNode_;
+    int32_t offsetX_ { 0 };
+    int32_t offsetY_ { 0 };
+    bool isTargetUIFirstDfxEnabled_ = false;
+    std::vector<std::string> dfxUIFirstSurfaceNames_;
     PartialRenderType partialRenderType_;
     DirtyRegionDebugType dirtyRegionDebugType_;
     SurfaceRegionDebugType surfaceRegionDebugType_;
