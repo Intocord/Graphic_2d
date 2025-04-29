@@ -117,7 +117,8 @@ private:
     int32_t currentScbPid_ = -1;
     std::vector<int32_t> oldScbPids_ {};
     mutable bool isNeedWaitNewScbPid_ = false;
-    
+
+    friend class DisplayNodeCommandHelper;
 };
 } // namespace OHOS::Rosen
 #endif // RENDER_SERVICE_CLIENT_CORE_RENDER_RS_LOGICAL_DISPLAY_RENDER_NODE_H

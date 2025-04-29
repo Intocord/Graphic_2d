@@ -207,18 +207,8 @@ ErrCode RSRenderServiceConnectionProxy::CreateNode(const RSDisplayNodeConfig& di
         success = false;
         return ERR_INVALID_VALUE;
     }
-    if (!data.WriteUint64(displayNodeConfig.mirrorNodeId)) {
-        ROSEN_LOGE("RSRenderServiceConnectionProxy::CreateNode: WriteUint64 Config.MirrorNodeId err.");
-        success = false;
-        return ERR_INVALID_VALUE;
-    }
     if (!data.WriteUint64(displayNodeConfig.screenId)) {
         ROSEN_LOGE("RSRenderServiceConnectionProxy::CreateNode: WriteUint64 Config.ScreenId err.");
-        success = false;
-        return ERR_INVALID_VALUE;
-    }
-    if (!data.WriteBool(displayNodeConfig.isMirrored)) {
-        ROSEN_LOGE("RSRenderServiceConnectionProxy::CreateNode: WriteBool Config.IsMirrored err.");
         success = false;
         return ERR_INVALID_VALUE;
     }
