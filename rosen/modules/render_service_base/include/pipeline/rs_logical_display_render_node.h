@@ -107,7 +107,7 @@ protected:
     void OnSync() override;
 private:
     explicit RSLogicalDisplayRenderNode(NodeId nodeId,
-        cosnt std::weak_ptr<RSContext>& context = {}, bool isTextureExportNode = false);
+        const std::weak_ptr<RSContext>& context = {}, bool isTextureExportNode = false);
     void InitRenderParams() override;
 
     ScreenId screenId_ = INVALID_SCREEN_ID;

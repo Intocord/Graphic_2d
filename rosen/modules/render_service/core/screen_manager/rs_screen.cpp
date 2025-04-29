@@ -1438,7 +1438,7 @@ bool RSScreen::SetSecurityScreen(bool isSecurityScreen)
     return true;
 }
 
-bool RSScreen::GetSecurityScreen() const
+bool RSScreen::IsSecurityScreen() const
 {
     return isSecurityScreen_;
 }

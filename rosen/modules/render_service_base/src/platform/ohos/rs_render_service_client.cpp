@@ -1362,7 +1362,7 @@ void RSRenderServiceClient::SetScreenOffset(ScreenId id, int32_t offsetX, int32_
 {
     auto renderService = RSRenderServiceConnectHub::GetRenderService();
     if (renderService == nullptr) {
-        return RENDER_SERVICE_NULL;
+        return;
     }
     renderService->SetScreenOffset(id, offsetX, offsetY);
 }
@@ -1371,7 +1371,7 @@ void RSRenderServiceClient::SetSecurityScreen(ScreenId id, bool isSecurityScreen
 {
     auto renderService = RSRenderServiceConnectHub::GetRenderService();
     if (renderService == nullptr) {
-        return RENDER_SERVICE_NULL;
+        return;
     }
     renderService->SetSecurityScreen(id, isSecurityScreen);
 }
@@ -1380,7 +1380,7 @@ void RSRenderServiceClient::SetScreenMirrorConfig(ScreenId id, ScreenId mirrored
 {
     auto renderService = RSRenderServiceConnectHub::GetRenderService();
     if (renderService == nullptr) {
-        return RENDER_SERVICE_NULL;
+        return;
     }
     renderService->SetScreenMirrorConfig(id, mirroredId);
 }
@@ -1389,7 +1389,7 @@ void RSRenderServiceClient::SetVirtualScreenMuteStatus(ScreenId id, bool muteSta
 {
     auto renderService = RSRenderServiceConnectHub::GetRenderService();
     if (renderService == nullptr) {
-        return RENDER_SERVICE_NULL;
+        return;
     }
     renderService->SetVirtualScreenMuteStatus(id, muteStatus);
 }

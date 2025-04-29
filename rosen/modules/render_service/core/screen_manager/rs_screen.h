@@ -182,7 +182,7 @@ public:
     virtual int32_t GetOffsetY() const = 0;
 
     virtual bool SetSecurityScreen(bool isSecurityScreen) = 0;
-    virtual bool GetSecurityScreen() const = 0;
+    virtual bool IsSecurityScreen() const = 0;
 };
 
 namespace impl {
@@ -328,7 +328,7 @@ public:
      int32_t GetOffsetY() const override;
 
      bool SetSecurityScreen(bool isSecurityScreen) override;
-     bool GetSecurityScreen() const override;
+     bool IsSecurityScreen() const override;
 
 private:
     // create hdiScreen and get some information from drivers.
