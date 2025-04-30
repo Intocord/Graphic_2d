@@ -142,6 +142,14 @@ std::vector<RectI> RSUniRenderUtil::MergeDirtyHistory(DrawableV2::RSDisplayRende
     }
     if (!uniParam->IsDirtyAlignEnabled()) {
         ExpandDamageRegionToSingleRect(damageRegion);
+    } else {
+        auto expandDamageRegion = damageRegion.GetAlignedRegion(MAX_DIRTY_ALIGNMENT_SIZE);
+        if (expandDamageRegion.Area() > damageRegion.GetBound().Area()) {
+            damageRegion = Occlusion::Region{ damageRegion.GetBound() };
+        }
+    }
+    if (damageRegion.size() <= 1) {
+        uniParam->SetDirtyAlignEnabled(false);
     }
     Occlusion::Region drawnRegion;
     if (screenInfo.isSamplingOn && screenInfo.samplingScale > 0) {
@@ -350,9 +358,6 @@ void RSUniRenderUtil::SetDrawRegionForQuickReject(
     const Occlusion::Region mergedDirtyRects)
 {
     auto rectsForQuickReject = mergedDirtyRects.GetRegionRectIs();
-    for (const auto& rect : mergedDirtyRects.GetRegionRects()) {
-        rectsForQuickReject.push_back(rect.ToRectI());
-    }
     for (auto it = allSurfaceDrawables.rbegin(); it != allSurfaceDrawables.rend(); ++it) {
         auto surfaceNodeDrawable = std::static_pointer_cast<DrawableV2::RSSurfaceRenderNodeDrawable>(*it);
         if (surfaceNodeDrawable == nullptr) {

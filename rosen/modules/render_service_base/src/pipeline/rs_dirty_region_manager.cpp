@@ -80,12 +80,6 @@ void RSDirtyRegionManager::MergeHwcDirtyRect(const RectI& rect)
     } else {
         hwcDirtyRegion_ = hwcDirtyRegion_.JoinRect(rect);
     }
-    Occlusion::Region tempRegion = Occlusion::Region(Occlusion::Rect(rect));
-    for (auto& r : advancedDirtyRegion_) {
-        Occlusion::Region region = Occlusion::Region(Occlusion::Rect(r));
-        tempRegion.OrSelf(region);
-    }
-    advancedDirtyRegion_ = tempRegion.GetRegionRectIs();
 }
 
 bool RSDirtyRegionManager::MergeDirtyRectIfIntersect(const RectI& rect)
@@ -397,7 +391,6 @@ void RSDirtyRegionManager::ResetDirtyAsSurfaceSize()
     const auto& rect = activeSurfaceRect_.IsEmpty() ? surfaceRect_ : activeSurfaceRect_;
     dirtyRegion_ = rect;
     currentFrameDirtyRegion_ = rect;
-    advancedDirtyRegion_ = {rect};
     currentFrameAdvancedDirtyRegion_ = {rect};
     dirtyRegionForQuickReject_ = {rect};
 }
