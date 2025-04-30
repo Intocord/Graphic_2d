@@ -102,7 +102,7 @@ bool RSModifierManager::Animate(int64_t time, int64_t vsyncPeriod)
         bool isFinished = false;
         AnimationId animId = animation->GetAnimationId();
         if (!JudgeAnimateWhetherSkip(animId, time, vsyncPeriod)) {
-            isFinished = animation->Animate(time);
+            [[maybe_unused]] auto [isFinished, leftStartDelay] = animation->Animate(time);
         }
 
         if (isFinished) {
