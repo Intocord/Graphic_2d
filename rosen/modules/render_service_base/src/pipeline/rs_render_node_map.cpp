@@ -179,6 +179,9 @@ bool RSRenderNodeMap::RegisterRenderNode(const std::shared_ptr<RSBaseRenderNode>
     } else if (nodePtr->GetType() == RSRenderNodeType::LOGICAL_DISPLAY_NODE) {
         auto logicalDisplayNode = nodePtr->ReinterpretCastTo<RSLogicalDisplayRenderNode>();
         logicalDisplayNodeMap_.emplace(id, logicalDisplayNode);
+    } else if (nodePtr->GetType() == RSRenderNodeType::DISPLAY_NODE) {
+        auto displayNode = nodePtr->ReinterpretCastTo<RSDisplayRenderNode>();
+        displayNodeMap_.emplace(id, displayNode);
     }
     return true;
 }
@@ -196,18 +199,6 @@ bool RSRenderNodeMap::UnRegisterUnTreeNode(NodeId id)
         return true;
     }
     return false;
-}
-
-bool RSRenderNodeMap::RegisterDisplayRenderNode(const std::shared_ptr<RSDisplayRenderNode>& nodePtr)
-{
-    NodeId id = nodePtr->GetId();
-    pid_t pid = ExtractPid(id);
-    if (!(renderNodeMap_[pid].insert({ id, nodePtr })).second) {
-        return false;
-    }
-    displayNodeMap_.emplace(id, nodePtr);
-    nodePtr->OnRegister(context_);
-    return true;
 }
 
 void RSRenderNodeMap::UnregisterRenderNode(NodeId id)

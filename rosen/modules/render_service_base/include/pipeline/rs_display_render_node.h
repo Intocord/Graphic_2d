@@ -75,6 +75,8 @@ public:
         return screenId_;
     }
 
+    void UpdateScreenInfo(ScreenInfoExt info);
+
     static void SetReleaseTask(ReleaseDmaBufferTask callback);
 
     void SetRogSize(uint32_t rogWidth, uint32_t rogHeight)
@@ -112,16 +114,6 @@ public:
     void SetHasChildCrossNode(bool hasChildCrossNode)
     {
         hasChildCrossNode_ = hasChildCrossNode;
-    }
-
-    bool IsMirrorScreen() const
-    {
-        return isMirrorScreen_;
-    }
-
-    void SetIsMirrorScreen(bool isMirrorScreen)
-    {
-        isMirrorScreen_ = isMirrorScreen;
     }
 
     void SetIsFirstVisitCrossNodeDisplay(bool isFirstVisitCrossNodeDisplay)
@@ -608,11 +600,10 @@ protected:
     void OnSync() override;
 private:
     explicit RSDisplayRenderNode(
-        NodeId id, const RSDisplayNodeConfig& config, const std::weak_ptr<RSContext>& context = {});
+        NodeId id, const ScreenInfoExt& screenInfo, const std::weak_ptr<RSContext>& context = {});
     void InitRenderParams() override;
 
     bool hasChildCrossNode_ = false;
-    bool isMirrorScreen_ = false;
     bool isFirstVisitCrossNodeDisplay_ = false;
     bool forceSoftComposite_ { false };
     bool isMirroredDisplay_ = false;

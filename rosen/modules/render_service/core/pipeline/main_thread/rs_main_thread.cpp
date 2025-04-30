@@ -81,6 +81,7 @@
 #include "pipeline/rs_processor_factory.h"
 #include "pipeline/render_thread/rs_render_engine.h"
 #include "pipeline/main_thread/rs_render_service_visitor.h"
+#include "pipeline/rs_logical_display_render_node.h"
 #include "pipeline/rs_root_render_node.h"
 #include "pipeline/rs_surface_buffer_callback_manager.h"
 #include "pipeline/rs_surface_render_node.h"
@@ -699,6 +700,8 @@ void RSMainThread::Init()
         }
         screenManager->SetScreenSwitchStatus(status);
     });
+    RegisterScreenNodeListener();
+
     auto delegate = RSFunctionalDelegate::Create();
     delegate->SetRepaintCallback([this]() {
         bool isOverDrawEnabled = RSOverdrawController::GetInstance().IsEnabled();
@@ -2786,6 +2789,72 @@ void RSMainThread::CheckSystemSceneStatus()
             break;
         }
     }
+}
+
+void RSMainThread::RegisterScreenNodeListener()
+{
+    auto screenManager = CreateOrGetScreenManager();
+    if (!screenManager) {
+        RS_LOGE("%{public}s failed: screenManager is null.", __func__);
+    }
+
+    screenManager->RegisterScreenNodeCallback([this](ScreenInfoExt screenInfo, bool connected) {
+        PostSyncTask([this, &screenInfo, connected]() {
+            auto& nodeMap = context_->GetMutableNodeMap();
+            if (connected) {
+                auto node = std::shared_ptr<RSDisplayRenderNode>(new RSDisplayRenderNode(GenerateUniqueNodeIdForRS(),
+                    screenInfo, context_->weak_from_this()), RSRenderNodeGC::NodeDestructor);
+                nodeMap.RegisterRenderNode(node);
+                context_->GetGlobalRootRenderNode()->AddChild(node);
+                if (screenInfo.isMirror) {
+                    nodeMap.TraverseDisplayNodes(
+                        [&screenInfo, &node](const std::shared_ptr<RSDisplayRenderNode>& sourceNode) {
+                        if (sourceNode && sourceNode->GetScreenId() == screenInfo.mirroredId) {
+                            node->SetMirrorSource(sourceNode);
+                        }
+                    });
+                }
+            } else {
+                std::shared_ptr<RSDisplayRenderNode> displayNode = nullptr;
+                nodeMap.TraverseDisplayNodes(
+                    [&screenInfo, &displayNode](const std::shared_ptr<RSDisplayRenderNode>& node) {
+                    if (node && node->GetScreenId() == screenInfo.id) {
+                        displayNode = node;
+                    }
+                });
+                if (displayNode == nullptr) {
+                    return;
+                }
+                context_->GetGlobalRootRenderNode()->RemoveChild(displayNode);
+                nodeMap.UnRegisterRenderNode(displayNode->GetId());
+            }
+        });
+    });
+
+    screenManager->RegisterScreenInfoCallback([this](ScreenInfoExt screenInfo) {
+        PostSyncTask([this, &screenInfo]() {
+            auto& nodeMap = context_->GetMutableNodeMap();
+            std::shared_ptr<RSDisplayRenderNode> displayNode = nullptr;
+            nodeMap.TraverseDisplayNodes(
+                [&screenInfo, &displayNode](const std::shared_ptr<RSDisplayRenderNode>& node) {
+                if (node && node->GetScreenId() == screenInfo.id) {
+                    displayNode = node;
+                }
+            });
+
+            displayNode->UpdateScreenInfo(screenInfo);
+            if (screenInfo.isMirror) {
+                nodeMap.TraverseDisplayNodes(
+                    [&screenInfo, &displayNode](const std::shared_ptr<RSDisplayRenderNode>& sourceNode) {
+                    if (sourceNode && sourceNode->GetScreenId() == screenInfo.mirroredId) {
+                        displayNode->SetMirrorSource(sourceNode);
+                    }
+                });
+            } else {
+                displayNode->ResetMirrorSource();
+            }
+        });
+    });
 }
 
 void RSMainThread::CallbackDrawContextStatusToWMS(bool isUniRender)

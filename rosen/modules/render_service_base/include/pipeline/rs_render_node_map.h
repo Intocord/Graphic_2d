@@ -33,7 +33,6 @@ class RSLogicalDisplayRenderNode;
 class RSB_EXPORT RSRenderNodeMap final {
 public:
     bool RegisterRenderNode(const std::shared_ptr<RSBaseRenderNode>& nodePtr);
-    bool RegisterDisplayRenderNode(const std::shared_ptr<RSDisplayRenderNode>& nodePtr);
     void UnregisterRenderNode(NodeId id);
 
     void RegisterUnTreeNode(NodeId id);

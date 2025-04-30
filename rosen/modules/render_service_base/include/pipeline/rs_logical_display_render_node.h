@@ -38,7 +38,7 @@ public:
     void Process(const std::shared_ptr<RSNodeVisitor>& visitor) override;
     void UpdateRenderParams() override {}
 
-    RSRenderNodeType GetType() const override 
+    RSRenderNodeType GetType() const override
     {
         return Type;
     }

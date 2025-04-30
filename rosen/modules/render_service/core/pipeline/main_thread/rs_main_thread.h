@@ -481,6 +481,7 @@ private:
     void SetRSEventDetectorLoopStartTag();
     void SetRSEventDetectorLoopFinishTag();
     void CheckSystemSceneStatus();
+    void RegisterScreenNodeListener();
     // ROG: Resolution Online Government
     void UpdateRogSizeIfNeeded();
     void UpdateDisplayNodeScreenId();
