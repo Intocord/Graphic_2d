@@ -35,13 +35,31 @@ void RSRenderAnimation::DumpAnimation(std::string& out) const
         out += ", NodeName:" + targetName_;
     }
     out += ", Duration:" + std::to_string(animationFraction_.GetDuration());
-    out += ", StartDelay:" + std::to_string(animationFraction_.GetStartDelay());
-    out += ", Speed:" + std::to_string(animationFraction_.GetSpeed());
-    out += ", RepeatCount:" + std::to_string(animationFraction_.GetRepeatCount());
-    out += ", AutoReverse:" + std::to_string(animationFraction_.GetAutoReverse());
-    out += ", Direction:" + std::to_string(animationFraction_.GetDirection());
-    out += ", FillMode:" + std::to_string(static_cast<int>(animationFraction_.GetFillMode()));
-    out += ", RepeatCallbackEnable:" + std::to_string(animationFraction_.GetRepeatCallbackEnable());
+    out += ", runningTime:" + std::to_string(animationFraction_.GetRunningTime());
+    if (animationFraction_.GetLeftDelayTime() != 0) {
+        out += ", GetLeftDelayTime:" + std::to_string(animationFraction_.GetLeftDelayTime());
+    }
+    if (animationFraction_.GetStartDelay() != 0) {
+        out += ", StartDelay:" + std::to_string(animationFraction_.GetStartDelay());
+    }
+    if (ROSEN_NE(animationFraction_.GetSpeed(), 1.0f)) {
+        out += ", Speed:" + std::to_string(animationFraction_.GetSpeed());
+    }
+    if (animationFraction_.GetRepeatCount() != 1) {
+        out += ", RepeatCount:" + std::to_string(animationFraction_.GetRepeatCount());
+    }
+    if (animationFraction_.GetAutoReverse()) {
+        out += ", AutoReverse:" + std::to_string(animationFraction_.GetAutoReverse());
+    }
+    if (!animationFraction_.GetDirection()) {
+        out += ", Direction:" + std::to_string(animationFraction_.GetDirection());
+    }
+    if (animationFraction_.GetFillMode() != FillMode::FORWARDS) {
+        out += ", FillMode:" + std::to_string(static_cast<int>(animationFraction_.GetFillMode()));
+    }
+    if (animationFraction_.GetRepeatCallbackEnable()) {
+        out += ", RepeatCallbackEnable:" + std::to_string(animationFraction_.GetRepeatCallbackEnable());
+    }
     out += ", FrameRateRange_min:" + std::to_string(animationFraction_.GetFrameRateRange().min_);
     out += ", FrameRateRange_max:" + std::to_string(animationFraction_.GetFrameRateRange().max_);
     out += ", FrameRateRange_prefered:" + std::to_string(animationFraction_.GetFrameRateRange().preferred_);
@@ -265,7 +283,7 @@ void RSRenderAnimation::ProcessOnRepeatFinish()
     RSMessageProcessor::Instance().AddUIMessage(ExtractPid(id_), command);
 }
 
-bool RSRenderAnimation::Animate(int64_t time)
+std::tuple<bool, int64_t> RSRenderAnimation::Animate(int64_t time)
 {
     // calculateAnimationValue_ is embedded modify for stat animate frame drop
     calculateAnimationValue_ = true;
@@ -273,18 +291,18 @@ bool RSRenderAnimation::Animate(int64_t time)
     if (!IsRunning()) {
         ROSEN_LOGD("RSRenderAnimation::Animate, IsRunning is false!");
         RS_OPTIONAL_TRACE_NAME_FMT("Animation[%llu] animate not running, state is [%d]", id_, state_);
-        return state_ == AnimationState::FINISHED;
+        return { state_ == AnimationState::FINISHED, 0 };
     }
 
     // set start time and return
     if (needUpdateStartTime_) {
         SetStartTime(time);
-        return state_ == AnimationState::FINISHED;
+        return { state_ == AnimationState::FINISHED, 0 };
     }
 
     // if time not changed since last frame, return
     if (time == animationFraction_.GetLastFrameTime()) {
-        return state_ == AnimationState::FINISHED;
+        return { state_ == AnimationState::FINISHED, 0 };
     }
 
     if (needInitialize_) {
@@ -296,12 +314,12 @@ bool RSRenderAnimation::Animate(int64_t time)
     float frameInterval = (time - animationFraction_.GetLastFrameTime()) * 1.0f / NS_TO_S;
 
     // convert time to fraction
-    auto [fraction, isInStartDelay, isFinished, isRepeatFinished] = animationFraction_.GetAnimationFraction(time);
-    if (isInStartDelay) {
+    auto [fraction, leftDelayTime, isFinished, isRepeatFinished] = animationFraction_.GetAnimationFraction(time);
+    if (leftDelayTime > 0) {
         calculateAnimationValue_ = false;
         ProcessFillModeOnStart(fraction);
-        ROSEN_LOGD("RSRenderAnimation::Animate, isInStartDelay is true");
-        return false;
+        ROSEN_LOGD("RSRenderAnimation::Animate, leftDelayTime %{public}" PRId64 "", leftDelayTime);
+        return { false, leftDelayTime };
     }
 
     RecordLastAnimateValue();
@@ -315,9 +333,9 @@ bool RSRenderAnimation::Animate(int64_t time)
     if (isFinished) {
         ProcessFillModeOnFinish(fraction);
         ROSEN_LOGD("RSRenderAnimation::Animate, isFinished is true");
-        return true;
+        return { true, 0 };
     }
-    return isFinished;
+    return { isFinished, 0 };
 }
 
 void RSRenderAnimation::SetStartTime(int64_t time)
