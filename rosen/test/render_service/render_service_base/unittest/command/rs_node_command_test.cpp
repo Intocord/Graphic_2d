@@ -227,7 +227,7 @@ HWTEST_F(RSNodeCommandTest, SetNodeName001, TestSize.Level1)
  * @tc.name: MarkRepaintBoundary
  * @tc.desc: test results of MarkRepaintBoundary
  * @tc.type: FUNC
- * @tc.require:
+ * @tc.require: issuesIC50OX
  */
 HWTEST_F(RSNodeCommandTest, MarkRepaintBoundary, TestSize.Level1)
 {

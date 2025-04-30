@@ -3099,7 +3099,7 @@ HWTEST_F(RSRenderNodeTest, GetIsFullChildrenListValid, TestSize.Level1)
  * @tc.name: RepaintBoundary
  * @tc.desc: Test function MarkRepaintBoundary and IsRepaintBoundary
  * @tc.type: FUNC
- * @tc.require:
+ * @tc.require: issuesIC50OX
  */
 HWTEST_F(RSRenderNodeTest, RepaintBoundary, TestSize.Level1)
 {

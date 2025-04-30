@@ -16,10 +16,10 @@
 #include "ui/rs_node.h"
 
 #include <algorithm>
-#include <vector>
 #include <memory>
 #include <sstream>
 #include <string>
+#include <vector>
 
 #include "rs_trace.h"
 #include "sandbox_utils.h"

@@ -648,7 +648,7 @@ HWTEST_F(RSRenderParamsTest, OnSync_002, TestSize.Level2)
  * @tc.name: RepaintBoundary
  * @tc.desc: Test function MarkRepaintBoundary and IsRepaintBoundary
  * @tc.type:FUNC
- * @tc.require:
+ * @tc.require: issuesIC50OX
  */
 HWTEST_F(RSRenderParamsTest, RepaintBoundary, TestSize.Level2)
 {
