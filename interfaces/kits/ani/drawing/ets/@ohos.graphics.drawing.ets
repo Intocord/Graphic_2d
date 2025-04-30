@@ -340,6 +340,124 @@ namespace drawing {
      */
     native reset(): void;
   }
+
+  export class Canvas {
+    static { loadLibrary("drawing_ani"); }
+    private nativeObj: long = 0;
+
+    /**
+     * Constructor for the Canvas.
+     * @param { image.PixelMap } pixelmap - PixelMap.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 11
+     */
+    native constructor(pixelmap: image.PixelMap);
+
+    /**
+     * Draws the specified source image onto the canvas,
+     * scaled and translated to the destination rectangle.
+     * @param { image.PixelMap } pixelmap - The source image.
+     * @param { common2D.Rect } dstRect - The area of destination canvas.
+     * @param { SamplingOptions } samplingOptions - SamplingOptions used to describe the sampling mode.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native drawImageRect(pixelmap: image.PixelMap, dstRect: common2D.Rect, samplingOptions?: SamplingOptions): void;
+
+    /**
+     * Draws the pixelmap base on the mesh which is evenly distributed across the pixelmap.
+     * @param { image.PixelMap } pixelmap - The pixelmap to draw using the mesh.
+     * @param { number } meshWidth - The number of columns in the mesh.
+     * @param { number } meshHeight - The number of rows in the mesh.
+     * @param { Array<number> } vertices - Array of vertices, specifying where the mesh should be drawn.
+     * @param { number } vertOffset - Number of vert elements to skip before drawing.
+     * @param { Array<number> } colors - Array of colors, specifying a color at each vertex.
+     * @param { number } colorOffset - Number of color elements to skip before drawing.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native drawPixelMapMesh(pixelmap: image.PixelMap, meshWidth: number, meshHeight: number,
+      vertices: Array<number>, vertOffset: number, colors: Array<number>, colorOffset: number): void;
+
+    /**
+     * Set pen to a canvas.
+     * @param { Pen } pen - object.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 11
+     */
+    native attachPen(pen: Pen): void;
+
+    /**
+     * Set brush to a canvas.
+     * @param { Brush } brush - Object.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 11
+     */
+    native attachBrush(brush: Brush): void;
+
+    /**
+     * Unset pen to a canvas.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 11
+     */
+    native detachPen(): void;
+
+    /**
+     * Unset brush to a canvas.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 11
+     */
+    native detachBrush(): void;
+
+    /**
+     * Saves the current canvas status (canvas matrix) to the top of the stack.
+     * @returns { number } Return the number of saved states.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native save(): number;
+
+    /**
+     * Saves matrix and clip, and allocates a bitmap for subsequent drawing.
+     * Calling restore discards changes to matrix and clip, and draws the bitmap.
+     * @param { common2D.Rect | null} rect - Optional layer size. The default value is null.
+     * @param { Brush | null} brush - Optional brush effect used to draw the layer. The default value is null.
+     * @returns { number } Return the number of saved states before this call.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: Mandatory parameters are left unspecified.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native saveLayer(rect?: common2D.Rect | null, brush?: Brush | null): number;
+
+    /**
+     * Restores the canvas status (canvas matrix) saved on the top of the stack.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native restore(): void;
+
+    /**
+     * Rotates by degrees, positive degrees rotates clockwise.
+     * @param { number } degrees - Indicates the amount to rotate, in degrees.
+     * @param { number } sx - Indicates the x-axis value of the point to rotate about.
+     * @param { number } sy - Indicates the y-axis value of the point to rotate about.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native rotate(degrees: number, sx: number, sy: number) : void;
+  }
 }
 
 export default drawing;

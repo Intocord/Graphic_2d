@@ -63,6 +63,7 @@ ohos_shared_library("drawing_ani") {
   sources = [
     "ani_drawing_module.cpp",
     "ani_drawing_utils.cpp",
+    "canvas_ani/ani_canvas.cpp",
     "brush_ani/ani_brush.cpp",
     "pen_ani/ani_pen.cpp",
   ]
