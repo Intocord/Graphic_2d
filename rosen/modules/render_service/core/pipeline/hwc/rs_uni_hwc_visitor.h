@@ -36,14 +36,14 @@ public:
     bool UpdateIsOffscreen(RSCanvasRenderNode& node);
     void RestoreIsOffscreen(bool isOffscreen) { isOffscreen_ = isOffscreen; }
 
-    const Color& FindAppBackgroundColor(RSSurfaceRenderNode& node);
+    Color FindAppBackgroundColor(RSSurfaceRenderNode& node);
     bool CheckNodeOcclusion(const std::shared_ptr<RSRenderNode>& node,
         const RectI& nodeAbsRect, Color& nodeBgColor);
-    bool CheckBranchOcclusion(const std::shared_ptr<RSRenderNode>& branchNode,
+    bool CheckSubTreeOcclusion(const std::shared_ptr<RSRenderNode>& branchNode,
         const RectI& nodeAbsRect, std::stack<Color>& nodeBgColor);
-    bool GetSolidLayerEnabled();
-    void SolidLayerDisabled(RSSurfaceRenderNode& node);
-    void SolidLayerEnabled(RSSurfaceRenderNode& node);
+    void ProcessSolidLayerDisabled(RSSurfaceRenderNode& node);
+    void ProcessSolidLayerEnabled(RSSurfaceRenderNode& node);
+
     void UpdateHwcNodeEnableByBackgroundAlpha(RSSurfaceRenderNode& node);
     void UpdateHwcNodeEnableByBufferSize(RSSurfaceRenderNode& node);
     void UpdateHwcNodeEnableByRotateAndAlpha(std::shared_ptr<RSSurfaceRenderNode>& node);
@@ -71,6 +71,15 @@ public:
     void UpdatePrepareClip(RSRenderNode& node);
     void UpdateTopSurfaceSrcRect(RSSurfaceRenderNode& node,
         const Drawing::Matrix& absMatrix, const RectI& absRect);
+
+    bool IsDisableHwcOnExpandScreen() const;
+
+    void UpdateHwcNodeInfo(RSSurfaceRenderNode& node, const Drawing::Matrix& absMatrix,
+        bool subTreeSkipped = false);
+        
+    void PrintHiperfCounterLog(const char* const counterContext, uint64_t counter);
+    void PrintHiperfLog(RSSurfaceRenderNode* node, const char* const disabledContext);
+    void PrintHiperfLog(std::shared_ptr<RSSurfaceRenderNode>& node, const char* const disabledContext);
 
     // DFX
     HwcDisabledReasonCollection& Statistics() { return hwcDisabledReasonCollection_; }

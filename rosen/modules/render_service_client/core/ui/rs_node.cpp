@@ -1831,6 +1831,13 @@ void RSNode::SetUICompositingFilter(const OHOS::Rosen::Filter* compositingFilter
             auto stretchPercent = pixelStretchPara->GetStretchPercent();
             SetPixelStretchPercent(stretchPercent, pixelStretchPara->GetTileMode());
         }
+        if (filterPara->GetParaType() == FilterPara::RADIUS_GRADIENT_BLUR) {
+            auto para = std::static_pointer_cast<RadiusGradientBlurPara>(filterPara);
+            auto linearGradientBlurPara = std::make_shared<RSLinearGradientBlurPara>(para->GetBlurRadius(),
+                para->GetFractionStops(), para->GetDirection());
+            linearGradientBlurPara->isRadiusGradient_ = true;
+            SetLinearGradientBlurPara(linearGradientBlurPara);
+        }
     }
 }
 
@@ -3438,18 +3445,6 @@ RSNode::SharedPtr RSNode::GetParent()
     return rsUIContext_.lock() ? rsUIContext_.lock()->GetNodeMap().GetNode(parent_)
                                : RSNodeMap::Instance().GetNode(parent_);
 }
-
-#ifdef RS_ENABLE_VK
-bool RSNode::IsHybridRenderCanvas() const
-{
-    return hybridRenderCanvas_;
-}
-
-void RSNode::SetHybridRenderCanvas(bool hybridRenderCanvas)
-{
-    hybridRenderCanvas_ = hybridRenderCanvas;
-}
-#endif
 
 void RSNode::DumpTree(int depth, std::string& out) const
 {
