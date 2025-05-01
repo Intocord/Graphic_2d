@@ -46,6 +46,7 @@ public:
     virtual void SetNodeId(NodeId id) {};
     virtual void SetPaint(Paint paint) {};
     virtual void Purge() {};
+    virtual bool IsValid() {return false;};
 };
 
 class DRAWING_API ExtendImageBaseObj {

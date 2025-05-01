@@ -70,6 +70,19 @@ Drawing::ColorType GetColorTypeFromVKFormat(VkFormat vkFormat)
             return Drawing::COLORTYPE_RGBA_8888;
     }
 }
+
+bool WaitFence(const sptr<SyncFence>& fence)
+{
+    if (fence == nullptr) {
+        return false;
+    }
+    int ret = fence->Wait(FENCE_WAIT_TIME);
+    auto fenceFd = fence->Get();
+    if (ret < 0 && fenceFd != -1) {
+        return false;
+    }
+    return true;
+}
 #endif
 
 RSExtendImageObject::RSExtendImageObject(const std::shared_ptr<Drawing::Image>& image,
@@ -135,6 +148,11 @@ void RSExtendImageObject::Purge()
     if (rsImage_) {
         rsImage_->Purge();
     }
+}
+
+bool RSExtendImageObject::IsValid()
+{
+    return rsImage_ != nullptr && rsImage_->GetPixelMap() != nullptr;
 }
 
 void RSExtendImageObject::Playback(Drawing::Canvas& canvas, const Drawing::Rect& rect,
@@ -756,9 +774,14 @@ UNMARSHALLING_REGISTER(DrawHybridPixelMapOpItem, DrawOpItem::HYBRID_RENDER_PIXEL
  
 DrawHybridPixelMapOpItem::DrawHybridPixelMapOpItem(
     const DrawCmdList& cmdList, DrawHybridPixelMapOpItem::ConstructorHandle* handle)
-    : DrawWithPaintOpItem(cmdList, handle->paintHandle, HYBRID_RENDER_PIXELMAP_OPITEM), sampling_(handle->sampling)
+    : DrawWithPaintOpItem(cmdList, handle->paintHandle, HYBRID_RENDER_PIXELMAP_OPITEM), sampling_(handle->sampling),
+    isRenderForeground_(handle->isRenderForeground)
 {
     objectHandle_ = CmdListHelper::GetImageObjectFromCmdList(cmdList, handle->objectHandle);
+    auto entry = CmdListHelper::GetSurfaceBufferEntryFromCmdList(cmdList, handle->entryId);
+    if (entry != nullptr) {
+        fence_ = entry->acquireFence_;
+    }
 }
 
 DrawHybridPixelMapOpItem::DrawHybridPixelMapOpItem(const std::shared_ptr<Media::PixelMap>& pixelMap,
@@ -773,7 +796,9 @@ void DrawHybridPixelMapOpItem::Marshalling(DrawCmdList& cmdList)
     PaintHandle paintHandle;
     GenerateHandleFromPaint(cmdList, paint_, paintHandle);
     auto objectHandle = CmdListHelper::AddImageObjectToCmdList(cmdList, objectHandle_);
-    cmdList.AddOp<ConstructorHandle>(objectHandle, sampling_, paintHandle);
+    uint32_t entryId = CmdListHelper::AddSurfaceBufferEntryToCmdList(cmdList,
+        std::make_shared<SurfaceBufferEntry>(nullptr, fence_));
+    cmdList.AddOp<ConstructorHandle>(objectHandle, sampling_, paintHandle, entryId, isRenderForeground_);
 }
  
 std::shared_ptr<DrawOpItem> DrawHybridPixelMapOpItem::Unmarshalling(const DrawCmdList& cmdList, void* handle)
@@ -804,9 +829,15 @@ void DrawHybridPixelMapOpItem::Playback(Canvas* canvas, const Rect* rect)
     filter.SetColorFilter(ColorFilter::CreateBlendModeColorFilter(paintCanvas->GetEnvForegroundColor(),
         BlendMode::SRC_ATOP));
     paint_.SetFilter(filter);
-
-    objectHandle_->SetPaint(paint_);
-    paintCanvas->AttachPaint(paint_);
+    if (isRenderForeground_) {
+        objectHandle_->SetPaint(paint_);
+        paintCanvas->AttachPaintWithColor(paint_);
+    } else {
+        paintCanvas->AttachPaint(paint_);
+    }
+    if (objectHandle_->IsValid() && !WaitFence(fence_)) {
+        RS_TRACE_NAME("DrawHybridPixelMap waitfence error");
+    }
     objectHandle_->Playback(*paintCanvas, *rect, sampling_, false);
 }
  
@@ -814,6 +845,10 @@ void DrawHybridPixelMapOpItem::DumpItems(std::string& out) const
 {
     out += " sampling";
     sampling_.Dump(out);
+    out += " foreground:" + std::to_string(isRenderForeground_);
+    if (fence_ != nullptr) {
+        out += " fenceFd:" + std::to_string(fence_->Get());
+    }
 }
 #endif
 
