@@ -14,6 +14,7 @@
  */
 #include "pipeline/rs_logical_display_render_node.h"
 #include "params/rs_logical_display_render_params.h"
+#include "visitor/rs_node_visitor.h"
 
 namespace OHOS::Rosen {
 RSLogicalDisplayRenderNode::RSLogicalDisplayRenderNode(NodeId nodeId,

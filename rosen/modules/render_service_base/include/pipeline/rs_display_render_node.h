@@ -63,6 +63,8 @@ public:
     using SharedPtr = std::shared_ptr<RSDisplayRenderNode>;
     static inline constexpr RSRenderNodeType Type = RSRenderNodeType::DISPLAY_NODE;
 
+    explicit RSDisplayRenderNode(
+        NodeId id, const ScreenInfoExt& screenInfo, const std::weak_ptr<RSContext>& context = {});
     ~RSDisplayRenderNode() override;
     void SetIsOnTheTree(bool flag, NodeId instanceRootNodeId = INVALID_NODEID,
         NodeId firstLevelNodeId = INVALID_NODEID, NodeId cacheNodeId = INVALID_NODEID,
@@ -599,8 +601,6 @@ public:
 protected:
     void OnSync() override;
 private:
-    explicit RSDisplayRenderNode(
-        NodeId id, const ScreenInfoExt& screenInfo, const std::weak_ptr<RSContext>& context = {});
     void InitRenderParams() override;
 
     bool hasChildCrossNode_ = false;

@@ -37,12 +37,12 @@ RSDisplayRenderNode::RSDisplayRenderNode(
       virtualScreenMuteStatus_(screenInfo.virtualScreenMuteStatus),
       offsetX_(screenInfo.offsetX),
       offsetY_(screenInfo.offsetY),
-      screenId_(screenInfo.screenId),
+      screenId_(screenInfo.id),
       dirtyManager_(std::make_shared<RSDirtyRegionManager>(true))
 {
     RS_LOGI("RSScreen RSDisplayRenderNode ctor id:%{public}" PRIu64 ", config[screenid:%{public}" PRIu64
-        ", isMirrored:%{public}d, mirrorNodeId:%{public}" PRIu64,
-        id, screenId_, isMirroredDisplay_, screenInfo.mirrorNodeId);
+        ", isMirrored:%{public}d, mirroredScreenId:%{public}" PRIu64,
+        id, screenId_, isMirroredDisplay_, screenInfo.mirroredId);
     MemoryInfo info = {sizeof(*this), ExtractPid(id), id, 0, MEMORY_TYPE::MEM_RENDER_NODE, ExtractPid(id)};
     MemoryTrack::Instance().AddNodeRecord(id, info);
     MemorySnapshot::Instance().AddCpuMemory(ExtractPid(id), sizeof(*this));

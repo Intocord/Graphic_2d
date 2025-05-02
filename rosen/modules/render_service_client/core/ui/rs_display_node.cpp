@@ -120,7 +120,7 @@ RSDisplayNode::SharedPtr RSDisplayNode::Unmarshalling(Parcel& parcel)
         return prevNode->ReinterpretCastTo<RSDisplayNode>();
     }
 
-    RSDisplayNodeConfig config { .screenId = screenId, .isMirrored = isMirrored };
+    RSDisplayNodeConfig config { .screenId = screenId };
 
     SharedPtr displayNode(new RSDisplayNode(config, id));
     RSNodeMap::MutableInstance().RegisterNode(displayNode); // ToDo
@@ -218,11 +218,7 @@ void RSDisplayNode::SetScreenRotation(const uint32_t& rotation)
 
 RSDisplayNode::RSDisplayNode(const RSDisplayNodeConfig& config, std::shared_ptr<RSUIContext> rsUIContext)
     : RSNode(true, false, rsUIContext, true), screenId_(config.screenId)
-{
-    (void)screenId_;
-    (void)offsetX_;
-    (void)offsetY_;
-}
+{}
 
 RSDisplayNode::RSDisplayNode(const RSDisplayNodeConfig& config, NodeId id, std::shared_ptr<RSUIContext> rsUIContext)
     : RSNode(true, id, false, rsUIContext, true), screenId_(config.screenId)

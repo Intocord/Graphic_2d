@@ -2826,7 +2826,7 @@ void RSMainThread::RegisterScreenNodeListener()
                     return;
                 }
                 context_->GetGlobalRootRenderNode()->RemoveChild(displayNode);
-                nodeMap.UnRegisterRenderNode(displayNode->GetId());
+                nodeMap.UnregisterRenderNode(displayNode->GetId());
             }
         });
     });

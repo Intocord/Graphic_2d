@@ -3312,7 +3312,7 @@ void RSRenderServiceConnectionProxy::SetScreenOffset(ScreenId id, int32_t offset
         ROSEN_LOGE("%{public}s: WriteInterfaceToken GetDescriptor err.", __func__);
         return;
     }
-    option.SetFlags(MessageOption::TF_ASYNC);
+    option.SetFlags(MessageOption::TF_SYNC);
 
     if (!data.WriteUint64(id) || !data.WriteInt32(offsetX) || !data.WriteInt32(offsetY)) {
         ROSEN_LOGE("%{public}s: write error.", __func__);
@@ -3335,7 +3335,7 @@ void RSRenderServiceConnectionProxy::SetSecurityScreen(ScreenId id, bool isSecur
         ROSEN_LOGE("%{public}s: WriteInterfaceToken GetDescriptor err.", __func__);
         return;
     }
-    option.SetFlags(MessageOption::TF_ASYNC);
+    option.SetFlags(MessageOption::TF_SYNC);
 
     if (!data.WriteUint64(id) || !data.WriteBool(isSecurityScreen)) {
         ROSEN_LOGE("%{public}s: write error.", __func__);
@@ -3358,7 +3358,7 @@ void RSRenderServiceConnectionProxy::SetScreenMirrorConfig(ScreenId id, ScreenId
         ROSEN_LOGE("%{public}s: WriteInterfaceToken GetDescriptor err.", __func__);
         return;
     }
-    option.SetFlags(MessageOption::TF_ASYNC);
+    option.SetFlags(MessageOption::TF_SYNC);
 
     if (!data.WriteUint64(id) || !data.WriteUint64(mirroredId)) {
         ROSEN_LOGE("%{public}s: write error.", __func__);
@@ -3381,7 +3381,7 @@ void RSRenderServiceConnectionProxy::SetVirtualScreenMuteStatus(ScreenId id, boo
         ROSEN_LOGE("%{public}s: WriteInterfaceToken GetDescriptor err.", __func__);
         return;
     }
-    option.SetFlags(MessageOption::TF_ASYNC);
+    option.SetFlags(MessageOption::TF_SYNC);
 
     if (!data.WriteUint64(id) || !data.WriteBool(muteStatus)) {
         ROSEN_LOGE("%{public}s: write error.", __func__);

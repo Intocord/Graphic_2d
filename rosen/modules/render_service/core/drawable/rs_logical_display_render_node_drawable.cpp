@@ -15,6 +15,7 @@
 
 #include "drawable/rs_logical_display_render_node_drawable.h"
 #include "pipeline/render_thread/rs_uni_render_thread.h"
+#include "params/rs_logical_display_render_params.h"
 
 namespace OHOS::Rosen::DrawableV2 {
 RSLogicalDisplayRenderNodeDrawable::Registrar RSLogicalDisplayRenderNodeDrawable::instance_;
@@ -38,7 +39,6 @@ void RSLogicalDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     SetDrawSkipType(DrawSkipType::NONE);
     if (!ShouldPaint()) {
         SetDrawSkipType(DrawSkipType::SHOULD_NOT_PAINT);
-        RS_TRACE_NAME_FMT("RSLogicalDisplayRenderNodeDrawable::OnDraw %s should not paint", name_.c_str());
         return;
     }
     Drawing::GPUResourceTag::SetCurrentNodeId(GetId());

@@ -47,7 +47,7 @@ bool TrySetDisplayNodeByScreenId(RSContext& context, ScreenId id, Lambda&& lambd
 
 void DisplayNodeCommandHelper::Create(RSContext& context, NodeId id, const RSDisplayNodeConfig& config)
 {
-    auto node = std::shared_ptr<RSLogicalDisplayRenderNode>(new RSLogicalDisplayRenderNode(id, config,
+    auto node = std::shared_ptr<RSLogicalDisplayRenderNode>(new RSLogicalDisplayRenderNode(id,
         config, context.weak_from_this()), RSRenderNodeGC::NodeDestructor);
     auto& nodeMap = context.GetMutableNodeMap();
     nodeMap.RegisterRenderNode(node);
@@ -78,7 +78,7 @@ void DisplayNodeCommandHelper::AddDisplayNodeToTree(RSContext& context, NodeId i
     if (logicalDisplayNode == nullptr) {
         return;
     }
-    auto screenId = logicalDisplayNode.GetScreenId();
+    auto screenId = logicalDisplayNode->GetScreenId();
     if (screenId == INVALID_SCREEN_ID) {
         RS_LOGE("%{public}s failed, screenId must be set before display node add to tree", __func__);
         return;
@@ -103,7 +103,7 @@ void DisplayNodeCommandHelper::RemoveDisplayNodeFromTree(RSContext& context, Nod
     auto lambda = [&logicalDisplayNode, id](const std::shared_ptr<RSDisplayRenderNode>& displayRenderNode) {
         displayRenderNode->RemoveChild(logicalDisplayNode);
     };
-    auto screenId = logicalDisplayNode.GetScreenId();
+    auto screenId = logicalDisplayNode->GetScreenId();
     if (!TrySetDisplayNodeByScreenId(context, screenId, lambda)) {
         RS_LOGE("%{public}s Invalid ScreenId NodeId: %{public}" PRIu64
             ", curNodeId: %{public}" PRIu64, __func__, screenId, id);
@@ -113,7 +113,7 @@ void DisplayNodeCommandHelper::RemoveDisplayNodeFromTree(RSContext& context, Nod
 void DisplayNodeCommandHelper::SetScreenId(RSContext& context, NodeId id, uint64_t screenId)
 {
     const auto& nodeMap = context.GetNodeMap();
-    auto logicalDisplayNode = nodeMap.GetRenderNode<RSLogicalDisplayRenderNode>(nodeId);
+    auto logicalDisplayNode = nodeMap.GetRenderNode<RSLogicalDisplayRenderNode>(id);
     if (logicalDisplayNode == nullptr) {
         RS_LOGE("%{public}s Invalid NodeId ScreenNode Id: %{public}" PRIu64
             ", curNodeId: %{public}" PRIu64, __func__, screenId, id);
@@ -151,7 +151,7 @@ void DisplayNodeCommandHelper::SetForceCloseHdr(RSContext& context, NodeId id, b
             ", curNodeId: %{public}" PRIu64, __func__, screenId, id);
         }
     } else {
-        RS_LOGE("%{public}s Invalid NodeId curNodeId: %{public}" PRIu64, __func__, id)
+        RS_LOGE("%{public}s Invalid NodeId curNodeId: %{public}" PRIu64, __func__, id);
     }
 }
 

@@ -83,7 +83,7 @@ public:
         return currentScbPid_;
     }
 
-    void SetBootAnimation(bool isBootAnimation)
+    void SetBootAnimation(bool isBootAnimation) override
     {
         ROSEN_LOGD("SetBootAnimation:: id:[%{public}" PRIu64 ", isBootAnimation:%{public}d",
         GetId(), isBootAnimation);
@@ -98,15 +98,25 @@ public:
         }
     }
 
-    bool GetBootAnimation() const
+    bool GetBootAnimation() const override
     {
         return isBootAnimation_;
+    }
+
+    void SetScreenRotation(const ScreenRotation& screenRotation)
+    {
+        screenRotation_ = screenRotation;
+    }
+
+    ScreenRotation GetScreenRotation()
+    {
+        return screenRotation_;
     }
 
 protected:
     void OnSync() override;
 private:
-    explicit RSLogicalDisplayRenderNode(NodeId nodeId,
+    explicit RSLogicalDisplayRenderNode(NodeId nodeId, const RSDisplayNodeConfig& config,
         const std::weak_ptr<RSContext>& context = {}, bool isTextureExportNode = false);
     void InitRenderParams() override;
 
@@ -117,6 +127,8 @@ private:
     int32_t currentScbPid_ = -1;
     std::vector<int32_t> oldScbPids_ {};
     mutable bool isNeedWaitNewScbPid_ = false;
+
+    ScreenRotation screenRotation_ = ScreenRotation::ROTATION_0;
 
     friend class DisplayNodeCommandHelper;
 };

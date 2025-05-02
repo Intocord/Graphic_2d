@@ -544,7 +544,7 @@ inline constexpr int32_t ExtractTid(uint64_t token)
     return static_cast<int32_t>(token >> 32);
 }
 
-inline constexpr uint64_t MakeNodeId(pdid_t pid, uint32_t uid)
+inline constexpr uint64_t MakeNodeId(pid_t pid, uint32_t uid)
 {
     // combine pid and uid to nodeid
     return (static_cast<uint64_t>(pid) << 32) | uid;
