@@ -27,6 +27,7 @@ enum class RSUIFilterType : int16_t {
     DISPLACEMENT_DISTORT,
     COLOR_GRADIENT,
 
+    EDGE_LIGHT,
     // mask type
     RIPPLE_MASK,
     RADIAL_GRADIENT_MASK,
@@ -47,6 +48,10 @@ enum class RSUIFilterType : int16_t {
     COLOR_GRADIENT_COLOR, // vector<float>
     COLOR_GRADIENT_POSITION, // vector<float>
     COLOR_GRADIENT_STRENGTH, // vector<float>
+
+    // edge light value type
+    EDGE_LIGHT_ALPHA, // float
+    EDGE_LIGHT_COLOR, // Vector4f
 };
 
 class RSB_EXPORT RSRenderFilterParaBase : public RSRenderPropertyBase,

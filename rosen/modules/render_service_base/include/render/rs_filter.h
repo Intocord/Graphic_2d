@@ -75,6 +75,7 @@ public:
         DISPLACEMENT_DISTORT,
         COLOR_GRADIENT,
         ALWAYS_SNAPSHOT,
+        EDGE_LIGHT,
     };
     FilterType GetFilterType() const
     {

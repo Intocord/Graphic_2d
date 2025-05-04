@@ -75,6 +75,9 @@ HWTEST_F(RSRenderFilterTest, CreateRenderFilterPara001, TestSize.Level1)
 
     auto ripplePara = RSRenderFilter::CreateRenderFilterPara(RSUIFilterType::RIPPLE_MASK);
     EXPECT_EQ(ripplePara, nullptr);
+
+    auto edgeLightPara = RSRenderFilter::CreateRenderFilterPara(RSUIFilterType::EDGE_LIGHT);
+    EXPECT_NE(edgeLightPara, nullptr);
 }
 
 /**
