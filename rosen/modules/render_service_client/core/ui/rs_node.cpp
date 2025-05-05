@@ -59,6 +59,7 @@
 #include "ui/rs_ui_patten_vec.h"
 #include "ui_effect/property/include/rs_ui_filter.h"
 #include "ui_effect/property/include/rs_ui_displacement_distort_filter.h"
+#include "ui_effect/property/include/rs_ui_edge_light_filter.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -1815,6 +1816,12 @@ void RSNode::SetUIBackgroundFilter(const OHOS::Rosen::Filter* backgroundFilter)
                 distortProperty->SetDisplacementDistort(filterDistortPara);
                 uiFilter->Insert(distortProperty->GetType(), distortProperty);
                 break;
+            }
+            case FilterPara::EDGE_LIGHT: {
+                auto edgeLightProperty = std::make_shared<RSUIEdgeLightFilterPara>();
+                auto filterEdgeLightPara = std::static_pointer_cast<EdgeLightPara>(filterPara);
+                edgeLightProperty->SetEdgeLight(filterEdgeLightPara);
+                uiFilter->Insert(edgeLightProperty->GetType(), edgeLightProperty);
             }
             default:
                 break;
