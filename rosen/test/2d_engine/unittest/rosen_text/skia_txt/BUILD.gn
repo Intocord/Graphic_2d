@@ -14,9 +14,16 @@
 import("//build/test.gni")
 import("//foundation/graphic/graphic_2d/graphic_config.gni")
 import("$graphic_2d_root/rosen/modules/2d_engine/rosen_text/config.gni")
+import("//build/ohos_var.gni")
 
 module_output_path =
     "graphic_2d/graphic_2d/rosen/modules/2d_engine/rosen_text/skia_txt"
+
+if (use_new_skia) {
+  skia_root = "//third_party/skia/m133"
+} else {
+  skia_root = "//third_party/skia"
+}
 
 ohos_unittest("rosen_text_skia_txt_test") {
   module_out_path = module_output_path
@@ -45,8 +52,8 @@ ohos_unittest("rosen_text_skia_txt_test") {
     "$rosen_root/modules/render_service_base/include",
     "$rosen_root/modules/2d_graphics/include/recording",
     "$rosen_root/modules/2d_graphics/include/text",
-    "$skia_root_new",
-    "$skia_root_new/modules/skparagraph",
+    "$skia_root",
+    "$skia_root/modules/skparagraph",
   ]
 
   cflags_cc = [
@@ -61,11 +68,21 @@ ohos_unittest("rosen_text_skia_txt_test") {
   }
 
   if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines = [
-      "USE_ROSEN_DRAWING",
-      "USE_SKIA_TXT",
-      "OHOS_SUPPORT",
-    ]
+    if (use_new_skia) {
+      defines = [
+        "USE_ROSEN_DRAWING",
+        "ENABLE_DRAWING_ADAPTER",
+        "USE_M133_SKIA",
+        "ENABLE_TEXT_ENHANCE",
+      ]
+    } else {
+      defines = [
+        "USE_ROSEN_DRAWING",
+        "USE_SKIA_TXT",
+        "OHOS_SUPPORT",
+      ]
+    }
+
     if (rs_enable_gpu) {
       defines += [ "RS_ENABLE_GPU" ]
     }
