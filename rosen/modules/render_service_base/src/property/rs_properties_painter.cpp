@@ -324,6 +324,7 @@ void RSPropertiesPainter::GetShadowDirtyRect(RectI& dirtyShadow, const RSPropert
         if (brush.CanComputeFastBounds() && radiusInclude) {
             brush.ComputeFastBounds(shadowRect, &shadowRect);
         }
+        shadowRect.MakeOutset(1, 1);
     }
     // avoid 1 pixel reduction caused by converting float to int
     shadowRect.MakeOutset(1, 1);
