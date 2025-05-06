@@ -34,9 +34,11 @@ namespace {
     constexpr const char *SYSTEM_LIB_PATH = "/system/lib/";
 #endif
 constexpr const char *LIB_EGL_NAME = "libEGL_impl.so";
+constexpr const char *LIB_EGL_MESA_NAME = "libEGL_mesa.so";
 constexpr const char *LIB_GLESV1_NAME = "libGLESv1_impl.so";
 constexpr const char *LIB_GLESV2_NAME = "libGLESv2_impl.so";
 constexpr const char *LIB_GLESV3_NAME = "libGLESv3_impl.so";
+constexpr const char *LIB_GL4_NAME = "libGLv4.so";
 }
 
 EglWrapperLoader& EglWrapperLoader::GetInstance()
@@ -141,7 +143,11 @@ void *EglWrapperLoader::LoadGl(const char *libName, char const * const *glName, 
     char const * const *api = glName;
     while (*api) {
         char const *name = *api;
-        FunctionPointerType func = (FunctionPointerType)dlsym(dlHandle, name);
+        FunctionPointerType func = nullptr;
+        if (!gWrapperHook.useMesa) {
+            func = (FunctionPointerType)dlsym(dlHandle, name);
+        }
+        
         if (func == nullptr) {
             WLOGD("try to getProcAddr %{public}s.", name);
             func = getProcAddr(name);
@@ -158,8 +164,9 @@ void *EglWrapperLoader::LoadGl(const char *libName, char const * const *glName, 
 
 bool EglWrapperLoader::LoadVendorDriver(EglWrapperDispatchTable *table)
 {
+    // if gWrapperHook.useMesa, LoadVendorDriver from mesa; otherwise LoadVendorDriver from corresponding vendor
     WLOGD("EGL");
-    if (!LoadEgl(LIB_EGL_NAME, &table->egl)) {
+    if (!LoadEgl(gWrapperHook.useMesa? LIB_EGL_MESA_NAME: LIB_EGL_NAME, &table->egl)) {
         WLOGE("LoadEgl Failed.");
         return false;
     }
@@ -183,6 +190,15 @@ bool EglWrapperLoader::LoadVendorDriver(EglWrapperDispatchTable *table)
     if (!dlGlHandle3_) {
         WLOGE("LoadGl GLESV3 Failed.");
         return false;
+    }
+
+    if (gWrapperHook.useMesa) {
+        WLOGD("GLv4");
+        dlGlHandle4_ = LoadGl(LIB_GL4_NAME, gGlApiNames4, (FunctionPointerType *)&table->gl.table4);
+        if (!dlGlHandle4_) {
+            WLOGE("LoadGl GLv4 Failed.");
+            return false;
+        }
     }
 
     return true;
@@ -240,6 +256,10 @@ bool EglWrapperLoader::Unload(EglWrapperDispatchTable *table)
         dlclose(dlGlHandle3_);
         dlGlHandle3_ = nullptr;
     }
+    if (dlGlHandle4_) {
+        dlclose(dlGlHandle4_);
+        dlGlHandle4_ = nullptr;
+    }
 
     return true;
 }
@@ -264,6 +284,9 @@ void *EglWrapperLoader::GetProcAddrFromDriver(const char *name)
         func = dlsym(dlGlHandle1_, name);
     }
 
+    if (!func && dlGlHandle4_) {
+        func = dlsym(dlGlHandle4_, name);
+    }
     return func;
 }
 } // namespace OHOS
