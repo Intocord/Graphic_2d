@@ -216,6 +216,105 @@ HWTEST_F(NativeDrawingBrushTest, NativeDrawingBrushTest_brushCopy007, TestSize.L
     OH_Drawing_BrushDestroy(brush);
     OH_Drawing_BrushDestroy(brush_copy);
 }
+
+/*
+ * @tc.name: NativeDrawingBrushTest_BrushSetColor4f
+ * @tc.desc: test for OH_Drawing_BrushSetColor4f.
+ * @tc.type: FUNC
+ * @tc.require: AR000GTO5R
+ */
+HWTEST_F(NativeDrawingPenTest, NativeDrawingBrushTest_BrushSetColor4f, TestSize.Level1)
+{
+    OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
+    EXPECT_NE(brush, nullptr);
+    OH_NativeColorSpaceManager* colorSpaceManager = nullptr;
+    float a = 0.f;
+    float r = 0.f;
+    float g = 0.f;
+    float b = 0.f;
+    if (a < 0 || a > 1 || r < 0 || r > 1 || g < 0 || g > 1 || b < 0 || b > 1) {
+        EXPECT_EQ(OH_Drawing_BrushSetColor4f(brush, a, r, g, b, colorSpaceManager), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    }
+    EXPECT_EQ(OH_Drawing_BrushSetColor4f(nullptr, a, r, g, b, colorSpaceManager), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_BrushSetColor4f(brush, a, r, g, b, colorSpaceManager), OH_DRAWING_SUCCESS);
+    OH_Drawing_BrushDestroy(brush);
+    OH_NativeColorSpaceManager_Destory(colorSpaceManager);
+}
+
+/*
+ @tc.name: NativeDrawingBrushTest_BrushGetAlphaFloat
+ * @tc.desc: test for OH_Drawing_BrushGetAlphaFloat.
+ * @tc.type: FUNC
+ * @tc.require: AR000GTO5R
+ */
+HWTEST_F(NativeDrawingBrushTest, NativeDrawingBrushTest_BrushGetAlphaFloat, TestSize.Level1)
+{
+    OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
+    EXPECT_EQ(brush == nullptr, false);
+    float a = 0.0f;
+    EXPECT_EQ(OH_Drawing_BrushGetAlphaFloat(nullptr, &a), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_BrushGetAlphaFloat(brush, nullptr), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_BrushGetAlphaFloat(nullptr, nullptr), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_BrushGetAlphaFloat(brush, &a), OH_DRAWING_SUCCESS);
+
+    OH_Drawing_BrushDestroy(brush);
+}
+
+/*
+ @tc.name: NativeDrawingBrushTest_BrushGetRedFloat
+ * @tc.desc: test for OH_Drawing_BrushGetRedFloat.
+ * @tc.type: FUNC
+ * @tc.require: AR000GTO5R
+ */
+HWTEST_F(NativeDrawingBrushTest, NativeDrawingBrushTest_BrushGetRedFloat, TestSize.Level1)
+{
+    OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
+    EXPECT_EQ(brush == nullptr, false);
+    float r = 0.0f;
+    EXPECT_EQ(OH_Drawing_BrushGetRedFloat(nullptr, &r), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_BrushGetRedFloat(brush, nullptr), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_BrushGetRedFloat(nullptr, nullptr), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_BrushGetRedFloat(brush, &r), OH_DRAWING_SUCCESS);
+
+    OH_Drawing_BrushDestroy(brush);
+}
+
+/*
+ @tc.name: NativeDrawingBrushTest_BrushGetGreenFloat
+ * @tc.desc: test for OH_Drawing_BrushGetGreenFloat.
+ * @tc.type: FUNC
+ * @tc.require: AR000GTO5R
+ */
+HWTEST_F(NativeDrawingBrushTest, NativeDrawingBrushTest_BrushGetGreenFloat, TestSize.Level1)
+{
+    OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
+    EXPECT_EQ(brush == nullptr, false);
+    float g = 0.0f;
+    EXPECT_EQ(OH_Drawing_BrushGetGreenFloat(nullptr, &g), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_BrushGetGreenFloat(brush, nullptr), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_BrushGetGreenFloat(nullptr, nullptr), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_BrushGetGreenFloat(brush, &g), OH_DRAWING_SUCCESS);
+    OH_Drawing_BrushDestroy(brush);
+}
+
+/*
+ @tc.name: NativeDrawingBrushTest_BrushGetBlueFloat
+ * @tc.desc: test for OH_Drawing_BrushGetBlueFloat.
+ * @tc.type: FUNC
+ * @tc.require: AR000GTO5R
+ */
+HWTEST_F(NativeDrawingBrushTest, NativeDrawingBrushTest_BrushGetBlueFloat, TestSize.Level1)
+{
+    OH_Drawing_Brush* brush = OH_Drawing_BrushCreate();
+    EXPECT_EQ(brush == nullptr, false);
+    float b = 0.0f;
+    EXPECT_EQ(OH_Drawing_BrushGetBlueFloat(nullptr, &b), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_BrushGetBlueFloat(brush, nullptr), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_BrushGetBlueFloat(nullptr, nullptr), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_BrushGetBlueFloat(brush, &b), OH_DRAWING_SUCCESS);
+    OH_Drawing_BrushDestroy(brush);
+}
+
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

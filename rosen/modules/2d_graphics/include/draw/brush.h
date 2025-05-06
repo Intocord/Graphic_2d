@@ -115,6 +115,33 @@ public:
     }
 
     /**
+     * @brief Retrieves the red component of the color, ranging from 0 to 255.
+     * @return Return red component of color, from zero to 255.
+     */
+    inline scalar GetRedF() const
+    {
+        return color_.GetRedF();
+    }
+
+    /**
+     * @brief Retrieves the green component of the color, ranging from 0 to 255.
+     * @return Return grren component of color, from zero to 255.
+     */
+     inline scalar GetGreenF() const
+    {
+        return color_.GetGreenF();
+    }
+
+    /**
+     * @brief Retrieves the blue component of the color, ranging from 0 to 255.
+     * @return Return blue component of color, from zero to 255.
+     */
+    inline scalar GetBlueF() const
+    {
+        return color_.GetBlueF();
+    }
+
+    /**
      * @brief Helper that accepts an int between 0 and 255, and divides it by 255.0.
      * @param a    An int between 0 and 255
      */

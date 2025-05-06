@@ -371,6 +371,46 @@ bool OH_Drawing_PenGetFillPath(OH_Drawing_Pen* cPen, const OH_Drawing_Path* src,
         cMatrix ? *CastToMatrix(cMatrix) : Matrix());
 }
 
+OH_Drawing_ErrorCode OH_Drawing_PenGetAlphaFloat(OH_Drawing_Pen* pen, float* a)
+{
+    Pen* cPen = CastToPen(pen);
+    if (cPen == nullptr || a == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    *a = cPen->GetAlphaF();
+    return OH_DRAWING_SUCCESS;
+}
+
+OH_Drawing_ErrorCode OH_Drawing_PenGetRedFloat(OH_Drawing_Pen* pen, float* r)
+{
+    Pen* cPen = CastToPen(pen);
+    if (cPen == nullptr || r == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    *r = cPen->GetRedF();
+    return OH_DRAWING_SUCCESS;
+}
+
+OH_Drawing_ErrorCode OH_Drawing_PenGetGreenFloat(OH_Drawing_Pen* pen, float* g)
+{
+    Pen* cPen = CastToPen(pen);
+    if (cPen == nullptr || g == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    *g = cPen->GetGreenF();
+    return OH_DRAWING_SUCCESS;
+}
+
+OH_Drawing_ErrorCode OH_Drawing_PenGetBlueFloat(OH_Drawing_Pen* pen, float* b)
+{
+    Pen* cPen = CastToPen(pen);
+    if (cPen == nullptr || b == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    *b = cPen->GetBlueF();
+    return OH_DRAWING_SUCCESS;
+}
+
 void OH_Drawing_PenReset(OH_Drawing_Pen* cPen)
 {
     Pen* pen = CastToPen(cPen);

@@ -31,6 +31,7 @@
 #include "drawing_path.h"
 #include "drawing_rect.h"
 #include "drawing_matrix.h"
+#include "native_color_space_manager.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -660,6 +661,101 @@ HWTEST_F(NativeDrawingPenTest, NativeDrawingPenTest_PenReset, TestSize.Level1)
     EXPECT_EQ(OH_Drawing_ErrorCodeGet(), OH_DRAWING_ERROR_INVALID_PARAMETER);
 }
 
+/*
+ * @tc.name: OH_Drawing_PenSetColor4f
+ * @tc.desc: test for OH_Drawing_PenSetColor4f.
+ * @tc.type: FUNC
+ * @tc.require: AR000GTO5R
+ */
+HWTEST_F(NativeDrawingPenTest, NativeDrawingPenTest_PenSetColor4f, TestSize.Level1)
+{
+    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
+    EXPECT_NE(pen, nullptr);
+    OH_NativeColorSpaceManager* colorSpaceManager = nullptr;
+    float a = 0.f;
+    float r = 0.f;
+    float g = 0.f;
+    float b = 0.f;
+    if (a < 0 || a > 1 || r < 0 || r > 1 || g < 0 || g > 1 || b < 0 || b > 1) {
+        EXPECT_EQ(OH_Drawing_PenSetColor4f(pen, a, r, g, b, colorSpaceManager), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    }
+    EXPECT_EQ(OH_Drawing_PenSetColor4f(nullptr, a, r, g, b, colorSpaceManager), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_PenSetColor4f(pen, a, r, g, b, colorSpaceManager), OH_DRAWING_SUCCESS);
+    OH_Drawing_PenDestroy(pen);
+    OH_NativeColorSpaceManager_Destory(colorSpaceManager);
+}
+
+/*
+ * @tc.name: OH_Drawing_PenGetAlphaFloat
+ * @tc.desc: test for OH_Drawing_PenGetAlphaFloat.
+ * @tc.type: FUNC
+ * @tc.require: AR000GTO5R
+ */
+HWTEST_F(NativeDrawingPenTest, NativeDrawingPenTest_PenGetAlphaFloat, TestSize.Level1)
+{
+    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
+    EXPECT_NE(pen, nullptr);
+    float a = 0.f;
+    EXPECT_EQ(OH_Drawing_PenGetAlphaFloat(nullptr, &a), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_PenGetAlphaFloat(nullptr, nullptr), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_PenGetAlphaFloat(pen, nullptr), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_PenGetAlphaFloat(pen, &a), OH_DRAWING_SUCCESS);
+    OH_Drawing_PenDestroy(pen);
+}
+
+/*
+ * @tc.name: OH_Drawing_PenGetRedFloat
+ * @tc.desc: test for OH_Drawing_PenGetRedFloat.
+ * @tc.type: FUNC
+ * @tc.require: AR000GTO5R
+ */
+HWTEST_F(NativeDrawingPenTest, NativeDrawingPenTest_PenGetRedFloat, TestSize.Level1)
+{
+    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
+    EXPECT_NE(pen, nullptr);
+    float r = 0.f;
+    EXPECT_EQ(OH_Drawing_PenGetRedFloat(nullptr, &r), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_PenGetRedFloat(nullptr, nullptr), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_PenGetRedFloat(pen, nullptr), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_PenGetRedFloat(pen, &r), OH_DRAWING_SUCCESS);
+    OH_Drawing_PenDestroy(pen);
+}
+
+/*
+ * @tc.name: OH_Drawing_PenGetGreenFloat
+ * @tc.desc: test for OH_Drawing_PenGetGreenFloat.
+ * @tc.type: FUNC
+ * @tc.require: AR000GTO5R
+ */
+HWTEST_F(NativeDrawingPenTest, NativeDrawingPenTest_PenGetGreenFloat, TestSize.Level1)
+{
+    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
+    EXPECT_NE(pen, nullptr);
+    float g = 0.f;
+    EXPECT_EQ(OH_Drawing_PenGetGreenFloat(nullptr, &g), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_PenGetGreenFloat(nullptr, nullptr), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_PenGetGreenFloat(pen, nullptr), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_PenGetGreenFloat(pen, &g), OH_DRAWING_SUCCESS);
+    OH_Drawing_PenDestroy(pen);
+}
+
+/*
+ * @tc.name: OH_Drawing_PenGetBlueFloat
+ * @tc.desc: test for OH_Drawing_PenGetBlueFloat.
+ * @tc.type: FUNC
+ * @tc.require: AR000GTO5R
+ */
+HWTEST_F(NativeDrawingPenTest, NativeDrawingPenTest_PenGetBlueFloat, TestSize.Level1)
+{
+    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
+    EXPECT_NE(pen, nullptr);
+    float b = 0.f;
+    EXPECT_EQ(OH_Drawing_PenGetBlueFloat(nullptr, &b), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_PenGetBlueFloat(nullptr, nullptr), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_PenGetBlueFloat(pen, nullptr), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_PenGetBlueFloat(pen, &b), OH_DRAWING_SUCCESS);
+    OH_Drawing_PenDestroy(pen);
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
