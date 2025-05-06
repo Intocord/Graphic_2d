@@ -30,6 +30,30 @@
 #include "drawing/engine_adapter/skia_adapater/skia_color_space.h"
 
 namespace OHOS::Rosen {
+struct DestroySemaphoreInfo {
+    PFN_vkDestroySemaphore mDestroyFunction;
+    VkDevice mDevice;
+    VkSemaphore mSemaphore;
+
+    std::atomic<int> mRefs = 2;
+    DestroySemaphoreInfo(PFN_vkDestroySemaphore destroyFunction, VkDevice device,
+                        VkSemaphore semaphore)
+        : mDestroyFunction(destroyFunction), mDevice(device), mSemaphore(semaphore) {}
+
+    static void DestroySemaphore(void *context)
+    {
+        if (context == nullptr) {
+            return;
+        }
+        DestroySemaphoreInfo* info = reinterpret_cast<DestroySemaphoreInfo*>(context);
+        --info->mRefs;
+        if (info->mRefs == 0) {
+            info->mDestroyFunction(info->mDevice, info->mSemaphore, nullptr);
+            delete info;
+        }
+    }
+};
+
 namespace NativeBufferUtils {
 constexpr uint32_t VKIMAGE_LIMIT_SIZE = 10000 * 10000; // Vk-Image Size need less than 10000*10000
 void DeleteVkImage(void* context);
@@ -113,6 +137,10 @@ Drawing::BackendTexture MakeBackendTextureFromNativeBuffer(NativeWindowBuffer* n
 
 std::shared_ptr<Drawing::Surface> CreateFromNativeWindowBuffer(Drawing::GPUContext* gpuContext,
     const Drawing::ImageInfo& imageInfo, NativeSurfaceInfo& nativeSurface);
+
+void CreateVkSemaphore(VkSemaphore& semaphore);
+
+void GetFenceFdFromSemaphore(VkSemaphore& semaphore, int32_t& syncFenceFd);
 }
 } // OHOS::Rosen
 #endif
