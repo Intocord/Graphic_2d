@@ -33,7 +33,7 @@ public:
     void *GetProcAddrFromDriver(const char *name);
 private:
     EglWrapperLoader() : dlEglHandle_(nullptr), dlGlHandle1_(nullptr),
-        dlGlHandle2_(nullptr), dlGlHandle3_(nullptr) {};
+        dlGlHandle2_(nullptr), dlGlHandle3_(nullptr), dlGlHandle4_(nullptr) {};
     bool LoadEgl(const char *libName, EglHookTable *table);
     void *LoadGl(const char *libName, char const * const *glName, FunctionPointerType *entry);
     bool LoadVendorDriver(EglWrapperDispatchTable *table);
@@ -41,6 +41,7 @@ private:
     void *dlGlHandle1_;
     void *dlGlHandle2_;
     void *dlGlHandle3_;
+    void *dlGlHandle4_;
 };
 } // namespace OHOS
 #endif // FRAMEWORKS_OPENGL_WRAPPER_EGL_WRAPPER_LOADER_H
