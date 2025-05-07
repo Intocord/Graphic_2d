@@ -61,35 +61,49 @@ public:
         auto controller_ = std::make_shared<HgmVSyncGeneratorController>(rsController, appController, vsyncGenerator);
 
         softVSyncMgr.InitController(controller_, appDistributor);
+
+        FrameRateLinkerMap appFrameRateLinkers = InitAppFrameRateLinkers();
+        const std::map<uint64_t, int> vRatesMap;
+        softVSyncMgr.UniProcessDataForLtpo(vRatesMap, appFrameRateLinkers);
     }
     FrameRateLinkerMap InitAppFrameRateLinkers()
     {
         FrameRateRange appExpectedRange = {OLED_60_HZ, OLED_120_HZ, OLED_72_HZ};
         FrameRateLinkerMap appFrameRateLinkers;
 
-        std::shared_ptr<RSRenderFrameRateLinker> appFrameRateLinker1 = std::make_shared<RSRenderFrameRateLinker>();
+        std::shared_ptr<RSRenderFrameRateLinker> appFrameRateLinker1 =
+            std::make_shared<RSRenderFrameRateLinker>(frameRateLinkerId1);
         appFrameRateLinker1->SetExpectedRange(appExpectedRange);
         appFrameRateLinker1->SetWindowNodeId(windowId1);
+        appFrameRateLinker1->SetVsyncName(vsyncName1);
         appFrameRateLinkers[frameRateLinkerId1] = appFrameRateLinker1;
 
-        std::shared_ptr<RSRenderFrameRateLinker> appFrameRateLinker2 = std::make_shared<RSRenderFrameRateLinker>();
+        std::shared_ptr<RSRenderFrameRateLinker> appFrameRateLinker2 =
+            std::make_shared<RSRenderFrameRateLinker>(frameRateLinkerId2);
         appFrameRateLinker2->SetExpectedRange(appExpectedRange);
         appFrameRateLinker2->SetWindowNodeId(windowId2);
+        appFrameRateLinker2->SetVsyncName(vsyncName2);
         appFrameRateLinkers[frameRateLinkerId2] = appFrameRateLinker2;
 
-        std::shared_ptr<RSRenderFrameRateLinker> appFrameRateLinker3 = std::make_shared<RSRenderFrameRateLinker>();
-        appFrameRateLinker1->SetExpectedRange(appExpectedRange);
-        appFrameRateLinker1->SetWindowNodeId(windowId3);
+        std::shared_ptr<RSRenderFrameRateLinker> appFrameRateLinker3 =
+            std::make_shared<RSRenderFrameRateLinker>(frameRateLinkerId3);
+        appFrameRateLinker3->SetExpectedRange(appExpectedRange);
+        appFrameRateLinker3->SetWindowNodeId(windowId3);
+        appFrameRateLinker3->SetVsyncName(vsyncName3);
         appFrameRateLinkers[frameRateLinkerId3] = appFrameRateLinker3;
 
-        std::shared_ptr<RSRenderFrameRateLinker> appFrameRateLinker4 = std::make_shared<RSRenderFrameRateLinker>();
-        appFrameRateLinker1->SetExpectedRange(appExpectedRange);
-        appFrameRateLinker1->SetWindowNodeId(windowId4);
-        appFrameRateLinkers[frameRateLinkerId1] = appFrameRateLinker4;
+        std::shared_ptr<RSRenderFrameRateLinker> appFrameRateLinker4 =
+            std::make_shared<RSRenderFrameRateLinker>(frameRateLinkerId4);
+        appFrameRateLinker4->SetExpectedRange(appExpectedRange);
+        appFrameRateLinker4->SetWindowNodeId(windowId4);
+        appFrameRateLinker4->SetVsyncName(vsyncName4);
+        appFrameRateLinkers[frameRateLinkerId4] = appFrameRateLinker4;
 
-        std::shared_ptr<RSRenderFrameRateLinker> appFrameRateLinker5 = std::make_shared<RSRenderFrameRateLinker>();
-        appFrameRateLinker1->SetExpectedRange(appExpectedRange);
-        appFrameRateLinker1->SetWindowNodeId(windowId5);
+        std::shared_ptr<RSRenderFrameRateLinker> appFrameRateLinker5 =
+            std::make_shared<RSRenderFrameRateLinker>(frameRateLinkerId5);
+        appFrameRateLinker5->SetExpectedRange(appExpectedRange);
+        appFrameRateLinker5->SetWindowNodeId(windowId5);
+        appFrameRateLinker5->SetVsyncName(vsyncName5);
         appFrameRateLinkers[frameRateLinkerId5] = appFrameRateLinker5;
 
         return appFrameRateLinkers;
@@ -105,9 +119,7 @@ public:
 HWTEST_F(HgmSoftVSyncManagerTest, SetWindowExpectedRefreshRate_window001, Function | SmallTest | Level1)
 {
     auto softVSyncManager = HgmSoftVSyncManager();
-    auto appVoteData = softVSyncManager.appVoteData_;
-
-    FrameRateLinkerMap appFrameRateLinkers = InitAppFrameRateLinkers();
+    auto& appVoteData = softVSyncManager.appVoteData_;
 
     EventInfo eventInfo1 =
         { .eventName = "VOTER_LOW", .minRefreshRate = 60, .maxRefreshRate = 60, .eventStatus = true };
@@ -123,8 +135,11 @@ HWTEST_F(HgmSoftVSyncManagerTest, SetWindowExpectedRefreshRate_window001, Functi
         {windowId1, eventInfo1}, {windowId2, eventInfo2}, {windowId3, eventInfo3}, {windowId4, eventInfo4},
         {windowId5, eventInfo5},
     };
-    softVSyncManager.appFrameRateLinkers_ = appFrameRateLinkers;
+    InitHgmSoftVSyncManager(softVSyncManager);
+    EXPECT_EQ(softVSyncManager.winLinkerMap_.size(), 5);
+    EXPECT_EQ(softVSyncManager.vsyncLinkerMap_.size(), 5);
     softVSyncManager.SetWindowExpectedRefreshRate(0, voters);
+    EXPECT_EQ(softVSyncManager.linkerVoteMap_.size(), 5);
     EXPECT_EQ(appVoteData.size(), 5);
     EXPECT_EQ(appVoteData[frameRateLinkerId1], 60);
     EXPECT_EQ(appVoteData[frameRateLinkerId2], 60);
@@ -141,7 +156,7 @@ HWTEST_F(HgmSoftVSyncManagerTest, SetWindowExpectedRefreshRate_window001, Functi
     eventInfo4 =
         { .eventName = "VOTER_VIDEOCALL", .minRefreshRate = 90, .maxRefreshRate = 90, .eventStatus = true };
     eventInfo5 =
-        { .eventName = "VOTER_RATE", .minRefreshRate = 90, .maxRefreshRate = 90, .eventStatus = true };
+        { .eventName = "VOTER_VRATE", .minRefreshRate = 90, .maxRefreshRate = 90, .eventStatus = true };
     voters = {
         {windowId1, eventInfo1}, {windowId2, eventInfo2}, {windowId3, eventInfo3}, {windowId4, eventInfo4},
         {windowId5, eventInfo5},
@@ -164,13 +179,24 @@ HWTEST_F(HgmSoftVSyncManagerTest, SetWindowExpectedRefreshRate_window001, Functi
 HWTEST_F(HgmSoftVSyncManagerTest, SetWindowExpectedRefreshRate_window002, Function | SmallTest | Level1)
 {
     auto softVSyncManager = HgmSoftVSyncManager();
-    auto appVoteData = softVSyncManager.appVoteData_;
+    auto& appVoteData = softVSyncManager.appVoteData_;
 
-    FrameRateLinkerMap appFrameRateLinkers = InitAppFrameRateLinkers();
     EventInfo eventInfo =
-        { .eventName = "VOTER_LOW", .minRefreshRate = 60, .maxRefreshRate = 60, .eventStatus = true };
+        { .eventName = "VOTER_LOW", .minRefreshRate = -1, .maxRefreshRate = 150, .eventStatus = true };
     std::unordered_map<WindowId, EventInfo> voters = { {windowId1, eventInfo} };
-    softVSyncManager.appFrameRateLinkers_ = appFrameRateLinkers;
+    InitHgmSoftVSyncManager(softVSyncManager);
+    softVSyncManager.SetWindowExpectedRefreshRate(0, voters);
+    EXPECT_EQ(appVoteData.size(), 0);
+
+    eventInfo =
+        { .eventName = "VOTER_LOW", .minRefreshRate = 60, .maxRefreshRate = 30, .eventStatus = true };
+    voters = { {windowId1, eventInfo} };
+    softVSyncManager.SetWindowExpectedRefreshRate(0, voters);
+    EXPECT_EQ(appVoteData.size(), 0);
+
+    eventInfo =
+        { .eventName = "VOTER_LOW", .minRefreshRate = 60, .maxRefreshRate = 60, .eventStatus = true };
+    voters = { {windowId1, eventInfo} };
     softVSyncManager.SetWindowExpectedRefreshRate(0, voters);
     EXPECT_EQ(appVoteData.size(), 1);
     EXPECT_EQ(appVoteData[frameRateLinkerId1], 60);
@@ -197,9 +223,7 @@ HWTEST_F(HgmSoftVSyncManagerTest, SetWindowExpectedRefreshRate_window002, Functi
 HWTEST_F(HgmSoftVSyncManagerTest, SetWindowExpectedRefreshWindowIdRateTest_vsync001, Function | SmallTest | Level1)
 {
     auto softVSyncManager = HgmSoftVSyncManager();
-    auto appVoteData = softVSyncManager.appVoteData_;
-
-    FrameRateLinkerMap appFrameRateLinkers = InitAppFrameRateLinkers();
+    auto& appVoteData = softVSyncManager.appVoteData_;
 
     EventInfo eventInfo1 =
         { .eventName = "VOTER_LOW", .minRefreshRate = 60, .maxRefreshRate = 60, .eventStatus = true };
@@ -215,7 +239,7 @@ HWTEST_F(HgmSoftVSyncManagerTest, SetWindowExpectedRefreshWindowIdRateTest_vsync
         {vsyncName1, eventInfo1}, {vsyncName2, eventInfo2}, {vsyncName3, eventInfo3}, {vsyncName4, eventInfo4},
         {vsyncName5, eventInfo5},
     };
-    softVSyncManager.appFrameRateLinkers_ = appFrameRateLinkers;
+    InitHgmSoftVSyncManager(softVSyncManager);
     softVSyncManager.SetWindowExpectedRefreshRate(0, voters);
     EXPECT_EQ(appVoteData.size(), 5);
     EXPECT_EQ(appVoteData[frameRateLinkerId1], 60);
@@ -233,7 +257,7 @@ HWTEST_F(HgmSoftVSyncManagerTest, SetWindowExpectedRefreshWindowIdRateTest_vsync
     eventInfo4 =
         { .eventName = "VOTER_VIDEOCALL", .minRefreshRate = 90, .maxRefreshRate = 90, .eventStatus = true };
     eventInfo5 =
-        { .eventName = "VOTER_RATE", .minRefreshRate = 90, .maxRefreshRate = 90, .eventStatus = true };
+        { .eventName = "VOTER_VRATE", .minRefreshRate = 90, .maxRefreshRate = 90, .eventStatus = true };
     voters = {
         {vsyncName1, eventInfo1}, {vsyncName2, eventInfo2}, {vsyncName3, eventInfo3}, {vsyncName4, eventInfo4},
         {vsyncName5, eventInfo5},
@@ -256,13 +280,24 @@ HWTEST_F(HgmSoftVSyncManagerTest, SetWindowExpectedRefreshWindowIdRateTest_vsync
 HWTEST_F(HgmSoftVSyncManagerTest, SetWindowExpectedRefreshRate_vsync002, Function | SmallTest | Level1)
 {
     auto softVSyncManager = HgmSoftVSyncManager();
-    auto appVoteData = softVSyncManager.appVoteData_;
+    auto& appVoteData = softVSyncManager.appVoteData_;
 
-    FrameRateLinkerMap appFrameRateLinkers = InitAppFrameRateLinkers();
     EventInfo eventInfo =
-        { .eventName = "VOTER_LOW", .minRefreshRate = 60, .maxRefreshRate = 60, .eventStatus = true };
+        { .eventName = "VOTER_LOW", .minRefreshRate = -1, .maxRefreshRate = 150, .eventStatus = true };
     std::unordered_map<VsyncName, EventInfo> voters = { {vsyncName1, eventInfo} };
-    softVSyncManager.appFrameRateLinkers_ = appFrameRateLinkers;
+    InitHgmSoftVSyncManager(softVSyncManager);
+    softVSyncManager.SetWindowExpectedRefreshRate(0, voters);
+    EXPECT_EQ(appVoteData.size(), 0);
+
+    eventInfo =
+        { .eventName = "VOTER_LOW", .minRefreshRate = 60, .maxRefreshRate = 30, .eventStatus = true };
+    voters = { {vsyncName1, eventInfo} };
+    softVSyncManager.SetWindowExpectedRefreshRate(0, voters);
+    EXPECT_EQ(appVoteData.size(), 0);
+
+    eventInfo =
+        { .eventName = "VOTER_LOW", .minRefreshRate = 60, .maxRefreshRate = 60, .eventStatus = true };
+    voters = { {vsyncName1, eventInfo} };
     softVSyncManager.SetWindowExpectedRefreshRate(0, voters);
     EXPECT_EQ(appVoteData.size(), 1);
     EXPECT_EQ(appVoteData[frameRateLinkerId1], 60);

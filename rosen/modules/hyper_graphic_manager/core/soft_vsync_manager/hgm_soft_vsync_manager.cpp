@@ -181,7 +181,7 @@ void HgmSoftVSyncManager::CalcAppFrameRate(
     if (!isChanged && appVoteData_.count(linker.first)) {
         expectedRange.preferred_ = appVoteData_[linker.first];
     }
-    auto appFrameRate = !isPerformanceFirst_ && expectedRange.type_ != NATIVE_VSYNC_FRAME_RATE_TYPE ?
+    auto appFrameRate = isPerformanceFirst_ && expectedRange.type_ != NATIVE_VSYNC_FRAME_RATE_TYPE ?
                         OLED_NULL_HZ : HgmSoftVSyncManager::GetDrawingFrameRate(currRefreshRate, expectedRange);
     if (appFrameRate != linker.second->GetFrameRate() || controllerRateChanged) {
         linker.second->SetFrameRate(appFrameRate);
@@ -295,10 +295,10 @@ void HgmSoftVSyncManager::SetQosVSyncRate(const uint32_t currRefreshRate,
         auto prefer = data.second;
         
         auto linker = appFrameRateLinkers.find(linkerId);
-        if (linker != appFrameRateLinkers.end()  && appDistributor_ != nullptr) {
-            appDistributor_->SetQosVSyncRate(linker->second->GetWindowNodeId(),
-                                             currRefreshRate/prefer,
-                                             false);
+        if (linker != appFrameRateLinkers.end()  && appDistributor_ != nullptr && linker->second != nullptr) {
+            // prefer equals 0 means keeping the original rhythm without skipping,just pass 1                            
+            appDistributor_->SetQosVSyncRateByConnId(linker->second->GetId(),
+                prefer == 0 ? 1 : currRefreshRate / prefer);
         }
     }
 }

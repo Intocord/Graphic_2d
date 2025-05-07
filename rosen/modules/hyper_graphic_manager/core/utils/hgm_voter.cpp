@@ -105,7 +105,7 @@ std::pair<bool, bool> HgmVoter::MergeRangeByPriority(VoteRange& rangeRes, const 
 
 bool HgmVoter::DeliverVote(const VoteInfo& voteInfo, bool eventStatus)
 {
-    if (std::find(voters_.begin(), voters_.end(), voteInfo.voterName) != voters_.end()) {
+    if (std::find(voters_.begin(), voters_.end(), voteInfo.voterName) == voters_.end()) {
         return false;
     }
     voteRecord_.try_emplace(voteInfo.voterName, std::pair<std::vector<VoteInfo>, bool>({{}, true}));
