@@ -25,6 +25,7 @@ enum class RSUIFilterType : int16_t {
     // filter type
     BLUR,
     DISPLACEMENT_DISTORT,
+    SOUND_WAVE,
     // mask type
     RIPPLE_MASK,
     RADIAL_GRADIENT_MASK,
@@ -39,6 +40,18 @@ enum class RSUIFilterType : int16_t {
     RIPPLE_MASK_RADIUS, // float
     RIPPLE_MASK_WIDTH, // float
     DISPLACEMENT_DISTORT_FACTOR, // Vector2f
+
+    //value type
+    SOUND_WAVE_COLOR_ONE, //RSCOLOR
+    SOUND_WAVE_COLOR_TWO, //RSCOLOR
+    SOUND_WAVE_COLOR_THREE, //RSCOLOR
+    SOUND_WAVE_COLOR_PROGRESS, //float
+    SOUND_WAVE_CENTER_BRIGHTNESS, //float
+    SOUND_INTENSITY, //float
+    SHOCK_WAVE_ALPHA_ONE, //float
+    SHOCK_WAVE_ALPHA_TWO, //float
+    SHOCK_WAVE_PROGRESS_ONE, //float
+    SHOCK_WAVE_PROGRESS_TWO, //float
 };
 
 class RSB_EXPORT RSRenderFilterParaBase : public RSRenderPropertyBase,

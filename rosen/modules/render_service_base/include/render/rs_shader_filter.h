@@ -44,6 +44,7 @@ public:
         MAGNIFIER,
         LIGHT_BLUR,
         DISPLACEMENT_DISTORT,
+        SOUND_WAVE,
     };
 
     ShaderFilterType GetShaderFilterType() const

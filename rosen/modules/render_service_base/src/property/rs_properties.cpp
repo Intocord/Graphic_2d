@@ -44,6 +44,7 @@
 #include "render/rs_water_ripple_shader_filter.h"
 #include "render/rs_fly_out_shader_filter.h"
 #include "render/rs_distortion_shader_filter.h"
+#include "render/rs_sound_wave_filter.h"
 #include "drawable/rs_property_drawable_utils.h"
 
 #ifndef ENABLE_M133_SKIA
@@ -3386,6 +3387,68 @@ void RSProperties::GenerateWaterRippleFilter()
     }
 }
 
+std::shared_ptr<RSShaderFilter> RSProperties::GenerateSoundWaveFilter()
+{
+    auto soundWaveFilterPara = backgroundRenderFilter_->GetRenderFilterPara(RSUIFilterType::SOUND_WAVE);
+
+    auto waveColorOne = std::static_pointer_cast<RSRenderProperty<Color>>(
+        soundWaveFilterPara->GetRenderPropert(RSUIFilterType::SOUND_WAVE_COLOR_ONE));
+    auto waveColorTwo = std::static_pointer_cast<RSRenderProperty<Color>>(
+        soundWaveFilterPara->GetRenderPropert(RSUIFilterType::SOUND_WAVE_COLOR_TWO));
+    auto waveColorThree = std::static_pointer_cast<RSRenderProperty<Color>>(
+        soundWaveFilterPara->GetRenderPropert(RSUIFilterType::SOUND_WAVE_COLOR_THREE));
+    auto waveColorProgress = std::static_pointer_cast<RSRenderAnimatableProperty<float>>(
+        soundWaveFilterPara->GetRenderPropert(RSUIFilterType::SOUND_WAVE_COLOR_PROGRESS));
+    auto wavecenterBrightness = std::static_pointer_cast<RSRenderProperty<float>>(
+        soundWaveFilterPara->GetRenderPropert(RSUIFilterType::SOUND_WAVE_CENTER_BRIGHTNESS));
+    auto soundIntensity = std::static_pointer_cast<RSRenderAnimatableProperty<float>>(
+        soundWaveFilterPara->GetRenderPropert(RSUIFilterType::SOUND_INTENSITY));
+    auto shockWaveAlphaOne = std::static_pointer_cast<RSRenderAnimatableProperty<float>>(
+        soundWaveFilterPara->GetRenderPropert(RSUIFilterType::SHOCK_WAVE_ALPHA_ONE));
+    auto shockWaveAlphaTwo = std::static_pointer_cast<RSRenderAnimatableProperty<float>>(
+        soundWaveFilterPara->GetRenderPropert(RSUIFilterType::SHOCK_WAVE_ALPHA_TWO));
+    auto shockWaveProgress = std::static_pointer_cast<RSRenderAnimatableProperty<float>>(
+        soundWaveFilterPara->GetRenderPropert(RSUIFilterType::SHOCK_WAVE_PROGRESS_ONE));
+    auto shockWaveProgressTwo = std::static_pointer_cast<RSRenderAnimatableProperty<float>>(
+        soundWaveFilterPara->GetRenderPropert(RSUIFilterType::SHOCK_WAVE_PROGRESS_TWO));
+    std::shared_ptr<RSSoundWaveFilter> soundWaveFilter =
+        std::make_shared<RSSoundWaveFilter>(waveColorOne->Get(), waveColorTwo->Get(), waveColorThree->Get(),
+                                            waveColorProgress->Get(), wavecenterBrightness->Get(),
+                                            soundIntensity->Get(), shockWaveAlphaOne->Get(),
+                                            shockWaveAlphaTwo->Get(), shockWaveProgress->Get(),
+                                            shockWaveProgressTwo->Get());
+    return soundWaveFilter;
+}
+
+void RSProperties::GenerateRenderFilter()
+{
+    std::shared_ptr<RSShaderFilter> originalFilter;
+    RSFilter::FilterType = RSFilter::NONE;
+    for (auto type : backgroundRenderFilter_->GetUIFilterTypes()){
+        switch (type)
+        {
+        case RSUIFilterType::SOUND_WAVE:{
+            originalFilter = GenerateSoundWaveFilter();
+            FilterType = RSFilter::SOUND_WAVE;
+            break;
+        }
+            default:
+                break;
+                continue;
+        }
+
+        if (!backgrondFilter_){
+            backgroundFilter_ = std::make_shared<RSDrawingFilter>(originalFilter);
+            backgroundFilter_->setFilterType(FilterType);
+        }else {
+            auto backgroundDrawingFilter = std::static_pointer_cast<RSDrawingFilter>(backgrondFilter);
+            backgrondDrawingFilter->Compose(originalFilter);
+            backgrondDrawingFilter->setFilterType(RSFilter::COMPOUND_EFFECT);
+            backgroundFiilter_ = backgrondDrawingFilter;
+        }
+    }
+}
+
 void RSProperties::GenerateBackgroundFilter()
 {
     if (aiInvert_.has_value() || systemBarEffect_) {
@@ -3398,6 +3461,9 @@ void RSProperties::GenerateBackgroundFilter()
         GenerateBackgroundBlurFilter();
     } else {
         backgroundFilter_ = nullptr;
+    }
+    if (backgrondRenderFilter_){
+        GenerateRenderFilter();
     }
     if (IsWaterRippleValid()) {
         GenerateWaterRippleFilter();

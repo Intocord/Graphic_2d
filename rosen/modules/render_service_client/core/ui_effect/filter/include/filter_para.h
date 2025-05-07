@@ -44,6 +44,7 @@ public:
         FLY_OUT,
         DISTORT,
         DISPLACEMENT_DISTORT,
+        SOUND_WAVE,
     };
 
     FilterPara()  = default;

@@ -45,6 +45,7 @@
 #include "render/rs_attraction_effect_filter.h"
 
 #include "render/rs_filter_cache_manager.h"
+#include "render/rs_shader_filter.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -623,6 +624,8 @@ private:
     void GenerateWaterRippleFilter();
     void GenerateLinearGradientBlurFilter();
     void GenerateMagnifierFilter();
+    void GenerateRenderFilter();
+    std::shared_ptr<RSShaderFilter> GenerateSoundWaveFilter();
 
     bool NeedClip() const;
     bool NeedBlurFuzed();
