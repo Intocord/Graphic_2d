@@ -145,5 +145,5 @@ namespace Rosen {
         }
         return out;
     }
-}// namespace Rosen
-}//OHOS
+} // namespace Rosen
+} // namespace OHOS
