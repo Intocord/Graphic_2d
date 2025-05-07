@@ -15,6 +15,7 @@
 #include "platform/common/rs_log.h"
 #include "render/rs_render_blur_filter.h"
 #include "render/rs_render_displacement_distort_filter.h"
+#include "render/rs_render_sound_wave_filter.h"
 #include "render/rs_render_edge_light_filter.h"
 
 namespace OHOS {
@@ -37,6 +38,9 @@ std::shared_ptr<RSRenderFilterParaBase> RSRenderFilter::CreateRenderFilterPara(R
         }
         case RSUIFilterType::DISPLACEMENT_DISTORT : {
             return std::make_shared<RSRenderDispDistortFilterPara>(0);
+        }
+        case RSUIFilterType::SOUND_WAVE : {
+            return std::make_shared<RSRenderSoundWaveFilterPara>(0);
         }
         case RSUIFilterType::EDGE_LIGHT : {
             return std::make_shared<RSRenderEdgeLightFilterPara>(0);
