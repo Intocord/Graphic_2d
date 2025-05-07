@@ -26,6 +26,7 @@ enum class RSUIFilterType : int16_t {
     BLUR,
     DISPLACEMENT_DISTORT,
     SOUND_WAVE,
+    EDGE_LIGHT,
     // mask type
     RIPPLE_MASK,
     RADIAL_GRADIENT_MASK,
@@ -52,6 +53,17 @@ enum class RSUIFilterType : int16_t {
     SHOCK_WAVE_ALPHA_TWO, //float
     SHOCK_WAVE_PROGRESS_ONE, //float
     SHOCK_WAVE_PROGRESS_TWO, //float
+    // edge light value type
+    EDGE_LIGHT_DETECT_COLOR, // uint32_t
+    EDGE_LIGHT_COLOR, // uint32_t
+    EDGE_LIGHT_EDGE_THRESHOLD, // float
+    EDGE_LIGHT_EDGE_INTENSITY, // float
+    EDGE_LIGHT_EDGE_SOFT_THRESHOLD, // float
+    EDGE_LIGHT_BLOOM_LEVEL, // int
+    EDGE_LIGHT_USE_RAW_COLOR, // bool
+    EDGE_LIGHT_GRADIENT, // bool
+    EDGE_LIGHT_ALPHA_PROGRESS, // float
+    EDGE_LIGHT_ADD_IMAGE, // bool
 };
 
 class RSB_EXPORT RSRenderFilterParaBase : public RSRenderPropertyBase,

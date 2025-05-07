@@ -45,6 +45,7 @@ public:
         DISTORT,
         DISPLACEMENT_DISTORT,
         SOUND_WAVE,
+        EDGE_LIGHT,
     };
 
     FilterPara()  = default;

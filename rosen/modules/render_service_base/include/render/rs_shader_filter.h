@@ -45,6 +45,7 @@ public:
         LIGHT_BLUR,
         DISPLACEMENT_DISTORT,
         SOUND_WAVE,
+        EDGE_LIGHT,
     };
 
     ShaderFilterType GetShaderFilterType() const

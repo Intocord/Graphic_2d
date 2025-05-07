@@ -78,6 +78,7 @@ public:
         FLY_OUT,
         DISTORT,
         SOUND_WAVE,
+        EDGE_LIGHT,
     };
     FilterType GetFilterType() const
     {

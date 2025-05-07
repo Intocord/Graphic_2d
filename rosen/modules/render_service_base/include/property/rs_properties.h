@@ -626,6 +626,7 @@ private:
     void GenerateMagnifierFilter();
     void GenerateRenderFilter();
     std::shared_ptr<RSShaderFilter> GenerateSoundWaveFilter();
+    void GenerateRenderFilterEdgeLight();
 
     bool NeedClip() const;
     bool NeedBlurFuzed();
