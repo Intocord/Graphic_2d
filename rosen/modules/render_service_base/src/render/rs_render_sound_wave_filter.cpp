@@ -42,7 +42,7 @@ namespace Rosen {
                 !RSMarshallingHelper::Marshalling(parcel, value)) {
                 return false;
             }
-            ROSEN_LOGD("RSRenderSoundWaveFilterPara::WriteToParcel type %{public}d", static_cast<int>(key));  
+            ROSEN_LOGD("RSRenderSoundWaveFilterPara::WriteToParcel type %{public}d", static_cast<int>(key));
         }
         return true;
     }
