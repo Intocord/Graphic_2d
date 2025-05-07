@@ -39,7 +39,6 @@ ohos_unittest("hm_symbol_engine_test") {
   ]
 
   defines = [
-    "USE_GRAPHIC_TEXT_GINE",
     "WINDOWS_PLATFORM",
   ]
   cflags = [

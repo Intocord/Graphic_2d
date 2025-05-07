@@ -33,7 +33,6 @@ ohos_unittest("symbol_resource_test") {
   ]
 
   defines = [
-    "USE_GRAPHIC_TEXT_GINE",
     "WINDOWS_PLATFORM",
   ]
   cflags = [
