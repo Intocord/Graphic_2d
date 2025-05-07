@@ -1240,8 +1240,7 @@ VsyncError VSyncDistributor::SetQosVSyncRateByConnId(uint64_t connId, int32_t ra
     auto conn = connMap_.find(connId);
     bool isNeedNotify = false;
     if (conn != connMap_.end()) {
-        auto connection = conn -> second();
-
+        auto connection = conn -> second;
         if (connection != nullptr && connection->highPriorityRate_ != rate) {
             connection->highPriorityRate_ = rate;
             connection->highPriorityState_ = rate != 1;
