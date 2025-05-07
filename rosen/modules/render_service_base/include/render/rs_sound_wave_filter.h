@@ -24,7 +24,7 @@ namespace Rosen {
 class RSB_EXPORT RSSoundWaveFilter : public RSShaderFilter {
 public:
     RSSoundWaveFilter(RSColor colorOne, RSColor colorTwo, RSColor colorThree,
-                      float colorProgress, float centerBrightness,float soundIntensity,
+                      float colorProgress, float centerBrightness, float soundIntensity,
                       float shockWaveAlphaOne, float shockWaveAlphaTwo,
                       float shockWaveProgressOne, float shockWaveProgressTwo);
     RSSoundWaveFilter(const RSSoundWaveFilter&) = delete;
