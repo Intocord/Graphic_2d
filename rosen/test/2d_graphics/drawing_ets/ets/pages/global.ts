@@ -39,26 +39,26 @@ export class Global{
     await this.windowDisableSystemBar();
     await this.sleep(1000);
 
-    await MyWindow.snapshot().then((pixelMap: image.PixelMap) => {
-      this.savePixmap(dir, fileName, pixelMap);
-      pixelMap.release(); // PixelMap使用完后及时释放内存
-    }).catch((err: BusinessError) => {
-      console.error(TAG, 'Failed to snapshot window. Cause:' + JSON.stringify(err));
-    });
+    // await MyWindow.snapshot().then((pixelMap: image.PixelMap) => {
+    //   this.savePixmap(dir, fileName, pixelMap);
+    //   pixelMap.release(); // PixelMap使用完后及时释放内存
+    // }).catch((err: BusinessError) => {
+    //   console.error(TAG, 'Failed to snapshot window. Cause:' + JSON.stringify(err));
+    // });
     this.windowEnableSystemBar();
   }
 
   static async savePixmap(dir: string, fileName: string, pixelMap: image.PixelMap) {
-      console.info(TAG, 'savePixmap Pixel bytes number: ' + pixelMap.getPixelBytesNumber());
-      const path : string = dir + "/" + fileName + ".png";
-      let file = fs.openSync(path, fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE);
-      const imagePackerApi: image.ImagePacker = image.createImagePacker();
-      let packOpts : image.PackingOption = { format:"image/png", quality:100};
-      imagePackerApi.packToFile(pixelMap, file.fd, packOpts).then(() => {
-        console.log(TAG, 'Successfully packaged images');
-      }).catch((error : BusinessError) => {
-        console.log(TAG, 'Failed to pack the image. And the error is: ' + error);
-      })
+      // console.info(TAG, 'savePixmap Pixel bytes number: ' + pixelMap.getPixelBytesNumber());
+      // const path : string = dir + "/" + fileName + ".png";
+      // let file = fs.openSync(path, fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE);
+      // const imagePackerApi: image.ImagePacker = image.createImagePacker();
+      // let packOpts : image.PackingOption = { format:"image/png", quality:100};
+      // imagePackerApi.packToFile(pixelMap, file.fd, packOpts).then(() => {
+      //   console.log(TAG, 'Successfully packaged images');
+      // }).catch((error : BusinessError) => {
+      //   console.log(TAG, 'Failed to pack the image. And the error is: ' + error);
+      // })
   }
 
   static windowEnableSystemBar() {
