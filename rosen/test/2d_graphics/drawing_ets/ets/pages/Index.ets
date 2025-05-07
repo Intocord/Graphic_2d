@@ -23,7 +23,6 @@ import image from '@ohos.multimedia.image';
 import componentSnapshot from '@ohos.arkui.componentSnapshot';
 import fs from '@ohos.file.fs'
 import taskpool from '@ohos.taskpool'
-import router from '@ohos.router';
 import { BusinessError } from '@kit.BasicServicesKit';
 
 const TAG = '[DrawingTest]';
@@ -369,7 +368,7 @@ struct Index {
   }
 
   async TestFunctionalCpu() {
-    console.log(TAG, 'liuwei1TestFunctionalCpu start');
+    console.log(TAG, 'TestFunctionalCpu start');
     const context : Context = getContext(this);
     if (this.caseNameStr == 'All') {
       CaseFactory.getFunctonCpuAllCase().forEach((func: Function, key: string) => {
@@ -388,12 +387,9 @@ struct Index {
       }
       // 异步处理 绘制到屏幕上
       test.fileName_ = this.caseNameStr;
-      console.log(TAG, 'liuwei2');
-      await test.TestFunctionCpu(context.cacheDir).then(data=>{
+      await test.TestFunctionCpu(context.cacheDir).then(()=>{
         this.context.clearRect(0, 0, test.width_, test.height_);
         this.context.drawImage(test.pixelMap_, 0, 0);
-      }).catch((error:BusinessError) => {
-        this.LogMsg('TestFunctionalCpu error'+ error.message);
       });
       this.LogMsg('TestFunctionalCpu end');
     }
