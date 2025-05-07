@@ -78,7 +78,7 @@ bool BootAnimationStrategy::CheckExitAnimationExt()
 
 bool BootAnimationStrategy::IsOtaUpdate() const
 {
-    Lstd::string dueUpdateType = system::GetParameter(DUE_UPDATE_TYPE_PARAM, "");
+    std::string dueUpdateType = system::GetParameter(DUE_UPDATE_TYPE_PARAM, "");
     LOGI("dueUpdateType is: %{public}s", dueUpdateType.c_str());
     return dueUpdateType == DUE_UPDATE_TYPE_MANUAL || dueUpdateType == DUE_UPDATE_TYPE_NIGHT;
 }
