@@ -28,6 +28,7 @@ struct MemorySnapshotInfo {
     std::string bundleName = "";
     size_t cpuMemory = 0;
     size_t gpuMemory = 0;
+    size_t realGpuMemory = 0;
 
     size_t TotalMemory() const
     {
@@ -43,7 +44,8 @@ public:
     void RemoveCpuMemory(const pid_t pid, const size_t size);
     bool GetMemorySnapshotInfoByPid(const pid_t pid, MemorySnapshotInfo& info);
     void EraseSnapshotInfoByPid(const std::set<pid_t>& exitedPidSet);
-    void UpdateGpuMemoryInfo(const std::unordered_map<pid_t, size_t>& gpuInfo,
+    void UpdateGpuMemoryInfo(const std::unordered_map<pid_t, size_t>& processGpuInfo,
+        const std::unordered_map<uint64_t, size_t>& windowGpuInfo,
         std::unordered_map<pid_t, MemorySnapshotInfo>& pidForReport, bool& isTotalOver);
     void InitMemoryLimit(MemoryOverflowCalllback callback, uint64_t warning, uint64_t overflow, uint64_t totalSize);
     void GetMemorySnapshot(std::unordered_map<pid_t, MemorySnapshotInfo>& map);
@@ -70,7 +72,9 @@ private:
     uint64_t singleMemoryWarning_ = UINT64_MAX; // warning threshold for total memory of a single process
     uint64_t singleCpuMemoryLimit_ = UINT64_MAX; // error threshold for cpu memory of a single process
     uint64_t totalMemoryLimit_ = UINT64_MAX; // error threshold for total memory of all process
-    size_t totalMemory_ = 0; // record the total memory of all processes
+    size_t totalCpuMemory_ = 0; // record the total cpu memory of all processes
+    size_t totalGpuMemory_ = 0; // record the total Gpu memory of all processes for kill report
+    size_t totalRealGpuMemory_ = 0; // record real alloc Gpu memory of all processes for dfx report
     MemoryOverflowCalllback callback_ = nullptr;
     int64_t memorySnapshotHilogTime_ = 0;
 };

@@ -213,6 +213,11 @@ void GPUContext::GetUpdatedMemoryMap(std::unordered_map<pid_t, size_t> &out)
     impl_->GetUpdatedMemoryMap(out);
 }
 
+void GPUContext::GetWindowMemoryMap(std::unordered_map<uint64_t, size_t> &out)
+{
+    impl_->GetWindowMemoryMap(out);
+}
+
 void GPUContext::InitGpuMemoryLimit(MemoryOverflowCalllback callback, uint64_t size)
 {
     impl_->InitGpuMemoryLimit(callback, size);

@@ -219,6 +219,7 @@ void RSSubThread::DrawableCache(std::shared_ptr<DrawableV2::RSSurfaceRenderNodeD
     // mark nodedrawable can release
     RSUifirstManager::Instance().AddProcessDoneNode(nodeId);
     doingCacheProcessNum_--;
+    UpdateGpuMemoryStatistics();
 }
 
 std::shared_ptr<Drawing::GPUContext> RSSubThread::CreateShareGrContext()
@@ -329,6 +330,7 @@ void RSSubThread::ResetGrContext()
     }
     grContext_->FlushAndSubmit(true);
     grContext_->FreeGpuResources();
+    UpdateGpuMemoryStatistics();
 }
 
 void RSSubThread::ThreadSafetyReleaseTexture()
@@ -337,6 +339,7 @@ void RSSubThread::ThreadSafetyReleaseTexture()
         return;
     }
     grContext_->FreeGpuResources();
+    UpdateGpuMemoryStatistics();
 }
 
 void RSSubThread::ReleaseSurface()
@@ -347,6 +350,7 @@ void RSSubThread::ReleaseSurface()
         tmpSurfaces_.pop();
         tmp = nullptr;
     }
+    UpdateGpuMemoryStatistics();
 }
 
 void RSSubThread::AddToReleaseQueue(std::shared_ptr<Drawing::Surface>&& surface)
@@ -377,6 +381,7 @@ void RSSubThread::ReleaseCacheSurfaceOnly(std::shared_ptr<DrawableV2::RSSurfaceR
     RS_TRACE_NAME_FMT("ReleaseCacheSurfaceOnly id:" PRIu64, nodeId);
     RS_LOGI("ReleaseCacheSurfaceOnly id:%{public}" PRIu64, nodeId);
     nodeDrawable->GetRsSubThreadCache().ClearCacheSurfaceOnly();
+    UpdateGpuMemoryStatistics();
 }
 
 void RSSubThread::SetHighContrastIfEnabled(RSPaintFilterCanvas& canvas)
@@ -386,4 +391,19 @@ void RSSubThread::SetHighContrastIfEnabled(RSPaintFilterCanvas& canvas)
         canvas.SetHighContrast(renderEngine->IsHighContrastEnabled());
     }
 }
+
+void RSSubThread::UpdateGpuMemoryStatistics()
+{
+    if (grContext_ == nullptr) {
+        return;
+    }
+    std::unordered_map<pid_t, size_t> gpuMemOfPid;
+    std::unordered_map<uint64_t, size_t> gpuMemOfWid;
+    grContext_->GetUpdatedMemoryMap(gpuMemOfPid);
+    grContext_->GetWindowMemoryMap(gpuMemOfWid);
+    std::lock_guard<std::mutex> lock(memMutex_);
+    std::swap(gpuMemoryOfPid_, gpuMemOfPid);
+    std::swap(gpuMemoryOfWid_, gpuMemOfWid);
+}
+
 }

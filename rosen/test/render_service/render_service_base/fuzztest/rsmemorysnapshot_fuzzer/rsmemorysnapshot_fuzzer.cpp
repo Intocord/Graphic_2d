@@ -58,6 +58,7 @@ bool RSMemorySnapshotFuzzTest(const uint8_t* data, size_t size)
     auto& instance = MemorySnapshot::Instance();
     pid_t tempPid = GetData<pid_t>();
     size_t tempSize = GetData<size_t>();
+    uint64_t tempWid = GetData<uint64_t>();
     instance.InitMemoryLimit(nullptr, GetData<uint64_t>(), GetData<uint64_t>(), GetData<uint64_t>());
     instance.AddCpuMemory(tempPid, tempSize);
     
@@ -67,9 +68,12 @@ bool RSMemorySnapshotFuzzTest(const uint8_t* data, size_t size)
     std::unordered_map<pid_t, size_t> gpuInfo;
     gpuInfo.emplace(GetData<pid_t>(), GetData<size_t>());
     gpuInfo.emplace(tempPid, GetData<size_t>());
+    std::unordered_map<uint64_t, size_t> windowGpuInfo;
+    windowGpuInfo.emplace(GetData<uint64_t>(), GetData<size_t>());
+    windowGpuInfo.emplace(tempWid, GetData<size_t>());
     std::unordered_map<pid_t, MemorySnapshotInfo> pidInfo;
     bool isTotalOver = GetData<bool>();
-    instance.UpdateGpuMemoryInfo(gpuInfo, pidInfo, isTotalOver);
+    instance.UpdateGpuMemoryInfo(gpuInfo, windowGpuInfo, pidInfo, isTotalOver);
     instance.GetMemorySnapshot(pidInfo);
     
     instance.RemoveCpuMemory(GetData<pid_t>(), GetData<size_t>());
