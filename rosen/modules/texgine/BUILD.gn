@@ -116,10 +116,6 @@ ohos_source_set("libtexgine_source") {
       defines += [ "LOGGER_ENABLE_SCOPE" ]
     }
 
-    if (texgine_enable_debug_log) {
-      defines += [ "TEXGINE_ENABLE_DEBUGLOG" ]
-    }
-
     external_deps += [
       "c_utils:utils",
       "hilog:libhilog",
