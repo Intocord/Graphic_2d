@@ -29,7 +29,7 @@ namespace Rosen {
     {
         if (!RSMarshallingHelper::Marshalling(parcel, id_) || !RSMarshallingHelper::Marshalling(parcel, color_) ||
             !RSMarshallingHelper::Marshalling(parcel, static_cast<int16_t>(type_)) ||
-            !RSMarshallingHelper::Marshalling(parcel, static_cast<int16_t>(modifierType_))){
+            !RSMarshallingHelper::Marshalling(parcel, static_cast<int16_t>(modifierType_))) {
                 ROSEN_LOGD("RSRenderSoundWaveFilterPara::WriteToParcel typr Error");
                 return false;
         }
@@ -37,7 +37,7 @@ namespace Rosen {
             ROSEN_LOGD("RSRenderSoundWaveFilterPara::WriteToParcel size Error");
             return false;
         }
-        for (const auto& [key, value] : properties_){
+        for (const auto& [key, value] : properties_) {
             if (!RSMarshallingHelper::Marshalling(parcel, key) ||
                 !RSMarshallingHelper::Marshalling(parcel, value)) {
                 return false;
@@ -72,7 +72,7 @@ namespace Rosen {
         properties_.clear();
         for (uint32_t i = 0; i < size; ++i) {
             RSUIFilterType key;
-            if (!RSMarshallingHelper::Unmarshalling(parcel, key)){
+            if (!RSMarshallingHelper::Unmarshalling(parcel, key)) {
                 ROSEN_LOGD("RSRenderSoundWaveFilterPara::ReadFromPracel valuue %{public}d",static_cast<int>(key));
                 return false;
             }
