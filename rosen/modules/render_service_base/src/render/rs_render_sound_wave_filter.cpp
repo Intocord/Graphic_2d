@@ -42,7 +42,7 @@ namespace Rosen {
                 !RSMarshallingHelper::Marshalling(parcel, value)) {
                 return false;
             }
-            ROSEN_LOGD("RSRenderSoundWaveFilterPara::WriteToParcel type %{public}d",static_cast<int>(key));  
+            ROSEN_LOGD("RSRenderSoundWaveFilterPara::WriteToParcel type %{public}d", static_cast<int>(key));  
         }
         return true;
     }
@@ -73,12 +73,12 @@ namespace Rosen {
         for (uint32_t i = 0; i < size; ++i) {
             RSUIFilterType key;
             if (!RSMarshallingHelper::Unmarshalling(parcel, key)) {
-                ROSEN_LOGD("RSRenderSoundWaveFilterPara::ReadFromPracel valuue %{public}d",static_cast<int>(key));
+                ROSEN_LOGD("RSRenderSoundWaveFilterPara::ReadFromPracel valuue %{public}d", static_cast<int>(key));
                 return false;
             }
             std::shared_ptr<RSRenderPropertyBase> value = CreateRenderProperty(key);
             if (!RSRenderPropertyBase::Unmarshalling(parcel, *value)) {
-                ROSEN_LOGD("RSRenderSoundWaveFilterPara::ReadFromPracel valuue %{public}d",static_cast<int>(key));
+                ROSEN_LOGD("RSRenderSoundWaveFilterPara::ReadFromPracel valuue %{public}d", static_cast<int>(key));
                 return false;
             }
             Setter(key, value);
