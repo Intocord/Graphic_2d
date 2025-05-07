@@ -43,7 +43,7 @@ RSSoundWaveFilter::RSSoundWaveFilter(RSColor colorOne, RSColor colorTwo, RSColor
     hash = SkOpts::hash(&shockWaveProgressTwo_, sizeof(shockWaveProgressTwo_), hash_);
 }
 
-RSSoundWaveFilter::~RSSoundWaveFilter(){}
+RSSoundWaveFilter::~RSSoundWaveFilter() {}
 
 float RSSoundWaveFilter::GetColorProgress() const
 {
