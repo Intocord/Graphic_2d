@@ -100,13 +100,13 @@ template("skia_libtxt") {
         "samgr:samgr_proxy",
       ]
       defines += [ "HM_SYMBOL_TXT_ENABLE" ]
-      defines += [ "OHOS_TEXT_ENABLE" ]
+      defines += [ "ENABLE_OHOS_ENHANCE" ]
     } else {
       defines += [ "MODULE_TEXTING" ]
     }
 
     if (use_new_skia) {
-      defines += [ "ENABLE_TEXT_ENHANCE" ]
+      defines += [ "ENABLE_TEXT_ENHANCE" ]  
     } else {
       defines += [ "OHOS_SUPPORT" ]
     }
@@ -278,7 +278,7 @@ ohos_source_set("skia_paragraph") {
       current_os == "android" || current_os == "ios"
 
   if (!is_cross_platform) {
-    defines += [ "OHOS_TEXT_ENABLE" ]
+    defines += [ "ENABLE_OHOS_ENHANCE" ]
     external_deps += [
       "hitrace:hitrace_meter",
       "init:libbegetutil",

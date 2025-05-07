@@ -89,7 +89,7 @@ ohos_unittest("rosen_text_skia_txt_test") {
       "ipc:ipc_core",
       "samgr:samgr_proxy",
     ]
-    defines += [ "OHOS_TEXT_ENABLE" ]
+    defines += [ "ENABLE_OHOS_ENHANCE" ]
   }
 
   part_name = "graphic_2d"
