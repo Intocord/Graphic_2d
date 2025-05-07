@@ -3482,9 +3482,8 @@ void RSProperties::GenerateRenderFilter()
 {
     std::shared_ptr<RSShaderFilter> originalFilter;
     RSFilter::FilterType = RSFilter::NONE;
-    for (auto type : backgroundRenderFilter_->GetUIFilterTypes()){
-        switch (type)
-        {
+    for (auto type : backgroundRenderFilter_->GetUIFilterTypes()) {
+        switch (type) {
             case RSUIFilterType::SOUND_WAVE:{
                 originalFilter = GenerateSoundWaveFilter();
                 FilterType = RSFilter::SOUND_WAVE;
@@ -3500,7 +3499,7 @@ void RSProperties::GenerateRenderFilter()
                 continue;
         }
 
-        if (!backgrondFilter_){
+        if (!backgrondFilter_) {
             backgroundFilter_ = std::make_shared<RSDrawingFilter>(originalFilter);
             backgroundFilter_->setFilterType(FilterType);
         }else {
