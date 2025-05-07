@@ -3388,9 +3388,17 @@ void RSProperties::GenerateWaterRippleFilter()
     }
 }
 
-std::shared_ptr<RSShaderFilter> RSProperties::GenerateSoundWaveFilter()
+void RSProperties::GenerateSoundWaveFilter()
 {
+    if (!backgroundRenderFilter_) {
+        ROSEN_LOGE("RSProperties::GenerateSoundWaveFilter get backgroundRenderFilter_ nullptr.");
+        return;
+    }
     auto soundWaveFilterPara = backgroundRenderFilter_->GetRenderFilterPara(RSUIFilterType::SOUND_WAVE);
+    if (!soundWaveFilterPara) {
+        ROSEN_LOGE("RSProperties::GenerateSoundWaveFilter get soundWaveFilterPara nullptr.");
+        return;
+    }
 
     auto waveColorOne = std::static_pointer_cast<RSRenderProperty<Color>>(
         soundWaveFilterPara->GetRenderPropert(RSUIFilterType::SOUND_WAVE_COLOR_ONE));
@@ -3418,7 +3426,16 @@ std::shared_ptr<RSShaderFilter> RSProperties::GenerateSoundWaveFilter()
                                             soundIntensity->Get(), shockWaveAlphaOne->Get(),
                                             shockWaveAlphaTwo->Get(), shockWaveProgress->Get(),
                                             shockWaveProgressTwo->Get());
-    return soundWaveFilter;
+    std::shared_ptr<RSDrawingFilter> originalFilter = std::make_shared<RSDrawingFilter>(soundWaveFilter);
+    if (!backgroundFilter_) {
+        backgroundFilter_ = originalFilter;
+        backgroundFilter_->SetFilterType(RSFilter::SOUND_WAVE);
+    } else {
+        auto backgroundDrawingFilter = std::static_pointer_cast<RSDrawingFilter>(backgroundFilter_);
+        backgroundDrawingFilter->Compose(soundWaveFilter);
+        backgroundDrawingFilter->SetFilterType(RSFilter::COMPOUND_EFFECT);
+        backgroundFilter_ = backgroundDrawingFilter;
+    }
 }
 
 void RSProperties::GenerateRenderFilterEdgeLight()
@@ -3480,12 +3497,11 @@ void RSProperties::GenerateRenderFilterEdgeLight()
 
 void RSProperties::GenerateRenderFilter()
 {
-    std::shared_ptr<RSShaderFilter> originalFilter;
     RSFilter::FilterType filterType = RSFilter::NONE;
     for (auto type : backgroundRenderFilter_->GetUIFilterTypes()) {
         switch (type) {
             case RSUIFilterType::SOUND_WAVE:{
-                originalFilter = GenerateSoundWaveFilter();
+                GenerateSoundWaveFilter();
                 filterType = RSFilter::SOUND_WAVE;
                 break;
             }
@@ -3496,17 +3512,6 @@ void RSProperties::GenerateRenderFilter()
             }
             default:
                 break;
-                continue;
-        }
-
-        if (!backgroundFilter_) {
-            backgroundFilter_ = std::make_shared<RSDrawingFilter>(originalFilter);
-            backgroundFilter_->setFilterType(filterType);
-        } else {
-            auto backgroundDrawingFilter = std::static_pointer_cast<RSDrawingFilter>(backgroundFilter_);
-            backgroundDrawingFilter->Compose(originalFilter);
-            backgroundDrawingFilter->setFilterType(RSFilter::COMPOUND_EFFECT);
-            backgroundFiilter_ = backgroundDrawingFilter;
         }
     }
 }
