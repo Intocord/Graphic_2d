@@ -70,7 +70,6 @@ ohos_unittest("rosen_text_adapt_test") {
     }
   }
 
-  #defines += [ "OHOS_STANDARD_SYSTEM" ]
   deps = [
     "$rosen_root/modules/2d_engine/rosen_text/skia_txt:skia_libtxt_$platform",
     "$rosen_root/modules/2d_graphics:2d_graphics",

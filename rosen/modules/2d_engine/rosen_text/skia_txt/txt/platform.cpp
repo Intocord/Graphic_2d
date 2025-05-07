@@ -22,11 +22,7 @@ namespace Rosen {
 namespace SPText {
 DefaultFamilyNameMgr::DefaultFamilyNameMgr()
 {
-#ifdef OHOS_STANDARD_SYSTEM
     defaultFamilies_ = { "HarmonyOS-Sans" };
-#else
-    defaultFamilies_ = { "sans-serif" };
-#endif
 }
 
 DefaultFamilyNameMgr& DefaultFamilyNameMgr::GetInstance()
