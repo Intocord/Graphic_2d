@@ -62,7 +62,6 @@ ohos_unittest("rosen_text_adapt_test") {
 
   if (defined(use_rosen_drawing) && use_rosen_drawing) {
     defines += [
-      "USE_ROSEN_DRAWING",
       "USE_SKIA_TXT",
     ]
     if (rs_enable_gpu) {

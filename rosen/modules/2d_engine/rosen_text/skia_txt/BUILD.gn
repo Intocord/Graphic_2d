@@ -118,13 +118,11 @@ template("skia_libtxt") {
     if (defined(use_rosen_drawing) && use_rosen_drawing) {
       if (use_new_skia) {
         defines += [
-          "USE_ROSEN_DRAWING",
           "ENABLE_DRAWING_ADAPTER",
           "USE_M133_SKIA",
         ]
       } else {
         defines += [
-          "USE_ROSEN_DRAWING",
           "USE_SKIA_TXT",
         ]
       }
@@ -232,13 +230,11 @@ ohos_source_set("skia_paragraph") {
   if (defined(use_rosen_drawing) && use_rosen_drawing) {
     if (use_new_skia) {
       defines += [
-        "USE_ROSEN_DRAWING",
         "ENABLE_DRAWING_ADAPTER",
         "USE_M133_SKIA",
       ]
     } else {
       defines += [
-        "USE_ROSEN_DRAWING",
         "USE_SKIA_TXT",
       ]
     }
@@ -342,13 +338,11 @@ ohos_source_set("skia_shaper") {
   if (defined(use_rosen_drawing) && use_rosen_drawing) {
     if (use_new_skia) {
       defines += [
-        "USE_ROSEN_DRAWING",
         "ENABLE_DRAWING_ADAPTER",
         "USE_M133_SKIA",
       ]
     } else {
       defines += [
-        "USE_ROSEN_DRAWING",
         "USE_SKIA_TXT",
       ]
     }

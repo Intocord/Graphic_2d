@@ -56,9 +56,6 @@ group("common_deps") {
 
 ohos_unittest("texgine_unittest_part3") {
   module_out_path = module_output_path
-  if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines = [ "USE_ROSEN_DRAWING" ]
-  }
   sources = [ "font_parser_test.cpp" ]
 
   public_configs = [ ":texgine_test_config" ]

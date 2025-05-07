@@ -50,7 +50,6 @@ ohos_fuzztest("TextLineBaseFuzzTest") {
     "-fno-omit-frame-pointer",
   ]
   defines = [
-    "USE_ROSEN_DRAWING",
     "USE_SKIA_TXT",
     "RS_ENABLE_GPU",
   ]

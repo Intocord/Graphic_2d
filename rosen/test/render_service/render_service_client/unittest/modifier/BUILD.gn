@@ -46,10 +46,6 @@ ohos_unittest("RSRenderServiceClientModifierTest") {
     "//third_party/googletest:gtest_main",
   ]
 
-  if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines = [ "USE_ROSEN_DRAWING" ]
-  }
-
   subsystem_name = "graphic"
   external_deps = [
     "c_utils:utils",

@@ -58,10 +58,6 @@ ohos_unittest("RSRenderServiceBaseDisplayEngineTest") {
     "skia:skia_canvaskit",
   ]
 
-  if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines = [ "USE_ROSEN_DRAWING" ]
-  }
-
   if (!rosen_cross_platform) {
     external_deps +=
         [ "drivers_interface_display:display_commontype_idl_headers" ]

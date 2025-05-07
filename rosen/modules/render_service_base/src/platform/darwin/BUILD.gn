@@ -61,7 +61,6 @@ ohos_source_set("darwin") {
   public_external_deps = [ "egl:libEGL" ]
 
   if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines += [ "USE_ROSEN_DRAWING" ]
     public_deps += [ "$rosen_root/modules/2d_graphics:2d_graphics" ]
   }
 

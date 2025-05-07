@@ -22,9 +22,6 @@ ohos_unittest("RSRenderServiceBaseMemoryTest") {
   module_out_path = module_output_path
   external_deps = []
   defines = []
-  if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines += [ "USE_ROSEN_DRAWING" ]
-  }
 
   sources = [
     "rs_memory_flow_control_test.cpp",

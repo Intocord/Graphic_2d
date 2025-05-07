@@ -46,7 +46,6 @@ ohos_unittest("symbol_resource_test") {
   }
 
   defines += [
-    "USE_ROSEN_DRAWING",
     "USE_SKIA_TXT",
   ]
 
