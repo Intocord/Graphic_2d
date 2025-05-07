@@ -3502,7 +3502,7 @@ void RSProperties::GenerateRenderFilter()
         if (!backgrondFilter_) {
             backgroundFilter_ = std::make_shared<RSDrawingFilter>(originalFilter);
             backgroundFilter_->setFilterType(FilterType);
-        }else {
+        } else {
             auto backgroundDrawingFilter = std::static_pointer_cast<RSDrawingFilter>(backgrondFilter);
             backgrondDrawingFilter->Compose(originalFilter);
             backgrondDrawingFilter->setFilterType(RSFilter::COMPOUND_EFFECT);
