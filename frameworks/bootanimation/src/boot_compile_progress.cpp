@@ -45,7 +45,7 @@ namespace {
     constexpr const int32_t CIRCLE_NUM = 3;
     constexpr const float RADIUS = 3.0f;
     constexpr const float RADIUS_WEARABLE = 5.0f;
-    onstexpr const float OFFSET_Y_PERCENT = 0.2f;
+    constexpr const float OFFSET_Y_PERCENT = 0.2f;
     constexpr const float HEIGHT_PERCENT = 0.05f;
     constexpr const int TEXT_BLOB_OFFSET = 5;
     constexpr const int FONT_SIZE_PHONE = 12;
@@ -231,8 +231,8 @@ void BootCompileProgress::DrawCompileProgress()
 {
     UpdateCompileProgress();
 
-    auto canvas = static_cast<Rosen::Drawing::RecordingCanvas*>(rsCanvasNode_->BeginRecording(windowWidth_, isWearable_ ? HEIGHT_WEARABLE :
-        std::max(windowWidth_, windowHeight_) * HEIGHT_PERCENT));
+    auto canvas = static_cast<Rosen::Drawing::RecordingCanvas*>(rsCanvasNode_->BeginRecording(windowWidth_,
+        isWearable_ ? HEIGHT_WEARABLE : std::max(windowWidth_, windowHeight_) * HEIGHT_PERCENT));
     if (canvas == nullptr) {
         LOGE("DrawCompileProgress canvas is null");
         return;
