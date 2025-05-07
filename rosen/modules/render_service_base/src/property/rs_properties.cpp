@@ -3481,17 +3481,17 @@ void RSProperties::GenerateRenderFilterEdgeLight()
 void RSProperties::GenerateRenderFilter()
 {
     std::shared_ptr<RSShaderFilter> originalFilter;
-    RSFilter::FilterType = RSFilter::NONE;
+    RSFilter::FilterType filterType = RSFilter::NONE;
     for (auto type : backgroundRenderFilter_->GetUIFilterTypes()) {
         switch (type) {
             case RSUIFilterType::SOUND_WAVE:{
                 originalFilter = GenerateSoundWaveFilter();
-                FilterType = RSFilter::SOUND_WAVE;
+                filterType = RSFilter::SOUND_WAVE;
                 break;
             }
             case RSUIFilterType::EDGE_LIGHT : {
                 GenerateRenderFilterEdgeLight();
-                FilterType = RSFilter::EDGE_LIGHT_COLOR;
+                filterType = RSFilter::EDGE_LIGHT_COLOR;
                 break;
             }
             default:
@@ -3499,14 +3499,14 @@ void RSProperties::GenerateRenderFilter()
                 continue;
         }
 
-        if (!backgrondFilter_) {
+        if (!backgroundFilter_) {
             backgroundFilter_ = std::make_shared<RSDrawingFilter>(originalFilter);
-            backgroundFilter_->setFilterType(FilterType);
+            backgroundFilter_->setFilterType(filterType);
         } else {
-            auto backgroundDrawingFilter = std::static_pointer_cast<RSDrawingFilter>(backgrondFilter);
-            backgrondDrawingFilter->Compose(originalFilter);
-            backgrondDrawingFilter->setFilterType(RSFilter::COMPOUND_EFFECT);
-            backgroundFiilter_ = backgrondDrawingFilter;
+            auto backgroundDrawingFilter = std::static_pointer_cast<RSDrawingFilter>(backgroundFilter_);
+            backgroundDrawingFilter->Compose(originalFilter);
+            backgroundDrawingFilter->setFilterType(RSFilter::COMPOUND_EFFECT);
+            backgroundFiilter_ = backgroundDrawingFilter;
         }
     }
 }
