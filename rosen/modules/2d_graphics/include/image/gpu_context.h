@@ -301,6 +301,12 @@ public:
     void GetUpdatedMemoryMap(std::unordered_map<pid_t, size_t> &out);
 
     /**
+     * @brief                   Get window gpu memory map.
+     * @param out               window gpu memory map.
+     */
+    void GetWindowMemoryMap(std::unordered_map<uint64_t, size_t> &out);
+
+    /**
      * @brief                   Init gpu memory limit.
      * @param callback          Memory overflow calllback.
      * @param size              Memory size limit.

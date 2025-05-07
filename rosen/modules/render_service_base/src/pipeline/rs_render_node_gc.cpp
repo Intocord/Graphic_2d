@@ -17,6 +17,7 @@
 
 #include "params/rs_render_params.h"
 #include "pipeline/rs_render_node.h"
+#include "pipeline/rs_surface_render_node.h"
 #include "rs_trace.h"
 #include <csignal>
 
@@ -73,6 +74,24 @@ void RSRenderNodeGC::NodeDestructorInner(RSRenderNode* ptr)
     } else {
         nodeBucket_.push({ptr});
     }
+    if (ptr->GetType() == RSRenderNodeType::SURFACE_NODE) {
+        NodeId id = ptr->GetId();
+        const auto& surfaceNode = static_cast<RSSurfaceRenderNode&>(*ptr);
+        gcSurfaceNodeIdNameMap_[id] = surfaceNode.GetName();
+    }
+}
+
+void RSRenderNodeGC::RemoveGCSurfaceNodeRecord(NodeId nodeId)
+{
+    std::lock_guard<std::mutex> lock(nodeMutex_);
+    gcSurfaceNodeIdNameMap_.erase(nodeId);
+}
+
+bool RSRenderNodeGC::IsGCSurfaceNode(NodeId nodeId){
+    if (gcSurfaceNodeIdNameMap_.find(nodeId) != gcSurfaceNodeIdNameMap_.end()) {
+        return true;
+    }
+    return false;
 }
 
 bool RSRenderNodeGC::IsBucketQueueEmpty()

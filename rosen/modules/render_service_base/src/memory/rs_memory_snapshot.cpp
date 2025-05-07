@@ -15,6 +15,7 @@
 #include "memory/rs_memory_snapshot.h"
 
 #include "platform/common/rs_log.h"
+#include "pipeline/rs_render_node_gc.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -80,18 +81,38 @@ bool MemorySnapshot::GetMemorySnapshotInfoByPid(const pid_t pid, MemorySnapshotI
     return true;
 }
 
-void MemorySnapshot::UpdateGpuMemoryInfo(const std::unordered_map<pid_t, size_t>& gpuInfo,
+void MemorySnapshot::UpdateGpuMemoryInfo(const std::unordered_map<pid_t, size_t>& processGpuInfo,
+    const std::unordered_map<uint64_t, size_t>& windowGpuInfo,
     std::unordered_map<pid_t, MemorySnapshotInfo>& pidForReport, bool& isTotalOver)
 {
+    std::unordered_map<pid_t, size_t> realAllocGpuInfo;
+    std::unordered_map<pid_t, size_t> purgableGpuInfo;
+    for (auto& [wid, memSize] : windowGpuInfo) {
+        pid_t pid = ExtractPid(wid);
+        realAllocGpuInfo[pid] += memSize;
+        if (RSRenderNodeGC::Instance().IsGCSurfaceNode(wid)) {
+            purgableGpuInfo[pid] += memSize;
+        }
+    }
     std::lock_guard<std::mutex> lock(mutex_);
     for (auto& [pid, info] : appMemorySnapshots_) {
-        auto it = gpuInfo.find(pid);
-        if (it != gpuInfo.end()) {
+        auto it = processGpuInfo.find(pid);
+        if (it != processGpuInfo.end()) {
             totalMemory_ = totalMemory_ - info.gpuMemory + it->second;
             info.gpuMemory = it->second;
         }
         if (info.TotalMemory() > singleMemoryWarning_) {
             pidForReport.emplace(pid, info);
+        }
+        auto realAllocMemIt = realAllocGpuInfo.find(pid);
+        if (realAllocMemIt != realAllocGpuInfo.end()) {
+            realTotalGpuMemory_ = realTotalGpuMemory_ - info.realGpuMemory + realAllocMemIt->second;
+            info.realGpuMemory = realAllocMemIt->second;
+        }
+        auto purgableMemIt = purgableGpuInfo.find(pid);
+        if (purgableMemIt != purgableGpuInfo.end()) {
+            purgableTotalGpuMemory_ = purgableTotalGpuMemory_ - info.purgableGpuMemory + purgableMemIt->second;
+            info.purgableGpuMemory = purgableMemIt->second;
         }
     }
     if (totalMemory_ > totalMemoryLimit_) {
@@ -110,6 +131,8 @@ void MemorySnapshot::EraseSnapshotInfoByPid(const std::set<pid_t>& exitedPidSet)
         auto it = appMemorySnapshots_.find(pid);
         if (it != appMemorySnapshots_.end()) {
             totalMemory_ -= it->second.TotalMemory();
+            realTotalGpuMemory_ -= it->second.realGpuMemory;
+            purgableTotalGpuMemory_ -= it->second.purgableGpuMemory;
             appMemorySnapshots_.erase(it);
         }
     }
@@ -177,12 +200,16 @@ void MemorySnapshot::PrintMemorySnapshotToHilog()
             return scoreA > scoreB;
         });
 
-    RS_LOGE("TotalMemoryOverReport. TotalMemory:[%{public}zuKB]", totalMemory_ / MEMUNIT_RATE);
+    RS_LOGE("TotalMemoryOverReport. TotalMemory:[%{public}zuKB] realTotalGpuMem:[%{public}zuKB]"
+        " purgableTotalGpuMem:[%{public}zuKB]",
+        totalMemory_ / MEMUNIT_RATE, realTotalGpuMemory_ / MEMUNIT_RATE, purgableTotalGpuMemory_ / MEMUNIT_RATE);
     for (size_t i = 0 ; i < HILOG_INFO_COUNT && i < memorySnapshotsList.size() ; i++) {
         MemorySnapshotInfo info = memorySnapshotsList[i];
-        RS_LOGE("pid : %{public}d %{public}s, cpu : %{public}zuKB, gpu : %{public}zuKB",
+        RS_LOGE("pid : %{public}d %{public}s, cpu : %{public}zuKB, gpu : %{public}zuKB,"
+            " rgpu : %{public}zuKB, pgpu : %{public}zuKB",
             static_cast<int32_t>(info.pid), info.bundleName.c_str(),
-            info.cpuMemory / MEMUNIT_RATE, info.gpuMemory / MEMUNIT_RATE);
+            info.cpuMemory / MEMUNIT_RATE, info.gpuMemory / MEMUNIT_RATE,
+            info.realGpuMemory / MEMUNIT_RATE, info.purgableGpuMemory / MEMUNIT_RATE);
     }
 
     memorySnapshotHilogTime_ = currentTime + MEMORY_SNAPSHOT_INTERVAL;

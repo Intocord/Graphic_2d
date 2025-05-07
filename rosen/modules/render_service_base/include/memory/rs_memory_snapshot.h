@@ -28,6 +28,8 @@ struct MemorySnapshotInfo {
     std::string bundleName = "";
     size_t cpuMemory = 0;
     size_t gpuMemory = 0;
+    size_t realGpuMemory = 0;
+    size_t purgableGpuMemory = 0;
 
     size_t TotalMemory() const
     {
@@ -43,7 +45,8 @@ public:
     void RemoveCpuMemory(const pid_t pid, const size_t size);
     bool GetMemorySnapshotInfoByPid(const pid_t pid, MemorySnapshotInfo& info);
     void EraseSnapshotInfoByPid(const std::set<pid_t>& exitedPidSet);
-    void UpdateGpuMemoryInfo(const std::unordered_map<pid_t, size_t>& gpuInfo,
+    void UpdateGpuMemoryInfo(const std::unordered_map<pid_t, size_t>& processGpuInfo,
+        const std::unordered_map<uint64_t, size_t>& windowGpuInfo,
         std::unordered_map<pid_t, MemorySnapshotInfo>& pidForReport, bool& isTotalOver);
     void InitMemoryLimit(MemoryOverflowCalllback callback, uint64_t warning, uint64_t overflow, uint64_t totalSize);
     void GetMemorySnapshot(std::unordered_map<pid_t, MemorySnapshotInfo>& map);
@@ -73,6 +76,8 @@ private:
     size_t totalMemory_ = 0; // record the total memory of all processes
     MemoryOverflowCalllback callback_ = nullptr;
     int64_t memorySnapshotHilogTime_ = 0;
+    size_t realTotalGpuMemory_ = 0;
+    size_t purgableTotalGpuMemory_ = 0;
 };
 } // namespace OHOS
 } // namespace Rosen
