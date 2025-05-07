@@ -3497,20 +3497,18 @@ void RSProperties::GenerateRenderFilterEdgeLight()
 
 void RSProperties::GenerateRenderFilter()
 {
-    RSFilter::FilterType filterType = RSFilter::NONE;
     for (auto type : backgroundRenderFilter_->GetUIFilterTypes()) {
         switch (type) {
             case RSUIFilterType::SOUND_WAVE:{
                 GenerateSoundWaveFilter();
-                filterType = RSFilter::SOUND_WAVE;
                 break;
             }
             case RSUIFilterType::EDGE_LIGHT : {
                 GenerateRenderFilterEdgeLight();
-                filterType = RSFilter::EDGE_LIGHT_COLOR;
                 break;
             }
             default:
+                ROSEN_LOGE("RSProperties::GenerateRenderFilter NULL.");
                 break;
         }
     }
