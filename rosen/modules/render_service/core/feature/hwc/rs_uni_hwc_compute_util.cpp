@@ -27,7 +27,7 @@ GraphicTransformType RSUniHwcComputeUtil::GetConsumerTransform(const RSSurfaceRe
     auto transformType = GraphicTransformType::GRAPHIC_ROTATE_NONE;
     if (consumer != nullptr && buffer != nullptr) {
         if (consumer->GetSurfaceBufferTransformType(buffer, &transformType) != GSERROR_OK) {
-            RS_LOGE("RSUniRenderUtil::GetConsumerTransform GetSurfaceBufferTransformType failed");
+            RS_LOGE("RSUniHwcComputeUtil::GetConsumerTransform GetSurfaceBufferTransformType failed");
         }
     }
     GraphicTransformType consumerTransform = RSBaseRenderUtil::GetRotateTransform(transformType);
