@@ -15,11 +15,16 @@
 #include "rs_uni_hwc_visitor.h"
 
 #include "feature/hwc/rs_uni_hwc_compute_util.h"
+#include "feature/hdr/rs_hdr_util.h"
 #include "hwc_param.h"
 #include "pipeline/rs_canvas_render_node.h"
 
+#include "common/rs_common_hook.h"
 #include "common/rs_optional_trace.h"
 #include "rs_profiler.h"
+
+#undef LOG_TAG
+#define LOG_TAG "RSUniHwcVisitor"
 
 namespace OHOS {
 namespace Rosen {
