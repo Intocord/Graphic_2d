@@ -2993,11 +2993,8 @@ std::shared_ptr<RSFilter> RSProperties::GenerateLightBlurFilter(float radius)
     }
 
     std::shared_ptr<RSLightBlurShaderFilter> lightBlurShaderFilter = std::make_shared<RSLightBlurShaderFilter>(radius);
-    if (originalFilter == nullptr) {
-        originalFilter = std::make_shared<RSDrawingFilter>(lightBlurShaderFilter);
-    } else {
-        originalFilter = originalFilter->Compose(lightBlurShaderFilter);
-    }
+    originalFilter = std::make_shared<RSDrawingFilter>(lightBlurShaderFilter);
+    
     originalFilter->SetSkipFrame(RSDrawingFilter::CanSkipFrame(radius));
     originalFilter->SetFilterType(RSFilter::BLUR);
     return originalFilter;
@@ -3014,11 +3011,7 @@ std::shared_ptr<RSFilter> RSProperties::GenerateMaterialLightBlurFilter(
            "Lightblur does not take effect when using grayscale");
     }
     auto colorImageFilter = Drawing::ImageFilter::CreateColorFilterImageFilter(*colorFilter, nullptr);
-    if (originalFilter == nullptr) {
-        originalFilter = std::make_shared<RSDrawingFilter>(colorImageFilter, hash);
-    } else {
-        originalFilter = originalFilter->Compose(colorImageFilter, hash);
-    }
+    originalFilter = std::make_shared<RSDrawingFilter>(colorImageFilter, hash);
 
     std::shared_ptr<RSLightBlurShaderFilter> lightBlurFilter = std::make_shared<RSLightBlurShaderFilter>(radius);
     originalFilter = originalFilter->Compose(std::static_pointer_cast<RSShaderFilter>(lightBlurFilter));
