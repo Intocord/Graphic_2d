@@ -67,6 +67,7 @@ private:
     float shockWaveProgressA_ = 0.0f;
     float shockWaveProgressB_ = 0.0f;
 };
+
 } // namespace Rosen
 } // namespace OHOS
 
