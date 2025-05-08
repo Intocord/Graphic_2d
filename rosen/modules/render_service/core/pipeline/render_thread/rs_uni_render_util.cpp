@@ -31,6 +31,7 @@
 #include "drawable/rs_display_render_node_drawable.h"
 #include "drawable/rs_surface_render_node_drawable.h"
 #include "feature/uifirst/rs_sub_thread_manager.h"
+#include "feature/hwc/rs_uni_hwc_compute_util.h"
 #ifdef RS_ENABLE_OVERLAY_DISPLAY
 #include "feature/overlay_display/rs_overlay_display_manager.h"
 #endif
@@ -1641,7 +1642,7 @@ void RSUniRenderUtil::DealWithScalingMode(RSSurfaceRenderNode& node, const Drawi
     const Gravity frameGravity = node.GetRenderProperties().GetFrameGravity();
     const ScalingMode scalingMode = buffer->GetSurfaceBufferScalingMode();
     if (scalingMode == ScalingMode::SCALING_MODE_SCALE_TO_WINDOW || !IsHwcEnabledByScalingMode(node, scalingMode) ||
-        !IsHwcEnabledByGravity(node, frameGravity)) {
+        !RSUniHwcComputeUtil::IsHwcEnabledByGravity(node, frameGravity)) {
         return;
     }
     if (consumerTransformType == GraphicTransformType::GRAPHIC_ROTATE_90 ||

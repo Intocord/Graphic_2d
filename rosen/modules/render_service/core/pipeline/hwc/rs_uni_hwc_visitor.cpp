@@ -64,14 +64,20 @@ void RSUniHwcVisitor::UpdateHwcNodeClipRect(std::shared_ptr<RSSurfaceRenderNode>
         if (hwcNodeParent->GetType() == RSRenderNodeType::CANVAS_NODE) {
             const auto& parentProperties = hwcNodeParent->GetRenderProperties();
             const auto& parentGeoPtr = parentProperties.GetBoundsGeometry();
-            parentGeoPtr->GetMatrix().MapRect(childRectMapped, childRectMapped);
+            const auto matrix = parentGeoPtr->GetMatrix();
+            matrix.MapRect(childRectMapped, childRectMapped);
+
+            const auto ApplyClip = [&childRectMapped, &matrix](Drawing::Rect rect) {
+                Drawing::Rect clipRect;
+                matrix.MapRect(clipRect, rect);
+                RSUniHwcComputeUtil::IntersectRect(childRectMapped, clipRect);
+            }
+
             if (parentProperties.GetClipToBounds()) {
                 auto selfDrawRectF = hwcNodeParent->GetSelfDrawRect();
                 Drawing::Rect clipSelfDrawRect(selfDrawRectF.left_, selfDrawRectF.top_,
                     selfDrawRectF.GetRight(), selfDrawRectF.GetBottom());
-                Drawing::Rect clipBoundRectMapped;
-                parentGeoPtr->GetMatrix().MapRect(clipBoundRectMapped, clipSelfDrawRect);
-                childRectMapped.IntersectRect(clipBoundRectMapped);
+                ApplyClip(clipSelfDrawRect);
             }
             if (parentProperties.GetClipToFrame()) {
                 auto left = parentProperties.GetFrameOffsetX() *
@@ -79,16 +85,12 @@ void RSUniHwcVisitor::UpdateHwcNodeClipRect(std::shared_ptr<RSSurfaceRenderNode>
                 auto top = parentProperties.GetFrameOffsetY() * parentGeoPtr->GetMatrix().Get(Drawing::Matrix::SCALE_Y);
                 Drawing::Rect clipFrameRect(
                     left, top, left + parentProperties.GetFrameWidth(), top + parentProperties.GetFrameHeight());
-                Drawing::Rect clipFrameRectMapped;
-                parentGeoPtr->GetMatrix().MapRect(clipFrameRectMapped, clipFrameRect);
-                childRectMapped.IntersectRect(clipFrameRectMapped);
+                ApplyClip(clipFrameRect);
             }
             if (parentProperties.GetClipToRRect()) {
                 RectF rectF = parentProperties.GetClipRRect().rect_;
                 Drawing::Rect clipRect(rectF.left_, rectF.top_, rectF.GetRight(), rectF.GetBottom());
-                Drawing::Rect clipRectMapped;
-                parentGeoPtr->GetMatrix().MapRect(clipRectMapped, clipRect);
-                childRectMapped.IntersectRect(clipRectMapped);
+                ApplyClip(clipRect);
             }
         }
         hwcNodeParent = hwcNodeParent->GetParent().lock();
@@ -100,7 +102,7 @@ void RSUniHwcVisitor::UpdateHwcNodeClipRect(std::shared_ptr<RSSurfaceRenderNode>
                                   uniRenderVisitor_.prepareClipRect_.top_,
                                   uniRenderVisitor_.prepareClipRect_.GetRight(),
                                   uniRenderVisitor_.prepareClipRect_.GetBottom());
-    absClipRect.IntersectRect(prepareClipRect);
+    RSUniHwcComputeUtil::IntersectRect(absClipRect, prepareClipRect);
     clipRect.left_ = static_cast<int>(std::floor(absClipRect.GetLeft()));
     clipRect.top_ = static_cast<int>(std::floor(absClipRect.GetTop()));
     clipRect.width_ = static_cast<int>(std::ceil(absClipRect.GetRight() - clipRect.left_));
