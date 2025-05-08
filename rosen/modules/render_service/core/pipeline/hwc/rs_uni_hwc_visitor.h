@@ -28,7 +28,7 @@ public:
 
     bool FindRootAndUpdateMatrix(std::shared_ptr<RSRenderNode>& parent, Drawing::Matrix& matrix,
         const RSRenderNode& rootNode);
-    bool UpdateHwcNodeClipRect(std::shared_ptr<RSSurfaceRenderNode>& hwcNodePtr, RectI& clipRect,
+    void UpdateHwcNodeClipRect(std::shared_ptr<RSSurfaceRenderNode>& hwcNodePtr, RectI& clipRect,
         const RSRenderNode& rootNode);
     
     bool UpdateIsOffscreen(RSCanvasRenderNode& node);
