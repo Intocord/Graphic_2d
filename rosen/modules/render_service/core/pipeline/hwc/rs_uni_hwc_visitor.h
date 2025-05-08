@@ -19,16 +19,28 @@
 
 namespace OHOS {
 namespace Rosen {
+class RSCanvasRenderNode;
 class RSUniRenderVisitor;
 class RSUniHwcVisitor {
 public:
     explicit RSUniHwcVisitor(RSUniRenderVisitor& visitor);
     ~RSUniHwcVisitor();
 
+    bool FindRootAndUpdateMatrix(std::shared_ptr<RSRenderNode>& parent, Drawing::Matrix& matrix,
+        const RSRenderNode& rootNode);
+    bool UpdateHwcNodeClipRect(std::shared_ptr<RSSurfaceRenderNode>& hwcNodePtr, RectI& clipRect,
+        const RSRenderNode& rootNode);
+    
+    bool UpdateIsOffscreen(RSCanvasRenderNode& node);
+    void RestoreIsOffscreen(bool isOffscreen) { isOffscreen_ = isOffscreen; }
+
     bool IsDisableHwcOnExpandScreen() const;
 
 private:
+    friend class RSUniRenderVisitor;
     RSUniRenderVisitor& uniRenderVisitor_;
+
+    bool isOffscreen_ = false;
 };
 } // namespace Rosen
 } // namespace OHOS
