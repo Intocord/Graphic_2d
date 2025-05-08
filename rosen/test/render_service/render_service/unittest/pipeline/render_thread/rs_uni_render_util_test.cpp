@@ -878,41 +878,6 @@ HWTEST_F(RSUniRenderUtilTest, UpdateRealSrcRectTest002, Function | SmallTest | L
 }
 
 /*
- * @tc.name: CheckForceHardwareAndUpdateDstRectTest
- * @tc.desc: Verify function CheckForceHardwareAndUpdateDstRect
- * @tc.type: FUNC
- * @tc.require: issuesI9KRF1
- */
-HWTEST_F(RSUniRenderUtilTest, CheckForceHardwareAndUpdateDstRectTest, Function | SmallTest | Level2)
-{
-    NodeId id = 0;
-    RSSurfaceRenderNode node(id);
-    node.GetRSSurfaceHandler()->buffer_.buffer = OHOS::SurfaceBuffer::Create();
-    RSUniRenderUtil::CheckForceHardwareAndUpdateDstRect(node);
-    node.isFixRotationByUser_ = true;
-    RSUniRenderUtil::CheckForceHardwareAndUpdateDstRect(node);
-    EXPECT_TRUE(node.GetOriginalDstRect().IsEmpty());
-}
-
-/*
- * @tc.name: CheckForceHardwareAndUpdateDstRectTest002
- * @tc.desc: Test CheckForceHardwareAndUpdateDstRect without nullptr
- * @tc.type: FUNC
- * @tc.require: issueIAJBBO
- */
-HWTEST_F(RSUniRenderUtilTest, CheckForceHardwareAndUpdateDstRectTest002, Function | SmallTest | Level2)
-{
-    NodeId id = 0;
-    RSSurfaceRenderNode node(id);
-    node.isFixRotationByUser_ = true;
-    node.isInFixedRotation_ = true;
-    node.GetRSSurfaceHandler()->buffer_.buffer = OHOS::SurfaceBuffer::Create();
-    node.GetRSSurfaceHandler()->consumer_ = IConsumerSurface::Create();
-    RSUniRenderUtil::CheckForceHardwareAndUpdateDstRect(node);
-    EXPECT_TRUE(node.GetOriginalDstRect().IsEmpty());
-}
-
-/*
  * @tc.name: SortSubThreadNodesTest
  * @tc.desc: Verify function SortSubThreadNodes
  * @tc.type: FUNC

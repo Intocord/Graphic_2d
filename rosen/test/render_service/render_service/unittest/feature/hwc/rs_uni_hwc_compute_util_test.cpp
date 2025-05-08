@@ -56,7 +56,7 @@ void RSUniHwcComputeUtilTest::TearDown() {}
  * @tc.type: FUNC
  * @tc.require:
  */
-HWTEST_F(RSUniRenderUtilTest, CalcSrcRectByBufferRotationTest_001, Function | SmallTest | Level2)
+HWTEST_F(RSUniHwcComputeUtilTest, CalcSrcRectByBufferRotationTest_001, Function | SmallTest | Level2)
 {
     constexpr uint32_t default_frame_width = 800;
     constexpr uint32_t default_frame_height = 600;
@@ -80,7 +80,7 @@ HWTEST_F(RSUniRenderUtilTest, CalcSrcRectByBufferRotationTest_001, Function | Sm
  * @tc.type: FUNC
  * @tc.require:
  */
-HWTEST_F(RSUniRenderUtilTest, CalcSrcRectByBufferRotationTest_002, Function | SmallTest | Level2)
+HWTEST_F(RSUniHwcComputeUtilTest, CalcSrcRectByBufferRotationTest_002, Function | SmallTest | Level2)
 {
     constexpr uint32_t default_frame_width = 800;
     constexpr uint32_t default_frame_height = 600;
@@ -105,7 +105,7 @@ HWTEST_F(RSUniRenderUtilTest, CalcSrcRectByBufferRotationTest_002, Function | Sm
  * @tc.type: FUNC
  * @tc.require:
  */
-HWTEST_F(RSUniRenderUtilTest, CalcSrcRectByBufferRotationTest_003, Function | SmallTest | Level2)
+HWTEST_F(RSUniHwcComputeUtilTest, CalcSrcRectByBufferRotationTest_003, Function | SmallTest | Level2)
 {
     constexpr uint32_t default_frame_width = 800;
     constexpr uint32_t default_frame_height = 600;
@@ -130,7 +130,7 @@ HWTEST_F(RSUniRenderUtilTest, CalcSrcRectByBufferRotationTest_003, Function | Sm
  * @tc.type: FUNC
  * @tc.require:
  */
-HWTEST_F(RSUniRenderUtilTest, CalcSrcRectByBufferRotationTest_004, Function | SmallTest | Level2)
+HWTEST_F(RSUniHwcComputeUtilTest, CalcSrcRectByBufferRotationTest_004, Function | SmallTest | Level2)
 {
     constexpr uint32_t default_frame_width = 800;
     constexpr uint32_t default_frame_height = 600;
@@ -147,6 +147,41 @@ HWTEST_F(RSUniRenderUtilTest, CalcSrcRectByBufferRotationTest_004, Function | Sm
     newSrcRect = RSUniHwcComputeUtil::CalcSrcRectByBufferRotation(*surfaceBuffer, consumerTransformType, srcRect);
     Drawing::Rect expectedSrcRect(1.0f, 598.0f, 2.0f, 599.0f);
     ASSERT_EQ(newSrcRect, expectedSrcRect);
+}
+
+/*
+ * @tc.name: CheckForceHardwareAndUpdateDstRectTest
+ * @tc.desc: Verify function CheckForceHardwareAndUpdateDstRect
+ * @tc.type: FUNC
+ * @tc.require: issuesI9KRF1
+ */
+HWTEST_F(RSUniHwcComputeUtilTest, CheckForceHardwareAndUpdateDstRectTest, Function | SmallTest | Level2)
+{
+    NodeId id = 0;
+    RSSurfaceRenderNode node(id);
+    node.GetRSSurfaceHandler()->buffer_.buffer = OHOS::SurfaceBuffer::Create();
+    RSUniHwcComputeUtil::CheckForceHardwareAndUpdateDstRect(node);
+    node.isFixRotationByUser_ = true;
+    RSUniHwcComputeUtil::CheckForceHardwareAndUpdateDstRect(node);
+    EXPECT_TRUE(node.GetOriginalDstRect().IsEmpty());
+}
+
+/*
+ * @tc.name: CheckForceHardwareAndUpdateDstRectTest002
+ * @tc.desc: Test CheckForceHardwareAndUpdateDstRect without nullptr
+ * @tc.type: FUNC
+ * @tc.require: issueIAJBBO
+ */
+HWTEST_F(RSUniHwcComputeUtilTest, CheckForceHardwareAndUpdateDstRectTest002, Function | SmallTest | Level2)
+{
+    NodeId id = 0;
+    RSSurfaceRenderNode node(id);
+    node.isFixRotationByUser_ = true;
+    node.isInFixedRotation_ = true;
+    node.GetRSSurfaceHandler()->buffer_.buffer = OHOS::SurfaceBuffer::Create();
+    node.GetRSSurfaceHandler()->consumer_ = IConsumerSurface::Create();
+    RSUniHwcComputeUtil::CheckForceHardwareAndUpdateDstRect(node);
+    EXPECT_TRUE(node.GetOriginalDstRect().IsEmpty());
 }
 
 /*
