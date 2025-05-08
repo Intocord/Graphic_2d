@@ -107,7 +107,7 @@ group("test") {
     "render_service_base/unittest/display_engine:unittest",
     "render_service_base/unittest/drawable:unittest",
     "render_service_base/unittest/gfx:unittest",
-    "render-service_base/unittest/hwc:unittest",
+    "render_service_base/unittest/hwc:unittest",
     "render_service_base/unittest/ipc_callbacks:unittest",
     "render_service_base/unittest/memory:unittest",
     "render_service_base/unittest/modifier:unittest",
