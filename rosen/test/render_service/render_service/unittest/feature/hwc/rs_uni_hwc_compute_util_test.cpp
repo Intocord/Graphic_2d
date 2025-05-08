@@ -659,6 +659,40 @@ HWTEST_F(RSUniHwcComputeUtilTest, DealWithNodeGravityTest009, Function | SmallTe
 }
 
 /*
+ * @tc.name: IntersectRect_001
+ * @tc.desc: Test IntersectRect
+ * @tc.type: FUNC
+ * @tc.require: issueIBJ6BZ
+ */
+HWTEST_F(RSUniHwcComputeUtilTest, IntersectRect_001, Function | SmallTest | Level2)
+{
+    Drawing::Rect rectf1(1.f, 2.f, 3.f ,4.f);
+    Drawing::Rect rectf2;
+    RSUniHwcComputeUtil::IntersectRect(rectf1, rectf2);
+    EXPECT_EQ(0.f, rectf1.GetLeft());
+    EXPECT_EQ(0.f, rectf1.GetTop());
+    EXPECT_EQ(0.f, rectf1.GetRight());
+    EXPECT_EQ(0.f, rectf1.GetBottom());
+}
+
+/*
+ * @tc.name: IntersectRect_002
+ * @tc.desc: Test IntersectRect
+ * @tc.type: FUNC
+ * @tc.require: issueIBJ6BZ
+ */
+HWTEST_F(RSUniHwcComputeUtilTest, IntersectRect_002, Function | SmallTest | Level2)
+{
+    Drawing::Rect rectf1(1.f, 2.f, 3.f ,4.f);
+    Drawing::Rect rectf2(1.f, 2.f, 3.f ,4.f);
+    RSUniHwcComputeUtil::IntersectRect(rectf1, rectf2);
+    EXPECT_EQ(1.f, rectf1.GetLeft());
+    EXPECT_EQ(2.f, rectf1.GetTop());
+    EXPECT_EQ(3.f, rectf1.GetRight());
+    EXPECT_EQ(4.f, rectf1.GetBottom());
+}
+
+/*
  * @tc.name: IsBlendNeedBackground_001
  * @tc.desc: Test IsBlendNeedBackground
  * @tc.type: FUNC
