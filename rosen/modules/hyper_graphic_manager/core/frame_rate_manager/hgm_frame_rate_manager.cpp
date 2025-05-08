@@ -215,13 +215,13 @@ void HgmFrameRateManager::InitTouchManager()
         touchManager_.RegisterEnterStateCallback(TouchState::IDLE_STATE,
             [this, updateTouchToMultiAppStrategy] (TouchState lastState, TouchState newState) {
             startCheck_.store(false);
+            softVSyncManager_.ChangePerformanceFirst(false);
             updateTouchToMultiAppStrategy(newState);
             voterTouchEffective_.store(false);
-            softVSyncManager_.ChangePerformanceFirst(true);
         });
         touchManager_.RegisterExitStateCallback(TouchState::IDLE_STATE,
             [this] (TouchState lastState, TouchState newState) {
-            softVSyncManager_.ChangePerformanceFirst(false);
+            softVSyncManager_.ChangePerformanceFirst(true);
         });
         touchManager_.RegisterEnterStateCallback(TouchState::UP_STATE,
             [this, updateTouchToMultiAppStrategy] (TouchState lastState, TouchState newState) {

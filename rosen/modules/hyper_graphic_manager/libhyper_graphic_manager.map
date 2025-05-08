@@ -175,6 +175,7 @@
       *HgmSoftVSyncManager::CollectVRateChange*;
       *HgmSoftVSyncManager::SetVsyncRateDiscountLTPO*;
       *HgmSoftVSyncManager::GetDrawingFrameRate*;
+      *HgmSoftVSyncManager::UniProcessDataForLtpo*;
       *HgmSoftVSyncManager::CollectFrameRateChange*;
 
       *HgmPointerManager::CheckChangeStateValid*;
