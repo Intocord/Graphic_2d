@@ -71,7 +71,7 @@ void RSUniHwcVisitor::UpdateHwcNodeClipRect(std::shared_ptr<RSSurfaceRenderNode>
                 Drawing::Rect clipRect;
                 matrix.MapRect(clipRect, rect);
                 RSUniHwcComputeUtil::IntersectRect(childRectMapped, clipRect);
-            }
+            };
 
             if (parentProperties.GetClipToBounds()) {
                 auto selfDrawRectF = hwcNodeParent->GetSelfDrawRect();
@@ -113,7 +113,7 @@ bool RSUniHwcVisitor::UpdateIsOffscreen(RSCanvasRenderNode& node)
 {
     const auto& property = node.GetRenderProperties();
     bool isCurrOffscreen = isOffscreen_;
-    isOffscreen |= property.IsColorBlendApplyTypeOffscreen() && !property.IsColorBlendModeNone();
+    isOffscreen_ |= property.IsColorBlendApplyTypeOffscreen() && !property.IsColorBlendModeNone();
     // The meaning of first prepared offscreen node is either its colorBlendApplyType is not FAST or
     // its colorBlendMode is NONE.
     // Node will classified as blendWithBackground if it is the first prepared offscreen node and
