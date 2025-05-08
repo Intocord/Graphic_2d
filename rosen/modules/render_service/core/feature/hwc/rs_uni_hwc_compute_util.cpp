@@ -97,7 +97,8 @@ void RSUniHwcComputeUtil::DealWithNodeGravity(RSSurfaceRenderNode& node, const D
     const float boundsHeight = node.GetRenderProperties().GetBoundsHeight();
     const Gravity frameGravity = node.GetRenderProperties().GetFrameGravity();
     const GraphicTransformType consumerTransformType = node.GetFixRotationByUser() ?
-        GetRotateTransformForRotationFixed(node, consumer) : GetConsumerTransform(node, buffer, consumer);
+        RSUniRenderUtil::GetRotateTransformForRotationFixed(node, consumer) :
+        GetConsumerTransform(node, buffer, consumer);
     CheckForceHardwareAndUpdateDstRect(node);
     if (consumerTransformType == GraphicTransformType::GRAPHIC_ROTATE_90 ||
         consumerTransformType == GraphicTransformType::GRAPHIC_ROTATE_270) {
@@ -371,11 +372,11 @@ bool RSUniHwcComputeUtil::IsBlendNeedChildNode(RSRenderNode& node)
         property.GetShadowColorStrategy() != SHADOW_COLOR_STRATEGY::COLOR_STRATEGY_NONE ||
         property.GetFilter() != nullptr ||
         property.IsLightUpEffectValid() ||
-        property.GetLinearGradientBluePara() != nullptr ||
+        property.GetLinearGradientBlurPara() != nullptr ||
         property.IsDynamicDimValid() ||
         property.IsFgBrightnessValid() ||
         property.IsWaterRippleValid() ||
-        property.GetColorFilter != nullptr;
+        property.GetColorFilter() != nullptr;
 }
 } // namespace Rosen
 } // namespace OHOS
