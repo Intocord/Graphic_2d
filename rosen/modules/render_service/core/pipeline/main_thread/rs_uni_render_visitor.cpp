@@ -1944,7 +1944,7 @@ void RSUniRenderVisitor::UpdateSrcRect(RSSurfaceRenderNode& node, const Drawing:
     const auto frameGravity = Gravity::RESIZE;
     const GraphicTransformType consumerTransformType = node.GetFixRotationByUser() ?
         RSUniRenderUtil::GetRotateTransformForRotationFixed(node, consumer) :
-        RSUniRenderUtil::GetConsumerTransform(node, buffer, consumer);
+        RSUniHwcComputeUtil::GetConsumerTransform(node, buffer, consumer);
     const auto dstRect = node.GetDstRect();
     Drawing::Rect dst(dstRect.left_, dstRect.top_, dstRect.GetRight(), dstRect.GetBottom());
     if (consumerTransformType == GraphicTransformType::GRAPHIC_ROTATE_90 ||
@@ -1968,7 +1968,7 @@ void RSUniRenderVisitor::UpdateSrcRect(RSSurfaceRenderNode& node, const Drawing:
         std::swap(srcRect.left_, srcRect.top_);
         std::swap(srcRect.right_, srcRect.bottom_);
     }
-    srcRect = RSUniRenderUtil::CalcSrcRectByBufferRotation(*buffer, consumerTransformType, srcRect);
+    srcRect = RSUniHwcComputeUtil::CalcSrcRectByBufferRotation(*buffer, consumerTransformType, srcRect);
     node.SetSrcRect({srcRect.GetLeft(), srcRect.GetTop(), srcRect.GetWidth(), srcRect.GetHeight()});
 }
 
