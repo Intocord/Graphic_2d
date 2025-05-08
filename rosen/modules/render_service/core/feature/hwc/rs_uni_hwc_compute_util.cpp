@@ -164,5 +164,28 @@ std::optional<Drawing::Matrix> RSUniHwcComputeUtil::GetMatrix(
     }
     return relativeMat;
 }
+
+bool RSUniHwcComputeUtil::IsBlendNeedBackground(RSRenderNode& node)
+{
+    const auto& property = node.GetRenderProperties();
+    return property.NeedHwcFilter() || node.GetHwcRecorder().IsBlendWithBackground();
+}
+
+bool RSUniHwcComputeUtil::IsBlendNeedChildNode(RSRenderNode& node)
+{
+    const auto& property = node.GetRenderProperties();
+    return (property.IsColorBlendApplyTypeOffscreen() && !property.IsColorBlendModeNone()) ||
+        property.GetForegroundFilter() != nullptr ||
+        property.GetForegroundFilterCache() != nullptr ||
+        property.GetMask() != nullptr ||
+        property.GetShadowColorStrategy() != SHADOW_COLOR_STRATEGY::COLOR_STRATEGY_NONE ||
+        property.GetFilter() != nullptr ||
+        property.IsLightUpEffectValid() ||
+        property.GetLinearGradientBluePara() != nullptr ||
+        property.IsDynamicDimValid() ||
+        property.IsFgBrightnessValid() ||
+        property.IsWaterRippleValid() ||
+        property.GetColorFilter != nullptr;
+}
 } // namespace Rosen
 } // namespace OHOS
