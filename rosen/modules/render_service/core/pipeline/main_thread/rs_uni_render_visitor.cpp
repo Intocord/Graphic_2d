@@ -3247,7 +3247,7 @@ void RSUniRenderVisitor::CollectEffectInfo(RSRenderNode& node)
         return;
     }
     if (node.GetRenderProperties().NeedFilter() || node.ChildHasVisibleFilter() ||
-        node.IsBlendWithBackground()) {
+        node.GetHwcRecorder().IsBlendWithBackground()) {
         nodeParent->SetChildHasVisibleFilter(true);
         nodeParent->UpdateVisibleFilterChild(node);
     }
