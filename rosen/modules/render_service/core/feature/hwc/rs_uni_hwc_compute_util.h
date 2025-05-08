@@ -25,35 +25,35 @@ class RSUniHwcComputeUtil {
 public:
     static GraphicTransformType GetConsumerTransform(const RSSurfaceRenderNode& node,
         const sptr<SurfaceBuffer> buffer, const sptr<IConsumerSurface> consumer);
-        static void DealWithNodeGravityOldVersion(RSSurfaceRenderNode& node, const ScreenInfo& screenInfo);
-        static void DealWithNodeGravity(RSSurfaceRenderNode& node, const Drawing::Matrix& totalMatrix);
-        static void CheckForceHardwareAndUpdateDstRect(RSSurfaceRenderNode& node);
-        static Drawing::Rect CalcSrcRectByBufferRotation(const SurfaceBuffer& buffer,
-            const GraphicTransformType consumerTransformType, Drawing::Rect newSrcRect);
-            static void UpdateHwcNodeProperty(std::shared_ptr<RSSurfaceRenderNode> hwcNode);
-            template<typename... Callbacks>
-            static void TraverseParentNodeAndReduce(std::shared_ptr<RSSurfaceRenderNode> hwcNode, Callbacks&&... callbacks)
-            {
-                static_assert((std::is_invocable<Callbacks, std::shared_ptr<RSRenderNode>>::value && ...),
-                "uninvocable callback");
-                if (!hwcNode) {
-                    return;
-                }
-                auto parent = std::static_pointer_cast<RSRenderNode>(hwcNode);
-                while ((parent = parent->GetParent().lock())) {
-                    (std::invoke(callbacks, parent), ...);
-                    if (parent->GetType() == RSRenderNodeType::DISPLAY_NODE) {
-                        break;
-                    }
-                }
+    static void DealWithNodeGravityOldVersion(RSSurfaceRenderNode& node, const ScreenInfo& screenInfo);
+    static void DealWithNodeGravity(RSSurfaceRenderNode& node, const Drawing::Matrix& totalMatrix);
+    static void CheckForceHardwareAndUpdateDstRect(RSSurfaceRenderNode& node);
+    static Drawing::Rect CalcSrcRectByBufferRotation(const SurfaceBuffer& buffer,
+        const GraphicTransformType consumerTransformType, Drawing::Rect newSrcRect);
+    static void UpdateHwcNodeProperty(std::shared_ptr<RSSurfaceRenderNode> hwcNode);
+    template<typename... Callbacks>
+    static void TraverseParentNodeAndReduce(std::shared_ptr<RSSurfaceRenderNode> hwcNode, Callbacks&&... callbacks)
+    {
+        static_assert((std::is_invocable<Callbacks, std::shared_ptr<RSRenderNode>>::value && ...),
+        "uninvocable callback");
+        if (!hwcNode) {
+            return;
+        }
+        auto parent = std::static_pointer_cast<RSRenderNode>(hwcNode);
+        while ((parent = parent->GetParent().lock())) {
+            (std::invoke(callbacks, parent), ...);
+            if (parent->GetType() == RSRenderNodeType::DISPLAY_NODE) {
+                break;
             }
-            static std::optional<Drawing::Matrix> GetMatrix(std::shared_ptr<RSRenderNode> hwcNode);
-            static bool IsBlendNeedBackground(RSRenderNode& node);
-            static bool IsBlendNeedChildNode(RSRenderNode& node);
-        };
+        }
+    }
+    static std::optional<Drawing::Matrix> GetMatrix(std::shared_ptr<RSRenderNode> hwcNode);
+    static bool IsBlendNeedBackground(RSRenderNode& node);
+    static bool IsBlendNeedChildNode(RSRenderNode& node);
 
 private:
     static bool IsHwcEnabledByGravity(RSSurfaceRenderNode& node, const Gravity frameGravity);
+};
 } // namespace Rosen
 } // namespace OHOS
 #endif // RS_UNI_HWC_COMPUTE_UTIL_H
