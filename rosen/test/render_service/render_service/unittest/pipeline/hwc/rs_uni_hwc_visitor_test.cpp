@@ -31,7 +31,7 @@ using namespace testing;
 using namespace testing::ext;
 
 namespace OHOS::Rosen {
-class RSUniHwcVisitor : public testing::Test {
+class RSUniHwcVisitorTest : public testing::Test {
 public:
     static void SetUpTestCase();
     static void TearDownTestCase();
@@ -39,19 +39,19 @@ public:
     void TearDown() override;
 };
 
-void RSUniHwcVisitor::SetUpTestCase()
+void RSUniHwcVisitorTest::SetUpTestCase()
 {
     RSTestUtil::InitRenderNodeGC();
 }
-void RSUniHwcVisitor::TearDownTestCase() {}
-void RSUniHwcVisitor::SetUp()
+void RSUniHwcVisitorTest::TearDownTestCase() {}
+void RSUniHwcVisitorTest::SetUp()
 {
     if (RSUniRenderJudgement::IsUniRender()) {
         auto& uniRenderThread = RSUniRenderThread::Instance();
         uniRenderThread.uniRenderEngine_ = std::make_shared<RSUniRenderEngine>();
     }
 }
-void RSUniHwcVisitor::TearDown() {}
+void RSUniHwcVisitorTest::TearDown() {}
 
 /*
  * @tc.name: UpdateHwcNodeClipRect_001
@@ -59,7 +59,7 @@ void RSUniHwcVisitor::TearDown() {}
  * @tc.type: FUNC
  * @tc.require: issueIBJ6BZ
  */
-HWTEST_F(RSUniHwcVisitor, UpdateHwcNodeClipRect_001, Function | SmallTest | Level2)
+HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeClipRect_001, Function | SmallTest | Level2)
 {
     NodeId id = 0;
     auto leashWindowNode = std::make_shared<RSSurfaceRenderNode>(id);
@@ -126,7 +126,7 @@ HWTEST_F(RSUniHwcVisitor, UpdateHwcNodeClipRect_001, Function | SmallTest | Leve
  * @tc.type: FUNC
  * @tc.require: issueIBJ6BZ
  */
-HWTEST_F(RSUniHwcVisitor, FindRootAndUpdateMatrix_001, Function | SmallTest | Level2)
+HWTEST_F(RSUniHwcVisitorTest, FindRootAndUpdateMatrix_001, Function | SmallTest | Level2)
 {
     NodeId id = 0;
     auto leashWindowNode = std::make_shared<RSSurfaceRenderNode>(id);
