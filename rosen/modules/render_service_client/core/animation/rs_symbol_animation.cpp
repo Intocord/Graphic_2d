@@ -28,6 +28,9 @@ static const Vector2f CENTER_NODE_COORDINATE = { 0.5f, 0.5f }; // scale center n
 static const std::string SCALE_PROP_X = "sx";
 static const std::string SCALE_PROP_Y = "sy";
 static const std::string ALPHA_PROP = "alpha";
+static const std::string BLUR_PROP = "blur";
+static const std::string TRANSLATE_PROP_X = "tx";
+static const std::string TRANSLATE_PROP_Y = "ty";
 static const size_t PROPERTIES = 2; // symbol animation property contains two values, change from one to the other
 static const unsigned int PROP_START = 0; // symbol animation property contains two values, change from START to the END
 static const unsigned int PROP_END = 1; // symbol animation property contains two values, change from START to the END
@@ -124,7 +127,8 @@ bool RSSymbolAnimation::SetSymbolAnimation(
     }
 
     if (!symbolAnimationConfig->currentAnimationHasPlayed) {
-        if (symbolAnimationConfig->effectStrategy == Drawing::DrawingEffectStrategy::REPLACE_APPEAR) {
+        if (symbolAnimationConfig->effectStrategy == Drawing::DrawingEffectStrategy::REPLACE_APPEAR ||
+            symbolAnimationConfig->effectStrategy == Drawing::DrawingEffectStrategy::TEXT_FLIP) {
             PopNodeFromReplaceList(symbolAnimationConfig->symbolSpanId);
         } else {
             NodeProcessBeforeAnimation(symbolAnimationConfig);
@@ -135,6 +139,10 @@ bool RSSymbolAnimation::SetSymbolAnimation(
 
     if (symbolAnimationConfig->effectStrategy == Drawing::DrawingEffectStrategy::REPLACE_APPEAR) {
         return SetReplaceAnimation(symbolAnimationConfig);
+    }
+
+    if (symbolAnimationConfig->effectStrategy == Drawing::DrawingEffectStrategy::TEXT_FLIP) {
+        return SetTextFlipAnimation(symbolAnimationConfig);
     }
 
     return SetPublicAnimation(symbolAnimationConfig);
@@ -149,15 +157,28 @@ void RSSymbolAnimation::NodeProcessBeforeAnimation(
 
 void RSSymbolAnimation::PopNodeFromReplaceList(uint64_t symbolSpanId)
 {
-    std::lock_guard<std::mutex> lock(rsNode_->childrenNodeLock_);
-    if (rsNode_->canvasNodesListMap_.count(symbolSpanId) == 0) {
-        rsNode_->canvasNodesListMap_[symbolSpanId] = {};
+    PopNodeFromReplaceList(symbolSpanId, rsNode_);
+
+    if (rsNode_->canvasNodesListMap_[symbolSpanId].find(symbolSpanId) !=
+        rsNode_->canvasNodesListMap_[symbolSpanId].end()) {
+        PopNodeFromReplaceList(symbolSpanId, rsNode_->canvasNodesListMap_[symbolSpanId][symbolSpanId]);
+    }
+}
+
+void RSSymbolAnimation::PopNodeFromReplaceList(uint64_t symbolSpanId, std::shared_ptr<RSNode>& rsNode)
+{
+    if (rsNode == nullptr) {
+        return;
+    }
+    std::lock_guard<std::mutex> lock(rsNode->childrenNodeLock_);
+    if (rsNode->canvasNodesListMap_.count(symbolSpanId) == 0) {
+        rsNode->canvasNodesListMap_[symbolSpanId] = {};
     }
 
-    for (const auto& config : rsNode_->replaceNodesSwapArr_[INVALID_STATUS]) {
-        rsNode_->canvasNodesListMap_[symbolSpanId].erase(config.nodeId);
+    for (const auto& config : rsNode->replaceNodesSwapArr_[INVALID_STATUS]) {
+        rsNode->canvasNodesListMap_[symbolSpanId].erase(config.nodeId);
     }
-    rsNode_->replaceNodesSwapArr_[INVALID_STATUS].clear();
+    rsNode->replaceNodesSwapArr_[INVALID_STATUS].clear();
 }
 
 /**
@@ -244,7 +265,6 @@ bool RSSymbolAnimation::SetReplaceDisappear(
     }
     return true;
 }
-
 
 bool RSSymbolAnimation::SetReplaceAppear(
     const std::shared_ptr<TextEngine::SymbolAnimationConfig>& symbolAnimationConfig,
@@ -444,6 +464,150 @@ bool RSSymbolAnimation::SetPublicAnimation(
     return true;
 }
 
+void RSSymbolAnimation::CreateSameNode(uint64_t symbolId, std::shared_ptr<RSNode>& rsNode)
+{
+    Vector4f bounds = rsNode_->GetStagingProperties().GetBounds();
+    {
+        std::lock_guard<std::mutex> lock(rsNode_->childrenNodeLock_);
+        if (rsNode_->canvasNodesListMap_.find(symbolId) == rsNode_->canvasNodesListMap_.end()) {
+            rsNode_->canvasNodesListMap_.insert({symbolId,
+                std::unordered_map<NodeId, std::shared_ptr<RSNode>>()});
+        }
+        if (rsNode_->canvasNodesListMap_[symbolId].find(symbolId) ==
+            rsNode_->canvasNodesListMap_[symbolId].end()) {
+            auto childNode = RSCanvasNode::Create();
+            rsNode_->canvasNodesListMap_[symbolId].insert({symbolId, childNode});
+            SetSymbolGeometry(childNode, Vector4f(0, 0, bounds.z_, bounds.w_));
+            rsNode_->AddChild(childNode, -1);
+        }
+    }
+    rsNode = rsNode_->canvasNodesListMap_[symbolId][symbolId];
+}
+
+// set text flip animation
+bool RSSymbolAnimation::SetTextFlipAnimation(
+    const std::shared_ptr<TextEngine::SymbolAnimationConfig>& symbolAnimationConfig)
+{
+    if (symbolAnimationConfig->parameters.size() < PROPERTIES) {
+        ROSEN_LOGE("Invalid animation parameters of text flip, parameters.size: %{public}zu ",
+            symbolAnimationConfig->parameters.size());
+        return false;
+    }
+
+    std::shared_ptr<RSNode> rsNode = nullptr;
+    CreateSameNode(symbolAnimationConfig->symbolSpanId, rsNode);
+    if (rsNode == nullptr) {
+        ROSEN_LOGE("TextFilp failed to create rsNode");
+        return false;
+    }
+    rsNode->SetClipToBounds(false);
+    rsNode->SetClipToFrame(false);
+
+    SetFlipDisappear(symbolAnimationConfig, rsNode);
+    return SetFlipAppear(symbolAnimationConfig, rsNode,
+        !rsNode->replaceNodesSwapArr_[INVALID_STATUS].empty());
+}
+
+void RSSymbolAnimation::SetFlipDisappear(
+    const std::shared_ptr<TextEngine::SymbolAnimationConfig>& symbolAnimationConfig,
+    std::shared_ptr<RSNode>& rsNode)
+{
+    auto& effectNode = rsNode->replaceNodesSwapArr_[APPEAR_STATUS];
+    for (const auto& config : effectNode) {
+        auto& canvasNode = rsNode->canvasNodesListMap_[symbolAnimationConfig->symbolSpanId][config.nodeId];
+        auto paramter = UpdateParamtersDelay(symbolAnimationConfig->parameters[0], config.symbolNode.delay);
+        SpliceAnimation(canvasNode, paramter);
+    }
+    {
+        std::lock_guard<std::mutex> lock(rsNode->childrenNodeLock_);
+        swap(rsNode->replaceNodesSwapArr_[INVALID_STATUS], rsNode->replaceNodesSwapArr_[APPEAR_STATUS]);
+    }
+}
+
+bool RSSymbolAnimation::SetFlipAppear(
+    const std::shared_ptr<TextEngine::SymbolAnimationConfig>& symbolAnimationConfig,
+    std::shared_ptr<RSNode>& rsNode, bool isStartAnimation)
+{
+    if (symbolAnimationConfig->effectElements.empty()) {
+        ROSEN_LOGE("Failed to set TextFilp animation, element is empty");
+        return false;
+    }
+    auto symbolSpanId = symbolAnimationConfig->symbolSpanId;
+    TextEngine::SymbolNode symbolNode;
+    size_t elementSize = symbolAnimationConfig->effectElements.size();
+    rsNode->replaceNodesSwapArr_[APPEAR_STATUS].resize(elementSize);
+    for (size_t i = 0; i < elementSize; i++) {
+        const auto& effectNode = symbolAnimationConfig->effectElements[i];
+        if (effectNode.paths.empty() || effectNode.offsets.empty()) {
+            ROSEN_LOGE("Invalid effect element of TextFilp");
+            return false;
+        }
+        // creat childNode
+        Vector4f offsets = CalculateOffset(effectNode.paths[0], effectNode.offsets[0].GetX(),
+            effectNode.offsets[0].GetY());
+        auto canvasNode = RSCanvasNode::Create();
+        if (!SetSymbolGeometry(canvasNode, Vector4f(offsets[0], offsets[1], // 0: offsetX, 1: offsetY of childNode
+            effectNode.width, effectNode.height))) {
+            ROSEN_LOGE("Failed to set geogmetry of TextFilp");
+            return false;
+        }
+        {
+            std::lock_guard<std::mutex> lock(rsNode->childrenNodeLock_);
+            if (rsNode->canvasNodesListMap_.find(symbolSpanId) == rsNode->canvasNodesListMap_.end()) {
+                rsNode->canvasNodesListMap_.insert({symbolSpanId,
+                    std::unordered_map<NodeId, std::shared_ptr<RSNode>>()});
+            }
+            rsNode->canvasNodesListMap_[symbolSpanId].insert((std::make_pair(canvasNode->GetId(), canvasNode)));
+            symbolNode.delay = effectNode.delay;
+            AnimationNodeConfig apperConfig = {.symbolNode = symbolNode,
+                                               .nodeId = canvasNode->GetId()};
+            rsNode->replaceNodesSwapArr_[APPEAR_STATUS][i] = apperConfig;
+            rsNode->AddChild(canvasNode, -1);
+        }
+        // draw path
+        auto recordingCanvas = canvasNode->BeginRecording(effectNode.width, effectNode.height);
+        DrawPathOnCanvas(recordingCanvas, effectNode, symbolAnimationConfig->color, {offsets[0], offsets[1]});
+        canvasNode->FinishRecording();
+        if (isStartAnimation) {
+            auto parameter = UpdateParamtersDelay(symbolAnimationConfig->parameters[1], effectNode.delay);
+            SpliceAnimation(canvasNode, parameter);
+        }
+    }
+    return true;
+}
+
+std::vector<Drawing::DrawingPiecewiseParameter> RSSymbolAnimation::UpdateParamtersDelay(
+    const std::vector<Drawing::DrawingPiecewiseParameter>& parameters, int delay)
+{
+    std::vector<Drawing::DrawingPiecewiseParameter> outParameters = parameters;
+    for (auto& parameter : outParameters) {
+        parameter.delay += delay;
+    }
+    return outParameters;
+}
+
+void RSSymbolAnimation::DrawPathOnCanvas(ExtendRecordingCanvas* recordingCanvas,
+    const TextEngine::TextEffectElement& effectNode,
+    const Drawing::Color& color, const Drawing::Point& offset)
+{
+    if (recordingCanvas == nullptr) {
+        return;
+    }
+
+    Drawing::Brush brush;
+    brush.SetAntiAlias(true);
+    brush.SetColor(color.CastToColorQuad());
+    auto paths = effectNode.paths;
+    float x = offset.GetX();
+    float y = offset.GetY();
+    for (size_t i = 0; i < paths.size(); i++) {
+        paths[i].Offset(effectNode.offsets[i].GetX() - x, effectNode.offsets[i].GetY() - y);
+        recordingCanvas->AttachBrush(brush);
+        recordingCanvas->DrawPath(paths[i]);
+        recordingCanvas->DetachBrush();
+    }
+}
+
 void RSSymbolAnimation::GroupAnimationStart(
     const std::shared_ptr<RSNode>& rsNode, std::vector<std::shared_ptr<RSAnimation>>& animations)
 {
@@ -486,6 +650,8 @@ void RSSymbolAnimation::SpliceAnimation(const std::shared_ptr<RSNode>& rsNode,
     }
     std::shared_ptr<RSAnimatableProperty<Vector2f>> scaleProperty = nullptr;
     std::shared_ptr<RSAnimatableProperty<float>> alphaProperty = nullptr;
+    std::shared_ptr<RSAnimatableProperty<Vector2f>> translateProperty = nullptr;
+    std::shared_ptr<RSAnimatableProperty<float>> blurProperty = nullptr;
     std::vector<std::shared_ptr<RSAnimation>> groupAnimation = {};
     SymbolBaseFuncMap funcMap = {
         {SCALE_PROP_X, [&, this](const Drawing::DrawingPiecewiseParameter& parameter)
@@ -496,6 +662,16 @@ void RSSymbolAnimation::SpliceAnimation(const std::shared_ptr<RSNode>& rsNode,
         {ALPHA_PROP, [&, this](const Drawing::DrawingPiecewiseParameter& parameter)
             {
                 AlphaAnimationBase(rsNode, alphaProperty, parameter, groupAnimation);
+            }
+        },
+        {TRANSLATE_PROP_X, [&, this](const Drawing::DrawingPiecewiseParameter& parameter)
+            {
+                TranslateAnimationBase(rsNode, translateProperty, parameter, groupAnimation);
+            }
+        },
+        {BLUR_PROP, [&, this](const Drawing::DrawingPiecewiseParameter& parameter)
+            {
+                BlurAnimationBase(rsNode, blurProperty, parameter, groupAnimation);
             }
         }
     };
@@ -809,6 +985,89 @@ void RSSymbolAnimation::AlphaAnimationBase(const std::shared_ptr<RSNode>& rsNode
 
     std::vector<std::shared_ptr<RSAnimation>> animations1 = RSNode::Animate(rsNode->GetRSUIContext(),
         alphaProtocol, alphaCurve, [&alphaProperty, &alphaValueEnd]() { alphaProperty->Set(alphaValueEnd); });
+
+    if (animations1.size() > 0 && animations1[0] != nullptr) {
+        animations.emplace_back(animations1[0]);
+    }
+}
+
+void RSSymbolAnimation::TranslateAnimationBase(const std::shared_ptr<RSNode>& rsNode,
+    std::shared_ptr<RSAnimatableProperty<Vector2f>>& property,
+    const Drawing::DrawingPiecewiseParameter& paramter,
+    std::vector<std::shared_ptr<RSAnimation>>& animations)
+{
+    const auto& properties = paramter.properties;
+    bool isInvalid = properties.count(TRANSLATE_PROP_X) <= 0 || properties.count(TRANSLATE_PROP_Y) <= 0 ||
+        properties.at(TRANSLATE_PROP_X).size() < PROPERTIES ||
+        properties.at(TRANSLATE_PROP_Y).size() < PROPERTIES;
+    if (isInvalid) {
+        ROSEN_LOGD("Invalid parameter input of translate.");
+        return;
+    }
+
+    if (property == nullptr) {
+        const Vector2f valueBegin = {properties.at(TRANSLATE_PROP_X).at(0), properties.at(TRANSLATE_PROP_Y).at(0)};
+        SymbolAnimation::CreateOrSetModifierValue(property, valueBegin);
+        auto modifier = std::make_shared<Rosen::RSTranslateModifier>(property);
+        rsNode->AddModifier(modifier);
+    }
+
+    const Vector2f valueEnd = {properties.at(TRANSLATE_PROP_X).at(PROP_END),
+        properties.at(TRANSLATE_PROP_Y).at(PROP_END)};
+
+    // set animation curve and protocol
+    RSAnimationTimingCurve timeCurve;
+    SymbolAnimation::CreateAnimationTimingCurve(paramter.curveType, paramter.curveArgs, timeCurve);
+
+    RSAnimationTimingProtocol protocol;
+    protocol.SetStartDelay(paramter.delay);
+    if (paramter.duration > 0) {
+        protocol.SetDuration(paramter.duration);
+    }
+
+    // set animation
+    std::vector<std::shared_ptr<RSAnimation>> animations1 = RSNode::Animate(rsNode->GetRSUIContext(),
+        protocol, timeCurve, [&property, &valueEnd]() { property->Set(valueEnd); });
+
+    if (animations1.size() > 0 && animations1[0] != nullptr) {
+        animations.emplace_back(animations1[0]);
+    }
+}
+
+void RSSymbolAnimation::BlurAnimationBase(const std::shared_ptr<RSNode>& rsNode,
+    std::shared_ptr<RSAnimatableProperty<float>>& property,
+    const Drawing::DrawingPiecewiseParameter& paramter,
+    std::vector<std::shared_ptr<RSAnimation>>& animations)
+{
+    const auto& properties = paramter.properties;
+    bool isInValid = properties.count(BLUR_PROP) <= 0 || properties.at(BLUR_PROP).size() < PROPERTIES;
+    if (isInValid) {
+        ROSEN_LOGD("Invalid parameter input of blur.");
+        return;
+    }
+
+    if (property == nullptr) {
+        float valueBegin = properties.at(BLUR_PROP).at(PROP_START);
+        SymbolAnimation::CreateOrSetModifierValue(property, valueBegin);
+        auto modifier = std::make_shared<Rosen::RSForegroundEffectRadiusModifier>(property);
+        rsNode->AddModifier(modifier);
+    }
+
+    float valueEnd = properties.at(BLUR_PROP).at(PROP_END);
+
+    // set animation curve and protocol
+    RSAnimationTimingCurve timeCurve;
+    SymbolAnimation::CreateAnimationTimingCurve(paramter.curveType, paramter.curveArgs, timeCurve);
+
+    RSAnimationTimingProtocol protocol;
+    protocol.SetStartDelay(paramter.delay);
+    if (paramter.duration > 0) {
+        protocol.SetDuration(paramter.duration);
+    }
+
+    // set animation
+    std::vector<std::shared_ptr<RSAnimation>> animations1 = RSNode::Animate(rsNode->GetRSUIContext(),
+        protocol, timeCurve, [&property, &valueEnd]() { property->Set(valueEnd); });
 
     if (animations1.size() > 0 && animations1[0] != nullptr) {
         animations.emplace_back(animations1[0]);

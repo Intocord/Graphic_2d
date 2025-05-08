@@ -17,6 +17,7 @@
 #define ROSEN_TEXT_SYMBOL_ANIMATION_CONFIG_H
 
 #include "draw/path.h"
+#include "draw/color.h"
 #include "text/hm_symbol.h"
 #include "common/rs_vector4.h"
 
@@ -36,7 +37,17 @@ struct SymbolNode {
     Drawing::DrawingHMSymbolData symbolData;
     int animationIndex = 0;
     bool isMask = false;
+    int delay = 0;
 };
+
+struct TextEffectElement {
+    std::vector<Drawing::Path> paths;
+    std::vector<Drawing::Point> offsets;
+    int delay = 0;
+    float width = 0.0;
+    float height = 0.0;
+};
+
 struct SymbolAnimationConfig {
     std::vector<SymbolNode> symbolNodes;
     uint32_t numNodes = 0;
@@ -47,6 +58,10 @@ struct SymbolAnimationConfig {
     bool animationStart = false;
     Drawing::DrawingCommonSubType commonSubType = Drawing::DrawingCommonSubType::DOWN;
     bool currentAnimationHasPlayed = false;
+
+    std::vector<TextEffectElement> effectElements;
+    std::vector<std::vector<Drawing::DrawingPiecewiseParameter>> parameters;
+    Drawing::Color color;
 };
 }
 }

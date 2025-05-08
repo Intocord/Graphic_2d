@@ -109,6 +109,7 @@ enum DrawingEffectStrategy {
     PULSE = 6,
     REPLACE_APPEAR = 7,
     REPLACE_DISAPPEAR = 8,
+    TEXT_FLIP,
 };
 
 struct DrawingSymbolLayers {

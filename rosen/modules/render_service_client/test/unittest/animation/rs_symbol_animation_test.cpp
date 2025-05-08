@@ -103,6 +103,28 @@ HWTEST_F(RSSymbolAnimationTest, SetSymbolAnimation002, TestSize.Level1)
 }
 
 /**
+ * @tc.name: SetSymbolAnimation003
+ * @tc.desc: SetSymbolAnimation of RSSymbolAnimationTest
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSSymbolAnimationTest, SetSymbolAnimation003, TestSize.Level1)
+{
+    /**
+     * @tc.steps: step1. init data
+     */
+    auto symbolAnimation = RSSymbolAnimation();
+    symbolAnimation.SetNode(rootNode);
+    auto symbolAnimationConfig = std::make_shared<TextEngine::SymbolAnimationConfig>();
+    symbolAnimationConfig->symbolSpanId = 1996; // the 1996 is the unique ID of a symbol
+    /**
+     * @tc.steps: step2.1 test TEXT FLip animation
+     */
+    symbolAnimationConfig->effectStrategy = Drawing::DrawingEffectStrategy::TEXT_FLIP;
+    bool flag1 = symbolAnimation.SetSymbolAnimation(symbolAnimationConfig);
+    EXPECT_FALSE(flag1);
+}
+
+/**
  * @tc.name: SetPublicAnimation001
  * @tc.desc: SetPublicAnimation of RSSymbolAnimationTest
  * @tc.type: FUNC
@@ -530,6 +552,34 @@ HWTEST_F(RSSymbolAnimationTest, PopNodeFromReplaceListTest002, TestSize.Level1)
     rootNode->replaceNodesSwapArr_[INVALID_STATUS] = {appearNodeConfig};
     symbolAnimation.PopNodeFromReplaceList(symbolSpanId);
     GTEST_LOG_(INFO) << "RSSymbolAnimationTest PopNodeFromReplaceListTest002 end";
+}
+
+/**
+ * @tc.name: PopNodeFromReplaceListTest003
+ * @tc.desc: Verify PopNode From Replace list map
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSSymbolAnimationTest, PopNodeFromReplaceListTest003, TestSize.Level1)
+{
+    /**
+     * @tc.steps: step1 if INVALID_STATUS&APPEAR_STATUS in replaceNodesSwapArr
+     */
+    auto symbolAnimation = RSSymbolAnimation();
+    symbolAnimation.SetNode(rootNode);
+    uint64_t symbolSpanId = 1;
+    rootNode->canvasNodesListMap_[symbolSpanId] = {{symbolSpanId, nullptr}};
+    symbolAnimation.PopNodeFromReplaceList(symbolSpanId);
+
+    auto newCanvasNode = RSCanvasNode::Create();
+    rootNode->canvasNodesListMap_[symbolSpanId] = {{symbolSpanId, newCanvasNode}};
+    TextEngine::SymbolNode symbolNode;
+    auto childNode = RSCanvasNode::Create();
+    AnimationNodeConfig appearNodeConfig = {symbolNode, childNode->GetId(), symbolNode.animationIndex};
+    newCanvasNode->canvasNodesListMap_[symbolSpanId] = {{childNode->GetId(), childNode}};
+    newCanvasNode->replaceNodesSwapArr_[APPEAR_STATUS] = {appearNodeConfig};
+    newCanvasNode->replaceNodesSwapArr_[INVALID_STATUS] = {appearNodeConfig};
+    symbolAnimation.PopNodeFromReplaceList(symbolSpanId);
+    EXPECT_TRUE(newCanvasNode->canvasNodesListMap_[INVALID_STATUS].empty());
 }
 
 /**
@@ -1261,6 +1311,254 @@ HWTEST_F(RSSymbolAnimationTest, GroupAnimationStart001, TestSize.Level1)
      */
     symbolAnimation.GroupAnimationStart(newCanvasNode, animations);
     GTEST_LOG_(INFO) << "RSSymbolAnimationTest GroupAnimationStart001 end";
+}
+
+/**
+ * @tc.name: SetTextFlipAnimation001
+ * @tc.desc: test text filp animation
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSSymbolAnimationTest, SetTextFlipAnimation001, TestSize.Level1)
+{
+    /**
+     * @tc.steps: step1. init data
+     */
+    auto symbolAnimation = RSSymbolAnimation();
+    symbolAnimation.SetNode(rootNode);
+    auto symbolAnimationConfig = std::make_shared<TextEngine::SymbolAnimationConfig>();
+    symbolAnimationConfig->symbolSpanId = 1; // the 1996 is the unique ID of a symbol
+    /**
+     * @tc.steps: step2.1 test Text FLip animation with Invalid animation parameters
+     */
+    symbolAnimationConfig->effectStrategy = Drawing::DrawingEffectStrategy::TEXT_FLIP;
+    bool flag = symbolAnimation.SetTextFlipAnimation(symbolAnimationConfig);
+    EXPECT_FALSE(flag);
+}
+
+/**
+ * @tc.name: SetTextFlipAnimation002
+ * @tc.desc: test text filp animation
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSSymbolAnimationTest, SetTextFlipAnimation002, TestSize.Level1)
+{
+    /**
+     * @tc.steps: step1. init data
+     */
+    std::vector<std::vector<Drawing::DrawingPiecewiseParameter>> parameters;
+    parameters.push_back({DISAPPEAR_FIRST_PHASE_PARAS, DISAPPEAR_SECOND_PHASE_PARAS});
+    parameters.push_back({APPEAR_FIRST_PHASE_PARAS, APPEAR_SECOND_PHASE_PARAS});
+    auto symbolAnimation = RSSymbolAnimation();
+    symbolAnimation.SetNode(rootNode);
+    auto symbolAnimationConfig = std::make_shared<TextEngine::SymbolAnimationConfig>();
+    uint64_t symbolSpanId = 199; // the 199 is the unique ID of a symbol
+    symbolAnimationConfig->parameters = parameters;
+    symbolAnimationConfig->symbolSpanId = symbolSpanId;
+    /**
+     * @tc.steps: step2.1 test Text FLip animation with nullptr node
+     */
+    rootNode->canvasNodesListMap_[symbolSpanId] = {{symbolSpanId, nullptr}};
+    bool flag1 = symbolAnimation.SetTextFlipAnimation(symbolAnimationConfig);
+    EXPECT_FALSE(flag1);
+    /**
+     * @tc.steps: step2.2 test Text FLip animation with empty effectElements
+     */
+    rootNode->canvasNodesListMap_.erase(symbolSpanId);
+    bool flag2 = symbolAnimation.SetTextFlipAnimation(symbolAnimationConfig);
+    EXPECT_FALSE(flag2);
+    /**
+     * @tc.steps: step2.2 test Text FLip animation with effectElements
+     */
+    Drawing::Point offset = {100, 100}; // 100, 100 is the offset
+    Drawing::Path path;
+    path.AddCircle(100, 100, 40); // 100 x, 100, 40 radius
+    TextEngine::TextEffectElement effectElement;
+    effectElement.paths.push_back(path);
+    effectElement.offsets.push_back(offset);
+    effectElement.width = 40; // 40 width of path
+    effectElement.height = 40; // 40 height of path
+    std::vector<TextEngine::TextEffectElement> effectElements;
+    effectElements.push_back(effectElement);
+    symbolAnimationConfig->effectElements = effectElements;
+    bool flag3 = symbolAnimation.SetTextFlipAnimation(symbolAnimationConfig);
+    EXPECT_TRUE(flag3);
+    symbolAnimation.PopNodeFromReplaceList(symbolSpanId);
+    bool flag4 = symbolAnimation.SetTextFlipAnimation(symbolAnimationConfig);
+    EXPECT_TRUE(flag4);
+    NotifyStartAnimation();
+}
+
+/**
+ * @tc.name: SetFlipAppear001
+ * @tc.desc: test text filp animation
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSSymbolAnimationTest, SetFlipAppear001, TestSize.Level1)
+{
+    /**
+     * @tc.steps: step1. init data
+     */
+    std::vector<std::vector<Drawing::DrawingPiecewiseParameter>> parameters;
+    parameters.push_back({DISAPPEAR_FIRST_PHASE_PARAS, DISAPPEAR_SECOND_PHASE_PARAS});
+    parameters.push_back({APPEAR_FIRST_PHASE_PARAS, APPEAR_SECOND_PHASE_PARAS});
+    auto symbolAnimation = RSSymbolAnimation();
+    symbolAnimation.SetNode(rootNode);
+    auto symbolAnimationConfig = std::make_shared<TextEngine::SymbolAnimationConfig>();
+    symbolAnimationConfig->symbolSpanId = 199; // the 199 is the unique ID of a symbol
+    symbolAnimationConfig->parameters = parameters;
+    // setEffectemebt
+    Drawing::Point offset = {100, 100}; // 100, 100 is the offset
+    Drawing::Path path;
+    path.AddCircle(100, 100, 40); // 100 x, 100, 40 radius
+    TextEngine::TextEffectElement effectElement;
+    effectElement.width = 40; // 40 width of path
+    effectElement.height = 40; // 40 height of path
+    std::vector<TextEngine::TextEffectElement> effectElements;
+    effectElements.push_back(effectElement);
+    symbolAnimationConfig->effectElements = effectElements;
+    /**
+     * @tc.steps: step2.1 test Text FLip animation with  paths is empty and offsets is empty
+     */
+    bool flag1 = symbolAnimation.SetTextFlipAnimation(symbolAnimationConfig);
+    EXPECT_FALSE(flag1);
+    /**
+     * @tc.steps: step2.2 test Text FLip animation with  paths not is empty and offsets is empty
+     */
+    effectElements[0].paths.push_back(path);
+    bool flag2 = symbolAnimation.SetTextFlipAnimation(symbolAnimationConfig);
+    EXPECT_FALSE(flag2);
+    /**
+     * @tc.steps: step2.2 test Text FLip animation with  paths is empty and offsets not is empty
+     */
+    effectElements[0].paths.clear();
+    effectElements[0].offsets.push_back(offset);
+    bool flag3 = symbolAnimation.SetTextFlipAnimation(symbolAnimationConfig);
+    EXPECT_FALSE(flag3);
+}
+
+/**
+ * @tc.name: DrawPathOnCanvas002
+ * @tc.desc: test text filp animation
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSSymbolAnimationTest, DrawPathOnCanvas002, TestSize.Level1)
+{
+    /**
+     * @tc.steps: step1. init data for effectElement
+     */
+    Drawing::Point offset = {50, 50}; // 50, 50 is the offset
+    Drawing::Path path;
+    path.AddCircle(100, 100, 40); // 100 x, 100, 40 radius
+    TextEngine::TextEffectElement effectElement;
+    effectElement.paths.push_back(path);
+    effectElement.offsets.push_back(offset);
+    Drawing::Color color = Drawing::Color(255, 0, 255, 255); // set color r 255, g 0, b 255, a 255
+    auto recordingCanvas = canvasNode->BeginRecording(CANVAS_NODE_BOUNDS_WIDTH,
+                                                      CANVAS_NODE_BOUNDS_HEIGHT);
+    auto symbolAnimation = RSSymbolAnimation();
+    /**
+     * @tc.steps: step2. Test whether the program will crash when nullptr pointer are input
+     */
+    symbolAnimation.DrawPathOnCanvas(nullptr, effectElement, color, offset);
+    /**
+     * @tc.steps: step3. Test whether the program can ren normally without crashing
+     */
+    symbolAnimation.DrawPathOnCanvas(recordingCanvas, effectElement, color, offset);
+    EXPECT_FALSE(symbolAnimation.rsNode_);
+}
+
+/**
+ * @tc.name: SpliceAnimation002
+ * @tc.desc: implement animation according to type
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSSymbolAnimationTest, SpliceAnimation002, TestSize.Level1)
+{
+    /**
+     * @tc.steps: step1. init data about various type
+     */
+    auto symbolAnimation = RSSymbolAnimation();
+    std::vector<Drawing::DrawingPiecewiseParameter> parameters = {TRANSITION_FIRST_PARAS, BLUR_FIRST_PARAS};
+    /**
+     * @tc.steps: step2. Test whether the program can ren normally without crashing
+     */
+    symbolAnimation.SpliceAnimation(canvasNode, parameters);
+    EXPECT_FALSE(symbolAnimation.rsNode_);
+    NotifyStartAnimation();
+}
+
+/**
+ * @tc.name: TranslateAnimationBase
+ * @tc.desc: implement animation according to type
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSSymbolAnimationTest, TranslateAnimationBase, TestSize.Level1)
+{
+    /**
+     * @tc.steps: step1. init data about various type
+     */
+    auto symbolAnimation = RSSymbolAnimation();
+    std::shared_ptr<RSAnimatableProperty<Vector2f>> translateProperty = nullptr;
+    std::vector<std::shared_ptr<RSAnimation>> groupAnimation = {};
+    /**
+     * @tc.steps: step2. Test invalid parameter input of translate.
+     */
+    Drawing::DrawingPiecewiseParameter flipParameter = TRANSITION_FIRST_PARAS;
+    flipParameter.properties["ty"] = {};
+    symbolAnimation.TranslateAnimationBase(canvasNode, translateProperty, flipParameter, groupAnimation);
+    EXPECT_TRUE(groupAnimation.empty());
+    /**
+     * @tc.steps: step2. Test valid parameter input of translate.
+     */
+    symbolAnimation.TranslateAnimationBase(canvasNode, translateProperty, TRANSITION_FIRST_PARAS, groupAnimation);
+    symbolAnimation.TranslateAnimationBase(canvasNode, translateProperty, TRANSITION_SECOND_PARAS, groupAnimation);
+    EXPECT_FALSE(groupAnimation.empty());
+    /**
+     * @tc.steps: step3. Test valid parameter input of translate
+     */
+    Drawing::DrawingPiecewiseParameter flipParameter1 = TRANSITION_FIRST_PARAS;
+    flipParameter1.duration = 0;
+    flipParameter1.delay = 300; // 300 is animation delay
+    symbolAnimation.TranslateAnimationBase(canvasNode, translateProperty, flipParameter1, groupAnimation);
+    EXPECT_FALSE(groupAnimation.empty());
+    NotifyStartAnimation();
+}
+
+/**
+ * @tc.name: BlurAnimationBase
+ * @tc.desc: implement animation according to type
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSSymbolAnimationTest, BlurAnimationBase, TestSize.Level1)
+{
+    /**
+     * @tc.steps: step1. init data about various type
+     */
+    auto symbolAnimation = RSSymbolAnimation();
+    std::shared_ptr<RSAnimatableProperty<float>> blurProperty = nullptr;
+    std::vector<std::shared_ptr<RSAnimation>> groupAnimation = {};
+    /**
+     * @tc.steps: step2. Test invalid parameter input of blur
+     */
+    Drawing::DrawingPiecewiseParameter flipParameter = BLUR_FIRST_PARAS;
+    flipParameter.properties["blur"] = {0};
+    symbolAnimation.BlurAnimationBase(canvasNode, blurProperty, flipParameter, groupAnimation);
+    EXPECT_TRUE(groupAnimation.empty());
+    /**
+     * @tc.steps: step2. Test valid parameter input of blur
+     */
+    symbolAnimation.BlurAnimationBase(canvasNode, blurProperty, BLUR_FIRST_PARAS, groupAnimation);
+    symbolAnimation.BlurAnimationBase(canvasNode, blurProperty, BLUR_SECOND_PARAS, groupAnimation);
+    EXPECT_FALSE(groupAnimation.empty());
+    /**
+     * @tc.steps: step2. Test valid parameter input of blur
+     */
+    Drawing::DrawingPiecewiseParameter flipParameter1 = BLUR_FIRST_PARAS;
+    flipParameter1.duration = 0;
+    flipParameter1.delay = 300; // 300 is animation delay
+    symbolAnimation.BlurAnimationBase(canvasNode, blurProperty, flipParameter1, groupAnimation);
+    EXPECT_FALSE(groupAnimation.empty());
+    NotifyStartAnimation();
 }
 } // namespace Rosen
 } // namespace OHOS
