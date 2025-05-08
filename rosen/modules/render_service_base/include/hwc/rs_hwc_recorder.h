@@ -30,7 +30,7 @@ public:
     RSHwcRecorder& operator=(RSHwcRecorder&&) = delete;
 
     void SetBlendWithBackground(bool isBlendWithBackground) { isBlendWithBackground_ = isBlendWithBackground; }
-    bool IsBlendWithBackground() const { return IsBlendWithBackground_; }
+    bool IsBlendWithBackground() const { return isBlendWithBackground_; }
 
 private:
     bool isBlendWithBackground_ = false;
