@@ -17,10 +17,32 @@
 
 #include "pipeline/render_thread/rs_uni_render_util.h"
 
+#include <utility>
+
 namespace OHOS {
 namespace Rosen {
 class RSUniHwcComputeUtil {
-
+public:
+    static void UpdateHwcNodeProperty(std::shared_ptr<RSSurfaceRenderNode> hwcNode);
+    template<typename... Callbacks>
+    static void TraverseParentNodeAndReduce(std::shared_ptr<RSSurfaceRenderNode> hwcNode, Callbacks&&... callbacks)
+    {
+        static_assert((std::is_invocable<Callbacks, std::shared_ptr<RSRenderNode>>::value && ...),
+                      "uninvocable callback");
+        if (!hwcNode) {
+            return;
+        }
+        auto parent = std::static_pointer_cast<RSRenderNode>(hwcNode);
+        while ((parent = parent->GetParent().lock())) {
+            (std::invoke(callbacks, parent), ...);
+            if (parent->GetType() == RSRenderNodeType::DISPLAY_NODE) {
+                break;
+            }
+        }
+    }
+    static std::optional<Drawing::Matrix> GetMatrix(std::shared_ptr<RSRenderNode> hwcNode);
+    static bool IsBlendNeedBackground(RSRenderNode& node);
+    static bool IsBlendNeedChildNode(RSRenderNode& node);
 };
 } // namespace Rosen
 } // namespace OHOS

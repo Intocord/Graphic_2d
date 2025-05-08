@@ -40,7 +40,7 @@ void RSUniHwcComputeUtil::UpdateHwcNodeProperty(std::shared_ptr<RSSurfaceRenderN
     bool isNodeRenderByDrawingCache = false;
     bool isNodeRenderByChildNode = false;
     hwcNode->SetAbsRotation(hwcNode->GetRenderProperties().GetRotation());
-    RSUniRenderUtil::TraverseParentNodeAndReduce(
+    RSUniHwcComputeUtil::TraverseParentNodeAndReduce(
         hwcNode,
         [&isNodeRenderByDrawingCache](std::shared_ptr<RSRenderNode> parent) {
             if (isNodeRenderByDrawingCache) {
