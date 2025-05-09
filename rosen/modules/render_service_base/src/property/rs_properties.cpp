@@ -39,6 +39,8 @@
 #include "render/rs_linear_gradient_blur_shader_filter.h"
 #include "render/rs_magnifier_shader_filter.h"
 #include "render/rs_maskcolor_shader_filter.h"
+#include "render/rs_render_edge_light_filter.h"
+#include "render/rs_shader_mask.h"
 #include "render/rs_spherize_effect_filter.h"
 #include "render/rs_attraction_effect_filter.h"
 #include "render/rs_water_ripple_shader_filter.h"
@@ -3394,43 +3396,26 @@ void RSProperties::GenerateRenderFilterEdgeLight()
         ROSEN_LOGE("RSProperties::GenerateRenderFilterEdgeLight get backgroundRenderFilter_ nullptr.");
         return;
     }
-    auto edgeLightFilterPara = backgroundRenderFilter_->GetRenderFilterPara(RSUIFilterType::EDGE_LIGHT);
-    if (!edgeLightFilterPara) {
+    auto filterPara = backgroundRenderFilter_->GetRenderFilterPara(RSUIFilterType::EDGE_LIGHT);
+    if (!filterPara) {
         ROSEN_LOGE("RSProperties::GenerateRenderFilterEdgeLight get edgeLightFilterPara nullptr.");
         return;
     }
+    auto edgeLightFilterPara = std::static_pointer_cast<RSRenderEdgeLightFilterPara>(filterPara);
 
-    auto edgeLightDetectColor = std::static_pointer_cast<RSRenderProperty<Color>>(
-        edgeLightFilterPara->GetRenderPropert(RSUIFilterType::EDGE_LIGHT_DETECT_COLOR));
-    auto edgeLightColor = std::static_pointer_cast<RSRenderProperty<Color>>(
+    auto edgeLightAlpha = std::static_pointer_cast<RSRenderAnimatableProperty<float>>(
+        edgeLightFilterPara->GetRenderPropert(RSUIFilterType::EDGE_LIGHT_ALPHA));
+    auto edgeLightColor = std::static_pointer_cast<RSRenderAnimatableProperty<Vector4f>>(
         edgeLightFilterPara->GetRenderPropert(RSUIFilterType::EDGE_LIGHT_COLOR));
-    auto edgeLightThreshold = std::static_pointer_cast<RSRenderProperty<float>>(
-        edgeLightFilterPara->GetRenderPropert(RSUIFilterType::EDGE_LIGHT_EDGE_THRESHOLD));
-    auto edgeLightIntensity = std::static_pointer_cast<RSRenderAnimatableProperty<float>>(
-        edgeLightFilterPara->GetRenderPropert(RSUIFilterType::EDGE_LIGHT_EDGE_INTENSITY));
-    auto edgeLightSoftThreshold = std::static_pointer_cast<RSRenderProperty<float>>(
-        edgeLightFilterPara->GetRenderPropert(RSUIFilterType::EDGE_LIGHT_EDGE_SOFT_THRESHOLD));
-    auto edgeLightBloomLevel = std::static_pointer_cast<RSRenderProperty<float>>(
-        edgeLightFilterPara->GetRenderPropert(RSUIFilterType::EDGE_LIGHT_BLOOM_LEVEL));
-    auto edgeLightUseRawColor = std::static_pointer_cast<RSRenderProperty<bool>>(
-        edgeLightFilterPara->GetRenderPropert(RSUIFilterType::EDGE_LIGHT_USE_RAW_COLOR));
-    auto edgeLightGradient = std::static_pointer_cast<RSRenderProperty<bool>>(
-        edgeLightFilterPara->GetRenderPropert(RSUIFilterType::EDGE_LIGHT_GRADIENT));
-    auto edgeLightAlphaProgress = std::static_pointer_cast<RSRenderAnimatableProperty<bool>>(
-        edgeLightFilterPara->GetRenderPropert(RSUIFilterType::EDGE_LIGHT_ALPHA_PROGRESS));
-    auto edgeLightAddImage = std::static_pointer_cast<RSRenderProperty<float>>(
-        edgeLightFilterPara->GetRenderPropert(RSUIFilterType::EDGE_LIGHT_ADD_IMAGE));
-    if (!edgeLightDetectColor || !edgeLightColor || !edgeLightThreshold || !edgeLightIntensity ||
-        !edgeLightSoftThreshold || !edgeLightBloomLevel || !edgeLightUseRawColor ||
-        !edgeLightGradient || !edgeLightAlphaProgress || !edgeLightAddImage) {
+    auto edgeLightMask = std::static_pointer_cast<RSRenderMaskPara>(
+        edgeLightFilterPara->GetRenderPropert(edgeLightFilterPara->GetMaskType()));
+    if (!edgeLightAlpha || !edgeLightColor || !edgeLightMask) {
         ROSEN_LOGE("RSProperties::GenerateRenderFilterEdgeLight GetRenderPropert has some nullptr.");
         return;
     }
+    auto edgeLightShaderMask = std::make_shared<RSShaderMask>(edgeLightMask);
     EdgeLightShaderFilterParams elParas = {
-        edgeLightDetectColor->Get(), edgeLightColor->Get(), edgeLightThreshold->Get(),
-        edgeLightIntensity->Get(), edgeLightSoftThreshold->Get(), edgeLightBloomLevel->Get(),
-        edgeLightUseRawColor->Get(), edgeLightGradient->Get(), edgeLightAlphaProgress->Get(),
-        edgeLightAddImage->Get()};
+        edgeLightAlpha->Get(), edgeLightColor->Get(), edgeLightShaderMask};
     std::shared_ptr<RSEdgeLightShaderFilter> elFilter = std::make_shared<RSEdgeLightShaderFilter>(elParas);
 
     std::shared_ptr<RSDrawingFilter> originalFilter = std::make_shared<RSDrawingFilter>(elFilter);
