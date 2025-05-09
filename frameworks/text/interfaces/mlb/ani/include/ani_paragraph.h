@@ -32,7 +32,18 @@ private:
     static void Paint(ani_env* env, ani_object object, ani_object canvas, ani_double x, ani_double y);
     static void PaintOnPath(
         ani_env* env, ani_object object, ani_object canvas, ani_object path, ani_double hOffset, ani_double vOffset);
+    static ani_double GetMaxWidth(ani_env* env, ani_object object);
+    static ani_double GetHeight(ani_env* env, ani_object object);
     static ani_double GetLongestLine(ani_env* env, ani_object object);
+    static ani_double GetLongestLineWithIndent(ani_env* env, ani_object object);
+    static ani_double GetMinIntrinsicWidth(ani_env* env, ani_object object);
+    static ani_double GetMaxIntrinsicWidth(ani_env* env, ani_object object);
+    static ani_double GetAlphabeticBaseline(ani_env* env, ani_object object);
+    static ani_double GetIdeographicBaseline(ani_env* env, ani_object object);
+    static ani_object GetRectsForRange(
+        ani_env* env, ani_object object, ani_object range, ani_object widthStyle, ani_object heightStyle);
+    static ani_object GetRectsForPlaceholders(ani_env* env, ani_object object);
+    static ani_object GetGlyphPositionAtCoordinate(ani_env* env, ani_object object, ani_double x, ani_double y);
     static ani_ref GetLineMetrics(ani_env* env, ani_object object);
     static ani_object GetLineMetricsAt(ani_env* env, ani_object object, ani_double lineNumber);
 };

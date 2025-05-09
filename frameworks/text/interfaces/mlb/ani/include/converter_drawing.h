@@ -20,6 +20,7 @@
 
 #include "draw/color.h"
 #include "text/font_metrics.h"
+#include "utils/rect.h"
 
 namespace OHOS::Text::ANI {
 
@@ -32,8 +33,8 @@ class ConverterDrawing {
 public:
     static void ParseDrawingColorToNative(
         ani_env* env, ani_object obj, const std::string& str, OHOS::Rosen::Drawing::Color& colorSrc);
-
     static ani_object ParseFontMetricsToAni(ani_env* env, const OHOS::Rosen::Drawing::FontMetrics& fontMetrics);
+    static ani_status ParseRectToAni(ani_env* env, const OHOS::Rosen::Drawing::RectF& rect,ani_object& obj);
 };
 } // namespace OHOS::Text::ANI
 #endif // OHOS_TEXT_ANI_DRAWING_CONVERTER_H

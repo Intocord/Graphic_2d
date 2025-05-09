@@ -51,6 +51,11 @@ constexpr const char* ANI_CLASS_TEXTSHADOW_I = "L@ohos/graphics/text/text/TextSh
 constexpr const char* ANI_CLASS_RECT_STYLE = "L@ohos/graphics/text/text/RectStyle;";
 constexpr const char* ANI_CLASS_RECT_STYLE_I = "L@ohos/graphics/text/text/RectStyleInternal;";
 constexpr const char* ANI_CLASS_DECORATION_I = "L@ohos/graphics/text/text/DecorationInternal;";
+constexpr const char* ANI_CLASS_TEXT_BOX = "L@ohos/graphics/text/text/TextBox;";
+constexpr const char* ANI_CLASS_TEXT_BOX_I = "L@ohos/graphics/text/text/TextBoxInternal;";
+constexpr const char* ANI_CLASS_RANGE = "L@ohos/graphics/text/text/Range;";
+constexpr const char* ANI_CLASS_RECT_I = "L@ohos/graphics/text/text/RectInternal;";
+
 /**
  * define enum
  */
@@ -60,6 +65,9 @@ constexpr const char* ANI_ENUM_TEXT_BASELINE = "L@ohos/graphics/text/text/TextBa
 constexpr const char* ANI_ENUM_ELLIPSIS_MODE = "L@ohos/graphics/text/text/EllipsisMode;";
 constexpr const char* ANI_ENUM_TEXT_DECORATION_TYPE = "L@ohos/graphics/text/text/TextDecorationType;";
 constexpr const char* ANI_ENUM_TEXT_DECORATION_STYLE = "L@ohos/graphics/text/text/TextDecorationStyle;";
+constexpr const char* ANI_ENUM_RECT_WIDTH_STYLE = "L@ohos/graphics/text/text/RectWidthStyle;";
+constexpr const char* ANI_ENUM_RECT_HEIGHT_STYLE = "L@ohos/graphics/text/text/RectHeightStyle;";
+constexpr const char* ANI_ENUM_TEXT_DIRECTION = "L@ohos/graphics/text/text/TextDirection;";
 
 enum class TextErrorCode : int32_t {
     ERROR = -1,

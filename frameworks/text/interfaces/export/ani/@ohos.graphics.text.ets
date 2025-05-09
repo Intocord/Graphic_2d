@@ -210,12 +210,98 @@ namespace text {
     native paintOnPath(canvas: drawing.Canvas, path: drawing.Path, hOffset: number, vOffset: number): void;
 
     /**
+     * Get max width of horizontal space this paragraph occupied.
+     * @returns { number } Max width of horizontal space.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    getMaxWidth(): number;
+
+    /**
+     * Get height of horizontal space this paragraph occupies.
+     * @returns { number } Height of horizontal space this paragraph occupies.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    getHeight(): number;
+
+    /**
      * Get the longest line of horizontal space this paragraph occupies.
      * @returns { number } The longest line of horizontal space this paragraph occupies.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native getLongestLine(): number;
+    getLongestLine(): number;
+
+    /**
+     * Get the longest line of horizontal space this paragraph occupies, and this horizontal space contains the width
+     * of indent.
+     * @returns { number } The longest line with indent of horizontal space this paragraph occupies.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 13
+     */
+    getLongestLineWithIndent(): number;
+
+    /**
+     * Get the min intrinsic width of horizontal space this paragraph occupies.
+     * @returns { number } The min intrinsic width of horizontal space this paragraph occupies.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    getMinIntrinsicWidth(): number;
+
+    /**
+     * Get the max intrinsic width.
+     * @returns { number } Intrinsic Width.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    getMaxIntrinsicWidth(): number;
+
+    /**
+     * Get the alphabetic baseline.
+     * @returns { number } Alphabetic Baseline.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    getAlphabeticBaseline(): number;
+
+    /**
+     * Get the ideographic baseline.
+     * @returns { number } Ideographic Baseline.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    getIdeographicBaseline(): number;
+
+    /**
+     * Get the rects for range.
+     * @param { Range } range - The range to set.
+     * @param { RectWidthStyle } widthStyle - Width style to set.
+     * @param { RectHeightStyle } heightStyle - Height style to set.
+     * @returns { Array<TextBox> } The rects for range.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    getRectsForRange(range: Range, widthStyle: RectWidthStyle, heightStyle: RectHeightStyle): Array<TextBox>;
+
+    /**
+     * Get the rects for placeholders.
+     * @returns { Array<TextBox> } The rects for placeholders.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    getRectsForPlaceholders(): Array<TextBox>;
+
+    /**
+     * Get the glyph position at coordinate.
+     * @param { number } x - the positionX of typography to set.
+     * @param { number } y - the positionY of typography to set.
+     * @returns { PositionWithAffinity } TextBlob object.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    getGlyphPositionAtCoordinate(x: number, y: number): PositionWithAffinity;
 
     /**
      * Returns the array of line metrics for a line of text.
@@ -1447,5 +1533,167 @@ namespace text {
   export class FontVariationInternal implements FontVariation {
     axis: string;
     value: number;
+  }
+
+  /**
+   * Box that contain text.
+   * @typedef TextBox
+   * @syscap SystemCapability.Graphics.Drawing
+   * @since 12
+   */
+  export interface TextBox {
+    /**
+     * Rect of text box.
+     * @type { common2D.Rect }
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    rect: common2D.Rect;
+
+    /**
+     * Text direction.
+     * @type { TextDirection }
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    direction: TextDirection;
+  }
+
+  export class TextBoxInternal implements TextBox {
+    rect: common2D.Rect;
+    direction: TextDirection;
+  }
+
+  export class RectInternal interface common2D.Rect {
+    left: number;
+    top: number;
+    right: number;
+    bottom: number;
+  }
+
+  /**
+   * Provides the definition of the range.
+   * @typedef Range
+   * @syscap SystemCapability.Graphics.Drawing
+   * @since 12
+   */
+  export interface Range {
+    /**
+     * Left index.
+     * @type { number }
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    start: number;
+
+    /**
+     * Right index.
+     * @type { number }
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    end: number;
+  }
+
+  /**
+   * Enumerates rect width style.
+   * @enum { number }
+   * @syscap SystemCapability.Graphics.Drawing
+   * @since 12
+   */
+  export enum RectWidthStyle {
+    /**
+     * Tight width.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    TIGHT,
+
+    /**
+     * Max width.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    MAX,
+  }
+
+  /**
+   * Enumerates rect height style.
+   * @enum { number }
+   * @syscap SystemCapability.Graphics.Drawing
+   * @since 12
+   */
+  export enum RectHeightStyle {
+    /**
+     * Provide tight bounding boxes that fit heights per run.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    TIGHT,
+
+    /**
+     * The height of the boxes will be the maximum height of all runs in the line. All rects in the same
+     * line will be the same height.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    MAX,
+
+    /**
+     * The top and bottom of each rect will cover half of the space above and half of the space below the line.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    INCLUDE_LINE_SPACE_MIDDLE,
+
+    /**
+     * The line spacing will be added to the top of the rect.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    INCLUDE_LINE_SPACE_TOP,
+
+    /**
+     * The line spacing will be added to the bottom of the rect.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    INCLUDE_LINE_SPACE_BOTTOM,
+
+    /**
+     * The height of the boxes will be calculated by text strut.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    STRUT,
+  }
+
+  /**
+   * Position and affinity.
+   * @typedef PositionWithAffinity
+   * @syscap SystemCapability.Graphics.Drawing
+   * @since 12
+   */
+  export interface PositionWithAffinity {
+    /**
+     * Position of text.
+     * @type { number }
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    position: number;
+
+    /**
+     * Affinity of text.
+     * @type { Affinity }
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    affinity: Affinity;
+  }
+
+  export class PositionWithAffinityInternal implements PositionWithAffinity {
+    position: number;
+    affinity: Affinity;
   }
 }
