@@ -221,19 +221,7 @@ void RSBackgroundUIFilterModifier::OnAttachToNode(const std::weak_ptr<RSNode>& t
         ROSEN_LOGW("RSBackgroundUIFilterModifier::OnAttachToNode, null target.");
         return;
     }
-    for (auto type : uiFilter->GetUIFilterTypes()) {
-        auto paraGroup = uiFilter->GetUIFilterPara(type);
-        if (!paraGroup) {
-            continue;
-        }
-        for (auto& prop : paraGroup->GetLeafProperties()) {
-            if (!prop) {
-                continue;
-            }
-            prop->target_ = target;
-            node->RegisterProperty(prop);
-        }
-    }
+    uiFilter->AttachToNode(target);
 }
 
 void RSBackgroundUIFilterModifier::OnDetachFromNode()

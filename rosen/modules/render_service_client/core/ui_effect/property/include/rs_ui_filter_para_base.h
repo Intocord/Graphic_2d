@@ -39,7 +39,7 @@ public:
 
     virtual void SetProperty(const std::shared_ptr<RSUIFilterParaBase>& other) = 0;
 
-    void OnAttach(RSNode& node);
+    virtual void AttachToNode(const std::weak_ptr<RSNode>& target) {};
 
     virtual std::shared_ptr<RSRenderFilterParaBase> CreateRSRenderFilter()
     {
@@ -76,10 +76,7 @@ public:
 
     void Clear();
 
-    virtual std::vector<std::shared_ptr<RSPropertyBase>> GetLeafProperties();
-
 protected:
-    std::weak_ptr<RSNode> node_;
     RSUIFilterType type_;
     std::map<RSUIFilterType, std::shared_ptr<RSPropertyBase>> properties_;
 };

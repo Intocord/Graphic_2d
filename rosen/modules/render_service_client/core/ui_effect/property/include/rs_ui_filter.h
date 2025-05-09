@@ -53,6 +53,7 @@ public:
     std::shared_ptr<RSUIFilterParaBase> GetUIFilterPara(RSUIFilterType type) const;
     std::vector<RSUIFilterType>& GetUIFilterTypes();
 
+    void AttachToNode(const std::weak_ptr<RSNode>& target);
 protected:
     std::vector<RSUIFilterType> propertyTypes_; // the order of paras_
     std::map<RSUIFilterType, std::shared_ptr<RSUIFilterParaBase>> paras_;
