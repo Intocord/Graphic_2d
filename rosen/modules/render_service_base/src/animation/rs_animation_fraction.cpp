@@ -105,12 +105,24 @@ bool RSAnimationFraction::IsStartRunning(const int64_t deltaTime, const int64_t 
     return runningTime_ > startDelayNs;
 }
 
-std::tuple<float, bool, bool, bool> RSAnimationFraction::GetAnimationFraction(int64_t time)
+int64_t RSAnimationFraction::CalculateLeftDelayTime(const int64_t startDelayNs)
+{
+    float animationScale = GetAnimationScale();
+    int64_t leftDelayTimeOrigin;
+    if (direction_ == ForwardDirection::NORMAL) {
+        leftDelayTimeOrigin = startDelayNs - runningTime_;
+    } else {
+        leftDelayTimeOrigin = runningTime_;
+    }
+
+    return runningTime_ > startDelayNs ? 0 : leftDelayTimeOrigin * animationScale / speed_ / MS_TO_NS;
+}
+
+std::tuple<float, int64_t, bool, bool> RSAnimationFraction::GetAnimationFraction(int64_t time, int64_t minLeftDelayTime)
 {
     int64_t durationNs = duration_ * MS_TO_NS;
     int64_t startDelayNs = startDelay_ * MS_TO_NS;
     int64_t deltaTime = time - lastFrameTime_;
-    bool isInStartDelay = false;
     bool isRepeatFinished = false;
     bool isFinished = true;
 
@@ -125,13 +137,18 @@ std::tuple<float, bool, bool, bool> RSAnimationFraction::GetAnimationFraction(in
 
     if (durationNs <= 0 || (repeatCount_ <= 0 && repeatCount_ != INFINITE)) {
         isFinished = true;
-        return { GetEndFraction(), isInStartDelay, isFinished, isRepeatFinished};
+        return { GetEndFraction(), 0, isFinished, isRepeatFinished};
     }
     // 1. Calculates the total running fraction of animation
     if (!IsStartRunning(deltaTime, startDelayNs)) {
-        isFinished = IsFinished();
-        isInStartDelay = isFinished ? false : true;
-        return { GetStartFraction(), isInStartDelay, isFinished, isRepeatFinished };
+        if (IsFinished()) {
+            return { GetStartFraction(), 0, true, isRepeatFinished };
+        }
+        int64_t leftDelayTime = 0;
+        if (minLeftDelayTime > 0) {
+            leftDelayTime = CalculateLeftDelayTime(startDelayNs);
+        }
+        return { GetStartFraction(), leftDelayTime, false, isRepeatFinished };
     }
 
     // 2. Calculate the running time of the current cycle animation.
@@ -158,12 +175,12 @@ std::tuple<float, bool, bool, bool> RSAnimationFraction::GetAnimationFraction(in
 
     // 5. get final animation fraction
     if (isFinished) {
-        return { GetEndFraction(), isInStartDelay, isFinished, isRepeatCallbackEnable_};
+        return { GetEndFraction(), 0, isFinished, isRepeatCallbackEnable_};
     }
     currentTimeFraction_ = static_cast<float>(playTime_) / durationNs;
     currentTimeFraction_ = currentIsReverseCycle_ ? (1.0f - currentTimeFraction_) : currentTimeFraction_;
     currentTimeFraction_ = std::clamp(currentTimeFraction_, 0.0f, 1.0f);
-    return { currentTimeFraction_, isInStartDelay, isFinished, isRepeatFinished };
+    return { currentTimeFraction_, 0, isFinished, isRepeatFinished };
 }
 
 bool RSAnimationFraction::IsInRepeat() const

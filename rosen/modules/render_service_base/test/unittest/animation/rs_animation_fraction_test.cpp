@@ -48,33 +48,33 @@ void RSAnimationFractionTest::TearDown() {}
 HWTEST_F(RSAnimationFractionTest, GetAnimationFraction001, TestSize.Level1)
 {
     GTEST_LOG_(INFO) << "RSAnimationFractionTest GetAnimationFraction001 start";
-    bool isDelay = false;
+    int64_t leftDelayTime = 0;
     bool isFinished = false;
     bool isRepeatFinished = false;
     float result = 0.0f;
     float resultNegative = 0.0f;
     RSAnimationFraction fraction;
     fraction.SetDuration(0);
-    std::tie(result, isDelay, isFinished, isRepeatFinished) = fraction.GetAnimationFraction(0);
+    std::tie(result, leftDelayTime, isFinished, isRepeatFinished) = fraction.GetAnimationFraction(0, 100);
     EXPECT_EQ(result, 1.0f);
 
     fraction.SetDuration(300);
     fraction.SetRepeatCount(0);
-    std::tie(result, isDelay, isFinished, isRepeatFinished) = fraction.GetAnimationFraction(0);
+    std::tie(result, leftDelayTime, isFinished, isRepeatFinished) = fraction.GetAnimationFraction(0, 100);
     EXPECT_EQ(result, 1.0f);
 
     fraction.SetRepeatCount(1);
     RSAnimationFraction::OnAnimationScaleChangedCallback("persist.sys.graphic.animationscale", "0", nullptr);
-    std::tie(result, isDelay, isFinished, isRepeatFinished) = fraction.GetAnimationFraction(100);
-    EXPECT_TRUE(result != 0.0f);
+    std::tie(result, leftDelayTime, isFinished, isRepeatFinished) = fraction.GetAnimationFraction(100);
+    EXPECT_NE(result, 0.0f);
 
     fraction.SetRepeatCount(1);
     fraction.SetDirectionAfterStart(ForwardDirection::REVERSE);
-    std::tie(result, isDelay, isFinished, isRepeatFinished) = fraction.GetAnimationFraction(100);
-    EXPECT_TRUE(result != 0.0f);
+    std::tie(result, leftDelayTime, isFinished, isRepeatFinished) = fraction.GetAnimationFraction(100, 100);
+    EXPECT_NE(result, 0.0f);
 
     fraction.SetDirectionAfterStart(ForwardDirection::NORMAL);
-    std::tie(resultNegative, isDelay, isFinished, isRepeatFinished) = fraction.GetAnimationFraction(90);
+    std::tie(resultNegative, leftDelayTime, isFinished, isRepeatFinished) = fraction.GetAnimationFraction(90, 100);
     EXPECT_TRUE(resultNegative < result);
 
     GTEST_LOG_(INFO) << "RSAnimationFractionTest GetAnimationFraction001 end";
@@ -90,36 +90,36 @@ HWTEST_F(RSAnimationFractionTest, GetAnimationFraction002, TestSize.Level1)
     GTEST_LOG_(INFO) << "RSAnimationFractionTest GetAnimationFraction001 start";
     RSAnimationFraction::OnAnimationScaleChangedCallback("persist.sys.graphic.animationscale", "1", nullptr);
     RSAnimationFraction fraction;
-    bool isDelay = false;
+    int64_t leftDelayTime = 0;
     bool isFinishedFalse = false;
     bool isFinishedTrue = true;
     bool isRepeatFinished = false;
     float result = 0.0f;
     fraction.SetDuration(300);
     fraction.SetRepeatCount(1);
-    std::tie(result, isDelay, isFinishedFalse, isRepeatFinished) = fraction.GetAnimationFraction(100);
-    EXPECT_TRUE(result != 0.0f);
-    std::tie(result, isDelay, isFinishedTrue, isRepeatFinished) = fraction.GetAnimationFraction(100);
-    EXPECT_TRUE(result != 0.0f);
+    std::tie(result, leftDelayTime, isFinishedFalse, isRepeatFinished) = fraction.GetAnimationFraction(100, 100);
+    EXPECT_NE(result, 0.0f);
+    std::tie(result, leftDelayTime, isFinishedTrue, isRepeatFinished) = fraction.GetAnimationFraction(100, 100);
+    EXPECT_NE(result, 0.0f);
 
     fraction.SetDirection(false);
-    std::tie(result, isDelay, isFinishedFalse, isRepeatFinished) = fraction.GetAnimationFraction(100);
-    EXPECT_TRUE(result != 0.0f);
-    std::tie(result, isDelay, isFinishedTrue, isRepeatFinished) = fraction.GetAnimationFraction(100);
-    EXPECT_TRUE(result != 0.0f);
+    std::tie(result, leftDelayTime, isFinishedFalse, isRepeatFinished) = fraction.GetAnimationFraction(100, 100);
+    EXPECT_NE(result, 0.0f);
+    std::tie(result, leftDelayTime, isFinishedTrue, isRepeatFinished) = fraction.GetAnimationFraction(100, 100);
+    EXPECT_NE(result, 0.0f);
 
     fraction.SetDirectionAfterStart(ForwardDirection::REVERSE);
     fraction.SetDirection(true);
-    std::tie(result, isDelay, isFinishedFalse, isRepeatFinished) = fraction.GetAnimationFraction(100);
-    EXPECT_TRUE(result != 0.0f);
-    std::tie(result, isDelay, isFinishedTrue, isRepeatFinished) = fraction.GetAnimationFraction(100);
-    EXPECT_TRUE(result != 0.0f);
+    std::tie(result, leftDelayTime, isFinishedFalse, isRepeatFinished) = fraction.GetAnimationFraction(100, 100);
+    EXPECT_NE(result, 0.0f);
+    std::tie(result, leftDelayTime, isFinishedTrue, isRepeatFinished) = fraction.GetAnimationFraction(100, 100);
+    EXPECT_NE(result, 0.0f);
 
     fraction.SetDirection(false);
-    std::tie(result, isDelay, isFinishedFalse, isRepeatFinished) = fraction.GetAnimationFraction(100);
-    EXPECT_TRUE(result != 0.0f);
-    std::tie(result, isDelay, isFinishedTrue, isRepeatFinished) = fraction.GetAnimationFraction(100);
-    EXPECT_TRUE(result != 0.0f);
+    std::tie(result, leftDelayTime, isFinishedFalse, isRepeatFinished) = fraction.GetAnimationFraction(100, 100);
+    EXPECT_NE(result, 0.0f);
+    std::tie(result, leftDelayTime, isFinishedTrue, isRepeatFinished) = fraction.GetAnimationFraction(100, 100);
+    EXPECT_NE(result, 0.0f);
 
     GTEST_LOG_(INFO) << "RSAnimationFractionTest GetAnimationFraction002 end";
 }
