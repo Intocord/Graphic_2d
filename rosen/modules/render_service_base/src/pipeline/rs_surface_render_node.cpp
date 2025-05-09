@@ -998,6 +998,16 @@ bool RSSurfaceRenderNode::GetForceUIFirst() const
     return forceUIFirst_;
 }
 
+bool RSSurfaceRenderNode::GetForceDrawWithSkipped() const
+{
+    return uifirstForceDrawWithSkipped_;
+}
+
+void RSSurfaceRenderNode::SetForceDrawWithSkipped(bool GetForceDrawWithSkipped)
+{
+    uifirstForceDrawWithSkipped_ = GetForceDrawWithSkipped;
+}
+
 void RSSurfaceRenderNode::SetHDRPresent(bool hasHdrPresent)
 {
     hasHdrPresent_ = hasHdrPresent;
