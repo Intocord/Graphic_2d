@@ -34,8 +34,9 @@ public:
     bool OnFrameSkip(uint64_t timestamp, int64_t period, bool isDisplaySyncEnabled);
     void SetExpectedFrameRateRange(const FrameRateRange& range);
     const FrameRateRange& GetExpectedFrameRange() const;
-    void SetAnimateResult(std::tuple<bool, bool, bool>& result);
-    std::tuple<bool, bool, bool> GetAnimateResult() const;
+    void SetAnimateResult(std::tuple<bool, bool, bool, int64_t>& result);
+    std::tuple<bool, bool, bool, int64_t> GetAnimateResult() const;
+
 private:
     int32_t CalcSkipRateCount(int32_t frameRate);
     int32_t GetNearestFrameRate(int32_t num, const std::vector<int32_t>& rates);
@@ -48,7 +49,7 @@ private:
     int64_t skipRateCount_ = 1;
 
     bool isSkipCountUpdate_ = false;
-    std::tuple<bool, bool, bool> animateResult_;
+    std::tuple<bool, bool, bool, int64_t> animateResult_;
     FrameRateRange expectedFrameRateRange_;
     std::weak_ptr<RSRenderAnimation> renderAnimation_;
 };

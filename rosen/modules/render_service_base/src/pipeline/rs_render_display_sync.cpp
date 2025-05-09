@@ -66,12 +66,12 @@ const FrameRateRange& RSRenderDisplaySync::GetExpectedFrameRange() const
     return expectedFrameRateRange_;
 }
 
-void RSRenderDisplaySync::SetAnimateResult(std::tuple<bool, bool, bool>& result)
+void RSRenderDisplaySync::SetAnimateResult(std::tuple<bool, bool, bool, int64_t>& result)
 {
     animateResult_ = result;
 }
 
-std::tuple<bool, bool, bool> RSRenderDisplaySync::GetAnimateResult() const
+std::tuple<bool, bool, bool, int64_t> RSRenderDisplaySync::GetAnimateResult() const
 {
     return animateResult_;
 }

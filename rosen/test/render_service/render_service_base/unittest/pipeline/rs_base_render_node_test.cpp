@@ -1205,10 +1205,10 @@ HWTEST_F(RSBaseRenderNodeTest, Animate, TestSize.Level1)
     int64_t timestamp = 4;
     int64_t period = 2;
     bool isDisplaySyncEnabled = true;
-    node->Animate(timestamp, period, isDisplaySyncEnabled);
+    node->Animate(timestamp, 0, period, isDisplaySyncEnabled);
 
     node->displaySync_ = std::make_shared<RSRenderDisplaySync>(1);
-    node->Animate(timestamp, period, isDisplaySyncEnabled);
+    node->Animate(timestamp, 0, period, isDisplaySyncEnabled);
     ASSERT_TRUE(true);
 }
 
