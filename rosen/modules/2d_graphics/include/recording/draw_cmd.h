@@ -926,6 +926,7 @@ private:
     scalar y_;
     std::shared_ptr<TextBlob> textBlob_;
     uint64_t globalUniqueId_;
+    bool IsHighContrastEnable(Canvas* canvas, TextContrast value) const;
 };
 
 class DrawSymbolOpItem : public DrawWithPaintOpItem {
