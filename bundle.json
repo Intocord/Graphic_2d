@@ -32,6 +32,7 @@
       "features": [
         "graphic_2d_feature_product",
         "graphic_2d_feature_enable_pgo",
+        "graphic_2d_feature_enable_codemerge",
         "graphic_2d_feature_pgo_path",
         "graphic_2d_feature_bootanimation_enable",
         "graphic_2d_feature_ace_enable_gpu",
@@ -114,8 +115,9 @@
           "skia",
           "lz4",
           "faultloggerd",
-          "glslang",
-          "freeytype"
+          "freetype",
+          "rust_cxx",
+          "media_foundation"
         ],
         "third_party": [
           "skia"
@@ -424,6 +426,14 @@
               "header_files": [],
               "header_base": "//foundation/graphic/graphic_2d/rosen/modules/2d_engine/ddgr"
             }
+          },
+          {
+            "type": "so",
+            "name": "//foundation/graphic/graphic_2d/frameworks/text:rosen_text",
+            "header": {
+              "header_files": [],
+              "header_base": "//foundation/graphic/graphic_2d/frameworks/text/interface/export"
+            }
           }
         ],
         "test": [
@@ -437,7 +447,7 @@
           "//foundation/graphic/graphic_2d/rosen/modules/safuzz:safuzztest",
           "//foundation/graphic/graphic_2d/rosen/test/2d_graphics/drawing:drawing_demo",
           "//foundation/graphic/graphic_2d/rosen/test/dtk:dtk",
-          "//foundation/graphic/graphic_2d/text/test:text_test"
+          "//foundation/graphic/graphic_2d/frameworks/text/test:text_test"
         ]
       }
     }

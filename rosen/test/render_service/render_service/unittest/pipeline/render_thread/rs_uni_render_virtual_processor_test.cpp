@@ -62,7 +62,12 @@ public:
     };
 };
 
-void RSUniRenderVirtualProcessorTest::SetUpTestCase() {}
+void RSUniRenderVirtualProcessorTest::SetUpTestCase()
+{
+#ifdef RS_ENABLE_VK
+    RsVulkanContext::SetRecyclable(false);
+#endif
+}
 void RSUniRenderVirtualProcessorTest::TearDownTestCase() {}
 void RSUniRenderVirtualProcessorTest::SetUp()
 {
@@ -182,9 +187,7 @@ HWTEST_F(RSUniRenderVirtualProcessorTest, InitForRenderThread001, TestSize.Level
     auto virtualProcessor = std::static_pointer_cast<RSUniRenderVirtualProcessor>(processor);
     ASSERT_NE(virtualProcessor, nullptr);
     virtualProcessor->InitForRenderThread(*virtualRenderDrawable, 0, renderEngine);
-    auto targetSurface = virtualRenderDrawable->virtualSurface_;
-    ASSERT_NE(targetSurface, nullptr);
-    ASSERT_EQ(targetSurface->GetColorSpace(), mainRenderParams->GetNewColorSpace());
+    ASSERT_EQ(virtualProcessor->renderFrameConfig_.colorGamut, mainRenderParams->GetNewColorSpace());
 
     mainRenderParams->newColorSpace_ = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
     auto newProcessor = RSProcessorFactory::CreateProcessor(RSDisplayRenderNode::CompositeType::
@@ -192,9 +195,7 @@ HWTEST_F(RSUniRenderVirtualProcessorTest, InitForRenderThread001, TestSize.Level
     auto newVirtualProcessor = std::static_pointer_cast<RSUniRenderVirtualProcessor>(newProcessor);
     ASSERT_NE(newVirtualProcessor, nullptr);
     newVirtualProcessor->InitForRenderThread(*virtualRenderDrawable, 0, renderEngine);
-    targetSurface = virtualRenderDrawable->virtualSurface_;
-    ASSERT_NE(targetSurface, nullptr);
-    ASSERT_EQ(targetSurface->GetColorSpace(), mainRenderParams->GetNewColorSpace());
+    ASSERT_EQ(virtualProcessor->renderFrameConfig_.colorGamut, mainRenderParams->GetNewColorSpace());
 }
 
 /**

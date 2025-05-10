@@ -51,11 +51,11 @@ ohos_unittest("RSAibarShaderFilterTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
-    "//third_party/googletest:gmock",
-    "//third_party/googletest:gtest_main",
   ]
   external_deps = [
     "c_utils:utils",
+    "googletest:gmock",
+    "googletest:gtest_main",
     "graphic_surface:surface",
     "graphics_effect:graphics_effect_core",
     "hilog:libhilog",
@@ -68,7 +68,6 @@ ohos_unittest("RSAibarShaderFilterTest") {
     external_deps +=
         [ "drivers_interface_display:display_commontype_idl_headers" ]
     defines = [ "USE_VIDEO_PROCESSING_ENGINE" ]
-    include_dirs += [ "$video_processing_engine_root/interfaces/inner_api" ]
     external_deps += [ "video_processing_engine:videoprocessingengine" ]
   }
 
@@ -103,11 +102,11 @@ ohos_unittest("RSBorderTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
-    "//third_party/googletest:gmock",
-    "//third_party/googletest:gtest_main",
   ]
   external_deps = [
     "c_utils:utils",
+    "googletest:gmock",
+    "googletest:gtest_main",
     "graphic_surface:surface",
     "graphics_effect:graphics_effect_core",
     "hilog:libhilog",
@@ -120,7 +119,6 @@ ohos_unittest("RSBorderTest") {
     external_deps +=
         [ "drivers_interface_display:display_commontype_idl_headers" ]
     defines = [ "USE_VIDEO_PROCESSING_ENGINE" ]
-    include_dirs += [ "$video_processing_engine_root/interfaces/inner_api" ]
     external_deps += [ "video_processing_engine:videoprocessingengine" ]
   }
 
@@ -158,11 +156,11 @@ ohos_unittest("RSColorExtractTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
-    "//third_party/googletest:gmock",
-    "//third_party/googletest:gtest_main",
   ]
   external_deps = [
     "c_utils:utils",
+    "googletest:gmock",
+    "googletest:gtest_main",
     "graphic_surface:surface",
     "graphics_effect:graphics_effect_core",
     "hilog:libhilog",
@@ -175,7 +173,6 @@ ohos_unittest("RSColorExtractTest") {
     external_deps +=
         [ "drivers_interface_display:display_commontype_idl_headers" ]
     defines = [ "USE_VIDEO_PROCESSING_ENGINE" ]
-    include_dirs += [ "$video_processing_engine_root/interfaces/inner_api" ]
     external_deps += [ "video_processing_engine:videoprocessingengine" ]
   }
 
@@ -209,6 +206,7 @@ ohos_unittest("RSColorfulShadowFilterTest") {
 
   include_dirs = [
     "$graphic_2d_root/rosen/modules/render_service_base/include",
+    "$graphic_2d_root/rosen/modules/render_service_base/src",
     "$graphic_2d_root/rosen/modules/2d_graphics/src/drawing/engine_adapter/skia_adapter/",
     "$graphic_2d_root/rosen/include",
     "$graphic_2d_root/rosen/test/include",
@@ -219,11 +217,11 @@ ohos_unittest("RSColorfulShadowFilterTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
-    "//third_party/googletest:gmock",
-    "//third_party/googletest:gtest_main",
   ]
   external_deps = [
     "c_utils:utils",
+    "googletest:gmock",
+    "googletest:gtest_main",
     "graphic_surface:surface",
     "graphics_effect:graphics_effect_core",
     "hilog:libhilog",
@@ -236,7 +234,6 @@ ohos_unittest("RSColorfulShadowFilterTest") {
     external_deps +=
         [ "drivers_interface_display:display_commontype_idl_headers" ]
     defines = [ "USE_VIDEO_PROCESSING_ENGINE" ]
-    include_dirs += [ "$video_processing_engine_root/interfaces/inner_api" ]
     external_deps += [ "video_processing_engine:videoprocessingengine" ]
   }
 
@@ -274,11 +271,11 @@ ohos_unittest("RSImageCacheTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
-    "//third_party/googletest:gmock",
-    "//third_party/googletest:gtest_main",
   ]
   external_deps = [
     "c_utils:utils",
+    "googletest:gmock",
+    "googletest:gtest_main",
     "graphic_surface:surface",
     "graphics_effect:graphics_effect_core",
     "hilog:libhilog",
@@ -291,7 +288,6 @@ ohos_unittest("RSImageCacheTest") {
     external_deps +=
         [ "drivers_interface_display:display_commontype_idl_headers" ]
     defines = [ "USE_VIDEO_PROCESSING_ENGINE" ]
-    include_dirs += [ "$video_processing_engine_root/interfaces/inner_api" ]
     external_deps += [ "video_processing_engine:videoprocessingengine" ]
   }
 
@@ -326,11 +322,11 @@ ohos_unittest("RSKawaseBlurShaderFilterTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
-    "//third_party/googletest:gmock",
-    "//third_party/googletest:gtest_main",
   ]
   external_deps = [
     "c_utils:utils",
+    "googletest:gmock",
+    "googletest:gtest_main",
     "graphic_surface:surface",
     "graphics_effect:graphics_effect_core",
     "hilog:libhilog",
@@ -343,7 +339,6 @@ ohos_unittest("RSKawaseBlurShaderFilterTest") {
     external_deps +=
         [ "drivers_interface_display:display_commontype_idl_headers" ]
     defines = [ "USE_VIDEO_PROCESSING_ENGINE" ]
-    include_dirs += [ "$video_processing_engine_root/interfaces/inner_api" ]
     external_deps += [ "video_processing_engine:videoprocessingengine" ]
   }
 
@@ -378,11 +373,11 @@ ohos_unittest("RSHpsBlurTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
-    "//third_party/googletest:gmock",
-    "//third_party/googletest:gtest_main",
   ]
   external_deps = [
     "c_utils:utils",
+    "googletest:gmock",
+    "googletest:gtest_main",
     "graphic_surface:surface",
     "graphics_effect:graphics_effect_core",
     "hilog:libhilog",
@@ -395,7 +390,6 @@ ohos_unittest("RSHpsBlurTest") {
     external_deps +=
         [ "drivers_interface_display:display_commontype_idl_headers" ]
     defines = [ "USE_VIDEO_PROCESSING_ENGINE" ]
-    include_dirs += [ "$video_processing_engine_root/interfaces/inner_api" ]
     external_deps += [ "video_processing_engine:videoprocessingengine" ]
   }
 
@@ -475,11 +469,11 @@ ohos_unittest("RSMESABlurShaderFilterTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
-    "//third_party/googletest:gmock",
-    "//third_party/googletest:gtest_main",
   ]
   external_deps = [
     "c_utils:utils",
+    "googletest:gmock",
+    "googletest:gtest_main",
     "graphic_surface:surface",
     "graphics_effect:graphics_effect_core",
     "hilog:libhilog",
@@ -492,7 +486,6 @@ ohos_unittest("RSMESABlurShaderFilterTest") {
     external_deps +=
         [ "drivers_interface_display:display_commontype_idl_headers" ]
     defines = [ "USE_VIDEO_PROCESSING_ENGINE" ]
-    include_dirs += [ "$video_processing_engine_root/interfaces/inner_api" ]
     external_deps += [ "video_processing_engine:videoprocessingengine" ]
   }
 
@@ -545,7 +538,6 @@ ohos_unittest("RSLightBlurShaderFilterTest") {
     external_deps +=
         [ "drivers_interface_display:display_commontype_idl_headers" ]
     defines = [ "USE_VIDEO_PROCESSING_ENGINE" ]
-    include_dirs += [ "$video_processing_engine_root/interfaces/inner_api" ]
     external_deps += [ "video_processing_engine:videoprocessingengine" ]
   }
 
@@ -580,11 +572,11 @@ ohos_unittest("RSLightUpEffectFilterTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
-    "//third_party/googletest:gmock",
-    "//third_party/googletest:gtest_main",
   ]
   external_deps = [
     "c_utils:utils",
+    "googletest:gmock",
+    "googletest:gtest_main",
     "graphic_surface:surface",
     "graphics_effect:graphics_effect_core",
     "hilog:libhilog",
@@ -597,7 +589,6 @@ ohos_unittest("RSLightUpEffectFilterTest") {
     external_deps +=
         [ "drivers_interface_display:display_commontype_idl_headers" ]
     defines = [ "USE_VIDEO_PROCESSING_ENGINE" ]
-    include_dirs += [ "$video_processing_engine_root/interfaces/inner_api" ]
     external_deps += [ "video_processing_engine:videoprocessingengine" ]
   }
 
@@ -637,11 +628,11 @@ ohos_unittest("RSMagnifierShaderFilterTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
-    "//third_party/googletest:gmock",
-    "//third_party/googletest:gtest_main",
   ]
   external_deps = [
     "c_utils:utils",
+    "googletest:gmock",
+    "googletest:gtest_main",
     "graphic_surface:surface",
     "graphics_effect:graphics_effect_core",
     "hilog:libhilog",
@@ -654,7 +645,6 @@ ohos_unittest("RSMagnifierShaderFilterTest") {
     external_deps +=
         [ "drivers_interface_display:display_commontype_idl_headers" ]
     defines = [ "USE_VIDEO_PROCESSING_ENGINE" ]
-    include_dirs += [ "$video_processing_engine_root/interfaces/inner_api" ]
     external_deps += [ "video_processing_engine:videoprocessingengine" ]
   }
 
@@ -694,11 +684,11 @@ ohos_unittest("RSMaterialFilterTest") {
   deps = [
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
-    "//third_party/googletest:gmock",
-    "//third_party/googletest:gtest_main",
   ]
   external_deps = [
     "c_utils:utils",
+    "googletest:gmock",
+    "googletest:gtest_main",
     "graphic_surface:surface",
     "graphics_effect:graphics_effect_core",
     "hilog:libhilog",
@@ -711,7 +701,6 @@ ohos_unittest("RSMaterialFilterTest") {
     external_deps +=
         [ "drivers_interface_display:display_commontype_idl_headers" ]
     defines = [ "USE_VIDEO_PROCESSING_ENGINE" ]
-    include_dirs += [ "$video_processing_engine_root/interfaces/inner_api" ]
     external_deps += [ "video_processing_engine:videoprocessingengine" ]
   }
 
@@ -756,11 +745,11 @@ ohos_unittest("RSPixelMapUtilTest") {
     "$graphic_2d_root/rosen/modules/render_service:librender_service",
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
-    "//third_party/googletest:gmock",
-    "//third_party/googletest:gtest_main",
   ]
   external_deps = [
     "c_utils:utils",
+    "googletest:gmock",
+    "googletest:gtest_main",
     "graphic_surface:surface",
     "graphics_effect:graphics_effect_core",
     "hilog:libhilog",
@@ -773,7 +762,6 @@ ohos_unittest("RSPixelMapUtilTest") {
     external_deps +=
         [ "drivers_interface_display:display_commontype_idl_headers" ]
     defines = [ "USE_VIDEO_PROCESSING_ENGINE" ]
-    include_dirs += [ "$video_processing_engine_root/interfaces/inner_api" ]
     external_deps += [ "video_processing_engine:videoprocessingengine" ]
   }
 
@@ -810,11 +798,11 @@ ohos_unittest("RSColorspaceConvertTest") {
     "$graphic_2d_root/rosen/modules/render_service:librender_service",
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_base:render_service_base_src",
-    "//third_party/googletest:gmock",
-    "//third_party/googletest:gtest_main",
   ]
   external_deps = [
     "c_utils:utils",
+    "googletest:gmock",
+    "googletest:gtest_main",
     "graphic_surface:surface",
     "hilog:libhilog",
     "image_framework:image_native",
@@ -826,7 +814,6 @@ ohos_unittest("RSColorspaceConvertTest") {
     external_deps +=
         [ "drivers_interface_display:display_commontype_idl_headers" ]
     defines = [ "USE_VIDEO_PROCESSING_ENGINE" ]
-    include_dirs += [ "$video_processing_engine_root/interfaces/inner_api" ]
     external_deps += [ "video_processing_engine:videoprocessingengine" ]
     sources += [ "rs_colorspace_convert_test.cpp" ]
   }
