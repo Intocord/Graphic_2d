@@ -599,6 +599,7 @@ ohos_unittest("RSMagnifierShaderFilterTest") {
   module_out_path = module_output_path
 
   sources = [
+    "rs_custom_shader_test.cpp",
     "rs_flow_light_sweep_shader_test.cpp",
     "rs_magnifier_shader_filter_test.cpp",
     "rs_mask_test.cpp",
