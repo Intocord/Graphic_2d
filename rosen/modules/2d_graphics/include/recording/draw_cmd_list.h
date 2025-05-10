@@ -234,7 +234,9 @@ public:
 
     void SetCanvasDrawingOpLimitEnable(bool isEnable);
 
-    bool GetBounds(Rect& rect);
+    void GetBounds(Rect& rect);
+
+    bool CheckHybridRender();
 
 private:
     void ClearCache();

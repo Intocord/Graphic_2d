@@ -212,7 +212,8 @@ std::unique_ptr<RSTransactionData>& RSModifiersDrawThread::ConvertTransaction(
             continue;
         }
         auto hybridRenderType = drawCmdList->GetHybridRenderType();
-        if (!TargetCommand(hybridRenderType, command->GetType(), command->GetSubType(), drawCmdList->IsEmpty())) {
+        if (!TargetCommand(hybridRenderType, command->GetType(), command->GetSubType(), drawCmdList->IsEmpty()) ||
+            !drawCmdList->CheckHybridRender()) {
             continue;
         }
 

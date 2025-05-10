@@ -28,6 +28,32 @@ namespace OHOS {
 namespace Rosen {
 namespace Drawing {
 namespace {
+    std::vector<uint32_t> hybridRenderDrawOpItemTypesWhiteList = {
+        DrawOpItem::OPITEM_HEAD,
+        DrawOpItem::PATH_OPITEM,
+        DrawOpItem::TEXT_BLOB_OPITEM,
+        DrawOpItem::SYMBOL_OPITEM,
+        DrawOpItem::CLIP_RECT_OPITEM,
+        DrawOpItem::CLIP_IRECT_OPITEM,
+        DrawOpItem::CLIP_ROUND_RECT_OPITEM,
+        DrawOpItem::CLIP_PATH_OPITEM,
+        DrawOpItem::CLIP_REGION_OPITEM,
+        DrawOpItem::SET_MATRIX_OPITEM,
+        DrawOpItem::CONCAT_MATRIX_OPITEM,
+        DrawOpItem::TRANSLATE_OPITEM,
+        DrawOpItem::SCALE_OPITEM,
+        DrawOpItem::ROTATE_OPITEM,
+        DrawOpItem::SHEAR_OPITEM,
+        DrawOpItem::FLUSH_OPITEM,
+        DrawOpItem::CLEAR_OPITEM,
+        DrawOpItem::SAVE_OPITEM,
+        DrawOpItem::SAVE_LAYER_OPITEM,
+        DrawOpItem::RESTORE_OPITEM,
+        DrawOpItem::DISCARD_OPITEM,
+        DrawOpItem::CLIP_ADAPTIVE_ROUND_RECT_OPITEM,
+        DrawOpItem::HYBRID_RENDER_PIXELMAP_RECT_OPITEM,
+    };
+    constexpr int32_t MAX_HYBRID_RENDER_PIXELMAP_SIZE = 5000;
     constexpr uint32_t DRAWCMDLIST_OPSIZE_COUNT_LIMIT = 50000;
 }
 
@@ -646,18 +672,63 @@ void DrawCmdList::PlaybackByBuffer(Canvas& canvas, const Rect* rect)
     canvas.DetachPaint();
 }
 
-bool DrawCmdList::GetBounds(Rect& rect)
+void DrawCmdList::GetBounds(Rect& rect)
 {
     std::lock_guard<std::recursive_mutex> lock(mutex_);
+    for (auto op : drawOpItems_) {
+        if (op == nullptr) {
+            continue;
+        }
+        switch (op->GetType()) {
+            case DrawOpItem::HYBRID_RENDER_PIXELMAP_RECT_OPITEM: {
+                HybridRenderPixelMapRectOpItem* rectOp = static_cast<HybridRenderPixelMapRectOpItem*>(op.get());
+                rect.Join(rectOp->GetRect());
+                break;
+            }
+            case DrawOpItem::PATH_OPITEM: {
+                DrawPathOpItem* pathOp = static_cast<DrawPathOpItem*>(op.get());
+                auto bounds = pathOp->GetBounds();
+                bounds.SetLeft(0);
+                bounds.SetTop(0);
+                rect.Join(bounds);
+                break;
+            }
+            default:
+                break;
+        }
+    }
+}
+
+bool DrawCmdList::CheckHybridRender()
+{
+    std::lock_guard<std::recursive_mutex> lock(mutex_);
+    if (hybridRenderType_ == HybridRenderType::CANVAS) {
+        return true;
+    }
     if (!UnmarshallingDrawOpsSimple()) {
         return false;
     }
+    // check whiteList
     for (auto op : drawOpItems_) {
-        if (op == nullptr || op->GetType() != DrawOpItem::HYBRID_RENDER_PIXELMAP_SIZE_OPITEM) {
+        if (op == nullptr) {
             continue;
         }
-        HybridRenderPixelMapSizeOpItem* sizeOp = static_cast<HybridRenderPixelMapSizeOpItem*>(op.get());
-        rect = RectF(0.0f, 0.0f, sizeOp->GetWidth(), sizeOp->GetHeight());
+        auto it = std::find(hybridRenderDrawOpItemTypesWhiteList.begin(),
+            hybridRenderDrawOpItemTypesWhiteList.end(), op->GetType());
+        if (it == hybridRenderDrawOpItemTypesWhiteList.end()) {
+            return false;
+        }
+    }
+
+    // check size
+    Drawing::Rect bounds;
+    int32_t width = GetWidth();
+    int32_t height = GetHeight();
+    GetBounds(bounds);
+    width = std::max(width, DrawingFloatSaturate2Int(bounds.GetWidth()));
+    height = std::max(height, DrawingFloatSaturate2Int(bounds.GetHeight()));
+    if (width > MAX_HYBRID_RENDER_PIXELMAP_SIZE || height > MAX_HYBRID_RENDER_PIXELMAP_SIZE) {
+        return false;
     }
     return true;
 }

@@ -99,7 +99,7 @@ std::unordered_map<uint32_t, std::string> typeOpDes = {
     { DrawOpItem::SURFACEBUFFER_OPITEM,     "SURFACEBUFFER_OPITEM"},
     { DrawOpItem::DRAW_FUNC_OPITEM,         "DRAW_FUNC_OPITEM"},
     { DrawOpItem::HYBRID_RENDER_PIXELMAP_OPITEM, "HYBRID_RENDER_PIXELMAP_OPITEM"},
-    { DrawOpItem::HYBRID_RENDER_PIXELMAP_SIZE_OPITEM, "HYBRID_RENDER_PIXELMAP_SIZE_OPITEM"},
+    { DrawOpItem::HYBRID_RENDER_PIXELMAP_RECT_OPITEM, "HYBRID_RENDER_PIXELMAP_RECT_OPITEM"},
 };
 
 namespace {
@@ -775,6 +775,18 @@ void DrawPathOpItem::DumpItems(std::string& out) const
         out += " Path";
         path_->Dump(out);
     }
+}
+
+Rect DrawPathOpItem::GetBounds() const
+{
+    if (path_ == nullptr) {
+        return {};
+    }
+    Rect bounds = path_->GetBounds();
+    if (!bounds.IsValid()) {
+        return {};
+    }
+    return bounds;
 }
 
 /* DrawBackgroundOpItem */
@@ -2593,43 +2605,38 @@ void ClipAdaptiveRoundRectOpItem::Dump(std::string& out) const
     out += "]";
 }
 
-/* HybridRenderPixelMapSizeOpItem */
-UNMARSHALLING_REGISTER(ResetHybridRenderSize, DrawOpItem::HYBRID_RENDER_PIXELMAP_SIZE_OPITEM,
-    HybridRenderPixelMapSizeOpItem::Unmarshalling, sizeof(HybridRenderPixelMapSizeOpItem::ConstructorHandle));
+/* HybridRenderPixelMapRectOpItem */
+UNMARSHALLING_REGISTER(ResetHybridRenderPixelMapRect, DrawOpItem::HYBRID_RENDER_PIXELMAP_RECT_OPITEM,
+    HybridRenderPixelMapRectOpItem::Unmarshalling, sizeof(HybridRenderPixelMapRectOpItem::ConstructorHandle));
 
-HybridRenderPixelMapSizeOpItem::HybridRenderPixelMapSizeOpItem(
-    HybridRenderPixelMapSizeOpItem::ConstructorHandle* handle)
-    : DrawOpItem(HYBRID_RENDER_PIXELMAP_SIZE_OPITEM), width_(handle->width), height_(handle->height) {}
+HybridRenderPixelMapRectOpItem::HybridRenderPixelMapRectOpItem(
+    HybridRenderPixelMapRectOpItem::ConstructorHandle* handle)
+    : DrawOpItem(HYBRID_RENDER_PIXELMAP_RECT_OPITEM), rect_(handle->rect) {}
 
-std::shared_ptr<DrawOpItem> HybridRenderPixelMapSizeOpItem::Unmarshalling(const DrawCmdList& cmdList, void* handle)
+std::shared_ptr<DrawOpItem> HybridRenderPixelMapRectOpItem::Unmarshalling(const DrawCmdList& cmdList, void* handle)
 {
-    return std::make_shared<HybridRenderPixelMapSizeOpItem>(
-        static_cast<HybridRenderPixelMapSizeOpItem::ConstructorHandle*>(handle));
+    return std::make_shared<HybridRenderPixelMapRectOpItem>(
+        static_cast<HybridRenderPixelMapRectOpItem::ConstructorHandle*>(handle));
 }
 
-void HybridRenderPixelMapSizeOpItem::Marshalling(DrawCmdList& cmdList)
+void HybridRenderPixelMapRectOpItem::Marshalling(DrawCmdList& cmdList)
 {
-    cmdList.AddOp<ConstructorHandle>(width_, height_);
+    cmdList.AddOp<ConstructorHandle>(rect_);
 }
 
-void HybridRenderPixelMapSizeOpItem::Playback(Canvas* canvas, const Rect* rect)
+void HybridRenderPixelMapRectOpItem::Playback(Canvas* canvas, const Rect* rect)
 {
     return;
 }
 
-void HybridRenderPixelMapSizeOpItem::Dump(std::string& out) const
+void HybridRenderPixelMapRectOpItem::Dump(std::string& out) const
 {
     out += GetOpDesc();
 }
 
-float HybridRenderPixelMapSizeOpItem::GetWidth() const
+Rect HybridRenderPixelMapRectOpItem::GetRect() const
 {
-    return width_;
-}
-
-float HybridRenderPixelMapSizeOpItem::GetHeight() const
-{
-    return height_;
+    return rect_;
 }
 } // namespace Drawing
 } // namespace Rosen
