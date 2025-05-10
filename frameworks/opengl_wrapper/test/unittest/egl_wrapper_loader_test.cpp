@@ -231,6 +231,7 @@ HWTEST_F(EglWrapperLoaderTest, LoadGl003, Level2)
  * @tc.desc:
  * @tc.type: FUNC
  */
+ #ifdef OPENGL_WRAPPER_ENABLE_GL4
  HWTEST_F(EglWrapperLoaderTest, LoadGlFromMesa001, Level1)
 {
     gWrapperHook.useMesa = false;
@@ -241,4 +242,5 @@ HWTEST_F(EglWrapperLoaderTest, LoadGl003, Level2)
     auto result = loader.LoadGlFromMesa(gGlApiNames3, (FunctionPointerType *)&table.gl.table3);
     ASSERT_FALSE(result);
 }
+#endif
 } // OHOS::Rosen
