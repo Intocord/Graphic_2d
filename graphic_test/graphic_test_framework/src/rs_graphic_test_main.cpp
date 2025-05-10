@@ -146,12 +146,21 @@ static int RunAllTest(int argc, char **argv)
     return RUN_ALL_TESTS();
 }
 
+static int RunStaticProfilerTest(int argc, char **argv)
+{
+    RSGraphicTestDirector::Instance().Run();
+    std::string path = argv[ARGS_TWO];
+    RSGraphicTestProfiler test;
+    return test.RunStaticProfilerTest(path);
+}
+
 int main(int argc, char **argv)
 {
     GraphicTestCommandTb funcTbl[] = {
         { "-list", DisplayAllCaseInfo },
         { "-unit", FilterTestUnit },
-        { "-all", RunAllTest }
+        { "-all", RunAllTest },
+        { "-static", RunStaticProfilerTest }
     };
 
     if (argc >= ARGS_TWO) {
