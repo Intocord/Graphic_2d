@@ -58,7 +58,11 @@ private:
     std::shared_ptr<RSRenderPropertyBase> startValue_ {};
     std::shared_ptr<RSRenderPropertyBase> endValue_ {};
     std::shared_ptr<RSInterpolator> interpolator_ { RSInterpolator::DEFAULT };
+#ifdef MODULE_RSB
     inline static std::shared_ptr<RSInterpolator> linearInterpolator_ { std::make_shared<LinearInterpolator>() };
+#else
+    inline static std::shared_ptr<RSInterpolator> linearInterpolator_ { nullptr};
+#endif
 };
 } // namespace Rosen
 } // namespace OHOS

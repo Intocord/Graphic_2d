@@ -29,8 +29,8 @@ group("unittest") {
     ":RSSubThreadCacheTest",
     ":RSSurfaceCaptureParallelTaskTest",
     ":RSSurfaceCaptureTaskTest",
-    ":RSUiCaptureTaskParallelTest",
     ":RSUiCaptureSoloTaskParallelTest",
+    ":RSUiCaptureTaskParallelTest",
     ":RSUniDirtyComputeUtilTest",
     ":RSUniHwcComputeUtilTest",
     ":RSUniHwcPrevalidateUtilTest",
@@ -69,7 +69,8 @@ ohos_unittest("RSOcclusionHandlerTest") {
   module_out_path = module_output_path
   sources = [ "occlusion_culling/rs_occlusion_handler_test.cpp" ]
   deps = [ ":rs_test_common" ]
-  include_dirs = [ "$graphic_2d_root/rosen/modules/render_service_base/include" ]
+  include_dirs =
+      [ "$graphic_2d_root/rosen/modules/render_service_base/include" ]
   external_deps = [
     "c_utils:utils",
     "hilog:libhilog",
@@ -99,7 +100,8 @@ ohos_unittest("RSSurfaceCaptureParallelTaskTest") {
     "capture/rs_surface_capture_task_parallel_test.cpp",
   ]
   deps = [ ":rs_test_common" ]
-  include_dirs = [ "$graphic_2d_root/rosen/modules/render_service_base/include" ]
+  include_dirs =
+      [ "$graphic_2d_root/rosen/modules/render_service_base/include" ]
   external_deps = [
     "c_utils:utils",
     "hilog:libhilog",
@@ -129,7 +131,8 @@ ohos_unittest("RSSurfaceCaptureTaskTest") {
     "capture/rs_surface_capture_task_test.cpp",
   ]
   deps = [ ":rs_test_common" ]
-  include_dirs = [ "$graphic_2d_root/rosen/modules/render_service_base/include" ]
+  include_dirs =
+      [ "$graphic_2d_root/rosen/modules/render_service_base/include" ]
   external_deps = [
     "c_utils:utils",
     "hilog:libhilog",
@@ -186,7 +189,8 @@ ohos_unittest("RSUiCaptureTaskParallelTest") {
     "capture/rs_ui_capture_task_parallel_test.cpp",
   ]
   deps = [ ":rs_test_common" ]
-  include_dirs = [ "$graphic_2d_root/rosen/modules/render_service_base/include" ]
+  include_dirs =
+      [ "$graphic_2d_root/rosen/modules/render_service_base/include" ]
   external_deps = [
     "c_utils:utils",
     "hilog:libhilog",
@@ -294,9 +298,7 @@ ohos_unittest("RSUifirstManagerTest") {
 ## Build RSOpincDrawCacheTest
 ohos_unittest("RSOpincDrawCacheTest") {
   module_out_path = module_output_path
-  sources = [
-    "opinc/rs_opinc_draw_cache_test.cpp",
-  ]
+  sources = [ "opinc/rs_opinc_draw_cache_test.cpp" ]
   deps = [ ":rs_test_common" ]
   external_deps = [
     "c_utils:utils",
@@ -742,6 +744,7 @@ ohos_static_library("rs_test_common") {
 
   public_deps = [
     "$graphic_2d_root/rosen/modules/composer:libcomposer",
+    "$graphic_2d_root/rosen/modules/composer/vsync:libvsync",
     "$graphic_2d_root/rosen/modules/render_service:librender_service",
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
@@ -760,6 +763,7 @@ ohos_static_library("rs_test_common") {
     "googletest:gmock_main",
     "googletest:gtest_main",
     "hilog:libhilog",
+    "hisysevent:libhisysevent",
     "hitrace:hitrace_meter",
     "init:libbegetutil",
     "ipc:ipc_core",
