@@ -18,6 +18,7 @@
 #include "feature_cfg/graphic_feature_param_manager.h"
 #include "pipeline/main_thread/rs_main_thread.h"
 #ifdef RS_ENABLE_GPU
+#include "feature/hwc/rs_uni_hwc_compute_util.h"
 #include "pipeline/render_thread/rs_uni_render_util.h"
 #include "screen_manager/screen_types.h"
 #endif
@@ -102,7 +103,7 @@ void RSPointerWindowManager::UpdatePointerInfo()
     if (surfaceNode == nullptr) {
         return;
     }
-    RSUniRenderUtil::UpdateHwcNodeProperty(surfaceNode);
+    RSUniHwcComputeUtil::UpdateHwcNodeProperty(surfaceNode);
 
     // 2.update (layerInfo.matrix = TotalMatrix)
     if (surfaceNode->GetScreenId() != INVALID_SCREEN_ID) {

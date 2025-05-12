@@ -326,6 +326,7 @@ public:
     const std::shared_ptr<MotionBlurParam>& GetMotionBlurPara() const;
     const std::shared_ptr<RSMagnifierParams>& GetMagnifierPara() const;
     bool NeedFilter() const;
+    bool NeedHwcFilter() const;
     void SetGreyCoef(const std::optional<Vector2f>& greyCoef);
     const std::optional<Vector2f>& GetGreyCoef() const;
     const std::shared_ptr<RSFilter>& GetForegroundFilter() const;
@@ -571,8 +572,10 @@ public:
     void SetColorBlendMode(int colorBlendMode);
     int GetColorBlendMode() const;
     bool IsColorBlendModeValid() const;
+    bool IsColorBlendModeNone() const;
     void SetColorBlendApplyType(int colorBlendApplyType);
     int GetColorBlendApplyType() const;
+    bool IsColorBlendApplyTypeOffscreen() const;
 
 #if (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
     const std::unique_ptr<RSFilterCacheManager>& GetFilterCacheManager(bool isForeground) const;
@@ -657,6 +660,7 @@ private:
     bool isDrawn_ = false;
     bool foregroundEffectDirty_ = false;
     bool needFilter_ = false;
+    bool needHwcFilter_ = false;
     bool useEffect_ = false;
     bool needDrawBehindWindow_ = false;
     bool alphaOffscreen_ = false;
