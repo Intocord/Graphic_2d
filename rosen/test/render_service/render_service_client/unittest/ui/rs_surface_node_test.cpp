@@ -17,6 +17,7 @@
 #include "parameters.h"
 #include "ui/rs_surface_node.h"
 #include "limit_number.h"
+#include "transaction/rs_transaction_proxy.h"
 
 using namespace testing;
 using namespace testing::ext;
