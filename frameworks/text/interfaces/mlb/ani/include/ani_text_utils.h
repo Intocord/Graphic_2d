@@ -24,7 +24,7 @@
 #include "utils/text_log.h"
 
 namespace OHOS::Text::ANI {
-class AniTextUtils {
+class AniTextUtils final {
 public:
     static ani_status ThrowBusinessError(ani_env* env, TextErrorCode errorCode, const char* message);
     static ani_status CreateBusinessError(ani_env* env, int32_t error, const char* message, ani_object& err);
@@ -47,7 +47,7 @@ public:
 
     static ani_status AniToStdStringUtf8(ani_env* env, const ani_string& str, std::string& utf8Str);
     static ani_status AniToStdStringUtf16(ani_env* env, const ani_string& str, std::u16string& utf16Str);
-    static bool ReadFile(const std::string& filePath, size_t dataLen, std::unique_ptr<uint8_t[]>& data);
+    static bool ReadFile(const std::string& filePath, size_t& dataLen, std::unique_ptr<uint8_t[]>& data);
     static bool SplitAbsoluteFontPath(std::string& absolutePath);
 
     static ani_status ReadOptionalField(ani_env* env, ani_object obj, const char* fieldName, ani_ref& ref);
@@ -68,19 +68,19 @@ public:
 template <typename... Args>
 ani_object AniTextUtils::CreateAniObject(ani_env* env, const std::string name, const char* signature, Args... params)
 {
-    ani_class cls;
+    ani_class cls = nullptr;
     if (env->FindClass(name.c_str(), &cls) != ANI_OK) {
-        TEXT_LOGE("[ANI] not found %{public}s", name.c_str());
+        TEXT_LOGE("Failed to found %{public}s", name.c_str());
         return CreateAniUndefined(env);
     }
     ani_method ctor;
     if (env->Class_FindMethod(cls, "<ctor>", signature, &ctor) != ANI_OK) {
-        TEXT_LOGE("[ANI] get ctor failed %{public}s", name.c_str());
+        TEXT_LOGE("Failed to get ctor %{public}s", name.c_str());
         return CreateAniUndefined(env);
     }
     ani_object obj = {};
     if (env->Object_New(cls, ctor, &obj, params...) != ANI_OK) {
-        TEXT_LOGE("[ANI] create object failed %{public}s", name.c_str());
+        TEXT_LOGE("Failed to create object %{public}s", name.c_str());
         return CreateAniUndefined(env);
     }
     return obj;
@@ -94,9 +94,10 @@ ani_object AniTextUtils::CreateAniArrayAndInitData(
     ani_size index = 0;
     for (const T& item : t) {
         ani_object aniObj = convert(env, item);
-        if (ANI_OK != env->Object_CallMethodByName_Void(arrayObj, "$_set", "ILstd/core/Object;:V", index, aniObj)) {
-            TEXT_LOGE("Array $_set failed");
-            break;
+        ani_status ret = env->Object_CallMethodByName_Void(arrayObj, "$_set", "ILstd/core/Object;:V", index, aniObj);
+        if (ret != ANI_OK) {
+            TEXT_LOGE("Array $_set failed, ret:%{public}d", ret);
+            continue;
         }
         index++;
     }
@@ -109,12 +110,12 @@ T* AniTextUtils::GetNativeFromObj(ani_env* env, ani_object obj)
     ani_status ret;
     ani_long nativeObj{};
     if ((ret = env->Object_GetFieldByName_Long(obj, NATIVE_OBJ, &nativeObj)) != ANI_OK) {
-        TEXT_LOGE("[ANI] Object_GetField_Long fetch failed");
+        TEXT_LOGE("Failed to get native obj");
         return nullptr;
     }
     T* object = reinterpret_cast<T*>(nativeObj);
-    if (!object) {
-        TEXT_LOGE("[ANI] object is null");
+    if (object == nullptr) {
+        TEXT_LOGE("object is null");
         return nullptr;
     }
     return object;
@@ -127,7 +128,7 @@ ani_status AniTextUtils::ReadOptionalEnumField(ani_env* env, ani_object obj, con
     ani_status result = AniTextUtils::ReadOptionalField(env, obj, fieldName, ref);
     if (result == ANI_OK && ref != nullptr) {
         ani_size index;
-        result = env->EnumItem_GetIndex(static_cast<ani_enum_item>(ref), &index);
+        result = env->EnumItem_GetIndex(reinterpret_cast<ani_enum_item>(ref), &index);
         if (result == ANI_OK) {
             value = static_cast<EnumType>(index);
         }
@@ -145,11 +146,11 @@ ani_status AniTextUtils::ReadOptionalArrayField(
         return result;
     }
 
-    ani_object arrayObj = static_cast<ani_object>(ref);
+    ani_object arrayObj = reinterpret_cast<ani_object>(ref);
     ani_double length;
     result = env->Object_GetPropertyByName_Double(arrayObj, "length", &length);
     if (result != ANI_OK) {
-        TEXT_LOGE("[ANI] get length failed,%{public}s", fieldName);
+        TEXT_LOGE("Failed to get length,%{public}s", fieldName);
         return result;
     }
 
@@ -157,7 +158,7 @@ ani_status AniTextUtils::ReadOptionalArrayField(
         ani_ref entryRef = nullptr;
         result = env->Object_CallMethodByName_Ref(arrayObj, "$_get", "I:Lstd/core/Object;", &entryRef, i);
         if (result != ANI_OK || entryRef == nullptr) {
-            TEXT_LOGE("[ANI] get array object failed,%{public}s", fieldName);
+            TEXT_LOGE("Failed to get array object,%{public}s", fieldName);
             continue;
         }
         array.emplace_back(convert(env, entryRef));

@@ -17,14 +17,13 @@
 #include <codecvt>
 #include <cstdint>
 
-#include "ani.h"
 #include "ani_common.h"
 #include "ani_font_collection.h"
 #include "ani_paragraph.h"
 #include "ani_paragraph_builder.h"
+#include "ani_paragraph_style_converter.h"
+#include "ani_text_style_converter.h"
 #include "ani_text_utils.h"
-#include "converter_paragraph_style.h"
-#include "converter_text_style.h"
 #include "font_collection.h"
 #include "text_style.h"
 #include "utils/text_log.h"
@@ -35,7 +34,7 @@ void AniParagraphBuilder::Constructor(
     ani_env* env, ani_object object, ani_object paragraphStyle, ani_object fontCollection)
 {
     std::unique_ptr<TypographyStyle> typographyStyleNative =
-        ConverterParagraphStyle::ParseParagraphStyleToNative(env, paragraphStyle);
+        AniParagraphStyleConverter::ParseParagraphStyleToNative(env, paragraphStyle);
     if (typographyStyleNative == nullptr) {
         TEXT_LOGE("Failed to parse typographyStyle");
         AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
@@ -49,12 +48,12 @@ void AniParagraphBuilder::Constructor(
         return;
     }
     std::shared_ptr<FontCollection> fontCollectionNative = aniFontCollection->GetFontCollection();
-        if (fontCollectionNative == nullptr) {
+    if (fontCollectionNative == nullptr) {
         TEXT_LOGE("Failed to get font collection");
         AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return;
     }
-    
+
     std::unique_ptr<TypographyCreate> typographyCreateNative =
         TypographyCreate::Create(*typographyStyleNative, fontCollectionNative);
     if (typographyCreateNative == nullptr) {
@@ -64,7 +63,8 @@ void AniParagraphBuilder::Constructor(
     }
 
     TypographyCreate* typographyCreate = typographyCreateNative.release();
-    if (ANI_OK != env->Object_SetFieldByName_Long(object, NATIVE_OBJ, reinterpret_cast<ani_long>(typographyCreate))) {
+    ani_status ret = env->Object_SetFieldByName_Long(object, NATIVE_OBJ, reinterpret_cast<ani_long>(typographyCreate));
+    if (ret != ANI_OK) {
         TEXT_LOGE("Failed to create ani ParagraphBuilder obj");
         delete typographyCreate;
         typographyCreate = nullptr;
@@ -76,21 +76,21 @@ void AniParagraphBuilder::Constructor(
 ani_status AniParagraphBuilder::AniInit(ani_vm* vm, uint32_t* result)
 {
     ani_env* env;
-    ani_status ret;
-    if ((ret = vm->GetEnv(ANI_VERSION_1, &env)) != ANI_OK) {
-        TEXT_LOGE("[ANI] AniParagraphBuilder null env:%{public}d", ret);
+    ani_status ret = vm->GetEnv(ANI_VERSION_1, &env);
+    if (ret != ANI_OK) {
+        TEXT_LOGE("null env, ret %{public}d", ret);
         return ANI_NOT_FOUND;
     }
 
     ani_class cls = nullptr;
     ret = env->FindClass(ANI_CLASS_PARAGRAPH_BUILDER, &cls);
     if (ret != ANI_OK) {
-        TEXT_LOGE("[ANI] AniParagraphBuilder can't find class:%{public}d", ret);
+        TEXT_LOGE("Failed to  find class, ret %{public}d", ret);
         return ANI_NOT_FOUND;
     }
 
-    std::string ctorSignature = std::string(ANI_CLASS_PARAGRAPH_STYLE) + std::string(ANI_CLASS_FONT_COLLECTION) + ":V";
-    std::string pushStyleSignature = std::string(ANI_CLASS_TEXT_STYLE) + ":V";
+    std::string ctorSignature = std::string(ANI_INTERFACE_PARAGRAPH_STYLE) + std::string(ANI_CLASS_FONT_COLLECTION) + ":V";
+    std::string pushStyleSignature = std::string(ANI_INTERFACE_TEXT_STYLE) + ":V";
     std::string buildStyleSignature = ":" + std::string(ANI_CLASS_PARAGRAPH);
     std::array methods = {
         ani_native_function{"constructorNative", ctorSignature.c_str(), reinterpret_cast<void*>(Constructor)},
@@ -102,7 +102,7 @@ ani_status AniParagraphBuilder::AniInit(ani_vm* vm, uint32_t* result)
 
     ret = env->Class_BindNativeMethods(cls, methods.data(), methods.size());
     if (ret != ANI_OK) {
-        TEXT_LOGE("[ANI] AniParagraphBuilder bind methods fail:%{public}d", ret);
+        TEXT_LOGE("Failed to bind methods, ret %{public}d", ret);
         return ANI_NOT_FOUND;
     }
     return ANI_OK;
@@ -117,7 +117,7 @@ void AniParagraphBuilder::PushStyle(ani_env* env, ani_object object, ani_object 
         return;
     }
     TextStyle textStyleNative;
-    ani_status status = ConverterTextStyle::ParseTextStyleToNative(env, textStyle, textStyleNative);
+    ani_status status = AniTextStyleConverter::ParseTextStyleToNative(env, textStyle, textStyleNative);
     if (status == ANI_OK) {
         typographyCreate->PushStyle(textStyleNative);
     }
@@ -139,7 +139,7 @@ void AniParagraphBuilder::AddText(ani_env* env, ani_object object, ani_string te
 {
     std::u16string textStr;
     ani_status status = AniTextUtils::AniToStdStringUtf16(env, text, textStr);
-    if (ANI_OK != status) {
+    if (status != ANI_OK) {
         AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Fail get utf16.");
         return;
     }
@@ -161,6 +161,6 @@ ani_object AniParagraphBuilder::Build(ani_env* env, ani_object object)
         return AniTextUtils::CreateAniUndefined(env);
     }
     std::unique_ptr<OHOS::Rosen::Typography> typography = typographyCreate->CreateTypography();
-    return AniParagraph::setTypography(env, typography);
+    return AniParagraph::SetTypography(env, typography);
 }
 } // namespace OHOS::Text::ANI

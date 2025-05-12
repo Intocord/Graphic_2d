@@ -18,13 +18,14 @@
 
 #include <ani.h>
 #include <memory>
+#include <string>
 #include <vector>
 
 #include "typography.h"
 #include "typography_style.h"
 
 namespace OHOS::Text::ANI {
-class ConverterParagraphStyle {
+class AniParagraphStyleConverter final {
 public:
     static std::unique_ptr<OHOS::Rosen::TypographyStyle> ParseParagraphStyleToNative(ani_env* env, ani_object obj);
     static void ParseParagraphStyleStrutStyleToNative(

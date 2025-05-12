@@ -14,15 +14,15 @@
  */
 
 #include "ani_common.h"
+#include "ani_line_metrics_converter.h"
+#include "ani_run_metrics_converter.h"
 #include "ani_text_utils.h"
-#include "converter_line_metrics.h"
-#include "converter_run_metrics.h"
 
 namespace OHOS::Text::ANI {
 using namespace OHOS::Rosen;
-ani_object ConverterLineMetrics::ParseLineMetricsToAni(ani_env* env, const LineMetrics& lineMetrics)
+ani_object AniLineMetricsConverter::ParseLineMetricsToAni(ani_env* env, const LineMetrics& lineMetrics)
 {
-    ani_object aniObj = AniTextUtils::CreateAniObject(env, ANI_CLASS_LINEMETRICS_I, ":V");
+    ani_object aniObj = AniTextUtils::CreateAniObject(env, ANI_CLASS_LINEMETRICS, ":V");
     env->Object_SetPropertyByName_Double(aniObj, "startIndex", ani_int(lineMetrics.startIndex));
     env->Object_SetPropertyByName_Double(aniObj, "endIndex", ani_int(lineMetrics.endIndex));
     env->Object_SetPropertyByName_Double(aniObj, "ascent", ani_double(lineMetrics.ascender));
@@ -34,7 +34,7 @@ ani_object ConverterLineMetrics::ParseLineMetricsToAni(ani_env* env, const LineM
     env->Object_SetPropertyByName_Double(aniObj, "lineNumber", ani_int(lineMetrics.lineNumber));
     env->Object_SetPropertyByName_Double(aniObj, "topHeight", ani_double(lineMetrics.y));
     env->Object_SetPropertyByName_Ref(
-        aniObj, "runMetrics", ConverterRunMetrics::ParseRunMetricsToAni(env, lineMetrics.runMetrics));
+        aniObj, "runMetrics", AniRunMetricsConverter::ParseRunMetricsToAni(env, lineMetrics.runMetrics));
     return aniObj;
 }
 } // namespace OHOS::Text::ANI

@@ -17,12 +17,11 @@
 #define OHOS_TEXT_ANI_LINE_METRICS_CONVERTER_H
 
 #include <ani.h>
-#include <map>
 
 #include "typography.h"
 
 namespace OHOS::Text::ANI {
-class ConverterLineMetrics {
+class AniLineMetricsConverter final {
 public:
     static ani_object ParseLineMetricsToAni(ani_env* env, const OHOS::Rosen::LineMetrics& lineMetrics);
 };

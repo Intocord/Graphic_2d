@@ -13,6 +13,7 @@
  * limitations under the License.
  */
 #include <ani.h>
+#include <tuple>
 
 #include "ani_common.h"
 #include "ani_font_collection.h"
@@ -37,7 +38,7 @@ template <typename Tuple, size_t... Is>
 static ani_status InitAllStruct(ani_vm* vm, uint32_t* result, std::index_sequence<Is...>)
 {
     ani_status ret;
-    [[maybe_unused]] bool _ = (((ret = InitOneStruct<std::tuple_element_t<Is, Tuple>>(vm, result)) == ANI_OK) && ...);
+    [[maybe_unused]] bool status = (((ret = InitOneStruct<std::tuple_element_t<Is, Tuple>>(vm, result)) == ANI_OK) && ...);
     return ret;
 }
 
@@ -55,16 +56,19 @@ void SafeDelete(ani_long& ptr)
 static void Clean(ani_env* env, ani_object object)
 {
     ani_long ptr;
-    if (ANI_OK != env->Object_GetFieldByName_Long(object, "ptr", &ptr)) {
+    ani_status ret = env->Object_GetFieldByName_Long(object, "ptr", &ptr);
+    if (ret != ANI_OK) {
         return;
     }
     ani_ref stringRef = nullptr;
-    if (ANI_OK != env->Object_GetFieldByName_Ref(object, "className", &stringRef)) {
+    ret = env->Object_GetFieldByName_Ref(object, "className", &stringRef);
+    if (ret != ANI_OK) {
         return;
     }
 
-    std::string familyName;
-    if (ANI_OK != AniTextUtils::AniToStdStringUtf8(env, static_cast<ani_string>(stringRef), familyName)) {
+    std::string className;
+    ret = AniTextUtils::AniToStdStringUtf8(env, reinterpret_cast<ani_string>(stringRef), className);
+    if (ret != ANI_OK) {
         return;
     }
     using DeleteFunc = void (*)(ani_long&);
@@ -72,25 +76,24 @@ static void Clean(ani_env* env, ani_object object)
         {"ParagraphBuilder", SafeDelete<AniParagraphBuilder>}, {"Paragraph", SafeDelete<AniParagraph>},
         {"FontCollection", SafeDelete<AniFontCollection>}};
 
-    if (deleteMap.count(familyName)) {
-        TEXT_LOGE("[ANI] clean %{public}s", familyName.c_str());
-        deleteMap.at(familyName)(ptr);
+    if (deleteMap.count(className)) {
+        deleteMap.at(className)(ptr);
     }
 }
 
 static ani_status AniCleanerInit(ani_vm* vm)
 {
     ani_env* env;
-    ani_status ret;
-    if ((ret = vm->GetEnv(ANI_VERSION_1, &env)) != ANI_OK) {
-        TEXT_LOGE("[ANI] AniCleaner null env:%{public}d", ret);
+    ani_status ret = vm->GetEnv(ANI_VERSION_1, &env);
+    if (ret != ANI_OK) {
+        TEXT_LOGE("null env, ret %{public}d", ret);
         return ANI_NOT_FOUND;
     }
 
     ani_class cls = nullptr;
     ret = env->FindClass(ANI_CLASS_CLEANER, &cls);
     if (ret != ANI_OK) {
-        TEXT_LOGE("[ANI] AniCleaner can't find class:%{public}d", ret);
+        TEXT_LOGE("Failed to find class, ret %{public}d", ret);
         return ANI_NOT_FOUND;
     }
 
@@ -100,7 +103,7 @@ static ani_status AniCleanerInit(ani_vm* vm)
 
     ret = env->Class_BindNativeMethods(cls, methods.data(), methods.size());
     if (ret != ANI_OK) {
-        TEXT_LOGE("[ANI] AniCleaner bind methods fail:%{public}d", ret);
+        TEXT_LOGE("Failed to bind methods, ret %{public}d", ret);
         return ANI_NOT_FOUND;
     }
     return ANI_OK;

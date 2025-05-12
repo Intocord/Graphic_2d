@@ -23,7 +23,7 @@
 #include "typography_style.h"
 
 namespace OHOS::Text::ANI {
-
+constexpr size_t FILE_HEAD_LENGTH = 7; // 7 is the size of "file://"
 ani_status AniTextUtils::ThrowBusinessError(ani_env* env, TextErrorCode errorCode, const char* message)
 {
     ani_object aniError;
@@ -72,7 +72,7 @@ ani_object AniTextUtils::CreateAniUndefined(ani_env* env)
 {
     ani_ref aniRef;
     env->GetUndefined(&aniRef);
-    return static_cast<ani_object>(aniRef);
+    return reinterpret_cast<ani_object>(aniRef);
 }
 
 ani_object AniTextUtils::CreateAniArray(ani_env* env, size_t size)
@@ -103,7 +103,8 @@ ani_object AniTextUtils::CreateAniMap(ani_env* env)
 ani_enum_item AniTextUtils::CreateAniEnum(ani_env* env, const char* enum_descriptor, ani_size index)
 {
     ani_enum enumType;
-    if (ANI_OK != env->FindEnum(enum_descriptor, &enumType)) {
+    ani_status ret = env->FindEnum(enum_descriptor, &enumType);
+    if (ret != ANI_OK) {
         TEXT_LOGE("Failed to find enum,%{public}s", enum_descriptor);
         return nullptr;
     }
@@ -145,17 +146,18 @@ ani_status AniTextUtils::AniToStdStringUtf8(ani_env* env, const ani_string& str,
 {
     ani_size strSize;
     ani_status status = env->String_GetUTF8Size(str, &strSize);
-    if (ANI_OK != status) {
+    if (status != ANI_OK) {
         TEXT_LOGE("Failed to get utf8 str size");
         return status;
     }
 
-    std::vector<char> buffer(strSize + 1);
+    strSize++;
+    std::vector<char> buffer(strSize);
     char* utf8Buffer = buffer.data();
 
     ani_size bytesWritten = 0;
-    status = env->String_GetUTF8(str, utf8Buffer, strSize + 1, &bytesWritten);
-    if (ANI_OK != status) {
+    status = env->String_GetUTF8(str, utf8Buffer, strSize, &bytesWritten);
+    if (status != ANI_OK) {
         TEXT_LOGE("Failed to get utf8 str");
         return status;
     }
@@ -169,7 +171,7 @@ ani_status AniTextUtils::AniToStdStringUtf16(ani_env* env, const ani_string& str
 {
     ani_size strSize;
     ani_status status = env->String_GetUTF16Size(str, &strSize);
-    if (ANI_OK != status) {
+    if (status != ANI_OK) {
         TEXT_LOGE("Failed to get utf16 str size");
         return status;
     }
@@ -180,7 +182,7 @@ ani_status AniTextUtils::AniToStdStringUtf16(ani_env* env, const ani_string& str
 
     ani_size bytesWritten = 0;
     status = env->String_GetUTF16(str, utf16Buffer, strSize, &bytesWritten);
-    if (ANI_OK != status) {
+    if (status != ANI_OK) {
         TEXT_LOGE("Failed to get utf16 str");
         return status;
     }
@@ -189,7 +191,7 @@ ani_status AniTextUtils::AniToStdStringUtf16(ani_env* env, const ani_string& str
     return ANI_OK;
 }
 
-bool AniTextUtils::ReadFile(const std::string& filePath, size_t dataLen, std::unique_ptr<uint8_t[]>& data)
+bool AniTextUtils::ReadFile(const std::string& filePath, size_t& dataLen, std::unique_ptr<uint8_t[]>& data)
 {
     char realPath[PATH_MAX] = {0};
     if (realpath(filePath.c_str(), realPath) == nullptr) {
@@ -225,7 +227,7 @@ bool AniTextUtils::SplitAbsoluteFontPath(std::string& absolutePath)
         return false;
     }
     std::string head = absolutePath.substr(0, iter);
-    if ((head == "file" && absolutePath.size() > sizeof("file://") - 1)) {
+    if ((head == "file" && absolutePath.size() > FILE_HEAD_LENGTH)) {
         absolutePath = absolutePath.substr(iter + 3); // 3 means skip "://"
         // the file format is like "file://system/fonts...",
         return true;
@@ -238,19 +240,19 @@ ani_status AniTextUtils::ReadOptionalField(ani_env* env, ani_object obj, const c
 {
     ani_status ret = env->Object_GetPropertyByName_Ref(obj, fieldName, &ref);
     if (ret != ANI_OK) {
-        TEXT_LOGE("Failed to get property %{public}s:%{public}d", fieldName, ret);
+        TEXT_LOGE("Failed to get property %{public}s, ret %{public}d", fieldName, ret);
         return ret;
     }
     ani_boolean isUndefined;
     ret = env->Reference_IsUndefined(ref, &isUndefined);
     if (ret != ANI_OK) {
-        TEXT_LOGE("Failed to check ref is undefined:%{public}d", ret);
+        TEXT_LOGE("Failed to check ref is undefined, ret %{public}d", ret);
+        ref = nullptr;
         return ret;
     }
 
     if (isUndefined) {
         ref = nullptr;
-        return ret;
     }
     return ret;
 }
@@ -260,7 +262,7 @@ ani_status AniTextUtils::ReadOptionalDoubleField(ani_env* env, ani_object obj, c
     ani_ref ref = nullptr;
     ani_status result = AniTextUtils::ReadOptionalField(env, obj, fieldName, ref);
     if (result == ANI_OK && ref != nullptr) {
-        env->Object_CallMethodByName_Double(static_cast<ani_object>(ref), "doubleValue", ":D", &value);
+        env->Object_CallMethodByName_Double(reinterpret_cast<ani_object>(ref), "doubleValue", ":D", &value);
     }
     return result;
 }
@@ -271,7 +273,8 @@ ani_status AniTextUtils::ReadOptionalStringField(ani_env* env, ani_object obj, c
     ani_status result = AniTextUtils::ReadOptionalField(env, obj, fieldName, ref);
     if (result == ANI_OK && ref != nullptr) {
         std::string familyName;
-        if (ANI_OK != AniTextUtils::AniToStdStringUtf8(env, static_cast<ani_string>(ref), str)) {
+        ani_status ret = AniTextUtils::AniToStdStringUtf8(env, reinterpret_cast<ani_string>(ref), str);
+        if (ret != ANI_OK) {
             return result;
         }
     }
@@ -284,7 +287,7 @@ ani_status AniTextUtils::ReadOptionalU16StringField(
     ani_ref ref = nullptr;
     ani_status result = AniTextUtils::ReadOptionalField(env, obj, fieldName, ref);
     if (result == ANI_OK && ref != nullptr) {
-        result = AniTextUtils::AniToStdStringUtf16(env, static_cast<ani_string>(ref), str);
+        result = AniTextUtils::AniToStdStringUtf16(env, reinterpret_cast<ani_string>(ref), str);
     }
     return result;
 }
@@ -295,7 +298,7 @@ ani_status AniTextUtils::ReadOptionalBoolField(ani_env* env, ani_object obj, con
     ani_status result = AniTextUtils::ReadOptionalField(env, obj, fieldName, ref);
     if (result == ANI_OK && ref != nullptr) {
         ani_boolean aniBool;
-        result = env->Object_CallMethodByName_Boolean(static_cast<ani_object>(ref), "isTrue", ":Z", &aniBool);
+        result = env->Object_CallMethodByName_Boolean(reinterpret_cast<ani_object>(ref), "isTrue", ":Z", &aniBool);
         if (result == ANI_OK) {
             value = static_cast<bool>(aniBool);
         }
