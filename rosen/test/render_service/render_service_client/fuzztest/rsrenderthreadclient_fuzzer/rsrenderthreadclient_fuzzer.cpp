@@ -20,6 +20,7 @@
 #include <securec.h>
 
 #include "transaction/rs_render_thread_client.h"
+#include "transaction/rs_transaction_proxy.h"
 
 namespace OHOS {
 namespace Rosen {

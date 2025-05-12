@@ -15,6 +15,7 @@
 
 #include "gtest/gtest.h"
 #include "transaction/rs_interfaces.h"
+#include "transaction/rs_transaction_proxy.h"
 #include "ui/rs_display_node.h"
 
 using namespace testing;

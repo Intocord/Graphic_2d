@@ -25,6 +25,9 @@ config("export_config") {
 
   defines = rs_common_define
   defines += gpu_defines
+  if (rs_enable_gpu) {
+    defines += [ "RS_ENABLE_GPU" ]
+  }
 }
 
 if (!is_mingw && !is_mac && !is_cross_platform &&
@@ -507,6 +510,7 @@ ohos_source_set("render_service_base_src") {
   }
 
   external_deps = [
+    "eventhandler:libeventhandler",
     "graphic_surface:surface_headers",
     "graphics_effect:graphics_effect_core",
     "hilog:libhilog",
@@ -544,12 +548,12 @@ ohos_source_set("render_service_base_src") {
   if (use_video_processing_engine) {
     defines += [ "USE_VIDEO_PROCESSING_ENGINE" ]
     external_deps += [
-      "video_processing_engine:videoprocessingengine",
       "media_foundation:media_foundation",
+      "video_processing_engine:videoprocessingengine",
     ]
     sources += [
-      "src/render/rs_colorspace_convert.cpp",
       "src/display_engine/rs_vpe_manager.cpp",
+      "src/render/rs_colorspace_convert.cpp",
     ]
   }
 
@@ -694,22 +698,27 @@ ohos_shared_library("librender_service_base") {
 
   sources = [ "src/common/rs_common_hook.cpp" ]
 
-  public_configs = [ ":render_service_base_all_deps_config" ]
-
+  public_configs = [
+    ":render_service_base_all_deps_config",
+    ":export_config",
+  ]
   if (enhanced_opt) {
     configs = [ ":render_service_base_link_config" ]
   }
 
   deps = [
+    ":render_service_base_src",
     "$rosen_root/modules/platform:eventhandler",
     "src/platform:platform",
   ]
 
-  public_deps = [ ":render_service_base_src" ]
-
   external_deps = [ "hilog:libhilog" ]
 
-  public_external_deps = []
+  public_external_deps = [
+    "c_utils:utils",
+    "egl:libEGL",
+    "opengles:libGLES",
+  ]
   if (rosen_is_ohos) {
     external_deps += [ "hisysevent:libhisysevent" ]
     public_external_deps += [
