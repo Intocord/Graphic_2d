@@ -18,11 +18,11 @@
 #include <cstdint>
 
 #include "ani_common.h"
+#include "ani_index_and_affinity_converter.h"
 #include "ani_line_metrics_converter.h"
 #include "ani_paragraph.h"
+#include "ani_text_rect_converter.h"
 #include "ani_text_utils.h"
-#include "converter_line_metrics.h"
-#include "converter_text_rect.h"
 #include "draw/canvas.h"
 #include "font_collection.h"
 #include "text/font_metrics.h"
@@ -65,8 +65,12 @@ ani_status AniParagraph::AniInit(ani_vm* vm, uint32_t* result)
 
     std::string paintSignature = std::string(ANI_CLASS_CANVAS) + "DD:V";
     std::string paintOnPathSignature = std::string(ANI_CLASS_CANVAS) + std::string(ANI_CLASS_PATH) + "DD:V";
-    std::string getRectsForRangeSignature = std::string(ANI_CLASS_RANGE) + std::string(ANI_ENUM_RECT_WIDTH_STYLE)
+    std::string getRectsForRangeSignature = std::string(ANI_INTERFACE_RANGE) + std::string(ANI_ENUM_RECT_WIDTH_STYLE)
                                             + std::string(ANI_ENUM_RECT_HEIGHT_STYLE) + ":Lescompat/Array;";
+    std::string getGlyphPositionAtCoordinateSignature = "DD:" + std::string(ANI_CLASS_POSITION_WITH_AFFINITY);
+    std::string getWordBoundarySignature = "D:" + std::string(ANI_ClASS_RANGE);
+    std::string getTextLinesSignature = "D:" + std::string(ANI_ClASS_TEXT_LINE);
+    std::string getActualTextRangeSignature = "DZ:" + std::string(ANI_ClASS_RANGE);
     std::array methods = {
         ani_native_function{"layoutSync", "D:V", reinterpret_cast<void*>(LayoutSync)},
         ani_native_function{"paint", paintSignature.c_str(), reinterpret_cast<void*>(Paint)},
@@ -83,8 +87,17 @@ ani_status AniParagraph::AniInit(ani_vm* vm, uint32_t* result)
             "getRectsForRange", getRectsForRangeSignature.c_str(), reinterpret_cast<void*>(GetRectsForRange)},
         ani_native_function{
             "getRectsForPlaceholders", ":Lescompat/Array;", reinterpret_cast<void*>(GetRectsForPlaceholders)},
+        ani_native_function{"getGlyphPositionAtCoordinate", getGlyphPositionAtCoordinateSignature.c_str(),
+            reinterpret_cast<void*>(GetGlyphPositionAtCoordinate)},
         ani_native_function{
-            "getGlyphPositionAtCoordinate", "DD:Lescompat/Array;", reinterpret_cast<void*>(GetIdeographicBaseline)},
+            "getWordBoundary", getWordBoundarySignature.c_str(), reinterpret_cast<void*>(GetWordBoundary)},
+        ani_native_function{"getLineCount", ":D", reinterpret_cast<void*>(GetLineCount)},
+        ani_native_function{"getLineHeight", "D:D", reinterpret_cast<void*>(GetLineHeight)},
+        ani_native_function{"getLineWidth", "D:D", reinterpret_cast<void*>(GetLineWidth)},
+        ani_native_function{"didExceedMaxLines", ":Z", reinterpret_cast<void*>(DidExceedMaxLines)},
+        ani_native_function{"getTextLines", getTextLinesSignature.c_str(), reinterpret_cast<void*>(GetTextLines)},
+        ani_native_function{
+            "getActualTextRange", getActualTextRangeSignature.c_str(), reinterpret_cast<void*>(GetActualTextRange)},
         ani_native_function{"getLineMetrics", ":Lescompat/Array;", reinterpret_cast<void*>(GetLineMetrics)},
         ani_native_function{"nativeGetLineMetricsAt", "D:L@ohos/graphics/text/text/LineMetrics;",
             reinterpret_cast<void*>(GetLineMetricsAt)},
@@ -247,21 +260,21 @@ ani_object AniParagraph::GetRectsForRange(
         AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return AniTextUtils::CreateAniUndefined(env);
     }
-    RectRange rectRange;
+    OHOS::Text::ANI::RectRange rectRange;
     TextRectWidthStyle widthStyleInner;
     TextRectHeightStyle heightStyleInner;
 
-    if (ANI_OK != ConverterTextRect::ParseRangeToNative(env, range, rectRange)) {
+    if (ANI_OK != AniTextRectConverter::ParseRangeToNative(env, range, rectRange)) {
         TEXT_LOGE("Failed to parse range");
         AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return AniTextUtils::CreateAniUndefined(env);
     }
-    if (ANI_OK != ConverterTextRect::ParseWidthStyleToNative(env, widthStyle, widthStyleInner)) {
+    if (ANI_OK != AniTextRectConverter::ParseWidthStyleToNative(env, widthStyle, widthStyleInner)) {
         TEXT_LOGE("Failed to parse heightStyle");
         AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return AniTextUtils::CreateAniUndefined(env);
     }
-    if (ANI_OK != ConverterTextRect::ParseHeightStyleToNative(env, heightStyle, heightStyleInner)) {
+    if (ANI_OK != AniTextRectConverter::ParseHeightStyleToNative(env, heightStyle, heightStyleInner)) {
         TEXT_LOGE("Failed to parse widthStyle");
         AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return AniTextUtils::CreateAniUndefined(env);
@@ -281,10 +294,10 @@ ani_object AniParagraph::GetRectsForRange(
     ani_size index = 0;
     for (const auto& textBox : rectsForRange) {
         ani_object aniObj{nullptr};
-        ani_status status = ConverterTextRect::ParseTextBoxToAni(env, textBox, aniObj);
+        ani_status status = AniTextRectConverter::ParseTextBoxToAni(env, textBox, aniObj);
         if (ANI_OK != status
             || ANI_OK != env->Object_CallMethodByName_Void(arrayObj, "$_set", "ILstd/core/Object;:V", index, aniObj)) {
-            TEXT_LOGE("Failed to set lineMetrics item %{public}d", index);
+            TEXT_LOGE("Failed to set lineMetrics item %{public}zu", index);
             continue;
         }
         index++;
@@ -314,10 +327,10 @@ ani_object AniParagraph::GetRectsForPlaceholders(ani_env* env, ani_object object
     ani_size index = 0;
     for (const auto& textBox : rectsForRange) {
         ani_object aniObj{nullptr};
-        ani_status status = ConverterTextRect::ParseTextBoxToAni(env, textBox, aniObj);
+        ani_status status = AniTextRectConverter::ParseTextBoxToAni(env, textBox, aniObj);
         if (ANI_OK != status
             || ANI_OK != env->Object_CallMethodByName_Void(arrayObj, "$_set", "ILstd/core/Object;:V", index, aniObj)) {
-            TEXT_LOGE("Failed to set lineMetrics item %{public}d", index);
+            TEXT_LOGE("Failed to set lineMetrics item %{public}zu", index);
             continue;
         }
         index++;
@@ -327,8 +340,133 @@ ani_object AniParagraph::GetRectsForPlaceholders(ani_env* env, ani_object object
 
 ani_object AniParagraph::GetGlyphPositionAtCoordinate(ani_env* env, ani_object object, ani_double x, ani_double y)
 {
+    Typography* typography = AniTextUtils::GetNativeFromObj<Typography>(env, object);
+    if (typography == nullptr) {
+        TEXT_LOGE("Paragraph is null");
+        AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+        return AniTextUtils::CreateAniUndefined(env);
+    }
+
+    IndexAndAffinity indexAndAffinity = typography->GetGlyphIndexByCoordinate(x, y);
+    ani_object indexAndAffinityObj{nullptr};
+    ani_status ret =
+        AniIndexAndAffinityConverter::ParseIndexAndAffinityToAni(env, indexAndAffinity, indexAndAffinityObj);
+    if (ret != ANI_OK) {
+        return AniTextUtils::CreateAniUndefined(env);
+    }
+    return indexAndAffinityObj;
+}
+
+ani_object AniParagraph::GetWordBoundary(ani_env* env, ani_object object, ani_double xoffset)
+{
+    Typography* typography = AniTextUtils::GetNativeFromObj<Typography>(env, object);
+    if (typography == nullptr) {
+        TEXT_LOGE("Paragraph is null");
+        AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+        return AniTextUtils::CreateAniUndefined(env);
+    }
+
+    Boundary Boundary = typography->GetWordBoundaryByIndex(static_cast<size_t>(xoffset));
+    ani_object boundaryObj{nullptr};
+    ani_status ret = AniTextRectConverter::ParseBoundaryToAni(env, Boundary, boundaryObj);
+    if (ret != ANI_OK) {
+        return AniTextUtils::CreateAniUndefined(env);
+    }
+    return boundaryObj;
+}
+
+ani_double AniParagraph::GetLineCount(ani_env* env, ani_object object)
+{
+    Typography* typography = AniTextUtils::GetNativeFromObj<Typography>(env, object);
+    if (typography == nullptr) {
+        TEXT_LOGE("Paragraph is null");
+        AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+        return 0;
+    }
+    return typography->GetLineCount();
+}
+
+ani_double AniParagraph::GetLineHeight(ani_env* env, ani_object object, ani_double line)
+{
+    Typography* typography = AniTextUtils::GetNativeFromObj<Typography>(env, object);
+    if (typography == nullptr) {
+        TEXT_LOGE("Paragraph is null");
+        AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+        return 0;
+    }
+    return typography->GetLineHeight(static_cast<int>(line));
+}
+
+ani_double AniParagraph::GetLineWidth(ani_env* env, ani_object object, ani_double line)
+{
+    Typography* typography = AniTextUtils::GetNativeFromObj<Typography>(env, object);
+    if (typography == nullptr) {
+        TEXT_LOGE("Paragraph is null");
+        AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+        return 0;
+    }
+
+    return typography->GetLineWidth(static_cast<int>(line));
+}
+
+ani_boolean AniParagraph::DidExceedMaxLines(ani_env* env, ani_object object)
+{
+    Typography* typography = AniTextUtils::GetNativeFromObj<Typography>(env, object);
+    if (typography == nullptr) {
+        TEXT_LOGE("Paragraph is null");
+        AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+        return 0;
+    }
+
+    return typography->DidExceedMaxLines();
+}
+
+ani_ref AniParagraph::GetTextLines(ani_env* env, ani_object object)
+{
     ani_object arrayObj = AniTextUtils::CreateAniUndefined(env);
+    Typography* typography = AniTextUtils::GetNativeFromObj<Typography>(env, object);
+    if (typography == nullptr) {
+        TEXT_LOGE("Paragraph is null");
+        AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+        return arrayObj;
+    }
+    std::vector<std::unique_ptr<TextLineBase>> textlines = typography->GetTextLines();
+    arrayObj = AniTextUtils::CreateAniArray(env, textlines.size());
+    ani_boolean isUndefined;
+    env->Reference_IsUndefined(arrayObj, &isUndefined);
+    if (isUndefined) {
+        TEXT_LOGE("Failed to Create arrayObject");
+        return arrayObj;
+    }
+    // ani_size index = 0;
+    // for (const auto& textline : textlines) {
+    //     ani_object aniObj = AniLineMetricsConverter::ParseLineMetricsToAni(env, textline);
+    //     ani_status ret = env->Object_CallMethodByName_Void(arrayObj, "$_set", "ILstd/core/Object;:V", index, aniObj);
+    //     if (ret != ANI_OK) {
+    //         TEXT_LOGE("Failed to set lineMetrics item %{public}zu", index);
+    //         continue;
+    //     }
+    //     index++;
+    // }
     return arrayObj;
+}
+
+ani_object AniParagraph::GetActualTextRange(
+    ani_env* env, ani_object object, ani_double lineNumber, ani_boolean includeSpaces)
+{
+    Typography* typography = AniTextUtils::GetNativeFromObj<Typography>(env, object);
+    if (typography == nullptr) {
+        TEXT_LOGE("Paragraph is null");
+        AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+        return AniTextUtils::CreateAniUndefined(env);
+    }
+    Boundary Boundary = typography->GetActualTextRange(static_cast<int>(lineNumber), static_cast<bool>(includeSpaces));
+    ani_object boundaryObj{nullptr};
+    ani_status ret = AniTextRectConverter::ParseBoundaryToAni(env, Boundary, boundaryObj);
+    if (ret != ANI_OK) {
+        return AniTextUtils::CreateAniUndefined(env);
+    }
+    return boundaryObj;
 }
 
 ani_ref AniParagraph::GetLineMetrics(ani_env* env, ani_object object)
@@ -353,7 +491,7 @@ ani_ref AniParagraph::GetLineMetrics(ani_env* env, ani_object object)
         ani_object aniObj = AniLineMetricsConverter::ParseLineMetricsToAni(env, lineMetrics);
         ani_status ret = env->Object_CallMethodByName_Void(arrayObj, "$_set", "ILstd/core/Object;:V", index, aniObj);
         if (ret != ANI_OK) {
-            TTEXT_LOGE("Failed to set lineMetrics item %{public}d", index);
+            TEXT_LOGE("Failed to set lineMetrics item %{public}zu", index);
             continue;
         }
         index++;

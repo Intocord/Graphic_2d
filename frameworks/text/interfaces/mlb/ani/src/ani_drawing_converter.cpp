@@ -87,9 +87,9 @@ ani_object AniDrawingConverter::ParseFontMetricsToAni(ani_env* env, const Drawin
     return aniObj;
 }
 
-ani_status ConverterDrawing::ParseRectToAni(ani_env* env, const OHOS::Rosen::Drawing::RectF& rect, ani_object& obj)
+ani_status AniDrawingConverter::ParseRectToAni(ani_env* env, const OHOS::Rosen::Drawing::RectF& rect, ani_object& obj)
 {
-    ani_object aniObj = AniTextUtils::CreateAniObject(env, ANI_CLASS_RECT_I, ":V");
+    ani_object aniObj = AniTextUtils::CreateAniObject(env, ANI_CLASS_RECT, ":V");
     if (ANI_OK != env->Object_SetPropertyByName_Double(aniObj, "left", ani_double(rect.left_))) {
         return ANI_INVALID_ARGS;
     }

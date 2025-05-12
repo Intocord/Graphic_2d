@@ -17,16 +17,16 @@
 
 #include "ani.h"
 #include "ani_common.h"
+#include "ani_drawing_converter.h"
+#include "ani_text_rect_converter.h"
 #include "ani_text_utils.h"
-#include "converter_drawing.h"
-#include "converter_text_rect.h"
 
 namespace OHOS::Text::ANI {
 using namespace OHOS::Rosen;
-ani_status ConverterTextRect::ParseRangeToNative(ani_env* env, ani_object obj, RectRange& rectRange)
+ani_status AniTextRectConverter::ParseRangeToNative(ani_env* env, ani_object obj, RectRange& rectRange)
 {
     ani_class cls;
-    ani_status ret = env->FindClass(ANI_CLASS_RANGE, &cls);
+    ani_status ret = env->FindClass(ANI_INTERFACE_RANGE, &cls);
     if (ret != ANI_OK) {
         TEXT_LOGE("Failed to find class:%{public}d", ret);
         return ret;
@@ -52,7 +52,7 @@ ani_status ConverterTextRect::ParseRangeToNative(ani_env* env, ani_object obj, R
     return ANI_OK;
 }
 
-ani_status ConverterTextRect::ParseWidthStyleToNative(
+ani_status AniTextRectConverter::ParseWidthStyleToNative(
     ani_env* env, ani_object obj, OHOS::Rosen::TextRectWidthStyle& widthStyle)
 {
     ani_size index;
@@ -65,7 +65,7 @@ ani_status ConverterTextRect::ParseWidthStyleToNative(
     return ANI_OK;
 }
 
-ani_status ConverterTextRect::ParseHeightStyleToNative(
+ani_status AniTextRectConverter::ParseHeightStyleToNative(
     ani_env* env, ani_object obj, OHOS::Rosen::TextRectHeightStyle& heightStyle)
 {
     ani_size index;
@@ -78,15 +78,23 @@ ani_status ConverterTextRect::ParseHeightStyleToNative(
     return ANI_OK;
 }
 
-ani_status ConverterTextRect::ParseTextBoxToAni(ani_env* env, const OHOS::Rosen::TextRect textRect, ani_object& aniObj)
+ani_status AniTextRectConverter::ParseTextBoxToAni(ani_env* env, const OHOS::Rosen::TextRect textRect, ani_object& aniObj)
 {
-    aniObj = AniTextUtils::CreateAniObject(env, ANI_CLASS_TEXT_BOX_I, ":V");
+    aniObj = AniTextUtils::CreateAniObject(env, ANI_CLASS_TEXT_BOX, ":V");
     ani_object rectObj{nullptr};
-    if (ANI_OK == ConverterDrawing::ParseRectToAni(env, textRect.rect, rectObj)) {
+    if (ANI_OK == AniDrawingConverter::ParseRectToAni(env, textRect.rect, rectObj)) {
         env->Object_SetPropertyByName_Ref(aniObj, "rect", rectObj);
     }
     env->Object_SetPropertyByName_Ref(aniObj, "direction",
         AniTextUtils::CreateAniEnum(env, ANI_ENUM_TEXT_DIRECTION, static_cast<int>(textRect.direction)));
+    return ANI_OK;
+}
+
+ani_status AniTextRectConverter::ParseBoundaryToAni(ani_env* env, OHOS::Rosen::Boundary& Boundary, ani_object& aniObj)
+{
+    aniObj = AniTextUtils::CreateAniObject(env, ANI_ClASS_RANGE, ":V");
+    env->Object_SetPropertyByName_Double(aniObj, "start", Boundary.leftIndex);
+    env->Object_SetPropertyByName_Double(aniObj, "end", Boundary.rightIndex);
     return ANI_OK;
 }
 } // namespace OHOS::Text::ANI

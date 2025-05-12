@@ -44,6 +44,14 @@ private:
         ani_env* env, ani_object object, ani_object range, ani_object widthStyle, ani_object heightStyle);
     static ani_object GetRectsForPlaceholders(ani_env* env, ani_object object);
     static ani_object GetGlyphPositionAtCoordinate(ani_env* env, ani_object object, ani_double x, ani_double y);
+    static ani_object GetWordBoundary(ani_env* env, ani_object object, ani_double xoffset);
+    static ani_double GetLineCount(ani_env* env, ani_object object);
+    static ani_double GetLineHeight(ani_env* env, ani_object object, ani_double line);
+    static ani_double GetLineWidth(ani_env* env, ani_object object, ani_double line);
+    static ani_boolean DidExceedMaxLines(ani_env* env, ani_object object);
+    static ani_ref GetTextLines(ani_env* env, ani_object object);
+    static ani_object GetActualTextRange(
+        ani_env* env, ani_object object, ani_double lineNumber, ani_boolean includeSpaces);
     static ani_ref GetLineMetrics(ani_env* env, ani_object object);
     static ani_object GetLineMetricsAt(ani_env* env, ani_object object, ani_double lineNumber);
 };

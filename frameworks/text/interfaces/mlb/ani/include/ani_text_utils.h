@@ -58,7 +58,7 @@ public:
     static ani_status ReadOptionalBoolField(ani_env* env, ani_object obj, const char* fieldName, bool& value);
     template <typename EnumType>
     static ani_status ReadOptionalEnumField(ani_env* env, ani_object obj, const char* fieldName, EnumType& value);
-        template <typename EnumType>
+    template <typename EnumType>
     static ani_status ReadEnumField(ani_env* env, ani_object obj, const char* fieldName, EnumType& value);
     template <typename T, typename Converter>
     static ani_status ReadOptionalArrayField(
@@ -126,6 +126,21 @@ ani_status AniTextUtils::ReadOptionalEnumField(ani_env* env, ani_object obj, con
 {
     ani_ref ref = nullptr;
     ani_status result = AniTextUtils::ReadOptionalField(env, obj, fieldName, ref);
+    if (result == ANI_OK && ref != nullptr) {
+        ani_size index;
+        result = env->EnumItem_GetIndex(reinterpret_cast<ani_enum_item>(ref), &index);
+        if (result == ANI_OK) {
+            value = static_cast<EnumType>(index);
+        }
+    }
+    return result;
+};
+
+template <typename EnumType>
+ani_status AniTextUtils::ReadEnumField(ani_env* env, ani_object obj, const char* fieldName, EnumType& value)
+{
+    ani_ref ref = nullptr;
+    ani_status result = env->Object_GetPropertyByName_Ref(obj, fieldName, &ref);
     if (result == ANI_OK && ref != nullptr) {
         ani_size index;
         result = env->EnumItem_GetIndex(reinterpret_cast<ani_enum_item>(ref), &index);
