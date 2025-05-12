@@ -707,11 +707,11 @@ HWTEST_F(RSNodeUnitTest, GetFilterRectTest, TestSize.Level1)
     EXPECT_TRUE(rect.ToString().compare("[0, 0, 0, 0]") == 0);
 
     std::shared_ptr<RSPath> rsPath = std::make_shared<RSPath>();
-    node.renderContent_->renderProperties_.SetClipBounds(rsPath);
+    node.renderProperties_.SetClipBounds(rsPath);
     auto rect1 = node.GetFilterRect();
     EXPECT_TRUE(rect1.ToString().compare("[0, 0, 0, 0]") == 0);
 
-    node.renderContent_->renderProperties_.boundsGeo_ = nullptr;
+    node.renderProperties_.boundsGeo_ = nullptr;
     auto rect2 = node.GetFilterRect();
     EXPECT_TRUE(rect2.ToString().compare("[0, 0, 0, 0]") == 0);
 }
@@ -740,7 +740,7 @@ HWTEST_F(RSNodeUnitTest, OnTreeStateChangedTest, TestSize.Level1)
 {
     RSRenderNode node(id, context); // isOnTheTree_ false
     std::shared_ptr<RSFilter> filter = RSFilter::CreateBlurFilter(floatData[0], floatData[1]);
-    node.renderContent_->renderProperties_.SetFilter(filter);
+    node.renderProperties_.SetFilter(filter);
     node.OnTreeStateChanged();
     EXPECT_FALSE(node.isOnTheTree_);
     EXPECT_TRUE(node.HasBlurFilter());
@@ -849,7 +849,7 @@ HWTEST_F(RSNodeUnitTest, HasChildrenOutOfRectTest, TestSize.Level1)
     auto node = std::make_shared<RSRenderNode>(id, context);
     node->hasChildrenOutOfRect_ = true;
     EXPECT_TRUE(node->HasChildrenOutOfRect());
-    node->renderContent_->renderProperties_.clipToBounds_ = true;
+    node->renderProperties_.clipToBounds_ = true;
     EXPECT_TRUE(node->GetRenderProperties().GetClipToBounds());
     EXPECT_FALSE(node->HasChildrenOutOfRect());
 }
