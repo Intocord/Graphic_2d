@@ -39,6 +39,7 @@
 #include "screen_manager/screen_types.h"
 #include "transaction/rs_occlusion_data.h"
 #include "surface_type.h"
+#include "luminance/rs_luminance_control.h"
 #ifndef ROSEN_CROSS_PLATFORM
 #include "surface_buffer.h"
 #include "sync_fence.h"
@@ -1320,6 +1321,19 @@ public:
     void AddChildBlurBehindWindow(NodeId id) override;
     void RemoveChildBlurBehindWindow(NodeId id) override;
 
+    HdrStatus GetVideoHdrStatus() const
+    {
+        return hdrVideoSurface_;
+    }
+
+    void SetVideoHdrStatus(HdrStatus hadHdrVideoSurface)
+    {
+        hdrVideoSurface_ = hadHdrVideoSurface;
+    }
+
+    // use for updating hdr and sdr nit
+    static void UpdateSurfaceNodeNit(RSSurfaceRenderNode& surfaceNode, ScreenId screenId);
+
     void SetNeedCacheSurface(bool needCacheSurface);
     bool GetSubThreadAssignable() const
     {
@@ -1399,8 +1413,10 @@ private:
     bool specialLayerChanged_ = false;
 
     bool hasFingerprint_ = false;
-    bool hasHdrPresent_ = false;
+    // Count the number of hdr pictures.If hdrNum_ > 0,it means there are hdr pictures
     int hdrNum_ = 0;
+    // hdr video
+    HdrStatus hdrVideoSurface_ = HdrStatus::NO_HDR;
     RectI srcRect_;
     Drawing::Matrix totalMatrix_;
     std::vector<RectI> intersectedRoundCornerAABBs_;

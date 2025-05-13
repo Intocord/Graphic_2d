@@ -282,7 +282,6 @@ void RSCanvasRenderNode::SetHDRPresent(bool hasHdrPresent)
 
 bool RSCanvasRenderNode::GetHDRPresent() const
 {
-    RS_LOGD("RSCanvasRenderNode::GetHDRPresent HDRClient id: %{public}" PRIu64, GetId());
     return hasHdrPresent_;
 }
 

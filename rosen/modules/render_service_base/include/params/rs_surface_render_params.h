@@ -462,6 +462,20 @@ public:
         return drmCornerRadiusInfo_;
     }
 
+    void SetHDRPresent(bool hasHdrPresent)
+    {
+        if (hasHdrPresent_ == hasHdrPresent) {
+            return;
+        }
+        hasHdrPresent_ = hasHdrPresent;
+        needSync_ = true;
+    }
+
+    bool GetHDRPresent() const
+    {
+        return hasHdrPresent_;
+    }
+
     void SetSdrNit(float sdrNit)
     {
         if (ROSEN_EQ(sdrNit_, sdrNit)) {
@@ -623,6 +637,7 @@ private:
     float globalAlpha_ = 1.0f;
     bool hasFingerprint_ = false;
     // hdr
+    bool hasHdrPresent_ = false;
     float sdrNit_ = 500.0f; // default sdrNit
     float displayNit_ = 500.0f; // default displayNit_
     float brightnessRatio_ = 1.0f; // 1.0f means no discount.

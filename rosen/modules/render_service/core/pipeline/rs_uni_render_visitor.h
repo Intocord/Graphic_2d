@@ -264,6 +264,8 @@ private:
     void UpdateColorSpaceAfterHwcCalc(RSDisplayRenderNode& node);
     void HandleColorGamuts(RSDisplayRenderNode& node, const sptr<RSScreenManager>& screenManager);
     void CheckPixelFormat(RSSurfaceRenderNode& node);
+    void CheckPixelFormatWithSelfDrawingNode(RSSurfaceRenderNode& node);
+    void UpdatePixelFormatAfterHwcCalc(RSDisplayRenderNode& node);
     void HandlePixelFormat(RSDisplayRenderNode& node, const sptr<RSScreenManager>& screenManager);
     bool IsHardwareComposerEnabled();
 
@@ -294,6 +296,7 @@ private:
     void UpdateSubSurfaceNodeRectInSkippedSubTree(const RSRenderNode& rootNode);
     void CollectOcclusionInfoForWMS(RSSurfaceRenderNode& node);
     void CollectEffectInfo(RSRenderNode& node);
+    void SetHDRParam(RSSurfaceRenderNode& node, bool flag);
 
     void UpdateVirtualScreenSecurityExemption(RSDisplayRenderNode& node);
 
@@ -341,7 +344,6 @@ private:
     std::map<ScreenId, bool> hasCaptureWindow_;
 
     bool hasFingerprint_ = false;
-    bool hasUniRenderHdrSurface_ = false;
 
     std::shared_ptr<RSBaseRenderEngine> renderEngine_;
 

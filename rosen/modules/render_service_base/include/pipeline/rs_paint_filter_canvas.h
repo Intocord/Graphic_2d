@@ -289,8 +289,8 @@ public:
     {
         return Drawing::DrawingType::PAINT_FILTER;
     }
-    bool IsCapture() const;
-    void SetCapture(bool isCapture);
+    bool IsOnMultipleScreen() const;
+    void SetOnMultipleScreen(bool isCapture);
     ScreenId GetScreenId() const;
     void SetScreenId(ScreenId screenId);
     GraphicColorGamut GetTargetColorGamut() const;
@@ -298,6 +298,8 @@ public:
     float GetBrightnessRatio() const;
     void SetBrightnessRatio(float brightnessRatio);
     void CopyHDRConfiguration(const RSPaintFilterCanvas& other);
+    bool GetHdrOn() const;
+    void SetHdrOn(bool isHdrOn);
 
 protected:
     using Env = struct {
@@ -365,7 +367,8 @@ private:
     bool disableFilterCache_ = false;
     bool recordingState_ = false;
     bool recordDrawable_ = false;
-    bool isCapture_ = false;
+    bool multipleScreen_ = false;
+    bool isHdrOn_ = false;
 };
 
 // Helper class similar to SkAutoCanvasRestore, but also restores alpha and/or env

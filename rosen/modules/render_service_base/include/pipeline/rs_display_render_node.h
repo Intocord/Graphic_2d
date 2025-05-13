@@ -33,6 +33,7 @@
 #include "pipeline/rs_surface_handler.h"
 #include <screen_manager/screen_types.h>
 #include "screen_manager/rs_screen_info.h"
+#include "luminance/rs_luminance_control.h"
 #ifdef NEW_RENDER_CONTEXT
 #include "rs_render_surface.h"
 #else
@@ -330,6 +331,16 @@ public:
         offScreenCacheImgForCapture_ = offScreenCacheImgForCapture;
     }
 
+    void SetHasUniRenderHdrSurface(bool hasUniRenderHdrSurface)
+    {
+        hasUniRenderHdrSurface_ = hasUniRenderHdrSurface;
+    }
+
+    bool GetHasUniRenderHdrSurface() const
+    {
+        return hasUniRenderHdrSurface_;
+    }
+
     void SetHDRPresent(bool hdrPresent);
 
     void SetBrightnessRatio(float brightnessRatio);
@@ -380,6 +391,21 @@ public:
 
     bool IsZoomStateChange() const;
 
+    void CollectHdrStatus(HdrStatus hdrStatus)
+    {
+        displayTotalHdrStatus_ = static_cast<HdrStatus>(displayTotalHdrStatus_|hdrStatus);
+    }
+
+    void ResetDisplayHdrStatus()
+    {
+        displayTotalHdrStatus_ = HdrStatus::NO_HDR;
+    }
+
+    HdrStatus GetDisplayHdrStatus() const
+    {
+        return displayTotalHdrStatus_;
+    }
+
     using ScreenStatusNotifyTask = std::function<void(bool)>;
 
     static void SetScreenStatusNotifyTask(ScreenStatusNotifyTask task);
@@ -412,6 +438,7 @@ private:
     bool isMirroredDisplay_ = false;
     bool hasMirroredDisplayChanged_ = false;
     bool isSecurityDisplay_ = false;
+    bool hasUniRenderHdrSurface_ = false;
     WeakPtr mirrorSource_;
     float lastRotation_ = 0.f;
     bool preRotationStatus_ = false;
@@ -462,6 +489,7 @@ private:
 
     bool curZoomState_ = false;
     bool preZoomState_ = false;
+    HdrStatus displayTotalHdrStatus_ = HdrStatus::NO_HDR;
 };
 } // namespace Rosen
 } // namespace OHOS

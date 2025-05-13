@@ -77,8 +77,8 @@ bool RSImage::HDRConvert(const Drawing::SamplingOptions& sampling, Drawing::Canv
         RS_LOGE("bhdr pixelMap_ || image_ is nullptr");
         return false;
     }
+    RS_LOGD("RSImage::HDRConvert HDRDraw pixelMap_ IsHdr:%{public}d", pixelMap_->IsHdr());
     if (!pixelMap_->IsHdr()) {
-        RS_LOGD("bhdr pixelMap_ is not hdr");
         return false;
     }
 
@@ -107,7 +107,7 @@ bool RSImage::HDRConvert(const Drawing::SamplingOptions& sampling, Drawing::Canv
     sptr<SurfaceBuffer> sfBuffer(surfaceBuffer);
     RSPaintFilterCanvas& rscanvas = static_cast<RSPaintFilterCanvas&>(canvas);
     auto targetColorSpace = GRAPHIC_COLOR_GAMUT_SRGB;
-    if (LIKELY(!rscanvas.IsCapture())) {
+    if (LIKELY(!rscanvas.IsOnMultipleScreen() && rscanvas.GetHdrOn())) {
         RSColorSpaceConvert::Instance().ColorSpaceConvertor(imageShader, sfBuffer, paint_,
             targetColorSpace, rscanvas.GetScreenId(), dynamicRangeMode_);
     } else {
