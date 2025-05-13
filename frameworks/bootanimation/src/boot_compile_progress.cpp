@@ -142,7 +142,7 @@ bool BootCompileProgress::CreateCanvasNode()
     if (isWearable_) {
         rsCanvasNode_->SetFrame(0, windowHeight_ - OFFSET_Y_WEARABLE - HEIGHT_WEARABLE, windowWidth_, HEIGHT_WEARABLE);
     } else {
-        int32_t maxLength = std::max(windowWidth_, windowWidth_);
+        int32_t maxLength = std::max(windowWidth_, windowHeight_);
         rsCanvasNode_->SetFrame(0, windowHeight_ - maxLength * OFFSET_Y_PERCENT, windowWidth_,
             maxLength * HEIGHT_PERCENT);
     }
