@@ -38,15 +38,15 @@ void RSRenderParticleAnimation::DumpAnimationInfo(std::string& out) const
     out += "Type:RSRenderParticleAnimation";
 }
 
-bool RSRenderParticleAnimation::Animate(int64_t time)
+std::tuple<bool, int64_t> RSRenderParticleAnimation::Animate(int64_t time, int64_t minLeftDelayTime)
 {
     RS_OPTIONAL_TRACE_NAME("RSRenderParticleAnimation::Animate");
     auto target = GetTarget();
     if (!target) {
-        return true;
+        return { true, 0 };
     } else if (!target->GetRenderProperties().GetVisible()) {
         target->RemoveModifier(property_->GetId());
-        return true;
+        return { true, 0 };
     }
 
     int64_t deltaTime = time - animationFraction_.GetLastFrameTime();
@@ -65,9 +65,9 @@ bool RSRenderParticleAnimation::Animate(int64_t time)
         if (target) {
             target->RemoveModifier(property_->GetId());
         }
-        return true;
+        return { true, 0 };
     }
-    return false;
+    return { false, 0 };
 }
 
 void RSRenderParticleAnimation::UpdateEmitter(const std::vector<std::shared_ptr<EmitterUpdater>>& emitterUpdaters)

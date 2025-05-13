@@ -159,7 +159,7 @@ HWTEST_F(RSAnimationManagerTest, AnimateTest001, TestSize.Level1)
     int64_t time = 10;
     bool nodeIsOnTheTree = false;
     RSSurfaceNodeAbilityState abilityState = RSSurfaceNodeAbilityState::FOREGROUND;
-    rsAnimationManager.Animate(time, nodeIsOnTheTree, abilityState);
+    rsAnimationManager.Animate(time, 0, nodeIsOnTheTree, abilityState);
     ASSERT_NE(time, 0);
 }
 

@@ -140,7 +140,8 @@ bool DoSetAnimateResult(const uint8_t* data, size_t size)
     bool flag1 = GetData<bool>();
     bool flag2 = GetData<bool>();
     bool flag3 = GetData<bool>();
-    std::tuple<bool, bool, bool> result(flag1, flag2, flag3);
+    int64_t delayTime = GetData<int64_t>();
+    std::tuple<bool, bool, bool, int64_t> result(flag1, flag2, flag3, delayTime);
     rsRenderDisplaySync.SetAnimateResult(result);
     return true;
 }
