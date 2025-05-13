@@ -541,7 +541,7 @@ void RSRenderNodeDrawable::DrawDfxForCacheInfo(
         }
     }
 
-    if (autoCacheDrawingEnable_ && !isDrawingCacheDfxEnabled_) {
+    if (autoCacheDrawingEnable_) {
         for (const auto& info : autoCacheRenderNodeInfos_) {
             RSUniRenderUtil::DrawRectForDfx(
                 canvas, info.first, Drawing::Color::COLOR_BLUE, 0.2f, info.second); // alpha 0.2 by default

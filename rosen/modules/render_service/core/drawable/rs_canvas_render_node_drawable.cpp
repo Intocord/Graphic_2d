@@ -99,7 +99,7 @@ void RSCanvasRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
         return;
     }
 
-    if (LIKELY(isDrawingCacheEnabled_)) {
+    if (LIKELY(autoCacheEnable_)) {
         BeforeDrawCache(nodeCacheType_, canvas, *params, isOpincDropNodeExt_);
         if (!drawBlurForCache_) {
             GenerateCacheIfNeed(canvas, *params);
@@ -107,7 +107,14 @@ void RSCanvasRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
         CheckCacheTypeAndDraw(canvas, *params);
         AfterDrawCache(nodeCacheType_, canvas, *params, isOpincDropNodeExt_, opincRootTotalCount_);
     } else {
-        RSRenderNodeDrawable::OnDraw(canvas);
+        if (LIKELY(isDrawingCacheEnabled_)) {
+            if (!drawBlurForCache_) {
+                GenerateCacheIfNeed(canvas, *params);
+            }
+            CheckCacheTypeAndDraw(canvas, *params);
+        } else {
+            RSRenderNodeDrawable::OnDraw(canvas);
+        }
     }
     paintFilterCanvas->SetHDRBrightness(hdrBrightness);
     RSRenderNodeDrawable::ProcessedNodeCountInc();
