@@ -20,7 +20,10 @@
 #undef CALL_HOOK_API
 #define CALL_HOOK_API(api, ...)                                         \
     do {                                                                \
-        if (OHOS::EglCoreInit() && OHOS::CheckEglWrapperApi(#api)) {    \
+        bool eglCoreInitRet = OHOS::EglCoreInit();                      \
+        if (eglCoreInitRet && OHOS::gWrapperHook.useMesa) {             \
+            OHOS::gWrapperHook.egl.api(__VA_ARGS__);                    \
+        } else if (eglCoreInitRet && OHOS::CheckEglWrapperApi(#api)) {  \
             OHOS::gWrapperHook.wrapper.api(__VA_ARGS__);                \
         } else {                                                        \
             WLOGE("%{public}s is invalid.", #api);                      \
@@ -31,7 +34,10 @@
 #undef CALL_HOOK_API_RET
 #define CALL_HOOK_API_RET(api, ...)                                     \
     do {                                                                \
-        if (OHOS::EglCoreInit() && OHOS::CheckEglWrapperApi(#api)) {    \
+        bool eglCoreInitRet = OHOS::EglCoreInit();                      \
+        if (eglCoreInitRet && OHOS::gWrapperHook.useMesa) {             \
+            return OHOS::gWrapperHook.egl.api(__VA_ARGS__);             \
+        } else if (eglCoreInitRet && OHOS::CheckEglWrapperApi(#api)) {  \
             return OHOS::gWrapperHook.wrapper.api(__VA_ARGS__);         \
         } else {                                                        \
             WLOGE("%{public}s is invalid.", #api);                      \
