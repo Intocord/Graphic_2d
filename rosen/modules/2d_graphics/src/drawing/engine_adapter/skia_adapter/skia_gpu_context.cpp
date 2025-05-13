@@ -372,6 +372,15 @@ void SkiaGPUContext::RegisterDrawOpOverCallback(const std::function<void(int32_t
 #endif
 }
 
+void SkiaGPUContext::RegisterDrawOpOverCallback(const std::function<void(int32_t drawOpCount)>& drawOpOverCallback)
+{
+    if (!grContext_) {
+        LOGD("SkiaGPUContext::RegisterDrawOpOverCallback, grContext_ is nullptr");
+        return;
+    }
+    grContext_->registerDrawOpOverCallback(drawOpOverCallback);
+}
+
 void SkiaGPUContext::PurgeUnlockAndSafeCacheGpuResources()
 {
     if (!grContext_) {
