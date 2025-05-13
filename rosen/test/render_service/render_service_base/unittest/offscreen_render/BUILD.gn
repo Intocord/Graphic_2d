@@ -31,10 +31,7 @@ ohos_unittest("RSRenderServiceBaseOffscreenRenderTest") {
     "-Dprotected=public",
   ]
 
-  configs = [
-    ":render_test",
-    "$graphic_2d_root/rosen/modules/render_service_base:export_config",
-  ]
+  configs = [ "$graphic_2d_root/rosen/modules/render_service_base:export_config" ]
 
   include_dirs = [
     "$graphic_2d_root/rosen/modules/render_service_base/include",
@@ -60,13 +57,6 @@ ohos_unittest("RSRenderServiceBaseOffscreenRenderTest") {
 }
 
 ###############################################################################
-config("render_test") {
-  visibility = [ ":*" ]
-  include_dirs = [
-    "$ace_root",
-    "$graphic_2d_root/rosen/modules/render_service_base",
-  ]
-}
 
 group("unittest") {
   testonly = true
