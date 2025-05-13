@@ -53,7 +53,7 @@ HWTEST_F(RSRenderNodeMapTest, ObtainScreenLockWindowNodeIdTest, TestSize.Level1)
     surfaceNode = std::make_shared<RSSurfaceRenderNode>(id);
     rsRenderNodeMap.ObtainScreenLockWindowNodeId(surfaceNode);
     ASSERT_EQ(rsRenderNodeMap.screenLockWindowNodeId_, 0);
-    surfaceNode->name_ = "SCBScreenLock";
+    surfaceNode->surfaceWindowType_ = SurfaceWindowType::SCB_SCREEN_LOCK;
     rsRenderNodeMap.ObtainScreenLockWindowNodeId(surfaceNode);
     ASSERT_EQ(rsRenderNodeMap.screenLockWindowNodeId_, 1);
 }
@@ -73,11 +73,11 @@ HWTEST_F(RSRenderNodeMapTest, ObtainLauncherNodeId, TestSize.Level1)
 
     NodeId id = 1;
     surfaceNode = std::make_shared<RSSurfaceRenderNode>(id);
-    surfaceNode->name_ = "SCBDesktop";
+    surfaceNode->surfaceWindowType_ = SurfaceWindowType::SCB_DESKTOP;
     rsRenderNodeMap.ObtainLauncherNodeId(surfaceNode);
-    surfaceNode->name_ = "SCBWallpaper";
+    surfaceNode->surfaceWindowType_ = SurfaceWindowType::SCB_WALLPAPER;
     rsRenderNodeMap.ObtainLauncherNodeId(surfaceNode);
-    surfaceNode->name_ = "SCBNegativeScreen";
+    surfaceNode->surfaceWindowType_ = SurfaceWindowType::SCB_NEGATIVE_SCREEN;
     rsRenderNodeMap.ObtainLauncherNodeId(surfaceNode);
     ASSERT_EQ(rsRenderNodeMap.entryViewNodeId_, 1);
     ASSERT_EQ(rsRenderNodeMap.wallpaperViewNodeId_, 1);
