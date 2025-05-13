@@ -18,6 +18,9 @@
 #include "pipeline/rs_render_node.h"
 #include "platform/common/rs_log.h"
 
+namespace {
+constexpr const uint64_t INVALID_TIME_STAMP = 0;
+}
 namespace OHOS::Rosen {
 void RSContext::RegisterAnimatingRenderNode(const std::shared_ptr<RSRenderNode>& nodePtr)
 {
@@ -88,17 +91,24 @@ void RSContext::AddSyncFinishAnimationList(NodeId nodeId, AnimationId animationI
     needSyncFinishAnimationList_.push_back({nodeId, animationId, token});
 }
 
+uint64_t RSContext::GetCurrentSteadyTimeMs() const
+{
+    auto curTime = std::chrono::steady_clock::now().time_since_epoch();
+    uint64_t curSteadyTime = std::chrono::duration_cast<std::chrono::milliseconds>(curTime).count();
+    return curSteadyTime;
+}
+
 void RSContext::InsertUiCaptureCmdsExecutedFlag(NodeId nodeId, bool flag)
 {
     std::lock_guard<std::mutex> lock(uiCaptureCmdsExecutedMutex_);
     if (!flag) {
         auto iter = uiCaptureCmdsExecutedFlag_.find(nodeId);
         if (iter == uiCaptureCmdsExecutedFlag_.end()) {
-            uiCaptureCmdsExecutedFlag_[nodeId] = false;
+            uiCaptureCmdsExecutedFlag_[nodeId] = std::make_pair(false, GetCurrentSteadyTimeMs());
         }
         return;
     }
-    uiCaptureCmdsExecutedFlag_[nodeId] = flag;
+    uiCaptureCmdsExecutedFlag_[nodeId] = std::make_pair(flag, GetCurrentSteadyTimeMs());
 }
 
 void RSContext::EraseUiCaptureCmdsExecutedFlag(NodeId nodeId)
@@ -107,14 +117,14 @@ void RSContext::EraseUiCaptureCmdsExecutedFlag(NodeId nodeId)
     uiCaptureCmdsExecutedFlag_.erase(nodeId);
 }
 
-bool RSContext::GetUiCaptureCmdsExecutedFlag(NodeId nodeId)
+std::pair<bool, uint64_t> RSContext::GetUiCaptureCmdsExecutedFlag(NodeId nodeId)
 {
     std::lock_guard<std::mutex> lock(uiCaptureCmdsExecutedMutex_);
     auto iter = uiCaptureCmdsExecutedFlag_.find(nodeId);
     if (iter != uiCaptureCmdsExecutedFlag_.end()) {
         return iter->second;
     } else {
-        return true;
+        return std::make_pair(true, INVALID_TIME_STAMP);
     }
 }
 } // namespace OHOS::Rosen
