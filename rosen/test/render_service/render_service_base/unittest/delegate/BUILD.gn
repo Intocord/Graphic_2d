@@ -52,10 +52,7 @@ ohos_unittest("RSRenderServiceBaseDelegateTest") {
 ###############################################################################
 config("delegate_test") {
   visibility = [ ":*" ]
-  include_dirs = [
-    "$ace_root",
-    "//foundation/graphic/graphic_2d/rosen/modules/render_service_base",
-  ]
+  include_dirs = [ "//foundation/graphic/graphic_2d/rosen/modules/render_service_base" ]
 
   cflags = [
     "-Dprivate=public",
