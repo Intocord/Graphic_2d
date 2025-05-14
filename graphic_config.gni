@@ -412,7 +412,7 @@ if (defined(is_arkui_x) && is_arkui_x) {
                 _graphic_2d_adapter_dir,
               ])
 }
-adapters = exec_script("$ace_root/build/search.py",
+adapters = exec_script("$graphic_2d_root/utils/build/copy_arkui_search.py",
                        [ _graphic_2d_adapter_dir ],
                        "list lines")
 if (defined(use_clang_coverage) && use_clang_coverage) {
