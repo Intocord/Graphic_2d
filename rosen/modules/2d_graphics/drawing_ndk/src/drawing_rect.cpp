@@ -28,6 +28,11 @@ static Rect* CastToRect(OH_Drawing_Rect* cRect)
     return reinterpret_cast<Rect*>(cRect);
 }
 
+static const Rect* CastToRect(const OH_Drawing_Rect* cRect)
+{
+    return reinterpret_cast<const Rect*>(cRect);
+}
+
 OH_Drawing_Rect* OH_Drawing_RectCreate(float left, float top, float right, float bottom)
 {
     return (OH_Drawing_Rect*)new Rect(left, top, right, bottom);
@@ -42,6 +47,17 @@ bool OH_Drawing_RectIntersect(OH_Drawing_Rect* cRect, const OH_Drawing_Rect* oth
         return false;
     }
     return rect->Intersect(*otherRect);
+}
+
+OH_Drawing_ErrorCode OH_Drawing_RectIsEmpty(const OH_Drawing_Rect* cRect, bool* isEmpty)
+{
+    const Rect* rect = CastToRect(cRect);
+    if (rect == nullptr || isEmpty == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+
+    *isEmpty = rect->IsEmpty();
+    return OH_DRAWING_SUCCESS;
 }
 
 bool OH_Drawing_RectJoin(OH_Drawing_Rect* cRect, const OH_Drawing_Rect* other)
@@ -175,6 +191,56 @@ void OH_Drawing_RectCopy(OH_Drawing_Rect* sRect, OH_Drawing_Rect* dRect)
     rectSrc->SetBottom(rectDst->GetBottom());
 }
 
+OH_Drawing_ErrorCode OH_Drawing_RectRound(OH_Drawing_Rect* dRect)
+{
+    Rect* rect = CastToRect(dRect);
+    if (rect == nullptr) {
+    return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    rect->Round();
+    return OH_DRAWING_SUCCESS;
+}
+
+OH_Drawing_ErrorCode OH_Drawing_RectRoundOut(OH_Drawing_Rect* sRect, OH_Drawing_Rect* dRect)
+{
+    Rect* rectSrc = CastToRect(sRect);
+    if (rectSrc == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    Rect* rectDst = CastToRect(dRect);
+    if (rectDst == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    RectI rect = rectSrc->RoundOut();
+    rectDst->SetLeft(rect.GetLeft());
+    rectDst->SetTop(rect.GetTop());
+    rectDst->SetRight(rect.GetRight());
+    rectDst->SetBottom(rect.GetBottom());
+    return OH_DRAWING_SUCCESS;
+}
+
+OH_Drawing_ErrorCode OH_Drawing_RectOffset(OH_Drawing_Rect* cRect, float dx, float dy)
+{
+    Rect* rect = CastToRect(cRect);
+    if (rect == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+
+    rect->Offset(dx, dy);
+    return OH_DRAWING_SUCCESS;
+}
+
+OH_Drawing_ErrorCode OH_Drawing_RectSort(OH_Drawing_Rect* cRect)
+{
+    Rect* rect = CastToRect(cRect);
+    if (rect == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+
+    rect->Sort();
+    return OH_DRAWING_SUCCESS;
+}
+
 void OH_Drawing_RectDestroy(OH_Drawing_Rect* cRect)
 {
     if (!cRect) {
@@ -239,5 +305,28 @@ OH_Drawing_ErrorCode OH_Drawing_RectDestroyArray(OH_Drawing_Array* rectArray)
     }
     delete[] reinterpret_cast<Rect*>(obj->addr);
     delete obj;
+    return OH_DRAWING_SUCCESS;
+}
+
+OH_Drawing_ErrorCode OH_Drawing_RectEquals(OH_Drawing_Rect* cRect, OH_Drawing_Rect* dRect, bool* rectEquals)
+{
+    if (cRect == nullptr || dRect == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+
+    if (rectEquals == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+
+    Rect* rect = CastToRect(cRect);
+    Rect* rectDst = CastToRect(dRect);
+    if (rect == nullptr || rectDst == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+
+    RectF r1(rect->GetLeft(), rect->GetTop(), rect->GetRight(), rect->GetBottom());
+    RectF r2(rectDst->GetLeft(), rectDst->GetTop(), rectDst->GetRight(), rectDst->GetBottom());
+    *rectEquals = (r1 == r2);
+
     return OH_DRAWING_SUCCESS;
 }

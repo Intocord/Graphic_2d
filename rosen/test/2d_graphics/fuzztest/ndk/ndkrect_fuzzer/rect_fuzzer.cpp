@@ -98,6 +98,79 @@ void RectFuzzTest001(const uint8_t* data, size_t size)
     OH_Drawing_RectDestroy(rect1);
     return;
 }
+
+void RectFuzzTest002(const uint8_t* data, size_t size)
+{
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    float left = GetObject<float>();
+    float top = GetObject<float>();
+    float right = GetObject<float>();
+    float bottom = GetObject<float>();
+    bool isEmpty = GetObject<bool>();
+    float dx = GetObject<float>();
+    float dy = GetObject<float>();
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(left, top, right, bottom);
+
+    OH_Drawing_RectIsEmpty(nullptr, &isEmpty);
+    OH_Drawing_RectIsEmpty(rect, &isEmpty);
+
+    OH_Drawing_RectOffset(nullptr, dx, dy);
+    OH_Drawing_RectOffset(rect, dx, dy);
+
+    OH_Drawing_RectSort(nullptr);
+    OH_Drawing_RectSort(rect);
+
+    OH_Drawing_RectDestroy(rect);
+    return;
+}
+
+void RectFuzzTest003(const uint8_t* data, size_t size)
+{
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    float left = GetObject<float>();
+    float top = GetObject<float>();
+    float right = GetObject<float>();
+    float bottom = GetObject<float>();
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(left, top, right, bottom);
+    OH_Drawing_Rect* otherRect = OH_Drawing_RectCreate(left, top, right, bottom);
+
+    OH_Drawing_RectRound(rect);
+
+    OH_Drawing_RectRoundOut(rect, nullptr);
+    OH_Drawing_RectRoundOut(nullptr, otherRect);
+    OH_Drawing_RectRoundOut(rect, otherRect);
+
+    OH_Drawing_RectDestroy(rect);
+    OH_Drawing_RectDestroy(otherRect);
+    return;
+}
+
+void RectFuzzTest004(const uint8_t* data, size_t size)
+{
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    float left = GetObject<float>();
+    float top = GetObject<float>();
+    float right = GetObject<float>();
+    float bottom = GetObject<float>();
+    OH_Drawing_Rect* srcRect = OH_Drawing_RectCreate(left, top, right, bottom);
+    float otherLeft = GetObject<float>();
+    float otherTop = GetObject<float>();
+    float otherRight = GetObject<float>();
+    float otherBottom = GetObject<float>();
+    OH_Drawing_Rect* dstRect = OH_Drawing_RectCreate(otherLeft, otherTop, otherRight, otherBottom);
+    bool rectEquals = GetObject<bool>();
+    OH_Drawing_RectEquals(srcRect, dstRect, &rectEquals);
+    return;
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
@@ -108,5 +181,8 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     /* Run your code on data */
     OHOS::Rosen::Drawing::RectFuzzTest000(data, size);
     OHOS::Rosen::Drawing::RectFuzzTest001(data, size);
+    OHOS::Rosen::Drawing::RectFuzzTest002(data, size);
+    OHOS::Rosen::Drawing::RectFuzzTest003(data, size);
+    OHOS::Rosen::Drawing::RectFuzzTest004(data, size);
     return 0;
 }

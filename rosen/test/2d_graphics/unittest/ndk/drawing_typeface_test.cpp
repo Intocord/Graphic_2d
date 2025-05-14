@@ -18,6 +18,7 @@
 #include "drawing_path.h"
 #include "drawing_typeface.h"
 #include "gtest/gtest.h"
+#include "drawing_font.h"
 
 #ifdef RS_ENABLE_VK
 #include "platform/ohos/backend/rs_vulkan_context.h"
@@ -224,6 +225,37 @@ HWTEST_F(NativeDrawingTypefaceTest, OH_Drawing_TypefaceCreateFromCurrent002, Tes
 
     OH_Drawing_FontArgumentsDestroy(fontArgs);
     OH_Drawing_TypefaceDestroy(current);
+}
+
+/*
+ * @tc.name: OH_Drawing_TypefaceIsEqual
+ * @tc.desc: Test OH_Drawing_TypefaceIsEqual001
+ * @tc.type: FUNC
+ */
+HWTEST_F(NativeDrawingTypefaceTest, OH_Drawing_TypefaceIsEqual001, TestSize.Level1)
+{
+    bool isEqual = false;
+    OH_Drawing_Font* font = OH_Drawing_FontCreate();
+    OH_Drawing_Typeface* typeface = OH_Drawing_TypefaceCreateDefault();
+    EXPECT_NE(typeface, nullptr);
+    OH_Drawing_FontSetTypeface(font, typeface);
+    OH_Drawing_Typeface* current = OH_Drawing_FontGetTypeface(font);
+    EXPECT_NE(current, nullptr);
+    OH_Drawing_Typeface* other = OH_Drawing_TypefaceCreateFromFile("/system/fonts/HarmonyOS_Sans.ttf", 0);
+    EXPECT_NE(other, nullptr);
+    EXPECT_EQ(OH_Drawing_TypefaceIsEqual(typeface, current, &isEqual), OH_DRAWING_SUCCESS);
+    EXPECT_EQ(isEqual, true);
+
+    EXPECT_EQ(OH_Drawing_TypefaceIsEqual(typeface, other, &isEqual), OH_DRAWING_SUCCESS);
+    EXPECT_EQ(isEqual, false);
+
+    EXPECT_EQ(OH_Drawing_TypefaceIsEqual(nullptr, other, &isEqual), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_TypefaceIsEqual(typeface, nullptr, &isEqual), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_TypefaceIsEqual(typeface, other, nullptr), OH_DRAWING_ERROR_INVALID_PARAMETER);
+
+    OH_Drawing_FontDestroy(font);
+    OH_Drawing_TypefaceDestroy(typeface);
+    OH_Drawing_TypefaceDestroy(other);
 }
 } // namespace Drawing
 } // namespace Rosen

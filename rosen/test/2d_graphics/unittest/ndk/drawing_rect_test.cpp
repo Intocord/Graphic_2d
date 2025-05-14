@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2024-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -570,6 +570,51 @@ HWTEST_F(NativeDrawingRectTest, NativeDrawingRectTest_RectCopy001, TestSize.Leve
 }
 
 /*
+ * @tc.name: NativeDrawingRectRoundTest
+ * @tc.desc: test for round of rect.
+ * @tc.type: FUNC
+ * @tc.require: IAXE43
+ */
+HWTEST_F(NativeDrawingRectTest, NativeDrawingRectRoundTest, TestSize.Level1)
+{
+    OH_Drawing_Rect *rect = OH_Drawing_RectCreate(100.1, 200.5, 500.3, 300.6);
+    EXPECT_NE(nullptr, rect);
+    EXPECT_EQ(OH_Drawing_RectRound(nullptr), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_RectRound(rect), OH_DRAWING_SUCCESS);
+    EXPECT_TRUE(IsScalarAlmostEqual(OH_Drawing_RectGetLeft(rect), 100.f)); // 100 means right
+    EXPECT_TRUE(IsScalarAlmostEqual(OH_Drawing_RectGetTop(rect), 201.f)); // 201 means top
+    EXPECT_TRUE(IsScalarAlmostEqual(OH_Drawing_RectGetRight(rect), 500.f)); // 500 means right
+    EXPECT_TRUE(IsScalarAlmostEqual(OH_Drawing_RectGetBottom(rect), 301.f)); // 301 means bottom
+
+    OH_Drawing_RectDestroy(rect);
+}
+
+/*
+ * @tc.name: NativeDrawingRectRoundOutTest
+ * @tc.desc: test for roundOut of rect.
+ * @tc.type: FUNC
+ * @tc.require: IAXE43
+ */
+HWTEST_F(NativeDrawingRectTest, NativeDrawingRectRoundOutTest, TestSize.Level1)
+{
+    OH_Drawing_Rect *sRect = OH_Drawing_RectCreate(100.1, 200.5, 500.3, 300.6);
+    OH_Drawing_Rect *dRect = OH_Drawing_RectCreate(0, 0, 0, 0);
+    EXPECT_NE(nullptr, sRect);
+    EXPECT_NE(nullptr, dRect);
+    EXPECT_EQ(OH_Drawing_RectRoundOut(nullptr, nullptr), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_RectRoundOut(sRect, nullptr), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_RectRoundOut(nullptr, dRect), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_RectRoundOut(sRect, dRect), OH_DRAWING_SUCCESS);
+    EXPECT_TRUE(IsScalarAlmostEqual(OH_Drawing_RectGetLeft(dRect), 100.f)); // 100 means right
+    EXPECT_TRUE(IsScalarAlmostEqual(OH_Drawing_RectGetTop(dRect), 200.f)); // 200 means top
+    EXPECT_TRUE(IsScalarAlmostEqual(OH_Drawing_RectGetRight(dRect), 501.f)); // 501 means right
+    EXPECT_TRUE(IsScalarAlmostEqual(OH_Drawing_RectGetBottom(dRect), 301.f)); // 301 means bottom
+
+    OH_Drawing_RectDestroy(sRect);
+    OH_Drawing_RectDestroy(dRect);
+}
+
+/*
  * @tc.name: NativeDrawingRectTest_CreateArray001
  * @tc.desc: test for nomral use of OH_Drawing_RectCreateArray
  * @tc.type: FUNC
@@ -687,6 +732,143 @@ HWTEST_F(NativeDrawingRectTest, NativeDrawingRectTest_DestroyArray001, TestSize.
 HWTEST_F(NativeDrawingRectTest, NativeDrawingRectTest_DestroyArray002, TestSize.Level1)
 {
     EXPECT_EQ(OH_Drawing_RectDestroyArray(nullptr), OH_DRAWING_ERROR_INVALID_PARAMETER);
+}
+
+/*
+ * @tc.name: NativeDrawingRectTest_IsEmpty001
+ * @tc.desc: test for the rectangle whether is empty.
+ * @tc.type: FUNC
+ * @tc.require: IAXE43
+ */
+HWTEST_F(NativeDrawingRectTest, NativeDrawingRectTest_IsEmpty001, TestSize.Level1)
+{
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(100, 100, 300, 400); // 100, 100, 300, 400 means rect coordinates
+    EXPECT_NE(rect, nullptr);
+    OH_Drawing_ErrorCode drawingErrorCode = OH_DRAWING_SUCCESS;
+    bool isEmpty = true;
+    drawingErrorCode = OH_Drawing_RectIsEmpty(nullptr, &isEmpty);
+    EXPECT_EQ(drawingErrorCode, OH_DRAWING_ERROR_INVALID_PARAMETER);
+    drawingErrorCode = OH_Drawing_RectIsEmpty(rect, nullptr);
+    EXPECT_EQ(drawingErrorCode, OH_DRAWING_ERROR_INVALID_PARAMETER);
+    drawingErrorCode = OH_Drawing_RectIsEmpty(rect, &isEmpty);
+    EXPECT_EQ(drawingErrorCode, OH_DRAWING_SUCCESS);
+    EXPECT_EQ(isEmpty, false);
+
+    OH_Drawing_RectDestroy(rect);
+}
+
+/*
+ * @tc.name: NativeDrawingRectTest_IsEmpty002
+ * @tc.desc: test for the rectangle whether is empty.
+ * @tc.type: FUNC
+ * @tc.require: IAXE43
+ */
+HWTEST_F(NativeDrawingRectTest, NativeDrawingRectTest_IsEmpty002, TestSize.Level1)
+{
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(300, 400, 100, 100); // 300, 400, 100, 100 means rect coordinates
+    EXPECT_NE(rect, nullptr);
+    OH_Drawing_ErrorCode drawingErrorCode = OH_DRAWING_SUCCESS;
+    bool isEmpty = false;
+    drawingErrorCode = OH_Drawing_RectIsEmpty(nullptr, &isEmpty);
+    EXPECT_EQ(drawingErrorCode, OH_DRAWING_ERROR_INVALID_PARAMETER);
+    drawingErrorCode = OH_Drawing_RectIsEmpty(rect, nullptr);
+    EXPECT_EQ(drawingErrorCode, OH_DRAWING_ERROR_INVALID_PARAMETER);
+    drawingErrorCode = OH_Drawing_RectIsEmpty(rect, &isEmpty);
+    EXPECT_EQ(drawingErrorCode, OH_DRAWING_SUCCESS);
+    EXPECT_EQ(isEmpty, true);
+
+    OH_Drawing_Rect* rect2 = OH_Drawing_RectCreate(0, 0, 0, 0);
+    EXPECT_NE(rect2, nullptr);
+    drawingErrorCode = OH_Drawing_RectIsEmpty(rect2, &isEmpty);
+    EXPECT_EQ(drawingErrorCode, OH_DRAWING_SUCCESS);
+    EXPECT_EQ(isEmpty, true);
+
+    OH_Drawing_RectDestroy(rect);
+    OH_Drawing_RectDestroy(rect2);
+}
+
+/*
+ * @tc.name: NativeDrawingRectTest_Offset001
+ * @tc.desc: test for the rectangle offset by coordinates.
+ * @tc.type: FUNC
+ * @tc.require: IAXE43
+ */
+HWTEST_F(NativeDrawingRectTest, NativeDrawingRectTest_Offset001, TestSize.Level1)
+{
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(100, 100, 200, 300); // 100, 100, 200, 300 means rect coordinates
+    EXPECT_NE(rect, nullptr);
+    OH_Drawing_ErrorCode drawingErrorCode = OH_DRAWING_SUCCESS;
+    drawingErrorCode = OH_Drawing_RectOffset(nullptr, 100.f, 200.f); // 100.f, 200.f means offset coordinates
+    EXPECT_EQ(drawingErrorCode, OH_DRAWING_ERROR_INVALID_PARAMETER);
+    drawingErrorCode = OH_Drawing_RectOffset(rect, 100.f, 200.f); // 100.f, 200.f means offset coordinates
+    EXPECT_EQ(drawingErrorCode, OH_DRAWING_SUCCESS);
+
+    float left = OH_Drawing_RectGetLeft(rect);
+    EXPECT_TRUE(IsScalarAlmostEqual(left, 200)); // 200 means left
+    float top = OH_Drawing_RectGetTop(rect);
+    EXPECT_TRUE(IsScalarAlmostEqual(top, 300)); // 300 means top
+
+    drawingErrorCode = OH_Drawing_RectOffset(rect, -50.f, -100.f); // 100.f, 200.f means offset coordinates
+    EXPECT_EQ(drawingErrorCode, OH_DRAWING_SUCCESS);
+    left = OH_Drawing_RectGetLeft(rect);
+    EXPECT_TRUE(IsScalarAlmostEqual(left, 150)); // 150 means left
+    top = OH_Drawing_RectGetTop(rect);
+    EXPECT_TRUE(IsScalarAlmostEqual(top, 200)); // 200 means top
+
+    OH_Drawing_RectDestroy(rect);
+}
+
+/*
+ * @tc.name: NativeDrawingRectTest_Sort001
+ * @tc.desc: test for the rectangle by swapping the invalid rectangle.
+ * @tc.type: FUNC
+ * @tc.require: IAXE43
+ */
+HWTEST_F(NativeDrawingRectTest, NativeDrawingRectTest_Sort001, TestSize.Level1)
+{
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(300, 400, 100, 200); // 300, 400, 100, 200 means rect coordinates
+    EXPECT_NE(rect, nullptr);
+    OH_Drawing_ErrorCode drawingErrorCode = OH_DRAWING_SUCCESS;
+    drawingErrorCode = OH_Drawing_RectSort(nullptr);
+    EXPECT_EQ(drawingErrorCode, OH_DRAWING_ERROR_INVALID_PARAMETER);
+    drawingErrorCode = OH_Drawing_RectSort(rect);
+    EXPECT_EQ(drawingErrorCode, OH_DRAWING_SUCCESS);
+
+    float left = OH_Drawing_RectGetLeft(rect);
+    EXPECT_TRUE(IsScalarAlmostEqual(left, 100)); // 100 means left
+    float top = OH_Drawing_RectGetTop(rect);
+    EXPECT_TRUE(IsScalarAlmostEqual(top, 200)); // 200 means top
+
+    OH_Drawing_RectDestroy(rect);
+}
+
+/*
+ * @tc.name: NativeOH_Drawing_RectEquals001
+ * @tc.desc: test for OH_Drawing_RectEquals
+ * @tc.type: FUNC
+ * @tc.require: IAXE43
+ */
+HWTEST_F(NativeDrawingRectTest, NativeOH_Drawing_RectEquals001, TestSize.Level1)
+{
+    OH_Drawing_Rect* cRect = OH_Drawing_RectCreate(10, 10, 10, 10);
+    OH_Drawing_Rect* dRect = OH_Drawing_RectCreate(20, 20, 20, 20);
+    bool rectEquals = false;
+    auto result = OH_Drawing_RectEquals(nullptr, dRect, &rectEquals);
+    EXPECT_EQ(result, OH_DRAWING_ERROR_INVALID_PARAMETER);
+    result = OH_Drawing_RectEquals(cRect, nullptr, &rectEquals);
+    EXPECT_EQ(result, OH_DRAWING_ERROR_INVALID_PARAMETER);
+    result = OH_Drawing_RectEquals(cRect, dRect, nullptr);
+    EXPECT_EQ(result, OH_DRAWING_ERROR_INVALID_PARAMETER);
+    result = OH_Drawing_RectEquals(cRect, dRect, &rectEquals);
+    EXPECT_EQ(result, OH_DRAWING_SUCCESS);
+    EXPECT_EQ(rectEquals, false);
+
+    result = OH_Drawing_RectEquals(cRect, cRect, &rectEquals);
+    EXPECT_EQ(result, OH_DRAWING_SUCCESS);
+    EXPECT_EQ(rectEquals, true);
+
+    OH_Drawing_RectDestroy(cRect);
+    OH_Drawing_RectDestroy(dRect);
 }
 } // namespace Drawing
 } // namespace Rosen
