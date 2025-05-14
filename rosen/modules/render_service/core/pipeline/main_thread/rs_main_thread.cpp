@@ -3487,6 +3487,7 @@ void RSMainThread::SetVsyncInfo(uint64_t timestamp)
 
 void RSMainThread::Animate(uint64_t timestamp)
 {
+    // yanghua test
     RS_TRACE_FUNC();
     lastAnimateTimestamp_ = timestamp;
     rsCurrRange_.Reset();
@@ -3504,6 +3505,7 @@ void RSMainThread::Animate(uint64_t timestamp)
     bool isRateDeciderEnabled = (context_->animatingNodeList_.size() <= CAL_NODE_PREFERRED_FPS_LIMIT);
     bool isDisplaySyncEnabled = true;
     int64_t period = 0;
+    int64_t minLeftDelayTime = INT64_MAX;
     if (receiver_) {
         receiver_->GetVSyncPeriod(period);
     }
@@ -3515,7 +3517,7 @@ void RSMainThread::Animate(uint64_t timestamp)
     // iterate and animate all animating nodes, remove if animation finished
     EraseIf(context_->animatingNodeList_,
         [this, timestamp, period, isDisplaySyncEnabled, isRateDeciderEnabled, &totalAnimationSize,
-        &curWinAnim, &needRequestNextVsync, &isCalculateAnimationValue, &needPrintAnimationDFX,
+        &curWinAnim, &needRequestNextVsync, &isCalculateAnimationValue, &needPrintAnimationDFX, &minLeftDelayTime,
         &animationPids](const auto& iter) -> bool {
         auto node = iter.second.lock();
         if (node == nullptr) {
@@ -3537,8 +3539,9 @@ void RSMainThread::Animate(uint64_t timestamp)
             return 0;
         };
         node->animationManager_.SetRateDeciderEnable(isRateDeciderEnabled, frameRateGetFunc);
-        auto [hasRunningAnimation, nodeNeedRequestNextVsync, nodeCalculateAnimationValue] =
-            node->Animate(timestamp, period, isDisplaySyncEnabled);
+        auto [hasRunningAnimation, nodeNeedRequestNextVsync, nodeCalculateAnimationValue, leftDelayTime] =
+            node->Animate(timestamp, minLeftDelayTime, period, isDisplaySyncEnabled);
+        minLeftDelayTime = std::min(leftDelayTime, minLeftDelayTime);
         if (!hasRunningAnimation) {
             node->InActivateDisplaySync();
             RS_LOGD("RSMainThread::Animate removing finished animating node %{public}" PRIu64, node->GetId());
@@ -3579,9 +3582,20 @@ void RSMainThread::Animate(uint64_t timestamp)
     doWindowAnimate_ = curWinAnim;
     RS_LOGD("RSMainThread::Animate end, animating nodes remains, has window animation: %{public}d", curWinAnim);
 
+    constexpr int64_t oneFrameTimeInFPS60 = 1000 / 60;
     if (needRequestNextVsync) {
         HgmEnergyConsumptionPolicy::Instance().StatisticAnimationTime(timestamp / NS_PER_MS);
-        RequestNextVSync("animate", timestamp_);
+        auto RequestNextVSyncTask = [this]() {
+            RS_TRACE_NAME("Animate with delay RequestNextVSync");
+            RequestNextVSync("animate", timestamp_);
+        };
+        if (minLeftDelayTime > oneFrameTimeInFPS60) {
+            RS_TRACE_NAME_FMT("Animate minLeftDelayTime: %ld", minLeftDelayTime);
+            PostTask(RequestNextVSyncTask, "animate_request_next_vsync", minLeftDelayTime - oneFrameTimeInFPS60,
+                AppExecFwk::EventQueue::Priority::IMMEDIATE);
+        } else {
+            RequestNextVSync("animate", timestamp_);
+        }
     } else if (isUniRender_) {
 #ifdef RS_ENABLE_GPU
         isImplicitAnimationEnd_ = true;

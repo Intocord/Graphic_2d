@@ -141,19 +141,20 @@ pid_t RSAnimationManager::GetAnimationPid() const
     return 0;
 }
 
-std::tuple<bool, bool, bool> RSAnimationManager::Animate(int64_t time, bool nodeIsOnTheTree,
-    RSSurfaceNodeAbilityState abilityState)
+std::tuple<bool, bool, bool, int64_t> RSAnimationManager::Animate(
+    int64_t time, int64_t minLeftDelayTime, bool nodeIsOnTheTree, RSSurfaceNodeAbilityState abilityState)
 {
     // process animation
     bool hasRunningAnimation = false;
     bool needRequestNextVsync = false;
     // isCalculateAnimationValue is embedded modify for stat animate frame drop
     bool isCalculateAnimationValue = false;
+    int64_t minLeftDelayTimeNode = INT64_MAX;
     rsRange_.Reset();
     rateDecider_.Reset();
     // iterate and execute all animations, remove finished animations
-    EraseIf(animations_, [this, &hasRunningAnimation, time,
-        &needRequestNextVsync, nodeIsOnTheTree, &isCalculateAnimationValue, abilityState](auto& iter) -> bool {
+    EraseIf(animations_, [this, &hasRunningAnimation, time, &needRequestNextVsync, nodeIsOnTheTree,
+        &isCalculateAnimationValue, abilityState, &minLeftDelayTimeNode, minLeftDelayTime](auto& iter) -> bool {
         auto& animation = iter.second;
         // infinite iteration animation out of the tree or in the background does not request vsync
         if ((!nodeIsOnTheTree || abilityState == RSSurfaceNodeAbilityState::BACKGROUND) &&
@@ -165,7 +166,8 @@ std::tuple<bool, bool, bool> RSAnimationManager::Animate(int64_t time, bool node
         if (abilityState == RSSurfaceNodeAbilityState::BACKGROUND) {
             animation->Finish();
         }
-        bool isFinished = animation->Animate(time);
+        auto [isFinished, leftDelayTime] = animation->Animate(time, minLeftDelayTime);
+        minLeftDelayTimeNode = std::min(leftDelayTime, minLeftDelayTimeNode);
         if (isFinished) {
             isCalculateAnimationValue = true;
             OnAnimationFinished(animation);
@@ -188,7 +190,7 @@ std::tuple<bool, bool, bool> RSAnimationManager::Animate(int64_t time, bool node
     rateDecider_.MakeDecision(frameRateGetFunc_);
     isCalculateAnimationValue = isCalculateAnimationValue && nodeIsOnTheTree;
 
-    return { hasRunningAnimation, needRequestNextVsync, isCalculateAnimationValue };
+    return { hasRunningAnimation, needRequestNextVsync, isCalculateAnimationValue, minLeftDelayTimeNode };
 }
 
 void RSAnimationManager::SetRateDeciderEnable(bool enabled, const FrameRateGetFunc& func)

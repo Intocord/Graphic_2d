@@ -187,15 +187,15 @@ HWTEST_F(RSRenderNodeTest2, Animate, TestSize.Level1)
     int64_t timestamp = 4;
     int64_t period = 2;
     bool isDisplaySyncEnabled = true;
-    node.Animate(timestamp, period, isDisplaySyncEnabled);
+    node.Animate(timestamp, 0, period, isDisplaySyncEnabled);
     node.displaySync_ = std::make_shared<RSRenderDisplaySync>(1);
-    node.Animate(timestamp, period, isDisplaySyncEnabled);
+    node.Animate(timestamp, 0, period, isDisplaySyncEnabled);
     auto context_shared = std::make_shared<RSContext>();
     std::weak_ptr<RSContext> context2 = context_shared;
     RSRenderNode node2(id, context2);
-    node2.Animate(timestamp, period, isDisplaySyncEnabled);
+    node2.Animate(timestamp, 0, period, isDisplaySyncEnabled);
     RSSurfaceRenderNode node3(id, context2);
-    node3.Animate(timestamp, period, isDisplaySyncEnabled);
+    node3.Animate(timestamp, 0, period, isDisplaySyncEnabled);
     ASSERT_TRUE(true);
 }
 
