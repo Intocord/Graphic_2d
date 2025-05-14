@@ -223,3 +223,21 @@ OH_Drawing_ErrorCode OH_Drawing_FontArgumentsDestroy(OH_Drawing_FontArguments* c
     delete CastToFontArgumentsHelper(cFontArguments);
     return OH_DRAWING_SUCCESS;
 }
+
+OH_Drawing_ErrorCode OH_Drawing_TypefaceIsEqual(OH_Drawing_Typeface* typeface, OH_Drawing_Typeface* other,
+    bool* isEqual)
+{
+    if (isEqual == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    Typeface* current = reinterpret_cast<Typeface*>(typeface);
+    if (current == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    Typeface* drawingTypeface = reinterpret_cast<Typeface*>(other);
+    if (drawingTypeface == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    *isEqual = current->GetUniqueID() == drawingTypeface->GetUniqueID();
+    return OH_DRAWING_SUCCESS;
+}

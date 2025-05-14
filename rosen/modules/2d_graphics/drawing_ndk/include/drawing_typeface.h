@@ -172,6 +172,22 @@ OH_Drawing_ErrorCode OH_Drawing_FontArgumentsAddVariation(OH_Drawing_FontArgumen
  */
 OH_Drawing_ErrorCode OH_Drawing_FontArgumentsDestroy(OH_Drawing_FontArguments* fontArguments);
 
+/**
+ * @brief Indicates whether two <b>OH_Drawing_Typeface</b> objects are equal.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param typeface Indicates the pointer to an <b>OH_Drawing_Typeface</b> object.
+ * @param other Indicates the pointer to an <b>OH_Drawing_Typeface</b> object.
+ * @param isEqual Indicates results.
+ * @return Returns the error code.
+ *         Returns {@link OH_DRAWING_SUCCESS} if the operation is successful.
+ *         Returns {@link OH_DRAWING_ERROR_INVALID_PARAMETER} if any of typeface, other and isEqual is nullptr.
+ * @since 16
+ * @version 1.0
+ */
+OH_Drawing_ErrorCode OH_Drawing_TypefaceIsEqual(OH_Drawing_Typeface* typeface, OH_Drawing_Typeface* other,
+    bool* isEqual);
+
 #ifdef __cplusplus
 }
 #endif

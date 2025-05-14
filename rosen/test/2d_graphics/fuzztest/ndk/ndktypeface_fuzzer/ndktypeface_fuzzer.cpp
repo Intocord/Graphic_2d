@@ -106,6 +106,48 @@ void NativeDrawingTypefaceTest002(const uint8_t* data, size_t size)
     OH_Drawing_TypefaceDestroy(typeface);
 }
 
+void NativeDrawingTypefaceTest003(const uint8_t* data, size_t size)
+{
+    if (data == nullptr || size < DATA_MIN_SIZE) {
+        return;
+    }
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    int index = GetObject<int>();
+    uint32_t pathSize = GetObject<uint32_t>() % MAX_ARRAY_SIZE + 1;
+    char* path = new char[pathSize];
+    for (size_t i = 0; i < pathSize; i++) {
+        path[i] = GetObject<char>();
+    }
+    path[pathSize - 1] = '\0';
+    OH_Drawing_Typeface* typefaceOne = OH_Drawing_TypefaceCreateFromFile(path, index);
+
+    int indexTwo = GetObject<int>();
+    uint32_t length = GetObject<uint32_t>() % MAX_ARRAY_SIZE + 1;
+    char* pathTwo = new char[length];
+    for (size_t i = 0; i < length; i++) {
+        pathTwo[i] = GetObject<char>();
+    }
+    pathTwo[length - 1] = '\0';
+    OH_Drawing_Typeface* typefaceTwo = OH_Drawing_TypefaceCreateFromFile(pathTwo, indexTwo);
+    bool isEqual = GetObject<bool>();
+    OH_Drawing_TypefaceIsEqual(typefaceOne, typefaceTwo, &isEqual);
+
+    if (path != nullptr) {
+        delete [] path;
+        path = nullptr;
+    }
+    if (pathTwo != nullptr) {
+        delete [] pathTwo;
+        pathTwo = nullptr;
+    }
+
+    OH_Drawing_TypefaceDestroy(typefaceOne);
+    OH_Drawing_TypefaceDestroy(typefaceTwo);
+}
 
 } // namespace Drawing
 } // namespace Rosen
@@ -117,5 +159,6 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     /* Run your code on data */
     OHOS::Rosen::Drawing::NativeDrawingTypefaceTest001(data, size);
     OHOS::Rosen::Drawing::NativeDrawingTypefaceTest002(data, size);
+    OHOS::Rosen::Drawing::NativeDrawingTypefaceTest003(data, size);
     return 0;
 }
