@@ -1752,4 +1752,19 @@ HWTEST_F(RSSurfaceNodeTest, DetachFromWindowContainer, TestSize.Level1)
     surfaceNode->DetachFromWindowContainer(id);
     ASSERT_NE(surfaceNode, nullptr);
 }
+
+/**
+ * @tc.name: SetRegionToBeMagnified
+ * @tc.desc: Test function SetRegionToBeMagnified
+ * @tc.type: FUNC
+ * @tc.require: issueIBIK1X
+ */
+HWTEST_F(RSSurfaceNodeTest, SetRegionToBeMagnified, TestSize.Level1)
+{
+    RSSurfaceNodeConfig c;
+    RSSurfaceNode::SharedPtr surfaceNode = RSSurfaceNode::Create(c);
+    Vector4f regionToBeMagnifiedRect = {0.0, 0.0, 200.0, 200.0};
+    surfaceNode->SetRegionToBeMagnified(regionToBeMagnifiedRect);
+    ASSERT_NE(surfaceNode, nullptr);
+}
 } // namespace OHOS::Rosen

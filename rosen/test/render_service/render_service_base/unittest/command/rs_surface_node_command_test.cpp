@@ -735,4 +735,20 @@ HWTEST_F(RSSurfaceNodeCommandTest, DetachFromWindowContainer, TestSize.Level1)
     SurfaceNodeCommandHelper::DetachFromWindowContainer(context, nodeId, screenId);
     EXPECT_TRUE(context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(nodeId) != nullptr);
 }
+
+/**
+ * @tc.name: SetRegionToBeMagnified
+ * @tc.desc: Verify function SetRegionToBeMagnified
+ * @tc.type:FUNC
+ * @tc.require: issueIBIK1X
+ */
+HWTEST_F(RSSurfaceNodeCommandTest, SetRegionToBeMagnified, TestSize.Level1)
+{
+    RSContext context;
+    NodeId nodeId = 1;
+    Vector4f regionToBeMagnifiedRect = {0.0, 0.0, 200.0, 200.0};
+    SurfaceNodeCommandHelper::Create(context, nodeId);
+    SurfaceNodeCommandHelper::SetRegionToBeMagnified(context, nodeId, regionToBeMagnifiedRect);
+    EXPECT_TRUE(context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(nodeId) != nullptr);
+}
 } // namespace OHOS::Rosen
