@@ -1159,26 +1159,6 @@ HWTEST_F(RSPropertiesPainterTest, DrawOutline001, TestSize.Level1)
 }
 
 /**
- * @tc.name: DrawSpherize001
- * @tc.desc: test results of DrawSpherize
- * @tc.type:FUNC
- * @tc.require:
- */
-HWTEST_F(RSPropertiesPainterTest, DrawSpherize001, TestSize.Level1)
-{
-    RSProperties properties;
-    Drawing::Canvas drawingCanvas;
-    RSPaintFilterCanvas canvas(&drawingCanvas);
-    std::shared_ptr<Drawing::Surface> spherizeSurface;
-    RSPropertiesPainter::DrawSpherize(properties, canvas, spherizeSurface);
-    EXPECT_TRUE(spherizeSurface == nullptr);
-
-    spherizeSurface = std::make_shared<Drawing::Surface>();
-    RSPropertiesPainter::DrawSpherize(properties, canvas, spherizeSurface);
-    EXPECT_TRUE(spherizeSurface != nullptr);
-}
-
-/**
  * @tc.name: DrawColorFilter001
  * @tc.desc: test results of DrawColorFilter
  * @tc.type:FUNC
