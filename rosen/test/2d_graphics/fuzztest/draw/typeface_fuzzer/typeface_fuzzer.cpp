@@ -173,6 +173,7 @@ bool TypefaceFuzzTest004(const uint8_t* data, size_t size)
     FontArguments::Palette palette = {index, overrides, overrideCount};
     arg.SetPalette(palette);
     typeface->MakeClone(arg);
+    typeface->MakeFromFile("/system/fonts/HarmonyOS_Sans.ttf", arg);
     if (coordinates != nullptr) {
         delete [] coordinates;
         coordinates = nullptr;

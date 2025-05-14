@@ -106,6 +106,61 @@ void NativeDrawingTypefaceTest002(const uint8_t* data, size_t size)
     OH_Drawing_TypefaceDestroy(typeface);
 }
 
+void NativeDrawingTypefaceTest003(const uint8_t* data, size_t size)
+{
+    if (data == nullptr || size < DATA_MIN_SIZE) {
+        return;
+    }
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    OH_Drawing_FontArguments *fontArgs = OH_Drawing_FontArgumentsCreate();
+    float value = GetObject<float>();
+    const char* str = {"wght"};
+    OH_Drawing_FontArgumentsAddVariation(nullptr, str, value);
+    const char* strInvalid = {"weight"};
+    OH_Drawing_FontArgumentsAddVariation(fontArgs, strInvalid, value);
+    OH_Drawing_FontArgumentsAddVariation(fontArgs, nullptr, value);
+    OH_Drawing_FontArgumentsAddVariation(fontArgs, str, value);
+    OH_Drawing_FontArgumentsDestroy(fontArgs);
+}
+
+void NativeDrawingTypefaceTest004(const uint8_t* data, size_t size)
+{
+    if (data == nullptr || size < DATA_MIN_SIZE) {
+        return;
+    }
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    OH_Drawing_FontArguments *fontArgs = OH_Drawing_FontArgumentsCreate();
+    float value = GetObject<float>();
+    const char* str = {"wght"};
+    OH_Drawing_FontArgumentsAddVariation(fontArgs, str, value);
+    OH_Drawing_Typeface *typeface =
+        OH_Drawing_TypefaceCreateFromFileWithArguments(nullptr, fontArgs);
+    typeface = OH_Drawing_TypefaceCreateFromFileWithArguments("/system/fonts/HarmonyOS_Sans.ttf", nullptr);
+    typeface = OH_Drawing_TypefaceCreateFromFileWithArguments("/system/fonts/HarmonyOS_Sans.ttf", fontArgs);
+    OH_Drawing_Typeface *typeface1 =
+        OH_Drawing_TypefaceCreateFromFileWithArguments("/system/fonts/HarmonyOS_Sans_Digit.ttf", fontArgs);
+    OH_Drawing_Typeface *typeface2 =
+        OH_Drawing_TypefaceCreateFromFileWithArguments("/system/fonts/HarmonyOS_Sans_TC.ttf", fontArgs);
+    int index = GetObject<int>();
+    OH_Drawing_Typeface *current = OH_Drawing_TypefaceCreateFromFile("/system/fonts/HarmonyOS_Sans.ttf", index);
+    OH_Drawing_Typeface *typeface3 = OH_Drawing_TypefaceCreateFromCurrent(current, nullptr);
+    typeface3 = OH_Drawing_TypefaceCreateFromCurrent(nullptr, fontArgs);
+    typeface3 = OH_Drawing_TypefaceCreateFromCurrent(current, fontArgs);
+    OH_Drawing_FontArgumentsDestroy(fontArgs);
+    OH_Drawing_TypefaceDestroy(typeface);
+    OH_Drawing_TypefaceDestroy(typeface1);
+    OH_Drawing_TypefaceDestroy(typeface2);
+    OH_Drawing_TypefaceDestroy(current);
+    OH_Drawing_TypefaceDestroy(typeface3);
+}
 
 } // namespace Drawing
 } // namespace Rosen
@@ -117,5 +172,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     /* Run your code on data */
     OHOS::Rosen::Drawing::NativeDrawingTypefaceTest001(data, size);
     OHOS::Rosen::Drawing::NativeDrawingTypefaceTest002(data, size);
+    OHOS::Rosen::Drawing::NativeDrawingTypefaceTest003(data, size);
+    OHOS::Rosen::Drawing::NativeDrawingTypefaceTest004(data, size);
     return 0;
 }
