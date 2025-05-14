@@ -38,8 +38,12 @@ public:
     static void SetAnimationScale(float animationScale);
     static void OnAnimationScaleChangedCallback(const char *key, const char *value, void *context);
 
-    // return <fraction, isInStartDelay, isFinished, isRepeatFinished> as tuple
-    std::tuple<float, bool, bool, bool> GetAnimationFraction(int64_t time);
+    /**
+     * @brief Normalize the animation time percentage into a fraction
+     * @param time Vsync time
+     * @return tuple<fraction, leftDelayTime, isFinished, isRepeatFinished>
+     */
+    std::tuple<float, int64_t, bool, bool> GetAnimationFraction(int64_t time);
     void UpdateRemainTimeFraction(float fraction, int remainTime = 0);
     float GetStartFraction() const;
     float GetEndFraction() const;
@@ -64,6 +68,16 @@ public:
         return isRepeatCallbackEnable_;
     }
 
+    int64_t GetRunningTime() const
+    {
+        return runningTime_;
+    }
+
+    int64_t GetLeftDelayTime() const
+    {
+        return leftDelayTime_;
+    }
+
 private:
     bool IsInRepeat() const;
     bool IsFinished() const;
@@ -77,7 +91,10 @@ private:
     int64_t playTime_ { 0 };
     float currentTimeFraction_ { 0.0f };
     int currentRepeatCount_ { 0 };
+    // the animation's running duration: Unit in ns
     int64_t runningTime_ { 0 };
+    // remaining delay time of animation: Unit in ms
+    int64_t leftDelayTime_ { 0 };
     bool currentIsReverseCycle_ { false };
     int64_t lastFrameTime_ { -1 };
     bool isRepeatCallbackEnable_ {false};
