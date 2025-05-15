@@ -2131,12 +2131,12 @@ HWTEST_F(RSUniHwcVisitorTest, FindRootAndUpdateMatrix001, TestSize.Level2)
 }
 
 /**
- * @tc.name: UpdateHWCNodeClipRect
- * @tc.desc: Test UpdateHWCNodeClipRect Function
+ * @tc.name: UpdateHwcNodeClipRect
+ * @tc.desc: Test UpdateHwcNodeClipRect Function
  * @tc.type: FUNC
  * @tc.require:
  */
-HWTEST_F(RSUniHwcVisitorTest, UpdateHWCNodeClipRect, TestSize.Level2)
+HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeClipRect, TestSize.Level2)
 {
     auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
     ASSERT_NE(rsUniRenderVisitor, nullptr);
