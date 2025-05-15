@@ -534,7 +534,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, DealWithNodeGravityTest008, Function | SmallTe
     RSSurfaceRenderNode node(id);
     Drawing::Matrix totalMatrix;
     node.SetDstRect({0, 0, 100, 100});
-    node.GetRSSurfaceHandler()->buffer_.buffer = OHOS::SurfaceBuffer::Create()
+    node.GetRSSurfaceHandler()->buffer_.buffer = OHOS::SurfaceBuffer::Create();
     node.GetRSSurfaceHandler()->buffer_.buffer->SetSurfaceBufferWidth(1080);
     node.GetRSSurfaceHandler()->buffer_.buffer->SetSurfaceBufferHeight(1647);
     node.GetRSSurfaceHandler()->consumer_ = OHOS::IConsumerSurface::Create();
@@ -561,7 +561,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, DealWithNodeGravityTest009, Function | SmallTe
     node1.GetRSSurfaceHandler()->buffer_.buffer->SetSurfaceBufferTransform(GraphicTransformType::GRAPHIC_ROTATE_90);
     node1.GetRSSurfaceHandler()->buffer_.buffer->SetSurfaceBufferWidth(1080);
     node1.GetRSSurfaceHandler()->buffer_.buffer->SetSurfaceBufferHeight(1653);
-    node1.GetRSSurfaceHandler()->consumer_ = OHOS::IconsumerSurface::Create();
+    node1.GetRSSurfaceHandler()->consumer_ = OHOS::IConsumerSurface::Create();
     node1.renderContent_->renderProperties_.SetBoundsWidth(1080);
     node1.renderContent_->renderProperties_.SetBoundsHeight(1653);
     node1.renderContent_->renderProperties_.frameGravity_ = Gravity::TOP_LEFT;
@@ -574,7 +574,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, DealWithNodeGravityTest009, Function | SmallTe
     screenInfo.rotation = ScreenRotation::ROTATION_90;
     RSUniHwcComputeUtil::DealWithNodeGravity(node1, totalMatrix);
     RectI expectedDstRect = {0, 1106, 1080, 1080};
-    RectI expectedDstRect = {0, 0, 1080, 1080};
+    RectI expectedSrcRect = {0, 0, 1080, 1080};
     EXPECT_TRUE(node1.GetDstRect() == expectedDstRect);
     EXPECT_TRUE(node1.GetSrcRect() == expectedSrcRect);
 
@@ -583,7 +583,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, DealWithNodeGravityTest009, Function | SmallTe
     node2.GetRSSurfaceHandler()->buffer_.buffer->SetSurfaceBufferTransform(GraphicTransformType::GRAPHIC_ROTATE_270);
     node2.GetRSSurfaceHandler()->buffer_.buffer->SetSurfaceBufferWidth(1080);
     node2.GetRSSurfaceHandler()->buffer_.buffer->SetSurfaceBufferHeight(1653);
-    node2.GetRSSurfaceHandler()->consumer_ = OHOS::IconsumerSurface::Create();
+    node2.GetRSSurfaceHandler()->consumer_ = OHOS::IConsumerSurface::Create();
     node2.renderContent_->renderProperties_.SetBoundsWidth(1080);
     node2.renderContent_->renderProperties_.SetBoundsHeight(1653);
     node2.renderContent_->renderProperties_.frameGravity_ = Gravity::TOP_LEFT;
@@ -594,7 +594,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, DealWithNodeGravityTest009, Function | SmallTe
     screenInfo.rotation = ScreenRotation::ROTATION_180;
     RSUniHwcComputeUtil::DealWithNodeGravity(node2, totalMatrix);
     expectedDstRect = {0, 1106, 1080, 1080};
-    expectedDstRect = {0, 573, 1080, 1080};
+    expectedSrcRect = {0, 573, 1080, 1080};
     EXPECT_TRUE(node1.GetDstRect() == expectedDstRect);
     EXPECT_TRUE(node1.GetSrcRect() == expectedSrcRect);
 }
