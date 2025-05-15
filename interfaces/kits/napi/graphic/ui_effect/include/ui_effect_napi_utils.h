@@ -19,6 +19,7 @@
 #include "mask/include/radial_gradient_mask_para.h"
 #include "napi/native_api.h"
 #include "napi/native_node_api.h"
+#include "common/rs_vector4.h"
 
 #define UIEFFECT_NAPI_CHECK_RET(x, res) \
 do \
@@ -90,6 +91,7 @@ bool ParseJsDoubleValue(napi_env env, napi_value jsObject, double& data);
 bool ParseJsDoubleValue(napi_env env, napi_value jsObject, const std::string& name, double& data);
 bool ParseJsVector2f(napi_env env, napi_value jsObject, Vector2f& values);
 bool ParseJsPoint(napi_env env, napi_value jsObject, Vector2f& point);
+bool ParseJsARGBColor(napi_env env, napi_value jsValue, Vector4f& argb);
 
 } // namespace UIEffect
 

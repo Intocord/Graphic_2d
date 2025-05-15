@@ -33,11 +33,16 @@ public:
 
     void GetDescription(std::string& out) const override;
 
-    virtual bool WriteToParcel(Parcel& parcel) override;
+    bool WriteToParcel(Parcel& parcel) override;
 
-    virtual bool ReadFromParcel(Parcel& parcel) override;
+    bool ReadFromParcel(Parcel& parcel) override;
 
-    virtual std::vector<std::shared_ptr<RSRenderPropertyBase>> GetLeafRenderProperties() override;
+    std::vector<std::shared_ptr<RSRenderPropertyBase>> GetLeafRenderProperties() override;
+
+    RSUIFilterType GetMaskType() const
+    {
+        return maskType_;
+    }
 
 private:
     static std::shared_ptr<RSRenderPropertyBase> CreateRenderProperty(RSUIFilterType type);

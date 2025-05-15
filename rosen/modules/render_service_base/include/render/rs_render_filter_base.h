@@ -43,16 +43,8 @@ enum class RSUIFilterType : int16_t {
     DISPLACEMENT_DISTORT_FACTOR, // Vector2f
 
     // edge light value type
-    EDGE_LIGHT_DETECT_COLOR, // uint32_t
-    EDGE_LIGHT_COLOR, // uint32_t
-    EDGE_LIGHT_EDGE_THRESHOLD, // float
-    EDGE_LIGHT_EDGE_INTENSITY, // float
-    EDGE_LIGHT_EDGE_SOFT_THRESHOLD, // float
-    EDGE_LIGHT_BLOOM_LEVEL, // int
-    EDGE_LIGHT_USE_RAW_COLOR, // bool
-    EDGE_LIGHT_GRADIENT, // bool
-    EDGE_LIGHT_ALPHA_PROGRESS, // float
-    EDGE_LIGHT_ADD_IMAGE, // bool
+    EDGE_LIGHT_ALPHA, // float
+    EDGE_LIGHT_COLOR, // Vector4f
 
     //value type
     SOUND_WAVE_COLOR_A, //RSCOLOR

@@ -24,16 +24,9 @@
 namespace OHOS {
 namespace Rosen {
 struct EdgeLightShaderFilterParams {
-    RSColor detectColor;
-    RSColor color;
-    float edgeThreshold{ 0.0f };
-    float edgeIntensity{ 0.0f };
-    float edgeSoftThreshold{ 0.0f };
-    uint32_t bloomLevel{ 0 };
-    bool useRawColor{ false };
-    bool gradient{ false };
-    float alphaProgress{ 0.0f };
-    bool addImage{ false };
+    float alpha{ 0.f };
+    Vector4f color;
+    std::shared_ptr<RSShaderMask> mask{ nullptr };
 };
 
 class RSB_EXPORT RSEdgeLightShaderFilter : public RSShaderFilter {
@@ -46,16 +39,9 @@ public:
     void GenerateGEVisualEffect(std::shared_ptr<Drawing::GEVisualEffectContainer> visualEffectContainer) override;
     void Dump(std::string& out);
 private:
-    RSColor detectColor_;
-    RSColor color_;
-    float edgeThreshold_{ 0.0f };
-    float edgeIntensity_{ 0.0f };
-    float edgeSoftThreshold_{ 0.0f };
-    uint32_t bloomLevel_{ 0 };
-    bool useRawColor_{ false };
-    bool gradient_{ false };
-    float alphaProgress_{ 0.0f };
-    bool addImage_{ false };
+    float alpha_{ 0.f };
+    Vector4f color_;
+    std::shared_ptr<RSShaderMask> mask_{ nullptr };
 };
 } // Rosen
 } // OHOS

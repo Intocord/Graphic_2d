@@ -13,6 +13,7 @@
  * limitations under the License.
  */
 #include "filter_napi.h"
+#include <memory>
 #include "js_native_api.h"
 #include "js_native_api_types.h"
 #include "ui_effect_napi_utils.h"
@@ -151,7 +152,7 @@ napi_value FilterNapi::CreateFilter(napi_env env, napi_callback_info info)
         DECLARE_NAPI_FUNCTION("flyInFlyOutEffect", SetFlyOut),
         DECLARE_NAPI_FUNCTION("distort", SetDistort),
         DECLARE_NAPI_FUNCTION("displacementDistort", SetDisplacementDistort),
-        DECLARE_NAPI_FUNCTION("edgelight", SetEdgeLight),
+        DECLARE_NAPI_FUNCTION("edgeLight", SetEdgeLight),
     };
     status = napi_define_properties(env, object, sizeof(resultFuncs) / sizeof(resultFuncs[0]), resultFuncs);
     UIEFFECT_NAPI_CHECK_RET_DELETE_POINTER(status == napi_ok, nullptr, filterObj,
@@ -481,43 +482,45 @@ napi_value FilterNapi::SetDisplacementDistort(napi_env env, napi_callback_info i
 napi_value FilterNapi::SetEdgeLight(napi_env env, napi_callback_info info)
 {
     if (!UIEffectNapiUtils::IsSystemApp()) {
-        FILTER_LOG_E("SetEdgeLight failed");
+        FILTER_LOG_E("SetEdgeLight failed, is not system app");
         napi_throw_error(env, std::to_string(ERR_NOT_SYSTEM_APP).c_str(),
             "FilterNapi SetEdgeLight failed, is not system app");
         return nullptr;
     }
-    const size_t requireArgc = NUM_10;
-    size_t realArgc = NUM_10;
+    static const size_t maxArgc = NUM_3;
+    static const size_t minArgc = NUM_1;
+    size_t realArgc = NUM_0;
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
     napi_status status;
-    napi_value argv[requireArgc] = {0};
+    napi_value argv[maxArgc] = {0};
     napi_value thisVar = nullptr;
     UIEFFECT_JS_ARGS(env, info, status, realArgc, argv, thisVar);
-    UIEFFECT_NAPI_CHECK_RET_D(status == napi_ok && realArgc == requireArgc, nullptr,
+    UIEFFECT_NAPI_CHECK_RET_D(status == napi_ok && minArgc <= realArgc && realArgc <= maxArgc, nullptr,
         FILTER_LOG_E("FilterNapi SetEdgeLight parsing input fail"));
 
     auto para = std::make_shared<EdgeLightPara>();
-    uint32_t detectColor = GetSpecialIntValue(env, argv[NUM_0]);
-    para->SetDetectColor(detectColor);
-    uint32_t color = GetSpecialIntValue(env, argv[NUM_1]);
-    para->SetColor(color);
-    float edgeThreshold = GetSpecialValue(env, argv[NUM_2]);
-    para->SetEdgeThreshold(edgeThreshold);
-    float edgeIntensity = GetSpecialValue(env, argv[NUM_3]);
-    para->SetEdgeIntensity(edgeIntensity);
-    float edgeSoftThreshold = GetSpecialValue(env, argv[NUM_4]);
-    para->SetEdgeSoftThreshold(edgeSoftThreshold);
-    int bloomLevel = GetSpecialIntValue(env, argv[NUM_5]);
-    para->SetBloomLevel(bloomLevel);
-    bool useRawColor = GetSpecialBoolValue(env, argv[NUM_6]);
-    para->SetUseRawColor(useRawColor);
-    bool gradient = GetSpecialBoolValue(env, argv[NUM_7]);
-    para->SetGradient(gradient);
-    float alphaProgress = GetSpecialValue(env, argv[NUM_8]);
-    para->SetAlphaProgress(alphaProgress);
-    bool addImage = GetSpecialBoolValue(env, argv[NUM_9]);
-    para->SetAddImage(addImage);
+    float alpha = GetSpecialValue(env, argv[NUM_0]);
+    para->SetAlpha(std::clamp(alpha, 0.f, 1.f));
+
+    Vector4f color;
+    if (realArgc >= NUM_2) {
+        if (ParseJsARGBColor(env, argv[NUM_1], color)) {
+            FILTER_LOG_E("FilterNapi SetEdgeLight parse color failed");
+        } else {
+            para->SetColor(color);
+        }
+    }
+
+    Mask* mask = nullptr;
+    if (realArgc >= NUM_3) {
+        status = napi_unwrap(env, argv[NUM_2], reinterpret_cast<void**>(&mask));
+        if (status != napi_ok || mask == nullptr) {
+            FILTER_LOG_E("FilterNapi SetEdgeLight unwrap mask fail");
+        } else {
+            para->SetMask(mask->GetMaskPara());
+        }
+    }
 
     Filter* filterObj = nullptr;
     status = napi_unwrap(env, thisVar, reinterpret_cast<void**>(&filterObj));
