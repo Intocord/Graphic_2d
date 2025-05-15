@@ -19,6 +19,7 @@
 #include "hwc/rs_hwc_recorder.h"
 #include "pipeline/rs_render_node.h"
 #include "pipeline/rs_surface_render_node.h"
+
 #include "platform/common/rs_log.h"
 
 using namespace testing;
