@@ -792,5 +792,6 @@ bool RSUniHwcComputeUtil::IsDangerousBlendMode(int blendMode, int blendApplyType
     }
     return RSPropertiesPainter::IsDangerousBlendMode(blendMode - 1, blendApplyType);
 }
+#undef CHECK_NULL_VOID
 } // namespace Rosen
 } // namespace OHOS
