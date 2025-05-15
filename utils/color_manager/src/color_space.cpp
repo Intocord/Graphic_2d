@@ -388,6 +388,28 @@ sk_sp<SkColorSpace> ColorSpace::ToSkColorSpace() const
     return SkColorSpace::MakeRGB(skTransferFun, toXYZ);
 }
 
+std::shared_ptr<OHOS::Rosen::Drawing::ColorSpace> ColorSpace::ToDrawingColorSpace() const
+{
+    OHOS::ColorManager::Matrix3x3 toXYZ = GetRGBToXYZ();
+    // 转换为 Drawing 的格式
+    OHOS::Rosen::Drawing::CMSTransferFunction drawingTransferFunc = {
+        transferFunc.g,
+        transferFunc.a,
+        transferFunc.b,
+        transferFunc.c,
+        transferFunc.d,
+        transferFunc.e,
+        transferFunc.f
+    };
+    OHOS::Rosen::Drawing::CMSMatrix3x3 drawingMatrix;
+    for (int i = 0; i < 3; i++) {
+        for (int j = 0; j < 3; j++) {
+            drawingMatrix.vals[i][j] = toXYZ[i][j];
+        }
+    }
+    return OHOS::Rosen::Drawing::ColorSpace::CreateCustomRGB(drawingTransferFunc, drawingMatrix);
+}
+
 skcms_Matrix3x3 ColorSpace::ToSkiaXYZ() const
 {
     skcms_Matrix3x3 skToXYZ;

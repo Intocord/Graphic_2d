@@ -24,6 +24,7 @@
 
 #include "include/core/SkColorSpace.h"
 #include "include/third_party/skcms/skcms.h"
+#include "effect/color_space.h"
 
 namespace OHOS {
 namespace ColorManager {
@@ -210,6 +211,8 @@ public:
 
     // convert OHOS ColorSpce to SKColorSpace
     sk_sp<SkColorSpace> ToSkColorSpace() const;
+    // convert OHOS ColorSpce to drawing ColorSpace
+    std::shared_ptr<OHOS::Rosen::Drawing::ColorSpace> ToDrawingColorSpace() const;
 
     float clampMin = 0.0f;
     float clampMax = 1.0f;

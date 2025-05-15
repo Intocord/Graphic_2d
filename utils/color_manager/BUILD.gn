@@ -36,7 +36,13 @@ config("color_manager_config") {
 }
 
 config("color_manager_public_config") {
-  include_dirs = [ "export" ]
+  include_dirs = [
+    "export",
+    "$graphic_2d_root/rosen/modules/2d_graphics/include",
+    "$graphic_2d_root/rosen/modules/2d_graphics/src",
+    "$graphic_2d_root/rosen/modules/2d_graphics/src/drawing",
+    "$graphic_2d_root/rosen/modules/2d_graphics/src/drawing/engine_adapter",
+  ]
   if (is_arkui_x) {
     include_dirs += [ "$skia_root_new" ]
   }
@@ -52,6 +58,7 @@ template("color_manager_source_set") {
       "src/color_space_convertor.cpp",
     ]
 
+    deps = [ "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics" ]
     configs = [ ":color_manager_config" ]
     public_configs = [ ":color_manager_public_config" ]
 
@@ -70,7 +77,13 @@ color_manager_source_set("color_manager_source") {
 }
 
 config("export") {
-  include_dirs = [ "export" ]
+  include_dirs = [
+  "export",
+  "$graphic_2d_root/rosen/modules/2d_graphics/include",
+  "$graphic_2d_root/rosen/modules/2d_graphics/src",
+  "$graphic_2d_root/rosen/modules/2d_graphics/src/drawing",
+  "$graphic_2d_root/rosen/modules/2d_graphics/src/drawing/engine_adapter",
+  ]
 }
 
 if (current_os == "ohos") {
