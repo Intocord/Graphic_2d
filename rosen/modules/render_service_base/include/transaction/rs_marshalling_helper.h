@@ -17,6 +17,7 @@
 #define RENDER_SERVICE_BASE_TRANSACTION_RS_MARSHALLING_HELPER_H
 
 #include <map>
+#include <unordered_map>
 #include <memory>
 #include <optional>
 #include <parcel.h>
@@ -330,6 +331,39 @@ public:
     }
     template<typename T, typename P>
     static bool Unmarshalling(Parcel& parcel, std::map<T, P>& val)
+    {
+        uint32_t size = 0;
+        if (!Unmarshalling(parcel, size)) {
+            return false;
+        }
+        val.clear();
+        for (uint32_t i = 0; i < size; ++i) {
+            T key;
+            P value;
+            if (!Unmarshalling(parcel, key) || !Unmarshalling(parcel, value)) {
+                return false;
+            }
+            val.emplace(key, value);
+        }
+        return true;
+    }
+
+    // reloaded marshalling & unmarshalling function for std::unordered_map
+    template<typename T, typename P>
+    static bool Marshalling(Parcel& parcel, const std::unordered_map<T, P>& val)
+    {
+        if (!parcel.WriteUint32(val.size())) {
+            return false;
+        }
+        for (const auto& [key, value] : val) {
+            if (!Marshalling(parcel, key) || !Marshalling(parcel, value)) {
+                return false;
+            }
+        }
+        return true;
+    }
+    template<typename T, typename P>
+    static bool Unmarshalling(Parcel& parcel, std::unordered_map<T, P>& val)
     {
         uint32_t size = 0;
         if (!Unmarshalling(parcel, size)) {
