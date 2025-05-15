@@ -719,5 +719,9 @@ bool RSSystemProperties::GetDebugFmtTraceEnabled()
     return GetDebugTraceEnabled();
 }
 
+bool RSSystemProperties::viewDrawNodeType()
+{
+    return false;
+}
 } // namespace Rosen
 } // namespace OHOS

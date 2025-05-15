@@ -1513,5 +1513,11 @@ bool RSSystemProperties::GetDebugFmtTraceEnabled()
     return GetDebugTraceEnabled() || debugFmtTraceEnable_;
 }
 
+bool RSSystemProperties::viewDrawNodeType()
+{
+    static CachedHandle handle = CachedParameterCreate("persist.graphic.viewdrawnodetype", "0");
+    int32_t changed = 0;
+    return ConvertToInt(CachedParameterGetChanged(handle, &changed), 0) != 0;
+}
 } // namespace Rosen
 } // namespace OHOS

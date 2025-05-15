@@ -82,6 +82,8 @@ enum RSNodeCommandType : uint16_t {
 
     DUMP_CLIENT_NODE_TREE = 0x0700,
     COMMIT_DUMP_CLIENT_NODE_TREE = 0x0701,
+
+    SET_DRAW_NODE_TYPE = 0x0800,
 };
 
 class RSB_EXPORT RSNodeCommandHelper {
@@ -164,6 +166,7 @@ public:
     static void CommitDumpClientNodeTree(RSContext& context, NodeId nodeId, pid_t pid, uint32_t taskId,
         const std::string& result);
     static RSB_EXPORT void SetCommitDumpNodeTreeProcessor(CommitDumpNodeTreeProcessor processor);
+    static void SetDrawNodeType(RSContext& context, NodeId nodeId, DrawNodeType nodeType);
 };
 
 ADD_COMMAND(RSAddModifier,
@@ -327,6 +330,9 @@ ADD_COMMAND(RSDumpClientNodeTree,
 ADD_COMMAND(RSCommitDumpClientNodeTree,
     ARG(PERMISSION_APP, RS_NODE, COMMIT_DUMP_CLIENT_NODE_TREE,
         RSNodeCommandHelper::CommitDumpClientNodeTree, NodeId, pid_t, uint32_t, std::string))
+ADD_COMMAND(RSSetDrawNodeType,
+    ARG(PERMISSION_APP, RS_NODE, SET_DRAW_NODE_TYPE,
+        RSNodeCommandHelper::SetDrawNodeType, NodeId, DrawNodeType))
 } // namespace Rosen
 } // namespace OHOS
 

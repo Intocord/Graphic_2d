@@ -363,6 +363,7 @@ public:
     static bool GetHybridRenderHmsymbolEnabled();
 
     static bool GetVKImageUseEnabled();
+    static bool viewDrawNodeType();
 
 private:
     RSSystemProperties() = default;

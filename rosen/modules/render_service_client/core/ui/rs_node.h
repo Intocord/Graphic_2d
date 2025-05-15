@@ -554,6 +554,9 @@ public:
     static void SetDrawNodeChangeCallback(DrawNodeChangeCallback callback);
     bool GetIsDrawn();
     void SetDrawNode();
+    void SetDrawNodeType(DrawNodeType nodeType);
+    DrawNodeType GetDrawNodeType() const;
+    void SyncDrawNodeType(DrawNodeType nodeType);
 
     std::shared_ptr<RSUIContext> GetRSUIContext()
     {
@@ -689,6 +692,8 @@ private:
 
     bool isSuggestOpincNode_ = false;
     bool isDrawNode_ = false;
+    // Used to identify whether the node has real drawing property
+    DrawNodeType drawNodeType_ = DrawNodeType::PureContainerType;
 
     bool isUifirstNode_ = true;
     bool isForceFlag_ = false;

@@ -196,5 +196,14 @@ void RSNodeCommandHelper::SetCommitDumpNodeTreeProcessor(CommitDumpNodeTreeProce
 {
     gCommitDumpNodeTreeProcessor = processor;
 }
+
+void RSNodeCommandHelper::SetDrawNodeType(RSContext& context, NodeId nodeId, DrawNodeType nodeType)
+{
+    auto& nodeMap = context.GetNodeMap();
+    auto node = nodeMap.GetRenderNode<RSRenderNode>(nodeId);
+    if (node) {
+        node->SetDrawNodeType(nodeType);
+    }
+}
 } // namespace Rosen
 } // namespace OHOS
