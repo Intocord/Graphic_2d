@@ -35,7 +35,6 @@ ohos_unittest("frame_analyzer_test") {
   ]
 
   if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines = [ "USE_ROSEN_DRAWING" ]
     deps += [ "../../../modules/2d_graphics:2d_graphics" ]
   }
 

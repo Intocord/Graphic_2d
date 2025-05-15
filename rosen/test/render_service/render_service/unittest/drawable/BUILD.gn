@@ -109,9 +109,6 @@ ohos_unittest("RSRcdSurfaceRenderNodeDrawableTest") {
   }
   defines = []
   defines += gpu_defines
-  if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines += [ "USE_ROSEN_DRAWING" ]
-  }
 }
 
 ## Build RSRenderNodeDrawableAdapterTest
@@ -274,7 +271,6 @@ ohos_static_library("rs_test_common") {
 
   if (defined(use_rosen_drawing) && use_rosen_drawing) {
     public_deps += [ "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics" ]
-    defines += [ "USE_ROSEN_DRAWING" ]
   }
 
   external_deps = []

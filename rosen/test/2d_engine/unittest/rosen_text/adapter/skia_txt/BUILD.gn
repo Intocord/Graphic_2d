@@ -57,12 +57,11 @@ ohos_unittest("rosen_text_adapt_test") {
     platform = "windows"
   }
   if (platform == "ohos" || platform == "ohos_ng") {
-    defines += [ "OHOS_TEXT_ENABLE" ]
+    defines += [ "ENABLE_OHOS_ENHANCE" ]
   }
 
   if (defined(use_rosen_drawing) && use_rosen_drawing) {
     defines += [
-      "USE_ROSEN_DRAWING",
       "USE_SKIA_TXT",
     ]
     if (rs_enable_gpu) {
@@ -70,7 +69,6 @@ ohos_unittest("rosen_text_adapt_test") {
     }
   }
 
-  #defines += [ "OHOS_STANDARD_SYSTEM" ]
   deps = [
     "$rosen_root/modules/2d_engine/rosen_text/skia_txt:skia_libtxt_$platform",
     "$rosen_root/modules/2d_graphics:2d_graphics",

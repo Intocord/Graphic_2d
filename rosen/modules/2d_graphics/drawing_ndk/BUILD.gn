@@ -25,10 +25,6 @@ config("export_config") {
   include_dirs = [ "$drawing_ndk_include_dir" ]
 }
 
-if (enable_text_gine) {
-  defines = [ "USE_GRAPHIC_TEXT_GINE" ]
-}
-
 defines += skia_m133_defines
 
 template("drawing_ndk_source_set") {
@@ -37,9 +33,7 @@ template("drawing_ndk_source_set") {
   ohos_source_set(target_name) {
     defines += invoker.defines
     cflags_cc += invoker.cflags_cc
-    if (use_texgine) {
-      defines += [ "USE_TEXGINE" ]
-    } else if (use_skia_txt) {
+    if (use_skia_txt) {
       defines += [ "USE_SKIA_TXT" ]
     }
 
@@ -127,10 +121,6 @@ template("drawing_ndk_source_set") {
     ]
 
     if (enable_text_gine) {
-      defines += [ "USE_GRAPHIC_TEXT_GINE" ]
-      if (use_texgine) {
-        defines += [ "USE_TEXGINE" ]
-      }
       include_dirs += [
         "$rosen_root/modules/2d_engine/rosen_text",
         "$rosen_root/modules/2d_engine/rosen_text/adapter",
@@ -165,12 +155,9 @@ template("drawing_ndk_source_set") {
 
       external_deps += [ "bounds_checking_function:libsec_static" ]
       defines += [ "MODULE_DRAWING" ]
-
-      defines += [ "USE_GRAPHIC_TEXT_GINE" ]
     }
     if (enable_text_gine) {
       deps = [ "$rosen_root/modules/2d_engine/rosen_text:rosen_text_inner" ]
-      defines += [ "USE_GRAPHIC_TEXT_GINE" ]
       if (use_skia_txt) {
         include_dirs +=
             [ "$graphic_2d_root/rosen/modules/2d_engine/rosen_text/skia_txt" ]

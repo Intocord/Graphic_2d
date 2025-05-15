@@ -20,9 +20,6 @@ module_output_path = "graphic_2d/graphic_2d"
 ohos_fuzztest("RSRootNodeFuzzTest") {
   fuzz_config_file = "../../../../../../test/render_service/render_service_client/fuzztest/ui/rsrootnode_fuzzer"
   module_out_path = module_output_path
-  if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines = [ "USE_ROSEN_DRAWING" ]
-  }
 
   include_dirs = [ "../../../../../../modules/render_service_client/core" ]
   deps = [

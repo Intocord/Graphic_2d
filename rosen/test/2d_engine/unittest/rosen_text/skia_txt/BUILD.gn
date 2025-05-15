@@ -62,7 +62,6 @@ ohos_unittest("rosen_text_skia_txt_test") {
 
   if (defined(use_rosen_drawing) && use_rosen_drawing) {
     defines = [
-      "USE_ROSEN_DRAWING",
       "USE_SKIA_TXT",
       "OHOS_SUPPORT",
     ]
@@ -70,8 +69,6 @@ ohos_unittest("rosen_text_skia_txt_test") {
       defines += [ "RS_ENABLE_GPU" ]
     }
   }
-
-  #defines += [ "OHOS_STANDARD_SYSTEM" ]
 
   deps = [
     "$rosen_root/modules/2d_engine/rosen_text/skia_txt:skia_libtxt_$platform",
@@ -89,7 +86,7 @@ ohos_unittest("rosen_text_skia_txt_test") {
       "ipc:ipc_core",
       "samgr:samgr_proxy",
     ]
-    defines += [ "OHOS_TEXT_ENABLE" ]
+    defines += [ "ENABLE_OHOS_ENHANCE" ]
   }
 
   part_name = "graphic_2d"

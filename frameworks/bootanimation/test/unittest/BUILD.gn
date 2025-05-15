@@ -98,8 +98,4 @@ config("bootanimation_test_config") {
   if (player_framework_enable) {
     defines += [ "PLAYER_FRAMEWORK_ENABLE" ]
   }
-
-  if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines += [ "USE_ROSEN_DRAWING" ]
-  }
 }

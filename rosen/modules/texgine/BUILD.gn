@@ -90,7 +90,6 @@ ohos_source_set("libtexgine_source") {
     ]
   }
   if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines += [ "USE_ROSEN_DRAWING" ]
     if (rs_enable_gpu) {
       defines += [ "RS_ENABLE_GPU" ]
     }
@@ -109,15 +108,11 @@ ohos_source_set("libtexgine_source") {
   if (platform == "ohos") {
     defines += [
       "BUILD_NON_SDK_VER",
-      "OHOS_TEXT_ENABLE",
+      "ENABLE_OHOS_ENHANCE",
     ]
 
     if (logger_enable_scope) {
       defines += [ "LOGGER_ENABLE_SCOPE" ]
-    }
-
-    if (texgine_enable_debug_log) {
-      defines += [ "TEXGINE_ENABLE_DEBUGLOG" ]
     }
 
     external_deps += [

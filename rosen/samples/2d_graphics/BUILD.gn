@@ -106,8 +106,6 @@ ohos_executable("drawing_engine_sample") {
   defines += skia_m133_defines
 
   if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines += [ "USE_ROSEN_DRAWING" ]
-
     deps += [ "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics" ]
   }
   if (graphic_2d_feature_enable_flutter_vulkan) {
@@ -233,8 +231,6 @@ ohos_executable("drawing_sample_replayer") {
   defines = gpu_defines
 
   if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines += [ "USE_ROSEN_DRAWING" ]
-
     deps += [ "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics" ]
   }
 

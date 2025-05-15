@@ -20,9 +20,6 @@ module_output_path = "graphic_2d/graphic_2d/render_service_base/pipeline"
 ##############################  RSBaseRenderNodeTest  ##################################
 ohos_unittest("RSBaseRenderNodeTest") {
   module_out_path = module_output_path
-  if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines = [ "USE_ROSEN_DRAWING" ]
-  }
 
   sources = [ "rs_base_render_node_test.cpp" ]
 
@@ -66,9 +63,6 @@ ohos_unittest("RSBaseRenderNodeTest") {
 ##############################  RSCanvasDrawingRenderNodeTest  ##################################
 ohos_unittest("RSCanvasDrawingRenderNodeTest") {
   module_out_path = module_output_path
-  if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines = [ "USE_ROSEN_DRAWING" ]
-  }
 
   sources = [ "rs_canvas_drawing_render_node_test.cpp" ]
 
@@ -112,9 +106,6 @@ ohos_unittest("RSCanvasDrawingRenderNodeTest") {
 ##############################  RSCanvasRenderNodeTest  ##################################
 ohos_unittest("RSCanvasRenderNodeTest") {
   module_out_path = module_output_path
-  if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines = [ "USE_ROSEN_DRAWING" ]
-  }
 
   sources = [ "rs_canvas_render_node_test.cpp" ]
 
@@ -158,9 +149,6 @@ ohos_unittest("RSCanvasRenderNodeTest") {
 ##############################  RSContextTest  ##################################
 ohos_unittest("RSContextTest") {
   module_out_path = module_output_path
-  if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines = [ "USE_ROSEN_DRAWING" ]
-  }
 
   sources = [ "rs_context_test.cpp" ]
 
@@ -204,10 +192,6 @@ ohos_unittest("RSContextTest") {
 ##############################  RSDirtyRegionManagerTest  ##################################
 ohos_unittest("RSDirtyRegionManagerTest") {
   module_out_path = module_output_path
-  if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines = [ "USE_ROSEN_DRAWING" ]
-  }
-
   sources = [ "rs_dirty_region_manager_test.cpp" ]
 
   cflags = [
@@ -250,9 +234,6 @@ ohos_unittest("RSDirtyRegionManagerTest") {
 ##############################  RSDisplayRenderNodeTest  ##################################
 ohos_unittest("RSDisplayRenderNodeTest") {
   module_out_path = module_output_path
-  if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines = [ "USE_ROSEN_DRAWING" ]
-  }
 
   sources = [ "rs_display_render_node_test.cpp" ]
 
@@ -296,9 +277,6 @@ ohos_unittest("RSDisplayRenderNodeTest") {
 ##############################  RSDrawCmdListTest  ##################################
 ohos_unittest("RSDrawCmdListTest") {
   module_out_path = module_output_path
-  if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines = [ "USE_ROSEN_DRAWING" ]
-  }
 
   sources = [ "rs_draw_cmd_list_test.cpp" ]
 
@@ -342,9 +320,6 @@ ohos_unittest("RSDrawCmdListTest") {
 ##############################  RSDrawCmdTest  ##################################
 ohos_unittest("RSDrawCmdTest") {
   module_out_path = module_output_path
-  if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines = [ "USE_ROSEN_DRAWING" ]
-  }
 
   sources = [ "rs_draw_cmd_test.cpp" ]
 
@@ -388,9 +363,6 @@ ohos_unittest("RSDrawCmdTest") {
 ##############################  RSEffectRenderNodeTest  ##################################
 ohos_unittest("RSEffectRenderNodeTest") {
   module_out_path = module_output_path
-  if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines = [ "USE_ROSEN_DRAWING" ]
-  }
 
   sources = [ "rs_effect_render_node_test.cpp" ]
 
@@ -434,9 +406,6 @@ ohos_unittest("RSEffectRenderNodeTest") {
 ##############################  RSOcclusionConfigTest  ##################################
 ohos_unittest("RSOcclusionConfigTest") {
   module_out_path = module_output_path
-  if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines = [ "USE_ROSEN_DRAWING" ]
-  }
 
   sources = [ "rs_occlusion_config_test.cpp" ]
 
@@ -480,9 +449,6 @@ ohos_unittest("RSOcclusionConfigTest") {
 ##############################  RSPaintFilterCanvasTest  ##################################
 ohos_unittest("RSPaintFilterCanvasTest") {
   module_out_path = module_output_path
-  if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines = [ "USE_ROSEN_DRAWING" ]
-  }
 
   sources = [ "rs_paint_filter_canvas_test.cpp" ]
 
@@ -526,9 +492,6 @@ ohos_unittest("RSPaintFilterCanvasTest") {
 ##############################  RSProxyRenderNodeTest  ##################################
 ohos_unittest("RSProxyRenderNodeTest") {
   module_out_path = module_output_path
-  if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines = [ "USE_ROSEN_DRAWING" ]
-  }
 
   sources = [ "rs_proxy_render_node_test.cpp" ]
 
@@ -572,9 +535,6 @@ ohos_unittest("RSProxyRenderNodeTest") {
 ##############################  RSExtendRecordingCanvasTest  ##################################
 ohos_unittest("RSExtendRecordingCanvasTest") {
   module_out_path = module_output_path
-  if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines = [ "USE_ROSEN_DRAWING" ]
-  }
 
   sources = [ "rs_recording_canvas_test.cpp" ]
 
@@ -618,9 +578,6 @@ ohos_unittest("RSExtendRecordingCanvasTest") {
 ##############################  RSRenderContentTest  ##################################
 ohos_unittest("RSRenderContentTest") {
   module_out_path = module_output_path
-  if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines = [ "USE_ROSEN_DRAWING" ]
-  }
 
   sources = [ "rs_render_content_test.cpp" ]
 
@@ -664,9 +621,6 @@ ohos_unittest("RSRenderContentTest") {
 ##############################  RSRenderDisplaySyncTest  ##################################
 ohos_unittest("RSRenderDisplaySyncTest") {
   module_out_path = module_output_path
-  if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines = [ "USE_ROSEN_DRAWING" ]
-  }
 
   sources = [ "rs_render_display_sync_test.cpp" ]
 
@@ -710,9 +664,6 @@ ohos_unittest("RSRenderDisplaySyncTest") {
 ##############################  RSRenderFrameRateLinkerMapTest  ##################################
 ohos_unittest("RSRenderFrameRateLinkerMapTest") {
   module_out_path = module_output_path
-  if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines = [ "USE_ROSEN_DRAWING" ]
-  }
 
   sources = [ "rs_render_frame_rate_linker_map_test.cpp" ]
 
@@ -756,9 +707,6 @@ ohos_unittest("RSRenderFrameRateLinkerMapTest") {
 ##############################  RSRenderFrameRateLinkerTest  ##################################
 ohos_unittest("RSRenderFrameRateLinkerTest") {
   module_out_path = module_output_path
-  if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines = [ "USE_ROSEN_DRAWING" ]
-  }
 
   sources = [ "rs_render_frame_rate_linker_test.cpp" ]
 
@@ -802,9 +750,6 @@ ohos_unittest("RSRenderFrameRateLinkerTest") {
 ##############################  RSRenderNodeAutocacheTest  ##################################
 ohos_unittest("RSRenderNodeAutocacheTest") {
   module_out_path = module_output_path
-  if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines = [ "USE_ROSEN_DRAWING" ]
-  }
 
   sources = [ "rs_render_node_autocache_test.cpp" ]
 
@@ -848,9 +793,6 @@ ohos_unittest("RSRenderNodeAutocacheTest") {
 ##############################  RSRenderNodeGCTest  ##################################
 ohos_unittest("RSRenderNodeGCTest") {
   module_out_path = module_output_path
-  if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines = [ "USE_ROSEN_DRAWING" ]
-  }
 
   sources = [ "rs_render_node_gc_test.cpp" ]
 
@@ -894,9 +836,6 @@ ohos_unittest("RSRenderNodeGCTest") {
 ##############################  RSRenderNodeMapTest  ##################################
 ohos_unittest("RSRenderNodeMapTest") {
   module_out_path = module_output_path
-  if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines = [ "USE_ROSEN_DRAWING" ]
-  }
 
   sources = [ "rs_render_node_map_test.cpp" ]
 
@@ -940,9 +879,6 @@ ohos_unittest("RSRenderNodeMapTest") {
 ##############################  RSRenderNodeTest  ##################################
 ohos_unittest("RSRenderNodeTest") {
   module_out_path = module_output_path
-  if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines = [ "USE_ROSEN_DRAWING" ]
-  }
 
   sources = [ "rs_render_node_test.cpp" ]
 
@@ -986,9 +922,6 @@ ohos_unittest("RSRenderNodeTest") {
 ##############################  RSRenderNodeTest2  ##################################
 ohos_unittest("RSRenderNodeTest2") {
   module_out_path = module_output_path
-  if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines = [ "USE_ROSEN_DRAWING" ]
-  }
 
   sources = [ "rs_render_node_test2.cpp" ]
 
@@ -1032,9 +965,6 @@ ohos_unittest("RSRenderNodeTest2") {
 ##############################  RSRootRenderNodeTest  ##################################
 ohos_unittest("RSRootRenderNodeTest") {
   module_out_path = module_output_path
-  if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines = [ "USE_ROSEN_DRAWING" ]
-  }
 
   sources = [ "rs_root_render_node_test.cpp" ]
 
@@ -1078,9 +1008,6 @@ ohos_unittest("RSRootRenderNodeTest") {
 ##############################  RSSingleFrameComposerTest  ##################################
 ohos_unittest("RSSingleFrameComposerTest") {
   module_out_path = module_output_path
-  if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines = [ "USE_ROSEN_DRAWING" ]
-  }
 
   sources = [ "rs_single_frame_composer_test.cpp" ]
 
@@ -1124,9 +1051,6 @@ ohos_unittest("RSSingleFrameComposerTest") {
 ##############################  RSSurfaceHandlerTest  ##################################
 ohos_unittest("RSSurfaceHandlerTest") {
   module_out_path = module_output_path
-  if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines = [ "USE_ROSEN_DRAWING" ]
-  }
 
   sources = [ "rs_surface_handler_test.cpp" ]
 
@@ -1170,9 +1094,6 @@ ohos_unittest("RSSurfaceHandlerTest") {
 ##############################  RSSurfaceRenderNodeTest  ##################################
 ohos_unittest("RSSurfaceRenderNodeTest") {
   module_out_path = module_output_path
-  if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines = [ "USE_ROSEN_DRAWING" ]
-  }
 
   sources = [ "rs_surface_render_node_test.cpp" ]
 
@@ -1217,9 +1138,6 @@ ohos_unittest("RSSurfaceRenderNodeTest") {
 ##############################  RSSurfaceRenderNodeTwoTest  ##################################
 ohos_unittest("RSSurfaceRenderNodeTwoTest") {
   module_out_path = module_output_path
-  if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines = [ "USE_ROSEN_DRAWING" ]
-  }
 
   sources = [ "rs_surface_render_node_two_test.cpp" ]
 
@@ -1263,9 +1181,6 @@ ohos_unittest("RSSurfaceRenderNodeTwoTest") {
 ##############################  RSSurfaceRenderNodeThreeTest  ##################################
 ohos_unittest("RSSurfaceRenderNodeThreeTest") {
   module_out_path = module_output_path
-  if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines = [ "USE_ROSEN_DRAWING" ]
-  }
 
   sources = [ "rs_surface_render_node_three_test.cpp" ]
 
@@ -1309,9 +1224,6 @@ ohos_unittest("RSSurfaceRenderNodeThreeTest") {
 ##############################  RSSurfaceRenderNodeFourTest  ##################################
 ohos_unittest("RSSurfaceRenderNodeFourTest") {
   module_out_path = module_output_path
-  if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines = [ "USE_ROSEN_DRAWING" ]
-  }
 
   sources = [ "rs_surface_render_node_four_test.cpp" ]
 
@@ -1355,9 +1267,6 @@ ohos_unittest("RSSurfaceRenderNodeFourTest") {
 ##############################  RSTaskDispatcherTest  ##################################
 ohos_unittest("RSTaskDispatcherTest") {
   module_out_path = module_output_path
-  if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines = [ "USE_ROSEN_DRAWING" ]
-  }
 
   sources = [ "rs_task_dispatcher_test.cpp" ]
 
@@ -1401,9 +1310,6 @@ ohos_unittest("RSTaskDispatcherTest") {
 ##############################  RSUniRenderJudgementTest  ##################################
 ohos_unittest("RSUniRenderJudgementTest") {
   module_out_path = module_output_path
-  if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines = [ "USE_ROSEN_DRAWING" ]
-  }
 
   sources = [ "rs_uni_render_judgement_test.cpp" ]
 
@@ -1447,9 +1353,6 @@ ohos_unittest("RSUniRenderJudgementTest") {
 ##############################  SKResourceManagerTest  ##################################
 ohos_unittest("SKResourceManagerTest") {
   module_out_path = module_output_path
-  if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines = [ "USE_ROSEN_DRAWING" ]
-  }
 
   sources = [ "sk_resource_manager_test.cpp" ]
 

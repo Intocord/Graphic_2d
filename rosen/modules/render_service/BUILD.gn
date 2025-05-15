@@ -366,7 +366,6 @@ ohos_shared_library("librender_service") {
   }
 
   if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines += [ "USE_ROSEN_DRAWING" ]
     if (rs_enable_gpu) {
       defines += [ "RS_ENABLE_GPU" ]
     }
