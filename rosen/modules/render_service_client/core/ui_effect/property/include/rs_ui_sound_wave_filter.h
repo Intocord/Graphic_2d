@@ -24,7 +24,7 @@
 namespace OHOS {
 namespace Rosen {
 
-class RSUISoundWaveFilterPara : public RSUIFilterParaBase {
+class RSC_EXPORT RSUISoundWaveFilterPara : public RSUIFilterParaBase {
 public:
     RSUISoundWaveFilterPara() : RSUIFilterParaBase(RSUIFilterType::SOUND_WAVE) {}
     virtual ~RSUISoundWaveFilterPara() = default;
