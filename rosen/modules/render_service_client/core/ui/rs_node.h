@@ -550,7 +550,7 @@ public:
         return nodeName_;
     }
 
-    static DrawNodeChangeCallback drawNodeChangeCallback_;
+    thread_local static DrawNodeChangeCallback drawNodeChangeCallback_;
     static void SetDrawNodeChangeCallback(DrawNodeChangeCallback callback);
     bool GetIsDrawn();
     void SetDrawNode();

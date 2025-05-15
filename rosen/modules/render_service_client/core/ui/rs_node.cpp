@@ -3597,7 +3597,7 @@ bool RSNode::AddCommand(std::unique_ptr<RSCommand>& command, bool isRenderServic
     return true;
 }
 
-DrawNodeChangeCallback RSNode::drawNodeChangeCallback_ = nullptr;
+thread_local DrawNodeChangeCallback RSNode::drawNodeChangeCallback_ = nullptr;
 void RSNode::SetDrawNodeChangeCallback(DrawNodeChangeCallback callback)
 {
     if (drawNodeChangeCallback_) {
