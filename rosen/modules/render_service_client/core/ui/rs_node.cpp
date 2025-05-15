@@ -16,6 +16,7 @@
 #include "ui/rs_node.h"
 
 #include <algorithm>
+#include <vector>
 #include <memory>
 #include <sstream>
 #include <string>
@@ -56,6 +57,7 @@
 #include "ui/rs_surface_node.h"
 #include "ui/rs_ui_context.h"
 #include "ui/rs_ui_director.h"
+#include "ui/rs_ui_patten_vec.h"
 
 #ifdef RS_ENABLE_VK
 #include "modifier_render_thread/rs_modifiers_draw.h"
@@ -91,6 +93,25 @@ static const std::unordered_map<RSUINodeType, std::string> RSUINodeTypeStrs = {
     {RSUINodeType::EFFECT_NODE,         "EffectNode"},
     {RSUINodeType::CANVAS_DRAWING_NODE, "CanvasDrawingNode"},
 };
+
+static const std::set<std::string> g_rbPattenVec = {
+    "GridItem",
+    "Grid",
+    "GridCol",
+    "Column",
+    "Row",
+    "ListItemGroup",
+    "ArcListItem",
+    "ListItem",
+    "List",
+    "NodeContainer",
+    "RelativeContainer",
+    "Stack",
+    "Swiper",
+    "FlowItem",
+    "WaterFlow"
+};
+
 std::once_flag flag_;
 bool IsPathAnimatableModifier(const RSModifierType& type)
 {
@@ -283,6 +304,7 @@ void RSNode::SetFrameNodeInfo(int32_t id, std::string tag)
 {
     frameNodeId_ = id;
     frameNodeTag_ = tag;
+    MarkRepaintBoundary(tag);
 }
 
 int32_t RSNode::GetFrameNodeId()
@@ -2864,6 +2886,20 @@ void RSNode::MarkNodeSingleFrameComposer(bool isNodeSingleFrameComposer)
         std::unique_ptr<RSCommand> command =
             std::make_unique<RSMarkNodeSingleFrameComposer>(GetId(), isNodeSingleFrameComposer, GetRealPid());
         AddCommand(command, IsRenderServiceNode());
+    }
+}
+
+void RSNode::MarkRepaintBoundary(const std::string& tag)
+{
+    bool isRepaintBoundary = CheckRbPatten(tag);
+    if (isRepaintBoundary_ == isRepaintBoundary) {
+        return;
+    }
+    isRepaintBoundary_ = isRepaintBoundary;
+    std::unique_ptr<RSCommand> command = std::make_unique<RSMarkRepaintBoundary>(GetId(), isRepaintBoundary_);
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy != nullptr) {
+        transactionProxy->AddCommand(command, IsRenderServiceNode());
     }
 }
 
