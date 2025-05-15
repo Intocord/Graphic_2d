@@ -20,6 +20,7 @@
 #include "rs_graphic_test_utils.h"
 
 #include "transaction/rs_interfaces.h"
+#include "transaction/rs_transaction_proxy.h"
 #include "ui/rs_canvas_node.h"
 #include "ui/rs_effect_node.h"
 

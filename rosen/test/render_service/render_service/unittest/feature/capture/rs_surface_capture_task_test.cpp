@@ -34,6 +34,7 @@
 #include "pipeline/rs_paint_filter_canvas.h"
 #include "pipeline/rs_uni_render_judgement.h"
 #include "platform/common/rs_system_properties.h"
+#include "transaction/rs_transaction_proxy.h"
 
 using namespace testing::ext;
 using namespace OHOS::Rosen::DrawableV2;

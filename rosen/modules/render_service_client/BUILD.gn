@@ -209,6 +209,7 @@ template("render_service_client_source_set") {
 
     if (rosen_is_ohos) {
       deps += [
+        "$graphic_2d_root/frameworks/opengl_wrapper:EGL",
         "$graphic_2d_root/rosen/modules/frame_analyzer:libframe_analyzer",
         "$graphic_2d_root/utils/color_manager:color_manager",
       ]
@@ -359,11 +360,13 @@ ohos_shared_library("librender_service_client") {
     configs = [ ":render_service_client_link_config" ]
   }
 
-  public_external_deps = []
   if (rosen_is_ohos) {
-    public_external_deps += [ "graphic_surface:surface" ]
+    public_external_deps = [
+      "c_utils:utils",
+      "graphic_surface:surface",
+    ]
   } else if (rosen_preview) {
-    public_external_deps += [ "graphic_surface:surface_headers" ]
+    public_external_deps = [ "graphic_surface:surface_headers" ]
   }
 
   part_name = "graphic_2d"
