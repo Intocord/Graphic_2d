@@ -1349,8 +1349,8 @@ HWTEST_F(RSUniHwcComputeUtilTest, IsForegroundColorStrategyValid_002, Function |
  */
 HWTEST_F(RSUniHwcComputeUtilTest, IsDangerousBlendMode_001, Function | SmallTest | Level2)
 {
-    EXPECT_FALSE(RSuniHwcComputeUtil::IsDangerousBlendMode(0, 0));
-    EXPECT_TRUE(RSuniHwcComputeUtil::IsDangerousBlendMode(1, 0));
-    EXPECT_TRUE(RSuniHwcComputeUtil::IsDangerousBlendMode(1, 1));
+    EXPECT_FALSE(RSUniHwcComputeUtil::IsDangerousBlendMode(0, 0));
+    EXPECT_TRUE(RSUniHwcComputeUtil::IsDangerousBlendMode(1, 0));
+    EXPECT_TRUE(RSUniHwcComputeUtil::IsDangerousBlendMode(1, 1));
 }
 }
