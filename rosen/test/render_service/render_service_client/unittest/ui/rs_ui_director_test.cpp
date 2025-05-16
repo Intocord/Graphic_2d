@@ -241,6 +241,25 @@ HWTEST_F(RSUIDirectorTest, UIDirectorSetRoot001, TestSize.Level1)
 }
 
 /**
+ * @tc.name: UIDirectorSetRSRootNode001
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSUIDirectorTest, UIDirectorSetRSRootNode001, TestSize.Level1)
+{
+    /**
+     * @tc.steps: step1. set parentSize, childSize and alignment
+     */
+    std::shared_ptr<RSUIDirector> director = RSUIDirector::Create();
+    ASSERT_NE(director, nullptr);
+    director->Init(true, true);
+    RSNode::SharedPtr rootNode = RSRootNode::Create(false, false, director->GetRSUIContext());
+    director->SetRSRootNode(rootNode->ReinterpretCastTo<RSRootNode>());
+    director->SetRSRootNode(rootNode->ReinterpretCastTo<RSRootNode>());
+    ASSERT_EQ(rootNode, director->rootNode_.lock());
+}
+
+/**
  * @tc.name: UIDirectorTotal001
  * @tc.desc:
  * @tc.type:FUNC
