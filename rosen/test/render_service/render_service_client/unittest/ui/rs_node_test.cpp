@@ -6934,6 +6934,7 @@ HWTEST_F(RSNodeTest, ClearAllModifiers, TestSize.Level1)
     rsNode->modifiers_[id] = modifier;
     rsNode->ClearAllModifiers();
     EXPECT_EQ(modifier, nullptr);
+    EXPECT_TRUE(rsNode->properties_.empty());
 }
 
 /**
@@ -6955,6 +6956,7 @@ HWTEST_F(RSNodeTest, DoFlushModifier, TestSize.Level1)
     rsNode->modifiers_[id] = modifier;
     rsNode->DoFlushModifier();
     EXPECT_EQ(rsNode->modifiers_.empty(), false);
+    EXPECT_EQ(rsNode->modifiers_.size(), 0);
 }
 
 /**
