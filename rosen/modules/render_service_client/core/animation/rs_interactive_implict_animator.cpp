@@ -18,7 +18,7 @@
 #include "modifier/rs_extended_modifier.h"
 #include "platform/common/rs_log.h"
 #include "sandbox_utils.h"
-
+#include "command/rs_animation_command.h"
 namespace OHOS {
 namespace Rosen {
 enum class StartAnimationErrorCode : int32_t {

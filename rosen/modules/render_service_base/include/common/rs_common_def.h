@@ -217,6 +217,8 @@ enum class SurfaceCaptureType : uint8_t {
     UICAPTURE,
 };
 
+enum AnimationCallbackEvent : uint16_t { REPEAT_FINISHED, FINISHED, LOGICALLY_FINISHED };
+
 #ifdef TP_FEATURE_ENABLE
 // the type of TpFeatureConfig
 enum class TpFeatureConfigType : uint8_t {

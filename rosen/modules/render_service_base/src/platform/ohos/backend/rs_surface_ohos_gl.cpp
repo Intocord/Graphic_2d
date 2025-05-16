@@ -18,6 +18,7 @@
 #include "window.h"
 #include <hilog/log.h>
 #include "pipeline/rs_render_thread.h"
+#include "render_context/render_context.h"
 
 namespace OHOS {
 namespace Rosen {
