@@ -99,9 +99,6 @@ void RSRenderFilter::Dump(std::string& out)
 
 bool RSRenderFilter::WriteToParcel(Parcel& parcel)
 {
-    std::string dumpInfo;
-    Dump(dumpInfo);
-    ROSEN_LOGI("%{public}s", dumpInfo.c_str());
     if (propertyTypes_.empty() || !MarshallingPropertyType(parcel, propertyTypes_)) {
         ROSEN_LOGE("RSRenderFilter::WriteToParcel failed with size %{public}d ",
             static_cast<int>(propertyTypes_.size()));
@@ -150,9 +147,6 @@ bool RSRenderFilter::ReadFromParcel(Parcel& parcel)
         }
         Insert(type, frProperty);
     }
-    std::string dumpInfo;
-    Dump(dumpInfo);
-    ROSEN_LOGI("%{public}s", dumpInfo.c_str());
     return true;
 }
 } // namespace Rosen

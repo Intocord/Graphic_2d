@@ -629,6 +629,8 @@ private:
     void GenerateWaterRippleFilter();
     void GenerateLinearGradientBlurFilter();
     void GenerateMagnifierFilter();
+    void GenerateRenderFilter();
+    void GenerateDisplacementDistortFilter();
 
     bool NeedClip() const;
     bool NeedBlurFuzed();

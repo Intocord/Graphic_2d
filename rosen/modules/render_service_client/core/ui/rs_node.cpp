@@ -58,6 +58,7 @@
 #include "ui/rs_ui_director.h"
 #include "ui_effect/property/include/rs_ui_filter.h"
 #include "ui_effect/property/include/rs_ui_displacement_distort_filter.h"
+#include "ui_effect/mask/include/ripple_mask_para.h"
 
 #ifdef RS_ENABLE_VK
 #include "modifier_render_thread/rs_modifiers_draw.h"
