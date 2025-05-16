@@ -59,7 +59,7 @@ public:
 
     void SetWidth(float width)
     {
-        width_ = UIEffect::GetLimitedPara(radius, RIPPLE_MASK_WIDTH_LIMITS);
+        width_ = UIEffect::GetLimitedPara(width, RIPPLE_MASK_WIDTH_LIMITS);
     }
 
     const float& GetWidth() const
