@@ -66,7 +66,7 @@ ohos_unittest("RSAibarShaderFilterTest") {
 
   if (use_video_processing_engine) {
     external_deps +=
-        [ "drivers_interface_display:display_commontype_idl_headers" ]
+        [ "drivers_interface_display:libdisplay_commontype_proxy_1.0" ]
     defines = [ "USE_VIDEO_PROCESSING_ENGINE" ]
     external_deps += [ "video_processing_engine:videoprocessingengine" ]
   }
@@ -119,7 +119,7 @@ ohos_unittest("RSAlwaysSnapshotShaderFilterTest") {
 
   if (use_video_processing_engine) {
     external_deps +=
-        [ "drivers_interface_display:display_commontype_idl_headers" ]
+        [ "drivers_interface_display:libdisplay_commontype_proxy_1.0" ]
     defines = [ "USE_VIDEO_PROCESSING_ENGINE" ]
     external_deps += [ "video_processing_engine:videoprocessingengine" ]
   }
@@ -170,7 +170,7 @@ ohos_unittest("RSBorderTest") {
 
   if (use_video_processing_engine) {
     external_deps +=
-        [ "drivers_interface_display:display_commontype_idl_headers" ]
+        [ "drivers_interface_display:libdisplay_commontype_proxy_1.0" ]
     defines = [ "USE_VIDEO_PROCESSING_ENGINE" ]
     external_deps += [ "video_processing_engine:videoprocessingengine" ]
   }
@@ -224,7 +224,7 @@ ohos_unittest("RSColorExtractTest") {
 
   if (use_video_processing_engine) {
     external_deps +=
-        [ "drivers_interface_display:display_commontype_idl_headers" ]
+        [ "drivers_interface_display:libdisplay_commontype_proxy_1.0" ]
     defines = [ "USE_VIDEO_PROCESSING_ENGINE" ]
     external_deps += [ "video_processing_engine:videoprocessingengine" ]
   }
@@ -285,7 +285,7 @@ ohos_unittest("RSColorfulShadowFilterTest") {
 
   if (use_video_processing_engine) {
     external_deps +=
-        [ "drivers_interface_display:display_commontype_idl_headers" ]
+        [ "drivers_interface_display:libdisplay_commontype_proxy_1.0" ]
     defines = [ "USE_VIDEO_PROCESSING_ENGINE" ]
     external_deps += [ "video_processing_engine:videoprocessingengine" ]
   }
@@ -339,7 +339,7 @@ ohos_unittest("RSImageCacheTest") {
 
   if (use_video_processing_engine) {
     external_deps +=
-        [ "drivers_interface_display:display_commontype_idl_headers" ]
+        [ "drivers_interface_display:libdisplay_commontype_proxy_1.0" ]
     defines = [ "USE_VIDEO_PROCESSING_ENGINE" ]
     external_deps += [ "video_processing_engine:videoprocessingengine" ]
   }
@@ -390,7 +390,7 @@ ohos_unittest("RSKawaseBlurShaderFilterTest") {
 
   if (use_video_processing_engine) {
     external_deps +=
-        [ "drivers_interface_display:display_commontype_idl_headers" ]
+        [ "drivers_interface_display:libdisplay_commontype_proxy_1.0" ]
     defines = [ "USE_VIDEO_PROCESSING_ENGINE" ]
     external_deps += [ "video_processing_engine:videoprocessingengine" ]
   }
@@ -441,7 +441,7 @@ ohos_unittest("RSHpsBlurTest") {
 
   if (use_video_processing_engine) {
     external_deps +=
-        [ "drivers_interface_display:display_commontype_idl_headers" ]
+        [ "drivers_interface_display:libdisplay_commontype_proxy_1.0" ]
     defines = [ "USE_VIDEO_PROCESSING_ENGINE" ]
     external_deps += [ "video_processing_engine:videoprocessingengine" ]
   }
@@ -537,7 +537,7 @@ ohos_unittest("RSMESABlurShaderFilterTest") {
 
   if (use_video_processing_engine) {
     external_deps +=
-        [ "drivers_interface_display:display_commontype_idl_headers" ]
+        [ "drivers_interface_display:libdisplay_commontype_proxy_1.0" ]
     defines = [ "USE_VIDEO_PROCESSING_ENGINE" ]
     external_deps += [ "video_processing_engine:videoprocessingengine" ]
   }
@@ -589,7 +589,7 @@ ohos_unittest("RSLightBlurShaderFilterTest") {
 
   if (use_video_processing_engine) {
     external_deps +=
-        [ "drivers_interface_display:display_commontype_idl_headers" ]
+        [ "drivers_interface_display:libdisplay_commontype_proxy_1.0" ]
     defines = [ "USE_VIDEO_PROCESSING_ENGINE" ]
     external_deps += [ "video_processing_engine:videoprocessingengine" ]
   }
@@ -640,7 +640,7 @@ ohos_unittest("RSLightUpEffectFilterTest") {
 
   if (use_video_processing_engine) {
     external_deps +=
-        [ "drivers_interface_display:display_commontype_idl_headers" ]
+        [ "drivers_interface_display:libdisplay_commontype_proxy_1.0" ]
     defines = [ "USE_VIDEO_PROCESSING_ENGINE" ]
     external_deps += [ "video_processing_engine:videoprocessingengine" ]
   }
@@ -696,7 +696,7 @@ ohos_unittest("RSMagnifierShaderFilterTest") {
 
   if (use_video_processing_engine) {
     external_deps +=
-        [ "drivers_interface_display:display_commontype_idl_headers" ]
+        [ "drivers_interface_display:libdisplay_commontype_proxy_1.0" ]
     defines = [ "USE_VIDEO_PROCESSING_ENGINE" ]
     external_deps += [ "video_processing_engine:videoprocessingengine" ]
   }
@@ -752,7 +752,7 @@ ohos_unittest("RSMaterialFilterTest") {
 
   if (use_video_processing_engine) {
     external_deps +=
-        [ "drivers_interface_display:display_commontype_idl_headers" ]
+        [ "drivers_interface_display:libdisplay_commontype_proxy_1.0" ]
     defines = [ "USE_VIDEO_PROCESSING_ENGINE" ]
     external_deps += [ "video_processing_engine:videoprocessingengine" ]
   }
@@ -865,7 +865,7 @@ ohos_unittest("RSColorspaceConvertTest") {
 
   if (use_video_processing_engine) {
     external_deps +=
-        [ "drivers_interface_display:display_commontype_idl_headers" ]
+        [ "drivers_interface_display:libdisplay_commontype_proxy_1.0" ]
     defines = [ "USE_VIDEO_PROCESSING_ENGINE" ]
     external_deps += [ "video_processing_engine:videoprocessingengine" ]
     sources += [ "rs_colorspace_convert_test.cpp" ]
