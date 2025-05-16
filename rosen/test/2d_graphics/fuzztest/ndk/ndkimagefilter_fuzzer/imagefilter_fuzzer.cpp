@@ -22,7 +22,8 @@
 
 #include "drawing_color_filter.h"
 #include "drawing_image_filter.h"
-
+#include "drawing_rect.h"
+#include "drawing_color.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -56,6 +57,108 @@ void NativeImageFilterTest(const uint8_t* data, size_t size)
     OH_Drawing_ImageFilterDestroy(imageFilterThree);
 }
 
+void NativeImageFilterTest001(const uint8_t* data, size_t size)
+{
+    if (data == nullptr || size < DATA_MIN_SIZE) {
+        return;
+    }
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    float sigmaX = GetObject<float>();
+    float sigmaY = GetObject<float>();
+    uint32_t tileMode = GetObject<uint32_t>();
+    OH_Drawing_ImageFilter* blurFilter = OH_Drawing_ImageFilterCreateBlur(
+        sigmaX, sigmaY, static_cast<OH_Drawing_TileMode>(tileMode % TILE_MODE_ENUM_SIZE), nullptr);
+    uint32_t colorMatrixSize = 20;
+    float colorMatrix[colorMatrixSize];
+    for (int i = 0; i < colorMatrixSize; i++) {
+        colorMatrix[i] = { GetObject<float>() };
+    }
+
+    OH_Drawing_ColorFilter* redRemovalFilter = OH_Drawing_ColorFilterCreateMatrix(colorMatrix);
+    OH_Drawing_ImageFilter* colorFilter = OH_Drawing_ImageFilterCreateFromColorFilter(redRemovalFilter, nullptr);
+    OH_Drawing_ImageFilter* composedImageFilter = nullptr;
+    composedImageFilter = OH_Drawing_ImageFilterCreateComposeImageFilter(nullptr, nullptr);
+    composedImageFilter = OH_Drawing_ImageFilterCreateComposeImageFilter(colorFilter, nullptr);
+    composedImageFilter = OH_Drawing_ImageFilterCreateComposeImageFilter(nullptr, blurFilter);
+    composedImageFilter = OH_Drawing_ImageFilterCreateComposeImageFilter(colorFilter, blurFilter);
+    OH_Drawing_ImageFilterDestroy(blurFilter);
+    OH_Drawing_ColorFilterDestroy(redRemovalFilter);
+    OH_Drawing_ImageFilterDestroy(colorFilter);
+    OH_Drawing_ImageFilterDestroy(composedImageFilter);
+}
+
+void NativeImageFilterTest002(const uint8_t* data, size_t size)
+{
+    if (data == nullptr || size < DATA_MIN_SIZE) {
+        return;
+    }
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    uint32_t alpha = GetObject<uint32_t>();
+    uint32_t red = GetObject<uint32_t>();
+    uint32_t blue = GetObject<uint32_t>();
+    uint32_t green = GetObject<uint32_t>();
+    OH_Drawing_ShaderEffect* shaderEffect =
+        OH_Drawing_ShaderEffectCreateColorShader(OH_Drawing_ColorSetArgb(alpha, red, blue, green));
+    float left = GetObject<float>();
+    float top = GetObject<float>();
+    float right = GetObject<float>();
+    float bottom = GetObject<float>();
+    OH_Drawing_Rect* cropRect = OH_Drawing_RectCreate(left, top, right, bottom);
+
+    OH_Drawing_ImageFilter* renderEffectTest1 = OH_Drawing_ImageFilterCreateShaderImageFilter(nullptr, nullptr);
+    renderEffectTest1 = OH_Drawing_ImageFilterCreateShaderImageFilter(shaderEffect, nullptr);
+    OH_Drawing_ImageFilter* renderEffectTest2 = OH_Drawing_ImageFilterCreateShaderImageFilter(shaderEffect, cropRect);
+    OH_Drawing_ImageFilterDestroy(renderEffectTest1);
+    OH_Drawing_ImageFilterDestroy(renderEffectTest2);
+    OH_Drawing_ShaderEffectDestroy(shaderEffect);
+    OH_Drawing_RectDestroy(cropRect);
+}
+
+void NativeImageFilterTest003(const uint8_t* data, size_t size)
+{
+    if (data == nullptr || size < DATA_MIN_SIZE) {
+        return;
+    }
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    float dx = GetObject<float>();
+    float dy = GetObject<float>();
+    float left = GetObject<float>();
+    float top = GetObject<float>();
+    float right = GetObject<float>();
+    float bottom = GetObject<float>();
+    OH_Drawing_Rect* cropRect = OH_Drawing_RectCreate(left, top, right, bottom);
+
+    float sigmaX = GetObject<float>();
+    float sigmaY = GetObject<float>();
+    uint32_t tileMode = GetObject<uint32_t>();
+    OH_Drawing_ImageFilter* inputFilter = OH_Drawing_ImageFilterCreateBlur(
+        sigmaX, sigmaY, static_cast<OH_Drawing_TileMode>(tileMode % TILE_MODE_ENUM_SIZE), nullptr);
+    OH_Drawing_ImageFilter* offsetFilterTest1 = OH_Drawing_ImageFilterCreateOffsetImageFilter(dx, dy, nullptr, nullptr);
+    OH_Drawing_ImageFilter* offsetFilterTest2 =
+        OH_Drawing_ImageFilterCreateOffsetImageFilter(dx, dy, nullptr, cropRect);
+    OH_Drawing_ImageFilter* offsetFilterTest3 =
+        OH_Drawing_ImageFilterCreateOffsetImageFilter(dx, dy, inputFilter, nullptr);
+    OH_Drawing_ImageFilter* offsetFilterTest4 =
+        OH_Drawing_ImageFilterCreateOffsetImageFilter(dx, dy, inputFilter, cropRect);
+    OH_Drawing_ImageFilterDestroy(offsetFilterTest1);
+    OH_Drawing_ImageFilterDestroy(offsetFilterTest2);
+    OH_Drawing_ImageFilterDestroy(offsetFilterTest3);
+    OH_Drawing_ImageFilterDestroy(offsetFilterTest4);
+    OH_Drawing_RectDestroy(cropRect);
+    OH_Drawing_ImageFilterDestroy(inputFilter);
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
@@ -65,5 +168,8 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
 {
     /* Run your code on data */
     OHOS::Rosen::Drawing::NativeImageFilterTest(data, size);
+    OHOS::Rosen::Drawing::NativeImageFilterTest001(data, size);
+    OHOS::Rosen::Drawing::NativeImageFilterTest002(data, size);
+    OHOS::Rosen::Drawing::NativeImageFilterTest003(data, size);
     return 0;
 }
