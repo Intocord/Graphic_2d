@@ -1293,7 +1293,9 @@ const std::unordered_set<NodeId> RSScreenManager::GetVirtualScreenBlackList(Scre
     if (virtualScreen->GetCastScreenEnableSkipWindow()) {
         RS_LOGW("%{public}s: Cast screen blacklists for id %{public}" PRIu64, __func__, id);
         std::lock_guard<std::mutex> lock(blackListMutex_);
-        return castScreenBlackList_;
+        std::unordered_set<NodeId> castAndRecordBlackList(castScreenBlackList_);
+        castAndRecordBlackList.insert(virtualScreen->GetBlackList().begin(), virtualScreen->GetBlackList().end());
+        return castAndRecordBlackList;
     }
     RS_LOGD("%{public}s: Record screen blacklists for id %{public}" PRIu64, __func__, id);
     return virtualScreen->GetBlackList();

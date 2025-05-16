@@ -2681,6 +2681,41 @@ HWTEST_F(RSScreenManagerTest, GetVirtualScreenBlackList003, TestSize.Level1)
 }
 
 /*
+ * @tc.name: GetVirtualScreenBlackList004
+ * @tc.desc: Test GetVirtualScreenBlackList, with GetCastScreenEnableSkipWindow on
+ * @tc.type: FUNC
+ * @tc.require: issue#IC8BX8
+ */
+HWTEST_F(RSScreenManagerTest, GetVirtualScreenBlackList004, TestSize.Level1)
+{
+    auto screenManager = CreateOrGetScreenManager();
+    ASSERT_NE(nullptr, screenManager);
+    OHOS::Rosen::impl::RSScreenManager& screenManagerImpl =
+        static_cast<OHOS::Rosen::impl::RSScreenManager&>(*screenManager);
+
+    ScreenId id = 1;
+    screenManagerImpl.screens_[id] = std::make_shared<impl::RSScreen>(id, false, nullptr, nullptr);
+
+    const std::vector<uint64_t>& blackList = { 1, 2, 3, 4 };
+    const std::vector<uint64_t>& castBlackList = { 5, 6, 7, 8 };
+    std::unordered_set<NodeId> screenBlackList(blackList.begin(), blackList.end());
+    std::unordered_set<NodeId> castScreenBlackList(castBlackList.begin(), castBlackList.end());
+
+    ASSERT_EQ(screenManagerImpl.SetVirtualScreenBlackList(id, blackList), StatusCode::SUCCESS);
+    ASSERT_EQ(screenManagerImpl.SetVirtualScreenBlackList(INVALID_SCREEN_ID, castBlackList), StatusCode::SUCCESS);
+
+    std::unordered_set<uint64_t> blackList_ = screenManagerImpl.GetVirtualScreenBlackList(id);
+    ASSERT_TRUE(std::set<NodeId>(blackList_.begin(), blackList_.end()) ==
+                std::set<NodeId>(screenBlackList.begin(), screenBlackList.end()));
+
+    ASSERT_EQ(screenManagerImpl.SetCastScreenEnableSkipWindow(id, true), StatusCode::SUCCESS);
+    blackList_ = screenManagerImpl.GetVirtualScreenBlackList(id);
+    screenBlackList.insert(castScreenBlackList.begin(), castScreenBlackList.end());
+    ASSERT_TRUE(std::set<NodeId>(blackList_.begin(), blackList_.end()) ==
+                std::set<NodeId>(screenBlackList.begin(), screenBlackList.end()));
+}
+
+/*
  * @tc.name: GetAllBlackList001
  * @tc.desc: Test GetAllBlackList
  * @tc.type: FUNC
