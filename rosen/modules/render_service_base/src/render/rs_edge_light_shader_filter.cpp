@@ -16,58 +16,38 @@
 #include <string>
 #include "SkOpts.h"
 #include "ge_shader_filter_params.h"
+#include "common/rs_color.h"
+#include "common/rs_vector4.h"
 #include "platform/common/rs_log.h"
 
 namespace OHOS {
 namespace Rosen {
-static constexpr float COLOR_MAX = 255.0;
-
 RSEdgeLightShaderFilter::RSEdgeLightShaderFilter(const EdgeLightShaderFilterParams& param)
-    :detectColor_(param.detectColor),
+    : alpha_(param.alpha),
     color_(param.color),
-    edgeThreshold_(param.edgeThreshold),
-    edgeIntensity_(param.edgeIntensity),
-    edgeSoftThreshold_(param.edgeSoftThreshold),
-    bloomLevel_(param.bloomLevel),
-    useRawColor_(param.useRawColor),
-    gradient_(param.gradient),
-    alphaProgress_(param.alphaProgress),
-    addImage_(param.addImage)
+    mask_(param.mask)
 {
     type_ = ShaderFilterType::EDGE_LIGHT;
-    hash_ = SkOpts::hash(&detectColor_, sizeof(detectColor_), hash_);
+    hash_ = SkOpts::hash(&alpha_, sizeof(alpha_), hash_);
     hash_ = SkOpts::hash(&color_, sizeof(color_), hash_);
-    hash_ = SkOpts::hash(&edgeThreshold_, sizeof(edgeThreshold_), hash_);
-    hash_ = SkOpts::hash(&edgeIntensity_, sizeof(edgeIntensity_), hash_);
-    hash_ = SkOpts::hash(&edgeSoftThreshold_, sizeof(edgeSoftThreshold_), hash_);
-    hash_ = SkOpts::hash(&bloomLevel_, sizeof(bloomLevel_), hash_);
-    hash_ = SkOpts::hash(&useRawColor_, sizeof(useRawColor_), hash_);
-    hash_ = SkOpts::hash(&gradient_, sizeof(gradient_), hash_);
-    hash_ = SkOpts::hash(&alphaProgress_, sizeof(alphaProgress_), hash_);
-    hash_ = SkOpts::hash(&addImage_, sizeof(addImage_), hash_);
+    if (mask_ != nullptr) {
+        uint32_t maskHash = mask_->Hash();
+        hash_ = SkOpts::hash(&maskHash, sizeof(maskHash), hash_);
+    }
 }
 
 RSEdgeLightShaderFilter::~RSEdgeLightShaderFilter() {}
 
 void RSEdgeLightShaderFilter::Dump(std::string& out)
 {
-    std::string detectColorDump;
-    detectColor_.Dump(detectColorDump);
-    std::string colorDump;
-    color_.Dump(colorDump);
-    out += "[RSEdgeLightShaderFilter:[detectColor_:" + detectColorDump;
-    out += " color:" + colorDump;
-    out += " edgeThreshold:" + std::to_string(edgeThreshold_);
-    out += " edgeIntensity" +  std::to_string(edgeIntensity_);
-    out += " edgeSoftThreshold" +  std::to_string(edgeSoftThreshold_);
-    out += " bloomLevel" +  std::to_string(bloomLevel_);
-    out += " useRawColor" +  std::to_string(useRawColor_);
-    out += " gradient" +  std::to_string(gradient_);
-    out += " alphaProgress" +  std::to_string(alphaProgress_);
-    out += " addImage" +  std::to_string(addImage_);
+    out += "[RSEdgeLightShaderFilter:[alpha:" + std::to_string(alpha_);
+    if (color_.has_value()) {
+        auto color = color_.value();
+        out += " color:rgba[" + std::to_string(color.x_) + "," + std::to_string(color.y_) + "," +
+            std::to_string(color.z_) + "," + std::to_string(color.w_) + "]";
+    }
     out += "]]";
 }
-
 
 void RSEdgeLightShaderFilter::GenerateGEVisualEffect(
     std::shared_ptr<Drawing::GEVisualEffectContainer> visualEffectContainer)
@@ -75,29 +55,17 @@ void RSEdgeLightShaderFilter::GenerateGEVisualEffect(
     if (visualEffectContainer == nullptr) {
         return;
     }
-    std::string out;
-    Dump(out);
-    ROSEN_LOGI("RSEdgeLightShaderFilter: %{public}s", out.c_str());
+    Vector4f color = color_.value();
 
     auto edgeLightShaderFilter = std::make_shared<Drawing::GEVisualEffect>(
         Drawing::GE_FILTER_EDGE_LIGHT, Drawing::DrawingPaintType::BRUSH);
-    edgeLightShaderFilter->SetParam(Drawing::GE_FILTER_EDGE_LIGHT_EDGE_THRESHOLD, edgeThreshold_);
-    edgeLightShaderFilter->SetParam(Drawing::GE_FILTER_EDGE_LIGHT_EDGE_INTENSITY, edgeIntensity_);
-    edgeLightShaderFilter->SetParam(Drawing::GE_FILTER_EDGE_LIGHT_EDGE_SOFT_THRESHOLD, edgeSoftThreshold_);
-    edgeLightShaderFilter->SetParam(Drawing::GE_FILTER_EDGE_LIGHT_EDGE_DETECT_COLOR_R,
-        detectColor_.GetRed() / COLOR_MAX);
-    edgeLightShaderFilter->SetParam(Drawing::GE_FILTER_EDGE_LIGHT_EDGE_DETECT_COLOR_G,
-        detectColor_.GetGreen() / COLOR_MAX);
-    edgeLightShaderFilter->SetParam(Drawing::GE_FILTER_EDGE_LIGHT_EDGE_DETECT_COLOR_B,
-        detectColor_.GetBlue() / COLOR_MAX);
-    edgeLightShaderFilter->SetParam(Drawing::GE_FILTER_EDGE_LIGHT_EDGE_COLOR_R, color_.GetRed() / COLOR_MAX);
-    edgeLightShaderFilter->SetParam(Drawing::GE_FILTER_EDGE_LIGHT_EDGE_COLOR_G, color_.GetGreen() / COLOR_MAX);
-    edgeLightShaderFilter->SetParam(Drawing::GE_FILTER_EDGE_LIGHT_EDGE_COLOR_B, color_.GetBlue() / COLOR_MAX);
-    edgeLightShaderFilter->SetParam(Drawing::GE_FILTER_EDGE_LIGHT_IF_RAW_COLOR, useRawColor_);
-    edgeLightShaderFilter->SetParam(Drawing::GE_FILTER_EDGE_LIGHT_MIP_LEVEL, bloomLevel_);
-    edgeLightShaderFilter->SetParam(Drawing::GE_FILTER_EDGE_LIGHT_IF_GRADIENT, gradient_);
-    edgeLightShaderFilter->SetParam(Drawing::GE_FILTER_EDGE_LIGHT_ALPHA_PROGRESS, alphaProgress_);
-    edgeLightShaderFilter->SetParam(Drawing::GE_FILTER_EDGE_LIGHT_MERGE_IF_IMAGE, addImage_);
+    edgeLightShaderFilter->SetParam(Drawing::GE_FILTER_EDGE_LIGHT_ALPHA, alpha_);
+    edgeLightShaderFilter->SetParam(Drawing::GE_FILTER_EDGE_LIGHT_COLOR_R, color.x_);
+    edgeLightShaderFilter->SetParam(Drawing::GE_FILTER_EDGE_LIGHT_COLOR_G, color.y_);
+    edgeLightShaderFilter->SetParam(Drawing::GE_FILTER_EDGE_LIGHT_COLOR_B, color.z_);
+    edgeLightShaderFilter->SetParam(Drawing::GE_FILTER_EDGE_LIGHT_USE_RAW_COLOR, !color_.has_value());
+    edgeLightShaderFilter->SetParam(Drawing::GE_FILTER_EDGE_LIGHT_MASK,
+        mask_ != nullptr ? mask_->GenerateGEShaderMask() : nullptr);
     visualEffectContainer->AddToChainedFilter(edgeLightShaderFilter);
 }
 

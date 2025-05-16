@@ -14,14 +14,11 @@
  */
 #ifndef RENDER_EDGE_LIGHT_FILTER_H
 #define RENDER_EDGE_LIGHT_FILTER_H
-#include <memory>
-
 #include "ui_effect/filter/include/filter_edge_light_para.h"
 #include "ui_effect/property/include/rs_ui_filter_para_base.h"
-#include "ui_effect/property/include/rs_ui_ripple_mask.h"
 
 #include "common/rs_color.h"
-#include "common/rs_vector2.h"
+#include "common/rs_vector4.h"
 #include "modifier/rs_property.h"
 #include "render/rs_render_ripple_mask.h"
 #include "render/rs_render_edge_light_filter.h"
@@ -41,27 +38,11 @@ public:
 
     void SetEdgeLight(const std::shared_ptr<EdgeLightPara>& edgeLight);
 
-    void SetDetectColor(RSColor detectColor);
+    void SetAlpha(float alpha);
 
-    void SetColor(RSColor color);
+    void SetColor(const Vector4f& color);
 
-    void SetEdgeThreshold(float edgeThreshold);
-
-    void SetEdgeIntensity(float edgeIntensity);
-
-    void SetEdgeSoftThreshold(float edgeSoftThreshold);
-
-    void SetBloomLevel(int bloomLevel);
-
-    void SetUseRawColor(bool useRawColor);
-
-    void SetGradient(bool gradient);
-
-    void SetAlphaProgress(float alphaProgress);
-
-    void SetAddImage(bool addImage);
-
-    void SetMask(std::shared_ptr<RSUIMaskPara> mask);
+    void SetMask(const std::shared_ptr<RSUIMaskPara>& mask);
 
     virtual std::shared_ptr<RSRenderFilterParaBase> CreateRSRenderFilter() override;
 
@@ -81,20 +62,10 @@ private:
         return std::static_pointer_cast<PropertyType>(property);
     }
 
-    bool SetRSRenderPropertyWithUIFilterType(
-        RSRenderEdgeLightFilterPara& renderPara, RSUIFilterType uiFilterType) const;
-
     RSUIFilterType maskType_ = RSUIFilterType::NONE;
-    bool CreateRSRenderFilterDetectColor(std::shared_ptr<RSRenderEdgeLightFilterPara> frProperty);
-    bool CreateRSRenderFilterColor(std::shared_ptr<RSRenderEdgeLightFilterPara> frProperty);
-    bool CreateRSRenderFilterThreshold(std::shared_ptr<RSRenderEdgeLightFilterPara> frProperty);
-    bool CreateRSRenderFilterIntensity(std::shared_ptr<RSRenderEdgeLightFilterPara> frProperty);
-    bool CreateRSRenderFilterSoftThreshold(std::shared_ptr<RSRenderEdgeLightFilterPara> frProperty);
-    bool CreateRSRenderFilterBloomLevel(std::shared_ptr<RSRenderEdgeLightFilterPara> frProperty);
-    bool CreateRSRenderFilterUseRawColor(std::shared_ptr<RSRenderEdgeLightFilterPara> frProperty);
-    bool CreateRSRenderFilterGradient(std::shared_ptr<RSRenderEdgeLightFilterPara> frProperty);
-    bool CreateRSRenderFilterProgress(std::shared_ptr<RSRenderEdgeLightFilterPara> frProperty);
-    bool CreateRSRenderFilterAddImage(std::shared_ptr<RSRenderEdgeLightFilterPara> frProperty);
+    bool CreateRSRenderFilterAlpha(const std::shared_ptr<RSRenderEdgeLightFilterPara>& frProperty);
+    bool CreateRSRenderFilterColor(const std::shared_ptr<RSRenderEdgeLightFilterPara>& frProperty);
+    bool CreateRSRenderFilterMask(const std::shared_ptr<RSRenderEdgeLightFilterPara>& frProperty);
 };
 
 } // namespace Rosen

@@ -14,6 +14,7 @@
  */
 #ifndef UIEFFECT_FILTER_EDGE_LIGHT_PARA_H
 #define UIEFFECT_FILTER_EDGE_LIGHT_PARA_H
+#include "common/rs_vector4.h"
 #include "filter_para.h"
 #include "ui_effect/mask/include/mask_para.h"
 #include "ui_effect/mask/include/radial_gradient_mask_para.h"
@@ -38,118 +39,32 @@ public:
         return maskPara_;
     }
 
-    void SetDetectColor(uint32_t detectColor)
+    void SetAlpha(float alpha)
     {
-        detectColor_ = detectColor;
+        alpha_ = alpha;
     }
 
-    uint32_t GetDetectColor() const
+    float GetAlpha() const
     {
-        return detectColor_;
+        return alpha_;
     }
 
-    void SetColor(uint32_t color)
+    // color: red, green, blue, alpha
+    void SetColor(const std::optional<Vector4f>& color)
     {
         color_ = color;
     }
 
-    uint32_t GetColor() const
+    // return: red, green, blue, alpha
+    const std::optional<Vector4f>& GetColor() const
     {
         return color_;
     }
 
-    void SetEdgeThreshold(float edgeThreshold)
-    {
-        edgeThreshold_ = edgeThreshold;
-    }
-
-    float GetEdgeThreshold() const
-    {
-        return edgeThreshold_;
-    }
-
-    void SetEdgeIntensity(float edgeIntensity)
-    {
-        edgeIntensity_ = edgeIntensity;
-    }
-
-    float GetEdgeIntensity() const
-    {
-        return edgeIntensity_;
-    }
-
-    void SetEdgeSoftThreshold(float edgeSoftThreshold)
-    {
-        edgeSoftThreshold_ = edgeSoftThreshold;
-    }
-
-    float GetEdgeSoftThreshold() const
-    {
-        return edgeSoftThreshold_;
-    }
-
-    void SetBloomLevel(int bloomLevel)
-    {
-        bloomLevel_ = bloomLevel;
-    }
-
-    int GetBloomLevel() const
-    {
-        return bloomLevel_;
-    }
-
-    void SetUseRawColor(bool useRawColor)
-    {
-        useRawColor_ = useRawColor;
-    }
-
-    bool GetUseRawColor() const
-    {
-        return useRawColor_;
-    }
-
-    void SetGradient(bool gradient)
-    {
-        gradient_ = gradient;
-    }
-
-    bool GetGradient() const
-    {
-        return gradient_;
-    }
-
-    void SetAlphaProgress(float alphaProgress)
-    {
-        alphaProgress_ = alphaProgress;
-    }
-
-    float GetAlphaProgress() const
-    {
-        return alphaProgress_;
-    }
-
-    void SetAddImage(bool addImage)
-    {
-        addImage_ = addImage;
-    }
-
-    bool GetAddImage() const
-    {
-        return addImage_;
-    }
-
 private:
     std::shared_ptr<MaskPara> maskPara_ = nullptr;
-    uint32_t detectColor_ = 0;
-    uint32_t color_ = 0;
-    float edgeThreshold_ = 0.f;
-    float edgeIntensity_ = 0.f;
-    float edgeSoftThreshold_ = 0.f;
-    int bloomLevel_ = 0;
-    bool useRawColor_ = false;
-    bool gradient_ = false;
-    float alphaProgress_ = 0.f;
-    bool addImage_ = false;
+    std::optional<Vector4f> color_ = std::nullopt;
+    float alpha_ = 0.f;
 };
 } // namespace Rosen
 } // namespace OHOS
