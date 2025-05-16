@@ -95,10 +95,10 @@ void RSCanvasNodeCommandHelper::SetLinkedRootNodeId(RSContext& context, NodeId n
     }
 }
 
-void RSCanvasNodeCommandHelper::SetIsWideColorGamut(RSContext& context, NodeId nodeId, bool isWideColorGamut)
+void RSCanvasNodeCommandHelper::SetWideColorGamut(RSContext& context, NodeId nodeId, bool isWideColorGamut)
 {
     if (auto node = context.GetNodeMap().GetRenderNode<RSCanvasRenderNode>(nodeId)) {
-        node->SetIsWideColorGamut(isWideColorGamut);
+        node->SetWideColorGamut(isWideColorGamut);
     }
 }
 

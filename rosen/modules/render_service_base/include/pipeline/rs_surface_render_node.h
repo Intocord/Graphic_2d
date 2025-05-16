@@ -640,7 +640,7 @@ public:
     void IncreaseHDRNum();
     void ReduceHDRNum();
 
-    bool GetIsWideColorGamut() const;
+    bool ExitWideColorGamutResource() const;
 
     void IncreaseWideColorGamutNum();
     void ReduceWideColorGamutNum();
@@ -1688,7 +1688,7 @@ private:
     float contextAlpha_ = 1.0f;
     // Count the number of hdr pictures. If hdrNum_ > 0, it means there are hdr pictures
     int hdrNum_ = 0;
-    int wideColorGamutNum_ = 0;
+    int wideColorGamutResourceNum_ = 0;
     int32_t offsetX_ = 0;
     int32_t offsetY_ = 0;
     int64_t stencilVal_ = -1;

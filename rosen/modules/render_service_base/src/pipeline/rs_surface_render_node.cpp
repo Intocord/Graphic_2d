@@ -1170,9 +1170,9 @@ void RSSurfaceRenderNode::ReduceHDRNum()
     RS_LOGD("RSSurfaceRenderNode::ReduceHDRNum HDRClient hdrNum_: %{public}d", hdrNum_);
 }
 
-bool RSSurfaceRenderNode::GetIsWideColorGamut() const
+bool RSSurfaceRenderNode::ExitWideColorGamutResource() const
 {
-    return wideColorGamutNum_ > 0;
+    return wideColorGamutResourceNum_ > 0;
 }
 
 void RSSurfaceRenderNode::IncreaseWideColorGamutNum()
@@ -1180,39 +1180,39 @@ void RSSurfaceRenderNode::IncreaseWideColorGamutNum()
 #ifndef ROSEN_CROSS_PLATFORM
     // If the count was zero brfore this increment, meaning the first P3 resource appears in the subtree.
     // Notify firstLevelNode to increment the wide color window count.
-    if (!GetIsWideColorGamut()) {
+    if (!ExitWideColorGamutResource()) {
         auto firstLevelNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(GetFirstLevelNode());
         if (!firstLevelNode) {
             RS_LOGE("RSSurfaceRenderNode::IncreaseWideColorGamutNum firstLevelNode is nullptr");
-            wideColorGamutNum_++;
+            wideColorGamutResourceNum_++;
             return;
         }
         RS_LOGD("RSSurfaceRenderNode::IncreaseWideColorGamutNum notify firstLevelNodeId[%{public}" PRIu64
-            "] now wideColorGamutNum_[%{public}d]", firstLevelNode->GetId(), wideColorGamutNum_ + 1);
+            "] now wideColorGamutResourceNum_[%{public}d]", firstLevelNode->GetId(), wideColorGamutResourceNum_ + 1);
         firstLevelNode->SetFirstLevelNodeColorGamutByResource(true);
     }
-    wideColorGamutNum_++;
+    wideColorGamutResourceNum_++;
 #endif
 }
 
 void RSSurfaceRenderNode::ReduceWideColorGamutNum()
 {
 #ifndef ROSEN_CROSS_PLATFORM
-    if (!GetIsWideColorGamut()) {
+    if (!ExitWideColorGamutResource()) {
         ROSEN_LOGE("RSSurfaceRenderNode::ReduceWideColorGamutNum error");
         return;
     }
     // If the count was zero after this decrement, meaning no P3 resources remain in the subtree.
     // Notify firstLevelNode to decrement the wide color window count.
-    wideColorGamutNum_--;
-    if (!GetIsWideColorGamut()) {
+    wideColorGamutResourceNum_--;
+    if (!ExitWideColorGamutResource()) {
         auto firstLevelNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(GetFirstLevelNode());
         if (!firstLevelNode) {
             RS_LOGE("RSSurfaceRenderNode::ReduceWideColorGamutNum firstLevelNode is nullptr");
             return;
         }
         RS_LOGD("RSSurfaceRenderNode::ReduceWideColorGamutNum notify firstLevelNodeId[%{public}" PRIu64
-            "] now wideColorGamutNum_[%{public}d]", firstLevelNode->GetId(), wideColorGamutNum_);
+            "] now wideColorGamutResourceNum_[%{public}d]", firstLevelNode->GetId(), wideColorGamutResourceNum_);
         firstLevelNode->SetFirstLevelNodeColorGamutByResource(false);
     }
 #endif
@@ -1333,7 +1333,7 @@ GraphicColorGamut RSSurfaceRenderNode::GetColorSpace() const
     if (!RSSystemProperties::GetWideColorSpaceEnabled()) {
         return GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
     }
-    if (RsCommonHook::Instance().GetP3NodeCountFlag() && wideColorGamutNum_ > 0) {
+    if (RsCommonHook::Instance().GetP3NodeCountFlag() && wideColorGamutResourceNum_ > 0) {
         return GraphicColorGamut::GRAPHIC_COLOR_GAMUT_DISPLAY_P3;
     }
     return colorSpace_;

@@ -2149,20 +2149,20 @@ HWTEST_F(RSSurfaceRenderNodeTest, HDRPresentTest002, TestSize.Level1)
 }
 
 /**
- * @tc.name: GetIsWideColorGamut001
- * @tc.desc: GetIsWideColorGamut test
+ * @tc.name: ExitWideColorGamutResource001
+ * @tc.desc: ExitWideColorGamutResource test
  * @tc.type: FUNC
  * @tc.require: issueIB6Y6O
  */
-HWTEST_F(RSSurfaceRenderNodeTest, GetIsWideColorGamut001, TestSize.Level1)
+HWTEST_F(RSSurfaceRenderNodeTest, ExitWideColorGamutResource001, TestSize.Level1)
 {
     auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(id);
     ASSERT_NE(surfaceNode, nullptr);
 
-    surfaceNode->wideColorGamutNum_ = 0;
-    ASSERT_FALSE(surfaceNode->GetIsWideColorGamut());
-    surfaceNode->wideColorGamutNum_++;
-    ASSERT_TRUE(surfaceNode->GetIsWideColorGamut());
+    surfaceNode->wideColorGamutResourceNum_ = 0;
+    ASSERT_FALSE(surfaceNode->ExitWideColorGamutResource());
+    surfaceNode->wideColorGamutResourceNum_++;
+    ASSERT_TRUE(surfaceNode->ExitWideColorGamutResource());
 }
 
 /**
@@ -2175,14 +2175,14 @@ HWTEST_F(RSSurfaceRenderNodeTest, IncreaseWideColorGamutNum001, TestSize.Level1)
 {
     auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(id);
     ASSERT_NE(surfaceNode, nullptr);
-    surfaceNode->wideColorGamutNum_ = 0;
+    surfaceNode->wideColorGamutResourceNum_ = 0;
     EXPECT_TRUE(surfaceNode->GetContext().lock() == nullptr);
 
     surfaceNode->firstLevelNodeId_ = id + 1;
     surfaceNode->IncreaseWideColorGamutNum();
-    ASSERT_TRUE(surfaceNode->GetIsWideColorGamut());
+    ASSERT_TRUE(surfaceNode->ExitWideColorGamutResource());
     surfaceNode->ReduceWideColorGamutNum();
-    ASSERT_FALSE(surfaceNode->GetIsWideColorGamut());
+    ASSERT_FALSE(surfaceNode->ExitWideColorGamutResource());
 }
 
 /**
