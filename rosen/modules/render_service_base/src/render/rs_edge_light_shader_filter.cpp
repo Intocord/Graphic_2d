@@ -35,6 +35,7 @@ RSEdgeLightShaderFilter::RSEdgeLightShaderFilter(const EdgeLightShaderFilterPara
     addImage_(param.addImage)
 {
     type_ = ShaderFilterType::EDGE_LIGHT;
+#ifndef ENABLE_M133_SKIA
     hash_ = SkOpts::hash(&detectColor_, sizeof(detectColor_), hash_);
     hash_ = SkOpts::hash(&color_, sizeof(color_), hash_);
     hash_ = SkOpts::hash(&edgeThreshold_, sizeof(edgeThreshold_), hash_);
@@ -45,6 +46,18 @@ RSEdgeLightShaderFilter::RSEdgeLightShaderFilter(const EdgeLightShaderFilterPara
     hash_ = SkOpts::hash(&gradient_, sizeof(gradient_), hash_);
     hash_ = SkOpts::hash(&alphaProgress_, sizeof(alphaProgress_), hash_);
     hash_ = SkOpts::hash(&addImage_, sizeof(addImage_), hash_);
+#else
+    hash_ = SkChecksum::Hash32(&detectColor_, sizeof(detectColor_), hash_);
+    hash_ = SkChecksum::Hash32(&color_, sizeof(color_), hash_);
+    hash_ = SkChecksum::Hash32(&edgeThreshold_, sizeof(edgeThreshold_), hash_);
+    hash_ = SkChecksum::Hash32(&edgeIntensity_, sizeof(edgeIntensity_), hash_);
+    hash_ = SkChecksum::Hash32(&edgeSoftThreshold_, sizeof(edgeSoftThreshold_), hash_);
+    hash_ = SkChecksum::Hash32(&bloomLevel_, sizeof(bloomLevel_), hash_);
+    hash_ = SkChecksum::Hash32(&useRawColor_, sizeof(useRawColor_), hash_);
+    hash_ = SkChecksum::Hash32(&gradient_, sizeof(gradient_), hash_);
+    hash_ = SkChecksum::Hash32(&alphaProgress_, sizeof(alphaProgress_), hash_);
+    hash_ = SkChecksum::Hash32(&addImage_, sizeof(addImage_), hash_);
+#endif
 }
 
 RSEdgeLightShaderFilter::~RSEdgeLightShaderFilter() {}
