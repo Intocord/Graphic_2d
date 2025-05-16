@@ -134,6 +134,7 @@ void RectFuzzTest003(const uint8_t* data, size_t size)
     rectf.Round();
     rectf.RoundOut();
     rectf.ToString();
+    rectf.Sort();
 }
 } // namespace Drawing
 } // namespace Rosen

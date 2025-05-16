@@ -18,6 +18,7 @@
 #include "native_value.h"
 
 #include "js_drawing_utils.h"
+#include "utils/performanceCaculate.h"
 #ifdef ROSEN_OHOS
 #include "tool_napi/js_tool.h"
 #endif
@@ -31,6 +32,7 @@ napi_value JsTypeface::Init(napi_env env, napi_value exportObj)
 {
     napi_property_descriptor properties[] = {
         DECLARE_NAPI_FUNCTION("getFamilyName", JsTypeface::GetFamilyName),
+        DECLARE_NAPI_FUNCTION("isEqual", JsTypeface::IsEqual),
         DECLARE_NAPI_STATIC_FUNCTION("makeFromFile", JsTypeface::MakeFromFile),
         DECLARE_NAPI_STATIC_FUNCTION("makeFromRawFile", JsTypeface::MakeFromRawFile),
     };
@@ -255,6 +257,34 @@ napi_value JsTypeface::MakeFromRawFile(napi_env env, napi_callback_info info)
 #else
     return nullptr;
 #endif
+}
+
+napi_value JsTypeface::IsEqual(napi_env env, napi_callback_info info)
+{
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
+    JsTypeface* me = CheckParamsAndGetThis<JsTypeface>(env, info);
+    return (me != nullptr) ? me->OnIsEqual(env, info) : nullptr;
+}
+
+napi_value JsTypeface::OnIsEqual(napi_env env, napi_callback_info info)
+{
+    if (m_typeface == nullptr) {
+        ROSEN_LOGE("[NAPI]typeface is null");
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+    }
+
+    napi_value argv[ARGC_ONE] = {nullptr};
+    CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_ONE);
+
+    JsTypeface* jsTypeface = nullptr;
+    GET_UNWRAP_PARAM(ARGC_ZERO, jsTypeface);
+
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
+    if (jsTypeface->GetTypeface() == nullptr) {
+        ROSEN_LOGE("JsTypeface::OnIsEqual jsTypeface is nullptr");
+        return CreateJsValue(env, false);
+    }
+    return CreateJsValue(env, m_typeface->GetUniqueID() == jsTypeface->GetTypeface()->GetUniqueID());
 }
 } // namespace Drawing
 } // namespace OHOS::Rosen

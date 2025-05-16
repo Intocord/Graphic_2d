@@ -305,6 +305,7 @@ public:
     inline void SetBottom(scalar pos);
 
     inline void Offset(scalar dx, scalar dy);
+    inline void Sort();
     inline void MakeOutset(scalar dx, scalar dy);
     inline void Round();
     inline RectI RoundOut();
@@ -433,6 +434,17 @@ inline void RectF::Offset(scalar dx, scalar dy)
     right_ += dx;
     top_ += dy;
     bottom_ += dy;
+}
+
+inline void RectF::Sort()
+{
+    using std::swap;
+    if (left_ > right_) {
+        swap(left_, right_);
+    }
+    if (top_ > bottom_) {
+        swap(top_, bottom_);
+    }
 }
 
 inline void RectF::MakeOutset(scalar dx, scalar dy)

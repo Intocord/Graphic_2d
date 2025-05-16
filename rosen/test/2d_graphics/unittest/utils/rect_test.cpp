@@ -459,6 +459,23 @@ HWTEST_F(RectTest, RectJoin003, TestSize.Level1)
 }
 
 /**
+ * @tc.name: RectFSort001
+ * @tc.desc: test for RectF to sort
+ * @tc.type: FUNC
+ * @tc.require: IAU533
+ * @tc.author:
+ */
+HWTEST_F(RectTest, RectFSort001, TestSize.Level1)
+{
+    std::unique_ptr<RectF> rectF = std::make_unique<RectF>(300.0f, 400.0f, 100.0f, 200.0f);
+    rectF->Sort();
+    EXPECT_EQ(100.0f, rectF->GetLeft());
+    EXPECT_EQ(200.0f, rectF->GetTop());
+    EXPECT_EQ(300.0f, rectF->GetRight());
+    EXPECT_EQ(400.0f, rectF->GetBottom());
+}
+
+/**
  * @tc.name: RectICreateAndDestroy001
  * @tc.desc:
  * @tc.type: FUNC
