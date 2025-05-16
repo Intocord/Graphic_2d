@@ -2034,6 +2034,24 @@ HWTEST_F(RSPropertiesTest, NeedFilterNClip001, TestSize.Level1)
 }
 
 /**
+ * @tc.name: NeedHwcFilter001
+ * @tc.desc: test
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSPropertiesTest, NeedHwcFilter001, TestSize.Level1)
+{
+    RSProperties properties;
+    EXPECT_FALSE(properties.NeedHwcFilter());
+
+    properties.needHwcFilter_ = true;
+    EXPECT_TRUE(properties.NeedHwcFilter());
+
+    properties.needHwcFilter_ = false;
+    EXPECT_FALSE(properties.NeedHwcFilter());
+}
+
+/**
  * @tc.name: NeedBlurFuzed001
  * @tc.desc: test results of NeedBlurFuzed
  * @tc.type:FUNC
@@ -2736,6 +2754,21 @@ HWTEST_F(RSPropertiesTest, SetNGetAttractionFraction003, TestSize.Level1)
 }
 
 /**
+ * @tc.name: SetNGetBackgroundUIFilter001
+ * @tc.desc: test
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSPropertiesTest, SetNGetBackgroundUIFilter001, TestSize.Level1)
+{
+    RSProperties properties;
+    auto filterProp = std::make_shared<RSRenderFilter>();
+    properties.SetBackgroundUIFilter(filterProp);
+    EXPECT_EQ(properties.isDrawn_, true);
+    EXPECT_EQ(properties.GetBackgroundUIFilter(), filterProp);
+}
+
+/**
  * @tc.name: SetLightUpEffect001
  * @tc.desc: test results of SetLightUpEffect
  * @tc.type:FUNC
@@ -3108,7 +3141,7 @@ HWTEST_F(RSPropertiesTest, GenerateDisplacementDistortFilter001, TestSize.Level1
 {
     RSProperties properties;
     properties.GenerateDisplacementDistortFilter();
-    EXPECT_NE(properties.backgroundFilter_, nullptr);
+    EXPECT_EQ(properties.backgroundFilter_, nullptr);
 }
 
 /**

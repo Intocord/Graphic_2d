@@ -42,7 +42,7 @@ HWTEST_F(RSRenderDisplacementDistortFilterTest, GetDescription001, TestSize.Leve
     auto rsRenderDispDistortFilterPara = std::make_shared<RSRenderDispDistortFilterPara>(0);
     std::string out;
     rsRenderDispDistortFilterPara->GetDescription(out);
-    std::cout << out << std::endl;
+    EXPECT_FALSE(out.empty());
 }
 
 /**

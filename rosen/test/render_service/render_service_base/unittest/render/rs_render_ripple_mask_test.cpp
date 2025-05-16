@@ -78,7 +78,7 @@ HWTEST_F(RSRenderRippleMaskTest, GetDescription001, TestSize.Level1)
     auto rsRenderRippleMaskPara = std::make_shared<RSRenderRippleMaskPara>(0);
     std::string out;
     rsRenderRippleMaskPara->GetDescription(out);
-    std::cout << out << std::endl;
+    EXPECT_FALSE(out.empty());
 }
 
 /**

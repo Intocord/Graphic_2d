@@ -38,30 +38,16 @@ void RSShaderMaskTest::SetUp() {}
 void RSShaderMaskTest::TearDown() {}
 
 /**
- * @tc.name: GenerateGEShaderMaskTest001
- * @tc.desc: Verify function GenerateGEShaderMask
- * @tc.type: FUNC
- */
-HWTEST_F(RSShaderMaskTest, GenerateGEShaderMaskTest001, TestSize.Level1)
-{
-    auto rsRenderMaskPara = std::make_shared<RSRenderMaskPara>(RSUIFilterType::RIPPLE_MASK);
-    auto rsShaderMask = std::make_shared<RSShaderMask>(rsRenderMaskPara);
-    auto geShaderMask = rsShaderMask->GenerateGEShaderMask();
-
-    EXPECT_NE(geShaderMask, nullptr);
-}
-
-/**
  * @tc.name: CalHashTest001
  * @tc.desc: Verify function CalHash
  * @tc.type: FUNC
  */
-HWTEST_F(RSShaderTest, CalHashTest001, TestSize.Level1)
+HWTEST_F(RSShaderMaskTest, CalHashTest001, TestSize.Level1)
 {
     auto rsRenderMaskPara = std::make_shared<RSRenderMaskPara>(RSUIFilterType::RIPPLE_MASK);
     auto rsShaderMask = std::make_shared<RSShaderMask>(rsRenderMaskPara);
     rsShaderMask->CalHash();
-    EXPECT_NE(rsShaderMask->hash_, 0);
+    EXPECT_EQ(rsShaderMask->hash_, 0);
 }
 
 

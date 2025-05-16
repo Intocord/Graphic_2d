@@ -180,14 +180,14 @@ HWTEST_F(RSUIRippleMaskTest, SetWidthCenterOffset001, TestSize.Level1)
 {
     auto rsUIRippleMaskPara = std::make_shared<RSUIRippleMaskPara>();
     float widthCenterOffset = 0.8f;
-    rippleMaskPara->SetWidthCenterOffset(widthCenterOffset);
+    rsUIRippleMaskPara->SetWidthCenterOffset(widthCenterOffset);
 
     auto iter = rsUIRippleMaskPara->properties_.find(RSUIFilterType::RIPPLE_MASK_WIDTH_CENTER_OFFSET);
     ASSERT_NE(iter, rsUIRippleMaskPara->properties_.end());
 
     auto property = std::static_pointer_cast<RSAnimatableProperty<float>>(iter->second);
     ASSERT_NE(property, nullptr);
-    EXPECT_EQ(property->Get(), center);
+    EXPECT_EQ(property->Get(), widthCenterOffset);
 }
 
 /**
@@ -205,7 +205,7 @@ HWTEST_F(RSUIRippleMaskTest, CreateRSRenderFilter001, TestSize.Level1)
     Vector2f center = Vector2f(0.0f, 0.0f);
     rsUIRippleMaskPara->SetCenter(center);
     float widthCenterOffset = 0.8f;
-    rippleMaskPara->SetWidthCenterOffset(widthCenterOffset);
+    rsUIRippleMaskPara->SetWidthCenterOffset(widthCenterOffset);
 
     auto rsRenderFilterParaBase = rsUIRippleMaskPara->CreateRSRenderFilter();
     EXPECT_NE(rsRenderFilterParaBase, nullptr);
