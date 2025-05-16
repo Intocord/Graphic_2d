@@ -185,10 +185,12 @@ bool RSSurfaceCaptureTaskParallel::CreateResources()
         surfaceNodeDrawable_ = std::static_pointer_cast<DrawableV2::RSRenderNodeDrawable>(
             DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(curNode));
         pixelMap_ = CreatePixelMapBySurfaceNode(curNode);
+        hdrPixelMap_ = CreatePixelMapBySurfaceNode(curNode); // toCreate hdrPixelMap while enable hdr snapshot
     } else if (auto displayNode = node->ReinterpretCastTo<RSDisplayRenderNode>()) {
         displayNodeDrawable_ = std::static_pointer_cast<DrawableV2::RSRenderNodeDrawable>(
             DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(displayNode));
         pixelMap_ = CreatePixelMapByDisplayNode(displayNode);
+        hdrPixelMap_ = CreatePixelMapByDisplayNode(displayNode);
     } else {
         RS_LOGE("RSSurfaceCaptureTaskParallel::CreateResources: Invalid RSRenderNodeType!");
         return false;
@@ -196,6 +198,11 @@ bool RSSurfaceCaptureTaskParallel::CreateResources()
     if (pixelMap_ == nullptr) {
         RS_LOGE("RSSurfaceCaptureTaskParallel::CreateResources: pixelMap_ is nullptr!");
         return false;
+    }
+    if (hdrPixelMap_) {
+        // to set hdrPixelMap as HDR Type
+        hdrPixelMap_->InnerSetColorSpace(
+            OHOS::ColorManager::ColorSpace(OHOS::ColorManager::ColorSpaceName::EXTENDED_SRGB));
     }
     return true;
 }
@@ -216,34 +223,32 @@ bool RSSurfaceCaptureTaskParallel::Run(
         return false;
     }
 
-    RSPaintFilterCanvas canvas(surface.get());
-    canvas.Scale(captureConfig_.scaleX, captureConfig_.scaleY);
-    const Drawing::Rect& rect = captureConfig_.mainScreenRect;
-    if (rect.GetWidth() > 0 && rect.GetHeight() > 0) {
-        canvas.ClipRect({0, 0, rect.GetWidth(), rect.GetHeight()});
-        canvas.Translate(0 - rect.GetLeft(), 0 - rect.GetTop());
+    auto canvas = CreateCanvas(surface);
+    if (canvas == nullptr) {
+        RS_LOGE("RSSurfaceCaptureTaskParallel::Run: canvas is nullptr!");
+        return false;
     }
-    canvas.SetDisableFilterCache(true);
+
     RSSurfaceRenderParams* curNodeParams = nullptr;
     // Currently, capture do not support HDR display
-    canvas.SetOnMultipleScreen(true);
+    canvas->SetOnMultipleScreen(true);
     if (surfaceNodeDrawable_) {
         curNodeParams = static_cast<RSSurfaceRenderParams*>(surfaceNodeDrawable_->GetRenderParams().get());
         RSUiFirstProcessStateCheckerHelper stateCheckerHelper(
             curNodeParams->GetFirstLevelNodeId(), curNodeParams->GetUifirstRootNodeId());
         RSUniRenderThread::SetCaptureParam(CaptureParam(true, true, false, true, captureParam.isSystemCalling,
             captureParam.isSelfCapture, captureParam.blurParam.isNeedBlur));
-        canvas.SetIsWindowFreezeCapture(captureParam.isFreeze);
-        surfaceNodeDrawable_->OnCapture(canvas);
+        canvas->SetIsWindowFreezeCapture(captureParam.isFreeze);
+        surfaceNodeDrawable_->OnCapture(*canvas);
         if (captureParam.isFreeze) {
             surfaceNodeDrawable_->SetCacheImageByCapture(surface->GetImageSnapshot());
         }
         if (captureParam.blurParam.isNeedBlur) {
-            AddBlur(canvas, surface, captureParam.blurParam.blurRadius);
+            AddBlur(*canvas, surface, captureParam.blurParam.blurRadius);
         }
     } else if (displayNodeDrawable_) {
         RSUniRenderThread::SetCaptureParam(CaptureParam(true, false, false));
-        displayNodeDrawable_->OnCapture(canvas);
+        displayNodeDrawable_->OnCapture(*canvas);
     } else {
         RS_LOGE("RSSurfaceCaptureTaskParallel::Run: Invalid RSRenderNodeDrawable!");
         return false;
@@ -377,6 +382,24 @@ std::unique_ptr<Media::PixelMap> RSSurfaceCaptureTaskParallel::CreatePixelMapByD
     return pixelMap;
 }
 
+std::shared_ptr<RSPaintFilterCanvas> RSSurfaceCaptureTaskParallel::CreateCanvas(
+    const std::shared_ptr<Drawing::Surface>& surface)
+{
+    std::shared_ptr<RSPaintFilterCanvas> std::make_shared<RSPaintFilterCanvas>(surface.get());
+    if (canvas == nullptr) {
+        RS_LOGE("RSSurfaceCaptureTaskParallel::CreateCanvas: Create Canvas is nullptr");
+        return nullptr;
+    }
+    canvas->Scale(captureConfig_.scaleX, captureConfig_.scaleY);
+    const Drawing::Rect& rect = captureConfig_.mainScreenRect;
+    if (rect.GetWidth() > 0 && rect.GetHeight() > 0) {
+        canvas->ClipRect({0, 0, rect.GetWidth(), rect.GetHeight()});
+        canvas->Translate(0 - rect.GetLeft(), 0 - rect.GetTop());
+    }
+    canvas->SetDisableFilterCache(true);
+    return canvas;
+}
+
 std::shared_ptr<Drawing::Surface> RSSurfaceCaptureTaskParallel::CreateSurface(
     const std::unique_ptr<Media::PixelMap>& pixelmap)
 {
@@ -391,8 +414,10 @@ std::shared_ptr<Drawing::Surface> RSSurfaceCaptureTaskParallel::CreateSurface(
     }
     OHOS::ColorManager::ColorSpaceName colorSpaceName = pixelmap->InnerGetGrColorSpace().GetColorSpaceName();
     colorSpace_ = RSBaseRenderEngine::ConvertColorSpaceNameToDrawingColorSpace(colorSpaceName);
+    auto colorType = colorSpaceName == OHOS::ColorManager::ColorSpaceName::EXTENDED_SRGB ?
+        Drawing::ColorType::COLORTYPE_RGBA_F16 : Drawing::ColorType::COLORTYPE_RGBA_8888;
     Drawing::ImageInfo info = Drawing::ImageInfo{pixelmap->GetWidth(), pixelmap->GetHeight(),
-        Drawing::ColorType::COLORTYPE_RGBA_8888, Drawing::AlphaType::ALPHATYPE_PREMUL, colorSpace_};
+        colorType, Drawing::AlphaType::ALPHATYPE_PREMUL, colorSpace_};
 
 #if (defined(RS_ENABLE_GL) && defined(RS_ENABLE_EGLIMAGE))
     if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {

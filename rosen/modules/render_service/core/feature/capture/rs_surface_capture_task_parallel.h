@@ -65,6 +65,8 @@ public:
 private:
     std::shared_ptr<Drawing::Surface> CreateSurface(const std::unique_ptr<Media::PixelMap>& pixelmap);
 
+    std::shared_ptr<RSPaintFilterCanvas> CreateCanvas(const std::shared_ptr<Drawing::Surface>& surface);
+
     std::unique_ptr<Media::PixelMap> CreatePixelMapBySurfaceNode(std::shared_ptr<RSSurfaceRenderNode> node);
 
     std::unique_ptr<Media::PixelMap> CreatePixelMapByDisplayNode(std::shared_ptr<RSDisplayRenderNode> node);
@@ -76,6 +78,8 @@ private:
     int32_t CalPixelMapRotation();
 
     std::unique_ptr<Media::PixelMap> pixelMap_ = nullptr;
+    std::unique_ptr<Media::PixelMap> hdrPixelMap_ = nullptr;
+
     std::shared_ptr<DrawableV2::RSRenderNodeDrawable> surfaceNodeDrawable_ = nullptr;
     std::shared_ptr<DrawableV2::RSRenderNodeDrawable> displayNodeDrawable_ = nullptr;
     std::shared_ptr<RSSurfaceRenderNode> surfaceNode_ = nullptr;
