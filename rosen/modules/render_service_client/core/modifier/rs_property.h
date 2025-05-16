@@ -344,7 +344,11 @@ public:
         showingValue_ = value;
     }
 
-    virtual ~RSAnimatableProperty() = default;
+    virtual ~RSAnimatableProperty()
+    {
+        std::unique_lock<std::mutex> lock(renderPropertyMutex_);
+        renderProperty_ = nullptr;
+    }
 
     void Set(const T& value) override
     {
@@ -552,15 +556,22 @@ protected:
     void UpdateExtendedAnimatableProperty(const T& value, bool isDelta)
     {
         if (isDelta) {
+            std::unique_lock<std::mutex> lock(renderPropertyMutex_);
             if (renderProperty_ != nullptr) {
                 renderProperty_->Set(renderProperty_->Get() + value);
             }
         } else {
             showingValue_ = value;
             RSProperty<T>::MarkModifierDirty();
-            if (renderProperty_ != nullptr) {
-                renderProperty_->Set(value);
-            } else {
+            bool isRenderPropertyAvaliable = false;
+            {
+                std::unique_lock<std::mutex> lock(renderPropertyMutex_);
+                isRenderPropertyAvaliable = renderProperty_ != nullptr;
+                if (isRenderPropertyAvaliable) {
+                    renderProperty_->Set(value);
+                }
+            }
+            if (!isRenderPropertyAvaliable) {
                 NotifyPropertyChange();
             }
         }
@@ -610,7 +621,7 @@ protected:
             return std::make_shared<RSRenderAnimatableProperty<T>>(
                 RSProperty<T>::stagingValue_, RSProperty<T>::id_, GetPropertyType(), propertyUnit_);
         }
-
+        std::unique_lock<std::mutex> lock(renderPropertyMutex_);
         if (renderProperty_ == nullptr) {
             renderProperty_ = std::make_shared<RSRenderAnimatableProperty<T>>(
                 RSProperty<T>::stagingValue_, RSProperty<T>::id_, GetPropertyType(), propertyUnit_);
@@ -645,6 +656,7 @@ protected:
     }
 
     T showingValue_ {};
+    std::mutex renderPropertyMutex_;
     std::shared_ptr<RSRenderAnimatableProperty<T>> renderProperty_;
     int runningPathNum_ { 0 };
     std::shared_ptr<RSMotionPathOption> motionPathOption_ {};
