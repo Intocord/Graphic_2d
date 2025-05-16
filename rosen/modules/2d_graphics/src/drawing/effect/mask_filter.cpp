@@ -28,6 +28,24 @@ MaskFilter::MaskFilter(FilterType t, BlurType blurType, scalar sigma, bool respe
     impl_->InitWithBlur(blurType, sigma, respectCTM);
 }
 
+MaskFilter::MaskFilter(FilterType t, const uint8_t table[256]) noexcept : MaskFilter()
+{
+    type_ = t;
+    impl_->InitWithTable(table);
+}
+
+MaskFilter::MaskFilter(FilterType t, uint8_t min, uint8_t max) noexcept : MaskFilter()
+{
+    type_ = t;
+    impl_->InitWithClipTable(min, max);
+}
+
+MaskFilter::MaskFilter(FilterType t, scalar gamma) noexcept : MaskFilter()
+{
+    type_ = t;
+    impl_->InitWithGammaTable(gamma);
+}
+
 MaskFilter::MaskFilter() noexcept : type_(MaskFilter::FilterType::NO_TYPE), impl_(ImplFactory::CreateMaskFilterImpl())
 {}
 
@@ -42,6 +60,21 @@ MaskFilter::FilterType MaskFilter::GetType() const
 std::shared_ptr<MaskFilter> MaskFilter::CreateBlurMaskFilter(BlurType blurType, scalar sigma, bool respectCTM)
 {
     return std::make_shared<MaskFilter>(MaskFilter::FilterType::BLUR, blurType, sigma, respectCTM);
+}
+
+std::shared_ptr<MaskFilter> MaskFilter::CreateTableMaskFilter(const uint8_t table[256])
+{
+    return std::make_shared<MaskFilter>(MaskFilter::FilterType::TABLE, table);
+}
+
+std::shared_ptr<MaskFilter> MaskFilter::CreateClipTableMaskFilter(uint8_t min, uint8_t max)
+{
+    return std::make_shared<MaskFilter>(MaskFilter::FilterType::TABLE, min, max);
+}
+
+std::shared_ptr<MaskFilter> MaskFilter::CreateGammaTableMaskFilter(scalar gamma)
+{
+    return std::make_shared<MaskFilter>(MaskFilter::FilterType::TABLE, gamma);
 }
 
 std::shared_ptr<Data> MaskFilter::Serialize() const

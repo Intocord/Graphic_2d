@@ -85,6 +85,9 @@ if (!defined(graphic_2d_ext_feature_enable_ddgr) ||
     }
 
     cflags = [
+      "-Wall",
+      "-Werror",
+      "-g3",
       "-Dprivate=public",
       "-Dprotected=public",
     ]

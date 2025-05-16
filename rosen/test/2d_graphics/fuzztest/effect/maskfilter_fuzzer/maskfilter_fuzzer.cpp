@@ -24,10 +24,11 @@ namespace OHOS {
 namespace Rosen {
 namespace Drawing {
 constexpr size_t BLURTYPE_SIZE = 4;
-constexpr size_t FILTERTYPE_SIZE = 2;
+constexpr size_t FILTERTYPE_SIZE = 3;
 constexpr size_t MAX_SIZE = 5000;
+constexpr size_t TABLE_SIZE = 3;
 
-bool MaskFilterFuzzTest(const uint8_t* data, size_t size)
+bool MaskFilterFuzzTest001(const uint8_t* data, size_t size)
 {
     if (data == nullptr) {
         return false;
@@ -67,6 +68,74 @@ bool MaskFilterFuzzTest(const uint8_t* data, size_t size)
     }
     return true;
 }
+
+bool MaskFilterFuzzTest002(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+    uint8_t table[256];
+    for (size_t i = 0; i < TABLE_SIZE; i++) {
+        table[i] = GetObject<uint8_t>();
+    }
+    std::shared_ptr<MaskFilter> maskFilter = MaskFilter::CreateTableMaskFilter(table);
+    maskFilter->GetType();
+    maskFilter->GetDrawingType();
+    uint32_t t = GetObject<uint32_t>();
+    MaskFilter(static_cast<MaskFilter::FilterType>(t % FILTERTYPE_SIZE), table);
+    maskFilter->Serialize();
+    maskFilter->Deserialize(nullptr);
+    return true;
+}
+
+
+bool MaskFilterFuzzTest003(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    uint8_t min = GetObject<uint8_t>();
+    uint8_t max = GetObject<uint8_t>();
+    std::shared_ptr<MaskFilter> maskFilter = MaskFilter::CreateClipTableMaskFilter(min, max);
+    maskFilter->GetType();
+    maskFilter->GetDrawingType();
+    uint32_t t = GetObject<uint32_t>();
+    MaskFilter(static_cast<MaskFilter::FilterType>(t % FILTERTYPE_SIZE), min, max);
+    maskFilter->Serialize();
+    maskFilter->Deserialize(nullptr);
+    return true;
+}
+
+
+bool MaskFilterFuzzTest004(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    float gamma = GetObject<float>();
+    std::shared_ptr<MaskFilter> maskFilter = MaskFilter::CreateGammaTableMaskFilter(gamma);
+    maskFilter->GetType();
+    maskFilter->GetDrawingType();
+    uint32_t t = GetObject<uint32_t>();
+    MaskFilter(static_cast<MaskFilter::FilterType>(t % FILTERTYPE_SIZE), gamma);
+    maskFilter->Serialize();
+    maskFilter->Deserialize(nullptr);
+    return true;
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
@@ -75,6 +144,9 @@ bool MaskFilterFuzzTest(const uint8_t* data, size_t size)
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
 {
     /* Run your code on data */
-    OHOS::Rosen::Drawing::MaskFilterFuzzTest(data, size);
+    OHOS::Rosen::Drawing::MaskFilterFuzzTest001(data, size);
+    OHOS::Rosen::Drawing::MaskFilterFuzzTest002(data, size);
+    OHOS::Rosen::Drawing::MaskFilterFuzzTest003(data, size);
+    OHOS::Rosen::Drawing::MaskFilterFuzzTest004(data, size);
     return 0;
 }

@@ -36,6 +36,7 @@
 #include "utils/matrix.h"
 #include "utils/data.h"
 #include "utils/log.h"
+#include "utils/performanceCaculate.h"
 #ifdef RS_ENABLE_SDF
 #include "draw/sdf_shape.h"
 #endif
@@ -67,6 +68,7 @@ void SkiaShaderEffect::InitWithBlend(const ShaderEffect& s1, const ShaderEffect&
     auto dst = s1.GetImpl<SkiaShaderEffect>();
     auto src = s2.GetImpl<SkiaShaderEffect>();
     if (dst != nullptr && src != nullptr) {
+        DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
         shader_ = SkShaders::Blend(static_cast<SkBlendMode>(mode), dst->GetShader(), src->GetShader());
     }
 }
@@ -74,6 +76,7 @@ void SkiaShaderEffect::InitWithBlend(const ShaderEffect& s1, const ShaderEffect&
 void SkiaShaderEffect::InitWithImage(
     const Image& image, TileMode tileX, TileMode tileY, const SamplingOptions& sampling, const Matrix& matrix)
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_NO_PARAM_RETURN;
     SkTileMode modeX = static_cast<SkTileMode>(tileX);
     SkTileMode modeY = static_cast<SkTileMode>(tileY);
 
