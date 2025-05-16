@@ -141,9 +141,9 @@ int OH_NativeVSync_RequestFrameWithMultiCallback(
     return nativeVSync->receiver_->RequestNextVSyncWithMultiCallback(frameCallback);
 }
 
-int OH_NativeVSync_GetPeriod(OH_NativeVSync* nativeVsync, long long* period)
+int OH_NativeVSync_GetPeriod(OH_NativeVSync* ohNativeVSync, long long* period)
 {
-    NativeVSync* nativeVSync = OH_NativeVSync_OHNativeVSyncToNativeVSync(nativeVsync);
+    NativeVSync* nativeVSync = OH_NativeVSync_OHNativeVSyncToNativeVSync(ohNativeVSync);
     if (nativeVSync == nullptr || nativeVSync->receiver_ == nullptr || period == nullptr) {
         VLOGE("parameter is nullptr, please check");
         return VSYNC_ERROR_INVALID_ARGUMENTS;

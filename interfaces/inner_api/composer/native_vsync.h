@@ -14,12 +14,12 @@
  */
 
 /**
- * @addtogroup NativeVsync
+ * @addtogroup NativeVSync
  * @{
  *
  * @brief Provides the native vsync capability.
  *
- * @syscap SystemCapability.Graphic.Graphic2D.NativeVsync
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeVSync
  * @since 9
  * @version 1.0
  */
@@ -46,88 +46,88 @@ typedef struct OH_NativeVSync OH_NativeVSync;
 typedef void (*OH_NativeVSync_FrameCallback)(long long timestamp, void *data);
 
 /**
- * @brief Creates a <b>NativeVsync</b> instance.\n
- * A new <b>NativeVsync</b> instance is created each time this function is called.
+ * @brief Creates a <b>NativeVSync</b> instance.\n
+ * A new <b>NativeVSync</b> instance is created each time this function is called.
  *
- * @syscap SystemCapability.Graphic.Graphic2D.NativeVsync
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeVSync
  * @param name Indicates the vsync connection name.
  * @param length Indicates the name's length.
- * @return Returns the pointer to the <b>NativeVsync</b> instance created.
+ * @return Returns the pointer to the <b>NativeVSync</b> instance created.
  * @since 9
  * @version 1.0
  */
 OH_NativeVSync* OH_NativeVSync_Create(const char* name, unsigned int length);
 
 /**
- * @brief Creates a associated with Xcomponentid <b>NativeVsync</b> instance.\n
- * A new associated with Xcomponentid<b>NativeVsync</b> instance is created each time this function is called.
+ * @brief Creates a associated with Xcomponentid <b>NativeVSync</b> instance.\n
+ * A new associated with Xcomponentid<b>NativeVSync</b> instance is created each time this function is called.
  *
- * @syscap SystemCapability.Graphic.Graphic2D.NativeVsync
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeVSync
  * @param windowID Indicates the Xcomponentid of the associated window.
  * @param name Indicates the vsync connection name.
  * @param length Indicates the name's length.
- * @return Returns the pointer to the <b>NativeVsync</b> instance created.
+ * @return Returns the pointer to the <b>NativeVSync</b> instance created.
  * @since 14
  * @version 1.0
  */
 OH_NativeVSync* OH_NativeVSync_Create_ForAssociatedWindow(uint64_t windowID, const char* name, unsigned int length);
 
 /**
- * @brief Delete the NativeVsync instance.
+ * @brief Delete the NativeVSync instance.
  *
- * @syscap SystemCapability.Graphic.Graphic2D.NativeVsync
- * @param nativeVsync Indicates the pointer to a <b>NativeVsync</b> instance.
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeVSync
+ * @param nativeVSync Indicates the pointer to a <b>NativeVSync</b> instance.
  * @since 9
  * @version 1.0
  */
-void OH_NativeVSync_Destroy(OH_NativeVSync* nativeVsync);
+void OH_NativeVSync_Destroy(OH_NativeVSync* nativeVSync);
 
 /**
  * @brief Request next vsync with callback.
  * If you call this Interface multi times in one frame, it will only call the last callback.
  *
- * @syscap SystemCapability.Graphic.Graphic2D.NativeVsync
- * @param nativeVsync Indicates the pointer to a NativeVsync.
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeVSync
+ * @param nativeVSync Indicates the pointer to a NativeVSync.
  * @param callback Indicates the OH_NativeVSync_FrameCallback which will be called when next vsync coming.
  * @param data Indicates data which will be used in callback.
  * @return {@link NATIVE_ERROR_OK} 0 - Success.
- *     {@link NATIVE_ERROR_INVALID_ARGUMENTS} 40001000 - the parameter nativeVsync is NULL or callback is NULL.
+ *     {@link NATIVE_ERROR_INVALID_ARGUMENTS} 40001000 - the parameter nativeVSync is NULL or callback is NULL.
  *     {@link NATIVE_ERROR_BINDER_ERROR} 50401000 - ipc send failed.
  * @since 9
  * @version 1.0
  */
-int OH_NativeVSync_RequestFrame(OH_NativeVSync* nativeVsync, OH_NativeVSync_FrameCallback callback, void* data);
+int OH_NativeVSync_RequestFrame(OH_NativeVSync* nativeVSync, OH_NativeVSync_FrameCallback callback, void* data);
 
 /**
  * @brief Request next vsync with callback.
  * If this function is called multiple times in one vsync period, all these callbacks and datas be callbacked.
  *
- * @syscap SystemCapability.Graphic.Graphic2D.NativeVsync
- * @param nativeVsync Indicates the pointer to a NativeVsync.
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeVSync
+ * @param nativeVSync Indicates the pointer to a NativeVSync.
  * @param callback Indicates the OH_NativeVSync_FrameCallback which will be called when next vsync coming.
  * @param data Indicates data which will be used in callback.
  * @return {@link NATIVE_ERROR_OK} 0 - Success.
- *     {@link NATIVE_ERROR_INVALID_ARGUMENTS} 40001000 - the parameter nativeVsync is NULL or callback is NULL.
+ *     {@link NATIVE_ERROR_INVALID_ARGUMENTS} 40001000 - the parameter nativeVSync is NULL or callback is NULL.
  *     {@link NATIVE_ERROR_BINDER_ERROR} 50401000 - ipc send failed.
  * @since 12
  * @version 1.0
  */
 int OH_NativeVSync_RequestFrameWithMultiCallback(
-    OH_NativeVSync* nativeVsync, OH_NativeVSync_FrameCallback callback, void* data);
+    OH_NativeVSync* nativeVSync, OH_NativeVSync_FrameCallback callback, void* data);
 
 /**
  * @brief Get vsync period.
  * This interface uses a prerequisite that the OH_NativeVSync object in the input parameter
  * has called OH_NativeVSync_RequestFrame() and received a signal callback.
  *
- * @syscap SystemCapability.Graphic.Graphic2D.NativeVsync
- * @param nativeVsync Indicates the pointer to a NativeVsync.
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeVSync
+ * @param nativeVSync Indicates the pointer to a NativeVSync.
  * @param period Indicates the vsync period.
  * @return Returns int32_t, return value == 0, success, otherwise, failed.
  * @since 10
  * @version 1.0
  */
-int OH_NativeVSync_GetPeriod(OH_NativeVSync* nativeVsync, long long* period);
+int OH_NativeVSync_GetPeriod(OH_NativeVSync* nativeVSync, long long* period);
 
 /**
  * @brief Enables DVSync to improve the smoothness of self-drawing animations.
@@ -145,16 +145,16 @@ int OH_NativeVSync_GetPeriod(OH_NativeVSync* nativeVsync, long long* period);
  * On a platform that does not support DVSync or if another application has enabled DVSync, the attempt to enable it
  * will not take effect, and the application still receives normal VSync signals.
  *
- * @syscap SystemCapability.Graphic.Graphic2D.NativeVsync
- * @param nativeVsync Indicates the pointer to a NativeVsync.
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeVSync
+ * @param nativeVSync Indicates the pointer to a NativeVSync.
  * @param enable Whether to enable DVSync.The value true means to enable DVSync, and false means the opposite.
  * @return {@link NATIVE_ERROR_OK} 0 - Success.
- *     {@link NATIVE_ERROR_INVALID_ARGUMENTS} 40001000 - the parameter nativeVsync is NULL.
+ *     {@link NATIVE_ERROR_INVALID_ARGUMENTS} 40001000 - the parameter nativeVSync is NULL.
  *     {@link NATIVE_ERROR_BINDER_ERROR} 50401000 - ipc send failed.
  * @since 14
  * @version 1.0
  */
-int OH_NativeVSync_DVSyncSwitch(OH_NativeVSync* nativeVsync, bool enable);
+int OH_NativeVSync_DVSyncSwitch(OH_NativeVSync* nativeVSync, bool enable);
 #ifdef __cplusplus
 }
 #endif
