@@ -17,6 +17,7 @@
 
 #include "command/rs_animation_command.h"
 #include "command/rs_command.h"
+#include "command/rs_node_showing_command.h"
 #include "transaction/rs_render_service_client.h"
 #include "transaction/rs_transaction_handler.h"
 
