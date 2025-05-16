@@ -168,6 +168,8 @@ enum class RSModifierType : int16_t {
     ATTRACTION_FRACTION = 132,
     ATTRACTION_DSTPOINT = 133,
     ALWAYS_SNAPSHOT = 134,
+    COMPLEX_SHADER_PARAM = 135,
+    BACKGROUND_UI_FILTER = 136,
 
     CUSTOM = 200,
     EXTENDED = 201,
@@ -211,6 +213,8 @@ enum class RSRenderPropertyType : int16_t {
     PROPERTY_MATRIX3F,
     PROPERTY_QUATERNION,
     PROPERTY_FILTER,
+    PROPERTY_UI_FILTER,
+    PROPERTY_SHADER_PARAM,
     PROPERTY_VECTOR2F,
     PROPERTY_VECTOR3F,
     PROPERTY_VECTOR4F,
@@ -257,6 +261,7 @@ public:
             case RSModifierType::FOREGROUND_COLOR: return "ForegroundColor";
             case RSModifierType::BACKGROUND_COLOR: return "BackgroundColor";
             case RSModifierType::BACKGROUND_SHADER: return "BackgroundShader";
+            case RSModifierType::COMPLEX_SHADER_PARAM: return "ComplexShaderParam";
             case RSModifierType::BACKGROUND_SHADER_PROGRESS: return "BackgroundShaderProgress";
             case RSModifierType::BG_IMAGE: return "BgImage";
             case RSModifierType::BG_IMAGE_INNER_RECT: return "BgImageInnerRect";
@@ -272,6 +277,7 @@ public:
             case RSModifierType::BORDER_DASH_GAP: return "BorderDashGap";
             case RSModifierType::FILTER: return "Filter";
             case RSModifierType::BACKGROUND_FILTER: return "BackgroundFilter";
+            case RSModifierType::BACKGROUND_UI_FILTER: return "BackgroundUIFilter";
             case RSModifierType::LINEAR_GRADIENT_BLUR_PARA: return "LinearGradientBlurPara";
             case RSModifierType::DYNAMIC_LIGHT_UP_RATE: return "DynamicLightUpRate";
             case RSModifierType::DYNAMIC_LIGHT_UP_DEGREE: return "DynamicLightUpDegree";
