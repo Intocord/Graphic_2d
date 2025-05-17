@@ -25,7 +25,9 @@ class RSB_EXPORT RSRenderColorGradientFilterPara : public RSRenderFilterParaBase
 
 public:
     RSRenderColorGradientFilterPara(PropertyId id, RSUIFilterType maskType = RSUIFilterType::NONE) :
-        RSRenderFilterParaBase(RSUIFilterType::DISPLACEMENT_DISTORT), id_(id), maskType_(maskType) {}
+        RSRenderFilterParaBase(RSUIFilterType::DISPLACEMENT_DISTORT), maskType_(maskType) {
+        id_ = id;
+    }
 
     virtual ~RSRenderColorGradientFilterPara() = default;
 
