@@ -23,6 +23,7 @@
 #include "command/rs_node_command.h"
 #include "ffrt_inner.h"
 #include "modifier_render_thread/rs_modifiers_draw.h"
+#include "pipeline/rs_node_map.h"
 #include "platform/common/rs_log.h"
 #include "platform/ohos/backend/rs_vulkan_context.h"
 #include "qos.h"
@@ -32,6 +33,7 @@
 namespace OHOS {
 namespace Rosen {
 constexpr uint32_t DEFAULT_MODIFIERS_DRAW_THREAD_LOOP_NUM = 3;
+constexpr float LIMIT_ALPHA = 0.8f;
 RSModifiersDrawThread::RSModifiersDrawThread() {}
 
 RSModifiersDrawThread::~RSModifiersDrawThread()
@@ -213,6 +215,10 @@ std::unique_ptr<RSTransactionData>& RSModifiersDrawThread::ConvertTransaction(
         }
         auto hybridRenderType = drawCmdList->GetHybridRenderType();
         if (!TargetCommand(hybridRenderType, command->GetType(), command->GetSubType(), drawCmdList->IsEmpty())) {
+            continue;
+        }
+        auto node = RSNodeMap::Instance().GetNode(command->GetNodeId());
+        if (node && node->GetTotalAlpha() < LIMIT_ALPHA) {
             continue;
         }
 
