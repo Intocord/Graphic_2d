@@ -437,7 +437,9 @@ void RSSurfaceRenderNode::SetIsSubSurfaceNode(bool isSubSurfaceNode)
     if (surfaceParams) {
         surfaceParams->SetIsSubSurfaceNode(isSubSurfaceNode);
         isSubSurfaceNode_ = isSubSurfaceNode;
-        AddToPendingSyncList();
+        if (!addedToPendingSyncList_) {
+            AddToPendingSyncList();
+        }
     }
 #endif
 }
@@ -527,7 +529,9 @@ void RSSurfaceRenderNode::SetIsNodeToBeCaptured(bool isNodeToBeCaptured)
     if (surfaceParams) {
         surfaceParams->SetIsNodeToBeCaptured(isNodeToBeCaptured);
         isNodeToBeCaptured_ = isNodeToBeCaptured;
-        AddToPendingSyncList();
+        if (!addedToPendingSyncList_) {
+            AddToPendingSyncList();
+        }
     }
 #endif
 }
@@ -567,7 +571,10 @@ void RSSurfaceRenderNode::QuickPrepare(const std::shared_ptr<RSNodeVisitor>& vis
     if (!visitor) {
         return;
     }
-    ApplyModifiers();
+    if (!isFullChildrenListValid_ || !isChildrenSorted_ || childrenHasSharedTransition_
+        || !(!RSRenderNode::IsDirty() || dirtyTypes_.none())) {
+        ApplyModifiers();
+    }
     visitor->QuickPrepareSurfaceRenderNode(*this);
 }
 
@@ -606,7 +613,10 @@ void RSSurfaceRenderNode::Prepare(const std::shared_ptr<RSNodeVisitor>& visitor)
     if (!visitor) {
         return;
     }
-    ApplyModifiers();
+    if (!isFullChildrenListValid_ || !isChildrenSorted_ || childrenHasSharedTransition_
+        || !(!RSRenderNode::IsDirty() || dirtyTypes_.none())) {
+        ApplyModifiers();
+    }
     visitor->PrepareSurfaceRenderNode(*this);
 }
 
@@ -811,7 +821,9 @@ void RSSurfaceRenderNode::SetGlobalPositionEnabled(bool isEnabled)
         return;
     }
     surfaceParams->SetGlobalPositionEnabled(isEnabled);
-    AddToPendingSyncList();
+    if (!addedToPendingSyncList_) {
+        AddToPendingSyncList();
+    }
 
     isGlobalPositionEnabled_ = isEnabled;
     ROSEN_LOGI("RSSurfaceRenderNode::SetGlobalPositionEnabled id:%{public}" PRIu64 ", isEnabled:%{public}d",
@@ -834,7 +846,9 @@ void RSSurfaceRenderNode::SetHwcGlobalPositionEnabled(bool isEnabled)
         return;
     }
     surfaceParams->SetHwcGlobalPositionEnabled(isEnabled);
-    AddToPendingSyncList();
+    if (!addedToPendingSyncList_) {
+        AddToPendingSyncList();
+    }
 
     isHwcGlobalPositionEnabled_ = isEnabled;
 }
@@ -854,7 +868,9 @@ void RSSurfaceRenderNode::SetHwcCrossNode(bool isDRMCrossNode)
         return;
     }
     surfaceParams->SetHwcCrossNode(isDRMCrossNode);
-    AddToPendingSyncList();
+    if (!addedToPendingSyncList_) {
+        AddToPendingSyncList();
+    }
 
     isHwcCrossNode_ = isDRMCrossNode;
 }
@@ -872,7 +888,9 @@ void RSSurfaceRenderNode::SetForceHardwareAndFixRotation(bool flag)
         return;
     }
     surfaceParams->SetFixRotationByUser(flag);
-    AddToPendingSyncList();
+    if (!addedToPendingSyncList_) {
+        AddToPendingSyncList();
+    }
 
     isFixRotationByUser_ = flag;
 #endif
@@ -1007,7 +1025,9 @@ void RSSurfaceRenderNode::SetIsOutOfScreen(bool isOutOfScreen)
     auto stagingSurfaceParams = static_cast<RSSurfaceRenderParams*>(stagingRenderParams_.get());
     if (stagingSurfaceParams) {
         stagingSurfaceParams->SetIsOutOfScreen(isOutOfScreen);
-        AddToPendingSyncList();
+        if (!addedToPendingSyncList_) {
+            AddToPendingSyncList();
+        }
     }
 }
 
@@ -1143,7 +1163,9 @@ void RSSurfaceRenderNode::SetHDRPresent(bool hasHdrPresent)
     auto surfaceParam = static_cast<RSSurfaceRenderParams*>(stagingRenderParams_.get());
     if (surfaceParam) {
         surfaceParam->SetHDRPresent(hasHdrPresent);
-        AddToPendingSyncList();
+        if (!addedToPendingSyncList_) {
+            AddToPendingSyncList();
+        }
     }
 }
 
@@ -1274,7 +1296,9 @@ void RSSurfaceRenderNode::SetLayerTop(bool isTop)
         return;
     }
     surfaceParams->SetLayerTop(isTop);
-    AddToPendingSyncList();
+    if (!addedToPendingSyncList_) {
+        AddToPendingSyncList();
+    }
 #endif
 }
 
@@ -1296,7 +1320,9 @@ void RSSurfaceRenderNode::SetHardCursorStatus(bool status)
     auto surfaceParams = static_cast<RSSurfaceRenderParams*>(stagingRenderParams_.get());
     if (surfaceParams) {
         surfaceParams->SetHardCursorStatus(status);
-        AddToPendingSyncList();
+        if (!addedToPendingSyncList_) {
+            AddToPendingSyncList();
+        }
     }
 #endif
 }
@@ -1433,7 +1459,9 @@ void RSSurfaceRenderNode::UpdateBufferInfo(const sptr<SurfaceBuffer>& buffer, co
     surfaceParams->SetAcquireFence(acquireFence);
     surfaceParams->SetBufferSynced(false);
     surfaceParams->SetIsBufferFlushed(true);
-    AddToPendingSyncList();
+    if (!addedToPendingSyncList_) {
+        AddToPendingSyncList();
+    }
 #endif
 }
 
@@ -1470,7 +1498,9 @@ void RSSurfaceRenderNode::NeedClearPreBuffer(std::set<uint32_t>& bufferCacheSet)
         RS_OPTIONAL_TRACE_NAME_FMT("NeedClearPreBuffer preBufferSeqNum:%d", preBuffer->GetSeqNum());
     }
     surfaceParams->SetPreBuffer(nullptr);
-    AddToPendingSyncList();
+    if (!addedToPendingSyncList_) {
+        AddToPendingSyncList();
+    }
 #endif
 }
 
@@ -1847,7 +1877,9 @@ void RSSurfaceRenderNode::UpdateHwcNodeLayerInfo(GraphicTransformType transform,
     if (GetAncoFlags() & static_cast<uint32_t>(AncoFlags::IS_ANCO_NODE)) {
         surfaceParams->SetLayerSourceTuning(1);
     }
-    AddToPendingSyncList();
+    if (!addedToPendingSyncList_) {
+        AddToPendingSyncList();
+    }
 #endif
 #endif
 }
@@ -1861,7 +1893,9 @@ void RSSurfaceRenderNode::SetPreSubHighPriorityType(bool priorityType)
         return;
     }
     surfaceParams->SetPreSubHighPriorityType(priorityType);
-    AddToPendingSyncList();
+    if (!addedToPendingSyncList_) {
+        AddToPendingSyncList();
+    }
 #endif
 }
 
@@ -1872,7 +1906,9 @@ void RSSurfaceRenderNode::UpdateHardwareDisabledState(bool disabled)
     surfaceParams->SetLastFrameHardwareEnabled(!IsHardwareForcedDisabled());
     SetHardwareForcedDisabledState(disabled);
     surfaceParams->SetHardwareEnabled(!IsHardwareForcedDisabled());
-    AddToPendingSyncList();
+    if (!addedToPendingSyncList_) {
+        AddToPendingSyncList();
+    }
 #endif
 }
 
@@ -2043,7 +2079,7 @@ void RSSurfaceRenderNode::UpdateSurfaceCacheContentStaticFlag(bool isAccessibili
     if (stagingSurfaceParams) {
         stagingSurfaceParams->SetSurfaceCacheContentStatic(contentStatic, lastFrameSynced_);
     }
-    if (stagingRenderParams_->NeedSync()) {
+    if (stagingRenderParams_->NeedSync() && !addedToPendingSyncList_) {
         AddToPendingSyncList();
     }
     RS_OPTIONAL_TRACE_NAME_FMT("RSSurfaceRenderNode::UpdateSurfaceCacheContentStaticFlag: "
@@ -2066,7 +2102,7 @@ void RSSurfaceRenderNode::UpdateSurfaceSubTreeDirtyFlag()
     if (stagingSurfaceParams) {
         stagingSurfaceParams->SetSurfaceSubTreeDirty(IsSubTreeDirty());
     }
-    if (stagingRenderParams_->NeedSync()) {
+    if (stagingRenderParams_->NeedSync() && !addedToPendingSyncList_) {
         AddToPendingSyncList();
     }
 #endif
@@ -3005,7 +3041,9 @@ void RSSurfaceRenderNode::UpdateUIFirstFrameGravity()
         return;
     }
     stagingSurfaceParams->SetUIFirstFrameGravity(gravity);
-    AddToPendingSyncList();
+    if (!addedToPendingSyncList_) {
+        AddToPendingSyncList();
+    }
 #endif
 }
 
@@ -3015,7 +3053,9 @@ void RSSurfaceRenderNode::SetOcclusionVisible(bool visible)
     auto stagingSurfaceParams = static_cast<RSSurfaceRenderParams*>(stagingRenderParams_.get());
     if (stagingSurfaceParams) {
         stagingSurfaceParams->SetOcclusionVisible(visible);
-        AddToPendingSyncList();
+        if (!addedToPendingSyncList_) {
+            AddToPendingSyncList();
+        }
     } else {
         RS_LOGE("RSSurfaceRenderNode::SetOcclusionVisible stagingSurfaceParams is null");
     }
@@ -3163,7 +3203,9 @@ void RSSurfaceRenderNode::SetNeedOffscreen(bool needOffscreen)
     if (stagingSurfaceParams) {
         stagingSurfaceParams->SetNeedOffscreen(needOffscreen);
         stagingSurfaceParams->SetFingerprint(GetFingerprint());
-        AddToPendingSyncList();
+        if (!addedToPendingSyncList_) {
+            AddToPendingSyncList();
+        }
     } else {
         RS_LOGE("RSSurfaceRenderNode::SetNeedOffscreen stagingSurfaceParams is null");
     }
@@ -3179,7 +3221,9 @@ void RSSurfaceRenderNode::SetClonedNodeRenderDrawable(
         return;
     }
     stagingSurfaceParams->clonedNodeRenderDrawable_ = clonedNodeRenderDrawable;
-    AddToPendingSyncList();
+    if (!addedToPendingSyncList_) {
+        AddToPendingSyncList();
+    }
 }
 
 void RSSurfaceRenderNode::SetSourceDisplayRenderNodeDrawable(
@@ -3193,7 +3237,9 @@ void RSSurfaceRenderNode::SetSourceDisplayRenderNodeDrawable(
     // CacheImg does not support UIFirst, clost UIFirst
     SetUIFirstSwitch(RSUIFirstSwitch::FORCE_DISABLE);
     stagingSurfaceParams->sourceDisplayRenderNodeDrawable_ = drawable;
-    AddToPendingSyncList();
+    if (!addedToPendingSyncList_) {
+        AddToPendingSyncList();
+    }
 }
 
 void RSSurfaceRenderNode::UpdateAncestorDisplayNodeInRenderParams()
@@ -3215,7 +3261,9 @@ void RSSurfaceRenderNode::SetUifirstChildrenDirtyRectParam(RectI rect)
     auto stagingSurfaceParams = static_cast<RSSurfaceRenderParams*>(stagingRenderParams_.get());
     if (stagingSurfaceParams) {
         stagingSurfaceParams->SetUifirstChildrenDirtyRectParam(rect);
-        AddToPendingSyncList();
+        if (!addedToPendingSyncList_) {
+            AddToPendingSyncList();
+        }
     }
 #endif
 }
@@ -3239,7 +3287,9 @@ bool RSSurfaceRenderNode::SetUifirstNodeEnableParam(MultiThreadCacheType b)
     auto stagingSurfaceParams = static_cast<RSSurfaceRenderParams*>(stagingRenderParams_.get());
     if (stagingSurfaceParams) {
         ret = stagingSurfaceParams->SetUifirstNodeEnableParam(b);
-        AddToPendingSyncList();
+        if (!addedToPendingSyncList_) {
+            AddToPendingSyncList();
+        }
     }
 #endif
     return ret;
@@ -3251,7 +3301,9 @@ void RSSurfaceRenderNode::SetIsParentUifirstNodeEnableParam(bool b)
     auto stagingSurfaceParams = static_cast<RSSurfaceRenderParams*>(stagingRenderParams_.get());
     if (stagingSurfaceParams) {
         stagingSurfaceParams->SetIsParentUifirstNodeEnableParam(b);
-        AddToPendingSyncList();
+        if (!addedToPendingSyncList_) {
+            AddToPendingSyncList();
+        }
     }
 #endif
 }
@@ -3262,7 +3314,9 @@ void RSSurfaceRenderNode::SetUifirstUseStarting(NodeId id)
     auto stagingSurfaceParams = static_cast<RSSurfaceRenderParams*>(stagingRenderParams_.get());
     if (stagingSurfaceParams) {
         stagingSurfaceParams->SetUifirstUseStarting(id);
-        AddToPendingSyncList();
+        if (!addedToPendingSyncList_) {
+            AddToPendingSyncList();
+        }
     }
 #endif
 }
@@ -3276,7 +3330,9 @@ void RSSurfaceRenderNode::SetCornerRadiusInfoForDRM(const std::vector<float>& dr
             surfaceParams->SetCornerRadiusInfoForDRM(drmCornerRadiusInfo);
             drmCornerRadiusInfo_ = drmCornerRadiusInfo;
         }
-        AddToPendingSyncList();
+        if (!addedToPendingSyncList_) {
+            AddToPendingSyncList();
+        }
     }
 #endif
 }
@@ -3288,7 +3344,7 @@ void RSSurfaceRenderNode::SetForceDisableClipHoleForDRM(bool isForceDisable)
         return;
     }
     stagingSurfaceParams->SetForceDisableClipHoleForDRM(isForceDisable);
-    if (stagingRenderParams_->NeedSync()) {
+    if (stagingRenderParams_->NeedSync() && !addedToPendingSyncList_) {
         AddToPendingSyncList();
     }
 }
@@ -3326,7 +3382,7 @@ void RSSurfaceRenderNode::SetSdrNit(float sdrNit)
     if (stagingSurfaceParams) {
         stagingSurfaceParams->SetSdrNit(sdrNit);
     }
-    if (stagingRenderParams_->NeedSync()) {
+    if (stagingRenderParams_->NeedSync() && !addedToPendingSyncList_) {
         AddToPendingSyncList();
     }
 #endif
@@ -3339,7 +3395,7 @@ void RSSurfaceRenderNode::SetDisplayNit(float displayNit)
     if (stagingSurfaceParams) {
         stagingSurfaceParams->SetDisplayNit(displayNit);
     }
-    if (stagingRenderParams_->NeedSync()) {
+    if (stagingRenderParams_->NeedSync() && !addedToPendingSyncList_) {
         AddToPendingSyncList();
     }
 #endif
@@ -3352,7 +3408,7 @@ void RSSurfaceRenderNode::SetColorFollow(bool colorFollow)
     if (stagingSurfaceParams) {
         stagingSurfaceParams->SetColorFollow(colorFollow);
     }
-    if (stagingRenderParams_->NeedSync()) {
+    if (stagingRenderParams_->NeedSync() && !addedToPendingSyncList_) {
         AddToPendingSyncList();
     }
 #endif
@@ -3365,7 +3421,7 @@ void RSSurfaceRenderNode::SetBrightnessRatio(float brightnessRatio)
     if (stagingSurfaceParams) {
         stagingSurfaceParams->SetBrightnessRatio(brightnessRatio);
     }
-    if (stagingRenderParams_->NeedSync()) {
+    if (stagingRenderParams_->NeedSync() && !addedToPendingSyncList_) {
         AddToPendingSyncList();
     }
 #endif
@@ -3378,7 +3434,7 @@ void RSSurfaceRenderNode::SetLayerLinearMatrix(const std::vector<float>& layerLi
     if (stagingSurfaceParams) {
         stagingSurfaceParams->SetLayerLinearMatrix(layerLinearMatrix);
     }
-    if (stagingRenderParams_->NeedSync()) {
+    if (stagingRenderParams_->NeedSync() && !addedToPendingSyncList_) {
         AddToPendingSyncList();
     }
 #endif
@@ -3391,7 +3447,7 @@ void RSSurfaceRenderNode::SetSdrHasMetadata(bool hasMetadata)
     if (stagingSurfaceParams) {
         stagingSurfaceParams->SetSdrHasMetadata(hasMetadata);
     }
-    if (stagingRenderParams_->NeedSync()) {
+    if (stagingRenderParams_->NeedSync() && !addedToPendingSyncList_) {
         AddToPendingSyncList();
     }
 #endif
@@ -3418,7 +3474,9 @@ void RSSurfaceRenderNode::SetWatermarkEnabled(const std::string& name, bool isEn
         surfaceParams->SetWatermarkEnabled(name, isEnabled);
     }
 #endif
-    AddToPendingSyncList();
+    if (!addedToPendingSyncList_) {
+        AddToPendingSyncList();
+    }
 }
 
 void RSSurfaceRenderNode::SetAbilityState(RSSurfaceNodeAbilityState abilityState)
@@ -3462,7 +3520,9 @@ void RSSurfaceRenderNode::SetNeedCacheSurface(bool needCacheSurface)
     if (surfaceParams) {
         surfaceParams->SetNeedCacheSurface(needCacheSurface);
     }
-    AddToPendingSyncList();
+    if (!addedToPendingSyncList_) {
+        AddToPendingSyncList();
+    }
 #endif
 }
 
@@ -3565,7 +3625,9 @@ void RSSurfaceRenderNode::SetApiCompatibleVersion(uint32_t apiCompatibleVersion)
         return;
     }
     surfaceParams->SetApiCompatibleVersion(apiCompatibleVersion);
-    AddToPendingSyncList();
+    if (!addedToPendingSyncList_) {
+        AddToPendingSyncList();
+    }
 
     apiCompatibleVersion_ = apiCompatibleVersion;
 }
@@ -3582,7 +3644,9 @@ void RSSurfaceRenderNode::SetIsCloned(bool isCloned)
         return;
     }
     surfaceParams->SetIsCloned(isCloned);
-    AddToPendingSyncList();
+    if (!addedToPendingSyncList_) {
+        AddToPendingSyncList();
+    }
 }
 
 void RSSurfaceRenderNode::SetIsClonedNodeOnTheTree(bool isOnTheTree)
@@ -3605,7 +3669,9 @@ void RSSurfaceRenderNode::ResetIsBufferFlushed()
         return;
     }
     surfaceParams->SetIsBufferFlushed(false);
-    AddToPendingSyncList();
+    if (!addedToPendingSyncList_) {
+        AddToPendingSyncList();
+    }
 }
 
 void RSSurfaceRenderNode::ResetSurfaceNodeStates()
@@ -3626,7 +3692,9 @@ void RSSurfaceRenderNode::ResetSurfaceNodeStates()
         return;
     }
     surfaceParams->SetIsBufferFlushed(false);
-    AddToPendingSyncList();
+    if (!addedToPendingSyncList_) {
+        AddToPendingSyncList();
+    }
 }
 } // namespace Rosen
 } // namespace OHOS

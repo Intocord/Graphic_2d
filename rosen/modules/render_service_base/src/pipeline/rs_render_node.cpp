@@ -155,7 +155,9 @@ void RSRenderNode::AddUIExtensionChild(SharedPtr child)
     realParent->AddChild(child, -1);
     RS_LOGI("RSRenderNode::AddUIExtensionChild parent:%{public}" PRIu64 ",child:%{public}" PRIu64 ".",
         realParent->GetId(), child->GetId());
-    AddToPendingSyncList();
+    if (!addedToPendingSyncList_) {
+        AddToPendingSyncList();
+    }
 }
 
 // when child is UnobscuredUIExtension and parent is not main window, Mark Need, Rout to main window.
@@ -274,7 +276,9 @@ void RSRenderNode::RemoveUIExtensionChild(SharedPtr child)
     parent->RemoveChild(child);
     RS_LOGI("RSRenderNode::RemoveUIExtensionChild parent:%{public}" PRIu64 ",child:%{public}" PRIu64 ".",
         parent->GetId(), child->GetId());
-    AddToPendingSyncList();
+    if (!addedToPendingSyncList_) {
+        AddToPendingSyncList();
+    }
 }
 
 void RSRenderNode::RemoveChild(SharedPtr child, bool skipTransition)
@@ -429,7 +433,7 @@ void RSRenderNode::SetIsOnTheTree(bool flag, NodeId instanceRootNodeId, NodeId f
     if (stagingRenderParams_) {
         bool ret = stagingRenderParams_->SetFirstLevelNode(firstLevelNodeId_);
         ret |= stagingRenderParams_->SetUiFirstRootNode(uifirstRootNodeId_);
-        if (ret) {
+        if (ret && !addedToPendingSyncList_) {
             AddToPendingSyncList();
         }
     }
@@ -646,7 +650,9 @@ void RSRenderNode::AddCrossScreenChild(const SharedPtr& child, NodeId cloneNodeI
     cloneNodeParams->SetCloneSourceDrawable(child->GetRenderDrawable());
     cloneNodeParams->SetShouldPaint(true);
     cloneNodeParams->SetNeedSync(true);
-    cloneNode->AddToPendingSyncList();
+    if (!addedToPendingSyncList_) {
+        cloneNode->AddToPendingSyncList();
+    }
 
     child->RecordCloneCrossNode(cloneNode);
     AddChild(cloneNode, index);
@@ -1187,7 +1193,10 @@ void RSRenderNode::Prepare(const std::shared_ptr<RSNodeVisitor>& visitor)
     if (!visitor) {
         return;
     }
-    ApplyModifiers();
+    if (!isFullChildrenListValid_ || !isChildrenSorted_ || childrenHasSharedTransition_
+        || !(!RSRenderNode::IsDirty() || dirtyTypes_.none())) {
+        ApplyModifiers();
+    }
     visitor->PrepareChildren(*this);
 }
 
@@ -1196,12 +1205,17 @@ void RSRenderNode::QuickPrepare(const std::shared_ptr<RSNodeVisitor>& visitor)
     if (!visitor) {
         return;
     }
-    ApplyModifiers();
+    if (!isFullChildrenListValid_ || !isChildrenSorted_ || childrenHasSharedTransition_
+        || !(!RSRenderNode::IsDirty() || dirtyTypes_.none())) {
+        ApplyModifiers();
+    }
     visitor->QuickPrepareChildren(*this);
 
     // fallback for global root node
     UpdateRenderParams();
-    AddToPendingSyncList();
+    if (!addedToPendingSyncList_) {
+        AddToPendingSyncList();
+    }
 }
 
 bool RSRenderNode::IsSubTreeNeedPrepare(bool filterInGlobal, bool isOccluded)
@@ -1257,7 +1271,9 @@ void RSRenderNode::PrepareSelfNodeForApplyModifiers()
     stagingRenderParams_->SetAlpha(GetRenderProperties().GetAlpha());
 
     UpdateRenderParams();
-    AddToPendingSyncList();
+    if (!addedToPendingSyncList_) {
+        AddToPendingSyncList();
+    }
 #endif
 }
 
@@ -1324,7 +1340,9 @@ void RSRenderNode::UpdateDrawingCacheInfoAfterChildren(bool isInBlackList)
             "childHasVisibleEffect:%d",
             GetId(), GetDrawingCacheType(), childHasVisibleFilter_, childHasVisibleEffect_);
     }
-    AddToPendingSyncList();
+    if (!addedToPendingSyncList_) {
+        AddToPendingSyncList();
+    }
 }
 
 void RSRenderNode::Process(const std::shared_ptr<RSNodeVisitor>& visitor)
@@ -2369,7 +2387,9 @@ bool RSRenderNode::IsBackgroundInAppOrNodeSelfDirty() const
 void RSRenderNode::UpdateDirtySlotsAndPendingNodes(RSDrawableSlot slot)
 {
     dirtySlots_.emplace(slot);
-    AddToPendingSyncList();
+    if (!addedToPendingSyncList_) {
+        AddToPendingSyncList();
+    }
 }
 #ifdef RS_ENABLE_GPU
 inline static bool IsLargeArea(int width, int height)
@@ -2870,7 +2890,9 @@ CM_INLINE void RSRenderNode::ApplyModifiers()
     ClearResource();
     // update state
     dirtyTypes_.reset();
-    AddToPendingSyncList();
+    if (!addedToPendingSyncList_) {
+        AddToPendingSyncList();
+    }
 
     // update rate decider scale reference size and scale.
     animationManager_.SetRateDeciderSize(GetRenderProperties().GetBoundsWidth(),
@@ -3647,7 +3669,9 @@ void RSRenderNode::MarkNodeGroup(NodeGroupType type, bool isNodeGroup, bool incl
         GetMutableRenderProperties().SetAlphaOffscreen(isNodeGroup);
     }
 #endif
-    AddToPendingSyncList();
+    if (!addedToPendingSyncList_) {
+        AddToPendingSyncList();
+    }
 }
 
 bool RSRenderNode::IsNodeGroupIncludeProperty() const
@@ -4896,7 +4920,9 @@ void RSRenderNode::SetStartingWindowFlag(bool startingFlag)
     auto stagingParams = stagingRenderParams_.get();
     if (stagingParams) {
         stagingParams->SetStartingWindowFlag(startingFlag);
-        AddToPendingSyncList();
+        if (!addedToPendingSyncList_) {
+            AddToPendingSyncList();
+        }
     }
 }
 
