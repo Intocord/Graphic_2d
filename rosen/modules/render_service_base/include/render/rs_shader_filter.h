@@ -46,6 +46,7 @@ public:
         ALWAYS_SNAPSHOT,
         COLOR_GRADIENT,
         DISPLACEMENT_DISTORT,
+        EDGE_LIGHT,
     };
 
     ShaderFilterType GetShaderFilterType() const

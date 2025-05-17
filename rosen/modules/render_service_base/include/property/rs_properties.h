@@ -633,6 +633,7 @@ private:
     void GenerateRenderFilter();
     void GenerateDisplacementDistortFilter();
     void GenerateRenderFilterColorGradient();
+    void GenerateRenderFilterEdgeLight();
 
     bool NeedClip() const;
     bool NeedBlurFuzed();
