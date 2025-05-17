@@ -72,9 +72,9 @@ public:
         widthCenterOffset_ = UIEffect::GetLimitedPara(widthCenterOffset, RIPPLE_MASK_OFFSET_LIMITS);
     }
 
-    void GetWidthCenterOffset() const
+    const float& GetWidthCenterOffset() const
     {
-        return width_;
+        return widthCenterOffset_;
     }
 
 private:
