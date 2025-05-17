@@ -697,6 +697,16 @@ public:
         return sourceDisplayRenderNodeDrawable_;
     }
 
+    bool IsAbilityMagnificationNode()
+    {
+        return rsSurfaceNodeType_ == RSSurfaceNodeType::ABILITY_MAGNIFICATION_NODE;
+    }
+
+    const Vector4f& GetRegionToBeMagnifiedRect() const
+    {
+        return regionToBeMagnifiedRect_;
+    }
+
 private:
     bool isMainWindowType_ = false;
     bool isLeashWindow_ = false;
@@ -731,6 +741,7 @@ private:
     RectI childrenDirtyRect_;
     RectI absDrawRect_;
     RRect rrect_;
+    Vector4f regionToBeMagnifiedRect_;
     NodeId uifirstUseStarting_ = INVALID_NODEID;
     Occlusion::Region transparentRegion_;
     Occlusion::Region roundedCornerRegion_;

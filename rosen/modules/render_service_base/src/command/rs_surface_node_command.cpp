@@ -444,5 +444,12 @@ void SurfaceNodeCommandHelper::DetachFromWindowContainer(RSContext& context, Nod
         }
     );
 }
+
+void SurfaceNodeCommandHelper::SetRegionToBeMagnified(RSContext& context, NodeId id, Vector4f regionToBeMagnified)
+{
+    if (auto surfaceRenderNode = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(id)) {
+        surfaceRenderNode->SetRegionToBeMagnified(regionToBeMagnified);
+    }
+}
 } // namespace Rosen
 } // namespace OHOS

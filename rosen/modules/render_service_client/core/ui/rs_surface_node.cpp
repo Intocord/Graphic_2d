@@ -981,5 +981,14 @@ void RSSurfaceNode::DetachFromWindowContainer(ScreenId screenId)
     RS_LOGD("RSSurfaceNode::DetachFromWindowContainer: Node: %{public}" PRIu64 ", screenId: %{public}" PRIu64,
         GetId(), screenId);
 }
+
+void RSSurfaceNode::SetRegionToBeMagnified(const Vector4f& regionToBeMagnified)
+{
+    std::unique_ptr<RSCommand> command =
+        std::make_unique<RSSurfaceNodeSetRegionToBeMagnified>(GetId(), regionToBeMagnified);
+    AddCommand(command, true);
+    ROSEN_LOGI("RSSurfaceNode::SetRegionToBeMagnified, regionToBeMagnified left=%f, top=%f, width=%f, hight=%f",
+        regionToBeMagnified.x_, regionToBeMagnified.y_, regionToBeMagnified.z_, regionToBeMagnified.w_);
+}
 } // namespace Rosen
 } // namespace OHOS

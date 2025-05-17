@@ -169,12 +169,62 @@ void RSSurfaceRenderNodeDrawable::OnGeneralProcess(RSPaintFilterCanvas& canvas,
 
     DrawWatermark(canvas, surfaceParams);
 
+    /* draw local magnification region */
+    if (surfaceParams.IsAbilityMagnificationNode()) {
+        DrawMagnificationRegion(canvas, surfaceParams);
+    }
+
     if (surfaceParams.IsCrossNode() &&
         uniParams.GetCrossNodeOffScreenStatus() == CrossNodeOffScreenRenderDebugType::ENABLE_DFX) {
         // rgba: Alpha 128, green 128, blue 128
         Drawing::Color color(0, 128, 128, 128);
         subThreadCache_.GetRSDrawWindowCache().DrawCrossNodeOffscreenDFX(canvas, surfaceParams, uniParams, color);
     }
+}
+
+void RSSurfaceRenderNodeDrawable::DrawMagnificationRegion(
+    RSPaintFilterCanvas& canvas, const RSSurfaceRenderParams& surfaceParams)
+{
+    Drawing::Surface* drawingSurface = canvas.GetSurface();
+    if (drawingSurface == nullptr) {
+        ROSEN_LOGE("RSSurfaceRenderNodeDrawable::DrawMagnificationRegion, drawingSurface is nullptr");
+        return;
+    }
+
+    /* Get Region to be magnified */
+    auto regionToBeMagnifiedRect = surfaceParams.GetRegionToBeMagnifiedRect();
+    RectI regionToBeMagnifiedRectI(std::ceil(regionToBeMagnifiedRect.x_), std::ceil(regionToBeMagnifiedRect.y_),
+        std::floor(regionToBeMagnifiedRect.z_), std::floor(regionToBeMagnifiedRect.w_));
+    if (regionToBeMagnifiedRectI.IsEmpty()) {
+        ROSEN_LOGE("RSSurfaceRenderNodeDrawable::DrawMagnificationRegion, regionToBeMagnifiedRect is empty");
+        return;
+    }
+
+    /* Capture a screenshot of the region to be magnified */
+    RectI deviceRect(0, 0, drawingSurface->Width(), drawingSurface->Height());
+    regionToBeMagnifiedRectI = regionToBeMagnifiedRectI.IntersectRect(deviceRect);
+    if (UNLIKELY(regionToBeMagnifiedRectI.IsEmpty())) {
+        return;
+    }
+    Drawing::RectI imageRect(regionToBeMagnifiedRectI.GetLeft(), regionToBeMagnifiedRectI.GetTop(),
+        regionToBeMagnifiedRectI.GetRight(), regionToBeMagnifiedRectI.GetBottom());
+    auto imageSnapshot = drawingSurface->GetImageSnapshot(imageRect);
+    if (UNLIKELY(imageSnapshot == nullptr)) {
+        return;
+    }
+
+    /* Optimization */
+    Drawing::SamplingOptions samplingOptions(Drawing::FilterMode::LINEAR, Drawing::MipmapMode::LINEAR);
+    Drawing::Brush paint;
+    paint.SetAntiAlias(true);
+    canvas.AttachBrush(paint);
+
+    /* Magnify */
+    auto frame = surfaceParams.GetFrameRect();
+    canvas.DrawImageRect(*imageSnapshot, frame, Drawing::SamplingOptions());
+    canvas.DetachBrush();
+
+    return ;
 }
 
 void RSSurfaceRenderNodeDrawable::DrawWatermark(RSPaintFilterCanvas& canvas, const RSSurfaceRenderParams& params)
