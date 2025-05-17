@@ -98,7 +98,7 @@ bool BootAnimationOperation::InitRsDisplayNode()
         LOGE("init display node failed");
         return false;
     }
-    rsDisplayNode_->SetDisplayOffset(0, 0);
+
     rsDisplayNode_->SetFrame(0, 0, windowWidth_, windowHeight_);
     rsDisplayNode_->SetBounds(0, 0, windowWidth_, windowHeight_);
     rsDisplayNode_->SetBootAnimation(true);

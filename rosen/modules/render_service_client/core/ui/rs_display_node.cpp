@@ -100,7 +100,7 @@ void RSDisplayNode::RemoveDisplayNodeFromTree()
 
 bool RSDisplayNode::Marshalling(Parcel& parcel) const
 {
-    bool success = parcel.WriteUint64(GetId()) && parcel.WriteUint64(screenId_) && parcel.WriteBool(isMirroredDisplay_);
+    bool success = parcel.WriteUint64(GetId()) && parcel.WriteUint64(screenId_);
     if (!success) {
         ROSEN_LOGE("RSDisplayNode::Marshalling failed");
     }
@@ -111,8 +111,7 @@ RSDisplayNode::SharedPtr RSDisplayNode::Unmarshalling(Parcel& parcel)
 {
     uint64_t id = UINT64_MAX;
     uint64_t screenId = UINT64_MAX;
-    bool isMirrored = false;
-    if (!(parcel.ReadUint64(id) && parcel.ReadUint64(screenId) && parcel.ReadBool(isMirrored))) {
+    if (!(parcel.ReadUint64(id) && parcel.ReadUint64(screenId))) {
         ROSEN_LOGE("RSDisplayNode::Unmarshalling, read param failed");
         return nullptr;
     }
@@ -122,7 +121,7 @@ RSDisplayNode::SharedPtr RSDisplayNode::Unmarshalling(Parcel& parcel)
         return prevNode->ReinterpretCastTo<RSDisplayNode>();
     }
 
-    RSDisplayNodeConfig config { .screenId = screenId, .isMirrored = isMirrored };
+    RSDisplayNodeConfig config { .screenId = screenId };
 
     SharedPtr displayNode(new RSDisplayNode(config, id));
     RSNodeMap::MutableInstance().RegisterNode(displayNode); // ToDo
@@ -173,27 +172,6 @@ void RSDisplayNode::OnBoundsSizeChanged() const
     AddCommand(command, true);
 }
 
-void RSDisplayNode::SetDisplayOffset(int32_t offsetX, int32_t offsetY)
-{
-    std::unique_ptr<RSCommand> command = std::make_unique<RSDisplayNodeSetDisplayOffset>(GetId(), offsetX, offsetY);
-    AddCommand(command, true);
-    ROSEN_LOGD("RSDisplayNode::SetDisplayOffset, offsetX:%{public}d, offsetY:%{public}d", offsetX, offsetY);
-}
-
-void RSDisplayNode::SetSecurityDisplay(bool isSecurityDisplay)
-{
-    isSecurityDisplay_ = isSecurityDisplay;
-    std::unique_ptr<RSCommand> command = std::make_unique<RSDisplayNodeSetSecurityDisplay>(GetId(), isSecurityDisplay);
-    AddCommand(command, true);
-    ROSEN_LOGD("RSDisplayNode::SetSecurityDisplay, displayNodeId:[%{public}" PRIu64 "]"
-        " isSecurityDisplay:[%{public}s]", GetId(), isSecurityDisplay ? "true" : "false");
-}
-
-bool RSDisplayNode::GetSecurityDisplay() const
-{
-    return isSecurityDisplay_;
-}
-
 void RSDisplayNode::SetForceCloseHdr(bool isForceCloseHdr)
 {
     std::unique_ptr<RSCommand> command = std::make_unique<RSDisplayNodeForceCloseHdr>(GetId(), isForceCloseHdr);
@@ -205,11 +183,11 @@ void RSDisplayNode::SetForceCloseHdr(bool isForceCloseHdr)
 
 void RSDisplayNode::SetDisplayNodeMirrorConfig(const RSDisplayNodeConfig& displayNodeConfig)
 {
-    isMirroredDisplay_ = displayNodeConfig.isMirrored;
-    std::unique_ptr<RSCommand> command = std::make_unique<RSDisplayNodeSetDisplayMode>(GetId(), displayNodeConfig);
-    AddCommand(command, true);
-    ROSEN_LOGD("RSDisplayNode::SetDisplayNodeMirrorConfig, displayNodeId:[%{public}" PRIu64 "]"
-        " isMirrored:[%{public}s]", GetId(), displayNodeConfig.isMirrored ? "true" : "false");
+    // isMirroredDisplay_ = displayNodeConfig.isMirrored;
+    // std::unique_ptr<RSCommand> command = std::make_unique<RSDisplayNodeSetDisplayMode>(GetId(), displayNodeConfig);
+    // AddCommand(command, true);
+    // ROSEN_LOGD("RSDisplayNode::SetDisplayNodeMirrorConfig, displayNodeId:[%{public}" PRIu64 "]"
+    //     " isMirrored:[%{public}s]", GetId(), displayNodeConfig.isMirrored ? "true" : "false");
 }
 
 void RSDisplayNode::SetScreenRotation(const uint32_t& rotation)
@@ -238,23 +216,12 @@ void RSDisplayNode::SetScreenRotation(const uint32_t& rotation)
                " screenRotation:[%{public}d]", GetId(), rotation);
 }
 
-bool RSDisplayNode::IsMirrorDisplay() const
-{
-    return isMirroredDisplay_;
-}
-
 RSDisplayNode::RSDisplayNode(const RSDisplayNodeConfig& config, std::shared_ptr<RSUIContext> rsUIContext)
-    : RSNode(true, false, rsUIContext, true), screenId_(config.screenId), offsetX_(0), offsetY_(0),
-      isMirroredDisplay_(config.isMirrored)
-{
-    (void)screenId_;
-    (void)offsetX_;
-    (void)offsetY_;
-}
+    : RSNode(true, false, rsUIContext, true), screenId_(config.screenId)
+{}
 
 RSDisplayNode::RSDisplayNode(const RSDisplayNodeConfig& config, NodeId id, std::shared_ptr<RSUIContext> rsUIContext)
-    : RSNode(true, id, false, rsUIContext, true), screenId_(config.screenId), offsetX_(0), offsetY_(0),
-      isMirroredDisplay_(config.isMirrored)
+    : RSNode(true, id, false, rsUIContext, true), screenId_(config.screenId)
 {}
 
 void RSDisplayNode::SetBootAnimation(bool isBootAnimation)
@@ -282,15 +249,6 @@ void RSDisplayNode::SetScbNodePid(const std::vector<int32_t>& oldScbPids, int32_
     }
     DoFlushModifier();
     ROSEN_LOGI("SetScbNodePid %{public}s", oldPidsStr.str().c_str());
-}
-
-void RSDisplayNode::SetVirtualScreenMuteStatus(bool virtualScreenMuteStatus)
-{
-    std::unique_ptr<RSCommand> command =
-        std::make_unique<RSDisplayNodeSetVirtualScreenMuteStatus>(GetId(), virtualScreenMuteStatus);
-    AddCommand(command, true);
-    ROSEN_LOGI("RSDisplayNode::SetVirtualScreenMuteStatus, displayNodeId:[%{public}" PRIu64 "] "
-        "virtualScreenMuteStatus: %{public}d", GetId(), virtualScreenMuteStatus);
 }
 
 RSDisplayNode::~RSDisplayNode() = default;

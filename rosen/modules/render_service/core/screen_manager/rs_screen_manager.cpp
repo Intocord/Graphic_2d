@@ -514,6 +514,7 @@ void RSScreenManager::ProcessPendingConnections()
         pendingConnectedIds.swap(pendingConnectedIds_);
     }
     for (auto id : pendingConnectedIds) {
+        NotifyScreenNodeChange(QueryScreenInfoExt(id), true);
         if (!isHwcDead_) {
             TriggerCallbacks(id, ScreenEvent::CONNECTED);
         } else if (id != 0 && MultiScreenParam::IsRsReportHwcDead()) {
@@ -656,13 +657,15 @@ void RSScreenManager::ProcessScreenDisConnected(std::shared_ptr<HdiOutput>& outp
 {
     ScreenId id = ToScreenId(output->GetScreenId());
     RS_LOGW("%{public}s process screen disconnected, id: %{public}" PRIu64, __func__, id);
-    if (GetScreen(id) == nullptr) {
-        RS_LOGW("%{public}s: There is no screen for id %{public}" PRIu64, __func__, id);
-    } else {
+    if (auto screen = GetScreen(id)) {
         TriggerCallbacks(id, ScreenEvent::DISCONNECTED);
+        NotifyScreenNodeChange(GetScreenInfoExt(screen), true);
+
         std::lock_guard<std::mutex> lock(screenMapMutex_);
         screens_.erase(id);
         RS_LOGI("%{public}s: Screen(id %{public}" PRIu64 ") disconnected.", __func__, id);
+    } else {
+        RS_LOGW("%{public}s: There is no screen for id %{public}" PRIu64, __func__, id);
     }
     {
         std::lock_guard<std::shared_mutex> lock(powerStatusMutex_);
@@ -1065,6 +1068,7 @@ ScreenId RSScreenManager::CreateVirtualScreen(
         screens_[newId] = std::make_shared<RSScreen>(configs);
     }
     ++currentVirtualScreenNum_;
+    NotifyScreenNodeChange(QueryScreenInfoExt(newId), true);
     RS_LOGI("%{public}s: create virtual screen(id %{public}" PRIu64 ").", __func__, newId);
     return newId;
 }
@@ -1392,33 +1396,26 @@ bool RSScreenManager::GetAndResetVirtualSurfaceUpdateFlag(ScreenId id) const
 
 void RSScreenManager::RemoveVirtualScreen(ScreenId id)
 {
+    ScreenInfoExt screenInfo;
     {
         std::lock_guard<std::mutex> lock(screenMapMutex_);
-        auto screensIt = screens_.find(id);
-        if (screensIt == screens_.end() || screensIt->second == nullptr) {
+        auto iter = screens_.find(id);
+        if (iter == screens_.end() || iter->second == nullptr) {
             RS_LOGW("%{public}s: There is no screen for id %{public}" PRIu64, __func__, id);
             return;
         }
-        if (!screensIt->second->IsVirtual()) {
+        if (!iter->second->IsVirtual()) {
             RS_LOGW("%{public}s: The screen is not virtual, id %{public}" PRIu64, __func__, id);
             return;
         }
+        screenInfo = GetScreenInfoExt(iter->second);
 
-        screens_.erase(screensIt);
+        screens_.erase(iter);
         --currentVirtualScreenNum_;
-
-        // Update other screens' mirrorId.
-        for (auto& [id, screen] : screens_) {
-            if (screen == nullptr) {
-                RS_LOGW("%{public}s: screen %{public}" PRIu64 " not found", __func__, id);
-                continue;
-            }
-            if (screen->MirroredId() == id) {
-                screen->SetMirror(INVALID_SCREEN_ID);
-            }
-        }
         RS_LOGI("%{public}s: remove virtual screen(id %{public}" PRIu64 ").", __func__, id);
     }
+    NotifyScreenNodeChange(std::move(screenInfo), false);
+
     {
         std::lock_guard<std::mutex> lock(virtualScreenIdMutex_);
         freeVirtualScreenIds_.push(id);
@@ -1794,6 +1791,31 @@ ScreenInfo RSScreenManager::QueryScreenInfo(ScreenId id) const
     return info;
 }
 
+ScreenInfoExt RSScreenManager::QueryScreenInfoExt(ScreenId id)
+{
+    auto screen = GetScreen(id);
+    if (screen == nullptr) {
+        RS_LOGE("%{public}s: There is no screen for id %{public}" PRIu64, __func__, id);
+        return {};
+    }
+    return GetScreenInfoExt(screen);
+}
+
+ScreenInfoExt RSScreenManager::GetScreenInfoExt(std::shared_ptr<OHOS::Rosen::RSScreen> screen)
+{
+    ScreenInfoExt info;
+
+    info.id = screen->Id();
+    info.offsetX = screen->GetOffsetX();
+    info.offsetY = screen->GetOffsetY();
+    info.isSecurityScreen = screen->IsSecurityScreen();
+    info.isMirror = screen->MirroredId() != INVALID_SCREEN_ID ? true : false;
+    info.mirroredId = screen->MirroredId();
+    info.virtualScreenMuteStatus = screen->GetVirtualScreenMuteStatus();
+
+    return info;
+}
+
 bool RSScreenManager::GetCanvasRotation(ScreenId id) const
 {
     auto screen = GetScreen(id);
@@ -1874,6 +1896,50 @@ void RSScreenManager::RemoveScreenChangeCallback(const sptr<RSIScreenChangeCallb
         screenChangeCallbacks_.erase(iter);
         RS_LOGI("%{public}s: remove a remote callback succeed.", __func__);
     }
+}
+
+void RSScreenManager::RegisterScreenNodeCallback(std::function<void(ScreenInfoExt, bool)> callback)
+{
+    if (callback == nullptr) {
+        RS_LOGE("%{public}s: callback is null", __func__);
+        return;
+    }
+
+    {
+        std::lock_guard<std::mutex> lock(screenMapMutex_);
+        for (const auto& [id, screen] : screens_) {
+            if (screen == nullptr) {
+                RS_LOGW("%{public}s: screen %{public}" PRIu64 " not found", __func__, id);
+                continue;
+            }
+            callback(GetScreenInfoExt(screen), true);
+        }
+    }
+
+    std::lock_guard<std::shared_mutex> lock(screenChangeCallbackMutex_);
+    screenNodeCallback_ = std::move(callback);
+}
+
+void RSScreenManager::RegisterScreenInfoCallback(std::function<void(ScreenInfoExt)> callback)
+{
+    if (callback == nullptr) {
+        RS_LOGE("%{public}s: callback is null", __func__);
+        return;
+    }
+
+    {
+        std::lock_guard<std::mutex> lock(screenMapMutex_);
+        for (const auto& [id, screen] : screens_) {
+            if (screen == nullptr) {
+                RS_LOGW("%{public}s: screen %{public}" PRIu64 " not found", __func__, id);
+                continue;
+            }
+            callback(GetScreenInfoExt(screen));
+        }
+    }
+
+    std::lock_guard<std::shared_mutex> lock(screenChangeCallbackMutex_);
+    screenInfoCallback_ = std::move(callback);
 }
 
 void RSScreenManager::DisplayDump(std::string& dumpString)
@@ -2403,6 +2469,54 @@ bool RSScreenManager::IsVisibleRectSupportRotation(ScreenId id)
     return screen->GetVisibleRectSupportRotation();
 }
 
+void RSScreenManager::SetScreenOffset(ScreenId id, int32_t offsetX, int32_t offsetY)
+{
+    auto screen = GetScreen(id);
+    if (screen == nullptr) {
+        RS_LOGW("%{public}s: There is no screen for id %{public}" PRIu64, __func__, id);
+        return;
+    }
+    if (screen->SetScreenOffset(offsetX, offsetY)) {
+        NotifyScreenInfoChange(screen);
+    }
+}
+
+void RSScreenManager::SetSecurityScreen(ScreenId id, bool isSecurityScreen)
+{
+    auto screen = GetScreen(id);
+    if (screen == nullptr) {
+        RS_LOGW("%{public}s: There is no screen for id %{public}" PRIu64, __func__, id);
+        return;
+    }
+    if (screen->SetSecurityScreen(isSecurityScreen)) {
+        NotifyScreenInfoChange(screen);
+    }
+}
+
+void RSScreenManager::SetScreenMirrorConfig(ScreenId id, ScreenId mirroredId)
+{
+    auto screen = GetScreen(id);
+    if (screen == nullptr) {
+        RS_LOGW("%{public}s: There is no screen for id %{public}" PRIu64, __func__, id);
+        return;
+    }
+    if (screen->SetMirror(mirroredId)) {
+        NotifyScreenInfoChange(screen);
+    }
+}
+
+void RSScreenManager::SetVirtualScreenMuteStatus(ScreenId id, bool muteStatus)
+{
+    auto screen = GetScreen(id);
+    if (screen == nullptr) {
+        RS_LOGW("%{public}s: There is no screen for id %{public}" PRIu64, __func__, id);
+        return;
+    }
+    if (screen->SetVirtualScreenMuteStatus(muteStatus)) {
+        NotifyScreenInfoChange(screen);
+    }
+}
+
 bool RSScreenManager::AnyScreenFits(std::function<bool(const ScreenNode&)> func) const
 {
     std::lock_guard<std::mutex> lock(screenMapMutex_);
@@ -2414,6 +2528,22 @@ void RSScreenManager::TriggerCallbacks(ScreenId id, ScreenEvent event, ScreenCha
     std::shared_lock<std::shared_mutex> lock(screenChangeCallbackMutex_);
     for (const auto& cb : screenChangeCallbacks_) {
         cb->OnScreenChanged(id, event, reason);
+    }
+}
+
+void RSScreenManager::NotifyScreenNodeChange(ScreenInfoExt info, bool connected) const
+{
+    std::shared_lock<std::shared_mutex> lock(screenChangeCallbackMutex_);
+    if (screenNodeCallback_) {
+        screenNodeCallback_(info, connected);
+    }
+}
+
+void RSScreenManager::NotifyScreenInfoChange(std::shared_ptr<OHOS::Rosen::RSScreen> screen) const
+{
+    std::shared_lock<std::shared_mutex> lock(screenChangeCallbackMutex_);
+    if (screenInfoCallback_ && screen) {
+        screenInfoCallback_(GetScreenInfoExt(screen));
     }
 }
 

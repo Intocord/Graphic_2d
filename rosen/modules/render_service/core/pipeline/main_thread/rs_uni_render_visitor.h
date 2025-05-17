@@ -54,23 +54,26 @@ public:
     void QuickPrepareEffectRenderNode(RSEffectRenderNode& node) override;
     void QuickPrepareCanvasRenderNode(RSCanvasRenderNode& node) override;
     void QuickPrepareDisplayRenderNode(RSDisplayRenderNode& node) override;
+    void QuickPrepareLogicalDisplayRenderNode(RSLogicalDisplayRenderNode& node) override;
     void QuickPrepareSurfaceRenderNode(RSSurfaceRenderNode& node) override;
     void QuickPrepareChildren(RSRenderNode& node) override;
 
     void PrepareChildren(RSRenderNode& node) override {};
-    void PrepareCanvasRenderNode(RSCanvasRenderNode& node) override {};
-    void PrepareDisplayRenderNode(RSDisplayRenderNode& node) override {};
+    void PrepareCanvasRenderNode(RSCanvasRenderNode& node) override {}
+    void PrepareDisplayRenderNode(RSDisplayRenderNode& node) override {}
+    void PrepareLogicalDisplayRenderNode(RSLogicalDisplayRenderNode& node) override {}
     void PrepareProxyRenderNode(RSProxyRenderNode& node) override {};
     // prepareroot also used for quickprepare
     void PrepareRootRenderNode(RSRootRenderNode& node) override;
-    void PrepareSurfaceRenderNode(RSSurfaceRenderNode& node) override {};
-    void PrepareEffectRenderNode(RSEffectRenderNode& node) override {};
+    void PrepareSurfaceRenderNode(RSSurfaceRenderNode& node) override {}
+    void PrepareEffectRenderNode(RSEffectRenderNode& node) override {}
 
     void ProcessChildren(RSRenderNode& node) override {};
-    void ProcessCanvasRenderNode(RSCanvasRenderNode& node) override {};
-    void ProcessDisplayRenderNode(RSDisplayRenderNode& node) override {};
-    void ProcessProxyRenderNode(RSProxyRenderNode& node) override {};
-    void ProcessRootRenderNode(RSRootRenderNode& node) override {};
+    void ProcessCanvasRenderNode(RSCanvasRenderNode& node) override {}
+    void ProcessDisplayRenderNode(RSDisplayRenderNode& node) override {}
+    void ProcessLogicalDisplayRenderNode(RSLogicalDisplayRenderNode& node) override {}
+    void ProcessProxyRenderNode(RSProxyRenderNode& node) override {}
+    void ProcessRootRenderNode(RSRootRenderNode& node) override {}
     void ProcessSurfaceRenderNode(RSSurfaceRenderNode& node) override {};
     void ProcessEffectRenderNode(RSEffectRenderNode& node) override {};
 

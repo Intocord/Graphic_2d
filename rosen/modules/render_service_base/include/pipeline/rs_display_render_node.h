@@ -63,6 +63,8 @@ public:
     using SharedPtr = std::shared_ptr<RSDisplayRenderNode>;
     static inline constexpr RSRenderNodeType Type = RSRenderNodeType::DISPLAY_NODE;
 
+    explicit RSDisplayRenderNode(
+        NodeId id, const ScreenInfoExt& screenInfo, const std::weak_ptr<RSContext>& context = {});
     ~RSDisplayRenderNode() override;
     void SetIsOnTheTree(bool flag, NodeId instanceRootNodeId = INVALID_NODEID,
         NodeId firstLevelNodeId = INVALID_NODEID, NodeId cacheNodeId = INVALID_NODEID,
@@ -74,6 +76,8 @@ public:
     {
         return screenId_;
     }
+
+    void UpdateScreenInfo(ScreenInfoExt info);
 
     static void SetReleaseTask(ReleaseDmaBufferTask callback);
 
@@ -112,16 +116,6 @@ public:
     void SetHasChildCrossNode(bool hasChildCrossNode)
     {
         hasChildCrossNode_ = hasChildCrossNode;
-    }
-
-    bool IsMirrorScreen() const
-    {
-        return isMirrorScreen_;
-    }
-
-    void SetIsMirrorScreen(bool isMirrorScreen)
-    {
-        isMirrorScreen_ = isMirrorScreen;
     }
 
     void SetIsFirstVisitCrossNodeDisplay(bool isFirstVisitCrossNodeDisplay)
@@ -607,12 +601,9 @@ public:
 protected:
     void OnSync() override;
 private:
-    explicit RSDisplayRenderNode(
-        NodeId id, const RSDisplayNodeConfig& config, const std::weak_ptr<RSContext>& context = {});
     void InitRenderParams() override;
 
     bool hasChildCrossNode_ = false;
-    bool isMirrorScreen_ = false;
     bool isFirstVisitCrossNodeDisplay_ = false;
     bool forceSoftComposite_ { false };
     bool isMirroredDisplay_ = false;

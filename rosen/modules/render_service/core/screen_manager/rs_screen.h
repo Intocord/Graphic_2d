@@ -51,7 +51,7 @@ public:
 
     virtual ScreenId Id() const = 0;
     virtual const std::string& Name() const = 0;
-    virtual void SetMirror(ScreenId mirroredId) = 0;
+    virtual bool SetMirror(ScreenId mirroredId) = 0;
     virtual ScreenId MirroredId() const = 0;
 
     virtual bool IsEnable() const = 0;
@@ -151,6 +151,8 @@ public:
 
     virtual bool SetVirtualScreenStatus(VirtualScreenStatus screenStatus) = 0;
     virtual VirtualScreenStatus GetVirtualScreenStatus() const = 0;
+    virtual bool SetVirtualScreenMuteStatus(bool muteStatus) = 0;
+    virtual bool GetVirtualScreenMuteStatus() const = 0;
 
     virtual void SetCastScreenEnableSkipWindow(bool enable) = 0;
     virtual bool GetCastScreenEnableSkipWindow() = 0;
@@ -174,6 +176,13 @@ public:
     virtual Rect GetMainScreenVisibleRect() const = 0;
     virtual bool GetVisibleRectSupportRotation() const = 0;
     virtual void SetVisibleRectSupportRotation(bool supportRotation) = 0;
+
+    virtual bool SetScreenOffset(int32_t offsetX, int32_t offsetY) = 0;
+    virtual int32_t GetOffsetX() const = 0;
+    virtual int32_t GetOffsetY() const = 0;
+
+    virtual bool SetSecurityScreen(bool isSecurityScreen) = 0;
+    virtual bool IsSecurityScreen() const = 0;
 };
 
 namespace impl {
@@ -188,7 +197,7 @@ public:
 
     ScreenId Id() const override;
     const std::string& Name() const override;
-    void SetMirror(ScreenId mirroredId) override;
+    bool SetMirror(ScreenId mirroredId) override;
     ScreenId MirroredId() const override;
 
     bool IsEnable() const override;
@@ -288,6 +297,8 @@ public:
 
     bool SetVirtualScreenStatus(VirtualScreenStatus screenStatus) override;
     VirtualScreenStatus GetVirtualScreenStatus() const override;
+    bool SetVirtualScreenMuteStatus(bool muteStatus) override;
+    bool GetVirtualScreenMuteStatus() const override;
 
     void SetCastScreenEnableSkipWindow(bool enable) override;
     bool GetCastScreenEnableSkipWindow() override;
@@ -311,6 +322,13 @@ public:
     Rect GetMainScreenVisibleRect() const override;
     bool GetVisibleRectSupportRotation() const override;
     void SetVisibleRectSupportRotation(bool supportRotation) override;
+
+     bool SetScreenOffset(int32_t offsetX, int32_t offsetY) override;
+     int32_t GetOffsetX() const override;
+     int32_t GetOffsetY() const override;
+
+     bool SetSecurityScreen(bool isSecurityScreen) override;
+     bool IsSecurityScreen() const override;
 
 private:
     // create hdiScreen and get some information from drivers.
@@ -357,6 +375,11 @@ private:
     std::vector<GraphicDisplayModeInfo> supportedModes_;
     GraphicDisplayCapability capability_ = {"test1", GRAPHIC_DISP_INTF_HDMI, 1921, 1081, 0, 0, true, 0};
     GraphicHDRCapability hdrCapability_;
+
+    int32_t offsetX_ = 0;
+    int32_t offsetY_ = 0;
+    bool isSecurityScreen_ = false;
+    bool virtualScreenMuteStatus_ = false;
 
     mutable std::mutex producerSurfaceMutex_;
     sptr<Surface> producerSurface_ = nullptr;  // has value if the screen is virtual

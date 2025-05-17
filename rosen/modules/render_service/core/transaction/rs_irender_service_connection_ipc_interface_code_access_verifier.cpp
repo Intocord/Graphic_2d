@@ -425,6 +425,22 @@ bool RSIRenderServiceConnectionInterfaceCodeAccessVerifier::IsExclusiveVerificat
             hasPermission = IsSystemCalling(codeEnumTypeName_ + "::SET_SCREEN_ACTIVE_RECT");
             break;
         }
+        case static_cast<CodeUnderlyingType>(CodeEnumType::SET_SCREEN_OFFSET): {
+            hasPermission = IsSystemCalling(codeEnumTypeName_ + "::SET_SCREEN_OFFSET");
+            break;
+        }
+        case static_cast<CodeUnderlyingType>(CodeEnumType::SET_SCREEN_MIRROR_CONFIG): {
+            hasPermission = IsSystemCalling(codeEnumTypeName_ + "::SET_SCREEN_MIRROR_CONFIG");
+            break;
+        }
+        case static_cast<CodeUnderlyingType>(CodeEnumType::SET_SECURITY_SCREEN): {
+            hasPermission = IsSystemCalling(codeEnumTypeName_ + "::SET_SECURITY_SCREEN");
+            break;
+        }
+        case static_cast<CodeUnderlyingType>(CodeEnumType::SET_VIRTUAL_SCREEN_MUTE_STATUS): {
+            hasPermission = IsSystemCalling(codeEnumTypeName_ + "::SET_VIRTUAL_SCREEN_MUTE_STATUS");
+            break;
+        }
         case static_cast<CodeUnderlyingType>(CodeEnumType::SET_BUFFER_AVAILABLE_LISTENER): {
             hasPermission = IsSystemCalling(codeEnumTypeName_ + "::SET_BUFFER_AVAILABLE_LISTENER");
             break;

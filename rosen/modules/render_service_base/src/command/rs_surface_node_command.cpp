@@ -19,6 +19,7 @@
 #include "common/rs_vector4.h"
 #include "pipeline/rs_surface_render_node.h"
 #include "pipeline/rs_display_render_node.h"
+#include "pipeline/rs_logical_display_render_node.h"
 #include "pipeline/rs_render_node_gc.h"
 #include "platform/common/rs_log.h"
 #ifndef ROSEN_CROSS_PLATFORM
@@ -229,14 +230,14 @@ void SurfaceNodeCommandHelper::AttachToDisplay(RSContext& context, NodeId nodeId
     if (surfaceRenderNode == nullptr) {
         return;
     }
-    nodeMap.TraverseDisplayNodes(
-        [&surfaceRenderNode, &screenId](const std::shared_ptr<RSDisplayRenderNode>& displayRenderNode) {
-            if (displayRenderNode == nullptr || displayRenderNode->GetScreenId() != screenId ||
-                displayRenderNode->GetBootAnimation() != surfaceRenderNode->GetBootAnimation() ||
-                !displayRenderNode->IsOnTheTree()) {
+    nodeMap.TraverseLogicalDisplayNodes(
+        [&surfaceRenderNode, &screenId](const std::shared_ptr<RSLogicalDisplayRenderNode>& logicalDisplayRenderNode) {
+            if (logicalDisplayRenderNode == nullptr || logicalDisplayRenderNode->GetScreenId() != screenId ||
+                logicalDisplayRenderNode->GetBootAnimation() != logicalDisplayRenderNode->GetBootAnimation() ||
+                !logicalDisplayRenderNode->IsOnTheTree()) {
                 return;
             }
-            displayRenderNode->AddChild(surfaceRenderNode);
+            logicalDisplayRenderNode->AddChild(surfaceRenderNode);
         });
 }
 
@@ -247,13 +248,13 @@ void SurfaceNodeCommandHelper::DetachToDisplay(RSContext& context, NodeId nodeId
     if (surfaceRenderNode == nullptr) {
         return;
     }
-    nodeMap.TraverseDisplayNodes(
-        [&surfaceRenderNode, &screenId](const std::shared_ptr<RSDisplayRenderNode>& displayRenderNode) {
-            if (displayRenderNode == nullptr || displayRenderNode->GetScreenId() != screenId ||
-                displayRenderNode->GetBootAnimation() != surfaceRenderNode->GetBootAnimation()) {
+    nodeMap.TraverseLogicalDisplayNodes(
+        [&surfaceRenderNode, &screenId](const std::shared_ptr<RSLogicalDisplayRenderNode>& logicalDisplayRenderNode) {
+            if (logicalDisplayRenderNode == nullptr || logicalDisplayRenderNode->GetScreenId() != screenId ||
+                logicalDisplayRenderNode->GetBootAnimation() != logicalDisplayRenderNode->GetBootAnimation()) {
                 return;
             }
-            displayRenderNode->RemoveChild(surfaceRenderNode);
+            logicalDisplayRenderNode->RemoveChild(surfaceRenderNode);
         });
 }
 

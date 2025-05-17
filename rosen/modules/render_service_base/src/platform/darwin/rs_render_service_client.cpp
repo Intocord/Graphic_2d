@@ -533,6 +533,22 @@ uint32_t RSRenderServiceClient::SetScreenActiveRect(ScreenId id, const Rect& act
     return {};
 }
 
+void RSRenderServiceClient::SetScreenOffset(ScreenId id, int32_t offsetX, int32_t offsetY)
+{
+}
+
+void RSRenderServiceClient::SetSecurityScreen(ScreenId id, bool isSecurityScreen)
+{
+}
+
+void RSRenderServiceClient::SetScreenMirrorConfig(ScreenId id, ScreenId mirroredId)
+{
+}
+
+void RSRenderServiceClient::SetVirtualScreenMuteStatus(ScreenId id, bool muteStatus)
+{
+}
+
 int32_t RSRenderServiceClient::RegisterOcclusionChangeCallback(const OcclusionChangeCallback& callback)
 {
     return {};

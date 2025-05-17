@@ -388,29 +388,25 @@ ErrCode RSRenderServiceConnection::CreateNode(const RSDisplayNodeConfig& display
         success = false;
         return ERR_INVALID_VALUE;
     }
-    std::shared_ptr<RSDisplayRenderNode> node =
-        DisplayNodeCommandHelper::CreateWithConfigInRS(mainThread_->GetContext(), nodeId,
-            displayNodeConfig);
+    auto node = DisplayNodeCommandHelper::CreateWithConfigInRS(mainThread_->GetContext(), nodeId, displayNodeConfig);
     if (node == nullptr) {
         RS_LOGE("RSRenderService::CreateDisplayNode fail");
         success = false;
         return ERR_INVALID_VALUE;
     }
-    std::function<void()> registerNode = [node, weakThis = wptr<RSRenderServiceConnection>(this),
-        mirrorNodeId = displayNodeConfig.mirrorNodeId]() -> void {
-        sptr<RSRenderServiceConnection> connection = weakThis.promote();
-        if (connection == nullptr || connection->mainThread_ == nullptr) {
+    std::function<void()> registerNode = [this, node]() {
+        if (mainThread_ == nullptr) {
             return;
         }
-        auto& context = connection->mainThread_->GetContext();
-        context.GetMutableNodeMap().RegisterRenderNode(node);
-        context.GetGlobalRootRenderNode()->AddChild(node);
-        auto mirrorSourceNode = context.GetNodeMap()
-            .GetRenderNode<RSDisplayRenderNode>(mirrorNodeId);
-        if (!mirrorSourceNode) {
-            return;
-        }
-        node->SetMirrorSource(mirrorSourceNode);
+        auto& context = mainThread_->GetContext();
+        auto& nodeMap = context.GetMutableNodeMap();
+        nodeMap.RegisterRenderNode(node);
+        nodeMap.TraverseDisplayNodes([&node, id = node->GetScreenId()](auto& displayNode) {
+            if (!displayNode || displayNode->GetScreenId() != id) {
+                return;
+            }
+            displayNode->AddChild(node);
+        });
     };
     mainThread_->PostSyncTask(registerNode);
     success = true;
@@ -2387,6 +2383,38 @@ ErrCode RSRenderServiceConnection::SetScreenActiveRect(ScreenId id, const Rect& 
     });
     repCode = StatusCode::SUCCESS;
     return ERR_OK;
+}
+
+void RSRenderServiceConnection::SetScreenOffset(ScreenId id, int32_t offsetX, int32_t offsetY)
+{
+    if (!screenManager_) {
+        return;
+    }
+    screenManager_->SetScreenOffset(id, offsetX, offsetY);
+}
+
+void RSRenderServiceConnection::SetSecurityScreen(ScreenId id, bool isSecurityScreen)
+{
+    if (!screenManager_) {
+        return;
+    }
+    screenManager_->SetSecurityScreen(id, isSecurityScreen);
+}
+
+void RSRenderServiceConnection::SetScreenMirrorConfig(ScreenId id, ScreenId mirroredId)
+{
+    if (!screenManager_) {
+        return;
+    }
+    screenManager_->SetScreenMirrorConfig(id, mirroredId);
+}
+
+void RSRenderServiceConnection::SetVirtualScreenMuteStatus(ScreenId id, bool muteStatus)
+{
+    if (!screenManager_) {
+        return;
+    }
+    screenManager_->SetVirtualScreenMuteStatus(id, muteStatus);
 }
 
 ErrCode RSRenderServiceConnection::RegisterOcclusionChangeCallback(

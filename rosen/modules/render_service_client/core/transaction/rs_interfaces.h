@@ -244,6 +244,14 @@ public:
 
     uint32_t SetScreenActiveRect(ScreenId id, const Rect& activeRect);
 
+    void SetScreenOffset(ScreenId id, int32_t offsetX, int32_t offsetY);
+
+    void SetSecurityScreen(ScreenId id, bool isSecurityScreen);
+
+    void SetScreenMirrorConfig(ScreenId id, ScreenId mirroredId);
+
+    void SetVirtualScreenMuteStatus(ScreenId id, bool muteStatus);
+
     std::shared_ptr<VSyncReceiver> CreateVSyncReceiver(
         const std::string& name,
         const std::shared_ptr<OHOS::AppExecFwk::EventHandler> &looper = nullptr);

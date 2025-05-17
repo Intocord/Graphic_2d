@@ -30,13 +30,19 @@ namespace Rosen {
 constexpr int64_t MAX_JITTER_NS = 2000000; // 2ms
 
 RSDisplayRenderNode::RSDisplayRenderNode(
-    NodeId id, const RSDisplayNodeConfig& config, const std::weak_ptr<RSContext>& context)
-    : RSRenderNode(id, context), isMirroredDisplay_(config.isMirrored), offsetX_(0), offsetY_(0),
-      screenId_(config.screenId), dirtyManager_(std::make_shared<RSDirtyRegionManager>(true))
+    NodeId id, const ScreenInfoExt& screenInfo, const std::weak_ptr<RSContext>& context)
+    : RSRenderNode(id, context),
+      isMirroredDisplay_(screenInfo.isMirror),
+      isSecurityDisplay_(screenInfo.isSecurityScreen),
+      virtualScreenMuteStatus_(screenInfo.virtualScreenMuteStatus),
+      offsetX_(screenInfo.offsetX),
+      offsetY_(screenInfo.offsetY),
+      screenId_(screenInfo.id),
+      dirtyManager_(std::make_shared<RSDirtyRegionManager>(true))
 {
     RS_LOGI("RSScreen RSDisplayRenderNode ctor id:%{public}" PRIu64 ", config[screenid:%{public}" PRIu64
-        ", isMirrored:%{public}d, mirrorNodeId:%{public}" PRIu64 ", isSync:%{public}d]",
-        id, screenId_, config.isMirrored, config.mirrorNodeId, config.isSync);
+        ", isMirrored:%{public}d, mirroredScreenId:%{public}" PRIu64,
+        id, screenId_, isMirroredDisplay_, screenInfo.mirroredId);
     MemoryInfo info = {sizeof(*this), ExtractPid(id), id, 0, MEMORY_TYPE::MEM_RENDER_NODE, ExtractPid(id)};
     MemoryTrack::Instance().AddNodeRecord(id, info);
     MemorySnapshot::Instance().AddCpuMemory(ExtractPid(id), sizeof(*this));
@@ -307,7 +313,7 @@ void RSDisplayRenderNode::UpdateScreenRenderParams(ScreenRenderParams& screenRen
     displayParams->screenRotation_ = GetScreenRotation();
     displayParams->compositeType_ = GetCompositeType();
     displayParams->hasChildCrossNode_ = HasChildCrossNode();
-    displayParams->isMirrorScreen_ = IsMirrorScreen();
+    displayParams->isMirrorScreen_ = IsMirrorDisplay();
     displayParams->isFirstVisitCrossNodeDisplay_ = IsFirstVisitCrossNodeDisplay();
     displayParams->isSecurityDisplay_ = GetSecurityDisplay();
     displayParams->screenInfo_ = std::move(screenRenderParams.screenInfo);
@@ -340,6 +346,14 @@ void RSDisplayRenderNode::UpdatePartialRenderParams()
     displayParams->SetAllMainAndLeashSurfaces(curMainAndLeashSurfaceNodes_);
     displayParams->SetTopSurfaceOpaqueRects(std::move(topSurfaceOpaqueRects_));
 #endif
+}
+
+void RSDisplayRenderNode::UpdateScreenInfo(ScreenInfoExt info)
+{
+    SetDisplayOffset(info.offsetX, info.offsetY);
+    SetSecurityDisplay(info.isSecurityScreen);
+    SetIsMirrorDisplay(info.isMirror);
+    SetVirtualScreenMuteStatus(info.virtualScreenMuteStatus);
 }
 
 bool RSDisplayRenderNode::SkipFrame(uint32_t refreshRate, uint32_t skipFrameInterval)
