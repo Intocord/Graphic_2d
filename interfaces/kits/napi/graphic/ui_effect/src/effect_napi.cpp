@@ -120,6 +120,7 @@ napi_value EffectNapi::CreateEffect(napi_env env, napi_callback_info info)
         UIEFFECT_LOG_E("EffectNapi CreateEffect wrap fail"));
     napi_property_descriptor resultFuncs[] = {
         DECLARE_NAPI_FUNCTION("backgroundColorBlender", SetBackgroundColorBlender),
+        DECLARE_NAPI_FUNCTION("hdrBrightenessRatio", SetHdrBrightenessRatio),
     };
     status = napi_define_properties(env, object, sizeof(resultFuncs) / sizeof(resultFuncs[0]), resultFuncs);
     UIEFFECT_NAPI_CHECK_RET_DELETE_POINTER(status == napi_ok, nullptr, effectObj,
@@ -325,6 +326,43 @@ bool EffectNapi::ParseBrightnessBlender(napi_env env, napi_value jsObject, Brigh
         parseTimes++;
     }
     return (parseTimes == NUM_8);
+}
+
+napi_value EffectNapi::SetHdrBrightenessRatio(napi_env env, napi_callback_info info)
+{
+    if (!UIEffectNapiUtils::IsSystemApp()) {
+        UIEFFECT_LOG_E("[EffectNapi]SetHdrBrightenessRatio: not system app");
+        napi_throw_error(env, std::to_string(ERR_NOT_SYSTEM_APP).c_str(),
+            "The SetHdrBrightenessRatio is only accessible to system applications.");
+        return nullptr;
+    }
+    size_t argc = NUM_1;
+    napi_value argv[NUM_1] = {0};
+    napi_value thisVar = nullptr;
+    if (napi_get_cb_info(env, info, &argc, argv, &thisVar, nullptr) != napi_ok) {
+        UIEFFECT_LOG_E("[EffectNapi]SetHdrBrightenessRatio: parsing input fail");
+        return nullptr;
+    }
+    napi_valuetype valueType = napi_undefined;
+    napi_typeof(env, argv[0], &valueType);
+    if (valueType != napi_number) {
+        UIEFFECT_LOG_E("[EffectNapi]SetHdrBrightenessRatio: input not number");
+        return nullptr;
+    }
+    double brightenessRatio = 0;
+    if (napi_get_value_double(env, argv[0], &brightenessRatio) != napi_ok) {
+        UIEFFECT_LOG_E("[NAPI]SetHdrBrightenessRatio: parsing float fail");
+        return nullptr;
+    }
+    VisualEffect* effectObj = nullptr;
+    if (napi_unwrap(env, thisVar, reinterpret_cast<void**>(&effectObj)) != napi_ok) {
+        UIEFFECT_LOG_E("[NAPI]SetHdrBrightenessRatio: effectObj is nullptr");
+        return nullptr;
+    }
+    std::shared_ptr<HdrEffectPara> para = std::make_shared<HdrEffectPara>();
+    para->SetBrightenessRatio(static_cast<float>(brightenessRatio));
+    effectObj->AddPara(para);
+    return thisVar;
 }
  
 napi_value EffectNapi::SetBackgroundColorBlender(napi_env env, napi_callback_info info)

@@ -1887,6 +1887,13 @@ void RSNode::SetVisualEffect(const VisualEffect* visualEffect)
     // To do: generate composed visual effect here. Now we just set background brightness in v1.0.
     auto visualEffectParas = visualEffect->GetAllPara();
     for (const auto& visualEffectPara : visualEffectParas) {
+        if (visualEffectPara->GetParaType() == VisualEffectPara::HDR_EFFECT) {
+            auto hdrEffectPara = std::static_pointer_cast<HdrEffectPara>(visualEffectPara);
+            auto brightenessRatio = hdrEffectPara->GetBrightenessRatio();
+            // SetHDRUIBrightness(brightenessRatio); TODO
+            ROSEN_LOGE("SetVisualEffect:HDR:brightenessRatio:%{public}f", brightenessRatio);
+            continue;
+        }
         if (visualEffectPara->GetParaType() != VisualEffectPara::BACKGROUND_COLOR_EFFECT) {
             continue;
         }
