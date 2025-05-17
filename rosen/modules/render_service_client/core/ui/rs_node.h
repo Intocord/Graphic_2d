@@ -575,6 +575,11 @@ public:
     virtual void SetHybridRenderCanvas(bool hybridRenderCanvas) {};
 #endif
 
+    float GetTotalAlpha()
+    {
+        return totalAlpha_;
+    }
+
     bool GetIsOnTheTree()
     {
         return isOnTheTree_;
@@ -677,6 +682,7 @@ private:
     void MarkAllExtendModifierDirty();
     void ResetExtendModifierDirty();
     void SetParticleDrawRegion(std::vector<ParticleParams>& particleParams);
+    void AccumulateAlpha(float& alpha);
 
     // Planning: refactor RSUIAnimationManager and remove this method
     void ClearAllModifiers();
@@ -688,6 +694,9 @@ private:
 
     float globalPositionX_ = 0.f;
     float globalPositionY_ = 0.f;
+    float alpha_ = 1.f;
+    float totalAlpha_ = 1.f;
+    bool visitedForTotalAlpha_ = false;
 
     bool extendModifierIsDirty_ { false };
 
