@@ -45,6 +45,7 @@ public:
         LIGHT_BLUR,
         ALWAYS_SNAPSHOT,
         DISPLACEMENT_DISTORT,
+        EDGE_LIGHT,
     };
 
     ShaderFilterType GetShaderFilterType() const

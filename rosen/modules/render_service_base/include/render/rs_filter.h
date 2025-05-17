@@ -73,6 +73,7 @@ public:
         FLY_OUT,
         DISTORT,
         ALWAYS_SNAPSHOT,
+        EDGE_LIGHT,
     };
     FilterType GetFilterType() const
     {
