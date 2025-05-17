@@ -19,6 +19,7 @@
 #include <iostream>
 
 #include "effect/include/background_color_effect_para.h"
+#include "effect/include/hdr_effect_para.h"
 #include "effect/include/blender.h"
 #include "effect/include/brightness_blender.h"
 #include "effect/include/visual_effect.h"
@@ -53,6 +54,7 @@ private:
     static napi_value CreateBrightnessBlender(napi_env env, napi_callback_info info);
     static napi_value SetBackgroundColorBlender(napi_env env, napi_callback_info info);
     static bool ParseBrightnessBlender(napi_env env, napi_value jsObject, BrightnessBlender* blender);
+    static napi_value SetHdrBrightenessRatio(napi_env env, napi_callback_info info);
 
     std::shared_ptr<VisualEffect> m_EffectObj = nullptr;
 };

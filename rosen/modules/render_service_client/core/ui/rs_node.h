@@ -35,6 +35,7 @@
 #include "render/rs_mask.h"
 #include "render/rs_path.h"
 #include "ui_effect/effect/include/background_color_effect_para.h"
+#include "ui_effect/effect/include/hdr_effect_para.h"
 #include "ui_effect/effect/include/visual_effect.h"
 #include "ui_effect/filter/include/filter.h"
 #include "ui_effect/filter/include/filter_pixel_stretch_para.h"
