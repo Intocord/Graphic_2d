@@ -7012,6 +7012,7 @@ HWTEST_F(RSNodeTest, ClearAllModifiers, TestSize.Level1)
     rsNode->modifiers_[id] = modifier;
     rsNode->ClearAllModifiers();
     EXPECT_EQ(modifier, nullptr);
+    EXPECT_TRUE(rsNode->properties_.empty());
 }
 
 /**
