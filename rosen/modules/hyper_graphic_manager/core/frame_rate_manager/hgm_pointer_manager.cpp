@@ -91,7 +91,7 @@ void HgmPointerManager::UpdateStrategyByPointer()
     PolicyConfigData::StrategyConfig settingStrategy;
     if (multiAppStrategy.GetFocusAppStrategyConfig(settingStrategy) == EXEC_SUCCESS &&
         pointerInfo_.pointerState == PointerState::POINTER_ACTIVE_STATE &&
-        settingStrategy.pointerMode == PointerModeType::POINTER_DISENABLED) {
+        settingStrategy.inputMode == InputEventType::POINTER_DISENABLED) {
         return;
     }
 
@@ -101,7 +101,7 @@ void HgmPointerManager::UpdateStrategyByPointer()
     }
 
     if (multiAppStrategy.GetFocusAppStrategyConfig(settingStrategy) != EXEC_SUCCESS ||
-        settingStrategy.pointerMode == PointerModeType::POINTER_DISENABLED) {
+        settingStrategy.inputMode == InputEventType::POINTER_DISENABLED) {
         frameRateMgr->HandleRefreshRateEvent(DEFAULT_PID, {"VOTER_POINTER", false});
         return;
     }

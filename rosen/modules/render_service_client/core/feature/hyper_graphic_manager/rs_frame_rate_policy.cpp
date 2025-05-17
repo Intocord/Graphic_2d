@@ -134,7 +134,8 @@ bool RSFrameRatePolicy::GetTouchOrPointerAction(int32_t pointerAction)
     if (pointerAction == TOUCH_CANCEL || pointerAction == TOUCH_DOWN ||
         pointerAction == TOUCH_UP || pointerAction == TOUCH_BUTTON_DOWN ||
         pointerAction == TOUCH_BUTTON_UP || pointerAction == TOUCH_PULL_DOWN ||
-        pointerAction == TOUCH_PULL_UP) {
+        pointerAction == TOUCH_PULL_UP || pointerAction == AXIS_BEGIN ||
+        pointerAction == AXIS_UPDATE || pointerAction == AXIS_END) {
         return true;
     }
     if (pointerAction == TOUCH_MOVE || pointerAction == TOUCH_PULL_MOVE) {
