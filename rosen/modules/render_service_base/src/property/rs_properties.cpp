@@ -31,7 +31,7 @@
 #include "render/rs_aibar_shader_filter.h"
 #include "render/rs_always_snapshot_shader_filter.h"
 #include "render/rs_colorful_shadow_filter.h"
-#include "render/rs_color_Gradient_shader_filter.h"
+#include "render/rs_color_gradient_shader_filter.h"
 #include "render/rs_displacement_distort_filter.h"
 #include "render/rs_filter.h"
 #include "render/rs_foreground_effect_filter.h"
