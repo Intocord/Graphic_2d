@@ -105,17 +105,18 @@ void RSRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
 bool RSRenderNodeDrawable::SkipCulledNodeAndDrawChildren(Drawing::Canvas& canvas, Drawing::Rect& bounds)
 {
     auto paintFilterCanvas = static_cast<RSPaintFilterCanvas*>(&canvas);
-    auto id = GetId();
+    const auto& id = GetId();
+    const auto& params = GetRenderParams();
+    auto isOpincDraw = GetOpincDrawCache().PreDrawableCacheState(*params, isOpincDropNodeExt_);
     // Control-level occlusion culling, active exclusively in the uni render thread and
-    // disabled during capture or off-screen rendering.
+    // disabled during capture, off-screen rendering, opinc cache, unobscured uec.
     if (id != 0 && paintFilterCanvas->GetParallelThreadIdx() == UNI_RENDER_THREAD_INDEX &&
-        LIKELY(!RSUniRenderThread::IsInCaptureProcess()) && GetOpDropped()) {
-        if (paintFilterCanvas->GetCulledNodes().count(id) > 0) {
-            RS_OPTIONAL_TRACE_NAME_FMT("RSRenderNodeDrawable::SkipCulledNode id: %lu culled success", id);
-            CollectInfoForUnobscuredUEC(canvas);
-            DrawChildren(canvas, bounds);
-            return true;
-        }
+        LIKELY(!RSUniRenderThread::IsInCaptureProcess()) && GetOpDropped() &&
+        isOpincDraw && !params->HasUnobscuredUEC() && paintFilterCanvas->GetCulledNodes().count(id) > 0) {
+        RS_OPTIONAL_TRACE_NAME_FMT("RSRenderNodeDrawable::SkipCulledNode id: %lu culled success", id);
+        CollectInfoForUnobscuredUEC(canvas);
+        DrawChildren(canvas, bounds);
+        return true;
     }
     return false;
 }
