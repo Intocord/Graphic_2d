@@ -53,6 +53,7 @@ public:
     static bool IsBlendNeedChildNode(RSRenderNode& node);
     static bool IsDangerousBlendMode(int32_t blendMode, int32_t blendApplyType);
     static bool IsForegroundColorStrategyValid(RSRenderNode& node);
+    static float GetFloatRotationDegreeFromMatrix(const Drawing::Matrix& matrix);
 
 private:
     template <typename T>
