@@ -81,6 +81,26 @@ HWTEST_F(RSRenderFilterTest, CreateRenderFilterPara001, TestSize.Level1)
 }
 
 /**
+ * @tc.name: CreateRenderFilterPara001
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSRenderFilterTest, CreateRenderFilterPara001, TestSize.Level1)
+{
+    auto blurPara = RSRenderFilter::CreateRenderFilterPara(RSUIFilterType::BLUR);
+    EXPECT_NE(blurPara, nullptr);
+
+    auto displacementDistortPara = RSRenderFilter::CreateRenderFilterPara(RSUIFilterType::DISPLACEMENT_DISTORT);
+    EXPECT_NE(displacementDistortPara, nullptr);
+
+    auto ripplePara = RSRenderFilter::CreateRenderFilterPara(RSUIFilterType::RIPPLE_MASK);
+    EXPECT_EQ(ripplePara, nullptr);
+
+    auto edgeLightPara = RSRenderFilter::CreateRenderFilterPara(RSUIFilterType::EDGE_LIGHT);
+    EXPECT_NE(edgeLightPara, nullptr);
+}
+
+/**
  * @tc.name: MarshallingPropertyType001
  * @tc.desc:
  * @tc.type:FUNC
