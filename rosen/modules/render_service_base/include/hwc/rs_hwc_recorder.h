@@ -33,7 +33,11 @@ public:
     bool IsBlendWithBackground() const { return isBlendWithBackground_; }
     void SetForegroundColorValid(bool isForegroundColorValid) { isForegroundColorValid_ = isForegroundColorValid; }
     bool IsForegroundColorValid() const { return isForegroundColorValid_; }
-
+    void SetIntersectWithPreviousFilter(bool isIntersectWithPreviousFilter)
+    {
+        isIntersectWithPreviousFilter_ = isIntersectWithPreviousFilter;
+    }
+    int32_t IsIntersectWithPreviousFilter() const { return isIntersectWithPreviousFilter_; }
     void SetZOrderForHwcEnableByFilter(int32_t zOrderForHwcEnableByFilter)
     {
         zOrderForHwcEnableByFilter_ = zOrderForHwcEnableByFilter;
@@ -43,6 +47,7 @@ public:
 private:
     bool isBlendWithBackground_ = false;
     bool isForegroundColorValid_ = false;
+    bool isIntersectWithPreviousFilter_ = false;
     int32_t zOrderForHwcEnableByFilter_ = 0;
 };
 
