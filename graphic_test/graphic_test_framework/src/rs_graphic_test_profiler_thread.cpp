@@ -39,7 +39,8 @@ RSGraphicTestProfilerThread::~RSGraphicTestProfilerThread()
 void RSGraphicTestProfilerThread::Start()
 {
     system("param set persist.graphic.profiler.enabled 1");
-    WaitTimeout(INIT_WAIT_TIME);
+    auto time = std::chrono::milliseconds(INIT_WAIT_TIME);
+    std::this_thread::sleep_for(time);
     runnig_ = true;
     thread_ = std::thread(&RSGraphicTestProfilerThread::MainLoop, this);
 }
@@ -127,8 +128,10 @@ void RSGraphicTestProfilerThread::SendMessage()
     while (sent < size) {
         const ssize_t sentBytes = send(socket_, bytes, size - sent, 0);
         if ((sentBytes <= 0) && (errno != EINTR)) {
-            std::cout << "profiler socket send failed:" + std::to_string(sentBytes) << std::endl;
+            std::cout << "profiler socket send failed:" + std::to_string(sentBytes) + " | " + message << std::endl;
             return;
+        } else {
+            std::cout << "profiler socket send succeeded:" + std::to_string(sentBytes) + " | " + message << std::endl;
         }
         auto actualSentBytes = static_cast<size_t>(sentBytes);
         sent += actualSentBytes;
