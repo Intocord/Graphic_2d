@@ -730,16 +730,16 @@ void RecordingCanvas::CheckForLazySave()
     }
 }
 
-void RecordingCanvas::ResetHybridRenderSize(float width, float height)
+void RecordingCanvas::ResetHybridRenderPixelMapRect(const Rect& rect)
 {
     if (cmdList_ == nullptr) {
         return;
     }
     if (!addDrawOpImmediate_) {
-        cmdList_->AddDrawOp(std::make_shared<HybridRenderPixelMapSizeOpItem>(width, height));
+        cmdList_->AddDrawOp(std::make_shared<HybridRenderPixelMapRectOpItem>(rect));
         return;
     }
-    cmdList_->AddDrawOp<HybridRenderPixelMapSizeOpItem::ConstructorHandle>(width, height);
+    cmdList_->AddDrawOp<HybridRenderPixelMapRectOpItem::ConstructorHandle>(rect);
 }
 
 template<typename T, typename... Args>

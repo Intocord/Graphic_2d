@@ -163,9 +163,10 @@ HWTEST_F(DrawCmdListTest, GetBounds001, TestSize.Level1)
 {
     auto drawCmdList = new DrawCmdList(DrawCmdList::UnmarshalMode::IMMEDIATE);
     EXPECT_TRUE(drawCmdList->opAllocator_.GetSize() <= drawCmdList->offset_);
+    auto ret = drawCmdList->UnmarshallingDrawOpsSimple();
+    EXPECT_EQ(ret, false);
     Rect rect;
-    bool ret = drawCmdList->GetBounds(rect);
-    EXPECT_FALSE(ret);
+    drawCmdList->GetBounds(rect);
     delete drawCmdList;
 }
 
@@ -180,9 +181,10 @@ HWTEST_F(DrawCmdListTest, GetBounds002, TestSize.Level1)
     auto drawCmdList = new DrawCmdList(DrawCmdList::UnmarshalMode::IMMEDIATE);
     drawCmdList->opAllocator_.size_ = drawCmdList->offset_ + 1;
     EXPECT_TRUE(drawCmdList->opAllocator_.GetSize() > drawCmdList->offset_);
+    auto ret = drawCmdList->UnmarshallingDrawOpsSimple();
+    EXPECT_EQ(ret, true);
     Rect rect;
-    bool ret = drawCmdList->GetBounds(rect);
-    EXPECT_TRUE(ret);
+    drawCmdList->GetBounds(rect);
     delete drawCmdList;
 }
 
@@ -200,11 +202,94 @@ HWTEST_F(DrawCmdListTest, GetBounds003, TestSize.Level1)
     drawCmdList->lastOpGenSize_ = drawCmdList->opAllocator_.GetSize();
     Brush brush;
     drawCmdList->drawOpItems_.emplace_back(std::make_shared<DrawBackgroundOpItem>(brush));
-    auto opItem = std::make_shared<HybridRenderPixelMapSizeOpItem>(100.0f, 100.0f);
+    Rect rect = Rect(0.0f, 0.0f, 100.0f, 100.0f);
+    auto opItem = std::make_shared<HybridRenderPixelMapRectOpItem>(rect);
     drawCmdList->drawOpItems_.emplace_back(opItem);
-    Rect rect;
-    bool ret = drawCmdList->GetBounds(rect);
-    EXPECT_TRUE(ret);
+    auto ret = drawCmdList->UnmarshallingDrawOpsSimple();
+    EXPECT_EQ(ret, true);
+    Rect rectGet;
+    drawCmdList->GetBounds(rectGet);
+    EXPECT_EQ(rect, rectGet);
+    delete drawCmdList;
+}
+
+/**
+ * @tc.name: CheckHybridRender001
+ * @tc.desc: Test the CheckHybridRender function.
+ * @tc.type: FUNC
+ * @tc.require: IC2UAC
+ */
+HWTEST_F(DrawCmdListTest, CheckHybridRender001, TestSize.Level1)
+{
+    auto drawCmdList = new DrawCmdList(DrawCmdList::UnmarshalMode::IMMEDIATE);
+    EXPECT_TRUE(drawCmdList->opAllocator_.GetSize() <= drawCmdList->offset_);
+    drawCmdList->hybridRenderType_ = DrawCmdList::HybridRenderType::CANVAS;
+    auto ret = drawCmdList->CheckHybridRender();
+    EXPECT_EQ(ret, true);
+    delete drawCmdList;
+}
+
+/**
+ * @tc.name: CheckHybridRender002
+ * @tc.desc: Test the CheckHybridRender function.
+ * @tc.type: FUNC
+ * @tc.require: IC2UAC
+ */
+HWTEST_F(DrawCmdListTest, CheckHybridRender002, TestSize.Level1)
+{
+    auto drawCmdList = new DrawCmdList(DrawCmdList::UnmarshalMode::IMMEDIATE);
+    drawCmdList->opAllocator_.size_ = drawCmdList->offset_ + 1;
+    EXPECT_TRUE(drawCmdList->opAllocator_.GetSize() > drawCmdList->offset_);
+    auto ret = drawCmdList->CheckHybridRender();
+    EXPECT_EQ(ret, true);
+    delete drawCmdList;
+}
+
+/**
+ * @tc.name: CheckHybridRender003
+ * @tc.desc: Test the CheckHybridRender function.
+ * @tc.type: FUNC
+ * @tc.require: IC2UAC
+ */
+HWTEST_F(DrawCmdListTest, CheckHybridRender003, TestSize.Level1)
+{
+    auto drawCmdList = new DrawCmdList(DrawCmdList::UnmarshalMode::IMMEDIATE);
+    drawCmdList->opAllocator_.size_ = drawCmdList->offset_ + 1;
+    EXPECT_TRUE(drawCmdList->opAllocator_.GetSize() > drawCmdList->offset_);
+    drawCmdList->lastOpGenSize_ = drawCmdList->opAllocator_.GetSize();
+    Brush brush;
+    drawCmdList->drawOpItems_.emplace_back(std::make_shared<DrawBackgroundOpItem>(brush));
+    Rect rect = Rect(0.0f, 0.0f, 100.0f, 100.0f);
+    auto opItem = std::make_shared<HybridRenderPixelMapRectOpItem>(rect);
+    drawCmdList->drawOpItems_.emplace_back(opItem);
+    auto ret = drawCmdList->CheckHybridRender();
+    EXPECT_EQ(ret, false);
+    delete drawCmdList;
+}
+
+/**
+ * @tc.name: CheckHybridRender004
+ * @tc.desc: Test the CheckHybridRender function.
+ * @tc.type: FUNC
+ * @tc.require: IC2UAC
+ */
+HWTEST_F(DrawCmdListTest, CheckHybridRender004, TestSize.Level1)
+{
+    auto drawCmdList = new DrawCmdList(DrawCmdList::UnmarshalMode::IMMEDIATE);
+    drawCmdList->opAllocator_.size_ = drawCmdList->offset_ + 1;
+    EXPECT_TRUE(drawCmdList->opAllocator_.GetSize() > drawCmdList->offset_);
+    drawCmdList->width_ = 5001;
+    drawCmdList->height_ = 1000;
+    auto ret = drawCmdList->CheckHybridRender();
+    EXPECT_EQ(ret, false);
+    drawCmdList->width_ = 5001;
+    drawCmdList->height_ = 5000;
+    ret = drawCmdList->CheckHybridRender();
+    EXPECT_EQ(ret, false);
+    drawCmdList->width_ = 1000;
+    drawCmdList->height_ = 5001;
+    ret = drawCmdList->CheckHybridRender();
+    EXPECT_EQ(ret, false);
     delete drawCmdList;
 }
 

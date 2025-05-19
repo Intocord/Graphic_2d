@@ -69,8 +69,9 @@ void RecordingCanvasFuzzTest000(const uint8_t* data, size_t size)
     Point point1(ex, ey);
     recordcanvas.DrawLine(point, point1);
     recordcanvas1.DrawLine(point, point1);
-    recordcanvas.ResetHybridRenderSize(width, height);
-    recordcanvas1.ResetHybridRenderSize(width, height);
+    Rect rect(x, y, x + width, y + height);
+    recordcanvas.ResetHybridRenderPixelMapRect(rect);
+    recordcanvas1.ResetHybridRenderPixelMapRect(rect);
 }
 
 void RecordingCanvasFuzzTest001(const uint8_t* data, size_t size)
