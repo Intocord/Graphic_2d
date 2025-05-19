@@ -46,6 +46,10 @@ if (is_emulator) {
   rs_common_define += [ "ROSEN_EMULATOR" ]
 }
 
+if ( is_emulator && device_company == "edu" && target_cpu == "x86_64") {
+  rs_common_define -= [ "ROSEN_EMULATOR" ]
+}
+
 if (rosen_preview) {
   rs_common_define += [ "ROSEN_PREVIEW" ]
 }
