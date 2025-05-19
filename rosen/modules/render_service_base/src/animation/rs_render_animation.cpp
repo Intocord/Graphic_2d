@@ -125,12 +125,19 @@ void RSRenderAnimation::Detach(bool forceDetach)
         }
     }
     target_ = nullptr;
+    targetId_ = 0;
+    // targetName_ = "";
 }
 
 NodeId RSRenderAnimation::GetTargetId() const
 {
     return targetId_;
 }
+
+// bool RSRenderAnimation::IsTargetOnTree() const
+// {
+//     return targetId_;
+// }
 
 const std::string RSRenderAnimation::GetTargetName() const
 {

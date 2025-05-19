@@ -33,6 +33,7 @@ public:
     static constexpr uint64_t NODE_ID = 123456;
     static constexpr uint64_t ANIMATION_ID = 12345;
     static constexpr uint64_t PROPERTY_ID = 54321;
+    static constexpr int REPEAT = 1;
     const std::string NODE_NAME = "test";
 };
 
@@ -50,17 +51,16 @@ HWTEST_F(RSRenderAnimationDebugTraceTest, AnimationDebugTrace001, TestSize.Level
 {
     GTEST_LOG_(INFO) << "RSRenderSpringAnimationTest AnimationDebugTrace001 start";
 
-    RSAnimationTraceUtils::GetInstance().addAnimationNameTrace(NODE_NAME);
-    RSAnimationTraceUtils::GetInstance().addAnimationFinishTrace(NODE_NAME, NODE_ID, ANIMATION_ID, false);
+    RSAnimationTraceUtils::GetInstance().AddAnimationNameTrace(NODE_NAME);
+    RSAnimationTraceUtils::GetInstance().AddAnimationFinishTrace(NODE_NAME, NODE_ID, ANIMATION_ID, false);
     auto startValue = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f);
     auto endValue = std::make_shared<RSRenderAnimatableProperty<float>>(100.0f);
-    RSAnimationTraceUtils::GetInstance().addAnimationCreateTrace(
-        NODE_ID, NODE_NAME, PROPERTY_ID, ANIMATION_ID, 0, 0, startValue, endValue, 0, 0, 1);
-    RSAnimationTraceUtils::GetInstance().addAnimationFrameTrace(
-        NODE_ID, NODE_NAME, ANIMATION_ID, PROPERTY_ID, 0, startValue, 0, 0, 1);
+    RSAnimationTraceUtils::GetInstance().AddAnimationCreateTrace(
+        NODE_ID, NODE_NAME, PROPERTY_ID, ANIMATION_ID, 0, 0, startValue, endValue, 0, 0, REPEAT);
+    RSAnimationTraceUtils::GetInstance().AddAnimationFrameTrace(
+        NODE_ID, NODE_NAME, ANIMATION_ID, PROPERTY_ID, 0, startValue, 0, 0, REPEAT);
     RSRenderNode renderNode(NODE_ID);
-    RSAnimationTraceUtils::GetInstance().addRenderNodeTrace(renderNode);
-    RSAnimationTraceUtils::GetInstance().addSpringInitialVelocityTrace(PROPERTY_ID, ANIMATION_ID, startValue, endValue);
+    RSAnimationTraceUtils::GetInstance().AddSpringInitialVelocityTrace(PROPERTY_ID, ANIMATION_ID, startValue, endValue);
     EXPECT_TRUE(renderNode.GetNodeName().empty());
     GTEST_LOG_(INFO) << "RSRenderSpringAnimationTest AnimationDebugTrace001 end";
 }
@@ -75,17 +75,16 @@ HWTEST_F(RSRenderAnimationDebugTraceTest, AnimationDebugTrace002, TestSize.Level
     GTEST_LOG_(INFO) << "RSRenderSpringAnimationTest AnimationDebugTrace002 start";
 
     system("param set persist.rosen.animationtrace.enabled 1");
-    RSAnimationTraceUtils::GetInstance().addAnimationNameTrace(NODE_NAME);
-    RSAnimationTraceUtils::GetInstance().addAnimationFinishTrace(NODE_NAME, NODE_ID, ANIMATION_ID, true);
+    RSAnimationTraceUtils::GetInstance().AddAnimationNameTrace(NODE_NAME);
+    RSAnimationTraceUtils::GetInstance().AddAnimationFinishTrace(NODE_NAME, NODE_ID, ANIMATION_ID, true);
     auto startValue = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f);
     auto endValue = std::make_shared<RSRenderAnimatableProperty<float>>(100.0f);
-    RSAnimationTraceUtils::GetInstance().addAnimationCreateTrace(
+    RSAnimationTraceUtils::GetInstance().AddAnimationCreateTrace(
         NODE_ID, NODE_NAME, PROPERTY_ID, ANIMATION_ID, 0, 0, startValue, endValue, 0, 0, 1);
-    RSAnimationTraceUtils::GetInstance().addAnimationFrameTrace(
+    RSAnimationTraceUtils::GetInstance().AddAnimationFrameTrace(
         NODE_ID, NODE_NAME, ANIMATION_ID, PROPERTY_ID, 0, startValue, 0, 0, 1);
     RSRenderNode renderNode(NODE_ID);
-    RSAnimationTraceUtils::GetInstance().addRenderNodeTrace(renderNode);
-    RSAnimationTraceUtils::GetInstance().addSpringInitialVelocityTrace(PROPERTY_ID, ANIMATION_ID, startValue, endValue);
+    RSAnimationTraceUtils::GetInstance().AddSpringInitialVelocityTrace(PROPERTY_ID, ANIMATION_ID, startValue, endValue);
     system("param set persist.rosen.animationtrace.enabled 0");
     EXPECT_TRUE(renderNode.GetNodeName().empty());
     GTEST_LOG_(INFO) << "RSRenderSpringAnimationTest AnimationDebugTrace002 end";
@@ -101,17 +100,16 @@ HWTEST_F(RSRenderAnimationDebugTraceTest, AnimationDebugTrace003, TestSize.Level
     GTEST_LOG_(INFO) << "RSRenderSpringAnimationTest AnimationDebugTrace003 start";
 
     RSAnimationTraceUtils::GetInstance().isDebugOpen_ = true;
-    RSAnimationTraceUtils::GetInstance().addAnimationNameTrace(NODE_NAME);
-    RSAnimationTraceUtils::GetInstance().addAnimationFinishTrace(NODE_NAME, NODE_ID, ANIMATION_ID, true);
+    RSAnimationTraceUtils::GetInstance().AddAnimationNameTrace(NODE_NAME);
+    RSAnimationTraceUtils::GetInstance().AddAnimationFinishTrace(NODE_NAME, NODE_ID, ANIMATION_ID, true);
     auto startValue = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f);
     auto endValue = std::make_shared<RSRenderAnimatableProperty<float>>(100.0f);
-    RSAnimationTraceUtils::GetInstance().addAnimationCreateTrace(
+    RSAnimationTraceUtils::GetInstance().AddAnimationCreateTrace(
         NODE_ID, NODE_NAME, PROPERTY_ID, ANIMATION_ID, 0, 0, startValue, endValue, 0, 0, 1);
-    RSAnimationTraceUtils::GetInstance().addAnimationFrameTrace(
+    RSAnimationTraceUtils::GetInstance().AddAnimationFrameTrace(
         NODE_ID, NODE_NAME, ANIMATION_ID, PROPERTY_ID, 0, startValue, 0, 0, 1);
     RSRenderNode renderNode(NODE_ID);
-    RSAnimationTraceUtils::GetInstance().addRenderNodeTrace(renderNode);
-    RSAnimationTraceUtils::GetInstance().addSpringInitialVelocityTrace(PROPERTY_ID, ANIMATION_ID, startValue, endValue);
+    RSAnimationTraceUtils::GetInstance().AddSpringInitialVelocityTrace(PROPERTY_ID, ANIMATION_ID, startValue, endValue);
     EXPECT_TRUE(renderNode.GetNodeName().empty());
     GTEST_LOG_(INFO) << "RSRenderSpringAnimationTest AnimationDebugTrace003 end";
 }

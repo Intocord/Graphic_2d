@@ -90,20 +90,22 @@ namespace OHOS {
         auto initialVelocity = std::make_shared<RSRenderAnimatableProperty<float>>(GetData<float>());
         const float fraction = GetData<float>();
         const int64_t time = GetData<int64_t>();
+        const std::string interfaceName = GetStringFromData(STR_LEN);
+        const std::string frameNodeTag = GetStringFromData(STR_LEN);
+        const int32_t frameNodeId = GetData<int32_t>();
+        const uint32_t nodeType = GetData<uint32_t>();
 
         // test
-        RSAnimationTraceUtils::GetInstance().addAnimationNameTrace(nodeName);
-        RSAnimationTraceUtils::GetInstance().addAnimationFinishTrace(info, nodeId, animationId, isAddLogInfo);
-        RSAnimationTraceUtils::GetInstance().addAnimationCreateTrace(
-            nodeId, nodeName, propertyId, animationId, animationType, propertyType, startValue, endValue,
-            animationDelay, animationDur, repeat);
-        RSAnimationTraceUtils::GetInstance().addAnimationFrameTrace(
+        RSAnimationTraceUtils::GetInstance().AddAnimationNameTrace(nodeName);
+        RSAnimationTraceUtils::GetInstance().AddAnimationFinishTrace(info, nodeId, animationId, isAddLogInfo);
+        RSAnimationTraceUtils::GetInstance().AddAnimationCreateTrace(nodeId, nodeName, propertyId, animationId,
+            animationType, propertyType, startValue, endValue, animationDelay, animationDur, repeat, interfaceName,
+            frameNodeId, frameNodeTag, nodeType);
+        RSAnimationTraceUtils::GetInstance().AddAnimationFrameTrace(
             nodeId, nodeName, animationId, propertyId, fraction, value, time, animationDur, repeat);
-        RSAnimationTraceUtils::GetInstance().addSpringInitialVelocityTrace(
+        RSAnimationTraceUtils::GetInstance().AddSpringInitialVelocityTrace(
             propertyId, animationId, initialVelocity, value);
         RSAnimationTraceUtils::GetInstance().ParseRenderPropertyVaule(value);
-        RSRenderNode renderNode(nodeId);
-        RSAnimationTraceUtils::GetInstance().addRenderNodeTrace(renderNode);
     }
 
     void ParseRenderPropertyVauleTest()

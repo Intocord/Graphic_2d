@@ -226,7 +226,7 @@ void RSRenderSpringAnimation::OnInitialize(int64_t time)
         initialVelocity_ = startValue_ * 0.f;
     }
 
-    RSAnimationTraceUtils::GetInstance().addSpringInitialVelocityTrace(
+    RSAnimationTraceUtils::GetInstance().AddSpringInitialVelocityTrace(
         GetPropertyId(), GetAnimationId(), initialVelocity_, GetPropertyValue());
     springValueEstimator_->SetInitialVelocity(initialVelocity_);
     springValueEstimator_->SetMinimumAmplitudeRatio(minimumAmplitudeRatio_);
