@@ -52,6 +52,9 @@ int main(int argc, char * argv[])
     sleep(1);
     if (cmdType == "record_start") {
         // 命令示例 ./demo record_start
+        if (access("/data/sercive/el0/render_service/stop_recording", F_OK) == 0) {
+            remove("/data/sercive/el0/render_service/stop_recording");
+        }
         profilerThread->Stop();
         profilerThread->Start();
         cmd = "rsrecord_start -f /data/sercive/el0/render_service/file.ohr";
@@ -79,6 +82,9 @@ int main(int argc, char * argv[])
         sleep(1);
     } else if (cmdType == "replay_start") {
         // 命令示例 ./demo replay_start -f filePath
+        if (access("/data/sercive/el0/render_service/stop_replaying", F_OK) == 0) {
+            remove("/data/sercive/el0/render_service/stop_replaying");
+        }
         profilerThread->Stop();
         profilerThread->Start();
         std::string ohrFile = argv[3];
