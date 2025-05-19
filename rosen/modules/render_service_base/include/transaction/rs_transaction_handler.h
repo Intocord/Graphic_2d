@@ -23,7 +23,6 @@
 #include <stack>
 
 #include "command/rs_command.h"
-#include "command/rs_node_showing_command.h"
 #include "common/rs_macros.h"
 #include "common/rs_singleton.h"
 #include "transaction/rs_irender_client.h"
