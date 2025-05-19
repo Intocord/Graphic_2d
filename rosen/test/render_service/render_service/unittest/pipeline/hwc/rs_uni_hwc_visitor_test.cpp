@@ -704,7 +704,7 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByAlpha_001, TestSize.Level2)
     auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(config);
     EXPECT_NE(surfaceNode, nullptr);
     surfaceNode->SetGlobalAlpha(0.0f);
-    rsUniHwcVisitor->UpdateHwcNodeEnableByRotateAndAlpha(surfaceNode);
+    rsUniHwcVisitor->UpdateHwcNodeEnableByAlpha(surfaceNode);
     ASSERT_TRUE(surfaceNode->isHardwareForcedDisabled_);
 }
 
