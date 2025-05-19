@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022-2023 Huawei Device Co., Ltd.
+ * Copyright (c) 2022-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -24,6 +24,7 @@
 
 #include "include/core/SkColorSpace.h"
 #include "include/third_party/skcms/skcms.h"
+#include "effect/color_space.h"
 
 namespace OHOS {
 namespace ColorManager {
@@ -210,6 +211,7 @@ public:
 
     // convert OHOS ColorSpce to SKColorSpace
     sk_sp<SkColorSpace> ToSkColorSpace() const;
+    std::shared_ptr<OHOS::Rosen::Drawing::ColorSpace> ToDrawingColorSpace() const;
 
     float clampMin = 0.0f;
     float clampMax = 1.0f;

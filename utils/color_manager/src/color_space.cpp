@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022-2023 Huawei Device Co., Ltd.
+ * Copyright (c) 2022-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -386,6 +386,27 @@ sk_sp<SkColorSpace> ColorSpace::ToSkColorSpace() const
         transferFunc.f,
     };
     return SkColorSpace::MakeRGB(skTransferFun, toXYZ);
+}
+
+std::shared_ptr<OHOS::Rosen::Drawing::ColorSpace> ColorSpace::ToDrawingColorSpace() const
+{
+    OHOS::ColorManager::Matrix3x3 toXYZ = GetRGBToXYZ();
+    OHOS::Rosen::Drawing::CMSTransferFunction drawingTransferFunc = {
+        transferFunc.g,
+        transferFunc.a,
+        transferFunc.b,
+        transferFunc.c,
+        transferFunc.d,
+        transferFunc.e,
+        transferFunc.f,
+    };
+    OHOS::Rosen::Drawing::CMSMatrix3x3 drawingMatrix;
+    for (int i = 0; i < 3; i++) {
+        for (int j = 0; j < 3; j++) {
+            drawingMatrix.vals[i][j] = toXYZ[i][j];
+        }
+    }
+    return OHOS::Rosen::Drawing::ColorSpace::CreateCustomRGB(drawingTransferFunc, drawingMatrix);
 }
 
 skcms_Matrix3x3 ColorSpace::ToSkiaXYZ() const
