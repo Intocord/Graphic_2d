@@ -47,7 +47,9 @@ class RSCommandRegister {
 public:
     RSCommandRegister()
     {
+#ifdef MODULE_RSB
         RSCommandFactory::Instance().Register(commandType, commandSubType, func);
+#endif
     }
 };
 
