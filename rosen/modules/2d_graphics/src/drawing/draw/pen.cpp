@@ -89,6 +89,21 @@ scalar Pen::GetAlphaF() const
     return brush_.GetAlphaF();
 }
 
+scalar Pen::GetRedF() const
+{
+    return brush_.GetRedF();
+}
+
+scalar Pen::GetGreenF() const
+{
+    return brush_.GetGreenF();
+}
+
+scalar Pen::GetBlueF() const
+{
+    return brush_.GetBlueF();
+}
+
 void Pen::SetAlpha(uint32_t a)
 {
     return brush_.SetAlpha(a);

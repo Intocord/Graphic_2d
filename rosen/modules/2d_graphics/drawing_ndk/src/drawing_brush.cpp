@@ -198,6 +198,42 @@ void OH_Drawing_BrushSetBlendMode(OH_Drawing_Brush* cBrush, OH_Drawing_BlendMode
     brush->SetBlendMode(static_cast<BlendMode>(cBlendMode));
 }
 
+OH_Drawing_ErrorCode OH_Drawing_BrushGetAlphaFloat(const OH_Drawing_Brush* brush, float* a)
+{
+    if (brush == nullptr || a == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    *a = CastToBrush(*brush).GetAlphaF();
+    return OH_DRAWING_SUCCESS;
+}
+
+OH_Drawing_ErrorCode OH_Drawing_BrushGetRedFloat(const OH_Drawing_Brush* brush, float* r)
+{
+    if (brush == nullptr || r == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    *r = CastToBrush(*brush).GetRedF();
+    return OH_DRAWING_SUCCESS;
+}
+
+OH_Drawing_ErrorCode OH_Drawing_BrushGetGreenFloat(const OH_Drawing_Brush* brush, float* g)
+{
+    if (brush == nullptr || g == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    *g = CastToBrush(*brush).GetGreenF();
+    return OH_DRAWING_SUCCESS;
+}
+
+OH_Drawing_ErrorCode OH_Drawing_BrushGetBlueFloat(const OH_Drawing_Brush* brush, float* b)
+{
+    if (brush == nullptr || b == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    *b = CastToBrush(*brush).GetBlueF();
+    return OH_DRAWING_SUCCESS;
+}
+
 void OH_Drawing_BrushReset(OH_Drawing_Brush* cBrush)
 {
     Brush* brush = CastToBrush(cBrush);

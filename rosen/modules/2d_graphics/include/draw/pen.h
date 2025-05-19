@@ -123,6 +123,24 @@ public:
     scalar GetAlphaF() const;
     
     /**
+     * @brief Retrieves the red component of the color, ranging from 0 to 255.
+     * @return Return red component of color, from zero to 255.
+     */
+    scalar GetRedF() const;
+
+    /**
+     * @brief Retrieves the green component of the color, ranging from 0 to 255.
+     * @return Return grren component of color, from zero to 255.
+     */
+    scalar GetGreenF() const;
+
+    /**
+     * @brief RRetrieves the blue component of the color, ranging from 0 to 255.
+     * @return Return blue component of color, from zero to 255.
+     */
+    scalar GetBlueF() const;
+
+    /**
      * @brief Set the Alpha value of pen
      *
      * @param a the alpha value to set

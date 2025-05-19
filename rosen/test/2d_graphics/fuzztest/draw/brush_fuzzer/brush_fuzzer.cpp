@@ -35,6 +35,9 @@ namespace Drawing {
  * - GetAlpha()
  * - SetAlphaF(...)
  * - GetAlphaF()
+ * - GetRedF()
+ * - GetGreenF()
+ * - GetBlueF()
  * - GetBlendMode()
  */
 void BrushFuzzTestInner01(Brush& brush)
@@ -61,6 +64,9 @@ void BrushFuzzTestInner01(Brush& brush)
     scalar scalarG = GetObject<scalar>();
     brush.SetAlphaF(scalarG);
     brush.GetAlphaF();
+    brush.GetRedF();
+    brush.GetGreenF();
+    brush.GetBlueF();
     brush.GetBlendMode();
 }
 
