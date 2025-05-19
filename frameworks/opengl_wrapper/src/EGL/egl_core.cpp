@@ -34,7 +34,7 @@ bool CheckIfWhiteAPP()
     if (needOpenglEnvValue && std::string(needOpenglEnvValue) == "1") {
         return true;
     }
-    WLOGI("Failed to get env NEED_OPENGL or the value of NEED_OPENGL is not 1");
+    WLOGW("Failed to get env NEED_OPENGL or the value of NEED_OPENGL is not 1");
     return false;
 }
 #endif
