@@ -20,6 +20,7 @@
 #include "common/rs_rect.h"
 #include "rs_graphic_rootnode.h"
 #include "rs_graphic_test_ext.h"
+#include "rs_graphic_test_utils.h"
 #include "ui/rs_canvas_node.h"
 #include "ui/rs_surface_node.h"
 
@@ -57,6 +58,8 @@ private:
     UIPoint GetPos(int id, int cl);
     bool WaitOtherTest();
     void TestCaseCapture(bool isScreenshot);
+    void TestCaseBufferDump(bool isScreenshot);
+    bool CropRawFile(const std::string& srcFileName, const std::string& dstFileName, Size bufferDumpSize);
 
     bool shouldRunTest_ = true;
     Vector4f surfaceBounds_;
