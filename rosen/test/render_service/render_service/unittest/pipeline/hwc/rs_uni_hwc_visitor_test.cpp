@@ -657,7 +657,7 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByNodeBelow, TestSize.Level2)
  * @tc.type: FUNC
  * @tc.require: issueI9RR2Y
  */
-HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByRotateAndAlpha001, TestSize.Level2)
+HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByRotate_001, TestSize.Level2)
 {
     auto node = RSTestUtil::CreateSurfaceNode();
 
@@ -672,10 +672,11 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByRotateAndAlpha001, TestSize.L
     NodeId id = 1;
     RSSurfaceNodeType type = RSSurfaceNodeType::DEFAULT;
     RSSurfaceRenderNodeConfig config = { .id = id, .nodeType = type };
-    auto surfaceNode2 = std::make_shared<RSSurfaceRenderNode>(config);
+    auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(config);
     ASSERT_NE(surfaceNode, nullptr);
     Drawing::Matrix matrix;
-    rsUniHwcVisitor->UpdateHwcNodeEnableByRotateAndAlpha(surfaceNode);
+    surfaceNode.SetTotalMatrix(matrix);
+    rsUniHwcVisitor->UpdateHwcNodeEnableByRotate(surfaceNode);
     ASSERT_FALSE(surfaceNode->isHardwareForcedDisabled_);
 }
 
@@ -702,7 +703,7 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByAlpha_001, TestSize.Level2)
     RSSurfaceRenderNodeConfig config = { .id = id, .nodeType = type };
     auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(config);
     EXPECT_NE(surfaceNode, nullptr);
-    surfaceNode1->SetGlobalAlpha(0.0f);
+    surfaceNode->SetGlobalAlpha(0.0f);
     rsUniHwcVisitor->UpdateHwcNodeEnableByRotateAndAlpha(surfaceNode);
     ASSERT_TRUE(surfaceNode->isHardwareForcedDisabled_);
 }

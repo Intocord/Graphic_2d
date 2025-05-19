@@ -478,7 +478,8 @@ void RSUniHwcVisitor::UpdateHwcNodeEnableByRotate(const std::shared_ptr<RSSurfac
     // [planning] degree only multiples of 90 now
     const auto totalMatrix = hwcNode->GetTotalMatrix();
     float degree = RSUniHwcComputeUtil::GetFloatRotationDegreeFromMatrix(totalMatrix);
-    bool hasRotate = ROSEN_NE(degree, 90.f) || RSUniHwcComputeUtil::HasNonZRotationTransform(totalMatrix);
+    bool hasRotate = ROSEN_NE(std::remainder(degree, 90.f), 0.f, EPSILON) ||
+        RSUniHwcComputeUtil::HasNonZRotationTransform(totalMatrix);
     if (hasRotate) {
         RS_OPTIONAL_TRACE_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by surfaceNode rotation:%f",
             hwcNode->GetName().c_str(), hwcNode->GetId(), degree);

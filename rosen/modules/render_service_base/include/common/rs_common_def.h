@@ -498,6 +498,18 @@ inline constexpr bool ROSEN_NE(const T& x, const T& y)
     return !ROSEN_EQ(x, y);
 }
 
+template<typename T>
+inline bool ROSEN_NE(T x, T y, T epsilon)
+{
+    return !ROSEN_EQ(x, y, epsilon);
+}
+
+template<typename T>
+inline bool ROSEN_NE(const std::weak_ptr<T>& x, const std::weak_ptr<T>& y)
+{
+    return !ROSEN_EQ(x, y);
+}
+
 inline bool ROSEN_LNE(float left, float right) // less not equal
 {
     constexpr float epsilon = -0.001f;
