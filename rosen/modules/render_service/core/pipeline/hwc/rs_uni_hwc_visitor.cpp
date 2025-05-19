@@ -1130,8 +1130,8 @@ void RSUniHwcVisitor::UpdateHwcNodeInfo(RSSurfaceRenderNode& node,
 {
     node.SetHardwareForcedDisabledState(node.GetHwcRecorder().IsIntersectWithPreviousFilter());
     if (node.GetHwcRecorder().IsIntersectWithPreviousFilter()) {
-        RS_OPTIONAL_TRACE_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by node intersect with previous "
-            "filter[%" PRIu64 "]", node.GetName().c_str(), node.GetId(), node.GetId());
+        RS_OPTIONAL_TRACE_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by node intersect with previous filter",
+            node.GetName().c_str(), node.GetId());
     }
     node.GetHwcRecorder().SetIntersectWithPreviousFilter(false);
     node.SetInFixedRotation(uniRenderVisitor_.displayNodeRotationChanged_ ||
