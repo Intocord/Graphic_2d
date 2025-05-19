@@ -131,6 +131,8 @@ public:
     }
     bool SkipFrame(uint32_t refreshRate, ScreenInfo screenInfo);
 
+    bool GetHdrOn() const override;
+
 private:
     explicit RSDisplayRenderNodeDrawable(std::shared_ptr<const RSRenderNode>&& node);
     bool CheckDisplayNodeSkip(RSDisplayRenderParams& params, std::shared_ptr<RSProcessor> processor);

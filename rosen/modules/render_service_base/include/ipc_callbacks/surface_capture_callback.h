@@ -32,6 +32,9 @@ public:
 
     virtual void OnSurfaceCapture(NodeId id, const RSSurfaceCaptureConfig& captureConfig,
         Media::PixelMap* pixelmap) = 0;
+
+    virtual void OnSurfaceCaptureHDR(NodeId id, const RSSurfaceCaptureConfig& captureConfig,
+        Media::PixelMap* pixelmap, Media::PixelMap* hdrPixelmap) = 0;
 };
 } // namespace Rosen
 } // namespace OHOS

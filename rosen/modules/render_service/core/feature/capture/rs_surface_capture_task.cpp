@@ -183,6 +183,9 @@ bool CopyDataToPixelMap(std::shared_ptr<Drawing::Image> img, const std::unique_p
         return false;
     }
     auto size = pixelmap->GetRowBytes() * pixelmap->GetHeight();
+    OHOS::ColorManager::ColorSpaceName colorSpaceName = pixelmap->InnerGetColorSpace().GetColorSpaceName();
+    auto colorType = colorSpaceName == HDR_COLOR_SPACE_NAME ?
+        Drawing::ColorType::COLORTYPE_RGBA_F16 : Drawing::ColorType::COLORTYPE_8888;
 #ifdef ROSEN_OHOS
     int fd = AshmemCreate("RSSurfaceCapture Data", size);
     if (fd < 0) {
@@ -203,7 +206,7 @@ bool CopyDataToPixelMap(std::shared_ptr<Drawing::Image> img, const std::unique_p
         return false;
     }
 
-    Drawing::BitmapFormat format { Drawing::ColorType::COLORTYPE_RGBA_8888, Drawing::AlphaType::ALPHATYPE_PREMUL };
+    Drawing::BitmapFormat format { colorType, Drawing::AlphaType::ALPHATYPE_PREMUL };
     Drawing::Bitmap bitmap;
     bitmap.Build(pixelmap->GetWidth(), pixelmap->GetHeight(), format, 0, colorSpace);
     bitmap.SetPixels(data);
@@ -222,7 +225,7 @@ bool CopyDataToPixelMap(std::shared_ptr<Drawing::Image> img, const std::unique_p
         return false;
     }
 
-    Drawing::BitmapFormat format { Drawing::ColorType::COLORTYPE_RGBA_8888, Drawing::AlphaType::ALPHATYPE_PREMUL };
+    Drawing::BitmapFormat format { colorType, Drawing::AlphaType::ALPHATYPE_PREMUL };
     Drawing::Bitmap bitmap;
     bitmap.Build(pixelmap->GetWidth(), pixelmap->GetHeight(), format, 0, colorSpace);
     bitmap.SetPixels(data);
@@ -235,9 +238,9 @@ bool CopyDataToPixelMap(std::shared_ptr<Drawing::Image> img, const std::unique_p
 
     pixelmap->SetPixelsAddr(data, nullptr, size, Media::AllocatorType::HEAP_ALLOC, nullptr);
     if (colorSpace != nullptr) {
-        pixelmap->InnerSetColorSpace(colorSpace->IsSRGB()?
-            OHOS::ColorManager::ColorSpace(OHOS::ColorManager::ColorSpaceName::SRGB):
-            OHOS::ColorManager::ColorSpace(OHOS::ColorManager::ColorSpaceName::DISPLAY_P3));
+        auto setColorSpace = colorSpaceName == HDR_COLOR_SPACE_NAME ? HDR_COLOR_SPACE_NAME : (colorSpace->IsSRGB() ?
+            OHOS::ColorManager::ColorSpaceName::SRGB : OHOS::ColorManager::ColorSpaceName::DISPLAY_P3);
+        pixelmap->InnerSetColorSpace(OHOS::ColorManager::ColorSpace(setColorSpace));
     }
 #endif
     return true;
