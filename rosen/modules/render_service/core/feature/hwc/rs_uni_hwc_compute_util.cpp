@@ -789,10 +789,19 @@ bool RSUniHwcComputeUtil::IsForegroundColorStrategyValid(RSRenderNode& node)
 
 bool RSUniHwcComputeUtil::IsDangerousBlendMode(int32_t blendMode, int32_t blendApplyType)
 {
-    if (blendMode == 0) {
+    // The NONE blend mode does not create an offscreen buffer
+    if (blendMode == static_cast<int>(RSColorBlendMode::NONE)) {
         return false;
     }
     return RSPropertiesPainter::IsDangerousBlendMode(blendMode - 1, blendApplyType);
+}
+
+float RSUniHwcComputeUtil::GetFloatRotationDegreeFromMatrix(const Drawing::Matrix& matrix)
+{
+    Drawing::Matrix::Buffer value;
+    matrix.GetAll(value);
+    return atan2(value[Drawing::Matrix::Index::SKEW_X], value[Drawing::Matrix::Index::SCALE_X]) *
+        (RS_ROTATION_180 / PI);
 }
 
 #undef CHECK_NULL_VOID
