@@ -37,6 +37,14 @@ public:
     inline static const std::string KEY_RS_CPU_ID = "rs_cpu_id";
     inline static const std::string KEY_RS_VSYNC_ID = "rs_vsync_id";
 
+   // events
+   inline static const std::string KEY_EVENT_TYPE = "evt_type"; // event type
+   inline static const std::string VAL_EVENT_TYPE_VSYNC = "val_vsync";
+   inline static const std::string VAL_EVENT_TYPE_MSGERR = "val_msgerr";
+   inline static const std::string VAL_EVENT_TYPE_MSGWARN = "val_msgwarn";
+   inline static const std::string VAL_EVENT_TYPE_PIXELMAP = "val_pixelmap";
+   inline static const std::string KEY_EVENT_MSG = "evt_msg"; // event param
+
     // every frame rendered
     inline static const std::string KEY_RENDER_FRAME_NUMBER = "render_frame_number";
     inline static const std::string KEY_RENDER_FRAME_LEN = "render_frame_len";
@@ -46,9 +54,25 @@ public:
     inline static const std::string KEY_CPU_LOAD = "cpu_load";
     inline static const std::string KEY_CPU_FREQ = "cpu_freq";
     inline static const std::string KEY_CPU_CURRENT = "cpu_current";
+    inline static const std::string KEY_CPU_ID = "cpu_id";
+
     inline static const std::string KEY_GPU_LOAD = "gpu_load";
     inline static const std::string KEY_GPU_FREQ = "gpu_freq";
-    inline static const std::string KEY_CPU_ID = "cpu_id";
+
+    // Trace3D metrics
+    inline static const std::string TRACE3D_FRAME_LENGTH = "frame_length_3d";
+    inline static const std::string TRACE3D_COMPILE_SHADERS = "compile_shaders_3d";
+    inline static const std::string TRACE3D_LINK_PROGRAMS = "link_programs_3d";
+    inline static const std::string TRACE3D_DRAW_DIPS = "draw_dips_3d";
+    inline static const std::string TRACE3D_DRAW_PRIMS = "draw_prims_3d";
+    inline static const std::string TRACE3D_GPU_GENERATE_PRIMS = "gpu_generate_prims_3d";
+    inline static const std::string TRACE3D_GPU_SAMPLES_PASSED = "gpu_samples_passed_3d";
+    inline static const std::string TRACE3D_GPU_FRAME_TIME = "gpu_frame_time_3d";
+
+    inline static const std::string TRACE3D_END_FRAME_TIME = "end_frame_time_3d";
+    inline static const std::string TRACE3D_FRAME_NO = "frame_no_3d";
+    inline static const std::string TRACE3D_CONTEXT_TYPE = "context_type_3d";
+    inline static const std::string TRACE3D_CONTEXT_ID = "context_id_3d";
 
     RSCaptureData();
     ~RSCaptureData();
@@ -83,9 +107,21 @@ public:
     int64_t GetPropertyInt64(const std::string& name) const;
     uint64_t GetPropertyUint64(const std::string& name) const;
 
+    [[nodiscard]] bool CpuIdMetricIsSupported() const noexcept
+    {
+        return cpuIdMetricsIsSupported_;
+    }
+
+    [[nodiscard]] bool IsSupportSyncTime() const noexcept;
+
+    const auto& GetProps() const { return properties_; }
 private:
     float time_ = 0.0f;
     std::map<std::string, std::string> properties_;
+
+    bool cpuIdMetricsIsSupported_ = false;
+
+    bool isSupportSyncTime_ = false;
 };
 
 } // namespace OHOS::Rosen
