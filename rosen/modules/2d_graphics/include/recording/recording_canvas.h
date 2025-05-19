@@ -135,7 +135,7 @@ public:
 
     void SetIsRecordCmd(bool isRecordCmd);
 
-    void ResetHybridRenderSize(float width, float height);
+    void ResetHybridRenderPixelMapRect(const Rect& rect);
 
     using DrawFunc = std::function<void(Drawing::Canvas* canvas, const Drawing::Rect* rect)>;
 protected:

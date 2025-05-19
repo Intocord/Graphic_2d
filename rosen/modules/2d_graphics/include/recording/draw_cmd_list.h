@@ -239,7 +239,15 @@ public:
 
     void SetCanvasDrawingOpLimitEnable(bool isEnable);
 
-    bool GetBounds(Rect& rect);
+    /**
+     * @brief Get the PixelMap rect for hybrid render
+     */
+    void GetBounds(Rect& rect);
+
+    /**
+     * @brief check whether enable hybrid render
+     */
+    bool CheckHybridRender();
 
 private:
     void ClearCache();

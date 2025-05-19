@@ -100,7 +100,7 @@ public:
         DRAW_FUNC_OPITEM,
         RECORD_CMD_OPITEM,
         HYBRID_RENDER_PIXELMAP_OPITEM,
-        HYBRID_RENDER_PIXELMAP_SIZE_OPITEM,
+        HYBRID_RENDER_PIXELMAP_RECT_OPITEM,
     };
 
     static void BrushHandleToBrush(const BrushHandle& brushHandle, const DrawCmdList& cmdList, Brush& brush);
@@ -498,6 +498,7 @@ public:
     void Marshalling(DrawCmdList& cmdList) override;
     void Playback(Canvas* canvas, const Rect* rect) override;
     void DumpItems(std::string& out) const override;
+    Rect GetBounds() const;
 private:
     std::shared_ptr<Path> path_;
 };
@@ -1349,28 +1350,25 @@ private:
     std::vector<Point> radiusData_;
 };
 
-class HybridRenderPixelMapSizeOpItem : public DrawOpItem {
+class HybridRenderPixelMapRectOpItem : public DrawOpItem {
     public:
         struct ConstructorHandle : public OpItem {
-            ConstructorHandle(float width, float height)
-                : OpItem(DrawOpItem::HYBRID_RENDER_PIXELMAP_SIZE_OPITEM), width(width), height(height) {}
+            ConstructorHandle(const Rect& rect)
+                : OpItem(DrawOpItem::HYBRID_RENDER_PIXELMAP_RECT_OPITEM), rect(rect) {}
             ~ConstructorHandle() override = default;
-            float width;
-            float height;
+            Rect rect;
         };
-        explicit HybridRenderPixelMapSizeOpItem(ConstructorHandle* handle);
-        explicit HybridRenderPixelMapSizeOpItem(float width, float height)
-            : DrawOpItem(DrawOpItem::HYBRID_RENDER_PIXELMAP_SIZE_OPITEM), width_(width), height_(height) {}
-        ~HybridRenderPixelMapSizeOpItem() override = default;
+        explicit HybridRenderPixelMapRectOpItem(ConstructorHandle* handle);
+        explicit HybridRenderPixelMapRectOpItem(const Rect& rect)
+            : DrawOpItem(DrawOpItem::HYBRID_RENDER_PIXELMAP_RECT_OPITEM), rect_(rect) {}
+        ~HybridRenderPixelMapRectOpItem() override = default;
         static std::shared_ptr<DrawOpItem> Unmarshalling(const DrawCmdList& cmdList, void* handle);
         void Marshalling(DrawCmdList& cmdList) override;
         void Playback(Canvas* canvas, const Rect* rect) override;
         void Dump(std::string& out) const override;
-        float GetWidth() const;
-        float GetHeight() const;
+        Rect GetRect() const;
     private:
-        float width_;
-        float height_;
+        Rect rect_;
     };
 } // namespace Drawing
 } // namespace Rosen
