@@ -32,21 +32,6 @@ using namespace OHOS:Rosen;
 using namespace std;
 
 constexpr std::uint32_t MAX_WAITING_TIMES = 100;
-std::shared_ptr<RSNode> rootNode;
-std::vector<std::shared_ptr<RSCanvasNode>> nodes;
-
-void Init(std::shared_ptr<RSUIDirector> rsUiDirector, int width, int height,
-    std::vector<std::shared_ptr<RSCanvasNode>>& nodes, std::shared_ptr<RSNode>& rootNode)
-{
-    std::cout << "rs render profiler demo Init Rosen Backend!" << std::endl;
-    auto rsUIContext = rsUiDirector->GetRSUIContext();
-    rootNode = RSRootNode::Create(false, false, rsUIContext);
-    rootNode->SetBounds(0, 0, width, height);
-    rootNode->SetFrame(0, 0, width, height);
-    rootNode->SetBackgroundColor(Drawing::Color::COLOR_BLACK);
-
-    rsUiDirector->SetRoot(rootNode->GetId());
-}
 
 int main(int argc, char * argv[])
 {
@@ -59,7 +44,6 @@ int main(int argc, char * argv[])
     }
     std::shared_ptr<RSGraphicTestProfilerThread> profilerThread = std::make_shared<RSGraphicTestProfilerThread>();
     std::cout << "render service client render profiler demo start!" << std::endl;
-    std::shared_ptr<RSNode> rootNode;
     std::string cmdType = argv[1];
     std::string cmd = "";
     std::string message = "";
@@ -86,12 +70,12 @@ int main(int argc, char * argv[])
         }
     } else if (cmdType == "record_stop") {
         // 命令示例 ./demo record_stop
-        std::ofstream stop_flag("/data/sercive/el0/render_service/stop_recording"); // 创建停止录制标志文件
-        stop_flag.close();
         cmd = "rsrecord_stop";
         message = "Record stopped!";
         profilerThread->SendCommand(cmd);
         std::cout << message << std::endl;
+        std::ofstream stop_flag("/data/sercive/el0/render_service/stop_recording"); // 创建停止录制标志文件
+        stop_flag.close();
         sleep(1);
     } else if (cmdType == "replay_start") {
         // 命令示例 ./demo replay_start -f filePath
@@ -118,12 +102,12 @@ int main(int argc, char * argv[])
         }
     } else if (cmdType == "replay_stop") {
         // 命令示例 ./demo replay_stop
-        std::ofstream stop_flag("/data/sercive/el0/render_service/stop_replaying"); // 创建停止录制标志文件
-        stop_flag.close();
         cmd = "rsrecord_replay_stop";
         message = "Replay stopped!";
         profilerThread->SendCommand(cmd);
         std::cout << message << std::endl;
+        std::ofstream stop_flag("/data/sercive/el0/render_service/stop_replaying"); // 创建停止录制标志文件
+        stop_flag.close();
         sleep(1);
     }
     profilerThread->Stop();
