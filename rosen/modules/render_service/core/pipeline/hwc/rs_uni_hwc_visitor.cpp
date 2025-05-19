@@ -472,7 +472,7 @@ void RSUniHwcVisitor::UpdateHwcNodeEnableByBufferSize(RSSurfaceRenderNode& node)
 
 void RSUniHwcVisitor::UpdateHwcNodeEnableByRotate(const std::shared_ptr<RSSurfaceRenderNode>& hwcNode)
 {
-    if (hwcNode->IsHardwareForcedDiabled()) {
+    if (hwcNode->IsHardwareForcedDisabled()) {
         return;
     }
     // [planning] degree only multiples of 90 now
@@ -492,7 +492,7 @@ void RSUniHwcVisitor::UpdateHwcNodeEnableByRotate(const std::shared_ptr<RSSurfac
 
 void RSUniHwcVisitor::UpdateHwcNodeEnableByAlpha(const std::shared_ptr<RSSurfaceRenderNode>& hwcNode)
 {
-    if (const auto alpha = hwcNode->GetGlobalAlpha(); !hwcNode->IsHardwareForcedDiabled() && ROSEN_LNE(alpha, 1.0f)) {
+    if (const auto alpha = hwcNode->GetGlobalAlpha(); !hwcNode->IsHardwareForcedDisabled() && ROSEN_LNE(alpha, 1.0f)) {
         RS_OPTIONAL_TRACE_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by accumulated alpha:%f",
             hwcNode->GetName().c_str(), hwcNode->GetId(), alpha);
         PrintHiperfLog(hwcNode, "accumulated alpha");
