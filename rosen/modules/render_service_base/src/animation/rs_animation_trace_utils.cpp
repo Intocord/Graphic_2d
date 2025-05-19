@@ -15,6 +15,8 @@
 
 #include "animation/rs_animation_trace_utils.h"
 
+#include <sstream>
+
 #include "common/rs_obj_abs_geometry.h"
 #include "pipeline/rs_render_node.h"
 #include "platform/common/rs_log.h"
@@ -28,6 +30,32 @@ RSAnimationTraceUtils RSAnimationTraceUtils::instance_;
 RSAnimationTraceUtils::RSAnimationTraceUtils()
 {
     isDebugOpen_ = RSSystemProperties::GetAnimationTraceEnabled();
+    RSSystemProperties::WatchSystemProperty(
+        ANIMATION_TRACE_ENABLE_NAME, OnAnimationTraceEnabledChangedCallback, nullptr);
+}
+
+void RSAnimationTraceUtils::OnAnimationTraceEnabledChangedCallback(const char* key, const char* value, void* context)
+{
+    if (strcmp(key, ANIMATION_TRACE_ENABLE_NAME) != 0) {
+        return;
+    }
+    isDebugOpen_ = (strcmp(value, "true") == 0);
+}
+
+std::string RSAnimationTraceUtils::GetColorString(const Color& value) const
+{
+    int16_t red = value.GetRed();
+    int16_t green = value.GetGreen();
+    int16_t blue = value.GetBlue();
+    int16_t alpha = value.GetAlpha();
+    std::stringstream ss;
+    // Use std::setw(2) and std::setfill('0') to ensure that each color component is always represented as a two-digit
+    // hexadecimal number.
+    ss << "Color:RGBA:0x" << std::hex << std::uppercase << std::setw(2) << std::setfill('0')
+       << static_cast<uint16_t>(red) << std::setw(2) << std::setfill('0') << static_cast<uint16_t>(green)
+       << std::setw(2) << std::setfill('0') << static_cast<uint16_t>(blue) << std::setw(2) << std::setfill('0')
+       << static_cast<uint16_t>(alpha);
+    return ss.str();
 }
 
 std::string RSAnimationTraceUtils::ParseRenderPropertyVauleInner(
@@ -46,7 +74,7 @@ std::string RSAnimationTraceUtils::ParseRenderPropertyVauleInner(
         case RSRenderPropertyType::PROPERTY_COLOR: {
             auto property = std::static_pointer_cast<RSRenderAnimatableProperty<Color>>(value);
             if (property) {
-                str = "Color:" + std::to_string(property->Get().AsRgbaInt());
+                str = GetColorString(property->Get());
             }
             break;
         }
@@ -94,10 +122,16 @@ std::string RSAnimationTraceUtils::ParseRenderPropertyVauleInner(
         case RSRenderPropertyType::PROPERTY_VECTOR4_COLOR: {
             auto property = std::static_pointer_cast<RSRenderAnimatableProperty<Vector4<Color>>>(value);
             if (property) {
-                str = "Vector4<Color>:x:" + std::to_string(property->Get().x_.AsRgbaInt()) + "," +
-                      "y:" + std::to_string(property->Get().y_.AsRgbaInt()) + "," +
-                      "z:" + std::to_string(property->Get().z_.AsRgbaInt()) + "," +
-                      "w:" + std::to_string(property->Get().w_.AsRgbaInt());
+                str = "Vector4<Color>:x:" + GetColorString(property->Get().x_) + "," +
+                      "y:" + GetColorString(property->Get().y_) + "," + "z:" + GetColorString(property->Get().z_) +
+                      "," + "w:" + GetColorString(property->Get().w_);
+            }
+            break;
+        }
+        case RSRenderPropertyType::PROPERTY_RRECT: {
+            auto property = std::static_pointer_cast<RSRenderAnimatableProperty<RRect>>(value);
+            if (property) {
+                str = "RRECT " + property->Get().ToString();
             }
             break;
         }
@@ -119,14 +153,30 @@ std::string RSAnimationTraceUtils::ParseRenderPropertyVaule(
     return ParseRenderPropertyVauleInner(value, type);
 }
 
-void RSAnimationTraceUtils::addAnimationNameTrace(const std::string str) const
+void RSAnimationTraceUtils::AddAnimationNameTrace(const std::string str) const
 {
     if (isDebugOpen_) {
         RS_TRACE_NAME(str.c_str());
     }
 }
 
-void RSAnimationTraceUtils::addAnimationFinishTrace(
+void RSAnimationTraceUtils::AddAnimationCancelTrace(const uint64_t propertyId) const
+{
+    if (isDebugOpen_) {
+        RS_TRACE_NAME_FMT("CancelAnimationByProperty pro[%llu]", propertyId);
+    }
+}
+
+void RSAnimationTraceUtils::AddChangeAnimationValueTrace(
+    const uint64_t propertyId, const std::shared_ptr<RSRenderPropertyBase>& endValue) const
+{
+    if (isDebugOpen_) {
+        auto endStr = ParseRenderPropertyVaule(endValue);
+        RS_TRACE_NAME_FMT("animation value be changed pro[%llu] endValue[%s]", propertyId, endStr.c_str());
+    }
+}
+
+void RSAnimationTraceUtils::AddAnimationFinishTrace(
     const std::string info, const uint64_t nodeId, const uint64_t animationId, bool isAddLogInfo) const
 {
     if (isDebugOpen_ || OHOS::Rosen::RSSystemProperties::GetDebugFmtTraceEnabled()) {
@@ -138,35 +188,105 @@ void RSAnimationTraceUtils::addAnimationFinishTrace(
     }
 }
 
-void RSAnimationTraceUtils::addAnimationCreateTrace(const uint64_t nodeId, const std::string& nodeName,
-    const uint64_t propertyId, const uint64_t animationId, const int animationType, const int propertyType,
-    const std::shared_ptr<RSRenderPropertyBase>& startValue, const std::shared_ptr<RSRenderPropertyBase>& endValue,
-    const int animationDelay, const int animationDur, const int repeat) const
+std::string RSAnimationTraceUtils::GetModifierTypeString(RSModifierType type) const
+{
+    auto modifierTypeString = std::make_shared<RSModifierTypeString>();
+    return modifierTypeString->GetModifierTypeString(GetModifierType());
+}
+
+std::string RSAnimationTraceUtils::GetAnimationTypeString(ImplicitAnimationParamType type) const
+{
+    switch (type) {
+        case ImplicitAnimationParamType::INVALID:
+            return "Invalid";
+        case ImplicitAnimationParamType::CURVE:
+            return "Curve";
+        case ImplicitAnimationParamType::KEYFRAME:
+            return "Keyframe";
+        case ImplicitAnimationParamType::PATH:
+            return "Path";
+        case ImplicitAnimationParamType::SPRING:
+            return "Spring";
+        case ImplicitAnimationParamType::INTERPOLATING_SPRING:
+            return "InterpolatingSpring";
+        case ImplicitAnimationParamType::TRANSITION:
+            return "Transition";
+        case ImplicitAnimationParamType::CANCEL:
+            return "Cancel";
+        default:
+            return "Invalid";
+    }
+}
+
+void RSAnimationTraceUtils::AddAnimationCallFinishTrace(
+    const uint64_t nodeId, const uint64_t animationId, RSModifierType type, bool isAddLogInfo) const
+{
+    if (isDebugOpen_ || OHOS::Rosen::RSSystemProperties::GetDebugFmtTraceEnabled()) {
+        RS_TRACE_NAME_FMT("Animation Call FinishCallback node[%llu] animate[%llu] propertyType[%s]", nodeId,
+            animationId, GetModifierTypeString(type).c_str());
+        if (isAddLogInfo) {
+            ROSEN_LOGI("Animation Call FinishCallback node[%{public}" PRIu64 "] animate[%{public}" PRIu64"]"
+                "propertyType[%{public}s]", info.c_str(), nodeId, animationId, GetModifierTypeString(type).c_str());
+        }
+    }
+}
+
+void RSAnimationTraceUtils::AddAnimationCreateTrace(const uint64_t nodeId, const std::string& nodeName,
+    const uint64_t propertyId, const uint64_t animationId, const ImplicitAnimationParamType animationType,
+    const RSModifierType propertyType, const std::shared_ptr<RSRenderPropertyBase>& startValue,
+    const std::shared_ptr<RSRenderPropertyBase>& endValue, const int animationDelay, const int animationDur,
+    const int repeat) const
 {
     if (isDebugOpen_) {
         auto startStr = ParseRenderPropertyVaule(startValue);
         auto endStr = ParseRenderPropertyVaule(endValue);
-        RS_TRACE_NAME_FMT(
-            "CreateImplicitAnimation node[%llu] name[%s] pro[%llu] animate[%llu], animateType %d, propertyType %d, "
-            "startValue[%s], endValue[%s], delay %d, dur %d repeat %d",
-            nodeId, nodeName.c_str(), propertyId, animationId, animationType, propertyType, startStr.c_str(),
-            endStr.c_str(), animationDelay, animationDur, repeat);
+
+        std::ostringstream oss;
+        oss << "CreateImplicitAnimation node[" << nodeId << "]";
+
+        if (!nodeName.empty()) {
+            oss << " name[" << nodeName << "]";
+        }
+
+        oss << " pro[" << propertyId << "] animate[" << animationId << "], animateType "
+            << GetAnimationTypeString(animationType) << ", propertyType " << GetModifierTypeString(propertyType)
+            << ", startValue[" << startStr << "], endValue[" << endStr << "], dur " << animationDur;
+
+        if (animationDelay != 0) {
+            oss << ", delay " << animationDelay;
+        }
+
+        if (repeat != 1) {
+            oss << ", repeat " << repeat;
+        }
+
+        RS_TRACE_NAME_FMT("%s", oss.str().c_str());
     }
 }
 
-void RSAnimationTraceUtils::addAnimationFrameTrace(const uint64_t nodeId, const std::string& nodeName,
-    const uint64_t animationId, const uint64_t propertyId, const float fraction,
-    const std::shared_ptr<RSRenderPropertyBase>& value, const int64_t time, const int dur, const int repeat) const
+void RSAnimationTraceUtils::AddAnimationFrameTrace(const RSRenderNode* target, const uint64_t animationId,
+    const uint64_t propertyId, const float fraction, const std::shared_ptr<RSRenderPropertyBase>& value,
+    const int64_t time, const int dur, const int repeat) const
 {
-    auto propertyValue = ParseRenderPropertyVaule(value);
     if (isDebugOpen_ || OHOS::Rosen::RSSystemProperties::GetDebugFmtTraceEnabled()) {
-        RS_TRACE_NAME_FMT("frame animation node[%llu] name[%s] pro[%llu] animate[%llu], fraction %f, value[%s], "
-            "time[%lld], dur[%d], repeat[%d]", nodeId, nodeName.c_str(), propertyId, animationId, fraction,
-            propertyValue.c_str(), time, dur, repeat);
+        auto propertyValue = ParseRenderPropertyVaule(value);
+        uint64_t nodeId = 0;
+        std::string nodeName = "";
+        bool isOnTheTree = false;
+        if (target != nullptr) {
+            nodeId = target->GetId();
+            nodeName = target->GetNodeName();
+            isOnTheTree = target->IsOnTheTree();
+        }
+        RS_TRACE_NAME_FMT(
+            "frame animation node[%llu] name[%s] onTree[%d] pro[%llu] animate[%llu], fraction %f, value[%s], "
+            "time[%lld], dur[%d], repeat[%d]",
+            nodeId, nodeName.c_str(), isOnTheTree, propertyId, animationId, fraction, propertyValue.c_str(), time, dur,
+            repeat);
     }
 }
 
-void RSAnimationTraceUtils::addSpringInitialVelocityTrace(const uint64_t propertyId, const uint64_t animationId,
+void RSAnimationTraceUtils::AddSpringInitialVelocityTrace(const uint64_t propertyId, const uint64_t animationId,
     const std::shared_ptr<RSRenderPropertyBase>& initialVelocity,
     const std::shared_ptr<RSRenderPropertyBase>& value) const
 {
@@ -178,32 +298,5 @@ void RSAnimationTraceUtils::addSpringInitialVelocityTrace(const uint64_t propert
     }
 }
 
-void RSAnimationTraceUtils::addRenderNodeTrace(const RSRenderNode& node, const std::string name) const
-{
-    if (!isDebugOpen_) {
-        return;
-    }
-    [[maybe_unused]] auto alpha = node.GetGlobalAlpha();
-    [[maybe_unused]] auto rotation = node.GetRenderProperties().GetRotation();
-    [[maybe_unused]] auto bounds = node.GetRenderProperties().GetBoundsRect().ToString();
-    [[maybe_unused]] auto translateX = node.GetRenderProperties().GetTranslateX();
-    [[maybe_unused]] auto translateY = node.GetRenderProperties().GetTranslateY();
-    [[maybe_unused]] auto absRect =
-        std::static_pointer_cast<RSObjAbsGeometry>(node.GetRenderProperties().GetBoundsGeometry())->GetAbsRect()
-            .ToString();
-    [[maybe_unused]] auto scaleX = node.GetRenderProperties().GetScaleX();
-    [[maybe_unused]] auto scaleY = node.GetRenderProperties().GetScaleY();
-    [[maybe_unused]] auto cornerRadius = node.GetRenderProperties().GetCornerRadius().x_;
-    std::string nameStr;
-    if (name.empty()) {
-        nameStr = "ProcessCanvasRenderNode:";
-    } else {
-        nameStr = "ProcessSurfaceRenderNode:name " + name;
-    }
-    RS_TRACE_NAME_FMT("%s node[%llu] alpha %f rotation %f bounds %s, translateX %f translateY %f absRect %s, " \
-                      "scaleX %f scaleY %f cornerRadius %f",
-        nameStr.c_str(), node.GetId(), alpha, rotation, bounds.c_str(), translateX, translateY, absRect.c_str(),
-        scaleX, scaleY, cornerRadius);
-}
 } // namespace Rosen
 } // namespace OHOS

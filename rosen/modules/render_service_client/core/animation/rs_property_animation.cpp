@@ -19,6 +19,7 @@
 #include "animation/rs_render_animation.h"
 #include "modifier/rs_modifier.h"
 #include "modifier/rs_property.h"
+#include "platform/common/rs_log.h"
 #include "ui/rs_node.h"
 
 namespace OHOS {
@@ -114,6 +115,9 @@ void RSPropertyAnimation::OnUpdateStagingValue(bool isFirstStart)
     if (isFirstStart) {
         if (GetAutoReverse() && GetRepeatCount() % NUMBER_FOR_HALF == 0) {
             targetValue = startValue;
+            ROSEN_LOGW_LIMIT(5,
+                "For even AutoReverse repeats, end value reverts to start :pro[%{public}" PRIu64 "] "
+                "animate[%{public}" PRIu64 "] repeat[%{public}d]", GetPropertyId(), GetId(), GetRepeatCount());
         } else {
             targetValue = endValue;
         }

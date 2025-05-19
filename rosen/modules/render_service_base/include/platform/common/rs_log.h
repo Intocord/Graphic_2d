@@ -251,4 +251,21 @@ private:
     }                                                                                                              \
 }
 
+#define RS_LOGW_LIMIT(interval, format, ...)                                                                      \
+    do {                                                                                                          \
+        static constexpr uint64_t LOG_PRINT_INTERVAL_IN_SECOND = interval;                                        \
+        static std::atomic<bool> isFirst = true;                                                                  \
+        static std::atomic<uint64_t> preTime = static_cast<uint64_t>(                                             \
+            std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()) \
+                .count());                                                                                        \
+        uint64_t currTime = static_cast<uint64_t>(                                                                \
+            std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()) \
+                .count());                                                                                        \
+        if ((currTime - preTime >= LOG_PRINT_INTERVAL_IN_SECOND) || isFirst) {                                    \
+            preTime = currTime;                                                                                   \
+            isFirst = false;                                                                                      \
+            RS_LOGW(format, ##__VA_ARGS__);                                                                       \
+        }                                                                                                         \
+    } while (0)                                                                                                   \
+
 #endif // RENDER_SERVICE_BASE_CORE_COMMON_RS_LOG_H

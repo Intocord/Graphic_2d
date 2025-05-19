@@ -187,14 +187,14 @@ void RSAnimationTraceUtilsFuzzerTest()
     const int64_t time = GetData<int64_t>();
 
     // test
-    RSAnimationTraceUtils::GetInstance().addAnimationNameTrace(nodeName);
-    RSAnimationTraceUtils::GetInstance().addAnimationFinishTrace(info, nodeId, animationId, isAddLogInfo);
-    RSAnimationTraceUtils::GetInstance().addAnimationCreateTrace(
+    RSAnimationTraceUtils::GetInstance().AddAnimationNameTrace(nodeName);
+    RSAnimationTraceUtils::GetInstance().AddAnimationFinishTrace(info, nodeId, animationId, isAddLogInfo);
+    RSAnimationTraceUtils::GetInstance().AddAnimationCreateTrace(
         nodeId, nodeName, propertyId, animationId, animationType, propertyType, startValue, endValue,
         animationDelay, animationDur, repeat);
-    RSAnimationTraceUtils::GetInstance().addAnimationFrameTrace(
+    RSAnimationTraceUtils::GetInstance().AddAnimationFrameTrace(
         nodeId, nodeName, animationId, propertyId, fraction, value, time, animationDur, repeat);
-    RSAnimationTraceUtils::GetInstance().addSpringInitialVelocityTrace(
+    RSAnimationTraceUtils::GetInstance().AddSpringInitialVelocityTrace(
         propertyId, animationId, initialVelocity, value);
     RSAnimationTraceUtils::GetInstance().ParseRenderPropertyVaule(value);
 }

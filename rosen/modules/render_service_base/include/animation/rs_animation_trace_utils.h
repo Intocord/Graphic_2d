@@ -16,6 +16,7 @@
 #ifndef RENDER_SERVICE_CLIENT_CORE_ANIMATION_RS_ANIMATION_TRACE_UTILS_H
 #define RENDER_SERVICE_CLIENT_CORE_ANIMATION_RS_ANIMATION_TRACE_UTILS_H
 
+#include "animation/rs_implicit_animation_param.h"
 #include "animation/rs_render_property_animation.h"
 #include "modifier/rs_render_property.h"
 
@@ -28,32 +29,45 @@ public:
     {
         return instance_;
     };
-    void addAnimationNameTrace(const std::string str) const;
-    void addAnimationFinishTrace(
+    void AddAnimationNameTrace(const std::string str) const;
+    void AddAnimationFinishTrace(
         const std::string info, const uint64_t nodeId, const uint64_t animationId, bool isAddLogInfo) const;
-    void addAnimationCreateTrace(const uint64_t nodeId, const std::string& nodeName, const uint64_t propertyId,
-        const uint64_t animationId, const int animationType, const int propertyType,
+    void AddAnimationCallFinishTrace(
+        const uint64_t nodeId, const uint64_t animationId, RSModifierType type, bool isAddLogInfo) const;
+    void AddAnimationCreateTrace(const uint64_t nodeId, const std::string& nodeName, const uint64_t propertyId,
+        const uint64_t animationId, const ImplicitAnimationParamType animationType, const RSModifierType propertyType,
         const std::shared_ptr<RSRenderPropertyBase>& startValue, const std::shared_ptr<RSRenderPropertyBase>& endValue,
         const int animationDelay, const int animationDur, const int repeat) const;
 
-    void addAnimationFrameTrace(const uint64_t nodeId, const std::string& nodeName, const uint64_t animationId,
-        const uint64_t propertyId, const float fraction, const std::shared_ptr<RSRenderPropertyBase>& value,
-        const int64_t time, const int dur, const int repeat) const;
+    void AddAnimationFrameTrace(const RSRenderNode* target, const uint64_t animationId, const uint64_t propertyId,
+        const float fraction, const std::shared_ptr<RSRenderPropertyBase>& value, const int64_t time, const int dur,
+        const int repeat) const;
 
-    void addRenderNodeTrace(const RSRenderNode& node, const std::string name = "") const;
-    void addSpringInitialVelocityTrace(const uint64_t propertyId, const uint64_t animationId,
+    void AddSpringInitialVelocityTrace(const uint64_t propertyId, const uint64_t animationId,
         const std::shared_ptr<RSRenderPropertyBase>& initialVelocity,
         const std::shared_ptr<RSRenderPropertyBase>& value) const;
 
     std::string ParseRenderPropertyVaule(const std::shared_ptr<RSRenderPropertyBase>& value,
         const RSRenderPropertyType type = RSRenderPropertyType::INVALID) const;
 
+    void AddAnimationCancelTrace(const uint64_t propertyId) const;
+    void AddChangeAnimationValueTrace(
+        const uint64_t propertyId, const std::shared_ptr<RSRenderPropertyBase>& endValue) const;
+
 private:
     RSAnimationTraceUtils();
     ~RSAnimationTraceUtils() = default;
 
+    static constexpr const char* ANIMATION_TRACE_ENABLE_NAME = "persist.rosen.animationtrace.enabled";
+
     std::string ParseRenderPropertyVauleInner(const std::shared_ptr<RSRenderPropertyBase>& value,
         const RSRenderPropertyType type = RSRenderPropertyType::INVALID) const;
+
+    std::string GetColorString(const Color& value) const;
+
+    void OnAnimationTraceEnabledChangedCallback(const char* key, const char* value, void* context);
+    std::string GetModifierTypeString(RSModifierType type) const;
+    std::string GetAnimationTypeString(ImplicitAnimationParamType type) const;
 
     static RSAnimationTraceUtils instance_;
     bool isDebugOpen_ = false;
