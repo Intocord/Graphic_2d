@@ -15,6 +15,7 @@ import("//build/config/components/multimodalinput/cursor_config.gni")
 declare_args() {
   graphic_2d_feature_product = "default"
   graphic_2d_feature_enable_pgo = false
+  graphic_2d_feature_enable_codemerge = false
   graphic_2d_feature_pgo_path = ""
   graphic_2d_feature_bootanimation_enable = true
   graphic_2d_feature_ace_enable_gpu = true
@@ -51,6 +52,8 @@ declare_args() {
   graphic_2d_feature_bootanimation_ext_enable = "default"
   graphic_2d_support_access_token = true
   graphic_2d_feature_overlay_display_enable = false
+  enable_full_screen_recongnize = false
+  graphic_2d_feature_enable_opengl_to_vulkan = false
 
   if (defined(is_arkui_x) && is_arkui_x) {
     is_cross_platform = true
@@ -76,6 +79,10 @@ if (graphic_2d_feature_product == "phone" ||
     graphic_2d_feature_product == "tablet" ||
     graphic_2d_feature_product == "wearable") {
   graphic_2d_feature_enable_opinc = true
+}
+
+if (graphic_2d_feature_product == "tablet") {
+  enable_full_screen_recongnize = true
 }
 
 gpu_defines = []

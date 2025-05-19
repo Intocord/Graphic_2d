@@ -16,7 +16,8 @@
 #include "platform/ohos/backend/rs_vulkan_context.h"
 #include <memory>
 #include <mutex>
-#include <set>
+#include <unordered_set>
+#include <string_view>
 #include <dlfcn.h>
 #include <vector>
 #include "common/rs_optional_trace.h"
@@ -35,20 +36,24 @@
 
 namespace OHOS {
 namespace Rosen {
-
-thread_local std::shared_ptr<Drawing::GPUContext> RsVulkanContext::drawingContext_ = nullptr;
-thread_local std::shared_ptr<Drawing::GPUContext> RsVulkanContext::protectedDrawingContext_ = nullptr;
 thread_local bool RsVulkanContext::isProtected_ = false;
 thread_local VulkanInterfaceType RsVulkanContext::vulkanInterfaceType_ = VulkanInterfaceType::BASIC_RENDER;
+thread_local std::weak_ptr<Drawing::GPUContext> RsVulkanContext::drawingContext_;
+thread_local std::weak_ptr<Drawing::GPUContext> RsVulkanContext::protectedDrawingContext_;
+std::map<int, std::shared_ptr<Drawing::GPUContext>> RsVulkanContext::drawingContextMap_;
+std::map<int, std::shared_ptr<Drawing::GPUContext>> RsVulkanContext::protectedDrawingContextMap_;
+std::mutex RsVulkanContext::drawingContextMutex_;
+std::unique_ptr<RsVulkanContext> RsVulkanContext::recyclableSingleton_ = nullptr;
+std::mutex RsVulkanContext::recyclableSingletonMutex_;
+bool RsVulkanContext::isRecyclable_ = true;
 void* RsVulkanInterface::handle_ = nullptr;
 VkInstance RsVulkanInterface::instance_ = VK_NULL_HANDLE;
-bool RsVulkanContext::isHybridRender_ = false;
 
 static std::vector<const char*> gInstanceExtensions = {
     VK_KHR_GET_PHYSICAL_DEVICE_PROPERTIES_2_EXTENSION_NAME,
 };
 
-static std::vector<const char*> gDeviceExtensions = {
+static std::vector<const char*> gMandatoryDeviceExtensions = {
     VK_KHR_EXTERNAL_SEMAPHORE_FD_EXTENSION_NAME,
     VK_KHR_SAMPLER_YCBCR_CONVERSION_EXTENSION_NAME,
     VK_KHR_MAINTENANCE1_EXTENSION_NAME,
@@ -58,6 +63,10 @@ static std::vector<const char*> gDeviceExtensions = {
     VK_KHR_BIND_MEMORY_2_EXTENSION_NAME,
     VK_OHOS_NATIVE_BUFFER_EXTENSION_NAME,
     VK_OHOS_EXTERNAL_MEMORY_EXTENSION_NAME,
+};
+
+static std::vector<const char*> gOptionalDeviceExtensions = {
+    VK_KHR_SYNCHRONIZATION_2_EXTENSION_NAME,
 };
 
 static const int GR_CHUNK_SIZE = 1048576;
@@ -92,6 +101,13 @@ RsVulkanInterface::~RsVulkanInterface()
     usedSemaphoreFenceList_.clear();
     if (protectedMemoryFeatures_) {
         delete protectedMemoryFeatures_;
+        protectedMemoryFeatures_ = nullptr;
+    }
+
+    if (device_ != VK_NULL_HANDLE) {
+        vkDeviceWaitIdle(device_);
+        vkDestroyDevice(device_, nullptr);
+        device_ = VK_NULL_HANDLE;
     }
     CloseLibraryHandle();
 }
@@ -158,6 +174,7 @@ bool RsVulkanInterface::CreateInstance()
     ACQUIRE_PROC(CreateDevice, instance_);
     ACQUIRE_PROC(DestroyDevice, instance_);
     ACQUIRE_PROC(DestroyInstance, instance_);
+    ACQUIRE_PROC(EnumerateDeviceExtensionProperties, instance_);
     ACQUIRE_PROC(EnumerateDeviceLayerProperties, instance_);
     ACQUIRE_PROC(EnumeratePhysicalDevices, instance_);
     ACQUIRE_PROC(GetPhysicalDeviceFeatures, instance_);
@@ -204,6 +221,59 @@ bool RsVulkanInterface::SelectPhysicalDevice(bool isProtected)
     return true;
 }
 
+void RsVulkanInterface::ConfigureFeatures(bool isProtected)
+{
+    ycbcrFeature_.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SAMPLER_YCBCR_CONVERSION_FEATURES,
+    ycbcrFeature_.pNext = nullptr;
+    sync2Feature_.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SYNCHRONIZATION_2_FEATURES;
+    sync2Feature_.pNext = &ycbcrFeature_;
+    bindlessFeature_.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_INDEXING_FEATURES;
+    bindlessFeature_.pNext = &sync2Feature_;
+    timelineFeature_.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_TIMELINE_SEMAPHORE_FEATURES;
+    timelineFeature_.pNext = &bindlessFeature_;
+    physicalDeviceFeatures2_.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
+    physicalDeviceFeatures2_.pNext = &timelineFeature_;
+    void** tailPnext = &ycbcrFeature_.pNext;
+    protectedMemoryFeatures_ = new VkPhysicalDeviceProtectedMemoryFeatures;
+    if (isProtected) {
+        protectedMemoryFeatures_->sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROTECTED_MEMORY_FEATURES;
+        protectedMemoryFeatures_->pNext = nullptr;
+        *tailPnext = protectedMemoryFeatures_;
+        tailPnext = &protectedMemoryFeatures_->pNext;
+    }
+}
+
+void RsVulkanInterface::ConfigureExtensions()
+{
+    deviceExtensions_ = gMandatoryDeviceExtensions;
+    uint32_t count = 0;
+    std::vector<VkExtensionProperties> supportedExtensions;
+    if (vkEnumerateDeviceExtensionProperties(physicalDevice_, nullptr, &count, nullptr) != VK_SUCCESS) {
+        ROSEN_LOGE("Failed to get device extension count, try to create device with mandatory extensions only!");
+        return;
+    }
+    supportedExtensions.resize(count);
+    if (vkEnumerateDeviceExtensionProperties(physicalDevice_, nullptr, &count,
+        supportedExtensions.data()) != VK_SUCCESS) {
+        ROSEN_LOGE("Failed to get device extensions, try to create device with mandatory extensions only!");
+        return;
+    }
+    std::unordered_set<std::string_view> extensionNames;
+    for (auto& prop: supportedExtensions) {
+        extensionNames.emplace(prop.extensionName);
+    }
+    for (auto& ext: gOptionalDeviceExtensions) {
+        if (extensionNames.find(ext) != extensionNames.end()) {
+            deviceExtensions_.emplace_back(ext);
+        }
+    }
+    for (auto& ext: gMandatoryDeviceExtensions) {
+        if (extensionNames.find(ext) == extensionNames.end()) {
+            ROSEN_LOGE("Mandatory device extension %{public}s not found! Try to enable it anyway.", ext);
+        }
+    }
+}
+
 bool RsVulkanInterface::CreateDevice(bool isProtected)
 {
     if (!physicalDevice_) {
@@ -235,21 +305,8 @@ bool RsVulkanInterface::CreateDevice(bool isProtected)
         .flags = deviceQueueCreateFlags, .queueFamilyIndex = graphicsQueueFamilyIndex_, .queueCount = 1,
         .pQueuePriorities = priorities,
     }};
-    ycbcrFeature_.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SAMPLER_YCBCR_CONVERSION_FEATURES,
-    ycbcrFeature_.pNext = nullptr;
-    deviceMemoryExclusiveThreshold_.sType = VK_STRUCTURE_TYPE_DEVICE_MEMORY_EXCLUSIVE_THRESHOLD_INFO;
-    deviceMemoryExclusiveThreshold_.pNext = &ycbcrFeature_;
-    deviceMemoryExclusiveThreshold_.threshold = GR_CHUNK_SIZE;
-    physicalDeviceFeatures2_.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
-    physicalDeviceFeatures2_.pNext = &deviceMemoryExclusiveThreshold_;
-    void** tailPnext = &ycbcrFeature_.pNext;
-    protectedMemoryFeatures_ = new VkPhysicalDeviceProtectedMemoryFeatures;
-    if (isProtected) {
-        protectedMemoryFeatures_->sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROTECTED_MEMORY_FEATURES;
-        protectedMemoryFeatures_->pNext = nullptr;
-        *tailPnext = protectedMemoryFeatures_;
-        tailPnext = &protectedMemoryFeatures_->pNext;
-    }
+    ConfigureExtensions();
+    ConfigureFeatures(isProtected);
 
     vkGetPhysicalDeviceFeatures2(physicalDevice_, &physicalDeviceFeatures2_);
 
@@ -257,8 +314,8 @@ bool RsVulkanInterface::CreateDevice(bool isProtected)
         .sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO, .pNext = &physicalDeviceFeatures2_,
         .flags = 0, .queueCreateInfoCount = queueCreate.size(), .pQueueCreateInfos = queueCreate.data(),
         .enabledLayerCount = 0, .ppEnabledLayerNames = nullptr,
-        .enabledExtensionCount = static_cast<uint32_t>(gDeviceExtensions.size()),
-        .ppEnabledExtensionNames = gDeviceExtensions.data(), .pEnabledFeatures = nullptr,
+        .enabledExtensionCount = static_cast<uint32_t>(deviceExtensions_.size()),
+        .ppEnabledExtensionNames = deviceExtensions_.data(), .pEnabledFeatures = nullptr,
     };
     if (vkCreateDevice(physicalDevice_, &createInfo, nullptr, &device_) != VK_SUCCESS) {
         ROSEN_LOGE("vkCreateDevice failed");
@@ -310,7 +367,7 @@ bool RsVulkanInterface::CreateSkiaBackendContext(GrVkBackendContext* context, bo
 
     skVkExtensions_.init(getProc, instance_, physicalDevice_,
         gInstanceExtensions.size(), gInstanceExtensions.data(),
-        gDeviceExtensions.size(), gDeviceExtensions.data());
+        deviceExtensions_.size(), deviceExtensions_.data());
 
     context->fVkExtensions = &skVkExtensions_;
     context->fDeviceFeatures2 = &physicalDeviceFeatures2_;
@@ -355,6 +412,7 @@ bool RsVulkanInterface::SetupDeviceProcAddresses(VkDevice device)
     ACQUIRE_PROC(QueueSignalReleaseImageOHOS, device_);
     ACQUIRE_PROC(ImportSemaphoreFdKHR, device_);
     ACQUIRE_PROC(SetFreqAdjustEnable, device_);
+    ACQUIRE_PROC(GetSemaphoreFdKHR, device_);
 
     return true;
 }
@@ -450,6 +508,7 @@ std::shared_ptr<Drawing::GPUContext> RsVulkanInterface::CreateDrawingContext(std
     } else {
         drawingContext->SetResourceCacheLimits(GR_CACHE_MAX_COUNT, GR_CACHE_MAX_BYTE_SIZE);
     }
+    RsVulkanContext::SaveNewDrawingContext(gettid(), drawingContext);
     return drawingContext;
 }
 
@@ -523,7 +582,7 @@ void RsVulkanInterface::SendSemaphoreWithFd(VkSemaphore semaphore, int fenceFd)
 RsVulkanContext::RsVulkanContext(std::string cacheDir)
 {
     vulkanInterfaceVec_.resize(size_t(VulkanInterfaceType::MAX_INTERFACE_TYPE));
-    if (RsVulkanContext::IsHybridRender()) {
+    if (RsVulkanContext::IsRecyclable()) {
         InitVulkanContextForHybridRender(cacheDir);
     } else {
         InitVulkanContextForUniRender(cacheDir);
@@ -563,10 +622,60 @@ void RsVulkanContext::InitVulkanContextForUniRender(const std::string& cacheDir)
 #endif
 }
 
+RsVulkanContext& RsVulkanContext::GetRecyclableSingleton(const std::string& cacheDir)
+{
+    std::lock_guard<std::mutex> lock(recyclableSingletonMutex_);
+    if (recyclableSingleton_ == nullptr) {
+        static std::string cacheDirInit = cacheDir;
+        recyclableSingleton_ = std::make_unique<RsVulkanContext>(cacheDirInit);
+    }
+    return *recyclableSingleton_;
+}
+
 RsVulkanContext& RsVulkanContext::GetSingleton(const std::string& cacheDir)
 {
+    if (isRecyclable_) {
+        return RsVulkanContext::GetRecyclableSingleton(cacheDir);
+    }
     static RsVulkanContext singleton = RsVulkanContext(cacheDir);
     return singleton;
+}
+
+void RsVulkanContext::ReleaseRecyclableSingleton()
+{
+    if (!isRecyclable_) {
+        return;
+    }
+    {
+        std::lock_guard<std::mutex> lock(drawingContextMutex_);
+        drawingContextMap_.clear();
+        protectedDrawingContextMap_.clear();
+    }
+    {
+        std::lock_guard<std::mutex> lock(recyclableSingletonMutex_);
+        recyclableSingleton_ = nullptr;
+    }
+}
+
+void RsVulkanContext::SaveNewDrawingContext(int tid, std::shared_ptr<Drawing::GPUContext> drawingContext)
+{
+    std::lock_guard<std::mutex> lock(drawingContextMutex_);
+    static thread_local auto func = [tid]() {
+        RsVulkanContext::CleanUpRecyclableDrawingContext(tid);
+    };
+    static thread_local auto drawContextHolder = std::make_shared<DrawContextHolder>(func);
+    if (isProtected_) {
+        protectedDrawingContextMap_[tid] = drawingContext;
+    } else {
+        drawingContextMap_[tid] = drawingContext;
+    }
+}
+
+void RsVulkanContext::CleanUpRecyclableDrawingContext(int tid)
+{
+    std::lock_guard<std::mutex> lock(drawingContextMutex_);
+    drawingContextMap_.erase(tid);
+    protectedDrawingContextMap_.erase(tid);
 }
 
 RsVulkanInterface& RsVulkanContext::GetRsVulkanInterface()
@@ -629,31 +738,40 @@ VKAPI_ATTR VkResult RsVulkanContext::HookedVkQueueSignalReleaseImageOHOS(VkQueue
 std::shared_ptr<Drawing::GPUContext> RsVulkanContext::CreateDrawingContext()
 {
     switch (vulkanInterfaceType_) {
-        case VulkanInterfaceType::PROTECTED_REDRAW:
-            if (protectedDrawingContext_) {
-                return protectedDrawingContext_;
+        case VulkanInterfaceType::PROTECTED_REDRAW: {
+            if (auto protectedDrawingContext = protectedDrawingContext_.lock()) {
+                return protectedDrawingContext;
             }
-            protectedDrawingContext_ = GetRsVulkanInterface().CreateDrawingContext();
-            return protectedDrawingContext_;
+            auto protectedDrawingContext = GetRsVulkanInterface().CreateDrawingContext();
+            protectedDrawingContext_ = protectedDrawingContext;
+            return protectedDrawingContext;
+        }
         case VulkanInterfaceType::BASIC_RENDER:
         case VulkanInterfaceType::UNPROTECTED_REDRAW:
-        default:
-            if (drawingContext_) {
-                return drawingContext_;
+        default: {
+            if (auto drawingContext = drawingContext_.lock()) {
+                return drawingContext;
             }
-            drawingContext_ = GetRsVulkanInterface().CreateDrawingContext();
-            return drawingContext_;
+            auto drawingContext = GetRsVulkanInterface().CreateDrawingContext();
+            drawingContext_ = drawingContext;
+            return drawingContext;
+        }
     }
 }
 
 std::shared_ptr<Drawing::GPUContext> RsVulkanContext::GetDrawingContext()
 {
     auto& drawingContext = isProtected_ ? protectedDrawingContext_ : drawingContext_;
-    if (drawingContext != nullptr) {
-        return drawingContext;
+    if (auto drawingContextShared = drawingContext.lock()) {
+        return drawingContextShared;
     }
     drawingContext = GetRsVulkanInterface().CreateDrawingContext();
-    return drawingContext;
+    return drawingContext.lock();
+}
+
+bool RsVulkanContext::GetIsProtected() const
+{
+    return isProtected_;
 }
 
 void RsVulkanContext::SetIsProtected(bool isProtected)
@@ -670,6 +788,16 @@ void RsVulkanContext::SetIsProtected(bool isProtected)
         }
         ClearGrContext(isProtected);
     }
+}
+
+bool RsVulkanContext::IsRecyclable()
+{
+    return isRecyclable_;
+}
+
+void RsVulkanContext::SetRecyclable(bool isRecyclable)
+{
+    isRecyclable_ = isRecyclable;
 }
 
 void RsVulkanContext::ClearGrContext(bool isProtected)

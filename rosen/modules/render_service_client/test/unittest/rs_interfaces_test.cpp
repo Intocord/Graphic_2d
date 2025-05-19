@@ -1181,6 +1181,32 @@ HWTEST_F(RSInterfacesTest, SetScreenRefreshRate001, Function | SmallTest | Level
 }
 
 /*
+ * @tc.name: SetShowRefreshRateEnabled
+ * @tc.desc: Verify the function of SetShowRefreshRateEnabled
+ * @tc.type: FUNC
+ * @tc.require: I7EM2R
+ */
+HWTEST_F(RSInterfacesTest, SetShowRefreshRateEnabled, Function | SmallTest | Level2)
+{
+    bool enabled = true;
+    int32_t type = 0;
+    rsInterfaces->SetShowRefreshRateEnabled(enabled, type);
+    EXPECT_GE(rsInterfaces->GetShowRefreshRateEnabled(), 0);
+}
+
+/*
+ * @tc.name: GetRealtimeRefreshRate
+ * @tc.desc: Verify the function of GetRealtimeRefreshRate
+ * @tc.type: FUNC
+ * @tc.require: I7EM2R
+ */
+HWTEST_F(RSInterfacesTest, GetRealtimeRefreshRate, Function | SmallTest | Level2)
+{
+    ScreenId id = 0;
+    EXPECT_GE(rsInterfaces->GetRealtimeRefreshRate(id), 0);
+}
+
+/*
  * @tc.name: SetScreenRefreshRate002
  * @tc.desc: Verify the function of setting the refreshrate with a very high value
  * @tc.type: FUNC
@@ -1409,6 +1435,67 @@ HWTEST_F(RSInterfacesTest, NotifyRefreshRateEvent001, Function | SmallTest | Lev
     EventInfo delVote = { "VOTER_VIDEO", false};
     rsInterfaces->NotifyRefreshRateEvent(addVote);
     rsInterfaces->NotifyRefreshRateEvent(delVote);
+    ASSERT_NE(rsInterfaces, nullptr);
+}
+
+/*
+ * @tc.name: NotifySoftVsyncRateDiscountEvent001
+ * @tc.desc: Notify rateDiscount event to hgm to modify rateDiscount
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSInterfacesTest, NotifySoftVsyncRateDiscountEvent001, Function | SmallTest | Level2)
+{
+    ASSERT_NE(rsInterfaces, nullptr);
+    uint32_t pid = 1;
+    std::string name = "test";
+    uint32_t rateDiscount = 1;
+    rsInterfaces->NotifySoftVsyncRateDiscountEvent(pid, name, rateDiscount);
+    ASSERT_NE(rsInterfaces, nullptr);
+}
+
+/*
+ * @tc.name: SetWindowExpectedRefreshRate001
+ * @tc.desc: Set window expected soft refresh rate by windowId
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSInterfacesTest, SetWindowExpectedRefreshRate001, Function | SmallTest | Level2)
+{
+    constexpr int32_t maxFps = 1000;
+    constexpr int32_t minFps = 1;
+    constexpr uint64_t windowId = 1;
+    ASSERT_NE(rsInterfaces, nullptr);
+    EventInfo addVote = { "VOTER_VRATE", true, minFps, maxFps };
+    EventInfo delVote = { "VOTER_VRATE", false };
+    std::unordered_map<uint64_t, EventInfo> addVotes;
+    addVotes.insert({ windowId, addVote });
+    std::unordered_map<uint64_t, EventInfo> delVotes;
+    delVotes.insert({ windowId, delVote });
+    rsInterfaces->SetWindowExpectedRefreshRate(addVotes);
+    rsInterfaces->SetWindowExpectedRefreshRate(delVotes);
+    ASSERT_NE(rsInterfaces, nullptr);
+}
+
+/*
+ * @tc.name: SetWindowExpectedRefreshRate002
+ * @tc.desc: Set window expected soft refresh rate by vsyncName
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSInterfacesTest, SetWindowExpectedRefreshRate002, Function | SmallTest | Level2)
+{
+    constexpr int32_t maxFps = 1000;
+    constexpr int32_t minFps = 1;
+    ASSERT_NE(rsInterfaces, nullptr);
+    EventInfo addVote = { "VOTER_VRATE", true, minFps, maxFps };
+    EventInfo delVote = { "VOTER_VRATE", false };
+    std::unordered_map<std::string, EventInfo> addVotes;
+    addVotes.insert({ "vsync1", addVote });
+    std::unordered_map<std::string, EventInfo> delVotes;
+    delVotes.insert({ "vsync1", delVote });
+    rsInterfaces->SetWindowExpectedRefreshRate(addVotes);
+    rsInterfaces->SetWindowExpectedRefreshRate(delVotes);
     ASSERT_NE(rsInterfaces, nullptr);
 }
 

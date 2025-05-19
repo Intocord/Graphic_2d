@@ -241,6 +241,7 @@ struct RSSurfaceCaptureConfig {
     SurfaceCaptureType captureType = SurfaceCaptureType::DEFAULT_CAPTURE;
     bool isSync = false;
     Drawing::Rect mainScreenRect = {};
+    bool isSoloNodeUiCapture = false;
     bool operator==(const RSSurfaceCaptureConfig& config) const
     {
         return mainScreenRect == config.mainScreenRect;
@@ -376,6 +377,12 @@ enum class SelfDrawingNodeType : uint8_t {
 enum class SurfaceWindowType : uint8_t {
     DEFAULT_WINDOW = 0,
     SYSTEM_SCB_WINDOW = 1,
+    SCB_DESKTOP = 2,
+    SCB_WALLPAPER = 3,
+    SCB_SCREEN_LOCK = 4,
+    SCB_NEGATIVE_SCREEN = 5,
+    SCB_DROPDOWN_PANEL = 6,
+    NODE_MAX,
 };
 
 enum class SurfaceHwcNodeType : uint8_t {
@@ -560,7 +567,8 @@ inline typename Container::size_type EraseIf(Container& container, Predicate pre
 
 enum class AncoFlags : uint32_t {
     IS_ANCO_NODE = 0x0001,
-    ANCO_SFV_NODE = 0x0011
+    ANCO_SFV_NODE = 0x0011,
+    FORCE_REFRESH = 0x0100
 };
 
 enum class AncoHebcStatus : int32_t {
@@ -584,6 +592,14 @@ struct VSyncConnParam {
     NodeId windowNodeId = 0;
     bool fromXcomponent = false;
 };
+
+enum DrawNodeType : uint32_t {
+    PureContainerType = 0,
+    MergeableType,
+    DrawPropertyType,
+    GeometryPropertyType
+};
+
 } // namespace Rosen
 } // namespace OHOS
 #endif // RENDER_SERVICE_CLIENT_CORE_COMMON_RS_COMMON_DEF_H

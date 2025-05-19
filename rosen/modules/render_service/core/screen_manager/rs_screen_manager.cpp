@@ -87,6 +87,8 @@ bool RSScreenManager::Init() noexcept
         return false;
     }
 
+    composer_->InitLoadOptParams(loadOptParamsForScreen_.loadOptParamsForHdiBackend);
+
     if (composer_->RegScreenHotplug(&RSScreenManager::OnHotPlug, this) != 0) {
         RS_LOGE("%{public}s: Failed to register OnHotPlug Func to composer.", __func__);
         return false;
@@ -1911,6 +1913,18 @@ void RSScreenManager::SurfaceDump(std::string& dumpString)
     }
 }
 
+void RSScreenManager::DumpCurrentFrameLayers()
+{
+    std::lock_guard<std::mutex> lock(screenMapMutex_);
+    for (const auto &[id, screen] : screens_) {
+        if (screen == nullptr) {
+            RS_LOGE("RSScreenManager %{public}s: screen %{public}" PRIu64 " not found.", __func__, id);
+            continue;
+        }
+        screen->DumpCurrentFrameLayers();
+    }
+}
+
 void RSScreenManager::FpsDump(std::string& dumpString, std::string& arg)
 {
     std::lock_guard<std::mutex> lock(screenMapMutex_);
@@ -2411,6 +2425,11 @@ std::shared_ptr<OHOS::Rosen::RSScreen> RSScreenManager::GetScreen(ScreenId id) c
         return nullptr;
     }
     return iter->second;
+}
+
+void RSScreenManager::InitLoadOptParams(LoadOptParamsForScreen& loadOptParamsForScreen)
+{
+    loadOptParamsForScreen_ = loadOptParamsForScreen;
 }
 } // namespace impl
 

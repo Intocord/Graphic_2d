@@ -47,6 +47,9 @@
 #include "sync_fence.h"
 #endif
 #include "ipc_security/rs_ipc_interface_code_access_verifier_base.h"
+#ifdef ENABLE_FULL_SCREEN_RECONGNIZE
+#include "monitor/aps_monitor_impl.h"
+#endif
 
 namespace OHOS {
 namespace Rosen {
@@ -75,6 +78,16 @@ public:
     bool IsAppWindow() const
     {
         return nodeType_ == RSSurfaceNodeType::APP_WINDOW_NODE;
+    }
+
+    bool IsScbWindowType() const
+    {
+        return surfaceWindowType_ == SurfaceWindowType::SYSTEM_SCB_WINDOW ||
+               surfaceWindowType_ == SurfaceWindowType::SCB_DESKTOP ||
+               surfaceWindowType_ == SurfaceWindowType::SCB_WALLPAPER ||
+               surfaceWindowType_ == SurfaceWindowType::SCB_SCREEN_LOCK ||
+               surfaceWindowType_ == SurfaceWindowType::SCB_NEGATIVE_SCREEN ||
+               surfaceWindowType_ == SurfaceWindowType::SCB_DROPDOWN_PANEL;
     }
 
     bool IsStartingWindow() const
@@ -905,11 +918,18 @@ public:
         return IsAppWindow() && (GetChildrenCount() == 0 || HasOnlyOneRootNode());
     }
 
-    inline bool IsTransparent() const
+    // Due to the BehindWindowFilter enabling ui-first, the condition is excluded.
+    // This condition is now only used by ui-first
+    inline bool IsAlphaTransparent() const
     {
         const uint8_t opacity = 255;
         return !(GetAbilityBgAlpha() == opacity && ROSEN_EQ(GetGlobalAlpha(), 1.0f)) ||
-            (IsEmptyAppWindow() && RSUniRenderJudgement::IsUniRender()) || NeedDrawBehindWindow();
+            (IsEmptyAppWindow() && RSUniRenderJudgement::IsUniRender());
+    }
+
+    inline bool IsTransparent() const
+    {
+        return IsAlphaTransparent() || NeedDrawBehindWindow();
     }
 
     inline bool IsCurrentNodeInTransparentRegion(const Occlusion::Rect& nodeRect) const
@@ -1311,9 +1331,6 @@ public:
     void GetAllSubSurfaceNodes(std::vector<std::pair<NodeId, RSSurfaceRenderNode::WeakPtr>>& allSubSurfaceNodes) const;
     std::string SubSurfaceNodesDump() const;
 
-    void SetIsNodeToBeCaptured(bool isNodeToBeCaptured);
-    bool IsNodeToBeCaptured() const;
-
     void SetDoDirectComposition(bool flag)
     {
         doDirectComposition_ = flag;
@@ -1322,16 +1339,6 @@ public:
     bool GetDoDirectComposition() const
     {
         return doDirectComposition_;
-    }
-
-    void SetHardWareDisabledByReverse(bool isHardWareDisabledByReverse)
-    {
-        isHardWareDisabledByReverse_ = isHardWareDisabledByReverse;
-    }
-
-    bool GetHardWareDisabledByReverse() const
-    {
-        return isHardWareDisabledByReverse_;
     }
 
     void SetSkipDraw(bool skip);
@@ -1517,6 +1524,9 @@ public:
         return appWindowZOrder_;
     }
 
+    void SetFrameGravityNewVersionEnabled(bool isEnabled);
+    bool GetFrameGravityNewVersionEnabled() const;
+
 protected:
     void OnSync() override;
     void OnSkipSync() override;
@@ -1544,6 +1554,13 @@ private:
     void UpdateChildHardwareEnabledNode(NodeId id, bool isOnTree);
     std::unordered_set<NodeId> GetAllSubSurfaceNodeIds() const;
     bool IsCurFrameSwitchToPaint();
+#ifdef ENABLE_FULL_SCREEN_RECONGNIZE
+    void SendSurfaceNodeTreeStatus(bool onTree);
+    void SendSurfaceNodeBoundChange();
+#endif
+#ifndef ROSEN_CROSS_PLATFORM
+    void UpdatePropertyFromConsumer();
+#endif
 
     RSSpecialLayerManager specialLayerManager_;
     bool specialLayerChanged_ = false;
@@ -1616,7 +1633,7 @@ private:
     bool isParentScaling_ = false;
     bool needDrawAnimateProperty_ = false;
     bool prevVisible_ = false;
-    bool isHardWareDisabledByReverse_ = false;
+
     // mark if this self-drawing node do not consume buffer when gpu -> hwc
     bool hwcDelayDirtyFlag_ = false;
     bool isForeground_ = false;
@@ -1637,7 +1654,6 @@ private:
     bool hasTransparentSurface_ = false;
     bool isGpuOverDrawBufferOptimizeNode_ = false;
     bool isSubSurfaceNode_ = false;
-    bool isNodeToBeCaptured_ = false;
     bool doDirectComposition_ = true;
     bool lastFrameHasVisibleRegion_ = true;
     bool isSkipDraw_ = false;
@@ -1768,6 +1784,11 @@ private:
     std::vector<std::shared_ptr<RSRenderNode>> filterNodes_;
     std::unordered_map<NodeId, std::weak_ptr<RSRenderNode>> drawingCacheNodes_;
     int32_t appWindowZOrder_ = 0;
+    // previous self-Drawing Node Bound
+#ifdef ENABLE_FULL_SCREEN_RECONGNIZE
+    float prevSelfDrawHeight_ = 0.0f;
+    float prevSelfDrawWidth_ = 0.0f;
+#endif
 
     /*
         ContainerWindow configs acquired from arkui, including container window state, screen density, container border
@@ -1838,6 +1859,8 @@ private:
     // used in uifirst for checking whether node and parents should paint or not
     bool selfAndParentShouldPaint_ = true;
 
+    bool isFrameGravityNewVersionEnabled_ = false;
+
     // UIExtension record, <UIExtension, hostAPP>
     inline static std::unordered_map<NodeId, NodeId> secUIExtensionNodes_ = {};
     friend class SurfaceNodeCommandHelper;
@@ -1845,6 +1868,7 @@ private:
     friend class RSUniRenderVisitor;
     friend class RSRenderNode;
     friend class RSRenderService;
+    friend class RSHdrUtil;
 #ifdef RS_PROFILER_ENABLED
     friend class RSProfiler;
 #endif

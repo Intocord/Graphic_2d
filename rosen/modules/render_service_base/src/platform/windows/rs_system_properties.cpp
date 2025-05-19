@@ -67,6 +67,11 @@ bool RSSystemProperties::GetAnimationTraceEnabled()
     return false;
 }
 
+bool RSSystemProperties::GetAnimationDelayOptimizeEnabled()
+{
+    return false;
+}
+
 bool RSSystemProperties::GetRSClientMultiInstanceEnabled()
 {
     return false;
@@ -629,7 +634,11 @@ bool RSSystemProperties::GetNodeGroupGroupedByUIEnabled()
     return false;
 }
 
-#ifdef RS_ENABLE_VK
+bool RSSystemProperties::GetTimeVsyncDisabled()
+{
+    return false;
+}
+
 bool RSSystemProperties::GetHybridRenderEnabled()
 {
     return false;
@@ -654,6 +663,11 @@ bool RSSystemProperties::GetHybridRenderDfxEnabled()
 uint32_t RSSystemProperties::GetHybridRenderTextBlobLenCount()
 {
     return 0;
+}
+
+bool RSSystemProperties::ViewDrawNodeType()
+{
+    return false;
 }
 
 bool RSSystemProperties::GetHybridRenderParallelConvertEnabled()
@@ -694,7 +708,6 @@ int32_t RSSystemProperties::GetHybridRenderSwitch(ComponentEnableSwitch bitSeq)
 {
     return 0;
 }
-#endif
 
 bool RSSystemProperties::GetVKImageUseEnabled()
 {
@@ -711,5 +724,13 @@ bool RSSystemProperties::GetDebugFmtTraceEnabled()
     return GetDebugTraceEnabled();
 }
 
+void RSSystemProperties::SetBehindWindowFilterEnabled(bool enabled)
+{
+}
+
+bool RSSystemProperties::GetBehindWindowFilterEnabled()
+{
+    return false;
+}
 } // namespace Rosen
 } // namespace OHOS

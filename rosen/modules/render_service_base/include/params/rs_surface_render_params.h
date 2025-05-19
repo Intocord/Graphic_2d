@@ -384,9 +384,6 @@ public:
     void SetHwcCrossNode(bool isCrossNode);
     bool IsDRMCrossNode() const;
 
-    void SetIsNodeToBeCaptured(bool isNodeToBeCaptured);
-    bool IsNodeToBeCaptured() const;
-
     void SetSkipDraw(bool skip);
     bool GetSkipDraw() const;
 
@@ -614,7 +611,7 @@ public:
     // [Attention] The function only used for unlocking screen for PC currently
     bool IsCloneNode() const;
 
-    bool GetIsHwcEnabledBySolidLayer()
+    bool GetIsHwcEnabledBySolidLayer() const
     {
         return isHwcEnabledBySolidLayer_;
     }
@@ -624,15 +621,8 @@ public:
         isHwcEnabledBySolidLayer_ = isHwcEnabledBySolidLayer;
     }
 
-    const Color& GetSolidLayerColor() const
-    {
-        return solidLayerColor_;
-    }
-
-    void SetSolidLayerColor(Color solidLayerColor)
-    {
-        solidLayerColor_ = solidLayerColor;
-    }
+    Color GetSolidLayerColor() const { return solidLayerColor_; }
+    void SetSolidLayerColor(const Color& solidLayerColor) { solidLayerColor_ = solidLayerColor; }
 
     void SetNeedCacheSurface(bool needCacheSurface);
     bool GetNeedCacheSurface() const;
@@ -706,6 +696,9 @@ public:
     {
         return sourceDisplayRenderNodeDrawable_;
     }
+
+    void SetFrameGravityNewVersionEnabled(bool isEnabled);
+    bool GetFrameGravityNewVersionEnabled() const;
 
 private:
     bool isMainWindowType_ = false;
@@ -784,7 +777,6 @@ private:
     bool isSubSurfaceNode_ = false;
     bool isGlobalPositionEnabled_ = false;
     Gravity uiFirstFrameGravity_ = Gravity::TOP_LEFT;
-    bool isNodeToBeCaptured_ = false;
     RSSpecialLayerManager specialLayerManager_;
     std::set<NodeId> privacyContentLayerIds_ = {};
     std::set<int32_t> bufferCacheSet_ = {};
@@ -835,6 +827,7 @@ private:
     friend class RSUniRenderThread;
 
     bool isBufferFlushed_ = false;
+    bool isFrameGravityNewVersionEnabled_ = false;
 };
 } // namespace OHOS::Rosen
 #endif // RENDER_SERVICE_BASE_PARAMS_RS_SURFACE_RENDER_PARAMS_H
