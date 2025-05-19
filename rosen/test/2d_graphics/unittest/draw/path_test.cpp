@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022-2023 Huawei Device Co., Ltd.
+ * Copyright (c) 2022-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -1160,6 +1160,23 @@ HWTEST_F(PathTest, Serialize001, TestSize.Level1)
     Path path2;
     auto data2 = path2.Serialize();
     ASSERT_TRUE(data2 != nullptr);
+}
+
+/**
+ * @tc.name: IsInterpolate001
+ * @tc.desc: Test for checking the interpolation of the Path.
+ * @tc.type: FUNC
+ * @tc.require: issuelI6M9U9
+ */
+HWTEST_F(PathTest, IsInterpolate001, TestSize.Level1)
+{
+    Path path1;
+    path1.MoveTo(1.0f, 2.0f); // Start point of the path.
+    path1.LineTo(3.0f, 4.0f); // End point of the path.
+    Path path2;
+    path2.MoveTo(5.0f, 6.0f); // Start point of the path.
+    path2.LineTo(7.0f, 8.0f); // End point of the path.
+    EXPECT_TRUE(path1.IsInterpolate(path2));
 }
 } // namespace Drawing
 } // namespace Rosen

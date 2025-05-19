@@ -199,6 +199,16 @@ std::unique_ptr<PathImpl> ImplFactory::CreatePathImpl()
     return EngineImplFactory::CreatePath();
 }
 
+std::unique_ptr<PathIterImpl> ImplFactory::CreatePathIterImpl(const Path& path, bool forceClose)
+{
+#ifdef ENABLE_DDGR_OPTIMIZE
+    if (SystemProperties::GetGpuApiType() == GpuApiType::DDGR) {
+        return DDGRImplFactory::CreatePathIter(path, forceClose);
+    }
+#endif
+    return EngineImplFactory::CreatePathIter(path, forceClose);
+}
+
 std::unique_ptr<PathIteratorImpl> ImplFactory::CreatePathIteratorImpl(const Path& path)
 {
 #ifdef ENABLE_DDGR_OPTIMIZE

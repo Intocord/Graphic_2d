@@ -38,6 +38,7 @@
 #include "skia_adapter/skia_matrix44.h"
 #include "skia_adapter/skia_path.h"
 #include "skia_adapter/skia_path_effect.h"
+#include "skia_adapter/skia_path_iter.h"
 #include "skia_adapter/skia_path_iterator.h"
 #include "skia_adapter/skia_picture.h"
 #include "skia_adapter/skia_picture_recorder.h"
@@ -144,6 +145,11 @@ std::unique_ptr<FileWStreamImpl> SkiaImplFactory::CreateFileWStream(const char p
 std::unique_ptr<PathImpl> SkiaImplFactory::CreatePath()
 {
     return std::make_unique<SkiaPath>();
+}
+
+std::unique_ptr<PathIterImpl> SkiaImplFactory::CreatePathIter(const Path& path, bool forceClose)
+{
+    return std::make_unique<SkiaPathIter>(path, forceClose);
 }
 
 std::unique_ptr<PathIteratorImpl> SkiaImplFactory::CreatePathIterator(const Path& path)

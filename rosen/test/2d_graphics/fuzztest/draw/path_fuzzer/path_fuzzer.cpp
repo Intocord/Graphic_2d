@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022-2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2022-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -437,6 +437,32 @@ bool PathFuzzTest009(const uint8_t* data, size_t size)
     return true;
 }
 
+/*
+ * 测试以下 Path 接口：
+ * 1. Path()
+ * 2. IsInterpolate(...)
+ */
+bool PathFuzzTest010(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    Path path;
+    Path otherPath;
+    path.MoveTo(GetObject<scalar>(), GetObject<scalar>());
+    path.LineTo(GetObject<scalar>(), GetObject<scalar>());
+    path.LineTo(GetObject<scalar>(), GetObject<scalar>());
+    other.MoveTo(GetObject<scalar>(), GetObject<scalar>());
+    other.LineTo(GetObject<scalar>(), GetObject<scalar>());
+    path.IsInterpolate(other);
+    return true;
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
@@ -456,5 +482,6 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     OHOS::Rosen::Drawing::PathFuzzTest007(data, size);
     OHOS::Rosen::Drawing::PathFuzzTest008(data, size);
     OHOS::Rosen::Drawing::PathFuzzTest009(data, size);
+    OHOS::Rosen::Drawing::PathFuzzTest010(data, size);
     return 0;
 }

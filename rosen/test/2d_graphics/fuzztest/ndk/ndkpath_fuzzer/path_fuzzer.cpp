@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024 Huawei Device Co., Ltd.
+ * Copyright (C) 2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -488,6 +488,95 @@ void NativeDrawingPathTest010(const uint8_t* data, size_t size)
     OH_Drawing_PathDestroy(path);
     OH_Drawing_PathDestroy(newPath);
 }
+
+void NativeDrawingPathTest011(const uint8_t* data, size_t size)
+{
+    if (data == nullptr || size < DATA_MIN_SIZE) {
+        return;
+    }
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    OH_Drawing_Path* path = OH_Drawing_PathCreate();
+    float acceptableError = GetObject<float>();
+    uint32_t count = GetObject<uint32_t>() % MAX_ARRAY_SIZE + 1;
+    float vals[count] = {0};
+    OH_Drawing_PathApproximate(nullptr, acceptableError, vals, &count);
+    OH_Drawing_PathApproximate(path, acceptableError, nullptr, &count);
+    OH_Drawing_PathApproximate(path, acceptableError, vals, nullptr);
+
+    OH_Drawing_PathMoveTo(path, GetObject<float>(), GetObject<float>());
+    OH_Drawing_PathLineTo(path, GetObject<float>(), GetObject<float>());
+    OH_Drawing_PathLineTo(path, GetObject<float>(), GetObject<float>());
+    OH_Drawing_PathApproximate(path, acceptableError, vals, &count);
+    OH_Drawing_PathDestroy(path);
+}
+
+void NativeDrawingPathTest012(const uint8_t* data, size_t size)
+{
+    if (data == nullptr || size < DATA_MIN_SIZE) {
+        return;
+    }
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    OH_Drawing_Path* path = OH_Drawing_PathCreate();
+    OH_Drawing_PathMoveTo(path, GetObject<float>(), GetObject<float>());
+    OH_Drawing_PathLineTo(path, GetObject<float>(), GetObject<float>());
+    OH_Drawing_PathLineTo(path, GetObject<float>(), GetObject<float>());
+    OH_Drawing_Path* endingPath1 = OH_Drawing_PathCreate();
+    OH_Drawing_PathMoveTo(endingPath1, GetObject<float>(), GetObject<float>());
+    OH_Drawing_PathLineTo(endingPath1, GetObject<float>(), GetObject<float>());
+    OH_Drawing_Path* endingPath2 = OH_Drawing_PathCreate();
+    OH_Drawing_PathMoveTo(endingPath2, GetObject<float>(), GetObject<float>());
+    OH_Drawing_PathLineTo(endingPath2, GetObject<float>(), GetObject<float>());
+    OH_Drawing_PathLineTo(endingPath2, GetObject<float>(), GetObject<float>());
+    OH_Drawing_Path* outPath = OH_Drawing_PathCreate();
+    float weight = GetObject<float>();
+    bool result = false;
+
+    OH_Drawing_PathInterpolate(nullptr, endingPath2, weight, outPath, &result);
+    OH_Drawing_PathInterpolate(path, nullptr, weight, outPath, &result);
+    OH_Drawing_PathInterpolate(path, endingPath2, weight, nullptr, &result);
+    OH_Drawing_PathInterpolate(path, endingPath2, weight, outPath, nullptr);
+
+    OH_Drawing_PathInterpolate(path, endingPath1, weight, outPath, &result);
+    OH_Drawing_PathInterpolate(path, endingPath2, weight, outPath, &result);
+
+    OH_Drawing_PathDestroy(path);
+    OH_Drawing_PathDestroy(endingPath1);
+    OH_Drawing_PathDestroy(endingPath2);
+    OH_Drawing_PathDestroy(outPath);
+}
+
+void NativeDrawingPathTest013(const uint8_t* data, size_t size)
+{
+    if (data == nullptr || size < DATA_MIN_SIZE) {
+        return;
+    }
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    OH_Drawing_Path* path = OH_Drawing_PathCreate();
+    OH_Drawing_PathMoveTo(path, GetObject<float>(), GetObject<float>());
+    OH_Drawing_PathLineTo(path, GetObject<float>(), GetObject<float>());
+    OH_Drawing_PathLineTo(path, GetObject<float>(), GetObject<float>());
+    OH_Drawing_Path* otherPath = OH_Drawing_PathCreate();
+    OH_Drawing_PathMoveTo(otherPath, GetObject<float>(), GetObject<float>());
+    OH_Drawing_PathLineTo(otherPath, GetObject<float>(), GetObject<float>());
+    bool result = false;
+
+    OH_Drawing_PathIsInterpolate(nullptr, otherPath, &result);
+    OH_Drawing_PathIsInterpolate(path, nullptr, &result);
+    OH_Drawing_PathIsInterpolate(path, otherPath, nullptr);
+    OH_Drawing_PathIsInterpolate(path, otherPath, &result);
+
+    OH_Drawing_PathDestroy(path);
+    OH_Drawing_PathDestroy(otherPath);
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
@@ -506,5 +595,8 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     OHOS::Rosen::Drawing::NativeDrawingPathTest008(data, size);
     OHOS::Rosen::Drawing::NativeDrawingPathTest009(data, size);
     OHOS::Rosen::Drawing::NativeDrawingPathTest010(data, size);
+    OHOS::Rosen::Drawing::NativeDrawingPathTest011(data, size);
+    OHOS::Rosen::Drawing::NativeDrawingPathTest012(data, size);
+    OHOS::Rosen::Drawing::NativeDrawingPathTest013(data, size);
     return 0;
 }
