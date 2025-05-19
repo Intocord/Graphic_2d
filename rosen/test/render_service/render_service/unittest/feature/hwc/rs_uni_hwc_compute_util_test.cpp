@@ -1363,7 +1363,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, IsDangerousBlendMode_001, Function | SmallTest
 HWTEST_F(RSUniHwcComputeUtilTest, GetFloatRotationDegreeFromMatrix_001, Function | SmallTest | Level2)
 {
     Drawing::Matrix matrix;
-    matrix.SetMatrix(1, -1, 0, 0, 1, 0, 0, 0, 1);
+    matrix.SetMatrix(1.f, -1.f, 0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 1.f);
 
     float result = RSUniHwcComputeUtil::GetFloatRotationDegreeFromMatrix(matrix);
     EXPECT_NEAR(result, -45.0f, 1e-6);

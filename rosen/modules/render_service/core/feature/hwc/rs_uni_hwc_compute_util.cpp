@@ -564,8 +564,6 @@ inline void RSUniHwcComputeUtil::UpdateHwcNodeTotalMatrix(const std::shared_ptr<
 {
     if (auto opt = GetMatrix(parent)) {
         ctx.totalMatrix.PostConcat(opt.value());
-    } else {
-        return;
     }
 }
 
@@ -807,7 +805,7 @@ bool RSUniHwcComputeUtil::IsForegroundColorStrategyValid(RSRenderNode& node)
 bool RSUniHwcComputeUtil::IsDangerousBlendMode(int32_t blendMode, int32_t blendApplyType)
 {
     // The NONE blend mode does not create an offscreen buffer
-    if (blendMode == static_cast<int>(RSColorBlendMode::NONE)) {
+    if (blendMode == static_cast<int32_t>(RSColorBlendMode::NONE)) {
         return false;
     }
     return RSPropertiesPainter::IsDangerousBlendMode(blendMode - 1, blendApplyType);
@@ -817,7 +815,7 @@ float RSUniHwcComputeUtil::GetFloatRotationDegreeFromMatrix(const Drawing::Matri
 {
     Drawing::Matrix::Buffer value;
     matrix.GetAll(value);
-    return atan2(value[Drawing::Matrix::Index::SKEW_X], value[Drawing::Matrix::Index::SCALE_X]) *
+    return std::atan2(value[Drawing::Matrix::Index::SKEW_X], value[Drawing::Matrix::Index::SCALE_X]) *
         (RS_ROTATION_180 / PI);
 }
 

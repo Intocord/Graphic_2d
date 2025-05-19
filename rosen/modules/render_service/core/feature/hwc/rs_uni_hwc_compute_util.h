@@ -21,14 +21,13 @@
 
 namespace OHOS {
 namespace Rosen {
-namespace {
 struct HwcPropertyContext {
     float alpha = 0.f;
     bool isNodeRenderByDrawingCache = false;
     bool isNodeRenderByChildNode = false;
     Drawing::Matrix totalMatrix;
 };
-}
+
 class RSUniHwcComputeUtil {
 public:
     static void CalcSrcRectByBufferFlip(RSSurfaceRenderNode& node, const ScreenInfo& screenInfo);

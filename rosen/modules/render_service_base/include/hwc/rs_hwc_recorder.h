@@ -33,11 +33,6 @@ public:
     bool IsBlendWithBackground() const { return isBlendWithBackground_; }
     void SetForegroundColorValid(bool isForegroundColorValid) { isForegroundColorValid_ = isForegroundColorValid; }
     bool IsForegroundColorValid() const { return isForegroundColorValid_; }
-    void SetIntersectWithPreviousFilter(bool isIntersectWithPreviousFilter)
-    {
-        isIntersectWithPreviousFilter_ = isIntersectWithPreviousFilter;
-    }
-    int32_t IsIntersectWithPreviousFilter() const { return isIntersectWithPreviousFilter_; }
     void SetZOrderForHwcEnableByFilter(int32_t zOrderForHwcEnableByFilter)
     {
         zOrderForHwcEnableByFilter_ = zOrderForHwcEnableByFilter;
@@ -47,11 +42,11 @@ public:
 private:
     bool isBlendWithBackground_ = false;
     bool isForegroundColorValid_ = false;
-    bool isIntersectWithPreviousFilter_ = false;
     int32_t zOrderForHwcEnableByFilter_ = 0;
 };
 
 struct RSHwcSurfaceRecorder {
+public:
     RSHwcSurfaceRecorder() = default;
     ~RSHwcSurfaceRecorder() = default;
 
@@ -59,6 +54,15 @@ struct RSHwcSurfaceRecorder {
     RSHwcSurfaceRecorder(RSHwcSurfaceRecorder&&) = delete;
     RSHwcSurfaceRecorder& operator=(const RSHwcSurfaceRecorder&) = delete;
     RSHwcSurfaceRecorder& operator=(RSHwcSurfaceRecorder&&) = delete;
+
+    void SetIntersectWithPreviousFilter(bool isIntersectWithPreviousFilter)
+    {
+        isIntersectWithPreviousFilter_ = isIntersectWithPreviousFilter;
+    }
+    bool IsIntersectWithPreviousFilter() const { return isIntersectWithPreviousFilter_; }
+
+private:
+    bool isIntersectWithPreviousFilter_ = false;
 };
 
 } // namespace Rosen

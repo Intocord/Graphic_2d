@@ -476,10 +476,10 @@ void RSUniHwcVisitor::UpdateHwcNodeEnableByRotate(const std::shared_ptr<RSSurfac
         return;
     }
     // [planning] degree only multiples of 90 now
-    const auto totalMatrix = hwcNode->GetTotalMatrix();
+    const auto& totalMatrix = hwcNode->GetTotalMatrix();
     float degree = RSUniHwcComputeUtil::GetFloatRotationDegreeFromMatrix(totalMatrix);
     bool hasRotate = !ROSEN_EQ(std::remainder(degree, 90.f), 0.f, EPSILON) ||
-        RSUniHwcComputeUtil::HasNonZRotationTransform(totalMatrix);
+                     RSUniHwcComputeUtil::HasNonZRotationTransform(totalMatrix);
     if (hasRotate) {
         RS_OPTIONAL_TRACE_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by surfaceNode rotation:%f",
             hwcNode->GetName().c_str(), hwcNode->GetId(), degree);
@@ -493,7 +493,10 @@ void RSUniHwcVisitor::UpdateHwcNodeEnableByRotate(const std::shared_ptr<RSSurfac
 
 void RSUniHwcVisitor::UpdateHwcNodeEnableByAlpha(const std::shared_ptr<RSSurfaceRenderNode>& hwcNode)
 {
-    if (const auto alpha = hwcNode->GetGlobalAlpha(); !hwcNode->IsHardwareForcedDisabled() && ROSEN_LNE(alpha, 1.0f)) {
+    if (hwcNode->IsHardwareForcedDisabled()) {
+        return;
+    }
+    if (const auto alpha = hwcNode->GetGlobalAlpha(); ROSEN_LNE(alpha, 1.0f)) {
         RS_OPTIONAL_TRACE_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by accumulated alpha:%f",
             hwcNode->GetName().c_str(), hwcNode->GetId(), alpha);
         PrintHiperfLog(hwcNode, "accumulated alpha");
@@ -1203,14 +1206,7 @@ void RSUniHwcVisitor::PrintHiperfLog(const std::shared_ptr<RSSurfaceRenderNode>&
     const char* const disabledContext)
 {
 #ifdef HIPERF_TRACE_ENABLE
-    RS_LOGW("hiperf_surface: name:%{public}s disabled by %{public}s "
-        "surfaceRect:[%{public}d, %{public}d, %{public}d, %{public}d]->"
-        "[%{public}d, %{public}d, %{public}d, %{public}d]",
-        node->GetName().c_str(), disabledContext,
-        node->GetSrcRect().GetLeft(), node->GetSrcRect().GetRight(),
-        node->GetSrcRect().GetTop(), node->GetSrcRect().GetBottom(),
-        node->GetDstRect().GetLeft(), node->GetDstRect().GetRight(),
-        node->GetDstRect().GetTop(), node->GetDstRect().GetBottom());
+    PrintHiperfLog(node.get(), disabledContext);
 #endif
 }
 
