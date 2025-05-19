@@ -1668,7 +1668,7 @@ void RSProfiler::RecordStart(const ArgList& args)
 
     std::string defaultPath = RSFile::GetDefaultPath();
     std::string saveOption = args.String(0);
-    if (saveOption == "-f" && args.String(1)) {
+    if (saveOption == "-f" && !args.String(1).empty()) {
         defaultPath = args.String(1);
         HRPI("Record: defaultPath = %{public}s", defaultPath.c_str());
     }
