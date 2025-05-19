@@ -15,12 +15,80 @@
 
 #ifndef ROSEN_ENGINE_CORE_RENDER_UI_FILTER_BASE_H
 #define ROSEN_ENGINE_CORE_RENDER_UI_FILTER_BASE_H
+#include <tuple>
 
 #include "modifier/rs_property.h"
 #include "render/rs_render_filter_base.h"
 
 namespace OHOS {
 namespace Rosen {
+
+template<typename T, const char* Name>
+struct RSPropertyTag {
+    using ValueType = T;
+    static constexpr const char* Tag = Name;
+    RSProperty<T> value_;
+};
+
+template<typename T, const char* Name>
+struct RSAnimatablePropertyTag {
+    using ValueType = T;
+    static constexpr const char* Tag = Name;
+    RSAnimatableProperty<T> value_;
+};
+
+template<typename... PropertyTags>
+class RSPropertyGroup {
+public:
+    template<typename Tag>
+    constexpr const auto& Getter() const
+    {
+        static_assert((std::is_base_of_v<Tag, PropertyTags> || ...), "Target Property Not Contained.");
+        return std::make_shared<RSProperty<typename Tag::ValueType>>(std::get<Tag>(properties_).value_);
+    }
+
+    template<typename Tag>
+    constexpr void Setter(typename Tag::ValueType value)
+    {
+        static_assert((std::is_base_of_v<Tag, PropertyTags> || ...), "Target Property Not Contained.");
+        return std::get<Tag>(properties_).value_.Set(value);
+    }
+
+private:
+    std::tuple<PropertyTags...> properties_;
+};
+
+template<typename... PropertyTags>
+class RSAnimatablePropertyGroup {
+public:
+    template<typename Tag>
+    constexpr const auto& Getter() const
+    {
+        static_assert((std::is_base_of_v<Tag, PropertyTags> || ...), "Target Property Not Contained.");
+        return std::make_shared<RSAnimatableProperty<typename Tag::ValueType>>(std::get<Tag>(properties_).value_);
+    }
+
+    template<typename Tag>
+    constexpr void Setter(typename Tag::ValueType value)
+    {
+        static_assert((std::is_base_of_v<Tag, PropertyTags> || ...), "Target Property Not Contained.");
+        return std::get<Tag>(properties_).value_.Set(value);
+    }
+
+private:
+    std::tuple<PropertyTags...> properties_;
+};
+
+constexpr char BLUR_RADIUS_X_NAME[] = "BLUR_RADIUS_X";
+constexpr char BLUR_RADIUS_Y_NAME[] = "BLUR_RADIUS_Y";
+
+using BlurRadiusXTag = RSAnimatablePropertyTag<float, BLUR_RADIUS_X_NAME>;
+using BlurRadiusYTag = RSAnimatablePropertyTag<float, BLUR_RADIUS_Y_NAME>;
+
+class RSUIBlurFilter : public RSAnimatablePropertyGroup<BlurRadiusXTag, BlurRadiusYTag> {
+    RSUIBlurFilter() = default;
+    virtual ~RSUIBlurFilter() = default;
+};
 
 class RSC_EXPORT RSUIFilterParaBase : public RSPropertyBase, public std::enable_shared_from_this<RSUIFilterParaBase> {
 public:
