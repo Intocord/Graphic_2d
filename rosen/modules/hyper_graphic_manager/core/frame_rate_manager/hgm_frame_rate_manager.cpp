@@ -1263,8 +1263,6 @@ void HgmFrameRateManager::HandleVirtualDisplayEvent(pid_t pid, EventInfo eventIn
         eventInfo.minRefreshRate = curStrategy.min;
         eventInfo.maxRefreshRate = curStrategy.max;
         eventInfo.eventStatus = ADD_VOTE;
-        EventInfo eventInfo1 =
-        { .eventName = "VOTER_LOW", .minRefreshRate = 60, .maxRefreshRate = 60, .eventStatus = true };
         hgmFrameVoter_->DeliverVote(pid, eventInfo);
     }
 }
