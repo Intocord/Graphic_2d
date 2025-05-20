@@ -142,19 +142,19 @@ void HgmFrameRateManager::InitHgmFrameVoter() {
     voterLtpo->AddChild(voterPointer);
     voterLtpo->AddChild(voterScene);
     voterLtpo->AddChild(voterVideo);
-    hgmVoteNode.AddChild(voterThermal);
-    hgmVoteNode.AddChild(voterVirtualDisplayForCar);
-    hgmVoteNode.AddChild(voterVirtualDisplay);
-    hgmVoteNode.AddChild(voterMutiPhysicalScreen);
-    hgmVoteNode.AddChild(voterMutiSelfOwnedScreen);
-    hgmVoteNode.AddChild(voterPowerMode);
-    hgmVoteNode.AddChild(voterDisplayEngine);
-    hgmVoteNode.AddChild(voterGames);
-    hgmVoteNode.AddChild(voterAnco);
-    hgmVoteNode.AddChild(voterPageUrl);
-    hgmVoteNode.AddChild(voterPackages);
-    hgmVoteNode.AddChild(voterLtpo);
-    hgmVoteNode.AddChild(voterIdle);
+    hgmVoteNode->AddChild(voterThermal);
+    hgmVoteNode->AddChild(voterVirtualDisplayForCar);
+    hgmVoteNode->AddChild(voterVirtualDisplay);
+    hgmVoteNode->AddChild(voterMutiPhysicalScreen);
+    hgmVoteNode->AddChild(voterMutiSelfOwnedScreen);
+    hgmVoteNode->AddChild(voterPowerMode);
+    hgmVoteNode->AddChild(voterDisplayEngine);
+    hgmVoteNode->AddChild(voterGames);
+    hgmVoteNode->AddChild(voterAnco);
+    hgmVoteNode->AddChild(voterPageUrl);
+    hgmVoteNode->AddChild(voterPackages);
+    hgmVoteNode->AddChild(voterLtpo);
+    hgmVoteNode->AddChild(voterIdle);
     hgmFrameVoter_ = std::make_shared<HgmFrameVoter>(hgmVoteNode);
 
     hgmFrameVoter_->SetChangeRangeCallback([this] (const pid_t& pid,
@@ -1290,7 +1290,7 @@ void HgmFrameRateManager::HandleMultiSelfOwnedScreenEvent(pid_t pid, EventInfo e
 void HgmFrameRateManager::MarkVoteRangeChange(const pid_t& pid, const std::string& voterName, const VoteRange& voteRange)
 {
     VoteInfo resultVoteInfo;
-    resultVoteInfo.voterName = voterName
+    resultVoteInfo.voterName = voterName;
     resultVoteInfo.pid = pid;
     SetResultVoteInfo(resultVoteInfo, voteRange.first, voteRange.second);
     ProcessAdaptiveSync(resultVoteInfo.voterName);
@@ -1343,15 +1343,12 @@ void HgmFrameRateManager::MarkVoteChange(const std::string& voter)
         return;
     }
     auto& voteInfos = lastNode->GetVoteInfosRef();
-    if (!voteInfos) {
-        return;
-    }
     pid_t pid = 0;
     VoteRange voteRange{ OLED_NULL_HZ, OLED_NULL_HZ };
     if (!voteInfos.GetFirstValidVoteRange(pid, voteRange)) {
         return;
     }
-    std::string voterName =  = lastNode->GetName();
+    std::string voterName = lastNode->GetName();
     MarkVoteRangeChange(pid, voterName, voteRange);
 }
 

@@ -13,7 +13,7 @@
  * limitations under the License.
  */
 
-#include "hgm_main_voter.h"
+#include "hgm_frame_voter.h"
 #include <unordered_map>
 
 namespace OHOS::Rosen {
@@ -101,7 +101,7 @@ void HgmMergeStrategy::ByIntersection(VoteRange& voteRange0, const VoteRange& vo
 
 // ========== HgmVoteNode ==========
 HgmVoteNode::HgmVoteNode(IHgmSafeVoter& safeVote, const std::string& name, HgmMergeStrategy::MergeType mergeType)
-    : voteInfos_(HgmVoteInfos(safeVote)), name_(name), mergeType_(mergeType)
+    : name_(name), mergeType_(mergeType), voteInfos_(HgmVoteInfos(safeVote))
 {
 }
 
@@ -239,9 +239,7 @@ bool HgmFrameVoter::Process()
     if (lastNode) {
         voterName = lastNode->GetName();
         auto& voteInfos = lastNode->GetVoteInfosRef();
-        if (voteInfos) {
-            voteInfos.GetFirstValidVoteRange(pid, voteRange);
-        }
+        voteInfos.GetFirstValidVoteRange(pid, voteRange);
     }
     if (voteRange != voteRange_) {
         voteRange_ = voteRange;
