@@ -783,7 +783,7 @@ void RSUniHwcVisitor::CalcHwcNodeEnableByFilterRect(std::shared_ptr<RSSurfaceRen
             parentNode ? parentNode->GetId() : 0, filterNode.GetId());
         PrintHiperfLog(node, "filter rect");
         node->SetHardwareForcedDisabledState(true);
-        node->GetHwcRecorder().SetIntersectWithPreviousFilter(true);
+        node->GetHwcSurfaceRecorder().SetIntersectWithPreviousFilter(true);
         Statistics().UpdateHwcDisabledReasonForDFX(node->GetId(),
             HwcDisabledReasons::DISABLED_BY_FLITER_RECT, node->GetName());
     }
@@ -1132,12 +1132,12 @@ bool RSUniHwcVisitor::IsDisableHwcOnExpandScreen() const
 void RSUniHwcVisitor::UpdateHwcNodeInfo(RSSurfaceRenderNode& node,
     const Drawing::Matrix& absMatrix, bool subTreeSkipped)
 {
-    node.SetHardwareForcedDisabledState(node.GetHwcRecorder().IsIntersectWithPreviousFilter());
-    if (node.GetHwcRecorder().IsIntersectWithPreviousFilter()) {
+    node.SetHardwareForcedDisabledState(node.GetHwcSurfaceRecorder().IsIntersectWithPreviousFilter());
+    if (node.GetSurfaceHwcRecorder().IsIntersectWithPreviousFilter()) {
         RS_OPTIONAL_TRACE_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by node intersect with previous filter",
             node.GetName().c_str(), node.GetId());
     }
-    node.GetHwcRecorder().SetIntersectWithPreviousFilter(false);
+    node.GetHwcSurfaceRecorder().SetIntersectWithPreviousFilter(false);
     node.SetInFixedRotation(uniRenderVisitor_.displayNodeRotationChanged_ ||
                             uniRenderVisitor_.isScreenRotationAnimating_);
     if (!uniRenderVisitor_.IsHardwareComposerEnabled() || !node.IsDynamicHardwareEnable() ||

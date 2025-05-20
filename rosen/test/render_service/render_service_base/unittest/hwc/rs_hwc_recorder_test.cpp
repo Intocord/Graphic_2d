@@ -109,8 +109,8 @@ HWTEST_F(RSHwcRecorderTest, SetIntersectWithPreviousFilter_001, TestSize.Level1)
 {
     NodeId id = 0;
     RSSurfaceRenderNode node(id);
-    node.GetHwcRecorder().SetIntersectWithPreviousFilter(true);
-    ASSERT_TRUE(node.GetHwcRecorder().isIntersectWithPreviousFilter_);
+    node.GetHwcSurfaceRecorder().SetIntersectWithPreviousFilter(true);
+    ASSERT_TRUE(node.GetHwcSurfaceRecorder().isIntersectWithPreviousFilter_);
 }
 
 /**
@@ -123,7 +123,7 @@ HWTEST_F(RSHwcRecorderTest, IsIntersectWithPreviousFilter_001, TestSize.Level1)
 {
     NodeId id = 0;
     RSSurfaceRenderNode node(id);
-    node.GetHwcRecorder().SetIntersectWithPreviousFilter(true);
-    ASSERT_TRUE(node.GetHwcRecorder().IsIntersectWithPreviousFilter());
+    node.GetHwcSurfaceRecorder().SetIntersectWithPreviousFilter(true);
+    ASSERT_TRUE(node.GetHwcSurfaceRecorder().IsIntersectWithPreviousFilter());
 }
 } //namespace OHOS::Rosen
