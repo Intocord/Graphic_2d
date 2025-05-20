@@ -37,6 +37,7 @@
  * @version 1.0
  */
 
+#include "drawing_error_code.h"
 #include "drawing_types.h"
 
 #ifdef __cplusplus
@@ -100,6 +101,20 @@ OH_Drawing_Region* OH_Drawing_RegionCreate(void);
 bool OH_Drawing_RegionContains(OH_Drawing_Region* region, int32_t x, int32_t y);
 
 /**
+ * @brief Determines if the area contains multiple rectangles.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param region Indicates the pointer to an <b>OH_Drawing_Region</b> object.
+ * @param contain Indicates whether the region contains multiple rectangles.
+ * @return Returns the error code.
+ *         Returns {@link OH_DRAWING_SUCCESS} if the operation is successful.
+ *         Returns {@link OH_DRAWING_ERROR_INVALID_PARAMETER} if any of region or contain is nullptr.
+ * @since 16
+ * @version 1.0
+ */
+OH_Drawing_ErrorCode OH_Drawing_RegionIsComplex(const OH_Drawing_Region* region, bool* contain);
+
+/**
  * @brief Combines two regions.
  *
  * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
@@ -111,6 +126,22 @@ bool OH_Drawing_RegionContains(OH_Drawing_Region* region, int32_t x, int32_t y);
  * @version 1.0
  */
 bool OH_Drawing_RegionOp(OH_Drawing_Region* region, const OH_Drawing_Region* dst, OH_Drawing_RegionOpMode op);
+
+/**
+ * @brief Determines whether rect and region does not intersect.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param region Indicates the pointer to an <b>OH_Drawing_Region</b> object.
+ * @param rect Indicates the pointer to an <b>OH_Drawing_Rect</b> object.
+ * @param res Indicates whether the rectangle does not intersect with the region.
+ * @return Returns the error code.
+ *         Returns {@link OH_DRAWING_SUCCESS} if the operation is successful.
+ *         Returns {@link OH_DRAWING_ERROR_INVALID_PARAMETER} if any of region, rect or res is nullptr.
+ * @since 16
+ * @version 1.0
+ */
+OH_Drawing_ErrorCode OH_Drawing_RegionQuickReject(
+    const OH_Drawing_Region* region, const OH_Drawing_Rect* rect, bool* res);
 
 /**
  * @brief Set the region to the specified rect.

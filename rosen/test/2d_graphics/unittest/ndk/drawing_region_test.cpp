@@ -160,6 +160,72 @@ HWTEST_F(NativeDrawingRegionTest, NativeDrawingSetPathTest_region005, TestSize.L
     OH_Drawing_PathDestroy(path);
     OH_Drawing_RectDestroy(rect);
 }
+
+/*
+ * @tc.name: NativeDrawingRegionQuickRejectTest001
+ * @tc.desc: test for determines whether rect and region does not intersect.
+ * @tc.type: FUNC
+ * @tc.require: IAWND2
+ */
+HWTEST_F(NativeDrawingRegionTest, NativeDrawingRegionQuickRejectTest001, TestSize.Level1)
+{
+    OH_Drawing_Region* region = OH_Drawing_RegionCreate();
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(10.0f, 20.0f, 100.0f, 50.0f);
+    ASSERT_TRUE(region != nullptr);
+    ASSERT_TRUE(rect != nullptr);
+    bool disjoint = false;
+    EXPECT_EQ(OH_Drawing_RegionQuickReject(region, rect, &disjoint), OH_DRAWING_SUCCESS);
+    EXPECT_TRUE(disjoint);
+    EXPECT_EQ(OH_Drawing_RegionQuickReject(region, rect, nullptr), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_RegionQuickReject(region, nullptr, &disjoint), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_RegionQuickReject(nullptr, rect, &disjoint), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    
+    OH_Drawing_RegionSetRect(region, rect);
+    OH_Drawing_Rect* testRect = OH_Drawing_RectCreate(200.0f, 300.0f, 200.0f, 400.0f);
+    EXPECT_EQ(OH_Drawing_RegionQuickReject(region, testRect, &disjoint), OH_DRAWING_SUCCESS);
+    EXPECT_TRUE(disjoint);
+
+    OH_Drawing_Rect* rectIntersect = OH_Drawing_RectCreate(20.0f, 30.0f, 90.0f, 40.0f);
+    EXPECT_EQ(OH_Drawing_RegionQuickReject(region, rectIntersect, &disjoint), OH_DRAWING_SUCCESS);
+    EXPECT_FALSE(disjoint);
+    OH_Drawing_RegionDestroy(region);
+    OH_Drawing_RectDestroy(rect);
+    OH_Drawing_RectDestroy(testRect);
+    OH_Drawing_RectDestroy(rectIntersect);
+}
+
+/*
+ * @tc.name: NativeDrawingRegionIsComplexTest001
+ * @tc.desc: test for determines if the area contains multiple rectangles.
+ * @tc.type: FUNC
+ * @tc.require: IAWND2
+ */
+HWTEST_F(NativeDrawingRegionTest, NativeDrawingRegionIsComplexTest001, TestSize.Level1)
+{
+    OH_Drawing_Region* region = OH_Drawing_RegionCreate();
+    ASSERT_TRUE(region != nullptr);
+    bool contain = true;
+    EXPECT_EQ(OH_Drawing_RegionIsComplex(region, &contain), OH_DRAWING_SUCCESS);
+    EXPECT_FALSE(contain);
+    EXPECT_EQ(OH_Drawing_RegionIsComplex(region, nullptr), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_RegionIsComplex(nullptr, &contain), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(10.0f, 20.0f, 100.0f, 50.0f);
+    OH_Drawing_RegionSetRect(region, rect);
+    EXPECT_EQ(OH_Drawing_RegionIsComplex(region, &contain), OH_DRAWING_SUCCESS);
+    EXPECT_FALSE(contain);
+
+    OH_Drawing_Region* testRegion = OH_Drawing_RegionCreate();
+    OH_Drawing_Rect* testRect = OH_Drawing_RectCreate(30.0f, 40.0f, 80.0f, 70.0f);
+    OH_Drawing_RegionSetRect(testRegion, testRect);
+    OH_Drawing_RegionOp(region, testRegion, REGION_OP_MODE_UNION);
+    EXPECT_EQ(OH_Drawing_RegionIsComplex(region, &contain), OH_DRAWING_SUCCESS);
+    EXPECT_TRUE(contain);
+    OH_Drawing_RegionDestroy(region);
+    OH_Drawing_RegionDestroy(testRegion);
+    OH_Drawing_RectDestroy(rect);
+    OH_Drawing_RectDestroy(testRect);
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

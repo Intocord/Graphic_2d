@@ -73,6 +73,36 @@ void NativeDrawingRegionTest001(const uint8_t* data, size_t size)
     OH_Drawing_RegionDestroy(nullptr);
 }
 
+void NativeDrawingRegionTest002(const uint8_t* data, size_t size)
+{
+    if (data == nullptr || size < DATA_MIN_SIZE) {
+        return;
+    }
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    OH_Drawing_Region* region = OH_Drawing_RegionCreate();
+    float left = GetObject<float>();
+    float top = GetObject<float>();
+    float right = GetObject<float>();
+    float bottom = GetObject<float>();
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(left, top, right, bottom);
+    bool contain = true;
+    OH_Drawing_RegionIsComplex(region, &contain);
+    OH_Drawing_RegionIsComplex(nullptr, &contain);
+    OH_Drawing_RegionQuickReject(region, rect, &contain);
+    OH_Drawing_RegionQuickReject(nullptr, rect, &contain);
+    contain = false;
+    OH_Drawing_RegionIsComplex(region, &contain);
+    OH_Drawing_RegionIsComplex(region, nullptr);
+    OH_Drawing_RegionQuickReject(region, rect, &contain);
+    OH_Drawing_RegionQuickReject(region, rect, nullptr);
+    OH_Drawing_RegionDestroy(region);
+    OH_Drawing_RectDestroy(rect);
+}
+
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
@@ -82,5 +112,6 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
 {
     /* Run your code on data */
     OHOS::Rosen::Drawing::NativeDrawingRegionTest001(data, size);
+    OHOS::Rosen::Drawing::NativeDrawingRegionTest002(data, size);
     return 0;
 }

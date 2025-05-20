@@ -23,6 +23,7 @@
 #include "utils/data.h"
 #include "utils/region.h"
 #include "utils/log.h"
+#include "utils/performanceCaculate.h"
 #include "skia_path.h"
 
 namespace OHOS {
@@ -70,6 +71,12 @@ bool SkiaRegion::GetBoundaryPath(Path* path) const
     return res;
 }
 
+bool SkiaRegion::IsComplex() const
+{
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
+    return skRegion_->isComplex();
+}
+
 bool SkiaRegion::IsIntersects(const Region& other) const
 {
     auto skRegion = other.GetImpl<SkiaRegion>()->GetSkRegion();
@@ -115,6 +122,7 @@ bool SkiaRegion::Op(const Region& region, RegionOp op)
 bool SkiaRegion::QuickReject(const RectI& rectI) const
 {
     auto skIRect = SkIRect::MakeLTRB(rectI.GetLeft(), rectI.GetTop(), rectI.GetRight(), rectI.GetBottom());
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
     return skRegion_->quickReject(skIRect);
 }
 

@@ -19,6 +19,7 @@
 #include "path_napi/js_path.h"
 #include "native_value.h"
 #include "js_drawing_utils.h"
+#include "utils/performanceCaculate.h"
 
 namespace OHOS::Rosen {
 namespace Drawing {
@@ -29,6 +30,7 @@ napi_value JsRegion::Init(napi_env env, napi_value exportObj)
     napi_property_descriptor properties[] = {
         DECLARE_NAPI_FUNCTION("isPointContained", JsRegion::IsPointContained),
         DECLARE_NAPI_FUNCTION("isRegionContained", JsRegion::IsRegionContained),
+        DECLARE_NAPI_FUNCTION("isComplex", JsRegion::IsComplex),
         DECLARE_NAPI_FUNCTION("op", JsRegion::Op),
         DECLARE_NAPI_FUNCTION("quickReject", JsRegion::QuickReject),
         DECLARE_NAPI_FUNCTION("setRect", JsRegion::SetRect),
@@ -137,6 +139,24 @@ napi_value JsRegion::OnIsRegionContained(napi_env env, napi_callback_info info)
     }
 
     return CreateJsValue(env, m_region->IsRegionContained(*other->GetRegion()));
+}
+
+napi_value JsRegion::IsComplex(napi_env env, napi_callback_info info)
+{
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
+    JsRegion* me = CheckParamsAndGetThis<JsRegion>(env, info);
+    return (me != nullptr) ? me->OnIsComplex(env, info) : nullptr;
+}
+
+napi_value JsRegion::OnIsComplex(napi_env env, napi_callback_info info)
+{
+    if (m_region == nullptr) {
+        ROSEN_LOGE("JsRegion::OnIsComplex region is nullptr");
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+    }
+
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
+    return CreateJsValue(env, m_region->IsComplex());
 }
 
 napi_value JsRegion::Op(napi_env env, napi_callback_info info)

@@ -287,6 +287,25 @@ HWTEST_F(RegionTest, CloneTest001, TestSize.Level1)
     other2 = region2;
     EXPECT_TRUE(region2.Contains(15, 15));
 }
+
+/**
+ * @tc.name: IsComplexTest001
+ * @tc.desc: test for IsComplex function
+ * @tc.type: FUNC
+ * @tc.require: IAWND2
+ */
+HWTEST_F(RegionTest, IsComplexTest001, TestSize.Level1)
+{
+    std::unique_ptr<Region> region = std::make_unique<Region>();
+    ASSERT_TRUE(region != nullptr);
+    RectI rectI(10, 20, 100, 50);
+    RectI otherRectI(30, 40, 80, 70);
+    region->SetRect(rectI);
+    Region other;
+    other.SetRect(otherRectI);
+    EXPECT_TRUE(region->Op(other, RegionOp::UNION));
+    EXPECT_TRUE(region->IsComplex());
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
