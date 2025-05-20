@@ -783,7 +783,7 @@ void RSUniHwcVisitor::CalcHwcNodeEnableByFilterRect(std::shared_ptr<RSSurfaceRen
             parentNode ? parentNode->GetId() : 0, filterNode.GetId());
         PrintHiperfLog(node, "filter rect");
         node->SetHardwareForcedDisabledState(true);
-        node->GetHwcSurfaceRecorder().SetIntersectWithPreviousFilter(true);
+        node->HwcSurfaceRecorder().SetIntersectWithPreviousFilter(true);
         Statistics().UpdateHwcDisabledReasonForDFX(node->GetId(),
             HwcDisabledReasons::DISABLED_BY_FLITER_RECT, node->GetName());
     }
