@@ -66,6 +66,11 @@ void NativeDrawingRegionTest001(const uint8_t* data, size_t size)
     OH_Drawing_RegionSetPath(nullptr, path, dst);
     OH_Drawing_RegionSetPath(region, path, dst);
 
+    bool returnValue = GetObject<bool>();
+    OH_Drawing_RegionIsRect(region, &returnValue);
+    OH_Drawing_RegionIsRect(nullptr, &returnValue);
+    OH_Drawing_RegionIsRect(region, nullptr);
+
     OH_Drawing_RegionDestroy(region);
     OH_Drawing_RegionDestroy(dst);
     OH_Drawing_RectDestroy(rect);
@@ -73,6 +78,124 @@ void NativeDrawingRegionTest001(const uint8_t* data, size_t size)
     OH_Drawing_RegionDestroy(nullptr);
 }
 
+void NativeDrawingRegionTest002(const uint8_t* data, size_t size)
+{
+    if (data == nullptr || size < DATA_MIN_SIZE) {
+        return;
+    }
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    OH_Drawing_Region* region = OH_Drawing_RegionCreate();
+    OH_Drawing_Region* dst = OH_Drawing_RegionCreate();
+    float left = GetObject<float>();
+    float top = GetObject<float>();
+    float right = GetObject<float>();
+    float bottom = GetObject<float>();
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(left, top, right, bottom);
+    OH_Drawing_RegionSetRect(region, rect);
+    OH_Drawing_RegionSetRect(dst, rect);
+
+    bool res;
+    OH_Drawing_RegionEquals(nullptr, dst, &res);
+    OH_Drawing_RegionEquals(region, dst, &res);
+
+    int32_t x = GetObject<int32_t>();
+    int32_t y = GetObject<int32_t>();
+    OH_Drawing_RegionTranslate(nullptr, x, y, dst);
+    OH_Drawing_RegionTranslate(region, x, y, dst);
+
+    OH_Drawing_RegionQuickContains(nullptr, rect, &res);
+    OH_Drawing_RegionQuickContains(dst, rect, &res);
+
+    OH_Drawing_RegionQuickRejectWithRegion(nullptr, dst, &res);
+    OH_Drawing_RegionQuickRejectWithRegion(region, dst, &res);
+
+    uint32_t op = GetObject<uint32_t>();
+    OH_Drawing_RegionOpWithRect(nullptr, rect, dst,
+        static_cast<OH_Drawing_RegionOpMode>(op % OPMODE_SIZE), &res);
+    OH_Drawing_RegionOpWithRect(region, rect, dst,
+        static_cast<OH_Drawing_RegionOpMode>(op % OPMODE_SIZE), &res);
+
+    OH_Drawing_RegionGetBounds(nullptr, rect);
+    OH_Drawing_RegionGetBounds(region, rect);
+
+    OH_Drawing_RegionDestroy(region);
+    OH_Drawing_RegionDestroy(dst);
+    OH_Drawing_RectDestroy(rect);
+}
+
+void NativeDrawingRegionTest003(const uint8_t* data, size_t size)
+{
+    if (data == nullptr || size < DATA_MIN_SIZE) {
+        return;
+    }
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    OH_Drawing_Region* region = OH_Drawing_RegionCreate();
+    float left = GetObject<float>();
+    float top = GetObject<float>();
+    float right = GetObject<float>();
+    float bottom = GetObject<float>();
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(left, top, right, bottom);
+    bool contain = true;
+    OH_Drawing_RegionIsComplex(region, &contain);
+    OH_Drawing_RegionIsComplex(nullptr, &contain);
+    OH_Drawing_RegionQuickReject(region, rect, &contain);
+    OH_Drawing_RegionQuickReject(nullptr, rect, &contain);
+    contain = false;
+    OH_Drawing_RegionIsComplex(region, &contain);
+    OH_Drawing_RegionIsComplex(region, nullptr);
+    OH_Drawing_RegionQuickReject(region, rect, &contain);
+    OH_Drawing_RegionQuickReject(region, rect, nullptr);
+    OH_Drawing_RegionDestroy(region);
+    OH_Drawing_RectDestroy(rect);
+}
+
+void NativeDrawingRegionTest004(const uint8_t* data, size_t size)
+{
+    if (data == nullptr || size < DATA_MIN_SIZE) {
+        return;
+    }
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    float left = GetObject<float>();
+    float top = GetObject<float>();
+    float right = GetObject<float>();
+    float bottom = GetObject<float>();
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(left, top, right, bottom);
+
+    OH_Drawing_Region* setRegion = OH_Drawing_RegionCreate();
+    OH_Drawing_Region* copyRegion = OH_Drawing_RegionCreate();
+    bool result = GetObject<bool>();
+    OH_Drawing_RegionSetRegion(setRegion, copyRegion, &result);
+    OH_Drawing_RegionSetRect(setRegion, rect);
+    OH_Drawing_RegionSetRegion(nullptr, copyRegion, &result);
+    OH_Drawing_RegionSetRegion(setRegion, nullptr, &result);
+    OH_Drawing_RegionSetRegion(setRegion, copyRegion, nullptr);
+
+    OH_Drawing_Region* regionIsEmpty = OH_Drawing_RegionCreate();
+    bool isEmpty = GetObject<bool>();
+    OH_Drawing_RegionIsEmpty(regionIsEmpty, &isEmpty);
+    OH_Drawing_RegionSetRect(regionIsEmpty, rect);
+    OH_Drawing_RegionIsEmpty(regionIsEmpty, &isEmpty);
+    OH_Drawing_RegionIsEmpty(nullptr, &isEmpty);
+    OH_Drawing_RegionIsEmpty(regionIsEmpty, nullptr);
+
+    OH_Drawing_RegionDestroy(regionIsEmpty);
+    OH_Drawing_RegionDestroy(setRegion);
+    OH_Drawing_RegionDestroy(copyRegion);
+    OH_Drawing_RectDestroy(rect);
+    OH_Drawing_RegionDestroy(nullptr);
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
@@ -82,5 +205,8 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
 {
     /* Run your code on data */
     OHOS::Rosen::Drawing::NativeDrawingRegionTest001(data, size);
+    OHOS::Rosen::Drawing::NativeDrawingRegionTest002(data, size);
+    OHOS::Rosen::Drawing::NativeDrawingRegionTest003(data, size);
+    OHOS::Rosen::Drawing::NativeDrawingRegionTest004(data, size);
     return 0;
 }
