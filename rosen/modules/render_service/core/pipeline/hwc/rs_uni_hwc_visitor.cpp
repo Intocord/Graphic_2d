@@ -113,19 +113,17 @@ void RSUniHwcVisitor::UpdateDstRect(RSSurfaceRenderNode& node, const RectI& absR
     auto offsetX = node.GetHwcGlobalPositionEnabled() ? uniRenderVisitor_.curDisplayNode_->GetDisplayOffsetX() : 0;
     auto offsetY = node.GetHwcGlobalPositionEnabled() ? uniRenderVisitor_.curDisplayNode_->GetDisplayOffsetY() : 0;
     auto screenManager = CreateOrGetScreenManager();
-    auto calScreenInfo = uniRenderVisitor_.screenInfo_;
-    if (node.IsHwcCrossNode() && screenManager && calScreenInfo.id != screenManager->GetDefaultScreenId())
-    {
-        calScreenInfo = screenManager->QueryDefaultScreenInfo();
-    }
-    dstRect.left_ = static_cast<int>(std::round(dstRect.left_ *
-        calScreenInfo.GetRogWidthRatio()) + offsetX);
-    dstRect.top_ = static_cast<int>(std::round(dstRect.top_ *
-        calScreenInfo.GetRogHeightRatio()) + offsetY);
-    dstRect.width_ = static_cast<int>(std::round(dstRect.width_ *
-        calScreenInfo.GetRogWidthRatio()));
-    dstRect.height_ = static_cast<int>(std::round(dstRect.height_ *
-        calScreenInfo.GetRogHeightRatio()));
+    const auto& screenInfo = node.IsHwcCrossNode() &&
+        uniRenderVisitor_.screenInfo_.id != screenManager->GetDefaultScreenId() ?
+        screenManager->QueryDefaultScreenInfo() : uniRenderVisitor_.screenInfo_;
+    dstRect.left_ = static_cast<int>(std::ceil(dstRect.left_ *
+        screenInfo.GetRogWidthRatio()) + offsetX);
+    dstRect.top_ = static_cast<int>(std::ceil(dstRect.top_ *
+        screenInfo.GetRogHeightRatio()) + offsetY);
+    dstRect.width_ = static_cast<int>(std::floor(dstRect.width_ *
+        screenInfo.GetRogWidthRatio()));
+    dstRect.height_ = static_cast<int>(std::floor(dstRect.height_ *
+        screenInfo.GetRogHeightRatio()));
 
     if (uniRenderVisitor_.curSurfaceNode_ && (node.GetId() != uniRenderVisitor_.curSurfaceNode_->GetId()) &&
         !node.GetHwcGlobalPositionEnabled()) {
