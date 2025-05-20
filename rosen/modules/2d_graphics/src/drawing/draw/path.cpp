@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021-2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2021-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -223,6 +223,16 @@ PathFillType Path::GetFillStyle() const
 bool Path::Interpolate(const Path& ending, scalar weight, Path& out)
 {
     return impl_->Interpolate(ending, weight, out);
+}
+
+bool Path::IsInterpolate(const Path& other)
+{
+    return impl_->IsInterpolate(other);
+}
+ 
+void Path::Approximate(scalar acceptableError, std::vector<scalar>& points)
+{
+    return impl_->Approximate(acceptableError, points);
 }
 
 bool Path::BuildFromInterpolate(const Path& src, const Path& ending, scalar weight)

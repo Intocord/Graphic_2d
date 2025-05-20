@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022-2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2022-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -919,6 +919,213 @@ HWTEST_F(NativeDrawingPathTest, NativeDrawingPathTest_PathGetSegment039, TestSiz
 
     OH_Drawing_PathDestroy(newPath);
     OH_Drawing_PathDestroy(path);
+}
+HWTEST_F(NativeDrawingPathTest, NativeDrawingPathTest_PathApproximate001, TestSize.Level1)
+{
+    OH_Drawing_Path* path = OH_Drawing_PathCreate();
+    EXPECT_NE(path, nullptr);
+
+    // 创建二次贝塞尔曲线
+    OH_Drawing_PathMoveTo(path, 0, 0);
+    OH_Drawing_PathQuadTo(path, 50, 50, 100, 0);
+
+    float acceptableError = 0.5f;
+    float points[100] = {0};
+    uint32_t count = 100;
+
+    // 调用接口
+    EXPECT_EQ(OH_Drawing_PathApproximate(path, acceptableError, points, &count), OH_DRAWING_SUCCESS);
+    EXPECT_EQ(count, 15);
+
+    // 验证返回的点数据
+    for (uint32_t i = 0; i < count; i += 3) {
+        printf("Fraction: %f, X: %f, Y: %f\n", points[i], points[i + 1], points[i + 2]);
+    }
+
+    OH_Drawing_PathDestroy(path);
+}
+/*
+ * @tc.name: NativeDrawingPathTest_PathApproximate040
+ * @tc.desc: test for OH_Drawing_PathApproximate.
+ * @tc.type: FUNC
+ * @tc.require: AR000GTO5R
+ */
+HWTEST_F(NativeDrawingPathTest, NativeDrawingPathTest_PathApproximate040, TestSize.Level1)
+{
+// 创建路径对象
+    OH_Drawing_Path* path = OH_Drawing_PathCreate();
+    EXPECT_NE(path, nullptr);
+
+    // 测试空指针参数
+    float acceptableError = 0.5f;
+    uint32_t count = 100;
+    float points[100] = {0};
+    EXPECT_EQ(OH_Drawing_PathApproximate(nullptr, acceptableError, points, &count), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_PathApproximate(path, -1.0f, points, &count), OH_DRAWING_ERROR_PARAMETER_OUT_OF_RANGE);
+    EXPECT_EQ(OH_Drawing_PathApproximate(path, acceptableError, nullptr, &count), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_PathApproximate(path, acceptableError, points, nullptr), OH_DRAWING_ERROR_INVALID_PARAMETER);
+
+    // 测试路径为空的情况
+    EXPECT_EQ(OH_Drawing_PathApproximate(path, acceptableError, points, &count), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(count, 0);
+
+    OH_Drawing_PathReset(path);
+    // 测试路径包含简单的直线路径
+    OH_Drawing_PathMoveTo(path, 0, 0);
+    OH_Drawing_PathLineTo(path, 100, 100);
+    EXPECT_EQ(OH_Drawing_PathApproximate(path, acceptableError, points, &count), OH_DRAWING_SUCCESS);
+    EXPECT_GT(count, 0);
+
+    // 验证返回的点数据
+    EXPECT_EQ(count % 3, 0); // 每个点包含3个值
+    for (uint32_t i = 0; i < count; i += 3) {
+        scalar fraction = points[i];
+        scalar x = points[i + 1];
+        scalar y = points[i + 2];
+        // 打印拟合结果
+        printf("Fraction: %f, X: %f, Y: %f\n", fraction, x, y);
+        // 验证 fraction 在 [0, 1] 范围内
+        EXPECT_GE(fraction, 0.0f);
+        EXPECT_LE(fraction, 1.0f);
+    }
+    OH_Drawing_PathReset(path);
+    uint32_t count2 = 100;
+    float points2[100] = {0};
+    // 测试路径包含复杂的曲线路径
+    OH_Drawing_PathMoveTo(path, 0, 0);
+    OH_Drawing_PathQuadTo(path, 50, 50, 100, 0);
+    EXPECT_EQ(OH_Drawing_PathApproximate(path, acceptableError, points2, &count2), OH_DRAWING_SUCCESS);
+    EXPECT_GT(count2, 0);
+    EXPECT_EQ(count2, 15);
+
+    // 验证返回的点数据
+    EXPECT_EQ(count2 % 3, 0); // 每个点包含3个值
+    for (uint32_t i = 0; i < count2; i += 3) {
+        scalar fraction = points2[i];
+        scalar x = points2[i + 1];
+        scalar y = points2[i + 2];
+        // 打印拟合结果
+        printf("Fraction: %f, X: %f, Y: %f\n", fraction, x, y);
+        // 验证 fraction 在 [0, 1] 范围内
+        EXPECT_GE(fraction, 0.0f);
+        EXPECT_LE(fraction, 1.0f);
+    }
+
+    // 销毁路径对象
+    OH_Drawing_PathDestroy(path);
+}
+
+/*
+ * @tc.name: NativeDrawingPathTest_PathInterpolate041
+ * @tc.desc: test for Interpolates between two paths based on a given weight.
+ * @tc.type: FUNC
+ * @tc.require: AR000GTO5R
+ */
+HWTEST_F(NativeDrawingPathTest, NativeDrawingPathTest_PathInterpolate041, TestSize.Level1)
+{
+    OH_Drawing_Path* path = OH_Drawing_PathCreate();
+    OH_Drawing_PathMoveTo(path, 50, 50);
+    OH_Drawing_PathLineTo(path, 100, 100);
+    OH_Drawing_PathLineTo(path, 200, 200);
+    OH_Drawing_Path* otherPath1 = OH_Drawing_PathCreate();
+    OH_Drawing_PathMoveTo(otherPath1, 80, 200);
+    OH_Drawing_PathLineTo(otherPath1, 300, 300);
+    OH_Drawing_Path* otherPath2 = OH_Drawing_PathCreate();
+    OH_Drawing_PathMoveTo(otherPath2, 100, 50);
+    OH_Drawing_PathLineTo(otherPath2, 200, 300);
+    OH_Drawing_PathLineTo(otherPath2, 300, 400);
+    OH_Drawing_Path* interpolatedPath = OH_Drawing_PathCreate();
+    bool result = false;
+
+    EXPECT_EQ(OH_Drawing_PathInterpolate(path, otherPath2, 2.0, &result, interpolatedPath),
+        OH_DRAWING_ERROR_PARAMETER_OUT_OF_RANGE);
+    EXPECT_EQ(OH_Drawing_PathInterpolate(path, otherPath2, -1.0, &result, interpolatedPath),
+        OH_DRAWING_ERROR_PARAMETER_OUT_OF_RANGE);
+
+    EXPECT_EQ(OH_Drawing_PathInterpolate(nullptr, otherPath2, 0.5, &result, interpolatedPath),
+        OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_PathInterpolate(path, nullptr, 0.5, &result, interpolatedPath),
+        OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_PathInterpolate(path, otherPath2, 0.5, nullptr, interpolatedPath),
+        OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_PathInterpolate(path, otherPath2, 0.5, &result, nullptr),
+        OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(result, false);
+
+    EXPECT_EQ(OH_Drawing_PathInterpolate(path, otherPath1, 0.0, &result, interpolatedPath), OH_DRAWING_SUCCESS);
+    EXPECT_EQ(result, false);
+    EXPECT_EQ(OH_Drawing_PathInterpolate(path, otherPath1, 0.5, &result, interpolatedPath), OH_DRAWING_SUCCESS);
+    EXPECT_EQ(result, false);
+    EXPECT_EQ(OH_Drawing_PathInterpolate(path, otherPath1, 1.0, &result, interpolatedPath), OH_DRAWING_SUCCESS);
+    EXPECT_EQ(result, false);
+
+    EXPECT_EQ(OH_Drawing_PathInterpolate(path, otherPath2, 0.0, &result, interpolatedPath), OH_DRAWING_SUCCESS);
+    EXPECT_EQ(result, true);
+    EXPECT_EQ(OH_Drawing_PathInterpolate(path, otherPath2, 0.5, &result, interpolatedPath), OH_DRAWING_SUCCESS);
+    EXPECT_EQ(result, true);
+    EXPECT_EQ(OH_Drawing_PathInterpolate(path, otherPath2, 1.0, &result, interpolatedPath), OH_DRAWING_SUCCESS);
+    EXPECT_EQ(result, true);
+    
+    OH_Drawing_PathDestroy(otherPath1);
+    OH_Drawing_PathDestroy(otherPath2);
+    OH_Drawing_PathDestroy(interpolatedPath);
+    OH_Drawing_PathDestroy(path);
+}
+
+/*
+ * @tc.name: NativeDrawingPathTest_PathIsInterpolate042
+ * @tc.desc: test for OH_Drawing_PathIsInterpolate.
+ * @tc.type: FUNC
+ * @tc.require: AR000GTO5R
+ */
+HWTEST_F(NativeDrawingPathTest, NativeDrawingPathTest_PathIsInterpolate042, TestSize.Level1)
+{
+    // 创建两个路径对象
+    OH_Drawing_Path* path1 = OH_Drawing_PathCreate();
+    OH_Drawing_Path* path2 = OH_Drawing_PathCreate();
+    bool result = false;
+
+    // 测试空指针参数
+    EXPECT_EQ(OH_Drawing_PathIsInterpolate(nullptr, path2, &result), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_PathIsInterpolate(path1, nullptr, &result), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_PathIsInterpolate(path1, path2, nullptr), OH_DRAWING_ERROR_INVALID_PARAMETER);
+
+    // 测试两个空路径
+    EXPECT_EQ(OH_Drawing_PathIsInterpolate(path1, path2, &result), OH_DRAWING_SUCCESS);
+    EXPECT_EQ(result, true);
+
+    // 测试两个路径结构不同的情况
+    OH_Drawing_PathMoveTo(path1, 0, 0);
+    OH_Drawing_PathLineTo(path1, 100, 100);
+    OH_Drawing_PathMoveTo(path2, 50, 50);
+    OH_Drawing_PathQuadTo(path2, 75, 75, 100, 100);
+    EXPECT_EQ(OH_Drawing_PathIsInterpolate(path1, path2, &result), OH_DRAWING_SUCCESS);
+    EXPECT_EQ(result, false);
+
+    // 测试两个路径结构相同的情况
+    OH_Drawing_PathReset(path2);
+    OH_Drawing_PathMoveTo(path2, 0, 1);
+    OH_Drawing_PathLineTo(path2, 200, 200);
+    EXPECT_EQ(OH_Drawing_PathIsInterpolate(path1, path2, &result), OH_DRAWING_SUCCESS);
+    EXPECT_EQ(result, true);
+
+    // 测试路径中包含 CONIC 操作的情况
+    OH_Drawing_PathConicTo(path1, 150, 150, 200, 200, 0.5f);
+    OH_Drawing_PathConicTo(path2, 150, 150, 200, 200, 0.5f);
+    EXPECT_EQ(OH_Drawing_PathIsInterpolate(path1, path2, &result), OH_DRAWING_SUCCESS);
+    EXPECT_EQ(result, true);
+
+    // 测试路径中包含不同权重的 CONIC 操作
+    OH_Drawing_PathReset(path2);
+    OH_Drawing_PathMoveTo(path2, 0, 0);
+    OH_Drawing_PathLineTo(path2, 100, 100);
+    OH_Drawing_PathConicTo(path2, 150, 150, 200, 200, 0.8f); // 不同权重
+    EXPECT_EQ(OH_Drawing_PathIsInterpolate(path1, path2, &result), OH_DRAWING_SUCCESS);
+    EXPECT_EQ(result, false);
+
+    // 销毁路径对象
+    OH_Drawing_PathDestroy(path1);
+    OH_Drawing_PathDestroy(path2);
 }
 } // namespace Drawing
 } // namespace Rosen

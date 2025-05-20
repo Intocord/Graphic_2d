@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021-2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2021-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -14,17 +14,21 @@
  */
 
 #include "skia_path.h"
+#include <map>
 
 #include "include/core/SkMatrix.h"
 #include "include/pathops/SkPathOps.h"
 #include "include/utils/SkParsePath.h"
 #include "include/core/SkString.h"
 #include "skia_matrix.h"
+#include "skia_path_iter.h"
 
+#include "src/core/SkGeometry.h"
 #include "src/core/SkReadBuffer.h"
 #include "src/core/SkWriteBuffer.h"
 
 #include "draw/path.h"
+#include "draw/path_iterator.h"
 #include "utils/data.h"
 #include "utils/log.h"
 
@@ -299,6 +303,192 @@ bool SkiaPath::Interpolate(const Path& ending, scalar weight, Path& out)
         isChanged_ = true;
     }
     return isSuccess;
+}
+
+bool SkiaPath::IsInterpolate(const Path& other)
+{
+    bool isSuccess = false;
+    auto skPathImpl = other.GetImpl<SkiaPath>();
+    if (skPathImpl != nullptr) {
+        SkPath interp;
+        isSuccess = path_.isInterpolatable(skPathImpl->GetPath());
+    }
+    return isSuccess;
+}
+
+using BezierCalculation = SkPoint (*)(float t, const SkPoint* points);
+
+static void AddMove(std::vector<SkPoint>& segmentPoints, std::vector<float>& lengths, const SkPoint& point)
+{
+    float length = lengths.empty() ? 0.0f : lengths.back();
+    segmentPoints.push_back(point);
+    lengths.push_back(length);
+}
+
+static void AddLine(std::vector<SkPoint>& segmentPoints, std::vector<float>& lengths, const SkPoint& toPoint)
+{
+    if (segmentPoints.empty()) {
+        segmentPoints.push_back(SkPoint::Make(0, 0));
+        lengths.push_back(0);
+    } else if (segmentPoints.back() == toPoint) {
+        return; // Empty line
+    }
+    float length = lengths.back() + SkPoint::Distance(segmentPoints.back(), toPoint);
+    segmentPoints.push_back(toPoint);
+    lengths.push_back(length);
+}
+
+static float QuadraticCoordinateCalculation(float t, float p0, float p1, float p2)
+{
+    float oneMinusT = 1 - t;
+    return oneMinusT * ((oneMinusT * p0) + (t * p1)) + t * ((oneMinusT * p1) + (t * p2));
+}
+
+static SkPoint QuadraticBezierCalculation(float t, const SkPoint* points)
+{
+    float x = QuadraticCoordinateCalculation(t, points[0].x(), points[1].x(), points[2].x());
+    float y = QuadraticCoordinateCalculation(t, points[0].y(), points[1].y(), points[2].y());
+    return SkPoint::Make(x, y);
+}
+
+static float CubicCoordinateCalculation(float t, float p0, float p1, float p2, float p3)
+{
+    float oneMinusT = 1 - t;
+    float oneMinusTSquared = oneMinusT * oneMinusT;
+    float oneMinusTCubed = oneMinusTSquared * oneMinusT;
+    float tSquared = t * t;
+    float tCubed = tSquared * t;
+    return (oneMinusTCubed * p0) + (3 * oneMinusTSquared * t * p1) +
+           (3 * oneMinusT * tSquared * p2) + (tCubed * p3);
+}
+
+static SkPoint CubicBezierCalculation(float t, const SkPoint* points)
+{
+    float x = CubicCoordinateCalculation(t, points[0].x(), points[1].x(), points[2].x(), points[3].x());
+    float y = CubicCoordinateCalculation(t, points[0].y(), points[1].y(), points[2].y(), points[3].y());
+    return SkPoint::Make(x, y);
+}
+
+static bool SubdividePoints(const SkPoint* points, BezierCalculation bezierFunction,
+                            float t0, const SkPoint& p0, float t1, const SkPoint& p1,
+                            float& midT, SkPoint& midPoint, float errorSquared)
+{
+    midT = (t1 + t0) / 2;
+    float midX = (p1.x() + p0.x()) / 2;
+    float midY = (p1.y() + p0.y()) / 2;
+
+    midPoint = bezierFunction(midT, points);
+    float xError = midPoint.x() - midX;
+    float yError = midPoint.y() - midY;
+    float midErrorSquared = (xError * xError) + (yError * yError);
+    return midErrorSquared > errorSquared;
+}
+
+static void AddBezier(const SkPoint* points, BezierCalculation bezierFunction,
+                      std::vector<SkPoint>& segmentPoints, std::vector<float>& lengths,
+                      float errorSquared, bool doubleCheckDivision)
+{
+    using PointMap = std::map<float, SkPoint>;
+    PointMap tToPoint;
+
+    tToPoint[0] = bezierFunction(0, points);
+    tToPoint[1] = bezierFunction(1, points);
+
+    auto iter = tToPoint.begin();
+    auto next = std::next(iter);
+    while (next != tToPoint.end()) {
+        bool needsSubdivision = true;
+        SkPoint midPoint;
+        do {
+            float midT;
+            needsSubdivision = SubdividePoints(points, bezierFunction, iter->first, iter->second,
+                                               next->first, next->second, midT, midPoint, errorSquared);
+            if (!needsSubdivision && doubleCheckDivision) {
+                SkPoint quarterPoint;
+                float quarterT;
+                needsSubdivision = SubdividePoints(points, bezierFunction, iter->first, iter->second,
+                                                   midT, midPoint, quarterT, quarterPoint, errorSquared);
+                if (needsSubdivision) {
+                    doubleCheckDivision = false;
+                }
+            }
+            if (needsSubdivision) {
+                next = tToPoint.insert(iter, {midT, midPoint});
+            }
+        } while (needsSubdivision);
+        iter = next++;
+    }
+
+    for (const auto& [_, point] : tToPoint) {
+        AddLine(segmentPoints, lengths, point);
+    }
+}
+static void CreateVerbSegments(SkPath::Iter& pathIter, SkPath::Verb verb, const SkPoint* points,
+    std::vector<SkPoint>& segmentPoints, std::vector<float>& lengths, float errorSquared, float errorConic)
+{
+    switch (verb) {
+        case SkPath::Verb::kMove_Verb:
+            AddMove(segmentPoints, lengths, points[0]);
+            break;
+        case SkPath::Verb::kClose_Verb:
+            AddLine(segmentPoints, lengths, points[0]);
+            break;
+        case SkPath::Verb::kLine_Verb:
+            AddLine(segmentPoints, lengths, points[1]);
+            break;
+        case SkPath::Verb::kQuad_Verb:
+            AddBezier(points, QuadraticBezierCalculation, segmentPoints, lengths, errorSquared, false);
+            break;
+        case SkPath::Verb::kCubic_Verb:
+            AddBezier(points, CubicBezierCalculation, segmentPoints, lengths, errorSquared, true);
+            break;
+        case SkPath::Verb::kConic_Verb: {
+            SkAutoConicToQuads converter;
+            const SkPoint* quads = converter.computeQuads(points, pathIter.conicWeight(), errorConic);
+            for (int i = 0; i < converter.countQuads(); ++i) {
+                const SkPoint* quad = quads + i * 2;
+                AddBezier(quad, QuadraticBezierCalculation, segmentPoints, lengths, errorConic, false);
+            }
+            break;
+        }
+        default:
+            break;
+    }
+}
+
+void SkiaPath::Approximate(scalar acceptableError, std::vector<scalar>& points)
+{
+    std::vector<SkPoint> segmentPoints;
+    std::vector<float> lengths;
+    float errorSquared = acceptableError * acceptableError;
+    float errorConic = acceptableError / 2;
+
+    SkPath::Iter pathIter(path_, false);
+    SkPoint skPoints[4];
+    SkPath::Verb verb;
+    while ((verb = pathIter.next(skPoints)) != SkPath::Verb::kDone_Verb) {
+        CreateVerbSegments(pathIter, verb, skPoints, segmentPoints, lengths, errorSquared, errorConic);
+    }
+
+    if (segmentPoints.empty()) {
+        AddMove(segmentPoints, lengths, SkPoint::Make(0, 0));
+    }
+
+    float totalLength = lengths.back();
+    if (totalLength == 0) {
+        segmentPoints.push_back(segmentPoints.back());
+        lengths.push_back(1);
+        totalLength = 1;
+    }
+
+    size_t numPoints = segmentPoints.size();
+    points.resize(numPoints * 3);
+    for (size_t i = 0; i < numPoints; i++) {
+        points[i * 3] = lengths[i] / totalLength;
+        printf("points[%zu * 3] = %f\n", i, points[i * 3]);
+        points[i * 3 + 1] = segmentPoints[i].x();
+        points[i * 3 + 2] = segmentPoints[i].y();
+    }
 }
 
 bool SkiaPath::InitWithInterpolate(const Path& srcPath, const Path& endingPath, scalar weight)
