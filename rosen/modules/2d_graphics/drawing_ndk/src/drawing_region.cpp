@@ -16,7 +16,7 @@
 #include "drawing_region.h"
 
 #include "drawing_canvas_utils.h"
-
+#include "drawing_error_code.h"
 #include "utils/region.h"
 
 using namespace OHOS;
@@ -31,6 +31,11 @@ static const Path* CastToPath(const OH_Drawing_Path* cPath)
 static Region* CastToRegion(OH_Drawing_Region* cRegion)
 {
     return reinterpret_cast<Region*>(cRegion);
+}
+
+static const Region* CastToRegion(const OH_Drawing_Region* cRegion)
+{
+    return reinterpret_cast<const Region*>(cRegion);
 }
 
 static const Rect* CastToRect(const OH_Drawing_Rect* cRect)
@@ -94,6 +99,16 @@ bool OH_Drawing_RegionSetPath(OH_Drawing_Region* cRegion, const OH_Drawing_Path*
         return false;
     }
     return region->SetPath(*path, *clip);
+}
+
+OH_Drawing_ErrorCode OH_Drawing_RegionIsRect(const OH_Drawing_Region* cRegion, bool* isRect)
+{
+    const Region* region = CastToRegion(cRegion);
+    if (region == nullptr || isRect == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    *isRect = region->IsRect();
+    return OH_DRAWING_SUCCESS;
 }
 
 void OH_Drawing_RegionDestroy(OH_Drawing_Region* cRegion)

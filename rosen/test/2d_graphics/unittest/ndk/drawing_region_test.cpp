@@ -160,6 +160,35 @@ HWTEST_F(NativeDrawingRegionTest, NativeDrawingSetPathTest_region005, TestSize.L
     OH_Drawing_PathDestroy(path);
     OH_Drawing_RectDestroy(rect);
 }
+
+/*
+ * @tc.name: NativeDrawingIsRectTest_region001
+ * @tc.desc: test for whether the region is a rect with positive dimensional.
+ * @tc.type: FUNC
+ * @tc.require: IAWXVU
+ */
+HWTEST_F(NativeDrawingRegionTest, NativeDrawingIsRectTest_region001, TestSize.Level1)
+{
+    OH_Drawing_Region* region = OH_Drawing_RegionCreate();
+    bool isRect = false;
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(0.0f, 0.0f, 200.0f, 200.0f);
+    OH_Drawing_RegionSetRect(region, rect);
+    OH_Drawing_RegionIsRect(region, &isRect);
+    EXPECT_TRUE(isRect);
+
+    EXPECT_EQ(OH_Drawing_RegionIsRect(nullptr, &isRect), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_RegionIsRect(region, nullptr), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_RegionIsRect(region, &isRect), OH_DRAWING_SUCCESS);
+    OH_Drawing_Path* path = OH_Drawing_PathCreate();
+    OH_Drawing_PathArcTo(path, 10, 10, 200, 200, 0, 90);
+    OH_Drawing_RegionSetPath(region, path, region);
+    OH_Drawing_RegionIsRect(region, &isRect);
+    EXPECT_FALSE(isRect);
+    
+    OH_Drawing_RegionDestroy(region);
+    OH_Drawing_PathDestroy(path);
+    OH_Drawing_RectDestroy(rect);
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

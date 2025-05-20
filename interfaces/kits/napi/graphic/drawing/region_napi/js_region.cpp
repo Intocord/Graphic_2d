@@ -19,6 +19,7 @@
 #include "path_napi/js_path.h"
 #include "native_value.h"
 #include "js_drawing_utils.h"
+#include "utils/performanceCaculate.h"
 
 namespace OHOS::Rosen {
 namespace Drawing {
@@ -33,6 +34,7 @@ napi_value JsRegion::Init(napi_env env, napi_value exportObj)
         DECLARE_NAPI_FUNCTION("quickReject", JsRegion::QuickReject),
         DECLARE_NAPI_FUNCTION("setRect", JsRegion::SetRect),
         DECLARE_NAPI_FUNCTION("setPath", JsRegion::SetPath),
+        DECLARE_NAPI_FUNCTION("isRect", JsRegion::IsRect),
     };
 
     napi_value constructor = nullptr;
@@ -262,6 +264,24 @@ napi_value JsRegion::OnSetPath(napi_env env, napi_callback_info info)
     }
 
     return CreateJsValue(env, m_region->SetPath(*jsPath->GetPath(), *jsClip->GetRegion()));
+}
+
+napi_value JsRegion::IsRect(napi_env env, napi_callback_info info)
+{
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
+    JsRegion* me = CheckParamsAndGetThis<JsRegion>(env, info);
+    return (me != nullptr) ? me->OnIsRect(env, info) : nullptr;
+}
+
+napi_value JsRegion::OnIsRect(napi_env env, napi_callback_info info)
+{
+    if (m_region == nullptr) {
+        ROSEN_LOGE("JsRegion::OnIsRect region is nullptr");
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+    }
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
+    bool result = m_region->IsRect();
+    return CreateJsValue(env, result);
 }
 
 Region* JsRegion::GetRegion()

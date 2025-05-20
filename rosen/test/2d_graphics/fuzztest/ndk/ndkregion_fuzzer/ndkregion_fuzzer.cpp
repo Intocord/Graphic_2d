@@ -66,6 +66,11 @@ void NativeDrawingRegionTest001(const uint8_t* data, size_t size)
     OH_Drawing_RegionSetPath(nullptr, path, dst);
     OH_Drawing_RegionSetPath(region, path, dst);
 
+    bool returnValue = GetObject<bool>();
+    OH_Drawing_RegionIsRect(region, &returnValue);
+    OH_Drawing_RegionIsRect(nullptr, &returnValue);
+    OH_Drawing_RegionIsRect(region, nullptr);
+
     OH_Drawing_RegionDestroy(region);
     OH_Drawing_RegionDestroy(dst);
     OH_Drawing_RectDestroy(rect);

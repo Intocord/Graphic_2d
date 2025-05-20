@@ -23,6 +23,7 @@
 #include "utils/data.h"
 #include "utils/region.h"
 #include "utils/log.h"
+#include "utils/performanceCaculate.h"
 #include "skia_path.h"
 
 namespace OHOS {
@@ -88,6 +89,7 @@ bool SkiaRegion::IsEmpty() const
 
 bool SkiaRegion::IsRect() const
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
     return skRegion_->isRect();
 }
 
