@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021 Huawei Device Co., Ltd.
+ * Copyright (c) 2021-2024 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -46,6 +46,10 @@ public:
     inline bool IsZero() const;
 
     inline void Offset(scalar x, scalar y);
+
+    inline float Length() const;
+
+    inline void Negate();
 
     inline PointF& operator+=(const PointF& p);
     inline PointF& operator-=(const PointF& p);
@@ -117,6 +121,17 @@ inline void PointF::Offset(scalar x, scalar y)
 {
     x_ += x;
     y_ += y;
+}
+
+inline float PointF::Length() const
+{
+    return static_cast<float>(std::hypot(x_, y_));
+}
+
+inline void PointF::Negate()
+{
+    x_ = -x_;
+    y_ = -y_;
 }
 
 inline PointF& PointF::operator+=(const PointF& p)

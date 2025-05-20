@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2023 Huawei Device Co., Ltd.
+ * Copyright (c) 2023-2024 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -76,3 +76,48 @@ OH_Drawing_ErrorCode OH_Drawing_PointSet(OH_Drawing_Point* cPoint, float x, floa
     return OH_DRAWING_SUCCESS;
 }
 
+OH_Drawing_ErrorCode OH_Drawing_PointEquals(
+    const OH_Drawing_Point* cFirstPoint, const OH_Drawing_Point* cSecondPoint, bool* isEqual)
+{
+    const Point* firstPoint = CastToPoint(cFirstPoint);
+    const Point* secondPoint = CastToPoint(cSecondPoint);
+    if (firstPoint == nullptr || secondPoint == nullptr || isEqual == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    if (*firstPoint == *secondPoint) {
+        *isEqual = true;
+    } else {
+        *isEqual = false;
+    }
+    return OH_DRAWING_SUCCESS;
+}
+
+OH_Drawing_ErrorCode OH_Drawing_PointOffset(OH_Drawing_Point* cPoint, float x, float y)
+{
+    Point* point = CastToPoint(cPoint);
+    if (point == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    point->Offset(x, y);
+    return OH_DRAWING_SUCCESS;
+}
+
+OH_Drawing_ErrorCode OH_Drawing_PointLength(const OH_Drawing_Point* cPoint, float* len)
+{
+    const Point* point = CastToPoint(cPoint);
+    if (point == nullptr || len == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    *len = point->Length();
+    return OH_DRAWING_SUCCESS;
+}
+
+OH_Drawing_ErrorCode OH_Drawing_PointNegate(OH_Drawing_Point* cPoint)
+{
+    Point* point = CastToPoint(cPoint);
+    if (point == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    point->Negate();
+    return OH_DRAWING_SUCCESS;
+}

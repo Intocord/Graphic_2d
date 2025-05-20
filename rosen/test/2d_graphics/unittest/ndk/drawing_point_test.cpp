@@ -69,6 +69,124 @@ HWTEST_F(NativeDrawingPointTest, NativeDrawingPointTest_PointGetAndSet001, TestS
     OH_Drawing_PointDestroy(centerPt);
     OH_Drawing_PointDestroy(nullptr);
 }
+
+/*
+ * @tc.name: NativeDrawingPointTest_PointEquals001
+ * @tc.desc: test whether firstPoint are equal to secondPoint.
+ * @tc.type: FUNC
+ * @tc.require: IAX09I
+ */
+HWTEST_F(NativeDrawingPointTest, NativeDrawingPointTest_PointEquals001, TestSize.Level1)
+{
+    float x = 10.0;
+    float y = 1;
+    OH_Drawing_Point* point1 = OH_Drawing_PointCreate(x, y);
+    OH_Drawing_Point* point2 = OH_Drawing_PointCreate(x, y);
+    bool isEqual = false;
+    OH_Drawing_ErrorCode retCode = OH_Drawing_PointEquals(point1, point2, &isEqual);
+    EXPECT_TRUE(retCode == OH_DRAWING_SUCCESS);
+    EXPECT_TRUE(isEqual);
+
+    OH_Drawing_Point* point3 = OH_Drawing_PointCreate(x + 1, y);
+    retCode = OH_Drawing_PointEquals(point1, point3, &isEqual);
+    EXPECT_TRUE(retCode == OH_DRAWING_SUCCESS);
+    EXPECT_FALSE(isEqual);
+
+    EXPECT_TRUE(OH_Drawing_PointEquals(nullptr, point3, &isEqual) == OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_TRUE(OH_Drawing_PointEquals(point1, nullptr, &isEqual) == OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_TRUE(OH_Drawing_PointEquals(point1, point3, nullptr) == OH_DRAWING_ERROR_INVALID_PARAMETER);
+
+    OH_Drawing_PointDestroy(point1);
+    OH_Drawing_PointDestroy(point2);
+    OH_Drawing_PointDestroy(point3);
+}
+
+/*
+ * @tc.name: NativeDrawingPointTest_PointOffset001
+ * @tc.desc: test offset the coordinates of the point.
+ * @tc.type: FUNC
+ * @tc.require: IAX09I
+ */
+HWTEST_F(NativeDrawingPointTest, NativeDrawingPointTest_PointOffset001, TestSize.Level1)
+{
+    float x = 10.0;
+    float y = 1;
+    OH_Drawing_Point* point1 = OH_Drawing_PointCreate(x, y);
+    float x1 = 20.0;
+    float y1 = 3.0;
+
+    OH_Drawing_ErrorCode retCode = OH_Drawing_PointOffset(point1, x1, y1);
+    EXPECT_TRUE(retCode == OH_DRAWING_SUCCESS);
+
+    OH_Drawing_Point* point2 = OH_Drawing_PointCreate(x + x1, y + y1);
+    bool isEqual = false;
+    OH_Drawing_PointEquals(point1, point2, &isEqual);
+    EXPECT_TRUE(isEqual);
+
+    OH_Drawing_PointSet(point1, x, y);
+    retCode = OH_Drawing_PointOffset(point1, -x1, -y1);
+    EXPECT_TRUE(retCode == OH_DRAWING_SUCCESS);
+    OH_Drawing_Point* point3 = OH_Drawing_PointCreate(-x1 + x, -y1 + y);
+    OH_Drawing_PointEquals(point1, point3, &isEqual);
+    EXPECT_TRUE(isEqual);
+
+    EXPECT_TRUE(OH_Drawing_PointEquals(nullptr, point2, &isEqual) == OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_TRUE(OH_Drawing_PointEquals(point1, nullptr, &isEqual) == OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_TRUE(OH_Drawing_PointEquals(point1, point2, nullptr) == OH_DRAWING_ERROR_INVALID_PARAMETER);
+
+    OH_Drawing_PointDestroy(point1);
+    OH_Drawing_PointDestroy(point2);
+    OH_Drawing_PointDestroy(point3);
+}
+
+/*
+ * @tc.name: NativeDrawingPointTest_PointLength001
+ * @tc.desc: test offset the coordinates of the point.
+ * @tc.type: FUNC
+ * @tc.require: IAX09I
+ */
+HWTEST_F(NativeDrawingPointTest, NativeDrawingPointTest_PointLength001, TestSize.Level1)
+{
+    float x = 10.0;
+    float y = 1;
+    float len = 0;
+    OH_Drawing_Point* point1 = OH_Drawing_PointCreate(x, y);
+    OH_Drawing_ErrorCode retCode = OH_Drawing_PointLength(point1, &len);
+    EXPECT_TRUE(retCode == OH_DRAWING_SUCCESS);
+    EXPECT_TRUE(abs(len  - sqrt(x*x + y*y)) < 1e-6);
+
+    EXPECT_TRUE(OH_Drawing_PointLength(nullptr, &len) == OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_TRUE(OH_Drawing_PointLength(point1, nullptr) == OH_DRAWING_ERROR_INVALID_PARAMETER);
+    OH_Drawing_PointDestroy(point1);
+}
+
+/*
+ * @tc.name: NativeDrawingPointTest_PointNegate001
+ * @tc.desc: test reverse the coordinates of a point.
+ * @tc.type: FUNC
+ * @tc.require: IAX09I
+ */
+HWTEST_F(NativeDrawingPointTest, NativeDrawingPointTest_PointNegate001, TestSize.Level1)
+{
+    float x = 10.0;
+    float y = 1;
+    OH_Drawing_Point* point1 = OH_Drawing_PointCreate(x, y);
+    OH_Drawing_ErrorCode retCode = OH_Drawing_PointNegate(point1);
+    EXPECT_TRUE(retCode == OH_DRAWING_SUCCESS);
+    float getX = 0;
+    float getY = 0;
+    OH_Drawing_PointGetX(point1, &getX);
+    OH_Drawing_PointGetY(point1, &getY);
+    EXPECT_TRUE(abs(getX + x) < 1e-6 && abs(getY + y) < 1e-6);
+
+    OH_Drawing_Point* point2 = OH_Drawing_PointCreate(-x, -y);
+    retCode = OH_Drawing_PointNegate(point2);
+    EXPECT_TRUE(abs(getX + x) < 1e-6 && abs(getY + y) < 1e-6);
+
+    EXPECT_TRUE(OH_Drawing_PointNegate(nullptr) == OH_DRAWING_ERROR_INVALID_PARAMETER);
+    OH_Drawing_PointDestroy(point1);
+    OH_Drawing_PointDestroy(point2);
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

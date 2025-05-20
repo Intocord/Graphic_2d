@@ -162,6 +162,44 @@ bool OH_Drawing_MatrixSetRectToRect(OH_Drawing_Matrix*, const OH_Drawing_Rect* s
     const OH_Drawing_Rect* dst, OH_Drawing_ScaleToFit stf);
 
 /**
+ * @brief Sets the transformation matrix to rotate around a specified point (px, py) using the given specified sine and
+ * cosine.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param cMatrix Indicates the pointer to an <b>OH_Drawing_Matrix</b> object.
+ * @param sinValue Indicates the sine of the angle of rotation.
+ * @param cosValue Indicates the cosine of the angle of rotation.
+ * @param px Indicates the x-coordinate of the point around which to rotate.
+ * @param py Indicates the y-coordinate of the point around which to rotate.
+ * @return Returns an error code.
+ *         Returns {@link OH_DRAWING_SUCCESS} if the operation is successful.
+ *         Returns {@link OH_DRAWING_ERROR_INVALID_PARAMETER} if the cMatrix is nullptr.
+ *
+ * @since 16
+ * @version 1.0
+ */
+OH_Drawing_ErrorCode OH_Drawing_MatrixSetSinCos(
+    OH_Drawing_Matrix* cMatrix, float sinValue, float cosValue, float px, float py);
+
+/**
+ * @brief Sets the transformation matrix to apply the given tilt factor (kx, ky) at the specified point (px, py).
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param cMatrix Indicates the pointer to an <b>OH_Drawing_Matrix</b> object.
+ * @param kx Indicates the skew factor in the x direction.
+ * @param ky Indicates the skew factor in the y direction.
+ * @param px Indicates the x-coordinate of the point around which to skew.
+ * @param py Indicates the y-coordinate of the point around which to skew.
+ * @return Returns an error code.
+ *         Returns {@link OH_DRAWING_SUCCESS} if the operation is successful.
+ *         Returns {@link OH_DRAWING_ERROR_INVALID_PARAMETER} if the cMatrix is nullptr.
+ *
+ * @since 16
+ * @version 1.0
+ */
+OH_Drawing_ErrorCode OH_Drawing_MatrixSetSkew(OH_Drawing_Matrix* cMatrix, float kx, float ky, float px, float py);
+
+/**
  * @brief Sets matrix to matrix multiplied by matrix constructed from rotating by degrees
  * about pivot point(px, py), positive degrees rotates clockwise.
  *        Given:
@@ -222,6 +260,40 @@ void OH_Drawing_MatrixPreRotate(OH_Drawing_Matrix*, float degree, float px, floa
  * @version 1.0
  */
 void OH_Drawing_MatrixPreScale(OH_Drawing_Matrix*, float sx, float sy, float px, float py);
+
+/**
+ * @brief Sets Matrix to Matrix multiplied by Matrix constructed from skewing by (kx, ky)
+ *        about a pivot point at (px, py).
+ *        Given:
+ *
+ *                    | A B C |                       |  1 kx dx |
+ *            Matrix =| D E F |,  K(kx, ky, px, py) = | ky  1 dy |
+ *                    | G H I |                       |  0  0  1 |
+ *
+ *        where:
+ *
+ *            dx = -kx * py
+ *            dy = -ky * px
+ *
+ *        sets Matrix to:
+ *
+ *                                     | A B C | |  1 kx dx |   | A+B*ky A*kx+B A*dx+B*dy+C |
+ *        Matrix * K(kx, ky, px, py) = | D E F | | ky  1 dy | = | D+E*ky D*kx+E D*dx+E*dy+F |
+ *                                     | G H I | |  0  0  1 |   | G+H*ky G*kx+H G*dx+H*dy+I |
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param cMatrix Indicates the pointer to an <b>OH_Drawing_Matrix</b> object.
+ * @param kx Horizontal skew factor.
+ * @param ky Vertical skew factor.
+ * @param px Pivot on x-axis.
+ * @param py Pivot on y-axis.
+ * @return Returns the error code.
+ *         Returns {@link OH_DRAWING_SUCCESS} if the operation is successful.
+ *         Returns {@link OH_DRAWING_ERROR_INVALID_PARAMETER} if matrix is nullptr.
+ * @since 16
+ * @version 1.0
+ */
+OH_Drawing_ErrorCode OH_Drawing_MatrixPreSkew(OH_Drawing_Matrix* cMatrix, float kx, float ky, float px, float py);
 
 /**
  * @brief Sets forward matrix to translate by dx and dy.
@@ -301,6 +373,37 @@ void OH_Drawing_MatrixPostRotate(OH_Drawing_Matrix*, float degree, float px, flo
 void OH_Drawing_MatrixPostScale(OH_Drawing_Matrix*, float sx, float sy, float px, float py);
 
 /**
+ * @brief Sets Matrix to Matrix constructed from skewing by (kx, ky) about pivot point
+ *        (px, py), multiplied by Matrix.
+ *        Given:
+ *
+ *                    | J K L |                       |  1 kx dx |
+ *            Matrix =| M N O |,  K(kx, ky, px, py) = | ky  1 dy |
+ *                    | P Q R |                       |  0  0  1 |
+ *
+ *        where:
+ *
+ *            dx = -kx * py
+ *            dy = -ky * px
+ *
+ *        sets Matrix to:
+ *
+ *                                         | 1 kx dx| |J K L|   |J+kx*M+dx*P K+kx*N+dx*Q L+kx*O+dx+R|
+ *            K(kx, ky, px, py) * Matrix = |ky  1 dy| |M N O| = |ky*J+M+dy*P ky*K+N+dy*Q ky*L+O+dy*R|
+ *                                         | 0  0  1| |P Q R|   |          P           Q           R|
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param cMatrix Indicates the pointer to an <b>OH_Drawing_Matrix</b> object.
+ * @param kx Horizontal skew factor.
+ * @param ky Vertical skew factor.
+ * @param px Pivot on x-axis.
+ * @param py Pivot on y-axis.
+ * @since 16
+ * @version 1.0
+ */
+OH_Drawing_ErrorCode OH_Drawing_MatrixPostSkew(OH_Drawing_Matrix* cMatrix, float kx, float ky, float px, float py);
+
+/**
  * @brief Sets backward matrix to translate by (dx, dy).
  *        Given:
  *
@@ -322,6 +425,22 @@ void OH_Drawing_MatrixPostScale(OH_Drawing_Matrix*, float sx, float sy, float px
  * @version 1.0
  */
 void OH_Drawing_MatrixPostTranslate(OH_Drawing_Matrix*, float dx, float dy);
+
+/**
+ * @brief Determines whether a rectangle will be mapped to another rectangle after the specified matrix transformation.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param cMatrix Indicates the pointer to an <b>OH_Drawing_Matrix</b> object.
+ * @param mapping Indicates a pointer to a boolean variable that will be set to true if the rectangle will map
+ * to another rectangle, or false otherwise.
+ * @return Returns an error code.
+ *         Returns {@link OH_DRAWING_SUCCESS} if the operation is successful.
+ *         Returns {@link OH_DRAWING_ERROR_INVALID_PARAMETER} if the cMatrix or mapping is nullptr.
+ *
+ * @since 16
+ * @version 1.0
+ */
+OH_Drawing_ErrorCode OH_Drawing_MatrixRectStaysRect(const OH_Drawing_Matrix* cMatrix, bool* mapping);
 
 /**
  * @brief Reset matrix to identity, which has no effect on mapped point, sets matrix to:
@@ -464,6 +583,22 @@ void OH_Drawing_MatrixMapPoints(const OH_Drawing_Matrix*, const OH_Drawing_Point
     OH_Drawing_Point2D* dst, int count);
 
 /**
+ * @brief A circle with radius radius is constructed using the matrix mapping, and the average radius is returned.
+ *        The result squared is equal to the major axis length times the minor axis length.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param cMatrix Indicates the pointer to an <b>OH_Drawing_Matrix</b> object.
+ * @param radius Indicates the pointer to radius of a circle.
+ * @param radiusDst Average mapped radius.
+ * @return Returns the error code.
+ *         Returns {@link OH_DRAWING_SUCCESS} if the operation is successful.
+ *         Returns {@link OH_DRAWING_ERROR_INVALID_PARAMETER} if matrix or radiusDst is nullptr.
+ * @since 16
+ * @version 1.0
+ */
+OH_Drawing_ErrorCode OH_Drawing_MatrixMapRadius(const OH_Drawing_Matrix* cMatrix, float radius, float* radiusDst);
+
+/**
  * @brief Sets dst to bounds of src corners mapped by matrix transformation.
  *
  * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
@@ -475,6 +610,22 @@ void OH_Drawing_MatrixMapPoints(const OH_Drawing_Matrix*, const OH_Drawing_Point
  * @version 1.0
  */
 bool OH_Drawing_MatrixMapRect(const OH_Drawing_Matrix*, const OH_Drawing_Rect* src, OH_Drawing_Rect* dst);
+
+/**
+ * @brief Determines whether the specified transformation matrix is an affine transformation.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param cMatrix Indicates the pointer to an <b>OH_Drawing_Matrix</b> object.
+ * @param affine Indicates a pointer to a boolean variable that will be set to true if the matrix is affine,
+ *               or false otherwise.
+ * @return Returns an error code.
+ *         Returns {@link OH_DRAWING_SUCCESS} if the operation is successful.
+ *         Returns {@link OH_DRAWING_ERROR_INVALID_PARAMETER} if the cMatrix is or affine is nullptr.
+ *
+ * @since 16
+ * @version 1.0
+ */
+OH_Drawing_ErrorCode OH_Drawing_MatrixIsAffine(const OH_Drawing_Matrix* cMatrix, bool* affine);
 
 /**
  * @brief Returns true if the first matrix equals the second matrix.

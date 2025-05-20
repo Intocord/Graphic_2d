@@ -332,6 +332,104 @@ HWTEST_F(NativeDrawingMatrixTest, NativeDrawingMatrixTest_Concat007, TestSize.Le
 }
 
 /*
+ * @tc.name: NativeDrawingMatrixTest_Concat008
+ * @tc.desc: test for Concat.total == matrixB
+ * @tc.type: FUNC
+ * @tc.require: IAX09I
+ */
+HWTEST_F(NativeDrawingMatrixTest, NativeDrawingMatrixTest_Concat008, TestSize.Level1)
+{
+    OH_Drawing_Matrix* matrixA = OH_Drawing_MatrixCreate();
+    OH_Drawing_Matrix* matrixB = OH_Drawing_MatrixCreate();
+    // 9, matrix length, 1, 2, 3, 4, 5, 6, 7, 8, -9, test number
+    float matrixAValue[9] = {1, 2, 3, 4, 5, 6, 7, 8, -9};
+    // 9, matrix length, 1, 2, 3, 4, 5, 6, 7, 8, -9, test number
+    float matrixBValue[9] = {-9, 8, 7, 6, 5, 4, 3, 2, 1};
+    // 0, 1, 2, 3, 4, 5, 6, 7, 8, index of matrixAValue
+    OH_Drawing_MatrixSetMatrix(matrixA,
+        matrixAValue[0], matrixAValue[1], matrixAValue[2],
+        matrixAValue[3], matrixAValue[4], matrixAValue[5],
+        matrixAValue[6], matrixAValue[7], matrixAValue[8]);
+    // 0, 1, 2, 3, 4, 5, 6, 7, 8, index of matrixBValue
+    OH_Drawing_MatrixSetMatrix(matrixB,
+        matrixBValue[0], matrixBValue[1], matrixBValue[2],
+        matrixBValue[3], matrixBValue[4], matrixBValue[5],
+        matrixBValue[6], matrixBValue[7], matrixBValue[8]);
+    OH_Drawing_MatrixConcat(matrixB, matrixA, matrixB);
+    // 3 row length
+    const int row = 3;
+    // 3 column length
+    const int column = 3;
+    float result[row * column];
+    for (int i = 0; i < row; i++) {
+        for (int j = 0; j < column; j++) {
+            float tem = 0;
+            for (int k = 0; k < column; k++) {
+                tem += matrixAValue[i * row + k] * matrixBValue[k * row + j];
+            }
+            result[i * row + j] = tem;
+        }
+    }
+    float value[row * column];
+    OH_Drawing_ErrorCode code = OH_DRAWING_SUCCESS;
+    code = OH_Drawing_MatrixGetAll(matrixB, value);
+    for (int i = 0; i < row * column; i++) {
+        EXPECT_TRUE(IsScalarAlmostEqual(value[i], result[i]));
+    }
+    OH_Drawing_MatrixDestroy(matrixA);
+    OH_Drawing_MatrixDestroy(matrixB);
+}
+
+/*
+ * @tc.name: NativeDrawingMatrixTest_Concat009
+ * @tc.desc: test for Concat.total == matrixA
+ * @tc.type: FUNC
+ * @tc.require: IAX09I
+ */
+HWTEST_F(NativeDrawingMatrixTest, NativeDrawingMatrixTest_Concat009, TestSize.Level1)
+{
+    OH_Drawing_Matrix* matrixA = OH_Drawing_MatrixCreate();
+    OH_Drawing_Matrix* matrixB = OH_Drawing_MatrixCreate();
+    // 9, matrix length, 1, 2, 3, 4, 5, 6, 7, 8, -9, test number
+    float matrixAValue[9] = {1, 2, 3, 4, 5, 6, 7, 8, -9};
+    // 9, matrix length, 1, 2, 3, 4, 5, 6, 7, 8, -9, test number
+    float matrixBValue[9] = {-9, 8, 7, 6, 5, 4, 3, 2, 1};
+    // 0, 1, 2, 3, 4, 5, 6, 7, 8, index of matrixAValue
+    OH_Drawing_MatrixSetMatrix(matrixA,
+        matrixAValue[0], matrixAValue[1], matrixAValue[2],
+        matrixAValue[3], matrixAValue[4], matrixAValue[5],
+        matrixAValue[6], matrixAValue[7], matrixAValue[8]);
+    // 0, 1, 2, 3, 4, 5, 6, 7, 8, index of matrixBValue
+    OH_Drawing_MatrixSetMatrix(matrixB,
+        matrixBValue[0], matrixBValue[1], matrixBValue[2],
+        matrixBValue[3], matrixBValue[4], matrixBValue[5],
+        matrixBValue[6], matrixBValue[7], matrixBValue[8]);
+    OH_Drawing_MatrixConcat(matrixA, matrixA, matrixB);
+    // 3 row length
+    const int row = 3;
+    // 3 column length
+    const int column = 3;
+    float result[row * column];
+    for (int i = 0; i < row; i++) {
+        for (int j = 0; j < column; j++) {
+            float tem = 0;
+            for (int k = 0; k < column; k++) {
+                tem += matrixAValue[i * row + k] * matrixBValue[k * row + j];
+            }
+            result[i * row + j] = tem;
+        }
+    }
+    float value[row * column];
+    OH_Drawing_ErrorCode code = OH_DRAWING_SUCCESS;
+    code = OH_Drawing_MatrixGetAll(matrixA, value);
+    for (int i = 0; i < row * column; i++) {
+        EXPECT_TRUE(IsScalarAlmostEqual(value[i], result[i]));
+    }
+    OH_Drawing_MatrixDestroy(matrixA);
+    OH_Drawing_MatrixDestroy(matrixB);
+}
+
+/*
  * @tc.name: NativeDrawingMatrixTest_Rotate008
  * @tc.desc: test for Rotate.
  * @tc.type: FUNC
@@ -522,6 +620,78 @@ HWTEST_F(NativeDrawingMatrixTest, NativeDrawingMatrixTest_PostScale013, TestSize
     EXPECT_EQ(ret, true);
     OH_Drawing_MatrixDestroy(matrix);
     OH_Drawing_MatrixDestroy(matrix2);
+}
+
+/*
+ * @tc.name: NativeDrawingMatrixTest_PreSkew001
+ * @tc.desc: test for PreSkew.
+ * @tc.type: FUNC
+ * @tc.require: IAX09I
+ */
+HWTEST_F(NativeDrawingMatrixTest, NativeDrawingMatrixTest_PreSkew001, TestSize.Level1)
+{
+    OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
+    // 10 is kx, 10 is ky, 10 is px, 10 is py.
+    OH_Drawing_ErrorCode code = OH_Drawing_MatrixPreSkew(nullptr, 10, 10, 10, 10);
+    EXPECT_EQ(code, OH_DRAWING_ERROR_INVALID_PARAMETER);
+    code = OH_Drawing_MatrixPreSkew(matrix, 10, 10, 10, 10);
+    EXPECT_EQ(code, OH_DRAWING_SUCCESS);
+
+    float kx = 10;
+    float ky = -10;
+    float px = 1;
+    float py = -5;
+    OH_Drawing_MatrixSetMatrix(matrix, 1, 2, 3, 4, 5, 6, 7, 8, -9);
+    OH_Drawing_Matrix* matrix2 = OH_Drawing_MatrixCreate();
+    // matrix2 == matrix
+    OH_Drawing_MatrixSetMatrix(matrix2, 1, 2, 3, 4, 5, 6, 7, 8, -9);
+    OH_Drawing_Matrix* matrixPre = OH_Drawing_MatrixCreate();
+    //can not modify
+    OH_Drawing_MatrixSetMatrix(matrixPre, 1, kx, -kx * py, ky, 1, -ky * px, 0, 0, 1);
+    OH_Drawing_MatrixConcat(matrix2, matrix2, matrixPre);
+    code = OH_Drawing_MatrixPreSkew(matrix, kx, ky, px, py);
+    EXPECT_EQ(code, OH_DRAWING_SUCCESS);
+    EXPECT_TRUE(OH_Drawing_MatrixIsEqual(matrix, matrix2));
+
+    OH_Drawing_MatrixDestroy(matrix);
+    OH_Drawing_MatrixDestroy(matrix2);
+    OH_Drawing_MatrixDestroy(matrixPre);
+}
+
+/*
+ * @tc.name: NativeDrawingMatrixTest_PostSkew001
+ * @tc.desc: test for PostSkew.
+ * @tc.type: FUNC
+ * @tc.require: IAX09I
+ */
+HWTEST_F(NativeDrawingMatrixTest, NativeDrawingMatrixTest_PostSkew001, TestSize.Level1)
+{
+    OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
+    // 10 is kx, 10 is ky, 10 is px, 10 is py.
+    OH_Drawing_ErrorCode code = OH_Drawing_MatrixPostSkew(nullptr, 10, 10, 10, 10);
+    EXPECT_EQ(code, OH_DRAWING_ERROR_INVALID_PARAMETER);
+    code = OH_Drawing_MatrixPostSkew(matrix, 10, 10, 10, 10);
+    EXPECT_EQ(code, OH_DRAWING_SUCCESS);
+
+    float kx = 10;
+    float ky = -10;
+    float px = 1;
+    float py = -5;
+    OH_Drawing_MatrixSetMatrix(matrix, 1, 2, 3, 4, 5, 6, 7, 8, -9);
+    OH_Drawing_Matrix* matrix2 = OH_Drawing_MatrixCreate();
+    // matrix2 == matrix
+    OH_Drawing_MatrixSetMatrix(matrix2, 1, 2, 3, 4, 5, 6, 7, 8, -9);
+    OH_Drawing_Matrix* matrixPost = OH_Drawing_MatrixCreate();
+    //can not modify
+    OH_Drawing_MatrixSetMatrix(matrixPost, 1, kx, -kx * py, ky, 1, -ky * px, 0, 0, 1);
+    OH_Drawing_MatrixConcat(matrix2, matrixPost, matrix2);
+    code = OH_Drawing_MatrixPostSkew(matrix, kx, ky, px, py);
+    EXPECT_EQ(code, OH_DRAWING_SUCCESS);
+    EXPECT_TRUE(OH_Drawing_MatrixIsEqual(matrix, matrix2));
+
+    OH_Drawing_MatrixDestroy(matrix);
+    OH_Drawing_MatrixDestroy(matrix2);
+    OH_Drawing_MatrixDestroy(matrixPost);
 }
 
 /*
@@ -864,6 +1034,34 @@ HWTEST_F(NativeDrawingMatrixTest, NativeDrawingMatrixTest_MapPoints025, TestSize
 }
 
 /**
+ * @tc.name: NativeDrawingMatrixTest_MapRadius001
+ * @tc.desc: test for map radius.A circle with radius radius is constructed using the matrix mapping.
+ * @tc.type: FUNC
+ * @tc.require: IAX09I
+ */
+HWTEST_F(NativeDrawingMatrixTest, NativeDrawingMatrixTest_MapRadius001, TestSize.Level1)
+{
+    OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
+    ASSERT_TRUE(matrix != nullptr);
+    // 2 for test
+    float sx = 2;
+    // 3 for test
+    float  sy = 3;
+    OH_Drawing_MatrixScale(matrix, sx, sy, 0, 0);
+    OH_Drawing_ErrorCode code = OH_DRAWING_SUCCESS;
+    float radiusDst = 0;
+    // 10 for test
+    float radius = 10;
+    code = OH_Drawing_MatrixMapRadius(nullptr, radius, &radiusDst);
+    EXPECT_NE(OH_DRAWING_SUCCESS, code);
+    code = OH_Drawing_MatrixMapRadius(matrix, radius, nullptr);
+    EXPECT_NE(OH_DRAWING_SUCCESS, code);
+    code = OH_Drawing_MatrixMapRadius(matrix, radius, &radiusDst);
+    EXPECT_TRUE(abs(radiusDst * radiusDst - radius * sx * radius * sy) < 1e-6f);
+    OH_Drawing_MatrixDestroy(matrix);
+}
+
+/**
  * @tc.name: NativeDrawingMatrixTest_MapRect026
  * @tc.desc: test for sets dst to bounds of src corners mapped by matrix transformation.
  * @tc.type: FUNC
@@ -884,6 +1082,88 @@ HWTEST_F(NativeDrawingMatrixTest, NativeDrawingMatrixTest_MapRect026, TestSize.L
     EXPECT_TRUE(IsScalarAlmostEqual(OH_Drawing_RectGetLeft(dst), 100.f));
     OH_Drawing_RectDestroy(src);
     OH_Drawing_RectDestroy(dst);
+    OH_Drawing_MatrixDestroy(matrix);
+}
+
+/**
+ * @tc.name: NativeDrawingMatrixTest_SetSinCos001
+ * @tc.desc: test for configuring the matrix to perform a rotation around the point (px, py) using the provided sine and
+ * cosine values.
+ * @tc.type: FUNC
+ * @tc.require: IAX09I
+ */
+HWTEST_F(NativeDrawingMatrixTest, NativeDrawingMatrixTest_SetSinCos001, TestSize.Level1)
+{
+    OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
+    ASSERT_TRUE(matrix != nullptr);
+    // Set sine and cosine values, and the rotation center coordinates (px, py)
+    float sinValue = 0.5f; // Sine value
+    float cosValue = 0.5f; // Cosine value
+    float px = 10.0f;      // X coordinate of the rotation center
+    float py = 10.0f;      // Y coordinate of the rotation center
+    EXPECT_EQ(OH_Drawing_MatrixSetSinCos(nullptr, sinValue, cosValue, px, py), OH_DRAWING_ERROR_INVALID_PARAMETER);
+
+    EXPECT_EQ(OH_Drawing_MatrixSetSinCos(matrix, sinValue, cosValue, px, py), OH_DRAWING_SUCCESS);
+    OH_Drawing_MatrixDestroy(matrix);
+}
+
+/**
+ * @tc.name: NativeDrawingMatrixTest_SetSkew001
+ * @tc.desc: test set the transformation matrix to apply the given tilt factor (kx, ky) at the specified point (px, py).
+ * @tc.type: FUNC
+ * @tc.require: IAX09I
+ */
+HWTEST_F(NativeDrawingMatrixTest, NativeDrawingMatrixTest_SetSkew001, TestSize.Level1)
+{
+    OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
+    ASSERT_TRUE(matrix != nullptr);
+    // Set skew factors and the pivot point coordinates (px, py)
+    float kx = 0.5f;  // Skew factor in the x-direction
+    float ky = 0.5f;  // Skew factor in the y-direction
+    float px = 10.0f; // X coordinate of the pivot point
+    float py = 10.0f; // Y coordinate of the pivot point
+
+    EXPECT_EQ(OH_Drawing_MatrixSetSkew(nullptr, kx, ky, px, py), OH_DRAWING_ERROR_INVALID_PARAMETER);
+
+    EXPECT_EQ(OH_Drawing_MatrixSetSkew(matrix, kx, ky, px, py), OH_DRAWING_SUCCESS);
+    OH_Drawing_MatrixDestroy(matrix);
+}
+
+/**
+ * @tc.name: NativeDrawingMatrixTest_RectStaysRect001
+ * @tc.desc: test can successfully map one rectangle to another, it returns true.
+ * @tc.type: FUNC
+ * @tc.require: IAX09I
+ */
+HWTEST_F(NativeDrawingMatrixTest, NativeDrawingMatrixTest_RectStaysRect001, TestSize.Level1)
+{
+    OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
+    ASSERT_TRUE(matrix != nullptr);
+    bool mapping = false;
+
+    EXPECT_EQ(OH_Drawing_MatrixRectStaysRect(nullptr, nullptr), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_MatrixRectStaysRect(matrix, nullptr), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_MatrixRectStaysRect(matrix, &mapping), OH_DRAWING_SUCCESS);
+    EXPECT_TRUE(mapping);
+    OH_Drawing_MatrixDestroy(matrix);
+}
+
+/**
+ * @tc.name: NativeDrawingMatrixTest_IsAffine001
+ * @tc.desc: test whether the matrix is an affine matrix.
+ * @tc.type: FUNC
+ * @tc.require: IAX09I
+ */
+HWTEST_F(NativeDrawingMatrixTest, NativeDrawingMatrixTest_IsAffine001, TestSize.Level1)
+{
+    OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
+    ASSERT_TRUE(matrix != nullptr);
+    bool affine = false;
+
+    EXPECT_EQ(OH_Drawing_MatrixIsAffine(nullptr, nullptr), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_MatrixIsAffine(matrix, nullptr), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_MatrixIsAffine(matrix, &affine), OH_DRAWING_SUCCESS);
+    EXPECT_TRUE(affine);
     OH_Drawing_MatrixDestroy(matrix);
 }
 } // namespace Drawing
