@@ -1132,12 +1132,12 @@ bool RSUniHwcVisitor::IsDisableHwcOnExpandScreen() const
 void RSUniHwcVisitor::UpdateHwcNodeInfo(RSSurfaceRenderNode& node,
     const Drawing::Matrix& absMatrix, bool subTreeSkipped)
 {
-    node.SetHardwareForcedDisabledState(node.GetHwcSurfaceRecorder().IsIntersectWithPreviousFilter());
-    if (node.GetSurfaceHwcRecorder().IsIntersectWithPreviousFilter()) {
+    node.SetHardwareForcedDisabledState(node.HwcSurfaceRecorder().IsIntersectWithPreviousFilter());
+    if (node.HwcSurfaceRecorder().IsIntersectWithPreviousFilter()) {
         RS_OPTIONAL_TRACE_FMT("hwc debug: name:%s id:%" PRIu64 " disabled by node intersect with previous filter",
             node.GetName().c_str(), node.GetId());
     }
-    node.GetHwcSurfaceRecorder().SetIntersectWithPreviousFilter(false);
+    node.HwcSurfaceRecorder().SetIntersectWithPreviousFilter(false);
     node.SetInFixedRotation(uniRenderVisitor_.displayNodeRotationChanged_ ||
                             uniRenderVisitor_.isScreenRotationAnimating_);
     if (!uniRenderVisitor_.IsHardwareComposerEnabled() || !node.IsDynamicHardwareEnable() ||
