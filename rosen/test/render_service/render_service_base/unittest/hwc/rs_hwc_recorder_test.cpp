@@ -95,7 +95,34 @@ HWTEST_F(RSHwcRecorderTest, IsForegroundColorValid_001, TestSize.Level1)
 {
     NodeId id = 0;
     RSSurfaceRenderNode node(id);
-    node.GetHwcRecorder().SetForegroundColorValid(true);
-    ASSERT_TRUE(node.GetHwcRecorder().IsForegroundColorValid());
+    node.GetHwcRecorder().SetZOrderForHwcEnableByFilter(true);
+    ASSERT_EQ(node.GetHwcRecorder().IsForegroundColorValid());
+}
+
+/**
+ * @tc.name: SetZOrderForHwcEnableByFilter_001
+ * @tc.desc: test SetZOrderForHwcEnableByFilter
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSHwcRecorderTest, SetZOrderForHwcEnableByFilter_001, TestSize.Level1)
+{
+    NodeId id = 0;
+    RSSurfaceRenderNode node(id);
+    node.GetHwcRecorder().SetZOrderForHwcEnableByFilter(1);
+    ASSERT_EQ(node.GetHwcRecorder().GetZOrderForHwcEnableByFilter(), 1);
+}
+
+/**
+ * @tc.name: GetZOrderForHwcEnableByFilter_001
+ * @tc.desc: test GetZOrderForHwcEnableByFilter
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSHwcRecorderTest, GetZOrderForHwcEnableByFilter_001, TestSize.Level1)
+{
+    NodeId id = 0;
+    RSSurfaceRenderNode node(id);
+    ASSERT_EQ(node.GetHwcRecorder().GetZOrderForHwcEnableByFilter(), 0);
 }
 } //namespace OHOS::Rosen
