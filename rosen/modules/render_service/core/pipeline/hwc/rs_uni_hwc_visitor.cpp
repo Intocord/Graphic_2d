@@ -1205,9 +1205,7 @@ void RSUniHwcVisitor::PrintHiperfLog(RSSurfaceRenderNode* node, const char* cons
 void RSUniHwcVisitor::PrintHiperfLog(const std::shared_ptr<RSSurfaceRenderNode>& node,
     const char* const disabledContext)
 {
-#ifdef HIPERF_TRACE_ENABLE
     PrintHiperfLog(node.get(), disabledContext);
-#endif
 }
 
 } // namespace Rosen
