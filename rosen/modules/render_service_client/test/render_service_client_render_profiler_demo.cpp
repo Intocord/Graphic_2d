@@ -14,7 +14,7 @@
  */
 
 #include <iostream>
-#include <ftream>
+#include <fstream>
 #include <unistd.h>
 #include <cstdio>
 
@@ -28,7 +28,7 @@
 #include "ui/rs_ui_director.h"
 
 using namespace OHOS;
-using namespace OHOS:Rosen;
+using namespace OHOS::Rosen;
 using namespace std;
 
 constexpr std::uint32_t MAX_WAITING_TIMES = 100;
@@ -36,11 +36,11 @@ constexpr std::uint32_t MAX_WAITING_TIMES = 100;
 int main(int argc, char * argv[])
 {
     if (argc < 2) {
-        std::cout << "缺少命令参数, 请指定操作类型:\n
-            1. record_start 开始录制\n
-            2. record_stop 结束录制\n
-            3. replay_start -f filePath 开始回放\n
-            4. replay_stop 结束回放" << std::endl;
+        std::cout << "缺少命令参数, 请指定操作类型:\n"
+            "1. record_start 开始录制\n"
+            "2. record_stop 结束录制\n"
+            "3. replay_start -f filePath 开始回放\n"
+            "4. replay_stop 结束回放" << std::endl;
     }
     std::shared_ptr<RSGraphicTestProfilerThread> profilerThread = std::make_shared<RSGraphicTestProfilerThread>();
     std::cout << "render service client render profiler demo start!" << std::endl;
@@ -52,12 +52,12 @@ int main(int argc, char * argv[])
     sleep(1);
     if (cmdType == "record_start") {
         // 命令示例 ./demo record_start
-        if (access("/data/sercive/el0/render_service/stop_recording", F_OK) == 0) {
-            remove("/data/sercive/el0/render_service/stop_recording");
+        if (access("/data/service/el0/render_service/stop_recording", F_OK) == 0) {
+            remove("/data/service/el0/render_service/stop_recording");
         }
         profilerThread->Stop();
         profilerThread->Start();
-        cmd = "rsrecord_start -f /data/sercive/el0/render_service/file.ohr";
+        cmd = "rsrecord_start -f /data/service/el0/render_service/file.ohr";
         message = "Record started!";
         profilerThread->SendCommand(cmd);
         std::cout << message << std::endl;
@@ -65,9 +65,9 @@ int main(int argc, char * argv[])
         for (int i = 0; i < MAX_WAITING_TIMES; ++i) {
             sleep(1);
             // 检查停止录制标志文件是否存在
-            if (access("/data/sercive/el0/render_service/stop_recording", F_OK) == 0) {
+            if (access("/data/service/el0/render_service/stop_recording", F_OK) == 0) {
                 external_record_stop = true;
-                remove("/data/sercive/el0/render_service/stop_recording"); // 清理标志文件
+                remove("/data/service/el0/render_service/stop_recording"); // 清理标志文件
                 break;
             }
         }
@@ -77,13 +77,13 @@ int main(int argc, char * argv[])
         message = "Record stopped!";
         profilerThread->SendCommand(cmd);
         std::cout << message << std::endl;
-        std::ofstream stop_flag("/data/sercive/el0/render_service/stop_recording"); // 创建停止录制标志文件
+        std::ofstream stop_flag("/data/service/el0/render_service/stop_recording"); // 创建停止录制标志文件
         stop_flag.close();
         sleep(1);
     } else if (cmdType == "replay_start") {
         // 命令示例 ./demo replay_start -f filePath
-        if (access("/data/sercive/el0/render_service/stop_replaying", F_OK) == 0) {
-            remove("/data/sercive/el0/render_service/stop_replaying");
+        if (access("/data/service/el0/render_service/stop_replaying", F_OK) == 0) {
+            remove("/data/service/el0/render_service/stop_replaying");
         }
         profilerThread->Stop();
         profilerThread->Start();
@@ -100,9 +100,9 @@ int main(int argc, char * argv[])
         for (int i = 0; i < MAX_WAITING_TIMES; ++i) {
             sleep(1);
             // 检查停止录制标志文件是否存在
-            if (access("/data/sercive/el0/render_service/stop_replaying", F_OK) == 0) {
+            if (access("/data/service/el0/render_service/stop_replaying", F_OK) == 0) {
                 external_replay_stop = true;
-                remove("/data/sercive/el0/render_service/stop_replaying"); // 清理标志文件
+                remove("/data/service/el0/render_service/stop_replaying"); // 清理标志文件
                 break;
             }
         }
@@ -112,7 +112,7 @@ int main(int argc, char * argv[])
         message = "Replay stopped!";
         profilerThread->SendCommand(cmd);
         std::cout << message << std::endl;
-        std::ofstream stop_flag("/data/sercive/el0/render_service/stop_replaying"); // 创建停止录制标志文件
+        std::ofstream stop_flag("/data/service/el0/render_service/stop_replaying"); // 创建停止录制标志文件
         stop_flag.close();
         sleep(1);
     }
