@@ -16,6 +16,7 @@
 #include "js_matrix.h"
 #include "js_drawing_utils.h"
 #include "native_value.h"
+#include "utils/performanceCaculate.h"
 
 static constexpr uint32_t POLY_POINT_COUNT_MAX = 4;
 
@@ -26,25 +27,34 @@ const std::string CLASS_NAME = "Matrix";
 
 static const napi_property_descriptor g_properties[] = {
     DECLARE_NAPI_FUNCTION("getValue", JsMatrix::GetValue),
+    DECLARE_NAPI_FUNCTION("isAffine", JsMatrix::IsAffine),
     DECLARE_NAPI_FUNCTION("postRotate", JsMatrix::PostRotate),
     DECLARE_NAPI_FUNCTION("postTranslate", JsMatrix::PostTranslate),
     DECLARE_NAPI_FUNCTION("preRotate", JsMatrix::PreRotate),
     DECLARE_NAPI_FUNCTION("preScale", JsMatrix::PreScale),
+    DECLARE_NAPI_FUNCTION("preSkew", JsMatrix::PreSkew),
     DECLARE_NAPI_FUNCTION("preTranslate", JsMatrix::PreTranslate),
+    DECLARE_NAPI_FUNCTION("rectStaysRect", JsMatrix::RectStaysRect),
     DECLARE_NAPI_FUNCTION("setRotation", JsMatrix::SetRotation),
     DECLARE_NAPI_FUNCTION("setScale", JsMatrix::SetScale),
     DECLARE_NAPI_FUNCTION("setTranslation", JsMatrix::SetTranslation),
     DECLARE_NAPI_FUNCTION("setMatrix", JsMatrix::SetMatrix),
+    DECLARE_NAPI_FUNCTION("setConcat", JsMatrix::SetConcat),
     DECLARE_NAPI_FUNCTION("preConcat", JsMatrix::PreConcat),
+    DECLARE_NAPI_FUNCTION("postConcat", JsMatrix::PostConcat),
     DECLARE_NAPI_FUNCTION("isEqual", JsMatrix::IsEqual),
     DECLARE_NAPI_FUNCTION("invert", JsMatrix::Invert),
     DECLARE_NAPI_FUNCTION("isIdentity", JsMatrix::IsIdentity),
     DECLARE_NAPI_FUNCTION("mapPoints", JsMatrix::MapPoints),
+    DECLARE_NAPI_FUNCTION("mapRadius", JsMatrix::MapRadius),
     DECLARE_NAPI_FUNCTION("postScale", JsMatrix::PostScale),
+    DECLARE_NAPI_FUNCTION("postSkew", JsMatrix::PostSkew),
     DECLARE_NAPI_FUNCTION("reset", JsMatrix::Reset),
     DECLARE_NAPI_FUNCTION("getAll", JsMatrix::GetAll),
     DECLARE_NAPI_FUNCTION("setPolyToPoly", JsMatrix::SetPolyToPoly),
     DECLARE_NAPI_FUNCTION("setRectToRect", JsMatrix::SetRectToRect),
+    DECLARE_NAPI_FUNCTION("setSinCos", JsMatrix::SetSinCos),
+    DECLARE_NAPI_FUNCTION("setSkew", JsMatrix::SetSkew),
     DECLARE_NAPI_FUNCTION("mapRect", JsMatrix::MapRect),
 };
 
@@ -73,6 +83,46 @@ napi_value JsMatrix::Init(napi_env env, napi_value exportObj)
     return exportObj;
 }
 
+napi_value JsMatrix::IsAffine(napi_env env, napi_callback_info info)
+{
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
+    JsMatrix* me = CheckParamsAndGetThis<JsMatrix>(env, info);
+    return (me != nullptr) ? me->OnIsAffine(env, info) : nullptr;
+}
+
+napi_value JsMatrix::OnIsAffine(napi_env env, napi_callback_info info)
+{
+    if (m_matrix == nullptr) {
+        ROSEN_LOGE("JsMatrix::OnIsAffine matrix is nullptr");
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+    }
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
+    bool affine = m_matrix->IsAffine();
+    napi_value napiAffine = nullptr;
+    napi_get_boolean(env, affine, &napiAffine);
+    return napiAffine;
+}
+
+napi_value JsMatrix::RectStaysRect(napi_env env, napi_callback_info info)
+{
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
+    JsMatrix* me = CheckParamsAndGetThis<JsMatrix>(env, info);
+    return (me != nullptr) ? me->OnRectStaysRect(env, info) : nullptr;
+}
+
+napi_value JsMatrix::OnRectStaysRect(napi_env env, napi_callback_info info)
+{
+    if (m_matrix == nullptr) {
+        ROSEN_LOGE("JsMatrix::OnRectStaysRect matrix is nullptr");
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+    }
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
+    bool mapping = m_matrix->RectStaysRect();
+    napi_value napiMapping = nullptr;
+    napi_get_boolean(env, mapping, &napiMapping);
+    return napiMapping;
+}
+
 napi_value JsMatrix::Constructor(napi_env env, napi_callback_info info)
 {
     size_t argCount = 0;
@@ -82,8 +132,28 @@ napi_value JsMatrix::Constructor(napi_env env, napi_callback_info info)
         ROSEN_LOGE("JsMatrix::Constructor failed to napi_get_cb_info");
         return nullptr;
     }
+    JsMatrix* jsMatrix = nullptr;
+    if (argCount == 0) {
+        jsMatrix = new JsMatrix(std::make_shared<Matrix>());
+    } else {
+        napi_value argv[ARGC_ONE] = { nullptr };
+        CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_ONE);
+        JsMatrix* otherMatrix = nullptr;
+        GET_UNWRAP_PARAM(ARGC_ZERO, otherMatrix);
+        if (otherMatrix == nullptr) {
+            ROSEN_LOGE("JsMatrix::Constructor otherMatrix is nullptr ");
+            return nullptr;
+        }
+        std::shared_ptr<Matrix> matrix = otherMatrix->GetMatrix();
+        if (matrix != nullptr) {
+            jsMatrix = new JsMatrix(*(matrix.get()));
+        }
+    }
 
-    JsMatrix* jsMatrix = new JsMatrix(std::make_shared<Matrix>());
+    if (jsMatrix == nullptr) {
+        ROSEN_LOGE("JsMatrix::Constructor jsMatrix is nullptr");
+        return nullptr;
+    }
 
     status = napi_wrap(env, jsThis, jsMatrix, JsMatrix::Destructor, nullptr, nullptr);
     if (status != napi_ok) {
@@ -267,6 +337,38 @@ napi_value JsMatrix::OnPreScale(napi_env env, napi_callback_info info)
     return nullptr;
 }
 
+napi_value JsMatrix::PreSkew(napi_env env, napi_callback_info info)
+{
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
+    JsMatrix* me = CheckParamsAndGetThis<JsMatrix>(env, info);
+    return (me != nullptr) ? me->OnPreSkew(env, info) : nullptr;
+}
+
+napi_value JsMatrix::OnPreSkew(napi_env env, napi_callback_info info)
+{
+    if (m_matrix == nullptr) {
+        ROSEN_LOGE("JsMatrix::OnPreSkew matrix is nullptr");
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+    }
+
+    napi_value argv[ARGC_FOUR] = {nullptr};
+    CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_FOUR);
+
+    double sx = 0.0;
+    GET_DOUBLE_PARAM(ARGC_ZERO, sx);
+    double sy = 0.0;
+    GET_DOUBLE_PARAM(ARGC_ONE, sy);
+    double px = 0.0;
+    GET_DOUBLE_PARAM(ARGC_TWO, px);
+    double py = 0.0;
+    GET_DOUBLE_PARAM(ARGC_THREE, py);
+
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
+    JS_CALL_DRAWING_FUNC(m_matrix->PreSkew(sx, sy, px, py));
+
+    return nullptr;
+}
+
 napi_value JsMatrix::PreTranslate(napi_env env, napi_callback_info info)
 {
     JsMatrix* me = CheckParamsAndGetThis<JsMatrix>(env, info);
@@ -424,6 +526,39 @@ napi_value JsMatrix::OnSetMatrix(napi_env env, napi_callback_info info)
     return nullptr;
 }
 
+napi_value JsMatrix::SetConcat(napi_env env, napi_callback_info info)
+{
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
+    JsMatrix* me = CheckParamsAndGetThis<JsMatrix>(env, info);
+    return (me != nullptr) ? me->OnSetConcat(env, info) : nullptr;
+}
+
+napi_value JsMatrix::OnSetConcat(napi_env env, napi_callback_info info)
+{
+    if (m_matrix == nullptr) {
+        ROSEN_LOGE("JsMatrix::OnSetConcat matrix is nullptr");
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+    }
+
+    napi_value argv[ARGC_TWO] = {nullptr};
+    CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_TWO);
+
+    JsMatrix* jsMatrixA = nullptr;
+    GET_UNWRAP_PARAM(ARGC_ZERO, jsMatrixA);
+    JsMatrix* jsMatrixB = nullptr;
+    GET_UNWRAP_PARAM(ARGC_ONE, jsMatrixB);
+
+    if (jsMatrixA->GetMatrix() == nullptr || jsMatrixB->GetMatrix() == nullptr) {
+        ROSEN_LOGE("JsMatrix::OnSetConcat matrix is nullptr");
+        return nullptr;
+    }
+    Matrix matrix = *jsMatrixB->GetMatrix();
+    *m_matrix = *jsMatrixA->GetMatrix();
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
+    m_matrix->PreConcat(matrix);
+    return nullptr;
+}
+
 napi_value JsMatrix::PreConcat(napi_env env, napi_callback_info info)
 {
     JsMatrix* me = CheckParamsAndGetThis<JsMatrix>(env, info);
@@ -449,6 +584,36 @@ napi_value JsMatrix::OnPreConcat(napi_env env, napi_callback_info info)
     }
 
     m_matrix->PreConcat(*jsMatrix->GetMatrix());
+    return nullptr;
+}
+
+napi_value JsMatrix::PostConcat(napi_env env, napi_callback_info info)
+{
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
+    JsMatrix* me = CheckParamsAndGetThis<JsMatrix>(env, info);
+    return (me != nullptr) ? me->OnPostConcat(env, info) : nullptr;
+}
+
+napi_value JsMatrix::OnPostConcat(napi_env env, napi_callback_info info)
+{
+    if (m_matrix == nullptr) {
+        ROSEN_LOGE("JsMatrix::OnPostConcat matrix is nullptr");
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+    }
+
+    napi_value argv[ARGC_ONE] = {nullptr};
+    CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_ONE);
+
+    JsMatrix* jsMatrix = nullptr;
+    GET_UNWRAP_PARAM(ARGC_ZERO, jsMatrix);
+
+    if (jsMatrix->GetMatrix() == nullptr) {
+        ROSEN_LOGE("JsMatrix::OnPostConcat matrix is nullptr");
+        return nullptr;
+    }
+
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
+    m_matrix->PostConcat(*jsMatrix->GetMatrix());
     return nullptr;
 }
 
@@ -567,6 +732,30 @@ napi_value JsMatrix::OnMapPoints(napi_env env, napi_callback_info info)
     return resultArray;
 }
 
+napi_value JsMatrix::MapRadius(napi_env env, napi_callback_info info)
+{
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
+    JsMatrix* me = CheckParamsAndGetThis<JsMatrix>(env, info);
+    return (me != nullptr) ? me->OnMapRadius(env, info) : nullptr;
+}
+
+napi_value JsMatrix::OnMapRadius(napi_env env, napi_callback_info info)
+{
+    if (m_matrix == nullptr) {
+        ROSEN_LOGE("JsMatrix::OnMapRadius matrix is nullptr");
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+    }
+
+    napi_value argv[ARGC_ONE] = {nullptr};
+    CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_ONE);
+    double radius = 0.0;
+    GET_DOUBLE_PARAM(ARGC_ZERO, radius);
+    double radiusDst = 0.0;
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
+    JS_CALL_DRAWING_FUNC(radiusDst = m_matrix->MapRadius(radius));
+    return GetDoubleAndConvertToJsValue(env, radiusDst);
+}
+
 napi_value JsMatrix::PostScale(napi_env env, napi_callback_info info)
 {
     JsMatrix* me = CheckParamsAndGetThis<JsMatrix>(env, info);
@@ -593,6 +782,38 @@ napi_value JsMatrix::OnPostScale(napi_env env, napi_callback_info info)
     GET_DOUBLE_PARAM(ARGC_THREE, py);
 
     JS_CALL_DRAWING_FUNC(m_matrix->PostScale(sx, sy, px, py));
+
+    return nullptr;
+}
+
+napi_value JsMatrix::PostSkew(napi_env env, napi_callback_info info)
+{
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
+    JsMatrix* me = CheckParamsAndGetThis<JsMatrix>(env, info);
+    return (me != nullptr) ? me->OnPostSkew(env, info) : nullptr;
+}
+
+napi_value JsMatrix::OnPostSkew(napi_env env, napi_callback_info info)
+{
+    if (m_matrix == nullptr) {
+        ROSEN_LOGE("JsMatrix::OnPostSkew matrix is nullptr");
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+    }
+
+    napi_value argv[ARGC_FOUR] = {nullptr};
+    CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_FOUR);
+
+    double sx = 0.0;
+    GET_DOUBLE_PARAM(ARGC_ZERO, sx);
+    double sy = 0.0;
+    GET_DOUBLE_PARAM(ARGC_ONE, sy);
+    double px = 0.0;
+    GET_DOUBLE_PARAM(ARGC_TWO, px);
+    double py = 0.0;
+    GET_DOUBLE_PARAM(ARGC_THREE, py);
+
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
+    JS_CALL_DRAWING_FUNC(m_matrix->PostSkew(sx, sy, px, py));
 
     return nullptr;
 }
@@ -712,6 +933,70 @@ napi_value JsMatrix::OnSetRectToRect(napi_env env, napi_callback_info info)
     return CreateJsValue(env, result);
 }
 
+napi_value JsMatrix::SetSinCos(napi_env env, napi_callback_info info)
+{
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
+    JsMatrix* me = CheckParamsAndGetThis<JsMatrix>(env, info);
+    return (me != nullptr) ? me->OnSetSinCos(env, info) : nullptr;
+}
+
+napi_value JsMatrix::OnSetSinCos(napi_env env, napi_callback_info info)
+{
+    if (m_matrix == nullptr) {
+        ROSEN_LOGE("JsMatrix::OnSetSinCos matrix is nullptr");
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+    }
+
+    napi_value argv[ARGC_FOUR] = { nullptr };
+    CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_FOUR);
+
+    double sinValue = 0.0;
+    GET_DOUBLE_PARAM(ARGC_ZERO, sinValue);
+    double cosValue = 0.0;
+    GET_DOUBLE_PARAM(ARGC_ONE, cosValue);
+    double px = 0.0;
+    GET_DOUBLE_PARAM(ARGC_TWO, px);
+    double py = 0.0;
+    GET_DOUBLE_PARAM(ARGC_THREE, py);
+
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
+    JS_CALL_DRAWING_FUNC(m_matrix->SetSinCos(sinValue, cosValue, px, py));
+
+    return nullptr;
+}
+
+napi_value JsMatrix::SetSkew(napi_env env, napi_callback_info info)
+{
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
+    JsMatrix* me = CheckParamsAndGetThis<JsMatrix>(env, info);
+    return (me != nullptr) ? me->OnSetSkew(env, info) : nullptr;
+}
+
+napi_value JsMatrix::OnSetSkew(napi_env env, napi_callback_info info)
+{
+    if (m_matrix == nullptr) {
+        ROSEN_LOGE("JsMatrix::OnSetSkew matrix is nullptr");
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+    }
+
+    napi_value argv[ARGC_FOUR] = { nullptr };
+    CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_FOUR);
+
+    double kx = 0.0;
+    GET_DOUBLE_PARAM(ARGC_ZERO, kx);
+    double ky = 0.0;
+    GET_DOUBLE_PARAM(ARGC_ONE, ky);
+    double px = 0.0;
+    GET_DOUBLE_PARAM(ARGC_TWO, px);
+    double py = 0.0;
+    GET_DOUBLE_PARAM(ARGC_THREE, py);
+
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
+    JS_CALL_DRAWING_FUNC(m_matrix->SetSkew(kx, ky, px, py));
+
+    return nullptr;
+}
+
 napi_value JsMatrix::MapRect(napi_env env, napi_callback_info info)
 {
     JsMatrix* me = CheckParamsAndGetThis<JsMatrix>(env, info);
@@ -745,6 +1030,11 @@ napi_value JsMatrix::OnMapRect(napi_env env, napi_callback_info info)
             "JsMatrix::OnMapRect Cannot fill 'dst' Rect type.");
     }
     return res;
+}
+
+JsMatrix::JsMatrix(const Matrix& matrix)
+{
+    m_matrix = std::make_shared<Matrix>(matrix);
 }
 
 JsMatrix::~JsMatrix()
