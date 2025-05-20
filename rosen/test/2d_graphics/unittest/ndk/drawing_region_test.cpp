@@ -62,6 +62,30 @@ HWTEST_F(NativeDrawingRegionTest, NativeDrawingRegionTest_region001, TestSize.Le
 }
 
 /*
+ * @tc.name: NativeDrawingRegionIsEmptyTest_region001
+ * @tc.desc: test for whether Region is empty.
+ * @tc.type: FUNC
+ * @tc.require: IAWW03
+ */
+HWTEST_F(NativeDrawingRegionTest, NativeDrawingRegionIsEmptyTest_region001, TestSize.Level1)
+{
+    OH_Drawing_Region* region = OH_Drawing_RegionCreate();
+    bool isEmpty = false;
+    EXPECT_EQ(OH_Drawing_RegionIsEmpty(nullptr, &isEmpty), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_RegionIsEmpty(region, nullptr), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_RegionIsEmpty(region, &isEmpty), OH_DRAWING_SUCCESS);
+    OH_Drawing_RegionIsEmpty(region, &isEmpty);
+    EXPECT_TRUE(isEmpty);
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(0.0f, 0.0f, 256.0f, 256.0f);
+    OH_Drawing_RegionSetRect(region, rect);
+    OH_Drawing_RegionIsEmpty(region, &isEmpty);
+    EXPECT_FALSE(isEmpty);
+
+    OH_Drawing_RegionDestroy(region);
+    OH_Drawing_RectDestroy(rect);
+}
+
+/*
  * @tc.name: NativeDrawingRegionSetRectTest_region002
  * @tc.desc: test for constructs a rectangular Region matching the bounds of rect.
  * @tc.type: FUNC
@@ -77,6 +101,36 @@ HWTEST_F(NativeDrawingRegionTest, NativeDrawingRegionSetRectTest_region002, Test
     OH_Drawing_RegionSetRect(region, nullptr);
     EXPECT_EQ(OH_Drawing_ErrorCodeGet(), OH_DRAWING_ERROR_INVALID_PARAMETER);
     OH_Drawing_RegionDestroy(region);
+    OH_Drawing_RectDestroy(rect);
+}
+
+/*
+ * @tc.name: NativeDrawingRegionSetRegionTest_region001
+ * @tc.desc: test for Constructs a copy of an existing region.
+ * @tc.type: FUNC
+ * @tc.require: IAWW03
+ */
+HWTEST_F(NativeDrawingRegionTest, NativeDrawingRegionSetRegionTest_region001, TestSize.Level1)
+{
+    OH_Drawing_Region* regionRect = OH_Drawing_RegionCreate();
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(0.0f, 0.0f, 256.0f, 256.0f);
+    OH_Drawing_RegionSetRect(regionRect, rect);
+    OH_Drawing_Region* region = OH_Drawing_RegionCreate();
+    OH_Drawing_Region* regionEmpty = OH_Drawing_RegionCreate();
+    bool isRegion = false;
+    EXPECT_EQ(OH_Drawing_RegionSetRegion(nullptr, regionRect, &isRegion), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_RegionSetRegion(region, nullptr, &isRegion), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_RegionSetRegion(region, regionRect, nullptr), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_RegionSetRegion(region, regionRect, &isRegion), OH_DRAWING_SUCCESS);
+    OH_Drawing_RegionSetRegion(region, regionRect, &isRegion);
+    EXPECT_TRUE(isRegion);
+    EXPECT_EQ(OH_Drawing_RegionSetRegion(region, regionEmpty, &isRegion), OH_DRAWING_SUCCESS);
+    OH_Drawing_RegionSetRegion(region, regionEmpty, &isRegion);
+    EXPECT_FALSE(isRegion);
+
+    OH_Drawing_RegionDestroy(regionRect);
+    OH_Drawing_RegionDestroy(region);
+    OH_Drawing_RegionDestroy(regionEmpty);
     OH_Drawing_RectDestroy(rect);
 }
 

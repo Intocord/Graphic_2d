@@ -23,6 +23,7 @@
 #include "utils/data.h"
 #include "utils/region.h"
 #include "utils/log.h"
+#include "utils/performanceCaculate.h"
 #include "skia_path.h"
 
 namespace OHOS {
@@ -40,6 +41,17 @@ bool SkiaRegion::SetRect(const RectI& rectI)
 {
     auto skIRect = SkIRect::MakeLTRB(rectI.GetLeft(), rectI.GetTop(), rectI.GetRight(), rectI.GetBottom());
     return skRegion_->setRect(skIRect);
+}
+
+bool SkiaRegion::SetRegion(const Region& region)
+{
+    auto skRegion = region.GetImpl<SkiaRegion>()->GetSkRegion();
+    if (skRegion == nullptr) {
+        LOGD("SkiaRegion::SetRegion, skRegion is nullptr");
+        return false;
+    }
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
+    return skRegion_->setRegion(*skRegion);
 }
 
 bool SkiaRegion::SetPath(const Path& path, const Region& clip)
@@ -83,6 +95,7 @@ bool SkiaRegion::IsIntersects(const Region& other) const
 
 bool SkiaRegion::IsEmpty() const
 {
+    DRAWING_PERFORMANCE_TEST_SKIA_RETURN(false);
     return skRegion_->isEmpty();
 }
 

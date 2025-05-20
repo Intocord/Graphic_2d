@@ -73,6 +73,45 @@ void NativeDrawingRegionTest001(const uint8_t* data, size_t size)
     OH_Drawing_RegionDestroy(nullptr);
 }
 
+void NativeDrawingRegionTest002(const uint8_t* data, size_t size)
+{
+    if (data == nullptr || size < DATA_MIN_SIZE) {
+        return;
+    }
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    float left = GetObject<float>();
+    float top = GetObject<float>();
+    float right = GetObject<float>();
+    float bottom = GetObject<float>();
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(left, top, right, bottom);
+
+    OH_Drawing_Region* setRegion = OH_Drawing_RegionCreate();
+    OH_Drawing_Region* copyRegion = OH_Drawing_RegionCreate();
+    bool result = GetObject<bool>();
+    OH_Drawing_RegionSetRegion(setRegion, copyRegion, &result);
+    OH_Drawing_RegionSetRect(setRegion, rect);
+    OH_Drawing_RegionSetRegion(nullptr, copyRegion, &result);
+    OH_Drawing_RegionSetRegion(setRegion, nullptr, &result);
+    OH_Drawing_RegionSetRegion(setRegion, copyRegion, nullptr);
+
+    OH_Drawing_Region* regionIsEmpty = OH_Drawing_RegionCreate();
+    bool isEmpty = GetObject<bool>();
+    OH_Drawing_RegionIsEmpty(regionIsEmpty, &isEmpty);
+    OH_Drawing_RegionSetRect(regionIsEmpty, rect);
+    OH_Drawing_RegionIsEmpty(regionIsEmpty, &isEmpty);
+    OH_Drawing_RegionIsEmpty(nullptr, &isEmpty);
+    OH_Drawing_RegionIsEmpty(regionIsEmpty, nullptr);
+
+    OH_Drawing_RegionDestroy(regionIsEmpty);
+    OH_Drawing_RegionDestroy(setRegion);
+    OH_Drawing_RegionDestroy(copyRegion);
+    OH_Drawing_RectDestroy(rect);
+    OH_Drawing_RegionDestroy(nullptr);
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
@@ -82,5 +121,6 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
 {
     /* Run your code on data */
     OHOS::Rosen::Drawing::NativeDrawingRegionTest001(data, size);
+    OHOS::Rosen::Drawing::NativeDrawingRegionTest002(data, size);
     return 0;
 }

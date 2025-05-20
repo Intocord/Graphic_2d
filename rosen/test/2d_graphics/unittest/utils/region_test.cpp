@@ -77,6 +77,36 @@ HWTEST_F(RegionTest, SetRectTest002, TestSize.Level1)
 }
 
 /**
+ * @tc.name: SetRegionTest001
+ * @tc.desc: test for constructs a copy of an existing region.
+ * @tc.type: FUNC
+ * @tc.require: IAWW03
+ */
+HWTEST_F(RegionTest, SetRegionTest001, TestSize.Level1)
+{
+    std::unique_ptr<Region> region = std::make_unique<Region>();
+    ASSERT_TRUE(region != nullptr);
+    Region regionCopy;
+    RectI rectI(0, 0, 256, 256);
+    regionCopy.SetRect(rectI);
+    EXPECT_TRUE(region->SetRegion(regionCopy));
+}
+
+/**
+ * @tc.name: SetRegionTest002
+ * @tc.desc: test for constructs a copy of an existing region.
+ * @tc.type: FUNC
+ * @tc.require: IAWW03
+ */
+HWTEST_F(RegionTest, SetRegionTest002, TestSize.Level1)
+{
+    std::unique_ptr<Region> region = std::make_unique<Region>();
+    ASSERT_TRUE(region != nullptr);
+    Region regionCopy;
+    EXPECT_FALSE(region->SetRegion(regionCopy));
+}
+
+/**
  * @tc.name: SetPathTest001
  * @tc.desc: test for constructs Region to match outline of path within clip.
  * @tc.type: FUNC

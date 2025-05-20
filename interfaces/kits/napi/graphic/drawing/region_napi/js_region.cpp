@@ -19,6 +19,7 @@
 #include "path_napi/js_path.h"
 #include "native_value.h"
 #include "js_drawing_utils.h"
+#include "utils/performanceCaculate.h"
 
 namespace OHOS::Rosen {
 namespace Drawing {
@@ -27,11 +28,13 @@ const std::string CLASS_NAME = "Region";
 napi_value JsRegion::Init(napi_env env, napi_value exportObj)
 {
     napi_property_descriptor properties[] = {
+        DECLARE_NAPI_FUNCTION("isEmpty", JsRegion::IsEmpty),
         DECLARE_NAPI_FUNCTION("isPointContained", JsRegion::IsPointContained),
         DECLARE_NAPI_FUNCTION("isRegionContained", JsRegion::IsRegionContained),
         DECLARE_NAPI_FUNCTION("op", JsRegion::Op),
         DECLARE_NAPI_FUNCTION("quickReject", JsRegion::QuickReject),
         DECLARE_NAPI_FUNCTION("setRect", JsRegion::SetRect),
+        DECLARE_NAPI_FUNCTION("setRegion", JsRegion::SetRegion),
         DECLARE_NAPI_FUNCTION("setPath", JsRegion::SetPath),
     };
 
@@ -87,6 +90,24 @@ void JsRegion::Destructor(napi_env env, void* nativeObject, void* finalize)
         JsRegion* napi = reinterpret_cast<JsRegion*>(nativeObject);
         delete napi;
     }
+}
+
+napi_value JsRegion::IsEmpty(napi_env env, napi_callback_info info)
+{
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
+    JsRegion* me = CheckParamsAndGetThis<JsRegion>(env, info);
+    return (me != nullptr) ? me->OnIsEmpty(env, info) : nullptr;
+}
+
+napi_value JsRegion::OnIsEmpty(napi_env env, napi_callback_info info)
+{
+    if (m_region == nullptr) {
+        ROSEN_LOGE("JsRegion::OnIsEmpty region is nullptr");
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+    }
+    
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
+    return CreateJsValue(env, m_region->IsEmpty());
 }
 
 napi_value JsRegion::IsPointContained(napi_env env, napi_callback_info info)
@@ -230,6 +251,33 @@ napi_value JsRegion::OnSetRect(napi_env env, napi_callback_info info)
     Drawing::RectI rectI = Drawing::RectI(left, top, right, bottom);
 
     return CreateJsValue(env, m_region->SetRect(rectI));
+}
+
+napi_value JsRegion::SetRegion(napi_env env, napi_callback_info info)
+{
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
+    JsRegion* me = CheckParamsAndGetThis<JsRegion>(env, info);
+    return (me != nullptr) ? me->OnSetRegion(env, info) : nullptr;
+}
+
+napi_value JsRegion::OnSetRegion(napi_env env, napi_callback_info info)
+{
+    if (m_region == nullptr) {
+        ROSEN_LOGE("JsRegion::OnSetRegion region is nullptr");
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+    }
+    napi_value argv[ARGC_ONE] = {nullptr};
+    CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_ONE);
+
+    JsRegion* region = nullptr;
+    GET_UNWRAP_PARAM(ARGC_ZERO, region);
+    if (region->GetRegion() == nullptr) {
+        ROSEN_LOGE("JsRegion::OnSetRegion region is nullptr");
+        return nullptr;
+    }
+
+    DRAWING_PERFORMANCE_TEST_NAP_RETURN(nullptr);
+    return CreateJsValue(env, m_region->SetRegion(*region->GetRegion()));
 }
 
 napi_value JsRegion::SetPath(napi_env env, napi_callback_info info)

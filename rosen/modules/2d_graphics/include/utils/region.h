@@ -57,6 +57,13 @@ public:
     virtual bool SetRect(const RectI& rectI);
 
     /**
+     * @brief Constructs a copy of an existing region.
+     * @param region Region to copy by value.
+     * @return Return true if constructed region is not empty.
+     */
+    virtual bool SetRegion(const Region& region);
+
+    /**
      * @brief Constructs Region to match outline of path within clip.
      * @param path Providing outline.
      * @param clip Containing path.
