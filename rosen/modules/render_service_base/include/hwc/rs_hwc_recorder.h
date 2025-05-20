@@ -42,11 +42,11 @@ public:
         positionZ_ = positionZ;
     }
 
-    void SetZOrderForHwcEnableByFilter(int32_t zOrderForHwcEnableByFilter)
+    inline void SetZOrderForHwcEnableByFilter(int32_t zOrderForHwcEnableByFilter)
     {
         zOrderForHwcEnableByFilter_ = zOrderForHwcEnableByFilter;
     }
-    int32_t GetZOrderForHwcEnableByFilter() const { return zOrderForHwcEnableByFilter_; }
+    inline int32_t GetZOrderForHwcEnableByFilter() const { return zOrderForHwcEnableByFilter_; }
 
 private:
     bool isBlendWithBackground_ = false;
