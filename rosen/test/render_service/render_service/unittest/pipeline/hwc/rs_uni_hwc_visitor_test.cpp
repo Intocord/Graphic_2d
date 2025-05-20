@@ -663,10 +663,8 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByRotate_001, TestSize.Level2)
 
     auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
     ASSERT_NE(rsUniRenderVisitor, nullptr);
-    auto rsUniHwcVisitor = std::make_shared<RSUniHwcVisitor>(*rsUniRenderVisitor);
-    ASSERT_NE(rsUniHwcVisitor, nullptr);
 
-    rsUniHwcVisitor->UpdateHwcNodeEnableByRotate(node);
+    rsUniRenderVisitor->hwcVisitor_->UpdateHwcNodeEnableByRotate(node);
     ASSERT_FALSE(node->isHardwareForcedDisabled_);
 
     NodeId id = 1;
@@ -676,7 +674,7 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByRotate_001, TestSize.Level2)
     ASSERT_NE(surfaceNode, nullptr);
     Drawing::Matrix matrix;
     surfaceNode->SetTotalMatrix(matrix);
-    rsUniHwcVisitor->UpdateHwcNodeEnableByRotate(surfaceNode);
+    rsUniRenderVisitor->hwcVisitor_->UpdateHwcNodeEnableByRotate(surfaceNode);
     ASSERT_FALSE(surfaceNode->isHardwareForcedDisabled_);
 }
 
@@ -692,10 +690,8 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByAlpha_001, TestSize.Level2)
 
     auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
     ASSERT_NE(rsUniRenderVisitor, nullptr);
-    auto rsUniHwcVisitor = std::make_shared<RSUniHwcVisitor>(*rsUniRenderVisitor);
-    ASSERT_NE(rsUniHwcVisitor, nullptr);
 
-    rsUniHwcVisitor->UpdateHwcNodeEnableByAlpha(node);
+    rsUniRenderVisitor->hwcVisitor_->UpdateHwcNodeEnableByAlpha(node);
     ASSERT_FALSE(node->isHardwareForcedDisabled_);
 
     NodeId id = 1;
@@ -704,7 +700,7 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByAlpha_001, TestSize.Level2)
     auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(config);
     EXPECT_NE(surfaceNode, nullptr);
     surfaceNode->SetGlobalAlpha(0.0f);
-    rsUniHwcVisitor->UpdateHwcNodeEnableByAlpha(surfaceNode);
+    rsUniRenderVisitor->hwcVisitor_->UpdateHwcNodeEnableByAlpha(surfaceNode);
     ASSERT_TRUE(surfaceNode->isHardwareForcedDisabled_);
 }
 
