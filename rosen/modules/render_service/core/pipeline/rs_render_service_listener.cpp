@@ -94,6 +94,7 @@ void RSRenderServiceListener::OnCleanCache()
         node->GetRSSurfaceHandler()->ResetBufferAvailableCount();
         node->ResetPreBuffer();
         node->GetRSSurfaceHandler()->CleanPreBuffer();
+        node->GetRSSurfaceHandler()->CleanCache();
     });
 }
 
