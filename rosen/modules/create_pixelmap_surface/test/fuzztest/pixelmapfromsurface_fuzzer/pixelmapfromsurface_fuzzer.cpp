@@ -17,6 +17,9 @@
 
 #include <securec.h>
 
+#if defined(RS_ENABLE_VK)
+#include "platform/ohos/backend/rs_vulkan_context.h"
+#endif
 #include "pixel_map_from_surface.h"
 #include "iconsumer_surface.h"
 #include "surface_utils.h"
@@ -81,6 +84,36 @@ namespace OHOS {
         auto cSurface = IConsumerSurface::Create();
         OHOS::Rosen::CreatePixelMapFromSurface(cSurface, rect);
 
+        return true;
+    }
+
+    bool DoSomethingInterestingWithMyAPI1(const uint8_t* data, size_t size)
+    {
+        if (data == nullptr) {
+            return false;
+        }
+
+        // initialize
+        data_ = data;
+        size_ = size;
+        pos = 0;
+
+        // get data
+        OHOS::Media::Rect rect = {
+            .left = GetData<uint32_t>(),
+            .top = GetData<uint32_t>(),
+            .width = GetData<uint32_t>(),
+            .height = GetData<uint32_t>(),
+        };
+
+        OHOS::Media::Rect rect2 = {0, 0, 100, 100};
+        // test
+        sptr<SurfaceBuffer> surfaceBuffer = SurfaceBuffer::Create().GetRefPtr();
+        if (surfaceBuffer == nullptr) {
+            return false;
+        }
+        OHOS::Rosen::CreatePixelMapFromSurfaceBuffer(surfaceBuffer, rect);
+        OHOS::Rosen::CreatePixelMapFromSurfaceBuffer(surfaceBuffer, rect2);
         return true;
     }
 
@@ -206,6 +239,43 @@ namespace OHOS {
         (void)OHOS::Rosen::CreatePixelMapFromSurface(pSurface, rect2);
         return true;
     }
+
+    bool DoSomethingInterestingWithMyAPI4(const uint8_t* data, size_t size)
+    {
+        if (data == nullptr) {
+            return false;
+        }
+
+        // initialize
+        data_ = data;
+        size_ = size;
+        pos = 0;
+
+        int32_t width = 100;
+        int32_t height = 100;
+        sptr<IConsumerSurface> cSurface = nullptr;
+        sptr<Surface> pSurface = nullptr;
+        PrepareSurfaceBuffer(width, height, cSurface, pSurface);
+        if (!pSurface) {
+            return false;
+        }
+
+        OHOS::Media::Rect rect1 = {
+            .left = 1,
+            .top = 1,
+            .width = 100,
+            .height = 100,
+        };
+        OHOS::Media::Rect rect2 = {
+            .left = 0,
+            .top = 0,
+            .width = 100,
+            .height = 100,
+        };
+        (void)OHOS::Rosen::CreatePixelMapFromSurface(pSurface, rect1);
+        (void)OHOS::Rosen::CreatePixelMapFromSurface(pSurface, rect2);
+        return true;
+    }
 #endif
 }
 
@@ -213,11 +283,13 @@ namespace OHOS {
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
 {
     /* Run your code on data */
-    OHOS::DoSomethingInterestingWithMyAPI(data, size);
-    OHOS::DoSomethingInterestingWithMyAPI2(data, size);
 #if defined(RS_ENABLE_UNI_RENDER) && defined(RS_ENABLE_VK)
+    OHOS::DoSomethingInterestingWithMyAPI4(data, size);
     OHOS::DoSomethingInterestingWithMyAPI3(data, size);
 #endif
+    OHOS::DoSomethingInterestingWithMyAPI(data, size);
+    OHOS::DoSomethingInterestingWithMyAPI1(data, size);
+    OHOS::DoSomethingInterestingWithMyAPI2(data, size);
     return 0;
 }
 

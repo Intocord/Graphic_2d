@@ -43,6 +43,10 @@
 #endif
 namespace OHOS::Rosen {
 namespace {
+#if defined(ROSEN_OHOS) && (defined(RS_ENABLE_VK))
+constexpr uint8_t ASTC_HEADER_SIZE = 16;
+#endif
+
 #ifdef ROSEN_OHOS
 bool PixelMapCanBePurge(std::shared_ptr<Media::PixelMap>& pixelMap)
 {
@@ -571,6 +575,50 @@ void RSImageBase::ProcessYUVImage(std::shared_ptr<Drawing::GPUContext> gpuContex
     }
 }
 #endif
+
+void RSImageBase::SetCompressData(const std::shared_ptr<Media::CompressData> compressData)
+{
+    isDrawn_ = false;
+    compressData_ = compressData;
+    canPurgeShareMemFlag_ = CanPurgeFlag::DISABLED;
+}
+
+void RSImageBase::SetCompressDataForASTC()
+{
+    if (!pixelMap_ || !pixelMap_->GetFd() || !pixelMap_->IsAstc()) {
+        RS_LOGE("%{public}s fail, pixelMap_ is invalid", __func__);
+        return false;
+    }
+    std::shared_ptr<Drawing::Data> fileData = std::make_shared<Drawing::Data>();
+#if defined(RS_ENABLE_VK)
+    if (pixelMap_->GetAllocatorType() == Media::AllocatorType::DMA_ALLOC &&
+        (RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN ||
+        RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR)) {
+        sptr<SurfaceBuffer> surfaceBuf(reinterpret_cast<SurfaceBuffer*>(pixelMap_->GetFd()));
+        nativeWindowBuffer_ = CreateNativeWindowBufferFromSurfaceBuffer(&surfaceBuf);
+        OH_NativeBuffer* nativeBuffer = OH_NativeBufferFromNativeWindowBuffer(nativeWindowBuffer_);
+        if (nativeBuffer == nullptr || !fileData->BuildFromOHNativeBuffer(nativeBuffer, pixelMap_->GetCapacity())) {
+            RS_LOGE("%{public}s data BuildFromNativeBuffer fail", __func__);
+            return false;
+        }
+    } else {
+#endif // RS_ENABLE_VK
+#if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
+        const void* data = pixelMap_->GetPixels();
+        if (pixelMap_->GetCapacity() > ASTC_HEADER_SIZE &&
+            (data == nullptr || !fileData->BuildWithoutCopy(
+                reinterpret_cast<const void*>(reinterpret_cast<const char *>(data) + ASTC_HEADER_SIZE),
+                pixelMap_->GetCapacity() - ASTC_HEADER_SIZE))) {
+            RS_LOGE("%{public}s data BuildWithoutCopy fail", __func__);
+            return false;    
+        }
+#endif // RS_ENABLE_GL || RS_ENABLE_VK
+#if defined(RS_ENABLE_VK)
+    }
+#endif // RS_ENABLE_VK
+    SetCompressData(fileData);
+    return true;
+}
 
 std::shared_ptr<Media::PixelMap> RSImageBase::GetPixelMap() const
 {

@@ -464,26 +464,13 @@ Drawing::RecordingCanvas::DrawFunc RSBackgroundImageDrawable::CreateDrawFunc() c
     auto ptr = std::const_pointer_cast<RSBackgroundImageDrawable>(
         std::static_pointer_cast<const RSBackgroundImageDrawable>(shared_from_this()));
     return [ptr](Drawing::Canvas* canvas, const Drawing::Rect* rect) {
+        RS_TRACE_NAME_FMT("RSBackgroundImageDrawable::CreateDrawFunc callback");
         Drawing::Brush brush;
         canvas->AttachBrush(brush);
         auto bgImage = ptr->bgImage_;
         if (!bgImage) {
             return;
         }
-#if defined(ROSEN_OHOS) && defined(RS_ENABLE_VK)
-        if (bgImage->GetPixelMap() && !bgImage->GetPixelMap()->IsAstc() &&
-            bgImage->GetPixelMap()->GetAllocatorType() == Media::AllocatorType::DMA_ALLOC) {
-            if (!bgImage->GetPixelMap()->GetFd()) {
-                return;
-            }
-            auto dmaImage =
-                ptr->MakeFromTextureForVK(*canvas, reinterpret_cast<SurfaceBuffer*>(bgImage->GetPixelMap()->GetFd()));
-            bgImage->SetDmaImage(dmaImage);
-        }
-        if (bgImage->GetPixelMap() && bgImage->GetPixelMap()->IsAstc()) {
-            ptr->SetCompressedDataForASTC();
-        }
-#endif
         bgImage->CanvasDrawImage(*canvas, ptr->boundsRect_, Drawing::SamplingOptions(), true);
         canvas->DetachBrush();
     };
