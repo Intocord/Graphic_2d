@@ -55,6 +55,11 @@ public:
     RSHwcSurfaceRecorder& operator=(const RSHwcSurfaceRecorder&) = delete;
     RSHwcSurfaceRecorder& operator=(RSHwcSurfaceRecorder&&) = delete;
 
+    void SetLastFrameHasVisibleRegion(bool lastFrameHasVisibleRegion)
+    {
+        lastFrameHasVisibleRegion_ = lastFrameHasVisibleRegion;
+    }
+    bool GetLastFrameHasVisibleRegion() const { return lastFrameHasVisibleRegion_; }
     void SetIntersectWithPreviousFilter(bool isIntersectWithPreviousFilter)
     {
         isIntersectWithPreviousFilter_ = isIntersectWithPreviousFilter;
@@ -62,7 +67,29 @@ public:
     bool IsIntersectWithPreviousFilter() const { return isIntersectWithPreviousFilter_; }
 
 private:
+    bool lastFrameHasVisibleRegion_ = true;
     bool isIntersectWithPreviousFilter_ = false;
+};
+
+struct RSHwcDisplayRecorder {
+    RSHwcDisplayRecorder() = default;
+    ~RSHwcDisplayRecorder() = default;
+
+    RSHwcDisplayRecorder(const RSHwcDisplayRecorder&) = delete;
+    RSHwcDisplayRecorder(RSHwcDisplayRecorder&&) = delete;
+    RSHwcDisplayRecorder& operator=(const RSHwcDisplayRecorder&) = delete;
+    RSHwcDisplayRecorder& operator=(RSHwcDisplayRecorder&&) = delete;
+
+    bool GetNeedForceUpdateHwcNodes() const { return needForceUpdateHwcNodes_; }
+    void SetNeedForceUpdateHwcNodes(bool needForceUpdateHwcNodes)
+    {
+        needForceUpdateHwcNodes_ = needForceUpdateHwcNodes;
+    }
+    bool HasVisibleHwcNodes() const { return hasVisibleHwcNodes_; }
+    void SetHasVisibleHwcNodes(bool hasVisibleHwcNodes) { hasVisibleHwcNodes_ = hasVisibleHwcNodes; }
+
+    bool needForceUpdateHwcNodes_ = false;
+    bool hasVisibleHwcNodes_ = false;
 };
 
 } // namespace Rosen
