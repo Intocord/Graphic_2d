@@ -118,8 +118,8 @@ HgmFrameRateManager::HgmFrameRateManager()
     InitHgmFrameVoter();
 }
 
-void HgmFrameRateManager::InitHgmFrameVoter() {
-    
+void HgmFrameRateManager::InitHgmFrameVoter()
+{
     auto hgmVoteNode = std::make_shared<HgmVoteNode>(multiAppStrategy_, "root");
     auto voterThermal = std::make_shared<HgmVoteNode>(multiAppStrategy_, "VOTER_THERMAL");
     auto voterVirtualDisplayForCar = std::make_shared<HgmVoteNode>(multiAppStrategy_, "VOTER_VIRTUALDISPLAY_FOR_CAR");
