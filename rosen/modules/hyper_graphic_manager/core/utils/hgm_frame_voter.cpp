@@ -234,13 +234,19 @@ bool HgmFrameVoter::Process()
     UpdateRootVoteNode(rootVoteNode_);
     auto voteRange = rootVoteNode_->RootProcess(lastNode_);
     std::string voterName = "";
-    if (lastNode_) {
-        voterName = lastNode_->GetName();
+    pid_t pid = 0;
+    auto lastNode = lastNode_.lock();
+    if (lastNode) {
+        voterName = lastNode->GetName();
+        auto& voteInfos = lastNode->GetVoteInfosRef();
+        if (voteInfos) {
+            voteInfos.GetFirstValidVoteRange(pid, voteRange);
+        }
     }
     if (voteRange != voteRange_) {
         voteRange_ = voteRange;
         if (changeRangeCallbackFunc_ != nullptr) {
-            changeRangeCallbackFunc_(voteRange);
+            changeRangeCallbackFunc_(pid, voterName, voteRange);
         }
         return true;
     }

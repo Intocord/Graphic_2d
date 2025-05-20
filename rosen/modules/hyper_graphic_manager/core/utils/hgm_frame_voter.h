@@ -100,7 +100,7 @@
  
  class HgmFrameVoter : IHgmVote {
  public:
-     using ChangeRangeCallbackFunc = std::function<void(const pid_t&, const VoteRange&)>;
+     using ChangeRangeCallbackFunc = std::function<void(const pid_t&, const std::string&, const VoteRange&)>;
      explicit HgmFrameVoter(std::shared_ptr<HgmVoteNode> rootVoteNode) : rootVoteNode_(rootVoteNode) {}
      ~HgmFrameVoter() = default;
  

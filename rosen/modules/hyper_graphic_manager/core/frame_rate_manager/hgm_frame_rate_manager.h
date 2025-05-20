@@ -214,7 +214,7 @@ private:
     void GetStylusVec(const std::shared_ptr<PolicyConfigData>& configData);
     void DeliverRefreshRateVote(const VoteInfo& voteInfo, bool eventStatus);
     void MarkVoteChange(const std::string& voter = "");
-    void MarkVoteChange(const pid_t& pid, const VoteRange& voteRange);
+    void MarkVoteRangeChange(const pid_t& pid, const std::string& voterName, const VoteRange& voteRange);
     static bool IsCurrentScreenSupportAS();
     void ProcessAdaptiveSync(const std::string& voterName);
     // merge [VOTER_LTPO, VOTER_IDLE)

@@ -156,10 +156,11 @@ void HgmFrameRateManager::InitHgmFrameVoter() {
     hgmVoteNode.AddChild(voterLtpo);
     hgmVoteNode.AddChild(voterIdle);
     hgmFrameVoter_ = std::make_shared<HgmFrameVoter>(hgmVoteNode);
-    multiAppStrategy_.RegisterStrategyChangeCallback([this] (const pid_t& pid, const VoteRange& voteRange) {
-        MarkVoteChange(pid, voteRange);
+
+    hgmFrameVoter_->SetChangeRangeCallback([this] (const pid_t& pid,
+        const std::string& voterName, const VoteRange& voteRange) {
+        MarkVoteRangeChange(pid, voterName, voteRange);
     });
-    hgmFrameVoter_->SetChangeRangeCallback();
 }
 
 void HgmFrameRateManager::Init(sptr<VSyncController> rsController,
@@ -1288,62 +1289,34 @@ void HgmFrameRateManager::HandleMultiSelfOwnedScreenEvent(pid_t pid, EventInfo e
 
 void HgmFrameRateManager::MarkVoteChange(const std::string& voter)
 {
-    if (auto iter = voteRecord_.find(voter);
-        voter != "" && (iter == voteRecord_.end() || !iter->second.second) && !voterTouchEffective_) {
+    auto lastNode = hgmFrameVoter_->GetLastNode().lock();
+    if (!lastNode) {
         return;
     }
-
-    VoteInfo resultVoteInfo = ProcessRefreshRateVote();
-    if (lastVoteInfo_ == resultVoteInfo) {
-        if (!voterTouchEffective_) {
-            return;
-        }
-    } else {
-        lastVoteInfo_ = resultVoteInfo;
-        HGM_LOGI("Strategy:%{public}s Screen:%{public}d Mode:%{public}d -- %{public}s", curScreenStrategyId_.c_str(),
-            static_cast<int>(curScreenId_.load()), curRefreshRateMode_, resultVoteInfo.ToSimpleString().c_str());
-    }
-
-    // max used here
-    FrameRateRange finalRange = {resultVoteInfo.max, resultVoteInfo.max, resultVoteInfo.max};
-    auto refreshRate = CalcRefreshRate(curScreenId_.load(), finalRange);
-    if (refreshRate == currRefreshRate_ && isAmbientStatus_ < LightFactorStatus::LOW_LEVEL && !voterTouchEffective_) {
+    auto& voteInfos = lastNode->GetVoteInfosRef();
+    if (!voteInfos) {
         return;
     }
-
-    // changeGenerator only once in a single vsync period
-    if (!changeGeneratorRateValid_.load()) {
+    pid_t pid = 0;
+    VoteRange voteRange{ OLED_NULL_HZ, OLED_NULL_HZ };
+    if (!voteInfos.GetFirstValidVoteRange(pid, voteRange)) {
         return;
     }
-    bool needChangeDssRefreshRate = currRefreshRate_.load() != refreshRate;
-    RS_TRACE_NAME_FMT("MarkVoteChange: %d %d", currRefreshRate_.load(), refreshRate);
-    currRefreshRate_.store(refreshRate);
-    schedulePreferredFpsChange_ = needChangeDssRefreshRate;
-    FrameRateReport();
-
-    bool frameRateChanged = false;
-    if (rsFrameRateLinker_ != nullptr) {
-        frameRateChanged = softVSyncManager_.CollectFrameRateChange(finalRange,
-            rsFrameRateLinker_,
-            appFrameRateLinkers_,
-            currRefreshRate_);
-    }
-    CheckRefreshRateChange(false, frameRateChanged, refreshRate, needChangeDssRefreshRate);
-    ReportHiSysEvent(resultVoteInfo);
+    std::string voterName =  = lastNode->GetName();
+    MarkVoteRangeChange(pid, voterName, voteRange);
 }
 
-void HgmFrameRateManager::MarkVoteChange(const pid_t& pid, const VoteRange& voteRange)
+void HgmFrameRateManager::MarkVoteRangeChange(const pid_t& pid, const std::string& voterName, const VoteRange& voteRange)
 {
-    if (auto iter = voteRecord_.find(voter);
-        voter != "" && (iter == voteRecord_.end() || !iter->second.second) && !voterTouchEffective_) {
-        return;
-    }
-
     VoteInfo resultVoteInfo;
-    resultVoteInfo.voterName = hgmFrameVoter_->lastNode_->
-    resultVoteInfo.min = voteRange.first;
-    resultVoteInfo.max = voteRange.second;
+    resultVoteInfo.voterName = voterName
     resultVoteInfo.pid = pid;
+    SetResultVoteInfo(resultVoteInfo, voteRange.first, voteRange.second);
+    ProcessAdaptiveSync(resultVoteInfo.voterName);
+
+    auto sampler = CreateVSyncSampler();
+    sampler->SetAdaptive(isAdaptive_.load() == SupportASStatus::SUPPORT_AS);
+    return resultVoteInfo;
     if (lastVoteInfo_ == resultVoteInfo) {
         if (!voterTouchEffective_) {
             return;
