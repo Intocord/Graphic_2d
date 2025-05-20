@@ -1287,25 +1287,6 @@ void HgmFrameRateManager::HandleMultiSelfOwnedScreenEvent(pid_t pid, EventInfo e
         eventInfo.eventStatus);
 }
 
-void HgmFrameRateManager::MarkVoteChange(const std::string& voter)
-{
-    auto lastNode = hgmFrameVoter_->GetLastNode().lock();
-    if (!lastNode) {
-        return;
-    }
-    auto& voteInfos = lastNode->GetVoteInfosRef();
-    if (!voteInfos) {
-        return;
-    }
-    pid_t pid = 0;
-    VoteRange voteRange{ OLED_NULL_HZ, OLED_NULL_HZ };
-    if (!voteInfos.GetFirstValidVoteRange(pid, voteRange)) {
-        return;
-    }
-    std::string voterName =  = lastNode->GetName();
-    MarkVoteRangeChange(pid, voterName, voteRange);
-}
-
 void HgmFrameRateManager::MarkVoteRangeChange(const pid_t& pid, const std::string& voterName, const VoteRange& voteRange)
 {
     VoteInfo resultVoteInfo;
@@ -1316,7 +1297,7 @@ void HgmFrameRateManager::MarkVoteRangeChange(const pid_t& pid, const std::strin
 
     auto sampler = CreateVSyncSampler();
     sampler->SetAdaptive(isAdaptive_.load() == SupportASStatus::SUPPORT_AS);
-    return resultVoteInfo;
+
     if (lastVoteInfo_ == resultVoteInfo) {
         if (!voterTouchEffective_) {
             return;
@@ -1353,6 +1334,25 @@ void HgmFrameRateManager::MarkVoteRangeChange(const pid_t& pid, const std::strin
     }
     CheckRefreshRateChange(false, frameRateChanged, refreshRate, needChangeDssRefreshRate);
     ReportHiSysEvent(resultVoteInfo);
+}
+
+void HgmFrameRateManager::MarkVoteChange(const std::string& voter)
+{
+    auto lastNode = hgmFrameVoter_->GetLastNode().lock();
+    if (!lastNode) {
+        return;
+    }
+    auto& voteInfos = lastNode->GetVoteInfosRef();
+    if (!voteInfos) {
+        return;
+    }
+    pid_t pid = 0;
+    VoteRange voteRange{ OLED_NULL_HZ, OLED_NULL_HZ };
+    if (!voteInfos.GetFirstValidVoteRange(pid, voteRange)) {
+        return;
+    }
+    std::string voterName =  = lastNode->GetName();
+    MarkVoteRangeChange(pid, voterName, voteRange);
 }
 
 void HgmFrameRateManager::DeliverRefreshRateVote(const VoteInfo& voteInfo, bool eventStatus)
