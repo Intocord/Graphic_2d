@@ -653,7 +653,7 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByNodeBelow, TestSize.Level2)
 
 /**
  * @tc.name: UpdateHwcNodeEnableByRotate001
- * @tc.desc: Test UpdateHwcNodeEnableByRotate for empty node
+ * @tc.desc: Test UpdateHwcNodeEnableByRotate
  * @tc.type: FUNC
  * @tc.require: issueI9RR2Y
  */
