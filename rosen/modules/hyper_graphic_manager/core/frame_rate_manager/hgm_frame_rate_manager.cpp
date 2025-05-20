@@ -159,7 +159,7 @@ void HgmFrameRateManager::InitHgmFrameVoter() {
 
     hgmFrameVoter_->SetChangeRangeCallback([this] (const pid_t& pid,
         const std::string& voterName, const VoteRange& voteRange) {
-        MarkVoteRangeChange(pid, voterName, voteRange);
+        MarkVoteChange(pid, voterName, voteRange);
     });
 }
 
@@ -1287,7 +1287,7 @@ void HgmFrameRateManager::HandleMultiSelfOwnedScreenEvent(pid_t pid, EventInfo e
         eventInfo.eventStatus);
 }
 
-void HgmFrameRateManager::MarkVoteRangeChange(const pid_t& pid, const std::string& voterName, const VoteRange& voteRange)
+void HgmFrameRateManager::MarkVoteChange(const pid_t& pid, const std::string& voterName, const VoteRange& voteRange)
 {
     VoteInfo resultVoteInfo;
     resultVoteInfo.voterName = voterName
