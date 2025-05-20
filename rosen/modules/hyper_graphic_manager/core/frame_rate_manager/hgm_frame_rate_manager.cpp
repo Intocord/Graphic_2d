@@ -1336,6 +1336,24 @@ void HgmFrameRateManager::MarkVoteChange(const pid_t& pid, const std::string& vo
     ReportHiSysEvent(resultVoteInfo);
 }
 
+void HgmFrameRateManager::DeliverRefreshRateVote(const VoteInfo& voteInfo, bool eventStatus)
+{
+    RS_TRACE_NAME_FMT("Deliver voter:%s(pid:%d extInfo:%s), status:%u, value:[%d-%d]",
+        voteInfo.voterName.c_str(), voteInfo.pid, voteInfo.extInfo.c_str(),
+        eventStatus, voteInfo.min, voteInfo.max);
+    if (voteInfo.min > voteInfo.max) {
+        HGM_LOGW("HgmFrameRateManager:invalid vote %{public}s(%{public}d %{public}s):[%{public}d, %{public}d]",
+            voteInfo.voterName.c_str(), voteInfo.pid, voteInfo.extInfo.c_str(), voteInfo.min, voteInfo.max);
+        return;
+    }
+    EventInfo eventInfo;
+    eventInfo.eventName = voteInfo.voterName;
+    eventInfo.minRefreshRate = voteInfo.min;
+    eventInfo.maxRefreshRate = voteInfo.max;
+    eventInfo.eventStatus = eventStatus;
+    hgmFrameVoter_->DeliverVote(voteInfo.pid, eventInfo);
+}
+
 void HgmFrameRateManager::MarkVoteChange(const std::string& voter)
 {
     auto lastNode = hgmFrameVoter_->GetLastNode().lock();
@@ -1353,24 +1371,6 @@ void HgmFrameRateManager::MarkVoteChange(const std::string& voter)
     }
     std::string voterName =  = lastNode->GetName();
     MarkVoteRangeChange(pid, voterName, voteRange);
-}
-
-void HgmFrameRateManager::DeliverRefreshRateVote(const VoteInfo& voteInfo, bool eventStatus)
-{
-    RS_TRACE_NAME_FMT("Deliver voter:%s(pid:%d extInfo:%s), status:%u, value:[%d-%d]",
-        voteInfo.voterName.c_str(), voteInfo.pid, voteInfo.extInfo.c_str(),
-        eventStatus, voteInfo.min, voteInfo.max);
-    if (voteInfo.min > voteInfo.max) {
-        HGM_LOGW("HgmFrameRateManager:invalid vote %{public}s(%{public}d %{public}s):[%{public}d, %{public}d]",
-            voteInfo.voterName.c_str(), voteInfo.pid, voteInfo.extInfo.c_str(), voteInfo.min, voteInfo.max);
-        return;
-    }
-    EventInfo eventInfo;
-    eventInfo.eventName = voteInfo.voterName;
-    eventInfo.minRefreshRate = voteInfo.min;
-    eventInfo.maxRefreshRate = voteInfo.max;
-    eventInfo.eventStatus = eventStatus;
-    hgmFrameVoter_->DeliverVote(voteInfo.pid, eventInfo);
 }
 
 std::pair<bool, bool> HgmFrameRateManager::MergeRangeByPriority(VoteRange& rangeRes, const VoteRange& curVoteRange)
