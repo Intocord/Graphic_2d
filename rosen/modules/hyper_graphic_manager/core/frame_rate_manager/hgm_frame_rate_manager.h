@@ -213,7 +213,7 @@ private:
     void GetLowBrightVec(const std::shared_ptr<PolicyConfigData>& configData);
     void GetStylusVec(const std::shared_ptr<PolicyConfigData>& configData);
     void DeliverRefreshRateVote(const VoteInfo& voteInfo, bool eventStatus);
-    void MarkVoteChange(const pid_t& pid, const std::string& voterName, const VoteRange& voteRange);
+    void MarkVoteRangeChange(const pid_t& pid, const std::string& voterName, const VoteRange& voteRange);
     void MarkVoteChange(const std::string& voter = "");
     static bool IsCurrentScreenSupportAS();
     void ProcessAdaptiveSync(const std::string& voterName);
