@@ -119,7 +119,8 @@ HgmFrameRateManager::HgmFrameRateManager()
 }
 
 void HgmFrameRateManager::InitHgmFrameVoter() {
-    hgmVoteNode_ = std::make_shared<HgmVoteNode>(multiAppStrategy_, "root");
+    
+    auto hgmVoteNode = std::make_shared<HgmVoteNode>(multiAppStrategy_, "root");
     auto voterThermal = std::make_shared<HgmVoteNode>(multiAppStrategy_, "VOTER_THERMAL");
     auto voterVirtualDisplayForCar = std::make_shared<HgmVoteNode>(multiAppStrategy_, "VOTER_VIRTUALDISPLAY_FOR_CAR");
     auto voterVirtualDisplay = std::make_shared<HgmVoteNode>(multiAppStrategy_, "VOTER_VIRTUALDISPLAY");
@@ -141,20 +142,24 @@ void HgmFrameRateManager::InitHgmFrameVoter() {
     voterLtpo->AddChild(voterPointer);
     voterLtpo->AddChild(voterScene);
     voterLtpo->AddChild(voterVideo);
-    hgmVoteNode_.AddChild(voterThermal);
-    hgmVoteNode_.AddChild(voterVirtualDisplayForCar);
-    hgmVoteNode_.AddChild(voterVirtualDisplay);
-    hgmVoteNode_.AddChild(voterMutiPhysicalScreen);
-    hgmVoteNode_.AddChild(voterMutiSelfOwnedScreen);
-    hgmVoteNode_.AddChild(voterPowerMode);
-    hgmVoteNode_.AddChild(voterDisplayEngine);
-    hgmVoteNode_.AddChild(voterGames);
-    hgmVoteNode_.AddChild(voterAnco);
-    hgmVoteNode_.AddChild(voterPageUrl);
-    hgmVoteNode_.AddChild(voterPackages);
-    hgmVoteNode_.AddChild(voterLtpo);
-    hgmVoteNode_.AddChild(voterIdle);
-    hgmFrameVoter_ = std::make_shared<HgmFrameVoter>(hgmVoteNode_);
+    hgmVoteNode.AddChild(voterThermal);
+    hgmVoteNode.AddChild(voterVirtualDisplayForCar);
+    hgmVoteNode.AddChild(voterVirtualDisplay);
+    hgmVoteNode.AddChild(voterMutiPhysicalScreen);
+    hgmVoteNode.AddChild(voterMutiSelfOwnedScreen);
+    hgmVoteNode.AddChild(voterPowerMode);
+    hgmVoteNode.AddChild(voterDisplayEngine);
+    hgmVoteNode.AddChild(voterGames);
+    hgmVoteNode.AddChild(voterAnco);
+    hgmVoteNode.AddChild(voterPageUrl);
+    hgmVoteNode.AddChild(voterPackages);
+    hgmVoteNode.AddChild(voterLtpo);
+    hgmVoteNode.AddChild(voterIdle);
+    hgmFrameVoter_ = std::make_shared<HgmFrameVoter>(hgmVoteNode);
+    multiAppStrategy_.RegisterStrategyChangeCallback([this] (const pid_t& pid, const VoteRange& voteRange) {
+        MarkVoteChange(pid, voteRange);
+    });
+    hgmFrameVoter_->SetChangeRangeCallback();
 }
 
 void HgmFrameRateManager::Init(sptr<VSyncController> rsController,
@@ -196,12 +201,7 @@ void HgmFrameRateManager::Init(sptr<VSyncController> rsController,
 
     RegisterCoreCallbacksAndInitController(rsController, appController, vsyncGenerator, appDistributor);
     multiAppStrategy_.RegisterStrategyChangeCallback([this] (const PolicyConfigData::StrategyConfig& strategy) {
-        EventInfo eventInfo;
-        eventInfo.eventName = "VOTER_PACKAGES";
-        eventInfo.minRefreshRate = strategy.min;
-        eventInfo.minRefreshRate = strategy.max;
-        eventInfo.eventStatus = ADD_VOTE;
-        hgmFrameVoter_->DeliverVote(pid, eventInfo);
+        DeliverRefreshRateVote({"VOTER_PACKAGES", strategy.min, strategy.max}, ADD_VOTE);
         touchManager_.SetUpTimeout(strategy.upTimeOut);
         idleFps_ = strategy.idleFps;
         HandleIdleEvent(true);
@@ -905,7 +905,8 @@ void HgmFrameRateManager::HandleRefreshRateEvent(pid_t pid, const EventInfo& eve
     } else if (eventName == "VOTER_MULTISELFOWNEDSCREEN") {
         HandleMultiSelfOwnedScreenEvent(pid, eventInfo);
     } else {
-        hgmFrameVoter_->DeliverVote(pid, eventInfo);
+        DeliverRefreshRateVote({eventName, eventInfo.minRefreshRate, eventInfo.maxRefreshRate, pid},
+            eventInfo.eventStatus);
     }
 }
 
@@ -985,17 +986,11 @@ void HgmFrameRateManager::HandleDynamicModeEvent(bool enableDynamicModeEvent)
 
 void HgmFrameRateManager::HandleIdleEvent(bool isIdle)
 {
-    EventInfo eventInfo;
-    eventInfo.eventName = "VOTER_IDLE";
     if (isIdle) {
-        eventInfo.minRefreshRate = idleFps_;
-        eventInfo.maxRefreshRate = idleFps_;
-        eventInfo.eventStatus = ADD_VOTE;
         HGM_LOGD("HandleIdleEvent status:%{public}u", isIdle);
-        hgmFrameVoter_->DeliverVote(0, eventInfo);
+        DeliverRefreshRateVote({"VOTER_IDLE", idleFps_, idleFps_}, ADD_VOTE);
     } else {
-        eventInfo.eventStatus = REMOVE_VOTE;
-        hgmFrameVoter_->DeliverVote(0, eventInfo);
+        DeliverRefreshRateVote({"VOTER_IDLE"}, REMOVE_VOTE);
     }
 }
 
@@ -1007,10 +1002,7 @@ void HgmFrameRateManager::HandleRefreshRateMode(int32_t refreshRateMode)
     }
 
     curRefreshRateMode_ = refreshRateMode;
-    EventInfo eventInfo;
-    eventInfo.eventName = "VOTER_LTPO";
-    eventInfo.eventStatus = REMOVE_VOTE;
-    hgmFrameVoter_->DeliverVote(0, eventInfo);
+    DeliverRefreshRateVote({"VOTER_LTPO"}, REMOVE_VOTE);
     multiAppStrategy_.UpdateXmlConfigCache();
     UpdateEnergyConsumptionConfig();
     HandlePageUrlEvent();
@@ -1174,10 +1166,7 @@ void HgmFrameRateManager::UpdateScreenFrameRate()
 
     // hgm warning: use !isLtpo_ instead after GetDisplaySupportedModes ready
     if (curScreenStrategyId_.find("LTPO") == std::string::npos) {
-        EventInfo eventInfo;
-        eventInfo.eventName = "VOTER_LTPO";
-        eventInfo.eventStatus = REMOVE_VOTE;
-        hgmFrameVoter_->DeliverVote(0, eventInfo);
+        DeliverRefreshRateVote({"VOTER_LTPO"}, REMOVE_VOTE);
     }
 
     if (!IsCurrentScreenSupportAS()) {
@@ -1255,15 +1244,10 @@ void HgmFrameRateManager::HandleVirtualDisplayEvent(pid_t pid, EventInfo eventIn
     if (virtualDisplayConfig.count(virtualDisplayName) == 0 ||
         configData->strategyConfigs_.count(virtualDisplayConfig[virtualDisplayName]) == 0) {
         HGM_LOGW("HandleVirtualDisplayEvent:unknow virtual display [%{public}s]", virtualDisplayName.c_str());
-        eventInfo.minRefreshRate = OLED_60_HZ;
-        eventInfo.maxRefreshRate = OLED_60_HZ;
-        hgmFrameVoter_->DeliverVote(pid, eventInfo);
+        DeliverRefreshRateVote({"VOTER_VIRTUALDISPLAY", OLED_60_HZ, OLED_60_HZ, pid}, eventInfo.eventStatus);
     } else {
         auto curStrategy = configData->strategyConfigs_[virtualDisplayConfig[virtualDisplayName]];
-        eventInfo.minRefreshRate = curStrategy.min;
-        eventInfo.maxRefreshRate = curStrategy.max;
-        eventInfo.eventStatus = ADD_VOTE;
-        hgmFrameVoter_->DeliverVote(pid, eventInfo);
+        DeliverRefreshRateVote({"VOTER_VIRTUALDISPLAY", curStrategy.min, curStrategy.max, pid}, ADD_VOTE);
     }
 }
 
@@ -1297,7 +1281,9 @@ void HgmFrameRateManager::HandleGamesEvent(pid_t pid, EventInfo eventInfo)
 void HgmFrameRateManager::HandleMultiSelfOwnedScreenEvent(pid_t pid, EventInfo eventInfo)
 {
     HgmCore::Instance().SetMultiSelfOwnedScreenEnable(eventInfo.eventStatus);
-    hgmFrameVoter_->DeliverVote(pid, eventInfo);
+    DeliverRefreshRateVote(
+        {"VOTER_MULTISELFOWNEDSCREEN", eventInfo.minRefreshRate, eventInfo.maxRefreshRate, pid},
+        eventInfo.eventStatus);
 }
 
 void HgmFrameRateManager::MarkVoteChange(const std::string& voter)
@@ -1346,6 +1332,56 @@ void HgmFrameRateManager::MarkVoteChange(const std::string& voter)
     ReportHiSysEvent(resultVoteInfo);
 }
 
+void HgmFrameRateManager::MarkVoteChange(const pid_t& pid, const VoteRange& voteRange)
+{
+    if (auto iter = voteRecord_.find(voter);
+        voter != "" && (iter == voteRecord_.end() || !iter->second.second) && !voterTouchEffective_) {
+        return;
+    }
+
+    VoteInfo resultVoteInfo;
+    resultVoteInfo.voterName = hgmFrameVoter_->lastNode_->
+    resultVoteInfo.min = voteRange.first;
+    resultVoteInfo.max = voteRange.second;
+    resultVoteInfo.pid = pid;
+    if (lastVoteInfo_ == resultVoteInfo) {
+        if (!voterTouchEffective_) {
+            return;
+        }
+    } else {
+        lastVoteInfo_ = resultVoteInfo;
+        HGM_LOGI("Strategy:%{public}s Screen:%{public}d Mode:%{public}d -- %{public}s", curScreenStrategyId_.c_str(),
+            static_cast<int>(curScreenId_.load()), curRefreshRateMode_, resultVoteInfo.ToSimpleString().c_str());
+    }
+
+    // max used here
+    FrameRateRange finalRange = {resultVoteInfo.max, resultVoteInfo.max, resultVoteInfo.max};
+    auto refreshRate = CalcRefreshRate(curScreenId_.load(), finalRange);
+    if (refreshRate == currRefreshRate_ && isAmbientStatus_ < LightFactorStatus::LOW_LEVEL && !voterTouchEffective_) {
+        return;
+    }
+
+    // changeGenerator only once in a single vsync period
+    if (!changeGeneratorRateValid_.load()) {
+        return;
+    }
+    bool needChangeDssRefreshRate = currRefreshRate_.load() != refreshRate;
+    RS_TRACE_NAME_FMT("MarkVoteChange: %d %d", currRefreshRate_.load(), refreshRate);
+    currRefreshRate_.store(refreshRate);
+    schedulePreferredFpsChange_ = needChangeDssRefreshRate;
+    FrameRateReport();
+
+    bool frameRateChanged = false;
+    if (rsFrameRateLinker_ != nullptr) {
+        frameRateChanged = softVSyncManager_.CollectFrameRateChange(finalRange,
+            rsFrameRateLinker_,
+            appFrameRateLinkers_,
+            currRefreshRate_);
+    }
+    CheckRefreshRateChange(false, frameRateChanged, refreshRate, needChangeDssRefreshRate);
+    ReportHiSysEvent(resultVoteInfo);
+}
+
 void HgmFrameRateManager::DeliverRefreshRateVote(const VoteInfo& voteInfo, bool eventStatus)
 {
     RS_TRACE_NAME_FMT("Deliver voter:%s(pid:%d extInfo:%s), status:%u, value:[%d-%d]",
@@ -1356,6 +1392,12 @@ void HgmFrameRateManager::DeliverRefreshRateVote(const VoteInfo& voteInfo, bool 
             voteInfo.voterName.c_str(), voteInfo.pid, voteInfo.extInfo.c_str(), voteInfo.min, voteInfo.max);
         return;
     }
+    EventInfo eventInfo;
+    eventInfo.eventName = voteInfo.voterName;
+    eventInfo.minRefreshRate = voteInfo.min;
+    eventInfo.maxRefreshRate = voteInfo.max;
+    eventInfo.eventStatus = eventStatus;
+    hgmFrameVoter_->DeliverVote(voteInfo.pid, eventInfo);
 }
 
 std::pair<bool, bool> HgmFrameRateManager::MergeRangeByPriority(VoteRange& rangeRes, const VoteRange& curVoteRange)
@@ -1863,30 +1905,21 @@ void HgmFrameRateManager::ProcessPageUrlVote(pid_t pid, std::string strategy, co
     if (isAddVoter) {
         PolicyConfigData::StrategyConfig strategyConfig;
         if (multiAppStrategy_.GetStrategyConfig(strategy, strategyConfig) == EXEC_SUCCESS) {
-            EventInfo eventInfo;
-            eventInfo.eventName = "VOTER_PAGE_URL";
-            eventInfo.minRefreshRate = strategyConfig.min;
-            eventInfo.maxRefreshRate = strategyConfig.max;
-            eventInfo.eventStatus = ADD_VOTE;
-            hgmFrameVoter_->DeliverVote(pid, eventInfo);
+            auto min = strategyConfig.min;
+            auto max = strategyConfig.max;
+            DeliverRefreshRateVote({"VOTER_PAGE_URL", min, max, pid}, ADD_VOTE);
         }
         if (pid != DEFAULT_PID) {
             cleanPidCallback_[pid].insert(CleanPidCallbackType::PAGE_URL);
         }
     } else {
-        EventInfo eventInfo;
-        eventInfo.eventName = "VOTER_PAGE_URL";
-        eventInfo.eventStatus = REMOVE_VOTE;
-        hgmFrameVoter_->DeliverVote(pid, eventInfo);
+        DeliverRefreshRateVote({"VOTER_PAGE_URL", 0, 0, pid}, REMOVE_VOTE);
     }
 }
 
 void HgmFrameRateManager::CleanPageUrlVote(pid_t pid)
 {
-    EventInfo eventInfo;
-    eventInfo.eventName = "VOTER_PAGE_URL";
-    eventInfo.eventStatus = REMOVE_VOTE;
-    hgmFrameVoter_->DeliverVote(pid, eventInfo);
+    DeliverRefreshRateVote({"VOTER_PAGE_URL", 0, 0, pid}, REMOVE_VOTE);
     appPageUrlStrategy_.CleanPageUrlVote(pid);
 }
 

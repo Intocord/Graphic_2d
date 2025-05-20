@@ -51,12 +51,12 @@
      bool AddVoteInfo(pid_t pid, const VoteRange& voteRange);
      // return true if range is changed
      bool RemoveVoteInfo(pid_t pid);
-     void Clear() { voteInfos_.clear(); }
-     virtual bool GetFirstValidVoteRange(VoteRange& voteRange);
+     void Clear() { pidVoteRanges_.clear(); }
+     virtual bool GetFirstValidVoteRange(pid_t& pid, VoteRange& voteRange);
      void Dump(std::string& dump) {}
  private:
      IHgmSafeVoter& safeVote_;
-     std::vector<std::pair<pid_t, VoteRange>> voteInfos_;
+     std::vector<std::pair<pid_t, VoteRange>> pidVoteRanges_;
  };
  
  /**
@@ -100,7 +100,7 @@
  
  class HgmFrameVoter : IHgmVote {
  public:
-     using ChangeRangeCallbackFunc = std::function<void(const VoteRange&)>;
+     using ChangeRangeCallbackFunc = std::function<void(const pid_t&, const VoteRange&)>;
      explicit HgmFrameVoter(std::shared_ptr<HgmVoteNode> rootVoteNode) : rootVoteNode_(rootVoteNode) {}
      ~HgmFrameVoter() = default;
  
@@ -108,6 +108,7 @@
      // return true if res != lastRes
      bool Process();
      VoteRange GetVoteRange() const { return voteRange_; }
+     VoteRange GetLastNode() const { return voteRange_; }
      void SetChangeRangeCallback(const ChangeRangeCallbackFunc& func) { changeRangeCallbackFunc_ = func; }
      void Dump(std::string& dump) {}
  
