@@ -46,7 +46,7 @@ ohos_systemtest("RSBaseRenderEngineTest") {
   if (defined(use_video_processing_engine) && use_video_processing_engine) {
     defines += [ "USE_VIDEO_PROCESSING_ENGINE" ]
     external_deps += [
-      "drivers_interface_display:display_commontype_idl_headers",
+      "drivers_interface_display:libdisplay_commontype_proxy_1.0",
       "video_processing_engine:videoprocessingengine",
     ]
   }
@@ -67,7 +67,7 @@ ohos_systemtest("RSDropFrameProcessorSystemTest") {
     include_dirs = []
     defines += [ "USE_VIDEO_PROCESSING_ENGINE" ]
     external_deps += [
-      "drivers_interface_display:display_commontype_idl_headers",
+      "drivers_interface_display:libdisplay_commontype_proxy_1.0",
       "video_processing_engine:videoprocessingengine",
     ]
   }
@@ -88,7 +88,7 @@ ohos_systemtest("RSRenderServiceTest") {
     include_dirs = []
     defines += [ "USE_VIDEO_PROCESSING_ENGINE" ]
     external_deps += [
-      "drivers_interface_display:display_commontype_idl_headers",
+      "drivers_interface_display:libdisplay_commontype_proxy_1.0",
       "video_processing_engine:videoprocessingengine",
     ]
   }
