@@ -39,8 +39,11 @@ public:
         Destroy();
     }
 
-    std::unique_ptr<PolicyConfigData> GetParsedData()
+    std::unique_ptr<PolicyConfigVisitor> GetParsedData()
     {
+        if (mParsedData_ == nullptr) {
+            return nullptr;
+        }
         return std::move(mParsedData_);
     }
 
@@ -79,7 +82,7 @@ private:
         std::unordered_map<std::string, PolicyConfigData::PageUrlConfig> &pageUrlConfigMap);
     bool BuildStrategyConfig(xmlNode &currNode, PolicyConfigData::StrategyConfig &strategy);
     xmlDoc *xmlDocument_ = nullptr;
-    std::unique_ptr<PolicyConfigData> mParsedData_ = nullptr;
+    std::unique_ptr<PolicyConfigVisitor> mParsedData_ = nullptr;
 };
 } // namespace OHOS::Rosen
 #endif // HGM_XML_PARSER_H

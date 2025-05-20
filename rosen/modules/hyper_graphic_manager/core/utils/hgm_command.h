@@ -103,11 +103,7 @@ enum MultiAppStrategyType {
     USE_STRATEGY_NUM,
 };
 
-class PolicyConfigData {
-public:
-    PolicyConfigData() = default;
-    ~PolicyConfigData() = default;
-
+struct PolicyConfigData {
     struct StrategyConfig {
         int32_t min;
         int32_t max;
@@ -195,7 +191,7 @@ public:
 
     std::string defaultRefreshRateMode_ = "-1";
     // <"120", "1">
-    std::vector<std::pair<int32_t, int32_t>> refreshRateForSettings_;
+    std::vector<std::pair<int32_t, std::string>> refreshRateForSettings_;
     std::vector<std::string> appBufferList_;
     bool xmlCompatibleMode_ = false;
     bool safeVoteEnabled = true;
@@ -219,43 +215,32 @@ public:
     std::unordered_map<std::string, std::string> videoFrameRateList_;
     // vrate <"minifps", "1">
     std::unordered_map<std::string, std::string> vRateControlList_;
+};
 
-    DynamicSettingMap GetAceSceneDynamicSettingMap(const std::string& screenType, const std::string& settingMode)
-    {
-        if (screenConfigs_.count(screenType) && screenConfigs_[screenType].count(settingMode)) {
-            return screenConfigs_[screenType][settingMode].aceSceneDynamicSettings;
-        } else {
-            return {};
-        }
-    }
+class PolicyConfigVisitor {
+public:
+    explicit PolicyConfigVisitor(const std::shared_ptr<PolicyConfigVisitor>& configData);
+    ~PolicyConfigVisitor() = default;
 
-    int32_t SettingModeId2XmlModeId(int32_t settingModeId)
-    {
-        if (settingModeId < 0 || settingModeId >= static_cast<int32_t>(refreshRateForSettings_.size())) {
-            return 0;
-        }
-        return refreshRateForSettings_[settingModeId].second;
-    }
+    const PolicyConfigData& GetXmlData() const;
 
-    int32_t XmlModeId2SettingModeId(int32_t xmlModeId)
-    {
-        auto iter = std::find_if(refreshRateForSettings_.begin(), refreshRateForSettings_.end(),
-            [=] (auto nameModeId) { return nameModeId.second == xmlModeId; });
-        if (iter != refreshRateForSettings_.end()) {
-            return static_cast<int32_t>(iter - refreshRateForSettings_.begin());
-        }
-        return 0;
-    }
+    // void SetSettingModeId(int32_t settingModeId);
+    // void ChangeScreen(const std::string& screenConfigType);
 
-    int32_t GetRefreshRateModeName(int32_t refreshRateModeId)
-    {
-        auto iter = std::find_if(refreshRateForSettings_.begin(), refreshRateForSettings_.end(),
-            [=] (auto nameModeId) { return nameModeId.second == refreshRateModeId; });
-        if (iter != refreshRateForSettings_.end()) {
-            return iter->first;
-        }
-        return 0;
-    }
+    const PolicyConfigData::ScreenSetting& GetScreenSetting() const;
+    const PolicyConfigData::DynamicSettingMap& GetAceSceneDynamicSettingMap(const std::string& screenType) const;
+private:
+    int32_t SettingModeId2XmlModeId(int32_t settingModeId) const;
+    int32_t XmlModeId2SettingModeId(const int32_t& xmlModeId) const;
+    int32_t GetRefreshRateModeName(int32_t refreshRateModeId) const;
+
+    PolicyConfigData configData_;
+    std::string xmlModeId_;
+    std::string screenConfigType_;
+    int32_t settingModeId_;
+
+    friend class HgmCore;
+    friend class HgmFrameRateManager;
 };
 } // namespace OHOS
 #endif // HGM_COMMAND_H
