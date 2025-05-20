@@ -42,6 +42,7 @@ bool RegionFuzzTest001(const uint8_t* data, size_t size)
     g_pos = 0;
 
     Region region = Region();
+    Region regionCopy = Region();
     Region regionOne = Region(region);
     region.Clone(regionOne);
     region.GetDrawingType();
@@ -68,6 +69,7 @@ bool RegionFuzzTest001(const uint8_t* data, size_t size)
     region.IsEmpty();
     region.IsRect();
     region.IsRegionContained(regionOne);
+    regionCopy.SetRegion(region);
     uint32_t op = GetObject<uint32_t>();
     region.Op(regionOne, static_cast<RegionOp>(op % OPTYPE_SIZE));
     region.QuickReject(rect);
@@ -106,6 +108,22 @@ bool RegionFuzzTest002(const uint8_t* data, size_t size)
     }
     return true;
 }
+
+bool RegionFuzzTest003(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    Region region;
+    region.IsComplex();
+    return true;
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
@@ -116,5 +134,6 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     /* Run your code on data */
     OHOS::Rosen::Drawing::RegionFuzzTest001(data, size);
     OHOS::Rosen::Drawing::RegionFuzzTest002(data, size);
+    OHOS::Rosen::Drawing::RegionFuzzTest003(data, size);
     return 0;
 }

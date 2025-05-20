@@ -35,6 +35,7 @@ public:
     Region();
     Region(const Region& other);
     Region& operator=(const Region& other);
+    bool operator==(const Region& r) const;
     virtual ~Region() = default;
 
     void Clone(const Region& other)
@@ -57,6 +58,13 @@ public:
     virtual bool SetRect(const RectI& rectI);
 
     /**
+     * @brief Constructs a copy of an existing region.
+     * @param region Region to copy by value.
+     * @return Return true if constructed region is not empty.
+     */
+    virtual bool SetRegion(const Region& region);
+
+    /**
      * @brief Constructs Region to match outline of path within clip.
      * @param path Providing outline.
      * @param clip Containing path.
@@ -65,11 +73,23 @@ public:
     virtual bool SetPath(const Path& path, const Region& clip);
 
     /**
+     * @brief Get the external rect with the smallest region.
+     * @return Return the external rect with the smallest region.
+     */
+    RectI GetBounds() const;
+
+    /**
      * @brief Appends outline of Region to path.
      * @param path Path to append to.
      * @return Return true if path changed.
      */
     bool GetBoundaryPath(Path* path) const;
+
+    /**
+     * @brief Determine if the area contains multiple rectangles.
+     * @return If true indicates that the Region contains multiple rectangles.
+     */
+    bool IsComplex() const;
 
     /**
      * @brief Determines whether it intersects other.
@@ -105,12 +125,43 @@ public:
      */
     virtual bool Op(const Region& region, RegionOp op);
 
+    /**
+     * @brief Replaces Region with the result of Region op region.
+     * @param rectI Operand.
+     * @param region Operand.
+     * @param op     Operation type.
+     * @return Returns true if replaced Region is not empty.
+     */
+    virtual bool Op(const RectI& rectI, const Region& region, RegionOp op);
+
      /**
      * @brief Determines whether rect and region does not intersect.
      * @param rectI RectI to intersect.
      * @return Returns true if rect and region is not intersect.
      */
     virtual bool QuickReject(const RectI& rectI) const;
+
+    /**
+     * @brief Determines whether two regions does not intersect.
+     * @param region Region to intersect.
+     * @return Returns true if two regions are not intersect.
+     */
+    virtual bool QuickReject(const Region& region) const;
+
+    /**
+     * @brief Determines whether the region contains the rect.
+     * @param rectI RectI to contain.
+     * @return Returns true if rect is inside region.
+     */
+    bool QuickContains(const RectI& rectI) const;
+
+    /**
+     * @brief Translate the region by (x, y), and assign the result to the dst region.
+     * @param x horizontal translation.
+     * @param y vertical translation.
+     * @param dst target region.
+     */
+    void Translate(int32_t x, int32_t y, Region& dst) const;
 
     inline void Dump(std::string& out) const;
 
