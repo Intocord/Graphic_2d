@@ -1515,7 +1515,7 @@ public:
     }
 
     // Enable HWCompose
-    RSHwcSurfaceRecorder& HwcSurfaceRecorder() { return hwcSurfaceRecorder_; }
+    RSHwcSurfaceRecorder& GetHwcSurfaceRecorder() { return hwcSurfaceRecorder_; }
 
     void SetFrameGravityNewVersionEnabled(bool isEnabled);
     bool GetFrameGravityNewVersionEnabled() const;
