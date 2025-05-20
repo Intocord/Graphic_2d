@@ -47,6 +47,7 @@ private:
 };
 
 struct RSHwcSurfaceRecorder {
+public:
     RSHwcSurfaceRecorder() = default;
     ~RSHwcSurfaceRecorder() = default;
 
@@ -60,8 +61,15 @@ struct RSHwcSurfaceRecorder {
         lastFrameHasVisibleRegion_ = lastFrameHasVisibleRegion;
     }
     bool GetLastFrameHasVisibleRegion() const { return lastFrameHasVisibleRegion_; }
+    void SetIntersectWithPreviousFilter(bool isIntersectWithPreviousFilter)
+    {
+        isIntersectWithPreviousFilter_ = isIntersectWithPreviousFilter;
+    }
+    bool IsIntersectWithPreviousFilter() const { return isIntersectWithPreviousFilter_; }
 
+private:
     bool lastFrameHasVisibleRegion_ = true;
+    bool isIntersectWithPreviousFilter_ = false;
 };
 
 struct RSHwcDisplayRecorder {
