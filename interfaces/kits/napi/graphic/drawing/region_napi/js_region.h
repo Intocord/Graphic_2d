@@ -33,22 +33,34 @@ public:
     static napi_value Constructor(napi_env env, napi_callback_info info);
     static void Destructor(napi_env env, void* nativeObject, void* finalize);
 
+    static napi_value IsEqual(napi_env env, napi_callback_info info);
+    static napi_value GetBounds(napi_env env, napi_callback_info info);
     static napi_value IsPointContained(napi_env env, napi_callback_info info);
     static napi_value IsRegionContained(napi_env env, napi_callback_info info);
     static napi_value Op(napi_env env, napi_callback_info info);
+    static napi_value OpWithRect(napi_env env, napi_callback_info info);
+    static napi_value QuickContains(napi_env env, napi_callback_info info);
     static napi_value QuickReject(napi_env env, napi_callback_info info);
+    static napi_value QuickRejectWithRegion(napi_env env, napi_callback_info info);
     static napi_value SetRect(napi_env env, napi_callback_info info);
     static napi_value SetPath(napi_env env, napi_callback_info info);
+    static napi_value Translate(napi_env env, napi_callback_info info);
 
     Region* GetRegion();
 
 private:
+    napi_value OnIsEqual(napi_env env, napi_callback_info info);
+    napi_value OnGetBounds(napi_env env, napi_callback_info info);
     napi_value OnIsPointContained(napi_env env, napi_callback_info info);
     napi_value OnIsRegionContained(napi_env env, napi_callback_info info);
     napi_value OnOp(napi_env env, napi_callback_info info);
+    napi_value OnOpWithRect(napi_env env, napi_callback_info info);
+    napi_value OnQuickContains(napi_env env, napi_callback_info info);
     napi_value OnQuickReject(napi_env env, napi_callback_info info);
+    napi_value OnQuickRejectWithRegion(napi_env env, napi_callback_info info);
     napi_value OnSetRect(napi_env env, napi_callback_info info);
     napi_value OnSetPath(napi_env env, napi_callback_info info);
+    napi_value OnTranslate(napi_env env, napi_callback_info info);
 
     static thread_local napi_ref constructor_;
     std::shared_ptr<Region> m_region = nullptr;

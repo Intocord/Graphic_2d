@@ -33,6 +33,11 @@ Region& Region::operator=(const Region& other)
     return *this;
 }
 
+bool Region::operator==(const Region& r) const
+{
+    return impl_->Equals(*this, r);
+}
+
 bool Region::Contains(int32_t x, int32_t y) const
 {
     return impl_->Contains(x, y);
@@ -46,6 +51,11 @@ bool Region::SetRect(const RectI& rectI)
 bool Region::SetPath(const Path& path, const Region& clip)
 {
     return impl_->SetPath(path, clip);
+}
+
+RectI Region::GetBounds() const
+{
+    return impl_->GetBounds();
 }
 
 bool Region::GetBoundaryPath(Path* path) const
@@ -78,9 +88,29 @@ bool Region::Op(const Region& region, RegionOp op)
     return impl_->Op(region, op);
 }
 
+bool Region::Op(const RectI& rectI, const Region& region, RegionOp op)
+{
+    return impl_->Op(rectI, region, op);
+}
+
 bool Region::QuickReject(const RectI& rectI) const
 {
     return impl_->QuickReject(rectI);
+}
+
+bool Region::QuickReject(const Region& region) const
+{
+    return impl_->QuickReject(region);
+}
+
+bool Region::QuickContains(const RectI& rectI) const
+{
+    return impl_->QuickContains(rectI);
+}
+
+void Region::Translate(int32_t x, int32_t y, Region& dst) const
+{
+    return impl_->Translate(x, y, dst);
 }
 
 std::shared_ptr<Data> Region::Serialize() const

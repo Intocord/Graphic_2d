@@ -106,6 +106,40 @@ bool RegionFuzzTest002(const uint8_t* data, size_t size)
     }
     return true;
 }
+
+bool RegionFuzzTest003(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    Region region = Region();
+    Region regionOne = Region(region);
+    if (region == regionOne) {}
+
+    int32_t left = GetObject<int32_t>();
+    int32_t top = GetObject<int32_t>();
+    int32_t right = GetObject<int32_t>();
+    int32_t bottom = GetObject<int32_t>();
+    RectI rect { left, top, right, bottom };
+    region.SetRect(rect);
+    regionOne.SetRect(rect);
+
+    int32_t x = GetObject<int32_t>();
+    int32_t y = GetObject<int32_t>();
+    region.Translate(x, y, regionOne);
+    region.QuickContains(rect);
+    region.QuickReject(regionOne);
+    RectI rect1 = region.GetBounds();
+    uint32_t op = GetObject<uint32_t>();
+    region.Op(rect1, regionOne, static_cast<RegionOp>(op % OPTYPE_SIZE));
+    return true;
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
@@ -116,5 +150,6 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     /* Run your code on data */
     OHOS::Rosen::Drawing::RegionFuzzTest001(data, size);
     OHOS::Rosen::Drawing::RegionFuzzTest002(data, size);
+    OHOS::Rosen::Drawing::RegionFuzzTest003(data, size);
     return 0;
 }

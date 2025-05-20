@@ -73,6 +73,54 @@ void NativeDrawingRegionTest001(const uint8_t* data, size_t size)
     OH_Drawing_RegionDestroy(nullptr);
 }
 
+void NativeDrawingRegionTest002(const uint8_t* data, size_t size)
+{
+    if (data == nullptr || size < DATA_MIN_SIZE) {
+        return;
+    }
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    OH_Drawing_Region* region = OH_Drawing_RegionCreate();
+    OH_Drawing_Region* dst = OH_Drawing_RegionCreate();
+    float left = GetObject<float>();
+    float top = GetObject<float>();
+    float right = GetObject<float>();
+    float bottom = GetObject<float>();
+    OH_Drawing_Rect* rect = OH_Drawing_RectCreate(left, top, right, bottom);
+    OH_Drawing_RegionSetRect(region, rect);
+    OH_Drawing_RegionSetRect(dst, rect);
+
+    bool res;
+    OH_Drawing_RegionEquals(nullptr, dst, &res);
+    OH_Drawing_RegionEquals(region, dst, &res);
+
+    int32_t x = GetObject<int32_t>();
+    int32_t y = GetObject<int32_t>();
+    OH_Drawing_RegionTranslate(nullptr, x, y, dst);
+    OH_Drawing_RegionTranslate(region, x, y, dst);
+
+    OH_Drawing_RegionQuickContains(nullptr, rect, &res);
+    OH_Drawing_RegionQuickContains(dst, rect, &res);
+
+    OH_Drawing_RegionQuickRejectWithRegion(nullptr, dst, &res);
+    OH_Drawing_RegionQuickRejectWithRegion(region, dst, &res);
+
+    uint32_t op = GetObject<uint32_t>();
+    OH_Drawing_RegionOpWithRect(nullptr, rect, dst,
+        static_cast<OH_Drawing_RegionOpMode>(op % OPMODE_SIZE), &res);
+    OH_Drawing_RegionOpWithRect(region, rect, dst,
+        static_cast<OH_Drawing_RegionOpMode>(op % OPMODE_SIZE), &res);
+
+    OH_Drawing_RegionGetBounds(nullptr, rect);
+    OH_Drawing_RegionGetBounds(region, rect);
+
+    OH_Drawing_RegionDestroy(region);
+    OH_Drawing_RegionDestroy(dst);
+    OH_Drawing_RectDestroy(rect);
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
@@ -82,5 +130,6 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
 {
     /* Run your code on data */
     OHOS::Rosen::Drawing::NativeDrawingRegionTest001(data, size);
+    OHOS::Rosen::Drawing::NativeDrawingRegionTest002(data, size);
     return 0;
 }
