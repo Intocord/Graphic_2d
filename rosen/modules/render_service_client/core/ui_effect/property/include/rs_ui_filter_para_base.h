@@ -23,35 +23,43 @@
 namespace OHOS {
 namespace Rosen {
 
-template<typename T, const char* Name>
-struct RSPropertyTag {
+// Property 相关
+template<typename T, const char* Name, template<typename> class PropertyType>
+struct PropertyTagBase {
     using ValueType = T;
     static constexpr const char* Tag = Name;
-    RSProperty<T> value_;
+    std::shared_ptr<PropertyType<T>> value_;
 };
 
 template<typename T, const char* Name>
-struct RSAnimatablePropertyTag {
-    using ValueType = T;
-    static constexpr const char* Tag = Name;
-    RSAnimatableProperty<T> value_;
-};
+using RSPropertyTag = PropertyTagBase<T, Name, RSProperty>;
 
-template<typename... PropertyTags>
-class RSPropertyGroup {
+template<typename T, const char* Name>
+using RSAnimatablePropertyTag  = PropertyTagBase<T, Name, RSAnimatableProperty>;
+
+template<template<typename> class PropertyType, typename... PropertyTags>
+class RSPropertyGroupTemplate {
 public:
+    template<typename Tag>
+    static constexpr bool Contains()
+    {
+        return (std::is_same_v<Tag, PropertyTags> || ...);
+    };
+
     template<typename Tag>
     constexpr const auto& Getter() const
     {
-        static_assert((std::is_base_of_v<Tag, PropertyTags> || ...), "Target Property Not Contained.");
-        return std::make_shared<RSProperty<typename Tag::ValueType>>(std::get<Tag>(properties_).value_);
+        static_assert(sizeof...(PropertyTags) > 0, "Cannot call Getter: No properties are defined in this group.");
+        static_assert(Contains<Tag>(), "Target property not registered.");
+        return std::get<Tag>(properties_).value_;
     }
 
     template<typename Tag>
     constexpr void Setter(typename Tag::ValueType value)
     {
-        static_assert((std::is_base_of_v<Tag, PropertyTags> || ...), "Target Property Not Contained.");
-        return std::get<Tag>(properties_).value_.Set(value);
+        static_assert(sizeof...(PropertyTags) > 0, "Cannot call Setter: No properties are defined in this group.");
+        static_assert(Contains<Tag>(), "Target property not registered.");
+        return std::get<Tag>(properties_).value_->Set(value);
     }
 
 private:
@@ -59,35 +67,93 @@ private:
 };
 
 template<typename... PropertyTags>
-class RSAnimatablePropertyGroup {
+using RSPropertyGroup = RSPropertyGroupTemplate<RSProperty, PropertyTags...>;
+
+template<typename... PropertyTags>
+using RSAnimatablePropertyGroup = RSPropertyGroupTemplate<RSAnimatableProperty, PropertyTags...>;
+
+// Filter 相关
+class RSNGFilterBase {
 public:
-    template<typename Tag>
-    constexpr const auto& Getter() const
-    {
-        static_assert((std::is_base_of_v<Tag, PropertyTags> || ...), "Target Property Not Contained.");
-        return std::make_shared<RSAnimatableProperty<typename Tag::ValueType>>(std::get<Tag>(properties_).value_);
-    }
-
-    template<typename Tag>
-    constexpr void Setter(typename Tag::ValueType value)
-    {
-        static_assert((std::is_base_of_v<Tag, PropertyTags> || ...), "Target Property Not Contained.");
-        return std::get<Tag>(properties_).value_.Set(value);
-    }
-
-private:
-    std::tuple<PropertyTags...> properties_;
+    virtual ~RSNGFilterBase() = default;
 };
 
-constexpr char BLUR_RADIUS_X_NAME[] = "BLUR_RADIUS_X";
-constexpr char BLUR_RADIUS_Y_NAME[] = "BLUR_RADIUS_Y";
+template<typename AnimatablePropertyGroup, typename PropertyGroup>
+class RSNGFilterTemplate : public RSNGFilterBase {
+public:
+    RSNGFilterTemplate() = default;
+    virtual ~RSNGFilterTemplate() = default;
 
-using BlurRadiusXTag = RSAnimatablePropertyTag<float, BLUR_RADIUS_X_NAME>;
-using BlurRadiusYTag = RSAnimatablePropertyTag<float, BLUR_RADIUS_Y_NAME>;
+    template<typename Tag>
+    const auto& Getter() const
+    {
+        static_assert(
+            (AnimatablePropertyGroup::template Contains<Tag>() || PropertyGroup::template Contains<Tag>()),
+            "Tag not found in any property group."
+        );
+        static_assert(
+            !(AnimatablePropertyGroup::template Contains<Tag>() && PropertyGroup::template Contains<Tag>()),
+            "Target Property tag cannot exist in both groups"
+        );
+        if constexpr (AnimatablePropertyGroup::template Contains<Tag>()) {
+            return animatableProperties_.template Getter<Tag>();
+        } else { (PropertyGroup::template Contains<Tag>()) {
+            return properties_.template Getter<Tag>();
+        }
+    }
 
-class RSUIBlurFilter : public RSAnimatablePropertyGroup<BlurRadiusXTag, BlurRadiusYTag> {
-    RSUIBlurFilter() = default;
-    virtual ~RSUIBlurFilter() = default;
+    template<typename Tag>
+    void Setter(typename Tag::ValueType value)
+    {
+        static_assert(
+            (AnimatablePropertyGroup::template Contains<Tag>() || PropertyGroup::template Contains<Tag>()),
+            "Tag not found in any property group."
+        );
+        static_assert(
+            !(AnimatablePropertyGroup::template Contains<Tag>() && PropertyGroup::template Contains<Tag>()),
+            "Target Property tag cannot exist in both groups"
+        );
+        if constexpr (AnimatablePropertyGroup::template Contains<Tag>()) {
+            animatableProperties_.template Setter<Tag>(value);
+        } else (PropertyGroup::template Contains<Tag>()) {
+            properties_.template Setter<Tag>(value);
+        }
+
+protected:
+    // 用组合的方式管理可动画属性和不可动画属性，避免继承的复杂性
+    AnimatablePropertyGroup animatableProperties_;
+    PropertyGroup properties_;
+};
+
+
+// Define the property tag names, these should be unique
+inline constexpr char BLUR_RADIUS_X_NAME[] = "BLUR_RADIUS_X";
+inline constexpr char BLUR_RADIUS_Y_NAME[] = "BLUR_RADIUS_Y";
+inline constexpr char DISP_DISTORT_FACTOR_NAME[] = "DISP_DISTORT_FACTOR";
+inline constexpr char DISP_DISTORT_STYLE_NAME[] = "DISP_DISTORT_STYLE";
+
+class RSNGBlurFilter : public RSNGFilterTemplate<
+    RSAnimatablePropertyGroup<RSNGBlurFilter::RadiusXTag, RSNGBlurFilter::RadiusYTag>, // 可动画属性集合
+    RSPropertyGroup<> // 不可动画属性集合，支持空集合
+> {
+public:
+    using RadiusXTag = RSAnimatablePropertyTag<float, BLUR_RADIUS_X_NAME>;
+    using RadiusYTag = RSAnimatablePropertyTag<float, BLUR_RADIUS_Y_NAME>;
+
+    RSNGBlurFilter() = default;
+    ~RSNGBlurFilter() override = default;
+};
+
+class RSNGDispDistortFilter : public RSNGFilterTemplate<
+    RSAnimatablePropertyGroup<RSNGDispDistortFilter::FactorTag>, // 可动画属性集合
+    RSPropertyGroup<RSNGDispDistortFilter::StyleTag> // 不可动画属性集合
+> {
+public:
+    using FactorTag = RSAnimatablePropertyTag<Vector2f, DISP_DISTORT_FACTOR_NAME>;
+    using StyleTag = RSPropertyTag<uint32_t, DISP_DISTORT_STYLE_NAME>;
+
+    RSNGDispDistortFilter() = default;
+    ~RSNGDispDistortFilter() override = default;
 };
 
 class RSC_EXPORT RSUIFilterParaBase : public RSPropertyBase, public std::enable_shared_from_this<RSUIFilterParaBase> {
