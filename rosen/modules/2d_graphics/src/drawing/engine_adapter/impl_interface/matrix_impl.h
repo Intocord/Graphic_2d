@@ -69,6 +69,7 @@ public:
     virtual void SetMatrix(scalar scaleX, scalar skewX, scalar transX, scalar skewY, scalar scaleY, scalar transY,
         scalar persp0, scalar persp1, scalar persp2) = 0;
     virtual bool SetRectToRect(const Rect& src, const Rect& dst, ScaleToFit stf);
+    virtual void SetSinCos(scalar sinValue, scalar cosValue, scalar px, scalar py);
     virtual void MapPoints(std::vector<Point>& dst, const std::vector<Point>& src, uint32_t count) const;
     virtual bool MapRect(Rect& dst, const Rect& src) const;
     virtual bool SetPolyToPoly(const Point src[], const Point dst[], uint32_t count);
@@ -77,10 +78,12 @@ public:
     virtual void GetAll(std::array<scalar, MATRIX_SIZE>& buffer) const = 0;
     virtual void SetAll(std::array<scalar, MATRIX_SIZE>& buffer) = 0;
     virtual bool IsIdentity() const = 0;
+    virtual bool IsAffine() const = 0;
     virtual void Clone(const Matrix&) = 0;
     virtual void PreRotate(scalar degree, scalar px, scalar py) = 0;
     virtual void PreScale(scalar sx, scalar sy, scalar px, scalar py) = 0;
     virtual void Reset() = 0;
+    virtual bool RectStaysRect() const = 0;
 
     virtual bool GetMinMaxScales(scalar scaleFactors[2]) = 0;
     virtual bool HasPerspective() const = 0;

@@ -214,7 +214,18 @@ public:
                | 0 0 1 |.
      */
     bool SetRectToRect(const Rect& src, const Rect& dst, ScaleToFit stf);
-    
+
+    /**
+     * @brief Sets the transformation matrix to rotate around a specified point (px, py) using the given sine and cosine
+     * values.
+     *
+     * @param sinValue Indicates the sine of the angle of rotation.
+     * @param cosValue Indicates the cosine of the angle of rotation.
+     * @param px Indicates the x-coordinate of the point around which to rotate.
+     * @param py Indicates the y-coordinate of the point around which to rotate.
+     */
+    void SetSinCos(scalar sinValue, scalar cosValue, scalar px, scalar py);
+
     void MapPoints(std::vector<Point>& dst, const std::vector<Point>& src, uint32_t count) const;
 
     /**
@@ -269,9 +280,23 @@ public:
      */
     bool IsIdentity() const;
 
+    /**
+     * @brief Checks if the current transformation matrix is an affine transformation.
+     *
+     * @return If the rectangle is affine, return true; Otherwise, returns false.
+     */
+    bool IsAffine() const;
+
     void PreRotate(scalar degree, scalar px, scalar py);
     void PreScale(scalar sx, scalar sy, scalar px, scalar py);
     void Reset();
+
+    /**
+     * @brief Checks whether a rectangle will be mapped to another rectangle after the specified matrix transformation.
+     *
+     * @return If a rectangle is mapped to another rectangle, return true; Otherwise, return false.
+     */
+    bool RectStaysRect() const;
 
     bool GetMinMaxScales(scalar scaleFactors[2]);
     bool HasPerspective() const;

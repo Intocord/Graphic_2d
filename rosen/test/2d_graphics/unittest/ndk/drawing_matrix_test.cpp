@@ -886,6 +886,88 @@ HWTEST_F(NativeDrawingMatrixTest, NativeDrawingMatrixTest_MapRect026, TestSize.L
     OH_Drawing_RectDestroy(dst);
     OH_Drawing_MatrixDestroy(matrix);
 }
+
+/**
+ * @tc.name: NativeDrawingMatrixTest_SetSinCos001
+ * @tc.desc: test for configuring the matrix to perform a rotation around the point (px, py) using the provided sine and
+ * cosine values.
+ * @tc.type: FUNC
+ * @tc.require: IAX09I
+ */
+HWTEST_F(NativeDrawingMatrixTest, NativeDrawingMatrixTest_SetSinCos001, TestSize.Level1)
+{
+    OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
+    ASSERT_TRUE(matrix != nullptr);
+    // Set sine and cosine values, and the rotation center coordinates (px, py)
+    float sinValue = 0.5f; // Sine value
+    float cosValue = 0.5f; // Cosine value
+    float px = 10.0f;      // X coordinate of the rotation center
+    float py = 10.0f;      // Y coordinate of the rotation center
+    EXPECT_EQ(OH_Drawing_MatrixSetSinCos(nullptr, sinValue, cosValue, px, py), OH_DRAWING_ERROR_INVALID_PARAMETER);
+
+    EXPECT_EQ(OH_Drawing_MatrixSetSinCos(matrix, sinValue, cosValue, px, py), OH_DRAWING_SUCCESS);
+    OH_Drawing_MatrixDestroy(matrix);
+}
+
+/**
+ * @tc.name: NativeDrawingMatrixTest_SetSkew001
+ * @tc.desc: test set the transformation matrix to apply the given tilt factor (kx, ky) at the specified point (px, py).
+ * @tc.type: FUNC
+ * @tc.require: IAX09I
+ */
+HWTEST_F(NativeDrawingMatrixTest, NativeDrawingMatrixTest_SetSkew001, TestSize.Level1)
+{
+    OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
+    ASSERT_TRUE(matrix != nullptr);
+    // Set skew factors and the pivot point coordinates (px, py)
+    float kx = 0.5f;  // Skew factor in the x-direction
+    float ky = 0.5f;  // Skew factor in the y-direction
+    float px = 10.0f; // X coordinate of the pivot point
+    float py = 10.0f; // Y coordinate of the pivot point
+
+    EXPECT_EQ(OH_Drawing_MatrixSetSkew(nullptr, kx, ky, px, py), OH_DRAWING_ERROR_INVALID_PARAMETER);
+
+    EXPECT_EQ(OH_Drawing_MatrixSetSkew(matrix, kx, ky, px, py), OH_DRAWING_SUCCESS);
+    OH_Drawing_MatrixDestroy(matrix);
+}
+
+/**
+ * @tc.name: NativeDrawingMatrixTest_RectStaysRect001
+ * @tc.desc: test can successfully map one rectangle to another, it returns true.
+ * @tc.type: FUNC
+ * @tc.require: IAX09I
+ */
+HWTEST_F(NativeDrawingMatrixTest, NativeDrawingMatrixTest_RectStaysRect001, TestSize.Level1)
+{
+    OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
+    ASSERT_TRUE(matrix != nullptr);
+    bool mapping = false;
+
+    EXPECT_EQ(OH_Drawing_MatrixRectStaysRect(nullptr, nullptr), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_MatrixRectStaysRect(matrix, nullptr), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_MatrixRectStaysRect(matrix, &mapping), OH_DRAWING_SUCCESS);
+    EXPECT_TRUE(mapping);
+    OH_Drawing_MatrixDestroy(matrix);
+}
+
+/**
+ * @tc.name: NativeDrawingMatrixTest_IsAffine001
+ * @tc.desc: test whether the matrix is an affine matrix.
+ * @tc.type: FUNC
+ * @tc.require: IAX09I
+ */
+HWTEST_F(NativeDrawingMatrixTest, NativeDrawingMatrixTest_IsAffine001, TestSize.Level1)
+{
+    OH_Drawing_Matrix* matrix = OH_Drawing_MatrixCreate();
+    ASSERT_TRUE(matrix != nullptr);
+    bool affine = false;
+
+    EXPECT_EQ(OH_Drawing_MatrixIsAffine(nullptr, nullptr), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_MatrixIsAffine(matrix, nullptr), OH_DRAWING_ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(OH_Drawing_MatrixIsAffine(matrix, &affine), OH_DRAWING_SUCCESS);
+    EXPECT_TRUE(affine);
+    OH_Drawing_MatrixDestroy(matrix);
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
