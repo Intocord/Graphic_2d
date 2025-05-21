@@ -34,6 +34,7 @@
 #include "feature/overlay_display/rs_overlay_display_manager.h"
 #endif
 #include "hgm_core.h"
+#include "memory/rs_memory_manager.h"
 #include "memory/rs_tag_tracker.h"
 #include "params/rs_display_render_params.h"
 #include "params/rs_surface_render_params.h"
@@ -59,7 +60,7 @@
 #include "pipeline/magic_pointer_render/rs_magic_pointer_render_manager.h"
 #endif
 #include "platform/common/rs_log.h"
-#include "platform/ohos/rs_jank_stats.h"
+#include "platform/ohos/rs_jank_stats_helper.h"
 #include "property/rs_point_light_manager.h"
 #include "render/rs_pixel_map_util.h"
 #include "screen_manager/rs_screen_manager.h"
@@ -391,7 +392,7 @@ bool RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip(
     RS_TRACE_NAME("DisplayNode skip");
     GpuDirtyRegionCollection::GetInstance().AddSkipProcessFramesNumberForDFX(RSBaseRenderUtil::GetLastSendingPid());
 #ifdef OHOS_PLATFORM
-    RSUniRenderThread::Instance().SetSkipJankAnimatorFrame(true);
+    RSJankStatsRenderFrameHelper::GetInstance().SetSkipJankAnimatorFrame(true);
 #endif
     auto isHardCursor = HardCursorCreateLayer(processor);
     RS_TRACE_NAME_FMT("DisplayNode skip, isForceCommitLayer: %d, isHardCursor: %d",
@@ -816,7 +817,7 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
         screenRectInfo_ = {0, 0, screenInfo.width, screenInfo.height};
     }
 #endif
-
+    UpdateSurfaceDrawRegion(curCanvas_, params);
     // canvas draw
     {
         {
@@ -2211,9 +2212,7 @@ void RSDisplayRenderNodeDrawable::PrepareOffscreenRender(const RSDisplayRenderNo
         offscreenTranslateY_ = 0;
     }
     if (params->IsRotationChanged()) {
-        if (RSUniRenderThread::Instance().GetVmaOptimizeFlag()) {
-            Drawing::StaticFactory::SetVmaCacheStatus(true); // render this frame with vma cache on
-        }
+        MemoryManager::SetDrawingVmaCacheStatus(true);  // render this frame with vma cache on
     }
 
     if (offscreenWidth <= 0 || offscreenHeight <= 0) {
@@ -2360,6 +2359,20 @@ void RSDisplayRenderNodeDrawable::FinishOffscreenRender(
         offscreenSurface_ = nullptr;
     }
     curCanvas_ = std::move(canvasBackup_);
+}
+
+void RSDisplayRenderNodeDrawable::UpdateSurfaceDrawRegion(std::shared_ptr<RSPaintFilterCanvas>& mainCanvas,
+    RSDisplayRenderParams* params)
+{
+    auto& curAllSurfaces = params->GetAllMainAndLeashSurfaceDrawables();
+
+    for (auto& renderNodeDrawable : curAllSurfaces) {
+        if (renderNodeDrawable != nullptr &&
+            renderNodeDrawable->GetNodeType() == RSRenderNodeType::SURFACE_NODE) {
+            auto* surfaceNodeDrawable = static_cast<DrawableV2::RSSurfaceRenderNodeDrawable*>(renderNodeDrawable.get());
+            surfaceNodeDrawable->UpdateSurfaceDirtyRegion(mainCanvas);
+        }
+    }
 }
 
 #ifndef ROSEN_CROSS_PLATFORM

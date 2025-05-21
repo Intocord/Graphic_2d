@@ -37,6 +37,7 @@
 #include "feature/capture/rs_uni_ui_capture.h"
 #include "feature/capture/rs_surface_capture_task.h"
 #include "feature/capture/rs_ui_capture_task_parallel.h"
+#include "feature/capture/rs_ui_capture_solo_task_parallel.h"
 #include "feature/capture/rs_surface_capture_task_parallel.h"
 #include "gfx/fps_info/rs_surface_fps_manager.h"
 #include "gfx/first_frame_notifier/rs_first_frame_notifier.h"
@@ -72,7 +73,7 @@
 #include "pixel_map_from_surface.h"
 #include "platform/common/rs_log.h"
 #include "platform/common/rs_system_properties.h"
-#include "platform/ohos/rs_jank_stats.h"
+#include "platform/ohos/rs_jank_stats_helper.h"
 #include "render/rs_typeface_cache.h"
 #include "transaction/rs_unmarshal_thread.h"
 #include "utils/graphic_coretrace.h"
@@ -1168,7 +1169,7 @@ void RSRenderServiceConnection::SetScreenPowerStatus(ScreenId id, ScreenPowerSta
             screenManager_->SetScreenPowerStatus(id, status);
         }).wait();
         mainThread_->SetDiscardJankFrames(true);
-        renderThread_.SetDiscardJankFrames(true);
+        RSJankStatsRenderFrameHelper::GetInstance().SetDiscardJankFrames(true);
         HgmTaskHandleThread::Instance().PostTask([id, status]() {
             OHOS::Rosen::HgmCore::Instance().NotifyScreenPowerStatus(id, status);
         });
@@ -1310,6 +1311,15 @@ void RSRenderServiceConnection::TakeSurfaceCapture(NodeId id, sptr<RSISurfaceCap
         }
     };
     mainThread_->PostTask(captureTask);
+}
+
+std::vector<std::pair<NodeId, std::shared_ptr<Media::PixelMap>>> RSRenderServiceConnection::TakeSurfaceCaptureSoloNode(
+    NodeId id, const RSSurfaceCaptureConfig& captureConfig)
+{
+    RS_LOGI("RSRenderServiceConnection::TakeSurfaceCaptureSoloNode nodeId:[%{public}" PRIu64 "]", id);
+    std::vector<std::pair<NodeId, std::shared_ptr<Media::PixelMap>>> pixelMapIdPairVector =
+        RSUiCaptureSoloTaskParallel::CaptureSoloNode(id, captureConfig);
+    return pixelMapIdPairVector;
 }
 
 void RSRenderServiceConnection::TakeSelfSurfaceCapture(
@@ -2767,7 +2777,7 @@ ErrCode RSRenderServiceConnection::GetHdrOnDuration(int64_t& hdrOnDuration)
 ErrCode RSRenderServiceConnection::SetVmaCacheStatus(bool flag)
 {
 #ifdef RS_ENABLE_GPU
-    renderThread_.SetVmaCacheStatus(flag);
+    MemoryManager::SetVmaCacheStatusWithCount(flag);
 #endif
     return ERR_OK;
 }
