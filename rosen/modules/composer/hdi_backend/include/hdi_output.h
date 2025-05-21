@@ -110,7 +110,7 @@ public:
         return isProtectedBufferAllocated_.load();
     }
     void CleanLayerBufferBySurfaceId(uint64_t surfaceId);
-
+    void TransactionOnComplete(const LayInfoPtr &layerInfo, const sptr<SyncFence> &previousReleaseFence);
     void SetActiveRectSwitchStatus(bool flag);
 
 private:

@@ -25,6 +25,7 @@
 #include "vsync_sampler.h"
 // DISPLAYENGINE
 #include "syspara/parameters.h"
+#include "common/re_common_def.h"
 
 using namespace OHOS::HDI::Display::Graphic::Common::V1_0;
 
@@ -566,6 +567,22 @@ int32_t HdiOutput::CommitAndGetReleaseFence(
         screenId_, fbFence, skipState, needFlush, layersId_, fences_, isValidated);
 }
 
+void HdiOutput::TransactionOnComplete(const LayerInfoPtr &layerInfo, const sptr<SyncFence> &previousReleaseFence)
+{
+    if (layerInfo == nullptr) {
+        return;
+    }
+    if (layerInfo->GetAncoFlags() & static_cast<uint32_t>(AncoFlags::ANCO_NDK_NODE)) ==
+        static_cast<uint32_t>(ANncoFlags::ANCO_NKD_NODE)) {
+        auto consumer= layer->GetSurface();
+        auto curBuffer = layerInfo->GetBuffer();
+        if  (consumer == nullptr || curBuffer == nullptr) {
+            return;
+        }
+        consumer->TransactionOnComplete(curBuffer, previousReleaseFence);
+    }
+}
+
 int32_t HdiOutput::UpdateInfosAfterCommit(sptr<SyncFence> fbFence)
 {
     RS_TRACE_NAME("HdiOutput::UpdateInfosAfterCommit");
@@ -690,6 +707,7 @@ void HdiOutput::ReleaseSurfaceBuffer(sptr<SyncFence>& releaseFence)
         if (layer != nullptr) {
             auto preBuffer = layer->GetPreBuffer();
             auto consumer = layer->GetSurface();
+            TransactionOnComplete(layer, fence);
             releaseBuffer(preBuffer, fence, consumer);
             if (layer->GetUniRenderFlag()) {
                 releaseFence = fence;

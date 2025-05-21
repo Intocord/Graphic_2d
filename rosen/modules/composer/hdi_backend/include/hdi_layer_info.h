@@ -232,6 +232,11 @@ public:
         tunnelHandle_ = handle;
     }
 
+    void SetAncoFlags(const uint32_t ancoFlags)
+    {
+        ancoFlags_ = ancoFlags;
+    }
+
     bool IsSupportedPresentTimestamp() const
     {
         return IsSupportedPresentTimestamp_;
@@ -283,6 +288,11 @@ public:
     GraphicCompositionType GetCompositionType() const
     {
         return compositionType_;
+    }
+    
+    uint32_t GetAncoFlags() const
+    {
+        return ancoFlags_; 
     }
 
     const std::vector<GraphicIRect> &GetVisibleRegions()
@@ -664,6 +674,7 @@ private:
     bool arsrTag_ = true;
     bool copybitTag_ = false;
     std::vector<float> drmCornerRadiusInfo_;
+    uint32_t ancoFlags_ = 0;
 };
 } // namespace Rosen
 } // namespace OHOS
