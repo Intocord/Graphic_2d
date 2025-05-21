@@ -110,7 +110,7 @@ HWTEST_F(RSHwcRecorderTest, SetZOrderForHwcEnableByFilter_001, TestSize.Level1)
     NodeId id = 0;
     RSSurfaceRenderNode node(id);
     node.GetHwcRecorder().SetZOrderForHwcEnableByFilter(1);
-    ASSERT_EQ(node.GetHwcRecorder().GetZOrderForHwcEnableByFilter(), 1);
+    ASSERT_EQ(node.GetHwcRecorder().zOrderForHwcEnableByFilter_, 1);
 }
 
 /**
