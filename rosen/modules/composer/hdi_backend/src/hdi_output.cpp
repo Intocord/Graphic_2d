@@ -574,7 +574,7 @@ void HdiOutput::TransactionOnComplete(const LayerInfoPtr &layerInfo, const sptr<
     }
     if ((layerInfo->GetAncoFlags() & static_cast<uint32_t>(AncoFlags::ANCO_NDK_NODE)) ==
         static_cast<uint32_t>(ANncoFlags::ANCO_NKD_NODE)) {
-        auto consumer = layer->GetSurface();
+        auto consumer = layerInfo->GetSurface();
         auto curBuffer = layerInfo->GetBuffer();
         if (consumer == nullptr || curBuffer == nullptr) {
             return;
