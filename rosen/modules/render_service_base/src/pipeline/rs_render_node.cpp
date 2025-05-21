@@ -3925,7 +3925,6 @@ bool RSRenderNode::HasDisappearingTransition(bool recursive) const
     return parent->HasDisappearingTransition(true);
 }
 
-
 RSRenderNode::ChildrenListSharedPtr RSRenderNode::GetSortedChildren() const
 {
     return fullChildrenList_;
