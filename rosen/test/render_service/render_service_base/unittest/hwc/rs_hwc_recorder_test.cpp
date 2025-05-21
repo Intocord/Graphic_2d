@@ -95,7 +95,7 @@ HWTEST_F(RSHwcRecorderTest, IsForegroundColorValid_001, TestSize.Level1)
 {
     NodeId id = 0;
     RSSurfaceRenderNode node(id);
-    node.GetHwcRecorder().SetZOrderForHwcEnableByFilter(true);
+    node.GetHwcRecorder().SetForegroundColorValid(true);
     ASSERT_EQ(node.GetHwcRecorder().IsForegroundColorValid());
 }
 
