@@ -25,7 +25,7 @@
 #include "vsync_sampler.h"
 // DISPLAYENGINE
 #include "syspara/parameters.h"
-#include "common/re_common_def.h"
+#include "common/rs_common_def.h"
 
 using namespace OHOS::HDI::Display::Graphic::Common::V1_0;
 
