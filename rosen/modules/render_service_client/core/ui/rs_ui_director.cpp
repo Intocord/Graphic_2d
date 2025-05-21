@@ -43,6 +43,7 @@
 #include "modifier_render_thread/rs_modifiers_draw.h"
 #endif
 
+#include "render_context/new_render_context/render_context_gl.h"
 #ifdef _WIN32
 #include <windows.h>
 #define gettid GetCurrentThreadId
@@ -261,7 +262,7 @@ void RSUIDirector::GoBackground(bool isTextureExport)
             auto renderContext = RSRenderThread::Instance().GetRenderContext();
             if (renderContext != nullptr) {
 #ifndef ROSEN_CROSS_PLATFORM
-                renderContext->ClearRedundantResources();
+                static_cast<RenderContextGL*>(renderContext)->ClearRedundantResources();
 #endif
             }
         });

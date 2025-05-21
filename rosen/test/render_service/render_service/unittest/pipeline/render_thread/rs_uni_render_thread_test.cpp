@@ -57,8 +57,8 @@ void RSUniRenderThreadTest::SetUpTestCase()
 
 void RSUniRenderThreadTest::TearDownTestCase()
 {
-    uniRenderThread.uniRenderEngine_->renderContext_ = std::make_shared<RenderContext>();
-    uniRenderThread.uniRenderEngine_->renderContext_->drGPUContext_ = std::make_shared<Drawing::GPUContext>();
+    uniRenderThread.uniRenderEngine_->renderContext_ = RenderContext::Create();
+    uniRenderThread.uniRenderEngine_->renderContext_->SetDrGpuContext(std::make_shared<Drawing::GPUContext>());
     sleep(25); // wait 25s ensure async task is executed.
 }
 
@@ -316,8 +316,8 @@ HWTEST_F(RSUniRenderThreadTest, TrimMem001, TestSize.Level1)
 {
     RSUniRenderThread& instance = RSUniRenderThread::Instance();
     instance.uniRenderEngine_ = std::make_shared<RSRenderEngine>();
-    instance.uniRenderEngine_->renderContext_ = std::make_shared<RenderContext>();
-    instance.uniRenderEngine_->renderContext_->drGPUContext_ = std::make_shared<Drawing::GPUContext>();
+    instance.uniRenderEngine_->renderContext_ = RenderContext::Create();
+    instance.uniRenderEngine_->renderContext_->SetDrGpuContext(std::make_shared<Drawing::GPUContext>());
     std::string dumpString = "";
     std::string type = "";
     instance.TrimMem(dumpString, type);
@@ -409,8 +409,8 @@ HWTEST_F(RSUniRenderThreadTest, PurgeCacheBetweenFrames001, TestSize.Level1)
     EXPECT_TRUE(instance.clearMemoryFinished_);
 
     instance.uniRenderEngine_ = std::make_shared<RSRenderEngine>();
-    instance.uniRenderEngine_->renderContext_ = std::make_shared<RenderContext>();
-    instance.uniRenderEngine_->renderContext_->drGPUContext_ = std::make_shared<Drawing::GPUContext>();
+    instance.uniRenderEngine_->renderContext_ = RenderContext::Create();
+    instance.uniRenderEngine_->renderContext_->SetDrGpuContext(std::make_shared<Drawing::GPUContext>());
     instance.PurgeCacheBetweenFrames();
     EXPECT_TRUE(instance.uniRenderEngine_);
 }
@@ -606,7 +606,7 @@ HWTEST_F(RSUniRenderThreadTest, PostClearMemoryTask001, TestSize.Level1)
     instance.PostClearMemoryTask(ClearMemoryMoment::FILTER_INVALID, true, true);
     EXPECT_TRUE(instance.exitedPidSet_.size());
 
-    instance.GetRenderEngine()->GetRenderContext()->drGPUContext_ = nullptr;
+    instance.GetRenderEngine()->GetRenderContext()->renderContext_->SetDrGpuContext(nullptr);
     instance.PostClearMemoryTask(moment, deeply, isDefaultClean);
     ASSERT_EQ(instance.GetRenderEngine()->GetRenderContext()->GetDrGPUContext(), nullptr);
 }

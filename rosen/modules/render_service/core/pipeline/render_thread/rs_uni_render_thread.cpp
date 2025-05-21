@@ -699,23 +699,15 @@ static void TrimMemEmptyType(Drawing::GPUContext* gpuContext)
     SkGraphics::PurgeAllCaches();
     gpuContext->FreeGpuResources();
     gpuContext->PurgeUnlockedResources(true);
-#ifdef NEW_RENDER_CONTEXT
-    MemoryHandler::ClearShader();
-#else
-    std::shared_ptr<RenderContext> rendercontext = std::make_shared<RenderContext>();
-    rendercontext->CleanAllShaderCache();
-#endif
+    std::shared_ptr<RenderContext> rendercontext = RenderContext::Create();
+    std::static_pointer_cast<RenderContextGL>(rendercontext)->CleanAllShaderCache();
     gpuContext->FlushAndSubmit(true);
 }
 
 static void TrimMemShaderType()
 {
-#ifdef NEW_RENDER_CONTEXT
-    MemoryHandler::ClearShader();
-#else
-    std::shared_ptr<RenderContext> rendercontext = std::make_shared<RenderContext>();
-    rendercontext->CleanAllShaderCache();
-#endif
+    std::shared_ptr<RenderContext> rendercontext = RenderContext::Create();
+    std::static_pointer_cast<RenderContextGL>(rendercontext)->CleanAllShaderCache();
 }
 
 static void TrimMemGpuLimitType(Drawing::GPUContext* gpuContext, std::string& dumpString,

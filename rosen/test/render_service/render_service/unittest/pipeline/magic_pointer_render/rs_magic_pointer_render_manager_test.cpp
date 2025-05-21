@@ -29,11 +29,11 @@ public:
     void TearDown() override;
     static std::shared_ptr<RenderContext> renderContext_;
 };
-std::shared_ptr<RenderContext> RSMagicPointerRenderManagerTest::renderContext_ = std::make_shared<RenderContext>();
+std::shared_ptr<RenderContext> RSMagicPointerRenderManagerTest::renderContext_ = RenderContext::Create();
 
 void RSMagicPointerRenderManagerTest::SetUpTestCase()
 {
-    renderContext_->InitializeEglContext();
+    renderContext_->Init();
     renderContext_->SetUpGpuContext();
 #if defined (RS_ENABLE_VK)
     auto vkImageManager = std::make_shared<RSVkImageManager>();
@@ -41,7 +41,8 @@ void RSMagicPointerRenderManagerTest::SetUpTestCase()
 #endif
 
 #if defined (RS_ENABLE_GL) && defined (RS_ENABLE_EGLIMAGE)
-    auto eglImageManager = std::make_shared<RSEglImageManager>(renderContext_->GetEGLDisplay());
+    auto eglImageManager = std::make_shared<RSEglImageManager>(
+        std::static_pointer_cast<RenderContextGL>(renderContext_)->GetEGLDisplay());
     RSMagicPointerRenderManager::InitInstance(eglImageManager);
 #endif
     RSMagicPointerRenderManager::GetInstance().SetPointerColorInversionEnabled(true);
