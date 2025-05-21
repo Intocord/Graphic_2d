@@ -27,6 +27,7 @@
 #else
 #include "include/private/SkTArray.h"
 #endif // USE_M133_SKIA
+#include "modules/skparagraph/include/Paragraph.h"
 
 #include "paragraph_style.h"
 #include "SkScalar.h"
@@ -431,17 +432,32 @@ namespace {
 
         [](Paragraph& paragraph, skt::Block& skiaBlock, const TextStyle& spTextStyle, skt::InternalState& state) {
             skt::TextRange textRange = skiaBlock.fRange;
+#ifdef USE_M133_SKIA
+            paragraph.UpdateColor(textRange.start, textRange.end, spTextStyle.color, skt::UtfEncodeType::kUtf16);
+#else
             paragraph.UpdateColor(textRange.start, textRange.end, spTextStyle.color);
+#endif
             state = std::min(skt::InternalState::kFormatted, state);
         },
 
         [](Paragraph& paragraph, skt::Block& skiaBlock, const TextStyle& spTextStyle, skt::InternalState& state) {
             skt::TextStyle& skiaTextStyle = skiaBlock.fStyle;
+#ifdef USE_M133_SKIA
+            bool hasShadow = skiaTextStyle.getShadowNumber() > 0;
+#endif
             skiaTextStyle.resetShadows();
             for (const TextShadow& txtShadow : spTextStyle.textShadows) {
                 skiaTextStyle.addShadow(TextFontUtils::MakeTextShadow(txtShadow));
             }
+#ifdef USE_M133_SKIA
+            if (hasShadow && spTextStyle.textShadows.size() > 0) {
+                state = std::min(skt::InternalState::kFormatted, state);
+                return;
+            }
+            state = std::min(skt::InternalState::kShaped, state);
+#else
             state = std::min(skt::InternalState::kFormatted, state);
+#endif
         },
 
         [](Paragraph& paragraph, skt::Block& skiaBlock, const TextStyle& spTextStyle, skt::InternalState& state) {
