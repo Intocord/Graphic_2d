@@ -1160,21 +1160,21 @@ void RSUniHwcVisitor::UpdateHwcNodeInfo(RSSurfaceRenderNode& node,
     UpdateHwcNodeEnableByBufferSize(node);
 }
 
+void RSUniHwcVisitor::SubTreeSkippedQuickPrepareChildren(RSRenderNode& node)
+{
+    if (uniRenderVisitor_.curSurfaceNode_ && uniRenderVisitor_.curSurfaceNode_->IsAppWindow()) {
+        QuickPrepareChildrenOnlyOrder(node);
+    }
+}
+
 void RSUniHwcVisitor::QuickPrepareChildrenOnlyOrder(RSRenderNode& node)
 {
-    const auto orderFunc = [this](const std::shared_ptr<RSRenderNode>& child) {
+    for (auto &child : node.GetChildren()) {
         if (!child) {
             return;
         }
         child->GetHwcRecorder().SetZOrderForHwcEnableByFilter(curZOrderForHwcEnableByFilter_++);
         QuickPrepareChildrenOnlyOrder(*child);
-    };
- 
-    auto children = node.GetSortedChildren();
-    if (uniRenderVisitor_.NeedPrepareChindrenInReverseOrder(node)) {
-        std::for_each((*children).rbegin(), (*children).rend(), orderFunc);
-    } else {
-        std::for_each((*children).begin(), (*children).end(), orderFunc);
     }
 }
 
