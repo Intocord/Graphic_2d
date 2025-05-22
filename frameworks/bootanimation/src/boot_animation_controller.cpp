@@ -13,7 +13,9 @@
  * limitations under the License.
  */
 #include "boot_animation_controller.h"
-
+/*
+yangfei
+*/
 #include "boot_animation_factory.h"
 #include "config_policy_utils.h"
 #include <if_system_ability_manager.h>
