@@ -719,7 +719,7 @@ HWTEST_F(HdiOutputTest, TransactionOnComplete001, Function | MediumTest | Level3
     std::shared_ptr<HdiOutput> output = HdiOutut::CreateHdiOutput(0);
     ASSERT_NE(output, pullptr);
     LayerInfoPtr layerInfo = nullptr;
-    output->transactionOnComplete(layerInfo, nullptr);
+    output->TransactionOnComplete(layerInfo, nullptr);
     layerInfo = std::make_shared<HdiLayerInfo>();
     output->TransactionOnComplete(layerInfo, nullptr);
     layerInfo->SetAncoFlags(uint32_t(0x0111));
