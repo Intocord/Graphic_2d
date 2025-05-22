@@ -49,6 +49,7 @@ enum RSNGFilterType : uint16_t {
 
 class RSNGFilterBase {
 public:
+    RSNGFilterBase() = default;
     virtual ~RSNGFilterBase() = default;
     RSNGFilterBase(const RSNGFilterBase&) = delete;
     RSNGFilterBase& operator=(const RSNGFilterBase&) = delete;
@@ -58,18 +59,7 @@ public:
     virtual bool Marshalling(Parcel& parcel) const = 0;
 
     // 查表找到对应的Unmarshalling函数，调用
-    [[nodiscard]] static std::shared_ptr<RSNGFilterBase> Unmarshalling(Parcel& parcel)
-    {
-        RSNGFilterType type = static_cast<RSNGFilterType>(parcel.ReadUint16());
-        switch (type) {
-            case RSNGFilterType::BLUR:
-                return RSNGBlurFilter::Unmarshalling(parcel);
-            case RSNGFilterType::DISTORTION:
-                return RSNGDispDistortFilter::Unmarshalling(parcel);
-            default:
-                return nullptr;
-        }
-    }
+    [[nodiscard]] static std::shared_ptr<RSNGFilterBase> Unmarshalling(Parcel& parcel);
 
     // 向尾部添加一个filter
     void Append(const std::shared_ptr<RSNGFilterBase>& nextFilter)
@@ -93,19 +83,19 @@ public:
         return nextFilter_;
     }
 
-    // 获取过滤器数量
-    uint8_t GetFilterCount() const
+    // 获取filter数量
+    size_t GetFilterCount() const
     {
-    uint8_t count = 1;
-    auto current = nextFilter_;
-    while (current) {
-        count++;
-        current = current->GetNextFilter();
-    }
-    return count;
+        size_t count = 1;
+        auto current = nextFilter_;
+        while (current) {
+            count++;
+            current = current->GetNextFilter();
+        }
+        return count;
     }
 
-private:
+protected:
     std::shared_ptr<RSNGFilterBase> nextFilter_ = nullptr;
 };
 
@@ -152,17 +142,19 @@ public:
 
     [[nodiscard]] static std::shared_ptr<RSNGFilterTemplate<type, PropertyTags...>> Unmarshalling(Parcel& parcel)
     {
+        std::shared_ptr<RSNGFilterTemplate<type, PropertyTags...>> val = nullptr;
         std::tuple<PropertyTags...> properties;
         if (!std::apply(
             [&parcel](auto&... args) { return RSMarshallingHelper::Unmarshalling(parcel, args...); }, properties)) {
             return nullptr;
         }
-        return std::make_shared<RSNGFilterTemplate<type, PropertyTags...>>(std::move(properties));
+        val.reset(new RSNGFilterTemplate<type, PropertyTags...>(std::move(properties)));
+        return val;
     }
 
-private:
-    RSNGFilterTemplate(std::tuple<PropertyTags...>&& properties) : properties_(std::move(properties)) {}
+protected:
     std::tuple<PropertyTags...> properties_;
+    RSNGFilterTemplate(std::tuple<PropertyTags...>&& properties) : properties_(std::move(properties)) {}
 };
 
 // ===========================================================================
@@ -177,7 +169,7 @@ inline static constexpr char DISP_DISTORT_STYLE_NAME[] = "DISP_DISTORT_STYLE";
 // Blur filter properties
 using RadiusXTag = RSAnimatablePropertyTag<float, BLUR_RADIUS_X_NAME>;
 using RadiusYTag = RSAnimatablePropertyTag<float, BLUR_RADIUS_Y_NAME>;
-using RSNGBlurFilter = RSNGFilterTemplate<RSNGFilterType::BLUR, RadiusXTag, RadiusYTag>;
+using RSNGBlurFilter = RSNGFilterTemplate<RSNGFilterType::BLUR, RadiusXTag, RadiusYTag>; // 优先使用偏特化
 
 // Distortion filter properties
 using FactorTag = RSAnimatablePropertyTag<Vector2f, DISP_DISTORT_FACTOR_NAME>;
@@ -189,6 +181,9 @@ public:
     ~RSNGDispDistortFilter() override = default;
 
     // Add any additional methods or properties specific to the distortion filter here
+private:
+    RSNGDispDistortFilter(std::tuple<FactorTag, StyleTag>&& properties) :
+        RSNGFilterTemplate<RSNGFilterType::DISTORTION, FactorTag, StyleTag>(std::move(properties)) {}
 };
 // ===========================================================================
 
