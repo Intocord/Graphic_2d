@@ -781,11 +781,11 @@ void RSUniHwcVisitor::CalcHwcNodeEnableByFilterRect(std::shared_ptr<RSSurfaceRen
         if (filterNode.GetRenderProperties().GetBackgroundFilter() != nullptr && filterZOrder != 0 &&
             node->GetHwcRecorder().GetZOrderForHwcEnableByFilter() != 0 &&
             node->GetHwcRecorder().GetZOrderForHwcEnableByFilter() > filterZOrder) {
-            // node节点在模糊节点上方才跳过相交判断
+            // 自绘制节点在模糊节点上方，跳过相交判断
             return;
         }
         if (node->GetHwcRecorder().GetZOrderForHwcEnableByFilter() == 0) {
-            // 还未遍历到node节点，表示node节点在模糊节点上方
+            // 还未遍历到自绘制节点，表示自绘制节点在模糊节点上方，跳过相交判断
             return;
         }
     }
