@@ -15,6 +15,8 @@
 
 #include "drawing_surface_utils.h"
 
+#include <memory>
+
 #ifdef RS_ENABLE_VK
 #include "platform/ohos/backend/native_buffer_utils.h"
 #include "sync_fence.h"
@@ -22,6 +24,7 @@
 
 #include "utils/log.h"
 #include "utils/system_properties.h"
+#include "render_context/new_render_context/render_context_gl.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -222,13 +225,13 @@ std::shared_ptr<Drawing::Surface> DrawingSurfaceUtils::CreateFromWindow(Drawing:
             LOGE("CreateFromWindow: get renderContext failed.");
             return nullptr;
         }
-
-        EGLSurface eglSurface = renderContext->CreateEGLSurface(reinterpret_cast<EGLNativeWindowType>(window));
+        std::shared_ptr<RenderContextGL> renderContextGL = std::static_pointer_cast<RenderContextGL>(renderContext);
+        EGLSurface eglSurface = renderContextGL->CreateEGLSurface(reinterpret_cast<EGLNativeWindowType>(window));
         if (eglSurface == EGL_NO_SURFACE) {
             LOGE("CreateFromWindow: create eglSurface failed, window is invalid.");
             return nullptr;
         }
-        renderContext->MakeCurrent(eglSurface);
+        renderContextGL->MakeCurrent(eglSurface);
 
         Drawing::FrameBuffer bufferInfo;
         bufferInfo.width = imageInfo.GetWidth();
@@ -241,8 +244,8 @@ std::shared_ptr<Drawing::Surface> DrawingSurfaceUtils::CreateFromWindow(Drawing:
         std::shared_ptr<Drawing::Surface> surface = std::make_shared<Drawing::Surface>();
         if (!surface->Bind(bufferInfo)) {
             LOGE("CreateFromWindow: create surface failed.");
-            renderContext->DestroyEGLSurface(eglSurface);
-            renderContext->MakeCurrent(EGL_NO_SURFACE);
+            renderContextGL->DestroyEGLSurface(eglSurface);
+            renderContextGL->MakeCurrent(EGL_NO_SURFACE);
             return nullptr;
         }
 
@@ -272,6 +275,7 @@ bool DrawingSurfaceUtils::FlushSurface(Drawing::Surface* surface)
             return false;
         }
 
+        std::shared_ptr<RenderContextGL> renderContextGL = std::static_pointer_cast<RenderContextGL>(renderContext);
         std::lock_guard<std::mutex> lock(g_surfaceMutex);
         auto iter = g_eglSurfaceMap.find(surface);
         if (iter == g_eglSurfaceMap.end()) {
@@ -281,7 +285,7 @@ bool DrawingSurfaceUtils::FlushSurface(Drawing::Surface* surface)
         
         EGLSurface eglSurface = (iter->second).second;
         if (eglSurface != EGL_NO_SURFACE) {
-            renderContext->SwapBuffers(eglSurface);
+            renderContextGL->SwapBuffers(eglSurface);
         }
         return true;
     }

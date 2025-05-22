@@ -74,7 +74,7 @@ bool Init(const uint8_t* data, size_t size)
 
 void InitRenderContext()
 {
-    g_context = std::make_shared<RenderContext>();
+    g_context = RenderContext::Create();
 #if (defined RS_ENABLE_GL) || (defined RS_ENABLE_VK)
 #ifdef RS_ENABLE_GL
     if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {

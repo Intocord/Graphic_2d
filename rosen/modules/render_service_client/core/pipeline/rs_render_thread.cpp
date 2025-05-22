@@ -16,6 +16,7 @@
 #include "pipeline/rs_render_thread.h"
 
 #include <cstdint>
+#include <memory>
 
 #include "rs_trace.h"
 #include "sandbox_utils.h"
@@ -37,6 +38,8 @@
 #include "render/rs_image_cache.h"
 #include "render/rs_typeface_cache.h"
 #include "render_context/shader_cache.h"
+#include "render_context/new_render_context/render_context_gl.h"
+#include "render_context/new_render_context/render_context_vulkan.h"
 #include "rs_frame_report.h"
 #include "transaction/rs_render_service_client.h"
 #include "ui/rs_surface_extractor.h"
@@ -278,22 +281,15 @@ void RSRenderThread::CreateAndInitRenderContextIfNeed()
 {
 #if (defined(RS_ENABLE_GL) || defined (RS_ENABLE_VK)) && !defined(ROSEN_PREVIEW)
     if (renderContext_ == nullptr) {
-        renderContext_ = new RenderContext();
+        renderContext_ = RenderContext::Create().get();
         ROSEN_LOGD("Create RenderContext");
 #ifdef ROSEN_OHOS
-#ifdef RS_ENABLE_GL
-        if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
-            RS_TRACE_NAME("InitializeEglContext");
-            renderContext_->InitializeEglContext(); // init egl context on RT
-            if (!cacheDir_.empty()) {
-                renderContext_->SetCacheDir(cacheDir_);
-            }
+#if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
+        RS_TRACE_NAME("InitializeEglContext");
+        renderContext_->Init(); // init context on RT
+        if (!cacheDir_.empty()) {
+            renderContext_->SetCacheDir(cacheDir_);
         }
-#endif
-#ifdef RS_ENABLE_VK
-    if (!cacheDir_.empty()) {
-        renderContex_->SetCacheDir(cacheDir_);
-    }
     if (RSSystemProperties::IsUseVulkan()) {
         renderContext_->SetUpGpuContext(nullptr);
     }

@@ -93,7 +93,7 @@ bool DoCreateShareEglContext(const uint8_t* data, size_t size)
 
 #if defined(ACE_ENABLE_GL) || defined(RS_ENABLE_GL)
     RSBackgroundThread::Instance().CreateShareEglContext();
-    RSBackgroundThread::Instance().renderContext_ = new RenderContext();
+    RSBackgroundThread::Instance().renderContext_ = RenderContext::Create().get();
     delete RSBackgroundThread::Instance().renderContext_;
     RSBackgroundThread::Instance().renderContext_ = nullptr;
 #endif
@@ -110,7 +110,7 @@ bool DoInitRenderContext(const uint8_t* data, size_t size)
     g_data = data;
     g_size = size;
     g_pos = 0;
-    RenderContext* context = new RenderContext();
+    RenderContext* context = RenderContext::Create().get();
     RSBackgroundThread::Instance().InitRenderContext(context);
     return true;
 }

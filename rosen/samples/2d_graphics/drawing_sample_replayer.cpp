@@ -17,6 +17,7 @@
 namespace fs = std::filesystem;
 #include <iostream>
 #include <string>
+#include <memory>
 
 #include <sys/mman.h>
 #include <sys/stat.h>
@@ -151,7 +152,8 @@ bool DrawingSampleReplayer::RenderLoop()
     int maxIter = (captureMode_ == CaptureMode::RDC) ? maxRenderedFrames_ : 1;
 
     for (int i = 0; i < maxIter; ++i) {
-        std::shared_ptr<Drawing::Surface> drawingSurface = renderContext_->AcquireSurface(width_, height_);
+        std::shared_ptr<Drawing::Surface> drawingSurface =
+            static_pointer_cast<RenderContextGL>(renderContext_)->AcquireSurface(width_, height_);
         Drawing::Canvas* canvas = drawingSurface->GetCanvas().get();
 
         std::cout << i << "\t >> new iteration" << std::endl;
@@ -160,8 +162,8 @@ bool DrawingSampleReplayer::RenderLoop()
             return false;
         }
 
-        renderContext_->RenderFrame(); // which involves flush()
-        renderContext_->SwapBuffers(eglSurface_);
+        static_pointer_cast<RenderContextGL>(renderContext_)->RenderFrame(); // which involves flush()
+        static_pointer_cast<RenderContextGL>(renderContext_)->SwapBuffers(eglSurface_);
 
         int rdcnum = 0;
         std::string path = "/data/autocaps";
@@ -185,9 +187,9 @@ bool DrawingSampleReplayer::RenderLoop()
 
 bool DrawingSampleReplayer::PrepareNativeEGLSetup()
 {
-    renderContext_ = std::make_shared<RenderContext>();
-    renderContext_->InitializeEglContext();
-
+    renderContext_ = RenderContext::Create();
+    renderContext_->Init();
+    auto renderContextGL = static_pointer_cast<RenderContextGL>(renderContext_);
     auto defaultDisplay = DisplayManager::GetInstance().GetDefaultDisplay();
     width_ = static_cast<uint32_t>(defaultDisplay->GetWidth());
     height_ = static_cast<uint32_t>(defaultDisplay->GetHeight());
@@ -215,14 +217,14 @@ bool DrawingSampleReplayer::PrepareNativeEGLSetup()
         return false;
     }
 
-    eglSurface_ = renderContext_->CreateEGLSurface((EGLNativeWindowType)nativeWindow_);
+    eglSurface_ = renderContextGL->CreateEGLSurface((EGLNativeWindowType)nativeWindow_);
     if (eglSurface_ == EGL_NO_SURFACE) {
         std::cout << "Invalid eglSurface, return" << std::endl;
         DestoryNativeWindow(nativeWindow_);
         return false;
     }
 
-    renderContext_->MakeCurrent(eglSurface_);
+    renderContextGL->MakeCurrent(eglSurface_);
     EGLint initRes = eglGetError();
     if (initRes != EGL_SUCCESS) {
         std::cout << "Fail to init egl" << std::endl;

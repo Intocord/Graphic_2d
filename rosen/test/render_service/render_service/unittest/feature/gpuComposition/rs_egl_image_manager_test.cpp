@@ -20,6 +20,7 @@
 #include "pipeline/rs_display_render_node.h"
 #include "pipeline/main_thread/rs_main_thread.h"
 #include "render_context/render_context.h"
+#include "rebder_context/new_render_context/render_context_gl.h"
 #include "foundation/graphic/graphic_2d/rosen/test/render_service/render_service/unittest/pipeline/rs_test_util.h"
 
 using namespace testing;
@@ -36,7 +37,7 @@ public:
     static std::shared_ptr<RenderContext> renderContext_;
     static std::shared_ptr<RSEglImageManager> eglImageManager_;
 };
-std::shared_ptr<RenderContext> RSEglImageManagerTest::renderContext_ = std::make_shared<RenderContext>();
+std::shared_ptr<RenderContext> RSEglImageManagerTest::renderContext_ = RenderContext::Create();
 std::shared_ptr<RSEglImageManager> RSEglImageManagerTest::eglImageManager_ = nullptr;
 
 void RSEglImageManagerTest::SetUpTestCase()
@@ -44,9 +45,10 @@ void RSEglImageManagerTest::SetUpTestCase()
 #ifdef RS_ENABLE_VK
     RsVulkanContext::SetRecyclable(false);
 #endif
-    renderContext_->InitializeEglContext();
+    renderContext_->Init();
     renderContext_->SetUpGpuContext();
-    eglImageManager_ = std::make_shared<RSEglImageManager>(renderContext_->GetEGLDisplay());
+    eglImageManager_ = std::make_shared<RSEglImageManager>(
+        std::static_pointer_cast<RenderContextGL>(renderContext_)->GetEGLDisplay());
     RSTestUtil::InitRenderNodeGC();
 }
 
@@ -68,7 +70,9 @@ void RSEglImageManagerTest::TearDown() {}
 HWTEST_F(RSEglImageManagerTest, CreateInvalidImageCache001, TestSize.Level1)
 {
     std::unique_ptr<ImageCacheSeq> invalidCache =
-        std::make_unique<ImageCacheSeq>(renderContext_->GetEGLDisplay(), EGL_NO_IMAGE_KHR, nullptr);
+        std::make_unique<ImageCacheSeq>(
+            std::static_pointer_cast<RenderContextGL>(renderContext_)->GetEGLDisplay(),
+            EGL_NO_IMAGE_KHR, nullptr);
     auto ret = invalidCache->TextureId();
     ASSERT_EQ(ret, 0);
     invalidCache.release();
@@ -216,7 +220,8 @@ HWTEST_F(RSEglImageManagerTest, ImageCacheSeqCreate001, TestSize.Level1)
     auto imageCache = ImageCacheSeq::Create(EGL_NO_DISPLAY, EGL_NO_IMAGE_KHR, node->GetRSSurfaceHandler()->GetBuffer());
     ASSERT_EQ(imageCache, nullptr);
     imageCache = ImageCacheSeq::Create(
-        renderContext_->GetEGLDisplay(), EGL_NO_CONTEXT, node->GetRSSurfaceHandler()->GetBuffer());
+        std::static_pointer_cast<RenderContextGL>(renderContext_)->GetEGLDisplay(),
+        EGL_NO_CONTEXT, node->GetRSSurfaceHandler()->GetBuffer());
     ASSERT_NE(imageCache, nullptr);
 }
 
@@ -230,7 +235,8 @@ HWTEST_F(RSEglImageManagerTest, ImageCacheSeqBindToTexture001, TestSize.Level1)
 {
     auto node = RSTestUtil::CreateSurfaceNodeWithBuffer();
     auto imageCache = ImageCacheSeq::Create(
-        renderContext_->GetEGLDisplay(), EGL_NO_CONTEXT, node->GetRSSurfaceHandler()->GetBuffer());
+        std::static_pointer_cast<RenderContextGL>(renderContext_)->GetEGLDisplay(),
+        EGL_NO_CONTEXT, node->GetRSSurfaceHandler()->GetBuffer());
     ASSERT_NE(imageCache, nullptr);
     ASSERT_EQ(imageCache->BindToTexture(), true);
     imageCache->eglImage_ =  EGL_NO_IMAGE_KHR;
