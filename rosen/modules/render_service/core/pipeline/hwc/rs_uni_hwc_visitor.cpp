@@ -545,6 +545,7 @@ void RSUniHwcVisitor::UpdateHwcNodeEnable()
             if (!hwcNodePtr || !hwcNodePtr->IsOnTheTree()) {
                 continue;
             }
+            hwcNodePtr->GetHwcRecorder().SetZOrderForHwcEnableByFilter(0);
             if (hwcNodePtr->GetSpecialLayerMgr().Find(SpecialLayerType::PROTECTED)) {
                 uniRenderVisitor_.drmNodes_.emplace_back(hwcNode);
                 auto firstLevelNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(
@@ -775,6 +776,19 @@ void RSUniHwcVisitor::CalcHwcNodeEnableByFilterRect(std::shared_ptr<RSSurfaceRen
     if (!node) {
         return;
     }
+    if (filterZOrder != 0) {
+        // 已经遍历到模糊节点
+        if (filterNode.GetRenderProperties().GetBackgroundFilter() != nullptr && filterZOrder != 0 &&
+            node->GetHwcRecorder().GetZOrderForHwcEnableByFilter() != 0 &&
+            node->GetHwcRecorder().GetZOrderForHwcEnableByFilter() > filterZOrder) {
+            // node节点在模糊节点上方才跳过相交判断
+            return;
+        }
+        if (node->GetHwcRecorder().GetZOrderForHwcEnableByFilter() == 0) {
+            // 还未遍历到node节点，表示node节点在模糊节点上方
+            return;
+        }
+    }
     auto bound = node->GetRenderProperties().GetBoundsGeometry()->GetAbsRect();
     bool isIntersect = !bound.IntersectRect(filterNode.GetOldDirtyInSurface()).IsEmpty();
     if (isIntersect) {
@@ -802,7 +816,7 @@ void RSUniHwcVisitor::UpdateHwcNodeEnableByFilterRect(std::shared_ptr<RSSurfaceR
             return;
         }
         for (auto hwcNode : selfDrawingNodes) {
-            CalcHwcNodeEnableByFilterRect(hwcNode, filterNode, filterZOrder);
+            CalcHwcNodeEnableByFilterRect(hwcNode, filterNode, 0);
         }
     } else {
         const auto& hwcNodes = node->GetChildHardwareEnabledNodes();
