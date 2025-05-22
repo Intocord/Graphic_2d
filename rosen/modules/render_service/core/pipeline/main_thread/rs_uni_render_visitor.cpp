@@ -2872,6 +2872,7 @@ CM_INLINE void RSUniRenderVisitor::PostPrepare(RSRenderNode& node, bool subTreeS
     }
 
     if (subTreeSkipped) {
+        hwcVisitor_->SubTreeSkippedQuickPrepareChildren(node);
         auto isOccluded = curSurfaceNode_ ?
             curSurfaceNode_->IsMainWindowType() && curSurfaceNode_->GetVisibleRegion().IsEmpty() : false;
         if (!isOccluded || node.IsFirstLevelCrossNode()) {
@@ -2892,9 +2893,9 @@ CM_INLINE void RSUniRenderVisitor::PostPrepare(RSRenderNode& node, bool subTreeS
         globalFilterRect = node.GetFilterRect();
     }
     if (RSUniHwcComputeUtil::IsBlendNeedBackground(node)) {
-        hwcVisitor_->UpdateHwcNodeEnableByFilterRect(
-            curSurfaceNode_, node,
-            node.GetHwcRecorder().GetZOrderForHwcEnableByFilter());
+        int32_t filterZOrder = (curSurfaceNode_ && curSurfaceNode_->IsAppWindow()) ?
+            node.GetHwcRecorder().GetZOrderForHwcEnableByFilter() : 0;
+        hwcVisitor_->UpdateHwcNodeEnableByFilterRect(curSurfaceNode_, node, filterZOrder);
     }
     if (RSUniHwcComputeUtil::IsBlendNeedFilter(node)) {
         node.CalVisibleFilterRect(prepareClipRect_);
