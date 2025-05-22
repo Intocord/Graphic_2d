@@ -123,6 +123,7 @@ RSSurfaceRenderNode::RSSurfaceRenderNode(
 #endif
     MemorySnapshot::Instance().AddCpuMemory(ExtractPid(config.id), sizeof(*this));
     RsCommandVerifyHelper::GetInstance().AddSurfaceNodeCreateCnt(ExtractPid(config.id));
+    GetMutableRenderProperties().SetLocalMagnificationCap(config.nodeType == RSSurfaceNodeType::ABILITY_MAGNIFICATION_NODE);
 }
 
 RSSurfaceRenderNode::RSSurfaceRenderNode(NodeId id, const std::weak_ptr<RSContext>& context, bool isTextureExportNode)
@@ -396,7 +397,7 @@ void RSSurfaceRenderNode::OnTreeStateChanged()
             if (IsLeashWindow()) {
                 context->MarkNeedPurge(ClearMemoryMoment::COMMON_SURFACE_NODE_HIDE, RSContext::PurgeType::GENTLY);
             }
-            if (IS_SCB_WINDOW_TYPE(surfaceWindowType_)) {
+            if (IsScbWindowType()) {
                 context->MarkNeedPurge(ClearMemoryMoment::SCENEBOARD_SURFACE_NODE_HIDE, RSContext::PurgeType::STRONGLY);
             }
         }
@@ -1761,7 +1762,12 @@ WINDOW_LAYER_INFO_TYPE RSSurfaceRenderNode::GetVisibleLevelForWMS(RSVisibleLevel
 
 bool RSSurfaceRenderNode::IsSCBNode() const
 {
-    return !IS_SCB_WINDOW_TYPE(surfaceWindowType_);
+    return surfaceWindowType_ != SurfaceWindowType::SYSTEM_SCB_WINDOW &&
+           surfaceWindowType_ != SurfaceWindowType::SCB_DESKTOP &&
+           surfaceWindowType_ != SurfaceWindowType::SCB_WALLPAPER &&
+           surfaceWindowType_ != SurfaceWindowType::SCB_SCREEN_LOCK &&
+           surfaceWindowType_ != SurfaceWindowType::SCB_NEGATIVE_SCREEN &&
+           surfaceWindowType_ != SurfaceWindowType::SCB_DROPDOWN_PANEL;
 }
 
 void RSSurfaceRenderNode::UpdateHwcNodeLayerInfo(GraphicTransformType transform, bool isHardCursorEnable)
