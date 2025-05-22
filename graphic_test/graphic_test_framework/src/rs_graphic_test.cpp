@@ -22,8 +22,10 @@
 #include "ui/rs_root_node.h"
 #include "ui/rs_surface_node.h"
 
+#include <charconv>
 #include <chrono>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <thread>
 
@@ -34,6 +36,9 @@ namespace {
 constexpr uint32_t SURFACE_COLOR = 0xffffffff;
 constexpr int64_t LOAD_TREE_WAIT_TIME = 3;
 constexpr int PLAYBACK_PREPARE_WAIT_TIME = 5000;
+constexpr uint32_t CROP_X = 0;
+constexpr uint32_t CROP_Y = 0;
+constexpr uint32_t ALIGNMENT = 256;
 
 bool ShouldRunCurrentTest()
 {
@@ -55,6 +60,17 @@ bool ShouldRunCurrentTest()
         return false;
     }
 
+    return true;
+}
+
+bool SafeSystemCmd(const std::string& cmd, const std::string& errorMsg)
+{
+    int result = std::system(cmd.c_str());
+    if (result != 0 ) {
+        LOGE("RSGraphicTest SafeSystemCmd failed cmd: %{public}s, errorMsg: %{public}s",
+            cmd.c_str(), errorMsg.c_str());
+        return false;
+    }
     return true;
 }
 }
@@ -122,6 +138,18 @@ void RSGraphicTest::SetUp()
     if (extInfo == nullptr) {
         return;
     }
+
+    const std::string initCommands =
+        "setenforce 0; "
+        "param set debug.dumpstaticframe.enabled 1;"
+        "param set rosen.afbc.enabled 0;"
+        "param set rosen.hebc.enabled 0;"
+        "touch /data/bq_dump";
+    if (!SafeSystemCmd(initCommands, "Initialization commands failed")) {
+        cout << "SetUp::SafeSystemCmd failed." << endl;
+        return;
+    }
+
     auto size = GetScreenSize();
     cout << "SetUp:size:" << size.x_ << "*" << size.y_ << endl;
     if (!extInfo->isMultiple) {
@@ -194,6 +222,142 @@ void RSGraphicTest::TestCaseCapture(bool isScreenshot)
     }
 }
 
+size_t FindDigitStart(const std::string& str, size_t pos)
+{
+    while (pos > 0 && std::isdigit(str[pos] - 1)) {
+        --pos;
+    }
+    return pos;
+}
+
+size_t FindDigitEnd(const std::string& str, size_t pos)
+{
+    while (pos < str.size() && std::isdigit(str[pos])) {
+        ++pos;
+    }
+    return pos;
+}
+
+constexpr size_t AlignValue(size_t value)
+{
+    return (value + ALIGNMENT - 1) & ~(ALIGNMENT - 1);
+}
+
+bool GetDumpBufferSizeFromPath(const std::string& srcFileName, Size& dumpBufferSize)
+{
+    size_t x_pos = srcFileName.find_last_of('x');
+    if (x_pos == std::string::npos || x_pos == 0) {
+        LOGE("RSGraphicTest::GetDumpBufferSizeFromPath failed because of missing 'x'");
+        return false;
+    }
+    size_t width_start = FindDigitStart(srcFileName, x_pos);
+    size_t height_end = FindDigitEnd(srcFileName, x_pos + 1);
+
+    std::string_view widthStr(&srcFileName[width_start], x_pos - width_start);
+    std::string_view heightStr(&srcFileName[x_pos + 1], height_end - (x_pos + 1));
+
+    if (auto [ptr, ec] = std::from_chars(widthStr.begin(), widthStr.end(), dumpBufferSize.width);
+        ec != std::errc()) {
+            LOGE("RSGraphicTest::GetDumpBufferSizeFromPath get dumpBufferSize width failed.");
+        return false;
+    }
+    
+    if (auto [ptr, ec] = std::from_chars(heightStr.begin(), heightStr.end(), dumpBufferSize.height);
+        ec != std::errc()) {
+        LOGE("RSGraphicTest::GetDumpBufferSizeFromPath get dumpBufferSize height failed.");
+        return false;
+    }
+    return true;
+}
+
+bool CheckCropIsValid(Size dumpBufferSize, Vector2f screenSize)
+{
+    if (CROP_X < 0 || CROP_Y < 0 ||
+        CROP_X + screenSize[0] > dumpBufferSize.width ||
+        CROP_Y + screenSize[1] > dumpBufferSize.height) {
+        std::cout << "Invalid crop size, turn to get the screen buffer." << std::endl;
+        return false;
+    }
+    return true;
+}
+
+bool RSGraphicTest::CropRawFile(const std::string& srcFileName, const std::string& dstFileName, Size dumpBufferSize)
+{
+    std::ifstream input(srcFileName, std::ios::binary);
+    if (!input) {
+        LOGE("RSGraphicTestDirector CropRawFile failed because of input is null");
+        return false;
+    }
+    std::ofstream output(dstFileName, std::ios::binary);
+
+    const int bytesPerPixel = 4; // RGBA
+    size_t stride = AlignValue(dumpBufferSize.width * bytesPerPixel);
+    size_t cropRowSize = GetScreenSize()[0] * bytesPerPixel;
+    size_t startOffset = CROP_Y * stride + CROP_X * bytesPerPixel;
+
+    input.seekg(startOffset, std::ios::beg);
+    for (int row = 0; row < GetScreenSize()[1]; ++row) {
+        std::vector<char> buffer(cropRowSize);
+        input.read(buffer.data(), cropRowSize);
+        output.write(buffer.data(), cropRowSize);
+        // Skip the reset of the line in the original image.
+        input.seekg(stride - (CROP_X + GetScreenSize()[0]) * bytesPerPixel, std::ios::cur);
+    }
+    std::cout << "dump buffer write to " << dstFileName << std::endl;
+    return true;
+}
+
+void RSGraphicTest::TestCaseBufferDump(bool isScreenShot)
+{
+    const ::testing::TestInfo* const testInfo =
+        ::testing::UnitTest::GetInstance()->current_test_info();
+    if (testInfo == nullptr) {
+        LOGE("RSGraphicTestDirector TestCaseBufferDump testInfo is nullptr");
+        return;
+    }
+    const auto& extInfo = ::OHOS::Rosen::TestDefManager::Instance().GetTestInfo(
+        testInfo->test_case_name(), testInfo->name());
+    if (extInfo == nullptr) {
+        LOGE("RSGraphicTestDirector TestCaseBufferDump extInfo is nullptr");
+        return;
+    }
+
+    SafeSystemCmd("hidumper -s 10 -a buffer > null", "Hidumper command failed");\
+    std::filesystem::path dstFileName = GetImageSavePath(extInfo->filePath);
+    dstFileName /= std::string(testInfo->test_case_name()) +
+                (extInfo->isMultiple ? "" : "_" + std::string(testInfo->name()));
+    std::filesystem::remove("/data/bq_dump");
+    for (const auto& entry : std::filesystem::directory_iterator("/data")) {
+        if (entry.path().filename().string().find("bq_") == 0 &&
+            entry.path().filename().string().find("_RCD") != std::string::npos) {
+            std::filesystem::remove(entry.path());
+        }
+    }
+
+    std::filesystem::create_directories(dstFileName.parent_path());
+    for (const auto& entry : std::filesystem::directory_iterator("/data")) {
+        if(entry.path().filename().string().find("bq_") == 0) {
+            Size dumpBufferSize;
+            GetDumpBufferSizeFromPath(entry.path(), dumpBufferSize);
+            if (!isScreenShot && CheckCropIsValid(dumpBufferSize, GetScreenSize())) {
+                dstFileName += "_" + std::to_string(static_cast<int>(GetScreenSize()[0])) + "x" +
+                            std::to_string(static_cast<int>(GetScreenSize()[1])) + ".raw";
+                if (!CropRawFile(entry.path().filename().string(), dstFileName, dumpBufferSize)) {
+                    LOGE("RSGraphicTestDirector CropRawFile faield");
+                    break;
+                }
+                std::filesystem::remove(entry.path());
+            } else {
+                dstFileName += "_" + std::to_string(dumpBufferSize.width) + "x" +
+                            std::to_string(dumpBufferSize.height) + ".raw";
+                std::cout << "dump buffer write to " << dstFileName << std::endl;
+                std::filesystem::rename(entry.path(), dstFileName);
+            }
+            break;
+        }
+    }
+}
+
 void RSGraphicTest::TearDown()
 {
     if (!shouldRunTest_ || RSParameterParse::Instance().skipCapture_) {
@@ -227,6 +391,7 @@ void RSGraphicTest::TearDown()
         WaitTimeout(RSParameterParse::Instance().manualTestWaitTime);
     } else {
         TestCaseCapture(isDynamicTest);
+        TestCaseBufferDump(isDynamicTest);
     }
 
     AfterEach();
@@ -240,6 +405,12 @@ void RSGraphicTest::TearDown()
     RSGraphicTestDirector::Instance().SendProfilerCommand("rssubtree_clear");
     RSGraphicTestDirector::Instance().FlushMessage();
     WaitTimeout(RSParameterParse::Instance().testCaseWaitTime);
+    const std::string cleanupCommands =
+        "setenforce 1;"
+        "param set debug.dumpstaticframe.enabled 0;"
+        "param set rosen.afbc.enabled 1;"
+        "param set rosen.hebc.enabled 1;";
+    SafeSystemCmd(cleanupCommands, "System restoration failed");
 }
 
 void RSGraphicTest::RegisterNode(std::shared_ptr<RSNode> node)
