@@ -1789,6 +1789,7 @@ void RSSurfaceRenderNode::UpdateHwcNodeLayerInfo(GraphicTransformType transform,
     layer.alpha = GetGlobalAlpha();
     layer.arsrTag = GetArsrTag();
     layer.copybitTag = GetCopybitTag();
+    layer.ancoFlags = GetAncoFlags();
     if (isHardCursorEnable) {
         layer.layerType = GraphicLayerType::GRAPHIC_LAYER_TYPE_CURSOR;
     } else {
