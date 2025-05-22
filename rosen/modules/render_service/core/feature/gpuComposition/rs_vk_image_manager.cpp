@@ -30,12 +30,12 @@
 namespace OHOS {
 namespace Rosen {
 namespace {
-void WaitAcquireFence(const sptr<SyncFence>& acquireFence)
+int32_t WaitAcquireFence(const sptr<SyncFence>& acquireFence)
 {
     if (acquireFence == nullptr) {
-        return;
+        return -1;
     }
-    acquireFence->Wait(3000); // 3000ms
+    return acquireFence->Wait(3000); // 3000ms
 }
 
 constexpr size_t MAX_CACHE_SIZE = 16;
@@ -88,7 +88,9 @@ std::shared_ptr<NativeVkImageRes> RSVkImageManager::MapVkImageFromSurfaceBuffer(
         ROSEN_LOGE("RSVkImageManager::MapVkImageFromSurfaceBuffer buffer is nullptr");
         return nullptr;
     }
-    WaitAcquireFence(acquireFence);
+    if (WaitAcquireFence(acquireFence) == ETIME) {
+        ROSEN_LOGE("RSVkImageManager::MapVkImageFromSurfaceBuffer wait fence time out, bufferid:%{public}d", buffer->GetSeqNum());
+    }
     std::lock_guard<std::mutex> lock(opMutex_);
     bool isProtectedCondition = (buffer->GetUsage() & BUFFER_USAGE_PROTECTED) ||
         RsVulkanContext::GetSingleton().GetIsProtected();
