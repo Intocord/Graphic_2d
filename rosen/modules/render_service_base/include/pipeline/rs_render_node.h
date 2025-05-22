@@ -230,10 +230,7 @@ public:
 
     using ChildrenListSharedPtr = std::shared_ptr<const std::vector<std::shared_ptr<RSRenderNode>>>;
     // return children and disappeared children, not guaranteed to be sorted by z-index
-    inline ChildrenListSharedPtr GetChildren() const
-    {
-        return fullChildrenList_;
-    }
+    ChildrenListSharedPtr GetChildren() const { return fullChildrenList_; }
     // return children and disappeared children, sorted by z-index
     virtual ChildrenListSharedPtr GetSortedChildren() const;
     void CollectAllChildren(const std::shared_ptr<RSRenderNode>& node, std::vector<NodeId>& vec);
@@ -892,7 +889,7 @@ public:
     void SetOldDirtyInSurface(RectI oldDirtyInSurface);
 
     // Enable HWCompose
-    inline RSHwcRecorder& GetHwcRecorder() { return hwcRecorder_; }
+    RSHwcRecorder& GetHwcRecorder() { return hwcRecorder_; }
 
     RSOpincCache& GetOpincCache()
     {
