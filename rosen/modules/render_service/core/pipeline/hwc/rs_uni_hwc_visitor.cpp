@@ -1185,7 +1185,7 @@ void RSUniHwcVisitor::SubTreeSkippedQuickPrepareChildren(RSRenderNode& node)
 
 void RSUniHwcVisitor::QuickPrepareChildrenOnlyOrder(RSRenderNode& node)
 {
-    for (auto &child : node.GetChildren()) {
+    for (auto &child : *(node.GetChildren()) {
         if (!child) {
             return;
         }
