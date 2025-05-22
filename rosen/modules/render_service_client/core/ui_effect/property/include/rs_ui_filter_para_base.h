@@ -15,12 +15,177 @@
 
 #ifndef ROSEN_ENGINE_CORE_RENDER_UI_FILTER_BASE_H
 #define ROSEN_ENGINE_CORE_RENDER_UI_FILTER_BASE_H
+#include <tuple>
 
 #include "modifier/rs_property.h"
 #include "render/rs_render_filter_base.h"
 
 namespace OHOS {
 namespace Rosen {
+
+// ===========================================================================
+// Property 相关
+// ===========================================================================
+template<const char* Name, class PropertyType>
+struct PropertyTagBase {
+    static constexpr const char* Tag = Name;
+    std::shared_ptr<PropertyType> value_;
+};
+
+template<typename T, const char* Name>
+using RSPropertyTag = PropertyTagBase<Name, RSProperty<T>>;
+
+template<typename T, const char* Name>
+using RSAnimatablePropertyTag  = PropertyTagBase<Name, RSAnimatableProperty<T>>;
+
+// ===========================================================================
+// Define Filter base class and template
+// ===========================================================================
+enum RSNGFilterType : uint16_t {
+    INVALID = 0,
+    BLUR,
+    DISTORTION
+};
+
+class RSNGFilterBase {
+public:
+    RSNGFilterBase() = default;
+    virtual ~RSNGFilterBase() = default;
+    RSNGFilterBase(const RSNGFilterBase&) = delete;
+    RSNGFilterBase& operator=(const RSNGFilterBase&) = delete;
+
+    virtual RSNGFilterType GetType() const = 0;
+
+    virtual bool Marshalling(Parcel& parcel) const = 0;
+
+    // 查表找到对应的Unmarshalling函数，调用
+    [[nodiscard]] static std::shared_ptr<RSNGFilterBase> Unmarshalling(Parcel& parcel);
+
+    // 向尾部添加一个filter
+    void Append(const std::shared_ptr<RSNGFilterBase>& nextFilter)
+    {
+        auto current = this;
+        while (current->nextFilter_) {
+            current = current->nextFilter_.get();
+        }
+        current->nextFilter_ = nextFilter;
+    }
+
+    // 设置下一个filter
+    void SetNextFilter(const std::shared_ptr<RSNGFilterBase>& nextFilter)
+    {
+        nextFilter_ = nextFilter;
+    }
+
+    // 获取下一个filter
+    std::shared_ptr<RSNGFilterBase> GetNextFilter() const
+    {
+        return nextFilter_;
+    }
+
+    // 获取filter数量
+    size_t GetFilterCount() const
+    {
+        size_t count = 1;
+        auto current = nextFilter_;
+        while (current) {
+            count++;
+            current = current->GetNextFilter();
+        }
+        return count;
+    }
+
+protected:
+    std::shared_ptr<RSNGFilterBase> nextFilter_ = nullptr;
+};
+
+template<RSNGFilterType type, typename... PropertyTags>
+class RSNGFilterTemplate : public RSNGFilterBase {
+public:
+    RSNGFilterTemplate() = default;
+    ~RSNGFilterTemplate() override = default;
+
+    RSNGFilterType GetType() const override
+    {
+        return type;
+    }
+
+    template<typename Tag>
+    static constexpr bool Contains()
+    {
+        return (std::is_same_v<Tag, PropertyTags> || ...);
+    };
+
+    template<typename Tag>
+    constexpr const auto& Getter() const
+    {
+        static_assert(sizeof...(PropertyTags) > 0, "Cannot call Getter: No properties are defined in this filter.");
+        static_assert(Contains<Tag>(), "Target property not registered.");
+        return std::get<Tag>(properties_).value_;
+    }
+
+    template<typename Tag>
+    constexpr void Setter(typename Tag::PropertyType value)
+    {
+        static_assert(sizeof...(PropertyTags) > 0, "Cannot call Setter: No properties are defined in this filter.");
+        static_assert(Contains<Tag>(), "Target property not registered.");
+        // 存在空指针解引用问题，取消constexpr声明or考虑PropertyTagBase里面支持值类型是否可行
+        return std::get<Tag>(properties_).value_->Set(value);
+    }
+
+    bool Marshalling(Parcel& parcel) const override
+    {
+        return RSMarshallingHelper::Marshalling(parcel, type) &&
+               std::apply([&parcel](const auto&... args) { return RSMarshallingHelper::Marshalling(parcel, args...); },
+                   properties_);
+    };
+
+    [[nodiscard]] static std::shared_ptr<RSNGFilterTemplate<type, PropertyTags...>> Unmarshalling(Parcel& parcel)
+    {
+        std::shared_ptr<RSNGFilterTemplate<type, PropertyTags...>> val = nullptr;
+        std::tuple<PropertyTags...> properties;
+        if (!std::apply(
+            [&parcel](auto&... args) { return RSMarshallingHelper::Unmarshalling(parcel, args...); }, properties)) {
+            return nullptr;
+        }
+        val.reset(new RSNGFilterTemplate<type, PropertyTags...>(std::move(properties)));
+        return val;
+    }
+
+protected:
+    std::tuple<PropertyTags...> properties_;
+    RSNGFilterTemplate(std::tuple<PropertyTags...>&& properties) : properties_(std::move(properties)) {}
+};
+
+// ===========================================================================
+// Define the specific filters
+// ===========================================================================
+// Define the property tag names, these should be unique
+inline static constexpr char BLUR_RADIUS_X_NAME[] = "BLUR_RADIUS_X";
+inline static constexpr char BLUR_RADIUS_Y_NAME[] = "BLUR_RADIUS_Y";
+inline static constexpr char DISP_DISTORT_FACTOR_NAME[] = "DISP_DISTORT_FACTOR";
+inline static constexpr char DISP_DISTORT_STYLE_NAME[] = "DISP_DISTORT_STYLE";
+
+// Blur filter properties
+using RadiusXTag = RSAnimatablePropertyTag<float, BLUR_RADIUS_X_NAME>;
+using RadiusYTag = RSAnimatablePropertyTag<float, BLUR_RADIUS_Y_NAME>;
+using RSNGBlurFilter = RSNGFilterTemplate<RSNGFilterType::BLUR, RadiusXTag, RadiusYTag>; // 优先使用偏特化
+
+// Distortion filter properties
+using FactorTag = RSAnimatablePropertyTag<Vector2f, DISP_DISTORT_FACTOR_NAME>;
+using StyleTag = RSPropertyTag<uint32_t, DISP_DISTORT_STYLE_NAME>;
+class RSNGDispDistortFilter : public RSNGFilterTemplate<RSNGFilterType::DISTORTION, FactorTag, StyleTag>
+{
+public:
+    RSNGDispDistortFilter() = default;
+    ~RSNGDispDistortFilter() override = default;
+
+    // Add any additional methods or properties specific to the distortion filter here
+private:
+    RSNGDispDistortFilter(std::tuple<FactorTag, StyleTag>&& properties) :
+        RSNGFilterTemplate<RSNGFilterType::DISTORTION, FactorTag, StyleTag>(std::move(properties)) {}
+};
+// ===========================================================================
 
 class RSC_EXPORT RSUIFilterParaBase : public RSPropertyBase, public std::enable_shared_from_this<RSUIFilterParaBase> {
 public:

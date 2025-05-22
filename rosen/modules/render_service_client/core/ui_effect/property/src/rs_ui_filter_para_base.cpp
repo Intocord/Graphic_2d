@@ -17,6 +17,19 @@
 
 namespace OHOS {
 namespace Rosen {
+[[nodiscard]] std::shared_ptr<RSNGFilterBase> Unmarshalling(Parcel& parcel)
+{
+    RSNGFilterType type = static_cast<RSNGFilterType>(parcel.ReadUint16());
+    switch (type) {
+        case RSNGFilterType::BLUR:
+            return RSNGBlurFilter::Unmarshalling(parcel);
+        case RSNGFilterType::DISTORTION:
+            return RSNGDispDistortFilter::Unmarshalling(parcel);
+        default:
+            return nullptr;
+    }
+}
+
 RSUIFilterType RSUIFilterParaBase::GetType() const
 {
     return type_;
