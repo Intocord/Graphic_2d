@@ -353,15 +353,16 @@ bool HgmEnergyConsumptionPolicy::GetVideoCallFrameRate(
 
 void HgmEnergyConsumptionPolicy::SetCurrentPkgName(const std::vector<std::string>& pkgs)
 {
-    auto configData = HgmCore::Instance().GetPolicyConfigData();
-    if (configData == nullptr) {
+    auto& configData = hgmCore.GetPolicyConfigData();
+    PolicyConfigVisitor visitor(configData);
+    if (visitor.GetXmlData() == nullptr) {
         std::lock_guard<std::mutex> lock(videoCallLock_);
         videoCallLayerName_ = "";
         return;
     }
     for (const auto &pkg: pkgs) {
         std::string pkgName = pkg.substr(0, pkg.find(":"));
-        auto& videoCallLayerConfig = configData->videoCallLayerConfig_;
+        auto& videoCallLayerConfig = visitor.GetXmlData()->videoCallLayerConfig_;
         auto videoCallLayerName = videoCallLayerConfig.find(pkgName);
         if (videoCallLayerName != videoCallLayerConfig.end()) {
             std::lock_guard<std::mutex> lock(videoCallLock_);
@@ -376,17 +377,18 @@ void HgmEnergyConsumptionPolicy::SetCurrentPkgName(const std::vector<std::string
 int32_t HgmEnergyConsumptionPolicy::GetComponentEnergyConsumptionConfig(const std::string& componentName)
 {
     const auto& configData = HgmCore::Instance().GetPolicyConfigData();
-    if (!configData) {
+    PolicyConfigVisitor visitor(configData);
+    if (!visitor.GetXmlData()) {
         return UNKNOWN_IDLE_FPS;
     }
     const auto settingMode = std::to_string(currentRefreshMode_);
     const auto curScreenStrategyId = curScreenStrategyId_;
-    if (configData->screenConfigs_.count(curScreenStrategyId) &&
-        configData->screenConfigs_[curScreenStrategyId].count(settingMode)) {
-        auto& screenConfig = configData->screenConfigs_[curScreenStrategyId][settingMode];
+    if (visitor.GetXmlData()->screenConfigs_.count(curScreenStrategyId) &&
+        visitor.GetXmlData()->screenConfigs_.at(curScreenStrategyId).count(settingMode)) {
+        auto& screenConfig = visitor.GetXmlData()->screenConfigs_.at(curScreenStrategyId).at(settingMode);
         auto idleFps = UNKNOWN_IDLE_FPS;
         if (screenConfig.componentPowerConfig.count(componentName)) {
-            idleFps = screenConfig.componentPowerConfig[componentName];
+            idleFps = screenConfig.componentPowerConfig.at(componentName);
         }
         return idleFps;
     }

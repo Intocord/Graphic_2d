@@ -136,16 +136,17 @@ void HgmFrameRateManager::Init(sptr<VSyncController> rsController,
     isLtpo_ = hgmScreenInfo.IsLtpoType(hgmScreenInfo.GetScreenType(curScreenId_.load()));
     std::string curScreenName = "screen" + std::to_string(curScreenId_.load()) + "_" + (isLtpo_ ? "LTPO" : "LTPS");
     auto configData = hgmCore.GetPolicyConfigData();
-    if (configData != nullptr) {
-        if (configData->screenStrategyConfigs_.find(curScreenName) != configData->screenStrategyConfigs_.end()) {
-            curScreenStrategyId_ = configData->screenStrategyConfigs_[curScreenName];
+    PolicyConfigVisitor visitor(configData);
+    if (visitor.GetXmlData() != nullptr) {
+        if (visitor.GetXmlData()->screenStrategyConfigs_.find(curScreenName) != visitor.GetXmlData()->screenStrategyConfigs_.end()) {
+            curScreenStrategyId_ = visitor.GetXmlData()->screenStrategyConfigs_.at(curScreenName);
         }
         if (curScreenStrategyId_.empty()) {
             curScreenStrategyId_ = "LTPO-DEFAULT";
         }
         curScreenDefaultStrategyId_ = curScreenStrategyId_;
-        if (curRefreshRateMode_ != HGM_REFRESHRATE_MODE_AUTO && configData->xmlCompatibleMode_) {
-            curRefreshRateMode_ = configData->SettingModeId2XmlModeId(curRefreshRateMode_);
+        if (curRefreshRateMode_ != HGM_REFRESHRATE_MODE_AUTO && visitor.GetXmlData()->xmlCompatibleMode_) {
+            curRefreshRateMode_ = visitor.SettingModeId2XmlModeId(curRefreshRateMode_);
         }
         multiAppStrategy_.UpdateXmlConfigCache();
         SetTimeoutParamsFromConfig(configData);
@@ -155,7 +156,7 @@ void HgmFrameRateManager::Init(sptr<VSyncController> rsController,
         UpdateEnergyConsumptionConfig();
         multiAppStrategy_.CalcVote();
         HandleIdleEvent(ADD_VOTE);
-        UpdateScreenExtStrategyConfig(configData->screenConfigs_);
+        UpdateScreenExtStrategyConfig(visitor.GetXmlData()->screenConfigs_);
         softVSyncManager_.GetVRateMiniFPS(configData);
     }
 
@@ -652,9 +653,10 @@ void HgmFrameRateManager::GetSupportedRefreshRates(const std::shared_ptr<PolicyC
 
 void HgmFrameRateManager::GetLowBrightVec(const std::shared_ptr<PolicyConfigData>& configData)
 {
+    PolicyConfigVisitor visitor(configData);
     isAmbientEffect_ = false;
     multiAppStrategy_.HandleLowAmbientStatus(isAmbientEffect_);
-    GetSupportedRefreshRates(configData, LOW_BRIGHT, lowBrightVec_, true);
+    GetSupportedRefreshRates(visitor.GetXmlData(), LOW_BRIGHT, lowBrightVec_, true);
 }
 
 void HgmFrameRateManager::GetAncoLowBrightVec(const std::shared_ptr<PolicyConfigData>& configData)
@@ -664,15 +666,16 @@ void HgmFrameRateManager::GetAncoLowBrightVec(const std::shared_ptr<PolicyConfig
 
 void HgmFrameRateManager::GetStylusVec(const std::shared_ptr<PolicyConfigData>& configData)
 {
+    PolicyConfigVisitor visitor(configData);
     if (!configData) {
         return;
     }
  
     // refresh rate for stylus pen
-    if (configData->supportedModeConfigs_.find(curScreenStrategyId_) == configData->supportedModeConfigs_.end()) {
+    if (visitor.GetXmlData()->supportedModeConfigs_.find(curScreenStrategyId_) == visitor.GetXmlData()->supportedModeConfigs_.end()) {
         return;
     }
-    auto supportedModeConfig = configData->supportedModeConfigs_[curScreenStrategyId_];
+    auto supportedModeConfig = visitor.GetXmlData()->supportedModeConfigs_.at(curScreenStrategyId_);
     auto iter = supportedModeConfig.find(STYLUS_PEN);
     if (iter == supportedModeConfig.end() || iter->second.empty()) {
         return;
@@ -754,6 +757,7 @@ int32_t HgmFrameRateManager::GetPreferredFps(const std::string& type, float velo
     float areaSqrMM, float lengthMM) const
 {
     auto &configData = HgmCore::Instance().GetPolicyConfigData();
+    PolicyConfigVisitor visitor(configData);
     if (!configData) {
         return 0;
     }
@@ -762,12 +766,12 @@ int32_t HgmFrameRateManager::GetPreferredFps(const std::string& type, float velo
     }
     const auto curScreenStrategyId = curScreenStrategyId_;
     const std::string settingMode = std::to_string(curRefreshRateMode_);
-    if (configData->screenConfigs_.find(curScreenStrategyId) == configData->screenConfigs_.end() ||
-        configData->screenConfigs_[curScreenStrategyId].find(settingMode) ==
-        configData->screenConfigs_[curScreenStrategyId].end()) {
+    if (visitor.GetXmlData()->screenConfigs_.find(curScreenStrategyId) == visitor.GetXmlData()->screenConfigs_.end() ||
+        visitor.GetXmlData()->screenConfigs_.at(curScreenStrategyId).find(settingMode) ==
+        visitor.GetXmlData()->screenConfigs_.at(curScreenStrategyId).end()) {
         return 0;
     }
-    auto& screenSetting = configData->screenConfigs_[curScreenStrategyId][settingMode];
+    auto& screenSetting = visitor.GetXmlData()->screenConfigs_.at(curScreenStrategyId).at(settingMode);
     auto matchFunc = [velocityMM](const auto& pair) {
         return velocityMM >= pair.second.min && (velocityMM < pair.second.max || pair.second.max == -1);
     };
@@ -779,7 +783,7 @@ int32_t HgmFrameRateManager::GetPreferredFps(const std::string& type, float velo
     if (needCheck && matchArea && matchLength &&
         screenSetting.smallSizeAnimationDynamicSettings.find(type) !=
         screenSetting.smallSizeAnimationDynamicSettings.end()) {
-        auto& config = screenSetting.smallSizeAnimationDynamicSettings[type];
+        auto& config = screenSetting.smallSizeAnimationDynamicSettings.at(type);
         auto iter = std::find_if(config.begin(), config.end(), matchFunc);
         if (iter != config.end()) {
             RS_OPTIONAL_TRACE_NAME_FMT("GetPreferredFps (small size): type: %s, speed: %f, area: %f, length: %f,"
@@ -790,7 +794,7 @@ int32_t HgmFrameRateManager::GetPreferredFps(const std::string& type, float velo
 
     // it's not a small size animation or current small size config don't cover it, find result in normal config
     if (screenSetting.animationDynamicSettings.find(type) != screenSetting.animationDynamicSettings.end()) {
-        auto& config = screenSetting.animationDynamicSettings[type];
+        auto& config = screenSetting.animationDynamicSettings.at(type);
         auto iter = std::find_if(config.begin(), config.end(), matchFunc);
         if (iter != config.end()) {
             RS_OPTIONAL_TRACE_NAME_FMT("GetPreferredFps: type: %s, speed: %f, area: %f, length: %f, rate: %d",
@@ -1053,12 +1057,14 @@ void HgmFrameRateManager::HandleScreenFrameRate(std::string curScreenName)
 {
     auto& hgmCore = HgmCore::Instance();
     auto configData = hgmCore.GetPolicyConfigData();
-    if (configData == nullptr) {
+    PolicyConfigVisitor visitor(configData);
+    if (visitor.GetXmlData() == nullptr) {
         return;
     }
 
-    if (configData->screenStrategyConfigs_.find(curScreenName) != configData->screenStrategyConfigs_.end()) {
-        curScreenStrategyId_ = configData->screenStrategyConfigs_[curScreenName];
+    if (visitor.GetXmlData()->screenStrategyConfigs_.find(curScreenName) !=
+        visitor.GetXmlData()->screenStrategyConfigs_.end()) {
+        curScreenStrategyId_ = visitor.GetXmlData()->screenStrategyConfigs_.at(curScreenName);
     } else {
         curScreenStrategyId_ = "LTPO-DEFAULT";
     }
@@ -1090,7 +1096,8 @@ std::string HgmFrameRateManager::GetCurScreenExtStrategyId()
 {
     auto& hgmCore = HgmCore::Instance();
     auto configData = hgmCore.GetPolicyConfigData();
-    if (configData == nullptr) {
+    PolicyConfigVisitor visitor(configData);
+    if (visitor.GetXmlData() == nullptr) {
         return curScreenDefaultStrategyId_;
     }
 
@@ -1102,7 +1109,7 @@ std::string HgmFrameRateManager::GetCurScreenExtStrategyId()
         }
     }
     std::string curScreenStrategyId = curScreenDefaultStrategyId_ + suffix;
-    if (configData->screenConfigs_.find(curScreenStrategyId) == configData->screenConfigs_.end()) {
+    if (visitor.GetXmlData()->screenConfigs_.find(curScreenStrategyId) == visitor.GetXmlData()->screenConfigs_.end()) {
         HGM_LOGE("HgmFrameRateManager::HandleScreenExtStrategyChange not support %{public}s config", suffix.c_str());
         return curScreenDefaultStrategyId_;
     }
@@ -1216,18 +1223,19 @@ void HgmFrameRateManager::HandleVirtualDisplayEvent(pid_t pid, EventInfo eventIn
 {
     std::string virtualDisplayName = eventInfo.description;
     auto configData = HgmCore::Instance().GetPolicyConfigData();
-    if (configData == nullptr || !configData->virtualDisplaySwitch_) {
+    PolicyConfigVisitor visitor(configData);
+    if (visitor.GetXmlData() == nullptr || !visitor.GetXmlData()->virtualDisplaySwitch_) {
         // disable vote from virtual display in xml
         return;
     }
 
-    auto virtualDisplayConfig = configData->virtualDisplayConfigs_;
+    auto virtualDisplayConfig = visitor.GetXmlData()->virtualDisplayConfigs_;
     if (virtualDisplayConfig.count(virtualDisplayName) == 0 ||
-        configData->strategyConfigs_.count(virtualDisplayConfig[virtualDisplayName]) == 0) {
+        visitor.GetXmlData()->strategyConfigs_.count(virtualDisplayConfig[virtualDisplayName]) == 0) {
         HGM_LOGW("HandleVirtualDisplayEvent:unknow virtual display [%{public}s]", virtualDisplayName.c_str());
         DeliverRefreshRateVote({"VOTER_VIRTUALDISPLAY", OLED_60_HZ, OLED_60_HZ, pid}, eventInfo.eventStatus);
     } else {
-        auto curStrategy = configData->strategyConfigs_[virtualDisplayConfig[virtualDisplayName]];
+        auto curStrategy = visitor.GetXmlData()->strategyConfigs_.at(virtualDisplayConfig[virtualDisplayName]);
         DeliverRefreshRateVote({"VOTER_VIRTUALDISPLAY", curStrategy.min, curStrategy.max, pid}, ADD_VOTE);
     }
 }
@@ -1425,8 +1433,9 @@ bool HgmFrameRateManager::MergeLtpo2IdleVote(
                 voterPkgName = std::get<0>(HgmMultiAppStrategy::AnalyzePkgParam(pkgs.front()));
             }
             auto configData = HgmCore::Instance().GetPolicyConfigData();
-            if (configData != nullptr &&
-                configData->videoFrameRateList_.find(voterPkgName) == configData->videoFrameRateList_.end()) {
+            PolicyConfigVisitor visitor(configData);
+            if (visitor.GetXmlData() != nullptr &&
+                visitor.GetXmlData()->videoFrameRateList_.find(voterPkgName) == visitor.GetXmlData()->videoFrameRateList_.end()) {
                 ProcessVoteLog(curVoteInfo, true);
                 continue;
             }
@@ -1503,14 +1512,15 @@ void HgmFrameRateManager::CheckAncoVoter(const std::string& voter, VoteInfo& cur
     if (voter == "VOTER_ANCO" && !ancoScenes_.empty()) {
         // Multiple scene are not considered at this time
         auto configData = HgmCore::Instance().GetPolicyConfigData();
+        PolicyConfigVisitor visitor(configData);
         auto screenSetting = multiAppStrategy_.GetScreenSetting();
         auto ancoSceneIt = screenSetting.ancoSceneList.find(*ancoScenes_.begin());
         uint32_t min = OLED_60_HZ;
         uint32_t max = OLED_90_HZ;
-        if (configData != nullptr && ancoSceneIt != screenSetting.ancoSceneList.end() &&
-            configData->strategyConfigs_.find(ancoSceneIt->second.strategy) != configData->strategyConfigs_.end()) {
-            min = static_cast<uint32_t>(configData->strategyConfigs_[ancoSceneIt->second.strategy].min);
-            max = static_cast<uint32_t>(configData->strategyConfigs_[ancoSceneIt->second.strategy].max);
+        if (visitor.GetXmlData() != nullptr && ancoSceneIt != screenSetting.ancoSceneList.end() &&
+            visitor.GetXmlData()->strategyConfigs_.find(ancoSceneIt->second.strategy) != visitor.GetXmlData()->strategyConfigs_.end()) {
+            min = static_cast<uint32_t>(visitor.GetXmlData()->strategyConfigs_.at(ancoSceneIt->second.strategy).min);
+            max = static_cast<uint32_t>(visitor.GetXmlData()->strategyConfigs_.at(ancoSceneIt->second.strategy).max);
         }
         min = std::max(min, curVoteInfo.min);
         max = std::max(min, max);
@@ -1660,15 +1670,16 @@ void HgmFrameRateManager::UpdateVoteRule()
         return;
     }
     auto configData = HgmCore::Instance().GetPolicyConfigData();
-    if (configData == nullptr) {
+    PolicyConfigVisitor visitor(configData);
+    if (visitor.GetXmlData() == nullptr) {
         return;
     }
-    if (configData->screenConfigs_.count(curScreenStrategyId_) == 0 ||
-        configData->screenConfigs_[curScreenStrategyId_].count(std::to_string(curRefreshRateMode_)) == 0) {
+    if (visitor.GetXmlData()->screenConfigs_.count(curScreenStrategyId_) == 0 ||
+        visitor.GetXmlData()->screenConfigs_.at(curScreenStrategyId_).count(std::to_string(curRefreshRateMode_)) == 0) {
         return;
     }
     auto curScreenSceneList =
-        configData->screenConfigs_[curScreenStrategyId_][std::to_string(curRefreshRateMode_)].sceneList;
+        visitor.GetXmlData()->screenConfigs_.at(curScreenStrategyId_).at(std::to_string(curRefreshRateMode_)).sceneList;
     if (curScreenSceneList.empty()) {
         // no scene configed in cur screen
         return;
@@ -1689,12 +1700,12 @@ void HgmFrameRateManager::UpdateVoteRule()
     }
     auto curSceneConfig = curScreenSceneList[lastScene];
     if (!XMLParser::IsNumber(curSceneConfig.priority) ||
-        configData->strategyConfigs_.find(curSceneConfig.strategy) == configData->strategyConfigs_.end()) {
+        visitor.GetXmlData()->strategyConfigs_.find(curSceneConfig.strategy) == visitor.GetXmlData()->strategyConfigs_.end()) {
         return;
     }
     uint32_t curScenePriority = static_cast<uint32_t>(std::stoi(curSceneConfig.priority));
-    uint32_t min = static_cast<uint32_t>(configData->strategyConfigs_[curSceneConfig.strategy].min);
-    uint32_t max = static_cast<uint32_t>(configData->strategyConfigs_[curSceneConfig.strategy].max);
+    uint32_t min = static_cast<uint32_t>(visitor.GetXmlData()->strategyConfigs_.at(curSceneConfig.strategy).min);
+    uint32_t max = static_cast<uint32_t>(visitor.GetXmlData()->strategyConfigs_.at(curSceneConfig.strategy).max);
     HGM_LOGD("UpdateVoteRule: SceneName:%{public}s", lastScene.c_str());
     DeliverRefreshRateVote({"VOTER_SCENE", min, max, (*scenePos).second, lastScene}, ADD_VOTE);
 

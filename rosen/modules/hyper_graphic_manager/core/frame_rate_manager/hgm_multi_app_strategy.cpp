@@ -191,7 +191,8 @@ HgmErrCode HgmMultiAppStrategy::GetVoteRes(PolicyConfigData::StrategyConfig& str
 bool HgmMultiAppStrategy::CheckPidValid(pid_t pid, bool onlyCheckForegroundApp)
 {
     auto configData = HgmCore::Instance().GetPolicyConfigData();
-    if ((configData != nullptr && !configData->safeVoteEnabled) || disableSafeVote_) {
+    PolicyConfigVisitor visitor(configData);
+    if ((visitor.GetXmlData() != nullptr && !visitor.GetXmlData()->safeVoteEnabled) || disableSafeVote_) {
         // disable safe vote
         return true;
     }
@@ -245,22 +246,24 @@ void HgmMultiAppStrategy::UpdateXmlConfigCache()
     auto frameRateMgr = hgmCore.GetFrameRateMgr();
 
     auto configData = hgmCore.GetPolicyConfigData();
-    if (configData == nullptr || frameRateMgr == nullptr) {
+    PolicyConfigVisitor visitor(configData);
+    if (visitor.GetXmlData() == nullptr || frameRateMgr == nullptr) {
         HGM_LOGD("configData or frameRateMgr is null");
         return;
     }
 
     // udpate strategyConfigMapCache_
-    strategyConfigMapCache_ = configData->strategyConfigs_;
-    appBufferListCache_ = configData->appBufferList_;
+    strategyConfigMapCache_ = visitor.GetXmlData()->strategyConfigs_;
+    appBufferListCache_ = visitor.GetXmlData()->appBufferList_;
 
     // update screenSettingCache_
     auto curScreenStrategyId = frameRateMgr->GetCurScreenStrategyId();
-    if (configData->screenConfigs_.find(curScreenStrategyId) == configData->screenConfigs_.end()) {
+    if (visitor.GetXmlData()->screenConfigs_.find(curScreenStrategyId) ==
+        visitor.GetXmlData()->screenConfigs_.end()) {
         HGM_LOGD("curScreenStrategyId not existed: %{public}s", curScreenStrategyId.c_str());
         return;
     }
-    auto &screenConfig = configData->screenConfigs_[curScreenStrategyId];
+    auto &screenConfig = visitor.GetXmlData()->screenConfigs_.at(curScreenStrategyId);
 
     auto curRefreshRateMode = std::to_string(frameRateMgr->GetCurRefreshRateMode());
     if (screenConfig.find(curRefreshRateMode) == screenConfig.end()) {
@@ -458,17 +461,22 @@ void HgmMultiAppStrategy::CheckPackageInConfigList(const std::vector<std::string
     auto& rsCommonHook = RsCommonHook::Instance();
     auto& hgmCore = HgmCore::Instance();
     auto configData = hgmCore.GetPolicyConfigData();
-    if (configData == nullptr) {
+    PolicyConfigVisitor visitor(configData);
+    if (visitor.GetXmlData() == nullptr) {
         return;
     }
     rsCommonHook.SetVideoSurfaceFlag(false);
     rsCommonHook.SetHardwareEnabledByHwcnodeBelowSelfInAppFlag(false);
     rsCommonHook.SetHardwareEnabledByBackgroundAlphaFlag(false);
     rsCommonHook.SetIsWhiteListForSolidColorLayerFlag(false);
-    std::unordered_map<std::string, std::string>& videoConfigFromHgm = configData->sourceTuningConfig_;
-    std::unordered_map<std::string, std::string>& solidLayerConfigFromHgm = configData->solidLayerConfig_;
-    std::unordered_map<std::string, std::string>& hwcVideoConfigFromHgm = configData->hwcSourceTuningConfig_;
-    std::unordered_map<std::string, std::string>& hwcSolidLayerConfigFromHgm = configData->hwcSolidLayerConfig_;
+    std::unordered_map<std::string, std::string>& videoConfigFromHgm =
+        visitor.GetXmlData()->sourceTuningConfig_;
+    std::unordered_map<std::string, std::string>& solidLayerConfigFromHgm =
+        visitor.GetXmlData()->solidLayerConfig_;
+    std::unordered_map<std::string, std::string>& hwcVideoConfigFromHgm =
+        convisitor.GetXmlData()figData->hwcSourceTuningConfig_;
+    std::unordered_map<std::string, std::string>& hwcSolidLayerConfigFromHgm =
+        visitor.GetXmlData()->hwcSolidLayerConfig_;
     HgmEnergyConsumptionPolicy::Instance().SetCurrentPkgName(pkgs);
     if (pkgs.size() > 1) {
         return;

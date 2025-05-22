@@ -2186,8 +2186,10 @@ void RSMainThread::ProcessHgmFrameRate(uint64_t timestamp)
 
     static std::once_flag initUIFwkTableFlag;
     std::call_once(initUIFwkTableFlag, [this]() {
-        if (auto config = HgmCore::Instance().GetPolicyConfigData(); config != nullptr) {
-            GetContext().SetUiFrameworkTypeTable(config->appBufferList_);
+        auto config = HgmCore::Instance().GetPolicyConfigData();
+        PolicyConfigVisitor visitor(configData);
+        if (visitor.GetXmlData() != nullptr) {
+            GetContext().SetUiFrameworkTypeTable(visitor.GetXmlData()->appBufferList_);
         }
     });
     // Check and processing refresh rate task.

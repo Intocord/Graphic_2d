@@ -33,8 +33,9 @@ RSFrameRateVote::RSFrameRateVote()
 {
     ffrtQueue_ = std::make_shared<ffrt::queue>("frame_rate_vote_queue");
     auto policyConfigData = OHOS::Rosen::HgmCore::Instance().GetPolicyConfigData();
-    if (policyConfigData != nullptr) {
-        isSwitchOn_ = policyConfigData->videoFrameRateVoteSwitch_;
+    PolicyConfigVisitor visitor(policyConfigData);
+    if (visitor.GetXmlData() != nullptr) {
+        isSwitchOn_ = visitor.GetXmlData()->videoFrameRateVoteSwitch_;
         RS_LOGI("video vote feature isSwitchOn:%{public}s", isSwitchOn_ ? "true" : "false");
     }
 }
