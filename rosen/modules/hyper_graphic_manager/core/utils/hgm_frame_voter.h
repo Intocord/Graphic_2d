@@ -16,7 +16,10 @@
 #ifndef HGM_MAIN_VOTE_H
 #define HGM_MAIN_VOTE_H
 
-#include "hgm_multi_app_strategy.h"
+#include <unordered_map>
+#include <unordered_set>
+
+#include "hgm_interface.h"
 #include "hgm_voter.h"
 
 namespace OHOS {
@@ -24,7 +27,7 @@ namespace Rosen {
 // ext
 class HgmFrameVoter final : public HgmVoter {
 public:
-    explicit HgmFrameVoter(const std::vector<std::string>& voters);
+    explicit HgmFrameVoter(const std::vector<std::string>& voters, IHgmSafeVoter& safeVote);
     ~HgmFrameVoter() = default;
     bool CleanVote(pid_t pid, std::string& voterName);
 private:
@@ -37,7 +40,7 @@ private:
     std::unordered_map<std::string, std::pair<std::vector<VoteInfo>, bool>> voteRecord_;
     std::atomic<bool> voterGamesEffective_ = false;
     bool isDragScene_ = false;
-    HgmMultiAppStrategy multiAppStrategy_;
+    IHgmSafeVoter& multiAppStrategy_;
     std::unordered_set<std::string> ancoScenes_;
 };
 } // namespace Rosen

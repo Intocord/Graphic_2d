@@ -116,7 +116,7 @@ HgmFrameRateManager::HgmFrameRateManager()
     }),
     voters_(std::begin(VOTER_NAME), std::end(VOTER_NAME))
 {
-    hgmMainVote_ = std::make_shared<HgmMainVoter>(voters_);
+    hgmFrameVote_ = std::make_shared<HgmMainVoter>(voters_, multiAppStrategy_);
 }
 
 void HgmFrameRateManager::Init(sptr<VSyncController> rsController,
@@ -404,11 +404,11 @@ void HgmFrameRateManager::UpdateGuaranteedPlanVote(uint64_t timestamp)
 
 void HgmFrameRateManager::ProcessLtpoVote(const FrameRateRange& finalRange)
 {
-    hgmMainVoter_->isDragScene_ = finalRange.type_ == DRAG_SCENE_FRAME_RATE_TYPE;
+    hgmFrameVoter_->isDragScene_ = finalRange.type_ == DRAG_SCENE_FRAME_RATE_TYPE;
     if (finalRange.IsValid()) {
         auto refreshRate = AvoidChangeRateFrequent(CalcRefreshRate(curScreenId_.load(), finalRange));
         RS_TRACE_NAME_FMT("ProcessLtpoVote isDragScene_: [%d], refreshRate: [%d], lastLtpoRefreshRate_: [%d]",
-            hgmMainVoter_->isDragScene_, refreshRate, lastLtpoRefreshRate_);
+            hgmFrameVoter_->isDragScene_, refreshRate, lastLtpoRefreshRate_);
         DeliverRefreshRateVote(
             {"VOTER_LTPO", refreshRate, refreshRate, DEFAULT_PID, finalRange.GetExtInfo()}, ADD_VOTE);
     } else {
@@ -418,7 +418,7 @@ void HgmFrameRateManager::ProcessLtpoVote(const FrameRateRange& finalRange)
 
 uint32_t HgmFrameRateManager::AvoidChangeRateFrequent(uint32_t refreshRate)
 {
-    if (!hgmMainVoter_->isDragScene_) {
+    if (!hgmFrameVoter_->isDragScene_) {
         return refreshRate;
     }
 
@@ -852,7 +852,7 @@ void HgmFrameRateManager::HandlePackageEvent(pid_t pid, const std::vector<std::s
                 continue;
             }
             gameScenes_.erase(scenePid->first);
-            hgmMainVoter_->ancoScenes_.erase(scenePid->first);
+            hgmFrameVoter_->ancoScenes_.erase(scenePid->first);
             scenePid = sceneStack_.erase(scenePid);
         }
     }
@@ -891,10 +891,10 @@ void HgmFrameRateManager::HandleRefreshRateEvent(pid_t pid, const EventInfo& eve
 void HgmFrameRateManager::HandleTouchEvent(pid_t pid, int32_t touchStatus, int32_t touchCnt)
 {
     HGM_LOGD("HandleTouchEvent status:%{public}d", touchStatus);
-    if (hgmMainVoter_->voterGamesEffective_ && touchManager_.GetState() == TouchState::DOWN_STATE) {
+    if (hgmFrameVoter_->voterGamesEffective_ && touchManager_.GetState() == TouchState::DOWN_STATE) {
         return;
     }
-    if (hgmMainVoter_->voterGamesEffective_ &&
+    if (hgmFrameVoter_->voterGamesEffective_ &&
         (touchStatus ==  TOUCH_MOVE || touchStatus ==  TOUCH_BUTTON_DOWN || touchStatus ==  TOUCH_BUTTON_UP)) {
         return;
     }
@@ -1185,11 +1185,11 @@ void HgmFrameRateManager::HandleSceneEvent(pid_t pid, EventInfo eventInfo)
     }
     if (ancoSceneList.find(sceneName) != ancoSceneList.end()) {
         if (eventInfo.eventStatus == ADD_VOTE) {
-            if (hgmMainVoter_->ancoScenes_.insert(sceneName).second) {
+            if (hgmFrameVoter_->ancoScenes_.insert(sceneName).second) {
                 MarkVoteChange();
             }
         } else {
-            if (hgmMainVoter_->ancoScenes_.erase(sceneName)) {
+            if (hgmFrameVoter_->ancoScenes_.erase(sceneName)) {
                 MarkVoteChange();
             }
         }
@@ -1321,7 +1321,7 @@ void HgmFrameRateManager::DeliverRefreshRateVote(const VoteInfo& voteInfo, bool 
             voteInfo.voterName.c_str(), voteInfo.pid, voteInfo.extInfo.c_str(), voteInfo.min, voteInfo.max);
         return;
     }
-    if (hgmMainVoter_->DeliverVote(voteInfo, eventStatus)) {
+    if (hgmFrameVoter_->DeliverVote(voteInfo, eventStatus)) {
         auto voter = voteInfo.voterName != "VOTER_PACKAGES" ? voteInfo.voterName : "";
         MarkVoteChange(voter);
     }
@@ -1392,7 +1392,7 @@ VoteInfo HgmFrameRateManager::ProcessRefreshRateVote()
 {
     UpdateVoteRule();
 
-    VoteInfo resultVoteInfo = hgmMainVoter_->ProcessVote();
+    VoteInfo resultVoteInfo = hgmFrameVoter_->ProcessVote();
     SetResultVoteInfo(resultVoteInfo, min, max);
     ProcessAdaptiveSync(resultVoteInfo.voterName);
     SetResultVoteInfo(resultVoteInfo, min, max);
@@ -1522,7 +1522,7 @@ void HgmFrameRateManager::CleanVote(pid_t pid)
     softVSyncManager_.EraseGameRateDiscountMap(pid);
 
     std::string voter;
-    if (hgmMainVoter_->CleanVote(pid, voter)) {
+    if (hgmFrameVoter_->CleanVote(pid, voter)) {
         MarkVoteChange(voter);
     }
 }
@@ -1567,7 +1567,7 @@ bool HgmFrameRateManager::UpdateUIFrameworkDirtyNodes(
 {
     timestamp_ = timestamp;
     HgmEnergyConsumptionPolicy::Instance().CheckOnlyVideoCallExist();
-    if (!voterTouchEffective_ || hgmMainVoter_->voterGamesEffective_) {
+    if (!voterTouchEffective_ || hgmFrameVoter_->voterGamesEffective_) {
         surfaceData_.clear();
         return false;
     }

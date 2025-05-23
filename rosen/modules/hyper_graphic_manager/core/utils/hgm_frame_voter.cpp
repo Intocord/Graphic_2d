@@ -19,7 +19,8 @@
 
 namespace OHOS {
 namespace Rosen {
-HgmFrameVoter::HgmFrameVoter(const std::vector<std::string>& voters): HgmVoter(voters)
+HgmFrameVoter::HgmFrameVoter(const std::vector<std::string>& voters, IHgmSafeVoter& safeVote)
+    : HgmVoter(voters), multiAppStrategy_(safeVote)
 {
     HGM_LOGI("Construction of HgmFrameVoter");
     for (auto &voter : voters_) {

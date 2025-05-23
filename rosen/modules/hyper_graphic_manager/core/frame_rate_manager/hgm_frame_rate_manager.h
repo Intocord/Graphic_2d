@@ -24,8 +24,8 @@
 #include "common/rs_common_def.h"
 #include "hgm_app_page_url_strategy.h"
 #include "hgm_command.h"
+#include "hgm_fame_voter.h"
 #include "hgm_idle_detector.h"
-#include "hgm_main_voter.h"
 #include "hgm_multi_app_strategy.h"
 #include "hgm_soft_vsync_manager.h"
 #include "hgm_one_shot_timer.h"
@@ -300,7 +300,6 @@ private:
     HgmTouchManager touchManager_;
     HgmPointerManager pointerManager_;
     HgmSoftVSyncManager softVSyncManager_;
-    HgmMainVoter hgmMainVoter_;
     std::atomic<bool> voterTouchEffective_ = false;
     // For the power consumption module, only monitor touch up 3s and 600ms without flashing frames
     std::atomic<bool> startCheck_ = false;
@@ -322,8 +321,8 @@ private:
     FrameRateLinkerMap appFrameRateLinkers_;
     ChangeDssRefreshRateCbType changeDssRefreshRateCb_;
     HgmAppPageUrlStrategy appPageUrlStrategy_;
+    std::shared_ptr<HgmFrameVoter> hgmFrameVoter_ = nullptr;
 
-    bool isDragScene_ = false;
     uint32_t lastLtpoRefreshRate_ = 0;
     long lastLtpoVoteTime_ = 0;
 };
