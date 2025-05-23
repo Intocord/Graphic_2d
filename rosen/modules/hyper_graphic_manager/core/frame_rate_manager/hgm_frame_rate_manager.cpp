@@ -1408,11 +1408,7 @@ void HgmFrameRateManager::CleanVote(pid_t pid)
     }
 
     softVSyncManager_.EraseGameRateDiscountMap(pid);
-
-    std::string voter;
-    if (hgmFrameVoter_.CleanVote(pid, voter)) {
-        MarkVoteChange(voter);
-    }
+    hgmFrameVoter_.CleanVote(pid)
 }
 
 void HgmFrameRateManager::SetResultVoteInfo(VoteInfo& voteInfo, uint32_t min, uint32_t max)

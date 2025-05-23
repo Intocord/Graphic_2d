@@ -33,7 +33,7 @@ public:
     explicit HgmFrameVoter(HgmMultiAppStrategy& multiAppStrategy);
     ~HgmFrameVoter() = default;
 
-    bool CleanVote(pid_t pid, std::string& voterName);
+    void CleanVote(pid_t pid);
     VoteRecord GetVoteRecord() const { return voteRecord_; }
     bool GetVoterGamesEffective() const { return voterGamesEffective_.load(); }
     bool IsDragScene() const { return isDragScene_; }

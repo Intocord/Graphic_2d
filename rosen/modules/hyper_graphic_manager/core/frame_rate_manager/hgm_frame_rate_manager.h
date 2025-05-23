@@ -317,10 +317,10 @@ private:
     FrameRateLinkerMap appFrameRateLinkers_;
     ChangeDssRefreshRateCbType changeDssRefreshRateCb_;
     HgmAppPageUrlStrategy appPageUrlStrategy_;
-    HgmFrameVoter hgmFrameVoter_{ multiAppStrategy_ }; 
 
     uint32_t lastLtpoRefreshRate_ = 0;
     long lastLtpoVoteTime_ = 0;
+    HgmFrameVoter hgmFrameVoter_{ multiAppStrategy_ }; 
 };
 } // namespace Rosen
 } // namespace OHOS

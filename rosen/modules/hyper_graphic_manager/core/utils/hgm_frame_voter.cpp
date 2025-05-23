@@ -52,7 +52,7 @@ HgmFrameVoter::HgmFrameVoter(HgmMultiAppStrategy& multiAppStrategy)
     }
 }
 
-bool HgmFrameVoter::CleanVote(pid_t pid, std::string& voterName)
+void HgmFrameVoter::CleanVote(pid_t pid)
 {
     if (pidRecord_.count(pid) == 0) {
         return false;
@@ -63,14 +63,13 @@ bool HgmFrameVoter::CleanVote(pid_t pid, std::string& voterName)
     for (auto& [voterName, voterInfo] : voteRecord_) {
         for (auto iter = voterInfo.first.begin(); iter != voterInfo.first.end();) {
             if (iter->pid == pid) {
-                voterName = iter->voterName;
                 iter = voterInfo.first.erase(iter);
-                return true;
+                changeRangeCallbackFunc_(iter->voterName);
+                break;
             }
             ++iter;
         }
     }
-    return false;
 }
 
 bool HgmFrameVoter::MergeLtpo2IdleVote(
