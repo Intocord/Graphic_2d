@@ -22,6 +22,15 @@ group("ani_drawing") {
   ]
 }
 
+config("drawing_ani_config") {
+  include_dirs = [
+    "$graphic_2d_root/interfaces/kits/ani/drawing",
+  ]
+  defines = [
+    "ROSEN_OHOS"
+  ]
+}
+
 config("graphic_ani_drawing_config") {
   visibility = [ ":*" ]
   defines = []
@@ -58,7 +67,9 @@ ohos_shared_library("drawing_ani") {
     debug = false
   }
 
-  public_configs = []
+  public_configs = [
+    ":drawing_ani_config",
+  ]
 
   configs = [
     ":graphic_ani_drawing_config",
