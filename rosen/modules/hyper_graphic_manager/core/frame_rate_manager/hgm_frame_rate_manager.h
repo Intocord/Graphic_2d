@@ -296,6 +296,7 @@ private:
     HgmTouchManager touchManager_;
     HgmPointerManager pointerManager_;
     HgmSoftVSyncManager softVSyncManager_;
+    HgmFrameVoter hgmFrameVoter_{ multiAppStrategy_ }; 
     std::atomic<bool> voterTouchEffective_ = false;
     // For the power consumption module, only monitor touch up 3s and 600ms without flashing frames
     std::atomic<bool> startCheck_ = false;
@@ -320,7 +321,6 @@ private:
 
     uint32_t lastLtpoRefreshRate_ = 0;
     long lastLtpoVoteTime_ = 0;
-    HgmFrameVoter hgmFrameVoter_{ multiAppStrategy_ }; 
 };
 } // namespace Rosen
 } // namespace OHOS
