@@ -15,7 +15,7 @@ import("//build/ohos.gni")
 import("../../../../../../graphic_config.gni")
 
 ohos_shared_library("windowanimationmanager_napi") {
-  include_dirs = []
+  include_dirs = [ "$graphic_2d_root/utils/log" ]
 
   sources = [
     "rs_window_animation_callback.cpp",
