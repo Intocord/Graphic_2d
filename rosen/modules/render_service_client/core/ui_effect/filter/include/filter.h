@@ -18,10 +18,11 @@
 #include <memory>
 #include <vector>
 #include "filter_para.h"
+#include "refbase.h"
 
 namespace OHOS {
 namespace Rosen {
-class Filter final {
+class Filter : public RefBase {
 public:
     Filter() = default;
     ~Filter() = default;

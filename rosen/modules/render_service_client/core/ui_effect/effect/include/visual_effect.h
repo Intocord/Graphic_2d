@@ -16,10 +16,11 @@
 #define UIEFFECT_EFFECT_VISUAL_EFFECT_H
 
 #include "visual_effect_para.h"
+#include "refbase.h"
 
 namespace OHOS {
 namespace Rosen {
-class VisualEffect final {
+class VisualEffect : public RefBase {
 public:
     VisualEffect() = default;
     ~VisualEffect() = default;
