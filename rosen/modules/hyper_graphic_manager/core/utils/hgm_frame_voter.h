@@ -27,21 +27,36 @@ namespace Rosen {
 // ext
 class HgmFrameVoter final : public HgmVoter {
 public:
+    using ChangeRangeCallbackFunc = std::function<void(const std::string&)>;
+    using UpdateVoteRuleCallbackFunc = std::function<void(const VoteInfo&, bool)>;
+
     explicit HgmFrameVoter(const std::vector<std::string>& voters, IHgmSafeVoter& safeVote);
     ~HgmFrameVoter() = default;
+
     bool CleanVote(pid_t pid, std::string& voterName);
+    std::unordered_map<std::string, std::pair<std::vector<VoteInfo>, bool>> GetVoteRecord() const { return voteRecord_; }
+    void SetChangeRangeCallback(const ChangeRangeCallbackFunc& func) { changeRangeCallbackFunc_ = func; }
+    void SetUpdateVoteRuleCallback(const updateVoteRuleCallbackFunc& func) { updateVoteRuleCallbackFunc_ = func; }
 private:
     bool MergeLtpo2IdleVote(
         std::vector<std::string>::iterator &voterIter, VoteInfo& resultVoteInfo, VoteRange &mergedVoteRange);
     void CheckAncoVoter(const std::string& voter, VoteInfo& curVoteInfo);
     bool ProcessVote(std::vector<std::string>::iterator& voterIter,
         VoteInfo& resultVoteInfo, VoteRange& voteRange, bool &voterGamesEffective);
+    void UpdateVoteRule();
+    void ChangePriority(uint32_t curScenePriority);
+    void ProcessVoteLog(const VoteInfo& curVoteInfo, bool isSkip);
     std::unordered_set<pid_t> pidRecord_;
     std::unordered_map<std::string, std::pair<std::vector<VoteInfo>, bool>> voteRecord_;
     std::atomic<bool> voterGamesEffective_ = false;
     bool isDragScene_ = false;
     IHgmSafeVoter& multiAppStrategy_;
     std::unordered_set<std::string> ancoScenes_;
+    std::unordered_set<std::string> gameScenes_;
+    // FORMAT: <sceneName, pid>
+    std::vector<std::pair<std::string, pid_t>> sceneStack_;
+    ChangeRangeCallbackFunc changeRangeCallbackFunc_{ nullptr };
+    UpdateVoteRuleCallbackFunc updateVoteRuleCallbackFunc_{ nullptr };
 };
 } // namespace Rosen
 } // namespace OHOS

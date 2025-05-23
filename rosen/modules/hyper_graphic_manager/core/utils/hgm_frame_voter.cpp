@@ -19,8 +19,32 @@
 
 namespace OHOS {
 namespace Rosen {
-HgmFrameVoter::HgmFrameVoter(const std::vector<std::string>& voters, IHgmSafeVoter& safeVote)
-    : HgmVoter(voters), multiAppStrategy_(safeVote)
+namespace {
+    constexpr uint32_t DEFAULT_PRIORITY = 0;
+    // CAUTION: with priority
+    const std::string VOTER_NAME[] = {
+        "VOTER_THERMAL",
+        "VOTER_VIRTUALDISPLAY_FOR_CAR",
+        "VOTER_VIRTUALDISPLAY",
+        "VOTER_MUTIPHYSICALSCREEN",
+        "VOTER_MULTISELFOWNEDSCREEN",
+        "VOTER_POWER_MODE",
+        "VOTER_DISPLAY_ENGINE",
+        "VOTER_GAMES",
+        "VOTER_ANCO",
+
+        "VOTER_PAGE_URL",
+        "VOTER_PACKAGES",
+        "VOTER_LTPO",
+        "VOTER_TOUCH",
+        "VOTER_POINTER",
+        "VOTER_SCENE",
+        "VOTER_VIDEO",
+        "VOTER_IDLE"
+    };
+}
+HgmFrameVoter::HgmFrameVoter(const std::vector<IHgmSafeVoter& safeVote)
+    : HgmVoter(voters(std::begin(VOTER_NAME), std::end(VOTER_NAME))), multiAppStrategy_(safeVote)
 {
     HGM_LOGI("Construction of HgmFrameVoter");
     for (auto &voter : voters_) {
@@ -176,6 +200,8 @@ bool HgmFrameVoter::ProcessVote(std::vector<std::string>::iterator& voterIter,
 
 VoteInfo HgmFrameVoter::ProcessVote()
 {
+    UpdateVoteRule();
+
     VoteInfo resultVoteInfo;
     VoteRange voteRange = { OLED_MIN_HZ, OLED_MAX_HZ };
     auto &[min, max] = voteRange;
@@ -183,7 +209,7 @@ VoteInfo HgmFrameVoter::ProcessVote()
     bool voterGamesEffective = false;
     auto voterIter = voters_.begin();
     for (; voterIter != voters_.end(); ++voterIter) {
-        if (ProcessRefreshRateVote(voterIter, resultVoteInfo, voteRange, voterGamesEffective)) {
+        if (ProcessVote(voterIter, resultVoteInfo, voteRange, voterGamesEffective)) {
             break;
         }
     }
@@ -205,19 +231,117 @@ VoteInfo HgmFrameVoter::ProcessVote()
     return resultVoteInfo;
 }
 
+void HgmFrameVoter::UpdateVoteRule()
+{
+    // restore
+    ChangePriority(DEFAULT_PRIORITY);
+    multiAppStrategy_.SetDisableSafeVoteValue(false);
+    // dynamic priority for scene
+    if (sceneStack_.empty()) {
+        // no active scene
+        updateVoteRuleCallbackFunc_({"VOTER_SCENE"}, REMOVE_VOTE);
+        return;
+    }
+    auto configData = HgmCore::Instance().GetPolicyConfigData();
+    if (configData == nullptr) {
+        return;
+    }
+    if (configData->screenConfigs_.count(curScreenStrategyId_) == 0 ||
+        configData->screenConfigs_[curScreenStrategyId_].count(std::to_string(curRefreshRateMode_)) == 0) {
+        return;
+    }
+    auto curScreenSceneList =
+        configData->screenConfigs_[curScreenStrategyId_][std::to_string(curRefreshRateMode_)].sceneList;
+    if (curScreenSceneList.empty()) {
+        // no scene configed in cur screen
+        return;
+    }
+
+    std::string lastScene;
+    auto scenePos = sceneStack_.rbegin();
+    for (; scenePos != sceneStack_.rend(); scenePos++) {
+        lastScene = (*scenePos).first;
+        if (curScreenSceneList.count(lastScene) != 0) {
+            break;
+        }
+    }
+    if (scenePos == sceneStack_.rend()) {
+        // no valid scene
+        updateVoteRuleCallbackFunc_({"VOTER_SCENE"}, REMOVE_VOTE);
+        return;
+    }
+    auto curSceneConfig = curScreenSceneList[lastScene];
+    if (!XMLParser::IsNumber(curSceneConfig.priority) ||
+        configData->strategyConfigs_.find(curSceneConfig.strategy) == configData->strategyConfigs_.end()) {
+        return;
+    }
+    uint32_t curScenePriority = static_cast<uint32_t>(std::stoi(curSceneConfig.priority));
+    uint32_t min = static_cast<uint32_t>(configData->strategyConfigs_[curSceneConfig.strategy].min);
+    uint32_t max = static_cast<uint32_t>(configData->strategyConfigs_[curSceneConfig.strategy].max);
+    HGM_LOGD("UpdateVoteRule: SceneName:%{public}s", lastScene.c_str());
+    updateVoteRuleCallbackFunc_({"VOTER_SCENE", min, max, (*scenePos).second, lastScene}, ADD_VOTE);
+
+    ChangePriority(curScenePriority);
+    multiAppStrategy_.SetDisableSafeVoteValue(curSceneConfig.disableSafeVote);
+}
+
+void HgmFrameVoter::ChangePriority(uint32_t curScenePriority)
+{
+    // restore
+    voters_ = std::vector<std::string>(std::begin(VOTER_NAME), std::end(VOTER_NAME));
+    switch (curScenePriority) {
+        case VOTER_SCENE_PRIORITY_BEFORE_PACKAGES: {
+            auto scenePos1 = find(voters_.begin(), voters_.end(), "VOTER_SCENE");
+            voters_.erase(scenePos1);
+            auto packagesPos1 = find(voters_.begin(), voters_.end(), "VOTER_PACKAGES");
+            voters_.insert(packagesPos1, "VOTER_SCENE");
+            break;
+        }
+        case VOTER_LTPO_PRIORITY_BEFORE_PACKAGES: {
+            auto scenePos2 = find(voters_.begin(), voters_.end(), "VOTER_SCENE");
+            voters_.erase(scenePos2);
+            auto packagesPos2 = find(voters_.begin(), voters_.end(), "VOTER_PACKAGES");
+            voters_.insert(packagesPos2, "VOTER_SCENE");
+            auto ltpoPos2 = find(voters_.begin(), voters_.end(), "VOTER_LTPO");
+            voters_.erase(ltpoPos2);
+            auto packagesPos3 = find(voters_.begin(), voters_.end(), "VOTER_PACKAGES");
+            voters_.insert(packagesPos3, "VOTER_LTPO");
+            break;
+        }
+        default:
+            break;
+    }
+}
+
+void HgmFrameVoter::ProcessVoteLog(const VoteInfo& curVoteInfo, bool isSkip)
+{
+    RS_TRACE_NAME_FMT("Process voter:%s(pid:%d), value:[%d-%d]%s",
+        curVoteInfo.voterName.c_str(), curVoteInfo.pid, curVoteInfo.min, curVoteInfo.max, isSkip ? " skip" : "");
+    HGM_LOGD("Process: %{public}s(%{public}d):[%{public}d, %{public}d]%{public}s",
+        curVoteInfo.voterName.c_str(), curVoteInfo.pid, curVoteInfo.min, curVoteInfo.max, isSkip ? " skip" : "");
+}
+
 bool HgmFrameVoter::DeliverVote(const VoteInfo& voteInfo, bool eventStatus)
 {
-    if (std::find(voters_.begin(), voters_.end(), voteInfo.voterName) == voters_.end()) {
+    RS_TRACE_NAME_FMT("Deliver voter:%s(pid:%d extInfo:%s), status:%u, value:[%d-%d]",
+        voteInfo.voterName.c_str(), voteInfo.pid, voteInfo.extInfo.c_str(),
+        eventStatus, voteInfo.min, voteInfo.max);
+    if (voteInfo.min > voteInfo.max) {
+        HGM_LOGW("HgmFrameRateManager:invalid vote %{public}s(%{public}d %{public}s):[%{public}d, %{public}d]",
+            voteInfo.voterName.c_str(), voteInfo.pid, voteInfo.extInfo.c_str(), voteInfo.min, voteInfo.max);
         return false;
     }
+
     voteRecord_.try_emplace(voteInfo.voterName, std::pair<std::vector<VoteInfo>, bool>({{}, true}));
     auto& vec = voteRecord_[voteInfo.voterName].first;
+
+    auto voter = voteInfo.voterName != "VOTER_PACKAGES" ? voteInfo.voterName : "";
 
     // clear
     if ((voteInfo.pid == 0) && (eventStatus == REMOVE_VOTE)) {
         if (!vec.empty()) {
             vec.clear();
-            return true;
+            changeRangeCallbackFunc_(voter);
         }
         return false;
     }
@@ -230,19 +354,19 @@ bool HgmFrameVoter::DeliverVote(const VoteInfo& voteInfo, bool eventStatus)
         if (eventStatus == REMOVE_VOTE) {
             // remove
             it = vec.erase(it);
+            changeRangeCallbackFunc_(voter);
             return true;
-            return;
         } else {
             if ((*it).min != voteInfo.min || (*it).max != voteInfo.max) {
                 // modify
                 vec.erase(it);
                 vec.push_back(voteInfo);
-                return true;
+                changeRangeCallbackFunc_(voter);
             } else if (voteInfo.voterName == "VOTER_PACKAGES") {
                 // force update cause VOTER_PACKAGES is flag of safe_voter
-                return true;
+                changeRangeCallbackFunc_(voter);
             }
-            return;
+            return true;
         }
     }
 
@@ -250,9 +374,9 @@ bool HgmFrameVoter::DeliverVote(const VoteInfo& voteInfo, bool eventStatus)
     if (eventStatus == ADD_VOTE) {
         pidRecord_.insert(voteInfo.pid);
         vec.push_back(voteInfo);
-        return true;
+        ChangeRangeCallbackFunc(voter);
     }
-    return false;
+    return true;
 }
 } // namespace Rosen
 } // namespace OHOS

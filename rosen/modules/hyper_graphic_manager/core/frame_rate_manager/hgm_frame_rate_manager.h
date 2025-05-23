@@ -276,10 +276,6 @@ private:
     std::function<void(bool, bool)> forceUpdateCallback_ = nullptr;
     HgmSimpleTimer rsFrameRateTimer_;
 
-    std::vector<std::string> voters_;
-    // FORMAT: <sceneName, pid>
-    std::vector<std::pair<std::string, pid_t>> sceneStack_;
-    std::unordered_set<std::string> gameScenes_;
     std::unordered_map<pid_t, std::unordered_set<CleanPidCallbackType>> cleanPidCallback_;
     // FORMAT: <timestamp, VoteInfo>
     std::vector<std::pair<int64_t, VoteInfo>> frameRateVoteInfoVec_;

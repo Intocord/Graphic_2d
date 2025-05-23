@@ -28,10 +28,11 @@ public:
     IHgmSafeVoter() = default;
     virtual ~IHgmSafeVoter() = default;
 
-    bool CheckPidValid(pid_t pid, bool onlyCheckForegroundApp = false);
-    std::unordered_map<pid_t, std::pair<int32_t, std::string>> GetForegroundPidApp() const;
-    std::vector<std::string> GetPackages() const { return pkgs_; }
-    PolicyConfigData::ScreenSetting GetScreenSetting() const { return screenSettingCache_; }
+    virtual bool CheckPidValid(pid_t pid, bool onlyCheckForegroundApp = false) = 0;
+    virtual std::unordered_map<pid_t, std::pair<int32_t, std::string>> GetForegroundPidApp() const = 0;
+    virtual std::vector<std::string> GetPackages() const = 0;
+    virtual PolicyConfigData::ScreenSetting GetScreenSetting() const = 0;
+    virtual void SetDisableSafeVoteValue(bool disableSafeVote) = 0
 };
 } // namespace OHOS::Rosen
 #endif // HGM_INTERFACE_H
