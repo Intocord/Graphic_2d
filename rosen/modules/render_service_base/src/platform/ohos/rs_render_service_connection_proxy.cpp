@@ -4904,6 +4904,10 @@ void RSRenderServiceConnectionProxy::SetFreeMultiWindowStatus(bool enable)
 void RSRenderServiceConnectionProxy::RegisterTransactionDataCallback(int32_t pid,
     uint64_t timeStamp, sptr<RSITransactionDataCallback> callback)
 {
+    if (callback == nullptr) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::RegisterTransactionDataCallback callback == nullptr");
+        return;
+    }
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;

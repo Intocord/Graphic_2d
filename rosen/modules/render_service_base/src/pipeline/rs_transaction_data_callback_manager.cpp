@@ -46,7 +46,7 @@ void RSTransactionDataCallbackManager::TriggerTransactionDataCallback(int32_t pi
             PRIu64 " pid: %{public}d", timeStamp, pid);
         callback->OnAfterProcess(pid, timeStamp);
     } else {
-        RS_LOGE("RegisterTransactionDataCallback trigger callback err");
+        RS_LOGE("TriggerTransactionDataCallback trigger callback err");
     }
 }
 

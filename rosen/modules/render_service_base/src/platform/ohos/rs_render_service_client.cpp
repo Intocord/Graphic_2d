@@ -2175,7 +2175,7 @@ void RSRenderServiceClient::TriggerTransactionDataCallbackAndErase(int32_t pid, 
 {
     std::function<void()> callback = nullptr;
     {
-        std::lock_guard<std::mutex> lock { transactionDataCallbackMutex_};
+        std::lock_guard<std::mutex> lock { transactionDataCallbackMutex_ };
         auto iter = transactionDataCallbacks_.find(std::make_pair(pid, timeStamp));
         if (iter != std::end(transactionDataCallbacks_)) {
             callback = iter->second;

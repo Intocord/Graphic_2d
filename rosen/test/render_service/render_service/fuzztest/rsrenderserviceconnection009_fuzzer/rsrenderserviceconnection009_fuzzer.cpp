@@ -128,7 +128,7 @@ void DoSetWatermark()
 void DoRegisterTransactionDataCallback()
 {
     if (data == nullptr) {
-        return false;
+        return;
     }
 
     // initialize
