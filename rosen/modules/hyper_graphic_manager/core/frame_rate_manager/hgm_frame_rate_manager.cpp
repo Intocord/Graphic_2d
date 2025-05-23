@@ -828,7 +828,7 @@ void HgmFrameRateManager::HandlePackageEvent(pid_t pid, const std::vector<std::s
     hfbcConfig.HandleHfbcConfig(packageList);
     if (multiAppStrategy_.HandlePkgsEvent(packageList) == EXEC_SUCCESS) {
         auto sceneListConfig = multiAppStrategy_.GetScreenSetting().sceneList;
-        for (auto scenePid = sceneStack_.begin(); scenePid != sceneStack_.end();) {
+        for (auto scenePid = hgmFrameVoter_->sceneStack_.begin(); scenePid != hgmFrameVoter_->sceneStack_.end();) {
             if (auto iter = sceneListConfig.find(scenePid->first);
                 iter != sceneListConfig.end() && iter->second.doNotAutoClear) {
                 ++scenePid;
@@ -836,7 +836,7 @@ void HgmFrameRateManager::HandlePackageEvent(pid_t pid, const std::vector<std::s
             }
             hgmFrameVoter_->gameScenes_.erase(scenePid->first);
             hgmFrameVoter_->ancoScenes_.erase(scenePid->first);
-            scenePid = sceneStack_.erase(scenePid);
+            scenePid = hgmFrameVoter_->sceneStack_.erase(scenePid);
         }
     }
     MarkVoteChange("VOTER_SCENE");
@@ -1162,7 +1162,7 @@ void HgmFrameRateManager::HandleSceneEvent(pid_t pid, EventInfo eventInfo)
                 MarkVoteChange();
             }
         } else {
-            if (hgmFrameVoter_->hgmFrameVoter_->gameScenes_.erase(sceneName)) {
+            if (hgmFrameVoter_->gameScenes_.erase(sceneName)) {
                 MarkVoteChange();
             }
         }
@@ -1180,15 +1180,15 @@ void HgmFrameRateManager::HandleSceneEvent(pid_t pid, EventInfo eventInfo)
     }
 
     std::pair<std::string, pid_t> info = std::make_pair(sceneName, pid);
-    auto scenePos = find(sceneStack_.begin(), sceneStack_.end(), info);
+    auto scenePos = find(hgmFrameVoter_->sceneStack_.begin(), hgmFrameVoter_->sceneStack_.end(), info);
     if (eventInfo.eventStatus == ADD_VOTE) {
-        if (scenePos == sceneStack_.end()) {
-            sceneStack_.push_back(info);
+        if (scenePos == hgmFrameVoter_->sceneStack_.end()) {
+            hgmFrameVoter_->sceneStack_.push_back(info);
             MarkVoteChange("VOTER_SCENE");
         }
     } else {
-        if (scenePos != sceneStack_.end()) {
-            sceneStack_.erase(scenePos);
+        if (scenePos != hgmFrameVoter_->sceneStack_.end()) {
+            hgmFrameVoter_->sceneStack_.erase(scenePos);
             MarkVoteChange("VOTER_SCENE");
         }
     }

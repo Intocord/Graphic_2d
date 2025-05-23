@@ -34,7 +34,7 @@ public:
     ~HgmFrameVoter() = default;
 
     bool CleanVote(pid_t pid, std::string& voterName);
-    std::unordered_map<std::string, std::pair<std::vector<VoteInfo>, bool>> GetVoteRecord() const { return voteRecord_; }
+    VoteRecord GetVoteRecord() const { return voteRecord_; }
     void SetChangeRangeCallback(const ChangeRangeCallbackFunc& func) { changeRangeCallbackFunc_ = func; }
     void SetUpdateVoteRuleCallback(const updateVoteRuleCallbackFunc& func) { updateVoteRuleCallbackFunc_ = func; }
 
