@@ -37,6 +37,13 @@ public:
     std::unordered_map<std::string, std::pair<std::vector<VoteInfo>, bool>> GetVoteRecord() const { return voteRecord_; }
     void SetChangeRangeCallback(const ChangeRangeCallbackFunc& func) { changeRangeCallbackFunc_ = func; }
     void SetUpdateVoteRuleCallback(const updateVoteRuleCallbackFunc& func) { updateVoteRuleCallbackFunc_ = func; }
+
+    std::atomic<bool> voterGamesEffective_ = false;
+    bool isDragScene_ = false;
+    std::unordered_set<std::string> ancoScenes_;
+    std::unordered_set<std::string> gameScenes_;
+    // FORMAT: <sceneName, pid>
+    std::vector<std::pair<std::string, pid_t>> sceneStack_;
 private:
     bool MergeLtpo2IdleVote(
         std::vector<std::string>::iterator &voterIter, VoteInfo& resultVoteInfo, VoteRange &mergedVoteRange);
@@ -46,15 +53,8 @@ private:
     void UpdateVoteRule();
     void ChangePriority(uint32_t curScenePriority);
     void ProcessVoteLog(const VoteInfo& curVoteInfo, bool isSkip);
-    std::unordered_set<pid_t> pidRecord_;
-    std::unordered_map<std::string, std::pair<std::vector<VoteInfo>, bool>> voteRecord_;
-    std::atomic<bool> voterGamesEffective_ = false;
-    bool isDragScene_ = false;
     IHgmSafeVoter& multiAppStrategy_;
-    std::unordered_set<std::string> ancoScenes_;
-    std::unordered_set<std::string> gameScenes_;
-    // FORMAT: <sceneName, pid>
-    std::vector<std::pair<std::string, pid_t>> sceneStack_;
+    std::unordered_set<pid_t> pidRecord_;
     ChangeRangeCallbackFunc changeRangeCallbackFunc_{ nullptr };
     UpdateVoteRuleCallbackFunc updateVoteRuleCallbackFunc_{ nullptr };
 };
