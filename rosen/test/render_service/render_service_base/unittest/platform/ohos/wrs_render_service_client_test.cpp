@@ -154,7 +154,7 @@ HWTEST_F(RSClientTest, TakeUICaptureInRangeTest, TestSize.Level1)
     bool ret = rsClient->TakeUICaptureInRange(TEST_ID, nullptr, captureConfig);
     ASSERT_NE(ret, true);
     std::shared_ptr<TestSurfaceCaptureCallback> cb = std::make_shared<TestSurfaceCaptureCallback>();
-    bool ret = rsClient->TakeUICaptureInRange(TEST_ID, cb, captureConfig);
+    ret = rsClient->TakeUICaptureInRange(TEST_ID, cb, captureConfig);
     ASSERT_EQ(ret, true);
 }
 
