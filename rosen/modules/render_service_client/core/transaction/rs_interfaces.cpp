@@ -460,8 +460,8 @@ bool RSInterfaces::TakeUICaptureInRange(std::shared_ptr<RSNode> beginNode, std::
     }
     // textureExportNode process cmds in renderThread of application, isSync is unnecessary.
     if (beginNode->IsTextureExportNode()) {
-        ROSEN_LOGD("RSInterfaces::TakeUICaptureInRange rsNode [%{public}" PRIu64
-            "] is textureExportNode, set isSync false", node->GetId());
+        ROSEN_LOGD("RSInterfaces::TakeUICaptureInRange beginNode [%{public}" PRIu64
+            "] is textureExportNode, set isSync false", beginNode->GetId());
         isSync = false;
     }
     if (!((beginNode->GetType() == RSUINodeType::ROOT_NODE) ||
