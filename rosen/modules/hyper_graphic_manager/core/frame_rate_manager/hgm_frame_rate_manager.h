@@ -25,6 +25,7 @@
 #include "hgm_app_page_url_strategy.h"
 #include "hgm_command.h"
 #include "hgm_idle_detector.h"
+#include "hgm_main_voter.h"
 #include "hgm_multi_app_strategy.h"
 #include "hgm_soft_vsync_manager.h"
 #include "hgm_one_shot_timer.h"
@@ -278,12 +279,7 @@ private:
     std::vector<std::string> voters_;
     // FORMAT: <sceneName, pid>
     std::vector<std::pair<std::string, pid_t>> sceneStack_;
-    // FORMAT: "voterName, <<pid, <min, max>>, effective>"
-    std::unordered_map<std::string, std::pair<std::vector<VoteInfo>, bool>> voteRecord_;
-    // Used to record your votes, and clear your votes after you die
-    std::unordered_set<pid_t> pidRecord_;
     std::unordered_set<std::string> gameScenes_;
-    std::unordered_set<std::string> ancoScenes_;
     std::unordered_map<pid_t, std::unordered_set<CleanPidCallbackType>> cleanPidCallback_;
     // FORMAT: <timestamp, VoteInfo>
     std::vector<std::pair<int64_t, VoteInfo>> frameRateVoteInfoVec_;
@@ -304,8 +300,8 @@ private:
     HgmTouchManager touchManager_;
     HgmPointerManager pointerManager_;
     HgmSoftVSyncManager softVSyncManager_;
+    HgmMainVoter hgmMainVoter_;
     std::atomic<bool> voterTouchEffective_ = false;
-    std::atomic<bool> voterGamesEffective_ = false;
     // For the power consumption module, only monitor touch up 3s and 600ms without flashing frames
     std::atomic<bool> startCheck_ = false;
     HgmIdleDetector idleDetector_;

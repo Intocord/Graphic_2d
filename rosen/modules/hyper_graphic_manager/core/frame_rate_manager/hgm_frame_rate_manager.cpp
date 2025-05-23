@@ -116,9 +116,7 @@ HgmFrameRateManager::HgmFrameRateManager()
     }),
     voters_(std::begin(VOTER_NAME), std::end(VOTER_NAME))
 {
-    for (auto &voter : VOTER_NAME) {
-        voteRecord_[voter] = {{}, true};
-    }
+    hgmMainVote_ = std::make_shared<HgmMainVoter>(voters_);
 }
 
 void HgmFrameRateManager::Init(sptr<VSyncController> rsController,
@@ -406,11 +404,11 @@ void HgmFrameRateManager::UpdateGuaranteedPlanVote(uint64_t timestamp)
 
 void HgmFrameRateManager::ProcessLtpoVote(const FrameRateRange& finalRange)
 {
-    isDragScene_ = finalRange.type_ == DRAG_SCENE_FRAME_RATE_TYPE;
+    hgmMainVoter_->isDragScene_ = finalRange.type_ == DRAG_SCENE_FRAME_RATE_TYPE;
     if (finalRange.IsValid()) {
         auto refreshRate = AvoidChangeRateFrequent(CalcRefreshRate(curScreenId_.load(), finalRange));
         RS_TRACE_NAME_FMT("ProcessLtpoVote isDragScene_: [%d], refreshRate: [%d], lastLtpoRefreshRate_: [%d]",
-            isDragScene_, refreshRate, lastLtpoRefreshRate_);
+            hgmMainVoter_->isDragScene_, refreshRate, lastLtpoRefreshRate_);
         DeliverRefreshRateVote(
             {"VOTER_LTPO", refreshRate, refreshRate, DEFAULT_PID, finalRange.GetExtInfo()}, ADD_VOTE);
     } else {
@@ -420,7 +418,7 @@ void HgmFrameRateManager::ProcessLtpoVote(const FrameRateRange& finalRange)
 
 uint32_t HgmFrameRateManager::AvoidChangeRateFrequent(uint32_t refreshRate)
 {
-    if (!isDragScene_) {
+    if (!hgmMainVoter_->isDragScene_) {
         return refreshRate;
     }
 
@@ -854,7 +852,7 @@ void HgmFrameRateManager::HandlePackageEvent(pid_t pid, const std::vector<std::s
                 continue;
             }
             gameScenes_.erase(scenePid->first);
-            ancoScenes_.erase(scenePid->first);
+            hgmMainVoter_->ancoScenes_.erase(scenePid->first);
             scenePid = sceneStack_.erase(scenePid);
         }
     }
@@ -893,10 +891,10 @@ void HgmFrameRateManager::HandleRefreshRateEvent(pid_t pid, const EventInfo& eve
 void HgmFrameRateManager::HandleTouchEvent(pid_t pid, int32_t touchStatus, int32_t touchCnt)
 {
     HGM_LOGD("HandleTouchEvent status:%{public}d", touchStatus);
-    if (voterGamesEffective_ && touchManager_.GetState() == TouchState::DOWN_STATE) {
+    if (hgmMainVoter_->voterGamesEffective_ && touchManager_.GetState() == TouchState::DOWN_STATE) {
         return;
     }
-    if (voterGamesEffective_ &&
+    if (hgmMainVoter_->voterGamesEffective_ &&
         (touchStatus ==  TOUCH_MOVE || touchStatus ==  TOUCH_BUTTON_DOWN || touchStatus ==  TOUCH_BUTTON_UP)) {
         return;
     }
@@ -1187,11 +1185,11 @@ void HgmFrameRateManager::HandleSceneEvent(pid_t pid, EventInfo eventInfo)
     }
     if (ancoSceneList.find(sceneName) != ancoSceneList.end()) {
         if (eventInfo.eventStatus == ADD_VOTE) {
-            if (ancoScenes_.insert(sceneName).second) {
+            if (hgmMainVoter_->ancoScenes_.insert(sceneName).second) {
                 MarkVoteChange();
             }
         } else {
-            if (ancoScenes_.erase(sceneName)) {
+            if (hgmMainVoter_->ancoScenes_.erase(sceneName)) {
                 MarkVoteChange();
             }
         }
@@ -1323,131 +1321,10 @@ void HgmFrameRateManager::DeliverRefreshRateVote(const VoteInfo& voteInfo, bool 
             voteInfo.voterName.c_str(), voteInfo.pid, voteInfo.extInfo.c_str(), voteInfo.min, voteInfo.max);
         return;
     }
-
-    voteRecord_.try_emplace(voteInfo.voterName, std::pair<std::vector<VoteInfo>, bool>({{}, true}));
-    auto& vec = voteRecord_[voteInfo.voterName].first;
-
-    auto voter = voteInfo.voterName != "VOTER_PACKAGES" ? voteInfo.voterName : "";
-
-    // clear
-    if ((voteInfo.pid == 0) && (eventStatus == REMOVE_VOTE)) {
-        if (!vec.empty()) {
-            vec.clear();
-            MarkVoteChange(voter);
-        }
-        return;
-    }
-
-    for (auto it = vec.begin(); it != vec.end(); it++) {
-        if ((*it).pid != voteInfo.pid) {
-            continue;
-        }
-
-        if (eventStatus == REMOVE_VOTE) {
-            // remove
-            it = vec.erase(it);
-            MarkVoteChange(voter);
-            return;
-        } else {
-            if ((*it).min != voteInfo.min || (*it).max != voteInfo.max) {
-                // modify
-                vec.erase(it);
-                vec.push_back(voteInfo);
-                MarkVoteChange(voter);
-            } else if (voteInfo.voterName == "VOTER_PACKAGES") {
-                // force update cause VOTER_PACKAGES is flag of safe_voter
-                MarkVoteChange(voter);
-            }
-            return;
-        }
-    }
-
-    // add
-    if (eventStatus == ADD_VOTE) {
-        pidRecord_.insert(voteInfo.pid);
-        vec.push_back(voteInfo);
+    if (hgmMainVoter_->DeliverVote(voteInfo, eventStatus)) {
+        auto voter = voteInfo.voterName != "VOTER_PACKAGES" ? voteInfo.voterName : "";
         MarkVoteChange(voter);
     }
-}
-
-std::pair<bool, bool> HgmFrameRateManager::MergeRangeByPriority(VoteRange& rangeRes, const VoteRange& curVoteRange)
-{
-    auto &[min, max] = rangeRes;
-    auto &[minTemp, maxTemp] = curVoteRange;
-    bool needMergeVoteInfo = false;
-    if (minTemp > min) {
-        min = minTemp;
-        if (min >= max) {
-            min = max;
-            return {true, needMergeVoteInfo};
-        }
-    }
-    if (maxTemp < max) {
-        max = maxTemp;
-        needMergeVoteInfo = true;
-        if (min >= max) {
-            max = min;
-            return {true, needMergeVoteInfo};
-        }
-    }
-    if (min == max) {
-        return {true, needMergeVoteInfo};
-    }
-    return {false, needMergeVoteInfo};
-}
-
-bool HgmFrameRateManager::MergeLtpo2IdleVote(
-    std::vector<std::string>::iterator &voterIter, VoteInfo& resultVoteInfo, VoteRange &mergedVoteRange)
-{
-    bool mergeSuccess = false;
-    // [VOTER_LTPO, VOTER_IDLE)
-    for (; voterIter != voters_.end() - 1; voterIter++) {
-        if (voteRecord_.find(*voterIter) == voteRecord_.end()) {
-            continue;
-        }
-        voteRecord_[*voterIter].second = true;
-        auto vec = voteRecord_[*voterIter].first;
-        if (vec.empty()) {
-            continue;
-        }
-
-        VoteInfo curVoteInfo = vec.back();
-        if (!multiAppStrategy_.CheckPidValid(curVoteInfo.pid)) {
-            ProcessVoteLog(curVoteInfo, true);
-            continue;
-        }
-        if (curVoteInfo.voterName == "VOTER_VIDEO") {
-            std::string voterPkgName = "";
-            auto foregroundPidApp = multiAppStrategy_.GetForegroundPidApp();
-            if (foregroundPidApp.find(curVoteInfo.pid) != foregroundPidApp.end()) {
-                voterPkgName = foregroundPidApp[curVoteInfo.pid].second;
-            } else if (auto pkgs = multiAppStrategy_.GetPackages(); !pkgs.empty()) { // Get the current package name
-                voterPkgName = std::get<0>(HgmMultiAppStrategy::AnalyzePkgParam(pkgs.front()));
-            }
-            auto configData = HgmCore::Instance().GetPolicyConfigData();
-            if (configData != nullptr &&
-                configData->videoFrameRateList_.find(voterPkgName) == configData->videoFrameRateList_.end()) {
-                ProcessVoteLog(curVoteInfo, true);
-                continue;
-            }
-        }
-        if (isDragScene_ && curVoteInfo.voterName == "VOTER_TOUCH") {
-            continue;
-        }
-        ProcessVoteLog(curVoteInfo, false);
-        if (mergeSuccess) {
-            mergedVoteRange.first = mergedVoteRange.first > curVoteInfo.min ? mergedVoteRange.first : curVoteInfo.min;
-            if (curVoteInfo.max >= mergedVoteRange.second) {
-                mergedVoteRange.second = curVoteInfo.max;
-                resultVoteInfo.Merge(curVoteInfo);
-            }
-        } else {
-            resultVoteInfo.Merge(curVoteInfo);
-            mergedVoteRange = {curVoteInfo.min, curVoteInfo.max};
-        }
-        mergeSuccess = true;
-    }
-    return mergeSuccess;
 }
 
 bool HgmFrameRateManager::IsCurrentScreenSupportAS()
@@ -1498,26 +1375,6 @@ void HgmFrameRateManager::ProcessAdaptiveSync(const std::string& voterName)
     RS_TRACE_END();
 }
 
-void HgmFrameRateManager::CheckAncoVoter(const std::string& voter, VoteInfo& curVoteInfo)
-{
-    if (voter == "VOTER_ANCO" && !ancoScenes_.empty()) {
-        // Multiple scene are not considered at this time
-        auto configData = HgmCore::Instance().GetPolicyConfigData();
-        auto screenSetting = multiAppStrategy_.GetScreenSetting();
-        auto ancoSceneIt = screenSetting.ancoSceneList.find(*ancoScenes_.begin());
-        uint32_t min = OLED_60_HZ;
-        uint32_t max = OLED_90_HZ;
-        if (configData != nullptr && ancoSceneIt != screenSetting.ancoSceneList.end() &&
-            configData->strategyConfigs_.find(ancoSceneIt->second.strategy) != configData->strategyConfigs_.end()) {
-            min = static_cast<uint32_t>(configData->strategyConfigs_[ancoSceneIt->second.strategy].min);
-            max = static_cast<uint32_t>(configData->strategyConfigs_[ancoSceneIt->second.strategy].max);
-        }
-        min = std::max(min, curVoteInfo.min);
-        max = std::max(min, max);
-        curVoteInfo.SetRange(min, max);
-    }
-}
-
 bool HgmFrameRateManager::CheckAncoVoterStatus() const
 {
     if (isAmbientStatus_ != LightFactorStatus::NORMAL_LOW || !isLtpo_ ||
@@ -1531,87 +1388,13 @@ bool HgmFrameRateManager::CheckAncoVoterStatus() const
     return true;
 }
 
-bool HgmFrameRateManager::ProcessRefreshRateVote(std::vector<std::string>::iterator& voterIter,
-    VoteInfo& resultVoteInfo, VoteRange& voteRange, bool &voterGamesEffective)
-{
-    VoteRange range;
-    VoteInfo info;
-    if (*voterIter == "VOTER_LTPO" && MergeLtpo2IdleVote(voterIter, info, range)) {
-        auto [mergeVoteRange, mergeVoteInfo] = MergeRangeByPriority(voteRange, range);
-        if (mergeVoteInfo) {
-            resultVoteInfo.Merge(info);
-        }
-        if (mergeVoteRange) {
-            return true;
-        }
-    }
-
-    auto &voter = *voterIter;
-    if (voteRecord_.find(voter) == voteRecord_.end()) {
-        return false;
-    }
-    voteRecord_[voter].second = true;
-    auto& voteInfos = voteRecord_[voter].first;
-    auto firstValidVoteInfoIter = std::find_if(voteInfos.begin(), voteInfos.end(), [this] (auto& voteInfo) {
-        if (!multiAppStrategy_.CheckPidValid(voteInfo.pid)) {
-            ProcessVoteLog(voteInfo, true);
-            return false;
-        }
-        return true;
-    });
-    if (firstValidVoteInfoIter == voteInfos.end()) {
-        return false;
-    }
-    auto curVoteInfo = *firstValidVoteInfoIter;
-    if (voter == "VOTER_GAMES") {
-        if (!gameScenes_.empty() || !multiAppStrategy_.CheckPidValid(curVoteInfo.pid, true)) {
-            ProcessVoteLog(curVoteInfo, true);
-            return false;
-        }
-        voterGamesEffective = true;
-    }
-    CheckAncoVoter(voter, curVoteInfo);
-    ProcessVoteLog(curVoteInfo, false);
-    auto [mergeVoteRange, mergeVoteInfo] = MergeRangeByPriority(voteRange, {curVoteInfo.min, curVoteInfo.max});
-    if (mergeVoteInfo) {
-        resultVoteInfo.Merge(curVoteInfo);
-    }
-    if (mergeVoteRange) {
-        return true;
-    }
-    return false;
-}
-
 VoteInfo HgmFrameRateManager::ProcessRefreshRateVote()
 {
     UpdateVoteRule();
 
-    VoteInfo resultVoteInfo;
-    VoteRange voteRange = { OLED_MIN_HZ, OLED_MAX_HZ };
-    auto &[min, max] = voteRange;
-
-    bool voterGamesEffective = false;
-    auto voterIter = voters_.begin();
-    for (; voterIter != voters_.end(); ++voterIter) {
-        if (ProcessRefreshRateVote(voterIter, resultVoteInfo, voteRange, voterGamesEffective)) {
-            break;
-        }
-    }
-    voterGamesEffective_ = voterGamesEffective;
-    // update effective status
-    if (voterIter != voters_.end()) {
-        ++voterIter;
-        for (; voterIter != voters_.end(); ++voterIter) {
-            if (auto iter = voteRecord_.find(*voterIter); iter != voteRecord_.end()) {
-                iter->second.second = false;
-            }
-        }
-    }
-    if (voteRecord_["VOTER_PACKAGES"].second || voteRecord_["VOTER_LTPO"].second) {
-        voteRecord_["VOTER_SCENE"].second = true;
-    }
-    HGM_LOGD("Process: Strategy:%{public}s Screen:%{public}d Mode:%{public}d -- VoteResult:{%{public}d-%{public}d}",
-        curScreenStrategyId_.c_str(), static_cast<int>(curScreenId_.load()), curRefreshRateMode_, min, max);
+    VoteInfo resultVoteInfo = hgmMainVoter_->ProcessVote();
+    SetResultVoteInfo(resultVoteInfo, min, max);
+    ProcessAdaptiveSync(resultVoteInfo.voterName);
     SetResultVoteInfo(resultVoteInfo, min, max);
     ProcessAdaptiveSync(resultVoteInfo.voterName);
 
@@ -1738,22 +1521,9 @@ void HgmFrameRateManager::CleanVote(pid_t pid)
 
     softVSyncManager_.EraseGameRateDiscountMap(pid);
 
-    if (pidRecord_.count(pid) == 0) {
-        return;
-    }
-    HGM_LOGW("CleanVote: i am [%{public}d], i died, clean my votes please.", pid);
-    pidRecord_.erase(pid);
-
-    for (auto& [voterName, voterInfo] : voteRecord_) {
-        for (auto iter = voterInfo.first.begin(); iter != voterInfo.first.end();) {
-            if (iter->pid == pid) {
-                auto voter = iter->voterName;
-                iter = voterInfo.first.erase(iter);
-                MarkVoteChange(voter);
-                break;
-            }
-            ++iter;
-        }
+    std::string voter;
+    if (hgmMainVoter_->CleanVote(pid, voter)) {
+        MarkVoteChange(voter);
     }
 }
 
@@ -1797,7 +1567,7 @@ bool HgmFrameRateManager::UpdateUIFrameworkDirtyNodes(
 {
     timestamp_ = timestamp;
     HgmEnergyConsumptionPolicy::Instance().CheckOnlyVideoCallExist();
-    if (!voterTouchEffective_ || voterGamesEffective_) {
+    if (!voterTouchEffective_ || hgmMainVoter_->voterGamesEffective_) {
         surfaceData_.clear();
         return false;
     }
