@@ -25,7 +25,6 @@
 
 #include "common/rs_common_def.h"
 #include "hgm_command.h"
-#include "hgm_interface.h"
 #include "hgm_lru_cache.h"
 #include "hgm_touch_manager.h"
 #include "pipeline/rs_render_frame_rate_linker.h"

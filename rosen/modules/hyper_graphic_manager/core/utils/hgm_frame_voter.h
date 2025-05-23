@@ -19,7 +19,7 @@
 #include <unordered_map>
 #include <unordered_set>
 
-#include "hgm_interface.h"
+#include "hgm_multi_app_strategy.h"
 #include "hgm_voter.h"
 
 namespace OHOS {
@@ -30,16 +30,17 @@ public:
     using ChangeRangeCallbackFunc = std::function<void(const std::string&)>;
     using UpdateVoteRuleCallbackFunc = std::function<void(const VoteInfo&, bool)>;
 
-    explicit HgmFrameVoter(const std::vector<std::string>& voters, IHgmSafeVoter& safeVote);
+    explicit HgmFrameVoter(HgmMultiAppStrategy& multiAppStrategy);
     ~HgmFrameVoter() = default;
 
     bool CleanVote(pid_t pid, std::string& voterName);
     VoteRecord GetVoteRecord() const { return voteRecord_; }
+    bool GetVoterGamesEffective() const { return voterGamesEffective_.load(); }
+    bool IsDragScene() const { return isDragScene_; }
+    bool SetDragScene(bool isDragScene) { isDragScene_ = isDragScene; }
     void SetChangeRangeCallback(const ChangeRangeCallbackFunc& func) { changeRangeCallbackFunc_ = func; }
     void SetUpdateVoteRuleCallback(const updateVoteRuleCallbackFunc& func) { updateVoteRuleCallbackFunc_ = func; }
 
-    std::atomic<bool> voterGamesEffective_ = false;
-    bool isDragScene_ = false;
     std::unordered_set<std::string> ancoScenes_;
     std::unordered_set<std::string> gameScenes_;
     // FORMAT: <sceneName, pid>
@@ -53,7 +54,9 @@ private:
     void UpdateVoteRule();
     void ChangePriority(uint32_t curScenePriority);
     void ProcessVoteLog(const VoteInfo& curVoteInfo, bool isSkip);
-    IHgmSafeVoter& multiAppStrategy_;
+    std::atomic<bool> voterGamesEffective_ = false;
+    bool isDragScene_ = false;
+    HgmMultiAppStrategy& multiAppStrategy_;
     std::unordered_set<pid_t> pidRecord_;
     ChangeRangeCallbackFunc changeRangeCallbackFunc_{ nullptr };
     UpdateVoteRuleCallbackFunc updateVoteRuleCallbackFunc_{ nullptr };

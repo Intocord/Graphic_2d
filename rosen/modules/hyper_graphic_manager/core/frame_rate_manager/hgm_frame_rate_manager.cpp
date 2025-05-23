@@ -93,11 +93,10 @@ HgmFrameRateManager::HgmFrameRateManager()
         }
     })
 {
-    hgmFrameVoter_ = std::make_shared<HgmMainVoter>(multiAppStrategy_);
-    hgmFrameVoter_->SetChangeRangeCallback([this] (const VoteInfo& voteInfo, bool eventStatus) {
+    hgmFrameVoter_.SetChangeRangeCallback([this] (const VoteInfo& voteInfo, bool eventStatus) {
         DeliverRefreshRateVote(voteInfo, eventStatus);
     });
-    hgmFrameVoter_->SetUpdateVoteRuleCallback([this] (const std::string& voter) {
+    hgmFrameVoter_.SetUpdateVoteRuleCallback([this] (const std::string& voter) {
         MarkVoteChange(voter)
     });
 }
@@ -387,11 +386,11 @@ void HgmFrameRateManager::UpdateGuaranteedPlanVote(uint64_t timestamp)
 
 void HgmFrameRateManager::ProcessLtpoVote(const FrameRateRange& finalRange)
 {
-    hgmFrameVoter_->isDragScene_ = finalRange.type_ == DRAG_SCENE_FRAME_RATE_TYPE;
+    hgmFrameVoter_.SetDragScene(finalRange.type_ == DRAG_SCENE_FRAME_RATE_TYPE);
     if (finalRange.IsValid()) {
         auto refreshRate = AvoidChangeRateFrequent(CalcRefreshRate(curScreenId_.load(), finalRange));
         RS_TRACE_NAME_FMT("ProcessLtpoVote isDragScene_: [%d], refreshRate: [%d], lastLtpoRefreshRate_: [%d]",
-            hgmFrameVoter_->isDragScene_, refreshRate, lastLtpoRefreshRate_);
+            hgmFrameVoter_.isDragScene(), refreshRate, lastLtpoRefreshRate_);
         DeliverRefreshRateVote(
             {"VOTER_LTPO", refreshRate, refreshRate, DEFAULT_PID, finalRange.GetExtInfo()}, ADD_VOTE);
     } else {
@@ -401,7 +400,7 @@ void HgmFrameRateManager::ProcessLtpoVote(const FrameRateRange& finalRange)
 
 uint32_t HgmFrameRateManager::AvoidChangeRateFrequent(uint32_t refreshRate)
 {
-    if (!hgmFrameVoter_->isDragScene_) {
+    if (!hgmFrameVoter_.isDragScene()) {
         return refreshRate;
     }
 
@@ -828,15 +827,15 @@ void HgmFrameRateManager::HandlePackageEvent(pid_t pid, const std::vector<std::s
     hfbcConfig.HandleHfbcConfig(packageList);
     if (multiAppStrategy_.HandlePkgsEvent(packageList) == EXEC_SUCCESS) {
         auto sceneListConfig = multiAppStrategy_.GetScreenSetting().sceneList;
-        for (auto scenePid = hgmFrameVoter_->sceneStack_.begin(); scenePid != hgmFrameVoter_->sceneStack_.end();) {
+        for (auto scenePid = hgmFrameVoter_.sceneStack_.begin(); scenePid != hgmFrameVoter_.sceneStack_.end();) {
             if (auto iter = sceneListConfig.find(scenePid->first);
                 iter != sceneListConfig.end() && iter->second.doNotAutoClear) {
                 ++scenePid;
                 continue;
             }
-            hgmFrameVoter_->gameScenes_.erase(scenePid->first);
-            hgmFrameVoter_->ancoScenes_.erase(scenePid->first);
-            scenePid = hgmFrameVoter_->sceneStack_.erase(scenePid);
+            hgmFrameVoter_.gameScenes_.erase(scenePid->first);
+            hgmFrameVoter_.ancoScenes_.erase(scenePid->first);
+            scenePid = hgmFrameVoter_.sceneStack_.erase(scenePid);
         }
     }
     MarkVoteChange("VOTER_SCENE");
@@ -874,10 +873,10 @@ void HgmFrameRateManager::HandleRefreshRateEvent(pid_t pid, const EventInfo& eve
 void HgmFrameRateManager::HandleTouchEvent(pid_t pid, int32_t touchStatus, int32_t touchCnt)
 {
     HGM_LOGD("HandleTouchEvent status:%{public}d", touchStatus);
-    if (hgmFrameVoter_->voterGamesEffective_ && touchManager_.GetState() == TouchState::DOWN_STATE) {
+    if (hgmFrameVoter_.GetVoterGamesEffective() && touchManager_.GetState() == TouchState::DOWN_STATE) {
         return;
     }
-    if (hgmFrameVoter_->voterGamesEffective_ &&
+    if (hgmFrameVoter_.GetVoterGamesEffective() &&
         (touchStatus ==  TOUCH_MOVE || touchStatus ==  TOUCH_BUTTON_DOWN || touchStatus ==  TOUCH_BUTTON_UP)) {
         return;
     }
@@ -904,9 +903,9 @@ void HgmFrameRateManager::HandleTouchTask(pid_t pid, int32_t touchStatus, int32_
         if (touchCnt != LAST_TOUCH_CNT) {
             return;
         }
-        auto voteRecord = hgmFrameVoter_->GetVoteRecord();
+        auto voteRecord = hgmFrameVoter_.GetVoteRecord();
         if (auto iter = voteRecord.find("VOTER_GAMES"); iter != voteRecord.end() && !iter->second.first.empty() &&
-            hgmFrameVoter_->gameScenes_.empty() && multiAppStrategy_.CheckPidValid(iter->second.first.front().pid)) {
+            hgmFrameVoter_.gameScenes_.empty() && multiAppStrategy_.CheckPidValid(iter->second.first.front().pid)) {
             HGM_LOGD("[touch manager] keep down in games");
             return;
         }
@@ -1158,37 +1157,37 @@ void HgmFrameRateManager::HandleSceneEvent(pid_t pid, EventInfo eventInfo)
 
     if (gameSceneList.find(sceneName) != gameSceneList.end()) {
         if (eventInfo.eventStatus == ADD_VOTE) {
-            if (hgmFrameVoter_->gameScenes_.insert(sceneName).second) {
+            if (hgmFrameVoter_.gameScenes_.insert(sceneName).second) {
                 MarkVoteChange();
             }
         } else {
-            if (hgmFrameVoter_->gameScenes_.erase(sceneName)) {
+            if (hgmFrameVoter_.gameScenes_.erase(sceneName)) {
                 MarkVoteChange();
             }
         }
     }
     if (ancoSceneList.find(sceneName) != ancoSceneList.end()) {
         if (eventInfo.eventStatus == ADD_VOTE) {
-            if (hgmFrameVoter_->ancoScenes_.insert(sceneName).second) {
+            if (hgmFrameVoter_.ancoScenes_.insert(sceneName).second) {
                 MarkVoteChange();
             }
         } else {
-            if (hgmFrameVoter_->ancoScenes_.erase(sceneName)) {
+            if (hgmFrameVoter_.ancoScenes_.erase(sceneName)) {
                 MarkVoteChange();
             }
         }
     }
 
     std::pair<std::string, pid_t> info = std::make_pair(sceneName, pid);
-    auto scenePos = find(hgmFrameVoter_->sceneStack_.begin(), hgmFrameVoter_->sceneStack_.end(), info);
+    auto scenePos = find(hgmFrameVoter_.sceneStack_.begin(), hgmFrameVoter_.sceneStack_.end(), info);
     if (eventInfo.eventStatus == ADD_VOTE) {
-        if (scenePos == hgmFrameVoter_->sceneStack_.end()) {
-            hgmFrameVoter_->sceneStack_.push_back(info);
+        if (scenePos == hgmFrameVoter_.sceneStack_.end()) {
+            hgmFrameVoter_.sceneStack_.push_back(info);
             MarkVoteChange("VOTER_SCENE");
         }
     } else {
-        if (scenePos != hgmFrameVoter_->sceneStack_.end()) {
-            hgmFrameVoter_->sceneStack_.erase(scenePos);
+        if (scenePos != hgmFrameVoter_.sceneStack_.end()) {
+            hgmFrameVoter_.sceneStack_.erase(scenePos);
             MarkVoteChange("VOTER_SCENE");
         }
     }
@@ -1251,7 +1250,7 @@ void HgmFrameRateManager::HandleMultiSelfOwnedScreenEvent(pid_t pid, EventInfo e
 
 void HgmFrameRateManager::MarkVoteChange(const std::string& voter)
 {
-    auto voteRecord = hgmFrameVoter_->GetVoteRecord();
+    auto voteRecord = hgmFrameVoter_.GetVoteRecord();
     if (auto iter = voteRecord.find(voter);
         voter != "" && (iter == voteRecord.end() || !iter->second.second) && !voterTouchEffective_) {
         return;
@@ -1298,7 +1297,7 @@ void HgmFrameRateManager::MarkVoteChange(const std::string& voter)
 
 void HgmFrameRateManager::DeliverRefreshRateVote(const VoteInfo& voteInfo, bool eventStatus)
 {
-    hgmFrameVoter_->DeliverVote(voteInfo, eventStatus);
+    hgmFrameVoter_.DeliverVote(voteInfo, eventStatus);
 }
 
 bool HgmFrameRateManager::IsCurrentScreenSupportAS()
@@ -1355,7 +1354,7 @@ bool HgmFrameRateManager::CheckAncoVoterStatus() const
         !isAmbientEffect_ || ancoLowBrightVec_.empty()) {
         return false;
     }
-    auto voteRecord = hgmFrameVoter_->GetVoteRecord();
+    auto voteRecord = hgmFrameVoter_.GetVoteRecord();
     auto iter = voteRecord.find("VOTER_ANCO");
     if (iter == voteRecord.end() || iter->second.first.empty() || !iter->second.second) {
         return false;
@@ -1365,7 +1364,7 @@ bool HgmFrameRateManager::CheckAncoVoterStatus() const
 
 VoteInfo HgmFrameRateManager::ProcessRefreshRateVote()
 {
-    VoteInfo resultVoteInfo = hgmFrameVoter_->ProcessVote();
+    VoteInfo resultVoteInfo = hgmFrameVoter_.ProcessVote();
     SetResultVoteInfo(resultVoteInfo, min, max);
     ProcessAdaptiveSync(resultVoteInfo.voterName);
 
@@ -1411,7 +1410,7 @@ void HgmFrameRateManager::CleanVote(pid_t pid)
     softVSyncManager_.EraseGameRateDiscountMap(pid);
 
     std::string voter;
-    if (hgmFrameVoter_->CleanVote(pid, voter)) {
+    if (hgmFrameVoter_.CleanVote(pid, voter)) {
         MarkVoteChange(voter);
     }
 }
@@ -1448,7 +1447,7 @@ bool HgmFrameRateManager::UpdateUIFrameworkDirtyNodes(
 {
     timestamp_ = timestamp;
     HgmEnergyConsumptionPolicy::Instance().CheckOnlyVideoCallExist();
-    if (!voterTouchEffective_ || hgmFrameVoter_->voterGamesEffective_) {
+    if (!voterTouchEffective_ || hgmFrameVoter_.GetVoterGamesEffective()) {
         surfaceData_.clear();
         return false;
     }
@@ -1582,13 +1581,18 @@ void HgmFrameRateManager::CheckNeedUpdateAppOffset(uint32_t refreshRate, uint32_
         isNeedUpdateAppOffset_ = true;
         return;
     }
-    auto voteRecord = hgmFrameVoter_->GetVoteRecord();
+    auto voteRecord = hgmFrameVoter_.GetVoteRecord();
     if (auto iter = voteRecord.find("VOTER_THERMAL");
         iter != voteRecord.end() && !iter->second.first.empty() &&
         iter->second.first.back().max > 0 && iter->second.first.back().max <= OLED_60_HZ) {
         isNeedUpdateAppOffset_ = true;
         return;
     }
+}
+
+HgmFrameVoter HgmFrameRateManager::hgmFrameVoter_(multiAppStrategy_)
+{
+    return HgmFrameVoter();
 }
 
 void HgmFrameRateManager::CheckRefreshRateChange(

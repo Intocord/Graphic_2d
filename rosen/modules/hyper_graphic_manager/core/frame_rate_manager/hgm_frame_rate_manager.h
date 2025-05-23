@@ -317,7 +317,7 @@ private:
     FrameRateLinkerMap appFrameRateLinkers_;
     ChangeDssRefreshRateCbType changeDssRefreshRateCb_;
     HgmAppPageUrlStrategy appPageUrlStrategy_;
-    std::shared_ptr<HgmFrameVoter> hgmFrameVoter_ = nullptr;
+    HgmFrameVoter hgmFrameVoter_{ multiAppStrategy_ }; 
 
     uint32_t lastLtpoRefreshRate_ = 0;
     long lastLtpoVoteTime_ = 0;

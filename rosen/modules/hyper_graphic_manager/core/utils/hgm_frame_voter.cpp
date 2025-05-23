@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2023-2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -43,8 +43,8 @@ namespace {
         "VOTER_IDLE"
     };
 }
-HgmFrameVoter::HgmFrameVoter(const std::vector<IHgmSafeVoter& safeVote)
-    : HgmVoter(voters(std::begin(VOTER_NAME), std::end(VOTER_NAME))), multiAppStrategy_(safeVote)
+HgmFrameVoter::HgmFrameVoter(HgmMultiAppStrategy& multiAppStrategy)
+    : HgmVoter(voters(std::begin(VOTER_NAME), std::end(VOTER_NAME))), multiAppStrategy_(multiAppStrategy)
 {
     HGM_LOGI("Construction of HgmFrameVoter");
     for (auto &voter : voters_) {
