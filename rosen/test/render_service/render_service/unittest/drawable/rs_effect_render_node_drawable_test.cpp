@@ -49,5 +49,11 @@ HWTEST(RSEffectRenderNodeDrawableTest, CreateEffectRenderNodeDrawable, TestSize.
     auto effectNode = std::make_shared<RSEffectRenderNode>(id, rsContext->weak_from_this());
     auto drawable = RSEffectRenderNodeDrawable::OnGenerate(effectNode);
     ASSERT_NE(drawable, nullptr);
+    RSUniRenderThread::GetCaptureParam().endNodeId = id;
+    canvas.SetUICapture(true);
+    drawable->OnCapture(canvas);
+    RSUniRenderThread::GetCaptureParam().endNodeId = INVALID_NODEID;
+    drawable->OnCapture(canvas);
+    ASSERT_NE(drawable, nullptr);
 }
 }
