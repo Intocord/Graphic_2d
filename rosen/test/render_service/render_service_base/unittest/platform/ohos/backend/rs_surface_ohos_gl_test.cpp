@@ -55,8 +55,8 @@ HWTEST_F(RSSurfaceOhosGlTest, FlushFrame001, TestSize.Level1)
     {
         sptr<Surface> producer = nullptr;
         RSSurfaceOhosGl rsSurface(producer);
-        RenderContext renderContext;
-        rsSurface.SetRenderContext(&renderContext);
+        RenderContext* renderContext = RenderContextFactory::GetInstance().CreateEngine();
+        rsSurface.SetRenderContext(renderContext);
         ASSERT_TRUE(rsSurface.FlushFrame(frame, uiTimestamp));
     }
 }
