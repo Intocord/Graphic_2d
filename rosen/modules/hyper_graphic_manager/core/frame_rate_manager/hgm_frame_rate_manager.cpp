@@ -96,7 +96,7 @@ HgmFrameRateManager::HgmFrameRateManager()
         DeliverRefreshRateVote(voteInfo, eventStatus);
     });
     hgmFrameVoter_.SetChangeRangeCallback([this] (const std::string& voter) {
-        MarkVoteChange(voter)
+        MarkVoteChange(voter);
     });
 }
 
@@ -848,9 +848,9 @@ void HgmFrameRateManager::HandleRefreshRateEvent(pid_t pid, const EventInfo& eve
         HgmEnergyConsumptionPolicy::Instance().SetVideoCallSceneInfo(eventInfo);
         return;
     }
-    auto voters = hgmFrameVoter_.ge
-    auto event = std::find(voters_.begin(), voters_.end(), eventName);
-    if (event == voters_.end()) {
+    auto voters = hgmFrameVoter_.GetVoters();
+    auto event = std::find(voters.begin(), voters.end(), eventName);
+    if (event == voters.end()) {
         HGM_LOGW("HgmFrameRateManager:unknown event, eventName is %{public}s", eventName.c_str());
         return;
     }
@@ -1364,7 +1364,7 @@ bool HgmFrameRateManager::CheckAncoVoterStatus() const
 
 VoteInfo HgmFrameRateManager::ProcessRefreshRateVote()
 {
-    VoteInfo resultVoteInfo = hgmFrameVoter_.ProcessVote(curScreenStrategyId, curRefreshRateMode);
+    VoteInfo resultVoteInfo = hgmFrameVoter_.ProcessVote(curScreenStrategyId_, curRefreshRateMode_);
     SetResultVoteInfo(resultVoteInfo);
     ProcessAdaptiveSync(resultVoteInfo.voterName);
 
@@ -1408,7 +1408,7 @@ void HgmFrameRateManager::CleanVote(pid_t pid)
     }
 
     softVSyncManager_.EraseGameRateDiscountMap(pid);
-    hgmFrameVoter_.CleanVote(pid)
+    hgmFrameVoter_.CleanVote(pid);
 }
 
 void HgmFrameRateManager::SetResultVoteInfo(VoteInfo& voteInfo)

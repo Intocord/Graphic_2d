@@ -163,7 +163,6 @@ public:
     // only called by RSMainThread
     bool HandleGameNode(const RSRenderNodeMap& nodeMap);
 
-    static std::pair<bool, bool> MergeRangeByPriority(VoteRange& rangeRes, const VoteRange& curVoteRange);
     void HandleAppStrategyConfigEvent(pid_t pid, const std::string& pkgName,
         const std::vector<std::pair<std::string, std::string>>& newConfig);
     HgmSimpleTimer& GetRsFrameRateTimer() { return rsFrameRateTimer_; };
@@ -218,20 +217,11 @@ private:
     void MarkVoteChange(const std::string& voter = "");
     static bool IsCurrentScreenSupportAS();
     void ProcessAdaptiveSync(const std::string& voterName);
-    // merge [VOTER_LTPO, VOTER_IDLE)
-    bool MergeLtpo2IdleVote(
-        std::vector<std::string>::iterator& voterIter, VoteInfo& resultVoteInfo, VoteRange& mergedVoteRange);
-    void CheckAncoVoter(const std::string& voter, VoteInfo& curVoteInfo);
     bool CheckAncoVoterStatus() const;
-    bool ProcessRefreshRateVote(std::vector<std::string>::iterator& voterIter, VoteInfo& resultVoteInfo,
-        VoteRange& voteRange, bool &voterGamesEffective);
     VoteInfo ProcessRefreshRateVote();
-    void ChangePriority(uint32_t curScenePriority);
-    void UpdateVoteRule();
     void ReportHiSysEvent(const VoteInfo& frameRateVoteInfo);
     void SetResultVoteInfo(VoteInfo& voteInfo);
     void UpdateEnergyConsumptionConfig();
-    static void ProcessVoteLog(const VoteInfo& curVoteInfo, bool isSkip);
     void RegisterCoreCallbacksAndInitController(sptr<VSyncController> rsController,
         sptr<VSyncController> appController,
         sptr<VSyncGenerator> vsyncGenerator, sptr<VSyncDistributor> appDistributor);
@@ -296,7 +286,7 @@ private:
     HgmTouchManager touchManager_;
     HgmPointerManager pointerManager_;
     HgmSoftVSyncManager softVSyncManager_;
-    HgmFrameVoter hgmFrameVoter_; 
+    HgmFrameVoter hgmFrameVoter_;
     std::atomic<bool> voterTouchEffective_ = false;
     // For the power consumption module, only monitor touch up 3s and 600ms without flashing frames
     std::atomic<bool> startCheck_ = false;
