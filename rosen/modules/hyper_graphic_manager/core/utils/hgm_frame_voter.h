@@ -13,8 +13,8 @@
  * limitations under the License.
  */
 
-#ifndef HGM_MAIN_VOTE_H
-#define HGM_MAIN_VOTE_H
+#ifndef HGM_FRAME_VOTE_H
+#define HGM_FRAME_VOTE_H
 
 #include <unordered_map>
 #include <unordered_set>
@@ -68,4 +68,4 @@ private:
 };
 } // namespace Rosen
 } // namespace OHOS
-#endif // HGM_MAIN_VOTE_H
+#endif // HGM_FRAME_VOTE_H

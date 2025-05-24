@@ -1584,11 +1584,6 @@ void HgmFrameRateManager::CheckNeedUpdateAppOffset(uint32_t refreshRate, uint32_
     }
 }
 
-HgmFrameVoter HgmFrameRateManager::hgmFrameVoter_(multiAppStrategy_)
-{
-    return HgmFrameVoter();
-}
-
 void HgmFrameRateManager::CheckRefreshRateChange(
     bool followRs, bool frameRateChanged, uint32_t refreshRate, bool needChangeDssRefreshRate)
 {

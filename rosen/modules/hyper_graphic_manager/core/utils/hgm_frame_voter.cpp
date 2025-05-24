@@ -57,7 +57,7 @@ HgmFrameVoter::HgmFrameVoter(HgmMultiAppStrategy& multiAppStrategy)
 void HgmFrameVoter::CleanVote(pid_t pid)
 {
     if (pidRecord_.count(pid) == 0) {
-        return false;
+        return;
     }
     HGM_LOGW("CleanVote: i am [%{public}d], i died, clean my votes please.", pid);
     pidRecord_.erase(pid);
@@ -229,6 +229,7 @@ VoteInfo HgmFrameVoter::ProcessVote(const std::string& curScreenStrategyId, int3
     }
     //HGM_LOGD("Process: Strategy:%{public}s Screen:%{public}d Mode:%{public}d -- VoteResult:{%{public}d-%{public}d}",
     //    curScreenStrategyId.c_str(), static_cast<int>(curScreenId_.load()), curRefreshRateMode, min, max);
+
     resultVoteInfo.min = min;
     resultVoteInfo.max = max;
     return resultVoteInfo;
@@ -249,12 +250,12 @@ void HgmFrameVoter::UpdateVoteRule(const std::string& curScreenStrategyId, int32
     if (configData == nullptr) {
         return;
     }
-    if (configData->screenConfigs_.count(curScreenStrategyId_) == 0 ||
-        configData->screenConfigs_[curScreenStrategyId_].count(std::to_string(curRefreshRateMode_)) == 0) {
+    if (configData->screenConfigs_.count(curScreenStrategyId) == 0 ||
+        configData->screenConfigs_[curScreenStrategyId].count(std::to_string(curRefreshRateMode)) == 0) {
         return;
     }
     auto curScreenSceneList =
-        configData->screenConfigs_[curScreenStrategyId_][std::to_string(curRefreshRateMode_)].sceneList;
+        configData->screenConfigs_[curScreenStrategyId][std::to_string(curRefreshRateMode)].sceneList;
     if (curScreenSceneList.empty()) {
         // no scene configed in cur screen
         return;
