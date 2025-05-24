@@ -14,10 +14,14 @@
  */
 
 #include "rs_surface_ohos_gl.h"
+
+#include <memory>
+
 #include "platform/common/rs_log.h"
 #include "window.h"
 #include <hilog/log.h>
 #include "pipeline/rs_render_thread.h"
+#include "render_context/new_render_context/render_context_gl.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -40,7 +44,7 @@ void RSSurfaceOhosGl::SetSurfacePixelFormat(int32_t pixelFormat)
 RSSurfaceOhosGl::~RSSurfaceOhosGl()
 {
     if (context_ != nullptr) {
-        context_->DestroyEGLSurface(mEglSurface);
+        static_cast<RenderContextGL*>(context_)->DestroyEGLSurface(mEglSurface);
     }
     DestoryNativeWindow(mWindow);
     mWindow = nullptr;
@@ -50,16 +54,17 @@ RSSurfaceOhosGl::~RSSurfaceOhosGl()
 std::unique_ptr<RSSurfaceFrame> RSSurfaceOhosGl::RequestFrame(int32_t width, int32_t height,
     uint64_t uiTimestamp, bool useAFBC, bool isProtected)
 {
-    RenderContext* context = GetRenderContext();
-    if (context == nullptr) {
+    if (context_ == nullptr) {
         ROSEN_LOGE("RSSurfaceOhosGl::RequestFrame, GetRenderContext failed!");
         return nullptr;
     }
-    context->SetColorSpace(colorSpace_);
-    context->SetPixelFormat(pixelFormat_);
+    
+    auto renderContextGL = static_cast<RenderContextGL*>(context_);
+    renderContextGL->SetColorSpace(colorSpace_);
+    renderContextGL->SetPixelFormat(pixelFormat_);
     if (mWindow == nullptr) {
         mWindow = CreateNativeWindowFromSurface(&producer_);
-        mEglSurface = context->CreateEGLSurface((EGLNativeWindowType)mWindow);
+        mEglSurface = renderContextGL->CreateEGLSurface((EGLNativeWindowType)mWindow);
         ROSEN_LOGD("RSSurfaceOhosGl: create and Init EglSurface");
     }
 
@@ -87,12 +92,12 @@ std::unique_ptr<RSSurfaceFrame> RSSurfaceOhosGl::RequestFrame(int32_t width, int
     NativeWindowHandleOpt(mWindow, SET_COLOR_GAMUT, colorSpace_);
     NativeWindowHandleOpt(mWindow, SET_UI_TIMESTAMP, uiTimestamp);
 
-    context->MakeCurrent(mEglSurface);
+    renderContextGL->MakeCurrent(mEglSurface);
 
     ROSEN_LOGD("RSSurfaceOhosGl:RequestFrame, width is %d, height is %d",
         mWidth, mHeight);
 
-    frame->SetRenderContext(context);
+    frame->SetRenderContext(context_);
 
     std::unique_ptr<RSSurfaceFrame> ret(std::move(frame));
 
@@ -110,15 +115,15 @@ void RSSurfaceOhosGl::SetUiTimeStamp(const std::unique_ptr<RSSurfaceFrame>& fram
 
 bool RSSurfaceOhosGl::FlushFrame(std::unique_ptr<RSSurfaceFrame>& frame, uint64_t uiTimestamp)
 {
-    RenderContext* context = GetRenderContext();
-    if (context == nullptr) {
+    if (context_ == nullptr) {
         ROSEN_LOGE("RSSurfaceOhosGl::FlushFrame, GetRenderContext failed!");
         return false;
     }
 
     // gpu render flush
-    context->RenderFrame();
-    context->SwapBuffers(mEglSurface);
+    auto renderContextGL = static_cast<RenderContextGL*>(context_);
+    renderContextGL->RenderFrame();
+    renderContextGL->SwapBuffers(mEglSurface);
     ROSEN_LOGD("RSSurfaceOhosGl: FlushFrame, SwapBuffers eglsurface");
     return true;
 }
@@ -128,8 +133,8 @@ void RSSurfaceOhosGl::ClearBuffer()
     if (context_ != nullptr && mEglSurface != EGL_NO_SURFACE && producer_ != nullptr) {
         ROSEN_LOGD("RSSurfaceOhosGl: Clear surface buffer!");
         DestoryNativeWindow(mWindow);
-        context_->MakeCurrent(EGL_NO_SURFACE);
-        context_->DestroyEGLSurface(mEglSurface);
+        static_cast<RenderContextGL*>(context_)->MakeCurrent(EGL_NO_SURFACE);
+        static_cast<RenderContextGL*>(context_)->DestroyEGLSurface(mEglSurface);
         mEglSurface = EGL_NO_SURFACE;
         mWindow = nullptr;
         producer_->GoBackground();
@@ -141,8 +146,9 @@ void RSSurfaceOhosGl::ResetBufferAge()
     if (context_ != nullptr && mEglSurface != EGL_NO_SURFACE && producer_ != nullptr) {
         ROSEN_LOGD("RSSurfaceOhosGl: Reset Buffer Age!");
         DestoryNativeWindow(mWindow);
-        context_->MakeCurrent(EGL_NO_SURFACE, context_->GetEGLContext());
-        context_->DestroyEGLSurface(mEglSurface);
+        auto renderContextGL = static_cast<RenderContextGL*>(context_);
+        renderContextGL->MakeCurrent(EGL_NO_SURFACE, renderContextGL->GetEGLContext());
+        renderContextGL->DestroyEGLSurface(mEglSurface);
         mEglSurface = EGL_NO_SURFACE;
         mWindow = nullptr;
     }

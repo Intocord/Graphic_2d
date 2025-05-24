@@ -44,7 +44,7 @@ int main()
         .SurfaceNodeName = "FingerprintSurfaceNodeTest"
     };
 
-    auto renderContext = std::make_shared<RenderContext>();
+    auto renderContext = RenderContext::Create();
     renderContext->InitializeEglContext();
 
     auto surfaceNode = RSSurfaceNode::Create(config, RSSurfaceNodeType::SELF_DRAWING_WINDOW_NODE);

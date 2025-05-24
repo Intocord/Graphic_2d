@@ -79,7 +79,7 @@ HWTEST_F(RSBaseRenderEngineUnitTest, ResetCurrentContextTest, TestSize.Level1)
     auto renderEngine = std::make_shared<RSRenderEngine>();
     renderEngine->ResetCurrentContext();
     ASSERT_EQ(renderEngine->renderContext_, nullptr);
-    renderEngine->renderContext_ = std::make_shared<RenderContext>();
+    renderEngine->renderContext_ = RenderContext::Create();
     renderEngine->ResetCurrentContext();
     ASSERT_NE(renderEngine->renderContext_, nullptr);
 }
