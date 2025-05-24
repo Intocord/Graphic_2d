@@ -113,7 +113,7 @@ HWTEST_F(RSSurfaceOhosVulkanTest, ResetBufferAge002, TestSize.Level1)
     RSSurfaceOhosVulkan rsSurface(pSurface);
 #ifdef RS_ENABLE_VK
     if (RSSystemProperties::IsUseVulkan()) {
-        std::unique_ptr<RenderContext> renderContext = std::make_unique<RenderContext>();
+        auto renderContext = RenderContext::Create();
         rsSurface.SetRenderContext(renderContext.get());
         int32_t width = 1;
         int32_t height = 1;
@@ -299,8 +299,8 @@ HWTEST_F(RSSurfaceOhosVulkanTest, FlushFrame001, TestSize.Level1)
     {
         sptr<Surface> producer = nullptr;
         RSSurfaceOhosGl rsSurface(producer);
-        RenderContext renderContext;
-        rsSurface.SetRenderContext(&renderContext);
+        RenderContext* renderContext = RenderContext::Create().get();
+        rsSurface.SetRenderContext(renderContext);
         ASSERT_TRUE(rsSurface.FlushFrame(frame, uiTimestamp));
     }
 }

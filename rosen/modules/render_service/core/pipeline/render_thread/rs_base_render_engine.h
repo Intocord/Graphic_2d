@@ -32,6 +32,8 @@
 #include "platform/ohos/rs_surface_ohos.h"
 #if (defined RS_ENABLE_GL) || (defined RS_ENABLE_VK)
 #include "render_context/render_context.h"
+#include "render_context/new_render_context/render_context_gl.h"
+#include "render_context/new_render_context/render_context_vulkan.h"
 #endif // RS_ENABLE_GL || RS_ENABLE_VK
 #if (defined(RS_ENABLE_EGLIMAGE) && defined(RS_ENABLE_GPU))
 #include "feature/gpuComposition/rs_egl_image_manager.h"
@@ -129,7 +131,7 @@ class RSBaseRenderEngine {
 public:
     RSBaseRenderEngine();
     virtual ~RSBaseRenderEngine() noexcept;
-    void Init(bool independentContext = false);
+    void Init();
     RSBaseRenderEngine(const RSBaseRenderEngine&) = delete;
     void operator=(const RSBaseRenderEngine&) = delete;
 
@@ -210,11 +212,7 @@ public:
     }
     const std::shared_ptr<Drawing::GPUContext> GetSkContext() const
     {
-        return skContext_;
-    }
-    const std::shared_ptr<Drawing::GPUContext> GetCaptureSkContext() const
-    {
-        return captureSkContext_;
+        return renderContext_->GetSharedDrGPUContext();
     }
 #endif
     void DumpVkImageInfo(std::string &dumpString);
@@ -243,8 +241,6 @@ private:
     std::shared_ptr<RSEglImageManager> eglImageManager_ = nullptr;
 #endif // RS_ENABLE_EGLIMAGE
 #ifdef RS_ENABLE_VK
-    std::shared_ptr<Drawing::GPUContext> skContext_ = nullptr;
-    std::shared_ptr<Drawing::GPUContext> captureSkContext_ = nullptr;
     std::shared_ptr<RSVkImageManager> vkImageManager_ = nullptr;
 #endif
     using SurfaceId = uint64_t;
