@@ -35,7 +35,7 @@ public:
 
     void CleanVote(pid_t pid);
     VoteRecord GetVoteRecord() const { return voteRecord_; }
-    VoteRecord GetVoters() const { return voters_; }
+    std::vector<std::string> GetVoters() const { return voters_; }
     bool GetVoterGamesEffective() const { return voterGamesEffective_.load(); }
     bool IsDragScene() const { return isDragScene_; }
     void SetDragScene(bool isDragScene) { isDragScene_ = isDragScene; }

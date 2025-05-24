@@ -24,7 +24,6 @@
 
 namespace OHOS::Rosen {
 using VoteRange = std::pair<uint32_t, uint32_t>;
-using VoteRecord = std::unordered_map<std::string, std::pair<std::vector<VoteInfo>, bool>>;
 struct VoteInfo {
     std::string voterName = "";
     uint32_t min = OLED_NULL_HZ;
@@ -80,6 +79,7 @@ struct VoteInfo {
         return !(*this == other);
     }
 };
+using VoteRecord = std::unordered_map<std::string, std::pair<std::vector<VoteInfo>, bool>>;
 
 class HgmVoter {
 public:
