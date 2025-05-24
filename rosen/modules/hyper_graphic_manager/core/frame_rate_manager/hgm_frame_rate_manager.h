@@ -229,7 +229,7 @@ private:
     void ChangePriority(uint32_t curScenePriority);
     void UpdateVoteRule();
     void ReportHiSysEvent(const VoteInfo& frameRateVoteInfo);
-    void SetResultVoteInfo(VoteInfo& voteInfo, uint32_t min, uint32_t max);
+    void SetResultVoteInfo(VoteInfo& voteInfo);
     void UpdateEnergyConsumptionConfig();
     static void ProcessVoteLog(const VoteInfo& curVoteInfo, bool isSkip);
     void RegisterCoreCallbacksAndInitController(sptr<VSyncController> rsController,
@@ -296,7 +296,7 @@ private:
     HgmTouchManager touchManager_;
     HgmPointerManager pointerManager_;
     HgmSoftVSyncManager softVSyncManager_;
-    HgmFrameVoter hgmFrameVoter_{ multiAppStrategy_ }; 
+    HgmFrameVoter hgmFrameVoter_; 
     std::atomic<bool> voterTouchEffective_ = false;
     // For the power consumption module, only monitor touch up 3s and 600ms without flashing frames
     std::atomic<bool> startCheck_ = false;

@@ -88,8 +88,8 @@ public:
 
     bool DeliverVote(const VoteInfo& voteInfo, bool eventStatus);
     VoteInfo ProcessVote();
-private:
     static std::pair<bool, bool> MergeRangeByPriority(VoteRange& rangeRes, const VoteRange& curVoteRange);
+private:
     bool ProcessVote(std::vector<std::string>::iterator& voterIter, VoteInfo& resultVoteInfo, VoteRange& voteRange);
 
     VoteRecord voteRecord_;

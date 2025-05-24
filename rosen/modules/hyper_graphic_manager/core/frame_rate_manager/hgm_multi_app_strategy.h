@@ -33,7 +33,7 @@ namespace OHOS {
 namespace Rosen {
 constexpr int32_t DEFAULT_APP_TYPE = -1;
 
-class HgmMultiAppStrategy final : public IHgmSafeVoter{
+class HgmMultiAppStrategy final {
 public:
     using StrategyChangeCallback = std::function<void(const PolicyConfigData::StrategyConfig&)>;
 

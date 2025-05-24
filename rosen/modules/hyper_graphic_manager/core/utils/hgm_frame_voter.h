@@ -25,7 +25,7 @@
 namespace OHOS {
 namespace Rosen {
 // ext
-class HgmFrameVoter final : public HgmVoter {
+class HgmFrameVoter final {
 public:
     using ChangeRangeCallbackFunc = std::function<void(const std::string&)>;
     using UpdateVoteRuleCallbackFunc = std::function<void(const VoteInfo&, bool)>;
@@ -35,11 +35,14 @@ public:
 
     void CleanVote(pid_t pid);
     VoteRecord GetVoteRecord() const { return voteRecord_; }
+    VoteRecord GetVoters() const { return voters_; }
     bool GetVoterGamesEffective() const { return voterGamesEffective_.load(); }
     bool IsDragScene() const { return isDragScene_; }
-    bool SetDragScene(bool isDragScene) { isDragScene_ = isDragScene; }
-    void SetChangeRangeCallback(const ChangeRangeCallbackFunc& func) { changeRangeCallbackFunc_ = func; }
-    void SetUpdateVoteRuleCallback(const updateVoteRuleCallbackFunc& func) { updateVoteRuleCallbackFunc_ = func; }
+    void SetDragScene(bool isDragScene) { isDragScene_ = isDragScene; }
+    void SetChangeRangeCallback(const ChangeRangeCallbackFunc& func) { markVoteChange_ = func; }
+    void SetUpdateVoteRuleCallback(const UpdateVoteRuleCallbackFunc& func) { deliverRefreshRateVote_ = func; }
+    bool DeliverVote(const VoteInfo& voteInfo, bool eventStatus);
+    VoteInfo ProcessVote();
 
     std::unordered_set<std::string> ancoScenes_;
     std::unordered_set<std::string> gameScenes_;
@@ -49,17 +52,19 @@ private:
     bool MergeLtpo2IdleVote(
         std::vector<std::string>::iterator &voterIter, VoteInfo& resultVoteInfo, VoteRange &mergedVoteRange);
     void CheckAncoVoter(const std::string& voter, VoteInfo& curVoteInfo);
-    bool ProcessVote(std::vector<std::string>::iterator& voterIter,
+    bool ProcessVoteIter(std::vector<std::string>::iterator& voterIter,
         VoteInfo& resultVoteInfo, VoteRange& voteRange, bool &voterGamesEffective);
-    void UpdateVoteRule();
+    void UpdateVoteRule(const std::string& curScreenStrategyId, int32_t curRefreshRateMode);
     void ChangePriority(uint32_t curScenePriority);
     void ProcessVoteLog(const VoteInfo& curVoteInfo, bool isSkip);
+    VoteRecord voteRecord_;
+    std::vector<std::string> voters_;
     std::atomic<bool> voterGamesEffective_ = false;
     bool isDragScene_ = false;
     HgmMultiAppStrategy& multiAppStrategy_;
     std::unordered_set<pid_t> pidRecord_;
-    ChangeRangeCallbackFunc changeRangeCallbackFunc_{ nullptr };
-    UpdateVoteRuleCallbackFunc updateVoteRuleCallbackFunc_{ nullptr };
+    ChangeRangeCallbackFunc markVoteChange_{ nullptr };
+    UpdateVoteRuleCallbackFunc deliverRefreshRateVote_{ nullptr };
 };
 } // namespace Rosen
 } // namespace OHOS

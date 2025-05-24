@@ -50,8 +50,6 @@ namespace {
     constexpr int32_t LAST_TOUCH_CNT = 1;
 
     constexpr uint32_t FIRST_FRAME_TIME_OUT = 100; // 100ms
-    constexpr uint32_t VOTER_SCENE_PRIORITY_BEFORE_PACKAGES = 1;
-    constexpr uint32_t VOTER_LTPO_PRIORITY_BEFORE_PACKAGES = 2;
     constexpr uint64_t BUFFER_IDLE_TIME_OUT = 200000000; // 200ms
     constexpr long DRAG_SCENE_CHANGE_RATE_TIMEOUT = 100; // 100ms
     const static std::string UP_TIME_OUT_TASK_ID = "UP_TIME_OUT_TASK_ID";
@@ -91,12 +89,13 @@ HgmFrameRateManager::HgmFrameRateManager()
             rsFrameRateLinker_->SetExpectedRange({});
             UpdateSoftVSync(false);
         }
-    })
+    }),
+    hgmFrameVoter_(HgmFrameVoter(multiAppStrategy_))
 {
-    hgmFrameVoter_.SetChangeRangeCallback([this] (const VoteInfo& voteInfo, bool eventStatus) {
+    hgmFrameVoter_.SetUpdateVoteRuleCallback([this] (const VoteInfo& voteInfo, bool eventStatus) {
         DeliverRefreshRateVote(voteInfo, eventStatus);
     });
-    hgmFrameVoter_.SetUpdateVoteRuleCallback([this] (const std::string& voter) {
+    hgmFrameVoter_.SetChangeRangeCallback([this] (const std::string& voter) {
         MarkVoteChange(voter)
     });
 }
@@ -390,7 +389,7 @@ void HgmFrameRateManager::ProcessLtpoVote(const FrameRateRange& finalRange)
     if (finalRange.IsValid()) {
         auto refreshRate = AvoidChangeRateFrequent(CalcRefreshRate(curScreenId_.load(), finalRange));
         RS_TRACE_NAME_FMT("ProcessLtpoVote isDragScene_: [%d], refreshRate: [%d], lastLtpoRefreshRate_: [%d]",
-            hgmFrameVoter_.isDragScene(), refreshRate, lastLtpoRefreshRate_);
+            hgmFrameVoter_.IsDragScene(), refreshRate, lastLtpoRefreshRate_);
         DeliverRefreshRateVote(
             {"VOTER_LTPO", refreshRate, refreshRate, DEFAULT_PID, finalRange.GetExtInfo()}, ADD_VOTE);
     } else {
@@ -400,7 +399,7 @@ void HgmFrameRateManager::ProcessLtpoVote(const FrameRateRange& finalRange)
 
 uint32_t HgmFrameRateManager::AvoidChangeRateFrequent(uint32_t refreshRate)
 {
-    if (!hgmFrameVoter_.isDragScene()) {
+    if (!hgmFrameVoter_.IsDragScene()) {
         return refreshRate;
     }
 
@@ -849,6 +848,7 @@ void HgmFrameRateManager::HandleRefreshRateEvent(pid_t pid, const EventInfo& eve
         HgmEnergyConsumptionPolicy::Instance().SetVideoCallSceneInfo(eventInfo);
         return;
     }
+    auto voters = hgmFrameVoter_.ge
     auto event = std::find(voters_.begin(), voters_.end(), eventName);
     if (event == voters_.end()) {
         HGM_LOGW("HgmFrameRateManager:unknown event, eventName is %{public}s", eventName.c_str());
@@ -1364,8 +1364,8 @@ bool HgmFrameRateManager::CheckAncoVoterStatus() const
 
 VoteInfo HgmFrameRateManager::ProcessRefreshRateVote()
 {
-    VoteInfo resultVoteInfo = hgmFrameVoter_.ProcessVote();
-    SetResultVoteInfo(resultVoteInfo, min, max);
+    VoteInfo resultVoteInfo = hgmFrameVoter_.ProcessVote(curScreenStrategyId, curRefreshRateMode);
+    SetResultVoteInfo(resultVoteInfo);
     ProcessAdaptiveSync(resultVoteInfo.voterName);
 
     auto sampler = CreateVSyncSampler();
@@ -1411,10 +1411,8 @@ void HgmFrameRateManager::CleanVote(pid_t pid)
     hgmFrameVoter_.CleanVote(pid)
 }
 
-void HgmFrameRateManager::SetResultVoteInfo(VoteInfo& voteInfo, uint32_t min, uint32_t max)
+void HgmFrameRateManager::SetResultVoteInfo(VoteInfo& voteInfo)
 {
-    voteInfo.min = min;
-    voteInfo.max = max;
     if (voteInfo.voterName == "VOTER_PACKAGES" && touchManager_.GetState() != TouchState::IDLE_STATE) {
         voteInfo.extInfo = "ONTOUCH";
     }
