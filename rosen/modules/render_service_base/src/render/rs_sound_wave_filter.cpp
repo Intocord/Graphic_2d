@@ -31,16 +31,16 @@ RSSoundWaveFilter::RSSoundWaveFilter(RSColor colorA, RSColor colorB, RSColor col
     shockWaveProgressA_(shockWaveProgressA), shockWaveProgressB_(shockWaveProgressB)
 {
     type_ = ShaderFilterType::SOUND_WAVE;
-    hash_ = SkOpts::hash(&colorA_, sizeof(colorA_), hash_);
-    hash_ = SkOpts::hash(&colorB_, sizeof(colorB_), hash_);
-    hash_ = SkOpts::hash(&colorC_, sizeof(colorC_), hash_);
-    hash_ = SkOpts::hash(&colorProgress_, sizeof(colorProgress_), hash_);
-    hash_ = SkOpts::hash(&centerBrightness_, sizeof(centerBrightness_), hash_);
-    hash_ = SkOpts::hash(&soundIntensity_, sizeof(soundIntensity_), hash_);
-    hash_ = SkOpts::hash(&shockWaveAlphaA_, sizeof(shockWaveAlphaA_), hash_);
-    hash_ = SkOpts::hash(&shockWaveAlphaB_, sizeof(shockWaveAlphaB_), hash_);
-    hash_ = SkOpts::hash(&shockWaveProgressA_, sizeof(shockWaveProgressA_), hash_);
-    hash_ = SkOpts::hash(&shockWaveProgressB_, sizeof(shockWaveProgressB_), hash_);
+    // hash_ = SkOpts::hash(&colorA_, sizeof(colorA_), hash_);
+    // hash_ = SkOpts::hash(&colorB_, sizeof(colorB_), hash_);
+    // hash_ = SkOpts::hash(&colorC_, sizeof(colorC_), hash_);
+    // hash_ = SkOpts::hash(&colorProgress_, sizeof(colorProgress_), hash_);
+    // hash_ = SkOpts::hash(&centerBrightness_, sizeof(centerBrightness_), hash_);
+    // hash_ = SkOpts::hash(&soundIntensity_, sizeof(soundIntensity_), hash_);
+    // hash_ = SkOpts::hash(&shockWaveAlphaA_, sizeof(shockWaveAlphaA_), hash_);
+    // hash_ = SkOpts::hash(&shockWaveAlphaB_, sizeof(shockWaveAlphaB_), hash_);
+    // hash_ = SkOpts::hash(&shockWaveProgressA_, sizeof(shockWaveProgressA_), hash_);
+    // hash_ = SkOpts::hash(&shockWaveProgressB_, sizeof(shockWaveProgressB_), hash_);
 }
 
 RSSoundWaveFilter::~RSSoundWaveFilter() {}

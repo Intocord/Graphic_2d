@@ -35,16 +35,16 @@ RSEdgeLightShaderFilter::RSEdgeLightShaderFilter(const EdgeLightShaderFilterPara
     addImage_(param.addImage)
 {
     type_ = ShaderFilterType::EDGE_LIGHT;
-    hash_ = SkOpts::hash(&detectColor_, sizeof(detectColor_), hash_);
-    hash_ = SkOpts::hash(&color_, sizeof(color_), hash_);
-    hash_ = SkOpts::hash(&edgeThreshold_, sizeof(edgeThreshold_), hash_);
-    hash_ = SkOpts::hash(&edgeIntensity_, sizeof(edgeIntensity_), hash_);
-    hash_ = SkOpts::hash(&edgeSoftThreshold_, sizeof(edgeSoftThreshold_), hash_);
-    hash_ = SkOpts::hash(&bloomLevel_, sizeof(bloomLevel_), hash_);
-    hash_ = SkOpts::hash(&useRawColor_, sizeof(useRawColor_), hash_);
-    hash_ = SkOpts::hash(&gradient_, sizeof(gradient_), hash_);
-    hash_ = SkOpts::hash(&alphaProgress_, sizeof(alphaProgress_), hash_);
-    hash_ = SkOpts::hash(&addImage_, sizeof(addImage_), hash_);
+    // hash_ = SkOpts::hash(&detectColor_, sizeof(detectColor_), hash_);
+    // hash_ = SkOpts::hash(&color_, sizeof(color_), hash_);
+    // hash_ = SkOpts::hash(&edgeThreshold_, sizeof(edgeThreshold_), hash_);
+    // hash_ = SkOpts::hash(&edgeIntensity_, sizeof(edgeIntensity_), hash_);
+    // hash_ = SkOpts::hash(&edgeSoftThreshold_, sizeof(edgeSoftThreshold_), hash_);
+    // hash_ = SkOpts::hash(&bloomLevel_, sizeof(bloomLevel_), hash_);
+    // hash_ = SkOpts::hash(&useRawColor_, sizeof(useRawColor_), hash_);
+    // hash_ = SkOpts::hash(&gradient_, sizeof(gradient_), hash_);
+    // hash_ = SkOpts::hash(&alphaProgress_, sizeof(alphaProgress_), hash_);
+    // hash_ = SkOpts::hash(&addImage_, sizeof(addImage_), hash_);
 }
 
 RSEdgeLightShaderFilter::~RSEdgeLightShaderFilter() {}

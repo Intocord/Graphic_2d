@@ -70,7 +70,7 @@ if (!defined(graphic_2d_ext_feature_enable_ddgr) ||
       "$graphic_2d_root/rosen/modules/2d_graphics/src/drawing/engine_adapter",
       "$graphic_2d_root/rosen/modules/2d_graphics/src/drawing",
     ]
-
+    defines = []
     deps = [ "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics" ]
 
     external_deps = [
@@ -80,16 +80,12 @@ if (!defined(graphic_2d_ext_feature_enable_ddgr) ||
       "jsoncpp:jsoncpp",
       "skia:skia_canvaskit",
     ]
-
-    include_dirs += [
-      "//third_party/skia",
-      "//third_party/skia/include/",
-      "//third_party/skia/include/core/",
-      "//third_party/skia/third_party/externals/swiftshader/third_party/SPIRV-Headers/tools/buildHeaders/jsoncpp/dist/",
-    ]
+    if (use_new_skia) {
+      defines += [ "USE_M133_SKIA" ]
+    }
 
     if (rs_enable_gpu) {
-      defines = [ "RS_ENABLE_GPU" ]
+      defines += [ "RS_ENABLE_GPU" ]
     }
 
     cflags = [
