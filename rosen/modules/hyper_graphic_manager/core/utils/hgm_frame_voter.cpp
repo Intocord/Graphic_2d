@@ -333,7 +333,7 @@ bool HgmFrameVoter::DeliverVote(const VoteInfo& voteInfo, bool eventStatus)
     if (voteInfo.min > voteInfo.max) {
         HGM_LOGW("HgmFrameRateManager:invalid vote %{public}s(%{public}d %{public}s):[%{public}d, %{public}d]",
             voteInfo.voterName.c_str(), voteInfo.pid, voteInfo.extInfo.c_str(), voteInfo.min, voteInfo.max);
-        return false;
+        return;
     }
 
     voteRecord_.try_emplace(voteInfo.voterName, std::pair<std::vector<VoteInfo>, bool>({{}, true}));
@@ -347,7 +347,7 @@ bool HgmFrameVoter::DeliverVote(const VoteInfo& voteInfo, bool eventStatus)
             vec.clear();
             markVoteChange_(voter);
         }
-        return false;
+        return;
     }
 
     for (auto it = vec.begin(); it != vec.end(); it++) {
@@ -359,7 +359,7 @@ bool HgmFrameVoter::DeliverVote(const VoteInfo& voteInfo, bool eventStatus)
             // remove
             it = vec.erase(it);
             markVoteChange_(voter);
-            return true;
+            return;
         } else {
             if ((*it).min != voteInfo.min || (*it).max != voteInfo.max) {
                 // modify
@@ -370,7 +370,7 @@ bool HgmFrameVoter::DeliverVote(const VoteInfo& voteInfo, bool eventStatus)
                 // force update cause VOTER_PACKAGES is flag of safe_voter
                 markVoteChange_(voter);
             }
-            return true;
+            return;
         }
     }
 
@@ -380,7 +380,7 @@ bool HgmFrameVoter::DeliverVote(const VoteInfo& voteInfo, bool eventStatus)
         vec.push_back(voteInfo);
         markVoteChange_(voter);
     }
-    return true;
+    return;
 }
 } // namespace Rosen
 } // namespace OHOS

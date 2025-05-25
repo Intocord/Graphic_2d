@@ -41,7 +41,7 @@ public:
     void SetDragScene(bool isDragScene) { isDragScene_ = isDragScene; }
     void SetChangeRangeCallback(const ChangeRangeCallbackFunc& func) { markVoteChange_ = func; }
     void SetUpdateVoteRuleCallback(const UpdateVoteRuleCallbackFunc& func) { deliverRefreshRateVote_ = func; }
-    bool DeliverVote(const VoteInfo& voteInfo, bool eventStatus);
+    void DeliverVote(const VoteInfo& voteInfo, bool eventStatus);
     VoteInfo ProcessVote(const std::string& curScreenStrategyId, int32_t curRefreshRateMode);
 
     std::unordered_set<std::string> ancoScenes_;
