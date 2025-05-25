@@ -2032,12 +2032,10 @@ bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<Draw
         ROSEN_LOGE("unirender: failed RSMarshallingHelper::Marshalling Drawing::DrawCmdList ExtendObject");
         return ret;
     }
-    if (!isRecordCmd) {
-        ret &= MarshallingRecordCmdFromDrawCmdList(parcel, val);
-        if (!ret) {
-            ROSEN_LOGE("unirender: failed RSMarshallingHelper::Marshalling Drawing::DrawCmdList RecordCmd");
-            return ret;
-        }
+    ret &= MarshallingRecordCmdFromDrawCmdList(parcel, val);
+    if (!ret) {
+        ROSEN_LOGE("unirender: failed RSMarshallingHelper::Marshalling Drawing::DrawCmdList RecordCmd");
+        return ret;
     }
 #ifdef ROSEN_OHOS
     std::vector<std::shared_ptr<Drawing::SurfaceBufferEntry>> surfaceBufferEntryVec;
@@ -2291,12 +2289,10 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<Drawing:
         return ret;
     }
 
-    if (!opItemCount) {
-        ret &= UnmarshallingRecordCmdToDrawCmdList(parcel, val);
-        if (!ret) {
-            ROSEN_LOGE("unirender: failed RSMarshallingHelper::Marshalling Drawing::DrawCmdList RecordCmd");
-            return ret;
-        }
+    ret &= UnmarshallingRecordCmdToDrawCmdList(parcel, val);
+    if (!ret) {
+        ROSEN_LOGE("unirender: failed RSMarshallingHelper::Marshalling Drawing::DrawCmdList RecordCmd");
+        return ret;
     }
 #ifdef ROSEN_OHOS
     uint32_t surfaceBufferEntrySize{0};
