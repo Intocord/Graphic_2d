@@ -244,7 +244,7 @@ void HgmFrameVoter::UpdateVoteRule(const std::string& curScreenStrategyId, int32
     // dynamic priority for scene
     if (sceneStack_.empty()) {
         // no active scene
-        deliverRefreshRateVote_({"VOTER_SCENE"}, REMOVE_VOTE);
+        deliverVote({"VOTER_SCENE"}, REMOVE_VOTE);
         return;
     }
     auto configData = HgmCore::Instance().GetPolicyConfigData();
@@ -272,7 +272,7 @@ void HgmFrameVoter::UpdateVoteRule(const std::string& curScreenStrategyId, int32
     }
     if (scenePos == sceneStack_.rend()) {
         // no valid scene
-        deliverRefreshRateVote_({"VOTER_SCENE"}, REMOVE_VOTE);
+        deliverVote({"VOTER_SCENE"}, REMOVE_VOTE);
         return;
     }
     auto curSceneConfig = curScreenSceneList[lastScene];
@@ -284,7 +284,7 @@ void HgmFrameVoter::UpdateVoteRule(const std::string& curScreenStrategyId, int32
     uint32_t min = static_cast<uint32_t>(configData->strategyConfigs_[curSceneConfig.strategy].min);
     uint32_t max = static_cast<uint32_t>(configData->strategyConfigs_[curSceneConfig.strategy].max);
     HGM_LOGD("UpdateVoteRule: SceneName:%{public}s", lastScene.c_str());
-    deliverRefreshRateVote_({"VOTER_SCENE", min, max, (*scenePos).second, lastScene}, ADD_VOTE);
+    deliverVote({"VOTER_SCENE", min, max, (*scenePos).second, lastScene}, ADD_VOTE);
 
     ChangePriority(curScenePriority);
     multiAppStrategy_.SetDisableSafeVoteValue(curSceneConfig.disableSafeVote);

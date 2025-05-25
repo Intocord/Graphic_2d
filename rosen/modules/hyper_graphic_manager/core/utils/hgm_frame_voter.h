@@ -28,7 +28,6 @@ namespace Rosen {
 class HgmFrameVoter final {
 public:
     using ChangeRangeCallbackFunc = std::function<void(const std::string&)>;
-    using UpdateVoteRuleCallbackFunc = std::function<void(const VoteInfo&, bool)>;
 
     explicit HgmFrameVoter(HgmMultiAppStrategy& multiAppStrategy);
     ~HgmFrameVoter() = default;
@@ -40,7 +39,6 @@ public:
     bool IsDragScene() const { return isDragScene_; }
     void SetDragScene(bool isDragScene) { isDragScene_ = isDragScene; }
     void SetChangeRangeCallback(const ChangeRangeCallbackFunc& func) { markVoteChange_ = func; }
-    void SetUpdateVoteRuleCallback(const UpdateVoteRuleCallbackFunc& func) { deliverRefreshRateVote_ = func; }
     void DeliverVote(const VoteInfo& voteInfo, bool eventStatus);
     VoteInfo ProcessVote(const std::string& curScreenStrategyId, int32_t curRefreshRateMode);
 
@@ -64,7 +62,6 @@ private:
     HgmMultiAppStrategy& multiAppStrategy_;
     std::unordered_set<pid_t> pidRecord_;
     ChangeRangeCallbackFunc markVoteChange_{ nullptr };
-    UpdateVoteRuleCallbackFunc deliverRefreshRateVote_{ nullptr };
 };
 } // namespace Rosen
 } // namespace OHOS

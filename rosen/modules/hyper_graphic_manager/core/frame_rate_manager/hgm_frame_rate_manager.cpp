@@ -92,9 +92,6 @@ HgmFrameRateManager::HgmFrameRateManager()
     }),
     hgmFrameVoter_(HgmFrameVoter(multiAppStrategy_))
 {
-    hgmFrameVoter_.SetUpdateVoteRuleCallback([this] (const VoteInfo& voteInfo, bool eventStatus) {
-        DeliverRefreshRateVote(voteInfo, eventStatus);
-    });
     hgmFrameVoter_.SetChangeRangeCallback([this] (const std::string& voter) {
         MarkVoteChange(voter);
     });
