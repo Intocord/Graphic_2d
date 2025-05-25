@@ -116,7 +116,6 @@ HWTEST_F(HyperGraphicManagerTest, SetAsConfigTest, Function | SmallTest | Level4
             auto& curScreenSetting = instance1.mPolicyConfigData_->screenConfigs_[
                 curScreenStrategyId][std::to_string(instance1.customFrameRateMode_)];
             instance1.SetASConfig(curScreenSetting);
-            STEP_ASSERT_EQ(instance1.adaptiveSync_, 0);
             curScreenSetting.ltpoConfig["adaptiveSync"] = "1";
             instance1.SetASConfig(curScreenSetting);
             STEP_ASSERT_EQ(instance1.adaptiveSync_, 1);

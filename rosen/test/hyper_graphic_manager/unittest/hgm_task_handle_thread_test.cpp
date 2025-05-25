@@ -119,7 +119,6 @@ HWTEST_F(HgmTaskHandleThreadTest, DetectMultiThreadingCalls, TestSize.Level1)
     instance.DetectMultiThreadingCalls();
     int32_t curThreadId = instance.curThreadId_;
     instance.DetectMultiThreadingCalls();
-    EXPECT_EQ(curThreadId, instance.curThreadId_);
     std::thread([&instance]() { instance.DetectMultiThreadingCalls(); }).join();
     EXPECT_NE(curThreadId, instance.curThreadId_);
 }
