@@ -32,35 +32,41 @@ public:
     explicit HgmFrameVoter(HgmMultiAppStrategy& multiAppStrategy);
     ~HgmFrameVoter() = default;
 
-    void CleanVote(pid_t pid);
     VoteRecord GetVoteRecord() const { return voteRecord_; }
     std::vector<std::string> GetVoters() const { return voters_; }
     bool GetVoterGamesEffective() const { return voterGamesEffective_.load(); }
+
     bool IsDragScene() const { return isDragScene_; }
     void SetDragScene(bool isDragScene) { isDragScene_ = isDragScene; }
-    void SetChangeRangeCallback(const ChangeRangeCallbackFunc& func) { markVoteChange_ = func; }
+
+    void CleanVote(pid_t pid);
     void DeliverVote(const VoteInfo& voteInfo, bool eventStatus);
     VoteInfo ProcessVote(const std::string& curScreenStrategyId, int32_t curRefreshRateMode);
+
+    void SetChangeRangeCallback(const ChangeRangeCallbackFunc& func) { markVoteChange_ = func; }
 
     std::unordered_set<std::string> ancoScenes_;
     std::unordered_set<std::string> gameScenes_;
     // FORMAT: <sceneName, pid>
     std::vector<std::pair<std::string, pid_t>> sceneStack_;
 private:
+    void ProcessVoteLog(const VoteInfo& curVoteInfo, bool isSkip);
     bool MergeLtpo2IdleVote(
         std::vector<std::string>::iterator &voterIter, VoteInfo& resultVoteInfo, VoteRange &mergedVoteRange);
     void CheckAncoVoter(const std::string& voter, VoteInfo& curVoteInfo);
     bool ProcessVoteIter(std::vector<std::string>::iterator& voterIter,
         VoteInfo& resultVoteInfo, VoteRange& voteRange, bool &voterGamesEffective);
-    void UpdateVoteRule(const std::string& curScreenStrategyId, int32_t curRefreshRateMode);
     void ChangePriority(uint32_t curScenePriority);
-    void ProcessVoteLog(const VoteInfo& curVoteInfo, bool isSkip);
+    void UpdateVoteRule(const std::string& curScreenStrategyId, int32_t curRefreshRateMode);
+
+    bool isDragScene_ = false;
+    std::unordered_set<pid_t> pidRecord_;
+    std::atomic<bool> voterGamesEffective_ = false;
     VoteRecord voteRecord_;
     std::vector<std::string> voters_;
-    std::atomic<bool> voterGamesEffective_ = false;
-    bool isDragScene_ = false;
+
     HgmMultiAppStrategy& multiAppStrategy_;
-    std::unordered_set<pid_t> pidRecord_;
+
     ChangeRangeCallbackFunc markVoteChange_{ nullptr };
 };
 } // namespace Rosen

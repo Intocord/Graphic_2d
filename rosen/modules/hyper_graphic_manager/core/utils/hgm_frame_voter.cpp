@@ -75,6 +75,72 @@ void HgmFrameVoter::CleanVote(pid_t pid)
     }
 }
 
+bool HgmFrameVoter::DeliverVote(const VoteInfo& voteInfo, bool eventStatus)
+{
+    RS_TRACE_NAME_FMT("Deliver voter:%s(pid:%d extInfo:%s), status:%u, value:[%d-%d]",
+        voteInfo.voterName.c_str(), voteInfo.pid, voteInfo.extInfo.c_str(),
+        eventStatus, voteInfo.min, voteInfo.max);
+    if (voteInfo.min > voteInfo.max) {
+        HGM_LOGW("HgmFrameRateManager:invalid vote %{public}s(%{public}d %{public}s):[%{public}d, %{public}d]",
+            voteInfo.voterName.c_str(), voteInfo.pid, voteInfo.extInfo.c_str(), voteInfo.min, voteInfo.max);
+        return;
+    }
+
+    voteRecord_.try_emplace(voteInfo.voterName, std::pair<std::vector<VoteInfo>, bool>({{}, true}));
+    auto& vec = voteRecord_[voteInfo.voterName].first;
+
+    auto voter = voteInfo.voterName != "VOTER_PACKAGES" ? voteInfo.voterName : "";
+
+    // clear
+    if ((voteInfo.pid == 0) && (eventStatus == REMOVE_VOTE)) {
+        if (!vec.empty()) {
+            vec.clear();
+            markVoteChange_(voter);
+        }
+        return;
+    }
+
+    for (auto it = vec.begin(); it != vec.end(); it++) {
+        if ((*it).pid != voteInfo.pid) {
+            continue;
+        }
+
+        if (eventStatus == REMOVE_VOTE) {
+            // remove
+            it = vec.erase(it);
+            markVoteChange_(voter);
+            return;
+        } else {
+            if ((*it).min != voteInfo.min || (*it).max != voteInfo.max) {
+                // modify
+                vec.erase(it);
+                vec.push_back(voteInfo);
+                markVoteChange_(voter);
+            } else if (voteInfo.voterName == "VOTER_PACKAGES") {
+                // force update cause VOTER_PACKAGES is flag of safe_voter
+                markVoteChange_(voter);
+            }
+            return;
+        }
+    }
+
+    // add
+    if (eventStatus == ADD_VOTE) {
+        pidRecord_.insert(voteInfo.pid);
+        vec.push_back(voteInfo);
+        markVoteChange_(voter);
+    }
+    return;
+}
+
+void HgmFrameVoter::ProcessVoteLog(const VoteInfo& curVoteInfo, bool isSkip)
+{
+    RS_TRACE_NAME_FMT("Process voter:%s(pid:%d), value:[%d-%d]%s",
+        curVoteInfo.voterName.c_str(), curVoteInfo.pid, curVoteInfo.min, curVoteInfo.max, isSkip ? " skip" : "");
+    HGM_LOGD("Process: %{public}s(%{public}d):[%{public}d, %{public}d]%{public}s",
+        curVoteInfo.voterName.c_str(), curVoteInfo.pid, curVoteInfo.min, curVoteInfo.max, isSkip ? " skip" : "");
+}
+
 bool HgmFrameVoter::MergeLtpo2IdleVote(
     std::vector<std::string>::iterator &voterIter, VoteInfo& resultVoteInfo, VoteRange &mergedVoteRange)
 {
@@ -200,40 +266,33 @@ bool HgmFrameVoter::ProcessVoteIter(std::vector<std::string>::iterator& voterIte
     return false;
 }
 
-VoteInfo HgmFrameVoter::ProcessVote(const std::string& curScreenStrategyId, int32_t curRefreshRateMode)
+
+void HgmFrameVoter::ChangePriority(uint32_t curScenePriority)
 {
-    UpdateVoteRule(curScreenStrategyId, curRefreshRateMode);
-
-    VoteInfo resultVoteInfo;
-    VoteRange voteRange = { OLED_MIN_HZ, OLED_MAX_HZ };
-    auto &[min, max] = voteRange;
-
-    bool voterGamesEffective = false;
-    auto voterIter = voters_.begin();
-    for (; voterIter != voters_.end(); ++voterIter) {
-        if (ProcessVoteIter(voterIter, resultVoteInfo, voteRange, voterGamesEffective)) {
+    // restore
+    voters_ = std::vector<std::string>(std::begin(VOTER_NAME), std::end(VOTER_NAME));
+    switch (curScenePriority) {
+        case VOTER_SCENE_PRIORITY_BEFORE_PACKAGES: {
+            auto scenePos1 = find(voters_.begin(), voters_.end(), "VOTER_SCENE");
+            voters_.erase(scenePos1);
+            auto packagesPos1 = find(voters_.begin(), voters_.end(), "VOTER_PACKAGES");
+            voters_.insert(packagesPos1, "VOTER_SCENE");
             break;
         }
-    }
-    voterGamesEffective_ = voterGamesEffective;
-    // update effective status
-    if (voterIter != voters_.end()) {
-        ++voterIter;
-        for (; voterIter != voters_.end(); ++voterIter) {
-            if (auto iter = voteRecord_.find(*voterIter); iter != voteRecord_.end()) {
-                iter->second.second = false;
-            }
+        case VOTER_LTPO_PRIORITY_BEFORE_PACKAGES: {
+            auto scenePos2 = find(voters_.begin(), voters_.end(), "VOTER_SCENE");
+            voters_.erase(scenePos2);
+            auto packagesPos2 = find(voters_.begin(), voters_.end(), "VOTER_PACKAGES");
+            voters_.insert(packagesPos2, "VOTER_SCENE");
+            auto ltpoPos2 = find(voters_.begin(), voters_.end(), "VOTER_LTPO");
+            voters_.erase(ltpoPos2);
+            auto packagesPos3 = find(voters_.begin(), voters_.end(), "VOTER_PACKAGES");
+            voters_.insert(packagesPos3, "VOTER_LTPO");
+            break;
         }
+        default:
+            break;
     }
-    if (voteRecord_["VOTER_PACKAGES"].second || voteRecord_["VOTER_LTPO"].second) {
-        voteRecord_["VOTER_SCENE"].second = true;
-    }
-    //HGM_LOGD("Process: Strategy:%{public}s Screen:%{public}d Mode:%{public}d -- VoteResult:{%{public}d-%{public}d}",
-    //    curScreenStrategyId.c_str(), static_cast<int>(curScreenId_.load()), curRefreshRateMode, min, max);
-
-    resultVoteInfo.min = min;
-    resultVoteInfo.max = max;
-    return resultVoteInfo;
 }
 
 void HgmFrameVoter::UpdateVoteRule(const std::string& curScreenStrategyId, int32_t curRefreshRateMode)
@@ -290,98 +349,40 @@ void HgmFrameVoter::UpdateVoteRule(const std::string& curScreenStrategyId, int32
     multiAppStrategy_.SetDisableSafeVoteValue(curSceneConfig.disableSafeVote);
 }
 
-void HgmFrameVoter::ChangePriority(uint32_t curScenePriority)
+VoteInfo HgmFrameVoter::ProcessVote(const std::string& curScreenStrategyId, int32_t curRefreshRateMode)
 {
-    // restore
-    voters_ = std::vector<std::string>(std::begin(VOTER_NAME), std::end(VOTER_NAME));
-    switch (curScenePriority) {
-        case VOTER_SCENE_PRIORITY_BEFORE_PACKAGES: {
-            auto scenePos1 = find(voters_.begin(), voters_.end(), "VOTER_SCENE");
-            voters_.erase(scenePos1);
-            auto packagesPos1 = find(voters_.begin(), voters_.end(), "VOTER_PACKAGES");
-            voters_.insert(packagesPos1, "VOTER_SCENE");
+    UpdateVoteRule(curScreenStrategyId, curRefreshRateMode);
+
+    VoteInfo resultVoteInfo;
+    VoteRange voteRange = { OLED_MIN_HZ, OLED_MAX_HZ };
+    auto &[min, max] = voteRange;
+
+    bool voterGamesEffective = false;
+    auto voterIter = voters_.begin();
+    for (; voterIter != voters_.end(); ++voterIter) {
+        if (ProcessVoteIter(voterIter, resultVoteInfo, voteRange, voterGamesEffective)) {
             break;
         }
-        case VOTER_LTPO_PRIORITY_BEFORE_PACKAGES: {
-            auto scenePos2 = find(voters_.begin(), voters_.end(), "VOTER_SCENE");
-            voters_.erase(scenePos2);
-            auto packagesPos2 = find(voters_.begin(), voters_.end(), "VOTER_PACKAGES");
-            voters_.insert(packagesPos2, "VOTER_SCENE");
-            auto ltpoPos2 = find(voters_.begin(), voters_.end(), "VOTER_LTPO");
-            voters_.erase(ltpoPos2);
-            auto packagesPos3 = find(voters_.begin(), voters_.end(), "VOTER_PACKAGES");
-            voters_.insert(packagesPos3, "VOTER_LTPO");
-            break;
-        }
-        default:
-            break;
     }
-}
-
-void HgmFrameVoter::ProcessVoteLog(const VoteInfo& curVoteInfo, bool isSkip)
-{
-    RS_TRACE_NAME_FMT("Process voter:%s(pid:%d), value:[%d-%d]%s",
-        curVoteInfo.voterName.c_str(), curVoteInfo.pid, curVoteInfo.min, curVoteInfo.max, isSkip ? " skip" : "");
-    HGM_LOGD("Process: %{public}s(%{public}d):[%{public}d, %{public}d]%{public}s",
-        curVoteInfo.voterName.c_str(), curVoteInfo.pid, curVoteInfo.min, curVoteInfo.max, isSkip ? " skip" : "");
-}
-
-bool HgmFrameVoter::DeliverVote(const VoteInfo& voteInfo, bool eventStatus)
-{
-    RS_TRACE_NAME_FMT("Deliver voter:%s(pid:%d extInfo:%s), status:%u, value:[%d-%d]",
-        voteInfo.voterName.c_str(), voteInfo.pid, voteInfo.extInfo.c_str(),
-        eventStatus, voteInfo.min, voteInfo.max);
-    if (voteInfo.min > voteInfo.max) {
-        HGM_LOGW("HgmFrameRateManager:invalid vote %{public}s(%{public}d %{public}s):[%{public}d, %{public}d]",
-            voteInfo.voterName.c_str(), voteInfo.pid, voteInfo.extInfo.c_str(), voteInfo.min, voteInfo.max);
-        return;
-    }
-
-    voteRecord_.try_emplace(voteInfo.voterName, std::pair<std::vector<VoteInfo>, bool>({{}, true}));
-    auto& vec = voteRecord_[voteInfo.voterName].first;
-
-    auto voter = voteInfo.voterName != "VOTER_PACKAGES" ? voteInfo.voterName : "";
-
-    // clear
-    if ((voteInfo.pid == 0) && (eventStatus == REMOVE_VOTE)) {
-        if (!vec.empty()) {
-            vec.clear();
-            markVoteChange_(voter);
-        }
-        return;
-    }
-
-    for (auto it = vec.begin(); it != vec.end(); it++) {
-        if ((*it).pid != voteInfo.pid) {
-            continue;
-        }
-
-        if (eventStatus == REMOVE_VOTE) {
-            // remove
-            it = vec.erase(it);
-            markVoteChange_(voter);
-            return;
-        } else {
-            if ((*it).min != voteInfo.min || (*it).max != voteInfo.max) {
-                // modify
-                vec.erase(it);
-                vec.push_back(voteInfo);
-                markVoteChange_(voter);
-            } else if (voteInfo.voterName == "VOTER_PACKAGES") {
-                // force update cause VOTER_PACKAGES is flag of safe_voter
-                markVoteChange_(voter);
+    voterGamesEffective_ = voterGamesEffective;
+    // update effective status
+    if (voterIter != voters_.end()) {
+        ++voterIter;
+        for (; voterIter != voters_.end(); ++voterIter) {
+            if (auto iter = voteRecord_.find(*voterIter); iter != voteRecord_.end()) {
+                iter->second.second = false;
             }
-            return;
         }
     }
-
-    // add
-    if (eventStatus == ADD_VOTE) {
-        pidRecord_.insert(voteInfo.pid);
-        vec.push_back(voteInfo);
-        markVoteChange_(voter);
+    if (voteRecord_["VOTER_PACKAGES"].second || voteRecord_["VOTER_LTPO"].second) {
+        voteRecord_["VOTER_SCENE"].second = true;
     }
-    return;
+    //HGM_LOGD("Process: Strategy:%{public}s Screen:%{public}d Mode:%{public}d -- VoteResult:{%{public}d-%{public}d}",
+    //    curScreenStrategyId.c_str(), static_cast<int>(curScreenId_.load()), curRefreshRateMode, min, max);
+
+    resultVoteInfo.min = min;
+    resultVoteInfo.max = max;
+    return resultVoteInfo;
 }
 } // namespace Rosen
 } // namespace OHOS
