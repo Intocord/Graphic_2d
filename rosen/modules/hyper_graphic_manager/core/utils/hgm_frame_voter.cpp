@@ -65,8 +65,9 @@ void HgmFrameVoter::CleanVote(pid_t pid)
     for (auto& [voterName, voterInfo] : voteRecord_) {
         for (auto iter = voterInfo.first.begin(); iter != voterInfo.first.end();) {
             if (iter->pid == pid) {
+                auto voter = iter->voterName;
                 iter = voterInfo.first.erase(iter);
-                markVoteChange_(iter->voterName);
+                markVoteChange_(voter);
                 break;
             }
             ++iter;
