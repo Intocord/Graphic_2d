@@ -28,6 +28,8 @@ const GpuApiType RSSystemProperties::systemGpuApiType_ = GpuApiType::OPENGL;
 const GpuApiType RSSystemProperties::systemGpuApiType_ = GpuApiType::VULKAN;
 #endif
 
+// need modify
+
 int RSSystemProperties::GetDumpFrameNum()
 {
     return 0;

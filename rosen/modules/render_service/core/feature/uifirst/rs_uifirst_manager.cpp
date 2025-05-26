@@ -31,6 +31,8 @@
 #include "pipeline/main_thread/rs_main_thread.h"
 #include "platform/common/rs_log.h"
 
+// need modify
+
 // use in mainthread, post subthread, not affect renderthread
 namespace OHOS {
 namespace Rosen {
@@ -43,6 +45,8 @@ namespace {
     constexpr std::string_view EVENT_DISABLE_UIFIRST = "APP_LIST_FLING";
     constexpr int UIFIRST_TASKSKIP_PRIO_THRESHOLD = 3;
     constexpr int UIFIRST_POSTTASK_HIGHPRIO_MAX = 6;
+    constexpr int SUBTHREAD_CONTROL_FRAMERATE_NODE_LIMIT = 10;
+    constexpr int CACHED_SURFACE_IS_TRANSPARENT = 0;
     inline int64_t GetCurSysTime()
     {
         auto curTime = std::chrono::system_clock::now().time_since_epoch();
@@ -524,6 +528,17 @@ bool RSUifirstManager::CheckVisibleDirtyRegionIsEmpty(const std::shared_ptr<RSSu
     return false;
 }
 
+bool RSUifirstManager::SubThreadControlFrameRate(const bool subThreadControlFrameRateEnable,
+    const bool hasAvailableTexture, const bool isLeashWindow, uint64_t id,
+    std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable>& drawable,
+    std::shared_ptr<RSSurfaceRenderNode>& node)
+{
+    return subeThreadControlFrameRateEnable && purgeEnable_ && hasAvailableTexture && isLeashWindow &&
+    RSUifirstFrameRateControl::Instance().NeedRSUifirstControlFrameDrop(*node) &&
+    (subthreadProcessingNode_.find(id) == subthreadProcessingNode_.end()) &&
+    !drawable->IsSubThreadSkip();
+}
+
 void RSUifirstManager::DoPurgePendingPostNodes(std::unordered_map<NodeId,
     std::shared_ptr<RSSurfaceRenderNode>>& pendingNode)
 {
@@ -558,6 +573,12 @@ void RSUifirstManager::DoPurgePendingPostNodes(std::unordered_map<NodeId,
 
         auto& rsSubThreadCache = drawable->GetRsSubThreadCache();
         bool staticContent = surfaceParams->GetSurfaceCacheContentStatic();
+        bool subThreadControlFrameRateEnable = RSSystemProperties::GetSubThreadControlFrameRate();
+        bool hasAvailableTexture = rsSubThreadCache.HasCachedTexture() &&
+            rsSubThreadCache.GetCacheSurfaceAlphaInfo() != CACHED_SURFACE_IS_TRANSPARENT &&
+            rsSubThreadCache.GetCacheSurfaceProcessedNodes() > SUBTHREAD_CONTROL_FRAMERATE_NODE_LIMIT;
+        bool isLeashWindow = node->GetLastFrameUifirstFlag() == MultiThreadCacheType::LEASH_WINDOW;
+
         RS_TRACE_NAME_FMT("Purge node name: %s, PurgeEnable:%d, HasCachedTexture:%d, staticContent: %d %" PRIu64,
             surfaceParams->GetName().c_str(), purgeEnable_,
             rsSubThreadCache.HasCachedTexture(), staticContent, drawable->GetId());
@@ -566,6 +587,11 @@ void RSUifirstManager::DoPurgePendingPostNodes(std::unordered_map<NodeId,
             (subthreadProcessingNode_.find(id) == subthreadProcessingNode_.end()) &&
             !rsSubThreadCache.IsSubThreadSkip()) {
             RS_OPTIONAL_TRACE_NAME_FMT("Purge node name %s", surfaceParams->GetName().c_str());
+            it = pendingNode.erase(it);
+        } else if (SubThreadControlFrameRate(subThreadControlFrameRateEnable, hasAvailableTexture, isLeashWindow,
+            id, rsSubThreadCache, node)) {
+            RS_OPTIONAL_TRACE_NAME_FMT("Purge frame drop node name %s", surfaceParams->GetName().c_str());
+            waitForAnimationEndNode_ = std::make_pair(id, node);
             it = pendingNode.erase(it);
         } else {
             ++it;
@@ -1665,6 +1691,12 @@ void RSUifirstManager::UpdateUifirstNodes(RSSurfaceRenderNode& node, bool ancest
     if (RSUifirstManager::IsArkTsCardCache(node, ancestorNodeHasAnimation)) {
         ProcessFirstFrameCache(node, MultiThreadCacheType::ARKTS_CARD);
         return;
+    }
+    if (RSSystemProperties::GetSubTheadControlFrameRate() && !RSUifirstFrameRateControl::Instance().JudgeStartAnimation() &&
+        !RSUifirstFrameRateControl::Instance().JudgeStopAnimation() && !RSUifirstFrameRateControl::Instance().JudgeMultTaskAnimation() &&
+        waitForAnimationEndNode_.second != nullptr) {
+        UifirstStateChange(*(waitForAnimationEndNode_.second), MultiThreadCacheType::LEASH_WINDOW);
+        waitForAnimationEndNode_.second = nullptr;
     }
     UifirstStateChange(node, MultiThreadCacheType::NONE);
 }
