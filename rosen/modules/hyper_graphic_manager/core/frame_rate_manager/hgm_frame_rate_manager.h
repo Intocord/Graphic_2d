@@ -310,7 +310,7 @@ private:
     HgmAppPageUrlStrategy appPageUrlStrategy_;
 
     uint32_t lastLTPORefreshRate_ = 0;
-    long lastLtpoVoteTime_ = 0;
+    long lastLTPOVoteTime_ = 0;
 };
 } // namespace Rosen
 } // namespace OHOS

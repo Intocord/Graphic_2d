@@ -43,7 +43,7 @@ public:
  * @tc.type: FUNC
  * @tc.require:
  */
-HWTEST_F(HgmFrameVoterTest, MergeRangeByPriority, Function | SmallTest | Level1)
+HWTEST_F(HgmFrameVoterTest, TestMergeRangeByPriority, Function | SmallTest | Level1)
 {
     VoteRange voteRange0 = { OLED_40_HZ, OLED_120_HZ };
     VoteRange voteRange1 = { OLED_30_HZ, OLED_40_HZ };
@@ -79,7 +79,7 @@ HWTEST_F(HgmFrameVoterTest, MergeRangeByPriority, Function | SmallTest | Level1)
  * @tc.type: FUNC
  * @tc.require:
  */
-HWTEST_F(HgmFrameVoterTest, ChangePriority, Function | SmallTest | Level1)
+HWTEST_F(HgmFrameVoterTest, TestChangePriority, Function | SmallTest | Level1)
 {
     constexpr uint32_t DEFAULT_PRIORITY = 0;
     constexpr uint32_t VOTER_SCENE_PRIORITY_BEFORE_PACKAGES = 1;

@@ -671,7 +671,7 @@ HWTEST_F(HgmFrameRateMgrTest, CleanPidCallbackTest, Function | SmallTest | Level
     std::string savedScreenStrategyId = mgr->curScreenStrategyId_;
     ASSERT_EQ(savedScreenStrategyId, defaultScreenStrategyId);
     mgr->curScreenStrategyId_ = invalidScreenStrategyId;
-    mgr->UpdateVoteRule(mgr->curScreenStrategyId_, mgr->curRefreshRateMode_);
+    mgr->hgmFrameVoter_.UpdateVoteRule(mgr->curScreenStrategyId_, mgr->curRefreshRateMode_);
     if (hgm.mPolicyConfigData_ == nullptr) {
         return;
     }
@@ -679,7 +679,7 @@ HWTEST_F(HgmFrameRateMgrTest, CleanPidCallbackTest, Function | SmallTest | Level
     std::shared_ptr<PolicyConfigData> cachedPolicyConfigData = nullptr;
     std::swap(hgm.mPolicyConfigData_, cachedPolicyConfigData);
     EXPECT_EQ(hgm.mPolicyConfigData_, nullptr);
-    mgr->UpdateVoteRule();
+    mgr->hgmFrameVoter_.UpdateVoteRule(mgr->curScreenStrategyId_, mgr->curRefreshRateMode_);
     mgr->curScreenStrategyId_ = savedScreenStrategyId;
     std::swap(hgm.mPolicyConfigData_, cachedPolicyConfigData);
     EXPECT_NE(hgm.mPolicyConfigData_, nullptr);
@@ -767,7 +767,7 @@ HWTEST_F(HgmFrameRateMgrTest, ProcessRefreshRateVoteTest, Function | SmallTest |
     VoteInfo resultVoteInfo;
     VoteRange voteRange = { OLED_MIN_HZ, OLED_MAX_HZ };
     bool voterGamesEffective = false;
-    auto voterIter = std::find(mgr.voters_.begin(), mgr.voters_.end(), "VOTER_GAMES");
+    auto voterIter = std::find(mgr.hgmFrameVoter_.voters_.begin(), mgr.hgmFrameVoter_.voters_.end(), "VOTER_GAMES");
     mgr.hgmFrameVoter_.ProcessVoteIter(voterIter, resultVoteInfo, voteRange, voterGamesEffective);
     mgr.DeliverRefreshRateVote({"VOTER_GAMES", OLED_120_HZ, OLED_90_HZ, OLED_NULL_HZ}, true);
     mgr.DeliverRefreshRateVote({"VOTER_THERMAL", OLED_120_HZ, OLED_90_HZ, OLED_NULL_HZ}, true);
@@ -779,7 +779,7 @@ HWTEST_F(HgmFrameRateMgrTest, ProcessRefreshRateVoteTest, Function | SmallTest |
     mgr.multiAppStrategy_.SetScreenSetting(screenSetting);
     EventInfo eventInfo2 = { .eventName = "VOTER_SCENE", .eventStatus = true, .description = testScene };
     mgr.HandleRefreshRateEvent(0, eventInfo2);
-    mgr.hgmFrameVoter_.ProcessVoteIter({"VOTER_ANCO", OLED_120_HZ, OLED_90_HZ, OLED_60_HZ}, true);
+    mgr.DeliverRefreshRateVote({"VOTER_ANCO", OLED_120_HZ, OLED_90_HZ, OLED_60_HZ}, true);
     auto resVoteInfo = mgr.ProcessRefreshRateVote();
     EXPECT_EQ(resVoteInfo.min, OLED_MIN_HZ);
     mgr.hgmFrameVoter_.ancoScenes_.emplace("VOTER_ANCO");
@@ -1298,11 +1298,11 @@ HWTEST_F(HgmFrameRateMgrTest, UpdateFrameRateWithDelay, Function | SmallTest | L
         return;
     }
     
-    frameRateMgr->isDragScene_ = false;
+    frameRateMgr->hgmFrameVoter_.isDragScene_ = false;
     ASSERT_EQ(frameRateMgr->UpdateFrameRateWithDelay(120), 120);
     ASSERT_EQ(frameRateMgr->UpdateFrameRateWithDelay(72), 72);
 
-    frameRateMgr->isDragScene_ = true;
+    frameRateMgr->hgmFrameVoter_.isDragScene_ = true;
     ASSERT_EQ(frameRateMgr->UpdateFrameRateWithDelay(120), 120);
     ASSERT_EQ(frameRateMgr->UpdateFrameRateWithDelay(72), 120);
 
