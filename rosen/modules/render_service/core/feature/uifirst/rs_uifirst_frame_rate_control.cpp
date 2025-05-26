@@ -44,7 +44,7 @@ bool RSUifirstFrameRateControl::GetUifirstFrameDropInternal(int frameInterval)
     return true;
 }
 
-void RSUifirstFrameRateControl::SubThreadFrameDropDecision(RSSurfaceRenderNode& node)
+bool RSUifirstFrameRateControl::SubThreadFrameDropDecision(RSSurfaceRenderNode& node)
 {
     bool inAnimation = JudgeStartAnimation() || JudgeStopAnimation() || JudgeMultTaskAnimation();
     bool hasMultipleSubSurfaces = JudgeMultiSubSurface(node);
