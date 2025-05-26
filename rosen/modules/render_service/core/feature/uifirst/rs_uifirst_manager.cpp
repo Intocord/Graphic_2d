@@ -32,8 +32,6 @@
 #include "pipeline/main_thread/rs_main_thread.h"
 #include "platform/common/rs_log.h"
 
-// need modify
-
 // use in mainthread, post subthread, not affect renderthread
 namespace OHOS {
 namespace Rosen {
