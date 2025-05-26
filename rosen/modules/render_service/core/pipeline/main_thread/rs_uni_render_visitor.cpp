@@ -805,6 +805,7 @@ void RSUniRenderVisitor::QuickPrepareDisplayRenderNode(RSDisplayRenderNode& node
     appWindowZOrder_ = 0;
     hasSkipLayer_ = false;
     hwcVisitor_->curZOrderForHwcEnableByFilter_ = 0;
+    // displayNode设置zOrderForHwcEnableByFilter为0，下个节点开始自增
     node.GetHwcRecorder().SetZOrderForHwcEnableByFilter(hwcVisitor_->curZOrderForHwcEnableByFilter_++);
     node.UpdateRotation();
     if (!(RSMainThread::Instance()->IsRequestedNextVSync())) {
