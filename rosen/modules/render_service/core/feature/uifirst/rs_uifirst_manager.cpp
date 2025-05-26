@@ -1696,6 +1696,7 @@ void RSUifirstManager::UpdateUifirstNodes(RSSurfaceRenderNode& node, bool ancest
         waitForAnimationEndNode_.second != nullptr) {
         UifirstStateChange(*(waitForAnimationEndNode_.second), MultiThreadCacheType::LEASH_WINDOW);
         waitForAnimationEndNode_.second = nullptr;
+        return;
     }
     UifirstStateChange(node, MultiThreadCacheType::NONE);
 }
