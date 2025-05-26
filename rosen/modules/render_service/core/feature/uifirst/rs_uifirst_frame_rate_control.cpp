@@ -49,8 +49,6 @@ bool RSUifirstFrameRateControl::SubThreadFrameDropDecision(RSSurfaceRenderNode& 
     bool inAnimation = JudgeStartAnimation() || JudgeStopAnimation() || JudgeMultTaskAnimation();
     bool hasMultipleSubSurfaces = JudgeMultiSubSurface(node);
     bool canDropFrame = GetUifirstFrameDropInternal(RSSystemProperties::GetSubThreadDropFrameInterval());
-
-    RS_TRACE_NAME_FMT("inAnimation : %d, freshOnlyOnce : %d", inAnimation, forceFreashOnce_);
     
     return inAnimation && (forceFreashOnce_ || (!hasMultipleSubSurfaces && canDropFrame));
 }
