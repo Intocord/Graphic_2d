@@ -1322,8 +1322,8 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByFilterRect007, TestSize.Level
 
     std::shared_ptr<RSFilter> filter = RSFilter::CreateBlurFilter(1.0f, 1.0f);
     filterNode->GetMutableRenderProperties().SetBackgroundFilter(filter);
-    surfaceNode2.GetHwcRecorder().SetZOrderForHwcEnableByFilter(1);
-    filterNode.GetHwcRecorder().SetZOrderForHwcEnableByFilter(2);
+    surfaceNode2->GetHwcRecorder().SetZOrderForHwcEnableByFilter(1);
+    filterNode->GetHwcRecorder().SetZOrderForHwcEnableByFilter(2);
     rsUniRenderVisitor->hwcVisitor_->UpdateHwcNodeEnableByFilterRect(surfaceNode1, *filterNode, 2);
     ASSERT_TRUE(surfaceNode2->IsHardwareForcedDisabled());
 }
@@ -1363,13 +1363,13 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByFilterRect008, TestSize.Level
 
     std::shared_ptr<RSFilter> filter = RSFilter::CreateBlurFilter(1.0f, 1.0f);
     filterNode->GetMutableRenderProperties().SetBackgroundFilter(filter);
-    surfaceNode2.GetHwcRecorder().SetZOrderForHwcEnableByFilter(3);
-    filterNode.GetHwcRecorder().SetZOrderForHwcEnableByFilter(2);
+    surfaceNode2->GetHwcRecorder().SetZOrderForHwcEnableByFilter(3);
+    filterNode->GetHwcRecorder().SetZOrderForHwcEnableByFilter(2);
     rsUniRenderVisitor->hwcVisitor_->UpdateHwcNodeEnableByFilterRect(surfaceNode1, *filterNode, 2);
     ASSERT_FALSE(surfaceNode2->IsHardwareForcedDisabled());
 
-    surfaceNode2.GetHwcRecorder().SetZOrderForHwcEnableByFilter(0);
-    filterNode.GetHwcRecorder().SetZOrderForHwcEnableByFilter(2);
+    surfaceNode2->GetHwcRecorder().SetZOrderForHwcEnableByFilter(0);
+    filterNode->GetHwcRecorder().SetZOrderForHwcEnableByFilter(2);
     rsUniRenderVisitor->hwcVisitor_->UpdateHwcNodeEnableByFilterRect(surfaceNode1, *filterNode, 2);
     ASSERT_FALSE(surfaceNode2->IsHardwareForcedDisabled());
 }
@@ -1408,22 +1408,22 @@ HWTEST_F(RSUniHwcVisitorTest, SubTreeSkippedQuickPrepareChildren, TestSize.Level
     // curSurfaceNode_ is nullptr SubTreeSkippedQuickPrepareChildren invalid
     rsUniRenderVisitor->curSurfaceNode_ = nullptr;
     rsUniHwcVisitor->SubTreeSkippedQuickPrepareChildren(*surfaceNode1);
-    ASSERT_EQ(surfaceNode2.GetHwcRecorder().GetZOrderForHwcEnableByFilter(), 0);
-    ASSERT_EQ(surfaceNode3.GetHwcRecorder().GetZOrderForHwcEnableByFilter(), 0);
+    ASSERT_EQ(surfaceNode2->GetHwcRecorder().GetZOrderForHwcEnableByFilter(), 0);
+    ASSERT_EQ(surfaceNode3->GetHwcRecorder().GetZOrderForHwcEnableByFilter(), 0);
 
     // curSurfaceNode_ isn't AppWindow SubTreeSkippedQuickPrepareChildren invalid
     surfaceConfig.id = 4;
     auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(surfaceConfig);
     rsUniRenderVisitor->curSurfaceNode_ = surfaceNode;
     rsUniHwcVisitor->SubTreeSkippedQuickPrepareChildren(*surfaceNode1);
-    ASSERT_EQ(surfaceNode2.GetHwcRecorder().GetZOrderForHwcEnableByFilter(), 0);
-    ASSERT_EQ(surfaceNode3.GetHwcRecorder().GetZOrderForHwcEnableByFilter(), 0);
+    ASSERT_EQ(surfaceNode2->GetHwcRecorder().GetZOrderForHwcEnableByFilter(), 0);
+    ASSERT_EQ(surfaceNode3->GetHwcRecorder().GetZOrderForHwcEnableByFilter(), 0);
 
     // curSurfaceNode_ is AppWindow SubTreeSkippedQuickPrepareChildren
     surfaceNode->nodeType_ = RSSurfaceNodeType::APP_WINDOW_NODE;
     rsUniHwcVisitor->SubTreeSkippedQuickPrepareChildren(*surfaceNode1);
-    ASSERT_EQ(surfaceNode2.GetHwcRecorder().GetZOrderForHwcEnableByFilter(), 1);
-    ASSERT_EQ(surfaceNode3.GetHwcRecorder().GetZOrderForHwcEnableByFilter(), 2);
+    ASSERT_EQ(surfaceNode2->GetHwcRecorder().GetZOrderForHwcEnableByFilter(), 1);
+    ASSERT_EQ(surfaceNode3->GetHwcRecorder().GetZOrderForHwcEnableByFilter(), 2);
 }
 
 /**
@@ -1464,8 +1464,8 @@ HWTEST_F(RSUniHwcVisitorTest, QuickPrepareChildrenOnlyOrder, TestSize.Level2)
     rsUniHwcVisitor->curZOrderForHwcEnableByFilter_++;
     surfaceNode->nodeType_ = RSSurfaceNodeType::APP_WINDOW_NODE;
     rsUniHwcVisitor->SubTreeSkippedQuickPrepareChildren(*surfaceNode1);
-    ASSERT_NE(surfaceNode4.GetHwcRecorder().GetZOrderForHwcEnableByFilter(), 1);
-    ASSERT_EQ(surfaceNode3.GetHwcRecorder().GetZOrderForHwcEnableByFilter(), 1);
+    ASSERT_NE(surfaceNode4->GetHwcRecorder().GetZOrderForHwcEnableByFilter(), 1);
+    ASSERT_EQ(surfaceNode3->GetHwcRecorder().GetZOrderForHwcEnableByFilter(), 1);
 }
 
 /**
