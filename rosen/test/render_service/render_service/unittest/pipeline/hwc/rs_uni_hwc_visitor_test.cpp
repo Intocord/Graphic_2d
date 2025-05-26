@@ -1283,7 +1283,7 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByFilterRect006, TestSize.Level
     auto filterNode = std::make_shared<RSRenderNode>(id);
     ASSERT_NE(filterNode, nullptr);
     filterNode->SetOldDirtyInSurface(rect);
-    rsUniRenderVisitor->hwcVisitor_->UpdateHwcNodeEnableByFilterRect(surfaceNode1, *filterNode, 1);
+    rsUniRenderVisitor->hwcVisitor_->UpdateHwcNodeEnableByFilterRect(surfaceNode1, *filterNode, 2);
     ASSERT_TRUE(surfaceNode2->IsHardwareForcedDisabled());
 }
 
@@ -1324,7 +1324,7 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByFilterRect007, TestSize.Level
     filterNode->GetMutableRenderProperties().SetBackgroundFilter(filter);
     surfaceNode2.GetHwcRecorder().SetZOrderForHwcEnableByFilter(1);
     filterNode.GetHwcRecorder().SetZOrderForHwcEnableByFilter(2);
-    rsUniRenderVisitor->hwcVisitor_->UpdateHwcNodeEnableByFilterRect(surfaceNode1, *filterNode, 1);
+    rsUniRenderVisitor->hwcVisitor_->UpdateHwcNodeEnableByFilterRect(surfaceNode1, *filterNode, 2);
     ASSERT_TRUE(surfaceNode2->IsHardwareForcedDisabled());
 }
 
@@ -1365,12 +1365,12 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByFilterRect008, TestSize.Level
     filterNode->GetMutableRenderProperties().SetBackgroundFilter(filter);
     surfaceNode2.GetHwcRecorder().SetZOrderForHwcEnableByFilter(3);
     filterNode.GetHwcRecorder().SetZOrderForHwcEnableByFilter(2);
-    rsUniRenderVisitor->hwcVisitor_->UpdateHwcNodeEnableByFilterRect(surfaceNode1, *filterNode, 1);
+    rsUniRenderVisitor->hwcVisitor_->UpdateHwcNodeEnableByFilterRect(surfaceNode1, *filterNode, 2);
     ASSERT_FALSE(surfaceNode2->IsHardwareForcedDisabled());
 
     surfaceNode2.GetHwcRecorder().SetZOrderForHwcEnableByFilter(0);
     filterNode.GetHwcRecorder().SetZOrderForHwcEnableByFilter(2);
-    rsUniRenderVisitor->hwcVisitor_->UpdateHwcNodeEnableByFilterRect(surfaceNode1, *filterNode, 1);
+    rsUniRenderVisitor->hwcVisitor_->UpdateHwcNodeEnableByFilterRect(surfaceNode1, *filterNode, 2);
     ASSERT_FALSE(surfaceNode2->IsHardwareForcedDisabled());
 }
 
