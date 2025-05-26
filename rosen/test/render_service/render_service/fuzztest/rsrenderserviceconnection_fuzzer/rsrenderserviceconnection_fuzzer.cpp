@@ -39,6 +39,7 @@
 #include "ipc_callbacks/pointer_render/pointer_luminance_callback_stub.h"
 #endif
 #include "ipc_callbacks/rs_occlusion_change_callback_stub.h"
+#include "ipc_callbacks/rs_first_frame_commit_callback_stub.h"
 #include "pipeline/main_thread/rs_render_service.h"
 #include "pipeline/main_thread/rs_render_service_connection.h"
 #include "platform/ohos/rs_render_service_connect_hub.cpp"
@@ -475,15 +476,18 @@ bool DoSetScreenRefreshRate()
     ScreenId id = GetData<uint64_t>();
     int32_t sceneId = GetData<int32_t>();
     int32_t rate = GetData<int32_t>();
+    uint32_t refreshRate = GetData<uint32_t>();
     bool enabled = GetData<bool>();
     int32_t type = GetData<int32_t>();
+    int32_t refreshRateMode = GetData<int32_t>();
+    std::vector<int32_t> screenSupportedRates;
     rsConn_->SetScreenRefreshRate(id, sceneId, rate);
-    rsConn_->GetScreenCurrentRefreshRate(id);
-    rsConn_->GetScreenSupportedRefreshRates(id);
-    rsConn_->GetCurrentRefreshRateMode();
-    rsConn_->GetShowRefreshRateEnabled();
+    rsConn_->GetScreenCurrentRefreshRate(id, refreshRate);
+    rsConn_->GetScreenSupportedRefreshRates(id, screenSupportedRates);
+    rsConn_->GetCurrentRefreshRateMode(refreshRateMode);
+    rsConn_->GetShowRefreshRateEnabled(enabled);
     rsConn_->SetShowRefreshRateEnabled(enabled, type);
-    rsConn_->GetRealtimeRefreshRate(id);
+    rsConn_->GetRealtimeRefreshRate(id, refreshRate);
     return true;
 }
 
@@ -1316,6 +1320,33 @@ bool DoSetOverlayDisplayMode()
 }
 #endif
 
+class CustomFirstFrameCommitCallback : public RSFirstFrameCommitCallbackStub {
+public:
+    explicit CustomFirstFrameCommitCallback(const FirstFrameCommitCallback& callback) : cb_(callback) {}
+    ~CustomFirstFrameCommitCallback() override {};
+
+    void OnFirstFrameCommit(uint64_t screenId, int64_t timestamp) override
+    {
+        if (cb_ != nullptr) {
+            cb_(screenId, timestamp);
+        }
+    }
+
+private:
+    FirstFrameCommitCallback cb_;
+};
+
+bool DoRegisterFirstFrameCommitCallback()
+{
+    if (rsConn_ == nullptr) {
+        return false;
+    }
+    FirstFrameCommitCallback callback = [](uint64_t screenId, int64_t timestamp) {};
+    sptr<CustomFirstFrameCommitCallback> cb = new CustomFirstFrameCommitCallback(callback);
+    rsConn_->RegisterFirstFrameCommitCallback(cb);
+    return true;
+}
+
 void DoFuzzerTest1()
 {
     DoRegisterApplicationAgent();
@@ -1426,6 +1457,7 @@ void DoFuzzerTest3()
 #ifdef RS_ENABLE_OVERLAY_DISPLAY
     DoSetOverlayDisplayMode();
 #endif
+    DoRegisterFirstFrameCommitCallback();
 }
 } // namespace Rosen
 } // namespace OHOS

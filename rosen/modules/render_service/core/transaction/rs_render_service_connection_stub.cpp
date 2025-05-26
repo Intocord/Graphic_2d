@@ -167,6 +167,7 @@ static constexpr std::array descriptorCheckList = {
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REGISTER_TYPEFACE),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::UNREGISTER_TYPEFACE),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REFRESH_RATE_UPDATE_CALLBACK),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::ON_FIRST_FRAME_COMMIT),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REGISTER_FRAME_RATE_LINKER_EXPECTED_FPS_CALLBACK),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_ACTIVE_DIRTY_REGION_INFO),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_GLOBAL_DIRTY_REGION_INFO),
@@ -915,7 +916,9 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 ret = ERR_INVALID_DATA;
                 break;
             }
-            SetScreenRefreshRate(id, sceneId, rate);
+            if (SetScreenRefreshRate(id, sceneId, rate) != ERR_OK) {
+                RS_LOGE("RSRenderServiceConnectionStub::SetScreenRefreshRate failed!");
+            }
             break;
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_REFRESH_RATE_MODE): {
@@ -925,7 +928,9 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 ret = ERR_INVALID_DATA;
                 break;
             }
-            SetRefreshRateMode(mode);
+            if (SetRefreshRateMode(mode) != ERR_OK) {
+                RS_LOGE("RSRenderServiceConnectionStub::SetRefreshRateMode failed!");
+            }
             break;
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SYNC_FRAME_RATE_RANGE): {
@@ -954,8 +959,10 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 ret = ERR_INVALID_DATA;
                 break;
             }
-            SyncFrameRateRange(id, {min, max, preferred, type, static_cast<ComponentScene>(componentScene)},
-                animatorExpectedFrameRate);
+            if (SyncFrameRateRange(id, {min, max, preferred, type, static_cast<ComponentScene>(componentScene)},
+                animatorExpectedFrameRate) != ERR_OK) {
+                RS_LOGE("RSRenderServiceConnectionStub::SyncFrameRateRange failed!");
+            }
             break;
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::UNREGISTER_FRAME_RATE_LINKER): {
@@ -971,7 +978,9 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 ret = ERR_INVALID_DATA;
                 break;
             }
-            UnregisterFrameRateLinker(id);
+            if (UnregisterFrameRateLinker(id) != ERR_OK) {
+                RS_LOGE("RSRenderServiceConnectionStub::UnregisterFrameRateLinker failed!");
+            }
             break;
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_CURRENT_REFRESH_RATE): {
@@ -981,16 +990,18 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 ret = ERR_INVALID_DATA;
                 break;
             }
-            uint32_t refreshRate = GetScreenCurrentRefreshRate(id);
-            if (!reply.WriteUint32(refreshRate)) {
+            uint32_t rate = 0;
+            ErrCode refreshRate = GetScreenCurrentRefreshRate(id, rate);
+            if (refreshRate != ERR_OK || !reply.WriteUint32(refreshRate)) {
                 RS_LOGE("RSRenderServiceConnectionStub::GET_SCREEN_CURRENT_REFRESH_RATE Write refreshRate failed!");
                 ret = ERR_INVALID_REPLY;
             }
             break;
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_CURRENT_REFRESH_RATE_MODE): {
-            int32_t refreshRateMode = GetCurrentRefreshRateMode();
-            if (!reply.WriteInt32(refreshRateMode)) {
+            int32_t refreshRateMode = 0;
+            ErrCode result = GetCurrentRefreshRateMode(refreshRateMode);
+            if (result != ERR_OK || !reply.WriteInt32(refreshRateMode)) {
                 RS_LOGE("RSRenderServiceConnectionStub::GET_CURRENT_REFRESH_RATE_MODE Write refreshRateMode failed!");
                 ret = ERR_INVALID_REPLY;
             }
@@ -1003,13 +1014,14 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 ret = ERR_INVALID_DATA;
                 break;
             }
-            std::vector<int32_t> rates = GetScreenSupportedRefreshRates(id);
-            if (!reply.WriteUint64(static_cast<uint64_t>(rates.size()))) {
+            std::vector<int32_t> screenSupportedRates;
+            ErrCode rates = GetScreenSupportedRefreshRates(id, screenSupportedRates);
+            if (rates != ERR_OK || !reply.WriteUint64(static_cast<uint64_t>(screenSupportedRates.size()))) {
                 RS_LOGE("RSRenderServiceConnectionStub::GET_SCREEN_SUPPORTED_REFRESH_RATES Write rates failed!");
                 ret = ERR_INVALID_REPLY;
                 break;
             }
-            for (auto ratesIter : rates) {
+            for (auto ratesIter : screenSupportedRates) {
                 if (!reply.WriteInt32(ratesIter)) {
                     RS_LOGE(
                         "RSRenderServiceConnectionStub::GET_SCREEN_SUPPORTED_REFRESH_RATES Write ratesIter failed!");
@@ -1020,8 +1032,9 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             break;
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SHOW_REFRESH_RATE_ENABLED): {
-            bool enabled = GetShowRefreshRateEnabled();
-            if (!reply.WriteBool(enabled)) {
+            bool enabled = false;
+            ErrCode result = GetShowRefreshRateEnabled(enabled);
+            if (result != ERR_OK || !reply.WriteBool(enabled)) {
                 RS_LOGE("RSRenderServiceConnectionStub::GET_SHOW_REFRESH_RATE_ENABLED Write enabled failed!");
                 ret = ERR_INVALID_REPLY;
             }
@@ -1035,7 +1048,9 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 ret = ERR_INVALID_DATA;
                 break;
             }
-            SetShowRefreshRateEnabled(enabled, type);
+            if (SetShowRefreshRateEnabled(enabled, type) != ERR_OK) {
+                RS_LOGE("RSRenderServiceConnectionStub::SetShowRefreshRateEnabled failed!");
+            }
             break;
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_REALTIME_REFRESH_RATE): {
@@ -1045,8 +1060,9 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 ret = ERR_INVALID_DATA;
                 break;
             }
-            uint32_t refreshRate = GetRealtimeRefreshRate(id);
-            if (!reply.WriteUint32(refreshRate)) {
+            uint32_t rate = 0;
+            ErrCode refreshRate = GetRealtimeRefreshRate(id, rate);
+            if (refreshRate != ERR_OK || !reply.WriteUint32(refreshRate)) {
                 RS_LOGE("RSRenderServiceConnectionStub::GET_REALTIME_REFRESH_RATE Read refreshRate failed!");
                 ret = ERR_INVALID_REPLY;
             }
@@ -2631,7 +2647,9 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 ret = ERR_INVALID_DATA;
                 break;
             }
-            NotifyLightFactorStatus(lightFactorStatus);
+            if (NotifyLightFactorStatus(lightFactorStatus) != ERR_OK) {
+                RS_LOGE("RSRenderServiceConnectionStub::NotifyLightFactorStatus failed!");
+            }
             break;
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_PACKAGE_EVENT) : {
@@ -2661,7 +2679,9 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 ret = ERR_INVALID_DATA;
                 break;
             }
-            NotifyPackageEvent(listSize, packageList);
+            if (NotifyPackageEvent(listSize, packageList) != ERR_OK) {
+                RS_LOGE("RSRenderServiceConnectionStub::NotifyPackageEvent failed!");
+            }
             break;
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_APP_STRATEGY_CONFIG_CHANGE_EVENT) : {
@@ -2695,7 +2715,9 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 ret = ERR_INVALID_STATE;
                 break;
             }
-            NotifyAppStrategyConfigChangeEvent(pkgName, listSize, newConfig);
+            if (NotifyAppStrategyConfigChangeEvent(pkgName, listSize, newConfig) != ERR_OK) {
+                RS_LOGE("RSRenderServiceConnectionStub::NotifyAppStrategyConfigChangeEvent failed!");
+            }
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_REFRESH_RATE_EVENT) : {
             std::string eventName;
@@ -2712,7 +2734,9 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             EventInfo eventInfo = {
                 eventName, eventStatus, minRefreshRate, maxRefreshRate, description
             };
-            NotifyRefreshRateEvent(eventInfo);
+            if (NotifyRefreshRateEvent(eventInfo) != ERR_OK) {
+                RS_LOGE("RSRenderServiceConnectionStub::NotifyRefreshRateEvent failed!");
+            }
             break;
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_SOFT_VSYNC_EVENT) : {
@@ -2733,7 +2757,9 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 ret = ERR_INVALID_DATA;
                 break;
             }
-            NotifyDynamicModeEvent(enableDynamicMode);
+            if (NotifyDynamicModeEvent(enableDynamicMode) != ERR_OK) {
+                RS_LOGE("RSRenderServiceConnectionStub::NotifyDynamicModeEvent failed!");
+            }
             break;
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_TOUCH_EVENT) : {
@@ -2744,7 +2770,9 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 ret = ERR_INVALID_DATA;
                 break;
             }
-            NotifyTouchEvent(touchStatus, touchCnt);
+            if (NotifyTouchEvent(touchStatus, touchCnt) != ERR_OK) {
+                RS_LOGE("RSRenderServiceConnectionStub::NotifyTouchEvent failed!");
+            }
             break;
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::NOTIFY_HGMCONFIG_EVENT) : {
@@ -2770,8 +2798,8 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 ret = ERR_NULL_OBJECT;
                 break;
             }
-            int32_t status = RegisterHgmConfigChangeCallback(callback);
-            if (!reply.WriteInt32(status)) {
+            ErrCode status = RegisterHgmConfigChangeCallback(callback);
+            if (status != ERR_OK || !reply.WriteInt32(status)) {
                 RS_LOGE("RSRenderServiceConnectionStub::REGISTER_HGM_CFG_CALLBACK Write status failed!");
                 ret = ERR_INVALID_REPLY;
             }
@@ -2790,8 +2818,8 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 ret = ERR_NULL_OBJECT;
                 break;
             }
-            int32_t status = RegisterHgmRefreshRateModeChangeCallback(callback);
-            if (!reply.WriteInt32(status)) {
+            ErrCode status = RegisterHgmRefreshRateModeChangeCallback(callback);
+            if (status != ERR_OK || !reply.WriteInt32(status)) {
                 RS_LOGE("RSRenderServiceConnectionStub::REFRESH_RATE_MODE_CHANGE_CALLBACK Write status failed!");
                 ret = ERR_INVALID_REPLY;
             }
@@ -2812,9 +2840,29 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             if (remoteObject != nullptr) {
                 callback = iface_cast<RSIHgmConfigChangeCallback>(remoteObject);
             }
-            int32_t status = RegisterHgmRefreshRateUpdateCallback(callback);
-            if (!reply.WriteInt32(status)) {
+            ErrCode status = RegisterHgmRefreshRateUpdateCallback(callback);
+            if (status != ERR_OK || !reply.WriteInt32(status)) {
                 RS_LOGE("RSRenderServiceConnectionStub::REFRESH_RATE_UPDATE_CALLBACK Write status failed!");
+                ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::ON_FIRST_FRAME_COMMIT) : {
+            sptr<RSIFirstFrameCommitCallback> callback = nullptr;
+            sptr<IRemoteObject> remoteObject = nullptr;
+            bool readRemoteObject{false};
+            if (!data.ReadBool(readRemoteObject)) {
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            if (readRemoteObject) {
+                remoteObject = data.ReadRemoteObject();
+            }
+            if (remoteObject != nullptr) {
+                callback = iface_cast<RSIFirstFrameCommitCallback>(remoteObject);
+            }
+            int32_t status = RegisterFirstFrameCommitCallback(callback);
+            if (!reply.WriteInt32(status)) {
                 ret = ERR_INVALID_REPLY;
             }
             break;
@@ -2837,8 +2885,8 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             if (remoteObject != nullptr) {
                 callback = iface_cast<RSIFrameRateLinkerExpectedFpsUpdateCallback>(remoteObject);
             }
-            int32_t status = RegisterFrameRateLinkerExpectedFpsUpdateCallback(dstPid, callback);
-            if (!reply.WriteInt32(status)) {
+            ErrCode status = RegisterFrameRateLinkerExpectedFpsUpdateCallback(dstPid, callback);
+            if (status != ERR_OK || !reply.WriteInt32(status)) {
                 RS_LOGE("RSRenderServiceConnectionStub::REGISTER_FRAME_RATE_LINKER_EXPECTED_FPS_CALLBACK Write status "
                         "failed!");
                 ret = ERR_INVALID_REPLY;
