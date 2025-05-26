@@ -131,7 +131,7 @@ HWTEST_F(RSHwcRecorderTest, IsIntersectWithPreviousFilter_001, TestSize.Level1)
  * @tc.name: SetZOrderForHwcEnableByFilter_001
  * @tc.desc: test SetZOrderForHwcEnableByFilter
  * @tc.type:FUNC
- * @tc.require:
+ * @tc.require: issuesIC9PJ3
  */
 HWTEST_F(RSHwcRecorderTest, SetZOrderForHwcEnableByFilter_001, TestSize.Level1)
 {
@@ -145,7 +145,7 @@ HWTEST_F(RSHwcRecorderTest, SetZOrderForHwcEnableByFilter_001, TestSize.Level1)
  * @tc.name: GetZOrderForHwcEnableByFilter_001
  * @tc.desc: test GetZOrderForHwcEnableByFilter
  * @tc.type:FUNC
- * @tc.require:
+ * @tc.require: issuesIC9PJ3
  */
 HWTEST_F(RSHwcRecorderTest, GetZOrderForHwcEnableByFilter_001, TestSize.Level1)
 {
