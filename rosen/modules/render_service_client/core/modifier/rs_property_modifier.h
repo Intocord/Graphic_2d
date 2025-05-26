@@ -1024,7 +1024,7 @@ protected:
      * @return The type of the modifier.
      */
     RSModifierType GetModifierType() const override;
-    
+
     /**
      * @brief Create a new render modifier.
      *
@@ -1054,6 +1054,18 @@ private:
     void OnDetachFromNode() override;
 };
 
+class RSC_EXPORT RSForegroundUIFilterModifier : public RSForegroundModifier {
+public:
+    explicit RSForegroundUIFilterModifier(const std::shared_ptr<RSPropertyBase>& property);
+    virtual ~RSForegroundUIFilterModifier() = default;
+protected:
+    RSModifierType GetModifierType() const override;
+    std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override;
+private:
+    void OnAttachToNode(const std::weak_ptr<RSNode>& target) override;
+    void OnDetachFromNode() override;
+};
+
 /**
  * @class RSUseShadowBatchingModifier
  *
@@ -1067,7 +1079,7 @@ public:
      * @param property A shared pointer to the RSPropertyBase object.
      */
     explicit RSUseShadowBatchingModifier(const std::shared_ptr<RSPropertyBase>& property);
-    
+
     /**
      * @brief Destructor for RSUseShadowBatchingModifier.
      */
@@ -3499,11 +3511,44 @@ protected:
     std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override;
 };
 
+<<<<<<< HEAD
 /**
  * @class RSVisibleModifier
  *
  * @brief The class for visibility modifiers.
  */
+=======
+class RS_EXPORT RSHDRUIBrightnessModifier : public RSForegroundModifier {
+    public:
+        /**
+         * @brief Construct a new RSHDRUIBrightnessModifier instance.
+         *
+         * @param property A shared pointer to the RSPropertyBase object.
+         */
+        explicit RSHDRUIBrightnessModifier(const std::shared_ptr<RSPropertyBase>& property);
+    
+        /**
+         * @brief Destructor for RSHDRUIBrightnessModifier.
+         */
+        virtual ~RSHDRUIBrightnessModifier() = default;
+    
+    protected:
+        /**
+         * @brief Get the type of the modifier.
+         *
+         * @return The type of the modifier.
+         */
+        RSModifierType GetModifierType() const override;
+    
+        /**
+         * @brief Create a new render modifier.
+         *
+         * @return A shared pointer to the created RSRenderModifier.
+         */
+        std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override;
+    };
+
+>>>>>>> 2821cbbf9f263bc0f8d5be3a38628d2470dcc337
 class RSC_EXPORT RSVisibleModifier : public RSAppearanceModifier {
 public:
     /**
