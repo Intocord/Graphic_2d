@@ -1097,6 +1097,7 @@ private:
     int32_t preparedDisplayOffsetY_ = 0;
     uint32_t disappearingTransitionCount_ = 0;
     float globalAlpha_ = 1.0f;
+    bool globalAlphaChangeFlag_ = false;
     // collect subtree's surfaceNode including itself
     int subSurfaceCnt_ = 0;
     uint32_t cacheSurfaceThreadIndex_ = UNI_MAIN_THREAD_INDEX;

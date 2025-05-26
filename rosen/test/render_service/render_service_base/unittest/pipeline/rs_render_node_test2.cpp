@@ -489,6 +489,32 @@ HWTEST_F(RSRenderNodeTest2, UpdateDrawRectAndDirtyRegion002, TestSize.Level1)
 }
 
 /**
+ * @tc.name: UpdateDrawRectAndDirtyRegion003
+ * @tc.desc: test UpdateDrawRectAndDirtyRegion with global alpha changed
+ * @tc.type: FUNC
+ * @tc.require: issueICAJPW
+ */
+HWTEST_F(RSRenderNodeTest2, UpdateDrawRectAndDirtyRegion003, TestSize.Level1)
+{
+    constexpr int defaultRectWidth{1000};
+    constexpr int defaultRectHeight{1000};
+    const RectI defaultRect{0, 0, defaultRectWidth, defaultRectHeight};
+
+    RSRenderNode node(id, context);
+    node.SetClean();
+    node.isSelfDrawingNode_ = false;
+    node.absDrawRect_ = defaultRect;
+    node.shouldPaint_ = true;
+    node.globalAlphaChangeFlag_ = true;
+
+    std::shared_ptr<RSDirtyRegionManager> rsDirtyManager = std::make_shared<RSDirtyRegionManager>();
+    RectI clipRect{defaultRect};
+    Drawing::Matrix matrix;
+    EXPECT_EQ(node.UpdateDrawRectAndDirtyRegion(*rsDirtyManager, false, clipRect, matrix), false);
+    EXPECT_EQ(rsDirtyManager->currentFrameDirtyRegion_, defaultRect);
+}
+
+/**
  * @tc.name: UpdateDrawRect001
  * @tc.desc: test
  * @tc.type: FUNC

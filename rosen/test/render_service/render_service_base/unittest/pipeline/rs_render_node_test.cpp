@@ -2767,6 +2767,26 @@ HWTEST_F(RSRenderNodeTest, MarkFilterCacheFlags002, TestSize.Level1)
 }
 
 /**
+ * @tc.name: SetGlobalAlpha001
+ * @tc.desc: test SetGlobalAlpha
+ * @tc.type: FUNC
+ * @tc.require: issueICAJPW
+ */
+HWTEST_F(RSRenderNodeTest, SetGlobalAlpha001, TestSize.Level1)
+{
+    constexpr float srcGlobalAlpha{0.9f};
+    constexpr float dstGlobalAlpha{0.5f};
+
+    RSRenderNode node(id, context);
+    node.SetGlobalAlpha(srcGlobalAlpha);
+    EXPECT_EQ(node.GetGlobalAlpha(), srcGlobalAlpha);
+    node.SetGlobalAlpha(srcGlobalAlpha);
+    EXPECT_EQ(node.globalAlphaChangeFlag_, false);
+    node.SetGlobalAlpha(dstGlobalAlpha);
+    EXPECT_EQ(node.globalAlphaChangeFlag_, true);
+}
+
+/**
  * @tc.name: CheckFilterCacheAndUpdateDirtySlots
  * @tc.desc: test
  * @tc.type: FUNC
