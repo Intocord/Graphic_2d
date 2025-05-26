@@ -222,6 +222,8 @@
       *HgmFrameVoter::ChangePriority*;
       *HgmFrameVoter::UpdateVoteRule*;
 
+      *HgmVoter::MergeRangeByPriority*;
+
       *RSFrameRateVote::CancelVoteRate*;
       *RSFrameRateVote::NotifyRefreshRateEvent*;
       *RSFrameRateVote::RSFrameRateVote*;
