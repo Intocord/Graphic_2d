@@ -40,7 +40,7 @@ namespace {
     constexpr int32_t IDEAL_60_PERIOD = 16666666;
 
 }
-class HyperGraphicManagerTest : public testing::Test {
+class HyperGraphicManagerTest : public HgmTestBase {
 public:
     static void SetUpTestCase();
     static void TearDownTestCase();
@@ -48,7 +48,10 @@ public:
     void TearDown();
 };
 
-void HyperGraphicManagerTest::SetUpTestCase() {}
+void HyperGraphicManagerTest::SetUpTestCase()
+{
+    HgmTestBase::SetUpTestCase();
+}
 void HyperGraphicManagerTest::TearDownTestCase() {}
 void HyperGraphicManagerTest::SetUp() {}
 void HyperGraphicManagerTest::TearDown() {}
