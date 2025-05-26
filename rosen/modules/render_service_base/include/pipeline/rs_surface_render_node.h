@@ -1320,6 +1320,9 @@ private:
     void UpdateRenderParams() override;
     void UpdateChildHardwareEnabledNode(NodeId id, bool isOnTree);
     std::unordered_set<NodeId> GetAllSubSurfaceNodeIds() const;
+#ifndef ROSEN_CROSS_PLATFORM
+    void UpdatePropertyFromConsumer();
+#endif
     std::mutex mutexRT_;
     std::mutex mutexUI_;
     std::mutex mutexClear_;
