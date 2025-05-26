@@ -1322,6 +1322,7 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByFilterRect007, TestSize.Level
 
     std::shared_ptr<RSFilter> filter = RSFilter::CreateBlurFilter(1.0f, 1.0f);
     filterNode->GetMutableRenderProperties().SetBackgroundFilter(filter);
+    filterNode->GetHwcRecorder().SetBlendWithBackground(true);
     surfaceNode2->GetHwcRecorder().SetZOrderForHwcEnableByFilter(1);
     filterNode->GetHwcRecorder().SetZOrderForHwcEnableByFilter(2);
     rsUniRenderVisitor->hwcVisitor_->UpdateHwcNodeEnableByFilterRect(surfaceNode1, *filterNode, 2);
@@ -1363,6 +1364,7 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByFilterRect008, TestSize.Level
 
     std::shared_ptr<RSFilter> filter = RSFilter::CreateBlurFilter(1.0f, 1.0f);
     filterNode->GetMutableRenderProperties().SetBackgroundFilter(filter);
+    filterNode->GetHwcRecorder().SetBlendWithBackground(true);
     surfaceNode2->GetHwcRecorder().SetZOrderForHwcEnableByFilter(3);
     filterNode->GetHwcRecorder().SetZOrderForHwcEnableByFilter(2);
     rsUniRenderVisitor->hwcVisitor_->UpdateHwcNodeEnableByFilterRect(surfaceNode1, *filterNode, 2);
