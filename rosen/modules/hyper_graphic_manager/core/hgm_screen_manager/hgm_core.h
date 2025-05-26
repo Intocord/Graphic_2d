@@ -66,6 +66,14 @@ public:
         return mPolicyConfigData_;
     }
 
+    const std::shared_ptr<PolicyConfigVisitorImpl>& GetPolicyConfigVisitor()
+    {
+        if (visitor != nullptr) {
+            visitor_ = std::make_shared<PolicyConfigVisitorImpl>(mPolicyConfigData_);
+        }
+        return visitor_;
+    }
+
     // called by RSMainThread
     void SetPendingScreenRefreshRate(uint32_t rate)
     {
@@ -357,6 +365,7 @@ private:
     static constexpr char configFileProduct[] = "/sys_prod/etc/graphic/hgm_policy_config.xml";
     std::unique_ptr<XMLParser> mParser_ = nullptr;
     std::shared_ptr<PolicyConfigData> mPolicyConfigData_ = nullptr;
+    std::shared_ptr<PolicyConfigVisitor> visitor_ = nullptr;
 
     int32_t customFrameRateMode_ = HGM_REFRESHRATE_MODE_AUTO;
     std::vector<ScreenId> screenIds_;

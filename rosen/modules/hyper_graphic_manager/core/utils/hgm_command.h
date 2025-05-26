@@ -16,13 +16,16 @@
 #ifndef HGM_COMMAND_H
 #define HGM_COMMAND_H
 
+#include <cinttypes>
 #include <inttypes.h>
+#include <memory>
 #include <string>
 #include <unordered_map>
 #include <vector>
 
-#include "screen_manager/screen_types.h"
 #include "animation/rs_frame_rate_range.h"
+#include "hgm_update_callback.h"
+#include "screen_manager/screen_types.h"
 
 namespace OHOS::Rosen {
 
@@ -125,7 +128,7 @@ public:
         // <bufferName, fps>
         std::unordered_map<std::string, int32_t> bufferFpsMap;
     };
-    // <"1", StrategyConfig>
+    // <"8", StrategyConfig>
     using StrategyConfigMap = std::unordered_map<std::string, StrategyConfig>;
 
     struct SceneConfig {
@@ -229,7 +232,7 @@ public:
         }
     }
 
-    int32_t SettingModeId2XmlModeId(int32_t settingModeId)
+    int32_t PolicyConfigVisitor::SettingModeId2XmlModeId(int32_t settingModeId)
     {
         if (settingModeId < 0 || settingModeId >= static_cast<int32_t>(refreshRateForSettings_.size())) {
             return 0;
@@ -237,7 +240,7 @@ public:
         return refreshRateForSettings_[settingModeId].second;
     }
 
-    int32_t XmlModeId2SettingModeId(int32_t xmlModeId)
+    int32_t PolicyConfigVisitor::XmlModeId2SettingModeId(int32_t xmlModeId)
     {
         auto iter = std::find_if(refreshRateForSettings_.begin(), refreshRateForSettings_.end(),
             [=] (auto nameModeId) { return nameModeId.second == xmlModeId; });
@@ -247,7 +250,7 @@ public:
         return 0;
     }
 
-    int32_t GetRefreshRateModeName(int32_t refreshRateModeId)
+    int32_t PolicyConfigVisitor::GetRefreshRateModeName(int32_t refreshRateModeId)
     {
         auto iter = std::find_if(refreshRateForSettings_.begin(), refreshRateForSettings_.end(),
             [=] (auto nameModeId) { return nameModeId.second == refreshRateModeId; });
@@ -257,5 +260,51 @@ public:
         return 0;
     }
 };
-} // namespace OHOS
+
+class PolicyConfigVisitor : public HgmUpdateCallback {
+public:
+    PolicyConfigVisitor() = default;
+    virtual ~PolicyConfigVisitor() = default;
+
+    virtual const std::shared_ptr<PolicyConfigData>& GetXmlData() const = 0;
+    virtual void SetSettingModeId(int32_t settingModeId) = 0;
+    virtual void ChangeScreen(const std::string& screenConfigType) = 0;
+    virtual HgmErrCode GetStrategyConfig(const std::string& strategyName,
+        PolicyConfigData::StrategyConfig& strategyRes) const = 0;
+    virtual const PolicyConfigData::ScreenSetting& GetScreenSetting() const = 0;
+    virtual const PolicyConfigData::DynamicSettingMap& GetAceSceneDynamicSettingMap(
+        const std::string& screenType) const = 0;
+    virtual HgmErrCode GetAppStrategyConfig(const std::string& pkgName,
+        const int32_t& appType, PolicyConfigData::StrategyConfig& StrategyRes) const = 0;
+    virtual std::string GetGameNodeName(const std::string& pkgName) const = 0;
+};
+
+class PolicyConfigVisitorImpl : public PolicyConfigVisitor {
+public:
+    explicit PolicyConfigVisitorImpl(const std::shared_ptr<PolicyConfigData>& configData);
+    ~PolicyConfigVisitorImpl() = default;
+
+    const std::shared_ptr<PolicyConfigData>& GetXmlData() const override;
+    void SetSettingModeId(int32_t settingModeId) override;
+    void ChangeScreen(const std::string& screenConfigType) override;
+    HgmErrCode GetStrategyConfig(const std::string& strategyName,
+        PolicyConfigData::StrategyConfig& strategyRes) const override;
+    const PolicyConfigData::ScreenSetting& GetScreenSetting() const override;
+    const PolicyConfigData::DynamicSettingMap& GetAceSceneDynamicSettingMap(
+        const std::string& screenType) const override;
+    HgmErrCode GetAppStrategyConfig(const std::string& pkgName,
+        const int32_t& appType, PolicyConfigData::StrategyConfig& StrategyRes) const override;
+    std::string GetGameNodeName(const std::string& pkgName) const override;
+private:
+    int32_t SettingModeId2XmlModeId(int32_t settingModeId) const;
+    int32_t XmlModeId2SettingModeId(const int32_t& xmlModeId) const;
+    int32_t GetRefreshRateModeName(int32_t refreshRateModeId) const;
+    int32_t GetAppStrategyConfigName(const std::string& pkgName, const int32_t& appType) const;
+
+    std::shared_ptr<PolicyConfigData> configData_;
+    int32_t settingModeId_ = -1;
+    int32_t xmlModeId_ = -1;
+    std::string screenConfigType_ = "LTPO-DEFAULT"
+};
+} // namespace OHOS::Rosen
 #endif // HGM_COMMAND_H

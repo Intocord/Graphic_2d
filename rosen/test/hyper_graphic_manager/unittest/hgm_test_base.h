@@ -112,9 +112,11 @@ const std::string TEST_XML_CONTENT = (R"(<?xml version="1.0" encoding="UTF-8" st
         </Category>
         <Category name="app_list" multi_app_strategy="focus">
             <App name="aaa" strategy="12"/>
+            <App name="bbb" nodeName="12"/>
         </Category>
         <Category name="app_types">
-            <App name="aaa" strategy="12" />
+            <App name="111" strategy="12" />
+            <App name="333" strategy="33" />
         </Category>
         <Category name="app_page_url_config">
             <App name="aaa" strategy="12" />

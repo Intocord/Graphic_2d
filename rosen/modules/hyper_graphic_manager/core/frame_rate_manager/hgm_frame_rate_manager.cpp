@@ -135,28 +135,29 @@ void HgmFrameRateManager::Init(sptr<VSyncController> rsController,
     auto& hgmScreenInfo = HgmScreenInfo::GetInstance();
     isLtpo_ = hgmScreenInfo.IsLtpoType(hgmScreenInfo.GetScreenType(curScreenId_.load()));
     std::string curScreenName = "screen" + std::to_string(curScreenId_.load()) + "_" + (isLtpo_ ? "LTPO" : "LTPS");
-    auto configData = hgmCore.GetPolicyConfigData();
-    if (configData != nullptr) {
-        if (configData->screenStrategyConfigs_.find(curScreenName) != configData->screenStrategyConfigs_.end()) {
-            curScreenStrategyId_ = configData->screenStrategyConfigs_[curScreenName];
+    auto visitor = hgmCor.GetPolicyConfigVisitor();
+    if (visitor != nullptr && visitor->GetXmlData() != nullptr) {
+        if (visitor->GetXmlData()->screenStrategyConfigs_.find(curScreenName)
+            != visitor->GetXmlData()->screenStrategyConfigs_.end()) {
+            curScreenStrategyId_ = visitor->GetXmlData()->screenStrategyConfigs_[curScreenName];
         }
         if (curScreenStrategyId_.empty()) {
             curScreenStrategyId_ = "LTPO-DEFAULT";
         }
         curScreenDefaultStrategyId_ = curScreenStrategyId_;
-        if (curRefreshRateMode_ != HGM_REFRESHRATE_MODE_AUTO && configData->xmlCompatibleMode_) {
-            curRefreshRateMode_ = configData->SettingModeId2XmlModeId(curRefreshRateMode_);
+        if (curRefreshRateMode_ != HGM_REFRESHRATE_MODE_AUTO && visitor->GetXmlData()->xmlCompatibleMode_) {
+            curRefreshRateMode_ = visitor->SettingModeId2XmlModeId(curRefreshRateMode_);
         }
         multiAppStrategy_.UpdateXmlConfigCache();
-        SetTimeoutParamsFromConfig(configData);
-        GetLowBrightVec(configData);
-        GetAncoLowBrightVec(configData);
-        GetStylusVec(configData);
+        SetTimeoutParamsFromConfig(visitor->GetXmlData());
+        GetLowBrightVec(visitor->GetXmlData());
+        GetAncoLowBrightVec(visitor->GetXmlData());
+        GetStylusVec(visitor->GetXmlData());
         UpdateEnergyConsumptionConfig();
         multiAppStrategy_.CalcVote();
         HandleIdleEvent(ADD_VOTE);
-        UpdateScreenExtStrategyConfig(configData->screenConfigs_);
-        softVSyncManager_.GetVRateMiniFPS(configData);
+        UpdateScreenExtStrategyConfig(visitor->GetXmlData()->screenConfigs_);
+        softVSyncManager_.GetVRateMiniFPS(visitor->GetXmlData());
     }
 
     RegisterCoreCallbacksAndInitController(rsController, appController, vsyncGenerator, appDistributor);
