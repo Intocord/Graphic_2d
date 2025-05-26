@@ -209,9 +209,28 @@ void RSRenderThread::Start()
 void RSRenderThread::ReleasePixelMapInBackgroundThread()
 {
     if (!RSImageCache::Instance().CheckUniqueIdIsEmpty()) {
-        static std::function<void()> task = []() -> void { RSImageCache::Instance().ReleaseUniqueIdList(); };
+        static std::function<void()> task = []() -> void {
+            RSImageCache::Instance().ReleaseUniqueIdList();
+            RSRenderThread::Instance().ReduceReleasePixelMapTaskCnt();
+        };
         RSBackgroundThread::Instance().PostTask(task);
+        IncreaseReleasePixelMapTaskCnt();
     }
+}
+
+void RSRenderThread::IncreaseReleasePixelMapTaskCnt()
+{
+    (void)releasePixelMapTaskCnt_.fetch_add(+1, std::memory_order_relaxed);
+}
+
+void RSRenderThread::ReduceReleasePixelMapTaskCnt()
+{
+    (void)releasePixelMapTaskCnt_.fetch_add(-1, std::memory_order_acq_rel);
+}
+
+bool RSRenderThread::HasReleasePixelMapTask()
+{
+    return releasePixelMapTaskCnt_.load() == 0;
 }
 
 void RSRenderThread::Stop()

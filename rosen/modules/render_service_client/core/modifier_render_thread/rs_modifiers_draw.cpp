@@ -18,6 +18,7 @@
 #include "command/rs_canvas_node_command.h"
 #include "command/rs_command.h"
 #include "command/rs_node_command.h"
+#include "render/rs_image_cache.h"
 #include "render_context/memory_handler.h"
 
 namespace OHOS {
