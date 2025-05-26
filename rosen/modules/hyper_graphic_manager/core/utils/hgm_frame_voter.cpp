@@ -75,7 +75,7 @@ void HgmFrameVoter::CleanVote(pid_t pid)
     }
 }
 
-bool HgmFrameVoter::DeliverVote(const VoteInfo& voteInfo, bool eventStatus)
+void HgmFrameVoter::DeliverVote(const VoteInfo& voteInfo, bool eventStatus)
 {
     RS_TRACE_NAME_FMT("Deliver voter:%s(pid:%d extInfo:%s), status:%u, value:[%d-%d]",
         voteInfo.voterName.c_str(), voteInfo.pid, voteInfo.extInfo.c_str(),
