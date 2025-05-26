@@ -370,13 +370,10 @@ napi_value FilterNapi::SetRadiusGradientBlurPara(napi_env env, napi_callback_inf
     UIEFFECT_NAPI_CHECK_RET_D(status == napi_ok, nullptr,
         FILTER_LOG_E("FilterNapi SetRadiusGradientBlurPara parsing input fail"));
 
-    std::shared_ptr<RadiusGradientBlurPara> para = std::make_shared<RadiusGradientBlurPara>();
-    UIEFFECT_NAPI_CHECK_RET_D(para != nullptr, nullptr,
-        FILTER_LOG_E("FilterNapi SetRadiusGradientBlurPara para is nullptr"));
-
     if (argCount != NUM_2) {
         FILTER_LOG_E("Args number less than 2");
     }
+    std::shared_ptr<RadiusGradientBlurPara> para = std::make_shared<RadiusGradientBlurPara>();
 
     float blurRadius = GetSpecialValue(env, argValue[NUM_0]);
     para->SetBlurRadius(blurRadius);

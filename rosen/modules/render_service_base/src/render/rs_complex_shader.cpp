@@ -26,6 +26,7 @@ namespace Rosen {
   
 RSComplexShader::RSComplexShader()
 {
+    shaderType_ = GexComplexShaderType::NONE;
     type_ = ShaderType::COMPLEX;
 }
   
