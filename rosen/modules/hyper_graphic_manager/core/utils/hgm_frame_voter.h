@@ -60,8 +60,8 @@ private:
     void UpdateVoteRule(const std::string& curScreenStrategyId, int32_t curRefreshRateMode);
 
     bool isDragScene_ = false;
-    std::unordered_set<pid_t> pidRecord_;
     std::atomic<bool> voterGamesEffective_ = false;
+    std::unordered_set<pid_t> pidRecord_;
     VoteRecord voteRecord_;
     std::vector<std::string> voters_;
 

@@ -215,6 +215,13 @@
       *HgmVSyncGeneratorController::HgmVSyncGeneratorController*;
       *HgmVSyncGeneratorController::~HgmVSyncGeneratorController*;
 
+      *HgmFrameVoter::ProcessVoteLog*;
+      *HgmFrameVoter::MergeLtpo2IdleVote*;
+      *HgmFrameVoter::CheckAncoVoter*;
+      *HgmFrameVoter::ProcessVoteIter*;
+      *HgmFrameVoter::ChangePriority*;
+      *HgmFrameVoter::UpdateVoteRule*;
+
       *RSFrameRateVote::CancelVoteRate*;
       *RSFrameRateVote::NotifyRefreshRateEvent*;
       *RSFrameRateVote::RSFrameRateVote*;
