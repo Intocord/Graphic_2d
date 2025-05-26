@@ -1691,7 +1691,7 @@ void RSUifirstManager::UpdateUifirstNodes(RSSurfaceRenderNode& node, bool ancest
         ProcessFirstFrameCache(node, MultiThreadCacheType::ARKTS_CARD);
         return;
     }
-    if (RSSystemProperties::GetSubTheadControlFrameRate() && !RSUifirstFrameRateControl::Instance().JudgeStartAnimation() &&
+    if (RSSystemProperties::GetSubThreadControlFrameRate() && !RSUifirstFrameRateControl::Instance().JudgeStartAnimation() &&
         !RSUifirstFrameRateControl::Instance().JudgeStopAnimation() && !RSUifirstFrameRateControl::Instance().JudgeMultTaskAnimation() &&
         waitForAnimationEndNode_.second != nullptr) {
         UifirstStateChange(*(waitForAnimationEndNode_.second), MultiThreadCacheType::LEASH_WINDOW);
