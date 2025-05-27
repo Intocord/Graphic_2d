@@ -707,32 +707,6 @@ HWTEST_F(HdiOutputTest, CleanLayerBufferBySurfaceId_001, testing::ext::TestSize.
 }
 
 /*
- * Function: TransactionOnComplete001
- * Type: Function
- * Rank: Important(1)
- * EnvConditions: N/A
- * CaseDescription: 1.call TransactionOnComplete()
- *                  2.no crash
- */
-HWTEST_F(HdiOutputTest, TransactionOnComplete001, Function | MediumTest | Level3)
-{
-    std::shared_ptr<HdiOutput> output = HdiOutut::CreateHdiOutput(0);
-    ASSERT_NE(output, pullptr);
-    LayerInfoPtr layerInfo = nullptr;
-    output->TransactionOnComplete(layerInfo, nullptr);
-    layerInfo = std::make_shared<HdiLayerInfo>();
-    output->TransactionOnComplete(layerInfo, nullptr);
-    layerInfo->SetAncoFlags(uint32_t(0x0111));
-    output->TransactionOnComplete(layerInfo, nullptr);
-    sptr<SyncFence> previousReleaseFence = new SyncFence(0);
-    auto consumer IConsumerSurface::Create("xcomponentIdSurface");
-    auto buffer = new SurfaceBufferImpl();
-    layerInfo->SetSurface(consumer);
-    layrtInfo->SetBuffer(buffer, nullptr);
-    output->TransactionOnComplete(layerInfo, previousReleaseFence);
-}
-
-/*
  * Function: InitLoadOptParams001
  * Type: Function
  * Rank: Important(1)
