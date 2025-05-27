@@ -25,7 +25,6 @@
 #include "vsync_sampler.h"
 // DISPLAYENGINE
 #include "syspara/parameters.h"
-#include "common/rs_common_def.h"
 
 using namespace OHOS::HDI::Display::Graphic::Common::V1_0;
 
@@ -565,22 +564,6 @@ int32_t HdiOutput::CommitAndGetReleaseFence(
     fences_.clear();
     return device_->CommitAndGetReleaseFence(
         screenId_, fbFence, skipState, needFlush, layersId_, fences_, isValidated);
-}
-
-void HdiOutput::TransactionOnComplete(const LayerInfoPtr &layerInfo, const sptr<SyncFence> &previousReleaseFence)
-{
-    if (layerInfo == nullptr) {
-        return;
-    }
-    if ((layerInfo->GetAncoFlags() & static_cast<uint32_t>(AncoFlags::ANCO_NDK_NODE)) ==
-        static_cast<uint32_t>(AncoFlags::ANCO_NDK_NODE)) {
-        auto consumer = layerInfo->GetSurface();
-        auto curBuffer = layerInfo->GetBuffer();
-        if (consumer == nullptr || curBuffer == nullptr) {
-            return;
-        }
-        consumer->TransactionOnComplete(curBuffer, previousReleaseFence);
-    }
 }
 
 int32_t HdiOutput::UpdateInfosAfterCommit(sptr<SyncFence> fbFence)
