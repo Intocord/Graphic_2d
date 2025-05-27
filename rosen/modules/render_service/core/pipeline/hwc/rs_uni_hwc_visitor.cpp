@@ -788,7 +788,7 @@ void RSUniHwcVisitor::CalcHwcNodeEnableByFilterRect(std::shared_ptr<RSSurfaceRen
         }
         if (node->GetHwcRecorder().GetZOrderForHwcEnableByFilter() == 0) {
             // This branch illustrates that the judgment of the intersection gonna skipped
-            // since the surfaceNode is above the filterNode when hadn't traversed surfaceNode
+            // since the surfaceNode is above the filterNode when hadn't traversed the surfaceNode
             return;
         }
     }
