@@ -256,7 +256,8 @@ bool HgmFrameVoter::ProcessVoteIter(std::vector<std::string>::iterator& voterIte
     }
     CheckAncoVoter(voter, curVoteInfo);
     ProcessVoteLog(curVoteInfo, false);
-    auto [mergeVoteRange, mergeVoteInfo] = HgmVoter::MergeRangeByPriority(voteRange, {curVoteInfo.min, curVoteInfo.max});
+    auto [mergeVoteRange, mergeVoteInfo] =
+        HgmVoter::MergeRangeByPriority(voteRange, {curVoteInfo.min, curVoteInfo.max});
     if (mergeVoteInfo) {
         resultVoteInfo.Merge(curVoteInfo);
     }

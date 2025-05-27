@@ -1032,7 +1032,8 @@ HWTEST_F(HgmFrameRateMgrTest, CheckAncoVoterStatus, Function | SmallTest | Level
         mgr.isLtpo_ = params.isLtpo;
         mgr.isAmbientEffect_ = params.isAmbientEffect;
         mgr.ancoLowBrightVec_ = params.ancoLowBrightVec;
-        mgr.hgmFrameVoter_.voteRecord_[params.voteRecordKey] = std::make_pair(params.voteRecordFirst, params.voteRecordSecond);
+        mgr.hgmFrameVoter_.voteRecord_[params.voteRecordKey] =
+            std::make_pair(params.voteRecordFirst, params.voteRecordSecond);
         EXPECT_EQ(mgr.CheckAncoVoterStatus(), expected);
         mgr.hgmFrameVoter_.voteRecord_.clear();
     };
