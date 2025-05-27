@@ -39,6 +39,7 @@
 #ifdef USE_VIDEO_PROCESSING_ENGINE
 #include "render/rs_colorspace_convert.h"
 #endif
+#include "display_engine/rs_luminance_control.h"
 #include "render/rs_drawing_filter.h"
 #include "render/rs_skia_filter.h"
 #include "metadata_helper.h"
@@ -579,7 +580,7 @@ void RSBaseRenderEngine::ColorSpaceConvertor(std::shared_ptr<Drawing::ShaderEffe
     }
     if (params.isHdrRedraw) {
         parameter.disableHdrFloatHeadRoom = true;
-    } else if (params.isHdrToSdr) {
+    } else if (params.isTmoNitsFixed) {
         parameter.sdrNits = DEFAULT_DISPLAY_NIT;
         parameter.tmoNits = DEFAULT_DISPLAY_NIT;
         parameter.currentDisplayNits = DEFAULT_DISPLAY_NIT;
@@ -843,10 +844,13 @@ void RSBaseRenderEngine::DrawImage(RSPaintFilterCanvas& canvas, BufferDrawParam&
         return;
     }
 
-    // HDR to SDR, all xxxNits reset to 500, layerLinearMatrix reset to 3x3 Identity matrix
-    params.isHdrToSdr = canvas.IsOnMultipleScreen() || (!canvas.GetHdrOn() && !params.hasMetadata) ||
-        !RSSystemProperties::GetHdrVideoEnabled();
-    RS_LOGD_IF(DEBUG_COMPOSER, "  - HDR to SDR: %{public}d", params.isHdrToSdr);
+    auto& rsLuminance = RSLuminanceControl::Get();
+    // Fix tonemapping: all xxxNits reset to 500, layerLinearMatrix reset to 3x3 Identity matrix
+    params.isTmoNitsFixed = canvas.IsOnMultipleScreen() ||
+        (!canvas.GetHdrOn() && !params.hasMetadata &&
+        !rsLuminance.IsScreenNoHeadroom(canvas.GetScreenId())) ||
+        RSSystemProperties::GetHdrVideoEnabled();
+    RS_LOGD_IF(DEBUG_COMPOSER, "- Fix tonemapping: %{public}d", params.isTmoNitsFixed );
 
     Drawing::Matrix matrix;
     auto srcWidth = params.srcRect.GetWidth();

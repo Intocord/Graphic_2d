@@ -98,7 +98,7 @@ struct BufferDrawParam {
     float brightnessRatio = DEFAULT_BRIGHTNESS_RATIO;
     std::vector<float> layerLinearMatrix;
     bool isHdrRedraw = false;
-    bool isHdrToSdr = false;
+    bool isTmoNitsFixed = false;
     bool hasMetadata = false; // SDR has metadata
 #endif
     bool colorFollow = false;
