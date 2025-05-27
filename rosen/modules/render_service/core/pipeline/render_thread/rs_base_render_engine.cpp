@@ -19,7 +19,7 @@
 
 #include "v2_1/cm_color_space.h"
 #ifdef RS_ENABLE_EGLIMAGE
-#include "src/gpu/gl/GrGLDefines.h"
+#include "gpu/gl/GrGLDefines.h"
 #endif
 
 #include "pipeline/render_thread/rs_divided_render_util.h"

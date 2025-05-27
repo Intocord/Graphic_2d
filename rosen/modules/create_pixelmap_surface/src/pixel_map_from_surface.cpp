@@ -46,14 +46,14 @@
 #include "GLES3/gl32.h"
 #endif
 
-#include "include/core/SkImage.h"
-#include "include/core/SkCanvas.h"
-#include "include/core/SkColorSpace.h"
-#include "include/core/SkImageInfo.h"
-#include "include/core/SkSurface.h"
-#include "include/gpu/GrBackendSurface.h"
-#include "include/gpu/GrDirectContext.h"
-#include "include/gpu/gl/GrGLInterface.h"
+#include "core/SkImage.h"
+#include "core/SkCanvas.h"
+#include "core/SkColorSpace.h"
+#include "core/SkImageInfo.h"
+#include "core/SkSurface.h"
+#include "gpu/GrBackendSurface.h"
+#include "gpu/GrDirectContext.h"
+#include "gpu/gl/GrGLInterface.h"
 #include "utils/graphic_coretrace.h"
 
 

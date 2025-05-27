@@ -17,7 +17,7 @@
 #define SKIA_SERIAL_PROCS_H
 
 #include "impl_interface/serial_procs_impl.h"
-#include "include/core/SkSerialProcs.h"
+#include "core/SkSerialProcs.h"
 
 namespace OHOS {
 namespace Rosen {

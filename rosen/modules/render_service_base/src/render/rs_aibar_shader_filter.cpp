@@ -19,7 +19,7 @@
 #include "common/rs_common_def.h"
 #include "platform/common/rs_system_properties.h"
 #include "pipeline/rs_paint_filter_canvas.h"
-#include "src/core/SkOpts.h"
+#include "core/SkOpts.h"
 
 
 namespace OHOS {

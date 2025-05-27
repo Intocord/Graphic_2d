@@ -15,7 +15,7 @@
 
 #include "skia_hm_symbol.h"
 
-#include "include/core/SkPath.h"
+#include "core/SkPath.h"
 
 #include "skia_adapter/skia_path.h"
 #include "utils/log.h"

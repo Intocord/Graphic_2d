@@ -19,7 +19,7 @@
 #include <memory>
 
 #include "draw/canvas.h"
-#include "modules/skparagraph/include/ParagraphPainter.h"
+#include "skparagraph/include/ParagraphPainter.h"
 #include "rosen_text/symbol_animation_config.h"
 #include "symbol_engine/hm_symbol_run.h"
 #include "txt/paint_record.h"

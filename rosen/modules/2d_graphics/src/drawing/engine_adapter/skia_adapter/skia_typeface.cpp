@@ -15,11 +15,11 @@
 
 #include "skia_typeface.h"
 
-#include "include/core/SkFontMgr.h"
-#include "include/core/SkFontStyle.h"
-#include "include/core/SkStream.h"
-#include "include/core/SkString.h"
-#include "include/private/SkTHash.h"
+#include "core/SkFontMgr.h"
+#include "core/SkFontStyle.h"
+#include "core/SkStream.h"
+#include "core/SkString.h"
+#include "private/SkTHash.h"
 #include "skia_adapter/skia_convert_utils.h"
 #include "skia_adapter/skia_data.h"
 #include "skia_adapter/skia_memory_stream.h"

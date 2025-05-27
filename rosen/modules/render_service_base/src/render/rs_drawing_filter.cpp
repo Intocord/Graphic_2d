@@ -32,7 +32,7 @@
 #include "render/rs_linear_gradient_blur_shader_filter.h"
 #include "render/rs_maskcolor_shader_filter.h"
 #include "render/rs_shader_filter.h"
-#include "src/core/SkOpts.h"
+#include "core/SkOpts.h"
 
 namespace OHOS {
 namespace Rosen {

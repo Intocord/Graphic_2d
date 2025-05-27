@@ -40,7 +40,7 @@
 #endif
 
 #if defined(ROSEN_OHOS) && defined(RS_ENABLE_VK)
-#include "include/gpu/GrBackendSemaphore.h"
+#include "gpu/GrBackendSemaphore.h"
 #endif
 #include "common/rs_rect.h"
 #include "utils/graphic_coretrace.h"

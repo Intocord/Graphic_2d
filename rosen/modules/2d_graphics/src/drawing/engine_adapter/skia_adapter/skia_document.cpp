@@ -15,9 +15,9 @@
 
 #include "skia_document.h"
 
-#include "include/core/SkSerialProcs.h"
-#include "tools/SkSharingProc.h"
-#include "src/utils/SkMultiPictureDocument.h"
+#include "core/SkSerialProcs.h"
+#include "SkSharingProc.h"
+#include "utils/SkMultiPictureDocument.h"
 
 #include "skia_document.h"
 #include "skia_file_w_stream.h"

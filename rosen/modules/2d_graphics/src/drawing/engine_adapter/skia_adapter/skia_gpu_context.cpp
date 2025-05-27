@@ -14,9 +14,9 @@
  */
 
 #include "skia_gpu_context.h"
-#include "include/gpu/gl/GrGLInterface.h"
-#include "src/gpu/GrDirectContextPriv.h"
-#include "include/core/SkTypes.h"
+#include "gpu/gl/GrGLInterface.h"
+#include "gpu/GrDirectContextPriv.h"
+#include "core/SkTypes.h"
 
 #include "skia_data.h"
 #include "utils/data.h"

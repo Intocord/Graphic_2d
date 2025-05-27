@@ -14,8 +14,8 @@
  */
 
 #include "sk_image_filter_factory.h"
-#include "include/effects/SkImageFilters.h"
-#include "include/core/SkColorFilter.h"
+#include "effects/SkImageFilters.h"
+#include "core/SkColorFilter.h"
 
 namespace OHOS {
 namespace Rosen {

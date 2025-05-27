@@ -16,7 +16,7 @@
 #ifndef SKIA_COLOR_FILTER_H
 #define SKIA_COLOR_FILTER_H
 
-#include "include/core/SkColorFilter.h"
+#include "core/SkColorFilter.h"
 
 #include "impl_interface/color_filter_impl.h"
 

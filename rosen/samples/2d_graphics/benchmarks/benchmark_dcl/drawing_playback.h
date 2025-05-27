@@ -27,15 +27,15 @@
 #include "benchmark.h"
 #include "drawing_command.h"
 #include "skia_recording.h"
-#include "include/core/SkBBHFactory.h"
-#include "include/core/SkBitmap.h"
-#include "include/core/SkCanvas.h"
-#include "include/core/SkData.h"
-#include "include/core/SkPicture.h"
-#include "src/utils/SkMultiPictureDocument.h"
+#include "core/SkBBHFactory.h"
+#include "core/SkBitmap.h"
+#include "core/SkCanvas.h"
+#include "core/SkData.h"
+#include "core/SkPicture.h"
+#include "utils/SkMultiPictureDocument.h"
 #include "tools/flags/CommonFlagsConfig.h"
 #include "tools/gpu/MemoryCache.h"
-#include "src/utils/SkOSPath.h"
+#include "utils/SkOSPath.h"
 
 namespace OHOS {
 namespace Rosen {

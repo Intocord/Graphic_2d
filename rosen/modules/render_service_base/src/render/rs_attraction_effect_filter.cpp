@@ -18,7 +18,7 @@
 #include "utils/point.h"
 #include "common/rs_optional_trace.h"
 #include "platform/common/rs_log.h"
-#include "src/core/SkOpts.h"
+#include "core/SkOpts.h"
 
 namespace OHOS {
 namespace Rosen {

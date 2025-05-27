@@ -16,7 +16,7 @@
 #ifndef SKIA_CAMERA_H
 #define SKIA_CAMERA_H
 
-#include "include/utils/SkCamera.h"
+#include "utils/SkCamera.h"
 
 #include "engine_adapter/impl_interface/camera_impl.h"
 #include "utils/matrix.h"

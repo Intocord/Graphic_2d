@@ -18,7 +18,7 @@
 
 #include <memory>
 
-#include "include/core/SkTextBlob.h"
+#include "core/SkTextBlob.h"
 
 #include "impl_interface/text_blob_builder_impl.h"
 

@@ -18,7 +18,7 @@
 
 #include "impl_interface/document_impl.h"
 
-#include "include/core/SkDocument.h"
+#include "core/SkDocument.h"
 
 #include "utils/document.h"
 #include "utils/file_w_stream.h"

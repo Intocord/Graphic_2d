@@ -25,7 +25,7 @@
 #include "effect/blender.h"
 #include "image/pixmap.h"
 #include "image/yuv_info.h"
-#include "src/gpu/GrPerfMonitorReporter.h"
+#include "gpu/GrPerfMonitorReporter.h"
 #include "text/font_style_set.h"
 #include "text/text_blob.h"
 #include "text/typeface.h"

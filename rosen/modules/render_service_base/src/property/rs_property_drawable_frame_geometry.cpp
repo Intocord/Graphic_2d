@@ -21,7 +21,7 @@
 #include "property/rs_properties.h"
 #include "property/rs_properties_painter.h"
 
-#include "src/image/SkImage_Base.h"
+#include "image/SkImage_Base.h"
 
 namespace OHOS::Rosen {
 void RSFrameGeometryDrawable::Draw(const RSRenderContent& content, RSPaintFilterCanvas& canvas) const

@@ -19,7 +19,7 @@
 #include "pipeline/sk_resource_manager.h"
 #include "rs_magic_pointer_render_manager.h"
 #include "rs_trace.h"
-#include "src/gpu/gl/GrGLDefines.h"
+#include "gpu/gl/GrGLDefines.h"
 
 namespace OHOS {
 namespace Rosen {

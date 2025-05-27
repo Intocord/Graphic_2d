@@ -18,7 +18,7 @@
 
 #include <string>
 
-#include "include/core/SkColorSpace.h"
+#include "core/SkColorSpace.h"
 
 #include "drawing/engine_adapter/impl_interface/color_space_impl.h"
 #include "utils/drawing_macros.h"

@@ -17,7 +17,7 @@
 #define SKIA_PICTURE_RECORDER_H
 
 #include "impl_interface/picture_recorder_impl.h"
-#include "include/core/SkPictureRecorder.h"
+#include "core/SkPictureRecorder.h"
 
 namespace OHOS {
 namespace Rosen {

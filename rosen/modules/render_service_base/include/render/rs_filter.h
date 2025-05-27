@@ -22,7 +22,7 @@
 #include "common/rs_color.h"
 #include "common/rs_macros.h"
 #include "image/gpu_context.h"
-#include "src/core/SkOpts.h"
+#include "core/SkOpts.h"
 
 namespace OHOS {
 namespace Rosen {

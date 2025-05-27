@@ -16,7 +16,7 @@
 #ifndef ROSEN_MODULES_SPTEXT_RUN_IMPL_H
 #define ROSEN_MODULES_SPTEXT_RUN_IMPL_H
 
-#include "modules/skparagraph/include/RunBase.h"
+#include "skparagraph/include/RunBase.h"
 #include "txt/paint_record.h"
 #include "txt/run.h"
 

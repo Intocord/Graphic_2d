@@ -18,7 +18,7 @@
 
 #include <optional>
 
-#include "include/core/SkColor.h"
+#include "core/SkColor.h"
 
 #include "draw/brush.h"
 #include "draw/pen.h"

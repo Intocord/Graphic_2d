@@ -17,7 +17,7 @@
 
 #include "utils/graphic_coretrace.h"
 #include "skia_adapter/skia_static_factory.h"
-#include "src/core/SkUtils.h"
+#include "core/SkUtils.h"
 #include "utils/system_properties.h"
 #ifdef ENABLE_DDGR_OPTIMIZE
 #include "ddgr_static_factory.h"

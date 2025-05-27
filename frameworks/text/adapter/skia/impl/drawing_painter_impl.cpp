@@ -18,11 +18,11 @@
 #include <array>
 #include <memory>
 
-#include "include/core/SkBlurTypes.h"
-#include "include/core/SkMaskFilter.h"
-#include "include/effects/SkDashPathEffect.h"
-#include "include/effects/SkDiscretePathEffect.h"
-#include "modules/skparagraph/include/drawing.h"
+#include "core/SkBlurTypes.h"
+#include "core/SkMaskFilter.h"
+#include "effects/SkDashPathEffect.h"
+#include "effects/SkDiscretePathEffect.h"
+#include "skparagraph/include/drawing.h"
 #include "paint_record.h"
 #include "skia_adapter/skia_paint.h"
 #include "skia_adapter/skia_path.h"

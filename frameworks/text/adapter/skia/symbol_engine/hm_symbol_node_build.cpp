@@ -13,7 +13,7 @@
  * limitations under the License.
  */
 #include "hm_symbol_node_build.h"
-#include "include/pathops/SkPathOps.h"
+#include "pathops/SkPathOps.h"
 #include "utils/text_log.h"
 
 namespace OHOS {

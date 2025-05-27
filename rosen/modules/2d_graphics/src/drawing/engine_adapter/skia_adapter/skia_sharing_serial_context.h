@@ -17,7 +17,7 @@
 #define SKIA_SHARING_SERIAL_CONTEXT_H
 
 #include "impl_interface/sharing_serial_context_impl.h"
-#include "tools/SkSharingProc.h"
+#include "SkSharingProc.h"
 
 namespace OHOS {
 namespace Rosen {

@@ -16,7 +16,7 @@
 #ifndef FILTER_COMMON_H
 #define FILTER_COMMON_H
 
-#include "include/core/SkImageFilter.h"
+#include "core/SkImageFilter.h"
 #include "pixel_map.h"
 #include "sk_image_chain.h"
 

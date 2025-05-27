@@ -19,7 +19,7 @@
 #include <string>
 #include <algorithm>
 
-#include "modules/skparagraph/include/TextStyle.h"
+#include "skparagraph/include/TextStyle.h"
 #include "text_types.h"
 #include "txt/text_style.h"
 #include "text/font_style.h"

@@ -21,7 +21,7 @@
 #include "utils/graphic_coretrace.h"
 
 #ifdef RS_ENABLE_VK
-#include "include/gpu/GrBackendSurface.h"
+#include "gpu/GrBackendSurface.h"
 #include "platform/ohos/backend/rs_vulkan_context.h"
 #endif
 

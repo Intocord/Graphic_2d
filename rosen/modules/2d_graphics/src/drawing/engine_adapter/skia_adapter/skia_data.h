@@ -16,7 +16,7 @@
 #ifndef SKIA_DATA_H
 #define SKIA_DATA_H
 
-#include "include/core/SkData.h"
+#include "core/SkData.h"
 #include "impl_interface/data_impl.h"
 
 namespace OHOS {

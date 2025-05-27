@@ -19,7 +19,7 @@
 #include "impl_factory.h"
 #include "static_factory.h"
 #ifdef RS_ENABLE_VK
-#include "include/gpu/vk/GrVkBackendContext.h"
+#include "gpu/vk/GrVkBackendContext.h"
 #endif
 #include "utils/system_properties.h"
 

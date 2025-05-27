@@ -25,7 +25,7 @@
 #ifdef RS_ENABLE_VK
 #include "feature/gpuComposition/rs_vk_image_manager.h"
 #endif
-#include "include/gpu/GrDirectContext.h"
+#include "gpu/GrDirectContext.h"
 #include "rs_base_render_util.h"
 
 #include "platform/drawing/rs_surface_frame.h"

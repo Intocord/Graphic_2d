@@ -21,7 +21,7 @@
 #include "common/rs_common_def.h"
 #include "pixel_map.h"
 #include "pipeline/rs_paint_filter_canvas.h"
-#include "include/core/SkRRect.h"
+#include "core/SkRRect.h"
 
 #include "draw/canvas.h"
 #include "image/image.h"

@@ -15,7 +15,7 @@
 
 #include "render/rs_mask.h"
 
-#include "include/core/SkPictureRecorder.h"
+#include "core/SkPictureRecorder.h"
 #include "recording/recording_handle.h"
 #include "draw/pen.h"
 

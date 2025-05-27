@@ -16,9 +16,9 @@
 #ifndef SKIA_HELPER_H
 #define SKIA_HELPER_H
 
-#include "include/core/SkFlattenable.h"
-#include "src/core/SkReadBuffer.h"
-#include "src/core/SkWriteBuffer.h"
+#include "core/SkFlattenable.h"
+#include "core/SkReadBuffer.h"
+#include "core/SkWriteBuffer.h"
 #include "utils/data.h"
 #include "utils/log.h"
 

@@ -18,7 +18,7 @@
 
 #include <surface.h>
 
-#include "include/gpu/GrDirectContext.h"
+#include "gpu/GrDirectContext.h"
 
 #include "platform/ohos/rs_surface_frame_ohos.h"
 

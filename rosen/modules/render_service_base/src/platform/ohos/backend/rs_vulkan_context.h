@@ -22,7 +22,7 @@
 #include <mutex>
 #include <string>
 #include "sync_fence.h"
-#include "include/gpu/vk/GrVkExtensions.h"
+#include "gpu/vk/GrVkExtensions.h"
 #include "vulkan/vulkan_core.h"
 #include "vulkan/vulkan_xeg.h"
 #include "platform/ohos/backend/rs_vulkan_header_ext.h"
@@ -30,8 +30,8 @@
 #define VK_NO_PROTOTYPES 1
 
 #include "vulkan/vulkan.h"
-#include "include/gpu/vk/GrVkBackendContext.h"
-#include "include/gpu/GrDirectContext.h"
+#include "gpu/vk/GrVkBackendContext.h"
+#include "gpu/GrDirectContext.h"
 #include "rs_vulkan_mem_statistic.h"
 
 #include "image/gpu_context.h"

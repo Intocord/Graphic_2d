@@ -16,7 +16,7 @@
 #ifndef SKIAPICTURE_H
 #define SKIAPICTURE_H
 
-#include "include/core/SkPicture.h"
+#include "core/SkPicture.h"
 
 #include "impl_interface/picture_impl.h"
 

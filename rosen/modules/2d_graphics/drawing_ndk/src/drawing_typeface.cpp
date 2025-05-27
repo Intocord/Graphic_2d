@@ -19,7 +19,7 @@
 #include <unordered_map>
 #include <vector>
 
-#include "include/core/SkTypes.h"
+#include "core/SkTypes.h"
 
 #include "drawing_canvas_utils.h"
 #include "drawing_font_utils.h"

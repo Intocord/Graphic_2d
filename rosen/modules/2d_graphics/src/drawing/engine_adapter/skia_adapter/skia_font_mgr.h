@@ -18,8 +18,8 @@
 
 #include <memory>
 
-#include "include/core/SkFontMgr.h"
-#include "include/core/SkTypeface.h"
+#include "core/SkFontMgr.h"
+#include "core/SkTypeface.h"
 
 #include "impl_interface/font_mgr_impl.h"
 

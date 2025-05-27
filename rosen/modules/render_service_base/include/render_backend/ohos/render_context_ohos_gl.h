@@ -23,7 +23,7 @@
 #include "EGL/eglext.h"
 #include "GLES3/gl32.h"
 
-#include "include/gpu/gl/GrGLInterface.h"
+#include "gpu/gl/GrGLInterface.h"
 
 #include "common/rs_rect.h"
 #include "render_context_base.h"

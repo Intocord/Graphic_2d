@@ -20,7 +20,7 @@
 
 #include "convert.h"
 #include "impl/paragraph_impl.h"
-#include "modules/skparagraph/include/TextStyle.h"
+#include "skparagraph/include/TextStyle.h"
 #include "skia_adapter/skia_canvas.h"
 #include "skia_adapter/skia_convert_utils.h"
 #include "text_line_base.h"

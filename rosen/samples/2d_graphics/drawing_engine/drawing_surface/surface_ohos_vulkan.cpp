@@ -30,7 +30,7 @@
 #include "vulkan/vulkan_core.h"
 
 #include "rs_vulkan_context.h"
-#include "include/gpu/GrBackendSemaphore.h"
+#include "gpu/GrBackendSemaphore.h"
 
 
 #include "engine_adapter/skia_adapter/skia_surface.h"

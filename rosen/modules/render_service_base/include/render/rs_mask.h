@@ -22,7 +22,7 @@
 #include "draw/path.h"
 #include "image/picture.h"
 #if defined(NEW_SKIA)
-#include "modules/svg/include/SkSVGDOM.h"
+#include "svg/include/SkSVGDOM.h"
 #endif
 #include "transaction/rs_marshalling_helper.h"
 

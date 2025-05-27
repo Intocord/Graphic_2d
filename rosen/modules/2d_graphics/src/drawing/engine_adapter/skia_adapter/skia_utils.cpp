@@ -13,11 +13,11 @@
  * limitations under the License.
  */
 
-#include "include/gpu/vk/GrVkGraphicCoreTrace.h"
+#include "gpu/vk/GrVkGraphicCoreTrace.h"
 #include "utils/graphic_coretrace.h"
 #include "skia_utils.h"
 
-#include "src/core/SkUtils.h"
+#include "core/SkUtils.h"
 
 namespace OHOS {
 namespace Rosen {

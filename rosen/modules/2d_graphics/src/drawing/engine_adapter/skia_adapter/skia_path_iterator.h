@@ -16,7 +16,7 @@
 #ifndef SKIA_PATH_ITERATOR_H
 #define SKIA_PATH_ITERATOR_H
 
-#include "include/core/SkPath.h"
+#include "core/SkPath.h"
 
 #include "impl_interface/path_iterator_impl.h"
 #include "utils/scalar.h"

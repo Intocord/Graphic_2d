@@ -16,12 +16,12 @@
 #ifndef SKIAIMAGE_H
 #define SKIAIMAGE_H
 
-#include "include/core/SkBitmap.h"
-#include "include/core/SkImage.h"
-#include "include/core/SkPaint.h"
-#include "include/core/SkPicture.h"
+#include "core/SkBitmap.h"
+#include "core/SkImage.h"
+#include "core/SkPaint.h"
+#include "core/SkPicture.h"
 #ifdef RS_ENABLE_GPU
-#include "include/gpu/GrDirectContext.h"
+#include "gpu/GrDirectContext.h"
 #endif
 #include "skia_bitmap.h"
 #include "skia_color_space.h"
@@ -29,7 +29,7 @@
 #include "skia_paint.h"
 #include "skia_picture.h"
 #include "skia_yuv_info.h"
-#include "include/gpu/GrBackendSurface.h"
+#include "gpu/GrBackendSurface.h"
 
 #include "impl_interface/image_impl.h"
 

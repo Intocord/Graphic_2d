@@ -18,14 +18,14 @@
 
 #include <string>
 
-#include "include/core/SkCanvas.h"
-#include "include/core/SkStream.h"
-#include "include/core/SkDocument.h"
-#include "include/core/SkPictureRecorder.h"
-#include "include/core/SkSerialProcs.h"
-#include "include/utils/SkNWayCanvas.h"
-#include "src/utils/SkMultiPictureDocument.h"
-#include "tools/SkSharingProc.h"
+#include "core/SkCanvas.h"
+#include "core/SkStream.h"
+#include "core/SkDocument.h"
+#include "core/SkPictureRecorder.h"
+#include "core/SkSerialProcs.h"
+#include "utils/SkNWayCanvas.h"
+#include "utils/SkMultiPictureDocument.h"
+#include "SkSharingProc.h"
 
 namespace OHOS {
 namespace Rosen {

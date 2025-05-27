@@ -15,7 +15,7 @@
 
 #include "skia_canvas.h"
 
-#include "modules/svg/include/SkSVGDOM.h"
+#include "svg/include/SkSVGDOM.h"
 
 #ifdef RS_ENABLE_GPU
 #include "skia_gpu_context.h"
@@ -38,8 +38,8 @@
 #include "utils/log.h"
 #include "utils/performanceCaculate.h"
 #include "SkOverdrawCanvas.h"
-#include "include/utils/SkNoDrawCanvas.h"
-#include "src/core/SkCanvasPriv.h"
+#include "core/SkCanvasPriv.h"
+#include "core/SkCanvasPriv.h"
 
 namespace OHOS {
 namespace Rosen {

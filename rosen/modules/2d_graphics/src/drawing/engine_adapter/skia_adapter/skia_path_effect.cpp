@@ -18,11 +18,11 @@
 
 #include <memory>
 
-#include "include/core/SkPathEffect.h"
-#include "include/effects/Sk1DPathEffect.h"
-#include "include/effects/SkCornerPathEffect.h"
-#include "include/effects/SkDashPathEffect.h"
-#include "include/effects/SkDiscretePathEffect.h"
+#include "core/SkPathEffect.h"
+#include "effects/Sk1DPathEffect.h"
+#include "effects/SkCornerPathEffect.h"
+#include "effects/SkDashPathEffect.h"
+#include "effects/SkDiscretePathEffect.h"
 #include "skia_path.h"
 
 #include "effect/path_effect.h"

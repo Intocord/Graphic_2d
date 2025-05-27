@@ -17,9 +17,9 @@
 #include "skia_helper.h"
 
 #include "image/image.h"
-#include "include/effects/SkImageFilters.h"
-#include "include/core/SkTileMode.h"
-#include "src/core/SkImageFilter_Base.h"
+#include "effects/SkImageFilters.h"
+#include "core/SkTileMode.h"
+#include "core/SkImageFilter_Base.h"
 
 #include "skia_color_filter.h"
 #include "skia_image.h"

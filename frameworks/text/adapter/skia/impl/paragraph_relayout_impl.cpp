@@ -14,7 +14,7 @@
  */
 
 #include "hm_symbol_txt.h"
-#include "modules/skparagraph/include/Paragraph.h"
+#include "skparagraph/include/Paragraph.h"
 #include "paragraph_impl.h"
 
 #include <algorithm>
@@ -23,7 +23,7 @@
 #include <string>
 #include <tuple>
 
-#include "include/private/SkTArray.h"
+#include "private/SkTArray.h"
 #include "paragraph_style.h"
 #include "SkScalar.h"
 #include "symbol_engine/hm_symbol_run.h"

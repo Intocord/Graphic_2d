@@ -16,8 +16,8 @@
 #include "rs_surface_windows.h"
 
 #include <glfw_render_context.h>
-#include <include/core/SkColorSpace.h>
-#include <include/gpu/gl/GrGLInterface.h>
+#include <core/SkColorSpace.h>
+#include <gpu/gl/GrGLInterface.h>
 
 #include "platform/common/rs_log.h"
 #include "rs_surface_frame_windows.h"

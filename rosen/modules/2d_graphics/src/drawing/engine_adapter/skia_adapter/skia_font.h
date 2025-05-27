@@ -18,7 +18,7 @@
 
 #include <memory>
 
-#include "include/core/SkFont.h"
+#include "core/SkFont.h"
 
 #include "impl_interface/font_impl.h"
 #include "text/font.h"
