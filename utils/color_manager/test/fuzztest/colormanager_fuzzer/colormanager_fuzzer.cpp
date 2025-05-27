@@ -102,6 +102,8 @@ bool ColorSpaceFuzzTest(const uint8_t* data, size_t size)
     csObject.GetRGBToXYZ();
     csObject.GetWhitePoint();
     csObject.GetXYZToRGB();
+    csObject.ToSkColorSpace();
+    csObject.ToDrawingColorSpace();
 
     Vector3 color = { GetData<float>(), GetData<float>(), GetData<float>() };
     (void)csObject.ToLinear(color);

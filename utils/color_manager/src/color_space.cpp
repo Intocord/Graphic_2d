@@ -14,6 +14,7 @@
  */
 
 #include "color_space.h"
+#include "effect/color_space.h"
 
 namespace OHOS {
 namespace ColorManager {
@@ -391,7 +392,6 @@ sk_sp<SkColorSpace> ColorSpace::ToSkColorSpace() const
 std::shared_ptr<OHOS::Rosen::Drawing::ColorSpace> ColorSpace::ToDrawingColorSpace() const
 {
     OHOS::ColorManager::Matrix3x3 toXYZ = GetRGBToXYZ();
-    // 转换为 Drawing 的格式
     OHOS::Rosen::Drawing::CMSTransferFunction drawingTransferFunc = {
         transferFunc.g,
         transferFunc.a,
@@ -402,8 +402,8 @@ std::shared_ptr<OHOS::Rosen::Drawing::ColorSpace> ColorSpace::ToDrawingColorSpac
         transferFunc.f
     };
     OHOS::Rosen::Drawing::CMSMatrix3x3 drawingMatrix;
-    for (int i = 0; i < 3; i++) {
-        for (int j = 0; j < 3; j++) {
+    for (int i = 0; i < DIMES_3; i++) {
+        for (int j = 0; j < DIMES_3; j++) {
             drawingMatrix.vals[i][j] = toXYZ[i][j];
         }
     }

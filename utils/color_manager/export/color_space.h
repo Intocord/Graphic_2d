@@ -24,9 +24,13 @@
 
 #include "include/core/SkColorSpace.h"
 #include "include/third_party/skcms/skcms.h"
-#include "effect/color_space.h"
 
 namespace OHOS {
+namespace Rosen {
+namespace Drawing {
+    class ColorSpace;
+} // namespace Drawing
+} // namespace Rosen
 namespace ColorManager {
 #define DIMES_3 3
 #define DIMES_2 2
