@@ -779,15 +779,16 @@ void RSUniHwcVisitor::CalcHwcNodeEnableByFilterRect(std::shared_ptr<RSSurfaceRen
         return;
     }
     if (filterZOrder != 0 && RSUniHwcComputeUtil::IsBlendNeedBackground(filterNode)) {
+        // had traversed filterNode
         if (node->GetHwcRecorder().GetZOrderForHwcEnableByFilter() != 0 &&
             node->GetHwcRecorder().GetZOrderForHwcEnableByFilter() > filterZOrder) {
             // This branch illustrates that the judgment of the intersection gonna skipped
-            // since the fillter is above the surfaceNode
+            // since the surfaceNode is above the filterNode
             return;
         }
         if (node->GetHwcRecorder().GetZOrderForHwcEnableByFilter() == 0) {
             // This branch illustrates that the judgment of the intersection gonna skipped
-            // since the fillter is above the surfaceNode
+            // since the surfaceNode is above the filterNode when hadn't traversed surfaceNode
             return;
         }
     }
