@@ -16,7 +16,7 @@
 #define RENDER_SERVICE_CLIENT_CORE_RENDER_RS_MATERIAL_FILTER_H
 
 #ifdef NEW_SKIA
-#include "include/effects/SkRuntimeEffect.h"
+#include "effects/SkRuntimeEffect.h"
 #endif
 
 #include "common/rs_color.h"

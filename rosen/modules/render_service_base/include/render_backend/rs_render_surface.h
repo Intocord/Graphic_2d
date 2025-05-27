@@ -19,8 +19,8 @@
 #include <memory>
 
 #include "common/rs_rect.h"
-#include "include/core/SkCanvas.h"
-#include "include/core/SkSurface.h"
+#include "core/SkCanvas.h"
+#include "core/SkSurface.h"
 
 #ifndef ROSEN_CROSS_PLATFORM
 #include "surface_type.h"

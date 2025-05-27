@@ -17,7 +17,7 @@
 #include "platform/common/rs_log.h"
 #include "platform/common/rs_system_properties.h"
 #include "common/rs_optional_trace.h"
-#include "include/gpu/GrDirectContext.h"
+#include "gpu/GrDirectContext.h"
 #include "effect/runtime_shader_builder.h"
 
 namespace OHOS {

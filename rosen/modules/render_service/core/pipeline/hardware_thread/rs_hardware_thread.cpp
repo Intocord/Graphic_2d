@@ -47,7 +47,7 @@
 #include "graphic_feature_param_manager.h"
 
 #ifdef RS_ENABLE_EGLIMAGE
-#include "src/gpu/gl/GrGLDefines.h"
+#include "gpu/gl/GrGLDefines.h"
 #endif
 
 #ifdef RS_ENABLE_VK

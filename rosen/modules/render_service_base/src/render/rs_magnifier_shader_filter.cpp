@@ -15,7 +15,7 @@
 #include "render/rs_magnifier_shader_filter.h"
 
 #include "platform/common/rs_log.h"
-#include "src/core/SkOpts.h"
+#include "core/SkOpts.h"
 
 namespace OHOS {
 namespace Rosen {

@@ -18,7 +18,7 @@
 
 #include <memory>
 
-#include "include/core/SkMatrix.h"
+#include "core/SkMatrix.h"
 
 #include "impl_interface/matrix_impl.h"
 

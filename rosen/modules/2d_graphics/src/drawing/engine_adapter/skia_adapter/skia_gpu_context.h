@@ -19,9 +19,9 @@
 #include <unordered_map>
 #include <array>
 
-#include "include/core/SkExecutor.h"
-#include "include/gpu/GrContextOptions.h"
-#include "include/gpu/GrDirectContext.h"
+#include "core/SkExecutor.h"
+#include "gpu/GrContextOptions.h"
+#include "gpu/GrDirectContext.h"
 
 #include "image/gpu_context.h"
 #include "impl_interface/gpu_context_impl.h"

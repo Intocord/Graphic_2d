@@ -17,12 +17,12 @@
 
 #include "GLES3/gl32.h"
 
-#include "include/core/SkCanvas.h"
-#include "include/core/SkColorSpace.h"
-#include "include/core/SkImageInfo.h"
-#include "include/core/SkSurface.h"
-#include "include/gpu/GrBackendSurface.h"
-#include "include/gpu/gl/GrGLInterface.h"
+#include "core/SkCanvas.h"
+#include "core/SkColorSpace.h"
+#include "core/SkImageInfo.h"
+#include "core/SkSurface.h"
+#include "gpu/GrBackendSurface.h"
+#include "gpu/gl/GrGLInterface.h"
 
 #include "render_context/shader_cache.h"
 #include "utils/log.h"

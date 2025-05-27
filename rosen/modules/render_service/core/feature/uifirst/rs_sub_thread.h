@@ -19,10 +19,10 @@
 #include <cstdint>
 #include "EGL/egl.h"
 #include "EGL/eglext.h"
-#include "include/core/SkSurface.h"
-#include "include/gpu/GrDirectContext.h"
+#include "core/SkSurface.h"
+#include "gpu/GrDirectContext.h"
 #ifdef RS_ENABLE_VK
-#include "include/gpu/vk/GrVkBackendContext.h"
+#include "gpu/vk/GrVkBackendContext.h"
 #endif
 #include "pipeline/parallel_render/rs_render_task.h"
 #include "render_context/render_context.h"

@@ -15,7 +15,7 @@
 
 #include "skia_memory_stream.h"
 
-#include "include/core/SkStream.h"
+#include "core/SkStream.h"
 
 namespace OHOS {
 namespace Rosen {

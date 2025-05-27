@@ -16,7 +16,7 @@
 #ifndef SKIA_TEXTURE_INFO_H
 #define SKIA_TEXTURE_INFO_H
 #ifdef RS_ENABLE_GPU
-#include "include/gpu/GrBackendSurface.h"
+#include "gpu/GrBackendSurface.h"
 #endif
 
 #include "image/image.h"

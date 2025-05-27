@@ -16,7 +16,7 @@
 #include <cstddef>
 #include "gtest/gtest.h"
 #include "skia_adapter/skia_hm_symbol_config_ohos.h"
-#include "src/ports/skia_ohos/HmSymbolConfig_ohos.h"
+#include "ports/skia_ohos/HmSymbolConfig_ohos.h"
 
 using namespace testing;
 using namespace testing::ext;

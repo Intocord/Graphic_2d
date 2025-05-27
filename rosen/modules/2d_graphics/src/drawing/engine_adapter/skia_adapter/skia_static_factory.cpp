@@ -15,7 +15,7 @@
 
 #include "skia_static_factory.h"
 
-#include "include/gpu/vk/GrVulkanTrackerInterface.h"
+#include "gpu/vk/GrVulkanTrackerInterface.h"
 
 #include "skia_adapter/skia_blender.h"
 #include "skia_adapter/skia_convert_utils.h"

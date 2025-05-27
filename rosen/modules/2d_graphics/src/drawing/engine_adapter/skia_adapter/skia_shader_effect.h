@@ -16,10 +16,10 @@
 #ifndef SKIA_SHADER_EFFECT_H
 #define SKIA_SHADER_EFFECT_H
 
-#include "include/core/SkShader.h"
+#include "core/SkShader.h"
 
 #include "impl_interface/shader_effect_impl.h"
-#include "include/effects/SkRuntimeEffect.h"
+#include "effects/SkRuntimeEffect.h"
 
 namespace OHOS {
 namespace Rosen {

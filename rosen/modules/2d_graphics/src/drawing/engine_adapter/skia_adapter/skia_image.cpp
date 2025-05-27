@@ -15,10 +15,10 @@
 
 #include "skia_image.h"
 
-#include "src/core/SkAutoMalloc.h"
-#include "src/core/SkReadBuffer.h"
-#include "src/core/SkWriteBuffer.h"
-#include "src/image/SkImage_Base.h"
+#include "core/SkAutoMalloc.h"
+#include "core/SkReadBuffer.h"
+#include "core/SkWriteBuffer.h"
+#include "image/SkImage_Base.h"
 
 #include "draw/surface.h"
 #include "image/bitmap.h"
@@ -37,7 +37,7 @@
 #include "skia_texture_info.h"
 
 #ifdef RS_ENABLE_GPU
-#include "include/core/SkYUVAPixmaps.h"
+#include "core/SkYUVAPixmaps.h"
 #include "skia_gpu_context.h"
 #endif
 

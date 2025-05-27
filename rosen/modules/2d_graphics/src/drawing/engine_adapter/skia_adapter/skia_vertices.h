@@ -16,7 +16,7 @@
 #ifndef SKIAVERTICES_H
 #define SKIAVERTICES_H
 
-#include "include/core/SkVertices.h"
+#include "core/SkVertices.h"
 #include "impl_interface/vertices_impl.h"
 
 namespace OHOS {

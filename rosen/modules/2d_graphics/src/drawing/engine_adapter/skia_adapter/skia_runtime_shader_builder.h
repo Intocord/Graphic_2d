@@ -16,7 +16,7 @@
 #ifndef SKIA_RUNTIME_SHADER_BUILDER_H
 #define SKIA_RUNTIME_SHADER_BUILDER_H
 
-#include "include/effects/SkRuntimeEffect.h"
+#include "effects/SkRuntimeEffect.h"
 
 #include "skia_gpu_context.h"
 #include "skia_shader_effect.h"

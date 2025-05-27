@@ -18,7 +18,7 @@
 #include <memory>
 
 #include "SkStream.h"
-#include "modules/svg/include/SkSVGDOM.h"
+#include "svg/include/SkSVGDOM.h"
 
 #include "common/safuzz_log.h"
 #include "common/rs_vector2.h"

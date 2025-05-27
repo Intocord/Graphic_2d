@@ -12,7 +12,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#include "src/core/SkMaskFilterBase.h"
+#include "core/SkMaskFilterBase.h"
 #include "skia_mask_filter.h"
 #include "skia_helper.h"
 #include "effect/mask_filter.h"

@@ -22,7 +22,7 @@
 #include "image/image_info.h"
 #include "utils/rect.h"
 #ifdef RS_ENABLE_GL
-#include "include/gpu/gl/GrGLTypes.h"
+#include "gpu/gl/GrGLTypes.h"
 #endif
 #ifdef RS_ENABLE_VK
 #include "vulkan/vulkan.h"

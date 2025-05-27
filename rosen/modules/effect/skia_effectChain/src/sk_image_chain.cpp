@@ -20,11 +20,11 @@
 #endif
 
 #if defined(NEW_SKIA)
-#include <include/gpu/GrDirectContext.h>
+#include <gpu/GrDirectContext.h>
 #else
-#include <include/gpu/GrContext.h>
+#include <gpu/GrContext.h>
 #endif
-#include "include/gpu/gl/GrGLInterface.h"
+#include "gpu/gl/GrGLInterface.h"
 
 #if (!defined(ANDROID_PLATFORM)) && (!defined(IOS_PLATFORM))
 #include "rs_trace.h"

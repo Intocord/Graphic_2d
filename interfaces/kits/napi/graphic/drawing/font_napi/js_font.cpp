@@ -19,7 +19,7 @@
 #include "js_typeface.h"
 #include "native_value.h"
 #include "path_napi/js_path.h"
-#include "src/utils/SkUTF.h"
+#include "utils/SkUTF.h"
 
 namespace OHOS::Rosen {
 namespace Drawing {

@@ -17,7 +17,7 @@
 #define SKIA_BLENDER_H
 
 #include "effect/blender.h"
-#include "include/core/SkBlender.h"
+#include "core/SkBlender.h"
 
 #include "impl_interface/blender_impl.h"
 

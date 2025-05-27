@@ -19,10 +19,10 @@
 #include <securec.h>
 
 #include "platform/ohos/overdraw/rs_overdraw_controller.h"
-#include <include/core/SkDrawable.h>
-#include <include/core/SkPath.h>
-#include <include/core/SkPicture.h>
-#include <include/core/SkRegion.h>
+#include <core/SkDrawable.h>
+#include <core/SkPath.h>
+#include <core/SkPicture.h>
+#include <core/SkRegion.h>
 
 using namespace OHOS::Rosen;
 

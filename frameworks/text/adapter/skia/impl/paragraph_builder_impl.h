@@ -18,7 +18,7 @@
 
 #include <pthread.h>
 
-#include "modules/skparagraph/include/ParagraphBuilder.h"
+#include "skparagraph/include/ParagraphBuilder.h"
 #include "paragraph_impl.h"
 #include "txt/paragraph_builder.h"
 

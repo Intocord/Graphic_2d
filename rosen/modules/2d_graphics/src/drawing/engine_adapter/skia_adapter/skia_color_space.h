@@ -16,7 +16,7 @@
 #ifndef SKIA_COLOR_SPACE_H
 #define SKIA_COLOR_SPACE_H
 
-#include "include/core/SkColorSpace.h"
+#include "core/SkColorSpace.h"
 
 #include "impl_interface/color_space_impl.h"
 

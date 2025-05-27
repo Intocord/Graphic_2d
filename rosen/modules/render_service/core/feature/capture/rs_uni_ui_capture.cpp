@@ -19,7 +19,7 @@
 #include <memory>
 #include <sys/mman.h>
 
-#include "include/core/SkRect.h"
+#include "core/SkRect.h"
 #include "rs_trace.h"
 
 #include "common/rs_common_def.h"

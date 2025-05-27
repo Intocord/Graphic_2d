@@ -23,7 +23,7 @@
 #include "draw/color.h"
 #include "graphic_common.h"
 #include "image/bitmap.h"
-#include "include/core/SkColor.h"
+#include "core/SkColor.h"
 #include "pixel_map.h"
 #include "png.h"
 #include "render_context/render_context.h"

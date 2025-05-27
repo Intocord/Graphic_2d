@@ -16,9 +16,9 @@
 #include "skia_text_blob.h"
 
 #include <map>
-#include "include/core/SkFontTypes.h"
-#include "include/core/SkRSXform.h"
-#include "include/core/SkSerialProcs.h"
+#include "core/SkFontTypes.h"
+#include "core/SkRSXform.h"
+#include "core/SkSerialProcs.h"
 
 #include "skia_adapter/skia_convert_utils.h"
 #include "skia_adapter/skia_data.h"

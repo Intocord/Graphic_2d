@@ -18,7 +18,7 @@
 
 #include "impl_interface/file_w_stream_impl.h"
 
-#include "include/core/SkStream.h"
+#include "core/SkStream.h"
 
 namespace OHOS {
 namespace Rosen {

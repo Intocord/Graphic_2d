@@ -18,7 +18,7 @@
 
 #include <optional>
 
-#include "modules/skparagraph/include/ParagraphLineFetcher.h"
+#include "skparagraph/include/ParagraphLineFetcher.h"
 #include "text_line_impl.h"
 #include "txt/paint_record.h"
 #include "txt/paragraph_line_fetcher.h"

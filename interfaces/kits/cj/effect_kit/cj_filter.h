@@ -18,7 +18,7 @@
 
 #include "cj_common_ffi.h"
 #include "ffi_remote_data.h"
-#include "include/core/SkImageFilter.h"
+#include "core/SkImageFilter.h"
 #include "pixel_map.h"
 #include "pixel_map_impl.h"
 #include "sk_image_chain.h"

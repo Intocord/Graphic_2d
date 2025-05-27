@@ -17,9 +17,9 @@
 #include <fstream>
 #include <iostream>
 #include "gtest/gtest.h"
-#include "include/core/SkString.h"
-#include "include/core/SkStream.h"
-#include "include/core/SkTypeface.h"
+#include "core/SkString.h"
+#include "core/SkStream.h"
+#include "core/SkTypeface.h"
 #include "SkFontMgr.h"
 
 using namespace testing;

@@ -18,8 +18,8 @@
 #include "render/rs_filter.h"
 
 #if (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
-#include "include/gpu/GrBackendSurface.h"
-#include "src/image/SkImage_Base.h"
+#include "gpu/GrBackendSurface.h"
+#include "image/SkImage_Base.h"
 
 #include "common/rs_optional_trace.h"
 #include "platform/common/rs_log.h"

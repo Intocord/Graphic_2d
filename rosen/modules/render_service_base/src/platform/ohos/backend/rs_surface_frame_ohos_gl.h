@@ -19,9 +19,9 @@
 #include <surface.h>
 
 #ifdef NEW_SKIA
-#include "include/gpu/GrDirectContext.h"
+#include "gpu/GrDirectContext.h"
 #else
-#include "include/gpu/GrContext.h"
+#include "gpu/GrContext.h"
 #endif
 
 #include "platform/drawing/rs_surface_frame.h"

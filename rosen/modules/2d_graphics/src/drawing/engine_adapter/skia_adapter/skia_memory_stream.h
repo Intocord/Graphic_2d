@@ -18,7 +18,7 @@
 
 #include <memory>
 
-#include "include/core/SkStream.h"
+#include "core/SkStream.h"
 
 #include "impl_interface/memory_stream_impl.h"
 

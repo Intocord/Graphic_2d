@@ -16,7 +16,7 @@
 #ifndef SKIA_PATH_EFFECT_H
 #define SKIA_PATH_EFFECT_H
 
-#include "include/core/SkPathEffect.h"
+#include "core/SkPathEffect.h"
 
 #include "impl_interface/path_effect_impl.h"
 

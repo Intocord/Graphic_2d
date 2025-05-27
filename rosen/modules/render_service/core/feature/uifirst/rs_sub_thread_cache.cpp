@@ -45,7 +45,7 @@
 #include "utils/rect.h"
 #include "utils/region.h"
 #ifdef RS_ENABLE_VK
-#include "include/gpu/GrBackendSurface.h"
+#include "gpu/GrBackendSurface.h"
 #include "platform/ohos/backend/native_buffer_utils.h"
 #include "platform/ohos/backend/rs_vulkan_context.h"
 #endif

@@ -21,7 +21,7 @@
 #include <vector>
 #include <mutex>
 
-#include "include/core/SkFontMgr.h"
+#include "core/SkFontMgr.h"
 #include "txt/font_asset_provider.h"
 #include "utils.h"
 

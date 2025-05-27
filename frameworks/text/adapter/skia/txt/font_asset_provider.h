@@ -18,7 +18,7 @@
 
 #include <string>
 
-#include "include/core/SkFontMgr.h"
+#include "core/SkFontMgr.h"
 
 namespace txt {
 class FontAssetProvider {

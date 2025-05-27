@@ -15,7 +15,7 @@
 
 #include "drawing_canvas.h"
 
-#include "src/utils/SkUTF.h"
+#include "utils/SkUTF.h"
 
 #include "drawing_canvas_utils.h"
 #include "drawing_font_utils.h"

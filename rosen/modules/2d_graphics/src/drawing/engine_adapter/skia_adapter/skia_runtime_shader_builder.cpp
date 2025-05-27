@@ -13,7 +13,7 @@
  * limitations under the License.
  */
 
-#include "include/core/SkM44.h"
+#include "core/SkM44.h"
 
 #include "skia_image.h"
 #include "skia_image_info.h"

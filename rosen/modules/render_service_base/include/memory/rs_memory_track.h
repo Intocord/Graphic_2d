@@ -18,7 +18,7 @@
 #include <mutex>
 #include <vector>
 
-#include "include/core/SkImage.h"
+#include "core/SkImage.h"
 
 #include "common/rs_common_def.h"
 #include "common/rs_rect.h"

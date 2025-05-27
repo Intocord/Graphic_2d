@@ -22,7 +22,7 @@
 #include "skia_bitmap.h"
 #include "skia_canvas.h"
 #ifdef RS_ENABLE_GPU
-#include "include/gpu/GrBackendSemaphore.h"
+#include "gpu/GrBackendSemaphore.h"
 #include "skia_gpu_context.h"
 #endif
 #include "skia_image.h"

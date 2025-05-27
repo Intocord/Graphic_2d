@@ -23,7 +23,7 @@
 #include "base_impl.h"
 #include "image/trace_memory_dump.h"
 #ifdef RS_ENABLE_VK
-#include "include/gpu/vk/GrVkBackendContext.h"
+#include "gpu/vk/GrVkBackendContext.h"
 #endif
 
 namespace OHOS {

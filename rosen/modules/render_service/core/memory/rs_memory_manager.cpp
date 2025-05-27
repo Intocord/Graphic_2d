@@ -20,7 +20,7 @@
 #include <sstream>
 #include <string>
 #include <sys/prctl.h>
-#include "include/core/SkGraphics.h"
+#include "core/SkGraphics.h"
 #include "rs_trace.h"
 #include "third_party/cJSON/cJSON.h"
 
@@ -28,10 +28,10 @@
 #include "skia_adapter/rs_skia_memory_tracer.h"
 #include "skia_adapter/skia_graphics.h"
 #include "memory/rs_memory_graphic.h"
-#include "include/gpu/GrDirectContext.h"
+#include "gpu/GrDirectContext.h"
 #include "utils/graphic_coretrace.h"
-#include "include/gpu/vk/GrVulkanTrackerInterface.h"
-#include "src/gpu/GrDirectContextPriv.h"
+#include "gpu/vk/GrVulkanTrackerInterface.h"
+#include "gpu/GrDirectContextPriv.h"
 
 #include "common/rs_background_thread.h"
 #include "common/rs_obj_abs_geometry.h"

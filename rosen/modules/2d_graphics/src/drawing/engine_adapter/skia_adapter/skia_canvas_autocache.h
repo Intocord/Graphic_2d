@@ -20,8 +20,8 @@
 #include <map>
 #include <string>
 #include "skia_canvas_op.h"
-#include "include/utils/SkNWayCanvas.h"
-#include "include/core/SkCanvasVirtualEnforcer.h"
+#include "utils/SkNWayCanvas.h"
+#include "core/SkCanvasVirtualEnforcer.h"
 
 namespace OHOS {
 namespace Rosen {

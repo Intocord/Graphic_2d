@@ -16,8 +16,8 @@
 #ifndef SKIMAGE_FILTER_FACTORY_H
 #define SKIMAGE_FILTER_FACTORY_H
 
-#include "include/core/SkImageFilter.h"
-#include "include/effects/SkImageFilters.h"
+#include "core/SkImageFilter.h"
+#include "effects/SkImageFilters.h"
 
 namespace OHOS {
 namespace Rosen {

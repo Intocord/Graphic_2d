@@ -16,8 +16,8 @@
 #ifndef SKIA_TYPEFACE_H
 #define SKIA_TYPEFACE_H
 
-#include "include/core/SkData.h"
-#include "include/core/SkTypeface.h"
+#include "core/SkData.h"
+#include "core/SkTypeface.h"
 
 #include "impl_interface/typeface_impl.h"
 #include "text/typeface.h"

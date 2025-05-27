@@ -15,8 +15,8 @@
 
 #include "gtest/gtest.h"
 #include "asset_font_manager.h"
-#include "include/core/SkString.h"
-#include "include/core/SkTypeface.h"
+#include "core/SkString.h"
+#include "core/SkTypeface.h"
 #include "typeface_font_asset_provider.h"
 
 using namespace testing;

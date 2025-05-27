@@ -18,10 +18,10 @@
 #include <thread>
 #include <unique_fd.h>
 
-#include "include/core/SkStream.h"
+#include "core/SkStream.h"
 #include "skia_adapter/skia_canvas.h"
-#include "src/utils/SkMultiPictureDocumentPriv.h"
-#include "src/utils/SkOSPath.h"
+#include "utils/SkMultiPictureDocumentPriv.h"
+#include "utils/SkOSPath.h"
 #include "transaction/rs_marshalling_helper.h"
 #include "recording/draw_cmd_list.h"
 #include "platform/common/rs_system_properties.h"

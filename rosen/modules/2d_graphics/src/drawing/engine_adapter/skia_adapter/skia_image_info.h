@@ -31,8 +31,8 @@
 #ifndef SKIA_IMAGE_INFO_H
 #define SKIA_IMAGE_INFO_H
 
-#include "include/core/SkImageInfo.h"
-#include "include/core/SkEncodedImageFormat.h"
+#include "core/SkImageInfo.h"
+#include "core/SkEncodedImageFormat.h"
 
 #include "skia_color_space.h"
 

@@ -16,7 +16,7 @@
 #ifndef RENDER_SERVICE_BASE_PROPERTY_RS_PROPERTY_DRAWABLE_FRAME_GEOMETRY_H
 #define RENDER_SERVICE_BASE_PROPERTY_RS_PROPERTY_DRAWABLE_FRAME_GEOMETRY_H
 
-#include "include/core/SkPaint.h"
+#include "core/SkPaint.h"
 
 #include "property/rs_property_drawable.h"
 

@@ -18,7 +18,7 @@
 
 #include "impl_interface/trace_memory_dump_impl.h"
 #include "image/trace_memory_dump.h"
-#include "include/core/SkTraceMemoryDump.h"
+#include "core/SkTraceMemoryDump.h"
 #include "rs_skia_memory_tracer.h"
 
 namespace OHOS {

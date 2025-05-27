@@ -33,12 +33,12 @@
 #include "native_window.h"
 #endif
 #ifdef RS_ENABLE_VK
-#include "include/gpu/GrBackendSemaphore.h"
+#include "gpu/GrBackendSemaphore.h"
 #include "platform/ohos/backend/native_buffer_utils.h"
 #include "platform/ohos/backend/rs_vulkan_context.h"
 #endif
 
-#include "include/gpu/GrDirectContext.h"
+#include "gpu/GrDirectContext.h"
 #include "utils/graphic_coretrace.h"
 
 namespace OHOS {

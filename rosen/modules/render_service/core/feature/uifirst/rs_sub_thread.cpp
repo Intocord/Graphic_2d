@@ -24,7 +24,7 @@
 #include "feature/uifirst/rs_sub_thread_manager.h"
 #include "feature/uifirst/rs_uifirst_manager.h"
 #include "GLES3/gl3.h"
-#include "include/core/SkCanvas.h"
+#include "core/SkCanvas.h"
 
 #include "memory/rs_memory_graphic.h"
 #include "memory/rs_memory_manager.h"

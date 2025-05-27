@@ -17,11 +17,11 @@
 
 #include <memory>
 
-#include "include/core/SkCanvas.h"
-#include "src/image/SkImage_Base.h"
+#include "core/SkCanvas.h"
+#include "image/SkImage_Base.h"
 #ifdef NEW_SKIA
-#include "include/gpu/GrBackendSurface.h"
-#include "include/gpu/GrDirectContext.h"
+#include "gpu/GrBackendSurface.h"
+#include "gpu/GrDirectContext.h"
 #endif
 
 #include "rs_trace.h"
