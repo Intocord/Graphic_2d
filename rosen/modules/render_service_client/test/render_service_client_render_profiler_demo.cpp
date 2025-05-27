@@ -17,6 +17,15 @@
 #include <fstream>
 #include <unistd.h>
 #include <cstdio>
+#include <iostream>
+#include <thread>
+#include <mutex>
+#include <queue>
+#include <condition_variable>
+#include <cstring>
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <securec.h>
 
 #include "rs_graphic_test_profiler_thread.h"
 #include "transaction/rs_interfaces.h"
@@ -26,12 +35,198 @@
 #include "ui/rs_surface_node.h"
 #include "ui/rs_ui_context.h"
 #include "ui/rs_ui_director.h"
+#include "rs_graphic_test_utils.h"
+#ifdef RS_PROFILER_ENABLED
+#include "rs_profiler_packet.h"
+#endif
 
 using namespace OHOS;
 using namespace OHOS::Rosen;
 using namespace std;
 
-constexpr std::uint32_t MAX_WAITING_TIMES = 100;
+constexpr uint32_t MAX_WAITING_TIMES = 100;
+constexpr int64_t INIT_WAIT_TIME = 50;
+constexpr int64_t SOCKET_REFRESH_TIME = 20;
+constexpr int SOCKET_CONNECT_MAX_NUM = 10000;
+
+class RenderServiceClientRenderProfilerDemo {
+public:
+#ifdef RS_PROFILER_ENABLED
+    ~RenderServiceClientRenderProfilerDemo()
+    {
+        Stop();
+    }
+
+    void Start()
+    {
+        system("param set persist.graphic.profiler.enabled 1");
+        auto time = std::chrono::milliseconds(INIT_WAIT_TIME);
+        std::this_thread::sleep_for(time);
+        runnig_ = true;
+        thread_ = std::thread(&RenderServiceClientRenderProfilerDemo::MainLoop, this);
+    }
+
+    void Stop()
+    {
+        system("param set persist.graphic.profiler.enabled 0");
+        if (runnig_) {
+            runnig_ = false;
+            cv_.notify_all();
+        }
+        if (socket_ != -1) {
+            close(socket_);
+            socket_ = -1;
+        }
+        if (thread_.joinable()) {
+            thread_.join();
+        }
+    }
+
+    void SendCommand(const std::string command)
+    {
+        std::unique_lock lock(queue_mutex_);
+        message_queue_.push(command);
+    }
+private:
+    void MainLoop()
+    {
+        socket_ = socket(AF_UNIX, SOCK_STREAM, 0);
+        if (socket_ == -1) {
+            std::cout << "profiler socket create failed" << std::endl;
+            return;
+        }
+
+        const std::string socketName = "render_service_5050";
+        sockaddr_un address {};
+        address.sun_family = AF_UNIX;
+        address.sun_path[0] = 0;
+        ::memmove_s(address.sun_path + 1, sizeof(address.sun_path) - 1, socketName.data(), socketName.size());
+        const size_t addressSize = offsetof(sockaddr_un, sun_path) + socketName.size() + 1;
+
+        int tryNum = 1;
+        while (connect(socket_, reinterpret_cast<struct sockaddr*>(&address), addressSize) < 0) {
+            std::cout << "profiler socket connect failed, connect:" + std::to_string(tryNum) << std::endl;
+            tryNum++;
+            if (tryNum > SOCKET_CONNECT_MAX_NUM) {
+                std::cout << "profiler socket connect failed" << std::endl;
+                close(socket_);
+                socket_ = -1;
+                return;
+            }
+        }
+        std::cout << "profiler socket connect success" << std::endl;
+        runnig_ = true;
+        while (runnig_) {
+            {
+                std::unique_lock lock(queue_mutex_);
+                cv_.wait_for(lock, std::chrono::milliseconds(SOCKET_REFRESH_TIME), [this] { return !runnig_; });
+            }
+            SendMessage();
+            RecieveMessage();
+        }
+        close(socket_);
+    }
+
+    void SendMessage()
+    {
+        std::string message;
+        {
+            std::lock_guard<std::mutex> lock(queue_mutex_);
+            if (!message_queue_.empty()) {
+                message = message_queue_.front();
+                message_queue_.pop();
+            }
+        }
+        if (message.empty()) {
+            return;
+        }
+        Packet packet(Packet::COMMAND);
+        packet.Write(message);
+        auto data = packet.Release();
+        const char* bytes = reinterpret_cast<const char*>(data.data());
+        size_t size = data.size();
+        size_t sent = 0;
+        while (sent < size) {
+            const ssize_t sentBytes = send(socket_, bytes, size - sent, 0);
+            if ((sentBytes <= 0) && (errno != EINTR)) {
+                std::cout << "profiler socket send failed:" + std::to_string(sentBytes) + " | " + message << std::endl;
+                return;
+            } else {
+                std::cout << "profiler socket send succeeded:" + std::to_string(sentBytes) + " | " + message << std::endl;
+            }
+            auto actualSentBytes = static_cast<size_t>(sentBytes);
+            sent += actualSentBytes;
+            bytes += actualSentBytes;
+        }
+    }
+
+    void RecieveMessage()
+    {
+        Packet packet { Packet::UNKNOWN };
+        auto wannaReceive = Packet::HEADER_SIZE;
+        RecieveHeader(packet.Begin(), wannaReceive);
+        if (wannaReceive == 0) {
+            std::cout << "profiler socket recieve header failed" << std::endl;
+            return;
+        }
+        const size_t size = packet.GetPayloadLength();
+        if (size == 0) {
+            return;
+        }
+
+        std::vector<char> data;
+        data.resize(size);
+        size_t received = 0;
+        char* bytes = static_cast<char*>(data.data());
+        while (received < size) {
+            const ssize_t receivedBytes = recv(socket_, bytes, size - received, 0);
+            if ((receivedBytes == -1) && (errno != EINTR)) {
+                std::cout << "profiler socket recieve failed" + std::to_string(receivedBytes) << std::endl;
+                return;
+            }
+            auto actualReceivedBytes = static_cast<size_t>(receivedBytes);
+            received += actualReceivedBytes;
+            bytes += actualReceivedBytes;
+        }
+
+        if (packet.GetType() == Packet::LOG) {
+            std::string out(data.begin(), data.end());
+            std::cout << out << std::endl;
+        }
+    }
+
+    bool RecieveHeader(void* data, size_t& size)
+    {
+        if (!data || (size == 0)) {
+            return true;
+        }
+
+        const ssize_t receivedBytes = recv(socket_, static_cast<char*>(data), size, 0);
+        if (receivedBytes > 0) {
+            size = static_cast<size_t>(receivedBytes);
+        } else {
+            size = 0;
+            if ((errno == EWOULDBLOCK) || (errno == EAGAIN) || (errno == EINTR)) {
+                return true;
+            }
+            std::cout << "profiler socket recieve header failed" << std::endl;
+            return false;
+        }
+        return true;
+    }
+private:
+    int32_t socket_ = -1;
+    std::thread thread_;
+    std::queue<std::string> message_queue_;
+    bool runnig_ = false;
+    std::mutex queue_mutex_;
+    std::condition_variable cv_;
+#else
+    void Start() {}
+    void Stop() {}
+    void SendCommand(const std::string command) {}
+#endif
+};
 
 int main(int argc, char * argv[])
 {
@@ -42,7 +237,7 @@ int main(int argc, char * argv[])
             "3. replay_start -f filePath 开始回放\n"
             "4. replay_stop 结束回放" << std::endl;
     }
-    std::shared_ptr<RSGraphicTestProfilerThread> profilerThread = std::make_shared<RSGraphicTestProfilerThread>();
+    std::shared_ptr<RenderServiceClientRenderProfilerDemo> profilerThread = std::make_shared<RenderServiceClientRenderProfilerDemo>();
     std::cout << "render service client render profiler demo start!" << std::endl;
     std::string cmdType = argv[1];
     std::string cmd = "";

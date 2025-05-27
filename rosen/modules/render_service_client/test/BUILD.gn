@@ -759,7 +759,6 @@ ohos_executable("render_service_client_pointer_window_demo") {
 
 ohos_executable("render_service_client_render_profiler_demo") {
   sources = [
-    "$graphic_2d_root/graphic_test/graphic_test_framework/src/rs_graphic_test_profiler_thread.cpp",
     "$graphic_2d_root/rosen/modules/render_service_profiler/rs_profiler_packet.cpp",
     "render_service_client_render_profiler_demo.cpp"
   ]
