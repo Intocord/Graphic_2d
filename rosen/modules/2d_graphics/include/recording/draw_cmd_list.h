@@ -142,7 +142,12 @@ public:
     /**
      * @brief   Marshalling Draw Ops Param from vector to contiguous buffers.
      */
-    void MarshallingDrawOps(Drawing::DrawCmdList *cmdlist = nullptr);
+    void MarshallingDrawOps();
+
+    /**
+     * @brief   Marshalling Draw Ops Param from vector to contiguous buffers. For Profiler Only.
+     */
+     void ProfilerMarshallingDrawOps(Drawing::DrawCmdList *cmdlist);
 
     /**
      * @brief   Unmarshalling Draw Ops from contiguous buffers to vector
@@ -218,11 +223,9 @@ public:
 
     void SetReplacedOpList(std::vector<std::pair<size_t, size_t>> replacedOpList);
 
-#ifdef RS_ENABLE_VK
     DrawCmdList::HybridRenderType GetHybridRenderType() const;
 
     void SetHybridRenderType(DrawCmdList::HybridRenderType hybridRenderType);
-#endif
 
     void UpdateNodeIdToPicture(NodeId nodeId);
 
@@ -236,6 +239,16 @@ public:
 
     void SetCanvasDrawingOpLimitEnable(bool isEnable);
 
+    /**
+     * @brief Gets the pixelmap rect for hybrid render.
+     */
+    void GetBounds(Rect& rect);
+
+    /**
+     * @brief Check whether enable hybrid render.
+     */
+    bool IsHybridRenderEnabled(uint32_t maxPixelMapWidth, uint32_t maxPixelMapHeight);
+
 private:
     void ClearCache();
     void GenerateCacheByVector(Canvas* canvas, const Rect* rect);
@@ -243,6 +256,7 @@ private:
 
     void PlaybackToDrawCmdList(std::shared_ptr<DrawCmdList> drawCmdList);
     void PlaybackByVector(Canvas& canvas, const Rect* rect = nullptr);
+    bool UnmarshallingDrawOpsSimple();
     void PlaybackByBuffer(Canvas& canvas, const Rect* rect = nullptr);
     void CaculatePerformanceOpType();
 
@@ -264,9 +278,7 @@ private:
     bool noNeedUICaptured_ = false;
     bool isCanvasDrawingOpLimitEnabled_ = false;
 
-#ifdef RS_ENABLE_VK
     DrawCmdList::HybridRenderType hybridRenderType_ = DrawCmdList::HybridRenderType::NONE;
-#endif
 };
 
 using DrawCmdListPtr = std::shared_ptr<DrawCmdList>;

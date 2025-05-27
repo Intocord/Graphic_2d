@@ -78,6 +78,11 @@ bool RSSystemProperties::GetAnimationTraceEnabled()
     return false;
 }
 
+bool RSSystemProperties::GetAnimationDelayOptimizeEnabled()
+{
+    return false;
+}
+
 bool RSSystemProperties::GetRSClientMultiInstanceEnabled()
 {
     return false;
@@ -635,7 +640,6 @@ bool RSSystemProperties::GetTimeVsyncDisabled()
     return false;
 }
 
-#ifdef RS_ENABLE_VK
 bool RSSystemProperties::GetHybridRenderEnabled()
 {
     return false;
@@ -700,7 +704,11 @@ int32_t RSSystemProperties::GetHybridRenderSwitch(ComponentEnableSwitch bitSeq)
 {
     return 0;
 }
-#endif
+
+bool RSSystemProperties::ViewDrawNodeType()
+{
+    return false;
+}
 
 bool RSSystemProperties::GetVKImageUseEnabled()
 {
@@ -715,6 +723,15 @@ void RSSystemProperties::SetDebugFmtTraceEnabled(bool flag)
 bool RSSystemProperties::GetDebugFmtTraceEnabled()
 {
     return GetDebugTraceEnabled();
+}
+
+void RSSystemProperties::SetBehindWindowFilterEnabled(bool enabled)
+{
+}
+
+bool RSSystemProperties::GetBehindWindowFilterEnabled()
+{
+    return false;
 }
 
 } // namespace Rosen

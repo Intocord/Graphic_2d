@@ -93,7 +93,11 @@ bool RSRenderService::Init()
         mallopt(M_SET_THREAD_CACHE, M_THREAD_CACHE_ENABLE);
         mallopt(M_DELAYED_FREE, M_DELAYED_FREE_ENABLE);
     }
-
+#ifdef RS_ENABLE_VK
+if (Drawing::SystemProperties::IsUseVulkan()) {
+    RsVulkanContext::SetRecyclable(false);
+}
+#endif
     RSMainThread::Instance();
     RSUniRenderJudgement::InitUniRenderConfig();
 
@@ -103,10 +107,17 @@ bool RSRenderService::Init()
     // need called after GraphicFeatureParamManager::GetInstance().Init();
     FilterCCMInit();
 
+    // load optimization params init
+    LoadOptParams loadOptParams;
+    InitLoadOptParams(loadOptParams);
+
 #ifdef TP_FEATURE_ENABLE
     TOUCH_SCREEN->InitTouchScreen();
 #endif
     screenManager_ = CreateOrGetScreenManager();
+    if (screenManager_ != nullptr) {
+        screenManager_->InitLoadOptParams(loadOptParams.loadOptParamsForScreen);
+    }
     if (RSUniRenderJudgement::GetUniRenderEnabledType() != UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
         // screenManager initializtion executes in RSHHardwareThread under UNI_RENDER mode
         if (screenManager_ == nullptr || !screenManager_->Init()) {
@@ -198,6 +209,17 @@ void RSRenderService::InitDVSyncParams(DVSyncFeatureParam &dvsyncParam)
     };
     adaptiveConfigs = DVSyncParam::GetAdaptiveConfig();
     dvsyncParam = { switchParams, bufferCountParams, adaptiveConfigs };
+}
+
+void RSRenderService::InitLoadOptParams(LoadOptParams& loadOptParams)
+{
+    std::unordered_map<std::string, bool> tempSwitchParams = {};
+    auto& paramsForScreen = loadOptParams.loadOptParamsForScreen;
+    auto& paramsForHdiBackend = paramsForScreen.loadOptParamsForHdiBackend;
+    auto& paramsForHdiOutput = paramsForHdiBackend.loadOptParamsForHdiOutput;
+
+    tempSwitchParams[IS_MERGE_FENCE_SKIPPED] = LoadOptimizationParam::IsMergeFenceSkipped();
+    paramsForHdiOutput.switchParams = { tempSwitchParams };
 }
 
 void RSRenderService::Run()
@@ -700,6 +722,7 @@ void RSRenderService::RSGfxDumpInit()
     RegisterMemFuncs();
     RegisterFpsFuncs();
     RegisterGpuFuncs();
+    RegisterBufferFuncs();
 }
 
 void RSRenderService::RegisterRSGfxFuncs()
@@ -923,6 +946,37 @@ void RSRenderService::RegisterGpuFuncs()
 #ifdef RS_ENABLE_VK
         { RSDumpID::VK_TEXTURE_LIMIT, vktextureLimitFunc },
 #endif
+    };
+
+    RSDumpManager::GetInstance().Register(handers);
+}
+
+void RSRenderService::RegisterBufferFuncs()
+{
+    RSDumpFunc currentFrameBufferFunc = [this](const std::u16string &cmd, std::unordered_set<std::u16string> &argSets,
+                                               std::string &dumpString) -> void {
+        auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
+        if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
+#ifdef RS_ENABLE_GPU
+            RSHardwareThread::Instance().ScheduleTask(
+                [this]() {
+                RS_TRACE_NAME("RSRenderService dump current frame buffer in HardwareThread");
+                RS_LOGD("RSRenderService dump current frame buffer in HardwareThread");
+                return screenManager_->DumpCurrentFrameLayers();
+                }).wait();
+#endif
+        } else {
+            mainThread_->ScheduleTask(
+                [this]() {
+                RS_TRACE_NAME("RSRenderService dump current frame buffer in MainThread");
+                RS_LOGD("RSRenderService dump current frame buffer in MainThread");
+                return screenManager_->DumpCurrentFrameLayers();
+                }).wait();
+        }
+    };
+
+    std::vector<RSDumpHander> handers = {
+        { RSDumpID::CURRENT_FRAME_BUFFER, currentFrameBufferFunc },
     };
 
     RSDumpManager::GetInstance().Register(handers);

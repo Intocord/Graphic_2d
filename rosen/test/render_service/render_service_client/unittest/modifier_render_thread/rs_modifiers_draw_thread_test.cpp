@@ -24,6 +24,8 @@ using namespace testing;
 using namespace testing::ext;
 
 namespace OHOS::Rosen {
+constexpr const int64_t DELAY_TIME = 1000;
+constexpr const char* TASK_NAME = "TaskName";
 class RSModifiersDrawThreadTest : public testing::Test {
 public:
     static void SetUpTestCase();
@@ -74,6 +76,50 @@ HWTEST_F(RSModifiersDrawThreadTest, Start001, TestSize.Level1)
     RSModifiersDrawThread::Instance().Start();
     ASSERT_TRUE(RSModifiersDrawThread::Instance().isStarted_);
     ASSERT_NE(nullptr, RSModifiersDrawThread::Instance().runner_);
+}
+
+/**
+ * @tc.name: InitMaxPixelMapSize001
+ * @tc.desc: test InitMaxPixelMapSize of Start
+ * @tc.type: FUNC
+ * @tc.require: issueIC8J12
+ */
+HWTEST_F(RSModifiersDrawThreadTest, InitMaxPixelMapSize001, TestSize.Level1)
+{
+    EXPECT_EQ(RSModifiersDrawThread::Instance().isFirst_, true);
+    RSModifiersDrawThread::Instance().InitMaxPixelMapSize();
+    EXPECT_EQ(RSModifiersDrawThread::Instance().isFirst_, false);
+
+    RSModifiersDrawThread::Instance().InitMaxPixelMapSize();
+    EXPECT_EQ(RSModifiersDrawThread::Instance().isFirst_, false);
+}
+
+/**
+ * @tc.name: GetMaxPixelMapWidth001
+ * @tc.desc: test GetMaxPixelMapWidth of Start
+ * @tc.type: FUNC
+ * @tc.require: issueIC8J12
+ */
+HWTEST_F(RSModifiersDrawThreadTest, GetMaxPixelMapWidth001, TestSize.Level1)
+{
+    EXPECT_EQ(RSModifiersDrawThread::Instance().GetMaxPixelMapWidth(), INT_MAX);
+    uint32_t width = 1000;
+    RSModifiersDrawThread::Instance().maxPixelMapWidth_ = width;
+    EXPECT_EQ(RSModifiersDrawThread::Instance().GetMaxPixelMapWidth(), width);
+}
+
+/**
+ * @tc.name: GetMaxPixelMapHeight001
+ * @tc.desc: test GetMaxPixelMapHeight of Start
+ * @tc.type: FUNC
+ * @tc.require: issueIC8J12
+ */
+HWTEST_F(RSModifiersDrawThreadTest, GetMaxPixelMapHeight001, TestSize.Level1)
+{
+    EXPECT_EQ(RSModifiersDrawThread::Instance().GetMaxPixelMapHeight(), INT_MAX);
+    uint32_t height = 1000;
+    RSModifiersDrawThread::Instance().maxPixelMapHeight_ = height;
+    EXPECT_EQ(RSModifiersDrawThread::Instance().GetMaxPixelMapHeight(), height);
 }
 
 /**
@@ -128,8 +174,8 @@ HWTEST_F(RSModifiersDrawThreadTest, TargetCommand001, TestSize.Level1)
     uint64_t propertyId = 1;
     auto cType = PropertyUpdateType::UPDATE_TYPE_OVERWRITE;
     auto cmd = std::make_unique<RSUpdatePropertyDrawCmdList>(nodeId, cmdList, propertyId, cType);
-    ASSERT_TRUE(RSModifiersDrawThread::TargetCommad(Drawing::DrawCmdList::HybridRenderType::SVG, cmd->GetType(),
-        cmd->GetSubType()), false);
+    ASSERT_TRUE(RSModifiersDrawThread::TargetCommand(Drawing::DrawCmdList::HybridRenderType::SVG, cmd->GetType(),
+        cmd->GetSubType(), false));
 }
 
 /**
@@ -142,14 +188,14 @@ HWTEST_F(RSModifiersDrawThreadTest, TargetCommand002, TestSize.Level1)
 {
     NodeId nodeId = 1;
     auto cmdList = std::make_shared<Drawing::DrawCmdList>();
-    cmdList->SetHybridRenderType(Drawing::DrawCmdList::HybridRenderType::None);
+    cmdList->SetHybridRenderType(Drawing::DrawCmdList::HybridRenderType::NONE);
     uint64_t propertyId = 1;
     auto cType = PropertyUpdateType::UPDATE_TYPE_INCREMENTAL;
     auto cmd = std::make_unique<RSUpdatePropertyDrawCmdList>(nodeId, cmdList, propertyId, cType);
-    ASSERT_FALSE(RSModifiersDrawThread::TargetCommad(Drawing::DrawCmdList::HybridRenderType::NONE, cmd->GetType(),
-        cmd->GetSubType()), false);
-    ASSERT_FALSE(RSModifiersDrawThread::TargetCommad(Drawing::DrawCmdList::HybridRenderType::NONE, cmd->GetType(),
-        cmd->GetSubType()), true);
+    ASSERT_FALSE(RSModifiersDrawThread::TargetCommand(Drawing::DrawCmdList::HybridRenderType::NONE, cmd->GetType(),
+        cmd->GetSubType(), false));
+    ASSERT_FALSE(RSModifiersDrawThread::TargetCommand(Drawing::DrawCmdList::HybridRenderType::NONE, cmd->GetType(),
+        cmd->GetSubType(), true));
 }
 
 /**
@@ -188,5 +234,44 @@ HWTEST_F(RSModifiersDrawThreadTest, ConvertTransactionTest002, TestSize.Level1)
     transactionData->AddCommand(std::move(cmd), nodeId, FollowType::NONE);
     RSModifiersDrawThread::ConvertTransaction(transactionData);
     ASSERT_NE(transactionData, nullptr);
+}
+
+/**
+ * @tc.name: RemoveTask001
+ * @tc.desc: test results of remove task while handle is nullptr
+ * @tc.type: FUNC
+ * @tc.require: issueIC3PRG
+ */
+HWTEST_F(RSModifiersDrawThreadTest, RemoveTask001, TestSize.Level1)
+{
+    bool tag = false;
+    auto task = [&tag] {
+        tag = true;
+    };
+    RSModifiersDrawThread::Instance().PostTask(task, TASK_NAME, DELAY_TIME);
+    RSModifiersDrawThread::Instance().handler_ = nullptr;
+    RSModifiersDrawThread::Instance().RemoveTask(TASK_NAME);
+    ASSERT_FALSE(tag);
+
+    // restore handle_
+    RSModifiersDrawThread::Instance().handler_ =
+        std::make_shared<AppExecFwk::EventHandler>(RSModifiersDrawThread::Instance().runner_);
+}
+
+/**
+ * @tc.name: RemoveTask002
+ * @tc.desc: test results of remove task while handle isn't nullptr
+ * @tc.type: FUNC
+ * @tc.require: issueIC3PRG
+ */
+HWTEST_F(RSModifiersDrawThreadTest, RemoveTask002, TestSize.Level1)
+{
+    bool tag = false;
+    auto task = [&tag] {
+        tag = true;
+    };
+    RSModifiersDrawThread::Instance().PostTask(task, TASK_NAME, DELAY_TIME);
+    RSModifiersDrawThread::Instance().RemoveTask(TASK_NAME);
+    ASSERT_FALSE(tag);
 }
 } // namespace OHOS::Rosen

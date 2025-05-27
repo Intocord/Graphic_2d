@@ -16,6 +16,10 @@
 #include "gtest/gtest.h"
 #include "memory/rs_memory_manager.h"
 
+#ifdef RS_ENABLE_VK
+#include "platform/ohos/backend/rs_vulkan_context.h"
+#endif
+
 using namespace testing;
 using namespace testing::ext;
 
@@ -35,7 +39,12 @@ public:
     void TearDown() override;
 };
 
-void RSMemoryManagerTest::SetUpTestCase() {}
+void RSMemoryManagerTest::SetUpTestCase()
+{
+#ifdef RS_ENABLE_VK
+    RsVulkanContext::SetRecyclable(false);
+#endif
+}
 void RSMemoryManagerTest::TearDownTestCase() {}
 void RSMemoryManagerTest::SetUp() {}
 void RSMemoryManagerTest::TearDown() {}
@@ -53,7 +62,6 @@ HWTEST_F(RSMemoryManagerTest, DumpMemoryUsageTest001, testing::ext::TestSize.Lev
     MemoryManager::DumpMemoryUsage(log, type);
     ASSERT_TRUE(log.GetString().find("RenderService caches:") != std::string::npos);
     ASSERT_TRUE(log.GetString().find("Skia CPU caches") != std::string::npos);
-    ASSERT_TRUE(log.GetString().find("malloc stats :") != std::string::npos);
     ASSERT_TRUE(log.GetString().find("memorySnapshots") != std::string::npos);
 }
 
@@ -71,7 +79,6 @@ HWTEST_F(RSMemoryManagerTest, DumpMemoryUsageTest002, testing::ext::TestSize.Lev
     ASSERT_TRUE(log.GetString().find("RenderService caches:") != std::string::npos);
     ASSERT_TRUE(log.GetString().find("Skia CPU caches") == std::string::npos);
     ASSERT_TRUE(log.GetString().find("gpu") == std::string::npos);
-    ASSERT_TRUE(log.GetString().find("malloc stats :") == std::string::npos);
     ASSERT_TRUE(log.GetString().find("memorySnapshots") == std::string::npos);
 }
 
@@ -89,7 +96,6 @@ HWTEST_F(RSMemoryManagerTest, DumpMemoryUsageTest003, testing::ext::TestSize.Lev
     ASSERT_TRUE(log.GetString().find("RenderService caches:") == std::string::npos);
     ASSERT_TRUE(log.GetString().find("Skia CPU caches") != std::string::npos);
     ASSERT_TRUE(log.GetString().find("gpu") == std::string::npos);
-    ASSERT_TRUE(log.GetString().find("malloc stats :") == std::string::npos);
     ASSERT_TRUE(log.GetString().find("memorySnapshots") == std::string::npos);
 }
 
@@ -106,35 +112,16 @@ HWTEST_F(RSMemoryManagerTest, DumpMemoryUsageTest004, testing::ext::TestSize.Lev
     MemoryManager::DumpMemoryUsage(log, type);
     ASSERT_TRUE(log.GetString().find("RenderService caches:") == std::string::npos);
     ASSERT_TRUE(log.GetString().find("Skia CPU caches") == std::string::npos);
-    ASSERT_TRUE(log.GetString().find("malloc stats :") == std::string::npos);
     ASSERT_TRUE(log.GetString().find("memorySnapshots") == std::string::npos);
 }
 
 /**
  * @tc.name: DumpMemoryUsageTest005
- * @tc.desc: Dump only jemalloc memory when type is "jemalloc".
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(RSMemoryManagerTest, DumpMemoryUsageTest005, testing::ext::TestSize.Level1)
-{
-    DfxString log;
-    std::string type = "jemalloc";
-    MemoryManager::DumpMemoryUsage(log, type);
-    ASSERT_TRUE(log.GetString().find("RenderService caches:") == std::string::npos);
-    ASSERT_TRUE(log.GetString().find("Skia CPU caches") == std::string::npos);
-    ASSERT_TRUE(log.GetString().find("gpu") == std::string::npos);
-    ASSERT_TRUE(log.GetString().find("malloc stats :") != std::string::npos);
-    ASSERT_TRUE(log.GetString().find("memorySnapshots") == std::string::npos);
-}
-
-/**
- * @tc.name: DumpMemoryUsageTest006
  * @tc.desc: Dump only memory snapshot when type is MEM_SNAPSHOT.
  * @tc.type: FUNC
  * @tc.require:
  */
-HWTEST_F(RSMemoryManagerTest, DumpMemoryUsageTest006, testing::ext::TestSize.Level1)
+HWTEST_F(RSMemoryManagerTest, DumpMemoryUsageTest005, testing::ext::TestSize.Level1)
 {
     DfxString log;
     std::string type = "snapshot";
@@ -142,17 +129,16 @@ HWTEST_F(RSMemoryManagerTest, DumpMemoryUsageTest006, testing::ext::TestSize.Lev
     ASSERT_TRUE(log.GetString().find("RenderService caches:") == std::string::npos);
     ASSERT_TRUE(log.GetString().find("Skia CPU caches") == std::string::npos);
     ASSERT_TRUE(log.GetString().find("gpu") == std::string::npos);
-    ASSERT_TRUE(log.GetString().find("malloc stats :") == std::string::npos);
     ASSERT_TRUE(log.GetString().find("memorySnapshots") != std::string::npos);
 }
 
 /**
- * @tc.name: DumpMemoryUsageTest007
+ * @tc.name: DumpMemoryUsageTest006
  * @tc.desc: No memory dumped when type is invalid.
  * @tc.type: FUNC
  * @tc.require:
  */
-HWTEST_F(RSMemoryManagerTest, DumpMemoryUsageTest007, testing::ext::TestSize.Level1)
+HWTEST_F(RSMemoryManagerTest, DumpMemoryUsageTest006, testing::ext::TestSize.Level1)
 {
     DfxString log;
     std::string type = "invalid_type";
@@ -774,5 +760,25 @@ HWTEST_F(RSMemoryManagerTest, InterruptReclaimTaskTest001, testing::ext::TestSiz
     RSReclaimMemoryManager::Instance().InterruptReclaimTask("GESTURE_TO_RECENTS");
     ASSERT_FALSE(RSReclaimMemoryManager::Instance().IsReclaimInterrupt());
     RSReclaimMemoryManager::Instance().SetReclaimInterrupt(false);
+}
+
+/**
+ * @tc.name: MemoryOverForReportTest00
+ * @tc.desc: memory over report
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSMemoryManagerTest, MemoryOverForReportTest001, testing::ext::TestSize.Level1)
+{
+    std::unordered_map<pid_t, MemorySnapshotInfo> infoMap;
+    pid_t pid = 123;
+    MemorySnapshotInfo info;
+    info.cpuMemory = 1;
+    info.gpuMemory = 2048;
+    infoMap.insert(std::make_pair(pid, info));
+    MemoryManager::memoryWarning_ = 800;
+    MemoryManager::gpuMemoryControl_ = 2000;
+    MemoryManager::MemoryOverForReport(infoMap, false);
+    ASSERT_TRUE(MemoryManager::processKillReportPidSet_.count(pid));
 }
 } // namespace OHOS::Rosen

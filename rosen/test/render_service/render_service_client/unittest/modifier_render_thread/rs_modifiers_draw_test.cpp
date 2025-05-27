@@ -19,13 +19,17 @@
 #include "modifier/rs_modifier_type.h"
 #include "pipeline/rs_paint_filter_canvas.h"
 #include "modifier_render_thread/rs_modifiers_draw.h"
+#include "modifier_render_thread/rs_modifiers_draw_thread.h"
 #include "transaction/rs_transaction_data.h"
+#include "platform/common/rs_system_properties.h"
 
 using namespace testing;
 using namespace testing::ext;
 
 namespace OHOS {
 namespace Rosen {
+constexpr int32_t DEFAULT_WIDTH = 100;
+constexpr int32_t DEFAULT_HEIGHT = 100;
 class RSModifiersDrawTest : public testing::Test {
 public:
     static void SetUpTestCase();
@@ -34,7 +38,12 @@ public:
     void TearDown() override;
 };
 
-void RSModifiersDrawTest::SetUpTestCase() {}
+void RSModifiersDrawTest::SetUpTestCase()
+{
+#ifdef RS_ENABLE_VK
+    RsVulkanContext::SetRecyclable(false);
+#endif
+}
 void RSModifiersDrawTest::TearDownTestCase() {}
 void RSModifiersDrawTest::SetUp() {}
 void RSModifiersDrawTest::TearDown() {}
@@ -62,10 +71,7 @@ HWTEST_F(RSModifiersDrawTest, DmaMemAllocTest001, TestSize.Level1)
  */
 HWTEST_F(RSModifiersDrawTest, CreateSurfaceFromGpuContextTest001, TestSize.Level1)
 {
-    auto pixelMap = std::make_unique<Media::PixelMap>();
-    int32_t width = 100;
-    int32_t height = 100;
-    auto result = RSModifiersDraw::CreateSurfaceFromGpuContext(pixelMap, width, height);
+    auto result = RSModifiersDraw::CreateSurfaceFromGpuContext(nullptr);
     ASSERT_EQ(result, nullptr);
 }
 
@@ -95,7 +101,7 @@ HWTEST_F(RSModifiersDrawTest, CreateSurfaceTest001, TestSize.Level1)
     auto pixelMap = std::make_unique<Media::PixelMap>();
     int32_t width = 100;
     int32_t height = 100;
-    auto result = RSModifiersDraw::CreateSurface(pixelMap, width, height);
+    auto result = RSModifiersDraw::CreateSurface(pixelMap, width, height, nullptr);
     ASSERT_EQ(result, nullptr);
 }
 
@@ -110,7 +116,7 @@ HWTEST_F(RSModifiersDrawTest, PlaybackTest001, TestSize.Level1)
     NodeId nodeId = 1;
     int32_t width = 100;
     int32_t height = 100;
-    RSModifiersDraw::ResetSurfaceByNodeId(width, height, nodeId, false);
+    RSModifiersDraw::ResetSurfaceByNodeId(width, height, nodeId, false, false);
     auto surfaceEntry = RSModifiersDraw::GetSurfaceEntryByNodeId(nodeId);
     auto surface = surfaceEntry.surface;
     auto cmdList = std::make_shared<Drawing::DrawCmdList>();
@@ -135,19 +141,6 @@ HWTEST_F(RSModifiersDrawTest, AddPixelMapDrawOpTest001, TestSize.Level1)
     int32_t height = 100;
     RSModifiersDraw::AddPixelMapDrawOp(cmdList, pixelMap, width, height, false);
     ASSERT_NE(cmdList, nullptr);
-}
-
-/**
- * @tc.name: InvalidateSurfaceCacheTest001
- * @tc.desc: test results of InvalidateSurfaceCache
- * @tc.type: FUNC
- * @tc.require: issueIBWDR2
- */
-HWTEST_F(RSModifiersDrawTest, InvalidateSurfaceCacheTest001, TestSize.Level1)
-{
-    std::shared_ptr<Media::PixelMap> pixelMap = nullptr;
-    RSModifiersDraw::InvalidateSurfaceCache(pixelMap);
-    ASSERT_EQ(pixelMap, nullptr);
 }
 
 /**
@@ -252,7 +245,49 @@ HWTEST_F(RSModifiersDrawTest, ResetSurfaceByNodeIdTest001, TestSize.Level1)
     int32_t width = 0;
     int32_t height = 0;
     bool postTask = false;
-    ASSERT_FALSE(RSModifiersDraw::ResetSurfaceByNodeId(width, height, nodeId, postTask));
+    ASSERT_FALSE(RSModifiersDraw::ResetSurfaceByNodeId(width, height, nodeId, false, postTask));
+}
+
+/**
+ * @tc.name: CreateSurfaceBuffer001
+ * @tc.desc: test results of CreateSurfaceBuffer while pixelMap's allocate type is dma
+ * @tc.type: FUNC
+ * @tc.require: issueIC3PRG
+ */
+HWTEST_F(RSModifiersDrawTest, CreateSurfaceBuffer001, TestSize.Level2)
+{
+    auto pixelMap = RSModifiersDraw::CreatePixelMap(DEFAULT_WIDTH, DEFAULT_HEIGHT, true);
+    auto surfaceBuffer = RSModifiersDraw::CreateSurfaceBuffer(pixelMap, DEFAULT_WIDTH, DEFAULT_HEIGHT);
+    ASSERT_NE(surfaceBuffer, nullptr);
+}
+
+/**
+ * @tc.name: CreateSurfaceBuffer002
+ * @tc.desc: test results of CreateSurfaceBuffer while pixelMap's allocate type isn't dma
+ * @tc.type: FUNC
+ * @tc.require: issueIC3PRG
+ */
+HWTEST_F(RSModifiersDrawTest, CreateSurfaceBuffer002, TestSize.Level2)
+{
+    auto pixelMap = RSModifiersDraw::CreatePixelMap(DEFAULT_WIDTH, DEFAULT_HEIGHT, false);
+    auto surfaceBuffer = RSModifiersDraw::CreateSurfaceBuffer(pixelMap, DEFAULT_WIDTH, DEFAULT_HEIGHT);
+    ASSERT_NE(surfaceBuffer, nullptr);
+}
+
+/**
+ * @tc.name: EraseForegroundRoot
+ * @tc.desc: GetHybridRenderSwitch Test
+ * @tc.type:FUNC
+ * @tc.require:issuesIC3UZH
+*/
+HWTEST_F(RSModifiersDrawTest, EraseForegroundRoot, TestSize.Level1)
+{
+    RSModifiersDrawThread::Instance().isStarted_ = true;
+    if (RSSystemProperties::GetHybridRenderSwitch(ComponentEnableSwitch::TEXTBLOB) != 0) {
+        RSModifiersDraw::EraseForegroundRoot(0);
+        ASSERT_EQ(RSModifiersDraw::needClearBackgroundMemory_, true);
+    }
+    RSModifiersDrawThread::Instance().isStarted_ = false;
 }
 } // namespace Rosen
 } // namespace OHOS

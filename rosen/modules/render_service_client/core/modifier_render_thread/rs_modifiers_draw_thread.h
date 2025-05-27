@@ -61,13 +61,13 @@ private:
 #ifdef ACCESSIBILITY_ENABLE
 class HighContrastObserver : public AccessibilityConfig::AccessibilityConfigObserver {
 public:
-    HighContrastObserver(bool& highContrast) : highContrast_(highContrast) {}
+    HighContrastObserver(bool& highContrast) : highContrastEnabled_(highContrast) {}
 
     void OnConfigChanged(const AccessibilityConfig::CONFIG_ID id, const AccessibilityConfig::ConfigValue& value)
     {
         // Non-system app, the first value is incorrect.
         if (!first_ || IsSystemApp()) {
-            highContrast_ = value.highContrastText;
+            highContrastEnabled_ = value.highContrastText;
         }
         first_ = false;
     }
@@ -86,7 +86,7 @@ public:
     }
 
 private:
-    bool highContrast_;
+    bool& highContrastEnabled_;
     bool first_ = true;
     std::optional<bool> isSystemApp_;
 };
@@ -102,7 +102,10 @@ public:
     bool GetHighContrast() const;
 #endif
 
-    void PostTask(const std::function<void()>&& task);
+    void PostTask(const std::function<void()>&& task, const std::string& name = std::string(), int64_t delayTime = 0);
+    void PostSyncTask(const std::function<void()>&& task);
+    void RemoveTask(const std::string& name);
+    bool GetIsStarted() const;
     template<typename Task, typename Return = std::invoke_result_t<Task>>
     std::future<Return> ScheduleTask(Task&& task)
     {
@@ -113,6 +116,10 @@ public:
 
     static std::unique_ptr<RSTransactionData>& ConvertTransaction(std::unique_ptr<RSTransactionData>& transactionData);
 
+    uint32_t GetMaxPixelMapWidth() const;
+
+    uint32_t GetMaxPixelMapHeight() const;
+
 private:
     RSModifiersDrawThread();
     ~RSModifiersDrawThread();
@@ -122,9 +129,9 @@ private:
     RSModifiersDrawThread& operator=(const RSModifiersDrawThread&) = delete;
     RSModifiersDrawThread& operator=(const RSModifiersDrawThread&&) = delete;
 
-    static bool TargetCommad(
+    static bool TargetCommand(
         Drawing::DrawCmdList::HybridRenderType hybridRenderType, uint16_t type, uint16_t subType, bool cmdListEmpty);
-
+    bool CheckTotalAlpha(NodeId id, Drawing::DrawCmdList::HybridRenderType hybridRenderType);
 #ifdef ACCESSIBILITY_ENABLE
     void SubscribeHighContrastChange();
     void UnsubscribeHighContrastChange();
@@ -133,7 +140,7 @@ private:
     std::shared_ptr<AppExecFwk::EventRunner> runner_ = nullptr;
     std::shared_ptr<AppExecFwk::EventHandler> handler_ = nullptr;
     std::mutex mutex_;
-    bool isStarted_ = false;
+    std::atomic<bool> isStarted_ = false;
 
 #ifdef ACCESSIBILITY_ENABLE
     bool highContrast_ = false;
@@ -141,6 +148,10 @@ private:
 #endif
 
     void Start();
+    void InitMaxPixelMapSize();
+    uint32_t maxPixelMapWidth_ = 0;
+    uint32_t maxPixelMapHeight_ = 0;
+    bool isFirst_ = true;
 };
 } // namespace Rosen
 } // namespace OHOS
