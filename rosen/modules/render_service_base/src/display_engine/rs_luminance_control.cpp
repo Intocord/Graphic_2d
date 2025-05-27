@@ -194,5 +194,11 @@ bool RSLuminanceControl::IsCloseHardwareHdr()
     return (rSLuminanceControlInterface_ != nullptr) ?
         rSLuminanceControlInterface_->IsCloseHardwareHdr() : false;
 }
+
+bool RSLuminanceControl::IsScreenNoHeadroom(ScreenId screenId)
+{
+    return (rSLuminanceControlInterface_ != nullptr) ?
+        rSLuminanceControlInterface_->IsScreenNoHeadroom(screenId) : false;
+}
 } // namespace Rosen
 } // namespace OHOS
