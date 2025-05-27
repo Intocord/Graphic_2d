@@ -779,18 +779,20 @@ void RSUniHwcVisitor::CalcHwcNodeEnableByFilterRect(std::shared_ptr<RSSurfaceRen
         return;
     }
     if (filterZOrder != 0 && RSUniHwcComputeUtil::IsBlendNeedBackground(filterNode)) {
-        // 已经遍历到模糊节点
         if (node->GetHwcRecorder().GetZOrderForHwcEnableByFilter() != 0 &&
             node->GetHwcRecorder().GetZOrderForHwcEnableByFilter() > filterZOrder) {
-            // 自绘制节点在模糊节点上方，跳过相交判断
+            // This branch illustrates that the judgment of the intersection gonna skipped
+            // since the fillter is above the surfaceNode
             return;
         }
         if (node->GetHwcRecorder().GetZOrderForHwcEnableByFilter() == 0) {
-            // 还未遍历到自绘制节点，表示自绘制节点在模糊节点上方，跳过相交判断
+            // This branch illustrates that the judgment of the intersection gonna skipped
+            // since the fillter is above the surfaceNode
             return;
         }
     }
-    auto bound = node->GetRenderProperties().GetBoundsGeometry()->GetAbsRect();
+    auto bound = node->GetRenderProperties().GetBoundsGeom
+    etry()->GetAbsRect();
     bool isIntersect = !bound.IntersectRect(filterNode.GetOldDirtyInSurface()).IsEmpty();
     if (isIntersect) {
         auto parentNode = node->GetParent().lock();
@@ -1184,7 +1186,7 @@ void RSUniHwcVisitor::SubTreeSkippedQuickPrepareChildren(RSRenderNode& node)
 
 void RSUniHwcVisitor::QuickPrepareChildrenOnlyOrder(RSRenderNode& node)
 {
-    for (auto &child : *(node.GetChildren())) {
+    for (auto& child : *(node.GetChildren())) {
         if (!child) {
             return;
         }
