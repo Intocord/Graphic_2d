@@ -339,6 +339,7 @@ HWTEST_F(RSPropertyDrawableForegroundTest, OnSyncTest003, TestSize.Level1)
     std::shared_ptr<DrawableV2::RSPointLightDrawable> pointLightDrawableTest1 =
         std::make_shared<DrawableV2::RSPointLightDrawable>(propertiesTest1);
     EXPECT_NE(pointLightDrawableTest1, nullptr);
+
     pointLightDrawableTest1->OnSync();
     RSProperties propertiesTest2;
     std::shared_ptr<RSIlluminated> illuminatedPtrTest2 = std::make_shared<RSIlluminated>();
@@ -352,12 +353,15 @@ HWTEST_F(RSPropertyDrawableForegroundTest, OnSyncTest003, TestSize.Level1)
     EXPECT_NE(boundsGeo, nullptr);
     boundsGeo->absRect_ = RectI(0, 1, 2, 3);
     propertiesTest2.boundsGeo_ = boundsGeo;
+    propertiesTest3.SetIlluminatedBorderWidth(1.0);
 
     std::shared_ptr<DrawableV2::RSPointLightDrawable> pointLightDrawableTest2 =
         std::make_shared<DrawableV2::RSPointLightDrawable>(propertiesTest2);
     EXPECT_NE(pointLightDrawableTest2, nullptr);
     pointLightDrawableTest2->OnSync();
     EXPECT_EQ(pointLightDrawableTest2->rect_, RectI(0, 1, 2, 3));
+    EXPECT_NE(pointLightDrawableTest3->contentRRect_, nullptr);
+    EXPECT_NE(pointLightDrawableTest3->borderRRect_, nullptr);
 }
 
 /**
@@ -424,6 +428,7 @@ HWTEST_F(RSPropertyDrawableForegroundTest, DrawLightTest001, TestSize.Level1)
     EXPECT_NE(pointLightDrawableTest, nullptr);
     Drawing::Canvas canvasTest1;
     pointLightDrawableTest->DrawLight(&canvasTest1);
+
     Drawing::Canvas canvasTest2;
     pointLightDrawableTest->illuminatedType_ = IlluminatedType::BORDER_CONTENT;
     pointLightDrawableTest->lightSourcesAndPosVec_.emplace_back(
