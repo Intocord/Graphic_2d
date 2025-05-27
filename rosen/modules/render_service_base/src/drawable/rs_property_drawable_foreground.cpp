@@ -544,8 +544,7 @@ void RSPointLightDrawable::OnSync()
     if (illuminatedType_ == IlluminatedType::BORDER_CONTENT ||
         illuminatedType_ == IlluminatedType::BORDER ||
         illuminatedType_ == IlluminatedType::BLEND_BORDER ||
-        illuminatedType_ == IlluminatedType::BLEND_BORDER_CONTENT ||
-        illuminatedType_ == IlluminatedType::FEATHERING_BORDER) {
+        illuminatedType_ == IlluminatedType::BLEND_BORDER_CONTENT) {
         // half width and half height requires divide by 2.0f
         Vector4f width = { borderWidth_ / 2.0f };
         auto borderRRect = rrect.Inset(width);
@@ -554,7 +553,8 @@ void RSPointLightDrawable::OnSync()
     if (illuminatedType_ == IlluminatedType::BORDER_CONTENT ||
         illuminatedType_ == IlluminatedType::CONTENT ||
         illuminatedType_ == IlluminatedType::BLEND_CONTENT ||
-        illuminatedType_ == IlluminatedType::BLEND_BORDER_CONTENT) {
+        illuminatedType_ == IlluminatedType::BLEND_BORDER_CONTENT ||
+        illuminatedType_ == IlluminatedType::FEATHERING_BORDER) {
         contentRRect_ = RSPropertyDrawableUtils::RRect2DrawingRRect(rrect);
     }
     if (properties_.GetBoundsGeometry()) {
@@ -573,11 +573,11 @@ void RSPointLightDrawable::DrawLight(Drawing::Canvas* canvas) const
     }
     if (illuminatedType_ == IlluminatedType::FEATHERING_BORDER) {
         phongShaderBuilder = GetFeatheringBoardLightShaderBuilder();
-        float rectWidth = borderRRect_.GetRect().GetWidth() + borderWidth_;
-        float rectHeight = borderRRect_.GetRect().GetHeight() + borderWidth_;
+        float rectWidth = contentRRect_.GetRect().GetWidth();
+        float rectHeight = contentRRect_.GetRect().GetHeight();
         phongShaderBuilder->SetUniform("iResolution", rectWidth, rectHeight);
         phongShaderBuilder->SetUniform("borderRadius",
-            borderRRect_.GetCornerRadius(Drawing::RoundRect::CornerPos::TOP_LEFT_POS).GetX());
+            contentRRect_.GetCornerRadius(Drawing::RoundRect::CornerPos::TOP_LEFT_POS).GetX());
     }
     constexpr int vectorLen = 4;
     float lightPosArray[vectorLen * MAX_LIGHT_SOURCES] = { 0 };
