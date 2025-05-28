@@ -3159,8 +3159,8 @@ std::shared_ptr<RSFilter> RSProperties::GenerateMaterialLightBlurFilter(
     originalFilter = originalFilter->Compose(std::static_pointer_cast<RSRenderFilterParaBase>(lightBlurFilter));
 
     if (colorMode == BLUR_COLOR_MODE::PRE_DEFINED) {
-        std::shared_ptr<RSMaskColorShaderFilter> maskColorShaderFilter =
-            std::make_shared<RSMaskColorShaderFilter>(colorMode, color);
+        std::shared_ptr<RSMaskColorShaderFilter> maskColorShaderFilter = std::make_shared<RSMaskColorShaderFilter>(
+            colorMode, color);
         originalFilter =
             originalFilter->Compose(std::static_pointer_cast<RSRenderFilterParaBase>(maskColorShaderFilter));
     }
@@ -3299,8 +3299,8 @@ void RSProperties::GenerateForegroundBlurFilter()
     if (NeedBlurFuzed()) {
         std::shared_ptr<RSMESABlurShaderFilter> mesaBlurShaderFilter;
         if (greyCoef_.has_value()) {
-            mesaBlurShaderFilter =
-                std::make_shared<RSMESABlurShaderFilter>(foregroundBlurRadiusX_, greyCoef_->x_, greyCoef_->y_);
+            mesaBlurShaderFilter = std::make_shared<RSMESABlurShaderFilter>(foregroundBlurRadiusX_,
+                greyCoef_->x_, greyCoef_->y_);
         } else {
             mesaBlurShaderFilter = std::make_shared<RSMESABlurShaderFilter>(foregroundBlurRadiusX_);
         }
@@ -3343,11 +3343,11 @@ void RSProperties::GenerateForegroundMaterialBlurFilter()
         foregroundColorMode_ = BLUR_COLOR_MODE::AVERAGE;
     }
     uint32_t hash = SkOpts::hash(&foregroundBlurRadius_, sizeof(foregroundBlurRadius_), 0);
-    std::shared_ptr<Drawing::ColorFilter> colorFilter =
-        GetMaterialColorFilter(foregroundBlurSaturation_, foregroundBlurBrightness_);
+    std::shared_ptr<Drawing::ColorFilter> colorFilter = GetMaterialColorFilter(
+        foregroundBlurSaturation_, foregroundBlurBrightness_);
     if (NeedLightBlur(fgBlurDisableSystemAdaptation)) {
-        filter_ = GenerateMaterialLightBlurFilter(
-            colorFilter, hash, foregroundBlurRadius_, foregroundColorMode_, foregroundMaskColor_);
+        filter_ = GenerateMaterialLightBlurFilter(colorFilter, hash, foregroundBlurRadius_,
+            foregroundColorMode_, foregroundMaskColor_);
         return;
     }
     std::shared_ptr<Drawing::ImageFilter> blurColorFilter =
@@ -3402,12 +3402,12 @@ void RSProperties::GenerateBackgroundMaterialFuzedBlurFilter()
     }
     originalFilter = std::make_shared<RSDrawingFilter>(mesaBlurShaderFilter);
     uint32_t hash = SkOpts::hash(&backgroundBlurRadius_, sizeof(backgroundBlurRadius_), 0);
-    std::shared_ptr<Drawing::ColorFilter> colorFilter =
-        GetMaterialColorFilter(backgroundBlurSaturation_, backgroundBlurBrightness_);
+    std::shared_ptr<Drawing::ColorFilter> colorFilter = GetMaterialColorFilter(
+        backgroundBlurSaturation_, backgroundBlurBrightness_);
     auto colorImageFilter = Drawing::ImageFilter::CreateColorFilterImageFilter(*colorFilter, nullptr);
     originalFilter = originalFilter->Compose(colorImageFilter, hash);
-    std::shared_ptr<RSMaskColorShaderFilter> maskColorShaderFilter =
-        std::make_shared<RSMaskColorShaderFilter>(backgroundColorMode_, backgroundMaskColor_);
+    std::shared_ptr<RSMaskColorShaderFilter> maskColorShaderFilter = std::make_shared<RSMaskColorShaderFilter>(
+        backgroundColorMode_, backgroundMaskColor_);
     originalFilter = originalFilter->Compose(std::static_pointer_cast<RSRenderFilterParaBase>(maskColorShaderFilter));
     originalFilter->SetSkipFrame(RSDrawingFilter::CanSkipFrame(backgroundBlurRadius_));
     backgroundFilter_ = originalFilter;

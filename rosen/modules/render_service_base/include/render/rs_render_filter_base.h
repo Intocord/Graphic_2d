@@ -55,63 +55,62 @@ enum class RSUIFilterType : int16_t {
     PIXEL_MAP_MASK,
 
     // value type
-    BLUR_RADIUS_X, // float
-    BLUR_RADIUS_Y, // float
-    BLUR_RADIUS,
+    BLUR_RADIUS_X,  // float
+    BLUR_RADIUS_Y,  // float
 
     // value type
-    RIPPLE_MASK_CENTER,              // Vector2f
-    RIPPLE_MASK_RADIUS,              // float
-    RIPPLE_MASK_WIDTH,               // float
+    RIPPLE_MASK_CENTER, // Vector2f
+    RIPPLE_MASK_RADIUS, // float
+    RIPPLE_MASK_WIDTH, // float
     RIPPLE_MASK_WIDTH_CENTER_OFFSET, // float
-    DISPLACEMENT_DISTORT_FACTOR,     // Vector2f
+    DISPLACEMENT_DISTORT_FACTOR, // Vector2f
 
     // value type
-    COLOR_GRADIENT_COLOR,    // vector<float>
+    COLOR_GRADIENT_COLOR, // vector<float>
     COLOR_GRADIENT_POSITION, // vector<float>
     COLOR_GRADIENT_STRENGTH, // vector<float>
 
-    // value type
-    SOUND_WAVE_COLOR_A,           // RSCOLOR
-    SOUND_WAVE_COLOR_B,           // RSCOLOR
-    SOUND_WAVE_COLOR_C,           // RSCOLOR
-    SOUND_WAVE_COLOR_PROGRESS,    // float
-    SOUND_WAVE_CENTER_BRIGHTNESS, // float
-    SOUND_INTENSITY,              // float
-    SHOCK_WAVE_ALPHA_A,           // float
-    SHOCK_WAVE_ALPHA_B,           // float
-    SHOCK_WAVE_PROGRESS_A,        // float
-    SHOCK_WAVE_PROGRESS_B,        // float
+    //value type
+    SOUND_WAVE_COLOR_A, //RSCOLOR
+    SOUND_WAVE_COLOR_B, //RSCOLOR
+    SOUND_WAVE_COLOR_C, //RSCOLOR
+    SOUND_WAVE_COLOR_PROGRESS, //float
+    SOUND_WAVE_CENTER_BRIGHTNESS, //float
+    SOUND_INTENSITY, //float
+    SHOCK_WAVE_ALPHA_A, //float
+    SHOCK_WAVE_ALPHA_B, //float
+    SHOCK_WAVE_PROGRESS_A, //float
+    SHOCK_WAVE_PROGRESS_B, //float
 
     // edge light value type
     EDGE_LIGHT_ALPHA, // float
     EDGE_LIGHT_COLOR, // Vector4f
 
     // bezier warp value type
-    BEZIER_CONTROL_POINT0,  // Vector2f
-    BEZIER_CONTROL_POINT1,  // Vector2f
-    BEZIER_CONTROL_POINT2,  // Vector2f
-    BEZIER_CONTROL_POINT3,  // Vector2f
-    BEZIER_CONTROL_POINT4,  // Vector2f
-    BEZIER_CONTROL_POINT5,  // Vector2f
-    BEZIER_CONTROL_POINT6,  // Vector2f
-    BEZIER_CONTROL_POINT7,  // Vector2f
-    BEZIER_CONTROL_POINT8,  // Vector2f
-    BEZIER_CONTROL_POINT9,  // Vector2f
+    BEZIER_CONTROL_POINT0, // Vector2f
+    BEZIER_CONTROL_POINT1, // Vector2f
+    BEZIER_CONTROL_POINT2, // Vector2f
+    BEZIER_CONTROL_POINT3, // Vector2f
+    BEZIER_CONTROL_POINT4, // Vector2f
+    BEZIER_CONTROL_POINT5, // Vector2f
+    BEZIER_CONTROL_POINT6, // Vector2f
+    BEZIER_CONTROL_POINT7, // Vector2f
+    BEZIER_CONTROL_POINT8, // Vector2f
+    BEZIER_CONTROL_POINT9, // Vector2f
     BEZIER_CONTROL_POINT10, // Vector2f
     BEZIER_CONTROL_POINT11, // Vector2f
-
+    
     // pixel map mask value type
-    PIXEL_MAP_MASK_PIXEL_MAP,  // Media::PixelMap
-    PIXEL_MAP_MASK_SRC,        // Vector4f
-    PIXEL_MAP_MASK_DST,        // Vector4f
+    PIXEL_MAP_MASK_PIXEL_MAP, // Media::PixelMap
+    PIXEL_MAP_MASK_SRC, // Vector4f
+    PIXEL_MAP_MASK_DST, // Vector4f
     PIXEL_MAP_MASK_FILL_COLOR, // Vector4f
 
     // dispersion value type
-    DISPERSION_OPACITY,      // float
-    DISPERSION_RED_OFFSET,   // Vector2f
+    DISPERSION_OPACITY, // float
+    DISPERSION_RED_OFFSET, // Vector2f
     DISPERSION_GREEN_OFFSET, // Vector2f
-    DISPERSION_BLUE_OFFSET,  // Vector2f
+    DISPERSION_BLUE_OFFSET, // Vector2f
 };
 
 namespace Drawing {
@@ -136,17 +135,6 @@ public:
         if (properties_[type]) {
             properties_[type]->SetModifierType(modifierType_);
         }
-    }
-
-    template<typename T>
-    inline void Getter(RSUIFilterType type, const T& defaultValue = {}) const
-    {
-        auto it = properties_.find(type);
-        if (it == properties_.end()) {
-            return defaultValue;
-        }
-        auto property = std::static_pointer_cast<RSRenderProperty<T>>(it->second);
-        return property->Get();
     }
 
     virtual void GetDescription(std::string& out) const {}
