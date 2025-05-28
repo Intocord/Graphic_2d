@@ -67,9 +67,7 @@ using ModifierUnmarshallingFunc = RSRenderModifier* (*)(Parcel& parcel);
 
 static std::unordered_map<RSModifierType, ModifierUnmarshallingFunc> funcLUT = {
 #include "modifier/rs_modifiers_def.in"
-    {
-        RSModifierType::EXTENDED,
-        [](Parcel& parcel) -> RSRenderModifier* {
+    { RSModifierType::EXTENDED, [](Parcel& parcel) -> RSRenderModifier* {
             std::shared_ptr<RSRenderProperty<std::shared_ptr<Drawing::DrawCmdList>>> prop;
             int16_t type;
             if (!RSMarshallingHelper::Unmarshalling(parcel, prop) || !parcel.ReadInt16(type)) {
@@ -81,9 +79,7 @@ static std::unordered_map<RSModifierType, ModifierUnmarshallingFunc> funcLUT = {
             return modifier;
         },
     },
-    {
-        RSModifierType::ENV_FOREGROUND_COLOR,
-        [](Parcel& parcel) -> RSRenderModifier* {
+    { RSModifierType::ENV_FOREGROUND_COLOR, [](Parcel& parcel) -> RSRenderModifier* {
             std::shared_ptr<RSRenderAnimatableProperty<Color>> prop;
             if (!RSMarshallingHelper::Unmarshalling(parcel, prop)) {
                 ROSEN_LOGE("RSModifierType::ENV_FOREGROUND_COLOR Unmarshalling failed");
@@ -93,9 +89,7 @@ static std::unordered_map<RSModifierType, ModifierUnmarshallingFunc> funcLUT = {
             return modifier;
         },
     },
-    {
-        RSModifierType::ENV_FOREGROUND_COLOR_STRATEGY,
-        [](Parcel& parcel) -> RSRenderModifier* {
+    { RSModifierType::ENV_FOREGROUND_COLOR_STRATEGY, [](Parcel& parcel) -> RSRenderModifier* {
             std::shared_ptr<RSRenderProperty<ForegroundColorStrategyType>> prop;
             if (!RSMarshallingHelper::Unmarshalling(parcel, prop)) {
                 ROSEN_LOGE("RSModifierType::ENV_FOREGROUND_COLOR_STRATEGY Unmarshalling failed");
@@ -105,9 +99,7 @@ static std::unordered_map<RSModifierType, ModifierUnmarshallingFunc> funcLUT = {
             return modifier;
         },
     },
-    {
-        RSModifierType::CUSTOM_CLIP_TO_FRAME,
-        [](Parcel& parcel) -> RSRenderModifier* {
+    { RSModifierType::CUSTOM_CLIP_TO_FRAME, [](Parcel& parcel) -> RSRenderModifier* {
             std::shared_ptr<RSRenderAnimatableProperty<Vector4f>> prop;
             if (!RSMarshallingHelper::Unmarshalling(parcel, prop)) {
                 ROSEN_LOGE("RSModifierType::CUSTOM_CLIP_TO_FRAME Unmarshalling failed");
@@ -117,9 +109,7 @@ static std::unordered_map<RSModifierType, ModifierUnmarshallingFunc> funcLUT = {
             return modifier;
         },
     },
-    {
-        RSModifierType::HDR_BRIGHTNESS,
-        [](Parcel& parcel) -> RSRenderModifier* {
+    { RSModifierType::HDR_BRIGHTNESS, [](Parcel& parcel) -> RSRenderModifier* {
             std::shared_ptr<RSRenderAnimatableProperty<float>> prop;
             if (!RSMarshallingHelper::Unmarshalling(parcel, prop)) {
                 ROSEN_LOGE("RSModifierType::HDR_BRIGHTNESS Unmarshalling failed");
@@ -129,9 +119,7 @@ static std::unordered_map<RSModifierType, ModifierUnmarshallingFunc> funcLUT = {
             return modifier;
         },
     },
-    {
-        RSModifierType::GEOMETRYTRANS,
-        [](Parcel& parcel) -> RSRenderModifier* {
+    { RSModifierType::GEOMETRYTRANS, [](Parcel& parcel) -> RSRenderModifier* {
             std::shared_ptr<RSRenderProperty<Drawing::Matrix>> prop;
             int16_t type;
             if (!RSMarshallingHelper::Unmarshalling(parcel, prop) || !parcel.ReadInt16(type)) {
@@ -143,9 +131,7 @@ static std::unordered_map<RSModifierType, ModifierUnmarshallingFunc> funcLUT = {
             return modifier;
         },
     },
-    {
-        RSModifierType::BEHIND_WINDOW_FILTER_RADIUS,
-        [](Parcel& parcel) -> RSRenderModifier* {
+    { RSModifierType::BEHIND_WINDOW_FILTER_RADIUS, [](Parcel& parcel) -> RSRenderModifier* {
             std::shared_ptr<RSRenderAnimatableProperty<float>> prop;
             if (!RSMarshallingHelper::Unmarshalling(parcel, prop)) {
                 ROSEN_LOGE("RSModifierType::BEHIND_WINDOW_FILTER_RADIUS Unmarshalling failed");
@@ -155,9 +141,7 @@ static std::unordered_map<RSModifierType, ModifierUnmarshallingFunc> funcLUT = {
             return modifier;
         },
     },
-    {
-        RSModifierType::BEHIND_WINDOW_FILTER_SATURATION,
-        [](Parcel& parcel) -> RSRenderModifier* {
+    { RSModifierType::BEHIND_WINDOW_FILTER_SATURATION, [](Parcel& parcel) -> RSRenderModifier* {
             std::shared_ptr<RSRenderAnimatableProperty<float>> prop;
             if (!RSMarshallingHelper::Unmarshalling(parcel, prop)) {
                 ROSEN_LOGE("RSModifierType::BEHIND_WINDOW_FILTER_SATURATION Unmarshalling failed");
@@ -167,9 +151,7 @@ static std::unordered_map<RSModifierType, ModifierUnmarshallingFunc> funcLUT = {
             return modifier;
         },
     },
-    {
-        RSModifierType::BEHIND_WINDOW_FILTER_BRIGHTNESS,
-        [](Parcel& parcel) -> RSRenderModifier* {
+    { RSModifierType::BEHIND_WINDOW_FILTER_BRIGHTNESS, [](Parcel& parcel) -> RSRenderModifier* {
             std::shared_ptr<RSRenderAnimatableProperty<float>> prop;
             if (!RSMarshallingHelper::Unmarshalling(parcel, prop)) {
                 ROSEN_LOGE("RSModifierType::BEHIND_WINDOW_FILTER_BRIGHTNESS Unmarshalling failed");
@@ -179,9 +161,7 @@ static std::unordered_map<RSModifierType, ModifierUnmarshallingFunc> funcLUT = {
             return modifier;
         },
     },
-    {
-        RSModifierType::BEHIND_WINDOW_FILTER_MASK_COLOR,
-        [](Parcel& parcel) -> RSRenderModifier* {
+    { RSModifierType::BEHIND_WINDOW_FILTER_MASK_COLOR, [](Parcel& parcel) -> RSRenderModifier* {
             std::shared_ptr<RSRenderAnimatableProperty<Color>> prop;
             if (!RSMarshallingHelper::Unmarshalling(parcel, prop)) {
                 ROSEN_LOGE("RSModifierType::BEHIND_WINDOW_FILTER_MASK_COLOR Unmarshalling failed");
@@ -191,9 +171,7 @@ static std::unordered_map<RSModifierType, ModifierUnmarshallingFunc> funcLUT = {
             return modifier;
         },
     },
-    {
-        RSModifierType::COMPLEX_SHADER_PARAM,
-        [](Parcel& parcel) -> RSRenderModifier* {
+    { RSModifierType::COMPLEX_SHADER_PARAM, [](Parcel& parcel) -> RSRenderModifier* {
             std::shared_ptr<RSRenderAnimatableProperty<std::vector<float>>> prop;
             if (!RSMarshallingHelper::Unmarshalling(parcel, prop)) {
                 ROSEN_LOGE("RSModifierType::COMPLEX_SHADER_PARAM Unmarshalling failed");
@@ -203,9 +181,7 @@ static std::unordered_map<RSModifierType, ModifierUnmarshallingFunc> funcLUT = {
             return modifier;
         },
     },
-    {
-        RSModifierType::BACKGROUND_UI_FILTER,
-        [](Parcel& parcel) -> RSRenderModifier* {
+    { RSModifierType::BACKGROUND_UI_FILTER, [](Parcel& parcel) -> RSRenderModifier* {
             std::shared_ptr<RSRenderPropertyBase> prop =
                 std::make_shared<RSRenderProperty<std::shared_ptr<RSRenderFilter>>>();
             if (!RSRenderPropertyBase::Unmarshalling(parcel, prop)) {
@@ -216,9 +192,7 @@ static std::unordered_map<RSModifierType, ModifierUnmarshallingFunc> funcLUT = {
             return modifier;
         },
     },
-    {
-        RSModifierType::FOREGROUND_UI_FILTER,
-        [](Parcel& parcel) -> RSRenderModifier* {
+    { RSModifierType::FOREGROUND_UI_FILTER, [](Parcel& parcel) -> RSRenderModifier* {
             std::shared_ptr<RSRenderPropertyBase> prop =
                 std::make_shared<RSRenderProperty<std::shared_ptr<RSRenderFilter>>>();
             if (!RSRenderPropertyBase::Unmarshalling(parcel, prop)) {
@@ -226,19 +200,6 @@ static std::unordered_map<RSModifierType, ModifierUnmarshallingFunc> funcLUT = {
                 return nullptr;
             }
             auto modifier = new RSForegroundUIFilterRenderModifier(prop);
-            return modifier;
-        },
-    },
-    {
-        RSModifierType::COMPOSITING_UI_FILTER,
-        [](Parcel& parcel) -> RSRenderModifier* {
-            std::shared_ptr<RSRenderPropertyBase> prop =
-                std::make_shared<RSRenderProperty<std::shared_ptr<RSRenderFilter>>>();
-            if (!RSRenderPropertyBase::Unmarshalling(parcel, prop)) {
-                ROSEN_LOGE("RSModifierType::COMPOSITING_UI_FILTER Unmarshalling failed");
-                return nullptr;
-            }
-            auto modifier = new RSCompositingUIFilterRenderModifier(prop);
             return modifier;
         },
     },
@@ -569,31 +530,6 @@ bool RSBackgroundUIFilterRenderModifier::Marshalling(Parcel& parcel)
         RSRenderPropertyBase::Marshalling(parcel, renderFilter);
     if (!flag) {
         ROSEN_LOGE("RSBackgroundUIFilterRenderModifier::Marshalling failed");
-    }
-    return flag;
-}
-
-void RSCompositingUIFilterRenderModifier::Apply(RSModifierContext& context) const
-{
-    auto renderProperty = std::static_pointer_cast<RSRenderProperty<std::shared_ptr<RSRenderFilter>>>(property_);
-    context.properties_.SetCompositingUIFilter(renderProperty->GetRef());
-}
-
-void RSCompositingUIFilterRenderModifier::Update(const std::shared_ptr<RSRenderPropertyBase>& prop, bool isDelta)
-{
-    if (auto property = std::static_pointer_cast<RSRenderProperty<std::shared_ptr<RSRenderFilter>>>(prop)) {
-        auto renderProperty = std::static_pointer_cast<RSRenderProperty<std::shared_ptr<RSRenderFilter>>>(property_);
-        renderProperty->Set(property->Get());
-    }
-}
-
-bool RSCompositingUIFilterRenderModifier::Marshalling(Parcel& parcel)
-{
-    auto renderProperty = std::static_pointer_cast<RSRenderProperty<std::shared_ptr<RSRenderFilter>>>(property_);
-    bool flag = parcel.WriteInt16(static_cast<int16_t>(RSModifierType::COMPOSITING_UI_FILTER)) &&
-                RSRenderPropertyBase::Marshalling(parcel, renderProperty);
-    if (!flag) {
-        ROSEN_LOGE("RSCompositingUIFilterRenderModifier::Marshalling failed");
     }
     return flag;
 }

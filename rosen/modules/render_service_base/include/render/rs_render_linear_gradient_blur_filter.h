@@ -23,19 +23,13 @@ namespace OHOS {
 namespace Rosen {
 class RSLinearGradientBlurShaderFilter : public RSRenderFilterParaBase {
 public:
-    RSLinearGradientBlurShaderFilter(PropertyId id) : RSRenderFilterParaBase(RSUIFilterType::LINEAR_GRADIENT_BLUR) {
-        id_ = id;
-    }
     RSLinearGradientBlurShaderFilter(const std::shared_ptr<RSLinearGradientBlurPara>& para,
         const float geoWidth, const float geoHeight);
     RSLinearGradientBlurShaderFilter(const RSLinearGradientBlurShaderFilter&) = delete;
     RSLinearGradientBlurShaderFilter operator=(const RSLinearGradientBlurShaderFilter&) = delete;
     ~RSLinearGradientBlurShaderFilter() override;
 
-    void GetDescription(std::string& out) const override;
-    bool ParseFilterValues() override;
     void GenerateGEVisualEffect(std::shared_ptr<Drawing::GEVisualEffectContainer> visualEffectContainer) override;
-    void SetGeometry(float geoWidth, float geoHeight);
     void SetGeometry(Drawing::Canvas& canvas, float geoWidth, float geoHeight)
     {
         auto dst = canvas.GetDeviceClipBounds();

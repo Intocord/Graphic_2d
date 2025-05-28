@@ -21,7 +21,7 @@ namespace Rosen {
     void RSRenderBlurFilterPara::GetDescription(std::string& out) const
     {
         out += "RSRenderBlurFilterPara";
-    }
+    }  
 
     std::vector<std::shared_ptr<RSRenderPropertyBase>> RSRenderBlurFilterPara::GetLeafRenderProperties()
     {

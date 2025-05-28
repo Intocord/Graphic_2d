@@ -27,7 +27,22 @@
 
 namespace OHOS {
 namespace Rosen {
- 
+RSWaterRippleShaderFilter::RSWaterRippleShaderFilter(const float progress, const uint32_t waveCount,
+    const float rippleCenterX, const float rippleCenterY, const uint32_t rippleMode)
+    : RSRenderFilterParaBase(RSUIFilterType::WATER_RIPPLE),
+{
+    progress_ = progress;
+    waveCount_ = waveCount;
+    rippleCenterX_ = rippleCenterX;
+    rippleCenterY_ = rippleCenterY;
+    rippleMode_ = rippleMode;
+    hash_ = SkOpts::hash(&progress_, sizeof(progress_), hash_);
+    hash_ = SkOpts::hash(&waveCount_, sizeof(waveCount_), hash_);
+    hash_ = SkOpts::hash(&rippleCenterX_, sizeof(rippleCenterX_), hash_);
+    hash_ = SkOpts::hash(&rippleCenterY_, sizeof(rippleCenterY_), hash_);
+    hash_ = SkOpts::hash(&rippleMode_, sizeof(rippleMode_), hash_);
+}
+
 float RSWaterRippleShaderFilter::GetProgress() const
 {
     return progress_;
@@ -51,36 +66,6 @@ float RSWaterRippleShaderFilter::GetRippleCenterY() const
 uint32_t RSWaterRippleShaderFilter::GetRippleMode() const
 {
     return rippleMode_;
-}
-
-bool RSWaterRippleShaderFilter::IsWaterRippleValid() const
-{
-    uint32_t WAVE_COUNT_MAX = 3;
-    uint32_t WAVE_COUNT_MIN = 1;
-    return ROSEN_GE(progress_, 0.0f) && ROSEN_LE(progress_, 1.0f) && waveCount_ >= WAVE_COUNT_MIN &&
-           waveCount_ <= WAVE_COUNT_MAX;
-}
-
-bool RSWaterRippleShaderFilter::ParseFilterValues()
-{
-    progress_ = Getter<float>(RSUIFilterType::WATER_RIPPLE_PROGRESS, 0.0f);
-    RSWaterRipplePara defaultParams = { 0, 0.0f, 0.0f, 0 };
-    RSWaterRipplePara params = Getter<RSWaterRipplePara>(RSUIFilterType::WATER_RIPPLE_PARAMS, defaultParams);
-    waveCount_ = params.waveCount;
-    rippleCenterX_ = params.rippleCenterX;
-    rippleCenterY_ = params.rippleCenterY;
-    rippleMode_ = params.rippleMode;
-
-    if (!IsWaterRippleValid()) {
-        return false;
-    }
-
-    hash_ = SkOpts::hash(&progress_, sizeof(progress_), hash_);
-    hash_ = SkOpts::hash(&waveCount_, sizeof(waveCount_), hash_);
-    hash_ = SkOpts::hash(&rippleCenterX_, sizeof(rippleCenterX_), hash_);
-    hash_ = SkOpts::hash(&rippleCenterY_, sizeof(rippleCenterY_), hash_);
-    hash_ = SkOpts::hash(&rippleMode_, sizeof(rippleMode_), hash_);
-    return true;
 }
 
 void RSWaterRippleShaderFilter::GenerateGEVisualEffect(

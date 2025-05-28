@@ -56,7 +56,7 @@ public:
     void InsertShaderFilter(std::shared_ptr<RSRenderFilterParaBase> shaderFilter);
     std::shared_ptr<Drawing::ImageFilter> GetImageFilter() const;
     void SetImageFilter(std::shared_ptr<Drawing::ImageFilter> imageFilter);
-    std::shared_ptr<RSRenderFilterParaBase> GetShaderFilterWithType(RSRenderFilterParaBase::ShaderFilterType type)
+    std::shared_ptr<RSRenderFilterParaBase> GetShaderFilterWithType(RSUIFilterType type)
     {
         for (const auto& shaderFilter : shaderFilters_) {
             if (shaderFilter->GetShaderFilterType() == type) {

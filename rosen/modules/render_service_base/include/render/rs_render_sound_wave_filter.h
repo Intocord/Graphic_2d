@@ -39,7 +39,7 @@ public:
     static std::shared_ptr<RSRenderPropertyBase> CreateRenderProperty(RSUIFilterType type);
 
     virtual std::vector<std::shared_ptr<RSRenderPropertyBase>> GetLeafRenderProperties() override;
-        float GetColorProgress() const;
+    float GetColorProgress() const;
     float GetCenterBrightness() const;
     float GetSoundIntensity() const;
     float GetShockWaveAlphaA() const;

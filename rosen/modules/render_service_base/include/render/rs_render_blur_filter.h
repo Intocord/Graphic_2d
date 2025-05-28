@@ -32,6 +32,10 @@ public:
 
     void GetDescription(std::string& out) const override;
 
+    virtual bool WriteToParcel(Parcel& parcel) override;
+
+    virtual bool ReadFromParcel(Parcel& parcel) override;
+
     virtual std::vector<std::shared_ptr<RSRenderPropertyBase>> GetLeafRenderProperties() override;
 };
 } // namespace Rosen

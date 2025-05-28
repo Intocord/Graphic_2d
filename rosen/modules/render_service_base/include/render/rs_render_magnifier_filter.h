@@ -23,15 +23,11 @@ namespace Rosen {
 
 class RSB_EXPORT RSMagnifierShaderFilter : public RSRenderFilterParaBase {
 public:
-    RSMagnifierShaderFilter(PropertyId id) : RSRenderFilterParaBase(RSUIFilterType::MAGNIFIER) {
-        id_ = id;
-    }
     RSMagnifierShaderFilter(const std::shared_ptr<RSMagnifierParams>& para);
     RSMagnifierShaderFilter(const RSMagnifierShaderFilter&) = delete;
     RSMagnifierShaderFilter operator=(const RSMagnifierShaderFilter&) = delete;
     ~RSMagnifierShaderFilter() override;
 
-    bool ParseFilterValues() override;
     void GenerateGEVisualEffect(std::shared_ptr<Drawing::GEVisualEffectContainer> visualEffectContainer) override;
     void SetMagnifierOffset(Drawing::Matrix& mat);
     float GetMagnifierOffsetX() const { return offsetX_; }

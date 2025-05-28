@@ -23,7 +23,6 @@
 #include "effect/runtime_shader_builder.h"
 #include "platform/common/rs_system_properties.h"
 
-
 namespace OHOS {
 namespace Rosen {
 #ifdef ROSEN_OHOS

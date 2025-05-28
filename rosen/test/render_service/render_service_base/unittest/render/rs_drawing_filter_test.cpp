@@ -443,7 +443,7 @@ HWTEST_F(RSDrawingFilterTest, IsHpsBlurApplied002, TestSize.Level1)
     EXPECT_FALSE(ret5);
 
     auto rsShaderFilter = std::make_shared<RSRenderFilterParaBase>();
-    rsShaderFilter->type_ = RSUIFilterType::ShaderFilterType::MASK_COLOR;
+    rsShaderFilter->type_ = RSUIFilterType::MASK_COLOR;
     drawingFilter.shaderFilters_.push_back(rsShaderFilter);
     bool ret6 = drawingFilter.IsHpsBlurApplied(canvas, image, attr, brush, 1.0f);
     EXPECT_FALSE(ret6);
