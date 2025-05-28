@@ -319,7 +319,7 @@ void RSRenderService::DumpAllNodesMemSize(std::string& dumpString) const
     });
 }
 
-void RSRenderService::FPSDUMPProcess(std::unordered_set<std::u16string>& argSets,
+void RSRenderService::FPSDumpProcess(std::unordered_set<std::u16string>& argSets,
     std::string& dumpString, const std::u16string& arg) const
 {
     auto iter = argSets.find(arg);
@@ -328,64 +328,37 @@ void RSRenderService::FPSDUMPProcess(std::unordered_set<std::u16string>& argSets
     }
     argSets.erase(iter);
     if (argSets.empty()) {
-        RS_LOGE("RSRenderService::FPSDUMPProcess layer name is not specified");
+        RS_LOGE("RSRenderService::FPSDumpProcess layer name is not specified");
         return ;
     }
-    RS_TRACE_NAME("RSRenderService::FPSDUMPProcess");
-    std::string fpsArg = std::wstring_convert<std::codecvt_utf8_utf16<char16_t>, char16_t> {}
-        .to_bytes(*argSets.begin());
-    std::unordered_set<std::string> args{"DisplayNode", "composer", "UniRender"};
-    if (args.find(fpsArg) != args.end()) {
-        DumpFps(dumpString, fpsArg);
+    RS_TRACE_NAME("RSRenderService::FPSDumpProcess");
+    auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
+    std::string option("");
+    std::string argStr("");
+    RSSurfaceFpsManager::GetInstance().ProcessParam(argSets, option, argStr);
+    if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL
+        && RSSurfaceFpsManager::GetInstance().IsSurface(option, argStr)) {
+        RSSurfaceFpsManager::GetInstance().DumpSurfaceNodeFps(dumpString, option, argStr);
     } else {
-        DumpSurfaceNodeFps(dumpString, fpsArg);
+        DumpFps(dumpString, argStr);
     }
 }
 
-void RSRenderService::DumpFps(std::string& dumpString, std::string& fpsArg) const
+void RSRenderService::DumpFps(std::string& dumpString, std::string& layerName) const
 {
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
         RSHardwareThread::Instance().ScheduleTask(
-            [this, &dumpString, &fpsArg]() { return screenManager_->FpsDump(dumpString, fpsArg); }).wait();
+            [this, &dumpString, &layerName]() { return screenManager_->FpsDump(dumpString, layerName); }).wait();
 #endif
     } else {
         mainThread_->ScheduleTask(
-            [this, &dumpString, &fpsArg]() { return screenManager_->FpsDump(dumpString, fpsArg); }).wait();
+            [this, &dumpString, &layerName]() { return screenManager_->FpsDump(dumpString, layerName); }).wait();
     }
 }
 
-void RSRenderService::DumpSurfaceNodeFps(std::string& dumpString, std::string& fpsArg) const
-{
-    dumpString += "\n-- The recently fps records info of screens:\n";
-    auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
-    const auto& nodeMap = mainThread_->GetContext().GetNodeMap();
-    NodeId nodeId = 0;
-    nodeMap.TraverseSurfaceNodesBreakOnCondition(
-        [&nodeId, &fpsArg](const std::shared_ptr<RSSurfaceRenderNode>& surfaceNode) {
-        if (surfaceNode->GetName() == fpsArg && surfaceNode->IsOnTheTree() == true) {
-            nodeId = surfaceNode->GetId();
-            return true;
-        }
-        return false;
-    });
-    if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
-#ifdef RS_ENABLE_GPU
-        RSHardwareThread::Instance().ScheduleTask(
-            [this, &dumpString, &nodeId]() {
-                return RSSurfaceFpsManager::GetInstance().Dump(dumpString, nodeId);
-            }).wait();
-#endif
-    } else {
-        mainThread_->ScheduleTask(
-            [this, &dumpString, &nodeId]() {
-                return RSSurfaceFpsManager::GetInstance().Dump(dumpString, nodeId);
-            }).wait();
-    }
-}
-
-void RSRenderService::FPSDUMPClearProcess(std::unordered_set<std::u16string>& argSets,
+void RSRenderService::FPSDumpClearProcess(std::unordered_set<std::u16string>& argSets,
     std::string& dumpString, const std::u16string& arg) const
 {
     auto iter = argSets.find(arg);
@@ -394,63 +367,36 @@ void RSRenderService::FPSDUMPClearProcess(std::unordered_set<std::u16string>& ar
     }
     argSets.erase(iter);
     if (argSets.empty()) {
-        RS_LOGE("RSRenderService::FPSDUMPClearProcess layer name is not specified");
+        RS_LOGE("RSRenderService::FPSDumpClearProcess layer name is not specified");
         return ;
     }
-    RS_TRACE_NAME("RSRenderService::FPSDUMPClearProcess");
-    std::string fpsArg = std::wstring_convert<std::codecvt_utf8_utf16<char16_t>, char16_t> {}
-        .to_bytes(*argSets.begin());
-    std::unordered_set<std::string> args{"DisplayNode", "composer"};
-    if (args.find(fpsArg) != args.end()) {
-        ClearFps(dumpString, fpsArg);
+    RS_TRACE_NAME("RSRenderService::FPSDumpClearProcess");
+    auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
+    std::string option("");
+    std::string argStr("");
+    RSSurfaceFpsManager::GetInstance().ProcessParam(argSets, option, argStr);
+    if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL
+        && RSSurfaceFpsManager::GetInstance().IsSurface(option, argStr)) {
+        RSSurfaceFpsManager::GetInstance().ClearSurfaceNodeFps(dumpString, option, argStr);
     } else {
-        ClearSurfaceNodeFps(dumpString, fpsArg);
+        ClearFps(dumpString, argStr);
     }
 }
 
-void RSRenderService::ClearFps(std::string& dumpString, std::string& fpsArg) const
+void RSRenderService::ClearFps(std::string& dumpString, std::string& layerName) const
 {
     auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
     if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
 #ifdef RS_ENABLE_GPU
         RSHardwareThread::Instance().ScheduleTask(
-            [this, &dumpString, &fpsArg]() {
-                return screenManager_->ClearFpsDump(dumpString, fpsArg);
+            [this, &dumpString, &layerName]() {
+                return screenManager_->ClearFpsDump(dumpString, layerName);
             }).wait();
 #endif
     } else {
         mainThread_->ScheduleTask(
-            [this, &dumpString, &fpsArg]() {
-                return screenManager_->ClearFpsDump(dumpString, fpsArg);
-            }).wait();
-    }
-}
-
-void RSRenderService::ClearSurfaceNodeFps(std::string& dumpString, std::string& fpsArg) const
-{
-    dumpString += "\n-- Clear fps records info of screens:\n";
-    auto renderType = RSUniRenderJudgement::GetUniRenderEnabledType();
-    const auto& nodeMap = mainThread_->GetContext().GetNodeMap();
-    NodeId nodeId = 0;
-    nodeMap.TraverseSurfaceNodesBreakOnCondition(
-        [&nodeId, &fpsArg](const std::shared_ptr<RSSurfaceRenderNode>& surfaceNode) {
-        if (surfaceNode->GetName() == fpsArg && surfaceNode->IsOnTheTree() == true) {
-            nodeId = surfaceNode->GetId();
-            return true;
-        }
-        return false;
-    });
-    if (renderType == UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL) {
-#ifdef RS_ENABLE_GPU
-        RSHardwareThread::Instance().ScheduleTask(
-            [this, &dumpString, &nodeId]() {
-                return RSSurfaceFpsManager::GetInstance().ClearDump(dumpString, nodeId);
-            }).wait();
-#endif
-    } else {
-        mainThread_->ScheduleTask(
-            [this, &dumpString, &nodeId]() {
-                return RSSurfaceFpsManager::GetInstance().ClearDump(dumpString, nodeId);
+            [this, &dumpString, &layerName]() {
+                return screenManager_->ClearFpsDump(dumpString, layerName);
             }).wait();
     }
 }
@@ -922,13 +868,13 @@ void RSRenderService::RegisterFpsFuncs()
     // fps info cmd, [windowname]/composer fps
     RSDumpFunc fpsInfoFunc = [this](const std::u16string &cmd, std::unordered_set<std::u16string> &argSets,
                                            std::string &dumpString) -> void {
-        FPSDUMPProcess(argSets, dumpString, cmd);
+        FPSDumpProcess(argSets, dumpString, cmd);
     };
 
     // fps clear cmd : [surface name]/composer fpsClear
     RSDumpFunc fpsClearFunc = [this](const std::u16string &cmd, std::unordered_set<std::u16string> &argSets,
                                             std::string &dumpString) -> void {
-        FPSDUMPClearProcess(argSets, dumpString, cmd);
+        FPSDumpClearProcess(argSets, dumpString, cmd);
     };
 
     // fps count
