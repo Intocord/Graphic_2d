@@ -37,7 +37,7 @@ void RSAlwaysSnapshotShaderFilterTest::TearDown() {}
 
 /**
  * @tc.name: RSAlwaysSnapshotShaderFilterTest001
- * @tc.desc: Verify function GetShaderFilterType
+ * @tc.desc: Verify function GetType
  * @tc.type: FUNC
  * @tc.require: issueIC5TKO
  */

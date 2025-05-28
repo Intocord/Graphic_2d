@@ -99,7 +99,7 @@ std::string RSDrawingFilter::GetDescription()
 {
     std::string filterString = GetFilterTypeString();
     for (const auto& shaderFilter : shaderFilters_) {
-        switch (shaderFilter->GetShaderFilterType()) {
+        switch (shaderFilter->GetType()) {
             case RSUIFilterType::KAWASE: {
                 auto filter = std::static_pointer_cast<RSKawaseBlurShaderFilter>(shaderFilter);
                 filter->GetDescription(filterString);
@@ -129,7 +129,7 @@ std::string RSDrawingFilter::GetDetailedDescription()
 {
     std::string filterString = GetFilterTypeString();
     for (const auto& shaderFilter : shaderFilters_) {
-        switch (shaderFilter->GetShaderFilterType()) {
+        switch (shaderFilter->GetType()) {
             case RSUIFilterType::KAWASE: {
                 auto filter = std::static_pointer_cast<RSKawaseBlurShaderFilter>(shaderFilter);
                 filter->GetDescription(filterString);
@@ -451,7 +451,7 @@ void RSDrawingFilter::DrawImageRectInternal(Drawing::Canvas& canvas, const std::
         return;
     }
     for (const auto& filter : shaderFilters_) {
-        if (filter->GetShaderFilterType() == RSUIFilterType::KAWASE) {
+        if (filter->GetType() == RSUIFilterType::KAWASE) {
             kawaseHpsFilter = true;
             continue;
         }
@@ -490,7 +490,7 @@ void RSDrawingFilter::PreProcess(std::shared_ptr<Drawing::Image>& image)
 void RSDrawingFilter::PostProcess(Drawing::Canvas& canvas)
 {
     std::for_each(shaderFilters_.begin(), shaderFilters_.end(), [&](auto& filter) {
-        if ((!canSkipMaskColor_) || (!(filter->GetShaderFilterType() == RSUIFilterType::MASK_COLOR))) {
+        if ((!canSkipMaskColor_) || (!(filter->GetType() == RSUIFilterType::MASK_COLOR))) {
             filter->PostProcess(canvas);
         }
     });

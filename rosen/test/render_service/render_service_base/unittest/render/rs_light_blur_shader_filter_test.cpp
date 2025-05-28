@@ -41,7 +41,7 @@ void RSLightBlurShaderFilterTest::TearDown() {}
 
 /**
  * @tc.name: RSLightBlurShaderFilterTest001
- * @tc.desc: Verify function GetRadius and GetShaderFilterType
+ * @tc.desc: Verify function GetRadius and GetType
  * @tc.type:FUNC
  * @tc.require: issuesI9UWCD
  */
@@ -49,7 +49,7 @@ HWTEST_F(RSLightBlurShaderFilterTest, RSLightBlurShaderFilterTest001, TestSize.L
 {
     int radius = 1;
     auto filter = std::make_shared<RSLightBlurShaderFilter>(radius);
-    EXPECT_EQ(filter->GetShaderFilterType(), RSRenderFilterParaBase::LIGHT_BLUR);
+    EXPECT_EQ(filter->GetType(), RSRenderFilterParaBase::LIGHT_BLUR);
     EXPECT_EQ(filter->GetRadius(), 1);
 }
 

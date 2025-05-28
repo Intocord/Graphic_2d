@@ -59,7 +59,7 @@ public:
     std::shared_ptr<RSRenderFilterParaBase> GetShaderFilterWithType(RSUIFilterType type)
     {
         for (const auto& shaderFilter : shaderFilters_) {
-            if (shaderFilter->GetShaderFilterType() == type) {
+            if (shaderFilter->GetType() == type) {
                 return shaderFilter;
             }
         }

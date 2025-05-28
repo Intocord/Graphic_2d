@@ -21,6 +21,8 @@ namespace OHOS {
 namespace Rosen {
 class RSB_EXPORT RSWaterRippleShaderFilter : public RSRenderFilterParaBase {
 public:
+    RSWaterRippleShaderFilter(const float progress, const uint32_t waveCount, const float rippleCenterX,
+        const float rippleCenterY, const uint32_t rippleMode);
     ~RSWaterRippleShaderFilter() override = default;
     float GetProgress() const;
     uint32_t GetWaveCount() const;

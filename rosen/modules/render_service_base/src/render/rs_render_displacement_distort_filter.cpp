@@ -152,7 +152,7 @@ namespace Rosen {
         auto maskProperty = std::static_pointer_cast<RSRenderMaskPara>(GetRenderPropert(maskType_));
         if (!displacementDistortFactor || !maskProperty) {
             ROSEN_LOGE("RSRenderDispDistortFilterPara::ParseFilterValues GetRenderPropert has nullptr.");
-            return;
+            return false;
         }
         factor_ = displacementDistortFactor->Get();
         mask_ = std::make_shared<RSShaderMask>(maskProperty);

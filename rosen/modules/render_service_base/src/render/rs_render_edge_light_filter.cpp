@@ -209,13 +209,13 @@ bool RSRenderEdgeLightFilterPara::ParseFilterValues()
     // color
     auto edgeLightColor = std::static_pointer_cast<RSRenderAnimatableProperty<Vector4f>>(
         GetRenderPropert(RSUIFilterType::EDGE_LIGHT_COLOR));
-    if (edgeLightColor = nullptr) {
+    if (edgeLightColor == nullptr) {
         return false;
     }
     color_ = edgeLightColor->Get();
 
     // mask
-    if (edgeLightFilterPara->GetMaskType() != RSUIFilterType::NONE) {
+    if (maskType_) != RSUIFilterType::NONE) {
         auto edgeLightMask = std::static_pointer_cast<RSRenderMaskPara>(GetRenderPropert(maskType_));
         if (edgeLightMask == nullptr) {
             ROSEN_LOGE("RSRenderEdgeLightFilterPara::ParseFilterValues mask is null, maskType: %{public}d.",

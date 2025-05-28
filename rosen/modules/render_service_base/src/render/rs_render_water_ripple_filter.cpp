@@ -29,7 +29,7 @@ namespace OHOS {
 namespace Rosen {
 RSWaterRippleShaderFilter::RSWaterRippleShaderFilter(const float progress, const uint32_t waveCount,
     const float rippleCenterX, const float rippleCenterY, const uint32_t rippleMode)
-    : RSRenderFilterParaBase(RSUIFilterType::WATER_RIPPLE),
+    : RSRenderFilterParaBase(RSUIFilterType::WATER_RIPPLE)
 {
     progress_ = progress;
     waveCount_ = waveCount;

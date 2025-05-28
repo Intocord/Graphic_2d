@@ -16,7 +16,7 @@
 
 namespace OHOS {
 namespace Rosen {
-RSAlwaysSnapshotShaderFilter::RSAlwaysSnapshotShaderFilter()
+RSAlwaysSnapshotShaderFilter::RSAlwaysSnapshotShaderFilter() : RSRenderFilterParaBase(RSUIFilterType::ALWAYS_SNAPSHOT)
 {
     hash_ = SkOpts::hash(&type_, sizeof(type_), 0);
 }

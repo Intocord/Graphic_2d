@@ -154,8 +154,8 @@ bool RSRenderBezierWarpFilterPara::ParseFilterValues()
         tmpBezierCtrlPoint = ctrlPointProperty->Get();
         destinationPatch_[i].Set(tmpBezierCtrlPoint.x_, tmpBezierCtrlPoint.y_);
     }
-
     hash_ = SkOpts::hash(&destinationPatch_, sizeof(destinationPatch_), hash_);
+    return true;
 }
 
 const std::array<Drawing::Point, BEZIER_WARP_POINT_NUM>& RSRenderBezierWarpFilterPara::GetBezierWarpPoints() const

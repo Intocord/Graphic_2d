@@ -20,6 +20,7 @@
 
 #include "platform/common/rs_log.h"
 #include "render/rs_render_mask.h"
+#include "render/rs_shader_mask.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -174,11 +175,11 @@ bool RSRenderDispersionFilterPara::ParseFilterValues()
     auto dispersionBlueOffset =
         std::static_pointer_cast<RSRenderProperty<Vector2f>>(GetRenderPropert(RSUIFilterType::DISPERSION_BLUE_OFFSET));
 
-    bool hasNull = !dispersionShaderMask || !dispersionOpacity || !dispersionRedOffset || !dispersionGreenOffset ||
-                   !dispersionBlueOffset;
+    bool hasNull =
+        !mask_ || !dispersionOpacity || !dispersionRedOffset || !dispersionGreenOffset || !dispersionBlueOffset;
     if (hasNull) {
         ROSEN_LOGE("RSRenderDispersionFilterPara::ParseFilterValues GetRenderPropert has some nullptr.");
-        return;
+        return false;
     }
     opacity_ = dispersionOpacity->Get();
     auto redOffset = dispersionRedOffset->Get();

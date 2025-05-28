@@ -56,7 +56,7 @@ public:
     const std::shared_ptr<Rosen::RSShaderMask>& GetMask() const;
 
 private:
-    std::shared_ptr<Rosen::RSShaderMask> mask_;
+    std::shared_ptr<RSShaderMask> mask_;
     float opacity_;
     float redOffsetX_;
     float redOffsetY_;

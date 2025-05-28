@@ -46,36 +46,13 @@ namespace Rosen {
         }
     }
 
- bool RSRenderFilterParaBase::WriteToParcel(Parcel& parcel)
+    bool RSRenderFilterParaBase::WriteToParcel(Parcel& parcel)
     {
-        ROSEN_LOGD("RSRenderFilterParaBase::WriteToParcel %{public}d %{public}d %{public}d",
-            static_cast<int>(id_), static_cast<int>(type_), static_cast<int>(modifierType_));
-        if (!RSMarshallingHelper::Marshalling(parcel, id_) ||
-            !RSMarshallingHelper::Marshalling(parcel, type_) ||
-            !RSMarshallingHelper::Marshalling(parcel, modifierType_)) {
-            ROSEN_LOGE("RSRenderFilterParaBase::ReadFromParcel type Error");
-            return false;
-        }
-        return RSMarshallingHelper::Marshalling(parcel, properties_);
+        return true;
     }
 
     bool RSRenderFilterParaBase::ReadFromParcel(Parcel& parcel)
     {
-        if (!RSMarshallingHelper::Unmarshalling(parcel, id_) || !RSMarshallingHelper::Unmarshalling(parcel, type_) ||
-            !RSMarshallingHelper::Unmarshalling(parcel, modifierType_)) {
-            return false;
-        }
-        ROSEN_LOGD("RSRenderFilterParaBase::ReadFromParcel %{public}d %{public}d %{public}d", static_cast<int>(id_),
-            static_cast<int>(type_), static_cast<int>(modifierType_));
-        auto ret = RSMarshallingHelper::Unmarshalling(parcel, properties_);
-        for (const auto& [key, value] : properties_) {
-            if (value) {
-                value->SetModifierType(modifierType_);
-            }
-        }
-        std::string dumpInfo;
-        Dump(dumpInfo);
-        ROSEN_LOGI("%{public}s", dumpInfo.c_str());
         return true;
     }
 
@@ -90,11 +67,7 @@ namespace Rosen {
 
     std::vector<std::shared_ptr<RSRenderPropertyBase>> RSRenderFilterParaBase::GetLeafRenderProperties()
     {
-        std::vector<std::shared_ptr<RSRenderPropertyBase>> out;
-        for (auto& [k, v] : properties_) {
-            out.emplace_back(v);
-        }
-        return out;
+        return {};
     }
 
 } // namespace Rosen

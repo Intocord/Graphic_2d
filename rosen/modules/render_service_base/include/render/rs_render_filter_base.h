@@ -133,7 +133,7 @@ public:
     {
         properties_[type] = property;
         if (properties_[type]) {
-            properties_[type]->SetModifierType(modifierType_);
+            properties_[type]->SetModifierType(RSModifierType::BACKGROUND_UI_FILTER);
         }
     }
 

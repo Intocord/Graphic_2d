@@ -27,7 +27,7 @@ public:
         const float geoWidth, const float geoHeight);
     RSLinearGradientBlurShaderFilter(const RSLinearGradientBlurShaderFilter&) = delete;
     RSLinearGradientBlurShaderFilter operator=(const RSLinearGradientBlurShaderFilter&) = delete;
-    ~RSLinearGradientBlurShaderFilter() override;
+    ~RSLinearGradientBlurShaderFilter() override = default;
 
     void GenerateGEVisualEffect(std::shared_ptr<Drawing::GEVisualEffectContainer> visualEffectContainer) override;
     void SetGeometry(Drawing::Canvas& canvas, float geoWidth, float geoHeight)
