@@ -118,13 +118,13 @@ HWTEST_F(RSUIDispersionFilterTest, SetMaskTest, TestSize.Level1)
     auto rsUIDispersionFilterPara = std::make_shared<RSUIDispersionFilterPara>();
 
     std::shared_ptr<RSUIMaskPara> maskProperty =
-        rsUIDispersionFilterPara->CreateMask(RSModifierType::BACKGROUND_UI_FILTER, RSUIFilterType::PIXEL_MAP_MASK);
+        rsUIDispersionFilterPara->CreateMask(RSUIFilterType::PIXEL_MAP_MASK);
     rsUIDispersionFilterPara->SetMask(maskProperty);
     auto iter = rsUIDispersionFilterPara->properties_.find(RSUIFilterType::PIXEL_MAP_MASK);
     ASSERT_EQ(iter, rsUIDispersionFilterPara->properties_.end());
 
     maskProperty =
-        rsUIDispersionFilterPara->CreateMask(RSModifierType::BACKGROUND_UI_FILTER, RSUIFilterType::RIPPLE_MASK);
+        rsUIDispersionFilterPara->CreateMask(RSUIFilterType::RIPPLE_MASK);
     rsUIDispersionFilterPara->SetMask(maskProperty);
     iter = rsUIDispersionFilterPara->properties_.find(RSUIFilterType::RIPPLE_MASK);
     ASSERT_NE(iter, rsUIDispersionFilterPara->properties_.end());

@@ -95,7 +95,7 @@ HWTEST_F(RSUIColorGradientFilterTest, SetProperty001, TestSize.Level1)
     auto mask = filterPara2->CreateMask(RSModifierType::INVALID, RSUIFilterType::NONE);
     filterPara2->SetMask(mask);
     EXPECT_EQ(mask, nullptr);
-    mask = filterPara2->CreateMask(RSModifierType::BACKGROUND_UI_FILTER, RSUIFilterType::RIPPLE_MASK);
+    mask = filterPara2->CreateMaskRSUIFilterType::RIPPLE_MASK);
     filterPara2->SetMask(mask);
   
     auto filterParaBase2 = static_cast<std::shared_ptr<RSUIFilterParaBase>>(filterPara2);
@@ -157,7 +157,7 @@ HWTEST_F(RSUIColorGradientFilterTest, CreateRSRenderFilter001, TestSize.Level1)
     std::vector<float> colors = { 1.0, 0.0, 0.0, 1.0 };
     std::vector<float> positions = { 1.0, 1.0 }; // 1.0, 1.0 is poition xy params
     std::vector<float> strengths = { 0.5 }; // 0.5 is strength params
-    auto mask = filterPara1->CreateMask(RSModifierType::BACKGROUND_UI_FILTER, RSUIFilterType::RIPPLE_MASK);
+    auto mask = filterPara1->CreateMask(RSUIFilterType::RIPPLE_MASK);
 
     auto rsRenderFilterParaBase = filterPara1->CreateRSRenderFilter();
     EXPECT_EQ(rsRenderFilterParaBase, nullptr);
