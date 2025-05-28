@@ -868,8 +868,15 @@ BufferRequestConfig RSBaseRenderUtil::GetFrameBufferRequestConfig(const ScreenIn
     bool isProtected, GraphicColorGamut colorGamut, GraphicPixelFormat pixelFormat)
 {
     BufferRequestConfig config {};
-    auto width = screenInfo.isSamplingOn ? screenInfo.phyWidth : screenInfo.width;
-    auto height = screenInfo.isSamplingOn ? screenInfo.phyHeight : screenInfo.height;
+    auto width = 0;
+    auto height = 0;
+    if (!screenInfo.activeRect.IsEmpty()) {
+        width = screenInfo.activeRect.GetWidth();
+        height = screenInfo.activeRect.GetHeight();
+    } else {
+        width = screenInfo.isSamplingOn ? screenInfo.phyWidth : screenInfo.width;
+        height = screenInfo.isSamplingOn ? screenInfo.phyHeight : screenInfo.height;
+    }
     config.width = static_cast<int32_t>(width);
     config.height = static_cast<int32_t>(height);
     config.strideAlignment = 0x8; // default stride is 8 Bytes.
