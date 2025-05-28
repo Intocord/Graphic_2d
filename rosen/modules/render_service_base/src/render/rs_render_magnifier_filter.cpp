@@ -12,10 +12,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#include "render/rs_magnifier_shader_filter.h"
+#include "render/rs_render_magnifier_filter.h"
+
+#include "ge_visual_effect.h"
+#include "ge_visual_effect_container.h"
+#include "src/core/SkOpts.h"
 
 #include "platform/common/rs_log.h"
-#include "src/core/SkOpts.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -30,7 +33,16 @@ RSMagnifierShaderFilter::RSMagnifierShaderFilter(const std::shared_ptr<RSMagnifi
     hash_ = SkOpts::hash(&magnifierPara_, sizeof(magnifierPara_), hash_);
 }
 
-RSMagnifierShaderFilter::~RSMagnifierShaderFilter() = default;
+bool RSMagnifierShaderFilter::ParseFilterValues()
+{
+    magnifierPara_ = Getter<std::shared_ptr<RSMagnifierParams>>(RSUIFilterType::MAGNIFIER_PARAMS, nullptr);
+    if (!magnifierPara_ || !ROSEN_GNE(magnifierPara_->factor, 0.f)) {
+        return false;
+    }
+
+    hash_ = SkOpts::hash(&magnifierPara_, sizeof(magnifierPara_), hash_);
+    return true;
+}
 
 void RSMagnifierShaderFilter::GenerateGEVisualEffect(
     std::shared_ptr<Drawing::GEVisualEffectContainer> visualEffectContainer)

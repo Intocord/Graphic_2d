@@ -2584,7 +2584,8 @@ void RSRenderNode::AddModifier(const std::shared_ptr<RSRenderModifier>& modifier
     if (modifierType == RSModifierType::BOUNDS || modifierType == RSModifierType::FRAME) {
         AddGeometryModifier(modifier);
     } else if (modifierType == RSModifierType::BACKGROUND_UI_FILTER ||
-        modifierType == RSModifierType::FOREGROUND_UI_FILTER) {
+               modifierType == RSModifierType::FOREGROUND_UI_FILTER ||
+               modifierType == RSModifierType::COMPOSITING_UI_FILTER) {
         AddUIFilterModifier(modifier);
     } else if (modifierType < RSModifierType::CUSTOM) {
         modifiers_.emplace(modifier->GetPropertyId(), modifier);

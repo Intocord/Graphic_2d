@@ -14,7 +14,7 @@
  */
 #include "gtest/gtest.h"
 
-#include "render/rs_mesa_blur_shader_filter.h"
+#include "render/rs_render_mesa_blur_filter.h"
 #include "render/rs_pixel_stretch_params.h"
 
 using namespace testing;

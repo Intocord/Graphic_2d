@@ -14,7 +14,7 @@
  */
 #include "gtest/gtest.h"
 
-#include "render/rs_linear_gradient_blur_shader_filter.h"
+#include "render/rs_render_linear_gradient_blur_filter.h"
 
 using namespace testing;
 using namespace testing::ext;

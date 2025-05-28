@@ -59,6 +59,24 @@ std::shared_ptr<RSRenderFilterParaBase> RSRenderFilter::CreateRenderFilterPara(R
         case RSUIFilterType::DISPERSION : {
             return std::make_shared<RSRenderDispersionFilterPara>(0);
         }
+        case RSUIFilterType::MATERIAL: {
+            return std::make_shared<RSRenderMaterialFilter>(0);
+        }
+        case RSUIFilterType::MAGNIFIER: {
+            return std::make_shared<RSMagnifierShaderFilter>(0);
+        }
+        case RSUIFilterType::DISTORTION: {
+            return std::make_shared<RSRenderDistortionFilter>(0);
+        }
+        case RSUIFilterType::FLY_OUT: {
+            return std::make_shared<RSRenderFlyOutFilter>(0);
+        }
+        case RSUIFilterType::LINEAR_GRADIENT_BLUR: {
+            return std::make_shared<RSLinearGradientBlurShaderFilter>(0);
+        }
+        case RSUIFilterType::WATER_RIPPLE: {
+            return std::make_shared<RSWaterRippleShaderFilter>(0);
+        }
         default: {
             ROSEN_LOGE("RSRenderFilter::CreateRenderFilterPara null type %{public}d ",
                 static_cast<int>(type));

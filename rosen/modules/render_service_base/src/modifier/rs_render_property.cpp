@@ -223,6 +223,78 @@ bool RSRenderPropertyBase::Marshalling(Parcel& parcel, const std::shared_ptr<RSR
             }
             return flag;
         }
+        case RSRenderPropertyType::PROPERTY_INT: {
+            auto property = std::static_pointer_cast<RSRenderProperty<int>>(val);
+            if (property == nullptr) {
+                return false;
+            }
+            bool flag =
+                parcel.WriteUint64(property->GetId()) && RSMarshallingHelper::Marshalling(parcel, property->Get());
+            if (!flag) {
+                ROSEN_LOGE("RSRenderPropertyBase::Marshalling PROPERTY_INT failed");
+            }
+            return flag;
+        }
+        case RSRenderPropertyType::PROPERTY_BOOL: {
+            auto property = std::static_pointer_cast<RSRenderProperty<bool>>(val);
+            if (property == nullptr) {
+                return false;
+            }
+            bool flag =
+                parcel.WriteUint64(property->GetId()) && RSMarshallingHelper::Marshalling(parcel, property->Get());
+            if (!flag) {
+                ROSEN_LOGE("RSRenderPropertyBase::Marshalling PROPERTY_BOOL failed");
+            }
+            return flag;
+        }
+        case RSRenderPropertyType::LINEAR_GRADIENT_BLUR_PARA: {
+            auto property = std::static_pointer_cast<RSRenderProperty<std::shared_ptr<RSLinearGradientBlurPara>>>(val);
+            if (property == nullptr) {
+                return false;
+            }
+            bool flag =
+                parcel.WriteUint64(property->GetId()) && RSMarshallingHelper::Marshalling(parcel, property->Get());
+            if (!flag) {
+                ROSEN_LOGE("RSRenderPropertyBase::Marshalling LINEAR_GRADIENT_BLUR_PARA failed");
+            }
+            return flag;
+        }
+        case RSRenderPropertyType::MAGNIFIER_PARAMS: {
+            auto property = std::static_pointer_cast<RSRenderProperty<std::shared_ptr<RSMagnifierParams>>>(val);
+            if (property == nullptr) {
+                return false;
+            }
+            bool flag =
+                parcel.WriteUint64(property->GetId()) && RSMarshallingHelper::Marshalling(parcel, property->Get());
+            if (!flag) {
+                ROSEN_LOGE("RSRenderPropertyBase::Marshalling MAGNIFIER_PARAMS failed");
+            }
+            return flag;
+        }
+        case RSRenderPropertyType::WATER_RIPPLE_PARAMS: {
+            auto property = std::static_pointer_cast<RSRenderProperty<RSWaterRipplePara>>(val);
+            if (property == nullptr) {
+                return false;
+            }
+            bool flag =
+                parcel.WriteUint64(property->GetId()) && RSMarshallingHelper::Marshalling(parcel, property->Get());
+            if (!flag) {
+                ROSEN_LOGE("RSRenderPropertyBase::Marshalling WATER_RIPPLE_PARAMS failed");
+            }
+            return flag;
+        }
+        case RSRenderPropertyType::FLY_OUT_PARAMS: {
+            auto property = std::static_pointer_cast<RSRenderProperty<RSFlyOutPara>>(val);
+            if (property == nullptr) {
+                return false;
+            }
+            bool flag =
+                parcel.WriteUint64(property->GetId()) && RSMarshallingHelper::Marshalling(parcel, property->Get());
+            if (!flag) {
+                ROSEN_LOGE("RSRenderPropertyBase::Marshalling FLY_OUT_PARAMS failed");
+            }
+            return flag;
+        }
         default: {
             ROSEN_LOGE("RSRenderPropertyBase::Marshalling unknown type failed");
             return false;
@@ -353,6 +425,57 @@ bool RSRenderPropertyBase::Unmarshalling(Parcel& parcel, std::shared_ptr<RSRende
             val = std::make_shared<RSRenderProperty<std::shared_ptr<RSRenderFilter>>>(value, id, type);
             break;
         }
+        case RSRenderPropertyType::PROPERTY_INT: {
+            int value;
+            if (!RSMarshallingHelper::Unmarshalling(parcel, value)) {
+                return false;
+            }
+            val.reset(new RSRenderProperty<int>(value, id, type));
+            break;
+        }
+        case RSRenderPropertyType::PROPERTY_BOOL: {
+            bool value;
+            if (!RSMarshallingHelper::Unmarshalling(parcel, value)) {
+                return false;
+            }
+            val.reset(new RSRenderProperty<bool>(value, id, type));
+            break;
+        }
+        case RSRenderPropertyType::LINEAR_GRADIENT_BLUR_PARA: {
+            std::shared_ptr<RSLinearGradientBlurPara> value;
+            if (!RSMarshallingHelper::Unmarshalling(parcel, value)) {
+                ROSEN_LOGE("RSRenderPropertyBase::Unmarshalling LINEAR_GRADIENT_BLUR_PARA failed");
+                return false;
+            }
+            val = std::make_shared<RSRenderProperty<std::shared_ptr<RSLinearGradientBlurPara>>>(value, id, type);
+            break;
+        }
+        case RSRenderPropertyType::MAGNIFIER_PARAMS: {
+            std::shared_ptr<RSMagnifierParams> value;
+            if (!RSMarshallingHelper::Unmarshalling(parcel, value)) {
+                ROSEN_LOGE("RSRenderPropertyBase::Unmarshalling MAGNIFIER_PARAMS failed");
+                return false;
+            }
+            val = std::make_shared<RSRenderProperty<std::shared_ptr<RSMagnifierParams>>>(value, id, type);
+            break;
+        }
+        case RSRenderPropertyType::WATER_RIPPLE_PARAMS: {
+            RSWaterRipplePara value;
+            if (!RSMarshallingHelper::Unmarshalling(parcel, value)) {
+                return false;
+            }
+            val.reset(new RSRenderProperty<RSWaterRipplePara>(value, id, type));
+            break;
+        }
+        case RSRenderPropertyType::FLY_OUT_PARAMS: {
+            RSFlyOutPara value;
+            if (!RSMarshallingHelper::Unmarshalling(parcel, value)) {
+                return false;
+            }
+            val.reset(new RSRenderProperty<RSFlyOutPara>(value, id, type));
+            break;
+        }
+
         default: {
             ROSEN_LOGE("RSRenderPropertyBase::Unmarshalling unknown type failed");
             return false;

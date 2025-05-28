@@ -172,6 +172,7 @@ enum class RSModifierType : int16_t {
     BACKGROUND_UI_FILTER = 136,
     HDR_UI_BRIGHTNESS = 137,
     FOREGROUND_UI_FILTER = 138,
+    COMPOSITING_UI_FILTER = 139,
 
     CUSTOM = 200,
     EXTENDED = 201,
@@ -223,6 +224,12 @@ enum class RSRenderPropertyType : int16_t {
     PROPERTY_RRECT,
     PROPERTY_SHADER_PARAM,
     PROPERTY_UI_FILTER,
+    PROPERTY_INT,
+    PROPERTY_BOOL,
+    LINEAR_GRADIENT_BLUR_PARA,
+    MAGNIFIER_PARAMS,
+    WATER_RIPPLE_PARAMS,
+    FLY_OUT_PARAMS,
 };
 
 enum class RSPropertyUnit : int16_t {

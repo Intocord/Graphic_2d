@@ -456,6 +456,23 @@ public:
     }
 };
 
+class RSB_EXPORT RSCompositingUIFilterRenderModifier : public RSForegroundRenderModifier {
+public:
+    RSCompositingUIFilterRenderModifier(const std::shared_ptr<RSRenderPropertyBase>& property)
+        : RSForegroundRenderModifier(property)
+    {
+        property->SetModifierType(RSModifierType::COMPOSITING_UI_FILTER);
+    }
+    ~RSCompositingUIFilterRenderModifier() override = default;
+    void Apply(RSModifierContext& context) const override;
+    void Update(const std::shared_ptr<RSRenderPropertyBase>& prop, bool isDelta) override;
+    bool Marshalling(Parcel& parcel) override;
+    RSModifierType GetType() override
+    {
+        return RSModifierType::COMPOSITING_UI_FILTER;
+    }
+};
+
 class RSB_EXPORT RSForegroundUIFilterRenderModifier : public RSForegroundRenderModifier {
 public:
     RSForegroundUIFilterRenderModifier(const std::shared_ptr<RSRenderPropertyBase>& property)

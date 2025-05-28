@@ -12,8 +12,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#include "render/rs_linear_gradient_blur_shader_filter.h"
+#include "render/rs_render_linear_gradient_blur_filter.h"
 
+#include "ge_visual_effect.h"
+#include "ge_visual_effect_container.h"
 #include "src/core/SkOpts.h"
 
 
@@ -31,7 +33,34 @@ RSLinearGradientBlurShaderFilter::RSLinearGradientBlurShaderFilter(
     hash_ = SkOpts::hash(&geoHeight_, sizeof(geoHeight_), hash_);
 }
 
-RSLinearGradientBlurShaderFilter::~RSLinearGradientBlurShaderFilter() = default;
+void RSLinearGradientBlurShaderFilter::SetGeometry(float geoWidth, float geoHeight)
+{
+    geoWidth_ = geoWidth;
+    geoHeight_ = geoHeight;
+}
+
+void RSRenderEdgeLightFilterPara::GetDescription(std::string& out)
+{
+    out += "RSRenderEdgeLightFilterPara";
+}
+
+bool RSRenderEdgeLightFilterPara::ParseFilterValues()
+{
+    linearGradientBlurPara_ =
+        Getter<std::shared_ptr<RSLinearGradientBlurPara>>(RSUIFilterType::LINEAR_GRADIENT_BLUR_PARA, nullptr);
+    if (!linearGradientBlurPara_) {
+        return false;
+    }
+    if (ROSEN_GE(linearGradientBlurPara_->blurRadius, 0.0)) {
+        linearGradientBlurPara_.reset();
+        return false;
+    }
+
+    hash_ = SkOpts::hash(&linearGradientBlurPara_, sizeof(linearGradientBlurPara_), 0);
+    hash_ = SkOpts::hash(&geoWidth_, sizeof(geoWidth_), hash_);
+    hash_ = SkOpts::hash(&geoHeight_, sizeof(geoHeight_), hash_);
+    return true;
+}
 
 void RSLinearGradientBlurShaderFilter::GenerateGEVisualEffect(
     std::shared_ptr<Drawing::GEVisualEffectContainer> visualEffectContainer)

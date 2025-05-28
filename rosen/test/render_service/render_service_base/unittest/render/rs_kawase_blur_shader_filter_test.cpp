@@ -14,7 +14,7 @@
  */
 #include "gtest/gtest.h"
 
-#include "render/rs_kawase_blur_shader_filter.h"
+#include "render/rs_render_kawase_blur_filter.h"
 
 using namespace testing;
 using namespace testing::ext;

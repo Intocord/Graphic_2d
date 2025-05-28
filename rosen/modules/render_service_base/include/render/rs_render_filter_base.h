@@ -15,6 +15,8 @@
 
 #ifndef RENDER_SERVICE_BASE_RENDER_FILTER_BASE_H
 #define RENDER_SERVICE_BASE_RENDER_FILTER_BASE_H
+#include "draw/canvas.h"
+#include "effect/runtime_shader_builder.h"
 #include "modifier/rs_render_property.h"
 #include "transaction/rs_marshalling_helper.h"
 namespace OHOS {
@@ -32,69 +34,112 @@ enum class RSUIFilterType : int16_t {
     BEZIER_WARP,
     DISPERSION,
 
+    AIBAR,
+    GREY,
+    MATERIAL,
+    MAGNIFIER,
+    MESA,
+    MASK_COLOR,
+    KAWASE,
+    LIGHT_BLUR,
+    PIXEL_STRETCH,
+    WATER_RIPPLE,
+
+    LINEAR_GRADIENT_BLUR,
+    FLY_OUT,
+    DISTORTION,
+    ALWAYS_SNAPSHOT,
     // mask type
     RIPPLE_MASK,
     RADIAL_GRADIENT_MASK,
     PIXEL_MAP_MASK,
 
     // value type
-    BLUR_RADIUS_X,  // float
-    BLUR_RADIUS_Y,  // float
+    BLUR_RADIUS_X, // float
+    BLUR_RADIUS_Y, // float
+    BLUR_RADIUS,
+    BLUR_DISABLE_SYSTEM_ADAPTATION,
+
+    BLUR_RADIUS,     // float
+    BLUR_SATURATION, // float
+    BLUR_BRIGHTNESS, // float
+    BLUR_MASK_COLOR, // RSCOLOR
+    BLUR_COLOR_MODE, // int
 
     // value type
-    RIPPLE_MASK_CENTER, // Vector2f
-    RIPPLE_MASK_RADIUS, // float
-    RIPPLE_MASK_WIDTH, // float
+    RIPPLE_MASK_CENTER,              // Vector2f
+    RIPPLE_MASK_RADIUS,              // float
+    RIPPLE_MASK_WIDTH,               // float
     RIPPLE_MASK_WIDTH_CENTER_OFFSET, // float
-    DISPLACEMENT_DISTORT_FACTOR, // Vector2f
+    DISPLACEMENT_DISTORT_FACTOR,     // Vector2f
 
     // value type
-    COLOR_GRADIENT_COLOR, // vector<float>
+    COLOR_GRADIENT_COLOR,    // vector<float>
     COLOR_GRADIENT_POSITION, // vector<float>
     COLOR_GRADIENT_STRENGTH, // vector<float>
 
-    //value type
-    SOUND_WAVE_COLOR_A, //RSCOLOR
-    SOUND_WAVE_COLOR_B, //RSCOLOR
-    SOUND_WAVE_COLOR_C, //RSCOLOR
-    SOUND_WAVE_COLOR_PROGRESS, //float
-    SOUND_WAVE_CENTER_BRIGHTNESS, //float
-    SOUND_INTENSITY, //float
-    SHOCK_WAVE_ALPHA_A, //float
-    SHOCK_WAVE_ALPHA_B, //float
-    SHOCK_WAVE_PROGRESS_A, //float
-    SHOCK_WAVE_PROGRESS_B, //float
+    // value type
+    SOUND_WAVE_COLOR_A,           // RSCOLOR
+    SOUND_WAVE_COLOR_B,           // RSCOLOR
+    SOUND_WAVE_COLOR_C,           // RSCOLOR
+    SOUND_WAVE_COLOR_PROGRESS,    // float
+    SOUND_WAVE_CENTER_BRIGHTNESS, // float
+    SOUND_INTENSITY,              // float
+    SHOCK_WAVE_ALPHA_A,           // float
+    SHOCK_WAVE_ALPHA_B,           // float
+    SHOCK_WAVE_PROGRESS_A,        // float
+    SHOCK_WAVE_PROGRESS_B,        // float
 
     // edge light value type
     EDGE_LIGHT_ALPHA, // float
     EDGE_LIGHT_COLOR, // Vector4f
 
     // bezier warp value type
-    BEZIER_CONTROL_POINT0, // Vector2f
-    BEZIER_CONTROL_POINT1, // Vector2f
-    BEZIER_CONTROL_POINT2, // Vector2f
-    BEZIER_CONTROL_POINT3, // Vector2f
-    BEZIER_CONTROL_POINT4, // Vector2f
-    BEZIER_CONTROL_POINT5, // Vector2f
-    BEZIER_CONTROL_POINT6, // Vector2f
-    BEZIER_CONTROL_POINT7, // Vector2f
-    BEZIER_CONTROL_POINT8, // Vector2f
-    BEZIER_CONTROL_POINT9, // Vector2f
+    BEZIER_CONTROL_POINT0,  // Vector2f
+    BEZIER_CONTROL_POINT1,  // Vector2f
+    BEZIER_CONTROL_POINT2,  // Vector2f
+    BEZIER_CONTROL_POINT3,  // Vector2f
+    BEZIER_CONTROL_POINT4,  // Vector2f
+    BEZIER_CONTROL_POINT5,  // Vector2f
+    BEZIER_CONTROL_POINT6,  // Vector2f
+    BEZIER_CONTROL_POINT7,  // Vector2f
+    BEZIER_CONTROL_POINT8,  // Vector2f
+    BEZIER_CONTROL_POINT9,  // Vector2f
     BEZIER_CONTROL_POINT10, // Vector2f
     BEZIER_CONTROL_POINT11, // Vector2f
-    
+
     // pixel map mask value type
-    PIXEL_MAP_MASK_PIXEL_MAP, // Media::PixelMap
-    PIXEL_MAP_MASK_SRC, // Vector4f
-    PIXEL_MAP_MASK_DST, // Vector4f
+    PIXEL_MAP_MASK_PIXEL_MAP,  // Media::PixelMap
+    PIXEL_MAP_MASK_SRC,        // Vector4f
+    PIXEL_MAP_MASK_DST,        // Vector4f
     PIXEL_MAP_MASK_FILL_COLOR, // Vector4f
 
     // dispersion value type
-    DISPERSION_OPACITY, // float
-    DISPERSION_RED_OFFSET, // Vector2f
+    DISPERSION_OPACITY,      // float
+    DISPERSION_RED_OFFSET,   // Vector2f
     DISPERSION_GREEN_OFFSET, // Vector2f
-    DISPERSION_BLUE_OFFSET, // Vector2f
+    DISPERSION_BLUE_OFFSET,  // Vector2f
+
+    WATER_RIPPLE_PROGRESS, // float
+    WATER_RIPPLE_PARAMS,   // WaterRipplePara
+
+    LINEAR_GRADIENT_BLUR_PARA, // std::shared_ptr<RSLinearGradientBlurPara>
+
+    MAGNIFIER_PARAMS, // std::shared_ptr<RSMagnifierParams>
+
+    FLY_OUT_PARAMS, // RSFlyoutPara
+    FLY_OUT_DEGREE, // float
+
+    DISTORTION_K, // float
+
+    PIXEL_STRETCH_PERCENT,   // Vector4f
+    PIXEL_STRETCH_TILE_MODE, // int
 };
+
+namespace Drawing {
+class GEVisualEffectContainer;
+class GEVisualEffect;
+} // namespace Drawing
 
 class RSB_EXPORT RSRenderFilterParaBase : public RSRenderPropertyBase,
     public std::enable_shared_from_this<RSRenderFilterParaBase> {
@@ -111,8 +156,19 @@ public:
     {
         properties_[type] = property;
         if (properties_[type]) {
-            properties_[type]->SetModifierType(RSModifierType::BACKGROUND_UI_FILTER);
+            properties_[type]->SetModifierType(modifierType_);
         }
+    }
+
+    template<typename T>
+    inline void Getter(RSUIFilterType type, const T& defaultValue = {}) const
+    {
+        auto it = properties_.find(type);
+        if (it == properties_.end()) {
+            return defaultValue;
+        }
+        auto property = std::static_pointer_cast<RSRenderProperty<T>>(it->second);
+        return property->Get();
     }
 
     virtual void GetDescription(std::string& out) const {}
@@ -127,9 +183,29 @@ public:
 
     virtual std::vector<std::shared_ptr<RSRenderPropertyBase>> GetLeafRenderProperties();
 
+    virtual bool ParseFilterValues()
+    {
+        return false;
+    }
+
+    virtual void PreProcess(std::shared_ptr<Drawing::Image>& image) {};
+    virtual std::shared_ptr<Drawing::Image> ProcessImage(Drawing::Canvas& canvas,
+        const std::shared_ptr<Drawing::Image> image, const Drawing::Rect& src, const Drawing::Rect& dst)
+    {
+        return image;
+    }
+
+    virtual void GenerateGEVisualEffect(std::shared_ptr<Drawing::GEVisualEffectContainer> visualEffectContainer) {};
+    virtual void PostProcess(Drawing::Canvas& canvas) {};
+
+    uint32_t Hash() const
+    {
+        return hash_;
+    }
 protected:
     RSUIFilterType type_;
     std::map<RSUIFilterType, std::shared_ptr<RSRenderPropertyBase>> properties_;
+    uint32_t hash_ = 0;
 };
 } // namespace Rosen
 } // namespace OHOS

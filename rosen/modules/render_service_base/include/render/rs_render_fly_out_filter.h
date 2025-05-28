@@ -12,24 +12,25 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#ifndef RENDER_SERVICE_BASE_CORE_RENDER_RS_ALWAYS_SNAPSHOT_SHADER_FILTER_H
-#define RENDER_SERVICE_BASE_CORE_RENDER_RS_ALWAYS_SNAPSHOT_SHADER_FILTER_H
+#ifndef RENDER_SERVICE_BASE_RENDER_FLY_OUT_FILTER_PARA_H
+#define RENDER_SERVICE_BASE_RENDER_FLY_OUT_FILTER_PARA_H
 
-#include "render/rs_shader_filter.h"
+#include "render/rs_render_filter_base.h"
 
 namespace OHOS {
 namespace Rosen {
-class RSB_EXPORT RSAlwaysSnapshotShaderFilter : public RSShaderFilter {
-public:
-    RSAlwaysSnapshotShaderFilter();
-    RSAlwaysSnapshotShaderFilter(const RSAlwaysSnapshotShaderFilter&) = delete;
-    RSAlwaysSnapshotShaderFilter operator=(const RSAlwaysSnapshotShaderFilter&) = delete;
-    ~RSAlwaysSnapshotShaderFilter() override;
 
-private:
-    friend class RSMarshallingHelper;
+class RSB_EXPORT RSRenderFlyOutFilter : public RSRenderFilterParaBase {
+public:
+    RSRenderFlyOutFilter(PropertyId id) : RSRenderFilterParaBase(RSUIFilterType::FLY_OUT) {
+        id_ = id;
+    }
+
+    ~RSRenderDistortionFilter() override = default;
+
+    void GetDescription(std::string& out) const override;
 };
 } // namespace Rosen
 } // namespace OHOS
 
-#endif // RENDER_SERVICE_BASE_CORE_RENDER_RS_ALWAYS_SNAPSHOT_SHADER_FILTER_H
+#endif // RENDER_SERVICE_BASE_RENDER_FLY_OUT_FILTER_PARA_H

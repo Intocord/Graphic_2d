@@ -15,7 +15,7 @@
 
 #include "gtest/gtest.h"
 
-#include "render/rs_always_snapshot_shader_filter.h"
+#include "render/rs_render_always_snapshot_filter.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -45,7 +45,7 @@ HWTEST_F(RSAlwaysSnapshotShaderFilterTest, RSAlwaysSnapshotShaderFilterTest001, 
 {
     auto filter = std::make_shared<RSAlwaysSnapshotShaderFilter>();
     ASSERT_NE(filter, nullptr);
-    EXPECT_FALSE(filter->GetShaderFilterType(), RSShaderFilter::ShaderFilterType::ALWAYS_SNAPSHOT);
+    EXPECT_FALSE(filter->GetType(), RSUIFilterType::ALWAYS_SNAPSHOT);
 }
 } // namespace Rosen
 } // namespace OHOS
