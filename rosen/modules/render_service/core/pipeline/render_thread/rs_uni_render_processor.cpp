@@ -236,6 +236,7 @@ LayerInfoPtr RSUniRenderProcessor::GetLayerInfo(RSSurfaceRenderParams& params, s
     layer->SetZorder(layerInfo.zOrder);
     layer->SetType(layerInfo.layerType);
     layer->SetRotationFixed(params.GetFixRotationByUser());
+    layer->SetAncoFlags(layerInfo.ancoFlags);
 
     GraphicLayerAlpha alpha;
     alpha.enGlobalAlpha = true;

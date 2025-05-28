@@ -110,7 +110,7 @@ public:
         return isProtectedBufferAllocated_.load();
     }
     void CleanLayerBufferBySurfaceId(uint64_t surfaceId);
-
+    
     void SetActiveRectSwitchStatus(bool flag);
 
 private:
