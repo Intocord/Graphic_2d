@@ -428,7 +428,7 @@ bool RSScreen::CalculateMaskRectAndReviseRect(const GraphicIRect& activeRect, Gr
     }
     if (activeRect.w > 0 && activeRect.h > 0) {
         // neet tobe configuration item
-        static RectI rect[2] = {{0, 0, 0, 0}, {0, 1008, 2232, 128}};
+        static RectI rect[3] = {{0, 0, 0, 0}, {0, 1008, 2232, 128}, {0, 0, 2232, 128}};
         maskRect_ = (static_cast<uint32_t>(activeRect.h) == height_) ? rect[0] : rect[1];
         // Take the minimum rectangular area containing two rectangles
         reviseRect.x = std::clamp(activeRect.x, 0, std::min(activeRect.x, maskRect_.left_));
