@@ -194,7 +194,7 @@ HWTEST_F(RSDrawingFilterRenderTest, TestGetDetailedDescription01, TestSize.Level
     std::vector<std::pair<float, float>> fractionStops;
     auto para = std::make_shared<RSLinearGradientBlurPara>(1.f, fractionStops, GradientDirection::LEFT);
     auto filterPtr = std::make_shared<RSLinearGradientBlurShaderFilter>(para, 1.f, 1.f);
-    filterPtr->type_ = RSShaderFilter::KAWASE;
+    filterPtr->type_ = RSUIFilterType::KAWASE;
     std::vector<std::shared_ptr<RSRenderFilterParaBase>> shaderFilters;
     shaderFilters.push_back(filterPtr);
     uint32_t hash = 1;
@@ -202,16 +202,16 @@ HWTEST_F(RSDrawingFilterRenderTest, TestGetDetailedDescription01, TestSize.Level
     drawingFilter.SetFilterType(RSFilter::BLUR);
     EXPECT_TRUE(!drawingFilter.GetDetailedDescription().empty());
 
-    filterPtr->type_ = RSShaderFilter::GREY;
+    filterPtr->type_ = RSUIFilterType::GREY;
     EXPECT_TRUE(!drawingFilter.GetDetailedDescription().empty());
 
-    filterPtr->type_ = RSShaderFilter::MASK_COLOR;
+    filterPtr->type_ = RSUIFilterType::MASK_COLOR;
     EXPECT_TRUE(!drawingFilter.GetDetailedDescription().empty());
 
-    filterPtr->type_ = RSShaderFilter::LINEAR_GRADIENT_BLUR;
+    filterPtr->type_ = RSUIFilterType::LINEAR_GRADIENT_BLUR;
     EXPECT_TRUE(!drawingFilter.GetDetailedDescription().empty());
 
-    filterPtr->type_ = RSShaderFilter::NONE;
+    filterPtr->type_ = RSUIFilterType::NONE;
     EXPECT_TRUE(!drawingFilter.GetDetailedDescription().empty());
 
     int radius = 1;
@@ -220,7 +220,7 @@ HWTEST_F(RSDrawingFilterRenderTest, TestGetDetailedDescription01, TestSize.Level
     shaderFilters2.push_back(filterPtr2);
     RSDrawingFilter drawingFilter2(imageFilter, shaderFilters2, hash);
     drawingFilter2.SetFilterType(RSFilter::BLUR);
-    filterPtr2->type_ = RSShaderFilter::MESA;
+    filterPtr2->type_ = RSUIFilterType::MESA;
     EXPECT_TRUE(!drawingFilter2.GetDetailedDescription().empty());
 }
 
@@ -235,7 +235,7 @@ HWTEST_F(RSDrawingFilterRenderTest, TestGetDetailedDescription02, TestSize.Level
     std::vector<std::pair<float, float>> fractionStops;
     auto para = std::make_shared<RSLinearGradientBlurPara>(1.f, fractionStops, GradientDirection::LEFT);
     auto filterPtr = std::make_shared<RSLinearGradientBlurShaderFilter>(para, 1.f, 1.f);
-    filterPtr->type_ = RSShaderFilter::KAWASE;
+    filterPtr->type_ = RSUIFilterType::KAWASE;
     std::vector<std::shared_ptr<RSRenderFilterParaBase>> shaderFilters;
 
     uint32_t hash = 1;
@@ -243,13 +243,13 @@ HWTEST_F(RSDrawingFilterRenderTest, TestGetDetailedDescription02, TestSize.Level
     drawingFilter.SetFilterType(RSFilter::BLUR);
     EXPECT_TRUE(!drawingFilter.GetDetailedDescription().empty());
 
-    filterPtr->type_ = RSShaderFilter::GREY;
+    filterPtr->type_ = RSUIFilterType::GREY;
     EXPECT_TRUE(!drawingFilter.GetDetailedDescription().empty());
 
-    filterPtr->type_ = RSShaderFilter::MASK_COLOR;
+    filterPtr->type_ = RSUIFilterType::MASK_COLOR;
     EXPECT_TRUE(!drawingFilter.GetDetailedDescription().empty());
 
-    filterPtr->type_ = RSShaderFilter::LINEAR_GRADIENT_BLUR;
+    filterPtr->type_ = RSUIFilterType::LINEAR_GRADIENT_BLUR;
     EXPECT_TRUE(!drawingFilter.GetDetailedDescription().empty());
 
     filterPtr->type_ = RSUIFilterType::NONE;
@@ -367,7 +367,7 @@ HWTEST_F(RSDrawingFilterRenderTest, TestDrawImageRect01, TestSize.Level1)
 {
     auto imageFilter = std::make_shared<Drawing::ImageFilter>();
     auto filterPtr = std::make_shared<RSRenderFilterParaBase>();
-    filterPtr->type_ = RSShaderFilter::KAWASE;
+    filterPtr->type_ = RSUIFilterType::KAWASE;
     std::vector<std::shared_ptr<RSRenderFilterParaBase>> shaderFilters;
     shaderFilters.push_back(filterPtr);
     uint32_t hash = 1;
@@ -382,7 +382,7 @@ HWTEST_F(RSDrawingFilterRenderTest, TestDrawImageRect01, TestSize.Level1)
     drawingFilter.DrawImageRect(canvas, image, src, dst, { false, false });
     EXPECT_TRUE(image != nullptr);
 
-    filterPtr->type_ = RSShaderFilter::NONE;
+    filterPtr->type_ = RSUIFilterType::NONE;
     drawingFilter.DrawImageRect(canvas, image, src, dst, { false, true });
     EXPECT_TRUE(image != nullptr);
 
@@ -405,7 +405,7 @@ HWTEST_F(RSDrawingFilterRenderTest, TestPrepareAlphaForOnScreenDraw01, TestSize.
 {
     auto imageFilter = std::make_shared<Drawing::ImageFilter>();
     auto filterPtr = std::make_shared<RSRenderFilterParaBase>();
-    filterPtr->type_ = RSShaderFilter::KAWASE;
+    filterPtr->type_ = RSUIFilterType::KAWASE;
     std::vector<std::shared_ptr<RSRenderFilterParaBase>> shaderFilters;
     shaderFilters.push_back(filterPtr);
     uint32_t hash = 1;
@@ -454,7 +454,7 @@ HWTEST_F(RSDrawingFilterRenderTest, TestPrepareAlphaForOnScreenDraw02, TestSize.
 {
     auto imageFilter = std::make_shared<Drawing::ImageFilter>();
     auto filterPtr = std::make_shared<RSRenderFilterParaBase>();
-    filterPtr->type_ = RSShaderFilter::KAWASE;
+    filterPtr->type_ = RSUIFilterType::KAWASE;
     std::vector<std::shared_ptr<RSRenderFilterParaBase>> shaderFilters;
 
     uint32_t hash = 1;
@@ -538,7 +538,7 @@ HWTEST_F(RSDrawingFilterRenderTest, TestGetFilterTypeString02, TestSize.Level1)
 {
     auto imageFilter = std::make_shared<Drawing::ImageFilter>();
     auto filterPtr = std::make_shared<RSRenderFilterParaBase>();
-    filterPtr->type_ = RSShaderFilter::KAWASE;
+    filterPtr->type_ = RSUIFilterType::KAWASE;
     std::vector<std::shared_ptr<RSRenderFilterParaBase>> shaderFilters;
 
     uint32_t hash = 1;
@@ -556,7 +556,7 @@ HWTEST_F(RSDrawingFilterRenderTest, TestGetFilterTypeString, TestSize.Level1)
 {
     auto imageFilter = std::make_shared<Drawing::ImageFilter>();
     auto filterPtr = std::make_shared<RSRenderFilterParaBase>();
-    filterPtr->type_ = RSShaderFilter::KAWASE;
+    filterPtr->type_ = RSUIFilterType::KAWASE;
     std::vector<std::shared_ptr<RSRenderFilterParaBase>> shaderFilters;
     shaderFilters.push_back(filterPtr);
     uint32_t hash = 1;
