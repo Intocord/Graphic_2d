@@ -219,7 +219,7 @@ bool RSRenderEdgeLightFilterPara::ParseFilterValues()
         auto edgeLightMask = std::static_pointer_cast<RSRenderMaskPara>(GetRenderPropert(maskType_));
         if (edgeLightMask == nullptr) {
             ROSEN_LOGE("RSRenderEdgeLightFilterPara::ParseFilterValues mask is null, maskType: %{public}d.",
-                static_cast<int>(edgeLightFilterPara->GetMaskType()));
+                static_cast<int>(maskType_));
             return false;
         }
         mask_ = std::make_shared<RSShaderMask>(edgeLightMask);

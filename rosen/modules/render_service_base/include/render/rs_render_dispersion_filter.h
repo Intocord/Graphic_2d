@@ -49,7 +49,7 @@ public:
     {
         return maskType_;
     }
-
+    bool ParseFilterValues() override;
     void GenerateGEVisualEffect(
         std::shared_ptr<Rosen::Drawing::GEVisualEffectContainer> visualEffectContainer) override;
 

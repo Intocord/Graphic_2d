@@ -21,7 +21,6 @@
 #include "common/rs_color_palette.h"
 #include "platform/common/rs_log.h"
 
-
 namespace OHOS {
 namespace Rosen {
     void RSRenderSoundWaveFilterPara::GetDescription(std::string& out) const

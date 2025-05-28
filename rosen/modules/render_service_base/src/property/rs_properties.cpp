@@ -3696,7 +3696,7 @@ void RSProperties::GenerateBezierWarpFilter()
     }
     auto bezierWarpFilter = foregroundRenderFilter_->GetRenderFilterPara(RSUIFilterType::BEZIER_WARP);
     if (bezierWarpFilter == nullptr) {
-        ROSEN_LOGE("RSProperties::GenerateBezierWarpFilter BEZIER_WARP filter para not found.");
+        ROSEN_LOGE("RSProperties::GenerateBezierWarpFilter bezierWarpFilter para not found.");
         return;
     }
     if (!bezierWarpFilter->ParseFilterValues()) {
