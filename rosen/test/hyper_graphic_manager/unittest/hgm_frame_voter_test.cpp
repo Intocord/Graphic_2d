@@ -161,9 +161,12 @@ HWTEST_F(HgmFrameVoterTest, TestCleanVote, Function | SmallTest | Level1)
 HWTEST_F(HgmFrameVoterTest, TestDeliverVote, Function | SmallTest | Level1)
 {
     HgmFrameRateManager mgr;
-    EXPECT_EQ(mgr.hgmFrameVoter_.IsDragScene(), false);
-    mgr.hgmFrameVoter_.SetDragScene(true)
-    EXPECT_EQ(mgr.hgmFrameVoter_.IsDragScene(), true);
+    HgmFrameVoter hgmFrameVoter(HgmFrameVoter(mgr.multiAppStrategy_));
+    hgmFrameVoter.DeliverVote(("VOTER_GAMES", OLED_120_HZ, OLED_90_HZ, DEFAULT_PID), true);
+    hgmFrameVoter.DeliverVote(("VOTER_PACKAGES", OLED_30_HZ, OLED_120_HZ, DEFAULT_PID), true);
+    hgmFrameVoter.DeliverVote(("VOTER_PACKAGES", OLED_30_HZ, OLED_120_HZ, DEFAULT_PID), true);
+    hgmFrameVoter.DeliverVote(("VOTER_LTPO", OLED_30_HZ, OLED_120_HZ, DEFAULT_PID), true);
+    hgmFrameVoter.DeliverVote(("VOTER_LTPO", OLED_60_HZ, OLED_120_HZ, DEFAULT_PID), true);
 }
 
 /**

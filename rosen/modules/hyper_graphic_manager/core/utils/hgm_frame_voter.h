@@ -58,6 +58,12 @@ private:
         VoteInfo& resultVoteInfo, VoteRange& voteRange, bool &voterGamesEffective);
     void ChangePriority(uint32_t curScenePriority);
     void UpdateVoteRule(const std::string& curScreenStrategyId, int32_t curRefreshRateMode);
+    void MarkVoteChange(const std::string& voter = "")
+    {
+        if (markVoteChange_) {
+            markVoteChange_(voter);
+        }
+    }
 
     bool isDragScene_ = false;
     std::atomic<bool> voterGamesEffective_ = false;
