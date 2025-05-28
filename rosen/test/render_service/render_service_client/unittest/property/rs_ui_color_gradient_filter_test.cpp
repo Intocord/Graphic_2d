@@ -92,10 +92,10 @@ HWTEST_F(RSUIColorGradientFilterTest, SetProperty001, TestSize.Level1)
     filterPara2->SetColors(colors);
     filterPara2->SetPositions(positions);
     filterPara2->SetStrengths(strengths);
-    auto mask = filterPara2->CreateMask(RSModifierType::INVALID, RSUIFilterType::NONE);
+    auto mask = filterPara2->CreateMask(RSUIFilterType::NONE);
     filterPara2->SetMask(mask);
     EXPECT_EQ(mask, nullptr);
-    mask = filterPara2->CreateMaskRSUIFilterType::RIPPLE_MASK);
+    mask = filterPara2->CreateMask(RSUIFilterType::RIPPLE_MASK);
     filterPara2->SetMask(mask);
   
     auto filterParaBase2 = static_cast<std::shared_ptr<RSUIFilterParaBase>>(filterPara2);
