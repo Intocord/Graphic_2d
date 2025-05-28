@@ -96,11 +96,20 @@ public:
     // default marshalling and unmarshalling method for POD types
     // [PLANNING]: implement marshalling & unmarshalling methods for other types (e.g. RSImage, drawCMDList)
     template<typename T>
+    struct is_shared_ptr : std::false_type {};
+
+    template<typename T>
+    struct is_shared_ptr<std::shared_ptr<T>> : std::true_type {};
+
+    template<typename T>
+    using is_not_pointer_or_shared_ptr = std::enable_if_t<!std::is_pointer<T>::value && !is_shared_ptr<T>::value, bool>;
+
+    template<typename T, typename = is_not_pointer_or_shared_ptr<T>>
     static bool Marshalling(Parcel& parcel, const T& val)
     {
         return parcel.WriteUnpadBuffer(&val, sizeof(T));
     }
-    template<typename T>
+    template<typename T, typename = is_not_pointer_or_shared_ptr<T>>
     static bool Unmarshalling(Parcel& parcel, T& val)
     {
         if (const uint8_t* buff = parcel.ReadUnpadBuffer(sizeof(T))) {
