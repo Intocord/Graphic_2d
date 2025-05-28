@@ -74,6 +74,99 @@ HWTEST_F(HgmFrameVoterTest, TestMergeRangeByPriority, Function | SmallTest | Lev
 }
 
 /**
+ * @tc.name: TestGetVoteRecord
+ * @tc.desc: Verify the result of GetVoteRecord function
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HgmFrameVoterTest, TestGetVoteRecord, Function | SmallTest | Level1)
+{
+    HgmFrameRateManager mgr;
+    auto voteRecord = mgr.hgmFrameVoter_.GetVoteRecord();
+    auto iter = voteRecord.find("VOTER_GAMES");
+    EXPECT_NQ(iter, voteRecord.end());
+}
+
+/**
+ * @tc.name: TestGetVoters
+ * @tc.desc: Verify the result of GetVoters function
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HgmFrameVoterTest, TestGetVoters, Function | SmallTest | Level1)
+{
+    HgmFrameRateManager mgr;
+    auto voters = mgr.hgmFrameVoter_.GetVoters();
+    auto iter = voters.find("VOTER_GAMES");
+    EXPECT_NQ(iter, voters.end());
+}
+
+/**
+ * @tc.name: TestGetVoterGamesEffective
+ * @tc.desc: Verify the result of GetVoterGamesEffective function
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HgmFrameVoterTest, TestGetVoterGamesEffective, Function | SmallTest | Level1)
+{
+    HgmFrameRateManager mgr;
+    EXPECT_EQ(mgr.hgmFrameVoter_.GetVoterGamesEffective(), false);
+}
+
+/**
+ * @tc.name: TestDragScene
+ * @tc.desc: Verify the result of DragScene function
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HgmFrameVoterTest, TestDragScene, Function | SmallTest | Level1)
+{
+    HgmFrameRateManager mgr;
+    EXPECT_EQ(mgr.hgmFrameVoter_.IsDragScene(), false);
+    mgr.hgmFrameVoter_.SetDragScene(true)
+    EXPECT_EQ(mgr.hgmFrameVoter_.IsDragScene(), true);
+}
+
+/**
+ * @tc.name: TestDragScene
+ * @tc.desc: Verify the result of DragScene function
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HgmFrameVoterTest, TestDragScene, Function | SmallTest | Level1)
+{
+    HgmFrameRateManager mgr;
+    EXPECT_EQ(mgr.hgmFrameVoter_.IsDragScene(), false);
+    mgr.hgmFrameVoter_.SetDragScene(true)
+    EXPECT_EQ(mgr.hgmFrameVoter_.IsDragScene(), true);
+}
+
+/**
+ * @tc.name: TestCleanVote
+ * @tc.desc: Verify the result of CleanVote function
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HgmFrameVoterTest, TestCleanVote, Function | SmallTest | Level1)
+{
+    
+}
+
+/**
+ * @tc.name: TestDeliverVote
+ * @tc.desc: Verify the result of DeliverVote function
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HgmFrameVoterTest, TestDeliverVote, Function | SmallTest | Level1)
+{
+    HgmFrameRateManager mgr;
+    EXPECT_EQ(mgr.hgmFrameVoter_.IsDragScene(), false);
+    mgr.hgmFrameVoter_.SetDragScene(true)
+    EXPECT_EQ(mgr.hgmFrameVoter_.IsDragScene(), true);
+}
+
+/**
  * @tc.name: ChangePriority
  * @tc.desc: Verify the result of ChangePriority
  * @tc.type: FUNC
@@ -84,12 +177,8 @@ HWTEST_F(HgmFrameVoterTest, TestChangePriority, Function | SmallTest | Level1)
     constexpr uint32_t DEFAULT_PRIORITY = 0;
     constexpr uint32_t VOTER_SCENE_PRIORITY_BEFORE_PACKAGES = 1;
     constexpr uint32_t VOTER_LTPO_PRIORITY_BEFORE_PACKAGES = 2;
-    auto &hgmCore = HgmCore::Instance();
-    auto mgr = hgmCore.GetFrameRateMgr();
-    if (mgr == nullptr) {
-        return;
-    }
-    
+
+    HgmFrameRateManager mgr;
     mgr->hgmFrameVoter_.ChangePriority(DEFAULT_PRIORITY);
     auto packagesPos = find(mgr->hgmFrameVoter_.voters_.begin(), mgr->hgmFrameVoter_.voters_.end(), "VOTER_PACKAGES");
     auto ltpoPos = find(mgr->hgmFrameVoter_.voters_.begin(), mgr->hgmFrameVoter_.voters_.end(), "VOTER_LTPO");

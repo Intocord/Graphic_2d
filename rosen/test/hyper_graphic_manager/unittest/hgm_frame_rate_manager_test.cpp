@@ -1349,5 +1349,133 @@ HWTEST_F(HgmFrameRateMgrTest, ProcessPageUrlVote, Function | SmallTest | Level1)
     EXPECT_EQ(frameRateMgr->appPageUrlStrategy_.pageUrlConfig_,
         frameRateMgr->multiAppStrategy_.screenSettingCache_.pageUrlConfig);
 }
+
+/**
+ * @tc.name: TestCheckNeedUpdateAppOffset
+ * @tc.desc: Verify the result of CheckNeedUpdateAppOffset
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HgmFrameRateMgrTest, TestCheckNeedUpdateAppOffset, Function | SmallTest | Level1)
+{
+    HgmFrameRateManager mgr;
+    mgr.SetIsNeedUpdateAppOffset = false;
+    mgr.touchManager_.state.store(TouchState::DOWN_STATE);
+    mgr.controller_ = std::make_shared(nullptr, nullptr, nullptr);
+    mgr.CheckNeedUpdateAppOffset(OLED_60_HZ, OLED_60_HZ);
+    mgr.DeliverRefreshRateVote({"VOTER_THERMAL", OLED_60_HZ, OLED_60_HZ, DEFAULT_PID}, true);
+    mgr.CheckNeedUpdateAppOffset(OLED_60_HZ, OLED_60_HZ);
+    EXPECT_EQ(mgr.SetIsNeedUpdateAppOffset, true);
+}
+
+/**
+ * @tc.name: TestHandleTouchEvent
+ * @tc.desc: Verify the result of HandleTouchEvent
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HgmFrameRateMgrTest, TestHandleTouchEvent, Function | SmallTest | Level1)
+{
+    HgmFrameRateManager mgr;
+    mgr.hgmFrameVoter_.voterGamesEffective_ = true;
+    mgr.touchManager_.state.store(TouchState::DOWN_STATE);
+    mgr.HandleTouchEvent(0, TOUCH_DOWN, 1);
+
+    mgr.touchManager_.state.store(TouchState::IDLE_STATE);
+    mgr.HandleTouchEvent(0, TOUCH_MOVE, 1);
+
+    mgr.touchManager_.state.store(TouchState::IDLE_STATE);
+    mgr.HandleTouchEvent(0, TOUCH_BUTTON_DOWN, 1);
+
+    mgr.touchManager_.state.store(TouchState::IDLE_STATE);
+    mgr.HandleTouchEvent(0, TOUCH_BUTTON_UP, 1);
+
+    mgr.touchManager_.state.store(TouchState::IDLE_STATE);
+    mgr.HandleTouchEvent(0, TOUCH_DOWN, 1);
+
+    EXPECT_EQ(mgr.touchManager_.pkgName_, "");
+}
+
+/**
+ * @tc.name: TestHandleTouchTask
+ * @tc.desc: Verify the result of HandleTouchTask
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HgmFrameRateMgrTest, TestHandleTouchTask, Function | SmallTest | Level1)
+{
+    HgmFrameRateManager mgr;
+    mgr.HandleTouchTask(DEFAULT_PID, TOUCH_PULL_UP, 1);
+    mgr.DeliverRefreshRateVote({"VOTER_GAMES", OLED_60_HZ, OLED_60_HZ, DEFAULT_PID}, true);
+    mgr.HandleTouchTask(DEFAULT_PID, TOUCH_PULL_UP, 1);
+    mgr.multiAppStrategy_.backgroundPid_.Put(DEFAULT_PID);
+    mgr.HandleTouchTask(DEFAULT_PID, TOUCH_PULL_UP, 1);
+    mgr.hgmFrameVoter_.gameScenes_.insert("sceneName");
+    mgr.HandleTouchTask(DEFAULT_PID, TOUCH_PULL_UP, 1);
+    mgr.hgmFrameVoter_.voterRecord_.erase("VOTER_GAMES");
+    mgr.HandleTouchTask(DEFAULT_PID, TOUCH_PULL_UP, 1);
+
+    EXPECT_EQ(mgr.touchManager_.pkgName_, "");
+}
+
+/**
+ * @tc.name: TestHandleTouchTask
+ * @tc.desc: Verify the result of HandleTouchTask
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HgmFrameRateMgrTest, TestHandleTouchTask, Function | SmallTest | Level1)
+{
+    HgmFrameRateManager mgr;
+    auto sceneListConfig = mgr.GetMultiAppStrategy().GetScreenSetting();
+    sceneListConfig.ancoSceneList["SCENE0"] = {"1", "1"};
+    sceneListConfig.ancoSceneList["SCENE1"] = {"1", "1"};
+    mgr.GetMultiAppStrategy().SetScreenSetting(sceneListConfig);
+
+    EventInfo info = { .eventName = "", .minRefreshRate = OLED_NULL_HZ, .maxRefreshRate = OLED_MAX_HZ };
+    info.eventStatus = true;
+    info.description = "SCENE0";
+    mgr.HandleTouchTask(DEFAULT_PID, info);
+    EXPECT_EQ(mgr.hgmFrameVoter_.ancoScenes_.empty(), false);
+    mgr.HandleTouchTask(DEFAULT_PID, info);
+
+    info.eventStatus = false;
+    mgr.HandleTouchTask(DEFAULT_PID, info);
+    mgr.HandleTouchTask(DEFAULT_PID, info);
+    EXPECT_EQ(mgr.hgmFrameVoter_.ancoScenes_.empty(), true);
+
+    info.eventStatus = true;
+    info.description = "SCENE1";
+    mgr.HandleTouchTask(DEFAULT_PID, info);
+    EXPECT_EQ(mgr.hgmFrameVoter_.gameScenes_.empty(), false);
+    mgr.HandleTouchTask(DEFAULT_PID, info);
+
+    info.eventStatus = false;
+    mgr.HandleTouchTask(DEFAULT_PID, info);
+    mgr.HandleTouchTask(DEFAULT_PID, info);
+    EXPECT_EQ(mgr.hgmFrameVoter_.gameScenes_.empty(), true);
+}
+
+/**
+ * @tc.name: TestMarkVoteChange
+ * @tc.desc: Verify the result of MarkVoteChange
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HgmFrameRateMgrTest, TestMarkVoteChange, Function | SmallTest | Level1)
+{
+    HgmFrameRateManager mgr;
+    mgr.voterTouchEffective_ = true;
+
+    mgr.MarkVoteChange();
+    mgr.MarkVoteChange("NULL");
+    mgr.voterTouchEffective_ = false;
+    mgr.MarkVoteChange("NULL");
+    mgr.MarkVoteChange("VOTER_SCENE");
+    mgr.hgmFrameVoter_.voteRecord_["VOTER_SCENE"].second = false;
+    mgr.MarkVoteChange("VOTER_SCENE");
+    mgr.DeliverRefreshRateVote({"VOTER_SCENE", OLED_60_HZ, OLED_60_HZ, DEFAULT_PID}, true);
+    EXPECT_EQ(mgr.hgmFrameVoter_.voteRecord_["VOTER_SCENE"].second, true);
+}
 } // namespace Rosen
 } // namespace OHOS
