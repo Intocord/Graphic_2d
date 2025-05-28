@@ -12,6 +12,7 @@
 # limitations under the License.
 
 import("//build/test.gni")
+import("//foundation/graphic/graphic_2d/graphic_config.gni")
 
 module_out_path = "graphic_2d/graphic_2d/utils/color_manager"
 
@@ -45,6 +46,7 @@ ohos_static_library("color_manager_test_common") {
 
   public_deps = [
     "//foundation/graphic/graphic_2d/utils/color_manager:color_manager",
+    "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics",
   ]
   public_external_deps = [
     "skia:skia_canvaskit",

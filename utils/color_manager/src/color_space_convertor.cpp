@@ -15,6 +15,8 @@
 
 #include "color_space_convertor.h"
 
+#include <algorithm>
+
 namespace OHOS {
 namespace ColorManager {
 ColorSpaceConvertor::ColorSpaceConvertor(const ColorSpace &src,

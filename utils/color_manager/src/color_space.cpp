@@ -14,6 +14,7 @@
  */
 
 #include "color_space.h"
+#include "effect/color_space.h"
 
 namespace OHOS {
 namespace ColorManager {
@@ -386,6 +387,27 @@ sk_sp<SkColorSpace> ColorSpace::ToSkColorSpace() const
         transferFunc.f,
     };
     return SkColorSpace::MakeRGB(skTransferFun, toXYZ);
+}
+
+std::shared_ptr<OHOS::Rosen::Drawing::ColorSpace> ColorSpace::ToDrawingColorSpace() const
+{
+    OHOS::ColorManager::Matrix3x3 toXYZ = GetRGBToXYZ();
+    OHOS::Rosen::Drawing::CMSTransferFunction drawingTransferFunc = {
+        transferFunc.g,
+        transferFunc.a,
+        transferFunc.b,
+        transferFunc.c,
+        transferFunc.d,
+        transferFunc.e,
+        transferFunc.f
+    };
+    OHOS::Rosen::Drawing::CMSMatrix3x3 drawingMatrix;
+    for (int i = 0; i < DIMES_3; i++) {
+        for (int j = 0; j < DIMES_3; j++) {
+            drawingMatrix.vals[i][j] = toXYZ[i][j];
+        }
+    }
+    return OHOS::Rosen::Drawing::ColorSpace::CreateCustomRGB(drawingTransferFunc, drawingMatrix);
 }
 
 skcms_Matrix3x3 ColorSpace::ToSkiaXYZ() const

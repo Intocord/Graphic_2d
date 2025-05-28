@@ -21,6 +21,7 @@
 #include "color.h"
 #include "color_space.h"
 #include "color_space_convertor.h"
+#include "effect/color_space.h"
 
 using namespace testing::ext;
 
@@ -688,6 +689,26 @@ HWTEST_F(ColorManagerTest, ColorSpaceToSkColorSpace, Function | SmallTest | Leve
 
     auto skLinearBt2020 = ColorSpace(LINEAR_BT2020).ToSkColorSpace();
     CheckSkColorSpaceEqual(skLinearBt2020, SkColorSpace::MakeRGB(SkNamedTransferFn::kLinear, SkNamedGamut::kRec2020));
+}
+
+/*
+* Function: ColorManagerTest
+* Type: Function
+* Rank: Important(2)
+* EnvConditions: N/A
+* CaseDescription: ColorSpace to drawingColorSpace
+*/
+HWTEST_F(ColorManagerTest, ColorSpaceToDrawingColorSpace, Function | SmallTest | Level2)
+{
+    auto skNone = ColorSpace(NONE).ToDrawingColorSpace();
+
+    for (int i = NONE; i <= LINEAR_BT2020; i++) {
+        if (i == NONE || i == CUSTOM) {
+            continue;
+        }
+        auto drawingColorSpace = ColorSpace(static_cast<ColorSpaceName>(i)).ToDrawingColorSpace();
+        CheckSkColorSpaceEqual(drawingColorSpace->GetSkColorSpace(), ColorSpace(static_cast<ColorSpaceName>(i)).ToSkColorSpace());
+    }
 }
 
 /**

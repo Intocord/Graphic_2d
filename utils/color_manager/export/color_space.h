@@ -26,6 +26,11 @@
 #include "include/third_party/skcms/skcms.h"
 
 namespace OHOS {
+namespace Rosen {
+namespace Drawing {
+    class ColorSpace;
+} // namespace Drawing
+} // namespace Rosen
 namespace ColorManager {
 #define DIMES_3 3
 #define DIMES_2 2
@@ -210,6 +215,8 @@ public:
 
     // convert OHOS ColorSpce to SKColorSpace
     sk_sp<SkColorSpace> ToSkColorSpace() const;
+    // convert OHOS ColorSpce to drawing ColorSpace
+    std::shared_ptr<OHOS::Rosen::Drawing::ColorSpace> ToDrawingColorSpace() const;
 
     float clampMin = 0.0f;
     float clampMax = 1.0f;
