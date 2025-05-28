@@ -24,7 +24,7 @@ using namespace testing;
 using namespace testing::ext;
 
 namespace OHOS::Rosen {
-class RSDrmUtilTest : public testing::Test{
+class RSDrmUtilTest : public testing::Test {
 public:
     static void SetUpTestCase();
     static void TearDownTestCase();
