@@ -220,7 +220,7 @@ private:
     bool CheckAncoVoterStatus() const;
     VoteInfo ProcessRefreshRateVote();
     void ReportHiSysEvent(const VoteInfo& frameRateVoteInfo);
-    void SetResultVoteInfo(VoteInfo& voteInfo);
+    void SetResultVoteInfo(VoteInfo& voteInfo, uint32_t min, uint32_t max);
     void UpdateEnergyConsumptionConfig();
     void RegisterCoreCallbacksAndInitController(sptr<VSyncController> rsController,
         sptr<VSyncController> appController,

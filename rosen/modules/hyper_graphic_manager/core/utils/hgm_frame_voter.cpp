@@ -350,7 +350,8 @@ void HgmFrameVoter::UpdateVoteRule(const std::string& curScreenStrategyId, int32
     multiAppStrategy_.SetDisableSafeVoteValue(curSceneConfig.disableSafeVote);
 }
 
-VoteInfo HgmFrameVoter::ProcessVote(const std::string& curScreenStrategyId, int32_t curRefreshRateMode)
+std::pair<VoteInfo, VoteRange> HgmFrameVoter::ProcessVote(const std::string& curScreenStrategyId,
+    int32_t curRefreshRateMode)
 {
     UpdateVoteRule(curScreenStrategyId, curRefreshRateMode);
 
@@ -381,9 +382,7 @@ VoteInfo HgmFrameVoter::ProcessVote(const std::string& curScreenStrategyId, int3
     //HGM_LOGD("Process: Strategy:%{public}s Screen:%{public}d Mode:%{public}d -- VoteResult:{%{public}d-%{public}d}",
     //    curScreenStrategyId.c_str(), static_cast<int>(curScreenId_.load()), curRefreshRateMode, min, max);
 
-    resultVoteInfo.min = min;
-    resultVoteInfo.max = max;
-    return resultVoteInfo;
+    return {resultVoteInfo, voteRange};
 }
 } // namespace Rosen
 } // namespace OHOS

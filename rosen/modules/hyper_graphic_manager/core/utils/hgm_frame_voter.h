@@ -41,7 +41,7 @@ public:
 
     void CleanVote(pid_t pid);
     void DeliverVote(const VoteInfo& voteInfo, bool eventStatus);
-    VoteInfo ProcessVote(const std::string& curScreenStrategyId, int32_t curRefreshRateMode);
+    std::pair<VoteInfo, VoteRange> ProcessVote(const std::string& curScreenStrategyId, int32_t curRefreshRateMode);
 
     void SetChangeRangeCallback(const ChangeRangeCallbackFunc& func) { markVoteChange_ = func; }
 

@@ -1361,8 +1361,9 @@ bool HgmFrameRateManager::CheckAncoVoterStatus() const
 
 VoteInfo HgmFrameRateManager::ProcessRefreshRateVote()
 {
-    VoteInfo resultVoteInfo = hgmFrameVoter_.ProcessVote(curScreenStrategyId_, curRefreshRateMode_);
-    SetResultVoteInfo(resultVoteInfo);
+    auto [resultVoteInfo, voteRange] = hgmFrameVoter_.ProcessVote(curScreenStrategyId_, curRefreshRateMode_);
+    auto [min, max] = voteRange;
+    SetResultVoteInfo(resultVoteInfo, min, max);
     ProcessAdaptiveSync(resultVoteInfo.voterName);
 
     auto sampler = CreateVSyncSampler();
@@ -1408,8 +1409,10 @@ void HgmFrameRateManager::CleanVote(pid_t pid)
     hgmFrameVoter_.CleanVote(pid);
 }
 
-void HgmFrameRateManager::SetResultVoteInfo(VoteInfo& voteInfo)
+void HgmFrameRateManager::SetResultVoteInfo(VoteInfo& voteInfo, uint32_t min, uint32_t max)
 {
+    voteInfo.min = min;
+    voteInfo.max = max;
     if (voteInfo.voterName == "VOTER_PACKAGES" && touchManager_.GetState() != TouchState::IDLE_STATE) {
         voteInfo.extInfo = "ONTOUCH";
     }
