@@ -194,7 +194,7 @@ bool RSCustomInterpolator::Marshalling(Parcel& parcel) const
         ROSEN_LOGE("RSCustomInterpolator::Marshalling, Write id failed");
         return false;
     }
-    if (!RSMarshallingHelper::MarshallingVec(parcel, times_) || !RSMarshallingHelper::MarshallingVec(parcel, values_)) {
+    if (!RSMarshallingHelper::Marshalling(parcel, times_) || !RSMarshallingHelper::Marshalling(parcel, values_)) {
         ROSEN_LOGE("RSCustomInterpolator::Marshalling, Write value failed");
         return false;
     }
@@ -210,8 +210,8 @@ RSCustomInterpolator* RSCustomInterpolator::Unmarshalling(Parcel& parcel)
     }
     std::vector<float> times;
     std::vector<float> values;
-    if (!(RSMarshallingHelper::UnmarshallingVec(parcel, times, MAX_SAMPLE_POINTS) &&
-        RSMarshallingHelper::UnmarshallingVec(parcel, values, MAX_SAMPLE_POINTS))) {
+    if (!(RSMarshallingHelper::Unmarshalling(parcel, times, MAX_SAMPLE_POINTS) &&
+        RSMarshallingHelper::Unmarshalling(parcel, values, MAX_SAMPLE_POINTS))) {
         ROSEN_LOGE("Unmarshalling CustomInterpolator failed");
         return nullptr;
     }
