@@ -58,13 +58,6 @@ enum class RSUIFilterType : int16_t {
     BLUR_RADIUS_X, // float
     BLUR_RADIUS_Y, // float
     BLUR_RADIUS,
-    BLUR_DISABLE_SYSTEM_ADAPTATION,
-
-    BLUR_RADIUS,     // float
-    BLUR_SATURATION, // float
-    BLUR_BRIGHTNESS, // float
-    BLUR_MASK_COLOR, // RSCOLOR
-    BLUR_COLOR_MODE, // int
 
     // value type
     RIPPLE_MASK_CENTER,              // Vector2f
@@ -119,21 +112,6 @@ enum class RSUIFilterType : int16_t {
     DISPERSION_RED_OFFSET,   // Vector2f
     DISPERSION_GREEN_OFFSET, // Vector2f
     DISPERSION_BLUE_OFFSET,  // Vector2f
-
-    WATER_RIPPLE_PROGRESS, // float
-    WATER_RIPPLE_PARAMS,   // WaterRipplePara
-
-    LINEAR_GRADIENT_BLUR_PARA, // std::shared_ptr<RSLinearGradientBlurPara>
-
-    MAGNIFIER_PARAMS, // std::shared_ptr<RSMagnifierParams>
-
-    FLY_OUT_PARAMS, // RSFlyoutPara
-    FLY_OUT_DEGREE, // float
-
-    DISTORTION_K, // float
-
-    PIXEL_STRETCH_PERCENT,   // Vector4f
-    PIXEL_STRETCH_TILE_MODE, // int
 };
 
 namespace Drawing {

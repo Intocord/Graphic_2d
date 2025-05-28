@@ -140,18 +140,18 @@ HWTEST_F(RSDrawingFilterRenderTest, TestGetDescription01, TestSize.Level1)
     std::vector<std::pair<float, float>> fractionStops;
     auto para = std::make_shared<RSLinearGradientBlurPara>(1.f, fractionStops, GradientDirection::LEFT);
     auto filterPtr = std::make_shared<RSLinearGradientBlurShaderFilter>(para, 1.f, 1.f);
-    filterPtr->type_ = RSShaderFilter::KAWASE;
+    filterPtr->type_ = RSUIFilterType::KAWASE;
     std::vector<std::shared_ptr<RSRenderFilterParaBase>> shaderFilters;
     shaderFilters.push_back(filterPtr);
     uint32_t hash = 1;
     RSDrawingFilter drawingFilter(imageFilter, shaderFilters, hash);
     drawingFilter.SetFilterType(RSFilter::BLUR);
     EXPECT_TRUE(!drawingFilter.GetDescription().empty());
-    filterPtr->type_ = RSShaderFilter::LINEAR_GRADIENT_BLUR;
+    filterPtr->type_ = RSUIFilterType::LINEAR_GRADIENT_BLUR;
     EXPECT_TRUE(!drawingFilter.GetDescription().empty());
-    filterPtr->type_ = RSShaderFilter::MESA;
+    filterPtr->type_ = RSUIFilterType::MESA;
     EXPECT_TRUE(!drawingFilter.GetDescription().empty());
-    filterPtr->type_ = RSShaderFilter::NONE;
+    filterPtr->type_ = RSUIFilterType::NONE;
     EXPECT_TRUE(!drawingFilter.GetDescription().empty());
 }
  
@@ -167,18 +167,18 @@ HWTEST_F(RSDrawingFilterRenderTest, TestGetDescription02, TestSize.Level1)
     std::vector<std::pair<float, float>> fractionStops;
     auto para = std::make_shared<RSLinearGradientBlurPara>(1.f, fractionStops, GradientDirection::LEFT);
     auto filterPtr = std::make_shared<RSLinearGradientBlurShaderFilter>(para, 1.f, 1.f);
-    filterPtr->type_ = RSShaderFilter::KAWASE;
+    filterPtr->type_ = RSUIFilterType::KAWASE;
     std::vector<std::shared_ptr<RSRenderFilterParaBase>> shaderFilters;
 
     uint32_t hash = 1;
     RSDrawingFilter drawingFilter(imageFilter, shaderFilters, hash);
     drawingFilter.SetFilterType(RSFilter::BLUR);
     EXPECT_TRUE(!drawingFilter.GetDescription().empty());
-    filterPtr->type_ = RSShaderFilter::LINEAR_GRADIENT_BLUR;
+    filterPtr->type_ = RSUIFilterType::LINEAR_GRADIENT_BLUR;
     EXPECT_TRUE(!drawingFilter.GetDescription().empty());
-    filterPtr->type_ = RSShaderFilter::MESA;
+    filterPtr->type_ = RSUIFilterType::MESA;
     EXPECT_TRUE(!drawingFilter.GetDescription().empty());
-    filterPtr->type_ = RSShaderFilter::NONE;
+    filterPtr->type_ = RSUIFilterType::NONE;
     EXPECT_TRUE(!drawingFilter.GetDescription().empty());
 }
 

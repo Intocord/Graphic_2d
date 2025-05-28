@@ -366,8 +366,8 @@ HWTEST_F(RSDrawingFilterTest, ApplyColorFilter001, TestSize.Level1)
 HWTEST_F(RSDrawingFilterTest, IsHpsBlurApplied001, TestSize.Level1)
 {
     auto imageFilter = std::make_shared<Drawing::ImageFilter>();
-    auto filterPtr = std::make_shared<RSShaderFilter>();
-    std::vector<std::shared_ptr<RSShaderFilter>> shaderFilters;
+    auto filterPtr = std::make_shared<RSRenderFilterParaBase>();
+    std::vector<std::shared_ptr<RSRenderFilterParaBase>> shaderFilters;
     shaderFilters.push_back(filterPtr);
     uint32_t hash = 1;
     RSDrawingFilter drawingFilter(imageFilter, shaderFilters, hash);
@@ -396,8 +396,8 @@ HWTEST_F(RSDrawingFilterTest, IsHpsBlurApplied001, TestSize.Level1)
     bool ret5 = drawingFilter.IsHpsBlurApplied(canvas, image, attr, brush, 1.0f);
     EXPECT_FALSE(ret5);
 
-    auto rsShaderFilter = std::make_shared<RSShaderFilter>();
-    rsShaderFilter->type_ = RSShaderFilter::ShaderFilterType::MASK_COLOR;
+    auto rsShaderFilter = std::make_shared<RSRenderFilterParaBase>();
+    rsShaderFilter->type_ = RSUIFilterType::MASK_COLOR;
     drawingFilter.shaderFilters_.push_back(rsShaderFilter);
     bool ret6 = drawingFilter.IsHpsBlurApplied(canvas, image, attr, brush, 1.0f);
     EXPECT_FALSE(ret6);
@@ -412,8 +412,8 @@ HWTEST_F(RSDrawingFilterTest, IsHpsBlurApplied001, TestSize.Level1)
 HWTEST_F(RSDrawingFilterTest, IsHpsBlurApplied002, TestSize.Level1)
 {
     auto imageFilter = std::make_shared<Drawing::ImageFilter>();
-    auto filterPtr = std::make_shared<RSShaderFilter>();
-    std::vector<std::shared_ptr<RSShaderFilter>> shaderFilters;
+    auto filterPtr = std::make_shared<RSRenderFilterParaBase>();
+    std::vector<std::shared_ptr<RSRenderFilterParaBase>> shaderFilters;
     shaderFilters.push_back(filterPtr);
     uint32_t hash = 1;
     RSDrawingFilter drawingFilter(imageFilter, shaderFilters, hash);
@@ -442,8 +442,8 @@ HWTEST_F(RSDrawingFilterTest, IsHpsBlurApplied002, TestSize.Level1)
     bool ret5 = drawingFilter.IsHpsBlurApplied(canvas, image, attr, brush, 1.0f);
     EXPECT_FALSE(ret5);
 
-    auto rsShaderFilter = std::make_shared<RSShaderFilter>();
-    rsShaderFilter->type_ = RSShaderFilter::ShaderFilterType::MASK_COLOR;
+    auto rsShaderFilter = std::make_shared<RSRenderFilterParaBase>();
+    rsShaderFilter->type_ = RSUIFilterType::ShaderFilterType::MASK_COLOR;
     drawingFilter.shaderFilters_.push_back(rsShaderFilter);
     bool ret6 = drawingFilter.IsHpsBlurApplied(canvas, image, attr, brush, 1.0f);
     EXPECT_FALSE(ret6);
