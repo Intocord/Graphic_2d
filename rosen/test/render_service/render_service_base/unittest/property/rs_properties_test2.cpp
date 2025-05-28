@@ -15,6 +15,8 @@
 
 #include <gtest/gtest.h>
 
+#include "pipeline/rs_context.h"
+#include "pipeline/rs_display_render_node.h"
 #include "property/rs_properties.h"
 #include "common/rs_obj_abs_geometry.h"
 #include "property/rs_point_light_manager.h"
@@ -1028,6 +1030,92 @@ HWTEST_F(PropertiesTest, GenerateRenderFilterColorGradient_001, TestSize.Level1)
     properties.backgroundRenderFilter_ = renderFilter1;
     properties.GenerateRenderFilterColorGradient();
     EXPECT_EQ(properties.backgroundFilter_, nullptr);
+}
+
+/**
+ * @tc.name: SetDisplayNodeHDRDiscountFactor001
+ * @tc.desc: test results of SetDisplayNodeHDRDiscountFactor
+ * @tc.type: FUNC
+ * @tc.require: issueI9W24N
+ */
+HWTEST_F(PropertiesTest, SetDisplayNodeHDRDiscountFactor001, TestSize.Level1)
+{
+    RSProperties properties;
+    float initialFactor = 1.0f;
+    properties.SetDisplayNodeHDRDiscountFactor(initialFactor);
+    properties.SetDisplayNodeHDRDiscountFactor(initialFactor);
+    EXPECT_EQ(properties.GetDisplayNodeHDRDiscountFactor(), initialFactor);
+}
+
+/**
+ * @tc.name: SetDisplayNodeHDRDiscountFactor002
+ * @tc.desc: test results of SetDisplayNodeHDRDiscountFactor
+ * @tc.type: FUNC
+ * @tc.require: issueI9W24N
+ */
+HWTEST_F(PropertiesTest, SetDisplayNodeHDRDiscountFactor002, TestSize.Level1)
+{
+    RSProperties properties;
+    float initialFactor = 1.0f;
+    properties.SetDisplayNodeHDRDiscountFactor(initialFactor);
+    float newFactor = 0.5f;
+    properties.SetDisplayNodeHDRDiscountFactor(newFactor);
+    EXPECT_EQ(properties.GetDisplayNodeHDRDiscountFactor(), newFactor);
+}
+
+/**
+ * @tc.name: SetDisplayNodeHDRDiscountFactor003
+ * @tc.desc: test results of SetDisplayNodeHDRDiscountFactor
+ * @tc.type: FUNC
+ * @tc.require: issueI9W24N
+ */
+HWTEST_F(PropertiesTest, SetDisplayNodeHDRDiscountFactor003, TestSize.Level1)
+{
+    RSProperties properties;
+    float initialFactor = 1.0f;
+
+    std::shared_ptr<RSRenderNode> node = std::make_shared<RSRenderNode>(1);
+    properties.backref_ = node;
+    properties.SetDisplayNodeHDRDiscountFactor(initialFactor);
+
+    NodeId displayRenderNodeId = 2;
+    struct RSDisplayNodeConfig config;
+    auto context = std::make_shared<RSContext>();
+    auto displayRenderNode = std::make_shared<RSDisplayRenderNode>(displayRenderNodeId, config, context);
+    properties.backref_ = displayRenderNode;
+    displayRenderNode->InsertHDRNode(1);
+    EXPECT_NE(displayRenderNode->hdrNodeList_.find(1), displayRenderNode->hdrNodeList_.end());
+}
+
+/**
+ * @tc.name: SetHDRDiscountFactor001
+ * @tc.desc: test results of SetHDRDiscountFactor
+ * @tc.type: FUNC
+ * @tc.require: issueI9W24N
+ */
+HWTEST_F(PropertiesTest, SetHDRDiscountFactor001, TestSize.Level1)
+{
+    RSProperties properties;
+    float initialFactor = 1.0f;
+    properties.SetHDRDiscountFactor(initialFactor);
+    properties.SetHDRDiscountFactor(initialFactor);
+    EXPECT_EQ(properties.GetHDRDiscountFactor(), initialFactor);
+}
+
+/**
+ * @tc.name: SetHDRDiscountFactor002
+ * @tc.desc: test results of SetHDRDiscountFactor
+ * @tc.type: FUNC
+ * @tc.require: issueI9W24N
+ */
+HWTEST_F(PropertiesTest, SetHDRDiscountFactor002, TestSize.Level1)
+{
+    RSProperties properties;
+    float initialFactor = 1.0f;
+    float newFactor = 0.5f;
+    properties.SetHDRDiscountFactor(initialFactor);
+    properties.SetHDRDiscountFactor(newFactor);
+    EXPECT_EQ(properties.GetHDRDiscountFactor(), newFactor);
 }
 } // namespace Rosen
 } // namespace OHOS

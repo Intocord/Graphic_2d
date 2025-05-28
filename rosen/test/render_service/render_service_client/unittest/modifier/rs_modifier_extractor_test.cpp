@@ -398,4 +398,18 @@ HWTEST_F(RSModifierExtractorTest, GetPersp, TestSize.Level1)
     auto extractor = std::make_shared<RSModifierExtractor>(id);
     EXPECT_EQ(extractor->GetPersp(), Vector4f(0.f, 0.f, 0.f, 1.f));
 }
+
+/**
+ * @tc.name: GetDisplayNodeHDRDiscountFactor001
+ * @tc.desc: test results of GetDisplayNodeHDRDiscountFactor
+ * @tc.type: FUNC
+ * @tc.require: issueI9VXLH
+ */
+HWTEST_F(RSModifierExtractorTest, GetDisplayNodeHDRDiscountFactor001, TestSize.Level1)
+{
+    NodeId id = 1;
+    RSModifierExtractor extractor(id);
+    float attractionDstPoint = extractor.GetDisplayNodeHDRDiscountFactor();
+    EXPECT_TRUE(attractionDstPoint == 1.f);
+}
 } // namespace OHOS::Rosen

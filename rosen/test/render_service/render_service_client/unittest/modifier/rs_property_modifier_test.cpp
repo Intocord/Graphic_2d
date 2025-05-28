@@ -518,4 +518,36 @@ HWTEST_F(RSPropertyModifierTest, RSForegroundUIFilterModifierTest, TestSize.Leve
     RSModifierType ModifierType = modifier->GetModifierType();
     EXPECT_EQ(ModifierType, RSModifierType::FOREGROUND_UI_FILTER);
 }
+
+/**
+ * @tc.name: RSDisplayNodeHDRDiscountFactorModifier001
+ * @tc.desc: RSDisplayNodeHDRDiscountFactorModifier Test
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSPropertyModifierTest, RSDisplayNodeHDRDiscountFactorModifier, TestSize.Level1)
+{
+    std::shared_ptr<RSPropertyBase> property = std::make_shared<RSPropertyBase>();
+    ASSERT_NE(property, nullptr);
+    std::shared_ptr<RSDisplayNodeHDRDiscountFactorModifier> modifier =
+        std::make_shared<RSDisplayNodeHDRDiscountFactorModifier>(property);
+    ASSERT_NE(modifier, nullptr);
+    RSModifierType modifierType = modifier->GetModifierType();
+    EXPECT_EQ(modifierType, RSModifierType::DISPLAYNODE_HDR_DISCOUNT_FACTOR);
+}
+
+/**
+ * @tc.name: RSDisplayNodeHDRDiscountFactorModifier002
+ * @tc.desc: RSDisplayNodeHDRDiscountFactorModifier Test
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSPropertyModifierTest, RSDisplayNodeHDRDiscountFactorModifier002, TestSize.Level1)
+{
+    std::shared_ptr<RSPropertyBase> property = std::make_shared<RSPropertyBase>();
+    ASSERT_NE(property, nullptr);
+    std::shared_ptr<RSDisplayNodeHDRDiscountFactorModifier> modifier =
+        std::make_shared<RSDisplayNodeHDRDiscountFactorModifier>(property);
+    ASSERT_NE(modifier, nullptr);
+    auto res = modifier->CreateRenderModifier();
+    EXPECT_NE(res, nullptr);
+}
 } // namespace OHOS::Rosen

@@ -16,6 +16,7 @@
 #include "gtest/gtest.h"
 
 #include "pipeline/rs_canvas_render_node.h"
+#include "pipeline/rs_display_render_node.h"
 #include "pipeline/rs_surface_render_node.h"
 #include "pipeline/rs_draw_cmd.h"
 #include "render_thread/rs_render_thread_visitor.h"
@@ -472,5 +473,61 @@ HWTEST_F(RSCanvasRenderNodeTest, SetLinkedRootNodeId, TestSize.Level1)
 
     rsCanvasRenderNode->SetLinkedRootNodeId(rootNodeId);
     EXPECT_EQ(rsCanvasRenderNode->GetLinkedRootNodeId(), rootNodeId);
+}
+
+/**
+ * @tc.name: UpdateDisplayHDRNodeList001
+ * @tc.desc: test UpdateDisplayHDRNodeList
+ * @tc.type: FUNC
+ * @tc.require: #IBPVN9
+ */
+HWTEST_F(RSCanvasRenderNodeTest, UpdateDisplayHDRNodeList001, TestSize.Level1)
+{
+    NodeId nodeId = 0;
+    RSCanvasRenderNode node1(nodeId);
+    node1.UpdateDisplayHDRNodeList();
+
+    NodeId displayRenderNodeId = 1;
+    auto context = std::make_shared<RSContext>();
+    RSCanvasRenderNode node(nodeId, context);
+    node.UpdateDisplayHDRNodeList();
+
+    auto& nodeMap = context->GetMutableNodeMap();
+    struct RSDisplayNodeConfig config;
+    auto displayRenderNode = std::make_shared<RSDisplayRenderNode>(displayRenderNodeId, config);
+    bool res = nodeMap.RegisterRenderNode(displayRenderNode);
+    ASSERT_EQ(res, true);
+    node.displayNodeId_ = displayRenderNodeId;
+
+    node.isOnTheTree_ = true;
+    ASSERT_TRUE(node.IsOnTheTree());
+    node.UpdateDisplayHDRNodeList();
+    EXPECT_NE(displayRenderNode->hdrNodeList_.find(nodeId), displayRenderNode->hdrNodeList_.end());
+
+    node.isOnTheTree_ = false;
+    ASSERT_FALSE(node.IsOnTheTree());
+    node.UpdateDisplayHDRNodeList();
+    EXPECT_EQ(displayRenderNode->hdrNodeList_.find(nodeId), displayRenderNode->hdrNodeList_.end());
+
+    displayRenderNode->GetHDRNodeList();
+}
+
+/**
+ * @tc.name: GetHDRNodeList001
+ * @tc.desc: test GetHDRNodeList
+ * @tc.type: FUNC
+ * @tc.require: #IBPVN9
+ */
+HWTEST_F(RSCanvasRenderNodeTest, GetHDRNodeList001, TestSize.Level1)
+{
+    NodeId displayRenderNodeId = 1;
+    struct RSDisplayNodeConfig config;
+    auto displayRenderNode = std::make_shared<RSDisplayRenderNode>(displayRenderNodeId, config);
+
+    auto& hdrNodeList = displayRenderNode->GetHDRNodeList();
+    EXPECT_TRUE(hdrNodeList.empty());
+
+    displayRenderNode->InsertHDRNode(1);
+    EXPECT_NE(displayRenderNode->hdrNodeList_.find(1), displayRenderNode->hdrNodeList_.end());
 }
 } // namespace OHOS::Rosen
