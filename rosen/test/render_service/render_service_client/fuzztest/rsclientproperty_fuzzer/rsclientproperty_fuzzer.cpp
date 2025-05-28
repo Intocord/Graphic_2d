@@ -470,8 +470,8 @@ bool DoOperator(const uint8_t* data, size_t size)
     g_pos = 0;
 
     // test
-    auto a = std::make_shared<RSPropertyBase>();
-    auto b = std::make_shared<RSPropertyBase>();
+    auto a = std::make_shared<RSProperty<float>>();
+    auto b = std::make_shared<RSProperty<float>>();
     a += b;
     a -= b;
     float value = GetData<float>();
@@ -688,13 +688,13 @@ bool DoRSPropertyBase002(const uint8_t* data, size_t size)
     g_pos = 0;
 
     // test
-    auto property = std::make_shared<RSPropertyBase>();
+    auto property = std::make_shared<RSProperty<float>>();
     property->GetThreshold();
     auto rsRenderPropertyBase = std::make_shared<RSRenderPropertyBase>();
     property->SetValueFromRender(rsRenderPropertyBase);
     bool isCustom = property->GetIsCustom();
     property->SetIsCustom(isCustom);
-    auto propertyBase = std::make_shared<RSPropertyBase>();
+    auto propertyBase = std::make_shared<RSProperty<float>>();
     property->SetValue(propertyBase);
     property->GetPropertyType();
     property->UpdateOnAllAnimationFinish();

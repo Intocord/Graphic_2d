@@ -129,10 +129,6 @@ template<typename T>
 class MockRSRenderAnimatableProperty : public RSRenderAnimatableProperty<T> {
 public:
     explicit MockRSRenderAnimatableProperty(const T& value) : RSRenderAnimatableProperty<T>(value) {}
-    explicit MockRSRenderAnimatableProperty(const RSPropertyType type) : RSRenderAnimatableProperty<T>()
-    {
-        RSRenderAnimatableProperty<T>::SetPropertyType(type);
-    }
     virtual ~MockRSRenderAnimatableProperty() = default;
     float ToFloat() const
     {
@@ -167,14 +163,14 @@ HWTEST_F(RSRenderPropertyTest, PropertyOp002, TestSize.Level1)
 HWTEST_F(RSRenderPropertyTest, PropertyIPC001, TestSize.Level1)
 {
     std::vector<std::shared_ptr<RSRenderPropertyBase>> props;
-    props.push_back(std::make_shared<MockRSRenderAnimatableProperty<float>>(RSPropertyType::FLOAT));
-    props.push_back(std::make_shared<MockRSRenderAnimatableProperty<Color>>(RSPropertyType::RS_COLOR));
-    props.push_back(std::make_shared<MockRSRenderAnimatableProperty<Matrix3f>>(RSPropertyType::MATRIX3F));
-    props.push_back(std::make_shared<MockRSRenderAnimatableProperty<Quaternion>>(RSPropertyType::QUATERNION));
-    props.push_back(std::make_shared<MockRSRenderAnimatableProperty<std::vector<float>>>(RSPropertyType::SHADER_PARAM));
-    props.push_back(std::make_shared<MockRSRenderAnimatableProperty<Vector2f>>(RSPropertyType::VECTOR2F));
-    props.push_back(std::make_shared<MockRSRenderAnimatableProperty<Vector4f>>(RSPropertyType::VECTOR4F));
-    props.push_back(std::make_shared<MockRSRenderAnimatableProperty<Vector4<Color>>>(RSPropertyType::VECTOR4_COLOR));
+    props.push_back(std::make_shared<MockRSRenderAnimatableProperty<float>>());
+    props.push_back(std::make_shared<MockRSRenderAnimatableProperty<Color>>());
+    props.push_back(std::make_shared<MockRSRenderAnimatableProperty<Matrix3f>>());
+    props.push_back(std::make_shared<MockRSRenderAnimatableProperty<Quaternion>>());
+    props.push_back(std::make_shared<MockRSRenderAnimatableProperty<std::vector<float>>>());
+    props.push_back(std::make_shared<MockRSRenderAnimatableProperty<Vector2f>>());
+    props.push_back(std::make_shared<MockRSRenderAnimatableProperty<Vector4f>>());
+    props.push_back(std::make_shared<MockRSRenderAnimatableProperty<Vector4<Color>>>());
 
     for (auto& prop : props) {
         MessageParcel parcel;
@@ -202,15 +198,15 @@ HWTEST_F(RSRenderPropertyTest, PropertyIPC001, TestSize.Level1)
 HWTEST_F(RSRenderPropertyTest, PropertyIPC002, TestSize.Level1)
 {
     std::vector<std::shared_ptr<RSRenderPropertyBase>> props;
-    props.push_back(std::make_shared<MockRSRenderProperty<float>>(RSPropertyType::MATRIX3F));
-    props.push_back(std::make_shared<MockRSRenderProperty<Color>>(RSPropertyType::FLOAT));
-    props.push_back(std::make_shared<MockRSRenderProperty<Matrix3f>>(RSPropertyType::FLOAT));
-    props.push_back(std::make_shared<MockRSRenderProperty<Quaternion>>(RSPropertyType::FLOAT));
-    props.push_back(std::make_shared<MockRSRenderProperty<std::shared_ptr<RSFilter>>>(RSPropertyType::FLOAT));
-    props.push_back(std::make_shared<MockRSRenderProperty<Vector2f>>(RSPropertyType::FLOAT));
-    props.push_back(std::make_shared<MockRSRenderProperty<Vector4f>>(RSPropertyType::FLOAT));
-    props.push_back(std::make_shared<MockRSRenderProperty<Vector4<Color>>>(RSPropertyType::FLOAT));
-    props.push_back(std::make_shared<MockRSRenderProperty<std::shared_ptr<RSRenderFilter>>>(RSPropertyType::FLOAT));
+    props.push_back(std::make_shared<MockRSRenderProperty<float>>());
+    props.push_back(std::make_shared<MockRSRenderProperty<Color>>());
+    props.push_back(std::make_shared<MockRSRenderProperty<Matrix3f>>());
+    props.push_back(std::make_shared<MockRSRenderProperty<Quaternion>>());
+    props.push_back(std::make_shared<MockRSRenderProperty<std::shared_ptr<RSFilter>>>());
+    props.push_back(std::make_shared<MockRSRenderProperty<Vector2f>>());
+    props.push_back(std::make_shared<MockRSRenderProperty<Vector4f>>());
+    props.push_back(std::make_shared<MockRSRenderProperty<Vector4<Color>>>());
+    props.push_back(std::make_shared<MockRSRenderProperty<std::shared_ptr<RSRenderFilter>>>());
 
     for (auto& prop : props) {
         MessageParcel parcel;
@@ -310,7 +306,7 @@ HWTEST_F(RSRenderPropertyTest, OnChange001, TestSize.Level1)
     std::shared_ptr<RSRenderPropertyBase> base = std::make_shared<RSRenderPropertyBase>();
     Parcel parcel;
     std::vector<std::shared_ptr<RSRenderPropertyBase>> props;
-    props.push_back(std::make_shared<MockRSRenderProperty<Color>>(RSPropertyType::FLOAT));
+    props.push_back(std::make_shared<MockRSRenderProperty<Color>>());
     
     const std::shared_ptr<RSRenderPropertyBase> val = nullptr;
     bool ret = base->Marshalling(parcel, val);
@@ -328,7 +324,7 @@ HWTEST_F(RSRenderPropertyTest, OnChange002, TestSize.Level1)
     std::shared_ptr<RSRenderPropertyBase> base = std::make_shared<RSRenderPropertyBase>();
     Parcel parcel;
     std::vector<std::shared_ptr<RSRenderPropertyBase>> props;
-    props.push_back(std::make_shared<MockRSRenderProperty<Color>>(RSPropertyType::RRECT));
+    props.push_back(std::make_shared<MockRSRenderProperty<Color>>());
     for (auto& prop : props) {
         MessageParcel parcel;
         ASSERT_FALSE(RSRenderPropertyBase::Marshalling(parcel, prop));

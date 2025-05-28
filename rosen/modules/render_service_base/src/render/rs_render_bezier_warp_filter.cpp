@@ -49,7 +49,7 @@ bool RSRenderBezierWarpFilterPara::WriteToParcel(Parcel& parcel)
     }
     for (const auto& [key, value] : properties_) {
         if (!RSMarshallingHelper::Marshalling(parcel, key) ||
-            !RSRenderPropertyBase::Marshalling(parcel, value)) {
+            !RSMarshallingHelper::Marshalling(parcel, value)) {
             return false;
         }
         ROSEN_LOGD("RSRenderBezierWarpFilterPara::WriteToParcel type %{public}d", static_cast<int>(key));
@@ -87,7 +87,7 @@ bool RSRenderBezierWarpFilterPara::ReadFromParcel(Parcel& parcel)
             return false;
         }
         std::shared_ptr<RSRenderPropertyBase> value = CreateRenderProperty(key);
-        if (!RSRenderPropertyBase::Unmarshalling(parcel, value)) {
+        if (!RSMarshallingHelper::Unmarshalling(parcel, value)) {
             ROSEN_LOGE("RSRenderBezierWarpFilterPara::ReadFromParcel value %{public}d", static_cast<int>(key));
             return false;
         }
@@ -112,7 +112,7 @@ std::shared_ptr<RSRenderPropertyBase> RSRenderBezierWarpFilterPara::CreateRender
         case RSUIFilterType::BEZIER_CONTROL_POINT10 :
         case RSUIFilterType::BEZIER_CONTROL_POINT11 : {
             return std::make_shared<RSRenderAnimatableProperty<Vector2f>>(
-                Vector2f(0.f, 0.f), 0, RSPropertyType::VECTOR2F);
+                Vector2f(0.f, 0.f), 0);
         }
         default: {
             ROSEN_LOGD("RSRenderBezierWarpFilterPara::CreateRenderProperty is nullptr");

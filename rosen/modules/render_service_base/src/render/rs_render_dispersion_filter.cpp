@@ -91,7 +91,7 @@ bool RSRenderDispersionFilterPara::WriteToParcel(Parcel& parcel)
             return false;
         }
         if (!RSMarshallingHelper::Marshalling(parcel, type) ||
-            !RSRenderPropertyBase::Marshalling(parcel, property)) {
+            !RSMarshallingHelper::Marshalling(parcel, property)) {
             ROSEN_LOGE("RSRenderDispersionFilterPara::WriteToParcel write error: %{public}d", static_cast<int>(type));
             return false;
         }
@@ -134,7 +134,7 @@ bool RSRenderDispersionFilterPara::ReadFromParcel(Parcel& parcel)
             return false;
         }
         auto property = CreateRenderProperty(type);
-        if (type != realType || !RSRenderPropertyBase::Unmarshalling(parcel, property)) {
+        if (type != realType || !RSMarshallingHelper::Unmarshalling(parcel, property)) {
             ROSEN_LOGE("RSRenderDispersionFilterPara::ReadFromParcel read error: %{public}d", static_cast<int>(type));
             return false;
         }
