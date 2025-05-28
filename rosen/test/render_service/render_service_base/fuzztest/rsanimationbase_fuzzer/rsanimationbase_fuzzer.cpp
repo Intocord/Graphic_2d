@@ -196,7 +196,7 @@ void RSAnimationTraceUtilsFuzzerTest()
         nodeId, nodeName, animationId, propertyId, fraction, value, time, animationDur, repeat);
     RSAnimationTraceUtils::GetInstance().addSpringInitialVelocityTrace(
         propertyId, animationId, initialVelocity, value);
-    RSAnimationTraceUtils::GetInstance().ParseRenderPropertyVaule(value);
+    RSAnimationTraceUtils::GetInstance().ParseRenderPropertyValue(value);
 }
 
 bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)

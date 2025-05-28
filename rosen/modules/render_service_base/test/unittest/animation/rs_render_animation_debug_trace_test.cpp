@@ -117,46 +117,46 @@ HWTEST_F(RSRenderAnimationDebugTraceTest, AnimationDebugTrace003, TestSize.Level
 }
 
 /**
- * @tc.name: ParseRenderPropertyVaule001
- * @tc.desc: Verify the ParseRenderPropertyVaule
+ * @tc.name: ParseRenderPropertyValue001
+ * @tc.desc: Verify the ParseRenderPropertyValue
  * @tc.type:FUNC
  */
-HWTEST_F(RSRenderAnimationDebugTraceTest, ParseRenderPropertyVaule001, TestSize.Level1)
+HWTEST_F(RSRenderAnimationDebugTraceTest, ParseRenderPropertyValue001, TestSize.Level1)
 {
-    GTEST_LOG_(INFO) << "RSRenderSpringAnimationTest ParseRenderPropertyVaule001 start";
+    GTEST_LOG_(INFO) << "RSRenderSpringAnimationTest ParseRenderPropertyValue001 start";
 
     float val = 1.0f;
     auto floatProperty = std::make_shared<RSRenderAnimatableProperty<float>>(val);
-    EXPECT_EQ(RSAnimationTraceUtils::GetInstance().ParseRenderPropertyVaule(floatProperty,
+    EXPECT_EQ(RSAnimationTraceUtils::GetInstance().ParseRenderPropertyValue(floatProperty,
         RSPropertyType::FLOAT), "float:" + std::to_string(val));
     auto red = RgbPalette::Red();
     auto colorProperty = std::make_shared<RSRenderAnimatableProperty<Color>>(red);
-    EXPECT_EQ(RSAnimationTraceUtils::GetInstance().ParseRenderPropertyVaule(colorProperty,
+    EXPECT_EQ(RSAnimationTraceUtils::GetInstance().ParseRenderPropertyValue(colorProperty,
         RSPropertyType::RS_COLOR), "Color:4278190335");
     auto matrixProperty = std::make_shared<RSRenderAnimatableProperty<Matrix3f>>();
-    EXPECT_EQ(RSAnimationTraceUtils::GetInstance().ParseRenderPropertyVaule(matrixProperty,
+    EXPECT_EQ(RSAnimationTraceUtils::GetInstance().ParseRenderPropertyValue(matrixProperty,
         RSPropertyType::MATRIX3F), "Matrix3f");
     auto quaternionProperty = std::make_shared<RSRenderAnimatableProperty<Quaternion>>(
         Quaternion(1.0f, 2.0f, 3.0f, 4.0f));
-    EXPECT_NE(RSAnimationTraceUtils::GetInstance().ParseRenderPropertyVaule(quaternionProperty,
+    EXPECT_NE(RSAnimationTraceUtils::GetInstance().ParseRenderPropertyValue(quaternionProperty,
         RSPropertyType::QUATERNION), "None");
     auto vector2fProperty = std::make_shared<RSRenderAnimatableProperty<Vector2f>>(Vector2f(1.0f, 2.0f));
-    EXPECT_NE(RSAnimationTraceUtils::GetInstance().ParseRenderPropertyVaule(vector2fProperty,
+    EXPECT_NE(RSAnimationTraceUtils::GetInstance().ParseRenderPropertyValue(vector2fProperty,
         RSPropertyType::VECTOR2F), "None");
     auto vector4fProperty = std::make_shared<RSRenderAnimatableProperty<Vector4f>>(Vector4f(1.0f, 2.0f, 3.0f, 4.0f));
-    EXPECT_NE(RSAnimationTraceUtils::GetInstance().ParseRenderPropertyVaule(vector4fProperty,
+    EXPECT_NE(RSAnimationTraceUtils::GetInstance().ParseRenderPropertyValue(vector4fProperty,
         RSPropertyType::VECTOR4F), "None");
     auto vector4ColorProperty = std::make_shared<RSRenderAnimatableProperty<Vector4<Color>>>(Vector4<Color>(red));
-    EXPECT_EQ(RSAnimationTraceUtils::GetInstance().ParseRenderPropertyVaule(vector4ColorProperty,
+    EXPECT_EQ(RSAnimationTraceUtils::GetInstance().ParseRenderPropertyValue(vector4ColorProperty,
         RSPropertyType::VECTOR4_COLOR),
         "Vector4<Color>:x:4278190335,y:4278190335,z:4278190335,w:4278190335");
 
     RRect rect;
     auto invalidProperty = std::make_shared<RSRenderAnimatableProperty<RRect>>(rect);
-    EXPECT_EQ(RSAnimationTraceUtils::GetInstance().ParseRenderPropertyVaule(invalidProperty,
+    EXPECT_EQ(RSAnimationTraceUtils::GetInstance().ParseRenderPropertyValue(invalidProperty,
         RSPropertyType::INVALID), "None");
 
-    GTEST_LOG_(INFO) << "RSRenderSpringAnimationTest ParseRenderPropertyVaule001 end";
+    GTEST_LOG_(INFO) << "RSRenderSpringAnimationTest ParseRenderPropertyValue001 end";
 }
 } // namespace Rosen
 } // namespace OHOS

@@ -30,7 +30,7 @@ RSAnimationTraceUtils::RSAnimationTraceUtils()
     isDebugOpen_ = RSSystemProperties::GetAnimationTraceEnabled();
 }
 
-std::string RSAnimationTraceUtils::ParseRenderPropertyVauleInner(
+std::string RSAnimationTraceUtils::ParseRenderPropertyValueInner(
     const std::shared_ptr<RSRenderPropertyBase>& value, const RSPropertyType type) const
 {
     std::string str;
@@ -100,14 +100,14 @@ std::string RSAnimationTraceUtils::ParseRenderPropertyVauleInner(
     return str;
 }
 
-std::string RSAnimationTraceUtils::ParseRenderPropertyVaule(
+std::string RSAnimationTraceUtils::ParseRenderPropertyValue(
     const std::shared_ptr<RSRenderPropertyBase>& value, const RSPropertyType type) const
 {
     if (value == nullptr) {
         return std::string();
     }
     // Cyclomatic complexity exceeds 20
-    return ParseRenderPropertyVauleInner(value, type);
+    return ParseRenderPropertyValueInner(value, type);
 }
 
 void RSAnimationTraceUtils::addAnimationNameTrace(const std::string str) const
@@ -135,8 +135,8 @@ void RSAnimationTraceUtils::addAnimationCreateTrace(const uint64_t nodeId, const
     const int animationDelay, const int animationDur, const int repeat) const
 {
     if (isDebugOpen_) {
-        auto startStr = ParseRenderPropertyVaule(startValue);
-        auto endStr = ParseRenderPropertyVaule(endValue);
+        auto startStr = ParseRenderPropertyValue(startValue);
+        auto endStr = ParseRenderPropertyValue(endValue);
         RS_TRACE_NAME_FMT(
             "CreateImplicitAnimation node[%llu] name[%s] pro[%llu] animate[%llu], animateType %d, propertyType %d, "
             "startValue[%s], endValue[%s], delay %d, dur %d repeat %d",
@@ -150,7 +150,7 @@ void RSAnimationTraceUtils::addAnimationFrameTrace(const uint64_t nodeId, const 
     const std::shared_ptr<RSRenderPropertyBase>& value, const int64_t time, const int dur, const int repeat) const
 {
     if (isDebugOpen_ || OHOS::Rosen::RSSystemProperties::GetDebugFmtTraceEnabled()) {
-        auto propertyValue = ParseRenderPropertyVaule(value);
+        auto propertyValue = ParseRenderPropertyValue(value);
         RS_TRACE_NAME_FMT("frame animation node[%llu] name[%s] pro[%llu] animate[%llu], fraction %f, value[%s], "
             "time[%lld], dur[%d], repeat[%d]", nodeId, nodeName.c_str(), propertyId, animationId, fraction,
             propertyValue.c_str(), time, dur, repeat);
@@ -163,7 +163,7 @@ void RSAnimationTraceUtils::addSpringInitialVelocityTrace(const uint64_t propert
 {
     if (isDebugOpen_) {
         auto type = (value == nullptr) ? RSPropertyType::INVALID : value->GetPropertyType();
-        auto propertyValue = ParseRenderPropertyVaule(initialVelocity, type);
+        auto propertyValue = ParseRenderPropertyValue(initialVelocity, type);
         RS_TRACE_NAME_FMT("spring pro[%llu] animate[%llu], initialVelocity[%s]",
             propertyId, animationId, propertyValue.c_str());
     }

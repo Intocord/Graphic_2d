@@ -45,14 +45,14 @@ public:
         const std::shared_ptr<RSRenderPropertyBase>& initialVelocity,
         const std::shared_ptr<RSRenderPropertyBase>& value) const;
 
-    std::string ParseRenderPropertyVaule(const std::shared_ptr<RSRenderPropertyBase>& value,
+    std::string ParseRenderPropertyValue(const std::shared_ptr<RSRenderPropertyBase>& value,
         const RSPropertyType type = RSPropertyType::INVALID) const;
 
 private:
     RSAnimationTraceUtils();
     ~RSAnimationTraceUtils() = default;
 
-    std::string ParseRenderPropertyVauleInner(const std::shared_ptr<RSRenderPropertyBase>& value,
+    std::string ParseRenderPropertyValueInner(const std::shared_ptr<RSRenderPropertyBase>& value,
         const RSPropertyType type = RSPropertyType::INVALID) const;
 
     static RSAnimationTraceUtils instance_;

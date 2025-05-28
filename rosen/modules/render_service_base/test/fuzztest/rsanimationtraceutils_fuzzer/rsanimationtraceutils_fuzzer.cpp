@@ -101,40 +101,35 @@ namespace OHOS {
             nodeId, nodeName, animationId, propertyId, fraction, value, time, animationDur, repeat);
         RSAnimationTraceUtils::GetInstance().addSpringInitialVelocityTrace(
             propertyId, animationId, initialVelocity, value);
-        RSAnimationTraceUtils::GetInstance().ParseRenderPropertyVaule(value);
+        RSAnimationTraceUtils::GetInstance().ParseRenderPropertyValue(value);
         RSRenderNode renderNode(nodeId);
         RSAnimationTraceUtils::GetInstance().addRenderNodeTrace(renderNode);
     }
 
-    void ParseRenderPropertyVauleTest()
+    void ParseRenderPropertyValueTest()
     {
         // get data
     auto floatProperty = std::make_shared<RSRenderAnimatableProperty<float>>(GetData<float>());
-    RSAnimationTraceUtils::GetInstance().ParseRenderPropertyVaule(floatProperty, RSPropertyType::FLOAT);
+    RSAnimationTraceUtils::GetInstance().ParseRenderPropertyValue(floatProperty);
     auto red = RgbPalette::Red();
     auto colorProperty = std::make_shared<RSRenderAnimatableProperty<Color>>(red);
-    RSAnimationTraceUtils::GetInstance().ParseRenderPropertyVaule(colorProperty, RSPropertyType::RS_COLOR);
+    RSAnimationTraceUtils::GetInstance().ParseRenderPropertyValue(colorProperty);
     auto matrixProperty = std::make_shared<RSRenderAnimatableProperty<Matrix3f>>();
-    RSAnimationTraceUtils::GetInstance().ParseRenderPropertyVaule(matrixProperty,
-        RSPropertyType::MATRIX3F);
+    RSAnimationTraceUtils::GetInstance().ParseRenderPropertyValue(matrixProperty);
     auto quaternionProperty = std::make_shared<RSRenderAnimatableProperty<Quaternion>>(
         Quaternion(GetData<float>(), GetData<float>(), GetData<float>(), GetData<float>()));
-    RSAnimationTraceUtils::GetInstance().ParseRenderPropertyVaule(quaternionProperty,
-        RSPropertyType::QUATERNION);
+    RSAnimationTraceUtils::GetInstance().ParseRenderPropertyValue(quaternionProperty);
     auto vector2fProperty = std::make_shared<RSRenderAnimatableProperty<Vector2f>>(
         Vector2f(GetData<float>(), GetData<float>()));
-    RSAnimationTraceUtils::GetInstance().ParseRenderPropertyVaule(vector2fProperty,
-        RSPropertyType::VECTOR2F);
+    RSAnimationTraceUtils::GetInstance().ParseRenderPropertyValue(vector2fProperty);
     auto vector4fProperty = std::make_shared<RSRenderAnimatableProperty<Vector4f>>(
         Vector4f(GetData<float>(), GetData<float>(), GetData<float>(), GetData<float>()));
-    RSAnimationTraceUtils::GetInstance().ParseRenderPropertyVaule(vector4fProperty,
-        RSPropertyType::VECTOR4F);
+    RSAnimationTraceUtils::GetInstance().ParseRenderPropertyValue(vector4fProperty);
     auto vector4ColorProperty = std::make_shared<RSRenderAnimatableProperty<Vector4<Color>>>(Vector4<Color>(red));
-    RSAnimationTraceUtils::GetInstance().ParseRenderPropertyVaule(vector4ColorProperty,
-        RSPropertyType::VECTOR4_COLOR);
+    RSAnimationTraceUtils::GetInstance().ParseRenderPropertyValue(vector4ColorProperty);
     RRect rect;
     auto invalidProperty = std::make_shared<RSRenderAnimatableProperty<RRect>>(rect);
-    RSAnimationTraceUtils::GetInstance().ParseRenderPropertyVaule(invalidProperty, RSPropertyType::INVALID);
+    RSAnimationTraceUtils::GetInstance().ParseRenderPropertyValue(invalidProperty);
     }
 
     bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
@@ -147,7 +142,7 @@ namespace OHOS {
         size_ = size;
         pos = 0;
         RSAnimationTraceUtilsFuzzerTest();
-        ParseRenderPropertyVauleTest();
+        ParseRenderPropertyValueTest();
         return true;
     }
 }

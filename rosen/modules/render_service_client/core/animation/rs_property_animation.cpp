@@ -177,11 +177,11 @@ void RSPropertyAnimation::DumpAnimationInfo(std::string& dumpInfo) const
     }
     if (startValue_) {
         dumpInfo += ", StartValue: " +
-            RSAnimationTraceUtils::GetInstance().ParseRenderPropertyVaule(startValue_->GetRenderProperty(), type);
+            RSAnimationTraceUtils::GetInstance().ParseRenderPropertyValue(startValue_->GetRenderProperty(), type);
     }
     if (endValue_) {
         dumpInfo += ", EndValue: " +
-            RSAnimationTraceUtils::GetInstance().ParseRenderPropertyVaule(endValue_->GetRenderProperty(), type);
+            RSAnimationTraceUtils::GetInstance().ParseRenderPropertyValue(endValue_->GetRenderProperty(), type);
     }
 }
 } // namespace Rosen

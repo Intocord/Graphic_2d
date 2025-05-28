@@ -45,7 +45,7 @@ namespace Rosen {
             return false;
         }
         if (!RSMarshallingHelper::Marshalling(parcel, RSUIFilterType::DISPLACEMENT_DISTORT_FACTOR) ||
-            !RSRenderPropertyBase::Marshalling(parcel, factProperty)) {
+            !RSMarshallingHelper::Marshalling(parcel, factProperty)) {
             ROSEN_LOGE("RSRenderDispDistortFilterPara::WriteToParcel factor error");
             return false;
         }
@@ -79,7 +79,7 @@ namespace Rosen {
         }
         std::shared_ptr<RSRenderPropertyBase> factProperty = std::make_shared<RSRenderAnimatableProperty<Vector2f>>();
         if (RSUIFilterType::DISPLACEMENT_DISTORT_FACTOR != factType ||
-            !RSRenderPropertyBase::Unmarshalling(parcel, factProperty)) {
+            !RSMarshallingHelper::Unmarshalling(parcel, factProperty)) {
             ROSEN_LOGE("RSRenderDispDistortFilterPara::ReadFromParcel factor error");
             return false;
         }
