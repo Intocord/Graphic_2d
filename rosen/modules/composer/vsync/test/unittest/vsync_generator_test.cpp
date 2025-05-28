@@ -1223,6 +1223,21 @@ HWTEST_F(VSyncGeneratorTest, IsUiDvsyncOnTest001, Function | MediumTest| Level0)
     vsyncGeneratorImpl->rsVSyncDistributor_ = rsVSyncDistributor;
     ASSERT_EQ(ret, false);
 }
+
+/*
+ * @tc.name: WaitForTimeoutConNotifyLockedForListener
+ * @tc.desc: Test For WaitForTimeoutConNotifyLockedForListener
+ * @tc.type: FUNC
+ * @tc.require: issueICAANX
+ */
+HWTEST_F(VSyncGeneratorTest, WaitForTimeoutConNotifyLockedForListener001, Function | MediumTest| Level0)
+{
+    auto vsyncGeneratorImpl = static_cast<impl::VSyncGenerator*>(VSyncGeneratorTest::vsyncGenerator_.GetRefPtr());
+    int64_t time = 8333333; // 8333333ns
+    vsyncGeneratorImpl->nextTimeStamp_ = time;
+    vsyncGeneratorImpl->WaitForTimeoutConNotifyLockedForListener();
+    ASSERT_EQ(vsyncGeneratorImpl->nextTimeStamp_, time);
+}
 } // namespace
 } // namespace Rosen
 } // namespace OHOS
