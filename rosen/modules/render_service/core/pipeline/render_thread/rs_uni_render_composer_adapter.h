@@ -95,6 +95,7 @@ private:
     int32_t offsetX_ = 0;
     int32_t offsetY_ = 0;
     float mirrorAdaptiveCoefficient_ = 1.0f;
+    RectI magiRect_ = RectI(0, 1136, 2232, 2048);
 };
 } // namespace Rosen
 } // namespace OHOS
