@@ -381,7 +381,6 @@ std::pair<VoteInfo, VoteRange> HgmFrameVoter::ProcessVote(const std::string& cur
     }
     //HGM_LOGD("Process: Strategy:%{public}s Screen:%{public}d Mode:%{public}d -- VoteResult:{%{public}d-%{public}d}",
     //    curScreenStrategyId.c_str(), static_cast<int>(curScreenId_.load()), curRefreshRateMode, min, max);
-
     return {resultVoteInfo, voteRange};
 }
 } // namespace Rosen
