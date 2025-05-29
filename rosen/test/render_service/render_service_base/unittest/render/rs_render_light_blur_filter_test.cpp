@@ -18,7 +18,7 @@
 
 #include "draw/brush.h"
 #include "image/image.h"
-#include "render/rs_render_kawase_blur_filter"
+#include "render/rs_render_kawase_blur_filter.h"
 #include "render/rs_render_light_blur_filter.h"
 
 using namespace testing;
@@ -49,7 +49,7 @@ HWTEST_F(RSLightBlurShaderFilterTest, RSLightBlurShaderFilterTest001, TestSize.L
 {
     int radius = 1;
     auto filter = std::make_shared<RSLightBlurShaderFilter>(radius);
-    EXPECT_EQ(filter->GetType(), RSRenderFilterParaBase::LIGHT_BLUR);
+    EXPECT_EQ(filter->GetType(), RSUIFilterType::LIGHT_BLUR);
     EXPECT_EQ(filter->GetRadius(), 1);
 }
 

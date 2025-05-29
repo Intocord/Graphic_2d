@@ -175,8 +175,7 @@ bool RSRenderDispersionFilterPara::ParseFilterValues()
     auto dispersionBlueOffset =
         std::static_pointer_cast<RSRenderProperty<Vector2f>>(GetRenderPropert(RSUIFilterType::DISPERSION_BLUE_OFFSET));
 
-    bool hasNull =
-        !mask_ || !dispersionOpacity || !dispersionRedOffset || !dispersionGreenOffset || !dispersionBlueOffset;
+    bool hasNull = !dispersionOpacity || !dispersionRedOffset || !dispersionGreenOffset || !dispersionBlueOffset;
     if (hasNull) {
         ROSEN_LOGE("RSRenderDispersionFilterPara::ParseFilterValues GetRenderPropert has some nullptr.");
         return false;

@@ -121,7 +121,7 @@ class GEVisualEffect;
 class RSB_EXPORT RSRenderFilterParaBase : public RSRenderPropertyBase,
     public std::enable_shared_from_this<RSRenderFilterParaBase> {
 public:
-
+    RSRenderFilterParaBase() = default;
     RSRenderFilterParaBase(RSUIFilterType type) : type_(type) {}
     virtual ~RSRenderFilterParaBase() = default;
 

@@ -14,6 +14,8 @@
  */
 #include "gtest/gtest.h"
 
+#include "ge_visual_effect.h"
+#include "ge_visual_effect_container.h"
 #include "render/rs_render_grey_filter.h"
 
 using namespace testing;
