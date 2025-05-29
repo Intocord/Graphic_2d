@@ -3749,11 +3749,11 @@ void RSProperties::GenerateForegroundFilter()
 {
     IfLinearGradientBlurInvalid();
     if (linearGradientBlurPara_) {
-                GenerateLinearGradientBlurFilter();
+        GenerateLinearGradientBlurFilter();
     } else if (IsForegroundMaterialFilterVaild()) {
         GenerateForegroundMaterialBlurFilter();
     } else if (IsForegroundBlurRadiusXValid() && IsForegroundBlurRadiusYValid()) {
-                    GenerateForegroundBlurFilter();
+        GenerateForegroundBlurFilter();
     } else {
         filter_ = nullptr;
     }
