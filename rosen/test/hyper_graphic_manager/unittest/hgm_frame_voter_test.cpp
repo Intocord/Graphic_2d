@@ -195,7 +195,7 @@ HWTEST_F(HgmFrameVoterTest, TestDeliverVote, Function | SmallTest | Level1)
     EXPECT_EQ(hgmFrameVoter.voteRecord_["VOTER_LTPO"].first.back().max, OLED_90_HZ);
 
     std::string voterName = "";
-    hgmFrameVoter.SetChangeRangeCallback([this] (const std::string& voter) {
+    hgmFrameVoter.SetChangeRangeCallback([&] (const std::string& voter) {
         voterName = voter;
     });
 
