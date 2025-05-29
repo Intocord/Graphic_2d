@@ -65,15 +65,16 @@ void RSRenderPropertyBase::UpdatePropertyUnit(RSModifierType type)
 
 bool RSRenderPropertyBase::Unmarshalling(Parcel& parcel, std::shared_ptr<RSRenderPropertyBase>& val)
 {
-    bool isAnimatable = false;
-    if (!RSMarshallingHelper::Unmarshalling(parcel, isAnimatable)) {
-        return false;
-    }
+    val.reset();
     RSPropertyType type = RSPropertyType::INVALID;
     if (!RSMarshallingHelper::Unmarshalling(parcel, type)) {
         return false;
     }
     if (type == RSPropertyType::INVALID) {
+        return true;
+    }
+    bool isAnimatable = false;
+    if (!RSMarshallingHelper::Unmarshalling(parcel, isAnimatable)) {
         return false;
     }
     uint16_t key = static_cast<uint16_t>(isAnimatable) << 8 | static_cast<uint16_t>(type);
@@ -694,6 +695,9 @@ template class RSRenderProperty<std::shared_ptr<RSMask>>;
 template class RSRenderProperty<RSWaterRipplePara>;
 template class RSRenderProperty<RSFlyOutPara>;
 template class RSRenderProperty<RSRenderParticleVector>;
+template class RSRenderProperty<std::shared_ptr<OHOS::Media::PixelMap>>;
+template class RSRenderProperty<RSDynamicBrightnessPara>;
+template class RSRenderProperty<std::shared_ptr<RSRenderFilter>>;
 
 template class RSRenderAnimatableProperty<float>;
 template class RSRenderAnimatableProperty<Quaternion>;
@@ -704,5 +708,6 @@ template class RSRenderAnimatableProperty<Matrix3f>;
 template class RSRenderAnimatableProperty<Color>;
 template class RSRenderAnimatableProperty<Vector4<Color>>;
 template class RSRenderAnimatableProperty<RRect>;
+template class RSRenderAnimatableProperty<std::vector<float>>;
 } // namespace Rosen
 } // namespace OHOS

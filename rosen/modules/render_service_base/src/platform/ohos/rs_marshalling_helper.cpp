@@ -2983,18 +2983,13 @@ void RSMarshallingHelper::SetCallingPid(pid_t callingPid)
 bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<RSRenderPropertyBase>& val)
 {
     if (val == nullptr) {
-        return parcel.WriteBool(false);
+        return Marshalling(parcel, RSPropertyType::INVALID);
     }
-    return parcel.WriteBool(true) && val->Marshalling(parcel);
+    return val->Marshalling(parcel);
 }
 
 bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<RSRenderPropertyBase>& val)
 {
-    bool isValid = false;
-    if (!parcel.ReadBool(isValid) || !isValid) {
-        val.reset();
-        return true;
-    }
     return RSRenderPropertyBase::Unmarshalling(parcel, val);
 }
 

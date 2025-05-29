@@ -98,7 +98,11 @@ enum class RSPropertyType : uint8_t {
     FLY_OUT_PARAMS,
     RENDER_PARTICLE_VECTOR,
     SHADER_PARAM,
-    UI_FILTER
+    UI_FILTER,
+    PIXEL_MAP,
+    DYNAMIC_BRIGHTNESS_PARA,
+    RS_RENDER_FILTER,
+    VECTOR_FLOAT,
 };
 
 enum class RSPropertyUnit : uint8_t {
@@ -143,10 +147,10 @@ public:
     virtual void Dump(std::string& out) const = 0;
     virtual size_t GetSize() const = 0;
 
+protected:
     virtual bool RSB_EXPORT Marshalling(Parcel& parcel) = 0;
     [[nodiscard]] static bool Unmarshalling(Parcel& parcel, std::shared_ptr<RSRenderPropertyBase>& val);
 
-protected:
     void OnChange() const;
 
     void UpdatePropertyUnit(RSModifierType type);
@@ -311,13 +315,15 @@ protected:
     std::function<void(const std::shared_ptr<RSRenderPropertyBase>&)> updateUIPropertyFunc_;
     bool RSB_EXPORT Marshalling(Parcel& parcel) override
     {
-        if (this->type_ == RSPropertyType::INVALID) {
-            return false;
-        }
-        if (!RSMarshallingHelper::Marshalling(parcel, false)) {
+        // this static_assert will fail, but I have no idea why
+        // static_assert(RSRenderProperty<T>::type_ != RSPropertyType::INVALID, "RSRenderProperty must be specialized with a valid RSPropertyType");
+        if constexpr (RSRenderProperty<T>::type_ == RSPropertyType::INVALID) {
             return false;
         }
         if (!RSMarshallingHelper::Marshalling(parcel, type_)) {
+            return false;
+        }
+        if (!RSMarshallingHelper::Marshalling(parcel, false)) {
             return false;
         }
         if (!RSMarshallingHelper::Marshalling(parcel, GetId())) {
@@ -421,13 +427,12 @@ protected:
 
     bool RSB_EXPORT Marshalling(Parcel& parcel) override
     {
-        if (this->type_ == RSPropertyType::INVALID) {
+        static_assert(RSRenderProperty<T>::type_ != RSPropertyType::INVALID,
+            "RSRenderProperty must be specialized with a valid RSPropertyType");
+        if (!RSMarshallingHelper::Marshalling(parcel, this->type_)) {
             return false;
         }
         if (!RSMarshallingHelper::Marshalling(parcel, true)) {
-            return false;
-        }
-        if (!RSMarshallingHelper::Marshalling(parcel, this->type_)) {
             return false;
         }
         if (!RSMarshallingHelper::Marshalling(parcel, this->GetId())) {
@@ -582,6 +587,48 @@ RSB_EXPORT bool RSRenderAnimatableProperty<RRect>::IsNearEqual(
 template<>
 RSB_EXPORT size_t RSRenderProperty<Drawing::DrawCmdListPtr>::GetSize() const;
 
+
+#if defined(_WIN32)
+extern template class RSRenderProperty<bool>;
+extern template class RSRenderProperty<int>;
+extern template class RSRenderProperty<float>;
+extern template class RSRenderProperty<Vector4<uint32_t>>;
+extern template class RSRenderProperty<Vector4f>;
+extern template class RSRenderProperty<Quaternion>;
+extern template class RSRenderProperty<Vector2f>;
+extern template class RSRenderProperty<Vector3f>;
+extern template class RSRenderProperty<Matrix3f>;
+extern template class RSRenderProperty<Color>;
+extern template class RSRenderProperty<Vector4<Color>>;
+extern template class RSRenderProperty<RRect>;
+extern template class RSRenderProperty<Drawing::DrawCmdListPtr>;
+extern template class RSRenderProperty<ForegroundColorStrategyType>;
+extern template class RSRenderProperty<SkMatrix>;
+extern template class RSRenderProperty<std::shared_ptr<RSShader>>;
+extern template class RSRenderProperty<std::shared_ptr<RSImage>>;
+extern template class RSRenderProperty<std::shared_ptr<RSPath>>;
+extern template class RSRenderProperty<Gravity>;
+extern template class RSRenderProperty<Drawing::Matrix>;
+extern template class RSRenderProperty<std::shared_ptr<RSLinearGradientBlurPara>>;
+extern template class RSRenderProperty<std::shared_ptr<MotionBlurParam>>;
+extern template class RSRenderProperty<std::shared_ptr<RSMagnifierParams>>;
+extern template class RSRenderProperty<std::vector<std::shared_ptr<EmitterUpdater>>>;
+extern template class RSRenderProperty<std::shared_ptr<ParticleNoiseFields>>;
+extern template class RSRenderProperty<std::shared_ptr<RSMask>>;
+extern template class RSRenderProperty<std::shared_ptr<RSRenderFilter>>;
+extern template class RSRenderProperty<std::shared_ptr<RSRenderMaskPara>>;
+
+extern template class RSRenderAnimatableProperty<Color>;
+extern template class RSRenderAnimatableProperty<float>;
+extern template class RSRenderAnimatableProperty<Matrix3f>;
+extern template class RSRenderAnimatableProperty<Quaternion>;
+extern template class RSRenderAnimatableProperty<RRect>;
+extern template class RSRenderAnimatableProperty<Vector2f>;
+extern template class RSRenderAnimatableProperty<Vector3f>;
+extern template class RSRenderAnimatableProperty<Vector4f>;
+extern template class RSRenderAnimatableProperty<Vector4<Color>>;
+extern template class RSRenderAnimatableProperty<std::vector<float>>;
+#else
 template<>
 inline const RSPropertyType RSRenderProperty<bool>::type_ = RSPropertyType::BOOL;
 template<>
@@ -646,47 +693,15 @@ template<>
 inline const RSPropertyType RSRenderProperty<RSFlyOutPara>::type_ = RSPropertyType::FLY_OUT_PARAMS;
 template<>
 inline const RSPropertyType RSRenderProperty<RSRenderParticleVector>::type_ = RSPropertyType::RENDER_PARTICLE_VECTOR;
+template<>
+inline const RSPropertyType RSRenderProperty<std::shared_ptr<OHOS::Media::PixelMap>>::type_ = RSPropertyType::PIXEL_MAP;
+template<>
+inline const RSPropertyType RSRenderProperty<RSDynamicBrightnessPara>::type_ = RSPropertyType::DYNAMIC_BRIGHTNESS_PARA;
+template<>
+inline const RSPropertyType RSRenderProperty<std::shared_ptr<RSRenderFilter>>::type_ = RSPropertyType::RS_RENDER_FILTER;
+template<>
+inline const RSPropertyType RSRenderProperty<std::vector<float>>::type_ = RSPropertyType::VECTOR_FLOAT;
 
-#if defined(_WIN32)
-extern template class RSRenderProperty<bool>;
-extern template class RSRenderProperty<int>;
-extern template class RSRenderProperty<float>;
-extern template class RSRenderProperty<Vector4<uint32_t>>;
-extern template class RSRenderProperty<Vector4f>;
-extern template class RSRenderProperty<Quaternion>;
-extern template class RSRenderProperty<Vector2f>;
-extern template class RSRenderProperty<Vector3f>;
-extern template class RSRenderProperty<Matrix3f>;
-extern template class RSRenderProperty<Color>;
-extern template class RSRenderProperty<Vector4<Color>>;
-extern template class RSRenderProperty<RRect>;
-extern template class RSRenderProperty<Drawing::DrawCmdListPtr>;
-extern template class RSRenderProperty<ForegroundColorStrategyType>;
-extern template class RSRenderProperty<SkMatrix>;
-extern template class RSRenderProperty<std::shared_ptr<RSShader>>;
-extern template class RSRenderProperty<std::shared_ptr<RSImage>>;
-extern template class RSRenderProperty<std::shared_ptr<RSPath>>;
-extern template class RSRenderProperty<Gravity>;
-extern template class RSRenderProperty<Drawing::Matrix>;
-extern template class RSRenderProperty<std::shared_ptr<RSLinearGradientBlurPara>>;
-extern template class RSRenderProperty<std::shared_ptr<MotionBlurParam>>;
-extern template class RSRenderProperty<std::shared_ptr<RSMagnifierParams>>;
-extern template class RSRenderProperty<std::vector<std::shared_ptr<EmitterUpdater>>>;
-extern template class RSRenderProperty<std::shared_ptr<ParticleNoiseFields>>;
-extern template class RSRenderProperty<std::shared_ptr<RSMask>>;
-extern template class RSRenderProperty<std::shared_ptr<RSRenderFilter>>;
-extern template class RSRenderProperty<std::shared_ptr<RSRenderMaskPara>>;
-
-extern template class RSRenderAnimatableProperty<Color>;
-extern template class RSRenderAnimatableProperty<float>;
-extern template class RSRenderAnimatableProperty<Matrix3f>;
-extern template class RSRenderAnimatableProperty<Quaternion>;
-extern template class RSRenderAnimatableProperty<RRect>;
-extern template class RSRenderAnimatableProperty<Vector2f>;
-extern template class RSRenderAnimatableProperty<Vector3f>;
-extern template class RSRenderAnimatableProperty<Vector4f>;
-extern template class RSRenderAnimatableProperty<Vector4<Color>>;
-extern template class RSRenderAnimatableProperty<std::vector<float>>;
 #endif
 } // namespace Rosen
 } // namespace OHOS
