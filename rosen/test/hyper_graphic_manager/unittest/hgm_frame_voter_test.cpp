@@ -85,6 +85,8 @@ HWTEST_F(HgmFrameVoterTest, TestGetVoteRecord, Function | SmallTest | Level1)
     const auto& voteRecord = mgr.hgmFrameVoter_.GetVoteRecord();
     auto iter = voteRecord.find("VOTER_GAMES");
     EXPECT_NE(iter, voteRecord.end());
+    auto iter = voteRecord.find("NULL");
+    EXPECT_EQ(iter, voteRecord.end());
 }
 
 /**
@@ -99,6 +101,8 @@ HWTEST_F(HgmFrameVoterTest, TestGetVoters, Function | SmallTest | Level1)
     const auto& voters = mgr.hgmFrameVoter_.GetVoters();
     auto iter = std::find(voters.begin(), voters.end(), "VOTER_GAMES");
     EXPECT_NE(iter, voters.end());
+    auto iter = std::find(voters.begin(), voters.end(), "NULL");
+    EXPECT_EQ(iter, voters.end());
 }
 
 /**
@@ -110,7 +114,10 @@ HWTEST_F(HgmFrameVoterTest, TestGetVoters, Function | SmallTest | Level1)
 HWTEST_F(HgmFrameVoterTest, TestGetVoterGamesEffective, Function | SmallTest | Level1)
 {
     HgmFrameRateManager mgr;
+    mgr.hgmFrameVoter_.voterGamesEffective_ = false;
     EXPECT_EQ(mgr.hgmFrameVoter_.GetVoterGamesEffective(), false);
+    mgr.hgmFrameVoter_.voterGamesEffective_ = true;
+    EXPECT_EQ(mgr.hgmFrameVoter_.GetVoterGamesEffective(), true);
 }
 
 /**
@@ -122,6 +129,7 @@ HWTEST_F(HgmFrameVoterTest, TestGetVoterGamesEffective, Function | SmallTest | L
 HWTEST_F(HgmFrameVoterTest, TestDragScene, Function | SmallTest | Level1)
 {
     HgmFrameRateManager mgr;
+    mgr.hgmFrameVoter_.SetDragScene(false);
     EXPECT_EQ(mgr.hgmFrameVoter_.IsDragScene(), false);
     mgr.hgmFrameVoter_.SetDragScene(true);
     EXPECT_EQ(mgr.hgmFrameVoter_.IsDragScene(), true);
@@ -186,8 +194,14 @@ HWTEST_F(HgmFrameVoterTest, TestDeliverVote, Function | SmallTest | Level1)
     hgmFrameVoter.DeliverVote({"VOTER_LTPO", OLED_60_HZ, OLED_90_HZ, 3}, true);
     EXPECT_EQ(hgmFrameVoter.voteRecord_["VOTER_LTPO"].first.back().max, OLED_90_HZ);
 
+    std::string voterName = "";
+    hgmFrameVoter.SetChangeRangeCallback([this] (const std::string& voter) {
+        voterName = voter;
+    });
+
     hgmFrameVoter.DeliverVote({"VOTER_LTPO", OLED_60_HZ, OLED_120_HZ, 4}, true);
     EXPECT_EQ(hgmFrameVoter.voteRecord_["VOTER_LTPO"].first.back().max, OLED_120_HZ);
+    EXPECT_EQ(voterName, "VOTER_LTPO");
 
     hgmFrameVoter.DeliverVote({"VOTER_LTPO", OLED_60_HZ, OLED_120_HZ, 4}, false);
     EXPECT_EQ(hgmFrameVoter.voteRecord_["VOTER_LTPO"].first.back().max, OLED_90_HZ);
