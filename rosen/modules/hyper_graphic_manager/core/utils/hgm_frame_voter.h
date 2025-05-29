@@ -24,7 +24,6 @@
 
 namespace OHOS {
 namespace Rosen {
-// ext
 class HgmFrameVoter final {
 public:
     using ChangeRangeCallbackFunc = std::function<void(const std::string&)>;

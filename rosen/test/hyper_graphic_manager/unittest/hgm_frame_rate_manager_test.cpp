@@ -1452,13 +1452,13 @@ HWTEST_F(HgmFrameRateMgrTest, TestHandleSceneEvent, Function | SmallTest | Level
     info.eventStatus = true;
     info.description = "SCENE1";
     mgr.HandleSceneEvent(DEFAULT_PID, info);
-    EXPECT_EQ(mgr.hgmFrameVoter_.ancoScenes_.empty(), false);
+    EXPECT_EQ(mgr.hgmFrameVoter_.gameScenes_.empty(), false);
     mgr.HandleSceneEvent(DEFAULT_PID, info);
 
     info.eventStatus = false;
     mgr.HandleSceneEvent(DEFAULT_PID, info);
     mgr.HandleSceneEvent(DEFAULT_PID, info);
-    EXPECT_EQ(mgr.hgmFrameVoter_.ancoScenes_.empty(), true);
+    EXPECT_EQ(mgr.hgmFrameVoter_.gameScenes_.empty(), true);
 }
 
 /**
@@ -1475,11 +1475,12 @@ HWTEST_F(HgmFrameRateMgrTest, TestMarkVoteChange, Function | SmallTest | Level1)
     mgr.MarkVoteChange("NULL");
     mgr.voterTouchEffective_ = false;
     mgr.MarkVoteChange("NULL");
-    mgr.MarkVoteChange("VOTER_SCENE");
-    mgr.hgmFrameVoter_.voteRecord_["VOTER_SCENE"].second = false;
-    mgr.MarkVoteChange("VOTER_SCENE");
-    mgr.DeliverRefreshRateVote({"VOTER_SCENE", OLED_60_HZ, OLED_60_HZ, DEFAULT_PID}, true);
-    EXPECT_EQ(mgr.hgmFrameVoter_.voteRecord_["VOTER_SCENE"].second, true);
+    mgr.MarkVoteChange("VOTER_POWER_MODE");
+    mgr.hgmFrameVoter_.voteRecord_["VOTER_POWER_MODE"].second = false;
+    mgr.MarkVoteChange("VOTER_POWER_MODE");
+    mgr.voterTouchEffective_ = true;
+    mgr.DeliverRefreshRateVote({"VOTER_POWER_MODE", OLED_60_HZ, OLED_60_HZ, DEFAULT_PID}, true);
+    EXPECT_EQ(mgr.hgmFrameVoter_.voteRecord_["VOTER_POWER_MODE"].second, true);
 }
 } // namespace Rosen
 } // namespace OHOS
