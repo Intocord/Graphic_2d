@@ -159,9 +159,7 @@ ohos_unittest("RSSurfaceCaptureTaskTest") {
 ## Build RSDrmUtilTest
 ohos_unittest("RSDrmUtilTest") {
   module_out_path = module_output_path
-  sources = [ 
-    "mock/mock_hdi_device.cpp",
-    "drm/rs_drm_util_test.cpp" ]
+  sources = [ "drm/rs_drm_util_test.cpp" ]
   deps = [ ":rs_test_common" ]
   external_deps = [
     "c_utils:utils",
