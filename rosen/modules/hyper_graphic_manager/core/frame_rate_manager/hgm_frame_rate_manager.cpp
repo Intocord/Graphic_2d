@@ -1361,7 +1361,8 @@ bool HgmFrameRateManager::CheckAncoVoterStatus() const
 
 VoteInfo HgmFrameRateManager::ProcessRefreshRateVote()
 {
-    auto [resultVoteInfo, voteRange] = hgmFrameVoter_.ProcessVote(curScreenStrategyId_, curRefreshRateMode_);
+    auto [resultVoteInfo, voteRange] = hgmFrameVoter_.ProcessVote(curScreenStrategyId_,
+        curScreenId_.load(), curRefreshRateMode_);
     auto [min, max] = voteRange;
     SetResultVoteInfo(resultVoteInfo, min, max);
     ProcessAdaptiveSync(resultVoteInfo.voterName);

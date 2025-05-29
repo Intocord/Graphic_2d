@@ -351,7 +351,7 @@ void HgmFrameVoter::UpdateVoteRule(const std::string& curScreenStrategyId, int32
 }
 
 std::pair<VoteInfo, VoteRange> HgmFrameVoter::ProcessVote(const std::string& curScreenStrategyId,
-    int32_t curRefreshRateMode)
+    ScreenId curScreenId, int32_t curRefreshRateMode)
 {
     UpdateVoteRule(curScreenStrategyId, curRefreshRateMode);
 
@@ -379,8 +379,8 @@ std::pair<VoteInfo, VoteRange> HgmFrameVoter::ProcessVote(const std::string& cur
     if (voteRecord_["VOTER_PACKAGES"].second || voteRecord_["VOTER_LTPO"].second) {
         voteRecord_["VOTER_SCENE"].second = true;
     }
-    //HGM_LOGD("Process: Strategy:%{public}s Screen:%{public}d Mode:%{public}d -- VoteResult:{%{public}d-%{public}d}",
-    //    curScreenStrategyId.c_str(), static_cast<int>(curScreenId_.load()), curRefreshRateMode, min, max);
+    HGM_LOGD("Process: Strategy:%{public}s Screen:%{public}d Mode:%{public}d -- VoteResult:{%{public}d-%{public}d}",
+        curScreenStrategyId.c_str(), static_cast<int>(curScreenId), curRefreshRateMode, min, max);
     return {resultVoteInfo, voteRange};
 }
 } // namespace Rosen

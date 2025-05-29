@@ -230,22 +230,25 @@ HWTEST_F(HgmFrameVoterTest, TestMergeLtpo2IdleVote, Function | SmallTest | Level
     EXPECT_EQ(info.voterName, "VOTER_VIDEO");
 
     HgmCore::Instance().mPolicyConfigData_ = std::make_unique<PolicyConfigData>();
+    voterIter = hgmFrameVoter.voters_.find("VOTER_TOUCH");
     range = {0, 0};
     hgmFrameVoter.DeliverVote(("VOTER_TOUCH", OLED_30_HZ, OLED_90_HZ, 1), true);
-    mgr.multiAppStrategy_.pkgs_.push_back("testPkg");
+    hgmFrameVoter.multiAppStrategy_.pkgs_.push_back("testPkg");
     auto result = hgmFrameVoter.MergeLtpo2IdleVote(voterIter, info, range);
     EXPECT_EQ(result, false);
     
     HgmCore::Instance().mPolicyConfigData_.videoFrameRateList_["testPkg"] = "1";
+    voterIter = hgmFrameVoter.voters_.find("VOTER_TOUCH");
     hgmFrameVoter.isDragScene_ = false;
     hgmFrameVoter.DeliverVote(("VOTER_POINTER", OLED_120_HZ, OLED_120_HZ, 4), true);
-    mgr.multiAppStrategy_.backgroundPid_.Put(4);
+    hgmFrameVoter.multiAppStrategy_.backgroundPid_.Put(4);
     hgmFrameVoter.MergeLtpo2IdleVote(voterIter, info, range);
     EXPECT_EQ(range.first, OLED_60_HZ);
     EXPECT_EQ(info.voterName, "VOTER_TOUCH");
 
-    mgr.multiAppStrategy_.foregroundPidAppMap_[3] = { 1, "testPkg" };
+    hgmFrameVoter.multiAppStrategy_.foregroundPidAppMap_[3] = { 1, "testPkg" };
     hgmFrameVoter.voters_.insert(hgmFrameVoter.voters_.end() - 2, "NULL");
+    voterIter = hgmFrameVoter.voters_.find("VOTER_TOUCH");
     hgmFrameVoter.DeliverVote(("VOTER_SCENE", OLED_60_HZ, OLED_120_HZ, 2), true);
     hgmFrameVoter.MergeLtpo2IdleVote(voterIter, info, range);
     EXPECT_EQ(range.second, OLED_120_HZ);
@@ -265,33 +268,112 @@ HWTEST_F(HgmFrameVoterTest, TestCheckAncoVoter, Function | SmallTest | Level1)
     HgmFrameRateManager mgr;
     HgmFrameVoter hgmFrameVoter(HgmFrameVoter(mgr.multiAppStrategy_));
 
-    VoteInfo info = { .min = OLED_NULL_HZ, .max = OLED_MAX_HZ};
-    hgmFrameVoter.CheckAncoVoter("VOTER_ANCO1", info);
-    hgmFrameVoter.CheckAncoVoter("VOTER_ANCO", info);
-    ancoScenes_.insert("SCENE0")
-    hgmFrameVoter.CheckAncoVoter("VOTER_ANCO", info);
-    EXPECT_EQ(info.min, OLED_NULL_HZ);
-
+    hgmFrameVoter.DeliverVote(("VOTER_VIDEO", OLED_60_HZ, OLED_60_HZ, 3), true);
     std::shared_ptr<PolicyConfigData> policyConfigData = std::move(HgmCore::Instance().mPolicyConfigData_);
     HgmCore::Instance().mPolicyConfigData_ == nullptr;
-    hgmFrameVoter.CheckAncoVoter("VOTER_ANCO", info);
-    EXPECT_EQ(info.min, OLED_60_HZ);
+    hgmFrameVoter.isDragScene_ = true;
+    auto voterIter = hgmFrameVoter.voters_.find("VOTER_TOUCH");
+    VoteRange range;
+    VoteInfo info;
+    hgmFrameVoter.MergeLtpo2IdleVote(voterIter, info, range);
+    EXPECT_EQ(range.first, OLED_60_HZ);
+    EXPECT_EQ(info.voterName, "VOTER_VIDEO");
 
     HgmCore::Instance().mPolicyConfigData_ = std::make_unique<PolicyConfigData>();
-    hgmFrameVoter.CheckAncoVoter("VOTER_ANCO", info);
-    EXPECT_EQ(info.min, OLED_60_HZ);
+    range = {0, 0};
+    hgmFrameVoter.DeliverVote(("VOTER_TOUCH", OLED_30_HZ, OLED_90_HZ, 1), true);
+    hgmFrameVoter.multiAppStrategy_.pkgs_.push_back("testPkg");
+    auto result = hgmFrameVoter.MergeLtpo2IdleVote(voterIter, info, range);
+    EXPECT_EQ(result, false);
+    
+    HgmCore::Instance().mPolicyConfigData_.videoFrameRateList_["testPkg"] = "1";
+    hgmFrameVoter.isDragScene_ = false;
+    hgmFrameVoter.DeliverVote(("VOTER_POINTER", OLED_120_HZ, OLED_120_HZ, 4), true);
+    hgmFrameVoter.multiAppStrategy_.backgroundPid_.Put(4);
+    hgmFrameVoter.MergeLtpo2IdleVote(voterIter, info, range);
+    EXPECT_EQ(range.first, OLED_60_HZ);
+    EXPECT_EQ(info.voterName, "VOTER_TOUCH");
 
-    auto screenSetting = mgr.GetMultiAppStrategy().GetScreenSetting();
-    screenSetting.ancoSceneList["SCENE0"] = {"1000", "1"};
-    mgr.GetMultiAppStrategy().SetScreenSetting(screenSetting);
-    hgmFrameVoter.CheckAncoVoter("VOTER_ANCO", info);
-    EXPECT_EQ(info.min, OLED_60_HZ);
-
-    mPolicyConfigData_.strategyConfigs_[] = {OLED_90_HZ, OLED_120_HZ}
-    hgmFrameVoter.CheckAncoVoter("VOTER_ANCO", info);
-    EXPECT_EQ(info.min, OLED_90_HZ);
+    hgmFrameVoter.multiAppStrategy_.foregroundPidAppMap_[3] = { 1, "testPkg" };
+    hgmFrameVoter.voters_.insert(hgmFrameVoter.voters_.end() - 2, "NULL");
+    hgmFrameVoter.DeliverVote(("VOTER_SCENE", OLED_60_HZ, OLED_120_HZ, 2), true);
+    hgmFrameVoter.MergeLtpo2IdleVote(voterIter, info, range);
+    EXPECT_EQ(range.second, OLED_120_HZ);
+    EXPECT_EQ(info.voterName, "VOTER_SCENE");
 
     HgmCore::Instance().mPolicyConfigData_ = std::move(policyConfigData);
+}
+
+/**
+ * @tc.name: TestProcessVoteIter
+ * @tc.desc: Verify the result of CheckAncoVoter function
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HgmFrameVoterTest, TestProcessVoteIter, Function | SmallTest | Level1)
+{
+    HgmFrameRateManager mgr;
+    HgmFrameVoter hgmFrameVoter(HgmFrameVoter(mgr.multiAppStrategy_));
+    bool voterGamesEffective = false;
+
+    auto voterIter = hgmFrameVoter.voters_.find("VOTER_PACKAGES");
+    VoteRange range {OLED_NULL_HZ, OLED_MAX_HZ};
+    VoteInfo info;
+    auto result = hgmFrameVoter.ProcessVoteIter(voterIter, info, range, voterGamesEffective);
+    EXPECT_EQ(result, false);
+
+    voterIter = hgmFrameVoter.voters_.find("VOTER_LTPO");
+    result = hgmFrameVoter.ProcessVoteIter(voterIter, info, range, voterGamesEffective);
+    EXPECT_EQ(result, false);
+
+    VoteRange voteRange0 = { OLED_60_HZ, OLED_120_HZ };
+    hgmFrameVoter.DeliverVote(("VOTER_SCENE", OLED_60_HZ, OLED_120_HZ, 7), true);
+    voterIter = hgmFrameVoter.voters_.find("VOTER_LTPO");
+    result = hgmFrameVoter.ProcessVoteIter(voterIter, info, voteRange0, voterGamesEffective);
+    EXPECT_EQ(result, false);
+    
+    voteRange0 = { OLED_90_HZ, OLED_90_HZ };
+    voterIter = hgmFrameVoter.voters_.find("VOTER_LTPO");
+    result = hgmFrameVoter.ProcessVoteIter(voterIter, info, voteRange0, voterGamesEffective);
+    EXPECT_EQ(result, true);
+
+    hgmFrameVoter.DeliverVote(("VOTER_ANCO", OLED_60_HZ, OLED_120_HZ, 1), true);
+    hgmFrameVoter.multiAppStrategy_.backgroundPid_.Put(1);
+    voterIter = hgmFrameVoter.voters_.find("VOTER_ANCO");
+    result = hgmFrameVoter.ProcessVoteIter(voterIter, info, range, voterGamesEffective);
+    EXPECT_EQ(result, false);
+    
+    voteRange0 = { OLED_60_HZ, OLED_120_HZ };
+    hgmFrameVoter.DeliverVote(("VOTER_ANCO", OLED_60_HZ, OLED_120_HZ, 2), true);
+    voterIter = hgmFrameVoter.voters_.find("VOTER_ANCO");
+    result = hgmFrameVoter.ProcessVoteIter(voterIter, info, voteRange0, voterGamesEffective);
+    EXPECT_EQ(result, false);
+
+    voteRange0 = { OLED_90_HZ, OLED_90_HZ };
+    voterIter = hgmFrameVoter.voters_.find("VOTER_ANCO");
+    result = hgmFrameVoter.ProcessVoteIter(voterIter, info, voteRange0, voterGamesEffective);
+    EXPECT_EQ(result, true);
+
+    hgmFrameVoter.DeliverVote(("VOTER_GAMES", OLED_60_HZ, OLED_120_HZ, 3), true);
+    voterIter = hgmFrameVoter.voters_.find("VOTER_GAMES");
+    result = hgmFrameVoter.ProcessVoteIter(voterIter, info, voteRange0, voterGamesEffective);
+    EXPECT_EQ(result, false);
+
+    hgmFrameVoter.multiAppStrategy_.foregroundPidAppMap_[3] = { 1, "testGame" };
+    voterIter = hgmFrameVoter.voters_.find("VOTER_GAMES");
+    result = hgmFrameVoter.ProcessVoteIter(voterIter, info, voteRange0, voterGamesEffective);
+    EXPECT_EQ(result, true);
+    EXPECT_EQ(voterGamesEffective, true);
+
+    hgmFrameVoter_.gameScenes_.insert("sceneName");
+    voterIter = hgmFrameVoter.voters_.find("VOTER_GAMES");
+    result = hgmFrameVoter.ProcessVoteIter(voterIter, info, voteRange0, voterGamesEffective);
+    EXPECT_EQ(result, false);
+
+    hgmFrameVoter.voters_.insert(hgmFrameVoter.voters_.begin(), "NULL");
+    voterIter = hgmFrameVoter.voters_.find("NULL");
+    result = hgmFrameVoter.ProcessVoteIter(voterIter, info, voteRange1, voterGamesEffective);
+    EXPECT_EQ(result, false);
 }
 
 /**
@@ -307,25 +389,119 @@ HWTEST_F(HgmFrameVoterTest, TestChangePriority, Function | SmallTest | Level1)
     constexpr uint32_t VOTER_LTPO_PRIORITY_BEFORE_PACKAGES = 2;
 
     HgmFrameRateManager mgr;
-    mgr->hgmFrameVoter_.ChangePriority(DEFAULT_PRIORITY);
-    auto packagesPos = find(mgr->hgmFrameVoter_.voters_.begin(), mgr->hgmFrameVoter_.voters_.end(), "VOTER_PACKAGES");
-    auto ltpoPos = find(mgr->hgmFrameVoter_.voters_.begin(), mgr->hgmFrameVoter_.voters_.end(), "VOTER_LTPO");
-    auto scenePos = find(mgr->hgmFrameVoter_.voters_.begin(), mgr->hgmFrameVoter_.voters_.end(), "VOTER_SCENE");
+    HgmFrameVoter hgmFrameVoter(HgmFrameVoter(mgr.multiAppStrategy_));
+
+    hgmFrameVoter.ChangePriority(DEFAULT_PRIORITY);
+    auto packagesPos = find(hgmFrameVoter.voters_.begin(), hgmFrameVoter.voters_.end(), "VOTER_PACKAGES");
+    auto ltpoPos = find(hgmFrameVoter.voters_.begin(), hgmFrameVoter.voters_.end(), "VOTER_LTPO");
+    auto scenePos = find(hgmFrameVoter.voters_.begin(), hgmFrameVoter.voters_.end(), "VOTER_SCENE");
     ASSERT_LT(packagesPos, ltpoPos);
     ASSERT_LT(ltpoPos, scenePos);
-    mgr->hgmFrameVoter_.ChangePriority(VOTER_SCENE_PRIORITY_BEFORE_PACKAGES);
-    auto packagesPos1 = find(mgr->hgmFrameVoter_.voters_.begin(), mgr->hgmFrameVoter_.voters_.end(), "VOTER_PACKAGES");
-    auto ltpoPos1 = find(mgr->hgmFrameVoter_.voters_.begin(), mgr->hgmFrameVoter_.voters_.end(), "VOTER_LTPO");
-    auto scenePos1 = find(mgr->hgmFrameVoter_.voters_.begin(), mgr->hgmFrameVoter_.voters_.end(), "VOTER_SCENE");
+    hgmFrameVoter.ChangePriority(VOTER_SCENE_PRIORITY_BEFORE_PACKAGES);
+    auto packagesPos1 = find(hgmFrameVoter.voters_.begin(), hgmFrameVoter.voters_.end(), "VOTER_PACKAGES");
+    auto ltpoPos1 = find(hgmFrameVoter.voters_.begin(), hgmFrameVoter.voters_.end(), "VOTER_LTPO");
+    auto scenePos1 = find(hgmFrameVoter.voters_.begin(), hgmFrameVoter.voters_.end(), "VOTER_SCENE");
     ASSERT_LT(scenePos1, packagesPos1);
     ASSERT_LT(packagesPos1, ltpoPos1);
-    mgr->hgmFrameVoter_.ChangePriority(VOTER_LTPO_PRIORITY_BEFORE_PACKAGES);
-    auto packagesPos2 = find(mgr->hgmFrameVoter_.voters_.begin(), mgr->hgmFrameVoter_.voters_.end(), "VOTER_PACKAGES");
-    auto ltpoPos2 = find(mgr->hgmFrameVoter_.voters_.begin(), mgr->hgmFrameVoter_.voters_.end(), "VOTER_LTPO");
-    auto scenePos2 = find(mgr->hgmFrameVoter_.voters_.begin(), mgr->hgmFrameVoter_.voters_.end(), "VOTER_SCENE");
+    hgmFrameVoter.ChangePriority(VOTER_LTPO_PRIORITY_BEFORE_PACKAGES);
+    auto packagesPos2 = find(hgmFrameVoter.voters_.begin(), hgmFrameVoter.voters_.end(), "VOTER_PACKAGES");
+    auto ltpoPos2 = find(hgmFrameVoter.voters_.begin(), hgmFrameVoter.voters_.end(), "VOTER_LTPO");
+    auto scenePos2 = find(hgmFrameVoter.voters_.begin(), hgmFrameVoter.voters_.end(), "VOTER_SCENE");
     ASSERT_LT(scenePos2, ltpoPos2);
     ASSERT_LT(ltpoPos2, packagesPos2);
 }
 
+/**
+ * @tc.name: TestUpdateVoteRule
+ * @tc.desc: Verify the result of UpdateVoteRule function
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HgmFrameVoterTest, TestUpdateVoteRule, Function | SmallTest | Level1)
+{
+    HgmFrameRateManager mgr;
+    HgmFrameVoter hgmFrameVoter(HgmFrameVoter(mgr.multiAppStrategy_));
+    std::string screenStrategyId = "LTPO-test";
+    std::string screenStrategyId2 = "LTPO-test";
+    int32_t mode = 1;
+    int32_t mode2 = 1;
+
+    std::shared_ptr<PolicyConfigData> policyConfigData = std::move(HgmCore::Instance().mPolicyConfigData_);
+    HgmCore::Instance().mPolicyConfigData_ == nullptr;
+
+    hgmFrameVoter.UpdateVoteRule(screenStrategyId, mode);
+    EXPECT_EQ(hgmFrameVoter.multiAppStrategy_.disableSafeVote_, false);
+
+    hgmFrameVoter.sceneStack_.push_back(std::make_pair("sceneName", 0));
+    hgmFrameVoter.UpdateVoteRule(screenStrategyId, mode);
+    EXPECT_EQ(hgmFrameVoter.multiAppStrategy_.disableSafeVote_, false);
+
+    HgmCore::Instance().mPolicyConfigData_ = std::make_unique<PolicyConfigData>();
+    HgmCore::Instance().mPolicyConfigData_->screenConfigs_[screenStrategyId][mode] = {};
+
+    hgmFrameVoter.UpdateVoteRule(screenStrategyId2, mode);
+    EXPECT_EQ(hgmFrameVoter.multiAppStrategy_.disableSafeVote_, false);
+
+    hgmFrameVoter.UpdateVoteRule(screenStrategyId, mode2);
+    EXPECT_EQ(hgmFrameVoter.multiAppStrategy_.disableSafeVote_, false);
+
+    hgmFrameVoter.UpdateVoteRule(screenStrategyId, mode);
+    EXPECT_EQ(hgmFrameVoter.multiAppStrategy_.disableSafeVote_, false);
+
+    auto screenSetting = frameRateMgr->GetMultiAppStrategy().GetScreenSetting();
+    screenSetting.sceneList["sceneName1"] = {"1", "a", false, true};
+    screenSetting.sceneList["sceneName2"] = {"1", "1", false, true};
+    HgmCore::Instance().mPolicyConfigData_->screenConfigs_[screenStrategyId][mode] = screenSetting.sceneList;
+    hgmFrameVoter.UpdateVoteRule(screenStrategyId, mode);
+    EXPECT_EQ(hgmFrameVoter.multiAppStrategy_.disableSafeVote_, false);
+
+    hgmFrameVoter.sceneStack_.push_back(std::make_pair("sceneName1", 0));
+    hgmFrameVoter.UpdateVoteRule(screenStrategyId, mode);
+    EXPECT_EQ(hgmFrameVoter.multiAppStrategy_.disableSafeVote_, false);
+
+    hgmFrameVoter.sceneStack_.push_back(std::make_pair("sceneName2", 0));
+    hgmFrameVoter.UpdateVoteRule(screenStrategyId, mode);
+    EXPECT_EQ(hgmFrameVoter.multiAppStrategy_.disableSafeVote_, false);
+
+    auto strategyConfigs = frameRateMgr.multiAppStrategy_.GetStrategyConfigs();
+    strategyConfigs["1"] = { .min = OLED_NULL_HZ, .max = OLED_120_HZ, .dynamicMode = DynamicModeType::TOUCH_ENABLED};
+    HgmCore::Instance().mPolicyConfigData_->strategyConfigs_ = strategyConfigs;
+    EXPECT_EQ(hgmFrameVoter.multiAppStrategy_.disableSafeVote_, true);
+
+    HgmCore::Instance().mPolicyConfigData_ = std::move(policyConfigData);
+}
+
+/**
+ * @tc.name: TestProcessVote
+ * @tc.desc: Verify the result of ProcessVote function
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HgmFrameVoterTest, TestUpdateVoteRule, Function | SmallTest | Level1)
+{
+    HgmFrameRateManager mgr;
+    HgmFrameVoter hgmFrameVoter(HgmFrameVoter(mgr.multiAppStrategy_));
+    std::string screenStrategyId = "LTPO-test";
+    ScreenId screenId = 1;
+    int32_t mode = 1;
+    hgmFrameVoter.voters_.insert(hgmFrameVoter.voters_.end(), "NULL");
+
+    auto [voteInfo, voteRange] = hgmFrameVoter.ProcessVote(screenStrategyId, screenId, mode);
+    EXPECT_EQ(voteRange.first, OLED_MIN_HZ);
+
+    hgmFrameVoter.DeliverVote(("VOTER_ANCO", OLED_90_HZ, OLED_90_HZ, 1), true);
+    auto [voteInfo, voteRange] = hgmFrameVoter.ProcessVote(screenStrategyId, screenId, mode);
+    EXPECT_EQ(voteRange.first, OLED_90_HZ);
+    hgmFrameVoter.CleanVote(1);
+
+    hgmFrameVoter.DeliverVote(("VOTER_LTPO", OLED_90_HZ, OLED_90_HZ, 2), true);
+    auto [voteInfo, voteRange] = hgmFrameVoter.ProcessVote(screenStrategyId, screenId, mode);
+    EXPECT_EQ(voteRange.first, OLED_90_HZ);
+    hgmFrameVoter.CleanVote(2);
+
+    hgmFrameVoter.DeliverVote(("VOTER_ANCO", OLED_60_HZ, OLED_120_HZ, 1), true);
+    hgmFrameVoter.DeliverVote(("VOTER_PACKAGES", OLED_90_HZ, OLED_90_HZ, 3), true);
+    EXPECT_EQ(voteRange.first, OLED_90_HZ);
+}
 } // namespace Rosen
 } // namespace OHOS
