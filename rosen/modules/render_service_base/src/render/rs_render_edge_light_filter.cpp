@@ -215,7 +215,7 @@ bool RSRenderEdgeLightFilterPara::ParseFilterValues()
     color_ = edgeLightColor->Get();
 
     // mask
-    if (maskType_) != RSUIFilterType::NONE) {
+    if (maskType_ != RSUIFilterType::NONE) {
         auto edgeLightMask = std::static_pointer_cast<RSRenderMaskPara>(GetRenderPropert(maskType_));
         if (edgeLightMask == nullptr) {
             ROSEN_LOGE("RSRenderEdgeLightFilterPara::ParseFilterValues mask is null, maskType: %{public}d.",
