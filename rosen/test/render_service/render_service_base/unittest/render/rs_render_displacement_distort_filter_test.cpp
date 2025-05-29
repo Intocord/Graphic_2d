@@ -130,6 +130,7 @@ HWTEST_F(RSRenderDisplacementDistortFilterTest, GenerateGEVisualEffect001, TestS
 
     rsDisplacementDistortFilter->mask_ =
         std::make_shared<RSShaderMask>(std::make_shared<RSRenderMaskPara>(RSUIFilterType::RIPPLE_MASK));
+    rsDisplacementDistortFilter->GenerateGEVisualEffect(visualEffectContainer);
     EXPECT_FALSE(visualEffectContainer->filterVec_.empty());
 }
 
