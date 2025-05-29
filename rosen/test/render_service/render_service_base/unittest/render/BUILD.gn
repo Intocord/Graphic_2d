@@ -80,7 +80,7 @@ ohos_unittest("RSAibarShaderFilterTest") {
 ohos_unittest("RSAlwaysSnapshotShaderFilterTest") {
   module_out_path = module_output_path
 
-  sources = ["rs_render_always_snapshot_filter_test.cpp"]
+  sources = [ "rs_render_always_snapshot_filter_test.cpp" ]
 
   cflags = [
     "-Dprivate=public",
