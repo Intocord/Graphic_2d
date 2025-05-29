@@ -60,7 +60,9 @@ template("color_manager_source_set") {
     } else {
       include_dirs += [ "$flutter_root" ]
     }
-
+    cflags_cc = [
+      "-std=c++17",
+    ]
     part_name = "graphic_2d"
     subsystem_name = "graphic"
   }
