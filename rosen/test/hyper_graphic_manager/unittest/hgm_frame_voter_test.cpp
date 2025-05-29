@@ -123,7 +123,7 @@ HWTEST_F(HgmFrameVoterTest, TestDragScene, Function | SmallTest | Level1)
 {
     HgmFrameRateManager mgr;
     EXPECT_EQ(mgr.hgmFrameVoter_.IsDragScene(), false);
-    mgr.hgmFrameVoter_.SetDragScene(true)
+    mgr.hgmFrameVoter_.SetDragScene(true);
     EXPECT_EQ(mgr.hgmFrameVoter_.IsDragScene(), true);
 }
 
@@ -139,11 +139,11 @@ HWTEST_F(HgmFrameVoterTest, TestCleanVote, Function | SmallTest | Level1)
     HgmFrameVoter hgmFrameVoter(HgmFrameVoter(mgr.multiAppStrategy_));
 
     hgmFrameVoter.DeliverVote({"VOTER_GAMES", OLED_90_HZ, OLED_120_HZ, DEFAULT_PID}, true);
-    EXPECT_EQ(hgmFrameVoter_.voteRecord_["VOTER_GAMES"].first.empty(), false);
+    EXPECT_EQ(hgmFrameVoter.voteRecord_["VOTER_GAMES"].first.empty(), false);
     hgmFrameVoter.DeliverVote({"VOTER_GAMES", OLED_90_HZ, OLED_120_HZ, 1}, true);
-    EXPECT_EQ(hgmFrameVoter_.voteRecord_["VOTER_GAMES"].first.size(), 2);
+    EXPECT_EQ(hgmFrameVoter.voteRecord_["VOTER_GAMES"].first.size(), 2);
     hgmFrameVoter.CleanVote(1);
-    EXPECT_EQ(hgmFrameVoter_.voteRecord_["VOTER_GAMES"].first.size(), 1);
+    EXPECT_EQ(hgmFrameVoter.voteRecord_["VOTER_GAMES"].first.size(), 1);
 }
 
 /**
@@ -358,7 +358,7 @@ HWTEST_F(HgmFrameVoterTest, TestProcessVoteIter, Function | SmallTest | Level1)
 
     hgmFrameVoter.voters_.insert(hgmFrameVoter.voters_.begin(), "NULL");
     voterIter = std::find(hgmFrameVoter.voters_.begin(), hgmFrameVoter.voters_.end(), "NULL");
-    result = hgmFrameVoter.ProcessVoteIter(voterIter, info, voteRange1, voterGamesEffective);
+    result = hgmFrameVoter.ProcessVoteIter(voterIter, info, voteRange0, voterGamesEffective);
     EXPECT_EQ(result, false);
 }
 
@@ -411,7 +411,7 @@ HWTEST_F(HgmFrameVoterTest, TestUpdateVoteRule, Function | SmallTest | Level1)
     std::string screenStrategyId2 = "LTPO-test";
     int32_t mode = 1;
     int32_t mode2 = 1;
-    std::string strMode = 1;
+    std::string strMode = "1";
 
     std::shared_ptr<PolicyConfigData> policyConfigData = std::move(HgmCore::Instance().mPolicyConfigData_);
     HgmCore::Instance().mPolicyConfigData_ == nullptr;
@@ -450,7 +450,7 @@ HWTEST_F(HgmFrameVoterTest, TestUpdateVoteRule, Function | SmallTest | Level1)
     hgmFrameVoter.UpdateVoteRule(screenStrategyId, mode);
     EXPECT_EQ(hgmFrameVoter.multiAppStrategy_.disableSafeVote_, false);
 
-    PolicyConfigData::StrategyConfigs strategyConfigs;
+    PolicyConfigData::StrategyConfigMap strategyConfigs;
     strategyConfigs["1"] = { .min = OLED_NULL_HZ, .max = OLED_120_HZ, .dynamicMode = DynamicModeType::TOUCH_ENABLED};
     HgmCore::Instance().mPolicyConfigData_->strategyConfigs_ = strategyConfigs;
     EXPECT_EQ(hgmFrameVoter.multiAppStrategy_.disableSafeVote_, true);
