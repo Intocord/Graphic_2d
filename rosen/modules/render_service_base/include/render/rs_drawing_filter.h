@@ -43,9 +43,10 @@ public:
 
     std::string GetDescription() override;
     std::string GetDetailedDescription() override;
-    Drawing::Brush GetBrush() const;
+    Drawing::Brush GetBrush(float brushAlpha = 1.0f) const;
+
     void DrawImageRect(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image> image,
-        const Drawing::Rect& src, const Drawing::Rect& dst);
+        const Drawing::Rect& src, const Drawing::Rect& dst, bool offscreenDraw = false);
     std::vector<std::shared_ptr<RSShaderFilter>> GetShaderFilters() const;
     void InsertShaderFilter(std::shared_ptr<RSShaderFilter> shaderFilter);
     std::shared_ptr<Drawing::ImageFilter> GetImageFilter() const;
@@ -89,9 +90,14 @@ public:
     void PostProcess(Drawing::Canvas& canvas);
 
     void ApplyColorFilter(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image>& image,
-        const Drawing::Rect& src, const Drawing::Rect& dst);
+        const Drawing::Rect& src, const Drawing::Rect& dst, float brushAlpha);
 
 private:
+    void DrawImageRectInternal(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image> image,
+        const Drawing::Rect& src, const Drawing::Rect& dst, float brushAlpha);
+    float PrepareAlphaForOnScreenDraw(RSPaintFilterCanvas& paintFilterCanvas);
+    std::shared_ptr<Drawing::ImageFilter> ProcessImageFilter(float brushAlpha) const;
+
     std::shared_ptr<Drawing::ImageFilter> imageFilter_ = nullptr;
     std::vector<std::shared_ptr<RSShaderFilter>> shaderFilters_;
     uint32_t imageFilterHash_;
