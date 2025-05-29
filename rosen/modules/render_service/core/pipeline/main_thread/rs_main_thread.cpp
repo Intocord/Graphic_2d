@@ -1679,7 +1679,7 @@ void RSMainThread::ConsumeAndUpdateAllNodes()
                 if (instanceNode && instanceNode->IsOnTheTree()) {
                     hasProtectedLayer_ = true;
                     RSDrmUtil::CollectDrmNodes(surfaceNode);
-                    RSDrmUtil::PreAllocateProtectedBuffer(csurfaceNode, surfaceHandler);
+                    RSDrmUtil::PreAllocateProtectedBuffer(surfaceNode, surfaceHandler);
                 }
             }
 #endif

@@ -137,4 +137,37 @@ HWTEST_F(RSDrmUtilTest, PreAllocateProtectedBufferTest004, TestSize.Level1)
     ASSERT_EQ(node->GetAncestorDisplayNode().lock(), displayNode);
     RSDrmUtil::PreAllocateProtectedBuffer(node, node->GetRSSurfaceHandler());
 }
+
+/**
+ * Function: PreAllocateProtectedBuffer
+ * Type: Function
+ * Rank: Important(2)
+ * EnvCondition: N/A
+ * CaseDescription: 1. preSetup: CreateSurfaceNodeWithBuffer ,displaynode and output
+ *                  2. operation: PreAllocateProtectedBuffer
+ *                  3. result: output, node has ancestor, surfaceHandler getbuffer is nullptr,
+ */
+HWTEST_F(RSDrmUtilTest, PreAllocateProtectedBufferTest005, TestSize.Level1)
+{
+    ScreenId screenId = 1;
+    auto hdiOutput = HdiOutput::CreateHdiOutput(screenId);
+    hdiOutput->SetProtectedFrameBufferState(false);
+    auto rsScreen = std::make_shared<impl::RSScreen>(screenId, false, hdiOutput, nullptr);
+    rsScreen->screenType_ = EXTERNAL_TYPE_SCREEN;
+    auto screenManager = CreateOrGetScreenManager();
+    screenManager->MockHdiScreenConnected(rsScreen);
+
+    RSDisplayNodeConfig config;
+    config.screenId = screenId;
+    auto rsContext = std::make_shared<RSContext>();
+    auto displayNode = std::make_shared<RSDisplayRenderNode>(1, config, rsContext->weak_from_this());
+    ASSERT_NE(displayNode, nullptr);
+    displayNode->screenId_ = screenId;
+    auto node = RSTestUtil::CreateSurfaceNodeWithBuffer();
+    node->SetAncestorDisplayNode(displayNode);
+    ASSERT_EQ(node->GetAncestorDisplayNode().lock(), displayNode);
+    auto surfaceHandler = std::make_shared<RSSurfaceHandler>(2);
+    surfaceHandler->buffer_.buffer = nullptr;
+    RSDrmUtil::PreAllocateProtectedBuffer(node, node->GetRSSurfaceHandler());
+}
 }

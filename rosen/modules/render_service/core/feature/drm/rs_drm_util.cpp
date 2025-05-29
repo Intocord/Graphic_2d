@@ -106,10 +106,6 @@ void RSDrmUtil::PreAllocateProtectedBuffer(const std::shared_ptr<RSSurfaceRender
     }
     auto protectedLayerScreenId = ancestor->GetScreenId();
     auto screenManager = CreateOrGetScreenManager();
-    if (UNLIKELY(screenManager == nullptr)) {
-        RS_LOGE("screenManager is NULL");
-        return;
-    }
 
     auto output = screenManager->GetOutput(ToScreenPhysicalId(protectedLayerScreenId));
     if (UNLIKELY(output == nullptr)) {
