@@ -82,7 +82,7 @@ HWTEST_F(HgmFrameVoterTest, TestMergeRangeByPriority, Function | SmallTest | Lev
 HWTEST_F(HgmFrameVoterTest, TestGetVoteRecord, Function | SmallTest | Level1)
 {
     HgmFrameRateManager mgr;
-    auto voteRecord = mgr.hgmFrameVoter_.GetVoteRecord();
+    const auto& voteRecord = mgr.hgmFrameVoter_.GetVoteRecord();
     auto iter = voteRecord.find("VOTER_GAMES");
     EXPECT_NE(iter, voteRecord.end());
 }
@@ -96,7 +96,7 @@ HWTEST_F(HgmFrameVoterTest, TestGetVoteRecord, Function | SmallTest | Level1)
 HWTEST_F(HgmFrameVoterTest, TestGetVoters, Function | SmallTest | Level1)
 {
     HgmFrameRateManager mgr;
-    auto voters = mgr.hgmFrameVoter_.GetVoters();
+    const auto& voters = mgr.hgmFrameVoter_.GetVoters();
     auto iter = std::find(voters.begin(), voters.end(), "VOTER_GAMES");
     EXPECT_NE(iter, voters.end());
 }
