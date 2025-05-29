@@ -3623,7 +3623,7 @@ void RSProperties::GenerateRenderFilterDispersion()
     auto dispersionFilter = std::static_pointer_cast<RSRenderDispersionFilterPara>(
         backgroundRenderFilter_->GetRenderFilterPara(RSUIFilterType::DISPERSION));
     if (!dispersionFilter) {
-        ROSEN_LOGE("RSProperties::GenerateRenderFilterDispersion DISPERSION filter para not found.");
+        ROSEN_LOGE("RSProperties::GenerateRenderFilterDispersion dispersionFilter not found.");
         return;
     }
     if (!dispersionFilter->ParseFilterValues()) {
@@ -3696,7 +3696,7 @@ void RSProperties::GenerateBezierWarpFilter()
     }
     auto bezierWarpFilter = foregroundRenderFilter_->GetRenderFilterPara(RSUIFilterType::BEZIER_WARP);
     if (bezierWarpFilter == nullptr) {
-        ROSEN_LOGE("RSProperties::GenerateBezierWarpFilter bezierWarpFilter para not found.");
+        ROSEN_LOGE("RSProperties::GenerateBezierWarpFilter bezierWarpFilter not found.");
         return;
     }
     if (!bezierWarpFilter->ParseFilterValues()) {

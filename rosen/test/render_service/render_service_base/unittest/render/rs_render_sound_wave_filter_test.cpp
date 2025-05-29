@@ -151,7 +151,6 @@ HWTEST_F(RSRenderSoundWaveFilterTest, GetLeafRenderProperties001, TestSize.Level
 HWTEST_F(RSRenderSoundWaveFilterTest, RSRenderSoundWaveFilterTest001, TestSize.Level1)
 {
     auto filter = std::make_shared<RSRenderSoundWaveFilterPara>(0);
-
     float colorProgress = 1.0f;
     float centerBrightness = 0.5f;
     float soundIntensity = 1.5f;
