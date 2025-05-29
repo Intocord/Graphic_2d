@@ -111,6 +111,7 @@ void HgmMultiAppStrategy::CalcVote()
         .min = OledRefreshRate::OLED_NULL_HZ,
         .max = OledRefreshRate::OLED_120_HZ,
         .dynamicMode = DynamicModeType::TOUCH_ENABLED,
+        .idleFps = OledRefreshRate::OLED_60_HZ,
         .isFactor = false,
         .drawMin = OledRefreshRate::OLED_NULL_HZ,
         .drawMax = OledRefreshRate::OLED_120_HZ,
