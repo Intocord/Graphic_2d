@@ -44,13 +44,15 @@ namespace {
 using ModifierUnmarshallingFunc = RSRenderModifier* (*)(Parcel& parcel);
 
 #define DECLARE_ANIMATABLE_MODIFIER(MODIFIER_NAME, TYPE, MODIFIER_TYPE, DELTA_OP, MODIFIER_TIER, THRESHOLD_TYPE) \
-    { RSModifierType::MODIFIER_TYPE, [](Parcel& parcel) -> RSRenderModifier* {                                   \
+    {                                                                                                            \
+        RSModifierType::MODIFIER_TYPE,                                                                           \
+        [](Parcel& parcel) -> RSRenderModifier* {                                                                \
             std::shared_ptr<RSRenderAnimatableProperty<TYPE>> prop;                                              \
             if (!RSMarshallingHelper::Unmarshalling(parcel, prop)) {                                             \
                 return nullptr;                                                                                  \
             }                                                                                                    \
             auto modifier = new RS##MODIFIER_NAME##RenderModifier(prop);                                         \
-            return ((!modifier) ? nullptr : modifier);                                                           \
+            return modifier;                                                                                     \
         },                                                                                                       \
     },
 

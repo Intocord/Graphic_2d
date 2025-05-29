@@ -160,8 +160,7 @@ namespace OHOS {
             Vector4f(GetData<float>(), GetData<float>(), GetData<float>(), GetData<float>()));
         RSAnimationTraceUtils::GetInstance().ParseRenderPropertyValue(vector4fProperty);
         auto vector4ColorProperty = std::make_shared<RSRenderAnimatableProperty<Vector4<Color>>>(Vector4<Color>(red));
-        RSAnimationTraceUtils::GetInstance().ParseRenderPropertyValue(
-            vector4ColorProperty);
+        RSAnimationTraceUtils::GetInstance().ParseRenderPropertyValue(vector4ColorProperty);
         RRect rect;
         auto invalidProperty = std::make_shared<RSRenderAnimatableProperty<RRect>>(rect);
         RSAnimationTraceUtils::GetInstance().ParseRenderPropertyValue(invalidProperty);

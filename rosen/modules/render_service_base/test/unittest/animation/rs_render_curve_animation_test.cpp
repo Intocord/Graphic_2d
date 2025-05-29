@@ -270,7 +270,7 @@ HWTEST_F(RSRenderCurveAnimationTest, InitValueEstimatorTest001, TestSize.Level1)
     GTEST_LOG_(INFO) << "RSRenderCurveAnimationTest InitValueEstimatorTest001 start";
 
     RSRenderCurveAnimation renderCurveAnimation;
-    auto property = std::make_shared<RSRenderPropertyBase>();
+    auto property = std::make_shared<RSRenderProperty<bool>>();
     renderCurveAnimation.property_ = property;
     renderCurveAnimation.InitValueEstimator();
     EXPECT_TRUE(renderCurveAnimation.valueEstimator_ == nullptr);
@@ -302,7 +302,7 @@ HWTEST_F(RSRenderCurveAnimationTest, InitValueEstimatorTest002, TestSize.Level1)
 HWTEST_F(RSRenderCurveAnimationTest, DumpAnimationInfo001, TestSize.Level1)
 {
     RSRenderCurveAnimation animation;
-    auto property = std::make_shared<RSRenderPropertyBase>();
+    auto property = std::make_shared<RSRenderProperty<bool>>();
     animation.property_ = property;
     std::string out;
     animation.DumpAnimationInfo(out);

@@ -84,7 +84,7 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     rsAnimationRateDecider.GetFrameRateRange();
     PropertyValue propertyVector4F = std::make_shared<RSRenderAnimatableProperty<Vector4f>>(
         Vector4f(), 1, RSPropertyUnit::PIXEL_POSITION);
-    rsAnimationRateDecider.CalculatePreferredRate(propertyVector4F , frameRateGetFunc);
+    rsAnimationRateDecider.CalculatePreferredRate(propertyVector4F, frameRateGetFunc);
     PropertyValue propertyVector2F = std::make_shared<RSRenderAnimatableProperty<Vector2f>>(
         Vector2f(), 1, RSPropertyUnit::PIXEL_POSITION);
     rsAnimationRateDecider.CalculatePreferredRate(propertyVector2F, frameRateGetFunc);

@@ -146,7 +146,7 @@ public:
 
     virtual bool ReadFromParcel(Parcel& parcel);
 
-    std::shared_ptr<RSRenderPropertyBase> GetRenderPropert(RSUIFilterType type) const;
+    std::shared_ptr<RSRenderPropertyBase> GetRenderProperty(RSUIFilterType type) const;
 
     virtual std::vector<std::shared_ptr<RSRenderPropertyBase>> GetLeafRenderProperties();
 
@@ -171,7 +171,7 @@ public:
     }
     RSPropertyType GetPropertyType() const override {return RSPropertyType::INVALID;}
     size_t GetSize() const override {return sizeof(*this);}
-    bool RSB_EXPORT Marshalling(Parcel& parcel) override {return false;}
+    bool Marshalling(Parcel& parcel) override {return false;}
 
 protected:
     RSUIFilterType type_;

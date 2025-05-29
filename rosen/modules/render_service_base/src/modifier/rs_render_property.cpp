@@ -20,6 +20,7 @@
 #include "rs_profiler.h"
 
 #include "pipeline/rs_render_node.h"
+#include "platform/common/rs_log.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -68,18 +69,23 @@ bool RSRenderPropertyBase::Unmarshalling(Parcel& parcel, std::shared_ptr<RSRende
     val.reset();
     RSPropertyType type = RSPropertyType::INVALID;
     if (!RSMarshallingHelper::Unmarshalling(parcel, type)) {
+        ROSEN_LOGE("RSRenderPropertyBase::Unmarshalling: unmarshalling type failed");
         return false;
     }
+    // If the type is RSPropertyType::INVALID, the property will be unmarshalled as a null pointer.
     if (type == RSPropertyType::INVALID) {
         return true;
     }
     bool isAnimatable = false;
     if (!RSMarshallingHelper::Unmarshalling(parcel, isAnimatable)) {
+        ROSEN_LOGE("RSRenderPropertyBase::Unmarshalling: unmarshalling isAnimatable failed");
         return false;
     }
     uint16_t key = static_cast<uint16_t>(isAnimatable) << 8 | static_cast<uint16_t>(type);
     auto it = UnmarshallingFuncs_.find(key);
     if (it == UnmarshallingFuncs_.end()) {
+        ROSEN_LOGE("RSRenderPropertyBase::Unmarshalling: no unmarshalling function for type %d, isAnimatable %d",
+            static_cast<int>(type), isAnimatable);
         return false;
     }
     return (it->second)(parcel, val);

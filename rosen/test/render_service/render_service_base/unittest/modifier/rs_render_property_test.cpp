@@ -119,16 +119,15 @@ HWTEST_F(RSRenderPropertyTest, PropertyOp001, TestSize.Level1)
 template<typename T>
 class MockRSRenderProperty : public RSRenderProperty<T> {
 public:
-    explicit MockRSRenderProperty(const RSPropertyType type) : RSRenderProperty<T>(), type_(type) {}
+    explicit MockRSRenderProperty() : RSRenderProperty<T>() {}
     virtual ~MockRSRenderProperty() = default;
-protected:
-    RSPropertyType type_;
 };
 
 template<typename T>
 class MockRSRenderAnimatableProperty : public RSRenderAnimatableProperty<T> {
 public:
     explicit MockRSRenderAnimatableProperty(const T& value) : RSRenderAnimatableProperty<T>(value) {}
+    explicit MockRSRenderAnimatableProperty() : RSRenderAnimatableProperty<T>() {}
     virtual ~MockRSRenderAnimatableProperty() = default;
     float ToFloat() const
     {
@@ -174,20 +173,20 @@ HWTEST_F(RSRenderPropertyTest, PropertyIPC001, TestSize.Level1)
 
     for (auto& prop : props) {
         MessageParcel parcel;
-        ASSERT_TRUE(RSRenderPropertyBase::Marshalling(parcel, prop));
+        ASSERT_TRUE(RSMarshallingHelper::Marshalling(parcel, prop));
         ASSERT_TRUE(RSRenderPropertyBase::Unmarshalling(parcel, prop));
     }
 
     MessageParcel parcel1;
-    auto intProp = std::make_shared<RSRenderAnimatableProperty<int>>();
+    auto intProp = std::make_shared<RSRenderProperty<int>>();
     std::shared_ptr<RSRenderPropertyBase> tmpProp;
-    ASSERT_FALSE(RSRenderPropertyBase::Marshalling(parcel1, intProp));
+    ASSERT_FALSE(RSMarshallingHelper::Marshalling(parcel1, intProp));
     ASSERT_TRUE(RSRenderPropertyBase::Unmarshalling(parcel1, tmpProp));
 
     MessageParcel parcel2;
     int data = 0;
     parcel2.ParseFrom(data, sizeof(int));
-    ASSERT_FALSE(RSRenderPropertyBase::Marshalling(parcel2, intProp));
+    ASSERT_FALSE(RSMarshallingHelper::Marshalling(parcel2, intProp));
 }
 
 /**
@@ -202,15 +201,15 @@ HWTEST_F(RSRenderPropertyTest, PropertyIPC002, TestSize.Level1)
     props.push_back(std::make_shared<MockRSRenderProperty<Color>>());
     props.push_back(std::make_shared<MockRSRenderProperty<Matrix3f>>());
     props.push_back(std::make_shared<MockRSRenderProperty<Quaternion>>());
-    props.push_back(std::make_shared<MockRSRenderProperty<std::shared_ptr<RSFilter>>>());
     props.push_back(std::make_shared<MockRSRenderProperty<Vector2f>>());
     props.push_back(std::make_shared<MockRSRenderProperty<Vector4f>>());
     props.push_back(std::make_shared<MockRSRenderProperty<Vector4<Color>>>());
     props.push_back(std::make_shared<MockRSRenderProperty<std::shared_ptr<RSRenderFilter>>>());
+    props.push_back(std::make_shared<MockRSRenderProperty<std::shared_ptr<Drawing::DrawCmdList>>>());
 
     for (auto& prop : props) {
         MessageParcel parcel;
-        ASSERT_FALSE(RSRenderPropertyBase::Marshalling(parcel, prop));
+        ASSERT_TRUE(RSMarshallingHelper::Marshalling(parcel, prop));
         ASSERT_TRUE(RSRenderPropertyBase::Unmarshalling(parcel, prop));
     }
 }
@@ -223,7 +222,7 @@ HWTEST_F(RSRenderPropertyTest, PropertyIPC002, TestSize.Level1)
  */
 HWTEST_F(RSRenderPropertyTest, OnChange, TestSize.Level1)
 {
-    std::shared_ptr<RSRenderPropertyBase> base = std::make_shared<RSRenderPropertyBase>();
+    std::shared_ptr<RSRenderPropertyBase> base = std::make_shared<RSRenderProperty<bool>>();
     base->OnChange();
     base->Attach(std::make_shared<RSRenderNode>(1));
     base->modifierType_ = RSModifierType::FOREGROUND_COLOR;
@@ -303,13 +302,13 @@ HWTEST_F(RSRenderPropertyTest, IsNearEqual, TestSize.Level1)
  */
 HWTEST_F(RSRenderPropertyTest, OnChange001, TestSize.Level1)
 {
-    std::shared_ptr<RSRenderPropertyBase> base = std::make_shared<RSRenderPropertyBase>();
+    std::shared_ptr<RSRenderPropertyBase> base = std::make_shared<RSRenderProperty<bool>>();
     Parcel parcel;
     std::vector<std::shared_ptr<RSRenderPropertyBase>> props;
     props.push_back(std::make_shared<MockRSRenderProperty<Color>>());
     
     const std::shared_ptr<RSRenderPropertyBase> val = nullptr;
-    bool ret = base->Marshalling(parcel, val);
+    bool ret = RSMarshallingHelper::Marshalling(parcel, val);
     ASSERT_TRUE(ret);
 }
 
@@ -321,13 +320,13 @@ HWTEST_F(RSRenderPropertyTest, OnChange001, TestSize.Level1)
  */
 HWTEST_F(RSRenderPropertyTest, OnChange002, TestSize.Level1)
 {
-    std::shared_ptr<RSRenderPropertyBase> base = std::make_shared<RSRenderPropertyBase>();
+    std::shared_ptr<RSRenderPropertyBase> base = std::make_shared<RSRenderProperty<bool>>();
     Parcel parcel;
     std::vector<std::shared_ptr<RSRenderPropertyBase>> props;
     props.push_back(std::make_shared<MockRSRenderProperty<Color>>());
     for (auto& prop : props) {
         MessageParcel parcel;
-        ASSERT_FALSE(RSRenderPropertyBase::Marshalling(parcel, prop));
+        ASSERT_FALSE(RSMarshallingHelper::Marshalling(parcel, prop));
         ASSERT_TRUE(RSRenderPropertyBase::Unmarshalling(parcel, prop));
     }
 }

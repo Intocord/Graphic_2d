@@ -151,9 +151,9 @@ bool RSRenderBezierWarpFilterPara::ParseFilterValues()
     std::shared_ptr<RSRenderAnimatableProperty<Vector2f>> ctrlPointProperty;
     for (size_t i = 0; i < BEZIER_WARP_POINT_NUM; ++i) {
         ctrlPointProperty =
-            std::static_pointer_cast<RSRenderAnimatableProperty<Vector2f>>(GetRenderPropert(ctrlPointsType[i]));
+            std::static_pointer_cast<RSRenderAnimatableProperty<Vector2f>>(GetRenderProperty(ctrlPointsType[i]));
         if (ctrlPointProperty == nullptr) {
-            ROSEN_LOGE("RSRenderBezierWarpFilterPara::ParseFilterValues GetRenderPropert nullptr, index:%zu", i);
+            ROSEN_LOGE("RSRenderBezierWarpFilterPara::ParseFilterValues GetRenderProperty nullptr, index:%zu", i);
             return false;
         }
         tmpBezierCtrlPoint = ctrlPointProperty->Get();

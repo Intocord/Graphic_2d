@@ -67,7 +67,7 @@ bool RSRenderPixelMapMaskPara::WriteToParcel(Parcel& parcel)
         return false;
     }
 
-    auto property = GetRenderPropert(RSUIFilterType::PIXEL_MAP_MASK_PIXEL_MAP);
+    auto property = GetRenderProperty(RSUIFilterType::PIXEL_MAP_MASK_PIXEL_MAP);
     if (property == nullptr) {
         ROSEN_LOGE("RSRenderPixelMapMaskPara::WriteToParcel pixel map not found");
         return false;

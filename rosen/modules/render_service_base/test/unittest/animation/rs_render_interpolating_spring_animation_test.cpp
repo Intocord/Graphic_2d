@@ -279,7 +279,7 @@ HWTEST_F(RSRenderInterpolatingSpringAnimationTest, SetFraction001, TestSize.Leve
     EXPECT_TRUE(renderInterpolatingSpringAnimation->IsRunning());
 
     renderInterpolatingSpringAnimation->valueEstimator_ = nullptr;
-    renderInterpolatingSpringAnimation->property_ = std::make_shared<RSRenderPropertyBase>();
+    renderInterpolatingSpringAnimation->property_ = std::make_shared<RSRenderProperty<bool>>();
     renderInterpolatingSpringAnimation->property_->CreateRSValueEstimator(RSValueEstimatorType::CURVE_VALUE_ESTIMATOR);
     EXPECT_FALSE(renderInterpolatingSpringAnimation->valueEstimator_);
 
@@ -494,7 +494,7 @@ HWTEST_F(RSRenderInterpolatingSpringAnimationTest, CalculateVelocity001, TestSiz
 HWTEST_F(RSRenderInterpolatingSpringAnimationTest, DumpAnimationInfo001, TestSize.Level1)
 {
     RSRenderInterpolatingSpringAnimation animation;
-    auto property = std::make_shared<RSRenderPropertyBase>();
+    auto property = std::make_shared<RSRenderProperty<bool>>();
     animation.property_ = property;
     std::string out;
     animation.DumpAnimationInfo(out);

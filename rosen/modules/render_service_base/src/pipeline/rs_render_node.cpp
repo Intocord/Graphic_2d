@@ -2780,12 +2780,12 @@ void RSRenderNode::ResetAccumulateDirtyStatus()
 
 void RSRenderNode::RecordCurDirtyTypes()
 {
-    curDirtyTypes_ |= dirtyTypes_;
+    curDirtyTypes_ |= ~dirtyTypes_;
 }
 
 void RSRenderNode::AccumulateDirtyTypes()
 {
-    dirtyTypes_ |= curDirtyTypes_;
+    dirtyTypes_ |= ~curDirtyTypes_;
 }
 
 void RSRenderNode::ResetAccumulateDirtyTypes()

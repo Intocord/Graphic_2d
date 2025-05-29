@@ -313,26 +313,18 @@ protected:
     inline static const RSPropertyType type_ = RSPropertyType::INVALID;
 
     std::function<void(const std::shared_ptr<RSRenderPropertyBase>&)> updateUIPropertyFunc_;
-    bool RSB_EXPORT Marshalling(Parcel& parcel) override
+    bool Marshalling(Parcel& parcel) override
     {
-        // this static_assert will fail, but I have no idea why
-        // static_assert(RSRenderProperty<T>::type_ != RSPropertyType::INVALID, "RSRenderProperty must be specialized with a valid RSPropertyType");
+        // Planning: use static_assert to limit the types that can be used with RSRenderProperty.
         if constexpr (RSRenderProperty<T>::type_ == RSPropertyType::INVALID) {
             return false;
         }
-        if (!RSMarshallingHelper::Marshalling(parcel, type_)) {
-            return false;
-        }
-        if (!RSMarshallingHelper::Marshalling(parcel, false)) {
-            return false;
-        }
-        if (!RSMarshallingHelper::Marshalling(parcel, GetId())) {
-            return false;
-        }
-        if (!RSMarshallingHelper::Marshalling(parcel, stagingValue_)) {
-            return false;
-        }
-        return true;
+
+        auto result = RSMarshallingHelper::Marshalling(parcel, type_) &&
+                      RSMarshallingHelper::Marshalling(parcel, false) && // for non-animatable properties
+                      RSMarshallingHelper::Marshalling(parcel, GetId()) &&
+                      RSMarshallingHelper::Marshalling(parcel, stagingValue_);
+        return result;
     }
     static bool onUnmarshalling(Parcel& parcel, std::shared_ptr<RSRenderPropertyBase>& val);
     inline static RSPropertyUnmarshallingFuncRegister unmarshallingFuncRegister_ { false, type_, onUnmarshalling };
@@ -425,27 +417,19 @@ protected:
         return std::make_shared<RSSpringValueEstimator<T>>();
     }
 
-    bool RSB_EXPORT Marshalling(Parcel& parcel) override
+    bool Marshalling(Parcel& parcel) override
     {
-        static_assert(RSRenderProperty<T>::type_ != RSPropertyType::INVALID,
-            "RSRenderProperty must be specialized with a valid RSPropertyType");
-        if (!RSMarshallingHelper::Marshalling(parcel, this->type_)) {
-            return false;
-        }
-        if (!RSMarshallingHelper::Marshalling(parcel, true)) {
-            return false;
-        }
-        if (!RSMarshallingHelper::Marshalling(parcel, this->GetId())) {
-            return false;
-        }
-        if (!RSMarshallingHelper::Marshalling(parcel, this->stagingValue_)) {
+        // Planning: use static_assert to limit the types that can be used with RSRenderAnimatableProperty.
+        if constexpr (RSRenderProperty<T>::type_ == RSPropertyType::INVALID) {
             return false;
         }
 
-        if (!RSMarshallingHelper::Marshalling(parcel, GetPropertyUnit())) {
-            return false;
-        }
-        return true;
+        auto result = RSMarshallingHelper::Marshalling(parcel, RSRenderProperty<T>::type_) &&
+                      RSMarshallingHelper::Marshalling(parcel, true) && // for animatable properties
+                      RSMarshallingHelper::Marshalling(parcel, RSRenderProperty<T>::GetId()) &&
+                      RSMarshallingHelper::Marshalling(parcel, RSRenderProperty<T>::stagingValue_) &&
+                      RSMarshallingHelper::Marshalling(parcel, unit_);
+        return result;
     }
     static bool onUnmarshalling(Parcel& parcel, std::shared_ptr<RSRenderPropertyBase>& val);
 

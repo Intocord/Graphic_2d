@@ -452,7 +452,7 @@ bool DoRSPropertyBase(const uint8_t* data, size_t size)
     g_pos = 0;
 
     // test
-    RSPropertyBase propertyBase;
+    RSProperty<float> propertyBase;
     propertyBase.MarkModifierDirty();
     propertyBase.MarkNodeDirty();
     return true;
@@ -470,8 +470,8 @@ bool DoOperator(const uint8_t* data, size_t size)
     g_pos = 0;
 
     // test
-    auto a = std::make_shared<RSProperty<float>>();
-    auto b = std::make_shared<RSProperty<float>>();
+    std::shared_ptr<RSPropertyBase> a = std::make_shared<RSProperty<float>>();
+    std::shared_ptr<RSPropertyBase> b = std::make_shared<RSProperty<float>>();
     a += b;
     a -= b;
     float value = GetData<float>();
@@ -690,7 +690,7 @@ bool DoRSPropertyBase002(const uint8_t* data, size_t size)
     // test
     auto property = std::make_shared<RSProperty<float>>();
     property->GetThreshold();
-    auto rsRenderPropertyBase = std::make_shared<RSRenderPropertyBase>();
+    auto rsRenderPropertyBase = std::make_shared<RSRenderProperty<bool>>();
     property->SetValueFromRender(rsRenderPropertyBase);
     bool isCustom = property->GetIsCustom();
     property->SetIsCustom(isCustom);
