@@ -16,7 +16,7 @@
 #include "ui/rs_surface_extractor.h"
 
 #include "platform/common/rs_log.h"
-
+#include "platform/drawing/rs_surface.h"
 namespace OHOS {
 namespace Rosen {
 std::shared_ptr<RSSurface> RSSurfaceExtractor::ExtractRSSurface(std::shared_ptr<RSSurfaceNode> node)

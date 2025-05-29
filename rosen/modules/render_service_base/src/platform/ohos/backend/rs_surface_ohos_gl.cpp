@@ -17,7 +17,9 @@
 #include "platform/common/rs_log.h"
 #include "window.h"
 #include <hilog/log.h>
-#include "pipeline/rs_render_thread.h"
+#ifdef RS_ENABLE_GPU
+#include "render_context/render_context.h"
+#endif
 
 namespace OHOS {
 namespace Rosen {

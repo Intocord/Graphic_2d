@@ -16,6 +16,7 @@
 #include "animation/rs_interactive_implict_animator.h"
 
 #include "modifier/rs_extended_modifier.h"
+#include "command/rs_animation_command.h"
 #include "platform/common/rs_log.h"
 #include "sandbox_utils.h"
 
