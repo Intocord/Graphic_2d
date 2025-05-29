@@ -1359,13 +1359,13 @@ HWTEST_F(HgmFrameRateMgrTest, ProcessPageUrlVote, Function | SmallTest | Level1)
 HWTEST_F(HgmFrameRateMgrTest, TestCheckNeedUpdateAppOffset, Function | SmallTest | Level1)
 {
     HgmFrameRateManager mgr;
-    mgr.IsNeedUpdateAppOffset_ = false;
+    mgr.isNeedUpdateAppOffset_ = false;
     mgr.touchManager_.state_.store(TouchState::DOWN_STATE);
     mgr.controller_ = std::make_shared<HgmVSyncGeneratorController>(nullptr, nullptr, nullptr);
     mgr.CheckNeedUpdateAppOffset(OLED_60_HZ, OLED_60_HZ);
     mgr.DeliverRefreshRateVote({"VOTER_THERMAL", OLED_60_HZ, OLED_60_HZ, DEFAULT_PID}, true);
     mgr.CheckNeedUpdateAppOffset(OLED_60_HZ, OLED_60_HZ);
-    EXPECT_EQ(mgr.IsNeedUpdateAppOffset_, true);
+    EXPECT_EQ(mgr.isNeedUpdateAppOffset_, true);
 }
 
 /**
@@ -1423,12 +1423,12 @@ HWTEST_F(HgmFrameRateMgrTest, TestHandleTouchTask, Function | SmallTest | Level1
 }
 
 /**
- * @tc.name: TestHandleTouchEvent
- * @tc.desc: Verify the result of HandleTouchEvent
+ * @tc.name: TestHandleSceneEvent
+ * @tc.desc: Verify the result of HandleSceneEvent
  * @tc.type: FUNC
  * @tc.require:
  */
-HWTEST_F(HgmFrameRateMgrTest, TestHandleTouchEvent, Function | SmallTest | Level1)
+HWTEST_F(HgmFrameRateMgrTest, TestHandleSceneEvent, Function | SmallTest | Level1)
 {
     HgmFrameRateManager mgr;
     auto sceneListConfig = mgr.GetMultiAppStrategy().GetScreenSetting();
@@ -1439,25 +1439,26 @@ HWTEST_F(HgmFrameRateMgrTest, TestHandleTouchEvent, Function | SmallTest | Level
     EventInfo info = { .eventName = "VOTER_SCENE", .minRefreshRate = OLED_NULL_HZ, .maxRefreshRate = OLED_MAX_HZ };
     info.eventStatus = true;
     info.description = "SCENE0";
-    mgr.HandleTouchEvent(DEFAULT_PID, info);
+
+    mgr.HandleSceneEvent(DEFAULT_PID, info);
     EXPECT_EQ(mgr.hgmFrameVoter_.ancoScenes_.empty(), false);
-    mgr.HandleTouchEvent(DEFAULT_PID, info);
+    mgr.HandleSceneEvent(DEFAULT_PID, info);
 
     info.eventStatus = false;
-    mgr.HandleTouchEvent(DEFAULT_PID, info);
-    mgr.HandleTouchEvent(DEFAULT_PID, info);
+    mgr.HandleSceneEvent(DEFAULT_PID, info);
+    mgr.HandleSceneEvent(DEFAULT_PID, info);
     EXPECT_EQ(mgr.hgmFrameVoter_.ancoScenes_.empty(), true);
 
     info.eventStatus = true;
     info.description = "SCENE1";
-    mgr.HandleTouchEvent(DEFAULT_PID, info);
-    EXPECT_EQ(mgr.hgmFrameVoter_.gameScenes_.empty(), false);
-    mgr.HandleTouchEvent(DEFAULT_PID, info);
+    mgr.HandleSceneEvent(DEFAULT_PID, info);
+    EXPECT_EQ(mgr.hgmFrameVoter_.ancoScenes_.empty(), false);
+    mgr.HandleSceneEvent(DEFAULT_PID, info);
 
     info.eventStatus = false;
-    mgr.HandleTouchEvent(DEFAULT_PID, info);
-    mgr.HandleTouchEvent(DEFAULT_PID, info);
-    EXPECT_EQ(mgr.hgmFrameVoter_.gameScenes_.empty(), true);
+    mgr.HandleSceneEvent(DEFAULT_PID, info);
+    mgr.HandleSceneEvent(DEFAULT_PID, info);
+    EXPECT_EQ(mgr.hgmFrameVoter_.ancoScenes_.empty(), true);
 }
 
 /**
@@ -1470,7 +1471,6 @@ HWTEST_F(HgmFrameRateMgrTest, TestMarkVoteChange, Function | SmallTest | Level1)
 {
     HgmFrameRateManager mgr;
     mgr.voterTouchEffective_ = true;
-
     mgr.MarkVoteChange();
     mgr.MarkVoteChange("NULL");
     mgr.voterTouchEffective_ = false;
