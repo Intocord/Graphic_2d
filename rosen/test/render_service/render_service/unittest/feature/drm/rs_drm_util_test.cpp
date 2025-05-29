@@ -14,7 +14,7 @@
  */
 
 #include "feature/drm/rs_drm_util.h"
-#include "foundation/graphic/graphic_2d/rosen/test/render_service/render_service/unittest/pipeline/rs_test_util.h"
+#include "pipeline/rs_test_util.h"
 #include "gtest/gtest.h"
 
 #include "screen_manager/rs_screen.h"
