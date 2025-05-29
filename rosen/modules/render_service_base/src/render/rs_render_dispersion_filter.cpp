@@ -216,7 +216,7 @@ void RSRenderDispersionFilterPara::GenerateGEVisualEffect(
         return;
     }
     if (mask_ == nullptr) {
-        ROSEN_LOGW("RSDispersionShaderFilter::GenerateGEVisualEffect mask_ is nullptr.");
+        ROSEN_LOGW("RSRenderDispersionFilterPara::GenerateGEVisualEffect mask_ is nullptr.");
     }
 
     auto dispersionShaderFilter = std::make_shared<Drawing::GEVisualEffect>(

@@ -221,8 +221,7 @@ bool RSRenderColorGradientFilterPara::ParseFilterValues()
         GetRenderPropert(RSUIFilterType::COLOR_GRADIENT_STRENGTH));
     auto maskProperty = std::static_pointer_cast<RSRenderMaskPara>(GetRenderPropert(maskType_));
     if (!colorProperty || !positionProperty || !strengthProperty) {
-        ROSEN_LOGE(
-            "RSRenderColorGradientFilterPara::GenerateRenderFilterColorGradient GetRenderPropert has some nullptr.");
+        ROSEN_LOGE("RSRenderColorGradientFilterPara::ParseFilterValues GetRenderPropert has some nullptr.");
         return false;
     }
     colors_ = colorProperty->Get();
