@@ -8363,4 +8363,23 @@ HWTEST_F(RSNodeTest, UpdateOcclusionCullingStatus001, TestSize.Level1)
     rsNode->UpdateOcclusionCullingStatus(false, id);
     EXPECT_EQ(id, rsNode->GetId());
 }
+
+/**
+ * @tc.name: SetDispalyNodeHDRDiscountFactor
+ * @tc.desc: test results of SetDispalyNodeHDRDiscountFactor
+ * @tc.type: FUNC
+ * @tc.require: issueI9KAZH
+ */
+HWTEST_F(RSNodeTest, SetDispalyNodeHDRDiscountFactor, TestSize.Level1)
+{
+    auto rsNode = RSCanvasNode::Create();
+    float factor = 0.5f; // for test
+    rsNode->SetDisplayNodeHDRDiscountFactor(factor);
+    EXPECT_NE(rsNode->GenerateId(), 1);
+
+    RSDisplayNodeConfig config  = {0, false, 0};
+    RSDisplayNode::SharedPtr displayNode = RSDisplayNode::Create(config);
+    ASSERT_TRUE(displayNode != nullptr);
+    displayNode->SetDisplayNodeHDRDiscountFactor(factor);
+}
 } // namespace OHOS::Rosen
