@@ -32,8 +32,8 @@ public:
     explicit HgmFrameVoter(HgmMultiAppStrategy& multiAppStrategy);
     ~HgmFrameVoter() = default;
 
-    VoteRecord GetVoteRecord() const { return voteRecord_; }
-    std::vector<std::string> GetVoters() const { return voters_; }
+    const VoteRecord& GetVoteRecord() { return voteRecord_; }
+    const std::vector<std::string>& GetVoters() const { return voters_; }
     bool GetVoterGamesEffective() const { return voterGamesEffective_.load(); }
 
     bool IsDragScene() const { return isDragScene_; }
