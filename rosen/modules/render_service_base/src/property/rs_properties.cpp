@@ -186,7 +186,8 @@ static const std::unordered_map<RSModifierType, ResetPropertyFunc> g_propertyRes
     { RSModifierType::SPHERIZE,                             [](RSProperties* prop) { prop->SetSpherize(0.f); }},
     { RSModifierType::LIGHT_UP_EFFECT,                      [](RSProperties* prop) { prop->SetLightUpEffect(1.f); }},
     { RSModifierType::PIXEL_STRETCH,                        [](RSProperties* prop) { prop->SetPixelStretch({}); }},
-    { RSModifierType::PIXEL_STRETCH_PERCENT,                [](RSProperties* prop) { prop->SetPixelStretch({});
+    { RSModifierType::PIXEL_STRETCH_PERCENT,                [](RSProperties* prop) {
+                                                                prop->SetPixelStretch({});
                                                                 prop->SetPixelStretchPercent({}); }},
     { RSModifierType::PIXEL_STRETCH_TILE_MODE,              [](RSProperties* prop) {
                                                                 prop->SetPixelStretchTileMode(0); }},
