@@ -85,7 +85,7 @@ HWTEST_F(HgmFrameVoterTest, TestGetVoteRecord, Function | SmallTest | Level1)
     const auto& voteRecord = mgr.frameVoter_.GetVoteRecord();
     auto iter = voteRecord.find("VOTER_GAMES");
     EXPECT_NE(iter, voteRecord.end());
-    auto iter = voteRecord.find("NULL");
+    iter = voteRecord.find("NULL");
     EXPECT_EQ(iter, voteRecord.end());
 }
 
@@ -101,7 +101,7 @@ HWTEST_F(HgmFrameVoterTest, TestGetVoters, Function | SmallTest | Level1)
     const auto& voters = mgr.frameVoter_.GetVoters();
     auto iter = std::find(voters.begin(), voters.end(), "VOTER_GAMES");
     EXPECT_NE(iter, voters.end());
-    auto iter = std::find(voters.begin(), voters.end(), "NULL");
+    iter = std::find(voters.begin(), voters.end(), "NULL");
     EXPECT_EQ(iter, voters.end());
 }
 
