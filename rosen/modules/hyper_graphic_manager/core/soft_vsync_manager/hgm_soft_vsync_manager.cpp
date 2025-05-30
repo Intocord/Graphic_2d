@@ -229,20 +229,21 @@ uint32_t HgmSoftVSyncManager::GetDrawingFrameRate(const uint32_t refreshRate, co
 
 void HgmSoftVSyncManager::GetVRateMiniFPS(const std::shared_ptr<PolicyConfigData>& configData)
 {
-    if (configData == nullptr) {
+    PolicyConfigVisitor visitor(configData);
+    if (visitor.GetXmlData() == nullptr) {
         HGM_LOGE("GetVRateMiniFPS configData is nullptr use dafault value");
         return;
     }
-    if (configData->vRateControlList_.find(VRATE_CONTROL_MINIFPS) == configData->vRateControlList_.end()) {
+    if (visitor.GetXmlData()->vRateControlList_.find(VRATE_CONTROL_MINIFPS) == visitor.GetXmlData()->vRateControlList_.end()) {
         HGM_LOGE("GetVRateMiniFPS VRATE_CONTROL_MINIFPS config is invalid use dafault value");
         return;
     }
-    if (!XMLParser::IsNumber(configData->vRateControlList_[VRATE_CONTROL_MINIFPS])) {
+    if (!XMLParser::IsNumber(visitor.GetXmlData()->vRateControlList_.at(VRATE_CONTROL_MINIFPS))) {
         HGM_LOGE("GetVRateMiniFPS VRATE_CONTROL_MINIFPS config is Is Not Number use dafault value");
         return;
     }
 
-    vrateControlMinifpsValue_ = static_cast<int32_t>(std::stoi(configData->vRateControlList_[VRATE_CONTROL_MINIFPS]));
+    vrateControlMinifpsValue_ = static_cast<int32_t>(std::stoi(visitor.GetXmlData()->vRateControlList_.at(VRATE_CONTROL_MINIFPS)));
     HGM_LOGI("GetVRateMiniFPS vrateControlMinifpsValue:%{public}d", vrateControlMinifpsValue_);
 }
 

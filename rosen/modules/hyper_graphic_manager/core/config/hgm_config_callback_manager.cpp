@@ -58,8 +58,9 @@ void HgmConfigCallbackManager::RegisterHgmConfigChangeCallback(
     auto screenType = hgmCore.GetFrameRateMgr()->GetCurScreenStrategyId();
     auto settingMode = std::to_string(hgmCore.GetCurrentRefreshRateMode());
     auto configData = hgmCore.GetPolicyConfigData();
-    if (configData != nullptr) {
-        auto dynamicSettingMap = configData->GetAceSceneDynamicSettingMap(screenType, settingMode);
+    PolicyConfigVisitor visitor(configData);
+    if (visitor.GetXmlData() != nullptr) {
+        auto dynamicSettingMap = visitor.GetAceSceneDynamicSettingMap(screenType);
         for (auto& [animType, dynamicSetting] : dynamicSettingMap) {
             for (auto& [animName, dynamicConfig] : dynamicSetting) {
                 data->AddAnimDynamicItem({
@@ -68,8 +69,8 @@ void HgmConfigCallbackManager::RegisterHgmConfigChangeCallback(
         }
     }
 
-    if (configData != nullptr) {
-        for (auto item : configData->pageNameList_) {
+    if (visitor.GetXmlData() != nullptr) {
+        for (auto item : visitor.GetXmlData()->pageNameList_) {
             data->AddPageName(item);
         }
     }
@@ -170,8 +171,9 @@ void HgmConfigCallbackManager::SyncHgmConfigChangeCallback(
     auto screenType = frameRateMgr->GetCurScreenStrategyId();
     auto settingMode = std::to_string(hgmCore.GetCurrentRefreshRateMode());
     auto configData = hgmCore.GetPolicyConfigData();
-    if (configData != nullptr) {
-        auto dynamicSettingMap = configData->GetAceSceneDynamicSettingMap(screenType, settingMode);
+    PolicyConfigVisitor visitor(configData);
+    if (visitor.GetXmlData() != nullptr) {
+        auto dynamicSettingMap = configData.GetAceSceneDynamicSettingMap(screenType);
         for (auto& [animType, dynamicSetting] : dynamicSettingMap) {
             for (auto& [animName, dynamicConfig] : dynamicSetting) {
                 data->AddAnimDynamicItem({
@@ -180,8 +182,8 @@ void HgmConfigCallbackManager::SyncHgmConfigChangeCallback(
         }
     }
 
-    if (configData != nullptr) {
-        for (auto item : configData->pageNameList_) {
+    if (visitor.GetXmlData() != nullptr) {
+        for (auto item : visitor.GetXmlData()->pageNameList_) {
             data->AddPageName(item);
         }
     }

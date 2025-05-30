@@ -75,19 +75,20 @@ void HgmCore::Init()
         hgmFrameRateMgr_ = std::make_unique<HgmFrameRateManager>();
 
         auto newRateMode = static_cast<int32_t>(RSSystemProperties::GetHgmRefreshRateModesEnabled());
+        PolicyConfigVisitor visitor(mPolicyConfigData_);
         if (newRateMode == 0) {
             HGM_LOGI("HgmCore No customer refreshrate mode found, set to xml default");
-            if (mPolicyConfigData_ == nullptr || !XMLParser::IsNumber(mPolicyConfigData_->defaultRefreshRateMode_)) {
+            if (visitor.GetXmlData() == nullptr || !XMLParser::IsNumber(visitor.GetXmlData()->defaultRefreshRateMode_)) {
                 HGM_LOGE("HgmCore failed to get parsed data");
             } else {
-                customFrameRateMode_ = std::stoi(mPolicyConfigData_->defaultRefreshRateMode_);
+                customFrameRateMode_ = std::stoi(visitor.GetXmlData()->defaultRefreshRateMode_);
             }
         } else {
             HGM_LOGI("HgmCore No customer refreshrate mode found: %{public}d", newRateMode);
             customFrameRateMode_ = newRateMode;
             if (customFrameRateMode_ != HGM_REFRESHRATE_MODE_AUTO &&
-                mPolicyConfigData_ != nullptr && mPolicyConfigData_->xmlCompatibleMode_) {
-                customFrameRateMode_ = mPolicyConfigData_->SettingModeId2XmlModeId(customFrameRateMode_);
+                visitor.GetXmlData() != nullptr && visitor.GetXmlData()->xmlCompatibleMode_) {
+                customFrameRateMode_ = visitor.SettingModeId2XmlModeId(customFrameRateMode_);
             }
             CheckCustomFrameRateModeValid();
         }
@@ -344,10 +345,11 @@ int32_t HgmCore::SetRateAndResolution(ScreenId id, int32_t sceneId, int32_t rate
 
 int32_t HgmCore::SetRefreshRateMode(int32_t refreshRateMode)
 {
+    PolicyConfigVisitor visitor(mPolicyConfigData_);
     // setting mode to xml modeid
     if (refreshRateMode != HGM_REFRESHRATE_MODE_AUTO
-        && mPolicyConfigData_ != nullptr && mPolicyConfigData_->xmlCompatibleMode_) {
-        refreshRateMode = mPolicyConfigData_->SettingModeId2XmlModeId(refreshRateMode);
+        && visitor.GetXmlData() != nullptr && visitor.GetXmlData()->xmlCompatibleMode_) {
+        refreshRateMode = visitor.SettingModeId2XmlModeId(refreshRateMode);
     }
     HGM_LOGD("HgmCore set refreshrate mode to : %{public}d", refreshRateMode);
     // change refreshrate mode by setting application
@@ -404,11 +406,12 @@ int32_t HgmCore::AddScreen(ScreenId id, int32_t defaultMode, ScreenSize& screenS
 
     sptr<HgmScreen> newScreen = new HgmScreen(id, defaultMode, screenSize);
     auto configData = HgmCore::Instance().GetPolicyConfigData();
-    if (configData != nullptr) {
+    PolicyConfigVisitor visitor(configData);
+    if (visitor.GetXmlData() != nullptr) {
         auto& hgmScreenInfo = HgmScreenInfo::GetInstance();
         auto isLtpo = hgmScreenInfo.IsLtpoType(hgmScreenInfo.GetScreenType(id));
         std::string curScreenName = "screen" + std::to_string(id) + "_" + (isLtpo ? "LTPO" : "LTPS");
-        for (auto strategyConfig : configData->screenStrategyConfigs_) {
+        for (auto strategyConfig : visitor.GetXmlData()->screenStrategyConfigs_) {
             if (strategyConfig.first.find(curScreenName) == 0) {
                 newScreen->SetSelfOwnedScreenFlag(true);
                 break;
@@ -475,17 +478,19 @@ uint32_t HgmCore::GetScreenCurrentRefreshRate(ScreenId id) const
 
 int32_t HgmCore::GetCurrentRefreshRateMode() const
 {
+    PolicyConfigVisitor visitor(mPolicyConfigData_);
     if (customFrameRateMode_ != HGM_REFRESHRATE_MODE_AUTO
-        && mPolicyConfigData_ != nullptr && mPolicyConfigData_->xmlCompatibleMode_) {
-        return mPolicyConfigData_->XmlModeId2SettingModeId(customFrameRateMode_);
+        && visitor.GetXmlData() != nullptr && visitor.GetXmlData()->xmlCompatibleMode_) {
+        return visitor.XmlModeId2SettingModeId(customFrameRateMode_);
     }
     return customFrameRateMode_;
 }
 
 int32_t HgmCore::GetCurrentRefreshRateModeName() const
 {
-    if (mPolicyConfigData_ != nullptr && mPolicyConfigData_->xmlCompatibleMode_) {
-        return mPolicyConfigData_->GetRefreshRateModeName(customFrameRateMode_);
+    PolicyConfigVisitor visitor(mPolicyConfigData_);
+    if (visitor.GetXmlData() != nullptr && visitor.GetXmlData()->xmlCompatibleMode_) {
+        return visitor.GetRefreshRateModeName(customFrameRateMode_);
     }
     std::map<int32_t, int32_t> modeIdRateMap = {{-1, -1}, {1, 60}, {2, 90}, {3, 120}};
     if (modeIdRateMap.find(customFrameRateMode_) != modeIdRateMap.end()) {

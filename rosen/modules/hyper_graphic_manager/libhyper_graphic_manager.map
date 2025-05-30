@@ -214,6 +214,9 @@
       *HgmVSyncGeneratorController::GetAppOffset*;
       *HgmVSyncGeneratorController::HgmVSyncGeneratorController*;
       *HgmVSyncGeneratorController::~HgmVSyncGeneratorController*;
+      
+      *PolicyConfigVisitor::GetXmlData*;
+      *PolicyConfigVisitor::PolicyConfigVisitor*;
 
       *RSFrameRateVote::CancelVoteRate*;
       *RSFrameRateVote::NotifyRefreshRateEvent*;
