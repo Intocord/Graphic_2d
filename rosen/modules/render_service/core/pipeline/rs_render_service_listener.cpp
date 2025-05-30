@@ -21,6 +21,8 @@
 #include "sync_fence.h"
 #include "pipeline/rs_uni_render_thread.h"
 #include "rs_trace.h"
+#include "screen_manager/rs_screen_manager.h"
+#include "pipeline/rs_hardware_thread.h"
 namespace OHOS {
 namespace Rosen {
 
@@ -117,6 +119,43 @@ void RSRenderServiceListener::OnCleanCache(uint32_t *bufSeqNum)
         RS_LOGD("RsDebug RSRenderServiceListener::OnCleanCache in mainthread node id:%{public}" PRIu64, node->GetId());
         surfaceHandler->ResetPreBuffer();
         node->NeedClearPreBuffer();
+    });
+
+    CleanLayerBufferCache();
+}
+
+void RSRenderServiceListener::CleanLayerBufferCache()
+{
+    auto node = surfaceRenderNode_.lock();
+    if (!node) {
+        RS_LOGD("%{public}s: get node fail", __func__);
+        return;
+    }
+    auto surfaceHandler = node->GetRSSurfaceHandler();
+    if (!surfaceHandler) {
+        RS_LOGD("%{public}s: get surfaceHandler fail", __func__);
+        return;
+    }
+    auto consumer = surfaceHandler->GetConsumer();
+    if (!consumer) {
+        RS_LOGD("%{public}s get consumer fail", __func__);
+        return;
+    }
+    uint64_t surfaceId = consumer->GetUniqueId();
+    RSHardwareThread::Instance().PostTask([surfaceId]() {
+        sptr<RSScreenManager> screenManager = CreateOrGetScreenManager();
+        if (!screenManager) {
+            RS_LOGE("RSRenderServiceListener get screenManager fail!");
+            return;
+        }
+        std::vector<ScreenId> screenIds = screenManager->GetAllScreenIds();
+        for (size_t i = 0; i < screenIds.size(); ++i) {
+            auto output = screenManager->GetOutput(screenIds[i]);
+            if (output == nullptr) {
+                continue;
+            }
+            output->CleanLayerBufferBySurfaceId(surfaceId);
+        }
     });
 }
 

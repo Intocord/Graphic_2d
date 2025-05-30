@@ -91,6 +91,7 @@ public:
     void SetPendingMode(int64_t period, int64_t timestamp);
     void ReleaseLayers(sptr<SyncFence>& releaseFence);
     int32_t GetBufferCacheSize();
+    void CleanLayerBufferBySurfaceId(uint64_t surfaceId);
 
 private:
     HdiDevice *device_ = nullptr;
