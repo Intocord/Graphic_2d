@@ -24,7 +24,9 @@
 #include "common/rs_common_def.h"
 #include "hgm_app_page_url_strategy.h"
 #include "hgm_command.h"
+#include "hgm_frame_voter.h"
 #include "hgm_idle_detector.h"
+#include "hgm_interface.h"
 #include "hgm_multi_app_strategy.h"
 #include "hgm_soft_vsync_manager.h"
 #include "hgm_one_shot_timer.h"
@@ -215,6 +217,7 @@ private:
     void GetAncoLowBrightVec(const std::shared_ptr<PolicyConfigData>& configData);
     void GetStylusVec(const std::shared_ptr<PolicyConfigData>& configData);
     void DeliverRefreshRateVote(const VoteInfo& voteInfo, bool eventStatus);
+    void MarkVoteRangeChange(const pid_t& pid, const std::string& voterName, const VoteRange& voteRange);
     void MarkVoteChange(const std::string& voter = "");
     static bool IsCurrentScreenSupportAS();
     void ProcessAdaptiveSync(const std::string& voterName);
@@ -250,6 +253,7 @@ private:
     }
     void FrameRateReportTask(uint32_t leftRetryTimes);
     void CheckNeedUpdateAppOffset(uint32_t refreshRate, uint32_t controllerRate);
+    void InitHgmFrameVoter();
 
     std::atomic<uint32_t> currRefreshRate_ = 0;
 
@@ -305,6 +309,7 @@ private:
     HgmTouchManager touchManager_;
     HgmPointerManager pointerManager_;
     HgmSoftVSyncManager softVSyncManager_;
+    std::shared_ptr<HgmFrameVoter> hgmFrameVoter_{ nullptr };
     std::atomic<bool> voterTouchEffective_ = false;
     std::atomic<bool> voterGamesEffective_ = false;
     // For the power consumption module, only monitor touch up 3s and 600ms without flashing frames

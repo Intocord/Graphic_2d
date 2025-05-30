@@ -104,9 +104,52 @@ HgmFrameRateManager::HgmFrameRateManager()
     }),
     voters_(std::begin(VOTER_NAME), std::end(VOTER_NAME))
 {
-    for (auto &voter : VOTER_NAME) {
-        voteRecord_[voter] = {{}, true};
-    }
+    InitHgmFrameVoter();
+}
+
+void HgmFrameRateManager::InitHgmFrameVoter()
+{
+    auto hgmVoteNode = std::make_shared<HgmVoteNode>(multiAppStrategy_, "root");
+    auto voterThermal = std::make_shared<HgmVoteNode>(multiAppStrategy_, "VOTER_THERMAL");
+    auto voterVirtualDisplayForCar = std::make_shared<HgmVoteNode>(multiAppStrategy_, "VOTER_VIRTUALDISPLAY_FOR_CAR");
+    auto voterVirtualDisplay = std::make_shared<HgmVoteNode>(multiAppStrategy_, "VOTER_VIRTUALDISPLAY");
+    auto voterMutiPhysicalScreen = std::make_shared<HgmVoteNode>(multiAppStrategy_, "VOTER_MUTIPHYSICALSCREEN");
+    auto voterMutiSelfOwnedScreen = std::make_shared<HgmVoteNode>(multiAppStrategy_, "VOTER_MULTISELFOWNEDSCREEN");
+    auto voterPowerMode = std::make_shared<HgmVoteNode>(multiAppStrategy_, "VOTER_POWER_MODE");
+    auto voterDisplayEngine = std::make_shared<HgmVoteNode>(multiAppStrategy_, "VOTER_DISPLAY_ENGINE");
+    auto voterGames = std::make_shared<HgmVoteNode>(multiAppStrategy_, "VOTER_GAMES");
+    auto voterAnco = std::make_shared<HgmVoteNode>(multiAppStrategy_, "VOTER_ANCO");
+    auto voterPageUrl = std::make_shared<HgmVoteNode>(multiAppStrategy_, "VOTER_PAGE_URL");
+    auto voterPackages = std::make_shared<HgmVoteNode>(multiAppStrategy_, "VOTER_PACKAGES");
+    auto voterLtpo = std::make_shared<HgmVoteNode>(multiAppStrategy_, "VOTER_LTPO");
+    auto voterTouch = std::make_shared<HgmVoteNode>(multiAppStrategy_, "VOTER_TOUCH", HgmMergeStrategy::MAX);
+    auto voterPointer = std::make_shared<HgmVoteNode>(multiAppStrategy_, "VOTER_POINTER", HgmMergeStrategy::MAX);
+    auto voterScene = std::make_shared<HgmVoteNode>(multiAppStrategy_, "VOTER_SCENE", HgmMergeStrategy::MAX);
+    auto voterVideo = std::make_shared<HgmVoteNode>(multiAppStrategy_, "VOTER_VIDEO", HgmMergeStrategy::MAX);
+    auto voterIdle = std::make_shared<HgmVoteNode>(multiAppStrategy_, "VOTER_IDLE");
+    voterLtpo->AddChild(voterTouch);
+    voterLtpo->AddChild(voterPointer);
+    voterLtpo->AddChild(voterScene);
+    voterLtpo->AddChild(voterVideo);
+    hgmVoteNode->AddChild(voterThermal);
+    hgmVoteNode->AddChild(voterVirtualDisplayForCar);
+    hgmVoteNode->AddChild(voterVirtualDisplay);
+    hgmVoteNode->AddChild(voterMutiPhysicalScreen);
+    hgmVoteNode->AddChild(voterMutiSelfOwnedScreen);
+    hgmVoteNode->AddChild(voterPowerMode);
+    hgmVoteNode->AddChild(voterDisplayEngine);
+    hgmVoteNode->AddChild(voterGames);
+    hgmVoteNode->AddChild(voterAnco);
+    hgmVoteNode->AddChild(voterPageUrl);
+    hgmVoteNode->AddChild(voterPackages);
+    hgmVoteNode->AddChild(voterLtpo);
+    hgmVoteNode->AddChild(voterIdle);
+    hgmFrameVoter_ = std::make_shared<HgmFrameVoter>(hgmVoteNode);
+
+    hgmFrameVoter_->SetChangeRangeCallback([this] (const pid_t& pid,
+        const std::string& voterName, const VoteRange& voteRange) {
+        MarkVoteRangeChange(pid, voterName, voteRange);
+    });
 }
 
 void HgmFrameRateManager::Init(sptr<VSyncController> rsController,
@@ -1268,14 +1311,17 @@ void HgmFrameRateManager::HandleMultiSelfOwnedScreenEvent(pid_t pid, EventInfo e
         eventInfo.eventStatus);
 }
 
-void HgmFrameRateManager::MarkVoteChange(const std::string& voter)
+void HgmFrameRateManager::MarkVoteRangeChange(const pid_t& pid, const std::string& voterName, const VoteRange& voteRange)
 {
-    if (auto iter = voteRecord_.find(voter);
-        voter != "" && (iter == voteRecord_.end() || !iter->second.second) && !voterTouchEffective_) {
-        return;
-    }
+    VoteInfo resultVoteInfo;
+    resultVoteInfo.voterName = voterName;
+    resultVoteInfo.pid = pid;
+    SetResultVoteInfo(resultVoteInfo, voteRange.first, voteRange.second);
+    ProcessAdaptiveSync(resultVoteInfo.voterName);
 
-    VoteInfo resultVoteInfo = ProcessRefreshRateVote();
+    auto sampler = CreateVSyncSampler();
+    sampler->SetAdaptive(isAdaptive_.load() == SupportASStatus::SUPPORT_AS);
+
     if (lastVoteInfo_ == resultVoteInfo) {
         if (!voterTouchEffective_) {
             return;
@@ -1314,6 +1360,22 @@ void HgmFrameRateManager::MarkVoteChange(const std::string& voter)
     ReportHiSysEvent(resultVoteInfo);
 }
 
+void HgmFrameRateManager::MarkVoteChange(const std::string& voter)
+{
+    auto lastNode = hgmFrameVoter_->GetLastNode().lock();
+    if (!lastNode) {
+        return;
+    }
+    auto& voteInfos = lastNode->GetVoteInfosRef();
+    pid_t pid = 0;
+    VoteRange voteRange{ OLED_NULL_HZ, OLED_NULL_HZ };
+    if (!voteInfos.GetFirstValidVoteRange(pid, voteRange)) {
+        return;
+    }
+    std::string voterName = lastNode->GetName();
+    MarkVoteRangeChange(pid, voterName, voteRange);
+}
+
 void HgmFrameRateManager::DeliverRefreshRateVote(const VoteInfo& voteInfo, bool eventStatus)
 {
     RS_TRACE_NAME_FMT("Deliver voter:%s(pid:%d extInfo:%s), status:%u, value:[%d-%d]",
@@ -1324,51 +1386,12 @@ void HgmFrameRateManager::DeliverRefreshRateVote(const VoteInfo& voteInfo, bool 
             voteInfo.voterName.c_str(), voteInfo.pid, voteInfo.extInfo.c_str(), voteInfo.min, voteInfo.max);
         return;
     }
-
-    voteRecord_.try_emplace(voteInfo.voterName, std::pair<std::vector<VoteInfo>, bool>({{}, true}));
-    auto& vec = voteRecord_[voteInfo.voterName].first;
-
-    auto voter = voteInfo.voterName != "VOTER_PACKAGES" ? voteInfo.voterName : "";
-
-    // clear
-    if ((voteInfo.pid == 0) && (eventStatus == REMOVE_VOTE)) {
-        if (!vec.empty()) {
-            vec.clear();
-            MarkVoteChange(voter);
-        }
-        return;
-    }
-
-    for (auto it = vec.begin(); it != vec.end(); it++) {
-        if ((*it).pid != voteInfo.pid) {
-            continue;
-        }
-
-        if (eventStatus == REMOVE_VOTE) {
-            // remove
-            it = vec.erase(it);
-            MarkVoteChange(voter);
-            return;
-        } else {
-            if ((*it).min != voteInfo.min || (*it).max != voteInfo.max) {
-                // modify
-                vec.erase(it);
-                vec.push_back(voteInfo);
-                MarkVoteChange(voter);
-            } else if (voteInfo.voterName == "VOTER_PACKAGES") {
-                // force update cause VOTER_PACKAGES is flag of safe_voter
-                MarkVoteChange(voter);
-            }
-            return;
-        }
-    }
-
-    // add
-    if (eventStatus == ADD_VOTE) {
-        pidRecord_.insert(voteInfo.pid);
-        vec.push_back(voteInfo);
-        MarkVoteChange(voter);
-    }
+    EventInfo eventInfo;
+    eventInfo.eventName = voteInfo.voterName;
+    eventInfo.minRefreshRate = voteInfo.min;
+    eventInfo.maxRefreshRate = voteInfo.max;
+    eventInfo.eventStatus = eventStatus;
+    hgmFrameVoter_->DeliverVote(voteInfo.pid, eventInfo);
 }
 
 std::pair<bool, bool> HgmFrameRateManager::MergeRangeByPriority(VoteRange& rangeRes, const VoteRange& curVoteRange)
