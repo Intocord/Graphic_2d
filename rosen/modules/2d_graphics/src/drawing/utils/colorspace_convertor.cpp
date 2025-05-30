@@ -21,6 +21,9 @@ namespace Drawing {
 std::shared_ptr<OHOS::Rosen::Drawing::ColorSpace> ColorSpaceConvertor::ColorSpaceConvertToDrawingColorSpace(
     std::shared_ptr<OHOS::ColorManager::ColorSpace> colorspace)
 {
+    if (colorspace == nullptr) {
+        return nullptr;
+    }
     OHOS::ColorManager::Matrix3x3 toXYZ = colorspace->GetRGBToXYZ();
     OHOS::ColorManager::TransferFunc transferFunc = colorspace->GetTransferFunction();
     OHOS::Rosen::Drawing::CMSTransferFunction drawingTransferFunc = {
