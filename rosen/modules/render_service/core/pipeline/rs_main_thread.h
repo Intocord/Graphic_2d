@@ -367,7 +367,7 @@ public:
     void UnRegisterUIExtensionCallback(pid_t pid);
 
     void SetAncoForceDoDirect(bool direct);
-    
+
     bool IsFirstFrameOfOverdrawSwitch() const
     {
         return isOverDrawEnabledOfCurFrame_ != isOverDrawEnabledOfLastFrame_;
@@ -410,6 +410,12 @@ public:
             RSMainThread::Instance()->EndGPUDraw();
         }
     };
+
+    void AddToUnmappedMirrorCacheSet(int32_t bufferId)
+    {
+        std::lock_guard<std::mutex> lock(unmappedCacheSetMutex_);
+        unmappedVirScreenCacheSet_.insert(bufferId);
+    }
 
     void AddToUnmappedCacheSet(int32_t bufferId)
     {
@@ -563,7 +569,8 @@ private:
     std::map<pid_t, std::vector<std::unique_ptr<RSTransactionData>>> cachedSkipTransactionDataMap_;
     std::unordered_map<pid_t, uint64_t> transactionDataLastWaitTime_;
 
-    std::set<int32_t> unmappedCacheSet_ = {};
+    std::set<int32_t> unmappedCacheSet_ = {}; // must protected by unmappedCacheSetMutex_
+    std::set<int32_t> unmappedVirScreenCacheSet_ = {}; // must protected by unmappedCacheSetMutex_
     std::mutex unmappedCacheSetMutex_;
     std::atomic<int> gpuDrawCount_ = 0;
     uint64_t curTime_ = 0;

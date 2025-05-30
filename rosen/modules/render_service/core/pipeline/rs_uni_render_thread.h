@@ -189,6 +189,7 @@ public:
         std::lock_guard<std::mutex> lock(nodeListMutex_);
         return whiteList_;
     }
+    void DumpVkImageInfo(std::string &dumpString);
 
 private:
     RSUniRenderThread();
