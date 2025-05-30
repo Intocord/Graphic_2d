@@ -18,7 +18,7 @@
 #include <map>
 #include "include/core/SkFontTypes.h"
 #include "include/core/SkPaint.h"
-#endif
+
 #include "include/core/SkRSXform.h"
 #include "include/core/SkSerialProcs.h"
 
