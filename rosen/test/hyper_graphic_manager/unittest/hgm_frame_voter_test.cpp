@@ -82,7 +82,7 @@ HWTEST_F(HgmFrameVoterTest, TestMergeRangeByPriority, Function | SmallTest | Lev
 HWTEST_F(HgmFrameVoterTest, TestGetVoteRecord, Function | SmallTest | Level1)
 {
     HgmFrameRateManager mgr;
-    const auto& voteRecord = mgr.hgmFrameVoter_.GetVoteRecord();
+    const auto& voteRecord = mgr.frameVoter_.GetVoteRecord();
     auto iter = voteRecord.find("VOTER_GAMES");
     EXPECT_NE(iter, voteRecord.end());
     auto iter = voteRecord.find("NULL");
@@ -98,7 +98,7 @@ HWTEST_F(HgmFrameVoterTest, TestGetVoteRecord, Function | SmallTest | Level1)
 HWTEST_F(HgmFrameVoterTest, TestGetVoters, Function | SmallTest | Level1)
 {
     HgmFrameRateManager mgr;
-    const auto& voters = mgr.hgmFrameVoter_.GetVoters();
+    const auto& voters = mgr.frameVoter_.GetVoters();
     auto iter = std::find(voters.begin(), voters.end(), "VOTER_GAMES");
     EXPECT_NE(iter, voters.end());
     auto iter = std::find(voters.begin(), voters.end(), "NULL");
@@ -114,10 +114,10 @@ HWTEST_F(HgmFrameVoterTest, TestGetVoters, Function | SmallTest | Level1)
 HWTEST_F(HgmFrameVoterTest, TestGetVoterGamesEffective, Function | SmallTest | Level1)
 {
     HgmFrameRateManager mgr;
-    mgr.hgmFrameVoter_.voterGamesEffective_ = false;
-    EXPECT_EQ(mgr.hgmFrameVoter_.GetVoterGamesEffective(), false);
-    mgr.hgmFrameVoter_.voterGamesEffective_ = true;
-    EXPECT_EQ(mgr.hgmFrameVoter_.GetVoterGamesEffective(), true);
+    mgr.frameVoter_.voterGamesEffective_ = false;
+    EXPECT_EQ(mgr.frameVoter_.GetVoterGamesEffective(), false);
+    mgr.frameVoter_.voterGamesEffective_ = true;
+    EXPECT_EQ(mgr.frameVoter_.GetVoterGamesEffective(), true);
 }
 
 /**
@@ -129,10 +129,10 @@ HWTEST_F(HgmFrameVoterTest, TestGetVoterGamesEffective, Function | SmallTest | L
 HWTEST_F(HgmFrameVoterTest, TestDragScene, Function | SmallTest | Level1)
 {
     HgmFrameRateManager mgr;
-    mgr.hgmFrameVoter_.SetDragScene(false);
-    EXPECT_EQ(mgr.hgmFrameVoter_.IsDragScene(), false);
-    mgr.hgmFrameVoter_.SetDragScene(true);
-    EXPECT_EQ(mgr.hgmFrameVoter_.IsDragScene(), true);
+    mgr.frameVoter_.SetDragScene(false);
+    EXPECT_EQ(mgr.frameVoter_.IsDragScene(), false);
+    mgr.frameVoter_.SetDragScene(true);
+    EXPECT_EQ(mgr.frameVoter_.IsDragScene(), true);
 }
 
 /**
