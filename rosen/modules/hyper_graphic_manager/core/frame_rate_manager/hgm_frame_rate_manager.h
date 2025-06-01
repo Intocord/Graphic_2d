@@ -313,7 +313,7 @@ private:
     uint32_t lastLTPORefreshRate_ = 0;
     long lastLTPOVoteTime_ = 0;
 
-    std::atomic<bool> needForceUpdateUniRender_ = false;
+    bool needForceUpdateUniRender_ = false;
 };
 } // namespace Rosen
 } // namespace OHOS

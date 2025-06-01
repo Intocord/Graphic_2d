@@ -65,9 +65,17 @@ private:
             markVoteChange_(voter);
         }
     }
+    bool NeedSkipVoterTouch()
+    {
+        if (existVoterLTPO_ || isTouchUpLTPOFirst_) {
+            return true;
+        }
+        return false;
+    }
 
     bool isDragScene_ = false;
-    bool isTouchUpLTPOFirst_ = false;
+    bool existVoterLTPO_ = false;
+    bool isTouchUpLTPOFirst_ = true;
     std::atomic<bool> voterGamesEffective_ = false;
     std::unordered_set<pid_t> pidRecord_;
     VoteRecord voteRecord_;

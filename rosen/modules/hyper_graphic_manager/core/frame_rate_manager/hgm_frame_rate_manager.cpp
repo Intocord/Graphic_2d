@@ -215,10 +215,10 @@ void HgmFrameRateManager::InitTouchManager()
         };
         touchManager_.RegisterEnterStateCallback(TouchState::DOWN_STATE,
             [this, updateTouchToMultiAppStrategy] (TouchState lastState, TouchState newState) {
+            needForceUpdateUniRender_ = true;
             updateTouchToMultiAppStrategy(newState);
             startCheck_.store(false);
             voterTouchEffective_.store(true);
-            needForceUpdateUniRender_ = true;
         });
         touchManager_.RegisterEnterStateCallback(TouchState::IDLE_STATE,
             [this, updateTouchToMultiAppStrategy] (TouchState lastState, TouchState newState) {
@@ -231,8 +231,6 @@ void HgmFrameRateManager::InitTouchManager()
         touchManager_.RegisterEnterStateCallback(TouchState::UP_STATE,
             [this, updateTouchToMultiAppStrategy] (TouchState lastState, TouchState newState) {
             frameVoter_.SetTouchUpLTPOFirst(true);
-            PolicyConfigData::StrategyConfig strategyConfig;
-            multiAppStrategy_.GetVoteRes(strategyConfig);
             HgmTaskHandleThread::Instance().PostEvent(UP_TIME_OUT_TASK_ID, [this] () {
                 frameVoter_.SetTouchUpLTPOFirst(false);
                 startCheck_.store(true);
@@ -316,7 +314,8 @@ void HgmFrameRateManager::UpdateAppSupportedState()
 {
     PolicyConfigData::StrategyConfig config;
     if (multiAppStrategy_.GetFocusAppStrategyConfig(config) == EXEC_SUCCESS &&
-        config.dynamicMode == DynamicModeType::TOUCH_EXT_ENABLED) {
+        (config.dynamicMode == DynamicModeType::TOUCH_EXT_ENABLED ||
+         config.dynamicMode == DynamicModeType::TOUCH_EXT_ENABLED_LTPO_FIRST)) {
         idleDetector_.SetAppSupportedState(true);
     } else {
         idleDetector_.SetAppSupportedState(false);
@@ -1272,7 +1271,10 @@ void HgmFrameRateManager::MarkVoteChange(const std::string& voter)
     }
 
     if (needForceUpdateUniRender_) {
-        forceUpdateCallback_(false, true);
+        needForceUpdateUniRender_ = false;
+        if (forceUpdateCallback_) {
+            forceUpdateCallback_(false, true);
+        }
     }
 
     // max used here

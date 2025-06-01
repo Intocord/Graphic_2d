@@ -223,6 +223,7 @@
       *HgmFrameVoter::GetVoterGamesEffective*;
       *HgmFrameVoter::IsDragScene*;
       *HgmFrameVoter::SetDragScene*;
+      *HgmFrameVoter::SetTouchUpLTPOFirst*;
       *HgmFrameVoter::CleanVote*;
       *HgmFrameVoter::DeliverVote*;
       *HgmFrameVoter::ProcessVote*;
