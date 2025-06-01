@@ -515,45 +515,18 @@ HWTEST(RSUniRenderProcessorTest, HandleTunnelLayerParameters001, TestSize.Level1
     auto renderProcessor = std::make_shared<RSUniRenderProcessor>();
     ASSERT_NE(renderProcessor, nullptr);
     RSSurfaceRenderParams params(0);
-    LayerInfoPtr layer = nullptr;
-    renderProcessor->HandleTunnelLayerParameters(params, layer);
-    EXPECT_EQ(layer, nullptr);
-}
  
-/**
- * @tc.name: HandleTunnelLayerParameters002
- * @tc.desc: Test RSUniRenderProcessorTest.HandleTunnelLayerParameters
- * @tc.type:FUNC
- * @tc.require:
- */
-HWTEST(RSUniRenderProcessorTest, HandleTunnelLayerParameters002, TestSize.Level1)
-{
-    auto renderProcessor = std::make_shared<RSUniRenderProcessor>();
-    ASSERT_NE(renderProcessor, nullptr);
-    RSSurfaceRenderParams params(0);
-    LayerInfoPtr layer;
+    LayerInfoPtr layer = nullptr;
     params.SetTunnelLayerId(0);
     renderProcessor->HandleTunnelLayerParameters(params, layer);
-    EXPECT_EQ(layer->GetTunnelLayerId(), 0);
-    EXPECT_EQ(layer->GetTunnelLayerProperty(), 0);
-}
  
-/**
- * @tc.name: HandleTunnelLayerParameters003
- * @tc.desc: Test RSUniRenderProcessorTest.HandleTunnelLayerParameters
- * @tc.type:FUNC
- * @tc.require:
- */
-HWTEST(RSUniRenderProcessorTest, HandleTunnelLayerParameters003, TestSize.Level1)
-{
-    auto renderProcessor = std::make_shared<RSUniRenderProcessor>();
-    ASSERT_NE(renderProcessor, nullptr);
-    RSSurfaceRenderParams params(0);
-    LayerInfoPtr layer;
-    params.SetTunnelLayerId(1);
+    params.SetTunnelLayerId(0);
     renderProcessor->HandleTunnelLayerParameters(params, layer);
-    EXPECT_EQ(layer->GetTunnelLayerId(), 1);
-    ASSERT_NE(layer->GetTunnelLayerProperty(), 0);
+ 
+    layer = HdiLayerInfo::CreateHdiLayerInfo();
+    renderProcessor->HandleTunnelLayerParameters(params, layer);
+ 
+    ASSERT_EQ(layer->GetTunnelLayerId(), params.GetTunnelLayerId());
 }
  
 /**
@@ -573,6 +546,7 @@ HWTEST(RSUniRenderProcessorTest, GetLayerInfo001, TestSize.Level1)
     sptr<IConsumerSurface> consumer = nullptr;
     sptr<SyncFence> acquireFence = nullptr;
  
+    EXPECT_EQ(params.GetTunnelLayerId(), 1);
     LayerInfoPtr result = renderProcessor->GetLayerInfo(params, buffer, preBuffer, consumer, acquireFence);
     EXPECT_EQ(result->GetType(), GraphicLayerType::GRAPHIC_LAYER_TYPE_TUNNEL);
 }

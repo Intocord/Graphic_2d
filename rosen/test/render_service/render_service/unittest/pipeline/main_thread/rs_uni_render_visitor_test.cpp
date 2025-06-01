@@ -5080,7 +5080,7 @@ HWTEST_F(RSUniRenderVisitorTest, UpdateHwcNodesIfVisibleForAppTest, TestSize.Lev
 
 /*
  * @tc.name: HandleTunnelLayerId001
- * @tc.desc: Test HandleTunnelLayerId
+ * @tc.desc: Test HandleTunnelLayerId001
  * @tc.type: FUNC
  * @tc.require:
  */
@@ -5094,6 +5094,7 @@ HWTEST_F(RSUniRenderVisitorTest, HandleTunnelLayerId001, TestSize.Level2)
     auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(surfaceConfig);
     ASSERT_NE(surfaceNode, nullptr);
  
+    surfaceNode->SetTunnelLayerId(0);
     rsUniRenderVisitor->HandleTunnelLayerId(*surfaceNode);
     EXPECT_EQ(surfaceNode->GetTunnelLayerId(), 0);
 }
@@ -5115,13 +5116,31 @@ HWTEST_F(RSUniRenderVisitorTest, HandleTunnelLayerId002, TestSize.Level2)
     ASSERT_NE(surfaceNode, nullptr);
  
     surfaceNode->SetTunnelLayerId(1);
+    surfaceNode->stagingRenderParams_ = std::make_unique<RSRenderParams>(0);
     rsUniRenderVisitor->HandleTunnelLayerId(*surfaceNode);
-    const auto nodeParams = static_cast<RSSurfaceRenderParams*>(surfaceNode->GetStagingRenderParams().get());
-    if (nodeParams != nullptr) {
-        EXPECT_EQ(surfaceNode->GetTunnelLayerId(), 1);
-    } else {
-        EXPECT_EQ(surfaceNode->GetTunnelLayerId(), 0);
-    }
+    EXPECT_EQ(surfaceNode->GetTunnelLayerId(), 1);
+}
+ 
+/*
+ * @tc.name: HandleTunnelLayerId003
+ * @tc.desc: Test HandleTunnelLayerId003
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSUniRenderVisitorTest, HandleTunnelLayerId003, TestSize.Level2)
+{
+    auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
+    ASSERT_NE(rsUniRenderVisitor, nullptr);
+ 
+    RSSurfaceRenderNodeConfig surfaceConfig;
+    surfaceConfig.id = 1;
+    auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(surfaceConfig);
+    ASSERT_NE(surfaceNode, nullptr);
+ 
+    surfaceNode->SetTunnelLayerId(1);
+    surfaceNode->stagingRenderParams_ = nullptr;
+    rsUniRenderVisitor->HandleTunnelLayerId(*surfaceNode);
+    EXPECT_EQ(surfaceNode->GetTunnelLayerId(), 1);
 }
 
 /*

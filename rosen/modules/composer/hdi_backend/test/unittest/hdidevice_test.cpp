@@ -211,6 +211,38 @@ HWTEST_F(HdiDeviceTest, LayerFuncs001, Function | MediumTest| Level3)
 }
 
 /*
+* Function: SetTunnelLayerId
+* Type: Function
+* Rank: Important(3)
+* EnvConditions: N/A
+* CaseDescription: 1. call SetTunnelLayerId
+*                  2. check ret
+*/
+HWTEST_F(HdiDeviceTest, SetTunnelLayerId, Function | MediumTest| Level3)
+{
+    uint32_t screenId = 1;
+    uint32_t layerId = 0;
+    uint64_t tunnelId = 0;
+    EXPECT_NE(HdiDeviceTest::hdiDevice_->SetTunnelLayerId(screenId, layerId, tunnelId), GRAPHIC_DISPLAY_SUCCESS);
+}
+ 
+/*
+* Function: SetTunnelLayerProperty
+* Type: Function
+* Rank: Important(3)
+* EnvConditions: N/A
+* CaseDescription: 1. call SetTunnelLayerProperty
+*                  2. check ret
+*/
+HWTEST_F(HdiDeviceTest, SetTunnelLayerProperty, Function | MediumTest| Level3)
+{
+    uint32_t screenId = 1;
+    uint32_t layerId = 0;
+    uint32_t property = 0;
+    EXPECT_NE(HdiDeviceTest::hdiDevice_->SetTunnelLayerProperty(screenId, layerId, property), GRAPHIC_DISPLAY_SUCCESS);
+}
+
+/*
 * Function: LayerFuncs002
 * Type: Function
 * Rank: Important(3)

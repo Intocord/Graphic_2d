@@ -186,51 +186,113 @@ HWTEST_F(HdiLayerTest, SetLayerTunnelHandle001, Function | MediumTest| Level3)
 /*
 * Function: SetTunnelLayerId001
 * Type: Function
-* Rank: Important(1)
+* Rank: Important(3)
 * EnvConditions: N/A
 * CaseDescription: 1. call SetTunnelLayerId()
 *                  2. check ret
 */
-HWTEST_F(HdiLayerTest, SetTunnelLayerId001, Function | MediumTest| Level1)
+HWTEST_F(HdiLayerTest, SetTunnelLayerId001, Function | MediumTest| Level3)
 {
     HdiLayerTest::hdiLayer_->prevLayerInfo_ = nullptr;
+    HdiLayerTest::hdiLayer_->SetTunnelLayerId();
+    EXPECT_CALL(*hdiDeviceMock_, SetTunnelLayerId(_, _, _)).WillRepeatedly(testing::Return(0));
     ASSERT_EQ(HdiLayerTest::hdiLayer_->SetTunnelLayerId(), GRAPHIC_DISPLAY_SUCCESS);
-}
  
-/*
-* Function: SetTunnelLayerId002
-* Type: Function
-* Rank: Important(1)
-* EnvConditions: N/A
-* CaseDescription: 1. call SetTunnelLayerId()
-*                  2. check ret
-*/
-HWTEST_F(HdiLayerTest, SetTunnelLayerId002, Function | MediumTest| Level1)
-{
-    uint32_t devId = 1;
-    uint32_t layerId = 2;
-    uint64_t tunnelId = 3;
  
-    EXPECT_CALL(*hdiDeviceMock_, SetTunnelLayerId(devId, layerId, tunnelId)).WillOnce(Return(0));
-    ASSERT_EQ(HdiLayerTest::hdiLayer_->SetTunnelLayerId(), 0);
+    HdiLayerTest::hdiLayer_->prevLayerInfo_ = HdiLayerInfo::CreateHdiLayerInfo();
+    HdiLayerTest::hdiLayer_->prevLayerInfo_->SetTunnelLayerId(1);
+    HdiLayerTest::layerInfo_->SetTunnelLayerId(1);
+    EXPECT_CALL(*hdiDeviceMock_, SetTunnelLayerId(_, _, _)).WillRepeatedly(testing::Return(0));
+    ASSERT_EQ(HdiLayerTest::hdiLayer_->SetTunnelLayerId(), GRAPHIC_DISPLAY_SUCCESS);
+ 
+    HdiLayerTest::layerInfo_->SetTunnelLayerId(2);
+    EXPECT_CALL(*hdiDeviceMock_, SetTunnelLayerId(_, _, _)).WillRepeatedly(testing::Return(0));
+    ASSERT_EQ(HdiLayerTest::hdiLayer_->SetTunnelLayerId(), GRAPHIC_DISPLAY_SUCCESS);
+ 
+    EXPECT_CALL(*hdiDeviceMock_, SetTunnelLayerId(_, _, _)).WillRepeatedly(testing::Return(-1));
+    ASSERT_EQ(HdiLayerTest::hdiLayer_->SetTunnelLayerId(), -1);
 }
  
 /*
 * Function: SetTunnelLayerProperty001
 * Type: Function
-* Rank: Important(1)
+* Rank: Important(3)
 * EnvConditions: N/A
 * CaseDescription: 1. call SetTunnelLayerProperty()
 *                  2. check ret
 */
-HWTEST_F(HdiLayerTest, SetTunnelLayerProperty001, Function | MediumTest| Level1)
+HWTEST_F(HdiLayerTest, SetTunnelLayerProperty001, Function | MediumTest| Level3)
 {
-    uint32_t devId = 1;
-    uint32_t layerId = 2;
-    uint32_t property = 3;
+    HdiLayerTest::hdiLayer_->prevLayerInfo_ = nullptr;
+    HdiLayerTest::hdiLayer_->SetTunnelLayerProperty();
+    EXPECT_CALL(*hdiDeviceMock_, SetTunnelLayerProperty(_, _, _)).WillRepeatedly(testing::Return(0));
+    ASSERT_EQ(HdiLayerTest::hdiLayer_->SetTunnelLayerProperty(), GRAPHIC_DISPLAY_SUCCESS);
  
-    EXPECT_CALL(*hdiDeviceMock_, SetTunnelLayerProperty(devId, layerId, property)).WillOnce(Return(0));
-    ASSERT_EQ(HdiLayerTest::hdiLayer_->SetTunnelLayerProperty(), 0);
+ 
+    HdiLayerTest::hdiLayer_->prevLayerInfo_ = HdiLayerInfo::CreateHdiLayerInfo();
+    HdiLayerTest::hdiLayer_->prevLayerInfo_->SetTunnelLayerProperty(1);
+    HdiLayerTest::layerInfo_->SetTunnelLayerProperty(1);
+    EXPECT_CALL(*hdiDeviceMock_, SetTunnelLayerProperty(_, _, _)).WillRepeatedly(testing::Return(0));
+    ASSERT_EQ(HdiLayerTest::hdiLayer_->SetTunnelLayerProperty(), GRAPHIC_DISPLAY_SUCCESS);
+ 
+    HdiLayerTest::layerInfo_->SetTunnelLayerProperty(2);
+    EXPECT_CALL(*hdiDeviceMock_, SetTunnelLayerProperty(_, _, _)).WillRepeatedly(testing::Return(0));
+    ASSERT_EQ(HdiLayerTest::hdiLayer_->SetTunnelLayerProperty(), GRAPHIC_DISPLAY_SUCCESS);
+ 
+    EXPECT_CALL(*hdiDeviceMock_, SetTunnelLayerProperty(_, _, _)).WillRepeatedly(testing::Return(-1));
+    ASSERT_EQ(HdiLayerTest::hdiLayer_->SetTunnelLayerProperty(), -1);
+}
+ 
+/*
+* Function: SetTunnelLayerParameters001
+* Type: Function
+* Rank: Important(1)
+* EnvConditions: N/A
+* CaseDescription: 1. call SetTunnelLayerParameters()
+*                  2. check ret
+*/
+HWTEST_F(HdiLayerTest, SetTunnelLayerParameters001, Function | MediumTest| Level1)
+{
+    HdiLayerTest::layerInfo_->SetTunnelLayerId(1);
+    HdiLayerTest::layerInfo_->SetTunnelLayerProperty(1);
+    EXPECT_CALL(*hdiDeviceMock_, SetTunnelLayerId(_, _, _)).WillRepeatedly(testing::Return(0));
+    EXPECT_CALL(*hdiDeviceMock_, SetTunnelLayerProperty(_, _, _)).WillRepeatedly(testing::Return(0));
+    HdiLayerTest::hdiLayer_->SetTunnelLayerParameters();
+ 
+    EXPECT_CALL(*hdiDeviceMock_, SetTunnelLayerId(_, _, _)).WillRepeatedly(testing::Return(-1));
+    EXPECT_CALL(*hdiDeviceMock_, SetTunnelLayerProperty(_, _, _)).WillRepeatedly(testing::Return(0));
+    HdiLayerTest::hdiLayer_->SetTunnelLayerParameters();
+ 
+    EXPECT_CALL(*hdiDeviceMock_, SetTunnelLayerId(_, _, _)).WillRepeatedly(testing::Return(-1));
+    EXPECT_CALL(*hdiDeviceMock_, SetTunnelLayerProperty(_, _, _)).WillRepeatedly(testing::Return(-1));
+    HdiLayerTest::hdiLayer_->SetTunnelLayerParameters();
+ 
+    EXPECT_CALL(*hdiDeviceMock_, SetTunnelLayerId(_, _, _)).WillRepeatedly(testing::Return(0));
+    EXPECT_CALL(*hdiDeviceMock_, SetTunnelLayerProperty(_, _, _)).WillRepeatedly(testing::Return(-1));
+    HdiLayerTest::hdiLayer_->SetTunnelLayerParameters();
+}
+ 
+/*
+* Function: SetTunnelLayerParameters002
+* Type: Function
+* Rank: Important(1)
+* EnvConditions: N/A
+* CaseDescription: 1. call SetTunnelLayerParameters()
+*                  2. check ret
+*/
+HWTEST_F(HdiLayerTest, SetTunnelLayerParameters002, Function | MediumTest| Level1)
+{
+    HdiLayerTest::layerInfo_->SetTunnelLayerId(0);
+    HdiLayerTest::layerInfo_->SetTunnelLayerProperty(0);
+    ASSERT_EQ(HdiLayerTest::hdiLayer_->SetTunnelLayerParameters(), GRAPHIC_DISPLAY_FAILURE);
+ 
+    HdiLayerTest::layerInfo_->SetTunnelLayerId(1);
+    HdiLayerTest::layerInfo_->SetTunnelLayerProperty(0);
+    ASSERT_EQ(HdiLayerTest::hdiLayer_->SetTunnelLayerParameters(), GRAPHIC_DISPLAY_FAILURE);
+ 
+    HdiLayerTest::layerInfo_->SetTunnelLayerId(0);
+    HdiLayerTest::layerInfo_->SetTunnelLayerProperty(1);
+    ASSERT_EQ(HdiLayerTest::hdiLayer_->SetTunnelLayerParameters(), GRAPHIC_DISPLAY_FAILURE);
 }
 
 /*
@@ -305,92 +367,6 @@ HWTEST_F(HdiLayerTest, ClearBufferCache001, Function | MediumTest| Level1)
 {
     HdiLayerTest::hdiLayer_->ClearBufferCache();
     EXPECT_EQ(hdiLayer_->bufferCache_.size(), 0);
-}
-
-/*
- * Function: SetPerFrameParameters001
- * Type: Function
- * Rank: Important(1)
- * EnvConditions: N/A
- * CaseDescription: 1. call SetPerFrameParameters()
- *                  2. check ret
- */
-HWTEST_F(HdiLayerTest, SetPerFrameParameters001, Function | MediumTest| Level1)
-{
-    int32_t result = HdiLayerTest::hdiLayer_->SetPerFrameParameters();
-    EXPECT_EQ(result, GRAPHIC_DISPLAY_SUCCESS);
-}
- 
-/*
- * Function: SetPerFrameParameters002
- * Type: Function
- * Rank: Important(1)
- * EnvConditions: N/A
- * CaseDescription: 1. call SetPerFrameParameters()
- *                  2. check ret
- */
-HWTEST_F(HdiLayerTest, SetPerFrameParameters002, Function | MediumTest| Level1)
-{
-    paramKey_.clear();
-    layerInfo_->SetTunnelLayerId(0);
-    layerInfo_->SetTunnelLayerProperty(0);
-    int32_t result = HdiLayerTest::hdiLayer_->SetPerFrameParameters();
-    EXPECT_EQ(result, GRAPHIC_DISPLAY_SUCCESS);
-    EXPECT_CALL(*hdiDeviceMock_, GetSupportedLayerPerFrameParameterKey()).WillRepeatedly(testing::ReturnRef(paramKey_));
-}
- 
-/*
- * Function: SetPerFrameParameters003
- * Type: Function
- * Rank: Important(1)
- * EnvConditions: N/A
- * CaseDescription: 1. call SetPerFrameParameters()
- *                  2. check ret
- */
-HWTEST_F(HdiLayerTest, SetPerFrameParameters003, Function | MediumTest| Level1)
-{
-    paramKey_.clear();
-    layerInfo_->SetTunnelLayerId(1);
-    layerInfo_->SetTunnelLayerProperty(0);
-    int32_t result = HdiLayerTest::hdiLayer_->SetPerFrameParameters();
-    EXPECT_EQ(result, GRAPHIC_DISPLAY_SUCCESS);
-    EXPECT_CALL(*hdiDeviceMock_, GetSupportedLayerPerFrameParameterKey()).WillRepeatedly(testing::ReturnRef(paramKey_));
-}
- 
-/*
- * Function: SetPerFrameParameters004
- * Type: Function
- * Rank: Important(1)
- * EnvConditions: N/A
- * CaseDescription: 1. call SetPerFrameParameters()
- *                  2. check ret
- */
-HWTEST_F(HdiLayerTest, SetPerFrameParameters004, Function | MediumTest| Level1)
-{
-    paramKey_.clear();
-    layerInfo_->SetTunnelLayerId(0);
-    layerInfo_->SetTunnelLayerProperty(1);
-    int32_t result = HdiLayerTest::hdiLayer_->SetPerFrameParameters();
-    EXPECT_EQ(result, GRAPHIC_DISPLAY_SUCCESS);
-    EXPECT_CALL(*hdiDeviceMock_, GetSupportedLayerPerFrameParameterKey()).WillRepeatedly(testing::ReturnRef(paramKey_));
-}
- 
-/*
- * Function: SetPerFrameParameters005
- * Type: Function
- * Rank: Important(1)
- * EnvConditions: N/A
- * CaseDescription: 1. call SetPerFrameParameters()
- *                  2. check ret
- */
-HWTEST_F(HdiLayerTest, SetPerFrameParameters005, Function | MediumTest| Level1)
-{
-    paramKey_.clear();
-    layerInfo_->SetTunnelLayerId(1);
-    layerInfo_->SetTunnelLayerProperty(1);
-    int32_t result = HdiLayerTest::hdiLayer_->SetPerFrameParameters();
-    EXPECT_EQ(result, GRAPHIC_DISPLAY_SUCCESS);
-    EXPECT_CALL(*hdiDeviceMock_, GetSupportedLayerPerFrameParameterKey()).WillRepeatedly(testing::ReturnRef(paramKey_));
 }
 } // namespace
 } // namespace Rosen
