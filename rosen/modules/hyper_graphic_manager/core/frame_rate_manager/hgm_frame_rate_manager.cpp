@@ -218,7 +218,7 @@ void HgmFrameRateManager::InitTouchManager()
             updateTouchToMultiAppStrategy(newState);
             startCheck_.store(false);
             voterTouchEffective_.store(true);
-            forceUpdateCallback_(false, true);
+            needForceUpdateUniRender_ = true;
         });
         touchManager_.RegisterEnterStateCallback(TouchState::IDLE_STATE,
             [this, updateTouchToMultiAppStrategy] (TouchState lastState, TouchState newState) {
@@ -230,7 +230,11 @@ void HgmFrameRateManager::InitTouchManager()
         });
         touchManager_.RegisterEnterStateCallback(TouchState::UP_STATE,
             [this, updateTouchToMultiAppStrategy] (TouchState lastState, TouchState newState) {
+            frameVoter_.SetTouchUpLTPOFirst(true);
+            PolicyConfigData::StrategyConfig strategyConfig;
+            multiAppStrategy_.GetVoteRes(strategyConfig);
             HgmTaskHandleThread::Instance().PostEvent(UP_TIME_OUT_TASK_ID, [this] () {
+                frameVoter_.SetTouchUpLTPOFirst(false);
                 startCheck_.store(true);
                 UpdateSoftVSync(false);
             }, FIRST_FRAME_TIME_OUT);
@@ -238,6 +242,7 @@ void HgmFrameRateManager::InitTouchManager()
         });
         touchManager_.RegisterExitStateCallback(TouchState::UP_STATE,
             [this] (TouchState lastState, TouchState newState) {
+            frameVoter_.SetTouchUpLTPOFirst(false);
             HgmTaskHandleThread::Instance().RemoveEvent(UP_TIME_OUT_TASK_ID);
             startCheck_.store(false);
         });
@@ -1256,6 +1261,7 @@ void HgmFrameRateManager::MarkVoteChange(const std::string& voter)
 
     VoteInfo resultVoteInfo = ProcessRefreshRateVote();
     if (lastVoteInfo_ == resultVoteInfo) {
+        needForceUpdateUniRender_ = false;
         if (!voterTouchEffective_) {
             return;
         }
@@ -1263,6 +1269,10 @@ void HgmFrameRateManager::MarkVoteChange(const std::string& voter)
         lastVoteInfo_ = resultVoteInfo;
         HGM_LOGI("Strategy:%{public}s Screen:%{public}d Mode:%{public}d -- %{public}s", curScreenStrategyId_.c_str(),
             static_cast<int>(curScreenId_.load()), curRefreshRateMode_, resultVoteInfo.ToSimpleString().c_str());
+    }
+
+    if (needForceUpdateUniRender_) {
+        forceUpdateCallback_(false, true);
     }
 
     // max used here

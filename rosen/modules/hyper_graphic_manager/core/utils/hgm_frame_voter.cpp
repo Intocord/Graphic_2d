@@ -54,6 +54,24 @@ HgmFrameVoter::HgmFrameVoter(HgmMultiAppStrategy& multiAppStrategy)
     }
 }
 
+void HgmFrameVoter::SetTouchUpLTPOFirst(bool isTouchUp)
+{
+    if (!isTouchUp) {
+        isTouchUpLTPOFirst_ = isTouchUp;
+        return;
+    }
+
+    PolicyConfigData::StrategyConfig strategyConfig;
+    HgmErrCode res = multiAppStrategy_->GetVoteRes(strategyConfig);
+    if (res != EXEC_SUCCESS) {
+        return;
+    }
+    if (strategyConfig.dynamicMode == DynamicModeType::TOUCH_EXT_ENABLED_LTPO_FIRST) {
+        isTouchUpLTPOFirst_ = isTouchUp;
+        return;
+    }
+}
+
 void HgmFrameVoter::CleanVote(pid_t pid)
 {
     if (pidRecord_.count(pid) == 0) {
@@ -175,7 +193,7 @@ bool HgmFrameVoter::MergeLtpo2IdleVote(
                 continue;
             }
         }
-        if (isDragScene_ && curVoteInfo.voterName == "VOTER_TOUCH") {
+        if ((isDragScene_ || isTouchUpLTPOFirst_) && curVoteInfo.voterName == "VOTER_TOUCH") {
             continue;
         }
         ProcessVoteLog(curVoteInfo, false);
