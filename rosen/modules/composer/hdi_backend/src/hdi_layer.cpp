@@ -840,13 +840,7 @@ int32_t HdiLayer::SetPerFrameParameters()
             CheckRet(ret, "SetLayerSourceTuning");
         }
     }
-
-    if (layerInfo_->GetTunnelLayerId() && layerInfo_->GetTunnelLayerProperty()) {
-        ret = SetTunnelLayerId();
-        CheckRet(ret, "SetTunnelLayerId");
-        ret = SetTunnelLayerProperty();
-        CheckRet(ret, "SetTunnelLayerProperty");
-    }
+    SetTunnelLayerParameters();
     return ret;
 }
 
@@ -944,6 +938,24 @@ void HdiLayer::ClearBufferCache()
     CheckRet(ret, "ClearLayerBuffer");
     bufferCache_.clear();
     alreadyClearBuffer_ = true;
+}
+
+int32_t HdiLayer::SetTunnelLayerParameters()
+{
+    if (layerInfo_->GetTunnelLayerId() && layerInfo_->GetTunnelLayerProperty()) {
+        int32_t tunnelLayerIdRet = SetTunnelLayerId();
+        if (tunnelLayerIdRet != GRAPHIC_DISPLAY_SUCCESS) {
+            CheckRet(tunnelLayerIdRet, "SetTunnelLayerId");
+            return tunnelLayerIdRet;
+        }
+        int32_t tunnelLayerPropertyRet = SetTunnelLayerProperty();
+        if (tunnelLayerPropertyRet != GRAPHIC_DISPLAY_SUCCESS) {
+            CheckRet(tunnelLayerPropertyRet, "SetTunnelLayerProperty");
+            return tunnelLayerPropertyRet;
+        }
+        return GRAPHIC_DISPLAY_SUCCESS;
+    }
+    return GRAPHIC_DISPLAY_FAILURE;
 }
 } // namespace Rosen
 } // namespace OHOS
