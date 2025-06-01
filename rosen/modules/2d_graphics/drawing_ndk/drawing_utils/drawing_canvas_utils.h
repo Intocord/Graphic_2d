@@ -36,6 +36,8 @@ public:
     static void DrawPixelMapRect(OHOS::Rosen::Drawing::Canvas* canvas, std::shared_ptr<OHOS::Media::PixelMap> pixelMap,
         const OHOS::Rosen::Drawing::Rect* src, const OHOS::Rosen::Drawing::Rect* dst,
         const OHOS::Rosen::Drawing::SamplingOptions* sampling);
+    static void DrawRecordCmd(OHOS::Rosen::Drawing::Canvas* canvas,
+        const std::shared_ptr<OHOS::Rosen::Drawing::RecordCmd> recordCmd, bool canNesting = false);
 };
 
 inline std::shared_ptr<OHOS::Rosen::Drawing::Typeface> g_LoadZhCnTypeface()
