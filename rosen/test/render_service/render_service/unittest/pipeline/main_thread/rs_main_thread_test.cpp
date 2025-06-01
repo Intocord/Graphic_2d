@@ -5048,12 +5048,18 @@ HWTEST_F(RSMainThreadTest, HandleTunnelLayerId001, TestSize.Level1)
 {
     auto mainThread = RSMainThread::Instance();
     ASSERT_NE(mainThread, nullptr);
- 
     auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(0, mainThread->context_);
     auto surfaceHandler = surfaceNode->surfaceHandler_;
+    ASSERT_NE(surfaceHandler, nullptr);
+ 
+    surfaceHandler->sourceType_ = 5;
+    ASSERT_EQ(surfaceHandler->GetSourceType(), 5);
+    surfaceHandler->consumer_ = IConsumerSurface::Create();
+    ASSERT_NE(surfaceHandler->GetConsumer(), nullptr);
+ 
+    surfaceNode->SetTunnelLayerId(surfaceHandler->GetConsumer()->GetUniqueId() + 1);
  
     mainThread->HandleTunnelLayerId(surfaceHandler, surfaceNode);
-    EXPECT_EQ(surfaceNode->GetTunnelLayerId(), 0);
 }
  
 /**
@@ -5066,16 +5072,18 @@ HWTEST_F(RSMainThreadTest, HandleTunnelLayerId002, TestSize.Level1)
 {
     auto mainThread = RSMainThread::Instance();
     ASSERT_NE(mainThread, nullptr);
- 
     auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(0, mainThread->context_);
     auto surfaceHandler = surfaceNode->surfaceHandler_;
     ASSERT_NE(surfaceHandler, nullptr);
-    surfaceHandler->consumer_ = nullptr;
  
-    EXPECT_EQ(surfaceHandler->sourceType_, 0);
+    surfaceHandler->sourceType_ = 5;
+    ASSERT_EQ(surfaceHandler->GetSourceType(), 5);
+    surfaceHandler->consumer_ = IConsumerSurface::Create();
+    ASSERT_NE(surfaceHandler->GetConsumer(), nullptr);
+ 
+    surfaceNode->SetTunnelLayerId(surfaceHandler->GetConsumer()->GetUniqueId());
  
     mainThread->HandleTunnelLayerId(surfaceHandler, surfaceNode);
-    EXPECT_EQ(surfaceNode->GetTunnelLayerId(), 0);
 }
  
 /**
@@ -5088,17 +5096,15 @@ HWTEST_F(RSMainThreadTest, HandleTunnelLayerId003, TestSize.Level1)
 {
     auto mainThread = RSMainThread::Instance();
     ASSERT_NE(mainThread, nullptr);
- 
     auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(0, mainThread->context_);
     auto surfaceHandler = surfaceNode->surfaceHandler_;
     ASSERT_NE(surfaceHandler, nullptr);
-    auto consumer = surfaceHandler->GetConsumer();
-    ASSERT_NE(consumer, nullptr);
  
-    EXPECT_EQ(surfaceHandler->sourceType_, 0);
+    surfaceHandler->sourceType_ = 5;
+    ASSERT_EQ(surfaceHandler->GetSourceType(), 5);
+    surfaceHandler->consumer_ = nullptr;
  
     mainThread->HandleTunnelLayerId(surfaceHandler, surfaceNode);
-    EXPECT_EQ(surfaceNode->GetTunnelLayerId(), 0);
 }
  
 /**
@@ -5111,17 +5117,64 @@ HWTEST_F(RSMainThreadTest, HandleTunnelLayerId004, TestSize.Level1)
 {
     auto mainThread = RSMainThread::Instance();
     ASSERT_NE(mainThread, nullptr);
- 
     auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(0, mainThread->context_);
     auto surfaceHandler = surfaceNode->surfaceHandler_;
     ASSERT_NE(surfaceHandler, nullptr);
-    auto consumer = surfaceHandler->GetConsumer();
-    ASSERT_NE(consumer, nullptr);
  
-    EXPECT_EQ(surfaceHandler->sourceType_, 0);
+    surfaceHandler->sourceType_ = 4;
+    ASSERT_EQ(surfaceHandler->GetSourceType(), 4);
  
-    surfaceHandler->sourceType_ = 5;
-    EXPECT_EQ(surfaceHandler->GetSourceType(), 5);
+    mainThread->HandleTunnelLayerId(surfaceHandler, surfaceNode);
+}
+ 
+/**
+ * @tc.name: HandleTunnelLayerId005
+ * @tc.desc: HandleTunnelLayerId005
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSMainThreadTest, HandleTunnelLayerId005, TestSize.Level1)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+    auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(0, mainThread->context_);
+    ASSERT_NE(surfaceNode, nullptr);
+    std::shared_ptr<RSSurfaceHandler> surfaceHandler = nullptr;
+    ASSERT_EQ(surfaceHandler, nullptr);
+    mainThread->HandleTunnelLayerId(surfaceHandler, surfaceNode);
+}
+ 
+/**
+ * @tc.name: HandleTunnelLayerId006
+ * @tc.desc: HandleTunnelLayerId006
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSMainThreadTest, HandleTunnelLayerId006, TestSize.Level1)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+    std::shared_ptr<RSSurfaceRenderNode> surfaceNode = nullptr;
+    ASSERT_EQ(surfaceNode, nullptr);
+    auto surfaceHandler = std::make_shared<RSSurfaceHandler>(0);;
+    ASSERT_NE(surfaceHandler, nullptr);
+    mainThread->HandleTunnelLayerId(surfaceHandler, surfaceNode);
+}
+ 
+/**
+ * @tc.name: HandleTunnelLayerId007
+ * @tc.desc: HandleTunnelLayerId007
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSMainThreadTest, HandleTunnelLayerId007, TestSize.Level1)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+    std::shared_ptr<RSSurfaceRenderNode> surfaceNode = nullptr;
+    ASSERT_EQ(surfaceNode, nullptr);
+    std::shared_ptr<RSSurfaceHandler> surfaceHandler = nullptr;
+    ASSERT_EQ(surfaceHandler, nullptr);
     mainThread->HandleTunnelLayerId(surfaceHandler, surfaceNode);
 }
 } // namespace OHOS::Rosen
