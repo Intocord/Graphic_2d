@@ -60,6 +60,8 @@ namespace OHOS {
         GraphicHDRMetadataKey key = GetData<GraphicHDRMetadataKey>();
         GraphicPresentTimestamp timestamp = GetData<GraphicPresentTimestamp>();
         uint32_t maskInfo = GetData<uint32_t>();
+        uint64_t tunnelId = GetData<uint64_t>();
+        uint32_t property = GetData<uint32_t>();
 
         // test
         HdiDevice *device = HdiDevice::GetInstance();
@@ -68,6 +70,8 @@ namespace OHOS {
         std::vector<uint8_t> metaDatas2 = {metaData2};
         device->SetLayerMetaDataSet(screenId, layerId, key, metaDatas2);
         device->SetLayerTunnelHandle(screenId, layerId, nullptr);
+        device->SetTunnelLayerId(screenId, layerId, tunnelId);
+        device->SetTunnelLayerProperty(screenId, layerId, property);
         device->GetPresentTimestamp(screenId, layerId, timestamp);
         device->SetLayerMaskInfo(screenId, layerId, maskInfo);
 
