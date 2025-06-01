@@ -316,7 +316,8 @@ void HgmFrameRateManager::UpdateAppSupportedState()
 {
     PolicyConfigData::StrategyConfig config;
     if (multiAppStrategy_.GetFocusAppStrategyConfig(config) == EXEC_SUCCESS &&
-        config.dynamicMode == DynamicModeType::TOUCH_EXT_ENABLED) {
+        (config.dynamicMode == DynamicModeType::TOUCH_EXT_ENABLED ||
+         config.dynamicMode == DynamicModeType::TOUCH_EXT_ENABLED_LTPO_FIRST) {
         idleDetector_.SetAppSupportedState(true);
     } else {
         idleDetector_.SetAppSupportedState(false);
