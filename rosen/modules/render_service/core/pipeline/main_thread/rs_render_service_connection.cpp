@@ -20,7 +20,7 @@
 #include "hgm_command.h"
 #include "hgm_core.h"
 #include "hgm_frame_rate_manager.h"
-#include "offscreen_render/rs_offscreen_render_thread.h"
+#include "offscreen_render/rs_offscreenender_thread.h"
 #include "rs_frame_report.h"
 #include "rs_main_thread.h"
 #include "rs_trace.h"
@@ -2798,6 +2798,7 @@ ErrCode RSRenderServiceConnection::ReportEventResponse(DataBaseRs info)
     auto task = [info]() -> void {
         RSJankStats::GetInstance().SetReportEventResponse(info);
     };
+    RSUifirstFrameRateControl::Instance().SetAnimationStartInfo(info);
 #ifdef RS_ENABLE_GPU
     renderThread_.PostTask(task);
     RSUifirstManager::Instance().OnProcessEventResponse(info);
@@ -2819,6 +2820,7 @@ ErrCode RSRenderServiceConnection::ReportEventComplete(DataBaseRs info)
 
 ErrCode RSRenderServiceConnection::ReportEventJankFrame(DataBaseRs info)
 {
+    RSUifirstFrameRateControl::Instance().SetAnimationEndInfo(info);
 #ifdef RS_ENABLE_GPU
     bool isReportTaskDelayed = renderThread_.IsMainLooping();
     auto task = [info, isReportTaskDelayed]() -> void {

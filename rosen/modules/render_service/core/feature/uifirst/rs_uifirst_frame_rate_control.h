@@ -22,13 +22,36 @@
 namespace OHOS::Rosen {
 class RSUifirstFrameRateControl {
 public:
+    enum class SceneId {
+        LAUNCHER_APP_LAUNCH_FROME_ICON,
+        LAUNCHER_APP_SWIPE_TO_HOME,
+        GESTURE_TO_RECENTS,
+        LAUNCHER_APP_LAUNCH_FROM_RECENT,
+        EXIT_RECENT_2_HOME_ANI,
+        CLEAR_1_RECENT_ANI,
+        CLEAR_ALL_RECENT_ANI,
+        UNKNOWN
+    }
+
+    SceneId hasSceneId(const std::string& sceneId) {
+        if (sceneId == "LAUNCHER_APP_LAUNCH_FROM_ICON") return SceneId::LAUNCHER_APP_LAUNCH_FROM_ICON;
+        if (sceneId == "LAUNCHER_APP_SWIPE_TO_HOME") return SceneId::LAUNCHER_APP_SWIPE_TO_HOME;
+        if (sceneId == "GESTURE_TO_RECENTS") return SceneId::GESTURE_TO_RECENTS;
+        if (sceneId == "LAUNCHER_APP_LAUNCH_FROM_RECENT") return LAUNCHER_APP_LAUNCH_FROM_RECENT;
+        if (sceneId == "EXIT_RECENT_2_HOME_ANI") return EXIT_RECENT_2_HOME_ANI;
+        if (sceneId == "CLEAR_1_RECENT_ANI") return SceneId::CLEAR_1_RECENT_ANI;
+        if (sceneId == "CLEAR_ALL_RECENT_ANI") return SceneId::CLEAR_1_RECENT_ANI;
+        return SceneId::UNKNOWN;
+    }
+
     static RSUifirstFrameRateControl& Instance()
     {
         static RSUifirstFrameRateControl instance;
         return instance;
     }
 
-    void SetAnimationInfo(const EventInfo& eventInfo);
+    void SetAnimationStartInfo(const EventInfo& eventInfo);
+    void SetAnimationEndInfo(const EventInfo& eventInfo);
     bool JudgeMultiSubSurface(RSSurfaceRenderNode& node);
     bool SubThreadFrameDropDecision(RSSurfaceRenderNode& node);
     bool NeedRSUifirstControlFrameDrop(RSSurfaceRenderNode& node);
