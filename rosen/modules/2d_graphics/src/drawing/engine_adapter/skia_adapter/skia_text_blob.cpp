@@ -191,9 +191,7 @@ void SkiaTextBlob::GetDrawingGlyphIDforTextBlob(const TextBlob* blob, std::vecto
             skTextBlob = skiaBlobImpl->GetTextBlob().get();
         }
     }
-#ifndef USE_M133_SKIA
     GetGlyphIDforTextBlob(skTextBlob, glyphIds);
-#endif
 }
 
 Path SkiaTextBlob::GetDrawingPathforTextBlob(uint16_t glyphId, const TextBlob* blob)
@@ -205,14 +203,10 @@ Path SkiaTextBlob::GetDrawingPathforTextBlob(uint16_t glyphId, const TextBlob* b
             skTextBlob = skiaBlobImpl->GetTextBlob().get();
         }
     }
-#ifndef USE_M133_SKIA
     SkPath skPath = GetPathforTextBlob(glyphId, skTextBlob);
     Path path;
     path.GetImpl<SkiaPath>()->SetPath(skPath);
     return path;
-#else
-    return Path();
-#endif
 }
 
 void SkiaTextBlob::GetDrawingPointsForTextBlob(const TextBlob* blob, std::vector<Point>& points)
