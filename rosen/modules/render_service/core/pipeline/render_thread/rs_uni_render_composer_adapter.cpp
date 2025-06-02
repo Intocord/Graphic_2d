@@ -1407,6 +1407,9 @@ LayerInfoPtr RSUniRenderComposerAdapter::CreateLayer(DrawableV2::RSDisplayRender
         return nullptr;
     }
     ComposeInfo info = BuildComposeInfo(displayDrawable, displayDrawable.GetDirtyRects());
+    if (magiRect_ == screenInfo_.activeRect) {
+        info.srcRect.y = 128.0f;
+    }
     RS_OPTIONAL_TRACE_NAME_FMT("CreateLayer displayDrawable dirty:%s zorder:%d bufferFormat:%d",
         RectVectorToString(info.dirtyRects).c_str(), info.zOrder, surfaceHandler->GetBuffer()->GetFormat());
     if (info.buffer) {
@@ -1457,6 +1460,9 @@ LayerInfoPtr RSUniRenderComposerAdapter::CreateLayer(RSDisplayRenderNode& node)
         dirtyRegions.emplace_back(dirtyManager->GetCurrentFrameDirtyRegion());
     }
     ComposeInfo info = BuildComposeInfo(*displayDrawable, dirtyRegions);
+    if (magiRect_ == screenInfo_.activeRect) {
+        info.srcRect.y = 128.0f;
+    }
     RS_OPTIONAL_TRACE_NAME_FMT("CreateLayer displayNode zorder:%d bufferFormat:%d", info.zOrder,
         surfaceHandler->GetBuffer()->GetFormat());
     if (info.buffer) {

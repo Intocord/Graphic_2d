@@ -1768,10 +1768,16 @@ bool RSUniRenderVisitor::InitDisplayInfo(RSDisplayRenderNode& node)
         return false;
     }
     screenInfo_ = screenManager_->QueryScreenInfo(node.GetScreenId());
-    screenRect_ = screenInfo_.activeRect.IsEmpty() ? RectI{0, 0, screenInfo_.width, screenInfo_.height} :
+    auto newRect = RectI(0, 0, 2232, 2048);
+    if (magiRect_ == screenInfo_.activeRect) {
+        screenInfo_ = newRect;
+        curDisplayDirtyManager_->SetActiveSurfaceRect(newRect);
+    } else {
+        screenRect_ = screenInfo_.activeRect.IsEmpty() ? RectI{0, 0, screenInfo_.width, screenInfo_.height} :
         screenInfo_.activeRect;
+        curDisplayDirtyManager_->SetActiveSurfaceRect(screenInfo_.activeRect);
+    }
     curDisplayDirtyManager_->SetSurfaceSize(screenInfo_.width, screenInfo_.height);
-    curDisplayDirtyManager_->SetActiveSurfaceRect(screenInfo_.activeRect);
     screenManager_->SetScreenHasProtectedLayer(currentVisitDisplay_, false);
     allBlackList_ = screenManager_->GetAllBlackList();
     allWhiteList_ = screenManager_->GetAllWhiteList();
@@ -1846,7 +1852,14 @@ CM_INLINE bool RSUniRenderVisitor::BeforeUpdateSurfaceDirtyCalc(RSSurfaceRenderN
         }
         curSurfaceDirtyManager_->Clear();
         curSurfaceDirtyManager_->SetSurfaceSize(screenInfo_.width, screenInfo_.height);
-        curSurfaceDirtyManager_->SetActiveSurfaceRect(screenInfo_.activeRect);
+
+        auto newRect = RectI(0, 0, 2232, 2048);
+        if (magiRect_ == screenInfo_.activeRect) {
+            curDisplayDirtyManager_->SetActiveSurfaceRect(newRect);
+        } else {
+            curDisplayDirtyManager_->SetActiveSurfaceRect(screenInfo_.activeRect);
+        }
+
         filterInGlobal_ = curSurfaceNode_->IsTransparent();
         // update surfaceNode contentDirty and subTreeDirty flag for UIFirst purging policy
         RSMainThread::Instance()->CheckAndUpdateInstanceContentStaticStatus(curSurfaceNode_);
