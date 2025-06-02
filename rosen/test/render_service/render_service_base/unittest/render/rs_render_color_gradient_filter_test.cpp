@@ -175,13 +175,13 @@ HWTEST_F(RSRenderColorGradientFilterTest, RSRenderColorGradientFilterTest001, Te
     EXPECT_FALSE(filter->GetPositions().empty());
     EXPECT_FALSE(filter->GetStrengths().empty());
 
+    auto container = std::make_shared<Drawing::GEVisualEffectContainer>();
     filter->GenerateGEVisualEffect(container);
     EXPECT_FALSE(container->GetFilters().empty());
 
     filter->mask_ = std::make_shared<RSShaderMask>(std::make_shared<RSRenderMaskPara>(RSUIFilterType::RIPPLE_MASK));
     EXPECT_NE(filter->GetMask(), nullptr);
 
-    auto container = std::make_shared<Drawing::GEVisualEffectContainer>();
     filter->GenerateGEVisualEffect(container);
     EXPECT_FALSE(container->GetFilters().empty());
 }
