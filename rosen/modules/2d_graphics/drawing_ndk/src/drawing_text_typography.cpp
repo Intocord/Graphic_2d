@@ -27,7 +27,6 @@
 #include "font_config.h"
 #include "font_parser.h"
 #include "font_utils.h"
-#include "txt/text_bundle_config_parser.h"
 #include "rosen_text/font_collection.h"
 #include "rosen_text/typography.h"
 #include "rosen_text/typography_create.h"
