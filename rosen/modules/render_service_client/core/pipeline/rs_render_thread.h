@@ -121,6 +121,8 @@ public:
         }
     }
 
+    bool HasReleasePixelMapTask();
+
 private:
     RSRenderThread();
     ~RSRenderThread();
@@ -142,6 +144,8 @@ private:
 #ifdef CROSS_PLATFORM
     void PrepareCommandForCrossPlatform(std::vector<std::unique_ptr<RSTransactionData>>& cmds);
 #endif
+    void IncreaseReleasePixelMapTaskCnt();
+    void ReduceReleasePixelMapTaskCnt();
 
     std::atomic_bool running_ = false;
     std::atomic_bool hasSkipVsync_ = false;
@@ -189,6 +193,7 @@ private:
 #ifdef ROSEN_PREVIEW
     std::atomic_bool isRunning_ = false;
 #endif
+    std::atomic<uint32_t> releasePixelMapTaskCnt_;
 };
 } // namespace Rosen
 } // namespace OHOS

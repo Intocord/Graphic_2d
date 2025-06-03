@@ -616,12 +616,30 @@ RsVulkanContext::~RsVulkanContext()
 
 void RsVulkanContext::InitVulkanContextForHybridRender(const std::string& cacheDir)
 {
+    if (!RsVulkanContext::isInited_) {
+        ::atexit(&RsVulkanContext::Destory);
+    }
     auto vulkanInterface = std::make_shared<RsVulkanInterface>();
     vulkanInterface->Init(VulkanInterfaceType::BASIC_RENDER, false);
     // init drawing context for RT thread bind to backendContext.
     drawingContext_ = vulkanInterface->CreateDrawingContext(cacheDir);
 
     vulkanInterfaceVec_[size_t(VulkanInterfaceType::BASIC_RENDER)] = std::move(vulkanInterface);
+}
+
+void RsVulkanContext::Destory()
+{
+    if (!RsVulkanContext::IsRecyclable()) {
+        return;
+    }
+    std::lock_guard<std::mutex> lock(recyclableSingletonMutex_);
+    if (RsVulkanContext::recyclableSingleton_ == nullptr) {
+        return;
+    }
+    drawingContextMap_.clear();
+    protectedDrawingContextMap_.clear();
+    RsVulkanContext::recyclableSingleton_->vulkanInterfaceVec_.clear();
+    RsVulkanContext::recyclableSingleton_ = nullptr;
 }
 
 void RsVulkanContext::InitVulkanContextForUniRender(const std::string& cacheDir)

@@ -439,6 +439,7 @@ public:
     static bool GetIsInited();
 
 private:
+    static void Destory();
     static thread_local bool isProtected_;
     static thread_local VulkanInterfaceType vulkanInterfaceType_;
     std::vector<std::shared_ptr<RsVulkanInterface>> vulkanInterfaceVec_;
