@@ -90,7 +90,7 @@ void RenderContextSample::OnPrepareCompleted(
 
 void RenderContextSample::InitEGL()
 {
-    renderContext = new RenderContext();
+    renderContext = RenderContext::Create().get();
     renderContext->InitializeEglContext();
 }
 

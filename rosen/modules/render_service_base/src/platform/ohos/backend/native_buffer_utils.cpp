@@ -17,6 +17,7 @@
 #include "native_buffer_utils.h"
 #include "platform/common/rs_log.h"
 #include "render_context/render_context.h"
+#include "render_context/new_render_context/render_context_gl.h"
 #include "pipeline/sk_resource_manager.h"
 #include "utils/graphic_coretrace.h"
 
@@ -231,7 +232,7 @@ bool MakeFromNativeWindowBuffer(std::shared_ptr<Drawing::GPUContext> skContext, 
         return false;
     }
 
-    auto colorSpace = RenderContext::ConvertColorGamutToColorSpace(nativeSurface.graphicColorGamut);
+    auto colorSpace = RenderContextGL::ConvertColorGamutToColorSpace(nativeSurface.graphicColorGamut);
     Drawing::TextureInfo texture_info;
     texture_info.SetWidth(width);
     texture_info.SetHeight(height);
