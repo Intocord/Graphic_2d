@@ -70,7 +70,7 @@ std::vector<std::pair<NodeId, std::shared_ptr<Media::PixelMap>>> RSUiCaptureSolo
     for (auto nodeId : nodeIdVec) {
         std::unique_ptr<Media::PixelMap> soloPixelMap = CaptureSoloNodePixelMap(nodeId, captureConfig);
         if (!soloPixelMap) {
-            RS_LOGD("RSUiCaptureSoloTaskParallel::CaptureSoloNode nodeId:[%{public}" PRIu64 "], "
+            RS_LOGE("RSUiCaptureSoloTaskParallel::CaptureSoloNode nodeId:[%{public}" PRIu64 "], "
                 "soloPixelMap is nullptr", nodeId);
         }
         std::shared_ptr<Media::PixelMap> soloPixelMapShared(std::move(soloPixelMap));

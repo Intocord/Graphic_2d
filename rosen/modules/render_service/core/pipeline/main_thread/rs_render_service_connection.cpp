@@ -1314,11 +1314,29 @@ void RSRenderServiceConnection::TakeSurfaceCapture(NodeId id, sptr<RSISurfaceCap
 }
 
 std::vector<std::pair<NodeId, std::shared_ptr<Media::PixelMap>>> RSRenderServiceConnection::TakeSurfaceCaptureSoloNode(
-    NodeId id, const RSSurfaceCaptureConfig& captureConfig)
+    NodeId id, const RSSurfaceCaptureConfig& captureConfig, RSSurfaceCapturePermissions permissions)
 {
     RS_LOGI("RSRenderServiceConnection::TakeSurfaceCaptureSoloNode nodeId:[%{public}" PRIu64 "]", id);
-    std::vector<std::pair<NodeId, std::shared_ptr<Media::PixelMap>>> pixelMapIdPairVector =
-        RSUiCaptureSoloTaskParallel::CaptureSoloNode(id, captureConfig);
+    std::vector<std::pair<NodeId, std::shared_ptr<Media::PixelMap>>> pixelMapIdPairVector;
+
+    std::function<void()> captureTask = [id, captureConfig, &pixelMapIdPairVector,
+        isSystemCalling = permissions.isSystemCalling,
+        selfCapture = permissions.selfCapture]() {
+        RS_TRACE_NAME_FMT("RSRenderServiceConnection::TakeSurfaceCaptureSoloNode captureTask"
+            " nodeId:[%" PRIu64 "]", id);
+        RS_LOGI("RSRenderServiceConnection::TakeSurfaceCaptureSoloNode captureTask begin "
+            "nodeId:[%{public}" PRIu64 "]", id);
+
+        auto uiCaptureHasPermission = selfCapture || isSystemCalling;
+        if (!uiCaptureHasPermission) {
+            RS_LOGE("RSRenderServiceConnection::TakeSurfaceCaptureSoloNode "
+                "uicapturesolo failed, nodeId:[%{public}" PRIu64
+                "], isSystemCalling: %{public}u, selfCapture: %{public}u", id, isSystemCalling, selfCapture);
+            return;
+        }
+        pixelMapIdPairVector = RSUiCaptureSoloTaskParallel::CaptureSoloNode(id, captureConfig);
+    };
+    RSMainThread::Instance()->PostSyncTask(captureTask);
     return pixelMapIdPairVector;
 }
 
