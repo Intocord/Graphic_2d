@@ -14,7 +14,7 @@
  */
 
 #include "gtest/gtest.h"
-#include "include/render/rs_color_extract.h"
+#include "render/rs_color_extract.h"
 
 using namespace testing;
 using namespace testing::ext;

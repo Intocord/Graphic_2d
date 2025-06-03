@@ -14,7 +14,7 @@
  */
 
 #include "text_bundle_config_parser.h"
-#include "modules/skparagraph/include/TextGlobalConfig.h"
+#include "skparagraph/include/TextGlobalConfig.h"
 
 #ifdef ENABLE_OHOS_ENHANCE
 #include "application_info.h"

@@ -24,9 +24,9 @@
 #include "GLES3/gl32.h"
 
 #ifdef USE_M133_SKIA
-#include "include/gpu/ganesh/gl/GrGLInterface.h"
+#include "gpu/ganesh/gl/GrGLInterface.h"
 #else
-#include "include/gpu/gl/GrGLInterface.h"
+#include "gpu/gl/GrGLInterface.h"
 #endif
 
 #include "common/rs_rect.h"

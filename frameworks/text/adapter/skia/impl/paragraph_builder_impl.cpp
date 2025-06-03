@@ -19,8 +19,8 @@
 
 #include "common_utils/string_util.h"
 #include "text_font_utils.h"
-#include "modules/skparagraph/include/ParagraphStyle.h"
-#include "modules/skparagraph/include/TextStyle.h"
+#include "skparagraph/include/ParagraphStyle.h"
+#include "skparagraph/include/TextStyle.h"
 #include "paragraph_impl.h"
 #include "paragraph_line_fetcher_impl.h"
 #include "txt/paragraph_style.h"

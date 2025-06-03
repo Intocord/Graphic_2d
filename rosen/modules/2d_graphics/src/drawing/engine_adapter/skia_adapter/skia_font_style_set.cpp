@@ -15,9 +15,9 @@
 
 #include "skia_font_style_set.h"
 
-#include "include/core/SkString.h"
-#include "include/core/SkTypeface.h"
-#include "include/core/SkFontMgr.h"
+#include "core/SkString.h"
+#include "core/SkTypeface.h"
+#include "core/SkFontMgr.h"
 
 #include "impl_interface/typeface_impl.h"
 #include "skia_adapter/skia_convert_utils.h"

@@ -20,9 +20,9 @@
 #include "static_factory.h"
 #ifdef RS_ENABLE_VK
 #ifdef USE_M133_SKIA
-#include "include/gpu/vk/VulkanBackendContext.h"
+#include "gpu/vk/VulkanBackendContext.h"
 #else
-#include "include/gpu/vk/GrVkBackendContext.h"
+#include "gpu/vk/GrVkBackendContext.h"
 #endif
 #endif
 #include "utils/system_properties.h"

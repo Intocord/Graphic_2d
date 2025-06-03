@@ -14,7 +14,7 @@
  */
 
 #include "gtest/gtest.h"
-#include "include/command/rs_proxy_node_command.h"
+#include "command/rs_proxy_node_command.h"
 
 using namespace testing;
 using namespace testing::ext;

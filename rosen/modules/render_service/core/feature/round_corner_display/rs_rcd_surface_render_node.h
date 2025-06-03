@@ -29,7 +29,7 @@
 #include "render_context/render_context.h"
 #include "sync_fence.h"
 #include <filesystem>
-#include "include/core/SkBitmap.h"
+#include "core/SkBitmap.h"
 
 namespace OHOS {
 namespace Rosen {

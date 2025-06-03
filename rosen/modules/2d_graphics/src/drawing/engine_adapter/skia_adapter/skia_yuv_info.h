@@ -16,8 +16,8 @@
 #ifndef SKIA_YUV_INFO_H
 #define SKIA_YUV_INFO_H
 
-#include "include/core/SkYUVAInfo.h"
-#include "include/core/SkYUVAPixmaps.h"
+#include "core/SkYUVAInfo.h"
+#include "core/SkYUVAPixmaps.h"
 
 #include "image/yuv_info.h"
 

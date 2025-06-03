@@ -16,7 +16,7 @@
 #ifndef SKIABITMAP_H
 #define SKIABITMAP_H
 
-#include "include/core/SkBitmap.h"
+#include "core/SkBitmap.h"
 
 #include "impl_interface/bitmap_impl.h"
 

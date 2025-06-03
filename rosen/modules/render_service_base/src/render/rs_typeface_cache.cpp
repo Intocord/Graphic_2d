@@ -18,14 +18,14 @@
 #include "memory/rs_memory_snapshot.h"
 #include "render/rs_typeface_cache.h"
 #include "sandbox_utils.h"
-#include "src/core/SkLRUCache.h"
+#include "core/SkLRUCache.h"
 #include "platform/common/rs_log.h"
 #include "rs_trace.h"
 #include <sstream>
 #include <algorithm>
 
 #ifdef USE_M133_SKIA
-#include "src/core/SkChecksum.h"
+#include "core/SkChecksum.h"
 #endif
 
 // after 5 vsync count, destory it

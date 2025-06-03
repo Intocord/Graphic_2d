@@ -17,7 +17,7 @@
 #define SKIA_MATRIX44_H
 
 #include "impl_interface/matrix44_impl.h"
-#include "include/core/SkM44.h"
+#include "core/SkM44.h"
 
 namespace OHOS {
 namespace Rosen {

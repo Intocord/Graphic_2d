@@ -16,7 +16,7 @@
 
 #include "ge_visual_effect.h"
 #include "ge_visual_effect_container.h"
-#include "src/core/SkOpts.h"
+#include "core/SkOpts.h"
 
 
 namespace OHOS {

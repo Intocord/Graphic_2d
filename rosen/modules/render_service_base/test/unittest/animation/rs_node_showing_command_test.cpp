@@ -14,7 +14,7 @@
  */
 
 #include "gtest/gtest.h"
-#include "include/command/rs_node_showing_command.h"
+#include "command/rs_node_showing_command.h"
 
 #include "pipeline/rs_render_node.h"
 

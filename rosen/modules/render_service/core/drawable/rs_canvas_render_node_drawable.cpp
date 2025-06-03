@@ -24,7 +24,7 @@
 #include "platform/common/rs_log.h"
 #include "utils/rect.h"
 #include "utils/region.h"
-#include "include/gpu/vk/GrVulkanTrackerInterface.h"
+#include "gpu/vk/GrVulkanTrackerInterface.h"
 #include "rs_root_render_node_drawable.h"
 
 namespace OHOS::Rosen::DrawableV2 {

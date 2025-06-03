@@ -15,7 +15,7 @@
 
 #include "render/rs_blur_filter.h"
 
-#include "src/core/SkOpts.h"
+#include "core/SkOpts.h"
 
 #include "common/rs_common_def.h"
 #include "platform/common/rs_log.h"

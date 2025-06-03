@@ -46,25 +46,25 @@
 #include "GLES3/gl32.h"
 #endif
 
-#include "include/core/SkImage.h"
-#include "include/core/SkCanvas.h"
-#include "include/core/SkColorSpace.h"
-#include "include/core/SkImageInfo.h"
-#include "include/core/SkSurface.h"
+#include "core/SkImage.h"
+#include "core/SkCanvas.h"
+#include "core/SkColorSpace.h"
+#include "core/SkImageInfo.h"
+#include "core/SkSurface.h"
 #ifdef USE_M133_SKIA
-#include "include/gpu/ganesh/gl/GrGLBackendSurface.h"
-#include "include/gpu/ganesh/gl/GrGLInterface.h"
-#include "include/gpu/ganesh/GrBackendSurface.h"
-#include "include/gpu/ganesh/GrDirectContext.h"
-#include "include/gpu/ganesh/GrRecordingContext.h"
-#include "include/gpu/ganesh/SkImageGanesh.h"
-#include "include/gpu/ganesh/SkSurfaceGanesh.h"
-#include "include/gpu/GpuTypes.h"
+#include "gpu/ganesh/gl/GrGLBackendSurface.h"
+#include "gpu/ganesh/gl/GrGLInterface.h"
+#include "gpu/ganesh/GrBackendSurface.h"
+#include "gpu/ganesh/GrDirectContext.h"
+#include "gpu/ganesh/GrRecordingContext.h"
+#include "gpu/ganesh/SkImageGanesh.h"
+#include "gpu/ganesh/SkSurfaceGanesh.h"
+#include "gpu/GpuTypes.h"
 #else
-#include "include/gpu/GrBackendSurface.h"
-#include "include/gpu/GrDirectContext.h"
-#include "include/gpu/gl/GrGLInterface.h"
-#include "include/core/SkImage.h"
+#include "gpu/GrBackendSurface.h"
+#include "gpu/GrDirectContext.h"
+#include "gpu/gl/GrGLInterface.h"
+#include "core/SkImage.h"
 #endif
 
 namespace OHOS {

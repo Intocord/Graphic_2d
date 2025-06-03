@@ -16,7 +16,7 @@
 #ifndef BLENDER_H
 #define BLENDER_H
 
-#include "include/core/SkBlender.h"
+#include "core/SkBlender.h"
 
 #include "drawing/engine_adapter/impl_interface/blender_impl.h"
 #include "utils/drawing_macros.h"

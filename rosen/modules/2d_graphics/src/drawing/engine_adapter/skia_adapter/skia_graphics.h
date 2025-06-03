@@ -16,8 +16,8 @@
 #ifndef SKIA_GRAPHICS_H
 #define SKIA_GRAPHICS_H
 
-#include "include/core/SkGraphics.h"
-#include "include/core/SkTraceMemoryDump.h"
+#include "core/SkGraphics.h"
+#include "core/SkTraceMemoryDump.h"
 #include "utils/drawing_macros.h"
 
 namespace OHOS {

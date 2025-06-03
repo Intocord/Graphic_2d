@@ -19,18 +19,18 @@
 #include <unordered_map>
 #include <array>
 
-#include "include/core/SkExecutor.h"
+#include "core/SkExecutor.h"
 #ifdef USE_M133_SKIA
-#include "include/gpu/ganesh/GrTypes.h"
-#include "include/gpu/ganesh/GrContextOptions.h"
-#include "include/gpu/ganesh/GrDirectContext.h"
-#include "include/gpu/ganesh/gl/GrGLDirectContext.h"
+#include "gpu/ganesh/GrTypes.h"
+#include "gpu/ganesh/GrContextOptions.h"
+#include "gpu/ganesh/GrDirectContext.h"
+#include "gpu/ganesh/gl/GrGLDirectContext.h"
 #ifdef RS_ENABLE_VK
-#include "include/gpu/ganesh/vk/GrVkDirectContext.h"
+#include "gpu/ganesh/vk/GrVkDirectContext.h"
 #endif
 #else
-#include "include/gpu/GrContextOptions.h"
-#include "include/gpu/GrDirectContext.h"
+#include "gpu/GrContextOptions.h"
+#include "gpu/GrDirectContext.h"
 #endif
 
 #include "image/gpu_context.h"

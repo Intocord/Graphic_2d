@@ -16,7 +16,7 @@
 
 #include "gtest/gtest.h"
 #include "font_collection.h"
-#include "modules/skparagraph/src/ParagraphImpl.h"
+#include "skparagraph/src/ParagraphImpl.h"
 #include "ohos/init_data.h"
 #include "paragraph_builder.h"
 #include "paragraph_impl.h"

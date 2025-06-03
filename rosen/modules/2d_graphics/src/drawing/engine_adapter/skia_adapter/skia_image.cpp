@@ -16,16 +16,16 @@
 #include "skia_image.h"
 
 #ifdef USE_M133_SKIA
-#include "src/base/SkAutoMalloc.h"
-#include "include/encode/SkJpegEncoder.h"
-#include "include/encode/SkPngEncoder.h"
-#include "include/encode/SkWebpEncoder.h"
+#include "base/SkAutoMalloc.h"
+#include "encode/SkJpegEncoder.h"
+#include "encode/SkPngEncoder.h"
+#include "encode/SkWebpEncoder.h"
 #else
-#include "src/core/SkAutoMalloc.h"
+#include "core/SkAutoMalloc.h"
 #endif
-#include "src/core/SkReadBuffer.h"
-#include "src/core/SkWriteBuffer.h"
-#include "src/image/SkImage_Base.h"
+#include "core/SkReadBuffer.h"
+#include "core/SkWriteBuffer.h"
+#include "image/SkImage_Base.h"
 
 #include "draw/surface.h"
 #include "image/bitmap.h"
@@ -43,7 +43,7 @@
 #include "skia_texture_info.h"
 
 #ifdef RS_ENABLE_GPU
-#include "include/core/SkYUVAPixmaps.h"
+#include "core/SkYUVAPixmaps.h"
 #include "skia_gpu_context.h"
 #endif
 

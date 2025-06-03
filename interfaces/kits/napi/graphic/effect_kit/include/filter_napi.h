@@ -20,7 +20,7 @@
 #include <mutex>
 #include <vector>
 #include "pixel_map_napi.h"
-#include "include/core/SkImageFilter.h"
+#include "core/SkImageFilter.h"
 
 namespace OHOS {
 namespace Rosen {

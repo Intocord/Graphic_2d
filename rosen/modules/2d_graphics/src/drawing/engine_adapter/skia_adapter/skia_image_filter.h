@@ -16,8 +16,8 @@
 #ifndef SKIA_IMAGE_FILTER_H
 #define SKIA_IMAGE_FILTER_H
 
-#include "include/core/SkColorFilter.h"
-#include "include/core/SkImageFilter.h"
+#include "core/SkColorFilter.h"
+#include "core/SkImageFilter.h"
 
 #include "impl_interface/image_filter_impl.h"
 

@@ -14,8 +14,8 @@
  */
 
 #include "gtest/gtest.h"
-#include "include/command/rs_surface_node_command.h"
-#include "include/pipeline/rs_surface_render_node.h"
+#include "command/rs_surface_node_command.h"
+#include "pipeline/rs_surface_render_node.h"
 #include "params/rs_surface_render_params.h"
 #include "pipeline/rs_display_render_node.h"
 

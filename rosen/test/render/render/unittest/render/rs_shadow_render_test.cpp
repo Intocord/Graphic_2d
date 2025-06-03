@@ -14,7 +14,7 @@
  */
 
 #include "gtest/gtest.h"
-#include "include/render/rs_shadow.h"
+#include "render/rs_shadow.h"
 
 using namespace testing;
 using namespace testing::ext;

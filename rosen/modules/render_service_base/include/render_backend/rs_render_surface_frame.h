@@ -20,7 +20,7 @@
 #include <surface.h>
 
 #include "common/rs_rect.h"
-#include "include/core/SkSurface.h"
+#include "core/SkSurface.h"
 
 #ifdef RS_ENABLE_VK
 #include <vulkan_window.h>

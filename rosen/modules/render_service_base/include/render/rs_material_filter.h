@@ -15,7 +15,7 @@
 #ifndef RENDER_SERVICE_CLIENT_CORE_RENDER_RS_MATERIAL_FILTER_H
 #define RENDER_SERVICE_CLIENT_CORE_RENDER_RS_MATERIAL_FILTER_H
 
-#include "include/effects/SkRuntimeEffect.h"
+#include "effects/SkRuntimeEffect.h"
 #include "common/rs_color.h"
 #include "render/rs_hps_blur.h"
 #include "render/rs_skia_filter.h"

@@ -14,7 +14,7 @@
  */
 
 #include "hm_symbol_txt.h"
-#include "modules/skparagraph/include/Paragraph.h"
+#include "skparagraph/include/Paragraph.h"
 #include "paragraph_impl.h"
 
 #include <algorithm>
@@ -24,9 +24,9 @@
 #include <tuple>
 
 #ifdef USE_M133_SKIA
-#include "include/private/base/SkTArray.h"
+#include "private/base/SkTArray.h"
 #else
-#include "include/private/SkTArray.h"
+#include "private/SkTArray.h"
 #endif // USE_M133_SKIA
 
 #include "paragraph_style.h"

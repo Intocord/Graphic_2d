@@ -15,16 +15,16 @@
 
 #include "skia_gpu_context.h"
 #ifdef USE_M133_SKIA
-#include "include/gpu/ganesh/gl/GrGLInterface.h"
-#include "src/gpu/ganesh/GrDirectContextPriv.h"
+#include "gpu/ganesh/gl/GrGLInterface.h"
+#include "gpu/ganesh/GrDirectContextPriv.h"
 #ifdef RS_ENABLE_VK
-#include "include/gpu/ganesh/vk/GrVkDirectContext.h"
+#include "gpu/ganesh/vk/GrVkDirectContext.h"
 #endif
 #else
-#include "include/gpu/gl/GrGLInterface.h"
-#include "src/gpu/GrDirectContextPriv.h"
+#include "gpu/gl/GrGLInterface.h"
+#include "gpu/GrDirectContextPriv.h"
 #endif
-#include "include/core/SkTypes.h"
+#include "core/SkTypes.h"
 
 #include "skia_data.h"
 #include "utils/data.h"

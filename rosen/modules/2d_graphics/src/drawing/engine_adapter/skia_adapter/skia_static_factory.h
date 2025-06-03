@@ -26,7 +26,7 @@
 #include "image/pixmap.h"
 #include "image/yuv_info.h"
 #ifndef USE_M133_SKIA
-#include "src/gpu/GrPerfMonitorReporter.h"
+#include "gpu/GrPerfMonitorReporter.h"
 #endif
 #include "text/font_style_set.h"
 #include "text/text_blob.h"

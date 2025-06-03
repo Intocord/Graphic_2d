@@ -15,12 +15,12 @@
 
 #include "skia_document.h"
 
-#include "include/core/SkSerialProcs.h"
-#include "tools/SkSharingProc.h"
+#include "core/SkSerialProcs.h"
+#include "SkSharingProc.h"
 #ifdef USE_M133_SKIA
-#include "include/docs/SkMultiPictureDocument.h"
+#include "docs/SkMultiPictureDocument.h"
 #else
-#include "src/utils/SkMultiPictureDocument.h"
+#include "utils/SkMultiPictureDocument.h"
 #endif
 
 #include "skia_document.h"
@@ -28,7 +28,7 @@
 #include "skia_serial_procs.h"
 #include "skia_sharing_serial_context.h"
 #ifdef USE_M133_SKIA
-#include "include/core/SkTypeface.h"
+#include "core/SkTypeface.h"
 #endif
 
 #include "draw/canvas.h"

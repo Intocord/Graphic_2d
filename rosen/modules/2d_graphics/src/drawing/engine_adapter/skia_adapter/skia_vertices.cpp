@@ -18,9 +18,9 @@
 #include <unistd.h>
 #include <securec.h>
 
-#include "src/core/SkReadBuffer.h"
-#include "src/core/SkWriteBuffer.h"
-#include "src/core/SkVerticesPriv.h"
+#include "core/SkReadBuffer.h"
+#include "core/SkWriteBuffer.h"
+#include "core/SkVerticesPriv.h"
 
 #include "utils/log.h"
 

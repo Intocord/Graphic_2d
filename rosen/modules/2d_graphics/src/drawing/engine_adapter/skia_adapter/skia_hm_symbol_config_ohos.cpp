@@ -15,7 +15,7 @@
 
 #include "skia_hm_symbol_config_ohos.h"
 
-#include "src/ports/skia_ohos/HmSymbolConfig_ohos.h"
+#include "ports/skia_ohos/HmSymbolConfig_ohos.h"
 #include "utils/log.h"
 namespace OHOS {
 namespace Rosen {

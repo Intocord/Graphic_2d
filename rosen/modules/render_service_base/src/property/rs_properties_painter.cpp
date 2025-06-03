@@ -45,7 +45,7 @@
 #include "effect/runtime_effect.h"
 #include "effect/runtime_shader_builder.h"
 #include "utils/rect.h"
-#include "src/image/SkImage_Base.h"
+#include "image/SkImage_Base.h"
 
 namespace OHOS {
 namespace Rosen {

@@ -16,7 +16,7 @@
 #include <memory>
 #include "gtest/gtest.h"
 #include "gtest/hwext/gtest-tag.h"
-#include "include/modifier/rs_render_modifier.h"
+#include "modifier/rs_render_modifier.h"
 #include "message_parcel.h"
 #include "common/rs_vector4.h"
 #include "pipeline/rs_render_node.h"

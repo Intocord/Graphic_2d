@@ -14,7 +14,7 @@
  */
 
 #include "gtest/gtest.h"
-#include "include/command/rs_animation_command.h"
+#include "command/rs_animation_command.h"
 
 using namespace testing;
 using namespace testing::ext;

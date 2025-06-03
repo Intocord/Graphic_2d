@@ -18,7 +18,7 @@
 #include "base_impl.h"
 #include "securec.h"
 
-#include "include/core/SkRefCnt.h"
+#include "core/SkRefCnt.h"
 
 #include "draw/clip.h"
 #include "draw/path.h"

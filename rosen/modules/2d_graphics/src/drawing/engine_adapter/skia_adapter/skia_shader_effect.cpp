@@ -16,14 +16,14 @@
 #include "skia_shader_effect.h"
 
 #include <vector>
-#include "include/core/SkMatrix.h"
-#include "include/core/SkSamplingOptions.h"
-#include "include/core/SkTileMode.h"
-#include "include/effects/SkGradientShader.h"
-#include "include/effects/SkRuntimeEffect.h"
-#include "src/core/SkReadBuffer.h"
-#include "src/core/SkWriteBuffer.h"
-#include "src/shaders/SkShaderBase.h"
+#include "core/SkMatrix.h"
+#include "core/SkSamplingOptions.h"
+#include "core/SkTileMode.h"
+#include "effects/SkGradientShader.h"
+#include "effects/SkRuntimeEffect.h"
+#include "core/SkReadBuffer.h"
+#include "core/SkWriteBuffer.h"
+#include "shaders/SkShaderBase.h"
 
 #include "skia_helper.h"
 #include "skia_image.h"

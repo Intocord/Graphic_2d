@@ -19,9 +19,9 @@
 #include <surface.h>
 
 #ifdef USE_M133_SKIA
-#include "include/gpu/ganesh/GrDirectContext.h"
+#include "gpu/ganesh/GrDirectContext.h"
 #else
-#include "include/gpu/GrDirectContext.h"
+#include "gpu/GrDirectContext.h"
 #endif
 
 #include "platform/drawing/rs_surface_frame.h"

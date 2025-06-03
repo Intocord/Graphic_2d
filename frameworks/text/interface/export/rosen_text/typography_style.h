@@ -20,7 +20,7 @@
 #include <string>
 #include <vector>
 
-#include "modules/skparagraph/include/TextStyle.h"
+#include "skparagraph/include/TextStyle.h"
 #include "text_style.h"
 #include "typography_types.h"
 

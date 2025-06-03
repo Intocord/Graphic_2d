@@ -22,12 +22,12 @@
 
 #include "event_handler.h"
 #include "common/rs_macros.h"
-#include <include/gpu/GrDirectContext.h>
-#include "src/gpu/GrSurfaceProxy.h"
+#include <gpu/GrDirectContext.h>
+#include "gpu/GrSurfaceProxy.h"
 #ifdef RS_ENABLE_GL
 #include "EGL/egl.h"
 #include "EGL/eglext.h"
-#include "include/core/SkSurface.h"
+#include "core/SkSurface.h"
 #endif
 #include "draw/canvas.h"
 #include "draw/surface.h"

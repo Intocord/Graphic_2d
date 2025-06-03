@@ -20,15 +20,15 @@
 #endif
  
 #ifdef USE_M133_SKIA
-#include "include/gpu/ganesh/GrDirectContext.h"
-#include "include/gpu/ganesh/gl/GrGLDirectContext.h"
-#include "include/gpu/ganesh/gl/GrGLInterface.h"
-#include "include/gpu/ganesh/SkSurfaceGanesh.h"
-#include "include/gpu/GpuTypes.h"
-#include "include/core/SkSurface.h"
+#include "gpu/ganesh/GrDirectContext.h"
+#include "gpu/ganesh/gl/GrGLDirectContext.h"
+#include "gpu/ganesh/gl/GrGLInterface.h"
+#include "gpu/ganesh/SkSurfaceGanesh.h"
+#include "gpu/GpuTypes.h"
+#include "core/SkSurface.h"
 #else
-#include <include/gpu/GrDirectContext.h>
-#include "include/gpu/gl/GrGLInterface.h"
+#include <gpu/GrDirectContext.h>
+#include "gpu/gl/GrGLInterface.h"
 #endif
 
 #if (!defined(ANDROID_PLATFORM)) && (!defined(IOS_PLATFORM))

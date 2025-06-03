@@ -31,7 +31,7 @@
 #include "drawable/rs_display_render_node_drawable.h"
 #include "effect/color_filter.h"
 #include "effect/color_matrix.h"
-#include "include/utils/SkCamera.h"
+#include "utils/SkCamera.h"
 #include "params/rs_surface_render_params.h"
 #include "pipeline/rs_surface_handler.h"
 #include "platform/common/rs_log.h"

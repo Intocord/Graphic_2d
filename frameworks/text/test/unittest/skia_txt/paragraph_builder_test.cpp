@@ -15,7 +15,7 @@
 
 #include "gtest/gtest.h"
 #include "font_collection.h"
-#include "modules/skparagraph/src/ParagraphBuilderImpl.h"
+#include "skparagraph/src/ParagraphBuilderImpl.h"
 #include "paragraph_builder.h"
 #include "paragraph_builder_impl.h"
 #include "paragraph_style.h"

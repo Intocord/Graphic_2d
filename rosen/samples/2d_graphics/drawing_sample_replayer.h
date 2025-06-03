@@ -24,10 +24,10 @@
 
 #include "skia_adapter/skia_canvas.h"
 
-#include "include/core/SkPictureRecorder.h"
-#include "include/core/SkPicture.h"
-#include "include/core/SkSerialProcs.h"
-#include "include/utils/SkNWayCanvas.h"
+#include "core/SkPictureRecorder.h"
+#include "core/SkPicture.h"
+#include "core/SkSerialProcs.h"
+#include "utils/SkNWayCanvas.h"
 
 namespace OHOS::Rosen {
 

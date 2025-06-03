@@ -16,7 +16,7 @@
 #include <vector>
 
 #include "gtest/gtest.h"
-#include "include/command/rs_animation_command.h"
+#include "command/rs_animation_command.h"
 
 #include "animation/rs_render_particle_animation.h"
 #include "common/rs_vector2.h"

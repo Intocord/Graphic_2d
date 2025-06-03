@@ -15,13 +15,13 @@
 
 #include "skia_data.h"
 
-#include "include/core/SkImageInfo.h"
+#include "core/SkImageInfo.h"
 #include "utils/data.h"
 #include "utils/log.h"
 
 #ifdef ROSEN_OHOS
-#include "src/core/SkReadBuffer.h"
-#include "src/core/SkWriteBuffer.h"
+#include "core/SkReadBuffer.h"
+#include "core/SkWriteBuffer.h"
 #endif
 
 namespace OHOS {

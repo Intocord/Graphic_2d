@@ -20,7 +20,7 @@
 #include "display_engine/rs_luminance_control.h"
 #include "feature/uifirst/rs_uifirst_manager.h"
 #include "gfx/performance/rs_perfmonitor_reporter.h"
-#include "include/gpu/vk/GrVulkanTrackerInterface.h"
+#include "gpu/vk/GrVulkanTrackerInterface.h"
 #include "pipeline/render_thread/rs_uni_render_thread.h"
 #include "pipeline/render_thread/rs_uni_render_util.h"
 #include "pipeline/rs_paint_filter_canvas.h"
@@ -34,9 +34,9 @@
 namespace OHOS::Rosen::DrawableV2 {
 #ifdef RS_ENABLE_VK
 #ifdef USE_M133_SKIA
-#include "include/gpu/ganesh/vk/GrVkBackendSurface.h"
+#include "gpu/ganesh/vk/GrVkBackendSurface.h"
 #else
-#include "include/gpu/GrBackendSurface.h"
+#include "gpu/GrBackendSurface.h"
 #endif
 
 #include "platform/ohos/backend/native_buffer_utils.h"

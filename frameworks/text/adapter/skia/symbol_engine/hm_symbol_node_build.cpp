@@ -15,7 +15,7 @@
 #include "hm_symbol_node_build.h"
 
 #include "common/rs_common_def.h"
-#include "include/pathops/SkPathOps.h"
+#include "pathops/SkPathOps.h"
 #include "utils/text_log.h"
 
 namespace OHOS {

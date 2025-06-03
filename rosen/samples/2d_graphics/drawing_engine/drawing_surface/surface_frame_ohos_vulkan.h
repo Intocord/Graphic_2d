@@ -16,8 +16,8 @@
 #ifndef SURFACE_FRAME_OHOS_VULKAN_H
 #define SURFACE_FRAME_OHOS_VULKAN_H
 
-#include "include/core/SkCanvas.h"
-#include "include/core/SkSurface.h"
+#include "core/SkCanvas.h"
+#include "core/SkSurface.h"
 #include <display_type.h>
 #include <surface.h>
 #include "surface_type.h"

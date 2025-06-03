@@ -24,8 +24,8 @@
 #include <vsync_receiver.h>
 #include <iostream>
 
-#include "include/core/SkBitmap.h"
-#include "include/core/SkCanvas.h"
+#include "core/SkBitmap.h"
+#include "core/SkCanvas.h"
 #include "draw/canvas.h"
 
 #ifdef RS_ENABLE_VK

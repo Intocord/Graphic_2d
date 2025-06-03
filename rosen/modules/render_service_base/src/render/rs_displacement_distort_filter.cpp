@@ -18,9 +18,9 @@
 #include "pipeline/rs_paint_filter_canvas.h"
 
 #ifdef USE_M133_SKIA
-#include "src/core/SkChecksum.h"
+#include "core/SkChecksum.h"
 #else
-#include "src/core/SkOpts.h"
+#include "core/SkOpts.h"
 #endif
 
 namespace OHOS {
