@@ -34,6 +34,16 @@ public:
     static void TearDownTestCase();
     void SetUp() override;
     void TearDown() override;
+
+    static constexpr uint64_t ANIMATION_ID = 12345;
+    static constexpr uint64_t PROPERTY_ID = 54321;
+    const Vector2f PATH_ANIMATION_DEFAULT_VALUE = Vector2f(0.f, 0.f);
+    const Vector2f PATH_ANIMATION_START_VALUE = Vector2f(0.f, 0.f);
+    const Vector2f PATH_ANIMATION_END_VALUE = Vector2f(500.f, 500.f);
+    const Vector4f PATH_ANIMATION_DEFAULT_4F_VALUE = Vector4f(0.f, 0.f, 0.f, 0.f);
+    const Vector4f PATH_ANIMATION_START_4F_VALUE = Vector4f(0.f, 0.f, 0.f, 0.f);
+    const Vector4f PATH_ANIMATION_END_4F_VALUE = Vector4f(500.f, 500.f, 500.f, 500.f);
+    const std::string ANIMATION_PATH = "L350 0 L150 100";
 };
 
 void RSPathAnimationTest::SetUpTestCase() {}
@@ -278,5 +288,89 @@ HWTEST_F(RSPathAnimationTest, InitInterpolationVector4fTest, Level1)
     ASSERT_NE(node, nullptr);
     ASSERT_NE(animationPath, nullptr);
     ASSERT_EQ(res, true);
+}
+
+/**
+ * @tc.name: InitInterpolationValue_Vector2f
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSPathAnimationTest, PreProcessPath_Vector2f, Level1)
+{
+    auto property = std::make_shared<RSRenderAnimatableProperty<Vector2f>>(PATH_ANIMATION_DEFAULT_VALUE);
+    auto property1 = std::make_shared<RSRenderAnimatableProperty<Vector2f>>(PATH_ANIMATION_START_VALUE);
+    auto property2 = std::make_shared<RSRenderAnimatableProperty<Vector2f>>(PATH_ANIMATION_END_VALUE);
+
+    auto rsPathAnimation = std::make_shared<RSPathAnimation>(property, ANIMATION_PATH, property1, property2);
+    rsPathAnimation->isNeedPath_ = true;
+    EXPECT_EQ(rsPathAnimation->byValue_, nullptr);
+    rsPathAnimation->InitInterpolationValue();
+    EXPECT_NE(rsPathAnimation->byValue_, nullptr);
+}
+
+/**
+ * @tc.name: InitInterpolationValue_Vector4f
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSPathAnimationTest, InitInterpolationValue_Vector4f, Level1)
+{
+    auto property = std::make_shared<RSRenderAnimatableProperty<Vector4f>>(PATH_ANIMATION_DEFAULT_4F_VALUE);
+    auto property1 = std::make_shared<RSRenderAnimatableProperty<Vector4f>>(PATH_ANIMATION_START_4F_VALUE);
+    auto property2 = std::make_shared<RSRenderAnimatableProperty<Vector4f>>(PATH_ANIMATION_END_4F_VALUE);
+
+    auto rsPathAnimation = std::make_shared<RSPathAnimation>(property, ANIMATION_PATH, property1, property2);
+    rsPathAnimation->isNeedPath_ = true;
+    EXPECT_EQ(rsPathAnimation->byValue_, nullptr);
+    rsPathAnimation->InitInterpolationValue();
+    EXPECT_NE(rsPathAnimation->byValue_, nullptr);
+}
+
+/**
+ * @tc.name: PreProcessPath_Vector2f
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSPathAnimationTest, PreProcessPath_Vector2f, Level1)
+{
+    auto property = std::make_shared<RSRenderAnimatableProperty<Vector2f>>(PATH_ANIMATION_DEFAULT_VALUE);
+    auto property1 = std::make_shared<RSRenderAnimatableProperty<Vector2f>>(PATH_ANIMATION_START_VALUE);
+    auto property2 = std::make_shared<RSRenderAnimatableProperty<Vector2f>>(PATH_ANIMATION_END_VALUE);
+
+    auto rsPathAnimation = std::make_shared<RSPathAnimation>(property, ANIMATION_PATH, property1, property2);
+    auto ret = rsPathAnimation->PreProcessPath(ANIMATION_PATH, property1, property2);
+    EXPECT_NE(ret, nullptr);
+}
+
+/**
+ * @tc.name: PreProcessPath_Vector4f
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSPathAnimationTest, PreProcessPath_Vector4f, Level1)
+{
+    auto property = std::make_shared<RSRenderAnimatableProperty<Vector4f>>(PATH_ANIMATION_DEFAULT_4F_VALUE);
+    auto property1 = std::make_shared<RSRenderAnimatableProperty<Vector4f>>(PATH_ANIMATION_START_4F_VALUE);
+    auto property2 = std::make_shared<RSRenderAnimatableProperty<Vector4f>>(PATH_ANIMATION_END_4F_VALUE);
+
+    auto rsPathAnimation = std::make_shared<RSPathAnimation>(property, ANIMATION_PATH, property1, property2);
+    auto ret = rsPathAnimation->PreProcessPath(ANIMATION_PATH, property1, property2);
+    EXPECT_NE(ret, nullptr);
+}
+
+/**
+ * @tc.name: InitNeedPath_Vector4f
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSPathAnimationTest, InitNeedPath_Vector4f, Level1)
+{
+    auto property = std::make_shared<RSRenderAnimatableProperty<Vector4f>>(PATH_ANIMATION_DEFAULT_4F_VALUE);
+    auto property1 = std::make_shared<RSRenderAnimatableProperty<Vector4f>>(PATH_ANIMATION_START_4F_VALUE);
+    auto property2 = std::make_shared<RSRenderAnimatableProperty<Vector4f>>(PATH_ANIMATION_END_4F_VALUE);
+
+    auto rsPathAnimation = std::make_shared<RSPathAnimation>(property, ANIMATION_PATH, property1, property2);
+    rsPathAnimation->InitNeedPath(property1, property2)
+    EXPECT_NE(rsPathAnimation->isNeedPath_, property1 != property2);
 }
 }
