@@ -252,7 +252,7 @@ skt::TextStyle ParagraphBuilderImpl::ConvertTextStyleToSkStyle(const TextStyle& 
         skStyle.setCustomSymbol(true);
     }
 
-    skStyle.setTextBadgeType(static_cast<skt::TextBadgeType>(txt.badgeType));
+    //skStyle.setTextBadgeType(static_cast<skt::TextBadgeType>(txt.badgeType));
 
     return skStyle;
 }
