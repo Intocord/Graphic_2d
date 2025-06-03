@@ -37,11 +37,11 @@ std::shared_ptr<RSRenderPropertyBase> RSRenderEdgeLightFilterPara::CreateRenderP
     switch (type) {
         case RSUIFilterType::EDGE_LIGHT_ALPHA : {
             return std::make_shared<RSRenderAnimatableProperty<float>>(
-                0.f, 0, RSRenderPropertyType::PROPERTY_FLOAT);
+                0.f, 0);
         }
         case RSUIFilterType::EDGE_LIGHT_COLOR : {
             return std::make_shared<RSRenderAnimatableProperty<Vector4f>>(
-                Vector4f(), 0, RSRenderPropertyType::PROPERTY_VECTOR4F);
+                Vector4f(), 0);
         }
         case RSUIFilterType::RIPPLE_MASK : {
             return std::make_shared<RSRenderRippleMaskPara>(0);
@@ -106,7 +106,7 @@ bool RSRenderEdgeLightFilterPara::WriteToParcel(Parcel& parcel)
 }
 
 bool RSRenderEdgeLightFilterPara::ReadFromParcel(Parcel& parcel)
-{   
+{
     ROSEN_LOGD("RSRenderEdgeLightFilterPara::ReadFromParcel %{public}d %{public}d %{public}d",
         static_cast<int>(id_), static_cast<int>(type_), static_cast<int>(modifierType_));
     if (!RSMarshallingHelper::Unmarshalling(parcel, id_) ||

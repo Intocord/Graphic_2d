@@ -38,11 +38,11 @@ namespace Rosen {
             ROSEN_LOGE("RSRenderDispDistortFilterPara::WriteToParcel empty factor");
             return false;
         }
-        if (!RSMarshallingHelper::Marshalling(parcel, RSUIFilterType::DISPLACEMENT_DISTORT_FACTOR) ||
-            !RSRenderPropertyBase::Marshalling(parcel, factProperty)) {
-            ROSEN_LOGE("RSRenderDispDistortFilterPara::WriteToParcel factor error");
-            return false;
-        }
+        // if (!RSMarshallingHelper::Marshalling(parcel, RSUIFilterType::DISPLACEMENT_DISTORT_FACTOR) ||
+        //     !RSMarshallingHelper::Marshalling(parcel, factProperty)) {
+        //     ROSEN_LOGE("RSRenderDispDistortFilterPara::WriteToParcel factor error");
+        //     return false;
+        // }
         auto maskProperty = GetRenderPropert(maskType_);
         if (maskProperty == nullptr) {
             ROSEN_LOGE("RSRenderDispDistortFilterPara::WriteToParcel empty mask");
@@ -73,7 +73,7 @@ namespace Rosen {
         }
         std::shared_ptr<RSRenderPropertyBase> factProperty = std::make_shared<RSRenderAnimatableProperty<Vector2f>>();
         if (RSUIFilterType::DISPLACEMENT_DISTORT_FACTOR != factType ||
-            !RSRenderPropertyBase::Unmarshalling(parcel, factProperty)) {
+            !RSMarshallingHelper::Unmarshalling(parcel, factProperty)) {
             ROSEN_LOGE("RSRenderDispDistortFilterPara::ReadFromParcel factor error");
             return false;
         }

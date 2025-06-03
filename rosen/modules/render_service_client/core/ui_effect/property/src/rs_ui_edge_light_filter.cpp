@@ -165,8 +165,7 @@ bool RSUIEdgeLightFilterPara::CreateRSRenderFilterAlpha(
         return false;
     }
 
-    auto renderAlpha = std::make_shared<RSRenderAnimatableProperty<float>>(
-        alpha->Get(), alpha->GetId(), RSRenderPropertyType::PROPERTY_FLOAT);
+    auto renderAlpha = std::make_shared<RSRenderAnimatableProperty<float>>(alpha->Get(), alpha->GetId());
     frProperty->Setter(RSUIFilterType::EDGE_LIGHT_ALPHA, renderAlpha);
     return true;
 }
@@ -181,8 +180,7 @@ bool RSUIEdgeLightFilterPara::CreateRSRenderFilterColor(
         return true;
     }
 
-    auto renderColor = std::make_shared<RSRenderAnimatableProperty<Vector4f>>(
-        color->Get(), color->GetId(), RSRenderPropertyType::PROPERTY_VECTOR4F);
+    auto renderColor = std::make_shared<RSRenderAnimatableProperty<Vector4f>>(color->Get(), color->GetId());
     frProperty->Setter(RSUIFilterType::EDGE_LIGHT_COLOR, renderColor);
     return true;
 }

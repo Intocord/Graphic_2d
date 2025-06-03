@@ -116,24 +116,21 @@ std::shared_ptr<RSRenderFilterParaBase> RSUIPixelMapMaskPara::CreateRSRenderFilt
         pixelMap->Get(), pixelMap->GetId());
     frProperty->Setter(RSUIFilterType::PIXEL_MAP_MASK_PIXEL_MAP, pixelMapRenderProperty);
     // src
-    auto srcRenderProperty = GetAnimatableRenderProperty<Vector4f>(
-        RSUIFilterType::PIXEL_MAP_MASK_SRC, RSRenderPropertyType::PROPERTY_VECTOR4F);
+    auto srcRenderProperty = GetAnimatableRenderProperty<Vector4f>(RSUIFilterType::PIXEL_MAP_MASK_SRC);
     if (srcRenderProperty == nullptr) {
         ROSEN_LOGW("RSUIPixelMapMaskPara::CreateRSRenderFilter src property not found");
         return nullptr;
     }
     frProperty->Setter(RSUIFilterType::PIXEL_MAP_MASK_SRC, srcRenderProperty);
     // dst
-    auto dstRenderProperty = GetAnimatableRenderProperty<Vector4f>(
-        RSUIFilterType::PIXEL_MAP_MASK_DST, RSRenderPropertyType::PROPERTY_VECTOR4F);
+    auto dstRenderProperty = GetAnimatableRenderProperty<Vector4f>(RSUIFilterType::PIXEL_MAP_MASK_DST);
     if (dstRenderProperty == nullptr) {
         ROSEN_LOGW("RSUIPixelMapMaskPara::CreateRSRenderFilter dst property not found");
         return nullptr;
     }
     frProperty->Setter(RSUIFilterType::PIXEL_MAP_MASK_DST, dstRenderProperty);
     // fill color
-    auto fillColorRenderProperty = GetAnimatableRenderProperty<Vector4f>(
-        RSUIFilterType::PIXEL_MAP_MASK_FILL_COLOR, RSRenderPropertyType::PROPERTY_VECTOR4F);
+    auto fillColorRenderProperty = GetAnimatableRenderProperty<Vector4f>(RSUIFilterType::PIXEL_MAP_MASK_FILL_COLOR);
     if (fillColorRenderProperty == nullptr) {
         ROSEN_LOGW("RSUIPixelMapMaskPara::CreateRSRenderFilter fill color property not found");
         return nullptr;

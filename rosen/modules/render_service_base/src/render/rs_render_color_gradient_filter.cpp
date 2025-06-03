@@ -46,23 +46,23 @@ bool RSRenderColorGradientFilterPara::WriteToParcel(Parcel& parcel)
         return false;
     }
 
-    if (!RSMarshallingHelper::Marshalling(parcel, RSUIFilterType::COLOR_GRADIENT_COLOR) ||
-        !RSRenderPropertyBase::Marshalling(parcel, colorsProperty)) {
-        ROSEN_LOGE("RSRenderColorGradientFilterPara::WriteToParcel color error");
-        return false;
-    }
+    // if (!RSMarshallingHelper::Marshalling(parcel, RSUIFilterType::COLOR_GRADIENT_COLOR) ||
+    //     !RSMarshallingHelper::Marshalling(parcel, colorsProperty)) {
+    //     ROSEN_LOGE("RSRenderColorGradientFilterPara::WriteToParcel color error");
+    //     return false;
+    // }
 
-    if (!RSMarshallingHelper::Marshalling(parcel, RSUIFilterType::COLOR_GRADIENT_POSITION) ||
-        !RSRenderPropertyBase::Marshalling(parcel, positionsProperty)) {
-        ROSEN_LOGE("RSRenderColorGradientFilterPara::WriteToParcel positions error");
-        return false;
-    }
+    // if (!RSMarshallingHelper::Marshalling(parcel, RSUIFilterType::COLOR_GRADIENT_POSITION) ||
+    //     !RSMarshallingHelper::Marshalling(parcel, positionsProperty)) {
+    //     ROSEN_LOGE("RSRenderColorGradientFilterPara::WriteToParcel positions error");
+    //     return false;
+    // }
 
-    if (!RSMarshallingHelper::Marshalling(parcel, RSUIFilterType::COLOR_GRADIENT_STRENGTH) ||
-        !RSRenderPropertyBase::Marshalling(parcel, strengthProperty)) {
-        ROSEN_LOGE("RSRenderColorGradientFilterPara::WriteToParcel strength error");
-        return false;
-    }
+    // if (!RSMarshallingHelper::Marshalling(parcel, RSUIFilterType::COLOR_GRADIENT_STRENGTH) ||
+    //     !RSMarshallingHelper::Marshalling(parcel, strengthProperty)) {
+    //     ROSEN_LOGE("RSRenderColorGradientFilterPara::WriteToParcel strength error");
+    //     return false;
+    // }
 
     if (!RSMarshallingHelper::Marshalling(parcel, maskType_)) {
         ROSEN_LOGE("RSRenderColorGradientFilterPara::WriteToParcel maskType_ error");
@@ -98,7 +98,7 @@ bool RSRenderColorGradientFilterPara::ReadFromParcel(Parcel& parcel)
     if (!RSMarshallingHelper::Unmarshalling(parcel, colorsType)) { return false; }
     std::shared_ptr<RSRenderPropertyBase> color = std::make_shared<RSRenderAnimatableProperty<std::vector<float>>>();
     if (colorsType != RSUIFilterType::COLOR_GRADIENT_COLOR ||
-        !RSRenderPropertyBase::Unmarshalling(parcel, color)) {
+        !RSMarshallingHelper::Unmarshalling(parcel, color)) {
         ROSEN_LOGE("RSRenderColorGradientFilterPara::ReadFromParcel colors error");
         return false;
     }
@@ -108,7 +108,7 @@ bool RSRenderColorGradientFilterPara::ReadFromParcel(Parcel& parcel)
     if (!RSMarshallingHelper::Unmarshalling(parcel, positionsType)) { return false; }
     std::shared_ptr<RSRenderPropertyBase> position = std::make_shared<RSRenderAnimatableProperty<std::vector<float>>>();
     if (positionsType != RSUIFilterType::COLOR_GRADIENT_POSITION ||
-        !RSRenderPropertyBase::Unmarshalling(parcel, position)) {
+        !RSMarshallingHelper::Unmarshalling(parcel, position)) {
         ROSEN_LOGE("RSRenderColorGradientFilterPara::ReadFromParcel positions error");
         return false;
     }
@@ -118,7 +118,7 @@ bool RSRenderColorGradientFilterPara::ReadFromParcel(Parcel& parcel)
     if (!RSMarshallingHelper::Unmarshalling(parcel, strengthType)) { return false; }
     std::shared_ptr<RSRenderPropertyBase> strength = std::make_shared<RSRenderAnimatableProperty<std::vector<float>>>();
     if (strengthType != RSUIFilterType::COLOR_GRADIENT_STRENGTH ||
-        !RSRenderPropertyBase::Unmarshalling(parcel, strength)) {
+        !RSMarshallingHelper::Unmarshalling(parcel, strength)) {
         ROSEN_LOGE("RSRenderColorGradientFilterPara::ReadFromParcel strength error");
         return false;
     }

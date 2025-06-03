@@ -37,13 +37,13 @@ namespace Rosen {
             ROSEN_LOGE("RSRenderSoundWaveFilterPara::WriteToParcel size Error");
             return false;
         }
-        for (const auto& [key, value] : properties_) {
-            if (!RSMarshallingHelper::Marshalling(parcel, key) ||
-                !RSRenderPropertyBase::Marshalling(parcel, value)) {
-                return false;
-            }
-            ROSEN_LOGD("RSRenderSoundWaveFilterPara::WriteToParcel type %{public}d", static_cast<int>(key));
-        }
+        // for (const auto& [key, value] : properties_) {
+        //     if (!RSMarshallingHelper::Marshalling(parcel, key) ||
+        //         !RSMarshallingHelper::Marshalling(parcel, value)) {
+        //         return false;
+        //     }
+        //     ROSEN_LOGD("RSRenderSoundWaveFilterPara::WriteToParcel type %{public}d", static_cast<int>(key));
+        // }
         return true;
     }
 
@@ -77,7 +77,7 @@ namespace Rosen {
                 return false;
             }
             std::shared_ptr<RSRenderPropertyBase> value = CreateRenderProperty(key);
-            if (!RSRenderPropertyBase::Unmarshalling(parcel, value)) {
+            if (!RSMarshallingHelper::Unmarshalling(parcel, value)) {
                 ROSEN_LOGE("RSRenderSoundWaveFilterPara::ReadFromParcel value %{public}d", static_cast<int>(key));
                 return false;
             }
@@ -90,44 +90,34 @@ namespace Rosen {
     {
         switch (type) {
             case RSUIFilterType::SOUND_WAVE_COLOR_A : {
-                return std::make_shared<RSRenderProperty<Vector4f>>(
-                    Vector4f(), 0, RSRenderPropertyType::PROPERTY_VECTOR4F);
+                return std::make_shared<RSRenderProperty<Color>>(RgbPalette::White(), 0);
             }
             case RSUIFilterType::SOUND_WAVE_COLOR_B : {
-                return std::make_shared<RSRenderProperty<Vector4f>>(
-                    Vector4f(), 0, RSRenderPropertyType::PROPERTY_VECTOR4F);
+                return std::make_shared<RSRenderProperty<Color>>(RgbPalette::White(), 0);
             }
             case RSUIFilterType::SOUND_WAVE_COLOR_C : {
-                return std::make_shared<RSRenderProperty<Vector4f>>(
-                    Vector4f(), 0, RSRenderPropertyType::PROPERTY_VECTOR4F);
+                return std::make_shared<RSRenderProperty<Color>>(RgbPalette::White(), 0);
             }
             case RSUIFilterType::SOUND_WAVE_COLOR_PROGRESS : {
-                return std::make_shared<RSRenderAnimatableProperty<float>>(
-                    0.f, 0, RSRenderPropertyType::PROPERTY_FLOAT);
+                return std::make_shared<RSRenderAnimatableProperty<float>>(0.f, 0);
             }
             case RSUIFilterType::SOUND_INTENSITY : {
-                return std::make_shared<RSRenderAnimatableProperty<float>>(
-                    0.f, 0, RSRenderPropertyType::PROPERTY_FLOAT);
+                return std::make_shared<RSRenderAnimatableProperty<float>>(0.f, 0);
+            }
+            case RSUIFilterType::SOUND_WAVE_CENTER_BRIGHTNESS : {
+                return std::make_shared<RSRenderProperty<float>>(1.f, 0);
             }
             case RSUIFilterType::SHOCK_WAVE_ALPHA_A : {
-                return std::make_shared<RSRenderAnimatableProperty<float>>(
-                    1.f, 0, RSRenderPropertyType::PROPERTY_FLOAT);
+                return std::make_shared<RSRenderAnimatableProperty<float>>(1.f, 0);
             }
             case RSUIFilterType::SHOCK_WAVE_ALPHA_B : {
-                return std::make_shared<RSRenderAnimatableProperty<float>>(
-                    1.f, 0, RSRenderPropertyType::PROPERTY_FLOAT);
+                return std::make_shared<RSRenderAnimatableProperty<float>>(1.f, 0);
             }
             case RSUIFilterType::SHOCK_WAVE_PROGRESS_A : {
-                return std::make_shared<RSRenderAnimatableProperty<float>>(
-                    0.f, 0, RSRenderPropertyType::PROPERTY_FLOAT);
+                return std::make_shared<RSRenderAnimatableProperty<float>>(0.f, 0);
             }
             case RSUIFilterType::SHOCK_WAVE_PROGRESS_B : {
-                return std::make_shared<RSRenderAnimatableProperty<float>>(
-                    0.f, 0, RSRenderPropertyType::PROPERTY_FLOAT);
-            }
-            case RSUIFilterType::SHOCK_WAVE_TOTAL_ALPHA : {
-                return std::make_shared<RSRenderAnimatableProperty<float>>(
-                    1.f, 0, RSRenderPropertyType::PROPERTY_FLOAT);
+                return std::make_shared<RSRenderAnimatableProperty<float>>(0.f, 0);
             }
             default: {
                 ROSEN_LOGD("RSRenderSoundWaveFilterPara::CreateRenderProperty mask nullptr");

@@ -693,7 +693,7 @@ bool DoRSPropertyBase002(const uint8_t* data, size_t size)
     // test
     auto property = std::make_shared<RSPropertyBase>();
     property->GetThreshold();
-    auto rsRenderPropertyBase = std::make_shared<RSRenderPropertyBase>();
+    auto rsRenderPropertyBase = std::make_shared<RSRenderProperty<bool>>();
     property->SetValueFromRender(rsRenderPropertyBase);
     bool isCustom = property->GetIsCustom();
     property->SetIsCustom(isCustom);

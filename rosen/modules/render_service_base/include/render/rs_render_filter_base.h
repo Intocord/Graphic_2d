@@ -127,6 +127,10 @@ public:
 
     virtual std::vector<std::shared_ptr<RSRenderPropertyBase>> GetLeafRenderProperties();
 
+    RSPropertyType GetPropertyType() const override {return RSPropertyType::INVALID;}
+    size_t GetSize() const override {return sizeof(*this);}
+    bool RSB_EXPORT Marshalling(Parcel& parcel) override {return false;}
+
 protected:
     RSUIFilterType type_;
     std::map<RSUIFilterType, std::shared_ptr<RSRenderPropertyBase>> properties_;

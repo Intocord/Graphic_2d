@@ -36,16 +36,16 @@ namespace Rosen {
         if (!parcel.WriteUint32(properties_.size())) {
             return false;
         }
-        for (const auto& [key, value] : properties_) {
-            if (!RSMarshallingHelper::Marshalling(parcel, key) ||
-                !RSRenderPropertyBase::Marshalling(parcel, value)) {
-                ROSEN_LOGE("RSRenderBlurFilterPara::WriteToParcel %{public}d error",
-                    static_cast<int>(key));
-                return false;
-            }
-            auto r = std::static_pointer_cast<RSRenderAnimatableProperty<float>>(value);
-            ROSEN_LOGD("RSRenderBlurFilterPara::WriteToParcel %{public}f", r->Get());
-        }
+        // for (const auto& [key, value] : properties_) {
+        //     if (!RSMarshallingHelper::Marshalling(parcel, key) ||
+        //         !RSMarshallingHelper::Marshalling(parcel, value)) {
+        //         ROSEN_LOGE("RSRenderBlurFilterPara::WriteToParcel %{public}d error",
+        //             static_cast<int>(key));
+        //         return false;
+        //     }
+        //     auto r = std::static_pointer_cast<RSRenderAnimatableProperty<float>>(value);
+        //     ROSEN_LOGD("RSRenderBlurFilterPara::WriteToParcel %{public}f", r->Get());
+        // }
         return true;
     }
 
@@ -69,9 +69,9 @@ namespace Rosen {
         for (uint32_t i = 0; i < size; ++i) {
             RSUIFilterType key;
             std::shared_ptr<RSRenderPropertyBase> value = std::make_shared<RSRenderAnimatableProperty<float>>(
-                0.f, 0, RSRenderPropertyType::PROPERTY_FLOAT);
+                0.f, 0);
             if (!RSMarshallingHelper::Unmarshalling(parcel, key) ||
-                !RSRenderPropertyBase::Unmarshalling(parcel, value)) {
+                !RSMarshallingHelper::Unmarshalling(parcel, value)) {
                 ROSEN_LOGE("RSRenderBlurFilterPara::ReadFromParcel %{public}d error",
                     static_cast<int>(key));
                 return false;
