@@ -25,7 +25,7 @@ using namespace OHOS;
 using namespace Rosen;
 using namespace Drawing;
 
-static const Rect& CatsToRect(const OH_Drawing_Rect& crect)
+static const Rect& CatsToRect(const OH_Drawing_Rect& cRect)
 {
     return reinterpret_cast<const Rect&>(cRect);
 }

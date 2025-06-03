@@ -83,6 +83,7 @@ typedef enum {
  */
 OH_Drawing_SamplingOptions* OH_Drawing_SamplingOptionsCreate(OH_Drawing_FilterMode, OH_Drawing_MipmapMode);
 
+// todo modify
 /**
  * @brief Creates an <b>OH_Drawing_SamplingOptions</b> copy object.
  *
