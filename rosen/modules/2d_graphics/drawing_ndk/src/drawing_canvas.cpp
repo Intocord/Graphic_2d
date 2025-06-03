@@ -569,14 +569,17 @@ OH_Drawing_ErrorCode OH_Drawing_CanvasDrawPixelMapRectConstraint(OH_Drawing_Canv
         default:
             break;
     }
-    DrawingCanvasUtils::DrawPixelMapRect(CastToCanvas(cCanvas), p,
+    OH_Drawing_ErrorCode errorCode = DrawingCanvasUtils::DrawPixelMapRectConstraint(CastToCanvas(cCanvas), p,
         reinterpret_cast<const Drawing::Rect*>(src), reinterpret_cast<const Drawing::Rect*>(dst),
         reinterpret_cast<const Drawing::SamplingOptions*>(cSampingOptions), static_cast<SrcRectConstraint>(cConstraint));
     auto iter = g_canvasMap.find(cCanvas);
     if (iter != g_canvasMap.end() && iter->second != nullptr) {
         iter->second->MarkDirty();
     }
-#endif
+    return errorCode;
+    #else
+        return OH_DRAWING_SUCCESS;
+    #endif
 }
 
 void OH_Drawing_CanvasDrawBitmapRect(OH_Drawing_Canvas* cCanvas, const OH_Drawing_Bitmap* cBitmap,

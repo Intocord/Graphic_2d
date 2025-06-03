@@ -102,6 +102,7 @@ OH_Drawing_ErrorCode DrawingCanvasUtils::DrawPixelMapRectConstraint(Drawing::Can
     canvas->DrawImageRect(*image, src ? *src : Drawing::Rect(0, 0, pixelMap->GetWidth(), pixelMap->GetHeight()),
         *dst, sampling ? *sampling : Drawing::SamplingOptions(), constraint);
 #endif
+    return OH_DRAWING_SUCCESS;
 }
 
 void DrawingCanvasUtils::DrawRecordCmd(Drawing::Canvas* canvas,
