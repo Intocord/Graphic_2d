@@ -290,7 +290,7 @@ std::shared_ptr<Drawing::Surface> RSUiCaptureSoloTaskParallel::CreateSurface(
             RS_LOGE("RSUiCaptureSoloTaskParallel::CreateSurface: renderContext is nullptr");
             return nullptr;
         }
-        renderContext->SetUpGpuContext(nullptr);
+        renderContext->SetUpGpuContext();
         return Drawing::Surface::MakeRenderTarget(renderContext->GetDrGPUContext(), false, info);
     }
 #endif

@@ -16,6 +16,7 @@
 #include "rs_surface_frame_ohos_gl.h"
 #include "platform/common/rs_log.h"
 #include "render_context/render_context.h"
+#include "render_context/new_render_context/render_context_gl.h"
 
 #include <hilog/log.h>
 #include "pipeline/rs_render_thread.h"
@@ -30,17 +31,18 @@ RSSurfaceFrameOhosGl::RSSurfaceFrameOhosGl(int32_t width, int32_t height)
 
 void RSSurfaceFrameOhosGl::SetDamageRegion(int32_t left, int32_t top, int32_t width, int32_t height)
 {
-    renderContext_->DamageFrame(left, top, width, height);
+    static_cast<RenderContextGL*>(renderContext_)->DamageFrame(left, top, width, height);
 }
 
 void RSSurfaceFrameOhosGl::SetDamageRegion(const std::vector<RectI> &rects)
 {
-    renderContext_->DamageFrame(rects);
+    static_cast<RenderContextGL*>(renderContext_)->DamageFrame(rects);
 }
 
 int32_t RSSurfaceFrameOhosGl::GetBufferAge() const
 {
-    return static_cast<int32_t>(renderContext_->QueryEglBufferAge());
+    auto bufferAge = static_cast<RenderContextGL*>(renderContext_)->QueryEglBufferAge();
+    return static_cast<int32_t>(bufferAge);
 }
 
 Drawing::Canvas* RSSurfaceFrameOhosGl::GetCanvas()
@@ -75,7 +77,7 @@ void RSSurfaceFrameOhosGl::SetReleaseFence(const int32_t& fence)
 
 void RSSurfaceFrameOhosGl::CreateSurface()
 {
-    surface_ = renderContext_->AcquireSurface(width_, height_);
+    surface_ = static_cast<RenderContextGL*>(renderContext_)->AcquireSurface(width_, height_);
 }
 } // namespace Rosen
 } // namespace OHOS

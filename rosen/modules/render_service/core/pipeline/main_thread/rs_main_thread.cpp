@@ -661,14 +661,8 @@ void RSMainThread::Init()
     RSBackgroundThread::Instance().InitRenderContext(GetRenderEngine()->GetRenderContext().get());
 #endif
 #ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
-#if defined (RS_ENABLE_VK)
     RS_LOGI("RSMagicPointerRenderManager init");
-    RSMagicPointerRenderManager::InitInstance(GetRenderEngine()->GetVkImageManager());
-#endif
-
-#if defined (RS_ENABLE_GL) && defined (RS_ENABLE_EGLIMAGE)
-    RSMagicPointerRenderManager::InitInstance(GetRenderEngine()->GetEglImageManager());
-#endif
+    RSMagicPointerRenderManager::InitInstance(GetRenderEngine()->GetImageManager());
 #endif
 
 #if defined(ROSEN_OHOS) && defined(RS_ENABLE_PARALLEL_UPLOAD)
