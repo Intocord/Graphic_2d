@@ -26,7 +26,7 @@ namespace OHOS {
 namespace Rosen {
 namespace {
 constexpr static float FLOAT_SCALE_THRESHOLD = 1.1f; // 1.1f scale threshold
-constexpr static float FLOAT_IMAGE_SCALE = 0.5f;    // 0.5f image scale
+constexpr static float FLOAT_IMAGE_SCALE = 1.0f;    // 0.5f image scale
 } // namespace
 
 std::shared_ptr<Drawing::RuntimeEffect> RSMotionBlurFilter::motionBlurShaderEffect_ = nullptr;
@@ -90,6 +90,7 @@ void RSMotionBlurFilter::DrawMotionBlur(Drawing::Canvas& canvas, const std::shar
     Vector2f scaleSize;
     Vector2f scaleAnchorCoord;
     CaculateRect(rectOffset, scaleSize, scaleAnchorCoord);
+    Vector2f tempOffset = -rectOffset;
 
     Drawing::Matrix inputMatrix;
     inputMatrix.Translate(-src.GetLeft(), -src.GetTop());
@@ -106,14 +107,27 @@ void RSMotionBlurFilter::DrawMotionBlur(Drawing::Canvas& canvas, const std::shar
     }
 
     auto originImageInfo = image->GetImageInfo();
-    auto scaledInfo = Drawing::ImageInfo(std::ceil(image->GetWidth() * FLOAT_IMAGE_SCALE),
-        std::ceil(image->GetHeight() * FLOAT_IMAGE_SCALE), originImageInfo.GetColorType(),
+    float scale = 6.0f;
+    auto newImageWidth  = image->GetWidth() + fabs(tempOffset[0])*scale;
+    auto newImageHeight = image->GetHeight() + fabs(tempOffset[1])*scale;
+    auto scaledInfo = Drawing::ImageInfo(std::ceil(newImageWidth * FLOAT_IMAGE_SCALE),
+        std::ceil(newImageHeight * FLOAT_IMAGE_SCALE), originImageInfo.GetColorType(),
         originImageInfo.GetAlphaType(), originImageInfo.GetColorSpace());
     Drawing::SamplingOptions linear(Drawing::FilterMode::LINEAR, Drawing::MipmapMode::NONE);
+    Drawing::Matrix offsetMatrix;
+    Drawing::Matrix* offsetMatrixPtr = nullptr;
+    if (tempOffset[0] < 0.0f) {
+        offsetMatrix.Translate(tempOffset[0]*scale, 0.0f);
+        offsetMatrixPtr = &offsetMatrix;
+    }
+    if (tempOffset[1] < 0.0f) {
+        offsetMatrix.Translate(0.0f, tempOffset[1]*scale);
+        offsetMatrixPtr = &offsetMatrix;
+    }
 #ifdef RS_ENABLE_GPU
-    auto tmpBlur = builder->MakeImage(canvas.GetGPUContext().get(), nullptr, scaledInfo, false);
+    auto tmpBlur = builder->MakeImage(canvas.GetGPUContext().get(), offsetMatrixPtr, scaledInfo, false);
 #else
-    auto tmpBlur = builder->MakeImage(nullptr, nullptr, scaledInfo, false);
+    auto tmpBlur = builder->MakeImage(nullptr, offsetMatrixPtr, scaledInfo, false);
 #endif
     if (tmpBlur == nullptr) {
         ROSEN_LOGE("RSMotionBlurFilter::DrawMotionBlur blur image is nullptr");
@@ -126,10 +140,21 @@ void RSMotionBlurFilter::DrawMotionBlur(Drawing::Canvas& canvas, const std::shar
     auto shader = Drawing::ShaderEffect::CreateImageShader(*tmpBlur, Drawing::TileMode::CLAMP,
         Drawing::TileMode::CLAMP, linear, invBlurMatrix);
 
+    float offsetLeft   = 0.0f;
+    float offsetRight  = 0.0f;
+    float offsetTop    = 0.0f;
+    float offsetBottom = 0.0f;
+
+    tempOffset[0] < 0.0f ? offsetLeft = tempOffset[0] : offsetRight = tempOffset[0];
+    tempOffset[1] < 0.0f ? offsetTop = tempOffset[1] : offsetBottom = tempOffset[1];
+
+    auto rect = Drawing::Rect(dst.GetLeft() + offsetLeft*scale, dst.GetTop() + offsetTop*scale,
+        dst.GetRight() + offsetRight*scale, dst.GetBottom() + offsetBottom*scale);
+
     Drawing::Brush brush;
     brush.SetShaderEffect(shader);
     canvas.AttachBrush(brush);
-    canvas.DrawRect(dst);
+    canvas.DrawRect(rect);
     canvas.DetachBrush();
 }
 
