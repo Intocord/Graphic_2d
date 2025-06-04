@@ -65,6 +65,6 @@ HWTEST_F(RSFilterDirtyCollectorTest, RSFilterDirtyCollectorTest_001, TestSize.Le
     filterCollector.Clear();
     syncFilterCollector.Clear();
     ASSERT_EQ(filterCollector.GetFilterDirtyRegionInfoList(true).size(), 0);
-    ASSERT_EQ(filterCollector.GetFilterDirtyRegionInfoList(true).size(), 0);
+    ASSERT_EQ(syncFilterCollector.GetFilterDirtyRegionInfoList(true).size(), 0);
 }
 } // namespace OHOS::Rosen
