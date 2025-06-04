@@ -67,7 +67,7 @@ private:
     }
     bool NeedSkipVoterTouch()
     {
-        if (existVoterLTPO_ || isTouchUpLTPOFirst_) {
+        if (existVoterLTPO_ && isTouchUpLTPOFirst_) {
             return true;
         }
         return false;
@@ -75,7 +75,7 @@ private:
 
     bool isDragScene_ = false;
     bool existVoterLTPO_ = false;
-    bool isTouchUpLTPOFirst_ = true;
+    bool isTouchUpLTPOFirst_ = false;
     std::atomic<bool> voterGamesEffective_ = false;
     std::unordered_set<pid_t> pidRecord_;
     VoteRecord voteRecord_;
