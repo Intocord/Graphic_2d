@@ -102,7 +102,33 @@ bool BackgroundImageModifierFuzzTest(const uint8_t* data, size_t size)
     g_pos = 0;
 
     // test
-    return true;
+    std::shared_ptr<ModifierNG::RSBackgroundImageModifier> modifier = std::make_shared<ModifierNG::RSBackgroundImageModifier>();
+
+    Vector4f innerRect(GetData<float>(), GetData<float>(), GetData<float>(), GetData<float>());
+    modifier->SetBgImageInnerRect(innerRect);
+    bool res = ROSEN_EQ(modifier->GetBgImageInnerRect(), innerRect);
+
+    float width = GetData<float>();
+    modifier->SetBgImageWidth(width);
+    res = res && ROSEN_EQ(modifier->GetBgImageWidth(), width);
+
+    float height = GetData<float>();
+    modifier->SetBgImageHeight(height);
+    res = res && ROSEN_EQ(modifier->GetBgImageHeight(), height);
+
+    float positionX = GetData<float>();
+    modifier->SetBgImagePositionX(positionX);
+    res = res && ROSEN_EQ(modifier->GetBgImagePositionX(), positionX);
+
+    float positionY = GetData<float>();
+    modifier->SetBgImagePositionY(positionY);
+    res = res && ROSEN_EQ(modifier->GetBgImagePositionY(), positionY);
+
+    Vector4f dstRect(GetData<float>(), GetData<float>(), GetData<float>(), GetData<float>());
+    modifier->SetBgImageDstRect(dstRect);
+    res = res && ROSEN_EQ(modifier->GetBgImageDstRect(), dstRect);
+
+    return res;
 }
 
 bool BackgroundShaderModifierFuzzTest(const uint8_t* data, size_t size)
@@ -117,7 +143,17 @@ bool BackgroundShaderModifierFuzzTest(const uint8_t* data, size_t size)
     g_pos = 0;
 
     // test
-    return true;
+    std::shared_ptr<ModifierNG::RSBackgroundShaderModifier> modifier = std::make_shared<ModifierNG::RSBackgroundShaderModifier>();
+
+    float progress = GetData<float>();
+    modifier->SetBackgroundShaderProgress(progress);
+    res = res && ROSEN_EQ(modifier->GetBackgroundShaderProgress(), progress);
+
+    std::vector<float> param = {GetData<float>()};
+    modifier->SetComplexShaderParam(param);
+    res = res && ROSEN_EQ(modifier->GetComplexShaderParam(), param);
+
+    return res;
 }
 
 
