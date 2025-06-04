@@ -37,6 +37,7 @@ public:
     static void CheckPixelFormatWithSelfDrawingNode(RSSurfaceRenderNode& surfaceNode, RSDisplayRenderNode& displayNode);
     static void UpdateSurfaceNodeNit(RSSurfaceRenderNode& surfaceNode, ScreenId screenId);
     static void SetHDRParam(RSSurfaceRenderNode& node, bool flag);
+    static void UpdateHwcNodeHdrState(RSDisplayRenderNode& node);
 };
 
 } // namespace Rosen
