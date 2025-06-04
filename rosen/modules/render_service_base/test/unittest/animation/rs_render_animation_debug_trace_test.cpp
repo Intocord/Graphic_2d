@@ -139,10 +139,7 @@ HWTEST_F(RSRenderAnimationDebugTraceTest, ParseRenderPropertyVaule001, TestSize.
     auto quaternionProperty = std::make_shared<RSRenderAnimatableProperty<Quaternion>>(
         Quaternion(1.0f, 2.0f, 3.0f, 4.0f));
     EXPECT_NE(RSAnimationTraceUtils::GetInstance().ParseRenderPropertyVaule(quaternionProperty,
-        RSRenderPropertyType::PROPERTY_QUATERNION), "None");
-    auto filterProperty = std::make_shared<RSRenderAnimatableProperty<std::shared_ptr<RSFilter>>>(nullptr);
-    EXPECT_EQ(RSAnimationTraceUtils::GetInstance().ParseRenderPropertyVaule(filterProperty,
-        RSRenderPropertyType::PROPERTY_FILTER), "FILTER");
+        RSPropertyType::QUATERNION), "None");
     auto vector2fProperty = std::make_shared<RSRenderAnimatableProperty<Vector2f>>(Vector2f(1.0f, 2.0f));
     EXPECT_NE(RSAnimationTraceUtils::GetInstance().ParseRenderPropertyVaule(vector2fProperty,
         RSRenderPropertyType::PROPERTY_VECTOR2F), "None");

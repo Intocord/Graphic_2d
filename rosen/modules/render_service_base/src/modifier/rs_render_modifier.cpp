@@ -14,8 +14,7 @@
  */
 
 #include "modifier/rs_render_modifier.h"
-#include "draw/color.h"
-#include "image/bitmap.h"
+
 #include <memory>
 #include <unordered_map>
 
@@ -24,6 +23,8 @@
 #include "common/rs_obj_abs_geometry.h"
 #include "common/rs_vector2.h"
 #include "common/rs_vector4.h"
+#include "draw/color.h"
+#include "image/bitmap.h"
 #include "modifier/rs_modifier_type.h"
 #include "pipeline/rs_draw_cmd_list.h"
 #include "pipeline/rs_paint_filter_canvas.h"
@@ -43,27 +44,21 @@ namespace Rosen {
 namespace {
 using ModifierUnmarshallingFunc = RSRenderModifier* (*)(Parcel& parcel);
 
-#define DECLARE_ANIMATABLE_MODIFIER(MODIFIER_NAME, TYPE, MODIFIER_TYPE, DELTA_OP, MODIFIER_TIER, THRESHOLD_TYPE) \
-    { RSModifierType::MODIFIER_TYPE, [](Parcel& parcel) -> RSRenderModifier* {                                   \
-            std::shared_ptr<RSRenderAnimatableProperty<TYPE>> prop;                                              \
-            if (!RSMarshallingHelper::Unmarshalling(parcel, prop)) {                                             \
-                return nullptr;                                                                                  \
-            }                                                                                                    \
-            auto modifier = new RS##MODIFIER_NAME##RenderModifier(prop);                                         \
-            return ((!modifier) ? nullptr : modifier);                                                           \
-        },                                                                                                       \
+#define DECLARE_NOANIMATABLE_MODIFIER(MODIFIER_NAME, TYPE, MODIFIER_TYPE, MODIFIER_TIER) \
+    {                                                                                    \
+        RSModifierType::MODIFIER_TYPE,                                                   \
+        [](Parcel& parcel) -> RSRenderModifier* {                                        \
+            std::shared_ptr<RSRenderPropertyBase> prop;                                  \
+            if (!RSMarshallingHelper::Unmarshalling(parcel, prop)) {                     \
+                return nullptr;                                                          \
+            }                                                                            \
+            auto modifier = new RS##MODIFIER_NAME##RenderModifier(prop);                 \
+            return ((!modifier) ? nullptr : modifier);                                   \
+        },                                                                               \
     },
 
-#define DECLARE_NOANIMATABLE_MODIFIER(MODIFIER_NAME, TYPE, MODIFIER_TYPE, MODIFIER_TIER)                \
-    { RSModifierType::MODIFIER_TYPE, [](Parcel& parcel) -> RSRenderModifier* {                          \
-            std::shared_ptr<RSRenderProperty<TYPE>> prop;                                               \
-            if (!RSMarshallingHelper::Unmarshalling(parcel, prop)) {                                    \
-                return nullptr;                                                                         \
-            }                                                                                           \
-            auto modifier = new RS##MODIFIER_NAME##RenderModifier(prop);                                \
-            return ((!modifier) ? nullptr : modifier);                                                  \
-        },                                                                                              \
-    },
+#define DECLARE_ANIMATABLE_MODIFIER(MODIFIER_NAME, TYPE, MODIFIER_TYPE, DELTA_OP, MODIFIER_TIER, THRESHOLD_TYPE) \
+    DECLARE_NOANIMATABLE_MODIFIER(MODIFIER_NAME, TYPE, MODIFIER_TYPE, MODIFIER_TIER)
 
 static std::unordered_map<RSModifierType, ModifierUnmarshallingFunc> funcLUT = {
 #include "modifier/rs_modifiers_def.in"
@@ -184,7 +179,7 @@ static std::unordered_map<RSModifierType, ModifierUnmarshallingFunc> funcLUT = {
     { RSModifierType::BACKGROUND_UI_FILTER, [](Parcel& parcel) -> RSRenderModifier* {
             std::shared_ptr<RSRenderPropertyBase> prop =
                 std::make_shared<RSRenderProperty<std::shared_ptr<RSRenderFilter>>>();
-            if (!RSRenderPropertyBase::Unmarshalling(parcel, prop)) {
+            if (!RSMarshallingHelper::Unmarshalling(parcel, prop)) {
                 ROSEN_LOGE("RSModifierType::BACKGROUND_UI_FILTER Unmarshalling failed");
                 return nullptr;
             }
@@ -195,7 +190,7 @@ static std::unordered_map<RSModifierType, ModifierUnmarshallingFunc> funcLUT = {
     { RSModifierType::FOREGROUND_UI_FILTER, [](Parcel& parcel) -> RSRenderModifier* {
             std::shared_ptr<RSRenderPropertyBase> prop =
                 std::make_shared<RSRenderProperty<std::shared_ptr<RSRenderFilter>>>();
-            if (!RSRenderPropertyBase::Unmarshalling(parcel, prop)) {
+            if (!RSMarshallingHelper::Unmarshalling(parcel, prop)) {
                 ROSEN_LOGE("RSModifierType::FOREGROUND_UI_FILTER Unmarshalling failed");
                 return nullptr;
             }
@@ -522,16 +517,17 @@ void RSBackgroundUIFilterRenderModifier::Update(const std::shared_ptr<RSRenderPr
 
 bool RSBackgroundUIFilterRenderModifier::Marshalling(Parcel& parcel)
 {
-    auto prop =
-        std::static_pointer_cast<RSRenderProperty<std::shared_ptr<RSRenderFilter>>>(property_);
-    auto renderFilter = std::make_shared<RSRenderProperty<std::shared_ptr<RSRenderFilter>>>(
-        prop->Get(), prop->GetId(), RSRenderPropertyType::PROPERTY_UI_FILTER);
-    bool flag = parcel.WriteInt16(static_cast<int16_t>(RSModifierType::BACKGROUND_UI_FILTER)) &&
-        RSRenderPropertyBase::Marshalling(parcel, renderFilter);
-    if (!flag) {
-        ROSEN_LOGE("RSBackgroundUIFilterRenderModifier::Marshalling failed");
-    }
-    return flag;
+    // auto prop =
+    //     std::static_pointer_cast<RSRenderProperty<std::shared_ptr<RSRenderFilter>>>(property_);
+    // auto renderFilter = std::make_shared<RSRenderProperty<std::shared_ptr<RSRenderFilter>>>(
+    //     prop->Get(), prop->GetId());
+    // bool flag = parcel.WriteInt16(static_cast<int16_t>(RSModifierType::BACKGROUND_UI_FILTER)) &&
+    //     RSMarshallingHelper::Marshalling(parcel, renderFilter);
+    // if (!flag) {
+    //     ROSEN_LOGE("RSBackgroundUIFilterRenderModifier::Marshalling failed");
+    // }
+    // return flag;
+    return true;
 }
 
 void RSForegroundUIFilterRenderModifier::Apply(RSModifierContext& context) const
@@ -553,10 +549,9 @@ bool RSForegroundUIFilterRenderModifier::Marshalling(Parcel& parcel)
 {
     auto prop =
         std::static_pointer_cast<RSRenderProperty<std::shared_ptr<RSRenderFilter>>>(property_);
-    auto renderFilter = std::make_shared<RSRenderProperty<std::shared_ptr<RSRenderFilter>>>(
-        prop->Get(), prop->GetId(), RSRenderPropertyType::PROPERTY_UI_FILTER);
+    auto renderFilter = std::make_shared<RSRenderProperty<std::shared_ptr<RSRenderFilter>>>(prop->Get(), prop->GetId());
     bool flag = parcel.WriteInt16(static_cast<int16_t>(RSModifierType::FOREGROUND_UI_FILTER)) &&
-        RSRenderPropertyBase::Marshalling(parcel, renderFilter);
+        RSMarshallingHelper::Marshalling(parcel, renderFilter);
     if (!flag) {
         ROSEN_LOGE("RSForegroundUIFilterRenderModifier::Marshalling failed");
     }
@@ -616,9 +611,8 @@ const T& Replace(const std::optional<T>& a, T&& b)
 #define DECLARE_ANIMATABLE_MODIFIER(MODIFIER_NAME, TYPE, MODIFIER_TYPE, DELTA_OP, MODIFIER_TIER, THRESHOLD_TYPE)    \
     bool RS##MODIFIER_NAME##RenderModifier::Marshalling(Parcel& parcel)                                             \
     {                                                                                                               \
-        auto renderProperty = std::static_pointer_cast<RSRenderAnimatableProperty<TYPE>>(property_);                \
         bool flag = parcel.WriteInt16(static_cast<int16_t>(RSModifierType::MODIFIER_TYPE)) &&                       \
-               RSMarshallingHelper::Marshalling(parcel, renderProperty);                                            \
+               RSMarshallingHelper::Marshalling(parcel, property_);                                            \
         if (!flag) {                                                                                                \
             ROSEN_LOGE("ANIMATABLE_MODIFIER RenderModifier::Marshalling WriteInt16 or Marshalling failed");         \
         }                                                                                                           \
@@ -641,9 +635,8 @@ const T& Replace(const std::optional<T>& a, T&& b)
 #define DECLARE_NOANIMATABLE_MODIFIER(MODIFIER_NAME, TYPE, MODIFIER_TYPE, MODIFIER_TIER)                            \
     bool RS##MODIFIER_NAME##RenderModifier::Marshalling(Parcel& parcel)                                             \
     {                                                                                                               \
-        auto renderProperty = std::static_pointer_cast<RSRenderProperty<TYPE>>(property_);                          \
         bool flag = parcel.WriteInt16(static_cast<short>(RSModifierType::MODIFIER_TYPE)) &&                         \
-               RSMarshallingHelper::Marshalling(parcel, renderProperty);                                            \
+               RSMarshallingHelper::Marshalling(parcel, property_);                                            \
         if (!flag) {                                                                                                \
             ROSEN_LOGE("NOANIMATABLE_MODIFIER RenderModifier::Marshalling WriteInt16 or Marshalling failed");       \
         }                                                                                                           \

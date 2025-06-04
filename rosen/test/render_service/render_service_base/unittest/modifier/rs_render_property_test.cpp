@@ -246,7 +246,7 @@ HWTEST_F(RSRenderPropertyTest, PropertyIPC002, TestSize.Level1)
  */
 HWTEST_F(RSRenderPropertyTest, OnChange, TestSize.Level1)
 {
-    std::shared_ptr<RSRenderPropertyBase> base = std::make_shared<RSRenderPropertyBase>();
+    std::shared_ptr<RSRenderPropertyBase> base = std::make_shared<RSRenderProperty<bool>>();
     base->OnChange();
     base->Attach(std::make_shared<RSRenderNode>(1));
     base->modifierType_ = RSModifierType::FOREGROUND_COLOR;
@@ -329,7 +329,7 @@ HWTEST_F(RSRenderPropertyTest, IsNearEqual, TestSize.Level1)
  */
 HWTEST_F(RSRenderPropertyTest, OnChange001, TestSize.Level1)
 {
-    std::shared_ptr<RSRenderPropertyBase> base = std::make_shared<RSRenderPropertyBase>();
+    std::shared_ptr<RSRenderPropertyBase> base = std::make_shared<RSRenderProperty<bool>>();
     Parcel parcel;
     std::vector<std::shared_ptr<RSRenderPropertyBase>> props;
     props.push_back(std::make_shared<MockRSRenderProperty<Color>>(
@@ -348,7 +348,7 @@ HWTEST_F(RSRenderPropertyTest, OnChange001, TestSize.Level1)
  */
 HWTEST_F(RSRenderPropertyTest, OnChange002, TestSize.Level1)
 {
-    std::shared_ptr<RSRenderPropertyBase> base = std::make_shared<RSRenderPropertyBase>();
+    std::shared_ptr<RSRenderPropertyBase> base = std::make_shared<RSRenderProperty<bool>>();
     Parcel parcel;
     std::vector<std::shared_ptr<RSRenderPropertyBase>> props;
     props.push_back(std::make_shared<MockRSRenderProperty<Color>>(

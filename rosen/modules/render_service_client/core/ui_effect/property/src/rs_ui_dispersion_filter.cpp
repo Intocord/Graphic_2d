@@ -178,7 +178,7 @@ void RSUIDispersionFilterPara::SetBlueOffset(const Vector2f& blueOffset)
 std::shared_ptr<RSRenderFilterParaBase> RSUIDispersionFilterPara::CreateRSRenderFilter()
 {
     auto frProperty = std::make_shared<RSRenderDispersionFilterPara>(id_, maskType_);
-    
+
     auto mask = std::static_pointer_cast<RSUIMaskPara>(GetRSProperty(maskType_));
     if (mask == nullptr) {
         ROSEN_LOGE("RSUIDispersionFilterPara::CreateRSRenderFilter mask not found");
@@ -205,13 +205,13 @@ std::shared_ptr<RSRenderFilterParaBase> RSUIDispersionFilterPara::CreateRSRender
     }
 
     auto opacityProperty = std::make_shared<RSRenderAnimatableProperty<float>>(
-        opacity->Get(), opacity->GetId(), RSRenderPropertyType::PROPERTY_VECTOR2F);
+        opacity->Get(), opacity->GetId());
     auto redOffsetProperty = std::make_shared<RSRenderAnimatableProperty<Vector2f>>(
-        redOffset->Get(), redOffset->GetId(), RSRenderPropertyType::PROPERTY_VECTOR2F);
+        redOffset->Get(), redOffset->GetId());
     auto greenOffsetProperty = std::make_shared<RSRenderAnimatableProperty<Vector2f>>(
-        greenOffset->Get(), greenOffset->GetId(), RSRenderPropertyType::PROPERTY_VECTOR2F);
+        greenOffset->Get(), greenOffset->GetId());
     auto blueOffsetProperty = std::make_shared<RSRenderAnimatableProperty<Vector2f>>(
-        blueOffset->Get(), blueOffset->GetId(), RSRenderPropertyType::PROPERTY_VECTOR2F);
+        blueOffset->Get(), blueOffset->GetId());
 
     frProperty->Setter(RSUIFilterType::DISPERSION_OPACITY, opacityProperty);
     frProperty->Setter(RSUIFilterType::DISPERSION_RED_OFFSET, redOffsetProperty);

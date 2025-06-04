@@ -99,12 +99,9 @@ HWTEST_F(RSRenderInterpolatingSpringAnimationTest, Marshalling001, TestSize.Leve
  */
 HWTEST_F(RSRenderInterpolatingSpringAnimationTest, Marshalling002, TestSize.Level1)
 {
-    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
-    auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
-    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
+    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f, PROPERTY_ID);
+    auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f, PROPERTY_ID);
+    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f, PROPERTY_ID);
 
     auto renderInterpolatingSpringAnimation = std::make_shared<RSRenderInterpolatingSpringAnimation>(
         ANIMATION_ID, PROPERTY_ID, property, property1, property2);
@@ -123,12 +120,9 @@ HWTEST_F(RSRenderInterpolatingSpringAnimationTest, Marshalling002, TestSize.Leve
  */
 HWTEST_F(RSRenderInterpolatingSpringAnimationTest, Marshalling003, TestSize.Level1)
 {
-    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f,
-        PROPERTY_ID, RSRenderPropertyType::INVALID);
-    auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
-    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
+    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f, PROPERTY_ID);
+    auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f, PROPERTY_ID);
+    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f, PROPERTY_ID);
 
     auto renderInterpolatingSpringAnimation = std::make_shared<RSRenderInterpolatingSpringAnimation>(
         ANIMATION_ID, PROPERTY_ID, property, property1, property2);
@@ -148,12 +142,9 @@ HWTEST_F(RSRenderInterpolatingSpringAnimationTest, Marshalling003, TestSize.Leve
  */
 HWTEST_F(RSRenderInterpolatingSpringAnimationTest, Marshalling004, TestSize.Level1)
 {
-    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f,
-        PROPERTY_ID, RSRenderPropertyType::INVALID);
-    auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
-    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
+    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f, PROPERTY_ID);
+    auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f, PROPERTY_ID);
+    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f, PROPERTY_ID);
 
     auto renderInterpolatingSpringAnimation = std::make_shared<RSRenderInterpolatingSpringAnimation>(
         ANIMATION_ID, PROPERTY_ID, property, property1, property2);
@@ -173,12 +164,9 @@ HWTEST_F(RSRenderInterpolatingSpringAnimationTest, Marshalling004, TestSize.Leve
  */
 HWTEST_F(RSRenderInterpolatingSpringAnimationTest, Marshalling005, TestSize.Level1)
 {
-    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
-    auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f,
-        PROPERTY_ID, RSRenderPropertyType::INVALID);
-    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
+    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f, PROPERTY_ID);
+    auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f, PROPERTY_ID);
+    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f, PROPERTY_ID);
 
     auto renderInterpolatingSpringAnimation = std::make_shared<RSRenderInterpolatingSpringAnimation>(
         ANIMATION_ID, PROPERTY_ID, property, property1, property2);
@@ -198,12 +186,9 @@ HWTEST_F(RSRenderInterpolatingSpringAnimationTest, Marshalling005, TestSize.Leve
  */
 HWTEST_F(RSRenderInterpolatingSpringAnimationTest, Marshalling006, TestSize.Level1)
 {
-    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
-    auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
-    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f,
-        PROPERTY_ID, RSRenderPropertyType::INVALID);
+    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f, PROPERTY_ID);
+    auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f, PROPERTY_ID);
+    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f, PROPERTY_ID);
 
     auto renderInterpolatingSpringAnimation = std::make_shared<RSRenderInterpolatingSpringAnimation>(
         ANIMATION_ID, PROPERTY_ID, property, property1, property2);
@@ -223,12 +208,9 @@ HWTEST_F(RSRenderInterpolatingSpringAnimationTest, Marshalling006, TestSize.Leve
  */
 HWTEST_F(RSRenderInterpolatingSpringAnimationTest, Unmarshalling001, TestSize.Level1)
 {
-    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
-    auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
-    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
+    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f, PROPERTY_ID);
+    auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f, PROPERTY_ID);
+    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f, PROPERTY_ID);
 
     auto renderInterpolatingSpringAnimation = std::make_shared<RSRenderInterpolatingSpringAnimation>(
         ANIMATION_ID, PROPERTY_ID, property, property1, property2);
@@ -250,12 +232,9 @@ HWTEST_F(RSRenderInterpolatingSpringAnimationTest, Unmarshalling001, TestSize.Le
  */
 HWTEST_F(RSRenderInterpolatingSpringAnimationTest, SetFraction001, TestSize.Level1)
 {
-    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
-    auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
-    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
+    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f, PROPERTY_ID);
+    auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f, PROPERTY_ID);
+    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f, PROPERTY_ID);
 
     auto renderInterpolatingSpringAnimation = std::make_shared<RSRenderInterpolatingSpringAnimationMock>(
         ANIMATION_ID, PROPERTY_ID, property, property1, property2);
@@ -279,7 +258,7 @@ HWTEST_F(RSRenderInterpolatingSpringAnimationTest, SetFraction001, TestSize.Leve
     EXPECT_TRUE(renderInterpolatingSpringAnimation->IsRunning());
 
     renderInterpolatingSpringAnimation->valueEstimator_ = nullptr;
-    renderInterpolatingSpringAnimation->property_ = std::make_shared<RSRenderPropertyBase>();
+    renderInterpolatingSpringAnimation->property_ = std::make_shared<RSRenderProperty<bool>>();
     renderInterpolatingSpringAnimation->property_->CreateRSValueEstimator(RSValueEstimatorType::CURVE_VALUE_ESTIMATOR);
     EXPECT_FALSE(renderInterpolatingSpringAnimation->valueEstimator_);
 
@@ -294,12 +273,9 @@ HWTEST_F(RSRenderInterpolatingSpringAnimationTest, SetFraction001, TestSize.Leve
  */
 HWTEST_F(RSRenderInterpolatingSpringAnimationTest, OnInitialize001, TestSize.Level1)
 {
-    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
-    auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
-    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
+    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f, PROPERTY_ID);
+    auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f, PROPERTY_ID);
+    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f, PROPERTY_ID);
 
     auto renderInterpolatingSpringAnimation = std::make_shared<RSRenderInterpolatingSpringAnimationMock>(
         ANIMATION_ID, PROPERTY_ID, property, property1, property2);
@@ -316,12 +292,9 @@ HWTEST_F(RSRenderInterpolatingSpringAnimationTest, OnInitialize001, TestSize.Lev
  */
 HWTEST_F(RSRenderInterpolatingSpringAnimationTest, SetZeroThreshold001, TestSize.Level1)
 {
-    auto property =
-        std::make_shared<RSRenderAnimatableProperty<float>>(0.0f, PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
-    auto property1 =
-        std::make_shared<RSRenderAnimatableProperty<float>>(0.0f, PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
-    auto property2 =
-        std::make_shared<RSRenderAnimatableProperty<float>>(1.0f, PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
+    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f, PROPERTY_ID);
+    auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f, PROPERTY_ID);
+    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f, PROPERTY_ID);
 
     auto renderInterpolatingSpringAnimation = std::make_shared<RSRenderInterpolatingSpringAnimationMock>(
         ANIMATION_ID, PROPERTY_ID, property, property1, property2);
@@ -342,12 +315,9 @@ HWTEST_F(RSRenderInterpolatingSpringAnimationTest, SetZeroThreshold001, TestSize
  */
 HWTEST_F(RSRenderInterpolatingSpringAnimationTest, UpdateFractionAfterContinue001, TestSize.Level1)
 {
-    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
-    auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
-    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
+    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f, PROPERTY_ID);
+    auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f, PROPERTY_ID);
+    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f, PROPERTY_ID);
 
     auto renderInterpolatingSpringAnimation = std::make_shared<RSRenderInterpolatingSpringAnimationMock>(
         ANIMATION_ID, PROPERTY_ID, property, property1, property2);
@@ -366,12 +336,9 @@ HWTEST_F(RSRenderInterpolatingSpringAnimationTest, UpdateFractionAfterContinue00
  */
 HWTEST_F(RSRenderInterpolatingSpringAnimationTest, UpdateFractionAfterContinue002, TestSize.Level1)
 {
-    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
-    auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
-    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
+    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f, PROPERTY_ID);
+    auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f, PROPERTY_ID);
+    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f, PROPERTY_ID);
 
     auto renderInterpolatingSpringAnimation = std::make_shared<RSRenderInterpolatingSpringAnimationMock>(
         ANIMATION_ID, PROPERTY_ID, property, property1, property2);
@@ -396,12 +363,9 @@ HWTEST_F(RSRenderInterpolatingSpringAnimationTest, UpdateFractionAfterContinue00
  */
 HWTEST_F(RSRenderInterpolatingSpringAnimationTest, CalculateTimeFraction001, TestSize.Level1)
 {
-    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
-    auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
-    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
+    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f, PROPERTY_ID);
+    auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f, PROPERTY_ID);
+    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f, PROPERTY_ID);
 
     auto renderInterpolatingSpringAnimation = std::make_shared<RSRenderInterpolatingSpringAnimationMock>(
         ANIMATION_ID, PROPERTY_ID, property, property1, property2);
@@ -421,12 +385,9 @@ HWTEST_F(RSRenderInterpolatingSpringAnimationTest, CalculateTimeFraction001, Tes
  */
 HWTEST_F(RSRenderInterpolatingSpringAnimationTest, CalculateTimeFraction002, TestSize.Level1)
 {
-    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
-    auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
-    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
+    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f, PROPERTY_ID);
+    auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f, PROPERTY_ID);
+    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f, PROPERTY_ID);
 
     auto renderInterpolatingSpringAnimation = std::make_shared<RSRenderInterpolatingSpringAnimationMock>(
         ANIMATION_ID, PROPERTY_ID, property, property1, property2);
@@ -444,12 +405,9 @@ HWTEST_F(RSRenderInterpolatingSpringAnimationTest, CalculateTimeFraction002, Tes
  */
 HWTEST_F(RSRenderInterpolatingSpringAnimationTest, CalculateTimeFraction003, TestSize.Level1)
 {
-    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
-    auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
-    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
+    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f, PROPERTY_ID);
+    auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f, PROPERTY_ID);
+    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f, PROPERTY_ID);
 
     auto renderInterpolatingSpringAnimation = std::make_shared<RSRenderInterpolatingSpringAnimationMock>(
         ANIMATION_ID, PROPERTY_ID, property, property1, property2);
@@ -467,12 +425,9 @@ HWTEST_F(RSRenderInterpolatingSpringAnimationTest, CalculateTimeFraction003, Tes
  */
 HWTEST_F(RSRenderInterpolatingSpringAnimationTest, CalculateVelocity001, TestSize.Level1)
 {
-    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
-    auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
-    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
+    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f, PROPERTY_ID);
+    auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f, PROPERTY_ID);
+    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f, PROPERTY_ID);
 
     auto renderInterpolatingSpringAnimation = std::make_shared<RSRenderInterpolatingSpringAnimationMock>(
         ANIMATION_ID, PROPERTY_ID, property, property1, property2);
@@ -494,7 +449,7 @@ HWTEST_F(RSRenderInterpolatingSpringAnimationTest, CalculateVelocity001, TestSiz
 HWTEST_F(RSRenderInterpolatingSpringAnimationTest, DumpAnimationInfo001, TestSize.Level1)
 {
     RSRenderInterpolatingSpringAnimation animation;
-    auto property = std::make_shared<RSRenderPropertyBase>();
+    auto property = std::make_shared<RSRenderProperty<bool>>();
     animation.property_ = property;
     std::string out;
     animation.DumpAnimationInfo(out);
@@ -522,12 +477,9 @@ HWTEST_F(RSRenderInterpolatingSpringAnimationTest, DumpAnimationInfo002, TestSiz
  */
 HWTEST_F(RSRenderInterpolatingSpringAnimationTest, OnAnimate001, TestSize.Level1)
 {
-    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
-    auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
-    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
+    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f, PROPERTY_ID);
+    auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f, PROPERTY_ID);
+    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f, PROPERTY_ID);
 
     auto renderInterpolatingSpringAnimation = std::make_shared<RSRenderInterpolatingSpringAnimation>(
         ANIMATION_ID, PROPERTY_ID, property, property1, property2);
@@ -552,12 +504,9 @@ HWTEST_F(RSRenderInterpolatingSpringAnimationTest, OnAnimate001, TestSize.Level1
  */
 HWTEST_F(RSRenderInterpolatingSpringAnimationTest, OnAnimate002, TestSize.Level1)
 {
-    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
-    auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
-    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
+    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f, PROPERTY_ID);
+    auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f, PROPERTY_ID);
+    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f, PROPERTY_ID);
 
     auto renderInterpolatingSpringAnimation = std::make_shared<RSRenderInterpolatingSpringAnimation>(
         ANIMATION_ID, PROPERTY_ID, property, property1, property2);
@@ -582,12 +531,9 @@ HWTEST_F(RSRenderInterpolatingSpringAnimationTest, OnAnimate002, TestSize.Level1
  */
 HWTEST_F(RSRenderInterpolatingSpringAnimationTest, OnAnimate003, TestSize.Level1)
 {
-    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
-    auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
-    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
+    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f, PROPERTY_ID);
+    auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f, PROPERTY_ID);
+    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f, PROPERTY_ID);
 
     auto renderInterpolatingSpringAnimation = std::make_shared<RSRenderInterpolatingSpringAnimation>(
         ANIMATION_ID, PROPERTY_ID, property, property1, property2);
@@ -612,12 +558,9 @@ HWTEST_F(RSRenderInterpolatingSpringAnimationTest, OnAnimate003, TestSize.Level1
  */
 HWTEST_F(RSRenderInterpolatingSpringAnimationTest, OnAnimate004, TestSize.Level1)
 {
-    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
-    auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
-    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f,
-        PROPERTY_ID, RSRenderPropertyType::PROPERTY_FLOAT);
+    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f, PROPERTY_ID);
+    auto property1 = std::make_shared<RSRenderAnimatableProperty<float>>(0.0f, PROPERTY_ID);
+    auto property2 = std::make_shared<RSRenderAnimatableProperty<float>>(1.0f, PROPERTY_ID);
 
     auto renderInterpolatingSpringAnimation = std::make_shared<RSRenderInterpolatingSpringAnimation>(
         ANIMATION_ID, PROPERTY_ID, property, property1, property2);

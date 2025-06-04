@@ -29,14 +29,12 @@ std::shared_ptr<RSRenderPropertyBase> RSRenderPixelMapMaskPara::CreateRenderProp
 {
     switch (type) {
         case RSUIFilterType::PIXEL_MAP_MASK_PIXEL_MAP: {
-            return std::make_shared<RSRenderProperty<std::shared_ptr<Media::PixelMap>>>(
-                nullptr, 0);
+            return std::make_shared<RSRenderProperty<std::shared_ptr<Media::PixelMap>>>(nullptr, 0);
         }
         case RSUIFilterType::PIXEL_MAP_MASK_SRC:
         case RSUIFilterType::PIXEL_MAP_MASK_DST:
         case RSUIFilterType::PIXEL_MAP_MASK_FILL_COLOR: {
-            return std::make_shared<RSRenderAnimatableProperty<Vector4f>>(
-                Vector4f(), 0, RSRenderPropertyType::PROPERTY_VECTOR4F);
+            return std::make_shared<RSRenderAnimatableProperty<Vector4f>>(Vector4f(), 0);
         }
         default:
             ROSEN_LOGE("RSRenderPixelMapMaskPara::CreateRenderProperty mask nullptr");

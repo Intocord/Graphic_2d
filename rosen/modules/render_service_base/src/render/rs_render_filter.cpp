@@ -37,34 +37,34 @@ std::shared_ptr<RSRenderFilterParaBase> RSRenderFilter::GetRenderFilterPara(RSUI
 
 std::shared_ptr<RSRenderFilterParaBase> RSRenderFilter::CreateRenderFilterPara(RSUIFilterType type)
 {
-    switch (type) {
-        case RSUIFilterType::BEZIER_WARP : {
-            return std::make_shared<RSRenderBezierWarpFilterPara>(0);
-        }
-        case RSUIFilterType::BLUR : {
-            return std::make_shared<RSRenderBlurFilterPara>(0);
-        }
-        case RSUIFilterType::DISPLACEMENT_DISTORT : {
-            return std::make_shared<RSRenderDispDistortFilterPara>(0);
-        }
-        case RSUIFilterType::COLOR_GRADIENT : {
-            return std::make_shared<RSRenderColorGradientFilterPara>(0);
-        }
-        case RSUIFilterType::SOUND_WAVE : {
-            return std::make_shared<RSRenderSoundWaveFilterPara>(0);
-        }
-        case RSUIFilterType::EDGE_LIGHT : {
-            return std::make_shared<RSRenderEdgeLightFilterPara>(0);
-        }
-        case RSUIFilterType::DISPERSION : {
-            return std::make_shared<RSRenderDispersionFilterPara>(0);
-        }
-        default: {
-            ROSEN_LOGE("RSRenderFilter::CreateRenderFilterPara null type %{public}d ",
-                static_cast<int>(type));
-            return nullptr;
-        }
-    }
+    // switch (type) {
+    //     case RSUIFilterType::BEZIER_WARP : {
+    //         return std::make_shared<RSRenderBezierWarpFilterPara>(0);
+    //     }
+    //     case RSUIFilterType::BLUR : {
+    //         return std::make_shared<RSRenderBlurFilterPara>(0);
+    //     }
+    //     case RSUIFilterType::DISPLACEMENT_DISTORT : {
+    //         return std::make_shared<RSRenderDispDistortFilterPara>(0);
+    //     }
+    //     case RSUIFilterType::COLOR_GRADIENT : {
+    //         return std::make_shared<RSRenderColorGradientFilterPara>(0);
+    //     }
+    //     case RSUIFilterType::SOUND_WAVE : {
+    //         return std::make_shared<RSRenderSoundWaveFilterPara>(0);
+    //     }
+    //     case RSUIFilterType::EDGE_LIGHT : {
+    //         return std::make_shared<RSRenderEdgeLightFilterPara>(0);
+    //     }
+    //     case RSUIFilterType::DISPERSION : {
+    //         return std::make_shared<RSRenderDispersionFilterPara>(0);
+    //     }
+    //     default: {
+    //         ROSEN_LOGE("RSRenderFilter::CreateRenderFilterPara null type %{public}d ",
+    //             static_cast<int>(type));
+    //         return nullptr;
+    //     }
+    // }
     return nullptr;
 }
 

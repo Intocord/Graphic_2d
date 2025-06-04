@@ -49,8 +49,7 @@ std::shared_ptr<RSRenderPropertyBase> RSUIFilter::CreateRenderProperty(const Pro
         return nullptr;
     }
     std::shared_ptr<RSRenderPropertyBase> renderProperty =
-        std::make_shared<RSRenderProperty<std::shared_ptr<RSRenderFilter>>>(
-            rsRenderFilter, id, RSRenderPropertyType::PROPERTY_UI_FILTER);
+        std::make_shared<RSRenderProperty<std::shared_ptr<RSRenderFilter>>>(rsRenderFilter, id);
     return renderProperty;
 }
 
