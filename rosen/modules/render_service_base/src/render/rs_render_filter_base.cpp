@@ -15,8 +15,124 @@
 
 #include "render/rs_render_filter_base.h"
 
+#include <unordered_map>
+
 namespace OHOS {
 namespace Rosen {
+using FilterCreator = std::function<std::shared_ptr<RSNGRenderFilterBase>()>;
+
+static std::unordered_map<RSUIFilterType, FilterCreator> creatorLUT = {
+    // TODO 后续改用注册机制
+    {RSUIFilterType::BLUR, [] {
+            return std::make_shared<RSNGRenderBlurFilter>();
+        }
+    },
+    {RSUIFilterType::DISPLACEMENT_DISTORT, [] {
+            return std::make_shared<RSNGRenderDispDistortFilter>();
+        }
+    },
+    {RSUIFilterType::SOUND_WAVE, [] {
+            return std::make_shared<RSNGRenderSoundWaveFilter>();
+        }
+    },
+};
+
+std::shared_ptr<RSNGRenderFilterBase> RSNGRenderFilterBase::Create(RSUIFilterType type)
+{
+    auto it = creatorLUT.find(type);
+    return it != creatorLUT.end() ? it->second() : nullptr;
+}
+
+namespace {
+std::shared_ptr<RSNGRenderFilterBase> BuildFilterFromVector(
+    std::vector<std::shared_ptr<RSNGRenderFilterBase>>&& filters)
+{
+    if (filters.empty()) return nullptr;
+    
+    for (size_t i = 0; i < filters.size() - 1; ++i) {
+        filters[i]->SetNextFilter(filters[i + 1]);
+    }
+    
+    return std::move(filters.front());
+}
+}
+
+[[nodiscard]] bool RSNGRenderFilterBase::Unmarshalling(Parcel& parcel, std::shared_ptr<RSNGRenderFilterBase>& head)
+{
+    std::vector<std::shared_ptr<RSNGRenderFilterBase>> tempFilters;
+    for (size_t filterCount = 0; filterCount < FILTER_COUNT_LIMIT; ++filterCount) {
+        RSUIFilterTypeUnderlying type = 0;
+        if (!RSMarshallingHelper::Unmarshalling(parcel, type)) {
+            ROSEN_LOGE("RSNGRenderFilterBase: Unmarshalling type failed");
+            return false;
+        }
+
+        if (type == END_OF_CHAIN) {
+            head = BuildFilterFromVector(std::move(tempFilters));
+            return true;
+        }
+
+        auto filter = Create(static_cast<RSUIFilterType>(type));
+        if (filter == nullptr) {
+            ROSEN_LOGE("RSNGRenderFilterBase: Unmarshalling create filter failed with type %{public}d", type);
+            return false;
+        }
+
+        if (!filter->OnUnmarshalling(parcel)) {
+            ROSEN_LOGE("RSNGRenderFilterBase: Unmarshalling filter failed with type %{public}d", type);
+            return false;
+        }
+        tempFilters.push_back(filter);
+    }
+
+    ROSEN_LOGE("RSNGRenderFilterBase: UnMarshalling filter count exceed limit(%{public}d)", FILTER_COUNT_LIMIT);
+    return false;
+}
+
+void RSNGRenderFilterBase::Dump(std::string& out) const
+{
+    std::string descStr = ": ";
+    std::string splitStr = ", ";
+
+    out += RSUIFilterHelper::GetFilterTypeString(GetType());
+    out += descStr;
+    DumpProperty(out);
+    if (nextFilter_) {
+        out += splitStr;
+        nextFilter_->Dump(out);
+    }
+}
+
+void RSNGRenderFilterBase::Append(const std::shared_ptr<RSNGRenderFilterBase>& nextFilter)
+{
+    if (!nextFilter) {
+        return;
+    }
+
+    if (!nextFilter_) {
+        nextFilter_ = nextFilter;
+        return;
+    }
+
+    auto current = nextFilter_;
+    while (current->nextFilter_) {
+        current = current->nextFilter_;
+    }
+    current->nextFilter_ = nextFilter;
+}
+
+size_t RSNGRenderFilterBase::GetFilterCount() const
+{
+    size_t count = 1;
+    auto current = nextFilter_;
+    while (current) {
+        count++;
+        current = current->nextFilter_;
+    }
+    return count;
+}
+// ===========================================================================
+
     RSUIFilterType RSRenderFilterParaBase::GetType() const
     {
         return type_;

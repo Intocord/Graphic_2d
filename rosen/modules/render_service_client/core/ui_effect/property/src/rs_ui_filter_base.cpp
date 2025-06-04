@@ -1,0 +1,128 @@
+/*
+ * Copyright (c) 2025 Huawei Device Co., Ltd.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#include "ui_effect/property/include/rs_ui_filter_base.h"
+
+#include "ui_effect/filter/include/filter_blur_para.h"
+#include "ui_effect/filter/include/filter_color_gradient_para.h"
+#include "ui_effect/filter/include/filter_displacement_distort_para.h"
+#include "ui_effect/filter/include/filter_edge_light_para.h"
+
+namespace OHOS {
+namespace Rosen {
+using FilterCreator = std::function<std::shared_ptr<RSNGFilterBase>()>;
+using FilterConvertor = std::function<std::shared_ptr<RSNGFilterBase>(std::shared_ptr<FilterPara>)>;
+
+static std::unordered_map<RSUIFilterType, FilterCreator> creatorLUT = {
+    {RSUIFilterType::BLUR, [] {
+            return std::make_shared<RSNGBlurFilter>();
+        }
+    },
+    {RSUIFilterType::DISPLACEMENT_DISTORT, [] {
+            return std::make_shared<RSNGDispDistortFilter>();
+        }
+    },
+    {RSUIFilterType::SOUND_WAVE, [] {
+            return std::make_shared<RSNGSoundWaveFilter>();
+        }
+    },
+};
+
+namespace {
+std::shared_ptr<RSNGFilterBase> ConvertBlurFilterPara(std::shared_ptr<FilterPara> filterPara)
+{
+    auto filter = RSNGFilterBase::Create(RSUIFilterType::BLUR);
+    if (filter == nullptr || filterPara == nullptr) {
+        return nullptr;
+    }
+    auto blurFilter = std::static_pointer_cast<RSNGBlurFilter>(filter);
+    auto blurFilterPara = std::static_pointer_cast<FilterBlurPara>(filterPara);
+    blurFilter->Setter<BlurRadiusXTag>(blurFilterPara->GetRadius());
+    blurFilter->Setter<BlurRadiusYTag>(blurFilterPara->GetRadius());
+    return blurFilter;
+}
+
+std::shared_ptr<RSNGFilterBase> ConvertDisplacementDistortFilterPara(std::shared_ptr<FilterPara> filterPara)
+{
+    auto filter = RSNGFilterBase::Create(RSUIFilterType::DISPLACEMENT_DISTORT);
+    if (filter == nullptr || filterPara == nullptr) {
+        return nullptr;
+    }
+    auto dispDistortFilter = std::static_pointer_cast<RSNGDispDistortFilter>(filter);
+    auto dispDistortFilterPara = std::static_pointer_cast<DisplacementDistortPara>(filterPara);
+    dispDistortFilter->Setter<DispDistortFactorTag>(dispDistortFilterPara->GetFactor());
+    // auto maskPara = dispDistortFilterPara->GetMask();
+    // dispDistortFilter->Setter<DispDistortMaskTag>(RSNGMaskBase::Create(maskPara));
+    return dispDistortFilter;
+}
+
+std::shared_ptr<RSNGFilterBase> ConvertEdgeLightFilterPara(std::shared_ptr<FilterPara> filterPara)
+{
+    auto filter = RSNGFilterBase::Create(RSUIFilterType::EDGE_LIGHT);
+    if (filter == nullptr || filterPara == nullptr) {
+        return nullptr;
+    }
+    auto edgeLightFilter = std::static_pointer_cast<RSNGEdgeLightFilter>(filter);
+    auto edgeLightFilterPara = std::static_pointer_cast<EdgeLightPara>(filterPara);
+    edgeLightFilter->Setter<EdgeLightColorTag>(edgeLightFilterPara->GetColor().value_or(Vector4f()));
+    edgeLightFilter->Setter<EdgeLightAlphaTag>(edgeLightFilterPara->GetAlpha());
+    // auto maskPara = edgeLightFilterPara->GetMask();
+    // dispDistortFilter->Setter<EdgeLightMaskTag>(RSNGMaskBase::Create(maskPara));
+    return edgeLightFilter;
+}
+}
+
+static std::unordered_map<FilterPara::ParaType, FilterConvertor> convertorLUT = {
+    { FilterPara::ParaType::BLUR, ConvertBlurFilterPara },
+    { FilterPara::ParaType::DISPLACEMENT_DISTORT, ConvertDisplacementDistortFilterPara },
+    { FilterPara::ParaType::EDGE_LIGHT, ConvertEdgeLightFilterPara },
+};
+
+std::shared_ptr<RSNGFilterBase> RSNGFilterBase::Create(RSUIFilterType type)
+{
+    auto it = creatorLUT.find(type);
+    return it != creatorLUT.end() ? it->second() : nullptr;
+}
+
+std::shared_ptr<RSNGFilterBase> RSNGFilterBase::Create(std::shared_ptr<FilterPara> filterPara)
+{
+    if (!filterPara) {
+        return nullptr;
+    }
+
+    auto it = convertorLUT.find(filterPara->GetParaType());
+    return it != convertorLUT.end() ? it->second(filterPara) : nullptr;
+}
+
+void RSNGFilterBase::Append(const std::shared_ptr<RSNGFilterBase>& nextFilter)
+{
+    if (!nextFilter) {
+        return;
+    }
+
+    if (!nextFilter_) {
+        nextFilter_ = nextFilter;
+        return;
+    }
+
+    auto current = nextFilter_;
+    while (current->GetNextFilter()) {
+        current = current->GetNextFilter();
+    }
+    current->GetNextFilter() = nextFilter;
+}
+
+} // namespace Rosen
+} // namespace OHOS

@@ -22,15 +22,69 @@
 #include "transaction/rs_marshalling_helper.h"
 namespace OHOS {
 namespace Rosen {
+class RSRenderNode;
+
+namespace Drawing {
+class GEVisualEffectContainer;
+class GEVisualEffect;
+} // namespace Drawing
+
+template<const char* Name, class PropertyType>
+struct RenderPropertyTagBase {
+    using ValueType = typename PropertyType::ValueType;
+    static constexpr const char* NAME = Name;
+    std::shared_ptr<PropertyType> value_ = std::make_shared<PropertyType>();
+};
+
+template<typename T, const char* Name>
+using RSRenderPropertyTag = RenderPropertyTagBase<Name, RSRenderProperty<T>>;
+template<typename T, const char* Name>
+using RSRenderAnimatablePropertyTag  = RenderPropertyTagBase<Name, RSRenderAnimatableProperty<T>>;
+
+// TODO fix后用 .in文件把宏在两处展开
+#define DECLARE_ANIM_PROPERTY_TAG(EffectName, PropName, Type) \
+    inline static constexpr char EffectName##PropName##Name[] = #EffectName "_" #PropName; \
+    using EffectName##PropName##RenderTag = RSRenderAnimatablePropertyTag<Type, EffectName##PropName##Name>
+
+#define DECLARE_NOANIM_PROPERTY_TAG(EffectName, PropName, Type) \
+    inline static constexpr char EffectName##PropName##Name[] = #EffectName "_" #PropName; \
+    using EffectName##PropName##RenderTag = RSRenderPropertyTag<Type, EffectName##PropName##Name>
+
+DECLARE_ANIM_PROPERTY_TAG(Blur, RadiusX, float);
+DECLARE_ANIM_PROPERTY_TAG(Blur, RadiusY, float);
+DECLARE_ANIM_PROPERTY_TAG(DispDistort, Factor, Vector2f);
+// DECLARE_ANIM_PROPERTY_TAG(DispDistort, Mask, std::shared_ptr<RSRenderMask>);
+DECLARE_NOANIM_PROPERTY_TAG(SoundWave, ColorA, RSColor);
+DECLARE_NOANIM_PROPERTY_TAG(SoundWave, ColorB, RSColor);
+DECLARE_NOANIM_PROPERTY_TAG(SoundWave, ColorC, RSColor);
+DECLARE_ANIM_PROPERTY_TAG(SoundWave, ColorProgress, float);
+DECLARE_ANIM_PROPERTY_TAG(SoundWave, CenterBrightness, float);
+DECLARE_ANIM_PROPERTY_TAG(SoundWave, Intensity, float);
+DECLARE_ANIM_PROPERTY_TAG(ShockWave, AlphaA, float);
+DECLARE_ANIM_PROPERTY_TAG(ShockWave, AlphaB, float);
+DECLARE_ANIM_PROPERTY_TAG(ShockWave, ProgressA, float);
+DECLARE_ANIM_PROPERTY_TAG(ShockWave, ProgressB, float);
+DECLARE_ANIM_PROPERTY_TAG(EdgeLight, Color, Vector4f);
+DECLARE_ANIM_PROPERTY_TAG(EdgeLight, Alpha, float);
+// DECLARE_ANIM_PROPERTY_TAG(EdgeLight, Mask, std::shared_ptr<RSMaskBase>);
+
+#undef DECLARE_ANIM_PROPERTY_TAG
+#undef DECLARE_NOANIM_PROPERTY_TAG
+// ===========================================================================
 
 enum class RSUIFilterType : int16_t {
+    INVALID = -1,
     NONE = 0,
     // filter type
     BLUR,
-    DISPLACEMENT_DISTORT,
+    PIXEL_STRETCH,
+    WATER_RIPPLE,
+    FLY_OUT,
+    DISTORT,
+    RADIUS_GRADIENT_BLUR,
     COLOR_GRADIENT,
+    DISPLACEMENT_DISTORT,
     SOUND_WAVE,
-
     EDGE_LIGHT,
     BEZIER_WARP,
     DISPERSION,
@@ -43,12 +97,7 @@ enum class RSUIFilterType : int16_t {
     MASK_COLOR,
     KAWASE,
     LIGHT_BLUR,
-    PIXEL_STRETCH,
-    WATER_RIPPLE,
-
     LINEAR_GRADIENT_BLUR,
-    FLY_OUT,
-    DISTORTION,
     ALWAYS_SNAPSHOT,
     // mask type
     RIPPLE_MASK,
@@ -114,10 +163,237 @@ enum class RSUIFilterType : int16_t {
     DISPERSION_BLUE_OFFSET, // Vector2f
 };
 
-namespace Drawing {
-class GEVisualEffectContainer;
-class GEVisualEffect;
-} // namespace Drawing
+using RSUIFilterTypeUnderlying = std::underlying_type<RSUIFilterType>::type;
+constexpr auto END_OF_CHAIN = static_cast<RSUIFilterTypeUnderlying>(RSUIFilterType::INVALID); // -1
+constexpr size_t FILTER_COUNT_LIMIT = 100;
+
+class RSB_EXPORT RSNGRenderFilterBase : std::enable_shared_from_this<RSNGRenderFilterBase> {
+public:
+    virtual ~RSNGRenderFilterBase() = default;
+
+    static std::shared_ptr<RSNGRenderFilterBase> Create(RSUIFilterType type);
+
+    virtual RSUIFilterType GetType() const = 0;
+
+    virtual bool Marshalling(Parcel& parcel) const = 0;
+
+    [[nodiscard]] static bool Unmarshalling(Parcel& parcel, std::shared_ptr<RSNGRenderFilterBase>& val);
+
+    void Dump(std::string& out) const;
+
+    virtual void Attach(const std::shared_ptr<RSRenderNode>& node) = 0;
+
+    virtual void Detach(const std::shared_ptr<RSRenderNode>& node) = 0;
+
+    virtual void SetModifierType(RSModifierType inType) = 0;
+
+    void SetNextFilter(const std::shared_ptr<RSNGRenderFilterBase>& nextFilter)
+    {
+        nextFilter_ = nextFilter;
+    }
+
+    inline const std::shared_ptr<RSNGRenderFilterBase>& GetNextFilter() const
+    {
+        return nextFilter_;
+    }
+
+    void Append(const std::shared_ptr<RSNGRenderFilterBase>& nextFilter);
+
+    size_t GetFilterCount() const;
+
+protected:
+    [[nodiscard]] virtual bool OnUnmarshalling(Parcel& parcel) = 0;
+    virtual void DumpProperty(std::string& out) const {}
+
+    std::shared_ptr<RSNGRenderFilterBase> nextFilter_ = nullptr;
+};
+
+template<RSUIFilterType Type, typename... PropertyTags>
+class RSB_EXPORT_TMP RSNGRenderFilterTemplate : public RSNGRenderFilterBase {
+    static_assert(Type != RSUIFilterType::INVALID);
+public:
+    RSNGRenderFilterTemplate() = default;
+    ~RSNGRenderFilterTemplate() override = default;
+    RSNGRenderFilterTemplate(const std::tuple<PropertyTags...>& properties) noexcept
+        : properties_(std::move(properties)) {}
+    RSUIFilterType GetType() const override
+    {
+        return Type;
+    }
+
+    template<typename Tag>
+    static constexpr bool Contains()
+    {
+        return (std::is_same_v<Tag, PropertyTags> || ...);
+    };
+
+    template<typename Tag>
+    constexpr const auto& Getter() const
+    {
+        static_assert(sizeof...(PropertyTags) > 0, "Cannot call Getter: No properties are defined in this group.");
+        static_assert(Contains<Tag>(), "Target property not registered.");
+        return std::get<Tag>(properties_).value_;
+    }
+
+    template<typename Tag>
+    constexpr void Setter(typename Tag::ValueType value)
+    {
+        static_assert(sizeof...(PropertyTags) > 0, "Cannot call Setter: No properties are defined in this group.");
+        static_assert(Contains<Tag>(), "Target property not registered.");
+        return std::get<Tag>(properties_).value_->Set(value);
+    }
+
+    template<typename Tag>
+    void Dump(std::string& out) const
+    {
+        out += Tag::NAME;
+        out += "[";
+        Getter<Tag>()->Dump(out);
+        out += "]";
+    }
+
+    bool Marshalling(Parcel& parcel) const override
+    {
+        auto count = GetFilterCount();
+        if (count > FILTER_COUNT_LIMIT) {
+            // ROSEN_LOGE("RSNGRenderFilterBase: Marshalling filter count(%{public}d) exceed limit(%{public}d)",
+            //     count, FILTER_COUNT_LIMIT);
+            return false;
+        }
+    
+        if (!RSMarshallingHelper::Marshalling(parcel, static_cast<RSUIFilterTypeUnderlying>(Type))) {
+            // ROSEN_LOGE("RSNGRenderFilterTemplate: Marshalling type failed");
+            return false;
+        }
+
+        if (!std::apply(
+            [&](const auto&... props) { return (props.value_->Marshalling(parcel) && ...); }, properties_)) {
+            // ROSEN_LOGE("RSNGRenderFilterTemplate: OnMarshalling properties failed with type %{public}d",
+            //     static_cast<RSUIFilterTypeUnderlying>(Type));
+            return false;
+        }
+
+        if (nextFilter_) {
+            return nextFilter_->Marshalling(parcel);
+        }
+    
+        return RSMarshallingHelper::Marshalling(parcel, END_OF_CHAIN);
+    }
+
+    [[nodiscard]] bool OnUnmarshalling(Parcel& parcel) override
+    {
+        auto unmarshalFunc = [&](auto& parcel, auto& property) {
+                // TODO 先Unmarshallingtype 比较Type再继续
+                // using PropertyTag = std::decay_t<decltype(property)>;
+                return RSMarshallingHelper::Unmarshalling(parcel, property.value_);
+            };
+        if (!std::apply(
+            [&](auto&... props) { return (unmarshalFunc(parcel, props) && ...); }, properties_)) {
+            // ROSEN_LOGE("RSNGRenderFilterTemplate: OnUnmarshalling properties failed with type %{public}d",
+            //     static_cast<RSUIFilterTypeUnderlying>(Type));
+            return false;
+        }
+    
+        return true;
+    }
+
+    void DumpProperty(std::string& out) const override
+    {
+        std::string startStr = "[";
+        std::string splitStr = ", ";
+        std::string endStr = "]";
+
+        out += startStr;
+        bool first = true;
+
+        auto dumpFunc = [&](auto& out, const auto& tag) {
+            if (!first) out += splitStr;
+            first = false;
+            Dump<std::decay_t<decltype(tag)>>(out);
+        };
+        std::apply([&](const auto&... props) { (dumpFunc(out, props), ...); }, properties_);
+        
+        out += endStr;
+    }
+
+    void Attach(const std::shared_ptr<RSRenderNode>& node) override
+    {
+        std::apply([&node](const auto&... props) { (props.value_->Attach(node), ...); }, properties_);
+        if (nextFilter_) {
+            nextFilter_->Attach(node);
+        }
+    }
+
+    void Detach(const std::shared_ptr<RSRenderNode>& node) override
+    {
+        std::apply([&node](const auto&... props) { (props.value_->Detach(node), ...); }, properties_);
+        if (nextFilter_) {
+            nextFilter_->Detach(node);
+        }
+    }
+
+    void SetModifierType(RSModifierType inType) override
+    {
+        std::apply(
+            [&inType](const auto&... props) { (props.value_->SetModifierType(inType), ...); }, properties_);
+        if (nextFilter_) {
+            nextFilter_->SetModifierType(inType);
+        }
+    }
+
+private:
+    std::tuple<PropertyTags...> properties_;
+};
+
+class RSUIFilterHelper {
+public:
+    template<RSUIFilterType Type, typename... PropertyTags>
+    static std::shared_ptr<RSNGRenderFilterTemplate<Type, PropertyTags...>> CreateRenderFilterByTuple(
+        const std::tuple<PropertyTags...>& properties)
+    {
+        return std::make_shared<RSNGRenderFilterTemplate<Type, PropertyTags...>>(properties);
+    }
+
+    static std::string GetFilterTypeString(RSUIFilterType type)
+    {
+        switch (type) {
+            case RSUIFilterType::INVALID: return "Invalid";
+            case RSUIFilterType::NONE: return "None";
+            case RSUIFilterType::BLUR: return "Blur";
+            case RSUIFilterType::DISPLACEMENT_DISTORT: return "DisplacementDistort";
+            case RSUIFilterType::COLOR_GRADIENT: return "ColorGradient";
+            default:
+                return "UNKNOWN";
+        }
+    }
+};
+
+using RSNGRenderBlurFilter = RSNGRenderFilterTemplate<RSUIFilterType::BLUR,
+    BlurRadiusXRenderTag,
+    BlurRadiusYRenderTag>;
+
+using RSNGRenderDispDistortFilter = RSNGRenderFilterTemplate<RSUIFilterType::DISPLACEMENT_DISTORT,
+    DispDistortFactorRenderTag>;
+    // DispDistortMaskRenderTag>
+
+using RSNGRenderSoundWaveFilter = RSNGRenderFilterTemplate<RSUIFilterType::SOUND_WAVE,
+    SoundWaveColorARenderTag,
+    SoundWaveColorBRenderTag,
+    SoundWaveColorCRenderTag,
+    SoundWaveColorProgressRenderTag,
+    SoundWaveCenterBrightnessRenderTag,
+    SoundWaveIntensityRenderTag,
+    ShockWaveAlphaARenderTag,
+    ShockWaveAlphaBRenderTag,
+    ShockWaveProgressARenderTag,
+    ShockWaveProgressBRenderTag>;
+
+using RSNGRenderEdgeLightFilter = RSNGRenderFilterTemplate<RSUIFilterType::EDGE_LIGHT,
+    EdgeLightColorRenderTag,
+    EdgeLightAlphaRenderTag>;
+    // EdgeLightMaskRenderTag>
+
+// =============================================================================
 
 class RSB_EXPORT RSRenderFilterParaBase : public RSRenderPropertyBase,
     public std::enable_shared_from_this<RSRenderFilterParaBase> {

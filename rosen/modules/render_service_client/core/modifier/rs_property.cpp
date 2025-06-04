@@ -17,6 +17,7 @@
 
 #include "sandbox_utils.h"
 #include "ui_effect/property/include/rs_ui_filter.h"
+#include "ui_effect/property/include/rs_ui_filter_base.h"
 
 #include "command/rs_node_command.h"
 #include "modifier/rs_modifier.h"
@@ -189,6 +190,47 @@ bool operator!=(const std::shared_ptr<const RSPropertyBase>& a, const std::share
     }
 
     return !a->IsEqual(b);
+}
+
+template<>
+void RSProperty<std::shared_ptr<RSNGFilterBase>>::OnAttach(const std::shared_ptr<RSNode>& node) {
+    stagingValue_->Attach(node);
+}
+
+template<>
+void RSProperty<std::shared_ptr<RSNGFilterBase>>::OnDetach(const std::shared_ptr<RSNode>& node) {
+    stagingValue_->Detach(node);
+}
+
+template<>
+void RSProperty<std::shared_ptr<RSNGFilterBase>>::Set(const std::shared_ptr<RSNGFilterBase>& value)
+{
+    if (stagingValue_ && stagingValue_->SetValue(value)) {
+        return;
+    }
+
+    // failed to update all properties in filter, fall back to replace filter
+    // RSProperty<std::shared_ptr<RSNGFilterBase>>::RSProperty::Set(value);
+    stagingValue_ = value;
+    auto node = target_.lock();
+    if (node == nullptr) {
+        return;
+    }
+
+    MarkNodeDirty();
+    UpdateExtendModifierForGeometry(node);
+    if (isCustom_) {
+        MarkModifierDirty();
+    } else {
+        UpdateToRender(stagingValue_, UPDATE_TYPE_OVERWRITE);
+    }
+}
+
+template<>
+RSC_EXPORT std::shared_ptr<RSRenderPropertyBase> RSProperty<std::shared_ptr<RSNGFilterBase>>::GetRenderProperty()
+{
+    return std::make_shared<RSRenderProperty<std::shared_ptr<RSNGRenderFilterBase>>>(stagingValue_->GetRenderFilter(), id_);
+    // TODO: update to render command should also add type converting logic
 }
 
 #define UPDATE_TO_RENDER(Command, value, type)                                                                       \

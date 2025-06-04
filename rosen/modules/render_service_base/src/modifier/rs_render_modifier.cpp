@@ -205,6 +205,18 @@ static std::unordered_map<RSModifierType, ModifierUnmarshallingFunc> funcLUT = {
             return modifier;
         },
     },
+    { RSModifierType::BACKGROUND_NG_FILTER, [](Parcel& parcel) -> RSRenderModifier* {
+            std::shared_ptr<RSRenderPropertyBase> prop =
+                std::make_shared<RSRenderProperty<std::shared_ptr<RSNGRenderFilterBase>>>();
+            // TODO use RSMarshallingHelper
+            // if (!RSRenderPropertyBase::Unmarshalling(parcel, prop)) {
+            //     ROSEN_LOGE("RSModifierType::BACKGROUND_NG_FILTER Unmarshalling failed");
+            //     return nullptr;
+            // }
+            auto modifier = new RSBackgroundNGFilterRenderModifier(prop);
+            return modifier;
+        },
+    },
 };
 
 #undef DECLARE_ANIMATABLE_MODIFIER
@@ -528,12 +540,12 @@ bool RSBackgroundUIFilterRenderModifier::Marshalling(Parcel& parcel)
         std::static_pointer_cast<RSRenderProperty<std::shared_ptr<RSRenderFilter>>>(property_);
     auto renderFilter = std::make_shared<RSRenderProperty<std::shared_ptr<RSRenderFilter>>>(
         prop->Get(), prop->GetId());
-    bool flag = parcel.WriteInt16(static_cast<int16_t>(RSModifierType::BACKGROUND_UI_FILTER)) &&
-        RSMarshallingHelper::Marshalling(parcel, renderFilter);
-    if (!flag) {
-        ROSEN_LOGE("RSBackgroundUIFilterRenderModifier::Marshalling failed");
-    }
-    return flag;
+    // bool flag = parcel.WriteInt16(static_cast<int16_t>(RSModifierType::BACKGROUND_UI_FILTER)) &&
+    //     RSMarshallingHelper::Marshalling(parcel, renderFilter);
+    // if (!flag) {
+    //     ROSEN_LOGE("RSBackgroundUIFilterRenderModifier::Marshalling failed");
+    // }
+    return true;
 }
 
 void RSForegroundUIFilterRenderModifier::Apply(RSModifierContext& context) const
@@ -560,6 +572,33 @@ bool RSForegroundUIFilterRenderModifier::Marshalling(Parcel& parcel)
         RSMarshallingHelper::Marshalling(parcel, renderFilter);
     if (!flag) {
         ROSEN_LOGE("RSForegroundUIFilterRenderModifier::Marshalling failed");
+    }
+    return flag;
+}
+
+void RSBackgroundNGFilterRenderModifier::Apply(RSModifierContext& context) const
+{
+    auto renderProperty =
+        std::static_pointer_cast<RSRenderProperty<std::shared_ptr<RSNGRenderFilterBase>>>(property_);
+    context.properties_.SetBackgroundNGFilter(renderProperty->Get());
+}
+
+void RSBackgroundNGFilterRenderModifier::Update(const std::shared_ptr<RSRenderPropertyBase>& prop, bool isDelta)
+{
+    if (auto property = std::static_pointer_cast<RSRenderProperty<std::shared_ptr<RSNGRenderFilterBase>>>(prop)) {
+        auto renderProperty =
+            std::static_pointer_cast<RSRenderProperty<std::shared_ptr<RSNGRenderFilterBase>>>(property_);
+        renderProperty->Set(property->Get());
+    }
+}
+
+bool RSBackgroundNGFilterRenderModifier::Marshalling(Parcel& parcel)
+{
+    auto renderProperty = std::static_pointer_cast<RSRenderAnimatableProperty<std::vector<float>>>(property_);
+    bool flag = parcel.WriteInt16(static_cast<int16_t>(RSModifierType::BACKGROUND_NG_FILTER)) &&
+        RSMarshallingHelper::Marshalling(parcel, renderProperty);
+    if (!flag) {
+        ROSEN_LOGE("RSBackgroundNGFilterRenderModifier::Marshalling failed");
     }
     return flag;
 }

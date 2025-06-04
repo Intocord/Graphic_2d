@@ -1049,9 +1049,6 @@ public:
 protected:
     RSModifierType GetModifierType() const override;
     std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override;
-private:
-    void OnAttachToNode(const std::weak_ptr<RSNode>& target) override;
-    void OnDetachFromNode() override;
 };
 
 class RSC_EXPORT RSForegroundUIFilterModifier : public RSForegroundModifier {
@@ -1061,9 +1058,15 @@ public:
 protected:
     RSModifierType GetModifierType() const override;
     std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override;
-private:
-    void OnAttachToNode(const std::weak_ptr<RSNode>& target) override;
-    void OnDetachFromNode() override;
+};
+
+class RSC_EXPORT RSBackgroundNGFilterModifier : public RSBackgroundModifier {
+    public:
+        explicit RSBackgroundNGFilterModifier(const std::shared_ptr<RSPropertyBase>& property);
+        virtual ~RSBackgroundNGFilterModifier() = default;
+    protected:
+        RSModifierType GetModifierType() const override;
+        std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override;
 };
 
 /**

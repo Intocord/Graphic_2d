@@ -63,6 +63,7 @@
 #include "ui_effect/mask/include/ripple_mask_para.h"
 #include "ui_effect/property/include/rs_ui_filter.h"
 #include "ui_effect/property/include/rs_ui_bezier_warp_filter.h"
+#include "ui_effect/property/include/rs_ui_filter_base.h"
 #include "ui_effect/property/include/rs_ui_displacement_distort_filter.h"
 #include "ui_effect/property/include/rs_ui_edge_light_filter.h"
 #include "ui_effect/property/include/rs_ui_dispersion_filter.h"
@@ -2167,6 +2168,21 @@ void RSNode::SetBackgroundFilter(const std::shared_ptr<RSFilter>& backgroundFilt
     }
 }
 
+void RSNode::SetBackgroundNGFilter(const std::shared_ptr<RSNGFilterBase>& backgroundFilter)
+{
+    if (!backgroundFilter) {
+        ROSEN_LOGW("RSNode::SetBackgroundNGFilter background RSUIFilter is nullptr");
+        auto iter = propertyModifiers_.find(RSModifierType::BACKGROUND_NG_FILTER);
+        if (iter != propertyModifiers_.end()) {
+            RemoveModifier(iter->second);
+            propertyModifiers_.erase(iter);
+        }
+        return;
+    }
+    SetProperty<RSBackgroundNGFilterModifier, RSProperty<std::shared_ptr<RSNGFilterBase>>>(
+        RSModifierType::BACKGROUND_NG_FILTER, backgroundFilter); 
+}
+
 void RSNode::SetFilter(const std::shared_ptr<RSFilter>& filter)
 {
     if (filter == nullptr) {
@@ -2901,7 +2917,7 @@ void RSNode::RegisterProperty(std::shared_ptr<RSPropertyBase> property)
     }
 }
 
-void RSNode::UnRegisterProperty(const PropertyId& propertyId)
+void RSNode::UnregisterProperty(const PropertyId& propertyId)
 {
     std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
     CHECK_FALSE_RETURN(CheckMultiThreadAccess(__func__));
@@ -2909,13 +2925,6 @@ void RSNode::UnRegisterProperty(const PropertyId& propertyId)
     if (iter != properties_.end()) {
         properties_.erase(iter);
     }
-}
-
-void RSNode::ResetPropertyMap()
-{
-    std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
-    CHECK_FALSE_RETURN(CheckMultiThreadAccess(__func__));
-    properties_.clear();
 }
 
 void RSNode::UpdateModifierMotionPathOption()
