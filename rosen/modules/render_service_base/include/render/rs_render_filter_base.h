@@ -18,6 +18,7 @@
 #include "draw/canvas.h"
 #include "effect/runtime_shader_builder.h"
 #include "modifier/rs_render_property.h"
+#include "src/core/SkOpts.h"
 #include "transaction/rs_marshalling_helper.h"
 namespace OHOS {
 namespace Rosen {
@@ -99,7 +100,7 @@ enum class RSUIFilterType : int16_t {
     BEZIER_CONTROL_POINT9, // Vector2f
     BEZIER_CONTROL_POINT10, // Vector2f
     BEZIER_CONTROL_POINT11, // Vector2f
-    
+
     // pixel map mask value type
     PIXEL_MAP_MASK_PIXEL_MAP, // Media::PixelMap
     PIXEL_MAP_MASK_SRC, // Vector4f
@@ -168,6 +169,10 @@ public:
     {
         return hash_;
     }
+    RSPropertyType GetPropertyType() const override {return RSPropertyType::INVALID;}
+    size_t GetSize() const override {return sizeof(*this);}
+    bool RSB_EXPORT Marshalling(Parcel& parcel) override {return false;}
+
 protected:
     RSUIFilterType type_;
     std::map<RSUIFilterType, std::shared_ptr<RSRenderPropertyBase>> properties_;

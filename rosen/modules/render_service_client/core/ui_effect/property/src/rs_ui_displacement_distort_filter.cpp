@@ -126,8 +126,7 @@ std::shared_ptr<RSRenderFilterParaBase> RSUIDispDistortFilterPara::CreateRSRende
         ROSEN_LOGE("RSUIDispDistortFilterPara::CreateRSRenderFilter not found factor");
         return nullptr;
     }
-    auto factProperty = std::make_shared<RSRenderAnimatableProperty<Vector2f>>(
-        factor->Get(), factor->GetId(), RSRenderPropertyType::PROPERTY_VECTOR2F);
+    auto factProperty = std::make_shared<RSRenderAnimatableProperty<Vector2f>>(factor->Get(), factor->GetId());
     frProperty->Setter(RSUIFilterType::DISPLACEMENT_DISTORT_FACTOR, factProperty);
 
     auto mask = std::static_pointer_cast<RSUIMaskPara>(GetRSProperty(maskType_));

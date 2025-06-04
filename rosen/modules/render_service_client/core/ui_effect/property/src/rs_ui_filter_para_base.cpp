@@ -56,7 +56,8 @@ std::shared_ptr<RSRenderPropertyBase> RSUIFilterParaBase::GetRSRenderProperty(RS
     if (!property) {
         return nullptr;
     }
-    return property->GetRenderProperty();
+    // return property->GetRenderProperty();
+    return nullptr;
 }
 
 void  RSUIFilterParaBase::Clear()

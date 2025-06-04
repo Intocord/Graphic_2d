@@ -238,5 +238,24 @@ void RSNodeCommandHelper::UpdateOcclusionCullingStatus(RSContext& context, NodeI
         }
     }
 }
+
+void RSNodeCommandHelper::UpdatePropertyDrawCmdList(
+    RSContext& context, NodeId nodeId, Drawing::DrawCmdListPtr value, PropertyId id, bool isDelta)
+{
+    std::shared_ptr<RSRenderPropertyBase> prop = std::make_shared<RSRenderProperty<Drawing::DrawCmdListPtr>>(value, id);
+    auto& nodeMap = context.GetNodeMap();
+    auto node = nodeMap.GetRenderNode<RSRenderNode>(nodeId);
+    if (!node) {
+        return;
+    }
+    auto modifier = node->GetModifier(id);
+    if (!modifier) {
+        return;
+    }
+    modifier->Update(prop, isDelta);
+    if (value) {
+        value->UpdateNodeIdToPicture(nodeId);
+    }
+}
 } // namespace Rosen
 } // namespace OHOS
