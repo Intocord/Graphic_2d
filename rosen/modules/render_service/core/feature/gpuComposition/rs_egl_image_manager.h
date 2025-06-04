@@ -30,7 +30,7 @@ namespace OHOS {
 namespace Rosen {
 class EglImageResource : public ImageResource {
 public:
-    explicit EglImageResource(const ImageResource::EGLInitParams& params)
+    explicit EglImageResource(const EGLInitParams& params)
     {
         eglDisplay_ = params.eglDisplay;
         eglImage_ = params.eglImage;

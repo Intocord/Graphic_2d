@@ -32,7 +32,7 @@ namespace Rosen {
 
 class VkImageResource : public ImageResource {
 public:
-    explicit VkImageResource(const ImageResource::VulkanInitParams& params)
+    explicit VkImageResource(const VulkanInitParams& params)
     {
         mNativeWindowBuffer = params.nativeWindowBuffer;
         mBackendTexture_ = params.backendTexture;
