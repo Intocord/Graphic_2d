@@ -105,9 +105,12 @@ void RSVKImageManagerFuzztest(const uint8_t* data, size_t size)
     }
     sptr<SyncFence> bufferFence1 = SyncFence::INVALID_FENCE;
     auto tid = gettid();
-    (void)vkImageManager->MapImageFromSurfaceBuffer(VkMapImageParams{buffer1, bufferFence1, tid}); // map buffer
-    (void)vkImageManager->MapImageFromSurfaceBuffer(VkMapImageParams{buffer1, bufferFence1, tid}); // map same buffer again
-    (void)vkImageManager->MapImageFromSurfaceBuffer(VkMapImageParams{buffer1, nullptr, tid}); // map buffer without fence
+    (void)vkImageManager->MapImageFromSurfaceBuffer(
+        VkMapImageParams{buffer1, bufferFence1, tid}); // map buffer
+    (void)vkImageManager->MapImageFromSurfaceBuffer(
+        VkMapImageParams{buffer1, bufferFence1, tid}); // map same buffer again
+    (void)vkImageManager->MapImageFromSurfaceBuffer(
+        VkMapImageParams{buffer1, nullptr, tid}); // map buffer without fence
     vkImageManager->UnMapImageFromSurfaceBuffer(buffer1->GetSeqNum());
 
     auto buffer2 = CreateBuffer();
@@ -137,14 +140,16 @@ void RSVKImageManagerFuzztestVKSemaphore(const uint8_t* data, size_t size)
     sptr<SyncFence> bufferFence1 = SyncFence::INVALID_FENCE;
     auto fakeTid = GetData<uint32_t>();
     if (vkImageManager && buffer1 && drawingSurface) {
-        (void)vkImageManager->MapImageFromSurfaceBuffer(VkMapImageParams{buffer1, bufferFence1, fakeTid, drawingSurface.get()});
+        (void)vkImageManager->MapImageFromSurfaceBuffer(VkMapImageParams{
+            buffer1, bufferFence1, fakeTid, drawingSurface.get()});
         (void)vkImageManager->UnMapImageFromSurfaceBuffer(buffer1->GetSeqNum());
         (void)vkImageManager->MapImageFromSurfaceBuffer(VkMapImageParams{buffer1, nullptr, fakeTid, nullptr});
         (void)vkImageManager->UnMapImageFromSurfaceBuffer(buffer1->GetSeqNum());
 
         VkDevice device = RsVulkanContext::GetSingleton().GetRsVulkanInterface().device_;
         RsVulkanContext::GetSingleton().GetRsVulkanInterface().device_ = VK_NULL_HANDLE;
-        (void)vkImageManager->MapImageFromSurfaceBuffer(VkMapImageParams{buffer1, bufferFence1, fakeTid, drawingSurface.get()});
+        (void)vkImageManager->MapImageFromSurfaceBuffer(VkMapImageParams{
+            buffer1, bufferFence1, fakeTid, drawingSurface.get()});
         RsVulkanContext::GetSingleton().GetRsVulkanInterface().device_ = device;
         (void)vkImageManager->UnMapImageFromSurfaceBuffer(buffer1->GetSeqNum());
     }

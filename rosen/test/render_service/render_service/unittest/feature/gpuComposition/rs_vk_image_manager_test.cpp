@@ -175,7 +175,8 @@ HWTEST_F(RSVKImageManagerTest, MapAndUnMapVKImage004, TestSize.Level1)
     }
 
     for (uint32_t i = 1; i <= cacheNums; i++) {
-        auto imageCache = vkImageManager_->MapImageFromSurfaceBuffer(VkMapImageParams{bufferVector[i - 1], SyncFence::INVALID_FENCE, fakeTid_});
+        auto imageCache = vkImageManager_->MapImageFromSurfaceBuffer(
+            VkMapImageParams{bufferVector[i - 1], SyncFence::INVALID_FENCE, fakeTid_});
         EXPECT_NE(imageCache, nullptr);
         EXPECT_EQ(cacheNums, vkImageManager_->imageCacheSeqs_.size());
     }
@@ -206,9 +207,11 @@ HWTEST_F(RSVKImageManagerTest, MapAndUnMapVKImage005, TestSize.Level1)
     auto drawingSurface = std::make_unique<Drawing::Surface>();
     EXPECT_NE(drawingSurface, nullptr);
     if (drawingSurface) {
-        image = vkImageManager_->MapImageFromSurfaceBuffer(VkMapImageParams{buffer_, BufferFence_, fakeTid_, drawingSurface.get()});
+        image = vkImageManager_->MapImageFromSurfaceBuffer(
+            VkMapImageParams{buffer_, BufferFence_, fakeTid_, drawingSurface.get()});
         EXPECT_NE(image, nullptr);
-        image = vkImageManager_->MapImageFromSurfaceBuffer(VkMapImageParams{buffer_, nullptr, fakeTid_, drawingSurface.get()});
+        image = vkImageManager_->MapImageFromSurfaceBuffer(
+            VkMapImageParams{buffer_, nullptr, fakeTid_, drawingSurface.get()});
         EXPECT_NE(image, nullptr);
     }
 

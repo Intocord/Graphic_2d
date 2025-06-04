@@ -228,7 +228,7 @@ void RSVkImageManager::DumpVkImageInfo(std::string &dumpString)
     std::lock_guard<std::mutex> lock(opMutex_);
     dumpString.append("\n---------RSVkImageManager-DumpVkImageInfo-Begin----------\n");
     dumpString.append("imageCacheSeqs size: " + std::to_string(imageCacheSeqs_.size()) + "\n");
-   for (auto iter = imageCacheSeqs_.begin(); iter != imageCacheSeqs_.end(); ++iter) {
+    for (auto iter = imageCacheSeqs_.begin(); iter != imageCacheSeqs_.end(); ++iter) {
         dumpString.append("vkimageinfo: bufferId=" + std::to_string(iter->first) +
             ", threadIndex=" + std::to_string(iter->second->GetThreadIndex()) +
             ", deleteFlag=" + std::to_string(iter->second->GetBufferDeleteFromCacheFlag()) + "\n");
