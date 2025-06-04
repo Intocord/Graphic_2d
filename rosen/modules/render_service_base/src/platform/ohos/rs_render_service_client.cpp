@@ -2346,5 +2346,35 @@ bool RSRenderServiceClient::GetBehindWindowFilterEnabled(bool& enabled)
     }
     return true;
 }
+
+RetCodeHrpService RSRenderServiceClient::ProfilerServiceOpenFile(const HrpServiceDirInfo& dirInfo,
+    const std::string& fileName, int32_t flags, int32_t& fd)
+{
+    auto renderService = RSRenderServiceConnectHub::GetRenderService();
+    if (renderService != nullptr) {
+        return renderService->ProfilerServiceOpenFile(dirInfo, fileName, flags, fd);
+    }
+    return RET_HRP_SERVICE_ERR_UNKNOWN;
+}
+
+RetCodeHrpService RSRenderServiceClient::ProfilerServicePopulateFiles(const HrpServiceDirInfo& dirInfo,
+    uint32_t firstFileIndex, std::vector<HrpServiceFileInfo>& outFiles)
+{
+    auto renderService = RSRenderServiceConnectHub::GetRenderService();
+    if (renderService != nullptr) {
+        return renderService->ProfilerServicePopulateFiles(dirInfo, firstFileIndex, outFiles);
+    }
+    return RET_HRP_SERVICE_ERR_UNKNOWN;
+}
+
+bool RSRenderServiceClient::ProfilerIsSecureScreen()
+{
+    auto renderService = RSRenderServiceConnectHub::GetRenderService();
+    if (renderService != nullptr) {
+        return renderService->ProfilerIsSecureScreen();
+    }
+    return false;
+}
+
 } // namespace Rosen
 } // namespace OHOS

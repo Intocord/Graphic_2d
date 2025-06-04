@@ -5318,5 +5318,102 @@ ErrCode RSRenderServiceConnectionProxy::GetBehindWindowFilterEnabled(bool& enabl
     }
     return ERR_OK;
 }
+
+RetCodeHrpService RSRenderServiceConnectionProxy::ProfilerServiceOpenFile(const HrpServiceDirInfo& dirInfo, 
+    const std::string& fileName, int32_t flags, int32_t& outFd)
+{
+    const uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::PROFILER_SERVICE_OPEN_FILE);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    data.WriteUint32((uint32_t)dirInfo.baseDirType);
+    data.WriteString(dirInfo.subDir);
+    data.WriteString(dirInfo.subDir2);
+    data.WriteString(fileName);
+    data.WriteInt32(flags);
+
+    if (SendRequest(code, data, reply, option) != ERR_NONE) {
+        return RET_HRP_SERVICE_ERR_PROXY_SEND_REQUEST;
+    }
+
+    int32_t retCode = RET_HRP_SERVICE_ERR_UNKNOWN;
+    if (!reply.ReadInt32(retCode)) {
+        return RET_HRP_SERVICE_ERR_PROXY_INVALID_RESULT;
+    }
+
+    int retFd = -1;
+    if ((retFd = reply.ReadFileDescriptor()) == -1) {
+        return (RetCodeHrpService)retCode;
+    }
+
+    outFd = retFd;
+    return (RetCodeHrpService)retCode;
+}
+
+RetCodeHrpService RSRenderServiceConnectionProxy::ProfilerServicePopulateFiles(const HrpServiceDirInfo& dirInfo,
+    uint32_t firstFileIndex, std::vector<HrpServiceFileInfo>& outFiles)
+{
+    const uint32_t code =
+        static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::PROFILER_SERVICE_POPULATE_FILES);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    data.WriteUint32((uint32_t)dirInfo.baseDirType);
+    data.WriteString(dirInfo.subDir);
+    data.WriteString(dirInfo.subDir2);
+    data.WriteUint32(firstFileIndex);
+
+    if (SendRequest(code, data, reply, option) != ERR_NONE) {
+        return RET_HRP_SERVICE_ERR_PROXY_SEND_REQUEST;
+    }
+
+    int32_t retCode = RET_HRP_SERVICE_ERR_UNKNOWN;
+    if (!reply.ReadInt32(retCode)) {
+        return RET_HRP_SERVICE_ERR_PROXY_INVALID_RESULT;
+    }
+    if (retCode < RET_HRP_SERVICE_SUCCESS) {
+        return (RetCodeHrpService)retCode;
+    }
+
+    uint32_t retCount = 0;
+    if (!reply.ReadUint32(retCount)) {
+        return RET_HRP_SERVICE_ERR_PROXY_INVALID_RESULT;
+    }
+
+    std::vector<HrpServiceFileInfo> retFiles;
+    for (uint32_t i = 0; i < retCount; i++) {
+        HrpServiceFileInfo fi {};
+        if (!reply.ReadString(fi.name) || !reply.ReadUint32(fi.size) || !reply.ReadBool(fi.isDir) ||
+            !reply.ReadUint32(fi.accessBits) || !reply.ReadUint64(fi.accessTime.sec) ||
+            !reply.ReadUint64(fi.accessTime.nsec) || !reply.ReadUint64(fi.modifyTime.sec) ||
+            !reply.ReadUint64(fi.modifyTime.nsec)) {
+            return RET_HRP_SERVICE_ERR_PROXY_INVALID_RESULT_DATA;
+        }
+        retFiles.emplace_back(fi);
+    }
+    outFiles.swap(retFiles);
+    return (RetCodeHrpService)retCode;
+}
+
+bool RSRenderServiceConnectionProxy::ProfilerIsSecureScreen()
+{
+    const uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::PROFILER_IS_SECURE_SCREEN);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    if (SendRequest(code, data, reply, option) != ERR_NONE) {
+        return RET_HRP_SERVICE_ERR_PROXY_SEND_REQUEST;
+    }
+
+    bool retValue = false;
+    if (!reply.ReadBool(retValue)) {
+        return false;
+    }
+    return retValue;
+}
+
 } // namespace Rosen
 } // namespace OHOS
