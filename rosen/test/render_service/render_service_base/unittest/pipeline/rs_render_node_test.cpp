@@ -3055,5 +3055,19 @@ HWTEST_F(RSRenderNodeTest, RepaintBoundary, TestSize.Level1)
     ASSERT_EQ(renderNode->IsRepaintBoundary(), true);
 }
 
+/**
+ * @tc.name: SetUIContextTokenTest001
+ * @tc.desc: test
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSRenderNodeTest, SetUIContextTokenTest001, TestSize.Level1)
+{
+    auto renderNode = std::make_shared<RSRenderNode>(1);
+    ASSERT_NE(renderNode, nullptr);
+    uint64_t token = 1001;
+    renderNode->SetUIContextToken(token);
+    ASSERT_EQ(renderNode->uiContextToken_, token);
+}
 } // namespace Rosen
 } // namespace OHOS

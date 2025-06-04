@@ -17,7 +17,6 @@
 
 #include "dm/display_manager.h"
 #include "event_handler.h"
-#include "rs_trace.h"
 #include "securec.h"
 
 #include "draw/canvas.h"
@@ -62,7 +61,7 @@ void Init(std::shared_ptr<RSUIDirector> rsUiDirector, int width, int height,
 
     rootNode->AddChild(nodes[0], -1);
     rootNode->AddChild(nodes[1], -1);
-    rsUiDirector->SetRoot(rootNode->GetId());
+    rsUiDirector->SetRSRootNode(rootNode->ReinterpretCastTo<RSRootNode>());
 }
 
 class SubThread {
