@@ -15,6 +15,8 @@
 
 #include "rs_background_modifier_fuzzer.h"
 #include "modifier_ng/background/rs_background_color_modifier.h"
+#include "modifier_ng/background/rs_background_image_modifier.h"
+#include "modifier_ng/background/rs_background_shader_modifier.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -147,7 +149,7 @@ bool BackgroundShaderModifierFuzzTest(const uint8_t* data, size_t size)
 
     float progress = GetData<float>();
     modifier->SetBackgroundShaderProgress(progress);
-    res = res && ROSEN_EQ(modifier->GetBackgroundShaderProgress(), progress);
+    bool res = ROSEN_EQ(modifier->GetBackgroundShaderProgress(), progress);
 
     std::vector<float> param = {GetData<float>()};
     modifier->SetComplexShaderParam(param);

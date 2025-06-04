@@ -179,6 +179,7 @@ group("test") {
     "render_service_base/fuzztest/rsanimationratedeciderstandard_fuzzer:fuzztest",
     "render_service_base/fuzztest/rsspringmodelstandard_fuzzer:fuzztest",
     "render_service_client/fuzztest/modifier_ng/rsbackgroundmodifier_fuzzer:fuzztest",
+    "render_service_client/fuzztest/modifier_ng/rsappearancemodifier_fuzzer:fuzztest",
   ]
 
   if (graphic_2d_feature_enable_vulkan) {
