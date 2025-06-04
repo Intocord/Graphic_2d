@@ -24,14 +24,17 @@
 #include "consumer_surface.h"
 
 #include "command/rs_base_node_command.h"
+#include "drawable/rs_display_render_node_drawable.h"
 #include "memory/rs_memory_track.h"
 #include "pipeline/render_thread/rs_render_engine.h"
 #include "pipeline/render_thread/rs_uni_render_engine.h"
 #include "pipeline/main_thread/rs_main_thread.h"
+#include "pipeline/mock/mock_hdi_device.h"
 #include "pipeline/rs_root_render_node.h"
 #include "pipeline/rs_canvas_drawing_render_node.h"
 #include "platform/common/rs_innovation.h"
 #include "platform/common/rs_system_properties.h"
+#include "screen_manager/rs_screen.h"
 #if defined(ACCESSIBILITY_ENABLE)
 #include "accessibility_config.h"
 #endif
@@ -40,16 +43,20 @@ using namespace testing;
 using namespace testing::ext;
 
 namespace OHOS::Rosen {
-constexpr uint64_t REFRESH_PERIOD = 16666667;
-constexpr uint64_t SKIP_COMMAND_FREQ_LIMIT = 30;
-constexpr uint32_t MULTI_WINDOW_PERF_START_NUM = 2;
-constexpr uint32_t MULTI_WINDOW_PERF_END_NUM = 4;
-constexpr int32_t SIMI_VISIBLE_RATE = 2;
-constexpr int32_t SYSTEM_ANIMATED_SCENES_RATE = 2;
-constexpr int32_t INVISBLE_WINDOW_RATE = 10;
 constexpr int32_t DEFAULT_RATE = 1;
 constexpr int32_t INVALID_VALUE = -1;
+constexpr int32_t INVISBLE_WINDOW_RATE = 10;
+constexpr int32_t SCREEN_PHYSICAL_HEIGHT = 10;
+constexpr int32_t SCREEN_PHYSICAL_WIDTH = 10;
+constexpr int32_t SIMI_VISIBLE_RATE = 2;
+constexpr int32_t SIMI_VISIBLE_RATE = 2;
+constexpr int32_t SYSTEM_ANIMATED_SCENES_RATE = 2;
 constexpr ScreenId DEFAULT_DISPLAY_SCREEN_ID = 0;
+constexpr uint32_t MULTI_WINDOW_PERF_END_NUM = 4;
+constexpr uint32_t MULTI_WINDOW_PERF_START_NUM = 2;
+constexpr uint64_t REFRESH_PERIOD = 16666667;
+constexpr uint64_t SKIP_COMMAND_FREQ_LIMIT = 30;
+
 class RSMainThreadTest : public testing::Test {
 public:
     static void SetUpTestCase();
@@ -57,6 +64,8 @@ public:
     void SetUp() override;
     void TearDown() override;
     static void* CreateParallelSyncSignal(uint32_t count);
+    static std::shared_ptr<RSDisplayRenderNode> GetAndInitDisplayRenderNode(BufferHandle* handle);
+    static inline Mock::HdiDeviceMock* hdiDeviceMock_;
 
 private:
     static inline BufferRequestConfig requestConfig = {
@@ -96,6 +105,33 @@ void* RSMainThreadTest::CreateParallelSyncSignal(uint32_t count)
 {
     (void)(count);
     return nullptr;
+}
+
+std::shared_ptr<RSDisplayRenderNode> RSMainThreadTest::GetAndInitDisplayRenderNode(BufferHandle* handle)
+{
+    NodeId displayId = 1;
+    RSDisplayNodeConfig config;
+    auto displayNode = std::make_shared<RSDisplayRenderNode>(displayId, config);
+    auto screenManager = CreateOrGetScreenManager();
+    ScreenId screenId = 0xFFFF;
+    auto hdiOutput = HdiOutput::CreateHdiOutput(screenId);
+    auto rsScreen = std::make_shared<impl::RSScreen>(screenId, false, hdiOutput, nullptr);
+    rsScreen->hdiScreen_->device_ = hdiDeviceMock_;
+    rsScreen->phyWidth_ = SCREEN_PHYSICAL_WIDTH;
+    rsScreen->phyHeight_ = SCREEN_PHYSICAL_HEIGHT;
+    screenManager->MockHdiScreenConnected(rsScreen);
+    displayNode->SetScreenId(screenId);
+
+    auto otherNode = std::make_shared<RSRenderNode>(2);
+    displayNode->renderDrawable_ = std::make_shared<DrawableV2::RSRenderNodeDrawable>(otherNode);
+
+    auto drawable = DrawableV2::RSDisplayRenderNodeDrawable::OnGenerate(otherNode);
+    auto displayDrawable = static_cast<DrawableV2::RSDisplayRenderNodeDrawable*>(drawable);
+    displayDrawable->surfaceHandler_->buffer_.buffer = SurfaceBuffer::Create();
+    auto buffer = displayDrawable->surfaceHandler_->GetBuffer();
+    displayDrawable->surfaceHandler_->buffer_.buffer->SetBufferHandle(handle);
+    displayNode->renderDrawable_.reset(displayDrawable);
+    return displayNode;
 }
 
 class ApplicationAgentImpl : public IRemoteStub<IApplicationAgent> {
@@ -5123,5 +5159,64 @@ HWTEST_F(RSMainThreadTest, HandleTunnelLayerId004, TestSize.Level1)
     surfaceHandler->sourceType_ = 5;
     EXPECT_EQ(surfaceHandler->GetSourceType(), 5);
     mainThread->HandleTunnelLayerId(surfaceHandler, surfaceNode);
+}
+
+/**
+ * @tc.name: DoDirectComposition003
+ * @tc.desc: Test DoDirectComposition
+ * @tc.type: FUNC
+ * @tc.require: icc3sm
+ */
+HWTEST_F(RSMainThreadTest, DoDirectComposition003, TestSize.Level1)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+    NodeId rootId = 0;
+    auto rootNode = std::make_shared<RSBaseRenderNode>(rootId);
+    auto handle = new BufferHandle();
+    handle->usage = BUFFER_USAGE_CPU_READ;
+    auto displayNode = GetAndInitDisplayRenderNode(handle);
+    rootNode->AddChild(displayNode);
+    rootNode->GenerateFullChildrenList();
+    auto childNode = RSRenderNode::ReinterpretCast<RSDisplayRenderNode>(rootNode->GetChildren()->front());
+    childNode->SetCompositeType(RSDisplayRenderNode::CompositeType::UNI_RENDER_COMPOSITE);
+    displayNode->HwcDisplayRecorder().SetHasVisibleHwcNodes(false);
+    ASSERT_TRUE(mainThread->DoDirectComposition(rootNode, false));
+
+    displayNode->HwcDisplayRecorder().SetHasVisibleHwcNodes(true);
+    system::SetParameter("persist.sys.graphic.anco.disableHebc", "1");
+    RSSurfaceRenderNode::SetAncoForceDoDirect(true);
+    ASSERT_FALSE(mainThread->DoDirectComposition(rootNode, false));
+
+    std::vector<std::shared_ptr<RSSurfaceRenderNode>> hardwareEnabledNodes = mainThread->hardwareEnabledNodes_;
+    for (auto& surfaceNode : hardwareEnabledNodes) {
+        if (surfaceNode == nullptr) {
+            continue;
+        }
+        if (surfaceNode->GetRSSurfaceHandler() == nullptr) {
+            continue;
+        }
+        if ( surfaceNode->GetRSSurfaceHandler()->IsCurrentFrameBufferConsumed() && 
+            surfaceNode->HwcSurfaceRecorder().GetLastFrameHasVisibleRegion()) {
+            surfaceNode->GetRSSurfaceHandler()->ResetcurrentFrameBufferConsumed();
+            surfaceNode->HwcSurfaceRecorder().SetLastFrameHasVisibleRegion(false);
+        }
+    }
+
+    displayNode->HwcDisplayRecorder().SetHasVisibleHwcNodes(true);
+    ASSERT_TRUE(mainThread->DoDirectComposition(rootNode, false));
+
+    displayNode->HwcDisplayRecorder().SetHasVisibleHwcNodes(false);
+    ASSERT_TRUE(mainThread->DoDirectComposition(rootNode, false));
+
+    NodeId displayId2 = 2;
+    RSDisplayNodeConfig config;
+    auto displayNode2 = std::make_shared<RSDisplayRenderNode>(displayId2, config);
+    rootNode->AddChild(displayNode2);
+    rootNode->GenerateFullChildrenList();
+
+    ASSERT_FALSE(mainThread->DoDirectComposition(rootNode, false));
+    system::SetParameter("persist.sys.graphic.anco.disableHebc", "0");
+    delete handle;
 }
 } // namespace OHOS::Rosen
