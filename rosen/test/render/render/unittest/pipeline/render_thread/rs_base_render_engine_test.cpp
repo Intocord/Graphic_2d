@@ -153,7 +153,7 @@ HWTEST_F(RSBaseRenderEngineUnitTest, DrawDisplayNodeWithParams001, TestSize.Leve
         param.buffer = surfaceNode->GetRSSurfaceHandler()->GetBuffer();
 
         auto renderEngine = std::make_shared<RSRenderEngine>();
-        renderEngine->Init(true);
+        renderEngine->Init();
         auto drawingRecordingCanvas = std::make_unique<Drawing::RecordingCanvas>(10, 10);
         drawingRecordingCanvas->SetGrRecordingContext(renderEngine->GetRenderContext()->GetSharedDrGPUContext());
         auto recordingCanvas = std::make_shared<RSPaintFilterCanvas>(drawingRecordingCanvas.get());
@@ -409,9 +409,9 @@ HWTEST_F(RSBaseRenderEngineUnitTest, ShrinkCachesIfNeededTest, TestSize.Level1)
 {
     auto renderEngine = std::make_shared<RSRenderEngine>();
 #ifdef RS_ENABLE_VK
-    renderEngine->vkImageManager_ = std::make_shared<RSVkImageManager>();
+    renderEngine->imageManager_ = std::make_shared<RSVkImageManager>();
     renderEngine->ShrinkCachesIfNeeded();
-    ASSERT_EQ(renderEngine->vkImageManager_->cacheQueue_.size(), 0);
+    ASSERT_EQ(renderEngine->imageManager_->cacheQueue_.size(), 0);
 #endif
 }
 }

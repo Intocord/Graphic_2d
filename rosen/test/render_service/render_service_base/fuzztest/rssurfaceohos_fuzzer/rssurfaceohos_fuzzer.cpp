@@ -64,8 +64,8 @@ bool RSSurfaceOhosFuzzTest(const uint8_t* data, size_t size)
     auto rsSurfaceFrameOhosRaster = RSSurfaceFrameOhosRaster(GetData<int32_t>(), GetData<int32_t>());
 #if ACE_ENABLE_GL
     if (!RSSystemProperties::IsUseVulkan()) {
-        RenderContext renderContext;
-        rsSurfaceFrameOhosRaster.SetRenderContext(&renderContext);
+        RenderContext* renderContext = RenderContext::Create().get();
+        rsSurfaceFrameOhosRaster.SetRenderContext(renderContext);
     }
 #endif
     (void)rsSurfaceFrameOhosRaster.GetBufferAge();

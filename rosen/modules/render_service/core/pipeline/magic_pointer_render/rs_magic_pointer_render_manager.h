@@ -30,12 +30,8 @@ public:
     RSMagicPointerRenderManager() = default;
     ~RSMagicPointerRenderManager() = default;
 
-#if defined (RS_ENABLE_VK)
-    static void InitInstance(const std::shared_ptr<RSVkImageManager>& vkImageManager);
-#endif
-
-#if defined (RS_ENABLE_GL) && defined (RS_ENABLE_EGLIMAGE)
-    static void InitInstance(const std::shared_ptr<RSEglImageManager>& eglImageManager);
+#if defined (RS_ENABLE_VK) || (defined (RS_ENABLE_GL) && defined (RS_ENABLE_EGLIMAGE))
+    static void InitInstance(const std::shared_ptr<RSVkImageManager>& imageManager);
 #endif
 
     static RSMagicPointerRenderManager& GetInstance();
@@ -76,11 +72,8 @@ private:
 private:
     RectI rect_;
     LayerInfoPtr target_;
-#if defined (RS_ENABLE_VK)
-    std::shared_ptr<RSVkImageManager> vkImageManager_ = nullptr;
-#endif
-#if defined (RS_ENABLE_GL) && defined (RS_ENABLE_EGLIMAGE)
-    std::shared_ptr<RSEglImageManager> eglImageManager_ = nullptr;
+#if defined (RS_ENABLE_VK) || (defined (RS_ENABLE_GL) && defined (RS_ENABLE_EGLIMAGE))
+    std::shared_ptr<RSImageManager> imageManager_ = nullptr;
 #endif
     int16_t luminance_ = 0;
     bool forceCPU_ = false;
