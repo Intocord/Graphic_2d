@@ -19,6 +19,7 @@
 #include <vector>
 #include "font_parser.h"
 #include "text_global_config.h"
+#include "typography_types.h"
 #include "utils/text_log.h"
 
 namespace OHOS::Rosen {
@@ -105,6 +106,7 @@ const std::vector<struct JsEnumInt> PLACEHOLDER_ALIGNMENT = {
     { "TOP_OF_ROW_BOX", static_cast<size_t>(PlaceholderVerticalAlignment::TOP_OF_ROW_BOX) },
     { "BOTTOM_OF_ROW_BOX", static_cast<size_t>(PlaceholderVerticalAlignment::BOTTOM_OF_ROW_BOX) },
     { "CENTER_OF_ROW_BOX", static_cast<size_t>(PlaceholderVerticalAlignment::CENTER_OF_ROW_BOX) },
+    { "FOLLOW_PARAGRAPH", static_cast<size_t>(PlaceholderVerticalAlignment::FOLLOW_PARAGRAPH) },
 };
 
 const std::vector<struct JsEnumInt> RECT_WIDTH_STYLE = {
@@ -168,6 +170,13 @@ static const std::vector<struct JsEnumInt> TEXT_BADGE_TYPE = {
     { "TEXT_SUBSCRIPT", static_cast<uint32_t>(TextBadgeType::SUBSCRIPT) },
 };
 
+static const std::vector<struct JsEnumInt> TEXT_VERTICAL_ALIGN = {
+    { "BASELINE", static_cast<uint32_t>(TextVerticalAlign::BASELINE) },
+    { "BOTTOM", static_cast<uint32_t>(TextVerticalAlign::BOTTOM) },
+    { "CENTER", static_cast<uint32_t>(TextVerticalAlign::CENTER) },
+    { "TOP", static_cast<uint32_t>(TextVerticalAlign::TOP) },
+};
+
 const std::map<std::string_view, const std::vector<struct JsEnumInt>&> INT_ENUM_CLASS_MAP = {
     { "TextAlign", TEXT_ALIGN },
     { "TextDecorationStyle", TEXT_DECORATION_STYLE },
@@ -188,6 +197,7 @@ const std::map<std::string_view, const std::vector<struct JsEnumInt>&> INT_ENUM_
     { "SystemFontType", g_systemFontType },
     { "TextHighContrast", g_textHighContrast},
     { "TextBadgeType", TEXT_BADGE_TYPE},
+    { "TextVerticalAlign", TEXT_VERTICAL_ALIGN},
 };
 
 napi_value JsEnum::JsEnumIntInit(napi_env env, napi_value exports)
