@@ -43,10 +43,8 @@ RSOffscreenRenderThread::RSOffscreenRenderThread()
     PostTask([this]() {
         renderContext_ = RenderContext::Create();
 #if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
-        if (renderContext_) {
-            renderContext_->InitializeEglContext();
-            renderContext_->SetUpGpuContext();
-        }
+        renderContext_->InitializeEglContext();
+        renderContext_->SetUpGpuContext();
 #endif
     });
 #endif

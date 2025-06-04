@@ -76,7 +76,8 @@ void RSVKImageManagerTest::TearDown() {}
 HWTEST_F(RSVKImageManagerTest, MapAndUnMapVKImage001, TestSize.Level1)
 {
     auto size = vkImageManager_->imageCacheSeqs_.size();
-    auto image = vkImageManager_->MapImageFromSurfaceBuffer(VkMapImageParams{new SurfaceBufferImpl(), SyncFence::INVALID_FENCE, fakeTid_});
+    auto image = vkImageManager_->MapImageFromSurfaceBuffer(
+        VkMapImageParams{new SurfaceBufferImpl(), SyncFence::INVALID_FENCE, fakeTid_});
     EXPECT_EQ(image, nullptr);
     EXPECT_EQ(size, vkImageManager_->imageCacheSeqs_.size());
 
@@ -169,7 +170,8 @@ HWTEST_F(RSVKImageManagerTest, MapAndUnMapVKImage004, TestSize.Level1)
         auto buffer = CreateBuffer();
         ASSERT_NE(buffer, nullptr);
         bufferVector.push_back(buffer);
-        auto imageCache = vkImageManager_->MapImageFromSurfaceBuffer(VkMapImageParams{buffer, SyncFence::INVALID_FENCE, fakeTid_});
+        auto imageCache = vkImageManager_->MapImageFromSurfaceBuffer(
+            VkMapImageParams{buffer, SyncFence::INVALID_FENCE, fakeTid_});
         EXPECT_NE(imageCache, nullptr);
         EXPECT_EQ(i, vkImageManager_->imageCacheSeqs_.size());
     }

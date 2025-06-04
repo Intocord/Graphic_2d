@@ -52,6 +52,11 @@ HWTEST_F(RSSurfaceOhosGlTest, FlushFrame001, TestSize.Level1)
     std::unique_ptr<RSSurfaceFrame> frame = nullptr;
     rsSurface.SetUiTimeStamp(frame, uiTimestamp);
     EXPECT_FALSE(rsSurface.FlushFrame(frame, uiTimestamp));
+
+    rsSurface.SetRenderContext(nullptr);
+    EXPECT_FALSE(rsSurface.FlushFrame(frame, uiTimestamp));
+    rsSurface.SetRenderContext(RenderContextFactory::GetInstance().CreateEngine().get());
+    EXPECT_FALSE(rsSurface.FlushFrame(frame, uiTimestamp));
     {
         sptr<Surface> producer = nullptr;
         RSSurfaceOhosGl rsSurface(producer);
@@ -237,6 +242,11 @@ HWTEST_F(RSSurfaceOhosGlTest, RequestFrame001, TestSize.Level1)
     rsSurface.RequestFrame(width, height, uiTimestamp, useAFBC);
 
     rsSurface.mEglSurface = EGL_NO_CONTEXT;
+    ASSERT_EQ(rsSurface.RequestFrame(width, height, uiTimestamp, useAFBC), nullptr);
+
+    rsSurface.SetRenderContext(nullptr);
+    ASSERT_EQ(rsSurface.RequestFrame(width, height, uiTimestamp, useAFBC), nullptr);
+    rsSurface.SetRenderContext(renderContext);
     ASSERT_EQ(rsSurface.RequestFrame(width, height, uiTimestamp, useAFBC), nullptr);
 }
 } // namespace Rosen

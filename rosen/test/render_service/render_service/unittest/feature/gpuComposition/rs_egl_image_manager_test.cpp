@@ -217,7 +217,8 @@ HWTEST_F(RSEglImageManagerTest, UnMapEglImage001, TestSize.Level1)
 HWTEST_F(RSEglImageManagerTest, ImageCacheSeqCreate001, TestSize.Level1)
 {
     auto node = RSTestUtil::CreateSurfaceNodeWithBuffer();
-    auto imageCache = EglImageResource::Create(EGL_NO_DISPLAY, EGL_NO_IMAGE_KHR, node->GetRSSurfaceHandler()->GetBuffer());
+    auto imageCache = EglImageResource::Create(
+        EGL_NO_DISPLAY, EGL_NO_IMAGE_KHR, node->GetRSSurfaceHandler()->GetBuffer());
     ASSERT_EQ(imageCache, nullptr);
     imageCache = EglImageResource::Create(
         std::static_pointer_cast<RenderContextGL>(renderContext_)->GetEGLDisplay(),

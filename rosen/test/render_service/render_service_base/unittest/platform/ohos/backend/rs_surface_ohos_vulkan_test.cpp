@@ -210,6 +210,10 @@ HWTEST_F(RSSurfaceOhosVulkanTest, RequestFrame001, TestSize.Level1)
     uint64_t uiTimestamp = 1;
     std::unique_ptr<RSSurfaceFrame> ret = rsSurface.RequestFrame(width, height, uiTimestamp, true, true);
     EXPECT_TRUE(ret == nullptr);
+    rsSurface.SetRenderContext(RenderContext::Create().get());
+    rsSurface.GetRenderContext()->SetDrGPUContext(std::make_shared<Drawing::GPUContext>());
+    ret = rsSurface.RequestFrame(width, height, uiTimestamp, true, true);
+    EXPECT_TRUE(ret == nullptr);
 }
 /**
  * @tc.name: GetCurrentBuffer001
