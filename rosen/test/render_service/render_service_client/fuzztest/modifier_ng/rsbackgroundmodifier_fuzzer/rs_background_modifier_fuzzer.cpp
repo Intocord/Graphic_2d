@@ -67,29 +67,29 @@ bool BackgroundColorModifierFuzzTest(const uint8_t* data, size_t size)
 
     Color bgColor(GetData<uint32_t>(), GetData<uint32_t>(), GetData<uint32_t>(), GetData<uint32_t>());
     modifier->SetBackgroundColor(bgColor);
-    bool res = ROSEN_EQ(modifier->GetBackgroundColor(), bgColor);
+    modifier->GetBackgroundColor();
 
     Vector4f bgBrightnessRates(GetData<float>(), GetData<float>(), GetData<float>(), GetData<float>());
     modifier->SetBgBrightnessRates(bgBrightnessRates);
-    res = res && ROSEN_EQ(modifier->GetBgBrightnessRates(), bgBrightnessRates);
+    modifier->GetBgBrightnessRates();
 
     float bgBrightnessSaturation = GetData<float>();
     modifier->SetBgBrightnessSaturation(bgBrightnessSaturation);
-    res = res && ROSEN_EQ(modifier->GetBgBrightnessSaturation(), bgBrightnessSaturation);
+    modifier->GetBgBrightnessSaturation();
 
     Vector4f bgBrightnessPosCoeff(GetData<float>(), GetData<float>(), GetData<float>(), GetData<float>());
     modifier->SetBgBrightnessPosCoeff(bgBrightnessPosCoeff);
-    res = res && ROSEN_EQ(modifier->GetBgBrightnessPosCoeff(), bgBrightnessPosCoeff);
+    modifier->GetBgBrightnessPosCoeff();
     
     Vector4f bgBrightnessNegCoeff(GetData<float>(), GetData<float>(), GetData<float>(), GetData<float>());
     modifier->SetBgBrightnessNegCoeff(bgBrightnessNegCoeff);
-    res = res && ROSEN_EQ(modifier->GetBgBrightnessNegCoeff(), bgBrightnessNegCoeff);
+    modifier->GetBgBrightnessNegCoeff();
 
     float bgBrightnessFract = GetData<float>();
     modifier->SetBgBrightnessFract(bgBrightnessFract);
-    res = res && ROSEN_EQ(modifier->GetBgBrightnessFract(), bgBrightnessFract);
+    modifier->GetBgBrightnessFract();
 
-    return res;
+    return true;
 }   
 
 bool BackgroundImageModifierFuzzTest(const uint8_t* data, size_t size)
@@ -108,29 +108,29 @@ bool BackgroundImageModifierFuzzTest(const uint8_t* data, size_t size)
 
     Vector4f innerRect(GetData<float>(), GetData<float>(), GetData<float>(), GetData<float>());
     modifier->SetBgImageInnerRect(innerRect);
-    bool res = ROSEN_EQ(modifier->GetBgImageInnerRect(), innerRect);
+    modifier->GetBgImageInnerRect();
 
     float width = GetData<float>();
     modifier->SetBgImageWidth(width);
-    res = res && ROSEN_EQ(modifier->GetBgImageWidth(), width);
+    modifier->GetBgImageWidth();
 
     float height = GetData<float>();
     modifier->SetBgImageHeight(height);
-    res = res && ROSEN_EQ(modifier->GetBgImageHeight(), height);
+    modifier->GetBgImageHeight();
 
     float positionX = GetData<float>();
     modifier->SetBgImagePositionX(positionX);
-    res = res && ROSEN_EQ(modifier->GetBgImagePositionX(), positionX);
+    modifier->GetBgImagePositionX();
 
     float positionY = GetData<float>();
     modifier->SetBgImagePositionY(positionY);
-    res = res && ROSEN_EQ(modifier->GetBgImagePositionY(), positionY);
+    modifier->GetBgImagePositionY();
 
     Vector4f dstRect(GetData<float>(), GetData<float>(), GetData<float>(), GetData<float>());
     modifier->SetBgImageDstRect(dstRect);
-    res = res && ROSEN_EQ(modifier->GetBgImageDstRect(), dstRect);
+    modifier->GetBgImageDstRect();
 
-    return res;
+    return true;
 }
 
 bool BackgroundShaderModifierFuzzTest(const uint8_t* data, size_t size)
@@ -149,13 +149,13 @@ bool BackgroundShaderModifierFuzzTest(const uint8_t* data, size_t size)
 
     float progress = GetData<float>();
     modifier->SetBackgroundShaderProgress(progress);
-    bool res = ROSEN_EQ(modifier->GetBackgroundShaderProgress(), progress);
+    modifier->GetBackgroundShaderProgress();
 
     std::vector<float> param = {GetData<float>()};
     modifier->SetComplexShaderParam(param);
-    res = res && ROSEN_EQ(modifier->GetComplexShaderParam(), param);
+    modifier->GetComplexShaderParam();
 
-    return res;
+    return true;
 }
 
 

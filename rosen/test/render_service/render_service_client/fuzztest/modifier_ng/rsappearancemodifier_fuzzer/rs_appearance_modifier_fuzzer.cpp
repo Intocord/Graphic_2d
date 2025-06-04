@@ -15,7 +15,22 @@
 
 #include "rs_appearance_modifier_fuzzer.h"
 #include "modifier_ng/appearance/rs_alpha_modifier.h"
-
+#include "modifier_ng/appearance/rs_background_filter_modifier.h"
+#include "modifier_ng/appearance/rs_behind_window_filter_modifier.h"
+#include "modifier_ng/appearance/rs_blend_modifier.h"
+#include "modifier_ng/appearance/rs_border_modifier.h"
+#include "modifier_ng/appearance/rs_compositing_filter_modifier.h"
+#include "modifier_ng/appearance/rs_dynamic_light_up_modifier.h"
+#include "modifier_ng/appearance/rs_foreground_filter_modifier.h"
+#include "modifier_ng/appearance/rs_hdr_brightness_modifier.h"
+#include "modifier_ng/appearance/rs_mask_modifier.h"
+#include "modifier_ng/appearance/rs_outline_modifier.h"
+#include "modifier_ng/appearance/rs_particle_effect_modifier.h"
+#include "modifier_ng/appearance/rs_pixel_stretch_modifier.h"
+#include "modifier_ng/appearance/rs_point_light_modifier.h"
+#include "modifier_ng/appearance/rs_shadow_modifier.h"
+#include "modifier_ng/appearance/rs_use_effect_modifier.h"
+#include "modifier_ng/appearance/rs_visibility_modifier.h"
 
 #include <cstddef>
 #include <cstdint>
