@@ -228,39 +228,39 @@ OH_Drawing_ErrorCode OH_Drawing_BrushSetColor4f(OH_Drawing_Brush* cBrush, float 
     return OH_DRAWING_SUCCESS;
 }
 
-OH_Drawing_ErrorCode OH_Drawing_BrushGetAlphaFloat(const OH_Drawing_Brush* brush, float* a)
+OH_Drawing_ErrorCode OH_Drawing_BrushGetAlphaFloat(const OH_Drawing_Brush* cBrush, float* a)
 {
-    if (brush == nullptr || a == nullptr) {
+    if (cBrush == nullptr || a == nullptr) {
         return OH_DRAWING_ERROR_INVALID_PARAMETER;
     }
-    *a = CastToBrush(*brush).GetAlphaF();
+    *a = CastToBrush(*cBrush).GetAlphaF();
     return OH_DRAWING_SUCCESS;
 }
 
-OH_Drawing_ErrorCode OH_Drawing_BrushGetRedFloat(const OH_Drawing_Brush* brush, float* r)
+OH_Drawing_ErrorCode OH_Drawing_BrushGetRedFloat(const OH_Drawing_Brush* cBrush, float* r)
 {
-    if (brush == nullptr || r == nullptr) {
+    if (cBrush == nullptr || r == nullptr) {
         return OH_DRAWING_ERROR_INVALID_PARAMETER;
     }
-    *r = CastToBrush(*brush).GetRedF();
+    *r = CastToBrush(*cBrush).GetRedF();
     return OH_DRAWING_SUCCESS;
 }
 
-OH_Drawing_ErrorCode OH_Drawing_BrushGetGreenFloat(const OH_Drawing_Brush* brush, float* g)
+OH_Drawing_ErrorCode OH_Drawing_BrushGetGreenFloat(const OH_Drawing_Brush* cBrush, float* g)
 {
-    if (brush == nullptr || g == nullptr) {
+    if (cBrush == nullptr || g == nullptr) {
         return OH_DRAWING_ERROR_INVALID_PARAMETER;
     }
-    *g = CastToBrush(*brush).GetGreenF();
+    *g = CastToBrush(*cBrush).GetGreenF();
     return OH_DRAWING_SUCCESS;
 }
 
-OH_Drawing_ErrorCode OH_Drawing_BrushGetBlueFloat(const OH_Drawing_Brush* brush, float* b)
+OH_Drawing_ErrorCode OH_Drawing_BrushGetBlueFloat(const OH_Drawing_Brush* cBrush, float* b)
 {
-    if (brush == nullptr || b == nullptr) {
+    if (cBrush == nullptr || b == nullptr) {
         return OH_DRAWING_ERROR_INVALID_PARAMETER;
     }
-    *b = CastToBrush(*brush).GetBlueF();
+    *b = CastToBrush(*cBrush).GetBlueF();
     return OH_DRAWING_SUCCESS;
 }
 
