@@ -181,6 +181,7 @@ group("test") {
     "render_service_client/fuzztest/modifier_ng/rsbackgroundmodifier_fuzzer:fuzztest",
     "render_service_client/fuzztest/modifier_ng/rsappearancemodifier_fuzzer:fuzztest",
     "render_service_client/fuzztest/modifier_ng/rscustommodifier_fuzzer:fuzztest",
+    "render_service_client/fuzztest/modifier_ng/rsforegroundmodifier_fuzzer:fuzztest",
   ]
 
   if (graphic_2d_feature_enable_vulkan) {
