@@ -30,17 +30,47 @@ bool RSSurfaceCaptureCallbackProxy::WriteSurfaceCaptureConfig(
     const RSSurfaceCaptureConfig& captureConfig, MessageParcel& data)
 {
     // send mainScreenRect only to reduce ipc data size
-    if (!data.WriteFloat(captureConfig.mainScreenRect.left_) ||
+    if (!data.WriteBool(captureConfig.isHdrCapture) ||
+        !data.WriteFloat(captureConfig.mainScreenRect.left_) ||
         !data.WriteFloat(captureConfig.mainScreenRect.top_) ||
         !data.WriteFloat(captureConfig.mainScreenRect.right_) ||
         !data.WriteFloat(captureConfig.mainScreenRect.bottom_) ||
-        !data.WriteBool(captureConfig.isHdrCapture) ||
         !data.WriteUint64(captureConfig.uiCaptureInRangeParam.endNodeId) ||
         !data.WriteBool(captureConfig.uiCaptureInRangeParam.useBeginNodeSize)) {
         ROSEN_LOGE("RSSurfaceCaptureCallbackProxy::WriteSurfaceCaptureConfig Write CaptureConfig failed");
         return false;
     }
     return true;
+}
+
+void RSSurfaceCaptureCallbackProxy::OnSurfaceCapture(NodeId id, const RSSurfaceCaptureConfig& captureConfig,
+    Media::PixelMap* pixelmap)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSISurfaceCaptureCallback::GetDescriptor())) {
+        ROSEN_LOGE("SurfaceCaptureCallbackProxy::OnSurfaceCapture WriteInterfaceToken failed");
+        return;
+    }
+    if (!data.WriteUint64(id)) {
+        ROSEN_LOGE("SurfaceCaptureCallbackProxy::OnSurfaceCapture WriteUint64 failed");
+        return;
+    }
+    if (!WriteSurfaceCaptureConfig(captureConfig, data)) {
+        ROSEN_LOGE("SurfaceCaptureCallbackProxy::OnSurfaceCapture WriteSurfaceCaptureConfig failed");
+        return;
+    }
+    if (!data.WriteParcelable(pixelmap)) {
+        ROSEN_LOGE("SurfaceCaptureCallbackProxy::OnSurfaceCapture WriteParcelable failed");
+        return;
+    }
+    option.SetFlags(MessageOption::TF_ASYNC);
+    uint32_t code = static_cast<uint32_t>(RSISurfaceCaptureCallbackInterfaceCode::ON_SURFACE_CAPTURE);
+    int32_t err = Remote()->SendRequest(code, data, reply, option);
+    if (err != NO_ERROR) {
+        ROSEN_LOGE("SurfaceCaptureCallbackProxy: Remote()->SendRequest() error");
+    }
 }
 
 void RSSurfaceCaptureCallbackProxy::OnSurfaceCaptureHDR(NodeId id, const RSSurfaceCaptureConfig& captureConfig,
@@ -67,36 +97,6 @@ void RSSurfaceCaptureCallbackProxy::OnSurfaceCaptureHDR(NodeId id, const RSSurfa
         return;
     }
     if (!data.WriteParcelable(hdrPixelmap)) {
-        ROSEN_LOGE("SurfaceCaptureCallbackProxy::OnSurfaceCapture WriteParcelable failed");
-        return;
-    }
-    option.SetFlags(MessageOption::TF_ASYNC);
-    uint32_t code = static_cast<uint32_t>(RSISurfaceCaptureCallbackInterfaceCode::ON_SURFACE_CAPTURE);
-    int32_t err = Remote()->SendRequest(code, data, reply, option);
-    if (err != NO_ERROR) {
-        ROSEN_LOGE("SurfaceCaptureCallbackProxy: Remote()->SendRequest() error");
-    }
-}
-
-void RSSurfaceCaptureCallbackProxy::OnSurfaceCapture(NodeId id, const RSSurfaceCaptureConfig& captureConfig,
-    Media::PixelMap* pixelmap)
-{
-    MessageParcel data;
-    MessageParcel reply;
-    MessageOption option;
-    if (!data.WriteInterfaceToken(RSISurfaceCaptureCallback::GetDescriptor())) {
-        ROSEN_LOGE("SurfaceCaptureCallbackProxy::OnSurfaceCapture WriteInterfaceToken failed");
-        return;
-    }
-    if (!data.WriteUint64(id)) {
-        ROSEN_LOGE("SurfaceCaptureCallbackProxy::OnSurfaceCapture WriteUint64 failed");
-        return;
-    }
-    if (!WriteSurfaceCaptureConfig(captureConfig, data)) {
-        ROSEN_LOGE("SurfaceCaptureCallbackProxy::OnSurfaceCapture WriteSurfaceCaptureConfig failed");
-        return;
-    }
-    if (!data.WriteParcelable(pixelmap)) {
         ROSEN_LOGE("SurfaceCaptureCallbackProxy::OnSurfaceCapture WriteParcelable failed");
         return;
     }
