@@ -28,6 +28,10 @@ config("composer_config") {
     if (!use_libfuzzer) {
       cflags += [ "-flto=thin" ]
     }
+    if (graphic_2d_feature_enable_gpcp && target_cpu == "arm64" &&
+        enhanced_opt && enable_enhanced_opt) {
+      cflags += [ "-flto=full" ]
+    }
   }
 }
 

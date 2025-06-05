@@ -461,11 +461,23 @@ ohos_source_set("render_service_base_src") {
     "-DIMAGE_COLORSPACE_FLAG",
   ]
 
+  cflags_cc = [
+    "-std=c++17",
+    "-fvisibility-inlines-hidden",
+  ]
+
   if (is_ohos && is_clang && (target_cpu == "arm" || target_cpu == "arm64")) {
     if (!use_libfuzzer) {
       cflags += [ "-flto=thin" ]
     }
     if (enhanced_opt) {
+      if (graphic_2d_feature_enable_gpcp && target_cpu == "arm64") {
+        cflags_cc += [
+          "-flto=full",
+          "-march=armv8-a+sve",
+          "-fdebug-info-for-profiling",
+        ]
+      }
       if (!use_libfuzzer) {
         cflags += [ "-fwhole-program-vtables" ]
       }
@@ -494,11 +506,6 @@ ohos_source_set("render_service_base_src") {
   if (graphic_2d_feature_product != "wearable") {
     defines += [ "IS_ENABLE_DRM" ]
   }
-
-  cflags_cc = [
-    "-std=c++17",
-    "-fvisibility-inlines-hidden",
-  ]
 
   public_configs = [ ":export_config" ]
   public_deps = [ "src/platform:platform" ]
@@ -718,6 +725,17 @@ config("render_service_base_link_config") {
                   "${graphic_2d_feature_pgo_path}/librender_service_base.txt",
                   root_build_dir),
           "-Wl,--no-warn-symbol-ordering",
+        ]
+      }
+      if (graphic_2d_feature_enable_gpcp && target_cpu == "arm64") {
+        ldflags += [
+          "-flto=full",
+          "-Wl,-mllvm,--enable-gpcp",
+          "-Wl,-mllvm,--ipop-min-misses=93",
+          "-Wl,-mllvm,--prefetch-distance=150",
+          "-Wl,-mllvm,--cachemiss-profile-l1d=" + rebase_path(
+                  "${graphic_2d_feature_pgo_path}/afdo/librender_service_base_l1d.afdo",
+                  root_build_dir),
         ]
       }
     }
