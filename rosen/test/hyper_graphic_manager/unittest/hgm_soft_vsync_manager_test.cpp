@@ -371,9 +371,16 @@ HWTEST_F(HgmSoftVSyncManagerTest, CollectVRateChange, Function | SmallTest | Lev
     mgr.vRatesMap_ = {
         {0, 0},
         {1, 1},
-        {2, 2}
+        {2, 2},
+        {3, std::numeric_limits<int>::max()}
     };
     uint64_t linkerId = 2;
+    mgr.CollectVRateChange(linkerId, finalRange);
+    EXPECT_EQ(finalRange.min_, OLED_60_HZ);
+    EXPECT_EQ(finalRange.max_, OLED_120_HZ);
+    EXPECT_EQ(finalRange.preferred_, OLED_60_HZ);
+
+    finalRange.type_ = 6;
     mgr.CollectVRateChange(linkerId, finalRange);
     EXPECT_EQ(finalRange.min_, OLED_60_HZ);
     EXPECT_EQ(finalRange.max_, OLED_120_HZ);
@@ -390,15 +397,10 @@ HWTEST_F(HgmSoftVSyncManagerTest, CollectVRateChange, Function | SmallTest | Lev
     EXPECT_EQ(finalRange.min_, OLED_60_HZ);
     EXPECT_EQ(finalRange.max_, OLED_120_HZ);
     EXPECT_EQ(finalRange.preferred_, OLED_60_HZ);
-    
-    linkerId = 2;
-    mgr.CollectVRateChange(linkerId, finalRange);
-    EXPECT_EQ(finalRange.min_, OLED_60_HZ);
-    EXPECT_EQ(finalRange.max_, OLED_120_HZ);
-    EXPECT_EQ(finalRange.preferred_, OLED_60_HZ);
 
     finalRange.preferred_ = 0;
     mgr.controllerRate_ = 0;
+    finalRange.type_ = 0;
     mgr.CollectVRateChange(linkerId, finalRange);
     EXPECT_EQ(finalRange.min_, OLED_NULL_HZ);
     EXPECT_EQ(finalRange.max_, OLED_144_HZ);
@@ -410,6 +412,14 @@ HWTEST_F(HgmSoftVSyncManagerTest, CollectVRateChange, Function | SmallTest | Lev
     EXPECT_EQ(finalRange.min_, OLED_NULL_HZ);
     EXPECT_EQ(finalRange.max_, OLED_144_HZ);
     EXPECT_EQ(finalRange.preferred_, 50);
+
+    linkerId = 3;
+    finalRange.type_ = 6;
+    mgr.controllerRate_ = 120;
+    mgr.CollectVRateChange(linkerId, finalRange);
+    EXPECT_EQ(finalRange.min_, OLED_NULL_HZ);
+    EXPECT_EQ(finalRange.max_, OLED_144_HZ);
+    EXPECT_EQ(finalRange.preferred_, 1);
 }
 
 /**
