@@ -30,6 +30,8 @@
 #include "pipeline/slr_scale/rs_slr_scale.h"
 #include "screen_manager/rs_screen_manager.h"
 
+// add
+
 namespace OHOS::Rosen {
 namespace DrawableV2 {
 class RSDisplayRenderNodeDrawable : public RSRenderNodeDrawable {

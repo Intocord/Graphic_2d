@@ -29,6 +29,8 @@
 #include "pipeline/main_thread/rs_main_thread.h"
 #include "string_utils.h"
 
+// add
+
 namespace OHOS {
 namespace Rosen {
 bool RSUniRenderVirtualProcessor::InitForRenderThread(DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable,

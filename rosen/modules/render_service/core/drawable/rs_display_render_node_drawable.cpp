@@ -89,6 +89,8 @@ constexpr int32_t CAPTURE_WINDOW = 2; // To be deleted after captureWindow being
 constexpr int64_t MAX_JITTER_NS = 2000000; // 2ms
 constexpr const float HALF = 2.0f;
 
+// add
+
 std::string RectVectorToString(std::vector<RectI>& regionRects)
 {
     std::string results = "";
