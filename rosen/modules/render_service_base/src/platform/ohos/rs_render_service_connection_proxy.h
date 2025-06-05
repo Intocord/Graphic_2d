@@ -166,6 +166,9 @@ public:
     ErrCode SetWindowFreezeImmediately(NodeId id, bool isFreeze, sptr<RSISurfaceCaptureCallback> callback,
         const RSSurfaceCaptureConfig& captureConfig, const RSSurfaceCaptureBlurParam& blurParam) override;
 
+    void TakeUICaptureInRange(
+        NodeId id, sptr<RSISurfaceCaptureCallback> callback, const RSSurfaceCaptureConfig& captureConfig) override;
+
     bool WriteSurfaceCaptureConfig(const RSSurfaceCaptureConfig& captureConfig, MessageParcel& data);
 
     bool WriteSurfaceCaptureBlurParam(const RSSurfaceCaptureBlurParam& blurParam, MessageParcel& data);
@@ -306,6 +309,8 @@ public:
 
     ErrCode NotifyHgmConfigEvent(const std::string &eventName, bool state) override;
 
+    ErrCode NotifyXComponentExpectedFrameRate(const std::string& id, int32_t expectedFrameRate) override;
+
     ErrCode ReportEventResponse(DataBaseRs info) override;
 
     ErrCode ReportEventComplete(DataBaseRs info) override;
@@ -361,6 +366,9 @@ public:
         sptr<RSISurfaceBufferCallback> callback) override;
 
     ErrCode UnregisterSurfaceBufferCallback(pid_t pid, uint64_t uid) override;
+
+    void RegisterTransactionDataCallback(int32_t pid,
+        uint64_t timeStamp, sptr<RSITransactionDataCallback> callback) override;
 
     ErrCode NotifyScreenSwitched() override;
 

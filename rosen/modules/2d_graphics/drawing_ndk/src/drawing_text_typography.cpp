@@ -37,6 +37,10 @@
 #include "utils/object_mgr.h"
 #include "utils/string_util.h"
 
+#ifdef USE_M133_SKIA
+#include "recording/recording_canvas.h"
+#endif
+
 using namespace OHOS::Rosen;
 
 namespace {
@@ -928,6 +932,14 @@ void OH_Drawing_SetTextStyleEllipsisModal(OH_Drawing_TextStyle* style, int ellip
         }
     }
     ConvertToOriginalText<TextStyle>(style)->ellipsisModal = rosenEllipsisModal;
+}
+
+void OH_Drawing_SetTextStyleBadgeType(OH_Drawing_TextStyle* style, OH_Drawing_TextBadgeType textBadgeType)
+{
+    if (style == nullptr) {
+        return;
+    }
+    ConvertToOriginalText<TextStyle>(style)->badgeType = static_cast<TextBadgeType>(textBadgeType);
 }
 
 void OH_Drawing_SetTypographyTextBreakStrategy(OH_Drawing_TypographyStyle* style, int breakStrategy)
@@ -3604,4 +3616,12 @@ void OH_Drawing_SetTypographyTextTrailingSpaceOptimized(OH_Drawing_TypographySty
         return;
     }
     ConvertToOriginalText<TypographyStyle>(style)->isTrailingSpaceOptimized = trailingSpaceOptimized;
+}
+
+void OH_Drawing_SetTypographyTextAutoSpace(OH_Drawing_TypographyStyle* style, bool enableAutoSpace)
+{
+    if (style == nullptr || ConvertToOriginalText<TypographyStyle>(style) == nullptr) {
+        return;
+    }
+    ConvertToOriginalText<TypographyStyle>(style)->enableAutoSpace = enableAutoSpace;
 }

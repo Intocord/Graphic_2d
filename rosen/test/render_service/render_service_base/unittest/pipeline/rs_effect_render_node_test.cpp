@@ -117,7 +117,7 @@ HWTEST_F(RSEffectRenderNodeTest, ProcessRenderBeforeChildren, TestSize.Level1)
     rsEffectRenderNode.renderContent_->renderProperties_.SetHaveEffectRegion(true);
     rsEffectRenderNode.ProcessRenderBeforeChildren(paintFilterCanvas);
     auto backgroundFilter = RSFilter::CreateBlurFilter(1.f, 1.f);
-    rsEffectRenderNode.renderContent_->renderProperties_.SetBackgroundFilter(backgroundFilter);
+    rsEffectRenderNode.renderContent_->renderProperties_.backgroundFilter_ = backgroundFilter;
     paintFilterCanvas.SetCacheType(RSPaintFilterCanvas::CacheType::OFFSCREEN);
     rsEffectRenderNode.ProcessRenderBeforeChildren(paintFilterCanvas);
     paintFilterCanvas.SetCacheType(RSPaintFilterCanvas::CacheType::UNDEFINED);
@@ -163,7 +163,7 @@ HWTEST_F(RSEffectRenderNodeTest, CheckBlurFilterCacheNeedForceClearOrSaveTest, T
     rsEffectRenderNode.CheckBlurFilterCacheNeedForceClearOrSave(false, false);
     rsEffectRenderNode.CheckBlurFilterCacheNeedForceClearOrSave(false, true);
     auto backgroundFilter = RSFilter::CreateBlurFilter(1.f, 1.f);
-    rsEffectRenderNode.renderContent_->renderProperties_.SetBackgroundFilter(backgroundFilter);
+    rsEffectRenderNode.renderContent_->renderProperties_.backgroundFilter_ = backgroundFilter;
     rsEffectRenderNode.CheckBlurFilterCacheNeedForceClearOrSave(false, false);
     rsEffectRenderNode.CheckBlurFilterCacheNeedForceClearOrSave(false, true);
     EXPECT_EQ(rsEffectRenderNode.GetFilterDrawable(false), nullptr);
@@ -216,7 +216,7 @@ HWTEST_F(RSEffectRenderNodeTest, MarkFilterHasEffectChildrenTest, TestSize.Level
     RSEffectRenderNode rsEffectRenderNode(nodeId);
     rsEffectRenderNode.MarkFilterHasEffectChildren();
     auto backgroundFilter = RSFilter::CreateBlurFilter(1.f, 1.f);
-    rsEffectRenderNode.renderContent_->renderProperties_.SetBackgroundFilter(backgroundFilter);
+    rsEffectRenderNode.renderContent_->renderProperties_.backgroundFilter_ = backgroundFilter;
     rsEffectRenderNode.MarkFilterHasEffectChildren();
     rsEffectRenderNode.stagingRenderParams_ = std::make_unique<RSEffectRenderParams>(rsEffectRenderNode.GetId());
     rsEffectRenderNode.MarkFilterHasEffectChildren();
@@ -289,5 +289,37 @@ HWTEST_F(RSEffectRenderNodeTest, QuickPrepareTest, TestSize.Level1)
     visitor = std::make_shared<RSRenderThreadVisitor>();
     rsEffectRenderNode.QuickPrepare(visitor);
     EXPECT_FALSE(rsEffectRenderNode.preStaticStatus_);
+}
+
+/**
+ * @tc.name: SetEffectIntersectWithDRM001
+ * @tc.desc:
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSEffectRenderNodeTest, SetEffectIntersectWithDRM001, TestSize.Level1)
+{
+    NodeId nodeId = 0;
+    RSEffectRenderNode rsEffectRenderNode(nodeId);
+    rsEffectRenderNode.SetEffectIntersectWithDRM(true);
+    rsEffectRenderNode.stagingRenderParams_ = std::make_unique<RSEffectRenderParams>(rsEffectRenderNode.GetId());
+    rsEffectRenderNode.SetEffectIntersectWithDRM(true);
+    EXPECT_NE(rsEffectRenderNode.stagingRenderParams_, nullptr);
+}
+
+/**
+ * @tc.name: SetDarkColorMode001
+ * @tc.desc:
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSEffectRenderNodeTest, SetDarkColorMode001, TestSize.Level1)
+{
+    NodeId nodeId = 0;
+    RSEffectRenderNode rsEffectRenderNode(nodeId);
+    rsEffectRenderNode.SetDarkColorMode(true);
+    rsEffectRenderNode.stagingRenderParams_ = std::make_unique<RSEffectRenderParams>(rsEffectRenderNode.GetId());
+    rsEffectRenderNode.SetDarkColorMode(true);
+    EXPECT_NE(rsEffectRenderNode.stagingRenderParams_, nullptr);
 }
 } // namespace OHOS::Rosen

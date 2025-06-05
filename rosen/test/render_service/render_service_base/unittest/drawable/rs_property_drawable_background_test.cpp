@@ -21,7 +21,7 @@
 #include "pipeline/rs_surface_render_node.h"
 #include "pipeline/rs_effect_render_node.h"
 #include "render/rs_drawing_filter.h"
-#include "third_party/skia/include/core/SkStream.h"
+#include "include/core/SkStream.h"
 #include "surface_buffer_impl.h"
 #include "buffer_handle.h"
 #include "buffer_handle_utils.h"
@@ -347,11 +347,12 @@ HWTEST_F(RSRSBinarizationDrawableTest, RSBackgroundFilterDrawable, TestSize.Leve
     RSRenderNode node(id);
     std::shared_ptr<RSDrawable> drawable = DrawableV2::RSBackgroundFilterDrawable::OnGenerate(node);
     ASSERT_EQ(drawable, nullptr);
-    std::shared_ptr<RSFilter> backgroundFilter = std::make_shared<RSDrawingFilter>(std::make_shared<RSShaderFilter>());
-    node.renderContent_->GetMutableRenderProperties().SetBackgroundFilter(backgroundFilter);
+    std::shared_ptr<RSFilter> backgroundFilter =
+        std::make_shared<RSDrawingFilter>(std::make_shared<RSRenderFilterParaBase>());
+    node.renderContent_->GetMutableRenderProperties().backgroundFilter_ = backgroundFilter;
     ASSERT_NE(DrawableV2::RSBackgroundFilterDrawable::OnGenerate(node), nullptr);
     RSEffectRenderNode nodeTwo(id);
-    nodeTwo.renderContent_->GetMutableRenderProperties().SetBackgroundFilter(backgroundFilter);
+    nodeTwo.renderContent_->GetMutableRenderProperties().backgroundFilter_ = backgroundFilter;
     ASSERT_TRUE(nodeTwo.IsInstanceOf<RSEffectRenderNode>());
     ASSERT_TRUE(nodeTwo.GetRenderProperties().GetBackgroundFilter());
     auto drawableTwo = std::static_pointer_cast<DrawableV2::RSBackgroundEffectDrawable>(
@@ -360,7 +361,7 @@ HWTEST_F(RSRSBinarizationDrawableTest, RSBackgroundFilterDrawable, TestSize.Leve
     drawableTwo->OnSync();
     ASSERT_TRUE(drawableTwo->CreateDrawFunc());
     auto drawableThree = std::make_shared<DrawableV2::RSBackgroundFilterDrawable>();
-    node.renderContent_->GetMutableRenderProperties().SetBackgroundFilter(nullptr);
+    node.renderContent_->GetMutableRenderProperties().backgroundFilter_ = nullptr;
     ASSERT_FALSE(drawableThree->OnUpdate(node));
     auto drawableFour = std::make_shared<DrawableV2::RSBackgroundEffectDrawable>();
     ASSERT_FALSE(drawableFour->OnUpdate(node));
@@ -540,6 +541,86 @@ HWTEST_F(RSRSBinarizationDrawableTest, RSUseEffectDrawable004, TestSize.Level1)
     auto drawFunc = drawable->CreateDrawFunc();
     drawFunc(filterCanvas.get(), rect.get());
     ASSERT_TRUE(true);
+}
+
+/**
+ * @tc.name: RSUseEffectDrawable005
+ * @tc.desc: Test CreateDrawFunc
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSRSBinarizationDrawableTest, RSUseEffectDrawable005, TestSize.Level1)
+{
+    NodeId id = 1;
+    RSRenderNode node(id);
+    node.renderContent_->GetMutableRenderProperties().SetUseEffect(true);
+    node.renderContent_->GetMutableRenderProperties().SetUseEffectType(1);
+    auto drawable = DrawableV2::RSUseEffectDrawable::OnGenerate(node);
+    ASSERT_NE(drawable, nullptr);
+    auto canvas = std::make_shared<Drawing::Canvas>();
+    auto filterCanvas = std::make_shared<RSPaintFilterCanvas>(canvas.get());
+    filterCanvas->SetEffectIntersectWithDRM(false);
+    auto rect = std::make_shared<Drawing::Rect>();
+    auto drawFunc = drawable->CreateDrawFunc();
+    drawFunc(filterCanvas.get(), rect.get());
+}
+
+/**
+ * @tc.name: RSUseEffectDrawable006
+ * @tc.desc: Test CreateDrawFunc
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSRSBinarizationDrawableTest, RSUseEffectDrawable006, TestSize.Level1)
+{
+    NodeId id = 1;
+    RSRenderNode node(id);
+    node.renderContent_->GetMutableRenderProperties().SetUseEffect(true);
+    node.renderContent_->GetMutableRenderProperties().SetUseEffectType(2);
+    auto drawable = DrawableV2::RSUseEffectDrawable::OnGenerate(node);
+    ASSERT_NE(drawable, nullptr);
+    auto canvas = std::make_shared<Drawing::Canvas>();
+    auto filterCanvas = std::make_shared<RSPaintFilterCanvas>(canvas.get());
+    filterCanvas->SetEffectIntersectWithDRM(true);
+    auto rect = std::make_shared<Drawing::Rect>();
+    auto drawFunc = drawable->CreateDrawFunc();
+    drawFunc(filterCanvas.get(), rect.get());
+}
+
+/**
+ * @tc.name: RSUseEffectDrawable007
+ * @tc.desc: Test CreateDrawFunc
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSRSBinarizationDrawableTest, RSUseEffectDrawable007, TestSize.Level1)
+{
+    auto canvas = std::make_shared<Drawing::Canvas>();
+    auto filterCanvas = std::make_shared<RSPaintFilterCanvas>(canvas.get());
+    filterCanvas->SetEffectIntersectWithDRM(true);
+    ASSERT_TRUE(filterCanvas->GetEffectIntersectWithDRM());
+    auto rect = std::make_shared<Drawing::Rect>();
+    auto drawable = std::make_shared<DrawableV2::RSUseEffectDrawable>();
+    auto drawFunc = drawable->CreateDrawFunc();
+    drawFunc(filterCanvas.get(), rect.get());
+}
+
+/**
+ * @tc.name: RSUseEffectDrawable008
+ * @tc.desc: Test CreateDrawFunc
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSRSBinarizationDrawableTest, RSUseEffectDrawable008, TestSize.Level1)
+{
+    auto canvas = std::make_shared<Drawing::Canvas>();
+    auto filterCanvas = std::make_shared<RSPaintFilterCanvas>(canvas.get());
+    filterCanvas->SetEffectIntersectWithDRM(false);
+    ASSERT_FALSE(filterCanvas->GetEffectIntersectWithDRM());
+    auto rect = std::make_shared<Drawing::Rect>();
+    auto drawable = std::make_shared<DrawableV2::RSUseEffectDrawable>();
+    auto drawFunc = drawable->CreateDrawFunc();
+    drawFunc(filterCanvas.get(), rect.get());
 }
 
 /**

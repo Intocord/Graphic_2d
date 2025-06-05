@@ -51,6 +51,11 @@ using CommitTransactionCallback =
     std::function<void(std::shared_ptr<RSIRenderClient>&, std::unique_ptr<RSTransactionData>&&, uint32_t&)>;
 #endif
 
+/**
+ * @class RSUIDirector
+ *
+ * @brief The class for managing the UI director in the rendering service.
+ */
 class RSC_EXPORT RSUIDirector final {
 public:
     /**
@@ -169,6 +174,18 @@ public:
      * @param timeStamp The timestamp value to be set.
      * @param abilityName The name of the ability to associate with the timestamp.
      */
+
+      /**
+     * @brief Post messages to render thread.
+     */
+    void SendMessages(std::function<void()> callback);
+    
+    /**
+     * @brief Sets the timestamp and associates it with a specific ability name.
+     *
+     * @param timeStamp The timestamp value to be set.
+     * @param abilityName The name of the ability to associate with the timestamp.
+     */
     void SetTimeStamp(uint64_t timeStamp, const std::string& abilityName);
 
     /**
@@ -268,6 +285,7 @@ public:
     std::shared_ptr<RSUIContext> GetRSUIContext() const;
     void SetRSRootNode(std::shared_ptr<RSRootNode> rootNode);
 private:
+    void ReportUiSkipEvent(const std::string& abilityName);
     void AttachSurface();
     static void RecvMessages();
     static void RecvMessages(std::shared_ptr<RSTransactionData> cmds, bool useMultiInstance = false);
@@ -302,6 +320,7 @@ private:
     bool isUniRenderEnabled_ = false;
     uint64_t refreshPeriod_ = 16666667;
     uint64_t timeStamp_ = 0;
+    uint64_t lastUiSkipTimestamp_ = 0; // ms
     uint32_t index_ = 0;
     std::string abilityName_;
     std::weak_ptr<RSSurfaceNode> surfaceNode_;

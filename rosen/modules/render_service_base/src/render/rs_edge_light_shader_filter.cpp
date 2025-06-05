@@ -17,6 +17,12 @@
 #include "common/rs_vector4.h"
 #include "ge_shader_filter_params.h"
 
+#ifdef USE_M133_SKIA
+#include "src/core/SkChecksum.h"
+#else
+#include "src/core/SkOpts.h"
+#endif
+
 namespace OHOS {
 namespace Rosen {
 RSEdgeLightShaderFilter::RSEdgeLightShaderFilter(const EdgeLightShaderFilterParams& param)
@@ -46,7 +52,11 @@ void RSEdgeLightShaderFilter::GenerateGEVisualEffect(
     if (visualEffectContainer == nullptr) {
         return;
     }
-    Vector4f color = color_.value();
+
+    Vector4f color;
+    if (color_.has_value()) {
+        color = color_.value();
+    }
 
     auto edgeLightShaderFilter = std::make_shared<Drawing::GEVisualEffect>(
         Drawing::GE_FILTER_EDGE_LIGHT, Drawing::DrawingPaintType::BRUSH);

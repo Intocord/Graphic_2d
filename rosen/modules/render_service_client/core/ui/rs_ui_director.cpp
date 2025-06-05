@@ -200,6 +200,8 @@ void RSUIDirector::GoForeground(bool isTextureExport)
 {
     ROSEN_LOGD("RSUIDirector::GoForeground");
     if (!isActive_) {
+        auto nowTime = std::chrono::system_clock::now().time_since_epoch();
+        lastUiSkipTimestamp_ = std::chrono::duration_cast<std::chrono::milliseconds>(nowTime).count();
         if (!isUniRenderEnabled_ || isTextureExport) {
             RSRenderThread::Instance().UpdateWindowStatus(true);
         }
@@ -219,6 +221,16 @@ void RSUIDirector::GoForeground(bool isTextureExport)
 #endif
 }
 
+void RSUIDirector::ReportUiSkipEvent(const std::string& abilityName)
+{
+    auto nowTime = std::chrono::system_clock::now().time_since_epoch();
+    uint64_t nowMs = std::chrono::duration_cast<std::chrono::milliseconds>(nowTime).count();
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy != nullptr && nowMs - lastUiSkipTimestamp_ > 1000) { // 1000 ms
+        transactionProxy->ReportUiSkipEvent(abilityName, nowMs, lastUiSkipTimestamp_);
+    }
+}
+
 void RSUIDirector::GoBackground(bool isTextureExport)
 {
     ROSEN_LOGD("RSUIDirector::GoBackground");
@@ -227,6 +239,7 @@ void RSUIDirector::GoBackground(bool isTextureExport)
             RSRenderThread::Instance().UpdateWindowStatus(false);
         }
         isActive_ = false;
+        ReportUiSkipEvent(abilityName_);
         auto node = rootNode_.lock();
         if (node) {
             node->SetEnableRender(false);
@@ -492,6 +505,25 @@ void RSUIDirector::SendMessages()
         }
         ROSEN_TRACE_END(HITRACE_TAG_GRAPHIC_AGP);
     }
+}
+
+void RSUIDirector::SendMessages(std::function<void()> callback)
+{
+    ROSEN_TRACE_BEGIN(HITRACE_TAG_GRAPHIC_AGP, "SendCommands With Callback");
+    auto transactionProxy = RSTransactionProxy::GetInstance();
+    if (transactionProxy != nullptr) {
+        if (callback != nullptr) {
+            static const int32_t pid = static_cast<uint32_t>(getpid());
+            RS_LOGD("RSUIDirector::SendMessages with callback, timeStamp: %{public}"
+                PRIu64 " pid: %{public}d", timeStamp_, pid);
+            RSInterfaces::GetInstance().RegisterTransactionDataCallback(pid, timeStamp_, callback);
+        }
+        transactionProxy->FlushImplicitTransaction(timeStamp_, abilityName_);
+        index_ = transactionProxy->GetTransactionDataIndex();
+    } else {
+        RS_LOGE_LIMIT(__func__, __line__, "RSUIDirector::SendMessages failed, transactionProxy is nullptr");
+    }
+    ROSEN_TRACE_END(HITRACE_TAG_GRAPHIC_AGP);
 }
 
 uint32_t RSUIDirector::GetIndex() const

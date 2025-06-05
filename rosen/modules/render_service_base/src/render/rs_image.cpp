@@ -15,7 +15,6 @@
 
 #include "render/rs_image.h"
 #include <type_traits>
-#include <csignal>
 
 #include "common/rs_common_tools.h"
 #include "common/rs_rect.h"
@@ -29,7 +28,6 @@
 #include "rs_trace.h"
 #include "sandbox_utils.h"
 #include "rs_profiler.h"
-#include "utils/graphic_coretrace.h"
 
 #ifdef USE_VIDEO_PROCESSING_ENGINE
 #include "render/rs_colorspace_convert.h"
@@ -41,7 +39,6 @@ namespace {
 constexpr int32_t CORNER_SIZE = 4;
 constexpr float CENTER_ALIGNED_FACTOR = 2.f;
 constexpr int32_t DEGREE_NINETY = 90;
-constexpr int SIGNAL_FOR_OCERAN = 42;
 }
 
 RSImage::~RSImage()
@@ -76,10 +73,10 @@ std::shared_ptr<Drawing::ShaderEffect> RSImage::GenerateImageShaderForDrawRect(
     }
 
     Drawing::Matrix matrix;
-    auto sx = dstRect_.GetWidth() / src_.GetWidth();
-    auto sy = dstRect_.GetHeight() / src_.GetHeight();
-    auto tx = dstRect_.GetLeft() - src_.GetLeft() * sx;
-    auto ty = dstRect_.GetTop() - src_.GetTop() * sy;
+    auto sx = rectForDrawShader_.GetWidth() / src_.GetWidth();
+    auto sy = rectForDrawShader_.GetHeight() / src_.GetHeight();
+    auto tx = rectForDrawShader_.GetLeft() - src_.GetLeft() * sx;
+    auto ty = rectForDrawShader_.GetTop() - src_.GetTop() * sy;
     matrix.SetScaleTranslate(sx, sy, tx, ty);
 
     return Drawing::ShaderEffect::CreateImageShader(
@@ -142,8 +139,6 @@ bool RSImage::HDRConvert(const Drawing::SamplingOptions& sampling, Drawing::Canv
 void RSImage::CanvasDrawImage(Drawing::Canvas& canvas, const Drawing::Rect& rect,
     const Drawing::SamplingOptions& samplingOptions, bool isBackground)
 {
-    RECORD_GPURESOURCE_CORETRACE_CALLER(Drawing::CoreFunction::
-        RS_RSIMAGE_CANVASDRAWIMAGE);
     if (canvas.GetRecordingState() && RSSystemProperties::GetDumpUICaptureEnabled() && pixelMap_) {
         CommonTools::SavePixelmapToFile(pixelMap_, "/data/rsImage_");
     }
@@ -181,6 +176,7 @@ void RSImage::CanvasDrawImage(Drawing::Canvas& canvas, const Drawing::Rect& rect
         if (pixelMap_ != nullptr && pixelMap_->IsAstc()) {
             RSPixelMapUtil::TransformDataSetForAstc(pixelMap_, src_, dst_, canvas);
         }
+        rectForDrawShader_ = dst_;
         if (isFitMatrixValid_) {
             canvas.ConcatMatrix(fitMatrix_.value());
         }
@@ -233,9 +229,9 @@ void RSImage::DrawImageRect(
     }
 
     auto imageShader = GenerateImageShaderForDrawRect(canvas, samplingOptions);
-    pthread_t imageTid = pthread_self();
     if (imageShader != nullptr) {
-        DrawImageShaderRectOnCanvas(canvas, imageShader, imageTid);
+        DrawImageShaderRectOnCanvas(canvas, imageShader);
+        return;
     }
 
     if (imageRepeat_ == ImageRepeat::NO_REPEAT && isFitMatrixValid_ &&
@@ -536,8 +532,6 @@ static std::shared_ptr<Drawing::ColorSpace> ColorSpaceToDrawingColorSpace(ColorM
 
 void RSImage::UploadGpu(Drawing::Canvas& canvas)
 {
-    RECORD_GPURESOURCE_CORETRACE_CALLER(Drawing::CoreFunction::
-        RS_RSIMAGE_UPLOADGPU);
 #if defined(ROSEN_OHOS) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
     if (compressData_) {
         auto cache = RSImageCache::Instance().GetRenderDrawingImageCacheByPixelMapId(uniqueId_, gettid());
@@ -579,8 +573,6 @@ void RSImage::UploadGpu(Drawing::Canvas& canvas)
 
 void RSImage::DrawImageRepeatRect(const Drawing::SamplingOptions& samplingOptions, Drawing::Canvas& canvas)
 {
-    RECORD_GPURESOURCE_CORETRACE_CALLER(Drawing::CoreFunction::
-        RS_RSIMAGE_DRAWIMAGEREPEATRECT);
     int minX = 0;
     int minY = 0;
     int maxX = 0;
@@ -605,7 +597,7 @@ void RSImage::DrawImageRepeatRect(const Drawing::SamplingOptions& samplingOption
             if (isAstc) {
                 RSPixelMapUtil::TransformDataSetForAstc(pixelMap_, src_, dst_, canvas);
             }
-
+            rectForDrawShader_ = dst_;
             if (isOrientationValid_) {
                 ApplyImageOrientation(canvas);
             }
@@ -653,14 +645,13 @@ void RSImage::CalcRepeatBounds(int& minX, int& maxX, int& minY, int& maxY)
 }
 
 void RSImage::DrawImageShaderRectOnCanvas(
-    Drawing::Canvas& canvas, const std::shared_ptr<Drawing::ShaderEffect>& imageShader, pthread_t imageTid) const
+    Drawing::Canvas& canvas, const std::shared_ptr<Drawing::ShaderEffect>& imageShader) const
 {
     if (imageShader == nullptr) {
         RS_LOGE("RSImage::DrawImageShaderRectOnCanvas image shader is nullptr");
         return;
     }
     Drawing::Paint paint;
-    pthread_t paintTid = pthread_self();
 
     if (imageRepeat_ == ImageRepeat::NO_REPEAT && isFitMatrixValid_ &&
         (fitMatrix_->Get(Drawing::Matrix::Index::SKEW_X) != 0 ||
@@ -672,10 +663,6 @@ void RSImage::DrawImageShaderRectOnCanvas(
         paint.SetFilter(filter);
     }
     
-    if (imageTid != paintTid) {
-        RS_LOGE("SetShaderEffect cross thread, Func:%s, Line:%d", __FUNCTION__, __LINE__);
-        raise(SIGNAL_FOR_OCERAN);
-    }
     paint.SetShaderEffect(imageShader);
     paint.SetStyle(Drawing::Paint::PAINT_FILL_STROKE);
     canvas.AttachPaint(paint);
@@ -696,9 +683,8 @@ void RSImage::DrawImageOnCanvas(
         canvas.DrawRect(dst_);
     } else {
         auto imageShader = GenerateImageShaderForDrawRect(canvas, samplingOptions);
-        pthread_t imageTid = pthread_self();
         if (imageShader != nullptr) {
-            DrawImageShaderRectOnCanvas(canvas, imageShader, imageTid);
+            DrawImageShaderRectOnCanvas(canvas, imageShader);
             return;
         }
 
