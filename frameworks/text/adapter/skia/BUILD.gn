@@ -122,7 +122,7 @@ template("skia_libtxt") {
         "hilog:libhilog",
         "jsoncpp:jsoncpp",
         "skia:skia_canvaskit",
-        "skia:skia_paragraph_ohos",
+        # "skia:skia_paragraph_ohos",
       ]
       defines += [ "TEXT_SYSTEM_OHOS" ]
     }

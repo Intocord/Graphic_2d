@@ -65,7 +65,7 @@ ohos_unittest("rosen_text_skia_txt_test") {
       "bundle_framework:appexecfwk_core",
       "c_utils:utils",
       "samgr:samgr_proxy",
-      "skia:skia_paragraph_ohos",
+      # "skia:skia_paragraph_ohos",
     ]
     defines = [ "ENABLE_OHOS_ENHANCE" ]
   }

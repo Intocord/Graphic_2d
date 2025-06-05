@@ -48,7 +48,7 @@ ohos_fuzztest("HmSymbolTxtFuzzTest") {
   external_deps = [
     "bounds_checking_function:libsec_shared",
     "skia:skia_canvaskit",
-    "skia:skia_paragraph_ohos",
+    # "skia:skia_paragraph_ohos",
   ]
   part_name = "graphic_2d"
   subsystem_name = "graphic"
