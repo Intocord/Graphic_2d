@@ -28,7 +28,7 @@ Func GetEglApi(const char* procname)
 #if (defined(__aarch64__) || defined(__x86_64__))
     static const char* libEGL = "/system/lib64/platformsdk/libEGL.so";
 #else
-    static const char* libEGL = "/system/lib/platformsdk/libEGL.so";
+    static const char* libEGL = "/system/lib/libEGL.so";
 #endif
     void* dlEglHandle = dlopen(libEGL, RTLD_NOW | RTLD_GLOBAL);
     if (!dlEglHandle) {
