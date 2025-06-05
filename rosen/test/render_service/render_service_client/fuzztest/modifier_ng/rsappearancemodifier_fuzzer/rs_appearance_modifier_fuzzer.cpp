@@ -14,6 +14,7 @@
  */
 
 #include "rs_appearance_modifier_fuzzer.h"
+
 #include "modifier_ng/appearance/rs_alpha_modifier.h"
 #include "modifier_ng/appearance/rs_background_filter_modifier.h"
 #include "modifier_ng/appearance/rs_behind_window_filter_modifier.h"
@@ -35,7 +36,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <securec.h>
-
 
 namespace OHOS {
 namespace Rosen {
@@ -79,11 +79,11 @@ bool AlphaModifierFuzzTest(const uint8_t* data, size_t size)
     // test
     std::shared_ptr<ModifierNG::RSAlphaModifier> modifier = std::make_shared<ModifierNG::RSAlphaModifier>();
     float alpha = GetData<float>();
-    modifier->SetAlpha(alpha)
+    modifier->SetAlpha(alpha);
     bool res = ROSEN_EQ(modifier->GetAlpha(), alpha);
 
     bool offscreen = GetData<bool>();
-    modifier->SetAlphaOffscreen(offscreen)
+    modifier->SetAlphaOffscreen(offscreen);
     res = res && ROSEN_EQ(modifier->GetAlphaOffscreen(), offscreen);
     return res;
 }   
@@ -112,7 +112,7 @@ bool BackgroundFilterModifierFuzzTest(const uint8_t* data, size_t size)
     modifier->SetWaterRippleProgress(randomFloat);
     modifier->GetWaterRippleProgress();
 
-    std::shared_ptr<RSWaterRipplePara> randomWaterRippleParams = std::make_shared<RSWaterRipplePara>();
+    std::optional<RSWaterRipplePara> randomWaterRippleParams = std::make_optional<RSWaterRipplePara>();
     modifier->SetWaterRippleParams(randomWaterRippleParams);
     modifier->GetWaterRippleParams();
 
@@ -199,19 +199,20 @@ bool BlendModifierFuzzTest(const uint8_t* data, size_t size)
 
     // test
     std::shared_ptr<ModifierNG::RSBlendModifier> modifier = std::make_shared<ModifierNG::RSBlendModifier>();
-    float randomFloat = GetData<float>();
-    Vector4f randomVec4F(GetData<float>(), GetData<float>(), GetData<float>(), GetData<float>());
-    int16_t randomInt = GetData<int16_t>();
-
-    modifier->SetColorBlendMode(randomInt);
+    
+    RSColorBlendMode blendMode = GetData<RSColorBlendMode>();
+    modifier->SetColorBlendMode(blendMode);
     modifier->GetColorBlendMode();
 
-    modifier->SetColorBlendApplyType(randomInt);
+    RSColorBlendApplyType applyType = GetData<RSColorBlendApplyType>();
+    modifier->SetColorBlendApplyType(applyType);
     modifier->GetColorBlendApplyType();
 
+    Vector4f randomVec4F(GetData<float>(), GetData<float>(), GetData<float>(), GetData<float>());
     modifier->SetFgBrightnessRates(randomVec4F);
     modifier->GetFgBrightnessRates();
 
+    float randomFloat = GetData<float>();
     modifier->SetFgBrightnessSaturation(randomFloat);
     modifier->GetFgBrightnessSaturation();
 
@@ -242,7 +243,7 @@ bool BorderModifierFuzzTest(const uint8_t* data, size_t size)
     std::shared_ptr<ModifierNG::RSBorderModifier> modifier = std::make_shared<ModifierNG::RSBorderModifier>();
 
     Color borderColor {GetData<uint32_t>(), GetData<uint32_t>(), GetData<uint32_t>(), GetData<uint32_t>()};
-    Vector4<Color> color{ borderColor, borderColor, borderColor, borderColor }
+    Vector4<Color> color{ borderColor, borderColor, borderColor, borderColor };
     modifier->SetBorderColor(color);
     modifier->GetBorderColor();
 
@@ -250,7 +251,7 @@ bool BorderModifierFuzzTest(const uint8_t* data, size_t size)
     modifier->SetBorderWidth(borderWidth);
     modifier->GetBorderWidth();
 
-    Vector4<uint32_t> style{GetData<uint32_t>(), GetData<uint32_t>(), GetData<uint32_t>(), GetData<uint32_t>()}
+    Vector4<uint32_t> style{GetData<uint32_t>(), GetData<uint32_t>(), GetData<uint32_t>(), GetData<uint32_t>()};
     modifier->SetBorderStyle(style);
     modifier->GetBorderStyle();
 
@@ -297,7 +298,7 @@ bool CompositingFilterModifierFuzzTest(const uint8_t* data, size_t size)
     modifier->GetSaturate();
 
     modifier->SetSepia(randomFloat);
-    modifier->SetSepia();
+    modifier->GetSepia();
     
     modifier->SetInvert(randomFloat);
     modifier->GetInvert();
@@ -315,11 +316,14 @@ bool CompositingFilterModifierFuzzTest(const uint8_t* data, size_t size)
     modifier->SetDynamicDimDegree(randomFloat);
     modifier->GetDynamicDimDegree();
 
-    std::shared_ptr<RSFilter> params = std::make_shared<RSFilter>();
-    modifier->SetFilter(randomBool);
+    std::shared_ptr<RSFilter> filter = std::make_shared<RSFilter>();
+    modifier->SetFilter(filter);
     modifier->GetFilter();
 
-    std::shared_ptr<RSLinearGradientBlurPara> params = std::make_shared<RSLinearGradientBlurPara>();
+    float blurRadius = GetData<float>();
+    std::vector<std::pair<float, float>> fractionStops = {{GetData<float>(), GetData<float>()}};
+    GradientDirection direction = GetData<GradientDirection>();
+    std::shared_ptr<RSLinearGradientBlurPara> params = std::make_shared<RSLinearGradientBlurPara>(blurRadius, fractionStops, direction);
     modifier->SetLinearGradientBlurPara(params);
     modifier->GetLinearGradientBlurPara();
 
@@ -395,10 +399,12 @@ bool ForegroundFilterModifierFuzzTest(const uint8_t* data, size_t size)
     modifier->SetSpherize(randomFloat);
     modifier->GetSpherize();
 
-    modifier->SetForegrounEffectRadius(randomFloat);
-    modifier->GetForegrounEffectRadius();
+    modifier->SetForegroundEffectRadius(randomFloat);
+    modifier->GetForegroundEffectRadius();
 
-    std::shared_ptr<MotionBlurParam> params = std::make_shared<MotionBlurParam>();
+    float radius = GetData<float>();
+    Vector2f scaleAnchor = {GetData<float>(), GetData<float>()};
+    std::shared_ptr<MotionBlurParam> params = std::make_shared<MotionBlurParam>(radius, scaleAnchor);
     modifier->SetMotionBlurParam(params);
     modifier->GetMotionBlurParam();
 
@@ -416,7 +422,7 @@ bool ForegroundFilterModifierFuzzTest(const uint8_t* data, size_t size)
     modifier->GetAttractionFraction();
 
     Vector2f dstPoint{GetData<float>(), GetData<float>()};
-    modifier->SetAttractionDstPoint(randomBool);
+    modifier->SetAttractionDstPoint(dstPoint);
     modifier->GetAttractionDstPoint();
 
     return true;
@@ -515,13 +521,18 @@ bool ParticleEffectModifierFuzzTest(const uint8_t* data, size_t size)
 
     // test
     std::shared_ptr<ModifierNG::RSParticleEffectModifier> modifier = std::make_shared<ModifierNG::RSParticleEffectModifier>();
-    std::vector<std::shared_ptr<EmitterUpdater>> para = { std::make_shared<EmitterUpdater>() };
+
+    uint32_t emitterIndex = GetData<uint32_t>();
+    std::optional<Vector2f> position = std::make_optional<Vector2f>();
+    std::optional<Vector2f> emitSize = std::make_optional<Vector2f>();
+    std::optional<int> emitRate = std::make_optional<int>(GetData<int>());
+    std::vector<std::shared_ptr<EmitterUpdater>> para = { std::make_shared<EmitterUpdater>(emitterIndex, position, emitSize, emitRate) };
     modifier->SetEmitterUpdater(para);
     modifier->GetEmitterUpdater();
 
-    std::shared_ptr<ParticleNoiseFields> param = { std::make_shared<ParticleNoiseFields>() }
+    std::shared_ptr<ParticleNoiseFields> param = std::make_shared<ParticleNoiseFields>();
     modifier->SetParticleNoiseFields(param);
-    modifier->SetParticleNoiseFields();
+    modifier->GetParticleNoiseFields();
     return true;
 }
 
@@ -658,7 +669,7 @@ bool UseEffectModifierFuzzTest(const uint8_t* data, size_t size)
     modifier->SetUseEffect(randomBool);
     modifier->GetUseEffect();
 
-    int16_t type = GetData<int16_t>();
+    UseEffectType type = GetData<UseEffectType>();
     modifier->SetUseEffectType(type);
     modifier->GetUseEffectType();
 
