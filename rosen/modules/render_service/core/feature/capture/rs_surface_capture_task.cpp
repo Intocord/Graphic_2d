@@ -183,9 +183,9 @@ bool CopyDataToPixelMap(std::shared_ptr<Drawing::Image> img, const std::unique_p
         return false;
     }
     auto size = pixelmap->GetRowBytes() * pixelmap->GetHeight();
-    OHOS::ColorManager::ColorSpaceName colorSpaceName = pixelmap->InnerGetColorSpace().GetColorSpaceName();
+    OHOS::ColorManager::ColorSpaceName colorSpaceName = pixelmap->InnerGetGrColorSpace().GetColorSpaceName();
     auto colorType = colorSpaceName == HDR_COLOR_SPACE_NAME ?
-        Drawing::ColorType::COLORTYPE_RGBA_F16 : Drawing::ColorType::COLORTYPE_8888;
+        Drawing::ColorType::COLORTYPE_RGBA_F16 : Drawing::ColorType::COLORTYPE_RGBA_8888;
 #ifdef ROSEN_OHOS
     int fd = AshmemCreate("RSSurfaceCapture Data", size);
     if (fd < 0) {

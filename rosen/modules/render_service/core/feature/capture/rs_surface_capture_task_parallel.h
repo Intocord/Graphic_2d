@@ -32,7 +32,7 @@ public:
     ~DmaMem();
     sptr<SurfaceBuffer> DmaMemAlloc(Drawing::ImageInfo &dstInfo, const std::unique_ptr<Media::PixelMap>& pixelMap);
     std::shared_ptr<Drawing::Surface> GetSurfaceFromSurfaceBuffer(sptr<SurfaceBuffer> surfaceBuffer,
-        std::shared_ptr<Drawing::GPUContext> gpuContext);
+        std::shared_ptr<Drawing::GPUContext> gpuContext, bool isHdrPixelMap = false);
     void ReleaseDmaMemory();
 private:
     OHNativeWindowBuffer* nativeWindowBuffer_ = nullptr;
@@ -47,7 +47,7 @@ struct CopyTaskParameters {
 
 struct WrapperPara {
     std::unique_ptr<Media::PixelMap> pixelMap = nullptr;
-    std::unique_ptr<Drawing::Surface> surface = nullptr;
+    std::shared_ptr<Drawing::Surface> surface = nullptr;
     Drawing::BackendTexture backendTexture;
 };
 
@@ -68,14 +68,14 @@ public:
         sptr<RSISurfaceCaptureCallback> callback, int32_t rotation = 0);
 
     static bool CopyDataToPixelIfDMA(std::shared_ptr<WrapperPara> wrapper,
-        const std::unique_ptr<Media::PixelMap> pixelMap, sptr<RSISurfaceCaptureCallback> callback,
-        const CopyTaskParameters& para);
+        const std::unique_ptr<Media::PixelMap>& pixelMap, sptr<RSISurfaceCaptureCallback> callback,
+        const CopyTaskParameters& para, bool isHdrPixelMap = false);
 
     static void CopyDataToPixelTaskIfDMA(std::shared_ptr<WrapperPara> wrapper,
         std::shared_ptr<WrapperPara> hdrWrapper, sptr<RSISurfaceCaptureCallback> callback,
         const CopyTaskParameters& para);
 
-    static std::function<void()> CreateHdrSurfaceSyncCopyTask(std::shared_ptr<Drawing::Surface> surface,
+    std::function<void()> CreateHdrSurfaceSyncCopyTask(std::shared_ptr<Drawing::Surface> surface,
         std::shared_ptr<Drawing::Surface> hdrSurface, sptr<RSISurfaceCaptureCallback> callback,
         const CopyTaskParameters& para);
 #endif
@@ -91,11 +91,11 @@ private:
         RSSurfaceRenderParams* curNodeParams, bool isHdrOn = false);
 
     std::shared_ptr<Drawing::Surface> CreateSurface(const std::unique_ptr<Media::PixelMap>& pixelmap,
-        std::shared_ptr<Drawing::ColorSpace>& colorSpace);
+        std::shared_ptr<Drawing::ColorSpace>& colorSpace, bool isHdrPixelMap = false);
 
     std::shared_ptr<RSPaintFilterCanvas> CreateCanvas(const std::shared_ptr<Drawing::Surface>& surface);
 
-    std::unique_ptr<Media::PixelMap> CreatePixelMapBySurfaceNode(std::shared_ptr<RSSurefaceRenderNode> node,
+    std::unique_ptr<Media::PixelMap> CreatePixelMapBySurfaceNode(std::shared_ptr<RSSurfaceRenderNode> node,
         OHOS::Media::PixelFormat type = OHOS::Media::PixelFormat::UNKNOWN);
 
     std::unique_ptr<Media::PixelMap> CreatePixelMapByDisplayNode(std::shared_ptr<RSDisplayRenderNode> node,

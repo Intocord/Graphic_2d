@@ -298,13 +298,12 @@ void RSRenderServiceClient::TriggerSurfaceCaptureCallback(NodeId id, const RSSur
         std::shared_ptr<Media::PixelMap> surfaceCapture = pixelmap;
         std::shared_ptr<Media::PixelMap> surfaceCaptureHdr = hdrPixelmap;
         if (i != callbackVector.size() - 1) {
+            Media::InitializationOptions options;
             if (pixelmap != nullptr && hdrPixelmap != nullptr) {
-                Media::InitializationOptions options;
                 std::unique_ptr<Media::PixelMap> pixelmapCopy = Media::PixelMap::Create(*pixelmap, options);
                 surfaceCapture = std::move(pixelmapCopy);
             }
             if (pixelmap != nullptr && hdrPixelmap != nullptr) {
-                Media::InitializationOptions options;
                 std::unique_ptr<Media::PixelMap> hdrPixelmapCopy = Media::PixelMap::Create(*hdrPixelmap, options);
                 surfaceCaptureHdr = std::move(hdrPixelmapCopy);
             }
