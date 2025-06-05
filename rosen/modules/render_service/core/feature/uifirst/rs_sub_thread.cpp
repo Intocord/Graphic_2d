@@ -131,12 +131,13 @@ void RSSubThread::CreateShareEglContext()
     if (RSSystemProperties::GetGpuApiType() != GpuApiType::OPENGL) {
         return;
     }
-    eglShareContext_ = renderContext_->CreateShareContext();
+    eglShareContext_ = static_cast<RenderContextGL*>(renderContext_)->CreateShareContext();
     if (eglShareContext_ == EGL_NO_CONTEXT) {
         RS_LOGE("eglShareContext_ is EGL_NO_CONTEXT");
         return;
     }
-    if (!eglMakeCurrent(renderContext_->GetEGLDisplay(), EGL_NO_SURFACE, EGL_NO_SURFACE, eglShareContext_)) {
+    if (!eglMakeCurrent(static_cast<RenderContextGL*>(renderContext_)->GetEGLDisplay(),
+                        EGL_NO_SURFACE, EGL_NO_SURFACE, eglShareContext_)) {
         RS_LOGE("eglMakeCurrent failed");
         return;
     }
@@ -150,9 +151,10 @@ void RSSubThread::DestroyShareEglContext()
         return;
     }
     if (renderContext_ != nullptr) {
-        eglDestroyContext(renderContext_->GetEGLDisplay(), eglShareContext_);
+        eglDestroyContext(static_cast<RenderContextGL*>(renderContext_)->GetEGLDisplay(), eglShareContext_);
         eglShareContext_ = EGL_NO_CONTEXT;
-        eglMakeCurrent(renderContext_->GetEGLDisplay(), EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+        eglMakeCurrent(static_cast<RenderContextGL*>(renderContext_)->GetEGLDisplay(),
+                       EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
     }
 #endif
 }
