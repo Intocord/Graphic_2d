@@ -586,7 +586,7 @@ HWTEST_F(ImageTest, MakeFromYUVAPixmapsTest001, TestSize.Level1)
  */
 HWTEST_F(ImageTest, MakeFromYUVAPixmapsTest002, TestSize.Level1)
 {
-    auto renderContext = std::make_shared<RenderContext>();
+    auto renderContext = RenderContext::Create();
     renderContext->InitializeEglContext();
     renderContext->SetUpGpuContext();
     auto gpuContext = renderContext->GetSharedDrGPUContext();
@@ -608,7 +608,7 @@ HWTEST_F(ImageTest, MakeFromYUVAPixmapsTest002, TestSize.Level1)
  */
 HWTEST_F(ImageTest, MakeFromYUVAPixmapsTest003, TestSize.Level1)
 {
-    auto renderContext = std::make_shared<RenderContext>();
+    auto renderContext = RenderContext::Create();
     renderContext->InitializeEglContext();
     renderContext->SetUpGpuContext();
     auto gpuContext = renderContext->GetSharedDrGPUContext();
@@ -644,7 +644,7 @@ HWTEST_F(ImageTest, MakeFromYUVAPixmapsTest003, TestSize.Level1)
  */
 HWTEST_F(ImageTest, MakeFromYUVAPixmapsTest004, TestSize.Level1)
 {
-    auto renderContext = std::make_shared<RenderContext>();
+    auto renderContext = RenderContext::Create();
     renderContext->InitializeEglContext();
     renderContext->SetUpGpuContext();
     auto gpuContext = renderContext->GetSharedDrGPUContext();
@@ -680,7 +680,7 @@ HWTEST_F(ImageTest, MakeFromYUVAPixmapsTest004, TestSize.Level1)
  */
 HWTEST_F(ImageTest, MakeFromYUVAPixmapsTest005, TestSize.Level1)
 {
-    auto renderContext = std::make_shared<RenderContext>();
+    auto renderContext = RenderContext::Create();
     renderContext->InitializeEglContext();
     renderContext->SetUpGpuContext();
     auto gpuContext = renderContext->GetSharedDrGPUContext();
@@ -716,7 +716,7 @@ HWTEST_F(ImageTest, MakeFromYUVAPixmapsTest005, TestSize.Level1)
  */
 HWTEST_F(ImageTest, MakeFromYUVAPixmapsTest006, TestSize.Level1)
 {
-    auto renderContext = std::make_shared<RenderContext>();
+    auto renderContext = RenderContext::Create();
     renderContext->InitializeEglContext();
     renderContext->SetUpGpuContext();
     auto gpuContext = renderContext->GetSharedDrGPUContext();
