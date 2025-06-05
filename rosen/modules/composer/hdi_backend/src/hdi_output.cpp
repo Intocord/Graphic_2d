@@ -700,28 +700,6 @@ void HdiOutput::ReleaseSurfaceBuffer(sptr<SyncFence>& releaseFence)
 
 void HdiOutput::ReleaseLayers(sptr<SyncFence>& releaseFence)
 {
-    auto layerPresentTimestamp = [](const LayerInfoPtr& layer, const sptr<IConsumerSurface>& cSurface) -> void {
-        if (!layer->IsSupportedPresentTimestamp()) {
-            return;
-        }
-        const auto& buffer = layer->GetBuffer();
-        if (buffer == nullptr) {
-            return;
-        }
-        if (cSurface->SetPresentTimestamp(buffer->GetSeqNum(), layer->GetPresentTimestamp()) != GSERROR_OK) {
-            HLOGD("LayerPresentTimestamp: SetPresentTimestamp failed");
-        }
-    };
-
-    // get present timestamp from and set present timestamp to cSurface
-    std::unique_lock<std::mutex> lock(mutex_);
-    for (const auto& [id, layer] : layerIdMap_) {
-        if (layer == nullptr || layer->GetLayerInfo() == nullptr || layer->GetLayerInfo()->GetSurface() == nullptr) {
-            HLOGW("HdiOutput::ReleaseLayers: layer or layerInfo or layer's cSurface is nullptr");
-            continue;
-        }
-        layerPresentTimestamp(layer->GetLayerInfo(), layer->GetLayerInfo()->GetSurface());
-    }
     ReleaseSurfaceBuffer(releaseFence);
 }
 

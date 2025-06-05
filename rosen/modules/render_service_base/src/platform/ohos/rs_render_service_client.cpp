@@ -41,6 +41,7 @@
 #include "ipc_callbacks/rs_occlusion_change_callback_stub.h"
 #include "ipc_callbacks/rs_self_drawing_node_rect_change_callback_stub.h"
 #include "ipc_callbacks/rs_surface_buffer_callback_stub.h"
+#include "ipc_callbacks/rs_transaction_callback_stub.h"
 #include "ipc_callbacks/rs_transaction_data_callback_stub.h"
 #include "ipc_callbacks/rs_frame_rate_linker_expected_fps_update_callback_stub.h"
 #include "ipc_callbacks/rs_uiextension_callback_stub.h"
@@ -50,6 +51,7 @@
 #include "rs_render_service_connect_hub.h"
 #include "rs_surface_ohos.h"
 #include "vsync_iconnection_token.h"
+#include "rs_trace.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -147,6 +149,39 @@ bool RSRenderServiceClient::CreateNode(const RSSurfaceRenderNodeConfig& config)
     return success;
 }
 
+class RSTransactionCallbackDirector : public RSTransactionCallbackStub {
+public:
+    explicit RSTransactionCallbackDirector(RSRenderServiceClient* client) : client_(client) {}
+    ~RSTransactionCallbackDirector() noexcept override = default;
+
+    GSError OnCompleted(const OnCompleteRet& ret) override
+    {
+        return client_->TriggerOnCompleted(ret);
+    };
+    GSError GoBackground(uint64_t queueId) override
+    {
+        return client_->TriggerGoBackground(queueId);
+    };
+    GSError CleanCache(const CleanCacheRet ret) override
+    {
+        return client_->TriggerCleanCache(ret);
+    };
+    GSError OnDropBuffers(const OnDropBuffersRet& ret) override
+    {
+        return client_->TriggerOnDropBuffers(ret);
+    };
+    GSError SetDefaultWidthAndHeight(const OnSetDefaultWidthAndHeightRet& ret) override
+    {
+        return client_->TriggerSetDefaultWidthAndHeight(ret);
+    };
+    GSError OnSurfaceDump(OnSurfaceDumpRet& ret) override
+    {
+        return client_->TriggerOnSurfaceDump(ret);
+    };
+private:
+    RSRenderServiceClient* client_;
+}
+
 std::shared_ptr<RSSurface> RSRenderServiceClient::CreateNodeAndSurface(const RSSurfaceRenderNodeConfig& config,
     bool unobscured)
 {
@@ -169,6 +204,35 @@ std::shared_ptr<RSSurface> RSRenderServiceClient::CreateNodeAndSurface(const RSS
     }
 #endif
     return CreateRSSurface(surface);
+}
+
+int32_t RSRenderServiceClient::CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config,
+    uint64_t surfaceQueueSize, std::shared_ptr<RSTransactionCallback> callback)
+{
+    auto renderService = RSRenderServiceConnectHub::GetRenderService();
+    if (renderService == nullptr) {
+        return RENDER_SERVICE_NULL;
+    }
+    {
+        std::unique_lock<std::shared_mutex> lock { transactionCallbackMutex_ };
+        if (transactionCallbacks_.find(surfaceUniqueId) == std::end(transactionCallbacks_)) {
+            transactionCallbacks_.emplace(surfaceUniqueId, callback);
+        } else {
+            ROSEN_LOGE("RSRenderServiceClient::CreateNodeAndTransactionManager callback exists in uid %{public}s",
+                std::to_string(surfaceUniqueId).c_str());
+            return RENDER_SERVICE_NULL;
+        }
+        if (transactionCbDirector_ == nullptr) {
+            transactionCbDirector_ = new RSTransactionCallbackDirector(this);
+        }
+    }
+    auto err = renderService->CreateNodeAndTransactionManager(config, unobscured, surfaceUniqueId, surfaceQueueSize,
+        transactionCbDirector_);
+    if (err != GSERROR_OK) {
+        ROSEN_LOGE("RSRenderServiceClient::CreateNodeAndTransactionManager failed, errcode:%{public}d", err);
+        return err;
+    }
+    return GSERROR_OK;
 }
 
 std::shared_ptr<RSSurface> RSRenderServiceClient::CreateRSSurface(const sptr<Surface> &surface)
@@ -233,7 +297,25 @@ std::shared_ptr<Media::PixelMap> RSRenderServiceClient::CreatePixelMapFromSurfac
         return nullptr;
     }
     std::shared_ptr<Media::PixelMap> pixelMap = nullptr;
-    return renderService->CreatePixelMapFromSurface(surface, srcRect, pixelMap) == ERR_OK ? pixelMap : nullptr;
+
+    sptr<SurfaceBuffer> surfaceBuffer = nullptr;
+    sptr<SyncFence> fence = SyncFence::InvalidFence();
+    float matrix[16] = {
+        1, 0, 0, 0,
+        0, 1, 0, 0,
+        0, 0, 1, 0,
+        0, 0, 0, 1
+    };
+    GSError ret = surface->AcquireLastFlushedBuffer(surfaceBuffer, fence, matrix, 16, false);
+    if (ret != OHOS::GSERROR_OK || surfaceBuffer == nullptr) {
+        RS_LOGE("GetLastFlushedBuffer fail, ret: %{public}d", ret);
+        return nullptr;
+    }
+    auto ret =  renderService->CreatePixelMapFromSurface(surface, srcRect, pixelMap);
+    if (surface->ReleaseFlushedBuffer(surfaceBuffer) != GSERROR_OK) {
+        RS_LOGE("ReleaseLastFlushedBuffer failed");
+    }
+    return ret == ERR_OK ? pixelMap : nullptr;
 }
 
 void RSRenderServiceClient::TriggerSurfaceCaptureCallback(NodeId id, const RSSurfaceCaptureConfig& captureConfig,
@@ -271,6 +353,102 @@ void RSRenderServiceClient::TriggerSurfaceCaptureCallback(NodeId id, const RSSur
         }
         callbackVector[i]->OnSurfaceCapture(surfaceCapture);
     }
+}
+
+GSError RSRenderServiceClient::TriggerOnCompleted(const OnCompletedRet& ret) const
+{
+    std::shared_ptr<RSTransactionCallback> callback = nullptr;
+    {
+        std::shared_lock<std::shared_mutex_> lock { transactionCallbackMutex_ };
+        if (auto iter = transactionCallbacks_.find(ret.queueId); iter != std::cend(transactionCallbacks_)) {
+            callback = iter->second;
+        }
+        if (!callback) {
+            ROSEN_LOGE("RSRenderServiceClient::TrigerOnCompleted callback is null");
+            return GSERROR_INTERNAL;
+        }
+    }
+    return callback->OnCompleted(ret);
+}
+
+GSError RSRenderServiceClient::TriggerCleanCache(const CleanCacheRet& ret) const
+{
+    std::shared_ptr<RSTransactionCallback> callback = nullptr;
+    {
+        std::shared_lock<std::shared_mutex_> lock { transactionCallbackMutex_ };
+        if (auto iter = transactionCallbacks_.find(ret.queueId); iter != std::cend(transactionCallbacks_)) {
+            callback = iter->second;
+        }
+        if (!callback) {
+            ROSEN_LOGE("RSRenderServiceClient::TriggerCleanCache callback is null");
+            return GSERROR_INTERNAL;
+        }
+    }
+    return callback->CleanCache(ret);
+}
+
+GSError RSRenderServiceClient::TriggerGoBackGround(uint64_t queueId) const
+{
+    std::shared_ptr<RSTransactionCallback> callback = nullptr;
+    {
+        std::shared_lock<std::shared_mutex_> lock { transactionCallbackMutex_ };
+        if (auto iter = transactionCallbacks_.find(ret.queueId); iter != std::cend(transactionCallbacks_)) {
+            callback = iter->second;
+        }
+        if (!callback) {
+            ROSEN_LOGE("RSRenderServiceClient::TriggerGoBackGround callback is null");
+            return GSERROR_INTERNAL;
+        }
+    }
+    return callback->GoBackground(queueId);
+}
+
+GSError RSRenderServiceClient::TriggerOnDropBuffers(const OnDropBuffersRet& ret) const
+{
+    std::shared_ptr<RSTransactionCallback> callback = nullptr;
+    {
+        std::shared_lock<std::shared_mutex_> lock { transactionCallbackMutex_ };
+        if (auto iter = transactionCallbacks_.find(ret.queueId); iter != std::cend(transactionCallbacks_)) {
+            callback = iter->second;
+        }
+        if (!callback) {
+            ROSEN_LOGE("RSRenderServiceClient::TriggerOnDropBuffers callback is null");
+            return GSERROR_INTERNAL;
+        }
+    }
+    return callback->OnDropBuffers(ret);
+}
+
+GSError RSRenderServiceClient::TriggerOnSurfaceDump(OnSurfaceDumpRet& ret) const
+{
+    std::shared_ptr<RSTransactionCallback> callback = nullptr;
+    {
+        std::shared_lock<std::shared_mutex_> lock { transactionCallbackMutex_ };
+        if (auto iter = transactionCallbacks_.find(ret.queueId); iter != std::cend(transactionCallbacks_)) {
+            callback = iter->second;
+        }
+        if (!callback) {
+            ROSEN_LOGE("RSRenderServiceClient::TriggerOnSurfaceDump callback is null");
+            return GSERROR_INTERNAL;
+        }
+    }
+    return callback->OnSurfaceDump(ret);
+}
+
+GSError RSRenderServiceClient::TriggerSetDefaultWidthAndHeight(const OnSetDefaultWidthAndHeightRet& ret) const
+{
+    std::shared_ptr<RSTransactionCallback> callback = nullptr;
+    {
+        std::shared_lock<std::shared_mutex_> lock { transactionCallbackMutex_ };
+        if (auto iter = transactionCallbacks_.find(ret.queueId); iter != std::cend(transactionCallbacks_)) {
+            callback = iter->second;
+        }
+        if (!callback) {
+            ROSEN_LOGE("RSRenderServiceClient::TriggerSetDefaultWidthAndHeight callback is null");
+            return GSERROR_INTERNAL;
+        }
+    }
+    return callback->SetDefaultWidthAndHeight(ret);
 }
 
 class SurfaceCaptureCallbackDirector : public RSSurfaceCaptureCallbackStub
@@ -2345,6 +2523,77 @@ bool RSRenderServiceClient::GetBehindWindowFilterEnabled(bool& enabled)
         return false;
     }
     return true;
+}
+
+int32_t RSRenderServiceClient::QueueTransaction(NodeId id, const RSTransactionConfig& config)
+{
+    RS_TRACE_NAME_FMT("RSRenderServiceClient::QueueTransaction node id:%" PRIu64 "", id);
+    auto renderService = RSRenderServiceConnectHub::GetRenderService();
+    if (renderService != nullptr) {
+        auto ret = renderService->QueueTransaction(id, config);
+        return ret;
+    }
+    return static_cast<uint32_t>(RSInterfaceErrorCode::UNKNOWN_ERROR);
+}
+
+int32_t RSRenderServiceClient::OnTunnelHandleChange(NodeId id, const sptr<SurfaceTunnelHandle>& handle)
+{
+    auto renderService = RSRenderServiceConnectHub::GetRenderService();
+    if (renderService != nullptr) {
+        auto ret = renderService->OnTunnelHandleChange(id, handle);
+        return ret;
+    }
+    return static_cast<uint32_t>(RSInterfaceErrorCode::UNKNOWN_ERROR);
+}
+
+int32_t RSRenderServiceClient::OnGoBackground(NodeId id)
+{
+    auto renderService = RSRenderServiceConnectHub::GetRenderService();
+    if (renderService != nullptr) {
+        auto ret = renderService->OnGoBackground(id);
+        return ret;
+    }
+    return static_cast<uint32_t>(RSInterfaceErrorCode::UNKNOWN_ERROR);
+}
+
+int32_t RSRenderServiceClient::OnCleanCache(NodeId id)
+{
+    auto renderService = RSRenderServiceConnectHub::GetRenderService();
+    if (renderService != nullptr) {
+        auto ret = renderService->OnCleanCache(id);
+        return ret;
+    }
+    return static_cast<uint32_t>(RSInterfaceErrorCode::UNKNOWN_ERROR);
+}
+
+int32_t RSRenderServiceClient::OnTransformChange(NodeId id)
+{
+    auto renderService = RSRenderServiceConnectHub::GetRenderService();
+    if (renderService != nullptr) {
+        auto ret = renderService->OnTransformChange(id);
+        return ret;
+    }
+    return static_cast<uint32_t>(RSInterfaceErrorCode::UNKNOWN_ERROR);
+}
+
+int32_t RSRenderServiceClient::OnDeleteBuffer(NodeId id)
+{
+    auto renderService = RSRenderServiceConnectHub::GetRenderService();
+    if (renderService != nullptr) {
+        auto ret = renderService->OnDeleteBuffer(id);
+        return ret;
+    }
+    return static_cast<uint32_t>(RSInterfaceErrorCode::UNKNOWN_ERROR);
+}
+
+int32_t RSRenderServiceClient::UpdateTransactionConfig(NodeId id, const RSTransactionManagerConfig& config)
+{
+    auto renderService = RSRenderServiceConnectHub::GetRenderService();
+    if (renderService != nullptr) {
+        auto ret = renderService->UpdateTransactionConfig(id, config);
+        return ret;
+    }
+    return static_cast<uint32_t>(RSInterfaceErrorCode::UNKNOWN_ERROR);
 }
 } // namespace Rosen
 } // namespace OHOS

@@ -531,26 +531,6 @@ int32_t HdiLayer::SetTunnelLayerProperty()
     return GRAPHIC_DISPLAY_SUCCESS;
 }
 
-int32_t HdiLayer::SetLayerPresentTimestamp()
-{
-    if (supportedPresentTimestamptype_ == GraphicPresentTimestampType::GRAPHIC_DISPLAY_PTS_UNSUPPORTED) {
-        return GRAPHIC_DISPLAY_SUCCESS;
-    }
-    layerInfo_->SetIsSupportedPresentTimestamp(true);
-    GraphicPresentTimestamp timestamp = {GRAPHIC_DISPLAY_PTS_UNSUPPORTED, 0};
-    int32_t ret = device_->GetPresentTimestamp(screenId_, layerId_, timestamp);
-    GraphicPresentTimestamp graphicTimestamp = {
-        .type = static_cast<GraphicPresentTimestampType>(timestamp.type),
-        .time = timestamp.time,
-    };
-
-    CheckRet(ret, "GetPresentTimestamp");
-    if (ret == GRAPHIC_DISPLAY_SUCCESS) {
-        layerInfo_->SetPresentTimestamp(graphicTimestamp);
-    }
-    return ret;
-}
-
 int32_t HdiLayer::SetLayerMaskInfo()
 {
     return device_->SetLayerMaskInfo(screenId_, layerId_, static_cast<uint32_t>(layerInfo_->GetLayerMaskInfo()));

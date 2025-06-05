@@ -30,6 +30,7 @@
 #include <iconsumer_surface.h>
 #include <surface.h>
 #include "sync_fence.h"
+#include "transaction/transaction.h"
 #endif
 
 namespace OHOS::Rosen {
@@ -286,6 +287,8 @@ public:
         static const Rect defaultRect = {};
         return defaultRect;
     }
+    virtual void SetTransaction(const sptr<Transaction>& transaction) {}
+    virtual sptr<Transaction> GetTransaction() const { return nullptr; }
 #endif
     virtual const RSLayerInfo& GetLayerInfo() const;
     virtual const RectI& GetAbsDrawRect() const

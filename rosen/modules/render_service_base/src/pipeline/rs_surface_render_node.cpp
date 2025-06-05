@@ -159,6 +159,9 @@ RSSurfaceRenderNode::RSSurfaceRenderNode(
     MemorySnapshot::Instance().AddCpuMemory(ExtractPid(config.id), sizeof(*this));
     RsCommandVerifyHelper::GetInstance().AddSurfaceNodeCreateCnt(ExtractPid(config.id));
     GetMutableRenderProperties().SetLocalMagnificationCap(nodeType_ == RSSurfaceNodeType::ABILITY_MAGNIFICATION_NODE);
+    if (surfaceHandler_ == nullptr) {
+        ROSEN_LOGE("surfaceHandler_ is nullptr, config.id: %{public}" PRIu64"", config.id);
+    }
 }
 
 RSSurfaceRenderNode::RSSurfaceRenderNode(NodeId id, const std::weak_ptr<RSContext>& context, bool isTextureExportNode)
@@ -182,6 +185,11 @@ RSSurfaceRenderNode::~RSSurfaceRenderNode()
 void RSSurfaceRenderNode::SetConsumer(const sptr<IConsumerSurface>& consumer)
 {
     GetMutableRSSurfaceHandler()->SetConsumer(consumer);
+}
+
+void RSSurfaceRenderNode::SetTransactionManager(const sptr<RSTransactionManager>& transactionManager)
+{
+    GetMutableRSSurfaceHandler()->SetTransactionManager(transactionManager);
 }
 #endif
 
@@ -1502,7 +1510,7 @@ void RSSurfaceRenderNode::UpdateSurfaceDefaultSize(float width, float height)
 
 #ifndef ROSEN_CROSS_PLATFORM
 void RSSurfaceRenderNode::UpdateBufferInfo(const sptr<SurfaceBuffer>& buffer, const Rect& damageRect,
-    const sptr<SyncFence>& acquireFence, const sptr<SurfaceBuffer>& preBuffer)
+    const sptr<SyncFence>& acquireFence, const sptr<SurfaceBuffer>& preBuffer, const sptr<Transaction>& transaction)
 {
 #ifdef RS_ENABLE_GPU
     auto surfaceParams = static_cast<RSSurfaceRenderParams*>(stagingRenderParams_.get());
@@ -1517,6 +1525,7 @@ void RSSurfaceRenderNode::UpdateBufferInfo(const sptr<SurfaceBuffer>& buffer, co
         surfaceParams->SetPreBuffer(preBuffer);
     }
 
+    surfaceParams->SetTransaction(transaction);
     surfaceParams->SetBuffer(buffer, damageRect);
     surfaceParams->SetAcquireFence(acquireFence);
     surfaceParams->SetBufferSynced(false);
@@ -2413,7 +2422,9 @@ void RSSurfaceRenderNode::OnSync()
         surfaceParams->SetNeedSync(true);
     }
 #ifndef ROSEN_CROSS_PLATFORM
-    renderDrawable_->RegisterDeleteBufferListenerOnSync(GetRSSurfaceHandler()->GetConsumer());
+    if (GetRSSurfaceHandler()->GetConsumer() != nullptr) {
+        renderDrawable_->RegisterDeleteBufferListenerOnSync(GetRSSurfaceHandler()->GetConsumer());
+    }
 #endif
     RSRenderNode::OnSync();
 #endif
@@ -2882,8 +2893,12 @@ void RSSurfaceRenderNode::SetIsOnTheTree(bool onTree, NodeId instanceRootNodeId,
     if (GetSurfaceNodeType() == RSSurfaceNodeType::CURSOR_NODE) {
         std::string uniqueIdStr = "null";
 #ifndef ROSEN_CROSS_PLATFORM
-        uniqueIdStr = GetRSSurfaceHandler() != nullptr && GetRSSurfaceHandler()->GetConsumer() != nullptr ?
-                        std::to_string(GetRSSurfaceHandler()->GetConsumer()->GetUniqueId()) : "null";
+        if (GetRSSurfaceHandler() != nullptr) {
+            auto consumer = GetRSSurfaceHandler()->GetConsumer();
+            if (consumer != nullptr) {
+                uniqueIdStr = std::to_string(consumer->GetUniqueId());
+            }
+        }
 #endif
         RS_LOGI("RSSurfaceRenderNode:SetIsOnTheTree, node:[name: %{public}s, id: %{public}" PRIu64 "], "
             "on tree: %{public}d, nodeType: %{public}d, uniqueId: %{public}s, displayNodeId: %{public}" PRIu64,

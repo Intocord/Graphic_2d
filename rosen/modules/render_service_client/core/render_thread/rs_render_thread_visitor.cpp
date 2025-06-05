@@ -722,7 +722,7 @@ void RSRenderThreadVisitor::ProcessSurfaceViewInRT(RSSurfaceRenderNode& node)
         RS_LOGE("RSRenderThreadVisitor::ProcessSurfaceViewInRT: GetLastFlushedBuffer failed, err: %{public}d", ret);
         return;
     }
-    auto transform = surface->GetTransform();
+    auto transform = surfaceBuffer->GetSurfaceBufferTransform();
     auto params = RSRenderThreadUtil::CreateTextureExportBufferDrawParams(node, transform, surfaceBuffer);
     canvas_->ConcatMatrix(params.matrix);
     auto recordingCanvas =

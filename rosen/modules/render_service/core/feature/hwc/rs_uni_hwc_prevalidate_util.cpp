@@ -235,7 +235,7 @@ bool RSUniHwcPrevalidateUtil::CreateRCDLayerInfo(
     info.format = surfaceHandler->GetBuffer()->GetFormat();
     info.fps = fps;
     CopyCldInfo(node->GetCldInfo(), info);
-    LayerRotate(info, surfaceHandler->GetConsumer(), screenInfo);
+    LayerRotate(info, buffer->GetSurfaceBufferTransform(), screenInfo);
     RS_LOGD_IF(DEBUG_PREVALIDATE, "RSUniHwcPrevalidateUtil::CreateRCDLayerInfo %{public}" PRIu64 ","
         " src: %{public}d,%{public}d,%{public}d,%{public}d"
         " dst: %{public}d,%{public}d,%{public}d,%{public}d, z: %{public}" PRIu32 ","
@@ -303,11 +303,8 @@ bool RSUniHwcPrevalidateUtil::CheckHwcNodeAndGetPointerWindow(
 }
 
 void RSUniHwcPrevalidateUtil::LayerRotate(
-    RequestLayerInfo& info, const sptr<IConsumerSurface>& surface, const ScreenInfo &screenInfo)
+    RequestLayerInfo& info, GraphicTransformType transform, const ScreenInfo &screenInfo)
 {
-    if (!surface) {
-        return;
-    }
     const auto screenWidth = static_cast<int32_t>(screenInfo.width);
     const auto screenHeight = static_cast<int32_t>(screenInfo.height);
     const auto screenRotation = screenInfo.rotation;
@@ -330,9 +327,9 @@ void RSUniHwcPrevalidateUtil::LayerRotate(
         }
     }
     int totalRotation = (RSBaseRenderUtil::RotateEnumToInt(screenRotation) + RSBaseRenderUtil::RotateEnumToInt(
-        RSBaseRenderUtil::GetRotateTransform(surface->GetTransform()))) % ROTATION_360;
+        RSBaseRenderUtil::GetRotateTransform(transform))) % ROTATION_360;
     GraphicTransformType rotateEnum = RSBaseRenderUtil::RotateEnumToInt(totalRotation,
-        RSBaseRenderUtil::GetFlipTransform(surface->GetTransform()));
+        RSBaseRenderUtil::GetFlipTransform(transform));
     info.transform = rotateEnum;
 }
 

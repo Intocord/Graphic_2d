@@ -88,6 +88,7 @@ public:
     static bool GetAnimationOcclusionEnabled();
     static bool GetUIFirstPurgeEnabled();
     static bool GetUIFirstOcclusionEnabled();
+    static bool GetControlDumpBufferEnabled();
 };
 
 } // namespace Rosen
