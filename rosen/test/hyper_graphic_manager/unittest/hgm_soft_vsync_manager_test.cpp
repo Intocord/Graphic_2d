@@ -380,6 +380,12 @@ HWTEST_F(HgmSoftVSyncManagerTest, CollectVRateChange, Function | SmallTest | Lev
     EXPECT_EQ(finalRange.max_, OLED_120_HZ);
     EXPECT_EQ(finalRange.preferred_, OLED_60_HZ);
 
+    finalRange.type_ = 6;
+    mgr.CollectVRateChange(linkerId, finalRange);
+    EXPECT_EQ(finalRange.min_, OLED_60_HZ);
+    EXPECT_EQ(finalRange.max_, OLED_120_HZ);
+    EXPECT_EQ(finalRange.preferred_, OLED_60_HZ);
+
     linkerId = 0;
     mgr.CollectVRateChange(linkerId, finalRange);
     EXPECT_EQ(finalRange.min_, OLED_60_HZ);
@@ -387,13 +393,6 @@ HWTEST_F(HgmSoftVSyncManagerTest, CollectVRateChange, Function | SmallTest | Lev
     EXPECT_EQ(finalRange.preferred_, OLED_60_HZ);
 
     linkerId = 1;
-    mgr.CollectVRateChange(linkerId, finalRange);
-    EXPECT_EQ(finalRange.min_, OLED_60_HZ);
-    EXPECT_EQ(finalRange.max_, OLED_120_HZ);
-    EXPECT_EQ(finalRange.preferred_, OLED_60_HZ);
-    
-    linkerId = 2;
-    finalRange.type_ = 6;
     mgr.CollectVRateChange(linkerId, finalRange);
     EXPECT_EQ(finalRange.min_, OLED_60_HZ);
     EXPECT_EQ(finalRange.max_, OLED_120_HZ);
