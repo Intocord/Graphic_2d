@@ -465,6 +465,7 @@ void RSMainThread::Init()
         // cpu boost feature start
         ffrt_cpu_boost_start(CPUBOOST_START_POINT);
         // may mark rsnotrendering
+        RS_LOGE("wyb debug this is a frame");
         Render(); // now render is traverse tree to prepare
         RsFrameBlurPredict::GetInstance().UpdateCurrentFrameDrawLargeAreaBlurFrequencyPrecisely();
         // cpu boost feature end
@@ -2573,6 +2574,10 @@ bool RSMainThread::DoDirectComposition(std::shared_ptr<RSBaseRenderNode> rootNod
                 params->SetOffsetX(0);
                 params->SetOffsetY(0);
                 params->SetRogWidthRatio(1.0f);
+            }
+            if (surfaceNode->GetOfflineDeviceEnable() &&
+                processor->ProcessOfflineLayer(*surfaceNode)) {
+                continue;
             }
             processor->CreateLayer(*surfaceNode, *params);
             // buffer is synced to directComposition

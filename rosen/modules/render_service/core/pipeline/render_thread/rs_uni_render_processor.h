@@ -40,6 +40,8 @@ public:
     void ProcessDisplaySurface(RSDisplayRenderNode& node) override;
     void ProcessRcdSurface(RSRcdSurfaceRenderNode& node) override;
     void PostProcess() override;
+    bool ProcessOfflineLayer(DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable, bool async) override;
+    bool ProcessOfflineLayer(RSSurfaceRenderNode& node) override;
 #ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
     std::vector<LayerInfoPtr> GetLayers() const;
 #endif
@@ -60,6 +62,8 @@ private:
     void HandleTunnelLayerParameters(RSSurfaceRenderParams& params, LayerInfoPtr& layer);
     std::unique_ptr<RSUniRenderComposerAdapter> uniComposerAdapter_;
     std::vector<LayerInfoPtr> layers_;
+    bool isOfflineEnable_ = false;
+    int defaultOfflineProcessTimeout_ = 8;
 };
 } // namespace Rosen
 } // namespace OHOS

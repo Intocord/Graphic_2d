@@ -80,6 +80,8 @@
 #include "c/ffrt_cpu_boost.h"
 // xml parser
 #include "graphic_feature_param_manager.h"
+#include "pipeline/hwc/hpae/hpae_offline_processor.h"
+#include "pipeline/hwc/hpae/hpae_offline_process_sync.h"
 namespace OHOS::Rosen::DrawableV2 {
 namespace {
 constexpr const char* CLEAR_GPU_CACHE = "ClearGpuCache";
@@ -408,6 +410,14 @@ bool RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip(
                 surfaceParams->SetOffsetY(0);
                 surfaceParams->SetRogWidthRatio(1.0f);
             }
+
+            if (drawable->GetRenderParams()->GetLayerInfo().useDeviceOffline &&
+                processor->ProcessOfflineLayer(*surfaceDrawable, false)) {
+                    continue;
+            }
+            auto layerInfo = surfaceParams->GetLayerInfo();
+            layerInfo.useDeviceOffline = false;
+            surfaceParams->SetLayerInfo(layerInfo);
             processor->CreateLayerForRenderThread(*surfaceDrawable);
         }
     }
@@ -760,7 +770,7 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     RS_LOGD("RSDisplayRenderNodeDrawable::OnDraw HDRDraw isHdrOn: %{public}d, BrightnessRatio: %{public}f",
         isHdrOn, hdrBrightnessRatio);
 
-    // checkDisplayNodeSkip need to be judged at the end
+    // checkDisplayNodeSkip need to be judged at the end TODO:
     if (RSAncoManager::Instance()->GetAncoHebcStatus() == AncoHebcStatus::INITIAL &&
         uniParam->IsOpDropped() && CheckDisplayNodeSkip(*params, processor)) {
         SetDrawSkipType(DrawSkipType::DISPLAY_NODE_SKIP);
@@ -775,6 +785,9 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     if (isHdrOn) {
         params->SetNewPixelFormat(GRAPHIC_PIXEL_FMT_RGBA_1010102);
     }
+    // 抛出异步offlineProcess的任务
+    PostAsyncProcessOfflineTask();
+
     RSUniRenderThread::Instance().WaitUntilDisplayNodeBufferReleased(*this);
     // displayNodeSp to get  rsSurface witch only used in renderThread
     auto renderFrame = RequestFrame(*params, processor);
@@ -872,7 +885,7 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
             ClearCanvasStencil(*curCanvas_, *params, *uniParam);
             // cpu boost feature start
             ffrt_cpu_boost_start(CPUBOOST_START_POINT + 1);
-            RSRenderNodeDrawable::OnDraw(*curCanvas_);
+            RSRenderNodeDrawable::OnDraw(*curCanvas_); // TODO: 这里开始递归遍历
             // cpu boost feature end
             ffrt_cpu_boost_end(CPUBOOST_START_POINT + 1);
             curCanvas_->Save();
@@ -989,9 +1002,18 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
                 surfaceParams->SetOffsetY(0);
                 surfaceParams->SetRogWidthRatio(1.0f);
             }
+            if (drawable->GetRenderParams()->GetLayerInfo().useDeviceOffline &&
+                processor->ProcessOfflineLayer(*surfaceDrawable, true)) {
+                continue;
+            }
+            auto layerInfo = surfaceParams->GetLayerInfo();
+            layerInfo.useDeviceOffline = false;
+            surfaceParams->SetLayerInfo(layerInfo);
             processor->CreateLayerForRenderThread(*surfaceDrawable);
         }
     }
+
+    RS_LOGE("wyb Debug taskPool size displaynode: %{public}d", HpaeOfflineProcessSync::Instance().getPoolSize());
     HardCursorCreateLayer(processor);
     if (screenInfo.activeRect.IsEmpty() ||
         screenInfo.activeRect == RectI(0, 0, screenInfo.width, screenInfo.height) ||
@@ -2515,6 +2537,27 @@ bool RSDisplayRenderNodeDrawable::SkipFrame(uint32_t refreshRate, ScreenInfo scr
             break;
     }
     return needSkip;
+}
+
+void RSDisplayRenderNodeDrawable::PostAsyncProcessOfflineTask()
+{
+    RS_OPTIONAL_TRACE_NAME("WYB Post Offline Process");
+    auto& hardwareDrawables =
+        RSUniRenderThread::Instance().GetRSRenderThreadParams()->GetHardwareEnabledTypeDrawables();
+    auto params = static_cast<RSDisplayRenderParams*>(renderParams_.get());
+    for (const auto& [displayNodeId, drawable] : hardwareDrawables) {
+        if (UNLIKELY(!drawable || !drawable->GetRenderParams())) {
+            continue;
+        }
+        auto surfaceDrawable = std::static_pointer_cast<RSSurfaceRenderNodeDrawable>(drawable);
+        if (!surfaceDrawable || displayNodeId != params->GetId()) {
+            continue;
+        }
+        if (surfaceDrawable->GetRenderParams()->GetHardwareEnabled() &&
+                surfaceDrawable->GetRenderParams()->GetLayerInfo().useDeviceOffline) {
+            HpaeOfflineProcessor::GetOfflineProcessor()->PostProcessOfflineTask(*surfaceDrawable);
+        }
+    }
 }
 
 void RSDisplayRenderNodeDrawable::MirrorRedrawDFX(bool mirrorRedraw, ScreenId screenId)

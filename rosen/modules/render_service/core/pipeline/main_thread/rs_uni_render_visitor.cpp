@@ -1602,6 +1602,7 @@ void RSUniRenderVisitor::QuickPrepareCanvasRenderNode(RSCanvasRenderNode& node)
     if (node.GetHwcRecorder().GetZorderChanged() && curSurfaceNode_) {
         curSurfaceNode_->SetNeedCollectHwcNode(true);
     }
+
     // 1. Recursively traverse child nodes if above curSurfaceNode and subnode need draw
     hasAccumulatedClip_ = node.SetAccumulatedClipFlag(hasAccumulatedClip_);
     auto subTreeDirty = node.GetOpincCache().OpincForcePrepareSubTree(autoCacheEnable_,
@@ -2064,19 +2065,31 @@ void RSUniRenderVisitor::PrevalidateHwcNode()
         RS_LOGI_IF(DEBUG_PREVALIDATE, "RSUniRenderVisitor::PrevalidateHwcNode prevalidate failed");
         return;
     }
+    {
+        auto iter = std::find_if(strategy.begin(), strategy.end(),
+        [](const auto& stgy) { return stgy.second == RequestCompositionType::OFFLINE_DEVICES; }),
+        if (iter == strategy.end()) {
+            RS_LOGE("yxh Debug PostCheckAndClearOfflineBufferCacheTask");
+            HpaeOfflineProcessor::GetOfflineProcessor()->CheckAndPostClearOfflineCacheTask();
+        }
+    }
     const auto& nodeMap = RSMainThread::Instance()->GetContext().GetNodeMap();
     for (auto it : strategy) {
         RS_LOGD_IF(DEBUG_PREVALIDATE, "RSUniRenderVisitor::PrevalidateHwcNode id: %{public}" PRIu64 ","
             " result: %{public}d", it.first, it.second);
-        if (it.second == RequestCompositionType::DEVICE) {
-            continue;
-        }
         auto node = nodeMap.GetRenderNode<RSSurfaceRenderNode>(it.first);
         if (node == nullptr) {
             continue;
         }
+        if (it.second == RequestCompositionType::DEVICE) {
+            continue;
+        }
         if (it.second == RequestCompositionType::DEVICE_VSCF) {
             node->SetArsrTag(false);
+            continue;
+        }
+        if (it.second == RequestCompositionType::OFFLINE_DEVICE) {
+            node->SetOfflineDeviceEnable(true);
             continue;
         }
         if (node->IsInFixedRotation() || node->GetSpecialLayerMgr().Find(SpecialLayerType::PROTECTED)) {

@@ -56,9 +56,9 @@ struct RSLayerInfo {
             (boundRect == layerInfo.boundRect) && (matrix == layerInfo.matrix) && (gravity == layerInfo.gravity) &&
             (zOrder == layerInfo.zOrder) && (blendType == layerInfo.blendType) &&
             (transformType == layerInfo.transformType) && (ROSEN_EQ(alpha, layerInfo.alpha)) &&
-            (layerSource == layerInfo.layerSource) && (layerType == layerInfo.layerType) &&
-            (arsrTag == layerInfo.arsrTag) && (copybitTag == layerInfo.copybitTag) &&
-            (ancoFlags == layerInfo.ancoFlags);
+            (layerSource == layerInfo.layerSource) && (arsrTag == layerInfo.arsrTag) &&
+            (copybitTag == layerInfo.copybitTag) && (layerType == layerInfo.layerType) && 
+            (useDeviceOffline == layerInfo.useDeviceOffline);
     }
 #endif
 };

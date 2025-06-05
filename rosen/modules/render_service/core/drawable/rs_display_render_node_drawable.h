@@ -194,6 +194,7 @@ private:
         RSDisplayRenderParams* params);
 
     void MirrorRedrawDFX(bool mirrorRedraw, ScreenId screenId);
+    void PostAsyncProcessOfflineTask();
 
     using Registrar = RenderNodeDrawableRegistrar<RSRenderNodeType::DISPLAY_NODE, OnGenerate>;
     static Registrar instance_;

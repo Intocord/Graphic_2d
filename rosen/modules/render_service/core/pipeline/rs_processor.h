@@ -55,7 +55,7 @@ public:
     virtual void ProcessSurface(RSSurfaceRenderNode& node) = 0;
     virtual void ProcessDisplaySurface(RSDisplayRenderNode& node) = 0;
     virtual void PostProcess() = 0;
-    virtual void ProcessRcdSurface(RSRcdSurfaceRenderNode& node) = 0;
+    virtual void ProcessRcdSurface(RSRcdSurfaceRenderNode& node) {};
 
     virtual bool InitForRenderThread(DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable, ScreenId mirroredId,
         std::shared_ptr<RSBaseRenderEngine> renderEngine);
@@ -65,6 +65,8 @@ public:
     virtual void ProcessRcdSurfaceForRenderThread(DrawableV2::RSRcdSurfaceRenderNodeDrawable& rcdDrawable) {}
 
     void SetSecurityDisplay(bool isSecurityDisplay);
+	virtual bool ProcessOfflineLayer(DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable, bool async) {return true;}
+	virtual bool ProcessOfflineLayer(RSSurfaceRenderNode& node) {return true;}
     void SetDisplayHasSecSurface(bool displayHasSecSurface);
 
     const Drawing::Matrix& GetScreenTransformMatrix() const

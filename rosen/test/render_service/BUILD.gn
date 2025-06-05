@@ -26,6 +26,7 @@ group("test") {
     "render_service/fuzztest/rstransaction_fuzzer:fuzztest",
     "render_service/systemtest/pipeline:systemtest",
     "render_service/unittest/drawable:unittest",
+    "render_service/unittest/feature/hwc/hpae_offline::unittest",
     "render_service/unittest/feature:unittest",
     "render_service/unittest/feature_cfg:unittest",
     "render_service/unittest/memory:unittest",

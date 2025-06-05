@@ -37,6 +37,7 @@
 
 #include "feature/round_corner_display/rs_rcd_surface_render_node.h"
 #include "feature/round_corner_display/rs_rcd_surface_render_node_drawable.h"
+#include "pipeline/hwc/hpae/hpae_offline_processor.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -317,12 +318,17 @@ void RSUniRenderComposerAdapter::SetComposeInfoToLayer(
     std::vector<GraphicIRect> dirtyRegions;
     if (RSSystemProperties::GetHwcDirtyRegionEnabled()) {
         // Make sure the dirty region does not exceed layer src range.
+        RS_LOGE("wybDebug RSUniRenderComposerAdapter::SetComposeInfoToLayer IntersectRect");
         for (const auto& rect : info.dirtyRects) {
             dirtyRegions.emplace_back(RSUniDirtyComputeUtil::IntersectRect(info.srcRect, rect));
         }
     } else {
+        RS_LOGE("wybDebug RSUniRenderComposerAdapter::SetComposeInfoToLayer not IntersectRect");
         dirtyRegions.emplace_back(info.srcRect);
     }
+    RS_LOGE("wybDebug RSUniRenderComposerAdapter::SetComposeInfoToLayer dirtyRect[%{public}d %{public}d %{public}d %{public}d]",
+        dirtyRegions[0].x, dirtyRegions[0].y, dirtyRegions[0].w, dirtyRegions[0].h);
+
     layer->SetDirtyRegions(dirtyRegions);
     layer->SetBlendType(info.blendType);
     layer->SetCropRect(info.srcRect);
@@ -1685,5 +1691,193 @@ void RSUniRenderComposerAdapter::LayerRotate(
     SetLayerTransform(layer, drawable, surface, screenInfo_.rotation);
 }
 
+ComposeInfo RSUniRenderComposerAdapter::BuildOfflineComposeInfo(RSSurfaceRenderParams& params,
+    const HpaeOfflineProcessor::ProcessOfflineResult& processOfflineResult) const
+{
+    ComposeInfo info {};
+    const auto& dstRect = params.GetLayerInfo().dstRect;
+    info.srcRect = processOfflineResult.bufferRect;
+    RS_LOGD("zqx info srcRect: [%{public}d, %{public}d, %{public}d, %{public}d]",
+        info.srcRect.x, info.srcRect.y, info.srcRect.w, info.srcRect.h);
+    info.dstRect = GraphicIRect { static_cast<int32_t>(static_cast<float>(dstRect.x) * screenInfo_.GetRogWidthRatio()),
+        static_cast<int32_t>(static_cast<float>(dstRect.y) * screenInfo_.GetRogHeightRatio()),
+        static_cast<int32_t>(static_cast<float>(dstRect.w) * screenInfo_.GetRogWidthRatio()),
+        static_cast<int32_t>(static_cast<float>(dstRect.h) * screenInfo_.GetRogHeightRatio()) };
+    info.zOrder = params.GetLayerInfo().zOrder;
+    info.alpha.enGlobalAlpha = true;
+    info.alpha.gAlpha = params.GetGlobalAlpha() * 255; // map gAlpha from float(0, 1) to uint8_t(0, 255).
+    info.fence = processOfflineResult.acquireFence;
+    info.blendType = params.GetLayerInfo().blendType;
+    const auto& buffer = processOfflineResult.buffer;
+    info.buffer = buffer;
+    info.preBuffer = processOfflineResult.preBuffer;
+    // GetComposerInfoSrcRect(info, surfaceDrawable); // TODO:这块儿被注释了
+    info.needClient = GetComposerInfoNeedClient(info, params);
+    // DealWithNodeGravity(surfaceDrawable, info);
+
+    info.visibleRect = info.dstRect;
+    std::vector<GraphicIRect> dirtyRects;
+    const Rect& dirtyRect = processOfflineResult.damageRect;
+    dirtyRects.emplace_back(GraphicIRect {dirtyRect.x, dirtyRect.y, dirtyRect.w, dirtyRect.h});
+    info.dirtyRects = dirtyRects;
+    auto totalMatrix = params.GetTotalMatrix();
+    info.matrix = GraphicMatrix {totalMatrix.Get(Drawing::Matrix::Index::SCALE_X),
+        totalMatrix.Get(Drawing::Matrix::Index::SKEW_X), totalMatrix.Get(Drawing::Matrix::Index::TRANS_X),
+        totalMatrix.Get(Drawing::Matrix::Index::SKEW_Y), totalMatrix.Get(Drawing::Matrix::Index::SCALE_Y),
+        totalMatrix.Get(Drawing::Matrix::Index::TRANS_Y), totalMatrix.Get(Drawing::Matrix::Index::PERSP_0),
+        totalMatrix.Get(Drawing::Matrix::Index::PERSP_1), totalMatrix.Get(Drawing::Matrix::Index::PERSP_2)};
+
+    info.boundRect = { 0, 0,
+        static_cast<int32_t>(params.GetBounds().GetWidth()), static_cast<int32_t>(params.GetBounds().GetHeight())};
+
+    info.sdrNit = params.GetSdrNit();
+    info.displayNit = params.GetDisplayNit();
+    info.brightnessRatio = params.GetBrightnessRatio();
+    RS_LOGD("RSURCA::BuildCInfo sdrNit: %{public}f, displayNit: %{public}f, brightnessRatio: %{public}f",
+        info.sdrNit, info.displayNit, info.brightnessRatio);
+    RS_LOGD("wybDebug RSUniRenderComposerAdapter::BuildCInfo id:%{public}" PRIu64
+        " zOrder:%{public}d blendType:%{public}d needClient:%{public}d"
+        " alpha[%{public}d %{public}d] boundRect[%{public}d %{public}d %{public}d %{public}d]"
+        " srcRect[%{public}d %{public}d %{public}d %{public}d] dstRect[%{public}d %{public}d %{public}d %{public}d]"
+        " matrix[%{public}f %{public}f %{public}f %{public}f %{public}f %{public}f %{public}f %{public}f %{public}f]"
+        " dirtyRect[%{public}d %{public}d %{public}d %{public}d]"
+        " dirtyRegion[%{public}d %{public}d %{public}d %{public}d]",
+        params.GetId(), info.zOrder, info.blendType, info.needClient,
+        info.alpha.enGlobalAlpha, info.alpha.gAlpha,
+        info.boundRect.x, info.boundRect.y, info.boundRect.w, info.boundRect.h,
+        info.srcRect.x, info.srcRect.y, info.srcRect.w, info.srcRect.h,
+        info.dstRect.x, info.dstRect.y, info.dstRect.w, info.dstRect.h,
+        info.matrix.scaleX, info.matrix.scaleY, info.matrix.skewX, info.matrix.skewY, info.matrix.transX,
+        info.matrix.transY, info.matrix.pers0, info.matrix.pers1, info.matrix.pers2,
+        info.dirtyRects[0].x, info.dirtyRects[0].y, info.dirtyRects[0].w, info.dirtyRects[0].h,
+        dirtyRect.x, dirtyRect.y, dirtyRect.w, dirtyRect.h);
+    return info;
+}
+
+static void SetOfflineLayerTransform(const LayerInfoPtr& layer,
+    const sptr<IConsumerSurface>& surface, ScreenRotation screenRotation)
+{
+    // screenRotation: anti-clockwis, surfaceTransform: anti-clockwise
+    // layerTransform: clockwise
+    auto transform = RSBaseRenderUtil::GetSurfaceBufferTransformType(layer->GetSurface(), layer->GetBuffer());
+    int totalRotation = (RSBaseRenderUtil::RotateEnumToInt(screenRotation) +
+        RSBaseRenderUtil::RotateEnumToInt(RSBaseRenderUtil::GetRotateTransform(transform))) % 360;
+    GraphicTransformType rotateEnum =
+        RSBaseRenderUtil::RotateEnumToInt(totalRotation, RSBaseRenderUtil::GetFlipTransform(transform));
+    layer->SetTransform(rotateEnum);
+}
+
+void RSUniRenderComposerAdapter::OfflineLayerRotate(const LayerInfoPtr& layer) const
+{
+    auto surface = layer->GetSurface();
+    if (surface == nullptr) {
+        return;
+    }
+    SetLayerSize(layer, screenInfo_);
+    SetOfflineLayerTransform(layer, surface, screenInfo_.rotation);
+}
+
+LayerInfoPtr RSUniRenderComposerAdapter::CreateOfflineLayer(DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable,
+    HpaeOfflineProcessor::ProcessOfflineResult& processOfflineResult) const
+{
+    auto& params = surfaceDrawable.GetRenderParams();
+    if (!params) {
+        RS_LOGE("RSUniRenderComposerAdapter::CreateOfflineLayer fail, params is nullptr");
+        return nullptr;
+    }
+
+    RS_LOGD("zqx CreateOfflineLayer srcRect: [%{public}d, %{public}d, %{public}d, %{public}d]",
+        processOfflineResult.bufferRect.x, processOfflineResult.bufferRect.y,
+        processOfflineResult.bufferRect.w, processOfflineResult.bufferRect.h);
+    ComposeInfo info = BuildOfflineComposeInfo(*static_cast<RSSurfaceRenderParams*>(params.get()), processOfflineResult);
+    if (IsOutOfScreenRegion(info)) {
+        RS_LOGD("RsDebug RSUniRenderComposerAdapter::CreateBufferLayer: node(%{public}" PRIu64
+            ") out of screen region, no need to composite.",
+            surfaceDrawable.GetId());
+        return nullptr;
+    }
+    RS_TRACE_NAME_FMT("CreateLayer:%s XYWH[%d %d %d %d]", surfaceDrawable.GetName().c_str(),
+        info.dstRect.x, info.dstRect.y, info.dstRect.w, info.dstRect.h);
+    if (info.buffer) {
+        RS_LOGD("zqx RsDebug RSUniRenderComposerAdapter::CreateBufferLayer surfaceNode id:%{public}" PRIu64 " name:"
+            "[%{public}s] dst [%{public}d %{public}d %{public}d %{public}d] SrcRect [%{public}d %{public}d]"
+            " rawbuffer [%{public}d %{public}d] surfaceBuffer [%{public}d %{public}d], z:%{public}d,"
+            " globalZOrder:%{public}d, blendType = %{public}d",
+            surfaceDrawable.GetId(), surfaceDrawable.GetName().c_str(), info.dstRect.x, info.dstRect.y, info.dstRect.w,
+            info.dstRect.h, info.srcRect.w, info.srcRect.h, info.buffer->GetWidth(), info.buffer->GetHeight(),
+            info.buffer->GetSurfaceBufferWidth(), info.buffer->GetSurfaceBufferHeight(), params->GetLayerInfo().zOrder,
+            info.zOrder, info.blendType);
+    }
+    LayerInfoPtr layer = HdiLayerInfo::CreateHdiLayerInfo();
+    // planning surfaceNode prebuffer is set to hdilayerInfo, enable release prebuffer when HWC composition is ready
+    SetComposeInfoToLayer(layer, info, processOfflineResult.consumer);
+    OfflineLayerRotate(layer);
+    LayerCrop(layer);
+
+    const auto& buffer = layer->GetBuffer();
+    if (buffer == nullptr) {
+        RS_LOGE("buffer or surface is nullptr");
+        return layer;
+    }
+    ScalingMode scalingMode = buffer->GetSurfaceBufferScalingMode();
+    RS_LOGI_IF(DEBUG_COMPOSER, "RSUniRenderComposerAdapter::CreateBLayer scalingMode is %{public}d", scalingMode);
+    if (scalingMode == ScalingMode::SCALING_MODE_SCALE_CROP) {
+        LayerScaleDown(layer, surfaceDrawable);
+    } else if (scalingMode == ScalingMode::SCALING_MODE_SCALE_FIT) {
+        LayerScaleFit(layer);
+    }
+
+    return layer;
+}
+
+LayerInfoPtr RSUniRenderComposerAdapter::CreateOfflineLayer(RSSurfaceRenderNode& node,
+    HpaeOfflineProcessor::ProcessOfflineResult& processOfflineResult) const
+{
+    auto& params = *static_cast<RSSurfaceRenderParams*>(node.GetStagingRenderParams().get());
+
+    RS_LOGD("zqx CreateOfflineLayer srcRect: [%{public}d, %{public}d, %{public}d, %{public}d]",
+        processOfflineResult.bufferRect.x, processOfflineResult.bufferRect.y,
+        processOfflineResult.bufferRect.w, processOfflineResult.bufferRect.h);
+    
+    ComposeInfo info = BuildOfflineComposeInfo(params, processOfflineResult);
+    if (IsOutOfScreenRegion(info)) {
+        RS_LOGD("RsDebug RSUniRenderComposerAdapter::CreateBufferLayer: node(%{public}" PRIu64
+            ") out of screen region, no need to composite.",
+            node.GetId());
+        return nullptr;
+    }
+    RS_TRACE_NAME_FMT("CreateLayer:%s XYWH[%d %d %d %d]", node.GetName().c_str(),
+        info.dstRect.x, info.dstRect.y, info.dstRect.w, info.dstRect.h);
+    if (info.buffer) {
+        RS_LOGD("zqx RsDebug RSUniRenderComposerAdapter::CreateBufferLayer surfaceNode id:%{public}" PRIu64 " name:"
+            "[%{public}s] dst [%{public}d %{public}d %{public}d %{public}d] SrcRect [%{public}d %{public}d %{public}d %{public}d]"
+            " rawbuffer [%{public}d %{public}d] surfaceBuffer [%{public}d %{public}d], z:%{public}d,"
+            " globalZOrder:%{public}d, blendType = %{public}d",
+            node.GetId(), node.GetName().c_str(), info.dstRect.x, info.dstRect.y, info.dstRect.w,
+            info.dstRect.h, info.srcRect.x, info.srcRect.y, info.srcRect.w, info.srcRect.h, info.buffer->GetWidth(), info.buffer->GetHeight(),
+            info.buffer->GetSurfaceBufferWidth(), info.buffer->GetSurfaceBufferHeight(), params.GetLayerInfo().zOrder,
+            info.zOrder, info.blendType);
+    }
+    LayerInfoPtr layer = HdiLayerInfo::CreateHdiLayerInfo();
+    // planning surfaceNode prebuffer is set to hdilayerInfo, enable release prebuffer when HWC composition is ready
+    SetComposeInfoToLayer(layer, info, processOfflineResult.consumer);
+    OfflineLayerRotate(layer);
+    LayerCrop(layer);
+
+    const auto& buffer = layer->GetBuffer();
+    if (buffer == nullptr) {
+        RS_LOGE("buffer or surface is nullptr");
+        return layer;
+    }
+    ScalingMode scalingMode = buffer->GetSurfaceBufferScalingMode();
+    RS_LOGI_IF(DEBUG_COMPOSER, "RSUniRenderComposerAdapter::CreateBLayer scalingMode is %{public}d", scalingMode);
+    if (scalingMode == ScalingMode::SCALING_MODE_SCALE_CROP) {
+        LayerScaleDown(layer, node);
+    } else if (scalingMode == ScalingMode::SCALING_MODE_SCALE_FIT) {
+        LayerScaleFit(layer);
+    }
+
+    return layer;
+}
 } // namespace Rosen
 } // namespace OHOS

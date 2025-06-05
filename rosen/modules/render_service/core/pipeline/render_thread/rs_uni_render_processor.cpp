@@ -56,6 +56,7 @@ bool RSUniRenderProcessor::Init(RSDisplayRenderNode& node, int32_t offsetX, int3
     // so we do not need to handle rotation in composer adapter any more,
     // just pass the buffer to composer straightly.
     screenInfo_.rotation = ScreenRotation::ROTATION_0;
+    isOfflineEnable_ = HpaeOfflineProcessor::GetOfflineProcessor()->Init();
     return uniComposerAdapter_->Init(screenInfo_, offsetX_, offsetY_, mirrorAdaptiveCoefficient_);
 }
 
@@ -69,6 +70,7 @@ bool RSUniRenderProcessor::InitForRenderThread(DrawableV2::RSDisplayRenderNodeDr
     // so we do not need to handle rotation in composer adapter any more,
     // just pass the buffer to composer straightly.
     screenInfo_.rotation = ScreenRotation::ROTATION_0;
+    isOfflineEnable_ = HpaeOfflineProcessor::GetOfflineProcessor()->InitForRenderThread(displayDrawable, mirroredId, renderEngine);
     return uniComposerAdapter_->Init(screenInfo_, offsetX_, offsetY_, mirrorAdaptiveCoefficient_);
 }
 
@@ -317,6 +319,64 @@ LayerInfoPtr RSUniRenderProcessor::GetLayerInfo(RSSurfaceRenderParams& params, s
     layer->SetLayerCopybit(layerInfo.copybitTag);
     HandleTunnelLayerParameters(params, layer);
     return layer;
+}
+
+bool RSUniRenderProcessor::ProcessOfflineLayer(DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable, bool async)
+{
+    if (isOfflineEnable_) {
+        RS_LOGE("wybDebug ProcessOfflineLayer screenId:%{public}lu", screenInfo_.id);
+        struct HpaeOfflineProcessor::ProcessOfflineResult processOfflineResult;
+        if (!async) {
+            HpaeOfflineProcessor::GetOfflineProcessor()->PostProcessOfflineTask(surfaceDrawable);
+        }
+        bool waitSucc = HpaeOfflineProcessor::GetOfflineProcessor()->waitForProcessOfflineResult(surfaceDrawable,
+            processOfflineResult); // , std::chrono::milliseconds(defaultOfflineProcessTimeout_)
+        if (waitSucc && processOfflineResult.flag) {
+            auto layer = uniComposerAdapter_->CreateOfflineLayer(surfaceDrawable, processOfflineResult);
+            if (layer == nullptr) {
+                RS_LOGE("RSUniRenderProcessor::ProcessSurface: failed to createLayer for node(id: %{public}" PRIu64 ")",
+                    surfaceDrawable.GetId());
+                return false;
+        }
+            layers_.emplace_back(layer);
+            return true;
+        } else {
+            RS_LOGE("offline processor process failed!");
+            return false;
+        }
+    } else {
+        RS_LOGE("offline processor is not available(offlineEnable: %{public}d, use redraw instead!",
+            isOfflineEnable_);
+        return false;
+    }
+}
+
+bool RSUniRenderProcessor::ProcessOfflineLayer(RSSurfaceRenderNode& node)
+{
+    if (isOfflineEnable_) {
+        RS_LOGE("wybDebug ProcessOfflineLayer screenId:%{public}lu", screenInfo_.id);
+        struct HpaeOfflineProcessor::ProcessOfflineResult processOfflineResult;
+        HpaeOfflineProcessor::GetOfflineProcessor()->PostProcessOfflineTask(node);
+        bool waitSucc = HpaeOfflineProcessor::GetOfflineProcessor()->waitForProcessOfflineResult(node,
+            processOfflineResult); // , std::chrono::milliseconds(defaultOfflineProcessTimeout_)
+        if (waitSucc && processOfflineResult.flag) {
+            auto layer = uniComposerAdapter_->CreateOfflineLayer(node, processOfflineResult);
+            if (layer == nullptr) {
+                RS_LOGE("RSUniRenderProcessor::ProcessSurface: failed to createLayer for node(id: %{public}" PRIu64 ")",
+                    node.GetId());
+                return false;
+            }
+            layers_.emplace_back(layer);
+            return true;
+        } else {
+            RS_LOGE("offline processor process failed!");
+            return false;
+        }
+    } else {
+        RS_LOGE("offline processor is not available(offlineEnable: %{public}d, use redraw instead!",
+            isOfflineEnable_);
+        return false;
+    }
 }
 
 void RSUniRenderProcessor::ProcessSurface(RSSurfaceRenderNode &node)

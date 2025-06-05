@@ -99,6 +99,7 @@ bool RSUniHwcPrevalidateUtil::CreateSurfaceNodeLayerInfo(uint32_t zorder,
     if (!node || !node->GetRSSurfaceHandler()->GetConsumer() || !node->GetRSSurfaceHandler()->GetBuffer()) {
         return false;
     }
+
     info.id = node->GetId();
     auto src = node->GetSrcRect();
     auto dst = node->GetDstRect();

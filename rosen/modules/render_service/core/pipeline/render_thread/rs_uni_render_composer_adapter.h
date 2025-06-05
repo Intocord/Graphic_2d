@@ -25,6 +25,7 @@
 #include "pipeline/rs_render_node_map.h"
 #include "screen_manager/rs_screen_manager.h"
 #include "rs_base_render_util.h"
+#include "pipeline/hwc/hpae/hpae_offline_processor.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -50,6 +51,16 @@ public:
     void CommitLayers(const std::vector<LayerInfoPtr>& layers);
     void SetMetaDataInfoToLayer(const LayerInfoPtr& layer, const sptr<SurfaceBuffer>& buffer,
         const sptr<IConsumerSurface>& surface) const;
+
+    // offline
+    ComposeInfo BuildOfflineComposeInfo(RSSurfaceRenderParams& params, 
+        const OHOS::Rosen::HpaeOfflineProcessor::ProcessOfflineResult& processOfflineResult) const;
+    void OfflineLayerRotate(const LayerInfoPtr& layer) const;
+    LayerInfoPtr CreateOfflineLayer(DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable,
+        OHOS::Rosen::HpaeOfflineProcessor::ProcessOfflineResult& processOfflineResult) const;
+    LayerInfoPtr CreateOfflineLayer(RSSurfaceRenderNode& node,
+        OHOS::Rosen::HpaeOfflineProcessor::ProcessOfflineResult& processOfflineResult) const;
+
 private:
     bool IsOutOfScreenRegion(const ComposeInfo& info) const;
     static RectI SrcRectRotateTransform(RSSurfaceRenderNode& node);
