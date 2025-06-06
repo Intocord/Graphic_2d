@@ -41,8 +41,6 @@ public:
     }
     ~VkImageResource() override;
 
-
-
     const Drawing::BackendTexture& GetBackendTexture() const override
     {
         return mBackendTexture_;

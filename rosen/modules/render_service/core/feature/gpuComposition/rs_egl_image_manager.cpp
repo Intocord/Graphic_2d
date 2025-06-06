@@ -323,7 +323,7 @@ void RSEglImageManager::UnMapImageFromSurfaceBuffer(int32_t seqNum)
             if (imageCacheSeqs_.count(seqNum) == 0) {
                 return;
             }
-            imageCacheSeq = imageCacheSeqs_[seqNum];
+            imageCacheSeq = std::move(imageCacheSeqs_[seqNum]);
         }
         imageCacheSeq.reset();
         RS_OPTIONAL_TRACE_NAME_FMT("UnmapEglImage seqNum: %d", seqNum);

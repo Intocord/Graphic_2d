@@ -33,7 +33,7 @@ public:
     static std::shared_ptr<ImageResource> Create(
         EGLDisplay eglDisplay,
         EGLContext eglContext,
-        const sptr<OHOS::SurfaceBuffer>& buffer);        
+        const sptr<OHOS::SurfaceBuffer>& buffer);
     EglImageResource(EGLDisplay eglDisplay, EGLImageKHR eglImage, EGLClientBuffer eglClientBuffer)
     {
         eglDisplay_ = eglDisplay;
