@@ -401,43 +401,43 @@ OH_Drawing_ErrorCode OH_Drawing_PenSetColor4f(OH_Drawing_Pen* cPen, float a, flo
     return OH_DRAWING_SUCCESS;
 }
 
-OH_Drawing_ErrorCode OH_Drawing_PenGetAlphaFloat(OH_Drawing_Pen* pen, float* a)
+OH_Drawing_ErrorCode OH_Drawing_PenGetAlphaFloat(OH_Drawing_Pen* cPen, float* a)
 {
-    Pen* cPen = CastToPen(pen);
-    if (cPen == nullptr || a == nullptr) {
+    Pen* pen = CastToPen(cPen);
+    if (pen == nullptr || a == nullptr) {
         return OH_DRAWING_ERROR_INVALID_PARAMETER;
     }
-    *a = cPen->GetAlphaF();
+    *a = pen->GetAlphaF();
     return OH_DRAWING_SUCCESS;
 }
 
-OH_Drawing_ErrorCode OH_Drawing_PenGetRedFloat(OH_Drawing_Pen* pen, float* r)
+OH_Drawing_ErrorCode OH_Drawing_PenGetRedFloat(OH_Drawing_Pen* cPen, float* r)
 {
-    Pen* cPen = CastToPen(pen);
-    if (cPen == nullptr || r == nullptr) {
+    Pen* pen = CastToPen(cPen);
+    if (pen == nullptr || r == nullptr) {
         return OH_DRAWING_ERROR_INVALID_PARAMETER;
     }
-    *r = cPen->GetRedF();
+    *r = pen->GetRedF();
     return OH_DRAWING_SUCCESS;
 }
 
-OH_Drawing_ErrorCode OH_Drawing_PenGetGreenFloat(OH_Drawing_Pen* pen, float* g)
+OH_Drawing_ErrorCode OH_Drawing_PenGetGreenFloat(OH_Drawing_Pen* cPen, float* g)
 {
-    Pen* cPen = CastToPen(pen);
-    if (cPen == nullptr || g == nullptr) {
+    Pen* pen = CastToPen(cPen);
+    if (pen == nullptr || g == nullptr) {
         return OH_DRAWING_ERROR_INVALID_PARAMETER;
     }
-    *g = cPen->GetGreenF();
+    *g = pen->GetGreenF();
     return OH_DRAWING_SUCCESS;
 }
 
-OH_Drawing_ErrorCode OH_Drawing_PenGetBlueFloat(OH_Drawing_Pen* pen, float* b)
+OH_Drawing_ErrorCode OH_Drawing_PenGetBlueFloat(OH_Drawing_Pen* cPen, float* b)
 {
-    Pen* cPen = CastToPen(pen);
-    if (cPen == nullptr || b == nullptr) {
+    Pen* pen = CastToPen(cPen);
+    if (pen == nullptr || b == nullptr) {
         return OH_DRAWING_ERROR_INVALID_PARAMETER;
     }
-    *b = cPen->GetBlueF();
+    *b = pen->GetBlueF();
     return OH_DRAWING_SUCCESS;
 }
 
