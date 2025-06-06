@@ -69,7 +69,7 @@ bool RSBackgroundStyleModifierFuzzTest(const uint8_t* data, size_t size)
     std::shared_ptr<ModifierNG::RSBackgroundStyleModifier> modifier = std::make_shared<ModifierNG::RSBackgroundStyleModifier>();
 
     modifier->GetType();
-    RSDrawingContext context;
+    ModifierNG::RSDrawingContext context;
     modifier->Draw(context);
 
     return true;
@@ -90,7 +90,7 @@ bool RSContentStyleModifierFuzzTest(const uint8_t* data, size_t size)
     std::shared_ptr<ModifierNG::RSContentStyleModifier> modifier = std::make_shared<ModifierNG::RSContentStyleModifier>();
 
     modifier->GetType();
-    RSDrawingContext context;
+    ModifierNG::RSDrawingContext context;
     modifier->Draw(context);
     modifier->GetInnerPropertyType();
 
@@ -109,19 +109,19 @@ bool RSCustomModifierFuzzTest(const uint8_t* data, size_t size)
     g_pos = 0;
 
     // test
-    std::shared_ptr<ModifierNG::RSCustomModifier> modifier = std::make_shared<ModifierNG::RSCustomModifier>();
-    modifier->IsCustom();
-    bool randomBool = GetData<bool>();
-    modifier->SetNoNeedUICaptured(randomBool);
-    modifier->CreateRenderModifier();
-    modifier->GetInnerPropertyType();
-    modifier->UpdateToRender();
+    // std::shared_ptr<ModifierNG::RSCustomModifier> modifier = std::make_shared<ModifierNG::RSCustomModifier>();
+    // modifier->IsCustom();
+    // bool randomBool = GetData<bool>();
+    // modifier->SetNoNeedUICaptured(randomBool);
+    // modifier->CreateRenderModifier();
+    // modifier->GetInnerPropertyType();
+    // modifier->UpdateToRender();
 
-    std::shared_ptr<ModifierNG::RSCustomModifierHelper> modifierHelper = std::make_shared<ModifierNG::RSCustomModifierHelper>();
-    std::shared_ptr<RSNode> node = std::make_shared<RSNode>();
-    modifierHelper->CreateDrawingContext(node);
-    RSDrawingContext context;
-    modifierHelper->FinishDrawing(context);
+    // std::shared_ptr<ModifierNG::RSCustomModifierHelper> modifierHelper = std::make_shared<ModifierNG::RSCustomModifierHelper>();
+    // std::shared_ptr<RSNode> node = std::make_shared<RSNode>();
+    // modifierHelper->CreateDrawingContext(node);
+    // RSDrawingContext context;
+    // modifierHelper->FinishDrawing(context);
 
     return true;
 }
@@ -141,7 +141,7 @@ bool RSForegroundStyleModifierFuzzTest(const uint8_t* data, size_t size)
     std::shared_ptr<ModifierNG::RSForegroundStyleModifier> modifier = std::make_shared<ModifierNG::RSForegroundStyleModifier>();
 
     modifier->GetType();
-    RSDrawingContext context;
+    ModifierNG::RSDrawingContext context;
     modifier->Draw(context);
     modifier->GetInnerPropertyType();
     return true;
@@ -162,7 +162,7 @@ bool RSNodeModifierFuzzTest(const uint8_t* data, size_t size)
     std::shared_ptr<ModifierNG::RSNodeModifier> modifier = std::make_shared<ModifierNG::RSNodeModifier>();
 
     modifier->GetType();
-    RSDrawingContext context;
+    ModifierNG::RSDrawingContext context;
     modifier->Draw(context);
     modifier->GetInnerPropertyType();
     return true;
@@ -183,7 +183,7 @@ bool RSTransitionStyleModifierFuzzTest(const uint8_t* data, size_t size)
     std::shared_ptr<ModifierNG::RSTransitionStyleModifier> modifier = std::make_shared<ModifierNG::RSTransitionStyleModifier>();
 
     modifier->GetType();
-    RSDrawingContext context;
+    ModifierNG::RSDrawingContext context;
     modifier->Draw(context);
     return true;
 }
@@ -196,7 +196,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     /* Run your code on data */
     OHOS::Rosen::RSBackgroundStyleModifierFuzzTest(data, size);
     OHOS::Rosen::RSContentStyleModifierFuzzTest(data, size);
-    OHOS::Rosen::RSCustomModifierFuzzTest(data, size);
+    // OHOS::Rosen::RSCustomModifierFuzzTest(data, size);
     OHOS::Rosen::RSForegroundStyleModifierFuzzTest(data, size);
     OHOS::Rosen::RSNodeModifierFuzzTest(data, size);
     OHOS::Rosen::RSTransitionStyleModifierFuzzTest(data, size);

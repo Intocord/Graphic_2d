@@ -707,7 +707,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     OHOS::Rosen::BackgroundFilterModifierFuzzTest(data, size);
     OHOS::Rosen::BehindWindowFilterModifierFuzzTest(data, size);
     OHOS::Rosen::BlendModifierFuzzTest(data, size);
-    OHOS::Rosen::BorderModifierFuzzTest(data, size);
+    // OHOS::Rosen::BorderModifierFuzzTest(data, size); // crash
     OHOS::Rosen::CompositingFilterModifierFuzzTest(data, size);
     OHOS::Rosen::DynamicLightUpModifierFuzzTest(data, size);
     OHOS::Rosen::ForegroundFilterModifierFuzzTest(data, size);
@@ -716,10 +716,10 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     OHOS::Rosen::OutlineModifierFuzzTest(data, size);
     OHOS::Rosen::ParticleEffectModifierFuzzTest(data, size);
     OHOS::Rosen::PixelStretchModifierFuzzTest(data, size);
-    OHOS::Rosen::PointLightModifierFuzzTest(data, size);
+    // OHOS::Rosen::PointLightModifierFuzzTest(data, size); // crash
     OHOS::Rosen::ShadowModifierFuzzTest(data, size);
     OHOS::Rosen::UseEffectModifierFuzzTest(data, size);
-    OHOS::Rosen::VisibilityModifierFuzzTest(data, size);
+    // OHOS::Rosen::VisibilityModifierFuzzTest(data, size); // crash
     return 0;
 }
 

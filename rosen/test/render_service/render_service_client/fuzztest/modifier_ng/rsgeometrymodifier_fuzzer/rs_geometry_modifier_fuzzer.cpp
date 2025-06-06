@@ -243,8 +243,8 @@ bool RSTransformModifierFuzzTest(const uint8_t* data, size_t size)
 
     modifier->SetScale(randomVec2F);
     modifier->SetScaleZ(randomFloat);
-    Vector2f randomVec3F{GetData<float>(), GetData<float>(), GetData<float>(), GetData<float>()};
-    Vector2f randomVec4F{GetData<float>(), GetData<float>(), GetData<float>(), GetData<float>()};
+    Vector3f randomVec3F{GetData<float>(), GetData<float>(), GetData<float>()};
+    Vector4f randomVec4F{GetData<float>(), GetData<float>(), GetData<float>(), GetData<float>()};
     modifier->SetSkew(randomVec3F);
     modifier->SetPersp(randomVec4F);
 

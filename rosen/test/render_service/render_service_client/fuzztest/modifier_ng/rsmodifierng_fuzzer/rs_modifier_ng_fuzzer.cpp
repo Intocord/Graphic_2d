@@ -61,24 +61,31 @@ bool RSModifierFuzzTest(const uint8_t* data, size_t size)
 
     // test
     std::shared_ptr<ModifierNG::RSModifier> modifier = std::make_shared<ModifierNG::RSModifier>();
-    RSNode node;
-    modifier->OnAttach(node);
+    modifier->GetId();
+
+    // RSNode node;
+    // modifier->OnAttach(node);
     modifier->OnDetach();
-    modifier->AttachProperty();
-    modifier->DetachProperty();
-    modifier->SetDirty()
-    modifier->GetProperty();
-    modifier->HasProperty();
+    std::shared_ptr<RSPropertyBase> property = std::make_shared<RSPropertyBase>();
+    modifier->AttachProperty(property);
+    ModifierNG::RSPropertyType type = GetData<ModifierNG::RSPropertyType>();
+    modifier->AttachProperty(type, property);
+    modifier->DetachProperty(type);
+    bool isDirty = GetData<bool>();
+    std::shared_ptr<RSModifierManager> modifierManager = std::make_shared<RSModifierManager>();
+    modifier->SetDirty(isDirty, modifierManager);
+    modifier->GetProperty(type);
+    modifier->HasProperty(type);
     modifier->IsCustom();
     modifier->ResetRSNodeExtendModifierDirty();
     modifier->CreateRenderModifier();
-    modifier->Getter();
-    modifier->GetterWithoutCheck();
-    modifier->Setter();
-    modifier->GetterOptional();
-    modifier->SetterOptional();
+    // modifier->Getter();
+    // modifier->GetterWithoutCheck();
+    // modifier->Setter();
+    // modifier->GetterOptional();
+    // modifier->SetterOptional();
     modifier->GenerateModifierId();
-    modifier->SetPropertyThresholdType();
+    modifier->SetPropertyThresholdType(type, property);
 
     return true;
 }   

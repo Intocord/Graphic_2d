@@ -13,7 +13,7 @@
  * limitations under the License.
  */
 
-#include "rs_appearance_modifier_fuzzer.h"
+#include "rs_overlay_modifier_fuzzer.h"
 #include "modifier_ng/overlay/rs_overlay_style_modifier.h"
 
 #include <cstddef>
@@ -63,7 +63,7 @@ bool RSOverlayStyleModifierFuzzTest(const uint8_t* data, size_t size)
     std::shared_ptr<ModifierNG::RSOverlayStyleModifier> modifier = std::make_shared<ModifierNG::RSOverlayStyleModifier>();
 
     modifier->GetType();
-    RSDrawingContext context;
+    ModifierNG::RSDrawingContext context;
     modifier->Draw(context);
     modifier->GetInnerPropertyType();
 
