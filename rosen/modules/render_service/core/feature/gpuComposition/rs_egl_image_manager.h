@@ -62,7 +62,7 @@ public:
     RSEglImageManager() = default;
     ~RSEglImageManager() noexcept override = default;
 
-    std::shared_ptr<ImageResource> MapImageFromSurfaceBuffer(MapImageParams& params) override;
+    std::shared_ptr<ImageResource> MapImageFromSurfaceBuffer(const MapImageParams& params) override;
     void UnMapImageFromSurfaceBuffer(int32_t seqNum) override;
     std::shared_ptr<ImageResource> CreateImageCacheFromBuffer(const sptr<OHOS::SurfaceBuffer>& buffer,
         const sptr<SyncFence>& acquireFence) override;

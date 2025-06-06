@@ -53,6 +53,9 @@ struct EglMapImageParams {
     const OHOS::sptr<OHOS::SurfaceBuffer>& buffer;
     const OHOS::sptr<OHOS::SyncFence>& acquireFence;
     pid_t threadIndex;
+    EglMapImageParams(const OHOS::sptr<OHOS::SurfaceBuffer>& buf,
+        const OHOS::sptr<OHOS::SyncFence>& fence, pid_t index)
+        : buffer(buf), acquireFence(fence), threadIndex(index) {}
 };
 struct VkMapImageParams {
 #ifdef RS_ENABLE_VK
@@ -60,6 +63,10 @@ struct VkMapImageParams {
     const OHOS::sptr<OHOS::SyncFence>& acquireFence;
     pid_t threadIndex;
     OHOS::Rosen::Drawing::Surface *drawingSurface = nullptr;
+    VkMapImageParams(const OHOS::sptr<OHOS::SurfaceBuffer>& buf,
+        const OHOS::sptr<OHOS::SyncFence>& fence, pid_t index, 
+        OHOS::Rosen::Drawing::Surface *surface = nullptr)
+        : buffer(buf), acquireFence(fence), threadIndex(index), drawingSurface(surface) {}
 #endif // RS_ENABLE_VK
 };
 
@@ -119,9 +126,9 @@ public:
 
     virtual ~RSImageManager() = default;
 
-    using MapImageParams = std::variant<std::reference_wrapper<VkMapImageParams>,
-                                        std::reference_wrapper<EglMapImageParams>>;
-    virtual std::shared_ptr<ImageResource> MapImageFromSurfaceBuffer(MapImageParams& params) = 0;
+    using MapImageParams = std::variant<std::unique_ptr<VkMapImageParams>,
+                                        std::unique_ptr<EglMapImageParams>>;
+    virtual std::shared_ptr<ImageResource> MapImageFromSurfaceBuffer(const MapImageParams& params) = 0;
     virtual void UnMapImageFromSurfaceBuffer(int32_t seqNum) = 0;
     virtual std::shared_ptr<ImageResource> CreateImageCacheFromBuffer(const sptr<OHOS::SurfaceBuffer>& buffer,
         const sptr<SyncFence>& acquireFence) = 0;

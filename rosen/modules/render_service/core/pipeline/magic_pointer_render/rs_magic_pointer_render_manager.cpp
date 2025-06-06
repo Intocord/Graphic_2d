@@ -462,7 +462,7 @@ std::shared_ptr<Drawing::Image> RSMagicPointerRenderManager::GetIntersectImageFr
         return nullptr;
     }
     auto imageSource = imageManager_->MapImageFromSurfaceBuffer(
-        EglMapImageParams{param.buffer, param.acquireFence, param.threadIndex});
+        std::make_unique<EglMapImageParams>(param.buffer, param.acquireFence, param.threadIndex));
     if (imageSource == nullptr) {
         RS_LOGE("RSMagicPointerRenderManager::GetIntersectImageFromGL imageSource is nullptr");
         return nullptr;

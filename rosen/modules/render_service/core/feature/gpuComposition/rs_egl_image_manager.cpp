@@ -272,15 +272,15 @@ std::shared_ptr<ImageResource> RSEglImageManager::CreateImageCacheFromBuffer(con
     return imageCache;
 }
 
-std::shared_ptr<ImageResource> RSEglImageManager::MapImageFromSurfaceBuffer(MapImageParams& params)
+std::shared_ptr<ImageResource> RSEglImageManager::MapImageFromSurfaceBuffer(const MapImageParams& params)
 {
-    auto* eglParams = std::get_if<EglMapImageParams>(&params);
+    auto* eglParams = std::get_if<std::unique_ptr<EglMapImageParams>>(&params);
     if (eglParams == nullptr) {
         RS_LOGE("RSEglImageManager::MapImageFromSurfaceBuffer: invalid params.");
         return nullptr;
     }
-    WaitAcquireFence(eglParams->acquireFence);
-    auto bufferId = eglParams->buffer->GetSeqNum();
+    WaitAcquireFence((*eglParams)->acquireFence);
+    auto bufferId = (*eglParams)->buffer->GetSeqNum();
     RS_OPTIONAL_TRACE_NAME_FMT("MapEglImage seqNum: %d", bufferId);
     RS_LOGD("RSEglImageManager::MapEglImageFromSurfaceBuffer: %{public}d", bufferId);
     {
@@ -293,7 +293,7 @@ std::shared_ptr<ImageResource> RSEglImageManager::MapImageFromSurfaceBuffer(MapI
         }
     }
     // cache not found, create it.
-    return CreateImageCacheFromBuffer(eglParams->buffer, eglParams->threadIndex);
+    return CreateImageCacheFromBuffer((*eglParams)->buffer, (*eglParams)->threadIndex);
 }
 
 void RSEglImageManager::ShrinkCachesIfNeeded(bool isForUniRedraw)

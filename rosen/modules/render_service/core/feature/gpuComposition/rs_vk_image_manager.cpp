@@ -122,17 +122,17 @@ bool RSVkImageManager::WaitVKSemaphore(Drawing::Surface *drawingSurface, const s
     return true;
 }
 
-std::shared_ptr<ImageResource> RSVkImageManager::MapImageFromSurfaceBuffer(MapImageParams& params)
+std::shared_ptr<ImageResource> RSVkImageManager::MapImageFromSurfaceBuffer(const MapImageParams& params)
 {
-    auto* vkParams = std::get_if<VkMapImageParams>(&params);
+    auto* vkParams = std::get_if<std::unique_ptr<VkMapImageParams>>(&params);
     if (vkParams == nullptr) {
         ROSEN_LOGE("RSVkImageManager::MapVkImageFromSurfaceBuffer: invalid params.");
         return nullptr;
     }
-    auto buffer = vkParams->buffer;
-    auto acquireFence = vkParams->acquireFence;
-    auto threadIndex = vkParams->threadIndex;
-    auto drawingSurface = vkParams->drawingSurface;
+    auto buffer = (*vkParams)->buffer;
+    auto acquireFence =(*vkParams)->acquireFence;
+    auto threadIndex = (*vkParams)->threadIndex;
+    auto drawingSurface = (*vkParams)->drawingSurface;
     if (buffer == nullptr) {
         ROSEN_LOGE("RSVkImageManager::MapVkImageFromSurfaceBuffer buffer is nullptr");
         return nullptr;

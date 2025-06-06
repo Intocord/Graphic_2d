@@ -153,7 +153,7 @@ HWTEST_F(RSEglImageManagerTest, MapImageFromSurfaceBuffer001, TestSize.Level1)
         sptr<OHOS::SurfaceBuffer> buffer = surfaceHandler->GetBuffer();
         sptr<SyncFence> acquireFence;
         auto ret = eglImageManager_->MapImageFromSurfaceBuffer(
-            EglMapImageParams{buffer, acquireFence, 0});
+            std::make_unique<EglMapImageParams>(buffer, acquireFence, 0));
         ASSERT_NE(ret, nullptr);
     }
 }

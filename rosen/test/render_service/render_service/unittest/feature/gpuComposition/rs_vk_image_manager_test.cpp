@@ -77,12 +77,12 @@ HWTEST_F(RSVKImageManagerTest, MapAndUnMapVKImage001, TestSize.Level1)
 {
     auto size = vkImageManager_->imageCacheSeqs_.size();
     auto image = vkImageManager_->MapImageFromSurfaceBuffer(
-        VkMapImageParams{new SurfaceBufferImpl(), SyncFence::INVALID_FENCE, fakeTid_});
+        std::make_unique<VkMapImageParams>(new SurfaceBufferImpl(), SyncFence::INVALID_FENCE, fakeTid_));
     EXPECT_EQ(image, nullptr);
     EXPECT_EQ(size, vkImageManager_->imageCacheSeqs_.size());
 
     image = vkImageManager_->MapImageFromSurfaceBuffer(
-        VkMapImageParams{buffer_, BufferFence_, fakeTid_});
+        std::make_unique<VkMapImageParams>(buffer_, BufferFence_, fakeTid_));
     EXPECT_NE(image, nullptr);
     EXPECT_EQ(size + 1, vkImageManager_->imageCacheSeqs_.size());
     vkImageManager_->UnMapImageFromSurfaceBuffer(buffer_->GetSeqNum());
@@ -106,7 +106,7 @@ HWTEST_F(RSVKImageManagerTest, MapAndUnMapVKImage002, TestSize.Level1)
 
         bufferSeqNums[i - 1] = buffer->GetSeqNum();
         auto imageCache = vkImageManager_->MapImageFromSurfaceBuffer(
-            VkMapImageParams{buffer, SyncFence::INVALID_FENCE, fakeTid_});
+            std::make_unique<VkMapImageParams>(buffer, SyncFence::INVALID_FENCE, fakeTid));
         EXPECT_NE(imageCache, nullptr);
         EXPECT_EQ(i, vkImageManager_->imageCacheSeqs_.size());
     }
@@ -139,7 +139,7 @@ HWTEST_F(RSVKImageManagerTest, MapAndUnMapVKImage003, TestSize.Level1)
 
         bufferSeqNums[i - 1] = buffer->GetSeqNum();
         auto imageCache = vkImageManager_->MapImageFromSurfaceBuffer(
-            VkMapImageParams{buffer, SyncFence::INVALID_FENCE, fakeTid_});
+            std::make_unique<VkMapImageParams>(buffer, SyncFence::INVALID_FENCE, fakeTid));
         EXPECT_NE(imageCache, nullptr);
         if (i <= MAX_CACHE_SIZE) {
             EXPECT_EQ(i, vkImageManager_->imageCacheSeqs_.size());
@@ -174,14 +174,14 @@ HWTEST_F(RSVKImageManagerTest, MapAndUnMapVKImage004, TestSize.Level1)
         ASSERT_NE(buffer, nullptr);
         bufferVector.push_back(buffer);
         auto imageCache = vkImageManager_->MapImageFromSurfaceBuffer(
-            VkMapImageParams{buffer, SyncFence::INVALID_FENCE, fakeTid_});
+            std::make_unique<VkMapImageParams>(buffer, SyncFence::INVALID_FENCE, fakeTid_));
         EXPECT_NE(imageCache, nullptr);
         EXPECT_EQ(i, vkImageManager_->imageCacheSeqs_.size());
     }
 
     for (uint32_t i = 1; i <= cacheNums; i++) {
         auto imageCache = vkImageManager_->MapImageFromSurfaceBuffer(
-            VkMapImageParams{bufferVector[i - 1], SyncFence::INVALID_FENCE, fakeTid_});
+            std::make_unique<VkMapImageParams>(bufferVector[i - 1], SyncFence::INVALID_FENCE, fakeTid_));
         EXPECT_NE(imageCache, nullptr);
         EXPECT_EQ(cacheNums, vkImageManager_->imageCacheSeqs_.size());
     }
@@ -201,29 +201,30 @@ HWTEST_F(RSVKImageManagerTest, MapAndUnMapVKImage004, TestSize.Level1)
 HWTEST_F(RSVKImageManagerTest, MapAndUnMapVKImage005, TestSize.Level1)
 {
     auto image = vkImageManager_->MapImageFromSurfaceBuffer(
-        VkMapImageParams{buffer_, nullptr, fakeTid_, nullptr});
+        std::make_unique<VkMapImageParams>(buffer_, nullptr, fakeTid_, nullptr));
     EXPECT_NE(image, nullptr);
     image = vkImageManager_->MapImageFromSurfaceBuffer(
-        VkMapImageParams{buffer_, BufferFence_, fakeTid_, nullptr});
+        std::make_unique<VkMapImageParams>(buffer_, BufferFence_, fakeTid_, nullptr));
     EXPECT_NE(image, nullptr);
     image = vkImageManager_->MapImageFromSurfaceBuffer(
-        VkMapImageParams{nullptr, BufferFence_, fakeTid_, nullptr});
+        std::make_unique<VkMapImageParams>(nullptr, BufferFence_, fakeTid_, nullptr));
     EXPECT_EQ(image, nullptr);
     image = vkImageManager_->MapImageFromSurfaceBuffer(
-        VkMapImageParams{nullptr, nullptr, fakeTid_, nullptr});
+        std::make_unique<VkMapImageParams>(nullptr, nullptr, fakeTid_, nullptr));
     EXPECT_EQ(image, nullptr);
     image = vkImageManager_->MapImageFromSurfaceBuffer(
-        EglMapImageParams{nullptr, nullptr, fakeTid_});
+        std::make_unique<EglMapImageParams>(nullptr, nullptr, fakeTid));
     EXPECT_EQ(image, nullptr);
 
     auto drawingSurface = std::make_unique<Drawing::Surface>();
     EXPECT_NE(drawingSurface, nullptr);
     if (drawingSurface) {
         image = vkImageManager_->MapImageFromSurfaceBuffer(
-            VkMapImageParams{buffer_, BufferFence_, fakeTid_, drawingSurface.get()});
+            std::make_unique<VkMapImageParams>(buffer_, BufferFence_, fakeTid_, drawingSurface.get()));
         EXPECT_NE(image, nullptr);
         image = vkImageManager_->MapImageFromSurfaceBuffer(
-            VkMapImageParams{buffer_, nullptr, fakeTid_, drawingSurface.get()});
+            std::make_unique<VkMapImageParams>(
+                buffer_, nullptr, fakeTid_, drawingSurface.get()));
         EXPECT_NE(image, nullptr);
     }
 
@@ -246,7 +247,7 @@ HWTEST_F(RSVKImageManagerTest, MapAndUnMapVKImage006, TestSize.Level1)
     if (drawingSurface) {
         RsVulkanContext::GetSingleton().GetRsVulkanInterface().device_ = VK_NULL_HANDLE;
         auto image = vkImageManager_->MapImageFromSurfaceBuffer(
-            VkMapImageParams{buffer_, BufferFence_, fakeTid_, drawingSurface.get()});
+            std::make_unique<VkMapImageParams>(buffer_, BufferFence_, fakeTid_, drawingSurface.get()));
         EXPECT_EQ(image, nullptr); // Map fail due to vkdevice is null
     }
     RsVulkanContext::GetSingleton().GetRsVulkanInterface().device_ = device;
@@ -256,7 +257,7 @@ HWTEST_F(RSVKImageManagerTest, MapAndUnMapVKImage006, TestSize.Level1)
 
     sptr<SyncFence> tempFence = new SyncFence(-1);
     auto image = vkImageManager_->MapImageFromSurfaceBuffer(
-        VkMapImageParams{buffer_, tempFence, fakeTid_, drawingSurface.get()});
+        std::make_unique<VkMapImageParams>(buffer_, tempFence, fakeTid_, drawingSurface.get()));
     EXPECT_NE(image, nullptr);
     size = vkImageManager_->imageCacheSeqs_.size();
     vkImageManager_->UnMapImageFromSurfaceBuffer(buffer_->GetSeqNum());
