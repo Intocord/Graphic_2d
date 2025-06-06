@@ -199,22 +199,29 @@ void RSProperty<std::shared_ptr<RSNGFilterBase>>::OnAttach(const std::shared_ptr
 
 template<>
 void RSProperty<std::shared_ptr<RSNGFilterBase>>::OnDetach(const std::shared_ptr<RSNode>& node) {
-    stagingValue_->Detach(node);
+    stagingValue_->Detach();
 }
 
 template<>
 void RSProperty<std::shared_ptr<RSNGFilterBase>>::Set(const std::shared_ptr<RSNGFilterBase>& value)
 {
-    if (stagingValue_ && stagingValue_->SetValue(value)) {
+    if (stagingValue_ && stagingValue_->SetValue(value, target_.lock())) {
         return;
     }
 
     // failed to update all properties in filter, fall back to replace filter
     // RSProperty<std::shared_ptr<RSNGFilterBase>>::RSProperty::Set(value);
+    if (stagingValue_) {
+        stagingValue_->Detach();
+    }
+
     stagingValue_ = value;
     auto node = target_.lock();
     if (node == nullptr) {
         return;
+    }
+    if (stagingValue_) {
+        stagingValue_->Attach(node);
     }
 
     MarkNodeDirty();

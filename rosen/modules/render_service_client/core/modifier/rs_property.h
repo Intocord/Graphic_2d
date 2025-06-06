@@ -181,7 +181,9 @@ protected:
     void Attach(const std::shared_ptr<RSNode>& node)
     {
         target_ = node;
-        node->RegisterProperty(shared_from_this());
+        if (node) {
+            node->RegisterProperty(shared_from_this());
+        }
         OnAttach(node);
     }
     virtual void OnAttach(const std::shared_ptr<RSNode>& node) {}

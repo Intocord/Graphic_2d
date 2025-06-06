@@ -39,7 +39,7 @@ public:
     }
 
     template<class PropertyType>
-    static void Detach(const std::shared_ptr<PropertyType>& value, const std::shared_ptr<RSNode>& node)
+    static void Detach(const std::shared_ptr<PropertyType>& value)
     {
         return value->Detach();
     }
@@ -74,9 +74,9 @@ DECLARE_ANIM_PROPERTY_TAG(Blur, RadiusX, float);
 DECLARE_ANIM_PROPERTY_TAG(Blur, RadiusY, float);
 DECLARE_ANIM_PROPERTY_TAG(DispDistort, Factor, Vector2f);
 // DECLARE_ANIM_PROPERTY_TAG(DispDistort, Mask, std::shared_ptr<RSRenderMask>);
-DECLARE_NOANIM_PROPERTY_TAG(SoundWave, ColorA, RSColor);
-DECLARE_NOANIM_PROPERTY_TAG(SoundWave, ColorB, RSColor);
-DECLARE_NOANIM_PROPERTY_TAG(SoundWave, ColorC, RSColor);
+DECLARE_NOANIM_PROPERTY_TAG(SoundWave, ColorA, Vector4f);
+DECLARE_NOANIM_PROPERTY_TAG(SoundWave, ColorB, Vector4f);
+DECLARE_NOANIM_PROPERTY_TAG(SoundWave, ColorC, Vector4f);
 DECLARE_ANIM_PROPERTY_TAG(SoundWave, ColorProgress, float);
 DECLARE_ANIM_PROPERTY_TAG(SoundWave, CenterBrightness, float);
 DECLARE_ANIM_PROPERTY_TAG(SoundWave, Intensity, float);
@@ -86,6 +86,9 @@ DECLARE_ANIM_PROPERTY_TAG(ShockWave, ProgressA, float);
 DECLARE_ANIM_PROPERTY_TAG(ShockWave, ProgressB, float);
 DECLARE_ANIM_PROPERTY_TAG(EdgeLight, Color, Vector4f);
 DECLARE_ANIM_PROPERTY_TAG(EdgeLight, Alpha, float);
+DECLARE_ANIM_PROPERTY_TAG(ColorGradient, Color, Vector4f);
+DECLARE_ANIM_PROPERTY_TAG(ColorGradient, Position, Vector2f);
+DECLARE_ANIM_PROPERTY_TAG(ColorGradient, Strength, float);
 // DECLARE_ANIM_PROPERTY_TAG(EdgeLight, Mask, std::shared_ptr<RSMaskBase>);
 
 #undef DECLARE_ANIM_PROPERTY_TAG
@@ -104,17 +107,23 @@ public:
 
     virtual std::shared_ptr<RSNGRenderFilterBase> GetRenderFilter() = 0;
 
-    virtual bool SetValue(const std::shared_ptr<RSNGFilterBase>& other) = 0;
+    virtual bool SetValue(const std::shared_ptr<RSNGFilterBase>& other, std::shared_ptr<RSNode> node) = 0;
 
     virtual void Attach(const std::shared_ptr<RSNode>& node) = 0;
 
-    virtual void Detach(const std::shared_ptr<RSNode>& node) = 0;
+    virtual void Detach() = 0;
 
     void Append(const std::shared_ptr<RSNGFilterBase>& nextFilter);
 
-    void SetNextFilter(const std::shared_ptr<RSNGFilterBase>& nextFilter)
+    void SetNextFilter(const std::shared_ptr<RSNGFilterBase>& nextFilter, std::shared_ptr<RSNode> node)
     {
+        if (nextFilter_) {
+            nextFilter_->Detach();
+        }
         nextFilter_ = nextFilter;
+        if (nextFilter_) {
+            nextFilter_->Attach(node);
+        }
     }
 
     std::shared_ptr<RSNGFilterBase> GetNextFilter() const
@@ -163,7 +172,7 @@ public:
         return current;
     }
 
-    bool SetValue(const std::shared_ptr<RSNGFilterBase>& other) override
+    bool SetValue(const std::shared_ptr<RSNGFilterBase>& other, std::shared_ptr<RSNode> node) override
     {
         if (other == nullptr || GetType() != other->GetType()) {
             return false;
@@ -175,8 +184,8 @@ public:
             (args.value_->Set(std::get<std::decay_t<decltype(args)>>(otherProps).value_->Get()), ...);}, properties_);
 
         auto otherNextFilter = other->GetNextFilter();
-        if (!nextFilter_ || !nextFilter_->SetValue(otherNextFilter)) {
-            nextFilter_ = otherNextFilter;
+        if (!nextFilter_ || !nextFilter_->SetValue(otherNextFilter, node)) {
+            SetNextFilter(otherNextFilter, node);
         }
 
         return true;
@@ -190,11 +199,11 @@ public:
         }
     };
 
-    void Detach(const std::shared_ptr<RSNode>& node) override
+    void Detach() override
     {
-        std::apply([&node](const auto&... args) { (RSUIFilterUtils::Detach(args.value_, node), ...); }, properties_);
+        std::apply([](const auto&... args) { (RSUIFilterUtils::Detach(args.value_), ...); }, properties_);
         if (nextFilter_) {
-            nextFilter_->Detach(node);
+            nextFilter_->Detach();
         }
     };
 

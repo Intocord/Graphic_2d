@@ -54,9 +54,9 @@ DECLARE_ANIM_PROPERTY_TAG(Blur, RadiusX, float);
 DECLARE_ANIM_PROPERTY_TAG(Blur, RadiusY, float);
 DECLARE_ANIM_PROPERTY_TAG(DispDistort, Factor, Vector2f);
 // DECLARE_ANIM_PROPERTY_TAG(DispDistort, Mask, std::shared_ptr<RSRenderMask>);
-DECLARE_NOANIM_PROPERTY_TAG(SoundWave, ColorA, RSColor);
-DECLARE_NOANIM_PROPERTY_TAG(SoundWave, ColorB, RSColor);
-DECLARE_NOANIM_PROPERTY_TAG(SoundWave, ColorC, RSColor);
+DECLARE_NOANIM_PROPERTY_TAG(SoundWave, ColorA, Vector4f);
+DECLARE_NOANIM_PROPERTY_TAG(SoundWave, ColorB, Vector4f);
+DECLARE_NOANIM_PROPERTY_TAG(SoundWave, ColorC, Vector4f);
 DECLARE_ANIM_PROPERTY_TAG(SoundWave, ColorProgress, float);
 DECLARE_ANIM_PROPERTY_TAG(SoundWave, CenterBrightness, float);
 DECLARE_ANIM_PROPERTY_TAG(SoundWave, Intensity, float);
@@ -66,6 +66,9 @@ DECLARE_ANIM_PROPERTY_TAG(ShockWave, ProgressA, float);
 DECLARE_ANIM_PROPERTY_TAG(ShockWave, ProgressB, float);
 DECLARE_ANIM_PROPERTY_TAG(EdgeLight, Color, Vector4f);
 DECLARE_ANIM_PROPERTY_TAG(EdgeLight, Alpha, float);
+DECLARE_ANIM_PROPERTY_TAG(ColorGradient, Color, Vector4f);
+DECLARE_ANIM_PROPERTY_TAG(ColorGradient, Position, Vector2f);
+DECLARE_ANIM_PROPERTY_TAG(ColorGradient, Strength, float);
 // DECLARE_ANIM_PROPERTY_TAG(EdgeLight, Mask, std::shared_ptr<RSMaskBase>);
 
 #undef DECLARE_ANIM_PROPERTY_TAG
