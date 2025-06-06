@@ -35,13 +35,14 @@ void RSMagicPointerRenderManagerTest::SetUpTestCase()
 {
     renderContext_->InitializeEglContext();
     renderContext_->SetUpGpuContext();
+    std::shared_ptr<RSImagemanager> imageManager = nullptr;
 #if defined (RS_ENABLE_VK)
-    auto vkImageManager = std::make_shared<RSVkImageManager>();
-    RSMagicPointerRenderManager::InitInstance(vkImageManager);
+    imageManager = RSImageManager::Create();
+    RSMagicPointerRenderManager::InitInstance(imageManager);
 #endif
 
 #if defined (RS_ENABLE_GL) && defined (RS_ENABLE_EGLIMAGE)
-    auto eglImageManager = std::make_shared<RSEglImageManager>(renderContext_->GetEGLDisplay());
+    imageManager = RSImageManager::Create(renderContext_->GetEGLDisplay());
     RSMagicPointerRenderManager::InitInstance(eglImageManager);
 #endif
     RSMagicPointerRenderManager::GetInstance().SetPointerColorInversionEnabled(true);
