@@ -114,6 +114,144 @@ bool RSPerfmonitorReporterFuzzTest(const uint8_t* data, size_t size)
     return true;
 }
 
+void DoGetInstance()
+{
+    auto perfMonitor = std::make_shared<RSPerfMonitorReporter>();
+    perfMonitor->GetInstance;
+}
+
+void DoSetFocusAppInfo()
+{
+    auto perfMonitor = std::make_shared<RSPerfMonitorReporter>();
+    char* bundleName = GetStringFromData(STR_LEN);
+    perfMonitor->SetFocusAppInfo(bundleName);
+}
+
+void DoReportAtRsFrameEnd()
+{
+    auto perfMonitor = std::make_shared<RSPerfMonitorReporter>();
+    perfMonitor->ReportAtRsFrameEnd;
+}
+
+void DoReportBlurStatEvent()
+{
+    auto perfMonitor = std::make_shared<RSPerfMonitorReporter>();
+    perfMonitor->ReportBlurStatEvent;
+}
+
+void DoReportBlurPerfEvent()
+{
+    auto perfMonitor = std::make_shared<RSPerfMonitorReporter>();
+    perfMonitor->ReportBlurPerfEvent;
+}
+
+void DoReportCacheReasonEvent()
+{
+    auto perfMonitor = std::make_shared<RSPerfMonitorReporter>();
+    perfMonitor->ReportCacheReasonEvent;
+}
+
+void DoReportTextureStatEvent()
+{
+    auto perfMonitor = std::make_shared<RSPerfMonitorReporter>();
+    perfMonitor->ReportTextureStatEvent;
+}
+
+void DoReportTexturePerfEvent()
+{
+    auto perfMonitor = std::make_shared<RSPerfMonitorReporter>();
+    perfMonitor->ReportTexturePerfEvent;
+}
+
+void DoRecordBlurCacheReason()
+{
+    auto perfMonitor = std::make_shared<RSPerfMonitorReporter>();
+    std::string nodeName = GetStringFromData(STR_LEN);
+    BLUR_CLEAR_CACHE_REASON reason = GetData<BLUR_CLEAR_CACHE_REASON>();
+    bool isBlurType = GetData<bool>();
+    perfMonitor->RecordBlurCacheReason(nodeName, reason, isBlurType);
+}
+
+void DoProcessRendergroupSubhealth()
+{
+    auto perfMonitor = std::make_shared<RSPerfMonitorReporter>();
+    NodeId nodeId = GetData<NodeId>();
+    RSContext* ctx = std::make_shared<RSContext>();
+    int updateTimes = GetData<int>;
+    int interval = GetData<int>;
+    std::chrono::time_point<high_resolution_clock> startTime = GetData<std::chrono::time_point<high_resolution_clock>>();
+    perfMonitor->SetFocusAppInfo(nodeId, ctx, updateTimes, interval, startTime);
+}
+
+void DoNeedReportSubHealth()
+{
+    auto perfMonitor = std::make_shared<RSPerfMonitorReporter>();
+    NodeId nodeId = GetData<NodeId>();
+    int updateTimes = GetData<int>;
+    std::chrono::time_point<high_resolution_clock> startTime = GetData<std::chrono::time_point<high_resolution_clock>>();
+    perfMonitor->NeedReportSubHealth(nodeId, updateTimes, startTime);
+}
+
+void DoCheckAllDrawingCacheDurationTimeout()
+{
+    auto perfMonitor = std::make_shared<RSPerfMonitorReporter>();
+    NodeId nodeId = GetData<NodeId>();
+    perfMonitor->CheckAllDrawingCacheDurationTimeout(nodeId);
+
+}
+
+void DoMeetReportFrequencyControl()
+{
+    auto perfMonitor = std::make_shared<RSPerfMonitorReporter>();
+    NodeId nodeId = GetData<NodeId>();
+    std::chrono::time_point<high_resolution_clock> startTime = GetData<std::chrono::time_point<high_resolution_clock>>();
+    perfMonitor->MeetReportFrequencyControl(nodeId, startTime);
+}
+
+void DoGetUpdateCacheTimeTaken()
+{
+    auto perfMonitor = std::make_shared<RSPerfMonitorReporter>();
+    NodeId nodeId = GetData<NodeId>();
+    perfMonitor->GetUpdateCacheTimeTaken(nodeId);
+}
+
+void DoGetInstanceRootNodeName()
+{
+    auto perfMonitor = std::make_shared<RSPerfMonitorReporter>();
+    NodeId nodeId = GetData<NodeId>();
+    RSContext* ctx = std::make_shared<RSContext>();
+    perfMonitor->GetInstanceRootNodeName(nodeId, ctx);
+}
+
+bool DoSomeThingInterestingWithMyApi(const uint8_t* data, size_t size)
+{
+  if (data == nullptr) {
+        return false;
+    }
+
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    DoGetInstance();
+    DoSetFocusAppInfo();
+    DoReportAtRsFrameEnd();
+    DoReportBlurStatEvent();
+    DoReportBlurPerfEvent();
+    DoReportCacheReasonEvent();
+    DoReportTextureStatEvent();
+    DoReportTexturePerfEvent();
+    DoRecordBlurCacheReason();
+    DoProcessRendergroupSubhealth();
+    DoNeedReportSubHealth();
+    DoCheckAllDrawingCacheDurationTimeout();
+    DoMeetReportFrequencyControl();
+    DoGetUpdateCacheTimeTaken();
+    DoGetInstanceRootNodeName();
+    return true;
+}
+
 } // namespace Rosen
 } // namespace OHOS
 
@@ -122,5 +260,6 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
 {
     /* Run your code on data */
     OHOS::Rosen::RSPerfmonitorReporterFuzzTest(data, size);
+    DoSomeThingInterestingWithMyApi(data, size);
     return 0;
 }
