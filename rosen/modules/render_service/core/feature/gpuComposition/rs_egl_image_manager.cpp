@@ -272,7 +272,7 @@ std::shared_ptr<ImageResource> RSEglImageManager::CreateImageCacheFromBuffer(con
     return imageCache;
 }
 
-std::shared_ptr<ImageResource> RSEglImageManager::MapImageFromSurfaceBuffer(MapImageParams params)
+std::shared_ptr<ImageResource> RSEglImageManager::MapImageFromSurfaceBuffer(MapImageParams& params)
 {
     auto* eglParams = std::get_if<EglMapImageParams>(&params);
     if (eglParams == nullptr) {
