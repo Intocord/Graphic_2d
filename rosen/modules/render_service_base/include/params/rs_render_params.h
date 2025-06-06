@@ -37,14 +37,6 @@ namespace OHOS::Rosen {
 #define RENDER_RECT_PARAM_TO_STRING(rect) (std::string(#rect "[") + (rect).ToString() + "] ")
 #define RENDER_PARAM_TO_STRING(param) (std::string(#param "[") + (param).ToString() + "] ")
 
-struct DirtyRegionInfoForDFX {
-    RectI oldDirty;
-    RectI oldDirtyInSurface;
-    bool operator==(const DirtyRegionInfoForDFX& rhs) const
-    {
-        return oldDirty == rhs.oldDirty && oldDirtyInSurface == rhs.oldDirtyInSurface;
-    }
-};
 struct RSLayerInfo;
 struct ScreenInfo;
 
@@ -56,15 +48,91 @@ typedef enum {
     RS_PARAM_INVALID,
 } RSRenderParamsType;
 
+struct SurfaceParam {
+    int width = 0;
+    int height = 0;
+};
+
+struct RSBaseInfo {
+    NodeId id_;
+    RSRenderNodeType renderNodeType_ = RSRenderNodeType::RS_NODE;
+    float alpha_ = 1.0f;
+    float globalAlpha_ = 1.0f;
+    Vector2f cacheSize_;
+    bool isOnTheTree_ = false;
+    bool freezeFlag_ = false;
+    bool shouldPaint_ = false;
+    bool contentEmpty_  = false;
+    bool alphaOffScreen_ = false;
+    bool effectNodeShouldPaint_ = false;
+    bool needFilter_ = false;
+    DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr cloneSourceDrawable_;
+    CrossNodeOffScreenRenderDebugType isCrossNodeOffscreenOn_ = CrossNodeOffScreenRenderDebugType::ENABLE;
+};
+
+struct RSActiveInfo {
+    RectI absDrawRect_;
+    // The angle at which the node rotates about the Z-axis
+    float absRotation_ = 0.f;
+    bool hasUnobscuredUEC_ = false;
+};
+
+struct RSGeometryInfo {
+    Drawing::RectF boundsRect_;
+    Drawing::RectF frameRect_;
+    Drawing::RectF cacheNodeFrameRect_;
+    // use flag in render param and staging render param to determine if cache should be updated
+    // (flag in render param may be not used because of occlusion skip, so we need to update cache in next frame)
+    Drawing::Rect shadowRect_;
+    // this rect should map display coordination
+    RectF localDrawRect_;
+    Gravity frameGravity_ = Gravity::CENTER;
+};
+
+struct RSTreeInfo {
+    bool childHasVisibleEffect_ = false;
+    bool childHasVisibleFilter_ = false;
+    bool hasSandBox_ = false;
+    bool hasGlobalCorner_ = false;
+    bool hasBlurFilter_ = false;
+    bool isInBlackList_ = false;
+    NodeId firstLevelNodeId_ = INVALID_NODEID;
+    NodeId uifirstRootNodeId_ = INVALID_NODEID;
+};
+
+struct RSPrivateInfo {
+    RSRenderParamsType paramsType_ = RSRenderParamsType::RS_PARAM_DEFAULT;
+    std::atomic_bool isNeedUpdateCache_ = false;
+};
+
+struct RSExtendedInfo {
+    // default 1.0f means max available headroom
+    float hdrBrightness_ = 1.0f;
+    bool isDrawingCacheChanged_ = false;
+    bool drawingCacheIncludeProperty_ = false;
+    std::atomic_bool canvasDrawingNodeSurfaceChanged_ = false;
+    std::shared_ptr<RSFilter> foregroundFilterCache_ = nullptr;
+    bool isOpincSuggestFlag_ = false;
+    bool isOpincSupportFlag_ = false;
+    bool isOpincRootFlag_ = false;
+    bool isOpincStateChanged_ = false;
+    bool startingWindowFlag_ = false;
+    SurfaceParam surfaceParams_;
+    bool isFirstLevelCrossNode_ = false;
+    // [Attention] Only used in PC window resize scene now
+    DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr linkedRootNodeDrawable_;
+    bool windowKeyframeEnabled_ = false;
+    bool needSwapBuffer_ = false;
+    bool isRepaintBoundary_ = false;
+};
+
 class RSB_EXPORT RSRenderParams {
 public:
-    RSRenderParams(NodeId id) : id_(id) {}
+    RSRenderParams(NodeId id)
+    {
+        baseInfo_.id_ = id;
+    }
     virtual ~RSRenderParams() = default;
-
-    struct SurfaceParam {
-        int width = 0;
-        int height = 0;
-    };
 
     void SetDirtyType(RSRenderParamsDirtyType dirtyType);
 
@@ -104,22 +172,22 @@ public:
 
     inline NodeId GetId() const
     {
-        return id_;
+        return baseInfo_.id_;
     }
 
     void SetParamsType(RSRenderParamsType paramsType)
     {
-        paramsType_ = paramsType;
+        privateInfo_.paramsType_ = paramsType;
     }
 
     inline RSRenderParamsType GetParamsType() const
     {
-        return paramsType_;
+        return privateInfo_.paramsType_;
     }
 
     Gravity GetFrameGravity() const
     {
-        return frameGravity_;
+        return geometryInfo_.frameGravity_;
     }
 
     void SetFrameGravity(Gravity gravity);
@@ -128,61 +196,52 @@ public:
 
     inline float GetHDRBrightness() const
     {
-        return hdrBrightness_;
+        return extendedInfo_.hdrBrightness_;
     }
 
     void SetNeedFilter(bool needFilter);
 
     inline bool NeedFilter() const
     {
-        return needFilter_;
+        return baseInfo_.needFilter_;
     }
 
     void SetNodeType(RSRenderNodeType type);
     inline RSRenderNodeType GetType() const
     {
-        return renderNodeType_;
+        return baseInfo_.renderNodeType_;
     }
 
     void SetEffectNodeShouldPaint(bool effectNodeShouldPaint);
     inline bool GetEffectNodeShouldPaint() const
     {
-        return effectNodeShouldPaint_;
+        return baseInfo_.effectNodeShouldPaint_;
     }
 
     void SetHasGlobalCorner(bool hasGlobalCorner);
     inline bool HasGlobalCorner() const
     {
-        return hasGlobalCorner_;
+        return treeInfo_.hasGlobalCorner_;
     }
 
     void SetHasBlurFilter(bool hasBlurFilter);
     inline bool HasBlurFilter() const
     {
-        return hasBlurFilter_;
+        return treeInfo_.hasBlurFilter_;
     }
 
     void SetGlobalAlpha(float alpha);
     inline float GetGlobalAlpha() const
     {
-        return globalAlpha_;
+        return baseInfo_.globalAlpha_;
     }
 
+    void SetInBlackList(bool isInBlackList);
     inline bool IsInBlackList() const
     {
-        return isInBlackList_;
-    }
-
-    inline void SetInBlackList(bool isInBlackList)
-    {
-        isInBlackList_ = isInBlackList;
+        return treeInfo_.isInBlackList_;
     }
     
-    inline bool IsSnapshotSkipLayer() const
-    {
-        return isSnapshotSkipLayer_;
-    }
-
     inline bool IsLayerDirty() const
     {
         return dirtyType_.test(RSRenderParamsDirtyType::LAYER_INFO_DIRTY);
@@ -201,7 +260,7 @@ public:
     void SetCacheSize(Vector2f size);
     inline Vector2f GetCacheSize() const
     {
-        return cacheSize_;
+        return baseInfo_.cacheSize_;
     }
 
     void SetDrawingCacheChanged(bool isChanged, bool lastFrameSynced);
@@ -237,18 +296,10 @@ public:
     SurfaceParam GetCanvasDrawingSurfaceParams();
     void SetCanvasDrawingSurfaceParams(int width, int height);
 
-    void SetStartingWindowFlag(bool b)
-    {
-        if (startingWindowFlag_ == b) {
-            return;
-        }
-        startingWindowFlag_ = b;
-        needSync_ = true;
-    }
-
+    void SetStartingWindowFlag(bool b);
     bool GetStartingWindowFlag() const
     {
-        return startingWindowFlag_;
+        return extendedInfo_.startingWindowFlag_;
     }
 
     bool IsRepaintBoundary() const;
@@ -290,13 +341,9 @@ public:
     virtual const RSLayerInfo& GetLayerInfo() const;
     virtual const RectI& GetAbsDrawRect() const
     {
-        return absDrawRect_;
+        return activeInfo_.absDrawRect_;
     }
-
-    void SetAbsDrawRect(RectI& absRect)
-    {
-        absDrawRect_ = absRect;
-    }
+    void SetAbsDrawRect(RectI& absRect);
 
     // surface params
     virtual bool GetOcclusionVisible() const { return true; }
@@ -352,25 +399,18 @@ public:
     // canvas drawing node
     virtual bool IsNeedProcess() const { return true; }
     virtual void SetNeedProcess(bool isNeedProcess) {}
-    virtual bool IsFirstLevelCrossNode() const { return isFirstLevelCrossNode_; }
-    virtual void SetFirstLevelCrossNode(bool firstLevelCrossNode) { isFirstLevelCrossNode_ = firstLevelCrossNode; }
+    virtual bool IsFirstLevelCrossNode() const { return extendedInfo_.isFirstLevelCrossNode_; }
+    virtual void SetFirstLevelCrossNode(bool firstLevelCrossNode) { extendedInfo_.isFirstLevelCrossNode_ = firstLevelCrossNode; }
     CrossNodeOffScreenRenderDebugType GetCrossNodeOffScreenStatus() const
     {
-        return isCrossNodeOffscreenOn_;
+        return baseInfo_.isCrossNodeOffscreenOn_;
     }
-    void SetCrossNodeOffScreenStatus(CrossNodeOffScreenRenderDebugType isCrossNodeOffScreenOn)
-    {
-        isCrossNodeOffscreenOn_ = isCrossNodeOffScreenOn;
-    }
+    void SetCrossNodeOffScreenStatus(CrossNodeOffScreenRenderDebugType isCrossNodeOffScreenOn);
 
-    void SetAbsRotation(float degree)
-    {
-        absRotation_ = degree;
-    }
-
+    void SetAbsRotation(float degree);
     float GetAbsRotation() const
     {
-        return absRotation_;
+        return activeInfo_.absRotation_;
     }
 
     bool HasUnobscuredUEC() const;
@@ -394,66 +434,14 @@ protected:
     std::bitset<RSRenderParamsDirtyType::MAX_DIRTY_TYPE> dirtyType_;
 
 private:
-    NodeId id_;
-    RSRenderParamsType paramsType_ = RSRenderParamsType::RS_PARAM_DEFAULT;
-    RSRenderNodeType renderNodeType_ = RSRenderNodeType::RS_NODE;
+    RSBaseInfo baseInfo_;
+    RSActiveInfo activeInfo_;
+    RSGeometryInfo geometryInfo_;
+    RSTreeInfo treeInfo_;
+    RSPrivateInfo privateInfo_;
+    RSExtendedInfo extendedInfo_;
     Drawing::Matrix matrix_;
-    Drawing::RectF boundsRect_;
-    Drawing::RectF frameRect_;
-    float alpha_ = 1.0f;
-    float globalAlpha_ = 1.0f;
-    // this rect should map display coordination
-    RectF localDrawRect_;
-    RectI absDrawRect_;
-    Vector2f cacheSize_;
-    Gravity frameGravity_ = Gravity::CENTER;
-    // default 1.0f means max available headroom
-    float hdrBrightness_ = 1.0f;
-    bool freezeFlag_ = false;
-    bool childHasVisibleEffect_ = false;
-    bool childHasVisibleFilter_ = false;
-    bool hasSandBox_ = false;
-    bool isDrawingCacheChanged_ = false;
-    std::atomic_bool isNeedUpdateCache_ = false;
-    bool drawingCacheIncludeProperty_ = false;
-    bool isInBlackList_ = false;
-    bool isSnapshotSkipLayer_ = false;
-    bool shouldPaint_ = false;
-    bool contentEmpty_  = false;
-    std::atomic_bool canvasDrawingNodeSurfaceChanged_ = false;
-    bool alphaOffScreen_ = false;
-    Drawing::Rect shadowRect_;
     RSDrawingCacheType drawingCacheType_ = RSDrawingCacheType::DISABLED_CACHE;
-    DirtyRegionInfoForDFX dirtyRegionInfoForDFX_;
-    std::shared_ptr<RSFilter> foregroundFilterCache_ = nullptr;
-    bool isOpincSuggestFlag_ = false;
-    bool isOpincSupportFlag_ = false;
-    bool isOpincRootFlag_ = false;
-    bool isOpincStateChanged_ = false;
-    bool startingWindowFlag_ = false;
-    bool needFilter_ = false;
-    bool effectNodeShouldPaint_ = false;
-    bool hasGlobalCorner_ = false;
-    bool hasBlurFilter_ = false;
-    SurfaceParam surfaceParams_;
-    NodeId firstLevelNodeId_ = INVALID_NODEID;
-    NodeId uifirstRootNodeId_ = INVALID_NODEID;
-    bool isFirstLevelCrossNode_ = false;
-    DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr cloneSourceDrawable_;
-    CrossNodeOffScreenRenderDebugType isCrossNodeOffscreenOn_ = CrossNodeOffScreenRenderDebugType::ENABLE;
-    // The angle at which the node rotates about the Z-axis
-    float absRotation_ = 0.f;
-    bool hasUnobscuredUEC_ = false;
-
-    // [Attention] Only used in PC window resize scene now
-    DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr linkedRootNodeDrawable_;
-    bool windowKeyframeEnabled_ = false;
-    bool needSwapBuffer_ = false;
-    Drawing::RectF cacheNodeFrameRect_;
-    bool isRepaintBoundary_ = false;
-
-    // used for DFX
-    bool isOnTheTree_ = false;
 };
 } // namespace OHOS::Rosen
 #endif // RENDER_SERVICE_BASE_PARAMS_RS_RENDER_PARAMS_H
