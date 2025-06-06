@@ -252,19 +252,6 @@ HWTEST_F(RenderContextTest, PixelFormatTest001, Level1)
 }
 
 /**
- * @tc.name: DiscodingTest001
- * @tc.desc: Verify the SetPixelFormatTest and GetPixelFormat of RenderContextTest
- * @tc.type: FUNC
- */
-HWTEST_F(RenderContextTest, DiscodingTest001, Level1)
-{
-    RenderContext* renderContext = new RenderContext();
-    EXPECT_NE(renderContext, nullptr);
-    delete renderContext;
-    renderContext = nullptr;
-}
-
-/**
  * @tc.name: CreatePbufferSurfaceTest001
  * @tc.desc: Verify the SetPixelFormatTest and GetPixelFormat of RenderContextTest
  * @tc.type: FUNC

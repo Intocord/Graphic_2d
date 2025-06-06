@@ -63,34 +63,22 @@ RSBaseRenderEngine::~RSBaseRenderEngine() noexcept
 {
 }
 
-void RSBaseRenderEngine::Init(bool independentContext)
+void RSBaseRenderEngine::Init()
 {
-    (void)independentContext;
 #if (defined RS_ENABLE_GL) || (defined RS_ENABLE_VK)
-    renderContext_ = std::make_shared<RenderContext>();
-#ifdef RS_ENABLE_GL
-    if (!RSSystemProperties::IsUseVulkan()) {
+    renderContext_ = RenderContext::Create();
+    if (renderContext_) {
         renderContext_->InitializeEglContext();
+        if (RSUniRenderJudgement::IsUniRender()) {
+            RS_LOGI("RSRenderEngine::RSRenderEngine set new cacheDir");
+            renderContext_->SetUniRenderMode(true);
+        }
     }
-#endif
-    if (RSUniRenderJudgement::IsUniRender()) {
-        RS_LOGI("RSRenderEngine::RSRenderEngine set new cacheDir");
-        renderContext_->SetUniRenderMode(true);
-    }
-#if defined(RS_ENABLE_VK)
-    if (RSSystemProperties::IsUseVulkan()) {
-        skContext_ = RsVulkanContext::GetSingleton().CreateDrawingContext();
-        vkImageManager_ = std::make_shared<RSVkImageManager>();
-        renderContext_->SetUpGpuContext(skContext_);
-    } else {
-        renderContext_->SetUpGpuContext();
-    }
-#else
     renderContext_->SetUpGpuContext();
-#endif
 #endif // RS_ENABLE_GL || RS_ENABLE_VK
 #if (defined(RS_ENABLE_EGLIMAGE) && defined(RS_ENABLE_GPU))
-    eglImageManager_ = std::make_shared<RSEglImageManager>(renderContext_->GetEGLDisplay());
+    eglImageManager_ = std::make_shared<RSEglImageManager>(
+        std::static_pointer_cast<RenderContextGL>(renderContext_)->GetEGLDisplay());
 #endif // RS_ENABLE_EGLIMAGE
 #ifdef RS_ENABLE_VK
     if (RSSystemProperties::IsUseVulkan()) {
@@ -110,18 +98,8 @@ void RSBaseRenderEngine::ResetCurrentContext()
         RS_LOGE("This render context is nullptr.");
         return;
     }
+    renderContext_->AbandonContext();
 #endif
-#if (defined RS_ENABLE_GL)
-    if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
-        renderContext_->ShareMakeCurrentNoSurface(EGL_NO_CONTEXT);
-    }
-#endif
-
-#if defined(RS_ENABLE_VK) // end RS_ENABLE_GL and enter RS_ENABLE_VK
-    if (RSSystemProperties::IsUseVulkan()) {
-        renderContext_->AbandonContext();
-    }
-#endif // end RS_ENABLE_GL and RS_ENABLE_VK
 }
 
 bool RSBaseRenderEngine::NeedForceCPU(const std::vector<LayerInfoPtr>& layers)
@@ -225,23 +203,20 @@ std::unique_ptr<RSRenderFrame> RSBaseRenderEngine::RequestFrame(
     const BufferRequestConfig& config, bool forceCPU, bool useAFBC,
     const FrameContextConfig& frameContextConfig)
 {
-#ifdef RS_ENABLE_VK
     if (RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN ||
         RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR) {
-        skContext_ = RsVulkanContext::GetSingleton().CreateDrawingContext();
         if (renderContext_ == nullptr) {
             return nullptr;
         }
-        renderContext_->SetUpGpuContext(skContext_);
+        renderContext_->SetUpGpuContext();
     }
-#endif
     if (rsSurface == nullptr) {
         RS_LOGE("RSBaseRenderEngine::RequestFrame: surface is null!");
         return nullptr;
     }
     RS_OPTIONAL_TRACE_BEGIN("RSBaseRenderEngine::RequestFrame(RSSurface)");
 #ifdef RS_ENABLE_VK
-    RSTagTracker tagTracker(skContext_, RSTagTracker::TAGTYPE::TAG_ACQUIRE_SURFACE);
+    RSTagTracker tagTracker(GetSkContext(), RSTagTracker::TAGTYPE::TAG_ACQUIRE_SURFACE);
 #endif
     rsSurface->SetColorSpace(config.colorGamut);
     rsSurface->SetSurfacePixelFormat(config.format);
@@ -263,15 +238,9 @@ std::unique_ptr<RSRenderFrame> RSBaseRenderEngine::RequestFrame(
     rsSurface->SetSurfaceBufferUsage(bufferUsage);
 
     // check if we can use GPU context
-#ifdef RS_ENABLE_GL
-    if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL &&
-        renderContext_ != nullptr) {
+#if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
+    if (renderContext_ != nullptr) {
         rsSurface->SetRenderContext(renderContext_.get());
-    }
-#endif
-#ifdef RS_ENABLE_VK
-    if (RSSystemProperties::IsUseVulkan() && skContext_ != nullptr) {
-        std::static_pointer_cast<RSSurfaceOhosVulkan>(rsSurface)->SetSkContext(skContext_);
     }
 #endif
     auto surfaceFrame = rsSurface->RequestFrame(config.width, config.height, 0, useAFBC,
