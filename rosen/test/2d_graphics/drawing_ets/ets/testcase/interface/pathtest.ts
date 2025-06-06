@@ -372,3 +372,173 @@ export class PathGetPathIterator extends TestBase {
     canvas.drawPath(path);
   }
 }
+export class PathApproximate extends TestBase {
+  public constructor() {
+    super();
+  }
+
+  public OnTestFunction(canvas: drawing.Canvas) {
+    let path: drawing.Path = new drawing.Path();
+    path.moveTo(10, 10);
+    path.lineTo(50, 30);
+    path.arcTo(100, 100, 800, 800, 0, 359);
+    path.cubicTo(200, 50, 300, 100, 500, 500);
+    path.quadTo(150, 150, 200, 0);
+    path.conicTo(350, 350, 500, 550, 0.5);
+    let points: number[] = path.approximate(0.1);
+    let pen = new drawing.Pen();
+    let approximatePath: drawing.Path = new drawing.Path();
+    for (let i = 0; i < points.length; i += 3) {
+      if (i == 0) {
+        approximatePath.moveTo(points[i+1], points[i+2]);
+      } else {
+        approximatePath.lineTo(points[i+1], points[i+2]);
+      }
+    }
+    pen.setColor({ alpha: 0xFF, red: 0xFF, green: 0x00, blue: 0xFF });
+    pen.setStrokeWidth(5.0);
+    canvas.attachPen(pen);
+    canvas.drawPath(approximatePath);
+  }
+
+  public OnTestPerformance(canvas: drawing.Canvas) {
+    let path: drawing.Path = new drawing.Path();
+    path.moveTo(10, 10);
+    path.lineTo(50, 30);
+    path.arcTo(100, 100, 800, 800, 0, 359);
+    path.cubicTo(200, 50, 300, 100, 500, 500);
+    path.quadTo(150, 150, 200, 0);
+    path.conicTo(350, 350, 500, 550, 0.5);
+    let points: number[] = [];
+    for (let i = 0; i < this.testCount_; i++) {
+      points = path.approximate(0.1);
+    }
+    let pen = new drawing.Pen();
+    let approximatePath: drawing.Path = new drawing.Path();
+    for (let i = 0; i < points.length; i += 3) {
+      if (i == 0) {
+        approximatePath.moveTo(points[i+1], points[i+2]);
+      } else {
+        approximatePath.lineTo(points[i+1], points[i+2]);
+      }
+    }
+    pen.setColor({ alpha: 0xFF, red: 0xFF, green: 0x00, blue: 0xFF });
+    pen.setStrokeWidth(5.0);
+    canvas.attachPen(pen);
+    canvas.drawPath(approximatePath);
+  }
+}
+
+export class PathInterpolate extends TestBase {
+  public constructor() {
+    super();
+  }
+
+  public OnTestFunction(canvas: drawing.Canvas) {
+    let pen =new drawing.Pen();
+    pen.setStrokeWidth(5.0);
+    let path: drawing.Path = new drawing.Path();
+    path.moveTo(50, 50);
+    path.lineTo(100, 150);
+    path.quadTo(300, 200, 350, 400);
+    let other: drawing.Path = new drawing.Path();
+    other.moveTo(100, 50);
+    other.lineTo(200, 300);
+    other.quadTo(300, 350, 500, 800);
+    let interpolatedPath: drawing.Path = new drawing.Path();
+    let result = path.interpolate(other, 0.5, interpolatedPath);
+    if (result) {
+      console.log(TAG, 'PathInterpolate OnTestFunction true');
+    } else {
+      console.log(TAG, 'PathInterpolate OnTestFunction false');
+    }
+    pen.setColor({ alpha: 0xFF, red: 0x00, green: 0xFF, blue: 0x00 });
+    pen.setStrokeWidth(5.0);
+    canvas.attachPen(pen);
+    canvas.drawPath(interpolatedPath);
+  }
+
+  public OnTestPerformance(canvas: drawing.Canvas) {
+    let pen = new drawing.Pen();
+    pen.setStrokeWidth(5.0);
+    let path: drawing.Path = new drawing.Path();
+    path.moveTo(50, 50);
+    path.lineTo(100, 150);
+    path.quadTo(300, 200, 350, 400);
+    let other: drawing.Path = new drawing.Path();
+    other.moveTo(100, 50);
+    other.lineTo(200, 300);
+    other.quadTo(300, 350, 500, 800);
+    let interpolatedPath: drawing.Path = new drawing.Path();
+    let result = false;
+    for (let i = 0; i < this.testCount_; i++) {
+      result = path.interpolate(other, 1.0, interpolatedPath)
+    }
+    if (result) {
+      console.log(TAG, 'PathInterpolate OnTestPerformance true');
+    } else {
+      console.log(TAG, 'PathInterpolate OnTestPerformance false');
+    }
+    pen.setColor({ alpha: 0xFF, red: 0x00, green: 0x00, blue: 0xFF });
+    pen.setStrokeWidth(5.0);
+    canvas.attachPen(pen);
+    canvas.drawPath(interpolatedPath);
+  }
+}
+
+export class PathIsInterpolate extends TestBase {
+  public constructor() {
+    super();
+  }
+
+  public OnTestFunction(canvas: drawing.Canvas) {
+    let pen = new drawing.Pen();
+    pen.setStrokeWidth(5.0);
+    let path: drawing.Path = new drawing.Path();
+    path.lineTo(100, 150);
+    path.conicTo(350, 150, 400, 400, 0.5);
+    let other: drawing.Path = new drawing.Path();
+    other.lineTo(10, 50);
+    path.conicTo(550, 150, 600, 600, 0.5);
+    let result = path.isInterpolate(other);
+    if (result) {
+      console.log(TAG, 'PathIsInterpolate OnTestFunction true');
+    } else {
+      console.log(TAG, 'PathIsInterpolate OnTestFunction false');
+    }
+    pen.setColor({ alpha: 0xFF, red: 0xFF, green: 0x00, blue: 0x00 });
+    canvas.attachPen(pen);
+    canvas.drawPath(path);
+    pen.setColor({ alpha: 0xFF, red: 0x00, green: 0xFF, blue: 0x00 });
+    pen.setStrokeWidth(5.0);
+    canvas.attachPen(pen);
+    canvas.drawPath(other);
+  }
+
+  public OnTestPerformance(canvas: drawing.Canvas) {
+    let pen = new drawing.Pen();
+    pen.setStrokeWidth(5.0);
+    let path: drawing.Path = new drawing.Path();
+    path.lineTo(100, 150);
+    path.conicTo(350, 150, 400, 400, 0.5);
+    let other: drawing.Path = new drawing.Path();
+    other.lineTo(10, 50);
+    path.conicTo(550, 150, 600, 600, 0.5);
+    let result = false;
+    for (let i = 0; i < this.testCount_; i++) {
+      result = path.isInterpolate(other);
+    }
+    if (result) {
+      console.log(TAG, 'PathIsInterpolate OnTestPerformance true');
+    } else {
+      console.log(TAG, 'PathIsInterpolate OnTestPerformance false');
+    }
+    pen.setColor({ alpha: 0xFF, red: 0xFF, green: 0x00, blue: 0x00 });
+    canvas.attachPen(pen);
+    canvas.drawPath(path);
+    pen.setColor({ alpha: 0xFF, red: 0x00, green: 0xFF, blue: 0x00 });
+    pen.setStrokeWidth(5.0);
+    canvas.attachPen(pen);
+    canvas.drawPath(other);
+  }
+}

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2024-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -342,4 +342,283 @@ void FunctionPathArcToTest::OnTestFunction(OH_Drawing_Canvas* canvas)
     OH_Drawing_CanvasDetachPen(canvas);
     OH_Drawing_PenDestroy(pen);
     OH_Drawing_PathDestroy(path);
+}
+
+/*
+@CaseID:SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_PATH_4101
+@Description:
+    1、OH_Drawing_PathApproximate接口正常入参验证第三个参数为空 获取count
+    2、OH_Drawing_PathApproximate接口正常入参验证第一个参数为空
+    3、OH_Drawing_PathApproximate接口正常入参验证第二个参数小于0
+    4、OH_Drawing_PathApproximate接口正常入参验证第四个参数为空
+    5、OH_Drawing_PathApproximate接口正常入参
+    6、OH_Drawing_PathApproximate接口绘制图形
+@Step:
+    1、demo中第二个选择框覆盖所有模式（cpu-xcomponent、
+    gpu-xcomponent、gpu-xnode）Testcase中输入，Testcase中输入
+    functionPathIsInterpolateTest，点击draw按钮
+@Result:
+    1、deveco打印返回的错误码日志为0
+    2-4、deveco打印返回的错误码日志非0
+    5、deveco打印返回的错误码日志为0
+    6、绘制红色近似路径
+ */
+void FunctionPathApproximateTest::OnTestFunction(OH_Drawing_Canvas* canvas)
+{
+    DRAWING_LOGI("FunctionPathApproximateTest OnTestFunction");
+    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
+    OH_Drawing_PenSetWidth(pen, 3); // 3 for test
+    OH_Drawing_Path* path = OH_Drawing_PathCreate();
+    OH_Drawing_PathMoveTo(path, 10, 10);                       // 10, 10 for test
+    OH_Drawing_PathLineTo(path, 50, 30);                       // 50, 30 for test
+    OH_Drawing_PathArcTo(path, 100, 100, 800, 800, 0, 359);    // 100, 100, 800, 800, 0, 359 for test
+    OH_Drawing_PathCubicTo(path, 200, 50, 300, 100, 500, 500); // 200, 50, 300, 100, 500, 500 for test
+    OH_Drawing_PathQuadTo(path, 150, 150, 200, 0);             // 150, 150, 200, 0 for test
+    OH_Drawing_PathConicTo(path, 350, 350, 500, 550, 0.5);     // 350, 350, 500, 550, 0.5 for test
+    float acceptableError = 0.1f;                              // 0.1f for test
+    uint32_t count = 0;
+    // OH_Drawing_PathApproximate接口正常入参验证第三个参数为空 获取count
+    OH_Drawing_ErrorCode errorCode1 = OH_Drawing_PathApproximate(path, acceptableError, nullptr, &count);
+    DRAWING_LOGE("FunctionPathApproximateTest::OnTestFunction test code1=%{public}d", errorCode1);
+    if (count <= 0) {
+        DRAWING_LOGE("FunctionPathApproximateTest::OnTestFunction count is zero, test failed");
+        OH_Drawing_PenDestroy(pen);
+        OH_Drawing_PathDestroy(path);
+        return;
+    }
+    float* points = new float[count];
+    // OH_Drawing_PathApproximate接口正常入参验证第一个参数为空
+    OH_Drawing_ErrorCode errorCode2 = OH_Drawing_PathApproximate(nullptr, acceptableError, points, &count);
+    DRAWING_LOGE("FunctionPathApproximateTest::OnTestFunction test code2=%{public}d", errorCode2);
+    // OH_Drawing_PathApproximate接口正常入参验证第二个参数小于0
+    OH_Drawing_ErrorCode errorCode3 = OH_Drawing_PathApproximate(path, -1.0f, points, &count);
+    DRAWING_LOGE("FunctionPathApproximateTest::OnTestFunction test code3=%{public}d", errorCode3);
+    // OH_Drawing_PathApproximate接口正常入参验证第四个参数为空
+    OH_Drawing_ErrorCode errorCode4 = OH_Drawing_PathApproximate(path, acceptableError, points, nullptr);
+    DRAWING_LOGE("FunctionPathApproximateTest::OnTestFunction test code4=%{public}d", errorCode4);
+    // OH_Drawing_PathApproximate接口正常入参
+    OH_Drawing_ErrorCode errorCode5 = OH_Drawing_PathApproximate(path, acceptableError, points, &count);
+    DRAWING_LOGE("FunctionPathApproximateTest::OnTestFunction test code5=%{public}d", errorCode5);
+    // OH_Drawing_PathApproximate接口绘制图形
+    OH_Drawing_Path* approximatePath = OH_Drawing_PathCreate();
+    for (uint32_t i = 0; i < count; i += 3) { // 3 for the test
+        if (i == 0) {
+            OH_Drawing_PathMoveTo(approximatePath, points[i + 1], points[i + 2]); // 2 for the test
+        } else {
+            OH_Drawing_PathLineTo(approximatePath, points[i + 1], points[i + 2]); // 2 for the test
+        }
+    }
+    OH_Drawing_PenSetColor(pen, 0xFFFF0000);
+    OH_Drawing_CanvasAttachPen(canvas, pen);
+    OH_Drawing_CanvasDrawPath(canvas, approximatePath);
+    OH_Drawing_CanvasDetachPen(canvas);
+    DRAWING_LOGI("FunctionPathApproximateTest OnTestFunction");
+    // 释放
+    if (points != nullptr) {
+        delete[] points;
+        points = nullptr;
+    }
+    OH_Drawing_PenDestroy(pen);
+    OH_Drawing_PathDestroy(path);
+    OH_Drawing_PathDestroy(approximatePath);
+}
+
+/*
+@CaseID:SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_PATH_4201
+@Description:
+    1、OH_Drawing_PathInterpolate接口正常入参验证第一个参数为空
+    2、OH_Drawing_PathInterpolate接口正常入参验证第二个参数为空
+    3、OH_Drawing_PathInterpolate接口正常入参验证第三个参数为小于0
+    4、OH_Drawing_PathInterpolate接口正常入参验证第三个参数为大于1
+    5、OH_Drawing_PathInterpolate接口正常入参验证第四个参数为空
+    6、OH_Drawing_PathInterpolate接口正常入参验证第五个参数为空
+    7、OH_Drawing_PathInterpolate接口正常入参验证第三个参数为等于0
+    8、OH_Drawing_PathInterpolate接口绘制图形
+    9、OH_Drawing_PathInterpolate接口正常入参验证第三个参数为等于1
+    10、OH_Drawing_PathInterpolate接口绘制图形
+    11、OH_Drawing_PathInterpolate接口正常入参验证第三个参数为等于0.5
+    12、OH_Drawing_PathInterpolate接口绘制图形
+@Step:
+    1、demo中第二个选择框覆盖所有模式（cpu-xcomponent、
+    gpu-xcomponent、gpu-xnode）Testcase中输入，Testcase中输入
+    functionPathInterpolateTest，点击draw按钮
+@Result:
+    1-6、deveco打印插值失败日志
+    7、deveco打印插值成功日志
+    8、绘制插值路径与插值路径一致 红色路径
+    9、deveco打印插值成功日志
+    10、绘制插值路径与被插值路径一致 绿色路径
+    11、deveco打印插值成功日志
+    12、绘制插值路径 蓝色路径
+ */
+void FunctionPathInterpolateTest::OnTestFunction(OH_Drawing_Canvas* canvas)
+{
+    DRAWING_LOGI("FunctionPathInterpolateTest OnTestFunction");
+    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
+    OH_Drawing_PenSetWidth(pen, 10); // 10 for test
+    OH_Drawing_Path* path = OH_Drawing_PathCreate();
+    OH_Drawing_PathMoveTo(path, 50, 50);             // 50, 50 for test
+    OH_Drawing_PathLineTo(path, 100, 150);           // 100, 150 for test
+    OH_Drawing_PathQuadTo(path, 300, 200, 350, 400); // 300, 200, 350, 400 for test
+    OH_Drawing_Path* other = OH_Drawing_PathCreate();
+    OH_Drawing_PathMoveTo(other, 100, 50); // 100, 50 for test
+    OH_Drawing_PathLineTo(other, 200, 300); // 200, 300 for test
+    OH_Drawing_PathQuadTo(other, 300, 350, 500, 800); // 300, 350, 500, 800 for test
+    OH_Drawing_Path* interpolatedPath = OH_Drawing_PathCreate();
+    // OH_Drawing_PathInterpolate接口正常入参验证第一个参数为空
+    bool result1 = false;
+    OH_Drawing_PathInterpolate(nullptr, other, 0.5, &result1, interpolatedPath); // 0.5 for test
+    DRAWING_LOGI("FunctionPathInterpolateTest OnTestFunction result1=%{public}s", result1 ? "true" : "false");
+    // OH_Drawing_PathInterpolate接口正常入参验证第二个参数为空
+    bool result2 = false;
+    OH_Drawing_PathInterpolate(path, nullptr, 0.5, &result2, interpolatedPath); // 0.5 for test
+    DRAWING_LOGI("FunctionPathInterpolateTest OnTestFunction result2=%{public}s", result2 ? "true" : "false");
+    // OH_Drawing_PathInterpolate接口正常入参验证第三个参数为小于0
+    bool result3 = false;
+    OH_Drawing_PathInterpolate(path, other, -1.0, &result3, interpolatedPath); // -1.0 for test
+    DRAWING_LOGI("FunctionPathInterpolateTest OnTestFunction result3=%{public}s", result3 ? "true" : "false");
+    // OH_Drawing_PathInterpolate接口正常入参验证第三个参数为大于1
+    bool result4 = false;
+    OH_Drawing_PathInterpolate(path, other, 2, &result4, interpolatedPath); // 2 for test
+    DRAWING_LOGI("FunctionPathInterpolateTest OnTestFunction result4=%{public}s", result4 ? "true" : "false");
+    // OH_Drawing_PathInterpolate接口正常入参验证第四个参数为空
+    bool result5 = false;
+    OH_Drawing_PathInterpolate(path, other, 0.5, nullptr, interpolatedPath); // 0.5 for test
+    DRAWING_LOGI("FunctionPathInterpolateTest OnTestFunction result5=%{public}s", result5 ? "true" : "false");
+    // OH_Drawing_PathInterpolate接口正常入参验证第五个参数为空
+    bool result6 = false;
+    OH_Drawing_PathInterpolate(path, other, 0.5, &result6, nullptr); // 0.5 for test
+    DRAWING_LOGI("FunctionPathInterpolateTest OnTestFunction result6=%{public}s", result6 ? "true" : "false");
+    // OH_Drawing_PathInterpolate接口正常入参验证第三个参数为等于0
+    bool result7 = false;
+    OH_Drawing_PathInterpolate(path, other, 0.0, &result7, interpolatedPath);
+    DRAWING_LOGI("FunctionPathInterpolateTest OnTestFunction result7=%{public}s", result7 ? "true" : "false");
+    // OH_Drawing_PathInterpolate接口绘制图形
+    OH_Drawing_PenSetColor(pen, 0xFFFF0000);
+    OH_Drawing_CanvasAttachPen(canvas, pen);
+    OH_Drawing_CanvasDrawPath(canvas, interpolatedPath);
+    OH_Drawing_CanvasDetachPen(canvas);
+    OH_Drawing_PathReset(interpolatedPath);
+    // OH_Drawing_PathInterpolate接口正常入参验证第三个参数为等于1
+    bool result8 = false;
+    OH_Drawing_PathInterpolate(path, other, 1.0, &result8, interpolatedPath);
+    DRAWING_LOGI("FunctionPathInterpolateTest OnTestFunction result8=%{public}s", result8 ? "true" : "false");
+    // OH_Drawing_PathInterpolate接口绘制图形
+    OH_Drawing_PenSetColor(pen, 0xFF00FF00);
+    OH_Drawing_CanvasAttachPen(canvas, pen);
+    OH_Drawing_CanvasDrawPath(canvas, interpolatedPath);
+    OH_Drawing_CanvasDetachPen(canvas);
+    OH_Drawing_PathReset(interpolatedPath);
+    // OH_Drawing_PathInterpolate接口正常入参验证第三个参数为等于0.5
+    bool result9 = false;
+    OH_Drawing_PathInterpolate(path, other, 0.5, &result9, interpolatedPath); // 0.5 for test
+    DRAWING_LOGI("FunctionPathInterpolateTest OnTestFunction result9=%{public}s", result9 ? "true" : "false");
+    // OH_Drawing_PathInterpolate接口绘制图形
+    OH_Drawing_PenSetColor(pen, 0xFF0000FF);
+    OH_Drawing_CanvasAttachPen(canvas, pen);
+    OH_Drawing_CanvasDrawPath(canvas, interpolatedPath);
+    OH_Drawing_CanvasDetachPen(canvas);
+    DRAWING_LOGI("FunctionPathInterpolateTest OnTestFunction");
+    OH_Drawing_PenDestroy(pen);
+    OH_Drawing_PathDestroy(path);
+    OH_Drawing_PathDestroy(other);
+    OH_Drawing_PathDestroy(interpolatedPath);
+}
+
+/*
+@CaseID:SUB_BASIC_GRAPHICS_FUNCTION_DRAWING_NDK_PATH_4301
+@Description:
+    1、OH_Drawing_PathIsInterpolate接口正常入参验证第一个参数为空
+    2、OH_Drawing_PathIsInterpolate接口正常入参验证第二个参数为空
+    3、OH_Drawing_PathIsInterpolate接口正常入参验证第三个参数为空
+    4、OH_Drawing_PathIsInterpolate接口正常入参（两个路径相同结构不同）
+    5、OH_Drawing_PathIsInterpolate接口正常入参（两个路径相同结构，不同顺序）
+    6、OH_Drawing_PathIsInterpolate接口正常入参（两个路径相同结构与顺序）
+    7、OH_Drawing_PathIsInterpolate接口正常入参（两个路径相同结构与顺序，Conic权重不一致）
+    8、OH_Drawing_PathIsInterpolate接口正常入参（两个路径相同结构与顺序，Conic权重一致）
+    9、OH_Drawing_PathIsInterpolate接口绘制图形
+@Step:
+    1、demo中第二个选择框覆盖所有模式（cpu-xcomponent、
+    gpu-xcomponent、gpu-xnode）Testcase中输入，Testcase中输入
+    functionPathIsInterpolateTest，点击draw按钮
+@Result:
+    1-5、deveco打印路径是否插值兼容失败日志
+    6、deveco打印路径是否插值兼容成功日志
+    7、deveco打印路径是否插值兼容失败日志
+    8、deveco打印路径是否插值兼容成功日志
+    9、绘制路径 红色和绿色路径
+ */
+void FunctionPathIsInterpolateTest::OnTestFunction(OH_Drawing_Canvas* canvas)
+{
+    DRAWING_LOGI("FunctionPathIsInterpolateTest OnTestFunction");
+    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
+    OH_Drawing_PenSetWidth(pen, 10); // 10 for test
+    OH_Drawing_Path* path = OH_Drawing_PathCreate();
+    OH_Drawing_PathMoveTo(path, 50, 50);             // 50, 50 for test
+    OH_Drawing_PathLineTo(path, 100, 150);           // 100, 150 for test
+    OH_Drawing_PathQuadTo(path, 300, 200, 350, 400); // 300, 200, 350, 400 for test
+    OH_Drawing_Path* other = OH_Drawing_PathCreate();
+    OH_Drawing_PathMoveTo(other, 100, 50);  // 100, 50 for test
+    OH_Drawing_PathLineTo(other, 200, 300); // 200, 300 for test
+    // OH_Drawing_PathIsInterpolate接口正常入参验证第一个参数为空
+    bool result1 = false;
+    OH_Drawing_PathIsInterpolate(nullptr, other, &result1);
+    DRAWING_LOGI("FunctionPathIsInterpolateTest OnTestFunction result1=%{public}s", result1 ? "true" : "false");
+    // OH_Drawing_PathIsInterpolate接口正常入参验证第二个参数为空
+    bool result2 = false;
+    OH_Drawing_PathIsInterpolate(path, nullptr, &result2);
+    DRAWING_LOGI("FunctionPathIsInterpolateTest OnTestFunction result2=%{public}s", result2 ? "true" : "false");
+    // OH_Drawing_PathIsInterpolate接口正常入参验证第三个参数为空
+    bool result3 = false;
+    OH_Drawing_PathIsInterpolate(path, other, nullptr);
+    DRAWING_LOGI("FunctionPathIsInterpolateTest OnTestFunction result3=%{public}s", result3 ? "true" : "false");
+    // OH_Drawing_PathIsInterpolate接口正常入参（两个路径相同结构不同）
+    bool result4 = false;
+    OH_Drawing_PathIsInterpolate(path, other, &result4);
+    DRAWING_LOGI("FunctionPathIsInterpolateTest OnTestFunction result4=%{public}s", result4 ? "true" : "false");
+    // OH_Drawing_PathIsInterpolate接口正常入参（两个路径相同结构，不同顺序）
+    bool result5 = false;
+    OH_Drawing_PathReset(other);
+    OH_Drawing_PathMoveTo(other, 50, 50);             // 50, 50 for test
+    OH_Drawing_PathQuadTo(other, 100, 200, 350, 400); // 100, 200, 350, 400 for test
+    OH_Drawing_PathLineTo(other, 500, 550);           // 500, 550 for test
+    OH_Drawing_PathIsInterpolate(path, other, &result5);
+    DRAWING_LOGI("FunctionPathIsInterpolateTest OnTestFunction result5=%{public}s", result5 ? "true" : "false");
+    // OH_Drawing_PathIsInterpolate接口正常入参（两个路径相同结构与顺序）
+    bool result6 = false;
+    OH_Drawing_PathReset(other);
+    OH_Drawing_PathMoveTo(other, 50, 50);             // 50, 50 for test
+    OH_Drawing_PathLineTo(other, 100, 150);           // 100, 150 for test
+    OH_Drawing_PathQuadTo(other, 300, 200, 350, 400); // 300, 200, 350, 400 for test
+    OH_Drawing_PathIsInterpolate(path, other, &result6);
+    DRAWING_LOGI("FunctionPathIsInterpolateTest OnTestFunction result6=%{public}s", result6 ? "true" : "false");
+    // OH_Drawing_PathIsInterpolate接口正常入参（两个路径相同结构与顺序，Conic权重不一致）
+    bool result7 = false;
+    OH_Drawing_PathConicTo(path, 350, 150, 400, 400, 0.1f);  // 350, 150, 400, 400, 0.1f for test
+    OH_Drawing_PathConicTo(other, 550, 150, 600, 600, 0.5f); // 550, 150, 600, 600, 0.5f for test
+    OH_Drawing_PathIsInterpolate(path, other, &result7);
+    DRAWING_LOGI("FunctionPathIsInterpolateTest OnTestFunction result7=%{public}s", result7 ? "true" : "false");
+    // OH_Drawing_PathIsInterpolate接口正常入参（两个路径相同结构与顺序，Conic权重一致）
+    bool result8 = false;
+    OH_Drawing_PathReset(path);
+    OH_Drawing_PathReset(other);
+    OH_Drawing_PathLineTo(path, 100, 150);                   // 100, 150 for test
+    OH_Drawing_PathConicTo(path, 350, 150, 400, 400, 0.5f);  // 350, 150, 400, 400, 0.5f for test
+    OH_Drawing_PathLineTo(other, 10, 50);                    // 10, 50 for test
+    OH_Drawing_PathConicTo(other, 550, 150, 600, 600, 0.5f); // 550, 150, 600, 600, 0.5f for test
+    OH_Drawing_PathIsInterpolate(path, other, &result8);
+    DRAWING_LOGI("FunctionPathIsInterpolateTest OnTestFunction result8=%{public}s", result8 ? "true" : "false");
+    // OH_Drawing_PathIsInterpolate接口绘制图形
+    OH_Drawing_PenSetColor(pen, 0xFFFF0000);
+    OH_Drawing_CanvasAttachPen(canvas, pen);
+    OH_Drawing_CanvasDrawPath(canvas, path);
+    OH_Drawing_CanvasDetachPen(canvas);
+    OH_Drawing_PenSetColor(pen, 0xFF00FF00);
+    OH_Drawing_CanvasAttachPen(canvas, pen);
+    OH_Drawing_CanvasDrawPath(canvas, other);
+    OH_Drawing_CanvasDetachPen(canvas);
+    DRAWING_LOGI("FunctionPathIsInterpolateTest OnTestFunction");
+    OH_Drawing_PenDestroy(pen);
+    OH_Drawing_PathDestroy(path);
+    OH_Drawing_PathDestroy(other);
 }

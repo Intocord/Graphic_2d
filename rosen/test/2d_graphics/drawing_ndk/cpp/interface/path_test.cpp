@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2024-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -621,4 +621,109 @@ void PathAddPathWithOffsetAndMode::OnTestPerformance(OH_Drawing_Canvas* canvas)
     OH_Drawing_CanvasDrawPath(canvas, path);
     OH_Drawing_PathDestroy(path);
     OH_Drawing_PathDestroy(srcPath);
+}
+
+void PathApproximate::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
+    OH_Drawing_PenSetWidth(pen, 10); // 10 for test
+    OH_Drawing_Path* path = OH_Drawing_PathCreate();
+    OH_Drawing_PathMoveTo(path, 10, 10);                       // 10, 10 for test
+    OH_Drawing_PathLineTo(path, 50, 30);                       // 50, 30 for test
+    OH_Drawing_PathArcTo(path, 100, 100, 800, 800, 0, 359);    // 100, 100, 800, 800, 0, 359 for test
+    OH_Drawing_PathCubicTo(path, 200, 50, 300, 100, 500, 500); // 200, 50, 300, 100, 500, 500 for test
+    OH_Drawing_PathQuadTo(path, 150, 150, 200, 0);             // 150, 150, 200, 0 for test
+    OH_Drawing_PathConicTo(path, 350, 350, 500, 550, 0.5);     // 350, 350, 500, 550, 0.5 for test
+    float acceptableError = 5.0f;
+    uint32_t count = 0;
+    OH_Drawing_ErrorCode errorCode = OH_DRAWING_SUCCESS;
+    errorCode = OH_Drawing_PathApproximate(path, acceptableError, nullptr, &count);
+    DRAWING_LOGE("PathApproximate::OnTestPerformance test code=%{public}d", errorCode);
+    if (count <= 0) {
+        DRAWING_LOGE("PathApproximate::OnTestPerformance count is zero, cannot draw path");
+        OH_Drawing_PenDestroy(pen);
+        OH_Drawing_PathDestroy(path);
+        return;
+    }
+    float* points = new float[count];
+    for (int i = 0; i < testCount_; i++) {
+        errorCode = OH_Drawing_PathApproximate(path, acceptableError, points, &count);
+    }
+    DRAWING_LOGE("PathApproximate::OnTestPerformance test code=%{public}d", errorCode);
+    OH_Drawing_Path* approximatePath = OH_Drawing_PathCreate();
+    for (uint32_t i = 0; i < count; i += 3) { // 3 for the test
+        if (i == 0) {
+            OH_Drawing_PathMoveTo(approximatePath, points[i + 1], points[i + 2]); // 2 for the test
+        } else {
+            OH_Drawing_PathLineTo(approximatePath, points[i + 1], points[i + 2]); // 2 for the test
+        }
+    }
+    OH_Drawing_PenSetColor(pen, 0xFFFF0000);
+    OH_Drawing_CanvasAttachPen(canvas, pen);
+    OH_Drawing_CanvasDrawPath(canvas, approximatePath);
+    OH_Drawing_CanvasDetachPen(canvas);
+    // 释放
+    if (points != nullptr) {
+        delete[] points;
+        points = nullptr;
+    }
+    OH_Drawing_PenDestroy(pen);
+    OH_Drawing_PathDestroy(path);
+    OH_Drawing_PathDestroy(approximatePath);
+}
+
+void PathInterpolate::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
+    OH_Drawing_PenSetWidth(pen, 10); // 10 for test
+    OH_Drawing_Path* path = OH_Drawing_PathCreate();
+    OH_Drawing_PathMoveTo(path, 250, 50);                   // 250, 50 for test
+    OH_Drawing_PathLineTo(path, 300, 300);                  // 300, 300 for test
+    OH_Drawing_PathConicTo(path, 350, 350, 400, 400, 0.5f); // 350, 350, 400, 400, 0.5f for test
+    OH_Drawing_Path* other = OH_Drawing_PathCreate();
+    OH_Drawing_PathMoveTo(other, 300, 50);                   // 300, 50 for test
+    OH_Drawing_PathLineTo(other, 200, 300);                  // 200, 300 for test
+    OH_Drawing_PathConicTo(other, 350, 350, 500, 550, 0.5f); // 350, 350, 500, 550, 0.5f for test
+    OH_Drawing_Path* interpolatedPath = OH_Drawing_PathCreate();
+    bool result = false;
+    for (int i = 0; i < testCount_; i++) {
+        OH_Drawing_PathInterpolate(path, other, 0.5, &result, interpolatedPath); // 0.5f for test
+    }
+    DRAWING_LOGI("PathInterpolate::OnTestPerformance result=%{public}s", result ? "true" : "false");
+    OH_Drawing_PenSetColor(pen, 0xFF0000FF);
+    OH_Drawing_CanvasAttachPen(canvas, pen);
+    OH_Drawing_CanvasDrawPath(canvas, interpolatedPath);
+    OH_Drawing_CanvasDetachPen(canvas);
+    OH_Drawing_PenDestroy(pen);
+    OH_Drawing_PathDestroy(path);
+    OH_Drawing_PathDestroy(other);
+    OH_Drawing_PathDestroy(interpolatedPath);
+}
+
+void PathIsInterpolate::OnTestPerformance(OH_Drawing_Canvas* canvas)
+{
+    OH_Drawing_Pen* pen = OH_Drawing_PenCreate();
+    OH_Drawing_PenSetWidth(pen, 10); // 10 for test
+    OH_Drawing_Path* path = OH_Drawing_PathCreate();
+    OH_Drawing_Path* other = OH_Drawing_PathCreate();
+    OH_Drawing_PathMoveTo(path, 0, 0);
+    OH_Drawing_PathLineTo(path, 100, 100);  // 100, 100 for test
+    OH_Drawing_PathMoveTo(other, 100, 10);  // 100, 10 for test
+    OH_Drawing_PathLineTo(other, 200, 200); // 200, 200 for test
+    bool result = false;
+    for (int i = 0; i < testCount_; i++) {
+        OH_Drawing_PathIsInterpolate(path, other, &result);
+    }
+    DRAWING_LOGI("PathIsInterpolate::OnTestPerformance result=%{public}s", result ? "true" : "false");
+    OH_Drawing_PenSetColor(pen, 0xFFFF0000);
+    OH_Drawing_CanvasAttachPen(canvas, pen);
+    OH_Drawing_CanvasDrawPath(canvas, path);
+    OH_Drawing_CanvasDetachPen(canvas);
+    OH_Drawing_PenSetColor(pen, 0xFF00FF00);
+    OH_Drawing_CanvasAttachPen(canvas, pen);
+    OH_Drawing_CanvasDrawPath(canvas, other);
+    OH_Drawing_CanvasDetachPen(canvas);
+    OH_Drawing_PenDestroy(pen);
+    OH_Drawing_PathDestroy(path);
+    OH_Drawing_PathDestroy(other);
 }

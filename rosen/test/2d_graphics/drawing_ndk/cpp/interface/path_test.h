@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2024-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -379,6 +379,31 @@ class PathContains : public TestBase {
 public:
     explicit PathContains(int type) : TestBase(type) {};
     ~PathContains() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+
+class PathApproximate : public TestBase {
+public:
+    explicit PathApproximate(int type) : TestBase(type) {};
+    ~PathApproximate() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+class PathInterpolate : public TestBase {
+public:
+    explicit PathInterpolate(int type) : TestBase(type) {};
+    ~PathInterpolate() override {};
+
+protected:
+    void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
+};
+class PathIsInterpolate : public TestBase {
+public:
+    explicit PathIsInterpolate(int type) : TestBase(type) {};
+    ~PathIsInterpolate() override {};
 
 protected:
     void OnTestPerformance(OH_Drawing_Canvas* canvas) override;
