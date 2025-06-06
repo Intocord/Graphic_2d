@@ -17,6 +17,8 @@
 
 #include <unordered_map>
 
+#include "platform/common/rs_log.h"
+
 namespace OHOS {
 namespace Rosen {
 using FilterCreator = std::function<std::shared_ptr<RSNGRenderFilterBase>()>;
