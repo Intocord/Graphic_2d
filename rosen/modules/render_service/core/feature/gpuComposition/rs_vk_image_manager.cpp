@@ -122,7 +122,7 @@ bool RSVkImageManager::WaitVKSemaphore(Drawing::Surface *drawingSurface, const s
     return true;
 }
 
-std::shared_ptr<ImageResource> RSVkImageManager::MapImageFromSurfaceBuffer(MapImageParams& params)
+std::shared_ptr<ImageResource> RSVkImageManager::MapImageFromSurfaceBuffer(MapImageParams params)
 {
     auto* vkParams = std::get_if<VkMapImageParams>(&params);
     if (vkParams == nullptr) {

@@ -119,9 +119,9 @@ public:
 
     virtual ~RSImageManager() = default;
 
-    using MapImageParams = std::variant<std::reference_wrapper<VkMapImageParams>,
-                                        std::reference_wrapper<EglMapImageParams>>;
-    virtual std::shared_ptr<ImageResource> MapImageFromSurfaceBuffer(MapImageParams& params) = 0;
+    using MapImageParams = std::variant<std::unique_ptr<VkMapImageParams>,
+                                        std::unique_ptr<EglMapImageParams>>;
+    virtual std::shared_ptr<ImageResource> MapImageFromSurfaceBuffer(MapImageParams params) = 0;
     virtual void UnMapImageFromSurfaceBuffer(int32_t seqNum) = 0;
     virtual std::shared_ptr<ImageResource> CreateImageCacheFromBuffer(const sptr<OHOS::SurfaceBuffer>& buffer,
         const sptr<SyncFence>& acquireFence) = 0;

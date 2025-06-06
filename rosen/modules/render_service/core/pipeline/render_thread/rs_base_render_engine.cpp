@@ -163,7 +163,7 @@ std::shared_ptr<Drawing::Image> RSBaseRenderEngine::CreateEglImageFromBuffer(RSP
     }
 #endif // RS_ENABLE_VK
     auto imageSource = imageManager_->MapImageFromSurfaceBuffer(
-        EglMapImageParams{buffer, acquireFence, threadIndex});
+        std::move(std::make_unique<EglMapImageParams>(buffer, acquireFence, threadIndex));
     if (imageSource == nullptr) {
         RS_LOGE("RSBaseRenderEngine::MapImageFromSurfaceBuffer failed!");
         return nullptr;
@@ -691,8 +691,9 @@ std::shared_ptr<Drawing::Image> RSBaseRenderEngine::CreateImageFromBuffer(RSPain
 
 #ifdef RS_ENABLE_VK
     if (RSSystemProperties::IsUseVulkan()) {
-        auto imageCache = imageManager_->MapImageFromSurfaceBuffer(VkMapImageParams{params.buffer,
-            params.acquireFence, params.threadIndex, canvas.GetSurface()});
+        auto imageCache = imageManager_->MapImageFromSurfaceBuffer(
+            std::move(std::make_unique<VkMapImageParams>(params.buffer,
+            params.acquireFence, params.threadIndex, canvas.GetSurface()));
         if (imageCache == nullptr) {
             RS_LOGE("RSBaseRenderEngine::MapImageFromSurfaceBuffer failed!");
             return nullptr;
