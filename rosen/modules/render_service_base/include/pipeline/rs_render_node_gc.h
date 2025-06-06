@@ -22,10 +22,13 @@
 #include <vector>
 #include <queue>
 
+#include <atomic>
+
 #include "common/rs_thread_handler.h"
 #include "common/rs_threshold_detector.h"
 #include "drawable/rs_render_node_drawable_adapter.h"
 #include "pipeline/rs_render_node.h"
+#include "pipeline/rs_canvas_render_node.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -85,7 +88,28 @@ public:
         isEnable_.store(isEnable);
     }
 
+    std::shared_ptr<RSCanvasRenderNode> CreateRSCanvasRenderNode(NodeId id,
+        const std::weak_ptr<RSContext>& context = {}, bool isTextureExportNode = false);
+
 private:
+    class Spinlock {
+    private:
+        std::atomic<bool> flag; // 使用原子布尔类型来标志锁的状态
+    
+    public:
+        Spinlock() : flag(false) {} // 初始化锁为未锁定状态
+    
+        void lock() {
+            while (flag.exchange(true, std::memory_order_acquire)) {
+                // 如果锁已被占用，则在此处忙等待
+                // 使用memory_order_acquire来确保内存操作的顺序性
+            }
+        }
+
+        void unlock() {
+            flag.store(false, std::memory_order_release); // 释放锁，使用memory_order_release来确保内存操作的顺序性
+        }
+    };
     GCLevel JudgeGCLevel(uint32_t remainBucketSize);
 
     std::atomic<bool> isEnable_ = true;
@@ -93,6 +117,9 @@ private:
     GCLevel drawableGCLevel_ = GCLevel::IDLE;
     gcTask mainTask_ = nullptr;
     gcTask renderTask_ = nullptr;
+
+    std::queue<RSRenderNode*> nodeAllocator;
+    Spinlock nodeAllocatorSpinlock;
 
     std::queue<std::vector<std::shared_ptr<RSBaseRenderNode>>> offTreeBucket_;
     RSThresholdDetector<uint32_t> offTreeBucketThrDetector_ = RSThresholdDetector<uint32_t>(

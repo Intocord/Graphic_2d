@@ -109,6 +109,13 @@ void RSRenderNodeGC::ReleaseNodeBucket()
     RS_TRACE_NAME_FMT("ReleaseNodeMemory %zu, remain node buckets %u", toDele.size(), remainBucketSize);
     for (auto ptr : toDele) {
         if (ptr) {
+            if (ptr->GetType() == RSRenderNodeType::CANVAS_NODE && nodeAllocator.size() < 500) {
+                nodeAllocatorSpinlock.lock();
+                nodeAllocator.push(ptr);
+                // ptr->reset(); // 把成员变量指针置空
+                nodeAllocatorSpinlock.unlock();
+                continue;
+            }
 #if defined(__aarch64__)
             auto* hook = reinterpret_cast<MemoryHook*>(ptr);
             hook->Protect();
@@ -117,6 +124,22 @@ void RSRenderNodeGC::ReleaseNodeBucket()
             ptr = nullptr;
         }
     }
+}
+
+std::shared_ptr<RSCanvasRenderNode> RSRenderNodeGC::CreateRSCanvasRenderNode(NodeId id,
+    const std::weak_ptr<RSContext>& context, bool isTextureExportNode)
+{
+    nodeAllocatorSpinlock.lock();
+    if (nodeAllocator.empty()) {
+        nodeAllocatorSpinlock.unlock();
+        return std::shared_ptr<RSCanvasRenderNode>(new RSCanvasRenderNode(id,
+            context, isTextureExportNode), NodeDestructor);
+    }
+    auto front = nodeAllocator.front();
+    nodeAllocator.pop();
+    nodeAllocatorSpinlock.unlock();
+    return std::shared_ptr<RSCanvasRenderNode>(new (front)RSCanvasRenderNode(id,
+        context, isTextureExportNode), NodeDestructor);
 }
 
 void RSRenderNodeGC::ReleaseNodeMemory()

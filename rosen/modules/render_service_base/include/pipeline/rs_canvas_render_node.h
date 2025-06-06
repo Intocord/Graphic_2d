@@ -93,6 +93,7 @@ private:
     RSPaintFilterCanvas::SaveStatus canvasNodeSaveCount_;
 
     friend class RSCanvasNodeCommandHelper;
+    friend class RSRenderNodeGC;
     friend class RSColorfulShadowDrawable;
     friend class RSRenderTransition;
     friend class RSPropertiesPainter;
