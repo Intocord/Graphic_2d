@@ -17,6 +17,9 @@
 
 #include <securec.h>
 
+#if defined(RS_ENABLE_VK)
+#include "platform/ohos/backend/rs_vulkan_context.h"
+#endif
 #include "pixel_map_from_surface.h"
 #include "iconsumer_surface.h"
 #include "surface_utils.h"
@@ -134,9 +137,16 @@ namespace OHOS {
             .width = GetData<uint32_t>(),
             .height = GetData<uint32_t>(),
         };
+        OHOS::Media::Rect rect3 = {
+            .left = 0,
+            .top = 0,
+            .width = 100,
+            .height = 100,
+        };
         (void)OHOS::Rosen::CreatePixelMapFromSurface(nullptr, rect1);
         (void)OHOS::Rosen::CreatePixelMapFromSurface(pSurface, rect1);
         (void)OHOS::Rosen::CreatePixelMapFromSurface(pSurface, rect2);
+        (void)OHOS::Rosen::CreatePixelMapFromSurface(pSurface, rect3);
         return true;
     }
 #endif
