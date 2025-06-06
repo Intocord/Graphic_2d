@@ -200,7 +200,12 @@ void DrawCmdList::Dump(std::string& out)
 {
     bool found = false;
     std::lock_guard<std::recursive_mutex> lock(mutex_);
-    for (auto& item : drawOpItems_) {
+    std::vector<std::shared_ptr<DrawOpItem>> dumpDrawOpItems = drawOpItems_;
+    if (!IsEmpty() && dumpDrawOpItems.empty()) {
+        dumpDrawOpItems = UnmarshallingDrawOpsSimpleForDump();
+    }
+    
+    for (auto& item : dumpDrawOpItems) {
         if (item == nullptr) {
             continue;
         }
@@ -643,6 +648,38 @@ void DrawCmdList::PlaybackByVector(Canvas& canvas, const Rect* rect)
         }
     }
     canvas.DetachPaint();
+}
+
+std::vector<std::shared_ptr<DrawOpItem>> DrawCmdList::UnmarshallingDrawOpsSimpleForDump()
+{
+    std::vector<std::shared_ptr<DrawOpItem>> drawOpItems;
+    size_t lastOpGenSize = lastOpGenSize_;
+
+    if (opAllocator_.GetSize() <= offset_) {
+        return drawOpItems;
+    }
+    size_t offset = offset_;
+    if (lastOpGenSize != opAllocator_.GetSize()) {
+        uint32_t count = 0;
+        UnmarshallingPlayer player = { *this };
+        do {
+            count++;
+            void* itemPtr = opAllocator_.OffsetToAddr(offset, sizeof(OpItem));
+            auto* curOpItemPtr = static_cast<OpItem*>(itemPtr);
+            if (curOpItemPtr == nullptr) {
+                break;
+            }
+            uint32_t type = curOpItemPtr->GetType();
+            if (auto op = player.Unmarshalling(type, itemPtr, opAllocator_.GetSize() - offset)) {
+                drawOpItems.emplace_back(op);
+            }
+            if (curOpItemPtr->GetNextOpItemOffset() < offset + sizeof(OpItem)) {
+                break;
+            }
+            offset = curOpItemPtr->GetNextOpItemOffset();
+        } while (offset != 0 && count <= MAX_OPITEMSIZE);
+    }
+    return drawOpItems;
 }
 
 bool DrawCmdList::UnmarshallingDrawOpsSimple()
