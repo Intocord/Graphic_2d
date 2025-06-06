@@ -64,7 +64,7 @@ bool RSEnvForegroundColorRenderModifierFuzzTest(const uint8_t* data, size_t size
     std::shared_ptr<ModifierNG::RSEnvForegroundColorRenderModifier> modifier = std::make_shared<ModifierNG::RSEnvForegroundColorRenderModifier>();
     modifier->GetType();
     modifier->OnSetDirty();
-    RSPaintFilterCanvas* canvas;
+    RSPaintFilterCanvas* canvas = nullptr;
     RSProperties properties;
     modifier->Apply(canvas, properties);
     return true;
@@ -82,7 +82,7 @@ bool RSForegroundColorRenderModifierFuzzTest(const uint8_t* data, size_t size)
     g_pos = 0;
 
     // test
-    std::shared_ptr<ModifierNG::RSForegroundColorModifier> modifier = std::make_shared<ModifierNG::RSForegroundColorModifier>();
+    std::shared_ptr<ModifierNG::RSForegroundColorRenderModifier> modifier = std::make_shared<ModifierNG::RSForegroundColorRenderModifier>();
     modifier->GetType();
     RSProperties properties;
     modifier->ResetProperties(properties);
