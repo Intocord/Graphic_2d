@@ -33,7 +33,6 @@
 namespace OHOS {
 namespace Rosen {
 constexpr uint32_t DEFAULT_MODIFIERS_DRAW_THREAD_LOOP_NUM = 3;
-constexpr float HYBRID_RENDER_DISABLED_BY_ALPHA = 0.8f;
 RSModifiersDrawThread::RSModifiersDrawThread() {}
 
 RSModifiersDrawThread::~RSModifiersDrawThread()
@@ -228,17 +227,6 @@ bool RSModifiersDrawThread::TargetCommand(
     return targetCmd;
 }
 
-bool RSModifiersDrawThread::CheckTotalAlpha(NodeId id, Drawing::DrawCmdList::HybridRenderType hybridRenderType)
-{
-    auto node = RSNodeMap::Instance().GetNode(id);
-    // Disabled by alpha cannot use to CanvasDrawingNode, because it cannot be interrupted
-    if (node && ROSEN_LNE(node->GetTotalAlpha(), HYBRID_RENDER_DISABLED_BY_ALPHA) &&
-        hybridRenderType != Drawing::DrawCmdList::HybridRenderType::CANVAS) {
-        return false;
-    }
-    return true;
-}
-
 std::unique_ptr<RSTransactionData>& RSModifiersDrawThread::ConvertTransaction(
     std::unique_ptr<RSTransactionData>& transactionData)
 {
@@ -255,8 +243,7 @@ std::unique_ptr<RSTransactionData>& RSModifiersDrawThread::ConvertTransaction(
         auto hybridRenderType = drawCmdList->GetHybridRenderType();
         if (!TargetCommand(hybridRenderType, command->GetType(), command->GetSubType(), drawCmdList->IsEmpty()) ||
             !drawCmdList->IsHybridRenderEnabled(RSModifiersDrawThread::Instance().GetMaxPixelMapWidth(),
-                RSModifiersDrawThread::Instance().GetMaxPixelMapHeight()) ||
-            !RSModifiersDrawThread::Instance().CheckTotalAlpha(command->GetNodeId(), hybridRenderType)) {
+                RSModifiersDrawThread::Instance().GetMaxPixelMapHeight())) {
             continue;
         }
 
