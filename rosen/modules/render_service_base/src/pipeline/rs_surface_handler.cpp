@@ -30,6 +30,11 @@ void RSSurfaceHandler::SetConsumer(sptr<IConsumerSurface> consumer)
 {
     consumer_ = consumer;
 }
+
+void RSSurfaceHandler::SetTransactionManager(sptr<RSTransactionManager> transactionManager)
+{
+    transactionManager_ = transactionManager;
+}
 #endif
 
 void RSSurfaceHandler::IncreaseAvailableBuffer()
