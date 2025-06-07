@@ -253,7 +253,6 @@ HWTEST_F(HgmFrameVoterTest, TestMergeLtpo2IdleVote, Function | SmallTest | Level
     EXPECT_EQ(range.first, OLED_60_HZ);
     EXPECT_EQ(info.voterName, "VOTER_VIDEO");
 
-    
     hgmFrameVoter.isTouchUpLTPOFirst_ = true;
     hgmFrameVoter.existVoterLTPO_ = true;
     hgmFrameVoter.MergeLtpo2IdleVote(voterIter, info, range);
