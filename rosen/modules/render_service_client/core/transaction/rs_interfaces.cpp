@@ -885,9 +885,18 @@ void RSInterfaces::SetAppWindowNum(uint32_t num)
 {
     renderServiceClient_->SetAppWindowNum(num);
 }
-
+/** 
+ * @brief Display safe Watermark
+ * @param watermarkImg, The image dimensions are strictly validated:
+ *        - Width must be <= 2 * screen width
+ *        - Height must be <= 2 * screen height 
+ * @param isShow, flag indicating whether to display the watermark identifier(true) or hide it(false)
+*/
 void RSInterfaces::ShowWatermark(const std::shared_ptr<Media::PixelMap> &watermarkImg, bool isShow)
 {
+    if (watermarkImg == nullptr) {
+        ROSEN_LOGE("RSInterfaces::ShowWatermark watermarkImg is nullptr");
+    }
     renderServiceClient_->ShowWatermark(watermarkImg, isShow);
 }
 
