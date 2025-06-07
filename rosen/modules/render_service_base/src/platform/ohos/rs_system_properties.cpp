@@ -1568,5 +1568,12 @@ int RSSystemProperties::GetSubThreadDropFrameInterval()
         system::GetIntParameter("const.graphic.subthread.dropframe.interval", 1);
     return dropFrameInterval;
 }
+
+bool RSSystemProperties::GetTransactionManagerEnabled()
+{
+    static bool transactionManagerEnabled = system::GetParameter(
+        "persist.rosen.transactionManager.enabled", "0") != "0";
+    return transactionManagerEnabled;
+}
 } // namespace Rosen
 } // namespace OHOS

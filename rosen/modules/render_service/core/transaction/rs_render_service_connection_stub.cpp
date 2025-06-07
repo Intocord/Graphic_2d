@@ -40,6 +40,7 @@
 #include "rs_trace.h"
 #include "rs_profiler.h"
 #include "app_mgr_client.h"
+#include "buffer_utils.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -117,6 +118,7 @@ static constexpr std::array descriptorCheckList = {
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_GLOBAL_DARK_COLOR_MODE),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_GAMUT_MAP),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::CREATE_PIXEL_MAP_FROM_SURFACE),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::CREATE_PIXEL_MAP_FROM_SURFACEBUFFER),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_SCREEN_HDR_CAPABILITY),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_PIXEL_FORMAT),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_PIXEL_FORMAT),
@@ -202,6 +204,13 @@ static constexpr std::array descriptorCheckList = {
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_BEHIND_WINDOW_FILTER_ENABLED),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_BEHIND_WINDOW_FILTER_ENABLED),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_PID_GPU_MEMORY_IN_MB),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::QUEUE_TRANSACTION),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::ON_TUNNEL_HANDLE_CHANGE),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::ON_GO_BACKGROUND),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::ON_CLEAN_CACHE),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::ON_TRANSFORM_CHANGE),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::ON_DELETE_BUFFER),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::UPDATE_TRANSACTION_CONFIG),
 };
 
 void CopyFileDescriptor(MessageParcel& old, MessageParcel& copied)
@@ -577,6 +586,64 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             if (!reply.WriteRemoteObject(producer->AsObject())) {
                 RS_LOGE("RSRenderServiceConnectionStub::CREATE_NODE_AND_SURFACE read RemoteObject failed!");
                 ret = ERR_INVALID_REPLY;
+            }
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::CREATE_NODE_AND_TRANSACTIONMANAGER) : {
+            uint64_t nodeId{0};
+            if (!data.ReadUint64(nodeId)) {
+                RS_LOGE("RSRenderServiceConnectionStub::CREATE_NODE_AND_TRANSACTIONMANAGER read nodeId failed");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            if (!IsValidCallingPid(ExtractPid(nodeId), callingPid)) {
+                RS_LOGW("CREATE_NODE_AND_TRANSACTIONMANAGER invalid nodeId[%{public}" PRIu64 "] pid[%{public}d]",
+                    nodeId, callingPid);
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            RS_PROFILER_PATCH_NODE_ID(data, nodeId);
+            std::string surfaceName;
+            uint8_t type{0};
+            bool isTextureExportNode(false);
+            bool isSync{false};
+            uint8_t surfaceWindowType{0};
+            bool unobscured(false);
+            if (!data.ReadString(surfaceName) || !data.ReadUint8(type) || !data.ReadBool(isTextureExportNode) ||
+                !data.ReadBool(isSync) || !data.ReadUint8(surfaceWindowType) || !data.ReadBool(unobscured)) {
+                RS_LOGE("RSRenderServiceConnectionStub::CREATE_NODE_AND_TRANSACTIONMANAGER read surfaceRenderNodeConfig"
+                    "failed");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            if (!CheckCreateNodeAndSurface(callingPid, static_cast<RSSurfaceNodeType>(type),
+                static_cast<SurfaceWindowType>(surfaceWindowType))) {
+                RS_LOGE("RSRenderServiceConnectionStub::CREATE_NODE_AND_TRANSACTIONMANAGER"
+                    "CheckCreateNodeAndSurface failed");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            RSSurfaceRenderNodeConfig config = {
+                .id = nodeId,
+                .name = surfaceName,
+                .isTextureExportNode = isTextureExportNode,
+                .isSync = isSync,
+                .surfaceWindowType = static_cast<SurfaceWindowType>(surfaceWindowType) };
+            uint64_t surfaceUniqueId = data.ReadUint64();
+            uint32_t surfaceQueueSize = data.ReadUint32();
+            auto remoteObject = data.ReadRemoteObject();
+            if (remoteObject == nullptr) {
+                ret = ERR_NULL_OBJECT;
+                RS_LOGE("RSRenderServiceConnectionStub::CREATE_NODE_AND_TRANSACTIONMANAGER remoteObject is null");
+                break;
+            }
+            sptr<RSITransactionCallback> callback = iface_cast<RSITransactionCallback>(remoteObject);
+            int32_t error = CreateNodeAndTransactionManager(config, unobscured, surfaceUniqueId, surfaceQueueSize,
+                callback);
+            if (error != 0) {
+                ret = ERR_NULL_OBJECT;
+                RS_LOGE("CreateNodeAndTransactionManager error:%{public}d", error);
+                break;
             }
             break;
         }
@@ -3443,6 +3510,128 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 break;
             }
             UnregisterSurfaceBufferCallback(pid, uid);
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::QUEUE_TRANSACTION): {
+            uint64_t id{0};
+            if (!data.ReadUint64(id)) {
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            RSTransactionConfig config;
+            if (!data.ReadBool(config.hasBuffer)) {
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            if (config.hasBuffer) {
+                config.transaction = Transaction::ReadFromMessageParcel(data);
+                if (config.transaction == nullptr) {
+                    ret = ERR_INVALID_DATA;
+                    RS_LOGE("transaction is nullptr");
+                    break;
+                }
+            } else {
+                if (Transaction::ReadTransactionInfoFromMessageParcel(data, config.transactionInfo) != GSERROR_OK) {
+                    RS_LOGE("read transactioninfo failed");
+                    break;
+                }
+            }
+            std::vector<uint32_t> delList;
+            uint32_t size = 0;
+            if (!data.ReadUint32(size)) {
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            for (int i = 0; i < size; ++i) {
+                uint32_t value = 0;
+                if (!data.ReadUint32(value)) {
+                    ret = ERR_INVALID_DATA;
+                    break;
+                }
+                config.delList.push_back(value);
+            }
+            if (ret == ERR_INVALID_DATA) {
+                break;
+            }
+            if (!data.ReadInt64(config.requestTimeNs) || !data.ReadInt64(config.flushTimeNs) ||
+                !data.ReadInt32(config.pid)) {
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            QueueTransaction(id, config);
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::ON_TUNNEL_HANDLE_CHANGE) : {
+            uint64_t id{0};
+            if (!data.ReadUint64(id)) {
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            sptr<SurfaceTunnelHandle> handle = nullptr;
+            if (data.ReadBool()) {
+                handle = new SurfaceTunnelHandle();
+                if (ReadExtDataHandle(data, handle) != GSERROR_OK) {
+                    return GSERROR_BINDER;
+                }
+                OnTunnelHandleChange(id, handle);
+                break;
+            }
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::ON_GO_BACKGROUND) : {
+            uint64_t id{0};
+            if (!data.ReadUint64(id)) {
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            OnGoBackground(id);
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::ON_TRANSFORM_CHANGE) : {
+            uint64_t id{0};
+            if (!data.ReadUint64(id)) {
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            OnTransformChange(id);
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::ON_DELETE_BUFFER) : {
+            uint64_t id{0};
+            uint32_t sequence{0};
+            bool isForUniRedraw;
+            if (!data.ReadUint64(id) || !data.ReadUint32(sequence) || !data.ReadBool(isForUniRedraw)) {
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            OnDeleteBuffer(id, sequence, isForUniRedraw);
+            break;
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::UPDATE_TRANSACTION_CONFIG) : {
+            uint64_t id{0};
+            uint32_t bufferQueueSize = SURFACE_DEFAULT_QUEUE_SIZE;
+            uint8_t transform = static_cast<uint8_t>(GraphicTransformType::GRAPHIC_ROTATE_NONE);
+            bool isBufferHold = false;
+            uint8_t sourceType = static_cast<uint8_t>(OHSurfaceSource::OH_SURFACE_SOURCE_DEFAULT);
+            int64_t lastFlushDesiredPresentTimeStamp = 0;
+            bool bufferSupportFastCompose = false;
+            uint32_t rotatingBufferNumber = 0;
+            data.ReadUint64(id);
+            if (!data.ReadUint32(bufferQueueSize) || !data.ReadUint8(transform) || !data.ReadBool(isBufferHold) ||
+                !data.ReadUint8(sourceType) || !data.ReadInt64(lastFlushDesiredPresentTimeStamp) ||
+                !data.ReadBool(bufferSupportFastCompose) || !data.ReadUint32(rotatingBufferNumber)) {
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            RSTransactionManagerConfig config = {
+                .bufferQueueSize = bufferQueueSize,
+                .transform = static_cast<GraphicTransformType>(transform),
+                .isBufferHold = isBufferHold,
+                .sourceType = static_cast<OHSurfaceSource>(sourceType),
+                .lastFlushedDesiredPresentTimeStamp = lastFlushDesiredPresentTimeStamp,
+                .bufferSupportFastCompose = bufferSupportFastCompose,
+                .rotatingBufferNumber = rotatingBufferNumber
+            };
+            ret = UpdateTransactionConfig(id, config);
             break;
         }
         case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_LAYER_TOP) : {
