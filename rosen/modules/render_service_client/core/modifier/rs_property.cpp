@@ -236,7 +236,8 @@ void RSProperty<std::shared_ptr<RSNGFilterBase>>::Set(const std::shared_ptr<RSNG
 template<>
 RSC_EXPORT std::shared_ptr<RSRenderPropertyBase> RSProperty<std::shared_ptr<RSNGFilterBase>>::GetRenderProperty()
 {
-    return std::make_shared<RSRenderProperty<std::shared_ptr<RSNGRenderFilterBase>>>(stagingValue_->GetRenderFilter(), id_);
+    return std::make_shared<RSRenderProperty<std::shared_ptr<RSNGRenderFilterBase>>>(
+        stagingValue_->GetRenderFilter(), id_);
     // TODO: update to render command should also add type converting logic
 }
 

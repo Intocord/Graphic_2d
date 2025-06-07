@@ -459,20 +459,20 @@ public:
     }
 };
 
-class RSB_EXPORT RSForegroundUIFilterRenderModifier : public RSForegroundRenderModifier {
+class RSB_EXPORT RSForegroundNGFilterRenderModifier : public RSForegroundRenderModifier {
 public:
-    RSForegroundUIFilterRenderModifier(const std::shared_ptr<RSRenderPropertyBase>& property)
+    RSForegroundNGFilterRenderModifier(const std::shared_ptr<RSRenderPropertyBase>& property)
         : RSForegroundRenderModifier(property)
     {
-        property->SetModifierType(RSModifierType::FOREGROUND_UI_FILTER);
+        property->SetModifierType(RSModifierType::FOREGROUND_NG_FILTER);
     }
-    ~RSForegroundUIFilterRenderModifier() override = default;
+    ~RSForegroundNGFilterRenderModifier() override = default;
     void Apply(RSModifierContext& context) const override;
     void Update(const std::shared_ptr<RSRenderPropertyBase>& prop, bool isDelta) override;
     bool Marshalling(Parcel& parcel) override;
     RSModifierType GetType() override
     {
-        return RSModifierType::FOREGROUND_UI_FILTER;
+        return RSModifierType::FOREGROUND_NG_FILTER;
     }
 };
 

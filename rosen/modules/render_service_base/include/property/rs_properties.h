@@ -287,6 +287,9 @@ public:
     void SetBackgroundNGFilter(const std::shared_ptr<RSNGRenderFilterBase>& renderFilter) {}
     std::shared_ptr<RSNGRenderFilterBase> GetBackgroundNGFilter() const { return nullptr; }
 
+    void SetForegroundNGFilter(const std::shared_ptr<RSNGRenderFilterBase>& renderFilter) {}
+    std::shared_ptr<RSNGRenderFilterBase> GetForegroundNGFilter() const { return nullptr; }
+
     void SetFgBrightnessRates(const Vector4f& rates);
     Vector4f GetFgBrightnessRates() const;
     void SetFgBrightnessSaturation(const float& saturation);

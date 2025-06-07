@@ -284,7 +284,7 @@ static const std::unordered_map<RSModifierType, ResetPropertyFunc> g_propertyRes
                                                                 prop->SetBackgroundUIFilter({}); }},
     { RSModifierType::HDR_UI_BRIGHTNESS,                    [](RSProperties* prop) {
                                                                 prop->SetHDRUIBrightness(1.0f); }},
-    { RSModifierType::FOREGROUND_UI_FILTER,                 [](RSProperties* prop) {
+    { RSModifierType::FOREGROUND_NG_FILTER,                 [](RSProperties* prop) {
                                                                 prop->SetForegroundUIFilter({}); }},
     { RSModifierType::HDR_BRIGHTNESS_FACTOR,                [](RSProperties* prop) {
                                                                 prop->SetHDRBrightnessFactor(1.0f); }},
