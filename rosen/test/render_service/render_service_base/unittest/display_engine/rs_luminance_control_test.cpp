@@ -57,6 +57,7 @@ HWTEST_F(RSLuminanceControlTest, LuminanceControl001, TestSize.Level1)
     std::ignore = luminCtrl.GetDisplayNits(screenId);
     std::ignore = luminCtrl.GetHdrBrightnessRatio(screenId, mode);
     std::ignore = luminCtrl.GetNewHdrLuminance(screenId);
+    std::ignore = luminCtrl.IsScreenNoHeadroom(screenId);
     luminCtrl.SetNowHdrLuminance(screenId, level);
     luminCtrl.SetSdrLuminance(screenId, level);
     luminCtrl.SetHdrStatus(screenId, HdrStatus::NO_HDR);
@@ -74,6 +75,7 @@ HWTEST_F(RSLuminanceControlTest, LuminanceControl001, TestSize.Level1)
     std::ignore = luminCtrl.GetDisplayNits(screenId);
     std::ignore = luminCtrl.GetHdrBrightnessRatio(screenId, mode);
     std::ignore = luminCtrl.GetNewHdrLuminance(screenId);
+    std::ignore = luminCtrl.IsScreenNoHeadroom(screenId);
     luminCtrl.SetNowHdrLuminance(screenId, level);
     luminCtrl.SetSdrLuminance(screenId, level);
     luminCtrl.SetHdrStatus(screenId, HdrStatus::NO_HDR);
