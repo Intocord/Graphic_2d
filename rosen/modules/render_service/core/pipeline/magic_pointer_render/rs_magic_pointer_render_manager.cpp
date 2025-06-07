@@ -42,17 +42,10 @@ RSMagicPointerRenderManager& RSMagicPointerRenderManager::GetInstance()
     return *g_pointerRenderManagerInstance;
 }
 
-#if defined (RS_ENABLE_VK)
-void RSMagicPointerRenderManager::InitInstance(const std::shared_ptr<RSVkImageManager>& vkImageManager)
+#if defined (RS_ENABLE_VK) || (defined (RS_ENABLE_GL) && defined (RS_ENABLE_EGLIMAGE))
+void RSMagicPointerRenderManager::InitInstance(const std::shared_ptr<RSImageManager>& imageManager)
 {
-    g_pointerRenderManagerInstance->vkImageManager_ = vkImageManager;
-}
-#endif
-
-#if defined (RS_ENABLE_GL) && defined (RS_ENABLE_EGLIMAGE)
-void RSMagicPointerRenderManager::InitInstance(const std::shared_ptr<RSEglImageManager>& eglImageManager)
-{
-    g_pointerRenderManagerInstance->eglImageManager_ = eglImageManager;
+    g_pointerRenderManagerInstance->imageManager_ = imageManager;
 }
 #endif
 
@@ -434,11 +427,11 @@ std::shared_ptr<Drawing::Image> RSMagicPointerRenderManager::GetIntersectImageBy
 std::shared_ptr<Drawing::Image> RSMagicPointerRenderManager::GetIntersectImageFromVK(Drawing::RectI& imgCutRect,
     const std::shared_ptr<Drawing::GPUContext>& context, BufferDrawParam& param)
 {
-    if (vkImageManager_ == nullptr) {
-        RS_LOGE("RSMagicPointerRenderManager::GetIntersectImageFromVK vkImageManager_ == nullptr");
+    if (imageManager_ == nullptr) {
+        RS_LOGE("RSMagicPointerRenderManager::GetIntersectImageFromVK imageManager_ == nullptr");
         return nullptr;
     }
-    auto imageCache = vkImageManager_->CreateImageCacheFromBuffer(param.buffer, param.acquireFence);
+    auto imageCache = imageManager_->CreateImageCacheFromBuffer(param.buffer, param.acquireFence);
     if (imageCache == nullptr) {
         ROSEN_LOGE("RSMagicPointerRenderManager::GetIntersectImageFromVK imageCache == nullptr!");
         return nullptr;
@@ -464,13 +457,17 @@ std::shared_ptr<Drawing::Image> RSMagicPointerRenderManager::GetIntersectImageFr
 std::shared_ptr<Drawing::Image> RSMagicPointerRenderManager::GetIntersectImageFromGL(Drawing::RectI& imgCutRect,
     const std::shared_ptr<Drawing::GPUContext>& context, BufferDrawParam& param)
 {
-    if (eglImageManager_ == nullptr) {
-        RS_LOGE("RSMagicPointerRenderManager::GetIntersectImageFromGL eglImageManager_ == nullptr");
+    if (imageManager_ == nullptr) {
+        RS_LOGE("RSMagicPointerRenderManager::GetIntersectImageFromGL imageManager_ == nullptr");
         return nullptr;
     }
-    auto eglTextureId = eglImageManager_->MapEglImageFromSurfaceBuffer(param.buffer,
-        param.acquireFence, param.threadIndex);
-    if (eglTextureId == 0) {
+    auto imageSource = imageManager_->MapImageFromSurfaceBuffer(
+        std::make_unique<EglMapImageParams>(param.buffer, param.acquireFence, param.threadIndex));
+    if (imageSource == nullptr) {
+        RS_LOGE("RSMagicPointerRenderManager::GetIntersectImageFromGL imageSource is nullptr");
+        return nullptr;
+    }
+    if (imageSource->textureId_ == 0) {
         RS_LOGE("RSMagicPointerRenderManager::GetIntersectImageFromGL invalid texture ID");
         return nullptr;
     }
@@ -481,7 +478,7 @@ std::shared_ptr<Drawing::Image> RSMagicPointerRenderManager::GetIntersectImageFr
     externalTextureInfo.SetHeight(param.buffer->GetSurfaceBufferHeight());
     externalTextureInfo.SetIsMipMapped(false);
     externalTextureInfo.SetTarget(GL_TEXTURE_EXTERNAL_OES);
-    externalTextureInfo.SetID(eglTextureId);
+    externalTextureInfo.SetID(imageSource->textureId_);
     auto glType = GR_GL_RGBA8;
     auto pixelFmt = param.buffer->GetFormat();
     if (pixelFmt == GRAPHIC_PIXEL_FMT_BGRA_8888) {

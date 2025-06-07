@@ -133,7 +133,7 @@ class RSBaseRenderEngine {
 public:
     RSBaseRenderEngine();
     virtual ~RSBaseRenderEngine() noexcept;
-    void Init(bool independentContext = false);
+    void Init();
     RSBaseRenderEngine(const RSBaseRenderEngine&) = delete;
     void operator=(const RSBaseRenderEngine&) = delete;
 
@@ -194,12 +194,6 @@ public:
 #endif // RS_ENABLE_GL || RS_ENABLE_VK
     void ResetCurrentContext();
 
-#if (defined(RS_ENABLE_EGLIMAGE) && defined(RS_ENABLE_GPU))
-    const std::shared_ptr<RSEglImageManager>& GetEglImageManager()
-    {
-        return eglImageManager_;
-    }
-#endif // RS_ENABLE_EGLIMAGE
 #ifdef USE_VIDEO_PROCESSING_ENGINE
     void ColorSpaceConvertor(std::shared_ptr<Drawing::ShaderEffect> &inputShader, BufferDrawParam& params,
         Media::VideoProcessingEngine::ColorSpaceConverterDisplayParameter& parameter);
@@ -207,11 +201,11 @@ public:
     static std::shared_ptr<Drawing::ColorSpace> ConvertColorGamutToDrawingColorSpace(GraphicColorGamut colorGamut);
     static std::shared_ptr<Drawing::ColorSpace> ConvertColorSpaceNameToDrawingColorSpace(
         OHOS::ColorManager::ColorSpaceName colorSpaceName);
-#ifdef RS_ENABLE_VK
-    const std::shared_ptr<RSVkImageManager>& GetVkImageManager() const
+    const std::shared_ptr<RSImageManager>& GetImageManager() const
     {
-        return vkImageManager_;
+        return imageManager_;
     }
+#ifdef RS_ENABLE_VK
     const std::shared_ptr<Drawing::GPUContext> GetSkContext() const
     {
         return skContext_;
@@ -245,13 +239,12 @@ private:
 #if (defined RS_ENABLE_GL) || (defined RS_ENABLE_VK)
     std::shared_ptr<RenderContext> renderContext_ = nullptr;
 #endif // RS_ENABLE_GL || RS_ENABLE_VK
-#if (defined(RS_ENABLE_EGLIMAGE) && defined(RS_ENABLE_GPU))
-    std::shared_ptr<RSEglImageManager> eglImageManager_ = nullptr;
-#endif // RS_ENABLE_EGLIMAGE
 #ifdef RS_ENABLE_VK
     std::shared_ptr<Drawing::GPUContext> skContext_ = nullptr;
     std::shared_ptr<Drawing::GPUContext> captureSkContext_ = nullptr;
-    std::shared_ptr<RSVkImageManager> vkImageManager_ = nullptr;
+#endif
+#if ((defined(RS_ENABLE_EGLIMAGE) && defined(RS_ENABLE_GPU)) || defined(RS_ENABLE_VK))
+    std::shared_ptr<RSImageManager> imageManager_ = nullptr;
 #endif
     using SurfaceId = uint64_t;
 #ifdef USE_VIDEO_PROCESSING_ENGINE
