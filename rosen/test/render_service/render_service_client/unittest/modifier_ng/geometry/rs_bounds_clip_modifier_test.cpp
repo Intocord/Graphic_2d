@@ -21,16 +21,17 @@
 
 #include "gtest/gtest.h"
 #include "gtest/hwext/gtest-tag.h"
+#include "message_parcel.h"
 
-#include "modifier_ng/geometry/rs_bounds_clip_render_modifier.h"
-#include "property/rs_properties.h"
+#include "common/rs_vector4.h"
+#include "modifier_ng/appearance/rs_border_modifier.h"
 
 using namespace testing;
 using namespace testing::ext;
 using namespace OHOS::Rosen::ModifierNG;
 
 namespace OHOS::Rosen {
-class RSBoundsClipRenderModifierNGTypeTest : public testing::Test {
+class RSBoundsClipModifierNGTypeTest : public testing::Test {
 public:
     static void SetUpTestCase() {};
     static void TearDownTestCase() {};
@@ -39,20 +40,18 @@ public:
 };
 
 /**
- * @tc.name: RSBoundsClipRenderModifierTest
- * @tc.desc: ResetProperties & GetType
+ * @tc.name: RSBorderModifierTest
+ * @tc.desc: Test Set/Get functions of RSBorderModifier
  * @tc.type: FUNC
  */
-HWTEST_F(RSBoundsClipRenderModifierNGTypeTest, RSBoundsClipRenderModifierTest, TestSize.Level1)
+HWTEST_F(RSBoundsClipModifierNGTypeTest, RSBoundsClipModifierTest, TestSize.Level1)
 {
-    RSBoundsClipRenderModifier modifier;
-    RSProperties properties;
-    EXPECT_EQ(modifier.GetType(), ModifierNG::RSModifierType::CLIP_TO_BOUNDS);
-    modifier.ResetProperties(properties);
+    std::shared_ptr<ModifierNG::RSBoundsClipModifier> modifier = std::make_shared<ModifierNG::RSBoundsClipModifier>();
 
-    EXPECT_EQ(properties.GetClipRRect(), RRect());
-    EXPECT_EQ(properties.GetClipBounds(), nullptr);
-    EXPECT_EQ(properties.GetClipToBounds(), false);
-    EXPECT_EQ(properties.GetCornerRadius(), Vector4f());
+    EXPECT_EQ(modifier->GetType(), ModifierNG::RSModifierType::CLIP_TO_BOUNDS);
+
+    Vector4f cornerRadius(1.0f, 2.0f, 3.0f, 4.0f);
+    modifier->SetCornerRadius(cornerRadius);
+    EXPECT_EQ(modifier->GetCornerRadius(), cornerRadius);
 }
 } // namespace OHOS::Rosen

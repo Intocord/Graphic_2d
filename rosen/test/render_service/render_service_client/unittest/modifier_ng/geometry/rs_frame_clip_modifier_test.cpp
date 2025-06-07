@@ -21,16 +21,17 @@
 
 #include "gtest/gtest.h"
 #include "gtest/hwext/gtest-tag.h"
+#include "message_parcel.h"
 
-#include "modifier_ng/geometry/rs_bounds_clip_render_modifier.h"
-#include "property/rs_properties.h"
+#include "common/rs_vector4.h"
+#include "modifier_ng/appearance/rs_border_modifier.h"
 
 using namespace testing;
 using namespace testing::ext;
 using namespace OHOS::Rosen::ModifierNG;
 
 namespace OHOS::Rosen {
-class RSFramRenderModifierNGTypeTest : public testing::Test {
+class RSFrameClipModifierNGTypeTest : public testing::Test {
 public:
     static void SetUpTestCase() {};
     static void TearDownTestCase() {};
@@ -39,13 +40,13 @@ public:
 };
 
 /**
- * @tc.name: RSFramRenderModifierTest
- * @tc.desc: Test GetType
+ * @tc.name: RSBorderModifierTest
+ * @tc.desc: Test Set/Get functions of RSBorderModifier
  * @tc.type: FUNC
  */
-HWTEST_F(RSFramRenderModifierNGTypeTest, RSFramRenderModifierTest, TestSize.Level1)
+HWTEST_F(RSFrameClipModifierNGTypeTest, RSFrameClipModifierTest, TestSize.Level1)
 {
-    RSFramRenderModifier modifier;
-    EXPECT_EQ(modifier.GetType(), ModifierNG::RSModifierType::FRAME);
+    std::shared_ptr<ModifierNG::RSFrameClipModifier> modifier = std::make_shared<ModifierNG::RSFrameClipModifier>();
+    EXPECT_EQ(modifier->GetType(), ModifierNG::RSModifierType::CLIP_TO_FRAME);
 }
 } // namespace OHOS::Rosen

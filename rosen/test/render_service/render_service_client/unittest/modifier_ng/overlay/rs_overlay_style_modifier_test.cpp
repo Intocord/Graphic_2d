@@ -21,16 +21,17 @@
 
 #include "gtest/gtest.h"
 #include "gtest/hwext/gtest-tag.h"
+#include "message_parcel.h"
 
-#include "modifier_ng/geometry/rs_bounds_clip_render_modifier.h"
-#include "property/rs_properties.h"
+#include "common/rs_vector4.h"
+#include "modifier_ng/appearance/rs_border_modifier.h"
 
 using namespace testing;
 using namespace testing::ext;
 using namespace OHOS::Rosen::ModifierNG;
 
 namespace OHOS::Rosen {
-class RSFramClipRenderModifierNGTypeTest : public testing::Test {
+class RSOverlayStyleModifierNGTypeTest : public testing::Test {
 public:
     static void SetUpTestCase() {};
     static void TearDownTestCase() {};
@@ -39,23 +40,14 @@ public:
 };
 
 /**
- * @tc.name: RSFramClipRenderModifierTest
- * @tc.desc: ResetProperties & GetType
+ * @tc.name: RSBorderModifierTest
+ * @tc.desc: Test Set/Get functions of RSBorderModifier
  * @tc.type: FUNC
  */
-HWTEST_F(RSFramClipRenderModifierNGTypeTest, RSFramClipRenderModifierTest, TestSize.Level1)
+HWTEST_F(RSOverlayStyleModifierNGTypeTest, RSOverlayStyleModifierTest, TestSize.Level1)
 {
-    RSFramClipRenderModifier modifier;
-    RSProperties properties;
-    modifier.ResetProperties(properties);
-
-    EXPECT_EQ(modifier.GetType(), ModifierNG::RSModifierType::CLIP_TO_FRAME);
-
-    Drawing::Canvas canvas;
-    RSPaintFilterCanvas filterCanvas(&canvas);
-    modifier.Apply(&filterCanvas, properties);
-
-    EXPECT_EQ(properties.GetClipToFrame(), false);
-    EXPECT_EQ(properties.GetFrameGravity(), Gravity::DEFAULT);
+    std::shared_ptr<ModifierNG::RSOverlayStyleModifier> modifier = std::make_shared<ModifierNG::RSOverlayStyleModifier>();
+    EXPECT_EQ(modifier->GetType(), ModifierNG::RSModifierType::OVERLAY_STYLE);
+    EXPECT_EQ(modifier->GetInnerPropertyType(), ModifierNG::RSPropertyType::OVERLAY_STYLE);
 }
 } // namespace OHOS::Rosen

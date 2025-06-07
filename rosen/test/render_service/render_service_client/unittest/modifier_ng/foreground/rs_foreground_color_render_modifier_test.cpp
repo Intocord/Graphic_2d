@@ -23,15 +23,15 @@
 #include "gtest/hwext/gtest-tag.h"
 #include "message_parcel.h"
 
-#include "modifier_ng/background/rs_background_shader_render_modifier.h"
-#include "property/rs_properties.h"
+#include "common/rs_vector4.h"
+#include "modifier_ng/appearance/rs_border_modifier.h"
 
 using namespace testing;
 using namespace testing::ext;
 using namespace OHOS::Rosen::ModifierNG;
 
 namespace OHOS::Rosen {
-class RSForegroundColorRenderModifierNGTypeTest : public testing::Test {
+class RSForegroundColorModifierNGTypeTest : public testing::Test {
 public:
     static void SetUpTestCase() {};
     static void TearDownTestCase() {};
@@ -40,17 +40,20 @@ public:
 };
 
 /**
- * @tc.name: RSForegroundColorRenderModifierTest
- * @tc.desc: Apply & GetType
+ * @tc.name: RSBorderModifierTest
+ * @tc.desc: Test Set/Get functions of RSBorderModifier
  * @tc.type: FUNC
  */
-HWTEST_F(RSForegroundColorRenderModifierNGTypeTest, RSForegroundColorRenderModifierTest, TestSize.Level1)
+HWTEST_F(RSForegroundColorModifierNGTypeTest, RSForegroundColorModifierTest, TestSize.Level1)
 {
-    RSForegroundColorRenderModifier modifier;
-    EXPECT_EQ(modifier.GetType(), ModifierNG::RSModifierType::FOREGROUND_COLOR);
+    std::shared_ptr<ModifierNG::RSForegroundColorModifier> modifier = std::make_shared<ModifierNG::RSForegroundColorModifier>();
 
-    RSProperties properties;
-    modifier.ResetProperties(properties);
-    EXPECT_EQ(properties.GetForegroundColor(), Color());
+    EXPECT_EQ(modifier->GetType(), ModifierNG::RSModifierType::FOREGROUND_COLOR);
+
+    EXPECT_EQ(modifier->GetForegroundColor(), Color());
+
+    Color colorTest = { 15, 14, 13, 12 };
+    modifier->SetForegroundColor(colorTest);
+    EXPECT_EQ(modifier->GetForegroundColor(), colorTest);
 }
 } // namespace OHOS::Rosen
