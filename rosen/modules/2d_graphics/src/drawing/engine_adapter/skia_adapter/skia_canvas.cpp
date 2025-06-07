@@ -34,7 +34,6 @@
 #include "draw/canvas.h"
 #include "image/bitmap.h"
 #include "image/image.h"
-#include "utils/graphic_coretrace.h"
 #include "utils/log.h"
 #include "utils/performanceCaculate.h"
 #include "SkOverdrawCanvas.h"
@@ -138,8 +137,12 @@ RectI SkiaCanvas::GetRoundInDeviceClipBounds() const
         LOGD("skCanvas_ is null, return on line %{public}d", __LINE__);
         return RectI();
     }
+#ifdef USE_M133_SKIA
+    return RectI();
+#else
     auto iRect = skCanvas_->getRoundInDeviceClipBounds();
     return RectI(iRect.fLeft, iRect.fTop, iRect.fRight, iRect.fBottom);
+#endif
 }
 
 #ifdef RS_ENABLE_GPU
@@ -266,7 +269,11 @@ void SkiaCanvas::DrawSdf(const SDFShapeBase& shape)
         return;
     }
     builder.uniform("width") = width;
+#ifndef USE_M133_SKIA
     auto shader = builder.makeShader(nullptr, false);
+#else
+    auto shader = builder.makeShader(nullptr);
+#endif
     SkPaint paint;
     paint.setShader(shader);
     skCanvas_->drawPaint(paint);
@@ -405,8 +412,6 @@ void SkiaCanvas::DrawCircle(const Point& centerPt, scalar radius, const Paint& p
 
 void SkiaCanvas::DrawPath(const Path& path, const Paint& paint)
 {
-    RECORD_GPURESOURCE_CORETRACE_CALLER(Drawing::CoreFunction::
-        GRAPHIC2D_SKIACANVAS_DRAWPATH);
     if (!skCanvas_) {
         LOGD("skCanvas_ is null, return on line %{public}d", __LINE__);
         return;
@@ -476,8 +481,6 @@ void SkiaCanvas::DrawShadow(const Path& path, const Point3& planeParams, const P
 void SkiaCanvas::DrawShadowStyle(const Path& path, const Point3& planeParams, const Point3& devLightPos,
     scalar lightRadius, Color ambientColor, Color spotColor, ShadowFlags flag, bool isLimitElevation)
 {
-    RECORD_GPURESOURCE_CORETRACE_CALLER(Drawing::CoreFunction::
-        GRAPHIC2D_SKIACANVAS_DRAWSHADOWSTYLE);
     if (!skCanvas_) {
         LOGD("skCanvas_ is null, return on line %{public}d", __LINE__);
         return;
@@ -489,8 +492,13 @@ void SkiaCanvas::DrawShadowStyle(const Path& path, const Point3& planeParams, co
     SkColor color2 = spotColor.CastToColorQuad();
     SkShadowFlags flags = static_cast<SkShadowFlags>(flag);
     if (skPathImpl != nullptr) {
+#ifndef USE_M133_SKIA
         SkShadowUtils::DrawShadowStyle(
             skCanvas_, skPathImpl->GetPath(), *point1, *point2, lightRadius, color1, color2, flags, isLimitElevation);
+#else
+        SkShadowUtils::DrawShadow(
+            skCanvas_, skPathImpl->GetPath(), *point1, *point2, lightRadius, color1, color2, flags);
+#endif
     }
 }
 
@@ -592,8 +600,6 @@ void SkiaCanvas::DrawVertices(const Vertices& vertices, BlendMode mode, const Pa
 void SkiaCanvas::DrawImageNine(const Image* image, const RectI& center, const Rect& dst,
     FilterMode filter, const Brush* brush)
 {
-    RECORD_GPURESOURCE_CORETRACE_CALLER(Drawing::CoreFunction::
-        GRAPHIC2D_SKIACANVAS_DRAWIMAGENINE);
     if (!skCanvas_) {
         LOGD("skCanvas_ is null, return on line %{public}d", __LINE__);
         return;
@@ -861,8 +867,6 @@ void SkiaCanvas::DrawImageWithStencil(const Image& image, const scalar px, const
 void SkiaCanvas::DrawImageRect(const Image& image, const Rect& src, const Rect& dst,
     const SamplingOptions& sampling, SrcRectConstraint constraint, const Paint& paint)
 {
-    RECORD_GPURESOURCE_CORETRACE_CALLER(Drawing::CoreFunction::
-        GRAPHIC2D_SKIACANVAS_DRAWIMAGERECT);
     if (!skCanvas_) {
         LOGD("skCanvas_ is null, return on line %{public}d", __LINE__);
         return;
@@ -972,6 +976,7 @@ void SkiaCanvas::DrawSymbol(const DrawingHMSymbolData& symbol, Point locate, con
         return;
     }
 
+#ifndef USE_M133_SKIA
     HMSymbolData skSymbol;
     if (!ConvertToHMSymbolData(symbol, skSymbol)) {
         LOGD("ConvertToHMSymbolData failed, return on line %{public}d", __LINE__);
@@ -983,6 +988,7 @@ void SkiaCanvas::DrawSymbol(const DrawingHMSymbolData& symbol, Point locate, con
     skPaint_ = defaultPaint_;
     SkiaPaint::PaintToSkPaint(paint, skPaint_);
     skCanvas_->drawSymbol(skSymbol, *skLocate, skPaint_);
+#endif
 }
 
 void SkiaCanvas::ClearStencil(const RectI& rect, uint32_t stencilVal)
@@ -1195,7 +1201,13 @@ void SkiaCanvas::Flush()
         LOGD("skCanvas_ is null, return on line %{public}d", __LINE__);
         return;
     }
+#ifndef USE_M133_SKIA
     skCanvas_->flush();
+#else
+    if (auto dContext = GrAsDirectContext(skCanvas_->recordingContext())) {
+        dContext->flushAndSubmit();
+    }
+#endif
 }
 
 void SkiaCanvas::Clear(ColorQuad color)
@@ -1352,6 +1364,9 @@ bool SkiaCanvas::DrawBlurImage(const Image& image, const Drawing::HpsBlurParamet
         return false;
     }
 
+#ifdef USE_M133_SKIA
+    return false;
+#else
     SkRect srcRect = SkRect::MakeLTRB(blurParams.src.GetLeft(), blurParams.src.GetTop(),
         blurParams.src.GetRight(), blurParams.src.GetBottom());
     SkRect dstRect = SkRect::MakeLTRB(blurParams.dst.GetLeft(), blurParams.dst.GetTop(),
@@ -1359,6 +1374,7 @@ bool SkiaCanvas::DrawBlurImage(const Image& image, const Drawing::HpsBlurParamet
 
     SkBlurArg blurArg(srcRect, dstRect, blurParams.sigma, blurParams.saturation, blurParams.brightness);
     return skCanvas_->drawBlurImage(img.get(), blurArg);
+#endif
 }
 
 std::array<int, 2> SkiaCanvas::CalcHpsBluredImageDimension(const Drawing::HpsBlurParameter& blurParams)
@@ -1368,6 +1384,9 @@ std::array<int, 2> SkiaCanvas::CalcHpsBluredImageDimension(const Drawing::HpsBlu
         return {0, 0};
     }
 
+#ifdef USE_M133_SKIA
+    return {0, 0};
+#else
     SkRect srcRect = SkRect::MakeLTRB(blurParams.src.GetLeft(), blurParams.src.GetTop(),
         blurParams.src.GetRight(), blurParams.src.GetBottom());
     SkRect dstRect = SkRect::MakeLTRB(blurParams.dst.GetLeft(), blurParams.dst.GetTop(),
@@ -1375,6 +1394,7 @@ std::array<int, 2> SkiaCanvas::CalcHpsBluredImageDimension(const Drawing::HpsBlu
 
     SkBlurArg blurArg(srcRect, dstRect, blurParams.sigma, blurParams.saturation, blurParams.brightness);
     return skCanvas_->CalcHpsBluredImageDimension(blurArg);
+#endif
 }
 } // namespace Drawing
 } // namespace Rosen

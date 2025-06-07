@@ -36,6 +36,7 @@
 #include "transaction/rs_transaction_proxy.h"
 #include "ui/rs_proxy_node.h"
 #include "rs_trace.h"
+#include "common/rs_optional_trace.h"
 #include "rs_ui_context.h"
 
 #include "rs_surface_node_consumer_listener.h"
@@ -692,6 +693,7 @@ void RSSurfaceNode::SetFreeze(bool isFreeze)
         ROSEN_LOGE("SetFreeze is not supported in separate render");
         return;
     }
+    RS_OPTIONAL_TRACE_NAME_FMT("RSSurfaceNode::SetFreeze id:%llu", GetId());
     std::unique_ptr<RSCommand> command = std::make_unique<RSSetFreeze>(GetId(), isFreeze);
     AddCommand(command, true);
 }
