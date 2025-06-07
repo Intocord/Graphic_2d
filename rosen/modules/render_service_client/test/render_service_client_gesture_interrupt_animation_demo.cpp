@@ -17,8 +17,8 @@
 #include <iostream>
 #include <surface.h>
 
-#include "include/core/SkCanvas.h"
-#include "include/core/SkColor.h"
+#include "core/SkCanvas.h"
+#include "core/SkColor.h"
 #include "window.h"
 
 #include "accesstoken_kit.h"

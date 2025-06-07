@@ -18,8 +18,8 @@
 
 #include <unordered_map>
 
-#include "include/core/SkPath.h"
-#include "include/core/SkPathMeasure.h"
+#include "core/SkPath.h"
+#include "core/SkPathMeasure.h"
 
 #include "impl_interface/path_impl.h"
 

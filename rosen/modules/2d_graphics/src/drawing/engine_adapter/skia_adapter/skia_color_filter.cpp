@@ -16,13 +16,13 @@
 #include "skia_color_filter.h"
 #include "skia_helper.h"
 
-#include "include/effects/SkColorMatrixFilter.h"
-#include "include/effects/SkLumaColorFilter.h"
-#include "include/effects/SkOverdrawColorFilter.h"
+#include "effects/SkColorMatrixFilter.h"
+#include "effects/SkLumaColorFilter.h"
+#include "effects/SkOverdrawColorFilter.h"
 #ifdef USE_M133_SKIA
-#include "src/effects/colorfilters/SkColorFilterBase.h"
+#include "effects/colorfilters/SkColorFilterBase.h"
 #else
-#include "src/core/SkColorFilterBase.h"
+#include "core/SkColorFilterBase.h"
 #endif
 
 #include "effect/color_filter.h"

@@ -14,7 +14,7 @@
  */
 
 #include "gtest/gtest.h"
-#include "include/render/rs_border.h"
+#include "render/rs_border.h"
 
 #include "property/rs_properties.h"
 #include "property/rs_properties_painter.h"

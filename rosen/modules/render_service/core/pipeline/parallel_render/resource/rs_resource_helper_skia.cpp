@@ -18,8 +18,8 @@
 #include "platform/common/rs_system_properties.h"
 #include "rs_trace.h"
 #include "platform/common/rs_log.h"
-#include "src/core/SkImagePriv.h"
-#include "src/image/SkImage_Base.h"
+#include "core/SkImagePriv.h"
+#include "image/SkImage_Base.h"
 
 namespace OHOS::Rosen {
 

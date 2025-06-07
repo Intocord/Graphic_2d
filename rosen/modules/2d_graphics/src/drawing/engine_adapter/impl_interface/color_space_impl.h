@@ -16,7 +16,7 @@
 #ifndef COLOR_SPACE_IMPL_H
 #define COLOR_SPACE_IMPL_H
 
-#include "include/core/SkColorSpace.h"
+#include "core/SkColorSpace.h"
 
 #include "base_impl.h"
 

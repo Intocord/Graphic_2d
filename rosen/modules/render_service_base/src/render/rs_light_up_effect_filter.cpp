@@ -14,7 +14,7 @@
  */
 #include "render/rs_light_up_effect_filter.h"
 
-#include "src/core/SkOpts.h"
+#include "core/SkOpts.h"
 
 #include "platform/common/rs_log.h"
 #include "effect/color_matrix.h"

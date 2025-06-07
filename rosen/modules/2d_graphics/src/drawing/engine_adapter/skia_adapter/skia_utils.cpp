@@ -16,9 +16,9 @@
 #include "skia_utils.h"
 
 #ifdef USE_M133_SKIA
-#include "src/base/SkUtils.h"
+#include "base/SkUtils.h"
 #else
-#include "src/core/SkUtils.h"
+#include "core/SkUtils.h"
 #endif
 
 namespace OHOS {

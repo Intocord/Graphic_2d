@@ -22,8 +22,8 @@
 #include <string>
 #include <vector>
 
-#include "include/core/SkColor.h"
-#include "include/core/SkPoint.h"
+#include "core/SkColor.h"
+#include "core/SkPoint.h"
 #include "paint_record.h"
 #include "rosen_text/text_style.h"
 #include "symbol_engine/hm_symbol_txt.h"

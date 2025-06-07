@@ -19,7 +19,7 @@
 #include "gtest/gtest.h"
 #include "hm_symbol_txt.h"
 #include "impl/paragraph_impl.h"
-#include "modules/skparagraph/include/ParagraphStyle.h"
+#include "skparagraph/include/ParagraphStyle.h"
 #include "typography.h"
 #include "typography_create.h"
 #include "typography_style.h"

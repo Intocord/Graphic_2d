@@ -15,14 +15,14 @@
 
 #include "skia_path.h"
 
-#include "include/core/SkMatrix.h"
-#include "include/pathops/SkPathOps.h"
-#include "include/utils/SkParsePath.h"
-#include "include/core/SkString.h"
+#include "core/SkMatrix.h"
+#include "pathops/SkPathOps.h"
+#include "utils/SkParsePath.h"
+#include "core/SkString.h"
 #include "skia_matrix.h"
 
-#include "src/core/SkReadBuffer.h"
-#include "src/core/SkWriteBuffer.h"
+#include "core/SkReadBuffer.h"
+#include "core/SkWriteBuffer.h"
 
 #include "draw/path.h"
 #include "utils/data.h"

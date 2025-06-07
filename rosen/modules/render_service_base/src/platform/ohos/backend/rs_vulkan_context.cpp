@@ -24,9 +24,9 @@
 #include "platform/common/rs_log.h"
 #include "render_context/memory_handler.h"
 #ifdef USE_M133_SKIA
-#include "include/gpu/vk/VulkanExtensions.h"
+#include "gpu/vk/VulkanExtensions.h"
 #else
-#include "include/gpu/vk/GrVkExtensions.h"
+#include "gpu/vk/GrVkExtensions.h"
 #endif
 #include "unistd.h"
 #include "vulkan/vulkan_core.h"

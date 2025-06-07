@@ -17,7 +17,7 @@
 #include "rs_animation_test_utils.h"
 
 #include "animation/rs_curve_animation.h"
-#include "include/animation/rs_steps_interpolator.h"
+#include "animation/rs_steps_interpolator.h"
 
 using namespace testing;
 using namespace testing::ext;

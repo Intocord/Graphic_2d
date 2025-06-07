@@ -32,9 +32,9 @@
 #include "rs_vulkan_context.h"
 
 #ifdef USE_M133_SKIA
-#include "include/gpu/ganesh/vk/GrVkBackendSemaphore.h"
+#include "gpu/ganesh/vk/GrVkBackendSemaphore.h"
 #else
-#include "include/gpu/GrBackendSemaphore.h"
+#include "gpu/GrBackendSemaphore.h"
 #endif
 
 #include "engine_adapter/skia_adapter/skia_surface.h"

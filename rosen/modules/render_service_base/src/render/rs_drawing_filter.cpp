@@ -31,7 +31,7 @@
 #include "render/rs_render_mesa_blur_filter.h"
 #include "render/rs_render_linear_gradient_blur_filter.h"
 #include "render/rs_render_maskcolor_filter.h"
-#include "src/core/SkOpts.h"
+#include "core/SkOpts.h"
 
 namespace OHOS {
 namespace Rosen {

@@ -15,14 +15,14 @@
 
 #include "skia_typeface.h"
 
-#include "include/core/SkFontMgr.h"
-#include "include/core/SkFontStyle.h"
-#include "include/core/SkStream.h"
-#include "include/core/SkString.h"
+#include "core/SkFontMgr.h"
+#include "core/SkFontStyle.h"
+#include "core/SkStream.h"
+#include "core/SkString.h"
 #ifdef USE_M133_SKIA
-#include "src/core/SkTHash.h"
+#include "core/SkTHash.h"
 #else
-#include "include/private/SkTHash.h"
+#include "private/SkTHash.h"
 #endif
 #include "skia_adapter/skia_convert_utils.h"
 #include "skia_adapter/skia_data.h"

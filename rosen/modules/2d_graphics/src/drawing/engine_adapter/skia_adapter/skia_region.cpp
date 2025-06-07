@@ -15,10 +15,10 @@
 
 #include "skia_region.h"
 
-#include "include/core/SkRegion.h"
-#include "include/core/SkRect.h"
-#include "src/core/SkReadBuffer.h"
-#include "src/core/SkWriteBuffer.h"
+#include "core/SkRegion.h"
+#include "core/SkRect.h"
+#include "core/SkReadBuffer.h"
+#include "core/SkWriteBuffer.h"
 
 #include "utils/data.h"
 #include "utils/region.h"

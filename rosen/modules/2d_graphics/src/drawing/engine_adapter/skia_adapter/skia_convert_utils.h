@@ -19,16 +19,16 @@
 #include <memory>
 #include <string>
 
-#include "include/core/SkFontArguments.h"
-#include "include/core/SkFontMetrics.h"
-#include "include/core/SkFontStyle.h"
-#include "include/core/SkRect.h"
-#include "include/core/SkRSXform.h"
-#include "include/core/SkSamplingOptions.h"
-#include "include/core/SkString.h"
-#include "include/core/SkTextBlob.h"
+#include "core/SkFontArguments.h"
+#include "core/SkFontMetrics.h"
+#include "core/SkFontStyle.h"
+#include "core/SkRect.h"
+#include "core/SkRSXform.h"
+#include "core/SkSamplingOptions.h"
+#include "core/SkString.h"
+#include "core/SkTextBlob.h"
 #ifndef USE_M133_SKIA
-#include "src/gpu/GrPerfMonitorReporter.h"
+#include "gpu/GrPerfMonitorReporter.h"
 #endif
 
 #include "text/font_arguments.h"

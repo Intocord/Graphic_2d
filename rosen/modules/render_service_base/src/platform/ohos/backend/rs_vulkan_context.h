@@ -22,7 +22,7 @@
 #include <mutex>
 #include <string>
 #include "sync_fence.h"
-#include "include/gpu/vk/GrVkExtensions.h"
+#include "gpu/vk/GrVkExtensions.h"
 #include "vulkan/vulkan_core.h"
 #include "vulkan/vulkan_xeg.h"
 #include "platform/ohos/backend/rs_vulkan_header_ext.h"
@@ -35,13 +35,13 @@
 #include "image/gpu_context.h"
 
 #ifdef USE_M133_SKIA
-#include "include/gpu/vk/VulkanExtensions.h"
-#include "include/gpu/vk/VulkanBackendContext.h"
-#include "include/gpu/ganesh/GrDirectContext.h"
+#include "gpu/vk/VulkanExtensions.h"
+#include "gpu/vk/VulkanBackendContext.h"
+#include "gpu/ganesh/GrDirectContext.h"
 #else
-#include "include/gpu/vk/GrVkExtensions.h"
-#include "include/gpu/vk/GrVkBackendContext.h"
-#include "include/gpu/GrDirectContext.h"
+#include "gpu/vk/GrVkExtensions.h"
+#include "gpu/vk/GrVkBackendContext.h"
+#include "gpu/GrDirectContext.h"
 #endif
 
 namespace OHOS {

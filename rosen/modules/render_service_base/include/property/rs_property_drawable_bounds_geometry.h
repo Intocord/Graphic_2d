@@ -18,7 +18,7 @@
 
 #include <utility>
 
-#include "include/core/SkPaint.h"
+#include "core/SkPaint.h"
 
 #include "property/rs_property_drawable.h"
 

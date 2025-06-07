@@ -17,17 +17,17 @@
 
 #include "GLES3/gl32.h"
 
-#include "include/core/SkCanvas.h"
-#include "include/core/SkColorSpace.h"
-#include "include/core/SkImageInfo.h"
-#include "include/core/SkSurface.h"
+#include "core/SkCanvas.h"
+#include "core/SkColorSpace.h"
+#include "core/SkImageInfo.h"
+#include "core/SkSurface.h"
 
 #ifdef USE_M133_SKIA
-#include "include/gpu/ganesh/GrBackendSurface.h"
-#include "include/gpu/ganesh/gl/GrGLInterface.h"
+#include "gpu/ganesh/GrBackendSurface.h"
+#include "gpu/ganesh/gl/GrGLInterface.h"
 #else
-#include "include/gpu/GrBackendSurface.h"
-#include "include/gpu/gl/GrGLInterface.h"
+#include "gpu/GrBackendSurface.h"
+#include "gpu/gl/GrGLInterface.h"
 #endif
 
 #include "render_context/shader_cache.h"

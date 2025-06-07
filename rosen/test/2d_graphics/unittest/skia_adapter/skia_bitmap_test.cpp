@@ -19,8 +19,8 @@
 #include "effect/color_space.h"
 #include "image/bitmap.h"
 #include "image/image_info.h"
-#include "include/core/SkBitmap.h"
-#include "include/core/SkImageInfo.h"
+#include "core/SkBitmap.h"
+#include "core/SkImageInfo.h"
 #include "skia_adapter/skia_bitmap.h"
 
 using namespace testing;

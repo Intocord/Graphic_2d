@@ -15,16 +15,16 @@
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
-#include <include/core/SkData.h>
-#include <include/core/SkDrawable.h>
-#include <include/core/SkMatrix.h>
-#include <include/core/SkPath.h>
-#include <include/core/SkPicture.h>
-#include <include/core/SkRRect.h>
-#include <include/core/SkRect.h>
-#include <include/core/SkRegion.h>
-#include <include/core/SkTextBlob.h>
-#include <src/core/SkDrawShadowInfo.h>
+#include <core/SkData.h>
+#include <core/SkDrawable.h>
+#include <core/SkMatrix.h>
+#include <core/SkPath.h>
+#include <core/SkPicture.h>
+#include <core/SkRRect.h>
+#include <core/SkRect.h>
+#include <core/SkRegion.h>
+#include <core/SkTextBlob.h>
+#include <core/SkDrawShadowInfo.h>
 #include <test_header.h>
 
 #include "platform/ohos/overdraw/rs_canvas_listener.h"

@@ -23,13 +23,13 @@
 #include "rs_vulkan_context.h"
 #include "native_window.h"
 #ifdef USE_M133_SKIA
-#include "include/gpu/ganesh/GrDirectContext.h"
-#include "include/gpu/ganesh/GrBackendSemaphore.h"
+#include "gpu/ganesh/GrDirectContext.h"
+#include "gpu/ganesh/GrBackendSemaphore.h"
 #else
-#include "include/gpu/GrDirectContext.h"
-#include "include/gpu/GrBackendSemaphore.h"
+#include "gpu/GrDirectContext.h"
+#include "gpu/GrBackendSemaphore.h"
 #endif
-#include "include/core/SkSurface.h"
+#include "core/SkSurface.h"
 #include "draw/surface.h"
 #include "image/image.h"
 #include "drawing/engine_adapter/skia_adapater/skia_color_space.h"

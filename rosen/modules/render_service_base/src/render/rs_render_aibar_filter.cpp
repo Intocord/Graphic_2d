@@ -18,7 +18,7 @@
 
 #include "ge_visual_effect.h"
 #include "ge_visual_effect_container.h"
-#include "src/core/SkOpts.h"
+#include "core/SkOpts.h"
 
 #include "common/rs_common_def.h"
 #include "pipeline/rs_paint_filter_canvas.h"

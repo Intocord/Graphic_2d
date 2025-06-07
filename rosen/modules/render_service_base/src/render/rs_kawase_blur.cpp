@@ -20,10 +20,10 @@
 #include "effect/runtime_shader_builder.h"
 
 #ifdef USE_M133_SKIA
-#include "include/core/SkM44.h"
-#include "include/gpu/ganesh/GrDirectContext.h"
+#include "core/SkM44.h"
+#include "gpu/ganesh/GrDirectContext.h"
 #else
-#include "include/gpu/GrDirectContext.h"
+#include "gpu/GrDirectContext.h"
 #endif
 
 namespace OHOS {

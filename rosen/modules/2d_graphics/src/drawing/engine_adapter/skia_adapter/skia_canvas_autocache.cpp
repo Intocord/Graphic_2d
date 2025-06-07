@@ -16,34 +16,34 @@
 #include "skia_canvas_autocache.h"
 
 #include <algorithm>
-#include "include/core/SkPaint.h"
-#include "include/core/SkPixmap.h"
-#include "include/core/SkSurface.h"
-#include "include/core/SkRRect.h"
-#include "include/core/SkRegion.h"
-#include "include/core/SkPath.h"
-#include "include/core/SkVertices.h"
-#include "include/core/SkPathEffect.h"
-#include "include/core/SkImageFilter.h"
-#include "include/core/SkColorFilter.h"
-#include "include/core/SkImage.h"
-#include "include/core/SkMaskFilter.h"
-#include "include/core/SkPicture.h"
-#include "include/core/SkTextBlob.h"
-#include "include/core/SkDrawable.h"
+#include "core/SkPaint.h"
+#include "core/SkPixmap.h"
+#include "core/SkSurface.h"
+#include "core/SkRRect.h"
+#include "core/SkRegion.h"
+#include "core/SkPath.h"
+#include "core/SkVertices.h"
+#include "core/SkPathEffect.h"
+#include "core/SkImageFilter.h"
+#include "core/SkColorFilter.h"
+#include "core/SkImage.h"
+#include "core/SkMaskFilter.h"
+#include "core/SkPicture.h"
+#include "core/SkTextBlob.h"
+#include "core/SkDrawable.h"
 #ifdef USE_M133_SKIA
-#include "src/text/GlyphRun.h"
+#include "text/GlyphRun.h"
 #else
-#include "src/core/SkGlyphRun.h"
+#include "core/SkGlyphRun.h"
 #endif
-#include "src/utils/SkPatchUtils.h"
-#include "src/core/SkCanvasPriv.h"
+#include "utils/SkPatchUtils.h"
+#include "core/SkCanvasPriv.h"
 #ifdef USE_M133_SKIA
-#include "src/base/SkTLazy.h"
+#include "base/SkTLazy.h"
 #else
-#include "src/core/SkTLazy.h"
+#include "core/SkTLazy.h"
 #endif
-#include "src/core/SkMatrixPriv.h"
+#include "core/SkMatrixPriv.h"
 
 #include "utils/log.h"
 

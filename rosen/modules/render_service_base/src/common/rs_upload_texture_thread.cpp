@@ -18,7 +18,7 @@
 #include "platform/common/rs_system_properties.h"
 #include "pipeline/rs_task_dispatcher.h"
 #include "rs_trace.h"
-#include "src/gpu/GrSurfaceProxy.h"
+#include "gpu/GrSurfaceProxy.h"
 #if defined(RS_ENABLE_UNI_RENDER) && defined(RS_ENABLE_GL)
 #include "render_context/render_context.h"
 #endif

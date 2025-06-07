@@ -22,7 +22,7 @@
 #include <unordered_map>
 #include <mutex>
 
-#include "modules/skparagraph/include/FontCollection.h"
+#include "skparagraph/include/FontCollection.h"
 #include "txt/asset_font_manager.h"
 #include "txt/text_style.h"
 #include "utils.h"

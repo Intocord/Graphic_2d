@@ -16,7 +16,7 @@
 
 #include <unordered_map>
 
-#include "src/core/SkOpts.h"
+#include "core/SkOpts.h"
 
 #include "common/rs_common_def.h"
 #include "common/rs_optional_trace.h"
@@ -25,8 +25,8 @@
 #include "property/rs_properties_painter.h"
 #include "platform/common/rs_system_properties.h"
 
-#include "include/effects/SkImageFilters.h"
-#include "include/core/SkTileMode.h"
+#include "effects/SkImageFilters.h"
+#include "core/SkTileMode.h"
 
 namespace OHOS {
 namespace Rosen {

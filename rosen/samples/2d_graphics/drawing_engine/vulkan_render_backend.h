@@ -16,16 +16,16 @@
 #ifndef VULKAN_RENDER_BACKEND_H
 #define VULKAN_RENDER_BACKEND_H
 
-#include "include/core/SkCanvas.h"
-#include "include/core/SkColorSpace.h"
-#include "include/core/SkImageInfo.h"
-#include "include/core/SkSurface.h"
-#include "include/gpu/GrBackendSurface.h"
-#include "include/gpu/GrContextOptions.h"
+#include "core/SkCanvas.h"
+#include "core/SkColorSpace.h"
+#include "core/SkImageInfo.h"
+#include "core/SkSurface.h"
+#include "gpu/GrBackendSurface.h"
+#include "gpu/GrContextOptions.h"
 #if defined(USE_CANVASKIT0310_SKIA) || defined(NEW_SKIA)
-#include "include/gpu/GrDirectContext.h"
+#include "gpu/GrDirectContext.h"
 #else
-#include "include/gpu/GrContext.h"
+#include "gpu/GrContext.h"
 #endif
 #include "interface_render_backend.h"
 

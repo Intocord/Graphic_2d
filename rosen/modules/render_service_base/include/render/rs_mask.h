@@ -21,7 +21,7 @@
 #include "draw/brush.h"
 #include "draw/path.h"
 #include "image/picture.h"
-#include "modules/svg/include/SkSVGDOM.h"
+#include "svg/include/SkSVGDOM.h"
 #include "transaction/rs_marshalling_helper.h"
 
 namespace OHOS {

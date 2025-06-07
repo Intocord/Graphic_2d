@@ -16,7 +16,7 @@
 #ifndef SKIA_RUNTIME_BLENDER_BUILDER_H
 #define SKIA_RUNTIME_BLENDER_BUILDER_H
 
-#include "include/effects/SkRuntimeEffect.h"
+#include "effects/SkRuntimeEffect.h"
 
 #include "impl_interface/runtime_blender_builder_impl.h"
 

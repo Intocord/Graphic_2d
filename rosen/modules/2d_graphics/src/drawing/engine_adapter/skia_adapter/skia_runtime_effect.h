@@ -16,8 +16,8 @@
 #ifndef SKIA_RUNTIME_EFFECT_H
 #define SKIA_RUNTIME_EFFECT_H
 
-#include "include/effects/SkRuntimeEffect.h"
-#include "src/core/SkRuntimeEffectPriv.h"
+#include "effects/SkRuntimeEffect.h"
+#include "core/SkRuntimeEffectPriv.h"
 
 #include "effect/blender.h"
 #include "effect/shader_effect.h"

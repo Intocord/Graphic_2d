@@ -30,11 +30,11 @@
 #include "rs_trace.h"
 
 #ifdef USE_M133_SKIA
-#include "include/gpu/ganesh/GrDirectContext.h"
-#include "include/gpu/ganesh/vk/GrVkBackendSemaphore.h"
+#include "gpu/ganesh/GrDirectContext.h"
+#include "gpu/ganesh/vk/GrVkBackendSemaphore.h"
 #else
-#include "include/gpu/GrDirectContext.h"
-#include "include/gpu/GrBackendSemaphore.h"
+#include "gpu/GrDirectContext.h"
+#include "gpu/GrBackendSemaphore.h"
 #endif
 
 namespace OHOS {

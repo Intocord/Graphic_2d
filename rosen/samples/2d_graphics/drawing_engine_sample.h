@@ -16,8 +16,8 @@
 #ifndef DRAWING_ENGINE_SAMPLE_H
 #define DRAWING_ENGINE_SAMPLE_H
 
-#include "include/core/SkCanvas.h"
-#include "include/core/SkPaint.h"
+#include "core/SkCanvas.h"
+#include "core/SkPaint.h"
 
 #include <surface.h>
 #include <event_handler.h>

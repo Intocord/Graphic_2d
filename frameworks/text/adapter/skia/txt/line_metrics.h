@@ -18,7 +18,7 @@
 #include <map>
 #include <vector>
 
-#include "include/core/SkFontMetrics.h"
+#include "core/SkFontMetrics.h"
 #include "text/font_metrics.h"
 #include "text_style.h"
 

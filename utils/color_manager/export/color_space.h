@@ -22,11 +22,11 @@
 #include <map>
 #include <utility>
 
-#include "include/core/SkColorSpace.h"
+#include "core/SkColorSpace.h"
 #ifdef USE_M133_SKIA
-#include "modules/skcms/skcms.h"
+#include "skcms/skcms.h"
 #else
-#include "include/third_party/skcms/skcms.h"
+#include "third_party/skcms/skcms.h"
 #endif
 
 namespace OHOS {

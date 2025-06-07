@@ -18,8 +18,8 @@
 #include <memory>
 
 #include "font_config.h"
-#include "include/core/SkString.h"
-#include "include/core/SkTypeface.h"
+#include "core/SkString.h"
+#include "core/SkTypeface.h"
 #include "utils/text_log.h"
 
 namespace txt {

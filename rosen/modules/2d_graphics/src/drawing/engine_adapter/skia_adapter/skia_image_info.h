@@ -31,11 +31,11 @@
 #ifndef SKIA_IMAGE_INFO_H
 #define SKIA_IMAGE_INFO_H
 
-#include "include/core/SkImageInfo.h"
+#include "core/SkImageInfo.h"
 #ifdef USE_M133_SKIA
-#include "include/codec/SkEncodedImageFormat.h"
+#include "codec/SkEncodedImageFormat.h"
 #else
-#include "include/core/SkEncodedImageFormat.h"
+#include "core/SkEncodedImageFormat.h"
 #endif
 
 #include "skia_color_space.h"

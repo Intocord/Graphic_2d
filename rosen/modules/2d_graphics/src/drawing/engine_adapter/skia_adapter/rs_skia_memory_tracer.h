@@ -17,8 +17,8 @@
 #include <unordered_map>
 #include <vector>
 
-#include "include/core/SkString.h"
-#include "include/core/SkTraceMemoryDump.h"
+#include "core/SkString.h"
+#include "core/SkTraceMemoryDump.h"
 #include "memory/rs_dfx_string.h"
 #include "memory/rs_tag_tracker.h"
 

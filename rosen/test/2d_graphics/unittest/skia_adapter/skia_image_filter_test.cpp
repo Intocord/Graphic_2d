@@ -17,7 +17,7 @@
 #include "gtest/gtest.h"
 #include "image/bitmap.h"
 #include "draw/color.h"
-#include "include/effects/SkImageFilters.h"
+#include "effects/SkImageFilters.h"
 #include "skia_adapter/skia_image_filter.h"
 #include "utils/sampling_options.h"
 

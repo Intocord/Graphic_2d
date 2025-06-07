@@ -16,12 +16,12 @@
 #include "skia_text_blob.h"
 
 #include <map>
-#include "include/core/SkFontTypes.h"
+#include "core/SkFontTypes.h"
 #ifdef USE_M133_SKIA
-#include "include/core/SkPaint.h"
+#include "core/SkPaint.h"
 #endif
-#include "include/core/SkRSXform.h"
-#include "include/core/SkSerialProcs.h"
+#include "core/SkRSXform.h"
+#include "core/SkSerialProcs.h"
 
 #include "skia_adapter/skia_convert_utils.h"
 #include "skia_adapter/skia_data.h"

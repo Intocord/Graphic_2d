@@ -22,11 +22,11 @@
 #include "platform/common/rs_system_properties.h"
 
 #ifdef USE_M133_SKIA
-#include "src/core/SkChecksum.h"
-#include "include/gpu/ganesh/GrDirectContext.h"
+#include "core/SkChecksum.h"
+#include "gpu/ganesh/GrDirectContext.h"
 #else
-#include "src/core/SkOpts.h"
-#include "include/gpu/GrDirectContext.h"
+#include "core/SkOpts.h"
+#include "gpu/GrDirectContext.h"
 #endif
 
 namespace OHOS {

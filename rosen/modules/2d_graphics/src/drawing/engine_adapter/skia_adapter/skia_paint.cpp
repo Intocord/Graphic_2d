@@ -26,7 +26,7 @@
 #include "skia_path_effect.h"
 #include "skia_shader_effect.h"
 #ifdef USE_M133_SKIA
-#include "include/core/SkPathUtils.h"
+#include "core/SkPathUtils.h"
 #endif
 
 namespace OHOS {

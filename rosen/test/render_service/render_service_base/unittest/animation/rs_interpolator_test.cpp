@@ -15,7 +15,7 @@
 
 #include "gtest/gtest.h"
 
-#include "include/animation/rs_interpolator.h"
+#include "animation/rs_interpolator.h"
 
 using namespace testing;
 using namespace testing::ext;

@@ -22,7 +22,7 @@
 
 #include "common/rs_macros.h"
 #include "draw/canvas.h"
-#include "include/core/SkCanvas.h" // SKIA
+#include "core/SkCanvas.h" // SKIA
 #include "symbol_animation_config.h"
 #include "text/font_metrics.h"
 #include "text/text_blob.h"

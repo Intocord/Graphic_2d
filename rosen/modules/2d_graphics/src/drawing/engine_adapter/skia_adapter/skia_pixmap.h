@@ -16,7 +16,7 @@
 #ifndef SKIAPIXMAP_H
 #define SKIAPIXMAP_H
 
-#include "include/core/SkPixmap.h"
+#include "core/SkPixmap.h"
 
 #include "impl_interface/pixmap_impl.h"
 

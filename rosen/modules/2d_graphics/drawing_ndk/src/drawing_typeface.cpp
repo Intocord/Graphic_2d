@@ -19,9 +19,9 @@
 #include <unordered_map>
 #include <vector>
 
-#include "include/core/SkTypes.h"
+#include "core/SkTypes.h"
 #ifdef USE_M133_SKIA
-#include "include/core/SkFourByteTag.h"
+#include "core/SkFourByteTag.h"
 #endif
 
 #include "drawing_canvas_utils.h"

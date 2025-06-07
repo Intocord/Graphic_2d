@@ -21,8 +21,8 @@
 #include <pthread.h>
 #include <vector>
 
-#include "modules/skparagraph/include/Paragraph.h"
-#include "modules/skparagraph/include/DartTypes.h"
+#include "skparagraph/include/Paragraph.h"
+#include "skparagraph/include/DartTypes.h"
 #include "symbol_engine/hm_symbol_run.h"
 #include "txt/paint_record.h"
 #include "txt/paragraph.h"

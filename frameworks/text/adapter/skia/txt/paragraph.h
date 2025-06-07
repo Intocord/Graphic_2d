@@ -18,10 +18,10 @@
 
 #include <vector>
 
-#include "include/core/SkRect.h"
+#include "core/SkRect.h"
 #include "line_metrics.h"
-#include "modules/skparagraph/include/Metrics.h"
-#include "modules/skparagraph/include/Paragraph.h"
+#include "skparagraph/include/Metrics.h"
+#include "skparagraph/include/Paragraph.h"
 #include "paragraph_style.h"
 #include "rosen_text/symbol_animation_config.h"
 #include "text_line_base.h"

@@ -16,19 +16,19 @@
 #ifndef SKIAIMAGE_H
 #define SKIAIMAGE_H
 
-#include "include/core/SkBitmap.h"
+#include "core/SkBitmap.h"
 #ifdef USE_M133_SKIA
-#include "include/gpu/ganesh/SkImageGanesh.h"
-#include "include/gpu/ganesh/SkSurfaceGanesh.h"
+#include "gpu/ganesh/SkImageGanesh.h"
+#include "gpu/ganesh/SkSurfaceGanesh.h"
 #endif
-#include "include/core/SkImage.h"
-#include "include/core/SkPaint.h"
-#include "include/core/SkPicture.h"
+#include "core/SkImage.h"
+#include "core/SkPaint.h"
+#include "core/SkPicture.h"
 #ifdef RS_ENABLE_GPU
 #ifdef USE_M133_SKIA
-#include "include/gpu/ganesh/GrDirectContext.h"
+#include "gpu/ganesh/GrDirectContext.h"
 #else
-#include "include/gpu/GrDirectContext.h"
+#include "gpu/GrDirectContext.h"
 #endif
 #endif
 #include "skia_bitmap.h"
@@ -38,9 +38,9 @@
 #include "skia_picture.h"
 #include "skia_yuv_info.h"
 #ifdef USE_M133_SKIA
-#include "include/gpu/ganesh/GrBackendSurface.h"
+#include "gpu/ganesh/GrBackendSurface.h"
 #else
-#include "include/gpu/GrBackendSurface.h"
+#include "gpu/GrBackendSurface.h"
 #endif
 
 #include "impl_interface/image_impl.h"

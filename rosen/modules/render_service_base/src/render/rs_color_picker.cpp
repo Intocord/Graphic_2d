@@ -14,19 +14,19 @@
  */
 
 #include "render/rs_color_picker.h"
-#include "include/core/SkBitmap.h"
-#include "include/core/SkRect.h"
-#include "include/core/SkImageFilter.h"
-#include "include/effects/SkImageFilters.h"
-#include "include/core/SkCanvas.h"
-#include "include/core/SkColor.h"
-#include "include/core/SkColorFilter.h"
-#include "include/core/SkColorSpace.h"
-#include "include/core/SkImageInfo.h"
-#include "include/core/SkPaint.h"
-#include "include/core/SkPixmap.h"
-#include "include/core/SkFont.h"
-#include "include/core/SkTypeface.h"
+#include "core/SkBitmap.h"
+#include "core/SkRect.h"
+#include "core/SkImageFilter.h"
+#include "effects/SkImageFilters.h"
+#include "core/SkCanvas.h"
+#include "core/SkColor.h"
+#include "core/SkColorFilter.h"
+#include "core/SkColorSpace.h"
+#include "core/SkImageInfo.h"
+#include "core/SkPaint.h"
+#include "core/SkPixmap.h"
+#include "core/SkFont.h"
+#include "core/SkTypeface.h"
 #include <cmath>
 #include <utility>
 

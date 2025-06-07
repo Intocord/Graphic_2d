@@ -16,7 +16,7 @@
 #include <securec.h>
 
 #include "gtest/gtest.h"
-#include "include/render/rs_mask.h"
+#include "render/rs_mask.h"
 
 using namespace testing;
 using namespace testing::ext;

@@ -18,7 +18,7 @@
 
 #include "platform/drawing/rs_surface_frame.h"
 
-#include <include/core/SkSurface.h>
+#include <core/SkSurface.h>
 
 namespace OHOS {
 namespace Rosen {

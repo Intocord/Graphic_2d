@@ -16,7 +16,7 @@
 #ifndef SKIA_REGION_H
 #define SKIA_REGION_H
 
-#include "include/core/SkRegion.h"
+#include "core/SkRegion.h"
 #include "impl_interface/region_impl.h"
 
 namespace OHOS {

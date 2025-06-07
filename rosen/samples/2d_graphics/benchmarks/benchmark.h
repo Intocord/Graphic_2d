@@ -17,10 +17,10 @@
 
 #include <iostream>
 #include <vector>
-#include "include/core/SkCanvas.h"
-#include "include/core/SkPaint.h"
-#include "include/core/SkBitmap.h"
-#include "include/core/SkImage.h"
+#include "core/SkCanvas.h"
+#include "core/SkPaint.h"
+#include "core/SkBitmap.h"
+#include "core/SkImage.h"
 #include "recording/draw_cmd_list.h"
 #include "benchmark_result.h"
 

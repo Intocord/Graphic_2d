@@ -22,17 +22,17 @@
 #include "skia_canvas.h"
 #ifdef RS_ENABLE_GPU
 #ifdef USE_M133_SKIA
-#include "include/gpu/ganesh/SkImageGanesh.h"
-#include "include/gpu/ganesh/SkSurfaceGanesh.h"
-#include "include/gpu/ganesh/GrBackendSemaphore.h"
-#include "include/gpu/ganesh/gl/GrGLBackendSurface.h"
+#include "gpu/ganesh/SkImageGanesh.h"
+#include "gpu/ganesh/SkSurfaceGanesh.h"
+#include "gpu/ganesh/GrBackendSemaphore.h"
+#include "gpu/ganesh/gl/GrGLBackendSurface.h"
 #ifdef RS_ENABLE_VK
-#include "include/gpu/ganesh/vk/GrVkTypes.h"
-#include "include/gpu/ganesh/vk/GrVkBackendSurface.h"
-#include "include/gpu/ganesh/vk/GrVkBackendSemaphore.h"
+#include "gpu/ganesh/vk/GrVkTypes.h"
+#include "gpu/ganesh/vk/GrVkBackendSurface.h"
+#include "gpu/ganesh/vk/GrVkBackendSemaphore.h"
 #endif
 #else
-#include "include/gpu/GrBackendSemaphore.h"
+#include "gpu/GrBackendSemaphore.h"
 #endif
 #include "skia_gpu_context.h"
 #endif

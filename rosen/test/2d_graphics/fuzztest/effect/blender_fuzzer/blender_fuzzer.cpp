@@ -21,8 +21,8 @@
 
 #include "get_object.h"
 #include "effect/blender.h"
-#include "include/core/SkBlender.h"
-#include "include/core/SkBlendMode.h"
+#include "core/SkBlender.h"
+#include "core/SkBlendMode.h"
 namespace OHOS {
 namespace Rosen {
 namespace {

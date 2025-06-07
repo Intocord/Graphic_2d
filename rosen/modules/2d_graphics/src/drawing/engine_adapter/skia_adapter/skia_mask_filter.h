@@ -16,7 +16,7 @@
 #ifndef SKIA_MASK_FILTER_H
 #define SKIA_MASK_FILTER_H
 
-#include "include/core/SkMaskFilter.h"
+#include "core/SkMaskFilter.h"
 
 #include "impl_interface/mask_filter_impl.h"
 

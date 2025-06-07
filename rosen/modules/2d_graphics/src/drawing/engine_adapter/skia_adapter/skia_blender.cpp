@@ -15,8 +15,8 @@
 
 #include "skia_blender.h"
 
-#include "src/core/SkReadBuffer.h"
-#include "src/core/SkWriteBuffer.h"
+#include "core/SkReadBuffer.h"
+#include "core/SkWriteBuffer.h"
 
 #include "utils/log.h"
 namespace OHOS {

@@ -20,7 +20,7 @@
 #include <memory>
 #include <utility>
 
-#include "modules/skparagraph/include/TextLineBase.h"
+#include "skparagraph/include/TextLineBase.h"
 #include "txt/paint_record.h"
 #include "txt/text_line_base.h"
 
