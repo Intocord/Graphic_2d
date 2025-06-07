@@ -98,11 +98,14 @@ void RSMainThreadTest::SetUpTestCase()
     ASSERT_NE(INVALID_SCREEN_ID, id);
     screenManager->SetDefaultScreenId(id);
 }
-void RSMainThreadTest::TearDownTestCase() {
+
+void RSMainThreadTest::TearDownTestCase() 
+{
     auto screenManager = CreateOrGetScreenManager();
     ASSERT_NE(nullptr, screenManager);
     screenManager->SetDefaultScreenId(INVALID_SCREEN_ID);
 }
+
 void RSMainThreadTest::SetUp() {}
 void RSMainThreadTest::TearDown()
 {
