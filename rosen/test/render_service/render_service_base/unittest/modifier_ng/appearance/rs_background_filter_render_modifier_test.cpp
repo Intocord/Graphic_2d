@@ -40,10 +40,10 @@ public:
     void TearDown() override;
 };
 
-void RSRenderModifierNGTest::SetUpTestCase() {}
-void RSRenderModifierNGTest::TearDownTestCase() {}
-void RSRenderModifierNGTest::SetUp() {}
-void RSRenderModifierNGTest::TearDown() {}
+void RSBackgroundFilterRenderModifierNGTypeTest::SetUpTestCase() {}
+void RSBackgroundFilterRenderModifierNGTypeTest::TearDownTestCase() {}
+void RSBackgroundFilterRenderModifierNGTypeTest::SetUp() {}
+void RSBackgroundFilterRenderModifierNGTypeTest::TearDown() {}
 
 /**
  * @tc.name: RSBackgroundFilterRenderModifierTest

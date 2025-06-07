@@ -32,7 +32,7 @@ using namespace testing;
 using namespace testing::ext;
 using namespace OHOS::Rosen::ModifierNG;
 namespace OHOS::Rosen {
-class RSBackgroundFilterRenderModifierNGTypeTest : public testing::Test {
+class RSBehindWindowFilterRenderModifierNGTest : public testing::Test {
 public:
     static void SetUpTestCase();
     static void TearDownTestCase();
@@ -40,34 +40,19 @@ public:
     void TearDown() override;
 };
 
-void RSRenderModifierNGTest::SetUpTestCase() {}
-void RSRenderModifierNGTest::TearDownTestCase() {}
-void RSRenderModifierNGTest::SetUp() {}
-void RSRenderModifierNGTest::TearDown() {}
+void RSBehindWindowFilterRenderModifierNGTest::SetUpTestCase() {}
+void RSBehindWindowFilterRenderModifierNGTest::TearDownTestCase() {}
+void RSBehindWindowFilterRenderModifierNGTest::SetUp() {}
+void RSBehindWindowFilterRenderModifierNGTest::TearDown() {}
 
 /**
- * @tc.name: RSBackgroundFilterRenderModifierTest
+ * @tc.name: RSBehindWindowFilterRenderModifierTest
  * @tc.desc:GetType & ResetProperties
  * @tc.type:FUNC
  */
-HWTEST_F(RSBackgroundFilterRenderModifierNGTypeTest, RSBackgroundFilterRenderModifierTest, TestSize.Level1)
+HWTEST_F(RSBehindWindowFilterRenderModifierNGTest, RSBehindWindowFilterRenderModifierTest, TestSize.Level1)
 {
-    RSBackgroundFilterRenderModifier modifier;
-    RSProperties properties;
-    EXPECT_EQ(modifier.GetType(), ModifierNG::RSModifierType::BACKGROUND_FILTER);\
-    modifier.ResetProperties(properties);
-    EXPECT_EQ(properties.GetSystemBarEffect(), false);
-    EXPECT_EQ(properties.GetWaterRippleProgress(), 0.0f);
-    EXPECT_EQ(properties.GetWaterRippleParams(), std::nullopt);
-    EXPECT_EQ(properties.magnifierPara_(), nullptr);
-    EXPECT_EQ(properties.GetBackgroundBlurRadius(), 0.0f);
-    EXPECT_EQ(properties.GetBackgroundBlurSaturation(), 1.0f);
-    EXPECT_EQ(properties.GetBackgroundBlurBrightness(), 1.0f);
-    EXPECT_EQ(properties.GetBackgroundBlurMaskColor(), Color());
-    EXPECT_EQ(properties.GetBackgroundBlurColorMode(), 0);
-    EXPECT_EQ(properties.GetBackgroundBlurRaiusX(), 0.0f);
-    EXPECT_EQ(properties.GetBackgroundBlurRaiusY(), 0.0f);
-    EXPECT_EQ(properties.GetBgBlurDisableSystemAdaptation(), true);
-    EXPECT_EQ(properties.GetGreyCoef(), std::nullopt);
+    RSBehindWindowFilterRenderModifier modifier;
+    EXPECT_EQ(modifier.GetType(), ModifierNG::RSModifierType::BEHIND_WINDOW_FILTER);
 }
 } // namespace OHOS::Rosen
