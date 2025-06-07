@@ -15,16 +15,18 @@ import("//build/test.gni")
 
 module_output_path = "graphic_2d/graphic_2d/render_service_base/modifier_ng"
 
-##############################  RSRenderServiceBaseModifierNGTest  ##################################
-ohos_unittest("RSRenderServiceBaseModifierNGTest") {
+##############################  RSRenderServiceGeometryModifierNGTest  ##################################
+ohos_unittest("RSRenderServiceGeometryModifierNGTest") {
   module_out_path = module_output_path
   if (defined(use_rosen_drawing) && use_rosen_drawing) {
     defines = [ "USE_ROSEN_DRAWING" ]
   }
   sources = [
-    "rs_modifier_ng_type_test.cpp",
-    "rs_render_modifier_ng_test.cpp",
-    "rs_render_modifier_utils_test.cpp",
+    "rs_bounds_clip_render_modifier_test.cpp",
+    "rs_bounds_render_modifier_test.cpp",
+    "rs_frame_clip_render_modifier_test.cpp",
+    "rs_frame_render_modifier_test.cpp",
+    "rs_transform_render_modifier_test.cpp",
   ]
 
   configs = [
@@ -69,5 +71,5 @@ config("render_test") {
 
 group("unittest") {
   testonly = true
-  deps = [ ":RSRenderServiceBaseModifierNGTest" ]
+  deps = [ ":RSRenderServiceGeometryModifierNGTest" ]
 }
