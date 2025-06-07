@@ -15,27 +15,25 @@ import("//build/test.gni")
 
 module_output_path = "graphic_2d/graphic_2d/render_service_base/modifier_ng"
 
-##############################  RSRenderServiceBaseModifierNGTest  ##################################
-ohos_unittest("RSRenderServiceBaseModifierNGTest") {
+##############################  RSRenderServiceClientGeometryModifierNGTest  ##################################
+ohos_unittest("RSRenderServiceClientGeometryModifierNGTest") {
   module_out_path = module_output_path
-  if (defined(use_rosen_drawing) && use_rosen_drawing) {
-    defines = [ "USE_ROSEN_DRAWING" ]
-  }
+  
   sources = [
-    "rs_modifier_ng_type_test.cpp",
-    "rs_render_modifier_ng_test.cpp",
-    "rs_render_modifier_utils_test.cpp",
-  ]
-
-  configs = [
-    ":render_test",
-    "//foundation/graphic/graphic_2d/rosen/modules/render_service_base:export_config",
+    "rs_bounds_clip_modifier_test.cpp",
+    "rs_bounds_modifier_test.cpp",
+    "rs_frame_clip_modifier_test.cpp",
+    "rs_frame_modifier_test.cpp",
+    "rs_transform_modifier_test.cpp",
   ]
 
   include_dirs = [
-    "//foundation/graphic/graphic_2d/rosen/modules/render_service_base/include",
-    "//foundation/graphic/graphic_2d/rosen/include",
-    "//foundation/graphic/graphic_2d/rosen/test/include",
+      "//foundation/graphic/graphic_2d/rosen/test/include",
+    ]
+
+  configs = [
+    ":render_test",
+    "//foundation/graphic/graphic_2d/rosen/modules/render_service_client:render_service_client_config",
   ]
 
   cflags = [
@@ -44,30 +42,28 @@ ohos_unittest("RSRenderServiceBaseModifierNGTest") {
   ]
 
   deps = [
-    "../../../../../modules/render_service_base:librender_service_base",
-    "../../../../../modules/render_service_base:render_service_base_src",
+    "//foundation/graphic/graphic_2d/rosen/modules/render_service_client:render_service_client_src",
   ]
+
+  if (defined(use_rosen_drawing) && use_rosen_drawing) {
+    defines = [ "USE_ROSEN_DRAWING" ]
+  }
+
+  subsystem_name = "graphic"
   external_deps = [
     "c_utils:utils",
     "hilog:libhilog",
-    "graphic_surface:surface",
-    "image_framework:image_native",
-    "init:libbegetutil",
-    "ipc:ipc_core",
-    "skia:skia_canvaskit",
     "googletest:gtest_main",
   ]
-
-  subsystem_name = "graphic"
 }
 
 ###############################################################################
-config("render_test") {
+config("modifier_test") {
   visibility = [ ":*" ]
-  include_dirs = [ "//foundation/graphic/graphic_2d/rosen/modules/render_service_base" ]
+  include_dirs = [ "//foundation/graphic/graphic_2d/rosen/modules/render_service_client" ]
 }
 
 group("unittest") {
   testonly = true
-  deps = [ ":RSRenderServiceBaseModifierNGTest" ]
+  deps = [ ":RSRenderServiceClientGeometryModifierNGTest" ]
 }
