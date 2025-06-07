@@ -58,4 +58,4 @@ HWTEST_F(RSModifierNGTypeTest, GetPropertyTypeString, TestSize.Level1)
     // RSPropertyType max value is 152, so test with 153 to ensure it returns "Unknown" for out-of-range values.
     EXPECT_EQ(ModifierNG::RSModifierTypeString::GetPropertyTypeString(static_cast<ModifierNG::RSPropertyType>(153)), "Unknown");
 }
-}
+} // namespace OHOS::Rosen
