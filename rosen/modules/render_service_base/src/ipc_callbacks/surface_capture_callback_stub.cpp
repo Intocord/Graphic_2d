@@ -15,6 +15,7 @@
 
 #include "surface_capture_callback_stub.h"
 #include "platform/common/rs_log.h"
+#include "rs_trace.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -45,6 +46,25 @@ int RSSurfaceCaptureCallbackStub::OnRemoteRequest(
             OnSurfaceCapture(id, captureConfig, pixelmap);
             break;
         }
+        case static_cast<uint32_t>(RSISurfaceCaptureCallbackInterfaceCode::ON_SURFACE_CAPTURE_HDR): {
+            RS_TRACE_NAME("RSSurfaceCaptureTaskParallel HDR IPC receive");
+            NodeId id{0};
+            if (!data.ReadUint64(id)) {
+                RS_LOGE("RSSurfaceCaptureCallbackStub::ON_SURFACE_CAPTURE read nodeId failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            RSSurfaceCaptureConfig captureConfig;
+            if (!ReadSurfaceCaptureConfig(captureConfig, data)) {
+                ret = ERR_INVALID_DATA;
+                RS_LOGE("RSSurfaceCaptureCallbackStub: ReadSurfaceCaptureConfig failed");
+                break;
+            }
+            auto pixelmap = data.ReadParcelable<OHOS::Media::PixelMap>();
+            auto hdrPixelmap = data.ReadParcelable<OHOS::Media::PixelMap>();
+            OnSurfaceCaptureHDR(id, captureConfig, pixelmap, hdrPixelmap);
+            break;
+        }
         default: {
             ret = IPCObjectStub::OnRemoteRequest(code, data, reply, option);
             break;
@@ -61,6 +81,7 @@ bool RSSurfaceCaptureCallbackStub::ReadSurfaceCaptureConfig(RSSurfaceCaptureConf
         !data.ReadFloat(captureConfig.mainScreenRect.top_) ||
         !data.ReadFloat(captureConfig.mainScreenRect.right_) ||
         !data.ReadFloat(captureConfig.mainScreenRect.bottom_) ||
+        !data.ReadBool(captureConfig.isHdrCapture) ||
         !data.ReadUint64(captureConfig.uiCaptureInRangeParam.endNodeId) ||
         !data.ReadBool(captureConfig.uiCaptureInRangeParam.useBeginNodeSize)) {
         RS_LOGE("RSSurfaceCaptureCallbackStub::ReadSurfaceCaptureConfig read parcel failed!");
