@@ -45,6 +45,15 @@ config("render_service_link_config") {
           "-Wl,--no-warn-symbol-ordering",
         ]
       }
+      if (graphic_2d_feature_enable_inst_prefetch && target_cpu == "arm64" &&
+          graphic_2d_feature_product != "default") {
+        ldflags += [
+          "-Wl,-mllvm,--aarch64-enable-inst-prefetch",
+          "-Wl,-mllvm,--mir-cachemiss-profile-l2i=" + rebase_path(
+                  "${graphic_2d_feature_pgo_path}/afdo/librender_service.z-l2i.afdo",
+                  root_build_dir),
+        ]
+      }
     }
   }
 }
