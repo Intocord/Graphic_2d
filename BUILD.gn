@@ -14,6 +14,7 @@
 import("//build/ohos.gni")
 import("graphic_config.gni")
 
+
 group("default") {
   public_deps = [ ":graphic.rc" ]
 
