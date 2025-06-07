@@ -27,6 +27,7 @@
 #include "platform/common/rs_system_properties.h"
 #if (defined(RS_ENABLE_GPU) && defined(RS_ENABLE_GL))
 #include "platform/ohos/backend/rs_surface_ohos_gl.h"
+#include "feature/gpuComposition/rs_image_manager.h"
 #endif
 #include "platform/ohos/backend/rs_surface_ohos_raster.h"
 #ifdef RS_ENABLE_VK
@@ -63,41 +64,22 @@ RSBaseRenderEngine::~RSBaseRenderEngine() noexcept
 {
 }
 
-void RSBaseRenderEngine::Init(bool independentContext)
+void RSBaseRenderEngine::Init()
 {
-    (void)independentContext;
 #if (defined RS_ENABLE_GL) || (defined RS_ENABLE_VK)
-    renderContext_ = std::make_shared<RenderContext>();
-#ifdef RS_ENABLE_GL
-    if (!RSSystemProperties::IsUseVulkan()) {
+    renderContext_ = RenderContext::Create();
+    if (renderContext_) {
         renderContext_->InitializeEglContext();
+        if (RSUniRenderJudgement::IsUniRender()) {
+            RS_LOGI("RSRenderEngine::RSRenderEngine set new cacheDir");
+            renderContext_->SetUniRenderMode(true);
+        }
     }
-#endif
-    if (RSUniRenderJudgement::IsUniRender()) {
-        RS_LOGI("RSRenderEngine::RSRenderEngine set new cacheDir");
-        renderContext_->SetUniRenderMode(true);
-    }
-#if defined(RS_ENABLE_VK)
-    if (RSSystemProperties::IsUseVulkan()) {
-        skContext_ = RsVulkanContext::GetSingleton().CreateDrawingContext();
-        vkImageManager_ = std::make_shared<RSVkImageManager>();
-        renderContext_->SetUpGpuContext(skContext_);
-    } else {
-        renderContext_->SetUpGpuContext();
-    }
-#else
     renderContext_->SetUpGpuContext();
-#endif
 #endif // RS_ENABLE_GL || RS_ENABLE_VK
-#if (defined(RS_ENABLE_EGLIMAGE) && defined(RS_ENABLE_GPU))
-    eglImageManager_ = std::make_shared<RSEglImageManager>(renderContext_->GetEGLDisplay());
-#endif // RS_ENABLE_EGLIMAGE
-#ifdef RS_ENABLE_VK
-    if (RSSystemProperties::IsUseVulkan()) {
-        skContext_ = RsVulkanContext::GetSingleton().CreateDrawingContext();
-        vkImageManager_ = std::make_shared<RSVkImageManager>();
-    }
-#endif
+
+    imageManager_ = renderContext_->CreateImageManager();
+
 #ifdef USE_VIDEO_PROCESSING_ENGINE
     colorSpaceConverterDisplay_ = Media::VideoProcessingEngine::ColorSpaceConverterDisplay::Create();
 #endif
@@ -110,18 +92,8 @@ void RSBaseRenderEngine::ResetCurrentContext()
         RS_LOGE("This render context is nullptr.");
         return;
     }
+    renderContext_->AbandonContext();
 #endif
-#if (defined RS_ENABLE_GL)
-    if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
-        renderContext_->ShareMakeCurrentNoSurface(EGL_NO_CONTEXT);
-    }
-#endif
-
-#if defined(RS_ENABLE_VK) // end RS_ENABLE_GL and enter RS_ENABLE_VK
-    if (RSSystemProperties::IsUseVulkan()) {
-        renderContext_->AbandonContext();
-    }
-#endif // end RS_ENABLE_GL and RS_ENABLE_VK
 }
 
 bool RSBaseRenderEngine::NeedForceCPU(const std::vector<LayerInfoPtr>& layers)
@@ -166,8 +138,9 @@ std::shared_ptr<Drawing::Image> RSBaseRenderEngine::CreateEglImageFromBuffer(RSP
         return nullptr;
     }
 #endif // RS_ENABLE_VK
-    auto eglTextureId = eglImageManager_->MapEglImageFromSurfaceBuffer(buffer, acquireFence, threadIndex);
-    if (eglTextureId == 0) {
+    auto imageSource = imageManager_->MapImageFromSurfaceBuffer(
+        EglMapImageParams{buffer, acquireFence, threadIndex});
+    if (imageSource->GetTextureId() == 0) {
         RS_LOGE("RSBaseRenderEngine::CreateEglImageFromBuffer MapEglImageFromSurfaceBuffer return invalid texture ID");
         return nullptr;
     }
@@ -189,7 +162,7 @@ std::shared_ptr<Drawing::Image> RSBaseRenderEngine::CreateEglImageFromBuffer(RSP
     if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
         externalTextureInfo.SetIsMipMapped(false);
         externalTextureInfo.SetTarget(GL_TEXTURE_EXTERNAL_OES);
-        externalTextureInfo.SetID(eglTextureId);
+        externalTextureInfo.SetID(imageSource->GetTextureId());
         auto glType = GR_GL_RGBA8;
         if (pixelFmt == GRAPHIC_PIXEL_FMT_BGRA_8888) {
             glType = GR_GL_BGRA8;
@@ -225,23 +198,20 @@ std::unique_ptr<RSRenderFrame> RSBaseRenderEngine::RequestFrame(
     const BufferRequestConfig& config, bool forceCPU, bool useAFBC,
     const FrameContextConfig& frameContextConfig)
 {
-#ifdef RS_ENABLE_VK
     if (RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN ||
         RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR) {
-        skContext_ = RsVulkanContext::GetSingleton().CreateDrawingContext();
         if (renderContext_ == nullptr) {
             return nullptr;
         }
-        renderContext_->SetUpGpuContext(skContext_);
+        renderContext_->SetUpGpuContext();
     }
-#endif
     if (rsSurface == nullptr) {
         RS_LOGE("RSBaseRenderEngine::RequestFrame: surface is null!");
         return nullptr;
     }
     RS_OPTIONAL_TRACE_BEGIN("RSBaseRenderEngine::RequestFrame(RSSurface)");
 #ifdef RS_ENABLE_VK
-    RSTagTracker tagTracker(skContext_, RSTagTracker::TAGTYPE::TAG_ACQUIRE_SURFACE);
+    RSTagTracker tagTracker(GetSkContext(), RSTagTracker::TAGTYPE::TAG_ACQUIRE_SURFACE);
 #endif
     rsSurface->SetColorSpace(config.colorGamut);
     rsSurface->SetSurfacePixelFormat(config.format);
@@ -263,15 +233,9 @@ std::unique_ptr<RSRenderFrame> RSBaseRenderEngine::RequestFrame(
     rsSurface->SetSurfaceBufferUsage(bufferUsage);
 
     // check if we can use GPU context
-#ifdef RS_ENABLE_GL
-    if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL &&
-        renderContext_ != nullptr) {
+#if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
+    if (renderContext_ != nullptr) {
         rsSurface->SetRenderContext(renderContext_.get());
-    }
-#endif
-#ifdef RS_ENABLE_VK
-    if (RSSystemProperties::IsUseVulkan() && skContext_ != nullptr) {
-        std::static_pointer_cast<RSSurfaceOhosVulkan>(rsSurface)->SetSkContext(skContext_);
     }
 #endif
     auto surfaceFrame = rsSurface->RequestFrame(config.width, config.height, 0, useAFBC,
@@ -651,8 +615,8 @@ std::shared_ptr<Drawing::ColorSpace> RSBaseRenderEngine::ConvertColorSpaceNameTo
 void RSBaseRenderEngine::DumpVkImageInfo(std::string &dumpString)
 {
 #ifdef RS_ENABLE_VK
-    if (RSSystemProperties::IsUseVulkan() && vkImageManager_) {
-        vkImageManager_->DumpVkImageInfo(dumpString);
+    if (RSSystemProperties::IsUseVulkan() && imageManager_) {
+        imageManager_->DumpVkImageInfo(dumpString);
     }
 #else
     (void) dumpString;
@@ -690,12 +654,12 @@ std::shared_ptr<Drawing::Image> RSBaseRenderEngine::CreateImageFromBuffer(RSPain
 
 #ifdef RS_ENABLE_VK
     if (RSSystemProperties::IsUseVulkan()) {
-        auto imageCache = vkImageManager_->MapVkImageFromSurfaceBuffer(params.buffer,
-            params.acquireFence, params.threadIndex, canvas.GetSurface());
+        auto imageCache = imageManager_->MapImageFromSurfaceBuffer(VkMapImageParams{params.buffer,
+            params.acquireFence, params.threadIndex, canvas.GetSurface()});
         if (params.buffer != nullptr && params.buffer->GetBufferDeleteFromCacheFlag()) {
             RS_LOGD_IF(DEBUG_COMPOSER, "  - Buffer %{public}u marked for deletion from cache, unmapping",
                 params.buffer->GetSeqNum());
-            vkImageManager_->UnMapVkImageFromSurfaceBuffer(params.buffer->GetSeqNum());
+            imageManager_->UnMapImageFromSurfaceBuffer(params.buffer->GetSeqNum());
         }
         auto bitmapFormat = RSBaseRenderUtil::GenerateDrawingBitmapFormat(params.buffer);
         auto screenColorSpace = GetCanvasColorSpace(canvas);
@@ -990,11 +954,9 @@ void RSBaseRenderEngine::RegisterDeleteBufferListener(RSSurfaceHandler& handler)
 
 void RSBaseRenderEngine::ShrinkCachesIfNeeded(bool isForUniRedraw)
 {
-#if (defined(RS_ENABLE_EGLIMAGE) && defined(RS_ENABLE_GPU))
-    if (eglImageManager_ != nullptr) {
-        eglImageManager_->ShrinkCachesIfNeeded(isForUniRedraw);
+    if (imageManager_ != nullptr) {
+        imageManager_->ShrinkCachesIfNeeded(isForUniRedraw);
     }
-#endif // RS_ENABLE_EGLIMAGE
 }
 
 void RSBaseRenderEngine::ClearCacheSet(const std::set<uint32_t>& unmappedCache)
@@ -1002,18 +964,18 @@ void RSBaseRenderEngine::ClearCacheSet(const std::set<uint32_t>& unmappedCache)
 #ifdef RS_ENABLE_VK
     if (RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN ||
         RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR) {
-        if (vkImageManager_ != nullptr) {
+        if (imageManager_ != nullptr) {
             for (auto id : unmappedCache) {
-                vkImageManager_->UnMapVkImageFromSurfaceBuffer(id);
+                imageManager_->UnMapImageFromSurfaceBuffer(id);
             }
         }
     }
 #endif // RS_ENABLE_VK
 
 #if (defined(RS_ENABLE_EGLIMAGE) && defined(RS_ENABLE_GPU))
-    if (eglImageManager_ != nullptr) {
+    if (imageManager_ != nullptr) {
         for (auto id : unmappedCache) {
-            eglImageManager_->UnMapEglImageFromSurfaceBuffer(id);
+            imageManager_->UnMapImageFromSurfaceBuffer(id);
         }
     }
 #endif // RS_ENABLE_EGLIMAGE
