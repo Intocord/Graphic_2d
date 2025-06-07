@@ -51,6 +51,9 @@ ohos_unittest("RSRenderServiceClientAnimationTest") {
   external_deps = [
     "c_utils:utils",
     "egl:libEGL",
+    "eventhandler:libeventhandler",
+    "hilog:libhilog",
+    "hisysevent:libhisysevent",    
     "image_framework:image_native",
     "opengles:libGLES",
   ]
