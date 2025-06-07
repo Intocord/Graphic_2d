@@ -48,6 +48,7 @@
 #include "platform/common/rs_surface_ext.h"
 #include "transaction/rs_transaction_proxy.h"
 #include "ui/rs_node.h"
+#include "transaction/rs_render_service_client.h"
 
 
 namespace OHOS {
@@ -73,6 +74,10 @@ struct RSSurfaceNodeConfig {
     std::shared_ptr<RSUIContext> rsUIContext = nullptr;
 };
 
+enum TransactionState {
+    TRANSACTION_STATE_RELEASED,
+    TRANSACTION_STATE_QUEUED,
+};
 /**
  * @class RSSurfaceNode
  *
@@ -109,7 +114,7 @@ public:
      * @return SharedPtr A shared pointer to the newly created RSSurfaceNode instance.
      */
     static SharedPtr Create(const RSSurfaceNodeConfig& surfaceNodeConfig, bool isWindow = true,
-        std::shared_ptr<RSUIContext> rsUIContext = nullptr);
+        std::shared_ptr<RSUIContext> rsUIContext = nullptr, bool createTransaction = false);
 
     /**
      * @brief Creates a new RSSurfaceNode instance with the specified configuration and parameters.
@@ -124,7 +129,7 @@ public:
      * @return A shared pointer to the newly created RSSurfaceNode instance.
      */
     static SharedPtr Create(const RSSurfaceNodeConfig& surfaceNodeConfig, RSSurfaceNodeType type, bool isWindow = true,
-        bool unobscured = false, std::shared_ptr<RSUIContext> rsUIContext = nullptr);
+        bool unobscured = false, std::shared_ptr<RSUIContext> rsUIContext = nullptr, bool createTransaction = false);
 
     // This API is only for abilityView create RSRenderSurfaceNode in RenderThread.
     // Do not call this API unless you are sure what you do.
@@ -302,6 +307,23 @@ public:
     // the self-drawing node use hardware composer in some condition,
     // such as transparent background.
     void SetHardwareEnableHint(bool enable);
+
+    void SetConsumerSurface(sptr<IConsumerSurface> consumerSurface)
+    {
+        consumerSurface_ = consumerSurface;
+    }
+
+    sptr<IConsumerSurface> GetConsumerSurface() const
+    {
+        return consumerSurface_;
+    }
+
+    int32_t ConsumeAndUpdateBuffer();
+    GSError ReleaseBuffer(uint32_t sequence, sptr<SyncFence> fence);
+    void SetIsActiveGame(bool isActiveGame);
+    GSError GoBackground();
+    GSError SetDefaultWidthAndHeight(int32_t width, int32_t height);
+    GSError OnSurfaceDump(std::string &result);
     
     /**
      * @brief Sets the API compatible version for the surface node.
@@ -331,6 +353,8 @@ private:
     bool CreateNode(const RSSurfaceRenderNodeConfig& config);
     bool CreateNodeAndSurface(const RSSurfaceRenderNodeConfig& config, SurfaceId surfaceId = 0,
         bool unobscured = false);
+    bool CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config, SurfaceId surfaceId = 0,
+        bool unobscured = false);
     /**
      * @brief Called when the bounds size of the surface node changes.
      */
@@ -341,10 +365,16 @@ private:
     void SetIsTextureExportNode(bool isTextureExportNode);
     std::pair<std::string, std::string> SplitSurfaceNodeName(std::string surfaceNodeName);
     void RegisterNodeMap() override;
+    sptr<Surface> CreateSurface(const RSSurfaceRenderNodeConfig &config);
+    int32_t DropFrameProcess();
+    int32_t UpdateTransactionConfig();
     std::shared_ptr<RSSurface> surface_;
+    sptr<IConsumerSurface> consumerSurface_;
+    std::map<uint32_t, TransactionState> transactionCache_;
     std::string name_;
     std::string bundleName_;
     mutable std::mutex mutex_;
+    mutable std::mutex cacheMutex_;
     BufferAvailableCallback callback_;
     bool bufferAvailable_ = false;
     BoundsChangedCallback boundsChangedCallback_;
@@ -360,6 +390,9 @@ private:
     bool isGlobalPositionEnabled_ = false;
     bool isFrameGravityNewVersionEnabled_ = false;
     LeashPersistentId leashPersistentId_ = INVALID_LEASH_PERSISTENTID;
+    sptr<IBufferConsumerListener> listener_ = nullptr;
+    std::shared_ptr<RSTransactionCallback> transactionCallback_ = nullptr;
+    RSTransactionManagerConfig transactionConfig_{};
 
     uint32_t windowId_ = 0;
 #ifndef ROSEN_CROSS_PLATFORM
@@ -373,6 +406,7 @@ private:
     friend class RSPropertyAnimation;
     friend class RSSurfaceExtractor;
     friend class RSSurfaceCallback;
+    friend class RSTransactionCallback;
 };
 } // namespace Rosen
 } // namespace OHOS

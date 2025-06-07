@@ -56,7 +56,11 @@ GSError RSDefaultTransactionCallback::OnDropBuffers(const OnDropBuffersRet& ret)
 GSError RSDefaultTransactionCallback::SetDefaultWidthAndHeight(const OnSetDefaultWidthAndHeightRet& ret)
 {
     if (setDefaultWidthAndHeightCallback_ == nullptr) {
+<<<<<<< HEAD
         ROSEN_LOGE("RSDefaultTransactionCallback::SetDefaultWidthAndHeight setDefaultWidthAndHeightCallback_ is null");
+=======
+        ROSEN_LOGE("RSDefaultTransactionCallback::SetDefaultWidthAndHeight setDefaultWidthAndHeightCallback_ is nullptr");
+>>>>>>> surfac refactor
         return GSERROR_INTERNAL;
     }
     return std::invoke(setDefaultWidthAndHeightCallback_, ret);
@@ -70,9 +74,12 @@ GSError RSDefaultTransactionCallback::OnSurfaceDump(OnSurfaceDumpRet& ret)
     }
     return std::invoke(onSurfaceDumpCallback_, ret);
 }
+<<<<<<< HEAD
 sptr<IRemoteObject> RSDefaultTransactionCallback::AsObject()
 {
     return nullptr;
 }
+=======
+>>>>>>> surfac refactor
 } // namespace Rosen
 } // namespace OHOS
