@@ -348,7 +348,8 @@ HWTEST_F(HdiOutputTest, CreateLayerLocked, Function | MediumTest | Level1)
     auto layerInfo_ = HdiLayerInfo::CreateHdiLayerInfo();
     layerInfo_->SetIsMaskLayer(true);
     layer_->layerInfo_ = layerInfo_;
-    HdiOutputTest::hdiOutput_->CreateLayerLocked(0, layerInfo_);
+    uint32_t ret = HdiOutputTest::hdiOutput_->CreateLayerLocked(0, layerInfo_);
+    EXPECT_EQ(ret, GRAPHIC_DISPLAY_SUCCESS);
 }
 
 /*

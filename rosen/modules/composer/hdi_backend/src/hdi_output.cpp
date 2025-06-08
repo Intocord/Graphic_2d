@@ -147,7 +147,7 @@ void HdiOutput::SetLayerInfo(const std::vector<LayerInfoPtr> &layerInfos)
                 layerInfo->SetDirtyRegions(dirtyRegions);
                 maskLayer_->UpdateLayerInfo(layerInfo);
             } else {
-                auto laysize = layerInfo->GetLayerISze();
+                auto laysize = layerInfo->GetLayerSize();
                 dirtyRegions.emplace_back(laysize);
                 layerInfo->SetDirtyRegions(dirtyRegions);
                 CreateLayerLocked(solidLayerCount++, layerInfo);
