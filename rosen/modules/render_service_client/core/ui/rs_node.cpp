@@ -2031,6 +2031,12 @@ void RSNode::SetUIForegroundFilter(const OHOS::Rosen::Filter* foregroundFilter)
             auto brightnessRatio = hdrBrightnessRatioPara->GetBrightnessRatio();
             SetHDRUIBrightness(brightnessRatio);
         }
+        if (filterPara->GetParaType() == FilterPara::PORTRAIT_LIGHTING) {
+            auto portraitLightingProperty = std::make_shared<RSUIPortraitLightingFilterPara>();
+            auto portraitLightingPara = std::static_pointer_cast<PortraitLightingPara>(filterPara);
+            portraitLightingProperty->SetPortraitLighting(portraitLightingPara);
+            uiFilter->Insert(portraitLightingProperty);
+        }
     }
     if (!uiFilter->GetAllTypes().empty()) {
         SetForegroundUIFilter(uiFilter);

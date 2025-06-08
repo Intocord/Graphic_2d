@@ -80,6 +80,7 @@ public:
         HDR_UI_BRIGHTNESS,
         BEZIER_WARP,
         DISPERSION,
+        PORTRAIT_LIGHTING,
     };
     FilterType GetFilterType() const
     {

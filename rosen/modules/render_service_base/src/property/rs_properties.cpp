@@ -58,6 +58,7 @@
 #include "render/rs_render_water_ripple_filter.h"
 #include "render/rs_fly_out_shader_filter.h"
 #include "render/rs_distortion_shader_filter.h"
+#include "render/rs_portrait_lighting_filter.h"
 #include "drawable/rs_property_drawable_utils.h"
 
 
@@ -3705,11 +3706,40 @@ void RSProperties::GenerateForegroundRenderFilter()
                 GenerateBezierWarpFilter();
                 break;
             }
+            case RSUIFilterType::PORTRAIT_LIGHTING : {
+                GeneratePortraitLightingFilter();
+            }
             default:
                 ROSEN_LOGE("RSProperties::GenerateReGenerateForegroundRenderFilternderFilter NULL.");
                 break;
         }
         ROSEN_LOGD("RSProperties::GenerateForegroundRenderFilter type %{public}d finished.", static_cast<int>(type));
+    }
+}
+
+void RSProperties::GeneratePortraitLightingFilter()
+{
+    if (foregroundRenderFilter_ == nullptr) {
+        ROSEN_LOGE("RSProperties::GeneratePortraitLightingFilter get foregroundRenderFilter_ nullptr.");
+        return;
+    }
+    auto portraitLighting = foregroundRenderFilter_->GetRenderFilterPara(RSUIFilterType::PORTRAIT_LIGHTING);
+    if (portraitLighting == nullptr) {
+        ROSEN_LOGE("RSProperties::GeneratePortraitLightingFilter PortraitLightingFilter not found.");
+        return;
+    }
+    if (!portraitLighting->ParseFilterValues()) {
+        return;
+    }
+    foregroundFilter_.reset();
+    if (!foregroundFilter_) {
+        foregroundFilter_ = std::make_shared<RSDrawingFilter>(portraitLighting);
+        foregroundFilter_->SetFilterType(RSFilter::PORTRAIT_LIGHTING);
+    } else {
+        auto foregroundDrawingFilter = std::static_pointer_cast<RSDrawingFilter>(foregroundFilter_);
+        foregroundDrawingFilter = foregroundDrawingFilter->Compose(portraitLighting);
+        foregroundDrawingFilter->SetFilterType(RSFilter::PORTRAIT_LIGHTING);
+        foregroundFilter_ = foregroundDrawingFilter;
     }
 }
 

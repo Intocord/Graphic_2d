@@ -33,6 +33,7 @@ enum class RSUIFilterType : int16_t {
 
     EDGE_LIGHT,
     BEZIER_WARP,
+    PORTRAIT_LIGHTING,
     DISPERSION,
 
     AIBAR,

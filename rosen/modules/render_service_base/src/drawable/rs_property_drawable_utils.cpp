@@ -419,6 +419,12 @@ void RSPropertyDrawableUtils::DrawForegroundFilter(RSPaintFilterCanvas& canvas,
         return;
     }
 
+    if (rsdrawingFilter != nullptr && (rsFilter->GetFilterType() == RSFilter::PORTRAIT_LIGHTING)) {
+        rsdrawingFilter->DrawImageRect(canvas, imageSnapshot, Drawing::Rect(0, 0, imageSnapshot->GetWidth(),
+            imageSnapshot->GetHeight()), Drawing::Rect(0, 0, imageSnapshot->GetWidth(), imageSnapshot->GetHeight()));
+        return;
+    }
+
     auto foregroundFilter = std::static_pointer_cast<RSDrawingFilterOriginal>(rsFilter);
     if (foregroundFilter->GetFilterType() == RSFilter::MOTION_BLUR) {
         if (canvas.GetDisableFilterCache()) {

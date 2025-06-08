@@ -14,6 +14,7 @@
  */
 #include "platform/common/rs_log.h"
 #include "render/rs_render_bezier_warp_filter.h"
+#include "render/rs_render_portrait_lighting_filter.h"
 #include "render/rs_render_blur_filter.h"
 #include "render/rs_render_color_gradient_filter.h"
 #include "render/rs_render_displacement_distort_filter.h"
@@ -40,6 +41,9 @@ std::shared_ptr<RSRenderFilterParaBase> RSRenderFilter::CreateRenderFilterPara(R
     switch (type) {
         case RSUIFilterType::BEZIER_WARP : {
             return std::make_shared<RSRenderBezierWarpFilterPara>(0);
+        }
+        case RSUIFilterType::PORTRAIT_LIGHTING : {
+            return std::make_shared<RSRenderPortraitLightingFilterPara>(0);
         }
         case RSUIFilterType::BLUR : {
             return std::make_shared<RSRenderBlurFilterPara>(0);
