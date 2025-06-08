@@ -323,12 +323,10 @@ HWTEST_F(HdiOutputTest, DumpHitchs, Function | MediumTest | Level1)
         layerInfo_->SetIsMaskLayer(true);
         layerInfos.emplace_back(layerInfo_);
     }
-    
     HdiOutputTest::hdiOutput_->SetLayerInfo(layerInfos);
     LayerPtr maskLayer_ = HdiLayer::CreateHdiLayer(0);
     maskLayer_->SetLayerStatus(false);
     HdiOutputTest::hdiOutput_->SetMaskLayer(maskLayer_);
-
     HdiOutputTest::hdiOutput_->SetLayerInfo(layerInfos);
     std::string ret = "";
     HdiOutputTest::hdiOutput_->DumpHitchs(ret, "UniRender");
