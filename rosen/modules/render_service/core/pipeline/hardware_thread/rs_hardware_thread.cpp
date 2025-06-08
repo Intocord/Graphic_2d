@@ -144,9 +144,7 @@ void RSHardwareThread::Start()
                 uniRenderEngine_->Init();
 #ifdef RS_ENABLE_VK
                 // posttask for multithread safely release surface and image
-                if (RSSystemProperties::IsUseVulkan()) {
-                    ContextRegisterPostTask();
-                }
+                ContextRegisterPostTask();
 #endif
                 hardwareTid_ = gettid();
             }).wait();
@@ -1278,14 +1276,17 @@ bool RSHardwareThread::ConvertColorGamutToSpaceType(const GraphicColorGamut& col
 #ifdef RS_ENABLE_VK
 void RSHardwareThread::ContextRegisterPostTask()
 {
-    RsVulkanContext::GetSingleton().SetIsProtected(true);
-    auto context = RsVulkanContext::GetSingleton().GetDrawingContext();
-    if (context) {
-        context->RegisterPostFunc([this](const std::function<void()>& task) { PostTask(task); });
-    }
-    RsVulkanContext::GetSingleton().SetIsProtected(false);
-    if (context) {
-        context->RegisterPostFunc([this](const std::function<void()>& task) { PostTask(task); });
+    if (RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN ||
+        RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR) {
+        RsVulkanContext::GetSingleton().SetIsProtected(true);
+        auto context = RsVulkanContext::GetSingleton().GetDrawingContext();
+        if (context) {
+            context->RegisterPostFunc([this](const std::function<void()>& task) { PostTask(task); });
+        }
+        RsVulkanContext::GetSingleton().SetIsProtected(false);
+        if (context) {
+            context->RegisterPostFunc([this](const std::function<void()>& task) { PostTask(task); });
+        }
     }
 }
 #endif

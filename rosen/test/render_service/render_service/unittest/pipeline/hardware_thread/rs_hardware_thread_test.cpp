@@ -827,4 +827,18 @@ HWTEST_F(RSHardwareThreadTest, IsDropDirtyFrame, TestSize.Level1)
         ASSERT_EQ(hardwareThread.IsDropDirtyFrame(output), true);
     }
 }
+
+/*
+ * @tc.name: ContextRegisterPostTask001
+ * @tc.desc: Test RSHardwareThreadTest.ContextRegisterPostTask
+ * @tc.type: FUNC
+ * @tc.require: issueIC5RYI
+ */
+HWTEST_F(RSHardwareThreadTest, ContextRegisterPostTask001, TestSize.Level1)
+{
+    auto &hardwareThread = RSHardwareThread::Instance();
+    hardwareThread.Start();
+    ASSERT_NE(hardwareThread.hdiBackend_, nullptr);
+    hardwareThread.ContextRegisterPostTask();
+}
 } // namespace OHOS::Rosen
