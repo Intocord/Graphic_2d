@@ -525,6 +525,8 @@ void RSDisplayRenderNodeDrawable::CheckAndUpdateFilterCacheOcclusion(
     }
 }
 
+// This function is called in RSDisplayRenderNodeDrawable::OnDraw
+// to check if the filter cache occlusion is enabled and update the occlusion status
 void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
 {
     Drawing::GPUResourceTag::SetCurrentNodeId(GetId());
