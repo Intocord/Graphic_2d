@@ -31,7 +31,7 @@ protected:
 };
 
 template<RSUIFilterType Type, typename... PropertyTags>
-using RSNGMaskTemplate = RSNGRenderClientTemplate<RSNGRenderMaskBase, Type, PropertyTags...>;
+using RSNGMaskTemplate = RSNGRenderClientTemplate<RSNGMaskBase, RSNGRenderMaskBase, Type, PropertyTags...>;
 
 #define ADD_PROPERTY_TAG(Effect, Prop) Effect##Prop##Tag
 

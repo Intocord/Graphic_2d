@@ -18,7 +18,7 @@
 #include <type_traits>
 
 #include "modifier/rs_property.h"
-#include "ui_effect/property/rs_ui_property_tag.h"
+#include "ui_effect/property/include/rs_ui_property_tag.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -52,9 +52,9 @@ namespace {
     inline constexpr bool is_property_tag_v = is_property_tag<T>::value;
 }
 
-template <typename Base, RSUIFilterType Type, typename... PropertyTags>
+template <typename Base, typename ServerType, RSUIFilterType Type, typename... PropertyTags>
 class RSNGRenderClientTemplate: public Base {
-    static_assert(std::is_base_of_v<RSNGRenderClientBase<Base>, Base>,
+    static_assert(std::is_base_of_v<RSNGRenderClientBase<Base, ServerType>, Base>,
         "RSNGRenderClientTemplate: Base must be a subclass of RSNGRenderClientBase<Base>");
     static_assert(Type != RSUIFilterType::INVALID,
         "RSNGRenderClientTemplate: Type cannot be INVALID");
@@ -67,13 +67,13 @@ public:
         return Type;
     }
 
-    bool SetValue(const std::shared_ptr<Derived>& other, std::shared_ptr<RSNode> node) override
+    bool SetValue(const std::shared_ptr<Base>& other, std::shared_ptr<RSNode> node) override
     {
         if (other == nullptr || GetType() != other->GetType()) {
             return false;
         }
 
-        auto otherDown = std::static_pointer_cast<Derived>(other);
+        auto otherDown = std::static_pointer_cast<Base>(other);
         auto& otherProps = otherDown->GetProperties();
         std::apply([&otherProps](const auto&... args) {
             (args.value_->Set(std::get<std::decay_t<decltype(args)>>(otherProps).value_->Get()), ...);}, properties_);
@@ -96,14 +96,14 @@ public:
     template<typename Tag>
     static constexpr bool Contains()
     {
-        static_assert(std::is_property_tag_v<Tag>, "Tag must be a property tag.");
+        static_assert(is_property_tag_v<Tag>, "Tag must be a property tag.");
         return (std::is_same_v<Tag, PropertyTags> || ...);
     };
 
     template<typename Tag>
     constexpr const auto& Getter() const
     {
-        static_assert(std::is_property_tag_v<Tag>, "Tag must be a property tag.");
+        static_assert(is_property_tag_v<Tag>, "Tag must be a property tag.");
         static_assert(sizeof...(PropertyTags) > 0, "Cannot call Getter: No properties are defined in this group.");
         static_assert(Contains<Tag>(), "Target property not registered.");
         return std::get<Tag>(properties_).value_;
@@ -112,7 +112,7 @@ public:
     template<typename Tag>
     constexpr void Setter(typename Tag::ValueType value)
     {
-        static_assert(std::is_property_tag_v<Tag>, "Tag must be a property tag.");
+        static_assert(is_property_tag_v<Tag>, "Tag must be a property tag.");
         static_assert(sizeof...(PropertyTags) > 0, "Cannot call Setter: No properties are defined in this group.");
         static_assert(Contains<Tag>(), "Target property not registered.");
         return std::get<Tag>(properties_).value_->Set(value);
