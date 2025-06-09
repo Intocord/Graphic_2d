@@ -180,7 +180,7 @@ const Drawing::Matrix& RSRenderContentLightFilterPara::GetMatrix() const
 void RSRenderContentLightFilterPara::GenerateGEVisualEffect(
     std::shared_ptr<Drawing::GEVisualEffectContainer> visualEffectContainer)
 {
-    auto contentLightFilter = std::make_shared<Drawing::GEVisualEffect>("CONTENT_FILTER",
+    auto contentLightFilter = std::make_shared<Drawing::GEVisualEffect>("CONTENT_LIGHT",
         Drawing::DrawingPaintType::BRUSH);
 
     contentLightFilter->SetParam("CONTENT_LIGHT_POSITION", lightPosition_);
