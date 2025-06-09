@@ -19,11 +19,7 @@ public:
     virtual void SetModifierType(RSModifierType inType) = 0;
 
 protected:
-    [[nodiscard]] virtual bool OnMarshalling(Parcel& parcel) const
-    {
-        return true;
-    }
-
+    [[nodiscard]] virtual bool OnMarshalling(Parcel& parcel) const = 0;
     [[nodiscard]] virtual bool OnUnmarshalling(Parcel& parcel) = 0;
     
     virtual void DumpProperty(std::string& out) const {}
