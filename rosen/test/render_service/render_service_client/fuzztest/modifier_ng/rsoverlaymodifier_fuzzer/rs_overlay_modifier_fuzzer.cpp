@@ -64,6 +64,10 @@ bool RSOverlayStyleModifierFuzzTest(const uint8_t* data, size_t size)
 
     modifier->GetType();
     ModifierNG::RSDrawingContext context;
+    Drawing::Canvas canvas;
+    context.canvas = &canvas;
+    context.width = GetData<float>();
+    context.height = GetData<float>();
     modifier->Draw(context);
     modifier->GetInnerPropertyType();
 
