@@ -24,7 +24,7 @@
 #include "message_parcel.h"
 
 #include "common/rs_vector4.h"
-#include "modifier_ng/appearance/rs_border_modifier.h"
+#include "modifier_ng/appearance/rs_compositing_filter_modifier.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -33,15 +33,15 @@ using namespace OHOS::Rosen::ModifierNG;
 namespace OHOS::Rosen {
 class RSCompositingFilterModifierNGTypeTest : public testing::Test {
 public:
-    static void SetUpTestCase() {};
-    static void TearDownTestCase() {};
-    void SetUp() override {};
-    void TearDown() override {};
+    static void SetUpTestCase() {}
+    static void TearDownTestCase() {}
+    void SetUp() override {}
+    void TearDown() override {}
 };
 
 /**
- * @tc.name: RSBorderModifierTest
- * @tc.desc: Test Set/Get functions of RSBorderModifier
+ * @tc.name: RSCompositingFilterModifierTest
+ * @tc.desc: Test Set/Get functions of RSCompositingFilterModifier
  * @tc.type: FUNC
  */
 HWTEST_F(RSCompositingFilterModifierNGTypeTest, RSCompositingFilterModifierTest, TestSize.Level1)
@@ -56,27 +56,27 @@ HWTEST_F(RSCompositingFilterModifierNGTypeTest, RSCompositingFilterModifierTest,
 
     float grayScaleValue = 0.5f;
     modifier->SetGrayScale(grayScaleValue);
-    EXPECT_EQ(modifier->GetGrayScale(), grayScaleValue);
+    EXPECT_EQ(modifier->GetGrayScale(), std::optional<float>(grayScaleValue));
 
     float brigntnessValue = 0.6f;
     modifier->SetBrightness(brigntnessValue);
-    EXPECT_EQ(modifier->GetBrightness(), brigntnessValue);
+    EXPECT_EQ(modifier->GetBrightness(), std::optional<float>(brigntnessValue));
 
     float contrastValue = 0.7f;
     modifier->SetContrast(contrastValue);
-    EXPECT_EQ(modifier->GetContrast(), contrastValue);
+    EXPECT_EQ(modifier->GetContrast(), std::optional<float>(contrastValue));
 
     float saturateValue = 0.8f;
     modifier->SetSaturate(saturateValue);
-    EXPECT_EQ(modifier->GetSaturate(), saturateValue);
+    EXPECT_EQ(modifier->GetSaturate(), std::optional<float>(saturateValue));
 
     float sepiaValue = 0.9f;
     modifier->SetSepia(sepiaValue);
-    EXPECT_EQ(modifier->GetSepia(), sepiaValue);
+    EXPECT_EQ(modifier->GetSepia(), std::optional<float>(sepiaValue));
 
     float invertValue = 1.0f;
     modifier->SetInvert(invertValue);
-    EXPECT_EQ(modifier->GetInvert(), invertValue);
+    EXPECT_EQ(modifier->GetInvert(), std::optional<float>(invertValue));
 
     float hueRotateValue = 1.1f;
     modifier->SetHueRotate(hueRotateValue);
@@ -84,7 +84,7 @@ HWTEST_F(RSCompositingFilterModifierNGTypeTest, RSCompositingFilterModifierTest,
 
     Color colorBlendValue(16, 15, 14, 16)
     modifier->SetColorBlend(colorBlendValue);
-    EXPECT_EQ(modifier->GetColorBlend(), std::optional<float>(colorBlendValue));
+    EXPECT_EQ(modifier->GetColorBlend(), std::optional<Color>(colorBlendValue));
 
     float lightUpEffectDegreeValue = 1.2f;
     modifier->SetLightUpEffectDegree(lightUpEffectDegreeValue);

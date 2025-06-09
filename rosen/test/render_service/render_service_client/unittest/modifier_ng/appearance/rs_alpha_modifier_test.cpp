@@ -42,9 +42,9 @@ void RSAlphaModifierNGTypeTest::SetUp() {}
 void RSAlphaModifierNGTypeTest::TearDown() {}
 
 /**
- * @tc.name: RSAlphaRenderModifierTest
- * @tc.desc:ResetProperties & GetLegacyPropertyApplierMap
- * @tc.type:FUNC
+ * @tc.name: RSAlphaModifierTest
+ * @tc.desc: Test Set/Get functions of RSAlphaModifier
+ * @tc.type: FUNC
  */
 HWTEST_F(RSAlphaModifierNGTypeTest, RSAlphaModifierTest, TestSize.Level1)
 {
@@ -57,4 +57,4 @@ HWTEST_F(RSAlphaModifierNGTypeTest, RSAlphaModifierTest, TestSize.Level1)
     modifier->SetAlphaOffscreen(true);
     EXPECT_EQ(modifier->GetAlphaOffscreen(), true);
 }
-} // namespace OHOS::Rosen
+} // namespace OHOS::Rosen::ModifierNG

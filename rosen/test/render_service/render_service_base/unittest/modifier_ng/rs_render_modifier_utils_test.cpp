@@ -24,8 +24,8 @@
 #include "message_parcel.h"
 
 #include "common/rs_vector4.h"
-#include "modifier_ng/rs_modifier_ng_type.h"
-#include "pipeline/rs_canvas_drawing_render_node.h"
+#include "modifier_ng/rs_render_modifier_ng.h"
+#include "modifier_ng/rs_render_modifier_utils.h"
 #include "property/rs_properties.h"
 
 using namespace testing;
@@ -40,10 +40,10 @@ public:
     void TearDown() override;
 };
 
-void RSRenderModifierNGTest::SetUpTestCase() {}
-void RSRenderModifierNGTest::TearDownTestCase() {}
-void RSRenderModifierNGTest::SetUp() {}
-void RSRenderModifierNGTest::TearDown() {}
+void RSRenderModifierUtilsTest::SetUpTestCase() {}
+void RSRenderModifierUtilsTest::TearDownTestCase() {}
+void RSRenderModifierUtilsTest::SetUp() {}
+void RSRenderModifierUtilsTest::TearDown() {}
 
 /**
  * @tc.name: RSDisplayListModifierUpdaterTest

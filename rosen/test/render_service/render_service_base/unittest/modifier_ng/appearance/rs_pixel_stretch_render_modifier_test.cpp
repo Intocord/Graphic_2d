@@ -24,8 +24,7 @@
 #include "message_parcel.h"
 
 #include "common/rs_vector4.h"
-#include "modifier_ng/rs_modifier_ng_type.h"
-#include "pipeline/rs_canvas_drawing_render_node.h"
+#include "modifier_ng/appearance/rs_pixel_stretch_render_modifier.h"
 #include "property/rs_properties.h"
 
 using namespace testing;
@@ -46,7 +45,7 @@ void RSPixelStretchRenderModifierNGTypeTest::SetUp() {}
 void RSPixelStretchRenderModifierNGTypeTest::TearDown() {}
 
 /**
- * @tc.name: RSParticleEffectRenderModifierTest
+ * @tc.name: RSPixelStretchRenderModifierTest
  * @tc.desc:GetType & ResetProperties
  * @tc.type:FUNC
  */
@@ -56,8 +55,8 @@ HWTEST_F(RSPixelStretchRenderModifierNGTypeTest, RSPixelStretchRenderModifierTes
     EXPECT_EQ(modifier.GetType(), ModifierNG::RSModifierType::PIXEL_STRETCH);
     RSProperties props;
     modifier.ResetProperties(props);
-    EXPECT_TRUE(props.pixelStretch_.has_value());
-    EXPECT_TRUE(props.pixelStretchPercent_.has_value());
+    EXPECT_FALSE(props.pixelStretch_.has_value());
+    EXPECT_FALSE(props.pixelStretchPercent_.has_value());
     EXPECT_EQ(props.GetPixelStretchTileMode(), 0);
 }
 } // namespace OHOS::Rosen

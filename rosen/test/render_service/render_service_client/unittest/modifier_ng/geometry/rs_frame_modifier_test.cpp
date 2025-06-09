@@ -24,7 +24,7 @@
 #include "message_parcel.h"
 
 #include "common/rs_vector4.h"
-#include "modifier_ng/appearance/rs_border_modifier.h"
+#include "modifier_ng/geometry/rs_frame_modifier.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -33,15 +33,15 @@ using namespace OHOS::Rosen::ModifierNG;
 namespace OHOS::Rosen {
 class RSFrameModifierNGTypeTest : public testing::Test {
 public:
-    static void SetUpTestCase() {};
-    static void TearDownTestCase() {};
-    void SetUp() override {};
-    void TearDown() override {};
+    static void SetUpTestCase() {}
+    static void TearDownTestCase() {}
+    void SetUp() override {}
+    void TearDown() override {}
 };
 
 /**
- * @tc.name: RSBorderModifierTest
- * @tc.desc: Test Set/Get functions of RSBorderModifier
+ * @tc.name: RSFrameModifierTest
+ * @tc.desc: Test Set/Get functions of RSFrameModifier
  * @tc.type: FUNC
  */
 HWTEST_F(RSFrameModifierNGTypeTest, RSFrameModifierTest, TestSize.Level1)

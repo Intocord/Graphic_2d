@@ -24,13 +24,13 @@
 #include "message_parcel.h"
 
 #include "common/rs_vector4.h"
-#include "modifier_ng/rs_modifier_ng_type.h"
-#include "pipeline/rs_canvas_drawing_render_node.h"
+#include "modifier_ng/appearance/rs_alpha_render_modifier.h"
 #include "property/rs_properties.h"
 
 using namespace testing;
 using namespace testing::ext;
 using namespace OHOS::Rosen::ModifierNG;
+
 namespace OHOS::Rosen {
 class RSAlphaRenderModifierNGTypeTest : public testing::Test {
 public:
@@ -56,7 +56,7 @@ HWTEST_F(RSAlphaRenderModifierNGTypeTest, RSAlphaRenderModifierTest, TestSize.Le
     EXPECT_EQ(alphaModifier.GetType(), ModifierNG::RSModifierType::ALPHA);
     RSProperties properties;
     alphaModifier.ResetProperties(properties);
-    EXPECT_EQ(alphaModifier.GetAlpha(), 1.0f);
-    EXPECT_EQ(alphaModifier.GetAlphaOffscreen(), false);
+    EXPECT_EQ(properties.GetAlpha(), 1.0f);
+    EXPECT_EQ(properties.GetAlphaOffscreen(), false);
 }
 } // namespace OHOS::Rosen

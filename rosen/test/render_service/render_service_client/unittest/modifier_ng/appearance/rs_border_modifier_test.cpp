@@ -61,12 +61,10 @@ HWTEST_F(RSBorderModifierNGTypeTest, RSBorderModifierTest, TestSize.Level1)
     Vector4<uint32_t> style = { 1, 2, 3, 4 };
     modifier->SetBorderStyle(style);
     EXPECT_EQ(modifier->GetBorderStyle(), style);
-    
 
     Vector4f dashWidth = { 1.0f, 2.0f, 3.0f, 4.0f };
     modifier->SetBorderDashWidth(dashWidth);
     EXPECT_EQ(modifier->GetBorderDashWidth(), dashWidth);
-    
 
     Vector4f dashGap = { 1.0f, 2.0f, 3.0f, 4.0f };
     modifier->SetBorderDashGap(dashGap);
