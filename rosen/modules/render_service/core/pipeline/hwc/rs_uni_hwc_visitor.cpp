@@ -1202,7 +1202,7 @@ void RSUniHwcVisitor::UpdateHwcNodeInfo(RSSurfaceRenderNode& node,
         }
     }
     const uint32_t apiCompatibleVersion = node.GetApiCompatibleVersion();
-    apiCompatibleVersion >= API18 ?
+    (apiCompatibleVersion >= API18 || node.GetName().find("RenderFitSurface") != std::string::npos) ?
         UpdateSrcRect(node, absMatrix) :
         UpdateTopSurfaceSrcRect(node, absMatrix, absRect);
     UpdateHwcNodeEnableByBackgroundAlpha(node);
