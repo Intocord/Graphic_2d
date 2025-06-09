@@ -44,7 +44,9 @@ struct ComposeInfo {
     int32_t zOrder { 0 };
     GraphicLayerAlpha alpha;
     sptr<SurfaceBuffer> buffer = nullptr;
+    sptr<Transaction> transaction = nullptr;
     sptr<SurfaceBuffer> preBuffer = nullptr;
+    sptr<Transaction> preTransaction = nullptr;
     sptr<SyncFence> fence = SyncFence::InvalidFence();
     GraphicBlendType blendType = GraphicBlendType::GRAPHIC_BLEND_NONE;
     bool needClient = false;
@@ -102,6 +104,7 @@ struct BufferDrawParam {
 #endif
     bool colorFollow = false;
     bool preRotation = false;
+    sptr<Transaction> transaction;
 };
 
 using WriteToPngParam = struct {
@@ -136,8 +139,6 @@ public:
         GraphicColorGamut colorGamut = GRAPHIC_COLOR_GAMUT_SRGB,
         GraphicPixelFormat pixelFormat = GRAPHIC_PIXEL_FMT_RGBA_8888);
 
-    static GraphicTransformType GetSurfaceBufferTransformType(
-        const sptr<IConsumerSurface>& consumer, const sptr<SurfaceBuffer>& buffer);
     static Drawing::Matrix GetSurfaceTransformMatrix(GraphicTransformType rotationTransform, const RectF &bounds,
         const RectF &bufferBounds = {0.0f, 0.0f, 0.0f, 0.0f});
     static Drawing::Matrix GetSurfaceTransformMatrixForRotationFixed(GraphicTransformType rotationTransform,
@@ -153,6 +154,8 @@ public:
     static bool ConsumeAndUpdateBuffer(RSSurfaceHandler& surfaceHandler,
         uint64_t presentWhen = CONSUME_DIRECTLY, bool dropFrameByPidEnable = false, bool adaptiveDVSyncEnable = false,
         bool needConsume = true, uint64_t parentNodeId = 0);
+    static bool ConsumeAndUpdateTransaction(RSSurfaceHandler& surfaceHandler,
+        uint64_t presentWhen = CONSUME_DIRECTLY, bool dropFrameByPidEnable = false);
     static bool ReleaseBuffer(RSSurfaceHandler& surfaceHandler);
 
     static std::unique_ptr<RSTransactionData> ParseTransactionData(MessageParcel& parcel, uint32_t parcelNumber);

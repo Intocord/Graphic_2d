@@ -24,6 +24,7 @@
 #include "platform/common/rs_log.h"
 #include "platform/common/rs_system_properties.h"
 #ifndef ROSEN_CROSS_PLATFORM
+#include "transaction/transaction.h"
 #include <iconsumer_surface.h>
 #include <surface.h>
 #include "sync_fence.h"
@@ -69,6 +70,7 @@ public:
             acquireFence = SyncFence::InvalidFence();
             releaseFence = SyncFence::InvalidFence();
             damageRect = Rect {0, 0, 0, 0};
+            transaction = nullptr;
 #endif
             timestamp = 0;
         }
@@ -79,6 +81,7 @@ public:
         Rect damageRect = {0, 0, 0, 0};
         OnDeleteBufferFunc bufferDeleteCb_ = nullptr;
         uint32_t seqNum = 0;
+        sptr<Transaction> transaction = nullptr;
 #endif
         int64_t timestamp = 0;
     };
@@ -102,10 +105,16 @@ public:
 
 #ifndef ROSEN_CROSS_PLATFORM
     void SetConsumer(sptr<IConsumerSurface> consumer);
+    void SetTransactionManager(sptr<RSTransactionManager>);
 
     sptr<IConsumerSurface> GetConsumer() const
     {
         return consumer_;
+    }
+
+    sptr<RSTransactionManager> GetTransactionManager() const
+    {
+        return transactionManager_;
     }
 
     void SetHoldBuffer(std::shared_ptr<SurfaceBufferEntry> buffer)
@@ -140,6 +149,18 @@ public:
     {
         std::lock_guard<std::mutex> lock(mutex_);
         return buffer_.buffer;
+    }
+
+    void SetTransaction(sptr<Transaction> transaction)
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        buffer_.transaction = transaction;
+    }
+
+    const sptr<Transaction> GetTransaction() const
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        return buffer_.transaction;
     }
 
     uint64_t GetBufferUsage() const
@@ -214,6 +235,12 @@ public:
         return preBuffer_.buffer;
     }
 
+    sptr<Transaction> GetPreTransaction()
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        return preBuffer_.transaction;
+    }
+
     sptr<SyncFence> GetPreBufferAcquireFence()
     {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -235,6 +262,9 @@ public:
 
     int32_t GetAvailableBufferCount() const
     {
+        if (transactionManager_ != nullptr) {
+            return static_cast<int32_t>(transactionManager_->GetTransactionQueueSize());
+        }
         return bufferAvailableCount_;
     }
 
@@ -315,11 +345,19 @@ public:
         }
     }
     void ConsumeAndUpdateBuffer(SurfaceBufferEntry buffer);
+
+    void QueueTransaction(const RSTransactionConfig& config);
+    void OnTunnelHandleChange(const sptr<SurfaceTunnelHandle>& handle);
+    void OnGoBackground();
+    void OnCleanCache();
+    void OnTransformChange();
+    void RegisterConsumerListener(sptr<IBufferConsumerListener> consumerListener);
 #endif
 
 protected:
 #ifndef ROSEN_CROSS_PLATFORM
     sptr<IConsumerSurface> consumer_ = nullptr;
+    sptr<RSTransactionManager> transactionManager_ = nullptr;
 #endif
     bool isCurrentFrameBufferConsumed_ = false;
 

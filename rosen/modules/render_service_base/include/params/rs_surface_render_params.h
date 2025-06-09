@@ -439,6 +439,14 @@ public:
     {
         return bufferSynced_;
     }
+    void SetTransaction(const sptr<Transaction>& transaction) override
+    {
+        transaction_ = transaction;
+    }
+    sptr<Transaction> GetTransaction() const override
+    {
+        return transaction_;
+    }
 #endif
 
     virtual void OnSync(const std::unique_ptr<RSRenderParams>& target) override;
@@ -824,6 +832,7 @@ private:
     sptr<SyncFence> acquireFence_ = SyncFence::InvalidFence();
     Rect damageRect_ = {0, 0, 0, 0};
     bool bufferSynced_ = true;
+    sptr<Transaction> transaction_ = nullptr;
 #endif
     bool isHardwareEnabled_ = false;
     bool needMakeImage_ = false;

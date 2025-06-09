@@ -294,5 +294,12 @@ bool RSSystemParameters::GetUIFirstOcclusionEnabled()
     const char *enable = CachedParameterGetChanged(g_Handle, &changed);
     return ConvertToInt(enable, 0);
 }
+
+bool RSSystemParameters::GetControlDumpBufferEnabled()
+{
+    static bool controlDumpBuffer =
+        std::atoi((system::GetParameter("persist.dumpbuffer.enabled", "0"))).c_str() != 0;
+    return controlDumpBuffer;
+}
 } // namespace Rosen
 } // namespace OHOS

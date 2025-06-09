@@ -509,6 +509,40 @@ ErrCode RSRenderServiceConnection::CreateNodeAndSurface(const RSSurfaceRenderNod
     return ERR_OK;
 }
 
+int32_t RSRenderServiceConnection::CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config,
+    bool unobscured)
+{
+    if (!mainThread_) {
+        return StatusCode::INVALID_ARGUMENTS;
+    }
+    std::shared_ptr<RSSurfaceRenderNode> node =
+        SurfaceNodeCommandHelper::CreateWithConfigInRS(config, mainThread_->GetContext(), unobscured);
+    if (node == nullptr) {
+        RS_LOGE("RSRenderService::CreateNodeAndTransaction Manager CreateNode fail");
+    }
+    std::weak_ptr<RSSurfaceRenderNode> surfaceRenderNode(node);
+    sptr<IBufferConsumerListener> listener = new RSTransactionManager(surfaceUniqueId, config.name, SurfaceQueueSize,
+        callback, listener);
+    node->GetRSSurfaceHandler()->SetConsumer(transactionManager);
+    RSMainThread* mainThread = mainThread_;
+    std::function<void()> registerNode = [node, mainThread]() -> {
+        if (auto preNode = mainThread->GetContext().GetNodeMap().GetRenderNode(node->GetId()) {
+            RS_LOGE("CreateNodeAndTransactionManager same id node:%{public}" PRIu64 ", type:%{public}d",
+                node->GetId(), preNode->GetType());
+            usleep(SLEEP_TIME_US);
+        })
+        RS_LOG_I("CreateNodeAndTransactionManager RegisterRenderNode id:%{public}" PRIu64 ", name:%{public}s",
+            node->GetId(), node->GetName().c_str());
+        mainThread_->GetContext().GetMutableNodeMap().RegisterRenderNode(node);
+    };
+    if (config.isSync) {
+        mainThread_->PostSyncTask(registerNode);
+    } else {
+        mainThread_->PostTask(registerNode, REGISTER_NODE, 0, AppExecFwk::EventQueue::Priority::VIP);
+    }
+    return StatusCode::SUCCESS;
+}
+
 ErrCode RSRenderServiceConnection::CreateVSyncConnection(sptr<IVSyncConnection>& vsyncConn,
                                                          const std::string& name,
                                                          const sptr<VSyncIConnectionToken>& token,
@@ -611,6 +645,22 @@ ErrCode RSRenderServiceConnection::GetPixelMapByProcessId(
         }
     }
     repCode = SUCCESS;
+    return ERR_OK;
+}
+
+ErrCode RSRenderServiceConnection::CreatePixelMapFromSurfaceBuffer(sptr<SurfaceBuffer> buffer,
+    const Rect &srcRect, std::shared_ptr<Media::PixelMap> &pixelMap)
+{
+    OHOS::Media::Rect rect = {
+        .left = srcRect.x,
+        .top = srcRect.y,
+        .width = srcRect.w,
+        .height = srcRect.h,
+    };
+    std::shared_ptr<Media::PixelMap> pixelMap = nullptr;
+    RSBackgroundThread::Instance().PostSyncTask([buffer, rect, &pixelMap]() {
+        pixelMap = OHOS::Rosen::CreatePixelMapFromSurface(buffer, rect);
+    });
     return ERR_OK;
 }
 
@@ -3298,6 +3348,85 @@ ErrCode RSRenderServiceConnection::GetBehindWindowFilterEnabled(bool& enabled)
 {
     enabled = RSSystemProperties::GetBehindWindowFilterEnabled();
     return ERR_OK;
+}
+
+int32_t RSRenderServiceConnection::QueueTransaction(NodeId id, const RSTransactionConfig& config)
+{
+    if (!mainThread_) {
+        RS_LOGE("mainThread_ is nullptr");
+        return StatusCode::INVALID_ARGUMENTS;
+    }
+    auto& context = mainThread_->GetContext();
+    auto node = context->GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(id);
+    if (node && node->GetSurfaceHandler()) {
+        node->GetRSSurfaceHandler()->QueueTransaction(config);
+    } else {
+        RS_LOGE("mainThread_, node is nullptr or surfaceHandler is nullptr, nodeId:%{public}d", id);
+    }
+    return StatusCode::SUCCESS;
+}
+
+int32_t RSRenderServiceConnection::OnTunnelHandleChange(NodeId id, const sptr<SurfaceTunnelHandle> &handle)
+{
+    if (CheckParam(id) == StatusCode::INVALID_ARGUMENTS) {
+        return StatusCode::INVALID_ARGUMENTS;
+    }
+    node->GetRSSurfaceHandler()->GetTransactionManager()->OnTunnelHandleChange(handle);
+    return StatusCode::SUCCESS;
+}
+
+int32_t RSRenderServiceConnection::OnGoBackground(NodeId id)
+{
+    if (CheckParam(id) == StatusCode::INVALID_ARGUMENTS) {
+        return StatusCode::INVALID_ARGUMENTS;
+    }
+    node->GetSurfaceHandler()->GetTransactionManager()->OnGoBackground();
+    return StatusCode::SUCCESS;
+}
+
+int32_t RSRenderServiceConnection::OnCleanCache(NodeId id)
+{
+    if (CheckParam(id) == StatusCode::INVALID_ARGUMENTS) {
+        return StatusCode::INVALID_ARGUMENTS;
+    }
+    node->GetSurfaceHandler()->GetTransactionManager()->OnCleanCache();
+    return StatusCode::SUCCESS;
+}
+
+int32_t RSRenderServiceConnection::OnTransformChange(NodeId id)
+{
+    if (CheckParam(id) == StatusCode::INVALID_ARGUMENTS) {
+        return StatusCode::INVALID_ARGUMENTS;
+    }
+    node->GetSurfaceHandler()->GetTransactionManager()->OnTransformChange();
+    return StatusCode::SUCCESS;
+}
+
+int32_t RSRenderServiceConnection::UpdateTransactionManager(NodeId id, const RSTransactionManagerConfig& config)
+{
+    if (CheckParam(id) == StatusCode::INVALID_ARGUMENTS) {
+        return StatusCode::INVALID_ARGUMENTS;
+    }
+    node->GetSurfaceHandler()->GetTransactionManager()->UpdateTransactionManager(config);
+    return StatusCode::SUCCESS;
+}
+
+int32_t RSRenderServiceConnection::CheckParam(NodeId id)
+{
+    if (!mainThread_) {
+        return StatusCode::INVALID_ARGUMENTS;
+    }
+    auto& context = mainThread_->GetContext();
+    auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(id);
+    if (!node || !node->GetRSSurfaceHandler() || !node->GetSurfaceHandler()->GetTransactionManager()) {
+        return StatusCode::INVALID_ARGUMENTS;
+    }
+    return StatusCode::SUCCESS
+}
+
+int32_t RSRenderServiceConnection::OnDeleteBuffer(NodeId id, uint32_t bufferSeqNum, bool isForUniRedraw)
+{
+    return StatusCode::SUCCESS;
 }
 } // namespace Rosen
 } // namespace OHOS

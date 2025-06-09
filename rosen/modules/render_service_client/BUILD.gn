@@ -164,6 +164,8 @@ template("render_service_client_source_set") {
       "core/ui_effect/property/src/rs_ui_pixel_map_mask.cpp",
       "core/ui_effect/property/src/rs_ui_ripple_mask.cpp",
       "core/ui_effect/property/src/rs_ui_sound_wave_filter.cpp",
+      "core/ui/rs_surface_node_consumer_listener.cpp",
+      "core/ui/rs_surface_node_transaction_callback.cpp",
     ]
 
     if (is_cross_platform) {

@@ -30,6 +30,11 @@ void RSSurfaceHandler::SetConsumer(sptr<IConsumerSurface> consumer)
 {
     consumer_ = consumer;
 }
+
+void RSSurfaceHandler::SetTransactionManager(sptr<RSTransactionManager> transactionManager)
+{
+    transactionManager_ = transactionManager;
+}
 #endif
 
 void RSSurfaceHandler::IncreaseAvailableBuffer()
@@ -74,6 +79,56 @@ void RSSurfaceHandler::ConsumeAndUpdateBufferInner(SurfaceBufferEntry& buffer)
         "RsDebug surfaceHandler(id: %{public}" PRIu64 ") buffer update, "
         "buffer[timestamp:%{public}" PRId64 ", seq:%{public}" PRIu32 "]",
         GetNodeId(), buffer.timestamp, buffer.buffer->GetSeqNum());
+}
+
+void RSSurfaceHandler::QueueTransaction(const RSTransactionConfig& config)
+{
+    if (transactionManager_ == nullptr) {
+        RS_LOGW("RSSurfaceHandler::QueueTransaction transactionManager_ is nullptr, node id: %{public}" PRIu64 "",
+            GetNodeId());
+        return;
+    }
+    transactionManager_->QueueTransaction(config);
+}
+
+void RSSurfaceHandler::OnTunnelHandleChange(const sptr<SurfaceTunnelHandle>& handle)
+{
+    if (transactionManager_ == nullptr) {
+        return;
+    }
+    transactionManager_->OnTunnelHandleChange(handle);
+}
+
+void RSSurfaceHandler::OnGoBackground()
+{
+    if (transactionManager_ == nullptr) {
+        return;
+    }
+    transactionManager_->OnGoBackGround();
+}
+
+void RSSurfaceHandler::OnCleanCache()
+{
+    if (transactionManager_ == nullptr) {
+        return;
+    }
+    transactionManager_->OnCleanCache();
+}
+
+void RSSurfaceHandler::OnTransformChange()
+{
+    if (transactionManager_ == nullptr) {
+        return;
+    }
+    transactionManager_->OnTransformChange();
+}
+
+void RSSurfaceHandler::RegisterConsumerListener(sptr<IBufferConsumerListener> consumerListener)
+{
+    if (transactionManager_ == nullptr) {
+        return;
+    }
+    transactionManager_->RegisterConsumerListener(consumerListener);
 }
 
 void RSSurfaceHandler::UpdateBuffer(

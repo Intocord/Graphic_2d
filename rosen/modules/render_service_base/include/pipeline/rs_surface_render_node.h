@@ -284,7 +284,7 @@ public:
 
 #ifndef ROSEN_CROSS_PLATFORM
     void UpdateBufferInfo(const sptr<SurfaceBuffer>& buffer, const Rect& damageRect,
-        const sptr<SyncFence>& acquireFence, const sptr<SurfaceBuffer>& preBuffer);
+        const sptr<SyncFence>& acquireFence, const sptr<Transaction>& transaction);
 #endif
 
     bool IsLastFrameHardwareEnabled() const
@@ -913,6 +913,7 @@ public:
 
 #ifndef ROSEN_CROSS_PLATFORM
     void SetConsumer(const sptr<IConsumerSurface>& consumer);
+    void SetTransactionManager(const sptr<RSTransactionManager>& transactionManager);
     void SetBlendType(GraphicBlendType blendType);
     GraphicBlendType GetBlendType();
 #endif

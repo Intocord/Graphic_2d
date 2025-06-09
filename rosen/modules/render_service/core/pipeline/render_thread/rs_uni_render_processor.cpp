@@ -130,6 +130,7 @@ void RSUniRenderProcessor::CreateLayerForRenderThread(DrawableV2::RSSurfaceRende
     }
     auto& params = *(static_cast<RSSurfaceRenderParams*>(paramsSp.get()));
     auto buffer = params.GetBuffer();
+    auto transaction = params.GetTransaction();
     if (buffer == nullptr) {
         return;
     }
