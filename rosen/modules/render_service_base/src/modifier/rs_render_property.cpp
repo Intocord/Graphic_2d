@@ -356,10 +356,6 @@ void RSRenderProperty<Vector3f>::Dump(std::string& out) const
 }
 
 template<>
-void RSRenderProperty<Matrix3f>::Dump(std::string& out) const
-{}
-
-template<>
 void RSRenderProperty<Color>::Dump(std::string& out) const
 {
     Get().Dump(out);
@@ -681,39 +677,15 @@ bool RSRenderAnimatableProperty<RRect>::IsNearEqual(
     return true;
 }
 
-template class RSRenderProperty<bool>;
-template class RSRenderProperty<int>;
-template class RSRenderProperty<Vector4<uint32_t>>;
-template class RSRenderProperty<Drawing::DrawCmdListPtr>;
-template class RSRenderProperty<ForegroundColorStrategyType>;
-template class RSRenderProperty<SkMatrix>;
-template class RSRenderProperty<std::shared_ptr<RSShader>>;
-template class RSRenderProperty<std::shared_ptr<RSImage>>;
-template class RSRenderProperty<std::shared_ptr<RSPath>>;
-template class RSRenderProperty<Gravity>;
-template class RSRenderProperty<Drawing::Matrix>;
-template class RSRenderProperty<std::shared_ptr<RSLinearGradientBlurPara>>;
-template class RSRenderProperty<std::shared_ptr<MotionBlurParam>>;
-template class RSRenderProperty<std::shared_ptr<RSMagnifierParams>>;
-template class RSRenderProperty<std::vector<std::shared_ptr<EmitterUpdater>>>;
-template class RSRenderProperty<std::shared_ptr<ParticleNoiseFields>>;
-template class RSRenderProperty<std::shared_ptr<RSMask>>;
-template class RSRenderProperty<RSWaterRipplePara>;
-template class RSRenderProperty<RSFlyOutPara>;
-template class RSRenderProperty<RSRenderParticleVector>;
-template class RSRenderProperty<std::shared_ptr<OHOS::Media::PixelMap>>;
-template class RSRenderProperty<RSDynamicBrightnessPara>;
-template class RSRenderProperty<std::shared_ptr<RSRenderFilter>>;
+#define DECLARE_PROPERTY(T, TYPE_ENUM) template class RSRenderProperty<T>
+#define DECLARE_ANIMATABLE_PROPERTY(T, TYPE_ENUM) \
+    template class RSRenderAnimatableProperty<T>; \
+    template class RSRenderProperty<T>
 
-template class RSRenderAnimatableProperty<float>;
-template class RSRenderAnimatableProperty<Quaternion>;
-template class RSRenderAnimatableProperty<Vector2f>;
-template class RSRenderAnimatableProperty<Vector3f>;
-template class RSRenderAnimatableProperty<Vector4f>;
-template class RSRenderAnimatableProperty<Matrix3f>;
-template class RSRenderAnimatableProperty<Color>;
-template class RSRenderAnimatableProperty<Vector4<Color>>;
-template class RSRenderAnimatableProperty<RRect>;
-template class RSRenderAnimatableProperty<std::vector<float>>;
+#include "modifier/rs_property_def.in"
+
+#undef DECLARE_PROPERTY
+#undef DECLARE_ANIMATABLE_PROPERTY
+
 } // namespace Rosen
 } // namespace OHOS

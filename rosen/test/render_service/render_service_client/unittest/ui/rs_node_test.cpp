@@ -8521,7 +8521,7 @@ HWTEST_F(RSNodeTest, Dump002Test, TestSize.Level1)
     rsNode->AddModifier(modifier1);
 
     rsNode->SetProperty<RSAlphaModifier, RSAnimatableProperty<float>>(RSModifierType::ALPHA, 1.f);
-    std::shared_ptr<RSPropertyBase> property = std::make_shared<RSPropertyBase>();
+    std::shared_ptr<RSPropertyBase> property = std::make_shared<RSProperty<bool>>();
     std::shared_ptr<RSModifier> modifier2 = std::make_shared<RSBackgroundShaderModifier>(property);
     rsNode->AddModifier(modifier2);
 

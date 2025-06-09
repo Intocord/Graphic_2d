@@ -526,8 +526,8 @@ bool RSBackgroundUIFilterRenderModifier::Marshalling(Parcel& parcel)
 {
     auto prop =
         std::static_pointer_cast<RSRenderProperty<std::shared_ptr<RSRenderFilter>>>(property_);
-    auto renderFilter = std::make_shared<RSRenderProperty<std::shared_ptr<RSRenderFilter>>>(
-        prop->Get(), prop->GetId());
+    std::shared_ptr<RSRenderPropertyBase> renderFilter =
+        std::make_shared<RSRenderProperty<std::shared_ptr<RSRenderFilter>>>(prop->Get(), prop->GetId());
     bool flag = parcel.WriteInt16(static_cast<int16_t>(RSModifierType::BACKGROUND_UI_FILTER)) &&
         RSMarshallingHelper::Marshalling(parcel, renderFilter);
     if (!flag) {
