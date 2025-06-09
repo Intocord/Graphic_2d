@@ -38,15 +38,24 @@
 
 namespace OHOS {
 namespace Rosen {
+struct VkImageResourceCreateParams
+{
+#ifdef RS_ENABLE_VK
+    NativeWindowBuffer* nativeWindowBuffer;
+    Drawing::BackendTexture& backendTexture;
+    NativeBufferUtils::VulkanCleanupHelper* vulkanCleanupHelper;
+#endif // RS_ENABLE_VK
+};
+struct EglImageResourceCreateParams
+{
+    EGLDisplay eglDisplay;
+    EGLImageKHR eglImage;
+    EGLClientBuffer eglClientBuffer;
+};
 class ImageResource {
 public:
-    static std::shared_ptr<ImageResource> EglCreate(
-        EGLDisplay eglDisplay, EGLImageKHR eglImage, EGLClientBuffer eglClientBuffer);
-#ifdef RS_ENABLE_VK
-    static std::shared_ptr<ImageResource> VkCreate(
-        NativeWindowBuffer* nativeWindowBuffer, Drawing::BackendTexture backendTexture,
-        NativeBufferUtils::VulkanCleanupHelper* vulkanCleanupHelper);
-#endif // RS_ENABLE_VK
+    using ImagerResourceCreateParams = std::variant<VkImageResourceCreateParams, EglImageResourceCreateParams>;
+    static std::shared_ptr<ImageResource> Create(const ImagerResourceCreateParams& params);
     virtual ~ImageResource() = default;
 
     pid_t GetThreadIndex() const
@@ -75,20 +84,6 @@ public:
     pid_t threadIndex_;
 protected:
     ImageResource() = default;
-
-#ifdef RS_ENABLE_VK
-    // Vulkan specific members
-    NativeWindowBuffer* mNativeWindowBuffer;
-    Drawing::BackendTexture mBackendTexture_;
-    NativeBufferUtils::VulkanCleanupHelper* mVulkanCleanupHelper;
-    bool isBufferDeleteFromCache = false;
-#endif // RS_ENABLE_VK
-
-    // EGL specific members
-    EGLDisplay eglDisplay_ = EGL_NO_DISPLAY;
-    EGLImageKHR eglImage_ = EGL_NO_IMAGE_KHR;
-    EGLClientBuffer eglClientBuffer_ = nullptr;
-    GLuint textureId_ = 0;
 };
 
 class RSImageManager {

@@ -20,27 +20,38 @@
 #endif // RS_ENABLE_VK
 
 #include "EGL/egl.h"
-#include "platform/common/rs_system_properties.h"
 #include "rs_egl_image_manager.h"
+
+#include "platform/common/rs_log.h"
+#include "platform/common/rs_system_properties.h"
 
 namespace OHOS {
 namespace Rosen {
 
-std::shared_ptr<ImageResource> ImageResource::EglCreate(
-    EGLDisplay eglDisplay, EGLImageKHR eglImage, EGLClientBuffer eglClientBuffer)
+std::shared_ptr<ImageResource> ImageResource::Create(const ImagerResourceCreateParams& params)
 {
-    return std::static_pointer_cast<ImageResource>(
-        std::make_shared<EglImageResource>(eglDisplay, eglImage, eglClientBuffer));
-}
+    std::visit([](auto&& arg) {
+        std::shared_ptr<ImageResource> imageResource = nullptr;
+        using T = std::decay_t<decltype(arg)>;
+        if constexpr (std::is_same_v<T, VkImageResourceCreateParams>) {
 #ifdef RS_ENABLE_VK
-std::shared_ptr<ImageResource> ImageResource::VkCreate(
-    NativeWindowBuffer* nativeWindowBuffer, Drawing::BackendTexture backendTexture,
-    NativeBufferUtils::VulkanCleanupHelper* vulkanCleanupHelper)
-{
-    return std::static_pointer_cast<ImageResource>(
-        std::make_shared<VkImageResource>(nativeWindowBuffer, backendTexture, vulkanCleanupHelper));
-}
+            imageResource = std::make_shared<VkImageResource>(
+                                arg.nativeWindowBuffer,
+                                arg.backendTexture,
+                                arg.vulkanCleanupHelper);
 #endif // RS_ENABLE_VK
+        } else if constexpr (std::is_same_v<T, EglImageResourceCreateParams>) {
+            imageResource = std::make_shared<EglImageResource>(
+                                arg.eglDisplay,
+                                arg.eglImage,
+                                arg.eglClientBuffer);
+        } else {
+            RS_LOGE("ImageResource::Create: Unsupported ImagerResourceCreateParams type");
+        }
+        return imageResource;
+    }, params);
+    return nullptr;
+}
 
 std::shared_ptr<RSImageManager> RSImageManager::Create()
 {

@@ -34,12 +34,8 @@ public:
         EGLDisplay eglDisplay,
         EGLContext eglContext,
         const sptr<OHOS::SurfaceBuffer>& buffer);
-    EglImageResource(EGLDisplay eglDisplay, EGLImageKHR eglImage, EGLClientBuffer eglClientBuffer)
-    {
-        eglDisplay_ = eglDisplay;
-        eglImage_ = eglImage;
-        eglClientBuffer_ = eglClientBuffer;
-    }
+    EglImageResource(EGLDisplay eglDisplay, EGLImageKHR eglImage, EGLClientBuffer eglClientBuffer) :
+        eglDisplay_(eglDisplay), eglImage_(eglImage), eglClientBuffer_(eglClientBuffer) {}
     ~EglImageResource() noexcept override;
 
     GLuint GetTextureId() const override
@@ -55,6 +51,10 @@ private:
     // generate a texture and bind eglImage to it.
     bool BindToTexture() override;
 
+    EGLDisplay eglDisplay_ = EGL_NO_DISPLAY;
+    EGLImageKHR eglImage_ = EGL_NO_IMAGE_KHR;
+    EGLClientBuffer eglClientBuffer_ = nullptr;
+    GLuint textureId_ = 0;
     friend class RSImageManager;
 };
 
