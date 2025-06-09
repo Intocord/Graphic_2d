@@ -22,7 +22,7 @@
 #include "gtest/gtest.h"
 #include "gtest/hwext/gtest-tag.h"
 
-#include "modifier_ng/geometry/rs_bounds_clip_render_modifier.h"
+#include "modifier_ng/geometry/rs_frame_clip_render_modifier.h"
 #include "property/rs_properties.h"
 
 using namespace testing;
@@ -32,10 +32,10 @@ using namespace OHOS::Rosen::ModifierNG;
 namespace OHOS::Rosen {
 class RSFramClipRenderModifierNGTypeTest : public testing::Test {
 public:
-    static void SetUpTestCase() {};
-    static void TearDownTestCase() {};
-    void SetUp() override {};
-    void TearDown() override {};
+    static void SetUpTestCase() {}
+    static void TearDownTestCase() {}
+    void SetUp() override {}
+    void TearDown() override {}
 };
 
 /**

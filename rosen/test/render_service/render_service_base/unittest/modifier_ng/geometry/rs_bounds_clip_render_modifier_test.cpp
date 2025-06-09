@@ -32,10 +32,10 @@ using namespace OHOS::Rosen::ModifierNG;
 namespace OHOS::Rosen {
 class RSBoundsClipRenderModifierNGTypeTest : public testing::Test {
 public:
-    static void SetUpTestCase() {};
-    static void TearDownTestCase() {};
-    void SetUp() override {};
-    void TearDown() override {};
+    static void SetUpTestCase() {}
+    static void TearDownTestCase() {}
+    void SetUp() override {}
+    void TearDown() override {}
 };
 
 /**

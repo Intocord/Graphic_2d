@@ -24,8 +24,7 @@
 #include "message_parcel.h"
 
 #include "common/rs_vector4.h"
-#include "modifier_ng/rs_modifier_ng_type.h"
-#include "pipeline/rs_canvas_drawing_render_node.h"
+#include "modifier_ng/appearance/rs_use_effect_render_modifier.h"
 #include "property/rs_properties.h"
 
 using namespace testing;
@@ -34,10 +33,10 @@ using namespace OHOS::Rosen::ModifierNG;
 namespace OHOS::Rosen {
 class RSUseEffectRenderModifierNGTypeTest : public testing::Test {
 public:
-    static void SetUpTestCase() {};
-    static void TearDownTestCase() {};
-    void SetUp() override {};
-    void TearDown() override {};
+    static void SetUpTestCase() {}
+    static void TearDownTestCase() {}
+    void SetUp() override {}
+    void TearDown() override {}
 };
 
 /**

@@ -30,10 +30,10 @@ using namespace OHOS::Rosen::ModifierNG;
 namespace OHOS::Rosen::ModifierNG {
 class RSBehindWindowFilterModifierTest : public testing::Test {
 public:
-    static void SetUpTestCase() {};
-    static void TearDownTestCase() {};
-    void SetUp() override {};
-    void TearDown() override {};
+    static void SetUpTestCase() {}
+    static void TearDownTestCase() {}
+    void SetUp() override {}
+    void TearDown() override {}
 };
 
 HWTEST_F(RSBehindWindowFilterModifierTest, SetAndGetBehindWindowFilterRadiusTest, TestSize.Level1)
@@ -55,18 +55,9 @@ HWTEST_F(RSBehindWindowFilterModifierTest, SetAndGetBehindWindowFilterSaturation
 HWTEST_F(RSBehindWindowFilterModifierTest, SetAndGetBehindWindowFilterBrightnessTest, TestSize.Level1)
 {
     std::shared_ptr<ModifierNG::RSBehindWindowFilterModifier> modifier = std::make_shared<ModifierNG::RSBehindWindowFilterModifier>();
-    float saturation = 0.88f;
-    modifier->SetBehindWindowFilterSaturation(saturation);
-    ASSERT_FLOAT_EQ(modifier->GetBehindWindowFilterSaturation(), saturation);
-}
-
-HWTEST_F(RSBehindWindowFilterModifierTest, SetAndGetBehindWindowFilterMaskColorTest, TestSize.Level1)
-{
-    std::shared_ptr<ModifierNG::RSBehindWindowFilterModifier> modifier = std::make_shared<ModifierNG::RSBehindWindowFilterModifier>();
-    Color testColor(100, 150, 200, 255);
-    modifier->SetBehindWindowFilterMaskColor(testColor);
-    Color result = modifier->GetBehindWindowFilterMaskColor();
-    ASSERT_EQ(result, testColor);
+    float brightness = 1.1f;
+    modifier->SetBehindWindowFilterBrightness(brightness);
+    ASSERT_FLOAT_EQ(modifier->GetBehindWindowFilterBrightness(), brightness);
 }
 
 HWTEST_F(RSBehindWindowFilterModifierTest, SetAndGetBehindWindowFilterMaskColorTest, TestSize.Level1)
@@ -84,4 +75,4 @@ HWTEST_F(RSBehindWindowFilterModifierTest, GetTypeTest, TestSize.Level1)
     ASSERT_EQ(modifier->GetType(), RSModifierType::BEHIND_WINDOW_FILTER);
 }
 
-} // namespace OHOS::Rosen
+} // namespace OHOS::Rosen::ModifierNG

@@ -13,7 +13,7 @@
 
 import("//build/test.gni")
 
-module_output_path = "graphic_2d/graphic_2d/render_service_base/modifier_ng"
+module_output_path = "graphic_2d/graphic_2d/render_service_client/modifier_ng"
 
 ##############################  RSRenderServiceClientGeometryModifierNGTest  ##################################
 ohos_unittest("RSRenderServiceClientGeometryModifierNGTest") {

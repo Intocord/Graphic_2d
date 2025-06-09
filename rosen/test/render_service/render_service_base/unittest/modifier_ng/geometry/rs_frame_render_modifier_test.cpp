@@ -22,7 +22,7 @@
 #include "gtest/gtest.h"
 #include "gtest/hwext/gtest-tag.h"
 
-#include "modifier_ng/geometry/rs_bounds_clip_render_modifier.h"
+#include "modifier_ng/geometry/rs_frame_render_modifier.h"
 #include "property/rs_properties.h"
 
 using namespace testing;
@@ -30,20 +30,20 @@ using namespace testing::ext;
 using namespace OHOS::Rosen::ModifierNG;
 
 namespace OHOS::Rosen {
-class RSFramRenderModifierNGTypeTest : public testing::Test {
+class RSFrameRenderModifierNGTypeTest : public testing::Test {
 public:
-    static void SetUpTestCase() {};
-    static void TearDownTestCase() {};
-    void SetUp() override {};
-    void TearDown() override {};
+    static void SetUpTestCase() {}
+    static void TearDownTestCase() {}
+    void SetUp() override {}
+    void TearDown() override {}
 };
 
 /**
- * @tc.name: RSFramRenderModifierTest
+ * @tc.name: RSFrameRenderModifierTest
  * @tc.desc: Test GetType
  * @tc.type: FUNC
  */
-HWTEST_F(RSFramRenderModifierNGTypeTest, RSFramRenderModifierTest, TestSize.Level1)
+HWTEST_F(RSFrameRenderModifierNGTypeTest, RSFrameRenderModifierTest, TestSize.Level1)
 {
     RSFramRenderModifier modifier;
     EXPECT_EQ(modifier.GetType(), ModifierNG::RSModifierType::FRAME);
