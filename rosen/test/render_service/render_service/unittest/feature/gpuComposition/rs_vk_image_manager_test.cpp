@@ -306,14 +306,16 @@ HWTEST_F(RSVKImageManagerTest, CreateImageResourceTest, TestSize.Level1)
     NativeWindowBuffer* nativeWindowBuffer = nullptr;
     Drawing::BackendTexture backendTexture = Drawing::BackendTexture();
     NativeBufferUtils::VulkanCleanupHelper* vulkanCleanupHelper = nullptr;
-    imageResource = ImageResource::VkCreate(nativeWindowBuffer, backendTexture, vulkanCleanupHelper);
+    imageResource = ImageResource::Create(
+        vkImageCreateParams{nativeWindowBuffer, backendTexture, vulkanCleanupHelper};);
     ASSERT_NE(imageResource, nullptr);
 #endif // RS_ENABLE_VK
 #ifdef RS_ENABLE_GL
     EGLDisplay eglDisplay = EGL_NO_DISPLAY;
     EGLImageKHR eglImage = EGL_NO_IMAGE_KHR;
     EGLClientBuffer eglClientBuffer = nullptr;
-    imageResource = ImageResource::EglCreate(eglDisplay, eglImage, eglClientBuffer);
+    imageResource = ImageResource::Create(
+        eglImageCreateParams{eglDisplay, eglImage, eglClientBuffer};);
     ASSERT_NE(imageResource, nullptr);
 #endif // RS_ENABLE_GL
 }

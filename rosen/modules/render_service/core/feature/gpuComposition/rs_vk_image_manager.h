@@ -33,12 +33,10 @@ namespace Rosen {
 class VkImageResource : public ImageResource {
 public:
     VkImageResource(NativeWindowBuffer* nativeWindowBuffer, Drawing::BackendTexture backendTexture,
-        NativeBufferUtils::VulkanCleanupHelper* vulkanCleanupHelper)
-    {
-        mNativeWindowBuffer = nativeWindowBuffer;
-        mBackendTexture_ = backendTexture;
-        mVulkanCleanupHelper = vulkanCleanupHelper;
-    }
+        NativeBufferUtils::VulkanCleanupHelper* vulkanCleanupHelper) :
+            mNativeWindowBuffer(nativeWindowBuffer),
+            mBackendTexture_(backendTexture),
+            mVulkanCleanupHelper(vulkanCleanupHelper) {}
     ~VkImageResource() override;
 
     const Drawing::BackendTexture& GetBackendTexture() const override
@@ -63,6 +61,11 @@ public:
     }
 
 private:
+    NativeWindowBuffer* mNativeWindowBuffer;
+    Drawing::BackendTexture mBackendTexture_;
+    NativeBufferUtils::VulkanCleanupHelper* mVulkanCleanupHelper;
+    bool isBufferDeleteFromCache = false;
+
     friend class ImageResource;
 };
 
