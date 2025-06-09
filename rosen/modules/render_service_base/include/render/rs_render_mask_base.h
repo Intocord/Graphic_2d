@@ -47,6 +47,13 @@ DECLARE_MASK(RippleMask, RIPPLE_MASK,
     ADD_PROPERTY_TAG(RippleMask, WidthCenterOffset)
 );
 
+DECLARE_MASK(PixelMapMask, PIXEL_MAP_MASK,
+    // ADD_PROPERTY_TAG(PixelMapMask, PixelMap),
+    ADD_PROPERTY_TAG(PixelMapMask, Src),
+    ADD_PROPERTY_TAG(PixelMapMask, Dst),
+    ADD_PROPERTY_TAG(PixelMapMask, FillColor)
+);
+
 #undef ADD_PROPERTY_TAG
 #undef DECLARE_MASK
 
