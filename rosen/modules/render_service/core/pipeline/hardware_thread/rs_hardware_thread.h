@@ -70,6 +70,7 @@ public:
     void OnScreenVBlankIdleCallback(ScreenId screenId, uint64_t timestamp);
     void ClearRedrawGPUCompositionCache(const std::set<uint32_t>& bufferIds);
     void DumpEventQueue();
+    void PreAllocateRedrawBuffer(uint64_t screenId);
     void PreAllocateProtectedBuffer(sptr<SurfaceBuffer> buffer, uint64_t screenId);
     void ChangeLayersForActiveRectOutside(std::vector<LayerInfoPtr>& layers, ScreenId screenId);
     void DumpVkImageInfo(std::string &dumpString);
