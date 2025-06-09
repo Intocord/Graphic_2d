@@ -109,8 +109,7 @@ bool RSFrameClipRenderModifierFuzzTest(const uint8_t* data, size_t size)
     modifier->GetType();
     RSProperties properties;
     modifier->ResetProperties(properties);
-    RSPaintFilterCanvas* canvas;
-    RSProperties properties;
+    RSPaintFilterCanvas* canvas = nullptr;
     modifier->Apply(canvas, properties);
     modifier->GetLegacyPropertyApplierMap();
     modifier->OnSetDirty();
@@ -150,7 +149,7 @@ bool RSTransformRenderModifierFuzzTest(const uint8_t* data, size_t size)
     g_pos = 0;
 
     // test
-    std::shared_ptr<ModifierNG::RSTransformModifier> modifier = std::make_shared<ModifierNG::RSTransformModifier>();
+    std::shared_ptr<ModifierNG::RSTransformRenderModifier> modifier = std::make_shared<ModifierNG::RSTransformRenderModifier>();
     modifier->GetType();
     RSProperties properties;
     modifier->ResetProperties(properties);

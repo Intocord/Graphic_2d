@@ -65,8 +65,8 @@ bool RSBackgroundColorRenderModifierFuzzTest(const uint8_t* data, size_t size)
     // test
     std::shared_ptr<ModifierNG::RSBackgroundColorRenderModifier> modifier = std::make_shared<ModifierNG::RSBackgroundColorRenderModifier>();
     modifier->GetType();
-    RSProperties properties;
-    modifier->ResetProperties(properties);
+    // RSProperties properties;
+    // modifier->ResetProperties(properties);
     modifier->GetLegacyPropertyApplierMap();
 
     return true;

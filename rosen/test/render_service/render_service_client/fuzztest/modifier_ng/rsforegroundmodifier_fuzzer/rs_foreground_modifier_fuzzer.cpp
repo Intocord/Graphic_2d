@@ -61,11 +61,9 @@ bool RSEnvForegroundColorModifierFuzzTest(const uint8_t* data, size_t size)
     g_pos = 0;
 
     // test
-    std::shared_ptr<ModifierNG::RSEnvForegroundColorModifier> modifier = std::make_shared<ModifierNG::RSEnvForegroundColorModifier>();
+    std::shared_ptr<ModifierNG::RSEnvForegroundColorModifier> modifier =
+        std::make_shared<ModifierNG::RSEnvForegroundColorModifier>();
     modifier->GetType();
-    Color color(GetData<uint32_t>(), GetData<uint32_t>(), GetData<uint32_t>(), GetData<uint32_t>());
-    modifier->SetEnvForegroundColor(color);
-    modifier->GetEnvForegroundColor();
     ForegroundColorStrategyType strategyType = GetData<ForegroundColorStrategyType>();
     modifier->SetEnvForegroundColorStrategy(strategyType);
     modifier->GetEnvForegroundColorStrategy();

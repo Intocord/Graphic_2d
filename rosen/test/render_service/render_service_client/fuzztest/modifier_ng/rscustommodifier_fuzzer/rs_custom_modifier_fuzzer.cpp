@@ -97,35 +97,6 @@ bool RSContentStyleModifierFuzzTest(const uint8_t* data, size_t size)
     return true;
 }
 
-bool RSCustomModifierFuzzTest(const uint8_t* data, size_t size)
-{
-    if (data == nullptr) {
-        return false;
-    }
-
-    // initialize
-    g_data = data;
-    g_size = size;
-    g_pos = 0;
-
-    // test
-    // std::shared_ptr<ModifierNG::RSCustomModifier> modifier = std::make_shared<ModifierNG::RSCustomModifier>();
-    // modifier->IsCustom();
-    // bool randomBool = GetData<bool>();
-    // modifier->SetNoNeedUICaptured(randomBool);
-    // modifier->CreateRenderModifier();
-    // modifier->GetInnerPropertyType();
-    // modifier->UpdateToRender();
-
-    // std::shared_ptr<ModifierNG::RSCustomModifierHelper> modifierHelper = std::make_shared<ModifierNG::RSCustomModifierHelper>();
-    // std::shared_ptr<RSNode> node = std::make_shared<RSNode>();
-    // modifierHelper->CreateDrawingContext(node);
-    // RSDrawingContext context;
-    // modifierHelper->FinishDrawing(context);
-
-    return true;
-}
-
 bool RSForegroundStyleModifierFuzzTest(const uint8_t* data, size_t size)
 {
     if (data == nullptr) {
@@ -196,7 +167,6 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     /* Run your code on data */
     OHOS::Rosen::RSBackgroundStyleModifierFuzzTest(data, size);
     OHOS::Rosen::RSContentStyleModifierFuzzTest(data, size);
-    // OHOS::Rosen::RSCustomModifierFuzzTest(data, size);
     OHOS::Rosen::RSForegroundStyleModifierFuzzTest(data, size);
     OHOS::Rosen::RSNodeModifierFuzzTest(data, size);
     OHOS::Rosen::RSTransitionStyleModifierFuzzTest(data, size);

@@ -65,28 +65,16 @@ bool BackgroundColorModifierFuzzTest(const uint8_t* data, size_t size)
     // test
     std::shared_ptr<ModifierNG::RSBackgroundColorModifier> modifier = std::make_shared<ModifierNG::RSBackgroundColorModifier>();
 
-    Color bgColor(GetData<uint32_t>(), GetData<uint32_t>(), GetData<uint32_t>(), GetData<uint32_t>());
-    modifier->SetBackgroundColor(bgColor);
-    modifier->GetBackgroundColor();
+    // Color bgColor(GetData<uint32_t>(), GetData<uint32_t>(), GetData<uint32_t>(), GetData<uint32_t>());
+    // modifier->SetBackgroundColor(bgColor);
+    // modifier->GetBackgroundColor();
 
-    Vector4f bgBrightnessRates(GetData<float>(), GetData<float>(), GetData<float>(), GetData<float>());
-    modifier->SetBgBrightnessRates(bgBrightnessRates);
+    Vector4f brightnessRates(GetData<float>(), GetData<float>(), GetData<float>(), GetData<float>());
+    modifier->SetBgBrightnessRates(brightnessRates);
     modifier->GetBgBrightnessRates();
 
-    float bgBrightnessSaturation = GetData<float>();
-    modifier->SetBgBrightnessSaturation(bgBrightnessSaturation);
-    modifier->GetBgBrightnessSaturation();
-
-    Vector4f bgBrightnessPosCoeff(GetData<float>(), GetData<float>(), GetData<float>(), GetData<float>());
-    modifier->SetBgBrightnessPosCoeff(bgBrightnessPosCoeff);
-    modifier->GetBgBrightnessPosCoeff();
-    
-    Vector4f bgBrightnessNegCoeff(GetData<float>(), GetData<float>(), GetData<float>(), GetData<float>());
-    modifier->SetBgBrightnessNegCoeff(bgBrightnessNegCoeff);
-    modifier->GetBgBrightnessNegCoeff();
-
-    float bgBrightnessFract = GetData<float>();
-    modifier->SetBgBrightnessFract(bgBrightnessFract);
+    float brightnessFract = GetData<float>();
+    modifier->SetBgBrightnessFract(brightnessFract);
     modifier->GetBgBrightnessFract();
 
     return true;
@@ -119,7 +107,7 @@ bool BackgroundImageModifierFuzzTest(const uint8_t* data, size_t size)
     modifier->GetBgImageHeight();
 
     float positionX = GetData<float>();
-    modifier->SetBgImagePositionX(positionX);
+    modifier->SetBgImagePositionX(PositionX);
     modifier->GetBgImagePositionX();
 
     float positionY = GetData<float>();

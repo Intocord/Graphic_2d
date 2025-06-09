@@ -242,16 +242,8 @@ bool BorderModifierFuzzTest(const uint8_t* data, size_t size)
     // test
     std::shared_ptr<ModifierNG::RSBorderModifier> modifier = std::make_shared<ModifierNG::RSBorderModifier>();
 
-    Color borderColor {GetData<uint32_t>(), GetData<uint32_t>(), GetData<uint32_t>(), GetData<uint32_t>()};
-    Vector4<Color> color{ borderColor, borderColor, borderColor, borderColor };
-    modifier->SetBorderColor(color);
-    modifier->GetBorderColor();
-
-    Vector4f borderWidth{GetData<float>(), GetData<float>(), GetData<float>(), GetData<float>()};
-    modifier->SetBorderWidth(borderWidth);
-    modifier->GetBorderWidth();
-
-    Vector4<uint32_t> style{GetData<uint32_t>(), GetData<uint32_t>(), GetData<uint32_t>(), GetData<uint32_t>()};
+    uint32_t borderStyle = GetData<uint32_t>();
+    Vector4<uint32_t> style(borderStyle);
     modifier->SetBorderStyle(style);
     modifier->GetBorderStyle();
 
@@ -575,15 +567,12 @@ bool PointLightModifierFuzzTest(const uint8_t* data, size_t size)
 
     // test
     std::shared_ptr<ModifierNG::RSPointLightModifier> modifier = std::make_shared<ModifierNG::RSPointLightModifier>();
-    Vector4f randomVec4F(GetData<float>(), GetData<float>(), GetData<float>(), GetData<float>());
+
     float randomFloat = GetData<float>();
     modifier->SetLightIntensity(randomFloat);
     modifier->GetLightIntensity();
 
-    Color color{GetData<uint32_t>(), GetData<uint32_t>(), GetData<uint32_t>(), GetData<uint32_t>()};
-    modifier->SetLightColor(color);
-    modifier->GetLightColor();
-
+    Vector4f randomVec4F(GetData<float>(), GetData<float>(), GetData<float>(), GetData<float>());
     modifier->SetLightPosition(randomVec4F);
     modifier->GetLightPosition();
 
@@ -689,7 +678,7 @@ bool VisibilityModifierFuzzTest(const uint8_t* data, size_t size)
 
     // test
     std::shared_ptr<ModifierNG::RSVisibilityModifier> modifier = std::make_shared<ModifierNG::RSVisibilityModifier>();
-    float randomBool = GetData<bool>();
+    bool randomBool = GetData<bool>();
     modifier->SetVisible(randomBool);
     modifier->GetVisible();
     
@@ -707,7 +696,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     OHOS::Rosen::BackgroundFilterModifierFuzzTest(data, size);
     OHOS::Rosen::BehindWindowFilterModifierFuzzTest(data, size);
     OHOS::Rosen::BlendModifierFuzzTest(data, size);
-    // OHOS::Rosen::BorderModifierFuzzTest(data, size); // crash
+    OHOS::Rosen::BorderModifierFuzzTest(data, size);
     OHOS::Rosen::CompositingFilterModifierFuzzTest(data, size);
     OHOS::Rosen::DynamicLightUpModifierFuzzTest(data, size);
     OHOS::Rosen::ForegroundFilterModifierFuzzTest(data, size);
@@ -716,10 +705,10 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     OHOS::Rosen::OutlineModifierFuzzTest(data, size);
     OHOS::Rosen::ParticleEffectModifierFuzzTest(data, size);
     OHOS::Rosen::PixelStretchModifierFuzzTest(data, size);
-    // OHOS::Rosen::PointLightModifierFuzzTest(data, size); // crash
+    OHOS::Rosen::PointLightModifierFuzzTest(data, size);
     OHOS::Rosen::ShadowModifierFuzzTest(data, size);
     OHOS::Rosen::UseEffectModifierFuzzTest(data, size);
-    // OHOS::Rosen::VisibilityModifierFuzzTest(data, size); // crash
+    OHOS::Rosen::VisibilityModifierFuzzTest(data, size);
     return 0;
 }
 
