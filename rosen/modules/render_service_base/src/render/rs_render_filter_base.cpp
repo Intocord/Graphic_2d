@@ -119,6 +119,43 @@ size_t RSNGRenderFilterBase::GetFilterCount() const
     return count;
 }
 
+bool RSNGRenderFilterBase::OnMarshalling(Parcel& parcel)
+{
+    auto count = GetFilterCount();
+    if (count > FILTER_COUNT_LIMIT) {
+        // ROSEN_LOGE("RSNGRenderFilterBase: Marshalling filter count(%{public}d) exceed limit(%{public}d)",
+        //     count, FILTER_COUNT_LIMIT);
+        return false;
+    }
+
+    if (nextFilter_) {
+        return nextFilter_->Marshalling(parcel);
+    }
+    
+    return RSMarshallingHelper::Marshalling(parcel, END_OF_CHAIN);
+}
+
+void RSNGRenderFilterBase::OnAttach(const std::shared_ptr<RSRenderNode>& node)
+{
+    if (nextFilter_) {
+        nextFilter_->Attach(node);
+    }
+}
+
+void RSNGRenderFilterBase::OnDetach(const std::shared_ptr<RSRenderNode>& node)
+{
+    if (nextFilter_) {
+        nextFilter_->Detach(node);
+    }
+}
+
+void RSNGRenderFilterBase::OnSetModifierType(RSModifierType inType)
+{
+    if (nextFilter_) {
+        nextFilter_->SetModifierType(inType);
+    }
+}
+
 // ===========================================================================
 
     RSUIFilterType RSRenderFilterParaBase::GetType() const

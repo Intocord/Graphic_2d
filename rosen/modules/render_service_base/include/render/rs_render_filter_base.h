@@ -20,6 +20,7 @@
 #include "render/rs_filter.h"
 #include "transaction/rs_marshalling_helper.h"
 #include "render/rs_render_property_tag.h"
+#include "render/rs_render_template.h"
 namespace OHOS {
 namespace Rosen {
 class RSRenderNode;
@@ -32,15 +33,9 @@ class GEVisualEffect;
 constexpr auto END_OF_CHAIN = static_cast<RSUIFilterTypeUnderlying>(RSUIFilterType::INVALID); // -1
 constexpr size_t FILTER_COUNT_LIMIT = 1000;
 
-class RSB_EXPORT RSNGRenderFilterBase : std::enable_shared_from_this<RSNGRenderFilterBase> {
+class RSB_EXPORT RSNGRenderFilterBase : RSNGRenderBase<RSNGRenderFilterBase> {
 public:
-    virtual ~RSNGRenderFilterBase() = default;
-
     static std::shared_ptr<RSNGRenderFilterBase> Create(RSUIFilterType type);
-
-    virtual RSUIFilterType GetType() const = 0;
-
-    virtual bool Marshalling(Parcel& parcel) const = 0;
 
     [[nodiscard]] static bool Unmarshalling(Parcel& parcel, std::shared_ptr<RSNGRenderFilterBase>& val);
 
@@ -60,8 +55,10 @@ public:
     size_t GetFilterCount() const;
 
 protected:
-    [[nodiscard]] virtual bool OnUnmarshalling(Parcel& parcel) = 0;
-    virtual void DumpProperty(std::string& out) const {}
+    bool OnMarshalling(Parcel& parcel) override;
+    void OnAttach(const std::shared_ptr<RSRenderNode>& node) override;
+    void OnDetach(const std::shared_ptr<RSRenderNode>& node) override;
+    void OnSetModifierType(RSModifierType inType) override;
 
     std::shared_ptr<RSNGRenderFilterBase> nextFilter_ = nullptr;
 
