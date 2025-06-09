@@ -65,10 +65,6 @@ bool BackgroundColorModifierFuzzTest(const uint8_t* data, size_t size)
     // test
     std::shared_ptr<ModifierNG::RSBackgroundColorModifier> modifier = std::make_shared<ModifierNG::RSBackgroundColorModifier>();
 
-    // Color bgColor(GetData<uint32_t>(), GetData<uint32_t>(), GetData<uint32_t>(), GetData<uint32_t>());
-    // modifier->SetBackgroundColor(bgColor);
-    // modifier->GetBackgroundColor();
-
     Vector4f brightnessRates(GetData<float>(), GetData<float>(), GetData<float>(), GetData<float>());
     modifier->SetBgBrightnessRates(brightnessRates);
     modifier->GetBgBrightnessRates();
