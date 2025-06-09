@@ -37,6 +37,14 @@ static std::unordered_map<RSUIFilterType, FilterCreator> creatorLUT = {
             return std::make_shared<RSNGRenderSoundWaveFilter>();
         }
     },
+    {RSUIFilterType::DISPERSION, [] {
+            return std::make_shared<RSNGRenderDispersionFilter>();
+        }
+    },
+    {RSUIFilterType::EDGE_LIGHT, [] {
+            return std::make_shared<RSNGRenderEdgeLightFilter>();
+        }
+    },
 };
 
 std::shared_ptr<RSNGRenderFilterBase> RSNGRenderFilterBase::Create(RSUIFilterType type)
@@ -87,7 +95,7 @@ std::shared_ptr<RSNGRenderFilterBase> BuildFilterFromVector(
         tempFilters.push_back(filter);
     }
 
-    ROSEN_LOGE("RSNGRenderFilterBase: UnMarshalling filter count exceed limit(%{public}d)", FILTER_COUNT_LIMIT);
+    ROSEN_LOGE("RSNGRenderFilterBase: UnMarshalling filter count exceed limit(%{public}zu)", FILTER_COUNT_LIMIT);
     return false;
 }
 

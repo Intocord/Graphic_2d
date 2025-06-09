@@ -4178,19 +4178,19 @@ HWTEST_F(RSNodeTest, RegisterProperty, TestSize.Level1)
 }
 
 /**
- * @tc.name: UnRegisterProperty
- * @tc.desc: test results of UnRegisterProperty
+ * @tc.name: UnregisterProperty
+ * @tc.desc: test results of UnregisterProperty
  * @tc.type: FUNC
  * @tc.require: 
  */
-HWTEST_F(RSNodeTest, UnRegisterProperty, TestSize.Level1)
+HWTEST_F(RSNodeTest, UnregisterProperty, TestSize.Level1)
 {
     auto rsNode = RSCanvasNode::Create();
     auto rsPropertyBase = std::make_shared<RSProperty<float>>();
     PropertyId propertyId = rsPropertyBase->GetId();
     rsNode->properties_.emplace(propertyId, rsPropertyBase);
     EXPECT_FALSE(rsNode->properties_.empty());
-    rsNode->UnRegisterProperty(propertyId);
+    rsNode->UnregisterProperty(propertyId);
     EXPECT_TRUE(rsNode->properties_.empty());
 }
 

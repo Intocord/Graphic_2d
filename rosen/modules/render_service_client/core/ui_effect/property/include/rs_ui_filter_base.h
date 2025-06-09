@@ -80,16 +80,33 @@ DECLARE_NOANIM_PROPERTY_TAG(SoundWave, ColorC, Vector4f);
 DECLARE_ANIM_PROPERTY_TAG(SoundWave, ColorProgress, float);
 DECLARE_ANIM_PROPERTY_TAG(SoundWave, CenterBrightness, float);
 DECLARE_ANIM_PROPERTY_TAG(SoundWave, Intensity, float);
-DECLARE_ANIM_PROPERTY_TAG(ShockWave, AlphaA, float);
-DECLARE_ANIM_PROPERTY_TAG(ShockWave, AlphaB, float);
-DECLARE_ANIM_PROPERTY_TAG(ShockWave, ProgressA, float);
-DECLARE_ANIM_PROPERTY_TAG(ShockWave, ProgressB, float);
+DECLARE_ANIM_PROPERTY_TAG(SoundWave, AlphaA, float);
+DECLARE_ANIM_PROPERTY_TAG(SoundWave, AlphaB, float);
+DECLARE_ANIM_PROPERTY_TAG(SoundWave, ProgressA, float);
+DECLARE_ANIM_PROPERTY_TAG(SoundWave, ProgressB, float);
 DECLARE_ANIM_PROPERTY_TAG(EdgeLight, Color, Vector4f);
 DECLARE_ANIM_PROPERTY_TAG(EdgeLight, Alpha, float);
 DECLARE_ANIM_PROPERTY_TAG(ColorGradient, Color, Vector4f);
 DECLARE_ANIM_PROPERTY_TAG(ColorGradient, Position, Vector2f);
 DECLARE_ANIM_PROPERTY_TAG(ColorGradient, Strength, float);
-// DECLARE_ANIM_PROPERTY_TAG(EdgeLight, Mask, std::shared_ptr<RSMaskBase>);
+// DECLARE_NOANIM_PROPERTY_TAG(EdgeLight, Mask, std::shared_ptr<RSMaskBase>);
+DECLARE_ANIM_PROPERTY_TAG(Dispersion, Opacity, float);
+DECLARE_ANIM_PROPERTY_TAG(Dispersion, RedOffset, Vector2f);
+DECLARE_ANIM_PROPERTY_TAG(Dispersion, GreenOffset, Vector2f);
+DECLARE_ANIM_PROPERTY_TAG(Dispersion, BlueOffset, Vector2f);
+// DECLARE_NOANIM_PROPERTY_TAG(Dispersion, Mask, std::shared_ptr<RSNGMaskBase>);
+DECLARE_ANIM_PROPERTY_TAG(BezierWarp, ControlPoint0, Vector2f);
+DECLARE_ANIM_PROPERTY_TAG(BezierWarp, ControlPoint1, Vector2f);
+DECLARE_ANIM_PROPERTY_TAG(BezierWarp, ControlPoint2, Vector2f);
+DECLARE_ANIM_PROPERTY_TAG(BezierWarp, ControlPoint3, Vector2f);
+DECLARE_ANIM_PROPERTY_TAG(BezierWarp, ControlPoint4, Vector2f);
+DECLARE_ANIM_PROPERTY_TAG(BezierWarp, ControlPoint5, Vector2f);
+DECLARE_ANIM_PROPERTY_TAG(BezierWarp, ControlPoint6, Vector2f);
+DECLARE_ANIM_PROPERTY_TAG(BezierWarp, ControlPoint7, Vector2f);
+DECLARE_ANIM_PROPERTY_TAG(BezierWarp, ControlPoint8, Vector2f);
+DECLARE_ANIM_PROPERTY_TAG(BezierWarp, ControlPoint9, Vector2f);
+DECLARE_ANIM_PROPERTY_TAG(BezierWarp, ControlPoint10, Vector2f);
+DECLARE_ANIM_PROPERTY_TAG(BezierWarp, ControlPoint11, Vector2f);
 
 #undef DECLARE_ANIM_PROPERTY_TAG
 #undef DECLARE_NOANIM_PROPERTY_TAG
@@ -239,30 +256,62 @@ private:
     std::tuple<PropertyTags...> properties_;
 };
 
-using RSNGBlurFilter = RSNGFilterTemplate<RSUIFilterType::BLUR,
-    BlurRadiusXTag,
-    BlurRadiusYTag>;
+#define ADD_PROPERTY_TAG(Effect, Prop) Effect##Prop##Tag
 
-using RSNGDispDistortFilter = RSNGFilterTemplate<RSUIFilterType::DISPLACEMENT_DISTORT,
-    DispDistortFactorTag>;
-    // DispDistortMaskTag>
+#define DECLARE_FILTER(FilterName, FilterType, ...) \
+    using RSNG##FilterName##Filter = RSNGFilterTemplate<RSUIFilterType::FilterType, __VA_ARGS__>
 
-using RSNGSoundWaveFilter = RSNGFilterTemplate<RSUIFilterType::SOUND_WAVE,
-    SoundWaveColorATag,
-    SoundWaveColorBTag,
-    SoundWaveColorCTag,
-    SoundWaveColorProgressTag,
-    SoundWaveCenterBrightnessTag,
-    SoundWaveIntensityTag,
-    ShockWaveAlphaATag,
-    ShockWaveAlphaBTag,
-    ShockWaveProgressATag,
-    ShockWaveProgressBTag>;
+DECLARE_FILTER(Blur, BLUR,
+    ADD_PROPERTY_TAG(Blur, RadiusX),
+    ADD_PROPERTY_TAG(Blur, RadiusY)
+);
 
-using RSNGEdgeLightFilter = RSNGFilterTemplate<RSUIFilterType::EDGE_LIGHT,
-    EdgeLightColorTag,
-    EdgeLightAlphaTag>;
-    // EdgeLightMaskRenderTag>
+DECLARE_FILTER(DispDistort, DISPLACEMENT_DISTORT,
+    ADD_PROPERTY_TAG(DispDistort, Factor)
+);
+
+DECLARE_FILTER(SoundWave, SOUND_WAVE,
+    ADD_PROPERTY_TAG(SoundWave, ColorA),
+    ADD_PROPERTY_TAG(SoundWave, ColorB),
+    ADD_PROPERTY_TAG(SoundWave, ColorC),
+    ADD_PROPERTY_TAG(SoundWave, ColorProgress),
+    ADD_PROPERTY_TAG(SoundWave, CenterBrightness),
+    ADD_PROPERTY_TAG(SoundWave, Intensity),
+    ADD_PROPERTY_TAG(SoundWave, AlphaA),
+    ADD_PROPERTY_TAG(SoundWave, AlphaB),
+    ADD_PROPERTY_TAG(SoundWave, ProgressA),
+    ADD_PROPERTY_TAG(SoundWave, ProgressB)
+);
+
+DECLARE_FILTER(EdgeLight, EDGE_LIGHT,
+    ADD_PROPERTY_TAG(EdgeLight, Color),
+    ADD_PROPERTY_TAG(EdgeLight, Alpha)
+);
+
+DECLARE_FILTER(Dispersion, DISPERSION,
+    ADD_PROPERTY_TAG(Dispersion, Opacity),
+    ADD_PROPERTY_TAG(Dispersion, RedOffset),
+    ADD_PROPERTY_TAG(Dispersion, GreenOffset),
+    ADD_PROPERTY_TAG(Dispersion, BlueOffset)
+);
+
+DECLARE_FILTER(BezierWarp, SOUND_WAVE,
+    ADD_PROPERTY_TAG(BezierWarp, ControlPoint0),
+    ADD_PROPERTY_TAG(BezierWarp, ControlPoint1),
+    ADD_PROPERTY_TAG(BezierWarp, ControlPoint2),
+    ADD_PROPERTY_TAG(BezierWarp, ControlPoint3),
+    ADD_PROPERTY_TAG(BezierWarp, ControlPoint4),
+    ADD_PROPERTY_TAG(BezierWarp, ControlPoint5),
+    ADD_PROPERTY_TAG(BezierWarp, ControlPoint6),
+    ADD_PROPERTY_TAG(BezierWarp, ControlPoint7),
+    ADD_PROPERTY_TAG(BezierWarp, ControlPoint8),
+    ADD_PROPERTY_TAG(BezierWarp, ControlPoint9),
+    ADD_PROPERTY_TAG(BezierWarp, ControlPoint10),
+    ADD_PROPERTY_TAG(BezierWarp, ControlPoint11)
+);
+
+#undef ADD_PROPERTY_TAG
+#undef DECLARE_FILTER
 
 } // namespace Rosen
 } // namespace OHOS

@@ -31,7 +31,7 @@ std::shared_ptr<RSNGRenderFilterBase> RSNGColorGradientFilter::GetRenderFilter()
 
 bool RSNGColorGradientFilter::SetValue(const std::shared_ptr<RSNGFilterBase>& other, std::shared_ptr<RSNode> node)
 {
-    if (!Base::SetValue(other, node)) {
+    if (other == nullptr || GetType() != other->GetType()) {
         return false;
     }
 
@@ -39,12 +39,18 @@ bool RSNGColorGradientFilter::SetValue(const std::shared_ptr<RSNGFilterBase>& ot
     bool updateFlag = SetColors(otherDown->colors_) &&
         SetPositions(otherDown->positions_) &&
         SetStrengths(otherDown->strengths_);
+    if (!updateFlag) {
+        return false;
+    }
+
+    if (!Base::SetValue(other, node)) {
+        return false;
+    }
     return updateFlag;
 }
 
 void RSNGColorGradientFilter::Attach(const std::shared_ptr<RSNode>& node)
 {
-    Base::Attach(node);
     std::for_each(colors_.begin(), colors_.end(), [&node](const auto& propTag) {
         (RSUIFilterUtils::Attach(propTag.value_, node));
     });
@@ -54,11 +60,11 @@ void RSNGColorGradientFilter::Attach(const std::shared_ptr<RSNode>& node)
     std::for_each(strengths_.begin(), strengths_.end(), [&node](const auto& propTag) {
         (RSUIFilterUtils::Attach(propTag.value_, node));
     });
+    Base::Attach(node);
 }
 
 void RSNGColorGradientFilter::Detach()
 {
-    Base::Detach();
     std::for_each(colors_.begin(), colors_.end(), [](const auto& propTag) {
         (RSUIFilterUtils::Detach(propTag.value_));
     });
@@ -68,6 +74,7 @@ void RSNGColorGradientFilter::Detach()
     std::for_each(strengths_.begin(), strengths_.end(), [](const auto& propTag) {
         (RSUIFilterUtils::Detach(propTag.value_));
     });
+    Base::Detach();
 }
 
 bool RSNGColorGradientFilter::SetColors(std::vector<ColorGradientColorTag> colors)
