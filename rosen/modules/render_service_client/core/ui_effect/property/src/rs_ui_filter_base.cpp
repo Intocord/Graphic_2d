@@ -15,10 +15,14 @@
 
 #include "ui_effect/property/include/rs_ui_filter_base.h"
 
+#include "platform/common/rs_log.h"
 #include "ui_effect/filter/include/filter_blur_para.h"
 #include "ui_effect/filter/include/filter_color_gradient_para.h"
 #include "ui_effect/filter/include/filter_displacement_distort_para.h"
 #include "ui_effect/filter/include/filter_edge_light_para.h"
+
+#undef LOG_TAG
+#define LOG_TAG "RSNGFilterBase"
 
 namespace OHOS {
 namespace Rosen {
@@ -106,22 +110,39 @@ std::shared_ptr<RSNGFilterBase> RSNGFilterBase::Create(std::shared_ptr<FilterPar
     return it != convertorLUT.end() ? it->second(filterPara) : nullptr;
 }
 
-void RSNGFilterBase::Append(const std::shared_ptr<RSNGFilterBase>& nextFilter)
+bool RSNGFilterBase::Append(const std::shared_ptr<RSNGFilterBase>& filter)
 {
-    if (!nextFilter) {
-        return;
+    if (!filter) {
+        return true;
+    }
+
+    if (filter.get() == this || filter->GetNextFilter()) {
+        ROSEN_LOGE("Append failed, only single filter not same with head is allowed to append");
+        return false;
     }
 
     if (!nextFilter_) {
-        nextFilter_ = nextFilter;
-        return;
+        nextFilter_ = filter;
+        return true;
     }
 
     auto current = nextFilter_;
-    while (current->GetNextFilter()) {
-        current = current->GetNextFilter();
+    size_t count = 1;
+    while (current->nextFilter_ && count < FILTER_COUNT_LIMIT) {
+        count++;
+        current = current->nextFilter_;
     }
-    current->GetNextFilter() = nextFilter;
+    if (count >= FILTER_COUNT_LIMIT) {
+        ROSEN_LOGE("Append failed, current filter already too long");
+        return false;
+    }
+
+    if (current == filter) {
+        ROSEN_LOGE("Append failed, candidate filter is same with tail filter");
+        return false;
+    }
+    current->nextFilter_ = filter;
+    return true;
 }
 
 } // namespace Rosen
