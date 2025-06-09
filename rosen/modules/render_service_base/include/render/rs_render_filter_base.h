@@ -33,7 +33,7 @@ enum class RSUIFilterType : int16_t {
 
     EDGE_LIGHT,
     BEZIER_WARP,
-    PORTRAIT_LIGHTING,
+    CONTENT_LIGHT,
     DISPERSION,
 
     AIBAR,
@@ -113,6 +113,11 @@ enum class RSUIFilterType : int16_t {
     DISPERSION_RED_OFFSET, // Vector2f
     DISPERSION_GREEN_OFFSET, // Vector2f
     DISPERSION_BLUE_OFFSET, // Vector2f
+
+    // contentLight value type
+    LIGHT_POSITION,
+    LIGHT_COLOR,
+    LIGHT_INTENSITY,
 };
 
 namespace Drawing {

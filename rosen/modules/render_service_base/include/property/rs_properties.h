@@ -651,7 +651,7 @@ private:
     void GenerateBezierWarpFilter();
     void GenerateRenderFilterDispersion();
     void GenerateForegroundRenderFilter();
-    void GeneratePortraitLightingFilter();
+    void GenerateContentLightFilter();
 
     bool NeedClip() const;
     bool NeedBlurFuzed();

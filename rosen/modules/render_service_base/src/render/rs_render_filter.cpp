@@ -42,8 +42,8 @@ std::shared_ptr<RSRenderFilterParaBase> RSRenderFilter::CreateRenderFilterPara(R
         case RSUIFilterType::BEZIER_WARP : {
             return std::make_shared<RSRenderBezierWarpFilterPara>(0);
         }
-        case RSUIFilterType::PORTRAIT_LIGHTING : {
-            return std::make_shared<RSRenderPortraitLightingFilterPara>(0);
+        case RSUIFilterType::CONTENT_LIGHT : {
+            return std::make_shared<RSRenderContentLightFilterPara>(0);
         }
         case RSUIFilterType::BLUR : {
             return std::make_shared<RSRenderBlurFilterPara>(0);
