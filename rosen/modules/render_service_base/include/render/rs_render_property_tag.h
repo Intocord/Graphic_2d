@@ -80,6 +80,15 @@ DECLARE_ANIM_PROPERTY_TAG(BezierWarp, ControlPoint8, Vector2f);
 DECLARE_ANIM_PROPERTY_TAG(BezierWarp, ControlPoint9, Vector2f);
 DECLARE_ANIM_PROPERTY_TAG(BezierWarp, ControlPoint10, Vector2f);
 DECLARE_ANIM_PROPERTY_TAG(BezierWarp, ControlPoint11, Vector2f);
+DECLARE_ANIM_PROPERTY_TAG(RippleMask, Radius, float);
+DECLARE_ANIM_PROPERTY_TAG(RippleMask, Width, float);
+DECLARE_ANIM_PROPERTY_TAG(RippleMask, Center, Vector2f);
+DECLARE_ANIM_PROPERTY_TAG(RippleMask, WidthCenterOffset, float);
+// DECLARE_ANIM_PROPERTY_TAG(RadialGradientMask, Center, Vector2f);
+// DECLARE_ANIM_PROPERTY_TAG(RadialGradientMask, RadiusX, float);
+// DECLARE_ANIM_PROPERTY_TAG(RadialGradientMask, RadiusY, float);
+// DECLARE_ANIM_PROPERTY_TAG(RadialGradientMask, Width, float);
+// DECLARE_ANIM_PROPERTY_TAG(RadialGradientMask, Values, std::vector<Vector2f>);
 
 #undef DECLARE_ANIM_PROPERTY_TAG
 #undef DECLARE_NOANIM_PROPERTY_TAG

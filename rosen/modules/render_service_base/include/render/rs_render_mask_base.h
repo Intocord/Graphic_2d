@@ -35,6 +35,21 @@ protected:
 template<RSUIFilterType Type, typename... PropertyTags>
 using RSNGRenderMaskTemplate = RSNGRenderTemplate<RSNGRenderMaskBase, Type, PropertyTags...>;
 
+#define ADD_PROPERTY_TAG(Effect, Prop) Effect##Prop##RenderTag
+
+#define DECLARE_MASK(MaskName, MaskType, ...) \
+    using RSNGRender##MaskName = RSNGRenderMaskTemplate<RSUIFilterType::MaskType, __VA_ARGS__>
+
+DECLARE_MASK(RippleMask, RIPPLE_MASK,
+    ADD_PROPERTY_TAG(RippleMask, Center),
+    ADD_PROPERTY_TAG(RippleMask, Radius),
+    ADD_PROPERTY_TAG(RippleMask, Width),
+    ADD_PROPERTY_TAG(RippleMask, WidthCenterOffset)
+);
+
+#undef ADD_PROPERTY_TAG
+#undef DECLARE_MASK
+
 } // namespace Rosen
 } // namespace OHOS
 
