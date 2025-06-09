@@ -630,18 +630,18 @@ HWTEST_F(RSRenderModifierTest, RSBehindWindowFilterMaskColorRenderModifier001, T
 }
 
 /**
- * @tc.name: RSForegroundUIFilterRenderModifier001
- * @tc.desc: RSForegroundUIFilterRenderModifier001
+ * @tc.name: RSForegroundNGFilterRenderModifier001
+ * @tc.desc: RSForegroundNGFilterRenderModifier001
  * @tc.type: FUNC
  * @tc.require:
  */
-HWTEST_F(RSRenderModifierTest, RSForegroundUIFilterRenderModifier001, TestSize.Level1)
+HWTEST_F(RSRenderModifierTest, RSForegroundNGFilterRenderModifier001, TestSize.Level1)
 {
-    auto prop1 = std::make_shared<RSRenderProperty<std::shared_ptr<RSRenderFilter>>>();
-    auto modifier = std::make_shared<RSForegroundUIFilterRenderModifier>(prop1);
+    auto prop1 = std::make_shared<RSRenderProperty<std::shared_ptr<RSNGRenderBlurFilter>>>();
+    auto modifier = std::make_shared<RSForegroundNGFilterRenderModifier>(prop1);
     EXPECT_EQ(modifier->GetProperty(), prop1);
 
-    auto prop2 = std::make_shared<RSRenderProperty<std::shared_ptr<RSRenderFilter>>>();
+    auto prop2 = std::make_shared<RSRenderProperty<std::shared_ptr<RSNGRenderEdgeLightFilter>>>();
     modifier->Update(prop2, false);
 
     Parcel parcel;
@@ -657,7 +657,7 @@ HWTEST_F(RSRenderModifierTest, RSForegroundUIFilterRenderModifier001, TestSize.L
 HWTEST_F(RSRenderModifierTest, RSBackgroundUIFilterRenderModifier001, TestSize.Level1)
 {
     auto prop1 = std::make_shared<RSRenderProperty<std::shared_ptr<RSRenderFilter>>>();
-    auto modifier = std::make_shared<RSForegroundUIFilterRenderModifier>(prop1);
+    auto modifier = std::make_shared<RSBackgroundUIFilterRenderModifier>(prop1);
     EXPECT_EQ(modifier->GetProperty(), prop1);
 
     auto prop2 = std::make_shared<RSRenderProperty<std::shared_ptr<RSRenderFilter>>>();

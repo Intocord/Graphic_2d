@@ -61,7 +61,7 @@ void RSNGRenderFilterBase::SetNextFilter(const std::shared_ptr<RSNGRenderFilterB
 {
     std::shared_ptr<RSNGRenderFilterBase> head = nullptr;
     auto current = head;
-    for (size_t filterCount = 0; filterCount < FILTER_MARSHALLING_COUNT_LIMIT; ++filterCount) {
+    for (size_t filterCount = 0; filterCount <= FILTER_COUNT_LIMIT; ++filterCount) {
         RSUIFilterTypeUnderlying type = 0;
         if (!RSMarshallingHelper::Unmarshalling(parcel, type)) {
             ROSEN_LOGE("RSNGRenderFilterBase: Unmarshalling type failed");
@@ -86,8 +86,8 @@ void RSNGRenderFilterBase::SetNextFilter(const std::shared_ptr<RSNGRenderFilterB
         current = filter;
     }
 
-    ROSEN_LOGE("RSNGRenderFilterBase: UnMarshalling filter count exceed limit(%{public}zu)",
-        FILTER_MARSHALLING_COUNT_LIMIT);
+    ROSEN_LOGE("RSNGRenderFilterBase: UnMarshalling filter count arrive limit(%{public}zu)",
+        FILTER_COUNT_LIMIT);
     return false;
 }
 

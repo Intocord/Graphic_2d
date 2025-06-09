@@ -280,8 +280,6 @@ public:
 
     void SetBackgroundUIFilter(const std::shared_ptr<RSRenderFilter>& renderFilter);
     std::shared_ptr<RSRenderFilter> GetBackgroundUIFilter() const;
-    void SetForegroundUIFilter(const std::shared_ptr<RSRenderFilter>& renderFilter);
-    std::shared_ptr<RSRenderFilter> GetForegroundUIFilter() const;
 
     // TODO
     void SetBackgroundNGFilter(const std::shared_ptr<RSNGRenderFilterBase>& renderFilter) {}
@@ -740,7 +738,7 @@ private:
     std::shared_ptr<RSObjAbsGeometry> boundsGeo_;
     std::shared_ptr<RSFilter> foregroundFilter_ = nullptr; // view content filter
     std::shared_ptr<RSFilter> foregroundFilterCache_ = nullptr; // view content filter via cache
-    std::shared_ptr<RSRenderFilter> foregroundRenderFilter_ = nullptr;
+    std::shared_ptr<RSNGRenderFilterBase> foregroundRenderFilter_ = nullptr;
     std::shared_ptr<RSFilter> backgroundFilter_ = nullptr;
     std::shared_ptr<RSRenderFilter> backgroundRenderFilter_ = nullptr;
     std::shared_ptr<RSFilter> filter_ = nullptr;

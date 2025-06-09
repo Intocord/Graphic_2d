@@ -186,8 +186,6 @@ enum class RSUIFilterType : int16_t {
 using RSUIFilterTypeUnderlying = std::underlying_type<RSUIFilterType>::type;
 constexpr auto END_OF_CHAIN = static_cast<RSUIFilterTypeUnderlying>(RSUIFilterType::INVALID); // -1
 constexpr size_t FILTER_COUNT_LIMIT = 1000;
-constexpr size_t FILTER_MARSHALLING_COUNT_LIMIT = 100;
-
 
 class RSB_EXPORT RSNGRenderFilterBase : std::enable_shared_from_this<RSNGRenderFilterBase> {
 public:
@@ -275,7 +273,7 @@ public:
     bool Marshalling(Parcel& parcel) const override
     {
         auto count = GetFilterCount();
-        if (count > FILTER_MARSHALLING_COUNT_LIMIT) {
+        if (count >= FILTER_COUNT_LIMIT) {
             return false;
         }
     

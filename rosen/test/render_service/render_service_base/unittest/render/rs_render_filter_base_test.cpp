@@ -137,12 +137,12 @@ HWTEST_F(RSRenderFilterBaseTest, GetFilterCount001, TestSize.Level1)
  */
 HWTEST_F(RSRenderFilterBaseTest, Dump001, TestSize.Level1)
 {
-    auto filter = std::make_shared<RSNGRenderBlurFilter>();
+    std::shared_ptr<RSNGRenderFilterBase> filter = std::make_shared<RSNGRenderBlurFilter>();
     std::string out;
     filter->Dump(out);
     EXPECT_NE(out.find("Blur"), std::string::npos);
 
-    auto nextFilter = std::make_shared<RSNGRenderEdgeLightFilter>();
+    std::shared_ptr<RSNGRenderFilterBase> nextFilter = std::make_shared<RSNGRenderEdgeLightFilter>();
     filter->SetNextFilter(nextFilter);
     filter->Dump(out);
     EXPECT_NE(out.find("EdgeLight"), std::string::npos);
@@ -198,7 +198,7 @@ HWTEST_F(RSRenderFilterBaseTest, MarshallingAndUnmarshalling001, TestSize.Level1
         EXPECT_TRUE(ret);
         EXPECT_NE(outFilter, nullptr);
         EXPECT_EQ(outFilter->GetType(), inFilter->GetType());
-        EXPECT_EQ(outFilter->GetFilterCound(), inFilter->GetFilterCount());
+        EXPECT_EQ(outFilter->GetFilterCount(), inFilter->GetFilterCount());
         if (inFilter->GetNextFilter() != nullptr) {
             ASSERT_NE(outFilter->GetNextFilter(), nullptr);
             EXPECT_EQ(outFilter->GetNextFilter()->GetType(), inFilter->GetNextFilter()->GetType());
@@ -215,7 +215,7 @@ HWTEST_F(RSRenderFilterBaseTest, MarshallingAndUnmarshalling001, TestSize.Level1
     bool ret = RSNGRenderFilterBase::Unmarshalling(emptyParcel, emptyFilter);
 
     EXPECT_FALSE(ret);
-    // Test Unmarshalling invalid type
+    // Test Unmarshalling none type
     Parcel noneParcel;
     RSMarshallingHelper::Marshalling(noneParcel, static_cast<RSUIFilterTypeUnderlying>(RSUIFilterType::NONE));
     std::shared_ptr<RSNGRenderFilterBase> noneFilter;
@@ -235,7 +235,7 @@ HWTEST_F(RSRenderFilterBaseTest, MarshallingAndUnmarshalling001, TestSize.Level1
 /**
  * @tc.name: MarshallingAndUnmarshalling002
  * @tc.desc: Test the Marshalling and Unmarshalling methods can handle
- *           a filter chain that exceeds the FILTER_MARSHALLING_COUNT_LIMIT
+ *           a filter chain that exceeds the FILTER_COUNT_LIMIT
  * @tc.type: FUNC
  */
 HWTEST_F(RSRenderFilterBaseTest, MarshallingAndUnmarshalling002, TestSize.Level1)
@@ -243,26 +243,34 @@ HWTEST_F(RSRenderFilterBaseTest, MarshallingAndUnmarshalling002, TestSize.Level1
     // Test Marshalling long filter chain
     auto filter = std::make_shared<RSNGRenderBlurFilter>();
     std::shared_ptr<RSNGRenderFilterBase> current = filter;
-    for (size_t i = 1; i <= FILTER_MARSHALLING_COUNT_LIMIT; ++i) {
+    for (size_t i = 1; i <= FILTER_COUNT_LIMIT; ++i) {
         auto next = std::make_shared<RSNGRenderBlurFilter>();
         current->SetNextFilter(next);
         current = next;
     }
     Parcel parcel;
     auto ret = filter->Marshalling(parcel);
-    EXPECT_FALSE(ret); // Should fail due to exceeding FILTER_MARSHALLING_COUNT_LIMIT
+    EXPECT_FALSE(ret);
 
     // Test Unmarshalling with a parcel that has exceeded the limit
     Parcel parcel2;
-    RSMarshallingHelper::Marshalling(parcel2, static_cast<RSUIFilterTypeUnderlying>(RSUIFilterType::BLUR));
-    for (size_t i = 1; i <= FILTER_MARSHALLING_COUNT_LIMIT; ++i) {
-        RSMarshallingHelper::Marshalling(parcel2, static_cast<RSUIFilterTypeUnderlying>(RSUIFilterType::BLUR));
+    ret = (filter->Marshalling(parcel2));
+    EXPECT_TRUE(ret);
+    RSUIFilterTypeUnderlying val = 0;
+    ret = RSMarshallingHelper::UnMarshalling(parcel2, val);
+    EXPECT_TRUE(ret);
+    auto current = filter;
+    for (size_t i = 1; i < FILTER_COUNT_LIMIT; ++i) {
+        auto nextFilter = std::make_shared<RSNGRenderBlurFilter>();
+        current->SetNextFilter(nextFilter);
+        current = nextFilter;
     }
-    RSMarshallingHelper::Marshalling(parcel2, END_OF_CHAIN);
-    std::shared_ptr<RSNGRenderFilterBase> outFilter;
+    ret = (filter->Marshalling(parcel2));
+    EXPECT_TRUE(ret);
+    std::shared_ptr<RSNGRenderFilterBase> outFilter = nullptr;
     ret = RSNGRenderFilterBase::Unmarshalling(parcel2, outFilter);
     EXPECT_FALSE(ret);
-    EXPECT_EQ(outFilter, nullptr); // Should return nullptr due to exceeding limit
+    EXPECT_EQ(outFilter, nullptr);
 }
 
 /**
