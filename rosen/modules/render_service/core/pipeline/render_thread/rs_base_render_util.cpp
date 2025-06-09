@@ -966,6 +966,103 @@ void RSBaseRenderUtil::MergeBufferDamages(Rect& surfaceDamage, const std::vector
     surfaceDamage = { damage.left_, damage.top_, damage.width_, damage.height_ };
 }
 
+CM_INLINE bool RSBaseRenderUtil::ConsumeAndUpdateTransaction(RSSurfaceHandler& surfaceHandler,
+    uint64_t presentWhen, bool dropFrameByPidEnable)
+{
+    if (surfaceHandler.GetAvailableBufferCount() <= 0) {
+        return true;
+    }
+    const auto& transactionManager = surfaceHandler.GetTransactionManager();
+    if (transactionManager == nullptr) {
+        RS_LOGE("Consume and update buffer fail for transactionManager is nullptr");
+        return false;
+    }
+
+    // check presentWhen conversion validation range
+    bool presentWhenValid = presentWhen <= static_cast<uint64_t>(INT64_MAX);
+    bool acquireWithPTSEnable = 
+        RSUniRenderJudgement::IsUniRender() && RSSystemParameters::GetControlBufferConsumeEnabled();
+    uint64_t acquireTimeStamp = presentWhen;
+    if (!presentWhenValid || !acquireWithPTSEnable) {
+        acquireTimeStamp = CONSUME_DIRECTLY;
+    }
+
+    std::shared_ptr<RSSurfaceHandler::SurfaceBufferEntry> surfaceBuffer;
+    if (surfaceHandler.GetHoldBuffer() == nullptr) {
+        int32_t ret = SURFACE_ERROR_OK;
+        sptr<Transaction> transaction = nullptr;
+        if (acquireWithPTSEnable && dropFrameByPidEnable) {
+            ret = transactionManager->AcquireBuffer(transaction, INT64_MAX, true);
+        } else {
+            ret = transactionManager->AcquireBuffer(transaction, static_cast<int64_t>(acquireTimeStamp), false);
+        }
+
+        if (transaction == nullptr || transaction->GetBuffer() == nullptr) {
+            RS_LOGE("RsDebug surfaceHandler(id:%{public}" PRIu64 ") DequeueTransaction failed(ret :%{public}d)",
+                surfaceHandler.GetNodeId(), ret);
+            surfaceBuffer = nullptr;
+            return false;
+        }
+        surfaceBuffer = std::make_shared<RSSurfaceHandler::SurfaceBufferEntry>();
+        surfaceBuffer->buffer = transaction->GetBuffer();
+        surfaceBuffer->acquireFence = transaction->GetFence();
+        surfaceBuffer->timestamp = transaction->GetUiTimestamp();
+        surfaceBuffer->transaction = transaction;
+        // RS_LOGD_IF(DEBUG_PIPELINE, "RsDebug surfaceHandler(id : %{public}" PRIu64 ") AcquireBuffer success,",
+        //     "acquireTimeStamp = %{public}" PRIu64 ", buffer timestamp = %{public}" PRIu64 ", seq = %{public}" PRIu32 "",
+        //     surfaceHandler.GetNodeId(), acquireTimeStamp, surfaceBuffer->timestamp,
+        //     surfaceBuffer->buffer->GetSeqNum());
+        RS_TRACE_NAME_FMT("RsDebug surfaceHandler(id :" PRIu64 ") AcquireBuffer success,",
+                "acquireTimeStamp = %" PRIu64 ", buffer timestamp = %" PRIu64 ", seq = %" PRIu32 "",
+                surfaceHandler.GetNodeId(), acquireTimeStamp, surfaceBuffer->timestamp,
+                surfaceBuffer->buffer->GetSeqNum());
+        // The damages of buffer will be merged here, only single damage is supported so far
+        Rect damageAfterMerge = MergeBufferDamages(transaction->GetDamages());
+        if (damageAfterMerge.h <= 0 || damageAfterMerge.w <= 0) {
+            RS_LOGW("RsDebug surfaceHandler(id: %{public}" PRIu64 ") buffer damage is invalid",
+                surfaceHandler.GetNodeId());
+        }
+        // Flip damage because the rect is specified relative to the bottom-left of the surface in gl,
+        // but the damage is specified relative to the top-left in rs.
+        // The damage in vk is also transformed to the same as gl now.
+        // [planing]: Unify the damage's coordinate systems of vk and gl.
+        damageAfterMerge.y = surfaceBuffer->buffer->GetHeight() - damageAfterMerge.y - damageAfterMerge.h;
+        surfaceBuffer->damageRect = damageAfterMerge;
+        if (transactionManager->IsBufferHold()) {
+            surfaceHandler.SetHoldBuffer(surfaceBuffer);
+            surfaceBuffer = nullptr;
+            RS_LOGW("RsDebug surfaceHandler(id: %{public}" PRIu64 ") set hold buffer",
+                surfaceHandler.GetNodeId());
+            return true;
+        }
+    }
+    if (transactionManager->IsBufferHold()) {
+        surfaceBuffer = surfaceHandler.GetHoldBuffer();
+        surfaceHandler.SetHoldBuffer(nullptr);
+        transactionManager->SetBufferHold(false);
+        RS_LOGW("RsDebug surfaceHandler(id: %{public}" PRIu64 ") consume hold buffer", surfaceHandler.GetNodeId());
+    }
+    if (surfaceBuffer == nullptr || surfaceBuffer->buffer == nullptr) {
+        RS_LOGE("RsDebug surfaceHandler(id: %{public}" PRIu64 ") no buffer to consume", surfaceHandler.GetNodeId());
+        return false;
+    }
+    surfaceHandler.ConsumeAndUpdateBuffer(*surfaceBuffer);
+    DelayedSingleton<RSFrameRateVote>::GetInstance()->VideoFrameRateVote(surfaceHandler.GetNodeId(),
+        transactionManager->GetSurfaceSourceType(), surfaceBuffer->buffer);
+    surfaceBuffer = nullptr;
+    // should drop frame after acquire buffer to avoid drop key frame
+    // DropFrameProcess(surfaceHanlder, acquireTimeStamp)
+#ifdef RS_ENABLE_GPU
+    auto renderEngine = RSUniRenderThread::Instance().GetRenderEngine();
+    if (!renderEngine) {
+        return true;
+    }
+    return true;
+#else
+    retutn true;
+#endif
+}
+
 CM_INLINE bool RSBaseRenderUtil::ConsumeAndUpdateBuffer(RSSurfaceHandler& surfaceHandler,
     uint64_t presentWhen, bool dropFrameByPidEnable, bool adaptiveDVSyncEnable, bool needConsume,
     uint64_t parentNodeId)
@@ -974,6 +1071,10 @@ CM_INLINE bool RSBaseRenderUtil::ConsumeAndUpdateBuffer(RSSurfaceHandler& surfac
         return true;
     }
     const auto& consumer = surfaceHandler.GetConsumer();
+    const auto& transactionManager = surfaceHandler.GetTransactionManager();
+    if (transactionManager) {
+        return ConsumeAndUpdateBuffer(surfaceHandler, presentWhen, dropFrameByPidEnable);
+    }
     if (consumer == nullptr) {
         RS_LOGE("Consume and update buffer fail for consumer is nullptr");
         return false;
@@ -1177,19 +1278,6 @@ bool RSBaseRenderUtil::IsBufferValid(const sptr<SurfaceBuffer>& buffer)
         return false;
     }
     return true;
-}
-
-GraphicTransformType RSBaseRenderUtil::GetSurfaceBufferTransformType(
-    const sptr<IConsumerSurface>& consumer, const sptr<SurfaceBuffer>& buffer)
-{
-    auto transformType = GraphicTransformType::GRAPHIC_ROTATE_NONE;
-    if (consumer == nullptr || buffer == nullptr) {
-        return transformType;
-    }
-    if (consumer->GetSurfaceBufferTransformType(buffer, &transformType) != GSERROR_OK) {
-        RS_LOGE("RSBaseRenderUtil::GetSurfaceBufferTransformType GetSurfaceBufferTransformType failed");
-    }
-    return transformType;
 }
 
 Drawing::Matrix RSBaseRenderUtil::GetSurfaceTransformMatrix(

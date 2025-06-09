@@ -150,6 +150,11 @@ bool RSSystemProperties::GetInstantRecording()
     return (system::GetParameter("debug.graphic.instant.recording.enabled", "0") != "0");
 }
 
+bool RSSystemProperties::GetDumpBuffer()
+{
+    return (system::GetParameter("persist.dumpbuffer.enabled", "0") != "0");
+}
+
 void RSSystemProperties::SetInstantRecording(bool flag)
 {
     system::SetParameter("debug.graphic.instant.recording.enabled", flag ? "1" : "0");
@@ -1561,6 +1566,13 @@ int RSSystemProperties::GetSubThreadDropFrameInterval()
     static bool dropFrameInterval =
         system::GetIntParameter("const.graphic.subthread.dropframe.interval", 1);
     return dropFrameInterval;
+}
+
+bool RSSystemProperties::GetTransactionManagerEnabled()
+{
+    static bool transactionManagerEnabled = system::GetParameter(
+        "persist.rosen.transactionManager.enabled", "0") != "0";
+    return transactionManagerEnabled;
 }
 } // namespace Rosen
 } // namespace OHOS

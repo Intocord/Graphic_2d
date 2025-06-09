@@ -122,7 +122,6 @@ private:
     int32_t SetLayerTunnelHandle();
     int32_t SetTunnelLayerId();
     int32_t SetTunnelLayerProperty();
-    int32_t SetLayerPresentTimestamp();
     int32_t InitDevice();
     bool IsSameLayerMetaData();
     bool IsSameLayerMetaDataSet();

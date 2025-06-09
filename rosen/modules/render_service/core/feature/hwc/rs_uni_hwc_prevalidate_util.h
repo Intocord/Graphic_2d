@@ -89,7 +89,7 @@ private:
     bool IsNeedDssRotate(GraphicTransformType transform) const;
     void CopyCldInfo(const CldInfo& src, RequestLayerInfo& info);
     void LayerRotate(
-        RequestLayerInfo& info, const sptr<IConsumerSurface>& surface, const ScreenInfo &screenInfo);
+        RequestLayerInfo& info, GraphicTransformType transform, const ScreenInfo &screenInfo);
     bool CheckIfDoArsrPre(const RSSurfaceRenderNode::SharedPtr node);
     void CheckIfDoCopybit(const RSSurfaceRenderNode::SharedPtr node, GraphicTransformType transform,
         RequestLayerInfo& info);

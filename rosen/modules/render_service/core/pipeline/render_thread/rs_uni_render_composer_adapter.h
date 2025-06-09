@@ -78,7 +78,6 @@ private:
     static void LayerScaleDown(const LayerInfoPtr& layer, RSSurfaceRenderNode& node);
     static void LayerScaleDown(const LayerInfoPtr& layer, DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable);
     void LayerScaleFit(const LayerInfoPtr& layer) const;
-    static void LayerPresentTimestamp(const LayerInfoPtr& layer, const sptr<Surface>& surface);
 
     static void GetComposerInfoSrcRect(ComposeInfo &info, const RSSurfaceRenderNode& node);
     static void GetComposerInfoSrcRect(

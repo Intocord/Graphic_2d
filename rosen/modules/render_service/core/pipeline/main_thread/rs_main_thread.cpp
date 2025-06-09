@@ -1641,8 +1641,9 @@ void RSMainThread::ConsumeAndUpdateAllNodes()
 #ifdef RS_ENABLE_GPU
                     auto buffer = surfaceHandler->GetBuffer();
                     auto preBuffer = surfaceHandler->GetPreBuffer();
-                    surfaceNode->UpdateBufferInfo(
-                        buffer, surfaceHandler->GetDamageRegion(), surfaceHandler->GetAcquireFence(), preBuffer);
+                    sptr<Transaction> transaction = surfaceHandler->GetTransaction();
+                    surfaceNode->UpdateBufferInfo(buffer, surfaceHandler->GetDamageRegion(),
+                        surfaceHandler->GetAcquireFence(), preBuffer, transaction);
                     if (surfaceHandler->GetBufferSizeChanged() || surfaceHandler->GetBufferTransformTypeChanged()) {
                         surfaceNode->SetContentDirty();
                         doDirectComposition_ = false;

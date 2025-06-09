@@ -574,7 +574,8 @@ void RSJankStats::SetReportRsSceneJankEnd(const AppInfo& info)
     std::lock_guard<std::mutex> lock(mutex_);
     RS_TRACE_NAME("RSJankStats::SetReportRsSceneJankEnd receive notification: " + info.processName);
     if (isLastReportSceneDone_ || appInfo_.pid != info.pid) {
-        ROSEN_LOGE("RSJankStats::SetReportRsSceneJankEnd error scene");
+        ROSEN_LOGE("RSJankStats::SetReportRsSceneJankEnd error scene, isLastReportSceneDone_:%{public}d, appInfo_.pid:"
+            "%{public}d, info.pid:%{public}d", isLastReportSceneDone_, appInfo_.pid, info.pid);
         return;
     }
 
