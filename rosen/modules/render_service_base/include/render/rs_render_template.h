@@ -14,12 +14,12 @@ public:
     virtual ~RSNGRenderBase() = default;
     virtual RSUIFilterType GetType() const = 0;
     virtual bool Marshalling(Parcel& parcel) const = 0;
-    virtual bool Attach(const std::shared_ptr<RSRenderNode>& node) = 0;
-    virtual bool Detach(const std::shared_ptr<RSRenderNode>& node) = 0;
+    virtual void Attach(const std::shared_ptr<RSRenderNode>& node) = 0;
+    virtual void Detach(const std::shared_ptr<RSRenderNode>& node) = 0;
     virtual void SetModifierType(RSModifierType inType) = 0;
 
 protected:
-    [[nodiscard]] virtual bool OnMarshalling(Parcel& parcel) 
+    [[nodiscard]] virtual bool OnMarshalling(Parcel& parcel) const
     {
         return true;
     }
@@ -46,7 +46,7 @@ namespace {
 
 template <typename Base, RSUIFilterType Type, typename... PropertyTags>
 class RSNGRenderTemplate: public Base {
-    static_assert(std::is_base_of_v<Base, RSNGRenderBase<Base>>, 
+    static_assert(std::is_base_of_v<RSNGRenderBase<Base>, Base>, 
         "RSNGRenderTemplate: Base must be a subclass of RSNGRenderBase<Base>");
     static_assert(Type != RSUIFilterType::INVALID,
         "RSNGRenderTemplate: Type cannot be INVALID");
@@ -109,7 +109,7 @@ public:
         return Base::OnMarshalling(parcel);
     }
 
-    [[noreturn]] virtual bool OnUnmarshalling(Parcel& parcel) override 
+    [[nodiscard]] virtual bool OnUnmarshalling(Parcel& parcel) override 
     {
         auto unmarshalFunc = [&](auto& parcel, auto& property) {
             // TODO 先Unmarshallingtype 比较Type再继续
@@ -144,20 +144,20 @@ public:
     void Attach(const std::shared_ptr<RSRenderNode>& node) override
     {
         std::apply([&node](const auto&... props) { (props.value_->Attach(node), ...); }, properties_);
-        OnAttach(node);
+        Base::OnAttach(node);
     }
 
     void Detach(const std::shared_ptr<RSRenderNode>& node) override
     {
         std::apply([&node](const auto&... props) { (props.value_->Detach(node), ...); }, properties_);
-        OnDetach(node);
+        Base::OnDetach(node);
     }
 
     void SetModifierType(RSModifierType inType) override
     {
         std::apply(
             [&inType](const auto&... props) { (props.value_->SetModifierType(inType), ...); }, properties_);
-        OnSetModifierType(inType);
+        Base::OnSetModifierType(inType);
     }
 private:
     std::tuple<PropertyTags...> properties_;

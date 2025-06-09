@@ -119,7 +119,7 @@ size_t RSNGRenderFilterBase::GetFilterCount() const
     return count;
 }
 
-bool RSNGRenderFilterBase::OnMarshalling(Parcel& parcel)
+bool RSNGRenderFilterBase::OnMarshalling(Parcel& parcel) const
 {
     auto count = GetFilterCount();
     if (count > FILTER_COUNT_LIMIT) {

@@ -33,7 +33,7 @@ class GEVisualEffect;
 constexpr auto END_OF_CHAIN = static_cast<RSUIFilterTypeUnderlying>(RSUIFilterType::INVALID); // -1
 constexpr size_t FILTER_COUNT_LIMIT = 1000;
 
-class RSB_EXPORT RSNGRenderFilterBase : RSNGRenderBase<RSNGRenderFilterBase> {
+class RSB_EXPORT RSNGRenderFilterBase : public RSNGRenderBase<RSNGRenderFilterBase> {
 public:
     static std::shared_ptr<RSNGRenderFilterBase> Create(RSUIFilterType type);
 
@@ -55,7 +55,7 @@ public:
     size_t GetFilterCount() const;
 
 protected:
-    bool OnMarshalling(Parcel& parcel) override;
+    bool OnMarshalling(Parcel& parcel) const override;
     void OnAttach(const std::shared_ptr<RSRenderNode>& node) override;
     void OnDetach(const std::shared_ptr<RSRenderNode>& node) override;
     void OnSetModifierType(RSModifierType inType) override;
@@ -69,136 +69,7 @@ private:
 };
 
 template<RSUIFilterType Type, typename... PropertyTags>
-class RSB_EXPORT_TMP RSNGRenderFilterTemplate : public RSNGRenderFilterBase {
-    static_assert(Type != RSUIFilterType::INVALID);
-public:
-    RSNGRenderFilterTemplate() = default;
-    ~RSNGRenderFilterTemplate() override = default;
-    RSNGRenderFilterTemplate(const std::tuple<PropertyTags...>& properties) noexcept
-        : properties_(std::move(properties)) {}
-    RSUIFilterType GetType() const override
-    {
-        return Type;
-    }
-
-    template<typename Tag>
-    static constexpr bool Contains()
-    {
-        return (std::is_same_v<Tag, PropertyTags> || ...);
-    };
-
-    template<typename Tag>
-    constexpr const auto& Getter() const
-    {
-        static_assert(sizeof...(PropertyTags) > 0, "Cannot call Getter: No properties are defined in this group.");
-        static_assert(Contains<Tag>(), "Target property not registered.");
-        return std::get<Tag>(properties_).value_;
-    }
-
-    template<typename Tag>
-    constexpr void Setter(typename Tag::ValueType value)
-    {
-        static_assert(sizeof...(PropertyTags) > 0, "Cannot call Setter: No properties are defined in this group.");
-        static_assert(Contains<Tag>(), "Target property not registered.");
-        return std::get<Tag>(properties_).value_->Set(value);
-    }
-
-    template<typename Tag>
-    void Dump(std::string& out) const
-    {
-        out += Tag::NAME;
-        out += "[";
-        Getter<Tag>()->Dump(out);
-        out += "]";
-    }
-
-    bool Marshalling(Parcel& parcel) const override
-    {
-        auto count = GetFilterCount();
-        if (count >= FILTER_COUNT_LIMIT) {
-            return false;
-        }
-    
-        if (!RSMarshallingHelper::Marshalling(parcel, static_cast<RSUIFilterTypeUnderlying>(Type))) {
-            return false;
-        }
-
-        if (!std::apply(
-            [&](const auto&... props) { return (props.value_->Marshalling(parcel) && ...); }, properties_)) {
-            return false;
-        }
-
-        if (nextFilter_) {
-            return nextFilter_->Marshalling(parcel);
-        }
-    
-        return RSMarshallingHelper::Marshalling(parcel, END_OF_CHAIN);
-    }
-
-    [[nodiscard]] bool OnUnmarshalling(Parcel& parcel) override
-    {
-        auto unmarshalFunc = [&](auto& parcel, auto& property) {
-                // TODO 先Unmarshallingtype 比较Type再继续
-                // using PropertyTag = std::decay_t<decltype(property)>;
-                return RSMarshallingHelper::Unmarshalling(parcel, property.value_);
-            };
-        if (!std::apply(
-            [&](auto&... props) { return (unmarshalFunc(parcel, props) && ...); }, properties_)) {
-            // ROSEN_LOGE("RSNGRenderFilterTemplate: OnUnmarshalling properties failed with type %{public}d",
-            //     static_cast<RSUIFilterTypeUnderlying>(Type));
-            return false;
-        }
-    
-        return true;
-    }
-
-    void DumpProperty(std::string& out) const override
-    {
-        std::string startStr = "[";
-        std::string splitStr = ", ";
-        std::string endStr = "]";
-
-        out += startStr;
-        bool first = true;
-
-        auto dumpFunc = [&](auto& out, const auto& tag) {
-            if (!first) out += splitStr;
-            first = false;
-            Dump<std::decay_t<decltype(tag)>>(out);
-        };
-        std::apply([&](const auto&... props) { (dumpFunc(out, props), ...); }, properties_);
-        
-        out += endStr;
-    }
-
-    void Attach(const std::shared_ptr<RSRenderNode>& node) override
-    {
-        std::apply([&node](const auto&... props) { (props.value_->Attach(node), ...); }, properties_);
-        if (nextFilter_) {
-            nextFilter_->Attach(node);
-        }
-    }
-
-    void Detach(const std::shared_ptr<RSRenderNode>& node) override
-    {
-        std::apply([&node](const auto&... props) { (props.value_->Detach(node), ...); }, properties_);
-        if (nextFilter_) {
-            nextFilter_->Detach(node);
-        }
-    }
-
-    void SetModifierType(RSModifierType inType) override
-    {
-        std::apply(
-            [&inType](const auto&... props) { (props.value_->SetModifierType(inType), ...); }, properties_);
-        if (nextFilter_) {
-            nextFilter_->SetModifierType(inType);
-        }
-    }
-
-private:
-    std::tuple<PropertyTags...> properties_;
-};
+using RSNGRenderFilterTemplate = RSNGRenderTemplate<RSNGRenderFilterBase, Type, PropertyTags...>;
 
 class RSUIFilterHelper {
 public:
