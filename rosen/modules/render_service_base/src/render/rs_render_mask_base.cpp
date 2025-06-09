@@ -23,7 +23,7 @@ bool RSNGRenderMaskBase::OnMarshalling(Parcel& parcel) const
     return true;
 }
 
-bool RSNGRenderMaskBase::OnUnmarshalling(Parcel& parcel) const
+bool RSNGRenderMaskBase::OnUnmarshalling(Parcel& parcel)
 {
     return true;
 }

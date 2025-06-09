@@ -26,7 +26,7 @@ namespace Rosen {
 class RSB_EXPORT RSNGRenderMaskBase : public RSNGRenderBase<RSNGRenderMaskBase> {
 protected:
     bool OnMarshalling(Parcel& parcel) const override;
-    bool OnUnmarshalling(Parcel& parcel) const override;
+    bool OnUnmarshalling(Parcel& parcel) override;
     void OnAttach(const std::shared_ptr<RSRenderNode>& node) override;
     void OnDetach(const std::shared_ptr<RSRenderNode>& node) override;
     void OnSetModifierType(RSModifierType inType) override;

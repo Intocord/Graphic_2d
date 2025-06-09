@@ -109,7 +109,7 @@ DECLARE_FILTER(Blur, BLUR,
 );
 
 DECLARE_FILTER(DispDistort, DISPLACEMENT_DISTORT,
-    ADD_PROPERTY_TAG(DispDistort, Factor)
+    ADD_PROPERTY_TAG(DispDistort, Factor),
     ADD_PROPERTY_TAG(DispDistort, Mask)
 );
 
@@ -129,7 +129,6 @@ DECLARE_FILTER(SoundWave, SOUND_WAVE,
 DECLARE_FILTER(EdgeLight, EDGE_LIGHT,
     ADD_PROPERTY_TAG(EdgeLight, Color),
     ADD_PROPERTY_TAG(EdgeLight, Alpha)
-    ADD_PROPERTY_TAG(EdgeLight, Mask)
 );
 
 DECLARE_FILTER(Dispersion, DISPERSION,
@@ -137,7 +136,6 @@ DECLARE_FILTER(Dispersion, DISPERSION,
     ADD_PROPERTY_TAG(Dispersion, RedOffset),
     ADD_PROPERTY_TAG(Dispersion, GreenOffset),
     ADD_PROPERTY_TAG(Dispersion, BlueOffset)
-    ADD_PROPERTY_TAG(Dispersion, Mask)
 );
 
 DECLARE_FILTER(BezierWarp, SOUND_WAVE,

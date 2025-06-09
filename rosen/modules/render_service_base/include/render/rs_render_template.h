@@ -105,7 +105,7 @@ public:
         return Base::OnMarshalling(parcel);
     }
 
-    [[nodiscard]] virtual bool OnUnmarshalling(Parcel& parcel) override 
+    [[nodiscard]] virtual bool OnUnmarshalling(Parcel& parcel) override
     {
         auto unmarshalFunc = [&](auto& parcel, auto& property) {
             // TODO 先Unmarshallingtype 比较Type再继续
