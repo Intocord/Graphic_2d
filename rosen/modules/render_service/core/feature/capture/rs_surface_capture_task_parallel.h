@@ -106,12 +106,13 @@ private:
 
     std::unique_ptr<Media::PixelMap> CreatePixelMapByDisplayNode(std::shared_ptr<RSDisplayRenderNode> node,
         OHOS::Media::PixelFormat type = OHOS::Media::PixelFormat::UNKNOWN);
-
+#if (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)) && \
+    (defined(RS_ENABLE_EGLIMAGE) && defined(RS_ENABLE_UNI_RENDER))
     bool CopySurfaceDataToPixelMap(const std::shared_ptr<Drawing::Surface>& surface,
         const std::unique_ptr<Media::PixelMap>& pixelmap, const std::shared_ptr<Drawing::ColorSpace>& colorSpace);
-
+#endif
     void RotatePixelAndOnCallBack(sptr<RSISurfaceCaptureCallback> callback,
-        std::unique_ptr<Media::PixelMap> pixelmap, std::unique_ptr<Media::PixelMap> hdrPixelmap);
+        std::shared_ptr<RSCapturePixelMap> pixelmap, std::shared_ptr<RSCapturePixelMap> hdrPixelmap);
 
     void AddBlur(RSPaintFilterCanvas& canvas, const std::shared_ptr<Drawing::Surface>& surface, float blurRadius);
 
