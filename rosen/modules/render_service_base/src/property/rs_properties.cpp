@@ -3687,44 +3687,7 @@ void RSProperties::GenerateRenderFilter()
 
 void RSProperties::GenerateForegroundRenderFilter()
 {
-    for (auto type : foregroundRenderFilter_->GetUIFilterTypes()) {
-        switch (type) {
-            case RSUIFilterType::BEZIER_WARP : {
-                GenerateBezierWarpFilter();
-                break;
-            }
-            default:
-                ROSEN_LOGE("RSProperties::GenerateReGenerateForegroundRenderFilternderFilter NULL.");
-                break;
-        }
-        ROSEN_LOGD("RSProperties::GenerateForegroundRenderFilter type %{public}d finished.", static_cast<int>(type));
-    }
-}
-
-void RSProperties::GenerateBezierWarpFilter()
-{
-    if (foregroundRenderFilter_ == nullptr) {
-        ROSEN_LOGE("RSProperties::GenerateBezierWarpFilter get foregroundRenderFilter_ nullptr.");
-        return;
-    }
-    auto bezierWarpFilter = foregroundRenderFilter_->GetRenderFilterPara(RSUIFilterType::BEZIER_WARP);
-    if (bezierWarpFilter == nullptr) {
-        ROSEN_LOGE("RSProperties::GenerateBezierWarpFilter bezierWarpFilter not found.");
-        return;
-    }
-    if (!bezierWarpFilter->ParseFilterValues()) {
-        return;
-    }
-    foregroundFilter_.reset();
-    if (!foregroundFilter_) {
-        foregroundFilter_ = std::make_shared<RSDrawingFilter>(bezierWarpFilter);
-        foregroundFilter_->SetFilterType(RSFilter::BEZIER_WARP);
-    } else {
-        auto foregroundDrawingFilter = std::static_pointer_cast<RSDrawingFilter>(foregroundFilter_);
-        foregroundDrawingFilter = foregroundDrawingFilter->Compose(bezierWarpFilter);
-        foregroundDrawingFilter->SetFilterType(RSFilter::BEZIER_WARP);
-        foregroundFilter_ = foregroundDrawingFilter;
-    }
+    // TODO
 }
 
 void RSProperties::GenerateBackgroundFilter()

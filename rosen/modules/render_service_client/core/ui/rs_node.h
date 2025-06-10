@@ -1129,8 +1129,6 @@ public:
      */
     void SetVisualEffect(const VisualEffect* visualEffect);
 
-    void SetBackgroundUIFilter(const std::shared_ptr<RSUIFilter> backgroundFilter);
-
     /**
      * @brief Sets the foreground effect radius.
      *
