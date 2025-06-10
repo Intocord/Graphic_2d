@@ -88,7 +88,7 @@ T* GetNativeFromObj(ani_env* env, ani_object obj)
 
 ani_object CreateAniUndefined(ani_env* env);
 
-inline ani_object CreateAniObject(ani_env* env, const char* className, const char* methodSig)
+inline ani_object CreateAniObject(ani_env* env, const char* className, const char* methodSig, ...)
 {
     ani_class aniClass;
     if (env->FindClass(className, &aniClass) != ANI_OK) {
@@ -103,8 +103,50 @@ inline ani_object CreateAniObject(ani_env* env, const char* className, const cha
     }
 
     ani_object aniObject;
-    if (env->Object_New(aniClass, aniConstructor, &aniObject) != ANI_OK) {
+    va_list args;
+    va_start(args, methodSig);
+    if (env->Object_New_V(aniClass, aniConstructor, &aniObject, args) != ANI_OK) {
         ROSEN_LOGE("[Drawing] CreateAniObject Object_New failed");
+        va_end(args);
+        return CreateAniUndefined(env);
+    }
+    va_end(args);
+
+    return aniObject;
+}
+
+template<typename T>
+ani_object CreateAniObjectStatic(ani_env* env, const char* className, T* obj)
+{
+    if (obj == nullptr) {
+        ROSEN_LOGE("[Drawing] CreateAniObjectStatic obj is nullptr");
+        return CreateAniUndefined(env);
+    }
+    ani_class aniClass;
+    if (env->FindClass(className, &aniClass) != ANI_OK) {
+        ROSEN_LOGE("[Drawing] CreateAniObjectStatic FindClass failed");
+        return CreateAniUndefined(env);
+    }
+
+    ani_method aniConstructor;
+    if (env->Class_FindMethod(aniClass, "<ctor>", nullptr, &aniConstructor) != ANI_OK) {
+        ROSEN_LOGE("[Drawing] CreateAniObjectStatic Class_FindMethod constructor failed");
+        return CreateAniUndefined(env);
+    }
+
+    ani_object aniObject;
+    if (env->Object_New(aniClass, aniConstructor, &aniObject) != ANI_OK) {
+        ROSEN_LOGE("[Drawing] CreateAniObjectStatic Object_New failed");
+        return CreateAniUndefined(env);
+    }
+
+    ani_method innerMethod;
+    if (env->Class_FindMethod(aniClass, "bindNativePtr", "J:V", &innerMethod) != ANI_OK) {
+        ROSEN_LOGE("[Drawing] CreateAniObjectStatic Class_FindMethod bindNativePtr failed");
+        return CreateAniUndefined(env);
+    }
+    if (env->Object_CallMethod_Void(aniObject, innerMethod, reinterpret_cast<ani_long>(obj)) != ANI_OK) {
+        ROSEN_LOGE("[Drawing] CreateAniObjectStatic Object_CallMethod_Void failed");
         return CreateAniUndefined(env);
     }
 
@@ -118,6 +160,11 @@ bool GetColorQuadFromColorObj(ani_env* env, ani_object obj, Drawing::ColorQuad &
 bool GetRectFromAniRectObj(ani_env* env, ani_object obj, Drawing::Rect& rect);
 
 inline bool CheckDoubleOutOfRange(ani_double val, double lowerBound, double upperBound)
+{
+    return val < lowerBound || val > upperBound;
+}
+
+inline bool CheckInt32OutOfRange(ani_int val, int32_t lowerBound, int32_t upperBound)
 {
     return val < lowerBound || val > upperBound;
 }

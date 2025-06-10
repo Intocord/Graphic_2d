@@ -56,7 +56,7 @@ ani_status AniFont::AniInit(ani_env *env)
     }
 
     std::array methods = {
-        ani_native_function { "<ctor>", ":V",
+        ani_native_function { "constructorNative", ":V",
             reinterpret_cast<void*>(Constructor) },
         ani_native_function { "getMetrics", ":L@ohos/graphics/drawing/drawing/FontMetrics;",
             reinterpret_cast<void*>(GetMetrics) },
@@ -84,6 +84,7 @@ void AniFont::Constructor(ani_env* env, ani_object obj)
     AniFont* aniFont = new AniFont();
     if (ANI_OK != env->Object_SetFieldByName_Long(obj, NATIVE_OBJ, reinterpret_cast<ani_long>(aniFont))) {
         ROSEN_LOGE("AniFont::Constructor failed create aniFont");
+        delete aniFont;
         return;
     }
 }

@@ -21,6 +21,21 @@
 import type common2D from '@ohos.graphics.common2D';
 import image from '@ohos.multimedia.image';
 
+class Cleaner {
+  private ptr: long = 0;
+  private className: string;
+  constructor(className: string, ptr: long) {
+    this.ptr = ptr;
+    this.className = className;
+  }
+  native clean(): void;
+}
+
+let destroyRegister = new FinalizationRegistry<Cleaner>((cleaner: Cleaner)=>{
+  cleaner.clean();
+});
+let unregisterToken = new object();
+
 /**
  * Provides functions such as 2D graphics rendering, text drawing, and image display.
  *
@@ -289,12 +304,29 @@ namespace drawing {
   export class SamplingOptions {
     static { loadLibrary("drawing_ani"); }
     private nativeObj : long = 0;
+    private cleaner: Cleaner | null = null;
+
+    registerCleaner(ptr: long): void {
+      this.cleaner = new Cleaner("SamplingOptions", ptr);
+      destroyRegister.register(this, this.cleaner!, unregisterToken);
+    }
+
+    constructor() {
+      this.constructorNative();
+      this.registerCleaner(this.nativeObj);
+    };
+
+    constructor(filterMode: FilterMode) {
+      this.constructorNative(filterMode);
+      this.registerCleaner(this.nativeObj);
+    };
+
     /**
      * Constructor for the samplingOptions.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native constructor();
+    native constructorNative(): void;
     /**
      * Constructor for the samplingOptions with filter mode.
      * @param { FilterMode } filterMode - Storage filter mode.
@@ -303,12 +335,24 @@ namespace drawing {
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native constructor(filterMode: FilterMode);
+    native constructorNative(filterMode: FilterMode): void;
   }
 
   export class Canvas {
     static { loadLibrary("drawing_ani"); }
     private nativeObj : long = 0;
+    private cleaner: Cleaner | null = null;
+
+    registerCleaner(ptr: long): void {
+      this.cleaner = new Cleaner("Canvas", ptr);
+      destroyRegister.register(this, this.cleaner!, unregisterToken);
+    }
+
+    constructor(pixelmap: image.PixelMap) {
+      this.constructorNative(pixelmap);
+      this.registerCleaner(this.nativeObj);
+    };
+
     /**
      * Constructor for the Canvas.
      * @param { image.PixelMap } pixelmap - PixelMap.
@@ -317,7 +361,7 @@ namespace drawing {
      * @syscap SystemCapability.Graphics.Drawing
      * @since 11
      */
-    native constructor(pixelmap: image.PixelMap);
+    native constructorNative(pixelmap: image.PixelMap): void;
 
     /**
      * If rectangle is stroked, use pen to stroke width describes the line thickness,
@@ -487,6 +531,20 @@ namespace drawing {
   export class ColorFilter {
     static { loadLibrary("drawing_ani"); }
     private nativeObj : long = 0;
+    private cleaner: Cleaner | null = null;
+
+    registerCleaner(ptr: long): void {
+      this.cleaner = new Cleaner("ColorFilter", ptr);
+      destroyRegister.register(this, this.cleaner!, unregisterToken);
+    }
+
+    bindNativePtr(ptr: long): void {
+      if (this.nativeObj == 0) {
+        this.nativeObj = ptr;
+        this.registerCleaner(this.nativeObj);
+      }
+    }
+
     /**
      * Makes a color filter with the give n ARGB color of hexadecimal format and blend mode.
      * @param { common2D.Color | number } color - Number must be ARGB color of hexadecimal format.
@@ -509,13 +567,29 @@ namespace drawing {
   export class Pen {
     static { loadLibrary("drawing_ani"); }
     private nativeObj: long = 0;
+    private cleaner: Cleaner | null = null;
+
+    registerCleaner(ptr: long): void {
+      this.cleaner = new Cleaner("Pen", ptr);
+      destroyRegister.register(this, this.cleaner!, unregisterToken);
+    }
+
+    constructor() {
+      this.constructorNative();
+      this.registerCleaner(this.nativeObj);
+    };
+
+    constructor(pen: Pen) {
+      this.constructorNative(pen);
+      this.registerCleaner(this.nativeObj);
+    };
 
     /**
      * Constructor for the pen.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native constructor();
+    native constructorNative(): void;
 
     /**
      * Constructor for the pen from an existing pen object pen.
@@ -525,7 +599,7 @@ namespace drawing {
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native constructor(pen: Pen);
+    native constructorNative(pen: Pen): void;
 
     /**
     * Replaces alpha, leaving RGB
@@ -584,13 +658,29 @@ namespace drawing {
   export class Brush {
     static { loadLibrary("drawing_ani"); }
     private nativeObj: long = 0;
+    private cleaner: Cleaner | null = null;
+
+    registerCleaner(ptr: long): void {
+      this.cleaner = new Cleaner("Brush", ptr);
+      destroyRegister.register(this, this.cleaner!, unregisterToken);
+    }
+
+    constructor() {
+      this.constructorNative();
+      this.registerCleaner(this.nativeObj);
+    };
+
+    constructor(brush: Brush) {
+      this.constructorNative(brush);
+      this.registerCleaner(this.nativeObj);
+    };
 
     /**
      * Constructor for the Brush.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native constructor();
+    native constructorNative(): void;
 
     /**
      * Constructor for the Brush from an existing brush object brush.
@@ -600,7 +690,7 @@ namespace drawing {
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    native constructor(brush: Brush);
+    native constructorNative(brush: Brush): void;
 
     /**
      * Replaces alpha, leaving RGB
@@ -657,6 +747,19 @@ namespace drawing {
   export class Typeface {
     static { loadLibrary("drawing_ani"); }
     private nativeObj: long = 0;
+    private cleaner: Cleaner | null = null;
+
+    registerCleaner(ptr: long): void {
+      this.cleaner = new Cleaner("Typeface", ptr);
+      destroyRegister.register(this, this.cleaner!, unregisterToken);
+    }
+
+    bindNativePtr(ptr: long): void {
+      if (this.nativeObj == 0) {
+        this.nativeObj = ptr;
+        this.registerCleaner(this.nativeObj);
+      }
+    }
 
     /**
      * Get the family name for this typeface.
@@ -676,6 +779,18 @@ namespace drawing {
      * @since 12
      */
      static native makeFromFile(filePath: string): Typeface;
+
+     /**
+     * Generate typeface from file and TypefaceArguments.
+     * @param { string } filePath - file path for typeface.
+     * @param { TypefaceArguments } typefaceArguments - TypefaceArguments for typeface.
+     * @returns { Typeface } Typeface.
+     * @static
+     * @syscap SystemCapability.Graphics.Drawing
+     * @crossplatform
+     * @since 20
+     */
+    static native makeFromFileWithArguments(filePath: string, typefaceArguments: TypefaceArguments): Typeface;
   }
 
   /**
@@ -687,13 +802,24 @@ namespace drawing {
   export class Font {
     static { loadLibrary("drawing_ani"); }
     private nativeObj: long = 0;
+    private cleaner: Cleaner | null = null;
+
+    registerCleaner(ptr: long): void {
+      this.cleaner = new Cleaner("Font", ptr);
+      destroyRegister.register(this, this.cleaner!, unregisterToken);
+    }
+
+    constructor() {
+      this.constructorNative();
+      this.registerCleaner(this.nativeObj);
+    };
 
     /**
      * Constructor for the Font.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 20
      */
-    native constructor();
+    native constructorNative(): void;
 
     /**
      * Sets text size in points. Has no effect if textSize is not greater than or equal to zero.
@@ -834,6 +960,390 @@ namespace drawing {
      * @since 11
      */
     leading: number = 0;
+  }
+
+  /**
+   * Lattice is the class for dividing an image into grids.
+   * @syscap SystemCapability.Graphics.Drawing
+   * @since 12
+   */
+  export class Lattice {
+    static { loadLibrary("drawing_ani"); }
+    private nativeObj: long = 0;
+    private cleaner: Cleaner | null = null;
+
+    registerCleaner(ptr: long): void {
+      this.cleaner = new Cleaner("Lattice", ptr);
+      destroyRegister.register(this, this.cleaner!, unregisterToken);
+    }
+
+    bindNativePtr(ptr: long): void {
+      if (this.nativeObj == 0) {
+        this.nativeObj = ptr;
+        this.registerCleaner(this.nativeObj);
+      }
+    }
+
+    /**
+     * Divide an image into a rectangular grid. Grid entries on even columns and even rows are fixed;
+     * these entries are always drawn at their original size if the destination is large enough. If the destination
+     * side is too small to hold the fixed entries, all fixed entries are scaled down to fit.
+     * The grid entries not on even columns and rows are scaled to fit the remaining space, if any.
+     * @param { Array<number> } xDivs - X coordinate of values used to divide the image.
+     * @param { Array<number> } yDivs - Y coordinate of values used to divide the image.
+     * @param { number } fXCount - Number of x coordinates. Must be >= 0.
+     * @param { number } fYCount - Number of y coordinates. Must be >= 0.
+     * @param { common2D.Rect | null } fBounds - Source bounds to draw from. The default value is null.
+     * @param { Array<RectType> | null } fRectTypes - Array of fill types. The default value is null.
+     * @param { Array<common2D.Color> | null } fColors - Array of colors. The default value is null.
+     * @returns { Lattice } Lattice object.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types; 3. Parameter verification failed.
+     * @static
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    static native createImageLattice(xDivs: Array<number>, yDivs: Array<number>, fXCount: number, fYCount: number,
+      fBounds?: common2D.Rect | null, fRectTypes?: Array<RectType> | null, fColors?: Array<common2D.Color> | Array<number> | null): Lattice;
+  }
+
+  /**
+   * Implements a matrix.
+   *
+   * @syscap SystemCapability.Graphics.Drawing
+   * @since 12
+   */
+  export class Matrix {
+    static { loadLibrary("drawing_ani"); }
+    private nativeObj: long = 0;
+    private cleaner: Cleaner | null = null;
+
+    registerCleaner(ptr: long): void {
+      this.cleaner = new Cleaner("Matrix", ptr);
+      destroyRegister.register(this, this.cleaner!, unregisterToken);
+    }
+
+    constructor() {
+      this.constructorNative();
+      this.registerCleaner(this.nativeObj);
+    };
+
+    constructor(matrix: Matrix) {
+      this.constructorNative(matrix);
+      this.registerCleaner(this.nativeObj);
+    };
+
+    /**
+     * Creates a Matrix object.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native constructorNative(): void;
+
+    /**
+     * Creates a deep copy of the specified matrix object.
+     * @param { Matrix } matrix - The matrix object to copy.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @crossplatform
+     * @since 20
+     */
+    native constructorNative(matrix: Matrix): void;
+
+    /**
+     * Resets this matrix to an identity matrix.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native reset(): void;
+
+    /**
+     * Sets this matrix as an identity matrix and translates it by a given distance (dx, dy).
+     * @param { number } dx - Horizontal distance to translate. A positive number indicates a translation towards the positive direction of the X axis,
+     * and a negative number indicates a translation towards the negative direction of the X axis. The value is a floating point number.
+     * @param { number } dy - Vertical distance to translate. A positive number indicates a translation towards the positive direction of the Y axis,
+     * and a negative number indicates a translation towards the negative direction of the Y axis. The value is a floating point number.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native setTranslation(dx: number, dy: number): void;
+
+    /**
+     * Obtains the value of a given index in this matrix. The index ranges from 0 to 8.
+     * @param { number } index - Index. The value is an integer ranging from 0 to 8.
+     * @returns { number } Returns value corresponding to index.Returns 0 if out of range.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types; 3. Parameter verification failed.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native getValue(index: number): number;
+  }
+
+  /**
+   * Implements a path operation iterator. You can read path operation instructions by traversing the iterator.
+   *
+   * @syscap SystemCapability.Graphics.Drawing
+   * @since 18
+   */
+  export class PathIterator {
+    static { loadLibrary("drawing_ani"); }
+    private nativeObj: long = 0;
+    private cleaner: Cleaner | null = null;
+
+    registerCleaner(ptr: long): void {
+      this.cleaner = new Cleaner("PathIterator", ptr);
+      destroyRegister.register(this, this.cleaner!, unregisterToken);
+    }
+
+    constructor(path: Path) {
+      this.constructorNative(path);
+      this.registerCleaner(this.nativeObj);
+    };
+
+    /**
+     * Creates an iterator and binds it with a path.
+     * @param { Path } path - Path object bound to the iterator.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 18
+     */
+    native constructorNative(path: Path): void;
+  }
+
+  /**
+   * A compound geometric path consisting of line segments, arcs, quadratic Bezier curves, and cubic Bezier curves.
+   *
+   * @syscap SystemCapability.Graphics.Drawing
+   * @since 11
+   */
+  export class Path {
+    static { loadLibrary("drawing_ani"); }
+    private nativeObj: long = 0;
+    private cleaner: Cleaner | null = null;
+
+    registerCleaner(ptr: long): void {
+      this.cleaner = new Cleaner("Path", ptr);
+      destroyRegister.register(this, this.cleaner!, unregisterToken);
+    }
+
+    constructor() {
+      this.constructorNative();
+      this.registerCleaner(this.nativeObj);
+    };
+
+    constructor(path: Path) {
+      this.constructorNative(path);
+      this.registerCleaner(this.nativeObj);
+    };
+
+    /**
+     * Constructs a path.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native constructorNative(): void;
+
+    /**
+     * Constructs a copy of an existing path.
+     * @param { Path } path - Path to copy.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native constructorNative(path: Path): void;
+
+    /**
+     * Draws an arc to this path using angle arc mode. This mode first defines a rectangle and takes its inscribed ellipse.
+     * Then, it specifies a start angle and a sweep angle. The arc is the portion of the ellipse's circumference defined by the start angle
+     * and the sweep angle. By default, a line segment from the last point of the path to the start point of the arc is also added.
+     * @param { number } x1 - X coordinate of the upper left corner of the rectangle. The value is a floating point number.
+     * @param { number } y1 - Y coordinate of the upper left corner of the rectangle. The value is a floating point number.
+     * @param { number } x2 - X coordinate of the lower right corner of the rectangle. The value is a floating point number.
+     * @param { number } y2 - Y coordinate of the lower right corner of the rectangle. The value is a floating point number.
+     * @param { number } startDeg - Start angle. The start direction (0°) of the angle is the positive direction of the X axis.
+     * @param { number } sweepDeg - Angle to sweep, in degrees. A positive number indicates a clockwise sweep,
+     * and a negative value indicates a counterclockwise swipe. The actual swipe degree is the modulo operation result of the input parameter by 360.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 11
+     */
+    native arcTo(x1: number, y1: number, x2: number, y2: number, startDeg: number, sweepDeg: number): void;
+
+    /**
+     * Resets the path data.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 11
+     */
+    native reset(): void;
+  }
+
+  /**
+   * Describes a region, which is used to describe the region where the shape can be drawn.
+   * @syscap SystemCapability.Graphics.Drawing
+   * @since 12
+   */
+  export class Region {
+    static { loadLibrary("drawing_ani"); }
+    private nativeObj: long = 0;
+    private cleaner: Cleaner | null = null;
+
+    registerCleaner(ptr: long): void {
+      this.cleaner = new Cleaner("Region", ptr);
+      destroyRegister.register(this, this.cleaner!, unregisterToken);
+    }
+
+    constructor() {
+      this.constructorNative();
+      this.registerCleaner(this.nativeObj);
+    };
+
+    constructor(region: Region) {
+      this.constructorNative(region);
+      this.registerCleaner(this.nativeObj);
+    };
+
+    constructor(left: number, top: number, right: number, bottom: number) {
+      this.constructorNative(left, top, right, bottom);
+      this.registerCleaner(this.nativeObj);
+    };
+
+    /**
+     * Creates an empty region.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @crossplatform
+     * @since 20
+     */
+    native constructorNative(): void;
+
+    /**
+     * Creates a deep copy of the specified region object.
+     * @param { Region } region - The region object to copy.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @crossplatform
+     * @since 20
+     */
+    native constructorNative(region: Region): void;
+
+    /**
+     * Creates a region with a rectangle.
+     * @param { number } left - Indicates the left edge of the rectangle.
+     * @param { number } top - Indicates the top edge of the rectangle.
+     * @param { number } right - Indicates the right edge of the rectangle.
+     * @param { number } bottom - Indicates the bottom edge of the rectangle.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @crossplatform
+     * @since 20
+     */
+    native constructorNative(left: number, top: number, right: number, bottom: number): void;
+  }
+
+  /**
+   * Implements a rounded rectangle.
+   *
+   * @syscap SystemCapability.Graphics.Drawing
+   * @since 12
+   */
+  export class RoundRect {
+    static { loadLibrary("drawing_ani"); }
+    private nativeObj: long = 0;
+    private cleaner: Cleaner | null = null;
+
+    registerCleaner(ptr: long): void {
+      this.cleaner = new Cleaner("RoundRect", ptr);
+      destroyRegister.register(this, this.cleaner!, unregisterToken);
+    }
+
+    constructor(roundRect: RoundRect) {
+      this.constructorNative(roundRect);
+      this.registerCleaner(this.nativeObj);
+    };
+
+    constructor(rect: common2D.Rect, xRadii: number, yRadii: number) {
+      this.constructorNative(rect, xRadii, yRadii);
+      this.registerCleaner(this.nativeObj);
+    };
+
+    /**
+     * Creates a deep copy of the specified round rect object.
+     * @param { RoundRect } roundRect - The round rect object to copy.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @crossplatform
+     * @since 20
+     */
+    native constructorNative(roundRect: RoundRect): void;
+
+    /**
+     * A constructor used to create a RoundRect object. A rounded rectangle is created when both xRadii and yRadii are greater than 0. Otherwise, only a rectangle is created.
+     * @param { common2D.Rect } rect - Rectangle that encloses the rounded rectangle to create.
+     * @param { number } xRadii - Radius of the rounded corner on the X axis. The value is a floating point number. A negative number is invalid.
+     * @param { number } yRadii - Radius of the rounded corner on the Y axis. The value is a floating point number. A negative number is invalid.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native constructorNative(rect: common2D.Rect, xRadii: number, yRadii: number): void;
+  }
+
+  /**
+   * Provides an interface to the drawing, and describe the arguments for a font.
+   * @syscap SystemCapability.Graphics.Drawing
+   * @crossplatform
+   * @since 20
+   */
+  export class TypefaceArguments {
+    static { loadLibrary("drawing_ani"); }
+    private nativeObj: long = 0;
+    private cleaner: Cleaner | null = null;
+
+    registerCleaner(ptr: long): void {
+      this.cleaner = new Cleaner("TypefaceArguments", ptr);
+      destroyRegister.register(this, this.cleaner!, unregisterToken);
+    }
+
+    constructor() {
+      this.constructorNative();
+      this.registerCleaner(this.nativeObj);
+    };
+
+    /**
+     * Constructor for the TypefaceArguments.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @crossplatform
+     * @since 20
+     */
+    native constructorNative(): void;
+  }
+
+  /**
+   * Enumerate rect types. Optional setting per rectangular grid entry to make it transparent,
+   * or to fill the grid entry with a color. only used in Lattice.
+   * @enum { number }
+   * @syscap SystemCapability.Graphics.Drawing
+   * @since 12
+   */
+  export enum RectType {
+    /**
+     * Draws image into lattice rect.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    DEFAULT = 0,
+
+    /**
+     * Skips lattice rect by making it transparent.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    TRANSPARENT = 1,
+
+    /**
+     * Draws one of fColors into lattice rect.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    FIXEDCOLOR = 2
   }
 
    /**
