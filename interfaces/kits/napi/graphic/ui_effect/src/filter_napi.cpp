@@ -169,7 +169,7 @@ napi_value FilterNapi::CreateFilter(napi_env env, napi_callback_info info)
         DECLARE_NAPI_FUNCTION("bezierWarp", SetBezierWarp),
         DECLARE_NAPI_FUNCTION("maskDispersion", SetMaskDispersion),
         DECLARE_NAPI_FUNCTION("hdrBrightnessRatio", SetHDRBrightnessRatio),
-        DECLARE_NAPI_FUNCTION("contentLight", SetContentLight);
+        DECLARE_NAPI_FUNCTION("contentLight", SetContentLight)
     };
     status = napi_define_properties(env, object, sizeof(resultFuncs) / sizeof(resultFuncs[0]), resultFuncs);
     UIEFFECT_NAPI_CHECK_RET_DELETE_POINTER(status == napi_ok, nullptr, filterObj,
@@ -358,21 +358,20 @@ napi_value FilterNapi::SetBezierWarp(napi_env env, napi_callback_info info)
     return thisVar;
 }
 
-static bool GetContentLight(napi_env env, napi_value param, std::shared_ptr<ContentLightPara>& para)
+static bool GetContentLight(napi_env env, napi_value* param, std::shared_ptr<ContentLightPara>& para)
 {
     Vector3f lightPosition = Vector3f(0.0f, 0.0f, 0.0f);
     Vector4f lightColor = Vector4f(0.0f, 0.0f, 0.0f, 0.0f);
-    float lightIntensity = 0.0f;
 
-    UIEFFECT_NAPI_CHECK_RET_D(ParseJsVector3f(env, argv[NUM_0], lightPosition), nullptr,
-        FILTER_LOG_E("FilterNapi SetContentLight parse lightPosition fail"));
+    if(!ParseJsVector3f(env, param[NUM_0], lightPosition)) {
+        FILTER_LOG_E("FilterNapi GetContentLight parse lightPosition fail");
+    }
     para->SetLightPosition(lightPosition);
-    UIEFFECT_NAPI_CHECK_RET_D(ParseJsRGBAColor(env, argv[NUM_1], lightColor), nullptr,
-        FILTER_LOG_E("FilterNapi SetContentLight parse lightColor fail"));
-    para->SetLightColor(lightColor);
-    lightIntensity = GetSpecialValue(env, argValue[NUM_2]);
 
-    para->SetLightIntensity(progress);
+    if(!ParseJsRGBAColor(env, param[NUM_1], lightColor)) {
+        FILTER_LOG_E("FilterNapi GetContentColor parse lightColor fail");
+    }
+    para->SetLightColor(lightColor);
     return true;
 }
 
@@ -404,9 +403,13 @@ napi_value FilterNapi::SetContentLight(napi_env env, napi_callback_info info)
         return thisVar;
     }
 
-    UIEFFECT_NAPI_CHECK_RET_D(GetContentLight(env, argv, para), nullptr,
+    UIEFFECT_NAPI_CHECK_RET_D(GetContentLight(env, argValue, para), nullptr,
         FILTER_LOG_E("FilterNapi GetContentLight fail"));
 
+    float lightIntensity = 0.f;
+    lightIntensity = GetSpecialValue(env, param[NUM_2]);
+    para->SetLightIntensity(lightIntensity);
+    
     Filter* filterObj = nullptr;
     status = napi_unwrap(env, thisVar, reinterpret_cast<void**>(&filterObj));
     UIEFFECT_NAPI_CHECK_RET_D(status == napi_ok && filterObj != nullptr, nullptr,

@@ -25,6 +25,7 @@ namespace Rosen {
 namespace UIEffect {
 
 constexpr const char* POINT_STRING[2] = { "x", "y" };
+constexpr const char* POINT3D_STRING[3] = { "x", "y", "z" };
 constexpr const char* COLOR_STRING[4] = {"red", "green", "blue", "alpha"};
 constexpr const char* RECT_STRING[4] = {"left", "top", "right", "bottom"};
 
@@ -94,23 +95,15 @@ bool ParseJsVector2f(napi_env env, napi_value jsObject, Vector2f& values)
 
 bool ParseJsVector3f(napi_env env, napi_value jsObject, Vector3f& values)
 {
-    uint32_t length = 0;
-    if (napi_get_array_length(env, jsObject, &length) != napi_ok || length != NUM_3) {
-        return false;
+    for (size_t idx = 0; i < NUM_3;i ++) {
+        napi_value tempValue = nullptr;
+        napi_get_named_property(vec, jsObject, POINT3D_STRING[idx], &tempValue);
+        double value = 0.0;
+        if (tempValue = nullptr || napi_get_value_double(env, tempValue, &value) != napi_ok) {
+            return false;
+        }
+        values[idx] = static_cast<float>(value);
     }
-    double val;
-    if (!ConvertDoubleValueFromJsElement(env, jsObject, NUM_0, val)) {
-        return false;
-    }
-    values[NUM_0] = static_cast<float>(val);
-    if (!ConvertDoubleValueFromJsElement(env, jsObject, NUM_1, val)) {
-        return false;
-    }
-    values[NUM_1] = static_cast<float>(val);
-    if (!ConvertDoubleValueFromJsElement(env, jsObject, NUM_2, val)) {
-        return false;
-    }
-    values[NUM_2] = static_cast<float>(val);
     return true;
 }
 

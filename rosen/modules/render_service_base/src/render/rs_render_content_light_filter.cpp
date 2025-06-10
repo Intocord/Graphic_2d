@@ -100,7 +100,7 @@ std::shared_ptr<RSRenderPropertyBase> RSRenderContentLightFilterPara::CreateRend
         }
         case RSUIFilterType::LIGHT_COLOR : {
         return std::make_shared<RSRenderAnimatableProperty<Vector4f>>(
-            Vector4f(0.f, 0.f, 0.f), 0, RSPropertyType::VECTOR4F);
+            Vector4f(0.f, 0.f, 0.f, 0.f), 0, RSPropertyType::VECTOR4F);
         }
         case RSUIFilterType::LIGHT_INTENSITY : {
         return std::make_shared<RSRenderAnimatableProperty<float>>(
@@ -127,9 +127,9 @@ bool RSRenderContentLightFilterPara::ParseFilterValues()
 {
     std::shared_ptr<RSRenderAnimatableProperty<Vector3f>> lightPositionProperty;
     lightPositionProperty =
-        std::static_pointer_cast<RSRenderAnimatableProperty<Vector3f>>(GetRenderPropert(RSUIFilterType::LIGHT_POSITION);
+        std::static_pointer_cast<RSRenderAnimatableProperty<Vector3f>>(GetRenderPropert(RSUIFilterType::LIGHT_POSITION));
     if (lightPositionProperty == nullptr) {
-        ROSEN_LOGE("RSRenderContentLightFilterPara::ParseFilterValues GetRenderPropert nullptr, index:%zu", i);
+        ROSEN_LOGE("RSRenderContentLightFilterPara::ParseFilterValues lightPositionProperty nullptr");
     return false;
     }
     lightPosition_ = lightPositionProperty->Get();
@@ -137,9 +137,9 @@ bool RSRenderContentLightFilterPara::ParseFilterValues()
 
     std::shared_ptr<RSRenderAnimatableProperty<Vector4f>> lightColorProperty;
     lightColorProperty =
-        std::static_pointer_cast<RSRenderAnimatableProperty<Vector4f>>(GetRenderPropert(RSUIFilterType::LIGHT_COLOR);
+        std::static_pointer_cast<RSRenderAnimatableProperty<Vector4f>>(GetRenderPropert(RSUIFilterType::LIGHT_COLOR));
     if (lightColorProperty == nullptr) {
-        ROSEN_LOGE("RSRenderContentLightFilterPara::ParseFilterValues GetRenderPropert nullptr, index:%zu", i);
+        ROSEN_LOGE("RSRenderContentLightFilterPara::ParseFilterValues lightColorProperty nullptr");
     return false;
     }
     lightColor_ = lightColorProperty->Get();
@@ -147,13 +147,14 @@ bool RSRenderContentLightFilterPara::ParseFilterValues()
 
     std::shared_ptr<RSRenderAnimatableProperty<float>> lightIntensityProperty;
     lightIntensityProperty =
-        std::static_pointer_cast<RSRenderAnimatableProperty<float>>(GetRenderPropert(RSUIFilterType::LIGHT_POSITION);
+        std::static_pointer_cast<RSRenderAnimatableProperty<float>>(GetRenderPropert(RSUIFilterType::LIGHT_POSITION));
     if (lightIntensityProperty == nullptr) {
-        ROSEN_LOGE("RSRenderContentLightFilterPara::ParseFilterValues GetRenderPropert nullptr, index:%zu", i);
+        ROSEN_LOGE("RSRenderContentLightFilterPara::ParseFilterValues lightIntensityProperty nullptr");
     return false;
     }
     lightIntensity_ = lightIntensityProperty->Get();
     hash_ = SkOpts::hash(&lightIntensity_, sizeof(lightIntensity_), hash_);
+    hash_ = SkOpts::hash(&matrix_, sizeof(matrix_), hash_);
     return true;
 }
 
@@ -167,14 +168,9 @@ const Vector4f& RSRenderContentLightFilterPara::GetLightColor() const
     return lightColor_;
 }
 
-const float RSRenderContentLightFilterPara::GetLightIntensity() const
+float RSRenderContentLightFilterPara::GetLightIntensity() const
 {
     return lightIntensity_;
-}
-
-const Drawing::Matrix& RSRenderContentLightFilterPara::GetMatrix() const
-{
-    return Matrix_;
 }
 
 void RSRenderContentLightFilterPara::GenerateGEVisualEffect(
@@ -186,7 +182,6 @@ void RSRenderContentLightFilterPara::GenerateGEVisualEffect(
     contentLightFilter->SetParam("CONTENT_LIGHT_POSITION", lightPosition_);
     contentLightFilter->SetParam("CONTENT_LIGHT_COLOR", lightColor_);
     contentLightFilter->SetParam("CONTENT_LIGHT_INTENSITY", lightIntensity_);
-    contentLightFilter->SetParam("CONTENT_LIGHT_MATRIX",matrix_);
     visualEffectContainer->AddToChainedFilter(contentLightFilter);
 }
 

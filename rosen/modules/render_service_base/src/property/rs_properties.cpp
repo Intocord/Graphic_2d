@@ -47,6 +47,7 @@
 #include "render/rs_render_magnifier_filter.h"
 #include "render/rs_render_maskcolor_filter.h"
 #include "render/rs_render_color_gradient_filter.h"
+#include "render/rs_render_content_light_filter.h"
 #include "render/rs_render_displacement_distort_filter.h"
 #include "render/rs_render_edge_light_filter.h"
 #include "render/rs_render_dispersion_filter.h"
@@ -58,7 +59,6 @@
 #include "render/rs_render_water_ripple_filter.h"
 #include "render/rs_fly_out_shader_filter.h"
 #include "render/rs_distortion_shader_filter.h"
-#include "render/rs_content_light_filter.h"
 #include "drawable/rs_property_drawable_utils.h"
 
 
@@ -3728,12 +3728,12 @@ void RSProperties::GenerateContentLightFilter()
         ROSEN_LOGE("RSProperties::GenerateContentLightFilter ContentLightFilter not found.");
         return;
     }
-    contentLight->matrix_ = boundsGeo_->GetMatrix();
+    
     if (!contentLight->ParseFilterValues()) {
+        ROSEN_LOGE("RSProperties::GenerateContentLightFilter ParseFilterValues faile.");
         return;
     }
-    
-    foregroundFilter_.reset();
+
     if (!foregroundFilter_) {
         foregroundFilter_ = std::make_shared<RSDrawingFilter>(contentLight);
         foregroundFilter_->SetFilterType(RSFilter::CONTENT_LIGHT);

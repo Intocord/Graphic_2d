@@ -19,8 +19,8 @@
 #include "mask/include/radial_gradient_mask_para.h"
 #include "napi/native_api.h"
 #include "napi/native_node_api.h"
-#include "common/rs_vector4.h"
 #include "common/rs_vector3.h"
+#include "common/rs_vector4.h"
 
 #define UIEFFECT_NAPI_CHECK_RET(x, res) \
 do \

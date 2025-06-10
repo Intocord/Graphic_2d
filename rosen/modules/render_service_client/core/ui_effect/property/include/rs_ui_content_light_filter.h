@@ -41,12 +41,12 @@ public:
     virtual std::vector<std::shared_ptr<RSPropertyBase>> GetLeafProperties() override;
 
 private:
-    bool RSUIContentLightFilterPara::CreateRenderFilterLightPosition(
-        const std::shared_ptr<RSRenderContentLightFilterPara>& frProperty, const RSUIFilterType type);
-    bool RSUIContentLightFilterPara::CreateRenderFilterLightColor(
-        const std::shared_ptr<RSRenderContentLightFilterPara>& frProperty, const RSUIFilterType type)
-    bool RSUIContentLightFilterPara::CreateRenderFilterLightIntensity(
-        const std::shared_ptr<RSRenderContentLightFilterPara>& frProperty, const RSUIFilterType type)
+    bool CreateRenderFilterLightPosition(const std::shared_ptr<RSRenderContentLightFilterPara>& frProperty,
+        const RSUIFilterType type);
+    bool CreateRenderFilterLightColor(const std::shared_ptr<RSRenderContentLightFilterPara>& frProperty,
+        const RSUIFilterType type);
+    bool CreateRenderFilterLightIntensity(const std::shared_ptr<RSRenderContentLightFilterPara>& frProperty,
+        const RSUIFilterType type);
 };
 } // namespace Rosen
 } // namespace OHOS
