@@ -22,8 +22,7 @@
 
 namespace OHOS {
 namespace Rosen {
-class RSUIFilterUtils
-{
+class RSUIFilterUtils {
 public:
     template<class PropertyType>
     static std::shared_ptr<typename PropertyType::RenderPropertyType> GetRenderProperty(
@@ -130,18 +129,7 @@ public:
 
     virtual void Detach() = 0;
 
-    void Append(const std::shared_ptr<RSNGFilterBase>& nextFilter);
-
-    void SetNextFilter(const std::shared_ptr<RSNGFilterBase>& nextFilter, std::shared_ptr<RSNode> node)
-    {
-        if (nextFilter_) {
-            nextFilter_->Detach();
-        }
-        nextFilter_ = nextFilter;
-        if (nextFilter_) {
-            nextFilter_->Attach(node);
-        }
-    }
+    bool Append(const std::shared_ptr<RSNGFilterBase>& filter);
 
     std::shared_ptr<RSNGFilterBase> GetNextFilter() const
     {
@@ -160,6 +148,23 @@ public:
     }
 
 protected:
+    void SetNextFilter(const std::shared_ptr<RSNGFilterBase>& nextFilter, std::shared_ptr<RSNode> node)
+    {
+        if (nextFilter_) {
+            nextFilter_->Detach();
+        }
+        nextFilter_ = nextFilter;
+        if (nextFilter_) {
+            nextFilter_->Attach(node);
+        }
+    }
+
+    void ConcatRenderFilter(std::shared_ptr<RSNGRenderFilterBase> front,
+        std::shared_ptr<RSNGRenderFilterBase> back)
+    {
+        front->SetNextFilter(back);
+    }
+
     std::shared_ptr<RSNGFilterBase> nextFilter_ = nullptr;
 };
 
@@ -184,7 +189,7 @@ public:
         auto current = RSUIFilterHelper::CreateRenderFilterByTuple<Type>(renderProperties);
         if (nextFilter_) {
             auto nextfilter = nextFilter_->GetRenderFilter();
-            current->SetNextFilter(nextfilter);
+            ConcatRenderFilter(current, nextfilter);
         }
         return current;
     }

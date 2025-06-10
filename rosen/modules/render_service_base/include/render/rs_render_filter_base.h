@@ -185,7 +185,7 @@ enum class RSUIFilterType : int16_t {
 
 using RSUIFilterTypeUnderlying = std::underlying_type<RSUIFilterType>::type;
 constexpr auto END_OF_CHAIN = static_cast<RSUIFilterTypeUnderlying>(RSUIFilterType::INVALID); // -1
-constexpr size_t FILTER_COUNT_LIMIT = 100;
+constexpr size_t FILTER_COUNT_LIMIT = 1000;
 
 class RSB_EXPORT RSNGRenderFilterBase : std::enable_shared_from_this<RSNGRenderFilterBase> {
 public:
@@ -207,17 +207,10 @@ public:
 
     virtual void SetModifierType(RSModifierType inType) = 0;
 
-    void SetNextFilter(const std::shared_ptr<RSNGRenderFilterBase>& nextFilter)
-    {
-        nextFilter_ = nextFilter;
-    }
-
     inline const std::shared_ptr<RSNGRenderFilterBase>& GetNextFilter() const
     {
         return nextFilter_;
     }
-
-    void Append(const std::shared_ptr<RSNGRenderFilterBase>& nextFilter);
 
     size_t GetFilterCount() const;
 
@@ -226,6 +219,11 @@ protected:
     virtual void DumpProperty(std::string& out) const {}
 
     std::shared_ptr<RSNGRenderFilterBase> nextFilter_ = nullptr;
+
+private:
+    void SetNextFilter(const std::shared_ptr<RSNGRenderFilterBase>& nextFilter);
+
+    friend class RSNGFilterBase;
 };
 
 template<RSUIFilterType Type, typename... PropertyTags>
@@ -275,21 +273,16 @@ public:
     bool Marshalling(Parcel& parcel) const override
     {
         auto count = GetFilterCount();
-        if (count > FILTER_COUNT_LIMIT) {
-            // ROSEN_LOGE("RSNGRenderFilterBase: Marshalling filter count(%{public}d) exceed limit(%{public}d)",
-            //     count, FILTER_COUNT_LIMIT);
+        if (count >= FILTER_COUNT_LIMIT) {
             return false;
         }
     
         if (!RSMarshallingHelper::Marshalling(parcel, static_cast<RSUIFilterTypeUnderlying>(Type))) {
-            // ROSEN_LOGE("RSNGRenderFilterTemplate: Marshalling type failed");
             return false;
         }
 
         if (!std::apply(
             [&](const auto&... props) { return (props.value_->Marshalling(parcel) && ...); }, properties_)) {
-            // ROSEN_LOGE("RSNGRenderFilterTemplate: OnMarshalling properties failed with type %{public}d",
-            //     static_cast<RSUIFilterTypeUnderlying>(Type));
             return false;
         }
 

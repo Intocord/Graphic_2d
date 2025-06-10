@@ -24,7 +24,6 @@ namespace Rosen {
 using FilterCreator = std::function<std::shared_ptr<RSNGRenderFilterBase>()>;
 
 static std::unordered_map<RSUIFilterType, FilterCreator> creatorLUT = {
-    // TODO 后续改用注册机制
     {RSUIFilterType::BLUR, [] {
             return std::make_shared<RSNGRenderBlurFilter>();
         }
@@ -53,24 +52,16 @@ std::shared_ptr<RSNGRenderFilterBase> RSNGRenderFilterBase::Create(RSUIFilterTyp
     return it != creatorLUT.end() ? it->second() : nullptr;
 }
 
-namespace {
-std::shared_ptr<RSNGRenderFilterBase> BuildFilterFromVector(
-    std::vector<std::shared_ptr<RSNGRenderFilterBase>>&& filters)
+void RSNGRenderFilterBase::SetNextFilter(const std::shared_ptr<RSNGRenderFilterBase>& nextFilter)
 {
-    if (filters.empty()) return nullptr;
-    
-    for (size_t i = 0; i < filters.size() - 1; ++i) {
-        filters[i]->SetNextFilter(filters[i + 1]);
-    }
-    
-    return std::move(filters.front());
-}
+    nextFilter_ = nextFilter;
 }
 
-[[nodiscard]] bool RSNGRenderFilterBase::Unmarshalling(Parcel& parcel, std::shared_ptr<RSNGRenderFilterBase>& head)
+[[nodiscard]] bool RSNGRenderFilterBase::Unmarshalling(Parcel& parcel, std::shared_ptr<RSNGRenderFilterBase>& val)
 {
-    std::vector<std::shared_ptr<RSNGRenderFilterBase>> tempFilters;
-    for (size_t filterCount = 0; filterCount < FILTER_COUNT_LIMIT; ++filterCount) {
+    std::shared_ptr<RSNGRenderFilterBase> head = nullptr;
+    auto current = head;
+    for (size_t filterCount = 0; filterCount <= FILTER_COUNT_LIMIT; ++filterCount) {
         RSUIFilterTypeUnderlying type = 0;
         if (!RSMarshallingHelper::Unmarshalling(parcel, type)) {
             ROSEN_LOGE("RSNGRenderFilterBase: Unmarshalling type failed");
@@ -78,24 +69,25 @@ std::shared_ptr<RSNGRenderFilterBase> BuildFilterFromVector(
         }
 
         if (type == END_OF_CHAIN) {
-            head = BuildFilterFromVector(std::move(tempFilters));
+            val = head;
             return true;
         }
 
         auto filter = Create(static_cast<RSUIFilterType>(type));
-        if (filter == nullptr) {
-            ROSEN_LOGE("RSNGRenderFilterBase: Unmarshalling create filter failed with type %{public}d", type);
-            return false;
-        }
-
-        if (!filter->OnUnmarshalling(parcel)) {
+        if (filter && !filter->OnUnmarshalling(parcel)) {
             ROSEN_LOGE("RSNGRenderFilterBase: Unmarshalling filter failed with type %{public}d", type);
             return false;
         }
-        tempFilters.push_back(filter);
+        if (!current) {
+            head = filter;
+        } else {
+            current->SetNextFilter(filter);
+        }
+        current = filter;
     }
 
-    ROSEN_LOGE("RSNGRenderFilterBase: UnMarshalling filter count exceed limit(%{public}zu)", FILTER_COUNT_LIMIT);
+    ROSEN_LOGE("RSNGRenderFilterBase: UnMarshalling filter count arrive limit(%{public}zu)",
+        FILTER_COUNT_LIMIT);
     return false;
 }
 
@@ -113,34 +105,20 @@ void RSNGRenderFilterBase::Dump(std::string& out) const
     }
 }
 
-void RSNGRenderFilterBase::Append(const std::shared_ptr<RSNGRenderFilterBase>& nextFilter)
-{
-    if (!nextFilter) {
-        return;
-    }
-
-    if (!nextFilter_) {
-        nextFilter_ = nextFilter;
-        return;
-    }
-
-    auto current = nextFilter_;
-    while (current->nextFilter_) {
-        current = current->nextFilter_;
-    }
-    current->nextFilter_ = nextFilter;
-}
-
 size_t RSNGRenderFilterBase::GetFilterCount() const
 {
     size_t count = 1;
     auto current = nextFilter_;
-    while (current) {
+    while (current && count < FILTER_COUNT_LIMIT) {
         count++;
         current = current->nextFilter_;
     }
+    if (count >= FILTER_COUNT_LIMIT) {
+        ROSEN_LOGW("RSNGRenderFilterBase: GetFilterCount exceeded the limit count");
+    }
     return count;
 }
+
 // ===========================================================================
 
     RSUIFilterType RSRenderFilterParaBase::GetType() const

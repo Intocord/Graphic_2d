@@ -25,6 +25,7 @@
 #include "ui/rs_surface_node.h"
 #include "ui/rs_display_node.h"
 #include "ui_effect/property/include/rs_ui_filter.h"
+#include "ui_effect/property/include/rs_ui_filter_base.h"
 #include "ui_effect/effect/include/brightness_blender.h"
 #include "animation/rs_animation_callback.h"
 #include "animation/rs_implicit_animator_map.h"
@@ -4374,17 +4375,20 @@ HWTEST_F(RSNodeTest, SetUIForegroundFilter002, TestSize.Level1)
 }
 
 /**
- * @tc.name: SetForegroundUIFilter
+ * @tc.name: SetForegroundNGFilter
  * @tc.desc: test results of SetForegroundUIFilter
  * @tc.type: FUNC
  */
-HWTEST_F(RSNodeTest, SetForegroundUIFilter, TestSize.Level1)
+HWTEST_F(RSNodeTest, SetForegroundNGFilter, TestSize.Level1)
 {
     auto rsNode = RSCanvasNode::Create();
-    auto rsUIFilter = std::make_shared<RSUIFilter>();
+    auto filter = std::make_shared<RSNGBlurFilter>();
 
-    rsNode->SetForegroundUIFilter(rsUIFilter);
+    rsNode->SetForegroundUIFilter(filter);
     EXPECT_FALSE(rsNode->propertyModifiers_.empty());
+    
+    rsNode->SetForegroundUIFilter(nullptr);
+    EXPECT_TRUE(rsNode->propertyModifiers_.empty());
 }
 
 /**
