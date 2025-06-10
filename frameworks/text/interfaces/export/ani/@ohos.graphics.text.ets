@@ -166,12 +166,36 @@ namespace text {
     native addText(text: string): void;
 
     /**
+     * Add placeholder.
+     * @param { PlaceholderSpan } placeholderSpan - Placeholder Span {@link PlaceholderSpan}
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native addPlaceholder(placeholderSpan: PlaceholderSpan): void;
+
+    /**
      * Create paragraph object.
      * @returns { Paragraph } The paragraph value returned to the caller.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
     native build(): Paragraph;
+
+    /**
+     * Create LineTypeset object.
+     * @returns { LineTypeset } The LineTypeset value returned to the caller.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 14
+     */
+    buildLineTypeset(): LineTypeset;
+
+    /**
+     * Add symbolId.
+     * @param { number } symbolId - Symbol Id
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    addSymbol(symbolId: number): void;
   }
 
   /**
@@ -222,12 +246,159 @@ namespace text {
     native paintOnPath(canvas: drawing.Canvas, path: drawing.Path, hOffset: number, vOffset: number): void;
 
     /**
+     * Get max width of horizontal space this paragraph occupied.
+     * @returns { number } Max width of horizontal space.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native getMaxWidth(): number;
+
+    /**
+     * Get height of horizontal space this paragraph occupies.
+     * @returns { number } Height of horizontal space this paragraph occupies.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native getHeight(): number;
+
+    /**
      * Get the longest line of horizontal space this paragraph occupies.
      * @returns { number } The longest line of horizontal space this paragraph occupies.
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
     native getLongestLine(): number;
+
+    /**
+     * Get the longest line of horizontal space this paragraph occupies, and this horizontal space contains the width
+     * of indent.
+     * @returns { number } The longest line with indent of horizontal space this paragraph occupies.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 13
+     */
+    native getLongestLineWithIndent(): number;
+
+    /**
+     * Get the min intrinsic width of horizontal space this paragraph occupies.
+     * @returns { number } The min intrinsic width of horizontal space this paragraph occupies.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native getMinIntrinsicWidth(): number;
+
+    /**
+     * Get the max intrinsic width.
+     * @returns { number } Intrinsic Width.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native getMaxIntrinsicWidth(): number;
+
+    /**
+     * Get the alphabetic baseline.
+     * @returns { number } Alphabetic Baseline.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native getAlphabeticBaseline(): number;
+
+    /**
+     * Get the ideographic baseline.
+     * @returns { number } Ideographic Baseline.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native getIdeographicBaseline(): number;
+
+    /**
+     * Get the rects for range.
+     * @param { Range } range - The range to set.
+     * @param { RectWidthStyle } widthStyle - Width style to set.
+     * @param { RectHeightStyle } heightStyle - Height style to set.
+     * @returns { Array<TextBox> } The rects for range.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native getRectsForRange(range: Range, widthStyle: RectWidthStyle, heightStyle: RectHeightStyle): Array<TextBox>;
+
+    /**
+     * Get the rects for placeholders.
+     * @returns { Array<TextBox> } The rects for placeholders.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native getRectsForPlaceholders(): Array<TextBox>;
+
+    /**
+     * Get the glyph position at coordinate.
+     * @param { number } x - the positionX of typography to set.
+     * @param { number } y - the positionY of typography to set.
+     * @returns { PositionWithAffinity } TextBlob object.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native getGlyphPositionAtCoordinate(x: number, y: number): PositionWithAffinity;
+
+    /**
+     * Find the start and end position of the word containing the glyphs of the given offset.
+     * @param { number } offset - offset value
+     * @returns { Range } The range value returned to the caller.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native getWordBoundary(offset: number): Range;
+
+    /**
+     * Get line count.
+     * @returns { number } The line count value returned to the caller.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native getLineCount(): number;
+
+    /**
+     * Get the line height of the specified line.
+     * @param { number } line - line number
+     * @returns { number } The line height value returned to the caller.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native getLineHeight(line: number): number;
+
+    /**
+     * Get the line width of the specified line.
+     * @param { number } line - line number
+     * @returns { number } The line width value returned to the caller.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native getLineWidth(line: number): number;
+
+    /**
+     * Return whether it exceed the maximum lines of typography.
+     * @returns { boolean } The true indicates exceeding, the false indicates not exceeding.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native didExceedMaxLines(): boolean;
+
+    /**
+     * Get the text lines of paragraph.
+     * @returns { Array<TextLine> } the tuple of TextLine.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native getTextLines(): Array<TextLine>;
+
+    /**
+     * Returns the visible text on the line (excluding a possible ellipsis).
+     * @param { number } lineNumber - a line number
+     * @param { boolean } includeSpaces - indicates if the whitespaces should be included
+     * @returns { Range } The range of text.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native getActualTextRange(lineNumber: number, includeSpaces: boolean): Range;
 
     /**
      * Returns the array of line metrics for a line of text.
@@ -1463,5 +1634,350 @@ namespace text {
   export class FontVariationInternal implements FontVariation {
     axis: string;
     value: number;
+  }
+
+  /**
+   * Box that contain text.
+   * @typedef TextBox
+   * @syscap SystemCapability.Graphics.Drawing
+   * @since 12
+   */
+  export interface TextBox {
+    /**
+     * Rect of text box.
+     * @type { common2D.Rect }
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    rect: common2D.Rect;
+
+    /**
+     * Text direction.
+     * @type { TextDirection }
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    direction: TextDirection;
+  }
+
+  export class TextBoxInternal implements TextBox {
+    rect: common2D.Rect;
+    direction: TextDirection;
+  }
+
+  export class RectInternal interface common2D.Rect {
+    left: number;
+    top: number;
+    right: number;
+    bottom: number;
+  }
+
+  /**
+   * Provides the definition of the range.
+   * @typedef Range
+   * @syscap SystemCapability.Graphics.Drawing
+   * @since 12
+   */
+  export interface Range {
+    /**
+     * Left index.
+     * @type { number }
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    start: number;
+
+    /**
+     * Right index.
+     * @type { number }
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    end: number;
+  }
+
+  export class RangeInternal implements Range {
+    start: number;
+    end: number;
+  }
+
+  /**
+   * Enumerates rect width style.
+   * @enum { number }
+   * @syscap SystemCapability.Graphics.Drawing
+   * @since 12
+   */
+  export enum RectWidthStyle {
+    /**
+     * Tight width.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    TIGHT,
+
+    /**
+     * Max width.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    MAX,
+  }
+
+  /**
+   * Enumerates rect height style.
+   * @enum { number }
+   * @syscap SystemCapability.Graphics.Drawing
+   * @since 12
+   */
+  export enum RectHeightStyle {
+    /**
+     * Provide tight bounding boxes that fit heights per run.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    TIGHT,
+
+    /**
+     * The height of the boxes will be the maximum height of all runs in the line. All rects in the same
+     * line will be the same height.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    MAX,
+
+    /**
+     * The top and bottom of each rect will cover half of the space above and half of the space below the line.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    INCLUDE_LINE_SPACE_MIDDLE,
+
+    /**
+     * The line spacing will be added to the top of the rect.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    INCLUDE_LINE_SPACE_TOP,
+
+    /**
+     * The line spacing will be added to the bottom of the rect.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    INCLUDE_LINE_SPACE_BOTTOM,
+
+    /**
+     * The height of the boxes will be calculated by text strut.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    STRUT,
+  }
+
+  /**
+   * Position and affinity.
+   * @typedef PositionWithAffinity
+   * @syscap SystemCapability.Graphics.Drawing
+   * @since 12
+   */
+  export interface PositionWithAffinity {
+    /**
+     * Position of text.
+     * @type { number }
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    position: number;
+
+    /**
+     * Affinity of text.
+     * @type { Affinity }
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    affinity: Affinity;
+  }
+
+  export class PositionWithAffinityInternal implements PositionWithAffinity {
+    position: number;
+    affinity: Affinity;
+  }
+
+  /**
+   * Enumerates text affinity.When a selection range involves line breaks or other special characters, the
+   * affinity determines which side of the characters the start and end of the selection range should be
+   * closer to.
+   * @enum { number }
+   * @syscap SystemCapability.Graphics.Drawing
+   * @since 12
+   */
+  export enum Affinity {
+    /**
+     * The position has affinity for the upstream side of the text position.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+
+    UPSTREAM,
+    /**
+     * The position has affinity for the downstream side of the text position.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    DOWNSTREAM,
+  }
+
+  /**
+   * The structure of text line that provides the basis of paragraph for graphics.
+   * @syscap SystemCapability.Graphics.Drawing
+   * @since 12
+   */
+  export class TextLine {
+
+  }
+
+  /**
+   * Provide a description of placeholder scope in creating typography.
+   * @typedef PlaceholderSpan
+   * @syscap SystemCapability.Graphics.Drawing
+   * @since 12
+   */
+  export interface PlaceholderSpan {
+    /**
+     * The width of the placeholder.
+     * @type { number }
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    width: number;
+
+    /**
+     * The height of the placeholder.
+     * @type { number }
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    height: number;
+
+    /**
+     * Alignment mode of placeholder.
+     * @type { PlaceholderAlignment }
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    align: PlaceholderAlignment;
+
+    /**
+     * Baseline of placeholder.
+     * @type { TextBaseline }
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    baseline: TextBaseline;
+
+    /**
+     * Baseline offset of placeholder.
+     * @type { number }
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    baselineOffset: number;
+  }
+
+  /**
+   * Where to vertically align the placeholder relative to the surrounding text.
+   * @enum { number }
+   * @syscap SystemCapability.Graphics.Drawing
+   * @since 12
+   */
+  export enum PlaceholderAlignment {
+    /**
+     * Match the baseline of the placeholder with the baseline.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    OFFSET_AT_BASELINE,
+
+    /**
+     * Align the bottom edge of the placeholder with the baseline such that the placeholder
+     * sits on top of the baseline.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    ABOVE_BASELINE,
+
+    /**
+     * Align the top edge of the placeholder with the baseline specified in such that the placeholder
+     * hangs below the baseline.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    BELOW_BASELINE,
+
+    /**
+     * Align the top edge of the placeholder with the top edge of the font. When the placeholder is very tall,
+     * the extra space will hang from the top and extend through the bottom of the line.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    TOP_OF_ROW_BOX,
+
+    /**
+     * Align the bottom edge of the placeholder with the bottom edge of the text. When the placeholder is very tall,
+     * the extra space will rise from the bottom and extend through the top of the line.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    BOTTOM_OF_ROW_BOX,
+
+    /**
+     * Align the middle of the placeholder with the middle of the text.When the placeholder is very tall,
+     * the extra space will grow equally from the top and bottom of the line.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    CENTER_OF_ROW_BOX,
+  }
+
+  /**
+   * Provides the abilities to typeset by line.
+   * @syscap SystemCapability.Graphics.Drawing
+   * @since 14
+   */
+  export class LineTypeset {
+    static { loadLibrary('text_engine_ani.z') }
+    public nativeObj : long = 0;
+    private cleaner: Cleaner | null = null;
+
+    constructor() {
+      this.registerCleaner(this.nativeObj);
+    };
+    registerCleaner(ptr: long): void {
+      this.cleaner = new Cleaner("LineTypeset", ptr);
+      destroyRegister.register(this, this.cleaner!, unregisterToken);
+    }
+    /**
+     * Calculate the line breakpoint based on the width provided.
+     * @param { number } startIndex - The starting point for the line-break calculations.
+     * @param { number } width - The requested line-break width.
+     * @returns { number } A count of the characters from startIndex that would cause the line break.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 14
+     */
+    native getLineBreak(startIndex: number, width: number): number;
+
+    /**
+     * Creates a text line object based on the text range provided.
+     * @param { number } startIndex - The starting index of the text range.
+     * @param { number } count - The characters count of the text range.
+     * @returns { TextLine } Text line object.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 14
+     */
+    native createLine(startIndex: number, count: number): TextLine;
   }
 }

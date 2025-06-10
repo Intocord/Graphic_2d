@@ -17,6 +17,7 @@
 
 #include "ani_common.h"
 #include "ani_font_collection.h"
+#include "ani_line_typeset.h"
 #include "ani_paragraph.h"
 #include "ani_paragraph_builder.h"
 #include "ani_text_utils.h"
@@ -26,7 +27,7 @@ namespace OHOS::Text::ANI {
 #define STRUCT_LIST(...) using AniTypes = std::tuple<__VA_ARGS__>
 
 // add new struct in this macro
-STRUCT_LIST(AniFontCollection, AniParagraph, AniParagraphBuilder);
+STRUCT_LIST(AniFontCollection, AniParagraph, AniParagraphBuilder, AniLineTypeset);
 
 template <typename T>
 static ani_status InitOneStruct(ani_vm* vm, uint32_t* result)
@@ -38,7 +39,8 @@ template <typename Tuple, size_t... Is>
 static ani_status InitAllStruct(ani_vm* vm, uint32_t* result, std::index_sequence<Is...>)
 {
     ani_status ret;
-    [[maybe_unused]] bool status = (((ret = InitOneStruct<std::tuple_element_t<Is, Tuple>>(vm, result)) == ANI_OK) && ...);
+    [[maybe_unused]] bool status =
+        (((ret = InitOneStruct<std::tuple_element_t<Is, Tuple>>(vm, result)) == ANI_OK) && ...);
     return ret;
 }
 
@@ -74,7 +76,7 @@ static void Clean(ani_env* env, ani_object object)
     using DeleteFunc = void (*)(ani_long&);
     static const std::unordered_map<std::string, DeleteFunc> deleteMap = {
         {"ParagraphBuilder", SafeDelete<AniParagraphBuilder>}, {"Paragraph", SafeDelete<AniParagraph>},
-        {"FontCollection", SafeDelete<AniFontCollection>}};
+        {"FontCollection", SafeDelete<AniFontCollection>}, {"LineTypeset", SafeDelete<AniLineTypeset>}};
 
     if (deleteMap.count(className)) {
         deleteMap.at(className)(ptr);

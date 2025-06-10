@@ -86,4 +86,23 @@ ani_object AniDrawingConverter::ParseFontMetricsToAni(ani_env* env, const Drawin
     env->Object_SetPropertyByName_Double(aniObj, "strikethroughPosition", ani_double(fontMetrics.fStrikeoutPosition));
     return aniObj;
 }
+
+ani_status AniDrawingConverter::ParseRectToAni(ani_env* env, const OHOS::Rosen::Drawing::RectF& rect, ani_object& obj)
+{
+    ani_object aniObj = AniTextUtils::CreateAniObject(env, ANI_CLASS_RECT, ":V");
+    if (ANI_OK != env->Object_SetPropertyByName_Double(aniObj, "left", ani_double(rect.left_))) {
+        return ANI_INVALID_ARGS;
+    }
+    if (ANI_OK != env->Object_SetPropertyByName_Double(aniObj, "top", ani_double(rect.top_))) {
+        return ANI_INVALID_ARGS;
+    }
+    if (ANI_OK != env->Object_SetPropertyByName_Double(aniObj, "right", ani_double(rect.right_))) {
+        return ANI_INVALID_ARGS;
+    }
+    if (ANI_OK != env->Object_SetPropertyByName_Double(aniObj, "bottom", ani_double(rect.bottom_))) {
+        return ANI_INVALID_ARGS;
+    }
+    obj = aniObj;
+    return ANI_OK;
+}
 } // namespace OHOS::Text::ANI
