@@ -498,6 +498,9 @@ namespace {
         [](const HMSymbolTxt& symbolStyle, std::shared_ptr<HMSymbolRun>& symbolRun, skt::InternalState& state) {
             symbolRun->SetRenderMode(symbolStyle.GetRenderMode());
         },
+        [](const HMSymbolTxt& symbolStyle, std::shared_ptr<HMSymbolRun>& symbolRun, skt::InternalState& state) {
+            symbolRun->SetSymbolShadow(symbolStyle.GetSymbolShadow());
+        },
     };
 }
 
