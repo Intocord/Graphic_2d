@@ -820,5 +820,10 @@ bool RSRenderServiceClient::GetBehindWindowFilterEnabled(bool& enabled)
 {
     return false;
 }
+
+int32_t RSRenderServiceClient::GetPidGpuMemoryInMB(int32_t pid, float &gpuMemInMB)
+{
+    return {};
+}
 } // namespace Rosen
 } // namespace OHOS
