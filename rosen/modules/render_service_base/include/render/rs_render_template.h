@@ -2,8 +2,8 @@
 #define RENDER_SERVICE_BASE_RENDER_TEMPLATE_H
 #include <type_traits>
 
-#include "transaction/rs_marshalling_helper.h"
 #include "render/rs_render_property_tag.h"
+#include "transaction/rs_marshalling_helper.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -107,8 +107,8 @@ public:
             return false;
         }
         
-        if (!std::apply(
-            [&](const auto&... props) { return (props.value_->Marshalling(parcel) && ...); }, properties_)) {
+        if (!std::apply([&parcel](const auto&... propTag) {
+                return (RSMarshallingHelper::Marshalling(parcel, propTag.value_) && ...); }, properties_)){
             return false;
         }
 
@@ -117,12 +117,9 @@ public:
 
     [[nodiscard]] virtual bool OnUnmarshalling(Parcel& parcel) override
     {
-        auto unmarshalFunc = [&](auto& parcel, auto& property) {
-            // TODO 先Unmarshallingtype 比较Type再继续
-            return RSMarshallingHelper::Unmarshalling(parcel, property.value_);
-        };
-        if (!std::apply(
-            [&](auto&... props) { return (unmarshalFunc(parcel, props) && ...); }, properties_)) {
+        // Type has been covered in Unmarshalling
+        if (!std::apply([&parcel](auto&... propTag) {
+                return (RSMarshallingHelper::Unmarshalling(parcel, propTag.value_) && ...); }, properties_)) {
             return false;
         }
         return true;

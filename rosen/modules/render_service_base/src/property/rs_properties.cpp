@@ -2559,6 +2559,48 @@ std::shared_ptr<RSRenderFilter> RSProperties::GetBackgroundUIFilter() const
     return backgroundRenderFilter_;
 }
 
+void RSProperties::SetBackgroundNGFilter(const std::shared_ptr<RSNGRenderFilterBase>& filterProp)
+{
+    bgNGRenderFilter_ = filterProp;
+    if (filterProp) {
+        std::string out;
+        filterProp->Dump(out);
+        ROSEN_LOGE("RSProperties::SetBackgroundNGFilter dump %{public}s", out.c_str());
+    } else {
+        ROSEN_LOGE("RSProperties::SetBackgroundNGFilter nullptr");
+    }
+    isDrawn_ = true;
+    filterNeedUpdate_ = true;
+    SetDirty();
+    contentDirty_ = true;
+}
+
+std::shared_ptr<RSNGRenderFilterBase> RSProperties::GetBackgroundNGFilter() const
+{
+    return bgNGRenderFilter_;
+}
+
+void RSProperties::SetForegroundNGFilter(const std::shared_ptr<RSNGRenderFilterBase>& filterProp)
+{
+    fgNGRenderFilter_ = filterProp;
+    if (filterProp) {
+        std::string out;
+        filterProp->Dump(out);
+        ROSEN_LOGE("RSProperties::SetForegroundNGFilter dump %{public}s", out.c_str());
+    } else {
+        ROSEN_LOGE("RSProperties::SetForegroundNGFilter nullptr");
+    }
+    isDrawn_ = true;
+    filterNeedUpdate_ = true;
+    SetDirty();
+    contentDirty_ = true;
+}
+
+std::shared_ptr<RSNGRenderFilterBase> RSProperties::GetForegroundNGFilter() const
+{
+    return fgNGRenderFilter_;
+}
+
 void RSProperties::SetHDRUIBrightness(float hdrUIBrightness)
 {
     if (auto node = RSBaseRenderNode::ReinterpretCast<RSCanvasRenderNode>(backref_.lock())) {
@@ -4967,7 +5009,7 @@ void RSProperties::UpdateForegroundFilter()
         foregroundFilter_ = std::make_shared<RSDistortionFilter>(*distortionK_);
     } else if (IsHDRUIBrightnessValid()) {
         CreateHDRUIBrightnessFilter();
-    } else if (foregroundRenderFilter_) {
+    } else if (fgNGRenderFilter_) {
         GenerateForegroundRenderFilter();
     }
 }
