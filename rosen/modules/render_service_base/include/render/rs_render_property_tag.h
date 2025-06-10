@@ -100,6 +100,39 @@ DECLARE_ANIM_PROPERTY_TAG(PixelMapMask, FillColor, Vector4f);
 #undef DECLARE_NOANIM_PROPERTY_TAG
 // ===========================================================================
 
+enum class RSNGEffectType : int16_t {
+    INVALID = -1,
+    NONE = 0,
+    // filter type
+    BLUR,
+    PIXEL_STRETCH,
+    WATER_RIPPLE,
+    FLY_OUT,
+    DISTORT,
+    RADIUS_GRADIENT_BLUR,
+    COLOR_GRADIENT,
+    DISPLACEMENT_DISTORT,
+    SOUND_WAVE,
+    EDGE_LIGHT,
+    BEZIER_WARP,
+    DISPERSION,
+
+    AIBAR,
+    GREY,
+    MATERIAL,
+    MAGNIFIER,
+    MESA,
+    MASK_COLOR,
+    KAWASE,
+    LIGHT_BLUR,
+    LINEAR_GRADIENT_BLUR,
+    ALWAYS_SNAPSHOT,
+    // mask type
+    RIPPLE_MASK,
+    RADIAL_GRADIENT_MASK,
+    PIXEL_MAP_MASK,
+};
+
 enum class RSUIFilterType : int16_t {
     INVALID = -1,
     NONE = 0,
@@ -191,6 +224,7 @@ enum class RSUIFilterType : int16_t {
     DISPERSION_BLUE_OFFSET, // Vector2f
 };
 
+using RSNGEffectTypeUnderlying = std::underlying_type<RSNGEffectType>::type;
 using RSUIFilterTypeUnderlying = std::underlying_type<RSUIFilterType>::type;
 
 } // namespace Rosen
