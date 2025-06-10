@@ -15,6 +15,7 @@
 
 #include "render/rs_render_mask_base.h"
 
+#include "platform/common/rs_log.h"
 namespace OHOS {
 namespace Rosen {
 

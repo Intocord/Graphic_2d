@@ -42,6 +42,7 @@ public:
     void Dump(std::string& out) const;
 
 protected:
+    bool OnMarshalling(Parcel& parcel) const override;
     size_t GetEffectCount() const override;
     void SetNextEffect(const std::shared_ptr<RSNGRenderFilterBase>& nextEffect) override;
 
