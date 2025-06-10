@@ -84,6 +84,7 @@ public:
         HDR_UI_BRIGHTNESS,
         BEZIER_WARP,
         DISPERSION,
+        VARIABLE_RADIUS_BLUR,
     };
     FilterType GetFilterType() const
     {

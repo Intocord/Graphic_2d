@@ -50,6 +50,7 @@ public:
         EDGE_LIGHT,
         BEZIER_WARP,
         DISPERSION,
+        VARIABLE_RADIUS_BLUR,
     };
 
     ShaderFilterType GetShaderFilterType() const
