@@ -167,6 +167,7 @@ public:
     static void SetProfilerDisabled();
     static bool GetInstantRecording();
     static bool GetDumpBuffer();
+    static bool GetProfilerPixelCheckMode();
     static void SetInstantRecording(bool flag);
     static uint32_t GetBetaRecordingMode();
     static void SetBetaRecordingMode(uint32_t param);

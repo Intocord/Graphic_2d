@@ -53,7 +53,7 @@ GraphicTransformType RSUniHwcComputeUtil::GetRotateTransformForRotationFixed(RSS
 }
 
 GraphicTransformType RSUniHwcComputeUtil::GetConsumerTransform(const RSSurfaceRenderNode& node,
-    const sptr<SurfaceBuffer> buffer, const sptr<IConsumerSurface> consumer)
+    const sptr<SurfaceBuffer>& buffer, const sptr<IConsumerSurface>& consumer)
 {
     (void)consumer;
     auto transformType = buffer->GetSurfaceBufferTransform();
