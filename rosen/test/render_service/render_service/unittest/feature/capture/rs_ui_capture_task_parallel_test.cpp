@@ -77,6 +77,7 @@ public:
 class RSC_EXPORT MockSurfaceCaptureCallback : public RSISurfaceCaptureCallback {
     sptr<IRemoteObject> AsObject()
     {
+
         return nullptr;
     }
 
