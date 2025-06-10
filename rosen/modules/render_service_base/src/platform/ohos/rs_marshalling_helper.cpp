@@ -58,6 +58,7 @@
 #include "render/rs_path.h"
 #include "render/rs_pixel_map_shader.h"
 #include "render/rs_render_filter.h"
+#include "render/rs_render_filter_base.h"
 #include "render/rs_shader.h"
 #include "transaction/rs_ashmem_helper.h"
 
@@ -1637,6 +1638,45 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<RSRender
     return val->ReadFromParcel(parcel);
 }
 
+// RSNGRenderFilterBase
+bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<RSNGRenderFilterBase>& val)
+{
+    constexpr int32_t NULLPTR_FLAG = -1;
+    if (val == nullptr) {
+        ROSEN_LOGW("RSMarshallingHelper::Marshalling RSNGRenderFilterBase is nullptr");
+        if (!parcel.WriteInt32(NULLPTR_FLAG)) {
+            ROSEN_LOGE("RSMarshallingHelper::Marshalling RSNGRenderFilterBase WriteInt32 failed");
+            return false;
+        }
+        return true;
+    }
+    bool success = parcel.WriteInt32(1) && val->Marshalling(parcel);
+    if (!success) {
+        ROSEN_LOGE("RSMarshallingHelper::Marshalling RSNGRenderFilterBase failed");
+    }
+    return success;
+}
+
+bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<RSNGRenderFilterBase>& val)
+{
+    constexpr int NULLPTR_FLAG = -1;
+    int32_t flag = 0;
+    if (!RSMarshallingHelper::Unmarshalling(parcel, flag)) {
+        ROSEN_LOGE("RSMarshallingHelper::Unmarshalling RSNGRenderFilterBase ReadInt32 failed");
+        return false;
+    }
+
+    if (flag == NULLPTR_FLAG) {
+        val.reset();
+        return true;
+    }
+    bool success = RSNGRenderFilterBase::Unmarshalling(parcel, val);
+    if (!success) {
+        ROSEN_LOGE("RSMarshallingHelper::Unmarshalling RSNGRenderFilterBase failed");
+    }
+    return success;
+}
+
 // RSImageBase
 bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<RSImageBase>& val)
 {
@@ -2775,6 +2815,7 @@ MARSHALLING_AND_UNMARSHALLING(RSRenderAnimatableProperty)
     EXPLICIT_INSTANTIATION(TEMPLATE, Matrix3f)                                     \
     EXPLICIT_INSTANTIATION(TEMPLATE, Quaternion)                                   \
     EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<RSRenderFilter>)              \
+    EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<RSNGRenderFilterBase>)        \
     EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<RSImage>)                     \
     EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<RSMask>)                      \
     EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<RSPath>)                      \
