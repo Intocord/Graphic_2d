@@ -117,6 +117,11 @@ public:
         return isDirtyAlignEnabled_;
     }
 
+    void SetDirtyAlignEnabled(bool flag)
+    {
+        isDirtyAlignEnabled_ = flag;
+    }
+
     bool IsStencilPixelOcclusionCullingEnabled() const
     {
         return isStencilPixelOcclusionCullingEnabled_;
