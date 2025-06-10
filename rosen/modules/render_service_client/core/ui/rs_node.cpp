@@ -111,6 +111,7 @@ bool IsPathAnimatableModifier(const RSModifierType& type)
 }
 }
 
+/**/
 RSNode::RSNode(bool isRenderServiceNode, NodeId id, bool isTextureExportNode, std::shared_ptr<RSUIContext> rsUIContext,
     bool isOnTheTree)
     : isRenderServiceNode_(isRenderServiceNode), isTextureExportNode_(isTextureExportNode), id_(id),
