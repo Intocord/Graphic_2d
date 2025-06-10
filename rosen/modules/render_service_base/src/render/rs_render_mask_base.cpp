@@ -28,18 +28,6 @@ bool RSNGRenderMaskBase::OnUnmarshalling(Parcel& parcel)
     return true;
 }
 
-void RSNGRenderMaskBase::OnAttach(const std::shared_ptr<RSRenderNode>& node)
-{
-}
-
-void RSNGRenderMaskBase::OnDetach(const std::shared_ptr<RSRenderNode>& node)
-{
-}
-
-void RSNGRenderMaskBase::OnSetModifierType(RSModifierType inType)
-{
-}
-
 size_t RSNGRenderMaskBase::GetEffectCount() const
 {
     size_t count = 1;

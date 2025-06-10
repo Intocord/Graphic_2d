@@ -135,18 +135,6 @@ bool RSNGRenderFilterBase::OnMarshalling(Parcel& parcel) const
     return RSMarshallingHelper::Marshalling(parcel, END_OF_CHAIN);
 }
 
-void RSNGRenderFilterBase::OnAttach(const std::shared_ptr<RSRenderNode>& node)
-{
-}
-
-void RSNGRenderFilterBase::OnDetach(const std::shared_ptr<RSRenderNode>& node)
-{
-}
-
-void RSNGRenderFilterBase::OnSetModifierType(RSModifierType inType)
-{
-}
-
 // ===========================================================================
 
     RSUIFilterType RSRenderFilterParaBase::GetType() const

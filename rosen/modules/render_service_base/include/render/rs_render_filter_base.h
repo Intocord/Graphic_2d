@@ -41,17 +41,9 @@ public:
 
     void Dump(std::string& out) const;
 
-    virtual void Attach(const std::shared_ptr<RSRenderNode>& node) = 0;
-
-    virtual void Detach(const std::shared_ptr<RSRenderNode>& node) = 0;
-
-    virtual void SetModifierType(RSModifierType inType) = 0;
-
 protected:
-    bool OnMarshalling(Parcel& parcel) const override;
-    void OnAttach(const std::shared_ptr<RSRenderNode>& node) override;
-    void OnDetach(const std::shared_ptr<RSRenderNode>& node) override;
-    void OnSetModifierType(RSModifierType inType) override;
+    size_t GetEffectCount() const override;
+    void SetNextEffect(const std::shared_ptr<RSNGRenderFilterBase>& nextEffect) override;
 
 private:
     friend class RSNGFilterBase;

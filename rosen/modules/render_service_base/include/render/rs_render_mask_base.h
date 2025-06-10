@@ -27,9 +27,8 @@ class RSB_EXPORT RSNGRenderMaskBase : public RSNGRenderEffectBase<RSNGRenderMask
 protected:
     bool OnMarshalling(Parcel& parcel) const override;
     bool OnUnmarshalling(Parcel& parcel) override;
-    void OnAttach(const std::shared_ptr<RSRenderNode>& node) override;
-    void OnDetach(const std::shared_ptr<RSRenderNode>& node) override;
-    void OnSetModifierType(RSModifierType inType) override;
+    size_t GetEffectCount() const override;
+    void SetNextEffect(const std::shared_ptr<RSNGRenderMaskBase>& nextEffect) override;
 };
 
 template<RSUIFilterType Type, typename... PropertyTags>

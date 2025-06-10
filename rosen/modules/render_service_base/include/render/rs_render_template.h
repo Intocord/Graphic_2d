@@ -24,19 +24,18 @@ protected:
     
     virtual void DumpProperty(std::string& out) const {}
 
-    virtual void OnAttach(const std::shared_ptr<RSRenderNode>& node) = 0;
-    virtual void OnDetach(const std::shared_ptr<RSRenderNode>& node) = 0;
-    virtual void OnSetModifierType(RSModifierType inType) = 0;
+    virtual void OnAttach(const std::shared_ptr<RSRenderNode>& node) {}
+    virtual void OnDetach(const std::shared_ptr<RSRenderNode>& node) {}
+    virtual void OnSetModifierType(RSModifierType inType) {}
 
     inline const std::shared_ptr<Derived>& GetNextEffect() const
     {
         return nextEffect_;
     }
-    size_t GetEffectCount() const;
-    std::shared_ptr<Derived> nextEffect_ = nullptr;
+    virtual size_t GetEffectCount() const = 0;
+    virtual void SetNextEffect(const std::shared_ptr<Derived>& nextEffect) = 0;
 
-private:
-    void SetNextEffect(const std::shared_ptr<Derived>& nextEffect);
+    std::shared_ptr<Derived> nextEffect_ = nullptr;
 };
 
 constexpr size_t EFFECTS_COUNT_LIMIT_DEFAULT = 1000;
@@ -151,8 +150,8 @@ public:
     void Attach(const std::shared_ptr<RSRenderNode>& node) override
     {
         std::apply([&node](const auto&... props) { (props.value_->Attach(node), ...); }, properties_);
-        if (nextEffect_) {
-            nextEffect_->Attach(node);
+        if (Base::nextEffect_) {
+            Base::nextEffect_->Attach(node);
         }
         Base::OnAttach(node);
     }
@@ -160,8 +159,8 @@ public:
     void Detach(const std::shared_ptr<RSRenderNode>& node) override
     {
         std::apply([&node](const auto&... props) { (props.value_->Detach(node), ...); }, properties_);
-        if (nextEffect_) {
-            nextEffect_->Detach(node);
+        if (Base::nextEffect_) {
+            Base::nextEffect_->Detach(node);
         }
         Base::OnDetach(node);
     }
@@ -170,8 +169,8 @@ public:
     {
         std::apply(
             [&inType](const auto&... props) { (props.value_->SetModifierType(inType), ...); }, properties_);
-        if (nextEffect_) {
-            nextEffect_->SetModifierType(inType);
+        if (Base::nextEffect_) {
+            Base::nextEffect_->SetModifierType(inType);
         }
         Base::OnSetModifierType(inType);
     }
