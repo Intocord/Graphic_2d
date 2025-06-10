@@ -20,6 +20,7 @@
 #include "render/rs_render_sound_wave_filter.h"
 #include "render/rs_render_edge_light_filter.h"
 #include "render/rs_render_dispersion_filter.h"
+#include "render/rs_render_variable_radius_blur_filter.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -58,6 +59,9 @@ std::shared_ptr<RSRenderFilterParaBase> RSRenderFilter::CreateRenderFilterPara(R
         }
         case RSUIFilterType::DISPERSION : {
             return std::make_shared<RSRenderDispersionFilterPara>(0);
+        }
+        case RSUIFilterType::VARIABLE_RADIUS_BLUR : {
+            return std::make_shared<RSRenderVariableRadiusBlurFilterPara>(0);
         }
         default: {
             ROSEN_LOGE("RSRenderFilter::CreateRenderFilterPara null type %{public}d ",

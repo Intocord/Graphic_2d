@@ -49,6 +49,7 @@
 #include "render/rs_render_dispersion_filter.h"
 #include "render/rs_render_displacement_distort_filter.h"
 #include "render/rs_render_edge_light_filter.h"
+#include "render/rs_render_variable_radius_blur_filter.h"
 #include "render/rs_render_filter_base.h"
 #include "render/rs_render_grey_filter.h"
 #include "render/rs_render_kawase_blur_filter.h"
@@ -3706,6 +3707,31 @@ void RSProperties::GenerateRenderFilterDispersion()
     }
 }
 
+void RSProperties::GenerateRenderFilterVariableRadiusBlur()
+{
+    if (!backgroundRenderFilter_) {
+        ROSEN_LOGE("RSProperties::GenerateRenderFilterVariableRadiusBlur backgroundRenderFilter_ nullptr.");
+        return;
+    }
+    auto variableRadiusBlurFilter = backgroundRenderFilter_->GetRenderFilterPara(RSUIFilterType::VARIABLE_RADIUS_BLUR);
+    if (!variableRadiusBlurFilter) {
+        ROSEN_LOGE("RSProperties::GenerateRenderFilterDispersion variableRadiusBlurFilter does not found.");
+        return;
+    }
+    if (!variableRadiusBlurFilter->ParseFilterValues()) {
+        return;
+    }
+    if (!backgroundFilter_) {
+        backgroundFilter_ = std::make_shared<RSDrawingFilter>(variableRadiusBlurFilter);
+        backgroundFilter_->SetFilterType(RSFilter::VARIABLE_RADIUS_BLUR);
+    } else {
+        auto backgroundDrawingFilter = std::static_pointer_cast<RSDrawingFilter>(backgroundFilter_);
+        backgroundDrawingFilter = backgroundDrawingFilter->Compose(variableRadiusBlurFilter);
+        backgroundDrawingFilter->SetFilterType(RSFilter::COMPOUND_EFFECT);
+        backgroundFilter_ = backgroundDrawingFilter;
+    }
+}
+
 void RSProperties::GenerateRenderFilter()
 {
     for (auto type : backgroundRenderFilter_->GetUIFilterTypes()) {
@@ -3728,6 +3754,10 @@ void RSProperties::GenerateRenderFilter()
             }
             case RSUIFilterType::DISPERSION : {
                 GenerateRenderFilterDispersion();
+                break;
+            }
+            case RSUIFilterType::VARIABLE_RADIUS_BLUR : {
+                GenerateRenderFilterVariableRadiusBlur();
                 break;
             }
             default:
