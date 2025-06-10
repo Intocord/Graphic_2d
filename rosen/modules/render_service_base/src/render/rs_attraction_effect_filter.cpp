@@ -436,6 +436,8 @@ Drawing::Brush RSAttractionEffectFilter::GetBrush(const std::shared_ptr<Drawing:
     brush.SetBlendMode(Drawing::BlendMode::SRC_OVER);
     Drawing::SamplingOptions samplingOptions;
     Drawing::Matrix scaleMat;
+    ROSEN_LOGE("RSAttractionEffectFilter::shader error");
+    ROSEN_LOGE("RSAttractionEffectFilter::shader error");
     brush.SetShaderEffect(Drawing::ShaderEffect::CreateImageShader(
         *image, Drawing::TileMode::CLAMP, Drawing::TileMode::CLAMP, samplingOptions, scaleMat));
     return brush;
