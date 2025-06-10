@@ -45,24 +45,24 @@ public:
 
     bool Append(const std::shared_ptr<RSNGFilterBase>& filter);
 
-    std::shared_ptr<RSNGFilterBase> GetNextFilter() const
+    std::shared_ptr<RSNGFilterBase> GetNextEffect() const
     {
         return nextFilter_;
     }
 
-    size_t GetFilterCount() const
+    size_t GetEffectCount() const
     {
         size_t count = 1;
         auto current = nextFilter_;
         while (current) {
             count++;
-            current = current->GetNextFilter();
+            current = current->GetNextEffect();
         }
         return count;
     }
 
 protected:
-    void SetNextFilter(const std::shared_ptr<RSNGFilterBase>& nextFilter, std::shared_ptr<RSNode> node)
+    void SetNextEffect(const std::shared_ptr<RSNGFilterBase>& nextFilter, std::shared_ptr<RSNode> node)
     {
         if (nextFilter_) {
             nextFilter_->Detach();
@@ -76,7 +76,7 @@ protected:
     void ConcatRenderFilter(std::shared_ptr<RSNGRenderFilterBase> front,
         std::shared_ptr<RSNGRenderFilterBase> back)
     {
-        front->SetNextFilter(back);
+        front->SetNextEffect(back);
     }
 
     std::shared_ptr<RSNGFilterBase> nextFilter_ = nullptr;
@@ -119,9 +119,9 @@ public:
         std::apply([&otherProps](const auto&... args) {
             (args.value_->Set(std::get<std::decay_t<decltype(args)>>(otherProps).value_->Get()), ...);}, properties_);
 
-        auto otherNextFilter = other->GetNextFilter();
+        auto otherNextFilter = other->GetNextEffect();
         if (!nextFilter_ || !nextFilter_->SetValue(otherNextFilter, node)) {
-            SetNextFilter(otherNextFilter, node);
+            SetNextEffect(otherNextFilter, node);
         }
 
         return true;

@@ -23,7 +23,7 @@
 namespace OHOS {
 namespace Rosen {
 
-class RSNGMaskBase: public RSNGRenderClientBase<RSNGMaskBase, RSNGRenderMaskBase> {
+class RSNGMaskBase: public RSNGRenderEffectClientBase<RSNGMaskBase, RSNGRenderMaskBase> {
 protected:
     bool OnSetValue(const std::shared_ptr<RSNGMaskBase>& other, std::shared_ptr<RSNode> node) override;
     bool OnAttach(const std::shared_ptr<RSNode>& node) override;

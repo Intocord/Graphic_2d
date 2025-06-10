@@ -23,7 +23,7 @@
 namespace OHOS {
 namespace Rosen {
 
-class RSB_EXPORT RSNGRenderMaskBase : public RSNGRenderBase<RSNGRenderMaskBase> {
+class RSB_EXPORT RSNGRenderMaskBase : public RSNGRenderEffectBase<RSNGRenderMaskBase> {
 protected:
     bool OnMarshalling(Parcel& parcel) const override;
     bool OnUnmarshalling(Parcel& parcel) override;

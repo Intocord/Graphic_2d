@@ -42,11 +42,12 @@ using RSRenderAnimatablePropertyTag  = RenderPropertyTagBase<Name, RSRenderAnima
     using EffectName##PropName##RenderTag = RSRenderPropertyTag<Type, EffectName##PropName##Name>
 
 class RSNGRenderMaskBase; // forward declaration, impl in rs_render_mask_base.h
+using MaskPtr = std::shared_ptr<RSNGRenderMaskBase>;
 
 DECLARE_ANIM_PROPERTY_TAG(Blur, RadiusX, float);
 DECLARE_ANIM_PROPERTY_TAG(Blur, RadiusY, float);
 DECLARE_ANIM_PROPERTY_TAG(DispDistort, Factor, Vector2f);
-DECLARE_NOANIM_PROPERTY_TAG(DispDistort, Mask, std::shared_ptr<RSNGRenderMaskBase>);
+DECLARE_NOANIM_PROPERTY_TAG(DispDistort, Mask, MaskPtr);
 DECLARE_NOANIM_PROPERTY_TAG(SoundWave, ColorA, Vector4f);
 DECLARE_NOANIM_PROPERTY_TAG(SoundWave, ColorB, Vector4f);
 DECLARE_NOANIM_PROPERTY_TAG(SoundWave, ColorC, Vector4f);

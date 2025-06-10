@@ -9,9 +9,9 @@ namespace OHOS {
 namespace Rosen {
 
 template <typename Derived>
-class RSNGRenderBase : public std::enable_shared_from_this<Derived> {
+class RSNGRenderEffectBase : public std::enable_shared_from_this<Derived> {
 public:
-    virtual ~RSNGRenderBase() = default;
+    virtual ~RSNGRenderEffectBase() = default;
     virtual RSUIFilterType GetType() const = 0;
     virtual bool Marshalling(Parcel& parcel) const = 0;
     virtual void Attach(const std::shared_ptr<RSRenderNode>& node) = 0;
@@ -27,8 +27,19 @@ protected:
     virtual void OnAttach(const std::shared_ptr<RSRenderNode>& node) = 0;
     virtual void OnDetach(const std::shared_ptr<RSRenderNode>& node) = 0;
     virtual void OnSetModifierType(RSModifierType inType) = 0;
+
+    inline const std::shared_ptr<Derived>& GetNextEffect() const
+    {
+        return nextEffect_;
+    }
+    size_t GetEffectCount() const;
+    std::shared_ptr<Derived> nextEffect_ = nullptr;
+
+private:
+    void SetNextEffect(const std::shared_ptr<Derived>& nextEffect);
 };
 
+constexpr size_t EFFECTS_COUNT_LIMIT_DEFAULT = 1000;
 namespace {
     template <typename T>
     struct is_render_property_tag : std::false_type {};
@@ -42,8 +53,8 @@ namespace {
 
 template <typename Base, RSUIFilterType Type, typename... PropertyTags>
 class RSNGRenderTemplate: public Base {
-    static_assert(std::is_base_of_v<RSNGRenderBase<Base>, Base>, 
-        "RSNGRenderTemplate: Base must be a subclass of RSNGRenderBase<Base>");
+    static_assert(std::is_base_of_v<RSNGRenderEffectBase<Base>, Base>, 
+        "RSNGRenderTemplate: Base must be a subclass of RSNGRenderEffectBase<Base>");
     static_assert(Type != RSUIFilterType::INVALID,
         "RSNGRenderTemplate: Type cannot be INVALID");
 public:
@@ -140,12 +151,18 @@ public:
     void Attach(const std::shared_ptr<RSRenderNode>& node) override
     {
         std::apply([&node](const auto&... props) { (props.value_->Attach(node), ...); }, properties_);
+        if (nextEffect_) {
+            nextEffect_->Attach(node);
+        }
         Base::OnAttach(node);
     }
 
     void Detach(const std::shared_ptr<RSRenderNode>& node) override
     {
         std::apply([&node](const auto&... props) { (props.value_->Detach(node), ...); }, properties_);
+        if (nextEffect_) {
+            nextEffect_->Detach(node);
+        }
         Base::OnDetach(node);
     }
 
@@ -153,6 +170,9 @@ public:
     {
         std::apply(
             [&inType](const auto&... props) { (props.value_->SetModifierType(inType), ...); }, properties_);
+        if (nextEffect_) {
+            nextEffect_->SetModifierType(inType);
+        }
         Base::OnSetModifierType(inType);
     }
 private:

@@ -33,7 +33,7 @@ class GEVisualEffect;
 constexpr auto END_OF_CHAIN = static_cast<RSUIFilterTypeUnderlying>(RSUIFilterType::INVALID); // -1
 constexpr size_t FILTER_COUNT_LIMIT = 1000;
 
-class RSB_EXPORT RSNGRenderFilterBase : public RSNGRenderBase<RSNGRenderFilterBase> {
+class RSB_EXPORT RSNGRenderFilterBase : public RSNGRenderEffectBase<RSNGRenderFilterBase> {
 public:
     static std::shared_ptr<RSNGRenderFilterBase> Create(RSUIFilterType type);
 
@@ -47,24 +47,13 @@ public:
 
     virtual void SetModifierType(RSModifierType inType) = 0;
 
-    inline const std::shared_ptr<RSNGRenderFilterBase>& GetNextFilter() const
-    {
-        return nextFilter_;
-    }
-
-    size_t GetFilterCount() const;
-
 protected:
     bool OnMarshalling(Parcel& parcel) const override;
     void OnAttach(const std::shared_ptr<RSRenderNode>& node) override;
     void OnDetach(const std::shared_ptr<RSRenderNode>& node) override;
     void OnSetModifierType(RSModifierType inType) override;
 
-    std::shared_ptr<RSNGRenderFilterBase> nextFilter_ = nullptr;
-
 private:
-    void SetNextFilter(const std::shared_ptr<RSNGRenderFilterBase>& nextFilter);
-
     friend class RSNGFilterBase;
 };
 

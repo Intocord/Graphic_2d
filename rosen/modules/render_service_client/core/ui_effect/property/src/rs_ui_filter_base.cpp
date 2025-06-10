@@ -102,7 +102,7 @@ bool RSNGFilterBase::Append(const std::shared_ptr<RSNGFilterBase>& filter)
         return true;
     }
 
-    if (filter.get() == this || filter->GetNextFilter()) {
+    if (filter.get() == this || filter->GetNextEffect()) {
         ROSEN_LOGE("Append failed, only single filter not same with head is allowed to append");
         return false;
     }

@@ -52,9 +52,9 @@ std::shared_ptr<RSNGRenderFilterBase> RSNGRenderFilterBase::Create(RSUIFilterTyp
     return it != creatorLUT.end() ? it->second() : nullptr;
 }
 
-void RSNGRenderFilterBase::SetNextFilter(const std::shared_ptr<RSNGRenderFilterBase>& nextFilter)
+void RSNGRenderFilterBase::SetNextEffect(const std::shared_ptr<RSNGRenderFilterBase>& nextFilter)
 {
-    nextFilter_ = nextFilter;
+    nextEffect_ = nextFilter;
 }
 
 [[nodiscard]] bool RSNGRenderFilterBase::Unmarshalling(Parcel& parcel, std::shared_ptr<RSNGRenderFilterBase>& val)
@@ -81,7 +81,7 @@ void RSNGRenderFilterBase::SetNextFilter(const std::shared_ptr<RSNGRenderFilterB
         if (!current) {
             head = filter;
         } else {
-            current->SetNextFilter(filter);
+            current->SetNextEffect(filter);
         }
         current = filter;
     }
@@ -99,37 +99,37 @@ void RSNGRenderFilterBase::Dump(std::string& out) const
     out += RSUIFilterHelper::GetFilterTypeString(GetType());
     out += descStr;
     DumpProperty(out);
-    if (nextFilter_) {
+    if (nextEffect_) {
         out += splitStr;
-        nextFilter_->Dump(out);
+        nextEffect_->Dump(out);
     }
 }
 
-size_t RSNGRenderFilterBase::GetFilterCount() const
+size_t RSNGRenderFilterBase::GetEffectCount() const
 {
     size_t count = 1;
-    auto current = nextFilter_;
+    auto current = nextEffect_;
     while (current && count < FILTER_COUNT_LIMIT) {
         count++;
-        current = current->nextFilter_;
+        current = current->nextEffect_;
     }
     if (count >= FILTER_COUNT_LIMIT) {
-        ROSEN_LOGW("RSNGRenderFilterBase: GetFilterCount exceeded the limit count");
+        ROSEN_LOGW("RSNGRenderFilterBase: GetEffectCount exceeded the limit count");
     }
     return count;
 }
 
 bool RSNGRenderFilterBase::OnMarshalling(Parcel& parcel) const
 {
-    auto count = GetFilterCount();
+    auto count = GetEffectCount();
     if (count > FILTER_COUNT_LIMIT) {
         // ROSEN_LOGE("RSNGRenderFilterBase: Marshalling filter count(%{public}d) exceed limit(%{public}d)",
         //     count, FILTER_COUNT_LIMIT);
         return false;
     }
 
-    if (nextFilter_) {
-        return nextFilter_->Marshalling(parcel);
+    if (nextEffect_) {
+        return nextEffect_->Marshalling(parcel);
     }
     
     return RSMarshallingHelper::Marshalling(parcel, END_OF_CHAIN);
@@ -137,23 +137,14 @@ bool RSNGRenderFilterBase::OnMarshalling(Parcel& parcel) const
 
 void RSNGRenderFilterBase::OnAttach(const std::shared_ptr<RSRenderNode>& node)
 {
-    if (nextFilter_) {
-        nextFilter_->Attach(node);
-    }
 }
 
 void RSNGRenderFilterBase::OnDetach(const std::shared_ptr<RSRenderNode>& node)
 {
-    if (nextFilter_) {
-        nextFilter_->Detach(node);
-    }
 }
 
 void RSNGRenderFilterBase::OnSetModifierType(RSModifierType inType)
 {
-    if (nextFilter_) {
-        nextFilter_->SetModifierType(inType);
-    }
 }
 
 // ===========================================================================

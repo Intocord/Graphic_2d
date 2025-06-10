@@ -24,9 +24,9 @@ namespace OHOS {
 namespace Rosen {
 
 template <typename Derived, typename ServerType>
-class RSNGRenderClientBase: public std::enable_shared_from_this<Derived> {
+class RSNGRenderEffectClientBase: public std::enable_shared_from_this<Derived> {
 public:
-    virtual ~RSNGRenderClientBase();
+    virtual ~RSNGRenderEffectClientBase();
     virtual RSUIFilterType GetType() const = 0;
     // TODO: Give a better name for the generalization of GetRenderFilter(),
     //       then refactor RSNGFilterBase and RSNGFilterTemplate
@@ -54,8 +54,8 @@ namespace {
 
 template <typename Base, typename ServerType, RSUIFilterType Type, typename... PropertyTags>
 class RSNGRenderClientTemplate: public Base {
-    static_assert(std::is_base_of_v<RSNGRenderClientBase<Base, ServerType>, Base>,
-        "RSNGRenderClientTemplate: Base must be a subclass of RSNGRenderClientBase<Base>");
+    static_assert(std::is_base_of_v<RSNGRenderEffectClientBase<Base, ServerType>, Base>,
+        "RSNGRenderClientTemplate: Base must be a subclass of RSNGRenderEffectClientBase<Base>");
     static_assert(Type != RSUIFilterType::INVALID,
         "RSNGRenderClientTemplate: Type cannot be INVALID");
 public:
