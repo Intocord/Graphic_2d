@@ -714,7 +714,9 @@ void RSRenderProperty<std::shared_ptr<RSNGRenderFilterBase>>::OnAttach()
     if (!node) {
         return;
     }
-    stagingValue_->Attach(node);
+    if (stagingValue_) {
+        stagingValue_->Attach(node);
+    }
 }
 
 template<>
@@ -724,7 +726,9 @@ void RSRenderProperty<std::shared_ptr<RSNGRenderFilterBase>>::OnDetach()
     if (!node) {
         return;
     }
-    stagingValue_->Detach(node);
+    if (stagingValue_) {
+        stagingValue_->Detach(node);
+    }
 }
 
 template<>

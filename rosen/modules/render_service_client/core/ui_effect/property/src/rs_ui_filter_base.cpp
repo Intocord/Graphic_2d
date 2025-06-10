@@ -45,19 +45,6 @@ static std::unordered_map<RSUIFilterType, FilterCreator> creatorLUT = {
 };
 
 namespace {
-std::shared_ptr<RSNGFilterBase> ConvertBlurFilterPara(std::shared_ptr<FilterPara> filterPara)
-{
-    auto filter = RSNGFilterBase::Create(RSUIFilterType::BLUR);
-    if (filter == nullptr || filterPara == nullptr) {
-        return nullptr;
-    }
-    auto blurFilter = std::static_pointer_cast<RSNGBlurFilter>(filter);
-    auto blurFilterPara = std::static_pointer_cast<FilterBlurPara>(filterPara);
-    blurFilter->Setter<BlurRadiusXTag>(blurFilterPara->GetRadius());
-    blurFilter->Setter<BlurRadiusYTag>(blurFilterPara->GetRadius());
-    return blurFilter;
-}
-
 std::shared_ptr<RSNGFilterBase> ConvertDisplacementDistortFilterPara(std::shared_ptr<FilterPara> filterPara)
 {
     auto filter = RSNGFilterBase::Create(RSUIFilterType::DISPLACEMENT_DISTORT);
@@ -89,7 +76,6 @@ std::shared_ptr<RSNGFilterBase> ConvertEdgeLightFilterPara(std::shared_ptr<Filte
 }
 
 static std::unordered_map<FilterPara::ParaType, FilterConvertor> convertorLUT = {
-    { FilterPara::ParaType::BLUR, ConvertBlurFilterPara },
     { FilterPara::ParaType::DISPLACEMENT_DISTORT, ConvertDisplacementDistortFilterPara },
     { FilterPara::ParaType::EDGE_LIGHT, ConvertEdgeLightFilterPara },
 };
