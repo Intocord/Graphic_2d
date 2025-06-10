@@ -112,6 +112,10 @@ enum class RSUIFilterType : int16_t {
     DISPERSION_RED_OFFSET, // Vector2f
     DISPERSION_GREEN_OFFSET, // Vector2f
     DISPERSION_BLUE_OFFSET, // Vector2f
+
+    // variable radius blur value type
+    VARIABLE_RADIUS_BLUR,
+    VARIABLE_RADIUS_BLUR_RADIUS, // float
 };
 
 namespace Drawing {

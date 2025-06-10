@@ -169,6 +169,7 @@ napi_value FilterNapi::CreateFilter(napi_env env, napi_callback_info info)
         DECLARE_NAPI_FUNCTION("bezierWarp", SetBezierWarp),
         DECLARE_NAPI_FUNCTION("maskDispersion", SetMaskDispersion),
         DECLARE_NAPI_FUNCTION("hdrBrightnessRatio", SetHDRBrightnessRatio),
+        DECLARE_NAPI_FUNCTION("variableRadiusBlur", SetVariableRadiusBlur),
     };
     status = napi_define_properties(env, object, sizeof(resultFuncs) / sizeof(resultFuncs[0]), resultFuncs);
     UIEFFECT_NAPI_CHECK_RET_DELETE_POINTER(status == napi_ok, nullptr, filterObj,
@@ -918,6 +919,51 @@ Drawing::TileMode FilterNapi::ParserArgumentType(napi_env env, napi_value argv)
     }
 
     return Drawing::TileMode::CLAMP;
+}
+
+napi_value FilterNapi::SetVariableRadiusBlur(napi_env env, napi_callback_info info)
+{
+    if (!UIEffectNapiUtils::IsSystemApp()) {
+        FILTER_LOG_E("SetVariableRadiusBlur not system app");
+        napi_throw_error(env, std::to_string(ERR_NOT_SYSTEM_APP).c_str(),
+            "FilterNapi SetVariableRadiusBlur failed, is not system app");
+        return nullptr;
+    }
+    static const size_t requireArgc = NUM_2;
+    size_t realArgc = NUM_2;
+    napi_value result = nullptr;
+    napi_get_undefined(env, &result);
+    napi_status status;
+    napi_value argv[requireArgc] = {0};
+    napi_value thisVar = nullptr;
+    UIEFFECT_JS_ARGS(env, info, status, realArgc, argv, thisVar);
+    UIEFFECT_NAPI_CHECK_RET_D(status == napi_ok && requireArgc == realArgc, nullptr,
+        FILTER_LOG_E("FilterNapi SetVariableRadiusBlur parsing input fail"));
+
+    auto para = std::make_shared<VariableRadiusPara>();
+
+    float blurRadius = 0.0f;
+
+    if (UIEffectNapiUtils::GetType(env, argv[NUM_0]) == napi_number) {
+        double tmp = 0.0;
+        if (napi_get_value_double(env, argv[NUM_0], &tmp) == napi_ok) {
+            blurRadius = static_cast<float>(tmp);
+        }
+    }
+    para->SetBlurRadius(blurRadius);
+
+    Mask* mask = nullptr;
+    status = napi_unwrap(env, argv[NUM_1], reinterpret_cast<void**>(&mask));
+    UIEFFECT_NAPI_CHECK_RET_D(status == napi_ok && mask != nullptr, nullptr,
+        FILTER_LOG_E("FilterNapi SetVariableRadiusBlur unwrap mask fail"));
+    para->SetMask(mask->GetMaskPara());
+
+    Filter* filterObj = nullptr;
+    status = napi_unwrap(env, thisVar, reinterpret_cast<vois**>(&filterObj));
+    UIEFFECT_NAPI_CHECK_RET_D(status == napi_ok && filterObj != nullptr, nullptr
+       FILTER_LOG_E("FilterNapi SetVariableRadiusBlur unwrap filterObj fail") );
+    filterObj->AddPara(para);
+    return thisVar;
 }
 
 }  // namespace Rosen
