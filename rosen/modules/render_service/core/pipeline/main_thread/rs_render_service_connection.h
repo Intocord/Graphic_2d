@@ -412,6 +412,8 @@ private:
 
     ErrCode GetBehindWindowFilterEnabled(bool& enabled) override;
 
+    int32_t GetPidGpuMemoryInMB(int32_t pid, float &gpuMemInMB) override;
+
     pid_t remotePid_;
     wptr<RSRenderService> renderService_;
     RSMainThread* mainThread_ = nullptr;
