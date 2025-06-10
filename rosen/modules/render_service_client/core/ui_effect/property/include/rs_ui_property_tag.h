@@ -71,7 +71,7 @@ using RSAnimatablePropertyTag  = PropertyTagBase<Name, RSAnimatableProperty<T>>;
     using EffectName##PropName##Tag = RSPropertyTag<Type, EffectName##PropName##Name>
 
 class RSNGMaskBase;
-#define MaskPtr std::shared_ptr<RSNGMaskBase>;
+#define MaskPtr std::shared_ptr<RSNGMaskBase>
 
 DECLARE_ANIM_PROPERTY_TAG(Blur, RadiusX, float);
 DECLARE_ANIM_PROPERTY_TAG(Blur, RadiusY, float);
