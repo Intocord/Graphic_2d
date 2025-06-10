@@ -23,6 +23,10 @@
 #include "pixel_map.h"
 #include "platform/common/rs_log.h"
 
+#if defined(ROSEN_OHOS) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
+#include "surface_buffer.h"
+#endif
+
 namespace OHOS {
 namespace Rosen {
 namespace CommonTools {
@@ -36,7 +40,7 @@ std::string GetLocalTime()
 
     std::stringstream ss;
     int millSecondWidth = 3; // millsecond width
-    ss << std::put_time(tm, "%Y-%m-%d %H_%M_%S.") << std::setfill('0') << std::setw(millSecondWidth) << ms.count();
+    ss << std::put_time(tm, "%Y-%m-%d_%H_%M_%S.") << std::setfill('0') << std::setw(millSecondWidth) << ms.count();
     return ss.str();
 }
 
@@ -58,6 +62,32 @@ void SavePixelmapToFile(const std::shared_ptr<Media::PixelMap>& pixelMap, const 
     outfile.close();
     RS_LOGI("SavePixelmapToFile write success, path=%{public}s", fileName.c_str());
 }
+
+#if defined(ROSEN_OHOS) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
+void SaveSurfaceBufferToFile(sptr<SurfaceBuffer> surfaceBuffer, const std::string& outPath)
+{
+    if (!surfaceBuffer) {
+        RS_LOGE("SaveSurfaceBufferToFile error invalid surfaceBuffer");
+        return;
+    }
+    std::string filePath = outPath;
+    filePath += GetLocalTime();
+    filePath += "_w";
+    filePath += std::to_string(surfaceBuffer->GetWidth());
+    filePath += "_h";
+    filePath += std::to_string(surfaceBuffer->GetHeight());
+    filePath += "_sb.dat";
+    std::ofstream outfileStream(filePath, std::fstream::out);
+    if (!outfileStream.is_open()) {
+        RS_LOGE("SaveSurfaceBufferToFile write error, path=%{public}s", filePath.c_str());
+        return;
+    }
+    outfileStream.write(static_cast<const char*>(surfaceBuffer->GetVirAddr()), surfaceBuffer->GetBufferHandle()->size);
+    outfileStream.flush();
+    outfileStream.close();
+    RS_LOGI("SaveSurfaceBufferToFile write success, path=%{public}s", filePath.c_str());
 }
+#endif
+} // namespace CommonTools
 } // namespace Rosen
 } // namespace OHOS

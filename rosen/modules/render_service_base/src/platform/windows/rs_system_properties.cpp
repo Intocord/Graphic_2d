@@ -492,6 +492,11 @@ bool RSSystemProperties::GetDumpUICaptureEnabled()
     return false;
 }
 
+bool RSSystemProperties::GetDumpXComponentTextureEnabled()
+{
+    return false;
+}
+
 bool RSSystemProperties::GetDumpUIPixelmapEnabled()
 {
     return false;

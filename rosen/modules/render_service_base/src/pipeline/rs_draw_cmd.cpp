@@ -1458,6 +1458,12 @@ void DrawSurfaceBufferOpItem::DrawWithVulkan(Canvas* canvas)
             OnAfterAcquireBuffer();
         }
     }
+#ifdef ROSEN_OHOS
+    if (RSSystemProperties::GetDumpXComponentTextureEnabled()) {
+        CommonTools::SaveSurfaceBufferToFile(surfaceBufferInfo_.surfaceBuffer_,
+            "/data/xc_");
+    }
+#endif
     auto backendTexture = NativeBufferUtils::MakeBackendTextureFromNativeBuffer(nativeWindowBuffer_,
         surfaceBufferInfo_.surfaceBuffer_->GetWidth(), surfaceBufferInfo_.surfaceBuffer_->GetHeight());
     if (!backendTexture.IsValid()) {
@@ -1503,6 +1509,12 @@ void DrawSurfaceBufferOpItem::DrawWithGles(Canvas* canvas)
             OnAfterAcquireBuffer();
         }
     }
+#ifdef ROSEN_OHOS
+    if (RSSystemProperties::GetDumpXComponentTextureEnabled()) {
+        CommonTools::SaveSurfaceBufferToFile(surfaceBufferInfo_.surfaceBuffer_,
+            "/data/xc_");
+    }
+#endif
     if (!CreateEglTextureId()) {
         return;
     }

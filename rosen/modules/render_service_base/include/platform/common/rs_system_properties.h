@@ -322,6 +322,7 @@ public:
 
     static bool GetDumpUICaptureEnabled();
     static bool GetDumpUIPixelmapEnabled();
+    static bool GetDumpXComponentTextureEnabled();
     static bool GetDumpImgEnabled();
 
     static bool GetTransactionTerminateEnabled();
