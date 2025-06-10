@@ -58,7 +58,7 @@
 #include "render/rs_render_water_ripple_filter.h"
 #include "render/rs_fly_out_shader_filter.h"
 #include "render/rs_distortion_shader_filter.h"
-#include "render/rs_content_light_filter.h"
+#include "render/rs_render_content_light_filter.h"
 #include "drawable/rs_property_drawable_utils.h"
 
 
@@ -3728,7 +3728,8 @@ void RSProperties::GenerateContentLightFilter()
         ROSEN_LOGE("RSProperties::GenerateContentLightFilter ContentLightFilter not found.");
         return;
     }
-    contentLight->matrix_ = boundsGeo_->GetMatrix();
+    auto derivedLight = std::static_pointer_cast<RSRenderContentLightFilterPara>(contentLight);
+    derivedLight->SetMatrix(boundsGeo_->GetMatrix());
     if (!contentLight->ParseFilterValues()) {
         return;
     }

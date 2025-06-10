@@ -34,6 +34,8 @@ public:
 
     virtual bool ReadFromParcel(Parcel& parcel) override;
 
+    bool ParseFilterValues() override;
+
     static std::shared_ptr<RSRenderPropertyBase> CreateRenderProperty(RSUIFilterType type);
 
     virtual std::vector<std::shared_ptr<RSRenderPropertyBase>> GetLeafRenderProperties() override;
@@ -42,12 +44,19 @@ public:
 
     const Vector4f& GetLightColor() const;
 
-    const float& GetLightIntensity() const;
+    float GetLightIntensity() const;
+
+    const Drawing::Matrix& GetMatrix(const Drawing::Matrix& matrix) const;
+
+    void SetMatrix(const Drawing::Matrix& matrix)
+    {
+        matrix_ = matrix;
+    }
 private:
     Vector3f lightPosition_;
     Vector4f lightColor_;
     float lightIntensity_;
-    Drawing::Matrix Matrix_;
+    Drawing::Matrix matrix_;
 };
 } // namespace Rosen
 } // namespace OHOS

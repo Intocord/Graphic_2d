@@ -80,7 +80,7 @@ std::shared_ptr<RSRenderFilterParaBase> RSUIContentLightFilterPara::CreateRSRend
     auto frProperty = std::make_shared<RSRenderContentLightFilterPara>(id_);
     if (!CreateRenderFilterLightPosition(frProperty, RSUIFilterType::LIGHT_POSITION) ||
         !CreateRenderFilterLightColor(frProperty, RSUIFilterType::LIGHT_COLOR) ||
-        !CreateRenderFilterLightIntensity(frProperty, RSUIFilterType::LIGHT_INTENSITY) ||) {
+        !CreateRenderFilterLightIntensity(frProperty, RSUIFilterType::LIGHT_INTENSITY)) {
         return nullptr;
     }
     return frProperty;
