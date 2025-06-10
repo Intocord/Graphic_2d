@@ -34,6 +34,7 @@ group("unittest") {
     ":RSProcessorFactoryTest",
     ":RSRealtimeRefreshRateManagerTest",
     ":RSRenderEngineTest",
+    ":RSRenderServiceConnectionTest",
     ":RSRenderServiceListenerTest",
     ":RSRenderServiceUnitTest",
     ":RSRenderServiceVisitorTest",
@@ -1109,6 +1110,24 @@ ohos_unittest("RSUniHwcVisitorTest") {
       "video_processing_engine:videoprocessingengine",
     ]
   }
+}
+
+## Build RSRenderServiceConnectionTest
+ohos_unittest("RSRenderServiceConnectionTest") {
+  module_out_path = module_output_path
+  sources = [
+    "main_thread/rs_render_service_connection_test.cpp",
+  ]
+  deps = [ ":rs_test_common" ]
+  external_deps = [
+    "c_utils:utils",
+    "hilog:libhilog",
+  ]
+  if (defined(global_parts_info) && defined(global_parts_info.sensors_sensor)) {
+    external_deps += [ "sensor:sensor_interface_native" ]
+  }
+  defines = []
+  defines += gpu_defines
 }
 
 ## Build rs_test_common.a {{{
