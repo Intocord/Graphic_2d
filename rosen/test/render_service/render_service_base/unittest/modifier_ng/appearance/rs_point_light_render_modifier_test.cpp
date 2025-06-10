@@ -55,11 +55,11 @@ HWTEST_F(RSPointLightRenderModifierNGTypeTest, RSPointLightRenderModifierTest, T
     RSProperties properties;
     EXPECT_EQ(modifier.GetType(), ModifierNG::RSModifierType::POINT_LIGHT);
     modifier.ResetProperties(properties);
-    EXPECT_TRUE(properties.GetLightIntensity(), 0.0f);
-    EXPECT_TRUE(properties.GetLightColor(), RgbPalette::White());
-    EXPECT_TRUE(properties.GetLightPosition(), Vector4f());
-    EXPECT_TRUE(properties.GetIlluminatedBorderWidth(), 0.0f);
-    EXPECT_TRUE(properties.GetIlluminatedType(), 0);
-    EXPECT_TRUE(properties.GetBloom(), 0.0f);
+    EXPECT_EQ(properties.GetLightIntensity(), 0.0f);
+    EXPECT_EQ(properties.GetLightColor(), RgbPalette::White());
+    EXPECT_EQ(properties.GetLightPosition(), Vector4f());
+    EXPECT_EQ(properties.GetIlluminatedBorderWidth(), 0.0f);
+    EXPECT_EQ(properties.GetIlluminatedType(), 0);
+    EXPECT_EQ(properties.GetBloom(), 0.0f);
 }
 } // namespace OHOS::Rosen

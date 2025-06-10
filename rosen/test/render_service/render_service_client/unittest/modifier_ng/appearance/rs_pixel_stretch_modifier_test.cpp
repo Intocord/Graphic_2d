@@ -40,8 +40,8 @@ public:
 };
 
 /**
- * @tc.name: RSBorderModifierTest
- * @tc.desc: Test Set/Get functions of RSBorderModifier
+ * @tc.name: RSPixelStretchModifierTest
+ * @tc.desc: Test Set/Get functions of RSPixelStretchModifier
  * @tc.type: FUNC
  */
 HWTEST_F(RSPixelStretchModifierNGTypeTest, RSPixelStretchModifierTest, TestSize.Level1)
@@ -49,7 +49,7 @@ HWTEST_F(RSPixelStretchModifierNGTypeTest, RSPixelStretchModifierTest, TestSize.
 
     std::shared_ptr<ModifierNG::RSPixelStretchModifier> modifier = std::make_shared<ModifierNG::RSPixelStretchModifier>();
 
-    EXPECT_EQ(modifier->GetType(), ModifierNG::RSModifierType::PARTICLE_EFFECT);
+    EXPECT_EQ(modifier->GetType(), ModifierNG::RSModifierType::PIXEL_STRETCH);
 
     Vector4f pixelStretchSize(1.0f, 2.0f, 3.0f, 4.0f);
     modifier->SetPixelStretchSize(pixelStretchSize);

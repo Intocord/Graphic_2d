@@ -45,7 +45,7 @@ public:
  */
 HWTEST_F(RSFrameRenderModifierNGTypeTest, RSFrameRenderModifierTest, TestSize.Level1)
 {
-    RSFramRenderModifier modifier;
+    RSFrameRenderModifier modifier;
     EXPECT_EQ(modifier.GetType(), ModifierNG::RSModifierType::FRAME);
 }
 } // namespace OHOS::Rosen
