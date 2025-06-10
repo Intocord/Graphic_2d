@@ -17,9 +17,10 @@
 #define RENDER_SERVICE_BASE_RENDER_FILTER_BASE_H
 #include "draw/canvas.h"
 #include "effect/runtime_shader_builder.h"
-#include "modifier/rs_render_property.h"
 #include "render/rs_filter.h"
 #include "transaction/rs_marshalling_helper.h"
+#include "render/rs_render_property_tag.h"
+#include "render/rs_render_template.h"
 namespace OHOS {
 namespace Rosen {
 class RSRenderNode;
@@ -29,334 +30,28 @@ class GEVisualEffectContainer;
 class GEVisualEffect;
 } // namespace Drawing
 
-template<const char* Name, class PropertyType>
-struct RenderPropertyTagBase {
-    using ValueType = typename PropertyType::ValueType;
-    static constexpr const char* NAME = Name;
-    std::shared_ptr<PropertyType> value_ = std::make_shared<PropertyType>();
-};
-
-template<typename T, const char* Name>
-using RSRenderPropertyTag = RenderPropertyTagBase<Name, RSRenderProperty<T>>;
-template<typename T, const char* Name>
-using RSRenderAnimatablePropertyTag  = RenderPropertyTagBase<Name, RSRenderAnimatableProperty<T>>;
-
-// TODO fix后用 .in文件把宏在两处展开
-#define DECLARE_ANIM_PROPERTY_TAG(EffectName, PropName, Type) \
-    inline static constexpr char EffectName##PropName##Name[] = #EffectName "_" #PropName; \
-    using EffectName##PropName##RenderTag = RSRenderAnimatablePropertyTag<Type, EffectName##PropName##Name>
-
-#define DECLARE_NOANIM_PROPERTY_TAG(EffectName, PropName, Type) \
-    inline static constexpr char EffectName##PropName##Name[] = #EffectName "_" #PropName; \
-    using EffectName##PropName##RenderTag = RSRenderPropertyTag<Type, EffectName##PropName##Name>
-
-DECLARE_ANIM_PROPERTY_TAG(Blur, RadiusX, float);
-DECLARE_ANIM_PROPERTY_TAG(Blur, RadiusY, float);
-DECLARE_ANIM_PROPERTY_TAG(DispDistort, Factor, Vector2f);
-// DECLARE_ANIM_PROPERTY_TAG(DispDistort, Mask, std::shared_ptr<RSRenderMask>);
-DECLARE_NOANIM_PROPERTY_TAG(SoundWave, ColorA, Vector4f);
-DECLARE_NOANIM_PROPERTY_TAG(SoundWave, ColorB, Vector4f);
-DECLARE_NOANIM_PROPERTY_TAG(SoundWave, ColorC, Vector4f);
-DECLARE_ANIM_PROPERTY_TAG(SoundWave, ColorProgress, float);
-DECLARE_ANIM_PROPERTY_TAG(SoundWave, CenterBrightness, float);
-DECLARE_ANIM_PROPERTY_TAG(SoundWave, Intensity, float);
-DECLARE_ANIM_PROPERTY_TAG(SoundWave, AlphaA, float);
-DECLARE_ANIM_PROPERTY_TAG(SoundWave, AlphaB, float);
-DECLARE_ANIM_PROPERTY_TAG(SoundWave, ProgressA, float);
-DECLARE_ANIM_PROPERTY_TAG(SoundWave, ProgressB, float);
-DECLARE_ANIM_PROPERTY_TAG(EdgeLight, Color, Vector4f);
-DECLARE_ANIM_PROPERTY_TAG(EdgeLight, Alpha, float);
-DECLARE_ANIM_PROPERTY_TAG(ColorGradient, Color, Vector4f);
-DECLARE_ANIM_PROPERTY_TAG(ColorGradient, Position, Vector2f);
-DECLARE_ANIM_PROPERTY_TAG(ColorGradient, Strength, float);
-// DECLARE_NOANIM_PROPERTY_TAG(EdgeLight, Mask, std::shared_ptr<RSMaskBase>);
-DECLARE_ANIM_PROPERTY_TAG(Dispersion, Opacity, float);
-DECLARE_ANIM_PROPERTY_TAG(Dispersion, RedOffset, Vector2f);
-DECLARE_ANIM_PROPERTY_TAG(Dispersion, GreenOffset, Vector2f);
-DECLARE_ANIM_PROPERTY_TAG(Dispersion, BlueOffset, Vector2f);
-// DECLARE_NOANIM_PROPERTY_TAG(Dispersion, Mask, std::shared_ptr<RSNGMaskBase>);
-DECLARE_ANIM_PROPERTY_TAG(BezierWarp, ControlPoint0, Vector2f);
-DECLARE_ANIM_PROPERTY_TAG(BezierWarp, ControlPoint1, Vector2f);
-DECLARE_ANIM_PROPERTY_TAG(BezierWarp, ControlPoint2, Vector2f);
-DECLARE_ANIM_PROPERTY_TAG(BezierWarp, ControlPoint3, Vector2f);
-DECLARE_ANIM_PROPERTY_TAG(BezierWarp, ControlPoint4, Vector2f);
-DECLARE_ANIM_PROPERTY_TAG(BezierWarp, ControlPoint5, Vector2f);
-DECLARE_ANIM_PROPERTY_TAG(BezierWarp, ControlPoint6, Vector2f);
-DECLARE_ANIM_PROPERTY_TAG(BezierWarp, ControlPoint7, Vector2f);
-DECLARE_ANIM_PROPERTY_TAG(BezierWarp, ControlPoint8, Vector2f);
-DECLARE_ANIM_PROPERTY_TAG(BezierWarp, ControlPoint9, Vector2f);
-DECLARE_ANIM_PROPERTY_TAG(BezierWarp, ControlPoint10, Vector2f);
-DECLARE_ANIM_PROPERTY_TAG(BezierWarp, ControlPoint11, Vector2f);
-
-#undef DECLARE_ANIM_PROPERTY_TAG
-#undef DECLARE_NOANIM_PROPERTY_TAG
-// ===========================================================================
-
-enum class RSUIFilterType : int16_t {
-    INVALID = -1,
-    NONE = 0,
-    // filter type
-    BLUR,
-    PIXEL_STRETCH,
-    WATER_RIPPLE,
-    FLY_OUT,
-    DISTORT,
-    RADIUS_GRADIENT_BLUR,
-    COLOR_GRADIENT,
-    DISPLACEMENT_DISTORT,
-    SOUND_WAVE,
-    EDGE_LIGHT,
-    BEZIER_WARP,
-    DISPERSION,
-
-    AIBAR,
-    GREY,
-    MATERIAL,
-    MAGNIFIER,
-    MESA,
-    MASK_COLOR,
-    KAWASE,
-    LIGHT_BLUR,
-    LINEAR_GRADIENT_BLUR,
-    ALWAYS_SNAPSHOT,
-    // mask type
-    RIPPLE_MASK,
-    RADIAL_GRADIENT_MASK,
-    PIXEL_MAP_MASK,
-
-    // value type
-    BLUR_RADIUS_X,  // float
-    BLUR_RADIUS_Y,  // float
-
-    // value type
-    RIPPLE_MASK_CENTER, // Vector2f
-    RIPPLE_MASK_RADIUS, // float
-    RIPPLE_MASK_WIDTH, // float
-    RIPPLE_MASK_WIDTH_CENTER_OFFSET, // float
-    DISPLACEMENT_DISTORT_FACTOR, // Vector2f
-
-    // value type
-    COLOR_GRADIENT_COLOR, // vector<float>
-    COLOR_GRADIENT_POSITION, // vector<float>
-    COLOR_GRADIENT_STRENGTH, // vector<float>
-
-    //value type
-    SOUND_WAVE_COLOR_A, //RSCOLOR
-    SOUND_WAVE_COLOR_B, //RSCOLOR
-    SOUND_WAVE_COLOR_C, //RSCOLOR
-    SOUND_WAVE_COLOR_PROGRESS, //float
-    SOUND_INTENSITY, //float
-    SHOCK_WAVE_ALPHA_A, //float
-    SHOCK_WAVE_ALPHA_B, //float
-    SHOCK_WAVE_PROGRESS_A, //float
-    SHOCK_WAVE_PROGRESS_B, //float
-    SHOCK_WAVE_TOTAL_ALPHA, //float
-
-    // edge light value type
-    EDGE_LIGHT_ALPHA, // float
-    EDGE_LIGHT_COLOR, // Vector4f
-
-    // bezier warp value type
-    BEZIER_CONTROL_POINT0, // Vector2f
-    BEZIER_CONTROL_POINT1, // Vector2f
-    BEZIER_CONTROL_POINT2, // Vector2f
-    BEZIER_CONTROL_POINT3, // Vector2f
-    BEZIER_CONTROL_POINT4, // Vector2f
-    BEZIER_CONTROL_POINT5, // Vector2f
-    BEZIER_CONTROL_POINT6, // Vector2f
-    BEZIER_CONTROL_POINT7, // Vector2f
-    BEZIER_CONTROL_POINT8, // Vector2f
-    BEZIER_CONTROL_POINT9, // Vector2f
-    BEZIER_CONTROL_POINT10, // Vector2f
-    BEZIER_CONTROL_POINT11, // Vector2f
-    
-    // pixel map mask value type
-    PIXEL_MAP_MASK_PIXEL_MAP, // Media::PixelMap
-    PIXEL_MAP_MASK_SRC, // Vector4f
-    PIXEL_MAP_MASK_DST, // Vector4f
-    PIXEL_MAP_MASK_FILL_COLOR, // Vector4f
-
-    // dispersion value type
-    DISPERSION_OPACITY, // float
-    DISPERSION_RED_OFFSET, // Vector2f
-    DISPERSION_GREEN_OFFSET, // Vector2f
-    DISPERSION_BLUE_OFFSET, // Vector2f
-};
-
-using RSUIFilterTypeUnderlying = std::underlying_type<RSUIFilterType>::type;
 constexpr auto END_OF_CHAIN = static_cast<RSUIFilterTypeUnderlying>(RSUIFilterType::INVALID); // -1
 constexpr size_t FILTER_COUNT_LIMIT = 1000;
 
-class RSB_EXPORT RSNGRenderFilterBase : std::enable_shared_from_this<RSNGRenderFilterBase> {
+class RSB_EXPORT RSNGRenderFilterBase : public RSNGRenderEffectBase<RSNGRenderFilterBase> {
 public:
-    virtual ~RSNGRenderFilterBase() = default;
-
     static std::shared_ptr<RSNGRenderFilterBase> Create(RSUIFilterType type);
-
-    virtual RSUIFilterType GetType() const = 0;
-
-    virtual bool Marshalling(Parcel& parcel) const = 0;
 
     [[nodiscard]] static bool Unmarshalling(Parcel& parcel, std::shared_ptr<RSNGRenderFilterBase>& val);
 
     void Dump(std::string& out) const;
 
-    virtual void Attach(const std::shared_ptr<RSRenderNode>& node) = 0;
-
-    virtual void Detach(const std::shared_ptr<RSRenderNode>& node) = 0;
-
-    virtual void SetModifierType(RSModifierType inType) = 0;
-
-    inline const std::shared_ptr<RSNGRenderFilterBase>& GetNextFilter() const
-    {
-        return nextFilter_;
-    }
-
-    size_t GetFilterCount() const;
-
 protected:
-    [[nodiscard]] virtual bool OnUnmarshalling(Parcel& parcel) = 0;
-    virtual void DumpProperty(std::string& out) const {}
-
-    std::shared_ptr<RSNGRenderFilterBase> nextFilter_ = nullptr;
+    bool OnMarshalling(Parcel& parcel) const override;
+    size_t GetEffectCount() const override;
+    void SetNextEffect(const std::shared_ptr<RSNGRenderFilterBase>& nextEffect) override;
 
 private:
-    void SetNextFilter(const std::shared_ptr<RSNGRenderFilterBase>& nextFilter);
-
     friend class RSNGFilterBase;
 };
 
 template<RSUIFilterType Type, typename... PropertyTags>
-class RSB_EXPORT_TMP RSNGRenderFilterTemplate : public RSNGRenderFilterBase {
-    static_assert(Type != RSUIFilterType::INVALID);
-public:
-    RSNGRenderFilterTemplate() = default;
-    ~RSNGRenderFilterTemplate() override = default;
-    RSNGRenderFilterTemplate(const std::tuple<PropertyTags...>& properties) noexcept
-        : properties_(std::move(properties)) {}
-    RSUIFilterType GetType() const override
-    {
-        return Type;
-    }
-
-    template<typename Tag>
-    static constexpr bool Contains()
-    {
-        return (std::is_same_v<Tag, PropertyTags> || ...);
-    };
-
-    template<typename Tag>
-    constexpr const auto& Getter() const
-    {
-        static_assert(sizeof...(PropertyTags) > 0, "Cannot call Getter: No properties are defined in this group.");
-        static_assert(Contains<Tag>(), "Target property not registered.");
-        return std::get<Tag>(properties_).value_;
-    }
-
-    template<typename Tag>
-    constexpr void Setter(typename Tag::ValueType value)
-    {
-        static_assert(sizeof...(PropertyTags) > 0, "Cannot call Setter: No properties are defined in this group.");
-        static_assert(Contains<Tag>(), "Target property not registered.");
-        return std::get<Tag>(properties_).value_->Set(value);
-    }
-
-    template<typename Tag>
-    void Dump(std::string& out) const
-    {
-        out += Tag::NAME;
-        out += "[";
-        Getter<Tag>()->Dump(out);
-        out += "]";
-    }
-
-    bool Marshalling(Parcel& parcel) const override
-    {
-        auto count = GetFilterCount();
-        if (count >= FILTER_COUNT_LIMIT) {
-            return false;
-        }
-    
-        if (!RSMarshallingHelper::Marshalling(parcel, static_cast<RSUIFilterTypeUnderlying>(Type))) {
-            return false;
-        }
-
-        if (!std::apply(
-            [&](const auto&... props) { return (props.value_->Marshalling(parcel) && ...); }, properties_)) {
-            return false;
-        }
-
-        if (nextFilter_) {
-            return nextFilter_->Marshalling(parcel);
-        }
-    
-        return RSMarshallingHelper::Marshalling(parcel, END_OF_CHAIN);
-    }
-
-    [[nodiscard]] bool OnUnmarshalling(Parcel& parcel) override
-    {
-        auto unmarshalFunc = [&](auto& parcel, auto& property) {
-                // TODO 先Unmarshallingtype 比较Type再继续
-                // using PropertyTag = std::decay_t<decltype(property)>;
-                return RSMarshallingHelper::Unmarshalling(parcel, property.value_);
-            };
-        if (!std::apply(
-            [&](auto&... props) { return (unmarshalFunc(parcel, props) && ...); }, properties_)) {
-            // ROSEN_LOGE("RSNGRenderFilterTemplate: OnUnmarshalling properties failed with type %{public}d",
-            //     static_cast<RSUIFilterTypeUnderlying>(Type));
-            return false;
-        }
-    
-        return true;
-    }
-
-    void DumpProperty(std::string& out) const override
-    {
-        std::string startStr = "[";
-        std::string splitStr = ", ";
-        std::string endStr = "]";
-
-        out += startStr;
-        bool first = true;
-
-        auto dumpFunc = [&](auto& out, const auto& tag) {
-            if (!first) out += splitStr;
-            first = false;
-            Dump<std::decay_t<decltype(tag)>>(out);
-        };
-        std::apply([&](const auto&... props) { (dumpFunc(out, props), ...); }, properties_);
-        
-        out += endStr;
-    }
-
-    void Attach(const std::shared_ptr<RSRenderNode>& node) override
-    {
-        std::apply([&node](const auto&... props) { (props.value_->Attach(node), ...); }, properties_);
-        if (nextFilter_) {
-            nextFilter_->Attach(node);
-        }
-    }
-
-    void Detach(const std::shared_ptr<RSRenderNode>& node) override
-    {
-        std::apply([&node](const auto&... props) { (props.value_->Detach(node), ...); }, properties_);
-        if (nextFilter_) {
-            nextFilter_->Detach(node);
-        }
-    }
-
-    void SetModifierType(RSModifierType inType) override
-    {
-        std::apply(
-            [&inType](const auto&... props) { (props.value_->SetModifierType(inType), ...); }, properties_);
-        if (nextFilter_) {
-            nextFilter_->SetModifierType(inType);
-        }
-    }
-
-private:
-    std::tuple<PropertyTags...> properties_;
-};
+using RSNGRenderFilterTemplate = RSNGRenderTemplate<RSNGRenderFilterBase, Type, PropertyTags...>;
 
 class RSUIFilterHelper {
 public:
@@ -396,7 +91,8 @@ DECLARE_FILTER(Blur, BLUR,
 );
 
 DECLARE_FILTER(DispDistort, DISPLACEMENT_DISTORT,
-    ADD_PROPERTY_TAG(DispDistort, Factor)
+    ADD_PROPERTY_TAG(DispDistort, Factor),
+    ADD_PROPERTY_TAG(DispDistort, Mask)
 );
 
 DECLARE_FILTER(SoundWave, SOUND_WAVE,
@@ -424,7 +120,7 @@ DECLARE_FILTER(Dispersion, DISPERSION,
     ADD_PROPERTY_TAG(Dispersion, BlueOffset)
 );
 
-DECLARE_FILTER(BezierWarp, SOUND_WAVE,
+DECLARE_FILTER(BezierWarp, BEZIER_WARP,
     ADD_PROPERTY_TAG(BezierWarp, ControlPoint0),
     ADD_PROPERTY_TAG(BezierWarp, ControlPoint1),
     ADD_PROPERTY_TAG(BezierWarp, ControlPoint2),
