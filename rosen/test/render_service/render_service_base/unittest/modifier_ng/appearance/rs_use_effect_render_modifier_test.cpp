@@ -46,7 +46,7 @@ public:
  */
 HWTEST_F(RSUseEffectRenderModifierNGTypeTest, RSUseEffectRenderModifierTest, TestSize.Level1)
 {
-    RSShadowRenderModifier modifier;
+    RSUseEffectRenderModifier modifier;
     RSProperties properties;
     EXPECT_EQ(modifier.GetType(), ModifierNG::RSModifierType::USE_EFFECT);
     modifier.ResetProperties(properties);

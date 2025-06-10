@@ -51,7 +51,7 @@ HWTEST_F(RSBackgroundShaderModifierNGTypeTest, RSBackgroundShaderModifierTest, T
     EXPECT_EQ(modifier->GetType(), ModifierNG::RSModifierType::BACKGROUND_SHADER);
 
     EXPECT_EQ(modifier->GetBackgroundShader(), std::shared_ptr<RSShader>());
-    EXPECT_EQ(modifier->SetBackgroundShaderProgress(), 0.0f);
+    EXPECT_EQ(modifier->GetBackgroundShaderProgress(), 0.0f);
 
     auto shader = std::make_shared<RSShader>();
     modifier->SetBackgroundShader(shader);

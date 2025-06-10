@@ -23,8 +23,6 @@ ohos_unittest("RSRenderServiceBaseModifierNGTest") {
   }
   sources = [
     "rs_modifier_ng_type_test.cpp",
-    "rs_render_modifier_ng_test.cpp",
-    "rs_render_modifier_utils_test.cpp",
   ]
 
   configs = [

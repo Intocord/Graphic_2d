@@ -82,7 +82,7 @@ HWTEST_F(RSCompositingFilterModifierNGTypeTest, RSCompositingFilterModifierTest,
     modifier->SetHueRotate(hueRotateValue);
     EXPECT_EQ(modifier->GetHueRotate(), std::optional<float>(hueRotateValue));
 
-    Color colorBlendValue(16, 15, 14, 16)
+    Color colorBlendValue(16, 15, 14, 16);
     modifier->SetColorBlend(colorBlendValue);
     EXPECT_EQ(modifier->GetColorBlend(), std::optional<Color>(colorBlendValue));
 
