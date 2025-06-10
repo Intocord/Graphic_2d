@@ -1229,12 +1229,12 @@ GSError RSSurfaceNode::ReleaseBuffer(uint32_t sequence, sptr<SyncFence> fence)
     return ret;
 }
 
-void RSSurfaceNode::SetIsTransactionActiveGame(bool isActiveGame)
+void RSSurfaceNode::SetIsActiveGame(bool isActiveGame)
 {
     if (!consumerSurface_) {
         return;
     }
-    consumerSurface_->SetIsTransactionActiveGame(isActiveGame);
+    consumerSurface_->SetIsActiveGame(isActiveGame);
 }
 
 GSError RSSurfaceNode::GoBackground()

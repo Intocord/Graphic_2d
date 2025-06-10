@@ -23,6 +23,8 @@
 
 namespace OHOS {
 namespace Rosen {
+RSSurfaceNodeConsumerListener::~RSSurfaceNodeConsumerListener() {}
+
 RSSurfaceNodeConsumerListener::RSSurfaceNodeConsumerListener(std::weak_ptr<RSSurfaceNode>& surfaceNode)
     : surfaceNode_(surfaceNode)
 {}

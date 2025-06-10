@@ -434,9 +434,9 @@ public:
 
     virtual int32_t QueueTransaction(NodeId id, const RSTransactionConfig& config) = 0;
     virtual int32_t OnTunnelHandleChange(NodeId id, const sptr<SurfaceTunnelHandle>& handle) = 0;
-    virtual int32_t OnGoBackground(NodeId id);
-    virtual int32_t OnCleanCache(NodeId id);
-    virtual int32_t OnTransformChange(NodeId id);
+    virtual int32_t OnGoBackground(NodeId id) = 0;
+    virtual int32_t OnCleanCache(NodeId id) = 0;
+    virtual int32_t OnTransformChange(NodeId id) = 0;
     virtual int32_t OnDeleteBuffer(NodeId id, uint32_t bufferSeqNum, bool isForUniRedraw) = 0;
     virtual int32_t UpdateTransactionConfig(NodeId id, const RSTransactionManagerConfig& config) = 0;
 };

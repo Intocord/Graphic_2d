@@ -313,7 +313,7 @@ public:
 
     int32_t ConsumeAndUpdateBuffer();
     GSError ReleaseBuffer(uint32_t sequence, sptr<SyncFence> fence);
-    void SetIsTransactionActiveGame(bool isActiveGame);
+    void SetIsActiveGame(bool isActiveGame);
     GSError GoBackground();
     GSError SetDefaultWidthAndHeight(int32_t width, int32_t height);
     GSError OnSurfaceDump(std::string &result);

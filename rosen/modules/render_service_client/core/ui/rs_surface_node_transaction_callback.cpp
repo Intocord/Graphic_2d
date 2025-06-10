@@ -38,7 +38,7 @@ GSError RSSurfaceNodeTransactionCallback::OnCompleted(const OnCompleteRet& OnCom
         RS_LOGE("RSSurfaceNodeTransactionCallback node is nullptr");
         return GSERROR_INTERNAL;
     }
-    node->SetIsTransactionActiveGame(OnCompleteRet.isActiveGame);
+    node->SetIsActiveGame(OnCompleteRet.isActiveGame);
     auto ret = node->ReleaseBuffer(OnCompleteRet.bufferSeqNum, OnCompleteRet.releaseFence);
     return ret;
 }

@@ -535,7 +535,7 @@ int32_t RSRenderServiceConnection::CreateNodeAndTransactionManager(const RSSurfa
         }
         RS_LOGI("CreateNodeAndTransactionManager RegisterRenderNode id:%{public}" PRIu64 ", name:%{public}s",
             node->GetId(), node->GetName().c_str());
-        mainThread_->GetContext().GetMutableNodeMap().RegisterRenderNode(node);
+        mainThread->GetContext().GetMutableNodeMap().RegisterRenderNode(node);
     };
     if (config.isSync) {
         mainThread_->PostSyncTask(registerNode);
