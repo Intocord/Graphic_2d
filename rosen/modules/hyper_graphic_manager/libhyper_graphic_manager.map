@@ -221,6 +221,21 @@
       *HgmVSyncGeneratorController::HgmVSyncGeneratorController*;
       *HgmVSyncGeneratorController::~HgmVSyncGeneratorController*;
 
+      *PolicyConfigVisitorImpl::GetXmlData*;
+      *PolicyConfigVisitorImpl::PolicyConfigVisitorImpl*;
+      *PolicyConfigVisitorImpl::GetAceSceneDynamicSettingMap*;
+      *PolicyConfigVisitorImpl::GetRefreshRateModeName*;
+      *PolicyConfigVisitorImpl::SettingModeId2XmlModeId*;
+      *PolicyConfigVisitorImpl::XmlModeId2SettingModeId*;
+      *PolicyConfigVisitorImpl::GetAppStrategyConfigName*;
+      *PolicyConfigVisitorImpl::GetGameNodeName*;
+      *PolicyConfigVisitorImpl::GetAppStrategyConfig*;
+      *PolicyConfigVisitorImpl::GetScreenSetting*;
+      *PolicyConfigVisitorImpl::GetStrategyConfig*;
+      *PolicyConfigVisitorImpl::ChangeScreen*;
+      *PolicyConfigVisitorImpl::SetSettingModeId*;
+      *PolicyConfigVisitorImpl::~PolicyConfigVisitorImpl*;
+
       *HgmFrameVoter::HgmFrameVoter*;
       *HgmFrameVoter::GetVoters*;
       *HgmFrameVoter::GetVoterGamesEffective*;
