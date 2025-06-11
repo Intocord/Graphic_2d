@@ -166,6 +166,7 @@ public:
     static bool GetProfilerEnabled();
     static void SetProfilerDisabled();
     static bool GetInstantRecording();
+    static bool GetDumpBuffer();
     static bool GetProfilerPixelCheckMode();
     static void SetInstantRecording(bool flag);
     static uint32_t GetBetaRecordingMode();
@@ -367,6 +368,7 @@ public:
     static bool GetHybridRenderTextBlobEnabled();
     static bool GetHybridRenderSvgEnabled();
     static bool GetHybridRenderHmsymbolEnabled();
+    static bool GetTransactionManagerEnabled();
 
     static bool GetVKImageUseEnabled();
     static void SetBehindWindowFilterEnabled(bool enabled);

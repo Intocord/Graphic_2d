@@ -69,9 +69,8 @@ BufferDrawParam RSDividedRenderUtil::CreateBufferDrawParam(
     // (the canvas was moved to the node's left-top point correctly).
     params.dstRect = Drawing::Rect(0, 0, localBounds.GetWidth(), localBounds.GetHeight());
     auto surfaceHandler = node.GetRSSurfaceHandler();
-    const sptr<IConsumerSurface>& surface = surfaceHandler->GetConsumer();
     const sptr<SurfaceBuffer>& buffer = surfaceHandler->GetBuffer();
-    if (isClipHole || surface == nullptr || buffer == nullptr) {
+    if (isClipHole || buffer == nullptr) {
         return params;
     }
 
@@ -79,10 +78,10 @@ BufferDrawParam RSDividedRenderUtil::CreateBufferDrawParam(
     params.acquireFence = surfaceHandler->GetAcquireFence();
     params.srcRect = Drawing::Rect(0, 0, buffer->GetSurfaceBufferWidth(), buffer->GetSurfaceBufferHeight());
 #ifdef RS_ENABLE_GPU
-    RSBaseRenderUtil::DealWithSurfaceRotationAndGravity(surface->GetTransform(), property.GetFrameGravity(),
+    RSBaseRenderUtil::DealWithSurfaceRotationAndGravity(buffer->GetSurfaceBufferTransform(), property.GetFrameGravity(),
         localBounds, params);
 #endif
-    RSBaseRenderUtil::FlipMatrix(surface->GetTransform(), params);
+    RSBaseRenderUtil::FlipMatrix(buffer->GetSurfaceBufferTransform(), params);
     return params;
 }
 

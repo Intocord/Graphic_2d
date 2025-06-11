@@ -451,9 +451,9 @@ Occlusion::Region RSUniRenderUtil::MergeVisibleDirtyRegionInVirtual(
 }
 
 void RSUniRenderUtil::SrcRectScaleFit(BufferDrawParam& params, const sptr<SurfaceBuffer>& buffer,
-    const sptr<IConsumerSurface>& surface, RectF& localBounds)
+    const std::string& surfaceName, RectF& localBounds)
 {
-    if (buffer == nullptr || surface == nullptr) {
+    if (buffer == nullptr) {
         RS_LOGE("buffer or surface is nullptr");
         return;
     }
@@ -495,14 +495,14 @@ void RSUniRenderUtil::SrcRectScaleFit(BufferDrawParam& params, const sptr<Surfac
     }
     RS_LOGD("RsDebug RSUniRenderUtil::SrcRectScaleFit name:%{public}s,"
         " dstRect [%{public}f %{public}f %{public}f %{public}f]",
-        surface->GetName().c_str(), params.dstRect.GetLeft(), params.dstRect.GetTop(),
+        surfaceName.c_str(), params.dstRect.GetLeft(), params.dstRect.GetTop(),
         params.dstRect.GetWidth(), params.dstRect.GetHeight());
 }
 
 void RSUniRenderUtil::SrcRectScaleDown(BufferDrawParam& params, const sptr<SurfaceBuffer>& buffer,
-    const sptr<IConsumerSurface>& surface, RectF& localBounds)
+    const std::string& name, RectF& localBounds)
 {
-    if (buffer == nullptr || surface == nullptr) {
+    if (buffer == nullptr) {
         return;
     }
     // Canvas is able to handle the situation when the window is out of screen, using bounds instead of dst.
@@ -547,7 +547,7 @@ void RSUniRenderUtil::SrcRectScaleDown(BufferDrawParam& params, const sptr<Surfa
     }
     RS_LOGD("RsDebug RSUniRenderUtil::SrcRectScaleDown name:%{public}s,"
         " srcRect [%{public}f %{public}f %{public}f %{public}f]",
-        surface->GetName().c_str(), params.srcRect.GetLeft(), params.srcRect.GetTop(),
+        name.c_str(), params.srcRect.GetLeft(), params.srcRect.GetTop(),
         params.srcRect.GetWidth(), params.srcRect.GetHeight());
 }
 
@@ -583,7 +583,7 @@ Drawing::Matrix RSUniRenderUtil::GetMatrixOfBufferToRelRect(const RSSurfaceRende
     params.srcRect = Drawing::Rect(0, 0, buffer->GetSurfaceBufferWidth(), buffer->GetSurfaceBufferHeight());
     const RSProperties& property = node.GetRenderProperties();
     params.dstRect = Drawing::Rect(0, 0, property.GetBoundsWidth(), property.GetBoundsHeight());
-    auto transform = RSBaseRenderUtil::GetSurfaceBufferTransformType(consumer, buffer);
+    auto transform = buffer->GetSurfaceBufferTransform();
     RectF localBounds = { 0.0f, 0.0f, property.GetBoundsWidth(), property.GetBoundsHeight() };
     auto& renderParams = const_cast<RSSurfaceRenderNode&>(node).GetStagingRenderParams();
     auto surfaceRenderParams = renderParams == nullptr
@@ -627,20 +627,21 @@ BufferDrawParam RSUniRenderUtil::CreateBufferDrawParam(
     params.dstRect = Drawing::Rect(0, 0, boundWidth, boundHeight);
 
     const sptr<SurfaceBuffer> buffer = useRenderParams ? surfaceParams->GetBuffer() : surfaceHandler->GetBuffer();
+    const sptr<Transaction> transaction = useRenderParams ? surfaceParams->GetTransaction() :
+        surfaceHandler->GetTransaction();
     if (buffer == nullptr) {
         return params;
     }
     params.buffer = buffer;
+    params.transaction = transaction;
     params.acquireFence = useRenderParams ? nodeParams->GetAcquireFence() : surfaceHandler->GetAcquireFence();
     SetSrcRect(params, buffer);
     auto consumer = useRenderParams ? surfaceDrawable->GetConsumerOnDraw() : surfaceHandler->GetConsumer();
     if (consumer == nullptr) {
         return params;
     }
-    auto transform = GraphicTransformType::GRAPHIC_ROTATE_NONE;
-    if (consumer->GetSurfaceBufferTransformType(buffer, &transform) != GSERROR_OK) {
-        RS_LOGE("RSUniRenderUtil::CreateBufferDrawParam GetSurfaceBufferTransformType failed");
-    }
+    std::string name = consumer->GetName();
+    auto transform = buffer->GetSurfaceBufferTransform();
     RectF localBounds = { 0.0f, 0.0f, boundWidth, boundHeight };
     auto gravity = useRenderParams ? nodeParams->GetFrameGravity() : property.GetFrameGravity();
     RSBaseRenderUtil::DealWithSurfaceRotationAndGravity(transform, gravity, localBounds, params, surfaceParams);
@@ -649,9 +650,9 @@ BufferDrawParam RSUniRenderUtil::CreateBufferDrawParam(
     RS_LOGD_IF(DEBUG_COMPOSER,
         "RSUniRenderUtil::CreateBufferDrawParam(RSSurfaceRenderNode): Scaling mode is %{public}d", scalingMode);
     if (scalingMode == ScalingMode::SCALING_MODE_SCALE_CROP) {
-        SrcRectScaleDown(params, buffer, consumer, localBounds);
+        SrcRectScaleDown(params, buffer, name, localBounds);
     } else if (scalingMode == ScalingMode::SCALING_MODE_SCALE_FIT) {
-        SrcRectScaleFit(params, buffer, consumer, localBounds);
+        SrcRectScaleFit(params, buffer, name, localBounds);
     }
     RS_LOGD_IF(DEBUG_COMPOSER,
         "RSUniRenderUtil::CreateBufferDrawParam(RSSurfaceRenderNode): Parameters creation completed");
@@ -690,7 +691,8 @@ BufferDrawParam RSUniRenderUtil::CreateBufferDrawParam(
     if (consumer == nullptr) {
         return params;
     }
-    auto transform = GraphicTransformType::GRAPHIC_ROTATE_NONE;
+    std::string name = consumer->GetName();
+    auto transform = buffer->GetSurfaceBufferTransform();
     if (consumer->GetSurfaceBufferTransformType(buffer, &transform) != GSERROR_OK) {
         RS_LOGE("RSUniRenderUtil::CreateBufferDrawParam GetSurfaceBufferTransformType failed");
     }
@@ -702,9 +704,9 @@ BufferDrawParam RSUniRenderUtil::CreateBufferDrawParam(
     RSBaseRenderUtil::FlipMatrix(transform, params);
     ScalingMode scalingMode = buffer->GetSurfaceBufferScalingMode();
     if (scalingMode == ScalingMode::SCALING_MODE_SCALE_CROP) {
-        SrcRectScaleDown(params, buffer, consumer, localBounds);
+        SrcRectScaleDown(params, buffer, name, localBounds);
     } else if (scalingMode == ScalingMode::SCALING_MODE_SCALE_FIT) {
-        SrcRectScaleFit(params, buffer, consumer, localBounds);
+        SrcRectScaleFit(params, buffer, name, localBounds);
     }
     SetSrcRectForAnco(*surfaceNodeParams, params);
     RS_LOGD_IF(DEBUG_COMPOSER, "RSUniRenderUtil::CreateBufferDrawParam(DrawableV2::RSSurfaceRenderNodeDrawable):"
@@ -896,12 +898,16 @@ BufferDrawParam RSUniRenderUtil::CreateLayerBufferDrawParam(const LayerInfoPtr& 
         RS_LOGE("buffer or surface is nullptr");
         return params;
     }
+    std::string name = "";
+    if (surface != nullptr) {
+        name = surface->GetName();
+    }
 
     ScalingMode scalingMode = buffer->GetSurfaceBufferScalingMode();
     if (scalingMode == ScalingMode::SCALING_MODE_SCALE_CROP) {
-        SrcRectScaleDown(params, buffer, surface, localBounds);
+        SrcRectScaleDown(params, buffer, name, localBounds);
     } else if (scalingMode == ScalingMode::SCALING_MODE_SCALE_FIT) {
-        SrcRectScaleFit(params, buffer, surface, localBounds);
+        SrcRectScaleFit(params, buffer, name, localBounds);
     }
     SetSrcRectForAnco(layer, params);
     RS_LOGD_IF(DEBUG_COMPOSER,

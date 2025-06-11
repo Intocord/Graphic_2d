@@ -135,6 +135,7 @@ void RSRenderServiceListener::OnTunnelHandleChange()
 
 void RSRenderServiceListener::OnCleanCache(uint32_t *bufSeqNum)
 {
+    (void) bufSeqNum;
     auto node = surfaceRenderNode_.lock();
     if (node == nullptr) {
         RS_LOGD("RSRenderServiceListener::OnCleanCache node is nullptr");
@@ -223,7 +224,7 @@ void RSRenderServiceListener::OnGoBackground()
         RSMainThread::Instance()->AddToUnmappedCacheSet(tmpSet);
         surfaceHandler->ResetBufferAvailableCount();
         surfaceHandler->CleanCache();
-        node->UpdateBufferInfo(nullptr, {}, nullptr, nullptr);
+        node->UpdateBufferInfo(nullptr, {}, nullptr, nullptr, nullptr);
         node->SetNotifyRTBufferAvailable(false);
         node->SetContentDirty();
         node->ResetHardwareEnabledStates();

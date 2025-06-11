@@ -37,8 +37,9 @@ namespace Rosen {
 GraphicTransformType RSUniHwcComputeUtil::GetRotateTransformForRotationFixed(RSSurfaceRenderNode& node,
     sptr<IConsumerSurface> consumer)
 {
-    auto transformType = RSBaseRenderUtil::GetRotateTransform(RSBaseRenderUtil::GetSurfaceBufferTransformType(
-        node.GetRSSurfaceHandler()->GetConsumer(), node.GetRSSurfaceHandler()->GetBuffer()));
+    (void)consumer;
+    auto transformType = RSBaseRenderUtil::GetRotateTransform(
+        node.GetRSSurfaceHandler()->GetBuffer()->GetSurfaceBufferTransform());
     int extraRotation = 0;
     int degree = static_cast<int>(round(node.GetAbsRotation()));
     auto surfaceParams = node.GetStagingRenderParams() == nullptr
@@ -54,12 +55,8 @@ GraphicTransformType RSUniHwcComputeUtil::GetRotateTransformForRotationFixed(RSS
 GraphicTransformType RSUniHwcComputeUtil::GetConsumerTransform(const RSSurfaceRenderNode& node,
     const sptr<SurfaceBuffer>& buffer, const sptr<IConsumerSurface>& consumer)
 {
-    auto transformType = GraphicTransformType::GRAPHIC_ROTATE_NONE;
-    if (consumer != nullptr && buffer != nullptr) {
-        if (consumer->GetSurfaceBufferTransformType(buffer, &transformType) != GSERROR_OK) {
-            RS_LOGE("GetConsumerTransform GetSurfaceBufferTransformType failed");
-        }
-    }
+    (void)consumer;
+    auto transformType = buffer->GetSurfaceBufferTransform();
     GraphicTransformType consumerTransform = RSBaseRenderUtil::GetRotateTransform(transformType);
     return consumerTransform;
 }
@@ -117,8 +114,7 @@ void RSUniHwcComputeUtil::DealWithNodeGravity(RSSurfaceRenderNode& node, const D
         return;
     }
     const auto buffer = surfaceHandler->GetBuffer();
-    const auto consumer = surfaceHandler->GetConsumer();
-    if (!consumer || !buffer) {
+    if (!buffer) {
         return;
     }
     float bufferWidth = buffer->GetSurfaceBufferWidth();
@@ -127,7 +123,7 @@ void RSUniHwcComputeUtil::DealWithNodeGravity(RSSurfaceRenderNode& node, const D
     const float boundsHeight = node.GetRenderProperties().GetBoundsHeight();
     const Gravity frameGravity = node.GetRenderProperties().GetFrameGravity();
     const GraphicTransformType consumerTransformType = node.GetFixRotationByUser() ?
-        GetRotateTransformForRotationFixed(node, consumer) : GetConsumerTransform(node, buffer, consumer);
+        GetRotateTransformForRotationFixed(node, nullptr) : GetConsumerTransform(node, buffer, nullptr);
     CheckForceHardwareAndUpdateDstRect(node);
     if (consumerTransformType == GraphicTransformType::GRAPHIC_ROTATE_90 ||
         consumerTransformType == GraphicTransformType::GRAPHIC_ROTATE_270) {
@@ -256,8 +252,7 @@ void RSUniHwcComputeUtil::DealWithScalingMode(RSSurfaceRenderNode& node, const D
         return;
     }
     const auto buffer = surfaceHandler->GetBuffer();
-    const auto consumer = surfaceHandler->GetConsumer();
-    if (!consumer || !buffer) {
+    if (!buffer) {
         return;
     }
     float bufferWidth = buffer->GetSurfaceBufferWidth();
@@ -265,7 +260,7 @@ void RSUniHwcComputeUtil::DealWithScalingMode(RSSurfaceRenderNode& node, const D
     const float boundsWidth = node.GetRenderProperties().GetBoundsWidth();
     const float boundsHeight = node.GetRenderProperties().GetBoundsHeight();
     const GraphicTransformType consumerTransformType = node.GetFixRotationByUser() ?
-        GetRotateTransformForRotationFixed(node, consumer) : GetConsumerTransform(node, buffer, consumer);
+        GetRotateTransformForRotationFixed(node, nullptr) : GetConsumerTransform(node, buffer, nullptr);
     const Gravity frameGravity = node.GetRenderProperties().GetFrameGravity();
     const ScalingMode scalingMode = buffer->GetSurfaceBufferScalingMode();
     if (scalingMode == ScalingMode::SCALING_MODE_SCALE_TO_WINDOW || !IsHwcEnabledByScalingMode(node, scalingMode) ||
@@ -359,9 +354,8 @@ void RSUniHwcComputeUtil::LayerCrop(RSSurfaceRenderNode& node, const ScreenInfo&
 void RSUniHwcComputeUtil::CalcSrcRectByBufferFlip(RSSurfaceRenderNode& node, const ScreenInfo& screenInfo)
 {
     auto surfaceHandler = node.GetRSSurfaceHandler();
-    auto consumer = surfaceHandler->GetConsumer();
     auto buffer = surfaceHandler->GetBuffer();
-    if (!consumer || !buffer) {
+    if (!buffer) {
         return;
     }
     const auto bufferWidth = buffer->GetSurfaceBufferWidth();
@@ -369,7 +363,7 @@ void RSUniHwcComputeUtil::CalcSrcRectByBufferFlip(RSSurfaceRenderNode& node, con
     const auto dstRect = node.GetDstRect();
     RectI srcRect = node.GetSrcRect();
     auto bufferFlipTransformType =
-        RSBaseRenderUtil::GetFlipTransform(RSBaseRenderUtil::GetSurfaceBufferTransformType(consumer, buffer));
+        RSBaseRenderUtil::GetFlipTransform(buffer->GetSurfaceBufferTransform());
     switch (bufferFlipTransformType) {
         case GraphicTransformType::GRAPHIC_FLIP_H: {
             if (srcRect.left_ >= 0) {
@@ -411,11 +405,10 @@ void RSUniHwcComputeUtil::UpdateHwcNodeByScalingMode(RSSurfaceRenderNode& node, 
     auto surfaceHandler = node.GetRSSurfaceHandler();
     const auto& property = node.GetRenderProperties();
     const auto buffer = surfaceHandler->GetBuffer();
-    const auto consumer = surfaceHandler->GetConsumer();
     float bufferWidth = buffer->GetSurfaceBufferWidth();
     float bufferHeight = buffer->GetSurfaceBufferHeight();
     const GraphicTransformType consumerTransformType = node.GetFixRotationByUser() ?
-        GetRotateTransformForRotationFixed(node, consumer) : GetConsumerTransform(node, buffer, consumer);
+        GetRotateTransformForRotationFixed(node, nullptr) : GetConsumerTransform(node, buffer, nullptr);
     Drawing::Matrix inverseScalingModeMatrix;
     Drawing::Matrix inverseGravityMatrix;
     Drawing::Matrix inverseTotalMatrix;
@@ -484,14 +477,13 @@ RectI RSUniHwcComputeUtil::SrcRectRotateTransform(const SurfaceBuffer& buffer,
 void RSUniHwcComputeUtil::UpdateRealSrcRect(RSSurfaceRenderNode& node, const RectI& absRect)
 {
     auto surfaceHandler = node.GetRSSurfaceHandler();
-    auto consumer = surfaceHandler->GetConsumer();
     auto buffer = surfaceHandler->GetBuffer();
-    if (!consumer || !buffer) {
+    if (!buffer) {
         return;
     }
     auto bufferRotateTransformType = node.GetFixRotationByUser() ?
-        GetRotateTransformForRotationFixed(node, consumer) :
-        RSBaseRenderUtil::GetRotateTransform(RSBaseRenderUtil::GetSurfaceBufferTransformType(consumer, buffer));
+        GetRotateTransformForRotationFixed(node, nullptr) :
+        RSBaseRenderUtil::GetRotateTransform(buffer->GetSurfaceBufferTransform());
     const auto& property = node.GetRenderProperties();
     auto bufferWidth = buffer->GetSurfaceBufferWidth();
     auto bufferHeight = buffer->GetSurfaceBufferHeight();
@@ -682,7 +674,6 @@ GraphicTransformType RSUniHwcComputeUtil::GetLayerTransform(RSSurfaceRenderNode&
     if (!surfaceHandler) {
         return GraphicTransformType::GRAPHIC_ROTATE_NONE;
     }
-    auto consumer = surfaceHandler->GetConsumer();
     auto surfaceParams = node.GetStagingRenderParams() == nullptr
                              ? nullptr
                              : static_cast<RSSurfaceRenderParams*>(node.GetStagingRenderParams().get());
@@ -696,10 +687,8 @@ GraphicTransformType RSUniHwcComputeUtil::GetLayerTransform(RSSurfaceRenderNode&
     }
     auto transformType = GraphicTransformType::GRAPHIC_ROTATE_NONE;
     auto buffer = node.GetRSSurfaceHandler()->GetBuffer();
-    if (consumer != nullptr && buffer != nullptr) {
-        if (consumer->GetSurfaceBufferTransformType(buffer, &transformType) != GSERROR_OK) {
-            RS_LOGE("GetLayerTransform GetSurfaceBufferTransformType failed");
-        }
+    if (buffer != nullptr) {
+        transformType = buffer->GetSurfaceBufferTransform();
     }
     int consumerTransform = RSBaseRenderUtil::RotateEnumToInt(RSBaseRenderUtil::GetRotateTransform(transformType));
     GraphicTransformType consumerFlip = RSBaseRenderUtil::GetFlipTransform(transformType);

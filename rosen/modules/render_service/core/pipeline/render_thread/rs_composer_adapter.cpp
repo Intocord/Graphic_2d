@@ -132,15 +132,6 @@ void RSComposerAdapter::CommitLayers(const std::vector<LayerInfoPtr>& layers)
     output_->SetLayerInfo(layers);
     hdiBackend_->Repaint(output_);
 
-    // get present timestamp from and set present timestamp to surface
-    for (const auto& layer : layers) {
-        if (layer == nullptr || layer->GetSurface() == nullptr) {
-            RS_LOGW("RSComposerAdapter::CommitLayers: layer or layer's cSurface is nullptr");
-            continue;
-        }
-        LayerPresentTimestamp(layer, layer->GetSurface());
-    }
-
     // set all layers' releaseFence.
     const auto layersReleaseFence = output_->GetLayersReleaseFence();
     const auto& nodeMap = RSMainThread::Instance()->GetContext().GetNodeMap();
@@ -368,6 +359,7 @@ ComposeInfo RSComposerAdapter::BuildComposeInfo(RSSurfaceRenderNode& node, bool 
     if (!isTunnelCheck) {
         const auto& buffer = surfaceHandler->GetBuffer();
         info.buffer = buffer;
+        info.transaction = surfaceHandler->GetTransaction();
         GetComposerInfoSrcRect(info, node);
         info.needClient = GetComposerInfoNeedClient(info, node);
         DealWithNodeGravity(node, info);
@@ -658,11 +650,13 @@ static void SetLayerTransform(const LayerInfoPtr& layer, RSBaseRenderNode& node,
 {
     // screenRotation: anti-clockwise, surfaceNodeRotation: anti-clockwise, surfaceTransform: anti-clockwise
     // layerTransform: clockwise
+    (void) surface;
     int surfaceNodeRotation = GetSurfaceNodeRotation(node);
     int totalRotation = (RSBaseRenderUtil::RotateEnumToInt(screenRotation) + surfaceNodeRotation +
-        RSBaseRenderUtil::RotateEnumToInt(RSBaseRenderUtil::GetRotateTransform(surface->GetTransform()))) % 360;
+        RSBaseRenderUtil::RotateEnumToInt(
+            RSBaseRenderUtil::GetRotateTransform(layer->GetBuffer()->GetSurfaceBufferTransform()))) % 360;
     GraphicTransformType rotateEnum = RSBaseRenderUtil::RotateEnumToInt(totalRotation,
-        RSBaseRenderUtil::GetFlipTransform(surface->GetTransform()));
+        RSBaseRenderUtil::GetFlipTransform(layer->GetBuffer()->GetSurfaceBufferTransform()));
     layer->SetTransform(rotateEnum);
 }
 
@@ -708,12 +702,8 @@ static void SetLayerSize(const LayerInfoPtr& layer, const ScreenInfo& screenInfo
 // private func, guarantee the layer is valid
 void RSComposerAdapter::LayerRotate(const LayerInfoPtr& layer, RSBaseRenderNode& node) const
 {
-    auto surface = layer->GetSurface();
-    if (surface == nullptr) {
-        return;
-    }
     SetLayerSize(layer, screenInfo_);
-    SetLayerTransform(layer, node, surface, screenInfo_.rotation);
+    SetLayerTransform(layer, node, nullptr, screenInfo_.rotation);
 }
 
 // private func, guarantee the layer is valid
@@ -801,21 +791,6 @@ void RSComposerAdapter::LayerScaleDown(const LayerInfoPtr& layer)
         RS_LOGD("RsDebug RSComposerAdapter::LayerScaleDown layer has been scaledown dst[%{public}d %{public}d"
             " %{public}d %{public}d] src[%{public}d %{public}d %{public}d %{public}d]",
             dstRect.x, dstRect.y, dstRect.w, dstRect.h, srcRect.x, srcRect.y, srcRect.w, srcRect.h);
-    }
-}
-
-// private func, guarantee the layer and surface are valid
-void RSComposerAdapter::LayerPresentTimestamp(const LayerInfoPtr& layer, const sptr<IConsumerSurface>& surface)
-{
-    if (!layer->IsSupportedPresentTimestamp()) {
-        return;
-    }
-    const auto& buffer = layer->GetBuffer();
-    if (buffer == nullptr) {
-        return;
-    }
-    if (surface->SetPresentTimestamp(buffer->GetSeqNum(), layer->GetPresentTimestamp()) != GSERROR_OK) {
-        RS_LOGD("RsDebug RSComposerAdapter::LayerPresentTimestamp: SetPresentTimestamp failed");
     }
 }
 

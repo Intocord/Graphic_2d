@@ -74,6 +74,15 @@ std::shared_ptr<RSSurface> RSRenderServiceClient::CreateNodeAndSurface(const RSS
     return std::make_shared<RSSurfaceDarwin>(reinterpret_cast<OnRenderFunc>(config.additionalData));
 }
 
+int32_t RSRenderServiceClient::CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config,
+    uint64_t surfaceUniqueId, bool unobscured, uint32_t surfaceQueueSize, sptr<RSITransactionCallback> callback)
+{
+    (void) surfaceUniqueId;
+    (void) surfaceQueueSize;
+    (void) callback;
+    return std::make_shared<RSSurfaceDarwin>(reinterpret_cast<OnRenderFunc>(config.additionalData));
+}
+
 class VSyncReceiverDarwin : public VSyncReceiver {
     std::unique_ptr<RSVsyncClient> client_ = nullptr;
 
@@ -819,6 +828,36 @@ bool RSRenderServiceClient::SetBehindWindowFilterEnabled(bool enabled)
 bool RSRenderServiceClient::GetBehindWindowFilterEnabled(bool& enabled)
 {
     return false;
+}
+
+int32_t RSRenderServiceClient::QueueTransaction(NodeId id, const GraphicExtDataHandle* handle)
+{
+    return 0;
+}
+
+int32_t RSRenderServiceClient::OnGoBackground(NodeId id)
+{
+    return 0;
+}
+
+int32_t RSRenderServiceClient::OnCleanCache(NodeId id)
+{
+    return 0;
+}
+
+int32_t RSRenderServiceClient::OnTransformChange(NodeId id)
+{
+    return 0;
+}
+
+int32_t RSRenderServiceClient::OnDeleteBuffer(NodeId id, uint32_t sequence, bool isForUniRedraw)
+{
+    return 0;
+}
+
+int32_t RSRenderServiceClient::UpdateTransactionConfig(NodeId id, const RSTransactionManagerConfig& config)
+{
+    return 0;
 }
 } // namespace Rosen
 } // namespace OHOS

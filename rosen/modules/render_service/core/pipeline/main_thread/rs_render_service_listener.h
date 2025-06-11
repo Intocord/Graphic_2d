@@ -29,7 +29,7 @@ public:
     ~RSRenderServiceListener() override;
     void OnBufferAvailable() override;
     void OnTunnelHandleChange() override;
-    void OnCleanCache(uint32_t *bufSeqNum) override;
+    void OnCleanCache(uint32_t *bufSeqNum = nullptr) override;
     void OnGoBackground() override;
     void OnTransformChange() override;
 private:
