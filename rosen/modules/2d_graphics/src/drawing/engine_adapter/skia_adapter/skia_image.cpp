@@ -680,6 +680,15 @@ bool SkiaImage::Deserialize(std::shared_ptr<Data> data)
         return true;
     }
 }
+
+void SkiaImage::SetSupportOpaqueOpt(bool supportOpaqueOpt) {
+    skiaImage_->setSupportOpaqueOpt(supportOpaqueOpt);
+}
+
+bool SkiaImage::GetSupportOpaqueOpt() const {
+    return skiaImage_->getSupportOpaqueOpt();
+}
+
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
