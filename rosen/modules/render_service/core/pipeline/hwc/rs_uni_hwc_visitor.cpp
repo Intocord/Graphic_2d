@@ -1206,7 +1206,8 @@ void RSUniHwcVisitor::UpdateHwcNodeInfo(RSSurfaceRenderNode& node,
         }
     }
     const uint32_t apiCompatibleVersion = node.GetApiCompatibleVersion();
-    (apiCompatibleVersion >= API18 || node.GetName().find("RenderFitSurface") != std::string::npos) ?
+    (apiCompatibleVersion >= API18 || node.GetName().find("RenderFitSurface") != std::string::npos ||
+        IsHwcRenderFitWhitelistEnabled()) ?
         UpdateSrcRect(node, absMatrix) :
         UpdateTopSurfaceSrcRect(node, absMatrix, absRect);
     UpdateHwcNodeEnableByBackgroundAlpha(node);
@@ -1265,7 +1266,8 @@ void RSUniHwcVisitor::PrintHiperfLog(RSSurfaceRenderNode* node, const char* cons
 #endif
 }
 
-void RSUniHwcVisitor::PrintHiperfLog(const std::shared_ptr<RSSurfaceRenderNode>& node, const char* const disabledContext)
+void RSUniHwcVisitor::PrintHiperfLog(const std::shared_ptr<RSSurfaceRenderNode>& node,
+    const char* const disabledContext)
 {
     PrintHiperfLog(node.get(), disabledContext);
 }
