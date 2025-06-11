@@ -93,6 +93,8 @@ public:
     virtual ~RSSurfaceCaptureCallbackStubMock() = default;
     void OnSurfaceCapture(NodeId id, const RSSurfaceCaptureConfig& captureConfig,
         Media::PixelMap* pixelmap) override {};
+    void OnSurfaceCaptureHDR(NodeId id, const RSSurfaceCaptureConfig& captureConfig,
+        Media::PixelMap* pixelmap, Media::PixelMap* hdrPixelmap) override {};
 };
 /**
  * @tc.name: NotifySurfaceCaptureTest001

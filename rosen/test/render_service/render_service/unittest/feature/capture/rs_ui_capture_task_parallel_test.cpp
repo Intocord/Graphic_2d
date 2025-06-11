@@ -67,7 +67,7 @@ public:
     void OnSurfaceCaptureHDR(std::shared_ptr<Media::PixelMap> pixelmap,
         std::shared_ptr<Media::PixelMap> hdrPixelmap) override
     {
-        testSuccess = (pixelmap != nullptr || hdrPixelmap != nullptr);
+        captureSuccess_ = (pixelmap != nullptr || hdrPixelmap != nullptr);
         isCallbackCalled_ = true;
     }
 
@@ -88,6 +88,11 @@ class RSC_EXPORT MockSurfaceCaptureCallback : public RSISurfaceCaptureCallback {
     }
 
     void OnSurfaceCapture(NodeId id, const RSSurfaceCaptureConfig& captureConfig, Media::PixelMap* pixelmap) override
+    {
+        // DO NOTHING
+    }
+    void OnSurfaceCaptureHDR(NodeId id, const RSSurfaceCaptureConfig& captureConfig, Media::PixelMap* pixelmap,
+        Media::PixelMap* hdrPixelmap) override
     {
         // DO NOTHING
     }
