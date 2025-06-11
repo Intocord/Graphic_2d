@@ -416,6 +416,34 @@ HWTEST_F(VSyncGeneratorTest, expectNextVsyncTimeTest008, Function | MediumTest| 
         listenerRefreshRates, listenerPhaseOffset, refreshRate, now + 110000000); // 110ms == 110000000ns
     ASSERT_EQ(ret, VSYNC_ERROR_INVALID_ARGUMENTS);
 }
+
+/*
+ * @tc.name: GetVsyncRefreshRate
+ * @tc.desc: Test For GetVsyncRefreshRate001
+ * @tc.type: FUNC
+ * @tc.require: issueICEEFV
+ */
+HWTEST_F(VSyncGeneratorTest, GetVsyncRefreshRate001, Function | MediumTest| Level0)
+{
+    auto vsyncGeneratorImpl = static_cast<impl::VSyncGenerator*>(VSyncGeneratorTest::vsyncGenerator_.GetRefPtr());
+    vsyncGeneratorImpl->period_ = 0;
+    uint32_t refreshRate = vsyncGeneratorImpl->GetVsyncRefreshRate();
+    ASSERT_EQ(refreshRate, UINT32_MAX);
+}
+
+/*
+ * @tc.name: GetVsyncRefreshRate
+ * @tc.desc: Test For GetVsyncRefreshRate002
+ * @tc.type: FUNC
+ * @tc.require: issueICEEFV
+ */
+HWTEST_F(VSyncGeneratorTest, GetVsyncRefreshRate002, Function | MediumTest| Level0)
+{
+    auto vsyncGeneratorImpl = static_cast<impl::VSyncGenerator*>(VSyncGeneratorTest::vsyncGenerator_.GetRefPtr());
+    vsyncGeneratorImpl->period_ = 20000000; // 20000000ns
+    uint32_t refreshRate = vsyncGeneratorImpl->GetVsyncRefreshRate();
+    ASSERT_EQ(refreshRate, 50);
+}
 } // namespace
 } // namespace Rosen
 } // namespace OHOS
