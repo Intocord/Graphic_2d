@@ -24,11 +24,7 @@ namespace OHOS {
 namespace Rosen {
 
 class RSB_EXPORT RSNGRenderMaskBase : public RSNGRenderEffectBase<RSNGRenderMaskBase> {
-protected:
-    bool OnMarshalling(Parcel& parcel) const override;
-    bool OnUnmarshalling(Parcel& parcel) override;
-    size_t GetEffectCount() const override;
-    void SetNextEffect(const std::shared_ptr<RSNGRenderMaskBase>& nextEffect) override;
+
 };
 
 template<RSUIFilterType Type, typename... PropertyTags>

@@ -19,34 +19,5 @@
 namespace OHOS {
 namespace Rosen {
 
-bool RSNGRenderMaskBase::OnMarshalling(Parcel& parcel) const
-{
-    return true;
-}
-
-bool RSNGRenderMaskBase::OnUnmarshalling(Parcel& parcel)
-{
-    return true;
-}
-
-size_t RSNGRenderMaskBase::GetEffectCount() const
-{
-    size_t count = 1;
-    auto current = nextEffect_;
-    while (current && count < EFFECTS_COUNT_LIMIT_DEFAULT) {
-        count++;
-        current = current->nextEffect_;
-    }
-    if (count >= EFFECTS_COUNT_LIMIT_DEFAULT) {
-        ROSEN_LOGW("RSNGRenderMaskBase: GetEffectCount exceeded the limit count");
-    }
-    return count;
-}
-
-void RSNGRenderMaskBase::SetNextEffect(const std::shared_ptr<RSNGRenderMaskBase>& nextEffect)
-{
-    nextEffect_ = nextEffect;
-}
-
 } // namespace Rosen
 } // namespace OHOS

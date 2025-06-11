@@ -2,13 +2,14 @@
 #define RENDER_SERVICE_BASE_RENDER_TEMPLATE_H
 #include <type_traits>
 
+#include "platform/common/rs_log.h"
 #include "render/rs_render_property_tag.h"
 #include "transaction/rs_marshalling_helper.h"
 
 namespace OHOS {
 namespace Rosen {
 
-template <typename Derived>
+template <typename Derived, size_t EffectCountLimit = 1000>
 class RSNGRenderEffectBase : public std::enable_shared_from_this<Derived> {
 public:
     virtual ~RSNGRenderEffectBase() = default;
@@ -19,26 +20,73 @@ public:
     virtual void SetModifierType(RSModifierType inType) = 0;
 
 protected:
-    [[nodiscard]] virtual bool OnMarshalling(Parcel& parcel) const = 0;
-    [[nodiscard]] virtual bool OnUnmarshalling(Parcel& parcel) = 0;
+    static constexpr size_t EFFECT_COUNT_LIMIT = EffectCountLimit;
+
+    [[nodiscard]] virtual bool OnMarshalling(Parcel& parcel) const 
+    { 
+        auto count = GetEffectCount();
+        if (count > EFFECT_COUNT_LIMIT) {
+            return false;
+        }
+
+        if (nextEffect_) {
+            return nextEffect_->Marshalling(parcel);
+        }
+    
+        return RSMarshallingHelper::Marshalling(parcel, END_OF_CHAIN);
+    }
+    
+    [[nodiscard]] virtual bool OnUnmarshalling(Parcel& parcel) { return true; }
     
     virtual void DumpProperty(std::string& out) const {}
 
-    virtual void OnAttach(const std::shared_ptr<RSRenderNode>& node) {}
-    virtual void OnDetach(const std::shared_ptr<RSRenderNode>& node) {}
-    virtual void OnSetModifierType(RSModifierType inType) {}
+    virtual void OnAttach(const std::shared_ptr<RSRenderNode>& node) 
+    {
+        if (nextEffect_) {
+            nextEffect_->Attach(node);
+        }
+    }
+    virtual void OnDetach(const std::shared_ptr<RSRenderNode>& node) 
+    {
+        if (nextEffect_) {
+            nextEffect_->Detach(node);
+        }
+    }
+
+    virtual void OnSetModifierType(RSModifierType inType) 
+    {
+        if (nextEffect_) {
+            nextEffect_->SetModifierType(inType);
+        }
+    }
+
+    size_t GetEffectCount() const
+    {
+        size_t count = 1;
+        auto current = nextEffect_;
+        while (current && count < EFFECT_COUNT_LIMIT) {
+            count++;
+            current = current->nextEffect_;
+        }
+        if (count >= EFFECT_COUNT_LIMIT) {
+            ROSEN_LOGW("RSNGRenderMaskBase: GetEffectCount exceeded the limit count");
+        }
+        return count;
+    }
 
     inline const std::shared_ptr<Derived>& GetNextEffect() const
     {
         return nextEffect_;
     }
-    virtual size_t GetEffectCount() const = 0;
-    virtual void SetNextEffect(const std::shared_ptr<Derived>& nextEffect) = 0;
+
+    inline void SetNextEffect(const std::shared_ptr<Derived>& nextEffect) 
+    {
+        nextEffect_ = nextEffect;
+    }
 
     std::shared_ptr<Derived> nextEffect_ = nullptr;
 };
 
-constexpr size_t EFFECTS_COUNT_LIMIT_DEFAULT = 1000;
 namespace {
     template <typename T>
     struct is_render_property_tag : std::false_type {};
@@ -56,6 +104,9 @@ class RSNGRenderTemplate: public Base {
         "RSNGRenderTemplate: Base must be a subclass of RSNGRenderEffectBase<Base>");
     static_assert(Type != RSUIFilterType::INVALID,
         "RSNGRenderTemplate: Type cannot be INVALID");
+    static_assert((is_render_property_tag_v<PropertyTags> && ...),
+        "RSNGRenderTemplate: All properties must be render property tags");
+
 public:
     RSNGRenderTemplate() = default;
     virtual ~RSNGRenderTemplate() override = default;
@@ -115,7 +166,7 @@ public:
         return Base::OnMarshalling(parcel);
     }
 
-    [[nodiscard]] virtual bool OnUnmarshalling(Parcel& parcel) override
+    [[nodiscard]] bool OnUnmarshalling(Parcel& parcel) override
     {
         // Type has been covered in Unmarshalling
         if (!std::apply([&parcel](auto&... propTag) {
@@ -147,18 +198,12 @@ public:
     void Attach(const std::shared_ptr<RSRenderNode>& node) override
     {
         std::apply([&node](const auto&... props) { (props.value_->Attach(node), ...); }, properties_);
-        if (Base::nextEffect_) {
-            Base::nextEffect_->Attach(node);
-        }
         Base::OnAttach(node);
     }
 
     void Detach(const std::shared_ptr<RSRenderNode>& node) override
     {
         std::apply([&node](const auto&... props) { (props.value_->Detach(node), ...); }, properties_);
-        if (Base::nextEffect_) {
-            Base::nextEffect_->Detach(node);
-        }
         Base::OnDetach(node);
     }
 
@@ -166,9 +211,6 @@ public:
     {
         std::apply(
             [&inType](const auto&... props) { (props.value_->SetModifierType(inType), ...); }, properties_);
-        if (Base::nextEffect_) {
-            Base::nextEffect_->SetModifierType(inType);
-        }
         Base::OnSetModifierType(inType);
     }
 private:
