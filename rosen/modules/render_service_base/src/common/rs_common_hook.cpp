@@ -98,6 +98,16 @@ void RsCommonHook::GetComponentPowerFps(FrameRateRange& range)
     }
 }
 
+void RsCommonHook::SetTvPlayerBundleName(const std::string& bundleName)
+{
+    tvPlayerBundleName_ = bundleName;
+}
+
+std::string RsCommonHook::GetTvPlayerBundleName() const
+{
+    return tvPlayerBundleName_;
+}
+
 bool RsCommonHook::GetIsWhiteListForEnableHwcNodeBelowSelfInApp() const
 {
     return isWhiteListForEnableHwcNodeBelowSelfInApp_;
