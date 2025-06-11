@@ -25,6 +25,7 @@
 #include "surface_type.h"
 
 #include "common/rs_optional_trace.h"
+#include "dirty_region/rs_gpu_dirty_collector.h"
 #include "display_engine/rs_luminance_control.h"
 #include "drawable/rs_display_render_node_drawable.h"
 #include "drawable/rs_surface_render_node_drawable.h"
@@ -296,8 +297,23 @@ LayerInfoPtr RSUniRenderProcessor::GetLayerInfo(RSSurfaceRenderParams& params, s
     } else {
         dirtyRegions.emplace_back(layerInfo.srcRect);
     }
-    layer->SetDirtyRegions(dirtyRegions);
 
+    if (preBuffer != nullptr) {
+        auto src = RSGpuDirtyCollector::GpuDirtyRegionCompute(preBuffer);
+        if (src != nullptr) {
+            src->curFrameDirtyEnable = false;
+        }
+    }
+
+    if (buffer != nullptr) {
+        auto src = RSGpuDirtyCollector::GpuDirtyRegionCompute(buffer);
+        if (src != nullptr && src->left < src-> right) {
+            GraphicIRect rect = { src->left, src->top, src->right - src->left, src->bottom - src->top };
+            dirtyRegions.emplace_back(rect);
+        }
+    }
+
+    layer->SetDirtyRegions(dirtyRegions);
     layer->SetBlendType(layerInfo.blendType);
     layer->SetCropRect(layerInfo.srcRect);
     layer->SetGravity(layerInfo.gravity);

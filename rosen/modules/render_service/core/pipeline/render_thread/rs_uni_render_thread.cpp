@@ -23,6 +23,7 @@
 #include "common/rs_common_def.h"
 #include "common/rs_optional_trace.h"
 #include "common/rs_singleton.h"
+#include "dirty_region/rs_gpu_dirty_collector.h"
 #include "drawable/rs_display_render_node_drawable.h"
 #include "drawable/rs_property_drawable_utils.h"
 #include "drawable/rs_surface_render_node_drawable.h"
@@ -401,6 +402,11 @@ void RSUniRenderThread::CollectReleaseTasks(std::vector<std::function<void()>>& 
                     surfaceParams->releaseInHardwareThreadTaskNum_--;
                 }
                 continue;
+            }
+
+            auto src = RSGpuDirtyCollector::GpuDirtyRegionCompute(preBuffer); 
+            if (src != nullptr) {
+                src->curFrameDirtyEnable = false;
             }
             auto releaseTask = [buffer = preBuffer, consumer = surfaceDrawable->GetConsumerOnDraw(),
                                    useReleaseFence = lastHardWareEnabled,
