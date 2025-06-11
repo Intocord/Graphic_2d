@@ -93,6 +93,9 @@ public:
     void IncreaseSolidLayerHwcEnableCount() { solidLayerHwcEnableCount_++; }
     size_t GetSolidLayerHwcEnableCount() const { return solidLayerHwcEnableCount_; }
 
+protected:
+    bool IsHwcRenderFitWhitelistEnabled() { return hwcRenderFitWhitelistEnabled_; }
+
 private:
     friend class RSUniRenderVisitor;
     RSUniRenderVisitor& uniRenderVisitor_;
@@ -116,6 +119,7 @@ private:
     size_t solidLayerHwcEnableCount_ = 0;
 
     bool isOffscreen_ = false;
+    bool hwcRenderFitWhitelistEnabled_ = false;
 
     // use for hardware compose disabled reason collection
     HwcDisabledReasonCollection& hwcDisabledReasonCollection_ = HwcDisabledReasonCollection::GetInstance();

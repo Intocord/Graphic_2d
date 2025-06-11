@@ -42,7 +42,11 @@ bool GetSolidLayerEnabled()
 }
 }
 
-RSUniHwcVisitor::RSUniHwcVisitor(RSUniRenderVisitor& visitor) : uniRenderVisitor_(visitor) {}
+RSUniHwcVisitor::RSUniHwcVisitor(RSUniRenderVisitor& visitor) : uniRenderVisitor_(visitor)
+{
+    hwcRenderFitWhitelistEnabled_ = RSSystemProperties::GetHwcRenderFitWhitelistEnabled();
+}
+
 RSUniHwcVisitor::~RSUniHwcVisitor() {}
 
 void RSUniHwcVisitor::UpdateSrcRect(RSSurfaceRenderNode& node, const Drawing::Matrix& totalMatrix)
@@ -141,7 +145,7 @@ void RSUniHwcVisitor::UpdateHwcNodeByTransform(RSSurfaceRenderNode& node, const 
     const uint32_t apiCompatibleVersion = node.GetApiCompatibleVersion();
     auto surfaceParams = static_cast<RSSurfaceRenderParams *>(node.GetStagingRenderParams().get());
     ((surfaceParams != nullptr && surfaceParams->GetIsHwcEnabledBySolidLayer()) || apiCompatibleVersion >= API18 ||
-        node.GetName().find("RenderFitSurface") != std::string::npos) ?
+        node.GetName().find("RenderFitSurface") != std::string::npos || IsHwcRenderFitWhitelistEnabled()) ?
         RSUniHwcComputeUtil::DealWithNodeGravity(node, totalMatrix) :
         RSUniHwcComputeUtil::DealWithNodeGravityOldVersion(node, uniRenderVisitor_.screenInfo_);
     RSUniHwcComputeUtil::DealWithScalingMode(node, totalMatrix);
