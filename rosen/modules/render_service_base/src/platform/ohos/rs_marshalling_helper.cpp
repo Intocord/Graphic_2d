@@ -2737,6 +2737,9 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<RSRender
     template<typename T>                                                                                              \
     bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<TEMPLATE<T>>& val)                    \
     {                                                                                                                 \
+        if (!val) {                                                                                                   \
+            return false;                                                                                             \
+        }                                                                                                             \
         return parcel.WriteInt16(static_cast<int16_t>(val->GetPropertyType())) && parcel.WriteUint64(val->GetId()) && \
                Marshalling(parcel, val->Get());                                                                       \
     }                                                                                                                 \
