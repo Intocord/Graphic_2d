@@ -235,7 +235,7 @@ HWTEST_F(RSRenderFilterBaseTest, MarshallingAndUnmarshalling001, TestSize.Level1
 /**
  * @tc.name: MarshallingAndUnmarshalling002
  * @tc.desc: Test the Marshalling and Unmarshalling methods can handle
- *           a filter chain that exceeds the FILTER_COUNT_LIMIT
+ *           a filter chain that exceeds the RSNGRenderFilterBase::EFFECT_COUNT_LIMIT
  * @tc.type: FUNC
  */
 HWTEST_F(RSRenderFilterBaseTest, MarshallingAndUnmarshalling002, TestSize.Level1)
@@ -243,7 +243,7 @@ HWTEST_F(RSRenderFilterBaseTest, MarshallingAndUnmarshalling002, TestSize.Level1
     // Test Marshalling long filter chain
     auto filter = std::make_shared<RSNGRenderBlurFilter>();
     std::shared_ptr<RSNGRenderFilterBase> current = filter;
-    for (size_t i = 1; i <= FILTER_COUNT_LIMIT; ++i) {
+    for (size_t i = 1; i <= RSNGRenderFilterBase::EFFECT_COUNT_LIMIT; ++i) {
         auto next = std::make_shared<RSNGRenderBlurFilter>();
         current->SetNextEffect(next);
         current = next;
@@ -260,7 +260,7 @@ HWTEST_F(RSRenderFilterBaseTest, MarshallingAndUnmarshalling002, TestSize.Level1
     ret = RSMarshallingHelper::UnMarshalling(parcel2, val);
     EXPECT_TRUE(ret);
     auto current = filter;
-    for (size_t i = 1; i < FILTER_COUNT_LIMIT; ++i) {
+    for (size_t i = 1; i < RSNGRenderFilterBase::EFFECT_COUNT_LIMIT; ++i) {
         auto nextFilter = std::make_shared<RSNGRenderBlurFilter>();
         current->SetNextEffect(nextFilter);
         current = nextFilter;

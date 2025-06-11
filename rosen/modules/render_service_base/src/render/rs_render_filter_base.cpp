@@ -52,16 +52,11 @@ std::shared_ptr<RSNGRenderFilterBase> RSNGRenderFilterBase::Create(RSUIFilterTyp
     return it != creatorLUT.end() ? it->second() : nullptr;
 }
 
-void RSNGRenderFilterBase::SetNextEffect(const std::shared_ptr<RSNGRenderFilterBase>& nextFilter)
-{
-    nextEffect_ = nextFilter;
-}
-
 [[nodiscard]] bool RSNGRenderFilterBase::Unmarshalling(Parcel& parcel, std::shared_ptr<RSNGRenderFilterBase>& val)
 {
     std::shared_ptr<RSNGRenderFilterBase> head = nullptr;
     auto current = head;
-    for (size_t filterCount = 0; filterCount <= FILTER_COUNT_LIMIT; ++filterCount) {
+    for (size_t filterCount = 0; filterCount <= EFFECT_COUNT_LIMIT; ++filterCount) {
         RSUIFilterTypeUnderlying type = 0;
         if (!RSMarshallingHelper::Unmarshalling(parcel, type)) {
             ROSEN_LOGE("RSNGRenderFilterBase: Unmarshalling type failed");
@@ -87,7 +82,7 @@ void RSNGRenderFilterBase::SetNextEffect(const std::shared_ptr<RSNGRenderFilterB
     }
 
     ROSEN_LOGE("RSNGRenderFilterBase: UnMarshalling filter count arrive limit(%{public}zu)",
-        FILTER_COUNT_LIMIT);
+        EFFECT_COUNT_LIMIT);
     return false;
 }
 
@@ -103,36 +98,6 @@ void RSNGRenderFilterBase::Dump(std::string& out) const
         out += splitStr;
         nextEffect_->Dump(out);
     }
-}
-
-size_t RSNGRenderFilterBase::GetEffectCount() const
-{
-    size_t count = 1;
-    auto current = nextEffect_;
-    while (current && count < FILTER_COUNT_LIMIT) {
-        count++;
-        current = current->nextEffect_;
-    }
-    if (count >= FILTER_COUNT_LIMIT) {
-        ROSEN_LOGW("RSNGRenderFilterBase: GetEffectCount exceeded the limit count");
-    }
-    return count;
-}
-
-bool RSNGRenderFilterBase::OnMarshalling(Parcel& parcel) const
-{
-    auto count = GetEffectCount();
-    if (count > FILTER_COUNT_LIMIT) {
-        // ROSEN_LOGE("RSNGRenderFilterBase: Marshalling filter count(%{public}d) exceed limit(%{public}d)",
-        //     count, FILTER_COUNT_LIMIT);
-        return false;
-    }
-
-    if (nextEffect_) {
-        return nextEffect_->Marshalling(parcel);
-    }
-    
-    return RSMarshallingHelper::Marshalling(parcel, END_OF_CHAIN);
 }
 
 // ===========================================================================

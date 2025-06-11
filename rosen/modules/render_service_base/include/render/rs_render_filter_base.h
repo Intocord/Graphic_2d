@@ -18,7 +18,6 @@
 #include "draw/canvas.h"
 #include "effect/runtime_shader_builder.h"
 #include "render/rs_filter.h"
-#include "transaction/rs_marshalling_helper.h"
 #include "render/rs_render_property_tag.h"
 #include "render/rs_render_template.h"
 namespace OHOS {
@@ -30,9 +29,6 @@ class GEVisualEffectContainer;
 class GEVisualEffect;
 } // namespace Drawing
 
-constexpr auto END_OF_CHAIN = static_cast<RSUIFilterTypeUnderlying>(RSUIFilterType::INVALID); // -1
-constexpr size_t FILTER_COUNT_LIMIT = 1000;
-
 class RSB_EXPORT RSNGRenderFilterBase : public RSNGRenderEffectBase<RSNGRenderFilterBase> {
 public:
     static std::shared_ptr<RSNGRenderFilterBase> Create(RSUIFilterType type);
@@ -40,12 +36,6 @@ public:
     [[nodiscard]] static bool Unmarshalling(Parcel& parcel, std::shared_ptr<RSNGRenderFilterBase>& val);
 
     void Dump(std::string& out) const;
-
-protected:
-    bool OnMarshalling(Parcel& parcel) const override;
-    size_t GetEffectCount() const override;
-    void SetNextEffect(const std::shared_ptr<RSNGRenderFilterBase>& nextEffect) override;
-
 private:
     friend class RSNGFilterBase;
 };

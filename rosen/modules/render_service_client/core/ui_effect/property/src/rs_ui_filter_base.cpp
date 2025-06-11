@@ -114,11 +114,11 @@ bool RSNGFilterBase::Append(const std::shared_ptr<RSNGFilterBase>& filter)
 
     auto current = nextFilter_;
     size_t count = 1;
-    while (current->nextFilter_ && count < FILTER_COUNT_LIMIT) {
+    while (current->nextFilter_ && count < RSNGRenderFilterBase::EFFECT_COUNT_LIMIT) {
         count++;
         current = current->nextFilter_;
     }
-    if (count >= FILTER_COUNT_LIMIT) {
+    if (count >= RSNGRenderFilterBase::EFFECT_COUNT_LIMIT) {
         ROSEN_LOGE("Append failed, current filter already too long");
         return false;
     }

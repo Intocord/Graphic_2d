@@ -227,6 +227,8 @@ enum class RSUIFilterType : int16_t {
 using RSNGEffectTypeUnderlying = std::underlying_type<RSNGEffectType>::type;
 using RSUIFilterTypeUnderlying = std::underlying_type<RSUIFilterType>::type;
 
+constexpr auto END_OF_CHAIN = static_cast<RSNGEffectTypeUnderlying>(RSNGEffectType::INVALID); // -1
+
 } // namespace Rosen
 } // namespace OHOS
 
