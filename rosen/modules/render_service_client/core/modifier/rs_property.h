@@ -903,6 +903,9 @@ RSC_EXPORT void RSProperty<RRect>::UpdateToRender(const RRect& value, PropertyUp
 template<>
 RSC_EXPORT void RSProperty<std::shared_ptr<RSUIFilter>>::UpdateToRender(
     const std::shared_ptr<RSUIFilter>& value, PropertyUpdateType type) const;
+template<>
+RSC_EXPORT void RSProperty<std::shared_ptr<RSNGFilterBase>>::UpdateToRender(
+    const std::shared_ptr<RSNGFilterBase>& value, PropertyUpdateType type) const;
 
 template<>
 RSC_EXPORT bool RSProperty<float>::IsValid(const float& value);
