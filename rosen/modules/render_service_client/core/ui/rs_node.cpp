@@ -1955,8 +1955,9 @@ void RSNode::SetUIForegroundFilter(const OHOS::Rosen::Filter* foregroundFilter)
         if (auto curFilter = RSNGFilterBase::Create(filterPara)) {
             if (headFilter) {
                 headFilter->Append(curFilter);
+            } else {
+                headFilter = curFilter;
             }
-            headFilter = curFilter;
             continue;
         }
         if (filterPara->GetParaType() == FilterPara::BLUR) {

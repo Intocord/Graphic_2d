@@ -138,8 +138,6 @@ DECLARE_FILTER(BezierWarp, BEZIER_WARP,
 #undef ADD_PROPERTY_TAG
 #undef DECLARE_FILTER
 
-// =============================================================================
-
 class RSB_EXPORT RSRenderFilterParaBase : public RSRenderPropertyBase,
     public std::enable_shared_from_this<RSRenderFilterParaBase> {
 public:

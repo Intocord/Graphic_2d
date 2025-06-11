@@ -193,13 +193,18 @@ bool operator!=(const std::shared_ptr<const RSPropertyBase>& a, const std::share
 }
 
 template<>
-void RSProperty<std::shared_ptr<RSNGFilterBase>>::OnAttach(const std::shared_ptr<RSNode>& node) {
-    stagingValue_->Attach(node);
+void RSProperty<std::shared_ptr<RSNGFilterBase>>::OnAttach(const std::shared_ptr<RSNode>& node)
+{
+    if (stagingValue_) {
+        stagingValue_->Attach(node);
+    }
 }
 
 template<>
 void RSProperty<std::shared_ptr<RSNGFilterBase>>::OnDetach(const std::shared_ptr<RSNode>& node) {
-    stagingValue_->Detach();
+    if (stagingValue_) {
+        stagingValue_->Detach();
+    }
 }
 
 template<>

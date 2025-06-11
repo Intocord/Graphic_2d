@@ -79,7 +79,7 @@ void RSNGRenderFilterBase::SetNextEffect(const std::shared_ptr<RSNGRenderFilterB
             return false;
         }
         if (!current) {
-            head = filter;
+            head = filter; // init head
         } else {
             current->SetNextEffect(filter);
         }
