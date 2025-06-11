@@ -108,4 +108,14 @@ std::string RsCommonHook::GetTvPlayerBundleName() const
     return tvPlayerBundleName_;
 }
 
+bool RsCommonHook::GetIsWhiteListForEnableHwcNodeBelowSelfInApp() const
+{
+    return isWhiteListForEnableHwcNodeBelowSelfInApp_;
+}
+
+void RsCommonHook::SetIsWhiteListForEnableHwcNodeBelowSelfInApp(bool isWhiteListForEnableHwcNodeBelowSelfInApp)
+{
+    isWhiteListForEnableHwcNodeBelowSelfInApp_ = isWhiteListForEnableHwcNodeBelowSelfInApp;
+}
+
 } // namespace OHOS::Rosen

@@ -107,4 +107,18 @@ HWTEST_F(RsCommonHookTest, SetAndGetBundleNameTest, TestSize.Level1)
     auto result = RsCommonHook::Instance().GetTvPlayerBundleName();
     EXPECT_EQ(result, testBundleName);
 }
+
+/**
+ * @tc.name: GetIsWhiteListForEnableHwcNodeBelowSelfInAppTest
+ * @tc.desc: Verify GetIsWhiteListForEnableHwcNodeBelowSelfInApp
+ * @tc.type:FUNC
+ * @tc.require: issuesIC82H3
+ */
+HWTEST_F(RsCommonHookTest, GetIsWhiteListForEnableHwcNodeBelowSelfInAppTest, TestSize.Level1)
+{
+    RsCommonHook::Instance().SetIsWhiteListForEnableHwcNodeBelowSelfInApp(true);
+    ASSERT_EQ(RsCommonHook::Instance().GetIsWhiteListForEnableHwcNodeBelowSelfInApp(), true);
+    RsCommonHook::Instance().SetIsWhiteListForEnableHwcNodeBelowSelfInApp(false);
+    ASSERT_EQ(RsCommonHook::Instance().GetIsWhiteListForEnableHwcNodeBelowSelfInApp(), false);
+}
 } // namespace OHOS::Rosen
