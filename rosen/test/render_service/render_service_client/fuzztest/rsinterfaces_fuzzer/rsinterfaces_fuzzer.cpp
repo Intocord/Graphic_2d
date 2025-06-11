@@ -69,12 +69,19 @@ class SurfaceCaptureFuture : public SurfaceCaptureCallback {
         {
             pixelMap_ = pixelmap;
         }
+        void OnSurfaceCaptureHDR(std::shared_ptr<Media::PixelMap> pixelmap,
+            std::shared_ptr<Media::PixelMap> hdrPixelmap) override
+        {
+            pixelMap_ = pixelmap;
+            hdrPixelMap_ = hdrPixelmap;
+        }
         std::shared_ptr<Media::PixelMap> GetPixelMap()
         {
             return pixelMap_;
         }
     private:
         std::shared_ptr<Media::PixelMap> pixelMap_ = nullptr;
+        std::shared_ptr<Media::PixelMap> hdrPixelMap_ = nullptr;
 };
 
 bool RSPhysicalScreenFuzzTest(const uint8_t* data, size_t size)

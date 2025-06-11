@@ -193,19 +193,16 @@ bool RSSurfaceCaptureTaskParallel::CreateResourcesForClientPixelMap(const std::s
 
 bool RSSurfaceCaptureTaskParallel::CreateResources()
 {
-    RS_LOGD("RSSurfaceCaptureTaskParallel capture nodeId:[%{public}" PRIu64 "] scaleX:%{public}f"
-        " scaleY:%{public}f useCurWindow:%{public}d", nodeId_, captureConfig_.scaleX,
-        captureConfig_.scaleY,  captureConfig_.useCurWindow);
-    if (ROSEN_EQ(captureConfig_.scaleX, 0.f) || ROSEN_EQ(captureConfig_.scaleY, 0.f) ||
-        captureConfig_.scaleX < 0.f || captureConfig_.scaleY < 0.f ||
-        captureConfig_.scaleX > 1.f || captureConfig_.scaleY > 1.f) {
+    RS_LOGD("RSSurfaceCaptureTaskParallel capture nodeId:[%{public}" PRIu64 "] scaleX:%{public}f scaleY:%{public}f "
+        "useCurWindow:%{public}d", nodeId_, captureConfig_.scaleX, captureConfig_.scaleY,  captureConfig_.useCurWindow);
+    if (ROSEN_EQ(captureConfig_.scaleX, 0.f) || ROSEN_EQ(captureConfig_.scaleY, 0.f) || captureConfig_.scaleX < 0.f ||
+        captureConfig_.scaleY < 0.f || captureConfig_.scaleX > 1.f || captureConfig_.scaleY > 1.f) {
         RS_LOGE("RSSurfaceCaptureTaskParallel::CreateResources: SurfaceCapture scale is invalid.");
         return false;
     }
     auto node = RSMainThread::Instance()->GetContext().GetNodeMap().GetRenderNode(nodeId_);
     if (node == nullptr) {
-        RS_LOGE("RSSurfaceCaptureTaskParallel::CreateResources: Invalid nodeId:[%{public}" PRIu64 "]",
-            nodeId_);
+        RS_LOGE("RSSurfaceCaptureTaskParallel::CreateResources: Invalid nodeId:[%{public}" PRIu64 "]", nodeId_);
         return false;
     }
     if (captureConfig_.isClientPixelMap) {
@@ -248,6 +245,10 @@ bool RSSurfaceCaptureTaskParallel::CreateResources()
 bool RSSurfaceCaptureTaskParallel::OnCapture(const std::shared_ptr<Drawing::Surface>& surface,
     const RSSurfaceCaptureParam& captureParam, RSSurfaceRenderParams* curNodeParams, bool isHdrOn)
 {
+    if (surface == nullptr) {
+        RS_LOGE("RSSurfaceCaptureTaskParallel::OnCapture surface is nullptr");
+        return false;
+    }
     auto canvas = CreateCanvas(surface);
     // Currently, capture do not support HDR display
     canvas->SetOnMultipleScreen(!isHdrOn);
@@ -296,10 +297,6 @@ bool RSSurfaceCaptureTaskParallel::Run(
     if (rsCapturePixelMap_ && rsCapturePixelMap_->pixelmap_) {
         RS_TRACE_NAME("RSSurfaceCaptureTaskParallel::TakeSurfaceCapture OnCapture SDR");
         surface = CreateSurface(rsCapturePixelMap_->pixelmap_, colorSpace_);
-        if (surface == nullptr) {
-            RS_LOGE("RSSurfaceCaptureTaskParallel::run surface is nullptr!");
-            return false;
-        }
         if (!OnCapture(surface, captureParam, curNodeParams)) {
             RS_LOGE("RSSurfaceCaptureTaskParallel::run capture sdr failed!");
             return false;
@@ -309,10 +306,6 @@ bool RSSurfaceCaptureTaskParallel::Run(
     if (rsCaptureHDRPixelMap_ && rsCaptureHDRPixelMap_->pixelmap_) {
         RS_TRACE_NAME("RSSurfaceCaptureTaskParallel::TakeSurfaceCapture OnCapture HDR");
         hdrSurface = CreateSurface(rsCaptureHDRPixelMap_->pixelmap_, hdrColorSpace_, true);
-        if (hdrSurface == nullptr) {
-            RS_LOGE("RSSurfaceCaptureTaskParallel::run hdrSurface is nullptr!");
-            return false;
-        }
         if (!OnCapture(hdrSurface, captureParam, curNodeParams, true)) {
             RS_LOGE("RSSurfaceCaptureTaskParallel::run capture hdr failed!");
             return false;

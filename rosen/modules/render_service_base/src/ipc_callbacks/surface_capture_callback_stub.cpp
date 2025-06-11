@@ -28,9 +28,9 @@ int RSSurfaceCaptureCallbackStub::OnRemoteRequest(
         return ERR_INVALID_STATE;
     }
     int ret = ERR_NONE;
+    NodeId id{0};
     switch (code) {
         case static_cast<uint32_t>(RSISurfaceCaptureCallbackInterfaceCode::ON_SURFACE_CAPTURE): {
-            NodeId id{0};
             if (!data.ReadUint64(id)) {
                 RS_LOGE("RSSurfaceCaptureCallbackStub::ON_SURFACE_CAPTURE read nodeId failed!");
                 ret = ERR_INVALID_DATA;
@@ -48,7 +48,6 @@ int RSSurfaceCaptureCallbackStub::OnRemoteRequest(
         }
         case static_cast<uint32_t>(RSISurfaceCaptureCallbackInterfaceCode::ON_SURFACE_CAPTURE_HDR): {
             RS_TRACE_NAME("RSSurfaceCaptureTaskParallel HDR IPC receive");
-            NodeId id{0};
             if (!data.ReadUint64(id)) {
                 RS_LOGE("RSSurfaceCaptureCallbackStub::ON_SURFACE_CAPTURE read nodeId failed!");
                 ret = ERR_INVALID_DATA;
