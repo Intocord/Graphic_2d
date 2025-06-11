@@ -59,6 +59,7 @@ constexpr int64_t PERIOD_CHECK_THRESHOLD = 1000000; // 1000000ns == 1.0ms
 constexpr int64_t DEFAULT_SOFT_VSYNC_PERIOD = 16000000; // 16000000ns == 16ms
 constexpr int64_t REMAINING_TIME_THRESHOLD = 100000; // 100000ns == 0.1ms
 constexpr uint32_t MAX_LISTENERS_AMOUNT = 2;
+constexpr int64_t ONE_SECOND_FOR_CALCUTE_FREQUENCY = 1000000000; // 1000000000ns == 1s
 
 // minimum ratio of dvsync thread
 constexpr double DVSYNC_PERIOD_MIN_INTERVAL = 0.6;
@@ -898,6 +899,24 @@ VsyncError VSyncGenerator::SetVSyncMaxRefreshRate(uint32_t refreshRate)
     }
     vsyncMaxRefreshRate_ = refreshRate;
     return VSYNC_ERROR_OK;
+}
+
+uint32_t VSyncGenerator::GetVsyncRefreshRate()
+{
+    int64_t period = 0;
+    {
+        std::lock_guard<std::mutex> locker(mutex_);
+        period = period_;
+    }
+    if (period == 0) {
+        return UINT32_MAX;
+    }
+    uint32_t refreshRate = CalculateRefreshRate(period);
+    if (refreshRate == 0) {
+        refreshRate = std::round(static_cast<double>(ONE_SECOND_FOR_CALCUTE_FREQUENCY)
+            / static_cast<double>(period));
+    }
+    return refreshRate;
 }
 
 VsyncError VSyncGenerator::SetReferenceTimeOffset(int32_t offsetByPulseNum)
