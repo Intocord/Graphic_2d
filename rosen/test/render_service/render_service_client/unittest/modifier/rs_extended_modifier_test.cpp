@@ -131,7 +131,8 @@ HWTEST_F(RSExtendedModifierTest, CreateRenderModifierTest, TestSize.Level1)
     RSDrawingContext ctx;
     PropertyId id = 1;
     RSModifierType type = RSModifierType::EXTENDED;
-    std::shared_ptr<RSRenderModifier> ptr = RSExtendedModifierHelper::CreateRenderModifier(ctx, id, type);
+    int16_t index = 0;
+    std::shared_ptr<RSRenderModifier> ptr = RSExtendedModifierHelper::CreateRenderModifier(ctx, id, type, index);
     EXPECT_TRUE(ptr != nullptr);
 }
 
