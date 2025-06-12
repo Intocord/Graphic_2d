@@ -269,6 +269,13 @@ public:
         client_->TriggerSurfaceCaptureCallback(id, captureConfig, surfaceCapture);
     };
 
+    void OnSurfaceCaptureHDR(NodeId id, const RSSurfaceCaptureConfig& captureConfig, Media::PixelMap* pixelmap,
+        Media::PixelMap* hdrPixelmap) override
+    {
+        std::shared_ptr<Media::PixelMap> surfaceCapture(pixelmap);
+        std::shared_ptr<Media::PixelMap> surfaceCaptureHdr(hdrPixelmap);
+        client_->TriggerSurfaceCaptureCallback(id, captureConfig, surfaceCapture, surfaceCaptureHdr);
+    };
 private:
     RSRenderServiceClient* client_;
 };

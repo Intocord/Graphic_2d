@@ -54,6 +54,9 @@ public:
         isCallbackCalled_ = true;
     }
 
+    void OnSurfaceCaptureHDR(std::shared_ptr<Media::PixelMap> pixelmap,
+        std::shared_ptr<Media::PixelMap> hdrPixelmap) override {}
+
     bool IsTestSuccess()
     {
         return testSuccess;
@@ -81,6 +84,8 @@ public:
     virtual ~RSSurfaceCaptureCallbackStubMock() = default;
     void OnSurfaceCapture(NodeId id, const RSSurfaceCaptureConfig& captureConfig,
         Media::PixelMap* pixelmap) override {};
+    void OnSurfaceCaptureHDR(NodeId id, const RSSurfaceCaptureConfig& captureConfig,
+        Media::PixelMap* pixelmap, Media::PixelMap* hdrPixelmap) override {};
 };
 
 class RSSurfaceCaptureTaskParallelTest : public testing::Test {
@@ -267,7 +272,8 @@ HWTEST_F(RSSurfaceCaptureTaskParallelTest, CreateSurface001, TestSize.Level2)
     auto rsCapturePixelMap = std::make_shared<RSCapturePixelMap>();
     RSSurfaceCaptureTaskParallel task(0, captureConfig, rsCapturePixelMap);
     std::unique_ptr<Media::PixelMap> pixelmap = nullptr;
-    ASSERT_EQ(nullptr, task.CreateSurface(pixelmap));
+    std::shared_ptr<Drawing::ColorSpace> colorSpace = nullptr;
+    ASSERT_EQ(nullptr, task.CreateSurface(pixelmap, colorSpace));
 }
 
 /*

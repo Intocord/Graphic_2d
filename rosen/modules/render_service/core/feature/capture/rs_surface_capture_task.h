@@ -33,6 +33,9 @@
 #include "feature/capture/rs_capture_pixelmap_manager.h"
 namespace OHOS {
 namespace Rosen {
+
+constexpr OHOS::ColorManager::ColorSpaceName HDR_COLOR_SPACE_NAME = OHOS::ColorManager::ColorSpaceName::EXTENDED_SRGB;
+
 bool CopyDataToPixelMap(std::shared_ptr<Drawing::Image> img, const std::unique_ptr<Media::PixelMap>& pixelmap,
     const RSSurfaceCaptureConfig& captureConfig, const UniRenderEnabledType& uniRenderEnabledType,
     std::shared_ptr<Drawing::ColorSpace> colorSpace = nullptr);

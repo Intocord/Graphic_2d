@@ -75,6 +75,10 @@ private:
 class RSC_EXPORT RSCapturePixelMap {
 public:
     RSCapturePixelMap(){};
+    RSCapturePixelMap(std::unique_ptr<Media::PixelMap> pixelmap)
+    {
+        pixelmap_ = std::move(pixelmap);
+    };
     ~RSCapturePixelMap(){};
     inline void SetCapturePixelMap(std::unique_ptr<Media::PixelMap> pixelmap) {
         pixelmap_ = std::move(pixelmap);

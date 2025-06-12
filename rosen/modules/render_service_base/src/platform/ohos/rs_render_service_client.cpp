@@ -273,6 +273,51 @@ void RSRenderServiceClient::TriggerSurfaceCaptureCallback(NodeId id, const RSSur
     }
 }
 
+void RSRenderServiceClient::TriggerSurfaceCaptureCallback(NodeId id, const RSSurfaceCaptureConfig& captureConfig,
+    std::shared_ptr<Media::PixelMap> pixelmap, std::shared_ptr<Media::PixelMap> hdrPixelmap)
+{
+    ROSEN_LOGD("RSRenderServiceClient::Into TriggerSurfaceCaptureCallback nodeId:[%{public}" PRIu64 "]", id);
+    std::vector<std::shared_ptr<SurfaceCaptureCallback>> callbackVector;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        auto iter = surfaceCaptureCbMap_.find({ id, captureConfig });
+        if (iter != surfaceCaptureCbMap_.end()) {
+            callbackVector = iter->second;
+            surfaceCaptureCbMap_.erase(iter);
+        }
+    }
+    if (callbackVector.empty()) {
+        ROSEN_LOGE("RSRenderServiceClient::TriggerSurfaceCaptureCallback: callbackVector is empty!");
+        return;
+    }
+    for (decltype(callbackVector.size()) i = 0; i < callbackVector.size(); ++i) {
+        if (callbackVector[i] == nullptr) {
+            ROSEN_LOGE("RSRenderServiceClient::TriggerSurfaceCaptureCallback: callback is nullptr!");
+            continue;
+        }
+        std::shared_ptr<Media::PixelMap> surfaceCapture = pixelmap;
+        std::shared_ptr<Media::PixelMap> surfaceCaptureHdr = hdrPixelmap;
+        if (i != callbackVector.size() - 1) {
+            Media::InitializationOptions options;
+            if (pixelmap != nullptr && hdrPixelmap != nullptr) {
+                std::unique_ptr<Media::PixelMap> pixelmapCopy = Media::PixelMap::Create(*pixelmap, options);
+                surfaceCapture = std::move(pixelmapCopy);
+            }
+            if (pixelmap != nullptr && hdrPixelmap != nullptr) {
+                std::unique_ptr<Media::PixelMap> hdrPixelmapCopy = Media::PixelMap::Create(*hdrPixelmap, options);
+                surfaceCaptureHdr = std::move(hdrPixelmapCopy);
+            }
+        }
+        if (surfaceCapture) {
+            surfaceCapture->SetMemoryName("RSSurfaceCaptureForCallback");
+        }
+        if (surfaceCaptureHdr) {
+            surfaceCaptureHdr->SetMemoryName("RSSurfaceCaptureForCallbackHDR");
+        }
+        callbackVector[i]->OnSurfaceCaptureHDR(surfaceCapture, surfaceCaptureHdr);
+    }
+}
+
 class SurfaceCaptureCallbackDirector : public RSSurfaceCaptureCallbackStub
 {
 public:
@@ -284,6 +329,13 @@ public:
         client_->TriggerSurfaceCaptureCallback(id, captureConfig, surfaceCapture);
     };
 
+    void OnSurfaceCaptureHDR(NodeId id, const RSSurfaceCaptureConfig& captureConfig, Media::PixelMap* pixelmap,
+        Media::PixelMap* hdrPixelmap) override
+    {
+        std::shared_ptr<Media::PixelMap> surfaceCapture(pixelmap);
+        std::shared_ptr<Media::PixelMap> surfaceCaptureHDR(hdrPixelmap);
+        client_->TriggerSurfaceCaptureCallback(id, captureConfig, surfaceCapture, surfaceCaptureHDR);
+    };
 private:
     RSRenderServiceClient* client_;
 };
