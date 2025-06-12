@@ -1005,8 +1005,14 @@ CM_INLINE bool RSBaseRenderUtil::ConsumeAndUpdateBuffer(RSSurfaceHandler& surfac
             ret = consumer->AcquireBuffer(returnValue, static_cast<int64_t>(acquireTimeStamp), false);
         }
         if (returnValue.buffer == nullptr || ret != SURFACE_ERROR_OK) {
-            RS_LOGE("RsDebug surfaceHandler(id: %{public}" PRIu64 ") AcquireBuffer failed(ret: %{public}d)!",
-                surfaceHandler.GetNodeId(), ret);
+            if (ret == GSERROR_NO_BUFFER_READY) {
+                RS_LOGI("RsDebug surfaceHandler(id: %{public}" PRIu64 ") AcquireBuffer failed,"
+                    " the buffer timestamp is not ready, retrying in next VSync(ret: %{public}d)!",
+                    surfaceHandler.GetNodeId(), ret);
+            } else {
+                RS_LOGE("RsDebug surfaceHandler(id: %{public}" PRIu64 ") AcquireBuffer failed(ret: %{public}d)!",
+                    surfaceHandler.GetNodeId(), ret);
+            }
             surfaceBuffer = nullptr;
             return false;
         }
