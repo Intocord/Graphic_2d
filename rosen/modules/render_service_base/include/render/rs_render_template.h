@@ -99,7 +99,7 @@ namespace {
 }
 
 template <typename Base, RSUIFilterType Type, typename... PropertyTags>
-class RSNGRenderTemplate: public Base {
+class RSNGRenderTemplate : public Base {
     static_assert(std::is_base_of_v<RSNGRenderEffectBase<Base>, Base>, 
         "RSNGRenderTemplate: Base must be a subclass of RSNGRenderEffectBase<Base>");
     static_assert(Type != RSUIFilterType::INVALID,
@@ -109,7 +109,7 @@ class RSNGRenderTemplate: public Base {
 
 public:
     RSNGRenderTemplate() = default;
-    virtual ~RSNGRenderTemplate() override = default;
+    ~RSNGRenderTemplate() override = default;
     RSNGRenderTemplate(const std::tuple<PropertyTags...>& properties) noexcept
         : properties_(std::move(properties)) {}
     RSUIFilterType GetType() const override
@@ -213,7 +213,7 @@ public:
             [&inType](const auto&... props) { (props.value_->SetModifierType(inType), ...); }, properties_);
         Base::OnSetModifierType(inType);
     }
-private:
+protected:
     std::tuple<PropertyTags...> properties_;
 };
 

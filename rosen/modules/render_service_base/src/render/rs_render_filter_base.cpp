@@ -17,6 +17,8 @@
 
 #include <unordered_map>
 
+#include "ge_visual_effect.h"
+#include "ge_visual_effect_container.h"
 #include "platform/common/rs_log.h"
 
 namespace OHOS {
@@ -91,7 +93,7 @@ void RSNGRenderFilterBase::Dump(std::string& out) const
     std::string descStr = ": ";
     std::string splitStr = ", ";
 
-    out += RSUIFilterHelper::GetFilterTypeString(GetType());
+    out += RSNGRenderFilterHelper::GetFilterTypeString(GetType());
     out += descStr;
     DumpProperty(out);
     if (nextEffect_) {
@@ -100,7 +102,44 @@ void RSNGRenderFilterBase::Dump(std::string& out) const
     }
 }
 
-// ===========================================================================
+template<typename Tag>
+void RSNGRenderFilterHelper::UpdateVisualEffectParam(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
+    const Tag& propTag)
+{
+    if (!geFilter) {
+        return;
+    }
+
+    // TODO change name in GE to match
+    const auto& value = propTag.value_->Get();
+    if constexpr (std::is_same_v<typename Tag::ValueType, std::shared_ptr<RSNGRenderMaskBase>>) {
+        geFilter->SetParam(Tag::NAME, value->GenerateGEShaderMask());
+    } else if constexpr (std::is_same_v<typename Tag::ValueType, Vector4f>) {
+        geFilter->SetParam(Tag::NAME, Drawing::Color4f(value.x_, value.y_, value.z_, value.w_));
+    } else if constexpr (std::is_same_v<typename Tag::ValueType, Vector2f>) {
+        geFilter->SetParam(Tag::NAME, std::make_pair(value.x_, value.y_));
+    } else {
+        geFilter->SetParam(Tag::NAME, value);
+    }
+}
+
+std::shared_ptr<Drawing::GEVisualEffect> RSNGRenderFilterHelper::CreateGEFilter(RSUIFilterType type)
+{
+    return std::make_shared<Drawing::GEVisualEffect>(GetFilterTypeString(type), Drawing::DrawingPaintType::BRUSH);
+}
+
+void RSUIFilterHelper::UpdateToGEContainer(std::shared_ptr<RSNGRenderFilterBase> filter,
+    std::shared_ptr<Drawing::GEVisualEffectContainer> container)
+{
+    if (!filter || !container) {
+        RS_LOGE("RSUIFilterHelper::UpdateToGEContainer: filter or container nullptr");
+        return;
+    }
+
+    std::for_each(filter->geFilters_.begin(), filter->geFilters_.end(), [&container](const auto& filter) {
+        container->AddToChainedFilter(filter);
+    });
+}
 
     RSUIFilterType RSRenderFilterParaBase::GetType() const
     {

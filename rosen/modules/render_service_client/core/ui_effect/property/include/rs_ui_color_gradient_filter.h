@@ -29,11 +29,12 @@
 namespace OHOS {
 namespace Rosen {
 
-class RSB_EXPORT RSNGColorGradientFilter : public RSNGFilterTemplate<RSUIFilterType::COLOR_GRADIENT> {
+class RSB_EXPORT RSNGColorGradientFilter : public RSNGFilterTemplate<RSUIFilterType::COLOR_GRADIENT,
+    ColorGradientMaskTag> {
 public:
     RSNGColorGradientFilter() = default;
     ~RSNGColorGradientFilter() = default;
-    using Base = RSNGFilterTemplate<RSUIFilterType::COLOR_GRADIENT>;
+    using Base = RSNGFilterTemplate<RSUIFilterType::COLOR_GRADIENT, ColorGradientMaskTag>;
 
     std::shared_ptr<RSNGRenderFilterBase> GetRenderFilter() override;
 
