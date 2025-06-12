@@ -49,6 +49,7 @@ std::map<int, std::pair<std::shared_ptr<Drawing::GPUContext>, bool>> RsVulkanCon
 std::mutex RsVulkanContext::drawingContextMutex_;
 std::recursive_mutex RsVulkanContext::recyclableSingletonMutex_;
 bool RsVulkanContext::isRecyclable_ = true;
+std::atomic<bool> RsVulkanContext::isRecyclableSingletonValid_ = false;
 std::atomic<bool> RsVulkanContext::isInited_ = false;
 void* RsVulkanInterface::handle_ = nullptr;
 VkInstance RsVulkanInterface::instance_ = VK_NULL_HANDLE;
@@ -611,6 +612,7 @@ RsVulkanContext::RsVulkanContext(std::string cacheDir)
         InitVulkanContextForUniRender(cacheDir);
     }
     RsVulkanContext::isInited_ = true;
+    isRecyclableSingletonValid_ = true;
 }
 
 RsVulkanContext::~RsVulkanContext()
@@ -618,6 +620,7 @@ RsVulkanContext::~RsVulkanContext()
     std::lock_guard<std::mutex> lock(drawingContextMutex_);
     drawingContextMap_.clear();
     protectedDrawingContextMap_.clear();
+    isRecyclableSingletonValid_ = false;
 }
 
 void RsVulkanContext::InitVulkanContextForHybridRender(const std::string& cacheDir)
