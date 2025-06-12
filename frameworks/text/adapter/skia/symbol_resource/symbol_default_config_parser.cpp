@@ -196,6 +196,10 @@ std::unique_ptr<char[]> GetDataFromFile(const char* fname, int& size)
     }
     file->seekg(0, std::ios::beg);
     file->read(data.get(), size); // read data a block
+    if (file->gcount() < size) {
+        size = 0;
+        return nullptr;
+    }
     return data;
 }
 
@@ -207,6 +211,7 @@ SymbolDefaultConfigParser* SymbolDefaultConfigParser::GetInstance()
 
 RSDrawing::DrawingSymbolLayersGroups SymbolDefaultConfigParser::GetSymbolLayersGroups(uint16_t glyphId)
 {
+    std::lock_guard<std::mutex> lock(hmSymbolMut_);
     RSDrawing::DrawingSymbolLayersGroups symbolLayersGroups;
     if (hmSymbolConfig_.size() == 0) {
         return symbolLayersGroups;
@@ -328,6 +333,9 @@ void SymbolDefaultConfigParser::ParseSymbolAnimations(const Json::Value& root,
 uint32_t SymbolDefaultConfigParser::EncodeAnimationAttribute(
     uint16_t groupSum, uint16_t animationMode, RSDrawing::DrawingCommonSubType commonSubType)
 {
+    // Ensure that the values do not exceed 0xFF
+    groupSum = std::min(groupSum, static_cast<uint16_t>(0xFF));
+    animationMode = std::min(animationMode, static_cast<uint16_t>(0xFF));
     uint32_t result = static_cast<uint32_t>(groupSum);
     result = (result << oneByteBitsLen) + static_cast<uint32_t>(animationMode);
     result = (result << oneByteBitsLen) + static_cast<uint32_t>(commonSubType);
@@ -459,6 +467,10 @@ static void PiecewiseParaDurationCase(
         return;
     }
     if (root[key].isConvertibleTo(Json::uintValue)) {
+        if (root[key].asInt() < 0) {
+            TEXT_LOGE("duration cannot be negative!");
+            return;
+        }
         piecewiseParameter.duration = root[key].asUInt();
     }
 }
