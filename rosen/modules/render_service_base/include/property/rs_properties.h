@@ -282,10 +282,10 @@ public:
     std::shared_ptr<RSRenderFilter> GetBackgroundUIFilter() const;
 
     void SetBackgroundNGFilter(const std::shared_ptr<RSNGRenderFilterBase>& renderFilter);
-    std::shared_ptr<RSNGRenderFilterBase> GetBackgroundNGFilter() const;
+    const std::shared_ptr<RSNGRenderFilterBase>& GetBackgroundNGFilter() const;
 
     void SetForegroundNGFilter(const std::shared_ptr<RSNGRenderFilterBase>& renderFilter);
-    std::shared_ptr<RSNGRenderFilterBase> GetForegroundNGFilter() const;
+    const std::shared_ptr<RSNGRenderFilterBase>& GetForegroundNGFilter() const;
 
     void SetFgBrightnessRates(const Vector4f& rates);
     Vector4f GetFgBrightnessRates() const;
@@ -653,6 +653,7 @@ private:
     void GenerateRenderFilterColorGradient();
     void GenerateSoundWaveFilter();
     void GenerateRenderFilterEdgeLight();
+    void GenerateBezierWarpFilter();
     void GenerateRenderFilterDispersion();
     void GenerateForegroundRenderFilter();
 
@@ -736,6 +737,7 @@ private:
     std::shared_ptr<RSObjAbsGeometry> boundsGeo_;
     std::shared_ptr<RSFilter> foregroundFilter_ = nullptr; // view content filter
     std::shared_ptr<RSFilter> foregroundFilterCache_ = nullptr; // view content filter via cache
+    std::shared_ptr<RSRenderFilter> foregroundRenderFilter_ = nullptr;
     std::shared_ptr<RSNGRenderFilterBase> bgNGRenderFilter_ = nullptr;
     std::shared_ptr<RSNGRenderFilterBase> fgNGRenderFilter_ = nullptr;
     std::shared_ptr<RSFilter> backgroundFilter_ = nullptr;

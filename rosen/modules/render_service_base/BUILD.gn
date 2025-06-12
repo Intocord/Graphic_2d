@@ -157,9 +157,6 @@ ohos_source_set("render_service_base_src") {
     #delegate
     "src/delegate/rs_functional_delegate.cpp",
 
-    #feature
-    "src/feature/opinc/rs_opinc_cache.cpp",
-
     #ipc_callbacks
     "src/ipc_callbacks/buffer_available_callback_proxy.cpp",
     "src/ipc_callbacks/buffer_available_callback_stub.cpp",
@@ -216,15 +213,14 @@ ohos_source_set("render_service_base_src") {
     "src/pipeline/rs_proxy_render_node.cpp",
     "src/pipeline/rs_record_cmd_utils.cpp",
     "src/pipeline/rs_recording_canvas.cpp",
-    "src/pipeline/rs_render_content.cpp",
     "src/pipeline/rs_render_display_sync.cpp",
     "src/pipeline/rs_render_frame_rate_linker.cpp",
     "src/pipeline/rs_render_frame_rate_linker_map.cpp",
     "src/pipeline/rs_render_node.cpp",
+    "src/pipeline/rs_render_node_allocator.cpp",
     "src/pipeline/rs_render_node_gc.cpp",
     "src/pipeline/rs_render_node_map.cpp",
     "src/pipeline/rs_root_render_node.cpp",
-    "src/pipeline/rs_single_frame_composer.cpp",
     "src/pipeline/rs_surface_buffer_callback_manager.cpp",
     "src/pipeline/rs_surface_handler.cpp",
     "src/pipeline/rs_surface_render_node.cpp",
@@ -236,10 +232,6 @@ ohos_source_set("render_service_base_src") {
     "src/property/rs_point_light_manager.cpp",
     "src/property/rs_properties.cpp",
     "src/property/rs_properties_painter.cpp",
-    "src/property/rs_property_drawable.cpp",
-    "src/property/rs_property_drawable_bounds_geometry.cpp",
-    "src/property/rs_property_drawable_frame_geometry.cpp",
-    "src/property/rs_property_drawable_utilities.cpp",
     "src/property/rs_property_trace.cpp",
 
     #render
@@ -297,6 +289,7 @@ ohos_source_set("render_service_base_src") {
     "src/render/rs_render_mask_base.cpp",
     "src/render/rs_render_mesa_blur_filter.cpp",
     "src/render/rs_render_pixel_map_mask.cpp",
+    "src/render/rs_render_radial_gradient_mask.cpp",
     "src/render/rs_render_ripple_mask.cpp",
     "src/render/rs_render_sound_wave_filter.cpp",
     "src/render/rs_render_water_ripple_filter.cpp",
@@ -347,6 +340,9 @@ ohos_source_set("render_service_base_src") {
 
     #feature
     "src/feature/capture/rs_ui_capture_helper.cpp",
+    "src/feature/opinc/rs_opinc_cache.cpp",
+    "src/feature/single_frame_composer/rs_single_frame_composer.cpp",
+    "src/feature/capture/rs_capture_pixelmap_manager.cpp",
 
     #dirty_region
     "src/dirty_region/rs_filter_dirty_collector.cpp",
@@ -502,7 +498,6 @@ ohos_source_set("render_service_base_src") {
   ]
 
   public_configs = [ ":export_config" ]
-  public_deps = [ "src/platform:platform" ]
 
   if (enable_export_macro) {
     defines += [ "ENABLE_EXPORT_MACRO" ]
@@ -563,6 +558,7 @@ ohos_source_set("render_service_base_src") {
       "hisysevent:libhisysevent",
       "image_framework:image_native",
       "lz4:liblz4_shared",
+      "init:libbegetutil",
     ]
   }
 
@@ -625,15 +621,23 @@ ohos_source_set("render_service_base_src") {
     defines += [ "ENABLE_FULL_SCREEN_RECONGNIZE" ]
   }
 
+  # for modules/platform
+  public_configs += [
+    "$rosen_root/modules/platform:eventhandler_config",
+    "$rosen_root/modules/platform:image_native_config",
+  ]
+  public_deps = [
+    "$rosen_root/modules/platform:eventhandler",
+    "$rosen_root/modules/platform:hilog",
+    "$rosen_root/modules/platform:image_native",
+    "$rosen_root/modules/platform:ipc_core",
+    "src/platform:platform",
+  ]
+
   if (rosen_cross_platform) {
-    public_configs += [
-      "$rosen_root/modules/platform:eventhandler_config",
-      "$rosen_root/modules/platform:image_native_config",
-    ]
   } else {
     external_deps += [
       "drivers_interface_display:display_commontype_idl_headers",
-      "eventhandler:libeventhandler",
       "hitrace:hitrace_meter",
     ]
   }
@@ -741,69 +745,46 @@ ohos_shared_library("librender_service_base") {
   public_configs = [
     ":render_service_base_all_deps_config",
     ":export_config",
+    "$graphic_2d_root/utils/socketpair:socketpair_public_config",
+    "$graphic_2d_root/rosen/modules/composer/vsync:vsync_public_config",
   ]
   if (enhanced_opt) {
     configs = [ ":render_service_base_link_config" ]
   }
 
-  deps = [
-    ":render_service_base_src",
-    "$rosen_root/modules/platform:eventhandler",
-    "src/platform:platform",
+  deps = [ ":render_service_base_src" ]
+
+  # for platform
+  public_configs += [
+    "$rosen_root/modules/platform:eventhandler_config",
+    "$rosen_root/modules/platform:utils_config",
+    "$rosen_root/modules/platform:ipc_core_config",
+    "$rosen_root/modules/platform:image_native_config",
+  ]
+  deps += [
+    "$rosen_root/modules/platform:platform",
+    "$rosen_root/modules/render_service_base/src/platform:platform",
   ]
 
-  external_deps = [ "hilog:libhilog" ]
-
+  # for header file
+  external_deps = []
   public_external_deps = [
     "egl:libEGL",
     "opengles:libGLES",
   ]
+
   if (rosen_is_ohos) {
     external_deps += [ "hisysevent:libhisysevent" ]
     public_external_deps += [
       "c_utils:utils",
       "graphic_surface:sync_fence",
       "image_framework:image_native",
+      "skia:skia_canvaskit",
     ]
   }
 
   if (rs_enable_gpu) {
     public_external_deps += [ "openssl:libcrypto_shared" ]
-  }
-
-  # build sdk
-  if (rosen_is_win || current_os == "linux") {
-    deps += [
-      "$rosen_root/modules/platform:ace_skia",
-      "$rosen_root/modules/platform:impl_eventhandler",
-      "$rosen_root/modules/platform:ipc_core",
-      "$rosen_root/modules/platform:utils",
-      "$rosen_root/modules/render_service_base/src/platform/windows:windows",
-    ]
-    public_external_deps += [ "skia:skia_canvaskit" ]
-    public_configs += [
-      "$rosen_root/modules/composer:composer_public_config",
-      "$rosen_root/modules/platform:eventhandler_config",
-      "$rosen_root/modules/platform:utils_config",
-      "$rosen_root/modules/platform:ipc_core_config",
-      "$rosen_root/modules/platform:image_native_config",
-    ]
-  } else if (rosen_is_mac) {
-    deps += [
-      "$rosen_root/modules/platform:ace_skia",
-      "$rosen_root/modules/platform:impl_eventhandler",
-      "$rosen_root/modules/platform:ipc_core",
-      "$rosen_root/modules/platform:utils",
-      "$rosen_root/modules/render_service_base/src/platform/darwin:darwin",
-    ]
-    public_external_deps += [ "skia:skia_canvaskit" ]
-    public_configs += [
-      "$rosen_root/modules/composer:composer_public_config",
-      "$rosen_root/modules/platform:eventhandler_config",
-      "$rosen_root/modules/platform:utils_config",
-      "$rosen_root/modules/platform:ipc_core_config",
-      "$rosen_root/modules/platform:image_native_config",
-    ]
   }
 
   part_name = "graphic_2d"

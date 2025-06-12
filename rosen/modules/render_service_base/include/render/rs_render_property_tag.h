@@ -138,14 +138,10 @@ enum class RSUIFilterType : int16_t {
     NONE = 0,
     // filter type
     BLUR,
-    PIXEL_STRETCH,
-    WATER_RIPPLE,
-    FLY_OUT,
-    DISTORT,
-    RADIUS_GRADIENT_BLUR,
-    COLOR_GRADIENT,
     DISPLACEMENT_DISTORT,
+    COLOR_GRADIENT,
     SOUND_WAVE,
+
     EDGE_LIGHT,
     BEZIER_WARP,
     DISPERSION,
@@ -158,7 +154,12 @@ enum class RSUIFilterType : int16_t {
     MASK_COLOR,
     KAWASE,
     LIGHT_BLUR,
+    PIXEL_STRETCH,
+    WATER_RIPPLE,
+
     LINEAR_GRADIENT_BLUR,
+    FLY_OUT,
+    DISTORTION,
     ALWAYS_SNAPSHOT,
     // mask type
     RIPPLE_MASK,
@@ -210,7 +211,7 @@ enum class RSUIFilterType : int16_t {
     BEZIER_CONTROL_POINT9, // Vector2f
     BEZIER_CONTROL_POINT10, // Vector2f
     BEZIER_CONTROL_POINT11, // Vector2f
-    
+
     // pixel map mask value type
     PIXEL_MAP_MASK_PIXEL_MAP, // Media::PixelMap
     PIXEL_MAP_MASK_SRC, // Vector4f
@@ -222,6 +223,16 @@ enum class RSUIFilterType : int16_t {
     DISPERSION_RED_OFFSET, // Vector2f
     DISPERSION_GREEN_OFFSET, // Vector2f
     DISPERSION_BLUE_OFFSET, // Vector2f
+
+    // edge light bloom value type
+    EDGE_LIGHT_BLOOM, // bool
+
+    // radial gradient mask value type
+    RADIAL_GRADIENT_MASK_CENTER, // Vector2f
+    RADIAL_GRADIENT_MASK_RADIUSX, // float
+    RADIAL_GRADIENT_MASK_RADIUSY, // float
+    RADIAL_GRADIENT_MASK_COLORS, // vector<float>
+    RADIAL_GRADIENT_MASK_POSITIONS, // vector<float>
 };
 
 using RSNGEffectTypeUnderlying = std::underlying_type<RSNGEffectType>::type;
