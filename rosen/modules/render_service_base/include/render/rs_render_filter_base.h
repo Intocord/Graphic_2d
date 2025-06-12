@@ -45,13 +45,6 @@ using RSNGRenderFilterTemplate = RSNGRenderEffectTemplate<RSNGRenderFilterBase, 
 
 class RSUIFilterHelper {
 public:
-    template<RSUIFilterType Type, typename... PropertyTags>
-    static std::shared_ptr<RSNGRenderFilterTemplate<Type, PropertyTags...>> CreateRenderFilterByTuple(
-        const std::tuple<PropertyTags...>& properties)
-    {
-        return std::make_shared<RSNGRenderFilterTemplate<Type, PropertyTags...>>(properties);
-    }
-
     static std::string GetFilterTypeString(RSUIFilterType type)
     {
         switch (type) {
