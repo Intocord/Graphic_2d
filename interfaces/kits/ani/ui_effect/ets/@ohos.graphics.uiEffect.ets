@@ -32,6 +32,19 @@ namespace uiEffect {
     MIRROR,
     DECAL
   }
+
+  export enum FlyMode {
+    BOTTOM,
+    TOP
+  }
+
+  export enum WaterRippleMode {
+    SMALL2MEDIUM_RECV,
+    SMALL2MEDIUM_SEND,
+    SMALL2SMALL,
+    MINI_RECV
+  }
+
   export interface BrightnessBlender {
     cubicRate: number;
     quadraticRate: number;
@@ -68,6 +81,11 @@ namespace uiEffect {
   export interface Filter {
     pixelStretch(stretchSizes: Array<number>, tileMode: TileMode): Filter;
     blur(blurRadius: number): Filter;
+
+    //第一步  方法声明
+    flyInFlyOutEffect(degree: number, flyMode: FlyMode ): Filter;
+    waterRipple(progress: number, waveCount: number, x: number, y: number, rippleMode: WaterRippleMode): Filter;
+    distort(distortionK: number): Filter;
   }
   export class FilterInternal implements Filter {
     private filterNativeObj: long = 0;
@@ -76,11 +94,28 @@ namespace uiEffect {
     }
     public native pixelStretchNative(stretchSizes: Array<number>, tileMode: TileMode): Filter;
     public native blurNative(blurRadius: number): Filter;
+
+    //第二步 native方法声明
+    public native flyInFlyOutEffectNative(degree: number, flyMode: FlyMode ): Filter;
+    public native waterRippleNative(progress: number, waveCount: number, x: number, y: number, rippleMode: WaterRippleMode): Filter;
+    public native distortNative(distortionK: number): Filter;
+
     public pixelStretch(stretchSizes: Array<number>, tileMode: TileMode): Filter {
       return this.pixelStretchNative(stretchSizes, tileMode);
     }
     public blur(blurRadius: number): Filter {
       return this.blurNative(blurRadius);
+    }
+
+    //第三步 方法实现
+    public flyInFlyOutEffect(degree: number, flyMode: FlyMode ): Filter{
+      return this.flyInFlyOutEffectNative(degree, flyMode);
+    }
+    public waterRipple(progress: number, waveCount: number, x: number, y: number, rippleMode: WaterRippleMode): Filter{
+      return this.waterRippleNative(progress, waveCount, x, y, rippleMode);
+    }
+    public distort(distortionK: number): Filter{
+      return this.distortNative(distortionK);
     }
   }
   export native function createEffect(): VisualEffect;
