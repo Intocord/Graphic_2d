@@ -22,8 +22,7 @@
 namespace OHOS {
 namespace Rosen {
 
-class RSUIFilterUtils
-{
+class RSUIFilterUtils {
 public:
     template<class PropertyType>
     static std::shared_ptr<typename PropertyType::RenderPropertyType> GetRenderProperty(
@@ -92,6 +91,7 @@ DECLARE_ANIM_PROPERTY_TAG(EdgeLight, Alpha, float);
 DECLARE_ANIM_PROPERTY_TAG(ColorGradient, Color, Vector4f);
 DECLARE_ANIM_PROPERTY_TAG(ColorGradient, Position, Vector2f);
 DECLARE_ANIM_PROPERTY_TAG(ColorGradient, Strength, float);
+DECLARE_NOANIM_PROPERTY_TAG(ColorGradient, Mask, MaskPtr);
 // DECLARE_NOANIM_PROPERTY_TAG(EdgeLight, Mask, std::shared_ptr<RSMaskBase>);
 DECLARE_ANIM_PROPERTY_TAG(Dispersion, Opacity, float);
 DECLARE_ANIM_PROPERTY_TAG(Dispersion, RedOffset, Vector2f);

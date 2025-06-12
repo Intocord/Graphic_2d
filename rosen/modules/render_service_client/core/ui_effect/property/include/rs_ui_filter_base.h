@@ -214,7 +214,7 @@ DECLARE_FILTER(Dispersion, DISPERSION,
     ADD_PROPERTY_TAG(Dispersion, BlueOffset)
 );
 
-DECLARE_FILTER(BezierWarp, SOUND_WAVE,
+DECLARE_FILTER(BezierWarp, BEZIER_WARP,
     ADD_PROPERTY_TAG(BezierWarp, ControlPoint0),
     ADD_PROPERTY_TAG(BezierWarp, ControlPoint1),
     ADD_PROPERTY_TAG(BezierWarp, ControlPoint2),

@@ -30,28 +30,10 @@ class GEVisualEffectContainer;
 class GEVisualEffect;
 } // namespace Drawing
 
-class RSB_EXPORT RSNGRenderFilterBase : public RSNGRenderEffectBase<RSNGRenderFilterBase> {
+class RSB_EXPORT RSNGRenderFilterHelper {
 public:
-    static std::shared_ptr<RSNGRenderFilterBase> Create(RSUIFilterType type);
-
-    [[nodiscard]] static bool Unmarshalling(Parcel& parcel, std::shared_ptr<RSNGRenderFilterBase>& val);
-
-    void Dump(std::string& out) const;
-private:
-    friend class RSNGFilterBase;
-};
-
-template<RSUIFilterType Type, typename... PropertyTags>
-using RSNGRenderFilterTemplate = RSNGRenderTemplate<RSNGRenderFilterBase, Type, PropertyTags...>;
-
-class RSUIFilterHelper {
-public:
-    template<RSUIFilterType Type, typename... PropertyTags>
-    static std::shared_ptr<RSNGRenderFilterTemplate<Type, PropertyTags...>> CreateRenderFilterByTuple(
-        const std::tuple<PropertyTags...>& properties)
-    {
-        return std::make_shared<RSNGRenderFilterTemplate<Type, PropertyTags...>>(properties);
-    }
+    template<typename Tag>
+    static void UpdateVisualEffectParam(std::shared_ptr<Drawing::GEVisualEffect> geFilter, const Tag& propTag);
 
     static std::string GetFilterTypeString(RSUIFilterType type)
     {
@@ -69,6 +51,80 @@ public:
                 return "UNKNOWN";
         }
     }
+
+    static std::shared_ptr<Drawing::GEVisualEffect> CreateGEFilter(RSUIFilterType type);
+};
+
+/**
+ * @class RSNGRenderFilterBase
+ *
+ * @brief The base class for filter, defines interfaces for ng filters.
+ *
+ * This class provides a common interface for all ng filters.
+ */
+class RSB_EXPORT RSNGRenderFilterBase : public RSNGRenderEffectBase<RSNGRenderFilterBase> {
+public:
+    static std::shared_ptr<RSNGRenderFilterBase> Create(RSUIFilterType type);
+
+    [[nodiscard]] static bool Unmarshalling(Parcel& parcel, std::shared_ptr<RSNGRenderFilterBase>& val);
+
+    void Dump(std::string& out) const;
+
+    virtual void GenerateGEVisualEffect() = 0;
+
+    virtual void OnSync()
+    {
+        std::swap(stagingGEFilters_, geFilters_);
+    }
+
+protected:
+    std::vector<std::shared_ptr<Drawing::GEVisualEffect>> stagingGEFilters_;
+    std::vector<std::shared_ptr<Drawing::GEVisualEffect>> geFilters_;
+
+private:
+    friend class RSNGFilterBase;
+    friend class RSUIFilterHelper;
+};
+
+template<RSUIFilterType Type, typename... PropertyTags>
+class RSNGRenderFilterTemplate : public RSNGRenderTemplate<RSNGRenderFilterBase, Type, PropertyTags...> {
+public:
+    using Base = RSNGRenderTemplate<RSNGRenderFilterBase, Type, PropertyTags...>;
+
+    RSNGRenderFilterTemplate() = default;
+    ~RSNGRenderFilterTemplate() override = default;
+    RSNGRenderFilterTemplate(const std::tuple<PropertyTags...>& properties) noexcept
+        : Base(properties) {}
+
+    void GenerateGEVisualEffect() override
+    {
+        auto geFilter = RSNGRenderFilterHelper::CreateGEFilter(Type);
+        OnGenerateGEVisualEffect(geFilter);
+        // std::apply([&geFilter](const auto& propTag) {
+        //         RSNGRenderFilterHelper::UpdateVisualEffectParam<std::decay_t<decltype(propTag)>>(geFilter, propTag);
+        //     }, Base::properties_);
+        RSNGRenderFilterBase::stagingGEFilters_.push_back(geFilter);
+
+        if (Base::nextEffect_) {
+            Base::nextEffect_->GenerateGEVisualEffect();
+        }
+    }
+
+protected:
+    virtual void OnGenerateGEVisualEffect(std::shared_ptr<Drawing::GEVisualEffect>) {}
+};
+
+class RSUIFilterHelper {
+public:
+    template<RSUIFilterType Type, typename... PropertyTags>
+    static std::shared_ptr<RSNGRenderFilterTemplate<Type, PropertyTags...>> CreateRenderFilterByTuple(
+        const std::tuple<PropertyTags...>& properties)
+    {
+        return std::make_shared<RSNGRenderFilterTemplate<Type, PropertyTags...>>(properties);
+    }
+
+    static void UpdateToGEContainer(std::shared_ptr<RSNGRenderFilterBase> filter,
+        std::shared_ptr<Drawing::GEVisualEffectContainer> container);
 };
 
 #define ADD_PROPERTY_TAG(Effect, Prop) Effect##Prop##RenderTag
