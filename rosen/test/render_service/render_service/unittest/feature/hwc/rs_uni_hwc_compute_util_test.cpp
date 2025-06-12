@@ -1445,7 +1445,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, LayerScaleDownTest_001, TestSize.Level1)
  */
 HWTEST_F(RSUniHwcComputeUtilTest, LayerScaleDownTest_002, TestSize.Level2)
 {
-    RSUniHwcComputeUtil rSUniHwcComputeUtil;
+    RSUniHwcComputeUtil rsUniHwcComputeUtil;
     auto rsSurfaceRenderNode = RSTestUtil::CreateSurfaceNode();
     ASSERT_NE(rsSurfaceRenderNode, nullptr);
     RSSurfaceRenderNode& node = static_cast<RSSurfaceRenderNode&>(*(rsSurfaceRenderNode.get()));
@@ -1473,7 +1473,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, LayerScaleDownTest_002, TestSize.Level2)
  */
 HWTEST_F(RSUniHwcComputeUtilTest, LayerScaleDownTest_003, TestSize.Level2)
 {
-    RSUniHwcComputeUtil rSUniHwcComputeUtil;
+    RSUniHwcComputeUtil rsUniHwcComputeUtil;
     auto rsSurfaceRenderNode = RSTestUtil::CreateSurfaceNodeWithBuffer();
     ASSERT_NE(rsSurfaceRenderNode, nullptr);
     RSSurfaceRenderNode& node = static_cast<RSSurfaceRenderNode&>(*(rsSurfaceRenderNode.get()));
@@ -1498,7 +1498,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, LayerScaleDownTest_003, TestSize.Level2)
  */
 HWTEST_F(RSUniHwcComputeUtilTest, LayerScaleDownTest_004, TestSize.Level2)
 {
-    RSUniHwcComputeUtil rSUniHwcComputeUtil;
+    RSUniHwcComputeUtil rsUniHwcComputeUtil;
     auto rsSurfaceRenderNode = RSTestUtil::CreateSurfaceNodeWithBuffer();
     ASSERT_NE(rsSurfaceRenderNode, nullptr);
     RSSurfaceRenderNode& node = static_cast<RSSurfaceRenderNode&>(*(rsSurfaceRenderNode.get()));
