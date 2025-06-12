@@ -51,6 +51,12 @@ ani_status AniEffect::BindFilterMethod(ani_env* env)
             reinterpret_cast<void*>(OHOS::Rosen::AniEffect::PixelStretch) },
         ani_native_function { "blurNative", nullptr,
             reinterpret_cast<void*>(OHOS::Rosen::AniEffect::Blur) },
+        ani_native_function { "flyInFlyOutEffectNative", nullptr,
+            reinterpret_cast<void*>(OHOS::Rosen::AniEffect::FlyInFlyOutEffect) },
+        ani_native_function { "waterRippleNative", nullptr,
+            reinterpret_cast<void*>(OHOS::Rosen::AniEffect::WaterRipple) },
+        ani_native_function { "distortNative", nullptr,
+            reinterpret_cast<void*>(OHOS::Rosen::AniEffect::Distort) },
     };
     ani_status ret = env->Class_BindNativeMethods(filterClass, filterMethods.data(), filterMethods.size());
     if (ret != ANI_OK) {
@@ -214,6 +220,89 @@ ani_object AniEffect::CreateFilter(ani_env* env)
     ani_object retVal {};
     auto filterObj = std::make_unique<Filter>();
     retVal = CreateAniObject(env, ANI_UIEFFECT_FILTER, nullptr, reinterpret_cast<ani_long>(filterObj.release()));
+    return retVal;
+}
+
+//第五步  完成native函数实现
+ani_object AniEffect::FlyInFlyOutEffect(ani_env* env, ani_object obj, ani_double degree, ani_enum_item flyMode)
+{
+    //一、创建返回值
+    ani_object retVal {};
+
+    //二、创建FilterFlyOutPara对象
+    auto filterFlyOutPara = std::make_shared<FilterFlyOutPara>();  
+
+    //三、获取flyMode的索引
+    ani_size flyModeIndex;
+    env->EnumItem_GetIndex(flyMode, &flyModeIndex)；
+    Drawing::FlyMode flyModeEnum = static_cast<Drawing::FlyMode>(flyModeIndex);
+
+    //四、设置FilterFlyOutPara对象的参数
+    filterFlyOutPara->SetDegree(static_cast<float>(degree));
+    filterFlyOutPara->SetFlyMode(flyModeEnum);
+
+    //五、获取Filter对象的地址
+    ani_long nativeObj;
+    if (ANI_OK != env->Object_GetFieldByName_Long(obj, "filterNativeObj", &nativeObj)) {
+        UIEFFECT_LOG_E("get generator filterNativeObj failed");
+        return retVal;
+    }
+
+    //六、将FilterFlyOutPara对象添加到Filter对象中
+    Filter* filterObj = reinterpret_cast<Filter*>(nativeObj);
+    filterObj->AddPara(filterFlyOutPara);
+    retVal = CreateAniObject(env, ANI_UIEFFECT_FILTER, nullptr, reinterpret_cast<ani_long>(filterObj));
+
+    return retVal;
+}
+
+ani_object AniEffect::WaterRipple(ani_env* env, ani_object obj, ani_double progress, ani_double waveCount, ani_double x, ani_double y, ani_enum_item rippleMode)
+{
+    ani_object retVal {};
+
+    auto filterWaterRipplePara = std::make_shared<FilterWaterRipplePara>();
+
+    ani_size rippleModeIndex;
+    env->EnumItem_GetIndex(rippleMode, &rippleModeIndex);
+    Drawing::WaterRippleMode rippleModeEnum = static_cast<Drawing::WaterRippleMode>(rippleModeIndex);
+
+    filterWaterRipplePara->SetProgress(static_cast<float>(progress));
+    filterWaterRipplePara->SetWaveCount(static_cast<uint32_t>(waveCount));
+    filterWaterRipplePara->SetRippleCenterX(static_cast<float>(x));
+    filterWaterRipplePara->SetRippleCenterY(static_cast<float>(y));
+    filterWaterRipplePara->SetRippleMode(rippleModeEnum);
+
+    ani_long nativeObj;
+    if (ANI_OK != env->Object_GetFieldByName_Long(obj, "filterNativeObj", &nativeObj)) {
+        UIEFFECT_LOG_E("get generator filterNativeObj failed");
+        return retVal;
+    }
+
+    Filter* filterObj = reinterpret_cast<Filter*>(nativeObj);
+    filterObj->AddPara(filterWaterRipplePara);
+    retVal = CreateAniObject(env, ANI_UIEFFECT_FILTER, nullptr, reinterpret_cast<ani_long>(filterObj));
+
+    return retVal;
+}
+
+ani_object AniEffect::Distort(ani_env* env, ani_object obj, ani_double distortionK)
+{
+    ani_object retVal {};
+
+    auto filterDistortPara = std::make_shared<FilterDistortPara>();
+
+    filterDistortPara->SetDistortionK(static_cast<float>(distortionK));
+
+    ani_long nativeObj;
+    if (ANI_OK != env->Object_GetFieldByName_Long(obj, "filterNativeObj", &nativeObj)) {
+        UIEFFECT_LOG_E("get generator filterNativeObj failed");
+        return retVal;
+    }
+
+    Filter* filterObj = reinterpret_cast<Filter*>(nativeObj);
+    filterObj->AddPara(filterDistortPara);
+    retVal = CreateAniObject(env, ANI_UIEFFECT_FILTER, nullptr, reinterpret_cast<ani_long>(filterObj));
+
     return retVal;
 }
 
