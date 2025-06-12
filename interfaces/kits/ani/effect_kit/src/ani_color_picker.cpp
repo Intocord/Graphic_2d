@@ -83,12 +83,12 @@ void AniColorPicker::CommonCallbackRoutine(ani_env* env, ColorPickerAsyncContext
         }
     } else {
         env->WeakReference_Create(asyncContext->callbackRef, &callback);
-        //不知道怎么写
-        env->Class_CallStaticMethod_Ref(env, nullptr, callback, 2, result, &retVal);
+
+        env->Class_CallStaticMethod_Ref(env, nullptr, callback, NUM_2, result, &retVal);
         
         env->GlobalReference_Delete(asyncContext->callbackRef);
     }
-    //不知道如何实现
+    //TODO: The corresponding ani for this napi is under design and planning.
     env->DeleteAsyncWork(env, asyncContext->work);
 
     delete asyncContext;
