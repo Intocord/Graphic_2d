@@ -90,6 +90,7 @@ static void CommonCallbackRoutine(napi_env env, ColorPickerAsyncContext* &asyncC
     } else {
         napi_get_reference_value(env, asyncContext->callbackRef, &callback);
         napi_call_function(env, nullptr, callback, NUM_2, result, &retVal);
+        //napi_call_function(env, obj, "add", 2, args, &add_result);
         napi_delete_reference(env, asyncContext->callbackRef);
     }
 
