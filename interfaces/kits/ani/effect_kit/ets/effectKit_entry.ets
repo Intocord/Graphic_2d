@@ -50,4 +50,41 @@ function main() {
     console.error('Test getEffectPixelMap failed');
   });
   console.log('Test effectKit end');
+
+  // 增加五种方法测试
+  let blurResult: effectKit.Filter = headFilter.blur(0.5, effectKit.TileMode.CLAMP);
+  if (blurResult == undefined) {
+    console.log('Test blurRes failed');
+  } else {
+    console.log("Test blurRes SUCCEED");
+  }
+
+  let brightnessResult: effectKit.Filter = headFilter.brightness(0.5);
+  if (brightnessResult == undefined) {
+    console.log('Test brightness failed');
+  } else {
+    console.log("Test brightness SUCCEED");
+  }
+
+  let invertResult: effectKit.Filter = headFilter.invert();
+  if (invertResult == undefined) {
+    console.log('Test invert failed');
+  } else {
+    console.log("Test invert SUCCEED");
+  }
+
+  let setColorMatrixResult: effectKit.Filter = headFilter.setColorMatrix([1,1,1,1,1, 1,1,1,1,1, 1,1,1,1,1, 1,1,1,1,1]);
+  if (setColorMatrixResult == undefined) {
+    console.log('setColorMatrix failed');
+  } else {
+    console.log("setColorMatrix SUCCEED");
+  }
+
+  let getPixelMapResult: image.PixelMap = headFilter.getPixelMap();
+  if (getPixelMapResult == undefined) {
+    console.log('getPixelMap failed');
+  } else {
+    console.log("getPixelMap SUCCEED");
+  }
+  // 
 }

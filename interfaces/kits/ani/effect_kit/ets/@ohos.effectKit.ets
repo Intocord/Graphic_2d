@@ -18,6 +18,16 @@ import image from '@ohos.multimedia.image';
 
 namespace effectKit {
   loadLibrary('effectKit_ani')
+
+  // 增加TileMode枚举，后续方法中需要使用
+  export enum TileMode {
+    CLAMP,
+    REPEAT,
+    MIRROR,
+    DECAL
+  }
+  //
+
   /**
    * The Filter of FilterChain.
    * @typedef Filter
@@ -90,6 +100,97 @@ namespace effectKit {
     * @since 12
     */
     getEffectPixelMap(): Promise<image.PixelMap>;
+    
+    // 增加五个方法
+    /**
+     * Adds the blur effect to the filter linked list, and returns the head node of the linked list.
+     * @param { number } radius - Blur radius, in pixels. The blur effect is proportional to the configured value.
+     *  A larger value indicates a more obvious effect.
+     * @param { TileMode } tileMode - Tile mode of the shader effect. The blur effect of image edges is affected. Currently,
+     *  only CPU rendering is supported. Therefore, the tile mode supports only DECAL.
+     * @returns { Filter } Final image effect.
+     * @syscap SystemCapability.Multimedia.Image.Core
+     * @since 14
+     */
+    blur(radius: number, tileMode: TileMode): Filter;
+
+    /**
+     * A Brightness effect is added to the image.
+     * @param { number } bright - The degree of light and darkness,the value range is 0 to 1.
+     * @returns { Filter } Filters for the current effect have been added.
+     * @syscap SystemCapability.Multimedia.Image.Core
+     * @since 9
+     */
+    /**
+     * A Brightness effect is added to the image.
+     * @param { number } bright - The degree of light and darkness,the value range is 0 to 1.
+     * @returns { Filter } Filters for the current effect have been added.
+     * @syscap SystemCapability.Multimedia.Image.Core
+     * @form
+     * @atomicservice
+     * @since 12
+     */
+    /**
+     * Adds the brightness effect to the filter linked list, and returns the head node of the linked list.
+     * @param { number } bright - Brightness value, ranging from 0 to 1. When the value is 0, the image brightness remains unchanged.
+     * @returns { Filter } Final image effect.
+     * @syscap SystemCapability.Multimedia.Image.Core
+     * @crossplatform
+     * @form
+     * @atomicservice
+     * @since 14
+     */
+    brightness(bright: number): Filter;
+
+    /**
+     * A invert effect is added to the image.
+     * @returns { Filter } Filters for the current effect have been added.
+     * @syscap SystemCapability.Multimedia.Image.Core
+     * @since 12
+     */
+    /**
+     * Adds the inversion effect to the filter linked list, and returns the head node of the linked list.
+     * @returns { Filter } Final image effect.
+     * @syscap SystemCapability.Multimedia.Image.Core
+     * @crossplatform
+     * @since 14
+     */
+    invert(): Filter;
+
+    /**
+     * A custom effect is added to the image.
+     *
+     * @param { Array<number> } colorMatrix - A matrix of 5x4 size for create effect filter.
+     * @returns { Filter } Filters for the current effect have been added.
+     * @throws { BusinessError } 401 - Input parameter error.
+     * @syscap SystemCapability.Multimedia.Image.Core
+     * @since 12
+     */
+    /**
+     * Adds a custom effect to the filter linked list, and returns the head node of the linked list.
+     *
+     * @param { Array<number> } colorMatrix - Custom color matrix.
+     * A 5 x 4 matrix can be created. The value range of the matrix element is [0, 1],
+     * where 0 indicates that the color channel is not involved in the calculation,
+     * and 1 indicates that the color channel is involved in the calculation and retains the original weight.
+     * @returns { Filter } Final image effect.
+     * @throws { BusinessError } 401 - Input parameter error.
+     * @syscap SystemCapability.Multimedia.Image.Core
+     * @crossplatform
+     * @since 14
+     */
+    setColorMatrix(colorMatrix: Array<number>): Filter;
+
+    /**
+     * Obtains image.PixelMap of the source image to which the filter linked list is added.
+     * @returns { image.PixelMap } image.PixelMap.
+     * @syscap SystemCapability.Multimedia.Image.Core
+     * @since 9
+     * @deprecated since 11
+     * @useinstead effectKit.Filter#getEffectPixelMap
+     */
+    getPixelMap(): image.PixelMap;
+    //  
   }
 
   export class FilterInternal implements Filter {
@@ -106,6 +207,14 @@ namespace effectKit {
     public native grayscaleNative(): Filter;
 
     public native getEffectPixelMapNative(): image.PixelMap;
+
+    // 增加五种方法native函数
+    public native blurNative(radius: number, tileMode: TileMode): Filter;
+    public native brightnessNative(bright: number): Filter;
+    public native invertNative(): Filter;
+    public native setColorMatrixNative(colorMatrix: Array<number>): Filter;
+    public native getPixelMapNative(): image.PixelMap;
+    // 
 
     public blur(radius: number): Filter {
       return this.blurNative(radius);
@@ -128,6 +237,24 @@ namespace effectKit {
         });
       });
     }
+
+    // 封装五种方法
+    public blur(radius: number, tileMode: TileMode): Filter {
+      return this.blurNative(radius, tileMode);
+    }
+    public brightness(bright: number): Filter {
+      return this.brightnessNative(bright);
+    }
+    public invert(): Filter {
+      return this.invertNative();
+    }
+    public setColorMatrix(colorMatrix: Array<number>): Filter {
+      return this.setColorMatrixNative(colorMatrix);
+    }
+    public getPixelMap(): image.PixelMap {
+      return this.getPixelMapNative();
+    }
+    // 
   }
 
   export native function createEffect(source: image.PixelMap): Filter;
