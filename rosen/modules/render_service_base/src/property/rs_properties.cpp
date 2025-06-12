@@ -5032,6 +5032,10 @@ void RSProperties::UpdateBackgroundShader()
             bgShader->MakeDrawingShader(GetBoundsRect(), paramValue);
         }
         bgShader->MakeDrawingShader(GetBoundsRect(), GetBackgroundShaderProgress());
+        if (bgshader->type_ == ShaderType::BORDER_LIGHT) {
+            auto borderLightShader = std::static_pointer_cast<RSBorderLightShader>(bgshader);
+            borderLightShader->SetMatrix(boundsGeo_->GetMatrix());
+        }
     }
 }
 

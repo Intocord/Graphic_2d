@@ -36,6 +36,7 @@ napi_value EffectNapi::Init(napi_env env, napi_value exports)
     napi_property_descriptor static_prop[] = {
         DECLARE_NAPI_STATIC_FUNCTION("createEffect", CreateEffect),
         DECLARE_NAPI_STATIC_FUNCTION("createBrightnessBlender", CreateBrightnessBlender),
+        DECLARE_NAPI_STATIC_FUNCTION("createBorderLight", CreateBorderLight),
     };
  
     napi_value constructor = nullptr;
@@ -209,7 +210,72 @@ napi_value EffectNapi::CreateBrightnessBlender(napi_env env, napi_callback_info 
 
     return nativeObj;
 }
- 
+
+napi_value EffectNapi::CreateBorderLight(napi_env env, napi_callback_info, info)
+{
+    if (!UIEffectNapiUtils::IsSystemApp()) {
+        UIEFFECT_LOG_E("CreateBorderLight failed");
+        napi_throw_error(env, std::to_string(ERR_NOT_SYSTEM_APP).c_str(),
+            "EffectNapi CreateBorderLight failed, is not system app");
+        return nullptr;
+    }
+
+    napi_value result = nullptr;
+    napi_get_undefined(env, &result);
+    napi_status status;
+    napi_value thisVar = nullptr;
+    napi_value argValue[NUM_4] = {0};
+    size_t argCount = NUM_4;
+    UIEFFECT_JS_ARGS(env, info, status, argCount, argValue, thisVar);
+    UIEFFECT_NAPI_CHECK_RET_D(status == napi_ok, nullptr,
+        UIEFFECT_LOG_E("EffectNapi CreateBorderLight parsing input fail"));
+
+    std::shared_ptr<BorderLightPara> para = std::make_shared<BorderLightPara>();
+    UIEFFECT_NAPI_CHECK_RET_D(para != nullptr, nullptr,
+        UIEFFECT_LOG_E("EffectNapi CreateBorderLight para is nullptr"));
+
+    if (argCount != NUM_4) {
+        UIEFFECT_LOG_E("Args number less than 3");
+        return thisVar;
+    }
+
+    UIEFFECT_NAPI_CHECK_RET_D(GetBorderLight(env, argValue, para), nullptr,
+        UIEFFECT_LOG_E("EffectNapi GetBorderLight fail"));
+
+    float lightIntensity = 0.f;
+    lightIntensity = GetSpecialValue(env, argValue[NUM_2]);
+    para->SetLightIntensity(lightIntensity);
+
+    float lightWidth = 0.f;
+    lightWidth = GetSpecialValue(env, argValue[NUM_2]);
+    para->SetLightWidth(lightWidth);
+
+    VisualEffect* visualEffectObj = nullptr;
+    status = napi_unwrap(env, thisVar, reinterpret_cast<void**>(&visualEffectObj));
+    UIEFFECT_NAPI_CHECK_RET_D(status == napi_ok && visualEffectObj != nullptr, nullptr,
+        UIEFFECT_LOG_E("EffectNapi CreateBorderLight napi_unwrap fail"));
+    visualEffectObj->AddPara(para);
+
+    return thisVar;
+}
+
+static bool GetBorderLight(napi_env env, napi_value *param, std::shaderd_ptr<BorderLightPara>& para)
+{
+    Vector3f lightPosition = {0.0f, 0.0f, 0.0f};
+    Vector4f lightColor = {0.0f, 0.0f, 0.0f, 0.0f};
+
+    if(!ParseJsVector3f(env, param[0], lightPosition)) {
+        UIEFFECT_LOG_E("FilterNapi GetBorderLight parse lightPosition fail");
+    }
+    para->SetLightPosition(lightPosition);
+
+    if(!ParseJsRGBAColor(env, param[1], lightColor)) {
+        UIEFFECT_LOG_E("FilterNapi GetBorderLight parse lightColor fail");
+    }
+    para->SetLightColor(lightColor);
+    return true;
+}
+
 static bool IsArrayForNapiValue(napi_env env, napi_value param, uint32_t &arraySize)
 {
     bool isArray = false;
