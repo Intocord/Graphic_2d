@@ -32,6 +32,14 @@ namespace effectKit {
    * @atomicservice
    * @since 12
    */
+  export interface ColorPicker {
+    getMainColorSync(): Color;
+
+    getMainColor(): Promise<Color>;
+
+    isBlackOrWhiteOrGrayColor(color: number): boolean;
+
+  }
   export interface Filter {
     /**
     * A blur effect is added to the image.
@@ -90,6 +98,46 @@ namespace effectKit {
     * @since 12
     */
     getEffectPixelMap(): Promise<image.PixelMap>;
+  }
+
+  export class ColorPickerInternal implements ColorPicker {
+    private nativeObj: long = 0;
+
+    constructor(context:long) {
+      if (this.nativeObj == 0) {
+        this.nativeObj = context;
+      }
+    }
+
+    public native getMainColorNative(): Promise<Color>;
+    public native getMainColorSyncNative(): Color;
+    public native getLargestProportionColorNative(): Color;
+    public native getTopProportionColorsNative(colorCount: number): Array<Color | null>;
+    public native getHighestSaturationColorNative(): Color;
+    public native getAverageColorNative(): Color;
+    public native isBlackOrWhiteOrGrayColorNative(color: number): boolean;
+
+    public getMainColorSync(): Color {
+      return this.getMainColorSyncNative();
+    }
+
+    public getMainColor(): Promise<Color> {
+      return new Promise<Color>((resolve: (value: Color) => void,
+        reject: (error: BusinessError) => void) => {
+        taskpool.execute((): Color => {
+          let color = this.getMainColorNative();
+          return color;
+        }).then((ret: NullishType) => {
+          resolve(ret as Color);
+        }).catch((err: NullishType) => {
+          reject(err as BusinessError);
+        });
+      });
+    }
+
+    public isBlackOrWhiteOrGrayColor(color: number): boolean {
+      return this.isBlackOrWhiteOrGrayColorNative();
+    }
   }
 
   export class FilterInternal implements Filter {
