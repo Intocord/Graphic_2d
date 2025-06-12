@@ -29,7 +29,6 @@ namespace effectKit {
     MIRROR,
     DECAL
   }
-  //
 
   /**
    * The Filter of FilterChain.
@@ -216,7 +215,7 @@ namespace effectKit {
      * @useinstead effectKit.Filter#getEffectPixelMap
      */
     getPixelMap(): image.PixelMap;
-    //  
+
   }
 
   export class ColorPickerInternal implements ColorPicker {
@@ -280,7 +279,6 @@ namespace effectKit {
     public native invertNative(): Filter;
     public native setColorMatrixNative(colorMatrix: Array<number>): Filter;
     public native getPixelMapNative(): image.PixelMap;
-    // 
 
     public blur(radius: number): Filter {
       return this.blurNative(radius);
@@ -320,7 +318,6 @@ namespace effectKit {
     public getPixelMap(): image.PixelMap {
       return this.getPixelMapNative();
     }
-    // 
   }
 
   export native function createEffect(source: image.PixelMap): Filter;
