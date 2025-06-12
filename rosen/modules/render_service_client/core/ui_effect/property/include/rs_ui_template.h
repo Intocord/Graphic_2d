@@ -18,27 +18,107 @@
 #include <type_traits>
 
 #include "modifier/rs_property.h"
+#include "platform/common/rs_log.h"
+#include "render/rs_render_template.h"
 #include "ui_effect/property/include/rs_ui_property_tag.h"
 
 namespace OHOS {
 namespace Rosen {
 
-template <typename Derived, typename ServerType>
-class RSNGRenderEffectClientBase: public std::enable_shared_from_this<Derived> {
+template <typename Derived, typename RenderEffect>
+class RSNGEffectBase: public std::enable_shared_from_this<Derived> {
 public:
-    virtual ~RSNGRenderEffectClientBase();
+    using RenderEffectBase = RenderEffect;
+
+    virtual ~RSNGEffectBase();
     virtual RSUIFilterType GetType() const = 0;
-    // TODO: Give a better name for the generalization of GetRenderFilter(),
-    //       then refactor RSNGFilterBase and RSNGFilterTemplate
-    // virtual std::shared_ptr<ServerType> GetServerType() = 0; 
+    virtual std::shared_ptr<RenderEffectBase> GetRenderEffect() = 0; 
     virtual bool SetValue(const std::shared_ptr<Derived>& other, std::shared_ptr<RSNode> node) = 0;
     virtual bool Attach(const std::shared_ptr<RSNode>& node) = 0;
     virtual void Detach() = 0;
 
 protected:
-    [[nodiscard]] virtual bool OnSetValue(const std::shared_ptr<Derived>& other, std::shared_ptr<RSNode> node) = 0;
-    [[nodiscard]] virtual bool OnAttach(const std::shared_ptr<RSNode>& node) = 0;
-    virtual void OnDetach() = 0;
+    [[nodiscard]] virtual bool OnSetValue(const std::shared_ptr<Derived>& other, std::shared_ptr<RSNode> node) 
+    {
+        auto otherNextEffect = other->GetNextEffect();
+        if (!nextEffect_ || !nextEffect_->SetValue(otherNextEffect, node)) {
+            SetNextEffect(otherNextEffect, node);
+        }
+        return true;
+    }
+    
+    virtual void OnAttach(const std::shared_ptr<RSNode>& node)
+    {
+        if (nextEffect_) {
+            nextEffect_->Attach(node);
+        }
+    }
+    virtual void OnDetach()
+    {
+        if (nextEffect_) {
+            nextEffect_->Detach();
+        }
+    }
+
+    inline const std::shared_ptr<Derived>& GetNextEffect() const
+    {
+        return nextEffect_;
+    }
+
+    inline void SetNextEffect(const std::shared_ptr<Derived>& nextEffect, std::shared_ptr<RSNode> node)
+    {
+        OnDetach();
+        nextEffect_ = nextEffect;
+        OnAttach(node);
+    }
+
+    size_t GetEffectCount() const
+    {
+        size_t count = 1;
+        auto current = nextEffect_;
+        while (current) {
+            count++;
+            current = current->nextEffect_;
+        }
+        return count;
+    }
+
+    bool Append(const std::shared_ptr<RSNGEffectBase>& effect)
+    {
+        if (!effect) {
+            return true;
+        }
+
+        if (effect.get() == this || effect->GetNextEffect()) {
+            ROSEN_LOGE("Append failed, only single effect not same with head is allowed to append");
+            return false;
+        }
+
+        if (!nextEffect_) {
+            nextEffect_ = effect;
+            return true;
+        }
+
+        auto current = nextEffect_;
+        size_t count = 1;
+        while (current->nextEffect_ && count < RenderEffectBase::EFFECT_COUNT_LIMIT) {
+            count++;
+            current = current->nextEffect_;
+        }
+        if (count >= RenderEffectBase::EFFECT_COUNT_LIMIT) {
+            ROSEN_LOGE("Append failed, current effect already too long");
+            return false;
+        }
+
+        if (current == effect) {
+            ROSEN_LOGE("Append failed, candidate effect is same with tail effect");
+            return false;
+        }
+        current->nextEffect_ = effect;
+        return true;
+    }
+
+    std::shared_ptr<Derived> nextEffect_ = nullptr;
 };
 
 namespace {
@@ -52,19 +132,39 @@ namespace {
     inline constexpr bool is_property_tag_v = is_property_tag<T>::value;
 }
 
-template <typename Base, typename ServerType, RSUIFilterType Type, typename... PropertyTags>
-class RSNGRenderClientTemplate: public Base {
-    static_assert(std::is_base_of_v<RSNGRenderEffectClientBase<Base, ServerType>, Base>,
-        "RSNGRenderClientTemplate: Base must be a subclass of RSNGRenderEffectClientBase<Base>");
+template <typename Base, RSUIFilterType Type, typename... PropertyTags>
+class RSNGEffectTemplate: public Base {
+    static_assert(std::is_base_of_v<RSNGEffectBase<Base, typename Base::RenderEffectBase>, Base>,
+        "RSNGEffectTemplate: Base must be a subclass of RSNGEffectBase<Base>");
     static_assert(Type != RSUIFilterType::INVALID,
-        "RSNGRenderClientTemplate: Type cannot be INVALID");
+        "RSNGEffectTemplate: Type cannot be INVALID");
+    static_assert((is_property_tag_v<PropertyTags> && ...), 
+        "RSNGEffectTemplate: All properties must be PropertyTags");
+
 public:
-    RSNGRenderClientTemplate() = default;
-    virtual ~RSNGRenderClientTemplate() override = default;
+    using RenderEffectTemplate = RSNGRenderEffectTemplate<typename Base::RenderEffectBase, Type, PropertyTags...>;
+
+    RSNGEffectTemplate() = default;
+    virtual ~RSNGEffectTemplate() override = default;
 
     RSUIFilterType GetType() const override
     {
         return Type;
+    }
+
+    std::shared_ptr<typename Base::RenderEffectBase> GetRenderEffect() override
+    {
+        // 1. fill render filter's properties
+        auto renderProperties = std::apply(
+            [](auto&&... elems) { return std::make_tuple(elems.CreateRenderPropertyTag()...); }, properties_);
+
+        // 2. Create render filter by type and fill properties
+        auto current = std::make_shared<RenderEffectTemplate>(renderProperties);
+        if (auto nextEffect = Base::GetNextEffect(); nextEffect) {
+            auto nextRenderEffect = nextEffect->GetRenderEffect();
+            current->SetNextEffect(nextRenderEffect);
+        }
+        return current;
     }
 
     bool SetValue(const std::shared_ptr<Base>& other, std::shared_ptr<RSNode> node) override
@@ -124,7 +224,7 @@ public:
     }
 
 private:
-    RSNGRenderClientTemplate(std::tuple<PropertyTags...>&& properties) : properties_(std::move(properties)) {}
+    RSNGEffectTemplate(std::tuple<PropertyTags...>&& properties) : properties_(std::move(properties)) {}
     std::tuple<PropertyTags...> properties_;
 };
 

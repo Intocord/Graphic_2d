@@ -23,15 +23,12 @@
 namespace OHOS {
 namespace Rosen {
 
-class RSNGMaskBase: public RSNGRenderEffectClientBase<RSNGMaskBase, RSNGRenderMaskBase> {
-protected:
-    bool OnSetValue(const std::shared_ptr<RSNGMaskBase>& other, std::shared_ptr<RSNode> node) override;
-    bool OnAttach(const std::shared_ptr<RSNode>& node) override;
-    void OnDetach() override;
+class RSNGMaskBase: public RSNGEffectBase<RSNGMaskBase, RSNGRenderMaskBase> {
+
 };
 
 template<RSUIFilterType Type, typename... PropertyTags>
-using RSNGMaskTemplate = RSNGRenderClientTemplate<RSNGMaskBase, RSNGRenderMaskBase, Type, PropertyTags...>;
+using RSNGMaskTemplate = RSNGEffectTemplate<RSNGMaskBase, Type, PropertyTags...>;
 
 #define ADD_PROPERTY_TAG(Effect, Prop) Effect##Prop##Tag
 

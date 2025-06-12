@@ -41,7 +41,7 @@ private:
 };
 
 template<RSUIFilterType Type, typename... PropertyTags>
-using RSNGRenderFilterTemplate = RSNGRenderTemplate<RSNGRenderFilterBase, Type, PropertyTags...>;
+using RSNGRenderFilterTemplate = RSNGRenderEffectTemplate<RSNGRenderFilterBase, Type, PropertyTags...>;
 
 class RSUIFilterHelper {
 public:

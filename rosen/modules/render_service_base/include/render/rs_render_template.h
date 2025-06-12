@@ -99,18 +99,18 @@ namespace {
 }
 
 template <typename Base, RSUIFilterType Type, typename... PropertyTags>
-class RSNGRenderTemplate: public Base {
+class RSNGRenderEffectTemplate: public Base {
     static_assert(std::is_base_of_v<RSNGRenderEffectBase<Base>, Base>, 
-        "RSNGRenderTemplate: Base must be a subclass of RSNGRenderEffectBase<Base>");
+        "RSNGRenderEffectTemplate: Base must be a subclass of RSNGRenderEffectBase<Base>");
     static_assert(Type != RSUIFilterType::INVALID,
-        "RSNGRenderTemplate: Type cannot be INVALID");
+        "RSNGRenderEffectTemplate: Type cannot be INVALID");
     static_assert((is_render_property_tag_v<PropertyTags> && ...),
-        "RSNGRenderTemplate: All properties must be render property tags");
+        "RSNGRenderEffectTemplate: All properties must be render property tags");
 
 public:
-    RSNGRenderTemplate() = default;
-    virtual ~RSNGRenderTemplate() override = default;
-    RSNGRenderTemplate(const std::tuple<PropertyTags...>& properties) noexcept
+    RSNGRenderEffectTemplate() = default;
+    virtual ~RSNGRenderEffectTemplate() override = default;
+    RSNGRenderEffectTemplate(const std::tuple<PropertyTags...>& properties) noexcept
         : properties_(std::move(properties)) {}
     RSUIFilterType GetType() const override
     {
