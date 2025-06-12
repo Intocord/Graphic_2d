@@ -191,5 +191,15 @@ void HMSymbolTxt::SetSymbolBitmap(const SymbolBitmapType& symbolStyleBitmap)
 {
     relayoutChangeBitmap_ = symbolStyleBitmap;
 }
+
+void HMSymbolTxt::SetSymbolShadow(const std::optional<SymbolShadow>& symbolShadow)
+{
+    symbolShadow_ = symbolShadow;
+}
+
+const std::optional<SymbolShadow>& HMSymbolTxt::GetSymbolShadow() const
+{
+    return symbolShadow_;
+}
 } // namespace Rosen
 } // namespace OHOS
