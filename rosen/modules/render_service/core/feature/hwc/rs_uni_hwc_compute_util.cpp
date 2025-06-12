@@ -452,7 +452,7 @@ void RSUniHwcComputeUtil::UpdateHwcNodeByScalingMode(RSSurfaceRenderNode& node, 
     node.SetSrcRect({newSrcRect.GetLeft(), newSrcRect.GetTop(), newSrcRect.GetWidth(), newSrcRect.GetHeight()});
 }
 
-void RSUniRenderUtil::DealWithScalingMode(RSSurfaceRenderNode& node, const ScreenInfo& screenInfo)
+void RSUniHwcComputeUtil::DealWithScalingModeOldVersion(RSSurfaceRenderNode& node, const ScreenInfo& screenInfo)
 {
     const auto& buffer = node.GetRSSurfaceHandler()->GetBuffer();
     const auto& surface = node.GetRSSurfaceHandler()->GetConsumer();
@@ -498,7 +498,7 @@ void RSUniRenderUtil::DealWithScalingMode(RSSurfaceRenderNode& node, const Scree
     }
 }
 
-void RSUniRenderUtil::LayerScaleDown(RSSurfaceRenderNode& node)
+void RSUniHwcComputeUtil::LayerScaleDown(RSSurfaceRenderNode& node)
 {
     const auto& buffer = node.GetRSSurfaceHandler()->GetBuffer();
     const auto& surface = node.GetRSSurfaceHandler()->GetConsumer();
@@ -558,7 +558,7 @@ void RSUniRenderUtil::LayerScaleDown(RSSurfaceRenderNode& node)
     node.SetSrcRect(srcRect);
 }
 
-void RSUniRenderUtil::LayerScaleFit(RSSurfaceRenderNode& node)
+void RSUniHwcComputeUtil::LayerScaleFit(RSSurfaceRenderNode& node)
 {
     const auto& buffer = node.GetRSSurfaceHandler()->GetBuffer();
     const auto& surface = node.GetRSSurfaceHandler()->GetConsumer();

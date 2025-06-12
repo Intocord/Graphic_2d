@@ -22,13 +22,6 @@
 namespace OHOS {
 namespace Rosen {
 class RSUniHwcComputeUtil {
-struct HwcPropertyContext {
-    float alpha = 0.f;
-    bool isNodeRenderByDrawingCache = false;
-    bool isNodeRenderByChildNode = false;
-    Drawing::Matrix totalMatrix;
-};
-
 public:
     static void CalcSrcRectByBufferFlip(RSSurfaceRenderNode& node, const ScreenInfo& screenInfo);
     static Drawing::Rect CalcSrcRectByBufferRotation(const SurfaceBuffer& buffer,
@@ -39,6 +32,7 @@ public:
         const GraphicTransformType consumerTransformType);
     static void DealWithNodeGravityOldVersion(RSSurfaceRenderNode& node, const ScreenInfo& screenInfo);
     static void DealWithScalingMode(RSSurfaceRenderNode& node, const Drawing::Matrix& totalMatrix);
+    static void DealWithScalingModeOldVersion(RSSurfaceRenderNode& node, const ScreenInfo& screenInfo);
     static void LayerCrop(RSSurfaceRenderNode& node, const ScreenInfo& screenInfo);
     static void LayerRotate(RSSurfaceRenderNode& node, const ScreenInfo& screenInfo);
     static RectI SrcRectRotateTransform(const SurfaceBuffer& buffer,
@@ -63,6 +57,13 @@ public:
     static float GetFloatRotationDegreeFromMatrix(const Drawing::Matrix& matrix);
 
 private:
+    struct HwcPropertyContext {
+        float alpha = 0.f;
+        bool isNodeRenderByDrawingCache = false;
+        bool isNodeRenderByChildNode = false;
+        Drawing::Matrix totalMatrix;
+    };
+
     template <typename T>
     constexpr static bool IS_NULLPTR(const T& ptr)
     {
@@ -107,6 +108,8 @@ private:
     static void CheckForceHardwareAndUpdateDstRect(RSSurfaceRenderNode& node);
     static bool IsHwcEnabledByGravity(RSSurfaceRenderNode& node, const Gravity frameGravity);
     static bool IsHwcEnabledByScalingMode(RSSurfaceRenderNode& node, const ScalingMode scalingMode);
+    static void LayerScaleDown(RSSurfaceRenderNode& node);
+    static void LayerScaleFit(RSSurfaceRenderNode& node);
 };
 } // namespace Rosen
 } // namespace OHOS
