@@ -159,7 +159,7 @@ public:
         }
         
         if (!std::apply([&parcel](const auto&... propTag) {
-                return (RSMarshallingHelper::Marshalling(parcel, propTag.value_) && ...); }, properties_)){
+                return (RSMarshallingHelper::Marshalling(parcel, propTag.value_) && ...); }, properties_)) {
             return false;
         }
 

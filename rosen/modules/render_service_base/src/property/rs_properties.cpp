@@ -3727,9 +3727,18 @@ void RSProperties::GenerateRenderFilter()
     }
 }
 
+void RSProperties::GenerateBackgroundRenderFilter()
+{
+    if (bgNGRenderFilter_) {
+        bgNGRenderFilter_->GenerateGEVisualEffect();
+    }
+}
+
 void RSProperties::GenerateForegroundRenderFilter()
 {
-    // TODO
+    if (fgNGRenderFilter_) {
+        fgNGRenderFilter_->GenerateGEVisualEffect();
+    }
 }
 
 void RSProperties::GenerateBackgroundFilter()
@@ -3753,6 +3762,8 @@ void RSProperties::GenerateBackgroundFilter()
     if (IsWaterRippleValid()) {
         GenerateWaterRippleFilter();
     }
+
+    GenerateBackgroundRenderFilter();
 
     if (alwaysSnapshot_ && backgroundFilter_ == nullptr) {
         GenerateAlwaysSnapshotFilter();

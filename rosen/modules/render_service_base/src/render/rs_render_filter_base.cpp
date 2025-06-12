@@ -20,6 +20,7 @@
 #include "ge_visual_effect.h"
 #include "ge_visual_effect_container.h"
 #include "platform/common/rs_log.h"
+#include "render/rs_render_mask_base.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -102,25 +103,29 @@ void RSNGRenderFilterBase::Dump(std::string& out) const
     }
 }
 
-template<typename Tag>
-void RSNGRenderFilterHelper::UpdateVisualEffectParam(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
-    const Tag& propTag)
+void RSNGRenderFilterHelper::UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
+    const std::string& desc, float value)
 {
-    if (!geFilter) {
-        return;
-    }
+    geFilter->SetParam(desc, value);
+}
 
-    // TODO change name in GE to match
-    const auto& value = propTag.value_->Get();
-    if constexpr (std::is_same_v<typename Tag::ValueType, std::shared_ptr<RSNGRenderMaskBase>>) {
-        geFilter->SetParam(Tag::NAME, value->GenerateGEShaderMask());
-    } else if constexpr (std::is_same_v<typename Tag::ValueType, Vector4f>) {
-        geFilter->SetParam(Tag::NAME, Drawing::Color4f(value.x_, value.y_, value.z_, value.w_));
-    } else if constexpr (std::is_same_v<typename Tag::ValueType, Vector2f>) {
-        geFilter->SetParam(Tag::NAME, std::make_pair(value.x_, value.y_));
-    } else {
-        geFilter->SetParam(Tag::NAME, value);
-    }
+void RSNGRenderFilterHelper::UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
+    const std::string& desc, const Vector4f& value)
+{
+    // TODO
+    geFilter->SetParam(desc, value.x_);
+}
+
+void RSNGRenderFilterHelper::UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
+    const std::string& desc, const Vector2f& value)
+{
+    geFilter->SetParam(desc, std::make_pair(value.x_, value.y_));
+}
+
+void RSNGRenderFilterHelper::UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
+    const std::string& desc, std::shared_ptr<RSNGRenderMaskBase> value)
+{
+    geFilter->SetParam(desc, value->GenerateGEShaderMask());
 }
 
 std::shared_ptr<Drawing::GEVisualEffect> RSNGRenderFilterHelper::CreateGEFilter(RSUIFilterType type)
