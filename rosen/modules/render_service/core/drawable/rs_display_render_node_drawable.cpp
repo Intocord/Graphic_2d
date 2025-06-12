@@ -1736,6 +1736,12 @@ void RSDisplayRenderNodeDrawable::SetSecurityMask(RSProcessor& processor)
     }
 }
 
+bool RSDisplayRenderNodeDrawable::GetHdrOn() const
+{
+    auto params = static_cast<RSDisplayRenderParams*>(GetRenderParams().get());
+    return params == nullptr ? false : params->GetHDRPresent();
+}
+
 void RSDisplayRenderNodeDrawable::RotateMirrorCanvas(ScreenRotation& rotation, float width, float height)
 {
     switch (rotation) {

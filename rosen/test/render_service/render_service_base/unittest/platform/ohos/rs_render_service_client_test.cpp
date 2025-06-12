@@ -92,6 +92,10 @@ public:
     void OnSurfaceCapture(std::shared_ptr<Media::PixelMap> pixelmap) override
     {
     }
+    void OnSurfaceCaptureHDR(std::shared_ptr<Media::PixelMap> pixelmap,
+        std::shared_ptr<Media::PixelMap> hdrPixelmap) override
+    {
+    }
 };
 
 /**
