@@ -406,6 +406,68 @@ ani_object AniColorPicker::GetAverageColor(ani_env* env, ani_object obj)
 
 
 
+ani_object AniColorPicker::createColorPicker1(ani_env* env, ani_object para)
+{
+    auto colorPicker = std::make_unique<AniColorPicker>();
+    if (!thisColorPicker || !thisColorPicker->nativeColorPicker_) {
+        EFFECT_LOG_E("Failed to retrieve native ColorPicker instance");
+        return AniEffectKitUtils::CreateAniUndefined(env);
+    }
+
+    std::shared_ptr<Media::PixelMap> pixelMap = AniEffectKitUtils::GetPixelMapFromEnv(env, para);
+    if (!pixelMap) {
+        EFFECT_LOG_E("AniColorPicker: pixelMap is null");
+        return AniEffectKitUtils::CreateAniUndefined(env); // 返回 undefined 给 ETS 层
+    }
+
+    thisColorPicker->srcPixelMap_ = pixelMap;
+
+    static const char* className = ANI_CLASS_COLOR_PICKER.c_str(); // 根据 ETS 层 className 填写
+    const char* methodSig = "J:V";  
+
+    return AniEffectKitUtils::CreateAniObject(
+        env, className, methodSig, reinterpret_cast<ani_long>(colorPicker.release()));
+}
+
+ani_object AniColorPicker::createColorPicker2(ani_env* env, ani_object para, ani_object region)
+{
+    auto colorPicker = std::make_unique<AniColorPicker>();
+    std::shared_ptr<Media::PixelMap> pixelMap = AniEffectKitUtils::GetPixelMapFromEnv(env, para);
+    if (!pixelMap) {
+        EFFECT_LOG_E("AniColorPicker::createColorPicker2: pixelMap is null");
+        return AniEffectKitUtils::CreateAniUndefined(env);
+    }
+    colorPicker->srcPixelMap_ = pixelMap;
+
+    ani_double length = 0;
+    if (ANI_OK != env->Object_GetPropertyByName_Double(region, "length", &length)) {
+        EFFECT_LOG_E("AniColorPicker::createColorPicker2: get region length failed");
+        return AniEffectKitUtils::CreateAniUndefined(env);
+    }
+
+    // 读取 region 数组值并赋值到 coordinatesBuffer
+    double coordinatesBuffer[length];
+    int matrixLen = 4;
+    for (int i = 0;  i < int(length) && i < matrixLen; ++i) {
+        ani_float floatValue = 0.0;
+        if (ANI_OK != env->Object_CallMethodByName_Float(region, "$_get", "I:F", &floatValue, (ani_int)i)) {
+            EFFECT_LOG_E("AniColorPicker::createColorPicker2: region[$_get] failed at index %d", i);
+            return AniEffectKitUtils::CreateAniUndefined(env);
+        }
+        coordinatesBuffer[i] = std::clamp<double>(floatValue, 0.0, 1.0);  // 限制在合法范围
+    }
+    colorPicker->coordinatesBuffer = coordinatesBuffer;
+    
+    bool coordinatesValid = 
+        colorPicker->coordinatesBuffer[2] > colorPicker->coordinatesBuffer[0] &&
+        colorPicker->coordinatesBuffer[3] > colorPicker->coordinatesBuffer[1];
+    EFFECT_NAPI_CHECK_RET_D(coordinatesValid, AniEffectKitUtils::CreateAniUndefined(env),
+        EFFECT_LOG_E("AniColorPicker::createColorPicker2: region must satisfy right > left && bottom > top"));
+    static const char* className = ANI_CLASS_COLOR_PICKER.c_str();
+    const char* methodSig = "J:V";
+    return AniEffectKitUtils::CreateAniObject(env, className, methodSig,reinterpret_cast<ani_long>(colorPicker.release()));
+}
+
 ani_status AniColorPicker::Init(ani_env* env)
 {
     static const char* className = ANI_CLASS_COLOR_PICKER.c_str();

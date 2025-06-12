@@ -386,6 +386,89 @@ namespace effectKit {
     }
   }
   //
+  export native function createColorPicker(source: image.PixelMap): Promise<ColorPicker> {
+    return new Promise<ColorPicker>((resolve : (v: ColorPicker) => void, reject: RejectString) => {
+      let cb = (): ColorPicker => { return this.createColorPicker1(source) };
+      taskpool.execute(cb).then((ret: NullishType): void => {
+        if (ret === null || ret === undefined) {
+          let ret1: BusinessError<string> = {
+            code: -1,
+            data: "Operation failed",
+            name: "",
+            message: ""
+          };
+          reject(ret1);
+        } else {
+          let colorpicker = ret as ColorPicker;
+          resolve(colorpicker);
+        }
+      });
+    });
+  }
+
+  export native function createColorPicker(source: image.PixelMap, region: Array<number>): Promise<ColorPicker> {
+    return new Promise<ColorPicker>((resolve : (v: ColorPicker) => void, reject: RejectString) => {
+      let cb = (): ColorPicker => { return this.createColorPicker2(source, region) };
+      taskpool.execute(cb).then((ret: NullishType): void => {
+        if (ret === null || ret === undefined) {
+          let ret1: BusinessError<string> = {
+            code: -1,
+            data: "Operation failed",
+            name: "",
+            message: ""
+          };
+          reject(ret1);
+        } else {
+          let colorpicker = ret as ColorPicker;
+          resolve(colorpicker);
+        }
+      });
+    });
+  }
+
+  export native function createColorPicker(source: image.PixelMap, callback: AsyncCallback<ColorPicker>): void {
+    let task = new taskpool.Task(() =>this.createColorPicker1(source));
+    let p1 = taskpool.execute(task);
+    p1.then((ret: NullishType) => {
+      let eNull: BusinessError<void> = {
+        code: -1,
+        name: "",
+        message: ""
+      };
+      if (ret === null || ret === undefined) {
+        eNull.code = -1;
+        callback(eNull, undefined);
+      } else {
+        let result = ret as ColorPicker;
+        eNull.code = 0;
+        callback(eNull, result);
+      }
+    });
+  }
+
+  export native function createColorPicker(source: image.PixelMap, region: Array<number>, callback: AsyncCallback<ColorPicker>): void {
+    let task = new taskpool.Task(() =>this.createColorPicker2(source, region));
+    let p1 = taskpool.execute(task);
+    p1.then((ret: NullishType) => {
+      let eNull: BusinessError<void> = {
+        code: -1,
+        name: "",
+        message: ""
+      };
+      if (ret === null || ret === undefined) {
+        eNull.code = -1;
+        callback(eNull, undefined);
+      } else {
+        let result = ret as ColorPicker;
+        eNull.code = 0;
+        callback(eNull, result);
+      }
+    });
+  }
+
+  export native function createColorPicker1(source: image.PixelMap): ColorPicker
+  export native function createColorPicker2(source: image.PixelMap, region: Array<number>): ColorPicker
+
 }
 
 export default effectKit;
