@@ -32,6 +32,12 @@ namespace uiEffect {
     MIRROR,
     DECAL
   }
+  export enum WaterRippleMode {
+    SMALL2MEDIUM_RECV,
+    SMALL2MEDIUM_SEND,
+    SMALL2SMALL,
+    MINI_RECV
+  }
   export interface BrightnessBlender {
     cubicRate: number;
     quadraticRate: number;

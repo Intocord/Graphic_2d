@@ -130,7 +130,151 @@ namespace effectKit {
     }
   }
 
+  export interface ColorPicker {
+    getMainColor(): Promise<Color>;
+    getMainColorSync(): Color;
+    getLargestProportionColor(): Color;
+    getTopProportionColors(colorCount: number): Array<Color | null>;
+    getHighestSaturationColor(): Color;
+    getAverageColor(): Color;
+    isBlackOrWhiteOrGrayColor(color: number): boolean;
+  }
+
+  export class ColorPickerInternal implements ColorPicker {
+    private nativeObj: long = 0;
+
+    constructor(context:long) {
+      if (this.nativeObj == 0) {
+        this.nativeObj = context;
+      }
+    }
+
+    public native getMainColorNative(): Promise<Color>;
+    public native getMainColorSyncNative(): Color;
+    public native getLargestProportionColorNative(): Color;
+    public native getTopProportionColorsNative(colorCount: number): Array<Color | null>;
+    public native getHighestSaturationColorNative(): Color;
+    public native getAverageColorNative(): Color;
+    public native isBlackOrWhiteOrGrayColorNative(color: number): boolean;
+
+    public getMainColor(): Promise<Color> {
+      return new Promise<Color>((resolve: (value: Color) => void,
+        reject: (error: BusinessError) => void) => {
+        taskpool.execute((): Color => {
+          let color = this.getMainColor();
+          return color;
+        }).then((ret: NullishType) => {
+          resolve(ret as Color);
+        }).catch((err: NullishType) => {
+          reject(err as BusinessError);
+        });
+      });
+    }
+    public native getMainColorSync(): Color {
+      return this.getMainColorNative();
+    }
+    public native getLargestProportionColor(): Color {
+      return this.getLargestProportionColorNative();
+    }
+    public native getTopProportionColors(colorCount: number): Array<Color | null> {
+      return this.getTopProportionColorsNative(colorCount);
+    }
+    public native getHighestSaturationColor(): Color {
+      return this.getHighestSaturationColorNative();
+    }
+    public native getAverageColor(): Color {
+      return this.getAverageColorNative();
+    }
+    public native isBlackOrWhiteOrGrayColor(color: number): boolean {
+      return this.isBlackOrWhiteOrGrayColorNative(color);
+    }
+  }
+
   export native function createEffect(source: image.PixelMap): Filter;
+
+  export native function createColorPicker(source: image.PixelMap): Promise<ColorPicker> {
+    return new Promise<ColorPicker>((resolve : (v: ColorPicker) => void, reject: RejectString) => {
+      let cb = (): ColorPicker => { return this.createColorPicker1(source) };
+      taskpool.execute(cb).then((ret: NullishType): void => {
+        if (ret === null || ret === undefined) {
+          let ret1: BusinessError<string> = {
+            code: -1,
+            data: "Operation failed",
+            name: "",
+            message: ""
+          };
+          reject(ret1);
+        } else {
+          let colorpicker = ret as ColorPicker;
+          resolve(colorpicker);
+        }
+      });
+    });
+  }
+
+  export native function createColorPicker(source: image.PixelMap, region: Array<number>): Promise<ColorPicker> {
+    return new Promise<ColorPicker>((resolve : (v: ColorPicker) => void, reject: RejectString) => {
+      let cb = (): ColorPicker => { return this.createColorPicker2(source, region) };
+      taskpool.execute(cb).then((ret: NullishType): void => {
+        if (ret === null || ret === undefined) {
+          let ret1: BusinessError<string> = {
+            code: -1,
+            data: "Operation failed",
+            name: "",
+            message: ""
+          };
+          reject(ret1);
+        } else {
+          let colorpicker = ret as ColorPicker;
+          resolve(colorpicker);
+        }
+      });
+    });
+  }
+
+  export native function createColorPicker(source: image.PixelMap, callback: AsyncCallback<ColorPicker>): void {
+    let task = new taskpool.Task(() =>this.createColorPicker1(source));
+    let p1 = taskpool.execute(task);
+    p1.then((ret: NullishType) => {
+      let eNull: BusinessError<void> = {
+        code: -1,
+        name: "",
+        message: ""
+      };
+      if (ret === null || ret === undefined) {
+        eNull.code = -1;
+        callback(eNull, undefined);
+      } else {
+        let result = ret as ColorPicker;
+        eNull.code = 0;
+        callback(eNull, result);
+      }
+    });
+  }
+
+  export native function createColorPicker(source: image.PixelMap, region: Array<number>, callback: AsyncCallback<ColorPicker>): void {
+    let task = new taskpool.Task(() =>this.createColorPicker2(source, region));
+    let p1 = taskpool.execute(task);
+    p1.then((ret: NullishType) => {
+      let eNull: BusinessError<void> = {
+        code: -1,
+        name: "",
+        message: ""
+      };
+      if (ret === null || ret === undefined) {
+        eNull.code = -1;
+        callback(eNull, undefined);
+      } else {
+        let result = ret as ColorPicker;
+        eNull.code = 0;
+        callback(eNull, result);
+      }
+    });
+  }
+
+  export native function createColorPicker1(source: image.PixelMap): ColorPicker
+  export native function createColorPicker2(source: image.PixelMap, region: Array<number>): ColorPicker
+
 }
 
 export default effectKit;
