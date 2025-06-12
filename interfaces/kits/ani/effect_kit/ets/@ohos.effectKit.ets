@@ -15,9 +15,6 @@
 
 import { BusinessError } from '@ohos.base';
 import image from '@ohos.multimedia.image';
-//新增
-import { Color } from '@ohos.effectKit.Color';
-//
 
 namespace effectKit {
   loadLibrary('effectKit_ani')
@@ -45,7 +42,6 @@ namespace effectKit {
    * @atomicservice
    * @since 12
    */
-<<<<<<< HEAD
   export interface ColorPicker {
     getMainColorSync(): Color;
 
@@ -54,23 +50,6 @@ namespace effectKit {
     isBlackOrWhiteOrGrayColor(color: number): boolean;
 
   }
-=======
-  //新增
-  export interface Color {
-    alpha: number;
-    blue: number;
-    green: number;
-    red: number;
-  }
-
-  export class ColorInternal implements Color {
-    alpha: number;
-    blue: number;
-    green: number;
-    red: number;
-  }
-  //
->>>>>>> 0328_xzl
   export interface Filter {
     /**
     * A blur effect is added to the image.
@@ -129,7 +108,6 @@ namespace effectKit {
     * @since 12
     */
     getEffectPixelMap(): Promise<image.PixelMap>;
-<<<<<<< HEAD
     
     // 增加五个方法
     /**
@@ -261,9 +239,6 @@ namespace effectKit {
     public isBlackOrWhiteOrGrayColor(color: number): boolean {
       return this.isBlackOrWhiteOrGrayColorNative();
     }
-=======
-
->>>>>>> 0328_xzl
   }
 
   export class FilterInternal implements Filter {
@@ -331,68 +306,6 @@ namespace effectKit {
   }
 
   export native function createEffect(source: image.PixelMap): Filter;
-
-  //新增
-  export interface ColorPicker {
-    getMainColor(): Promise<Color>;
-    getMainColorSync(): Color;
-    getLargestProportionColor(): Color;
-    getTopProportionColors(colorCount: number): Array<Color | null>;
-    getHighestSaturationColor(): Color;
-    getAverageColor(): Color;
-    isBlackOrWhiteOrGrayColor(color: number): boolean;
-  }
-
-  export class ColorPickerInternal implements ColorPicker {
-    private nativeObj: long = 0;
-
-    constructor(context:long) {
-      if (this.nativeObj == 0) {
-        this.nativeObj = context;
-      }
-    }
-
-    public native getMainColorNative(): Promise<Color>;
-    public native getMainColorSyncNative(): Color;
-    public native getLargestProportionColorNative(): Color;
-    public native getTopProportionColorsNative(colorCount: number): Array<Color | null>;
-    public native getHighestSaturationColorNative(): Color;
-    public native getAverageColorNative(): Color;
-    public native isBlackOrWhiteOrGrayColorNative(color: number): boolean;
-
-    public getMainColor(): Promise<Color> {
-      return new Promise<Color>((resolve: (value: Color) => void,
-        reject: (error: BusinessError) => void) => {
-        taskpool.execute((): Color => {
-          let color = this.getMainColor();
-          return color;
-        }).then((ret: NullishType) => {
-          resolve(ret as Color);
-        }).catch((err: NullishType) => {
-          reject(err as BusinessError);
-        });
-      });
-    }
-    public native getMainColorSync(): Color {
-      return this.getMainColorNative();
-    }
-    public native getLargestProportionColor(): Color {
-      return this.getLargestProportionColorNative();
-    }
-    public native getTopProportionColors(colorCount: number): Array<Color | null> {
-      return this.getTopProportionColorsNative(colorCount);
-    }
-    public native getHighestSaturationColor(): Color {
-      return this.getHighestSaturationColorNative();
-    }
-    public native getAverageColor(): Color {
-      return this.getAverageColorNative();
-    }
-    public native isBlackOrWhiteOrGrayColor(color: number): boolean {
-      return this.isBlackOrWhiteOrGrayColorNative(color);
-    }
-  }
-  //
 }
 
 export default effectKit;
