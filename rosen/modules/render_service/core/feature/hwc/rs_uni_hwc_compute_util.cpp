@@ -463,7 +463,7 @@ void RSUniHwcComputeUtil::DealWithScalingModeOldVersion(RSSurfaceRenderNode& nod
     node.SetIsOutOfScreen(false);
     ScalingMode scalingMode = buffer->GetSurfaceBufferScalingMode();
     if (scalingMode == ScalingMode::SCALING_MODE_SCALE_CROP) {
-        RSUniRenderUtil::LayerScaleDown(node);
+        LayerScaleDown(node);
     } else if (scalingMode == ScalingMode::SCALING_MODE_SCALE_FIT) {
         // For scale fit, when aspect ratios of buffer and bounds of node are "dramatically" different,
         // moving node out of screen causes unexpected dstRect cropping problem. Disable HWC if this happens
@@ -493,7 +493,7 @@ void RSUniHwcComputeUtil::DealWithScalingModeOldVersion(RSSurfaceRenderNode& nod
         int degree = RSUniRenderUtil::GetRotationDegreeFromMatrix(
             node.GetRenderProperties().GetBoundsGeometry()->GetAbsMatrix());
         if (degree % RS_ROTATION_90 == 0) {
-            RSUniRenderUtil::LayerScaleFit(node);
+            LayerScaleFit(node);
         }
     }
 }
@@ -615,7 +615,7 @@ void RSUniHwcComputeUtil::LayerScaleFit(RSSurfaceRenderNode& node)
     dstRect.width_ = static_cast<int32_t>(newWidth);
     node.SetDstRect(dstRect);
 
-    RS_LOGD("RsDebug RSUniRenderUtil::LayerScaleFit layer has been scalefit dst[%{public}d %{public}d"
+    RS_LOGD("RsDebug RSUniHwcComputeUtil::LayerScaleFit layer has been scalefit dst[%{public}d %{public}d"
         " %{public}d %{public}d] src[%{public}d %{public}d %{public}d %{public}d]",
         dstRect.left_, dstRect.top_, dstRect.width_, dstRect.height_, srcRect.left_,
         srcRect.top_, srcRect.width_, srcRect.height_);
