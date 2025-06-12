@@ -87,4 +87,68 @@ function main() {
     console.log("getPixelMap SUCCEED");
   }
   // 
+
+  //增加四种方法测试
+  const color = new ArrayBuffer(96);
+  let opts_1: image.InitializationOptions = {
+    editable: true,
+    pixelFormat: 3,
+    size: {
+      height: 4,
+      width: 6
+    }
+  }
+
+  image.createPixelMap(color, opts_1).then((pixelMap) => {
+    effectKit.createColorPicker(pixelMap, (error, colorPicker) => {
+      if (error) {
+        console.error('Failed to create color picker.');
+      } else {
+        console.info('Succeeded in creating color picker.');
+        let color = colorPicker.getAverageColor();
+        console.info('get average color =' + color);
+      }
+    })
+  })
+
+  image.createPixelMap(color, opts_1).then((pixelMap) => {
+    effectKit.createColorPicker(pixelMap, (error, colorPicker) => {
+      if (error) {
+        console.error('Failed to create color picker.');
+      } else {
+        console.info('Succeeded in creating color picker.');
+        let color = colorPicker.getLargestProportionColor();
+        console.info('get largest proportion color =' + color);
+      }
+    })
+  })
+
+  image.createPixelMap(color, opts_1).then((pixelMap) => {
+    effectKit.createColorPicker(pixelMap, (error, colorPicker) => {
+      if (error) {
+        console.error('Failed to create color picker.');
+      } else {
+        console.info('Succeeded in creating color picker.');
+        let colors = colorPicker.getTopProportionColors(2);
+        for(let index = 0; index < colors.length; index++) {
+          if (colors[index]) {
+            console.info('get top proportion colors: index ' + index + ', color ' + colors[index]);
+          }
+        }
+      }
+    })
+  })
+
+  image.createPixelMap(color, opts_1).then((pixelMap) => {
+    effectKit.createColorPicker(pixelMap, (error, colorPicker) => {
+      if (error) {
+        console.error('Failed to create color picker.');
+      } else {
+        console.info('Succeeded in creating color picker.');
+        let color = colorPicker.getHighestSaturationColor();
+        console.info('get highest saturation color =' + color);
+      }
+    })
+  })
+
 }

@@ -15,9 +15,6 @@
 
 import { BusinessError } from '@ohos.base';
 import image from '@ohos.multimedia.image';
-//新增
-import { Color } from '@ohos.effectKit.Color';
-//
 
 namespace effectKit {
   loadLibrary('effectKit_ani')
@@ -53,7 +50,7 @@ namespace effectKit {
     isBlackOrWhiteOrGrayColor(color: number): boolean;
 
   }
-  //新增
+  //新增Color接口
   export interface Color {
     alpha: number;
     blue: number;
@@ -67,7 +64,7 @@ namespace effectKit {
     green: number;
     red: number;
   }
-  //
+  
   export interface Filter {
     /**
     * A blur effect is added to the image.
@@ -325,7 +322,6 @@ namespace effectKit {
 
   export native function createEffect(source: image.PixelMap): Filter;
 
-  //新增
   export interface ColorPicker {
     getMainColor(): Promise<Color>;
     getMainColorSync(): Color;
@@ -385,7 +381,7 @@ namespace effectKit {
       return this.isBlackOrWhiteOrGrayColorNative(color);
     }
   }
-  //
+  
   export native function createColorPicker(source: image.PixelMap): Promise<ColorPicker> {
     return new Promise<ColorPicker>((resolve : (v: ColorPicker) => void, reject: RejectString) => {
       let cb = (): ColorPicker => { return this.createColorPicker1(source) };

@@ -100,6 +100,5 @@ AniColorPicker* AniEffectKitUtils::GetColorPickerFromEnv([[maybe_unused]] ani_en
     
     return colorPicker;
 }
-//
 } // namespace Rosen
 } // namespace OHOS
