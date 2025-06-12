@@ -25,155 +25,17 @@
 namespace OHOS {
 namespace Rosen {
 
-class RSNGFilterBase : std::enable_shared_from_this<RSNGFilterBase>  {
+class RSNGFilterBase : public RSNGEffectBase<RSNGFilterBase, RSNGRenderFilterBase>  {
 public:
     virtual ~RSNGFilterBase() = default;
 
     static std::shared_ptr<RSNGFilterBase> Create(RSUIFilterType type);
 
     static std::shared_ptr<RSNGFilterBase> Create(std::shared_ptr<FilterPara> filterPara);
-
-    virtual RSUIFilterType GetType() const = 0;
-
-    virtual std::shared_ptr<RSNGRenderFilterBase> GetRenderFilter() = 0;
-
-    virtual bool SetValue(const std::shared_ptr<RSNGFilterBase>& other, std::shared_ptr<RSNode> node) = 0;
-
-    virtual void Attach(const std::shared_ptr<RSNode>& node) = 0;
-
-    virtual void Detach() = 0;
-
-    bool Append(const std::shared_ptr<RSNGFilterBase>& filter);
-
-    std::shared_ptr<RSNGFilterBase> GetNextEffect() const
-    {
-        return nextFilter_;
-    }
-
-    size_t GetEffectCount() const
-    {
-        size_t count = 1;
-        auto current = nextFilter_;
-        while (current) {
-            count++;
-            current = current->GetNextEffect();
-        }
-        return count;
-    }
-
-protected:
-    void SetNextEffect(const std::shared_ptr<RSNGFilterBase>& nextFilter, std::shared_ptr<RSNode> node)
-    {
-        if (nextFilter_) {
-            nextFilter_->Detach();
-        }
-        nextFilter_ = nextFilter;
-        if (nextFilter_) {
-            nextFilter_->Attach(node);
-        }
-    }
-
-    void ConcatRenderFilter(std::shared_ptr<RSNGRenderFilterBase> front,
-        std::shared_ptr<RSNGRenderFilterBase> back)
-    {
-        front->SetNextEffect(back);
-    }
-
-    std::shared_ptr<RSNGFilterBase> nextFilter_ = nullptr;
 };
 
 template<RSUIFilterType Type, typename... PropertyTags>
-class RSNGFilterTemplate : public RSNGFilterBase {
-public:
-    RSNGFilterTemplate() = default;
-    virtual ~RSNGFilterTemplate() override = default;
-
-    RSUIFilterType GetType() const override
-    {
-        return Type;
-    }
-
-    std::shared_ptr<RSNGRenderFilterBase> GetRenderFilter() override
-    {
-        // 1. fill render filter's properties
-        auto renderProperties = std::apply(
-            [](auto&&... elems) { return std::make_tuple(elems.CreateRenderPropertyTag()...); }, properties_);
-
-        // 2. Create render filter by type and fill properties
-        auto current = RSUIFilterHelper::CreateRenderFilterByTuple<Type>(renderProperties);
-        if (nextFilter_) {
-            auto nextfilter = nextFilter_->GetRenderFilter();
-            ConcatRenderFilter(current, nextfilter);
-        }
-        return current;
-    }
-
-    bool SetValue(const std::shared_ptr<RSNGFilterBase>& other, std::shared_ptr<RSNode> node) override
-    {
-        if (other == nullptr || GetType() != other->GetType()) {
-            return false;
-        }
-
-        auto otherDown = std::static_pointer_cast<RSNGFilterTemplate<Type, PropertyTags...>>(other);
-        auto& otherProps = otherDown->GetProperties();
-        std::apply([&otherProps](const auto&... args) {
-            (args.value_->Set(std::get<std::decay_t<decltype(args)>>(otherProps).value_->Get()), ...);}, properties_);
-
-        auto otherNextFilter = other->GetNextEffect();
-        if (!nextFilter_ || !nextFilter_->SetValue(otherNextFilter, node)) {
-            SetNextEffect(otherNextFilter, node);
-        }
-
-        return true;
-    }
-
-    void Attach(const std::shared_ptr<RSNode>& node) override
-    {
-        std::apply([&node](const auto&... args) { (RSUIFilterUtils::Attach(args.value_, node), ...); }, properties_);
-        if (nextFilter_) {
-            nextFilter_->Attach(node);
-        }
-    };
-
-    void Detach() override
-    {
-        std::apply([](const auto&... args) { (RSUIFilterUtils::Detach(args.value_), ...); }, properties_);
-        if (nextFilter_) {
-            nextFilter_->Detach();
-        }
-    };
-
-    template<typename Tag>
-    static constexpr bool Contains()
-    {
-        return (std::is_same_v<Tag, PropertyTags> || ...);
-    };
-
-    template<typename Tag>
-    constexpr const auto& Getter() const
-    {
-        static_assert(sizeof...(PropertyTags) > 0, "Cannot call Getter: No properties are defined in this group.");
-        static_assert(Contains<Tag>(), "Target property not registered.");
-        return std::get<Tag>(properties_).value_;
-    }
-
-    template<typename Tag>
-    constexpr void Setter(typename Tag::ValueType value)
-    {
-        static_assert(sizeof...(PropertyTags) > 0, "Cannot call Setter: No properties are defined in this group.");
-        static_assert(Contains<Tag>(), "Target property not registered.");
-        return std::get<Tag>(properties_).value_->Set(value);
-    }
-
-    const std::tuple<PropertyTags...>& GetProperties() const
-    {
-        return properties_;
-    }
-
-private:
-    RSNGFilterTemplate(std::tuple<PropertyTags...>&& properties) : properties_(std::move(properties)) {}
-    std::tuple<PropertyTags...> properties_;
-};
+using RSNGFilterTemplate = RSNGEffectTemplate<RSNGFilterBase, Type, PropertyTags...>;
 
 #define ADD_PROPERTY_TAG(Effect, Prop) Effect##Prop##Tag
 

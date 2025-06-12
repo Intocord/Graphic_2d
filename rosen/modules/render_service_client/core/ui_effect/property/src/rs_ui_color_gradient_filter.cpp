@@ -24,7 +24,7 @@ namespace Rosen {
 #undef LOG_TAG
 #define LOG_TAG "RSNGColorGradientFilter"
 
-std::shared_ptr<RSNGRenderFilterBase> RSNGColorGradientFilter::GetRenderFilter()
+std::shared_ptr<RSNGRenderFilterBase> RSNGColorGradientFilter::GetRenderEffect()
 {
     return nullptr;
 }

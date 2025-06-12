@@ -28,7 +28,7 @@ class RSB_EXPORT RSNGRenderMaskBase : public RSNGRenderEffectBase<RSNGRenderMask
 };
 
 template<RSUIFilterType Type, typename... PropertyTags>
-using RSNGRenderMaskTemplate = RSNGRenderTemplate<RSNGRenderMaskBase, Type, PropertyTags...>;
+using RSNGRenderMaskTemplate = RSNGRenderEffectTemplate<RSNGRenderMaskBase, Type, PropertyTags...>;
 
 #define ADD_PROPERTY_TAG(Effect, Prop) Effect##Prop##RenderTag
 

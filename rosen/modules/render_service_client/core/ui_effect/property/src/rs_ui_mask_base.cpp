@@ -18,20 +18,6 @@
 namespace OHOS {
 namespace Rosen {
 
-bool RSNGMaskBase::OnSetValue(const std::shared_ptr<RSNGMaskBase>& other, std::shared_ptr<RSNode> node)
-{
-    return true;
-}
-
-bool RSNGMaskBase::OnAttach(const std::shared_ptr<RSNode>& node)
-{
-    return true;
-}
-
-void RSNGMaskBase::OnDetach()
-{
-}
-
 } // namespace OHOS
 } // namespace Rosen
 
