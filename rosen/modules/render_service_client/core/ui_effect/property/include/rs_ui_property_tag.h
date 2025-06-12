@@ -48,13 +48,14 @@ public:
 template<const char* Name, class PropertyType>
 struct PropertyTagBase {
     using ValueType = typename PropertyType::ValueType;
+    using RenderPropertyTagType = RenderPropertyTagBase<Name, typename PropertyType::RenderPropertyType>;
+
     static constexpr const char* Tag = Name;
     std::shared_ptr<PropertyType> value_ = std::make_shared<PropertyType>();
 
     auto CreateRenderPropertyTag() const
     {
-        return RenderPropertyTagBase<Name, typename PropertyType::RenderPropertyType> {
-            RSUIFilterUtils::GetRenderProperty<PropertyType>(value_) };
+        return RenderPropertyTagType { RSUIFilterUtils::GetRenderProperty<PropertyType>(value_) };
     }
 };
 

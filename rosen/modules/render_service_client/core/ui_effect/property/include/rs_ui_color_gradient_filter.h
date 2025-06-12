@@ -35,7 +35,7 @@ public:
     ~RSNGColorGradientFilter() = default;
     using Base = RSNGFilterTemplate<RSUIFilterType::COLOR_GRADIENT>;
 
-    std::shared_ptr<RSNGRenderFilterBase> GetRenderFilter() override;
+    std::shared_ptr<RSNGRenderFilterBase> GetRenderEffect() override;
 
     bool SetValue(const std::shared_ptr<RSNGFilterBase>& other, std::shared_ptr<RSNode> node) override;
 

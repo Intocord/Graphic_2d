@@ -242,7 +242,7 @@ template<>
 RSC_EXPORT std::shared_ptr<RSRenderPropertyBase> RSProperty<std::shared_ptr<RSNGFilterBase>>::GetRenderProperty()
 {
     return std::make_shared<RSRenderProperty<std::shared_ptr<RSNGRenderFilterBase>>>(
-        stagingValue_->GetRenderFilter(), id_);
+        stagingValue_->GetRenderEffect(), id_);
 }
 
 #define UPDATE_TO_RENDER(Command, value, type)                                                                       \
@@ -434,7 +434,7 @@ template<>
 void RSProperty<std::shared_ptr<RSNGFilterBase>>::UpdateToRender(
     const std::shared_ptr<RSNGFilterBase>& value, PropertyUpdateType type) const
 {
-    UPDATE_TO_RENDER(RSUpdatePropertyNGFilterBase, value->GetRenderFilter(), type);
+    UPDATE_TO_RENDER(RSUpdatePropertyNGFilterBase, value->GetRenderEffect(), type);
 }
 
 template<>

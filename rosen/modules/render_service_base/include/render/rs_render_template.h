@@ -12,6 +12,8 @@ namespace Rosen {
 template <typename Derived, size_t EffectCountLimit = 1000>
 class RSNGRenderEffectBase : public std::enable_shared_from_this<Derived> {
 public:
+    static constexpr size_t EFFECT_COUNT_LIMIT = EffectCountLimit;
+
     virtual ~RSNGRenderEffectBase() = default;
     virtual RSUIFilterType GetType() const = 0;
     virtual bool Marshalling(Parcel& parcel) const = 0;
@@ -19,9 +21,17 @@ public:
     virtual void Detach(const std::shared_ptr<RSRenderNode>& node) = 0;
     virtual void SetModifierType(RSModifierType inType) = 0;
 
-protected:
-    static constexpr size_t EFFECT_COUNT_LIMIT = EffectCountLimit;
+    inline const std::shared_ptr<Derived>& GetNextEffect() const
+    {
+        return nextEffect_;
+    }
 
+    inline void SetNextEffect(const std::shared_ptr<Derived>& nextEffect) 
+    {
+        nextEffect_ = nextEffect;
+    }
+
+protected:
     [[nodiscard]] virtual bool OnMarshalling(Parcel& parcel) const 
     { 
         auto count = GetEffectCount();
@@ -74,29 +84,17 @@ protected:
         return count;
     }
 
-    inline const std::shared_ptr<Derived>& GetNextEffect() const
-    {
-        return nextEffect_;
-    }
-
-    inline void SetNextEffect(const std::shared_ptr<Derived>& nextEffect) 
-    {
-        nextEffect_ = nextEffect;
-    }
-
     std::shared_ptr<Derived> nextEffect_ = nullptr;
 };
 
-namespace {
-    template <typename T>
-    struct is_render_property_tag : std::false_type {};
+template <typename T>
+struct is_render_property_tag : std::false_type {};
 
-    template <const char* Name, class PropertyType>
-    struct is_render_property_tag<RenderPropertyTagBase<Name, PropertyType>> : std::true_type {};
+template <const char* Name, class PropertyType>
+struct is_render_property_tag<RenderPropertyTagBase<Name, PropertyType>> : std::true_type {};
 
-    template <typename T>
-    inline constexpr bool is_render_property_tag_v = is_render_property_tag<T>::value;
-}
+template <typename T>
+inline constexpr bool is_render_property_tag_v = is_render_property_tag<T>::value;
 
 template <typename Base, RSUIFilterType Type, typename... PropertyTags>
 class RSNGRenderEffectTemplate: public Base {

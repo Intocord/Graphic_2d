@@ -30,60 +30,14 @@ class RSNGEffectBase: public std::enable_shared_from_this<Derived> {
 public:
     using RenderEffectBase = RenderEffect;
 
-    virtual ~RSNGEffectBase();
+    virtual ~RSNGEffectBase() = default;
     virtual RSUIFilterType GetType() const = 0;
     virtual std::shared_ptr<RenderEffectBase> GetRenderEffect() = 0; 
     virtual bool SetValue(const std::shared_ptr<Derived>& other, std::shared_ptr<RSNode> node) = 0;
-    virtual bool Attach(const std::shared_ptr<RSNode>& node) = 0;
+    virtual void Attach(const std::shared_ptr<RSNode>& node) = 0;
     virtual void Detach() = 0;
 
-protected:
-    [[nodiscard]] virtual bool OnSetValue(const std::shared_ptr<Derived>& other, std::shared_ptr<RSNode> node) 
-    {
-        auto otherNextEffect = other->GetNextEffect();
-        if (!nextEffect_ || !nextEffect_->SetValue(otherNextEffect, node)) {
-            SetNextEffect(otherNextEffect, node);
-        }
-        return true;
-    }
-    
-    virtual void OnAttach(const std::shared_ptr<RSNode>& node)
-    {
-        if (nextEffect_) {
-            nextEffect_->Attach(node);
-        }
-    }
-    virtual void OnDetach()
-    {
-        if (nextEffect_) {
-            nextEffect_->Detach();
-        }
-    }
-
-    inline const std::shared_ptr<Derived>& GetNextEffect() const
-    {
-        return nextEffect_;
-    }
-
-    inline void SetNextEffect(const std::shared_ptr<Derived>& nextEffect, std::shared_ptr<RSNode> node)
-    {
-        OnDetach();
-        nextEffect_ = nextEffect;
-        OnAttach(node);
-    }
-
-    size_t GetEffectCount() const
-    {
-        size_t count = 1;
-        auto current = nextEffect_;
-        while (current) {
-            count++;
-            current = current->nextEffect_;
-        }
-        return count;
-    }
-
-    bool Append(const std::shared_ptr<RSNGEffectBase>& effect)
+    bool Append(const std::shared_ptr<Derived>& effect)
     {
         if (!effect) {
             return true;
@@ -118,19 +72,63 @@ protected:
         return true;
     }
 
+    inline const std::shared_ptr<Derived>& GetNextEffect() const
+    {
+        return nextEffect_;
+    }
+
+    inline void SetNextEffect(const std::shared_ptr<Derived>& nextEffect, std::shared_ptr<RSNode> node)
+    {
+        OnDetach();
+        nextEffect_ = nextEffect;
+        OnAttach(node);
+    }
+
+protected:
+    [[nodiscard]] virtual bool OnSetValue(const std::shared_ptr<Derived>& other, std::shared_ptr<RSNode> node) 
+    {
+        auto otherNextEffect = other->GetNextEffect();
+        if (!nextEffect_ || !nextEffect_->SetValue(otherNextEffect, node)) {
+            SetNextEffect(otherNextEffect, node);
+        }
+        return true;
+    }
+    
+    virtual void OnAttach(const std::shared_ptr<RSNode>& node)
+    {
+        if (nextEffect_) {
+            nextEffect_->Attach(node);
+        }
+    }
+    virtual void OnDetach()
+    {
+        if (nextEffect_) {
+            nextEffect_->Detach();
+        }
+    }
+
+    size_t GetEffectCount() const
+    {
+        size_t count = 1;
+        auto current = nextEffect_;
+        while (current) {
+            count++;
+            current = current->nextEffect_;
+        }
+        return count;
+    }
+
     std::shared_ptr<Derived> nextEffect_ = nullptr;
 };
 
-namespace {
-    template <typename T>
-    struct is_property_tag : std::false_type {};
+template <typename T>
+struct is_property_tag : std::false_type {};
     
-    template <const char* Name, class PropertyType>
-    struct is_property_tag<PropertyTagBase<Name, PropertyType>> : std::true_type {};
+template <const char* Name, class PropertyType>
+struct is_property_tag<PropertyTagBase<Name, PropertyType>> : std::true_type {};
 
-    template <typename T>
-    inline constexpr bool is_property_tag_v = is_property_tag<T>::value;
-}
+template <typename T>
+inline constexpr bool is_property_tag_v = is_property_tag<T>::value;
 
 template <typename Base, RSUIFilterType Type, typename... PropertyTags>
 class RSNGEffectTemplate: public Base {
@@ -142,7 +140,7 @@ class RSNGEffectTemplate: public Base {
         "RSNGEffectTemplate: All properties must be PropertyTags");
 
 public:
-    using RenderEffectTemplate = RSNGRenderEffectTemplate<typename Base::RenderEffectBase, Type, PropertyTags...>;
+    using RenderEffectTemplate = RSNGRenderEffectTemplate<typename Base::RenderEffectBase, Type, typename PropertyTags::RenderPropertyTagType...>;
 
     RSNGEffectTemplate() = default;
     virtual ~RSNGEffectTemplate() override = default;
@@ -173,7 +171,7 @@ public:
             return false;
         }
 
-        auto otherDown = std::static_pointer_cast<Base>(other);
+        auto otherDown = std::static_pointer_cast<RSNGEffectTemplate>(other);
         auto& otherProps = otherDown->GetProperties();
         std::apply([&otherProps](const auto&... args) {
             (args.value_->Set(std::get<std::decay_t<decltype(args)>>(otherProps).value_->Get()), ...);}, properties_);
