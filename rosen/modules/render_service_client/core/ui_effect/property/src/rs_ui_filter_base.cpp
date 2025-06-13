@@ -104,40 +104,5 @@ std::shared_ptr<RSNGFilterBase> RSNGFilterBase::Create(std::shared_ptr<FilterPar
     return it != convertorLUT.end() ? it->second(filterPara) : nullptr;
 }
 
-bool RSNGFilterBase::Append(const std::shared_ptr<RSNGFilterBase>& filter)
-{
-    if (!filter) {
-        return true;
-    }
-
-    if (filter.get() == this || filter->GetNextEffect()) {
-        ROSEN_LOGE("Append failed, only single filter not same with head is allowed to append");
-        return false;
-    }
-
-    if (!nextFilter_) {
-        nextFilter_ = filter;
-        return true;
-    }
-
-    auto current = nextFilter_;
-    size_t count = 1;
-    while (current->nextFilter_ && count < RSNGRenderFilterBase::EFFECT_COUNT_LIMIT) {
-        count++;
-        current = current->nextFilter_;
-    }
-    if (count >= RSNGRenderFilterBase::EFFECT_COUNT_LIMIT) {
-        ROSEN_LOGE("Append failed, current filter already too long");
-        return false;
-    }
-
-    if (current == filter) {
-        ROSEN_LOGE("Append failed, candidate filter is same with tail filter");
-        return false;
-    }
-    current->nextFilter_ = filter;
-    return true;
-}
-
 } // namespace Rosen
 } // namespace OHOS

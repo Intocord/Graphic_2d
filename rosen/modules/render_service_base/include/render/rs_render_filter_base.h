@@ -108,9 +108,9 @@ private:
 };
 
 template<RSUIFilterType Type, typename... PropertyTags>
-class RSNGRenderFilterTemplate : public RSNGRenderTemplate<RSNGRenderFilterBase, Type, PropertyTags...> {
+class RSNGRenderFilterTemplate : public RSNGRenderEffecrTemplate<RSNGRenderFilterBase, Type, PropertyTags...> {
 public:
-    using Base = RSNGRenderTemplate<RSNGRenderFilterBase, Type, PropertyTags...>;
+    using Base = RSNGRenderEffecrTemplate<RSNGRenderFilterBase, Type, PropertyTags...>;
 
     RSNGRenderFilterTemplate() : Base() {}
     ~RSNGRenderFilterTemplate() override = default;
