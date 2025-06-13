@@ -18,6 +18,16 @@ import image from '@ohos.multimedia.image';
 
 namespace effectKit {
   loadLibrary('effectKit_ani')
+
+  // 增加TileMode枚举，后续方法中需要使用
+  export enum TileMode {
+    CLAMP,
+    REPEAT,
+    MIRROR,
+    DECAL
+  }
+  //
+
   /**
    * The Filter of FilterChain.
    * @typedef Filter
@@ -32,6 +42,29 @@ namespace effectKit {
    * @atomicservice
    * @since 12
    */
+  export interface ColorPicker {
+    getMainColorSync(): Color;
+
+    getMainColor(): Promise<Color>;
+
+    isBlackOrWhiteOrGrayColor(color: number): boolean;
+
+  }
+  //新增Color接口
+  export interface Color {
+    alpha: number;
+    blue: number;
+    green: number;
+    red: number;
+  }
+
+  export class ColorInternal implements Color {
+    alpha: number;
+    blue: number;
+    green: number;
+    red: number;
+  }
+  
   export interface Filter {
     /**
     * A blur effect is added to the image.
@@ -90,6 +123,154 @@ namespace effectKit {
     * @since 12
     */
     getEffectPixelMap(): Promise<image.PixelMap>;
+    
+    // 增加五个方法
+    /**
+     * Adds the blur effect to the filter linked list, and returns the head node of the linked list.
+     * @param { number } radius - Blur radius, in pixels. The blur effect is proportional to the configured value.
+     *  A larger value indicates a more obvious effect.
+     * @param { TileMode } tileMode - Tile mode of the shader effect. The blur effect of image edges is affected. Currently,
+     *  only CPU rendering is supported. Therefore, the tile mode supports only DECAL.
+     * @returns { Filter } Final image effect.
+     * @syscap SystemCapability.Multimedia.Image.Core
+     * @since 14
+     */
+    blur(radius: number, tileMode: TileMode): Filter;
+
+    /**
+     * A Brightness effect is added to the image.
+     * @param { number } bright - The degree of light and darkness,the value range is 0 to 1.
+     * @returns { Filter } Filters for the current effect have been added.
+     * @syscap SystemCapability.Multimedia.Image.Core
+     * @since 9
+     */
+    /**
+     * A Brightness effect is added to the image.
+     * @param { number } bright - The degree of light and darkness,the value range is 0 to 1.
+     * @returns { Filter } Filters for the current effect have been added.
+     * @syscap SystemCapability.Multimedia.Image.Core
+     * @form
+     * @atomicservice
+     * @since 12
+     */
+    /**
+     * Adds the brightness effect to the filter linked list, and returns the head node of the linked list.
+     * @param { number } bright - Brightness value, ranging from 0 to 1. When the value is 0, the image brightness remains unchanged.
+     * @returns { Filter } Final image effect.
+     * @syscap SystemCapability.Multimedia.Image.Core
+     * @crossplatform
+     * @form
+     * @atomicservice
+     * @since 14
+     */
+    brightness(bright: number): Filter;
+
+    /**
+     * A invert effect is added to the image.
+     * @returns { Filter } Filters for the current effect have been added.
+     * @syscap SystemCapability.Multimedia.Image.Core
+     * @since 12
+     */
+    /**
+     * Adds the inversion effect to the filter linked list, and returns the head node of the linked list.
+     * @returns { Filter } Final image effect.
+     * @syscap SystemCapability.Multimedia.Image.Core
+     * @crossplatform
+     * @since 14
+     */
+    invert(): Filter;
+
+    /**
+     * A custom effect is added to the image.
+     *
+     * @param { Array<number> } colorMatrix - A matrix of 5x4 size for create effect filter.
+     * @returns { Filter } Filters for the current effect have been added.
+     * @throws { BusinessError } 401 - Input parameter error.
+     * @syscap SystemCapability.Multimedia.Image.Core
+     * @since 12
+     */
+    /**
+     * Adds a custom effect to the filter linked list, and returns the head node of the linked list.
+     *
+     * @param { Array<number> } colorMatrix - Custom color matrix.
+     * A 5 x 4 matrix can be created. The value range of the matrix element is [0, 1],
+     * where 0 indicates that the color channel is not involved in the calculation,
+     * and 1 indicates that the color channel is involved in the calculation and retains the original weight.
+     * @returns { Filter } Final image effect.
+     * @throws { BusinessError } 401 - Input parameter error.
+     * @syscap SystemCapability.Multimedia.Image.Core
+     * @crossplatform
+     * @since 14
+     */
+    setColorMatrix(colorMatrix: Array<number>): Filter;
+
+    /**
+     * Obtains image.PixelMap of the source image to which the filter linked list is added.
+     * @returns { image.PixelMap } image.PixelMap.
+     * @syscap SystemCapability.Multimedia.Image.Core
+     * @since 9
+     * @deprecated since 11
+     * @useinstead effectKit.Filter#getEffectPixelMap
+     */
+    getPixelMap(): image.PixelMap;
+    //  
+  }
+
+  export class ColorPickerInternal implements ColorPicker {
+    private nativeObj: long = 0;
+
+    constructor(context:long) {
+      if (this.nativeObj == 0) {
+        this.nativeObj = context;
+      }
+    }
+
+    public native getMainColorNative(): Promise<Color>;
+    public native getMainColorSyncNative(): Color;
+    public native getLargestProportionColorNative(): Color;
+    public native getTopProportionColorsNative(colorCount: number): Array<Color | null>;
+    public native getHighestSaturationColorNative(): Color;
+    public native getAverageColorNative(): Color;
+    public native isBlackOrWhiteOrGrayColorNative(color: number): boolean;
+
+    public getMainColorSync(): Color {
+      return this.getMainColorSyncNative();
+    }
+
+    public getMainColor(): Promise<Color> {
+      return new Promise<Color>((resolve: (value: Color) => void,
+        reject: (error: BusinessError) => void) => {
+        taskpool.execute((): Color => {
+          let color = this.getMainColorNative();
+          return color;
+        }).then((ret: NullishType) => {
+          resolve(ret as Color);
+        }).catch((err: NullishType) => {
+          reject(err as BusinessError);
+        });
+      });
+    }
+
+    public isBlackOrWhiteOrGrayColor(color: number): boolean {
+      return this.isBlackOrWhiteOrGrayColorNative();
+    }
+
+    public getLargestProportionColor(): Color {
+      return this.getLargestProportionColorNative();
+    }
+
+    public getTopProportionColors(colorCount: number): Array<Color | null> {
+      return this.getTopProportionColorsNative(colorCount);
+    }
+
+    public getHighestSaturationColor(): Color {
+      return this.getHighestSaturationColorNative();
+    }
+
+    public getAverageColor(): Color {
+      return this.getAverageColorNative();
+    }
+
   }
 
   export class FilterInternal implements Filter {
@@ -106,6 +287,14 @@ namespace effectKit {
     public native grayscaleNative(): Filter;
 
     public native getEffectPixelMapNative(): image.PixelMap;
+
+    // 增加五种方法native函数
+    public native blurNative(radius: number, tileMode: TileMode): Filter;
+    public native brightnessNative(bright: number): Filter;
+    public native invertNative(): Filter;
+    public native setColorMatrixNative(colorMatrix: Array<number>): Filter;
+    public native getPixelMapNative(): image.PixelMap;
+    // 
 
     public blur(radius: number): Filter {
       return this.blurNative(radius);
@@ -128,9 +317,171 @@ namespace effectKit {
         });
       });
     }
+
+    // 封装五种方法
+    public blur(radius: number, tileMode: TileMode): Filter {
+      return this.blurNative(radius, tileMode);
+    }
+    public brightness(bright: number): Filter {
+      return this.brightnessNative(bright);
+    }
+    public invert(): Filter {
+      return this.invertNative();
+    }
+    public setColorMatrix(colorMatrix: Array<number>): Filter {
+      return this.setColorMatrixNative(colorMatrix);
+    }
+    public getPixelMap(): image.PixelMap {
+      return this.getPixelMapNative();
+    }
+    // 
   }
 
   export native function createEffect(source: image.PixelMap): Filter;
+
+  export interface ColorPicker {
+    getMainColor(): Promise<Color>;
+    getMainColorSync(): Color;
+    getLargestProportionColor(): Color;
+    getTopProportionColors(colorCount: number): Array<Color | null>;
+    getHighestSaturationColor(): Color;
+    getAverageColor(): Color;
+    isBlackOrWhiteOrGrayColor(color: number): boolean;
+  }
+
+  export class ColorPickerInternal implements ColorPicker {
+    private nativeObj: long = 0;
+
+    constructor(context:long) {
+      if (this.nativeObj == 0) {
+        this.nativeObj = context;
+      }
+    }
+
+    public native getMainColorNative(): Promise<Color>;
+    public native getMainColorSyncNative(): Color;
+    public native getLargestProportionColorNative(): Color;
+    public native getTopProportionColorsNative(colorCount: number): Array<Color | null>;
+    public native getHighestSaturationColorNative(): Color;
+    public native getAverageColorNative(): Color;
+    public native isBlackOrWhiteOrGrayColorNative(color: number): boolean;
+
+    public getMainColor(): Promise<Color> {
+      return new Promise<Color>((resolve: (value: Color) => void,
+        reject: (error: BusinessError) => void) => {
+        taskpool.execute((): Color => {
+          let color = this.getMainColor();
+          return color;
+        }).then((ret: NullishType) => {
+          resolve(ret as Color);
+        }).catch((err: NullishType) => {
+          reject(err as BusinessError);
+        });
+      });
+    }
+    public native getMainColorSync(): Color {
+      return this.getMainColorNative();
+    }
+    public native getLargestProportionColor(): Color {
+      return this.getLargestProportionColorNative();
+    }
+    public native getTopProportionColors(colorCount: number): Array<Color | null> {
+      return this.getTopProportionColorsNative(colorCount);
+    }
+    public native getHighestSaturationColor(): Color {
+      return this.getHighestSaturationColorNative();
+    }
+    public native getAverageColor(): Color {
+      return this.getAverageColorNative();
+    }
+    public native isBlackOrWhiteOrGrayColor(color: number): boolean {
+      return this.isBlackOrWhiteOrGrayColorNative(color);
+    }
+  }
+  
+  export native function createColorPicker(source: image.PixelMap): Promise<ColorPicker> {
+    return new Promise<ColorPicker>((resolve : (v: ColorPicker) => void, reject: RejectString) => {
+      let cb = (): ColorPicker => { return this.createColorPicker1(source) };
+      taskpool.execute(cb).then((ret: NullishType): void => {
+        if (ret === null || ret === undefined) {
+          let ret1: BusinessError<string> = {
+            code: -1,
+            data: "Operation failed",
+            name: "",
+            message: ""
+          };
+          reject(ret1);
+        } else {
+          let colorpicker = ret as ColorPicker;
+          resolve(colorpicker);
+        }
+      });
+    });
+  }
+
+  export native function createColorPicker(source: image.PixelMap, region: Array<number>): Promise<ColorPicker> {
+    return new Promise<ColorPicker>((resolve : (v: ColorPicker) => void, reject: RejectString) => {
+      let cb = (): ColorPicker => { return this.createColorPicker2(source, region) };
+      taskpool.execute(cb).then((ret: NullishType): void => {
+        if (ret === null || ret === undefined) {
+          let ret1: BusinessError<string> = {
+            code: -1,
+            data: "Operation failed",
+            name: "",
+            message: ""
+          };
+          reject(ret1);
+        } else {
+          let colorpicker = ret as ColorPicker;
+          resolve(colorpicker);
+        }
+      });
+    });
+  }
+
+  export native function createColorPicker(source: image.PixelMap, callback: AsyncCallback<ColorPicker>): void {
+    let task = new taskpool.Task(() =>this.createColorPicker1(source));
+    let p1 = taskpool.execute(task);
+    p1.then((ret: NullishType) => {
+      let eNull: BusinessError<void> = {
+        code: -1,
+        name: "",
+        message: ""
+      };
+      if (ret === null || ret === undefined) {
+        eNull.code = -1;
+        callback(eNull, undefined);
+      } else {
+        let result = ret as ColorPicker;
+        eNull.code = 0;
+        callback(eNull, result);
+      }
+    });
+  }
+
+  export native function createColorPicker(source: image.PixelMap, region: Array<number>, callback: AsyncCallback<ColorPicker>): void {
+    let task = new taskpool.Task(() =>this.createColorPicker2(source, region));
+    let p1 = taskpool.execute(task);
+    p1.then((ret: NullishType) => {
+      let eNull: BusinessError<void> = {
+        code: -1,
+        name: "",
+        message: ""
+      };
+      if (ret === null || ret === undefined) {
+        eNull.code = -1;
+        callback(eNull, undefined);
+      } else {
+        let result = ret as ColorPicker;
+        eNull.code = 0;
+        callback(eNull, result);
+      }
+    });
+  }
+
+  export native function createColorPicker1(source: image.PixelMap): ColorPicker
+  export native function createColorPicker2(source: image.PixelMap, region: Array<number>): ColorPicker
+
 }
 
 export default effectKit;
