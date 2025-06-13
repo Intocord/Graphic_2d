@@ -81,6 +81,8 @@ namespace uiEffect {
   export interface Filter {
     pixelStretch(stretchSizes: Array<number>, tileMode: TileMode): Filter;
     blur(blurRadius: number): Filter;
+
+    //第一步  方法声明
     flyInFlyOutEffect(degree: number, flyMode: FlyMode ): Filter;
     waterRipple(progress: number, waveCount: number, x: number, y: number, rippleMode: WaterRippleMode): Filter;
     distort(distortionK: number): Filter;
@@ -92,10 +94,10 @@ namespace uiEffect {
     }
     public native pixelStretchNative(stretchSizes: Array<number>, tileMode: TileMode): Filter;
     public native blurNative(blurRadius: number): Filter;
+
+    //第二步 native方法声明
     public native flyInFlyOutEffectNative(degree: number, flyMode: FlyMode ): Filter;
-    public native waterRippleNative(progress: number, waveCount: number, 
-                                    x: number, y: number, 
-                                    rippleMode: WaterRippleMode): Filter;
+    public native waterRippleNative(progress: number, waveCount: number, x: number, y: number, rippleMode: WaterRippleMode): Filter;
     public native distortNative(distortionK: number): Filter;
 
     public pixelStretch(stretchSizes: Array<number>, tileMode: TileMode): Filter {
@@ -104,6 +106,8 @@ namespace uiEffect {
     public blur(blurRadius: number): Filter {
       return this.blurNative(blurRadius);
     }
+
+    //第三步 方法实现
     public flyInFlyOutEffect(degree: number, flyMode: FlyMode ): Filter{
       return this.flyInFlyOutEffectNative(degree, flyMode);
     }

@@ -42,6 +42,7 @@ public:
     static ani_object Invert(ani_env* env, ani_object obj);
     static ani_object SetColorMatrix(ani_env* env, ani_object obj, ani_object arrayObj);
     static ani_object GetPixelMap(ani_env* env, ani_object obj);
+    //
 
 private:
     void AddNextFilter(sk_sp<SkImageFilter> filter);
