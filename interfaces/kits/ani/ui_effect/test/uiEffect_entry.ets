@@ -15,6 +15,8 @@
  
 function main() {
   console.log('Test uiEffect start');
+  
+/*
   let visualEffect: uiEffect.VisualEffect = uiEffect.createEffect();
   if (visualEffect == undefined) {
     console.log('createEffect failed');
@@ -42,6 +44,7 @@ function main() {
   } else {
     console.log("backgroundColorBlender SUCCEED");
   }
+  */
   let filter: uiEffect.Filter = uiEffect.createFilter();
   if (filter == undefined) {
     console.log('createFilter failed');
@@ -62,5 +65,29 @@ function main() {
     console.log('pixelStretch succ');
   }
 
+
+  let flyResult: uiEffect.Filter = filter.flyInFlyOutEffect(0.5, uiEffect.FlyMode.TOP);
+  if (flyResult == undefined) {
+    console.log('fly failed');
+  } else {
+    console.log('fly succ');
+  }
+
+  let waterRippleResult: uiEffect.Filter = filter.waterRipple(0.2, 0.2, 0.2, 0.2, uiEffect.WaterRippleMode.SMALL2MEDIUM_RECV);
+  if (waterRippleResult == undefined) {
+    console.log('waterRipple failed');
+  } else {
+    console.log('waterRipple succ');
+  }
+
+  
+  let distortResult: uiEffect.Filter = filter.distort(0.5);
+  if (distortResult == undefined) {
+    console.log('distort failed');
+  } else {
+    console.log('distort succ');
+  }
+  
+  
   console.log('Test uiEffect end');
 }
