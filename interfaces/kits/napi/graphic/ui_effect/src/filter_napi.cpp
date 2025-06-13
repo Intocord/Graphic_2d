@@ -407,7 +407,7 @@ napi_value FilterNapi::SetContentLight(napi_env env, napi_callback_info info)
         FILTER_LOG_E("FilterNapi GetContentLight fail"));
 
     float lightIntensity = 0.f;
-    lightIntensity = GetSpecialValue(env, param[NUM_2]);
+    lightIntensity = GetSpecialValue(env, argValue[NUM_2]);
     para->SetLightIntensity(lightIntensity);
     
     Filter* filterObj = nullptr;

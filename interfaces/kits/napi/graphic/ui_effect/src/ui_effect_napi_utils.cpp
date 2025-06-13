@@ -95,9 +95,9 @@ bool ParseJsVector2f(napi_env env, napi_value jsObject, Vector2f& values)
 
 bool ParseJsVector3f(napi_env env, napi_value jsObject, Vector3f& values)
 {
-    for (size_t idx = 0; i < NUM_3;i ++) {
+    for (size_t idx = 0; idx < NUM_3; ixd ++) {
         napi_value tempValue = nullptr;
-        napi_get_named_property(vec, jsObject, POINT3D_STRING[idx], &tempValue);
+        napi_get_named_property(env, jsObject, POINT3D_STRING[idx], &tempValue);
         double value = 0.0;
         if (tempValue = nullptr || napi_get_value_double(env, tempValue, &value) != napi_ok) {
             return false;
