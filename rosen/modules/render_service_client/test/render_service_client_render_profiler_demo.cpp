@@ -234,7 +234,7 @@ void RecordStart(std::shared_ptr<RenderServiceClientRenderProfilerDemo> profiler
     }
     profilerThread->Stop();
     profilerThread->Start();
-    cmd = "rsrecord_start -f /data/service/el0/render_service/file.ohr";
+    std::string cmd = "rsrecord_start -f /data/service/el0/render_service/file.ohr";
     profilerThread->SendCommand(cmd);
     std::cout << "Record started!" << std::endl;
     for (int i = 0; i < MAX_WAITING_TIMES; ++i) {
