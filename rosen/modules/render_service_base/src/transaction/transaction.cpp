@@ -567,7 +567,7 @@ GSError Transaction::ReadTransactionInfoFromMessageParcel(MessageParcel& parcel,
     }
     info.damages.reserve(size);
     for (uint32_t i = 0; i < size; i++) {
-        Rect rect = {
+        OHOS::Rect rect = {
             .x = parcel.ReadInt32(),
             .y = parcel.ReadInt32(),
             .w = parcel.ReadInt32(),
@@ -626,10 +626,10 @@ sptr<Transaction> Transaction::ReadFromMessageParcel(MessageParcel& parcel)
         RS_LOGE("Transaction::ReadFromMessageParcel more than limit");
         return nullptr;
     }
-    std::vector<Rect> damages;
+    std::vector<OHOS::Rect> damages;
     damages.reserve(size);
     for (uint32_t i = 0; i < size; i++) {
-        Rect rect = {
+        OHOS::Rect rect = {
             .x = parcel.ReadInt32(),
             .y = parcel.ReadInt32(),
             .w = parcel.ReadInt32(),

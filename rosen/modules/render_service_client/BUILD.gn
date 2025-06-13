@@ -169,7 +169,8 @@ template("render_service_client_source_set") {
       "core/ui/rs_surface_node_transaction_callback.cpp",
     ]
 
-    if (is_cross_platform) {      #ui
+    if (is_cross_platform) {
+      #ui
       sources -= [ "core/ui/rs_display_node.cpp" ]
       defines += [ "CROSS_PLATFORM" ]
     }

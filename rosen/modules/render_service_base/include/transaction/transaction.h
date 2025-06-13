@@ -30,6 +30,7 @@
 #include "surface_tunnel_handle.h"
 #include "surface_buffer.h"
 #include "sync_fence.h"
+#include "external_window.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -38,7 +39,7 @@ struct TransactionInfo {
     sptr<SyncFence> fence = nullptr;
     int64_t uiTimestamp = 0;
     int64_t desiredPresentTimestamp = 0;
-    std::vector<Rect> damages = {};
+    std::vector<OHOS::Rect> damages = {};
     std::vector<GraphicHDRMetaData> metaData = {};
     std::vector<uint8_t> metaDataSet = {};
     HDRMetaDataType hdrMetaDataType = HDRMetaDataType::HDR_NOT_USED;
@@ -210,8 +211,8 @@ struct RSTransactionManagerConfig {
 
 struct RSTransactionConfig {
     sptr<Transaction> transaction = nullptr;
-    std::vector<uint32_t> delList{};
-    TransactionInfo transactionInfo{};
+    std::vector<uint32_t> delList = {};
+    TransactionInfo transactionInfo = {};
     int64_t requestTimeNs = 0;
     int64_t flushTimeNs = 0;
     int32_t pid = 0;
