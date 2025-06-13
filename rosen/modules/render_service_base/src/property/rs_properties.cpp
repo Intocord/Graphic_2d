@@ -20,46 +20,52 @@
 #include <optional>
 #include <securec.h>
 
+#include "src/core/SkOpts.h"
+
 #include "animation/rs_render_particle_animation.h"
 #include "common/rs_common_def.h"
-#include "render/rs_render_mesa_blur_filter.h"
 #include "common/rs_obj_abs_geometry.h"
 #include "common/rs_vector4.h"
-#include "pipeline/rs_context.h"
+#include "drawable/rs_property_drawable_utils.h"
 #include "pipeline/rs_canvas_render_node.h"
+#include "pipeline/rs_context.h"
 #include "pipeline/rs_display_render_node.h"
 #include "pipeline/rs_uni_render_judgement.h"
 #include "platform/common/rs_log.h"
 #include "platform/common/rs_system_properties.h"
 #include "property/rs_point_light_manager.h"
 #include "property/rs_properties_def.h"
+#include "render/rs_attraction_effect_filter.h"
+#include "render/rs_colorful_shadow_filter.h"
+#include "render/rs_distortion_shader_filter.h"
+#include "render/rs_filter.h"
+#include "render/rs_fly_out_shader_filter.h"
+#include "render/rs_foreground_effect_filter.h"
+#include "render/rs_hdr_ui_brightness_filter.h"
+#include "render/rs_material_filter.h"
 #include "render/rs_render_aibar_filter.h"
 #include "render/rs_render_always_snapshot_filter.h"
-#include "render/rs_colorful_shadow_filter.h"
-#include "render/rs_filter.h"
-#include "render/rs_foreground_effect_filter.h"
+#include "render/rs_render_color_gradient_filter.h"
+#include "render/rs_render_dispersion_filter.h"
+#include "render/rs_render_displacement_distort_filter.h"
+#include "render/rs_render_edge_light_filter.h"
+#include "render/rs_render_filter_base.h"
 #include "render/rs_render_grey_filter.h"
-#include "render/rs_hdr_ui_brightness_filter.h"
 #include "render/rs_render_kawase_blur_filter.h"
-#include "render/rs_material_filter.h"
 #include "render/rs_render_light_blur_filter.h"
 #include "render/rs_render_linear_gradient_blur_filter.h"
 #include "render/rs_render_magnifier_filter.h"
 #include "render/rs_render_maskcolor_filter.h"
-#include "render/rs_render_color_gradient_filter.h"
-#include "render/rs_render_displacement_distort_filter.h"
-#include "render/rs_render_edge_light_filter.h"
-#include "render/rs_render_dispersion_filter.h"
-#include "render/rs_render_filter_base.h"
+#include "render/rs_render_mesa_blur_filter.h"
+#include "render/rs_render_water_ripple_filter.h"
 #include "render/rs_shader_mask.h"
 #include "render/rs_spherize_effect_filter.h"
-#include "render/rs_attraction_effect_filter.h"
-#include "src/core/SkOpts.h"
-#include "render/rs_render_water_ripple_filter.h"
-#include "render/rs_fly_out_shader_filter.h"
-#include "render/rs_distortion_shader_filter.h"
-#include "drawable/rs_property_drawable_utils.h"
 
+#ifdef USE_M133_SKIA
+#include "src/core/SkChecksum.h"
+#else
+#include "src/core/SkOpts.h"
+#endif
 
 namespace OHOS {
 namespace Rosen {
@@ -171,7 +177,9 @@ static const std::unordered_map<RSModifierType, ResetPropertyFunc> g_propertyRes
     { RSModifierType::SHADOW_ELEVATION,                     [](RSProperties* prop) { prop->SetShadowElevation(0.f); }},
     { RSModifierType::SHADOW_RADIUS,                        [](RSProperties* prop) { prop->SetShadowRadius(0.f); }},
     { RSModifierType::SHADOW_PATH,                          [](RSProperties* prop) { prop->SetShadowPath({}); }},
-    { RSModifierType::SHADOW_MASK,                          [](RSProperties* prop) { prop->SetShadowMask(false); }},
+    { RSModifierType::SHADOW_MASK,                          [](RSProperties* prop) {
+                                                                prop->SetShadowMask(
+                                                                    SHADOW_MASK_STRATEGY::MASK_NONE); }},
     { RSModifierType::SHADOW_COLOR_STRATEGY,                [](RSProperties* prop) {
                                                                 prop->SetShadowColorStrategy(
                                                                     SHADOW_COLOR_STRATEGY::COLOR_STRATEGY_NONE); }},
@@ -346,7 +354,7 @@ void RSProperties::SetBounds(Vector4f bounds)
     hasBounds_ = true;
     geoDirty_ = true;
     SetDirty();
-    if (GetShadowMask()) {
+    if (IsShadowMaskValid()) {
         filterNeedUpdate_ = true;
     }
 }
@@ -724,7 +732,7 @@ void RSProperties::SetCornerRadius(const Vector4f& cornerRadius)
 {
     cornerRadius_ = cornerRadius;
     SetDirty();
-    if (GetShadowMask()) {
+    if (IsShadowMaskValid()) {
         filterNeedUpdate_ = true;
     }
     contentDirty_ = true;
@@ -2117,7 +2125,7 @@ void RSProperties::SetShadowPath(std::shared_ptr<RSPath> shadowPath)
     }
     shadow_->SetPath(shadowPath);
     SetDirty();
-    if (GetShadowMask()) {
+    if (IsShadowMaskValid()) {
         filterNeedUpdate_ = true;
     }
     // [planning] if shadow stores as texture and out of node
@@ -2125,7 +2133,7 @@ void RSProperties::SetShadowPath(std::shared_ptr<RSPath> shadowPath)
     contentDirty_ = true;
 }
 
-void RSProperties::SetShadowMask(bool shadowMask)
+void RSProperties::SetShadowMask(int shadowMask)
 {
     if (!shadow_.has_value()) {
         shadow_ = std::make_optional<RSShadow>();
@@ -2145,7 +2153,7 @@ void RSProperties::SetShadowIsFilled(bool shadowIsFilled)
     }
     shadow_->SetIsFilled(shadowIsFilled);
     SetDirty();
-    if (GetShadowMask()) {
+    if (IsShadowMaskValid()) {
         filterNeedUpdate_ = true;
     }
     // [planning] if shadow stores as texture and out of node
@@ -2203,9 +2211,18 @@ std::shared_ptr<RSPath> RSProperties::GetShadowPath() const
     return shadow_ ? shadow_->GetPath() : nullptr;
 }
 
-bool RSProperties::GetShadowMask() const
+int RSProperties::GetShadowMask() const
 {
-    return shadow_ ? shadow_->GetMask() : false;
+    return shadow_ ? shadow_->GetMask() : SHADOW_MASK_STRATEGY::MASK_NONE;
+}
+
+bool RSProperties::IsShadowMaskValid() const
+{
+    if (!shadow_.has_value()) {
+        return false;
+    }
+    return (shadow_->GetMask() > SHADOW_MASK_STRATEGY::MASK_NONE) && (
+        shadow_->GetMask() <= SHADOW_MASK_STRATEGY::MASK_COLOR_BLUR);
 }
 
 bool RSProperties::GetShadowIsFilled() const
@@ -2698,6 +2715,9 @@ void RSProperties::CreateColorfulShadowFilter()
     Drawing::Path path = RSPropertyDrawableUtils::CreateShadowPath(GetShadowPath(), GetClipBounds(), GetRRect());
     auto colorfulShadowFilter = std::make_shared<RSColorfulShadowFilter>(
         blurRadius, GetShadowOffsetX(), GetShadowOffsetY(), path, GetShadowIsFilled());
+    if (GetShadowMask() == SHADOW_MASK_STRATEGY::MASK_COLOR_BLUR) {
+        colorfulShadowFilter->SetShadowColorMask(GetShadowColor());
+    }
     if (IS_UNI_RENDER) {
         foregroundFilterCache_ = colorfulShadowFilter;
     } else {
@@ -3231,7 +3251,12 @@ void RSProperties::GenerateBackgroundBlurFilter()
 {
     std::shared_ptr<Drawing::ImageFilter> blurFilter = Drawing::ImageFilter::CreateBlurImageFilter(
         backgroundBlurRadiusX_, backgroundBlurRadiusY_, Drawing::TileMode::CLAMP, nullptr);
-    uint32_t hash = SkOpts::hash(&backgroundBlurRadiusX_, sizeof(backgroundBlurRadiusX_), 0);
+#ifdef USE_M133_SKIA
+    const auto hashFunc = SkChecksum::Hash32;
+#else
+    const auto hashFunc = SkOpts::hash;
+#endif
+    uint32_t hash = hashFunc(&backgroundBlurRadiusX_, sizeof(backgroundBlurRadiusX_), 0);
     std::shared_ptr<RSDrawingFilter> originalFilter = nullptr;
 
     if (NeedLightBlur(bgBlurDisableSystemAdaptation)) {
@@ -3291,9 +3316,14 @@ void RSProperties::GenerateBackgroundMaterialBlurFilter()
     float radiusForHash = DecreasePrecision(backgroundBlurRadius_);
     float saturationForHash = DecreasePrecision(backgroundBlurSaturation_);
     float brightnessForHash = DecreasePrecision(backgroundBlurBrightness_);
-    uint32_t hash = SkOpts::hash(&radiusForHash, sizeof(radiusForHash), 0);
-    hash = SkOpts::hash(&saturationForHash, sizeof(saturationForHash), hash);
-    hash = SkOpts::hash(&brightnessForHash, sizeof(brightnessForHash), hash);
+#ifdef USE_M133_SKIA
+    const auto hashFunc = SkChecksum::Hash32;
+#else
+    const auto hashFunc = SkOpts::hash;
+#endif
+    uint32_t hash = hashFunc(&radiusForHash, sizeof(radiusForHash), 0);
+    hash = hashFunc(&saturationForHash, sizeof(saturationForHash), hash);
+    hash = hashFunc(&brightnessForHash, sizeof(brightnessForHash), hash);
 
     std::shared_ptr<Drawing::ColorFilter> colorFilter = GetMaterialColorFilter(
         backgroundBlurSaturation_, backgroundBlurBrightness_);
@@ -3349,7 +3379,12 @@ void RSProperties::GenerateForegroundBlurFilter()
 
     std::shared_ptr<Drawing::ImageFilter> blurFilter = Drawing::ImageFilter::CreateBlurImageFilter(
         foregroundBlurRadiusX_, foregroundBlurRadiusY_, Drawing::TileMode::CLAMP, nullptr);
-    uint32_t hash = SkOpts::hash(&foregroundBlurRadiusX_, sizeof(foregroundBlurRadiusX_), 0);
+#ifdef USE_M133_SKIA
+    const auto hashFunc = SkChecksum::Hash32;
+#else
+    const auto hashFunc = SkOpts::hash;
+#endif
+    uint32_t hash = hashFunc(&foregroundBlurRadiusX_, sizeof(foregroundBlurRadiusX_), 0);
     std::shared_ptr<RSDrawingFilter> originalFilter = nullptr;
 
     // fuse grey-adjustment and pixel-stretch with blur filter
@@ -3399,7 +3434,12 @@ void RSProperties::GenerateForegroundMaterialBlurFilter()
     if (foregroundColorMode_ == BLUR_COLOR_MODE::FASTAVERAGE) {
         foregroundColorMode_ = BLUR_COLOR_MODE::AVERAGE;
     }
-    uint32_t hash = SkOpts::hash(&foregroundBlurRadius_, sizeof(foregroundBlurRadius_), 0);
+#ifdef USE_M133_SKIA
+    const auto hashFunc = SkChecksum::Hash32;
+#else
+    const auto hashFunc = SkOpts::hash;
+#endif
+    uint32_t hash = hashFunc(&foregroundBlurRadius_, sizeof(foregroundBlurRadius_), 0);
     std::shared_ptr<Drawing::ColorFilter> colorFilter = GetMaterialColorFilter(
         foregroundBlurSaturation_, foregroundBlurBrightness_);
     if (NeedLightBlur(fgBlurDisableSystemAdaptation)) {
@@ -3432,8 +3472,8 @@ void RSProperties::GenerateForegroundMaterialBlurFilter()
             originalFilter->Compose(colorImageFilter, hash) : std::make_shared<RSDrawingFilter>(colorImageFilter, hash);
         originalFilter = originalFilter->Compose(std::static_pointer_cast<RSRenderFilterParaBase>(kawaseBlurFilter));
     } else {
-        hash = SkOpts::hash(&foregroundBlurSaturation_, sizeof(foregroundBlurSaturation_), hash);
-        hash = SkOpts::hash(&foregroundBlurBrightness_, sizeof(foregroundBlurBrightness_), hash);
+        hash = hashFunc(&foregroundBlurSaturation_, sizeof(foregroundBlurSaturation_), hash);
+        hash = hashFunc(&foregroundBlurBrightness_, sizeof(foregroundBlurBrightness_), hash);
         originalFilter = originalFilter?
             originalFilter->Compose(blurColorFilter, hash) : std::make_shared<RSDrawingFilter>(blurColorFilter, hash);
     }
@@ -3458,7 +3498,12 @@ void RSProperties::GenerateBackgroundMaterialFuzedBlurFilter()
         mesaBlurShaderFilter = std::make_shared<RSMESABlurShaderFilter>(backgroundBlurRadius_);
     }
     originalFilter = std::make_shared<RSDrawingFilter>(mesaBlurShaderFilter);
-    uint32_t hash = SkOpts::hash(&backgroundBlurRadius_, sizeof(backgroundBlurRadius_), 0);
+#ifdef USE_M133_SKIA
+    const auto hashFunc = SkChecksum::Hash32;
+#else
+    const auto hashFunc = SkOpts::hash;
+#endif
+    uint32_t hash = hashFunc(&backgroundBlurRadius_, sizeof(backgroundBlurRadius_), 0);
     std::shared_ptr<Drawing::ColorFilter> colorFilter = GetMaterialColorFilter(
         backgroundBlurSaturation_, backgroundBlurBrightness_);
     auto colorImageFilter = Drawing::ImageFilter::CreateColorFilterImageFilter(*colorFilter, nullptr);
@@ -3482,7 +3527,12 @@ void RSProperties::GenerateCompositingMaterialFuzedBlurFilter()
         mesaBlurShaderFilter = std::make_shared<RSMESABlurShaderFilter>(foregroundBlurRadius_);
     }
     originalFilter = std::make_shared<RSDrawingFilter>(mesaBlurShaderFilter);
-    uint32_t hash = SkOpts::hash(&foregroundBlurRadius_, sizeof(foregroundBlurRadius_), 0);
+#ifdef USE_M133_SKIA
+    const auto hashFunc = SkChecksum::Hash32;
+#else
+    const auto hashFunc = SkOpts::hash;
+#endif
+    uint32_t hash = hashFunc(&foregroundBlurRadius_, sizeof(foregroundBlurRadius_), 0);
     std::shared_ptr<Drawing::ColorFilter> colorFilter = GetMaterialColorFilter(
         foregroundBlurSaturation_, foregroundBlurBrightness_);
     auto colorImageFilter = Drawing::ImageFilter::CreateColorFilterImageFilter(*colorFilter, nullptr);
@@ -3509,7 +3559,12 @@ void RSProperties::GenerateAIBarFilter()
             std::make_shared<RSKawaseBlurShaderFilter>(aiBarRadius);
         originalFilter = originalFilter->Compose(std::static_pointer_cast<RSRenderFilterParaBase>(kawaseBlurFilter));
     } else {
-        uint32_t hash = SkOpts::hash(&aiBarRadius, sizeof(aiBarRadius), 0);
+#ifdef USE_M133_SKIA
+        const auto hashFunc = SkChecksum::Hash32;
+#else
+        const auto hashFunc = SkOpts::hash;
+#endif
+        uint32_t hash = hashFunc(&aiBarRadius, sizeof(aiBarRadius), 0);
         originalFilter = originalFilter->Compose(blurFilter, hash);
     }
     backgroundFilter_ = originalFilter;
@@ -3609,12 +3664,13 @@ void RSProperties::GenerateRenderFilterColorGradient()
     if (!colorGradientFilter->ParseFilterValues()) {
         return;
     }
+    auto colorGradientFilterCopy = colorGradientFilter->DeepCopy();
     if (!backgroundFilter_) {
-        backgroundFilter_ = std::make_shared<RSDrawingFilter>(colorGradientFilter);
+        backgroundFilter_ = std::make_shared<RSDrawingFilter>(colorGradientFilterCopy);
         backgroundFilter_->SetFilterType(RSFilter::COLOR_GRADIENT);
     } else {
         auto backgroundDrawingFilter = std::static_pointer_cast<RSDrawingFilter>(backgroundFilter_);
-        backgroundDrawingFilter = backgroundDrawingFilter->Compose(colorGradientFilter);
+        backgroundDrawingFilter = backgroundDrawingFilter->Compose(colorGradientFilterCopy);
         backgroundDrawingFilter->SetFilterType(RSFilter::COMPOUND_EFFECT);
         backgroundFilter_ = backgroundDrawingFilter;
     }
@@ -3634,12 +3690,13 @@ void RSProperties::GenerateDisplacementDistortFilter()
     if (!displacementDistortFilter->ParseFilterValues()) {
         return;
     }
+    auto displacementDistortFilterCopy = displacementDistortFilter->DeepCopy();
     if (!backgroundFilter_) {
-        backgroundFilter_ = std::make_shared<RSDrawingFilter>(displacementDistortFilter);
+        backgroundFilter_ = std::make_shared<RSDrawingFilter>(displacementDistortFilterCopy);
         backgroundFilter_->SetFilterType(RSFilter::DISPLACEMENT_DISTORT);
     } else {
         auto backgroundDrawingFilter = std::static_pointer_cast<RSDrawingFilter>(backgroundFilter_);
-        backgroundDrawingFilter = backgroundDrawingFilter->Compose(displacementDistortFilter);
+        backgroundDrawingFilter = backgroundDrawingFilter->Compose(displacementDistortFilterCopy);
         backgroundDrawingFilter->SetFilterType(RSFilter::COMPOUND_EFFECT);
         backgroundFilter_ = backgroundDrawingFilter;
     }
@@ -3659,12 +3716,13 @@ void RSProperties::GenerateRenderFilterEdgeLight()
     if (!elFilter->ParseFilterValues()) {
         return;
     }
+    auto elFilterCopy = elFilter->DeepCopy();
     if (!backgroundFilter_) {
-        backgroundFilter_ = std::make_shared<RSDrawingFilter>(elFilter);
+        backgroundFilter_ = std::make_shared<RSDrawingFilter>(elFilterCopy);
         backgroundFilter_->SetFilterType(RSFilter::EDGE_LIGHT);
     } else {
         auto backgroundDrawingFilter = std::static_pointer_cast<RSDrawingFilter>(backgroundFilter_);
-        backgroundDrawingFilter = backgroundDrawingFilter->Compose(elFilter);
+        backgroundDrawingFilter = backgroundDrawingFilter->Compose(elFilterCopy);
         backgroundDrawingFilter->SetFilterType(RSFilter::COMPOUND_EFFECT);
         backgroundFilter_ = backgroundDrawingFilter;
     }
@@ -3684,12 +3742,13 @@ void RSProperties::GenerateRenderFilterDispersion()
     if (!dispersionFilter->ParseFilterValues()) {
         return;
     }
+    auto dispersionFilterCopy = dispersionFilter->DeepCopy();
     if (!backgroundFilter_) {
-        backgroundFilter_ = std::make_shared<RSDrawingFilter>(dispersionFilter);
+        backgroundFilter_ = std::make_shared<RSDrawingFilter>(dispersionFilterCopy);
         backgroundFilter_->SetFilterType(RSFilter::DISPERSION);
     } else {
         auto backgroundDrawingFilter = std::static_pointer_cast<RSDrawingFilter>(backgroundFilter_);
-        backgroundDrawingFilter = backgroundDrawingFilter->Compose(dispersionFilter);
+        backgroundDrawingFilter = backgroundDrawingFilter->Compose(dispersionFilterCopy);
         backgroundDrawingFilter->SetFilterType(RSFilter::COMPOUND_EFFECT);
         backgroundFilter_ = backgroundDrawingFilter;
     }
@@ -5014,7 +5073,7 @@ void RSProperties::UpdateForegroundFilter()
         CreateFlyOutShaderFilter();
     } else if (IsAttractionValid()) {
         CreateAttractionEffectFilter();
-    } else if (GetShadowMask()) {
+    } else if (IsShadowMaskValid()) {
         CreateColorfulShadowFilter();
     } else if (IsDistortionKValid()) {
         foregroundFilter_ = std::make_shared<RSDistortionFilter>(*distortionK_);

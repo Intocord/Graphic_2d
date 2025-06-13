@@ -84,10 +84,10 @@ HWTEST_F(RSRenderDisplacementDistortFilterTest, CreateRenderPropert001, TestSize
 {
     auto rsRenderDispDistortFilterPara = std::make_shared<RSRenderDispDistortFilterPara>(0);
 
-    auto renderPropert = rsRenderDispDistortFilterPara->CreateRenderPropert(RSUIFilterType::RIPPLE_MASK);
+    auto renderPropert = rsRenderDispDistortFilterPara->CreateRenderProperty(RSUIFilterType::RIPPLE_MASK);
     EXPECT_NE(renderPropert, nullptr);
 
-    renderPropert = rsRenderDispDistortFilterPara->CreateRenderPropert(RSUIFilterType::RADIAL_GRADIENT_MASK);
+    renderPropert = rsRenderDispDistortFilterPara->CreateRenderProperty(RSUIFilterType::RADIAL_GRADIENT_MASK);
     EXPECT_EQ(renderPropert, nullptr);
 }
 
@@ -186,13 +186,15 @@ HWTEST_F(RSRenderDisplacementDistortFilterTest, ParseFilterValuesTest001, TestSi
 
     EXPECT_FALSE(filter->ParseFilterValues());
 
-    auto factProperty = std::make_shared<RSRenderAnimatableProperty<Vector2f>>(
-        Vector2f(1.f, 1.f), 0);
+    auto factProperty = std::make_shared<RSRenderAnimatableProperty<Vector2f>>(Vector2f(1.f, 1.f), 0);
     filter->Setter(RSUIFilterType::DISPLACEMENT_DISTORT_FACTOR, factProperty);
     EXPECT_FALSE(filter->ParseFilterValues());
 
     auto maskRenderProperty = std::make_shared<RSRenderMaskPara>(RSUIFilterType::RIPPLE_MASK);
     filter->Setter(RSUIFilterType::RIPPLE_MASK, maskRenderProperty);
     EXPECT_TRUE(filter->ParseFilterValues());
+
+    auto filterCopy = filter->DeepCopy();
+    EXPECT_NE(filterCopy, nullptr);
 }
 } // namespace OHOS::Rosen

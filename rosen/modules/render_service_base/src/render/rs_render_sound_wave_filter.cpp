@@ -23,6 +23,25 @@
 
 namespace OHOS {
 namespace Rosen {
+
+    std::shared_ptr<RSRenderFilterParaBase> RSRenderSoundWaveFilterPara::DeepCopy() const
+    {
+        auto copyFilter = std::make_shared<RSRenderSoundWaveFilterPara>(id_);
+        copyFilter->type_ = type_;
+        copyFilter->colorA_ = colorA_;
+        copyFilter->colorB_ = colorB_;
+        copyFilter->colorC_ = colorC_;
+        copyFilter->colorProgress_ = colorProgress_;
+        copyFilter->soundIntensity_ = soundIntensity_;
+        copyFilter->shockWaveAlphaA_ = shockWaveAlphaA_;
+        copyFilter->shockWaveAlphaB_ = shockWaveAlphaB_;
+        copyFilter->shockWaveProgressA_ = shockWaveProgressA_;
+        copyFilter->shockWaveProgressB_ = shockWaveProgressB_;
+        copyFilter->shockWaveTotalAlpha_ = shockWaveTotalAlpha_;
+        copyFilter->CalculateHash();
+        return copyFilter;
+    }
+
     void RSRenderSoundWaveFilterPara::GetDescription(std::string& out) const
     {
         out += "RSRenderSoundWaveFilterPara";
@@ -142,25 +161,25 @@ namespace Rosen {
     bool RSRenderSoundWaveFilterPara::ParseFilterValues()
     {
         auto waveColorA =
-            std::static_pointer_cast<RSRenderProperty<Vector4f>>(GetRenderPropert(RSUIFilterType::SOUND_WAVE_COLOR_A));
+            std::static_pointer_cast<RSRenderProperty<Vector4f>>(GetRenderProperty(RSUIFilterType::SOUND_WAVE_COLOR_A));
         auto waveColorB =
-            std::static_pointer_cast<RSRenderProperty<Vector4f>>(GetRenderPropert(RSUIFilterType::SOUND_WAVE_COLOR_B));
+            std::static_pointer_cast<RSRenderProperty<Vector4f>>(GetRenderProperty(RSUIFilterType::SOUND_WAVE_COLOR_B));
         auto waveColorC =
-            std::static_pointer_cast<RSRenderProperty<Vector4f>>(GetRenderPropert(RSUIFilterType::SOUND_WAVE_COLOR_C));
+            std::static_pointer_cast<RSRenderProperty<Vector4f>>(GetRenderProperty(RSUIFilterType::SOUND_WAVE_COLOR_C));
         auto waveColorProgress = std::static_pointer_cast<RSRenderAnimatableProperty<float>>(
-            GetRenderPropert(RSUIFilterType::SOUND_WAVE_COLOR_PROGRESS));
+            GetRenderProperty(RSUIFilterType::SOUND_WAVE_COLOR_PROGRESS));
         auto soundIntensity = std::static_pointer_cast<RSRenderAnimatableProperty<float>>(
-            GetRenderPropert(RSUIFilterType::SOUND_INTENSITY));
+            GetRenderProperty(RSUIFilterType::SOUND_INTENSITY));
         auto shockWaveAlphaA = std::static_pointer_cast<RSRenderAnimatableProperty<float>>(
-            GetRenderPropert(RSUIFilterType::SHOCK_WAVE_ALPHA_A));
+            GetRenderProperty(RSUIFilterType::SHOCK_WAVE_ALPHA_A));
         auto shockWaveAlphaB = std::static_pointer_cast<RSRenderAnimatableProperty<float>>(
-            GetRenderPropert(RSUIFilterType::SHOCK_WAVE_ALPHA_B));
+            GetRenderProperty(RSUIFilterType::SHOCK_WAVE_ALPHA_B));
         auto shockWaveProgressA = std::static_pointer_cast<RSRenderAnimatableProperty<float>>(
-            GetRenderPropert(RSUIFilterType::SHOCK_WAVE_PROGRESS_A));
+            GetRenderProperty(RSUIFilterType::SHOCK_WAVE_PROGRESS_A));
         auto shockWaveProgressB = std::static_pointer_cast<RSRenderAnimatableProperty<float>>(
-            GetRenderPropert(RSUIFilterType::SHOCK_WAVE_PROGRESS_B));
+            GetRenderProperty(RSUIFilterType::SHOCK_WAVE_PROGRESS_B));
         auto shockWaveTotalAlpha = std::static_pointer_cast<RSRenderAnimatableProperty<float>>(
-            GetRenderPropert(RSUIFilterType::SHOCK_WAVE_TOTAL_ALPHA));
+            GetRenderProperty(RSUIFilterType::SHOCK_WAVE_TOTAL_ALPHA));
         bool soundWavePropertyIsValid = waveColorA && waveColorB && waveColorC && waveColorProgress && soundIntensity &&
                                         shockWaveAlphaA && shockWaveAlphaB && shockWaveProgressA &&
                                         shockWaveProgressB && shockWaveTotalAlpha;
@@ -181,8 +200,6 @@ namespace Rosen {
         shockWaveProgressA_ = shockWaveProgressA->Get();
         shockWaveProgressB_ = shockWaveProgressB->Get();
         shockWaveTotalAlpha_ = shockWaveTotalAlpha->Get();
-
-        CalculateHash();
         return true;
     }
 

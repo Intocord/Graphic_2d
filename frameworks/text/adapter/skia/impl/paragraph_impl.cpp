@@ -446,9 +446,13 @@ void ParagraphImpl::UpdatePaintsBySkiaBlock(skt::Block& skiaBlock, const std::op
     }
     paints_[foregroundId].brush = brush;
 }
-
+#ifdef USE_M133_SKIA
+void ParagraphImpl::UpdateForegroundBrushWithValidData(skia_private::TArray<skt::Block, true>& skiaTextStyles,
+    const std::optional<RSBrush>& brush)
+#else
 void ParagraphImpl::UpdateForegroundBrushWithValidData(SkTArray<skt::Block, true>& skiaTextStyles,
     const std::optional<RSBrush>& brush)
+#endif
 {
     TEXT_TRACE_FUNC();
     PaintID newId = static_cast<int>(paints_.size());
@@ -468,8 +472,11 @@ void ParagraphImpl::UpdateForegroundBrushWithValidData(SkTArray<skt::Block, true
         }
     }
 }
-
+#ifdef USE_M133_SKIA
+void ParagraphImpl::UpdateForegroundBrushWithNullopt(skia_private::TArray<skt::Block, true>& skiaTextStyles)
+#else
 void ParagraphImpl::UpdateForegroundBrushWithNullopt(SkTArray<skt::Block, true>& skiaTextStyles)
+#endif
 {
     TEXT_TRACE_FUNC();
     for (size_t i = 0; i < skiaTextStyles.size(); i++) {
@@ -488,7 +495,11 @@ void ParagraphImpl::UpdateForegroundBrush(const TextStyle& spTextStyle)
         return;
     }
 
+#ifdef USE_M133_SKIA
+    skia_private::TArray<skt::Block, true>& skiaTextStyles = paragraph_->exportTextStyles();
+#else
     SkTArray<skt::Block, true>& skiaTextStyles = paragraph_->exportTextStyles();
+#endif
 
     if (spTextStyle.foreground.has_value() && spTextStyle.foreground.value().brush.has_value()) {
         UpdateForegroundBrushWithValidData(skiaTextStyles, spTextStyle.foreground.value().brush);

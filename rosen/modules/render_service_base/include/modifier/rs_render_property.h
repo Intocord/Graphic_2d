@@ -147,7 +147,7 @@ public:
     virtual size_t GetSize() const = 0;
 
 protected:
-    virtual bool RSB_EXPORT Marshalling(Parcel& parcel) = 0;
+    virtual bool Marshalling(Parcel& parcel) = 0;
     [[nodiscard]] static bool Unmarshalling(Parcel& parcel, std::shared_ptr<RSRenderPropertyBase>& val);
 
     void OnChange() const;
@@ -308,33 +308,33 @@ public:
         updateUIPropertyFunc_ = updateUIPropertyFunc;
     }
 
+protected:
+    T stagingValue_{};
+    inline static const RSPropertyType type_ = RSPropertyType::INVALID;
+    std::function<void(const std::shared_ptr<RSRenderPropertyBase>&)> updateUIPropertyFunc_;
+
+    void OnAttach() override {}
+    void OnDetach() override {}
+    void OnSetModifierType() override {}
+
     RSPropertyType GetPropertyType() const override
     {
         return type_;
     }
 
-    bool RSB_EXPORT Marshalling(Parcel& parcel) override
+    bool Marshalling(Parcel& parcel) override
     {
         // Planning: use static_assert to limit the types that can be used with RSRenderProperty.
         if constexpr (RSRenderProperty<T>::type_ == RSPropertyType::INVALID) {
             return false;
         }
 
-        auto result = RSMarshallingHelper::Marshalling(parcel, type_) && 
+        auto result = RSMarshallingHelper::Marshalling(parcel, type_) &&
                       RSMarshallingHelper::Marshalling(parcel, false) && // for non-animatable properties
                       RSMarshallingHelper::Marshalling(parcel, GetId()) &&
                       RSMarshallingHelper::Marshalling(parcel, stagingValue_);
         return result;
     }
-
-protected:
-    T stagingValue_;
-    inline static const RSPropertyType type_ = RSPropertyType::INVALID;
-
-    void OnAttach() override {}
-    void OnDetach() override {}
-    void OnSetModifierType() override {}
-    std::function<void(const std::shared_ptr<RSRenderPropertyBase>&)> updateUIPropertyFunc_;
     static bool onUnmarshalling(Parcel& parcel, std::shared_ptr<RSRenderPropertyBase>& val);
     inline static RSPropertyUnmarshallingFuncRegister unmarshallingFuncRegister_ { false, type_, onUnmarshalling };
 
@@ -371,21 +371,6 @@ public:
         if (RSRenderProperty<T>::updateUIPropertyFunc_) {
             RSRenderProperty<T>::updateUIPropertyFunc_(RSRenderProperty<T>::shared_from_this());
         }
-    }
-
-    bool RSB_EXPORT Marshalling(Parcel& parcel) override
-    {
-        // Planning: use static_assert to limit the types that can be used with RSRenderAnimatableProperty.
-        if constexpr (RSRenderProperty<T>::type_ == RSPropertyType::INVALID) {
-            return false;
-        }
-
-        auto result = RSMarshallingHelper::Marshalling(parcel, RSRenderProperty<T>::type_) && 
-                      RSMarshallingHelper::Marshalling(parcel, true) && // for animatable properties
-                      RSMarshallingHelper::Marshalling(parcel, RSRenderProperty<T>::GetId()) &&
-                      RSMarshallingHelper::Marshalling(parcel, RSRenderProperty<T>::stagingValue_) &&
-                        RSMarshallingHelper::Marshalling(parcel, unit_);
-        return result;
     }
 
 protected:
@@ -443,6 +428,20 @@ protected:
         return std::make_shared<RSSpringValueEstimator<T>>();
     }
 
+    bool Marshalling(Parcel& parcel) override
+    {
+        // Planning: use static_assert to limit the types that can be used with RSRenderAnimatableProperty.
+        if constexpr (RSRenderProperty<T>::type_ == RSPropertyType::INVALID) {
+            return false;
+        }
+
+        auto result = RSMarshallingHelper::Marshalling(parcel, RSRenderProperty<T>::type_) &&
+                      RSMarshallingHelper::Marshalling(parcel, true) && // for animatable properties
+                      RSMarshallingHelper::Marshalling(parcel, RSRenderProperty<T>::GetId()) &&
+                      RSMarshallingHelper::Marshalling(parcel, RSRenderProperty<T>::stagingValue_) &&
+                      RSMarshallingHelper::Marshalling(parcel, unit_);
+        return result;
+    }
     static bool onUnmarshalling(Parcel& parcel, std::shared_ptr<RSRenderPropertyBase>& val);
 
 private:
@@ -516,8 +515,6 @@ RSB_EXPORT void RSRenderProperty<Vector3f>::Dump(std::string& out) const;
 template<>
 RSB_EXPORT void RSRenderProperty<Vector4f>::Dump(std::string& out) const;
 template<>
-RSB_EXPORT void RSRenderProperty<Matrix3f>::Dump(std::string& out) const;
-template<>
 RSB_EXPORT void RSRenderProperty<Color>::Dump(std::string& out) const;
 template<>
 RSB_EXPORT void RSRenderProperty<Vector4<Color>>::Dump(std::string& out) const;
@@ -585,129 +582,25 @@ RSB_EXPORT bool RSRenderAnimatableProperty<RRect>::IsNearEqual(
 template<>
 RSB_EXPORT size_t RSRenderProperty<Drawing::DrawCmdListPtr>::GetSize() const;
 
-template<>
-RSC_EXPORT void RSRenderProperty<std::shared_ptr<RSNGRenderFilterBase>>::OnAttach();
-template<>
-RSC_EXPORT void RSRenderProperty<std::shared_ptr<RSNGRenderFilterBase>>::OnDetach();
-template<>
-RSC_EXPORT void RSRenderProperty<std::shared_ptr<RSNGRenderFilterBase>>::OnSetModifierType();
 
 #if defined(_WIN32)
-extern template class RSRenderProperty<bool>;
-extern template class RSRenderProperty<int>;
-extern template class RSRenderProperty<float>;
-extern template class RSRenderProperty<Vector4<uint32_t>>;
-extern template class RSRenderProperty<Vector4f>;
-extern template class RSRenderProperty<Quaternion>;
-extern template class RSRenderProperty<Vector2f>;
-extern template class RSRenderProperty<Vector3f>;
-extern template class RSRenderProperty<Matrix3f>;
-extern template class RSRenderProperty<Color>;
-extern template class RSRenderProperty<Vector4<Color>>;
-extern template class RSRenderProperty<RRect>;
-extern template class RSRenderProperty<Drawing::DrawCmdListPtr>;
-extern template class RSRenderProperty<ForegroundColorStrategyType>;
-extern template class RSRenderProperty<SkMatrix>;
-extern template class RSRenderProperty<std::shared_ptr<RSShader>>;
-extern template class RSRenderProperty<std::shared_ptr<RSImage>>;
-extern template class RSRenderProperty<std::shared_ptr<RSPath>>;
-extern template class RSRenderProperty<Gravity>;
-extern template class RSRenderProperty<Drawing::Matrix>;
-extern template class RSRenderProperty<std::shared_ptr<RSLinearGradientBlurPara>>;
-extern template class RSRenderProperty<std::shared_ptr<MotionBlurParam>>;
-extern template class RSRenderProperty<std::shared_ptr<RSMagnifierParams>>;
-extern template class RSRenderProperty<std::vector<std::shared_ptr<EmitterUpdater>>>;
-extern template class RSRenderProperty<std::shared_ptr<ParticleNoiseFields>>;
-extern template class RSRenderProperty<std::shared_ptr<RSMask>>;
-extern template class RSRenderProperty<std::shared_ptr<RSRenderFilter>>;
-extern template class RSRenderProperty<std::shared_ptr<RSRenderMaskPara>>;
-extern template class RSRenderProperty<std::shared_ptr<RSNGRenderFilterBase>>;
-
-extern template class RSRenderAnimatableProperty<Color>;
-extern template class RSRenderAnimatableProperty<float>;
-extern template class RSRenderAnimatableProperty<Matrix3f>;
-extern template class RSRenderAnimatableProperty<Quaternion>;
-extern template class RSRenderAnimatableProperty<RRect>;
-extern template class RSRenderAnimatableProperty<Vector2f>;
-extern template class RSRenderAnimatableProperty<Vector3f>;
-extern template class RSRenderAnimatableProperty<Vector4f>;
-extern template class RSRenderAnimatableProperty<Vector4<Color>>;
-extern template class RSRenderAnimatableProperty<std::vector<float>>;
+#define DECLARE_PROPERTY(T, TYPE_ENUM) extern template class RSRenderProperty<T>
+#define DECLARE_ANIMATABLE_PROPERTY(T, TYPE_ENUM)        \
+    extern template class RSRenderAnimatableProperty<T>; \
+    extern template class RSRenderProperty<T>
 #else
-template<>
-inline const RSPropertyType RSRenderProperty<bool>::type_ = RSPropertyType::BOOL;
-template<>
-inline const RSPropertyType RSRenderProperty<int>::type_ = RSPropertyType::INT;
-template<>
-inline const RSPropertyType RSRenderProperty<float>::type_ = RSPropertyType::FLOAT;
-template<>
-inline const RSPropertyType RSRenderProperty<Vector4<uint32_t>>::type_ = RSPropertyType::VECTOR4_UINT32;
-template<>
-inline const RSPropertyType RSRenderProperty<Color>::type_ = RSPropertyType::RS_COLOR;
-template<>
-inline const RSPropertyType RSRenderProperty<Matrix3f>::type_ = RSPropertyType::MATRIX3F;
-template<>
-inline const RSPropertyType RSRenderProperty<Quaternion>::type_ = RSPropertyType::QUATERNION;
-template<>
-inline const RSPropertyType RSRenderProperty<Vector2f>::type_ = RSPropertyType::VECTOR2F;
-template<>
-inline const RSPropertyType RSRenderProperty<Vector3f>::type_ = RSPropertyType::VECTOR3F;
-template<>
-inline const RSPropertyType RSRenderProperty<Vector4f>::type_ = RSPropertyType::VECTOR4F;
-template<>
-inline const RSPropertyType RSRenderProperty<Vector4<Color>>::type_ = RSPropertyType::VECTOR4_COLOR;
-template<>
-inline const RSPropertyType RSRenderProperty<SkMatrix>::type_ = RSPropertyType::SK_MATRIX;
-template<>
-inline const RSPropertyType RSRenderProperty<RRect>::type_ = RSPropertyType::RRECT;
-template<>
-inline const RSPropertyType RSRenderProperty<Drawing::DrawCmdListPtr>::type_ = RSPropertyType::DRAW_CMD_LIST;
-template<>
-inline const RSPropertyType RSRenderProperty<ForegroundColorStrategyType>::type_ =
-    RSPropertyType::FOREGROUND_COLOR_STRATEGY;
-template<>
-inline const RSPropertyType RSRenderProperty<std::shared_ptr<RSShader>>::type_ = RSPropertyType::RS_SHADER;
-template<>
-inline const RSPropertyType RSRenderProperty<std::shared_ptr<RSImage>>::type_ = RSPropertyType::RS_IMAGE;
-template<>
-inline const RSPropertyType RSRenderProperty<std::shared_ptr<RSPath>>::type_ = RSPropertyType::RS_PATH;
-template<>
-inline const RSPropertyType RSRenderProperty<Gravity>::type_ = RSPropertyType::GRAVITY;
-template<>
-inline const RSPropertyType RSRenderProperty<Drawing::Matrix>::type_ = RSPropertyType::DRAWING_MATRIX;
-template<>
-inline const RSPropertyType RSRenderProperty<std::shared_ptr<RSLinearGradientBlurPara>>::type_ =
-    RSPropertyType::LINEAR_GRADIENT_BLUR_PARA;
-template<>
-inline const RSPropertyType RSRenderProperty<std::shared_ptr<RSMagnifierParams>>::type_ =
-    RSPropertyType::MAGNIFIER_PARAMS;
-template<>
-inline const RSPropertyType RSRenderProperty<std::shared_ptr<MotionBlurParam>>::type_ =
-    RSPropertyType::MOTION_BLUR_PARAM;
-template<>
-inline const RSPropertyType RSRenderProperty<std::vector<std::shared_ptr<EmitterUpdater>>>::type_ =
-    RSPropertyType::VECTOR_EMITTER_UPDATER;
-template<>
-inline const RSPropertyType RSRenderProperty<std::shared_ptr<ParticleNoiseFields>>::type_ =
-    RSPropertyType::PARTICLE_NOISE_FIELD;
-template<>
-inline const RSPropertyType RSRenderProperty<std::shared_ptr<RSMask>>::type_ = RSPropertyType::RS_MASK;
-template<>
-inline const RSPropertyType RSRenderProperty<RSWaterRipplePara>::type_ = RSPropertyType::WATER_RIPPLE_PARAMS;
-template<>
-inline const RSPropertyType RSRenderProperty<RSFlyOutPara>::type_ = RSPropertyType::FLY_OUT_PARAMS;
-template<>
-inline const RSPropertyType RSRenderProperty<RSRenderParticleVector>::type_ = RSPropertyType::RENDER_PARTICLE_VECTOR;
-template<>
-inline const RSPropertyType RSRenderProperty<std::shared_ptr<OHOS::Media::PixelMap>>::type_ = RSPropertyType::PIXEL_MAP;
-template<>
-inline const RSPropertyType RSRenderProperty<RSDynamicBrightnessPara>::type_ = RSPropertyType::DYNAMIC_BRIGHTNESS_PARA;
-template<>
-inline const RSPropertyType RSRenderProperty<std::shared_ptr<RSRenderFilter>>::type_ = RSPropertyType::RS_RENDER_FILTER;
-template<>
-inline const RSPropertyType RSRenderProperty<std::vector<float>>::type_ = RSPropertyType::VECTOR_FLOAT;
-
+#define DECLARE_PROPERTY(T, TYPE_ENUM) \
+    template<>                         \
+    inline const RSPropertyType RSRenderProperty<T>::type_ = RSPropertyType::TYPE_ENUM
+#define DECLARE_ANIMATABLE_PROPERTY(T, TYPE_ENUM) DECLARE_PROPERTY(T, TYPE_ENUM)
 #endif
+
+#include "modifier/rs_property_def.in"
+
+#undef DECLARE_PROPERTY
+#undef DECLARE_ANIMATABLE_PROPERTY
+
+
 } // namespace Rosen
 } // namespace OHOS
 

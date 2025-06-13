@@ -18,9 +18,34 @@
 #include "ge_visual_effect_container.h"
 
 #include "platform/common/rs_log.h"
+#ifdef USE_M133_SKIA
+#include "src/core/SkChecksum.h"
+#else
+#include "src/core/SkOpts.h"
+#endif
 
 namespace OHOS {
 namespace Rosen {
+
+void RSRenderBezierWarpFilterPara::CalculateHash()
+{
+#ifdef USE_M133_SKIA
+    const auto hashFunc = SkChecksum::Hash32;
+#else
+    const auto hashFunc = SkOpts::hash;
+#endif
+    hash_ = hashFunc(&destinationPatch_, sizeof(destinationPatch_), hash_);
+}
+
+std::shared_ptr<RSRenderFilterParaBase> RSRenderBezierWarpFilterPara::DeepCopy() const
+{
+    auto copyFilter = std::make_shared<RSRenderBezierWarpFilterPara>(id_);
+    copyFilter->type_ = type_;
+    copyFilter->destinationPatch_ = destinationPatch_;
+    copyFilter->CalculateHash();
+    return copyFilter;
+}
+
 void RSRenderBezierWarpFilterPara::GetDescription(std::string& out) const
 {
     out += "RSRenderBezierWarpFilterPara";
@@ -146,15 +171,14 @@ bool RSRenderBezierWarpFilterPara::ParseFilterValues()
     std::shared_ptr<RSRenderAnimatableProperty<Vector2f>> ctrlPointProperty;
     for (size_t i = 0; i < BEZIER_WARP_POINT_NUM; ++i) {
         ctrlPointProperty =
-            std::static_pointer_cast<RSRenderAnimatableProperty<Vector2f>>(GetRenderPropert(ctrlPointsType[i]));
+            std::static_pointer_cast<RSRenderAnimatableProperty<Vector2f>>(GetRenderProperty(ctrlPointsType[i]));
         if (ctrlPointProperty == nullptr) {
-            ROSEN_LOGE("RSRenderBezierWarpFilterPara::ParseFilterValues GetRenderPropert nullptr, index:%zu", i);
+            ROSEN_LOGE("RSRenderBezierWarpFilterPara::ParseFilterValues GetRenderProperty nullptr, index:%zu", i);
             return false;
         }
         tmpBezierCtrlPoint = ctrlPointProperty->Get();
         destinationPatch_[i].Set(tmpBezierCtrlPoint.x_, tmpBezierCtrlPoint.y_);
     }
-    hash_ = SkOpts::hash(&destinationPatch_, sizeof(destinationPatch_), hash_);
     return true;
 }
 

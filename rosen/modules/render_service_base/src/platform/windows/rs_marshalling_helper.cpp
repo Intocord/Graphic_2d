@@ -478,8 +478,7 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<RSRender
     template<typename T>                                                                           \
     bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<TEMPLATE<T>>& val) \
     {                                                                                              \
-        bool flag = parcel.WriteInt16(static_cast<int16_t>(val->GetPropertyType())) &&             \
-                    parcel.WriteUint64(val->GetId()) && Marshalling(parcel, val->Get());           \
+        bool flag = parcel.WriteUint64(val->GetId()) && Marshalling(parcel, val->Get());           \
         if (!flag) {                                                                               \
             ROSEN_LOGE("RSMarshallingHelper::Marshalling failed");                                 \
         }                                                                                          \
@@ -489,12 +488,6 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<RSRender
     bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<TEMPLATE<T>>& val)     \
     {                                                                                              \
         PropertyId id = 0;                                                                         \
-        int16_t typeId = 0;                                                                        \
-        if (!parcel.ReadInt16(typeId)) {                                                           \
-            ROSEN_LOGE("RSMarshallingHelper::Unmarshalling ReadInt16 failed");                     \
-            return false;                                                                          \
-        }                                                                                          \
-        RSPropertyType type = static_cast<RSPropertyType>(typeId);                                 \
         if (!parcel.ReadUint64(id)) {                                                              \
             ROSEN_LOGE("RSMarshallingHelper::Unmarshalling ReadUint64 failed");                    \
             return false;                                                                          \
@@ -504,7 +497,7 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<RSRender
             ROSEN_LOGE("RSMarshallingHelper::Unmarshalling Unmarshalling failed");                 \
             return false;                                                                          \
         }                                                                                          \
-        val.reset(new TEMPLATE<T>(value, id, type));                                               \
+        val.reset(new TEMPLATE<T>(value, id));                                                     \
         return val != nullptr;                                                                     \
     }
 
@@ -528,8 +521,6 @@ MARSHALLING_AND_UNMARSHALLING(RSRenderAnimatableProperty)
     EXPLICIT_INSTANTIATION(TEMPLATE, Matrix3f)                                     \
     EXPLICIT_INSTANTIATION(TEMPLATE, Quaternion)                                   \
     EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<RSRenderFilter>)              \
-    EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<RSNGRenderFilterBase>)        \
-    EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<RSNGRenderMaskBase>)          \
     EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<RSImage>)                     \
     EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<RSMask>)                      \
     EXPLICIT_INSTANTIATION(TEMPLATE, std::shared_ptr<RSPath>)                      \

@@ -132,6 +132,21 @@ HWTEST_F(RSUIDirectorTest, SetRSSurfaceNode002 , TestSize.Level1)
 }
 
 /**
+ * @tc.name: GetRSSurfaceNode001
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSUIDirectorTest, GetRSSurfaceNode001, TestSize.Level1)
+{
+    std::shared_ptr<RSUIDirector> director = RSUIDirector::Create();
+    ASSERT_NE(director, nullptr);
+    RSSurfaceNodeConfig c;
+    auto surfaceNode = RSSurfaceNode::Create(c);
+    director->SetRSSurfaceNode(surfaceNode);
+    ASSERT_EQ(surfaceNode, director->GetRSSurfaceNode());
+}
+
+/**
  * @tc.name: PlatformInit001
  * @tc.desc:
  * @tc.type:FUNC
@@ -223,6 +238,22 @@ HWTEST_F(RSUIDirectorTest, UIDirectorSetRoot001, TestSize.Level1)
     RSNode::SharedPtr testNode = RSCanvasNode::Create();
     director->SetRoot(testNode->GetId());
     director->SetRoot(testNode->GetId());
+}
+
+/**
+ * @tc.name: UIDirectorSetRSRootNode001
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSUIDirectorTest, UIDirectorSetRSRootNode001, TestSize.Level1)
+{
+    std::shared_ptr<RSUIDirector> director = RSUIDirector::Create();
+    ASSERT_NE(director, nullptr);
+    director->Init(true, true);
+    RSNode::SharedPtr rootNode = RSRootNode::Create(false, false, director->GetRSUIContext());
+    director->SetRSRootNode(rootNode->ReinterpretCastTo<RSRootNode>());
+    director->SetRSRootNode(rootNode->ReinterpretCastTo<RSRootNode>());
+    ASSERT_EQ(rootNode, director->rootNode_.lock());
 }
 
 /**
@@ -650,6 +681,33 @@ HWTEST_F(RSUIDirectorTest, HasFirstFrameAnimationTest, TestSize.Level1)
     ASSERT_TRUE(director != nullptr);
     bool res = director->HasFirstFrameAnimation();
     ASSERT_FALSE(res);
+}
+
+/**
+ * @tc.name: ReportUiSkipEvent
+ * @tc.desc: test ReportUiSkipEvent
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSUIDirectorTest, ReportUiSkipEventTest, TestSize.Level1)
+{
+    std::shared_ptr<RSUIDirector> director = RSUIDirector::Create();
+    ASSERT_TRUE(director != nullptr);
+    EXPECT_NE(RSTransactionProxy::GetInstance(), nullptr);
+    director->lastUiSkipTimestamp_ = 0;
+    director->ReportUiSkipEvent("test");
+    director->lastUiSkipTimestamp_ = INT64_MAX;
+    director->ReportUiSkipEvent("test");
+
+    delete RSTransactionProxy::instance_;
+    RSTransactionProxy::instance_ = nullptr;
+    EXPECT_TRUE(RSTransactionProxy::instance_ == nullptr);
+    EXPECT_EQ(RSTransactionProxy::GetInstance(), nullptr);
+    director->lastUiSkipTimestamp_ = 0;
+    director->ReportUiSkipEvent("test");
+    director->lastUiSkipTimestamp_ = INT64_MAX;
+    director->ReportUiSkipEvent("test");
+    EXPECT_TRUE(RSTransactionProxy::GetInstance() == nullptr);
+    RSTransactionProxy::instance_ = new RSTransactionProxy();
 }
 
 /**

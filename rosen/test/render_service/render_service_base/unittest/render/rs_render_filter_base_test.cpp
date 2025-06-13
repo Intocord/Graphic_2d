@@ -490,7 +490,7 @@ HWTEST_F(RSRenderFilterBaseTest, ReadFromParcel001, TestSize.Level1)
 HWTEST_F(RSRenderFilterBaseTest, GetRenderPropert001, TestSize.Level1)
 {
     auto rsRenderFilterParaBase = std::make_shared<RSRenderFilterParaBase>(RSUIFilterType::BLUR);
-    auto renderPropert = rsRenderFilterParaBase->GetRenderPropert(RSUIFilterType::BLUR);
+    auto renderPropert = rsRenderFilterParaBase->GetRenderProperty(RSUIFilterType::BLUR);
     EXPECT_EQ(renderPropert, nullptr);
 }
 
