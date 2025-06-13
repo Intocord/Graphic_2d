@@ -17,7 +17,11 @@
 
 #include <unordered_map>
 
+#include "ge_visual_effect.h"
+#include "ge_visual_effect_container.h"
 #include "platform/common/rs_log.h"
+#include "render/rs_render_color_gradient_filter.h"
+#include "render/rs_render_mask_base.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -91,7 +95,7 @@ void RSNGRenderFilterBase::Dump(std::string& out) const
     std::string descStr = ": ";
     std::string splitStr = ", ";
 
-    out += RSUIFilterHelper::GetFilterTypeString(GetType());
+    out += RSNGRenderFilterHelper::GetFilterTypeString(GetType());
     out += descStr;
     DumpProperty(out);
     if (nextEffect_) {
@@ -100,7 +104,48 @@ void RSNGRenderFilterBase::Dump(std::string& out) const
     }
 }
 
-// ===========================================================================
+void RSNGRenderFilterHelper::UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
+    const std::string& desc, float value)
+{
+    geFilter->SetParam(desc, value);
+}
+
+void RSNGRenderFilterHelper::UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
+    const std::string& desc, const Vector4f& value)
+{
+    // TODO
+    geFilter->SetParam(desc, value.x_);
+}
+
+void RSNGRenderFilterHelper::UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
+    const std::string& desc, const Vector2f& value)
+{
+    geFilter->SetParam(desc, std::make_pair(value.x_, value.y_));
+}
+
+void RSNGRenderFilterHelper::UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
+    const std::string& desc, std::shared_ptr<RSNGRenderMaskBase> value)
+{
+    geFilter->SetParam(desc, value->GenerateGEShaderMask());
+}
+
+std::shared_ptr<Drawing::GEVisualEffect> RSNGRenderFilterHelper::CreateGEFilter(RSUIFilterType type)
+{
+    return std::make_shared<Drawing::GEVisualEffect>(GetFilterTypeString(type), Drawing::DrawingPaintType::BRUSH);
+}
+
+void RSUIFilterHelper::UpdateToGEContainer(std::shared_ptr<RSNGRenderFilterBase> filter,
+    std::shared_ptr<Drawing::GEVisualEffectContainer> container)
+{
+    if (!filter || !container) {
+        RS_LOGE("RSUIFilterHelper::UpdateToGEContainer: filter or container nullptr");
+        return;
+    }
+
+    std::for_each(filter->geFilters_.begin(), filter->geFilters_.end(), [&container](const auto& filter) {
+        container->AddToChainedFilter(filter);
+    });
+}
 
     RSUIFilterType RSRenderFilterParaBase::GetType() const
     {

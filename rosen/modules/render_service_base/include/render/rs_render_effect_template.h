@@ -169,7 +169,7 @@ public:
         }
         
         if (!std::apply([&parcel](const auto&... propTag) {
-                return (RSMarshallingHelper::Marshalling(parcel, propTag.value_) && ...); }, properties_)){
+                return (RSMarshallingHelper::Marshalling(parcel, propTag.value_) && ...); }, properties_)) {
             return false;
         }
 
@@ -223,7 +223,7 @@ public:
             [&inType](const auto&... props) { (props.value_->SetModifierType(inType), ...); }, properties_);
         Base::OnSetModifierType(inType);
     }
-private:
+protected:
     std::tuple<PropertyTags...> properties_;
 
     template <typename U, typename R>

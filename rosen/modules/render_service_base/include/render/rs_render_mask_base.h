@@ -18,13 +18,21 @@
 
 #include "transaction/rs_marshalling_helper.h"
 #include "render/rs_render_property_tag.h"
-#include "render/rs_render_template.h"
+#include "render/rs_render_effect_template.h"
 
 namespace OHOS {
 namespace Rosen {
 
-class RSB_EXPORT RSNGRenderMaskBase : public RSNGRenderEffectBase<RSNGRenderMaskBase> {
+namespace Drawing {
+    class GEShaderMask;
+} // namespace Drawing
 
+class RSB_EXPORT RSNGRenderMaskBase : public RSNGRenderEffectBase<RSNGRenderMaskBase> {
+public:
+    virtual std::shared_ptr<Drawing::GEShaderMask> GenerateGEShaderMask()
+    {
+        return nullptr;
+    }
 };
 
 template<RSUIFilterType Type, typename... PropertyTags>

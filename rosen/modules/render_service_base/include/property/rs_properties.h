@@ -654,6 +654,7 @@ private:
     void GenerateSoundWaveFilter();
     void GenerateRenderFilterEdgeLight();
     void GenerateRenderFilterDispersion();
+    void GenerateBackgroundRenderFilter();
     void GenerateForegroundRenderFilter();
 
     bool NeedClip() const;

@@ -42,6 +42,14 @@ static std::unordered_map<RSUIFilterType, FilterCreator> creatorLUT = {
             return std::make_shared<RSNGSoundWaveFilter>();
         }
     },
+    {RSUIFilterType::DISPERSION, [] {
+            return std::make_shared<RSNGDispersionFilter>();
+        }
+    },
+    {RSUIFilterType::EDGE_LIGHT, [] {
+            return std::make_shared<RSNGEdgeLightFilter>();
+        }
+    },
 };
 
 namespace {

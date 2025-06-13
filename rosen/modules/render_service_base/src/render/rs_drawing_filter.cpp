@@ -206,6 +206,11 @@ bool RSDrawingFilter::CanSkipFrame(float radius)
     return radius > HEAVY_BLUR_THRESHOLD;
 }
 
+void RSDrawingFilter::OnSync()
+{
+    renderFilter_->OnSync();
+}
+
 uint32_t RSDrawingFilter::Hash() const
 {
     auto hash = SkOpts::hash(&imageFilterHash_, sizeof(imageFilterHash_), hash_);
@@ -456,6 +461,7 @@ void RSDrawingFilter::DrawImageRectInternal(Drawing::Canvas& canvas, const std::
         }
         filter->GenerateGEVisualEffect(visualEffectContainer);
     }
+    RSUIFilterHelper::UpdateToGEContainer(renderFilter_, visualEffectContainer);
     auto brush = GetBrush(attr.brushAlpha);
     if (attr.discardCanvas && kawaseHpsFilter && ROSEN_EQ(brush.GetColor().GetAlphaF(), 1.0f)) {
         canvas.Discard();
