@@ -247,6 +247,7 @@ void RSFilterCacheManager::TakeSnapshot(
         snapshot = HveFilter::GetHveFilter().SampleLayer(canvas, srcRect);
     } else {
         // Take a screenshot
+        // RS_TRACE_NAME()
         snapshot = drawingSurface->GetImageSnapshot(snapshotIBounds, false);
     }
     if (snapshot == nullptr) {

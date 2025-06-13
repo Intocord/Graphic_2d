@@ -28,6 +28,7 @@
 #include "drawing/engine_adapter/skia_adapter/skia_gpu_context.h"
 #include "engine_adapter/skia_adapter/skia_surface.h"
 #include "rs_trace.h"
+#include "pipeline/rs_hdr_pattern_manager.h"
 
 #ifdef USE_M133_SKIA
 #include "include/gpu/ganesh/GrDirectContext.h"
@@ -262,6 +263,7 @@ void RSSurfaceOhosVulkan::SetUiTimeStamp(const std::unique_ptr<RSSurfaceFrame>& 
 
 bool RSSurfaceOhosVulkan::FlushFrame(std::unique_ptr<RSSurfaceFrame>& frame, uint64_t uiTimestamp)
 {
+    RS_TRACE_NAME("FYH FlushFrame");
     if (mSurfaceList.empty()) {
         return false;
     }
@@ -286,10 +288,22 @@ bool RSSurfaceOhosVulkan::FlushFrame(std::unique_ptr<RSSurfaceFrame>& frame, uin
 
     auto* callbackInfo = new RsVulkanInterface::CallbackSemaphoreInfo(vkContext, semaphore, -1);
 
+    VkSemaphore notifySemaphore;
+    std::vector<GrBackendSemaphore> semphoreBec = {backendSemaphore};
+    std::vector<uint64_t> frameIdVec = RSHDRPatternManager::Instance().MHCGetFrameIdForGpuTask();
+    for (auto frameId : frameIdVec) {
+        if (RsVulkanContext::GetSingleton().GetHTSNotifySemaphore(notifySemaphore, frameId)) {
+            GrBackendSemaphore htsSemaphore;
+            htsSemaphore.initVulkan(notifySemaphore);
+            semphoreVec.emplace_back(std::move(htsSemaphore));
+        }
+        RsVulkanContext::GetSingleton().InsertHTSWaitSemaphore(surface.drawingSurface, frameId);
+    }
+
     Drawing::FlushInfo drawingFlushInfo;
     drawingFlushInfo.backendSurfaceAccess = true;
-    drawingFlushInfo.numSemaphores = 1;
-    drawingFlushInfo.backendSemaphore = static_cast<void*>(&backendSemaphore);
+    drawingFlushInfo.numSemaphores = semphoreVec.size();
+    drawingFlushInfo.backendSemaphore = static_cast<void*>(semphoreVec.data());
     drawingFlushInfo.finishedProc = [](void *context) {
         RsVulkanInterface::CallbackSemaphoreInfo::DestroyCallbackRefsFrom2DEngine(context);
     };
@@ -304,6 +318,9 @@ bool RSSurfaceOhosVulkan::FlushFrame(std::unique_ptr<RSSurfaceFrame>& frame, uin
         RSTimer timer("Submit", 50); // 50ms
         mSkContext->Submit();
         mSkContext->EndFrame();
+    }
+    for (auto frameId : frameIdVec) {
+        RsVulkanContext::GetSingleton().SubmitWaitEventToGPU(frameId);
     }
     
     int fenceFd = -1;

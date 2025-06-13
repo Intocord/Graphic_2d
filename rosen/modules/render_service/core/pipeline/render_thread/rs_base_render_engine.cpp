@@ -55,6 +55,7 @@
 namespace OHOS {
 namespace Rosen {
 constexpr float DEFAULT_DISPLAY_NIT = 500.0f;
+std::shared_ptr<Drawing::RuntimeEffect> RSBaseRenderEngine::hdrHeadroomShaderEffect_ = nullptr;
 
 RSBaseRenderEngine::RSBaseRenderEngine()
 {
@@ -660,6 +661,36 @@ void RSBaseRenderEngine::DumpVkImageInfo(std::string &dumpString)
 #endif
 }
 
+std::shared_ptr<Drawing::ShaderEffect> RSBaseRenderEngine::MakeHdrHeadroomShader(float hr_ratio, std::shared_ptr<Drawing::ShaderEffect> imageShader)
+{
+    static constexpr char prog[] = R"(
+        uniform half hr_ratio;
+        uniform shader imageShader;
+
+        mat3 Mat_RGB_P3toBT709 = mat3(
+            1.224939741445,  -0.042056249524,  -0.019637688845,
+            -0.224939599120,   1.042057784075,  -0.078636557327,
+            -0.000001097215,   0.000000329788,   1.098273664879
+        );
+
+        mat3 MAT_RGB_P3tosRGB_VPE = mat3(1.22494, -0.0420569, -0.0196376,
+                            -0.22494, 1.04206, -0.78636,
+                            0.0, 0.0, 1.09827);
+        
+        half4 main(float2 coord)
+        {
+            vec4 color = imageShader.eval(coord);
+            //color = clamp(color, 0.0, 1.0);
+            vec3 linearColor = sign(color.rgb) * pow(abs(color.rgb), vec(2.2f));
+            linearColor = MAT_RGB_P3tosRGB_VPE * linearColor;
+            vec3 hdr = sign(linearColor) * pow(abs(linearColor), vec3(1.0f / 2.2f));
+            hdr = hdr * hr_ratio;
+            return vec4(hdr, 1.0);
+        }
+    )";
+}
+
+
 std::shared_ptr<Drawing::Image> RSBaseRenderEngine::CreateImageFromBuffer(RSPaintFilterCanvas& canvas,
     BufferDrawParam& params, VideoInfo& videoInfo)
 {
@@ -830,7 +861,24 @@ void RSBaseRenderEngine::DrawImage(RSPaintFilterCanvas& canvas, BufferDrawParam&
     if (videoInfo.retGetColorSpaceInfo_ != GSERROR_OK) {
         RS_LOGD("RSBaseRenderEngine::DrawImage GetColorSpaceInfo failed with %{public}u.",
             videoInfo.retGetColorSpaceInfo_);
-        DrawImageRect(canvas, image, params, samplingOptions);
+        RS_TRACE_NAME("RSBaseRenderEngine::DrawImage DrawImageRect");
+
+        float hr_ratio = std::pow((params.diaplayNits / params.sdrNits), 1.0f / 2.2f);
+        Drawing::Matrix scaleMat;
+        auto imageShader = Drawing::ShaderEffect::CreateImageShader(*image, Drawing::TileMode::CLAMP,
+            Drawing::TileMode::Clamp, Drawing::SamplingOptions(Drawing::FilterMode::LINEAR), scaleMat);
+        auto shader = MakeHdrHeadroomShader(hr_ratio, imageShader);
+        if (shader == nullptr) {
+            RS_LOGE("RSBaseRenderEngine::MakeHdrHeadroomShader shader is null");
+            return;
+        }
+        params.paint.SetShaderEffect(shader);
+
+        canvas.AttachBrush(params.paint);
+        canvas.DrawRect(params.dstRect);
+        canvas.DetachBrush();
+
+        // DrawImageRect(canvas, image, params, samplingOptions);
         return;
     }
 
@@ -867,6 +915,15 @@ void RSBaseRenderEngine::DrawImage(RSPaintFilterCanvas& canvas, BufferDrawParam&
         !RSSystemProperties::GetHdrVideoEnabled();
     RS_LOGD_IF(DEBUG_COMPOSER, "- Fix tonemapping: %{public}d", params.isTmoNitsFixed);
 
+    // RS_TRACE_NAME("RSBaseRenderEngine::QM set HDR imageShader src Width: "
+    //     + std::to_string(params.srcRect.GetWidth()) + " src Height: "
+    //     + std::to_string(params.srcRect.GetHeight()) + " dst Width: "
+    //     + std::to_string(params.dstRect.GetWidth()) + " dst Height: "
+    //     + std::to_string(params.dstRect.GetHeight())
+    //     + "dst left" + std::to_string(params.dstRect.GetLeft())
+    //     + "dst top" + std::to_string(params.dstRect.GetTop())
+    //     + "dst right" + std::to_string(params.dstRect.GetRight())
+    //     + "dst bottom" + std::to_string(params.dstRect.GetBottom()));
     Drawing::Matrix matrix;
     auto srcWidth = params.srcRect.GetWidth();
     auto srcHeight = params.srcRect.GetHeight();

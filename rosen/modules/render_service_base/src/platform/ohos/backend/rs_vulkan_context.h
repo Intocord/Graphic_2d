@@ -32,7 +32,21 @@
 #include "vulkan/vulkan.h"
 #include "rs_vulkan_mem_statistic.h"
 
+#include "draw/surface.h"
 #include "image/gpu_context.h"
+#include "rs_trace.h"
+
+typedef enum VkSemaphoreExtTypeHUAWEI {
+    VK_SEMAPHORE_EXT_TYPE_HTS_HUAWEI = 0X80000000,
+    VK_SEMAPHORE_EXT_TYPE_FFTS_HUAWEI = 0X80000001,
+}VkSemaphoreExtTypeHUAWEI;
+
+typedef enum VkSemaphoreExtTypeCreateInfoHUAWEI {
+    VkStructureTypeHUAWEI    sType;
+    const void*              pNext;
+    VkSemaphoreExtTypeHUAWEI semaphoreExtType;
+    uint32_t                 eventId;
+}VkSemaphoreExtTypeCreateInfoHUAWEI;
 
 #ifdef USE_M133_SKIA
 #include "include/gpu/vk/VulkanExtensions.h"
@@ -139,10 +153,10 @@ public:
 
     RsVulkanInterface() {};
     ~RsVulkanInterface();
-    void Init(VulkanInterfaceType vulkanInterfaceType, bool isProtected = false);
+    void Init(VulkanInterfaceType vulkanInterfaceType, bool isProtected = false, bool isHtsEnable = false);
     bool CreateInstance();
     bool SelectPhysicalDevice(bool isProtected = false);
-    bool CreateDevice(bool isProtected = false);
+    bool CreateDevice(bool isProtected = false, bool isHtsEnable = false);
 #ifdef USE_M133_SKIA
     bool CreateSkiaBackendContext(skgpu::VulkanBackendContext* context, bool isProtected = false);
 #else
@@ -440,6 +454,11 @@ public:
     static bool GetIsInited();
 
     static bool IsRecyclableSingletonValid();
+
+    void InsertHTSWaitSemaphore(std::shared_ptr<Drawing::Surface> surfaceDrawing, uint64_t frameId);
+    bool GetHTSNotifySemaphore(VkSemaphore &notifySemaphore, uint64_t frameId);
+    void SubmitWaitEventToGPU(uint64_t frameId);
+
 private:
     static RsVulkanContext& GetRecyclableSingleton(const std::string& cacheDir = "");
     static std::unique_ptr<RsVulkanContext>& GetRecyclableSingletonPtr(const std::string& cacheDir = "");

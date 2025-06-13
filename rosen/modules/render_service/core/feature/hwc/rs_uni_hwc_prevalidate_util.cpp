@@ -62,6 +62,19 @@ RSUniHwcPrevalidateUtil::RSUniHwcPrevalidateUtil()
         preValidateHandle_ = nullptr;
         return;
     }
+
+    mdcHandle = dlopen(mdcLib, RTLD_NOW);
+    if (mdcHandle == nullptr) {
+        RS_LOGW("[%{public}s_%{public}d]:load library failed, reason: %{public}s", __func__, __LINE__, dlerror());
+        return;
+    }
+    *reinterpret_cast<void **>(&_GetMdcDevice) = dlsym(mdcHandle, "GetMdcDevice");
+    mdcDev = _GetMdcDevice();
+    if (mdcDev == nullptr) {
+        RS_LOGE("mdcDev is nullptr");
+        return;
+    }
+
     RS_LOGI("[%{public}s_%{public}d]:load success", __func__, __LINE__);
     loadSuccess_ = true;
     isPrevalidateHwcNodeEnable_ = PrevalidateParam::IsPrevalidateEnable();
@@ -74,6 +87,114 @@ RSUniHwcPrevalidateUtil::~RSUniHwcPrevalidateUtil()
     if (preValidateHandle_) {
         dlclose(preValidateHandle_);
         preValidateHandle_ = nullptr;
+    }
+
+    if (mdcHandle) {
+        dlclose(mdcHandle);
+        mdcDev = nullptr;
+    }
+}
+
+#define DVFS_LEVEL_MIDDLE 3
+#define DVFS_LEVEL_HIGH 4
+void ProcessHdrByCopybit(void** taskPtr, uint32_t* taskId, mdc_rect_t &srcRect, mdc_rect_t &dstRect, int transform, BufferHandle* srcHandle, BufferHandle* dstHandle,
+                        int32_t acquireFenceFd, int32_t releaseFenceFd, float displayNits)
+{
+    std::unique_lock<std::mutex> lock(mdcMtx_);
+    if (mdcDev->requestChannelByCap == nullptr ||
+        mdcDev->requestChannelByCap(mdcDev, MDC_CAP_HEBCE | MDC_CAP_HDR | MDC_CAP_ROT | MDC_CAP_SCALE) < 0) {
+        RS_LOGE("request mediacomm channel fail");
+        return;
+    }
+
+    mdcContent.src_rect = srcRect;
+    mdcContent.dst_rect = dstRect;
+    mdcContent.perfLev = DVFS_LEVEL_HIGH;
+
+    mdcContent.transform = transform;
+    mdcContent.srcHandle = srcHandle;
+    mdcContent.dstHandle = dstHandle;
+    mdcContent.acquireFenceFd = acquireFenceFd;
+    mdcContent.releaseFenceFd = releaseFenceFd;
+    // mdcContent.nit = displayNits;
+    mdcContent.taskId = tasId;
+    mdcContent.task_ptr = taskPtr;
+
+    int ret = mdcDev->copybit(mdcDev, 0, &mdcContent);
+    if (ret != 0) {
+        RS_LOGE("do mdc copybit fail");
+        mdcDev->releaseChannel(mdcDev, 0);
+        return;
+    }
+    mdcDev->releaseChannel(mdcDev, 0);
+}
+
+bool RSUniHwcPrevalidateUtil::RequestHWChannel()
+{
+    int channelStatus = mdcDev->rrequestChannelByCap(mdcDev, MDC_CAP_HEBCE | MDC_CAP_HDR | MDC_CAP_ROT | MDC_CAP_SCALE);
+    if (channelStatus < 0) {
+        RS_LOGE("request mediacomm channel fail");
+        return false;
+    }
+    return true;
+}
+
+void RSUniHwcPrevalidateUtil::ReleaseHWChannel()
+{
+    mdcDev->releaseChannel(mdcDev, 0);
+}
+
+int32_t RSUniHwcPrevalidateUtil::BuildAAEHdrTask(void** taskPtr, uint32_t* taskId, mdc_rect_t &srcRect, mdc_rect_t &dstRect, int transform, BufferHandle* srcHandle,
+    BufferHandle* dstHandle, int32_t acquireFenceFd, int32_t releaseFenceFd, float displaySDRNits, float displayHDRNits)
+{
+    if (dstRect.right == 0 || dstRect.bottom == 0) {
+        *taskPtr = nullptr;
+        RS_LOGE("dstRect is invalid");
+        return -1;
+    }
+
+    if (mdcDev->requestChannelByCap == nullptr) {
+        RS_LOGE("requestChannelByCap is null");
+        return -1;
+    }
+    int channelStatus = mdcDev->requestChannelByCap(mdcDev, MDC_CAP_HEBCE | MDC_CAP_HDR | MDC_CAP_ROT | MDC_CAP_SCALE);
+    if (channelStatus < 0) {
+        RS_LOGE("request mediacomm channel fail");
+        return channelStatus;
+    }
+    mdcContent.src_rect = srcRect;
+    mdcContent.dst_rect = dstRect;
+    mdcContent.perfLev = DVFS_LEVEL_HIGH;
+
+    mdcContent.transform = transform;
+    mdcContent.srcHandle = srcHandle;
+    mdcContent.dstHandle = dstHandle;
+    mdcContent.acquireFenceFd = acquireFenceFd;
+    mdcContent.releaseFenceFd = releaseFenceFd;
+    mdcContent.displaySDRNits = displaySDRNits;
+    mdcContent.displayHDRNits = displayHDRNits;
+    mdcContent.isAsyncTask = true;
+    mdcContent.taskId = tasId;
+    mdcContent.task_ptr = taskPtr;
+
+    int ret = mdcDev->copybit(mdcDev, 0, &mdcContent);
+    RS_LOGE("jmm compose ret:%{public}d copybit taskId:%{public}d taskPtr:%{public}p", ret, *taskId, taskPtr);
+    if (ret != 0) {
+        mdcStatus_.store(false);
+        mdcDev->releaseChannel(mdcDev, 0);
+        *taskPtr = nullptr;
+        return -1;
+    }
+    mdcStatus_.store(true);
+    return 0;
+}
+
+void RSUniHwcPrevalidateUtil::DestroyAAEHdrTask(uint32_t taskId)
+{
+    if (mdcStatus_.load()) {
+        mdcDev->destoryTask(taskId);
+        mdcDev->releaseChannel(mdcDev, 0);
+        mdcStatus_.store(true);
     }
 }
 

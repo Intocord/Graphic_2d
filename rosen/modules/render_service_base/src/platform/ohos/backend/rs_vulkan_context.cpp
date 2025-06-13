@@ -32,6 +32,17 @@
 #include "vulkan/vulkan_core.h"
 #include "vulkan/vulkan_ohos.h"
 #include "sync_fence.h"
+#include "ffrt.h"
+
+#include "third_party/skia/src/gpu/GrDirectContextPriv.h"
+#include "third_party/skia/include/gpu/vk/GrVkBackendContext.h"
+#include "third_party/skia/include/gpu/GrDirectContext.h"
+#include "third_party/skia/src/gpu/vk/GrVkGpu.h"
+#include "third_party/skia/src/gpu/vk/GrVkCommandBuffer.h"
+#include "third_party/skia/src/gpu/vk/GrVkSemaphore.h"
+
+#include "pipeline/rs_hdr_pattern_manager.h"
+
 
 #define ACQUIRE_PROC(name, context)                         \
     if (!(vk##name = AcquireProc("vk" #name, context))) {   \
@@ -81,7 +92,7 @@ std::atomic<uint64_t> RsVulkanInterface::callbackSemaphoreInfoCnt_ = 0;
 std::atomic<uint64_t> RsVulkanInterface::callbackSemaphoreInfoRSDerefCnt_ = 0;
 std::atomic<uint64_t> RsVulkanInterface::callbackSemaphoreInfo2DEngineDerefCnt_ = 0;
 
-void RsVulkanInterface::Init(VulkanInterfaceType vulkanInterfaceType, bool isProtected)
+void RsVulkanInterface::Init(VulkanInterfaceType vulkanInterfaceType, bool isProtected, bool isHtsEnable)
 {
     acquiredMandatoryProcAddresses_ = false;
     memHandler_ = nullptr;
@@ -89,7 +100,7 @@ void RsVulkanInterface::Init(VulkanInterfaceType vulkanInterfaceType, bool isPro
     interfaceType_ = vulkanInterfaceType;
     CreateInstance();
     SelectPhysicalDevice(isProtected);
-    CreateDevice(isProtected);
+    CreateDevice(isProtected, isHtsEnable);
     std::unique_lock<std::mutex> lock(vkMutex_);
     CreateSkiaBackendContext(&backendContext_, isProtected);
 }
@@ -278,7 +289,7 @@ void RsVulkanInterface::ConfigureExtensions()
     }
 }
 
-bool RsVulkanInterface::CreateDevice(bool isProtected)
+bool RsVulkanInterface::CreateDevice(bool isProtected, bool isHtsEnable)
 {
     if (!physicalDevice_) {
         return false;
@@ -316,7 +327,9 @@ bool RsVulkanInterface::CreateDevice(bool isProtected)
 
     const VkDeviceCreateInfo createInfo = {
         .sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO, .pNext = &physicalDeviceFeatures2_,
-        .flags = 0, .queueCreateInfoCount = queueCreate.size(), .pQueueCreateInfos = queueCreate.data(),
+        .flags = deviceCreateFlags,
+        .queueCreateInfoCount = queueCreate.size(),
+        .pQueueCreateInfos = queueCreate.data(),
         .enabledLayerCount = 0, .ppEnabledLayerNames = nullptr,
         .enabledExtensionCount = static_cast<uint32_t>(deviceExtensions_.size()),
         .ppEnabledExtensionNames = deviceExtensions_.data(), .pEnabledFeatures = nullptr,
@@ -627,18 +640,18 @@ void RsVulkanContext::InitVulkanContextForUniRender(const std::string& cacheDir)
 {
     // create vulkan interface for render thread.
     auto uniRenderVulkanInterface = std::make_shared<RsVulkanInterface>();
-    uniRenderVulkanInterface->Init(VulkanInterfaceType::BASIC_RENDER, false);
+    uniRenderVulkanInterface->Init(VulkanInterfaceType::BASIC_RENDER, false, true);
     // init drawing context for RT thread bind to backendContext.
     drawingContext_ = uniRenderVulkanInterface->CreateDrawingContext(cacheDir);
     // create vulkan interface for hardware thread (unprotected).
     auto unprotectedReDrawVulkanInterface = std::make_shared<RsVulkanInterface>();
-    unprotectedReDrawVulkanInterface->Init(VulkanInterfaceType::UNPROTECTED_REDRAW, false);
+    unprotectedReDrawVulkanInterface->Init(VulkanInterfaceType::UNPROTECTED_REDRAW, false, false);
     vulkanInterfaceVec_[size_t(VulkanInterfaceType::BASIC_RENDER)] = std::move(uniRenderVulkanInterface);
     vulkanInterfaceVec_[size_t(VulkanInterfaceType::UNPROTECTED_REDRAW)] = std::move(unprotectedReDrawVulkanInterface);
 #ifdef IS_ENABLE_DRM
     isProtected_ = true;
     auto protectedReDrawVulkanInterface = std::make_shared<RsVulkanInterface>();
-    protectedReDrawVulkanInterface->Init(VulkanInterfaceType::PROTECTED_REDRAW, true);
+    protectedReDrawVulkanInterface->Init(VulkanInterfaceType::PROTECTED_REDRAW, true, false);
     // DRM needs to adapt vkQueue in the future.
     protectedDrawingContext_ = protectedReDrawVulkanInterface->CreateDrawingContext(cacheDir);
     vulkanInterfaceVec_[size_t(VulkanInterfaceType::PROTECTED_REDRAW)] = std::move(protectedReDrawVulkanInterface);
@@ -902,5 +915,78 @@ void RsVulkanContext::ClearGrContext(bool isProtected)
     isProtected_ = isProtected;
     GetDrawingContext()->ResetContext();
 }
+
+void RsVulkanContext::InsertHTSWaitSemaphore(std::shared_ptr<Drawing::Surface> surfaceDrawing, uint64_t frameId)
+{
+    // RS_TRACE_NAME_FMT("RsVulkanContext::InsertWaitEventBeforeAAETask IsUpdate [%d]", RSHDRPatternManager::Instance().IsUpdated());
+    // if (!RSHDRPatternManager::Instance().IsUpdated()) {
+    //     return;
+    // }
+    RS_TRACE_NAME_FMT("msy InsertHTSWaitSemaphore() frameId [%d]", frameId);
+    auto mhcEventId = RSHDRPatternManager::Instance().MHCGetVulkanTaskWaitEvent(frameId, MHC_PATTERN_TASK_HDR_GPU);
+    if (mhcEventId == 0) {
+        RS_LOGE("Error, waitEvent should not be 0!");
+        return;
+    }
+    RS_TRACE_NAME_FMT("MHC wait event [%d]", mhcEventId);
+    RS_LOGW("mhc_so wait event %{public}d", mhcEventId);
+    VkDevice vkDevice = GetDevice();
+
+    VkSemaphoreCreateInfo semaphoreInfo = {};
+    semaphoreInfo.sType = VK_STRUCTYRE_TYPE_SEMAPHORE_CREATE_INFO;
+    semaphoreInfo.flags = 0;
+
+    VkSemaphoreExtTypeCreateInfoHUAWEI semaphoreExtTypeCreateInfoHUAWEI = {};
+    semaphoreExtTypeCreateInfoHUAWEI.sType = VK_STRUCTYRE_TYPE_SEMAPHORE_EXT_CREATE_INFO_HUAWEI;
+    semaphoreExtTypeCreateInfoHUAWEI.pNext = NULL;
+
+    VkSemaphore waitSemaphore = {};
+    semaphoreExtTypeCreateInfoHUAWEI.semaphoreExtType = VK_SEMAPHORE_EXT_TYPE_FFTS_HUAWEI;
+    semaphoreExtTypeCreateInfoHUAWEI.eventId = mhcEventId;
+    semaphoreInfo.pNext = &semaphoreExtTypeCreateInfoHUAWEI;
+    vkCreateSemaphore(vkDevice, &semaphore, nullptr, &waitSemaphore);
+
+    surfaceDrawing->Wait(1, waitSemaphore);
+}
+
+bool RsVulkanContext::GetHTSNotifySemaphore(VkSemaphore &notifySemaphore, uint64_t frameId)
+{
+    RS_TRACE_NAME_FMT("msy GetHTSNotifySemaphore() frameId [%d]", frameId);
+    auto notifyEvent = RSHDRPatternManager::Instance().MHCGetVulkanTaskWaitEvent(frameId, MHC_PATTERN_TASK_HDR_GPU);
+    if (notifyEvent == 0) {
+        RS_LOGE("Error, notifyEvent should not be 0!");
+        return false;
+    }
+    RS_TRACE_NAME_FMT("MHC notify event [%d]", notifyEvent);
+    RS_LOGW("mhc_so notify event %{public}d", notifyEvent);
+    VkDevice vkDevice = GetDevice();
+
+    VkSemaphoreCreateInfo semaphoreInfo = {};
+    semaphoreInfo.sType = VK_STRUCTYRE_TYPE_SEMAPHORE_CREATE_INFO;
+    semaphoreInfo.flags = 0;
+
+    VkSemaphoreExtTypeCreateInfoHUAWEI semaphoreExtTypeCreateInfoHUAWEI = {};
+    semaphoreExtTypeCreateInfoHUAWEI.sType = VK_STRUCTYRE_TYPE_SEMAPHORE_EXT_CREATE_INFO_HUAWEI;
+    semaphoreExtTypeCreateInfoHUAWEI.pNext = NULL;
+
+    semaphoreExtTypeCreateInfoHUAWEI.semaphoreExtType = VK_SEMAPHORE_EXT_TYPE_FFTS_HUAWEI;
+    semaphoreExtTypeCreateInfoHUAWEI.eventId = notifyEvent;
+    semaphoreInfo.pNext = &semaphoreExtTypeCreateInfoHUAWEI;
+    vkCreateSemaphore(vkDevice, &semaphore, nullptr, &notifySemaphore);
+    return true;
+}
+
+bool RsVulkanContext::SubmitWaitEventToGPU(uint64_t frameId)
+{
+    RSHDRPatternManager::Instance().MHCSubmitVulkanTask(frameId, MHC_PATTERN_TASK_HDR_GPU,
+        nullptr,
+        [frameId](){
+            RS_LOGW("mhc_so gpu afyerFunc");
+            RS_TRACE_NAME_FMT("msy MHCReleaseEGraph frameId [%d]", frameId);
+            RSHDRPatternManager::Instance().MHCReleaseEGraph(frameId);
+        });
+        return;
+}
+
 }
 }

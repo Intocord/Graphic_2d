@@ -32,6 +32,8 @@
 #include "pipeline/rs_surface_render_node.h"
 #include "feature/uifirst/rs_draw_window_cache.h"
 #include "feature/uifirst/rs_sub_thread_cache.h"
+#include "rs_render_layer.h"
+#include "feature/hwc/rs_uni_hwc_prevalidate_util.h"
 
 namespace OHOS::Rosen {
 class RSRenderThreadParams;
@@ -71,6 +73,25 @@ public:
     {
         return subThreadCache_;
     }
+    // HDR
+    bool DrawHDRCacheWithDmaFFRT(RSPaintFilterCanvas &canvas, RSSurfaceRenderParams &surfaceParams);
+    bool GetCurHeterogComputingHdr();
+    void SetCurHeterogComputingHdr(bool curCondition);
+    void DrawHDRBufferWithGPU(RSPaintFilterCanvas &canvas);
+    void SetNodeDrawableNodeDstRect(bool isFixedDstBuffer, RectI boundSize);
+    void IsVideoFrameWithHDR();
+    sptr<SurfaceBuffer> PrepareHDRstBuffer();
+    void FlushHDRDstBuffer(sptr<SurfaceBuffer> dstBuffer);
+    int32_t BuildHDRTask(mdc_rect_t srcRect, sptr<SurfaceBuffer> dstBuff, uint32_t* taskId, void** taskPtr)
+    void DrawHDRFFRT(RectI src);
+    bool IsHDRSurfaceNodeSkipped();
+    BufferRequestConfig GetFrameHDRBufferRequestConfig();
+    void ConsumeAndUpdateBuffer;
+
+    void SubDraw(Drawing::Canvas& canvas);
+
+    void UpdateCacheSurface();
+    void SetCacheSurfaceProcessedStatus() const;
 
     Drawing::Matrix GetGravityMatrix(float imgWidth, float imgHeight);
 
@@ -169,6 +190,10 @@ private:
     bool surfaceCreated_ = false;
     bool uiExtensionNeedToDraw_ = false;
 
+    // HDR
+    std::shared_ptr<RSRenderLayer> renderLayer_ = nullptr;
+    std::shared_ptr<RSRenderHandler> hdrSurfaceHandler_ = nullptr;
+
     RSPaintFilterCanvas* curCanvas_ = nullptr;
     std::shared_ptr<Drawing::Surface> offscreenSurface_ = nullptr; // temporary holds offscreen surface
     int releaseCount_ = 0;
@@ -200,7 +225,15 @@ private:
     bool lastGlobalPositionEnabled_ = false;
     RsSubThreadCache subThreadCache_;
     friend class RsSubThreadCache;
+    int32_t preWidth = 1920;
+    int32_t preHeight = 1080;
+    mdc_rect_t dstRect_;
+    mdc_rect_t aaeDstRect_;
+    RectI boundSize_;
+    bool curHeterogComputingHdr_ = false;
 
+
+    bool isFixedDstBuffer_ = false;
     Drawing::Region curSurfaceDrawRegion_ {};
     mutable std::mutex drawRegionMutex_;
 };
