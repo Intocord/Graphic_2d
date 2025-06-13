@@ -19,7 +19,7 @@
 
 #include "modifier/rs_property.h"
 #include "platform/common/rs_log.h"
-#include "render/rs_render_template.h"
+#include "render/rs_render_effect_template.h"
 #include "ui_effect/property/include/rs_ui_property_tag.h"
 
 namespace OHOS {

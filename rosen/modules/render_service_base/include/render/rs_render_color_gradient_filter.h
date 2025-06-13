@@ -24,24 +24,6 @@ namespace OHOS {
 namespace Rosen {
 class RSShaderMask;
 
-// TODO: add mask
-// class RSB_EXPORT RSNGRenderColorGradientFilter : public RSNGRenderFilterTemplate<RSUIFilterType::COLOR_GRADIENT> {
-// public:
-//     RSRenderColorGradientFilter() = default;
-//     ~RSRenderColorGradientFilter() = default;
-//     using Base = RSNGRenderFilterTemplate<RSUIFilterType::COLOR_GRADIENT>;
-
-//     bool Marshalling(Parcel& parcel) const override;
-//     [[nodiscard]] bool OnUnmarshalling(Parcel& parcel) override;
-
-//     // void SetColors(std::vector<>)
-
-// private:
-//     std::vector<ColorGradientColorRenderTag> colors_;
-//     std::vector<ColorGradientPositionRenderTag> positions_;
-//     std::vector<ColorGradientStrenthRenderTag> strengths_;
-// }
-
 class RSB_EXPORT RSRenderColorGradientFilterPara : public RSRenderFilterParaBase {
 
 public:

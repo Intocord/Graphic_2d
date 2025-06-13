@@ -18,7 +18,7 @@
 
 #include "transaction/rs_marshalling_helper.h"
 #include "render/rs_render_property_tag.h"
-#include "render/rs_render_template.h"
+#include "render/rs_render_effect_template.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -29,7 +29,7 @@ namespace Drawing {
 
 class RSB_EXPORT RSNGRenderMaskBase : public RSNGRenderEffectBase<RSNGRenderMaskBase> {
 public:
-    std::shared_ptr<Drawing::GEShaderMask> GenerateGEShaderMask()
+    virtual std::shared_ptr<Drawing::GEShaderMask> GenerateGEShaderMask()
     {
         return nullptr;
     }

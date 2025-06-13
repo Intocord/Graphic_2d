@@ -19,7 +19,7 @@
 #include "effect/runtime_shader_builder.h"
 #include "render/rs_filter.h"
 #include "render/rs_render_property_tag.h"
-#include "render/rs_render_template.h"
+#include "render/rs_render_effect_template.h"
 namespace OHOS {
 namespace Rosen {
 class RSRenderNode;
@@ -39,7 +39,6 @@ public:
         if (!geFilter) {
             return;
         }
-        // TODO change name in GE to match
         UpdateVisualEffectParamImpl(geFilter, Tag::NAME, propTag.value_->Get());
     }
 
@@ -91,15 +90,14 @@ public:
 
     void Dump(std::string& out) const;
 
-    virtual void GenerateGEVisualEffect() = 0;
+    virtual void GenerateGEVisualEffect() {}
 
     virtual void OnSync()
     {
-        std::swap(stagingGEFilters_, geFilters_);
+        GenerateGEVisualEffect();
     }
 
 protected:
-    std::vector<std::shared_ptr<Drawing::GEVisualEffect>> stagingGEFilters_;
     std::vector<std::shared_ptr<Drawing::GEVisualEffect>> geFilters_;
 
 private:
@@ -108,14 +106,14 @@ private:
 };
 
 template<RSUIFilterType Type, typename... PropertyTags>
-class RSNGRenderFilterTemplate : public RSNGRenderEffecrTemplate<RSNGRenderFilterBase, Type, PropertyTags...> {
+class RSNGRenderFilterTemplate : public RSNGRenderEffectTemplate<RSNGRenderFilterBase, Type, PropertyTags...> {
 public:
-    using Base = RSNGRenderEffecrTemplate<RSNGRenderFilterBase, Type, PropertyTags...>;
+    using EffectTemplateBase = RSNGRenderEffectTemplate<RSNGRenderFilterBase, Type, PropertyTags...>;
 
-    RSNGRenderFilterTemplate() : Base() {}
+    RSNGRenderFilterTemplate() : EffectTemplateBase() {}
     ~RSNGRenderFilterTemplate() override = default;
     RSNGRenderFilterTemplate(const std::tuple<PropertyTags...>& properties) noexcept
-        : Base(properties) {}
+        : EffectTemplateBase(properties) {}
 
     void GenerateGEVisualEffect() override
     {
@@ -124,11 +122,11 @@ public:
         std::apply([&geFilter](const auto&... propTag) {
                 (RSNGRenderFilterHelper::UpdateVisualEffectParam<std::decay_t<decltype(propTag)>>(
                     geFilter, propTag), ...);
-            }, Base::properties_);
-        RSNGRenderFilterBase::stagingGEFilters_.push_back(geFilter);
+            }, EffectTemplateBase::properties_);
+        RSNGRenderFilterBase::geFilters_.push_back(geFilter);
 
-        if (Base::nextEffect_) {
-            Base::nextEffect_->GenerateGEVisualEffect();
+        if (EffectTemplateBase::nextEffect_) {
+            EffectTemplateBase::nextEffect_->GenerateGEVisualEffect();
         }
     }
 
