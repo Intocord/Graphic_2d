@@ -9,6 +9,12 @@
 namespace OHOS {
 namespace Rosen {
 
+template <typename Derived, typename RenderEffect>
+class RSNGEffectBase;
+
+template <typename Base, RSUIFilterType Type, typename... PropertyTags>
+class RSNGEffectTemplate;
+
 template <typename Derived, size_t EffectCountLimit = 1000>
 class RSNGRenderEffectBase : public std::enable_shared_from_this<Derived> {
 public:
@@ -20,16 +26,6 @@ public:
     virtual void Attach(const std::shared_ptr<RSRenderNode>& node) = 0;
     virtual void Detach(const std::shared_ptr<RSRenderNode>& node) = 0;
     virtual void SetModifierType(RSModifierType inType) = 0;
-
-    inline const std::shared_ptr<Derived>& GetNextEffect() const
-    {
-        return nextEffect_;
-    }
-
-    inline void SetNextEffect(const std::shared_ptr<Derived>& nextEffect) 
-    {
-        nextEffect_ = nextEffect;
-    }
 
 protected:
     [[nodiscard]] virtual bool OnMarshalling(Parcel& parcel) const 
@@ -70,6 +66,16 @@ protected:
         }
     }
 
+    inline const std::shared_ptr<Derived>& GetNextEffect() const
+    {
+        return nextEffect_;
+    }
+
+    inline void SetNextEffect(const std::shared_ptr<Derived>& nextEffect) 
+    {
+        nextEffect_ = nextEffect;
+    }
+
     size_t GetEffectCount() const
     {
         size_t count = 1;
@@ -85,6 +91,12 @@ protected:
     }
 
     std::shared_ptr<Derived> nextEffect_ = nullptr;
+    
+    template <typename U, typename R>
+    friend class RSNGEffectBase;
+
+    template <typename U, RSUIFilterType T, typename... Tags>
+    friend class RSNGEffectTemplate;
 };
 
 template <typename T>
@@ -108,7 +120,7 @@ class RSNGRenderEffectTemplate: public Base {
 public:
     RSNGRenderEffectTemplate() = default;
     virtual ~RSNGRenderEffectTemplate() override = default;
-    RSNGRenderEffectTemplate(const std::tuple<PropertyTags...>& properties) noexcept
+    RSNGRenderEffectTemplate(std::tuple<PropertyTags...> properties) noexcept
         : properties_(std::move(properties)) {}
     RSUIFilterType GetType() const override
     {
@@ -213,6 +225,12 @@ public:
     }
 private:
     std::tuple<PropertyTags...> properties_;
+
+    template <typename U, typename R>
+    friend class RSNGEffectBase;
+
+    template <typename U, RSUIFilterType T, typename... Tags>
+    friend class RSNGEffectTemplate;
 };
 
 } 

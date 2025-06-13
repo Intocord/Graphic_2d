@@ -72,18 +72,6 @@ public:
         return true;
     }
 
-    inline const std::shared_ptr<Derived>& GetNextEffect() const
-    {
-        return nextEffect_;
-    }
-
-    inline void SetNextEffect(const std::shared_ptr<Derived>& nextEffect, std::shared_ptr<RSNode> node)
-    {
-        OnDetach();
-        nextEffect_ = nextEffect;
-        OnAttach(node);
-    }
-
 protected:
     [[nodiscard]] virtual bool OnSetValue(const std::shared_ptr<Derived>& other, std::shared_ptr<RSNode> node) 
     {
@@ -105,6 +93,18 @@ protected:
         if (nextEffect_) {
             nextEffect_->Detach();
         }
+    }
+
+    inline const std::shared_ptr<Derived>& GetNextEffect() const
+    {
+        return nextEffect_;
+    }
+
+    inline void SetNextEffect(const std::shared_ptr<Derived>& nextEffect, std::shared_ptr<RSNode> node)
+    {
+        OnDetach();
+        nextEffect_ = nextEffect;
+        OnAttach(node);
     }
 
     size_t GetEffectCount() const
