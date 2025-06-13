@@ -15,6 +15,8 @@
 
 import effectKit from '@ohos.effectKit';
 import image from '@ohos.multimedia.image';
+import { image } from "@kit.ImageKit";
+import { effectKit } from "@kit.ArkGraphics2D";
 
 
 function main() {
@@ -24,6 +26,15 @@ function main() {
     editable: true,
     pixelFormat: image.PixelMapFormat.BGRA_8888,
   };
+  const color = new ArrayBuffer(96);
+  let opts_1: image.InitializationOptions = {
+  editable: true,
+  pixelFormat: 3,
+  size: {
+    height: 4,
+    width: 6
+  }
+}
   let pixelMap: image.PixelMap = image.createPixelMapSync(opts);
   if (pixelMap == undefined) {
     console.log('Create image.createPixelMapSync failed');
