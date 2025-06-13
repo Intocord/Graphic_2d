@@ -620,10 +620,8 @@ void RSForegroundNGFilterRenderModifier::Update(const std::shared_ptr<RSRenderPr
 
 bool RSForegroundNGFilterRenderModifier::Marshalling(Parcel& parcel)
 {
-    auto renderProperty =
-        std::static_pointer_cast<RSRenderProperty<std::shared_ptr<RSNGRenderFilterBase>>>(property_);
     bool flag = parcel.WriteInt16(static_cast<int16_t>(RSModifierType::FOREGROUND_NG_FILTER)) &&
-        RSMarshallingHelper::Marshalling(parcel, renderProperty);
+        RSMarshallingHelper::Marshalling(parcel, property_);
     if (!flag) {
         ROSEN_LOGE("RSForegroundNGFilterRenderModifier::Marshalling failed");
     }
@@ -648,10 +646,8 @@ void RSBackgroundNGFilterRenderModifier::Update(const std::shared_ptr<RSRenderPr
 
 bool RSBackgroundNGFilterRenderModifier::Marshalling(Parcel& parcel)
 {
-    auto renderProperty =
-        std::static_pointer_cast<RSRenderProperty<std::shared_ptr<RSNGRenderFilterBase>>>(property_);
     bool flag = parcel.WriteInt16(static_cast<int16_t>(RSModifierType::BACKGROUND_NG_FILTER)) &&
-        RSMarshallingHelper::Marshalling(parcel, renderProperty);
+        RSMarshallingHelper::Marshalling(parcel, property_);
     if (!flag) {
         ROSEN_LOGE("RSBackgroundNGFilterRenderModifier::Marshalling failed");
     }
