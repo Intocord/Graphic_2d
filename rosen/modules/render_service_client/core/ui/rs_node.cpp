@@ -1869,19 +1869,11 @@ void RSNode::SetUIBackgroundFilter(const OHOS::Rosen::Filter* backgroundFilter)
         return;
     }
     // To do: generate composed filter here. Now we just set background blur in v1.0.
-    std::shared_ptr<RSNGFilterBase> headFilter = nullptr;
+    std::shared_ptr<RSUIFilter> uiFilter = std::make_shared<RSUIFilter>();
     auto filterParas = backgroundFilter->GetAllPara();
     for (auto it = filterParas.begin(); it != filterParas.end(); ++it) {
         auto filterPara = *it;
         if (filterPara == nullptr) {
-            continue;
-        }
-        if (auto curFilter = RSNGFilterBase::Create(filterPara)) {
-            if (headFilter) {
-                headFilter->Append(curFilter);
-            } else {
-                headFilter = curFilter; // init headFilter
-            }
             continue;
         }
         switch (filterPara->GetParaType()) {
@@ -1903,12 +1895,72 @@ void RSNode::SetUIBackgroundFilter(const OHOS::Rosen::Filter* backgroundFilter)
                 SetWaterRippleParams(params, progress);
                 break;
             }
+            case FilterPara::DISPLACEMENT_DISTORT : {
+                auto distortProperty = std::make_shared<RSUIDispDistortFilterPara>();
+                auto filterDistortPara = std::static_pointer_cast<DisplacementDistortPara>(filterPara);
+                distortProperty->SetDisplacementDistort(filterDistortPara);
+                uiFilter->Insert(distortProperty);
+                break;
+            }
+            case FilterPara::COLOR_GRADIENT : {
+                auto filterColorGradientPara = std::static_pointer_cast<ColorGradientPara>(filterPara);
+                auto colorGradientProperty = std::make_shared<RSUIColorGradientFilterPara>();
+                colorGradientProperty->SetColorGradient(filterColorGradientPara);
+                uiFilter->Insert(colorGradientProperty);
+                break;
+            }
+            case FilterPara::EDGE_LIGHT: {
+                auto edgeLightProperty = std::make_shared<RSUIEdgeLightFilterPara>();
+                auto filterEdgeLightPara = std::static_pointer_cast<EdgeLightPara>(filterPara);
+                edgeLightProperty->SetEdgeLight(filterEdgeLightPara);
+                uiFilter->Insert(edgeLightProperty);
+                break;
+            }
+            case FilterPara::DISPERSION: {
+                auto dispersionProperty = std::make_shared<RSUIDispersionFilterPara>();
+                auto filterDispersionPara = std::static_pointer_cast<DispersionPara>(filterPara);
+                dispersionProperty->SetDispersion(filterDispersionPara);
+                uiFilter->Insert(dispersionProperty);
+                break;
+            }
             default:
                 break;
         }
     }
-    if (headFilter) {
-        SetBackgroundNGFilter(headFilter);
+    if (!uiFilter->GetAllTypes().empty()) {
+        SetBackgroundUIFilter(uiFilter);
+    }
+}
+
+void RSNode::SetBackgroundUIFilter(const std::shared_ptr<RSUIFilter> backgroundFilter)
+{
+    if (!backgroundFilter) {
+        ROSEN_LOGE("RSNode::SetBackgroundUIFilter background RSUIFilter is nullptr");
+        return;
+    }
+
+    bool shouldAdd = true;
+    std::shared_ptr<RSUIFilter> oldProperty = nullptr;
+    CHECK_FALSE_RETURN(CheckMultiThreadAccess(__func__));
+    auto iter = propertyModifiers_.find(RSModifierType::BACKGROUND_UI_FILTER);
+    if (iter != propertyModifiers_.end() && iter->second != nullptr) {
+        auto oldRsPro = std::static_pointer_cast<RSProperty<std::shared_ptr<RSUIFilter>>>(
+            iter->second->GetProperty());
+        if (oldRsPro) {
+            oldProperty = oldRsPro->Get();
+        }
+        if (oldProperty && backgroundFilter->IsStructureSame(oldProperty)) {
+            shouldAdd = false;
+            oldProperty->SetValue(backgroundFilter);
+            return;
+        }
+    }
+
+    if (shouldAdd) {
+        auto rsProperty = std::make_shared<RSProperty<std::shared_ptr<RSUIFilter>>>(backgroundFilter);
+        auto propertyModifier = std::make_shared<RSBackgroundUIFilterModifier>(rsProperty);
+        propertyModifiers_.emplace(RSModifierType::BACKGROUND_UI_FILTER, propertyModifier);
+        AddModifier(propertyModifier);
     }
 }
 

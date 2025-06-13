@@ -4180,6 +4180,20 @@ HWTEST_F(RSNodeTest, SetUIBackgroundFilter, TestSize.Level1)
 }
 
 /**
+ * @tc.name: SetBackgroundUIFilter
+ * @tc.desc: test results of SetBackgroundUIFilter
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSNodeTest, SetBackgroundUIFilter, TestSize.Level1)
+{
+    auto rsNode = RSCanvasNode::Create();
+    auto backgroundFilter = std::make_shared<RSUIFilter>();
+
+    rsNode->SetBackgroundUIFilter(backgroundFilter);
+    EXPECT_FALSE(rsNode->propertyModifiers_.empty());
+}
+
+/**
  * @tc.name: GetProperty
  * @tc.desc: test results of GetProperty
  * @tc.type: FUNC

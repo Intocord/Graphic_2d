@@ -1133,6 +1133,9 @@ public:
      */
     void SetVisualEffect(const VisualEffect* visualEffect);
 
+    void SetBackgroundUIFilter(const std::shared_ptr<RSUIFilter> backgroundFilter);
+    void SetForegroundUIFilter(const std::shared_ptr<RSUIFilter> foregroundFilter);
+
     /**
      * @brief Sets the foreground effect radius.
      *
@@ -1984,7 +1987,7 @@ private:
     friend class RSModifierExtractor;
     friend class RSModifier;
     friend class RSBackgroundUIFilterModifier;
-    friend class RSForegroundNGFilterModifier;
+    friend class RSForegroundUIFilterModifier;
     friend class RSKeyframeAnimation;
     friend class RSInterpolatingSpringAnimation;
     friend class RSImplicitCancelAnimationParam;

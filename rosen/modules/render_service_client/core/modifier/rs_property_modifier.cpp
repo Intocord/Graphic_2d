@@ -204,6 +204,34 @@ RSModifierType RSBackgroundUIFilterModifier::GetModifierType() const
     return RSModifierType::BACKGROUND_UI_FILTER;
 }
 
+RSForegroundUIFilterModifier::RSForegroundUIFilterModifier(const std::shared_ptr<RSPropertyBase>& property)
+    : RSForegroundModifier(property, RSModifierType::FOREGROUND_UI_FILTER)
+{}
+
+std::shared_ptr<RSRenderModifier> RSForegroundUIFilterModifier::CreateRenderModifier() const
+{
+    auto stagingProperty = std::static_pointer_cast<RSProperty<std::shared_ptr<RSUIFilter>>>(property_);
+    if (!stagingProperty) {
+        return nullptr;
+    }
+    auto stagingValue = stagingProperty->Get();
+    if (!stagingValue) {
+        return nullptr;
+    }
+    auto id = stagingProperty->GetId();
+    auto renderProperty = stagingValue->CreateRenderProperty(id);
+    if (!renderProperty) {
+        return nullptr;
+    }
+    auto renderModifier = std::make_shared<RSForegroundUIFilterRenderModifier>(renderProperty);
+    return renderModifier;
+}
+
+RSModifierType RSForegroundUIFilterModifier::GetModifierType() const
+{
+    return RSModifierType::FOREGROUND_UI_FILTER;
+}
+
 RSForegroundNGFilterModifier::RSForegroundNGFilterModifier(const std::shared_ptr<RSPropertyBase>& property)
     : RSForegroundModifier(property, RSModifierType::FOREGROUND_NG_FILTER)
 {}

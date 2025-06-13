@@ -1051,6 +1051,15 @@ protected:
     std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override;
 };
 
+class RSC_EXPORT RSForegroundUIFilterModifier : public RSForegroundModifier {
+public:
+    explicit RSForegroundUIFilterModifier(const std::shared_ptr<RSPropertyBase>& property);
+    virtual ~RSForegroundUIFilterModifier() = default;
+protected:
+    RSModifierType GetModifierType() const override;
+    std::shared_ptr<RSRenderModifier> CreateRenderModifier() const override;
+};
+
 class RSC_EXPORT RSForegroundNGFilterModifier : public RSForegroundModifier {
 public:
     explicit RSForegroundNGFilterModifier(const std::shared_ptr<RSPropertyBase>& property);
