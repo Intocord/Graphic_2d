@@ -257,7 +257,8 @@ void RecordStop(std::shared_ptr<RenderServiceClientRenderProfilerDemo> profilerT
     sleep(1);
 }
 
-void ReplayStart(std::shared_ptr<RenderServiceClientRenderProfilerDemo> profilerThread)
+void ReplayStart(std::shared_ptr<RenderServiceClientRenderProfilerDemo> profilerThread,
+    std::string ohrFile)
 {
     // 命令示例 ./demo replay_start -f filePath
     if (access("/data/service/el0/render_service/stop_replaying", F_OK) == 0) {
@@ -265,7 +266,6 @@ void ReplayStart(std::shared_ptr<RenderServiceClientRenderProfilerDemo> profiler
     }
     profilerThread->Stop();
     profilerThread->Start();
-    std::string ohrFile = argv[3];
     profilerThread->SendCommand("rsrecord_replay_prepare a -f " + ohrFile);
     std::cout << "rsrecord_replay_prepare in progress" << std::endl;
     const int sleepSeconds = 2;
@@ -319,6 +319,7 @@ int main(int argc, char * argv[])
     } else if (cmdType == "record_stop") {
         RecordStop(profilerThread);
     } else if (cmdType == "replay_start") {
+        std::string ohrFile = argv[3];
         ReplayStart(profilerThread);
     } else if (cmdType == "replay_stop") {
         ReplayStop(profilerThread);
