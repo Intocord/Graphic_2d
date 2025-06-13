@@ -33,6 +33,7 @@ enum class RSUIFilterType : int16_t {
 
     EDGE_LIGHT,
     BEZIER_WARP,
+    CONTENT_LIGHT,
     DISPERSION,
 
     AIBAR,
@@ -122,6 +123,11 @@ enum class RSUIFilterType : int16_t {
     RADIAL_GRADIENT_MASK_RADIUSY, // float
     RADIAL_GRADIENT_MASK_COLORS, // vector<float>
     RADIAL_GRADIENT_MASK_POSITIONS, // vector<float>
+
+    // contentLight value type
+    LIGHT_POSITION,
+    LIGHT_COLOR,
+    LIGHT_INTENSITY,
 };
 
 namespace Drawing {
