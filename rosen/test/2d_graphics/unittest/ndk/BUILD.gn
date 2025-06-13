@@ -53,6 +53,7 @@ ohos_unittest("2d_graphics_ndk_test") {
     "drawing_text_lineTypography_test.cpp",
     "drawing_text_line_test.cpp",
     "drawing_text_run_test.cpp",
+    "drawing_text_style_copy.cpp",
     "drawing_text_typography_alignment_test.cpp",
     "drawing_text_typography_paint_attribute_test.cpp",
     "drawing_text_typography_strut_style_test.cpp",
@@ -99,8 +100,8 @@ ohos_unittest("2d_graphics_ndk_test") {
     "$graphic_2d_root/rosen/modules/2d_graphics/drawing_ndk:native_drawing_ndk",
     "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
     "$graphic_2d_root/rosen/modules/render_service_client:librender_service_client",
-    "$rosen_text_root:rosen_text",
     "$graphic_2d_root/utils/color_manager/ndk:libnative_color_space_manager",
+    "$rosen_text_root:rosen_text",
   ]
 
   subsystem_name = "graphic"
