@@ -744,6 +744,8 @@ void RSMainThread::Init()
     RSLuminanceControl::Get().Init();
     RS_LOGI("RSColorTemperature init");
     RSColorTemperature::Get().Init();
+    auto retCode = system::SetParameter("debug.swap.buffer.with.damage", "1");
+    RS_LOGI("RSMainThread::Init debug.swap.buffer.with.damage ret=%{public}d", retCode);
     // used to force refresh screen when cct is updated
     std::function<void()> refreshFunc = []() {
         RSMainThread::Instance()->SetDirtyFlag();
