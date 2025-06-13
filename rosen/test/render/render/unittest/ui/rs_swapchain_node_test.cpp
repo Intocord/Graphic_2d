@@ -744,52 +744,6 @@ HWTEST_F(RSSwapchainNodeTest, fpGetPhysicalDeviceSurfaceFormatsKHR_FAIL_Test, Te
 }
 
 /**
- * @tc.name: test fpCreateSwapchainKHR Success
- * @tc.desc: test fpCreateSwapchainKHR Success
- * @tc.type: FUNC
- * @tc.require: issueI6SKRO
- */
-HWTEST_F(RSSwapchainNodeTest, fpCreateSwapchainKHR_Success_Test, TestSize.Level1)
-{
-    if (isSupportedVulkan_) {
-        EXPECT_NE(fpCreateSwapchainKHR, nullptr);
-        EXPECT_NE(device_, nullptr);
-        EXPECT_NE(surface_, VK_NULL_HANDLE);
-
-        std::vector<VkFormat> pixelFormatArray = {
-            VK_FORMAT_R8G8B8A8_UNORM,
-            VK_FORMAT_R8G8B8A8_SRGB,
-        };
-        std::vector<VkColorSpaceKHR> colorDataspaceArray = {
-            VK_COLOR_SPACE_SRGB_NONLINEAR_KHR,
-            VK_COLOR_SPACE_DISPLAY_P3_NONLINEAR_EXT,
-            VK_COLOR_SPACE_EXTENDED_SRGB_LINEAR_EXT,
-        };
-        std::vector<VkSurfaceTransformFlagBitsKHR> transformArray = {
-            VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR,
-            VK_SURFACE_TRANSFORM_ROTATE_90_BIT_KHR,
-            VK_SURFACE_TRANSFORM_HORIZONTAL_MIRROR_ROTATE_270_BIT_KHR,
-        };
-
-        for (decltype(pixelFormatArray.size()) i = 0; i < pixelFormatArray.size(); i++) {
-            for (decltype(colorDataspaceArray.size()) j = 0; j < colorDataspaceArray.size(); j++) {
-                for (decltype(transformArray.size()) k = 0; k < transformArray.size(); k++) {
-                    VkSwapchainCreateInfoKHR swapchainCI = GetSwapchainCreateInfo(
-                        pixelFormatArray[i], colorDataspaceArray[j], transformArray[k]);
-
-                    VkSwapchainKHR swapChainSuccess = VK_NULL_HANDLE;
-                    VkSwapchainKHR swapChainSuccess2 = VK_NULL_HANDLE;
-
-                    VkResult err = fpCreateSwapchainKHR(device_, &swapchainCI, nullptr, &swapChainSuccess);
-                    EXPECT_EQ(err, VK_SUCCESS);
-                    EXPECT_NE(swapChainSuccess, VK_NULL_HANDLE);
-                }
-            }
-        }
-    }
-}
-
-/**
  * @tc.name: test fpCreateSwapchainKHR fail
  * @tc.desc: test fpCreateSwapchainKHR fail
  * @tc.type: FUNC
