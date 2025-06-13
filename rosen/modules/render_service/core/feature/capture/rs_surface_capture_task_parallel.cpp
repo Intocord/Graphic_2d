@@ -68,6 +68,21 @@ inline void DrawCapturedImg(Drawing::Image& image,
     surface.FlushAndSubmit(true);
 }
 #endif
+
+uint32_t PixelMapSamplingDump(std::unique_ptr<Media::PixelMap>& pixelmap, int32_t x, int32_t y)
+{
+    if (pixelmap == nullptr) {
+        RS_LOGE("PixelMapSamplingDump fail, pixelmap is nullptr");
+        return 0;
+    }
+    if (x < 0 || x >= pixelmap->GetWidth() || y < 0 || y >= pixelmap->GetHeight()) {
+        RS_LOGE("PixelMapSamplingDump fail, x or y is invalid");
+        return 0;
+    }
+    uint32_t pixel = 0;
+    pixelmap->ReadPixel({x, y}, pixel);
+    return pixel;
+}
 }
 
 void RSSurfaceCaptureTaskParallel::CheckModifiers(NodeId id, bool useCurWindow)
@@ -116,8 +131,8 @@ void RSSurfaceCaptureTaskParallel::Capture(sptr<RSISurfaceCaptureCallback> callb
     }
 
     if (rsCapturePixelMap == nullptr) {
-            RS_LOGE(
-            "RSSurfaceCaptureTaskParallel::Capture nodeId:[%{public}" PRIu64 "], callback is nullptr", captureParam.id);
+        RS_LOGE(
+        "RSSurfaceCaptureTaskParallel::Capture nodeId:[%{public}" PRIu64 "], callback is nullptr", captureParam.id);
         return;
     }
     std::shared_ptr<RSSurfaceCaptureTaskParallel> captureHandle =
@@ -294,18 +309,18 @@ bool RSSurfaceCaptureTaskParallel::Run(
 #endif
     RSSurfaceRenderParams* curNodeParams = nullptr;
     std::shared_ptr<Drawing::Surface> surface = nullptr;
-    if (rsCapturePixelMap_ && rsCapturePixelMap_->pixelmap_) {
+    if (rsCapturePixelMap_ && rsCapturePixelMap_->pixelMap_) {
         RS_TRACE_NAME("RSSurfaceCaptureTaskParallel::TakeSurfaceCapture OnCapture SDR");
-        surface = CreateSurface(rsCapturePixelMap_->pixelmap_, colorSpace_);
+        surface = CreateSurface(rsCapturePixelMap_->pixelMap_, colorSpace_);
         if (!OnCapture(surface, captureParam, curNodeParams)) {
             RS_LOGE("RSSurfaceCaptureTaskParallel::run capture sdr failed!");
             return false;
         }
     }
     std::shared_ptr<Drawing::Surface> hdrSurface = nullptr;
-    if (rsCaptureHDRPixelMap_ && rsCaptureHDRPixelMap_->pixelmap_) {
+    if (rsCaptureHDRPixelMap_ && rsCaptureHDRPixelMap_->pixelMap_) {
         RS_TRACE_NAME("RSSurfaceCaptureTaskParallel::TakeSurfaceCapture OnCapture HDR");
-        hdrSurface = CreateSurface(rsCaptureHDRPixelMap_->pixelmap_, hdrColorSpace_, true);
+        hdrSurface = CreateSurface(rsCaptureHDRPixelMap_->pixelMap_, hdrColorSpace_, true);
         if (!OnCapture(hdrSurface, captureParam, curNodeParams, true)) {
             RS_LOGE("RSSurfaceCaptureTaskParallel::run capture hdr failed!");
             return false;
@@ -320,8 +335,8 @@ bool RSSurfaceCaptureTaskParallel::Run(
     bool isEnableFeature = GetFeatureParamValue("CaptureConfig",
         &CaptureBaseParam::IsSnapshotWithDMAEnabled).value_or(false);
     if (snapshotDmaEnabled && isEnableFeature) {
-        if (rsCaptureHDRPixelMap_ == nullptr || rsCaptureHDRPixelMap_->pixelmap_ == nullptr) {
-            auto copytask = CreateSurfaceSyncCopyTask(surface, std::move(rsCapturePixelMap_->pixelmap_),
+        if (rsCaptureHDRPixelMap_ == nullptr || rsCaptureHDRPixelMap_->pixelMap_ == nullptr) {
+            auto copytask = CreateSurfaceSyncCopyTask(surface, std::move(rsCapturePixelMap_->pixelMap_),
                 nodeId_, captureConfig_, callback, finalRotationAngle_);
             if (!copytask) {
                 RS_LOGE("RSSurfaceCaptureTaskParallel::Run: create capture task failed!");
@@ -340,14 +355,14 @@ bool RSSurfaceCaptureTaskParallel::Run(
         RS_LOGD("RSSurfaceCaptureTaskParallel::Run: create capture task end");
         return true;
     } else {
-        if (rsCapturePixelMap_->pixelmap_) {
-            if (!CopySurfaceDataToPixelMap(surface, rsCapturePixelMap_->pixelmap_, colorSpace_)) {
+        if (rsCapturePixelMap_->pixelMap_) {
+            if (!CopySurfaceDataToPixelMap(surface, rsCapturePixelMap_->pixelMap_, colorSpace_)) {
                 RS_LOGE("RSSurfaceCaptureTaskParallel::Run: CopySurfaceDataToPixelMap sdr failed");
                 return false;
             }
         }
-        if (rsCaptureHDRPixelMap_->pixelmap_) {
-            if (!CopySurfaceDataToPixelMap(hdrSurface, rsCaptureHDRPixelMap_->pixelmap_, hdrColorSpace_)) {
+        if (rsCaptureHDRPixelMap_->pixelMap_) {
+            if (!CopySurfaceDataToPixelMap(hdrSurface, rsCaptureHDRPixelMap_->pixelMap_, hdrColorSpace_)) {
                 RS_LOGE("RSSurfaceCaptureTaskParallel::Run: CopySurfaceDataToPixelMap hdr failed");
                 return false;
             }
@@ -386,18 +401,18 @@ void RSSurfaceCaptureTaskParallel::RotatePixelAndOnCallBack(sptr<RSISurfaceCaptu
 {
     std::unique_ptr<Media::PixelMap> sdr = nullptr;
     std::unique_ptr<Media::PixelMap> hdr = nullptr;
-    if (finalRotationAngle_ && pixelmap && pixelmap->pixelmap_) {
-        pixelmap->pixelmap_->rotate(finalRotationAngle_);
+    if (finalRotationAngle_ && pixelmap && pixelmap->pixelMap_) {
+        pixelmap->pixelMap_->rotate(finalRotationAngle_);
         // To get dump image
         // execute "param set rosen.dumpsurfacetype.enabled 3 && setenforce 0"
-        RSBaseRenderUtil::WritePixelMapToPng(*pixelmap->pixelmap_);
-        sdr = std::move(pixelmap->pixelmap_);
+        RSBaseRenderUtil::WritePixelMapToPng(*pixelmap->pixelMap_);
+        sdr = std::move(pixelmap->pixelMap_);
         RS_LOGD("RSSurfaceCaptureTaskParallel::Run CaptureTask make a pixleMap with colorSpaceName: %{public}d",
-            pixelmap->pixelmap_->InnerGetGrColorSpace().GetColorSpaceName());
+            pixelmap->pixelMap_->InnerGetGrColorSpace().GetColorSpaceName());
     }
-    if (finalRotationAngle_ && hdrPixelmap && hdrPixelmap->pixelmap_) {
-        hdrPixelmap->pixelmap_->rotate(finalRotationAngle_);
-        hdr = std::move(hdrPixelmap->pixelmap_);
+    if (finalRotationAngle_ && hdrPixelmap && hdrPixelmap->pixelMap_) {
+        hdrPixelmap->pixelMap_->rotate(finalRotationAngle_);
+        hdr = std::move(hdrPixelmap->pixelMap_);
     }
     callback->OnSurfaceCaptureHDR(nodeId_, captureConfig_, sdr.get(), hdr.get());
 }
@@ -684,6 +699,9 @@ void RSSurfaceCaptureTaskParallel::AddBlur(
             }
             auto tmpImg = std::make_shared<Drawing::Image>();
             DrawCapturedImg(*tmpImg, *surface, backendTexture, textureOrigin, bitmapFormat);
+            RS_LOGI("RSSurfaceCaptureTaskParallel::Capture DMA capture success nodeId:[%{public}]" PRIu64
+                "], pixelMap width: %{public}d, height: %{public}d",
+                id, pixelmap->GetWidth(), pixelmap->GetHeight());
         } else {
 #else
         {
@@ -707,9 +725,20 @@ void RSSurfaceCaptureTaskParallel::AddBlur(
         RSUniRenderUtil::FlushDmaSurfaceBuffer(pixelmap.get());
         // To get dump image
         // execute "param set rosen.dumpsurfacetype.enabled 3 && setenforce 0"
+        RS_LOGI("RSSurfaceCaptureTaskParallel: CopyDataToPixelMap PixelMapSamplingDump TopCenter: ARGB-0x%{public}x, "
+                "LeftCenter: ARGB-0x%{public}x, Center: ARGB-0x%{public}x, RightCenter: ARGB-0x%{public}x, "
+                "BottomCenter: ARGB-0x%{public}x",
+                PixelMapSamplingDump(pixelmap, pixelmap->GetWidth() / 2, 0),
+                PixelMapSamplingDump(pixelmap, 0, pixelmap->GetHeight() / 2),
+                PixelMapSamplingDump(pixelmap, pixelmap->GetWidth() / 2, pixelmap->GetHeight() / 2),
+                PixelMapSamplingDump(pixelmap, pixelmap->GetWidth() - 1, pixelmap->GetHeight() / 2),
+                PixelMapSamplingDump(pixelmap, pixelmap->GetWidth() / 2, pixelmap->GetHeight() - 1));
         RSBaseRenderUtil::WritePixelMapToPng(*pixelmap);
         pixelmap->SetMemoryName("RSSurfaceCaptureForClient");
         callback->OnSurfaceCapture(id, captureConfig, pixelmap.get());
+        RS_LOGI("RSSurfaceCaptureTaskParallel::Capture capture success nodeId:[%{public}]" PRIu64
+            "], pixelMap width: %{public}d, height: %{public}d",
+            id, pixelmap->GetWidth(), pixelmap->GetHeight());
         RSBackgroundThread::Instance().CleanGrResource();
         RSUniRenderUtil::ClearNodeCacheSurface(
             std::move(std::get<0>(*wrapperSf)), nullptr, UNI_MAIN_THREAD_INDEX, 0);
@@ -843,11 +872,11 @@ std::function<void()> RSSurfaceCaptureTaskParallel::CreateHdrSurfaceSyncCopyTask
         }
     }
     auto wrapper = std::make_shared<WrapperPara>();
-    wrapper->pixelMap = std::move(rsCapturePixelMap_->pixelmap_);
+    wrapper->pixelMap = std::move(rsCapturePixelMap_->pixelMap_);
     wrapper->surface = surface;
     wrapper->backendTexture = backendTexture;
     auto hdrWrapper = std::make_shared<WrapperPara>();
-    hdrWrapper->pixelMap = std::move(rsCaptureHDRPixelMap_->pixelmap_);
+    hdrWrapper->pixelMap = std::move(rsCaptureHDRPixelMap_->pixelMap_);
     hdrWrapper->surface = hdrSurface;
     hdrWrapper->backendTexture = backendHdrTexture;
     std::function<void()> copytask = [wrapper, hdrWrapper, para, callback]() -> void {
@@ -945,8 +974,8 @@ sptr<SurfaceBuffer> DmaMem::GetSurfaceBuffer(Drawing::ImageInfo& dstInfo,
             RS_LOGE("DmaMem::GetSurfaceBuffer nativeBuffer is nullptr");
             return nullptr;
         }
-        SurfaceBuffer* sbBuffer = static_cast<SurfaceBuffer*>(nativeBuffer);
-        Sptr<SurfaceBuffer> surfaceBuffer(sbBuffer);
+        SurfaceBuffer* surfaceBufferRawptr = static_cast<SurfaceBuffer*>(nativeBuffer);
+        Sptr<SurfaceBuffer> surfaceBuffer(surfaceBufferRawptr);
         return surfaceBuffer;
     }
     return DmaMemAlloc(info, pixelMap, isHdrPixelMap);

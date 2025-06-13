@@ -86,7 +86,7 @@ public:
 #endif
 
     bool CreateResources();
-    bool CreateResourcesForClientPixelMap(const std::shared_ptr<RSRenderNode>& node);
+
     bool Run(sptr<RSISurfaceCaptureCallback> callback, const RSSurfaceCaptureParam& captureParam);
     std::shared_ptr<RSSurfaceRenderNode> GetCaptureSurfaceNode(const std::shared_ptr<RSRenderNode>& node);
 
@@ -113,6 +113,8 @@ private:
 #endif
     void RotatePixelAndOnCallBack(sptr<RSISurfaceCaptureCallback> callback,
         std::shared_ptr<RSCapturePixelMap> pixelmap, std::shared_ptr<RSCapturePixelMap> hdrPixelmap);
+
+    bool CreateResourcesForClientPixelMap(const std::shared_ptr<RSRenderNode>& node);
 
     void AddBlur(RSPaintFilterCanvas& canvas, const std::shared_ptr<Drawing::Surface>& surface, float blurRadius);
 
