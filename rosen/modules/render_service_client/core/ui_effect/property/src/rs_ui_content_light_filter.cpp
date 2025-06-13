@@ -105,14 +105,14 @@ bool RSUIContentLightFilterPara::CreateRenderFilterLightPosition(
 bool RSUIContentLightFilterPara::CreateRenderFilterLightColor(
     const std::shared_ptr<RSRenderContentLightFilterPara>& frProperty, const RSUIFilterType type)
 {
-    auto specifiedProperty = std::static_pointer_cast<RSAnimatableProperty<Vector3f>>(
+    auto specifiedProperty = std::static_pointer_cast<RSAnimatableProperty<Vector4f>>(
         GetRSProperty(type));
     if (specifiedProperty == nullptr) {
         ROSEN_LOGE("RSUIContentLightFilterPara::CreateRenderFilterLightColor not found %{public}d",
             static_cast<int>(type));
         return false;
     }
-    auto renderProperty = std::make_shared<RSRenderAnimatableProperty<Vector3f>>(
+    auto renderProperty = std::make_shared<RSRenderAnimatableProperty<Vector4f>>(
         specifiedProperty->Get(), specifiedProperty->GetId(), RSPropertyType::VECTOR4F);
     frProperty->Setter(type, renderProperty);
     return true;
