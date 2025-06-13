@@ -95,7 +95,8 @@ std::shared_ptr<RSCanvasRenderNode> RSRenderNodeAllocator::CreateRSCanvasRenderN
 
 RSRenderNodeAllocator::DrawablePtr RSRenderNodeAllocator::CreateRSRenderNodeDrawable(
     std::shared_ptr<const RSRenderNode> node,
-    std::function<DrawablePtr(std::shared_ptr<const RSRenderNode> node, DrawablePtr front)> generator)
+    std::function<RSRenderNodeAllocator::DrawablePtr(std::shared_ptr<const RSRenderNode> node,
+        RSRenderNodeAllocator::DrawablePtr front)> generator)
 {
     drawableAllocatorSpinlock_.lock();
     if (drawableAllocator_.empty()) {
