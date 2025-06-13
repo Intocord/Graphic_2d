@@ -39,7 +39,7 @@ RSCanvasRenderNodeDrawable::RSCanvasRenderNodeDrawable(std::shared_ptr<const RSR
 RSRenderNodeDrawable::Ptr RSCanvasRenderNodeDrawable::OnGenerate(std::shared_ptr<const RSRenderNode> node)
 {
     auto generator = [] (std::shared_ptr<const RSRenderNode> node,
-        RSRenderNodeAllocator::DrawablePtr front) -> RSRenderNodeAllocator::DrawablePtr{
+        RSRenderNodeAllocator::DrawablePtr front) -> RSRenderNodeAllocator::DrawablePtr {
             if (front != nullptr) {
                 return new (front)RSCanvasRenderNodeDrawable(std::move(node));
             }
