@@ -266,7 +266,8 @@ int main(int argc, char * argv[])
         // 命令示例 ./demo record_stop
         profilerThread->SendCommand("rsrecord_stop");
         std::cout << "Record stopped!" << std::endl;
-        std::ofstream stopFlag("/data/service/el0/render_service/stop_recording"); // 创建停止录制标志文件
+         // 创建停止录制标志文件
+        std::ofstream stopFlag("/data/service/el0/render_service/stop_recording");
         stop_flag.close();
         sleep(1);
     } else if (cmdType == "replay_start") {
