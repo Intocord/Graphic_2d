@@ -9,12 +9,6 @@
 namespace OHOS {
 namespace Rosen {
 
-template <typename Derived, typename RenderEffect>
-class RSNGEffectBase;
-
-template <typename Base, RSUIFilterType Type, typename... PropertyTags>
-class RSNGEffectTemplate;
-
 template <typename Derived, size_t EffectCountLimit = 1000>
 class RSNGRenderEffectBase : public std::enable_shared_from_this<Derived> {
 public:
