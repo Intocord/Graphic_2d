@@ -36,7 +36,8 @@ struct AniColorPickerAsyncContext {
     std::shared_ptr<AniColorPicker> rColorPicker = {nullptr};
 }
 
-static void GetMainColorExecute(ani_env* env, ani_status status, void* data){
+static void GetMainColorExecute(ani_env* env, ani_status status, void* data)
+{
     ani_object context = static_cast<AniColorPickerAsyncContext*>(data);
 
     if (context->errorMsg != nullptr) {
@@ -55,7 +56,8 @@ static void GetMainColorExecute(ani_env* env, ani_status status, void* data){
     context->status = errorCode == SUCCESS ? SUCCESS : ERROR;
 }
 
-static void GetMainColorComplete(ani_env* env, ani_status status, void* data) {
+static void GetMainColorComplete(ani_env* env, ani_status status, void* data)
+{
     ani_object res {};
     env->GetUndefined(&res);
     ani_object context = static_cast<AniColorPickerAsyncContext*>(data);
@@ -70,11 +72,8 @@ static void GetMainColorComplete(ani_env* env, ani_status status, void* data) {
     CommonCallbackRoutine(env, context, res);
 }
 
-void AniColorPicker::CommonCallbackRoutine(ani_env* env, ColorPickerAsyncContext*& asyncContext, const ani_object& valueParam)
-{
-    UIEFFECT_NAPI_CHECK_RET_VOID_D(asyncContext != nullptr,
-        UIEFFECT_LOG_E("CommonCallbackRoutine ColorPickerAsyncContext is nullptr"));
-    
+static void CommonCallbackRoutine(ani_env* env, ColorPickerAsyncContext*& asyncContext, const ani_object& valueParam)
+{   
     ani_object result[2] = {nullptr, nullptr};
     ani_object callback {};
     ani_object retVal {};
@@ -87,7 +86,7 @@ void AniColorPicker::CommonCallbackRoutine(ani_env* env, ColorPickerAsyncContext
     } else if (asyncContext->errorMsg != nullptr) {
         result[0] = asyncContext->errorMsg;
     } else {
-        env->napi_create_string_utf8("Internal error", 14U, &result[0]);
+        env->String_NewUTF8("Internal error", 14U, &result[0]);
     }
 
     if (asyncContext->deferred != nullptr) {
@@ -109,41 +108,6 @@ void AniColorPicker::CommonCallbackRoutine(ani_env* env, ColorPickerAsyncContext
     delete asyncContext;
     asyncContext = nullptr;
 }
-
-static void GetMainColorExecute(ani_env* env, ani_status status, void* data){
-    ani_object context = static_cast<AniColorPickerAsyncContext*>(data);
-
-    if (context->errorMsg != nullptr) {
-        context->status = ERROR;
-        EFFECT_LOG_E("GetMainColorExecute mismatch args");
-        return;
-    }
-
-    if (context->colorPicker == nullptr) {
-        context->status = ERROR;
-        EFFECT_LOG_E("GetMainColorExecute colorPicker is nullptr");
-        return;
-    }
-    
-    uint32_t errorCode = context->rColorPicker->GetMainColor(context->color);
-    context->status = errorCode == SUCCESS ? SUCCESS : ERROR;
-}
-
-static void GetMainColorComplete(ani_env* env, ani_status status, void* data) {
-    ani_object res {};
-    env->GetUndefined(&res);
-    ani_object context = static_cast<AniColorPickerAsyncContext*>(data);
-    if (context->errorMsg != nullptr) {
-        context->status = ERROR;
-        EFFECT_LOG_E("GetMainColorComplete mismatch args");
-        return;
-    }
-    if (context->status == SUCCESS) {
-        res = BuildColor(env, context->color);
-    }
-    CommonCallbackRoutine(env, context, res);
-}
-
 
 ani_object AniColorPicker::GetMainColor(ani_env* env, const ani_callback_info& info)
 {
@@ -183,7 +147,6 @@ static ani_object BuildColor(ani_env* env, ani_object color);
 ani_object AniColorPicker::GetMainColorSync(ani_env* env, ani_object obj)
 {
     ani_object retVal {};
-    
     AniColorPicker* colorPicker = nullptr;
     ani_long nativePtr;
     if (ANI_OK != env->Object_GetField_Long(obj, "nativeColorPicker", &nativePtr)) {
@@ -196,11 +159,9 @@ ani_object AniColorPicker::GetMainColorSync(ani_env* env, ani_object obj)
         UIEFFECT_LOG_E("GetMainColorSync: nativeColorPicker 为空");
         return retVal;
     }
-    
     uint32_t errorCode = ERR_EFFECT_INVALID_VALUE;
     ColorManager::Color color;
     errorCode = colorPicker->GetMainColor(color);
-
     if (errorCode == SUCCESS) {
         retVal = BuildColor(env, color);
     } else {
@@ -289,7 +250,8 @@ ani_object AniColorPicker::GetHighestSaturationColor(ani_env* env, ani_object ob
     }
 }
 
-ani_object BuildColor(ani_env* env, ani_object color){
+ani_object BuildColor(ani_env* env, ani_object color)
+{
     ani_object result {};
     ani_object clrRed {};
     ani_object clrGreen {};
@@ -319,39 +281,6 @@ ani_object BuildColor(ani_env* env, ani_object color){
 
     return result;
 }
-
-
-ani_object AniColorPicker::GetMainColorSync(ani_env* env, ani_object obj)
-{
-    ani_object retVal {};
-    
-    AniColorPicker* colorPicker = nullptr;
-    ani_long nativePtr;
-    if (ANI_OK != env->Object_GetField_Long(obj, "nativeColorPicker", &nativePtr)) {
-        UIEFFECT_LOG_E("GetMainColorSync: 获取 nativeColorPicker 失败");
-        return retVal;
-    }
-    colorPicker = reinterpret_cast<AniColorPicker*>(nativePtr);
-    
-    if (colorPicker == nullptr) {
-        UIEFFECT_LOG_E("GetMainColorSync: nativeColorPicker 为空");
-        return retVal;
-    }
-    
-    uint32_t errorCode = ERR_EFFECT_INVALID_VALUE;
-    ColorManager::Color color;
-    errorCode = colorPicker->GetMainColor(color);
-
-    if (errorCode == SUCCESS) {
-        retVal = BuildColor(env, color);
-    } else {
-        env->GetUndefined(&retVal);
-    }
-    
-    return retVal;
-}
-
-
 
 ani_object AniColorPicker::GetAverageColor(ani_env* env, ani_object obj)
 {
@@ -412,12 +341,9 @@ ani_object AniColorPicker::createColorPicker1(ani_env* env, ani_object para)
         EFFECT_LOG_E("AniColorPicker: pixelMap is null");
         return AniEffectKitUtils::CreateAniUndefined(env); // 返回 undefined 给 ETS 层
     }
-
     thisColorPicker->srcPixelMap_ = pixelMap;
-
     static const char* className = ANI_CLASS_COLOR_PICKER.c_str(); // 根据 ETS 层 className 填写
     const char* methodSig = "J:V";  
-
     return AniEffectKitUtils::CreateAniObject(
         env, className, methodSig, reinterpret_cast<ani_long>(colorPicker.release()));
 }
@@ -458,7 +384,7 @@ ani_object AniColorPicker::createColorPicker2(ani_env* env, ani_object para, ani
         EFFECT_LOG_E("AniColorPicker::createColorPicker2: region must satisfy right > left && bottom > top"));
     static const char* className = ANI_CLASS_COLOR_PICKER.c_str();
     const char* methodSig = "J:V";
-    return AniEffectKitUtils::CreateAniObject(env, className, methodSig,reinterpret_cast<ani_long>(colorPicker.release()));
+    return AniEffectKitUtils::CreateAniObject(env, className, methodSig, reinterpret_cast<ani_long>(colorPicker.release()));
 }
 
 ani_status AniColorPicker::Init(ani_env* env)
