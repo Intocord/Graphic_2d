@@ -399,28 +399,6 @@ ani_boolean AniColorPicker::IsBlackOrWhiteOrGrayColor(ani_env* env, ani_object o
     return rst;
 }
 
-ani_object AniColorPicker::GetLargestProportionColor(ani_env* env, ani_object obj)
-{
-    
-}
-
-ani_object AniColorPicker::GetTopProportionColors(ani_env* env, ani_object obj, ani_double param)
-{
-
-}
-
-ani_object AniColorPicker::GetHighestSaturationColor(ani_env* env, ani_object obj)
-{
-    
-}
-
-ani_object AniColorPicker::GetAverageColor(ani_env* env, ani_object obj)
-{
-    
-}
-
-
-
 ani_object AniColorPicker::createColorPicker1(ani_env* env, ani_object para)
 {
     auto colorPicker = std::make_unique<AniColorPicker>();
