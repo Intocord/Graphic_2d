@@ -13,17 +13,20 @@
  * limitations under the License.
  */
 
-
 #include "ani_color_picker.h"
-
 #include <string>
-
 #include "ani_effect_kit_utils.h"
+#include "effect_errors.h"
+#include "color_picker.h"
+#include "color.h"
+#include "pixel_map_ani.h"
+#include "hilog/log.h"
+#include "effect_utils.h"
+
 namespace OHOS {
 namespace Rosen {
 
 static const std::string ANI_CLASS_COLOR_PICKER = "L@ohos/effectKit/effectKit/ColorPickerInternal;";
-
 
 struct AniColorPickerAsyncContext {
     AniColorPicker* colorPicker;
@@ -109,6 +112,42 @@ static void CommonCallbackRoutine(ani_env* env, ColorPickerAsyncContext*& asyncC
     asyncContext = nullptr;
 }
 
+static void GetMainColorExecute(ani_env* env, ani_status status, void* data)
+{
+    ani_object context = static_cast<AniColorPickerAsyncContext*>(data);
+
+    if (context->errorMsg != nullptr) {
+        context->status = ERROR;
+        EFFECT_LOG_E("GetMainColorExecute mismatch args");
+        return;
+    }
+
+    if (context->colorPicker == nullptr) {
+        context->status = ERROR;
+        EFFECT_LOG_E("GetMainColorExecute colorPicker is nullptr");
+        return;
+    }
+    
+    uint32_t errorCode = context->rColorPicker->GetMainColor(context->color);
+    context->status = errorCode == SUCCESS ? SUCCESS : ERROR;
+}
+
+static void GetMainColorComplete(ani_env* env, ani_status status, void* data) 
+{
+    ani_object res {};
+    env->GetUndefined(&res);
+    ani_object context = static_cast<AniColorPickerAsyncContext*>(data);
+    if (context->errorMsg != nullptr) {
+        context->status = ERROR;
+        EFFECT_LOG_E("GetMainColorComplete mismatch args");
+        return;
+    }
+    if (context->status == SUCCESS) {
+        res = BuildColor(env, context->color);
+    }
+    CommonCallbackRoutine(env, context, res);
+}
+
 ani_object AniColorPicker::GetMainColor(ani_env* env, const ani_callback_info& info)
 {
     ani_object result {};
@@ -179,12 +218,10 @@ ani_object AniColorPicker::GetLargestProportionColor(ani_env* env, ani_object ob
         EFFECT_LOG_E("Failed to retrieve native ColorPicker instance");
         return AniEffectKitUtils::CreateAniUndefined(env);
     }
-
     // 调用原生方法获取占比最大的颜色
     uint32_t errorCode = ERR_EFFECT_INVALID_VALUE;
     ColorManager::Color color;
     errorCode = thisColorPicker->GetLargestProportionColor(color);
-    
     // 根据结果返回对应值
     if (errorCode == SUCCESS) {
         return BuildColor(env, color);  // 创建并返回 Color 对象
@@ -202,28 +239,23 @@ ani_object AniColorPicker::GetTopProportionColors(ani_env* env, ani_object obj, 
         EFFECT_LOG_E("Failed to retrieve native ColorPicker instance");
         return nullptr;
     }
-
     // 处理颜色数量（限制范围）
     unsigned int colorsNum = static_cast<unsigned int>(std::clamp(param, 0.0, PROPORTION_COLORS_NUM_LIMIT));
-    
     // 获取颜色列表
     std::vector<ColorManager::Color> colors = thisColorPicker->GetTopProportionColors(colorsNum);
-    
     // 创建数组（允许空数组）
     ani_object arrayValue = nullptr;
-    if (env->Array_New(static_cast<ani_uint>(colors.size()), &arrayValue) != ANI_OK) {
+    if (env->Array_New(static_cast<uint32_t>(colors.size()), &arrayValue) != ANI_OK) {
         EFFECT_LOG_E("Failed to create array");
         return nullptr;
     }
-    
     // 填充数组
-    for (ani_uint i = 0; i < static_cast<ani_uint>(colors.size()); ++i) {
+    for (uint32_t i = 0; i < static_cast<uint32_t>(colors.size()); ++i) {
         ani_object colorValue = BuildColor(env, colors[i]);
-        if (env->Array_SetElement(arrayValue, i, colorValue) != ANI_OK) {
+        if (env->Array_Set_Ref(arrayValue, i, colorValue) != ANI_OK) {
             EFFECT_LOG_W("Failed to set array element at index %u", i);
         }
     }
-    
     return arrayValue;
 }
 
@@ -235,12 +267,10 @@ ani_object AniColorPicker::GetHighestSaturationColor(ani_env* env, ani_object ob
         EFFECT_LOG_E("Failed to retrieve native ColorPicker instance");
         return AniEffectKitUtils::CreateAniUndefined(env);
     }
-
     // 调用原生方法获取饱和度最高的颜色
     uint32_t errorCode = ERR_EFFECT_INVALID_VALUE;
     ColorManager::Color color;
     errorCode = thisColorPicker->GetHighestSaturationColor(color);
-    
     // 根据结果返回对应值
     if (errorCode == SUCCESS) {
         return BuildColor(env, color);  // 创建并返回 Color 对象
@@ -320,12 +350,10 @@ ani_object AniColorPicker::GetAverageColor(ani_env* env, ani_object obj)
         EFFECT_LOG_E("Failed to retrieve native ColorPicker instance");
         return AniEffectKitUtils::CreateAniUndefined(env);
     }
-
     // 调用原生方法计算平均颜色
     uint32_t errorCode = ERR_EFFECT_INVALID_VALUE;
     ColorManager::Color color;
     errorCode = thisColorPicker->GetAverageColor(color);
-    
     // 根据结果返回对应值
     if (errorCode == SUCCESS) {
         return BuildColor(env, color);  // 创建并返回 Color 对象

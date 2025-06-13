@@ -19,6 +19,7 @@
 #include <ani.h>
 
 #include "ani_filter.h"
+#include "ani_color_picker.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -30,7 +31,6 @@ public:
     static Media::PixelMap* GetPixelMapFromEnv([[maybe_unused]] ani_env* env, [[maybe_unused]] ani_object obj);
     //新增
     static AniColorPicker* GetColorPickerFromEnv([[maybe_unused]] ani_env* env, [[maybe_unused]] ani_object obj);
-    //
 };
 
 } // namespace Rosen
