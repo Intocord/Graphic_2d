@@ -27,7 +27,7 @@ function main() {
     pixelFormat: image.PixelMapFormat.BGRA_8888,
   };
   const color = new ArrayBuffer(96);
-  let opts: image.InitializationOptions = {
+  let opts_1: image.InitializationOptions = {
   editable: true,
   pixelFormat: 3,
   size: {
@@ -98,7 +98,7 @@ function main() {
     console.log("getPixelMap SUCCEED");
   }
 //新增函数的测试代码
-image.createPixelMap(color, opts).then((pixelMap) => {
+image.createPixelMap(color, opts_1).then((pixelMap) => {
   effectKit.createColorPicker(pixelMap, (error, colorPicker) => {
     if (error) {
       console.error('Failed to create color picker.');
@@ -111,7 +111,7 @@ image.createPixelMap(color, opts).then((pixelMap) => {
     }
   })
 })
-image.createPixelMap(color, opts).then((pixelMap) => {
+image.createPixelMap(color, opts_1).then((pixelMap) => {
   effectKit.createColorPicker(pixelMap, (error, colorPicker) => {
     if (error) {
       console.error('Failed to create color picker.');
@@ -122,7 +122,7 @@ image.createPixelMap(color, opts).then((pixelMap) => {
     }
   })
 })
-image.createPixelMap(color, opts).then((pixelMap) => {
+image.createPixelMap(color, opts_1).then((pixelMap) => {
   effectKit.createColorPicker(pixelMap, (error, colorPicker) => {
     if (error) {
       console.error('Failed to create color picker.');
