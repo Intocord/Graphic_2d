@@ -226,7 +226,7 @@ private:
 #endif
 };
 
-void recordStart(std::shared_ptr<RenderServiceClientRenderProfilerDemo> profilerThread)
+void RecordStart(std::shared_ptr<RenderServiceClientRenderProfilerDemo> profilerThread)
 {
     // 命令示例 ./demo record_start
     if (access("/data/service/el0/render_service/stop_recording", F_OK) == 0) {
@@ -246,7 +246,7 @@ void recordStart(std::shared_ptr<RenderServiceClientRenderProfilerDemo> profiler
     }
 }
 
-void recordStop(std::shared_ptr<RenderServiceClientRenderProfilerDemo> profilerThread)
+void RecordStop(std::shared_ptr<RenderServiceClientRenderProfilerDemo> profilerThread)
 {
     // 命令示例 ./demo record_stop
     profilerThread->SendCommand("rsrecord_stop");
@@ -256,7 +256,8 @@ void recordStop(std::shared_ptr<RenderServiceClientRenderProfilerDemo> profilerT
     stop_flag.close();
     sleep(1);
 }
-void replayStart(std::shared_ptr<RenderServiceClientRenderProfilerDemo> profilerThread)
+
+void ReplayStart(std::shared_ptr<RenderServiceClientRenderProfilerDemo> profilerThread)
 {
     // 命令示例 ./demo replay_start -f filePath
     if (access("/data/service/el0/render_service/stop_replaying", F_OK) == 0) {
@@ -282,7 +283,7 @@ void replayStart(std::shared_ptr<RenderServiceClientRenderProfilerDemo> profiler
     }
 }
 
-void replayStop(std::shared_ptr<RenderServiceClientRenderProfilerDemo> profilerThread)
+void ReplayStop(std::shared_ptr<RenderServiceClientRenderProfilerDemo> profilerThread)
 {
     // 命令示例 ./demo replay_stop
     profilerThread->SendCommand("rsrecord_replay_stop");
@@ -314,13 +315,13 @@ int main(int argc, char * argv[])
     std::cout << "waiting for socket" << std::endl;
     sleep(1);
     if (cmdType == "record_start") {
-        recordStart(profilerThread);
+        RecordStart(profilerThread);
     } else if (cmdType == "record_stop") {
-        recordStop(profilerThread);
+        RecordStop(profilerThread);
     } else if (cmdType == "replay_start") {
-        replayStart(profilerThread);
+        ReplayStart(profilerThread);
     } else if (cmdType == "replay_stop") {
-        replayStop(profilerThread);
+        ReplayStop(profilerThread);
     }
     profilerThread->Stop();
     return 0;
