@@ -142,6 +142,8 @@ HWTEST_F(RSEglImageManagerTest, MapImageFromSurfaceBuffer001, TestSize.Level1)
         sptr<SyncFence> acquireFence;
         auto ret = eglImageManager_->MapEglImageFromSurfaceBuffer(buffer, acquireFence, 0);
         ASSERT_NE(ret, 0);
+        ret = eglImageManager_->MapEglImageFromSurfaceBuffer(nullptr, acquireFence, 0);
+        ASSERT_EQ(ret, 0);
     }
 }
 
