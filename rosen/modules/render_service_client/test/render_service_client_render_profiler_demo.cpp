@@ -226,6 +226,74 @@ private:
 #endif
 };
 
+void recordStart(std::shared_ptr<RenderServiceClientRenderProfilerDemo> profilerThread)
+{
+    // 命令示例 ./demo record_start
+    if (access("/data/service/el0/render_service/stop_recording", F_OK) == 0) {
+        remove("/data/service/el0/render_service/stop_recording");
+    }
+    profilerThread->Stop();
+    profilerThread->Start();
+    cmd = "rsrecord_start -f /data/service/el0/render_service/file.ohr";
+    profilerThread->SendCommand(cmd);
+    std::cout << "Record started!" << std::endl;
+    for (int i = 0; i < MAX_WAITING_TIMES; ++i) {
+        sleep(1);
+        if (access("/data/service/el0/render_service/stop_recording", F_OK) == 0) {
+            remove("/data/service/el0/render_service/stop_recording"); // 清理标志文件
+            break;
+        }
+    }
+}
+
+void recordStop(std::shared_ptr<RenderServiceClientRenderProfilerDemo> profilerThread)
+{
+    // 命令示例 ./demo record_stop
+    profilerThread->SendCommand("rsrecord_stop");
+    std::cout << "Record stopped!" << std::endl;
+    // 创建停止录制标志文件
+    std::ofstream stopFlag("/data/service/el0/render_service/stop_recording");
+    stop_flag.close();
+    sleep(1);
+}
+void replayStart(std::shared_ptr<RenderServiceClientRenderProfilerDemo> profilerThread)
+{
+    // 命令示例 ./demo replay_start -f filePath
+    if (access("/data/service/el0/render_service/stop_replaying", F_OK) == 0) {
+        remove("/data/service/el0/render_service/stop_replaying");
+    }
+    profilerThread->Stop();
+    profilerThread->Start();
+    std::string ohrFile = argv[3];
+    profilerThread->SendCommand("rsrecord_replay_prepare a -f " + ohrFile);
+    std::cout << "rsrecord_replay_prepare in progress" << std::endl;
+    const int sleepSeconds = 2;
+    sleep(sleepSeconds);
+
+    profilerThread->SendCommand("rsrecord_replay");
+    std::cout << "Replay started!" << std::endl;
+    for (int i = 0; i < MAX_WAITING_TIMES; ++i) {
+        sleep(1);
+        // 检查停止录制标志文件是否存在
+        if (access("/data/service/el0/render_service/stop_replaying", F_OK) == 0) {
+            remove("/data/service/el0/render_service/stop_replaying"); // 清理标志文件
+            break;
+        }
+    }
+}
+
+void replayStop(std::shared_ptr<RenderServiceClientRenderProfilerDemo> profilerThread)
+{
+    // 命令示例 ./demo replay_stop
+    profilerThread->SendCommand("rsrecord_replay_stop");
+    std::cout << "Replay stopped!" << std::endl;
+    // 创建停止录制标志文件
+    std::ofstream stopFlag("/data/service/el0/render_service/stop_replaying");
+    stop_flag.close();
+    sleep(1);
+}
+
+
 int main(int argc, char * argv[])
 {
     const int minArgNum = 2;
@@ -246,60 +314,13 @@ int main(int argc, char * argv[])
     std::cout << "waiting for socket" << std::endl;
     sleep(1);
     if (cmdType == "record_start") {
-        // 命令示例 ./demo record_start
-        if (access("/data/service/el0/render_service/stop_recording", F_OK) == 0) {
-            remove("/data/service/el0/render_service/stop_recording");
-        }
-        profilerThread->Stop();
-        profilerThread->Start();
-        cmd = "rsrecord_start -f /data/service/el0/render_service/file.ohr";
-        profilerThread->SendCommand(cmd);
-        std::cout << "Record started!" << std::endl;
-        for (int i = 0; i < MAX_WAITING_TIMES; ++i) {
-            sleep(1);
-            if (access("/data/service/el0/render_service/stop_recording", F_OK) == 0) {
-                remove("/data/service/el0/render_service/stop_recording"); // 清理标志文件
-                break;
-            }
-        }
+        recordStart(profilerThread);
     } else if (cmdType == "record_stop") {
-        // 命令示例 ./demo record_stop
-        profilerThread->SendCommand("rsrecord_stop");
-        std::cout << "Record stopped!" << std::endl;
-         // 创建停止录制标志文件
-        std::ofstream stopFlag("/data/service/el0/render_service/stop_recording");
-        stop_flag.close();
-        sleep(1);
+        recordStop(profilerThread);
     } else if (cmdType == "replay_start") {
-        // 命令示例 ./demo replay_start -f filePath
-        if (access("/data/service/el0/render_service/stop_replaying", F_OK) == 0) {
-            remove("/data/service/el0/render_service/stop_replaying");
-        }
-        profilerThread->Stop();
-        profilerThread->Start();
-        std::string ohrFile = argv[3];
-        profilerThread->SendCommand("rsrecord_replay_prepare a -f " + ohrFile);
-        std::cout << "rsrecord_replay_prepare in progress" << std::endl;
-        const int sleepSeconds = 2;
-        sleep(sleepSeconds);
-
-        profilerThread->SendCommand("rsrecord_replay");
-        std::cout << "Replay started!" << std::endl;
-        for (int i = 0; i < MAX_WAITING_TIMES; ++i) {
-            sleep(1);
-            // 检查停止录制标志文件是否存在
-            if (access("/data/service/el0/render_service/stop_replaying", F_OK) == 0) {
-                remove("/data/service/el0/render_service/stop_replaying"); // 清理标志文件
-                break;
-            }
-        }
+        replayStart(profilerThread);
     } else if (cmdType == "replay_stop") {
-        // 命令示例 ./demo replay_stop
-        profilerThread->SendCommand("rsrecord_replay_stop");
-        std::cout << "Replay stopped!" << std::endl;
-        std::ofstream stopFlag("/data/service/el0/render_service/stop_replaying"); // 创建停止录制标志文件
-        stop_flag.close();
-        sleep(1);
+        replayStop(profilerThread);
     }
     profilerThread->Stop();
     return 0;
