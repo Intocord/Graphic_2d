@@ -36,6 +36,7 @@
 #include "ipc_callbacks/rs_surface_buffer_callback.h"
 #include "ipc_callbacks/screen_change_callback.h"
 #include "ipc_callbacks/surface_capture_callback.h"
+#include "ipc_callbacks/rs_transaction_callback.h"
 #include "ipc_callbacks/rs_transaction_data_callback.h"
 #include "memory/rs_memory_graphic.h"
 #include "platform/drawing/rs_surface.h"
@@ -57,6 +58,7 @@
 #include "info_collection/rs_hardware_compose_disabled_reason_collection.h"
 #include "info_collection/rs_layer_compose_collection.h"
 #include "utils/scalar.h"
+#include "transaction/transaction.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -128,6 +130,18 @@ public:
     virtual void OnAfterAcquireBuffer(const AfterAcquireBufferRet& ret) = 0;
 };
 
+class RSTransactionCallback {
+public:
+    RSTransactionCallback() = default;
+    virtual ~RSTransactionCallback() noexcept = default;
+
+    virtual GSError OnCompleted(const OnCompletedRet& ret) = 0;
+    virtual GSError GoBackground() = 0;
+    virtual GSError OnDropBuffers(const OnDropBuffersRet& ret) = 0;
+    virtual GSError SetDefaultWidthAndHeight(const OnSetDefaultWidthAndHeightRet& ret) = 0;
+    virtual GSError OnSurfaceDump(OnSurfaceDumpRet& ret) = 0;
+};
+
 class RSB_EXPORT RSRenderServiceClient : public RSIRenderClient {
 public:
     RSRenderServiceClient() = default;
@@ -144,6 +158,8 @@ public:
     bool CreateNode(const RSSurfaceRenderNodeConfig& config);
     bool CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId);
     std::shared_ptr<RSSurface> CreateNodeAndSurface(const RSSurfaceRenderNodeConfig& config, bool unobscured = false);
+    int32_t CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config, uint64_t surfaceUniqueId,
+        bool unobscured, uint32_t surfaceQueueSize, std::shared_ptr<RSTransactionCallback> callback);
     std::shared_ptr<VSyncReceiver> CreateVSyncReceiver(
         const std::string& name,
         const std::shared_ptr<OHOS::AppExecFwk::EventHandler> &looper = nullptr,
@@ -479,12 +495,25 @@ public:
     bool GetBehindWindowFilterEnabled(bool& enabled);
 
     int32_t GetPidGpuMemoryInMB(pid_t pid, float &gpuMemInMB);
+
+    int32_t QueueTransaction(NodeId id, const RSTransactionConfig& config);
+    int32_t OnTunnelHandleChange(NodeId id, const sptr<SurfaceTunnelHandle>& handle);
+    int32_t OnGoBackground(NodeId id);
+    int32_t OnCleanCache(NodeId id);
+    int32_t OnTransformChange(NodeId id);
+    int32_t OnDeleteBuffer(NodeId id, uint32_t sequence, bool isForUniRedraw);
+    int32_t UpdateTransactionConfig(NodeId id, const RSTransactionManagerConfig& config);
 private:
     void TriggerSurfaceCaptureCallback(NodeId id, const RSSurfaceCaptureConfig& captureConfig,
         std::shared_ptr<Media::PixelMap> pixelmap);
     void TriggerOnFinish(const FinishCallbackRet& ret) const;
     void TriggerOnAfterAcquireBuffer(const AfterAcquireBufferRet& ret) const;
     void TriggerTransactionDataCallbackAndErase(int32_t pid, uint64_t timeStamp);
+    GSError TriggerOnCompleted(const OnCompletedRet& ret) const;
+    GSError TriggerOnDropBuffers(const OnDropBuffersRet& ret) const;
+    GSError TriggerOnSurfaceDump(OnSurfaceDumpRet& ret) const;
+    GSError TriggerSetDefaultWidthAndHeight(const OnSetDefaultWidthAndHeightRet& ret) const;
+    GSError TriggerGoBackground(uint64_t queueId) const;
     struct RectHash {
         std::size_t operator()(const Drawing::Rect& rect) const {
             std::size_t h1 = std::hash<Drawing::scalar>()(rect.left_);
@@ -530,10 +559,14 @@ private:
     sptr<RSITransactionDataCallback> transactionDataCbDirector_;
     std::map<std::pair<int32_t, uint64_t>, std::function<void()>> transactionDataCallbacks_;
     std::mutex transactionDataCallbackMutex_;
+    sptr<RSITransactionCallback> transactionCbDirector_;
+    std::map<uint64_t, std::shared_ptr<RSTransactionCallback>> transactionCallbacks_;
+    mutable std::shared_mutex transactionCallbackMutex_;
 
     friend class SurfaceCaptureCallbackDirector;
     friend class SurfaceBufferCallbackDirector;
     friend class TransactionDataCallbackDirector;
+    friend class RSTransactionCallbackDirector;
 };
 } // namespace Rosen
 } // namespace OHOS
