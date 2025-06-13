@@ -44,7 +44,7 @@ HWTEST_F(RSUIEdgeLightFilterTest, Equal001, TestSize.Level1)
     auto rsUIEdgeLightFilterPara1 = std::make_shared<RSUIEdgeLightFilterPara>();
     auto rsUIEdgeLightFilterPara2 = std::make_shared<RSUIEdgeLightFilterPara>();
     auto rsUIFilterParaBase = static_cast<std::shared_ptr<RSUIFilterParaBase>>(rsUIEdgeLightFilterPara2);
-    
+
     EXPECT_TRUE(rsUIEdgeLightFilterPara1->Equals(rsUIFilterParaBase));
 }
 
@@ -263,5 +263,17 @@ HWTEST_F(RSUIEdgeLightFilterTest, GetLeafProperties001, TestSize.Level1)
 
     auto rsPropertyBaseVector = rsUIEdgeLightFilterPara->GetLeafProperties();
     EXPECT_NE(rsPropertyBaseVector.size(), 0);
+}
+
+/**
+ * @tc.name: CreateMask001
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSUIEdgeLightFilterTest, CreateMask001, TestSize.Level1)
+{
+    auto edgeLightPara = std::make_shared<EdgeLightPara>();
+    auto mask = edgeLightPara->CreateMask(RSUIFilterType::RADIAL_GRADIENT_MASK);
+    EXPECT_EQ(mask, nullptr);
 }
 } // namespace OHOS::Rosen

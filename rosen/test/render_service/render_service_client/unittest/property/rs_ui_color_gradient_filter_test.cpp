@@ -16,6 +16,7 @@
 #include "gtest/gtest.h"
 #include "ui_effect/property/include/rs_ui_color_gradient_filter.h"
 #include "ui_effect/mask/include/ripple_mask_para.h"
+#include "ui_effect/mask/include/radial_gradient_mask_para.h"
 #include "ui_effect/property/include/rs_ui_ripple_mask.h"
 
 using namespace testing;
@@ -47,7 +48,7 @@ HWTEST_F(RSUIColorGradientFilterTest, Equal001, TestSize.Level1)
 
     auto filterPara2 = std::make_shared<RSUIColorGradientFilterPara>();
     auto filterParaBase = static_cast<std::shared_ptr<RSUIFilterParaBase>>(filterPara2);
-    
+
     EXPECT_TRUE(filterPara1->Equals(filterParaBase));
     EXPECT_FALSE(filterPara1->Equals(nullptr));
 
@@ -109,7 +110,7 @@ HWTEST_F(RSUIColorGradientFilterTest, SetProperty001, TestSize.Level1)
     EXPECT_EQ(mask, nullptr);
     mask = filterPara2->CreateMask(RSUIFilterType::RIPPLE_MASK);
     filterPara2->SetMask(mask);
-  
+
     auto filterParaBase2 = static_cast<std::shared_ptr<RSUIFilterParaBase>>(filterPara2);
     filterPara1->SetProperty(filterParaBase2);
 
@@ -126,7 +127,7 @@ HWTEST_F(RSUIColorGradientFilterTest, SetProperty001, TestSize.Level1)
 HWTEST_F(RSUIColorGradientFilterTest, SetColorGradient001, TestSize.Level1)
 {
     auto filterPara1 = std::make_shared<RSUIColorGradientFilterPara>();
-    
+
     // 1.0, 0.0, 0.0, 1.0 is the color rgba params
     std::vector<float> colors = { 1.0, 0.0, 0.0, 1.0 };
     std::vector<float> positions = { 1.0, 1.0 }; // 1.0, 1.0 is poition xy params
@@ -152,6 +153,11 @@ HWTEST_F(RSUIColorGradientFilterTest, SetColorGradient001, TestSize.Level1)
 
     auto mask2 = std::make_shared<RippleMaskPara>();
     colorGradientPara->SetMask(mask2);
+    rsRenderFilterParaBase = filterPara1->CreateRSRenderFilter();
+    EXPECT_NE(rsRenderFilterParaBase, nullptr);
+
+    auto mask3 = std::make_shared<RadialGradientMaskPara>();
+    colorGradientPara->SetMask(mask3);
     rsRenderFilterParaBase = filterPara1->CreateRSRenderFilter();
     EXPECT_NE(rsRenderFilterParaBase, nullptr);
 }
@@ -187,6 +193,11 @@ HWTEST_F(RSUIColorGradientFilterTest, CreateRSRenderFilter001, TestSize.Level1)
     EXPECT_NE(rsRenderFilterParaBase, nullptr);
 
     filterPara1->SetMask(mask);
+    rsRenderFilterParaBase = filterPara1->CreateRSRenderFilter();
+    EXPECT_NE(rsRenderFilterParaBase, nullptr);
+
+    auto mask2 = filterPara1->CreateMask(RSUIFilterType::RADIAL_GRADIENT_MASK);
+    filterPara1->SetMask(mask2);
     rsRenderFilterParaBase = filterPara1->CreateRSRenderFilter();
     EXPECT_NE(rsRenderFilterParaBase, nullptr);
 }
