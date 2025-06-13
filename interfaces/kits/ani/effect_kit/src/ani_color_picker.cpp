@@ -282,6 +282,36 @@ ani_object BuildColor(ani_env* env, ani_object color)
     return result;
 }
 
+ani_object AniColorPicker::GetMainColorSync(ani_env* env, ani_object obj)
+{
+    ani_object retVal {};
+    
+    AniColorPicker* colorPicker = nullptr;
+    ani_long nativePtr;
+    if (ANI_OK != env->Object_GetField_Long(obj, "nativeColorPicker", &nativePtr)) {
+        UIEFFECT_LOG_E("GetMainColorSync: 获取 nativeColorPicker 失败");
+        return retVal;
+    }
+    colorPicker = reinterpret_cast<AniColorPicker*>(nativePtr);
+    
+    if (colorPicker == nullptr) {
+        UIEFFECT_LOG_E("GetMainColorSync: nativeColorPicker 为空");
+        return retVal;
+    }
+    
+    uint32_t errorCode = ERR_EFFECT_INVALID_VALUE;
+    ColorManager::Color color;
+    errorCode = colorPicker->GetMainColor(color);
+
+    if (errorCode == SUCCESS) {
+        retVal = BuildColor(env, color);
+    } else {
+        env->GetUndefined(&retVal);
+    }
+    
+    return retVal;
+}
+
 ani_object AniColorPicker::GetAverageColor(ani_env* env, ani_object obj)
 {
     // 从 ANI 对象中获取 C++ 实例指针
@@ -377,9 +407,9 @@ ani_object AniColorPicker::createColorPicker2(ani_env* env, ani_object para, ani
     }
     colorPicker->coordinatesBuffer = coordinatesBuffer;
     
-    bool coordinatesValid = 
-        colorPicker->coordinatesBuffer[2] > colorPicker->coordinatesBuffer[0] &&
-        colorPicker->coordinatesBuffer[3] > colorPicker->coordinatesBuffer[1];
+    bool coordinatesValid =
+        (colorPicker->coordinatesBuffer[2] > colorPicker->coordinatesBuffer[0]) &&
+        (colorPicker->coordinatesBuffer[3] > colorPicker->coordinatesBuffer[1]);
     EFFECT_NAPI_CHECK_RET_D(coordinatesValid, AniEffectKitUtils::CreateAniUndefined(env),
         EFFECT_LOG_E("AniColorPicker::createColorPicker2: region must satisfy right > left && bottom > top"));
     static const char* className = ANI_CLASS_COLOR_PICKER.c_str();
