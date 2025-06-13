@@ -305,7 +305,6 @@ ani_object BuildColor(ani_env* env, ani_object color){
     return result;
 }
 
-
 ani_object AniColorPicker::GetMainColorSync(ani_env* env, ani_object obj)
 {
     ani_object retVal {};
@@ -335,8 +334,6 @@ ani_object AniColorPicker::GetMainColorSync(ani_env* env, ani_object obj)
     
     return retVal;
 }
-
-
 
 ani_object AniColorPicker::GetAverageColor(ani_env* env, ani_object obj)
 {
@@ -384,28 +381,6 @@ ani_boolean AniColorPicker::IsBlackOrWhiteOrGrayColor(ani_env* env, ani_object o
     return rst;
 }
 
-ani_object AniColorPicker::GetLargestProportionColor(ani_env* env, ani_object obj)
-{
-    
-}
-
-ani_object AniColorPicker::GetTopProportionColors(ani_env* env, ani_object obj, ani_double param)
-{
-
-}
-
-ani_object AniColorPicker::GetHighestSaturationColor(ani_env* env, ani_object obj)
-{
-    
-}
-
-ani_object AniColorPicker::GetAverageColor(ani_env* env, ani_object obj)
-{
-    
-}
-
-
-
 ani_object AniColorPicker::createColorPicker1(ani_env* env, ani_object para)
 {
     auto colorPicker = std::make_unique<AniColorPicker>();
@@ -423,8 +398,7 @@ ani_object AniColorPicker::createColorPicker1(ani_env* env, ani_object para)
     thisColorPicker->srcPixelMap_ = pixelMap;
 
     static const char* className = ANI_CLASS_COLOR_PICKER.c_str(); // 根据 ETS 层 className 填写
-    const char* methodSig = "J:V";  
-
+    const char* methodSig = "J : V";
     return AniEffectKitUtils::CreateAniObject(
         env, className, methodSig, reinterpret_cast<ani_long>(colorPicker.release()));
 }
@@ -458,14 +432,15 @@ ani_object AniColorPicker::createColorPicker2(ani_env* env, ani_object para, ani
     }
     colorPicker->coordinatesBuffer = coordinatesBuffer;
     
-    bool coordinatesValid = 
-        colorPicker->coordinatesBuffer[2] > colorPicker->coordinatesBuffer[0] &&
-        colorPicker->coordinatesBuffer[3] > colorPicker->coordinatesBuffer[1];
+    bool coordinatesValid =
+        (colorPicker->coordinatesBuffer[2] > colorPicker->coordinatesBuffer[0]) &&
+        (colorPicker->coordinatesBuffer[3] > colorPicker->coordinatesBuffer[1]);
     EFFECT_NAPI_CHECK_RET_D(coordinatesValid, AniEffectKitUtils::CreateAniUndefined(env),
         EFFECT_LOG_E("AniColorPicker::createColorPicker2: region must satisfy right > left && bottom > top"));
     static const char* className = ANI_CLASS_COLOR_PICKER.c_str();
-    const char* methodSig = "J:V";
-    return AniEffectKitUtils::CreateAniObject(env, className, methodSig,reinterpret_cast<ani_long>(colorPicker.release()));
+    const char* methodSig = "J : V";
+    return AniEffectKitUtils::CreateAniObject(
+        env, className, methodSig,reinterpret_cast<ani_long>(colorPicker.release()));
 }
 
 ani_status AniColorPicker::Init(ani_env* env)
