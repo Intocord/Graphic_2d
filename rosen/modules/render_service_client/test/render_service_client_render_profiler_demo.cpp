@@ -320,7 +320,7 @@ int main(int argc, char * argv[])
         RecordStop(profilerThread);
     } else if (cmdType == "replay_start") {
         std::string ohrFile = argv[3];
-        ReplayStart(profilerThread);
+        ReplayStart(profilerThread, ohrFile);
     } else if (cmdType == "replay_stop") {
         ReplayStop(profilerThread);
     }
