@@ -147,58 +147,58 @@ void RSUIFilterHelper::UpdateToGEContainer(std::shared_ptr<RSNGRenderFilterBase>
     });
 }
 
-    RSUIFilterType RSRenderFilterParaBase::GetType() const
-    {
-        return type_;
-    }
+RSUIFilterType RSRenderFilterParaBase::GetType() const
+{
+    return type_;
+}
 
-    bool RSRenderFilterParaBase::IsValid() const
-    {
-        return type_ != RSUIFilterType::NONE;
-    }
+bool RSRenderFilterParaBase::IsValid() const
+{
+    return type_ != RSUIFilterType::NONE;
+}
 
-    void RSRenderFilterParaBase::Dump(std::string& out) const
-    {
-        GetDescription(out);
-        out += ": [";
-        std::string splitStr = "] ";
-        char buffer[UINT8_MAX] = { 0 };
-        for (const auto& [key, value] : properties_) {
-            if (sprintf_s(buffer, UINT8_MAX, "[Type:%d Value:", static_cast<int>(key))) {
-                out.append(buffer);
-            }
-            if (value) {
-                value->Dump(out);
-            } else {
-                out += "nullptr";
-            }
-            out += splitStr;
+void RSRenderFilterParaBase::Dump(std::string& out) const
+{
+    GetDescription(out);
+    out += ": [";
+    std::string splitStr = "] ";
+    char buffer[UINT8_MAX] = { 0 };
+    for (const auto& [key, value] : properties_) {
+        if (sprintf_s(buffer, UINT8_MAX, "[Type:%d Value:", static_cast<int>(key))) {
+            out.append(buffer);
         }
-    }
-
-    bool RSRenderFilterParaBase::WriteToParcel(Parcel& parcel)
-    {
-        return true;
-    }
-
-    bool RSRenderFilterParaBase::ReadFromParcel(Parcel& parcel)
-    {
-        return true;
-    }
-
-    std::shared_ptr<RSRenderPropertyBase> RSRenderFilterParaBase::GetRenderPropert(RSUIFilterType type) const
-    {
-        auto it = properties_.find(type);
-        if (it != properties_.end()) {
-            return it->second;
+        if (value) {
+            value->Dump(out);
+        } else {
+            out += "nullptr";
         }
-        return nullptr;
+        out += splitStr;
     }
+}
 
-    std::vector<std::shared_ptr<RSRenderPropertyBase>> RSRenderFilterParaBase::GetLeafRenderProperties()
-    {
-        return {};
+bool RSRenderFilterParaBase::WriteToParcel(Parcel& parcel)
+{
+    return true;
+}
+
+bool RSRenderFilterParaBase::ReadFromParcel(Parcel& parcel)
+{
+    return true;
+}
+
+std::shared_ptr<RSRenderPropertyBase> RSRenderFilterParaBase::GetRenderPropert(RSUIFilterType type) const
+{
+    auto it = properties_.find(type);
+    if (it != properties_.end()) {
+        return it->second;
     }
+    return nullptr;
+}
+
+std::vector<std::shared_ptr<RSRenderPropertyBase>> RSRenderFilterParaBase::GetLeafRenderProperties()
+{
+    return {};
+}
 
 } // namespace Rosen
 } // namespace OHOS
