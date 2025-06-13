@@ -45,6 +45,7 @@
 #include "memory/rs_memory_flow_control.h"
 #include "memory/rs_memory_track.h"
 #include "modifier/rs_render_modifier.h"
+#include "modifier_ng/rs_render_modifier_ng.h"
 #include "pipeline/rs_draw_cmd.h"
 #include "platform/common/rs_log.h"
 #include "render/rs_gradient_blur_para.h"
@@ -65,6 +66,7 @@
 #include "buffer_utils.h"
 #endif
 #include "recording/mask_cmd_list.h"
+
 #include "property/rs_properties_def.h"
 
 namespace OHOS {
@@ -257,7 +259,6 @@ bool UnmarshallingExtendObjectToDrawCmdList(Parcel& parcel, std::shared_ptr<Draw
 }
 } // namespace
 
-
 // Drawing::Data
 bool RSMarshallingHelper::Marshalling(Parcel& parcel, std::shared_ptr<Drawing::Data> val)
 {
@@ -352,7 +353,6 @@ bool RSMarshallingHelper::UnmarshallingWithCopy(Parcel& parcel, std::shared_ptr<
     return success;
 }
 
-
 bool RSMarshallingHelper::Marshalling(Parcel& parcel, const Drawing::Bitmap& val)
 {
     Drawing::BitmapFormat bitmapFormat = val.GetFormat();
@@ -382,7 +382,7 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, Drawing::Bitmap& val)
         ROSEN_LOGE("failed RSMarshallingHelper::Unmarshalling Drawing::Bitmap");
         return false;
     }
-    
+
     if (!val.Deserialize(data)) {
         ROSEN_LOGE("failed RSMarshallingHelper::Unmarshalling Drawing::Bitmap Deserialize");
         return false;
@@ -696,7 +696,6 @@ bool RSMarshallingHelper::SkipImage(Parcel& parcel)
     }
 }
 
-
 // RSShader
 bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<RSShader>& val)
 {
@@ -889,7 +888,7 @@ bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<RSMa
     success &= Marshalling(parcel, val->shadowOffsetY_);
     success &= Marshalling(parcel, val->shadowSize_);
     success &= Marshalling(parcel, val->shadowStrength_);
- 
+
     success &= Marshalling(parcel, val->gradientMaskColor1_);
     success &= Marshalling(parcel, val->gradientMaskColor2_);
     success &= Marshalling(parcel, val->outerContourColor1_);
@@ -897,7 +896,7 @@ bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<RSMa
 
     return success;
 }
- 
+
 bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<RSMagnifierParams>& val)
 {
     float factor = 0.f;
@@ -1538,7 +1537,7 @@ bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<RSPa
         }
         return flag;
     }
-    
+
     std::shared_ptr<Drawing::Data> data = val->GetDrawingPath().Serialize();
     if (!data) {
         ROSEN_LOGD("unirender: RSMarshallingHelper::Marshalling Path is nullptr");
@@ -1596,6 +1595,7 @@ bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<RSMa
     }
     return flag;
 }
+
 bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<RSMask>& val)
 {
     if (parcel.ReadInt32() == -1) {
@@ -1654,6 +1654,7 @@ bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<RSIm
     }
     return success;
 }
+
 bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<RSImageBase>& val)
 {
     if (parcel.ReadInt32() == -1) {
@@ -1757,7 +1758,7 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<Media::P
         } else {
             ROSEN_LOGE("RSMarshallingHelper::Unmarshalling RewindRead failed");
         }
-        
+
         return false;
     }
     if (RSSystemProperties::GetClosePixelMapFdEnabled()) {
@@ -1836,6 +1837,7 @@ bool RSMarshallingHelper::Marshalling(Parcel& parcel, const RRectT<float>& val)
            Marshalling(parcel, val.radius_[1]) && Marshalling(parcel, val.radius_[2]) &&
            Marshalling(parcel, val.radius_[3]);
 }
+
 bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, RRectT<float>& val)
 {
     return Unmarshalling(parcel, val.rect_) && Unmarshalling(parcel, val.radius_[0]) &&
@@ -2727,9 +2729,21 @@ bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<RSRe
 {
     return val != nullptr && val->Marshalling(parcel);
 }
+
 bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<RSRenderModifier>& val)
 {
     val.reset(RSRenderModifier::Unmarshalling(parcel));
+    return val != nullptr;
+}
+
+bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<ModifierNG::RSRenderModifier>& val)
+{
+    return val != nullptr && val->Marshalling(parcel);
+}
+
+bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<ModifierNG::RSRenderModifier>& val)
+{
+    val.reset(ModifierNG::RSRenderModifier::Unmarshalling(parcel));
     return val != nullptr;
 }
 
@@ -2945,6 +2959,7 @@ void RSMarshallingHelper::BeginNoSharedMem(std::thread::id tid)
     g_useSharedMem = false;
     g_tid = tid;
 }
+
 void RSMarshallingHelper::EndNoSharedMem()
 {
     std::unique_lock<std::mutex> lock(g_writeMutex);
@@ -2991,7 +3006,11 @@ bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<RSRe
 
 bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<RSRenderPropertyBase>& val)
 {
-    return RSRenderPropertyBase::Unmarshalling(parcel, val);
+    bool hasProperty = false;
+    if (parcel.ReadBool(hasProperty)) {
+        return !hasProperty || RSRenderPropertyBase::Unmarshalling(parcel, val);
+    }
+    return false;
 }
 
 bool RSMarshallingHelper::MarshallingTransactionVer(Parcel& parcel)
