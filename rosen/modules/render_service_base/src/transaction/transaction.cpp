@@ -525,9 +525,9 @@ GSError Transaction::WriteToMessageParcel(MessageParcel& parcel)
         RS_LOGE("Transaction::WriteToMessageParcel WriteSurfaceBufferImpl failed, ret:%{public}d", ret);
         return ret;
     }
-    ret = buffer_->WriteBufferRequestConfig(parcel);
+    ret = buffer_->WriteBufferProperty(parcel);
     if (ret != GSERROR_OK) {
-        RS_LOGE("Transaction::WriteToMessageParcel WriteBufferRequestConfig failed, ret:%{public}d", ret);
+        RS_LOGE("Transaction::WriteToMessageParcel WriteBufferProperty failed, ret:%{public}d", ret);
         return ret;
     }
     if (!fence_->WriteToMessageParcel(parcel) || !parcel.WriteInt64(uiTimestamp_) ||
@@ -645,9 +645,9 @@ sptr<Transaction> Transaction::ReadFromMessageParcel(MessageParcel& parcel)
         buffer = nullptr;
         return nullptr;
     }
-    ret = buffer->ReadBufferRequestConfig(parcel);
+    ret = buffer->ReadBufferProperty(parcel);
     if (ret != GSERROR_OK) {
-        RS_LOGE("Transaction ReadBufferRequestConfig ret:%{public}d", ret);
+        RS_LOGE("Transaction ReadBufferProperty ret:%{public}d", ret);
         buffer = nullptr;
         return nullptr;
     }
