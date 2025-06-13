@@ -31,10 +31,9 @@ public:
     void OnDraw(Drawing::Canvas& canvas) override;
     void OnCapture(Drawing::Canvas& canvas) override;
 
-    static inline constexpr RSRenderNodeDrawableType drawableType_ = RSRenderNodeDrawableType::EFFECT_NODE_DRAWABLE;
     RSRenderNodeDrawableType GetDrawableType() const override
     {
-        return drawableType_;
+        return RSRenderNodeDrawableType::EFFECT_NODE_DRAWABLE;
     }
 
 private:

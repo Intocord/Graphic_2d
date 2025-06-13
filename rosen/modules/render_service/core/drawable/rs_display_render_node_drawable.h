@@ -127,10 +127,9 @@ public:
     bool SkipFrame(uint32_t refreshRate, ScreenInfo screenInfo);
     int32_t GetSpecialLayerType(RSDisplayRenderParams& params, bool isSecLayerInVisivleRect = true);
 
-    static inline constexpr RSRenderNodeDrawableType drawableType_ = RSRenderNodeDrawableType::DISPLAY_NODE_DRAWABLE;
     RSRenderNodeDrawableType GetDrawableType() const override
     {
-        return drawableType_;
+        return RSRenderNodeDrawableType::DISPLAY_NODE_DRAWABLE;
     }
 
 private:

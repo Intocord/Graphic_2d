@@ -69,11 +69,9 @@ public:
         return image_;
     }
 
-    static inline constexpr RSRenderNodeDrawableType drawableType_ =
-        RSRenderNodeDrawableType::CANVAS_DRAWING_NODE_DRAWABLE;
     RSRenderNodeDrawableType GetDrawableType() const override
     {
-        return drawableType_;
+        return RSRenderNodeDrawableType::CANVAS_DRAWING_NODE_DRAWABLE;
     }
 
 private:

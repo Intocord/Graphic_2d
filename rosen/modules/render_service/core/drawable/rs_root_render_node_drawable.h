@@ -35,10 +35,9 @@ public:
     bool DrawWindowKeyFrameOffscreenBuffer(RSPaintFilterCanvas& canvas,
         const Drawing::Rect& bounds, float alpha, bool isFreezed);
     
-    static inline constexpr RSRenderNodeDrawableType drawableType_ = RSRenderNodeDrawableType::ROOT_NODE_DRAWABLE;
     RSRenderNodeDrawableType GetDrawableType() const override
     {
-        return drawableType_;
+        return RSRenderNodeDrawableType::ROOT_NODE_DRAWABLE;
     }
 
 private:

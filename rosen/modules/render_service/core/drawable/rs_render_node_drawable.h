@@ -97,10 +97,9 @@ public:
         return opincDrawCache_;
     }
 
-    static inline constexpr RSRenderNodeDrawableType drawableType_ = RSRenderNodeDrawableType::RS_NODE_DRAWABLE;
     RSRenderNodeDrawableType GetDrawableType() const override
     {
-        return drawableType_;
+        return RSRenderNodeDrawableType::RS_NODE_DRAWABLE;
     }
 protected:
     explicit RSRenderNodeDrawable(std::shared_ptr<const RSRenderNode>&& node);

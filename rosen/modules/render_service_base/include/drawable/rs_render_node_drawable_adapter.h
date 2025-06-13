@@ -260,10 +260,9 @@ public:
         return nullptr;
     }
 
-    static inline constexpr RSRenderNodeDrawableType drawableType_ = RSRenderNodeDrawableType::UNKNOW;
     virtual RSRenderNodeDrawableType GetDrawableType() const
     {
-        return drawableType_;
+        return RSRenderNodeDrawableType::UNKNOW;
     }
 
 protected:
