@@ -120,7 +120,7 @@ class RSNGRenderEffectTemplate: public Base {
 public:
     RSNGRenderEffectTemplate() = default;
     virtual ~RSNGRenderEffectTemplate() override = default;
-    RSNGRenderEffectTemplate(const std::tuple<PropertyTags...>& properties) noexcept
+    RSNGRenderEffectTemplate(std::tuple<PropertyTags...> properties) noexcept
         : properties_(std::move(properties)) {}
     RSUIFilterType GetType() const override
     {
