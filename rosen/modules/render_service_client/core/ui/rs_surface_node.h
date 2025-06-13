@@ -352,9 +352,7 @@ private:
 #endif
     bool CreateNode(const RSSurfaceRenderNodeConfig& config);
     bool CreateNodeAndSurface(const RSSurfaceRenderNodeConfig& config, SurfaceId surfaceId = 0,
-        bool unobscured = false);
-    bool CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config, SurfaceId surfaceId = 0,
-        bool unobscured = false);
+        bool unobscured = false, bool isUsingTransaction = false);
     /**
      * @brief Called when the bounds size of the surface node changes.
      */
@@ -365,7 +363,7 @@ private:
     void SetIsTextureExportNode(bool isTextureExportNode);
     std::pair<std::string, std::string> SplitSurfaceNodeName(std::string surfaceNodeName);
     void RegisterNodeMap() override;
-    sptr<Surface> CreateSurface(const RSSurfaceRenderNodeConfig &config);
+    sptr<Surface> CreateSurface(std::string name);
     int32_t DropFrameProcess();
     int32_t UpdateTransactionConfig();
     std::shared_ptr<RSSurface> surface_;

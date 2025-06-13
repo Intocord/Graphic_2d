@@ -59,17 +59,17 @@ constexpr uint32_t WATERMARK_NAME_LENGTH_LIMIT = 128;
 #endif
 RSSurfaceNode::SharedPtr RSSurfaceNode::Create(
     const RSSurfaceNodeConfig& surfaceNodeConfig, bool isWindow, std::shared_ptr<RSUIContext> rsUIContext,
-    bool createTransaction)
+    bool isUsingTransaction)
 {
     if (!isWindow) {
-        return Create(surfaceNodeConfig, RSSurfaceNodeType::SELF_DRAWING_NODE, isWindow, false, rsUIContext, createTransaction);
+        return Create(surfaceNodeConfig, RSSurfaceNodeType::SELF_DRAWING_NODE, isWindow, false, rsUIContext, isUsingTransaction);
     }
-    return Create(surfaceNodeConfig, RSSurfaceNodeType::DEFAULT, isWindow, false, nullptr, createTransaction);
+    return Create(surfaceNodeConfig, RSSurfaceNodeType::DEFAULT, isWindow, false, nullptr, isUsingTransaction);
 }
 
 RSSurfaceNode::SharedPtr RSSurfaceNode::Create(const RSSurfaceNodeConfig& surfaceNodeConfig,
     RSSurfaceNodeType type, bool isWindow, bool unobscured, std::shared_ptr<RSUIContext> rsUIContext,
-    bool createTransaction)
+    bool isUsingTransaction)
 {
     SharedPtr node(new RSSurfaceNode(surfaceNodeConfig, isWindow, rsUIContext));
     if (rsUIContext != nullptr) {
@@ -543,9 +543,9 @@ bool RSSurfaceNode::CreateNode(const RSSurfaceRenderNodeConfig& config)
         CreateNode(config);
 }
 
-sptr<Surface> RSSurfaceNode::CreateSurface(const RSSurfaceRenderNodeConfig &config)
+sptr<Surface> RSSurfaceNode::CreateSurface(std::string name)
 {
-    sptr<IConsumerSurface> consumerSurface = IConsumerSurface::Create(config.name);
+    sptr<IConsumerSurface> consumerSurface = IConsumerSurface::Create(name);
     if (consumerSurface == nullptr) {
         RS_LOGE("RSSurfaceNode::create consumer surface fail");
         return nullptr;
@@ -578,11 +578,33 @@ sptr<Surface> RSSurfaceNode::CreateSurface(const RSSurfaceRenderNodeConfig &conf
     return producerSurface;
 }
 
-bool RSSurfaceNode::CreateNodeAndSurface(const RSSurfaceRenderNodeConfig& config, SurfaceId surfaceId, bool unobscured)
+bool RSSurfaceNode::CreateNodeAndSurface(const RSSurfaceRenderNodeConfig& config, SurfaceId surfaceId, bool unobscured,
+                                         bool isUsingTransaction)
 {
     if (surfaceId == 0) {
-        surface_ = std::static_pointer_cast<RSRenderServiceClient>(RSIRenderClient::CreateRenderServiceClient())->
-        CreateNodeAndSurface(config, unobscured);
+        // BufferQueue前移至rsSurfaceNode ，rsSurfaceNode创建BufferQueue，rsSurfaceRrenderNode创建TransactionManager
+        if (isUsingTransaction) {
+            auto producerSurface = CreateSurface(config.name);
+            if (producerSurface == nullptr) {
+                return false;
+            }
+            std::weak_ptr<RSSurfaceNode> weakThis = std::static_pointer_cast<RSSurfaceNode>(shared_from_this());
+            transactionCallback_ = std::make_shared<RSSurfaceNodeTransactionCallback>(weakThis);
+            std::static_pointer_cast<RSRenderServiceClient>(RSIRenderClient::CreateRenderServiceClient())
+                ->CreateNodeAndTransactionManager(config, producerSurface->GetUniqueId(), unobscured,
+                producerSurface->GetQueueSize(), transactionCallback_);
+            surface_ = std::static_pointer_cast<RSRenderServiceClient>(RSIRenderClient::CreateRenderServiceClient())
+                            ->CreateRSSurface(producerSurface);
+            if (surface_ == nullptr) {
+                ROSEN_LOGE("RSSurfaceNode::CreateNodeAndTransactionManager nodeId is %{public}" PRIu64
+                    " creat RSSurface fail", GetId());
+                return false;
+            }
+        }
+        else {
+            surface_ = std::static_pointer_cast<RSRenderServiceClient>(RSIRenderClient::CreateRenderServiceClient())->
+            CreateNodeAndSurface(config, unobscured);
+        }
     } else {
 #ifndef ROSEN_CROSS_PLATFORM
         sptr<Surface> surface = SurfaceUtils::GetInstance()->GetSurface(surfaceId);
@@ -597,47 +619,6 @@ bool RSSurfaceNode::CreateNodeAndSurface(const RSSurfaceRenderNodeConfig& config
         if (surface_ == nullptr) {
             ROSEN_LOGE(
                 "RSSurfaceNode::CreateNodeAndSurface nodeId is %{public}" PRIu64 " creat RSSurface fail", GetId());
-            return false;
-        }
-#endif
-    }
-    return (surface_ != nullptr);
-}
-
-bool RSSurfaceNode::CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config, SurfaceId surfaceId,
-    bool unobscured)
-{
-    if (surfaceId == 0) {
-        auto producerSurface = CreateSurface(config);
-        if (producerSurface == nullptr) {
-            return false;
-        }
-        std::weak_ptr<RSSurfaceNode> weakThis = std::static_pointer_cast<RSSurfaceNode>(shared_from_this());
-        transactionCallback_ = std::make_shared<RSSurfaceNodeTransactionCallback>(weakThis);
-        std::static_pointer_cast<RSRenderServiceClient>(RSIRenderClient::CreateRenderServiceClient())
-            ->CreateNodeAndTransactionManager(config, producerSurface->GetUniqueId(), unobscured,
-            producerSurface->GetQueueSize(), transactionCallback_);
-        surface_ = std::static_pointer_cast<RSRenderServiceClient>(RSIRenderClient::CreateRenderServiceClient())
-                        ->CreateRSSurface(producerSurface);
-        if (surface_ == nullptr) {
-            ROSEN_LOGE("RSSurfaceNode::CreateNodeAndTransactionManager nodeId is %{public}" PRIu64
-                " creat RSSurface fail", GetId());
-            return false;
-        }
-    } else {
-#ifndef ROSEN_CROSS_PLATFORM
-        sptr<Surface> surface = SurfaceUtils::GetInstance()->GetSurface(surfaceId);
-        if (surface == nullptr) {
-            ROSEN_LOGE("RSSurfaceNode::CreateNodeAndTransactionManager nodeId is %{public}" PRIu64
-                       " cannot find surface by surfaceId %{public}" PRIu64 "",
-                GetId(), surfaceId);
-            return false;
-        }
-        surface_ = std::static_pointer_cast<RSRenderServiceClient>(
-            RSIRenderClient::CreateRenderServiceClient())->CreateRSSurface(surface);
-        if (surface_ == nullptr) {
-            ROSEN_LOGE(
-                "RSSurfaceNode::CreateNodeAndTransactionManager nodeId is %{public}" PRIu64 " creat RSSurface fail", GetId());
             return false;
         }
 #endif
