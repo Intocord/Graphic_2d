@@ -57,6 +57,10 @@ bool RSRenderNodeAllocator::AddDrawableToAllocator(RSRenderNodeAllocator::Drawab
         return false;
     }
 
+    if (ptr->GetDrawableType() != RSRenderNodeDrawableType::CANVAS_NODE_DRAWABLE) {
+        RS_LOGI("AddDrawableToAllocator, not canvas node drawable.");
+        return false;
+    }
     drawableAllocatorSpinlock_.lock();
     if (drawableAllocator_.size() >= DRAWABLE_ALLOCATOR_LIMIT) {
         drawableAllocatorSpinlock_.unlock();
