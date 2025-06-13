@@ -96,7 +96,7 @@ public:
         }
     }
 
-    virtual ModifierNG::RSModifierType GetType() const = 0;
+    virtual RSModifierType GetType() const = 0;
 
     ModifierId GetId() const
     {
@@ -123,10 +123,11 @@ public:
     }
 
     template<typename T>
-    static std::shared_ptr<RSRenderModifier> MakeRenderModifier(
-        const RSModifierType type, const std::shared_ptr<RSRenderProperty<T>>& property)
+    static std::shared_ptr<RSRenderModifier> MakeRenderModifier(RSModifierType modifierType,
+        const std::shared_ptr<RSRenderProperty<T>>& property, ModifierId id = 0,
+        RSPropertyType propertyType = RSPropertyType::INVALID)
     {
-        const auto& constructor = RSRenderModifier::ConstructorLUT_[static_cast<uint8_t>(type)];
+        const auto& constructor = RSRenderModifier::ConstructorLUT_[static_cast<uint8_t>(modifierType)];
         if (constructor == nullptr) {
             return nullptr;
         }
@@ -135,8 +136,14 @@ public:
             return nullptr;
         }
         std::shared_ptr<RSRenderModifier> renderModifier(rawPointer);
-        auto propertyType = ModifierTypeConvertor::GetPropertyType(type);
-        renderModifier->properties_.emplace(propertyType, property);
+        if (propertyType == RSPropertyType::INVALID) {
+            renderModifier->properties_.emplace(ModifierTypeConvertor::GetPropertyType(modifierType), property);
+        } else {
+            renderModifier->properties_.emplace(propertyType, property);
+        }
+        if (id > 0) {
+            renderModifier->id_ = id;
+        }
         return renderModifier;
     }
 
@@ -180,7 +187,7 @@ protected:
     virtual void OnSetDirty();
 
     using LegacyPropertyApplier = std::function<void(RSProperties& context, RSRenderPropertyBase&)>;
-    using LegacyPropertyApplierMap = std::unordered_map<ModifierNG::RSPropertyType, LegacyPropertyApplier>;
+    using LegacyPropertyApplierMap = std::unordered_map<RSPropertyType, LegacyPropertyApplier>;
 
     static const LegacyPropertyApplierMap emptyLegacyPropertyApplierMap_;
 
@@ -191,7 +198,7 @@ protected:
 
 private:
     using Constructor = std::function<RSRenderModifier*()>;
-    static std::array<Constructor, ModifierNG::MODIFIER_TYPE_COUNT> ConstructorLUT_;
+    static std::array<Constructor, MODIFIER_TYPE_COUNT> ConstructorLUT_;
 
     template<typename T>
     static T Add(const T& a, const T& b)
@@ -256,7 +263,7 @@ public:
 
     static inline constexpr auto Type = type;
 
-    ModifierNG::RSModifierType GetType() const override
+    RSModifierType GetType() const override
     {
         return Type;
     };

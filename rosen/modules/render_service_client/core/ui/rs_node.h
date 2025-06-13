@@ -32,6 +32,18 @@
 #include <optional>
 #include <unordered_map>
 
+#include "recording/recording_canvas.h"
+#include "ui_effect/effect/include/background_color_effect_para.h"
+#include "ui_effect/effect/include/visual_effect.h"
+#include "ui_effect/filter/include/filter.h"
+#include "ui_effect/filter/include/filter_blur_para.h"
+#include "ui_effect/filter/include/filter_distort_para.h"
+#include "ui_effect/filter/include/filter_fly_out_para.h"
+#include "ui_effect/filter/include/filter_hdr_para.h"
+#include "ui_effect/filter/include/filter_pixel_stretch_para.h"
+#include "ui_effect/filter/include/filter_radius_gradient_blur_para.h"
+#include "ui_effect/filter/include/filter_water_ripple_para.h"
+
 #include "animation/rs_animation_timing_curve.h"
 #include "animation/rs_animation_timing_protocol.h"
 #include "animation/rs_motion_path_option.h"
@@ -44,24 +56,13 @@
 #include "modifier/rs_modifier_extractor.h"
 #include "modifier/rs_modifier_type.h"
 #include "modifier/rs_showing_properties_freezer.h"
+#include "modifier_ng/rs_modifier_ng_type.h"
 #include "pipeline/rs_recording_canvas.h"
 #include "property/rs_properties.h"
 #include "render/rs_mask.h"
 #include "render/rs_path.h"
-#include "ui_effect/effect/include/background_color_effect_para.h"
-#include "ui_effect/effect/include/visual_effect.h"
-#include "ui_effect/filter/include/filter.h"
-#include "ui_effect/filter/include/filter_pixel_stretch_para.h"
-#include "ui_effect/filter/include/filter_blur_para.h"
-#include "ui_effect/filter/include/filter_hdr_para.h"
-#include "ui_effect/filter/include/filter_water_ripple_para.h"
-#include "ui_effect/filter/include/filter_fly_out_para.h"
-#include "ui_effect/filter/include/filter_distort_para.h"
-#include "ui_effect/filter/include/filter_radius_gradient_blur_para.h"
-
-#include "transaction/rs_transaction_handler.h"
 #include "transaction/rs_sync_transaction_handler.h"
-#include "recording/recording_canvas.h"
+#include "transaction/rs_transaction_handler.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -79,6 +80,12 @@ class RSObjAbsGeometry;
 class RSUIContext;
 class RSUIFilter;
 enum class CancelAnimationStatus;
+
+namespace ModifierNG {
+class RSModifier;
+class RSCustomModifier;
+enum class RSModifierType : uint16_t;
+}
 
 /**
  * @class RSNode
@@ -384,6 +391,9 @@ public:
      */
     const std::shared_ptr<RSMotionPathOption> GetMotionPathOption() const;
 
+    void SetMotionPathOptionToProperty(
+        const ModifierNG::RSModifierType& modifierType, const ModifierNG::RSPropertyType& propertyType);
+
     /**
      * @brief Draws on the node using the specified modifier type and drawing function.
      *
@@ -400,6 +410,7 @@ public:
      * @return A constant reference to the RSModifierExtractor holding the staging properties.
      */
     const RSModifierExtractor& GetStagingProperties() const;
+
     const RSShowingPropertiesFreezer& GetShowingProperties() const;
 
     /**
@@ -413,6 +424,9 @@ public:
      */
     template<typename ModifierName, typename PropertyName, typename T>
     void SetProperty(RSModifierType modifierType, T value);
+
+    template<typename ModifierName, auto Setter, typename T>
+    void SetPropertyNG(T value);
 
     /**
      * @brief Sets the bounds of the node.
@@ -693,7 +707,7 @@ public:
      *
      * @param scaleZ The scaling factor to apply on the Z-axis.
      */
-    void SetScaleZ(const float& scaleZ);
+    void SetScaleZ(float scaleZ);
 
     /**
      * @brief Sets the skew factor for the node.
@@ -1454,9 +1468,9 @@ public:
     /**
      * @brief Sets the degree of light up effect.
      *
-     * @param LightUpEffectDegree The degree of the light up effect to apply.
+     * @param lightUpEffectDegree The degree of the light up effect to apply.
      */
-    void SetLightUpEffectDegree(float LightUpEffectDegree);
+    void SetLightUpEffectDegree(float lightUpEffectDegree);
 
     void SetAttractionEffect(float fraction, const Vector2f& destinationPoint);
     void SetAttractionEffectFraction(float fraction);
@@ -1515,6 +1529,10 @@ public:
      * @param modifier A shared pointer to the RSModifier to be removed.
      */
     void RemoveModifier(const std::shared_ptr<RSModifier> modifier);
+
+    void AddModifier(const std::shared_ptr<ModifierNG::RSModifier> modifier);
+    void RemoveModifier(const std::shared_ptr<ModifierNG::RSModifier> modifier);
+    const std::shared_ptr<ModifierNG::RSModifier> GetModifierByType(const ModifierNG::RSModifierType& type);
 
     /**
      * @brief Sets whether the node is a custom text type.
@@ -1706,6 +1724,10 @@ public:
      */
     void SetSkipCheckInMultiInstance(bool isSkipCheckInMultiInstance);
 
+    const std::shared_ptr<RSPropertyBase> GetPropertyById(const PropertyId& propertyId);
+    const std::shared_ptr<RSPropertyBase> GetPropertyByType(
+        const ModifierNG::RSModifierType& modifierType, const ModifierNG::RSPropertyType& propertyType);
+
 #ifdef RS_ENABLE_VK
     /**
      * @brief Gets whether the canvas enables hybrid rendering.
@@ -1844,6 +1866,8 @@ protected:
      */
     void SetIsOnTheTree(bool flag);
 
+    std::array<std::shared_ptr<ModifierNG::RSModifier>, ModifierNG::MODIFIER_TYPE_COUNT> modifiersNGCreatedBySetter_;
+
 private:
     static NodeId GenerateId();
     static void InitUniRenderEnabled();
@@ -1909,6 +1933,11 @@ private:
     void ResetExtendModifierDirty();
     void SetParticleDrawRegion(std::vector<ParticleParams>& particleParams);
 
+    void AttachProperty(std::shared_ptr<RSPropertyBase> property);
+    void DettachProperty(PropertyId id);
+    void AttachModifierProperties(const std::shared_ptr<ModifierNG::RSModifier>& modifier);
+    void DetachModifierProperties(const std::shared_ptr<ModifierNG::RSModifier>& modifier);
+
     /**
      * @brief Clears all modifiers associated with this node.
      *
@@ -1949,6 +1978,8 @@ private:
     std::map<PropertyId, std::shared_ptr<RSPropertyBase>> properties_;
     std::map<uint16_t, std::shared_ptr<RSModifier>> modifiersTypeMap_;
     std::map<RSModifierType, std::shared_ptr<RSModifier>> propertyModifiers_;
+    std::map<ModifierId, std::shared_ptr<ModifierNG::RSModifier>> modifiersNG_;
+
     std::shared_ptr<RectF> drawRegion_;
     OutOfParentType outOfParent_ = OutOfParentType::UNKNOWN;
 
@@ -1972,6 +2003,8 @@ private:
     friend class RSPathAnimation;
     friend class RSModifierExtractor;
     friend class RSModifier;
+    friend class ModifierNG::RSModifier;
+    friend class ModifierNG::RSCustomModifier;
     friend class RSBackgroundUIFilterModifier;
     friend class RSForegroundUIFilterModifier;
     friend class RSKeyframeAnimation;
