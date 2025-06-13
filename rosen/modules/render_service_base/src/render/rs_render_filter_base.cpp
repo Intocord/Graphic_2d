@@ -27,30 +27,30 @@ namespace OHOS {
 namespace Rosen {
 using FilterCreator = std::function<std::shared_ptr<RSNGRenderFilterBase>()>;
 
-static std::unordered_map<RSUIFilterType, FilterCreator> creatorLUT = {
-    {RSUIFilterType::BLUR, [] {
+static std::unordered_map<RSNGEffectType, FilterCreator> creatorLUT = {
+    {RSNGEffectType::BLUR, [] {
             return std::make_shared<RSNGRenderBlurFilter>();
         }
     },
-    {RSUIFilterType::DISPLACEMENT_DISTORT, [] {
+    {RSNGEffectType::DISPLACEMENT_DISTORT, [] {
             return std::make_shared<RSNGRenderDispDistortFilter>();
         }
     },
-    {RSUIFilterType::SOUND_WAVE, [] {
+    {RSNGEffectType::SOUND_WAVE, [] {
             return std::make_shared<RSNGRenderSoundWaveFilter>();
         }
     },
-    {RSUIFilterType::DISPERSION, [] {
+    {RSNGEffectType::DISPERSION, [] {
             return std::make_shared<RSNGRenderDispersionFilter>();
         }
     },
-    {RSUIFilterType::EDGE_LIGHT, [] {
+    {RSNGEffectType::EDGE_LIGHT, [] {
             return std::make_shared<RSNGRenderEdgeLightFilter>();
         }
     },
 };
 
-std::shared_ptr<RSNGRenderFilterBase> RSNGRenderFilterBase::Create(RSUIFilterType type)
+std::shared_ptr<RSNGRenderFilterBase> RSNGRenderFilterBase::Create(RSNGEffectType type)
 {
     auto it = creatorLUT.find(type);
     return it != creatorLUT.end() ? it->second() : nullptr;
@@ -61,7 +61,7 @@ std::shared_ptr<RSNGRenderFilterBase> RSNGRenderFilterBase::Create(RSUIFilterTyp
     std::shared_ptr<RSNGRenderFilterBase> head = nullptr;
     auto current = head;
     for (size_t filterCount = 0; filterCount <= EFFECT_COUNT_LIMIT; ++filterCount) {
-        RSUIFilterTypeUnderlying type = 0;
+        RSNGEffectTypeUnderlying type = 0;
         if (!RSMarshallingHelper::Unmarshalling(parcel, type)) {
             ROSEN_LOGE("RSNGRenderFilterBase: Unmarshalling type failed");
             return false;
@@ -72,7 +72,7 @@ std::shared_ptr<RSNGRenderFilterBase> RSNGRenderFilterBase::Create(RSUIFilterTyp
             return true;
         }
 
-        auto filter = Create(static_cast<RSUIFilterType>(type));
+        auto filter = Create(static_cast<RSNGEffectType>(type));
         if (filter && !filter->OnUnmarshalling(parcel)) {
             ROSEN_LOGE("RSNGRenderFilterBase: Unmarshalling filter failed with type %{public}d", type);
             return false;
@@ -129,7 +129,7 @@ void RSNGRenderFilterHelper::UpdateVisualEffectParamImpl(std::shared_ptr<Drawing
     geFilter->SetParam(desc, value->GenerateGEShaderMask());
 }
 
-std::shared_ptr<Drawing::GEVisualEffect> RSNGRenderFilterHelper::CreateGEFilter(RSUIFilterType type)
+std::shared_ptr<Drawing::GEVisualEffect> RSNGRenderFilterHelper::CreateGEFilter(RSNGEffectType type)
 {
     return std::make_shared<Drawing::GEVisualEffect>(GetFilterTypeString(type), Drawing::DrawingPaintType::BRUSH);
 }
@@ -147,58 +147,58 @@ void RSUIFilterHelper::UpdateToGEContainer(std::shared_ptr<RSNGRenderFilterBase>
     });
 }
 
-    RSUIFilterType RSRenderFilterParaBase::GetType() const
-    {
-        return type_;
-    }
+RSUIFilterType RSRenderFilterParaBase::GetType() const
+{
+    return type_;
+}
 
-    bool RSRenderFilterParaBase::IsValid() const
-    {
-        return type_ != RSUIFilterType::NONE;
-    }
+bool RSRenderFilterParaBase::IsValid() const
+{
+    return type_ != RSUIFilterType::NONE;
+}
 
-    void RSRenderFilterParaBase::Dump(std::string& out) const
-    {
-        GetDescription(out);
-        out += ": [";
-        std::string splitStr = "] ";
-        char buffer[UINT8_MAX] = { 0 };
-        for (const auto& [key, value] : properties_) {
-            if (sprintf_s(buffer, UINT8_MAX, "[Type:%d Value:", static_cast<int>(key))) {
-                out.append(buffer);
-            }
-            if (value) {
-                value->Dump(out);
-            } else {
-                out += "nullptr";
-            }
-            out += splitStr;
+void RSRenderFilterParaBase::Dump(std::string& out) const
+{
+    GetDescription(out);
+    out += ": [";
+    std::string splitStr = "] ";
+    char buffer[UINT8_MAX] = { 0 };
+    for (const auto& [key, value] : properties_) {
+        if (sprintf_s(buffer, UINT8_MAX, "[Type:%d Value:", static_cast<int>(key))) {
+            out.append(buffer);
         }
-    }
-
-    bool RSRenderFilterParaBase::WriteToParcel(Parcel& parcel)
-    {
-        return true;
-    }
-
-    bool RSRenderFilterParaBase::ReadFromParcel(Parcel& parcel)
-    {
-        return true;
-    }
-
-    std::shared_ptr<RSRenderPropertyBase> RSRenderFilterParaBase::GetRenderPropert(RSUIFilterType type) const
-    {
-        auto it = properties_.find(type);
-        if (it != properties_.end()) {
-            return it->second;
+        if (value) {
+            value->Dump(out);
+        } else {
+            out += "nullptr";
         }
-        return nullptr;
+        out += splitStr;
     }
+}
 
-    std::vector<std::shared_ptr<RSRenderPropertyBase>> RSRenderFilterParaBase::GetLeafRenderProperties()
-    {
-        return {};
+bool RSRenderFilterParaBase::WriteToParcel(Parcel& parcel)
+{
+    return true;
+}
+
+bool RSRenderFilterParaBase::ReadFromParcel(Parcel& parcel)
+{
+    return true;
+}
+
+std::shared_ptr<RSRenderPropertyBase> RSRenderFilterParaBase::GetRenderPropert(RSUIFilterType type) const
+{
+    auto it = properties_.find(type);
+    if (it != properties_.end()) {
+        return it->second;
     }
+    return nullptr;
+}
+
+std::vector<std::shared_ptr<RSRenderPropertyBase>> RSRenderFilterParaBase::GetLeafRenderProperties()
+{
+    return {};
+}
 
 } // namespace Rosen
 } // namespace OHOS

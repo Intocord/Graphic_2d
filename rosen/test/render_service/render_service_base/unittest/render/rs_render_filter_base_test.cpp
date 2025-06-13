@@ -13,6 +13,7 @@
  * limitations under the License.
  */
 #include "gtest/gtest.h"
+#include "pipeline/rs_render_node.h"
 #include "render/rs_render_filter_base.h"
 #include "transaction/rs_marshalling_helper.h"
 
@@ -22,10 +23,10 @@ using namespace testing::ext;
 namespace OHOS::Rosen {
 class TestProperty : public RSRenderProperty<float> {
 public:
-    bool Marshalling(Parcel&) const override { return false; }
+    bool Marshalling(Parcel&) override { return false; }
 };
 
-class TestFilter : public RSNGRenderFilterTemplate<RSUIFilterType::BLUR,
+class TestFilter : public RSNGRenderFilterTemplate<RSNGEffectType::BLUR,
     RSRenderPropertyTag<float, BlurRadiusXName>> {
 public:
     TestFilter() {
@@ -109,22 +110,22 @@ HWTEST_F(RSRenderFilterBaseTest, GetEffectCount001, TestSize.Level1)
 
     // Test append filter: BLUR -> EDGE_LIGHT
     auto filter2 = RSNGRenderFilterBase::Create(RSUIFilterType::EDGE_LIGHT);
-    EXPECT_TRUE(filter1->SetNextEffect(filter2));
+    filter1->SetNextEffect(filter2);
     EXPECT_EQ(filter1->GetNextEffect(), filter2);
     EXPECT_EQ(filter1->GetEffectCount(), 2u);
 
     // Test append nullptr
-    EXPECT_TRUE(filter2->SetNextEffect(nullptr));
+    filter2->SetNextEffect(nullptr);
     EXPECT_EQ(filter1->GetEffectCount(), 2u);
 
     // Test append filter: BLUR -> EDGE_LIGHT -> SOUND_WAVE
     auto filter3 = RSNGRenderFilterBase::Create(RSUIFilterType::SOUND_WAVE);
-    EXPECT_TRUE(filter2->SetNextEffect(filter3));
+    filter2->SetNextEffect(filter3);
     EXPECT_EQ(filter1->GetEffectCount(), 3u);
 
     // Test set next filter at middle
     auto filter4 = RSNGRenderFilterBase::Create(RSUIFilterType::DISPERSION);
-    EXPECT_TRUE(filter2->SetNextEffect(filter4));
+    filter2->SetNextEffect(filter4);
     EXPECT_EQ(filter2->GetNextEffect(), filter4);
     EXPECT_EQ(filter3->GetNextEffect(), nullptr);
     EXPECT_EQ(filter1->GetEffectCount(), 3u);
@@ -257,9 +258,9 @@ HWTEST_F(RSRenderFilterBaseTest, MarshallingAndUnmarshalling002, TestSize.Level1
     ret = (filter->Marshalling(parcel2));
     EXPECT_TRUE(ret);
     RSUIFilterTypeUnderlying val = 0;
-    ret = RSMarshallingHelper::UnMarshalling(parcel2, val);
+    ret = RSMarshallingHelper::Unmarshalling(parcel2, val);
     EXPECT_TRUE(ret);
-    auto current = filter;
+    current = filter;
     for (size_t i = 1; i < RSNGRenderFilterBase::EFFECT_COUNT_LIMIT; ++i) {
         auto nextFilter = std::make_shared<RSNGRenderBlurFilter>();
         current->SetNextEffect(nextFilter);
