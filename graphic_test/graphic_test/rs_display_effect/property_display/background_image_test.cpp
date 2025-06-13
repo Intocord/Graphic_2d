@@ -34,48 +34,70 @@ public:
     }
 };
 
-GRAPHIC_TEST(BackgroundTest, CONTENT_DISPLAY_TEST, Background_Pure_Color_BackgroundImage_Test)
+/* SetBgImage：Pure_Color, AllBlack */
+GRAPHIC_TEST(BackgroundTest, CONTENT_DISPLAY_TEST, Background_Pure_Color_BackgroundImage_Test1)
 {
-    int columnCount = 1;
-    int rowCount = 2;
-    auto sizeX = screenWidth / columnCount;
-    auto sizeY = screenHeight / rowCount;
-
-    std::vector<std::string> pathList = { "/data/local/tmp/Images/AllBlack.jpg",
-        "/data/local/tmp/Images/AllWhite.jpg" };
-
-    for (int i = 0; i < pathList.size(); i++) {
-        int x = (i % columnCount) * sizeX;
-        int y = (i / columnCount) * sizeY;
-        auto testNodeBackGround = SetUpNodeBgImage(pathList[i], { x, y, sizeX - 10, sizeY - 10 });
-        testNodeBackGround->SetBorderStyle(0, 0, 0, 0);
-        testNodeBackGround->SetBorderWidth(5, 5, 5, 5);
-        testNodeBackGround->SetBorderColor(Vector4<Color>(RgbPalette::Red()));
-        GetRootNode()->AddChild(testNodeBackGround);
-        RegisterNode(testNodeBackGround);
-    }
+    auto testNodeBackGround = SetUpNodeBgImage("/data/local/tmp/Images/AllBlack.jpg", { 500, 500, 300, 300 });
+    testNodeBackGround->SetBorderStyle(0, 0, 0, 0);
+    testNodeBackGround->SetBorderWidth(5, 5, 5, 5);
+    testNodeBackGround->SetBorderColor(Vector4<Color>(RgbPalette::Red()));
+    GetRootNode()->AddChild(testNodeBackGround);
+    RegisterNode(testNodeBackGround);
 }
 
-GRAPHIC_TEST(BackgroundTest, CONTENT_DISPLAY_TEST, Background_BackgroundImage_Test)
+/* SetBgImage：Pure_Color, AllWhite */
+GRAPHIC_TEST(BackgroundTest, CONTENT_DISPLAY_TEST, Background_Pure_Color_BackgroundImage_Test2)
 {
-    int columnCount = 2;
-    int rowCount = 2;
-    auto sizeX = screenWidth / columnCount;
-    auto sizeY = screenHeight / rowCount;
+    auto testNodeBackGround = SetUpNodeBgImage("/data/local/tmp/Images/AllWhite.jpg", { 100, 100, 500, 500 });
+    testNodeBackGround->SetBorderStyle(0, 0, 0, 0);
+    testNodeBackGround->SetBorderWidth(5, 5, 5, 5);
+    testNodeBackGround->SetBorderColor(Vector4<Color>(RgbPalette::Red()));
+    GetRootNode()->AddChild(testNodeBackGround);
+    RegisterNode(testNodeBackGround);
+}
 
-    std::vector<std::string> pathList = { "/data/local/tmp/Images/475x327.jpg", "/data/local/tmp/Images/450x311.jpg",
-        "/data/local/tmp/Images/940x650.jpg", "/data/local/tmp/Images/3200x2000.jpg" };
+/* SetBgImage：Images1 */
+GRAPHIC_TEST(BackgroundTest, CONTENT_DISPLAY_TEST, Background_BackgroundImage_Test1)
+{
+    auto testNodeBackGround = SetUpNodeBgImage("/data/local/tmp/Images/475x327.jpg", { 100, 100, 500, 500 });
+    testNodeBackGround->SetBorderStyle(0, 0, 0, 0);
+    testNodeBackGround->SetBorderWidth(5, 5, 5, 5);
+    testNodeBackGround->SetBorderColor(Vector4<Color>(RgbPalette::Red()));
+    GetRootNode()->AddChild(testNodeBackGround);
+    RegisterNode(testNodeBackGround);
+}
 
-    for (int i = 0; i < pathList.size(); i++) {
-        int x = (i % columnCount) * sizeX;
-        int y = (i / columnCount) * sizeY;
-        auto testNodeBackGround = SetUpNodeBgImage(pathList[i], { x, y, sizeX - 10, sizeY - 10 });
-        testNodeBackGround->SetBorderStyle(0, 0, 0, 0);
-        testNodeBackGround->SetBorderWidth(5, 5, 5, 5);
-        testNodeBackGround->SetBorderColor(Vector4<Color>(RgbPalette::Red()));
-        GetRootNode()->AddChild(testNodeBackGround);
-        RegisterNode(testNodeBackGround);
-    }
+/* SetBgImage：Images2 */
+GRAPHIC_TEST(BackgroundTest, CONTENT_DISPLAY_TEST, Background_BackgroundImage_Test2)
+{
+    auto testNodeBackGround = SetUpNodeBgImage("/data/local/tmp/Images/450x311.jpg", { 100, 100, 500, 500 });
+    testNodeBackGround->SetBorderStyle(0, 0, 0, 0);
+    testNodeBackGround->SetBorderWidth(5, 5, 5, 5);
+    testNodeBackGround->SetBorderColor(Vector4<Color>(RgbPalette::Red()));
+    GetRootNode()->AddChild(testNodeBackGround);
+    RegisterNode(testNodeBackGround);
+}
+
+/* SetBgImage：Images3 */
+GRAPHIC_TEST(BackgroundTest, CONTENT_DISPLAY_TEST, Background_BackgroundImage_Test3)
+{
+    auto testNodeBackGround = SetUpNodeBgImage("/data/local/tmp/Images/940x650.jpg", { 100, 100, 500, 500 });
+    testNodeBackGround->SetBorderStyle(0, 0, 0, 0);
+    testNodeBackGround->SetBorderWidth(5, 5, 5, 5);
+    testNodeBackGround->SetBorderColor(Vector4<Color>(RgbPalette::Red()));
+    GetRootNode()->AddChild(testNodeBackGround);
+    RegisterNode(testNodeBackGround);
+}
+
+/* SetBgImage：Images4 */
+GRAPHIC_TEST(BackgroundTest, CONTENT_DISPLAY_TEST, Background_BackgroundImage_Test4)
+{
+    auto testNodeBackGround = SetUpNodeBgImage("/data/local/tmp/Images/3200x2000.jpg", { 100, 100, 500, 500 });
+    testNodeBackGround->SetBorderStyle(0, 0, 0, 0);
+    testNodeBackGround->SetBorderWidth(5, 5, 5, 5);
+    testNodeBackGround->SetBorderColor(Vector4<Color>(RgbPalette::Red()));
+    GetRootNode()->AddChild(testNodeBackGround);
+    RegisterNode(testNodeBackGround);
 }
 
 GRAPHIC_TEST(BackgroundTest, CONTENT_DISPLAY_TEST, Background_BackgroundImage_InnerRect_Test)
