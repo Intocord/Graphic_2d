@@ -16,6 +16,12 @@
 #include "ani_color_picker.h"
 #include <string>
 #include "ani_effect_kit_utils.h"
+#include "effect_errors.h"
+#include "color_picker.h"
+#include "color.h"
+#include "pixel_map_ani.h"
+#include "hilog/log.h"
+#include "effect_utils.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -243,14 +249,14 @@ ani_object AniColorPicker::GetTopProportionColors(ani_env* env, ani_object obj, 
     std::vector<ColorManager::Color> colors = thisColorPicker->GetTopProportionColors(colorsNum);
     // 创建数组（允许空数组）
     ani_object arrayValue = nullptr;
-    if (env->Array_New(static_cast<ani_uint>(colors.size()), &arrayValue) != ANI_OK) {
+    if (env->Array_New(static_cast<uint32_t>(colors.size()), &arrayValue) != ANI_OK) {
         EFFECT_LOG_E("Failed to create array");
         return nullptr;
     }
     // 填充数组
-    for (ani_uint i = 0; i < static_cast<ani_uint>(colors.size()); ++i) {
+    for (uint32_t i = 0; i < static_cast<uint32_t>(colors.size()); ++i) {
         ani_object colorValue = BuildColor(env, colors[i]);
-        if (env->Array_SetElement(arrayValue, i, colorValue) != ANI_OK) {
+        if (env->Array_Set_Ref(arrayValue, i, colorValue) != ANI_OK) {
             EFFECT_LOG_W("Failed to set array element at index %u", i);
         }
     }

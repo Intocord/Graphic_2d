@@ -17,6 +17,7 @@
 #define OHOS_ANI_COLOR_PICKER_H
 
 #include <ani.h>
+#include "effect_type.h"
 
 namespace OHOS {
 namespace Rosen {

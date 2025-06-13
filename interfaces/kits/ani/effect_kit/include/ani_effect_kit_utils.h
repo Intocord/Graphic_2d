@@ -19,6 +19,7 @@
 #include <ani.h>
 
 #include "ani_filter.h"
+#include "ani_color_picker.h"
 
 namespace OHOS {
 namespace Rosen {

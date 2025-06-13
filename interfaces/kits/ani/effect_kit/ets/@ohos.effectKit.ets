@@ -254,6 +254,23 @@ namespace effectKit {
     public isBlackOrWhiteOrGrayColor(color: number): boolean {
       return this.isBlackOrWhiteOrGrayColorNative();
     }
+
+    public getLargestProportionColor(): Color {
+      return this.getLargestProportionColorNative();
+    }
+
+    public getTopProportionColors(colorCount: number): Array<Color | null> {
+      return this.getTopProportionColorsNative(colorCount);
+    }
+
+    public getHighestSaturationColor(): Color {
+      return this.getHighestSaturationColorNative();
+    }
+
+    public getAverageColor(): Color {
+      return this.getAverageColorNative();
+    }
+
   }
 
   export class FilterInternal implements Filter {

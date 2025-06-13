@@ -16,7 +16,6 @@
 import effectKit from '@ohos.effectKit';
 import image from '@ohos.multimedia.image';
 
-
 function main() {
   console.log('Test effectKit start');
   const opts: image.InitializationOptions = {
