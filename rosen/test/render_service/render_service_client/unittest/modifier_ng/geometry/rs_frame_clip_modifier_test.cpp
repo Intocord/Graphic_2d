@@ -47,6 +47,12 @@ public:
 HWTEST_F(RSFrameClipModifierNGTypeTest, RSFrameClipModifierTest, TestSize.Level1)
 {
     std::shared_ptr<ModifierNG::RSFrameClipModifier> modifier = std::make_shared<ModifierNG::RSFrameClipModifier>();
+    modifier->MarkNodeDirty();
+    modifier->SetClipToFrame(true);
+    Vector4f customClipToFrame(1.0f, 1.0f, 1.0f, 1.0f);
+    modifier->SetCustomClipToFrame(customClipToFrame);
+    Gravity gravity = Gravity::LEFT;
+    modifier->SetFrameGravity(gravity);
     EXPECT_EQ(modifier->GetType(), ModifierNG::RSModifierType::CLIP_TO_FRAME);
 }
 } // namespace OHOS::Rosen

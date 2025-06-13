@@ -29,7 +29,7 @@ ohos_unittest("RSRenderServiceClientForegroundModifierNGTest") {
     ]
 
   configs = [
-    ":render_test",
+    ":modifier_test",
     "//foundation/graphic/graphic_2d/rosen/modules/render_service_client:render_service_client_config",
   ]
 

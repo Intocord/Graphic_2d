@@ -52,6 +52,7 @@ void RSBehindWindowFilterRenderModifierNGTest::TearDown() {}
 HWTEST_F(RSBehindWindowFilterRenderModifierNGTest, RSBehindWindowFilterRenderModifierTest, TestSize.Level1)
 {
     RSBehindWindowFilterRenderModifier modifier;
+    modifier.OnSetDirty();
     EXPECT_EQ(modifier.GetType(), ModifierNG::RSModifierType::BEHIND_WINDOW_FILTER);
 }
 } // namespace OHOS::Rosen

@@ -46,6 +46,8 @@ public:
 HWTEST_F(RSBoundsRenderModifierNGTypeTest, RSBoundsRenderModifierTest, TestSize.Level1)
 {
     RSBoundsRenderModifier modifier;
+    modifier.OnSetDirty();
+    modifier.GetLegacyPropertyApplierMap();
     EXPECT_EQ(modifier.GetType(), ModifierNG::RSModifierType::BOUNDS);
 }
 } // namespace OHOS::Rosen
