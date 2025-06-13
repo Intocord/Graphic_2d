@@ -3708,6 +3708,7 @@ void RSProperties::GenerateForegroundRenderFilter()
             }
             case RSUIFilterType::CONTENT_LIGHT : {
                 GenerateContentLightFilter();
+                break;
             }
             default:
                 ROSEN_LOGE("RSProperties::GenerateReGenerateForegroundRenderFilternderFilter NULL.");
