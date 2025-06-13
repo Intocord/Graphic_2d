@@ -750,7 +750,15 @@ void RSSurfaceRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
 
     // disable filter cache when surface global position is enabled
     bool isDisableFilterCache = curCanvas_->GetDisableFilterCache();
-    curCanvas_->SetDisableFilterCache(isDisableFilterCache || surfaceParams->GetGlobalPositionEnabled());
+    bool isFirstLevelCrossNode = surfaceParams->IsFirstLevelCrossNode();
+    bool disableBlurCache = isDisableFilterCache || surfaceParams->GetGlobalPositionEnabled() || isFirstLevelCrossNode;
+
+    RS_TRACE_NAME_FMT("disableBlurCache:%d isFirstLevelCrossNode:%d nodeId_:%lld",
+        disableBlurCache, isFirstLevelCrossNode, nodeId_);
+    RS_LOGD("disableBlurCache:%{public}d isFirstLevelCrossNode:%{public}d nodeId_:%{public}" PRIu64,
+        disableBlurCache, isFirstLevelCrossNode, nodeId_);
+
+    curCanvas_->SetDisableFilterCache(disableBlurCache);
     auto parentSurfaceMatrix = RSRenderParams::GetParentSurfaceMatrix();
     RSRenderParams::SetParentSurfaceMatrix(curCanvas_->GetTotalMatrix());
     if (surfaceParams->IsOcclusionCullingOn()) {
