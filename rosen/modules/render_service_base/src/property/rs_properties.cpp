@@ -292,10 +292,12 @@ static const std::unordered_map<RSModifierType, ResetPropertyFunc> g_propertyRes
                                                                 prop->SetBackgroundUIFilter({}); }},
     { RSModifierType::HDR_UI_BRIGHTNESS,                    [](RSProperties* prop) {
                                                                 prop->SetHDRUIBrightness(1.0f); }},
-    { RSModifierType::FOREGROUND_NG_FILTER,                 [](RSProperties* prop) {
-                                                                prop->SetForegroundNGFilter({}); }},
+    { RSModifierType::FOREGROUND_UI_FILTER,                 [](RSProperties* prop) {
+                                                                prop->SetForegroundUIFilter({}); }},
     { RSModifierType::HDR_BRIGHTNESS_FACTOR,                [](RSProperties* prop) {
                                                                 prop->SetHDRBrightnessFactor(1.0f); }},
+    { RSModifierType::FOREGROUND_NG_FILTER,                 [](RSProperties* prop) {
+                                                                prop->SetForegroundNGFilter({}); }},
     { RSModifierType::BACKGROUND_NG_FILTER,                 [](RSProperties* prop) {
                                                                 prop->SetBackgroundNGFilter({}); }},
 };
@@ -2576,16 +2578,23 @@ std::shared_ptr<RSRenderFilter> RSProperties::GetBackgroundUIFilter() const
     return backgroundRenderFilter_;
 }
 
+void RSProperties::SetForegroundUIFilter(const std::shared_ptr<RSRenderFilter>& filterProp)
+{
+    foregroundRenderFilter_ = filterProp;
+    isDrawn_ = true;
+    filterNeedUpdate_ = true;
+    SetDirty();
+    contentDirty_ = true;
+}
+
+std::shared_ptr<RSRenderFilter> RSProperties::GetForegroundUIFilter() const
+{
+    return foregroundRenderFilter_;
+}
+
 void RSProperties::SetBackgroundNGFilter(const std::shared_ptr<RSNGRenderFilterBase>& filterProp)
 {
     bgNGRenderFilter_ = filterProp;
-    if (filterProp) {
-        std::string out;
-        filterProp->Dump(out);
-        ROSEN_LOGE("RSProperties::SetBackgroundNGFilter dump %{public}s", out.c_str());
-    } else {
-        ROSEN_LOGE("RSProperties::SetBackgroundNGFilter nullptr");
-    }
     isDrawn_ = true;
     filterNeedUpdate_ = true;
     SetDirty();
@@ -2600,13 +2609,6 @@ std::shared_ptr<RSNGRenderFilterBase> RSProperties::GetBackgroundNGFilter() cons
 void RSProperties::SetForegroundNGFilter(const std::shared_ptr<RSNGRenderFilterBase>& filterProp)
 {
     fgNGRenderFilter_ = filterProp;
-    if (filterProp) {
-        std::string out;
-        filterProp->Dump(out);
-        ROSEN_LOGE("RSProperties::SetForegroundNGFilter dump %{public}s", out.c_str());
-    } else {
-        ROSEN_LOGE("RSProperties::SetForegroundNGFilter nullptr");
-    }
     isDrawn_ = true;
     filterNeedUpdate_ = true;
     SetDirty();
@@ -3786,17 +3788,45 @@ void RSProperties::GenerateRenderFilter()
     }
 }
 
-void RSProperties::GenerateBackgroundRenderFilter()
+void RSProperties::GenerateForegroundRenderFilter()
 {
-    if (bgNGRenderFilter_) {
-        bgNGRenderFilter_->GenerateGEVisualEffect();
+    for (auto type : foregroundRenderFilter_->GetUIFilterTypes()) {
+        switch (type) {
+            case RSUIFilterType::BEZIER_WARP : {
+                GenerateBezierWarpFilter();
+                break;
+            }
+            default:
+                ROSEN_LOGE("RSProperties::GenerateReGenerateForegroundRenderFilternderFilter NULL.");
+                break;
+        }
+        ROSEN_LOGD("RSProperties::GenerateForegroundRenderFilter type %{public}d finished.", static_cast<int>(type));
     }
 }
 
-void RSProperties::GenerateForegroundRenderFilter()
+void RSProperties::GenerateBezierWarpFilter()
 {
-    if (fgNGRenderFilter_) {
-        fgNGRenderFilter_->GenerateGEVisualEffect();
+    if (foregroundRenderFilter_ == nullptr) {
+        ROSEN_LOGE("RSProperties::GenerateBezierWarpFilter get foregroundRenderFilter_ nullptr.");
+        return;
+    }
+    auto bezierWarpFilter = foregroundRenderFilter_->GetRenderFilterPara(RSUIFilterType::BEZIER_WARP);
+    if (bezierWarpFilter == nullptr) {
+        ROSEN_LOGE("RSProperties::GenerateBezierWarpFilter bezierWarpFilter not found.");
+        return;
+    }
+    if (!bezierWarpFilter->ParseFilterValues()) {
+        return;
+    }
+    foregroundFilter_.reset();
+    if (!foregroundFilter_) {
+        foregroundFilter_ = std::make_shared<RSDrawingFilter>(bezierWarpFilter);
+        foregroundFilter_->SetFilterType(RSFilter::BEZIER_WARP);
+    } else {
+        auto foregroundDrawingFilter = std::static_pointer_cast<RSDrawingFilter>(foregroundFilter_);
+        foregroundDrawingFilter = foregroundDrawingFilter->Compose(bezierWarpFilter);
+        foregroundDrawingFilter->SetFilterType(RSFilter::BEZIER_WARP);
+        foregroundFilter_ = foregroundDrawingFilter;
     }
 }
 
@@ -3821,8 +3851,6 @@ void RSProperties::GenerateBackgroundFilter()
     if (IsWaterRippleValid()) {
         GenerateWaterRippleFilter();
     }
-
-    GenerateBackgroundRenderFilter();
 
     if (alwaysSnapshot_ && backgroundFilter_ == nullptr) {
         GenerateAlwaysSnapshotFilter();
@@ -5079,7 +5107,7 @@ void RSProperties::UpdateForegroundFilter()
         foregroundFilter_ = std::make_shared<RSDistortionFilter>(*distortionK_);
     } else if (IsHDRUIBrightnessValid()) {
         CreateHDRUIBrightnessFilter();
-    } else if (fgNGRenderFilter_) {
+    } else if (foregroundRenderFilter_) {
         GenerateForegroundRenderFilter();
     }
 }
