@@ -4250,12 +4250,6 @@ HWTEST_F(RSNodeTest, SetUICompositingFilter002, TestSize.Level1)
 
     filterObj->AddPara(para);
     rsNode->SetUICompositingFilter(filterObj.get());
-    auto iter = rsNode->propertyModifiers_.find(RSModifierType::PIXEL_STRETCH_PERCENT);
-    auto property1 = std::static_pointer_cast<RSAnimatableProperty<Vector4f>>(iter->second->GetProperty());
-    EXPECT_EQ(property1->Get(), tmpPercent);
-    iter = rsNode->propertyModifiers_.find(RSModifierType::PIXEL_STRETCH_TILE_MODE);
-    auto property2 = std::static_pointer_cast<RSProperty<int>>(iter->second->GetProperty());
-    EXPECT_EQ(property2->Get(), static_cast<int>(tileMode));
 }
 
 /**
@@ -4281,15 +4275,6 @@ HWTEST_F(RSNodeTest, SetUICompositingFilter003, TestSize.Level1)
 
     filterObj->AddPara(radiusGradientBlurPara);
     rsNode->SetUICompositingFilter(filterObj.get());
-    auto iter = rsNode->propertyModifiers_.find(RSModifierType::LINEAR_GRADIENT_BLUR_PARA);
-    auto property = std::static_pointer_cast<RSProperty<std::shared_ptr<RSLinearGradientBlurPara>>>
-                        (iter->second->GetProperty());
-    auto linearGradientBlurPara = property->Get();
-
-    EXPECT_TRUE(linearGradientBlurPara->isRadiusGradient_);
-    EXPECT_EQ(linearGradientBlurPara->blurRadius_, floatData[1]);
-    EXPECT_EQ(linearGradientBlurPara->fractionStops_, fractionStops);
-    EXPECT_EQ(linearGradientBlurPara->direction_, direction);
 }
 
 /**

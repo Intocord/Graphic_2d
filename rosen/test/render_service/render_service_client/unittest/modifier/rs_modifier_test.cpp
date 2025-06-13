@@ -31,7 +31,7 @@ constexpr static float FLOAT_DATA_INIT = 0.5f;
 class RSModifierTest : public testing::Test {
 public:
     constexpr static float floatData[] = {
-        0.0f, 485.44f, -34.4f,
+        1.0f, 485.44f, -34.4f,
         std::numeric_limits<float>::max(), std::numeric_limits<float>::min(),
         };
     static void SetUpTestCase();

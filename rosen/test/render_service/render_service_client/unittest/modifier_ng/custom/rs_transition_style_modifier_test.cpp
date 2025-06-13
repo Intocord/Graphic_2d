@@ -47,6 +47,8 @@ public:
 HWTEST_F(RSTransitionStyleModifierNGTypeTest, RSTransitionStyleModifierTest, TestSize.Level1)
 {
     std::shared_ptr<ModifierNG::RSTransitionStyleModifier> modifier = std::make_shared<ModifierNG::RSTransitionStyleModifier>();
+    ModifierNG::RSDrawingContext context;
+    modifier->Draw(context);
     EXPECT_EQ(modifier->GetType(), ModifierNG::RSModifierType::TRANSITION_STYLE);
 }
 } // namespace OHOS::Rosen
