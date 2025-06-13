@@ -234,7 +234,6 @@ ani_object AniFilter::GetPixelMap(ani_env* env, ani_object obj)
     }
     return Media::PixelMapAni::CreatePixelMap(env, thisFilter->GetDstPixelMap());
 }
-//
 
 ani_status AniFilter::Init(ani_env* env)
 {
@@ -261,7 +260,6 @@ ani_status AniFilter::Init(ani_env* env)
             reinterpret_cast<void*>(OHOS::Rosen::AniFilter::SetColorMatrix) },
         ani_native_function { "getPixelMapNative", ":L@ohos/multimedia/image/image/PixelMap;",
             reinterpret_cast<void*>(OHOS::Rosen::AniFilter::GetPixelMap) },
-        // 
     };
     ani_status ret = env->Class_BindNativeMethods(cls, methods.data(), methods.size());
     if (ret != ANI_OK) {
