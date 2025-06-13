@@ -47,6 +47,9 @@ class RSDrawWindowCache;
 namespace Drawing {
 class Canvas;
 }
+namespace ModifierNG {
+class RSUseEffectRenderModifier;
+}
 
 struct DrawCmdIndex {
     int8_t envForeGroundColorIndex_    = -1;
@@ -334,7 +337,7 @@ protected:
     // if the node needs to avoid drawing cache because of some layers, such as the security layer...
     bool hasSkipCacheLayer_ = false;
     bool hasChildInBlackList_ = false;
-    
+
     ClearSurfaceTask clearSurfaceTask_ = nullptr;
 private:
     static void InitRenderParams(const std::shared_ptr<const RSRenderNode>& node,
@@ -357,6 +360,7 @@ private:
     friend class RSUseEffectDrawable;
     friend class RSRenderNodeDrawable;
     friend class OHOS::Rosen::RSDrawWindowCache;
+    friend class ModifierNG::RSUseEffectRenderModifier;
 };
 
 // RSRenderNodeSingleDrawableLocker: tool class that ensures drawable is exclusively used at the same time.
