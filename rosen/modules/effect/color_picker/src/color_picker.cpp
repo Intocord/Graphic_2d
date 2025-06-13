@@ -127,9 +127,22 @@ uint32_t ColorPicker::GetMainColor(ColorManager::Color &color)
         return ERR_EFFECT_INVALID_VALUE;
     }
 
-    bool bSucc = pixelMap->GetARGB32Color(x, y, colorVal);
-    EFFECT_LOG_I("[newpix].argb.ret=%{public}d, %{public}x", bSucc, colorVal);
-    color = ColorManager::Color(colorVal);
+    if (format_ == Media::PixelFormat::RGBA_1010102) {
+        if (!pixelMap->GetRGBA101010232Color(x, y, colorVal)) {
+            return ERR_EFFECT_INVALID_VALUE;
+        }
+        float r = static_cast<float>(GetRGBA1010102ColorR) / RGB101010_COLOR_MAX;
+        float g = static_cast<float>(GetRGBA1010102ColorG) / RGB101010_COLOR_MAX;
+        float b = static_cast<float>(GetRGBA1010102ColorB) / RGB101010_COLOR_MAX;
+        float a = static_cast<float>(GetRGBA1010102ColorA) / RGB101010_COLOR_MAX;
+        color = ColorManager::Color(r, g, b, a);
+    } else {
+        if (!pixelMap->GetARGB32Color(x, y, colorVal)) {
+            return ERR_EFFECT_INVALID_VALUE;
+        }
+        color = ColorManager::Color(colorVal);
+    }
+    EFFECT_LOG_I("[newpix].argb %{public}x", colorVal);
     return SUCCESS;
 }
 
