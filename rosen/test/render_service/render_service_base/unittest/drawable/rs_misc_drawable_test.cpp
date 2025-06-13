@@ -136,46 +136,6 @@ HWTEST_F(RSChildrenDrawableTest, RSChildrenDrawable002, TestSize.Level1)
 }
 
 /**
- * @tc.name: RSCustomModifierDrawable
- * @tc.desc: Test OnGenerate
- * @tc.type:FUNC
- * @tc.require: issueI9QIQO
- */
-HWTEST_F(RSChildrenDrawableTest, RSCustomModifierDrawable, TestSize.Level1)
-{
-    NodeId id = 1;
-    RSCanvasDrawingRenderNode node(id);
-    ASSERT_EQ(DrawableV2::RSCustomModifierDrawable::OnGenerate(node, RSModifierType::BOUNDS), nullptr);
-
-    std::shared_ptr<Drawing::DrawCmdList> drawCmdList = std::make_shared<Drawing::DrawCmdList>();
-    auto property = std::make_shared<RSRenderProperty<Drawing::DrawCmdListPtr>>();
-    property->GetRef() = drawCmdList;
-    std::list<std::shared_ptr<RSRenderModifier>> list { std::make_shared<RSDrawCmdListRenderModifier>(property) };
-
-    auto propertyTwo = std::make_shared<RSRenderProperty<Drawing::DrawCmdListPtr>>();
-    property->GetRef() = std::make_shared<Drawing::DrawCmdList>(1, 1);
-    list.emplace_back(std::make_shared<RSDrawCmdListRenderModifier>(propertyTwo));
-
-    node.renderContent_->drawCmdModifiers_.emplace(RSModifierType::BOUNDS, list);
-    node.AddDirtyType(RSModifierType::BOUNDS);
-    auto drawable = std::static_pointer_cast<DrawableV2::RSCustomModifierDrawable>(
-        DrawableV2::RSCustomModifierDrawable::OnGenerate(node, RSModifierType::BOUNDS));
-    ASSERT_NE(drawable, nullptr);
-
-    drawable->OnSync();
-    ASSERT_FALSE(drawable->needSync_);
-    drawable->OnSync();
-    ASSERT_FALSE(drawable->needSync_);
-
-    NodeId idTwo = 2;
-    RSRenderNode nodeTwo(idTwo);
-    nodeTwo.renderContent_->drawCmdModifiers_.emplace(RSModifierType::BOUNDS, list);
-    drawable = std::static_pointer_cast<DrawableV2::RSCustomModifierDrawable>(
-        DrawableV2::RSCustomModifierDrawable::OnGenerate(nodeTwo, RSModifierType::BOUNDS));
-    ASSERT_NE(drawable, nullptr);
-}
-
-/**
  * @tc.name: RSBeginBlenderDrawable
  * @tc.desc: Test OnGenerate
  * @tc.type:FUNC
@@ -246,6 +206,106 @@ HWTEST_F(RSChildrenDrawableTest, RSEndBlenderDrawable002, TestSize.Level1)
 }
 
 /**
+ * @tc.name: RSEnvFGColorDrawable002
+ * @tc.desc: Test CreateDrawFunc
+ * @tc.type:FUNC
+ * @tc.require: issueI9QIQO
+ */
+HWTEST_F(RSChildrenDrawableTest, RSEnvFGColorDrawable002, TestSize.Level1)
+{
+    auto drawable = std::make_shared<DrawableV2::RSEnvFGColorDrawable>();
+    auto canvas = std::make_shared<Drawing::Canvas>();
+    auto filterCanvas = std::make_shared<RSPaintFilterCanvas>(canvas.get());
+    auto rect = std::make_shared<Drawing::Rect>();
+    auto drawFunc = drawable->CreateDrawFunc();
+    drawFunc(filterCanvas.get(), rect.get());
+    ASSERT_TRUE(true);
+}
+
+/**
+ * @tc.name: RSEnvFGColorStrategyDrawable002
+ * @tc.desc: Test CreateDrawFunc
+ * @tc.type:FUNC
+ * @tc.require: issueI9QIQO
+ */
+HWTEST_F(RSChildrenDrawableTest, RSEnvFGColorStrategyDrawable002, TestSize.Level1)
+{
+    auto drawable = std::make_shared<DrawableV2::RSEnvFGColorStrategyDrawable>();
+    auto surface = std::make_shared<Drawing::Surface>();
+    surface->impl_ = std::make_shared<Drawing::SkiaSurface>();
+    auto canvas = std::make_shared<Drawing::Canvas>();
+    canvas->impl_ = std::make_shared<Drawing::SkiaCanvas>();
+    auto filterCanvas = std::make_shared<RSPaintFilterCanvas>(canvas.get());
+    filterCanvas->surface_ = surface.get();
+    auto rect = std::make_shared<Drawing::Rect>(0, 0, 10, 10);
+    auto drawFunc = drawable->CreateDrawFunc();
+    drawFunc(filterCanvas.get(), rect.get());
+    ASSERT_TRUE(true);
+    drawable->envFGColorStrategy_ = ForegroundColorStrategyType::INVERT_BACKGROUNDCOLOR;
+    drawFunc(filterCanvas.get(), rect.get());
+    ASSERT_TRUE(true);
+}
+
+/**
+ * @tc.name: RSCustomClipToFrameDrawable002
+ * @tc.desc: Test CreateDrawFunc
+ * @tc.type:FUNC
+ * @tc.require: issueI9QIQO
+ */
+HWTEST_F(RSChildrenDrawableTest, RSCustomClipToFrameDrawable002, TestSize.Level1)
+{
+    auto drawable = std::make_shared<DrawableV2::RSCustomClipToFrameDrawable>();
+    auto canvas = std::make_shared<Drawing::Canvas>();
+    auto filterCanvas = std::make_shared<RSPaintFilterCanvas>(canvas.get());
+    auto rect = std::make_shared<Drawing::Rect>();
+    auto drawFunc = drawable->CreateDrawFunc();
+    drawFunc(filterCanvas.get(), rect.get());
+    ASSERT_TRUE(true);
+}
+
+#ifdef RS_MODIFIER_NG_ENABLED
+#else
+/**
+ * @tc.name: RSCustomModifierDrawable
+ * @tc.desc: Test OnGenerate
+ * @tc.type:FUNC
+ * @tc.require: issueI9QIQO
+ */
+HWTEST_F(RSChildrenDrawableTest, RSCustomModifierDrawable, TestSize.Level1)
+{
+    NodeId id = 1;
+    RSCanvasDrawingRenderNode node(id);
+    ASSERT_EQ(DrawableV2::RSCustomModifierDrawable::OnGenerate(node, RSModifierType::BOUNDS), nullptr);
+
+    std::shared_ptr<Drawing::DrawCmdList> drawCmdList = std::make_shared<Drawing::DrawCmdList>();
+    auto property = std::make_shared<RSRenderProperty<Drawing::DrawCmdListPtr>>();
+    property->GetRef() = drawCmdList;
+    std::list<std::shared_ptr<RSRenderModifier>> list { std::make_shared<RSDrawCmdListRenderModifier>(property) };
+
+    auto propertyTwo = std::make_shared<RSRenderProperty<Drawing::DrawCmdListPtr>>();
+    property->GetRef() = std::make_shared<Drawing::DrawCmdList>(1, 1);
+    list.emplace_back(std::make_shared<RSDrawCmdListRenderModifier>(propertyTwo));
+
+    node.renderContent_->drawCmdModifiers_.emplace(RSModifierType::BOUNDS, list);
+    node.AddDirtyType(RSModifierType::BOUNDS);
+    auto drawable = std::static_pointer_cast<DrawableV2::RSCustomModifierDrawable>(
+        DrawableV2::RSCustomModifierDrawable::OnGenerate(node, RSModifierType::BOUNDS));
+    ASSERT_NE(drawable, nullptr);
+
+    drawable->OnSync();
+    ASSERT_FALSE(drawable->needSync_);
+    drawable->OnSync();
+    ASSERT_FALSE(drawable->needSync_);
+
+    NodeId idTwo = 2;
+    RSRenderNode nodeTwo(idTwo);
+    nodeTwo.renderContent_->drawCmdModifiers_.emplace(RSModifierType::BOUNDS, list);
+    drawable = std::static_pointer_cast<DrawableV2::RSCustomModifierDrawable>(
+        DrawableV2::RSCustomModifierDrawable::OnGenerate(nodeTwo, RSModifierType::BOUNDS));
+    ASSERT_NE(drawable, nullptr);
+}
+
+/**
  * @tc.name: RSEnvFGColorDrawable001
  * @tc.desc: Test OnGenerate
  * @tc.type:FUNC
@@ -269,23 +329,6 @@ HWTEST_F(RSChildrenDrawableTest, RSEnvFGColorDrawable001, TestSize.Level1)
     ASSERT_FALSE(drawable->needSync_);
     drawable->OnSync();
     ASSERT_FALSE(drawable->needSync_);
-}
-
-/**
- * @tc.name: RSEnvFGColorDrawable002
- * @tc.desc: Test CreateDrawFunc
- * @tc.type:FUNC
- * @tc.require: issueI9QIQO
- */
-HWTEST_F(RSChildrenDrawableTest, RSEnvFGColorDrawable002, TestSize.Level1)
-{
-    auto drawable = std::make_shared<DrawableV2::RSEnvFGColorDrawable>();
-    auto canvas = std::make_shared<Drawing::Canvas>();
-    auto filterCanvas = std::make_shared<RSPaintFilterCanvas>(canvas.get());
-    auto rect = std::make_shared<Drawing::Rect>();
-    auto drawFunc = drawable->CreateDrawFunc();
-    drawFunc(filterCanvas.get(), rect.get());
-    ASSERT_TRUE(true);
 }
 
 /**
@@ -314,30 +357,6 @@ HWTEST_F(RSChildrenDrawableTest, RSEnvFGColorStrategyDrawable001, TestSize.Level
 }
 
 /**
- * @tc.name: RSEnvFGColorStrategyDrawable002
- * @tc.desc: Test CreateDrawFunc
- * @tc.type:FUNC
- * @tc.require: issueI9QIQO
- */
-HWTEST_F(RSChildrenDrawableTest, RSEnvFGColorStrategyDrawable002, TestSize.Level1)
-{
-    auto drawable = std::make_shared<DrawableV2::RSEnvFGColorStrategyDrawable>();
-    auto surface = std::make_shared<Drawing::Surface>();
-    surface->impl_ = std::make_shared<Drawing::SkiaSurface>();
-    auto canvas = std::make_shared<Drawing::Canvas>();
-    canvas->impl_ = std::make_shared<Drawing::SkiaCanvas>();
-    auto filterCanvas = std::make_shared<RSPaintFilterCanvas>(canvas.get());
-    filterCanvas->surface_ = surface.get();
-    auto rect = std::make_shared<Drawing::Rect>(0, 0, 10, 10);
-    auto drawFunc = drawable->CreateDrawFunc();
-    drawFunc(filterCanvas.get(), rect.get());
-    ASSERT_TRUE(true);
-    drawable->envFGColorStrategy_ = ForegroundColorStrategyType::INVERT_BACKGROUNDCOLOR;
-    drawFunc(filterCanvas.get(), rect.get());
-    ASSERT_TRUE(true);
-}
-
-/**
  * @tc.name: RSCustomClipToFrameDrawable001
  * @tc.desc: Test OnGenerate
  * @tc.type:FUNC
@@ -361,21 +380,5 @@ HWTEST_F(RSChildrenDrawableTest, RSCustomClipToFrameDrawable001, TestSize.Level1
     drawable->OnSync();
     ASSERT_FALSE(drawable->needSync_);
 }
-
-/**
- * @tc.name: RSCustomClipToFrameDrawable002
- * @tc.desc: Test CreateDrawFunc
- * @tc.type:FUNC
- * @tc.require: issueI9QIQO
- */
-HWTEST_F(RSChildrenDrawableTest, RSCustomClipToFrameDrawable002, TestSize.Level1)
-{
-    auto drawable = std::make_shared<DrawableV2::RSCustomClipToFrameDrawable>();
-    auto canvas = std::make_shared<Drawing::Canvas>();
-    auto filterCanvas = std::make_shared<RSPaintFilterCanvas>(canvas.get());
-    auto rect = std::make_shared<Drawing::Rect>();
-    auto drawFunc = drawable->CreateDrawFunc();
-    drawFunc(filterCanvas.get(), rect.get());
-    ASSERT_TRUE(true);
-}
+#endif
 } // namespace OHOS::Rosen
