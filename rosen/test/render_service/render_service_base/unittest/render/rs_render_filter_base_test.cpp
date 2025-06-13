@@ -26,7 +26,7 @@ public:
     bool Marshalling(Parcel&) override { return false; }
 };
 
-class TestFilter : public RSNGRenderFilterTemplate<RSUIFilterType::BLUR,
+class TestFilter : public RSNGRenderFilterTemplate<RSNGEffectType::BLUR,
     RSRenderPropertyTag<float, BlurRadiusXName>> {
 public:
     TestFilter() {
