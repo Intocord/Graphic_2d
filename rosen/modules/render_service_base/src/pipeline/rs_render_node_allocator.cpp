@@ -105,6 +105,7 @@ RSRenderNodeAllocator::DrawablePtr RSRenderNodeAllocator::CreateRSRenderNodeDraw
     }
     auto front = drawableAllocator_.front();
     drawableAllocator_.pop();
+    RS_LOGD("CreateRSRenderNodeDrawable in pool, pool size:%{public}zu", nodeAllocator_.size());
     drawableAllocatorSpinlock_.unlock();
     return generator(node, front);
 }
