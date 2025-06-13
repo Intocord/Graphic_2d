@@ -260,6 +260,12 @@ public:
         return nullptr;
     }
 
+    static inline constexpr RSRenderNodeDrawableType drawableType_ = RSRenderNodeDrawableType::UNKNOW;
+    virtual RSRenderNodeDrawableType GetDrawableType() const
+    {
+        return drawableType_;
+    }
+
 protected:
     // Util functions
     std::string DumpDrawableVec(const std::shared_ptr<RSRenderNode>& renderNode) const;

@@ -69,6 +69,13 @@ public:
         return image_;
     }
 
+    static inline constexpr RSRenderNodeDrawableType drawableType_ =
+        RSRenderNodeDrawableType::CANVAS_DRAWING_NODE_DRAWABLE;
+    RSRenderNodeDrawableType GetDrawableType() const override
+    {
+        return drawableType_;
+    }
+
 private:
     explicit RSCanvasDrawingRenderNodeDrawable(std::shared_ptr<const RSRenderNode>&& node);
     using Registrar = RenderNodeDrawableRegistrar<RSRenderNodeType::CANVAS_DRAWING_NODE, OnGenerate>;

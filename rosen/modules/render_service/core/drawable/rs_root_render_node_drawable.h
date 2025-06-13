@@ -34,6 +34,12 @@ public:
     // [Attention] Only used in PC window resize scene now
     bool DrawWindowKeyFrameOffscreenBuffer(RSPaintFilterCanvas& canvas,
         const Drawing::Rect& bounds, float alpha, bool isFreezed);
+    
+    static inline constexpr RSRenderNodeDrawableType drawableType_ = RSRenderNodeDrawableType::ROOT_NODE_DRAWABLE;
+    RSRenderNodeDrawableType GetDrawableType() const override
+    {
+        return drawableType_;
+    }
 
 private:
     explicit RSRootRenderNodeDrawable(std::shared_ptr<const RSRenderNode>&& node);

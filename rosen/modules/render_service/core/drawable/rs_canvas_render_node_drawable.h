@@ -26,6 +26,11 @@ public:
     static RSRenderNodeDrawable::Ptr OnGenerate(std::shared_ptr<const RSRenderNode> node);
     void OnDraw(Drawing::Canvas& canvas) override;
     void OnCapture(Drawing::Canvas& canvas) override;
+    static inline constexpr RSRenderNodeDrawableType drawableType_ = RSRenderNodeDrawableType::CANVAS_NODE_DRAWABLE;
+    RSRenderNodeDrawableType GetDrawableType() const override
+    {
+        return drawableType_;
+    }
 protected:
     explicit RSCanvasRenderNodeDrawable(std::shared_ptr<const RSRenderNode>&& node);
 private:

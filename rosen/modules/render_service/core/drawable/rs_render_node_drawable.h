@@ -96,6 +96,12 @@ public:
     {
         return opincDrawCache_;
     }
+
+    static inline constexpr RSRenderNodeDrawableType drawableType_ = RSRenderNodeDrawableType::RS_NODE_DRAWABLE;
+    RSRenderNodeDrawableType GetDrawableType() const override
+    {
+        return drawableType_;
+    }
 protected:
     explicit RSRenderNodeDrawable(std::shared_ptr<const RSRenderNode>&& node);
     using Registrar = RenderNodeDrawableRegistrar<RSRenderNodeType::RS_NODE, OnGenerate>;

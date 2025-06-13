@@ -111,6 +111,12 @@ public:
     bool IsHardwareEnabledTopSurface() const;
     void UpdateSurfaceDirtyRegion(std::shared_ptr<RSPaintFilterCanvas>& canvas);
 
+    static inline constexpr RSRenderNodeDrawableType drawableType_ = RSRenderNodeDrawableType::SURFACE_NODE_DRAWABLE;
+    RSRenderNodeDrawableType GetDrawableType() const override
+    {
+        return drawableType_;
+    }
+
 private:
     explicit RSSurfaceRenderNodeDrawable(std::shared_ptr<const RSRenderNode>&& node);
     void OnGeneralProcess(RSPaintFilterCanvas& canvas, RSSurfaceRenderParams& surfaceParams,
