@@ -18,6 +18,10 @@ public:
     sptr<RSTransactionManager> manager_;
     static void OnDeleteBufferFunc(uint32_t value);
 };
+class OnBufferAvailableTest : public IBufferConsumerListener {
+public:
+    void OnBufferAvailable() override {};
+};
 void RSTransactionManagerTest::SetUpTestCase() {}
 void RSTransactionManagerTest::TearDownTestCase() {}
 void RSTransactionManagerTest::SetUp()
@@ -29,7 +33,7 @@ void RSTransactionManagerTest::SetUp()
 }
 void RSTransactionManagerTest::TearDown() {}
 
-static void RSTransactionManagerTest::OnDeleteBufferFunc(uint32_t value)
+void RSTransactionManagerTest::OnDeleteBufferFunc(uint32_t value)
 {
     (void)value;
 }
@@ -360,7 +364,9 @@ HWTEST_F(RSTransactionManagerTest, RegisterConsumerListener001, TestSize.Level1)
 {
     sptr<IBufferConsumerListener> listenerTmp = nullptr;
     EXPECT_EQ(manager_->RegisterConsumerListener(listenerTmp), GSERROR_INTERNAL);
-    EXPECT_EQ(manager_->RegisterConsumerListener(dynamic_cast<IBufferConsumerListener>(listener_)), GSERROR_OK);
+    listenerTmp = new OnBufferAvailableTest();
+    EXPECT_EQ(manager_->RegisterConsumerListener(listenerTmp), GSERROR_OK);
+    manager_->transactionListener_ = nullptr;
 }
 /**
  * @tc.name: RegisterDeleteBufferListener001
