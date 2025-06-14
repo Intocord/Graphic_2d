@@ -86,9 +86,9 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateSrcRect001, TestSize.Level2)
     node1.GetRSSurfaceHandler()->buffer_.buffer->SetSurfaceBufferWidth(1080);
     node1.GetRSSurfaceHandler()->buffer_.buffer->SetSurfaceBufferHeight(1653);
     node1.GetRSSurfaceHandler()->consumer_ = IConsumerSurface::Create();
-    node1.renderProperties_.SetBoundsWidth(2440);
-    node1.renderProperties_.SetBoundsHeight(1080);
-    node1.renderProperties_.frameGravity_ = Gravity::TOP_LEFT;
+    node1.renderContent_->renderProperties_.SetBoundsWidth(2440);
+    node1.renderContent_->renderProperties_.SetBoundsHeight(1080);
+    node1.renderContent_->renderProperties_.frameGravity_ = Gravity::TOP_LEFT;
     node1.SetDstRect({0, 1000, 2440, 1080});
     node1.isFixRotationByUser_ = false;
     Drawing::Matrix totalMatrix;
@@ -121,9 +121,9 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateSrcRect002, TestSize.Level2)
     node1.GetRSSurfaceHandler()->buffer_.buffer->SetSurfaceBufferWidth(1080);
     node1.GetRSSurfaceHandler()->buffer_.buffer->SetSurfaceBufferHeight(1653);
     node1.GetRSSurfaceHandler()->consumer_ = IConsumerSurface::Create();
-    node1.renderProperties_.SetBoundsWidth(2440);
-    node1.renderProperties_.SetBoundsHeight(1080);
-    node1.renderProperties_.frameGravity_ = Gravity::TOP_LEFT;
+    node1.renderContent_->renderProperties_.SetBoundsWidth(2440);
+    node1.renderContent_->renderProperties_.SetBoundsHeight(1080);
+    node1.renderContent_->renderProperties_.frameGravity_ = Gravity::TOP_LEFT;
     node1.SetDstRect({0, 1000, 1440, 880});
     node1.isFixRotationByUser_ = false;
     Drawing::Matrix totalMatrix;
@@ -156,9 +156,9 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateSrcRect003, TestSize.Level2)
     node1.GetRSSurfaceHandler()->buffer_.buffer->SetSurfaceBufferWidth(1080);
     node1.GetRSSurfaceHandler()->buffer_.buffer->SetSurfaceBufferHeight(1653);
     node1.GetRSSurfaceHandler()->consumer_ = IConsumerSurface::Create();
-    node1.renderProperties_.SetBoundsWidth(2440);
-    node1.renderProperties_.SetBoundsHeight(1080);
-    node1.renderProperties_.frameGravity_ = Gravity::RESIZE;
+    node1.renderContent_->renderProperties_.SetBoundsWidth(2440);
+    node1.renderContent_->renderProperties_.SetBoundsHeight(1080);
+    node1.renderContent_->renderProperties_.frameGravity_ = Gravity::RESIZE;
     node1.SetDstRect({0, 1000, 2440, 1080});
     node1.isFixRotationByUser_ = false;
     Drawing::Matrix totalMatrix;
@@ -423,15 +423,15 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByBufferSize, TestSize.Level1)
     node1->name_ = "RosenWeb_test";
     auto node3 = RSTestUtil::CreateSurfaceNodeWithBuffer();
     node3->GetRSSurfaceHandler()->buffer_.buffer = SurfaceBuffer::Create();
-    node3->renderProperties_.frameGravity_ = Gravity::RESIZE;
+    node3->renderContent_->renderProperties_.frameGravity_ = Gravity::RESIZE;
     auto node4 = RSTestUtil::CreateSurfaceNodeWithBuffer();
     node4->GetRSSurfaceHandler()->buffer_.buffer = SurfaceBuffer::Create();
     node4->GetRSSurfaceHandler()->buffer_.buffer->SetSurfaceBufferWidth(1080);
     node4->GetRSSurfaceHandler()->buffer_.buffer->SetSurfaceBufferHeight(1653);
     node4->GetRSSurfaceHandler()->consumer_ = IConsumerSurface::Create();
-    node4->renderProperties_.SetBoundsWidth(2440);
-    node4->renderProperties_.SetBoundsHeight(1080);
-    node4->renderProperties_.frameGravity_ = Gravity::TOP_LEFT;
+    node4->renderContent_->renderProperties_.SetBoundsWidth(2440);
+    node4->renderContent_->renderProperties_.SetBoundsHeight(1080);
+    node4->renderContent_->renderProperties_.frameGravity_ = Gravity::TOP_LEFT;
 
     auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
     ASSERT_NE(rsUniRenderVisitor, nullptr);
@@ -1331,7 +1331,7 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByFilterRect001, TestSize.Level
     uint32_t height = 300;
     RectI rect{left, top, width, height};
     surfaceNode2->SetDstRect(rect);
-    surfaceNode2->renderProperties_.boundsGeo_->absRect_ = rect;
+    surfaceNode2->renderContent_->renderProperties_.boundsGeo_->absRect_ = rect;
     surfaceNode1->AddChildHardwareEnabledNode(surfaceNode2);
 
     constexpr NodeId id = 1;
@@ -2203,7 +2203,7 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByBackgroundAlpha004, TestSize.
     Color alphaColor(136, 136, 136, 0);
     renderProperties.SetBackgroundColor(alphaColor);
     renderProperties.SetAlpha(1);
-    surfaceNode->renderProperties_.boundsGeo_->absRect_ = rect;
+    surfaceNode->renderContent_->renderProperties_.boundsGeo_->absRect_ = rect;
     ASSERT_NE(surfaceNode, nullptr);
     auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
     ASSERT_NE(rsUniRenderVisitor, nullptr);
@@ -2235,7 +2235,7 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByBackgroundAlpha004, TestSize.
     Color solidColor(102, 102, 102, MAX_ALPHA);
     canvasProperties.SetBackgroundColor(solidColor);
     canvasProperties.SetAlpha(1);
-    rsCanvasRenderNode1->renderProperties_.boundsGeo_->absRect_ = rect;
+    rsCanvasRenderNode1->renderContent_->renderProperties_.boundsGeo_->absRect_ = rect;
     ASSERT_NE(rsCanvasRenderNode1, nullptr);
     rsUniRenderVisitor->curSurfaceNode_->AddChild(rootNode, -1);
     rsUniRenderVisitor->curSurfaceNode_->GenerateFullChildrenList();
@@ -2254,7 +2254,7 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByBackgroundAlpha004, TestSize.
     childSurfaceConfig.id = ++id;
     childSurfaceConfig.name = "childSurfaceTest004";
     auto childSurface = RSTestUtil::CreateSurfaceNode(childSurfaceConfig);
-    childSurface->renderProperties_.boundsGeo_->absRect_ = rect;
+    childSurface->renderContent_->renderProperties_.boundsGeo_->absRect_ = rect;
     ASSERT_NE(childSurface, nullptr);
     rsCanvasRenderNode1->ClearChildren();
     rsCanvasRenderNode1->AddChild(childSurface, 0);
@@ -2265,7 +2265,7 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByBackgroundAlpha004, TestSize.
     rsCanvasRenderNode1->ClearChildren();
     rsCanvasRenderNode1->AddChild(surfaceNode, -1);
     rsCanvasRenderNode1->GenerateFullChildrenList();
-    rsCanvasRenderNode1->renderProperties_.boundsGeo_->absRect_ = mRect;
+    rsCanvasRenderNode1->renderContent_->renderProperties_.boundsGeo_->absRect_ = mRect;
     rsUniHwcVisitor->UpdateHwcNodeEnableByBackgroundAlpha(*surfaceNode);
     ASSERT_TRUE(surfaceNode->IsHardwareForcedDisabled());
     rsCanvasRenderNode1->ClearChildren();
@@ -2273,7 +2273,7 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByBackgroundAlpha004, TestSize.
     rsCanvasRenderNode1->GenerateFullChildrenList();
     canvasProperties.SetBackgroundColor(alphaColor);
     canvasProperties.SetAlpha(1);
-    rsCanvasRenderNode1->renderProperties_.boundsGeo_->absRect_ = rect;
+    rsCanvasRenderNode1->renderContent_->renderProperties_.boundsGeo_->absRect_ = rect;
     rsUniHwcVisitor->UpdateHwcNodeEnableByBackgroundAlpha(*surfaceNode);
     ASSERT_TRUE(surfaceNode->IsHardwareForcedDisabled());
 }
@@ -2448,7 +2448,7 @@ HWTEST_F(RSUniHwcVisitorTest, CheckNodeOcclusion001, TestSize.Level2)
     surfaceNode1->AddDirtyType(RSModifierType::CHILDREN);
     surfaceNode1->AddDirtyType(RSModifierType::BG_IMAGE);
     surfaceNode1->AddDirtyType(RSModifierType::HDR_BRIGHTNESS);
-    surfaceNode1->UpdateDrawableVecV2();
+    surfaceNode1->UpdateDrawableVec();
     auto result5 = rsUniHwcVisitor->CheckNodeOcclusion(surfaceNode1, absRect, bgColor);
     ASSERT_TRUE(result5);
 }
@@ -2522,9 +2522,9 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateTopSurfaceSrcRect, TestSize.Level2)
     node1.GetRSSurfaceHandler()->buffer_.buffer->SetSurfaceBufferWidth(1080);
     node1.GetRSSurfaceHandler()->buffer_.buffer->SetSurfaceBufferHeight(1653);
     node1.GetRSSurfaceHandler()->consumer_ = IConsumerSurface::Create();
-    node1.renderProperties_.SetBoundsWidth(2440);
-    node1.renderProperties_.SetBoundsHeight(1080);
-    node1.renderProperties_.frameGravity_ = Gravity::TOP_LEFT;
+    node1.renderContent_->renderProperties_.SetBoundsWidth(2440);
+    node1.renderContent_->renderProperties_.SetBoundsHeight(1080);
+    node1.renderContent_->renderProperties_.frameGravity_ = Gravity::TOP_LEFT;
     node1.SetDstRect({0, 1000, 2440, 1080});
     node1.isFixRotationByUser_ = false;
     Drawing::Matrix absMatrix;
@@ -2718,8 +2718,8 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeClipRect_003, Function | SmallTest | 
     NodeId id = 0;
     auto canvasNode = std::make_shared<RSSurfaceRenderNode>(id);
     canvasNode->InitRenderParams();
-    canvasNode->renderProperties_.boundsGeo_->SetRect(0, 10, 20, 30);
-    canvasNode->renderProperties_.clipToBounds_ = true;
+    canvasNode->renderContent_->renderProperties_.boundsGeo_->SetRect(0, 10, 20, 30);
+    canvasNode->renderContent_->renderProperties_.clipToBounds_ = true;
     canvasNode->selfDrawRect_ = {0, 10, 20, 30};
     auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
     rsUniRenderVisitor->prepareClipRect_ = RectI(0, 0, 1000, 1000);
@@ -2762,25 +2762,25 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeClipRectAndMatrix_001, Function | Sma
     rootNode->InitRenderParams();
     auto canvasNode1 = std::make_shared<RSCanvasRenderNode>(++id);
     canvasNode1->InitRenderParams();
-    canvasNode1->renderProperties_.boundsGeo_->SetRect(0, 10, 20, 30);
-    canvasNode1->renderProperties_.clipToBounds_ = true;
+    canvasNode1->renderContent_->renderProperties_.boundsGeo_->SetRect(0, 10, 20, 30);
+    canvasNode1->renderContent_->renderProperties_.clipToBounds_ = true;
     canvasNode1->selfDrawRect_ = {0, 10, 20, 30};
     Drawing::Matrix canvasNodeMatrix;
     canvasNodeMatrix.SetMatrix(1.f, 0.f, 50.f, 0.f, 1.f, 0.f, 0.f, 0.f, 1.f);
     canvasNode1->renderProperties_.boundsGeo_->ConcatMatrix(canvasNodeMatrix);
     auto canvasNode2 = std::make_shared<RSCanvasRenderNode>(++id);
     canvasNode2->InitRenderParams();
-    canvasNode2->renderProperties_.boundsGeo_->SetRect(-10, 10, 20, 30);
-    canvasNode2->renderProperties_.clipToBounds_ = true;
+    canvasNode2->renderContent_->renderProperties_.boundsGeo_->SetRect(-10, 10, 20, 30);
+    canvasNode2->renderContent_->renderProperties_.clipToBounds_ = true;
     canvasNode2->selfDrawRect_ = {0, 10, 20, 30};
     auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(++id);
     surfaceNode->InitRenderParams();
     Drawing::Matrix surfaceMatrix;
     surfaceMatrix.SetMatrix(1.f, 0.f, 0.f, 0.f, 1.f, 100.f, 0.f, 0.f, 1.f);
-    surfaceNode->renderProperties_.boundsGeo_->ConcatMatrix(surfaceMatrix);
-    surfaceNode->renderProperties_.boundsGeo_->SetRect(-10, 10, 20, 10);
-    surfaceNode->renderProperties_.clipToBounds_ = true;
-    surfaceNode->renderProperties_.clipToFrame_ = true;
+    surfaceNode->renderContent_->renderProperties_.boundsGeo_->ConcatMatrix(surfaceMatrix);
+    surfaceNode->renderContent_->renderProperties_.boundsGeo_->SetRect(-10, 10, 20, 10);
+    surfaceNode->renderContent_->renderProperties_.clipToBounds_ = true;
+    surfaceNode->renderContent_->renderProperties_.clipToFrame_ = true;
     surfaceNode->GetRSSurfaceHandler()->buffer_.buffer = SurfaceBuffer::Create();
     surfaceNode->GetRSSurfaceHandler()->buffer_.buffer->SetSurfaceBufferWidth(1080);
     surfaceNode->GetRSSurfaceHandler()->buffer_.buffer->SetSurfaceBufferHeight(1653);
