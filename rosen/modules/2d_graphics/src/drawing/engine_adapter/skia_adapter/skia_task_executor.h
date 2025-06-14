@@ -132,7 +132,8 @@ private:
     static constexpr uint32_t QUEUE_SIZE = 512;
     static constexpr uint32_t WAIT_SLEEP_TIME = 100;
     std::mutex mutex_;
-    std::condition_variable condition_;
+    std::condition_variable conditionNotFull_;
+    std::condition_variable conditionNotEmpty_;
     uint32_t waitingThread_ = 0;
     bool running_ = true;
     TaskQueue<Task, QUEUE_SIZE> taskQueue_;
