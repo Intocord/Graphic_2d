@@ -4126,6 +4126,25 @@ HWTEST_F(RSNodeTest, SetandGetRotationVector001, TestSize.Level1)
 }
 
 /**
+ * @tc.name: SetBackgroundNGFilter
+ * @tc.desc: test results of SetBackgroundNGFilter
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSNodeTest, SetBackgroundNGFilter, TestSize.Level1)
+{
+    auto rsNode = RSCanvasNode::Create();
+    rsNode->SetBackgroundNGFilter(nullptr);
+    EXPECT_TRUE(rsNode->propertyModifiers_.empty());
+
+    auto filter = std::make_shared<RSNGBlurFilter>();
+    rsNode->SetBackgroundNGFilter(filter);
+    EXPECT_FALSE(rsNode->propertyModifiers_.empty());
+    
+    rsNode->SetBackgroundNGFilter(nullptr);
+    EXPECT_TRUE(rsNode->propertyModifiers_.empty());
+}
+
+/**
  * @tc.name: SetUIBackgroundFilter
  * @tc.desc: test results of SetUIBackgroundFilter
  * @tc.type: FUNC
@@ -4134,30 +4153,25 @@ HWTEST_F(RSNodeTest, SetUIBackgroundFilter, TestSize.Level1)
 {
     auto rsNode = RSCanvasNode::Create();
     Filter* filterObj = new(std::nothrow) Filter();
+    filterObj->AddPara(nullptr);
+
     std::shared_ptr<FilterBlurPara> para = std::make_shared<FilterBlurPara>();
     para->SetRadius(floatData[1]);
     filterObj->AddPara(para);
     rsNode->SetUIBackgroundFilter(filterObj);
     EXPECT_TRUE(rsNode->GetStagingProperties().GetBackgroundBlurRadiusX() == floatData[1]);
     EXPECT_TRUE(rsNode->GetStagingProperties().GetBackgroundBlurRadiusY() == floatData[1]);
+
+    auto para2 = std::make_shared<DisplacementDistortPara>();
+    filterObj->AddPara(para2);
+    std::shared_ptr<FilterBlurPara> para3 = std::make_shared<EdgeLightPara>();
+    filterObj->AddPara(para3);
+    rsNode->SetUIBackgroundFilter(filterObj);
+    EXPECT_FALSE(rsNode->propertyModifiers_.empty());
     if (filterObj != nullptr) {
         delete filterObj;
         filterObj = nullptr;
     }
-}
-
-/**
- * @tc.name: SetBackgroundUIFilter
- * @tc.desc: test results of SetBackgroundUIFilter
- * @tc.type: FUNC
- */
-HWTEST_F(RSNodeTest, SetBackgroundUIFilter, TestSize.Level1)
-{
-    auto rsNode = RSCanvasNode::Create();
-    auto backgroundFilter = std::make_shared<RSUIFilter>();
-
-    rsNode->SetBackgroundUIFilter(backgroundFilter);
-    EXPECT_FALSE(rsNode->propertyModifiers_.empty());
 }
 
 /**
@@ -4190,12 +4204,12 @@ HWTEST_F(RSNodeTest, RegisterProperty, TestSize.Level1)
 }
 
 /**
- * @tc.name: UnRegisterProperty
- * @tc.desc: test results of UnRegisterProperty
+ * @tc.name: UnregisterProperty
+ * @tc.desc: test results of UnregisterProperty
  * @tc.type: FUNC
  * @tc.require: 
  */
-HWTEST_F(RSNodeTest, UnRegisterProperty, TestSize.Level1)
+HWTEST_F(RSNodeTest, UnregisterProperty, TestSize.Level1)
 {
     auto rsNode = RSCanvasNode::Create();
     auto rsPropertyBase = std::make_shared<RSProperty<float>>();
@@ -4352,11 +4366,20 @@ HWTEST_F(RSNodeTest, SetUIForegroundFilter, TestSize.Level1)
 {
     auto rsNode = RSCanvasNode::Create();
     Filter* filterObj = new(std::nothrow) Filter();
+    filterObj->AddPara(nullptr);
+
     std::shared_ptr<FilterBlurPara> para = std::make_shared<FilterBlurPara>();
     para->SetRadius(floatData[1]);
     filterObj->AddPara(para);
     rsNode->SetUIForegroundFilter(filterObj);
     EXPECT_TRUE(rsNode->GetStagingProperties().GetForegroundEffectRadius() == floatData[1]);
+
+    auto para2 = std::make_shared<DisplacementDistortPara>();
+    filterObj->AddPara(para2);
+    std::shared_ptr<FilterBlurPara> para3 = std::make_shared<EdgeLightPara>();
+    filterObj->AddPara(para3);
+    rsNode->SetUIForegroundFilter(filterObj);
+    EXPECT_FALSE(rsNode->propertyModifiers_.empty());
     if (filterObj != nullptr) {
         delete filterObj;
         filterObj = nullptr;
@@ -4386,17 +4409,22 @@ HWTEST_F(RSNodeTest, SetUIForegroundFilter002, TestSize.Level1)
 }
 
 /**
- * @tc.name: SetForegroundUIFilter
+ * @tc.name: SetForegroundNGFilter
  * @tc.desc: test results of SetForegroundUIFilter
  * @tc.type: FUNC
  */
-HWTEST_F(RSNodeTest, SetForegroundUIFilter, TestSize.Level1)
+HWTEST_F(RSNodeTest, SetForegroundNGFilter, TestSize.Level1)
 {
     auto rsNode = RSCanvasNode::Create();
-    auto rsUIFilter = std::make_shared<RSUIFilter>();
+    rsNode->SetForegroundUIFilter(nullptr);
+    EXPECT_TRUE(rsNode->propertyModifiers_.empty());
 
-    rsNode->SetForegroundUIFilter(rsUIFilter);
+    auto filter = std::make_shared<RSNGBlurFilter>();
+    rsNode->SetForegroundUIFilter(filter);
     EXPECT_FALSE(rsNode->propertyModifiers_.empty());
+    
+    rsNode->SetForegroundUIFilter(nullptr);
+    EXPECT_TRUE(rsNode->propertyModifiers_.empty());
 }
 
 /**

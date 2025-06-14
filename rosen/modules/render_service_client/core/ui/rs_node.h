@@ -78,6 +78,7 @@ class RSModifier;
 class RSObjAbsGeometry;
 class RSUIContext;
 class RSUIFilter;
+class RSNGFilterBase;
 enum class CancelAnimationStatus;
 
 /**
@@ -1132,9 +1133,6 @@ public:
      */
     void SetVisualEffect(const VisualEffect* visualEffect);
 
-    void SetBackgroundUIFilter(const std::shared_ptr<RSUIFilter> backgroundFilter);
-    void SetForegroundUIFilter(const std::shared_ptr<RSUIFilter> foregroundFilter);
-
     /**
      * @brief Sets the foreground effect radius.
      *
@@ -1148,6 +1146,20 @@ public:
      * @param backgroundFilter Indicates the background filter to be applied.
      */
     void SetBackgroundFilter(const std::shared_ptr<RSFilter>& backgroundFilter);
+
+    /**
+     * @brief Sets the background filter.
+     *
+     * @param backgroundFilter Indicates the background filter to be applied.
+     */
+    void SetBackgroundNGFilter(const std::shared_ptr<RSNGFilterBase>& backgroundFilter);
+
+    /**
+     * @brief Sets the foreground filter.
+     *
+     * @param foregroundFilter Indicates the foreground filter to be applied.
+     */
+    void SetForegroundNGFilter(const std::shared_ptr<RSNGFilterBase>& foregroundFilter);
 
     /**
      * @brief Sets the filter.
@@ -1896,8 +1908,7 @@ private:
     const std::shared_ptr<RSModifier> GetModifier(const PropertyId& propertyId);
     const std::shared_ptr<RSPropertyBase> GetProperty(const PropertyId& propertyId);
     void RegisterProperty(std::shared_ptr<RSPropertyBase> property);
-    void UnRegisterProperty(const PropertyId& propertyId);
-    void ResetPropertyMap();
+    void UnregisterProperty(const PropertyId& propertyId);
 
 
     /**
@@ -1973,7 +1984,7 @@ private:
     friend class RSModifierExtractor;
     friend class RSModifier;
     friend class RSBackgroundUIFilterModifier;
-    friend class RSForegroundUIFilterModifier;
+    friend class RSForegroundNGFilterModifier;
     friend class RSKeyframeAnimation;
     friend class RSInterpolatingSpringAnimation;
     friend class RSImplicitCancelAnimationParam;

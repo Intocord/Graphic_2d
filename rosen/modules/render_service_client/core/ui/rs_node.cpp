@@ -64,6 +64,7 @@
 #include "ui_effect/mask/include/ripple_mask_para.h"
 #include "ui_effect/property/include/rs_ui_filter.h"
 #include "ui_effect/property/include/rs_ui_bezier_warp_filter.h"
+#include "ui_effect/property/include/rs_ui_filter_base.h"
 #include "ui_effect/property/include/rs_ui_displacement_distort_filter.h"
 #include "ui_effect/property/include/rs_ui_edge_light_filter.h"
 #include "ui_effect/property/include/rs_ui_dispersion_filter.h"
@@ -1873,11 +1874,19 @@ void RSNode::SetUIBackgroundFilter(const OHOS::Rosen::Filter* backgroundFilter)
         return;
     }
     // To do: generate composed filter here. Now we just set background blur in v1.0.
-    std::shared_ptr<RSUIFilter> uiFilter = std::make_shared<RSUIFilter>();
+    std::shared_ptr<RSNGFilterBase> headFilter = nullptr;
     auto filterParas = backgroundFilter->GetAllPara();
     for (auto it = filterParas.begin(); it != filterParas.end(); ++it) {
         auto filterPara = *it;
         if (filterPara == nullptr) {
+            continue;
+        }
+        if (auto curFilter = RSNGFilterBase::Create(filterPara)) {
+            if (headFilter) {
+                headFilter->Append(curFilter);
+            } else {
+                headFilter = curFilter; // init headFilter
+            }
             continue;
         }
         switch (filterPara->GetParaType()) {
@@ -1899,72 +1908,12 @@ void RSNode::SetUIBackgroundFilter(const OHOS::Rosen::Filter* backgroundFilter)
                 SetWaterRippleParams(params, progress);
                 break;
             }
-            case FilterPara::DISPLACEMENT_DISTORT : {
-                auto distortProperty = std::make_shared<RSUIDispDistortFilterPara>();
-                auto filterDistortPara = std::static_pointer_cast<DisplacementDistortPara>(filterPara);
-                distortProperty->SetDisplacementDistort(filterDistortPara);
-                uiFilter->Insert(distortProperty);
-                break;
-            }
-            case FilterPara::COLOR_GRADIENT : {
-                auto filterColorGradientPara = std::static_pointer_cast<ColorGradientPara>(filterPara);
-                auto colorGradientProperty = std::make_shared<RSUIColorGradientFilterPara>();
-                colorGradientProperty->SetColorGradient(filterColorGradientPara);
-                uiFilter->Insert(colorGradientProperty);
-                break;
-            }
-            case FilterPara::EDGE_LIGHT: {
-                auto edgeLightProperty = std::make_shared<RSUIEdgeLightFilterPara>();
-                auto filterEdgeLightPara = std::static_pointer_cast<EdgeLightPara>(filterPara);
-                edgeLightProperty->SetEdgeLight(filterEdgeLightPara);
-                uiFilter->Insert(edgeLightProperty);
-                break;
-            }
-            case FilterPara::DISPERSION: {
-                auto dispersionProperty = std::make_shared<RSUIDispersionFilterPara>();
-                auto filterDispersionPara = std::static_pointer_cast<DispersionPara>(filterPara);
-                dispersionProperty->SetDispersion(filterDispersionPara);
-                uiFilter->Insert(dispersionProperty);
-                break;
-            }
             default:
                 break;
         }
     }
-    if (!uiFilter->GetAllTypes().empty()) {
-        SetBackgroundUIFilter(uiFilter);
-    }
-}
-
-void RSNode::SetBackgroundUIFilter(const std::shared_ptr<RSUIFilter> backgroundFilter)
-{
-    if (!backgroundFilter) {
-        ROSEN_LOGE("RSNode::SetBackgroundUIFilter background RSUIFilter is nullptr");
-        return;
-    }
-
-    bool shouldAdd = true;
-    std::shared_ptr<RSUIFilter> oldProperty = nullptr;
-    CHECK_FALSE_RETURN(CheckMultiThreadAccess(__func__));
-    auto iter = propertyModifiers_.find(RSModifierType::BACKGROUND_UI_FILTER);
-    if (iter != propertyModifiers_.end() && iter->second != nullptr) {
-        auto oldRsPro = std::static_pointer_cast<RSProperty<std::shared_ptr<RSUIFilter>>>(
-            iter->second->GetProperty());
-        if (oldRsPro) {
-            oldProperty = oldRsPro->Get();
-        }
-        if (oldProperty && backgroundFilter->IsStructureSame(oldProperty)) {
-            shouldAdd = false;
-            oldProperty->SetValue(backgroundFilter);
-            return;
-        }
-    }
-
-    if (shouldAdd) {
-        auto rsProperty = std::make_shared<RSProperty<std::shared_ptr<RSUIFilter>>>(backgroundFilter);
-        auto propertyModifier = std::make_shared<RSBackgroundUIFilterModifier>(rsProperty);
-        propertyModifiers_.emplace(RSModifierType::BACKGROUND_UI_FILTER, propertyModifier);
-        AddModifier(propertyModifier);
+    if (headFilter) {
+        SetBackgroundNGFilter(headFilter);
     }
 }
 
@@ -2007,9 +1956,20 @@ void RSNode::SetUIForegroundFilter(const OHOS::Rosen::Filter* foregroundFilter)
         return;
     }
     // To do: generate composed filter here. Now we just set foreground blur in v1.0.
-    std::shared_ptr<RSUIFilter> uiFilter = std::make_shared<RSUIFilter>();
+    std::shared_ptr<RSNGFilterBase> headFilter = nullptr;
     auto& filterParas = foregroundFilter->GetAllPara();
     for (const auto& filterPara : filterParas) {
+        if (filterPara == nullptr) {
+            continue;
+        }
+        if (auto curFilter = RSNGFilterBase::Create(filterPara)) {
+            if (headFilter) {
+                headFilter->Append(curFilter);
+            } else {
+                headFilter = curFilter;
+            }
+            continue;
+        }
         if (filterPara->GetParaType() == FilterPara::BLUR) {
             auto filterBlurPara = std::static_pointer_cast<FilterBlurPara>(filterPara);
             auto blurRadius = filterBlurPara->GetRadius();
@@ -2029,53 +1989,17 @@ void RSNode::SetUIForegroundFilter(const OHOS::Rosen::Filter* foregroundFilter)
             auto distortionK = distortPara->GetDistortionK();
             SetDistortionK(distortionK);
         }
-        if (filterPara->GetParaType() == FilterPara::BEZIER_WARP) {
-            auto bezierWarpProperty = std::make_shared<RSUIBezierWarpFilterPara>();
-            auto bezierWarpPara = std::static_pointer_cast<BezierWarpPara>(filterPara);
-            bezierWarpProperty->SetBezierWarp(bezierWarpPara);
-            uiFilter->Insert(bezierWarpProperty);
-        }
         if (filterPara->GetParaType() == FilterPara::HDR_BRIGHTNESS_RATIO) {
             auto hdrBrightnessRatioPara = std::static_pointer_cast<HDRBrightnessRatioPara>(filterPara);
             auto brightnessRatio = hdrBrightnessRatioPara->GetBrightnessRatio();
             SetHDRUIBrightness(brightnessRatio);
         }
     }
-    if (!uiFilter->GetAllTypes().empty()) {
-        SetForegroundUIFilter(uiFilter);
+    if (headFilter) {
+        SetForegroundNGFilter(headFilter);
     }
 }
 
-void RSNode::SetForegroundUIFilter(const std::shared_ptr<RSUIFilter> foregroundFilter)
-{
-    if (foregroundFilter == nullptr) {
-        ROSEN_LOGE("RSNode::SetForegroundUIFilter foregroundFilter is nullptr");
-        return;
-    }
-
-    bool shouldAdd = true;
-    std::shared_ptr<RSUIFilter> oldProperty = nullptr;
-    auto iter = propertyModifiers_.find(RSModifierType::FOREGROUND_UI_FILTER);
-    if (iter != propertyModifiers_.end() && iter->second != nullptr) {
-        auto oldRsPro = std::static_pointer_cast<RSProperty<std::shared_ptr<RSUIFilter>>>(
-            iter->second->GetProperty());
-        if (oldRsPro) {
-            oldProperty = oldRsPro->Get();
-        }
-        if (oldProperty && foregroundFilter->IsStructureSame(oldProperty)) {
-            shouldAdd = false;
-            oldProperty->SetValue(foregroundFilter);
-            return;
-        }
-    }
-
-    if (shouldAdd) {
-        auto rsProperty = std::make_shared<RSProperty<std::shared_ptr<RSUIFilter>>>(foregroundFilter);
-        auto propertyModifier = std::make_shared<RSForegroundUIFilterModifier>(rsProperty);
-        propertyModifiers_.emplace(RSModifierType::FOREGROUND_UI_FILTER, propertyModifier);
-        AddModifier(propertyModifier);
-    }
-}
 
 void RSNode::SetHDRUIBrightness(float hdrUIBrightness)
 {
@@ -2175,6 +2099,36 @@ void RSNode::SetBackgroundFilter(const std::shared_ptr<RSFilter>& backgroundFilt
         SetBackgroundBlurRadiusY(blurRadiusY);
         SetBgBlurDisableSystemAdaptation(disableSystemAdaptation);
     }
+}
+
+void RSNode::SetBackgroundNGFilter(const std::shared_ptr<RSNGFilterBase>& backgroundFilter)
+{
+    if (!backgroundFilter) {
+        ROSEN_LOGW("RSNode::SetBackgroundNGFilter background RSUIFilter is nullptr");
+        auto iter = propertyModifiers_.find(RSModifierType::BACKGROUND_NG_FILTER);
+        if (iter != propertyModifiers_.end()) {
+            RemoveModifier(iter->second);
+            propertyModifiers_.erase(iter);
+        }
+        return;
+    }
+    SetProperty<RSBackgroundNGFilterModifier, RSProperty<std::shared_ptr<RSNGFilterBase>>>(
+        RSModifierType::BACKGROUND_NG_FILTER, backgroundFilter); 
+}
+
+void RSNode::SetForegroundNGFilter(const std::shared_ptr<RSNGFilterBase>& foregroundFilter)
+{
+    if (!foregroundFilter) {
+        ROSEN_LOGW("RSNode::SetForegroundNGFilter background RSUIFilter is nullptr");
+        auto iter = propertyModifiers_.find(RSModifierType::FOREGROUND_NG_FILTER);
+        if (iter != propertyModifiers_.end()) {
+            RemoveModifier(iter->second);
+            propertyModifiers_.erase(iter);
+        }
+        return;
+    }
+    SetProperty<RSForegroundNGFilterModifier, RSProperty<std::shared_ptr<RSNGFilterBase>>>(
+        RSModifierType::FOREGROUND_NG_FILTER, foregroundFilter); 
 }
 
 void RSNode::SetFilter(const std::shared_ptr<RSFilter>& filter)
@@ -2912,7 +2866,7 @@ void RSNode::RegisterProperty(std::shared_ptr<RSPropertyBase> property)
     }
 }
 
-void RSNode::UnRegisterProperty(const PropertyId& propertyId)
+void RSNode::UnregisterProperty(const PropertyId& propertyId)
 {
     std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
     CHECK_FALSE_RETURN(CheckMultiThreadAccess(__func__));
@@ -2920,13 +2874,6 @@ void RSNode::UnRegisterProperty(const PropertyId& propertyId)
     if (iter != properties_.end()) {
         properties_.erase(iter);
     }
-}
-
-void RSNode::ResetPropertyMap()
-{
-    std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
-    CHECK_FALSE_RETURN(CheckMultiThreadAccess(__func__));
-    properties_.clear();
 }
 
 void RSNode::UpdateModifierMotionPathOption()
