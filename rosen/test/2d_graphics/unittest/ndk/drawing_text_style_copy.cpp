@@ -280,11 +280,11 @@ HWTEST_F(OhDrawingTextStyleCopyTest, OH_Drawing_CopyTypographStyle001, TestSize.
     typoStyle_ = OH_Drawing_CreateTypographyStyle();
     ASSERT_NE(typoStyle_, nullptr);
 
-    OH_Drawing_SetTypographyTextFontWeight(typoStyle_, FONT_WEIGHT_900);
-    OH_Drawing_SetTypographyTextFontStyle(typoStyle_, FONT_STYLE_ITALIC);
-    OH_Drawing_SetTypographyTextFontFamily(typoStyle_, "Test");
-    OH_Drawing_SetTypographyTextFontSize(typoStyle_, DOUBLE_TEST_SIZE_NOT_DEFAULT);
-    OH_Drawing_SetTypographyTextFontHeight(typoStyle_, DOUBLE_TEST_SIZE_NOT_DEFAULT);
+    // OH_Drawing_SetTypographyTextFontWeight(typoStyle_, FONT_WEIGHT_900);
+    // OH_Drawing_SetTypographyTextFontStyle(typoStyle_, FONT_STYLE_ITALIC);
+    // OH_Drawing_SetTypographyTextFontFamily(typoStyle_, "Test");
+    // OH_Drawing_SetTypographyTextFontSize(typoStyle_, DOUBLE_TEST_SIZE_NOT_DEFAULT);
+    // OH_Drawing_SetTypographyTextFontHeight(typoStyle_, DOUBLE_TEST_SIZE_NOT_DEFAULT);
     OH_Drawing_SetTypographyTextUseLineStyle(typoStyle_, true);
     OH_Drawing_SetTypographyTextLineStyleFontWeight(typoStyle_, FONT_WEIGHT_600);
     OH_Drawing_SetTypographyTextLineStyleFontStyle(typoStyle_, 1);
@@ -317,17 +317,20 @@ HWTEST_F(OhDrawingTextStyleCopyTest, OH_Drawing_CopyTypographStyle001, TestSize.
     typoStyleCopy_ = OH_Drawing_CopyTypographyStyle(typoStyle_);
     ASSERT_NE(typoStyleCopy_, nullptr);
 
-    EXPECT_EQ(OH_Drawing_TypographyTextlineStyleGetFontWeight(typoStyleCopy_), FONT_WEIGHT_900);
+    EXPECT_TRUE(OH_Drawing_TypographyTextGetLineStyle(typoStyleCopy_));
+    EXPECT_EQ(OH_Drawing_TypographyTextlineStyleGetFontWeight(typoStyleCopy_), FONT_WEIGHT_600);
     EXPECT_EQ(OH_Drawing_TypographyTextlineStyleGetFontStyle(typoStyleCopy_), FONT_STYLE_ITALIC);
     size_t num;
     char** fontFamiliesList = OH_Drawing_TypographyTextlineStyleGetFontFamilies(typoStyleCopy_, &num);
-    EXPECT_EQ(num, 1);
+    EXPECT_EQ(num, FontFamiliesNumBefore);
     OH_Drawing_TextStyleDestroyFontFamilies(fontFamiliesList, num);
     EXPECT_EQ(OH_Drawing_TypographyTextlineStyleGetFontSize(typoStyleCopy_), DOUBLE_TEST_SIZE_NOT_DEFAULT);
     EXPECT_TRUE(OH_Drawing_TypographyTextlineStyleGetHeightOnly(typoStyleCopy_));
+    EXPECT_NEAR(OH_Drawing_TypographyTextlineStyleGetHeightScale(typoStyleCopy_), DOUBLE_TEST_SIZE_NOT_DEFAULT, FLOAT_DATA_EPSILON);
 
     EXPECT_TRUE(OH_Drawing_TypographyTextlineStyleGetHalfLeading(typoStyleCopy_));
     EXPECT_EQ(OH_Drawing_TypographyTextlineStyleGetSpacingScale(typoStyleCopy_), DOUBLE_TEST_SIZE_NOT_DEFAULT);
+    EXPECT_TRUE(OH_Drawing_TypographyTextlineGetStyleOnly(typoStyleCopy_));
     EXPECT_EQ(OH_Drawing_TypographyGetTextAlign(typoStyleCopy_), TEXT_ALIGN_CENTER);
     EXPECT_EQ(OH_Drawing_TypographyGetTextDirection(typoStyleCopy_), TEXT_DIRECTION_RTL);
     EXPECT_EQ(OH_Drawing_TypographyGetTextMaxLines(typoStyleCopy_), INT_TEST_SIZE_NOT_DEFAULT);
@@ -340,10 +343,41 @@ HWTEST_F(OhDrawingTextStyleCopyTest, OH_Drawing_CopyTypographStyle001, TestSize.
 
 /*
  * @tc.name: OH_Drawing_CopyTypographStyle002
- * @tc.desc: test for copy typography style: FontStyleStruct
+ * @tc.desc: test for copy typography style：FontWeight、FontStyle、FontFamily、FontSize、FontHeight
  * @tc.type: FUNC
  */
 HWTEST_F(OhDrawingTextStyleCopyTest, OH_Drawing_CopyTypographStyle002, TestSize.Level1)
+{
+    typoStyle_ = OH_Drawing_CreateTypographyStyle();
+    ASSERT_NE(typoStyle_, nullptr);
+
+    OH_Drawing_SetTypographyTextFontWeight(typoStyle_, FONT_WEIGHT_900);
+    OH_Drawing_SetTypographyTextFontStyle(typoStyle_, FONT_STYLE_ITALIC);
+    OH_Drawing_SetTypographyTextFontFamily(typoStyle_, "Test");
+    OH_Drawing_SetTypographyTextFontSize(typoStyle_, DOUBLE_TEST_SIZE_NOT_DEFAULT);
+    OH_Drawing_SetTypographyTextFontHeight(typoStyle_, DOUBLE_TEST_SIZE_NOT_DEFAULT);
+
+    typoStyleCopy_ = OH_Drawing_CopyTypographyStyle(typoStyle_);
+    ASSERT_NE(typoStyleCopy_, nullptr);
+
+    txtStyleCopy_ = OH_Drawing_TypographyGetTextStyle(typoStyleCopy_);
+    ASSERT_NE(txtStyleCopy_, nullptr);
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontWeight(txtStyleCopy_), FONT_WEIGHT_900);
+    EXPECT_EQ(OH_Drawing_TextStyleGetFontStyle(txtStyleCopy_), FONT_STYLE_ITALIC);
+    size_t fontFamiliesNumAfter;
+    char** fontFamiliesList = OH_Drawing_TextStyleGetFontFamilies(txtStyleCopy_, &fontFamiliesNumAfter);
+    OH_Drawing_TextStyleDestroyFontFamilies(fontFamiliesList, 1);
+    EXPECT_EQ(fontFamiliesNumAfter, 1);
+    EXPECT_NEAR(OH_Drawing_TextStyleGetFontSize(txtStyleCopy_), DOUBLE_TEST_SIZE_NOT_DEFAULT, FLOAT_DATA_EPSILON);
+    EXPECT_NEAR(OH_Drawing_TextStyleGetFontHeight(txtStyleCopy_), DOUBLE_TEST_SIZE_NOT_DEFAULT, FLOAT_DATA_EPSILON);
+}
+
+/*
+ * @tc.name: OH_Drawing_CopyTypographStyle003
+ * @tc.desc: test for copy typography style: FontStyleStruct
+ * @tc.type: FUNC
+ */
+HWTEST_F(OhDrawingTextStyleCopyTest, OH_Drawing_CopyTypographStyle003, TestSize.Level1)
 {
     typoStyle_ = OH_Drawing_CreateTypographyStyle();
     ASSERT_NE(typoStyle_, nullptr);
@@ -361,11 +395,11 @@ HWTEST_F(OhDrawingTextStyleCopyTest, OH_Drawing_CopyTypographStyle002, TestSize.
 }
 
 /*
- * @tc.name: OH_Drawing_CopyTypographStyle003
+ * @tc.name: OH_Drawing_CopyTypographStyle004
  * @tc.desc: test for copy text shadow: typographystyle->textstyle->shadow
  * @tc.type: FUNC
  */
-HWTEST_F(OhDrawingTextStyleCopyTest, OH_Drawing_CopyTypographStyle003, TestSize.Level1)
+HWTEST_F(OhDrawingTextStyleCopyTest, OH_Drawing_CopyTypographStyle004, TestSize.Level1)
 {
     OH_Drawing_TextShadow* shadow = OH_Drawing_CreateTextShadow();
     ASSERT_NE(shadow, nullptr);
@@ -381,14 +415,19 @@ HWTEST_F(OhDrawingTextStyleCopyTest, OH_Drawing_CopyTypographStyle003, TestSize.
     OH_Drawing_TextStyleAddShadow(txtStyle_, shadowCopy);
 
     typoStyle_ = OH_Drawing_CreateTypographyStyle();
-    OH_Drawing_SetTypographyTextStyle(typoStyle_, txtStyleCopy_);
+    ASSERT_NE(typoStyle_, nullptr);
+    OH_Drawing_SetTypographyTextStyle(typoStyle_, txtStyle_);
     typoStyleCopy_ = OH_Drawing_CopyTypographyStyle(typoStyle_);
     ASSERT_NE(typoStyleCopy_, nullptr);
+
+    // 接口OH_Drawing_TypographyGetTextStyle与OH_Drawing_SetTypographyTextStyle并不是配套接口。set的是insideTextstyle，但是get是兜底的textstyle属性。
     txtStyleCopy_ = OH_Drawing_TypographyGetTextStyle(typoStyleCopy_);
     ASSERT_NE(txtStyleCopy_, nullptr);
     OH_Drawing_TextShadow* shadowsCopy = OH_Drawing_TextStyleGetShadows(txtStyleCopy_);
     ASSERT_NE(shadowsCopy, nullptr);
-    EXPECT_EQ(OH_Drawing_TextStyleGetShadowCount(txtStyleCopy_), OH_Drawing_TextStyleGetShadowCount(txtStyle_));
+    EXPECT_NE(OH_Drawing_TextStyleGetShadowCount(txtStyleCopy_), OH_Drawing_TextStyleGetShadowCount(txtStyle_));
+    EXPECT_EQ(OH_Drawing_TextStyleGetShadowCount(txtStyleCopy_), 0);
+    EXPECT_EQ(OH_Drawing_TextStyleGetShadowCount(txtStyle_), 3); // 3是因为OH_Drawing_TextStyleAddShadow加了三个shadow。
     OH_Drawing_PointDestroy(offset);
     OH_Drawing_DestroyTextShadow(shadow);
     OH_Drawing_DestroyTextShadow(shadowCopy);
