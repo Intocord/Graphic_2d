@@ -5618,7 +5618,8 @@ int32_t RSRenderServiceConnectionProxy::UpdateTransactionConfig(NodeId id, const
 
 bool RSRenderServiceConnectionProxy::GetHighContrastTextState()
 {
-    MessageParcel data;    MessageParcel reply;
+    MessageParcel data;
+    MessageParcel reply;
     MessageOption option;
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_HIGH_CONTRAST_TEXT_STATE);
     int32_t err = SendRequest(code, data, reply, option);

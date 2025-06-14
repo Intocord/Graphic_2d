@@ -62,7 +62,8 @@ RSSurfaceNode::SharedPtr RSSurfaceNode::Create(
     bool isUsingTransaction)
 {
     if (!isWindow) {
-        return Create(surfaceNodeConfig, RSSurfaceNodeType::SELF_DRAWING_NODE, isWindow, false, rsUIContext, isUsingTransaction);
+        return Create(surfaceNodeConfig, RSSurfaceNodeType::SELF_DRAWING_NODE, isWindow, false, rsUIContext,
+            isUsingTransaction);
     }
     return Create(surfaceNodeConfig, RSSurfaceNodeType::DEFAULT, isWindow, false, nullptr, isUsingTransaction);
 }
@@ -1060,7 +1061,7 @@ int32_t RSSurfaceNode::DropFrameProcess()
     IConsumerSurface::AcquireBufferReturnValue returnValue;
     uint32_t maxDirtyListSize = consumerSurface_->GetQueueSize() - 1 - 1;
     uint32_t dirtyListSize = consumerSurface_->GetAvailableBufferCount();
-    if (maxDirtyListSize > 1 && maxDirtyListSize <= 64 && dirtyListSize >= maxDirtyListSize) {
+    if (maxDirtyListSize > 1 && maxDirtyListSize <= SURFACE_MAX_QUEUE_SIZE && dirtyListSize >= maxDirtyListSize) {
         RS_TRACE_NAME("DropFrame");
         returnValue.fence = SyncFence::InvalidFence();
         int32_t ret = consumerSurface_->AcquireBuffer(returnValue, 0, false);
@@ -1210,8 +1211,6 @@ GSError RSSurfaceNode::ReleaseBuffer(uint32_t sequence, sptr<SyncFence> fence)
             iter->second = TRANSACTION_STATE_RELEASED;
         }
     }
-   
-
     return ret;
 }
 

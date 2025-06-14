@@ -79,20 +79,21 @@ GSError RSTransactionManager::QueueTransaction(const RSTransactionConfig& config
             }
         }
         if (!transaction || !transaction->GetBuffer() || !transaction->GetFence()) {
-            RS_LOGE("RSTransactionManager::QueueTransaction invaild argument in config, hasBuffer: %{public}d, seq: %{public}u",
-                config.hasBuffer, config.transactionInfo.bufferInfo.sequence);
+            RS_LOGE("RSTransactionManager::QueueTransaction invaild argument in config, hasBuffer: %{public}d, "
+                "seq: %{public}u",config.hasBuffer, config.transactionInfo.bufferInfo.sequence);
             return GSERROR_INVALID_ARGUMENTS;
         }
         RS_TRACE_NAME_FMT("RSTransactionManager::QueueTransaction sequence: %u, fence:%d, queueId:%" PRId64
-            ",queueSize:%" PRIu64 ".",
-            transaction->GetBufferSeqNum(), transaction->GetFence()->Get(), uniqueId_, pendingTransactionQueue_.size());
+            ",queueSize:%" PRIu64 ".", transaction->GetBufferSeqNum(), transaction->GetFence()->Get(),
+            uniqueId_, pendingTransactionQueue_.size());
     
         std::lock_guard<std::mutex> lock(mutex_);
         transactionQueueCache_[transaction->GetBufferSeqNum()] = transaction;
         for (auto& bufferSeqNum : config.delList) {
             transactionQueueCache_.erase(bufferSeqNum);
         }
-        pendingTransactionQueue_.push_back(transaction);
+        sptr<Transaction> transactionCopy = transaction;
+        pendingTransactionQueue_.push_back(transactionCopy);
         listener = transactionListener_;
     }
     
@@ -107,8 +108,8 @@ GSError RSTransactionManager::QueueTransaction(const RSTransactionConfig& config
         transaction->GetFence()->Wait(DUMP_BUFFER_WAIT_FENCE_TIMEOUT_MS);
         sptr<SurfaceBuffer> buffer = transaction->GetBuffer();
         DumpToFileAsync(GetRealPid(), name_, buffer);
-        RS_LOGW("RSTransactionManager::QueueTransaction dump buffer, queueSize:%{public}u,"
-            "queueId: %{public}" PRIu64 ", name: %{public}s",pendingTransactionQueue_.size(), uniqueId_, name_.c_str());
+        RS_LOGW("RSTransactionManager::QueueTransaction dump buffer, queueSize:%{public}u, queueId: %{public}" PRIu64
+            ", name: %{public}s", pendingTransactionQueue_.size(), uniqueId_, name_.c_str());
     }
     return GSERROR_OK;
 }
@@ -150,7 +151,7 @@ GSError RSTransactionManager::AcquireBuffer(AcquireBufferReturnValue& returnValu
         "expectPresentTimestamp: %" PRId64, name_.c_str(), uniqueId_, maxQueueSize_, expectPresentTimestamp);
     if (expectPresentTimestamp <= 0) {
         return AcquireBuffer(returnValue.buffer, returnValue.fence, returnValue.timestamp, returnValue.damages);
-    }   
+    }
     std::vector<uint32_t> dropBuffers;
     {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -199,7 +200,8 @@ GSError RSTransactionManager::AcquireBuffer(AcquireBufferReturnValue& returnValu
             frontDesiredPresentTimestamp = curDesiredPresentTimestamp;
             frontIsAutoTimestamp = (*iterTransaction)->GetAutoTimestamp();
         }
-        if (!frontIsAutoTimestamp && !isBufferUtilPresentTimestampReady(frontDesiredPresentTimestamp, expectPresentTimestamp)) {
+        if (!frontIsAutoTimestamp &&
+            !isBufferUtilPresentTimestampReady(frontDesiredPresentTimestamp, expectPresentTimestamp)) {
             LogAndTraceAllBufferInPendingTransactionQueueLocked();
             return GSERROR_NO_BUFFER_READY;
         }
@@ -269,7 +271,7 @@ sptr<Transaction> RSTransactionManager::AcquireBufferLocked()
     pendingTransactionQueue_.pop_front();
     transaction->SetlastAcquireTime(std::chrono::duration_cast<std::chrono::nanoseconds>(
         std::chrono::steady_clock::now().time_since_epoch()).count());
-    RS_TRACE_NAME_FMT("AcquireBuffer success, buffer sequence: %u, desirePresentTimestamp: %" PRId64 
+    RS_TRACE_NAME_FMT("AcquireBuffer success, buffer sequence: %u, desirePresentTimestamp: %" PRId64
         ", isAutoTimestamp: %d, queueId: %" PRId64 ", pendingQueueSize: %" PRIu64 ", name: %s.",
         transaction->GetBufferSeqNum(), transaction->GetDesiredPresentTimestamp(), transaction->GetAutoTimestamp(),
         uniqueId_, pendingTransactionQueue_.size(), name_.c_str());
@@ -384,7 +386,7 @@ void RSTransactionManager::OnTransformChange()
     }
 }
 
-void RSTransactionManager::OnDeleteBuffer(uint32_t sequence, bool isForUniRedraw )
+void RSTransactionManager::OnDeleteBuffer(uint32_t sequence, bool isForUniRedraw)
 {
     OnDeleteBufferFunc onDeleteBufferFunc = nullptr;
     {
