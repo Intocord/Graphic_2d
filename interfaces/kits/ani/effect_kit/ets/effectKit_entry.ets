@@ -115,20 +115,20 @@ function main() {
   // 测试 createColorPicker(pixelMap): Promise<ColorPicker>
   effectKit.createColorPicker(pixelMap).then((colorPicker: effectKit.ColorPicker) => {
     if (colorPicker != undefined) {
-      console.log("Test createColorPicker (Promise) success");
+      console.log('Test createColorPicker (Promise) success');
     } else {
-      console.log("Test createColorPicker (Promise) returned undefined");
+      console.log('Test createColorPicker (Promise) returned undefined');
     }
   }).catch((ex: Object | null | undefined) => {
-    console.error("Test createColorPicker (Promise) failed");
+    console.error('Test createColorPicker (Promise) failed');
   });
 
   // 测试 createColorPicker(pixelMap, region): Promise<ColorPicker>
   effectKit.createColorPicker(pixelMap, [0, 0, 1, 1]).then((colorPicker: effectKit.ColorPicker) => {
     if (colorPicker != undefined) {
-      console.log("Test createColorPicker (Promise, 2 params) success");
+      console.log('Test createColorPicker (Promise, 2 params) success');
     } else {
-      console.log("Test createColorPicker (Promise, 2 params) returned undefined");
+      console.log('Test createColorPicker (Promise, 2 params) returned undefined');
     }
   }).catch((ex: Object | null | undefined) => {
     console.error('Test createColorPicker (Promise, 2 params) failed');

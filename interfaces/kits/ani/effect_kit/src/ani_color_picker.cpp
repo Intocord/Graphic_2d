@@ -390,7 +390,7 @@ ani_object AniColorPicker::createColorPicker1(ani_env* env, ani_object para)
     }
     thisColorPicker->srcPixelMap_ = pixelMap;
     static const char* className = ANI_CLASS_COLOR_PICKER.c_str(); // 根据 ETS 层 className 填写
-    const char* methodSig = "J:V";  
+    const char* methodSig = "J:V";
     return AniEffectKitUtils::CreateAniObject(
         env, className, methodSig, reinterpret_cast<ani_long>(colorPicker.release()));
 }
