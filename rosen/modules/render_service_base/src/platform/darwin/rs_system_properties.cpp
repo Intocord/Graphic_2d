@@ -746,5 +746,10 @@ int RSSystemProperties::GetSubThreadDropFrameInterval()
 {
     return 0;
 }
+
+bool RSSystemProperties::GetModifierNGEnabled()
+{
+    return false;
+}
 } // namespace Rosen
 } // namespace OHOS

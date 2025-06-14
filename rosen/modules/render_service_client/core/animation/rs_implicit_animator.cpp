@@ -696,10 +696,19 @@ void RSImplicitAnimator::CreateImplicitAnimation(const std::shared_ptr<RSNode>& 
         repeatCallback.reset();
     }
 
-    RSAnimationTraceUtils::GetInstance().AddAnimationCreateTrace(target->GetId(), target->GetNodeName(),
-        property->GetId(), animation->GetId(), params->GetType(), property->type_, startValue->GetRenderProperty(),
-        endValue->GetRenderProperty(), animation->GetStartDelay(), animation->GetDuration(), protocol.GetRepeatCount(),
-        protocol.GetInterfaceName(), target->GetFrameNodeId(), target->GetFrameNodeTag(), target->GetType());
+    if (RSSystemProperties::GetModifierNGEnabled()) {
+        RSAnimationTraceUtils::GetInstance().AddAnimationCreateTrace(target->GetId(), target->GetNodeName(),
+            property->GetId(), animation->GetId(), params->GetType(), property->GetPropertyTypeNG(),
+            startValue->GetRenderProperty(), endValue->GetRenderProperty(), animation->GetStartDelay(),
+            animation->GetDuration(), protocol.GetRepeatCount(), protocol.GetInterfaceName(), target->GetFrameNodeId(),
+            target->GetFrameNodeTag(), target->GetType());
+    } else {
+        RSAnimationTraceUtils::GetInstance().AddAnimationCreateTrace(target->GetId(), target->GetNodeName(),
+            property->GetId(), animation->GetId(), params->GetType(), property->type_, startValue->GetRenderProperty(),
+            endValue->GetRenderProperty(), animation->GetStartDelay(), animation->GetDuration(),
+            protocol.GetRepeatCount(), protocol.GetInterfaceName(), target->GetFrameNodeId(), target->GetFrameNodeTag(),
+            target->GetType());
+    }
 
     if (params->GetType() == ImplicitAnimationParamType::TRANSITION ||
         params->GetType() == ImplicitAnimationParamType::KEYFRAME) {
@@ -775,10 +784,19 @@ void RSImplicitAnimator::CreateImplicitAnimationWithInitialVelocity(const std::s
     }
 
     auto protocol = std::get<RSAnimationTimingProtocol>(globalImplicitParams_.top());
-    RSAnimationTraceUtils::GetInstance().AddAnimationCreateTrace(target->GetId(), target->GetNodeName(),
-        property->GetId(), animation->GetId(), params->GetType(), property->type_, startValue->GetRenderProperty(),
-        endValue->GetRenderProperty(), animation->GetStartDelay(), animation->GetDuration(), protocol.GetRepeatCount(),
-        protocol.GetInterfaceName(), target->GetFrameNodeId(), target->GetFrameNodeTag(), target->GetType());
+    if (RSSystemProperties::GetModifierNGEnabled()) {
+        RSAnimationTraceUtils::GetInstance().AddAnimationCreateTrace(target->GetId(), target->GetNodeName(),
+            property->GetId(), animation->GetId(), params->GetType(), property->GetPropertyTypeNG(),
+            startValue->GetRenderProperty(), endValue->GetRenderProperty(), animation->GetStartDelay(),
+            animation->GetDuration(), protocol.GetRepeatCount(), protocol.GetInterfaceName(), target->GetFrameNodeId(),
+            target->GetFrameNodeTag(), target->GetType());
+    } else {
+        RSAnimationTraceUtils::GetInstance().AddAnimationCreateTrace(target->GetId(), target->GetNodeName(),
+            property->GetId(), animation->GetId(), params->GetType(), property->type_, startValue->GetRenderProperty(),
+            endValue->GetRenderProperty(), animation->GetStartDelay(), animation->GetDuration(),
+            protocol.GetRepeatCount(), protocol.GetInterfaceName(), target->GetFrameNodeId(), target->GetFrameNodeTag(),
+            target->GetType());
+    }
 
     target->AddAnimation(animation);
     implicitAnimations_.top().emplace_back(animation, target->GetId());
