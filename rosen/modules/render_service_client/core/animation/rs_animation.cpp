@@ -92,7 +92,12 @@ void RSAnimation::CallFinishCallback()
     state_ = AnimationState::FINISHED;
     OnCallFinishCallback();
     auto target = target_.lock();
-    if (target != nullptr) {
+    if (target == nullptr) {
+        return;
+    }
+    if (RSSystemProperties::GetModifierNGEnabled()) {
+        RSAnimationTraceUtils::GetInstance().AddAnimationCallFinishTrace(target->GetId(), id_, GetPropertyType(), true);
+    } else {
         RSAnimationTraceUtils::GetInstance().AddAnimationCallFinishTrace(target->GetId(), id_, GetModifierType(), true);
     }
 }
