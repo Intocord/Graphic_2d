@@ -87,6 +87,7 @@ public:
     GSError OnDropBuffers(const OnDropBuffersRet& ret) override;
     GSError SetDefaultWidthAndHeight(const OnSetDefaultWidthAndHeightRet& ret) override;
     GSError OnSurfaceDump(OnSurfaceDumpRet& ret) override;
+    sptr<IRemoteObject> AsObject() override;
 private:
     std::function<GSError(const OnCompletedRet& ret)> onCompletedCallback_;
     std::function<GSError(uint64_t queueId)> goBackgroundCallback_;

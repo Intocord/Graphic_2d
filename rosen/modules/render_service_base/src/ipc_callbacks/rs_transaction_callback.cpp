@@ -70,5 +70,10 @@ GSError RSDefaultTransactionCallback::OnSurfaceDump(OnSurfaceDumpRet& ret)
     }
     return std::invoke(onSurfaceDumpCallback_, ret);
 }
+
+sptr<IRemoteObject> RSDefaultTransactionCallback::AsObject()
+{
+    return nullptr;
+}
 } // namespace Rosen
 } // namespace OHOS
