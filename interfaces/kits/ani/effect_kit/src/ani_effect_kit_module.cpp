@@ -34,9 +34,9 @@ ANI_EXPORT ani_status ANI_Constructor(ani_vm* vm, uint32_t* result)
     }
     std::array staticMethods = {
         ani_native_function { "createEffect", nullptr, reinterpret_cast<void*>(OHOS::Rosen::AniFilter::CreateEffect) },
-        ani_native_function { "createColorPicker1", nullptr, 
+        ani_native_function { "createColorPicker1", nullptr,
             reinterpret_cast<void*>(OHOS::Rosen::AniColorPicker::CreateColorPicker1) },
-        ani_native_function { "createColorPicker2", nullptr, 
+        ani_native_function { "createColorPicker2", nullptr,
             reinterpret_cast<void*>(OHOS::Rosen::AniColorPicker::CreateColorPicker2) }
     };
     if (env->Namespace_BindNativeFunctions(effectKitNamespace, staticMethods.data(), staticMethods.size()) != ANI_OK) {

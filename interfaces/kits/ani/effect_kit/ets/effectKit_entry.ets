@@ -15,8 +15,8 @@
 
 import effectKit from '@ohos.effectKit';
 import image from '@ohos.multimedia.image';
-import { image } from "@kit.ImageKit";
-import { effectKit } from "@kit.ArkGraphics2D";
+import { image } from '@kit.ImageKit';
+import { effectKit } from '@kit.ArkGraphics2D';
 
 function main() {
   console.log('Test effectKit start');
@@ -26,7 +26,7 @@ function main() {
     pixelFormat: image.PixelMapFormat.BGRA_8888,
   };
   const color = new ArrayBuffer(96);
-  let opts_1: image.InitializationOptions = {
+  let opts1: image.InitializationOptions = {
   editable: true,
   pixelFormat: 3,
   size: {
@@ -104,7 +104,7 @@ function main() {
   }
 
   // 测试createColorPicker2
-  let testRegion: Array<number> = [0, 0, 1, 1];
+  let testRegion: number[] = [0, 0, 1, 1];
   let colorPicker2: effectKit.ColorPicker = effectKit.createColorPicker2(pixelMap, testRegion);
   if (colorPicker2 == undefined) {
     console.log('Test createColorPicker2 failed');
@@ -131,7 +131,7 @@ function main() {
       console.log("Test createColorPicker (Promise, 2 params) returned undefined");
     }
   }).catch((ex: Object | null | undefined) => {
-    console.error("Test createColorPicker (Promise, 2 params) failed");
+    console.error('Test createColorPicker (Promise, 2 params) failed');
   });
 
   // 测试 createColorPicker(source: image.PixelMap, callback: AsyncCallback<ColorPicker>): void
@@ -161,7 +161,7 @@ function main() {
 
   //增加四种方法测试
   const color = new ArrayBuffer(96);
-  let opts_1: image.InitializationOptions = {
+  let opts1: image.InitializationOptions = {
     editable: true,
     pixelFormat: 3,
     size: {
@@ -170,7 +170,7 @@ function main() {
     }
   }
 
-  image.createPixelMap(color, opts_1).then((pixelMap) => {
+  image.createPixelMap(color, opts1).then((pixelMap) => {
     effectKit.createColorPicker(pixelMap, (error, colorPicker) => {
       if (error) {
         console.error('Failed to create color picker.');
@@ -182,7 +182,7 @@ function main() {
     })
   })
 
-  image.createPixelMap(color, opts_1).then((pixelMap) => {
+  image.createPixelMap(color, opts1).then((pixelMap) => {
     effectKit.createColorPicker(pixelMap, (error, colorPicker) => {
       if (error) {
         console.error('Failed to create color picker.');
@@ -194,7 +194,7 @@ function main() {
     })
   })
 
-  image.createPixelMap(color, opts_1).then((pixelMap) => {
+  image.createPixelMap(color, opts1).then((pixelMap) => {
     effectKit.createColorPicker(pixelMap, (error, colorPicker) => {
       if (error) {
         console.error('Failed to create color picker.');
@@ -210,7 +210,7 @@ function main() {
     })
   })
 
-  image.createPixelMap(color, opts_1).then((pixelMap) => {
+  image.createPixelMap(color, opts1).then((pixelMap) => {
     effectKit.createColorPicker(pixelMap, (error, colorPicker) => {
       if (error) {
         console.error('Failed to create color picker.');
