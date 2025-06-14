@@ -16,16 +16,16 @@
 #ifndef RENDER_SERVICE_CLIENT_CORE_ANIMATION_RS_RENDER_PROP_H
 #define RENDER_SERVICE_CLIENT_CORE_ANIMATION_RS_RENDER_PROP_H
 
-#include "recording/draw_cmd_list.h"
-
 #include "animation/rs_render_particle.h"
 #include "animation/rs_value_estimator.h"
 #include "common/rs_common_def.h"
 #include "common/rs_macros.h"
 #include "common/rs_rect.h"
+#include "feature/capture/rs_ui_capture.h"
 #include "modifier/rs_animatable_arithmetic.h"
 #include "modifier/rs_modifier_type.h"
 #include "property/rs_properties_def.h"
+#include "recording/draw_cmd_list.h"
 #include "transaction/rs_marshalling_helper.h"
 #ifdef USE_M133_SKIA
 #include "include/core/SkMatrix.h"
@@ -37,6 +37,11 @@ class RSRenderMaskPara;
 class RSRenderNode;
 enum class ForegroundColorStrategyType;
 enum class Gravity;
+namespace ModifierNG {
+class RSRenderModifier;
+}
+
+constexpr int ANIMATABLE_SHIFT = 8;
 
 template<class...>
 struct make_void { using type = void; };
@@ -66,7 +71,7 @@ enum PropertyUpdateType : uint8_t {
     UPDATE_TYPE_FORCE_OVERWRITE, // overwrite and cancel all previous animations
 };
 
-enum class RSPropertyType : uint8_t {
+enum class RSPropertyType : uint16_t {
     INVALID = 0,
     BOOL,
     INT,
@@ -128,12 +133,19 @@ public:
         return id_;
     }
 
+    // deprecated
     void Attach(std::weak_ptr<RSRenderNode> node)
     {
         node_ = node;
         OnChange();
     }
 
+    void Attach(std::weak_ptr<ModifierNG::RSRenderModifier> modifier)
+    {
+        modifier_ = modifier;
+    }
+
+    // deprecated
     RSModifierType GetModifierType() const
     {
         return modifierType_;
@@ -142,6 +154,11 @@ public:
     {
         modifierType_ = type;
         UpdatePropertyUnit(type);
+    }
+
+    std::weak_ptr<ModifierNG::RSRenderModifier> GetModifierNG() const
+    {
+        return modifier_;
     }
 
     virtual void Dump(std::string& out) const = 0;
@@ -154,6 +171,8 @@ protected:
     void OnChange() const;
 
     void UpdatePropertyUnit(RSModifierType type);
+
+    void UpdatePropertyUnitNG(ModifierNG::RSPropertyType propertyType);
 
     virtual const std::shared_ptr<RSRenderPropertyBase> Clone() const
     {
@@ -192,8 +211,12 @@ protected:
     }
 
     PropertyId id_;
+    // deprecated
     std::weak_ptr<RSRenderNode> node_;
+    // deprecated
     RSModifierType modifierType_ { RSModifierType::INVALID };
+
+    std::weak_ptr<ModifierNG::RSRenderModifier> modifier_;
 
     using UnmarshallingFunc = std::function<bool (Parcel&, std::shared_ptr<RSRenderPropertyBase>&)>;
     inline static std::unordered_map<uint16_t, UnmarshallingFunc> UnmarshallingFuncs_;
@@ -203,7 +226,7 @@ protected:
         RSPropertyUnmarshallingFuncRegister(bool isAnimatable, RSPropertyType type, UnmarshallingFunc func)
         {
             if (type != RSPropertyType::INVALID) {
-                uint16_t key = static_cast<uint16_t>(isAnimatable) << 8 | static_cast<uint16_t>(type);
+                uint16_t key = static_cast<uint16_t>(isAnimatable) << ANIMATABLE_SHIFT | static_cast<uint16_t>(type);
                 UnmarshallingFuncs_[key] = func;
             }
         }
@@ -259,6 +282,7 @@ private:
     friend class RSSpringModel;
     friend class RSTransitionCustom;
     friend class RSAnimationTraceUtils;
+    friend class ModifierNG::RSRenderModifier;
 };
 
 template<typename T>
@@ -266,6 +290,9 @@ class RSB_EXPORT_TMP RSRenderProperty : public RSRenderPropertyBase {
 public:
     RSRenderProperty() : RSRenderPropertyBase(0) {}
     RSRenderProperty(const T& value, const PropertyId& id) : RSRenderPropertyBase(id), stagingValue_(value) {}
+    RSRenderProperty(const T& value, const PropertyId& id, const RSPropertyType type)
+        : RSRenderPropertyBase(id), stagingValue_(value)
+    {}
     ~RSRenderProperty() override = default;
 
     virtual void Set(const T& value, PropertyUpdateType type = UPDATE_TYPE_OVERWRITE)
@@ -326,8 +353,8 @@ protected:
                       RSMarshallingHelper::Marshalling(parcel, stagingValue_);
         return result;
     }
-    static bool onUnmarshalling(Parcel& parcel, std::shared_ptr<RSRenderPropertyBase>& val);
-    inline static RSPropertyUnmarshallingFuncRegister unmarshallingFuncRegister_ { false, type_, onUnmarshalling };
+    static bool OnUnmarshalling(Parcel& parcel, std::shared_ptr<RSRenderPropertyBase>& val);
+    inline static RSPropertyUnmarshallingFuncRegister unmarshallingFuncRegister_ { false, type_, OnUnmarshalling };
 
     friend class RSMarshallingHelper;
 };
@@ -431,7 +458,7 @@ protected:
                       RSMarshallingHelper::Marshalling(parcel, unit_);
         return result;
     }
-    static bool onUnmarshalling(Parcel& parcel, std::shared_ptr<RSRenderPropertyBase>& val);
+    static bool OnUnmarshalling(Parcel& parcel, std::shared_ptr<RSRenderPropertyBase>& val);
 
 private:
     RSPropertyUnit unit_ = RSPropertyUnit::UNKNOWN;
@@ -470,7 +497,7 @@ private:
     }
 
     inline static RSRenderPropertyBase::RSPropertyUnmarshallingFuncRegister unmarshallingFuncRegister_ { true,
-        RSRenderProperty<T>::type_, RSRenderAnimatableProperty<T>::onUnmarshalling };
+        RSRenderProperty<T>::type_, RSRenderAnimatableProperty<T>::OnUnmarshalling };
     friend class RSMarshallingHelper;
     friend class RSRenderPathAnimation;
     friend class RSRenderPropertyBase;
@@ -481,9 +508,9 @@ RSB_EXPORT float RSRenderAnimatableProperty<float>::ToFloat() const;
 template<>
 RSB_EXPORT float RSRenderAnimatableProperty<Vector2f>::ToFloat() const;
 template<>
-RSB_EXPORT float RSRenderAnimatableProperty<Vector4f>::ToFloat() const;
-template<>
 RSB_EXPORT float RSRenderAnimatableProperty<Vector3f>::ToFloat() const;
+template<>
+RSB_EXPORT float RSRenderAnimatableProperty<Vector4f>::ToFloat() const;
 template<>
 RSB_EXPORT float RSRenderAnimatableProperty<Quaternion>::ToFloat() const;
 
@@ -569,7 +596,6 @@ RSB_EXPORT bool RSRenderAnimatableProperty<RRect>::IsNearEqual(
 template<>
 RSB_EXPORT size_t RSRenderProperty<Drawing::DrawCmdListPtr>::GetSize() const;
 
-
 #if defined(_WIN32)
 #define DECLARE_PROPERTY(T, TYPE_ENUM) extern template class RSRenderProperty<T>
 #define DECLARE_ANIMATABLE_PROPERTY(T, TYPE_ENUM)        \
@@ -590,5 +616,4 @@ RSB_EXPORT size_t RSRenderProperty<Drawing::DrawCmdListPtr>::GetSize() const;
 
 } // namespace Rosen
 } // namespace OHOS
-
 #endif // RENDER_SERVICE_CLIENT_CORE_ANIMATION_RS_RENDER_PROP_H
