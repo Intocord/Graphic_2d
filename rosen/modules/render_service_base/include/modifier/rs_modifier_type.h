@@ -66,7 +66,6 @@ enum class RSModifierType : uint16_t {
     BG_IMAGE_HEIGHT = 29,
     BG_IMAGE_POSITION_X = 30,
     BG_IMAGE_POSITION_Y = 31,
-    SURFACE_BG_COLOR = 32,
     BORDER_COLOR = 33,
     BORDER_WIDTH = 34,
     BORDER_STYLE = 35,
@@ -249,7 +248,6 @@ public:
             case RSModifierType::BG_IMAGE_HEIGHT: return "BgImageHeight";
             case RSModifierType::BG_IMAGE_POSITION_X: return "BgImagePositionX";
             case RSModifierType::BG_IMAGE_POSITION_Y: return "BgImagePositionY";
-            case RSModifierType::SURFACE_BG_COLOR: return "SurfaceBgColor";
             case RSModifierType::BORDER_COLOR: return "BorderColor";
             case RSModifierType::BORDER_WIDTH: return "BorderWidth";
             case RSModifierType::BORDER_STYLE: return "BorderStyle";

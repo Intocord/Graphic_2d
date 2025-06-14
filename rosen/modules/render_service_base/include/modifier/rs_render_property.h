@@ -16,6 +16,9 @@
 #ifndef RENDER_SERVICE_CLIENT_CORE_ANIMATION_RS_RENDER_PROP_H
 #define RENDER_SERVICE_CLIENT_CORE_ANIMATION_RS_RENDER_PROP_H
 
+#include "feature/capture/rs_ui_capture.h"
+#include "recording/draw_cmd_list.h"
+
 #include "animation/rs_render_particle.h"
 #include "animation/rs_value_estimator.h"
 #include "common/rs_common_def.h"
@@ -41,8 +44,6 @@ enum class Gravity;
 namespace ModifierNG {
 class RSRenderModifier;
 }
-
-constexpr int ANIMATABLE_SHIFT = 8;
 
 template<class...>
 struct make_void { using type = void; };
@@ -136,20 +137,23 @@ public:
         return id_;
     }
 
+    // deprecated
     void Attach(std::weak_ptr<RSRenderNode> node);
-
-    void Detach(std::weak_ptr<RSRenderNode> node);
 
     void Attach(std::weak_ptr<ModifierNG::RSRenderModifier> modifier)
     {
         modifier_ = modifier;
     }
 
+    void Detach(std::weak_ptr<RSRenderNode> node);
+
     // deprecated
     RSModifierType GetModifierType() const
     {
         return modifierType_;
     }
+
+    // deprecated
     void SetModifierType(RSModifierType type)
     {
         modifierType_ = type;
@@ -374,8 +378,8 @@ protected:
         return type_;
     }
 
-    static bool onUnmarshalling(Parcel& parcel, std::shared_ptr<RSRenderPropertyBase>& val);
-    inline static RSPropertyUnmarshallingFuncRegister unmarshallingFuncRegister_ { false, type_, onUnmarshalling };
+    static bool OnUnmarshalling(Parcel& parcel, std::shared_ptr<RSRenderPropertyBase>& val);
+    inline static RSPropertyUnmarshallingFuncRegister unmarshallingFuncRegister_ { false, type_, OnUnmarshalling };
 
     friend class RSMarshallingHelper;
 };
@@ -482,20 +486,6 @@ protected:
         return std::make_shared<RSSpringValueEstimator<T>>();
     }
 
-    bool Marshalling(Parcel& parcel) override
-    {
-        // Planning: use static_assert to limit the types that can be used with RSRenderAnimatableProperty.
-        if constexpr (RSRenderProperty<T>::type_ == RSPropertyType::INVALID) {
-            return false;
-        }
-
-        auto result = RSMarshallingHelper::Marshalling(parcel, RSRenderProperty<T>::type_) &&
-                      RSMarshallingHelper::Marshalling(parcel, true) && // for animatable properties
-                      RSMarshallingHelper::Marshalling(parcel, RSRenderProperty<T>::GetId()) &&
-                      RSMarshallingHelper::Marshalling(parcel, RSRenderProperty<T>::stagingValue_) &&
-                      RSMarshallingHelper::Marshalling(parcel, unit_);
-        return result;
-    }
     static bool OnUnmarshalling(Parcel& parcel, std::shared_ptr<RSRenderPropertyBase>& val);
 
 private:

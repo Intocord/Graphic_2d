@@ -71,7 +71,6 @@ namespace Rosen {
 namespace ModifierNG {
 class RSModifier;
 }
-
 class RSFilter;
 class RSImage;
 class RSMask;
@@ -218,6 +217,11 @@ protected:
 
     virtual void OnDetach(const std::shared_ptr<RSNode>& node) {}
 
+    void AttachModifier(const std::shared_ptr<ModifierNG::RSModifier>& modifier)
+    {
+        modifierNG_ = modifier;
+    }
+
     void MarkModifierDirty();
 
     void MarkNodeDirty();
@@ -280,6 +284,7 @@ private:
     friend class RSPropertyAnimation;
     friend class RSPathAnimation;
     friend class RSModifier;
+    friend class ModifierNG::RSModifier;
     friend class RSNode;
     friend class RSBackgroundUIFilterModifier;
     friend class RSForegroundUIFilterModifier;
@@ -383,8 +388,6 @@ public:
 
 protected:
     RSPropertyType GetPropertyType() const override { return type_; }
-    inline static const RSPropertyType type_ = RSPropertyType::INVALID;
-    ModifierNG::RSPropertyType typeNG_ = ModifierNG::RSPropertyType::INVALID;
 
     void UpdateToRender(const T& value, PropertyUpdateType type) const
     {}
@@ -425,6 +428,9 @@ protected:
     {
         return std::make_shared<RSRenderProperty<T>>(stagingValue_, id_);
     }
+
+    inline static const RSPropertyType type_ = RSPropertyType::INVALID;
+    ModifierNG::RSPropertyType typeNG_ = ModifierNG::RSPropertyType::INVALID;
 
     T stagingValue_ {};
     bool isCustom_ { false };

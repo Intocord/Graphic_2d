@@ -49,6 +49,9 @@ class Image;
 class Bitmap;
 class Typeface;
 }
+namespace ModifierNG {
+class RSRenderModifier;
+}
 class RSFilter;
 class RSRenderFilter;
 class RSNGRenderFilterBase;
