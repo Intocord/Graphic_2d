@@ -359,6 +359,47 @@ HWTEST_F(ColorPickerUnittest, GetMainColorTest003, TestSize.Level1)
 }
 
 /**
+ * @tc.name: GetMainColorTest004
+ * @tc.desc: Ensure the ability of creating effect chain from config file.
+ * @tc.type: FUNC
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(ColorPickerUnittest, GetMainColorTest004, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "ColorPickerUnittest GetMainColorTest004 start";
+    /**
+     * @tc.steps: step1. Create a pixelMap
+     */
+    Media::InitializationOptions opts;
+    opts.size.width = 200;
+    opts.size.height = 100;
+    opts.editable = true;
+    opts.pixelFormat = PixelFormat::RGBA_1010102;
+    std::unique_ptr<Media::PixelMap> pixmap = Media::PixelMap::Create(opts);
+
+    /**
+     * @tc.steps: step2. Call create From pixelMap
+     */
+    uint32_t errorCode = SUCCESS;
+    std::shared_ptr<ColorPicker> pColorPicker = ColorPicker::CreateColorPicker(std::move(pixmap), errorCode);
+    ASSERT_EQ(errorCode, SUCCESS);
+    ASSERT_NE(pColorPicker, nullptr);
+
+    /**
+     * @tc.steps: step3. Get main color from pixmap
+     */
+    ColorManager::Color color;
+    pColorPicker->format_ = Media::PixelFormat::RGBA_1010102;
+    errorCode = pColorPicker->GetMainColor(color);
+    HiLog::Info(LABEL_TEST, "get main color t3[rgba]=%{public}f,%{public}f,%{public}f,%{public}f",
+                color.r, color.g, color.b, color.a);
+    ASSERT_EQ(errorCode, SUCCESS);
+    bool ret = color.ColorEqual(ColorManager::Color(0x00000000U));
+    EXPECT_EQ(true, ret);
+}
+
+/**
  * @tc.name: GetLargestProportionColor
  * @tc.desc: Ensure the ability of creating effect chain from config file.
  * @tc.type: FUNC
@@ -1569,6 +1610,217 @@ HWTEST_F(ColorPickerUnittest, AdjustHSVToDefinedInterval, TestSize.Level1)
     EXPECT_EQ(lHsv.v, 0); // 0 is valid value
 
     GTEST_LOG_(INFO) << "ColorPickerUnittest AdjustHSVToDefinedInterval end";
+}
+
+/**
+ * @tc.name: ColorExtract GetRGBA1010102ColorA
+ * @tc.desc: ColorExtract GetRGBA1010102ColorA
+ * @tc.type: FUNC
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(ColorPickerUnittest, GetRGBA1010102ColorA, TestSize.Level1)
+{
+    unsigned int color = 0;
+
+    auto ret = ColorExtract::GetRGBA1010102ColorA(color);
+    EXPECT_EQ(ret, (color >> ColorExtract::RGBA1010102_A_SHIFT) & ColorExtract::RGBA1010102_ALPHA_MASK);
+}
+
+/**
+ * @tc.name: ColorExtract GetRGBA1010102ColorR
+ * @tc.desc: ColorExtract GetRGBA1010102ColorR
+ * @tc.type: FUNC
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(ColorPickerUnittest, GetRGBA1010102ColorR, TestSize.Level1)
+{
+    unsigned int color = 0;
+
+    auto ret = ColorExtract::GetRGBA1010102ColorR(color);
+    EXPECT_EQ(ret, (color >> ColorExtract::RGBA1010102_R_SHIFT) & ColorExtract::RGBA1010102_ALPHA_MASK);
+}
+
+/**
+ * @tc.name: ColorExtract GetRGBA1010102ColorG
+ * @tc.desc: ColorExtract GetRGBA1010102ColorG
+ * @tc.type: FUNC
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(ColorPickerUnittest, GetRGBA1010102ColorG, TestSize.Level1)
+{
+    unsigned int color = 0;
+
+    auto ret = ColorExtract::GetRGBA1010102ColorG(color);
+    EXPECT_EQ(ret, (color >> ColorExtract::RGBA1010102_G_SHIFT) & ColorExtract::RGBA1010102_ALPHA_MASK);
+}
+
+/**
+ * @tc.name: ColorExtract GetRGBA1010102ColorB
+ * @tc.desc: ColorExtract GetRGBA1010102ColorB
+ * @tc.type: FUNC
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(ColorPickerUnittest, GetRGBA1010102ColorB, TestSize.Level1)
+{
+    unsigned int color = 0;
+
+    auto ret = ColorExtract::GetRGBA1010102ColorB(color);
+    EXPECT_EQ(ret, (color >> ColorExtract::RGBA1010102_G_SHIFT) & ColorExtract::RGBA1010102_ALPHA_MASK);
+}
+
+/**
+ * @tc.name: ColorExtract QuantizeFromRGB101010
+ * @tc.desc: ColorExtract QuantizeFromRGB101010
+ * @tc.type: FUNC
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(ColorPickerUnittest, QuantizeFromRGB101010, TestSize.Level1)
+{
+    unsigned int color = 0;
+    auto ret = ColorExtract::QuantizeFromRGB101010(color);
+
+    uint32_t r =
+        ColorExtract::ModifyWordWidth(ColorExtract::GetRGBA1010102ColorR(color), 10, ColorExtract::QUANTIZE_WORD_WIDTH);
+    uint32_t g =
+        ColorExtract::ModifyWordWidth(ColorExtract::GetRGBA1010102ColorG(color), 10, ColorExtract::QUANTIZE_WORD_WIDTH);
+    uint32_t b =
+        ColorExtract::ModifyWordWidth(ColorExtract::GetRGBA1010102ColorB(color), 10, ColorExtract::QUANTIZE_WORD_WIDTH);
+    auto result = (r << (ColorExtract::QUANTIZE_WORD_WIDTH + ColorExtract::QUANTIZE_WORD_WIDTH)) |
+                  (g << ColorExtract::QUANTIZE_WORD_WIDTH) | b;
+    EXPECT_EQ(ret, result);
+}
+
+/**
+ * @tc.name: ColorExtract Rgb2Gray
+ * @tc.desc: ColorExtract Rgb2Gray
+ * @tc.type: FUNC
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(ColorPickerUnittest, Rgb2Gray, TestSize.Level1)
+{
+    unsigned int color = 0;
+    auto ret = ColorExtract::Rgb2Gray(color, Media::PixelFormat::RGBA_1010102);
+
+    auto result = static_cast<uint8_t>(ColorExtract::GetRGBA1010102ColorR(color) * ColorExtract::RED_GRAY_RATIO +
+                                       ColorExtract::GetRGBA1010102ColorG(color) * ColorExtract::GREEN_GRAY_RATIO +
+                                       ColorExtract::GetRGBA1010102ColorB(color) * ColorExtract::BLUE_GRAY_RATIO);
+    EXPECT_EQ(ret, result);
+}
+
+/**
+ * @tc.name: ColorExtract CalcRelativeLum
+ * @tc.desc: ColorExtract CalcRelativeLum
+ * @tc.type: FUNC
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(ColorPickerUnittest, CalcRelativeLum, TestSize.Level1)
+{
+    unsigned int color = 0;
+    auto ret = ColorExtract::CalcRelativeLum(color, Media::PixelFormat::RGBA_1010102);
+
+    float R = ColorExtract::NormalizeRgb(ColorExtract::GetRGBA1010102ColorR(color), ColorExtract::RGB101010_COLOR_MAX);
+    float G = ColorExtract::NormalizeRgb(ColorExtract::GetRGBA1010102ColorG(color), ColorExtract::RGB101010_COLOR_MAX);
+    float B = ColorExtract::NormalizeRgb(ColorExtract::GetRGBA1010102ColorB(color), ColorExtract::RGB101010_COLOR_MAX);
+    auto result = R * ColorExtract::RED_LUMINACE_RATIO + G * ColorExtract::GREEN_LUMINACE_RATIO +
+                  B * ColorExtract::BLUE_LUMINACE_RATIO;
+
+    EXPECT_EQ(ret, result);
+}
+
+/**
+ * @tc.name: ColorExtract GetNFeatureColors
+ * @tc.desc: ColorExtract GetNFeatureColors
+ * @tc.type: FUNC
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(ColorPickerUnittest, GetNFeatureColors, TestSize.Level1)
+{
+    /**
+     * @tc.steps: step1. Create a pixelmap
+     */
+    Media::InitializationOptions opts;
+    opts.size.width = 200;
+    opts.size.height = 150;
+    opts.editable = true;
+    std::unique_ptr<Media::PixelMap> pixmap = Media::PixelMap::Create(opts);
+
+    /**
+     * @tc.steps: step2. Call create From pixelMap
+     */
+    uint32_t errorCode = SUCCESS;
+    std::shared_ptr<ColorPicker> pColorPicker = ColorPicker::CreateColorPicker(std::move(pixmap), errorCode);
+    ASSERT_EQ(errorCode, SUCCESS);
+    EXPECT_NE(pColorPicker, nullptr);
+
+    int colorNum = 0;
+    pColorPicker->colorValLen_ = 1;
+    pColorPicker->format_ = Media::PixelFormat::RGBA_1010102;
+    pColorPicker->GetNFeatureColors(colorNum);
+}
+
+/**
+ * @tc.name: ColorExtract CreateColorExtract01
+ * @tc.desc: ColorExtract CreateColorExtract01
+ * @tc.type: FUNC
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(ColorPickerUnittest, CreateColorExtract01, TestSize.Level1)
+{
+    /**
+     * @tc.steps: step1. Create a pixelmap
+     */
+    Media::InitializationOptions opts;
+    opts.size.width = 200;
+    opts.size.height = 150;
+    opts.editable = true;
+    opts.pixelFormat = PixelFormat::RGBA_1010102;
+    std::unique_ptr<Media::PixelMap> pixmap = Media::PixelMap::Create(opts);
+
+    /**
+     * @tc.steps: step2. Call create From pixelMap
+     */
+    uint32_t errorCode = SUCCESS;
+    double region[4] = {0, 0, 0.5, 0.5};
+    EXPECT_EQ(pixmap->GetPixelFormat(), Media::PixelFormat::RGBA_1010102);
+    std::shared_ptr<ColorPicker> pColorPicker = ColorPicker::CreateColorPicker(std::move(pixmap), region, errorCode);
+    ASSERT_EQ(errorCode, SUCCESS);
+    EXPECT_NE(pColorPicker, nullptr);
+}
+
+/**
+ * @tc.name: ColorExtract CreateColorExtract02
+ * @tc.desc: ColorExtract CreateColorExtract02
+ * @tc.type: FUNC
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(ColorPickerUnittest, CreateColorExtract02, TestSize.Level1)
+{
+    /**
+     * @tc.steps: step1. Create a pixelmap
+     */
+    Media::InitializationOptions opts;
+    opts.size.width = 200;
+    opts.size.height = 150;
+    opts.editable = true;
+    opts.pixelFormat = PixelFormat::RGBA_1010102;
+    std::unique_ptr<Media::PixelMap> pixmap = Media::PixelMap::Create(opts);
+
+    /**
+     * @tc.steps: step2. Call create From pixelMap
+     */
+    EXPECT_EQ(pixmap->GetPixelFormat(), Media::PixelFormat::RGBA_1010102);
+    std::shared_ptr<ColorPicker> pColorPicker = std::make_shared<ColorExtract>(std::move(pixmap));
+    EXPECT_NE(pColorPicker, nullptr);
 }
 } // namespace Rosen
 } // namespace OHOS
