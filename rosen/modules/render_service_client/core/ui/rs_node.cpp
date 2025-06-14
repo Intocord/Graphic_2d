@@ -2945,14 +2945,14 @@ void RSNode::SetShadowPath(const std::shared_ptr<RSPath>& shadowPath)
     SetProperty<RSShadowPathModifier, RSProperty<std::shared_ptr<RSPath>>>(RSModifierType::SHADOW_PATH, shadowPath);
 }
 
-void RSNode::SetShadowMask(bool shadowMask)
+void RSNode::SetShadowMask(bool shadowMask, SHADOW_MASK_STRATEGY strategy)
 {
-    int shadowMaskColor = shadowMask ? SHADOW_MASK_STRATEGY::MASK_BLUR : SHADOW_MASK_STRATEGY::MASK_NONE;
+    int maskStrategy = shadowMask ? SHADOW_MASK_STRATEGY::MASK_BLUR : strategy;
     if (RSSystemProperties::GetModifierNGEnabled()) {
-        SetPropertyNG<ModifierNG::RSShadowModifier, &ModifierNG::RSShadowModifier::SetShadowMask>(shadowMaskColor);
+        SetPropertyNG<ModifierNG::RSShadowModifier, &ModifierNG::RSShadowModifier::SetShadowMask>(maskStrategy);
         return;
     }
-    SetProperty<RSShadowMaskModifier, RSProperty<int>>(RSModifierType::SHADOW_MASK, shadowMaskColor);
+    SetProperty<RSShadowMaskModifier, RSProperty<int>>(RSModifierType::SHADOW_MASK, maskStrategy);
 }
 
 void RSNode::SetShadowIsFilled(bool shadowIsFilled)
@@ -3278,18 +3278,6 @@ void RSNode::SetAttractionEffectDstPoint(const Vector2f& destinationPoint)
     }
     SetProperty<RSAttractionDstPointModifier, RSAnimatableProperty<Vector2f>>(
         RSModifierType::ATTRACTION_DSTPOINT, destinationPoint);
-}
-
-void RSNode::SetLightUpEffectDegree(float lightUpEffectDegree)
-{
-    CHECK_FALSE_RETURN(CheckMultiThreadAccess(__func__));
-    if (RSSystemProperties::GetModifierNGEnabled()) {
-        SetPropertyNG<ModifierNG::RSCompositingFilterModifier,
-            &ModifierNG::RSCompositingFilterModifier::SetLightUpEffectDegree>(lightUpEffectDegree);
-        return;
-    }
-    SetProperty<RSLightUpEffectModifier, RSAnimatableProperty<float>>(
-        RSModifierType::LIGHT_UP_EFFECT, lightUpEffectDegree);
 }
 
 void RSNode::NotifyTransition(const std::shared_ptr<const RSTransitionEffect>& effect, bool isTransitionIn)

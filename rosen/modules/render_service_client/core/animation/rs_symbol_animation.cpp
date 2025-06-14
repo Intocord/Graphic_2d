@@ -566,8 +566,7 @@ void RSSymbolAnimation::SetSymbolShadow(const SymbolShadow& symbolShadow, std::s
     rsNode->SetShadowColor(symbolShadow.color.CastToColorQuad());
     rsNode->SetShadowOffset(symbolShadow.offset.GetX(), symbolShadow.offset.GetX());
     rsNode->SetShadowRadius(symbolShadow.blurRadius);
-    int shadowMaskColor = SHADOW_MASK_STRATEGY::MASK_COLOR_BLUR;
-    rsNode->SetProperty<RSShadowMaskModifier, RSProperty<int>>(RSModifierType::SHADOW_MASK, shadowMaskColor);
+    rsNode->SetShadowMask(false, SHADOW_MASK_STRATEGY::MASK_COLOR_BLUR);
 }
 
 bool RSSymbolAnimation::SetPublicAnimation(

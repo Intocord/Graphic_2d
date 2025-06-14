@@ -662,12 +662,7 @@ void RSCanvasDrawingRenderNode::AddDirtyType(ModifierNG::RSModifierType modifier
         if (cmd == nullptr) {
             continue;
         }
-        if (cmd->GetOpItemSize() > DRAWCMDLIST_OPSIZE_COUNT_LIMIT) {
-            RS_LOGE("CanvasDrawingNode AddDirtyType NG NodeId[%{public}" PRIu64 "] Cmd oversize"
-                    " Add DrawOpSize [%{public}zu]",
-                GetId(), cmd->GetOpItemSize());
-            continue;
-        }
+        cmd->SetCanvasDrawingOpLimitEnable(true);
         drawCmdListsNG_[modifierType].emplace_back(cmd);
         ++cmdCount_;
         SetNeedProcess(true);

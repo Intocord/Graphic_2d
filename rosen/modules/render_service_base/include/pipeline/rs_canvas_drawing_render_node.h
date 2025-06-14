@@ -116,7 +116,6 @@ private:
     ThreadInfo preThreadInfo_ = { UNI_MAIN_THREAD_INDEX, std::function<void(std::shared_ptr<Drawing::Surface>)>() };
     std::mutex taskMutex_;
     std::mutex drawCmdListsMutex_;
-    std::map<RSModifierType, std::list<Drawing::DrawCmdListPtr>> drawCmdLists_;
     std::map<RSModifierType, ModifierCmdList> drawCmdLists_;
     std::map<ModifierNG::RSModifierType, ModifierCmdList> drawCmdListsNG_;
     uint32_t cmdCount_ = 0;
