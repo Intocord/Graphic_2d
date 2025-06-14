@@ -205,4 +205,183 @@ GRAPHIC_TEST(AppearanceTest, CONTENT_DISPLAY_TEST, Appearance_FrameGravity_Test)
     }
 }
 
+GRAPHIC_TEST(AppearanceTest, CONTENT_DISPLAY_TEST, FrameGravity_Test_001)
+{
+    auto testNodeBackGround =
+        SetUpNodeBgImage("/data/local/tmp/Images/backGroundImage.jpg", { 0, 0, 500, 500});
+    testNodeBackGround->SetBorderStyle(0, 0, 0, 0);
+    testNodeBackGround->SetBorderWidth(5, 5, 5, 5);
+    testNodeBackGround->SetBorderColor(Vector4<Color>(RgbPalette::Green()));
+    testNodeBackGround->SetFrameGravity(Gravity::CENTER);
+    GetRootNode()->AddChild(testNodeBackGround);
+    RegisterNode(testNodeBackGround);
+}
+
+GRAPHIC_TEST(AppearanceTest, CONTENT_DISPLAY_TEST, FrameGravity_Test_002)
+{
+    auto testNodeBackGround =
+        SetUpNodeBgImage("/data/local/tmp/Images/backGroundImage.jpg", { 0, 0, 500, 500});
+    testNodeBackGround->SetBorderStyle(1, 1, 1, 1);
+    testNodeBackGround->SetBorderWidth(5, 5, 5, 5);
+    testNodeBackGround->SetBorderColor(Vector4<Color>(RgbPalette::Green()));
+    testNodeBackGround->SetFrameGravity(Gravity::TOP);
+    GetRootNode()->AddChild(testNodeBackGround);
+    RegisterNode(testNodeBackGround);
+}
+
+GRAPHIC_TEST(AppearanceTest, CONTENT_DISPLAY_TEST, FrameGravity_Test_003)
+{
+    auto testNodeBackGround =
+        SetUpNodeBgImage("/data/local/tmp/Images/backGroundImage.jpg", { 0, 0, 500, 500});
+    testNodeBackGround->SetBorderStyle(2, 2, 2, 2);
+    testNodeBackGround->SetBorderWidth(5, 5, 5, 5);
+    testNodeBackGround->SetBorderColor(Vector4<Color>(RgbPalette::Green()));
+    testNodeBackGround->SetFrameGravity(Gravity::BOTTOM);
+    GetRootNode()->AddChild(testNodeBackGround);
+    RegisterNode(testNodeBackGround);
+}
+
+GRAPHIC_TEST(AppearanceTest, CONTENT_DISPLAY_TEST, FrameGravity_Test_004)
+{
+    auto testNodeBackGround =
+        SetUpNodeBgImage("/data/local/tmp/Images/backGroundImage.jpg", { 0, 0, 500, 500});
+    testNodeBackGround->SetBorderStyle(0, 0, 1, 1);
+    testNodeBackGround->SetBorderWidth(5, 5, 5, 5);
+    testNodeBackGround->SetBorderColor(Vector4<Color>(RgbPalette::Green()));
+    testNodeBackGround->SetFrameGravity(Gravity::LEFT);
+    GetRootNode()->AddChild(testNodeBackGround);
+    RegisterNode(testNodeBackGround);
+}
+
+GRAPHIC_TEST(AppearanceTest, CONTENT_DISPLAY_TEST, FrameGravity_Test_005)
+{
+    auto testNodeBackGround =
+        SetUpNodeBgImage("/data/local/tmp/Images/backGroundImage.jpg", { 0, 0, 500, 500});
+    testNodeBackGround->SetBorderStyle(0, 0, 2, 2);
+    testNodeBackGround->SetBorderWidth(5, 5, 5, 5);
+    testNodeBackGround->SetBorderColor(Vector4<Color>(RgbPalette::Green()));
+    testNodeBackGround->SetFrameGravity(Gravity::RIGHT);
+    GetRootNode()->AddChild(testNodeBackGround);
+    RegisterNode(testNodeBackGround);
+}
+
+GRAPHIC_TEST(AppearanceTest, CONTENT_DISPLAY_TEST, FrameGravity_Test_006)
+{
+    auto testNodeBackGround =
+        SetUpNodeBgImage("/data/local/tmp/Images/backGroundImage.jpg", { 0, 0, 500, 500});
+    testNodeBackGround->SetBorderStyle(1, 1, 2, 2);
+    testNodeBackGround->SetBorderWidth(5, 5, 5, 5);
+    testNodeBackGround->SetBorderColor(Vector4<Color>(RgbPalette::Green()));
+    testNodeBackGround->SetFrameGravity(Gravity::TOP_LEFT);
+    GetRootNode()->AddChild(testNodeBackGround);
+    RegisterNode(testNodeBackGround);
+}
+
+GRAPHIC_TEST(AppearanceTest, CONTENT_DISPLAY_TEST, FrameGravity_Test_007)
+{
+    auto testNodeBackGround =
+        SetUpNodeBgImage("/data/local/tmp/Images/backGroundImage.jpg", { 0, 0, 500, 500});
+    testNodeBackGround->SetBorderStyle(1, 2, 0, 1);
+    testNodeBackGround->SetBorderWidth(5, 5, 5, 5);
+    testNodeBackGround->SetBorderColor(Vector4<Color>(RgbPalette::Green()));
+    testNodeBackGround->SetFrameGravity(Gravity::TOP_RIGHT);
+    GetRootNode()->AddChild(testNodeBackGround);
+    RegisterNode(testNodeBackGround);
+}
+
+GRAPHIC_TEST(AppearanceTest, CONTENT_DISPLAY_TEST, FrameGravity_Test_008)
+{
+    auto testNodeBackGround =
+        SetUpNodeBgImage("/data/local/tmp/Images/backGroundImage.jpg", { 0, 0, 500, 500});
+    testNodeBackGround->SetBorderStyle(2, 2, 0, 1);
+    testNodeBackGround->SetBorderWidth(5, 5, 5, 5);
+    testNodeBackGround->SetBorderColor(Vector4<Color>(RgbPalette::Green()));
+    testNodeBackGround->SetFrameGravity(Gravity::BOTTOM_LEFT);
+    GetRootNode()->AddChild(testNodeBackGround);
+    RegisterNode(testNodeBackGround);
+}
+
+GRAPHIC_TEST(AppearanceTest, CONTENT_DISPLAY_TEST, FrameGravity_Test_009)
+{
+    auto testNodeBackGround =
+        SetUpNodeBgImage("/data/local/tmp/Images/backGroundImage.jpg", { 0, 0, 500, 500});
+    testNodeBackGround->SetBorderStyle(1, 0, 2, 0);
+    testNodeBackGround->SetBorderWidth(5, 5, 5, 5);
+    testNodeBackGround->SetBorderColor(Vector4<Color>(RgbPalette::Green()));
+    testNodeBackGround->SetFrameGravity(Gravity::BOTTOM_RIGHT);
+    GetRootNode()->AddChild(testNodeBackGround);
+    RegisterNode(testNodeBackGround);
+}
+
+GRAPHIC_TEST(AppearanceTest, CONTENT_DISPLAY_TEST, FrameGravity_Test_010)
+{
+    auto testNodeBackGround =
+        SetUpNodeBgImage("/data/local/tmp/Images/backGroundImage.jpg", { 0, 0, 500, 500});
+    testNodeBackGround->SetBorderStyle(2, 1, 1, 2);
+    testNodeBackGround->SetBorderWidth(5, 5, 5, 5);
+    testNodeBackGround->SetBorderColor(Vector4<Color>(RgbPalette::Green()));
+    testNodeBackGround->SetFrameGravity(Gravity::RESIZE);
+    GetRootNode()->AddChild(testNodeBackGround);
+    RegisterNode(testNodeBackGround);
+}
+
+GRAPHIC_TEST(AppearanceTest, CONTENT_DISPLAY_TEST, FrameGravity_Test_011)
+{
+    auto testNodeBackGround =
+        SetUpNodeBgImage("/data/local/tmp/Images/backGroundImage.jpg", { 0, 0, 500, 500});
+    testNodeBackGround->SetBorderStyle(2, 0, 0, 2);
+    testNodeBackGround->SetBorderWidth(5, 5, 5, 5);
+    testNodeBackGround->SetBorderColor(Vector4<Color>(RgbPalette::Green()));
+    testNodeBackGround->SetFrameGravity(Gravity::RESIZE_ASPECT);
+    GetRootNode()->AddChild(testNodeBackGround);
+    RegisterNode(testNodeBackGround);
+}
+
+GRAPHIC_TEST(AppearanceTest, CONTENT_DISPLAY_TEST, FrameGravity_Test_012)
+{
+    auto testNodeBackGround =
+        SetUpNodeBgImage("/data/local/tmp/Images/backGroundImage.jpg", { 0, 0, 500, 500});
+    testNodeBackGround->SetBorderStyle(1, 0, 0, 1);
+    testNodeBackGround->SetBorderWidth(5, 5, 5, 5);
+    testNodeBackGround->SetBorderColor(Vector4<Color>(RgbPalette::Green()));
+    testNodeBackGround->SetFrameGravity(Gravity::RESIZE_ASPECT_BOTTOM_RIGHT);
+    GetRootNode()->AddChild(testNodeBackGround);
+    RegisterNode(testNodeBackGround);
+}
+
+GRAPHIC_TEST(AppearanceTest, CONTENT_DISPLAY_TEST, FrameGravity_Test_013)
+{
+    auto testNodeBackGround =
+        SetUpNodeBgImage("/data/local/tmp/Images/backGroundImage.jpg", { 0, 0, 500, 500});
+    testNodeBackGround->SetBorderStyle(2, 0, 1, 0);
+    testNodeBackGround->SetBorderWidth(5, 5, 5, 5);
+    testNodeBackGround->SetBorderColor(Vector4<Color>(RgbPalette::Green()));
+    testNodeBackGround->SetFrameGravity(Gravity::RESIZE_ASPECT_FILL);
+    GetRootNode()->AddChild(testNodeBackGround);
+    RegisterNode(testNodeBackGround);
+}
+
+GRAPHIC_TEST(AppearanceTest, CONTENT_DISPLAY_TEST, FrameGravity_Test_014)
+{
+    auto testNodeBackGround =
+        SetUpNodeBgImage("/data/local/tmp/Images/backGroundImage.jpg", { 0, 0, 500, 500});
+    testNodeBackGround->SetBorderStyle(0, 1, 2, 0);
+    testNodeBackGround->SetBorderWidth(5, 5, 5, 5);
+    testNodeBackGround->SetBorderColor(Vector4<Color>(RgbPalette::Green()));
+    testNodeBackGround->SetFrameGravity(Gravity::RESIZE_ASPECT_FILL_TOP_LEFT);
+    GetRootNode()->AddChild(testNodeBackGround);
+    RegisterNode(testNodeBackGround);
+}
+
+GRAPHIC_TEST(AppearanceTest, CONTENT_DISPLAY_TEST, FrameGravity_Test_015)
+{
+    auto testNodeBackGround =
+        SetUpNodeBgImage("/data/local/tmp/Images/backGroundImage.jpg", { 0, 0, 500, 500});
+    testNodeBackGround->SetBorderStyle(2, 1, 2, 1);
+    testNodeBackGround->SetBorderWidth(5, 5, 5, 5);
+    testNodeBackGround->SetBorderColor(Vector4<Color>(RgbPalette::Green()));
+    testNodeBackGround->SetFrameGravity(Gravity::RESIZE_ASPECT_FILL_BOTTOM_RIGHT);
+    GetRootNode()->AddChild(testNodeBackGround);
+    RegisterNode(testNodeBackGround);
+}
 } // namespace OHOS::Rosen
