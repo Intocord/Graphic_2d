@@ -1868,6 +1868,18 @@ private:
     void RemoveChildByNode(SharedPtr child);
     virtual void CreateRenderNodeForTextureExportSwitch() {};
 
+#if defined(MODIFIER_NG)
+    /**
+     * @brief Sets a property value for a specific modifier.
+     *
+     * If property already exists, it will be updated.
+     * If property does not exist, it will be created.
+     *
+     * @param value The value to assign to the property.
+     */
+    template<typename ModifierType, auto Setter, typename T>
+    void SetPropertyNG(T value);
+#else
     /**
      * @brief Sets a property value for a specific modifier.
      *
@@ -1879,17 +1891,7 @@ private:
      */
     template<typename ModifierName, typename PropertyName, typename T>
     void SetProperty(RSModifierType modifierType, T value);
-
-    /**
-     * @brief Sets a property value for a specific modifier.
-     *
-     * If property already exists, it will be updated.
-     * If property does not exist, it will be created.
-     *
-     * @param value The value to assign to the property.
-     */
-    template<typename ModifierType, auto Setter, typename T>
-    void SetPropertyNG(T value);
+#endif
 
     void SetBackgroundBlurRadius(float radius);
     void SetBackgroundBlurSaturation(float saturation);

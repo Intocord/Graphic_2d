@@ -45,16 +45,15 @@ void RSRenderPropertyAnimation::DumpAnimationInfo(std::string& out) const
 void RSRenderPropertyAnimation::DumpProperty(std::string& out) const
 {
     if (property_ != nullptr) {
-        if (RSSystemProperties::GetModifierNGEnabled()) {
-            if (auto modifierNG = property_->GetModifierNG().lock()) {
-                out += ", ModifierType: " +
-                    std::to_string(static_cast<int16_t>(modifierNG->FindPropertyType(property_)));
-            } else {
-                out += ", ModifierType: INVALID";
-            }
+#if defined(MODIFIER_NG)
+        if (auto modifierNG = property_->GetModifierNG().lock()) {
+            out += ", ModifierType: " + std::to_string(static_cast<int16_t>(modifierNG->FindPropertyType(property_)));
         } else {
-            out += ", ModifierType: " + std::to_string(static_cast<int16_t>(property_->GetModifierType()));
+            out += ", ModifierType: INVALID";
         }
+#else
+        out += ", ModifierType: " + std::to_string(static_cast<int16_t>(property_->GetModifierType()));
+#endif
     } else {
         out += ", ModifierType: INVALID";
     }

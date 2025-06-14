@@ -374,8 +374,6 @@ public:
     static bool GetSubThreadControlFrameRate();
     static int GetSubThreadDropFrameInterval();
 
-    static bool GetModifierNGEnabled();
-
 private:
     RSSystemProperties() = default;
 

@@ -747,14 +747,13 @@ void RSSymbolAnimation::SetNodePivot(const std::shared_ptr<RSNode>& rsNode)
     pivotProperty_ = nullptr; // reset
     if (!(curNodePivot.x_ == CENTER_NODE_COORDINATE.x_ && curNodePivot.y_ == CENTER_NODE_COORDINATE.y_)) {
         SymbolAnimation::CreateOrSetModifierValue(pivotProperty_, CENTER_NODE_COORDINATE);
-        if (RSSystemProperties::GetModifierNGEnabled()) {
-            auto modifier = std::make_shared<ModifierNG::RSTransformModifier>();
-            modifier->AttachProperty(ModifierNG::RSPropertyType::PIVOT, pivotProperty_);
-            rsNode->AddModifier(modifier);
-        } else {
-            auto pivotModifier = std::make_shared<RSPivotModifier>(pivotProperty_);
-            rsNode->AddModifier(pivotModifier);
-        }
+#if defined(MODIFIER_NG)
+        auto modifier = std::make_shared<ModifierNG::RSTransformModifier>();
+        modifier->AttachProperty(ModifierNG::RSPropertyType::PIVOT, pivotProperty_);
+#else
+        auto modifier = std::make_shared<RSPivotModifier>(pivotProperty_);
+#endif
+        rsNode->AddModifier(modifier);
     }
 }
 
@@ -1117,28 +1116,28 @@ bool RSSymbolAnimation::SetSymbolGeometry(const std::shared_ptr<RSNode>& rsNode,
     if (rsNode == nullptr) {
         return false;
     }
-    if (RSSystemProperties::GetModifierNGEnabled()) {
-        auto frameModifier = std::make_shared<ModifierNG::RSFrameModifier>();
-        frameModifier->SetFrame(bounds);
-        rsNode->AddModifier(frameModifier);
-        auto boundsModifier = std::make_shared<ModifierNG::RSBoundsModifier>();
-        boundsModifier->SetBounds(bounds);
-        rsNode->AddModifier(boundsModifier);
-    } else {
-        std::shared_ptr<RSAnimatableProperty<Vector4f>> frameProperty = nullptr;
-        std::shared_ptr<RSAnimatableProperty<Vector4f>> boundsProperty = nullptr;
+#if defined(MODIFIER_NG)
+    auto frameModifier = std::make_shared<ModifierNG::RSFrameModifier>();
+    frameModifier->SetFrame(bounds);
+    rsNode->AddModifier(frameModifier);
+    auto boundsModifier = std::make_shared<ModifierNG::RSBoundsModifier>();
+    boundsModifier->SetBounds(bounds);
+    rsNode->AddModifier(boundsModifier);
+#else
+    std::shared_ptr<RSAnimatableProperty<Vector4f>> frameProperty = nullptr;
+    std::shared_ptr<RSAnimatableProperty<Vector4f>> boundsProperty = nullptr;
 
-        bool isFrameCreate = SymbolAnimation::CreateOrSetModifierValue(frameProperty, bounds);
-        if (isFrameCreate) {
-            auto frameModifier = std::make_shared<RSFrameModifier>(frameProperty);
-            rsNode->AddModifier(frameModifier);
-        }
-        bool isBoundsCreate = SymbolAnimation::CreateOrSetModifierValue(boundsProperty, bounds);
-        if (isBoundsCreate) {
-            auto boundsModifier = std::make_shared<RSBoundsModifier>(boundsProperty);
-            rsNode->AddModifier(boundsModifier);
-        }
+    bool isFrameCreate = SymbolAnimation::CreateOrSetModifierValue(frameProperty, bounds);
+    if (isFrameCreate) {
+        auto frameModifier = std::make_shared<RSFrameModifier>(frameProperty);
+        rsNode->AddModifier(frameModifier);
     }
+    bool isBoundsCreate = SymbolAnimation::CreateOrSetModifierValue(boundsProperty, bounds);
+    if (isBoundsCreate) {
+        auto boundsModifier = std::make_shared<RSBoundsModifier>(boundsProperty);
+        rsNode->AddModifier(boundsModifier);
+    }
+#endif
     rsNode_->SetClipToBounds(false);
     rsNode_->SetClipToFrame(false);
     return true;
@@ -1158,15 +1157,15 @@ bool RSSymbolAnimation::SetKeyframeAlphaAnimation(const std::shared_ptr<RSNode>&
     if (!GetKeyframeAlphaAnimationParas(parameters, duration, timePercents)) {
         return false;
     }
-    if (RSSystemProperties::GetModifierNGEnabled()) {
-        auto alphaModifier = std::make_shared<ModifierNG::RSAlphaModifier>();
-        alphaModifier->AttachProperty(ModifierNG::RSPropertyType::ALPHA, alphaPropertyStages_[0]);
-        rsNode->AddModifier(alphaModifier);
-    } else {
-        // 0 means the first stage of a node
-        auto alphaModifier = std::make_shared<RSAlphaModifier>(alphaPropertyStages_[0]);
-        rsNode->AddModifier(alphaModifier);
-    }
+#if defined(MODIFIER_NG)
+    auto alphaModifier = std::make_shared<ModifierNG::RSAlphaModifier>();
+    // 0 means the first stage of a node
+    alphaModifier->AttachProperty(ModifierNG::RSPropertyType::ALPHA, alphaPropertyStages_[0]);
+#else
+    // 0 means the first stage of a node
+    auto alphaModifier = std::make_shared<RSAlphaModifier>(alphaPropertyStages_[0]);
+#endif
+    rsNode->AddModifier(alphaModifier);
     std::shared_ptr<RSAnimation> animation = nullptr;
     animation = KeyframeAlphaSymbolAnimation(rsNode, parameters[0], duration, timePercents);
     if (animation == nullptr) {
@@ -1303,14 +1302,13 @@ void RSSymbolAnimation::ScaleAnimationBase(const std::shared_ptr<RSNode>& rsNode
         SetNodePivot(rsNode);
         const Vector2f scaleValueBegin = { properties.at(SCALE_PROP_X).at(0), properties.at(SCALE_PROP_Y).at(0) };
         SymbolAnimation::CreateOrSetModifierValue(scaleProperty, scaleValueBegin);
-        if (RSSystemProperties::GetModifierNGEnabled()) {
-            auto modifier = std::make_shared<ModifierNG::RSTransformModifier>();
-            modifier->AttachProperty(ModifierNG::RSPropertyType::SCALE, scaleProperty);
-            rsNode->AddModifier(modifier);
-        } else {
-            auto scaleModifier = std::make_shared<Rosen::RSScaleModifier>(scaleProperty);
-            rsNode->AddModifier(scaleModifier);
-        }
+#if defined(MODIFIER_NG)
+        auto modifier = std::make_shared<ModifierNG::RSTransformModifier>();
+        modifier->AttachProperty(ModifierNG::RSPropertyType::SCALE, scaleProperty);
+#else
+        auto modifier = std::make_shared<Rosen::RSScaleModifier>(scaleProperty);
+#endif
+        rsNode->AddModifier(modifier);
     }
 
     const Vector2f scaleValueEnd = {properties.at(SCALE_PROP_X).at(PROP_END), properties.at(SCALE_PROP_Y).at(PROP_END)};
@@ -1352,14 +1350,13 @@ void RSSymbolAnimation::AlphaAnimationBase(const std::shared_ptr<RSNode>& rsNode
     if (alphaProperty == nullptr) {
         float alphaValueBegin = static_cast<float>(properties.at(ALPHA_PROP).at(PROP_START));
         SymbolAnimation::CreateOrSetModifierValue(alphaProperty, alphaValueBegin);
-        if (RSSystemProperties::GetModifierNGEnabled()) {
-            auto alphaModifier = std::make_shared<ModifierNG::RSAlphaModifier>();
-            alphaModifier->AttachProperty(ModifierNG::RSPropertyType::ALPHA, alphaProperty);
-            rsNode->AddModifier(alphaModifier);
-        } else {
-            auto alphaModifier = std::make_shared<Rosen::RSAlphaModifier>(alphaProperty);
-            rsNode->AddModifier(alphaModifier);
-        }
+#if defined(MODIFIER_NG)
+        auto alphaModifier = std::make_shared<ModifierNG::RSAlphaModifier>();
+        alphaModifier->AttachProperty(ModifierNG::RSPropertyType::ALPHA, alphaProperty);
+#else
+        auto alphaModifier = std::make_shared<Rosen::RSAlphaModifier>(alphaProperty);
+#endif
+        rsNode->AddModifier(alphaModifier);
     }
     float alphaValueEnd = static_cast<float>(properties.at(ALPHA_PROP).at(PROP_END));
 
@@ -1372,8 +1369,8 @@ void RSSymbolAnimation::AlphaAnimationBase(const std::shared_ptr<RSNode>& rsNode
     RSAnimationTimingCurve alphaCurve;
     SymbolAnimation::CreateAnimationTimingCurve(alphaParameter.curveType, alphaParameter.curveArgs, alphaCurve);
 
-    std::vector<std::shared_ptr<RSAnimation>> animations1 = RSNode::Animate(rsNode->GetRSUIContext(),
-        alphaProtocol, alphaCurve, [&alphaProperty, &alphaValueEnd]() { alphaProperty->Set(alphaValueEnd); });
+    std::vector<std::shared_ptr<RSAnimation>> animations1 = RSNode::Animate(rsNode->GetRSUIContext(), alphaProtocol,
+        alphaCurve, [&alphaProperty, &alphaValueEnd]() { alphaProperty->Set(alphaValueEnd); });
 
     if (animations1.size() > 0 && animations1[0] != nullptr) {
         animations.emplace_back(animations1[0]);

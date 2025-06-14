@@ -42,11 +42,11 @@ void RSProfiler::DumpNode(const RSRenderNode& node, JsonWriter& out, bool clearM
         DumpNodeProperties(node.GetRenderProperties(), out);
     }
     DumpNodeOptionalFlags(node, out);
-    if (RSSystemProperties::GetModifierNGEnabled()) {
-        DumpNodeDrawCmdModifiersNG(node, out);
-    } else {
-        DumpNodeDrawCmdModifiers(node, out);
-    }
+#if defined(MODIFIER_NG)
+    DumpNodeDrawCmdModifiersNG(node, out);
+#else
+    DumpNodeDrawCmdModifiers(node, out);
+#endif
     DumpNodeAnimations(node.animationManager_, out);
     DumpNodeChildrenListUpdate(node, out);
 

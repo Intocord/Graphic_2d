@@ -57,27 +57,15 @@ GRAPHIC_TEST(AppearanceTest, CONTENT_DISPLAY_TEST, ClipRRect_Test_1)
             auto testFaNode = RSCanvasNode::Create();
             testFaNode->SetBounds(bounds);
             testFaNode->SetFrame(bounds);
-            if (RSSystemProperties::GetModifierNGEnabled()) {
-                auto imageModifier = std::make_shared<ImageCustomModifierNG>();
-                imageModifier->SetWidth(nodeSize);
-                imageModifier->SetHeight(nodeSize);
-                imageModifier->SetPixelMapPath("/data/local/tmp/fg_test.jpg");
-                testFaNode->AddModifier(imageModifier);
-                auto textModifier = std::make_shared<TextCustomModifierNG>();
-                textModifier->SetText("TestText");
-                textModifier->SetFontSize(fontSize);
-                testFaNode->AddModifier(textModifier);
-            } else {
-                auto imageModifier = std::make_shared<ImageCustomModifier>();
-                imageModifier->SetWidth(nodeSize);
-                imageModifier->SetHeight(nodeSize);
-                imageModifier->SetPixelMapPath("/data/local/tmp/fg_test.jpg");
-                testFaNode->AddModifier(imageModifier);
-                auto textModifier = std::make_shared<TextCustomModifier>();
-                textModifier->SetText("TestText");
-                textModifier->SetFontSize(fontSize);
-                testFaNode->AddModifier(textModifier);
-            }
+            auto imageModifier = std::make_shared<ImageCustomModifier>();
+            imageModifier->SetWidth(nodeSize);
+            imageModifier->SetHeight(nodeSize);
+            imageModifier->SetPixelMapPath("/data/local/tmp/fg_test.jpg");
+            testFaNode->AddModifier(imageModifier);
+            auto textModifier = std::make_shared<TextCustomModifier>();
+            textModifier->SetText("TestText");
+            textModifier->SetFontSize(fontSize);
+            testFaNode->AddModifier(textModifier);
 
             testFaNode->SetClipToBounds(true);
             auto testNode = RSCanvasNode::Create();
@@ -113,19 +101,11 @@ GRAPHIC_TEST(AppearanceTest, CONTENT_DISPLAY_TEST, ClipRRect_Test_2)
 
             auto testFaNode = RSCanvasNode::Create();
             testFaNode->SetBounds(bounds);
-            if (RSSystemProperties::GetModifierNGEnabled()) {
-                auto imageModifier = std::make_shared<ImageCustomModifierNG>();
-                imageModifier->SetWidth(nodeSize);
-                imageModifier->SetHeight(nodeSize);
-                imageModifier->SetPixelMapPath("/data/local/tmp/fg_test.jpg");
-                testFaNode->AddModifier(imageModifier);
-            } else {
-                auto imageModifier = std::make_shared<ImageCustomModifier>();
-                imageModifier->SetWidth(nodeSize);
-                imageModifier->SetHeight(nodeSize);
-                imageModifier->SetPixelMapPath("/data/local/tmp/fg_test.jpg");
-                testFaNode->AddModifier(imageModifier);
-            }
+            auto imageModifier = std::make_shared<ImageCustomModifier>();
+            imageModifier->SetWidth(nodeSize);
+            imageModifier->SetHeight(nodeSize);
+            imageModifier->SetPixelMapPath("/data/local/tmp/fg_test.jpg");
+            testFaNode->AddModifier(imageModifier);
             testFaNode->SetClipToBounds(false);
             auto testNode = RSCanvasNode::Create();
             testNode->SetBounds({ 0.0, nodePosY, nodeSize, nodeSize });

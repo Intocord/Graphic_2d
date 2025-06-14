@@ -1568,12 +1568,5 @@ int RSSystemProperties::GetSubThreadDropFrameInterval()
         system::GetIntParameter("const.graphic.subthread.dropframe.interval", 1);
     return dropFrameInterval;
 }
-
-bool RSSystemProperties::GetModifierNGEnabled()
-{
-    static bool modifierNGEnabled =
-        std::atoi((system::GetParameter("persist.sys.graphic.modifierNGEnable", "1")).c_str()) != 0;
-    return modifierNGEnabled;
-}
 } // namespace Rosen
 } // namespace OHOS
