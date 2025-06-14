@@ -227,4 +227,16 @@ HWTEST_F(RSUIDisplacementDistortFilterTest, GetLeafProperties001, TestSize.Level
     auto rsPropertyBaseVector = rsUIDispDistortFilterPara->GetLeafProperties();
     EXPECT_NE(rsPropertyBaseVector.size(), 0);
 }
+
+/**
+ * @tc.name: CreateMask001
+ * @tc.desc:
+ * @tc.type:FUNC
+ */
+HWTEST_F(RSUIDisplacementDistortFilterTest, CreateMask001, TestSize.Level1)
+{
+    auto displacementDistortPara = std::make_shared<DisplacementDistortPara>();
+    auto mask = displacementDistortPara->CreateMask(RSUIFilterType::RADIAL_GRADIENT_MASK);
+    EXPECT_EQ(mask, nullptr);
+}
 } // namespace OHOS::Rosen
