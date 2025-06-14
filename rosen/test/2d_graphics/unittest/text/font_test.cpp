@@ -53,7 +53,7 @@ HWTEST_F(FontTest, FontMeasureTextWithBrushOrPenTest001, TestSize.Level1)
     Pen pen;
     const char* text = "你好世界";
     auto textWidth = font.MeasureText(text, strlen(text), TextEncoding::UTF8, nullptr, &brush, &pen);
-    EXPECT_EQ((int)textWidth, 0);
+    EXPECT_EQ(static_cast<int>(textWidth), 0);
 }
 
 /**
@@ -73,7 +73,7 @@ HWTEST_F(FontTest, FontGetWidthsBoundsTest001, TestSize.Level1)
     float widths[50] = {0.0f};
     Rect* bounds = new Rect[50];
     font.GetWidthsBounds(nullptr, 0, widths, bounds, &brush, &pen);
-    EXPECT_EQ((int)widths[0], 0);
+    EXPECT_EQ(static_cast<int>(widths[0]), 0);
     ASSERT_NE(bounds, nullptr);
     if (bounds != nullptr) {
         delete [] bounds;
@@ -96,8 +96,8 @@ HWTEST_F(FontTest, FontGetPosTest001, TestSize.Level1)
     uint16_t glyphs[] = { 0, 0 };
     Point points[] = { {0, 0}, {0, 0} };
     font.GetPos(glyphs, 2, points, {10, 10}); // 2:count
-    ASSERT_NE((int)points[0].GetX(), 0);
-    ASSERT_NE((int)points[0].GetY(), 0);
+    ASSERT_NE(static_cast<int>(points[0].GetX()), 0);
+    ASSERT_NE(static_cast<int>(points[0].GetY()), 0);
 }
 
 /**
@@ -113,7 +113,7 @@ HWTEST_F(FontTest, FontGetSpacingTest001, TestSize.Level1)
     std::shared_ptr<OHOS::Rosen::Drawing::Typeface> zhCnTypeface = Drawing::Typeface::MakeDefault();
     font.SetTypeface(zhCnTypeface);
     auto spacing = font.GetSpacing();
-    ASSERT_NE((int)spacing, 0);
+    ASSERT_NE(static_cast<int>(spacing), 0);
 }
 } // namespace Drawing
 } // namespace Rosen
