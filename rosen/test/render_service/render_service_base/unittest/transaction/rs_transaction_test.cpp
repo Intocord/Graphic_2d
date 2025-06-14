@@ -13,23 +13,23 @@ public:
     static void TearDownTestCase();
     void SetUp() override;
     void TearDown() override;
-    sptr<Mock::MockCallback> callback;
-    sptr<Mock::MockListener> listener;
-    sptr<RSTransactionManager> manager;
-    void OnDeleteBufferFunc(uint32_t value);
+    sptr<Mock::MockCallback> callback_;
+    sptr<Mock::MockListener> listener_;
+    sptr<RSTransactionManager> manager_;
+    static void OnDeleteBufferFunc(uint32_t value);
 };
 void RSTransactionManagerTest::SetUpTestCase() {}
 void RSTransactionManagerTest::TearDownTestCase() {}
 void RSTransactionManagerTest::SetUp()
 {
-    callback = sptr<Mock::MockCallback>();
-    listener = sptr<Mock::MockListener>();
-    manager = RSTransactionManager::Create(42, "test", 4, callback, listener);
-    ASSERT_NE(manager, nullptr);
+    callback_ = sptr<Mock::MockCallback>();
+    listener_ = sptr<Mock::MockListener>();
+    manager_ = RSTransactionManager::Create(42, "test", 4, callback_, listener_);
+    ASSERT_NE(manager_, nullptr);
 }
 void RSTransactionManagerTest::TearDown() {}
 
-void RSTransactionManagerTest::OnDeleteBufferFunc(uint32_t value)
+static void RSTransactionManagerTest::OnDeleteBufferFunc(uint32_t value)
 {
     (void)value;
 }
@@ -42,8 +42,8 @@ void RSTransactionManagerTest::OnDeleteBufferFunc(uint32_t value)
  */
 HWTEST_F(RSTransactionManagerTest, CreateTest001, TestSize.Level1)
 {
-    EXPECT_EQ(nullptr, RSTransactionManager::Create(1, "n", 1, nullptr, listener));
-    EXPECT_EQ(nullptr, RSTransactionManager::Create(1, "n", 1, callback, nullptr));
+    EXPECT_EQ(nullptr, RSTransactionManager::Create(1, "n", 1, nullptr, listener_));
+    EXPECT_EQ(nullptr, RSTransactionManager::Create(1, "n", 1, callback_, nullptr));
 }
 
 /**
@@ -54,8 +54,8 @@ HWTEST_F(RSTransactionManagerTest, CreateTest001, TestSize.Level1)
  */
 HWTEST_F(RSTransactionManagerTest, GoBackgroundTest001, TestSize.Level1)
 {
-    EXPECT_CALL(*callback, GoBackground(42)).Times(1);
-    EXPECT_EQ(GSERROR_OK, manager->GoBackground());
+    EXPECT_CALL(*callback_, GoBackground(42)).Times(1);
+    EXPECT_EQ(GSERROR_OK, manager_->GoBackground());
 }
 
 /**
@@ -69,7 +69,7 @@ HWTEST_F(RSTransactionManagerTest, QueueTransactionTest001, TestSize.Level1)
     RSTransactionConfig config;
     config.hasBuffer = true;
     config.transaction = nullptr;
-    EXPECT_EQ(GSERROR_INVALID_ARGUMENTS, manager->QueueTransaction(config));
+    EXPECT_EQ(GSERROR_INVALID_ARGUMENTS, manager_->QueueTransaction(config));
 }
 /**
  * @tc.name: QueueThenAcquireAndReleaseTest001
@@ -87,21 +87,21 @@ HWTEST_F(RSTransactionManagerTest, QueueThenAcquireAndReleaseTest001, TestSize.L
     RSTransactionConfig config;
     config.hasBuffer = true;
     config.transaction = tx;
-    EXPECT_CALL(*listener, OnBufferAvailable()).Times(1);
-    ASSERT_EQ(GSERROR_OK, manager->QueueTransaction(config));
-    ASSERT_TRUE(manager->QueryIfBufferAvailable());
+    EXPECT_CALL(*listener_, OnBufferAvailable()).Times(1);
+    ASSERT_EQ(GSERROR_OK, manager_->QueueTransaction(config));
+    ASSERT_TRUE(manager_->QueryIfBufferAvailable());
     sptr<SurfaceBuffer> outBuf;
     sptr<SyncFence> outFence;
     int64_t ts;
     std::vector<Rect> outDamages;
-    EXPECT_EQ(GSERROR_OK, manager->AcquireBuffer(outBuf, outFence, ts, outDamages));
+    EXPECT_EQ(GSERROR_OK, manager_->AcquireBuffer(outBuf, outFence, ts, outDamages));
     EXPECT_EQ(7u, outBuf->GetSeqNum());
     EXPECT_EQ(1000, ts);
     EXPECT_EQ(damages, outDamages);
 
     // cache should contain sequence=7
-    EXPECT_CALL(*callback, OnCompleted(testing::_)).WillOnce(testing::Return(GSERROR_OK));
-    ASSERT_EQ(GSERROR_OK, manager->ReleaseBuffer(buffer, fence));
+    EXPECT_CALL(*callback_, OnCompleted(testing::_)).WillOnce(testing::Return(GSERROR_OK));
+    ASSERT_EQ(GSERROR_OK, manager_->ReleaseBuffer(buffer, fence));
 }
 /**
  * @tc.name: LogAndTraceAllBufferInPendingTransactionQueueLocked001
@@ -111,8 +111,8 @@ HWTEST_F(RSTransactionManagerTest, QueueThenAcquireAndReleaseTest001, TestSize.L
  */
 HWTEST_F(RSTransactionManagerTest, LogAndTraceAllBufferInPendingTransactionQueueLocked001, TestSize.Level1)
 {
-    manager->LogAndTraceAllBufferInPendingTransactionQueueLocked();
-    ASSERT_EQ(manager->pendingTransactionQueue_.size(), 0);
+    manager_->LogAndTraceAllBufferInPendingTransactionQueueLocked();
+    ASSERT_EQ(manager_->pendingTransactionQueue_.size(), 0);
 }
 /**
  * @tc.name: LogAndTraceAllBufferInPendingTransactionQueueLocked002
@@ -123,10 +123,10 @@ HWTEST_F(RSTransactionManagerTest, LogAndTraceAllBufferInPendingTransactionQueue
 HWTEST_F(RSTransactionManagerTest, LogAndTraceAllBufferInPendingTransactionQueueLocked002, TestSize.Level1)
 {
     sptr<Transaction> transaction = new Transaction();
-    manager->pendingTransactionQueue_.push_back(transaction);
-    manager->LogAndTraceAllBufferInPendingTransactionQueueLocked();
-    ASSERT_EQ(manager->pendingTransactionQueue_.size(), 1);
-    manager->pendingTransactionQueue_.pop_front();
+    manager_->pendingTransactionQueue_.push_back(transaction);
+    manager_->LogAndTraceAllBufferInPendingTransactionQueueLocked();
+    ASSERT_EQ(manager_->pendingTransactionQueue_.size(), 1);
+    manager_->pendingTransactionQueue_.pop_front();
 }
 /**
  * @tc.name: AcquireBuffer001
@@ -137,7 +137,7 @@ HWTEST_F(RSTransactionManagerTest, LogAndTraceAllBufferInPendingTransactionQueue
 HWTEST_F(RSTransactionManagerTest, AcquireBuffer001, TestSize.Level1)
 {
     IConsumerSurface::AcquireBufferReturnValue returnValue;
-    EXPECT_EQ(GSERROR_NO_BUFFER, manager->AcquireBuffer(returnValue, 123, false));
+    EXPECT_EQ(GSERROR_NO_BUFFER, manager_->AcquireBuffer(returnValue, 123, false));
 }
 /**
  * @tc.name: AcquireBuffer002
@@ -148,7 +148,7 @@ HWTEST_F(RSTransactionManagerTest, AcquireBuffer001, TestSize.Level1)
 HWTEST_F(RSTransactionManagerTest, AcquireBuffer002, TestSize.Level1)
 {
     IConsumerSurface::AcquireBufferReturnValue returnValue;
-    EXPECT_EQ(GSERROR_NO_BUFFER, manager->AcquireBuffer(returnValue, 0, false));
+    EXPECT_EQ(GSERROR_NO_BUFFER, manager_->AcquireBuffer(returnValue, 0, false));
 }
 /**
  * @tc.name: AcquireBuffer003
@@ -161,9 +161,9 @@ HWTEST_F(RSTransactionManagerTest, AcquireBuffer003, TestSize.Level1)
     IConsumerSurface::AcquireBufferReturnValue returnValue;
     sptr<Transaction> transaction = new Transaction();
     transaction->SetAutoTimestamp(true);
-    manager->pendingTransactionQueue_.push_back(transaction);
-    EXPECT_EQ(GSERROR_NO_BUFFER_READY, manager->AcquireBuffer(returnValue, 0, false));
-    manager->pendingTransactionQueue_.pop_front();
+    manager_->pendingTransactionQueue_.push_back(transaction);
+    EXPECT_EQ(GSERROR_NO_BUFFER_READY, manager_->AcquireBuffer(returnValue, 0, false));
+    manager_->pendingTransactionQueue_.pop_front();
 }
 /**
  * @tc.name: AcquireBuffer004
@@ -177,9 +177,9 @@ HWTEST_F(RSTransactionManagerTest, AcquireBuffer004, TestSize.Level1)
     sptr<Transaction> transaction = new Transaction();
     transaction->SetAutoTimestamp(false);
     transaction->SetDesiredPresentTimestamp(10);
-    manager->pendingTransactionQueue_.push_back(transaction);
-    EXPECT_EQ(GSERROR_NO_BUFFER_READY, manager->AcquireBuffer(returnValue, 0, false));
-    manager->pendingTransactionQueue_.pop_front();
+    manager_->pendingTransactionQueue_.push_back(transaction);
+    EXPECT_EQ(GSERROR_NO_BUFFER_READY, manager_->AcquireBuffer(returnValue, 0, false));
+    manager_->pendingTransactionQueue_.pop_front();
 }
 /**
  * @tc.name: ReleaseDropBuffers001
@@ -190,15 +190,15 @@ HWTEST_F(RSTransactionManagerTest, AcquireBuffer004, TestSize.Level1)
 HWTEST_F(RSTransactionManagerTest, ReleaseDropBuffers001, TestSize.Level1)
 {
     std::vector<uint32_t> dropTest;
-    manager->ReleaseDropBuffers(dropTest);
+    manager_->ReleaseDropBuffers(dropTest);
     EXPECT_EQ(dropTest.size(), 0);
     dropTest.push_back(1);
     EXPECT_EQ(dropTest.size(), 1);
-    manager->ReleaseDropBuffers(dropTest);
-    EXPECT_CALL(*callback, OnDropBuffers(testing::_)).WillOnce(testing::Return(GSERROR_INTERNAL));
-    manager->ReleaseDropBuffers(dropTest);
-    EXPECT_CALL(*callback, OnDropBuffers(testing::_)).WillOnce(testing::Return(GSERROR_OK));
-    manager->ReleaseDropBuffers(dropTest);
+    manager_->ReleaseDropBuffers(dropTest);
+    EXPECT_CALL(*callback_, OnDropBuffers(testing::_)).WillOnce(testing::Return(GSERROR_INTERNAL));
+    manager_->ReleaseDropBuffers(dropTest);
+    EXPECT_CALL(*callback_, OnDropBuffers(testing::_)).WillOnce(testing::Return(GSERROR_OK));
+    manager_->ReleaseDropBuffers(dropTest);
 }
 /**
  * @tc.name: SetDefaultWidthAndHeight001
@@ -208,10 +208,10 @@ HWTEST_F(RSTransactionManagerTest, ReleaseDropBuffers001, TestSize.Level1)
  */
 HWTEST_F(RSTransactionManagerTest, SetDefaultWidthAndHeight001, TestSize.Level1)
 {
-    EXPECT_CALL(*callback, SetDefaultWidthAndHeight(testing::_)).WillOnce(testing::Return(GSERROR_OK));
-    EXPECT_EQ(manager->SetDefaultWidthAndHeight(8, 10), GSERROR_OK);
-    EXPECT_CALL(*callback, SetDefaultWidthAndHeight(testing::_)).WillOnce(testing::Return(GSERROR_INTERNAL));
-    EXPECT_EQ(manager->SetDefaultWidthAndHeight(8, 10), GSERROR_INTERNAL);
+    EXPECT_CALL(*callback_, SetDefaultWidthAndHeight(testing::_)).WillOnce(testing::Return(GSERROR_OK));
+    EXPECT_EQ(manager_->SetDefaultWidthAndHeight(8, 10), GSERROR_OK);
+    EXPECT_CALL(*callback_, SetDefaultWidthAndHeight(testing::_)).WillOnce(testing::Return(GSERROR_INTERNAL));
+    EXPECT_EQ(manager_->SetDefaultWidthAndHeight(8, 10), GSERROR_INTERNAL);
 }
 /**
  * @tc.name: Dump001
@@ -222,11 +222,11 @@ HWTEST_F(RSTransactionManagerTest, SetDefaultWidthAndHeight001, TestSize.Level1)
 HWTEST_F(RSTransactionManagerTest, Dump001, TestSize.Level1)
 {
     std::string result;
-    EXPECT_CALL(*callback, OnSurfaceDump(testing::_)).WillOnce(testing::Return(GSERROR_OK));
-    manager->Dump(result);
+    EXPECT_CALL(*callback_, OnSurfaceDump(testing::_)).WillOnce(testing::Return(GSERROR_OK));
+    manager_->Dump(result);
     EXPECT_NE(result.size(), 0);
-    EXPECT_CALL(*callback, OnSurfaceDump(testing::_)).WillOnce(testing::Return(GSERROR_INTERNAL));
-    manager->Dump(result);
+    EXPECT_CALL(*callback_, OnSurfaceDump(testing::_)).WillOnce(testing::Return(GSERROR_INTERNAL));
+    manager_->Dump(result);
 }
 /**
  * @tc.name: AcquireBufferLocked001
@@ -236,14 +236,14 @@ HWTEST_F(RSTransactionManagerTest, Dump001, TestSize.Level1)
  */
 HWTEST_F(RSTransactionManagerTest, AcquireBufferLocked001, TestSize.Level1)
 {
-    auto ret = manager->AcquireBufferLocked();
+    auto ret = manager_->AcquireBufferLocked();
     EXPECT_EQ(ret, nullptr);
     sptr<SurfaceBuffer> buffer = OHOS::SurfaceBuffer::Create();
     sptr<Transaction> trans = sptr<Transaction>(new Transaction(buffer));
-    manager->pendingTransactionQueue_.push_back(trans);
-    ret = manager->AcquireBufferLocked();
+    manager_->pendingTransactionQueue_.push_back(trans);
+    ret = manager_->AcquireBufferLocked();
     EXPECT_EQ(ret, trans);
-    manager->pendingTransactionQueue_.pop_front();
+    manager_->pendingTransactionQueue_.pop_front();
 }
 /**
  * @tc.name: ReleaseBufferLocked001
@@ -254,11 +254,11 @@ HWTEST_F(RSTransactionManagerTest, AcquireBufferLocked001, TestSize.Level1)
 HWTEST_F(RSTransactionManagerTest, ReleaseBufferLocked001, TestSize.Level1)
 {
     sptr<SyncFence> fence = new SyncFence(1);
-    EXPECT_CALL(*callback, OnCompleted(testing::_)).WillOnce(testing::Return(GSERROR_INTERNAL));
-    auto ret = manager->ReleaseBufferLocked(1, fence);
+    EXPECT_CALL(*callback_, OnCompleted(testing::_)).WillOnce(testing::Return(GSERROR_INTERNAL));
+    auto ret = manager_->ReleaseBufferLocked(1, fence);
     EXPECT_EQ(ret, GSERROR_INTERNAL);
-    EXPECT_CALL(*callback, OnCompleted(testing::_)).WillOnce(testing::Return(GSERROR_OK));
-    ret = manager->ReleaseBufferLocked(1, fence);
+    EXPECT_CALL(*callback_, OnCompleted(testing::_)).WillOnce(testing::Return(GSERROR_OK));
+    ret = manager_->ReleaseBufferLocked(1, fence);
     EXPECT_EQ(ret, GSERROR_OK);
 }
 /**
@@ -270,11 +270,12 @@ HWTEST_F(RSTransactionManagerTest, ReleaseBufferLocked001, TestSize.Level1)
 HWTEST_F(RSTransactionManagerTest, ReleaseBuffer001, TestSize.Level1)
 {
     sptr<SyncFence> fence = new SyncFence(1);
-    EXPECT_EQ(manager->ReleaseBuffer(nullptr, fence), GSERROR_INVALID_ARGUMENTS);
-    sptr<SurfaceBuffer> buffer = OHOS::SurfaceBuffer::Create();
-    EXPECT_EQ(manager->ReleaseBuffer(buffer, fence), GSERROR_OK);
-    EXPECT_CALL(*callback, OnCompleted(testing::_)).WillOnce(testing::Return(GSERROR_INTERNAL));
-    EXPECT_EQ(manager->ReleaseBuffer(buffer, fence), GSERROR_INTERNAL);
+    sptr<SurfaceBuffer> buffer = nullptr;
+    EXPECT_EQ(manager_->ReleaseBuffer(buffer, fence), GSERROR_INVALID_ARGUMENTS);
+    buffer = OHOS::SurfaceBuffer::Create();
+    EXPECT_EQ(manager_->ReleaseBuffer(buffer, fence), GSERROR_OK);
+    EXPECT_CALL(*callback_, OnCompleted(testing::_)).WillOnce(testing::Return(GSERROR_INTERNAL));
+    EXPECT_EQ(manager_->ReleaseBuffer(buffer, fence), GSERROR_INTERNAL);
 }
 /**
  * @tc.name: QueryIfBufferAvailable001
@@ -284,7 +285,7 @@ HWTEST_F(RSTransactionManagerTest, ReleaseBuffer001, TestSize.Level1)
  */
 HWTEST_F(RSTransactionManagerTest, QueryIfBufferAvailable001, TestSize.Level1)
 {
-    auto ret = manager->QueryIfBufferAvailable();
+    auto ret = manager_->QueryIfBufferAvailable();
     EXPECT_EQ(ret, false);
 }
 /**
@@ -295,16 +296,16 @@ HWTEST_F(RSTransactionManagerTest, QueryIfBufferAvailable001, TestSize.Level1)
  */
 HWTEST_F(RSTransactionManagerTest, OnTunnelHandleChange001, TestSize.Level1)
 {
-    manager->OnTunnelHandleChange(nullptr);
-    EXPECT_EQ(manager->tunnelHandle_, nullptr);
-    manager->tunnelHandle_ = new SurfaceTunnelHandle();
-    manager->OnTunnelHandleChange(nullptr);
+    manager_->OnTunnelHandleChange(nullptr);
+    EXPECT_EQ(manager_->tunnelHandle_, nullptr);
+    manager_->tunnelHandle_ = new SurfaceTunnelHandle();
+    manager_->OnTunnelHandleChange(nullptr);
     sptr<SurfaceTunnelHandle> handle = new SurfaceTunnelHandle();
-    manager->OnTunnelHandleChange(handle);
-    manager->transactionListener_ = listener;
-    manager->OnTunnelHandleChange(handle);
-    manager->tunnelHandle_ = nullptr;
-    manager->transactionListener_ = nullptr;
+    manager_->OnTunnelHandleChange(handle);
+    manager_->transactionListener_ = listener_;
+    manager_->OnTunnelHandleChange(handle);
+    manager_->tunnelHandle_ = nullptr;
+    manager_->transactionListener_ = nullptr;
 }
 /**
  * @tc.name: OnGoBackground001
@@ -314,11 +315,11 @@ HWTEST_F(RSTransactionManagerTest, OnTunnelHandleChange001, TestSize.Level1)
  */
 HWTEST_F(RSTransactionManagerTest, OnGoBackground001, TestSize.Level1)
 {
-    manager->transactionListener_ = listener;
-    manager->OnGoBackground();
-    EXPECT_NE(manager->transactionListener_, nullptr);
-    manager->transactionListener_ = nullptr;
-    manager->OnGoBackground();
+    manager_->transactionListener_ = listener_;
+    manager_->OnGoBackground();
+    EXPECT_NE(manager_->transactionListener_, nullptr);
+    manager_->transactionListener_ = nullptr;
+    manager_->OnGoBackground();
 }
 /**
  * @tc.name: OnTransformChange001
@@ -328,11 +329,11 @@ HWTEST_F(RSTransactionManagerTest, OnGoBackground001, TestSize.Level1)
  */
 HWTEST_F(RSTransactionManagerTest, OnTransformChange001, TestSize.Level1)
 {
-    manager->transactionListener_ = listener;
-    manager->OnTransformChange();
-    EXPECT_NE(manager->transactionListener_, nullptr);
-    manager->transactionListener_ = nullptr;
-    manager->OnTransformChange();
+    manager_->transactionListener_ = listener_;
+    manager_->OnTransformChange();
+    EXPECT_NE(manager_->transactionListener_, nullptr);
+    manager_->transactionListener_ = nullptr;
+    manager_->OnTransformChange();
 }
 /**
  * @tc.name: OnDeleteBuffer001
@@ -342,12 +343,12 @@ HWTEST_F(RSTransactionManagerTest, OnTransformChange001, TestSize.Level1)
  */
 HWTEST_F(RSTransactionManagerTest, OnDeleteBuffer001, TestSize.Level1)
 {
-    EXPECT_EQ(manager->onBufferDeleteForRSHardwareThread_, nullptr);
-    manager->OnDeleteBuffer(0, true);
-    manager->OnDeleteBuffer(0, false);
-    manager->onBufferDeleteForRSHardwareThread_ = OnDeleteBufferFunc;
-    manager->OnDeleteBuffer(0, true);
-    manager->onBufferDeleteForRSHardwareThread_ = nullptr;
+    EXPECT_EQ(manager_->onBufferDeleteForRSHardwareThread_, nullptr);
+    manager_->OnDeleteBuffer(0, true);
+    manager_->OnDeleteBuffer(0, false);
+    manager_->onBufferDeleteForRSHardwareThread_ = OnDeleteBufferFunc;
+    manager_->OnDeleteBuffer(0, true);
+    manager_->onBufferDeleteForRSHardwareThread_ = nullptr;
 }
 /**
  * @tc.name: RegisterConsumerListener001
@@ -357,8 +358,9 @@ HWTEST_F(RSTransactionManagerTest, OnDeleteBuffer001, TestSize.Level1)
  */
 HWTEST_F(RSTransactionManagerTest, RegisterConsumerListener001, TestSize.Level1)
 {
-    EXPECT_EQ(manager->RegisterConsumerListener(nullptr), GSERROR_INTERNAL);
-    EXPECT_EQ(manager->RegisterConsumerListener(listener), GSERROR_OK);
+    sptr<IBufferConsumerListener> listenerTmp = nullptr;
+    EXPECT_EQ(manager_->RegisterConsumerListener(listenerTmp), GSERROR_INTERNAL);
+    EXPECT_EQ(manager_->RegisterConsumerListener(dynamic_cast<IBufferConsumerListener>(listener_)), GSERROR_OK);
 }
 /**
  * @tc.name: RegisterDeleteBufferListener001
@@ -368,8 +370,8 @@ HWTEST_F(RSTransactionManagerTest, RegisterConsumerListener001, TestSize.Level1)
  */
 HWTEST_F(RSTransactionManagerTest, RegisterDeleteBufferListener001, TestSize.Level1)
 {
-    EXPECT_EQ(manager->RegisterDeleteBufferListener(OnDeleteBufferFunc, true), GSERROR_OK);
-    EXPECT_EQ(manager->RegisterDeleteBufferListener(OnDeleteBufferFunc, false), GSERROR_OK);
+    EXPECT_EQ(manager_->RegisterDeleteBufferListener(OnDeleteBufferFunc, true), GSERROR_OK);
+    EXPECT_EQ(manager_->RegisterDeleteBufferListener(OnDeleteBufferFunc, false), GSERROR_OK);
 }
 /**
  * @tc.name: QueryMetaDataType001
@@ -380,12 +382,12 @@ HWTEST_F(RSTransactionManagerTest, RegisterDeleteBufferListener001, TestSize.Lev
 HWTEST_F(RSTransactionManagerTest, QueryMetaDataType001, TestSize.Level1)
 {
     HDRMetaDataType type;
-    EXPECT_EQ(manager->QueryMetaDataType(0, type), GSERROR_NO_ENTRY);
+    EXPECT_EQ(manager_->QueryMetaDataType(0, type), GSERROR_NO_ENTRY);
     sptr<SurfaceBuffer> buffer = OHOS::SurfaceBuffer::Create();
     sptr<Transaction> trans = sptr<Transaction>(new Transaction(buffer));
-    manager->transactionQueueCache_[100] = trans; // 100 : seq
-    EXPECT_EQ(manager->QueryMetaDataType(100, type), GSERROR_OK); // 100 : seq
-    manager->transactionQueueCache_.clear();
+    manager_->transactionQueueCache_[100] = trans; // 100 : seq
+    EXPECT_EQ(manager_->QueryMetaDataType(100, type), GSERROR_OK); // 100 : seq
+    manager_->transactionQueueCache_.clear();
 }
 /**
  * @tc.name: GetMetaData001
@@ -396,12 +398,12 @@ HWTEST_F(RSTransactionManagerTest, QueryMetaDataType001, TestSize.Level1)
 HWTEST_F(RSTransactionManagerTest, GetMetaData001, TestSize.Level1)
 {
     std::vector<GraphicHDRMetaData> metaData;
-    EXPECT_EQ(manager->GetMetaData(0, metaData), GSERROR_NO_ENTRY);
+    EXPECT_EQ(manager_->GetMetaData(0, metaData), GSERROR_NO_ENTRY);
     sptr<SurfaceBuffer> buffer = OHOS::SurfaceBuffer::Create();
     sptr<Transaction> trans = sptr<Transaction>(new Transaction(buffer));
-    manager->transactionQueueCache_[100] = trans; // 100 : seq
-    EXPECT_EQ(manager->GetMetaData(100, metaData), GSERROR_OK); // 100 : seq
-    manager->transactionQueueCache_.clear();
+    manager_->transactionQueueCache_[100] = trans; // 100 : seq
+    EXPECT_EQ(manager_->GetMetaData(100, metaData), GSERROR_OK); // 100 : seq
+    manager_->transactionQueueCache_.clear();
 }
 /**
  * @tc.name: GetMetaDataSet001
@@ -413,12 +415,12 @@ HWTEST_F(RSTransactionManagerTest, GetMetaDataSet001, TestSize.Level1)
 {
     GraphicHDRMetadataKey key;
     std::vector<uint8_t> metaDataSet;
-    EXPECT_EQ(manager->GetMetaDataSet(0, key, metaDataSet), GSERROR_NO_ENTRY);
+    EXPECT_EQ(manager_->GetMetaDataSet(0, key, metaDataSet), GSERROR_NO_ENTRY);
     sptr<SurfaceBuffer> buffer = OHOS::SurfaceBuffer::Create();
     sptr<Transaction> trans = sptr<Transaction>(new Transaction(buffer));
-    manager->transactionQueueCache_[100] = trans; // 100 : seq
-    EXPECT_EQ(manager->GetMetaDataSet(100, key, metaDataSet), GSERROR_OK); // 100 : seq
-    manager->transactionQueueCache_.clear();
+    manager_->transactionQueueCache_[100] = trans; // 100 : seq
+    EXPECT_EQ(manager_->GetMetaDataSet(100, key, metaDataSet), GSERROR_OK); // 100 : seq
+    manager_->transactionQueueCache_.clear();
 }
 /**
  * @tc.name: UpdateTransactionConfig
@@ -429,7 +431,7 @@ HWTEST_F(RSTransactionManagerTest, GetMetaDataSet001, TestSize.Level1)
 HWTEST_F(RSTransactionManagerTest, UpdateTransactionConfig001, TestSize.Level1)
 {
     const RSTransactionManagerConfig config;
-    EXPECT_EQ(manager->UpdateTransactionConfig(config), GSERROR_OK);
+    EXPECT_EQ(manager_->UpdateTransactionConfig(config), GSERROR_OK);
 }
 /**
  * @tc.name: GetLastFlushedDesiredPresentTimeStamp001
@@ -440,7 +442,7 @@ HWTEST_F(RSTransactionManagerTest, UpdateTransactionConfig001, TestSize.Level1)
 HWTEST_F(RSTransactionManagerTest, GetLastFlushedDesiredPresentTimeStamp001, TestSize.Level1)
 {
     int64_t lastFlushedDesiredPresentTimeStamp;
-    EXPECT_EQ(manager->GetLastFlushedDesiredPresentTimeStamp(lastFlushedDesiredPresentTimeStamp), GSERROR_OK);
+    EXPECT_EQ(manager_->GetLastFlushedDesiredPresentTimeStamp(lastFlushedDesiredPresentTimeStamp), GSERROR_OK);
 }
 /**
  * @tc.name: GetBufferSupportFastCompose001
@@ -451,7 +453,7 @@ HWTEST_F(RSTransactionManagerTest, GetLastFlushedDesiredPresentTimeStamp001, Tes
 HWTEST_F(RSTransactionManagerTest, GetBufferSupportFastCompose001, TestSize.Level1)
 {
     bool bufferSupportFastCompose;
-    EXPECT_EQ(manager->GetBufferSupportFastCompose(bufferSupportFastCompose), GSERROR_OK);
+    EXPECT_EQ(manager_->GetBufferSupportFastCompose(bufferSupportFastCompose), GSERROR_OK);
 }
 /**
  * @tc.name: GetCycleBuffersNumber001
@@ -462,8 +464,9 @@ HWTEST_F(RSTransactionManagerTest, GetBufferSupportFastCompose001, TestSize.Leve
 HWTEST_F(RSTransactionManagerTest, GetCycleBuffersNumber001, TestSize.Level1)
 {
     uint32_t cycleBuffersNumber;
-    manager->rotatingBufferNumber_ = 0;
-    EXPECT_EQ(manager->GetCycleBuffersNumber(cycleBuffersNumber), GSERROR_OK);
-    manager->rotatingBufferNumber_ = 1;
-    EXPECT_EQ(manager->GetCycleBuffersNumber(cycleBuffersNumber), GSERROR_OK);
+    manager_->rotatingBufferNumber_ = 0;
+    EXPECT_EQ(manager_->GetCycleBuffersNumber(cycleBuffersNumber), GSERROR_OK);
+    manager_->rotatingBufferNumber_ = 1;
+    EXPECT_EQ(manager_->GetCycleBuffersNumber(cycleBuffersNumber), GSERROR_OK);
+}
 }
