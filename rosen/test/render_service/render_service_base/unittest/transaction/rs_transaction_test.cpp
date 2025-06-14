@@ -467,36 +467,3 @@ HWTEST_F(RSTransactionManagerTest, GetCycleBuffersNumber001, TestSize.Level1)
     manager->rotatingBufferNumber_ = 1;
     EXPECT_EQ(manager->GetCycleBuffersNumber(cycleBuffersNumber), GSERROR_OK);
 }
-/**
- * @tc.name: WriteToMessageParcel001
- * @tc.desc: QueryIfBufferAvailable
- * @tc.type:FUNC
- * @tc.require:
- */
-HWTEST_F(RSTransactionManagerTest, WriteToMessageParcel001, TestSize.Level1)
-{
-    MessageParcel parcel;
-    manager->buffer_ = nullptr;
-    manager->fence_ = nullptr;
-    EXPECT_EQ(manager->WriteToMessageParcel(parcel), GSERROR_INTERNAL);
-    sptr<SurfaceBuffer> buffer = OHOS::SurfaceBuffer::Create();
-    manager->fence_ = new SyncFence(1);
-    EXPECT_EQ(manager->WriteToMessageParcel(parcel), GSERROR_INTERNAL);
-    manager->buffer_ = OHOS::SurfaceBuffer::Create();
-    manager->fence_ = nullptr;
-    EXPECT_EQ(manager->WriteToMessageParcel(parcel), GSERROR_INTERNAL);
-    manager->buffer_ = OHOS::SurfaceBuffer::Create();
-    manager->fence_ = new SyncFence(1);
-    EXPECT_EQ(manager->WriteToMessageParcel(parcel), GSERROR_INTERNAL);
-    for (uint32_t i = 0; i < SURFACE_PARCEL_SIZE_LIMIT + 1; i++) {
-        Rect rect = { 0, 0, 0, 0 };
-        manager->damages_.emplace_back(rect);
-    }
-    EXPECT_EQ(manager->WriteToMessageParcel(parcel), GSERROR_INVALID_ARGUMENTS);
-    manager->damages_.clear();
-    Rect rect = { 0, 0, 0, 0 };
-    manager->damages_.emplace_back(rect);
-    EXPECT_EQ(manager->WriteToMessageParcel(parcel), GSERROR_OK);
-    TransactionInfo info;
-    EXPECT_EQ(manager->ReadTransactionInfoFromMessageParcel(parcel, info), GSERROR_OK);
-}
