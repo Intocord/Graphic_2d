@@ -3626,13 +3626,13 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 break;
             }
             RSTransactionManagerConfig config = {
-                .bufferQueueSize = bufferQueueSize,
-                .transform = static_cast<GraphicTransformType>(transform),
-                .isBufferHold = isBufferHold,
-                .sourceType = static_cast<OHSurfaceSource>(sourceType),
                 .lastFlushedDesiredPresentTimeStamp = lastFlushDesiredPresentTimeStamp,
-                .bufferSupportFastCompose = bufferSupportFastCompose,
-                .rotatingBufferNumber = rotatingBufferNumber
+                .bufferQueueSize = bufferQueueSize,
+                .rotatingBufferNumber = rotatingBufferNumber,
+                .transform = static_cast<GraphicTransformType>(transform),
+                .sourceType = static_cast<OHSurfaceSource>(sourceType),
+                .isBufferHold = isBufferHold,
+                .bufferSupportFastCompose = bufferSupportFastCompose,  
             };
             ret = UpdateTransactionConfig(id, config);
             break;
