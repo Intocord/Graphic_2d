@@ -443,6 +443,7 @@ if (!is_arkui_x) {
     if (is_arkui_x) {
       include_dirs = [ "//third_party/bounds_checking_function/include" ]
       deps += [ "//third_party/bounds_checking_function:libsec_static" ]
+      public_deps = [ "//third_party/skia:skia_canvaskit" ]
     } else {
       external_deps += [ "bounds_checking_function:libsec_static" ]
     }
