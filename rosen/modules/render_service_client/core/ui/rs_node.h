@@ -418,9 +418,6 @@ public:
 
     const RSShowingPropertiesFreezer& GetShowingProperties() const;
 
-    template<typename ModifierName, auto Setter, typename T>
-    void SetPropertyNG(T value);
-
     /**
      * @brief Sets the bounds of the node.
      *

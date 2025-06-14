@@ -25,8 +25,6 @@
 #include "modifier/rs_modifier.h"
 #endif
 
-#include "modifier_ng/custom/rs_content_style_modifier.h"
-
 namespace OHOS {
 namespace Rosen {
 #if defined(MODIFIER_NG)

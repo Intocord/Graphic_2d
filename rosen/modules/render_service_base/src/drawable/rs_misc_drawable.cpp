@@ -205,6 +205,44 @@ bool RSCustomModifierDrawable::OnUpdate(const RSRenderNode& node)
 #else
 bool RSCustomModifierDrawable::OnUpdate(const RSRenderNode& node)
 {
+    const auto& customModifiers = node.GetModifiersNG(modifierTypeNG_);
+    if (customModifiers.empty()) {
+        return false;
+    }
+
+    stagingGravity_ = node.GetRenderProperties().GetFrameGravity();
+    stagingIsCanvasNode_ = node.IsInstanceOf<RSCanvasRenderNode>() && !node.IsInstanceOf<RSCanvasDrawingRenderNode>();
+    // regenerate stagingDrawCmdList_
+    needSync_ = true;
+    stagingDrawCmdListVec_.clear();
+    if (node.GetType() == RSRenderNodeType::CANVAS_DRAWING_NODE &&
+        modifierTypeNG_ == ModifierNG::RSModifierType::CONTENT_STYLE) {
+        auto& drawingNode = static_cast<const RSCanvasDrawingRenderNode&>(node);
+        auto& cmdLists = drawingNode.GetDrawCmdListsNG();
+        auto itr = cmdLists.find(modifierTypeNG_);
+        if (itr == cmdLists.end() || itr->second.empty()) {
+            return false;
+        }
+        for (auto& cmd : itr->second) {
+            stagingDrawCmdListVec_.emplace_back(cmd);
+        }
+    } else {
+        for (const auto& modifier : customModifiers) {
+            auto propertyType = ModifierNG::ModifierTypeConvertor::GetPropertyType(modifierTypeNG_);
+            auto drawCmdList = modifier->Getter<Drawing::DrawCmdListPtr>(propertyType, nullptr);
+            if (drawCmdList == nullptr || drawCmdList->IsEmpty()) {
+                continue;
+            }
+            if (drawCmdList->GetWidth() > 0 && drawCmdList->GetHeight() > 0) {
+                stagingDrawCmdListVec_.push_back(drawCmdList);
+            }
+        }
+    }
+    return !stagingDrawCmdListVec_.empty();
+}
+#else
+bool RSCustomModifierDrawable::OnUpdate(const RSRenderNode& node)
+{
     #ifdef MODIFIER_NG
         return OnUpdateNG(node);
     #endif
@@ -249,43 +287,6 @@ bool RSCustomModifierDrawable::OnUpdate(const RSRenderNode& node)
     return !stagingDrawCmdListVec_.empty();
 }
 #endif
-
-bool RSCustomModifierDrawable::OnUpdateNG(const RSRenderNode& node)
-{
-    const auto& customModifiers = node.GetModifiersNG(modifierTypeNG_);
-    if (customModifiers.empty()) {
-        return false;
-    }
-
-    stagingGravity_ = node.GetRenderProperties().GetFrameGravity();
-    stagingIsCanvasNode_ = node.IsInstanceOf<RSCanvasRenderNode>() && !node.IsInstanceOf<RSCanvasDrawingRenderNode>();
-    // regenerate stagingDrawCmdList_
-    needSync_ = true;
-    stagingDrawCmdListVec_.clear();
-    if (node.GetType() == RSRenderNodeType::CANVAS_DRAWING_NODE && modifierType_ == RSModifierType::CONTENT_STYLE) {
-        auto& drawingNode = static_cast<const RSCanvasDrawingRenderNode&>(node);
-        auto& cmdLists = drawingNode.GetDrawCmdLists();
-        auto itr = cmdLists.find(modifierType_);
-        if (itr == cmdLists.end() || itr->second.empty()) {
-            return false;
-        }
-        for (auto& cmd : itr->second) {
-            stagingDrawCmdListVec_.emplace_back(cmd);
-        }
-    } else {
-        for (const auto& modifier : customModifiers) {
-            auto propertyType = ModifierNG::ModifierTypeConvertor::GetPropertyType(modifierTypeNG_);
-            auto drawCmdList = modifier->Getter<Drawing::DrawCmdListPtr>(propertyType, nullptr);
-            if (drawCmdList == nullptr || drawCmdList->IsEmpty()) {
-                continue;
-            }
-            if (drawCmdList->GetWidth() > 0 && drawCmdList->GetHeight() > 0) {
-                stagingDrawCmdListVec_.push_back(drawCmdList);
-            }
-        }
-    }
-    return !stagingDrawCmdListVec_.empty();
-}
 
 void RSCustomModifierDrawable::OnSync()
 {
