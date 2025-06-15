@@ -140,7 +140,9 @@ void RSCanvasRenderNode::Process(const std::shared_ptr<RSNodeVisitor>& visitor)
 
 void RSCanvasRenderNode::ProcessTransitionBeforeChildren(RSPaintFilterCanvas& canvas)
 {
-    DrawPropertyDrawableRange(RSDrawableSlot::SAVE_ALL, RSDrawableSlot::MASK, canvas);
+    DrawPropertyDrawable(RSDrawableSlot::SAVE_ALL, canvas);
+    node.ApplyAlphaAndBoundsGeometry(*canvas_);
+    DrawPropertyDrawable(RSDrawableSlot::MASK, canvas);
 }
 
 void RSCanvasRenderNode::ProcessShadowBatching(RSPaintFilterCanvas& canvas)
@@ -198,11 +200,15 @@ void RSCanvasRenderNode::ProcessRenderBeforeChildren(RSPaintFilterCanvas& canvas
 {
     auto parent = GetParent().lock();
     if (parent && parent->GetRenderProperties().GetUseShadowBatching()) {
-        DrawPropertyDrawableRange(RSDrawableSlot::SAVE_ALL, RSDrawableSlot::ENV_FOREGROUND_COLOR, canvas);
+        DrawPropertyDrawable(RSDrawableSlot::SAVE_ALL, canvas);
+        node.ApplyAlphaAndBoundsGeometry(*canvas_);
+        DrawPropertyDrawableRange(RSDrawableSlot::MASK, RSDrawableSlot::ENV_FOREGROUND_COLOR, canvas);
         // Just need to skip RSPropertyDrawableSlot::SHADOW
         DrawPropertyDrawableRange(RSDrawableSlot::FOREGROUND_FILTER, RSDrawableSlot::CUSTOM_CLIP_TO_FRAME, canvas);
     } else {
-        DrawPropertyDrawableRange(RSDrawableSlot::SAVE_ALL, RSDrawableSlot::CUSTOM_CLIP_TO_FRAME, canvas);
+        DrawPropertyDrawable(RSDrawableSlot::SAVE_ALL, canvas);
+        node.ApplyAlphaAndBoundsGeometry(*canvas_);
+        DrawPropertyDrawableRange(RSDrawableSlot::MASK, RSDrawableSlot::CUSTOM_CLIP_TO_FRAME, canvas);
     }
 }
 
@@ -253,7 +259,9 @@ void RSCanvasRenderNode::InternalDrawContent(RSPaintFilterCanvas& canvas, bool n
     RSModifierContext context = { GetMutableRenderProperties(), &canvas };
 
     if (needApplyMatrix) {
-        DrawPropertyDrawableRange(RSDrawableSlot::SAVE_ALL, RSDrawableSlot::CONTENT_STYLE, canvas);
+        DrawPropertyDrawable(RSDrawableSlot::SAVE_ALL, canvas);
+        node.ApplyAlphaAndBoundsGeometry(*canvas_);
+        DrawPropertyDrawableRange(RSDrawableSlot::MASK, RSDrawableSlot::CONTENT_STYLE, canvas);
     } else {
         DrawPropertyDrawableRange(RSDrawableSlot::OUTLINE, RSDrawableSlot::CONTENT_STYLE, canvas);
     }
