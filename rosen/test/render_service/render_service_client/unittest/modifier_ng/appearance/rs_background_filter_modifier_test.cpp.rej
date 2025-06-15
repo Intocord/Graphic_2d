@@ -1,0 +1,44 @@
+diff a/rosen/test/render_service/render_service_client/unittest/modifier_ng/appearance/rs_background_filter_modifier_test.cpp b/rosen/test/render_service/render_service_client/unittest/modifier_ng/appearance/rs_background_filter_modifier_test.cpp	(rejected hunks)
+@@ -22,7 +22,7 @@
+ #include "gtest/gtest.h"
+ #include "gtest/hwext/gtest-tag.h"
+ 
+-#include "modifier_ng/appearance/rs_alpha_modifier.h"
++#include "modifier_ng/appearance/rs_background_filter_modifier.h"
+ 
+ using namespace testing::ext;
+ using namespace OHOS::Rosen::ModifierNG;
+@@ -31,10 +31,10 @@ namespace OHOS::Rosen::ModifierNG {
+ class RSBackgroundFilterModifierNGTypeTest : public testing::Test {
+ public:
+     std::shared_ptr<ModifierNG::RSBackgroundFilterModifier> modifier = std::make_shared<ModifierNG::RSBackgroundFilterModifier>();
+-    static void SetUpTestCase() {};
+-    static void TearDownTestCase() {};
+-    void SetUp() override {};
+-    void TearDown() override {};
++    static void SetUpTestCase() {}
++    static void TearDownTestCase() {}
++    void SetUp() override {}
++    void TearDown() override {}
+ };
+ 
+ HWTEST_F(RSBackgroundFilterModifierNGTypeTest, SystemBarEffectTest, TestSize.Level1)
+@@ -102,8 +102,8 @@ HWTEST_F(RSBackgroundFilterModifierNGTypeTest, BackgroundBlurRadiusXYTest, TestS
+ {
+     modifier->SetBackgroundBlurRadiusX(3.3f);
+     modifier->SetBackgroundBlurRadiusY(4.4f);
+-    EXPECT_FLOAT_EQ(modifier->SetBackgroundBlurRadiusX(), 3.3f);
+-    EXPECT_FLOAT_EQ(modifier->SetBackgroundBlurRadiusY(), 4.4f);
++    EXPECT_FLOAT_EQ(modifier->GetBackgroundBlurRadiusX(), 3.3f);
++    EXPECT_FLOAT_EQ(modifier->GetBackgroundBlurRadiusY(), 4.4f);
+ }
+ 
+ HWTEST_F(RSBackgroundFilterModifierNGTypeTest, BgBlurDisableSystemAdaptationTest, TestSize.Level1)
+@@ -130,4 +130,4 @@ HWTEST_F(RSBackgroundFilterModifierNGTypeTest, GetTypeTest, TestSize.Level1)
+     EXPECT_EQ(modifier->GetType(), RSModifierType::BACKGROUND_FILTER);
+ }
+ 
+-} // namespace OHOS::Rosen
+\ No newline at end of file
++} // namespace OHOS::Rosen::ModifierNG
+\ No newline at end of file

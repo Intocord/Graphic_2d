@@ -1,0 +1,11 @@
+diff a/rosen/test/render_service/render_service_client/unittest/modifier_ng/custom/rs_transition_style_modifier_test.cpp b/rosen/test/render_service/render_service_client/unittest/modifier_ng/custom/rs_transition_style_modifier_test.cpp	(rejected hunks)
+@@ -47,6 +47,8 @@ public:
+ HWTEST_F(RSTransitionStyleModifierNGTypeTest, RSTransitionStyleModifierTest, TestSize.Level1)
+ {
+     std::shared_ptr<ModifierNG::RSTransitionStyleModifier> modifier = std::make_shared<ModifierNG::RSTransitionStyleModifier>();
++    ModifierNG::RSDrawingContext context;
++    modifier->Draw(context);
+     EXPECT_EQ(modifier->GetType(), ModifierNG::RSModifierType::TRANSITION_STYLE);
+ }
+ } // namespace OHOS::Rosen
+\ No newline at end of file

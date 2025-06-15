@@ -1,0 +1,11 @@
+diff a/rosen/test/render_service/render_service_base/unittest/modifier_ng/geometry/rs_frame_render_modifier_test.cpp b/rosen/test/render_service/render_service_base/unittest/modifier_ng/geometry/rs_frame_render_modifier_test.cpp	(rejected hunks)
+@@ -46,6 +46,8 @@ public:
+ HWTEST_F(RSFrameRenderModifierNGTypeTest, RSFrameRenderModifierTest, TestSize.Level1)
+ {
+     RSFrameRenderModifier modifier;
++    modifier.OnSetDirty();
++    modifier.GetLegacyPropertyApplierMap();
+     EXPECT_EQ(modifier.GetType(), ModifierNG::RSModifierType::FRAME);
+ }
+ } // namespace OHOS::Rosen
+\ No newline at end of file

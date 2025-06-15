@@ -1,0 +1,10 @@
+diff a/rosen/test/render_service/render_service_client/unittest/modifier_ng/BUILD.gn b/rosen/test/render_service/render_service_client/unittest/modifier_ng/BUILD.gn	(rejected hunks)
+@@ -16,7 +16,7 @@ import("//build/test.gni")
+ 
+ module_output_path = "graphic_2d/graphic_2d/render_service_client/modifier_ng"
+ 
+-##############################  RSRenderServiceBaseModifierNGTest  ##################################
++##############################  RSRenderServiceClientModifierNGTest  ##################################
+ ohos_unittest("RSRenderServiceClientModifierNGTest") {
+   module_out_path = module_output_path
+ 
