@@ -23,7 +23,7 @@
 #include "gtest/hwext/gtest-tag.h"
 #include "message_parcel.h"
 
-#include "modifier_ng/background/rs_background_shader_render_modifier.h"
+#include "modifier_ng/foreground/rs_env_foreground_color_render_modifier.h"
 #include "property/rs_properties.h"
 
 using namespace testing;
@@ -33,10 +33,10 @@ using namespace OHOS::Rosen::ModifierNG;
 namespace OHOS::Rosen {
 class RSEnvForegroundColorRenderModifierNGTypeTest : public testing::Test {
 public:
-    static void SetUpTestCase() {};
-    static void TearDownTestCase() {};
-    void SetUp() override {};
-    void TearDown() override {};
+    static void SetUpTestCase() {}
+    static void TearDownTestCase() {}
+    void SetUp() override {}
+    void TearDown() override {}
 };
 
 /**

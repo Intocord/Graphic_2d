@@ -27,6 +27,7 @@
 #include "modifier_ng/rs_modifier_ng_type.h"
 #include "pipeline/rs_canvas_drawing_render_node.h"
 #include "property/rs_properties.h"
+#include "modifier_ng/appearance/rs_compositing_filter_render_modifier.h"
 
 using namespace testing;
 using namespace testing::ext;

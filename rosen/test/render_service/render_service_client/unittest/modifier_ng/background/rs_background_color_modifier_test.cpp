@@ -64,11 +64,11 @@ HWTEST_F(RSBackgroundColorModifierNGTypeTest, RSBackgroundColorModifierTest, Tes
 
     Vector4f bgBrightnessPosCoeff(1.0f, 2.0f, 3.0f, 4.0f);
     modifier->SetBgBrightnessPosCoeff(bgBrightnessPosCoeff);
-    EXPECT_EQ(modifier->GetBgBrightnessSaturation(), bgBrightnessPosCoeff);
+    EXPECT_EQ(modifier->GetBgBrightnessPosCoeff(), bgBrightnessPosCoeff);
 
     Vector4f bgBrightnessNegCoeff(1.0f, 2.0f, 3.0f, 4.0f);
     modifier->SetBgBrightnessNegCoeff(bgBrightnessNegCoeff);
-    EXPECT_EQ(modifier->GetBgBrightnessSaturation(), bgBrightnessNegCoeff);
+    EXPECT_EQ(modifier->GetBgBrightnessNegCoeff(), bgBrightnessNegCoeff);
 
     float bgBrightnessFract = 1.0f;
     modifier->SetBgBrightnessFract(bgBrightnessFract);

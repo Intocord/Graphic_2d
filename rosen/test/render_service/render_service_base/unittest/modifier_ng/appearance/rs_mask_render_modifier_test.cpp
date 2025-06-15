@@ -27,6 +27,7 @@
 #include "modifier_ng/rs_modifier_ng_type.h"
 #include "pipeline/rs_canvas_drawing_render_node.h"
 #include "property/rs_properties.h"
+#include "modifier_ng/appearance/rs_mask_render_modifier.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -52,7 +53,7 @@ void RSMaskRenderModifierNGTest::TearDown() {}
  */
 HWTEST_F(RSMaskRenderModifierNGTest, RSMaskRenderModifierTest, TestSize.Level1)
 {
-    RSMaskRenderModifierTest modifier;
+    RSMaskRenderModifier modifier;
     RSProperties properties;
     EXPECT_EQ(modifier.GetType(), ModifierNG::RSModifierType::MASK);
     modifier.ResetProperties(properties);

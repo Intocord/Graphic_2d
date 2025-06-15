@@ -40,13 +40,13 @@ public:
 };
 
 /**
- * @tc.name: RSBorderModifierTest
- * @tc.desc: Test Set/Get functions of RSBorderModifier
+ * @tc.name: RSContentStyleModifierTest
+ * @tc.desc: Test Set/Get functions of RSContentStyleModifier
  * @tc.type: FUNC
  */
 HWTEST_F(RSContentStyleModifierNGTypeTest, RSContentStyleModifierTest, TestSize.Level1)
 {
-    std::shared_ptr<ModifierNG::RSContentStyleModifier> modifier = std::make_shared<ModifierNG::RSContentStyleModifier>();
+    std::shared_ptr<ModifierNG::RSContentStyleModifier> modifier = std::make_shared<ModifierNG::RSContentStyleModifierTest>();
     EXPECT_EQ(modifier->GetType(), ModifierNG::RSModifierType::CONTENT_STYLE);
     EXPECT_EQ(modifier->GetInnerPropertyType(), ModifierNG::RSPropertyType::CONTENT_STYLE);
 

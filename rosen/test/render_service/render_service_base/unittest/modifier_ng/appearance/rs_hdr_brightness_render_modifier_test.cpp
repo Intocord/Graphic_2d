@@ -53,6 +53,9 @@ void RSHDRBrightnessRenderModifierNGTest::TearDown() {}
 HWTEST_F(RSHDRBrightnessRenderModifierNGTest, RSHDRBrightnessRenderModifierTest, TestSize.Level1)
 {
     RSHDRBrightnessRenderModifier modifier;
+    RSProperties properties;
+    modifier.ResetProperties(properties);
+    modifier.GetLegacyPropertyApplierMap();
     EXPECT_EQ(modifier.GetType(), ModifierNG::RSModifierType::HDR_BRIGHTNESS);
 }
 } // namespace OHOS::Rosen

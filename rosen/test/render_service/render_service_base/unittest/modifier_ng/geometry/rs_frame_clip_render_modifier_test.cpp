@@ -30,12 +30,12 @@ using namespace testing::ext;
 using namespace OHOS::Rosen::ModifierNG;
 
 namespace OHOS::Rosen {
-class RSFramClipRenderModifierNGTypeTest : public testing::Test {
+class RSFrameClipRenderModifierNGTypeTest : public testing::Test {
 public:
-    static void SetUpTestCase() {};
-    static void TearDownTestCase() {};
-    void SetUp() override {};
-    void TearDown() override {};
+    static void SetUpTestCase() {}
+    static void TearDownTestCase() {}
+    void SetUp() override {}
+    void TearDown() override {}
 };
 
 /**
@@ -43,9 +43,9 @@ public:
  * @tc.desc: ResetProperties & GetType
  * @tc.type: FUNC
  */
-HWTEST_F(RSFramClipRenderModifierNGTypeTest, RSFramClipRenderModifierTest, TestSize.Level1)
+HWTEST_F(RSFrameClipRenderModifierNGTypeTest, RSFrameClipRenderModifierTest, TestSize.Level1)
 {
-    RSFramClipRenderModifier modifier;
+    RSFrameClipRenderModifier modifier;
     RSProperties properties;
     modifier.ResetProperties(properties);
 

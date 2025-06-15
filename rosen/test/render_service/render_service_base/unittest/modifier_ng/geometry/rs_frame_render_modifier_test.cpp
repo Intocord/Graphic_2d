@@ -30,12 +30,12 @@ using namespace testing::ext;
 using namespace OHOS::Rosen::ModifierNG;
 
 namespace OHOS::Rosen {
-class RSFramRenderModifierNGTypeTest : public testing::Test {
+class RSFrameRenderModifierNGTypeTest : public testing::Test {
 public:
-    static void SetUpTestCase() {};
-    static void TearDownTestCase() {};
-    void SetUp() override {};
-    void TearDown() override {};
+    static void SetUpTestCase() {}
+    static void TearDownTestCase() {}
+    void SetUp() override {}
+    void TearDown() override {}
 };
 
 /**
@@ -43,9 +43,9 @@ public:
  * @tc.desc: Test GetType
  * @tc.type: FUNC
  */
-HWTEST_F(RSFramRenderModifierNGTypeTest, RSFramRenderModifierTest, TestSize.Level1)
+HWTEST_F(RSFrameRenderModifierNGTypeTest, RSFrameRenderModifierTest, TestSize.Level1)
 {
-    RSFramRenderModifier modifier;
+    RSFrameRenderModifier modifier;
     EXPECT_EQ(modifier.GetType(), ModifierNG::RSModifierType::FRAME);
 }
 } // namespace OHOS::Rosen
