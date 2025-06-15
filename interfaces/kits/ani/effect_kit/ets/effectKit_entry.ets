@@ -15,8 +15,7 @@
 
 import effectKit from '@ohos.effectKit';
 import image from '@ohos.multimedia.image';
-import { image } from '@kit.ImageKit';
-import { effectKit } from '@kit.ArkGraphics2D';
+
 
 function main() {
   console.log('Test effectKit start');
@@ -25,15 +24,7 @@ function main() {
     editable: true,
     pixelFormat: image.PixelMapFormat.BGRA_8888,
   };
-  const color = new ArrayBuffer(96);
-  let opts1: image.InitializationOptions = {
-  editable: true,
-  pixelFormat: 3,
-  size: {
-    height: 4,
-    width: 6
-  }
-}
+  // 删除重复声明
   let pixelMap: image.PixelMap = image.createPixelMapSync(opts);
   if (pixelMap == undefined) {
     console.log('Create image.createPixelMapSync failed');
@@ -95,22 +86,8 @@ function main() {
   } else {
     console.log('getPixelMap SUCCEED');
   }
-  // 测试createColorPicker1
-  let colorPicker1: effectKit.ColorPicker = effectKit.createColorPicker1(pixelMap);
-  if (colorPicker1 == undefined) {
-    console.log('Test createColorPicker1 failed');
-  } else {
-    console.log('Test createColorPicker1 success');
-  }
 
-  // 测试createColorPicker2
-  let testRegion: number[] = [0, 0, 1, 1];
-  let colorPicker2: effectKit.ColorPicker = effectKit.createColorPicker2(pixelMap, testRegion);
-  if (colorPicker2 == undefined) {
-    console.log('Test createColorPicker2 failed');
-  } else {
-    console.log('Test createColorPicker2 success');
-  }
+  // 仅需测试方法
 
   // 测试 createColorPicker(pixelMap): Promise<ColorPicker>
   effectKit.createColorPicker(pixelMap).then((colorPicker: effectKit.ColorPicker) => {
@@ -157,7 +134,6 @@ function main() {
   });
 
   console.log('Test effectKit end');
-  // 
 
   //增加四种方法测试
   const color = new ArrayBuffer(96);

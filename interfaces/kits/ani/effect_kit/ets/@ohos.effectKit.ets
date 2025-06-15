@@ -12,9 +12,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
-import { BusinessError } from '@ohos.base';
+// 导入完整异步请求包
+import { AsyncCallback, Callback, BusinessError } from '@ohos.base';
 import image from '@ohos.multimedia.image';
+
+// RejectString
+type RejectString = (e: BusinessError<string>) => void;
 
 namespace effectKit {
   loadLibrary('effectKit_ani')
@@ -41,14 +44,7 @@ namespace effectKit {
    * @atomicservice
    * @since 12
    */
-  export interface ColorPicker {
-    getMainColorSync(): Color;
 
-    getMainColor(): Promise<Color>;
-
-    isBlackOrWhiteOrGrayColor(color: number): boolean;
-
-  }
   //新增Color接口
   export interface Color {
     alpha: number;
@@ -215,62 +211,7 @@ namespace effectKit {
 
   }
 
-  export class ColorPickerInternal implements ColorPicker {
-    private nativeObj: long = 0;
-
-    constructor(context:long) {
-      if (this.nativeObj == 0) {
-        this.nativeObj = context;
-      }
-    }
-
-    public native getMainColorNative(): Promise<Color>;
-    public native getMainColorSyncNative(): Color;
-    public native getLargestProportionColorNative(): Color;
-    public native getTopProportionColorsNative(colorCount: number): Array<Color | null>;
-    public native getHighestSaturationColorNative(): Color;
-    public native getAverageColorNative(): Color;
-    public native isBlackOrWhiteOrGrayColorNative(color: number): boolean;
-
-    public getMainColorSync(): Color {
-      return this.getMainColorSyncNative();
-    }
-
-    public getMainColor(): Promise<Color> {
-      return new Promise<Color>((resolve: (value: Color) => void,
-        reject: (error: BusinessError) => void) => {
-        taskpool.execute((): Color => {
-          let color = this.getMainColorNative();
-          return color;
-        }).then((ret: NullishType) => {
-          resolve(ret as Color);
-        }).catch((err: NullishType) => {
-          reject(err as BusinessError);
-        });
-      });
-    }
-
-    public isBlackOrWhiteOrGrayColor(color: number): boolean {
-      return this.isBlackOrWhiteOrGrayColorNative();
-    }
-
-    public getLargestProportionColor(): Color {
-      return this.getLargestProportionColorNative();
-    }
-
-    public getTopProportionColors(colorCount: number): Array<Color | null> {
-      return this.getTopProportionColorsNative(colorCount);
-    }
-
-    public getHighestSaturationColor(): Color {
-      return this.getHighestSaturationColorNative();
-    }
-
-    public getAverageColor(): Color {
-      return this.getAverageColorNative();
-    }
-
-  }
+  // 删除重复colorpicker接口声明与实现
 
   export class FilterInternal implements Filter {
     private nativeObj: long = 0;
@@ -336,6 +277,7 @@ namespace effectKit {
 
   export native function createEffect(source: image.PixelMap): Filter;
 
+
   export interface ColorPicker {
     getMainColor(): Promise<Color>;
     getMainColorSync(): Color;
@@ -395,8 +337,12 @@ namespace effectKit {
       return this.isBlackOrWhiteOrGrayColorNative(color);
     }
   }
-  
-  export native function createColorPicker(source: image.PixelMap): Promise<ColorPicker> {
+
+  // 修改namespace下重载函数写法
+  native function createColorPicker1(source: image.PixelMap): ColorPicker
+  native function createColorPicker2(source: image.PixelMap, region: Array<number>): ColorPicker
+
+  export function createColorPicker(source: image.PixelMap): Promise<ColorPicker> {
     return new Promise<ColorPicker>((resolve : (v: ColorPicker) => void, reject: RejectString) => {
       let cb = (): ColorPicker => { return this.createColorPicker1(source) };
       taskpool.execute(cb).then((ret: NullishType): void => {
@@ -416,7 +362,7 @@ namespace effectKit {
     });
   }
 
-  export native function createColorPicker(source: image.PixelMap, region: Array<number>): Promise<ColorPicker> {
+  export function createColorPicker(source: image.PixelMap, region: Array<number>): Promise<ColorPicker> {
     return new Promise<ColorPicker>((resolve : (v: ColorPicker) => void, reject: RejectString) => {
       let cb = (): ColorPicker => { return this.createColorPicker2(source, region) };
       taskpool.execute(cb).then((ret: NullishType): void => {
@@ -436,7 +382,7 @@ namespace effectKit {
     });
   }
 
-  export native function createColorPicker(source: image.PixelMap, callback: AsyncCallback<ColorPicker>): void {
+  export function createColorPicker(source: image.PixelMap, callback: AsyncCallback<ColorPicker>): void {
     let task = new taskpool.Task(() =>this.createColorPicker1(source));
     let p1 = taskpool.execute(task);
     p1.then((ret: NullishType) => {
@@ -456,7 +402,7 @@ namespace effectKit {
     });
   }
 
-  export native function createColorPicker(source: image.PixelMap, region: Array<number>, callback: AsyncCallback<ColorPicker>): void {
+  export function createColorPicker(source: image.PixelMap, region: Array<number>, callback: AsyncCallback<ColorPicker>): void {
     let task = new taskpool.Task(() =>this.createColorPicker2(source, region));
     let p1 = taskpool.execute(task);
     p1.then((ret: NullishType) => {
@@ -476,8 +422,7 @@ namespace effectKit {
     });
   }
 
-  export native function createColorPicker1(source: image.PixelMap): ColorPicker
-  export native function createColorPicker2(source: image.PixelMap, region: Array<number>): ColorPicker
+
 
 }
 
