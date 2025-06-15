@@ -8581,4 +8581,18 @@ HWTEST_F(RSNodeTest, SetSepia, TestSize.Level1)
     ASSERT_NE(rsNode->propertyModifiers_.size(), 0);
 }
 #endif
+/**
+ * @tc.name: SetEnableHDREffect
+ * @tc.desc: test results of SetEnableHDREffect
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSNodeTest, SetEnableHDREffect, TestSize.Level1)
+{
+    auto rsNode = RSCanvasNode::Create();
+    ASSERT_NE(rsNode, nullptr);
+
+    rsNode->SetEnableHDREffect(true);
+    rsNode->SetEnableHDREffect(true); // different branch if call again
+    EXPECT_EQ(rsNode->enableHdrEffect_, true);
+}
 } // namespace OHOS::Rosen

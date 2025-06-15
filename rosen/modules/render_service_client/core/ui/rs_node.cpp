@@ -95,6 +95,14 @@
 #include "ui/rs_ui_context.h"
 #include "ui/rs_ui_director.h"
 #include "ui/rs_ui_patten_vec.h"
+#include "ui_effect/property/include/rs_ui_color_gradient_filter.h"
+#include "ui_effect/mask/include/ripple_mask_para.h"
+#include "ui_effect/property/include/rs_ui_filter.h"
+#include "ui_effect/property/include/rs_ui_bezier_warp_filter.h"
+#include "ui_effect/property/include/rs_ui_filter_base.h"
+#include "ui_effect/property/include/rs_ui_displacement_distort_filter.h"
+#include "ui_effect/property/include/rs_ui_edge_light_filter.h"
+#include "ui_effect/property/include/rs_ui_dispersion_filter.h"
 
 #ifdef RS_ENABLE_VK
 #include "modifier_render_thread/rs_modifiers_draw.h"
@@ -3139,6 +3147,17 @@ void RSNode::SetAlwaysSnapshot(bool enable)
 #else
     SetProperty<RSAlwaysSnapshotModifier, RSProperty<bool>>(RSModifierType::ALWAYS_SNAPSHOT, enable);
 #endif
+}
+
+void RSNode::SetEnableHDREffect(bool enableHdrEffect)
+{
+    if (enableHdrEffect_ == enableHdrEffect) {
+        return;
+    }
+    ROSEN_LOGD("RSNode::SetEnableHDREffect enableHdrEffect=%{public}d", static_cast<int>(enableHdrEffect));
+    enableHdrEffect_ = enableHdrEffect;
+    std::unique_ptr<RSCommand> command = std::make_unique<RSSetEnableHDREffect>(GetId(), enableHdrEffect);
+    AddCommand(command, IsRenderServiceNode());
 }
 
 void RSNode::SetEnableHDREffect(bool enableHdrEffect)

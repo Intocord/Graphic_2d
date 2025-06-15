@@ -36,7 +36,12 @@ void AnimationCustomModifier::SetTimeInterval(float timeInterval)
     timeInterval_ = timeInterval;
 }
 
-void AnimationCustomModifier::Draw(DrawingContext& context) const
+void AnimationCustomModifier::SetPointColor(Drawing::Color color)
+{
+    pointColor_ = color;
+}
+
+void AnimationCustomModifier::Draw(RSDrawingContext& context) const
 {
     if (!position_) {
         std::cout << "AnimationCustomModifier position_ is nullptr, Draw none\n";

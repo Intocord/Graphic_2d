@@ -76,6 +76,17 @@ class RSModifier;
  *
  * @brief The class for UI filter.
  */
+
+class RSFilter;
+class RSImage;
+class RSMask;
+class RSPath;
+class RSNGFilterBase;
+class RSLinearGradientBlurPara;
+class MotionBlurParam;
+class RSMagnifierParams;
+class ParticleNoiseFields;
+class RSShader;
 class RSUIFilter;
 class RSUIFilterUtils;
 
@@ -188,6 +199,28 @@ protected:
     {
         modifierNG_ = modifier;
     }
+
+    void Attach(const std::shared_ptr<RSNode>& node)
+    {
+        target_ = node;
+        if (node) {
+            node->RegisterProperty(shared_from_this());
+        }
+        OnAttach(node);
+    }
+
+    virtual void OnAttach(const std::shared_ptr<RSNode>& node) {}
+
+    void Detach()
+    {
+        if (auto node = target_.lock()) {
+            node->UnregisterProperty(GetId());
+            OnDetach(node);
+        }
+        target_.reset();
+    }
+
+    virtual void OnDetach(const std::shared_ptr<RSNode>& node) {}
 
     void MarkModifierDirty();
 
