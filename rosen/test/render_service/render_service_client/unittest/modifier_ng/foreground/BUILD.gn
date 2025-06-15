@@ -62,7 +62,7 @@ ohos_unittest("RSRenderServiceBaseModifierNGTest") {
 }
 
 ###############################################################################
-config("render_test") {
+config("modifier_test") {
   visibility = [ ":*" ]
   include_dirs = [ "//foundation/graphic/graphic_2d/rosen/modules/render_service_base" ]
 }
