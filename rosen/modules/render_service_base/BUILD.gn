@@ -248,6 +248,7 @@ ohos_source_set("render_service_base_src") {
     "src/render/rs_displacement_distort_filter.cpp",
     "src/render/rs_distortion_shader_filter.cpp",
     "src/render/rs_dot_matrix_shader.cpp",
+    "src/render/rs_border_light.shader.cpp",
     "src/render/rs_drawing_filter.cpp",
     "src/render/rs_edge_light_shader_filter.cpp",
     "src/render/rs_filter.cpp",

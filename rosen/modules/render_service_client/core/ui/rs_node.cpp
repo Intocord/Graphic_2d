@@ -2100,6 +2100,9 @@ void RSNode::SetVisualEffect(const VisualEffect* visualEffect)
         if (visualEffectPara == nullptr) {
             continue;
         }
+        if (visualEffectPara->GetParaType() != VisualEffectPara::BORDER_LIGHT_EFFECT) {
+            SetBorderLightShader(visualEffectPara);
+        }
         if (visualEffectPara->GetParaType() != VisualEffectPara::BACKGROUND_COLOR_EFFECT) {
             continue;
         }
@@ -2118,6 +2121,26 @@ void RSNode::SetVisualEffect(const VisualEffect* visualEffect)
             { brightnessBlender->GetNegativeCoeff().data_[0], brightnessBlender->GetNegativeCoeff().data_[1],
                 brightnessBlender->GetNegativeCoeff().data_[2] } });
     }
+}
+
+void RSNode::SetBorderLightShader(std::shared_ptr<VisualEffectPara> visualEffectPara)
+{
+    if (visualEffectPara == nullprt) {
+        ROSEN_LOGE("RSNode::SetBorderLightShader: visualEffectPara is null!");
+        return;
+    }
+    auto borderLightEffectPara = std::static_pointer_cast<BorderLightEffectPara>(visualEffectPara);
+    Drawing::Matrix matirx;
+    BorderLightParams borderLightParam = {
+        BorderLightEffectPara->lightPosition_,
+        BorderLightEffectPara->lightColor_,
+        BorderLightEffectPara->lightIntensity_,
+        BorderLightEffectPara->lightWidth_,
+        matirx
+    }
+    auto borderLightShader = std::make_shared<BorderLightShader>();
+    borderLightShader->borderParams_ = BorderLightParams;
+    SetBackgroundShader(borderLightShader);
 }
 
 void RSNode::SetBlender(const Blender* blender)
