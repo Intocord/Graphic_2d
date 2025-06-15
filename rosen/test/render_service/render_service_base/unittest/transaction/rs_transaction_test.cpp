@@ -142,7 +142,6 @@ HWTEST_F(RSTransactionManagerTest, LogAndTraceAllBufferInPendingTransactionQueue
     manager_->pendingTransactionQueue_.push_back(transaction);
     manager_->LogAndTraceAllBufferInPendingTransactionQueueLocked();
     ASSERT_EQ(manager_->pendingTransactionQueue_.size(), 1);
-    manager_->pendingTransactionQueue_.pop_front();
 }
 /**
  * @tc.name: AcquireBuffer001
@@ -181,7 +180,6 @@ HWTEST_F(RSTransactionManagerTest, AcquireBuffer003, TestSize.Level1)
     manager_->pendingTransactionQueue_.push_back(transaction);
     EXPECT_EQ(GSERROR_NO_BUFFER_READY, manager_->AcquireBuffer(returnValue, 9, false));
     EXPECT_EQ(GSERROR_OK, manager_->AcquireBuffer(returnValue, 11, false));
-    manager_->pendingTransactionQueue_.pop_front();
 }
 /**
  * @tc.name: AcquireBuffer004
@@ -197,7 +195,6 @@ HWTEST_F(RSTransactionManagerTest, AcquireBuffer004, TestSize.Level1)
     transaction->SetDesiredPresentTimestamp(10);
     manager_->pendingTransactionQueue_.push_back(transaction);
     EXPECT_EQ(GSERROR_OK, manager_->AcquireBuffer(returnValue, 0, false));
-    manager_->pendingTransactionQueue_.pop_front();
 }
 /**
  * @tc.name: ReleaseDropBuffers001
@@ -261,7 +258,6 @@ HWTEST_F(RSTransactionManagerTest, AcquireBufferLocked001, TestSize.Level1)
     manager_->pendingTransactionQueue_.push_back(trans);
     ret = manager_->AcquireBufferLocked();
     EXPECT_EQ(ret, trans);
-    manager_->pendingTransactionQueue_.pop_front();
 }
 /**
  * @tc.name: QueryIfBufferAvailable001
