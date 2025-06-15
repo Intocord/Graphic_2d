@@ -171,6 +171,12 @@ bool RSCustomModifierDrawable::OnUpdate(const RSRenderNode& node)
     if (customModifiers.empty()) {
         return false;
     }
+    std::vector<std::shared_ptr<RSRenderModifier>> modifiersVec(itr->second.begin(), itr->second.end());
+    std::stable_sort(
+        modifiersVec.begin(), modifiersVec.end(), [](const auto& modifierA, const auto& modifierB) -> bool {
+            return std::static_pointer_cast<RSDrawCmdListRenderModifier>(modifierA)->GetIndex() <
+                   std::static_pointer_cast<RSDrawCmdListRenderModifier>(modifierB)->GetIndex();
+        });
 
     stagingGravity_ = node.GetRenderProperties().GetFrameGravity();
     stagingIsCanvasNode_ = node.IsInstanceOf<RSCanvasRenderNode>() && !node.IsInstanceOf<RSCanvasDrawingRenderNode>();
