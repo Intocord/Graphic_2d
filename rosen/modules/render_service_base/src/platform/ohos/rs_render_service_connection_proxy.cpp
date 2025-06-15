@@ -25,6 +25,7 @@
 #include "transaction/rs_ashmem_helper.h"
 #include "transaction/rs_marshalling_helper.h"
 #include "rs_trace.h"
+#include "buffer_utils.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -325,6 +326,70 @@ ErrCode RSRenderServiceConnectionProxy::CreateNodeAndSurface(const RSSurfaceRend
     return ERR_OK;
 }
 
+int32_t RSRenderServiceConnectionProxy::CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config,
+    bool unobscured, uint64_t surfaceUniqueId, uint32_t surfaceQueueSize, sptr<RSITransactionCallback> callback)
+{
+    if (callback == nullptr) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::CreateNodeAndTransactionManager callback == nullptr");
+        return GSERROR_BINDER;
+    }
+
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    if (!data.WriteUint64(config.id)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::CreateNodeAndTransactionManager WriteUint64 config.id err.");
+        return GSERROR_BINDER;
+    }
+    if (!data.WriteString(config.name)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::CreateNodeAndTransactionManager WriteString config.name err.");
+        return GSERROR_BINDER;
+    }
+    if (!data.WriteUint8(static_cast<uint8_t>(config.nodeType))) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::CreateNodeAndTransactionManager WriteUint8 config.nodeType err.");
+        return GSERROR_BINDER;
+    }
+    if (!data.WriteBool(config.isTextureExportNode)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::CreateNodeAndTransactionManager WriteBool "
+                   "config.isTextureExportNode err.");
+        return GSERROR_BINDER;
+    }
+    if (!data.WriteBool(config.isSync)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::CreateNodeAndTransactionManager WriteBool config.isSync err.");
+        return GSERROR_BINDER;
+    }
+    if (!data.WriteUint8(static_cast<uint8_t>(config.surfaceWindowType))) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::CreateNodeAndTransactionManager WriteUint8 "
+                   "config.surfaceWindowType err.");
+        return GSERROR_BINDER;
+    }
+    if (!data.WriteBool(unobscured)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::CreateNodeAndTransactionManager WriteBool unobscured err.");
+        return GSERROR_BINDER;
+    }
+    if (!data.WriteUint64(surfaceUniqueId)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::CreateNodeAndTransactionManager WriteUint64 surfaceUniqueId err.");
+        return GSERROR_BINDER;
+    }
+    if (!data.WriteUint32(surfaceQueueSize)) {
+        ROSEN_LOGE(
+            "RSRenderServiceConnectionProxy::CreateNodeAndTransactionManager WriteUint32 surfaceQueueSize err.");
+        return GSERROR_BINDER;
+    }
+    if (!data.WriteRemoteObject(callback->AsObject())) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::CreateNodeAndTransactionManager Write RemoteObject val err.");
+        return GSERROR_BINDER;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::CREATE_NODE_AND_TRANSACTIONMANAGER);
+    int32_t err = SendRequest(code, data, reply, option);
+    if (err != NO_ERROR) {
+        return err;
+    }
+    return GSERROR_OK;
+}
+
 ErrCode RSRenderServiceConnectionProxy::CreateVSyncConnection(sptr<IVSyncConnection>& vsyncConn,
                                                               const std::string& name,
                                                               const sptr<VSyncIConnectionToken>& token,
@@ -453,6 +518,40 @@ ErrCode RSRenderServiceConnectionProxy::CreatePixelMapFromSurface(sptr<Surface> 
         pixelMap.reset(Media::PixelMap::Unmarshalling(reply));
     } else {
         ROSEN_LOGE("CreatePixelMapFromSurface: ReadBool err.");
+    }
+    return ERR_OK;
+}
+
+ErrCode RSRenderServiceConnectionProxy::CreatePixelMapFromSurfaceBuffer(
+    sptr<SurfaceBuffer> surfaceBuffer, const Rect &srcRect, std::shared_ptr<Media::PixelMap> &pixelMap)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        ROSEN_LOGE("CreatePixelMapFromSurfaceBuffer: WriteInterfaceToken RSIRenderServiceConnection::GetDescriptor() err.");
+        return ERR_INVALID_VALUE;
+    }
+    if (WriteSurfaceBufferImpl(data, surfaceBuffer->GetSeqNum(), surfaceBuffer) != GSERROR_OK) {
+        ROSEN_LOGE("CreatePixelMapFromSurfaceBuffer: WriteSurfaceBufferImpl err.");
+        return ERR_INVALID_VALUE;
+    }
+    if (!data.WriteInt32(srcRect.x) || !data.WriteInt32(srcRect.y) || !data.WriteInt32(srcRect.w) ||
+        !data.WriteInt32(srcRect.h)) {
+        ROSEN_LOGE("CreatePixelMapFromSurfaceBuffer: WriteInt32 srcRect err.");
+        return ERR_INVALID_VALUE;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::CREATE_PIXEL_MAP_FROM_SURFACEBUFFER);
+    int32_t err = SendRequest(code, data, reply, option);
+    if (err != NO_ERROR) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::CreatePixelMapFromSurface: Send Request err.");
+        return ERR_INVALID_VALUE;
+    }
+
+    if (reply.ReadBool()) {
+        pixelMap.reset(Media::PixelMap::Unmarshalling(reply));
     }
     return ERR_OK;
 }
@@ -5287,10 +5386,218 @@ int32_t RSRenderServiceConnectionProxy::RegisterSelfDrawingNodeRectChangeCallbac
     return result;
 }
 
-bool RSRenderServiceConnectionProxy::GetHighContrastTextState()
+int32_t RSRenderServiceConnectionProxy::QueueTransaction(NodeId id, const RSTransactionConfig &config)
 {
     MessageParcel data;
     MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        ROSEN_LOGE("QueueTransaction: WriteInterfaceToken GetDescriptor err.");
+        return RS_CONNECTION_ERROR;
+    }
+    option.SetFlags(MessageOption::TF_ASYNC);
+    if (!data.WriteUint64(id)) {
+        ROSEN_LOGE("QueueTransaction: WriteUint64 id err.");
+        return WRITE_PARCEL_ERR;
+    }
+    if (!data.WriteBool(config.hasBuffer)) {
+        ROSEN_LOGE("QueueTransaction: WriteBool hasBuffer err.");
+        return WRITE_PARCEL_ERR;
+    }
+    if (config.transaction == nullptr ||
+        config.transaction->WriteToMessageParcel(data) != GSERROR_OK) {
+        ROSEN_LOGE("QueueTransaction: WriteBool hasBuffer err.");
+        return WRITE_PARCEL_ERR;
+    }
+    uint32_t delListSize = config.delList.size();
+    if (!data.WriteUint32(delListSize)) {
+        ROSEN_LOGE("QueueTransaction: WriteUint32 delListSize err.");
+        return WRITE_PARCEL_ERR;
+    }
+    for (uint32_t i = 0; i < delListSize; i++) {
+        if (!data.WriteUint32(config.delList[i])) {
+            ROSEN_LOGE("QueueTransaction: WriteUint32 config.delList err.");
+            return WRITE_PARCEL_ERR;
+        }
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::QUEUE_TRANSACTION);
+    int32_t err = SendRequest(code, data, reply, option);
+    if (err != NO_ERROR) {
+        ROSEN_LOGE("QueueTransaction: Send request err.");
+        return RS_CONNECTION_ERROR;
+    }
+    return SUCCESS;
+}
+
+int32_t RSRenderServiceConnectionProxy::OnTunnelHandleChange(NodeId id, const sptr<SurfaceTunnelHandle> &handle)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        ROSEN_LOGE("OnTunnelHandleChange: WriteInterfaceToken GetDescriptor err.");
+        return RS_CONNECTION_ERROR;
+    }
+    option.SetFlags(MessageOption::TF_ASYNC);
+    if (!data.WriteUint64(id)) {
+        ROSEN_LOGE("OnTunnelHandleChange: WriteUint64 id err.");
+        return WRITE_PARCEL_ERR;
+    }
+    if (handle == nullptr) {
+        if (!data.WriteBool(false)) {
+            return WRITE_PARCEL_ERR;
+        }
+    } else {
+        if (!data.WriteBool(true)) {
+            return WRITE_PARCEL_ERR;
+        }
+        GSError ret = WriteExtDataHandle(data, handle->GetHandle());
+        if (ret != GSERROR_OK) {
+            return ret;
+        }
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::ON_TUNNEL_HANDLE_CHANGE);
+    int32_t err = SendRequest(code, data, reply, option);
+    if (err != NO_ERROR) {
+        ROSEN_LOGE("OnTunnelHandleChange: Send request err.");
+        return RS_CONNECTION_ERROR;
+    }
+    return SUCCESS;
+}
+
+int32_t RSRenderServiceConnectionProxy::OnGoBackground(NodeId id)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        ROSEN_LOGE("OnGoBackground: WriteInterfaceToken GetDescriptor err.");
+        return RS_CONNECTION_ERROR;
+    }
+    option.SetFlags(MessageOption::TF_ASYNC);
+    if (!data.WriteUint64(id)) {
+        ROSEN_LOGE("OnGoBackground: WriteUint64 id err.");
+        return WRITE_PARCEL_ERR;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::ON_GO_BACKGROUND);
+    int32_t err = SendRequest(code, data, reply, option);
+    if (err != NO_ERROR) {
+        ROSEN_LOGE("OnGoBackground: Send request err.");
+        return RS_CONNECTION_ERROR;
+    }
+    return SUCCESS;
+}
+
+int32_t RSRenderServiceConnectionProxy::OnCleanCache(NodeId id)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        ROSEN_LOGE("OnCleanCache: WriteInterfaceToken GetDescriptor err.");
+        return RS_CONNECTION_ERROR;
+    }
+    option.SetFlags(MessageOption::TF_ASYNC);
+    if (!data.WriteUint64(id)) {
+        ROSEN_LOGE("OnCleanCache: WriteUint64 id err.");
+        return WRITE_PARCEL_ERR;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::ON_CLEAN_CACHE);
+    int32_t err = SendRequest(code, data, reply, option);
+    if (err != NO_ERROR) {
+        ROSEN_LOGE("OnCleanCache: Send request err.");
+        return RS_CONNECTION_ERROR;
+    }
+    return SUCCESS;
+}
+
+int32_t RSRenderServiceConnectionProxy::OnTransformChange(NodeId id)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        ROSEN_LOGE("OnTransformChange: WriteInterfaceToken GetDescriptor err.");
+        return RS_CONNECTION_ERROR;
+    }
+    option.SetFlags(MessageOption::TF_ASYNC);
+    if (!data.WriteUint64(id)) {
+        ROSEN_LOGE("OnTransformChange: WriteUint64 id err.");
+        return WRITE_PARCEL_ERR;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::ON_TRANSFORM_CHANGE);
+    int32_t err = SendRequest(code, data, reply, option);
+    if (err != NO_ERROR) {
+        ROSEN_LOGE("OnTransformChange: Send request err.");
+        return RS_CONNECTION_ERROR;
+    }
+    return SUCCESS;
+}
+
+int32_t RSRenderServiceConnectionProxy:: OnDeleteBuffer(NodeId id, uint32_t sequence, bool isForUniReDraw)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        ROSEN_LOGE("OnDeleteBuffer: WriteInterfaceToken GetDescriptor err.");
+        return RS_CONNECTION_ERROR;
+    }
+    option.SetFlags(MessageOption::TF_ASYNC);
+    if (!data.WriteUint64(id)) {
+        ROSEN_LOGE("OnDeleteBuffer: WriteUint64 id err.");
+        return WRITE_PARCEL_ERR;
+    }
+    if (!data.WriteUint32(sequence)) {
+        ROSEN_LOGE("OnDeleteBuffer: WriteUint32 sequence err.");
+        return WRITE_PARCEL_ERR;
+    }
+    if (!data.WriteBool(isForUniReDraw)) {
+        ROSEN_LOGE("OnDeleteBuffer: WriteBool isForUniReDraw err.");
+        return WRITE_PARCEL_ERR;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::ON_DELETE_BUFFER);
+    int32_t err = SendRequest(code, data, reply, option);
+    if (err != NO_ERROR) {
+        ROSEN_LOGE("OnDeleteBuffer: Send request err.");
+        return RS_CONNECTION_ERROR;
+    }
+    return SUCCESS;
+}
+
+int32_t RSRenderServiceConnectionProxy::UpdateTransactionConfig(NodeId id, const RSTransactionManagerConfig &config)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        ROSEN_LOGE("UpdateTransactionConfig: WriteInterfaceToken GetDescriptor err.");
+        return RS_CONNECTION_ERROR;
+    }
+    option.SetFlags(MessageOption::TF_ASYNC);
+    if (!data.WriteUint64(id)) {
+        ROSEN_LOGE("UpdateTransactionConfig: WriteUint64 id err.");
+        return WRITE_PARCEL_ERR;
+    }
+    if (!data.WriteUint32(config.bufferQueueSize) || !data.WriteUint8(static_cast<uint8_t>(config.transform)) ||
+        !data.WriteBool(config.isBufferHold) || !data.WriteUint8(static_cast<uint8_t>(config.sourceType)) ||
+        !data.WriteUint64(config.lastFlushedDesiredPresentTimeStamp) ||
+        !data.WriteBool(config.bufferSupportFastCompose) || !data.WriteUint32(config.rotatingBufferNumber)) {
+        ROSEN_LOGE("UpdateTransactionConfig: Write data err.");
+        return WRITE_PARCEL_ERR;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::UPDATE_TRANSACTION_CONFIG);
+    int32_t err = SendRequest(code, data, reply, option);
+    if (err != NO_ERROR) {
+        ROSEN_LOGE("UpdateTransactionConfig: Send request err.");
+        return RS_CONNECTION_ERROR;
+    }
+    return SUCCESS;
+}
+
+bool RSRenderServiceConnectionProxy::GetHighContrastTextState()
+{
+    MessageParcel data;    MessageParcel reply;
     MessageOption option;
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_HIGH_CONTRAST_TEXT_STATE);
     int32_t err = SendRequest(code, data, reply, option);
