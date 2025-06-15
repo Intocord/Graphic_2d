@@ -339,8 +339,29 @@ public:
                       RSMarshallingHelper::Marshalling(parcel, stagingValue_);
         return result;
     }
-    static bool OnUnmarshalling(Parcel& parcel, std::shared_ptr<RSRenderPropertyBase>& val);
-    inline static RSPropertyUnmarshallingFuncRegister unmarshallingFuncRegister_ { false, type_, OnUnmarshalling };
+
+    void SetUpdateUIPropertyFunc(
+        const std::function<void(const std::shared_ptr<RSRenderPropertyBase>&)>& updateUIPropertyFunc)
+    {
+        updateUIPropertyFunc_ = updateUIPropertyFunc;
+    }
+
+protected:
+    T stagingValue_{};
+    inline static const RSPropertyType type_ = RSPropertyType::INVALID;
+    std::function<void(const std::shared_ptr<RSRenderPropertyBase>&)> updateUIPropertyFunc_;
+
+    void OnAttach() override {}
+    void OnDetach() override {}
+    void OnSetModifierType() override {}
+
+    RSPropertyType GetPropertyType() const override
+    {
+        return type_;
+    }
+
+    static bool onUnmarshalling(Parcel& parcel, std::shared_ptr<RSRenderPropertyBase>& val);
+    inline static RSPropertyUnmarshallingFuncRegister unmarshallingFuncRegister_ { false, type_, onUnmarshalling };
 
     friend class RSMarshallingHelper;
 };
