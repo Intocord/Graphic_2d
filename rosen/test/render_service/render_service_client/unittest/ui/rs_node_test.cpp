@@ -3518,7 +3518,7 @@ HWTEST_F(RSNodeTest, SetandGetBackgroundColor004, TestSize.Level1)
     constexpr uint32_t colorValue = 0xff00ffff;
     auto srgbColor = RSColor(colorValue);
     auto p3Color = RSColor(colorValue);
-    p3Color.SetColorSpace(GraphicColorGamut::GRAPHIC_COLOR_GAMUT_DISPLAY_P3); 
+    p3Color.SetColorSpace(GraphicColorGamut::GRAPHIC_COLOR_GAMUT_DISPLAY_P3);
     rsNode->SetBackgroundColor(srgbColor);
     EXPECT_TRUE(rsNode->GetStagingProperties().GetBackgroundColor() != p3Color);
 }
@@ -3628,7 +3628,7 @@ HWTEST_F(RSNodeTest, SetBackgroundNGFilter, TestSize.Level1)
     auto filter = std::make_shared<RSNGBlurFilter>();
     rsNode->SetBackgroundNGFilter(filter);
     EXPECT_FALSE(rsNode->propertyModifiers_.empty());
-    
+
     rsNode->SetBackgroundNGFilter(nullptr);
     EXPECT_TRUE(rsNode->propertyModifiers_.empty());
 }
@@ -3681,7 +3681,7 @@ HWTEST_F(RSNodeTest, SetBackgroundUIFilter, TestSize.Level1)
  * @tc.name: GetProperty
  * @tc.desc: test results of GetProperty
  * @tc.type: FUNC
- * @tc.require: 
+ * @tc.require:
  */
 HWTEST_F(RSNodeTest, GetProperty, TestSize.Level1)
 {
@@ -3696,7 +3696,7 @@ HWTEST_F(RSNodeTest, GetProperty, TestSize.Level1)
  * @tc.name: RegisterProperty
  * @tc.desc: test results of RegisterProperty
  * @tc.type: FUNC
- * @tc.require: 
+ * @tc.require:
  */
 HWTEST_F(RSNodeTest, RegisterProperty, TestSize.Level1)
 {
@@ -3710,7 +3710,7 @@ HWTEST_F(RSNodeTest, RegisterProperty, TestSize.Level1)
  * @tc.name: UnregisterProperty
  * @tc.desc: test results of UnregisterProperty
  * @tc.type: FUNC
- * @tc.require: 
+ * @tc.require:
  */
 HWTEST_F(RSNodeTest, UnregisterProperty, TestSize.Level1)
 {
@@ -3754,7 +3754,7 @@ HWTEST_F(RSNodeTest, SetUICompositingFilter002, TestSize.Level1)
     auto rsNode = RSCanvasNode::Create();
     auto filterObj = std::make_unique<Filter>();
     std::shared_ptr<PixelStretchPara> para = std::make_shared<PixelStretchPara>();
-    
+
     Vector4f tmpPercent{ 0.0f, 0.25f, 0.75f, 1.0f };
     para->SetStretchPercent(tmpPercent);
     auto tileMode = Drawing::TileMode::CLAMP;
@@ -3971,7 +3971,7 @@ HWTEST_F(RSNodeTest, SetForegroundNGFilter001, TestSize.Level1)
     auto filter = std::make_shared<RSNGBlurFilter>();
     rsNode->SetForegroundNGFilter(filter);
     EXPECT_FALSE(rsNode->propertyModifiers_.empty());
-    
+
     rsNode->SetForegroundNGFilter(nullptr);
     EXPECT_TRUE(rsNode->propertyModifiers_.empty());
 }
