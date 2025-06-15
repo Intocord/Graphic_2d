@@ -27,6 +27,7 @@
 #include "modifier_ng/rs_modifier_ng_type.h"
 #include "pipeline/rs_canvas_drawing_render_node.h"
 #include "property/rs_properties.h"
+#include "modifier_ng/appearance/rs_shadow_render_modifier.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -56,16 +57,16 @@ HWTEST_F(RSShadowRenderModifierNGTypeTest, RSShadowRenderModifierTest, TestSize.
     RSProperties properties;
     EXPECT_EQ(modifier.GetType(), ModifierNG::RSModifierType::SHADOW);
     modifier.ResetProperties(properties);
-    EXPECT_TRUE(properties.GetShadowColor(), Color());
-    EXPECT_TRUE(properties.GetShadowOffsetX(), 0.0f);
-    EXPECT_TRUE(properties.GetShadowOffsetY(), 0.0f);
-    EXPECT_TRUE(properties.GetShadowAlpha(), 0.0f);
-    EXPECT_TRUE(properties.GetShadowElevation(), 0.0f);
-    EXPECT_TRUE(properties.GetShadowRadius(), 0.0f);
-    EXPECT_TRUE(properties.GetShadowPath(), 0.0f);
-    EXPECT_TRUE(properties.GetShadowMask(), false);
-    EXPECT_TRUE(properties.GetShadowColorStrategy(), static_cast<int>(SHADOW_COLOR_STRATEGY::COLOR_STRATEGY_NONE));
-    EXPECT_TRUE(properties.GetShadowIsFilled(), false);
-    EXPECT_TRUE(properties.GetUseShadowBatching(), false);
+    EXPECT_EQ(properties.GetShadowColor(), Color());
+    EXPECT_EQ(properties.GetShadowOffsetX(), 0.0f);
+    EXPECT_EQ(properties.GetShadowOffsetY(), 0.0f);
+    EXPECT_EQ(properties.GetShadowAlpha(), 0.0f);
+    EXPECT_EQ(properties.GetShadowElevation(), 0.0f);
+    EXPECT_EQ(properties.GetShadowRadius(), 0.0f);
+    EXPECT_EQ(properties.GetShadowPath(), nullptr);
+    EXPECT_EQ(properties.GetShadowMask(), false);
+    EXPECT_EQ(properties.GetShadowColorStrategy(), static_cast<int>(SHADOW_COLOR_STRATEGY::COLOR_STRATEGY_NONE));
+    EXPECT_EQ(properties.GetShadowIsFilled(), false);
+    EXPECT_EQ(properties.GetUseShadowBatching(), false);
 }
 } // namespace OHOS::Rosen

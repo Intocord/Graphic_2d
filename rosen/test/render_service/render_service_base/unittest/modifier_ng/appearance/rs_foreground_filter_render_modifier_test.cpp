@@ -57,13 +57,13 @@ HWTEST_F(RSForegroundFilterRenderModifierNGTest, RSForegroundFilterRenderModifie
     EXPECT_EQ(modifier.GetType(), ModifierNG::RSModifierType::FOREGROUND_FILTER);
     RSProperties properties;
     modifier.ResetProperties(properties);
-    EXPECT_EQ(modifier.GetSpherize(), 0.f);
-    EXPECT_EQ(modifier.GetForegroundEffectRadius(), 0.f);
-    EXPECT_EQ(modifier.GetMotionBlurPara(), nullptr);
-    EXPECT_EQ(modifier.GetFlyOutParams(), std::nullopt);
-    EXPECT_EQ(modifier.GetFlyOutDegree(), 0.f);
-    EXPECT_EQ(modifier.GetDistortionK(), std::nullopt);
-    EXPECT_EQ(modifier.GetAttractionFraction(), 0.f);
-    EXPECT_EQ(modifier.GetAttractionDstPoint(), Vector2f());
+    EXPECT_EQ(properties.GetSpherize(), 0.f);
+    EXPECT_EQ(properties.GetForegroundEffectRadius(), 0.f);
+    EXPECT_EQ(properties.GetMotionBlurPara(), nullptr);
+    EXPECT_EQ(properties.GetFlyOutParams(), std::nullopt);
+    EXPECT_EQ(properties.GetFlyOutDegree(), 0.f);
+    EXPECT_EQ(properties.GetDistortionK(), std::nullopt);
+    EXPECT_EQ(properties.GetAttractionFraction(), 0.f);
+    EXPECT_EQ(properties.GetAttractionDstPoint(), Vector2f());
 }
 } // namespace OHOS::Rosen

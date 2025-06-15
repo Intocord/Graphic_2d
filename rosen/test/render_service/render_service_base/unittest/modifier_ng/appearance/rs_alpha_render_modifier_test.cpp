@@ -41,10 +41,10 @@ public:
     void TearDown() override;
 };
 
-void RSRenderModifierNGTest::SetUpTestCase() {}
-void RSRenderModifierNGTest::TearDownTestCase() {}
-void RSRenderModifierNGTest::SetUp() {}
-void RSRenderModifierNGTest::TearDown() {}
+void RSAlphaRenderModifierNGTypeTest::SetUpTestCase() {}
+void RSAlphaRenderModifierNGTypeTest::TearDownTestCase() {}
+void RSAlphaRenderModifierNGTypeTest::SetUp() {}
+void RSAlphaRenderModifierNGTypeTest::TearDown() {}
 
 /**
  * @tc.name: RSAlphaRenderModifierTest
@@ -53,11 +53,11 @@ void RSRenderModifierNGTest::TearDown() {}
  */
 HWTEST_F(RSAlphaRenderModifierNGTypeTest, RSAlphaRenderModifierTest, TestSize.Level1)
 {
-    RSAlphaRenderModifier alphaModifier;
+    ModifierNG::RSAlphaRenderModifier alphaModifier;
     EXPECT_EQ(alphaModifier.GetType(), ModifierNG::RSModifierType::ALPHA);
     RSProperties properties;
     alphaModifier.ResetProperties(properties);
-    EXPECT_EQ(alphaModifier.GetAlpha(), 1.0f);
-    EXPECT_EQ(alphaModifier.GetAlphaOffscreen(), false);
+    EXPECT_EQ(properties.GetAlpha(), 1.0f);
+    EXPECT_EQ(properties.GetAlphaOffscreen(), false);
 }
 } // namespace OHOS::Rosen

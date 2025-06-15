@@ -41,10 +41,10 @@ public:
     void TearDown() override;
 };
 
-void RSRenderModifierNGTest::SetUpTestCase() {}
-void RSRenderModifierNGTest::TearDownTestCase() {}
-void RSRenderModifierNGTest::SetUp() {}
-void RSRenderModifierNGTest::TearDown() {}
+void RSBackgroundFilterRenderModifierNGTypeTest::SetUpTestCase() {}
+void RSBackgroundFilterRenderModifierNGTypeTest::TearDownTestCase() {}
+void RSBackgroundFilterRenderModifierNGTypeTest::SetUp() {}
+void RSBackgroundFilterRenderModifierNGTypeTest::TearDown() {}
 
 /**
  * @tc.name: RSBackgroundFilterRenderModifierTest
@@ -55,19 +55,19 @@ HWTEST_F(RSBackgroundFilterRenderModifierNGTypeTest, RSBackgroundFilterRenderMod
 {
     RSBackgroundFilterRenderModifier modifier;
     RSProperties properties;
-    EXPECT_EQ(modifier.GetType(), ModifierNG::RSModifierType::BACKGROUND_FILTER);\
+    EXPECT_EQ(modifier.GetType(), ModifierNG::RSModifierType::BACKGROUND_FILTER);
     modifier.ResetProperties(properties);
     EXPECT_EQ(properties.GetSystemBarEffect(), false);
     EXPECT_EQ(properties.GetWaterRippleProgress(), 0.0f);
     EXPECT_EQ(properties.GetWaterRippleParams(), std::nullopt);
-    EXPECT_EQ(properties.magnifierPara_(), nullptr);
+    EXPECT_EQ(properties.magnifierPara_, nullptr);
     EXPECT_EQ(properties.GetBackgroundBlurRadius(), 0.0f);
     EXPECT_EQ(properties.GetBackgroundBlurSaturation(), 1.0f);
     EXPECT_EQ(properties.GetBackgroundBlurBrightness(), 1.0f);
     EXPECT_EQ(properties.GetBackgroundBlurMaskColor(), Color());
     EXPECT_EQ(properties.GetBackgroundBlurColorMode(), 0);
-    EXPECT_EQ(properties.GetBackgroundBlurRaiusX(), 0.0f);
-    EXPECT_EQ(properties.GetBackgroundBlurRaiusY(), 0.0f);
+    EXPECT_EQ(properties.GetBackgroundBlurRadiusX(), 0.0f);
+    EXPECT_EQ(properties.GetBackgroundBlurRadiusY(), 0.0f);
     EXPECT_EQ(properties.GetBgBlurDisableSystemAdaptation(), true);
     EXPECT_EQ(properties.GetGreyCoef(), std::nullopt);
 }

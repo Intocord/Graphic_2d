@@ -27,6 +27,7 @@
 #include "modifier_ng/rs_modifier_ng_type.h"
 #include "pipeline/rs_canvas_drawing_render_node.h"
 #include "property/rs_properties.h"
+#include "modifier_ng/appearance/rs_point_light_render_modifier.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -56,11 +57,11 @@ HWTEST_F(RSPointLightRenderModifierNGTypeTest, RSPointLightRenderModifierTest, T
     RSProperties properties;
     EXPECT_EQ(modifier.GetType(), ModifierNG::RSModifierType::POINT_LIGHT);
     modifier.ResetProperties(properties);
-    EXPECT_TRUE(properties.GetLightIntensity(), 0.0f);
-    EXPECT_TRUE(properties.GetLightColor(), RgbPalette::White());
-    EXPECT_TRUE(properties.GetLightPosition(), Vector4f());
-    EXPECT_TRUE(properties.GetIlluminatedBorderWidth(), 0.0f);
-    EXPECT_TRUE(properties.GetIlluminatedType(), 0);
-    EXPECT_TRUE(properties.GetBloom(), 0.0f);
+    EXPECT_EQ(properties.GetLightIntensity(), 0.0f);
+    EXPECT_EQ(properties.GetLightColor(), RgbPalette::White());
+    EXPECT_EQ(properties.GetLightPosition(), Vector4f());
+    EXPECT_EQ(properties.GetIlluminatedBorderWidth(), 0.0f);
+    EXPECT_EQ(properties.GetIlluminatedType(), 0);
+    EXPECT_EQ(properties.GetBloom(), 0.0f);
 }
 } // namespace OHOS::Rosen

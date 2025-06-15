@@ -86,7 +86,7 @@ bool AlphaModifierFuzzTest(const uint8_t* data, size_t size)
     modifier->SetAlphaOffscreen(offscreen);
     res = res && ROSEN_EQ(modifier->GetAlphaOffscreen(), offscreen);
     return res;
-}   
+}
 
 bool BackgroundFilterModifierFuzzTest(const uint8_t* data, size_t size)
 {
@@ -105,7 +105,7 @@ bool BackgroundFilterModifierFuzzTest(const uint8_t* data, size_t size)
     bool randomBool = GetData<bool>();
     float randomFloat = GetData<float>();
     int randomInt = GetData<int>();
-    
+
     modifier->SetSystemBarEffect(randomBool);
     modifier->GetSystemBarEffect();
 
@@ -199,7 +199,7 @@ bool BlendModifierFuzzTest(const uint8_t* data, size_t size)
 
     // test
     std::shared_ptr<ModifierNG::RSBlendModifier> modifier = std::make_shared<ModifierNG::RSBlendModifier>();
-    
+
     RSColorBlendMode blendMode = GetData<RSColorBlendMode>();
     modifier->SetColorBlendMode(blendMode);
     modifier->GetColorBlendMode();
@@ -291,7 +291,7 @@ bool CompositingFilterModifierFuzzTest(const uint8_t* data, size_t size)
 
     modifier->SetSepia(randomFloat);
     modifier->GetSepia();
-    
+
     modifier->SetInvert(randomFloat);
     modifier->GetInvert();
 
@@ -307,10 +307,6 @@ bool CompositingFilterModifierFuzzTest(const uint8_t* data, size_t size)
 
     modifier->SetDynamicDimDegree(randomFloat);
     modifier->GetDynamicDimDegree();
-
-    std::shared_ptr<RSFilter> filter = std::make_shared<RSFilter>();
-    modifier->SetFilter(filter);
-    modifier->GetFilter();
 
     float blurRadius = GetData<float>();
     std::vector<std::pair<float, float>> fractionStops = {{GetData<float>(), GetData<float>()}};
@@ -681,7 +677,7 @@ bool VisibilityModifierFuzzTest(const uint8_t* data, size_t size)
     bool randomBool = GetData<bool>();
     modifier->SetVisible(randomBool);
     modifier->GetVisible();
-    
+
     return true;
 }
 

@@ -74,7 +74,7 @@ bool BackgroundColorModifierFuzzTest(const uint8_t* data, size_t size)
     modifier->GetBgBrightnessFract();
 
     return true;
-}   
+}
 
 bool BackgroundImageModifierFuzzTest(const uint8_t* data, size_t size)
 {
@@ -103,7 +103,7 @@ bool BackgroundImageModifierFuzzTest(const uint8_t* data, size_t size)
     modifier->GetBgImageHeight();
 
     float positionX = GetData<float>();
-    modifier->SetBgImagePositionX(PositionX);
+    modifier->SetBgImagePositionX(positionX);
     modifier->GetBgImagePositionX();
 
     float positionY = GetData<float>();
