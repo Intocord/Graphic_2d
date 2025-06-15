@@ -45,6 +45,7 @@
 #include "common/rs_color.h"
 #include "common/rs_common_def.h"
 #include "common/rs_obj_abs_geometry.h"
+#include "common/rs_optional_trace.h"
 #include "common/rs_vector4.h"
 #include "modifier/rs_modifier_manager_map.h"
 #include "modifier/rs_property.h"
@@ -206,6 +207,8 @@ RSNode::~RSNode()
         rsUIContext->GetMutableNodeMap().UnregisterNode(id_);
         auto transaction = rsUIContext->GetRSTransaction();
         if (transaction == nullptr || skipDestroyCommandInDestructor_) {
+            RS_LOGD("RSNode::~RSNode stop destroy proxy:%{public}d, skip: %{public}d", transaction == nullptr,
+                skipDestroyCommandInDestructor_);
             return;
         }
         std::unique_ptr<RSCommand> command = std::make_unique<RSBaseNodeDestroy>(id_);
@@ -220,6 +223,8 @@ RSNode::~RSNode()
         // tell RT/RS to destroy related render node
         auto transactionProxy = RSTransactionProxy::GetInstance();
         if (transactionProxy == nullptr || skipDestroyCommandInDestructor_) {
+            RS_LOGD("RSNode::~RSNode stop destroy proxy:%{public}d, skip: %{public}d", transactionProxy == nullptr,
+                skipDestroyCommandInDestructor_);
             return;
         }
         std::unique_ptr<RSCommand> command = std::make_unique<RSBaseNodeDestroy>(id_);
@@ -2414,16 +2419,17 @@ void RSNode::SetBackgroundUIFilter(const std::shared_ptr<RSUIFilter> backgroundF
         }
         if (oldProperty && backgroundFilter->IsStructureSame(oldProperty)) {
             shouldAdd = false;
-            oldProperty->SetValue(backgroundFilter);
-            return;
         }
     }
+    SetEnableHDREffect(backgroundFilter->GetHdrEffectEnable());
 
     if (shouldAdd) {
         auto rsProperty = std::make_shared<RSProperty<std::shared_ptr<RSUIFilter>>>(backgroundFilter);
         auto propertyModifier = std::make_shared<RSBackgroundUIFilterModifier>(rsProperty);
         propertyModifiers_.emplace(RSModifierType::BACKGROUND_UI_FILTER, propertyModifier);
         AddModifier(propertyModifier);
+    } else {
+        oldProperty->SetValue(backgroundFilter);
     }
 }
 
@@ -2469,6 +2475,9 @@ void RSNode::SetUIForegroundFilter(const OHOS::Rosen::Filter* foregroundFilter)
     std::shared_ptr<RSUIFilter> uiFilter = std::make_shared<RSUIFilter>();
     auto& filterParas = foregroundFilter->GetAllPara();
     for (const auto& filterPara : filterParas) {
+        if (filterPara == nullptr) {
+            continue;
+        }
         if (filterPara->GetParaType() == FilterPara::BLUR) {
             auto filterBlurPara = std::static_pointer_cast<FilterBlurPara>(filterPara);
             auto blurRadius = filterBlurPara->GetRadius();
@@ -2644,6 +2653,36 @@ void RSNode::SetBackgroundFilter(const std::shared_ptr<RSFilter>& backgroundFilt
         SetBackgroundBlurRadiusY(blurRadiusY);
         SetBgBlurDisableSystemAdaptation(disableSystemAdaptation);
     }
+}
+
+void RSNode::SetBackgroundNGFilter(const std::shared_ptr<RSNGFilterBase>& backgroundFilter)
+{
+    if (!backgroundFilter) {
+        ROSEN_LOGW("RSNode::SetBackgroundNGFilter background RSUIFilter is nullptr");
+        auto iter = propertyModifiers_.find(RSModifierType::BACKGROUND_NG_FILTER);
+        if (iter != propertyModifiers_.end()) {
+            RemoveModifier(iter->second);
+            propertyModifiers_.erase(iter);
+        }
+        return;
+    }
+    SetProperty<RSBackgroundNGFilterModifier, RSProperty<std::shared_ptr<RSNGFilterBase>>>(
+        RSModifierType::BACKGROUND_NG_FILTER, backgroundFilter);
+}
+
+void RSNode::SetForegroundNGFilter(const std::shared_ptr<RSNGFilterBase>& foregroundFilter)
+{
+    if (!foregroundFilter) {
+        ROSEN_LOGW("RSNode::SetForegroundNGFilter background RSUIFilter is nullptr");
+        auto iter = propertyModifiers_.find(RSModifierType::FOREGROUND_NG_FILTER);
+        if (iter != propertyModifiers_.end()) {
+            RemoveModifier(iter->second);
+            propertyModifiers_.erase(iter);
+        }
+        return;
+    }
+    SetProperty<RSForegroundNGFilterModifier, RSProperty<std::shared_ptr<RSNGFilterBase>>>(
+        RSModifierType::FOREGROUND_NG_FILTER, foregroundFilter);
 }
 
 void RSNode::SetFilter(const std::shared_ptr<RSFilter>& filter)
@@ -3100,6 +3139,17 @@ void RSNode::SetAlwaysSnapshot(bool enable)
 #else
     SetProperty<RSAlwaysSnapshotModifier, RSProperty<bool>>(RSModifierType::ALWAYS_SNAPSHOT, enable);
 #endif
+}
+
+void RSNode::SetEnableHDREffect(bool enableHdrEffect)
+{
+    if (enableHdrEffect_ == enableHdrEffect) {
+        return;
+    }
+    ROSEN_LOGD("RSNode::SetEnableHDREffect enableHdrEffect=%{public}d", static_cast<int>(enableHdrEffect));
+    enableHdrEffect_ = enableHdrEffect;
+    std::unique_ptr<RSCommand> command = std::make_unique<RSSetEnableHDREffect>(GetId(), enableHdrEffect);
+    AddCommand(command, IsRenderServiceNode());
 }
 
 void RSNode::SetUseShadowBatching(bool useShadowBatching)
@@ -3704,7 +3754,7 @@ void RSNode::RegisterProperty(std::shared_ptr<RSPropertyBase> property)
     }
 }
 
-void RSNode::UnRegisterProperty(const PropertyId& propertyId)
+void RSNode::UnregisterProperty(const PropertyId& propertyId)
 {
     std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
     CHECK_FALSE_RETURN(CheckMultiThreadAccess(__func__));
@@ -3712,13 +3762,6 @@ void RSNode::UnRegisterProperty(const PropertyId& propertyId)
     if (iter != properties_.end()) {
         properties_.erase(iter);
     }
-}
-
-void RSNode::ResetPropertyMap()
-{
-    std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
-    CHECK_FALSE_RETURN(CheckMultiThreadAccess(__func__));
-    properties_.clear();
 }
 
 void RSNode::UpdateModifierMotionPathOption()
@@ -4598,6 +4641,7 @@ void RSNode::RemoveCrossScreenChild(SharedPtr child)
 void RSNode::RemoveChildByNode(SharedPtr child)
 {
     CHECK_FALSE_RETURN(CheckMultiThreadAccess(__func__));
+    RS_OPTIONAL_TRACE_NAME_FMT("RSNode::RemoveChildByNode id:%" PRIu64 "", child->GetId());
     auto itr = std::find_if(
         children_.begin(), children_.end(), [&](WeakPtr &ptr) -> bool {return ROSEN_EQ<RSNode>(ptr, child);});
     if (itr != children_.end()) {
@@ -4608,6 +4652,7 @@ void RSNode::RemoveChildByNode(SharedPtr child)
 void RSNode::RemoveFromTree()
 {
     CHECK_FALSE_RETURN(CheckMultiThreadAccess(__func__));
+    RS_OPTIONAL_TRACE_NAME_FMT("RSNode::RemoveFromTree id:%" PRIu64 "", GetId());
     MarkDirty(NodeDirtyType::APPEARANCE, true);
     auto parentPtr = parent_.lock();
     if (parentPtr) {
@@ -4625,6 +4670,7 @@ void RSNode::RemoveFromTree()
 
 void RSNode::ClearChildren()
 {
+    RS_OPTIONAL_TRACE_NAME_FMT("RSNode::ClearChildren id:%" PRIu64 "", GetId());
     for (auto child : children_) {
         auto childPtr = child.lock();
         if (childPtr) {

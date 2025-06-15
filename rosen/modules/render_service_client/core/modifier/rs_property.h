@@ -47,13 +47,6 @@
 #include "modifier/rs_modifier_type.h"
 #include "modifier/rs_render_property.h"
 #include "pipeline/rs_node_map.h"
-#include "property/rs_properties_def.h"
-#include "render/rs_border.h"
-#include "render/rs_filter.h"
-#include "render/rs_image.h"
-#include "render/rs_mask.h"
-#include "render/rs_path.h"
-#include "render/rs_shader.h"
 #include "transaction/rs_transaction_proxy.h"
 #include "ui/rs_node.h"
 #include "ui/rs_ui_context.h"
@@ -84,6 +77,7 @@ class RSModifier;
  * @brief The class for UI filter.
  */
 class RSUIFilter;
+class RSUIFilterUtils;
 
 /**
  * @brief Defines different types of thresholds for spring animation.
@@ -279,6 +273,7 @@ private:
     friend class RSAnimatableProperty;
     template<uint16_t commandType, uint16_t commandSubType>
     friend class RSGetShowingValueAndCancelAnimationTask;
+    friend class RSUIFilterUtils;
 };
 
 /**
@@ -310,6 +305,10 @@ public:
      * @brief Destructor for RSProperty.
      */
     ~RSProperty() override = default;
+
+    using ValueType = T;
+
+    using RenderPropertyType = RSRenderProperty<T>;
 
     virtual void Set(const T& value)
     {
@@ -371,6 +370,10 @@ protected:
         return std::make_shared<RSProperty<T>>(stagingValue_);
     }
 
+    void OnAttach(const std::shared_ptr<RSNode>& node) override {}
+
+    void OnDetach(const std::shared_ptr<RSNode>& node) override {}
+
     bool IsValid(const T& value)
     {
         return true;
@@ -401,6 +404,7 @@ protected:
     friend class RSImplicitAnimator;
     friend class RSExtendedModifier;
     friend class RSModifier;
+    friend class RSUIFilterUtils;
 };
 
 /**
@@ -436,6 +440,10 @@ public:
      * @brief Destructor for RSAnimatableProperty.
      */
     virtual ~RSAnimatableProperty() = default;
+
+    using ValueType = T;
+
+    using RenderPropertyType = RSRenderAnimatableProperty<T>;
 
     void Set(const T& value) override
     {
@@ -827,7 +835,17 @@ private:
     friend class RSPathAnimation;
     friend class RSExtendedModifier;
     friend class RSModifier;
+    friend class RSUIFilterUtils;
 };
+
+template<>
+RSC_EXPORT void RSProperty<std::shared_ptr<RSNGFilterBase>>::OnAttach(const std::shared_ptr<RSNode>& node);
+template<>
+RSC_EXPORT void RSProperty<std::shared_ptr<RSNGFilterBase>>::OnDetach(const std::shared_ptr<RSNode>& node);
+template<>
+RSC_EXPORT void RSProperty<std::shared_ptr<RSNGFilterBase>>::Set(const std::shared_ptr<RSNGFilterBase>& value);
+template<>
+RSC_EXPORT std::shared_ptr<RSRenderPropertyBase> RSProperty<std::shared_ptr<RSNGFilterBase>>::GetRenderProperty();
 
 template<>
 RSC_EXPORT void RSProperty<bool>::UpdateToRender(const bool& value, PropertyUpdateType type) const;
@@ -896,6 +914,9 @@ RSC_EXPORT void RSProperty<RRect>::UpdateToRender(const RRect& value, PropertyUp
 template<>
 RSC_EXPORT void RSProperty<std::shared_ptr<RSUIFilter>>::UpdateToRender(
     const std::shared_ptr<RSUIFilter>& value, PropertyUpdateType type) const;
+template<>
+RSC_EXPORT void RSProperty<std::shared_ptr<RSNGFilterBase>>::UpdateToRender(
+    const std::shared_ptr<RSNGFilterBase>& value, PropertyUpdateType type) const;
 
 template<>
 RSC_EXPORT bool RSProperty<float>::IsValid(const float& value);
