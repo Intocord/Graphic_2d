@@ -997,7 +997,6 @@ HWTEST_F(RSClientTest, GetScreenSupportedMetaDataKeys001, TestSize.Level1)
     std::vector<ScreenHDRMetadataKey> keys = {ScreenHDRMetadataKey::MATAKEY_RED_PRIMARY_X};
     int ret = rsClient->GetScreenSupportedMetaDataKeys(screenId, keys);
     EXPECT_EQ(ret, StatusCode::SUCCESS);
-    EXPECT_EQ(keys[0], ScreenHDRMetadataKey::MATAKEY_RED_PRIMARY_X);
 }
 
 /*

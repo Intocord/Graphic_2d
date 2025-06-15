@@ -68,7 +68,9 @@
 
 namespace OHOS {
 namespace Rosen {
-
+namespace ModifierNG {
+class RSModifier;
+}
 class RSFilter;
 class RSImage;
 class RSMask;
@@ -155,7 +157,14 @@ public:
      *
      * @param rsRenderPropertyBase A shared pointer to the RSRenderPropertyBase object.
      */
-    virtual void SetValueFromRender(const std::shared_ptr<const RSRenderPropertyBase>& rsRenderPropertyBase) {};
+    virtual void SetValueFromRender(const std::shared_ptr<const RSRenderPropertyBase>& rsRenderPropertyBase) {}
+
+    virtual ModifierNG::RSPropertyType GetPropertyTypeNG() const
+    {
+        return ModifierNG::RSPropertyType::INVALID;
+    }
+
+    virtual void SetPropertyTypeNG(const ModifierNG::RSPropertyType type) {}
 
 protected:
     virtual void SetIsCustom(bool isCustom) = 0;
@@ -169,6 +178,7 @@ protected:
     float GetThresholdByModifierType() const;
 
     virtual void UpdateOnAllAnimationFinish() {}
+
     virtual void UpdateCustomAnimation() {}
     virtual void AddPathAnimation() {}
     virtual void RemovePathAnimation() {}
@@ -178,6 +188,11 @@ protected:
     void AttachModifier(const std::shared_ptr<RSModifier>& modifier)
     {
         modifier_ = modifier;
+    }
+
+    void AttachModifier(const std::shared_ptr<ModifierNG::RSModifier>& modifier)
+    {
+        modifierNG_ = modifier;
     }
 
     void Attach(const std::shared_ptr<RSNode>& node)
@@ -202,6 +217,11 @@ protected:
 
     virtual void OnDetach(const std::shared_ptr<RSNode>& node) {}
 
+    void AttachModifier(const std::shared_ptr<ModifierNG::RSModifier>& modifier)
+    {
+        modifierNG_ = modifier;
+    }
+
     void MarkModifierDirty();
 
     void MarkNodeDirty();
@@ -221,6 +241,7 @@ protected:
     RSModifierType type_ { RSModifierType::INVALID };
     std::weak_ptr<RSNode> target_;
     std::weak_ptr<RSModifier> modifier_;
+    std::weak_ptr<ModifierNG::RSModifier> modifierNG_;
 
 private:
     virtual std::shared_ptr<RSPropertyBase> Add(const std::shared_ptr<const RSPropertyBase>& value)
@@ -263,6 +284,8 @@ private:
     friend class RSPropertyAnimation;
     friend class RSPathAnimation;
     friend class RSModifier;
+    friend class ModifierNG::RSModifier;
+    friend class RSNode;
     friend class RSBackgroundUIFilterModifier;
     friend class RSForegroundUIFilterModifier;
     friend class RSKeyframeAnimation;
@@ -278,6 +301,7 @@ private:
     friend class RSExtendedModifier;
     friend class RSCustomTransitionEffect;
     friend class RSCurveAnimation;
+    friend class ModifierNG::RSModifier;
     friend class RSUIFilterParaBase;
     template<typename T>
     friend class RSAnimatableProperty;
@@ -293,7 +317,8 @@ private:
  */
 template<typename T>
 class RSProperty : public RSPropertyBase {
-    static_assert(std::is_base_of_v<RSArithmetic<T>, T> || supports_arithmetic<T>::value);
+    static_assert(
+        std::is_base_of_v<RSArithmetic<T>, T> || supports_arithmetic<T>::value || std::is_same_v<PixelMapInfo, T>);
 
 public:
     /**
@@ -351,9 +376,18 @@ public:
         return stagingValue_;
     }
 
+    ModifierNG::RSPropertyType GetPropertyTypeNG() const override
+    {
+        return typeNG_;
+    }
+
+    void SetPropertyTypeNG(const ModifierNG::RSPropertyType type) override
+    {
+        typeNG_ = type;
+    }
+
 protected:
     RSPropertyType GetPropertyType() const override { return type_; }
-    inline static const RSPropertyType type_ = RSPropertyType::INVALID;
 
     void UpdateToRender(const T& value, PropertyUpdateType type) const
     {}
@@ -394,6 +428,9 @@ protected:
     {
         return std::make_shared<RSRenderProperty<T>>(stagingValue_, id_);
     }
+
+    inline static const RSPropertyType type_ = RSPropertyType::INVALID;
+    ModifierNG::RSPropertyType typeNG_ = ModifierNG::RSPropertyType::INVALID;
 
     T stagingValue_ {};
     bool isCustom_ { false };
@@ -935,6 +972,5 @@ inline const RSPropertyType RSProperty<T>::type_ = RSPropertyType::TYPE_ENUM
 
 } // namespace Rosen
 } // namespace OHOS
-
 /** @} */
 #endif // RENDER_SERVICE_CLIENT_CORE_MODIFIER_RS_PROPERTY_H

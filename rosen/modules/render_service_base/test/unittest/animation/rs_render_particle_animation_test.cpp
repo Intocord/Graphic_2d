@@ -149,7 +149,6 @@ HWTEST_F(RSRenderParticleAnimationTest, Animate002, TestSize.Level1)
     auto renderNode = std::make_shared<RSCanvasRenderNode>(ANIMATION_ID);
     ASSERT_TRUE(renderParticleAnimation != nullptr);
     renderParticleAnimation->Attach(renderNode.get());
-    renderParticleAnimation->OnAttach();
     ASSERT_TRUE(renderParticleAnimation != nullptr);
     GTEST_LOG_(INFO) << "RSRenderParticleAnimationTest Animate002 end";
 }

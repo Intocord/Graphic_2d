@@ -22,14 +22,13 @@
 #include "command/rs_node_command.h"
 #include "modifier/rs_modifier.h"
 #include "modifier/rs_modifier_manager_map.h"
+#include "modifier_ng/rs_modifier_ng.h"
 #include "platform/common/rs_log.h"
 
 namespace OHOS {
 namespace Rosen {
 namespace {
 constexpr int PID_SHIFT = 32;
-
-namespace {
 constexpr float DEFAULT_NEAR_ZERO_THRESHOLD = 1.0f / 256.0f;
 constexpr float FLOAT_NEAR_ZERO_COARSE_THRESHOLD = 1.0f / 256.0f;
 constexpr float FLOAT_NEAR_ZERO_MEDIUM_THRESHOLD = 1.0f / 1000.0f;
@@ -37,7 +36,6 @@ constexpr float FLOAT_NEAR_ZERO_FINE_THRESHOLD = 1.0f / 3072.0f;
 constexpr float COLOR_NEAR_ZERO_THRESHOLD = 0.0f;
 constexpr float LAYOUT_NEAR_ZERO_THRESHOLD = 0.5f;
 constexpr float ZERO = 0.0f;
-} // namespace
 
 PropertyId GeneratePropertyId()
 {
@@ -59,8 +57,18 @@ RSPropertyBase::RSPropertyBase() : id_(GeneratePropertyId())
 
 void RSPropertyBase::MarkModifierDirty()
 {
-    auto modifier = modifier_.lock();
-    if (modifier != nullptr) {
+    if (auto modifier = modifierNG_.lock()) {
+        // ModifierNG set dirty
+        auto node = target_.lock();
+        if (node && node->GetRSUIContext()) {
+            modifier->SetDirty(true, node->GetRSUIContext()->GetRSModifierManager());
+        } else {
+            modifier->SetDirty(true, RSModifierManagerMap::Instance()->GetModifierManager(gettid()));
+        }
+        return;
+    }
+    if (auto modifier = modifier_.lock()) {
+        // legacy modifier set dirty
         auto node = target_.lock();
         if (node && node->GetRSUIContext()) {
             modifier->SetDirty(true, node->GetRSUIContext()->GetRSModifierManager());
@@ -72,13 +80,23 @@ void RSPropertyBase::MarkModifierDirty()
 
 void RSPropertyBase::MarkNodeDirty()
 {
-    if (auto modifier = modifier_.lock()) {
+    if (auto modifier = modifierNG_.lock()) {
+        modifier->MarkNodeDirty();
+    } else if (auto modifier = modifier_.lock()) {
         modifier->MarkNodeDirty();
     }
 }
 
 void RSPropertyBase::UpdateExtendModifierForGeometry(const std::shared_ptr<RSNode>& node)
 {
+    if (auto modifier = modifierNG_.lock()) {
+        if (modifier->GetType() == ModifierNG::RSModifierType::BOUNDS ||
+            modifier->GetType() == ModifierNG::RSModifierType::FRAME) {
+            node->MarkAllExtendModifierDirty();
+            return;
+        }
+    }
+
     if (type_ == RSModifierType::BOUNDS || type_ == RSModifierType::FRAME) {
         node->MarkAllExtendModifierDirty();
     }
@@ -328,12 +346,6 @@ void RSProperty<std::shared_ptr<RSPath>>::UpdateToRender(
     const std::shared_ptr<RSPath>& value, PropertyUpdateType type) const
 {
     UPDATE_TO_RENDER(RSUpdatePropertyPath, value, type);
-}
-template<>
-void RSProperty<RSDynamicBrightnessPara>::UpdateToRender(
-    const RSDynamicBrightnessPara& value, PropertyUpdateType type) const
-{
-    UPDATE_TO_RENDER(RSUpdatePropertyDynamicBrightness, value, type);
 }
 template<>
 void RSProperty<std::shared_ptr<RSLinearGradientBlurPara>>::UpdateToRender(

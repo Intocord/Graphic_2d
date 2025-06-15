@@ -17,6 +17,7 @@
 
 #include "pipeline/rs_render_node.h"
 #include "platform/common/rs_log.h"
+#include "platform/common/rs_system_properties.h"
 #include "transaction/rs_marshalling_helper.h"
 
 namespace OHOS {
@@ -51,13 +52,25 @@ void RSRenderTransition::OnAttach()
     }
     // create "transition" modifier and add it to target
     for (auto& effect : effects_) {
+#if defined(MODIFIER_NG)
+        const auto& modifier = effect->GetModifierNG();
+#else
         const auto& modifier = effect->GetModifier();
+#endif
         if (modifier == nullptr) {
             // custom effect may not have modifier
             continue;
         }
-        target->AddModifier(modifier);
-    }
+    #else
+        for (auto& effect : effects_) {
+            const auto& modifier = effect->GetModifier();
+            if (modifier == nullptr) {
+                // custom effect may not have modifier
+                continue;
+            }
+            target->AddModifier(modifier);
+        }
+    #endif
     // update number of disappearing transition animation
     if (!isTransitionIn_) {
         target->disappearingTransitionCount_++;
@@ -75,7 +88,11 @@ void RSRenderTransition::OnDetach()
     }
     // remove "transition" modifier from target
     for (auto& effect : effects_) {
+#if defined(MODIFIER_NG)
+        target->RemoveModifierNG(effect->GetModifierNG()->GetId());
+#else
         target->RemoveModifier(effect->GetModifier()->GetPropertyId());
+#endif
     }
     // update number of disappearing transition animation
     if (!isTransitionIn_) {
