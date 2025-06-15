@@ -90,7 +90,7 @@ HWTEST_F(RSTransactionManagerTest, QueueThenAcquireAndReleaseTest001, TestSize.L
 {
     // prepare a transaction with buffer+fence
     sptr<SurfaceBuffer> buffer = OHOS::SurfaceBuffer::Create();
-    sptr<SyncFence> fence = new SyncFence(1);  // assume valid
+    sptr<SyncFence> fence = new SyncFence(1000);  // assume valid
     std::vector<Rect> damages{{1,2,3,4}};
     sptr<Transaction> tx = sptr<Transaction>(new Transaction(buffer));
     RSTransactionConfig config;
@@ -262,38 +262,6 @@ HWTEST_F(RSTransactionManagerTest, AcquireBufferLocked001, TestSize.Level1)
     ret = manager_->AcquireBufferLocked();
     EXPECT_EQ(ret, trans);
     manager_->pendingTransactionQueue_.pop_front();
-}
-/**
- * @tc.name: ReleaseBufferLocked001
- * @tc.desc: ReleaseBufferLocked
- * @tc.type:FUNC
- * @tc.require:
- */
-HWTEST_F(RSTransactionManagerTest, ReleaseBufferLocked001, TestSize.Level1)
-{
-    sptr<SyncFence> fence = new SyncFence(1);
-    EXPECT_CALL(*callback_, OnCompleted(testing::_)).WillOnce(testing::Return(GSERROR_INTERNAL));
-    auto ret = manager_->ReleaseBufferLocked(1, fence);
-    EXPECT_EQ(ret, GSERROR_INTERNAL);
-    EXPECT_CALL(*callback_, OnCompleted(testing::_)).WillOnce(testing::Return(GSERROR_OK));
-    ret = manager_->ReleaseBufferLocked(1, fence);
-    EXPECT_EQ(ret, GSERROR_OK);
-}
-/**
- * @tc.name: ReleaseBuffer001
- * @tc.desc: ReleaseBuffer
- * @tc.type:FUNC
- * @tc.require:
- */
-HWTEST_F(RSTransactionManagerTest, ReleaseBuffer001, TestSize.Level1)
-{
-    sptr<SyncFence> fence = new SyncFence(1);
-    sptr<SurfaceBuffer> buffer = nullptr;
-    EXPECT_EQ(manager_->ReleaseBuffer(buffer, fence), GSERROR_INVALID_ARGUMENTS);
-    buffer = OHOS::SurfaceBuffer::Create();
-    EXPECT_EQ(manager_->ReleaseBuffer(buffer, fence), GSERROR_OK);
-    EXPECT_CALL(*callback_, OnCompleted(testing::_)).WillOnce(testing::Return(GSERROR_INTERNAL));
-    EXPECT_EQ(manager_->ReleaseBuffer(buffer, fence), GSERROR_INTERNAL);
 }
 /**
  * @tc.name: QueryIfBufferAvailable001
@@ -488,5 +456,37 @@ HWTEST_F(RSTransactionManagerTest, GetCycleBuffersNumber001, TestSize.Level1)
     EXPECT_EQ(manager_->GetCycleBuffersNumber(cycleBuffersNumber), GSERROR_OK);
     manager_->rotatingBufferNumber_ = 1;
     EXPECT_EQ(manager_->GetCycleBuffersNumber(cycleBuffersNumber), GSERROR_OK);
+}
+/**
+ * @tc.name: ReleaseBufferLocked001
+ * @tc.desc: ReleaseBufferLocked
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSTransactionManagerTest, ReleaseBufferLocked001, TestSize.Level1)
+{
+    sptr<SyncFence> fence = new SyncFence(1000);
+    EXPECT_CALL(*callback_, OnCompleted(testing::_)).WillOnce(testing::Return(GSERROR_INTERNAL));
+    auto ret = manager_->ReleaseBufferLocked(1, fence);
+    EXPECT_EQ(ret, GSERROR_INTERNAL);
+    EXPECT_CALL(*callback_, OnCompleted(testing::_)).WillOnce(testing::Return(GSERROR_OK));
+    ret = manager_->ReleaseBufferLocked(1, fence);
+    EXPECT_EQ(ret, GSERROR_OK);
+}
+/**
+ * @tc.name: ReleaseBuffer001
+ * @tc.desc: ReleaseBuffer
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSTransactionManagerTest, ReleaseBuffer001, TestSize.Level1)
+{
+    sptr<SyncFence> fence = new SyncFence(1000);
+    sptr<SurfaceBuffer> buffer = nullptr;
+    EXPECT_EQ(manager_->ReleaseBuffer(buffer, fence), GSERROR_INVALID_ARGUMENTS);
+    buffer = OHOS::SurfaceBuffer::Create();
+    EXPECT_EQ(manager_->ReleaseBuffer(buffer, fence), GSERROR_OK);
+    EXPECT_CALL(*callback_, OnCompleted(testing::_)).WillOnce(testing::Return(GSERROR_INTERNAL));
+    EXPECT_EQ(manager_->ReleaseBuffer(buffer, fence), GSERROR_INTERNAL);
 }
 }
