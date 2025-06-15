@@ -132,15 +132,6 @@ void RSComposerAdapter::CommitLayers(const std::vector<LayerInfoPtr>& layers)
     output_->SetLayerInfo(layers);
     hdiBackend_->Repaint(output_);
 
-    // get present timestamp from and set present timestamp to surface
-    for (const auto& layer : layers) {
-        if (layer == nullptr || layer->GetSurface() == nullptr) {
-            RS_LOGW("RSComposerAdapter::CommitLayers: layer or layer's cSurface is nullptr");
-            continue;
-        }
-        LayerPresentTimestamp(layer, layer->GetSurface());
-    }
-
     // set all layers' releaseFence.
     const auto layersReleaseFence = output_->GetLayersReleaseFence();
     const auto& nodeMap = RSMainThread::Instance()->GetContext().GetNodeMap();
@@ -801,21 +792,6 @@ void RSComposerAdapter::LayerScaleDown(const LayerInfoPtr& layer)
         RS_LOGD("RsDebug RSComposerAdapter::LayerScaleDown layer has been scaledown dst[%{public}d %{public}d"
             " %{public}d %{public}d] src[%{public}d %{public}d %{public}d %{public}d]",
             dstRect.x, dstRect.y, dstRect.w, dstRect.h, srcRect.x, srcRect.y, srcRect.w, srcRect.h);
-    }
-}
-
-// private func, guarantee the layer and surface are valid
-void RSComposerAdapter::LayerPresentTimestamp(const LayerInfoPtr& layer, const sptr<IConsumerSurface>& surface)
-{
-    if (!layer->IsSupportedPresentTimestamp()) {
-        return;
-    }
-    const auto& buffer = layer->GetBuffer();
-    if (buffer == nullptr) {
-        return;
-    }
-    if (surface->SetPresentTimestamp(buffer->GetSeqNum(), layer->GetPresentTimestamp()) != GSERROR_OK) {
-        RS_LOGD("RsDebug RSComposerAdapter::LayerPresentTimestamp: SetPresentTimestamp failed");
     }
 }
 

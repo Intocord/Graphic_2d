@@ -262,7 +262,6 @@ HWTEST_F(HdiLayerTest, GetLayerStatus001, Function | MediumTest| Level3)
     hdiLayer_->MergeWithFramebufferFence(fbAcquireFence);
     hdiLayer_->MergeWithLayerFence(fbAcquireFence);
     hdiLayer_->UpdateCompositionType(GraphicCompositionType::GRAPHIC_COMPOSITION_CLIENT);
-    hdiLayer_->SetLayerPresentTimestamp();
     sptr<SyncFence> releaseFence = new SyncFence(-1);
     hdiLayer_->SetReleaseFence(releaseFence);
     hdiLayer_->SetReleaseFence(nullptr);

@@ -39,9 +39,12 @@
 #include "common/rs_optional_trace.h"
 #include "rs_ui_context.h"
 
+#include "rs_surface_node_consumer_listener.h"
 #ifndef ROSEN_CROSS_PLATFORM
 #include "surface_utils.h"
 #endif
+#include "rs_surface_node_transaction_callback.h"
+#include "graphic_common.h"
 
 #ifdef USE_VIDEO_PROCESSING_ENGINE
 #include "display_engine/rs_vpe_manager.h"
@@ -55,16 +58,18 @@ constexpr uint32_t WATERMARK_NAME_LENGTH_LIMIT = 128;
 }
 #endif
 RSSurfaceNode::SharedPtr RSSurfaceNode::Create(
-    const RSSurfaceNodeConfig& surfaceNodeConfig, bool isWindow, std::shared_ptr<RSUIContext> rsUIContext)
+    const RSSurfaceNodeConfig& surfaceNodeConfig, bool isWindow, std::shared_ptr<RSUIContext> rsUIContext,
+    bool createTransaction)
 {
     if (!isWindow) {
-        return Create(surfaceNodeConfig, RSSurfaceNodeType::SELF_DRAWING_NODE, isWindow, false, rsUIContext);
+        return Create(surfaceNodeConfig, RSSurfaceNodeType::SELF_DRAWING_NODE, isWindow, false, rsUIContext, createTransaction);
     }
-    return Create(surfaceNodeConfig, RSSurfaceNodeType::DEFAULT, isWindow);
+    return Create(surfaceNodeConfig, RSSurfaceNodeType::DEFAULT, isWindow, false, nullptr, createTransaction);
 }
 
 RSSurfaceNode::SharedPtr RSSurfaceNode::Create(const RSSurfaceNodeConfig& surfaceNodeConfig,
-    RSSurfaceNodeType type, bool isWindow, bool unobscured, std::shared_ptr<RSUIContext> rsUIContext)
+    RSSurfaceNodeType type, bool isWindow, bool unobscured, std::shared_ptr<RSUIContext> rsUIContext,
+    bool createTransaction)
 {
     SharedPtr node(new RSSurfaceNode(surfaceNodeConfig, isWindow, rsUIContext));
     if (rsUIContext != nullptr) {
@@ -95,9 +100,16 @@ RSSurfaceNode::SharedPtr RSSurfaceNode::Create(const RSSurfaceNodeConfig& surfac
             config.id, config.name, static_cast<uint8_t>(config.nodeType), config.surfaceWindowType);
         node->AddCommand(command, isWindow);
     } else {
-        if (!node->CreateNodeAndSurface(config, surfaceNodeConfig.surfaceId, unobscured)) {
-            ROSEN_LOGE("RSSurfaceNode::Create, create node and surface failed");
-            return nullptr;
+        if (createTransaction) {
+            if (!node->CreateNodeAndTransactionManager(config, surfaceNodeConfig.surfaceId, unobscured)) {
+                ROSEN_LOGE("RSSurfaceNode::Create, create node and TransactionManager failed");
+                return nullptr;
+            }
+        } else {
+            if (!node->CreateNodeAndSurface(config, surfaceNodeConfig.surfaceId, unobscured)) {
+                ROSEN_LOGE("RSSurfaceNode::Create, create node and surface failed");
+                return nullptr;
+            }
         }
     }
 
@@ -529,6 +541,41 @@ bool RSSurfaceNode::CreateNode(const RSSurfaceRenderNodeConfig& config)
         CreateNode(config);
 }
 
+sptr<Surface> RSSurfaceNode::CreateSurface(const RSSurfaceRenderNodeConfig &config)
+{
+    sptr<IConsumerSurface> consumerSurface = IConsumerSurface::Create(config.name);
+    if (consumerSurface == nullptr) {
+        RS_LOGE("RSSurfaceNode::create consumer surface fail");
+        return nullptr;
+    }
+
+    auto defaultUsage = consumerSurface->GetDefaultUsage();
+    GSError ret = consumerSurface->SetDefaultUsage(defaultUsage | BUFFER_USAGE_MEM_DMA | BUFFER_USAGE_HW_COMPOSER);
+
+    std::weak_ptr<RSSurfaceNode> weakThis = std::static_pointer_cast<RSSurfaceNode>(shared_from_this());
+    auto listener = new RSSurfaceNodeConsumerListener(weakThis);
+    listener_ = sptr<IBufferConsumerListener>(listener);
+    ret = consumerSurface->RegisterConsumerListener(listener_);
+    if (ret != SURFACE_ERROR_OK) {
+        RS_LOGE("RSSurfaceNode::CreateSurface Register consumer Listener fail");
+        return nullptr;
+    }
+    ret = consumerSurface->RegisterDeleteBufferListener(
+        [nodeId = GetId()](int32_t sequence) {
+            RS_LOGW("RSSurfaceNodeConsumerListener::OnDeleteBuffer");
+            std::static_pointer_cast<RSRenderServiceClient>(RSIRenderClient::CreateRenderServiceClient())
+                ->OnDeleteBuffer(nodeId, static_cast<uint32_t>(sequence), true);
+        },
+        false);
+    if (ret != SURFACE_ERROR_OK) {
+        RS_LOGE("RSSurfaceNode::CreateSurface Register Delete Buffer Listener fail");
+    }
+    consumerSurface_ = consumerSurface;
+    sptr<IBufferProducer> producer = consumerSurface->GetProducer();
+    sptr<Surface> producerSurface = Surface::CreateSurfaceAsProducer(producer);
+    return producerSurface;
+}
+
 bool RSSurfaceNode::CreateNodeAndSurface(const RSSurfaceRenderNodeConfig& config, SurfaceId surfaceId, bool unobscured)
 {
     if (surfaceId == 0) {
@@ -548,6 +595,47 @@ bool RSSurfaceNode::CreateNodeAndSurface(const RSSurfaceRenderNodeConfig& config
         if (surface_ == nullptr) {
             ROSEN_LOGE(
                 "RSSurfaceNode::CreateNodeAndSurface nodeId is %{public}" PRIu64 " creat RSSurface fail", GetId());
+            return false;
+        }
+#endif
+    }
+    return (surface_ != nullptr);
+}
+
+bool RSSurfaceNode::CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config, SurfaceId surfaceId,
+    bool unobscured)
+{
+    if (surfaceId == 0) {
+        auto producerSurface = CreateSurface(config);
+        if (producerSurface == nullptr) {
+            return false;
+        }
+        std::weak_ptr<RSSurfaceNode> weakThis = std::static_pointer_cast<RSSurfaceNode>(shared_from_this());
+        transactionCallback_ = std::make_shared<RSSurfaceNodeTransactionCallback>(weakThis);
+        std::static_pointer_cast<RSRenderServiceClient>(RSIRenderClient::CreateRenderServiceClient())
+            ->CreateNodeAndTransactionManager(config, producerSurface->GetUniqueId(), unobscured,
+            producerSurface->GetQueueSize(), transactionCallback_);
+        surface_ = std::static_pointer_cast<RSRenderServiceClient>(RSIRenderClient::CreateRenderServiceClient())
+                        ->CreateRSSurface(producerSurface);
+        if (surface_ == nullptr) {
+            ROSEN_LOGE("RSSurfaceNode::CreateNodeAndTransactionManager nodeId is %{public}" PRIu64
+                " creat RSSurface fail", GetId());
+            return false;
+        }
+    } else {
+#ifndef ROSEN_CROSS_PLATFORM
+        sptr<Surface> surface = SurfaceUtils::GetInstance()->GetSurface(surfaceId);
+        if (surface == nullptr) {
+            ROSEN_LOGE("RSSurfaceNode::CreateNodeAndTransactionManager nodeId is %{public}" PRIu64
+                       " cannot find surface by surfaceId %{public}" PRIu64 "",
+                GetId(), surfaceId);
+            return false;
+        }
+        surface_ = std::static_pointer_cast<RSRenderServiceClient>(
+            RSIRenderClient::CreateRenderServiceClient())->CreateRSSurface(surface);
+        if (surface_ == nullptr) {
+            ROSEN_LOGE(
+                "RSSurfaceNode::CreateNodeAndTransactionManager nodeId is %{public}" PRIu64 " creat RSSurface fail", GetId());
             return false;
         }
 #endif
@@ -988,6 +1076,216 @@ void RSSurfaceNode::DetachFromWindowContainer(ScreenId screenId)
     AddCommand(command, true);
     RS_LOGD("RSSurfaceNode::DetachFromWindowContainer: Node: %{public}" PRIu64 ", screenId: %{public}" PRIu64,
         GetId(), screenId);
+}
+
+int32_t RSSurfaceNode::DropFrameProcess()
+{
+    IConsumerSurface::AcquireBufferReturnValue returnValue;
+    uint32_t maxDirtyListSize = consumerSurface_->GetQueueSize() - 1 - 1;
+    uint32_t dirtyListSize = consumerSurface_->GetAvailableBufferCount();
+    if (maxDirtyListSize > 1 && maxDirtyListSize <= 64 && dirtyListSize >= maxDirtyListSize) {
+        RS_TRACE_NAME("DropFrame");
+        returnValue.fence = SyncFence::InvalidFence();
+        int32_t ret = consumerSurface_->AcquireBuffer(returnValue, 0, false);
+        if (ret != OHOS::SURFACE_ERROR_OK) {
+            RS_LOGE("RSSurfaceNode::DropFrameProcess: Node: %{public}" PRIu64 ", AcquireBuffer ret: %{public}d",
+                GetId(), ret);
+            return OHOS::GSERROR_NO_BUFFER;
+        }
+
+        ret = consumerSurface_->ReleaseBuffer(returnValue.buffer, returnValue.fence);
+        if (ret != OHOS::SURFACE_ERROR_OK) {
+            RS_LOGE("RSSurfaceNode::DropFrameProcess: Node: %{public}" PRIu64 ", releasebuffer ret: %{public}d",
+                GetId(), ret);
+        }
+        return ret;
+    }
+    return OHOS::SURFACE_ERROR_OK;
+}
+
+int32_t RSSurfaceNode::ConsumeAndUpdateBuffer()
+{
+    if (!consumerSurface_) {
+        RS_LOGE("ConsumeAndUpdateBuffer: consumerSurface is nullptr, Node: %{public}" PRIu64 ".",
+                GetId());
+        return GSERROR_INTERNAL;
+    }
+    if (UpdateTransactionConfig() != 0) {
+        RS_LOGE("ConsumeAndUpdateBuffer UpdateTransactionConfig failed");
+    }
+
+    IConsumerSurface::AcquireBufferReturnValue returnValue;
+    int32_t ret = consumerSurface_->AcquireBuffer(returnValue);
+    if (ret != GSERROR_OK || returnValue.buffer == nullptr) {
+        RS_LOGE("ConsumeAndUpdateBuffer acquirebuffer failed");
+        return ret;
+    }
+    uint32_t bufferSequence = returnValue.buffer->GetSeqNum();
+    RSTransactionConfig config;
+    HDRMetaDataType hdrMetaDataType = HDRMetaDataType::HDR_NOT_USED;
+    std::vector<GraphicHDRMetaData> metaData{};
+    GraphicHDRMetadataKey metaDataKey = GraphicHDRMetadataKey::GRAPHIC_MATAKEY_RED_PRIMARY_X;
+    std::vector<uint8_t> metaDataSet{};
+    consumerSurface_->QueryMetaDataType(bufferSequence, hdrMetaDataType);
+    consumerSurface_->GetMetaData(bufferSequence, metaData);
+    consumerSurface_->GetMetaDataSet(bufferSequence, metaDataKey, metaDataSet);
+    config.transaction = new Transaction(returnValue.buffer);
+    config.transaction->SetFence(returnValue.fence);
+    config.transaction->SetDamages(returnValue.damages);
+    config.transaction->SetUiTimestamp(returnValue.timestamp);
+    config.transaction->SetDesiredPresentTimestamp(returnValue.desiredPresentTimestamp);
+    config.transaction->SetAutoTimestamp(returnValue.isAutoTimestamp);
+    config.transaction->SetHdrMetaDataType(hdrMetaDataType);
+    config.transaction->SetMetaData(metaData);
+    config.transaction->SetMetaDataKey(metaDataKey);
+    config.transaction->SetMetaDataSet(metaDataSet);
+    {
+        std::lock_guard<std::mutex> lock(cacheMutex_);
+        auto iter = transactionCache_.find(bufferSequence);
+        if (iter == transactionCache_.end()) {
+            config.hasBuffer = true;
+            transactionCache_[bufferSequence] = TRANSACTION_STATE_QUEUED;
+            if (transactionCache_.size() > transactionConfig_.bufferQueueSize) {
+                for (auto cacheIter = transactionCache_.begin(); cacheIter != transactionCache_.end();) {
+                    if (cacheIter->second == TRANSACTION_STATE_RELEASED) {
+                        config.delList.push_back(cacheIter->first);
+                        cacheIter = transactionCache_.erase(cacheIter);
+                    } else {
+                        ++cacheIter;
+                    }
+                }
+            }
+        } else {
+            config.hasBuffer = false;
+            transactionCache_[bufferSequence] = TRANSACTION_STATE_QUEUED;
+        }
+    }
+
+    ret = std::static_pointer_cast<RSRenderServiceClient>(RSIRenderClient::CreateRenderServiceClient())
+              ->QueueTransaction(GetId(), config);
+    if (ret != GSERROR_OK) {
+        std::lock_guard<std::mutex> lock(cacheMutex_);
+        transactionCache_[bufferSequence] = TRANSACTION_STATE_RELEASED;
+        RS_LOGE("ConsumeAndUpdateBuffer: Node: %{public}" PRIu64 ", QueueTransaction fail ret: %{public}d",
+                GetId(), ret);
+    }
+    ret = DropFrameProcess();
+    if (ret != GSERROR_OK) {
+        RS_LOGE("ConsumeAndUpdateBuffer DropFrameProcess failed");
+    }
+    return ret;
+}
+
+int32_t RSSurfaceNode::UpdateTransactionConfig()
+{
+    if (!consumerSurface_) {
+        RS_LOGE("UpdateTransactionConfig consumerSurface is nullptr, Node: %{public}" PRIu64 ".",
+                GetId());
+        return GSERROR_INTERNAL;
+    }
+    int64_t lastFlushedDesiredPresentTimeStamp = transactionConfig_.lastFlushedDesiredPresentTimeStamp;
+    bool bufferSupportFastCompose = transactionConfig_.bufferSupportFastCompose;
+    uint32_t cycleBuffersNumber = transactionConfig_.rotatingBufferNumber;
+    consumerSurface_->GetLastFlushedDesiredPresentTimeStamp(lastFlushedDesiredPresentTimeStamp);
+    consumerSurface_->GetBufferSupportFastCompose(bufferSupportFastCompose);
+    consumerSurface_->GetCycleBuffersNumber(cycleBuffersNumber);
+    if (consumerSurface_->GetQueueSize() == transactionConfig_.bufferQueueSize &&
+        consumerSurface_->GetTransform() == transactionConfig_.transform &&
+        consumerSurface_->IsBufferHold() == transactionConfig_.isBufferHold &&
+        consumerSurface_->GetSurfaceSourceType() == transactionConfig_.sourceType &&
+        lastFlushedDesiredPresentTimeStamp == transactionConfig_.lastFlushedDesiredPresentTimeStamp &&
+        bufferSupportFastCompose == transactionConfig_.bufferSupportFastCompose &&
+        cycleBuffersNumber == transactionConfig_.rotatingBufferNumber) {
+        return GSERROR_OK;
+    }
+    transactionConfig_.bufferQueueSize = consumerSurface_->GetQueueSize();
+    transactionConfig_.transform = consumerSurface_->GetTransform();
+    transactionConfig_.isBufferHold = consumerSurface_->IsBufferHold();
+    transactionConfig_.sourceType = consumerSurface_->GetSurfaceSourceType();
+    transactionConfig_.lastFlushedDesiredPresentTimeStamp = lastFlushedDesiredPresentTimeStamp;
+    transactionConfig_.bufferSupportFastCompose = bufferSupportFastCompose;
+    transactionConfig_.rotatingBufferNumber = cycleBuffersNumber;
+
+    auto ret = std::static_pointer_cast<RSRenderServiceClient>(RSIRenderClient::CreateRenderServiceClient())
+                    ->UpdateTransactionConfig(GetId(), transactionConfig_);
+    if (ret != GSERROR_OK) {
+        RS_LOGE("UpdateTransactionConfig: Node: %{public}" PRIu64 ", UpdateTransactionConfig fail ret: %{public}d",
+                GetId(), ret);
+    }
+    return ret;
+}
+
+GSError RSSurfaceNode::ReleaseBuffer(uint32_t sequence, sptr<SyncFence> fence)
+{
+    if (!consumerSurface_) {
+        RS_LOGE("ReleaseBuffer consumerSurface is nullptr, Node: %{public}" PRIu64 ".", GetId());
+        return GSERROR_INTERNAL;
+    }
+    auto ret = consumerSurface_->ReleaseBuffer(sequence, fence);
+    if (ret != GSERROR_OK) {
+        RS_LOGE("RSSurfaceNode::ReleaseBuffer failed Node: %{public}" PRIu64 ", ret: %{public}d",
+            GetId(), ret);
+    }
+    {
+        std::lock_guard<std::mutex> lock(cacheMutex_);
+        auto iter = transactionCache_.find(sequence);
+        if (iter != transactionCache_.end()) {
+            iter->second = TRANSACTION_STATE_RELEASED;
+        }
+    }
+   
+
+    return ret;
+}
+
+void RSSurfaceNode::SetIsActiveGame(bool isActiveGame)
+{
+    if (!consumerSurface_) {
+        return;
+    }
+    consumerSurface_->SetIsActiveGame(isActiveGame);
+}
+
+GSError RSSurfaceNode::GoBackground()
+{
+    if (!consumerSurface_) {
+        RS_LOGE("GoBackground consumerSurface is nullptr, Node: %{public}" PRIu64 ".", GetId());
+        return GSERROR_INTERNAL;
+    }
+    auto ret = consumerSurface_->GoBackground();
+    if (ret != GSERROR_OK) {
+        RS_LOGE("RSSurfaceNode::GoBackground failed Node: %{public}" PRIu64 ", ret: %{public}d",
+            GetId(), ret);
+    }
+    {
+        std::lock_guard<std::mutex> lock(cacheMutex_);
+        transactionCache_.clear();
+    }
+    return ret;
+}
+
+GSError RSSurfaceNode::SetDefaultWidthAndHeight(int32_t width, int32_t height)
+{
+    if (!consumerSurface_) {
+        RS_LOGE("SetDefaultWidthAndHeight consumerSurface is nullptr, Node: %{public}" PRIu64 ".", GetId());
+        return GSERROR_INTERNAL;
+    }
+    auto ret = consumerSurface_->SetDefaultWidthAndHeight(width, height);
+    if (ret != GSERROR_OK) {
+        RS_LOGE("RSSurfaceNode::SetDefaultWidthAndHeight failed Node: %{public}" PRIu64 ", ret: %{public}d",
+            GetId(), ret);
+    }
+    return ret;
+}
+
+GSError RSSurfaceNode::OnSurfaceDump(std::string &result)
+{
+    if (!consumerSurface_) {
+        RS_LOGE("OnSurfaceDump consumerSurface is nullptr, Node: %{public}" PRIu64 ".", GetId());
+        return GSERROR_INTERNAL;
+    }
+    consumerSurface_->Dump(result);
+    return GSERROR_OK;
 }
 
 void RSSurfaceNode::SetRegionToBeMagnified(const Vector4f& regionToBeMagnified)

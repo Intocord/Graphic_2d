@@ -188,6 +188,9 @@ ohos_source_set("render_service_base_src") {
     "src/ipc_callbacks/screen_change_callback_stub.cpp",
     "src/ipc_callbacks/surface_capture_callback_proxy.cpp",
     "src/ipc_callbacks/surface_capture_callback_stub.cpp",
+    "src/ipc_callbacks/rs_transaction_callback.cpp",
+    "src/ipc_callbacks/rs_transaction_callback_proxy.cpp",
+    "src/ipc_callbacks/rs_transaction_callback_stub.cpp",
 
     #ipc_security
     "src/ipc_security/rs_ipc_interface_code_access_verifier_base.cpp",
@@ -312,6 +315,7 @@ ohos_source_set("render_service_base_src") {
     "src/transaction/rs_transaction_metric_collector.cpp",
     "src/transaction/rs_transaction_proxy.cpp",
     "src/transaction/rs_uiextension_data.cpp",
+    "src/transaction/transaction.cpp",
 
     #gfx
     "src/gfx/dump/rs_dump_manager.cpp",
@@ -546,6 +550,7 @@ ohos_source_set("render_service_base_src") {
     "graphic_surface:surface_headers",
     "graphics_effect:graphics_effect_core",
     "hilog:libhilog",
+    "init:libbegetutil",
   ]
 
   if (use_memmgr_plugin || use_memmgr) {
