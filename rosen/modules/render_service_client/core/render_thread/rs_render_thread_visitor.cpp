@@ -627,9 +627,6 @@ void RSRenderThreadVisitor::ProcessCanvasRenderNode(RSCanvasRenderNode& node)
         return;
     }
 #endif
-    RSAutoCanvasRestore acr(canvas_, RSPaintFilterCanvas::SaveType::kAll);
-    node.ApplyAlphaAndBoundsGeometry(*canvas_);
-
     if (node.GetCompletedCacheSurface()) {
         node.SetCacheType(CacheType::NONE);
         node.ClearCacheSurface();
