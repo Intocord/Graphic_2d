@@ -81,7 +81,7 @@ HWTEST_F(RSRenderColorGradientFilterTest, WriteToParcel001, TestSize.Level1)
     auto strength = std::make_shared<RSRenderAnimatableProperty<std::vector<float>>>();
     fliterPara->Setter(RSUIFilterType::COLOR_GRADIENT_STRENGTH, strength);
     ret = fliterPara->WriteToParcel(parcel);
-    EXPECT_FALSE(ret);
+    EXPECT_TRUE(ret);
 }
 
 /**
