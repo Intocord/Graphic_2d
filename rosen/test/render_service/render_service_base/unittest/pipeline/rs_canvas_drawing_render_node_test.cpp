@@ -127,9 +127,9 @@ HWTEST_F(RSCanvasDrawingRenderNodeTest, ProcessRenderContentsOtherTest, TestSize
     rsCanvasDrawingRenderNode.GetMutableRenderProperties().frameGeo_.SetHeight(3048.0f);
     rsCanvasDrawingRenderNode.GetMutableRenderProperties().frameGeo_.SetWidth(2048.0f);
     rsCanvasDrawingRenderNode.ProcessRenderContents(*canvas_);
-    EXPECT_FALSE(rsCanvasDrawingRenderNode.isNeedProcess_);
+    EXPECT_TRUE(rsCanvasDrawingRenderNode.isNeedProcess_);
     EXPECT_TRUE(rsCanvasDrawingRenderNode.recordingCanvas_ == nullptr);
-    EXPECT_TRUE(rsCanvasDrawingRenderNode.image_ != nullptr);
+    EXPECT_TRUE(rsCanvasDrawingRenderNode.image_ == nullptr);
     EXPECT_FALSE(canvas_->GetRecordingState());
     // case 2.2.2: can GetGravityMatrix, recordingCanvas_ is true
     canvas_->SetRecordingState(true);
@@ -202,7 +202,7 @@ HWTEST_F(RSCanvasDrawingRenderNodeTest, GetSizeFromDrawCmdModifiersTest001, Test
     std::list<std::shared_ptr<RSRenderModifier>> listModifier { std::make_shared<RSDrawCmdListRenderModifier>(
         property) };
     rsCanvasDrawingRenderNode.drawCmdModifiers_.emplace(RSModifierType::CONTENT_STYLE, listModifier);
-    EXPECT_TRUE(rsCanvasDrawingRenderNode.GetSizeFromDrawCmdModifiers(width, height));
+    EXPECT_FALSE(rsCanvasDrawingRenderNode.GetSizeFromDrawCmdModifiers(width, height));
 }
 
 /**

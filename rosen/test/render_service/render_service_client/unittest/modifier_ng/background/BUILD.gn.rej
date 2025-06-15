@@ -1,0 +1,10 @@
+diff a/rosen/test/render_service/render_service_client/unittest/modifier_ng/background/BUILD.gn b/rosen/test/render_service/render_service_client/unittest/modifier_ng/background/BUILD.gn	(rejected hunks)
+@@ -30,7 +30,7 @@ ohos_unittest("RSRenderServiceClientBackgroundModifierNGTest") {
+     ]
+ 
+   configs = [
+-    ":render_test",
++    ":modifier_test",
+     "//foundation/graphic/graphic_2d/rosen/modules/render_service_client:render_service_client_config",
+   ]
+ 

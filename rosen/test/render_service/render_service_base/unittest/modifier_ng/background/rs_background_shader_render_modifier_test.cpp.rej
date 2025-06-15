@@ -1,0 +1,25 @@
+diff a/rosen/test/render_service/render_service_base/unittest/modifier_ng/background/rs_background_shader_render_modifier_test.cpp b/rosen/test/render_service/render_service_base/unittest/modifier_ng/background/rs_background_shader_render_modifier_test.cpp	(rejected hunks)
+@@ -33,10 +33,10 @@ using namespace OHOS::Rosen::ModifierNG;
+ namespace OHOS::Rosen {
+ class RSBackgroundShaderRenderModifierNGTypeTest : public testing::Test {
+ public:
+-    static void SetUpTestCase() {};
+-    static void TearDownTestCase() {};
+-    void SetUp() override {};
+-    void TearDown() override {};
++    static void SetUpTestCase() {}
++    static void TearDownTestCase() {}
++    void SetUp() override {}
++    void TearDown() override {}
+ };
+ 
+ /**
+@@ -46,7 +46,7 @@ public:
+  */
+ HWTEST_F(RSBackgroundShaderRenderModifierNGTypeTest, RSBackgroundShaderRenderModifierTest, TestSize.Level1)
+ {
+-    RSBackgroundImageRenderModifier modifier;
++    RSBackgroundShaderRenderModifier modifier;
+     RSProperties properties;
+     EXPECT_EQ(modifier.GetType(), ModifierNG::RSModifierType::BACKGROUND_SHADER);
+     modifier.ResetProperties(properties);

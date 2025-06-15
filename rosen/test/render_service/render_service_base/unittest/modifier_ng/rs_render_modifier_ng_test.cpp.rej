@@ -1,0 +1,45 @@
+diff a/rosen/test/render_service/render_service_base/unittest/modifier_ng/rs_render_modifier_ng_test.cpp b/rosen/test/render_service/render_service_base/unittest/modifier_ng/rs_render_modifier_ng_test.cpp	(rejected hunks)
+@@ -24,7 +24,7 @@
+ #include "message_parcel.h"
+ 
+ #include "common/rs_vector4.h"
+-#include "modifier_ng/rs_modifier_ng_type.h"
++#include "modifier_ng/rs_render_modifier_ng.h"
+ #include "pipeline/rs_canvas_drawing_render_node.h"
+ #include "property/rs_properties.h"
+ 
+@@ -53,13 +53,13 @@ void RSRenderModifierNGTest::TearDown() {}
+ HWTEST_F(RSRenderModifierNGTest, RSModifierContextTest, TestSize.Level1)
+ {
+     RSClipBoundsParams clipBoundsParams;
+-    clipBoundsParams.borderRadius_ = Vector4f(1.f,1.f,1.f,1.f);
++    clipBoundsParams.borderRadius_ = Vector4f(1.f, 1.f, 1.f, 1.f);
+ 
+     ModifierNG::RSModifierContext rsModifierContext;
+-    rsModifierContext.frame_ = {1, 1, 1, 1};
+-    rsModifierContext.bounds_ = {2, 2, 2, 2};
++    rsModifierContext.frame_ = { 1, 1, 1, 1 };
++    rsModifierContext.bounds_ = { 2, 2, 2, 2 };
+     rsModifierContext.clipBoundsParams_ = clipBoundsParams;
+-    bool isEqual = rsModifierContext.GetBoundsRect() == RectF {0, 0, 1, 1};
++    bool isEqual = rsModifierContext.GetBoundsRect() == RectF { 0, 0, 1, 1 };
+     ASSERT_TRUE(isEqual);
+     isEqual = rsModifierContext.GetRRect() == RRect(RectF {0, 0, 1, 1}, 1);
+     ASSERT_TRUE(isEqual);
+@@ -184,7 +184,7 @@ HWTEST_F(RSRenderModifierNGTest, RSCustomRenderModifierTest, TestSize.Level1)
+     rsCustomRenderModifier.Draw(filterCanvas, rect);
+     
+     std::shared_ptr<RSRenderProperty<Drawing::DrawCmdListPtr>> propertyTest =
+-        std::make_shared<RSRenderProperty<Drawing::DrawCmdListPtr>>;
++        std::make_shared<RSRenderProperty<Drawing::DrawCmdListPtr>>();
+     EXPECT_NE(propertyTest, nullptr);
+     rsCustomRenderModifier.AttachProperty(ModifierNG::RSPropertyType::CONTENT_STYLE, propertyTest);
+     rsCustomRenderModifier.OnApply(context);
+@@ -192,4 +192,4 @@ HWTEST_F(RSRenderModifierNGTest, RSCustomRenderModifierTest, TestSize.Level1)
+     rsCustomRenderModifier.needClearOp_ = true;
+     rsCustomRenderModifier.Draw(filterCanvas, rect);
+ }
+-}
+\ No newline at end of file
++} // namespace OHOS::Rosen
+\ No newline at end of file

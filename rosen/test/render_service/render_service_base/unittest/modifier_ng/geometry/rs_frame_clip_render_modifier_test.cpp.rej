@@ -1,0 +1,22 @@
+diff a/rosen/test/render_service/render_service_base/unittest/modifier_ng/geometry/rs_frame_clip_render_modifier_test.cpp b/rosen/test/render_service/render_service_base/unittest/modifier_ng/geometry/rs_frame_clip_render_modifier_test.cpp	(rejected hunks)
+@@ -30,7 +30,7 @@ using namespace testing::ext;
+ using namespace OHOS::Rosen::ModifierNG;
+ 
+ namespace OHOS::Rosen {
+-class RSFramClipRenderModifierNGTypeTest : public testing::Test {
++class RSFrameClipRenderModifierNGTypeTest : public testing::Test {
+ public:
+     static void SetUpTestCase() {}
+     static void TearDownTestCase() {}
+@@ -43,9 +43,9 @@ public:
+  * @tc.desc: ResetProperties & GetType
+  * @tc.type: FUNC
+  */
+-HWTEST_F(RSFramClipRenderModifierNGTypeTest, RSFramClipRenderModifierTest, TestSize.Level1)
++HWTEST_F(RSFrameClipRenderModifierNGTypeTest, RSFrameClipRenderModifierTest, TestSize.Level1)
+ {
+-    RSFramClipRenderModifier modifier;
++    RSFrameClipRenderModifier modifier;
+     RSProperties properties;
+     modifier.ResetProperties(properties);
+ 

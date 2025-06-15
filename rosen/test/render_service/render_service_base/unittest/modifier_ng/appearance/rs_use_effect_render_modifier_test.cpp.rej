@@ -1,0 +1,10 @@
+diff a/rosen/test/render_service/render_service_base/unittest/modifier_ng/appearance/rs_use_effect_render_modifier_test.cpp b/rosen/test/render_service/render_service_base/unittest/modifier_ng/appearance/rs_use_effect_render_modifier_test.cpp	(rejected hunks)
+@@ -46,7 +46,7 @@ public:
+  */
+ HWTEST_F(RSUseEffectRenderModifierNGTypeTest, RSUseEffectRenderModifierTest, TestSize.Level1)
+ {
+-    RSShadowRenderModifier modifier;
++    RSUseEffectRenderModifier modifier;
+     RSProperties properties;
+     EXPECT_EQ(modifier.GetType(), ModifierNG::RSModifierType::USE_EFFECT);
+     modifier.ResetProperties(properties);

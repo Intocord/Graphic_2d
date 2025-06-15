@@ -1,0 +1,12 @@
+diff a/rosen/test/render_service/render_service_base/unittest/modifier_ng/appearance/rs_hdr_brightness_render_modifier_test.cpp b/rosen/test/render_service/render_service_base/unittest/modifier_ng/appearance/rs_hdr_brightness_render_modifier_test.cpp	(rejected hunks)
+@@ -52,6 +52,9 @@ void RSHDRBrightnessRenderModifierNGTest::TearDown() {}
+ HWTEST_F(RSHDRBrightnessRenderModifierNGTest, RSHDRBrightnessRenderModifierTest, TestSize.Level1)
+ {
+     RSHDRBrightnessRenderModifier modifier;
++    RSProperties properties;
++    modifier.ResetProperties(properties);
++    modifier.GetLegacyPropertyApplierMap();
+     EXPECT_EQ(modifier.GetType(), ModifierNG::RSModifierType::HDR_BRIGHTNESS);
+ }
+ } // namespace OHOS::Rosen
+\ No newline at end of file

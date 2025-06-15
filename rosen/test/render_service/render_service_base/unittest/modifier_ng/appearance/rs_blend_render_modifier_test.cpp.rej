@@ -1,0 +1,11 @@
+diff a/rosen/test/render_service/render_service_base/unittest/modifier_ng/appearance/rs_blend_render_modifier_test.cpp b/rosen/test/render_service/render_service_base/unittest/modifier_ng/appearance/rs_blend_render_modifier_test.cpp	(rejected hunks)
+@@ -24,8 +24,7 @@
+ #include "message_parcel.h"
+ 
+ #include "common/rs_vector4.h"
+-#include "modifier_ng/rs_modifier_ng_type.h"
+-#include "pipeline/rs_canvas_drawing_render_node.h"
++#include "modifier_ng/appearance/rs_blend_render_modifier.h"
+ #include "property/rs_properties.h"
+ 
+ using namespace testing;
