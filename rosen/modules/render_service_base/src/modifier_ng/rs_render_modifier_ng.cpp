@@ -78,7 +78,7 @@ static const std::unordered_map<RSModifierType, RSRenderModifier::ResetFunc> g_r
     { RSModifierType::FOREGROUND_FILTER,        RSForegroundFilterRenderModifier::ResetProperties },
 };
 
-std::array<RSRenderModifier::Constructor, ModifierNG::MODIFIER_TYPE_COUNT>
+std::array<RSRenderModifier::Constructor, MODIFIER_TYPE_COUNT>
     RSRenderModifier::ConstructorLUT_ = {
         nullptr,                                                                        // INVALID
         [] { return new RSBoundsRenderModifier(); },                                    // BOUNDS
@@ -226,6 +226,9 @@ bool RSRenderModifier::Marshalling(Parcel& parcel) const
         ret = RSMarshallingHelper::Marshalling(parcel, id_);
     }
     if (ret) {
+        ret = RSMarshallingHelper::Marshalling(parcel, index_);
+    }
+    if (ret) {
         ret = RSMarshallingHelper::Marshalling(parcel, properties_);
     }
     return ret;
@@ -237,12 +240,13 @@ RSRenderModifier* RSRenderModifier::Unmarshalling(Parcel& parcel)
     if (!RSMarshallingHelper::Unmarshalling(parcel, type)) {
         return nullptr;
     }
-    auto constructor = ConstructorLUT_[static_cast<uint8_t>(type)];
+    auto constructor = ConstructorLUT_[static_cast<uint16_t>(type)];
     if (constructor == nullptr) {
         return nullptr;
     }
     RSRenderModifier* ret = constructor();
     if (!RSMarshallingHelper::Unmarshalling(parcel, ret->id_) ||
+        !RSMarshallingHelper::Unmarshalling(parcel, ret->index_) ||
         !RSMarshallingHelper::Unmarshalling(parcel, ret->properties_)) {
         delete ret;
         return nullptr;
