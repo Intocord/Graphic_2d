@@ -2984,12 +2984,8 @@ void RSNode::SetShadowPath(const std::shared_ptr<RSPath>& shadowPath)
 
 void RSNode::SetShadowMask(bool shadowMask, SHADOW_MASK_STRATEGY strategy)
 {
-int maskStrategy = shadowMask ? SHADOW_MASK_STRATEGY::MASK_BLUR : strategy;
-#if defined(MODIFIER_NG)
-    SetPropertyNG<ModifierNG::RSShadowModifier, &ModifierNG::RSShadowModifier::SetShadowMask>(maskStrategy);
-#else
-    SetProperty<RSShadowMaskModifier, RSProperty<int>>(RSModifierType::SHADOW_MASK, maskStrategy);
-#endif
+    int shadowMaskColor = shadowMask ? SHADOW_MASK_STRATEGY::MASK_BLUR : SHADOW_MASK_STRATEGY::MASK_NONE;
+    SetProperty<RSShadowMaskModifier, RSProperty<int>>(RSModifierType::SHADOW_MASK, shadowMaskColor);
 }
 
 void RSNode::SetShadowIsFilled(bool shadowIsFilled)
@@ -3147,6 +3143,17 @@ void RSNode::SetAlwaysSnapshot(bool enable)
 #else
     SetProperty<RSAlwaysSnapshotModifier, RSProperty<bool>>(RSModifierType::ALWAYS_SNAPSHOT, enable);
 #endif
+}
+
+void RSNode::SetEnableHDREffect(bool enableHdrEffect)
+{
+    if (enableHdrEffect_ == enableHdrEffect) {
+        return;
+    }
+    ROSEN_LOGD("RSNode::SetEnableHDREffect enableHdrEffect=%{public}d", static_cast<int>(enableHdrEffect));
+    enableHdrEffect_ = enableHdrEffect;
+    std::unique_ptr<RSCommand> command = std::make_unique<RSSetEnableHDREffect>(GetId(), enableHdrEffect);
+    AddCommand(command, IsRenderServiceNode());
 }
 
 void RSNode::SetEnableHDREffect(bool enableHdrEffect)
