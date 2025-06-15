@@ -1,0 +1,31 @@
+diff a/rosen/test/render_service/render_service_client/unittest/modifier_ng/appearance/rs_blend_modifier_test.cpp b/rosen/test/render_service/render_service_client/unittest/modifier_ng/appearance/rs_blend_modifier_test.cpp	(rejected hunks)
+@@ -30,12 +30,17 @@ using namespace OHOS::Rosen::ModifierNG;
+ namespace OHOS::Rosen::ModifierNG {
+ class RSBlendModifierNGTypeTest : public testing::Test {
+ public:
+-    static void SetUpTestCase() {};
+-    static void TearDownTestCase() {};
+-    void SetUp() override {};
+-    void TearDown() override {};
++    static void SetUpTestCase() {}
++    static void TearDownTestCase() {}
++    void SetUp() override {}
++    void TearDown() override {}
+ };
+ 
++/**
++ * @tc.name: RSBlendModifierTest
++ * @tc.desc: Test Set/Get functions of RSBlendModifier
++ * @tc.type: FUNC
++ */
+ HWTEST_F(RSBlendModifierNGTypeTest, RSBlendModifierTest, TestSize.Level1)
+ {
+     std::shared_ptr<ModifierNG::RSBlendModifier> modifier = std::make_shared<ModifierNG::RSBlendModifier>();
+@@ -67,4 +72,4 @@ HWTEST_F(RSBlendModifierNGTypeTest, RSBlendModifierTest, TestSize.Level1)
+     EXPECT_FLOAT_EQ(modifier->GetFgBrightnessFract(), 0.75f);
+ }
+ 
+-} // namespace OHOS::Rosen
+\ No newline at end of file
++} // namespace OHOS::Rosen::ModifierNG
+\ No newline at end of file

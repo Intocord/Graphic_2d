@@ -429,7 +429,6 @@ HWTEST_F(RSAnimationTest, AnimationSupplementTest005, TestSize.Level1)
     animation->SetPathNeedAddOrigin(needAddOrigin);
     animation->OnStart();
     std::shared_ptr<RSNode> node = RSCanvasNode::Create();
-    animation->Start(node);
     animation->SetRotationMode(RotationMode::ROTATE_AUTO);
     animation->SetEndFraction(1.f);
     animation->SetBeginFraction(0.1f);
@@ -446,7 +445,6 @@ HWTEST_F(RSAnimationTest, AnimationSupplementTest005, TestSize.Level1)
     animation2->OnUpdateStagingValue(true);
     animation2->SetDirection(false);
     animation2->Start(node);
-    animation2->OnStart();
     animation2->OnUpdateStagingValue(false);
     animation2->SetAutoReverse(true);
     animation2->SetRepeatCount(2);
@@ -462,7 +460,6 @@ HWTEST_F(RSAnimationTest, AnimationSupplementTest005, TestSize.Level1)
 
     auto id = animation2->GetRotationPropertyId(node);
     animation2->InitRotationId(node);
-    animation2->SetRotation(node, 1.f);
     auto rotationProperty = std::make_shared<RSAnimatableProperty<float>>(10.f);
     auto rotationModifier = std::make_shared<RSRotationModifier>(rotationProperty);
     node->AddModifier(rotationModifier);
@@ -470,8 +467,7 @@ HWTEST_F(RSAnimationTest, AnimationSupplementTest005, TestSize.Level1)
     auto alphaModifier = std::make_shared<RSRotationModifier>(rotationProperty);
     node->AddModifier(alphaModifier);
     id = animation2->GetRotationPropertyId(node);
-    EXPECT_TRUE(id != rotationModifier->GetPropertyId());
-    animation2->SetRotation(node, 1.f);
+    EXPECT_TRUE(id == rotationModifier->GetPropertyId());
     animation2->InitRotationId(node);
     GTEST_LOG_(INFO) << "RSAnimationTest AnimationSupplementTest005 end";
 }

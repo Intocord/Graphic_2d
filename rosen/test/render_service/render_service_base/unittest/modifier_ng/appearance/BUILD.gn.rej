@@ -1,0 +1,12 @@
+diff a/rosen/test/render_service/render_service_base/unittest/modifier_ng/appearance/BUILD.gn b/rosen/test/render_service/render_service_base/unittest/modifier_ng/appearance/BUILD.gn	(rejected hunks)
+@@ -58,8 +58,8 @@ ohos_unittest("RSRenderServiceAppearanceModifierNGTest") {
+   ]
+ 
+   deps = [
+-    "../../../../../modules/render_service_base:librender_service_base",
+-    "../../../../../modules/render_service_base:render_service_base_src",
++    "../../../../../../modules/render_service_base:librender_service_base",
++    "../../../../../../modules/render_service_base:render_service_base_src",
+   ]
+   external_deps = [
+     "c_utils:utils",

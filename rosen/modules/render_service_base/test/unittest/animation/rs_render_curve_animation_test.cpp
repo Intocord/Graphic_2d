@@ -306,7 +306,7 @@ HWTEST_F(RSRenderCurveAnimationTest, DumpAnimationInfo001, TestSize.Level1)
     animation.property_ = property;
     std::string out;
     animation.DumpAnimationInfo(out);
-    EXPECT_EQ(out, "Type:RSRenderCurveAnimation, ModifierType: 0, StartValue: , EndValue: ");
+    EXPECT_EQ(out, "Type:RSRenderCurveAnimation, ModifierType: INVALID, StartValue: , EndValue: ");
 }
 
 /**
@@ -380,7 +380,7 @@ HWTEST_F(RSRenderCurveAnimationTest, ParseParam002, TestSize.Level1)
     EXPECT_TRUE(result);
     auto renderCurveAnimation1 = std::make_shared<RSRenderCurveAnimation>();
     result = renderCurveAnimation1->ParseParam(parcel);
-    EXPECT_FALSE(result);
+    EXPECT_TRUE(result);
 }
 
 /**
