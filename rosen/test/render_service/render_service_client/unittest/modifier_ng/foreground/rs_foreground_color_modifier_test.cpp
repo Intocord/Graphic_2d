@@ -23,7 +23,7 @@
 #include "gtest/hwext/gtest-tag.h"
 #include "message_parcel.h"
 
-#include "modifier_ng/background/rs_background_shader_render_modifier.h"
+#include "modifier_ng/foreground/rs_foreground_color_modifier.h"
 #include "property/rs_properties.h"
 
 using namespace testing;
