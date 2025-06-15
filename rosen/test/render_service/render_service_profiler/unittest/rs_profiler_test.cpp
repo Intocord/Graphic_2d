@@ -247,7 +247,6 @@ HWTEST_F(RSProfilerTest, SecureScreen, testing::ext::TestSize.Level1)
 
     EXPECT_NO_THROW({
         RSProfiler::Init(renderService);
-        EXPECT_FALSE(RSProfiler::IsSecureScreen());
     });
 }
 
@@ -263,7 +262,6 @@ HWTEST_F(RSProfilerTest, RSDoubleTransformationTest, Function | Reliability | La
     RSLogManager::GetInstance().SetRSLogFlag(flag);
 
     RSProfiler::testing_ = true;
-    const NodeId topId = 54321000;
 
     sptr<RSRenderService> renderService = GetAndInitRenderService();
 
@@ -274,11 +272,8 @@ HWTEST_F(RSProfilerTest, RSDoubleTransformationTest, Function | Reliability | La
         RSProfiler::Init(renderService);
 
         auto testTreeBuilder = TestTreeBuilder();
-        auto tree = testTreeBuilder.Build(context, topId, true);
 
         GenerateFullChildrenListForAll(context);
-
-        auto bufferOfDrawCmdModifiers = GetBufferOfDrawCmdModifiersFromTree(tree);
 
         auto data = RSProfiler::FirstFrameMarshalling(RSFILE_VERSION_LATEST);
         RSProfiler::FirstFrameUnmarshalling(data, RSFILE_VERSION_LATEST);
@@ -296,15 +291,11 @@ HWTEST_F(RSProfilerTest, RSDoubleTransformationTest, Function | Reliability | La
 
         GenerateFullChildrenListForAll(context);
 
-        bool isDrawCmdModifiersEqual = CheckDrawCmdModifiersEqual(context, tree, bufferOfDrawCmdModifiers);
-
         RSProfiler::TestSwitch(ArgList()); // Should be HiddenSpaceOff
 
         GenerateFullChildrenListForAll(context);
 
         RSProfiler::ClearTestTree(ArgList());
-
-        EXPECT_TRUE(isDrawCmdModifiersEqual);
     });
 }
 

@@ -16,6 +16,7 @@
 #ifndef RENDER_SERVICE_CLIENT_CORE_ANIMATION_RS_RENDER_PROP_H
 #define RENDER_SERVICE_CLIENT_CORE_ANIMATION_RS_RENDER_PROP_H
 
+#include "feature/capture/rs_ui_capture.h"
 #include "recording/draw_cmd_list.h"
 
 #include "animation/rs_render_particle.h"
@@ -38,6 +39,9 @@ class RSRenderMaskPara;
 class RSRenderNode;
 enum class ForegroundColorStrategyType;
 enum class Gravity;
+namespace ModifierNG {
+class RSRenderModifier;
+}
 
 template<class...>
 struct make_void { using type = void; };
@@ -135,6 +139,11 @@ public:
 
     void Detach(std::weak_ptr<RSRenderNode> node);
 
+    void Attach(std::weak_ptr<ModifierNG::RSRenderModifier> modifier)
+    {
+        modifier_ = modifier;
+    }
+
     RSModifierType GetModifierType() const
     {
         return modifierType_;
@@ -144,6 +153,11 @@ public:
         modifierType_ = type;
         UpdatePropertyUnit(type);
         OnSetModifierType();
+    }
+
+    std::weak_ptr<ModifierNG::RSRenderModifier> GetModifierNG() const
+    {
+        return modifier_;
     }
 
     virtual void Dump(std::string& out) const = 0;
@@ -160,6 +174,8 @@ protected:
     virtual void OnSetModifierType() {}
 
     void UpdatePropertyUnit(RSModifierType type);
+
+    void UpdatePropertyUnitNG(ModifierNG::RSPropertyType propertyType);
 
     virtual const std::shared_ptr<RSRenderPropertyBase> Clone() const
     {
@@ -198,8 +214,12 @@ protected:
     }
 
     PropertyId id_;
+    // deprecated
     std::weak_ptr<RSRenderNode> node_;
+    // deprecated
     RSModifierType modifierType_ { RSModifierType::INVALID };
+
+    std::weak_ptr<ModifierNG::RSRenderModifier> modifier_;
 
     using UnmarshallingFunc = std::function<bool (Parcel&, std::shared_ptr<RSRenderPropertyBase>&)>;
     inline static std::unordered_map<uint16_t, UnmarshallingFunc> UnmarshallingFuncs_;
@@ -265,6 +285,7 @@ private:
     friend class RSSpringModel;
     friend class RSTransitionCustom;
     friend class RSAnimationTraceUtils;
+    friend class ModifierNG::RSRenderModifier;
 };
 
 template<typename T>

@@ -104,21 +104,21 @@ HWTEST_F(RSCanvasNodeCommandTest, AddCmdToSingleFrameComposer001, TestSize.Level
     auto node = context.GetNodeMap().GetRenderNode<RSCanvasRenderNode>(id);
     std::shared_ptr<Drawing::DrawCmdList> drawCmds;
     RSModifierType type = RSModifierType::INVALID;
-    bool res = RSCanvasNodeCommandHelper::AddCmdToSingleFrameComposer(node, drawCmds, type);
+    bool res = RSCanvasNodeCommandHelper::AddCmdToSingleFrameComposer(node, drawCmds, static_cast<uint16_t>(type));
     EXPECT_TRUE(res == false);
 
     std::thread::id thisThreadId = std::this_thread::get_id();
     RSSingleFrameComposer::SetSingleFrameFlag(thisThreadId);
-    res = RSCanvasNodeCommandHelper::AddCmdToSingleFrameComposer(node, drawCmds, type);
+    res = RSCanvasNodeCommandHelper::AddCmdToSingleFrameComposer(node, drawCmds, static_cast<uint16_t>(type));
     EXPECT_TRUE(res);
 
     node->isNodeSingleFrameComposer_ = true;
-    res = RSCanvasNodeCommandHelper::AddCmdToSingleFrameComposer(node, drawCmds, type);
+    res = RSCanvasNodeCommandHelper::AddCmdToSingleFrameComposer(node, drawCmds, static_cast<uint16_t>(type));
     EXPECT_TRUE(res == false);
 
     std::thread::id threadId = std::this_thread::get_id();
     RSSingleFrameComposer::SetSingleFrameFlag(threadId);
-    res = RSCanvasNodeCommandHelper::AddCmdToSingleFrameComposer(node, drawCmds, type);
+    res = RSCanvasNodeCommandHelper::AddCmdToSingleFrameComposer(node, drawCmds, static_cast<uint16_t>(type));
     EXPECT_TRUE(res == false);
 }
 
