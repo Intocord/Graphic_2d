@@ -21,31 +21,61 @@
 
 #include "gtest/gtest.h"
 #include "gtest/hwext/gtest-tag.h"
+#include "message_parcel.h"
 
-#include "modifier_ng/geometry/rs_bounds_clip_render_modifier.h"
-#include "property/rs_properties.h"
+#include "common/rs_vector4.h"
+#include "modifier_ng/geometry/rs_bounds_modifier.h"
 
 using namespace testing;
 using namespace testing::ext;
 using namespace OHOS::Rosen::ModifierNG;
 
 namespace OHOS::Rosen {
-class RSBoundsRenderModifierNGTypeTest : public testing::Test {
+class RSBoundsModifierNGTypeTest : public testing::Test {
 public:
-    static void SetUpTestCase() {};
-    static void TearDownTestCase() {};
-    void SetUp() override {};
-    void TearDown() override {};
+    static void SetUpTestCase() {}
+    static void TearDownTestCase() {}
+    void SetUp() override {}
+    void TearDown() override {}
 };
 
 /**
- * @tc.name: RSBoundsRenderModifierTest
- * @tc.desc: GetType
+ * @tc.name: RSBoundsModifierTest
+ * @tc.desc: Test Set/Get functions of RSBoundsModifier
  * @tc.type: FUNC
  */
-HWTEST_F(RSBoundsRenderModifierNGTypeTest, RSBoundsRenderModifierTest, TestSize.Level1)
+HWTEST_F(RSBoundsModifierNGTypeTest, RSBoundsModifierTest, TestSize.Level1)
 {
-    RSBoundsClipRenderModifier modifier;
-    EXPECT_EQ(modifier.GetType(), ModifierNG::RSModifierType::BOUNDS);
+    std::shared_ptr<ModifierNG::RSBoundsModifier> modifier = std::make_shared<ModifierNG::RSBoundsModifier>();
+
+    EXPECT_EQ(modifier->GetType(), ModifierNG::RSModifierType::BOUNDS);
+
+    Vector4f bounds = { 1.0f, 2.0f, 3.0f, 4.0f };
+    modifier->SetBounds(bounds);
+    EXPECT_EQ(modifier->GetBounds(), bounds);
+
+    Vector2f size = { 3.0f, 4.0f };
+    modifier->SetBoundsSize(size);
+    EXPECT_EQ(modifier->GetBoundsSize(), size);
+
+    float width = 3.0f;
+    modifier->SetBoundsWidth(width);
+    EXPECT_EQ(modifier->GetBoundsWidth(), width);
+
+    float height = 4.0f;
+    modifier->SetBoundsHeight(height);
+    EXPECT_EQ(modifier->GetBoundsHeight(), height);
+
+    Vector2f position = { 1.0f, 2.0f };
+    modifier->SetBoundsPosition(position);
+    EXPECT_EQ(modifier->GetBoundsPosition(), position);
+
+    float positionX = 1.0f;
+    modifier->SetBoundsPositionX(positionX);
+    EXPECT_EQ(modifier->GetBoundsPositionX(), positionX);
+
+    float positionY = 2.0f;
+    modifier->SetBoundsPositionY(positionY);
+    EXPECT_EQ(modifier->GetBoundsPositionY(), positionY);
 }
 } // namespace OHOS::Rosen

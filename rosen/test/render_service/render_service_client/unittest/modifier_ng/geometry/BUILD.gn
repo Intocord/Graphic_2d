@@ -13,7 +13,7 @@
 
 import("//build/test.gni")
 
-module_output_path = "graphic_2d/graphic_2d/render_service_base/modifier_ng"
+module_output_path = "graphic_2d/graphic_2d/render_service_client/modifier_ng"
 
 ##############################  RSRenderServiceClientGeometryModifierNGTest  ##################################
 ohos_unittest("RSRenderServiceClientGeometryModifierNGTest") {
@@ -31,12 +31,10 @@ ohos_unittest("RSRenderServiceClientGeometryModifierNGTest") {
 
   configs = [
     ":modifier_test",
-    "//foundation/graphic/graphic_2d/rosen/modules/render_service_base:export_config",
+    "//foundation/graphic/graphic_2d/rosen/modules/render_service_client:render_service_client_config",
   ]
 
   include_dirs = [
-    "//foundation/graphic/graphic_2d/rosen/modules/render_service_base/include",
-    "//foundation/graphic/graphic_2d/rosen/include",
     "//foundation/graphic/graphic_2d/rosen/test/include",
   ]
 
@@ -46,8 +44,7 @@ ohos_unittest("RSRenderServiceClientGeometryModifierNGTest") {
   ]
 
   deps = [
-    "../../../../../../modules/render_service_base:librender_service_base",
-    "../../../../../../modules/render_service_base:render_service_base_src",
+    "../../../../../../modules/render_service_client:render_service_client_src",
   ]
   external_deps = [
     "c_utils:utils",

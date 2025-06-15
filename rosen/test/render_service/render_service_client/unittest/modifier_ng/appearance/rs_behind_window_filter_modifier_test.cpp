@@ -69,15 +69,6 @@ HWTEST_F(RSBehindWindowFilterModifierTest, SetAndGetBehindWindowFilterMaskColorT
     ASSERT_EQ(result, testColor);
 }
 
-HWTEST_F(RSBehindWindowFilterModifierTest, SetAndGetBehindWindowFilterMaskColorTest, TestSize.Level1)
-{
-    std::shared_ptr<ModifierNG::RSBehindWindowFilterModifier> modifier = std::make_shared<ModifierNG::RSBehindWindowFilterModifier>();
-    Color testColor(100, 150, 200, 255);
-    modifier->SetBehindWindowFilterMaskColor(testColor);
-    Color result = modifier->GetBehindWindowFilterMaskColor();
-    ASSERT_EQ(result, testColor);
-}
-
 HWTEST_F(RSBehindWindowFilterModifierTest, GetTypeTest, TestSize.Level1)
 {
     std::shared_ptr<ModifierNG::RSBehindWindowFilterModifier> modifier = std::make_shared<ModifierNG::RSBehindWindowFilterModifier>();

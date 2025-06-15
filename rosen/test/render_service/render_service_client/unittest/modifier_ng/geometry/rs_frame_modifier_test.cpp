@@ -21,31 +21,61 @@
 
 #include "gtest/gtest.h"
 #include "gtest/hwext/gtest-tag.h"
+#include "message_parcel.h"
 
-#include "modifier_ng/geometry/rs_bounds_clip_render_modifier.h"
-#include "property/rs_properties.h"
+#include "common/rs_vector4.h"
+#include "modifier_ng/geometry/rs_frame_modifier.h"
 
 using namespace testing;
 using namespace testing::ext;
 using namespace OHOS::Rosen::ModifierNG;
 
 namespace OHOS::Rosen {
-class RSFramRenderModifierNGTypeTest : public testing::Test {
+class RSFrameModifierNGTypeTest : public testing::Test {
 public:
-    static void SetUpTestCase() {};
-    static void TearDownTestCase() {};
-    void SetUp() override {};
-    void TearDown() override {};
+    static void SetUpTestCase() {}
+    static void TearDownTestCase() {}
+    void SetUp() override {}
+    void TearDown() override {}
 };
 
 /**
- * @tc.name: RSFramRenderModifierTest
- * @tc.desc: Test GetType
+ * @tc.name: RSFrameModifierTest
+ * @tc.desc: Test Set/Get functions of RSFrameModifier
  * @tc.type: FUNC
  */
-HWTEST_F(RSFramRenderModifierNGTypeTest, RSFramRenderModifierTest, TestSize.Level1)
+HWTEST_F(RSFrameModifierNGTypeTest, RSFrameModifierTest, TestSize.Level1)
 {
-    RSFramRenderModifier modifier;
-    EXPECT_EQ(modifier.GetType(), ModifierNG::RSModifierType::FRAME);
+    std::shared_ptr<ModifierNG::RSFrameModifier> modifier = std::make_shared<ModifierNG::RSFrameModifier>();
+
+    EXPECT_EQ(modifier->GetType(), ModifierNG::RSModifierType::FRAME);
+
+    Vector4f frame = { 1.0f, 2.0f, 3.0f, 4.0f };
+    modifier->SetFrame(frame);
+    EXPECT_EQ(modifier->GetFrame(), frame);
+
+    Vector2f frameSize = { 5.0f, 6.0f };
+    modifier->SetFrameSize(frameSize);
+    EXPECT_EQ(modifier->GetFrameSize(), frameSize);
+
+    float frameWidth = 7.0f;
+    modifier->SetFrameWidth(frameWidth);
+    EXPECT_EQ(modifier->GetFrameWidth(), frameWidth);
+
+    float frameHeight = 8.0f;
+    modifier->SetFrameHeight(frameHeight);
+    EXPECT_EQ(modifier->GetFrameHeight(), frameHeight);
+
+    Vector2f framePosition = { 9.0f, 10.0f };
+    modifier->SetFramePosition(framePosition);
+    EXPECT_EQ(modifier->GetFramePosition(), framePosition);
+
+    float framePositionX = 11.0f;
+    modifier->SetFramePositionX(framePositionX);
+    EXPECT_EQ(modifier->GetFramePositionX(), framePositionX);
+
+    float framePositionY = 12.0f;
+    modifier->SetFramePositionY(framePositionY);
+    EXPECT_EQ(modifier->GetFramePositionY(), framePositionY);
 }
 } // namespace OHOS::Rosen

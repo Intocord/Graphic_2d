@@ -23,15 +23,15 @@
 #include "gtest/hwext/gtest-tag.h"
 #include "message_parcel.h"
 
+#include "common/rs_vector4.h"
 #include "modifier_ng/foreground/rs_env_foreground_color_modifier.h"
-#include "property/rs_properties.h"
 
 using namespace testing;
 using namespace testing::ext;
 using namespace OHOS::Rosen::ModifierNG;
 
 namespace OHOS::Rosen {
-class RSEnvForegroundColorRenderModifierNGTypeTest : public testing::Test {
+class RSEnvForegroundColorModifierNGTypeTest : public testing::Test {
 public:
     static void SetUpTestCase() {}
     static void TearDownTestCase() {}
@@ -44,15 +44,20 @@ public:
  * @tc.desc: Test Set/Get functions of RSEnvForegroundColorModifier
  * @tc.type: FUNC
  */
-HWTEST_F(RSEnvForegroundColorRenderModifierNGTypeTest,
-         RSEnvForegroundColorRenderModifierTest,
-         TestSize.Level1)
+HWTEST_F(RSEnvForegroundColorModifierNGTypeTest, RSEnvForegroundColorModifierTest, TestSize.Level1)
 {
-    RSEnvForegroundColorRenderModifier modifier;
-    EXPECT_EQ(modifier.GetType(), ModifierNG::RSModifierType::ENV_FOREGROUND_COLOR);
-    RSProperties properties;
-    Drawing::Canvas canvas;
-    RSPaintFilterCanvas filterCanvas(&canvas);
-    modifier.Apply(&filterCanvas, properties);
+    std::shared_ptr<ModifierNG::RSEnvForegroundColorModifier> modifier = std::make_shared<ModifierNG::RSEnvForegroundColorModifier>();
+
+    EXPECT_EQ(modifier->GetType(), ModifierNG::RSModifierType::ENV_FOREGROUND_COLOR);
+
+    EXPECT_EQ(modifier->GetEnvForegroundColor(), Color());
+    EXPECT_EQ(modifier->GetEnvForegroundColorStrategy(), ForegroundColorStrategyType::INVALID);
+
+    Color colorTest = { 15, 14, 13, 12 };
+    modifier->SetEnvForegroundColor(colorTest);
+    EXPECT_EQ(modifier->GetEnvForegroundColor(), colorTest);
+
+    modifier->SetEnvForegroundColorStrategy(ForegroundColorStrategyType::INVERT_BACKGROUNDCOLOR);
+    EXPECT_EQ(modifier->GetEnvForegroundColorStrategy(), ForegroundColorStrategyType::INVERT_BACKGROUNDCOLOR);
 }
 } // namespace OHOS::Rosen

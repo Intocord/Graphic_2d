@@ -26,7 +26,6 @@ using namespace testing;
 using namespace testing::ext;
 
 namespace OHOS::Rosen {
-constexpr static float FLOAT_DATA_INIT = 0.5f;
 
 class RSModifierTest : public testing::Test {
 public:
@@ -699,7 +698,7 @@ HWTEST_F(RSModifierTest, SkewModifier002, TestSize.Level1)
  */
 HWTEST_F(RSModifierTest, PerspModifier001, TestSize.Level1)
 {
-    auto value = Vector4f(FLOAT_DATA_INIT, FLOAT_DATA_INIT, FLOAT_DATA_INIT, FLOAT_DATA_INIT);
+    auto value = Vector4f(0.5f, 0.5f, 0.5f, 0.5f);
     auto prop = std::make_shared<RSAnimatableProperty<Vector4f>>(value);
     auto modifier = std::make_shared<RSPerspModifier>(prop);
 
@@ -729,7 +728,7 @@ HWTEST_F(RSModifierTest, PerspModifier002, TestSize.Level1)
     ASSERT_TRUE(node != nullptr);
     ASSERT_EQ(node->GetStagingProperties().GetPersp(), value);
 
-    value = Vector4f(FLOAT_DATA_INIT, FLOAT_DATA_INIT, FLOAT_DATA_INIT, FLOAT_DATA_INIT);
+    value = Vector4f(0.5f, 0.5f, 0.5f, 0.5f);
     prop->Set(value);
     ASSERT_EQ(node->GetStagingProperties().GetPersp(), value);
 }

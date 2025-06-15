@@ -34,10 +34,10 @@ public:
     void TearDown() override;
 };
 
-void RSModifierNGTypeTest::SetUpTestCase() {}
-void RSModifierNGTypeTest::TearDownTestCase() {}
-void RSModifierNGTypeTest::SetUp() {}
-void RSModifierNGTypeTest::TearDown() {}
+void RSModifierNGTest::SetUpTestCase() {}
+void RSModifierNGTest::TearDownTestCase() {}
+void RSModifierNGTest::SetUp() {}
+void RSModifierNGTest::TearDown() {}
 
 /**
  * @tc.name: RSDisplayListModifierUpdaterTest

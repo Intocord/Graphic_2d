@@ -102,8 +102,8 @@ HWTEST_F(RSBackgroundFilterModifierNGTypeTest, BackgroundBlurRadiusXYTest, TestS
 {
     modifier->SetBackgroundBlurRadiusX(3.3f);
     modifier->SetBackgroundBlurRadiusY(4.4f);
-    EXPECT_FLOAT_EQ(modifier->SetBackgroundBlurRadiusX(), 3.3f);
-    EXPECT_FLOAT_EQ(modifier->SetBackgroundBlurRadiusY(), 4.4f);
+    EXPECT_FLOAT_EQ(modifier->GetBackgroundBlurRadiusX(), 3.3f);
+    EXPECT_FLOAT_EQ(modifier->GetBackgroundBlurRadiusY(), 4.4f);
 }
 
 HWTEST_F(RSBackgroundFilterModifierNGTypeTest, BgBlurDisableSystemAdaptationTest, TestSize.Level1)

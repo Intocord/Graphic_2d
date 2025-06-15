@@ -24,7 +24,7 @@
 #include "message_parcel.h"
 
 #include "common/rs_vector4.h"
-#include "modifier_ng/appearance/rs_border_modifier.h"
+#include "modifier_ng/geometry/rs_transform_modifier.h"
 
 using namespace testing;
 using namespace testing::ext;

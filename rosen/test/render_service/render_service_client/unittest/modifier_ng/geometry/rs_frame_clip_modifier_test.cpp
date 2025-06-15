@@ -21,41 +21,38 @@
 
 #include "gtest/gtest.h"
 #include "gtest/hwext/gtest-tag.h"
+#include "message_parcel.h"
 
-#include "modifier_ng/geometry/rs_bounds_clip_render_modifier.h"
-#include "property/rs_properties.h"
+#include "common/rs_vector4.h"
+#include "modifier_ng/geometry/rs_frame_clip_modifier.h"
 
 using namespace testing;
 using namespace testing::ext;
 using namespace OHOS::Rosen::ModifierNG;
 
 namespace OHOS::Rosen {
-class RSFramClipRenderModifierNGTypeTest : public testing::Test {
+class RSFrameClipModifierNGTypeTest : public testing::Test {
 public:
-    static void SetUpTestCase() {};
-    static void TearDownTestCase() {};
-    void SetUp() override {};
-    void TearDown() override {};
+    static void SetUpTestCase() {}
+    static void TearDownTestCase() {}
+    void SetUp() override {}
+    void TearDown() override {}
 };
 
 /**
- * @tc.name: RSFramClipRenderModifierTest
- * @tc.desc: ResetProperties & GetType
+ * @tc.name: RSFrameClipModifierTest
+ * @tc.desc: Test Set/Get functions of RSFrameClipModifier
  * @tc.type: FUNC
  */
-HWTEST_F(RSFramClipRenderModifierNGTypeTest, RSFramClipRenderModifierTest, TestSize.Level1)
+HWTEST_F(RSFrameClipModifierNGTypeTest, RSFrameClipModifierTest, TestSize.Level1)
 {
-    RSFramClipRenderModifier modifier;
-    RSProperties properties;
-    modifier.ResetProperties(properties);
-
-    EXPECT_EQ(modifier.GetType(), ModifierNG::RSModifierType::CLIP_TO_FRAME);
-
-    Drawing::Canvas canvas;
-    RSPaintFilterCanvas filterCanvas(&canvas);
-    modifier.Apply(&filterCanvas, properties);
-
-    EXPECT_EQ(properties.GetClipToFrame(), false);
-    EXPECT_EQ(properties.GetFrameGravity(), Gravity::DEFAULT);
+    std::shared_ptr<ModifierNG::RSFrameClipModifier> modifier = std::make_shared<ModifierNG::RSFrameClipModifier>();
+    modifier->MarkNodeDirty();
+    modifier->SetClipToFrame(true);
+    Vector4f customClipToFrame(1.0f, 1.0f, 1.0f, 1.0f);
+    modifier->SetCustomClipToFrame(customClipToFrame);
+    Gravity gravity = Gravity::LEFT;
+    modifier->SetFrameGravity(gravity);
+    EXPECT_EQ(modifier->GetType(), ModifierNG::RSModifierType::CLIP_TO_FRAME);
 }
 } // namespace OHOS::Rosen

@@ -24,7 +24,7 @@
 #include "message_parcel.h"
 
 #include "common/rs_vector4.h"
-#include "modifier_ng/appearance/rs_border_modifier.h"
+#include "modifier_ng/appearance/rs_compositing_filter_modifier.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -84,7 +84,7 @@ HWTEST_F(RSCompositingFilterModifierNGTypeTest, RSCompositingFilterModifierTest,
 
     Color colorBlendValue(16, 15, 14, 16);
     modifier->SetColorBlend(colorBlendValue);
-    EXPECT_EQ(modifier->GetColorBlend(), std::optional<float>(colorBlendValue));
+    EXPECT_EQ(modifier->GetColorBlend(), std::optional<Color>(colorBlendValue));
 
     float lightUpEffectDegreeValue = 1.2f;
     modifier->SetLightUpEffectDegree(lightUpEffectDegreeValue);
