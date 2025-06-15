@@ -368,7 +368,6 @@ HWTEST_F(RSNodeAnimateTest, RSNodeAnimateSupplementTest012, TestSize.Level1)
      */
     auto node = std::make_shared<RSNodeMock>(false);
     EXPECT_TRUE(node != nullptr);
-    node->RemoveModifier(nullptr);
     auto property = std::make_shared<RSAnimatableProperty<Vector4f>>(ANIMATION_START_BOUNDS);
     auto modifier = std::make_shared<RSBoundsModifier>(property);
     node->AddModifier(modifier);

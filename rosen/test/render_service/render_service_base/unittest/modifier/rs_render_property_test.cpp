@@ -305,7 +305,7 @@ HWTEST_F(RSRenderPropertyTest, OnChange001, TestSize.Level1)
     Parcel parcel;
     std::vector<std::shared_ptr<RSRenderPropertyBase>> props;
     props.push_back(std::make_shared<MockRSRenderProperty<Color>>());
-    
+
     const std::shared_ptr<RSRenderPropertyBase> val = nullptr;
     bool ret = RSMarshallingHelper::Marshalling(parcel, val);
     ASSERT_TRUE(ret);
@@ -469,7 +469,7 @@ HWTEST_F(RSRenderPropertyTest, RSRenderPropertyOnUnmarshalling001, TestSize.Leve
     parcel.WriteInt32(expectId);
     parcel.WriteInt32(expectValue);
 
-    bool result = RSRenderProperty<int>::OnUnmarshalling(parcel, val);
+    bool result = RSRenderProperty<int>::onUnmarshalling(parcel, val);
     EXPECT_TRUE(result);
     EXPECT_NE(val, nullptr);
     auto prop = std::static_pointer_cast<RSRenderProperty<int>>(val);
@@ -488,7 +488,7 @@ HWTEST_F(RSRenderPropertyTest, RSRenderPropertyOnUnmarshalling002, TestSize.Leve
     Parcel parcel;
     std::shared_ptr<RSRenderPropertyBase> val;
 
-    bool result = RSRenderProperty<int>::OnUnmarshalling(parcel, val);
+    bool result = RSRenderProperty<int>::onUnmarshalling(parcel, val);
     EXPECT_FALSE(result);
     EXPECT_EQ(val, nullptr);
 }
@@ -506,7 +506,7 @@ HWTEST_F(RSRenderPropertyTest, RSRenderPropertyOnUnmarshalling003, TestSize.Leve
     int32_t expectId = 42;
     parcel.WriteInt32(expectId);
 
-    bool result = RSRenderProperty<int>::OnUnmarshalling(parcel, val);
+    bool result = RSRenderProperty<int>::onUnmarshalling(parcel, val);
     EXPECT_FALSE(result);
     EXPECT_EQ(val, nullptr);
 }
@@ -528,7 +528,7 @@ HWTEST_F(RSRenderPropertyTest, RSRenderAnimatablePropertyOnUnmarshalling001, Tes
     parcel.WriteFloat(expectValue);
     parcel.WriteUint8(expectedUnit);
 
-    bool result = RSRenderAnimatableProperty<float>::OnUnmarshalling(parcel, val);
+    bool result = RSRenderAnimatableProperty<float>::onUnmarshalling(parcel, val);
     EXPECT_TRUE(result);
     EXPECT_NE(val, nullptr);
     auto prop = std::static_pointer_cast<RSRenderAnimatableProperty<float>>(val);
@@ -548,7 +548,7 @@ HWTEST_F(RSRenderPropertyTest, RSRenderAnimatablePropertyOnUnmarshalling002, Tes
     Parcel parcel;
     std::shared_ptr<RSRenderPropertyBase> val;
 
-    bool result = RSRenderAnimatableProperty<float>::OnUnmarshalling(parcel, val);
+    bool result = RSRenderAnimatableProperty<float>::onUnmarshalling(parcel, val);
     EXPECT_FALSE(result);
     EXPECT_EQ(val, nullptr);
 }
@@ -566,7 +566,7 @@ HWTEST_F(RSRenderPropertyTest, RSRenderAnimatablePropertyOnUnmarshalling003, Tes
     int32_t expectId = 42;
     parcel.WriteInt32(expectId);
 
-    bool result = RSRenderAnimatableProperty<float>::OnUnmarshalling(parcel, val);
+    bool result = RSRenderAnimatableProperty<float>::onUnmarshalling(parcel, val);
     EXPECT_FALSE(result);
     EXPECT_EQ(val, nullptr);
 }
@@ -586,7 +586,7 @@ HWTEST_F(RSRenderPropertyTest, RSRenderAnimatablePropertyOnUnmarshalling004, Tes
     parcel.WriteInt32(expectId);
     parcel.WriteFloat(expectValue);
 
-    bool result = RSRenderAnimatableProperty<float>::OnUnmarshalling(parcel, val);
+    bool result = RSRenderAnimatableProperty<float>::onUnmarshalling(parcel, val);
     EXPECT_FALSE(result);
     EXPECT_EQ(val, nullptr);
 }
