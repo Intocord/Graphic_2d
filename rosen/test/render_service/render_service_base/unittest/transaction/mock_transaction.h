@@ -25,8 +25,8 @@ namespace Rosen {
 namespace Mock {
 class MockCallback : public RSITransactionCallback {
 public:
-    MockCallback();
-    ~MockCallback() override;
+    MockCallback() {};
+    ~MockCallback() override {};
     MOCK_METHOD(GSError, GoBackground, (uint64_t queueId), (override));
     MOCK_METHOD(GSError, OnCompleted, (const OnCompletedRet& ret), (override));
     MOCK_METHOD(GSError, OnDropBuffers, (const OnDropBuffersRet& ret), (override));
@@ -41,8 +41,8 @@ public:
 // Mock listener，用于捕获事件
 class MockListener : public IBufferConsumerListener {
 public:
-    MockListener();
-    ~MockListener() override;
+    MockListener() {};
+    ~MockListener() override {};
     MOCK_METHOD(void, OnBufferAvailable, (), (override));
     MOCK_METHOD(void, OnTunnelHandleChange, (), (override));
     MOCK_METHOD(void, OnGoBackground, (), ());

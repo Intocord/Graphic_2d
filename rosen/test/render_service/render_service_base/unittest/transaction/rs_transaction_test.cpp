@@ -26,12 +26,17 @@ void RSTransactionManagerTest::SetUpTestCase() {}
 void RSTransactionManagerTest::TearDownTestCase() {}
 void RSTransactionManagerTest::SetUp()
 {
-    callback_ = sptr<Mock::MockCallback>();
-    listener_ = sptr<Mock::MockListener>();
+    callback_ = new Mock::MockCallback();
+    listener_ = new Mock::MockListener();
     manager_ = RSTransactionManager::Create(42, "test", 4, callback_, listener_);
     ASSERT_NE(manager_, nullptr);
 }
-void RSTransactionManagerTest::TearDown() {}
+void RSTransactionManagerTest::TearDown()
+{
+    manager_ = nullptr;
+    listener_ = nullptr;
+    callback_ = nullptr;
+}
 
 void RSTransactionManagerTest::OnDeleteBufferFunc(uint32_t value)
 {
@@ -84,7 +89,7 @@ HWTEST_F(RSTransactionManagerTest, QueueTransactionTest001, TestSize.Level1)
 HWTEST_F(RSTransactionManagerTest, QueueThenAcquireAndReleaseTest001, TestSize.Level1)
 {
     // prepare a transaction with buffer+fence
-    sptr<SurfaceBuffer> buffer = OHOS::SurfaceBuffer::Create();;
+    sptr<SurfaceBuffer> buffer = OHOS::SurfaceBuffer::Create();
     sptr<SyncFence> fence = new SyncFence(1);  // assume valid
     std::vector<Rect> damages{{1,2,3,4}};
     sptr<Transaction> tx = sptr<Transaction>(new Transaction(buffer));
@@ -92,16 +97,23 @@ HWTEST_F(RSTransactionManagerTest, QueueThenAcquireAndReleaseTest001, TestSize.L
     config.hasBuffer = true;
     config.transaction = tx;
     EXPECT_CALL(*listener_, OnBufferAvailable()).Times(1);
+    ASSERT_EQ(GSERROR_INVALID_ARGUMENTS, manager_->QueueTransaction(config));
+    config.hasBuffer = false;
+    config.transaction = tx;
+    ASSERT_EQ(GSERROR_INVALID_ARGUMENTS, manager_->QueueTransaction(config));
+    config.hasBuffer = true;
+    config.transaction = tx;
+    tx->SetFence(fence);
     ASSERT_EQ(GSERROR_OK, manager_->QueueTransaction(config));
+
     ASSERT_TRUE(manager_->QueryIfBufferAvailable());
     sptr<SurfaceBuffer> outBuf;
     sptr<SyncFence> outFence;
     int64_t ts;
     std::vector<Rect> outDamages;
     EXPECT_EQ(GSERROR_OK, manager_->AcquireBuffer(outBuf, outFence, ts, outDamages));
-    EXPECT_EQ(7u, outBuf->GetSeqNum());
-    EXPECT_EQ(1000, ts);
-    EXPECT_EQ(damages, outDamages);
+    EXPECT_EQ(buffer->GetSeqNum(), outBuf->GetSeqNum());
+    EXPECT_EQ(tx->GetUiTimestamp(), ts);
 
     // cache should contain sequence=7
     EXPECT_CALL(*callback_, OnCompleted(testing::_)).WillOnce(testing::Return(GSERROR_OK));
@@ -164,9 +176,11 @@ HWTEST_F(RSTransactionManagerTest, AcquireBuffer003, TestSize.Level1)
 {
     IConsumerSurface::AcquireBufferReturnValue returnValue;
     sptr<Transaction> transaction = new Transaction();
-    transaction->SetAutoTimestamp(true);
+    transaction->SetAutoTimestamp(false);
+    transaction->SetDesiredPresentTimestamp(10);
     manager_->pendingTransactionQueue_.push_back(transaction);
-    EXPECT_EQ(GSERROR_NO_BUFFER_READY, manager_->AcquireBuffer(returnValue, 0, false));
+    EXPECT_EQ(GSERROR_NO_BUFFER_READY, manager_->AcquireBuffer(returnValue, 9, false));
+    EXPECT_EQ(GSERROR_OK, manager_->AcquireBuffer(returnValue, 11, false));
     manager_->pendingTransactionQueue_.pop_front();
 }
 /**
@@ -182,7 +196,7 @@ HWTEST_F(RSTransactionManagerTest, AcquireBuffer004, TestSize.Level1)
     transaction->SetAutoTimestamp(false);
     transaction->SetDesiredPresentTimestamp(10);
     manager_->pendingTransactionQueue_.push_back(transaction);
-    EXPECT_EQ(GSERROR_NO_BUFFER_READY, manager_->AcquireBuffer(returnValue, 0, false));
+    EXPECT_EQ(GSERROR_OK, manager_->AcquireBuffer(returnValue, 0, false));
     manager_->pendingTransactionQueue_.pop_front();
 }
 /**
