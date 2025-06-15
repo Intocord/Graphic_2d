@@ -48,7 +48,9 @@ RSTransactionManager::RSTransactionManager(uint64_t uniqueId, std::string name, 
     sptr<RSITransactionCallback> transactionCallback, sptr<IBufferConsumerListener> transactionListener)
     : mutex_(), uniqueId_(uniqueId), name_(std::move(name)), maxQueueSize_(maxQueueSize),
       transactionCallback_(transactionCallback), transactionListener_(transactionListener)
-{}
+{
+    pendingTransactionQueue_.reserve(maxQueueSize);
+}
 
 RSTransactionManager::~RSTransactionManager()
 {
@@ -195,7 +197,7 @@ GSError RSTransactionManager::AcquireBuffer(AcquireBufferReturnValue& returnValu
                 name_.c_str(), uniqueId_, (*iterTransaction)->GetBufferSeqNum(), frontDesiredPresentTimestamp,
                 expectPresentTimestamp);
             dropBuffers.emplace_back(frontTransaction->GetBufferSeqNum());
-            pendingTransactionQueue_.pop_front();
+            pendingTransactionQueue_.erase(pendingTransactionQueue_.begin());
             iterTransaction--;
             frontDesiredPresentTimestamp = curDesiredPresentTimestamp;
             frontIsAutoTimestamp = (*iterTransaction)->GetAutoTimestamp();
@@ -268,7 +270,7 @@ sptr<Transaction> RSTransactionManager::AcquireBufferLocked()
         return nullptr;
     }
     sptr<Transaction> transaction = pendingTransactionQueue_.front();
-    pendingTransactionQueue_.pop_front();
+    pendingTransactionQueue_.erase(pendingTransactionQueue_.begin());
     transaction->SetlastAcquireTime(std::chrono::duration_cast<std::chrono::nanoseconds>(
         std::chrono::steady_clock::now().time_since_epoch()).count());
     RS_TRACE_NAME_FMT("AcquireBuffer success, buffer sequence: %u, desirePresentTimestamp: %" PRId64
