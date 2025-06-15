@@ -399,7 +399,8 @@ public:
         }
         // a protected node not on the tree need to release buffer when producer produce buffers
         // release buffer in ReleaseSelfDrawingNodeBuffer function
-        if ((specialLayerManager_.Find(SpecialLayerType::PROTECTED) || isHardwareEnableHint_) && IsOnTheTree()) {
+        // isForcedClipHole: for tv product, force clip hole in tvplayer
+        if ((specialLayerManager_.Find(SpecialLayerType::PROTECTED) || isForcedClipHole()) && IsOnTheTree()) {
             constexpr float DRM_MIN_ALPHA = 0.1f;
             return GetGlobalAlpha() < DRM_MIN_ALPHA; // if alpha less than 0.1, drm layer display black background.
         }
@@ -693,6 +694,8 @@ public:
 
     void IncreaseWideColorGamutNum();
     void ReduceWideColorGamutNum();
+
+    bool IsHdrEffectColorGamut() const;
 
     const std::shared_ptr<RSDirtyRegionManager>& GetDirtyManager() const;
     std::shared_ptr<RSDirtyRegionManager> GetCacheSurfaceDirtyManager() const;
@@ -1635,6 +1638,9 @@ private:
     void UpdateChildHardwareEnabledNode(NodeId id, bool isOnTree);
     std::unordered_set<NodeId> GetAllSubSurfaceNodeIds() const;
     bool IsCurFrameSwitchToPaint();
+
+    bool isForcedClipHole() const;
+
 #ifdef ENABLE_FULL_SCREEN_RECONGNIZE
     void SendSurfaceNodeTreeStatus(bool onTree);
     void SendSurfaceNodeBoundChange();
@@ -1759,6 +1765,7 @@ private:
     int hdrPhotoNum_ = 0;
     // Count the number of hdr UI components. If hdrUIComponentNum_ > 0, it means there are hdr UI components
     int hdrUIComponentNum_ = 0;
+    int hdrEffectNum_ = 0;
     int wideColorGamutNum_ = 0;
     int32_t offsetX_ = 0;
     int32_t offsetY_ = 0;

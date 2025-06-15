@@ -22,7 +22,7 @@
 #include "gtest/gtest.h"
 #include "gtest/hwext/gtest-tag.h"
 
-#include "modifier_ng/appearance/rs_alpha_modifier.h"
+#include "modifier_ng/appearance/rs_background_filter_modifier.h"
 
 using namespace testing::ext;
 using namespace OHOS::Rosen::ModifierNG;
@@ -31,10 +31,10 @@ namespace OHOS::Rosen::ModifierNG {
 class RSBackgroundFilterModifierNGTypeTest : public testing::Test {
 public:
     std::shared_ptr<ModifierNG::RSBackgroundFilterModifier> modifier = std::make_shared<ModifierNG::RSBackgroundFilterModifier>();
-    static void SetUpTestCase() {};
-    static void TearDownTestCase() {};
-    void SetUp() override {};
-    void TearDown() override {};
+    static void SetUpTestCase() {}
+    static void TearDownTestCase() {}
+    void SetUp() override {}
+    void TearDown() override {}
 };
 
 HWTEST_F(RSBackgroundFilterModifierNGTypeTest, SystemBarEffectTest, TestSize.Level1)

@@ -59,7 +59,7 @@ HWTEST_F(RSOutlineModifierNGTypeTest, RSOutlineModifierTest, TestSize.Level1)
     modifier->SetOutlineWidth(width);
     EXPECT_EQ(modifier->GetOutlineWidth(), width);
 
-    uint32_t style = { 1, 2, 3, 4 };
+    Vector4<uint32_t> style = { 1, 2, 3, 4 };
     modifier->SetOutlineStyle(style);
     EXPECT_EQ(modifier->GetOutlineStyle(), style);
 

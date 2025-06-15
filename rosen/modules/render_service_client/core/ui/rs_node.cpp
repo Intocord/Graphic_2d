@@ -3178,6 +3178,17 @@ void RSNode::SetEnableHDREffect(bool enableHdrEffect)
     AddCommand(command, IsRenderServiceNode());
 }
 
+void RSNode::SetEnableHDREffect(bool enableHdrEffect)
+{
+    if (enableHdrEffect_ == enableHdrEffect) {
+        return;
+    }
+    ROSEN_LOGD("RSNode::SetEnableHDREffect enableHdrEffect=%{public}d", static_cast<int>(enableHdrEffect));
+    enableHdrEffect_ = enableHdrEffect;
+    std::unique_ptr<RSCommand> command = std::make_unique<RSSetEnableHDREffect>(GetId(), enableHdrEffect);
+    AddCommand(command, IsRenderServiceNode());
+}
+
 void RSNode::SetUseShadowBatching(bool useShadowBatching)
 {
 #if defined(MODIFIER_NG)

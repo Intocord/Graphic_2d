@@ -30,10 +30,10 @@ using namespace OHOS::Rosen::ModifierNG;
 namespace OHOS::Rosen::ModifierNG {
 class RSBehindWindowFilterModifierTest : public testing::Test {
 public:
-    static void SetUpTestCase() {};
-    static void TearDownTestCase() {};
-    void SetUp() override {};
-    void TearDown() override {};
+    static void SetUpTestCase() {}
+    static void TearDownTestCase() {}
+    void SetUp() override {}
+    void TearDown() override {}
 };
 
 HWTEST_F(RSBehindWindowFilterModifierTest, SetAndGetBehindWindowFilterRadiusTest, TestSize.Level1)
