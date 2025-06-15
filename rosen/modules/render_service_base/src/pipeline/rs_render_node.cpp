@@ -2652,7 +2652,7 @@ void RSRenderNode::ApplyAlphaAndBoundsGeometry(RSPaintFilterCanvas& canvas)
 void RSRenderNode::ProcessTransitionBeforeChildren(RSPaintFilterCanvas& canvas)
 {
     DrawPropertyDrawable(RSDrawableSlot::SAVE_ALL, canvas);
-    node.ApplyAlphaAndBoundsGeometry(*canvas_);
+    ApplyAlphaAndBoundsGeometry(canvas);
     DrawPropertyDrawable(RSDrawableSlot::MASK, canvas);
 }
 

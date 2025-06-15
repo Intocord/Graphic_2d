@@ -141,7 +141,7 @@ void RSCanvasRenderNode::Process(const std::shared_ptr<RSNodeVisitor>& visitor)
 void RSCanvasRenderNode::ProcessTransitionBeforeChildren(RSPaintFilterCanvas& canvas)
 {
     DrawPropertyDrawable(RSDrawableSlot::SAVE_ALL, canvas);
-    node.ApplyAlphaAndBoundsGeometry(*canvas_);
+    ApplyAlphaAndBoundsGeometry(canvas);
     DrawPropertyDrawable(RSDrawableSlot::MASK, canvas);
 }
 
@@ -201,13 +201,13 @@ void RSCanvasRenderNode::ProcessRenderBeforeChildren(RSPaintFilterCanvas& canvas
     auto parent = GetParent().lock();
     if (parent && parent->GetRenderProperties().GetUseShadowBatching()) {
         DrawPropertyDrawable(RSDrawableSlot::SAVE_ALL, canvas);
-        node.ApplyAlphaAndBoundsGeometry(*canvas_);
+        ApplyAlphaAndBoundsGeometry(canvas);
         DrawPropertyDrawableRange(RSDrawableSlot::MASK, RSDrawableSlot::ENV_FOREGROUND_COLOR, canvas);
         // Just need to skip RSPropertyDrawableSlot::SHADOW
         DrawPropertyDrawableRange(RSDrawableSlot::FOREGROUND_FILTER, RSDrawableSlot::CUSTOM_CLIP_TO_FRAME, canvas);
     } else {
         DrawPropertyDrawable(RSDrawableSlot::SAVE_ALL, canvas);
-        node.ApplyAlphaAndBoundsGeometry(*canvas_);
+        ApplyAlphaAndBoundsGeometry(canvas);
         DrawPropertyDrawableRange(RSDrawableSlot::MASK, RSDrawableSlot::CUSTOM_CLIP_TO_FRAME, canvas);
     }
 }
@@ -260,7 +260,7 @@ void RSCanvasRenderNode::InternalDrawContent(RSPaintFilterCanvas& canvas, bool n
 
     if (needApplyMatrix) {
         DrawPropertyDrawable(RSDrawableSlot::SAVE_ALL, canvas);
-        node.ApplyAlphaAndBoundsGeometry(*canvas_);
+        ApplyAlphaAndBoundsGeometry(canvas);
         DrawPropertyDrawableRange(RSDrawableSlot::MASK, RSDrawableSlot::CONTENT_STYLE, canvas);
     } else {
         DrawPropertyDrawableRange(RSDrawableSlot::OUTLINE, RSDrawableSlot::CONTENT_STYLE, canvas);
