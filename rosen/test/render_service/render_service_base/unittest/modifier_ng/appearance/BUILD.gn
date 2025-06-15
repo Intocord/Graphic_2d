@@ -22,9 +22,23 @@ ohos_unittest("RSRenderServiceAppearanceModifierNGTest") {
     defines = [ "USE_ROSEN_DRAWING" ]
   }
   sources = [
-    "rs_modifier_ng_type_test.cpp",
-    "rs_render_modifier_ng_test.cpp",
-    "rs_render_modifier_utils_test.cpp",
+    "rs_alpha_render_modifier_test.cpp",
+    "rs_background_filter_render_modifier_test.cpp",
+    "rs_behind_window_filter_render_modifier_test.cpp",
+    "rs_blend_render_modifier_test.cpp",
+    "rs_border_render_modifier_test.cpp",
+    "rs_compositing_filter_render_modifier_test.cpp",
+    "rs_dynamic_light_up_render_modifier_test.cpp",
+    "rs_foreground_filter_render_modifier_test.cpp",
+    "rs_hdr_brightness_render_modifier_test.cpp",
+    "rs_mask_render_modifier_test.cpp",
+    "rs_outline_render_modifier_test.cpp",
+    "rs_particle_effect_render_modifier_test.cpp",
+    "rs_pixel_stretch_render_modifier_test.cpp",
+    "rs_point_light_render_modifier_test.cpp",
+    "rs_shadow_render_modifier_test.cpp",
+    "rs_use_effect_render_modifier_test.cpp",
+    "rs_visibility_render_modifier_test.cpp",
   ]
 
   configs = [

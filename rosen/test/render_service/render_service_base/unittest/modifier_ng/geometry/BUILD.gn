@@ -22,9 +22,11 @@ ohos_unittest("RSRenderServiceGeometryModifierNGTest") {
     defines = [ "USE_ROSEN_DRAWING" ]
   }
   sources = [
-    "rs_modifier_ng_type_test.cpp",
-    "rs_render_modifier_ng_test.cpp",
-    "rs_render_modifier_utils_test.cpp",
+    "rs_bounds_clip_render_modifier_test.cpp",
+    "rs_bounds_render_modifier_test.cpp",
+    "rs_frame_clip_render_modifier_test.cpp",
+    "rs_frame_render_modifier_test.cpp",
+    "rs_transform_render_modifier_test.cpp",
   ]
 
   configs = [

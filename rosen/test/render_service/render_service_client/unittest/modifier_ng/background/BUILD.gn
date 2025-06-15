@@ -22,9 +22,9 @@ ohos_unittest("RSRenderServiceClientBackgroundModifierNGTest") {
     defines = [ "USE_ROSEN_DRAWING" ]
   }
   sources = [
-    "rs_modifier_ng_type_test.cpp",
-    "rs_render_modifier_ng_test.cpp",
-    "rs_render_modifier_utils_test.cpp",
+    "rs_background_color_modifier_test.cpp",
+    "rs_background_image_modifier_test.cpp",
+    "rs_background_shader_modifier_test.cpp",
   ]
 
   configs = [
