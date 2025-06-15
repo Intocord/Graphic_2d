@@ -245,7 +245,7 @@ bool SkiaImage::BuildFromCompressed(GPUContext& gpuContext, const std::shared_pt
     }
 #ifdef USE_M133_SKIA
     skiaImage_ = SkImages::TextureFromCompressedTextureData(grContext_.get(), skData, width, height,
-        static_cast<SkTextureCompressionType>(type), skgpu::Mipmapped::kNo, GrProtected::kNo);
+        static_cast<SkTextureCompressionType>(type), skgpu::Mipmapped::kNo, GrProtected::kNo, skColorSpace);
 #else
     skiaImage_ = SkImage::MakeTextureFromCompressed(grContext_.get(),
         skData, width, height, static_cast<SkImage::CompressionType>(type),
@@ -564,11 +564,6 @@ std::shared_ptr<Data> SkiaImage::EncodeToData(EncodedImageFormat encodedImageFor
     }
 #ifdef USE_M133_SKIA
     auto grContext = as_IB(skiaImage_.get())->directContext();
-    if (!grContext) {
-        LOGD("SkiaImage::EncodeToData failed, grContext is null!");
-        return nullptr;
-    }
-
     sk_sp<SkData> skData = nullptr;
     if (encodedImageFormat == EncodedImageFormat::PNG) {
         SkPngEncoder::Options options;
@@ -654,9 +649,7 @@ bool SkiaImage::IsOpaque() const
 
 void SkiaImage::HintCacheGpuResource() const
 {
-#ifndef USE_M133_SKIA
     as_IB(skiaImage_.get())->hintCacheGpuResource();
-#endif
 }
 
 const sk_sp<SkImage> SkiaImage::GetImage() const
