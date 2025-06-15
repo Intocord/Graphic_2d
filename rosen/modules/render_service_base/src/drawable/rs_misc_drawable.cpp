@@ -239,9 +239,9 @@ bool RSCustomModifierDrawable::OnUpdate(const RSRenderNode& node)
             stagingDrawCmdListVec_.emplace_back(cmd);
         }
     } else {
-        for (const auto& modifier : itr->second) {
-            auto property =
-                std::static_pointer_cast<RSRenderProperty<Drawing::DrawCmdListPtr>>(modifier->GetProperty());
+        for (const auto& modifier : modifiersVec) {
+            auto property = std::static_pointer_cast<RSRenderProperty<Drawing::DrawCmdListPtr>>(
+                modifier->GetProperty());
             if (const auto& drawCmdList = property->GetRef()) {
                 if (drawCmdList->GetWidth() > 0 && drawCmdList->GetHeight() > 0) {
                     stagingDrawCmdListVec_.push_back(drawCmdList);
