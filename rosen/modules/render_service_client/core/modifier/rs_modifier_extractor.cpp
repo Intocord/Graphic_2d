@@ -522,11 +522,7 @@ std::shared_ptr<RSPath> RSModifierExtractor::GetShadowPath() const
 
 int RSModifierExtractor::GetShadowMask() const
 {
-#if defined(MODIFIER_NG)
-    GET_PROPERTY_FROM_MODIFIERS_NG(std::shared_ptr<RSPath>, SHADOW, SHADOW_PATH, nullptr, =);
-#else
-    GET_PROPERTY_FROM_MODIFIERS_EQRETURN(std::shared_ptr<RSPath>, SHADOW_PATH, nullptr, =);
-#endif
+    GET_PROPERTY_FROM_MODIFIERS_EQRETURN(int, SHADOW_MASK, SHADOW_MASK_STRATEGY::MASK_NONE, =);
 }
 
 bool RSModifierExtractor::GetShadowIsFilled() const
