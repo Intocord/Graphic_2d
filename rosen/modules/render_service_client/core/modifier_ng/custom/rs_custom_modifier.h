@@ -53,6 +53,16 @@ public:
         return true;
     }
 
+    int16_t GetIndex() const
+    {
+        return index_;
+    }
+
+    void SetIndex(int16_t index)
+    {
+        index_ = index;
+    }
+
 protected:
     std::shared_ptr<RSRenderModifier> CreateRenderModifier() override
     {
@@ -64,7 +74,9 @@ protected:
         Draw(ctx);
         auto drawCmdList = RSCustomModifierHelper::FinishDrawing(ctx);
         Setter<RSProperty, std::shared_ptr<Drawing::DrawCmdList>>(GetInnerPropertyType(), drawCmdList);
-        return RSModifier::CreateRenderModifier();
+        auto renderModifier = RSModifier::CreateRenderModifier();
+        renderModifier->SetIndex(index_);
+        return renderModifier;
     }
 
     virtual RSPropertyType GetInnerPropertyType() const
@@ -107,6 +119,7 @@ protected:
 private:
     bool lastDrawCmdListEmpty_ = false;
     bool noNeedUICaptured_ = false;
+    int16_t index_ = 0;
 
     friend class OHOS::Rosen::RSNode;
     friend class OHOS::Rosen::RSModifierManager;
