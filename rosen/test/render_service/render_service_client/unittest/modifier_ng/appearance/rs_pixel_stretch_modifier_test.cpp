@@ -49,7 +49,7 @@ HWTEST_F(RSPixelStretchModifierNGTypeTest, RSPixelStretchModifierTest, TestSize.
 
     std::shared_ptr<ModifierNG::RSPixelStretchModifier> modifier = std::make_shared<ModifierNG::RSPixelStretchModifier>();
 
-    EXPECT_EQ(modifier->GetType(), ModifierNG::RSModifierType::PARTICLE_EFFECT);
+    EXPECT_EQ(modifier->GetType(), ModifierNG::RSModifierType::PIXEL_STRETCH);
 
     Vector4f pixelStretchSize(1.0f, 2.0f, 3.0f, 4.0f);
     modifier->SetPixelStretchSize(pixelStretchSize);
@@ -62,5 +62,6 @@ HWTEST_F(RSPixelStretchModifierNGTypeTest, RSPixelStretchModifierTest, TestSize.
     Vector4f pixelStretchPercent(0.1f, 0.2f, 0.3f, 0.4f);
     modifier->SetPixelStretchPercent(pixelStretchPercent);
     EXPECT_EQ(modifier->GetPixelStretchPercent(), pixelStretchPercent);
+
 }
 } // namespace OHOS::Rosen
