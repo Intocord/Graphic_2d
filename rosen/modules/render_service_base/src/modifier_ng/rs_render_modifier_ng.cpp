@@ -226,6 +226,9 @@ bool RSRenderModifier::Marshalling(Parcel& parcel) const
         ret = RSMarshallingHelper::Marshalling(parcel, id_);
     }
     if (ret) {
+        ret = RSMarshallingHelper::Marshalling(parcel, index_);
+    }
+    if (ret) {
         ret = RSMarshallingHelper::Marshalling(parcel, properties_);
     }
     return ret;
@@ -243,6 +246,7 @@ RSRenderModifier* RSRenderModifier::Unmarshalling(Parcel& parcel)
     }
     RSRenderModifier* ret = constructor();
     if (!RSMarshallingHelper::Unmarshalling(parcel, ret->id_) ||
+        !RSMarshallingHelper::Unmarshalling(parcel, ret->index_) ||
         !RSMarshallingHelper::Unmarshalling(parcel, ret->properties_)) {
         delete ret;
         return nullptr;

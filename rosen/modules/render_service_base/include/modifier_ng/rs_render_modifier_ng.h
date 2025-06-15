@@ -131,6 +131,16 @@ public:
         return size;
     }
 
+    int16_t GetIndex() const
+    {
+        return index_;
+    }
+
+    void SetIndex(int16_t index)
+    {
+        index_ = index;
+    }
+
     template<typename T>
     static std::shared_ptr<RSRenderModifier> MakeRenderModifier(RSModifierType modifierType,
         const std::shared_ptr<RSRenderProperty<T>>& property, ModifierId id = 0,
@@ -164,6 +174,7 @@ protected:
     ModifierId id_ = 0;
     bool dirty_ = true;
     std::weak_ptr<RSRenderNode> target_;
+    int16_t index_ = 0;
 
     // sub-class should not directly access properties_, use GetPropertyValue instead
     std::map<RSPropertyType, std::shared_ptr<RSRenderPropertyBase>> properties_;

@@ -172,6 +172,12 @@ bool RSCustomModifierDrawable::OnUpdate(const RSRenderNode& node)
         return false;
     }
 
+    std::vector<std::shared_ptr<ModifierNG::RSRenderModifier>> modifiersVec(
+        customModifiers.begin(), customModifiers.end());
+    std::stable_sort(
+        modifiersVec.begin(), modifiersVec.end(), [](const auto& modifierA, const auto& modifierB) -> bool {
+            return modifierA->GetIndex() < modifierB->GetIndex();
+        });
     stagingGravity_ = node.GetRenderProperties().GetFrameGravity();
     stagingIsCanvasNode_ = node.IsInstanceOf<RSCanvasRenderNode>() && !node.IsInstanceOf<RSCanvasDrawingRenderNode>();
     // regenerate stagingDrawCmdList_
@@ -189,7 +195,7 @@ bool RSCustomModifierDrawable::OnUpdate(const RSRenderNode& node)
             stagingDrawCmdListVec_.emplace_back(cmd);
         }
     } else {
-        for (const auto& modifier : customModifiers) {
+        for (const auto& modifier : modifiersVec) {
             auto propertyType = ModifierNG::ModifierTypeConvertor::GetPropertyType(modifierTypeNG_);
             auto drawCmdList = modifier->Getter<Drawing::DrawCmdListPtr>(propertyType, nullptr);
             if (drawCmdList == nullptr || drawCmdList->IsEmpty()) {
