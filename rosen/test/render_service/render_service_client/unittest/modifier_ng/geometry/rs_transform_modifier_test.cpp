@@ -33,15 +33,15 @@ using namespace OHOS::Rosen::ModifierNG;
 namespace OHOS::Rosen {
 class RSTransformModifierNGTypeTest : public testing::Test {
 public:
-    static void SetUpTestCase() {};
-    static void TearDownTestCase() {};
-    void SetUp() override {};
-    void TearDown() override {};
+    static void SetUpTestCase() {}
+    static void TearDownTestCase() {}
+    void SetUp() override {}
+    void TearDown() override {}
 };
 
 /**
- * @tc.name: RSBorderModifierTest
- * @tc.desc: Test Set/Get functions of RSBorderModifier
+ * @tc.name: RSTransformModifierTest
+ * @tc.desc: Test Set/Get functions of RSTransformModifier
  * @tc.type: FUNC
  */
 HWTEST_F(RSTransformModifierNGTypeTest, RSTransformModifierTest, TestSize.Level1)

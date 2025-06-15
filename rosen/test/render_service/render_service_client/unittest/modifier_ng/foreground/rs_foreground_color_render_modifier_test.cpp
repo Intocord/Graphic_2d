@@ -33,15 +33,15 @@ using namespace OHOS::Rosen::ModifierNG;
 namespace OHOS::Rosen {
 class RSForegroundColorRenderModifierNGTypeTest : public testing::Test {
 public:
-    static void SetUpTestCase() {};
-    static void TearDownTestCase() {};
-    void SetUp() override {};
-    void TearDown() override {};
+    static void SetUpTestCase() {}
+    static void TearDownTestCase() {}
+    void SetUp() override {}
+    void TearDown() override {}
 };
 
 /**
  * @tc.name: RSForegroundColorRenderModifierTest
- * @tc.desc: Apply & GetType
+ * @tc.desc: Test Set/Get functions of RSForegroundColorModifier
  * @tc.type: FUNC
  */
 HWTEST_F(RSForegroundColorRenderModifierNGTypeTest, RSForegroundColorRenderModifierTest, TestSize.Level1)

@@ -46,7 +46,7 @@ public:
  */
 HWTEST_F(RSNodeModifierNGTypeTest, RSNodeModifierTest, TestSize.Level1)
 {
-    std::shared_ptr<ModifierNG::RSForegroundStyleModifier> modifier = std::make_shared<ModifierNG::RSForegroundStyleModifier>();
+    std::shared_ptr<ModifierNG::RSNodeModifier> modifier = std::make_shared<ModifierNG::RSNodeModifier>();
     EXPECT_EQ(modifier->GetType(), ModifierNG::RSModifierType::NODE_MODIFIER);
     EXPECT_EQ(modifier->GetInnerPropertyType(), ModifierNG::RSPropertyType::NODE_MODIFIER);
 
