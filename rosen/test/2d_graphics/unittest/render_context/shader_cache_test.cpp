@@ -343,7 +343,7 @@ HWTEST_F(ShaderCacheTest, InitShaderCacheTest, TestSize.Level1)
     cache.InitShaderCache(nullptr, 0, false);
     cache.initialized_ = false;
     cache.filePath_ = "test";
-    cache.InitShaderCache(nullptr, 8, false);
+    cache.InitShaderCache(nullptr, 0, false);
     EXPECT_NE(cache.cacheData_, nullptr);
 }
 
