@@ -53,7 +53,7 @@ void RSPixelStretchRenderModifierNGTypeTest::TearDown() {}
  */
 HWTEST_F(RSPixelStretchRenderModifierNGTypeTest, RSPixelStretchRenderModifierTest, TestSize.Level1)
 {
-    RSPixelStretchRenderModifier modifier;
+    ModifierNG::RSPixelStretchRenderModifier modifier;
     EXPECT_EQ(modifier.GetType(), ModifierNG::RSModifierType::PIXEL_STRETCH);
     RSProperties props;
     modifier.ResetProperties(props);

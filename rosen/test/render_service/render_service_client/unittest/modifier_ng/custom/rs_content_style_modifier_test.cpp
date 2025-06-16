@@ -46,7 +46,8 @@ public:
  */
 HWTEST_F(RSContentStyleModifierNGTypeTest, RSContentStyleModifierTest, TestSize.Level1)
 {
-    std::shared_ptr<ModifierNG::RSContentStyleModifier> modifier = std::make_shared<ModifierNG::RSContentStyleModifierTest>();
+    std::shared_ptr<ModifierNG::RSContentStyleModifier> modifier =
+        std::make_shared<ModifierNG::RSContentStyleModifier>();
     EXPECT_EQ(modifier->GetType(), ModifierNG::RSModifierType::CONTENT_STYLE);
     EXPECT_EQ(modifier->GetInnerPropertyType(), ModifierNG::RSPropertyType::CONTENT_STYLE);
 

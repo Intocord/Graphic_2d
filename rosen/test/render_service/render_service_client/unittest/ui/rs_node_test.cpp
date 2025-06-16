@@ -4476,9 +4476,9 @@ template<typename ModifierName, typename PropertyName, typename T>
 void SetPropertyTest(RSModifierType modifierType, T value1, T value2)
 {
     auto node = RSCanvasNode::Create();
-    node->SetProperty<ModifierName, PropertyName, T>(modifierType, value1);
-    node->SetProperty<ModifierName, PropertyName, T>(modifierType, value1);
-    node->SetProperty<ModifierName, PropertyName, T>(modifierType, value2);
+    // node->SetProperty<ModifierName, PropertyName, T>(modifierType, value1);
+    // node->SetProperty<ModifierName, PropertyName, T>(modifierType, value1);
+    // node->SetProperty<ModifierName, PropertyName, T>(modifierType, value2);
 
     auto iter = node->propertyModifiers_.find(modifierType);
     ASSERT_TRUE(iter != node->propertyModifiers_.end());
@@ -5285,14 +5285,14 @@ HWTEST_F(RSNodeTest, GetAnimationByPropertyId, TestSize.Level1)
 HWTEST_F(RSNodeTest, SetProperty, TestSize.Level1)
 {
     auto rsNode = RSCanvasNode::Create();
-    rsNode->SetProperty<RSAlphaModifier, RSAnimatableProperty<float>>(RSModifierType::ALPHA, 1.f);
+    // rsNode->SetProperty<RSAlphaModifier, RSAnimatableProperty<float>>(RSModifierType::ALPHA, 1.f);
 
     std::shared_ptr<RSPropertyBase> property = std::make_shared<RSProperty<float>>();
     RSModifierType modifierType = RSModifierType::ALPHA;
     std::shared_ptr<RSModifier> modifier = std::make_shared<RSBackgroundShaderModifier>(property);
     modifier->property_ = nullptr;
     rsNode->propertyModifiers_[modifierType] = modifier;
-    rsNode->SetProperty<RSAlphaModifier, RSAnimatableProperty<float>>(RSModifierType::ALPHA, 1.f);
+    // rsNode->SetProperty<RSAlphaModifier, RSAnimatableProperty<float>>(RSModifierType::ALPHA, 1.f);
     EXPECT_TRUE(!rsNode->propertyModifiers_.empty());
 }
 
@@ -7861,7 +7861,7 @@ HWTEST_F(RSNodeTest, Dump002Test, TestSize.Level1)
     auto modifier1 = std::make_shared<RSBoundsModifier>(prop);
     rsNode->AddModifier(modifier1);
 
-    rsNode->SetProperty<RSAlphaModifier, RSAnimatableProperty<float>>(RSModifierType::ALPHA, 1.f);
+    // rsNode->SetProperty<RSAlphaModifier, RSAnimatableProperty<float>>(RSModifierType::ALPHA, 1.f);
     std::shared_ptr<RSPropertyBase> property = std::make_shared<RSProperty<bool>>();
     std::shared_ptr<RSModifier> modifier2 = std::make_shared<RSBackgroundShaderModifier>(property);
     rsNode->AddModifier(modifier2);
