@@ -21,6 +21,7 @@
 #include "draw/blend_mode.h"
 #include "ge_render.h"
 #include "ge_visual_effect.h"
+#include "ge_visual_effect_impl.h"
 #include "platform/common/rs_log.h"
 #include "platform/common/rs_system_properties.h"
 #include "property/rs_properties_painter.h"
@@ -34,6 +35,8 @@
 #ifdef USE_M133_SKIA
 #include "src/core/SkChecksum.h"
 #else
+#include "render/rs_shader_filter.h"
+#include "rs_profiler.h"
 #include "src/core/SkOpts.h"
 #endif
 
@@ -384,6 +387,7 @@ bool RSDrawingFilter::ApplyImageEffectWithLightBlur(Drawing::Canvas& canvas,
         ", height: " + std::to_string(attr.dst.GetHeight()));
     LightBlurParameter para { attr.src, attr.dst, brush };
     tmpFilter->ApplyLightBlur(canvas, image, para);
+    RS_PROFILER_ADD_LIGHT_BLUR_METRICS(static_cast<uint32_t>(image->GetWidth() * image->GetHeight()));
     return true;
 }
 
@@ -410,6 +414,53 @@ bool RSDrawingFilter::IsHpsBlurApplied(Drawing::Canvas& canvas, const std::share
     return false;
 }
 
+void RSDrawingFilter::ProfilerLogImageEffect(std::shared_ptr<Drawing::GEVisualEffectContainer> visualEffectContainer,
+    const std::shared_ptr<Drawing::Image>& image, const Drawing::Rect& src,
+    const std::shared_ptr<Drawing::Image>& outImage)
+{
+    if (!visualEffectContainer) {
+        return;
+    }
+    if (!RS_PROFILER_IS_RECORDING_MODE()) {
+        return;
+    }
+    for (auto vef : visualEffectContainer->GetFilters()) {
+        auto ve = vef->GetImpl();
+        switch (ve->GetFilterType()) {
+            case Drawing::GEVisualEffectImpl::FilterType::KAWASE_BLUR: {
+                RS_PROFILER_LOG_SHADER_CALL("KAWASE_BLUR", image, src, outImage);
+                break;
+            }
+            case Drawing::GEVisualEffectImpl::FilterType::MESA_BLUR: {
+                RS_PROFILER_LOG_SHADER_CALL("MESA_BLUR", image, src, outImage);
+                break;
+            }
+            case Drawing::GEVisualEffectImpl::FilterType::AIBAR: {
+                RS_PROFILER_LOG_SHADER_CALL("AIBAR", image, src, outImage);
+                break;
+            }
+            case Drawing::GEVisualEffectImpl::FilterType::GREY: {
+                RS_PROFILER_LOG_SHADER_CALL("GREY", image, src, outImage);
+                break;
+            }
+            case Drawing::GEVisualEffectImpl::FilterType::LINEAR_GRADIENT_BLUR: {
+                RS_PROFILER_LOG_SHADER_CALL("LINEAR_GRADIENT_BLUR", image, src, outImage);
+                break;
+            }
+            case Drawing::GEVisualEffectImpl::FilterType::MAGNIFIER: {
+                RS_PROFILER_LOG_SHADER_CALL("MAGNIFIER", image, src, outImage);
+                break;
+            }
+            case Drawing::GEVisualEffectImpl::FilterType::WATER_RIPPLE: {
+                RS_PROFILER_LOG_SHADER_CALL("WATER_RIPPLE", image, src, outImage);
+                break;
+            }
+            default:
+                break;
+        }
+    }
+}
+
 void RSDrawingFilter::ApplyImageEffect(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image>& image,
     const std::shared_ptr<Drawing::GEVisualEffectContainer>& visualEffectContainer,
     const DrawImageRectAttributes& attr)
@@ -421,6 +472,9 @@ void RSDrawingFilter::ApplyImageEffect(Drawing::Canvas& canvas, const std::share
     }
     auto outImage = geRender->ApplyImageEffect(canvas, *visualEffectContainer, image, attr.src, attr.src,
         Drawing::SamplingOptions());
+
+    ProfilerLogImageEffect(visualEffectContainer, image, attr.src, outImage);
+
     if (outImage == nullptr) {
         ROSEN_LOGE("RSDrawingFilter::DrawImageRect outImage is null");
         return;
@@ -449,6 +503,7 @@ void RSDrawingFilter::ApplyImageEffect(Drawing::Canvas& canvas, const std::share
                 ROSEN_LOGE("RSDrawingFilter::DrawImageRect blurImage is null");
                 return;
             }
+            RS_PROFILER_ADD_KAWASE_BLUR_METRICS(static_cast<uint32_t>(image->GetWidth() * image->GetHeight()));
             canvas.AttachBrush(brush);
             canvas.DrawImageRect(*blurImage, attr.src, attr.dst, Drawing::SamplingOptions());
             canvas.DetachBrush();

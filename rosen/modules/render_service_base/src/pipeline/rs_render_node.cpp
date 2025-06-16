@@ -81,7 +81,7 @@ void RSRenderNode::UpdateBlurEffectCounter(int deltaCount)
     auto pid = ExtractPid(GetId());
     // Try to insert pid with value 0 and we got an iterator to the inserted element or to the existing element.
     auto it = blurEffectCounter_.emplace(std::make_pair(pid, 0)).first;
-    if (deltaCount > 0 || (it->second > -deltaCount)) {
+    if (deltaCount > 0 || (static_cast<int>(it->second) > -deltaCount)) {
         it->second += deltaCount;
     } else {
         blurEffectCounter_.erase(it);
@@ -186,13 +186,17 @@ static inline bool IsPurgeAble()
 
 RSRenderNode::RSRenderNode(NodeId id, const std::weak_ptr<RSContext>& context, bool isTextureExportNode)
     : isTextureExportNode_(isTextureExportNode), isPurgeable_(IsPurgeAble()), id_(id), context_(context)
-{}
+{
+    RS_PROFILER_RENDERNODE_INC(isOnTheTree_);
+}
 
 RSRenderNode::RSRenderNode(
     NodeId id, bool isOnTheTree, const std::weak_ptr<RSContext>& context, bool isTextureExportNode)
-    : isOnTheTree_(isOnTheTree), isTextureExportNode_(isTextureExportNode), isPurgeable_(IsPurgeAble()),
-      id_(id), context_(context)
-{}
+    : isOnTheTree_(isOnTheTree), isTextureExportNode_(isTextureExportNode), isPurgeable_(IsPurgeAble()), id_(id),
+      context_(context)
+{
+    RS_PROFILER_RENDERNODE_INC(isOnTheTree_);
+}
 
 void RSRenderNode::AddUIExtensionChild(SharedPtr child)
 {
@@ -423,8 +427,8 @@ void RSRenderNode::SetEnableHdrEffect(bool enableHdrEffect)
     enableHdrEffect_ = enableHdrEffect;
 }
 
-void RSRenderNode::SetIsOnTheTree(bool flag, NodeId instanceRootNodeId, NodeId firstLevelNodeId,
-    NodeId cacheNodeId, NodeId uifirstRootNodeId, NodeId displayNodeId)
+void RSRenderNode::SetIsOnTheTree(bool flag, NodeId instanceRootNodeId, NodeId firstLevelNodeId, NodeId cacheNodeId,
+    NodeId uifirstRootNodeId, NodeId displayNodeId)
 {
 #ifdef RS_ENABLE_GPU
     // We do not need to label a child when the child is removed from a parent that is not on the tree
@@ -458,9 +462,13 @@ void RSRenderNode::SetIsOnTheTree(bool flag, NodeId instanceRootNodeId, NodeId f
     if (enableHdrEffect_) {
         NodeId parentNodeId = flag ? instanceRootNodeId : instanceRootNodeId_;
         ROSEN_LOGD("RSRenderNode::SetIsOnTheTree HDREffect Node[id:%{public}" PRIu64 " name:%{public}s]"
-            " parent's id:%{public}" PRIu64 " ", GetId(), GetNodeName().c_str(),
-            parentNodeId);
+                   " parent's id:%{public}" PRIu64 " ",
+            GetId(), GetNodeName().c_str(), parentNodeId);
         SetHdrNum(flag, parentNodeId, HDRComponentType::EFFECT);
+    }
+
+    if (isOnTheTree_ != flag) {
+        RS_PROFILER_RENDERNODE_CHANGE(flag);
     }
 
     isNewOnTree_ = flag && !isOnTheTree_;
@@ -487,6 +495,14 @@ void RSRenderNode::SetIsOnTheTree(bool flag, NodeId instanceRootNodeId, NodeId f
         uifirstRootNodeId_ = uifirstRootNodeId;
     }
 
+    SetupStagingRenderParams();
+    SetIsOnTheTreeChildren(flag, instanceRootNodeId, firstLevelNodeId, cacheNodeId, uifirstRootNodeId, displayNodeId);
+#endif
+}
+
+void RSRenderNode::SetupStagingRenderParams()
+{
+#ifdef RS_ENABLE_GPU
     if (stagingRenderParams_) {
         bool ret = stagingRenderParams_->SetFirstLevelNode(firstLevelNodeId_);
         ret |= stagingRenderParams_->SetUiFirstRootNode(uifirstRootNodeId_);
@@ -495,7 +511,13 @@ void RSRenderNode::SetIsOnTheTree(bool flag, NodeId instanceRootNodeId, NodeId f
         }
         stagingRenderParams_->SetIsOnTheTree(isOnTheTree_);
     }
+#endif
+}
 
+void RSRenderNode::SetIsOnTheTreeChildren(bool flag, NodeId instanceRootNodeId, NodeId firstLevelNodeId,
+    NodeId cacheNodeId, NodeId uifirstRootNodeId, NodeId displayNodeId)
+{
+#ifdef RS_ENABLE_GPU
     for (auto& weakChild : children_) {
         auto child = weakChild.lock();
         if (child == nullptr) {
@@ -504,13 +526,13 @@ void RSRenderNode::SetIsOnTheTree(bool flag, NodeId instanceRootNodeId, NodeId f
         if (isOnTheTree_) {
             AddPreFirstLevelNodeIdSet(child->GetPreFirstLevelNodeIdSet());
         }
-        child->SetIsOnTheTree(flag, instanceRootNodeId, firstLevelNodeId, cacheNodeId,
-            uifirstRootNodeId, displayNodeId);
+        child->SetIsOnTheTree(
+            flag, instanceRootNodeId, firstLevelNodeId, cacheNodeId, uifirstRootNodeId, displayNodeId);
     }
 
     for (auto& [child, _] : disappearingChildren_) {
-        child->SetIsOnTheTree(flag, instanceRootNodeId, firstLevelNodeId, cacheNodeId,
-            uifirstRootNodeId, displayNodeId);
+        child->SetIsOnTheTree(
+            flag, instanceRootNodeId, firstLevelNodeId, cacheNodeId, uifirstRootNodeId, displayNodeId);
     }
 #endif
 }
@@ -1469,6 +1491,7 @@ void RSRenderNode::InternalRemoveSelfFromDisappearingChildren()
 
 RSRenderNode::~RSRenderNode()
 {
+    RS_PROFILER_RENDERNODE_DEC(isOnTheTree_);
     if (appPid_ != 0) {
         RSSingleFrameComposer::AddOrRemoveAppPidToMap(false, appPid_);
     }
@@ -1545,6 +1568,7 @@ void RSRenderNode::UpdateDisplaySyncRange()
 std::tuple<bool, bool, bool> RSRenderNode::Animate(
     int64_t timestamp, int64_t& minLeftDelayTime, int64_t period, bool isDisplaySyncEnabled)
 {
+    RS_PROFILER_ANIMATION_NODE(GetType(), selfDrawRect_.GetWidth() * selfDrawRect_.GetWidth());
     if (displaySync_ && displaySync_->OnFrameSkip(timestamp, period, isDisplaySyncEnabled)) {
         minLeftDelayTime = 0;
         return displaySync_->GetAnimateResult();
