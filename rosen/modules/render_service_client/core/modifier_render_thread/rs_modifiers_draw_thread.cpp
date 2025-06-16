@@ -89,8 +89,8 @@ void RSModifiersDrawThread::ClearEventResource()
 
 RSModifiersDrawThread& RSModifiersDrawThread::Instance()
 {
-    static RSModifiersDrawThread instance;
-    return instance;
+    auto& instancePtr = RSModifiersDrawThread::InstancePtr();
+    return *instancePtr;
 }
 
 std::unique_ptr<RSModifiersDrawThread>& RSModifiersDrawThread::InstancePtr()
