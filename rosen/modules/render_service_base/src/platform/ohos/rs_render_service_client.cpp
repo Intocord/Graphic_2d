@@ -295,24 +295,29 @@ std::shared_ptr<Media::PixelMap> RSRenderServiceClient::CreatePixelMapFromSurfac
     }
     std::shared_ptr<Media::PixelMap> pixelMap = nullptr;
 
-    sptr<SurfaceBuffer> surfaceBuffer = nullptr;
-    sptr<SyncFence> fence = SyncFence::InvalidFence();
-    float matrix[16] = {
-        1, 0, 0, 0,
-        0, 1, 0, 0,
-        0, 0, 1, 0,
-        0, 0, 0, 1
-    };
-    GSError ret = surface->AcquireLastFlushedBuffer(surfaceBuffer, fence, matrix, 16, false);
-    if (ret != OHOS::GSERROR_OK || surfaceBuffer == nullptr) {
-        RS_LOGE("GetLastFlushedBuffer fail, ret: %{public}d", ret);
-        return nullptr;
+    std::unique_lock<std::shared_mutex> lock { transactionCallbackMutex_ };
+    if (transactionCallbacks_.find(surfaceId) == std::end(transactionCallbacks_)) {
+        return renderService->CreatePixelMapFromSurface(surface, srcRect, pixelMap) == ERR_OK ? pixelMap : nullptr;
+    } else {
+        sptr<SurfaceBuffer> surfaceBuffer = nullptr;
+        sptr<SyncFence> fence = SyncFence::InvalidFence();
+        float matrix[16] = {
+            1, 0, 0, 0,
+            0, 1, 0, 0,
+            0, 0, 1, 0,
+            0, 0, 0, 1
+        };
+        GSError ret = surface->AcquireLastFlushedBuffer(surfaceBuffer, fence, matrix, 16, false);
+        if (ret != OHOS::GSERROR_OK || surfaceBuffer == nullptr) {
+            RS_LOGE("GetLastFlushedBuffer fail, ret: %{public}d", ret);
+            return nullptr;
+        }
+        ErrCode retTwo = renderService->CreatePixelMapFromSurface(surface, srcRect, pixelMap);
+        if (surface->ReleaseLastFlushedBuffer(surfaceBuffer) != GSERROR_OK) {
+            RS_LOGE("ReleaseLastFlushedBuffer failed");
+        }
+        return retTwo == ERR_OK ? pixelMap : nullptr;
     }
-    ErrCode retTwo = renderService->CreatePixelMapFromSurface(surface, srcRect, pixelMap);
-    if (surface->ReleaseLastFlushedBuffer(surfaceBuffer) != GSERROR_OK) {
-        RS_LOGE("ReleaseLastFlushedBuffer failed");
-    }
-    return retTwo == ERR_OK ? pixelMap : nullptr;
 }
 
 void RSRenderServiceClient::TriggerSurfaceCaptureCallback(NodeId id, const RSSurfaceCaptureConfig& captureConfig,

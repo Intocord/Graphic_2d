@@ -28,7 +28,7 @@ namespace OHOS {
 namespace Rosen {
 class RSSurfaceNodeTransactionCallback : public RSTransactionCallback {
 public:
-    RSSurfaceNodeTransactionCallback(std::weak_ptr<RSSurfaceNode>& surfaceNode);
+    explicit RSSurfaceNodeTransactionCallback(std::weak_ptr<RSSurfaceNode>& surfaceNode);
     ~RSSurfaceNodeTransactionCallback() override;
     GSError OnCompleted(const OnCompletedRet& OnCompletedRet) override;
     GSError GoBackground() override;

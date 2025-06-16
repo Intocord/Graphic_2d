@@ -530,7 +530,7 @@ ErrCode RSRenderServiceConnectionProxy::CreatePixelMapFromSurfaceBuffer(
     MessageOption option;
 
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
-        ROSEN_LOGE("CreatePixelMapFromSurfaceBuffer: WriteInterfaceToken RSIRenderServiceConnection::GetDescriptor() err.");
+        ROSEN_LOGE("CreatePixelMapFromSurfaceBuffer: WriteInterfaceToken err.");
         return ERR_INVALID_VALUE;
     }
     if (WriteSurfaceBufferImpl(data, surfaceBuffer->GetSeqNum(), surfaceBuffer) != GSERROR_OK) {
@@ -5555,7 +5555,7 @@ int32_t RSRenderServiceConnectionProxy::OnTransformChange(NodeId id)
     return SUCCESS;
 }
 
-int32_t RSRenderServiceConnectionProxy:: OnDeleteBuffer(NodeId id, uint32_t sequence, bool isForUniReDraw)
+int32_t RSRenderServiceConnectionProxy::OnDeleteBuffer(NodeId id, uint32_t sequence, bool isForUniReDraw)
 {
     MessageParcel data;
     MessageParcel reply;
