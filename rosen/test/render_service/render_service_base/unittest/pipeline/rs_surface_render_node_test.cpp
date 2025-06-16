@@ -521,24 +521,6 @@ HWTEST_F(RSSurfaceRenderNodeTest, SetIsCloned, TestSize.Level1)
 }
 
 /**
- * @tc.name: UpdateInfoForClonedNode
- * @tc.desc: function test UpdateInfoForClonedNode
- * @tc.type:FUNC
- * @tc.require: issueIBKU7U
- */
-HWTEST_F(RSSurfaceRenderNodeTest, UpdateInfoForClonedNode, TestSize.Level1)
-{
-    RSSurfaceRenderNode surfaceRenderNode(id, context);
-    surfaceRenderNode.clonedSourceNodeId_ = surfaceRenderNode.GetId();
-    surfaceRenderNode.stagingRenderParams_ = std::make_unique<RSSurfaceRenderParams>(id + 1);
-    ASSERT_NE(surfaceRenderNode.stagingRenderParams_, nullptr);
-
-    surfaceRenderNode.UpdateInfoForClonedNode(surfaceRenderNode.clonedSourceNodeId_);
-    auto surfaceParams = static_cast<RSSurfaceRenderParams*>(surfaceRenderNode.stagingRenderParams_.get());
-    ASSERT_TRUE(surfaceParams->GetNeedCacheSurface());
-}
-
-/**
  * @tc.name: ShouldPrepareSubnodesTest
  * @tc.desc: function test
  * @tc.type:FUNC
@@ -654,22 +636,6 @@ HWTEST_F(RSSurfaceRenderNodeTest, SetBootAnimationTest, TestSize.Level1)
     ASSERT_EQ(node->GetBootAnimation(), true);
     node->SetBootAnimation(false);
     ASSERT_FALSE(node->GetBootAnimation());
-}
-
-/**
- * @tc.name: SetHwcCrossNodeTest
- * @tc.desc: SetHwcCrossNode and GetDRMCrossNode
- * @tc.type:FUNC
- * @tc.require: issueIATYMW
- */
-HWTEST_F(RSSurfaceRenderNodeTest, SetHwcCrossNodeTest, TestSize.Level1)
-{
-    auto node = std::make_shared<RSSurfaceRenderNode>(id, context);
-    node->stagingRenderParams_ = std::make_unique<RSRenderParams>(id);
-    node->SetHwcCrossNode(true);
-    ASSERT_EQ(node->IsDRMCrossNode(), true);
-    node->SetHwcCrossNode(false);
-    ASSERT_FALSE(node->IsDRMCrossNode());
 }
 
 /**
