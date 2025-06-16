@@ -101,9 +101,15 @@ HWTEST_F(RSTransactionManagerTest, QueueThenAcquireAndReleaseTest001, TestSize.L
     config.hasBuffer = false;
     config.transaction = tx;
     ASSERT_EQ(GSERROR_INVALID_ARGUMENTS, manager_->QueueTransaction(config));
+    manager_->transactionQueueCache_[100] = tx; // 100 : seq
+    ASSERT_EQ(GSERROR_INVALID_ARGUMENTS, manager_->QueueTransaction(config));
+    manager_->transactionQueueCache_.clear();
     config.hasBuffer = true;
     config.transaction = tx;
     tx->SetFence(fence);
+    config.delList.push_back(100); // 100 : seq
+    ASSERT_EQ(GSERROR_OK, manager_->QueueTransaction(config));
+    manager_->transactionListener_ = nullptr;
     ASSERT_EQ(GSERROR_OK, manager_->QueueTransaction(config));
 
     ASSERT_TRUE(manager_->QueryIfBufferAvailable());
@@ -197,6 +203,100 @@ HWTEST_F(RSTransactionManagerTest, AcquireBuffer004, TestSize.Level1)
     EXPECT_EQ(GSERROR_OK, manager_->AcquireBuffer(returnValue, 0, false));
 }
 /**
+ * @tc.name: AcquireBuffer005
+ * @tc.desc: test
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSTransactionManagerTest, AcquireBuffer005, TestSize.Level1)
+{
+    IConsumerSurface::AcquireBufferReturnValue returnValue;
+    sptr<Transaction> transaction = new Transaction();
+    transaction->SetAutoTimestamp(true);
+    transaction->SetDesiredPresentTimestamp(10);
+    manager_->pendingTransactionQueue_.push_back(transaction);
+    EXPECT_EQ(GSERROR_OK, manager_->AcquireBuffer(returnValue, 0, false));
+}
+/**
+ * @tc.name: AcquireBuffer006
+ * @tc.desc: test
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSTransactionManagerTest, AcquireBuffer006, TestSize.Level1)
+{
+    IConsumerSurface::AcquireBufferReturnValue returnValue;
+    sptr<Transaction> transaction = new Transaction();
+    transaction->SetAutoTimestamp(false);
+    transaction->SetDesiredPresentTimestamp(10 + RSTransactionManager::ONE_SECOND_TIMESTAMP);
+    manager_->pendingTransactionQueue_.push_back(transaction);
+    EXPECT_EQ(GSERROR_NO_BUFFER_READY, manager_->AcquireBuffer(returnValue, 11, false));
+}
+/**
+ * @tc.name: AcquireBuffer007
+ * @tc.desc: test
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSTransactionManagerTest, AcquireBuffer007, TestSize.Level1)
+{
+    IConsumerSurface::AcquireBufferReturnValue returnValue;
+    sptr<Transaction> transaction = new Transaction();
+    transaction->SetAutoTimestamp(true);
+    transaction->SetDesiredPresentTimestamp(10);
+    manager_->pendingTransactionQueue_.push_back(transaction);
+    EXPECT_EQ(GSERROR_OK, manager_->AcquireBuffer(returnValue, 9, false));
+    EXPECT_EQ(GSERROR_NO_BUFFER, manager_->AcquireBuffer(returnValue, 11, false));
+}
+/**
+ * @tc.name: AcquireBuffer008
+ * @tc.desc: test
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSTransactionManagerTest, AcquireBuffer008, TestSize.Level1)
+{
+    IConsumerSurface::AcquireBufferReturnValue returnValue;
+    sptr<Transaction> transaction = new Transaction();
+    transaction->SetAutoTimestamp(true);
+    transaction->SetDesiredPresentTimestamp(10);
+    manager_->pendingTransactionQueue_.push_back(transaction);
+    EXPECT_EQ(GSERROR_OK, manager_->AcquireBuffer(returnValue, 9, false));
+    EXPECT_EQ(GSERROR_NO_BUFFER, manager_->AcquireBuffer(returnValue, 11, true));
+}
+/**
+ * @tc.name: AcquireBuffer009
+ * @tc.desc: test
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSTransactionManagerTest, AcquireBuffer009, TestSize.Level1)
+{
+    IConsumerSurface::AcquireBufferReturnValue returnValue;
+    sptr<Transaction> transaction = new Transaction();
+    transaction->SetAutoTimestamp(true);
+    transaction->SetDesiredPresentTimestamp(10);
+    manager_->pendingTransactionQueue_.push_back(transaction);
+    EXPECT_EQ(GSERROR_OK, manager_->AcquireBuffer(returnValue, 11, true));
+}
+/**
+ * @tc.name: AcquireBuffer010
+ * @tc.desc: test
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSTransactionManagerTest, AcquireBuffer010, TestSize.Level1)
+{
+    IConsumerSurface::AcquireBufferReturnValue returnValue;
+    sptr<Transaction> transaction = new Transaction();
+    transaction->SetAutoTimestamp(false);
+    transaction->SetDesiredPresentTimestamp(10);
+    manager_->pendingTransactionQueue_.push_back(transaction);
+    manager_->pendingTransactionQueue_.push_back(transaction);
+    EXPECT_EQ(GSERROR_NO_BUFFER_READY, manager_->AcquireBuffer(returnValue, 9, false));
+    EXPECT_EQ(GSERROR_OK, manager_->AcquireBuffer(returnValue, 11, false));
+}
+/**
  * @tc.name: ReleaseDropBuffers001
  * @tc.desc: test
  * @tc.type:FUNC
@@ -278,13 +378,16 @@ HWTEST_F(RSTransactionManagerTest, QueryIfBufferAvailable001, TestSize.Level1)
  */
 HWTEST_F(RSTransactionManagerTest, OnTunnelHandleChange001, TestSize.Level1)
 {
+    sptr<SurfaceTunnelHandle> handle = new SurfaceTunnelHandle();
     manager_->OnTunnelHandleChange(nullptr);
     EXPECT_EQ(manager_->tunnelHandle_, nullptr);
+    manager_->OnTunnelHandleChange(handle);
     manager_->tunnelHandle_ = new SurfaceTunnelHandle();
     manager_->OnTunnelHandleChange(nullptr);
-    sptr<SurfaceTunnelHandle> handle = new SurfaceTunnelHandle();
     manager_->OnTunnelHandleChange(handle);
     manager_->transactionListener_ = listener_;
+    manager_->OnTunnelHandleChange(handle);
+    manager_->tunnelHandle_ = handle;
     manager_->OnTunnelHandleChange(handle);
     manager_->tunnelHandle_ = nullptr;
     manager_->transactionListener_ = nullptr;
