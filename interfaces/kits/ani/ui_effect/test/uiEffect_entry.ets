@@ -12,6 +12,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import * as uiEffect from '@ohos.uiEffect';
+ 
  
 function main() {
   console.log('Test uiEffect start');

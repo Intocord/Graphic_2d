@@ -309,7 +309,7 @@ namespace effectKit {
       return new Promise<Color>((resolve: (value: Color) => void,
         reject: (error: BusinessError) => void) => {
         taskpool.execute((): Color => {
-          let color = this.getMainColor();
+          let color = this.getMainColorSync();
           return color;
         }).then((ret: NullishType) => {
           resolve(ret as Color);
@@ -318,22 +318,22 @@ namespace effectKit {
         });
       });
     }
-    public native getMainColorSync(): Color {
-      return this.getMainColorNative();
+    public getMainColorSync(): Color {
+      return this.getMainColorSyncNative();
     }
-    public native getLargestProportionColor(): Color {
+    public getLargestProportionColor(): Color {
       return this.getLargestProportionColorNative();
     }
-    public native getTopProportionColors(colorCount: number): Array<Color | null> {
+    public getTopProportionColors(colorCount: number): Array<Color | null> {
       return this.getTopProportionColorsNative(colorCount);
     }
-    public native getHighestSaturationColor(): Color {
+    public getHighestSaturationColor(): Color {
       return this.getHighestSaturationColorNative();
     }
-    public native getAverageColor(): Color {
+    public getAverageColor(): Color {
       return this.getAverageColorNative();
     }
-    public native isBlackOrWhiteOrGrayColor(color: number): boolean {
+    public isBlackOrWhiteOrGrayColor(color: number): boolean {
       return this.isBlackOrWhiteOrGrayColorNative(color);
     }
   }
@@ -344,7 +344,7 @@ namespace effectKit {
 
   export function createColorPicker(source: image.PixelMap): Promise<ColorPicker> {
     return new Promise<ColorPicker>((resolve : (v: ColorPicker) => void, reject: RejectString) => {
-      let cb = (): ColorPicker => { return this.createColorPicker1(source) };
+      let cb = (): ColorPicker => { return createColorPicker1(source) };
       taskpool.execute(cb).then((ret: NullishType): void => {
         if (ret === null || ret === undefined) {
           let ret1: BusinessError<string> = {
@@ -364,7 +364,7 @@ namespace effectKit {
 
   export function createColorPicker(source: image.PixelMap, region: Array<number>): Promise<ColorPicker> {
     return new Promise<ColorPicker>((resolve : (v: ColorPicker) => void, reject: RejectString) => {
-      let cb = (): ColorPicker => { return this.createColorPicker2(source, region) };
+      let cb = (): ColorPicker => { return createColorPicker2(source, region) };
       taskpool.execute(cb).then((ret: NullishType): void => {
         if (ret === null || ret === undefined) {
           let ret1: BusinessError<string> = {
@@ -383,7 +383,7 @@ namespace effectKit {
   }
 
   export function createColorPicker(source: image.PixelMap, callback: AsyncCallback<ColorPicker>): void {
-    let task = new taskpool.Task(() =>this.createColorPicker1(source));
+    let task = new taskpool.Task(() => createColorPicker1(source));
     let p1 = taskpool.execute(task);
     p1.then((ret: NullishType) => {
       let eNull: BusinessError<void> = {
@@ -393,7 +393,7 @@ namespace effectKit {
       };
       if (ret === null || ret === undefined) {
         eNull.code = -1;
-        callback(eNull, undefined);
+        callback(eNull, null);
       } else {
         let result = ret as ColorPicker;
         eNull.code = 0;
@@ -403,7 +403,7 @@ namespace effectKit {
   }
 
   export function createColorPicker(source: image.PixelMap, region: Array<number>, callback: AsyncCallback<ColorPicker>): void {
-    let task = new taskpool.Task(() =>this.createColorPicker2(source, region));
+    let task = new taskpool.Task(() => createColorPicker2(source, region));
     let p1 = taskpool.execute(task);
     p1.then((ret: NullishType) => {
       let eNull: BusinessError<void> = {
@@ -413,7 +413,7 @@ namespace effectKit {
       };
       if (ret === null || ret === undefined) {
         eNull.code = -1;
-        callback(eNull, undefined);
+        callback(eNull, null);
       } else {
         let result = ret as ColorPicker;
         eNull.code = 0;
