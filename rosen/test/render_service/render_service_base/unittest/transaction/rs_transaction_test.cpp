@@ -1,3 +1,17 @@
+/*
+ * Copyright (c) 2025-2025 Huawei Device Co., Ltd.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, Hardware
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 #include <gtest/gtest.h>
 #include <gmock/gmock.h>
 #include "transaction/transaction.h"
@@ -28,7 +42,7 @@ void RSTransactionManagerTest::SetUp()
 {
     callback_ = new Mock::MockCallback();
     listener_ = new Mock::MockListener();
-    manager_ = RSTransactionManager::Create(42, "test", 4, callback_, listener_);
+    manager_ = RSTransactionManager::Create(42, "test", 4, callback_, listener_); // 42 : unique id
     ASSERT_NE(manager_, nullptr);
 }
 void RSTransactionManagerTest::TearDown()
@@ -121,7 +135,7 @@ HWTEST_F(RSTransactionManagerTest, QueueThenAcquireAndReleaseTest001, TestSize.L
     // prepare a transaction with buffer+fence
     sptr<SurfaceBuffer> buffer = OHOS::SurfaceBuffer::Create();
     sptr<SyncFence> fence = new SyncFence(1000);  // assume valid
-    std::vector<Rect> damages{{1,2,3,4}};
+    std::vector<Rect> damages{{1, 2, 3, 4}};
     sptr<Transaction> tx = sptr<Transaction>(new Transaction(buffer));
     RSTransactionConfig config;
     config.hasBuffer = true;
