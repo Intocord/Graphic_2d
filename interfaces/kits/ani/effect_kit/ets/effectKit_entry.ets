@@ -13,7 +13,7 @@
  * limitations under the License.
  */
 
-import effectKit from '@ohos.effectKit';
+import * as effectKit from '@ohos.effectKit';
 import image from '@ohos.multimedia.image';
 
 
