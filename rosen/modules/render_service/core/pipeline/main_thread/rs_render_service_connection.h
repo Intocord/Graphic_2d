@@ -69,7 +69,8 @@ private:
     ErrCode CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId, bool& success) override;
     ErrCode CreateNodeAndSurface(const RSSurfaceRenderNodeConfig& config, sptr<Surface>& sfc,
         bool unobscured = false) override;
-
+    ErrCode CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config, bool unobscured, uint64_t
+        surfaceUniqueId, uint32_t surfaceQueueSize, sptr<RSITransactionCallback> callback) override;
     ErrCode CreateVSyncConnection(sptr<IVSyncConnection>& vsyncConn,
                                   const std::string& name,
                                   const sptr<VSyncIConnectionToken>& token,
@@ -78,6 +79,8 @@ private:
     ErrCode GetPixelMapByProcessId(std::vector<PixelMapInfo>& pixelMapInfoVector, pid_t pid, int32_t& repCode) override;
 
     ErrCode CreatePixelMapFromSurface(sptr<Surface> surface,
+        const Rect &srcRect, std::shared_ptr<Media::PixelMap> &pixelMap) override;
+    ErrCode CreatePixelMapFromSurfaceBuffer(sptr<SurfaceBuffer> buffer,
         const Rect &srcRect, std::shared_ptr<Media::PixelMap> &pixelMap) override;
 
     ErrCode SetFocusAppInfo(const FocusAppInfo& info, int32_t& repCode) override;
@@ -409,6 +412,13 @@ private:
     ErrCode NotifyPageName(const std::string &packageName, const std::string &pageName, bool isEnter) override;
 
     bool GetHighContrastTextState() override;
+    int32_t QueueTransaction(NodeId id, const RSTransactionConfig& config) override;
+    int32_t OnTunnelHandleChange(NodeId id, const sptr<SurfaceTunnelHandle>& handle) override;
+    int32_t OnGoBackground(NodeId id) override;
+    int32_t OnCleanCache(NodeId id) override;
+    int32_t OnTransformChange(NodeId id) override;
+    int32_t OnDeleteBuffer(NodeId id, uint32_t bufferSeqNum, bool isForUniRedraw) override;
+    int32_t UpdateTransactionConfig(NodeId id, const RSTransactionManagerConfig& config) override;
 
     ErrCode SetBehindWindowFilterEnabled(bool enabled) override;
 
