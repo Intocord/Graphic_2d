@@ -44,8 +44,8 @@ void RSTransactionManagerTest::OnDeleteBufferFunc(uint32_t value)
 }
 
 /**
- * @tc.name: Create
- * @tc.desc: test
+ * @tc.name: CreateTest001
+ * @tc.desc: Create
  * @tc.type:FUNC
  * @tc.require:
  */
@@ -56,8 +56,8 @@ HWTEST_F(RSTransactionManagerTest, CreateTest001, TestSize.Level1)
 }
 
 /**
- * @tc.name: GoBackground
- * @tc.desc: test
+ * @tc.name: GoBackgroundTest001
+ * @tc.desc: GoBackground
  * @tc.type:FUNC
  * @tc.require:
  */
@@ -66,10 +66,9 @@ HWTEST_F(RSTransactionManagerTest, GoBackgroundTest001, TestSize.Level1)
     EXPECT_CALL(*callback_, GoBackground(42)).Times(1);
     EXPECT_EQ(GSERROR_OK, manager_->GoBackground());
 }
-
 /**
- * @tc.name: GoBackground
- * @tc.desc: test
+ * @tc.name: QueueTransactionTest001
+ * @tc.desc: QueueTransaction
  * @tc.type:FUNC
  * @tc.require:
  */
@@ -78,6 +77,37 @@ HWTEST_F(RSTransactionManagerTest, QueueTransactionTest001, TestSize.Level1)
     RSTransactionConfig config;
     config.hasBuffer = true;
     config.transaction = nullptr;
+    EXPECT_EQ(GSERROR_INVALID_ARGUMENTS, manager_->QueueTransaction(config));
+}
+/**
+ * @tc.name: QueueTransactionTest001
+ * @tc.desc: QueueTransaction
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSTransactionManagerTest, QueueTransaction001, TestSize.Level1)
+{
+    RSTransactionConfig config;
+    config.hasBuffer = false;
+    EXPECT_EQ(GSERROR_INVALID_ARGUMENTS, manager_->QueueTransaction(config));
+    sptr<SurfaceBuffer> buffer = OHOS::SurfaceBuffer::Create();
+    sptr<Transaction> tx = sptr<Transaction>(new Transaction(buffer));
+    manager_->transactionQueueCache_[100] = tx; // 100 : seq
+    config.transactionInfo.bufferInfo.sequence = 100; // 100 : seq
+    EXPECT_EQ(GSERROR_INVALID_ARGUMENTS, manager_->QueueTransaction(config));
+}
+/**
+ * @tc.name: QueueTransactionTest002
+ * @tc.desc: QueueTransaction
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSTransactionManagerTest, QueueTransaction002, TestSize.Level1)
+{
+    RSTransactionConfig config;
+    config.hasBuffer = true;
+    sptr<Transaction> tx = sptr<Transaction>();
+    config.transaction = tx;
     EXPECT_EQ(GSERROR_INVALID_ARGUMENTS, manager_->QueueTransaction(config));
 }
 /**
@@ -372,7 +402,7 @@ HWTEST_F(RSTransactionManagerTest, QueryIfBufferAvailable001, TestSize.Level1)
 }
 /**
  * @tc.name: OnTunnelHandleChange001
- * @tc.desc: QueryIfBufferAvailable
+ * @tc.desc: OnTunnelHandleChange
  * @tc.type:FUNC
  * @tc.require:
  */
@@ -394,7 +424,7 @@ HWTEST_F(RSTransactionManagerTest, OnTunnelHandleChange001, TestSize.Level1)
 }
 /**
  * @tc.name: OnGoBackground001
- * @tc.desc: QueryIfBufferAvailable
+ * @tc.desc: OnGoBackground
  * @tc.type:FUNC
  * @tc.require:
  */
@@ -407,8 +437,22 @@ HWTEST_F(RSTransactionManagerTest, OnGoBackground001, TestSize.Level1)
     manager_->OnGoBackground();
 }
 /**
+ * @tc.name: OnCleanCache001
+ * @tc.desc: OnCleanCache
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSTransactionManagerTest, OnCleanCache001, TestSize.Level1)
+{
+    manager_->transactionListener_ = listener_;
+    manager_->OnCleanCache();
+    EXPECT_NE(manager_->transactionListener_, nullptr);
+    manager_->transactionListener_ = nullptr;
+    manager_->OnCleanCache();
+}
+/**
  * @tc.name: OnTransformChange001
- * @tc.desc: QueryIfBufferAvailable
+ * @tc.desc: OnTransformChange
  * @tc.type:FUNC
  * @tc.require:
  */
@@ -422,7 +466,7 @@ HWTEST_F(RSTransactionManagerTest, OnTransformChange001, TestSize.Level1)
 }
 /**
  * @tc.name: OnDeleteBuffer001
- * @tc.desc: QueryIfBufferAvailable
+ * @tc.desc: OnDeleteBuffer
  * @tc.type:FUNC
  * @tc.require:
  */
@@ -437,7 +481,7 @@ HWTEST_F(RSTransactionManagerTest, OnDeleteBuffer001, TestSize.Level1)
 }
 /**
  * @tc.name: RegisterConsumerListener001
- * @tc.desc: QueryIfBufferAvailable
+ * @tc.desc: RegisterConsumerListener
  * @tc.type:FUNC
  * @tc.require:
  */
@@ -451,7 +495,7 @@ HWTEST_F(RSTransactionManagerTest, RegisterConsumerListener001, TestSize.Level1)
 }
 /**
  * @tc.name: RegisterDeleteBufferListener001
- * @tc.desc: QueryIfBufferAvailable
+ * @tc.desc: RegisterDeleteBufferListener
  * @tc.type:FUNC
  * @tc.require:
  */
@@ -462,7 +506,7 @@ HWTEST_F(RSTransactionManagerTest, RegisterDeleteBufferListener001, TestSize.Lev
 }
 /**
  * @tc.name: QueryMetaDataType001
- * @tc.desc: QueryIfBufferAvailable
+ * @tc.desc: QueryMetaDataType
  * @tc.type:FUNC
  * @tc.require:
  */
@@ -478,7 +522,7 @@ HWTEST_F(RSTransactionManagerTest, QueryMetaDataType001, TestSize.Level1)
 }
 /**
  * @tc.name: GetMetaData001
- * @tc.desc: QueryIfBufferAvailable
+ * @tc.desc: GetMetaData
  * @tc.type:FUNC
  * @tc.require:
  */
@@ -494,7 +538,7 @@ HWTEST_F(RSTransactionManagerTest, GetMetaData001, TestSize.Level1)
 }
 /**
  * @tc.name: GetMetaDataSet001
- * @tc.desc: QueryIfBufferAvailable
+ * @tc.desc: GetMetaDataSet
  * @tc.type:FUNC
  * @tc.require:
  */
@@ -511,7 +555,7 @@ HWTEST_F(RSTransactionManagerTest, GetMetaDataSet001, TestSize.Level1)
 }
 /**
  * @tc.name: UpdateTransactionConfig
- * @tc.desc: QueryIfBufferAvailable
+ * @tc.desc: UpdateTransactionConfig
  * @tc.type:FUNC
  * @tc.require:
  */
@@ -522,7 +566,7 @@ HWTEST_F(RSTransactionManagerTest, UpdateTransactionConfig001, TestSize.Level1)
 }
 /**
  * @tc.name: GetLastFlushedDesiredPresentTimeStamp001
- * @tc.desc: QueryIfBufferAvailable
+ * @tc.desc: GetLastFlushedDesiredPresentTimeStamp
  * @tc.type:FUNC
  * @tc.require:
  */
@@ -533,7 +577,7 @@ HWTEST_F(RSTransactionManagerTest, GetLastFlushedDesiredPresentTimeStamp001, Tes
 }
 /**
  * @tc.name: GetBufferSupportFastCompose001
- * @tc.desc: QueryIfBufferAvailable
+ * @tc.desc: GetBufferSupportFastCompose
  * @tc.type:FUNC
  * @tc.require:
  */
@@ -544,7 +588,7 @@ HWTEST_F(RSTransactionManagerTest, GetBufferSupportFastCompose001, TestSize.Leve
 }
 /**
  * @tc.name: GetCycleBuffersNumber001
- * @tc.desc: QueryIfBufferAvailable
+ * @tc.desc: GetCycleBuffersNumber
  * @tc.type:FUNC
  * @tc.require:
  */
