@@ -886,6 +886,9 @@ HWTEST_F(RSTransactionManagerTest, ReadFromMessageParcel003, TestSize.Level1)
 {
     sptr<SurfaceBuffer> buffer = OHOS::SurfaceBuffer::Create();
     BufferHandle* handle = new BufferHandle();
+    handle->fd = 1000;
+    handle->reserveFds = 0;
+    handle->reserveInts = 0;
     buffer->SetBufferHandle(handle);
     sptr<Transaction> trans = sptr<Transaction>(new Transaction(buffer));
     MessageParcel parcel;
@@ -917,6 +920,9 @@ HWTEST_F(RSTransactionManagerTest, ReadFromMessageParcel004, TestSize.Level1)
 {
     sptr<SurfaceBuffer> buffer = OHOS::SurfaceBuffer::Create();
     BufferHandle* handle = new BufferHandle();
+    handle->fd = 1000;
+    handle->reserveFds = 0;
+    handle->reserveInts = 0;
     buffer->SetBufferHandle(handle);
     sptr<Transaction> trans = sptr<Transaction>(new Transaction(buffer));
     MessageParcel parcel;
