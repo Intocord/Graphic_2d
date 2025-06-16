@@ -53,7 +53,7 @@ void RSMaskRenderModifierNGTest::TearDown() {}
  */
 HWTEST_F(RSMaskRenderModifierNGTest, RSMaskRenderModifierTest, TestSize.Level1)
 {
-    RSMaskRenderModifier modifier;
+    ModifierNG::RSMaskRenderModifier modifier;
     RSProperties properties;
     EXPECT_EQ(modifier.GetType(), ModifierNG::RSModifierType::MASK);
     modifier.ResetProperties(properties);

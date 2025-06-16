@@ -53,7 +53,7 @@ void RSHDRBrightnessRenderModifierNGTest::TearDown() {}
  */
 HWTEST_F(RSHDRBrightnessRenderModifierNGTest, RSHDRBrightnessRenderModifierTest, TestSize.Level1)
 {
-    RSHDRBrightnessRenderModifier modifier;
+    ModifierNG::RSHDRBrightnessRenderModifier modifier;
     RSProperties properties;
     modifier.ResetProperties(properties);
     modifier.GetLegacyPropertyApplierMap();

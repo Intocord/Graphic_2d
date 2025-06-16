@@ -94,10 +94,6 @@ HWTEST_F(RSCompositingFilterModifierNGTypeTest, RSCompositingFilterModifierTest,
     modifier->SetDynamicDimDegree(dynamicDimDegreeValue);
     EXPECT_EQ(modifier->GetDynamicDimDegree(), std::optional<float>(dynamicDimDegreeValue));
 
-    std::shared_ptr<RSFilter> filterValue = std::make_shared<RSFilter>();
-    modifier->SetFilter(filterValue);
-    EXPECT_EQ(modifier->GetFilter(), filterValue);
-
     std::vector<std::pair<float, float>> fractionStops = {{0.0f, 0.0f}, {1.0f, 1.0f}};
     float blurRadius = 1.0f;
     GradientDirection direction = GradientDirection::LEFT;

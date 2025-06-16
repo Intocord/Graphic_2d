@@ -46,11 +46,6 @@ ohos_unittest("RSRenderServiceClientForegroundModifierNGTest") {
   external_deps = [
     "c_utils:utils",
     "hilog:libhilog",
-    "graphic_surface:surface",
-    "image_framework:image_native",
-    "init:libbegetutil",
-    "ipc:ipc_core",
-    "skia:skia_canvaskit",
     "googletest:gtest_main",
   ]
 
@@ -60,7 +55,7 @@ ohos_unittest("RSRenderServiceClientForegroundModifierNGTest") {
 ###############################################################################
 config("modifier_test") {
   visibility = [ ":*" ]
-  include_dirs = [ "//foundation/graphic/graphic_2d/rosen/modules/render_service_base" ]
+  include_dirs = [ "//foundation/graphic/graphic_2d/rosen/modules/render_service_client" ]
 }
 
 group("unittest") {

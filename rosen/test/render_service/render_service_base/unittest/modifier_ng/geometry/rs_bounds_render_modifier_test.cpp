@@ -45,7 +45,7 @@ public:
  */
 HWTEST_F(RSBoundsRenderModifierNGTypeTest, RSBoundsRenderModifierTest, TestSize.Level1)
 {
-    RSBoundsClipRenderModifier modifier;
+    RSBoundsRenderModifier modifier;
     EXPECT_EQ(modifier.GetType(), ModifierNG::RSModifierType::BOUNDS);
 }
 } // namespace OHOS::Rosen
