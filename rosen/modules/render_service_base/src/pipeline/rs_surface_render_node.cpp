@@ -767,6 +767,7 @@ void RSSurfaceRenderNode::SetContextMatrix(const std::optional<Drawing::Matrix>&
     AddDirtyType(RSModifierType::SCALE_Z);
     AddDirtyType(RSModifierType::PERSP);
     AddDirtyType(RSModifierType::TRANSLATE);
+    AddDirtyType(ModifierNG::RSModifierType::TRANSFORM);
     if (!sendMsg) {
         return;
     }
@@ -783,6 +784,7 @@ void RSSurfaceRenderNode::SetContextAlpha(float alpha, bool sendMsg)
     contextAlpha_ = alpha;
     SetContentDirty();
     AddDirtyType(RSModifierType::ALPHA);
+    AddDirtyType(ModifierNG::RSModifierType::ALPHA);
     if (!sendMsg) {
         return;
     }
@@ -799,6 +801,7 @@ void RSSurfaceRenderNode::SetContextClipRegion(const std::optional<Drawing::Rect
     contextClipRect_ = clipRegion;
     SetContentDirty();
     AddDirtyType(RSModifierType::BOUNDS);
+    AddDirtyType(ModifierNG::RSModifierType::BOUNDS);
     if (!sendMsg) {
         return;
     }
@@ -1078,14 +1081,19 @@ void RSSurfaceRenderNode::UpdateSpecialLayerInfoByOnTreeStateChange()
 
 void RSSurfaceRenderNode::UpdateBlackListStatus(ScreenId virtualScreenId, bool isBlackList)
 {
-    SetDirty();
     if (isBlackList) {
+        if (blackListIds_.find(virtualScreenId) != blackListIds_.end() &&
+            blackListIds_[virtualScreenId].find(GetId()) != blackListIds_[virtualScreenId].end()) {
+            return;
+        }
         blackListIds_[virtualScreenId].insert(GetId());
+        SetDirty();
         return;
     }
     for (const auto& [screenId, nodeIdSet] : blackListIds_) {
         if (nodeIdSet.size() > 0 && nodeIdSet.find(GetId()) != nodeIdSet.end()) {
             blackListIds_[screenId].erase(GetId());
+            SetDirty();
         }
     }
 }
@@ -1216,6 +1224,9 @@ void RSSurfaceRenderNode::IncreaseHDRNum(HDRComponentType hdrType)
     } else if (hdrType == HDRComponentType::UICOMPONENT) {
         hdrUIComponentNum_++;
         RS_LOGD("RSSurfaceRenderNode::IncreaseHDRNum HDRClient hdrUIComponentNum_: %{public}d", hdrUIComponentNum_);
+    } else if (hdrType == HDRComponentType::EFFECT) {
+        hdrEffectNum_++;
+        RS_LOGD("RSSurfaceRenderNode::IncreaseHDRNum HDRClient hdrEffectNum_: %{public}d", hdrEffectNum_);
     }
 }
 
@@ -1236,6 +1247,13 @@ void RSSurfaceRenderNode::ReduceHDRNum(HDRComponentType hdrType)
         }
         hdrUIComponentNum_--;
         RS_LOGD("RSSurfaceRenderNode::ReduceHDRNum HDRClient hdrUIComponentNum_: %{public}d", hdrUIComponentNum_);
+    } else if (hdrType == HDRComponentType::EFFECT) {
+        if (hdrEffectNum_ == 0) {
+            ROSEN_LOGE("RSSurfaceRenderNode::ReduceHDRNum effect error");
+            return;
+        }
+        hdrEffectNum_--;
+        RS_LOGD("RSSurfaceRenderNode::ReduceHDRNum HDRClient hdrEffectNum_: %{public}d", hdrEffectNum_);
     }
 }
 
@@ -1287,6 +1305,11 @@ void RSSurfaceRenderNode::ReduceWideColorGamutNum()
 #endif
 }
 
+bool RSSurfaceRenderNode::IsHdrEffectColorGamut() const
+{
+    return hdrEffectNum_ > 0;
+}
+
 void RSSurfaceRenderNode::SetForceUIFirstChanged(bool forceUIFirstChanged)
 {
     forceUIFirstChanged_ = forceUIFirstChanged;
@@ -1314,11 +1337,25 @@ bool RSSurfaceRenderNode::GetAncoForceDoDirect() const
 void RSSurfaceRenderNode::SetAncoFlags(uint32_t flags)
 {
     ancoFlags_.store(flags);
+    auto surfaceParams = static_cast<RSSurfaceRenderParams*>(stagingRenderParams_.get());
+    if (surfaceParams == nullptr) {
+        return;
+    }
+    surfaceParams->SetAncoFlags(flags);
 }
 
 uint32_t RSSurfaceRenderNode::GetAncoFlags() const
 {
     return ancoFlags_.load();
+}
+
+void RSSurfaceRenderNode::SetAncoSrcCrop(const Rect& srcCrop)
+{
+    auto surfaceParams = static_cast<RSSurfaceRenderParams*>(stagingRenderParams_.get());
+    if (surfaceParams == nullptr) {
+        return;
+    }
+    surfaceParams->SetAncoSrcCrop(srcCrop);
 }
 
 void RSSurfaceRenderNode::RegisterTreeStateChangeCallback(TreeStateChangeCallback callback)
@@ -1870,6 +1907,9 @@ void RSSurfaceRenderNode::UpdateHwcNodeLayerInfo(GraphicTransformType transform,
     layer.alpha = GetGlobalAlpha();
     layer.arsrTag = GetArsrTag();
     layer.copybitTag = GetCopybitTag();
+    layer.ancoFlags = surfaceParams->GetAncoFlags();
+    const Rect& cropRect = surfaceParams->GetAncoSrcCrop();
+    layer.ancoCropRect = {cropRect.x, cropRect.y, cropRect.w, cropRect.h};
     if (isHardCursorEnable) {
         layer.layerType = GraphicLayerType::GRAPHIC_LAYER_TYPE_CURSOR;
     } else {
@@ -1984,6 +2024,7 @@ void RSSurfaceRenderNode::ResetSurfaceOpaqueRegion(const RectI& screeninfo, cons
 {
     Occlusion::Region absRegion { absRect };
     Occlusion::Region oldOpaqueRegion { opaqueRegion_ };
+    Occlusion::Region oldOcclusionRegionBehindWindow { occlusionRegionBehindWindow_ };
 
     // The transparent region of surfaceNode should include shadow area
     Occlusion::Rect dirtyRect { GetOldDirty() };
@@ -2023,7 +2064,11 @@ void RSSurfaceRenderNode::ResetSurfaceOpaqueRegion(const RectI& screeninfo, cons
     Occlusion::Region screenRegion{screen};
     transparentRegion_.AndSelf(screenRegion);
     opaqueRegion_.AndSelf(screenRegion);
+    occlusionRegionBehindWindow_ = Occlusion::Region(Occlusion::Rect(
+        NeedDrawBehindWindow() ? GetFilterRect() : RectI()));
     opaqueRegionChanged_ = !oldOpaqueRegion.Xor(opaqueRegion_).IsEmpty();
+    behindWindowOcclusionChanged_ = !oldOcclusionRegionBehindWindow.Xor(
+        occlusionRegionBehindWindow_).IsEmpty();
     ResetSurfaceContainerRegion(screeninfo, absRect, screenRotation);
 }
 
@@ -2188,10 +2233,10 @@ void RSSurfaceRenderNode::UpdateFilterCacheStatusIfNodeStatic(const RectI& clipR
             }
         }
         if (node->GetRenderProperties().GetBackgroundFilter()) {
-            node->UpdateFilterCacheWithBelowDirty(*dirtyManager_);
+            node->UpdateFilterCacheWithBelowDirty(Occlusion::Rect(dirtyManager_->GetCurrentFrameDirtyRegion()));
         }
         if (node->GetRenderProperties().GetFilter()) {
-            node->UpdateFilterCacheWithBelowDirty(*dirtyManager_);
+            node->UpdateFilterCacheWithBelowDirty(Occlusion::Rect(dirtyManager_->GetCurrentFrameDirtyRegion()));
         }
         node->UpdateFilterCacheWithSelfDirty();
     }
@@ -3724,6 +3769,15 @@ void RSSurfaceRenderNode::SetFrameGravityNewVersionEnabled(bool isEnabled)
 bool RSSurfaceRenderNode::GetFrameGravityNewVersionEnabled() const
 {
     return isFrameGravityNewVersionEnabled_;
+}
+
+bool RSSurfaceRenderNode::isForcedClipHole() const
+{
+    const std::string tvPlayerBundleName = RsCommonHook::Instance().GetTvPlayerBundleName();
+    if (tvPlayerBundleName.empty()) {
+        return false;
+    }
+    return (tvPlayerBundleName == bundleName_);
 }
 } // namespace Rosen
 } // namespace OHOS

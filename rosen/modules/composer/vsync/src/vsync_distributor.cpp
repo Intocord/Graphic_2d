@@ -55,6 +55,7 @@ constexpr int32_t VSYNC_CONNECTION_MAX_SIZE = 256;
 constexpr std::string_view URGENT_SELF_DRAWING = "UrgentSelfdrawing";
 constexpr int32_t MAX_VSYNC_QUEUE_SIZE = 100;
 constexpr int64_t VSYNC_TIME_TOLERANCE_THRESHOLD = 2000000;
+constexpr int64_t MAX_SIZE_OF_DIGIT_NUM_FOR_PID = 8;
 }
 
 VSyncConnection::VSyncConnectionDeathRecipient::VSyncConnectionDeathRecipient(
@@ -677,10 +678,12 @@ bool VSyncDistributor::PostVSyncEventPreProcess(int64_t &timestamp, std::vector<
     return true;
 }
 
-void VSyncDistributor::EnableVSync()
+void VSyncDistributor::EnableVSync(bool isUrgent)
 {
     if (controller_ != nullptr && vsyncEnabled_ == false) {
         controller_->SetCallback(this);
+        controller_->SetUrgent(isUrgent);
+        controller_->SetRS(isRs_);
         controller_->SetEnable(true, vsyncEnabled_);
         // Start of DVSync
         RecordEnableVsync();
@@ -826,6 +829,9 @@ void VSyncDistributor::TriggerNext(sptr<VSyncConnection> con)
 
 void VSyncDistributor::ConnPostEvent(sptr<VSyncConnection> con, int64_t now, int64_t period, int64_t vsyncCount)
 {
+#if defined(RS_ENABLE_DVSYNC_2)
+    DVSync::Instance().SetAppRequestedStatus(con, false);
+#endif
     int32_t ret = con->PostEvent(now, period, vsyncCount);
     VLOGD("Distributor name: %{public}s, Conn name: %{public}s, ret: %{public}d",
         name_.c_str(), con->info_.name.c_str(), ret);
@@ -1112,6 +1118,9 @@ VsyncError VSyncDistributor::RequestNextVSync(const sptr<VSyncConnection> &conne
     }
 
     RS_TRACE_NAME_FMT("%s_RequestNextVSync", connection->info_.name_.c_str());
+#if defined(RS_ENABLE_DVSYNC_2)
+    DVSync::Instance().SetAppRequestedStatus(con, true);
+#endif
     bool NeedPreexecute = false;
     bool isUrgent = fromWhom == URGENT_SELF_DRAWING;
     int64_t timestamp = 0;
@@ -1131,7 +1140,7 @@ VsyncError VSyncDistributor::RequestNextVSync(const sptr<VSyncConnection> &conne
         if (isUrgent) {
             NeedPreexecute = VSyncCheckPreexecuteAndUpdateTs(connection, timestamp, period, vsyncCount);
         }
-        EnableVSync();
+        EnableVSync(isUrgent);
         // Start of DVSync
         DVSyncRecordRNV(connection, fromWhom, lastVSyncTS);
         // adaptive sync game mode, urgent scenario don't need to preexecute
@@ -1222,7 +1231,12 @@ VsyncError VSyncDistributor::QosGetPidByName(const std::string& name, uint32_t& 
     if (pos == std::string::npos || (pos + 1) >= name.size()) {
         return VSYNC_ERROR_INVALID_ARGUMENTS;
     }
-    pid = static_cast<uint32_t>(stoi(name.substr(pos + 1)));
+    std::string pidStr = name.substr(pos + 1);
+    if (pidStr.empty() || pidStr.size() > MAX_SIZE_OF_DIGIT_NUM_FOR_PID || !std::isdigit(pidStr[0])) {
+        VLOGI("get pid failed, name:%{public}s", name.c_str());
+        return VSYNC_ERROR_INVALID_ARGUMENTS;
+    }
+    pid = static_cast<uint32_t>(stoi(pidStr));
     return VSYNC_ERROR_OK;
 }
 
@@ -1815,10 +1829,32 @@ void VSyncDistributor::HandleTouchEvent(int32_t touchStatus, int32_t touchCnt)
 }
 
 void VSyncDistributor::SetBufferInfo(uint64_t id, const std::string &name, uint32_t queueSize,
-    int32_t bufferCount, int64_t lastConsumeTime)
+    int32_t bufferCount, int64_t lastConsumeTime, bool isUrgent)
 {
 #if defined(RS_ENABLE_DVSYNC_2)
     DVSync::Instance().SetBufferInfo(id, name, queueSize, bufferCount, lastConsumeTime);
+    if (isUrgent) {
+        RS_TRACE_NAME("SetBufferInfo, isUrgent");
+        return;
+    }
+    bool isAppRequested = DVSync::Instance().IsAppRequested();
+    if (!isAppRequested) {
+        RS_TRACE_NAME("SetBufferInfo, app is not requested");
+        return;
+    }
+    sptr<VSyncConnection> connection = DVSync::Instance().GetVSyncConnectionApp();
+    if (connection == nullptr) {
+        RS_TRACE_NAME("SetBufferInfo, connection is nullptr");
+        return;
+    }
+    int64_t timestamp = 0;
+    int64_t period = 0;
+    int64_t vsyncCount = 0;
+    bool needPreexecute = DVSyncCheckPreexecuteAndUpdateTs(connection, timestamp, period, vsyncCount);
+    RS_TRACE_NAME_FMT("SetBufferInfo, needPreexecute:%d", needPreexecute);
+    if (needPreexecute) {
+        ConnPostEvent(connection, timestamp, period, vsyncCount);
+    }
 #endif
 }
 

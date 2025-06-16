@@ -78,6 +78,8 @@ enum class RSIRenderServiceConnectionInterfaceCode : CodeUnderlyingType {
     SET_BEHIND_WINDOW_FILTER_ENABLED = 0x000033,
     GET_BEHIND_WINDOW_FILTER_ENABLED = 0x000034,
     TAKE_UI_CAPTURE_IN_RANGE = 0x000035,
+    AVCODEC_VIDEO_START = 0x000038,
+    AVCODEC_VIDEO_STOP = 0x000039,
 
     GET_DEFAULT_SCREEN_ID = 0x001000,
     GET_ACTIVE_SCREEN_ID = 0x001001,
@@ -193,6 +195,7 @@ enum class RSIRenderServiceConnectionInterfaceCode : CodeUnderlyingType {
 
     ON_FIRST_FRAME_COMMIT = 0x011000,
     GET_HIGH_CONTRAST_TEXT_STATE = 0x012000,
+    GET_PID_GPU_MEMORY_IN_MB = 0X13000,
 // Special invocation. Do not change it.
     NOTIFY_LIGHT_FACTOR_STATUS = 1000,
     NOTIFY_PACKAGE_EVENT = 1001,

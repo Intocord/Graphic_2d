@@ -22,7 +22,7 @@ public:
     enum ParaType {
         NONE,
         BACKGROUND_COLOR_EFFECT,
-        HDR_UI_BRIGHTNESS,
+        BORDER_LIGHT_EFFECT,
     };
 
     VisualEffectPara()  = default;

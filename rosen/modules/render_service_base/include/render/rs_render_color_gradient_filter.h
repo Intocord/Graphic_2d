@@ -22,6 +22,7 @@
 
 namespace OHOS {
 namespace Rosen {
+class RSShaderMask;
 
 class RSB_EXPORT RSRenderColorGradientFilterPara : public RSRenderFilterParaBase {
 
@@ -32,6 +33,8 @@ public:
     }
 
     virtual ~RSRenderColorGradientFilterPara() = default;
+
+    std::shared_ptr<RSRenderFilterParaBase> DeepCopy() const override;
 
     void GetDescription(std::string& out) const override;
 
@@ -45,7 +48,21 @@ public:
 
     std::shared_ptr<RSRenderMaskPara> GetRenderMask();
 
+    bool ParseFilterValues() override;
+    void GenerateGEVisualEffect(std::shared_ptr<Drawing::GEVisualEffectContainer> visualEffectContainer) override;
+
+    const std::vector<float> GetColors() const;
+    const std::vector<float> GetPositions() const;
+    const std::vector<float> GetStrengths() const;
+    const std::shared_ptr<RSShaderMask>& GetMask() const;
+
 private:
+    void CalculateHash();
+
+    std::vector<float> colors_;
+    std::vector<float> positions_;
+    std::vector<float> strengths_;
+    std::shared_ptr<RSShaderMask> mask_ = nullptr;
     RSUIFilterType maskType_ = RSUIFilterType::NONE;
 };
 } // namespace Rosen
