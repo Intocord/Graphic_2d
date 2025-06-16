@@ -16,6 +16,7 @@
 #include <gmock/gmock.h>
 #include "transaction/transaction.h"
 #include "mock_transaction.h"
+#include "buffer_utils.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -645,5 +646,194 @@ HWTEST_F(RSTransactionManagerTest, ReleaseBuffer001, TestSize.Level1)
     EXPECT_EQ(manager_->ReleaseBuffer(buffer, fence), GSERROR_OK);
     EXPECT_CALL(*callback_, OnCompleted(testing::_)).WillOnce(testing::Return(GSERROR_INTERNAL));
     EXPECT_EQ(manager_->ReleaseBuffer(buffer, fence), GSERROR_INTERNAL);
+}
+/**
+ * @tc.name: OnBufferDeleteForRS001
+ * @tc.desc: OnBufferDeleteForRS
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSTransactionManagerTest, OnBufferDeleteForRS001, TestSize.Level1)
+{
+    EXPECT_EQ(manager_->onBufferDeleteForRSMainThread_, nullptr);
+    EXPECT_EQ(manager_->onBufferDeleteForRSHardwareThread_, nullptr);
+    manager_->onBufferDeleteForRSHardwareThread_ = OnDeleteBufferFunc;
+    manager_->onBufferDeleteForRSMainThread_ = OnDeleteBufferFunc;
+    manager_->OnBufferDeleteForRS(0);
+}
+/**
+ * @tc.name: DumpCurrentFrameLayer001
+ * @tc.desc: DumpCurrentFrameLayer
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSTransactionManagerTest, DumpCurrentFrameLayer001, TestSize.Level1)
+{
+    sptr<SurfaceBuffer> buffer = OHOS::SurfaceBuffer::Create();
+    sptr<Transaction> tx = sptr<Transaction>(new Transaction(buffer));
+    manager_->pendingTransactionQueue_.push_back(tx);
+    manager_->pendingTransactionQueue_.push_back(nullptr);
+    ASSERT_EQ(manager_->pendingTransactionQueue_.size(), 2);
+    manager_->DumpCurrentFrameLayer();
+}
+/**
+ * @tc.name: GetLastConsumerTime001
+ * @tc.desc: GetLastConsumerTime
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSTransactionManagerTest, GetLastConsumerTime001, TestSize.Level1)
+{
+    int64_t lastConsumeTime;
+    ASSERT_EQ(manager_->GetLastConsumeTime(lastConsumeTime), GSERROR_OK);
+}
+/**
+ * @tc.name: GetSurfaceBufferTransformType001
+ * @tc.desc: GetSurfaceBufferTransformType
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSTransactionManagerTest, GetSurfaceBufferTransformType001, TestSize.Level1)
+{
+    sptr<SurfaceBuffer> buffer = OHOS::SurfaceBuffer::Create();
+    GraphicTransformType transformType;
+    ASSERT_EQ(manager_->GetSurfaceBufferTransformType(nullptr, nullptr), SURFACE_ERROR_INVALID_PARAM);
+    ASSERT_EQ(manager_->GetSurfaceBufferTransformType(nullptr, &transformType), SURFACE_ERROR_INVALID_PARAM);
+    ASSERT_EQ(manager_->GetSurfaceBufferTransformType(buffer, nullptr), SURFACE_ERROR_INVALID_PARAM);
+    ASSERT_EQ(manager_->GetSurfaceBufferTransformType(buffer, &transformType), GSERROR_OK);
+}
+/**
+ * @tc.name: WriteToMessageParcel001
+ * @tc.desc: WriteToMessageParcel
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSTransactionManagerTest, WriteToMessageParcel001, TestSize.Level1)
+{
+    sptr<SurfaceBuffer> buffer = OHOS::SurfaceBuffer::Create();
+    sptr<Transaction> trans = sptr<Transaction>(new Transaction(buffer));
+    MessageParcel parcel;
+    trans->buffer_ = nullptr;
+    trans->fence_ = nullptr;
+    EXPECT_EQ(trans->WriteToMessageParcel(parcel), GSERROR_INTERNAL);
+    trans->fence_ = new SyncFence(1000);
+    EXPECT_EQ(trans->WriteToMessageParcel(parcel), GSERROR_INTERNAL);
+    trans->buffer_ = OHOS::SurfaceBuffer::Create();
+    trans->fence_ = nullptr;
+    EXPECT_EQ(trans->WriteToMessageParcel(parcel), GSERROR_INTERNAL);
+    trans->buffer_ = OHOS::SurfaceBuffer::Create();
+    trans->fence_ = new SyncFence(1000);
+    EXPECT_EQ(trans->WriteToMessageParcel(parcel), GSERROR_NOT_INIT);
+    for (uint32_t i = 0; i < SURFACE_PARCEL_SIZE_LIMIT + 1; i++) {
+        Rect rect = { 0, 0, 0, 0 };
+        trans->damages_.emplace_back(rect);
+    }
+    EXPECT_EQ(trans->WriteToMessageParcel(parcel), GSERROR_INVALID_ARGUMENTS);
+    trans->damages_.clear();
+    Rect rect = { 0, 0, 0, 0 };
+    trans->damages_.emplace_back(rect);
+    EXPECT_EQ(trans->WriteToMessageParcel(parcel), GSERROR_NOT_INIT);
+    TransactionInfo info;
+    EXPECT_EQ(trans->ReadTransactionInfoFromMessageParcel(parcel, info), GSERROR_INVALID_ARGUMENTS);
+}
+/**
+ * @tc.name: ReadFromTransactionInfo001
+ * @tc.desc: ReadFromTransactionInfo
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSTransactionManagerTest, ReadFromTransactionInfo001, TestSize.Level1)
+{
+    sptr<SurfaceBuffer> buffer = OHOS::SurfaceBuffer::Create();
+    sptr<Transaction> trans = sptr<Transaction>(new Transaction(buffer));
+    const TransactionInfo info;
+    EXPECT_EQ(trans->ReadFromTransactionInfo(info), GSERROR_OK);
+}
+/**
+ * @tc.name: ReadTransactionInfoFromMessageParcel001
+ * @tc.desc: ReadTransactionInfoFromMessageParcel
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSTransactionManagerTest, ReadTransactionInfoFromMessageParcel001, TestSize.Level1)
+{
+    sptr<SurfaceBuffer> buffer = OHOS::SurfaceBuffer::Create();
+    sptr<Transaction> trans = sptr<Transaction>(new Transaction(buffer));
+    MessageParcel parcel;
+    TransactionInfo info;
+    parcel.WriteUint32(SURFACE_PARCEL_SIZE_LIMIT + 1);
+    EXPECT_EQ(trans->ReadTransactionInfoFromMessageParcel(parcel, info), GSERROR_INVALID_ARGUMENTS);
+    parcel.WriteUint32(1);
+    parcel.WriteInt32(0);
+    parcel.WriteInt32(0);
+    parcel.WriteInt32(0);
+    parcel.WriteInt32(0);
+    WriteSurfaceBufferImpl(parcel, buffer->GetSeqNum(), buffer);
+    auto ret = trans->ReadTransactionInfoFromMessageParcel(parcel, info);
+    EXPECT_EQ(ret, GSERROR_INVALID_ARGUMENTS);
+}
+/**
+ * @tc.name: ReadFromMessageParcel001
+ * @tc.desc: ReadFromMessageParcel
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSTransactionManagerTest, ReadFromMessageParcel001, TestSize.Level1)
+{
+    sptr<SurfaceBuffer> buffer = OHOS::SurfaceBuffer::Create();
+    sptr<Transaction> trans = sptr<Transaction>(new Transaction(buffer));
+    MessageParcel parcel;
+    TransactionInfo info;
+    parcel.WriteUint32(1);
+    parcel.WriteInt32(1);
+    parcel.WriteInt32(1);
+    parcel.WriteInt32(1);
+    parcel.WriteInt32(1);
+    WriteSurfaceBufferImpl(parcel, buffer->GetSeqNum(), buffer);
+    EXPECT_EQ(trans->ReadFromMessageParcel(parcel), nullptr);
+    buffer->WriteBufferProperty(parcel);
+    trans->ReadFromMessageParcel(parcel);
+}
+/**
+ * @tc.name: ReadMetaDataFromMessageParcel001
+ * @tc.desc: ReadMetaDataFromMessageParcel
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSTransactionManagerTest, ReadMetaDataFromMessageParcel001, TestSize.Level1)
+{
+    sptr<SurfaceBuffer> buffer = OHOS::SurfaceBuffer::Create();
+    sptr<Transaction> trans = sptr<Transaction>(new Transaction(buffer));
+    MessageParcel parcel;
+    TransactionInfo info;
+    parcel.WriteUint32(0);
+    auto ret = trans->ReadMetaDataFromMessageParcel(parcel, info.hdrMetaDataType, info.metaData, info.metaDataKey,
+        info.metaDataSet);
+    EXPECT_EQ(ret, GSERROR_OK);
+    parcel.WriteUint32(1);
+    std::vector<GraphicHDRMetaData> metaData = {{GRAPHIC_MATAKEY_RED_PRIMARY_X, 1}};
+    WriteHDRMetaData(parcel, metaData);
+    parcel.WriteUint32(0);
+    auto metaDataSet = std::vector<uint8_t>(5);
+    WriteHDRMetaDataSet(parcel, metaDataSet);
+    ret = trans->ReadMetaDataFromMessageParcel(parcel, info.hdrMetaDataType, info.metaData, info.metaDataKey,
+        info.metaDataSet);
+    EXPECT_EQ(ret, GSERROR_OK);
+}
+/**
+ * @tc.name: WriteMetaDataToMessageParcel001
+ * @tc.desc: WriteMetaDataToMessageParcel
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSTransactionManagerTest, WriteMetaDataToMessageParcel001, TestSize.Level1)
+{
+    sptr<SurfaceBuffer> buffer = OHOS::SurfaceBuffer::Create();
+    sptr<Transaction> trans = sptr<Transaction>(new Transaction(buffer));
+    MessageParcel parcel;
+    TransactionInfo info;
+    auto ret = trans->WriteMetaDataToMessageParcel(parcel, info.hdrMetaDataType, info.metaData, info.metaDataKey,
+        info.metaDataSet);
+    EXPECT_EQ(ret, GSERROR_OK);
 }
 }
