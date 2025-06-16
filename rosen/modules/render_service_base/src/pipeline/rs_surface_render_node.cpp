@@ -183,6 +183,11 @@ void RSSurfaceRenderNode::SetConsumer(const sptr<IConsumerSurface>& consumer)
 {
     GetMutableRSSurfaceHandler()->SetConsumer(consumer);
 }
+
+void RSSurfaceRenderNode::SetTransactionManager(const sptr<RSTransactionManager>& transactionManager)
+{
+    GetMutableRSSurfaceHandler()->SetTransactionManager(transactionManager);
+}
 #endif
 
 void RSSurfaceRenderNode::UpdateSrcRect(const Drawing::Canvas& canvas, const Drawing::RectI& dstRect,
