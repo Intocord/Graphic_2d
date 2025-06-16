@@ -2694,7 +2694,7 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeClipRect_002, TestSize.Level2)
     NodeId id = 0;
     auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(id);
     surfaceNode->InitRenderParams();
-    surfaceNode->renderProperties_.frameGravity_ = Gravity::RESIZE;
+    surfaceNode->renderContent_->renderProperties_.frameGravity_ = Gravity::RESIZE;
     surfaceNode->GetRSSurfaceHandler()->buffer_.buffer = SurfaceBuffer::Create();
     surfaceNode->GetRSSurfaceHandler()->consumer_ = IConsumerSurface::Create();
     surfaceNode->SetSurfaceNodeType(RSSurfaceNodeType::SELF_DRAWING_NODE);
@@ -2767,7 +2767,7 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeClipRectAndMatrix_001, Function | Sma
     canvasNode1->selfDrawRect_ = {0, 10, 20, 30};
     Drawing::Matrix canvasNodeMatrix;
     canvasNodeMatrix.SetMatrix(1.f, 0.f, 50.f, 0.f, 1.f, 0.f, 0.f, 0.f, 1.f);
-    canvasNode1->renderProperties_.boundsGeo_->ConcatMatrix(canvasNodeMatrix);
+    canvasNode1->renderContent_->renderProperties_.boundsGeo_->ConcatMatrix(canvasNodeMatrix);
     auto canvasNode2 = std::make_shared<RSCanvasRenderNode>(++id);
     canvasNode2->InitRenderParams();
     canvasNode2->renderContent_->renderProperties_.boundsGeo_->SetRect(-10, 10, 20, 30);

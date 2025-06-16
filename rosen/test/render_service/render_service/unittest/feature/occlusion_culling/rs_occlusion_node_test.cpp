@@ -368,11 +368,11 @@ HWTEST_F(RSOcclusionNodeTest, CalculateDrawRect_001, TestSize.Level1)
         std::make_shared<OcclusionNode>(parentId, RSRenderNodeType::ROOT_NODE);
     rootNode->parentOcNode_ = parentOcNode;
     std::shared_ptr<RSRenderNode> renderNode = std::make_shared<RSRenderNode>(nodeId);
-    renderNode->renderProperties_.SetBounds(Vector4f(0.f, 0.f, 100.f, 200.f));
-    rootNode->CalculateDrawRect(*renderNode, renderNode->renderProperties_);
+    renderNode->renderContent_->renderProperties_.SetBounds(Vector4f(0.f, 0.f, 100.f, 200.f));
+    rootNode->CalculateDrawRect(*renderNode, renderNode->renderContent_->renderProperties_);
     EXPECT_FALSE(rootNode->isSubTreeIgnored_);
-    renderNode->renderProperties_.boundsGeo_->x_ = std::nan("");
-    rootNode->CalculateDrawRect(*renderNode, renderNode->renderProperties_);
+    renderNode->renderContent_->renderProperties_.boundsGeo_->x_ = std::nan("");
+    rootNode->CalculateDrawRect(*renderNode, renderNode->renderContent_->renderProperties_);
     EXPECT_TRUE(rootNode->isSubTreeIgnored_);
 }
 

@@ -27,28 +27,30 @@
 #include <variant>
 #include <vector>
 
+#include "display_engine/rs_luminance_control.h"
+#include "feature/opinc/rs_opinc_cache.h"
+#include "feature/single_frame_composer/rs_single_frame_composer.h"
+#include "hwc/rs_hwc_recorder.h"
+
 #include "animation/rs_animation_manager.h"
 #include "animation/rs_frame_rate_range.h"
 #include "common/rs_common_def.h"
 #include "common/rs_macros.h"
 #include "common/rs_rect.h"
-#include "display_engine/rs_luminance_control.h"
 #include "draw/surface.h"
 #include "drawable/rs_drawable.h"
 #include "drawable/rs_property_drawable.h"
-#include "feature/opinc/rs_opinc_cache.h"
-#include "feature/single_frame_composer/rs_single_frame_composer.h"
-#include "hwc/rs_hwc_recorder.h"
+#include "drawable/rs_render_node_drawable_adapter.h"
 #include "image/gpu_context.h"
 #include "memory/rs_dfx_string.h"
 #include "memory/rs_memory_snapshot.h"
 #include "modifier/rs_render_modifier.h"
+#include "modifier_ng/rs_modifier_ng_type.h"
 #include "pipeline/rs_dirty_region_manager.h"
-#include "pipeline/rs_render_display_sync.h"
 #include "pipeline/rs_paint_filter_canvas.h"
 #include "pipeline/rs_render_content.h"
+#include "pipeline/rs_render_display_sync.h"
 #include "property/rs_properties.h"
-#include "drawable/rs_render_node_drawable_adapter.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -64,6 +66,10 @@ class RSCommand;
 namespace NativeBufferUtils {
 class VulkanCleanupHelper;
 }
+namespace ModifierNG {
+class RSRenderModifier;
+enum class RSModifierType : uint16_t;
+}
 struct SharedTransitionParam;
 
 struct CurFrameInfoDetail {
@@ -74,10 +80,11 @@ struct CurFrameInfoDetail {
     bool curFrameReverseChildren = false;
 };
 
-class RSB_EXPORT RSRenderNode : public std::enable_shared_from_this<RSRenderNode>  {
+class RSB_EXPORT RSRenderNode : public std::enable_shared_from_this<RSRenderNode> {
 public:
     using WeakPtr = std::weak_ptr<RSRenderNode>;
     using SharedPtr = std::shared_ptr<RSRenderNode>;
+    using ModifierNGContainer = std::vector<std::shared_ptr<ModifierNG::RSRenderModifier>>;
     static inline constexpr RSRenderNodeType Type = RSRenderNodeType::RS_NODE;
     std::atomic<int32_t> cacheCnt_ = -1;
     virtual RSRenderNodeType GetType() const
@@ -357,6 +364,11 @@ public:
         dirtyTypes_.set(static_cast<int>(type), true);
     }
 
+    virtual void AddDirtyType(ModifierNG::RSModifierType type)
+    {
+        dirtyTypesNG_.set(static_cast<int>(type), true);
+    }
+
     std::tuple<bool, bool, bool> Animate(
         int64_t timestamp, int64_t& minLeftDelayTime, int64_t period = 0, bool isDisplaySyncEnabled = false);
 
@@ -437,6 +449,16 @@ public:
     void RemoveAllModifiers();
     std::shared_ptr<RSRenderModifier> GetModifier(const PropertyId& id);
 
+    void AddModifier(const std::shared_ptr<ModifierNG::RSRenderModifier>& modifier, bool isSingleFrameComposer = false);
+    void RemoveModifier(ModifierNG::RSModifierType type, ModifierId id);
+    void RemoveModifierNG(ModifierId id);
+    void RemoveAllModifiersNG();
+    std::shared_ptr<ModifierNG::RSRenderModifier> GetModifierNG(
+        ModifierNG::RSModifierType type, ModifierId id = 0) const;
+    const ModifierNGContainer& GetModifiersNG(ModifierNG::RSModifierType type) const;
+    bool HasDrawCmdModifiers() const;
+    bool HasContentStyleModifierOnly() const;
+
     size_t GetAllModifierSize();
 
     bool IsShadowValidLastFrame() const;
@@ -483,7 +505,7 @@ public:
         return cacheSurface_;
     }
 
-// use for uni render visitor
+    // use for uni render visitor
     std::shared_ptr<Drawing::Surface> GetCacheSurface(uint32_t threadIndex, bool needCheckThread,
         bool releaseAfterGet = false);
 
@@ -1018,6 +1040,9 @@ protected:
     ModifierDirtyTypes dirtyTypes_;
     ModifierDirtyTypes curDirtyTypes_;
 
+    ModifierNG::ModifierDirtyTypes dirtyTypesNG_;
+    ModifierNG::ModifierDirtyTypes curDirtyTypesNG_;
+
     CurFrameInfoDetail curFrameInfoDetail_;
 
     // Enable HWCompose
@@ -1131,6 +1156,10 @@ private:
     // bounds and frame modifiers must be unique
     std::shared_ptr<RSRenderModifier> boundsModifier_;
     std::shared_ptr<RSRenderModifier> frameModifier_;
+
+    std::shared_ptr<ModifierNG::RSRenderModifier> boundsModifierNG_;
+    std::shared_ptr<ModifierNG::RSRenderModifier> frameModifierNG_;
+
     // Note: Make sure that fullChildrenList_ is never nullptr. Otherwise, the caller using
     // `for (auto child : *GetSortedChildren()) { ... }` will crash.
     // When an empty list is needed, use EmptyChildrenList instead.
@@ -1180,6 +1209,11 @@ private:
     std::vector<SharedPtr> cloneCrossNodeVec_;
     bool hasVisitedCrossNode_ = false;
     std::map<PropertyId, std::shared_ptr<RSRenderModifier>> modifiers_;
+
+    std::array<std::vector<std::shared_ptr<ModifierNG::RSRenderModifier>>, ModifierNG::MODIFIER_TYPE_COUNT>
+        modifiersNG_;
+    std::map<PropertyId, std::shared_ptr<RSRenderPropertyBase>> properties_;
+
     std::unordered_set<RSDrawableSlot> dirtySlots_;
     DrawCmdIndex stagingDrawCmdIndex_;
     std::vector<Drawing::RecordingCanvas::DrawFunc> stagingDrawCmdList_;
@@ -1190,8 +1224,6 @@ private:
     RSDrawable::Vec drawableVec_;
     RSAnimationManager animationManager_;
     RSOpincCache opincCache_;
-
-    std::map<PropertyId, std::shared_ptr<RSRenderPropertyBase>> properties_;
 
     std::list<WeakPtr> children_;
     std::set<NodeId> preFirstLevelNodeIdSet_ = {};
@@ -1268,6 +1300,8 @@ private:
 
     void ChildrenListDump(std::string& out) const;
 
+    void ResetAndApplyModifiers();
+
     friend class DrawFuncOpItem;
     friend class RSAliasDrawable;
     friend class RSContext;
@@ -1281,6 +1315,7 @@ private:
     friend class DrawableV2::RSRenderNodeDrawableAdapter;
     friend class DrawableV2::RSChildrenDrawable;
     friend class DrawableV2::RSRenderNodeShadowDrawable;
+    friend class ModifierNG::RSRenderModifier;
 #ifdef RS_PROFILER_ENABLED
     friend class RSProfiler;
 #endif
