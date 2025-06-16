@@ -223,7 +223,8 @@ bool RSRenderDispersionFilterPara::ParseFilterValues()
     auto dispersionBlueOffset =
         std::static_pointer_cast<RSRenderProperty<Vector2f>>(GetRenderProperty(RSUIFilterType::DISPERSION_BLUE_OFFSET));
 
-    bool hasNull = !dispersionOpacity || !dispersionRedOffset || !dispersionGreenOffset || !dispersionBlueOffset;
+    bool hasNull = !dispersionMask || !dispersionOpacity || !dispersionRedOffset || !dispersionGreenOffset ||
+                   !dispersionBlueOffset;
     if (hasNull) {
         ROSEN_LOGE("RSRenderDispersionFilterPara::ParseFilterValues GetRenderProperty has some nullptr.");
         return false;
@@ -238,7 +239,7 @@ bool RSRenderDispersionFilterPara::ParseFilterValues()
     auto blueOffset = dispersionBlueOffset->Get();
     blueOffsetX_ = blueOffset[0];
     blueOffsetY_ = blueOffset[1];
-    mask_ = dispersionMask ? std::make_shared<RSShaderMask>(dispersionMask) : nullptr;
+    mask_ = std::make_shared<RSShaderMask>(dispersionMask);
     return true;
 }
 

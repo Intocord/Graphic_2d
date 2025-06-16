@@ -209,7 +209,7 @@ HWTEST_F(RSRenderDispersionFilterTest, ParseFilterValuesTest001, TestSize.Level1
 
     auto opacityProperty = std::make_shared<RSRenderAnimatableProperty<float>>(0.5f, 0);
     filter->Setter(RSUIFilterType::DISPERSION_OPACITY, opacityProperty);
-    EXPECT_TRUE(filter->ParseFilterValues());
+    EXPECT_FALSE(filter->ParseFilterValues());
 
     auto maskRenderProperty = std::make_shared<RSRenderMaskPara>(RSUIFilterType::RIPPLE_MASK);
     filter->Setter(RSUIFilterType::RIPPLE_MASK, maskRenderProperty);
