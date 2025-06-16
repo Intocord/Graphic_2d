@@ -102,16 +102,13 @@ RSSurfaceNode::SharedPtr RSSurfaceNode::Create(const RSSurfaceNodeConfig& surfac
         node->AddCommand(command, isWindow);
     } else {
 #ifndef SCREENLESS_DEVICE
-        if (createTransaction) {
-            if (!node->CreateNodeAndTransactionManager(config, surfaceNodeConfig.surfaceId, unobscured)) {
-                ROSEN_LOGE("RSSurfaceNode::Create, create node and TransactionManager failed");
-                return nullptr;
-            }
-        } else {
-            if (!node->CreateNodeAndSurface(config, surfaceNodeConfig.surfaceId, unobscured)) {
-                ROSEN_LOGE("RSSurfaceNode::Create, create node and surface failed");
-                return nullptr;
-            }
+        static bool transactionManagerEnabled = RSSystemProperties::GetTransactionManagerEnabled();
+        if (transactionManagerEnabled) {
+            isUsingTransaction = true;
+        }
+        if (!node->CreateNodeAndSurface(config, surfaceNodeConfig.surfaceId, unobscured, isUsingTransaction)) {
+            ROSEN_LOGE("RSSurfaceNode::Create, create node and surface failed");
+            return nullptr;
         }
 #endif
     }
@@ -601,8 +598,7 @@ bool RSSurfaceNode::CreateNodeAndSurface(const RSSurfaceRenderNodeConfig& config
                     " creat RSSurface fail", GetId());
                 return false;
             }
-        }
-        else {
+        } else {
             surface_ = std::static_pointer_cast<RSRenderServiceClient>(RSIRenderClient::CreateRenderServiceClient())->
             CreateNodeAndSurface(config, unobscured);
         }
@@ -1117,32 +1113,28 @@ int32_t RSSurfaceNode::ConsumeAndUpdateBuffer()
     config.transaction->SetMetaData(metaData);
     config.transaction->SetMetaDataKey(metaDataKey);
     config.transaction->SetMetaDataSet(metaDataSet);
-    {
-        std::lock_guard<std::mutex> lock(cacheMutex_);
-        auto iter = transactionCache_.find(bufferSequence);
-        if (iter == transactionCache_.end()) {
-            config.hasBuffer = true;
-            transactionCache_[bufferSequence] = TRANSACTION_STATE_QUEUED;
-            if (transactionCache_.size() > transactionConfig_.bufferQueueSize) {
-                for (auto cacheIter = transactionCache_.begin(); cacheIter != transactionCache_.end();) {
-                    if (cacheIter->second == TRANSACTION_STATE_RELEASED) {
-                        config.delList.push_back(cacheIter->first);
-                        cacheIter = transactionCache_.erase(cacheIter);
-                    } else {
-                        ++cacheIter;
-                    }
+    std::lock_guard<std::mutex> lock(cacheMutex_);
+    auto iter = transactionCache_.find(bufferSequence);
+    if (iter == transactionCache_.end()) {
+        config.hasBuffer = true;
+        transactionCache_[bufferSequence] = TRANSACTION_STATE_QUEUED;
+        if (transactionCache_.size() > transactionConfig_.bufferQueueSize) {
+            for (auto cacheIter = transactionCache_.begin(); cacheIter != transactionCache_.end();) {
+                if (cacheIter->second == TRANSACTION_STATE_RELEASED) {
+                    config.delList.push_back(cacheIter->first);
+                    cacheIter = transactionCache_.erase(cacheIter);
+                } else {
+                    ++cacheIter;
                 }
             }
-        } else {
-            config.hasBuffer = false;
-            transactionCache_[bufferSequence] = TRANSACTION_STATE_QUEUED;
         }
+    } else {
+        config.hasBuffer = false;
+        transactionCache_[bufferSequence] = TRANSACTION_STATE_QUEUED;
     }
-
     ret = std::static_pointer_cast<RSRenderServiceClient>(RSIRenderClient::CreateRenderServiceClient())
               ->QueueTransaction(GetId(), config);
     if (ret != GSERROR_OK) {
-        std::lock_guard<std::mutex> lock(cacheMutex_);
         transactionCache_[bufferSequence] = TRANSACTION_STATE_RELEASED;
         RS_LOGE("ConsumeAndUpdateBuffer: Node: %{public}" PRIu64 ", QueueTransaction fail ret: %{public}d",
                 GetId(), ret);

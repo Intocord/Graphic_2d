@@ -3632,7 +3632,7 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                 .transform = static_cast<GraphicTransformType>(transform),
                 .sourceType = static_cast<OHSurfaceSource>(sourceType),
                 .isBufferHold = isBufferHold,
-                .bufferSupportFastCompose = bufferSupportFastCompose,  
+                .bufferSupportFastCompose = bufferSupportFastCompose,
             };
             ret = UpdateTransactionConfig(id, config);
             break;

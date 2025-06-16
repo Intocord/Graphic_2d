@@ -82,7 +82,7 @@ GSError RSTransactionManager::QueueTransaction(const RSTransactionConfig& config
         }
         if (!transaction || !transaction->GetBuffer() || !transaction->GetFence()) {
             RS_LOGE("RSTransactionManager::QueueTransaction invaild argument in config, hasBuffer: %{public}d, "
-                "seq: %{public}u",config.hasBuffer, config.transactionInfo.bufferInfo.sequence);
+                "seq: %{public}u", config.hasBuffer, config.transactionInfo.bufferInfo.sequence);
             return GSERROR_INVALID_ARGUMENTS;
         }
         RS_TRACE_NAME_FMT("RSTransactionManager::QueueTransaction sequence: %u, fence:%d, queueId:%" PRId64

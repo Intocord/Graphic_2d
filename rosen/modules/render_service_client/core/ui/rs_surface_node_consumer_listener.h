@@ -28,7 +28,7 @@ namespace OHOS {
 namespace Rosen {
 class RSSurfaceNodeConsumerListener : public IBufferConsumerListener {
 public:
-    RSSurfaceNodeConsumerListener(std::weak_ptr<RSSurfaceNode>& surfaceNode);
+    explicit RSSurfaceNodeConsumerListener(std::weak_ptr<RSSurfaceNode>& surfaceNode);
     ~RSSurfaceNodeConsumerListener() override;
     void OnBufferAvailable() override;
     void OnTunnelHandleChange() override;
