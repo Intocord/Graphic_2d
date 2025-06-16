@@ -37,7 +37,7 @@ public:
     void UpdateHdrNodes(RSSurfaceRenderNode &node, bool isCurrentFrameBufferConsumed);
     void PostHdrSubTasks();
     // void WaitTaskById(NodeId nodeId);
-    bool isHeterogComputingHdrOn()
+    bool IsHeterogComputingHdrOn()
     {
         return isHeterogComputingHdrOn_;
     }
@@ -48,18 +48,18 @@ private:
     ~RSHdrManager() = default;
     RSHdrManager(const RSHdrManager &);
     RSHdrManager(const RSHdrManager &&);
-    RSHdrManager & operator = (const RSHdrManager &);
-    RSHdrManager & operator = (const RSHdrManager &&);
+    RSHdrManager &operator = (const RSHdrManager &);
+    RSHdrManager &operator = (const RSHdrManager &&);
     void ReverseParentNode(std::shared_ptr<RSRenderNode> node);
     bool EquRect(RectI a, RectI b);
-    RectI RectRound(RectI srcRect);
+    RectI RectRound(RectI src);
 
     void GetFixDstRectStatus(bool isUifistR, RSSurfaceRenderParams *surfaceParams, RectI &boundSize, bool &isFixDstRect);
 
-    std::shared_ptr<RSSurfaceRenderNode> windowScenceNode_;
+    std::shared_ptr<RSSurfaceRenderNode> windowSceneNode_;
     std::unordered_map<NodeId, NodeId> ownedLeashWindowIdMap_;
     std::shared_ptr<RSSurfaceRenderNode> appWindowNode_;
-    std::unordered_map<NodeId, NodeId> ownedAPPWindowIdMap_;
+    std::unordered_map<NodeId, NodeId> ownedAppWindowIdMap_;
     std::unordered_map<NodeId, std::shared_ptr<RSSurfaceRenderNode>> pendingPostNodes_;
     bool IsHdrNodeCache(RSSurfaceRenderNode &node);
     bool isHeterogComputingHdrOn_ = false;

@@ -1680,7 +1680,7 @@ void RSMainThread::ConsumeAndUpdateAllNodes()
             if (isColorTemperatureOn_ && surfaceNode->GetVideoHdrStatus() == HdrStatus::NO_HDR) {
                 surfaceNode->SetSdrHasMetadata(RSHdrUtil::CheckIsSurfaceWithMetadata(*surfaceNode));
             }
-            RSHdrManager::Instance(),UpdateHdrNodes(*surfaceNode, surfaceHendler->IsCurrentFrameBufferConsumed());
+            RSHdrManager::Instance().UpdateHdrNodes(*surfaceNode, surfaceHandler->IsCurrentFrameBufferConsumed());
             auto bufferTmp = surfaceHandler->GetBuffer();
             if (bufferTmp != nullptr) {
                 RS_TRACE_NAME_FMT("Yaolin ::isHdrSurface %d %d %d", RSHdrUtil::CheckIsHdrSurface(*surfaceNode), bufferTmp->GetSeqNum(),

@@ -37,9 +37,9 @@
 #include "pipeline/render_thread/rs_uni_render_util.h"
 #include "pipeline/sk_resource_manager.h"
 #include "platform/common/rs_log.h"
-#include "rs_processor.h"
+#include "rs_profiler.h"
 #include "rs_frame_report.h"
-#include "util/rect.h"
+#include "utils/rect.h"
 #include "utils/region.h"
 #ifdef RS_ENABLE_VK
 #include "include/gpu/GrBackendSurface.h"
@@ -60,7 +60,7 @@ bool RSSurfaceRenderNodeDrawable::IsVideoFrameWithHDR()
     bool isSelfDrawingSurface = surfaceParams->GetSurfaceNodeType() == RSSurfaceNodeType::SELF_DRAWING_NODE &&
         !surfaceParams->IsSpherizeValid();
     
-    if (name_.find("Surface") == std::string::nops || name_.find("funtionSurface") != std::string::npos ||
+    if (name_.find("Surface") == std::string::npos || name_.find("funtionSurface") != std::string::npos ||
         (!isSelfDrawingSurface) || surfaceParams->GetBuffer() == nullptr) {
             return false;
         }
@@ -122,7 +122,7 @@ bool RSSurfaceRenderNodeDrawable::DrawHDRCacheWithDmaFFRT(RSPaintFilterCanvas &c
 
 void RSSurfaceRenderNodeDrawable::ConsumeAndUpdateBuffer()
 {
-    if (hdrSurfaceHandler_ = nullptr) {
+    if (hdrSurfaceHandler_ == nullptr) {
         RS_LOGE("QM hdrSurfaceHandler_ is nullptr");
         return;
     }
@@ -156,19 +156,19 @@ void RSSurfaceRenderNodeDrawable::DrawHDRBufferWithGPU(RSPaintFilterCanvas &canv
     }
 
 
-    Drawing::Matrix matricLoc;
+    Drawing::Matrix matrixLoc;
     auto sx = param.dstRect.GetWidth() / param.srcRect.GetWidth();
     auto sy = param.dstRect.GetHeight() / param.srcRect.GetHeight();
     auto tx = param.dstRect.GetLeft() - param.srcRect.GetLeft() * sx;
     auto ty = param.dstRect.GetTop() - param.srcRect.GetTop() * sy;
-    matrixLoc.SetScakeTranslate(sx, sy, tx, ty);
+    matrixLoc.SetScaleTranslate(sx, sy, tx, ty);
 
     Drawing::Matrix matrix = surfaceParams->GetLayerInfo().matrix;
 
 
     if (!isFixedDstBuffer_) {
         RS_TRACE_NAME("Yaolin::Convert matrix");
-        Drawing::Matric matrixInv;
+        Drawing::Matrix matrixInv;
         matrix.Invert(matrixInv);
         canvas.ConcatMatrix(matrixInv);
     }
@@ -200,7 +200,7 @@ BufferRequestConfig RsSurfaceRenderNodeDrawable::GetFrameHDRBufferRequestConfig(
 {
     auto surfaceParams = static_cast<RSSurfaceRenderParams *>(GetRenderParams().get());
 
-    auto layerTransform = surface->GetLayerInfo().transformType;
+    auto layerTransform = surfaceParams->GetLayerInfo().transformType;
     int realRotation = RSBaseRenderUtil::RotateEnumToInt(RSBaseRenderUtil::GetRotateTransform(layerTransform));
     RS_LOGE("Yaolin GetTransform1 %{public}d", realRotation);
     RS_TRACE_NAME_FMT("Yaolin GetTransform1 [%d]", realRotation);
@@ -223,14 +223,14 @@ BufferRequestConfig RsSurfaceRenderNodeDrawable::GetFrameHDRBufferRequestConfig(
     // config.colorGamut = GRAPHIC_COLOR_GAMUT_SRGB;
     config.colorGamut = GRAPHIC_COLOR_GAMUT_DISPLAY_P3;
     // config.format = GRAPHIC_PIXEL_FMT_RGBA_8888;
-    // config.format = GRAPHIC_PIXEL_FMT_YCRCB_8888;
+    // config.format = GRAPHIC_PIXEL_FMT_YCRCB_P010;
     config.format = GRAPHIC_PIXEL_FMT_RGBA_1010102;
     config.usage = BUFFER_USAGE_HW_RENDER | BUFFER_USAGE_HW_TEXTURE | BUFFER_USAGE_HW_COMPOSER | BUFFER_USAGE_MEM_DMA;
     config.timeout = 0;
-    return config
+    return config;
 }
 
-sptr<SurfaceBuffer> RSSurfaceRenderNodeDrawable::PrepareHDRstBuffer()
+sptr<SurfaceBuffer> RSSurfaceRenderNodeDrawable::PrepareHDRDstBuffer()
 {
     // dst
     auto surfaceParams = static_cast<RSSurfaceRenderParams *>(GetRenderParams().get());
@@ -269,15 +269,15 @@ void RSSurfaceRenderNodeDrawable::FlushHDRDstBuffer(sptr<SurfaceBuffer> dstBuffe
 int32_t RSSurfaceRenderNodeDrawable::BuildHDRTask(mdc_rect_t srcRect, sptr<SurfaceBuffer> dstBuff, uint32_t* taskId, void** taskPtr)
 {
     auto surfaceParams = static_cast<RSSurfaceRenderParams *>(GetRenderParams().get());
-    autodstRect = surfaceParams->GetLayerInfo().dstRect;
-    // autodstRect = surfaceParams->GetGstRect();
-    BufferHandle *dstHandle = dstBuffer->GetBufferHandle();
+    auto dstRect = surfaceParams->GetLayerInfo().dstRect;
+    // auto dstSize = surfaceParams->GetDstRect();
+    BufferHandle *dstHandle = dstBuff->GetBufferHandle();
     if (!dstHandle) {
         RS_LOGE("QM: dstHandle is not available");
         return -1;
     }
 
-    RS_TRACE_NAME_FMT("RSSurfaceRenderNodeDrawable::BuildHDRTask bufferId [%d], GetUsage [%d]",
+    RS_TRACE_NAME_FMT("RSSurfaceRenderNodeDrawable::BuildHDRTask() bufferId [%d], GetUsage [%d]",
         dstBuff->GetSeqNum(),
         dstBuff->GetUsage());
 
@@ -289,7 +289,7 @@ int32_t RSSurfaceRenderNodeDrawable::BuildHDRTask(mdc_rect_t srcRect, sptr<Surfa
     float tmoNits = surfaceParams->GetDisplayNit();
     float displayHDRNits = tmoNits / std::pow(surfaceParams->GetBrightnessRatio(), GAMMA2_2); // gamma 2.2
 
-    RS_TRACE_NAME_FMT("Yaolin::BuildHDRTask left top right bottom dst  [%d,%d,%d,%d], src  [%d,%d,%d,%d]",
+    RS_TRACE_NAME_FMT("Yaolin::BuildHDRTask() left top right bottom dst  [%d,%d,%d,%d], src  [%d,%d,%d,%d]",
         aaeDstRect_.left, aaeDstRect_.top, aaeDstRect_.right, aaeDstRect_.bottom, srcRect.left, srcRect.top, srcRect.right,
         srcRect.bottom);
     RS_LOGE("BuildHDRTask() dst[%d,%d,%d,%d], src[%d,%d,%d,%d]", aaeDstRect_.left, aaeDstRect_.top, aaeDstRect_.right, aaeDstRect_.bottom, srcRect.left, srcRect.top, srcRect.right,
@@ -340,20 +340,20 @@ void RSSurfaceRenderNodeDrawable::DrawHDRFFRT(RectI src)
     float displayNits = tmoNits / std::pow(surfaceParams->GetBrightnessRatio(), GAMMA2_2); // gamma 2.2
     RS_LOGE("msy DrawHDRFFRT displayNits %{public}f", displayNits);
 
-    RS_TRACE_NAME_FMT("Yaolin::ProcessHdrByCopyBit() left top right bottom dst  [%d,%d,%d,%d], src  [%d,%d,%d,%d]",
+    RS_TRACE_NAME_FMT("Yaolin::ProcessHdrByCopybit() left top right bottom dst  [%d,%d,%d,%d], src  [%d,%d,%d,%d]",
         dstRect_.left, dstRect_.top, dstRect_.right, dstRect_.bottom, srcRect.left, srcRect.top, srcRect.right,
         srcRect.bottom);
-    // RSUnitHwcPrevalidateUtil::GetInstance().ProcessHdrByCopyBit(srcRect, dstRect_, transform,
+    // RSUniHwcPrevalidateUtil::GetInstance().ProcessHdrByCopybit(srcRect, dstRect_, transform,
     //     srcBuffer->GetBufferHandle(), dstHandle, -1, -1, displayNits);
     FlushHDRDstBuffer(dstBuffer);
 }
 
 bool RSSurfaceRenderNodeDrawable::IsHDRSurfaceNodeSkipped()
 {
-    if (RSUniRenderUtil::CheckRenderSkipIfScreenOff(true, renderParams_->GetScreenId())){
+    if (RSUniRenderUtil::CheckRenderSkipIfScreenOff(true, renderParams_->GetScreenId())) {
         return true;
     }
-    if (!shouldPaint()) {
+    if (!ShouldPaint()) {
         RS_TRACE_NAME_FMT("RSSurfaceRenderNodeDrawable::OnDraw %s should not paint", name_.c_str());
         return true;
     }
@@ -367,18 +367,18 @@ bool RSSurfaceRenderNodeDrawable::IsHDRSurfaceNodeSkipped()
         RS_LOGE("RSSurfaceRenderNodeDrawable::OnDraw params is nullptr");
         return true;
     }
-    if (surfaceParams->GetOccludeByFilterCache()) {
+    if (surfaceParams->GetOccludedByFilterCache()) {
         RS_TRACE_NAME("RSSurfaceRenderNodeDrawable::FilterCache Skip");
         return true;
     }
-    auto enableType - surfaceParams->GetUifirstNodeEnableParam();
+    auto enableType = surfaceParams->GetUifirstNodeEnableParam();
     auto cacheState = GetRsSubThreadCache().GetCacheSurfaceProcessedStatus();
-    if ((!RSUnirenderThread::GetCaptureParam().isSnapshot_ && enableType == MultiThreadCacheType::NONE &&
+    if ((!RSUniRenderThread::GetCaptureParam().isSnapshot_ && enableType == MultiThreadCacheType::NONE &&
         // WAITING may change to DOING in subThread at any time
-        cacheState != CacheProcessStatus::WAITTING && cacheState != CacheProcessStatus::DOING) ||
-        (RsUniRenderThread::GEtCaptureParam().isSnapshot_ && !GEtRsSubThreadCache().HasCachedTecture())) {
+        cacheState != CacheProcessStatus::WAITING && cacheState != CacheProcessStatus::DOING) ||
+        (RSUniRenderThread::GetCaptureParam().isSnapshot_ && !GetRsSubThreadCache().HasCachedTecture())) {
             return false;
         }
         return true;
 }
-} // namespace OHOS:Rosen
+} // namespace OHOS::Rosen

@@ -521,7 +521,7 @@ void RSDisplayRenderNodeDrawable::CheckAndUpdateFilterCacheOcclusion(
             // reset occluded status for all mainwindow
             surfaceParams->SetOccludedByFilterCache(isScreenOccluded);
         }
-        // RS_TRACE_NAME_FMT("QM:: %s IsMainWindowType %d IsLeashWindow %d GetFilterCache %d", surfaceNodeDrawable->GetName().c_str(),
+        // RS_TRACE_NAME_FMT("QM:: %s IsMainWindowType %d IsAppWindow %d IsLeashWindow %d GetFilterCache %d", surfaceNodeDrawable->GetName().c_str(),
         //    surfaceParams->IsMainWindowType(), surfaceParams->IsAppWindow(), surfaceParams->IsLeashWindow(), surfaceParams->GetFilterCacheFullyCovered());
         isScreenOccluded = isScreenOccluded || surfaceParams->GetFilterCacheFullyCovered();
     }
@@ -534,7 +534,7 @@ void RSDisplayRenderNodeDrawable::CheckAndUpdateFilterCacheOcclusionFast()
     sptr<RsScreenManager> screenManager = CreateOrGetScreenManager();
     if (!screenManager) {
         SetDrawSkipType(DrawSkipType::SCREEN_MANAGER_NULL);
-        RS_LOGE("RSDisplayRenderNodeDrawabel::OnDraw ScreenManager is nullptr");
+        RS_LOGE("RSDisplayRenderNodeDrawable::OnDraw ScreenManager is nullptr");
         return;
     }
     ScreenInfo curScreenInfo = screenManager->QueryScreenInfo(paramScreenId);

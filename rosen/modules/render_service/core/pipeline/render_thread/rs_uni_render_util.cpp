@@ -1072,7 +1072,7 @@ void RSUniRenderUtil::OptimizedFlushAndSubmit(std::shared_ptr<Drawing::Surface>&
         Drawing::FlushInfo drawingFlushInfo;
         drawingFlushInfo.backendSurfaceAccess = true;
         drawingFlushInfo.numSemaphores = semphoreVec.size();
-        drawingFlushInfo.backendSemaphore = static_cast<void*>(&semphoreVec.data());
+        drawingFlushInfo.backendSemaphore = static_cast<void*>(semphoreVec.data());
         drawingFlushInfo.finishedProc = [](void *context) {
             DestroySemaphoreInfo::DestroySemaphore(context);
         };

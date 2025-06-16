@@ -28,11 +28,11 @@
 #include "platform/ohos/backend/rs_surface_ohos_vulkan.h"
 #endif
 
-namespace OHOS::ROsen{
+namespace OHOS::Rosen{
 namespace DrawableV2 {
 
-RSRenderLayer::RsRenderLayer(const std::string& name, NodeId layerId)
-    : surfaceHandler_(std::make_share<RSSurfaceHandle>(layerId))
+RSRenderLayer::RSRenderLayer(const std::string& name, NodeId layerId)
+    : surfaceHandler_(std::make_shared<RSSurfaceHandle>(layerId))
 {
     layerName_ = name;
 }
@@ -47,23 +47,23 @@ static BufferRequestConfig GetTestRequestConfig(int width, int height)
     config.width = static_cast<int32_t>(width);
     // need to plus 2 while calculating the bufferHeight in hardware dss way
     config.height = static_cast<int32_t>(height);
-    config.strideAligment = 0x08; //default stride is 8 Bytes.  // output parameter, system componments can ignore it
+    config.strideAlignment = 0x08; //default stride is 8 Bytes.  // output parameter, system componments can ignore it
     config.format = GRAPHIC_PIXEL_FMT_RGBA_8888;
     config.usage = BUFFERUSAGE_HW_RENDER | BUFFER_USAGE_HW_TEXTURE | BUFFER_USAGE_HW_COMPOSER | BUFFER_USAGE_MEM_DMA;
-    RS_LOGD("XXF: GetTesRequestConfig Buffer usage %{public}" PRIu64 ", width %{public}d, height %{public}d",
+    RS_LOGD("XXF: GetTestRequestConfig Buffer usage %{public}" PRIu64 ", width %{public}d, height %{public}d",
         config.usage, config.width, config.height);
     config.timeout = 0;
 
     return config;
 }
 
-// Referance: RSSubThread::CreateShareGrContext
+// Reference: RSSubThread::CreateShareGrContext
 std::shared_ptr<Drawing::GPUContext> CreateShareGrContext()
 {
-#if defined(RS_ENABLE_GL) || define(RS_ENABLE_VK)
+#if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
     if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
         RS_TRACE_NAME("CreateShareGrContext GL");
-        // CreateShareEglContext();
+        // CreateShareEglContext(); // TODO
         auto gpuContext = std::make_shared<Drawing::GPUContext>();
         Drawing::GPUContextOptions options;
         auto handler = std::make_shared<MemoryHandler>();
@@ -110,7 +110,7 @@ sptr<SurfaceBuffer> RSRenderLayer::RequestSurfaceBuffer(
 {
     RS_TRACE_NAME("RSRenderLayer::RequestSurfaceBuffer");
 
-    if (surfaceCreated_) {
+    if (!surfaceCreated_) {
         sptr<IBufferConsumerListener> listener = new RSUniRenderListener(surfaceHandler_);
         RS_TRACE_NAME("XXF: create layer surface");
         if (!CreateSurface(listener)) {
@@ -130,7 +130,7 @@ sptr<SurfaceBuffer> RSRenderLayer::RequestSurfaceBuffer(
     return buffer;
 }
 
-#ifdef ROSEN_CROSS_PLATFORM
+#ifndef ROSEN_CROSS_PLATFORM
 // reference to RSDisplayRenderNodeDrawable::CreateSurface
 bool RSRenderLayer::CreateSurface(sptr<IBufferConsumerListener> listener)
 {
@@ -156,7 +156,7 @@ bool RSRenderLayer::CreateSurface(sptr<IBufferConsumerListener> listener)
         RS_LOGE("RSRenderLayer::CreateSurface CreateSurfaceAsProducer fail");
         return false;
     }
-    surface->SetQueueSize(BUFFER_SIZE);
+    surface_->SetQueueSize(BUFFER_SIZE);
     RS_LOGI("RSRenderLayer::CreateSurface end");
     surfaceCreated_ = true;
     surfaceHandler_->SetConsumer(consumer);
@@ -165,11 +165,11 @@ bool RSRenderLayer::CreateSurface(sptr<IBufferConsumerListener> listener)
 #endif
 
 void RSRenderLayer::FlushSurfaceBuffer(sptr<SurfaceBuffer> &buffer, int32_t acquireFence,
-    BufferFlushConfig &flushCOnfig)
+    BufferFlushConfig &flushConfig)
 {
     sptr<SyncFence> acquireFenceSp(new SyncFence(acquireFence));
     surface_->FlushBuffer(buffer, acquireFenceSp, flushConfig);
 }
 
 } // DrawableV2
-} // OHOS::ROsen
+} // OHOS::Rosen

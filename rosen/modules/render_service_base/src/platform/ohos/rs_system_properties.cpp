@@ -884,9 +884,9 @@ bool RSSystemProperties::GetUIFirstBehindWindowFilterEnabled()
     return ConvertToInt(enable, 1) != 0;
 }
 
-bool RSSystemProperties::GetHeterogComputingHDREnadbled()
+bool RSSystemProperties::GetHeterogComputingHDREnabled()
 {
-    static CachedHandle g_Handle = CachedParameterCreate("rosen.heterog.computing.hdr.enable", "1");
+    static CachedHandle g_Handle = CachedParameterCreate("rosen.heterog.computing.hdr.enabled", "1");
     int changed = 0;
     const char *enable = CachedParameterGetChanged(g_Handle, &changed);
     return ConvertToInt(enable, 1) != 0;

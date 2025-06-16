@@ -918,8 +918,8 @@ void RsVulkanContext::ClearGrContext(bool isProtected)
 
 void RsVulkanContext::InsertHTSWaitSemaphore(std::shared_ptr<Drawing::Surface> surfaceDrawing, uint64_t frameId)
 {
-    // RS_TRACE_NAME_FMT("RsVulkanContext::InsertWaitEventBeforeAAETask IsUpdate [%d]", RSHDRPatternManager::Instance().IsUpdated());
-    // if (!RSHDRPatternManager::Instance().IsUpdated()) {
+    // RS_TRACE_NAME_FMT("RsVulkanContext::InsertWaitEventBeforeAAETask IsUpdated [%d]", RSHDRPatternManager::Instance().IsUpdated());
+    // if(!RSHDRPatternManager::Instance().IsUpdated()) {
     //     return;
     // }
     RS_TRACE_NAME_FMT("msy InsertHTSWaitSemaphore() frameId [%d]", frameId);
@@ -931,28 +931,28 @@ void RsVulkanContext::InsertHTSWaitSemaphore(std::shared_ptr<Drawing::Surface> s
     RS_TRACE_NAME_FMT("MHC wait event [%d]", mhcEventId);
     RS_LOGW("mhc_so wait event %{public}d", mhcEventId);
     VkDevice vkDevice = GetDevice();
-
+ 
     VkSemaphoreCreateInfo semaphoreInfo = {};
-    semaphoreInfo.sType = VK_STRUCTYRE_TYPE_SEMAPHORE_CREATE_INFO;
+    semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
     semaphoreInfo.flags = 0;
-
+ 
     VkSemaphoreExtTypeCreateInfoHUAWEI semaphoreExtTypeCreateInfoHUAWEI = {};
-    semaphoreExtTypeCreateInfoHUAWEI.sType = VK_STRUCTYRE_TYPE_SEMAPHORE_EXT_CREATE_INFO_HUAWEI;
+    semaphoreExtTypeCreateInfoHUAWEI.sType = VK_STRUCTURE_TYPE_SEMAPHORE_EXT_CREATE_INFO_HUAWEI;
     semaphoreExtTypeCreateInfoHUAWEI.pNext = NULL;
-
+ 
     VkSemaphore waitSemaphore = {};
     semaphoreExtTypeCreateInfoHUAWEI.semaphoreExtType = VK_SEMAPHORE_EXT_TYPE_FFTS_HUAWEI;
     semaphoreExtTypeCreateInfoHUAWEI.eventId = mhcEventId;
     semaphoreInfo.pNext = &semaphoreExtTypeCreateInfoHUAWEI;
-    vkCreateSemaphore(vkDevice, &semaphore, nullptr, &waitSemaphore);
-
+    vkCreateSemaphore(vkDevice, &semaphoreInfo, nullptr, &waitSemaphore);
+ 
     surfaceDrawing->Wait(1, waitSemaphore);
 }
-
+ 
 bool RsVulkanContext::GetHTSNotifySemaphore(VkSemaphore &notifySemaphore, uint64_t frameId)
 {
     RS_TRACE_NAME_FMT("msy GetHTSNotifySemaphore() frameId [%d]", frameId);
-    auto notifyEvent = RSHDRPatternManager::Instance().MHCGetVulkanTaskWaitEvent(frameId, MHC_PATTERN_TASK_HDR_GPU);
+    auto notifyEvent = RSHDRPatternManager::Instance().MHCGetVulkanTaskNotifyEvent(frameId, MHC_PATTERN_TASK_HDR_GPU);
     if (notifyEvent == 0) {
         RS_LOGE("Error, notifyEvent should not be 0!");
         return false;
@@ -960,32 +960,32 @@ bool RsVulkanContext::GetHTSNotifySemaphore(VkSemaphore &notifySemaphore, uint64
     RS_TRACE_NAME_FMT("MHC notify event [%d]", notifyEvent);
     RS_LOGW("mhc_so notify event %{public}d", notifyEvent);
     VkDevice vkDevice = GetDevice();
-
+ 
     VkSemaphoreCreateInfo semaphoreInfo = {};
-    semaphoreInfo.sType = VK_STRUCTYRE_TYPE_SEMAPHORE_CREATE_INFO;
+    semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
     semaphoreInfo.flags = 0;
-
+ 
     VkSemaphoreExtTypeCreateInfoHUAWEI semaphoreExtTypeCreateInfoHUAWEI = {};
-    semaphoreExtTypeCreateInfoHUAWEI.sType = VK_STRUCTYRE_TYPE_SEMAPHORE_EXT_CREATE_INFO_HUAWEI;
+    semaphoreExtTypeCreateInfoHUAWEI.sType = VK_STRUCTURE_TYPE_SEMAPHORE_EXT_CREATE_INFO_HUAWEI;
     semaphoreExtTypeCreateInfoHUAWEI.pNext = NULL;
-
+ 
     semaphoreExtTypeCreateInfoHUAWEI.semaphoreExtType = VK_SEMAPHORE_EXT_TYPE_FFTS_HUAWEI;
     semaphoreExtTypeCreateInfoHUAWEI.eventId = notifyEvent;
     semaphoreInfo.pNext = &semaphoreExtTypeCreateInfoHUAWEI;
-    vkCreateSemaphore(vkDevice, &semaphore, nullptr, &notifySemaphore);
+    vkCreateSemaphore(vkDevice, &semaphoreInfo, nullptr, &notifySemaphore);
     return true;
 }
-
-bool RsVulkanContext::SubmitWaitEventToGPU(uint64_t frameId)
+ 
+void RsVulkanContext::SubmitWaitEventToGPU(uint64_t frameId)
 {
     RSHDRPatternManager::Instance().MHCSubmitVulkanTask(frameId, MHC_PATTERN_TASK_HDR_GPU,
-        nullptr,
+        nullptr, 
         [frameId](){
-            RS_LOGW("mhc_so gpu afyerFunc");
+            RS_LOGW("mhc_so gpu afterFunc");
             RS_TRACE_NAME_FMT("msy MHCReleaseEGraph frameId [%d]", frameId);
             RSHDRPatternManager::Instance().MHCReleaseEGraph(frameId);
         });
-        return;
+    return;
 }
 
 }

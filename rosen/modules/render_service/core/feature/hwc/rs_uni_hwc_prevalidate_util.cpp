@@ -97,7 +97,7 @@ RSUniHwcPrevalidateUtil::~RSUniHwcPrevalidateUtil()
 
 #define DVFS_LEVEL_MIDDLE 3
 #define DVFS_LEVEL_HIGH 4
-void ProcessHdrByCopybit(void** taskPtr, uint32_t* taskId, mdc_rect_t &srcRect, mdc_rect_t &dstRect, int transform, BufferHandle* srcHandle, BufferHandle* dstHandle,
+void RSUniHwcPrevalidateUtil::ProcessHdrByCopybit(void** taskPtr, uint32_t* taskId, mdc_rect_t &srcRect, mdc_rect_t &dstRect, int transform, BufferHandle* srcHandle, BufferHandle* dstHandle,
                         int32_t acquireFenceFd, int32_t releaseFenceFd, float displayNits)
 {
     std::unique_lock<std::mutex> lock(mdcMtx_);
@@ -117,7 +117,8 @@ void ProcessHdrByCopybit(void** taskPtr, uint32_t* taskId, mdc_rect_t &srcRect, 
     mdcContent.acquireFenceFd = acquireFenceFd;
     mdcContent.releaseFenceFd = releaseFenceFd;
     // mdcContent.nit = displayNits;
-    mdcContent.taskId = tasId;
+    mdcContent.isAsyncTask = false;
+    mdcContent.taskId = taskId;
     mdcContent.task_ptr = taskPtr;
 
     int ret = mdcDev->copybit(mdcDev, 0, &mdcContent);
@@ -131,7 +132,7 @@ void ProcessHdrByCopybit(void** taskPtr, uint32_t* taskId, mdc_rect_t &srcRect, 
 
 bool RSUniHwcPrevalidateUtil::RequestHWChannel()
 {
-    int channelStatus = mdcDev->rrequestChannelByCap(mdcDev, MDC_CAP_HEBCE | MDC_CAP_HDR | MDC_CAP_ROT | MDC_CAP_SCALE);
+    int channelStatus = mdcDev->requestChannelByCap(mdcDev, MDC_CAP_HEBCE | MDC_CAP_HDR | MDC_CAP_ROT | MDC_CAP_SCALE);
     if (channelStatus < 0) {
         RS_LOGE("request mediacomm channel fail");
         return false;
@@ -171,16 +172,17 @@ int32_t RSUniHwcPrevalidateUtil::BuildAAEHdrTask(void** taskPtr, uint32_t* taskI
     mdcContent.dstHandle = dstHandle;
     mdcContent.acquireFenceFd = acquireFenceFd;
     mdcContent.releaseFenceFd = releaseFenceFd;
-    mdcContent.displaySDRNits = displaySDRNits;
-    mdcContent.displayHDRNits = displayHDRNits;
+    mdcContent.displaySdrNit = displaySDRNits;
+    mdcContent.displayHdrNit = displayHDRNits;
     mdcContent.isAsyncTask = true;
-    mdcContent.taskId = tasId;
+    mdcContent.taskId = taskId;
     mdcContent.task_ptr = taskPtr;
 
     int ret = mdcDev->copybit(mdcDev, 0, &mdcContent);
     RS_LOGE("jmm compose ret:%{public}d copybit taskId:%{public}d taskPtr:%{public}p", ret, *taskId, taskPtr);
     if (ret != 0) {
         mdcStatus_.store(false);
+        RS_LOGE("do mdc copybit fail");
         mdcDev->releaseChannel(mdcDev, 0);
         *taskPtr = nullptr;
         return -1;
@@ -192,7 +194,7 @@ int32_t RSUniHwcPrevalidateUtil::BuildAAEHdrTask(void** taskPtr, uint32_t* taskI
 void RSUniHwcPrevalidateUtil::DestroyAAEHdrTask(uint32_t taskId)
 {
     if (mdcStatus_.load()) {
-        mdcDev->destoryTask(taskId);
+        mdcDev->destroyTask(taskId);
         mdcDev->releaseChannel(mdcDev, 0);
         mdcStatus_.store(true);
     }

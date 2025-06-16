@@ -674,20 +674,32 @@ std::shared_ptr<Drawing::ShaderEffect> RSBaseRenderEngine::MakeHdrHeadroomShader
         );
 
         mat3 MAT_RGB_P3tosRGB_VPE = mat3(1.22494, -0.0420569, -0.0196376,
-                            -0.22494, 1.04206, -0.78636,
+                            -0.22494, 1.04206, -0.078636,
                             0.0, 0.0, 1.09827);
         
         half4 main(float2 coord)
         {
             vec4 color = imageShader.eval(coord);
             //color = clamp(color, 0.0, 1.0);
-            vec3 linearColor = sign(color.rgb) * pow(abs(color.rgb), vec(2.2f));
+            vec3 linearColor = sign(color.rgb) * pow(abs(color.rgb), vec3(2.2f));
             linearColor = MAT_RGB_P3tosRGB_VPE * linearColor;
             vec3 hdr = sign(linearColor) * pow(abs(linearColor), vec3(1.0f / 2.2f));
             hdr = hdr * hr_ratio;
             return vec4(hdr, 1.0);
         }
     )";
+    if (hdrHeadroomShaderEffect_ == nullptr) {
+        hdrHeadroomShaderEffect_ = Drawing::RuntimeEffect::CreateForShader(prog);
+    if (hdrHeadroomShaderEffect_ == nullptr) {
+        ROSEN_LOGE("MakeDynamicDimShader::RuntimeShader effect error\n");
+        return nullptr;
+    }
+}
+    std::shared_ptr<Drawing::ShaderEffect> children[] = {imageShader};
+    size_t childCount = 1;
+    auto data = std::make_shared<Drawing::Data>();
+    data->BuildWithCopy(&hr_ratio, sizeof(hr_ratio));
+    return hdrHeadroomShaderEffect_->MakeShader(data, children, childCount, nullptr, false);
 }
 
 
@@ -863,7 +875,7 @@ void RSBaseRenderEngine::DrawImage(RSPaintFilterCanvas& canvas, BufferDrawParam&
             videoInfo.retGetColorSpaceInfo_);
         RS_TRACE_NAME("RSBaseRenderEngine::DrawImage DrawImageRect");
 
-        float hr_ratio = std::pow((params.diaplayNits / params.sdrNits), 1.0f / 2.2f);
+        float hr_ratio = std::pow((params.displayNits / params.sdrNits), 1.0f / 2.2f);
         Drawing::Matrix scaleMat;
         auto imageShader = Drawing::ShaderEffect::CreateImageShader(*image, Drawing::TileMode::CLAMP,
             Drawing::TileMode::Clamp, Drawing::SamplingOptions(Drawing::FilterMode::LINEAR), scaleMat);

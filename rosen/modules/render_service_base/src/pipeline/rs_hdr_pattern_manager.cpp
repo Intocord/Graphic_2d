@@ -1,4 +1,4 @@
-/*
+*
  * Copyright (c) 2024 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -12,10 +12,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
-#include "pipeline/rs_hdr_pattern_manager.h
+ 
+#include "pipeline/rs_hdr_pattern_manager.h"
 #include <dlfcn.h>
-
+ 
 using GPInstanceGetFunc = void*(*)(PatternType_C, const char*);
 using GPInstanceInitFunc = bool(*)(void*, size_t);
 using GPInstanceDestroyFunc = void(*)(void*);
@@ -28,11 +28,11 @@ using GPWaitFunc = void(*)(void*, uint64_t, MHC_PatternTaskName);
 using GPGPUTaskSubmitFunc = void(*)(void*, uint64_t, MHC_PatternTaskName, void*, void*);
 using GPGetGPUWaitEventFunc = uint16_t(*)(void*, uint64_t, MHC_PatternTaskName);
 using GPGetGPUNotifyEventFunc = uint16_t(*)(void*, uint64_t, MHC_PatternTaskName);
-
+ 
 static GPInstanceGetFunc g_getGraphPatternInstance = nullptr;
 static GPInstanceInitFunc g_graphPatternInit = nullptr;
 static GPInstanceDestroyFunc g_graphPatternDestroy = nullptr;
-static GPRequstEGraphFunc g_graphPatternRequstEGraph = nullptr;
+static GPRequstEGraphFunc g_graphPatternRequestEGraph = nullptr;
 static GPQueryTaskError g_graphPatternQueryTaskError = nullptr;
 static GPReleaseEGraphFunc g_graphPatternReleaseEGraph = nullptr;
 static GPReleaseAllFunc g_graphPatternReleaseAll = nullptr;
@@ -45,10 +45,10 @@ static void* g_mhc_libframeworkHandle = nullptr;
 
 namespace OHOS {
 namespace Rosen {
-
+ 
 RSHDRPatternManager& RSHDRPatternManager::Instance()
 {
-    static RSHDRPatternManager instance;
+    static RSHDRPatternManager instance; 
     return instance;
 }
 
@@ -67,7 +67,7 @@ RSHDRPatternManager::~RSHDRPatternManager()
         g_getGraphPatternInstance = nullptr;
         g_graphPatternInit = nullptr;
         g_graphPatternDestroy = nullptr;
-        g_graphPatternRequstEGraph = nullptr;
+        g_graphPatternRequestEGraph = nullptr;
         g_graphPatternQueryTaskError = nullptr;
         g_graphPatternReleaseEGraph = nullptr;
         g_graphPatternAnimationTaskSubmit = nullptr;
@@ -80,15 +80,15 @@ RSHDRPatternManager::~RSHDRPatternManager()
 
 bool RSHDRPatternManager::MHCDlOpen()
 {
-    RS_LOGW("mhc_so MHCDLOpen start\n");
+    RS_LOGW("mhc_so MHCDlOpen start\n");
     if (isFinishDLOpen_) {
-        RS_LOGE("mdc_so MHCDLOpen isFinishDLOpen_ true\n");
+        RS_LOGE("mhc_so MHCDlOpen isFinishDLOpen_ true\n");
         return true;
     }
     if (g_mhc_libframeworkHandle == nullptr) {
-        g_mhc_libframeworkHandle = dlopen("/vendor/lib64/libmhc_framwwork.so", RTLD_LAZY | RTLD_NODELETE);
+        g_mhc_libframeworkHandle = dlopen("/vendor/lib64/libmhc_framework.so", RTLD_LAZY | RTLD_NODELETE);
         if (!g_mhc_libframeworkHandle) {
-            RS_LOGW("mhc_so dlopen libmhc_framwwork.so\n");
+            RS_LOGW("mhc_so dlopen libmhc_framework.so error\n");
             return false;
         }
     }
@@ -96,7 +96,7 @@ bool RSHDRPatternManager::MHCDlOpen()
     g_getGraphPatternInstance = reinterpret_cast<GPInstanceGetFunc>(dlsym(g_mhc_libframeworkHandle, "mhc_graph_pattern_get"));
     g_graphPatternInit = reinterpret_cast<GPInstanceInitFunc>(dlsym(g_mhc_libframeworkHandle, "mhc_graph_pattern_init"));
     g_graphPatternDestroy = reinterpret_cast<GPInstanceDestroyFunc>(dlsym(g_mhc_libframeworkHandle, "mhc_graph_pattern_destroy"));
-    g_graphPatternRequstEGraph = reinterpret_cast<GPRequstEGraphFunc>(dlsym(g_mhc_libframeworkHandle, "mhc_graph_pattern_request_eg"));
+    g_graphPatternRequestEGraph = reinterpret_cast<GPRequstEGraphFunc>(dlsym(g_mhc_libframeworkHandle, "mhc_graph_pattern_request_eg"));
     g_graphPatternReleaseEGraph = reinterpret_cast<GPReleaseEGraphFunc>(dlsym(g_mhc_libframeworkHandle, "mhc_graph_pattern_release_eg"));
     g_graphPatternQueryTaskError = reinterpret_cast<GPQueryTaskError>(dlsym(g_mhc_libframeworkHandle, "mhc_gp_query_task_error"));
     g_graphPatternReleaseAll = reinterpret_cast<GPReleaseAllFunc>(dlsym(g_mhc_libframeworkHandle, "mhc_graph_pattern_release_all"));
@@ -105,16 +105,16 @@ bool RSHDRPatternManager::MHCDlOpen()
     g_graphPatternWait = reinterpret_cast<GPWaitFunc>(dlsym(g_mhc_libframeworkHandle, "mhc_gp_task_wait"));
     g_graphPatternGetVulkanWaitEvent = reinterpret_cast<GPGetGPUWaitEventFunc>(dlsym(g_mhc_libframeworkHandle, "mhc_gp_vulkan_task_get_wait_event"));
     g_graphPatternGetVulkanNotifyEvent = reinterpret_cast<GPGetGPUNotifyEventFunc>(dlsym(g_mhc_libframeworkHandle, "mhc_gp_vulkan_task_get_notify_event"));
-
-    if (!g_getGraphPatternInstance || !g_graphPatternInit || !g_graphPatternDestroy || !g_graphPatternRequstEGraph\
+    
+    if (!g_getGraphPatternInstance || !g_graphPatternInit || !g_graphPatternDestroy || !g_graphPatternRequestEGraph\
         || !g_graphPatternReleaseEGraph || !g_graphPatternAnimationTaskSubmit || !g_graphPatternVulkanTaskSubmit\
         || !g_graphPatternWait || !g_graphPatternGetVulkanWaitEvent || !g_graphPatternGetVulkanNotifyEvent\
-        || g_graphPatternReleaseAll || !g_graphPatternQueryTaskError) {
+        || !g_graphPatternReleaseAll || !g_graphPatternQueryTaskError) {
         RS_LOGE("mhc_so dlsym error\n");
         dlclose(g_mhc_libframeworkHandle);
         return false;
     }
-    isFinishDLOpen_ =  true;
+    isFinishDLOpen_ = true;
     RS_LOGW("mhc_so LoadLibMHC success\n");
     return true;
 }
@@ -141,22 +141,22 @@ bool RSHDRPatternManager::MHCGraphPatternInit(size_t size)
 
 bool RSHDRPatternManager::MHCRequestEGraph(uint64_t frameId)
 {
-    if (!MHCCHECK("MHCRequestEGraph", frameId)) {
+    if (!MHCCheck("MHCRequestEGraph", frameId)) {
         return false;
     }
-    return g_graphPatternRequstEGraph(g_instance, frameId);
+    return g_graphPatternRequestEGraph(g_instance, frameId);
 }
 
 bool RSHDRPatternManager::MHCSubmitHDRTask(uint64_t frameId, MHC_PatternTaskName taskName, \
     std::function<void()>&& preFunc, void** taskHandle, std::function<void()>&& afterFunc)
 {
-    if (!MHCCHECK("MHCSubmitHDRTask", frameId)) {
+    if (!MHCCheck("MHCSubmitHDRTask", frameId)) {
         return false;
     }
     FunctionHeader* preFuncHeader = create_function_wrapper(std::move(preFunc));
-    void c_preFunc = static_cast<void*>(preFuncHeader);
+    void* c_preFunc = static_cast<void*>(preFuncHeader); 
     FunctionHeader* afterFuncHeader = create_function_wrapper(std::move(afterFunc));
-    void c_afterFunc = static_cast<void*>(afterFuncHeader);
+    void* c_afterFunc = static_cast<void*>(afterFuncHeader); 
 
     g_graphPatternAnimationTaskSubmit(g_instance, frameId, taskName, c_preFunc, taskHandle, c_afterFunc);
     return true;
@@ -165,13 +165,13 @@ bool RSHDRPatternManager::MHCSubmitHDRTask(uint64_t frameId, MHC_PatternTaskName
 bool RSHDRPatternManager::MHCSubmitVulkanTask(uint64_t frameId, MHC_PatternTaskName taskName, \
     std::function<void()>&& preFunc, std::function<void()>&& afterFunc)
 {
-    if (!MHCCHECK("MHCSubmitVulkanTask", frameId)) {
+    if (!MHCCheck("MHCSubmitVulkanTask", frameId)) {
         return false;
     }
     FunctionHeader* preFuncHeader = create_function_wrapper(std::move(preFunc));
-    void c_preFunc = static_cast<void*>(preFuncHeader);
+    void* c_preFunc = static_cast<void*>(preFuncHeader); 
     FunctionHeader* afterFuncHeader = create_function_wrapper(std::move(afterFunc));
-    void c_afterFunc = static_cast<void*>(afterFuncHeader);
+    void* c_afterFunc = static_cast<void*>(afterFuncHeader); 
 
     g_graphPatternVulkanTaskSubmit(g_instance, frameId, taskName, c_preFunc, c_afterFunc);
     return true;
@@ -179,7 +179,7 @@ bool RSHDRPatternManager::MHCSubmitVulkanTask(uint64_t frameId, MHC_PatternTaskN
 
 bool RSHDRPatternManager::MHCWait(uint64_t frameId, MHC_PatternTaskName taskName)
 {
-    if (!MHCCHECK("MHCWait", frameId)) {
+    if (!MHCCheck("MHCWait", frameId)) {
         return false;
     }
 
@@ -189,7 +189,7 @@ bool RSHDRPatternManager::MHCWait(uint64_t frameId, MHC_PatternTaskName taskName
 
 uint16_t RSHDRPatternManager::MHCGetVulkanTaskWaitEvent(uint64_t frameId, MHC_PatternTaskName taskName)
 {
-    if (!MHCCHECK("MHCGetVulkanTaskWaitEvent", frameId)) {
+    if (!MHCCheck("MHCGetVulkanTaskWaitEvent", frameId)) {
         return false;
     }
     auto eventId = g_graphPatternGetVulkanWaitEvent(g_instance, frameId, taskName);
@@ -199,10 +199,10 @@ uint16_t RSHDRPatternManager::MHCGetVulkanTaskWaitEvent(uint64_t frameId, MHC_Pa
 
 uint16_t RSHDRPatternManager::MHCGetVulkanTaskNotifyEvent(uint64_t frameId, MHC_PatternTaskName taskName)
 {
-    if (!MHCCHECK("MHCGetVulkanTaskNotifyEvent", frameId)) {
+    if (!MHCCheck("MHCGetVulkanTaskNotifyEvent", frameId)) {
         return false;
     }
-    auto eventId = g_graphPatternGetVulkanNotifyEvent(g-instance, frameId, taskName);
+    auto eventId = g_graphPatternGetVulkanNotifyEvent(g_instance, frameId, taskName);
     RS_LOGW("mhc_so RSHDRPatternManager::MHCGetVulkanTaskNotifyEvent event = %{public}d\n", eventId);
     return eventId;
 }
@@ -214,7 +214,7 @@ int32_t RSHDRPatternManager::MHCQueryTaskError(uint64_t frameId, MHC_PatternTask
 
 bool RSHDRPatternManager::MHCReleaseEGraph(uint64_t frameId)
 {
-    if (!MHCCHECK("MHCReleaseEGraph", frameId)) {
+    if (!MHCCheck("MHCReleaseEGraph", frameId)) {
         return false;
     }
     return g_graphPatternReleaseEGraph(g_instance, frameId);
@@ -230,11 +230,3 @@ bool RSHDRPatternManager::MHCReleaseAll()
 }
 } // namespace Rosen
 } // namespace OHOS
-
-
-
-
-
-
-
-

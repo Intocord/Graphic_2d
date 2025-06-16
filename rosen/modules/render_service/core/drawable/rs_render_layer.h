@@ -17,8 +17,8 @@
 #define RENDER_SERVICE_DRAWABLE_RS_RENDER_LAYER_H
 
 #include "common/rs_common_def.h"
-#include "pipline/rs_surface_handler.h"
-#include "pipeline/main_thread/rs_uni_render_engine.h"
+#include "pipeline/rs_surface_handler.h"
+#include "pipeline/render_thread/rs_base_render_engine.h"
 #include "transaction/rs_render_service_client.h"
 #include "params/rs_display_render_params.h"
 #include <string>
@@ -26,7 +26,7 @@
 namespace OHOS::Rosen {
 namespace DrawableV2 {
 class RSRenderLayer {
-piblic:
+public:
     RSRenderLayer(const std::string& name, NodeId layerId);
     ~RSRenderLayer();
 
@@ -43,14 +43,14 @@ piblic:
 
 private:
     static constexpr uint32_t BUFFER_SIZE = 4;
-    std::share_ptr<RSSurfaceHandler> surfaceHandler_;
-    bool surafceCreated_ = false;
-    std::string layerNmae_;
-    shd::shared_ptr<Drawing::GPUContext> grContext_;
+    std::shared_ptr<RSSurfaceHandler> surfaceHandler_;
+    bool surfaceCreated_ = false;
+    std::string layerName_;
+    std::shared_ptr<Drawing::GPUContext> grContext_;
     sptr<Surface> surface_ = nullptr;
 };
 
 } // DrawableV2
-} // OHOS:Rosen
+} // OHOS::Rosen
 
 #endif

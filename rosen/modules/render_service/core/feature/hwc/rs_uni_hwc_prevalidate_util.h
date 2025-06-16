@@ -43,11 +43,11 @@ constexpr uint64_t MDC_CAP_HDR =1 << 4;
 
 /* Rectangle */
 using mdc_rect_t = struct mdc_rect {
-    uint32_t left;
-    uint32_t top;
-    uint32_t right;
-    uint32_t bottom;
-}
+    int32_t left;
+    int32_t top;
+    int32_t right;
+    int32_t bottom;
+};
 
 using mdc_contents_t = struct mdc_copybit_contents {
     /*
@@ -92,16 +92,16 @@ using mdc_contents_t = struct mdc_copybit_contents {
 
     /*
      * Transformation to apply to the buffer during copybit.
-     * Reference system/core/include/system/wimdow.h defined
+     * Reference system/core/include/system/window.h defined
      * Set default value: 0
      *        90 degrees: NATIVE_WINDOW_TRANSFORM_ROT_90
      */
     uint32_t transform;
 
     /*
-     * This is the information of the source buffer to copybit. This handle
-     * is grauanteed to have been allocated from gralloc by caller.
-     * The width, height nad format have been set.
+     * This is the information of the destination buffer to copybit. This handle
+     * is guaranteed to have been allocated from gralloc by caller.
+     * The width, height and format have been set.
      */
     union {
         BufferHandle *src_handle;
@@ -126,19 +126,18 @@ using mdc_contents_t = struct mdc_copybit_contents {
 
     /*
      * Area of the source to consider, the origin is the top-left conner of
-     * the buffer 
+     * the buffer.
      */
     mdc_rect_t src_rect;
 
-    /*
-     * where to copybit the source rect onto the display. The sourceCrop
-     * is scaled using linear filtering to the displauFrame. The origin is the
+    /* where to copybit the source rect onto the display. The sourceCrop
+     * is scaled using linear filtering to the displayFrame. The origin is the
      */
     mdc_rect_t dst_rect;
 
     /*
      * Sync fence object that will be signaled when the buffer's
-     * contents are available. May be -1 if thie contents are already
+     * contents are available. May be -1 if this contents are already
      * available. but the MDC must wait for the source buffer
      * to be signaled before reading from them.
      */
@@ -146,8 +145,8 @@ using mdc_contents_t = struct mdc_copybit_contents {
 
     /*
      * Sync fence object that will be signaled when the buffer's
-     * contents are available. May be -1 if thie contents are already
-     * available. but the MDC must wait for the source buffer
+     * contents are available. May be -1 if this contents are already
+     * available. but the caller must wait for the destination buffer
      * to be signaled before reading from them. The destination buffer will
      * be signaled when MDC copybit operation had been finished.
      */
@@ -158,7 +157,7 @@ using mdc_contents_t = struct mdc_copybit_contents {
      * 
      * EFFECT_ARSR = 1ULL << 0,
      * AIHDR_LUT = 1ULL << 1,
-     * BOUNDED_CORNER = 1ULL << 2,
+     * ROUNDED_CORNER = 1ULL << 2,
      * AIHDR_ENHANCE_MODE = 1ULL << 3,
      * AIHDR_HIGHLIGHT_MODE = 1ULL << 4,
      */
@@ -170,7 +169,7 @@ using mdc_contents_t = struct mdc_copybit_contents {
     bool isAsyncTask = false;
 
     /*
-     * taskId For async mode to destory cmdlist
+     * taskId For async mode to destroy cmdlist
      */
     uint32_t *taskId;
 
@@ -182,7 +181,7 @@ using mdc_contents_t = struct mdc_copybit_contents {
     int32_t expectRunTime = -1;
 
     /*
-     * accept nit form rs
+     * accept nit from rs
      */
     float displaySdrNit;
     float displayHdrNit;
@@ -196,14 +195,14 @@ using mdc_contents_t = struct mdc_copybit_contents {
 struct mdc_layer_info_t {
     uint32_t transform = 0;
     uint64_t effectResourceRequest = 0;
-    mdc_rect src_rect;
-    mdc_rect dst_rect;
+    mdc_rect_t src_rect;
+    mdc_rect_t dst_rect;
     BufferHandle *handle;
 };
 
 /**
  * Every device data structure must begin with hw_device_t
- * followed by module specific public public methods and attributes.
+ * followed by module specific public methods and attributes.
  */
 struct mdc_device_t {
     int (* copybit)(struct mdc_device_t *dev, int channel, mdc_contents_t *hwLayers);
@@ -211,10 +210,11 @@ struct mdc_device_t {
     int (* requestVoltaLev)(struct mdc_device_t *dev, int voltaLev);
     int (* requestCoreClkLev)(struct mdc_device_t *dev, int coreClkLev);
     int (* requestChannel)(struct mdc_device_t *dev);
+    int (* requestChannel)(struct mdc_device_t *dev, int channel);
     int (* requestChannelByCap)(struct mdc_device_t *dev, uint64_t needCaps);
     void (* dump) (struct mdc_device_t *dev);
-    int (*setMultiPreLayers) (std::vector<mdc_layer)info_t> &preLayers);
-    void (* destoryTask) (uint32_t taskId);
+    int (*setMultiPreLayers) (std::vector<mdc_layer_info_t> &preLayers);
+    void (* destroyTask) (uint32_t taskId);
 };
 
 struct RequestRect {
@@ -271,12 +271,12 @@ public:
     void ProcessHdrByCopybit(void** taskPtr, uint32_t* taskId, mdc_rect_t &srcRect, mdc_rect_t &dstRect, int transform, BufferHandle* srcHandle,
         BufferHandle* dstHandle, int32_t acquireFenceFd = -1, int32_t releaseFenceFd = -1, float displayNits = 500.0f);
 
-        bool RequestHWChannel();
-        void ReleaseHWChannel();
-        int32_t BuildAAEHdrTask(void** taskPtr, uint32_t* taskId, mdc_rect_t &srcRect, mdc_rect_t &dstRect, int transform, BufferHandle* srcHandle,
-            BufferHandle* dstHandle, int32_t acquireFenceFd = -1, int32_t releaseFenceFd = -1, float displaySDRNits = 500.0f,float displayHDRNits = 500.0f);
-        
-        void DestoryAAEHdrTask(uint32_t taskId);
+    bool RequestHWChannel();
+    void ReleaseHWChannel();
+    int32_t BuildAAEHdrTask(void** taskPtr, uint32_t* taskId, mdc_rect_t &srcRect, mdc_rect_t &dstRect, int transform, BufferHandle* srcHandle,
+        BufferHandle* dstHandle, int32_t acquireFenceFd = -1, int32_t releaseFenceFd = -1, float displaySDRNits = 500.0f,float displayHDRNits = 500.0f);
+    
+    void DestroyAAEHdrTask(uint32_t taskId);
 
 private:
     RSUniHwcPrevalidateUtil();

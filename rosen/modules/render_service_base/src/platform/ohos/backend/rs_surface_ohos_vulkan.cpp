@@ -289,7 +289,7 @@ bool RSSurfaceOhosVulkan::FlushFrame(std::unique_ptr<RSSurfaceFrame>& frame, uin
     auto* callbackInfo = new RsVulkanInterface::CallbackSemaphoreInfo(vkContext, semaphore, -1);
 
     VkSemaphore notifySemaphore;
-    std::vector<GrBackendSemaphore> semphoreBec = {backendSemaphore};
+    std::vector<GrBackendSemaphore> semphoreVec = {backendSemaphore};
     std::vector<uint64_t> frameIdVec = RSHDRPatternManager::Instance().MHCGetFrameIdForGpuTask();
     for (auto frameId : frameIdVec) {
         if (RsVulkanContext::GetSingleton().GetHTSNotifySemaphore(notifySemaphore, frameId)) {

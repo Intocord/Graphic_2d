@@ -37,11 +37,11 @@
 #include "rs_trace.h"
 
 typedef enum VkSemaphoreExtTypeHUAWEI {
-    VK_SEMAPHORE_EXT_TYPE_HTS_HUAWEI = 0X80000000,
-    VK_SEMAPHORE_EXT_TYPE_FFTS_HUAWEI = 0X80000001,
+    VK_SEMAPHORE_EXT_TYPE_HTS_HUAWEI = 0x80000000,
+    VK_SEMAPHORE_EXT_TYPE_FFTS_HUAWEI = 0x80000001,
 }VkSemaphoreExtTypeHUAWEI;
 
-typedef enum VkSemaphoreExtTypeCreateInfoHUAWEI {
+typedef struct VkSemaphoreExtTypeCreateInfoHUAWEI {
     VkStructureTypeHUAWEI    sType;
     const void*              pNext;
     VkSemaphoreExtTypeHUAWEI semaphoreExtType;

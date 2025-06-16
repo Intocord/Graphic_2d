@@ -37,7 +37,7 @@
 #include "pipeline/render_thread/rs_uni_render_util.h"
 #include "pipeline/rs_paint_filter_canvas.h"
 #include "pipeline/rs_surface_handler.h"
-#include "pipline/rs_hdr_manager.h"
+#include "pipeline/rs_hdr_manager.h"
 #include "pipeline/rs_surface_render_node.h"
 #ifdef OHOS_BUILD_ENABLE_MAGICCURSOR
 #include "pipeline/magic_pointer_render/rs_magic_pointer_render_manager.h"
@@ -676,9 +676,9 @@ void RSSurfaceRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
             SetDrawSkipType(DrawSkipType::HARDWARE_HDR_CACHE_SKIP);
             return;
         }
-        if (subThreadCache_.GetRSDrawWindowCache().DealWithCacheWindow(this, *rscanvas, *surfaceParams, *uniParam)) {
+        if (subThreadCache_.GetRSDrawWindowCache().DealWithCachedWindow(this, *rscanvas, *surfaceParams, *uniParam)) {
             SetDrawSkipType(DrawSkipType::DEAL_WITH_CACHED_WINDOW);
-            return
+            return;
         }
         if (subThreadCache_.DealWithUIFirstCache(this, *rscanvas, *surfaceParams, *uniParam)) {
             if (GetDrawSkipType() == DrawSkipType::NONE) {

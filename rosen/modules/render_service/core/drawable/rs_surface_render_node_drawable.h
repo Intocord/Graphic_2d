@@ -79,19 +79,20 @@ public:
     void SetCurHeterogComputingHdr(bool curCondition);
     void DrawHDRBufferWithGPU(RSPaintFilterCanvas &canvas);
     void SetNodeDrawableNodeDstRect(bool isFixedDstBuffer, RectI boundSize);
-    void IsVideoFrameWithHDR();
-    sptr<SurfaceBuffer> PrepareHDRstBuffer();
+    bool IsVideoFrameWithHDR();
+    sptr<SurfaceBuffer> PrepareHDRDstBuffer();
     void FlushHDRDstBuffer(sptr<SurfaceBuffer> dstBuffer);
-    int32_t BuildHDRTask(mdc_rect_t srcRect, sptr<SurfaceBuffer> dstBuff, uint32_t* taskId, void** taskPtr)
+    int32_t BuildHDRTask(mdc_rect_t srcRect, sptr<SurfaceBuffer> dstBuff, uint32_t* taskId, void** taskPtr);
     void DrawHDRFFRT(RectI src);
     bool IsHDRSurfaceNodeSkipped();
     BufferRequestConfig GetFrameHDRBufferRequestConfig();
-    void ConsumeAndUpdateBuffer;
+    void ConsumeAndUpdateBuffer();
 
     void SubDraw(Drawing::Canvas& canvas);
 
     void UpdateCacheSurface();
-    void SetCacheSurfaceProcessedStatus() const;
+    void SetCacheSurfaceProcessedStatus(CacheProcessStatus cacheProcessStatus);
+    CacheProcessStatus GetCacheSurfaceProcessedStatus() const;
 
     Drawing::Matrix GetGravityMatrix(float imgWidth, float imgHeight);
 
