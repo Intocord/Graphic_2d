@@ -15,6 +15,7 @@
 
 #include "rs_graphic_test.h"
 #include "rs_graphic_test_img.h"
+#include "modifier/rs_extended_modifier.h"
 
 using namespace testing;
 using namespace testing::ext;
