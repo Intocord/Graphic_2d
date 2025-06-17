@@ -38,7 +38,6 @@ public:
 
     void OnAttach(RSNode& node);
     void OnDetach();
-    void AttachProperty(const std::shared_ptr<RSPropertyBase>& property);
     void AttachProperty(RSPropertyType type, std::shared_ptr<RSPropertyBase> property);
     void DetachProperty(RSPropertyType type);
 

@@ -129,8 +129,7 @@ void RSRenderModifier::AttachProperty(RSPropertyType type, const std::shared_ptr
         return;
     }
     if (auto node = target_.lock()) {
-        node->properties_.emplace(property->GetId(), property);
-        property->Attach(shared_from_this());
+        property->Attach(*node, weak_from_this());
         property->UpdatePropertyUnitNG(type);
         node->SetDirty();
         node->AddDirtyType(GetType());
@@ -145,7 +144,7 @@ void RSRenderModifier::DetachProperty(RSPropertyType type)
         return;
     }
     if (auto node = target_.lock()) {
-        node->properties_.erase(it->second->GetId());
+        it->second->Detach();
         node->SetDirty();
         node->AddDirtyType(GetType());
     }
@@ -180,8 +179,7 @@ void RSRenderModifier::OnAttachModifier(RSRenderNode& node)
     node.AddDirtyType(GetType());
     target_ = node.weak_from_this();
     for (auto& [type, property] : properties_) {
-        node.properties_.emplace(property->GetId(), property);
-        property->Attach(shared_from_this());
+        property->Attach(node, weak_from_this());
         property->UpdatePropertyUnitNG(type);
     }
     dirty_ = true;
@@ -195,7 +193,7 @@ void RSRenderModifier::OnDetachModifier()
         return;
     }
     for (auto& [type, property] : properties_) {
-        node->properties_.erase(property->GetId());
+        property->Detach();
     }
     node->SetDirty();
     node->AddDirtyType(GetType());

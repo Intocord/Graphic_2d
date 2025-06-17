@@ -1952,8 +1952,9 @@ private:
      */
     const std::shared_ptr<RSModifier> GetModifier(const PropertyId& propertyId);
     const std::shared_ptr<RSPropertyBase> GetProperty(const PropertyId& propertyId);
-    void RegisterProperty(std::shared_ptr<RSPropertyBase> property);
-    void UnregisterProperty(const PropertyId& propertyId);
+    void RegisterProperty(const std::shared_ptr<RSPropertyBase>& property);
+    void UnregisterProperty(const std::shared_ptr<RSPropertyBase>& property);
+    void UnregisterProperty(PropertyId id);
 
 
     /**
@@ -1964,11 +1965,6 @@ private:
     void MarkAllExtendModifierDirty();
     void ResetExtendModifierDirty();
     void SetParticleDrawRegion(std::vector<ParticleParams>& particleParams);
-
-    void AttachProperty(std::shared_ptr<RSPropertyBase> property);
-    void DettachProperty(PropertyId id);
-    void AttachModifierProperties(const std::shared_ptr<ModifierNG::RSModifier>& modifier);
-    void DetachModifierProperties(const std::shared_ptr<ModifierNG::RSModifier>& modifier);
 
     /**
      * @brief Clears all modifiers associated with this node.

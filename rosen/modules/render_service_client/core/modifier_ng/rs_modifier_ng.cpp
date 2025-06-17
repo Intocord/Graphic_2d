@@ -27,42 +27,30 @@ namespace OHOS::Rosen::ModifierNG {
 constexpr int PID_SHIFT = 32;
 
 static const std::unordered_map<RSPropertyType, ThresholdType> g_propertyTypeToThresholdTypeMap = {
-    { RSPropertyType::INVALID, ThresholdType::DEFAULT },
-    { RSPropertyType::BOUNDS, ThresholdType::LAYOUT },
-    { RSPropertyType::FRAME, ThresholdType::LAYOUT },
-    { RSPropertyType::POSITION_Z, ThresholdType::LAYOUT },
+    { RSPropertyType::INVALID, ThresholdType::DEFAULT }, { RSPropertyType::BOUNDS, ThresholdType::LAYOUT },
+    { RSPropertyType::FRAME, ThresholdType::LAYOUT }, { RSPropertyType::POSITION_Z, ThresholdType::LAYOUT },
     { RSPropertyType::POSITION_Z_APPLICABLE_CAMERA3D, ThresholdType::ZERO },
-    { RSPropertyType::PIVOT, ThresholdType::FINE },
-    { RSPropertyType::PIVOT_Z, ThresholdType::FINE },
-    { RSPropertyType::QUATERNION, ThresholdType::FINE },
-    { RSPropertyType::ROTATION, ThresholdType::FINE },
-    { RSPropertyType::ROTATION_X, ThresholdType::FINE },
-    { RSPropertyType::ROTATION_Y, ThresholdType::FINE },
-    { RSPropertyType::CAMERA_DISTANCE, ThresholdType::COARSE },
-    { RSPropertyType::SCALE, ThresholdType::FINE },
-    { RSPropertyType::SCALE_Z, ThresholdType::FINE },
-    { RSPropertyType::SKEW, ThresholdType::FINE },
-    { RSPropertyType::PERSP, ThresholdType::FINE },
-    { RSPropertyType::TRANSLATE, ThresholdType::LAYOUT },
+    { RSPropertyType::PIVOT, ThresholdType::FINE }, { RSPropertyType::PIVOT_Z, ThresholdType::FINE },
+    { RSPropertyType::QUATERNION, ThresholdType::FINE }, { RSPropertyType::ROTATION, ThresholdType::FINE },
+    { RSPropertyType::ROTATION_X, ThresholdType::FINE }, { RSPropertyType::ROTATION_Y, ThresholdType::FINE },
+    { RSPropertyType::CAMERA_DISTANCE, ThresholdType::COARSE }, { RSPropertyType::SCALE, ThresholdType::FINE },
+    { RSPropertyType::SCALE_Z, ThresholdType::FINE }, { RSPropertyType::SKEW, ThresholdType::FINE },
+    { RSPropertyType::PERSP, ThresholdType::FINE }, { RSPropertyType::TRANSLATE, ThresholdType::LAYOUT },
     { RSPropertyType::TRANSLATE_Z, ThresholdType::LAYOUT },
     { RSPropertyType::SUBLAYER_TRANSFORM, ThresholdType::DEFAULT },
-    { RSPropertyType::CORNER_RADIUS, ThresholdType::MEDIUM },
-    { RSPropertyType::ALPHA, ThresholdType::COARSE },
+    { RSPropertyType::CORNER_RADIUS, ThresholdType::MEDIUM }, { RSPropertyType::ALPHA, ThresholdType::COARSE },
     { RSPropertyType::ALPHA_OFFSCREEN, ThresholdType::ZERO },
     { RSPropertyType::FOREGROUND_COLOR, ThresholdType::COLOR },
     { RSPropertyType::BACKGROUND_COLOR, ThresholdType::COLOR },
     { RSPropertyType::BACKGROUND_SHADER, ThresholdType::ZERO },
     { RSPropertyType::BACKGROUND_SHADER_PROGRESS, ThresholdType::FINE },
-    { RSPropertyType::BG_IMAGE, ThresholdType::ZERO },
-    { RSPropertyType::BG_IMAGE_INNER_RECT, ThresholdType::LAYOUT },
+    { RSPropertyType::BG_IMAGE, ThresholdType::ZERO }, { RSPropertyType::BG_IMAGE_INNER_RECT, ThresholdType::LAYOUT },
     { RSPropertyType::BG_IMAGE_WIDTH, ThresholdType::LAYOUT },
     { RSPropertyType::BG_IMAGE_HEIGHT, ThresholdType::LAYOUT },
     { RSPropertyType::BG_IMAGE_POSITION_X, ThresholdType::LAYOUT },
     { RSPropertyType::BG_IMAGE_POSITION_Y, ThresholdType::LAYOUT },
-    { RSPropertyType::BG_IMAGE_RECT, ThresholdType::DEFAULT },
-    { RSPropertyType::BORDER_COLOR, ThresholdType::COLOR },
-    { RSPropertyType::BORDER_WIDTH, ThresholdType::LAYOUT },
-    { RSPropertyType::BORDER_STYLE, ThresholdType::ZERO },
+    { RSPropertyType::BG_IMAGE_RECT, ThresholdType::DEFAULT }, { RSPropertyType::BORDER_COLOR, ThresholdType::COLOR },
+    { RSPropertyType::BORDER_WIDTH, ThresholdType::LAYOUT }, { RSPropertyType::BORDER_STYLE, ThresholdType::ZERO },
     { RSPropertyType::BORDER_DASH_WIDTH, ThresholdType::ZERO },
     { RSPropertyType::BORDER_DASH_GAP, ThresholdType::ZERO },
     { RSPropertyType::BACKGROUND_FILTER, ThresholdType::DEFAULT },
@@ -79,66 +67,45 @@ static const std::unordered_map<RSPropertyType, ThresholdType> g_propertyTypeToT
     { RSPropertyType::BG_BRIGHTNESS_POSCOEFF, ThresholdType::COARSE },
     { RSPropertyType::BG_BRIGHTNESS_NEGCOEFF, ThresholdType::COARSE },
     { RSPropertyType::BG_BRIGHTNESS_FRACTION, ThresholdType::COARSE },
-    { RSPropertyType::FRAME_GRAVITY, ThresholdType::ZERO },
-    { RSPropertyType::CLIP_RRECT, ThresholdType::MEDIUM },
-    { RSPropertyType::CLIP_BOUNDS, ThresholdType::ZERO },
-    { RSPropertyType::CLIP_TO_BOUNDS, ThresholdType::ZERO },
-    { RSPropertyType::CLIP_TO_FRAME, ThresholdType::ZERO },
-    { RSPropertyType::VISIBLE, ThresholdType::ZERO },
-    { RSPropertyType::SHADOW_COLOR, ThresholdType::COLOR },
-    { RSPropertyType::SHADOW_OFFSET_X, ThresholdType::LAYOUT },
-    { RSPropertyType::SHADOW_OFFSET_Y, ThresholdType::LAYOUT },
-    { RSPropertyType::SHADOW_ALPHA, ThresholdType::COARSE },
+    { RSPropertyType::FRAME_GRAVITY, ThresholdType::ZERO }, { RSPropertyType::CLIP_RRECT, ThresholdType::MEDIUM },
+    { RSPropertyType::CLIP_BOUNDS, ThresholdType::ZERO }, { RSPropertyType::CLIP_TO_BOUNDS, ThresholdType::ZERO },
+    { RSPropertyType::CLIP_TO_FRAME, ThresholdType::ZERO }, { RSPropertyType::VISIBLE, ThresholdType::ZERO },
+    { RSPropertyType::SHADOW_COLOR, ThresholdType::COLOR }, { RSPropertyType::SHADOW_OFFSET_X, ThresholdType::LAYOUT },
+    { RSPropertyType::SHADOW_OFFSET_Y, ThresholdType::LAYOUT }, { RSPropertyType::SHADOW_ALPHA, ThresholdType::COARSE },
     { RSPropertyType::SHADOW_ELEVATION, ThresholdType::COARSE },
-    { RSPropertyType::SHADOW_RADIUS, ThresholdType::LAYOUT },
-    { RSPropertyType::SHADOW_PATH, ThresholdType::ZERO },
+    { RSPropertyType::SHADOW_RADIUS, ThresholdType::LAYOUT }, { RSPropertyType::SHADOW_PATH, ThresholdType::ZERO },
     { RSPropertyType::SHADOW_MASK, ThresholdType::ZERO },
-    { RSPropertyType::SHADOW_COLOR_STRATEGY, ThresholdType::ZERO },
-    { RSPropertyType::MASK, ThresholdType::ZERO },
+    { RSPropertyType::SHADOW_COLOR_STRATEGY, ThresholdType::ZERO }, { RSPropertyType::MASK, ThresholdType::ZERO },
     { RSPropertyType::SPHERIZE, ThresholdType::MEDIUM },
     { RSPropertyType::LIGHT_UP_EFFECT_DEGREE, ThresholdType::COARSE },
     { RSPropertyType::PIXEL_STRETCH_SIZE, ThresholdType::COARSE },
     { RSPropertyType::PIXEL_STRETCH_PERCENT, ThresholdType::FINE },
     { RSPropertyType::PIXEL_STRETCH_TILE_MODE, ThresholdType::ZERO },
-    { RSPropertyType::USE_EFFECT, ThresholdType::ZERO },
-    { RSPropertyType::USE_EFFECT_TYPE, ThresholdType::ZERO },
+    { RSPropertyType::USE_EFFECT, ThresholdType::ZERO }, { RSPropertyType::USE_EFFECT_TYPE, ThresholdType::ZERO },
     { RSPropertyType::COLOR_BLEND_MODE, ThresholdType::ZERO },
-    { RSPropertyType::COLOR_BLEND_APPLY_TYPE, ThresholdType::ZERO },
-    { RSPropertyType::SANDBOX, ThresholdType::LAYOUT },
-    { RSPropertyType::GRAY_SCALE, ThresholdType::COARSE },
-    { RSPropertyType::BRIGHTNESS, ThresholdType::COARSE },
-    { RSPropertyType::CONTRAST, ThresholdType::COARSE },
-    { RSPropertyType::SATURATE, ThresholdType::COARSE },
-    { RSPropertyType::SEPIA, ThresholdType::COARSE },
-    { RSPropertyType::INVERT, ThresholdType::COARSE },
-    { RSPropertyType::AIINVERT, ThresholdType::COARSE },
-    { RSPropertyType::SYSTEMBAREFFECT, ThresholdType::ZERO },
+    { RSPropertyType::COLOR_BLEND_APPLY_TYPE, ThresholdType::ZERO }, { RSPropertyType::SANDBOX, ThresholdType::LAYOUT },
+    { RSPropertyType::GRAY_SCALE, ThresholdType::COARSE }, { RSPropertyType::BRIGHTNESS, ThresholdType::COARSE },
+    { RSPropertyType::CONTRAST, ThresholdType::COARSE }, { RSPropertyType::SATURATE, ThresholdType::COARSE },
+    { RSPropertyType::SEPIA, ThresholdType::COARSE }, { RSPropertyType::INVERT, ThresholdType::COARSE },
+    { RSPropertyType::AIINVERT, ThresholdType::COARSE }, { RSPropertyType::SYSTEMBAREFFECT, ThresholdType::ZERO },
     { RSPropertyType::WATER_RIPPLE_PROGRESS, ThresholdType::COARSE },
-    { RSPropertyType::WATER_RIPPLE_PARAMS, ThresholdType::ZERO },
-    { RSPropertyType::HUE_ROTATE, ThresholdType::COARSE },
-    { RSPropertyType::COLOR_BLEND, ThresholdType::COLOR },
-    { RSPropertyType::PARTICLE, ThresholdType::ZERO },
-    { RSPropertyType::SHADOW_IS_FILLED, ThresholdType::ZERO },
-    { RSPropertyType::OUTLINE_COLOR, ThresholdType::COLOR },
-    { RSPropertyType::OUTLINE_WIDTH, ThresholdType::LAYOUT },
-    { RSPropertyType::OUTLINE_STYLE, ThresholdType::ZERO },
+    { RSPropertyType::WATER_RIPPLE_PARAMS, ThresholdType::ZERO }, { RSPropertyType::HUE_ROTATE, ThresholdType::COARSE },
+    { RSPropertyType::COLOR_BLEND, ThresholdType::COLOR }, { RSPropertyType::PARTICLE, ThresholdType::ZERO },
+    { RSPropertyType::SHADOW_IS_FILLED, ThresholdType::ZERO }, { RSPropertyType::OUTLINE_COLOR, ThresholdType::COLOR },
+    { RSPropertyType::OUTLINE_WIDTH, ThresholdType::LAYOUT }, { RSPropertyType::OUTLINE_STYLE, ThresholdType::ZERO },
     { RSPropertyType::OUTLINE_DASH_WIDTH, ThresholdType::ZERO },
     { RSPropertyType::OUTLINE_DASH_GAP, ThresholdType::ZERO },
-    { RSPropertyType::OUTLINE_RADIUS, ThresholdType::MEDIUM },
-    { RSPropertyType::GREY_COEF, ThresholdType::COARSE },
-    { RSPropertyType::LIGHT_INTENSITY, ThresholdType::COARSE },
-    { RSPropertyType::LIGHT_COLOR, ThresholdType::COARSE },
+    { RSPropertyType::OUTLINE_RADIUS, ThresholdType::MEDIUM }, { RSPropertyType::GREY_COEF, ThresholdType::COARSE },
+    { RSPropertyType::LIGHT_INTENSITY, ThresholdType::COARSE }, { RSPropertyType::LIGHT_COLOR, ThresholdType::COARSE },
     { RSPropertyType::LIGHT_POSITION, ThresholdType::LAYOUT },
     { RSPropertyType::ILLUMINATED_BORDER_WIDTH, ThresholdType::COARSE },
-    { RSPropertyType::ILLUMINATED_TYPE, ThresholdType::ZERO },
-    { RSPropertyType::BLOOM, ThresholdType::COARSE },
+    { RSPropertyType::ILLUMINATED_TYPE, ThresholdType::ZERO }, { RSPropertyType::BLOOM, ThresholdType::COARSE },
     { RSPropertyType::FOREGROUND_EFFECT_RADIUS, ThresholdType::COARSE },
     { RSPropertyType::USE_SHADOW_BATCHING, ThresholdType::ZERO },
     { RSPropertyType::MOTION_BLUR_PARA, ThresholdType::ZERO },
     { RSPropertyType::PARTICLE_EMITTER_UPDATER, ThresholdType::ZERO },
     { RSPropertyType::PARTICLE_NOISE_FIELD, ThresholdType::ZERO },
-    { RSPropertyType::FLY_OUT_DEGREE, ThresholdType::COARSE },
-    { RSPropertyType::FLY_OUT_PARAMS, ThresholdType::ZERO },
+    { RSPropertyType::FLY_OUT_DEGREE, ThresholdType::COARSE }, { RSPropertyType::FLY_OUT_PARAMS, ThresholdType::ZERO },
     { RSPropertyType::DISTORTION_K, ThresholdType::COARSE },
     { RSPropertyType::DYNAMIC_DIM_DEGREE, ThresholdType::COARSE },
     { RSPropertyType::MAGNIFIER_PARA, ThresholdType::ZERO },
@@ -160,8 +127,7 @@ static const std::unordered_map<RSPropertyType, ThresholdType> g_propertyTypeToT
     { RSPropertyType::FOREGROUND_BLUR_RADIUS_Y, ThresholdType::COARSE },
     { RSPropertyType::FG_BLUR_DISABLE_SYSTEM_ADAPTATION, ThresholdType::ZERO },
     { RSPropertyType::ATTRACTION_FRACTION, ThresholdType::MEDIUM },
-    { RSPropertyType::ATTRACTION_DSTPOINT, ThresholdType::MEDIUM },
-    { RSPropertyType::CUSTOM, ThresholdType::DEFAULT },
+    { RSPropertyType::ATTRACTION_DSTPOINT, ThresholdType::MEDIUM }, { RSPropertyType::CUSTOM, ThresholdType::DEFAULT },
     { RSPropertyType::TRANSITION_STYLE, ThresholdType::DEFAULT },
     { RSPropertyType::BACKGROUND_STYLE, ThresholdType::DEFAULT },
     { RSPropertyType::CONTENT_STYLE, ThresholdType::DEFAULT },
@@ -193,16 +159,6 @@ ModifierId RSModifier::GenerateModifierId()
     return ((ModifierId)pid_ << PID_SHIFT) | currentId;
 }
 
-void RSModifier::AttachProperty(const std::shared_ptr<RSPropertyBase>& property)
-{
-    if (property != nullptr) {
-        property->target_ = node_;
-        property->SetIsCustom(true);
-        property->AttachModifier(shared_from_this());
-        property->MarkModifierDirty();
-    }
-}
-
 void RSModifier::AttachProperty(RSPropertyType type, std::shared_ptr<RSPropertyBase> property)
 {
     if (property == nullptr) {
@@ -213,7 +169,6 @@ void RSModifier::AttachProperty(RSPropertyType type, std::shared_ptr<RSPropertyB
     // replace existing property if any
     properties_[type] = property;
     // actually do the detach
-    property->AttachModifier(shared_from_this());
     SetPropertyThresholdType(type, property);
 
     auto node = node_.lock();
@@ -221,8 +176,7 @@ void RSModifier::AttachProperty(RSPropertyType type, std::shared_ptr<RSPropertyB
         // not attached yet
         return;
     }
-    property->target_ = node_;
-    node->AttachProperty(property);
+    property->Attach(*node, weak_from_this());
     MarkNodeDirty();
     std::unique_ptr<RSCommand> command = std::make_unique<RSModifierNGAttachProperty>(
         node->GetId(), id_, GetType(), type, property->GetRenderProperty());
@@ -237,14 +191,12 @@ void RSModifier::DetachProperty(RSPropertyType type)
     }
     auto property = it->second;
     properties_.erase(it);
-    // actually do the detach
-    property->target_.reset();
+    property->Detach();
     auto node = node_.lock();
     if (!node) {
         // not attached yet
         return;
     }
-    node->DettachProperty(property->GetId());
     std::unique_ptr<RSCommand> command =
         std::make_unique<RSModifierNGDetachProperty>(node->GetId(), id_, GetType(), type);
     node->AddCommand(command, node->IsRenderServiceNode());
