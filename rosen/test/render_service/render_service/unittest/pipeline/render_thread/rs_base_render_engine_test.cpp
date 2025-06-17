@@ -390,6 +390,36 @@ HWTEST_F(RSBaseRenderEngineUnitTest, CreateImageFromBuffer002, TestSize.Level1)
     }
 #endif
 }
+
+/**
+ * @tc.name: ColorSpaceConvertor001
+ * @tc.desc: Test ColorSpaceConvertor
+ * @tc.type: FUNC
+ * @tc.require:issueIC1RNF
+ */
+HWTEST_F(RSBaseRenderEngineUnitTest, ColorSpaceConvertor001, TestSize.Level1)
+{
+    auto renderEngine = std::make_shared<RSRenderEngine>();
+
+    ColorQuad color;
+    std::shared_ptr<Drawing::ShaderEffect> shaderEffect = ShaderEffect::CreateColorShader(Color::COLOR_WHITE);
+    BufferDrawParam params;
+    Media::VideoProcessingEngine::ColorSpaceConverterDisplayParameter parameter;
+
+    params.isHdrRedraw = true;
+    renderEngine->ColorSpaceConvertor(shaderEffect, params, parameter);
+    ASSERT_EQ(parameter.disableHdrFloatHeadRoom, true);
+
+    params.isHdrRedraw = false;
+    params.isTmoNitsFixed = true;
+    renderEngine->ColorSpaceConvertor(shaderEffect, params, parameter);
+    ASSERT_EQ(parameter.sdrNits, DEFAULT_DISPLAY_NIT);
+
+    params.isHdrRedraw = false;
+    params.isTmoNitsFixed = false;
+    renderEngine->ColorSpaceConvertor(shaderEffect, params, parameter);
+    ASSERT_EQ(parameter.tmoNits, DEFAULT_DISPLAY_NIT);
+}
 #endif
 
 /**
@@ -544,4 +574,7 @@ HWTEST_F(RSBaseRenderEngineUnitTest, ShrinkCachesIfNeededTest002, TestSize.Level
     renderEngine->ShrinkCachesIfNeeded();
     EXPECT_NE(renderEngine, nullptr);
 }
+
+
+
 }
