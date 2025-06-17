@@ -468,9 +468,7 @@ bool RSProperty<Vector4f>::IsValid(const Vector4f& value)
     template class RSProperty<T>
 
 #include "modifier/rs_property_def.in"
-
 #undef DECLARE_PROPERTY
 #undef DECLARE_ANIMATABLE_PROPERTY
-
 } // namespace Rosen
 } // namespace OHOS
