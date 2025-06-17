@@ -23,7 +23,12 @@
 #include <string>
 #include <system_ability_definition.h>
 #include <unistd.h>
-
+#include <dlfcn.h>
+#include <sys/mman.h>
+#include <sys/syscall.h>
+#include <cstddef>
+#include <cstdlib>
+#include <memory>
 #include "hgm_core.h"
 #include "memory/rs_memory_manager.h"
 #include "parameter.h"
@@ -58,6 +63,10 @@ namespace {
 constexpr int64_t UNI_RENDER_VSYNC_OFFSET = 5000000; // ns
 constexpr int64_t UNI_RENDER_VSYNC_OFFSET_DELAY_MODE = -3300000; // ns
 const std::string BOOTEVENT_RENDER_SERVICE_READY = "bootevent.renderservice.ready";
+constexpr const char* RDOPARAM = "persist.graphic.profiler.renderservice.rdo.enable";
+static char g_codeCachePath[64] = "/system/lib64/librender_service_codeCache.so";
+static char g_linkInfoPath[64] = "/system/lib64/librender_service_linkInfo.bin";
+static char g_binXOLoaderPath[64] = "/vendor/lib64/libbinxo_ld.so";
 constexpr size_t CLIENT_DUMP_TREE_TIMEOUT = 2000; // 2000ms
 #ifdef RS_ENABLE_GPU
 static const int INT_INIT_VAL = 0;
@@ -66,6 +75,16 @@ static const int INIT_EGL_VERSION = 3;
 static EGLDisplay g_tmpDisplay = EGL_NO_DISPLAY;
 static EGLContext g_tmpContext = EGL_NO_CONTEXT;
 #endif
+
+#ifndef NSIG
+#define NSIG 64
+#endif
+
+static struct sigaction g_oldSigactionList[NSIG] = {};
+static const int RDO_SIGCHAIN_CRASH_SIGNAL_LIST[] = {
+    SIGILL, SIGABRT, SIGBUS, SIGFPE,
+    SIGSEGV, SIGSTKFLT, SIGSYS, SIGTRAP
+};
 
 uint32_t GenerateTaskId()
 {
@@ -76,6 +95,116 @@ uint32_t GenerateTaskId()
 RSRenderService::RSRenderService() {}
 
 RSRenderService::~RSRenderService() noexcept {}
+
+static void SetRDOParam(const char* value)
+{
+    system::SetParameter(RDOPARAM, value);
+}
+
+static bool IsRDOEnable()
+{
+    static std::string value = system::GetParameter(RDOPARAM, "undef");
+    RS_LOGI("[RDO] IsRDOEnable %{public}s", value.c_str());
+    if (value == "undef") {
+        SetRDOParam("true");
+        return true;
+    }
+    return (value == "true");
+}
+
+static void ResetAndRethrowSignalIfNeed(int signo, siginfo_t* si)
+{
+    if (g_oldSigactionList[signo].sa_sigaction == nullptr) {
+        signal(signo, SIG_DFL);
+    } else if (sigaction(signo, &(g_oldSigactionList[signo]), nullptr) != 0) {
+        RS_LOGI("[RDO] Failed to reset signo(%{public}d).", signo);
+        signal(signo, SIG_DFL);
+    }
+
+    if (syscall(SYS_rt_tgsigqueueinfo, syscall(SYS_getpid), syscall(SYS_gettid), signo, si) != 0) {
+        RS_LOGI("[RDO] Failed to rethrow signo(%{public}d), errno(%{public}d).", signo, errno);
+    } else {
+        RS_LOGI("[RDO] Current process(%{public}ld) rethrow signo(%{public}d).", syscall(SYS_getpid), signo);
+    }
+}
+
+static void RDO_SigchainHandler(int signo, siginfo_t* si, void* context)
+{
+    SetRDOParam("false");
+    ResetAndRethrowSignalIfNeed(signo, si);
+}
+
+static void InstallSigActionHandler(int signo)
+{
+    struct sigaction action;
+    memset_s(&action, sizeof(action), 0, sizeof(action));
+    sigfillset(&action.sa_mask);
+    action.sa_sigaction = RDO_SigchainHandler;
+    action.sa_flags = SA_RESTART | SA_SIGINFO | SA_ONSTACK;
+    if (sigaction(signo, &action, &(g_oldSigactionList[signo])) != 0) {
+        RS_LOGI("[RDO] Failed to register signal(%{public}d)", signo);
+    }
+}
+
+static void RDO_DFX_InstallSignalHandler()
+{
+    for (size_t i = 0; i < sizeof(RDO_SIGCHAIN_CRASH_SIGNAL_LIST) / sizeof(RDO_SIGCHAIN_CRASH_SIGNAL_LIST[0]); i++) {
+        int32_t signo = RDO_SIGCHAIN_CRASH_SIGNAL_LIST[i];
+        InstallSigActionHandler(signo);
+    }
+}
+
+void* HelperThreadforBinXO(void* arg)
+{
+    // For feature RDO:
+    // step1: dlopen libbinxo_ld.so
+    // step2: use func in libbinxo_ld.so to read linkinfo from librs_linkInfo.bin
+    // step3: use func in libbinxo_ld.so to load librs_codeCache.so
+    // step4: use func in libbinxo_ld.so to modify target so plt to enable rdo
+
+    RS_LOGI("[RDO] Start RDO");
+    int ret;
+
+    if (!IsRDOEnable()) {
+        return nullptr;
+    }
+    RS_LOGI("[RDO] IsRDOEnable true");
+
+    RDO_DFX_InstallSignalHandler();
+    RS_LOGI("[RDO] RDO_DFX_InstallSignalHandler true");
+
+    void* handle = dlopen(g_binXOLoaderPath, RTLD_NOW);
+    if (!handle) {
+        RS_LOGI("[RDO] dlopen libbinxo_ld.so failed");
+        return nullptr;
+    }
+
+    void (*readInfo)(const char*) =
+        reinterpret_cast<void (*)(const char*)>(dlsym(handle, "_ZN11BinXOLoader12ReadLinkInfoEPc"));
+    void (*loadCC)(const char*) =
+        reinterpret_cast<void (*)(const char*)>(dlsym(handle, "_ZN11BinXOLoader13LoadCodeCacheEPc"));
+    void (*linkAll)() = reinterpret_cast<void (*)()>(dlsym(handle, "_ZN11BinXOLoader7LinkAllEv"));
+
+    if (!readInfo) {
+        RS_LOGI("[RDO] Failed to load function _ZN11BinXOLoader12ReadLinkInfoEPc");
+        return nullptr;
+    }
+    readInfo(g_linkInfoPath);
+
+    if (!loadCC) {
+        RS_LOGI("[RDO] Failed to load function _ZN11BinXOLoader13LoadCodeCacheEPc");
+        return nullptr;
+    }
+    loadCC(g_codeCachePath);
+
+    if (!linkAll) {
+        RS_LOGI("[RDO] Failed to load function _ZN11BinXOLoader7LinkAllEv");
+        return nullptr;
+    }
+    linkAll();
+
+    return nullptr;
+}
 
 bool RSRenderService::Init()
 {
@@ -182,6 +311,14 @@ if (Drawing::SystemProperties::IsUseVulkan()) {
     RSGfxDumpInit(); // Gfx Init
 
     RS_PROFILER_INIT(this);
+
+#ifdef RS_ENABLE_RDO
+    // Create a helper thread to load modifications for feature RDO.
+    char bundle_name[32] = "renderservice";
+    pthread_t id;
+    pthread_create(&id, nullptr, HelperThreadforBinXO, (void*)bundle_name);
+    pthread_setname_np(id, "binxo_helper_thread");
+#endif
 
     return true;
 }
