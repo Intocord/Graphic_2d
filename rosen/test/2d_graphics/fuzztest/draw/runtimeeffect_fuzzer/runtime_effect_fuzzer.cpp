@@ -76,7 +76,54 @@ bool RuntimeEffectFuzzTest(const uint8_t* data, size_t size)
     return true;
 }
 
-bool RuntimeShaderFuzzTest(const uint8_t* data, size_t size)
+bool RuntimeShaderFuzzTest1Part1(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    static constexpr char prog[] = R"(
+        uniform shader imageInput;
+        uniform float2 in_blurOffset;
+        half4 main(float2 xy) {
+            half4 c = imageInput.eval(xy);
+            c += imageInput.eval(float2(in_blurOffset.x + xy.x, in_blurOffset.y + xy.y));
+            c += imageInput.eval(float2(in_blurOffset.x + xy.x, -in_blurOffset.y + xy.y));
+            c += imageInput.eval(float2(-in_blurOffset.x + xy.x, in_blurOffset.y + xy.y));
+            c += imageInput.eval(float2(-in_blurOffset.x + xy.x, -in_blurOffset.y + xy.y));
+            return half4(c.rgba * 0.2);
+        }
+    )";
+
+    std::shared_ptr<Drawing::RuntimeEffect> runtimeshader =
+        Drawing::RuntimeEffect::CreateForShader(prog);
+    std::shared_ptr<Drawing::RuntimeEffect> runtimeshader2 =
+        Drawing::RuntimeEffect::CreateForES3Shader(prog);
+    std::shared_ptr<Drawing::RuntimeShaderBuilder> builder =
+        std::make_shared<Drawing::RuntimeShaderBuilder>(runtimeshader);
+    Rosen::Drawing::Image image;
+    auto encodeData = Drawing::Data::MakeFromFileName("mandrill_256.png");
+    image.MakeFromEncoded(encodeData);
+
+    Drawing::Matrix matrix;
+    matrix.SetMatrix(
+        GetObject<scalar>(), GetObject<scalar>(), GetObject<scalar>(),
+        GetObject<scalar>(), GetObject<scalar>(), GetObject<scalar>(),
+        GetObject<scalar>(), GetObject<scalar>(), GetObject<scalar>()
+    );
+    auto imageShader = Drawing::ShaderEffect::CreateImageShader(image, Drawing::TileMode::CLAMP,
+        Drawing::TileMode::CLAMP, Drawing::SamplingOptions(), matrix);
+
+    builder->SetChild("imageShader", imageShader);
+
+    return true;
+}
+
+bool RuntimeShaderFuzzTest1Part2(const uint8_t* data, size_t size)
 {
     if (data == nullptr) {
         return false;
@@ -103,27 +150,19 @@ bool RuntimeShaderFuzzTest(const uint8_t* data, size_t size)
         Drawing::RuntimeEffect::CreateForShader(prog);
     std::shared_ptr<Drawing::RuntimeShaderBuilder> builder =
         std::make_shared<Drawing::RuntimeShaderBuilder>(runtimeshader);
-    Rosen::Drawing::Image image;
-    auto encodeData = Drawing::Data::MakeFromFileName("mandrill_256.png");
-    image.MakeFromEncoded(encodeData);
-
-    Drawing::Matrix matrix;
-    matrix.SetMatrix(
-        GetObject<scalar>(), GetObject<scalar>(), GetObject<scalar>(),
-        GetObject<scalar>(), GetObject<scalar>(), GetObject<scalar>(),
-        GetObject<scalar>(), GetObject<scalar>(), GetObject<scalar>()
-    );
-    auto imageShader = Drawing::ShaderEffect::CreateImageShader(image, Drawing::TileMode::CLAMP,
-        Drawing::TileMode::CLAMP, Drawing::SamplingOptions(), matrix);
-
-    builder->SetChild("imageShader", imageShader);
 
     float val1 = GetObject<float>();
     float val2 = GetObject<float>();
+    float val3 = GetObject<float>();
+    float val4 = GetObject<float>();
+    float val5 = GetObject<float>();
+    float val6 = GetObject<float>();
     builder->SetUniform("coefficient1", val1);
     builder->SetUniform("coefficient2", val2);
+    builder->SetUniformVec4("coefficient3", val3, val4, val5, val6);
 
     bool isOpaque = GetObject<bool>();
+    Drawing::Matrix matrix;
     std::shared_ptr<Drawing::ShaderEffect> shader = builder->MakeShader(&matrix, isOpaque);
 
     Drawing::Brush brush;
@@ -133,6 +172,95 @@ bool RuntimeShaderFuzzTest(const uint8_t* data, size_t size)
     playbackCanvas_.DrawRect(Drawing::Rect(GetObject<float>(),
         GetObject<float>(), GetObject<float>(), GetObject<float>()));
     playbackCanvas_.DetachBrush();
+    return true;
+}
+
+bool RuntimeShaderFuzzTest1(const uint8_t* data, size_t size)
+{
+    return RuntimeShaderFuzzTest1Part1(data, size) && RuntimeShaderFuzzTest1Part2(data, size);
+}
+
+CMSTransferFuncType GetCmsTransferFuncType()
+{
+    CMSTransferFuncType cmsTransferFuncType = CMSTransferFuncType::SRGB;
+    // 4 is the number of CMSTransferFuncType
+    switch (GetObject<std::uint32_t>() % 4) {
+        case 0:
+            cmsTransferFuncType = CMSTransferFuncType::SRGB;
+            break;
+        case 1:
+            cmsTransferFuncType = CMSTransferFuncType::DOT2;
+            break;
+        // 2 is index of LINEAR in CMSTransferFuncType
+        case 2:
+            cmsTransferFuncType = CMSTransferFuncType::LINEAR;
+            break;
+        // 3 is index of REC2020 in CMSTransferFuncType
+        case 3:
+            cmsTransferFuncType = CMSTransferFuncType::REC2020;
+            break;
+    }
+    return cmsTransferFuncType;
+}
+CMSMatrixType GetCmsMatrixType()
+{
+    CMSMatrixType cmsMatrixType = CMSMatrixType::SRGB;
+    // 5 is the number of CMSMatrixType
+    switch (GetObject<std::uint32_t>() % 5) {
+        case 0:
+            cmsMatrixType = CMSMatrixType::SRGB;
+            break;
+        case 1:
+            cmsMatrixType = CMSMatrixType::ADOBE_RGB;
+            break;
+        // 2 is index of DCIP3 in CMSMatrixType
+        case 2:
+            cmsMatrixType = CMSMatrixType::DCIP3;
+            break;
+        // 3 is index of REC2020 in CMSMatrixType
+        case 3:
+            cmsMatrixType = CMSMatrixType::REC2020;
+            break;
+        // 4 is index of XYZ in CMSMatrixType
+        case 4:
+            cmsMatrixType = CMSMatrixType::XYZ;
+            break;
+    }
+    return cmsMatrixType;
+}
+
+bool RuntimeShaderFuzzTest2(const uint8_t* data, size_t size)
+{
+    if (data == nullptr) {
+        return false;
+    }
+    // initialize
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    GPUContext gpuContext;
+    CMSTransferFuncType cmsTransferFuncType = GetCmsTransferFuncType();
+    CMSMatrixType cmsMatrixType = GetCmsMatrixType();
+    std::shared_ptr<ColorSpace> colorSpace =  ColorSpace::CreateRGB(cmsTransferFuncType, cmsMatrixType);
+    ColorType colorType = (ColorType) (GetObject<std::uint32_t>() % 11);
+    AlphaType alphaType = (AlphaType) (GetObject<std::uint32_t>() % 4);
+    ImageInfo imageInfo = ImageInfo(GetObject<int>(), GetObject<int>(), colorType, alphaType, colorSpace);
+    Drawing::Matrix matrix;
+    static constexpr char prog[] = R"(
+        uniform shader imageInput;
+        uniform float2 in_blurOffset;
+        half4 main(float2 xy) {
+            half4 c = imageInput.eval(xy);
+            c += imageInput.eval(float2(in_blurOffset.x + xy.x, in_blurOffset.y + xy.y));
+            return half4(c.rgba * 0.5);
+        }
+    )";
+
+    std::shared_ptr<Drawing::RuntimeEffect> runtimeshader = Drawing::RuntimeEffect::CreateForShader(prog);
+    std::shared_ptr<Drawing::RuntimeShaderBuilder> builder =
+        std::make_shared<Drawing::RuntimeShaderBuilder>(runtimeshader);
+    std::shared_ptr<Drawing::Image> blurImage(builder->MakeImage(&gpuContext, &matrix, imageInfo, GetObject<bool>()));
     return true;
 }
 
@@ -196,7 +324,8 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
 {
     /* Run your code on data */
     OHOS::Rosen::Drawing::RuntimeEffectFuzzTest(data, size);
-    OHOS::Rosen::Drawing::RuntimeShaderFuzzTest(data, size);
+    OHOS::Rosen::Drawing::RuntimeShaderFuzzTest1(data, size);
+    OHOS::Rosen::Drawing::RuntimeShaderFuzzTest2(data, size);
     OHOS::Rosen::Drawing::RuntimeBlenderFuzzTest(data, size);
     return 0;
 }
