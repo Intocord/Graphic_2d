@@ -5041,6 +5041,7 @@ void RSNode::RemoveModifier(const std::shared_ptr<RSModifier> modifier)
 
 void RSNode::AttachProperty(std::shared_ptr<RSPropertyBase> property)
 {
+#if defined(MODIFIER_NG)
     std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
     if (!property) {
         return;
@@ -5049,6 +5050,7 @@ void RSNode::AttachProperty(std::shared_ptr<RSPropertyBase> property)
         property->SetMotionPathOption(motionPathOption_);
     }
     properties_.emplace(property->GetId(), property);
+#endif
 }
 
 void RSNode::DettachProperty(PropertyId id)
