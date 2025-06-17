@@ -578,10 +578,10 @@ ohos_source_set("render_service_base_src") {
   }
 
   external_deps = [
+    "graphic_surface:sync_fence",
     "graphic_surface:surface_headers",
     "graphics_effect:graphics_effect_core",
-    "hilog:libhilog",
-    "init:libbegetutil",
+    "hilog:libhilog", 
   ]
 
   if (use_memmgr_plugin || use_memmgr) {
