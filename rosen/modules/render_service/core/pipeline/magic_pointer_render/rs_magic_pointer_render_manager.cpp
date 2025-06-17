@@ -160,7 +160,7 @@ bool RSMagicPointerRenderManager::CheckColorPickerEnabled()
     }
     const auto& hardwareDrawables = threadParams->GetHardwareEnabledTypeDrawables();
 
-    for (const auto& [_, drawable] : hardwareDrawables) {
+    for (const auto& [_, __,drawable] : hardwareDrawables) {
         if (drawable == nullptr) {
             continue;
         }
