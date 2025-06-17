@@ -17,10 +17,12 @@
 
 #include "sandbox_utils.h"
 #include "ui_effect/property/include/rs_ui_filter.h"
+#include "ui_effect/property/include/rs_ui_filter_base.h"
 
 #include "command/rs_node_command.h"
 #include "modifier/rs_modifier.h"
 #include "modifier/rs_modifier_manager_map.h"
+#include "modifier_ng/rs_modifier_ng.h"
 #include "platform/common/rs_log.h"
 
 namespace OHOS {
@@ -58,8 +60,18 @@ RSPropertyBase::RSPropertyBase() : id_(GeneratePropertyId())
 
 void RSPropertyBase::MarkModifierDirty()
 {
-    auto modifier = modifier_.lock();
-    if (modifier != nullptr) {
+    if (auto modifier = modifierNG_.lock()) {
+        // ModifierNG set dirty
+        auto node = target_.lock();
+        if (node && node->GetRSUIContext()) {
+            modifier->SetDirty(true, node->GetRSUIContext()->GetRSModifierManager());
+        } else {
+            modifier->SetDirty(true, RSModifierManagerMap::Instance()->GetModifierManager(gettid()));
+        }
+        return;
+    }
+    if (auto modifier = modifier_.lock()) {
+        // legacy modifier set dirty
         auto node = target_.lock();
         if (node && node->GetRSUIContext()) {
             modifier->SetDirty(true, node->GetRSUIContext()->GetRSModifierManager());
@@ -71,13 +83,23 @@ void RSPropertyBase::MarkModifierDirty()
 
 void RSPropertyBase::MarkNodeDirty()
 {
-    if (auto modifier = modifier_.lock()) {
+    if (auto modifier = modifierNG_.lock()) {
+        modifier->MarkNodeDirty();
+    } else if (auto modifier = modifier_.lock()) {
         modifier->MarkNodeDirty();
     }
 }
 
 void RSPropertyBase::UpdateExtendModifierForGeometry(const std::shared_ptr<RSNode>& node)
 {
+    if (auto modifier = modifierNG_.lock()) {
+        if (modifier->GetType() == ModifierNG::RSModifierType::BOUNDS ||
+            modifier->GetType() == ModifierNG::RSModifierType::FRAME) {
+            node->MarkAllExtendModifierDirty();
+            return;
+        }
+    }
+
     if (type_ == RSModifierType::BOUNDS || type_ == RSModifierType::FRAME) {
         node->MarkAllExtendModifierDirty();
     }
@@ -189,6 +211,54 @@ bool operator!=(const std::shared_ptr<const RSPropertyBase>& a, const std::share
     }
 
     return !a->IsEqual(b);
+}
+
+template<>
+void RSProperty<std::shared_ptr<RSNGFilterBase>>::OnAttach(const std::shared_ptr<RSNode>& node)
+{
+    if (stagingValue_) {
+        stagingValue_->Attach(node);
+    }
+}
+
+template<>
+void RSProperty<std::shared_ptr<RSNGFilterBase>>::OnDetach(const std::shared_ptr<RSNode>& node)
+{
+    if (stagingValue_) {
+        stagingValue_->Detach();
+    }
+}
+
+template<>
+void RSProperty<std::shared_ptr<RSNGFilterBase>>::Set(const std::shared_ptr<RSNGFilterBase>& value)
+{
+    if (stagingValue_ && stagingValue_->SetValue(value, target_.lock())) {
+        return;
+    }
+
+    // failed to update all properties in filter, fall back to replace filter
+    if (stagingValue_) {
+        stagingValue_->Detach();
+    }
+
+    stagingValue_ = value;
+    auto node = target_.lock();
+    if (node == nullptr) {
+        return;
+    }
+    if (stagingValue_) {
+        stagingValue_->Attach(node);
+    }
+
+    MarkNodeDirty();
+    UpdateToRender(stagingValue_, UPDATE_TYPE_OVERWRITE);
+}
+
+template<>
+RSC_EXPORT std::shared_ptr<RSRenderPropertyBase> RSProperty<std::shared_ptr<RSNGFilterBase>>::GetRenderProperty()
+{
+    return std::make_shared<RSRenderProperty<std::shared_ptr<RSNGRenderFilterBase>>>(
+        stagingValue_->GetRenderEffect(), id_);
 }
 
 #define UPDATE_TO_RENDER(Command, value, type)                                                                       \
@@ -374,6 +444,13 @@ void RSProperty<std::shared_ptr<RSUIFilter>>::UpdateToRender(
 {
     auto rsRenderFilter = value->GetRSRenderFilter();
     UPDATE_TO_RENDER(RSUpdatePropertyUIFilter, rsRenderFilter, type);
+}
+
+template<>
+void RSProperty<std::shared_ptr<RSNGFilterBase>>::UpdateToRender(
+    const std::shared_ptr<RSNGFilterBase>& value, PropertyUpdateType type) const
+{
+    UPDATE_TO_RENDER(RSUpdatePropertyNGFilterBase, value->GetRenderEffect(), type);
 }
 
 template<>
