@@ -2445,7 +2445,6 @@ void RSNode::SetBackgroundUIFilter(const std::shared_ptr<RSUIFilter> backgroundF
     SetEnableHDREffect(backgroundFilter->GetHdrEffectEnable());
 
     if (shouldAdd) {
-
 #if defined(MODIFIER_NG)
         // Need ModifierNG
 #else
