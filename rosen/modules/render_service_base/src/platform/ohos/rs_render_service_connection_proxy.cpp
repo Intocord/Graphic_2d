@@ -5426,7 +5426,7 @@ int32_t RSRenderServiceConnectionProxy::QueueTransaction(NodeId id, const RSTran
         return WRITE_PARCEL_ERR;
     }
     if (config.transaction == nullptr ||
-        config.transaction->WriteToMessageParcel(data) != GSERROR_OK) {
+        config.transaction->WriteToMessageParcel(data, config.hasBuffer) != GSERROR_OK) {
         ROSEN_LOGE("QueueTransaction: WriteBool hasBuffer err.");
         return WRITE_PARCEL_ERR;
     }
