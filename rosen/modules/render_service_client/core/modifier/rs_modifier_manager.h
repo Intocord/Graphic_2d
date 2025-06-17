@@ -49,6 +49,12 @@ class RSModifier;
 class RSModifier;
 #endif
 
+#if defined(MODIFIER_NG)
+using Modifier = RSModifier;
+#else
+using Modifier = ModifierNG::RSModifier;
+#endif
+
 /**
  * @class RSModifierManager
  *
@@ -66,21 +72,12 @@ public:
      */
     virtual ~RSModifierManager() = default;
 
-#if defined(MODIFIER_NG)
     /**
      * @brief Adds a modifier.
      *
      * @param modifier A shared pointer to the RSModifier to be added.
      */
-    void AddModifier(const std::shared_ptr<ModifierNG::RSModifier>& modifier);
-#else
-    /**
-     * @brief Adds a modifier.
-     *
-     * @param modifier A shared pointer to the RSModifier to be added.
-     */
-    void AddModifier(const std::shared_ptr<RSModifier>& modifier);
-#endif
+    void AddModifier(const std::shared_ptr<Modifier>& modifier);
 
     /**
      * @brief Adds a animation.
@@ -213,11 +210,7 @@ private:
      */
     const std::shared_ptr<RSRenderAnimation> GetAnimation(AnimationId id) const;
 
-#if defined(MODIFIER_NG)
-    std::set<std::shared_ptr<ModifierNG::RSModifier>> modifiers_;
-#else
-    std::set<std::shared_ptr<RSModifier>> modifiers_;
-#endif
+    std::set<std::shared_ptr<Modifier>> modifiers_;
     std::unordered_map<AnimationId, std::weak_ptr<RSRenderAnimation>> animations_;
     std::unordered_map<PropertyId, AnimationId> springAnimations_;
 

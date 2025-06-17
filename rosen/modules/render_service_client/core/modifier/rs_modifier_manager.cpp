@@ -28,17 +28,10 @@
 
 namespace OHOS {
 namespace Rosen {
-#if defined(MODIFIER_NG)
-void RSModifierManager::AddModifier(const std::shared_ptr<ModifierNG::RSModifier>& modifier)
+void RSModifierManager::AddModifier(const std::shared_ptr<Modifier>& modifier)
 {
     modifiers_.insert(modifier);
 }
-#else
-void RSModifierManager::AddModifier(const std::shared_ptr<RSModifier>& modifier)
-{
-    modifiers_.insert(modifier);
-}
-#endif
 
 void RSModifierManager::Draw()
 {
