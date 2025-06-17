@@ -3010,13 +3010,17 @@ void RSNode::SetShadowPath(const std::shared_ptr<RSPath>& shadowPath)
 #endif
 }
 
-void RSNode::SetShadowMask(bool shadowMask, SHADOW_MASK_STRATEGY strategy)
+void RSNode::SetShadowMask(bool shadowMask)
 {
-    int maskStrategy = shadowMask ? SHADOW_MASK_STRATEGY::MASK_BLUR : strategy;
+    SetShadowMaskStrategy(shadowMask ? SHADOW_MASK_STRATEGY::MASK_BLUR : SHADOW_MASK_STRATEGY::MASK_NONE);
+}
+
+void RSNode::SetShadowMaskStrategy(SHADOW_MASK_STRATEGY strategy)
+{
 #if defined(MODIFIER_NG)
-    SetPropertyNG<ModifierNG::RSShadowModifier, &ModifierNG::RSShadowModifier::SetShadowMask>(maskStrategy);
+    SetPropertyNG<ModifierNG::RSShadowModifier, &ModifierNG::RSShadowModifier::SetShadowMask>(strategy);
 #else
-    SetProperty<RSShadowMaskModifier, RSProperty<int>>(RSModifierType::SHADOW_MASK, maskStrategy);
+    SetProperty<RSShadowMaskModifier, RSProperty<int>>(RSModifierType::SHADOW_MASK, strategy);
 #endif
 }
 

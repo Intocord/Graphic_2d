@@ -1363,9 +1363,15 @@ public:
      * @brief Sets whether a shadow mask should be applied to this node.
      *
      * @param shadowMask Indicates whether to enable (true) or disable (false) the shadow mask.
-     * @param strategy Indicates the strategy of the shadow mask, default MASK_NONE.
      */
-    void SetShadowMask(bool shadowMask, SHADOW_MASK_STRATEGY strategy = SHADOW_MASK_STRATEGY::MASK_NONE);
+    void SetShadowMask(bool shadowMask);
+
+        /**
+     * @brief Sets the strategy of the shadow mask.
+     *
+     * @param strategy Indicates the strategy of the shadow mask.
+     */
+    void SetShadowMaskStrategy(SHADOW_MASK_STRATEGY strategy);
 
     /**
      * @brief Sets whether the shadow should be filled.
