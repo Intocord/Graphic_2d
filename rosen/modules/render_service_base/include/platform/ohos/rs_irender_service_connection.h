@@ -68,7 +68,7 @@ public:
 
     virtual ErrCode CreateNode(const RSSurfaceRenderNodeConfig& config, bool& success) = 0;
     virtual ErrCode CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId, bool& success) = 0;
-    virtual int32_t CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config, bool unobscured,
+    virtual ErrCode CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config, bool unobscured,
         uint64_t surfaceUniqueId, uint32_t surfaceQueueSize, sptr<RSITransactionCallback> callback) = 0;
     virtual ErrCode CreateNodeAndSurface(const RSSurfaceRenderNodeConfig& config, sptr<Surface>& sfc,
         bool unobscured = false) = 0;
@@ -441,13 +441,13 @@ public:
 
     virtual int32_t GetPidGpuMemoryInMB(pid_t pid, float &gpuMemInMB) = 0;
 
-    virtual int32_t QueueTransaction(NodeId id, const RSTransactionConfig& config) = 0;
-    virtual int32_t OnTunnelHandleChange(NodeId id, const sptr<SurfaceTunnelHandle>& handle) = 0;
-    virtual int32_t OnGoBackground(NodeId id) = 0;
-    virtual int32_t OnCleanCache(NodeId id) = 0;
-    virtual int32_t OnTransformChange(NodeId id) = 0;
-    virtual int32_t OnDeleteBuffer(NodeId id, uint32_t bufferSeqNum, bool isForUniRedraw) = 0;
-    virtual int32_t UpdateTransactionConfig(NodeId id, const RSTransactionManagerConfig& config) = 0;
+    virtual ErrCode QueueTransaction(NodeId id, const RSTransactionConfig& config) = 0;
+    virtual ErrCode OnTunnelHandleChange(NodeId id, const sptr<SurfaceTunnelHandle>& handle) = 0;
+    virtual ErrCode OnGoBackground(NodeId id) = 0;
+    virtual ErrCode OnCleanCache(NodeId id) = 0;
+    virtual ErrCode OnTransformChange(NodeId id) = 0;
+    virtual ErrCode OnDeleteBuffer(NodeId id, uint32_t bufferSeqNum, bool isForUniRedraw) = 0;
+    virtual ErrCode UpdateTransactionConfig(NodeId id, const RSTransactionManagerConfig& config) = 0;
 };
 } // namespace Rosen
 } // namespace OHOS

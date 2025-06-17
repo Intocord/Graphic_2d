@@ -3403,7 +3403,7 @@ int32_t RSRenderServiceConnection::GetPidGpuMemoryInMB(pid_t pid, float &gpuMemI
 }
 
  
-int32_t RSRenderServiceConnection::QueueTransaction(NodeId id, const RSTransactionConfig& config)
+ErrCode RSRenderServiceConnection::QueueTransaction(NodeId id, const RSTransactionConfig& config)
 {
     if (!mainThread_) {
         RS_LOGE("mainThread_ is nullptr");
@@ -3419,7 +3419,7 @@ int32_t RSRenderServiceConnection::QueueTransaction(NodeId id, const RSTransacti
     return StatusCode::SUCCESS;
 }
 
-int32_t RSRenderServiceConnection::OnTunnelHandleChange(NodeId id, const sptr<SurfaceTunnelHandle> &handle)
+ErrCode RSRenderServiceConnection::OnTunnelHandleChange(NodeId id, const sptr<SurfaceTunnelHandle> &handle)
 {
     if (!mainThread_) {
         return StatusCode::INVALID_ARGUMENTS;
@@ -3433,7 +3433,7 @@ int32_t RSRenderServiceConnection::OnTunnelHandleChange(NodeId id, const sptr<Su
     return StatusCode::SUCCESS;
 }
 
-int32_t RSRenderServiceConnection::OnGoBackground(NodeId id)
+ErrCode RSRenderServiceConnection::OnGoBackground(NodeId id)
 {
     if (!mainThread_) {
         return StatusCode::INVALID_ARGUMENTS;
@@ -3447,7 +3447,7 @@ int32_t RSRenderServiceConnection::OnGoBackground(NodeId id)
     return StatusCode::SUCCESS;
 }
 
-int32_t RSRenderServiceConnection::OnCleanCache(NodeId id)
+ErrCode RSRenderServiceConnection::OnCleanCache(NodeId id)
 {
     if (!mainThread_) {
         return StatusCode::INVALID_ARGUMENTS;
@@ -3461,7 +3461,7 @@ int32_t RSRenderServiceConnection::OnCleanCache(NodeId id)
     return StatusCode::SUCCESS;
 }
 
-int32_t RSRenderServiceConnection::OnTransformChange(NodeId id)
+ErrCode RSRenderServiceConnection::OnTransformChange(NodeId id)
 {
     if (!mainThread_) {
         return StatusCode::INVALID_ARGUMENTS;
@@ -3475,7 +3475,7 @@ int32_t RSRenderServiceConnection::OnTransformChange(NodeId id)
     return StatusCode::SUCCESS;
 }
 
-int32_t RSRenderServiceConnection::UpdateTransactionConfig(NodeId id, const RSTransactionManagerConfig& config)
+ErrCode RSRenderServiceConnection::UpdateTransactionConfig(NodeId id, const RSTransactionManagerConfig& config)
 {
     if (!mainThread_) {
         return StatusCode::INVALID_ARGUMENTS;
@@ -3489,7 +3489,7 @@ int32_t RSRenderServiceConnection::UpdateTransactionConfig(NodeId id, const RSTr
     return StatusCode::SUCCESS;
 }
 
-int32_t RSRenderServiceConnection::OnDeleteBuffer(NodeId id, uint32_t bufferSeqNum, bool isForUniRedraw)
+ErrCode RSRenderServiceConnection::OnDeleteBuffer(NodeId id, uint32_t bufferSeqNum, bool isForUniRedraw)
 {
     return StatusCode::SUCCESS;
 }
