@@ -58,6 +58,9 @@ ohos_shared_library("librender_service") {
     cfi_vcall_icall_only = true
     debug = false
   }
+  if (graphic_2d_feature_enable_rdo) {
+    defines += [ "RS_ENABLE_RDO" ]
+  }
   if (enhanced_opt) {
     configs = [ ":render_service_link_config" ]
   }
