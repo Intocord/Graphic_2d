@@ -50,9 +50,9 @@ class RSModifier;
 #endif
 
 #if defined(MODIFIER_NG)
-using Modifier = RSModifier;
-#else
 using Modifier = ModifierNG::RSModifier;
+#else
+using Modifier = RSModifier;
 #endif
 
 /**
