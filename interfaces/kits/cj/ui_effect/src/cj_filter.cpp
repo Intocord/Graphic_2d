@@ -32,12 +32,12 @@ namespace Rosen {
     {
         if (m_FilterObj == nullptr) {
             *errcode = -1;
-            return 0;
+            return;
         }
         std::shared_ptr<FilterBlurPara> para = std::make_shared<FilterBlurPara>();
         if (para == nullptr) {
             *errcode = -1;
-            return 0;
+            return;
         }
         para->SetRadius(blur);
         m_FilterObj->AddPara(para);

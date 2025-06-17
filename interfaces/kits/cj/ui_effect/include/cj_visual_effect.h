@@ -40,7 +40,7 @@ class CJVisualEffect : public OHOS::FFI::FFIData {
 public:
     explicit CJVisualEffect(int32_t *errcode);
     ~CJVisualEffect() override = default;
-    std::shared_ptr<VisualEffect> m_EffectObj = nullptr;
+    VisualEffect* m_EffectObj = nullptr;
 };
 }
 }

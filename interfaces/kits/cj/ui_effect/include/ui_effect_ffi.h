@@ -29,7 +29,7 @@
 extern "C" {
     FFI_EXPORT int64_t FfiOHOSUiEffectCreateEffect(int32_t* errcode);
     FFI_EXPORT int64_t FfiOHOSUiEffectCreateFilter(int32_t* errcode);
-    FFI_EXPORT int64_t FfiOHOSUiEffectSetBlur(int64_t id, float blur, int32_t*errcode);
+    FFI_EXPORT void FfiOHOSUiEffectSetBlur(int64_t id, float blur, int32_t*errcode);
 }
 
 #endif

@@ -13,6 +13,8 @@
  * limitations under the License.
  */
 #include "ui_effect_ffi.h"
+#include "cj_visual_effect.h"
+#include "cj_filter.h"
 
 extern "C" {
     int64_t FfiOHOSUiEffectCreateEffect(int32_t* errcode)
@@ -35,13 +37,13 @@ extern "C" {
         return instance->GetID();
     }
 
-    FFI_EXPORT int64_t FfiOHOSUiEffectSetBlur(int64_t id, float blur, int32_t*errcode)
+    FFI_EXPORT void FfiOHOSUiEffectSetBlur(int64_t id, float blur, int32_t*errcode)
     {
         auto instance = OHOS::FFI::FFIData::GetData<OHOS::Rosen::CJFilter>(id);
         if (instance == nullptr) {
             *errcode = -1;
-            return 0;
+            return;
         }
-        return instance->SetBlur(blur, errcode);
+        instance->SetBlur(blur, errcode);
     }
 }

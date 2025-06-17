@@ -52,8 +52,8 @@ class CJFilter : public OHOS::FFI::FFIData {
 public:
     explicit CJFilter(int32_t *errcode);
     ~CJFilter() override = default;
-    int64_t SetBlur(float blur, int32_t*errcode);
-    std::shared_ptr<Filter> m_FilterObj = nullptr;
+    void SetBlur(float blur, int32_t*errcode);
+    Filter* m_FilterObj = nullptr;
 };
 }
 }

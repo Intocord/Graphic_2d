@@ -14,20 +14,6 @@
 import("//build/ohos.gni")
 import("//foundation/graphic/graphic_2d/graphic_config.gni")
 
-rosen_is_ohos = current_os == "ohos"
-config("graphic_napi_uieffect_config") {
-  visibility = [ ":*" ]
-
-  cflags = [
-    "-g3",
-    "-Wno-pointer-arith",
-    "-Wno-non-virtual-dtor",
-    "-Wno-missing-field-initializers",
-    "-Wno-c++11-narrowing",
-    "-Wno-unused-but-set-variable",
-  ]
-}
-
 ohos_shared_library("cj_ui_effect_ffi") {
   branch_protector_ret = "pac_ret"
   sanitize = {
@@ -43,10 +29,10 @@ ohos_shared_library("cj_ui_effect_ffi") {
     "$graphic_2d_root/utils/log",
   ]
 
-  configs = [ ":graphic_napi_uieffect_config" ]
-
   sources = [
     "src/ui_effect_ffi.cpp",
+    "src/cj_visual_effect.cpp",
+    "src/cj_filter.cpp"
   ]
 
   deps = [
@@ -66,17 +52,14 @@ ohos_shared_library("cj_ui_effect_ffi") {
     "napi:cj_bind_native",
   ]
 
-  if (rosen_is_ohos) {
-    defines = [ "ENABLE_IPC_SECURITY" ]
-    external_deps += [
-      "access_token:libaccesstoken_sdk",
-      "ipc:ipc_core",
-    ]
-  }
+  defines = [ "ENABLE_IPC_SECURITY" ]
+  external_deps += [
+    "access_token:libaccesstoken_sdk",
+    "ipc:ipc_core",
+  ]
 
   cflags_cc = [ "-std=c++17" ]
 
-  relative_install_dir = "module/graphics"
   part_name = "graphic_2d"
   subsystem_name = "graphic"
 }
