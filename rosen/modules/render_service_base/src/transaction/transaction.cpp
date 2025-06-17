@@ -15,6 +15,8 @@
   
 #include "transaction/transaction.h"
 
+#include <sys/syscall.h>
+#include <unistd.h>
 #include <string>
 
 #include "buffer_utils.h"
@@ -137,10 +139,10 @@ GSError RSTransactionManager::AcquireBuffer(sptr<SurfaceBuffer>& buffer, sptr<Sy
 void RSTransactionManager::LogAndTraceAllBufferInPendingTransactionQueueLocked()
 {
     for (auto& ele : pendingTransactionQueue_) {
-        RS_TRACE_NAME_FMT("acquire buffer id: %d desiredPresentTimestamp: %" PRId64
+        RS_TRACE_NAME_FMT("acquire buffer id: %u desiredPresentTimestamp: %" PRId64
             " isAotuTimestamp: %d", ele->GetBufferSeqNum(), ele->GetDesiredPresentTimestamp(),
             ele->GetAutoTimestamp());
-        RS_LOGE("acquire buffer id: %{public}d desiredPresentTimestamp: %{public}" PRId64
+        RS_LOGE("acquire buffer id: %{public}u desiredPresentTimestamp: %{public}" PRId64
             " isAotuTimestamp: %{public}d", ele->GetBufferSeqNum(), ele->GetDesiredPresentTimestamp(),
             ele->GetAutoTimestamp());
     }
@@ -180,15 +182,14 @@ GSError RSTransactionManager::AcquireBuffer(AcquireBufferReturnValue& returnValu
             frontDesiredPresentTimestamp <= expectPresentTimestamp) {
             sptr<Transaction> frontTransaction = *iterTransaction;
             if (++iterTransaction == pendingTransactionQueue_.end()) {
-                RS_LOGD("Buffer seq(%{public}d) is the last buffer, do acquire.", frontTransaction->GetBufferSeqNum());
+                RS_LOGD("Buffer seq(%{public}u) is the last buffer, do acquire.", frontTransaction->GetBufferSeqNum());
                 break;
             }
             int64_t curDesiredPresentTimestamp = (*iterTransaction)->GetDesiredPresentTimestamp();
             if (((*iterTransaction)->GetAutoTimestamp() && !isUsingAutoTimestamp) ||
                 curDesiredPresentTimestamp > expectPresentTimestamp) {
                 RS_LOGD("Next dirty buffer desiredPresentTimestamp: %{public}" PRId64
-                    " not match expectPresentTimestamp"
-                    ": %{public}" PRId64 ".",
+                    " not match expectPresentTimestamp: %{public}" PRId64 ".",
                     frontDesiredPresentTimestamp, expectPresentTimestamp);
                 break;
             }
@@ -274,7 +275,7 @@ sptr<Transaction> RSTransactionManager::AcquireBufferLocked()
     transaction->SetlastAcquireTime(std::chrono::duration_cast<std::chrono::nanoseconds>(
         std::chrono::steady_clock::now().time_since_epoch()).count());
     RS_TRACE_NAME_FMT("AcquireBuffer success, buffer sequence: %u, desirePresentTimestamp: %" PRId64
-        ", isAutoTimestamp: %d, queueId: %" PRId64 ", pendingQueueSize: %" PRIu64 ", name: %s.",
+        ", isAutoTimestamp: %d, queueId: %" PRIu64 ", pendingQueueSize: %u, name: %s.",
         transaction->GetBufferSeqNum(), transaction->GetDesiredPresentTimestamp(), transaction->GetAutoTimestamp(),
         uniqueId_, pendingTransactionQueue_.size(), name_.c_str());
     return transaction;
@@ -282,7 +283,7 @@ sptr<Transaction> RSTransactionManager::AcquireBufferLocked()
 
 GSError RSTransactionManager::ReleaseBufferLocked(uint32_t bufferSeqNum, const sptr<SyncFence>& releaseFence)
 {
-    RS_TRACE_NAME_FMT("RSTransactionManager::ReleaseBufferLocked sequence:%u, uniqueId:%" PRId64 ".",
+    RS_TRACE_NAME_FMT("RSTransactionManager::ReleaseBufferLocked sequence:%u, uniqueId:%" PRIu64 ".",
         bufferSeqNum, uniqueId_);
     auto mapIter = transactionQueueCache_.find(bufferSeqNum);
     if (mapIter != transactionQueueCache_.end()) {
@@ -751,7 +752,7 @@ void RSTransactionManager::DumpCurrentFrameLayer() const
             DumpToFileAsync(GetRealPid(), name_, buffer);
         }
     }
-    RS_LOGD("RSTransactionManager::DumpCurrentFrameLayer dump %{public}d buffer",
+    RS_LOGD("RSTransactionManager::DumpCurrentFrameLayer dump %{public}u buffer",
         static_cast<uint32_t>(pendingTransactionQueue_.size()));
 }
 
