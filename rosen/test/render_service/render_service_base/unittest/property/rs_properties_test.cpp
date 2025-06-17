@@ -19,6 +19,7 @@
 #include "common/rs_obj_abs_geometry.h"
 #include "property/rs_point_light_manager.h"
 #include "render/rs_drawing_filter.h"
+#include "render/rs_render_dispersion_filter.h"
 #include "render/rs_render_displacement_distort_filter.h"
 #include "render/rs_render_maskcolor_filter.h"
 
@@ -3235,7 +3236,7 @@ HWTEST_F(RSPropertiesTest, GenerateRenderFilterDispersion001, TestSize.Level1)
     properties.GenerateRenderFilterDispersion();
     EXPECT_EQ(properties.backgroundFilter_, nullptr);
 
-    auto dispersionFilter = RSRenderFilter::CreateRenderFilterPara(RSUIFilterType::DISPERSION);
+    auto dispersionFilter = std::make_shared<RSRenderDispersionFilterPara>(0, RSUIFilterType::RIPPLE_MASK);
     auto redOffsetProperty = std::make_shared<RSRenderAnimatableProperty<Vector2f>>(Vector2f(0.5f, 0.5f), 0);
     dispersionFilter->Setter(RSUIFilterType::DISPERSION_RED_OFFSET, redOffsetProperty);
     auto greenOffsetProperty = std::make_shared<RSRenderAnimatableProperty<Vector2f>>(Vector2f(0.5f, 0.5f), 0);
@@ -3249,6 +3250,9 @@ HWTEST_F(RSPropertiesTest, GenerateRenderFilterDispersion001, TestSize.Level1)
 
     auto opacityProperty = std::make_shared<RSRenderAnimatableProperty<float>>(0.5f, 0);
     dispersionFilter->Setter(RSUIFilterType::DISPERSION_OPACITY, opacityProperty);
+
+    auto maskRenderProperty = std::make_shared<RSRenderMaskPara>(RSUIFilterType::RIPPLE_MASK);
+    dispersionFilter->Setter(RSUIFilterType::RIPPLE_MASK, maskRenderProperty);
     properties.GenerateRenderFilterDispersion();
     EXPECT_NE(properties.backgroundFilter_, nullptr);
 
