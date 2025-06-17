@@ -3615,23 +3615,25 @@ void RSProperties::GenerateMagnifierFilter()
 
 void RSProperties::GenerateWaterRippleFilter()
 {
-    if (!waterRippleParams_) {
+    if (!backgroundRenderFilter_) {
+        ROSEN_LOGE("RSProperties::GenerateWaterRippleFilter get backgroundRenderFilter_ nullptr.");
         return;
     }
-    uint32_t waveCount = waterRippleParams_->waveCount;
-    float rippleCenterX = waterRippleParams_->rippleCenterX;
-    float rippleCenterY = waterRippleParams_->rippleCenterY;
-    uint32_t rippleMode = waterRippleParams_->rippleMode;
-    std::shared_ptr<RSWaterRippleShaderFilter> waterRippleFilter =
-        std::make_shared<RSWaterRippleShaderFilter>(waterRippleProgress_, waveCount, rippleCenterX, rippleCenterY,
-            rippleMode);
-    std::shared_ptr<RSDrawingFilter> originalFilter = std::make_shared<RSDrawingFilter>(waterRippleFilter);
+    auto waterRippleFilter = backgroundRenderFilter_->GetRenderFilterPara(RSUIFilterType::WATER_RIPPLE);
+    if (!waterRippleFilter) {
+        ROSEN_LOGE("RSProperties::GenerateWaterRippleFilter get waterRippleFilter nullptr.");
+        return;
+    }
+    if (!waterRippleFilter->ParseFilterValues()) {
+        return;
+    }
+    auto waterRippleFilterCopy = waterRippleFilter->DeepCopy();
     if (!backgroundFilter_) {
-        backgroundFilter_ = originalFilter;
+        backgroundFilter_ = std::make_shared<RSDrawingFilter>(waterRippleFilterCopy);
         backgroundFilter_->SetFilterType(RSFilter::WATER_RIPPLE);
     } else {
         auto backgroudDrawingFilter = std::static_pointer_cast<RSDrawingFilter>(backgroundFilter_);
-        backgroudDrawingFilter->Compose(waterRippleFilter);
+        backgroudDrawingFilter->Compose(waterRippleFilterCopy);
         backgroudDrawingFilter->SetFilterType(RSFilter::COMPOUND_EFFECT);
         backgroundFilter_ = backgroudDrawingFilter;
     }
@@ -3802,6 +3804,10 @@ void RSProperties::GenerateRenderFilter()
                 GenerateRenderFilterDispersion();
                 break;
             }
+            case RSUIFilterType::WATER_RIPPLE: {
+                GenerateWaterRippleFilter();
+                break;
+            }
             default:
                 ROSEN_LOGE("RSProperties::GenerateRenderFilter NULL.");
                 break;
@@ -3902,10 +3908,6 @@ void RSProperties::GenerateBackgroundFilter()
 
     if (backgroundRenderFilter_) {
         GenerateRenderFilter();
-    }
-
-    if (IsWaterRippleValid()) {
-        GenerateWaterRippleFilter();
     }
 
     if (alwaysSnapshot_ && backgroundFilter_ == nullptr) {

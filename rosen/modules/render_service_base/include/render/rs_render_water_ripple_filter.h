@@ -21,8 +21,10 @@ namespace OHOS {
 namespace Rosen {
 class RSB_EXPORT RSWaterRippleShaderFilter : public RSRenderFilterParaBase {
 public:
-    RSWaterRippleShaderFilter(const float progress, const uint32_t waveCount, const float rippleCenterX,
-        const float rippleCenterY, const uint32_t rippleMode);
+    RSWaterRippleShaderFilter(PropertyId id) : RSRenderFilterParaBase(RSUIFilterType::WATER_RIPPLE)
+    {
+        id_ = id;
+    }
     ~RSWaterRippleShaderFilter() override = default;
     float GetProgress() const;
     uint32_t GetWaveCount() const;
@@ -31,7 +33,17 @@ public:
     uint32_t GetRippleMode() const;
     void GenerateGEVisualEffect(std::shared_ptr<Drawing::GEVisualEffectContainer> visualEffectContainer) override;
 
+    std::shared_ptr<RSRenderFilterParaBase> DeepCopy() const override;
+    void GetDescription(std::string& out) const override;
+    virtual bool WriteToParcel(Parcel& parcel) override;
+    virtual bool ReadFromParcel(Parcel& parcel) override;
+
+    bool ParseFilterValues() override;
+    bool IsWaterRippleValid() const;
+
 private:
+    void CalculateHash();
+
     static constexpr char RS_FILTER_WATER_RIPPLE_PROGRESS[] = "PROGRESS";
     static constexpr char RS_FILTER_WATER_RIPPLE_WAVE_NUM[] = "WAVE_NUM";
     static constexpr char RS_FILTER_WATER_RIPPLE_RIPPLE_CENTER_X[] = "RIPPLE_CENTER_X";

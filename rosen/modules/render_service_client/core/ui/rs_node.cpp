@@ -33,6 +33,7 @@
 #include "ui_effect/property/include/rs_ui_edge_light_filter.h"
 #include "ui_effect/property/include/rs_ui_filter.h"
 #include "ui_effect/property/include/rs_ui_filter_base.h"
+#include "ui_effect/property/include/rs_ui_water_ripple_filter.h"
 
 #include "animation/rs_animation.h"
 #include "animation/rs_animation_callback.h"
@@ -2355,13 +2356,9 @@ void RSNode::SetUIBackgroundFilter(const OHOS::Rosen::Filter* backgroundFilter)
             }
             case FilterPara::WATER_RIPPLE : {
                 auto waterRipplePara = std::static_pointer_cast<WaterRipplePara>(filterPara);
-                auto waveCount = waterRipplePara->GetWaveCount();
-                auto rippleCenterX = waterRipplePara->GetRippleCenterX();
-                auto rippleCenterY = waterRipplePara->GetRippleCenterY();
-                auto progress = waterRipplePara->GetProgress();
-                auto rippleMode = waterRipplePara->GetRippleMode();
-                RSWaterRipplePara params { waveCount, rippleCenterX, rippleCenterY, rippleMode };
-                SetWaterRippleParams(params, progress);
+                auto waterRippleFilter = std::make_shared<RSUIDispDistortFilterPara>();
+                waterRippleFilter->SetWaterRippleFilterPara(waterRipplePara);
+                uiFilter->Insert(waterRippleFilter);
                 break;
             }
             case FilterPara::DISPLACEMENT_DISTORT : {
