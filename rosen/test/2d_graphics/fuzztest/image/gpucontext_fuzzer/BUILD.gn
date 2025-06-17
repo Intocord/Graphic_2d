@@ -14,7 +14,6 @@
 #####################hydra-fuzz###################
 import("//build/config/features.gni")
 import("//build/test.gni")
-import("//foundation/graphic/graphic_2d/graphic_config.gni")
 module_output_path = "graphic_2d/graphic_2d"
 
 ##############################fuzztest##########################################
@@ -38,7 +37,6 @@ ohos_fuzztest("GpuContextFuzzTest") {
   include_dirs = [
     "../../../../../modules/2d_graphics/include",
     "../../../../../modules/2d_graphics/src",
-    "../../../../../modules/2d_graphics/src/drawing/engine_adapter",
     "../../../../../modules/2d_graphics/src/render_context",
     "../../../../../modules/render_service_base/include",
     "../../../../../test/2d_graphics/fuzztest",
@@ -49,11 +47,7 @@ ohos_fuzztest("GpuContextFuzzTest") {
     "../../../../../modules/2d_graphics:2d_graphics",
     "../../../../../modules/render_service_base:librender_service_base",
   ]
-  public_external_deps = [
-    "vulkan-headers:vulkan_headers",
-    "bounds_checking_function:libsec_static",
-    "skia:skia_canvaskit",
-  ]
+
   external_deps = [
     "c_utils:utils",
     "hilog:libhilog",
@@ -69,11 +63,9 @@ group("fuzztest") {
   testonly = true
   deps = []
 
-  if (graphic_2d_feature_enable_vulkan) {
-    deps += [
-      # deps file
-      ":GpuContextFuzzTest",
-    ]
-  }
+  deps += [
+    # deps file
+    ":GpuContextFuzzTest",
+  ]
 }
 ###############################################################################

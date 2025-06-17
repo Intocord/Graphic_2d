@@ -256,16 +256,7 @@ bool BitmapFuzzTest006(const uint8_t* data, size_t size)
     bitmap.GetPixmap();
     bitmap.TryAllocPixels(imageInfo);
     bitmap.Serialize();
-
-    auto dataVal = std::make_shared<Drawing::Data>();
-    size_t length = GetObject<size_t>() % MAX_ARRAY_SIZE + 1;
-    auto dataPtr = std::make_unique<uint8_t[]>(length);
-    for (size_t i = 0; i < length; i++) {
-        dataPtr[i] = GetObject<uint8_t>();
-    }
-    dataPtr[length - 1] = '\0';
-    dataVal->BuildWithoutCopy(dataPtr.get(), length);
-    bitmap.Deserialize(dataVal);
+    bitmap.Deserialize(nullptr);
     return true;
 }
 

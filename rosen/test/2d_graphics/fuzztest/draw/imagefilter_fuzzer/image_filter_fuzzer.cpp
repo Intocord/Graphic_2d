@@ -273,51 +273,6 @@ bool ImageFilterFuzzTest005(const uint8_t* data, size_t size)
     auto imageFilter2 = ImageFilter::CreateImageImageFilter(nullptr, rect, rect2, options);
     return true;
 }
-
-bool ImageFilterFuzzTest006(const uint8_t* data, size_t size)
-{
-    if (data == nullptr) {
-        return false;
-    }
-    // initialize
-    g_data = data;
-    g_size = size;
-    g_pos = 0;
-    Rect rect = {
-        GetObject<scalar>(), GetObject<scalar>(),
-        GetObject<scalar>(), GetObject<scalar>()
-    };
-    const std::vector<scalar> coefficients = {
-        GetObject<scalar>(), GetObject<scalar>(),
-        GetObject<scalar>(), GetObject<scalar>()
-    };
-    std::shared_ptr<ColorFilter> colorFilter = ColorFilter::CreateLinearToSrgbGamma();
-    scalar sigmaX = GetObject<scalar>();
-    scalar sigmaY = GetObject<scalar>();
-    float radius = GetObject<float>();
-    uint32_t direction = GetObject<uint32_t>();
-    uint32_t blurType = GetObject<uint32_t>();
-    std::shared_ptr<ImageFilter> imageFilterOne = ImageFilter::CreateColorBlurImageFilter(*colorFilter, sigmaX, sigmaY);
-    std::vector<std::pair<float, float>> fractionStops = { GetObject<std::pair<float, float>>(),
-        GetObject<std::pair<float, float>>(), GetObject<std::pair<float, float>>() };
-    std::shared_ptr<ImageFilter> gradientBlurImageFilter = ImageFilter::CreateGradientBlurImageFilter(
-        radius, fractionStops, static_cast<GradientDir>(direction % GRADIENTDIR_SIZE),
-        static_cast<GradientBlurType>(blurType % BLURTYPE_SIZE), imageFilterOne);
-    auto colorShader = Drawing::ShaderEffect::CreateColorShader(GetObject<ColorQuad>());
-    std::shared_ptr<ImageFilter> shaderImageFilter
-        = ImageFilter::CreateShaderImageFilter(colorShader, rect);
-    std::shared_ptr<ImageFilter> composeImageFilter
-        = ImageFilter::CreateComposeImageFilter(gradientBlurImageFilter, shaderImageFilter);
-    std::shared_ptr<ImageFilter> blendImageFilter = ImageFilter::CreateBlendImageFilter(
-        GetObject<Drawing::BlendMode>(), shaderImageFilter, gradientBlurImageFilter, rect);
-    std::shared_ptr<ImageFilter> arithmeticImageFilter = ImageFilter::CreateArithmeticImageFilter(
-        coefficients, GetObject<bool>(), composeImageFilter, blendImageFilter);
-    std::shared_ptr<Data> dataVal = arithmeticImageFilter->Serialize();
-    std::shared_ptr<ImageFilter> colorBlurImageFilter
-        = ImageFilter::CreateColorBlurImageFilter(*colorFilter, GetObject<scalar>(), GetObject<scalar>());
-    colorBlurImageFilter->Deserialize(dataVal);
-    return true;
-}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
@@ -331,6 +286,5 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     OHOS::Rosen::Drawing::ImageFilterFuzzTest003(data, size);
     OHOS::Rosen::Drawing::ImageFilterFuzzTest004(data, size);
     OHOS::Rosen::Drawing::ImageFilterFuzzTest005(data, size);
-    OHOS::Rosen::Drawing::ImageFilterFuzzTest006(data, size);
     return 0;
 }

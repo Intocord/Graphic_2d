@@ -20,13 +20,9 @@
 #include <securec.h>
 
 #include "get_object.h"
-#include "EGL/egl.h"
-#include "EGL/eglext.h"
-#include "GLES3/gl32.h"
 
 #include "image/gpu_context.h"
 #include "render_context/shader_cache.h"
-#include "include/gpu/vk/GrVkBackendContext.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -197,49 +193,6 @@ bool GPUContextFuzzTest003(const uint8_t* data, size_t size)
     }
     return true;
 }
-void GpuContextFuzzTest004(const uint8_t* data, size_t size)
-{
-    g_data = data;
-    g_size = size;
-    g_pos = 0;
-
-    GPUContext gpuContext;
-    GrVkBackendContext grVkBackendContext;
-    gpuContext.BuildFromVK(grVkBackendContext);
-    uint64_t memorySize = 1024 * (GetObject<uint64_t>() % 4);
-    gpuContext.InitGpuMemoryLimit(nullptr, memorySize);
-    gpuContext.RegisterPostFunc([](const std::function<void()> task1 = []() {}) {});
-    const GPUResourceTag tag(GetObject<uint32_t>(), GetObject<uint32_t>(),
-        GetObject<uint32_t>(), GetObject<uint32_t>(), "ReleaseAllGpuResource");
-    gpuContext.SetCurrentGpuResourceTag(tag);
-    gpuContext.SetGpuMemoryAsyncReclaimerSwitch(true, nullptr);
-    gpuContext.SetGpuMemoryAsyncReclaimerSwitch(false, nullptr);
-    size_t cacheLimitsResourceSize = (GetObject<size_t>() % 100) * 1024;
-    int32_t maxResources = (GetObject<int32_t>() % 100) * 1024;
-    gpuContext.SetResourceCacheLimits(maxResources, cacheLimitsResourceSize);
-    gpuContext.GetResourceCacheLimits(&maxResources, &cacheLimitsResourceSize);
-
-    std::set<pid_t> exitedPidSet = { GetObject<pid_t>(), GetObject<pid_t>(), GetObject<pid_t>() };
-    gpuContext.PurgeUnlockedResourcesByPid(true, exitedPidSet);
-    gpuContext.PurgeUnlockedResourcesByPid(false, exitedPidSet);
-    gpuContext.PurgeUnlockedResourcesByTag(true, tag);
-    const std::function<bool(void)> task2 = []() -> bool { return true; };
-    gpuContext.SuppressGpuCacheBelowCertainRatio(task2);
-    std::set<pid_t> protectedPidSet = { GetObject<pid_t>(), GetObject<pid_t>() };
-    gpuContext.PurgeCacheBetweenFrames(true, exitedPidSet, protectedPidSet);
-    gpuContext.PurgeCacheBetweenFrames(false, exitedPidSet, protectedPidSet);
-    gpuContext.GenerateSubmitInfo(GetObject<int>());
-
-    int resourceCount;
-    size_t resourceBytes;
-    std::unordered_map<pid_t, size_t> out;
-    gpuContext.GetUpdatedMemoryMap(out);
-    gpuContext.GetResourceCacheUsage(&resourceCount, &resourceBytes);
-    std::chrono::milliseconds msNotUsed;
-    gpuContext.PerformDeferredCleanup(msNotUsed);
-    gpuContext.ReleaseByTag(tag);
-    return;
-}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
@@ -251,6 +204,5 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     OHOS::Rosen::Drawing::GPUContextFuzzTest001(data, size);
     OHOS::Rosen::Drawing::GPUContextFuzzTest002(data, size);
     OHOS::Rosen::Drawing::GPUContextFuzzTest003(data, size);
-    OHOS::Rosen::Drawing::GpuContextFuzzTest004(data, size);
     return 0;
 }

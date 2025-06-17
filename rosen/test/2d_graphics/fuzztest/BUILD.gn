@@ -14,7 +14,6 @@
 import("//build/test.gni")
 group("fuzztest") {
   testonly = true
-  public_external_deps = [ "vulkan-headers:vulkan_headers" ]
   deps = []
 
   deps += [

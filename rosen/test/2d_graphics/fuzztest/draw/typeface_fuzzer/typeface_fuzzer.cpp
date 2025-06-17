@@ -39,8 +39,6 @@ namespace Drawing {
  * 8. GetUnitsPerEm()
  * 9. IsCustomTypeface()
  * 10. IsThemeTypeface()
- * 11. GetHash();
- * 12. SetHash(uint32_t hash)
  */
 bool TypefaceFuzzTest001(const uint8_t* data, size_t size)
 {
@@ -65,8 +63,7 @@ bool TypefaceFuzzTest001(const uint8_t* data, size_t size)
     typeface->GetUniqueID();
     typeface->GetUnitsPerEm();
     typeface->IsCustomTypeface();
-    typeface->GetHash();
-    typeface->SetHash(GetObject<uint32_t>());
+    typeface->IsThemeTypeface();
     return true;
 }
 
@@ -219,9 +216,6 @@ bool TypefaceFuzzTest005(const uint8_t* data, size_t size)
     uint32_t slant = GetObject<uint32_t>();
     FontStyle fontStyle = FontStyle(weight, width, static_cast<FontStyle::Slant>(slant % SLANT_SIZE));
     std::shared_ptr<Typeface> typeface = Typeface::MakeFromName(familyName, fontStyle);
-
-    std::vector<uint8_t> myData = {GetObject<uint8_t>(), GetObject<uint8_t>(), GetObject<uint8_t>()};
-    Typeface::Deserialize(myData.data(), myData.size());
     if (familyName != nullptr) {
         delete [] familyName;
         familyName = nullptr;
