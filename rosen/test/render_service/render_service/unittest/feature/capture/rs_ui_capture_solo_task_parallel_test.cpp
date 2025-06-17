@@ -148,8 +148,8 @@ public:
     {
         RSSurfaceCaptureConfig config;
         auto renderNode = std::make_shared<RSSurfaceRenderNode>(nodeId, std::make_shared<RSContext>(), true);
-        renderNode->renderProperties_.SetBoundsWidth(width);
-        renderNode->renderProperties_.SetBoundsHeight(height);
+        renderNode->renderContent_->renderProperties_.SetBoundsWidth(width);
+        renderNode->renderContent_->renderProperties_.SetBoundsHeight(height);
         RSMainThread::Instance()->GetContext().nodeMap.RegisterRenderNode(renderNode);
 
         auto renderNodeHandle = std::make_shared<RSUiCaptureSoloTaskParallel>(nodeId, config);
@@ -294,8 +294,8 @@ HWTEST_F(RSUiCaptureSoloTaskParallelTest, CreateResources003, Function | SmallTe
     NodeId parentNodeId = 1003;
     RSSurfaceCaptureConfig config;
     auto renderNode = std::make_shared<RSSurfaceRenderNode>(nodeId, std::make_shared<RSContext>(), true);
-    renderNode->renderProperties_.SetBoundsWidth(1024.0f);
-    renderNode->renderProperties_.SetBoundsHeight(1024.0f);
+    renderNode->renderContent_->renderProperties_.SetBoundsWidth(1024.0f);
+    renderNode->renderContent_->renderProperties_.SetBoundsHeight(1024.0f);
     nodeMap.RegisterRenderNode(renderNode);
 
     auto renderNodeHandle = std::make_shared<RSUiCaptureSoloTaskParallel>(nodeId, config);
@@ -317,8 +317,8 @@ HWTEST_F(RSUiCaptureSoloTaskParallelTest, CreateResources003, Function | SmallTe
     parent3->nodeType_ = RSSurfaceNodeType::LEASH_WINDOW_NODE;
     parent3->hasSubNodeShouldPaint_ = true;
     parent3->lastFrameUifirstFlag_ = MultiThreadCacheType::NONFOCUS_WINDOW;
-    parent3->renderProperties_.SetBoundsWidth(1024.0f);
-    parent3->renderProperties_.SetBoundsHeight(1024.0f);
+    parent3->renderContent_->renderProperties_.SetBoundsWidth(1024.0f);
+    parent3->renderContent_->renderProperties_.SetBoundsHeight(1024.0f);
     renderNode->parent_ = parent3;
     EXPECT_EQ(renderNodeHandle->CreateResources(), true);
 }
