@@ -194,6 +194,13 @@ public:
         return isLayerTop_;
     }
 
+    void SetForceRefresh(bool isForceRefresh);
+
+    bool IsForceRefresh() const
+    {
+        return isForceRefresh_;
+    }
+
     void SetHardwareEnableHint(bool enable)
     {
         if (isHardwareEnableHint_ == enable) {
@@ -694,6 +701,8 @@ public:
 
     void IncreaseWideColorGamutNum();
     void ReduceWideColorGamutNum();
+
+    bool IsHdrEffectColorGamut() const;
 
     const std::shared_ptr<RSDirtyRegionManager>& GetDirtyManager() const;
     std::shared_ptr<RSDirtyRegionManager> GetCacheSurfaceDirtyManager() const;
@@ -1661,6 +1670,7 @@ private:
     RSSurfaceNodeAbilityState abilityState_ = RSSurfaceNodeAbilityState::FOREGROUND;
     RSSurfaceNodeType nodeType_ = RSSurfaceNodeType::DEFAULT;
     bool isLayerTop_ = false;
+    bool isForceRefresh_ = false; // the self-drawing node need force refresh
     // Specifying hardware enable is only a 'hint' to RS that
     // the self-drawing node use hardware composer in some condition,
     // such as transparent background.
@@ -1763,6 +1773,7 @@ private:
     int hdrPhotoNum_ = 0;
     // Count the number of hdr UI components. If hdrUIComponentNum_ > 0, it means there are hdr UI components
     int hdrUIComponentNum_ = 0;
+    int hdrEffectNum_ = 0;
     int wideColorGamutNum_ = 0;
     int32_t offsetX_ = 0;
     int32_t offsetY_ = 0;

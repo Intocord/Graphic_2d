@@ -1297,6 +1297,9 @@ HWTEST_F(RSUniRenderVisitorTest, CheckPixelFormat, TestSize.Level1)
     ASSERT_EQ(rsSurfaceRenderNode->IsContentDirty(), false);
     rsUniRenderVisitor->curDisplayNode_->isLuminanceStatusChange_ = true;
     rsUniRenderVisitor->CheckPixelFormat(*rsSurfaceRenderNode);
+    rsSurfaceRenderNode->hdrPhotoNum_ = 0;
+    rsSurfaceRenderNode->hdrEffectNum_ = 1;
+    rsUniRenderVisitor->CheckPixelFormat(*rsSurfaceRenderNode);
     ASSERT_EQ(rsSurfaceRenderNode->IsContentDirty(), true);
 }
 
@@ -4386,17 +4389,9 @@ HWTEST_F(RSUniRenderVisitorTest, QuickPrepareCanvasRenderNode001, TestSize.Level
     ASSERT_NE(rsUniRenderVisitor, nullptr);
     rsUniRenderVisitor->QuickPrepareCanvasRenderNode(*rsCanvasRenderNode);
 
-    rsCanvasRenderNode->GetOpincCache().isReseted_ = true;
-    rsCanvasRenderNode->isOpincNodeSupportFlag_ = false;
     rsUniRenderVisitor->isDrawingCacheEnabled_ = true;
     rsUniRenderVisitor->QuickPrepareCanvasRenderNode(*rsCanvasRenderNode);
-    ASSERT_TRUE(rsCanvasRenderNode->isOpincNodeSupportFlag_);
-
-    rsCanvasRenderNode->GetOpincCache().isReseted_ = false;
-    rsCanvasRenderNode->isOpincNodeSupportFlag_ = false;
-    rsUniRenderVisitor->isDrawingCacheEnabled_ = true;
-    rsUniRenderVisitor->QuickPrepareCanvasRenderNode(*rsCanvasRenderNode);
-    ASSERT_FALSE(rsCanvasRenderNode->isOpincNodeSupportFlag_);
+    ASSERT_TRUE(rsCanvasRenderNode->OpincGetNodeSupportFlag());
 }
 
 /**
