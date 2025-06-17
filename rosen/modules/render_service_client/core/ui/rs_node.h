@@ -1907,6 +1907,18 @@ private:
      */
     template<typename ModifierType, auto Setter, typename T>
     void SetPropertyNG(T value);
+
+    /**
+     * @brief Sets a property value for a specific modifier.
+     *
+     * If property already exists, it will be updated.
+     * If property does not exist, it will be created.
+     *
+     * @param value The value to assign to the property.
+     * @param animatable The property is animatable or not.
+     */
+    template<typename ModifierType, auto Setter, typename T>
+    void SetPropertyNG(T value, bool animatable);
 #else
     /**
      * @brief Sets a property value for a specific modifier.

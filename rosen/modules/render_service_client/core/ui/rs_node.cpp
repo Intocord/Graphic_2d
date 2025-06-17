@@ -133,14 +133,8 @@ static const std::unordered_map<RSUINodeType, std::string> RSUINodeTypeStrs = {
     {RSUINodeType::CANVAS_DRAWING_NODE, "CanvasDrawingNode"},
 };
 std::once_flag flag_;
-bool IsPathAnimatableModifier(const RSModifierType& type)
-{
-    if (type == RSModifierType::BOUNDS || type == RSModifierType::FRAME || type == RSModifierType::TRANSLATE) {
-        return true;
-    }
-    return false;
-}
 
+#if defined(MODIFIER_NG)
 bool IsPathAnimatableProperty(const ModifierNG::RSPropertyType& type)
 {
     if (type == ModifierNG::RSPropertyType::BOUNDS || type == ModifierNG::RSPropertyType::FRAME ||
@@ -149,6 +143,15 @@ bool IsPathAnimatableProperty(const ModifierNG::RSPropertyType& type)
     }
     return false;
 }
+#else
+bool IsPathAnimatableModifier(const RSModifierType& type)
+{
+    if (type == RSModifierType::BOUNDS || type == RSModifierType::FRAME || type == RSModifierType::TRANSLATE) {
+        return true;
+    }
+    return false;
+}
+#endif
 } // namespace
 
 RSNode::RSNode(bool isRenderServiceNode, NodeId id, bool isTextureExportNode, std::shared_ptr<RSUIContext> rsUIContext,
@@ -952,6 +955,23 @@ void RSNode::SetPropertyNG(T value)
         (*std::static_pointer_cast<ModifierType>(modifier).*Setter)(value);
     }
 }
+
+template<typename ModifierType, auto Setter, typename T>
+void RSNode::SetPropertyNG(T value, bool animatable)
+{
+    std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
+    auto type = static_cast<uint16_t>(ModifierType::Type);
+    auto& modifier = modifiersNGCreatedBySetter_[type];
+    // Create corresponding modifier if not exist
+    if (modifier == nullptr) {
+        modifier = std::make_shared<ModifierType>();
+        (*std::static_pointer_cast<ModifierType>(modifier).*Setter)(value, animatable);
+        modifiersNGCreatedBySetter_[type] = modifier;
+        AddModifier(modifier);
+    } else {
+        (*std::static_pointer_cast<ModifierType>(modifier).*Setter)(value, animatable);
+    }
+}
 #else
 template<typename ModifierName, typename PropertyName, typename T>
 void RSNode::SetProperty(RSModifierType modifierType, T value)
@@ -1224,7 +1244,7 @@ void RSNode::SetPositionZApplicableCamera3D(bool isApplicable)
 void RSNode::SetPivot(const Vector2f& pivot)
 {
 #if defined(MODIFIER_NG)
-    SetPropertyNG<ModifierNG::RSTransformModifier, &ModifierNG::RSTransformModifier::SetPivot>(pivot);
+    SetPropertyNG<ModifierNG::RSTransformModifier, &ModifierNG::RSTransformModifier::SetPivot>(pivot, true);
 #else
     SetProperty<RSPivotModifier, RSAnimatableProperty<Vector2f>>(RSModifierType::PIVOT, pivot);
 #endif
@@ -2425,10 +2445,15 @@ void RSNode::SetBackgroundUIFilter(const std::shared_ptr<RSUIFilter> backgroundF
     SetEnableHDREffect(backgroundFilter->GetHdrEffectEnable());
 
     if (shouldAdd) {
+
+#if defined(MODIFIER_NG)
+        // Need ModifierNG
+#else
         auto rsProperty = std::make_shared<RSProperty<std::shared_ptr<RSUIFilter>>>(backgroundFilter);
         auto propertyModifier = std::make_shared<RSBackgroundUIFilterModifier>(rsProperty);
         propertyModifiers_.emplace(RSModifierType::BACKGROUND_UI_FILTER, propertyModifier);
         AddModifier(propertyModifier);
+#endif
     } else {
         oldProperty->SetValue(backgroundFilter);
     }
@@ -2543,10 +2568,14 @@ void RSNode::SetForegroundUIFilter(const std::shared_ptr<RSUIFilter> foregroundF
     }
 
     if (shouldAdd) {
+#if defined(MODIFIER_NG)
+        // Need ModifierNG
+#else
         auto rsProperty = std::make_shared<RSProperty<std::shared_ptr<RSUIFilter>>>(foregroundFilter);
         auto propertyModifier = std::make_shared<RSForegroundUIFilterModifier>(rsProperty);
         propertyModifiers_.emplace(RSModifierType::FOREGROUND_UI_FILTER, propertyModifier);
         AddModifier(propertyModifier);
+#endif
     }
 }
 

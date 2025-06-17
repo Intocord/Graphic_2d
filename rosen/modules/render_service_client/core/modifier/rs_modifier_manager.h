@@ -40,11 +40,14 @@
 
 namespace OHOS {
 namespace Rosen {
-class RSModifier;
 class RSRenderAnimation;
+#if defined(MODIFIER_NG)
 namespace ModifierNG {
 class RSModifier;
 }
+#else
+class RSModifier;
+#endif
 
 /**
  * @class RSModifierManager
@@ -63,14 +66,21 @@ public:
      */
     virtual ~RSModifierManager() = default;
 
+#if defined(MODIFIER_NG)
+    /**
+     * @brief Adds a modifier.
+     *
+     * @param modifier A shared pointer to the RSModifier to be added.
+     */
+    void AddModifier(const std::shared_ptr<ModifierNG::RSModifier>& modifier);
+#else
     /**
      * @brief Adds a modifier.
      *
      * @param modifier A shared pointer to the RSModifier to be added.
      */
     void AddModifier(const std::shared_ptr<RSModifier>& modifier);
-
-    void AddModifier(const std::shared_ptr<ModifierNG::RSModifier>& modifier);
+#endif
 
     /**
      * @brief Adds a animation.
@@ -203,8 +213,11 @@ private:
      */
     const std::shared_ptr<RSRenderAnimation> GetAnimation(AnimationId id) const;
 
+#if defined(MODIFIER_NG)
+    std::set<std::shared_ptr<ModifierNG::RSModifier>> modifiers_;
+#else
     std::set<std::shared_ptr<RSModifier>> modifiers_;
-    std::set<std::shared_ptr<ModifierNG::RSModifier>> modifiersNG_;
+#endif
     std::unordered_map<AnimationId, std::weak_ptr<RSRenderAnimation>> animations_;
     std::unordered_map<PropertyId, AnimationId> springAnimations_;
 
