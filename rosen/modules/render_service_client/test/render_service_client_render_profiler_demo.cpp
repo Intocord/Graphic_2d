@@ -48,6 +48,7 @@ constexpr uint32_t MAX_WAITING_TIMES = 100;
 constexpr int64_t INIT_WAIT_TIME = 50;
 constexpr int64_t SOCKET_REFRESH_TIME = 20;
 constexpr int SOCKET_CONNECT_MAX_NUM = 10000;
+constexpr int SLEEP_TIME_TWO_SEC = 2;
 
 class RenderServiceClientRenderProfilerDemo {
 public:
@@ -68,7 +69,6 @@ public:
 
     void Stop()
     {
-        system("param set persist.graphic.profiler.enabled 0");
         if (runnig_) {
             runnig_ = false;
             cv_.notify_all();
@@ -80,6 +80,10 @@ public:
         if (thread_.joinable()) {
             thread_.join();
         }
+        system("param set persist.graphic.profiler.enabled 0");
+        while (!message_queue_.empty()) {
+            message_queue_.pop();
+        }
     }
 
     void SendCommand(const std::string command)
@@ -87,9 +91,23 @@ public:
         std::unique_lock lock(queue_mutex_);
         message_queue_.push(command);
     }
+
+    bool IsSocketActive() const
+    {
+        return socket_ != -1;
+    }
+
+    void ForceCloseSocket()
+    {
+        if (socket_ != -1) {
+            close(socket_);
+            socket_ = -1;
+        }
+    }
 private:
     void MainLoop()
     {
+        ForceCloseSocket();
         socket_ = socket(AF_UNIX, SOCK_STREAM, 0);
         if (socket_ == -1) {
             std::cout << "profiler socket create failed" << std::endl;
@@ -232,8 +250,8 @@ void RecordStart(std::shared_ptr<RenderServiceClientRenderProfilerDemo> profiler
     if (access("/data/service/el0/render_service/stop_recording", F_OK) == 0) {
         remove("/data/service/el0/render_service/stop_recording");
     }
-    profilerThread->Stop();
     profilerThread->Start();
+    sleep(SLEEP_TIME_TWO_SEC);
     std::string cmd = "rsrecord_start -f /data/service/el0/render_service/file.ohr";
     profilerThread->SendCommand(cmd);
     std::cout << "Record started!" << std::endl;
@@ -241,35 +259,40 @@ void RecordStart(std::shared_ptr<RenderServiceClientRenderProfilerDemo> profiler
         sleep(1);
         if (access("/data/service/el0/render_service/stop_recording", F_OK) == 0) {
             remove("/data/service/el0/render_service/stop_recording"); // 清理标志文件
+            profilerThread->SendCommand("rsrecord_stop");
+            std::cout << "Record stopped!" << std::endl;
             break;
         }
     }
+    sleep(1);
+    profilerThread->Stop();
 }
 
-void RecordStop(std::shared_ptr<RenderServiceClientRenderProfilerDemo> profilerThread)
+void RecordStop()
 {
     // 命令示例 ./demo record_stop
-    profilerThread->SendCommand("rsrecord_stop");
-    std::cout << "Record stopped!" << std::endl;
-    // 创建停止录制标志文件
     std::ofstream stopFlag("/data/service/el0/render_service/stop_recording");
     stop_flag.close();
-    sleep(1);
+    std::cout << "Stop recording flag created." << std::endl;
 }
 
 void ReplayStart(std::shared_ptr<RenderServiceClientRenderProfilerDemo> profilerThread,
     std::string ohrFile)
 {
     // 命令示例 ./demo replay_start -f filePath
+    system("param set persist.graphic.profiler.enabled 1");
+    // 检查socket是否彻底关闭
+    if (profilerThread->IsSocketActive()) {
+        profilerThread->ForceCloseSocket();
+    }
     if (access("/data/service/el0/render_service/stop_replaying", F_OK) == 0) {
         remove("/data/service/el0/render_service/stop_replaying");
     }
-    profilerThread->Stop();
     profilerThread->Start();
+    sleep(SLEEP_TIME_TWO_SEC);
     profilerThread->SendCommand("rsrecord_replay_prepare a -f " + ohrFile);
     std::cout << "rsrecord_replay_prepare in progress" << std::endl;
-    const int sleepSeconds = 2;
-    sleep(sleepSeconds);
+    sleep(SLEEP_TIME_TWO_SEC);
 
     profilerThread->SendCommand("rsrecord_replay");
     std::cout << "Replay started!" << std::endl;
@@ -278,20 +301,21 @@ void ReplayStart(std::shared_ptr<RenderServiceClientRenderProfilerDemo> profiler
         // 检查停止录制标志文件是否存在
         if (access("/data/service/el0/render_service/stop_replaying", F_OK) == 0) {
             remove("/data/service/el0/render_service/stop_replaying"); // 清理标志文件
+            profilerThread->SendCommand("rsrecord_replay_stop");
+            std::cout << "Replay stopped!" << std::endl;
             break;
         }
     }
+    sleep(1);
+    profilerThread->Stop();
 }
 
-void ReplayStop(std::shared_ptr<RenderServiceClientRenderProfilerDemo> profilerThread)
+void ReplayStop()
 {
     // 命令示例 ./demo replay_stop
-    profilerThread->SendCommand("rsrecord_replay_stop");
-    std::cout << "Replay stopped!" << std::endl;
-    // 创建停止录制标志文件
     std::ofstream stopFlag("/data/service/el0/render_service/stop_replaying");
     stop_flag.close();
-    sleep(1);
+    std::cout << "Stop replaying flag created." << std::endl;
 }
 
 
@@ -315,15 +339,18 @@ int main(int argc, char * argv[])
     std::cout << "waiting for socket" << std::endl;
     sleep(1);
     if (cmdType == "record_start") {
+        std::shared_ptr<RenderServiceClientRenderProfilerDemo> profilerThread =
+            std::make_shared<RenderServiceClientRenderProfilerDemo>();
         RecordStart(profilerThread);
     } else if (cmdType == "record_stop") {
-        RecordStop(profilerThread);
+        RecordStop();
     } else if (cmdType == "replay_start") {
+        std::shared_ptr<RenderServiceClientRenderProfilerDemo> profilerThread =
+            std::make_shared<RenderServiceClientRenderProfilerDemo>();
         std::string ohrFile = argv[3];
         ReplayStart(profilerThread, ohrFile);
     } else if (cmdType == "replay_stop") {
-        ReplayStop(profilerThread);
+        ReplayStop();
     }
-    profilerThread->Stop();
     return 0;
 }
