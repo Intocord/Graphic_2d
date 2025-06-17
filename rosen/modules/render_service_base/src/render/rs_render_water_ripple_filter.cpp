@@ -33,15 +33,9 @@
 
 namespace OHOS {
 namespace Rosen {
-RSWaterRippleShaderFilter::RSWaterRippleShaderFilter(const float progress, const uint32_t waveCount,
-    const float rippleCenterX, const float rippleCenterY, const uint32_t rippleMode)
-    : RSRenderFilterParaBase(RSUIFilterType::WATER_RIPPLE)
+
+void RSWaterRippleShaderFilter::CalculateHash()
 {
-    progress_ = progress;
-    waveCount_ = waveCount;
-    rippleCenterX_ = rippleCenterX;
-    rippleCenterY_ = rippleCenterY;
-    rippleMode_ = rippleMode;
 #ifdef USE_M133_SKIA
     const auto hashFunc = SkChecksum::Hash32;
 #else
@@ -52,6 +46,105 @@ RSWaterRippleShaderFilter::RSWaterRippleShaderFilter(const float progress, const
     hash_ = hashFunc(&rippleCenterX_, sizeof(rippleCenterX_), hash_);
     hash_ = hashFunc(&rippleCenterY_, sizeof(rippleCenterY_), hash_);
     hash_ = hashFunc(&rippleMode_, sizeof(rippleMode_), hash_);
+}
+
+std::shared_ptr<RSRenderFilterParaBase> RSWaterRippleShaderFilter::DeepCopy() const
+{
+    auto copyFilter = std::make_shared<RSWaterRippleShaderFilter>(id_);
+    copyFilter->type_ = type_;
+    copyFilter->progress_ = progress_;
+    copyFilter->waveCount_ = waveCount_;
+    copyFilter->rippleCenterX_ = rippleCenterX_;
+    copyFilter->rippleCenterY_ = rippleCenterY_;
+    copyFilter->rippleMode_ = rippleMode_;
+    copyFilter->CalculateHash();
+    return copyFilter;
+}
+
+void RSWaterRippleShaderFilter::GetDescription(std::string& out) const
+{
+    out += "RSWaterRippleShaderFilter";
+}
+
+bool RSWaterRippleShaderFilter::WriteToParcel(Parcel& parcel)
+{
+    if (!RSMarshallingHelper::Marshalling(parcel, id_) ||
+        !RSMarshallingHelper::Marshalling(parcel, static_cast<int16_t>(type_)) ||
+        !RSMarshallingHelper::Marshalling(parcel, static_cast<int16_t>(modifierType_))) {
+        ROSEN_LOGE("RSWaterRippleShaderFilter::WriteToParcel typr Error");
+        return false;
+    }
+    if (!parcel.WriteUint32(properties_.size())) {
+        ROSEN_LOGE("RSWaterRippleShaderFilter::WriteToParcel size Error");
+        return false;
+    }
+    for (const auto& [key, value] : properties_) {
+        if (!RSMarshallingHelper::Marshalling(parcel, key) || !RSMarshallingHelper::Marshalling(parcel, value)) {
+            return false;
+        }
+        ROSEN_LOGD("RSWaterRippleShaderFilter::WriteToParcel type %{public}d", static_cast<int>(key));
+    }
+    return true;
+}
+
+bool RSWaterRippleShaderFilter::ReadFromParcel(Parcel& parcel)
+{
+    int16_t type = 0;
+    int16_t modifierType = 0;
+    if (!RSMarshallingHelper::Unmarshalling(parcel, id_) || !RSMarshallingHelper::Unmarshalling(parcel, type) ||
+        !RSMarshallingHelper::Unmarshalling(parcel, modifierType)) {
+        ROSEN_LOGE("RSWaterRippleShaderFilter::ReadFromParcel type Error");
+        return false;
+    }
+    type_ = static_cast<RSUIFilterType>(type);
+    modifierType_ = static_cast<RSModifierType>(modifierType);
+
+    uint32_t size = 0;
+    if (!RSMarshallingHelper::Unmarshalling(parcel, size)) {
+        ROSEN_LOGE("RSWaterRippleShaderFilter::ReadFromParcel size Error");
+        return false;
+    }
+    if (size > static_cast<size_t>(RSMarshallingHelper::UNMARSHALLING_MAX_VECTOR_SIZE)) {
+        ROSEN_LOGE("RSWaterRippleShaderFilter::ReadFromParcel size large Error");
+        return false;
+    }
+    properties_.clear();
+    RSUIFilterType progressType;
+    if (!RSMarshallingHelper::Unmarshalling(parcel, progressType)) {
+        ROSEN_LOGE("RSWaterRippleShaderFilter::ReadFromParcel progressType %{public}d", static_cast<int>(progressType));
+        return false;
+    }
+    std::shared_ptr<RSRenderPropertyBase> progressProperty = std::make_shared<RSRenderAnimatableProperty<float>>();
+    if (!RSMarshallingHelper::Unmarshalling(parcel, progressProperty)) {
+        ROSEN_LOGE(
+            "RSWaterRippleShaderFilter::ReadFromParcel progressProperty %{public}d", static_cast<int>(progressType));
+        return false;
+    }
+    Setter(progressType, progressProperty);
+
+    RSUIFilterType paramsType;
+    if (!RSMarshallingHelper::Unmarshalling(parcel, paramsType)) {
+        ROSEN_LOGE("RSWaterRippleShaderFilter::ReadFromParcel paramsType %{public}d", static_cast<int>(paramsType));
+        return false;
+    }
+    std::shared_ptr<RSRenderPropertyBase> paramsProperty = std::make_shared<RSRenderProperty<RSWaterRipplePara>>();
+    if (!RSMarshallingHelper::Unmarshalling(parcel, paramsProperty)) {
+        ROSEN_LOGE("RSWaterRippleShaderFilter::ReadFromParcel paramsProperty %{public}d", static_cast<int>(paramsType));
+        return false;
+    }
+    Setter(paramsType, paramsProperty);
+    return true;
+}
+
+RSWaterRippleShaderFilter::RSWaterRippleShaderFilter(const float progress, const uint32_t waveCount,
+    const float rippleCenterX, const float rippleCenterY, const uint32_t rippleMode)
+    : RSRenderFilterParaBase(RSUIFilterType::WATER_RIPPLE)
+{
+    progress_ = progress;
+    waveCount_ = waveCount;
+    rippleCenterX_ = rippleCenterX;
+    rippleCenterY_ = rippleCenterY;
+    rippleMode_ = rippleMode;
 }
 
 float RSWaterRippleShaderFilter::GetProgress() const
@@ -77,6 +170,31 @@ float RSWaterRippleShaderFilter::GetRippleCenterY() const
 uint32_t RSWaterRippleShaderFilter::GetRippleMode() const
 {
     return rippleMode_;
+}
+
+bool RSWaterRippleShaderFilter::IsWaterRippleValid() const
+{
+    uint32_t WAVE_COUNT_MAX = 3;
+    uint32_t WAVE_COUNT_MIN = 1;
+    return ROSEN_GE(progress_, 0.0f) && ROSEN_LE(progress_, 1.0f) && waveCount_ >= WAVE_COUNT_MIN &&
+           waveCount_ <= WAVE_COUNT_MAX;
+}
+
+bool RSWaterRippleShaderFilter::ParseFilterValues()
+{
+    progress_ = Getter<float>(RSUIFilterType::WATER_RIPPLE_PROGRESS, 0.0f);
+    RSWaterRipplePara defaultParams = { 0, 0.0f, 0.0f, 0 };
+    RSWaterRipplePara params = Getter<RSWaterRipplePara>(RSUIFilterType::WATER_RIPPLE_PARAMS, defaultParams);
+    waveCount_ = params.waveCount;
+    rippleCenterX_ = params.rippleCenterX;
+    rippleCenterY_ = params.rippleCenterY;
+    rippleMode_ = params.rippleMode;
+
+    if (!IsWaterRippleValid()) {
+        ROSEN_LOGE("RSWaterRippleShaderFilter::ParseFilterValues values are invalid");
+        return false;
+    }
+    return true;
 }
 
 void RSWaterRippleShaderFilter::GenerateGEVisualEffect(
