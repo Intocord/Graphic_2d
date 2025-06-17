@@ -173,7 +173,7 @@ bool RSRenderModifier::IsAttached() const
     return !target_.expired();
 }
 
-void RSRenderModifier::OnAttachModifier(RSRenderNode& node)
+void RSRenderModifier::OnAttach(RSRenderNode& node)
 {
     node.SetDirty();
     node.AddDirtyType(GetType());
@@ -185,7 +185,7 @@ void RSRenderModifier::OnAttachModifier(RSRenderNode& node)
     dirty_ = true;
 }
 
-void RSRenderModifier::OnDetachModifier()
+void RSRenderModifier::OnDetach()
 {
     auto node = target_.lock();
     target_.reset();

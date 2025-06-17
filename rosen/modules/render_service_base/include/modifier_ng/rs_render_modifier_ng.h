@@ -48,8 +48,8 @@ public:
 
     // For attaching/detaching RSRenderModifier to RSRenderNode
     bool IsAttached() const;
-    void OnAttachModifier(RSRenderNode& node);
-    void OnDetachModifier();
+    void OnAttach(RSRenderNode& node);
+    void OnDetach();
     void SetDirty();
 
     // Only use in dump without consideration of time performance

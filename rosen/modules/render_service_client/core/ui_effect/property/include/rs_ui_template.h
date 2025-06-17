@@ -47,7 +47,7 @@ public:
             return true;
         }
 
-        if (effect->GetNextEffect()) {
+        if (effect->nextEffect_) {
             ROSEN_LOGE("Append failed, only single effect is allowed to append");
             return false;
         }
@@ -73,11 +73,6 @@ public:
     }
 
 protected:
-    inline const std::shared_ptr<Derived>& GetNextEffect() const
-    {
-        return nextEffect_;
-    }
-
     inline void SetNextEffect(
         const std::shared_ptr<Derived>& nextEffect, RSNode& node, const std::weak_ptr<ModifierNG::RSModifier>& modifier)
     {
@@ -140,9 +135,8 @@ public:
 
         // 2. Create render filter by type and fill properties
         auto current = std::make_shared<RenderEffectTemplate>(renderProperties);
-        if (auto nextEffect = Base::GetNextEffect(); nextEffect) {
-            auto nextRenderEffect = nextEffect->GetRenderEffect();
-            current->nextEffect_ = nextRenderEffect;
+        if (auto& nextEffect = Base::nextEffect_) {
+            current->nextEffect_ = nextEffect->GetRenderEffect();
         }
         return current;
     }
@@ -162,7 +156,7 @@ public:
             },
             properties_);
 
-        auto otherNextEffect = otherDown->GetNextEffect();
+        auto& otherNextEffect = otherDown->nextEffect_;
         if (!Base::nextEffect_ || !Base::nextEffect_->SetValue(otherNextEffect, node, modifier)) {
             Base::SetNextEffect(otherNextEffect, node, modifier);
         }

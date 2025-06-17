@@ -5416,7 +5416,7 @@ void RSRenderNode::AddModifier(
     }
     if (modifier->IsAttached()) {
         // other cleanup
-        modifier->OnDetachModifier();
+        modifier->OnDetach();
     }
     // bounds and frame modifiers must be unique
     if (modifier->GetType() == ModifierNG::RSModifierType::BOUNDS) {
@@ -5429,7 +5429,7 @@ void RSRenderNode::AddModifier(
         modifier->SetSingleFrameModifier(false);
     }
     modifiersNG_[static_cast<uint16_t>(modifier->GetType())].emplace_back(modifier);
-    modifier->OnAttachModifier(*this);
+    modifier->OnAttach(*this);
 }
 
 void RSRenderNode::RemoveModifier(ModifierNG::RSModifierType type, ModifierId id)
@@ -5440,7 +5440,7 @@ void RSRenderNode::RemoveModifier(ModifierNG::RSModifierType type, ModifierId id
     if (it == slot.end()) {
         return;
     }
-    (*it)->OnDetachModifier();
+    (*it)->OnDetach();
     slot.erase(it);
 }
 
@@ -5454,7 +5454,7 @@ void RSRenderNode::RemoveModifierNG(ModifierId id)
             continue;
         }
         AddDirtyType((*it)->GetType());
-        (*it)->OnDetachModifier();
+        (*it)->OnDetach();
         slot.erase(it);
     }
 }
@@ -5463,7 +5463,7 @@ void RSRenderNode::RemoveAllModifiersNG()
 {
     for (auto& slot : modifiersNG_) {
         for (auto& modifier : slot) {
-            modifier->OnDetachModifier();
+            modifier->OnDetach();
         }
         slot.clear();
     }
