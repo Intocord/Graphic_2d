@@ -326,7 +326,7 @@ ErrCode RSRenderServiceConnectionProxy::CreateNodeAndSurface(const RSSurfaceRend
     return ERR_OK;
 }
 
-int32_t RSRenderServiceConnectionProxy::CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config,
+ErrCode RSRenderServiceConnectionProxy::CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config,
     bool unobscured, uint64_t surfaceUniqueId, uint32_t surfaceQueueSize, sptr<RSITransactionCallback> callback)
 {
     if (callback == nullptr) {
@@ -5407,7 +5407,7 @@ int32_t RSRenderServiceConnectionProxy::RegisterSelfDrawingNodeRectChangeCallbac
     return result;
 }
 
-int32_t RSRenderServiceConnectionProxy::QueueTransaction(NodeId id, const RSTransactionConfig &config)
+ErrCode RSRenderServiceConnectionProxy::QueueTransaction(NodeId id, const RSTransactionConfig &config)
 {
     MessageParcel data;
     MessageParcel reply;
@@ -5450,7 +5450,7 @@ int32_t RSRenderServiceConnectionProxy::QueueTransaction(NodeId id, const RSTran
     return SUCCESS;
 }
 
-int32_t RSRenderServiceConnectionProxy::OnTunnelHandleChange(NodeId id, const sptr<SurfaceTunnelHandle> &handle)
+ErrCode RSRenderServiceConnectionProxy::OnTunnelHandleChange(NodeId id, const sptr<SurfaceTunnelHandle> &handle)
 {
     MessageParcel data;
     MessageParcel reply;
@@ -5486,7 +5486,7 @@ int32_t RSRenderServiceConnectionProxy::OnTunnelHandleChange(NodeId id, const sp
     return SUCCESS;
 }
 
-int32_t RSRenderServiceConnectionProxy::OnGoBackground(NodeId id)
+ErrCode RSRenderServiceConnectionProxy::OnGoBackground(NodeId id)
 {
     MessageParcel data;
     MessageParcel reply;
@@ -5509,7 +5509,7 @@ int32_t RSRenderServiceConnectionProxy::OnGoBackground(NodeId id)
     return SUCCESS;
 }
 
-int32_t RSRenderServiceConnectionProxy::OnCleanCache(NodeId id)
+ErrCode RSRenderServiceConnectionProxy::OnCleanCache(NodeId id)
 {
     MessageParcel data;
     MessageParcel reply;
@@ -5532,7 +5532,7 @@ int32_t RSRenderServiceConnectionProxy::OnCleanCache(NodeId id)
     return SUCCESS;
 }
 
-int32_t RSRenderServiceConnectionProxy::OnTransformChange(NodeId id)
+ErrCode RSRenderServiceConnectionProxy::OnTransformChange(NodeId id)
 {
     MessageParcel data;
     MessageParcel reply;
@@ -5555,7 +5555,7 @@ int32_t RSRenderServiceConnectionProxy::OnTransformChange(NodeId id)
     return SUCCESS;
 }
 
-int32_t RSRenderServiceConnectionProxy::OnDeleteBuffer(NodeId id, uint32_t sequence, bool isForUniReDraw)
+ErrCode RSRenderServiceConnectionProxy::OnDeleteBuffer(NodeId id, uint32_t sequence, bool isForUniReDraw)
 {
     MessageParcel data;
     MessageParcel reply;
@@ -5586,7 +5586,7 @@ int32_t RSRenderServiceConnectionProxy::OnDeleteBuffer(NodeId id, uint32_t seque
     return SUCCESS;
 }
 
-int32_t RSRenderServiceConnectionProxy::UpdateTransactionConfig(NodeId id, const RSTransactionManagerConfig &config)
+ErrCode RSRenderServiceConnectionProxy::UpdateTransactionConfig(NodeId id, const RSTransactionManagerConfig &config)
 {
     MessageParcel data;
     MessageParcel reply;
