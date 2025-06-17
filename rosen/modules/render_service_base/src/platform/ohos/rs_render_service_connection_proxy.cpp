@@ -5416,7 +5416,7 @@ int32_t RSRenderServiceConnectionProxy::QueueTransaction(NodeId id, const RSTran
         ROSEN_LOGE("QueueTransaction: WriteInterfaceToken GetDescriptor err.");
         return RS_CONNECTION_ERROR;
     }
-    option.SetFlags(MessageOption::TF_ASYNC);
+    option.SetFlags(MessageOption::TF_SYNC);
     if (!data.WriteUint64(id)) {
         ROSEN_LOGE("QueueTransaction: WriteUint64 id err.");
         return WRITE_PARCEL_ERR;
@@ -5459,7 +5459,7 @@ int32_t RSRenderServiceConnectionProxy::OnTunnelHandleChange(NodeId id, const sp
         ROSEN_LOGE("OnTunnelHandleChange: WriteInterfaceToken GetDescriptor err.");
         return RS_CONNECTION_ERROR;
     }
-    option.SetFlags(MessageOption::TF_ASYNC);
+    option.SetFlags(MessageOption::TF_SYNC);
     if (!data.WriteUint64(id)) {
         ROSEN_LOGE("OnTunnelHandleChange: WriteUint64 id err.");
         return WRITE_PARCEL_ERR;
@@ -5495,7 +5495,7 @@ int32_t RSRenderServiceConnectionProxy::OnGoBackground(NodeId id)
         ROSEN_LOGE("OnGoBackground: WriteInterfaceToken GetDescriptor err.");
         return RS_CONNECTION_ERROR;
     }
-    option.SetFlags(MessageOption::TF_ASYNC);
+    option.SetFlags(MessageOption::TF_SYNC);
     if (!data.WriteUint64(id)) {
         ROSEN_LOGE("OnGoBackground: WriteUint64 id err.");
         return WRITE_PARCEL_ERR;
@@ -5518,7 +5518,7 @@ int32_t RSRenderServiceConnectionProxy::OnCleanCache(NodeId id)
         ROSEN_LOGE("OnCleanCache: WriteInterfaceToken GetDescriptor err.");
         return RS_CONNECTION_ERROR;
     }
-    option.SetFlags(MessageOption::TF_ASYNC);
+    option.SetFlags(MessageOption::TF_SYNC);
     if (!data.WriteUint64(id)) {
         ROSEN_LOGE("OnCleanCache: WriteUint64 id err.");
         return WRITE_PARCEL_ERR;
@@ -5541,7 +5541,7 @@ int32_t RSRenderServiceConnectionProxy::OnTransformChange(NodeId id)
         ROSEN_LOGE("OnTransformChange: WriteInterfaceToken GetDescriptor err.");
         return RS_CONNECTION_ERROR;
     }
-    option.SetFlags(MessageOption::TF_ASYNC);
+    option.SetFlags(MessageOption::TF_SYNC);
     if (!data.WriteUint64(id)) {
         ROSEN_LOGE("OnTransformChange: WriteUint64 id err.");
         return WRITE_PARCEL_ERR;
@@ -5564,7 +5564,7 @@ int32_t RSRenderServiceConnectionProxy::OnDeleteBuffer(NodeId id, uint32_t seque
         ROSEN_LOGE("OnDeleteBuffer: WriteInterfaceToken GetDescriptor err.");
         return RS_CONNECTION_ERROR;
     }
-    option.SetFlags(MessageOption::TF_ASYNC);
+    option.SetFlags(MessageOption::TF_SYNC);
     if (!data.WriteUint64(id)) {
         ROSEN_LOGE("OnDeleteBuffer: WriteUint64 id err.");
         return WRITE_PARCEL_ERR;
