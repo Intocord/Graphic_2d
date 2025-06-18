@@ -275,7 +275,7 @@ void RSPropertyDrawableUtils::CeilMatrixTrans(Drawing::Canvas* canvas)
 
 void RSPropertyDrawableUtils::DrawFilter(Drawing::Canvas* canvas,
     const std::shared_ptr<RSFilter>& rsFilter, const std::unique_ptr<RSFilterCacheManager>& cacheManager,
-    const bool isForegroundFilter)
+    const bool isForegroundFilter, Drawing::DrawImageRectParams& params)
 {
     if (!RSSystemProperties::GetBlurEnabled()) {
         ROSEN_LOGD("RSPropertyDrawableUtils::DrawFilter close blur.");
@@ -338,8 +338,9 @@ void RSPropertyDrawableUtils::DrawFilter(Drawing::Canvas* canvas,
             auto tmpFilter = std::static_pointer_cast<RSLinearGradientBlurShaderFilter>(rsShaderFilter);
             tmpFilter->IsOffscreenCanvas(true);
         }
-        cacheManager->DrawFilter(*paintFilterCanvas, filter);
+        cacheManager->DrawFilter(*paintFilterCanvas, filter, params);
         cacheManager->CompactFilterCache(); // flag for clear witch cache after drawing
+        ROSEN_LOGE("wanshuo RSPropertyDrawableUtils::DrawFilter 111");
         return;
     }
 #endif
@@ -366,10 +367,12 @@ void RSPropertyDrawableUtils::DrawFilter(Drawing::Canvas* canvas,
 
     filter->PreProcess(imageSnapshot);
     Drawing::AutoCanvasRestore acr(*canvas, true);
+    params.canvasInfo.srcRect = Drawing::Rect(0, 0, imageSnapshot->GetWidth(), imageSnapshot->GetHeight());
+    params.canvasInfo.dstRect = clipIBounds;
+    params.discardCanvas = false;
+    params.offscreenDraw = false;
     canvas->ResetMatrix();
-    Drawing::Rect srcRect = Drawing::Rect(0, 0, imageSnapshot->GetWidth(), imageSnapshot->GetHeight());
-    Drawing::Rect dstRect = clipIBounds;
-    filter->DrawImageRect(*canvas, imageSnapshot, srcRect, dstRect);
+    filter->DrawImageRect(*canvas, imageSnapshot, params);
     filter->PostProcess(*canvas);
 }
 
@@ -416,10 +419,13 @@ void RSPropertyDrawableUtils::DrawForegroundFilter(RSPaintFilterCanvas& canvas,
         ROSEN_LOGD("RSPropertyDrawableUtils::DrawForegroundFilter image null");
         return;
     }
+
+    Drawing::DrawImageRectParams params;
+    params.canvasInfo.srcRect = Drawing::Rect(0, 0, imageSnapshot->GetWidth(), imageSnapshot->GetHeight());
+    params.canvasInfo.dstRect = params.canvasInfo.srcRect;
     auto rsdrawingFilter = std::static_pointer_cast<RSDrawingFilter>(rsFilter);
     if (rsdrawingFilter != nullptr && (rsFilter->GetFilterType() == RSFilter::BEZIER_WARP)) {
-        rsdrawingFilter->DrawImageRect(canvas, imageSnapshot, Drawing::Rect(0, 0, imageSnapshot->GetWidth(),
-            imageSnapshot->GetHeight()), Drawing::Rect(0, 0, imageSnapshot->GetWidth(), imageSnapshot->GetHeight()));
+        rsdrawingFilter->DrawImageRect(canvas, imageSnapshot, params);
         return;
     }
 
@@ -496,9 +502,12 @@ void RSPropertyDrawableUtils::DrawBackgroundEffect(
         return;
     }
     RSPaintFilterCanvas offscreenCanvas(offscreenSurface.get());
-    auto clipBounds = Drawing::Rect(0, 0, imageRect.GetWidth(), imageRect.GetHeight());
-    auto imageSnapshotBounds = Drawing::Rect(0, 0, imageSnapshot->GetWidth(), imageSnapshot->GetHeight());
-    filter->DrawImageRect(offscreenCanvas, imageSnapshot, imageSnapshotBounds, clipBounds);
+
+    Drawing::DrawImageRectParams params;
+    params.canvasInfo.dstRect = Drawing::Rect(0, 0, imageRect.GetWidth(), imageRect.GetHeight());
+    params.canvasInfo.srcRect = Drawing::Rect(0, 0, imageSnapshot->GetWidth(), imageSnapshot->GetHeight());
+    ROSEN_LOGE("wanshuo RSPropertyDrawableUtils::DrawFilter 444");
+    filter->DrawImageRect(offscreenCanvas, imageSnapshot, params);
     filter->PostProcess(offscreenCanvas);
 
     auto imageCache = offscreenSurface->GetImageSnapshot();

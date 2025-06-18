@@ -35,6 +35,9 @@
 namespace OHOS {
 namespace Rosen {
 class RSDrawingFilter;
+namespace Drawing {
+struct DrawImageRectParams;
+}
 // Note: we don't care about if the filter will be applied to background or foreground, the caller should take care of
 // this. This means if both background and foreground need to apply filter, the caller should create two
 // RSFilterCacheManager, pass the correct dirty region, and call the DrawFilter() in correct order.
@@ -62,9 +65,7 @@ public:
     // regenerate the cache or reuse the existing cache.
     // Note: If srcRect or dstRect is empty, we'll use the DeviceClipRect as the corresponding rect.
     void DrawFilter(RSPaintFilterCanvas& canvas, const std::shared_ptr<RSDrawingFilter>& filter,
-        bool manuallyHandleFilterCache = false, bool shouldClearFilteredCache = true,
-        const std::optional<Drawing::RectI>& srcRect = std::nullopt,
-        const std::optional<Drawing::RectI>& dstRect = std::nullopt);
+        Drawing::DrawImageRectParams& params);
 
     // This function is similar to DrawFilter(), but instead of drawing anything on the canvas, it simply returns the
     // cache data. This is used with effect component in RSPropertiesPainter::DrawBackgroundEffect.
@@ -126,16 +127,17 @@ public:
 private:
     void TakeSnapshot(RSPaintFilterCanvas& canvas, const std::shared_ptr<RSDrawingFilter>& filter,
         const Drawing::RectI& srcRect);
-    void GenerateFilteredSnapshot(
-        RSPaintFilterCanvas& canvas, const std::shared_ptr<RSDrawingFilter>& filter, const Drawing::RectI& dstRect);
+    void GenerateFilteredSnapshot(RSPaintFilterCanvas& canvas, const std::shared_ptr<RSDrawingFilter>& filter,
+        const Drawing::RectI& dstRect, Drawing::DrawImageRectParams& params);
     bool DrawFilterWithoutSnapshot(RSPaintFilterCanvas& canvas, const std::shared_ptr<RSDrawingFilter>& filter,
-        const Drawing::RectI& src, const Drawing::RectI& dst, bool shouldClearFilteredCache);
+         const Drawing::RectI& dst, Drawing::DrawImageRectParams& params, bool shouldClearFilteredCache);
     void DrawCachedFilteredSnapshot(RSPaintFilterCanvas& canvas, const Drawing::RectI& dstRect,
         const std::shared_ptr<RSDrawingFilter>& filter) const;
     bool CanDiscardCanvas(RSPaintFilterCanvas& canvas, const Drawing::RectI& dstRect) const;
     // Validate the input srcRect and dstRect, and return the validated rects.
     std::tuple<Drawing::RectI, Drawing::RectI> ValidateParams(RSPaintFilterCanvas& canvas,
-        const std::optional<Drawing::RectI>& srcRect, const std::optional<Drawing::RectI>& dstRect);
+        const std::optional<Drawing::RectI>& srcRect = std::nullopt,
+        const std::optional<Drawing::RectI>& dstRect = std::nullopt);
     inline static void ClipVisibleRect(RSPaintFilterCanvas& canvas);
     // Check if the cache is valid in current GrContext, since FilterCache will never be used in multi-thread
     // environment, we don't need to attempt to reattach SkImages.

@@ -137,7 +137,7 @@ bool RSFilterCacheManager::CanDiscardCanvas(RSPaintFilterCanvas& canvas, const D
 }
 
 bool RSFilterCacheManager::DrawFilterWithoutSnapshot(RSPaintFilterCanvas& canvas,
-    const std::shared_ptr<RSDrawingFilter>& filter, const Drawing::RectI& src, const Drawing::RectI& dst,
+    const std::shared_ptr<RSDrawingFilter>& filter, const Drawing::RectI& dst, Drawing::DrawImageRectParams& params,
     bool shouldClearFilteredCache)
 {
     if (!RSSystemProperties::GetDrawFilterWithoutSnapshotEnabled() || !shouldClearFilteredCache ||
@@ -159,27 +159,29 @@ bool RSFilterCacheManager::DrawFilterWithoutSnapshot(RSPaintFilterCanvas& canvas
         srcRect.ToString().c_str(), dstRect.ToString().c_str());
     ROSEN_LOGD("DrawFilterWithoutSnapshot srcRect:%{public}s, dstRect:%{public}s",
         srcRect.ToString().c_str(), dstRect.ToString().c_str());
-    bool discardCanvas = CanDiscardCanvas(canvas, dst);
-    filter->DrawImageRect(canvas, cachedSnapshot_->cachedImage_, srcRect, dstRect, { discardCanvas, false });
+    params.discardCanvas = CanDiscardCanvas(canvas, dst);
+    params.canvasInfo.srcRect = srcRect;
+    params.canvasInfo.dstRect = dst;
+    filter->DrawImageRect(canvas, cachedSnapshot_->cachedImage_, params);
     filter->PostProcess(canvas);
     cachedFilterHash_ = filter->Hash();
     return true;
 }
 
 void RSFilterCacheManager::DrawFilter(RSPaintFilterCanvas& canvas, const std::shared_ptr<RSDrawingFilter>& filter,
-    bool manuallyHandleFilterCache, bool shouldClearFilteredCache,
-    const std::optional<Drawing::RectI>& srcRect,
-    const std::optional<Drawing::RectI>& dstRect)
+    Drawing::DrawImageRectParams& params)
 {
     RS_OPTIONAL_TRACE_FUNC();
     ROSEN_LOGD("RSFilterCacheManager::DrawFilter");
     if (canvas.GetDeviceClipBounds().IsEmpty()) {
         return;
     }
-    const auto& [src, dst] = ValidateParams(canvas, srcRect, dstRect);
+    const auto& [src, dst] = ValidateParams(canvas);
     if (src.IsEmpty() || dst.IsEmpty()) {
         return;
     }
+    params.canvasInfo.srcRect = src;
+    params.canvasInfo.dstRect = dst;
     RS_TRACE_NAME_FMT("RSFilterCacheManager::DrawFilter status: %s", GetCacheState());
     ROSEN_LOGD("RSFilterCacheManager::DrawFilter status: %{public}s", GetCacheState());
     if (!IsCacheValid()) {
@@ -187,11 +189,11 @@ void RSFilterCacheManager::DrawFilter(RSPaintFilterCanvas& canvas, const std::sh
     }
 
     if (cachedFilteredSnapshot_ == nullptr || cachedFilteredSnapshot_->cachedImage_ == nullptr) {
-        if (manuallyHandleFilterCache ? DrawFilterWithoutSnapshot(canvas, filter, src, dst, shouldClearFilteredCache)
-            :DrawFilterWithoutSnapshot(canvas, filter, src, dst, renderClearFilteredCacheAfterDrawing_)) {
+        if (params.manuallyHandleFilterCache ? DrawFilterWithoutSnapshot(canvas, filter, dst, params, params.shouldClearFilteredCache)
+            :DrawFilterWithoutSnapshot(canvas, filter, dst, params, renderClearFilteredCacheAfterDrawing_)) {
             return;
         } else {
-            GenerateFilteredSnapshot(canvas, filter, dst);
+            GenerateFilteredSnapshot(canvas, filter, dst, params);
         }
     }
     DrawCachedFilteredSnapshot(canvas, dst, filter);
@@ -217,7 +219,8 @@ const std::shared_ptr<RSPaintFilterCanvas::CachedEffectData> RSFilterCacheManage
     }
 
     if (cachedFilteredSnapshot_ == nullptr || cachedFilteredSnapshot_->cachedImage_ == nullptr) {
-        GenerateFilteredSnapshot(canvas, filter, dst);
+        Drawing::DrawImageRectParams params;
+        GenerateFilteredSnapshot(canvas, filter, dst, params);
     }
     // Keep a reference to the cached image, since CompactCache may invalidate it.
     auto cachedFilteredSnapshot = cachedFilteredSnapshot_;
@@ -266,9 +269,10 @@ void RSFilterCacheManager::TakeSnapshot(
     cachedFilterHash_ = 0;
 }
 
-void RSFilterCacheManager::GenerateFilteredSnapshot(
-    RSPaintFilterCanvas& canvas, const std::shared_ptr<RSDrawingFilter>& filter, const Drawing::RectI& dstRect)
+void RSFilterCacheManager::GenerateFilteredSnapshot(RSPaintFilterCanvas& canvas,
+    const std::shared_ptr<RSDrawingFilter>& filter, const Drawing::RectI& dstRect, Drawing::DrawImageRectParams& params)
 {
+    ROSEN_LOGE("wanshuo RSDrawingFilter::GenerateFilteredSnapshot 222-111");
     auto surface = canvas.GetSurface();
     if (surface == nullptr || cachedSnapshot_ == nullptr || cachedSnapshot_->cachedImage_ == nullptr) {
         return;
@@ -291,7 +295,11 @@ void RSFilterCacheManager::GenerateFilteredSnapshot(
     auto dst = Drawing::Rect(0, 0, offscreenRect.GetWidth(), offscreenRect.GetHeight());
 
     // Draw the cached snapshot on the offscreen canvas, apply the filter, and post-process.
-    filter->DrawImageRect(offscreenCanvas, cachedSnapshot_->cachedImage_, src, dst, { false, true });
+    params.discardCanvas = false;
+    params.offscreenDraw = true;
+    params.canvasInfo.srcRect = src;
+    params.canvasInfo.dstRect = dst;
+    filter->DrawImageRect(offscreenCanvas, cachedSnapshot_->cachedImage_, params);
     filter->PostProcess(offscreenCanvas);
 
     // Update the cache state with the filtered snapshot.

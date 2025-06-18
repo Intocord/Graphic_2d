@@ -607,7 +607,11 @@ void RSPropertiesPainter::DrawFilter(const RSProperties& properties, RSPaintFilt
         }
         // RSFilterCacheManger has no more logic for evaluating filtered snapshot clearing
         // (see RSPropertyDrawableUtils::DrawFilter())
-        cacheManager->DrawFilter(canvas, filter, true, false);
+        // TODO : check
+        Drawing::DrawImageRectParams params;
+        params.manuallyHandleFilterCache = true;
+        params.shouldClearFilteredCache = false;
+        cacheManager->DrawFilter(canvas, filter, params);
         return;
     }
 #endif
@@ -640,9 +644,12 @@ void RSPropertiesPainter::DrawFilter(const RSProperties& properties, RSPaintFilt
     if (!visibleIRect.IsEmpty()) {
         canvas.ClipIRect(visibleIRect, Drawing::ClipOp::INTERSECT);
     }
-    Drawing::Rect srcRect = Drawing::Rect(0, 0, imageSnapshot->GetWidth(), imageSnapshot->GetHeight());
-    Drawing::Rect dstRect = clipIBounds;
-    filter->DrawImageRect(canvas, imageSnapshot, srcRect, dstRect);
+
+    // TODO :Check
+    Drawing::DrawImageRectParams params;
+    params.canvasInfo.srcRect = Drawing::Rect(0, 0, imageSnapshot->GetWidth(), imageSnapshot->GetHeight());
+    params.canvasInfo.dstRect = clipIBounds;
+    filter->DrawImageRect(canvas, imageSnapshot, params);
     filter->PostProcess(canvas);
 }
 
@@ -744,9 +751,11 @@ void RSPropertiesPainter::DrawBackgroundEffect(
         return;
     }
     RSPaintFilterCanvas offscreenCanvas(offscreenSurface.get());
-    auto clipBounds = Drawing::Rect(0, 0, imageRect.GetWidth(), imageRect.GetHeight());
-    auto imageSnapshotBounds = Drawing::Rect(0, 0, imageSnapshot->GetWidth(), imageSnapshot->GetHeight());
-    filter->DrawImageRect(offscreenCanvas, imageSnapshot, imageSnapshotBounds, clipBounds);
+    // TODO : Check
+    Drawing::DrawImageRectParams params;
+    params.canvasInfo.dstRect = Drawing::Rect(0, 0, imageRect.GetWidth(), imageRect.GetHeight());
+    params.canvasInfo.srcRect = Drawing::Rect(0, 0, imageSnapshot->GetWidth(), imageSnapshot->GetHeight());
+    filter->DrawImageRect(offscreenCanvas, imageSnapshot, params);
     filter->PostProcess(offscreenCanvas);
 
     auto imageCache = offscreenSurface->GetImageSnapshot();

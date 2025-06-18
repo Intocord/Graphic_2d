@@ -273,9 +273,9 @@ Drawing::RecordingCanvas::DrawFunc RSFilterDrawable::CreateDrawFunc() const
             RSPropertyDrawableUtils::DrawFilterWithDRM(canvas, ptr->renderIsDarkColorMode_);
             return;
         }
-        if (canvas && ptr && ptr->filter_) {
+        if (canvas && ptr && ptr->filter_ && rect) {
             RS_TRACE_NAME_FMT("RSFilterDrawable::CreateDrawFunc node[%llu] ", ptr->renderNodeId_);
-            if (ptr->filter_->GetFilterType() == RSFilter::LINEAR_GRADIENT_BLUR && rect != nullptr) {
+            if (ptr->filter_->GetFilterType() == RSFilter::LINEAR_GRADIENT_BLUR) {
                 auto filter = std::static_pointer_cast<RSDrawingFilter>(ptr->filter_);
                 std::shared_ptr<RSRenderFilterParaBase> rsShaderFilter =
                     filter->GetShaderFilterWithType(RSUIFilterType::LINEAR_GRADIENT_BLUR);
@@ -285,18 +285,18 @@ Drawing::RecordingCanvas::DrawFunc RSFilterDrawable::CreateDrawFunc() const
                 }
             }
             int64_t startBlurTime = Drawing::PerfmonitorReporter::GetCurrentTime();
+            Drawing::DrawImageRectParams params;
+            ptr->CalculateDrawImageRectParams(canvas, rect, params);
             RSPropertyDrawableUtils::DrawFilter(canvas, ptr->filter_,
-                ptr->cacheManager_, ptr->IsForeground());
+                ptr->cacheManager_, ptr->IsForeground(), params);
             int64_t blurDuration = Drawing::PerfmonitorReporter::GetCurrentTime() - startBlurTime;
             auto filterType = ptr->filter_->GetFilterType();
             RSPerfMonitorReporter::GetInstance().RecordBlurNode(ptr->renderNodeName_, blurDuration,
                 RSPropertyDrawableUtils::IsBlurFilterType(filterType));
-            if (rect != nullptr) {
-                RSPerfMonitorReporter::GetInstance().RecordBlurPerfEvent(ptr->renderNodeId_, ptr->renderNodeName_,
-                    static_cast<uint16_t>(filterType), RSPropertyDrawableUtils::GetBlurFilterRadius(ptr->filter_),
-                    rect->GetWidth(), rect->GetHeight(), blurDuration,
-                    RSPropertyDrawableUtils::IsBlurFilterType(filterType));
-            }
+            RSPerfMonitorReporter::GetInstance().RecordBlurPerfEvent(ptr->renderNodeId_, ptr->renderNodeName_,
+                static_cast<uint16_t>(filterType), RSPropertyDrawableUtils::GetBlurFilterRadius(ptr->filter_),
+                rect->GetWidth(), rect->GetHeight(), blurDuration,
+                RSPropertyDrawableUtils::IsBlurFilterType(filterType));
         }
     };
 }
@@ -505,5 +505,17 @@ void RSFilterDrawable::SetDrawBehindWindowRegion(RectI region)
 {
     stagingDrawBehindWindowRegion_ = region;
 }
+
+void RSFilterDrawable::CalculateDrawImageRectParams(
+    const Drawing::Canvas* canvas, const Drawing::Rect* rect, Drawing::DrawImageRectParams& params) const
+{
+    auto dst = canvas->GetDeviceClipBounds();
+    params.canvasInfo.tranX = dst.GetLeft();
+    params.canvasInfo.tranY = dst.GetTop();
+    params.canvasInfo.mat = canvas->GetTotalMatrix();
+    params.canvasInfo.geoWidth = std::ceil(rect->GetWidth());
+    params.canvasInfo.geoHeight = std::ceil(rect->GetHeight());
+}
+
 } // namespace DrawableV2
 } // namespace OHOS::Rosen

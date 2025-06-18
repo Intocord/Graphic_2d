@@ -23,6 +23,7 @@
 #include "effect/color_matrix.h"
 #include "effect/image_filter.h"
 #include "effect/runtime_shader_builder.h"
+#include "ge_shader_filter_params.h"
 #include "render/rs_filter.h"
 #include "render/rs_kawase_blur.h"
 #include "render/rs_hps_blur.h"
@@ -30,6 +31,18 @@
 
 namespace OHOS {
 namespace Rosen {
+
+namespace Drawing {
+struct DrawImageRectParams {
+    bool manuallyHandleFilterCache = false;
+    bool shouldClearFilteredCache = true;
+    bool discardCanvas = false;
+    bool offscreenDraw = false;
+    float brushAlpha = 1.0f;
+    Drawing::CanvasInfo canvasInfo;
+};
+} // namespace Drawing
+
 class RSPaintFilterCanvas;
 class RSB_EXPORT RSDrawingFilter : public RSFilter {
 public:
@@ -45,13 +58,8 @@ public:
     std::string GetDetailedDescription() override;
     Drawing::Brush GetBrush(float brushAlpha = 1.0f) const;
 
-    struct DrawImageRectParams {
-        bool discardCanvas;
-        bool offscreenDraw;
-    };
-
-    void DrawImageRect(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image> image,
-        const Drawing::Rect& src, const Drawing::Rect& dst, const DrawImageRectParams params = { false, false });
+    void DrawImageRect(
+        Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image> image, Drawing::DrawImageRectParams& params);
     std::vector<std::shared_ptr<RSRenderFilterParaBase>> GetShaderFilters() const;
     void InsertShaderFilter(std::shared_ptr<RSRenderFilterParaBase> shaderFilter);
     std::shared_ptr<Drawing::ImageFilter> GetImageFilter() const;
@@ -98,24 +106,18 @@ public:
         const Drawing::Rect& src, const Drawing::Rect& dst, float brushAlpha);
 
 private:
-    struct DrawImageRectAttributes {
-        Drawing::Rect src;
-        Drawing::Rect dst;
-        bool discardCanvas;
-        float brushAlpha;
-    };
     void DrawImageRectInternal(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image> image,
-        const DrawImageRectAttributes& attr);
+        const Drawing::DrawImageRectParams& params);
     float PrepareAlphaForOnScreenDraw(RSPaintFilterCanvas& paintFilterCanvas);
     std::shared_ptr<Drawing::ImageFilter> ProcessImageFilter(float brushAlpha) const;
 
     bool IsHpsBlurApplied(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image>& outImage,
-        const DrawImageRectAttributes& attr, const Drawing::Brush& brush, float radius);
+        const Drawing::DrawImageRectParams& params, const Drawing::Brush& brush, float radius);
     bool ApplyImageEffectWithLightBlur(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image>& image,
-        const DrawImageRectAttributes& attr, const Drawing::Brush& brush);
+        const Drawing::DrawImageRectParams& params, const Drawing::Brush& brush);
     void ApplyImageEffect(Drawing::Canvas& canvas, const std::shared_ptr<Drawing::Image>& image,
         const std::shared_ptr<Drawing::GEVisualEffectContainer>& visualEffectContainer,
-        const DrawImageRectAttributes& attr);
+        const Drawing::DrawImageRectParams& params);
     std::string GetFilterTypeString() const;
     std::shared_ptr<Drawing::ImageFilter> imageFilter_ = nullptr;
     std::vector<std::shared_ptr<RSRenderFilterParaBase>> shaderFilters_;
