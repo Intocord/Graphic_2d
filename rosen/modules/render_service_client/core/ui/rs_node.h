@@ -1912,7 +1912,6 @@ private:
 
     /**
      * @brief Sets a property value for a specific modifier.
-     * @brief Sets a UIFilter property value for a specific modifier.
      *
      * If property already exists, it will be updated.
      * If property does not exist, it will be created.
@@ -1923,6 +1922,14 @@ private:
     template<typename ModifierType, auto Setter, typename T>
     void SetPropertyNG(T value, bool animatable);
 
+    /**
+     * @brief Sets a UIFilter property value for a specific modifier.
+     *
+     * If property already exists, it will be updated.
+     * If property does not exist, it will be created.
+     *
+     * @param value The value to assign to the property.
+     */
     template<typename ModifierType, auto Setter, typename T>
     void SetUIFilterPropertyNG(T value);
 #else
