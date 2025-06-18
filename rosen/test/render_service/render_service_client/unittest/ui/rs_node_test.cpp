@@ -6586,11 +6586,11 @@ HWTEST_F(RSNodeTest, SetShadowMask, TestSize.Level1)
 {
     auto rsNode = RSCanvasNode::Create();
     rsNode->SetShadowMask(true);
-    EXPECT_EQ(rsNode->GetStagingProperties().GetShadowMask, SHADOW_MASK_STRATEGY::MASK_BLUR);
+    EXPECT_EQ(rsNode->GetStagingProperties().GetShadowMask(), SHADOW_MASK_STRATEGY::MASK_BLUR);
     rsNode->SetShadowMask(false);
-    EXPECT_EQ(rsNode->GetStagingProperties().GetShadowMask, SHADOW_MASK_STRATEGY::MASK_NONE);
+    EXPECT_EQ(rsNode->GetStagingProperties().GetShadowMask(), SHADOW_MASK_STRATEGY::MASK_NONE);
     rsNode->SetShadowMaskStrategy(SHADOW_MASK_STRATEGY::MASK_COLOR_BLUR);
-    EXPECT_EQ(rsNode->GetStagingProperties().GetShadowMask, SHADOW_MASK_STRATEGY::MASK_COLOR_BLUR);
+    EXPECT_EQ(rsNode->GetStagingProperties().GetShadowMask(), SHADOW_MASK_STRATEGY::MASK_COLOR_BLUR);
 }
 
 /**
