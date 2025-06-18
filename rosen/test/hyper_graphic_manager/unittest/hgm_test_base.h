@@ -88,17 +88,17 @@ const std::string TEST_XML_CONTENT = (R"(<?xml version="1.0" encoding="UTF-8" st
         </Category>
         <Category name="property_animation_dynamic_settings">
             <DynamicSettings name="aaa">
-            <SpeedThresholds name="1" min="0" max="-1" preferred_fps="60"/>
+            <SpeedThresholds name="1" min="0" max="-1" preferredFps="60"/>
             </DynamicSettings>
         </Category>
         <Category name="ace_scene_dynamic_settings">
             <DynamicSettings name="aaa">
-            <SpeedThresholds name="1" min="0" max="-1" preferred_fps="120"/>
+            <SpeedThresholds name="1" min="0" max="-1" preferredFps="120"/>
             </DynamicSettings>
         </Category>
         <Category name="small_size_property_animation_dynamic_settings" area="100" length="100">
             <DynamicSettings name="aaa">
-            <SpeedThresholds name="1" min="0" max="-1" preferred_fps="60"/>
+            <SpeedThresholds name="1" min="0" max="-1" preferredFps="60"/>
             </DynamicSettings>
         </Category>
         <Category name="scene_list">
