@@ -391,6 +391,7 @@ namespace effectKit {
       };
       if (ret === null || ret === undefined) {
         eNull.code = -1;
+        callback(eNull, undefined);
       } else {
         let result = ret as ColorPicker;
         eNull.code = 0;
@@ -410,6 +411,7 @@ namespace effectKit {
       };
       if (ret === null || ret === undefined) {
         eNull.code = -1;
+        callback(eNull, undefined);
       } else {
         let result = ret as ColorPicker;
         eNull.code = 0;
