@@ -2465,14 +2465,10 @@ void RSNode::SetBackgroundUIFilter(const std::shared_ptr<RSUIFilter> backgroundF
     SetEnableHDREffect(backgroundFilter->GetHdrEffectEnable());
 
     if (shouldAdd) {
-#if defined(MODIFIER_NG)
-        // Need ModifierNG
-#else
         auto rsProperty = std::make_shared<RSProperty<std::shared_ptr<RSUIFilter>>>(backgroundFilter);
         auto propertyModifier = std::make_shared<RSBackgroundUIFilterModifier>(rsProperty);
         propertyModifiers_.emplace(RSModifierType::BACKGROUND_UI_FILTER, propertyModifier);
         AddModifier(propertyModifier);
-#endif
     } else {
         oldProperty->SetValue(backgroundFilter);
     }
@@ -2592,14 +2588,10 @@ void RSNode::SetForegroundUIFilter(const std::shared_ptr<RSUIFilter> foregroundF
     }
 
     if (shouldAdd) {
-#if defined(MODIFIER_NG)
-        // Need ModifierNG
-#else
         auto rsProperty = std::make_shared<RSProperty<std::shared_ptr<RSUIFilter>>>(foregroundFilter);
         auto propertyModifier = std::make_shared<RSForegroundUIFilterModifier>(rsProperty);
         propertyModifiers_.emplace(RSModifierType::FOREGROUND_UI_FILTER, propertyModifier);
         AddModifier(propertyModifier);
-#endif
     }
 #endif
 }
