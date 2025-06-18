@@ -65,22 +65,22 @@ HWTEST_F(RSRenderFilterBaseTest, CreateAndGetType001, TestSize.Level1)
 }
 
 /**
- * @tc.name: SetAndGetNextEffect001
- * @tc.desc: Test the behavior of SetNextEffect and GetNextEffect methods
+ * @tc.name: SetAndnextEffect_001
+ * @tc.desc: Test the behavior of SetNextEffect and nextEffect_ methods
  * @tc.type: FUNC
  */
-HWTEST_F(RSRenderFilterBaseTest, SetAndGetNextEffect001, TestSize.Level1)
+HWTEST_F(RSRenderFilterBaseTest, SetAndnextEffect_001, TestSize.Level1)
 {
     // Test set next filter
     auto filter1 = std::make_shared<RSNGRenderBlurFilter>();
     auto filter2 = RSNGRenderFilterBase::Create(RSUIFilterType::EDGE_LIGHT);
-    filter1->SetNextEffect(filter2);
-    EXPECT_EQ(filter1->GetNextEffect(), filter2);
-    EXPECT_EQ(filter2->GetNextEffect(), nullptr);
+    filter1->nextEffect_ = filter2;
+    EXPECT_EQ(filter1->nextEffect_, filter2);
+    EXPECT_EQ(filter2->nextEffect_, nullptr);
 
     // Test set nullptr
-    filter1->SetNextEffect(nullptr);
-    EXPECT_EQ(filter1->GetNextEffect(), nullptr);
+    filter1->nextEffect_ = nullptr;
+    EXPECT_EQ(filter1->nextEffect_, nullptr);
 }
 
 /**
@@ -98,24 +98,24 @@ HWTEST_F(RSRenderFilterBaseTest, GetEffectCount001, TestSize.Level1)
 
     // Test append filter: BLUR -> EDGE_LIGHT
     auto filter2 = RSNGRenderFilterBase::Create(RSUIFilterType::EDGE_LIGHT);
-    filter1->SetNextEffect(filter2);
-    EXPECT_EQ(filter1->GetNextEffect(), filter2);
+    filter1->nextEffect_ = filter2;
+    EXPECT_EQ(filter1->nextEffect_, filter2);
     EXPECT_EQ(filter1->GetEffectCount(), 2u);
 
     // Test append nullptr
-    filter2->SetNextEffect(nullptr);
+    filter2->nextEffect_ = nullptr;
     EXPECT_EQ(filter1->GetEffectCount(), 2u);
 
     // Test append filter: BLUR -> EDGE_LIGHT -> SOUND_WAVE
     auto filter3 = RSNGRenderFilterBase::Create(RSUIFilterType::SOUND_WAVE);
-    filter2->SetNextEffect(filter3);
+    filter2->nextEffect_ = filter3;
     EXPECT_EQ(filter1->GetEffectCount(), 3u);
 
     // Test set next filter at middle
     auto filter4 = RSNGRenderFilterBase::Create(RSUIFilterType::DISPERSION);
-    filter2->SetNextEffect(filter4);
-    EXPECT_EQ(filter2->GetNextEffect(), filter4);
-    EXPECT_EQ(filter3->GetNextEffect(), nullptr);
+    filter2->nextEffect_ = filter4;
+    EXPECT_EQ(filter2->nextEffect_, filter4);
+    EXPECT_EQ(filter3->nextEffect_, nullptr);
     EXPECT_EQ(filter1->GetEffectCount(), 3u);
 }
 
@@ -132,7 +132,7 @@ HWTEST_F(RSRenderFilterBaseTest, Dump001, TestSize.Level1)
     EXPECT_NE(out.find("Blur"), std::string::npos);
 
     std::shared_ptr<RSNGRenderFilterBase> nextFilter = std::make_shared<RSNGRenderEdgeLightFilter>();
-    filter->SetNextEffect(nextFilter);
+    filter->nextEffect_ = nextFilter;
     filter->Dump(out);
     EXPECT_NE(out.find("EdgeLight"), std::string::npos);
 }
@@ -177,7 +177,7 @@ HWTEST_F(RSRenderFilterBaseTest, MarshallingAndUnmarshalling001, TestSize.Level1
     Parcel parcel;
     auto filter1 = std::make_shared<RSNGRenderBlurFilter>();
     auto filter2 = RSNGRenderFilterBase::Create(RSUIFilterType::EDGE_LIGHT);
-    filter1->SetNextEffect(filter2);
+    filter1->nextEffect_ = filter2;
     std::shared_ptr<RSNGRenderFilterBase> outFilter;
     auto testFunc = [&parcel](const auto& inFilter, auto& outFilter) {
         EXPECT_NE(inFilter, nullptr);
@@ -188,11 +188,11 @@ HWTEST_F(RSRenderFilterBaseTest, MarshallingAndUnmarshalling001, TestSize.Level1
         EXPECT_NE(outFilter, nullptr);
         EXPECT_EQ(outFilter->GetType(), inFilter->GetType());
         EXPECT_EQ(outFilter->GetEffectCount(), inFilter->GetEffectCount());
-        if (inFilter->GetNextEffect() != nullptr) {
-            ASSERT_NE(outFilter->GetNextEffect(), nullptr);
-            EXPECT_EQ(outFilter->GetNextEffect()->GetType(), inFilter->GetNextEffect()->GetType());
+        if (inFilter->nextEffect_ != nullptr) {
+            ASSERT_NE(outFilter->nextEffect_, nullptr);
+            EXPECT_EQ(outFilter->nextEffect_->GetType(), inFilter->nextEffect_->GetType());
         } else {
-            EXPECT_EQ(outFilter->GetNextEffect(), nullptr);
+            EXPECT_EQ(outFilter->nextEffect_, nullptr);
         }
     };
     testFunc(filter1, outFilter);
@@ -234,7 +234,7 @@ HWTEST_F(RSRenderFilterBaseTest, MarshallingAndUnmarshalling002, TestSize.Level1
     std::shared_ptr<RSNGRenderFilterBase> current = filter;
     for (size_t i = 1; i <= RSNGRenderFilterBase::EFFECT_COUNT_LIMIT; ++i) {
         auto next = std::make_shared<RSNGRenderBlurFilter>();
-        current->SetNextEffect(next);
+        current->nextEffect_ = next;
         current = next;
     }
     Parcel parcel;
@@ -251,7 +251,7 @@ HWTEST_F(RSRenderFilterBaseTest, MarshallingAndUnmarshalling002, TestSize.Level1
     current = filter;
     for (size_t i = 1; i < RSNGRenderFilterBase::EFFECT_COUNT_LIMIT; ++i) {
         auto nextFilter = std::make_shared<RSNGRenderBlurFilter>();
-        current->SetNextEffect(nextFilter);
+        current->nextEffect_ = nextFilter;
         current = nextFilter;
     }
     ret = (filter->Marshalling(parcel2));
@@ -274,9 +274,9 @@ HWTEST_F(RSRenderFilterBaseTest, AttachDetach001, TestSize.Level1)
     auto prop = filter->Getter<BlurRadiusXRenderTag>();
     auto radiusX = prop->Get();
     auto node = std::make_shared<RSRenderNode>(1);
-    filter->Attach(node);
+    filter->Attach(*node, {});
     EXPECT_EQ(prop->node_.lock(), node);
-    filter->Detach(node);
+    filter->Detach();
     EXPECT_EQ(prop->node_.lock(), nullptr);
     EXPECT_FLOAT_EQ(prop->Get(), radiusX);
 }
@@ -291,12 +291,12 @@ HWTEST_F(RSRenderFilterBaseTest, AttachDetach002, TestSize.Level1)
 {
     auto filter1 = std::make_shared<RSNGRenderBlurFilter>();
     auto filter2 = std::make_shared<RSNGRenderEdgeLightFilter>();
-    filter1->SetNextEffect(filter2);
+    filter1->nextEffect_ = filter2;
     auto node = std::make_shared<RSRenderNode>(1);
-    filter1->Attach(node);
+    filter1->Attach(*node, {});
     EXPECT_EQ(filter1->Getter<BlurRadiusXRenderTag>()->node_.lock(), node);
     EXPECT_EQ(filter2->Getter<EdgeLightColorRenderTag>()->node_.lock(), node);
-    filter1->Detach(node);
+    filter1->Detach();
     EXPECT_EQ(filter1->Getter<BlurRadiusXRenderTag>()->node_.lock(), nullptr);
     EXPECT_EQ(filter2->Getter<EdgeLightColorRenderTag>()->node_.lock(), nullptr);
 }
@@ -326,7 +326,7 @@ HWTEST_F(RSRenderFilterBaseTest, SetModifierTypeChain, TestSize.Level1)
 {
     auto filter1 = std::make_shared<RSNGRenderBlurFilter>();
     auto filter2 = std::make_shared<RSNGRenderEdgeLightFilter>();
-    filter1->SetNextEffect(filter2);
+    filter1->nextEffect_ = filter2;
     auto targetType = RSModifierType::BACKGROUND_NG_FILTER;
     filter1->SetModifierType(targetType);
     EXPECT_EQ(filter1->Getter<BlurRadiusXRenderTag>()->GetModifierType(), targetType);

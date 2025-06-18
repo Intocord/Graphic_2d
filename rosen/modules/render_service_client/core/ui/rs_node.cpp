@@ -141,6 +141,7 @@ bool IsPathAnimatableModifier(const RSModifierType& type)
     return false;
 }
 
+#if defined(MODIFIER_NG)
 bool IsPathAnimatableProperty(const ModifierNG::RSPropertyType& type)
 {
     if (type == ModifierNG::RSPropertyType::BOUNDS || type == ModifierNG::RSPropertyType::FRAME ||
@@ -149,6 +150,7 @@ bool IsPathAnimatableProperty(const ModifierNG::RSPropertyType& type)
     }
     return false;
 }
+#endif
 } // namespace
 
 RSNode::RSNode(bool isRenderServiceNode, NodeId id, bool isTextureExportNode, std::shared_ptr<RSUIContext> rsUIContext,
@@ -3695,7 +3697,7 @@ const std::shared_ptr<RSPropertyBase> RSNode::GetProperty(const PropertyId& prop
     return {};
 }
 
-void RSNode::RegisterProperty(std::shared_ptr<RSPropertyBase> property)
+void RSNode::RegisterProperty(const std::shared_ptr<RSPropertyBase>& property)
 {
     std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
     CHECK_FALSE_RETURN(CheckMultiThreadAccess(__func__));
@@ -3704,14 +3706,16 @@ void RSNode::RegisterProperty(std::shared_ptr<RSPropertyBase> property)
     }
 }
 
-void RSNode::UnregisterProperty(const PropertyId& propertyId)
+void RSNode::UnregisterProperty(const std::shared_ptr<RSPropertyBase>& property)
+{
+    UnregisterProperty(property->GetId());
+}
+
+void RSNode::UnregisterProperty(PropertyId id)
 {
     std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
     CHECK_FALSE_RETURN(CheckMultiThreadAccess(__func__));
-    auto iter = properties_.find(propertyId);
-    if (iter != properties_.end()) {
-        properties_.erase(iter);
-    }
+    properties_.erase(id);
 }
 
 const std::shared_ptr<ModifierNG::RSModifier> RSNode::GetModifierByType(const ModifierNG::RSModifierType& type)
@@ -4891,7 +4895,9 @@ void RSNode::AddModifier(const std::shared_ptr<ModifierNG::RSModifier> modifier)
         return;
     }
     modifiersNG_.emplace(modifier->GetId(), modifier);
-    AttachModifierProperties(modifier);
+    if (motionPathOption_ != nullptr && IsPathAnimatableProperty(property->GetPropertyTypeNG())) {
+        property->SetMotionPathOption(motionPathOption_);
+    }
     modifier->OnAttach(*this);
     if (modifier->GetType() == ModifierNG::RSModifierType::NODE_MODIFIER) {
         return;
@@ -5005,42 +5011,6 @@ void RSNode::RemoveModifier(const std::shared_ptr<RSModifier> modifier)
         modifier->GetModifierTypeString().c_str());
 }
 #endif
-
-void RSNode::AttachProperty(std::shared_ptr<RSPropertyBase> property)
-{
-    std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
-    if (!property) {
-        return;
-    }
-    if (motionPathOption_ != nullptr && IsPathAnimatableProperty(property->GetPropertyTypeNG())) {
-        property->SetMotionPathOption(motionPathOption_);
-    }
-    properties_.emplace(property->GetId(), property);
-}
-
-void RSNode::DettachProperty(PropertyId id)
-{
-    std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
-    properties_.erase(id);
-}
-
-void RSNode::AttachModifierProperties(const std::shared_ptr<ModifierNG::RSModifier>& modifier)
-{
-    if (modifier && !modifier->properties_.empty()) {
-        for (const auto &[_, property] : modifier->properties_) {
-            AttachProperty(property);
-        }
-    }
-}
-
-void RSNode::DetachModifierProperties(const std::shared_ptr<ModifierNG::RSModifier>& modifier)
-{
-    if (modifier && !modifier->properties_.empty()) {
-        for (const auto &[_, property] : modifier->properties_) {
-            DettachProperty(property->GetId());
-        }
-    }
-}
 
 const std::shared_ptr<RSPropertyBase> RSNode::GetPropertyById(const PropertyId& propertyId)
 {

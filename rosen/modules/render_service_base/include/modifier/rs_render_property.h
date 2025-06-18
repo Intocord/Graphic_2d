@@ -135,23 +135,17 @@ public:
         return id_;
     }
 
-    // deprecated
-    void Attach(std::weak_ptr<RSRenderNode> node);
+    // Planning: move to protected
+    void Attach(RSRenderNode& node, std::weak_ptr<ModifierNG::RSRenderModifier> modifier = {});
+    void Detach();
 
-    void Attach(std::weak_ptr<ModifierNG::RSRenderModifier> modifier)
-    {
-        modifier_ = modifier;
-    }
-
-    void Detach(std::weak_ptr<RSRenderNode> node);
-
-    // deprecated
+    // deprecated: remove after switch to ModifierNG
     RSModifierType GetModifierType() const
     {
         return modifierType_;
     }
 
-    // deprecated
+    // deprecated: remove after switch to ModifierNG
     void SetModifierType(RSModifierType type)
     {
         modifierType_ = type;
@@ -173,7 +167,7 @@ protected:
 
     void OnChange() const;
 
-    virtual void OnAttach() {}
+    virtual void OnAttach(RSRenderNode& node, std::weak_ptr<ModifierNG::RSRenderModifier> modifier) {}
     virtual void OnDetach() {}
     virtual void OnSetModifierType() {}
 
@@ -218,11 +212,11 @@ protected:
     }
 
     PropertyId id_;
-    // deprecated
-    std::weak_ptr<RSRenderNode> node_;
-    // deprecated
+    // deprecated: remove after switch to ModifierNG
     RSModifierType modifierType_ { RSModifierType::INVALID };
 
+    // Only used in RSRenderProperty<std::shared_ptr<RSNGRenderFilterBase>>::Set, refactor this to remove the node_ member
+    std::weak_ptr<RSRenderNode> node_;
     std::weak_ptr<ModifierNG::RSRenderModifier> modifier_;
 
     using UnmarshallingFunc = std::function<bool (Parcel&, std::shared_ptr<RSRenderPropertyBase>&)>;
@@ -355,7 +349,7 @@ protected:
     inline static const RSPropertyType type_ = RSPropertyType::INVALID;
     std::function<void(const std::shared_ptr<RSRenderPropertyBase>&)> updateUIPropertyFunc_;
 
-    void OnAttach() override {}
+    void OnAttach(RSRenderNode& node, std::weak_ptr<ModifierNG::RSRenderModifier> modifier) override {}
     void OnDetach() override {}
     void OnSetModifierType() override {}
 
@@ -613,9 +607,12 @@ template<>
 RSB_EXPORT size_t RSRenderProperty<Drawing::DrawCmdListPtr>::GetSize() const;
 
 template<>
-RSB_EXPORT void RSRenderProperty<std::shared_ptr<RSNGRenderFilterBase>>::OnAttach();
+RSB_EXPORT void RSRenderProperty<std::shared_ptr<RSNGRenderFilterBase>>::OnAttach(RSRenderNode& node, std::weak_ptr<ModifierNG::RSRenderModifier> modifier);
 template<>
 RSB_EXPORT void RSRenderProperty<std::shared_ptr<RSNGRenderFilterBase>>::OnDetach();
+template<>
+RSB_EXPORT void RSRenderProperty<std::shared_ptr<RSNGRenderFilterBase>>::Set(
+    const std::shared_ptr<RSNGRenderFilterBase>& value, PropertyUpdateType type);
 template<>
 RSB_EXPORT void RSRenderProperty<std::shared_ptr<RSNGRenderFilterBase>>::OnSetModifierType();
 

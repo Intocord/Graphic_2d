@@ -166,6 +166,10 @@ public:
 
     virtual void SetPropertyTypeNG(const ModifierNG::RSPropertyType type) {}
 
+    // Planning: move to protected
+    void Attach(RSNode& node, std::weak_ptr<ModifierNG::RSModifier> modifier = {});
+    void Detach();
+
 protected:
     virtual void SetIsCustom(bool isCustom) = 0;
     virtual bool GetIsCustom() const = 0;
@@ -189,32 +193,8 @@ protected:
         modifier_ = modifier;
     }
 
-    void Attach(const std::shared_ptr<RSNode>& node)
-    {
-        target_ = node;
-        if (node) {
-            node->RegisterProperty(shared_from_this());
-        }
-        OnAttach(node);
-    }
-
-    virtual void OnAttach(const std::shared_ptr<RSNode>& node) {}
-
-    void Detach()
-    {
-        if (auto node = target_.lock()) {
-            node->UnregisterProperty(GetId());
-            OnDetach(node);
-        }
-        target_.reset();
-    }
-
-    virtual void OnDetach(const std::shared_ptr<RSNode>& node) {}
-
-    void AttachModifier(const std::shared_ptr<ModifierNG::RSModifier>& modifier)
-    {
-        modifierNG_ = modifier;
-    }
+    virtual void OnAttach(RSNode& node, std::weak_ptr<ModifierNG::RSModifier> modifier) {}
+    virtual void OnDetach() {}
 
     void MarkModifierDirty();
 
@@ -397,9 +377,8 @@ protected:
         return std::make_shared<RSProperty<T>>(stagingValue_);
     }
 
-    void OnAttach(const std::shared_ptr<RSNode>& node) override {}
-
-    void OnDetach(const std::shared_ptr<RSNode>& node) override {}
+    void OnAttach(RSNode& node, std::weak_ptr<ModifierNG::RSModifier> modifier) override {}
+    void OnDetach() override {}
 
     bool IsValid(const T& value)
     {
@@ -866,9 +845,10 @@ private:
 };
 
 template<>
-RSC_EXPORT void RSProperty<std::shared_ptr<RSNGFilterBase>>::OnAttach(const std::shared_ptr<RSNode>& node);
+RSC_EXPORT void RSProperty<std::shared_ptr<RSNGFilterBase>>::OnAttach(
+    RSNode& node, std::weak_ptr<ModifierNG::RSModifier> modifier);
 template<>
-RSC_EXPORT void RSProperty<std::shared_ptr<RSNGFilterBase>>::OnDetach(const std::shared_ptr<RSNode>& node);
+RSC_EXPORT void RSProperty<std::shared_ptr<RSNGFilterBase>>::OnDetach();
 template<>
 RSC_EXPORT void RSProperty<std::shared_ptr<RSNGFilterBase>>::Set(const std::shared_ptr<RSNGFilterBase>& value);
 template<>
