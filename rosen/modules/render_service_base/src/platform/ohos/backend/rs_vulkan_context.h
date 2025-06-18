@@ -32,7 +32,21 @@
 #include "vulkan/vulkan.h"
 #include "rs_vulkan_mem_statistic.h"
 
+#include "draw/surface.h"
 #include "image/gpu_context.h"
+#include "rs_trace.h"
+
+typedef enum VkSemaphoreExtTypeHUAWEI {
+    VK_SEMAPHORE_EXT_TYPE_HTS_HUAWEI = 0x80000000,
+    VK_SEMAPHORE_EXT_TYPE_FFTS_HUAWEI = 0x80000001,
+}VkSemaphoreExtTypeHUAWEI;
+
+typedef struct VkSemaphoreExtTypeCreateInfoHUAWEI {
+    VkStructureTypeHUAWEI    sType;
+    const void*              pNext;
+    VkSemaphoreExtTypeHUAWEI semaphoreExtType;
+    uint32_t                 eventId;
+}VkSemaphoreExtTypeCreateInfoHUAWEI;
 
 #ifdef USE_M133_SKIA
 #include "include/gpu/vk/VulkanExtensions.h"
@@ -139,10 +153,10 @@ public:
 
     RsVulkanInterface() {};
     ~RsVulkanInterface();
-    void Init(VulkanInterfaceType vulkanInterfaceType, bool isProtected = false);
+    void Init(VulkanInterfaceType vulkanInterfaceType, bool isProtected = false, bool isHtsEnable = false);
     bool CreateInstance();
     bool SelectPhysicalDevice(bool isProtected = false);
-    bool CreateDevice(bool isProtected = false);
+    bool CreateDevice(bool isProtected = false, bool isHtsEnable = false);
 #ifdef USE_M133_SKIA
     bool CreateSkiaBackendContext(skgpu::VulkanBackendContext* context, bool isProtected = false);
 #else
@@ -440,12 +454,20 @@ public:
     static bool GetIsInited();
 
     static bool IsRecyclableSingletonValid();
+
+    // void InsertHTSWaitSemaphore(std::shared_ptr<Drawing::Surface> surfaceDrawing, uint64_t frameId);
+    // bool GetHTSNotifySemaphore(VkSemaphore &notifySemaphore, uint64_t frameId);
+    // void SubmitWaitEventToGPU(uint64_t frameId);
+
 private:
     static RsVulkanContext& GetRecyclableSingleton(const std::string& cacheDir = "");
     static std::unique_ptr<RsVulkanContext>& GetRecyclableSingletonPtr(const std::string& cacheDir = "");
     static thread_local bool isProtected_;
     static thread_local VulkanInterfaceType vulkanInterfaceType_;
     std::vector<std::shared_ptr<RsVulkanInterface>> vulkanInterfaceVec_;
+    // drawing context
+    static thread_local std::weak_ptr<Drawing::GPUContext> drawingContext_;
+    static thread_local std::weak_ptr<Drawing::GPUContext> protectedDrawingContext_;
     // drawingContextMap_ : <tid, <drawingContext, isRecyclable>>
     static std::map<int, std::pair<std::shared_ptr<Drawing::GPUContext>, bool>> drawingContextMap_;
     static std::map<int, std::pair<std::shared_ptr<Drawing::GPUContext>, bool>> protectedDrawingContextMap_;
@@ -453,7 +475,6 @@ private:
     // use for recyclable singleton
     static std::recursive_mutex recyclableSingletonMutex_;
     static bool isRecyclable_;
-    // isRecyclableSingletonValid_ : true -> has been initialized and is valid , false -> has been released
     static std::atomic<bool> isRecyclableSingletonValid_;
     // use to mark current process has created vulkan context at least once
     static std::atomic<bool> isInited_;

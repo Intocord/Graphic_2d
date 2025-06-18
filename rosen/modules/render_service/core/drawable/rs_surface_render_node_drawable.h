@@ -32,6 +32,11 @@
 #include "pipeline/rs_surface_render_node.h"
 #include "feature/uifirst/rs_draw_window_cache.h"
 #include "feature/uifirst/rs_sub_thread_cache.h"
+#include "feature/hetero_hdr/rs_hdr_buffer_layer.h"
+#include "feature/hwc/rs_uni_hwc_prevalidate_util.h"
+#include "feature/hetero_hdr/rs_hetero_hdr_util.h"
+ 
+#include "feature/hdr/rs_hdr_util.h"
 
 namespace OHOS::Rosen {
 class RSRenderThreadParams;
@@ -71,6 +76,13 @@ public:
     {
         return subThreadCache_;
     }
+    // HDR
+    bool DrawHDRCacheWithDmaFFRT(RSPaintFilterCanvas& canvas, RSSurfaceRenderParams& surfaceParams);
+    bool GetCurHeterogComputingHdr();
+    void SetNodeDrawableNodeDstRect(bool isFixedDstBuffer, RectI boundSize);
+    void SetVideoHdrStatus(HdrStatus hasHdrVideoSurface);
+    void SetHpaeDstRect(RectI boundSize);
+    std::shared_ptr<RSHDRBUfferLayer> GetRsHdrBUfferLayer();
 
     Drawing::Matrix GetGravityMatrix(float imgWidth, float imgHeight);
 
@@ -162,6 +174,10 @@ private:
     void ClipHoleForSelfDrawingNode(RSPaintFilterCanvas& canvas, RSSurfaceRenderParams& surfaceParams);
     void DrawBufferForRotationFixed(RSPaintFilterCanvas& canvas, RSSurfaceRenderParams& surfaceParams);
 
+    void SetCurHeterogComputingHdr(bool curCondition);
+    void DrawHDRBufferWithGPU(RSPaintFilterCanvas &canvas);
+    HdrStatus GetVideoHdrStatus();
+
     int GetMaxRenderSizeForRotationOffscreen(int& offscreenWidth, int& offscreenHeight);
     void ApplyCanvasScalingIfDownscaleEnabled();
 
@@ -205,6 +221,15 @@ private:
     bool lastGlobalPositionEnabled_ = false;
     RsSubThreadCache subThreadCache_;
     friend class RsSubThreadCache;
+
+    // HDR
+    std::shared_ptr<RSHDRBUfferLayer> rsHdrBufferLayer_ = nullptr;
+    
+    mdc_rect_t aaeDstRect_;
+    RectI boundSize_;
+    bool curHeterogComputingHdr_ = false;
+    bool isFixedDstBuffer_=false;
+    HdrStatus hdrSatus = HdrStatus::NO_HDR;
 
     Drawing::Region curSurfaceDrawRegion_ {};
     mutable std::mutex drawRegionMutex_;

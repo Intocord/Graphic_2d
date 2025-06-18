@@ -139,6 +139,9 @@ ohos_shared_library("librender_service") {
     "core/pipeline/rs_pointer_window_manager.cpp",
     "core/pipeline/rs_processor.cpp",
     "core/pipeline/rs_processor_factory.cpp",
+    "core/feature/hetero_hdr/rs_hdr_manager.cpp",
+    "core/feature/hetero_hdr/rs_hdr_buffer_layer.cpp",
+    "core/feature/hetero_hdr/rs_hetero_hdr_util.cpp",
     "core/pipeline/rs_unmarshal_task_manager.cpp",
     "core/pipeline/slr_scale/rs_slr_scale.cpp",
     "core/screen_manager/rs_screen.cpp",
@@ -150,6 +153,7 @@ ohos_shared_library("librender_service") {
     "core/transaction/rs_render_service_security_utils.cpp",
     "core/transaction/rs_render_service_stub.cpp",
     "core/transaction/rs_unmarshal_thread.cpp",
+    "core/drawable/rs_hdr_surface_render_node_drawable.cpp",
   ]
 
   #feature_cfg

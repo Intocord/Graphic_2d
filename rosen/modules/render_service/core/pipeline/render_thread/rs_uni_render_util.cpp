@@ -60,12 +60,14 @@
 #include "platform/ohos/backend/native_buffer_utils.h"
 #include "platform/ohos/backend/rs_surface_ohos_vulkan.h"
 #include "platform/ohos/backend/rs_vulkan_context.h"
+#include "platform/ohos/backend/rs_hdr_vulkan_task.h"
 #endif
 
 #ifdef SOC_PERF_ENABLE
 #include "socperf_client.h"
 #endif
 #include "render_frame_trace.h"
+#include "hetero_hdr/rs_hdr_pattern_manager.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -1062,10 +1064,22 @@ void RSUniRenderUtil::OptimizedFlushAndSubmit(std::shared_ptr<Drawing::Surface>&
         DestroySemaphoreInfo* destroyInfo =
             new DestroySemaphoreInfo(vkContext.vkDestroySemaphore, vkContext.GetDevice(), semaphore);
 
+        VkSemaphore notifySemaphore;
+        std::vector<GrBackendSemaphore> semphoreVec = {backendSemaphore};
+        std::vector<uint64_t> frameIdVec = RSHDRPatternManager::Instance().MHCGetFrameIdForGpuTask();
+        for (auto frameId : frameIdVec) {
+            if (RSHDRVulkanTask::GetHTSNotifySemaphore(notifySemaphore, frameId)) {
+                GrBackendSemaphore htsSemaphore;
+                htsSemaphore.initVulkan(notifySemaphore);
+                semphoreVec.emplace_back(std::move(htsSemaphore));
+            }
+            RSHDRVulkanTask::InsertHTSWaitSemaphore(surface, frameId);
+        }
+ 
         Drawing::FlushInfo drawingFlushInfo;
         drawingFlushInfo.backendSurfaceAccess = true;
-        drawingFlushInfo.numSemaphores = 1;
-        drawingFlushInfo.backendSemaphore = static_cast<void*>(&backendSemaphore);
+        drawingFlushInfo.numSemaphores = semphoreVec.size();
+        drawingFlushInfo.backendSemaphore = static_cast<void*>(semphoreVec.data());
         drawingFlushInfo.finishedProc = [](void *context) {
             DestroySemaphoreInfo::DestroySemaphore(context);
         };
@@ -1073,6 +1087,9 @@ void RSUniRenderUtil::OptimizedFlushAndSubmit(std::shared_ptr<Drawing::Surface>&
         surface->Flush(&drawingFlushInfo);
         grContext->Submit();
         DestroySemaphoreInfo::DestroySemaphore(destroyInfo);
+        for (auto frameId : frameIdVec) {
+            RsVulkanContext::GetSingleton().SubmitWaitEventToGPU(frameId);
+        }
     } else {
         surface->FlushAndSubmit(true);
     }
