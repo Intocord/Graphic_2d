@@ -99,8 +99,8 @@ HWTEST_F(RSEffectRenderNodeDrawableTest, OnDraw, TestSize.Level1)
     effectDrawable_->OnDraw(*drawingCanvas_);
 
     // if should paint
-    drawable_->renderParams_->shouldPaint_ = true;
-    drawable_->renderParams_->contentEmpty_ = false;
+    drawable_->renderParams_->baseInfo_.shouldPaint = true;
+    drawable_->renderParams_->baseInfo_.contentEmpty = false;
     effectDrawable_->OnDraw(*drawingCanvas_);
 }
 

@@ -296,13 +296,13 @@ HWTEST_F(RSSubThreadCacheTest, UpdateUifirstDirtyManagerTest, TestSize.Level1)
     surfaceDrawable_->syncDirtyManager_->dirtyRegion_ = {0, 0, 10, 10};
     surfaceDrawable_->GetRsSubThreadCache().isCacheValid_ = true;
     auto surfaceParams = static_cast<RSSurfaceRenderParams*>(surfaceDrawable_->GetRenderParams().get());
-    surfaceParams->allSubSurfaceNodeIds_.insert(renderNode_->GetId());
+    surfaceParams->treeInfo_.allSubSurfaceNodeIds.insert(renderNode_->GetId());
     surfaceDrawable_->GetRsSubThreadCache().UpdateUifirstDirtyManager(surfaceDrawable_.get());
     ASSERT_EQ(surfaceDrawable_->GetRsSubThreadCache().syncUifirstDirtyManager_->currentFrameDirtyRegion_.GetWidth(),
         10);
 
     surfaceDrawable_->GetRsSubThreadCache().isCacheValid_ = false;
-    surfaceParams->absDrawRect_ = {0, 0, 15, 15};
+    surfaceParams->geometryInfo_.absDrawRect = {0, 0, 15, 15};
     surfaceDrawable_->GetRsSubThreadCache().UpdateUifirstDirtyManager(surfaceDrawable_.get());
     ASSERT_EQ(surfaceDrawable_->GetRsSubThreadCache().syncUifirstDirtyManager_->currentFrameDirtyRegion_.GetWidth(),
         15);
@@ -324,7 +324,7 @@ HWTEST_F(RSSubThreadCacheTest, CalculateUifirstDirtyRegionTest, TestSize.Level1)
     surfaceDrawable_->GetRsSubThreadCache().syncUifirstDirtyManager_->historyHead_ = 0;
     surfaceDrawable_->GetRsSubThreadCache().syncUifirstDirtyManager_->dirtyHistory_[0]= dirtyRegion;
     auto surfaceParams = static_cast<RSSurfaceRenderParams*>(surfaceDrawable_->GetRenderParams().get());
-    surfaceParams->absDrawRect_ = {0, 0, 15, 15};
+    surfaceParams->geometryInfo_.absDrawRect = {0, 0, 15, 15};
     Drawing::RectI dirtyRect = {};
     bool isCalculateSucc = surfaceDrawable_->GetRsSubThreadCache().CalculateUifirstDirtyRegion(surfaceDrawable_.get(),
         dirtyRect);
@@ -402,10 +402,10 @@ HWTEST_F(RSSubThreadCacheTest, MergeUifirstAllSurfaceDirtyRegionTest, TestSize.L
     surfaceDrawable_->GetRsSubThreadCache().syncUifirstDirtyManager_->historyHead_ = 0;
     surfaceDrawable_->GetRsSubThreadCache().syncUifirstDirtyManager_->dirtyHistory_[0]= dirtyRegion;
     auto surfaceParams = static_cast<RSSurfaceRenderParams*>(surfaceDrawable_->GetRenderParams().get());
-    surfaceParams->absDrawRect_ = {0, 0, 15, 15};
-    surfaceParams->allSubSurfaceNodeIds_.insert(renderNode_->GetId());
+    surfaceParams->geometryInfo_.absDrawRect = {0, 0, 15, 15};
+    surfaceParams->treeInfo_.allSubSurfaceNodeIds.insert(renderNode_->GetId());
     Drawing::RectF bounds = {1, 1, 2, 2};
-    surfaceParams->boundsRect_ = bounds;
+    surfaceParams->RSRenderParams::geometryInfo_.boundsRect = bounds;
     dirtyEnableFlag = surfaceDrawable_->GetRsSubThreadCache().MergeUifirstAllSurfaceDirtyRegion(
         surfaceDrawable_.get(), dirtyRect);
     ASSERT_EQ(dirtyEnableFlag, false);
@@ -644,7 +644,7 @@ HWTEST_F(RSSubThreadCacheTest, DealWithUIFirstCacheTest, TestSize.Level1)
     ASSERT_FALSE(surfaceDrawable_->GetRsSubThreadCache().DealWithUIFirstCache(surfaceDrawable_.get(), *canvas_,
         *surfaceParams, *uniParams));
 
-    surfaceParams->uiFirstFlag_ = MultiThreadCacheType::ARKTS_CARD;
+    surfaceParams->uifirstInfo_.uiFirstFlag = MultiThreadCacheType::ARKTS_CARD;
     ASSERT_TRUE(surfaceDrawable_->GetRsSubThreadCache().DealWithUIFirstCache(surfaceDrawable_.get(), *canvas_,
         *surfaceParams, *uniParams));
 
@@ -654,14 +654,14 @@ HWTEST_F(RSSubThreadCacheTest, DealWithUIFirstCacheTest, TestSize.Level1)
         *surfaceParams, *uniParams));
 
     /* OnGlobalPositionEnabled is true */
-    surfaceParams->isGlobalPositionEnabled_ = true;
+    surfaceParams->baseInfo_.isGlobalPositionEnabled = true;
     ASSERT_TRUE(surfaceDrawable_->GetRsSubThreadCache().DealWithUIFirstCache(surfaceDrawable_.get(), *canvas_,
                                                                              *surfaceParams, *uniParams));
     // To set matrix is singular matrix
     surfaceParams->matrix_.SetMatrix(1, 2, 3, 2, 4, 6, 3, 6, 9);
     ASSERT_TRUE(surfaceDrawable_->GetRsSubThreadCache().DealWithUIFirstCache(surfaceDrawable_.get(), *canvas_,
                                                                              *surfaceParams, *uniParams));
-    surfaceParams->uifirstUseStarting_ = 1;
+    surfaceParams->uifirstInfo_.uifirstUseStarting = 1;
     ASSERT_TRUE(surfaceDrawable_->GetRsSubThreadCache().DealWithUIFirstCache(surfaceDrawable_.get(), *canvas_,
         *surfaceParams, *uniParams));
 }

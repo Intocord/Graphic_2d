@@ -100,13 +100,13 @@ HWTEST_F(RSCanvasDrawingRenderNodeDrawableTest, OnDrawTest, TestSize.Level1)
     Drawing::Canvas canvas;
     drawable->OnDraw(canvas);
     ASSERT_FALSE(drawable->ShouldPaint());
-    drawable->renderParams_->shouldPaint_ = true;
-    drawable->renderParams_->contentEmpty_ = false;
+    drawable->renderParams_->baseInfo_.shouldPaint = true;
+    drawable->renderParams_->baseInfo_.contentEmpty = false;
     drawable->OnDraw(canvas);
     ASSERT_TRUE(drawable->ShouldPaint());
     ASSERT_FALSE(drawable->renderParams_->GetCanvasDrawingSurfaceChanged());
 
-    drawable->renderParams_->canvasDrawingNodeSurfaceChanged_ = true;
+    drawable->renderParams_->extendedInfo_.canvasDrawingNodeSurfaceChanged = true;
     drawable->OnDraw(canvas);
     ASSERT_TRUE(drawable->ShouldPaint());
     ASSERT_TRUE(drawable->renderParams_->GetCanvasDrawingSurfaceChanged());
@@ -131,14 +131,14 @@ HWTEST_F(RSCanvasDrawingRenderNodeDrawableTest, OnDrawWithoutChildren, TestSize.
     auto drawable = RSCanvasDrawingRenderNodeDrawableTest::CreateDrawable();
 
     Drawing::Canvas canvas;
-    drawable->renderParams_->shouldPaint_ = true;
-    drawable->renderParams_->contentEmpty_ = false;
+    drawable->renderParams_->baseInfo_.shouldPaint = true;
+    drawable->renderParams_->baseInfo_.contentEmpty = false;
     RSUniRenderThread::GetCaptureParam().endNodeId_ = drawable->renderParams_->GetId();
     canvas.SetUICapture(true);
     drawable->OnDraw(canvas);
     ASSERT_FALSE(drawable->renderParams_->GetCanvasDrawingSurfaceChanged());
     RSUniRenderThread::GetCaptureParam().endNodeId_ = INVALID_NODEID;
-    drawable->renderParams_->canvasDrawingNodeSurfaceChanged_ = true;
+    drawable->renderParams_->extendedInfo_.canvasDrawingNodeSurfaceChanged = true;
     drawable->OnDraw(canvas);
     ASSERT_TRUE(drawable->renderParams_->GetCanvasDrawingSurfaceChanged());
 }
@@ -159,8 +159,8 @@ HWTEST_F(RSCanvasDrawingRenderNodeDrawableTest, DrawRenderContentTest, TestSize.
     RSUniRenderThread::Instance().Sync(std::make_unique<RSRenderThreadParams>());
     drawable->DrawRenderContent(canvas, dst);
 
-    drawable->renderParams_->frameRect_ = { 0.f, 0.f, 1.f, 1.f }; // for test
-    drawable->renderParams_->frameGravity_ = Gravity::CENTER;
+    drawable->renderParams_->geometryInfo_.frameRect = { 0.f, 0.f, 1.f, 1.f }; // for test
+    drawable->renderParams_->geometryInfo_.frameGravity = Gravity::CENTER;
     drawable->DrawRenderContent(canvas, dst);
     EXPECT_EQ(drawable->image_, nullptr);
 
@@ -573,7 +573,8 @@ HWTEST_F(RSCanvasDrawingRenderNodeDrawableTest, ResetSurfaceTest003, TestSize.Le
     EXPECT_EQ(result, true);
 
     drawable->renderParams_ = std::make_unique<RSRenderParams>(0);
-    drawable->renderParams_->surfaceParams_.colorSpace = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_DISPLAY_P3;
+    drawable->renderParams_->extendedInfo_.surfaceParams.colorSpace =
+        GraphicColorGamut::GRAPHIC_COLOR_GAMUT_DISPLAY_P3;
     ASSERT_TRUE(drawable->GetRenderParams());
     auto resultVK = drawable->ResetSurfaceForVK(width, height, canvas);
     EXPECT_EQ(resultVK, true);

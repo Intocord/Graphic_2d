@@ -79,17 +79,17 @@ HWTEST_F(RSSurfaceRenderParamsTest, SetFilterCacheFullyCovered, TestSize.Level1)
 HWTEST_F(RSSurfaceRenderParamsTest, CheckValidFilterCacheFullyCoverTarget, TestSize.Level1)
 {
     RSSurfaceRenderParams params(DEFAULT_NODEID);
-    params.isFilterCacheFullyCovered_ = false;
+    params.partialRenderInfo_.isFilterCacheFullyCovered = false;
     params.CheckValidFilterCacheFullyCoverTarget(true, DEFAULT_RECT, DEFAULT_RECT);
-    EXPECT_EQ(params.isFilterCacheFullyCovered_, true);
+    EXPECT_EQ(params.partialRenderInfo_.isFilterCacheFullyCovered, true);
 
-    params.isFilterCacheFullyCovered_ = false;
+    params.partialRenderInfo_.isFilterCacheFullyCovered = false;
     params.CheckValidFilterCacheFullyCoverTarget(false, DEFAULT_RECT, DEFAULT_RECT);
-    EXPECT_EQ(params.isFilterCacheFullyCovered_, false);
+    EXPECT_EQ(params.partialRenderInfo_.isFilterCacheFullyCovered, false);
 
-    params.isFilterCacheFullyCovered_ = true;
+    params.partialRenderInfo_.isFilterCacheFullyCovered = true;
     params.CheckValidFilterCacheFullyCoverTarget(false, DEFAULT_RECT, DEFAULT_RECT);
-    EXPECT_EQ(params.isFilterCacheFullyCovered_, true);
+    EXPECT_EQ(params.partialRenderInfo_.isFilterCacheFullyCovered, true);
 }
 
 /**
@@ -190,7 +190,7 @@ HWTEST_F(RSSurfaceRenderParamsTest, SetSurfaceCacheContentStatic, TestSize.Level
     EXPECT_EQ(params.needSync_, true);
 
     RSSurfaceRenderParams paramsAno(106);
-    paramsAno.surfaceCacheContentStatic_ = true;
+    paramsAno.uifirstInfo_.surfaceCacheContentStatic = true;
     params.SetSurfaceCacheContentStatic(false, true);
     EXPECT_EQ(params.needSync_, true);
 
@@ -462,7 +462,7 @@ HWTEST_F(RSSurfaceRenderParamsTest, SetIsCloned, TestSize.Level2)
 {
     RSSurfaceRenderParams params(120);
     params.SetIsCloned(true);
-    EXPECT_TRUE(params.clonedSourceNode_);
+    EXPECT_TRUE(params.treeInfo_.clonedSourceNode);
 }
 
 /**
@@ -515,7 +515,7 @@ HWTEST_F(RSSurfaceRenderParamsTest, GetSourceDisplayRenderNodeDrawable, TestSize
 {
     constexpr NodeId id = 124;
     RSSurfaceRenderParams params(id);
-    params.sourceDisplayRenderNodeDrawable_ = std::weak_ptr<DrawableV2::RSRenderNodeDrawableAdapter>();
+    params.treeInfo_.sourceDisplayRenderNodeDrawable = std::weak_ptr<DrawableV2::RSRenderNodeDrawableAdapter>();
     EXPECT_TRUE(params.GetSourceDisplayRenderNodeDrawable().expired());
 }
 
@@ -572,5 +572,72 @@ HWTEST_F(RSSurfaceRenderParamsTest, SetFrameGravityNewVersionEnabledTest, TestSi
 
     params.SetFrameGravityNewVersionEnabled(true);
     EXPECT_EQ(params.GetFrameGravityNewVersionEnabled(), true);
+}
+
+/**
+ * @tc.name: OnSync
+ * @tc.desc: Test function OnSync
+ * @tc.type:FUNC
+ * @tc.require: issueICFBG0
+ */
+HWTEST_F(RSSurfaceRenderParamsTest, OnSync, TestSize.Level1)
+{
+    std::unique_ptr<RSSurfaceRenderParams> sourceParams = std::make_unique<RSSurfaceRenderParams>(DEFAULT_NODEID);
+    std::unique_ptr<RSRenderParams> targetParams = std::make_unique<RSSurfaceRenderParams>(DEFAULT_NODEID);
+
+    sourceParams->baseInfo_.isTransparent = true;
+    sourceParams->geometryInfo_.positionZ = 2.0f;
+    sourceParams->treeInfo_.isCrossNode = true;
+    sourceParams->extendedInfo_.isFixRotationByUser = true;
+#ifndef ROSEN_CROSS_PLATFORM
+    sourceParams->layerInfo_.alpha = 2.0f;
+    sourceParams->bufferInfo_.damageRect = {1, 1, 1, 1};
+#endif
+    sourceParams->uifirstInfo_.uiFirstParentFlag = true;
+    sourceParams->hwcInfo_.isHardwareEnabled = true;
+    sourceParams->drmInfo_.isHwcCrossNode = true;
+    sourceParams->colorInfo_.hasMetadata = true;
+    sourceParams->hdrInfo_.hasHdrPresent = true;
+    sourceParams->partialRenderInfo_.isParentScaling = true;
+    sourceParams->needHidePrivacyContent_ = true;
+
+    auto params = static_cast<RSSurfaceRenderParams*>(targetParams.get());
+    // Sync with dirty type being fasle.
+    sourceParams->dirtyType_.reset();
+    sourceParams->OnSync(targetParams);
+    EXPECT_FALSE(sourceParams->baseInfo_.isTransparent == params->baseInfo_.isTransparent);
+    EXPECT_FALSE(sourceParams->geometryInfo_.positionZ == params->geometryInfo_.positionZ);
+    EXPECT_FALSE(sourceParams->treeInfo_.isCrossNode == params->treeInfo_.isCrossNode);
+    EXPECT_FALSE(sourceParams->extendedInfo_.isFixRotationByUser == params->extendedInfo_.isFixRotationByUser);
+#ifndef ROSEN_CROSS_PLATFORM
+    EXPECT_FALSE(sourceParams->layerInfo_.alpha == params->layerInfo_.alpha);
+    EXPECT_FALSE(sourceParams->bufferInfo_.damageRect == params->bufferInfo_.damageRect);
+#endif
+    EXPECT_FALSE(sourceParams->uifirstInfo_.uiFirstParentFlag == params->uifirstInfo_.uiFirstParentFlag);
+    EXPECT_FALSE(sourceParams->hwcInfo_.isHardwareEnabled == params->hwcInfo_.isHardwareEnabled);
+    EXPECT_FALSE(sourceParams->drmInfo_.isHwcCrossNode == params->drmInfo_.isHwcCrossNode);
+    EXPECT_FALSE(sourceParams->colorInfo_.hasMetadata == params->colorInfo_.hasMetadata);
+    EXPECT_FALSE(sourceParams->hdrInfo_.hasHdrPresent == params->hdrInfo_.hasHdrPresent);
+    EXPECT_FALSE(sourceParams->partialRenderInfo_.isParentScaling == params->partialRenderInfo_.isParentScaling);
+    EXPECT_FALSE(sourceParams->needHidePrivacyContent_ == params->needHidePrivacyContent_);
+
+    // Sync with dirty type being true.
+    sourceParams->dirtyType_.set();
+    sourceParams->OnSync(targetParams);
+    EXPECT_TRUE(sourceParams->baseInfo_.isTransparent == params->baseInfo_.isTransparent);
+    EXPECT_TRUE(sourceParams->geometryInfo_.positionZ == params->geometryInfo_.positionZ);
+    EXPECT_TRUE(sourceParams->treeInfo_.isCrossNode == params->treeInfo_.isCrossNode);
+    EXPECT_TRUE(sourceParams->extendedInfo_.isFixRotationByUser == params->extendedInfo_.isFixRotationByUser);
+#ifndef ROSEN_CROSS_PLATFORM
+    EXPECT_TRUE(sourceParams->layerInfo_.alpha == params->layerInfo_.alpha);
+    EXPECT_TRUE(sourceParams->bufferInfo_.damageRect == params->bufferInfo_.damageRect);
+#endif
+    EXPECT_TRUE(sourceParams->uifirstInfo_.uiFirstParentFlag == params->uifirstInfo_.uiFirstParentFlag);
+    EXPECT_TRUE(sourceParams->hwcInfo_.isHardwareEnabled == params->hwcInfo_.isHardwareEnabled);
+    EXPECT_TRUE(sourceParams->drmInfo_.isHwcCrossNode == params->drmInfo_.isHwcCrossNode);
+    EXPECT_TRUE(sourceParams->colorInfo_.hasMetadata == params->colorInfo_.hasMetadata);
+    EXPECT_TRUE(sourceParams->hdrInfo_.hasHdrPresent == params->hdrInfo_.hasHdrPresent);
+    EXPECT_TRUE(sourceParams->partialRenderInfo_.isParentScaling == params->partialRenderInfo_.isParentScaling);
+    EXPECT_TRUE(sourceParams->needHidePrivacyContent_ == params->needHidePrivacyContent_);
 }
 } // namespace OHOS::Rosen

@@ -52,9 +52,10 @@ HWTEST_F(RSRenderParamsTest, OnSync001, TestSize.Level1)
     std::unique_ptr<RSRenderParams> target = std::make_unique<RSRenderParams>(id);
     auto renderParams = static_cast<RSRenderParams*>(target.get());
     RSRenderParams params(id);
-    params.childHasVisibleEffect_ = true;
+    params.treeInfo_.childHasVisibleEffect = true;
+    params.dirtyType_.set(RSRenderParamsDirtyType::TREE_INFO_DIRTY);
     params.OnSync(target);
-    EXPECT_EQ(params.childHasVisibleEffect_, renderParams->childHasVisibleEffect_);
+    EXPECT_EQ(params.treeInfo_.childHasVisibleEffect, renderParams->treeInfo_.childHasVisibleEffect);
 }
 
 /**
@@ -69,7 +70,7 @@ HWTEST_F(RSRenderParamsTest, SetAlpha001, TestSize.Level1)
     std::unique_ptr<RSRenderParams> target = std::make_unique<RSRenderParams>(id);
     RSRenderParams params(id);
     auto renderParams = static_cast<RSRenderParams*>(target.get());
-    renderParams->alpha_ = 1.0;
+    renderParams->baseInfo_.alpha = 1.0;
     float alpha = 1.0;
     params.SetAlpha(alpha);
     EXPECT_TRUE(renderParams != nullptr);
@@ -108,7 +109,7 @@ HWTEST_F(RSRenderParamsTest, ApplyAlphaAndMatrixToCanvas001, TestSize.Level1)
 
 /**
  * @tc.name: SetAlpha_002
- * @tc.desc: Test function SetAlpha，alpha != renderParams->alpha_
+ * @tc.desc: Test function SetAlpha，alpha != renderParams->baseInfo_.alpha
  * @tc.type:FUNC
  * @tc.require:issueIB1KXV
  */
@@ -118,18 +119,18 @@ HWTEST_F(RSRenderParamsTest, SetAlpha_002, TestSize.Level2)
     std::unique_ptr<RSRenderParams> target = std::make_unique<RSRenderParams>(id);
     RSRenderParams params(id);
     auto renderParams = static_cast<RSRenderParams*>(target.get());
-    renderParams->alpha_ = 1.0f;
+    renderParams->baseInfo_.alpha = 1.0f;
     float alpha = 0.1;
-    EXPECT_TRUE(alpha != renderParams->alpha_);
+    EXPECT_TRUE(alpha != renderParams->baseInfo_.alpha);
 
     renderParams->SetAlpha(alpha);
-    EXPECT_EQ(renderParams->alpha_, alpha);
+    EXPECT_EQ(renderParams->baseInfo_.alpha, alpha);
     EXPECT_TRUE(renderParams->needSync_);
 }
 
 /**
  * @tc.name: SetAlphaOffScreen_002
- * @tc.desc: Test function SetAlphaOffScreen, alphaOffScreen != params.alphaOffScreen_
+ * @tc.desc: Test function SetAlphaOffScreen, alphaOffScreen != params.baseInfo_.alphaOffScreen
  * @tc.type:FUNC
  * @tc.require:issueIB1KXV
  */
@@ -138,8 +139,8 @@ HWTEST_F(RSRenderParamsTest, SetAlphaOffScreen_002, TestSize.Level2)
     constexpr NodeId id = TestSrc::limitNumber::Uint64[4];
     RSRenderParams params(id);
     bool alphaOffScreen = false;
-    params.alphaOffScreen_ = true;
-    EXPECT_TRUE(alphaOffScreen != params.alphaOffScreen_);
+    params.baseInfo_.alphaOffScreen = true;
+    EXPECT_TRUE(alphaOffScreen != params.baseInfo_.alphaOffScreen);
 
     params.SetAlphaOffScreen(alphaOffScreen);
     EXPECT_FALSE(params.GetAlphaOffScreen());
@@ -158,12 +159,12 @@ HWTEST_F(RSRenderParamsTest, ApplyAlphaAndMatrixToCanvas_002, TestSize.Level2)
     std::unique_ptr<RSRenderParams> target = std::make_unique<RSRenderParams>(id);
     RSRenderParams params(id);
     auto renderParams = static_cast<RSRenderParams*>(target.get());
-    renderParams->hasSandBox_ = true;
+    renderParams->treeInfo_.hasSandBox = true;
     EXPECT_TRUE(UNLIKELY(renderParams->HasSandBox()));
     Drawing::Canvas canvas;
     RSPaintFilterCanvas paintFilterCanvas(&canvas);
-    renderParams->alpha_ = 0.5;
-    auto alphaClamped = std::clamp(renderParams->alpha_, 0.f, 1.f);
+    renderParams->baseInfo_.alpha = 0.5;
+    auto alphaClamped = std::clamp(renderParams->baseInfo_.alpha, 0.f, 1.f);
     Drawing::Matrix matrix;
     matrix.SetMatrix(1, 2, 3, 4, 5, 6, 7, 8, 9);
     renderParams->SetParentSurfaceMatrix(matrix);
@@ -191,12 +192,12 @@ HWTEST_F(RSRenderParamsTest, ApplyAlphaAndMatrixToCanvas_003, TestSize.Level2)
     std::unique_ptr<RSRenderParams> target = std::make_unique<RSRenderParams>(id);
     RSRenderParams params(id);
     auto renderParams = static_cast<RSRenderParams*>(target.get());
-    renderParams->hasSandBox_ = true;
+    renderParams->treeInfo_.hasSandBox = true;
     EXPECT_TRUE(UNLIKELY(renderParams->HasSandBox()));
     Drawing::Canvas canvas;
     RSPaintFilterCanvas paintFilterCanvas(&canvas);
-    renderParams->alpha_ = 0.5;
-    auto alphaClamped = std::clamp(renderParams->alpha_, 0.f, 1.f);
+    renderParams->baseInfo_.alpha = 0.5;
+    auto alphaClamped = std::clamp(renderParams->baseInfo_.alpha, 0.f, 1.f);
 
     Drawing::Matrix matrix;
     matrix.SetMatrix(1, 2, 3, 4, 5, 6, 7, 8, 9);
@@ -210,7 +211,7 @@ HWTEST_F(RSRenderParamsTest, ApplyAlphaAndMatrixToCanvas_003, TestSize.Level2)
 /**
  * @tc.name: ApplyAlphaAndMatrixToCanvas_004
  * @tc.desc: Test function ApplyAlphaAndMatrixToCanvas， not HasSandBox and not applyMatrix
- * and alpha_ < 1.0f and (drawingCacheType_ == RSDrawingCacheType::FORCED_CACHE) and alphaOffScreen_ is false
+ * and alpha_ < 1.0f and (drawingCacheType_ == RSDrawingCacheType::FORCED_CACHE) and baseInfo_.alphaOffScreen is false
  * @tc.type:FUNC
  * @tc.require:issueIB1KXV
  */
@@ -220,14 +221,14 @@ HWTEST_F(RSRenderParamsTest, ApplyAlphaAndMatrixToCanvas_004, TestSize.Level2)
     std::unique_ptr<RSRenderParams> target = std::make_unique<RSRenderParams>(id);
     RSRenderParams params(id);
     auto renderParams = static_cast<RSRenderParams*>(target.get());
-    renderParams->hasSandBox_ = false;
+    renderParams->treeInfo_.hasSandBox = false;
     EXPECT_FALSE(UNLIKELY(renderParams->HasSandBox()));
     Drawing::Canvas canvas;
     RSPaintFilterCanvas paintFilterCanvas(&canvas);
-    renderParams->alpha_ = 0.5;
+    renderParams->baseInfo_.alpha = 0.5;
 
     renderParams->drawingCacheType_ = RSDrawingCacheType::FORCED_CACHE;
-    renderParams->alphaOffScreen_ = false;
+    renderParams->baseInfo_.alphaOffScreen = false;
     paintFilterCanvas.envStack_.top().hasOffscreenLayer_ = false;
     renderParams->ApplyAlphaAndMatrixToCanvas(paintFilterCanvas, false);
     EXPECT_TRUE(paintFilterCanvas.envStack_.top().hasOffscreenLayer_); // SaveLayer
@@ -236,7 +237,7 @@ HWTEST_F(RSRenderParamsTest, ApplyAlphaAndMatrixToCanvas_004, TestSize.Level2)
 /**
  * @tc.name: ApplyAlphaAndMatrixToCanvas_005
  * @tc.desc: Test function ApplyAlphaAndMatrixToCanvas， not HasSandBox and not applyMatrix
- * and alpha_ < 1.0f and (drawingCacheType_ != RSDrawingCacheType::FORCED_CACHE) and alphaOffScreen_ is true
+ * and alpha_ < 1.0f and (drawingCacheType_ != RSDrawingCacheType::FORCED_CACHE) and baseInfo_.alphaOffScreen is true
  * @tc.type:FUNC
  * @tc.require:issueIB1KXV
  */
@@ -246,14 +247,14 @@ HWTEST_F(RSRenderParamsTest, ApplyAlphaAndMatrixToCanvas_005, TestSize.Level2)
     std::unique_ptr<RSRenderParams> target = std::make_unique<RSRenderParams>(id);
     RSRenderParams params(id);
     auto renderParams = static_cast<RSRenderParams*>(target.get());
-    renderParams->hasSandBox_ = false;
+    renderParams->treeInfo_.hasSandBox = false;
     EXPECT_FALSE(UNLIKELY(renderParams->HasSandBox()));
     Drawing::Canvas canvas;
     RSPaintFilterCanvas paintFilterCanvas(&canvas);
-    renderParams->alpha_ = 0.5;
+    renderParams->baseInfo_.alpha = 0.5;
 
     renderParams->drawingCacheType_ = RSDrawingCacheType::TARGETED_CACHE;
-    renderParams->alphaOffScreen_ = true;
+    renderParams->baseInfo_.alphaOffScreen = true;
     paintFilterCanvas.envStack_.top().hasOffscreenLayer_ = false;
     renderParams->ApplyAlphaAndMatrixToCanvas(paintFilterCanvas, false);
     EXPECT_TRUE(paintFilterCanvas.envStack_.top().hasOffscreenLayer_); // SaveLayer
@@ -274,7 +275,7 @@ HWTEST_F(RSRenderParamsTest, SetBoundsRect_001, TestSize.Level2)
     Drawing::RectF boundsRect(0.0f, 0.0f, 1.0f, 1.0f);
 
     renderParams->needSync_ = false;
-    renderParams->boundsRect_ = boundsRect;
+    renderParams->geometryInfo_.boundsRect = boundsRect;
     renderParams->SetBoundsRect(boundsRect);
     EXPECT_FALSE(renderParams->needSync_);
 }
@@ -294,7 +295,7 @@ HWTEST_F(RSRenderParamsTest, SetFrameRect_001, TestSize.Level2)
     Drawing::RectF frameRect(0.0f, 0.0f, 1.0f, 1.0f);
 
     renderParams->needSync_ = false;
-    renderParams->frameRect_ = frameRect;
+    renderParams->geometryInfo_.frameRect = frameRect;
     renderParams->SetFrameRect(frameRect);
     EXPECT_FALSE(renderParams->needSync_);
 }
@@ -312,13 +313,13 @@ HWTEST_F(RSRenderParamsTest, SetHasSandBox_001, TestSize.Level2)
     RSRenderParams params(id);
     auto renderParams = static_cast<RSRenderParams*>(target.get());
     renderParams->needSync_ = false;
-    renderParams->hasSandBox_ = false;
+    renderParams->treeInfo_.hasSandBox = false;
     bool hasSandbox = true;
 
-    EXPECT_NE(renderParams->hasSandBox_, hasSandbox);
+    EXPECT_NE(renderParams->treeInfo_.hasSandBox, hasSandbox);
     renderParams->SetHasSandBox(hasSandbox);
     EXPECT_TRUE(renderParams->needSync_);
-    EXPECT_EQ(renderParams->hasSandBox_, hasSandbox);
+    EXPECT_EQ(renderParams->treeInfo_.hasSandBox, hasSandbox);
 }
 
 /**
@@ -334,16 +335,16 @@ HWTEST_F(RSRenderParamsTest, SetLocalDrawRect_001, TestSize.Level2)
     RSRenderParams params(id);
     auto renderParams = static_cast<RSRenderParams*>(target.get());
     OHOS::Rosen::RectT<float> localDrawRect(0.0f, 0.0f, 1.0f, 1.0f);
-    renderParams->localDrawRect_.left_ = 0.0f;
-    renderParams->localDrawRect_.top_ = 0.0f;
-    renderParams->localDrawRect_.width_ = 1.3;
-    renderParams->localDrawRect_.height_ = 1.3;
-    EXPECT_FALSE(renderParams->localDrawRect_.IsNearEqual(localDrawRect));
+    renderParams->geometryInfo_.localDrawRect.left_ = 0.0f;
+    renderParams->geometryInfo_.localDrawRect.top_ = 0.0f;
+    renderParams->geometryInfo_.localDrawRect.width_ = 1.3;
+    renderParams->geometryInfo_.localDrawRect.height_ = 1.3;
+    EXPECT_FALSE(renderParams->geometryInfo_.localDrawRect.IsNearEqual(localDrawRect));
     renderParams->needSync_ = false;
 
     renderParams->SetLocalDrawRect(localDrawRect);
     EXPECT_TRUE(renderParams->needSync_);
-    EXPECT_EQ(renderParams->localDrawRect_, localDrawRect);
+    EXPECT_EQ(renderParams->geometryInfo_.localDrawRect, localDrawRect);
 }
 
 /**
@@ -359,10 +360,10 @@ HWTEST_F(RSRenderParamsTest, GetLocalDrawRect_001, TestSize.Level2)
     RSRenderParams params(id);
     auto renderParams = static_cast<RSRenderParams*>(target.get());
     OHOS::Rosen::RectT<float> localDrawRect(0.0f, 0.0f, 1.0f, 1.0f);
-    renderParams->localDrawRect_.left_ = 0.0f;
-    renderParams->localDrawRect_.top_ = 0.0f;
-    renderParams->localDrawRect_.width_ = 1.0f;
-    renderParams->localDrawRect_.height_ = 1.0f;
+    renderParams->geometryInfo_.localDrawRect.left_ = 0.0f;
+    renderParams->geometryInfo_.localDrawRect.top_ = 0.0f;
+    renderParams->geometryInfo_.localDrawRect.width_ = 1.0f;
+    renderParams->geometryInfo_.localDrawRect.height_ = 1.0f;
     EXPECT_EQ(renderParams->GetLocalDrawRect(), localDrawRect);
 }
 
@@ -378,13 +379,13 @@ HWTEST_F(RSRenderParamsTest, SetContentEmpty_001, TestSize.Level2)
     std::unique_ptr<RSRenderParams> target = std::make_unique<RSRenderParams>(id);
     RSRenderParams params(id);
     auto renderParams = static_cast<RSRenderParams*>(target.get());
-    renderParams->contentEmpty_ = false;
+    renderParams->baseInfo_.contentEmpty = false;
     bool contentEmpty = true;
-    EXPECT_NE(renderParams->contentEmpty_, contentEmpty);
+    EXPECT_NE(renderParams->baseInfo_.contentEmpty, contentEmpty);
     renderParams->needSync_ = false;
 
     renderParams->SetContentEmpty(contentEmpty);
-    EXPECT_EQ(renderParams->contentEmpty_, contentEmpty);
+    EXPECT_EQ(renderParams->baseInfo_.contentEmpty, contentEmpty);
     EXPECT_TRUE(renderParams->needSync_);
 }
 
@@ -401,8 +402,8 @@ HWTEST_F(RSRenderParamsTest, SetChildHasVisibleFilter_001, TestSize.Level2)
     RSRenderParams params(id);
     auto renderParams = static_cast<RSRenderParams*>(target.get());
     bool val = true;
-    renderParams->childHasVisibleFilter_  = val;
-    EXPECT_EQ(renderParams->childHasVisibleFilter_, val);
+    renderParams->treeInfo_.childHasVisibleFilter  = val;
+    EXPECT_EQ(renderParams->treeInfo_.childHasVisibleFilter, val);
     renderParams->needSync_ = false;
 
     renderParams->SetChildHasVisibleFilter(val);
@@ -422,8 +423,8 @@ HWTEST_F(RSRenderParamsTest, SetChildHasVisibleEffect_001, TestSize.Level2)
     RSRenderParams params(id);
     auto renderParams = static_cast<RSRenderParams*>(target.get());
     bool val = true;
-    renderParams->childHasVisibleEffect_   = val;
-    EXPECT_EQ(renderParams->childHasVisibleEffect_, val);
+    renderParams->treeInfo_.childHasVisibleEffect   = val;
+    EXPECT_EQ(renderParams->treeInfo_.childHasVisibleEffect, val);
     renderParams->needSync_ = false;
 
     renderParams->SetChildHasVisibleEffect(val);
@@ -442,7 +443,7 @@ HWTEST_F(RSRenderParamsTest, GetNeedUpdateCache_001, TestSize.Level2)
     std::unique_ptr<RSRenderParams> target = std::make_unique<RSRenderParams>(id);
     RSRenderParams params(id);
     auto renderParams = static_cast<RSRenderParams*>(target.get());
-    renderParams->isNeedUpdateCache_ = false;
+    renderParams->privateInfo_.isNeedUpdateCache = false;
 
     EXPECT_FALSE(renderParams->GetNeedUpdateCache());
 }
@@ -461,10 +462,10 @@ HWTEST_F(RSRenderParamsTest, SetDrawingCacheIncludeProperty_001, TestSize.Level2
     auto renderParams = static_cast<RSRenderParams*>(target.get());
 
     bool includeProperty = false;
-    renderParams->drawingCacheIncludeProperty_  = true;
+    renderParams->extendedInfo_.drawingCacheIncludeProperty  = true;
     renderParams->needSync_ = false;
 
-    EXPECT_NE(renderParams->drawingCacheIncludeProperty_, includeProperty);
+    EXPECT_NE(renderParams->extendedInfo_.drawingCacheIncludeProperty, includeProperty);
     renderParams->SetDrawingCacheIncludeProperty(includeProperty);
     EXPECT_TRUE(renderParams->needSync_);
 }
@@ -481,7 +482,7 @@ HWTEST_F(RSRenderParamsTest, OpincSetIsSuggest, TestSize.Level2)
     std::unique_ptr<RSRenderParams> target = std::make_unique<RSRenderParams>(id);
     RSRenderParams params(id);
     auto renderParams = static_cast<RSRenderParams*>(target.get());
-    renderParams->isOpincSuggestFlag_ = false;
+    renderParams->extendedInfo_.isOpincSuggestFlag = false;
     renderParams->needSync_  = false;
 
     renderParams->OpincSetIsSuggest(true);
@@ -501,7 +502,7 @@ HWTEST_F(RSRenderParamsTest, OpincUpdateSupportFlag, TestSize.Level2)
     std::unique_ptr<RSRenderParams> target = std::make_unique<RSRenderParams>(id);
     RSRenderParams params(id);
     auto renderParams = static_cast<RSRenderParams*>(target.get());
-    renderParams->isOpincSupportFlag_ = false;
+    renderParams->extendedInfo_.isOpincSupportFlag = false;
     renderParams->needSync_  = false;
 
     renderParams->OpincUpdateSupportFlag(true);
@@ -521,14 +522,14 @@ HWTEST_F(RSRenderParamsTest, OpincSetCacheChangeFlag_001, TestSize.Level2)
     std::unique_ptr<RSRenderParams> target = std::make_unique<RSRenderParams>(id);
     RSRenderParams params(id);
     auto renderParams = static_cast<RSRenderParams*>(target.get());
-    renderParams->isOpincStateChanged_ = false;
+    renderParams->extendedInfo_.isOpincStateChanged = false;
     renderParams->needSync_  = false;
 
     bool state = true;
     bool lastFrameSynced = false;
     renderParams->OpincSetCacheChangeFlag(state, lastFrameSynced);
     EXPECT_TRUE(renderParams->needSync_);
-    EXPECT_TRUE(renderParams->isOpincStateChanged_);
+    EXPECT_TRUE(renderParams->extendedInfo_.isOpincStateChanged);
 }
 
 /**
@@ -543,13 +544,13 @@ HWTEST_F(RSRenderParamsTest, SetNeedFilter_001, TestSize.Level2)
     std::unique_ptr<RSRenderParams> target = std::make_unique<RSRenderParams>(id);
     RSRenderParams params(id);
     auto renderParams = static_cast<RSRenderParams*>(target.get());
-    renderParams->needFilter_ = false;
+    renderParams->baseInfo_.needFilter = false;
     bool needFilter = true;
     renderParams->needSync_ = false;
 
     renderParams->SetNeedFilter(needFilter);
     EXPECT_TRUE(renderParams->needSync_);
-    EXPECT_EQ(renderParams->needFilter_, needFilter);
+    EXPECT_EQ(renderParams->baseInfo_.needFilter, needFilter);
 }
 
 /**
@@ -564,13 +565,13 @@ HWTEST_F(RSRenderParamsTest, SetHDRBrightnessTest, TestSize.Level2)
     std::unique_ptr<RSRenderParams> target = std::make_unique<RSRenderParams>(id);
     RSRenderParams params(id);
     auto renderParams = static_cast<RSRenderParams*>(target.get());
-    renderParams->hdrBrightness_ = 0.0f;
+    renderParams->extendedInfo_.hdrBrightness = 0.0f;
     float hdrBrightness = 1.0f;
     renderParams->needSync_ = false;
 
     renderParams->SetHDRBrightness(hdrBrightness);
     EXPECT_TRUE(renderParams->needSync_);
-    EXPECT_EQ(renderParams->hdrBrightness_, hdrBrightness);
+    EXPECT_EQ(renderParams->extendedInfo_.hdrBrightness, hdrBrightness);
 }
 
 /**
@@ -589,15 +590,15 @@ HWTEST_F(RSRenderParamsTest, OnCanvasDrawingSurfaceChange_001, TestSize.Level2)
     constexpr NodeId targetId = TestSrc::limitNumber::Uint64[5];
     const std::unique_ptr<RSRenderParams> targetParams = std::make_unique<RSRenderParams>(targetId);
 
-    renderParams->canvasDrawingNodeSurfaceChanged_ = true;
-    renderParams->surfaceParams_.width = 2.0;
-    renderParams->surfaceParams_.height = 2.0;
+    renderParams->extendedInfo_.canvasDrawingNodeSurfaceChanged = true;
+    renderParams->extendedInfo_.surfaceParams.width = 2.0;
+    renderParams->extendedInfo_.surfaceParams.height = 2.0;
 
     renderParams->OnCanvasDrawingSurfaceChange(targetParams);
-    EXPECT_EQ(targetParams->canvasDrawingNodeSurfaceChanged_, true);
-    EXPECT_EQ(targetParams->surfaceParams_.width, renderParams->surfaceParams_.width);
-    EXPECT_EQ(targetParams->surfaceParams_.height, renderParams->surfaceParams_.height);
-    EXPECT_FALSE(renderParams->canvasDrawingNodeSurfaceChanged_);
+    EXPECT_EQ(targetParams->extendedInfo_.canvasDrawingNodeSurfaceChanged, true);
+    EXPECT_EQ(targetParams->extendedInfo_.surfaceParams.width, renderParams->extendedInfo_.surfaceParams.width);
+    EXPECT_EQ(targetParams->extendedInfo_.surfaceParams.height, renderParams->extendedInfo_.surfaceParams.height);
+    EXPECT_FALSE(renderParams->extendedInfo_.canvasDrawingNodeSurfaceChanged);
 }
 
 /**
@@ -612,7 +613,7 @@ HWTEST_F(RSRenderParamsTest, GetCanvasDrawingSurfaceChanged_001, TestSize.Level2
     std::unique_ptr<RSRenderParams> target = std::make_unique<RSRenderParams>(id);
     RSRenderParams params(id);
     auto renderParams = static_cast<RSRenderParams*>(target.get());
-    renderParams->canvasDrawingNodeSurfaceChanged_ = false;
+    renderParams->extendedInfo_.canvasDrawingNodeSurfaceChanged = false;
 
     EXPECT_FALSE(renderParams->GetCanvasDrawingSurfaceChanged());
 }
@@ -630,10 +631,10 @@ HWTEST_F(RSRenderParamsTest, SetForegroundFilterCache_001, TestSize.Level2)
     RSRenderParams params(id);
     auto renderParams = static_cast<RSRenderParams*>(target.get());
     renderParams->needSync_ = false;
-    renderParams->foregroundFilterCache_ = std::make_shared<RSFilter>(); // type_(FilterType::NONE)
+    renderParams->extendedInfo_.foregroundFilterCache = std::make_shared<RSFilter>(); // type_(FilterType::NONE)
     auto foregroundFilterCache = std::make_shared<RSFilter>();
     foregroundFilterCache->type_ = RSFilter::FilterType::BLUR;
-    EXPECT_NE(foregroundFilterCache, renderParams->foregroundFilterCache_);
+    EXPECT_NE(foregroundFilterCache, renderParams->extendedInfo_.foregroundFilterCache);
 
     renderParams->SetForegroundFilterCache(foregroundFilterCache);
     EXPECT_TRUE(renderParams->needSync_);
@@ -651,11 +652,11 @@ HWTEST_F(RSRenderParamsTest, GetCanvasDrawingSurfaceParams_001, TestSize.Level2)
     std::unique_ptr<RSRenderParams> target = std::make_unique<RSRenderParams>(id);
     RSRenderParams params(id);
     auto renderParams = static_cast<RSRenderParams*>(target.get());
-    renderParams->surfaceParams_.height = 2;
-    renderParams->surfaceParams_.width = 3;
+    renderParams->extendedInfo_.surfaceParams.height = 2;
+    renderParams->extendedInfo_.surfaceParams.width = 3;
     auto surfaceParams = renderParams->GetCanvasDrawingSurfaceParams();
-    EXPECT_EQ(surfaceParams.height, renderParams->surfaceParams_.height);
-    EXPECT_EQ(surfaceParams.width, renderParams->surfaceParams_.width);
+    EXPECT_EQ(surfaceParams.height, renderParams->extendedInfo_.surfaceParams.height);
+    EXPECT_EQ(surfaceParams.width, renderParams->extendedInfo_.surfaceParams.width);
 }
 
 /**
@@ -710,11 +711,11 @@ HWTEST_F(RSRenderParamsTest, SetUiFirstRootNode_001, TestSize.Level2)
     RSRenderParams params(id);
     auto renderParams = static_cast<RSRenderParams*>(target.get());
 
-    renderParams->uifirstRootNodeId_ = 0;
+    renderParams->treeInfo_.uifirstRootNodeId = 0;
     NodeId uifirstRootNodeId = 1;
     renderParams->needSync_ = false;
     renderParams->SetUiFirstRootNode(uifirstRootNodeId);
-    EXPECT_EQ(uifirstRootNodeId, renderParams->uifirstRootNodeId_);
+    EXPECT_EQ(uifirstRootNodeId, renderParams->treeInfo_.uifirstRootNodeId);
     EXPECT_TRUE(renderParams->needSync_);
 }
 
@@ -765,5 +766,56 @@ HWTEST_F(RSRenderParamsTest, SetNeedSwapBuffer, TestSize.Level2)
     renderParams->SetNeedSwapBuffer(true);
     EXPECT_TRUE(renderParams->GetNeedSwapBuffer());
     EXPECT_TRUE(renderParams->needSync_);
+}
+
+/**
+ * @tc.name: OnSync003
+ * @tc.desc: Test function OnSync
+ * @tc.type:FUNC
+ * @tc.require: issueICFBG0
+ */
+HWTEST_F(RSRenderParamsTest, OnSync003, TestSize.Level1)
+{
+    constexpr NodeId id = TestSrc::limitNumber::Uint64[5];
+    std::unique_ptr<RSRenderParams> sourceParams = std::make_unique<RSRenderParams>(id);
+    std::unique_ptr<RSRenderParams> targetParams = std::make_unique<RSRenderParams>(id);
+
+    sourceParams->baseInfo_.alpha = 2.0f;
+    sourceParams->geometryInfo_.absRotation = 2.0f;
+    sourceParams->geometryInfo_.frameGravity = Gravity::TOP;
+    sourceParams->treeInfo_.childHasVisibleEffect = true;
+    sourceParams->extendedInfo_.hdrBrightness = 2.0f;
+
+    // Sync with dirty type being fasle.
+    sourceParams->dirtyType_.reset();
+    sourceParams->OnSync(targetParams);
+    EXPECT_FALSE(sourceParams->baseInfo_.alpha == targetParams->baseInfo_.alpha);
+    EXPECT_FALSE(sourceParams->geometryInfo_.absRotation == targetParams->geometryInfo_.absRotation);
+    EXPECT_FALSE(sourceParams->geometryInfo_.frameGravity == targetParams->geometryInfo_.frameGravity);
+    EXPECT_FALSE(sourceParams->treeInfo_.childHasVisibleEffect == targetParams->treeInfo_.childHasVisibleEffect);
+    EXPECT_FALSE(sourceParams->extendedInfo_.hdrBrightness == targetParams->extendedInfo_.hdrBrightness);
+
+    // Sync with dirty type being true.
+    sourceParams->dirtyType_.set();
+    sourceParams->OnSync(targetParams);
+    EXPECT_EQ(sourceParams->baseInfo_.alpha, targetParams->baseInfo_.alpha);
+    EXPECT_EQ(sourceParams->geometryInfo_.absRotation, targetParams->geometryInfo_.absRotation);
+    EXPECT_EQ(sourceParams->geometryInfo_.frameGravity, targetParams->geometryInfo_.frameGravity);
+    EXPECT_EQ(sourceParams->treeInfo_.childHasVisibleEffect, targetParams->treeInfo_.childHasVisibleEffect);
+    EXPECT_EQ(sourceParams->extendedInfo_.hdrBrightness, targetParams->extendedInfo_.hdrBrightness);
+}
+
+/**
+ * @tc.name: GetDirtyType
+ * @tc.desc: Test function GetDirtyType
+ * @tc.type:FUNC
+ * @tc.require: issueICFBG0
+ */
+HWTEST_F(RSRenderParamsTest, GetDirtyType, TestSize.Level1)
+{
+    constexpr NodeId id = TestSrc::limitNumber::Uint64[5];
+    std::unique_ptr<RSRenderParams> params = std::make_unique<RSRenderParams>(id);
+    params->SetDirtyType(RSRenderParamsDirtyType::BASE_INFO_DIRTY);
+    EXPECT_EQ(params->GetDirtyType(), RSRenderParamsDirtyType::BASE_INFO_DIRTY);
 }
 } // namespace OHOS::Rosen

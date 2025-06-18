@@ -34,6 +34,80 @@
 
 namespace OHOS::Rosen {
 class RSSurfaceRenderNode;
+
+struct RSWindowInfo {
+    bool isMainWindow = false;
+    bool isLeashWindow = false;
+    bool isAppWindow = false;
+    void SetWindowInfo(bool isMain, bool isLeash, bool isApp)
+    {
+        isMainWindow = isMain;
+        isLeashWindow = isLeash;
+        isAppWindow = isApp;
+    }
+};
+
+struct RSSurfaceBaseInfo {
+    std::string name= "";
+    std::string bundleName= "";
+    RSSurfaceNodeType rsSurfaceNodeType = RSSurfaceNodeType::DEFAULT;
+    SelfDrawingNodeType selfDrawingType = SelfDrawingNodeType::DEFAULT;
+    RSWindowInfo windowInfo;
+    LeashPersistentId leashPersistentId = INVALID_LEASH_PERSISTENTID;
+    float alpha = 0;
+    bool isTransparent = false;
+    bool isSpherizeValid = false;
+    bool isAttractionValid = false;
+    bool needBilinearInterpolation = false;
+    bool animateState = false;
+    bool isOutOfScreen = false;
+    bool isRotating = false;
+    bool isSubSurfaceNode = false;
+    bool isGlobalPositionEnabled = false;
+    bool isSkipDraw = false;
+    bool needOffscreen = false;
+    Color backgroundColor = RgbPalette::Transparent();
+};
+
+struct RSSurfaceTreeInfo {
+    RSRenderNode::WeakPtr ancestorDisplayNode;
+    DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr ancestorDisplayDrawable;
+    DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr clonedNodeRenderDrawable;
+    DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr sourceDisplayRenderNodeDrawable;
+    bool isCrossNode = false;
+    bool isCloneNode = false;
+    bool isClonedNodeOnTheTree = false;
+    bool clonedSourceNode = false;
+    bool hasFingerprint = false;
+    bool hasSubSurfaceNodes = false;
+    std::unordered_set<NodeId> allSubSurfaceNodeIds = {};
+};
+
+struct RSSurfaceGeometryInfo {
+    RectI dstRect;
+    RectI absDrawRect;
+    RRect rrect;
+    float positionZ = 0.0f;
+    Drawing::Matrix totalMatrix;
+};
+
+struct RSSurfaceExtendedInfo {
+    bool isFixRotationByUser = false;
+    bool isInFixedRotation = false;
+    bool IsUnobscuredUIExtension = false;
+    bool isGpuOverDrawBufferOptimizeNode = false;
+    bool needCacheSurface = false;
+    bool isFrameGravityNewVersionEnabled = false;
+    bool isForceRefresh = false;
+    uint32_t apiCompatibleVersion = 0;
+    uint32_t ancoFlags = 0;
+    uint64_t tunnelLayerId = 0;
+    Rect ancoSrcCrop{};
+    Vector4f regionToBeMagnified;
+    Vector4f overDrawBufferNodeCornerRadius;
+    std::unordered_map<std::string, bool> watermarkHandles = {};
+};
+
 struct RSLayerInfo {
 #ifndef ROSEN_CROSS_PLATFORM
     GraphicIRect srcRect;
@@ -63,133 +137,285 @@ struct RSLayerInfo {
     }
 #endif
 };
+
+struct RSBufferInfo {
+#ifndef ROSEN_CROSS_PLATFORM
+    sptr<SurfaceBuffer> buffer = nullptr;
+    sptr<SurfaceBuffer> preBuffer = nullptr;
+    sptr<SyncFence> acquireFence = SyncFence::InvalidFence();
+    Rect damageRect = {0, 0, 0, 0};
+
+    // non-synchronized params
+    bool bufferSynced = true;
+
+    // Only include params that need to sync.
+    void Sync(const RSBufferInfo& other)
+    {
+        buffer = other.buffer;
+        preBuffer = other.preBuffer;
+        acquireFence = other.acquireFence;
+        damageRect = other.damageRect;
+        bufferSynced = true;
+    }
+#endif
+};
+
+struct RSUifirstInfo {
+    MultiThreadCacheType uiFirstFlag = MultiThreadCacheType::NONE;
+    NodeId uifirstUseStarting = INVALID_NODEID;
+    Gravity uiFirstFrameGravity = Gravity::TOP_LEFT;
+    RectI screenRect;
+    bool uiFirstParentFlag = false;
+    bool surfaceCacheContentStatic = false;
+    bool subHighPriorityType = false;
+
+    // non-synchronized params
+    bool preSurfaceCacheContentStatic = false;
+
+    // Only include params that need to sync.
+    void Sync(const RSUifirstInfo& other)
+    {
+        uiFirstFlag = other.uiFirstFlag;
+        uifirstUseStarting = other.uifirstUseStarting;
+        uiFirstFrameGravity = other.uiFirstFrameGravity;
+        screenRect = other.screenRect;
+        uiFirstParentFlag = other.uiFirstParentFlag;
+        surfaceCacheContentStatic = other.surfaceCacheContentStatic;
+        subHighPriorityType = other.subHighPriorityType;
+    }
+};
+
+struct RSHwcInfo {
+    bool isHardwareEnabled = false;
+    bool isHwcEnabledBySolidLayer = false;
+    bool isLastFrameHardwareEnabled = false;
+    bool needMakeImage = false;
+    bool isHardCursor = false;
+    Color solidLayerColor = RgbPalette::Transparent();
+};
+
+struct RSDrmInfo {
+    std::vector<float> drmCornerRadiusInfo;
+    bool isForceDisableClipHoleForDRM = false;
+    bool isHwcGlobalPositionEnabled = false;
+    bool isHwcCrossNode = false;
+
+    // non-synchronized params
+    int32_t offsetX = 0;
+    int32_t offsetY = 0;
+    float rogWidthRatio = 1.0f;
+
+    // Only include params that need to sync.
+    void Sync(const RSDrmInfo& other)
+    {
+        drmCornerRadiusInfo = other.drmCornerRadiusInfo;
+        isForceDisableClipHoleForDRM = other.isForceDisableClipHoleForDRM;
+        isHwcGlobalPositionEnabled = other.isHwcGlobalPositionEnabled;
+        isHwcCrossNode = other.isHwcCrossNode;
+    }
+};
+
+struct RSColorInfo {
+    // color temperature
+    std::vector<float> layerLinearMatrix; // matrix for linear colorspace
+    bool hasMetadata = false; // SDR with metadata
+};
+
+struct RSHdrInfo {
+    bool hasHdrPresent = false;
+    float sdrNit = 500.0f; // default sdrNit
+    float displayNit = 500.0f; // default displayNit
+    float brightnessRatio = 1.0f; // 1.0f means no discount.
+    bool colorFollow = false;
+};
+
+struct RSPartialRenderInfo {
+    Drawing::Matrix dirtyRegionMatrix;
+    RectI oldDirtyInSurface;
+    RectI childrenDirtyRect;
+    Occlusion::Region transparentRegion;
+    Occlusion::Region roundedCornerRegion;
+    Occlusion::Region opaqueRegion;
+    Occlusion::Region visibleRegion;
+    Occlusion::Region visibleRegionInVirtual;
+    bool isParentScaling = false;
+    bool isSubTreeDirty = false;
+    bool occlusionVisible = false;
+    bool isLeashWindowVisibleRegionEmpty = false;
+    bool isOcclusionCullingOn = false;
+    bool isOccludedByFilterCache = false;
+    bool isBufferFlushed = false;
+    int64_t stencilVal = -1;
+    std::vector<NodeId> visibleFilterChild;
+    std::unordered_map<NodeId, Drawing::Matrix> crossNodeSkipDisplayConversionMatrices = {};
+    std::unordered_set<NodeId> culledNodes;
+    std::unordered_set<NodeId> culledEntireSubtree;
+
+    // non-synchronized params
+    // if current surfaceNode has filter cache to occlude the back surfaceNode
+    bool isFilterCacheFullyCovered = false;
+
+    // Only include params that need to sync.
+    void Sync(const RSPartialRenderInfo& other)
+    {
+        dirtyRegionMatrix = other.dirtyRegionMatrix;
+        oldDirtyInSurface = other.oldDirtyInSurface;
+        childrenDirtyRect = other.childrenDirtyRect;
+        transparentRegion = other.transparentRegion;
+        roundedCornerRegion = other.roundedCornerRegion;
+        opaqueRegion = other.opaqueRegion;
+        visibleRegion = other.visibleRegion;
+        visibleRegionInVirtual = other.visibleRegionInVirtual;
+        isParentScaling = other.isParentScaling;
+        isSubTreeDirty = other.isSubTreeDirty;
+        occlusionVisible = other.occlusionVisible;
+        isLeashWindowVisibleRegionEmpty = other.isLeashWindowVisibleRegionEmpty;
+        isOcclusionCullingOn = other.isOcclusionCullingOn;
+        isOccludedByFilterCache = other.isOccludedByFilterCache;
+        isBufferFlushed = other.isBufferFlushed;
+        stencilVal = other.stencilVal;
+        visibleFilterChild = other.visibleFilterChild;
+        crossNodeSkipDisplayConversionMatrices = other.crossNodeSkipDisplayConversionMatrices;
+        culledNodes = std::move(other.culledNodes);
+        culledEntireSubtree = std::move(other.culledEntireSubtree);
+    }
+};
+
 class RSB_EXPORT RSSurfaceRenderParams : public RSRenderParams {
 public:
     explicit RSSurfaceRenderParams(NodeId id);
     ~RSSurfaceRenderParams() override = default;
     inline bool IsMainWindowType() const
     {
-        return isMainWindowType_;
+        return baseInfo_.windowInfo.isMainWindow;
     }
     inline bool IsLeashWindow() const override
     {
-        return isLeashWindow_;
+        return baseInfo_.windowInfo.isLeashWindow;
     }
     bool IsAppWindow() const override
     {
-        return isAppWindow_;
+        return baseInfo_.windowInfo.isAppWindow;
+    }
+    void SetWindowInfo(bool isMainWindow, bool isLeashWindow, bool isAppWindow)
+    {
+        baseInfo_.windowInfo.SetWindowInfo(isMainWindow, isLeashWindow, isAppWindow);
+        dirtyType_.set(RSRenderParamsDirtyType::SURFACE_BASE_INFO_DIRTY);
     }
     RSSurfaceNodeType GetSurfaceNodeType() const
     {
-        return rsSurfaceNodeType_;
+        return baseInfo_.rsSurfaceNodeType;
     }
     SelfDrawingNodeType GetSelfDrawingNodeType() const
     {
-        return selfDrawingType_;
+        return baseInfo_.selfDrawingType;
     }
     void SetAncestorDisplayNode(const RSRenderNode::WeakPtr& ancestorDisplayNode)
     {
-        ancestorDisplayNode_ = ancestorDisplayNode;
+        treeInfo_.ancestorDisplayNode = ancestorDisplayNode;
         auto node = ancestorDisplayNode.lock();
-        ancestorDisplayDrawable_ = node ? node->GetRenderDrawable() : nullptr;
+        treeInfo_.ancestorDisplayDrawable = node ? node->GetRenderDrawable() : nullptr;
+        dirtyType_.set(RSRenderParamsDirtyType::SURFACE_TREE_INFO_DIRTY);
     }
 
     RSRenderNode::WeakPtr GetAncestorDisplayNode() const
     {
-        return ancestorDisplayNode_;
+        return treeInfo_.ancestorDisplayNode;
     }
     DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr GetAncestorDisplayDrawable() const
     {
-        return ancestorDisplayDrawable_;
+        return treeInfo_.ancestorDisplayDrawable;
     }
 
     float GetAlpha() const
     {
-        return alpha_;
+        return baseInfo_.alpha;
     }
     bool IsClonedNodeOnTheTree() const
     {
-        return isClonedNodeOnTheTree_;
+        return treeInfo_.isClonedNodeOnTheTree;
     }
     bool IsCrossNode() const
     {
-        return isCrossNode_;
+        return treeInfo_.isCrossNode;
     }
     bool IsSpherizeValid() const
     {
-        return isSpherizeValid_;
+        return baseInfo_.isSpherizeValid;
     }
     bool IsAttractionValid() const
     {
-        return isAttractionValid_;
+        return baseInfo_.isAttractionValid;
     }
     bool NeedBilinearInterpolation() const
     {
-        return needBilinearInterpolation_;
+        return baseInfo_.needBilinearInterpolation;
     }
     const Color& GetBackgroundColor() const
     {
-        return backgroundColor_;
+        return baseInfo_.backgroundColor;
     }
     const RectI& GetAbsDrawRect() const override
     {
-        return absDrawRect_;
+        return geometryInfo_.absDrawRect;
     }
     const RRect& GetRRect() const
     {
-        return rrect_;
+        return geometryInfo_.rrect;
     }
     bool GetAnimateState() const
     {
-        return animateState_;
+        return baseInfo_.animateState;
     }
     void SetStencilVal(int64_t stencilVal)
     {
-        stencilVal_ = stencilVal;
+        partialRenderInfo_.stencilVal = stencilVal;
+        dirtyType_.set(RSRenderParamsDirtyType::PARTIAL_RENDER_INFO_DIRTY);
     }
     int64_t GetStencilVal() const
     {
-        return stencilVal_;
+        return partialRenderInfo_.stencilVal;
     }
     void SetOffsetX(int32_t offsetX)
     {
-        offsetX_ = offsetX;
+        drmInfo_.offsetX = offsetX;
     }
     int32_t GetOffsetX() const
     {
-        return offsetX_;
+        return drmInfo_.offsetX;
     }
     void SetOffsetY(int32_t offsetY)
     {
-        offsetY_ = offsetY;
+        drmInfo_.offsetY = offsetY;
     }
     int32_t GetOffsetY() const
     {
-        return offsetY_;
+        return drmInfo_.offsetY;
     }
     void SetRogWidthRatio(float rogWidthRatio)
     {
-        rogWidthRatio_ = rogWidthRatio;
+        drmInfo_.rogWidthRatio = rogWidthRatio;
     }
     float GetRogWidthRatio() const
     {
-        return rogWidthRatio_;
+        return drmInfo_.rogWidthRatio;
     }
     void SetIsOutOfScreen(bool isOutOfScreen)
     {
-        if (isOutOfScreen_ == isOutOfScreen) {
+        if (baseInfo_.isOutOfScreen == isOutOfScreen) {
             return;
         }
-        isOutOfScreen_ = isOutOfScreen;
+        baseInfo_.isOutOfScreen = isOutOfScreen;
         needSync_ = true;
+        dirtyType_.set(RSRenderParamsDirtyType::SURFACE_BASE_INFO_DIRTY);
     }
     bool GetIsOutOfScreen()
     {
-        return isOutOfScreen_;
+        return baseInfo_.isOutOfScreen;
     }
     bool GetIsRotating() const
     {
-        return isRotating_;
+        return baseInfo_.isRotating;
     }
     RSSpecialLayerManager& GetMultableSpecialLayerMgr()
     {
@@ -215,17 +441,17 @@ public:
 
     LeashPersistentId GetLeashPersistentId() const
     {
-        return leashPersistentId_;
+        return baseInfo_.leashPersistentId;
     }
 
     std::string GetName() const
     {
-        return name_;
+        return baseInfo_.name;
     }
 
     std::string GetBundleName() const
     {
-        return bundleName_;
+        return baseInfo_.bundleName;
     }
 
     // [Attention] The function only used for unlocking screen for PC currently
@@ -233,75 +459,88 @@ public:
 
     void SetLeashWindowVisibleRegionEmptyParam(bool isLeashWindowVisibleRegionEmpty)
     {
-        if (isLeashWindowVisibleRegionEmpty_ == isLeashWindowVisibleRegionEmpty) {
+        if (partialRenderInfo_.isLeashWindowVisibleRegionEmpty == isLeashWindowVisibleRegionEmpty) {
             return;
         }
-        isLeashWindowVisibleRegionEmpty_ = isLeashWindowVisibleRegionEmpty;
+        partialRenderInfo_.isLeashWindowVisibleRegionEmpty = isLeashWindowVisibleRegionEmpty;
         needSync_ = true;
+        dirtyType_.set(RSRenderParamsDirtyType::PARTIAL_RENDER_INFO_DIRTY);
     }
 
     bool GetLeashWindowVisibleRegionEmptyParam() const
     {
-        return isLeashWindowVisibleRegionEmpty_;
+        return partialRenderInfo_.isLeashWindowVisibleRegionEmpty;
     }
 
     bool SetUifirstNodeEnableParam(MultiThreadCacheType isUifirst)
     {
-        if (uiFirstFlag_ == isUifirst) {
+        if (uifirstInfo_.uiFirstFlag == isUifirst) {
             return false;
         }
-        uiFirstFlag_ = isUifirst;
+        uifirstInfo_.uiFirstFlag = isUifirst;
         needSync_ = true;
+        dirtyType_.set(RSRenderParamsDirtyType::UI_FIRST_INFO_DIRTY);
         return true;
     }
 
     MultiThreadCacheType GetUifirstNodeEnableParam() const
     {
-        return uiFirstFlag_;
+        return uifirstInfo_.uiFirstFlag;
     }
 
     void SetIsParentUifirstNodeEnableParam(bool isUifirstParent)
     {
-        if (uiFirstParentFlag_ == isUifirstParent) {
+        if (uifirstInfo_.uiFirstParentFlag == isUifirstParent) {
             return;
         }
-        uiFirstParentFlag_ = isUifirstParent;
+        uifirstInfo_.uiFirstParentFlag = isUifirstParent;
         needSync_ = true;
+        dirtyType_.set(RSRenderParamsDirtyType::UI_FIRST_INFO_DIRTY);
     }
 
     void SetUifirstUseStarting(NodeId id)
     {
-        if (uifirstUseStarting_ == id) {
+        if (uifirstInfo_.uifirstUseStarting == id) {
             return;
         }
-        uifirstUseStarting_ = id;
+        uifirstInfo_.uifirstUseStarting = id;
         needSync_ = true;
+        dirtyType_.set(RSRenderParamsDirtyType::UI_FIRST_INFO_DIRTY);
     }
 
     NodeId GetUifirstUseStarting() const
     {
-        return uifirstUseStarting_;
+        return uifirstInfo_.uifirstUseStarting;
     }
 
     void SetUifirstChildrenDirtyRectParam(const RectI& rect)
     {
-        childrenDirtyRect_ = rect;
+        partialRenderInfo_.childrenDirtyRect = rect;
         needSync_ = true;
+        dirtyType_.set(RSRenderParamsDirtyType::PARTIAL_RENDER_INFO_DIRTY);
     }
 
     RectI& GetUifirstChildrenDirtyRectParam()
     {
-        return childrenDirtyRect_;
+        return partialRenderInfo_.childrenDirtyRect;
     }
     const RectI& GetDstRect() const
     {
-        return dstRect_;
+        return geometryInfo_.dstRect;
     }
 
-    void SetAncoSrcCrop(const Rect& srcCrop) { ancoSrcCrop_ = srcCrop; }
-    const Rect& GetAncoSrcCrop() const { return ancoSrcCrop_; }
-    void SetAncoFlags(const uint32_t ancoFlags) { ancoFlags_ = ancoFlags; }
-    uint32_t GetAncoFlags() const { return ancoFlags_; }
+    void SetAncoSrcCrop(const Rect& srcCrop)
+    {
+        extendedInfo_.ancoSrcCrop = srcCrop;
+        dirtyType_.set(RSRenderParamsDirtyType::SURFACE_EXTENDED_INFO_DIRTY);
+    }
+    const Rect& GetAncoSrcCrop() const { return extendedInfo_.ancoSrcCrop; }
+    void SetAncoFlags(const uint32_t ancoFlags)
+    {
+        extendedInfo_.ancoFlags = ancoFlags;
+        dirtyType_.set(RSRenderParamsDirtyType::SURFACE_EXTENDED_INFO_DIRTY);
+    }
+    uint32_t GetAncoFlags() const { return extendedInfo_.ancoFlags; }
 
     void SetSurfaceCacheContentStatic(bool contentStatic, bool lastFrameSynced);
     bool GetSurfaceCacheContentStatic() const;
@@ -314,21 +553,22 @@ public:
 
     bool GetParentUifirstNodeEnableParam()
     {
-        return uiFirstParentFlag_;
+        return uifirstInfo_.uiFirstParentFlag;
     }
 
     void SetUIFirstFrameGravity(Gravity gravity)
     {
-        if (uiFirstFrameGravity_ == gravity) {
+        if (uifirstInfo_.uiFirstFrameGravity == gravity) {
             return;
         }
-        uiFirstFrameGravity_ = gravity;
+        uifirstInfo_.uiFirstFrameGravity = gravity;
         needSync_ = true;
+        dirtyType_.set(RSRenderParamsDirtyType::UI_FIRST_INFO_DIRTY);
     }
 
     Gravity GetUIFirstFrameGravity() const
     {
-        return uiFirstFrameGravity_;
+        return uifirstInfo_.uiFirstFrameGravity;
     }
 
     RectI GetScreenRect() const;
@@ -432,11 +672,11 @@ public:
     const Rect& GetBufferDamage() const override;
     inline void SetBufferSynced(bool bufferSynced)
     {
-        bufferSynced_ = bufferSynced;
+        bufferInfo_.bufferSynced = bufferSynced;
     }
     bool IsBufferSynced() const
     {
-        return bufferSynced_;
+        return bufferInfo_.bufferSynced;
     }
 #endif
 
@@ -444,12 +684,13 @@ public:
 
     void SetRoundedCornerRegion(const Occlusion::Region& roundedCornerRegion)
     {
-        roundedCornerRegion_ = roundedCornerRegion;
+        partialRenderInfo_.roundedCornerRegion = roundedCornerRegion;
+        dirtyType_.set(RSRenderParamsDirtyType::PARTIAL_RENDER_INFO_DIRTY);
     }
 
     const Occlusion::Region& GetRoundedCornerRegion() const
     {
-        return roundedCornerRegion_;
+        return partialRenderInfo_.roundedCornerRegion;
     }
 
     // DFX
@@ -460,16 +701,17 @@ public:
 
     void SetNeedOffscreen(bool needOffscreen)
     {
-        if (needOffscreen_ == needOffscreen) {
+        if (baseInfo_.needOffscreen == needOffscreen) {
             return;
         }
-        needOffscreen_ = needOffscreen;
+        baseInfo_.needOffscreen = needOffscreen;
         needSync_ = true;
+        dirtyType_.set(RSRenderParamsDirtyType::SURFACE_BASE_INFO_DIRTY);
     }
 
     bool GetNeedOffscreen() const
     {
-        return RSSystemProperties::GetSurfaceOffscreenEnadbled() ? needOffscreen_ : false;
+        return RSSystemProperties::GetSurfaceOffscreenEnadbled() ? baseInfo_.needOffscreen : false;
     }
 
     void SetLayerCreated(bool layerCreated) override
@@ -483,23 +725,25 @@ public:
     }
     void SetTotalMatrix(const Drawing::Matrix& totalMatrix) override
     {
-        if (totalMatrix_ == totalMatrix) {
+        if (geometryInfo_.totalMatrix == totalMatrix) {
             return;
         }
-        totalMatrix_ = totalMatrix;
+        geometryInfo_.totalMatrix = totalMatrix;
         needSync_ = true;
+        dirtyType_.set(RSRenderParamsDirtyType::SURFACE_GEOMETRY_INFO_DIRTY);
     }
     const Drawing::Matrix& GetTotalMatrix() override
     {
-        return totalMatrix_;
+        return geometryInfo_.totalMatrix;
     }
     void SetFingerprint(bool hasFingerprint) override
     {
-        if (hasFingerprint_ == hasFingerprint) {
+        if (treeInfo_.hasFingerprint == hasFingerprint) {
             return;
         }
-        hasFingerprint_ = hasFingerprint;
+        treeInfo_.hasFingerprint = hasFingerprint;
         needSync_ = true;
+        dirtyType_.set(RSRenderParamsDirtyType::SURFACE_TREE_INFO_DIRTY);
     }
     bool GetFingerprint() override {
         return false;
@@ -507,128 +751,137 @@ public:
 
     void SetCornerRadiusInfoForDRM(const std::vector<float>& drmCornerRadiusInfo)
     {
-        if (drmCornerRadiusInfo_ == drmCornerRadiusInfo) {
+        if (drmInfo_.drmCornerRadiusInfo == drmCornerRadiusInfo) {
             return;
         }
-        drmCornerRadiusInfo_ = drmCornerRadiusInfo;
+        drmInfo_.drmCornerRadiusInfo = drmCornerRadiusInfo;
         needSync_ = true;
+        dirtyType_.set(RSRenderParamsDirtyType::DRM_INFO_DIRTY);
     }
 
     void SetForceDisableClipHoleForDRM(bool isForceDisable)
     {
-        if (isForceDisableClipHoleForDRM_ == isForceDisable) {
+        if (drmInfo_.isForceDisableClipHoleForDRM == isForceDisable) {
             return;
         }
-        isForceDisableClipHoleForDRM_ = isForceDisable;
+        drmInfo_.isForceDisableClipHoleForDRM = isForceDisable;
         needSync_ = true;
+        dirtyType_.set(RSRenderParamsDirtyType::DRM_INFO_DIRTY);
     }
 
     bool GetForceDisableClipHoleForDRM() const
     {
-        return isForceDisableClipHoleForDRM_;
+        return drmInfo_.isForceDisableClipHoleForDRM;
     }
 
     const std::vector<float>& GetCornerRadiusInfoForDRM() const
     {
-        return drmCornerRadiusInfo_;
+        return drmInfo_.drmCornerRadiusInfo;
     }
 
     void SetHDRPresent(bool hasHdrPresent)
     {
-        if (hasHdrPresent_ == hasHdrPresent) {
+        if (hdrInfo_.hasHdrPresent == hasHdrPresent) {
             return;
         }
-        hasHdrPresent_ = hasHdrPresent;
+        hdrInfo_.hasHdrPresent = hasHdrPresent;
         needSync_ = true;
+        dirtyType_.set(RSRenderParamsDirtyType::HDR_INFO_DIRTY);
     }
 
     bool GetHDRPresent() const
     {
-        return hasHdrPresent_;
+        return hdrInfo_.hasHdrPresent;
     }
 
     void SetSdrNit(float sdrNit)
     {
-        if (ROSEN_EQ(sdrNit_, sdrNit)) {
+        if (ROSEN_EQ(hdrInfo_.sdrNit, sdrNit)) {
             return;
         }
-        sdrNit_ = sdrNit;
+        hdrInfo_.sdrNit = sdrNit;
         needSync_ = true;
+        dirtyType_.set(RSRenderParamsDirtyType::HDR_INFO_DIRTY);
     }
 
     float GetSdrNit() const
     {
-        return sdrNit_;
+        return hdrInfo_.sdrNit;
     }
 
     void SetColorFollow(bool colorFollow)
     {
-        if (colorFollow_ == colorFollow) {
+        if (hdrInfo_.colorFollow == colorFollow) {
             return;
         }
-        colorFollow_ = colorFollow;
+        hdrInfo_.colorFollow = colorFollow;
         needSync_ = true;
+        dirtyType_.set(RSRenderParamsDirtyType::HDR_INFO_DIRTY);
     }
 
     bool GetColorFollow() const
     {
-        return colorFollow_;
+        return hdrInfo_.colorFollow;
     }
 
     void SetDisplayNit(float displayNit)
     {
-        if (ROSEN_EQ(displayNit_, displayNit)) {
+        if (ROSEN_EQ(hdrInfo_.displayNit, displayNit)) {
             return;
         }
-        displayNit_ = displayNit;
+        hdrInfo_.displayNit = displayNit;
         needSync_ = true;
+        dirtyType_.set(RSRenderParamsDirtyType::HDR_INFO_DIRTY);
     }
 
     float GetDisplayNit() const
     {
-        return displayNit_;
+        return hdrInfo_.displayNit;
     }
 
     void SetBrightnessRatio(float brightnessRatio)
     {
-        if (ROSEN_EQ(brightnessRatio_, brightnessRatio)) {
+        if (ROSEN_EQ(hdrInfo_.brightnessRatio, brightnessRatio)) {
             return;
         }
-        brightnessRatio_ = brightnessRatio;
+        hdrInfo_.brightnessRatio = brightnessRatio;
         needSync_ = true;
+        dirtyType_.set(RSRenderParamsDirtyType::HDR_INFO_DIRTY);
     }
 
     float GetBrightnessRatio() const
     {
-        return brightnessRatio_;
+        return hdrInfo_.brightnessRatio;
     }
 
     void SetLayerLinearMatrix(const std::vector<float>& layerLinearMatrix)
     {
-        if (layerLinearMatrix_ == layerLinearMatrix) {
+        if (colorInfo_.layerLinearMatrix == layerLinearMatrix) {
             return;
         }
-        layerLinearMatrix_ = layerLinearMatrix;
+        colorInfo_.layerLinearMatrix = layerLinearMatrix;
         needSync_ = true;
+        dirtyType_.set(RSRenderParamsDirtyType::COLOR_INFO_DIRTY);
     }
 
     std::vector<float> GetLayerLinearMatrix() const
     {
-        return layerLinearMatrix_;
+        return colorInfo_.layerLinearMatrix;
     }
 
     void SetSdrHasMetadata(bool hasMetadata)
     {
-        if (hasMetadata_ == hasMetadata) {
+        if (colorInfo_.hasMetadata == hasMetadata) {
             return;
         }
-        hasMetadata_ = hasMetadata;
+        colorInfo_.hasMetadata = hasMetadata;
         needSync_ = true;
+        dirtyType_.set(RSRenderParamsDirtyType::COLOR_INFO_DIRTY);
     }
 
     bool GetSdrHasMetadata() const
     {
-        return hasMetadata_;
+        return colorInfo_.hasMetadata;
     }
 
     // [Attention] The function only used for unlocking screen for PC currently
@@ -636,266 +889,163 @@ public:
 
     bool GetIsHwcEnabledBySolidLayer() const
     {
-        return isHwcEnabledBySolidLayer_;
+        return hwcInfo_.isHwcEnabledBySolidLayer;
     }
 
     void SetIsHwcEnabledBySolidLayer(bool isHwcEnabledBySolidLayer)
     {
-        isHwcEnabledBySolidLayer_ = isHwcEnabledBySolidLayer;
+        hwcInfo_.isHwcEnabledBySolidLayer = isHwcEnabledBySolidLayer;
+        dirtyType_.set(RSRenderParamsDirtyType::HWC_INFO_DIRTY);
     }
 
-    Color GetSolidLayerColor() const { return solidLayerColor_; }
-    void SetSolidLayerColor(const Color& solidLayerColor) { solidLayerColor_ = solidLayerColor; }
+    Color GetSolidLayerColor() const { return hwcInfo_.solidLayerColor; }
+    void SetSolidLayerColor(const Color& solidLayerColor)
+    {
+        hwcInfo_.solidLayerColor = solidLayerColor;
+        dirtyType_.set(RSRenderParamsDirtyType::HWC_INFO_DIRTY);
+    }
 
     void SetNeedCacheSurface(bool needCacheSurface);
     bool GetNeedCacheSurface() const;
     inline bool HasSubSurfaceNodes() const
     {
-        return hasSubSurfaceNodes_;
+        return treeInfo_.hasSubSurfaceNodes;
     }
     const std::unordered_set<NodeId>& GetAllSubSurfaceNodeIds() const
     {
-        return allSubSurfaceNodeIds_;
+        return treeInfo_.allSubSurfaceNodeIds;
     }
     const std::unordered_map<NodeId, Drawing::Matrix>& GetCrossNodeSkipDisplayConversionMatrix() const
     {
-        return crossNodeSkipDisplayConversionMatrices_;
+        return partialRenderInfo_.crossNodeSkipDisplayConversionMatrices;
     }
 
     void SetApiCompatibleVersion(uint32_t apiCompatibleVersion)
     {
-        if (ROSEN_EQ(apiCompatibleVersion_, apiCompatibleVersion)) {
+        if (ROSEN_EQ(extendedInfo_.apiCompatibleVersion, apiCompatibleVersion)) {
             return;
         }
-        apiCompatibleVersion_ = apiCompatibleVersion;
+        extendedInfo_.apiCompatibleVersion = apiCompatibleVersion;
         needSync_ = true;
+        dirtyType_.set(RSRenderParamsDirtyType::SURFACE_EXTENDED_INFO_DIRTY);
     }
     uint32_t GetApiCompatibleVersion() const
     {
-        return apiCompatibleVersion_;
+        return extendedInfo_.apiCompatibleVersion;
     }
 
     bool IsOcclusionCullingOn() const
     {
-        return isOcclusionCullingOn_;
+        return partialRenderInfo_.isOcclusionCullingOn;
     }
 
     std::unordered_set<NodeId> TakeCulledNodes()
     {
-        return std::move(culledNodes_);
+        return std::move(partialRenderInfo_.culledNodes);
     }
 
     const std::unordered_set<NodeId>& GetCulledNodes() const
     {
-        return culledNodes_;
+        return partialRenderInfo_.culledNodes;
     }
 
     std::unordered_set<NodeId> TakeCulledEntireSubtree()
     {
-        return std::move(culledEntireSubtree_);
+        return std::move(partialRenderInfo_.culledEntireSubtree);
     }
 
     const std::unordered_set<NodeId>& GetCulledEntireSubtree() const
     {
-        return culledEntireSubtree_;
+        return partialRenderInfo_.culledEntireSubtree;
     }
 
     // [Attention] The function only used for unlocking screen for PC currently
     bool ClonedSourceNode() const
     {
-        return clonedSourceNode_;
+        return treeInfo_.clonedSourceNode;
     }
 
     // [Attention] The function only used for unlocking screen for PC currently
     void SetIsCloned(bool isCloned)
     {
-        if (clonedSourceNode_ == isCloned) {
+        if (treeInfo_.clonedSourceNode == isCloned) {
             return;
         }
-        clonedSourceNode_ = isCloned;
+        treeInfo_.clonedSourceNode = isCloned;
         needSync_ = true;
+        dirtyType_.set(RSRenderParamsDirtyType::SURFACE_TREE_INFO_DIRTY);
     }
 
     void SetIsBufferFlushed(bool isBufferFlushed)
     {
-        if (isBufferFlushed_ == isBufferFlushed) {
+        if (partialRenderInfo_.isBufferFlushed == isBufferFlushed) {
             return;
         }
-        isBufferFlushed_ = isBufferFlushed;
+        partialRenderInfo_.isBufferFlushed = isBufferFlushed;
         needSync_ = true;
+        dirtyType_.set(RSRenderParamsDirtyType::PARTIAL_RENDER_INFO_DIRTY);
     }
 
     bool GetIsBufferFlushed() const
     {
-        return isBufferFlushed_;
+        return partialRenderInfo_.isBufferFlushed;
     }
 
     void SetIsUnobscuredUEC(bool flag)
     {
-        IsUnobscuredUIExtension_ = flag;
+        extendedInfo_.IsUnobscuredUIExtension = flag;
     }
 
     bool IsUnobscuredUIExtension() const
     {
-        return IsUnobscuredUIExtension_;
+        return extendedInfo_.IsUnobscuredUIExtension;
     }
 
     DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr GetSourceDisplayRenderNodeDrawable() const
     {
-        return sourceDisplayRenderNodeDrawable_;
+        return treeInfo_.sourceDisplayRenderNodeDrawable;
     }
 
     bool IsAbilityMagnificationNode()
     {
-        return rsSurfaceNodeType_ == RSSurfaceNodeType::ABILITY_MAGNIFICATION_NODE;
+        return baseInfo_.rsSurfaceNodeType == RSSurfaceNodeType::ABILITY_MAGNIFICATION_NODE;
     }
 
     const Vector4f& GetRegionToBeMagnified() const
     {
-        return regionToBeMagnified_;
+        return extendedInfo_.regionToBeMagnified;
     }
 
     void SetFrameGravityNewVersionEnabled(bool isEnabled);
     bool GetFrameGravityNewVersionEnabled() const;
 
 private:
-    bool isMainWindowType_ = false;
-    bool isLeashWindow_ = false;
-    bool isAppWindow_ = false;
-    RSSurfaceNodeType rsSurfaceNodeType_ = RSSurfaceNodeType::DEFAULT;
-    SelfDrawingNodeType selfDrawingType_ = SelfDrawingNodeType::DEFAULT;
-    RSRenderNode::WeakPtr ancestorDisplayNode_;
-    DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr ancestorDisplayDrawable_;
-    DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr clonedNodeRenderDrawable_;
-    DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr sourceDisplayRenderNodeDrawable_;
-
-    float alpha_ = 0;
-    bool isClonedNodeOnTheTree_ = false;
-    bool isCrossNode_ = false;
-    bool isCloneNode_ = false;
-    bool clonedSourceNode_ = false;
-    bool isTransparent_ = false;
-    bool isSpherizeValid_ = false;
-    bool isAttractionValid_ = false;
-    bool isParentScaling_ = false;
-    bool needBilinearInterpolation_ = false;
-    MultiThreadCacheType uiFirstFlag_ = MultiThreadCacheType::NONE;
-    bool uiFirstParentFlag_ = false;
-    Color backgroundColor_ = RgbPalette::Transparent();
-    bool isHwcEnabledBySolidLayer_ = false;
-    RectI screenRect_;
-    Drawing::Matrix dirtyRegionMatrix_;
-    Color solidLayerColor_ = RgbPalette::Transparent();
-
-    RectI dstRect_;
-    RectI oldDirtyInSurface_;
-    RectI childrenDirtyRect_;
-    RectI absDrawRect_;
-    RRect rrect_;
-    Rect ancoSrcCrop_{};
-    uint32_t ancoFlags_ = 0;
-    Vector4f regionToBeMagnified_;
-    NodeId uifirstUseStarting_ = INVALID_NODEID;
-    Occlusion::Region transparentRegion_;
-    Occlusion::Region roundedCornerRegion_;
-    Occlusion::Region opaqueRegion_;
-
-    bool IsUnobscuredUIExtension_ = false;
-
-    LeashPersistentId leashPersistentId_ = INVALID_LEASH_PERSISTENTID;
-
-    bool surfaceCacheContentStatic_ = false;
-    bool preSurfaceCacheContentStatic_ = false;
-    bool isSubTreeDirty_ = false;
-    float positionZ_ = 0.0f;
-    bool occlusionVisible_ = false;
-    bool isLeashWindowVisibleRegionEmpty_ = false;
-    Occlusion::Region visibleRegion_;
-    Occlusion::Region visibleRegionInVirtual_;
-    bool isOccludedByFilterCache_ = false;
-    // if current surfaceNode has filter cache to occlude the back surfaceNode
-    bool isFilterCacheFullyCovered_ = false;
-    std::vector<NodeId> visibleFilterChild_;
+    RSSurfaceBaseInfo baseInfo_;
+    RSSurfaceTreeInfo treeInfo_;
+    RSSurfaceGeometryInfo geometryInfo_;
+    RSSurfaceExtendedInfo extendedInfo_;
     RSLayerInfo layerInfo_;
-#ifndef ROSEN_CROSS_PLATFORM
-    sptr<SurfaceBuffer> buffer_ = nullptr;
-    sptr<SurfaceBuffer> preBuffer_ = nullptr;
-    sptr<SyncFence> acquireFence_ = SyncFence::InvalidFence();
-    Rect damageRect_ = {0, 0, 0, 0};
-    bool bufferSynced_ = true;
-#endif
-    bool isHardwareEnabled_ = false;
-    bool needMakeImage_ = false;
-    bool isHardCursor_ = false;
-    bool isLastFrameHardwareEnabled_ = false;
-    bool subHighPriorityType_ = false;
-    bool isFixRotationByUser_ = false;
-    bool isInFixedRotation_ = false;
-    int32_t releaseInHardwareThreadTaskNum_ = 0;
-    bool animateState_ = false;
-    bool isOutOfScreen_ = false;
-    bool isRotating_ = false;
-    bool isSubSurfaceNode_ = false;
-    bool isGlobalPositionEnabled_ = false;
-    Gravity uiFirstFrameGravity_ = Gravity::TOP_LEFT;
+    RSBufferInfo bufferInfo_;
+    RSUifirstInfo uifirstInfo_;
+    RSHwcInfo hwcInfo_;
+    RSDrmInfo drmInfo_;
+    RSColorInfo colorInfo_;
+    RSHdrInfo hdrInfo_;
+    RSPartialRenderInfo partialRenderInfo_;
+    // special layer info
     RSSpecialLayerManager specialLayerManager_;
     std::unordered_map<ScreenId, std::unordered_set<NodeId>> blackListIds_ = {};
     std::set<NodeId> privacyContentLayerIds_ = {};
-    std::set<int32_t> bufferCacheSet_ = {};
-    std::string name_= "";
-    std::string bundleName_= "";
-    Vector4f overDrawBufferNodeCornerRadius_;
-    bool isGpuOverDrawBufferOptimizeNode_ = false;
-    bool isSkipDraw_ = false;
-    bool isLayerTop_ = false;
-    bool isForceRefresh_ = false;
     bool needHidePrivacyContent_ = false;
-    bool needOffscreen_ = false;
-    bool layerCreated_ = false;
+    // params to be classified
     int32_t layerSource_ = 0;
-    uint64_t tunnelLayerId_ = 0;
-    int64_t stencilVal_ = -1;
-    std::unordered_map<std::string, bool> watermarkHandles_ = {};
-    std::vector<float> drmCornerRadiusInfo_;
-    bool isForceDisableClipHoleForDRM_ = false;
-
-    int32_t offsetX_ = 0;
-    int32_t offsetY_ = 0;
-    float rogWidthRatio_ = 1.0f;
-    bool isHwcGlobalPositionEnabled_ = false;
-    bool isHwcCrossNode_ = false;
-
-    Drawing::Matrix totalMatrix_;
-    float globalAlpha_ = 1.0f;
-    bool hasFingerprint_ = false;
-    // hdr
-    bool hasHdrPresent_ = false;
-    float sdrNit_ = 500.0f; // default sdrNit
-    float displayNit_ = 500.0f; // default displayNit_
-    float brightnessRatio_ = 1.0f; // 1.0f means no discount.
-    bool colorFollow_ = false;
-
-    // color temperature
-    std::vector<float> layerLinearMatrix_; // matrix for linear colorspace
-    bool hasMetadata_ = false; // SDR with metadata
-    bool needCacheSurface_ = false;
-    
-    bool hasSubSurfaceNodes_ = false;
-    std::unordered_set<NodeId> allSubSurfaceNodeIds_ = {};
-    std::unordered_map<NodeId, Drawing::Matrix> crossNodeSkipDisplayConversionMatrices_ = {};
-
-    uint32_t apiCompatibleVersion_ = 0;
-
-    bool isOcclusionCullingOn_ = false;
-    std::unordered_set<NodeId> culledNodes_;
-    std::unordered_set<NodeId> culledEntireSubtree_;
+    bool layerCreated_ = false;
+    bool isLayerTop_ = false;
+    int32_t releaseInHardwareThreadTaskNum_ = 0;
 
     friend class RSSurfaceRenderNode;
     friend class RSUniRenderProcessor;
     friend class RSUniRenderThread;
-
-    bool isBufferFlushed_ = false;
-    bool isFrameGravityNewVersionEnabled_ = false;
 };
 } // namespace OHOS::Rosen
 #endif // RENDER_SERVICE_BASE_PARAMS_RS_SURFACE_RENDER_PARAMS_H

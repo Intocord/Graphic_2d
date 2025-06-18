@@ -254,7 +254,7 @@ HWTEST_F(RSOpincDrawCacheTest, BeforeDrawCacheProcessChildNode, TestSize.Level1)
     DrawableV2::RSOpincDrawCache opincDrawCache;
     RSRenderParams params(id);
     DrawableV2::RSOpincDrawCache::SetNodeCacheType(NodeStrategyType::CACHE_NONE);
-    params.isOpincRootFlag_ = true;
+    params.extendedInfo_.isOpincRootFlag = true;
     ASSERT_TRUE(opincDrawCache.BeforeDrawCacheProcessChildNode(params));
 
     DrawableV2::RSOpincDrawCache::SetNodeCacheType(NodeStrategyType::DDGR_OPINC_DYNAMIC);
@@ -284,7 +284,7 @@ HWTEST_F(RSOpincDrawCacheTest, BeforeDrawCacheFindRootNode, TestSize.Level1)
     opincDrawCache.BeforeDrawCacheFindRootNode(paintFilterCanvas, params, isOpincDropNodeExt);
     ASSERT_TRUE(opincDrawCache.recordState_ != NodeRecordState::RECORD_CALCULATE);
 
-    params.isOpincRootFlag_ = true;
+    params.extendedInfo_.isOpincRootFlag = true;
     params.SetCacheSize({100, 100});
     paintFilterCanvas.SetCacheType(Drawing::CacheType::ENABLED);
     opincDrawCache.BeforeDrawCacheFindRootNode(paintFilterCanvas, params, isOpincDropNodeExt);

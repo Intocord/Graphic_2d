@@ -103,14 +103,14 @@ HWTEST_F(RSDrawWindowCacheTest, DealWithCachedWindow001, TestSize.Level1)
     surfaceParams.SetUifirstNodeEnableParam(MultiThreadCacheType::NONFOCUS_WINDOW);
     ASSERT_TRUE(drawWindowCache.DealWithCachedWindow(surfaceDrawable, canvas, surfaceParams, *uniParams));
     /* OnGlobalPositionEnabled is true */
-    surfaceParams.isGlobalPositionEnabled_ = true;
+    surfaceParams.baseInfo_.isGlobalPositionEnabled = true;
     ASSERT_TRUE(drawWindowCache.DealWithCachedWindow(surfaceDrawable, canvas, surfaceParams, *uniParams));
     // To set matrix is singular matrix
     surfaceParams.matrix_.SetMatrix(1, 2, 3, 2, 4, 6, 3, 6, 9);
     ASSERT_TRUE(drawWindowCache.DealWithCachedWindow(surfaceDrawable, canvas, surfaceParams, *uniParams));
 
     // test cross-node dfx
-    surfaceParams.isCrossNode_ = true;
+    surfaceParams.treeInfo_.isCrossNode = true;
     uniParams->isCrossNodeOffscreenOn_ = CrossNodeOffScreenRenderDebugType::ENABLE_DFX;
     ASSERT_TRUE(drawWindowCache.DealWithCachedWindow(surfaceDrawable, canvas, surfaceParams, *uniParams));
 
@@ -139,35 +139,35 @@ HWTEST_F(RSDrawWindowCacheTest, DealWithCachedWindow002, TestSize.Level1)
 
     // test non-cross-node should clear cache when uifirst disabled
     RSSurfaceRenderParams surfaceParams(1);
-    surfaceParams.isCrossNode_ = false;
+    surfaceParams.treeInfo_.isCrossNode = false;
     surfaceParams.SetIsCloned(false);
     surfaceParams.SetUifirstNodeEnableParam(MultiThreadCacheType::NONE);
     ASSERT_FALSE(drawWindowCache.DealWithCachedWindow(surfaceDrawable, canvas, surfaceParams, uniParams));
     ASSERT_TRUE(drawWindowCache.image_ == nullptr);
 
     // test cross-node don't reuse cache
-    surfaceParams.isCrossNode_ = true;
+    surfaceParams.treeInfo_.isCrossNode = true;
     uniParams.SetIsMirrorScreen(true);
     uniParams.hasDisplayHdrOn_ = false;
     uniParams.SetIsFirstVisitCrossNodeDisplay(false);
     ASSERT_FALSE(drawWindowCache.DealWithCachedWindow(surfaceDrawable, canvas, surfaceParams, uniParams));
 
     // test cross-node don't reuse cache
-    surfaceParams.isCrossNode_ = true;
+    surfaceParams.treeInfo_.isCrossNode = true;
     uniParams.SetIsMirrorScreen(false);
     uniParams.hasDisplayHdrOn_ = true;
     uniParams.SetIsFirstVisitCrossNodeDisplay(false);
     ASSERT_FALSE(drawWindowCache.DealWithCachedWindow(surfaceDrawable, canvas, surfaceParams, uniParams));
 
     // test cross-node don't reuse cache
-    surfaceParams.isCrossNode_ = true;
+    surfaceParams.treeInfo_.isCrossNode = true;
     uniParams.SetIsMirrorScreen(false);
     uniParams.hasDisplayHdrOn_ = false;
     uniParams.SetIsFirstVisitCrossNodeDisplay(true);
     ASSERT_FALSE(drawWindowCache.DealWithCachedWindow(surfaceDrawable, canvas, surfaceParams, uniParams));
 
     // test invalid cache size
-    surfaceParams.isCrossNode_ = true;
+    surfaceParams.treeInfo_.isCrossNode = true;
     uniParams.SetIsMirrorScreen(false);
     uniParams.hasDisplayHdrOn_ = false;
     uniParams.SetIsFirstVisitCrossNodeDisplay(false);
@@ -222,7 +222,7 @@ HWTEST_F(RSDrawWindowCacheTest, DrawCrossNodeOffscreenDFX, TestSize.Level1)
     Drawing::Canvas drawingCanvas;
     RSPaintFilterCanvas canvas(&drawingCanvas);
     RSSurfaceRenderParams surfaceParams(1);
-    surfaceParams.isCrossNode_ = true;
+    surfaceParams.treeInfo_.isCrossNode = true;
     ASSERT_TRUE(surfaceParams.IsCrossNode());
     RSRenderThreadParams uniParams;
     uniParams.isCrossNodeOffscreenOn_ = CrossNodeOffScreenRenderDebugType::ENABLE_DFX;
