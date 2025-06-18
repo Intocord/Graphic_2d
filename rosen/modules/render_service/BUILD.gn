@@ -45,6 +45,17 @@ config("render_service_link_config") {
           "-Wl,--no-warn-symbol-ordering",
         ]
       }
+      if (graphic_2d_feature_enable_gpcp && target_cpu == "arm64") {
+        ldflags += [
+          "-flto=full",
+          "-Wl,-mllvm,--enable-gpcp",
+          "-Wl,-mllvm,--ipop-min-misses=33",
+          "-Wl,-mllvm,--prefetch-distance=150",
+          "-Wl,-mllvm,--cachemiss-profile-l1d=" + rebase_path(
+                  "${graphic_2d_feature_pgo_path}/afdo/librender_service_l1d.afdo",
+                  root_build_dir),
+        ]
+      }
     }
   }
 }
@@ -81,6 +92,18 @@ ohos_shared_library("librender_service") {
       cflags += [ "-flto=thin" ]
     }
     if (enhanced_opt) {
+      if (graphic_2d_feature_enable_gpcp && target_cpu == "arm64") {
+        cflags += [
+          "-flto=full",
+          "-march=armv8-a+sve",
+          "-fdebug-info-for-profiling",
+        ]
+        cflags_cc = [
+          "-flto=full",
+          "-march=armv8-a+sve",
+          "-fdebug-info-for-profiling",
+        ]
+      }
       if (!use_libfuzzer) {
         cflags += [ "-fwhole-program-vtables" ]
       }
