@@ -52,6 +52,7 @@ struct LoadOptParamsForScreen {
 };
 
 class RSScreen;
+class RSIScreenListener;
 class RSScreenManager : public RefBase {
 public:
     RSScreenManager() = default;
@@ -77,6 +78,7 @@ public:
 
     virtual int32_t AddScreenChangeCallback(const sptr<RSIScreenChangeCallback>& callback) = 0;
     virtual void RemoveScreenChangeCallback(const sptr<RSIScreenChangeCallback>& callback) = 0;
+    virtual void RegisterScreenNodeListener(std::shared_ptr<RSISCreenNodeListener> listener) = 0;
 
     virtual void DisplayDump(std::string& dumpString) = 0;
     virtual void SurfaceDump(std::string& dumpString) = 0;
@@ -209,6 +211,8 @@ public:
     virtual int32_t GetVirtualScreenSecLayerOption(ScreenId id) const = 0;
 
     virtual int32_t SetVirtualScreenRefreshRate(ScreenId id, uint32_t maxRefreshRate, uint32_t& actualRefreshRate) = 0;
+    
+    virtual void SetScreenOffset(ScreenId id, int32_t offsetX, int32_t offsetY) = 0;
 
     virtual void InitLoadOptParams(LoadOptParamsForScreen& loadOptParamsForScreen) = 0;
 };
@@ -251,6 +255,7 @@ public:
 
     int32_t AddScreenChangeCallback(const sptr<RSIScreenChangeCallback>& callback) override;
     void RemoveScreenChangeCallback(const sptr<RSIScreenChangeCallback>& callback) override;
+    void RegisterScreenNodeListener(std::shared_ptr<RSISCreenNodeListener> listener) override;
 
     void DisplayDump(std::string& dumpString) override;
     void SurfaceDump(std::string& dumpString) override;
@@ -381,6 +386,7 @@ public:
     int32_t GetVirtualScreenSecLayerOption(ScreenId id) const override;
 
     int32_t SetVirtualScreenRefreshRate(ScreenId id, uint32_t maxRefreshRate, uint32_t& actualRefreshRate) override;
+    void SetScreenOffset(ScreenId id, int32_t offsetX, int32_t offsetY) override;
 
     void InitLoadOptParams(LoadOptParamsForScreen& loadOptParamsForScreen) override;
 
@@ -433,6 +439,7 @@ private:
     std::shared_ptr<OHOS::Rosen::RSScreen> GetScreen(ScreenId id) const;
     void TriggerCallbacks(ScreenId id, ScreenEvent event,
         ScreenChangeReason reason = ScreenChangeReason::DEFAULT) const;
+    void NotifyScreenNodeChange(ScreenId id, bool connected) const;
 
     // virtual screen
     ScreenId GenerateVirtualScreenId();
@@ -453,6 +460,8 @@ private:
 
     mutable std::shared_mutex screenChangeCallbackMutex_;
     std::vector<sptr<RSIScreenChangeCallback>> screenChangeCallbacks_;
+    std::shared_ptr<RSIScreenNodeListener> screenNodeListener_;
+
     std::atomic<bool> mipiCheckInFirstHotPlugEvent_ = false;
     std::atomic<bool> isHwcDead_ = false;
 

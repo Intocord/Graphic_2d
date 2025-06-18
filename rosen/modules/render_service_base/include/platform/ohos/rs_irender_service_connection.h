@@ -286,6 +286,8 @@ public:
 
     virtual ErrCode SetScreenActiveRect(ScreenId id, const Rect& activeRect, uint32_t& repCode) = 0;
 
+    virtual ErrCode SetScreenOffset(ScreenId id, int32_t offsetX, int32_t offsetY) = 0;
+
     virtual ErrCode RegisterOcclusionChangeCallback(sptr<RSIOcclusionChangeCallback> callback, int32_t& repCode) = 0;
 
     virtual int32_t RegisterSurfaceOcclusionChangeCallback(

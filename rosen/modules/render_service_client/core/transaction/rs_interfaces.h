@@ -730,6 +730,8 @@ public:
      */
     uint32_t SetScreenActiveRect(ScreenId id, const Rect& activeRect);
 
+    void SetScreenOffset(ScreenId id, int32_t offSetX, int32_t offSetY);
+
     /**
      * @brief Create a VsyncReceiver instance.
      * @param name Indicates the name of the VsyncReceiver instance.

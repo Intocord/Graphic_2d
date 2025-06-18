@@ -21,9 +21,9 @@
 #include "common/rs_obj_abs_geometry.h"
 #include "pipeline/main_thread/rs_main_thread.h"
 #include "pipeline/rs_base_render_node.h"
-#include "pipeline/rs_display_render_node.h"
 #include "pipeline/rs_processor.h"
 #include "pipeline/rs_processor_factory.h"
+#include "pipeline/rs_screen_render_node.h"
 #include "pipeline/rs_surface_render_node.h"
 #include "platform/common/rs_log.h"
 #include "platform/common/rs_innovation.h"
@@ -55,19 +55,20 @@ void RSRenderServiceVisitor::ProcessChildren(RSRenderNode& node)
     }
 }
 
-void RSRenderServiceVisitor::PrepareDisplayRenderNode(RSDisplayRenderNode& node)
+void RSRenderServiceVisitor::PrepareScreenRenderNode(RSScreenRenderNode& node)
 {
-    isSecurityDisplay_ = node.GetSecurityDisplay();
+    // hsc todo:
+    // isSecurityDisplay_ = node.GetSecurityDisplay();
     currentVisitDisplay_ = node.GetScreenId();
     displayHasSecSurface_.emplace(currentVisitDisplay_, false);
     sptr<RSScreenManager> screenManager = CreateOrGetScreenManager();
     if (!screenManager) {
-        RS_LOGE("PrepareDisplayRenderNode ScreenManager is nullptr");
+        RS_LOGE("RSRenderServiceVisitor::PrepareScreenRenderNode ScreenManager is nullptr");
         return;
     }
-    offsetX_ = node.GetDisplayOffsetX();
-    offsetY_ = node.GetDisplayOffsetY();
     ScreenInfo curScreenInfo = screenManager->QueryScreenInfo(node.GetScreenId());
+    offsetX_ = curScreenInfo.offsetX;
+    offsetY_ = curScreenInfo.offsetY;
     UpdateDisplayNodeCompositeType(node, curScreenInfo);
    
     ResetSurfaceNodeAttrsInDisplayNode(node);
@@ -78,11 +79,11 @@ void RSRenderServiceVisitor::PrepareDisplayRenderNode(RSDisplayRenderNode& node)
     int32_t logicalScreenHeight = 0;
     GetLogicalScreenSize(node, curScreenInfo, logicalScreenWidth, logicalScreenHeight);
     
-    if (node.IsMirrorDisplay()) {
+    if (node.IsMirrorScreen()) {
         auto mirrorSource = node.GetMirrorSource();
         auto existingSource = mirrorSource.lock();
         if (!existingSource) {
-            RS_LOGI("PrepareDisplayRenderNode mirrorSource haven't existed");
+            RS_LOGI("PrepareScreenRenderNode mirrorSource haven't existed");
             return;
         }
         if (mParallelEnable) {
@@ -100,21 +101,21 @@ void RSRenderServiceVisitor::PrepareDisplayRenderNode(RSDisplayRenderNode& node)
     node.CollectSurface(node.shared_from_this(), node.GetCurAllSurfaces(), false, false);
 }
 
-void RSRenderServiceVisitor::ProcessDisplayRenderNode(RSDisplayRenderNode& node)
+void RSRenderServiceVisitor::ProcessScreenRenderNode(RSScreenRenderNode& node)
 {
-    /* need reset isSecurityDisplay_ on ProcessDisplayRenderNode */
+    /* need reset isSecurityDisplay_ on ProcessScreenRenderNode */
     isSecurityDisplay_ = node.GetSecurityDisplay();
-    RS_LOGD("RsDebug ProcessDisplayRenderNode: nodeid:[%{public}" PRIu64 "]"
+    RS_LOGD("RsDebug ProcessScreenRenderNode: nodeid:[%{public}" PRIu64 "]"
         " screenid:[%{public}" PRIu64 "] isSecurityDisplay:[%{public}s] child size:[%{public}d]",
         node.GetId(), node.GetScreenId(), isSecurityDisplay_ ? "true" : "false", node.GetChildrenCount());
     globalZOrder_ = 0.0f;
     sptr<RSScreenManager> screenManager = CreateOrGetScreenManager();
     if (!screenManager) {
-        RS_LOGE("ProcessDisplayRenderNode ScreenManager is nullptr");
+        RS_LOGE("ProcessScreenRenderNode ScreenManager is nullptr");
         return;
     }
     ScreenInfo curScreenInfo = screenManager->QueryScreenInfo(node.GetScreenId());
-    RS_TRACE_NAME("ProcessDisplayRenderNode[" + std::to_string(node.GetScreenId()) + "]");
+    RS_TRACE_NAME("ProcessScreenRenderNode[" + std::to_string(node.GetScreenId()) + "]");
     RSScreenModeInfo modeInfo = {};
     screenManager->GetDefaultScreenActiveMode(modeInfo);
     uint32_t refreshRate = modeInfo.GetScreenRefreshRate();
@@ -132,11 +133,11 @@ void RSRenderServiceVisitor::ProcessDisplayRenderNode(RSDisplayRenderNode& node)
         return;
     }
 
-    if (node.IsMirrorDisplay()) {
+    if (node.IsMirrorScreen()) {
         auto mirrorSource = node.GetMirrorSource();
         auto existingSource = mirrorSource.lock();
         if (!existingSource) {
-            RS_LOGI("ProcessDisplayRenderNode mirrorSource haven't existed");
+            RS_LOGI("ProcessScreenRenderNode mirrorSource haven't existed");
             return;
         }
         if (isSecurityDisplay_ && displayHasSecSurface_[node.GetScreenId()]) {

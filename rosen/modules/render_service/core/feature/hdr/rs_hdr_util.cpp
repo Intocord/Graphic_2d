@@ -156,12 +156,12 @@ void RSHdrUtil::UpdateSurfaceNodeNit(RSSurfaceRenderNode& surfaceNode, ScreenId 
         RS_LOGE("RSHdrUtil::UpdateSurfaceNodeNit context is null");
         return;
     }
-    auto displayNode = context->GetNodeMap().GetRenderNode<RSDisplayRenderNode>(surfaceNode.GetDisplayNodeId());
-    if (!displayNode) {
-        RS_LOGE("RSHdrUtil::UpdateSurfaceNodeNit displayNode is null");
+    auto screenNode = context->GetNodeMap().GetRenderNode<RSScreenRenderNode>(surfaceNode.GetScreenNodeId());
+    if (!screenNode) {
+        RS_LOGE("RSHdrUtil::UpdateSurfaceNodeNit screenNode is null");
         return;
     }
-    float brightnessFactor = displayNode->GetRenderProperties().GetHDRBrightnessFactor();
+    float brightnessFactor = screenNode->GetRenderProperties().GetHDRBrightnessFactor();
     if (hdrStaticMetadataVec.size() != sizeof(HdrStaticMetadata) || hdrStaticMetadataVec.data() == nullptr) {
         RS_LOGD("hdrStaticMetadataVec is invalid");
         scaler = surfaceNode.GetHDRBrightness() * brightnessFactor * (scaler - 1.0f) + 1.0f;
@@ -226,15 +226,15 @@ void RSHdrUtil::UpdateSurfaceNodeLayerLinearMatrix(RSSurfaceRenderNode& surfaceN
     }
 }
 
-void RSHdrUtil::UpdatePixelFormatAfterHwcCalc(RSDisplayRenderNode& node)
+void RSHdrUtil::UpdatePixelFormatAfterHwcCalc(RSScreenRenderNode& node)
 {
     const auto& selfDrawingNodes = RSMainThread::Instance()->GetSelfDrawingNodes();
     for (const auto& selfDrawingNode : selfDrawingNodes) {
-        if (!selfDrawingNode || !selfDrawingNode->GetAncestorDisplayNode().lock()) {
+        if (!selfDrawingNode || !selfDrawingNode->GetAncestorScreenNode().lock()) {
             RS_LOGD("RSHdrUtil::UpdatePixelFormatAfterHwcCalc selfDrawingNode or ancestoreNode is nullptr");
             continue;
         }
-        auto ancestor = selfDrawingNode->GetAncestorDisplayNode().lock()->ReinterpretCastTo<RSDisplayRenderNode>();
+        auto ancestor = selfDrawingNode->GetAncestorScreenNode().lock()->ReinterpretCastTo<RSScreenRenderNode>();
         if (ancestor != nullptr && node.GetId() == ancestor->GetId()) {
             CheckPixelFormatWithSelfDrawingNode(*selfDrawingNode, node);
         }
@@ -242,7 +242,7 @@ void RSHdrUtil::UpdatePixelFormatAfterHwcCalc(RSDisplayRenderNode& node)
 }
 
 void RSHdrUtil::CheckPixelFormatWithSelfDrawingNode(RSSurfaceRenderNode& surfaceNode,
-    RSDisplayRenderNode& displayNode)
+    RSScreenRenderNode& displayNode)
 {
     if (!surfaceNode.IsOnTheTree()) {
         RS_LOGD("RSHdrUtil::CheckPixelFormatWithSelfDrawingNode node(%{public}s) is not on the tree",

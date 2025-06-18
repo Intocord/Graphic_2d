@@ -21,26 +21,26 @@
 #include <set>
 #include <unordered_map>
 
+#include "common/rs_occlusion_region.h"
 #include "common/rs_obj_abs_geometry.h"
 #include "drawable/rs_surface_render_node_drawable.h"
-#include "params/rs_display_render_params.h"
-#include "common/rs_occlusion_region.h"
+#include "params/rs_screen_render_params.h"
 
 namespace OHOS {
 namespace Rosen {
 class RSDirtyRectsDfx;
 class RSUniDirtyComputeUtil {
 public:
-    static std::vector<RectI> GetCurrentFrameVisibleDirty(DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable,
-        ScreenInfo& screenInfo, RSDisplayRenderParams& params);
-    static std::vector<RectI> ScreenIntersectDirtyRects(const Occlusion::Region &region, ScreenInfo& screenInfo);
+    static std::vector<RectI> GetCurrentFrameVisibleDirty(DrawableV2::RSScreenRenderNodeDrawable& screenDrawable,
+        ScreenInfo& screenInfo, RSScreenRenderParams& params);
+    static std::vector<RectI> ScreenIntersectDirtyRects(const Occlusion::Region &region, const ScreenInfo& screenInfo);
     static std::vector<RectI> GetFilpDirtyRects(const std::vector<RectI>& srcRects, const ScreenInfo& screenInfo);
     static std::vector<RectI> FilpRects(const std::vector<RectI>& srcRects, const ScreenInfo& screenInfo);
     static GraphicIRect IntersectRect(const GraphicIRect& first, const GraphicIRect& second);
-    static void UpdateVirtualExpandDisplayAccumulatedParams(
-        RSDisplayRenderParams& params, DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable);
-    static bool CheckVirtualExpandDisplaySkip(
-        RSDisplayRenderParams& params, DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable);
+    static void UpdateVirtualExpandScreenAccumulatedParams(
+        RSScreenRenderParams& params, DrawableV2::RSScreenRenderNodeDrawable& screenDrawable);
+    static bool CheckVirtualExpandScreenSkip(
+        RSscreenRenderParams& params, DrawableV2::RSscreenRenderNodeDrawable& screenDrawable);
 };
 
 class RSUniFilterDirtyComputeUtil {
@@ -49,11 +49,11 @@ public:
         RSRenderNode& filterNode, const std::optional<Occlusion::Region>& preDirty, bool isSurface);
     // Entry for filter dirty region process
     static void DealWithFilterDirtyRegion(Occlusion::Region& damageRegion, Occlusion::Region& drawRegion,
-        DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable, const std::optional<Drawing::Matrix>& matrix,
+        DrawableV2::RSScreenRenderNodeDrawable& screenDrawable, const std::optional<Drawing::Matrix>& matrix,
         bool dirtyAlign = false);
 private:
-    static bool DealWithFilterDirtyForDisplay(Occlusion::Region& damageRegion, Occlusion::Region& drawRegion,
-        DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable, const std::optional<Drawing::Matrix>& matrix);
+    static bool DealWithFilterDirtyForScreen(Occlusion::Region& damageRegion, Occlusion::Region& drawRegion,
+        DrawableV2::RSScreenRenderNodeDrawable& screenDrawable, const std::optional<Drawing::Matrix>& matrix);
 
     static bool DealWithFilterDirtyForSurface(Occlusion::Region& damageRegion, Occlusion::Region& drawRegion,
         std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr>& drawables,
@@ -63,7 +63,7 @@ private:
         FilterDirtyRegionInfoList& filterList, const std::optional<Drawing::Matrix>& matrix,
         const std::optional<Occlusion::Region>& visibleRegion);
 
-    static void ResetFilterInfoStatus(DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable,
+    static void ResetFilterInfoStatus(DrawableV2::RSscreenRenderNodeDrawable& screenDrawable,
         std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr>& surfaceDrawables);
 
     static Occlusion::Region GetVisibleEffectRegion(RSRenderNode& filterNode);
