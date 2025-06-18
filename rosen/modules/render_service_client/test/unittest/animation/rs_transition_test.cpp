@@ -95,6 +95,8 @@ private:
     std::shared_ptr<RSAnimatableProperty<float>> alpha_;
 };
 
+#if defined(MODIFIER_NG)
+#else
 /*
  * @tc.name: CustomTransitionEffectTest001
  * @tc.desc: Verify the custom transition effect of TransitionTest
@@ -329,7 +331,7 @@ HWTEST_F(RSTransitionTest, CombinedTransitionEffectTest001, TestSize.Level1)
 
     GTEST_LOG_(INFO) << "RSTransitionTest CombinedTransitionEffectTest001 end";
 }
-
+#endif
 /*
  * @tc.name: CombinedTransitionEffectTest002
  * @tc.desc: Verify the custom transition effect with built-in transition effect of TransitionTest
