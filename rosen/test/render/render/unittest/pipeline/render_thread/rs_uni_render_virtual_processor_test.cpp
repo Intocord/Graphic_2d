@@ -15,7 +15,7 @@
 
 #include "gtest/gtest.h"
 #include "limit_number.h"
-#include "drawable/rs_display_render_node_drawable.h"
+#include "drawable/rs_screen_render_node_drawable.h"
 #include "params/rs_render_params.h"
 #include "pipeline/render_thread/rs_render_engine.h"
 #include "pipeline/render_thread/rs_uni_render_engine.h"
@@ -25,7 +25,7 @@
 #include "common/rs_obj_abs_geometry.h"
 #include "feature/round_corner_display/rs_rcd_surface_render_node.h"
 #include "foundation/graphic/graphic_2d/rosen/test/render_service/render_service/unittest/pipeline/rs_test_util.h"
-#include "params/rs_display_render_params.h"
+#include "params/rs_screen_render_params.h"
 #include "platform/ohos/backend/rs_surface_ohos_gl.h"
 #include "platform/ohos/backend/rs_surface_ohos_raster.h"
 #include "surface_buffer_impl.h"
@@ -45,7 +45,7 @@ public:
     std::shared_ptr<RSUniRenderVirtualProcessor> virtualProcessor_ = nullptr;
     std::shared_ptr<Drawing::Canvas> drawingCanvas_ = nullptr;
     std::shared_ptr<RSDisplayRenderNode> rsDisplayRenderNode_ = nullptr;
-    RSDisplayRenderNodeDrawable* displayDrawable_ = nullptr;
+    RSScreenRenderNodeDrawable* displayDrawable_ = nullptr;
 
     RSDisplayNodeConfig config_;
     NodeId nodeId_ = 0;
@@ -84,7 +84,7 @@ void RSUniRenderVirtualProcessorTest::SetUp()
     rsDisplayRenderNode_ = std::make_shared<RSDisplayRenderNode>(nodeId_, config_);
     ASSERT_NE(rsDisplayRenderNode_, nullptr);
     displayDrawable_ =
-        static_cast<RSDisplayRenderNodeDrawable*>(RSDisplayRenderNodeDrawable::OnGenerate(rsDisplayRenderNode_));
+        static_cast<RSScreenRenderNodeDrawable*>(RSScreenRenderNodeDrawable::OnGenerate(rsDisplayRenderNode_));
     ASSERT_NE(displayDrawable_, nullptr);
     displayDrawable_->renderParams_ = std::make_unique<RSRenderParams>(nodeId_);
     ASSERT_NE(displayDrawable_->renderParams_, nullptr);
@@ -165,12 +165,12 @@ HWTEST_F(RSUniRenderVirtualProcessorTest, InitForRenderThread001, TestSize.Level
     ASSERT_NE(mainNode->renderDrawable_->renderParams_, nullptr);
     ASSERT_NE(virtualNode->renderDrawable_->renderParams_, nullptr);
 
-    auto mainRenderDrawable = static_cast<RSDisplayRenderNodeDrawable* >(mainNode->renderDrawable_.get());
-    auto virtualRenderDrawable = static_cast<RSDisplayRenderNodeDrawable* >(virtualNode->renderDrawable_.get());
+    auto mainRenderDrawable = static_cast<RSScreenRenderNodeDrawable* >(mainNode->renderDrawable_.get());
+    auto virtualRenderDrawable = static_cast<RSScreenRenderNodeDrawable* >(virtualNode->renderDrawable_.get());
     ASSERT_NE(mainRenderDrawable, nullptr);
     ASSERT_NE(virtualRenderDrawable, nullptr);
-    auto mainRenderParams = static_cast<RSDisplayRenderParams* >(mainRenderDrawable->GetRenderParams().get());
-    auto virtualRenderParams = static_cast<RSDisplayRenderParams* >(virtualRenderDrawable->GetRenderParams().get());
+    auto mainRenderParams = static_cast<RSScreenRenderParams* >(mainRenderDrawable->GetRenderParams().get());
+    auto virtualRenderParams = static_cast<RSScreenRenderParams* >(virtualRenderDrawable->GetRenderParams().get());
     ASSERT_NE(mainRenderParams, nullptr);
     ASSERT_NE(virtualRenderParams, nullptr);
     virtualRenderParams->mirrorSourceDrawable_ = mainNode->renderDrawable_;
@@ -216,13 +216,13 @@ HWTEST_F(RSUniRenderVirtualProcessorTest, ProcessSurface, TestSize.Level2)
 }
 
 /**
- * @tc.name: ProcessDisplaySurface
+ * @tc.name: ProcessScreenSurface
  * @tc.desc:
  * @tc.type:
  * @tc.require:
  * @tc.author:
  */
-HWTEST_F(RSUniRenderVirtualProcessorTest, ProcessDisplaySurface, TestSize.Level2)
+HWTEST_F(RSUniRenderVirtualProcessorTest, ProcessScreenSurface, TestSize.Level2)
 {
     RSDisplayNodeConfig config;
     NodeId id = 0;
@@ -230,7 +230,7 @@ HWTEST_F(RSUniRenderVirtualProcessorTest, ProcessDisplaySurface, TestSize.Level2
     auto processor = RSProcessorFactory::CreateProcessor(RSDisplayRenderNode::CompositeType::
         UNI_RENDER_MIRROR_COMPOSITE);
     ASSERT_NE(nullptr, processor);
-    processor->ProcessDisplaySurface(rsDisplayRenderNode);
+    processor->ProcessScreenSurface(rsDisplayRenderNode);
 }
 
 /**
@@ -328,7 +328,7 @@ HWTEST_F(RSUniRenderVirtualProcessorTest, ProcessRcdSurfaceTest, TestSize.Level2
 
 /**
  * @tc.name: ProcessDisplaySurfaceTest
- * @tc.desc: Verify function ProcessDisplaySurface
+ * @tc.desc: Verify function ProcessScreenSurface
  * @tc.type:FUNC
  * @tc.require:issuesI9KRF1
  */
@@ -340,14 +340,14 @@ HWTEST_F(RSUniRenderVirtualProcessorTest, ProcessDisplaySurfaceTest, TestSize.Le
     ASSERT_NE(rsDisplayRenderNode, nullptr);
     auto processor = std::make_shared<RSUniRenderVirtualProcessor>();
     ASSERT_NE(processor, nullptr);
-    processor->ProcessDisplaySurface(*rsDisplayRenderNode);
+    processor->ProcessScreenSurface(*rsDisplayRenderNode);
     Drawing::Canvas canvas;
     processor->canvas_ = std::make_unique<RSPaintFilterCanvas>(&canvas);
     auto displayDrawable =
-        static_cast<RSDisplayRenderNodeDrawable*>(RSDisplayRenderNodeDrawable::OnGenerate(rsDisplayRenderNode));
+        static_cast<RSScreenRenderNodeDrawable*>(RSScreenRenderNodeDrawable::OnGenerate(rsDisplayRenderNode));
     auto surfaceHandler = displayDrawable->GetRSSurfaceHandlerOnDraw();
     surfaceHandler->buffer_.buffer = OHOS::SurfaceBuffer::Create();
-    processor->ProcessDisplaySurface(*rsDisplayRenderNode);
+    processor->ProcessScreenSurface(*rsDisplayRenderNode);
     EXPECT_FALSE(processor->forceCPU_);
 }
 
@@ -444,7 +444,7 @@ HWTEST_F(RSUniRenderVirtualProcessorTest, SetRoiRegionToCodec001, TestSize.Level
 
 /**
  * @tc.name: ProcessDisplaySurfaceForRenderThread_001
- * @tc.desc: ProcessDisplaySurfaceForRenderThread Test, isExpand_ is true, return directly
+ * @tc.desc: ProcessScreenSurfaceForRenderThread Test, isExpand_ is true, return directly
  * @tc.type:FUNC
  * @tc.require:issuesIAJ4FW
  */
@@ -452,12 +452,12 @@ HWTEST_F(RSUniRenderVirtualProcessorTest, ProcessDisplaySurfaceForRenderThread_0
 {
     ASSERT_NE(virtualProcessor_, nullptr);
     virtualProcessor_->isExpand_ = true;
-    virtualProcessor_->ProcessDisplaySurfaceForRenderThread(*displayDrawable_);
+    virtualProcessor_->ProcessScreenSurfaceForRenderThread(*displayDrawable_);
 }
 
 /**
  * @tc.name: ProcessDisplaySurfaceForRenderThread_002
- * @tc.desc: ProcessDisplaySurfaceForRenderThread Test, isExpand_ is false, canvas and Buffer are not null ,
+ * @tc.desc: ProcessScreenSurfaceForRenderThread Test, isExpand_ is false, canvas and Buffer are not null ,
  * renderEngine_  is not null, return
  * @tc.type:FUNC
  * @tc.require:issuesIAJ4FW
@@ -468,17 +468,17 @@ HWTEST_F(RSUniRenderVirtualProcessorTest, ProcessDisplaySurfaceForRenderThread_0
     ASSERT_NE(virtualProcessor_->canvas_, nullptr);
     auto surfaceHandler = displayDrawable_->GetRSSurfaceHandlerOnDraw();
     surfaceHandler->buffer_.buffer = OHOS::SurfaceBuffer::Create();
-    processor_->ProcessDisplaySurface(*rsDisplayRenderNode_);
+    processor_->ProcessScreenSurface(*rsDisplayRenderNode_);
     ASSERT_NE(displayDrawable_->GetRSSurfaceHandlerOnDraw()->GetBuffer(), nullptr);
 
     virtualProcessor_->renderEngine_ = RSUniRenderThread::Instance().GetRenderEngine();
     ASSERT_NE(virtualProcessor_->renderEngine_, nullptr);
-    virtualProcessor_->ProcessDisplaySurfaceForRenderThread(*displayDrawable_);
+    virtualProcessor_->ProcessScreenSurfaceForRenderThread(*displayDrawable_);
 }
 
 /**
  * @tc.name: ProcessDisplaySurfaceForRenderThread_003
- * @tc.desc: ProcessDisplaySurfaceForRenderThread Test, isExpand_ is false, canvas_ is null, buffer not null, return
+ * @tc.desc: ProcessScreenSurfaceForRenderThread Test, isExpand_ is false, canvas_ is null, buffer not null, return
  * directly
  * @tc.type:FUNC
  * @tc.require:issuesIAJ4FW
@@ -489,14 +489,14 @@ HWTEST_F(RSUniRenderVirtualProcessorTest, ProcessDisplaySurfaceForRenderThread_0
     virtualProcessor_->canvas_ = nullptr;
     auto surfaceHandler = displayDrawable_->GetRSSurfaceHandlerOnDraw();
     surfaceHandler->buffer_.buffer = OHOS::SurfaceBuffer::Create();
-    processor_->ProcessDisplaySurface(*rsDisplayRenderNode_);
+    processor_->ProcessScreenSurface(*rsDisplayRenderNode_);
     ASSERT_NE(displayDrawable_->GetRSSurfaceHandlerOnDraw()->GetBuffer(), nullptr);
-    virtualProcessor_->ProcessDisplaySurfaceForRenderThread(*displayDrawable_);
+    virtualProcessor_->ProcessScreenSurfaceForRenderThread(*displayDrawable_);
 }
 
 /**
  * @tc.name: ProcessDisplaySurfaceForRenderThread_004
- * @tc.desc: ProcessDisplaySurfaceForRenderThread Test, isExpand_ is false, canvas_ is null, buffer is null, return
+ * @tc.desc: ProcessScreenSurfaceForRenderThread Test, isExpand_ is false, canvas_ is null, buffer is null, return
  * directly
  * @tc.type:FUNC
  * @tc.require:issuesIAJ4FW
@@ -508,12 +508,12 @@ HWTEST_F(RSUniRenderVirtualProcessorTest, ProcessDisplaySurfaceForRenderThread_0
     auto surfaceHandler = displayDrawable_->GetRSSurfaceHandlerOnDraw();
     surfaceHandler->buffer_.buffer = nullptr;
     ASSERT_EQ(displayDrawable_->GetRSSurfaceHandlerOnDraw()->GetBuffer(), nullptr);
-    virtualProcessor_->ProcessDisplaySurfaceForRenderThread(*displayDrawable_);
+    virtualProcessor_->ProcessScreenSurfaceForRenderThread(*displayDrawable_);
 }
 
 /**
  * @tc.name: ProcessDisplaySurfaceForRenderThread_005
- * @tc.desc: ProcessDisplaySurfaceForRenderThread Test, isExpand_ is false, canvas_ is not null, buffer is null, return
+ * @tc.desc: ProcessScreenSurfaceForRenderThread Test, isExpand_ is false, canvas_ is not null, buffer is null, return
  * directly
  * @tc.type:FUNC
  * @tc.require:issuesIAJ4FW
@@ -525,7 +525,7 @@ HWTEST_F(RSUniRenderVirtualProcessorTest, ProcessDisplaySurfaceForRenderThread_0
     auto surfaceHandler = displayDrawable_->GetRSSurfaceHandlerOnDraw();
     surfaceHandler->buffer_.buffer = nullptr;
     ASSERT_EQ(displayDrawable_->GetRSSurfaceHandlerOnDraw()->GetBuffer(), nullptr);
-    virtualProcessor_->ProcessDisplaySurfaceForRenderThread(*displayDrawable_);
+    virtualProcessor_->ProcessScreenSurfaceForRenderThread(*displayDrawable_);
 }
 
 /**

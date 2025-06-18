@@ -13,7 +13,7 @@
  * limitations under the License.
  */
 
-#include "drawable/rs_display_render_node_drawable.h"
+#include "drawable/rs_screen_render_node_drawable.h"
 
 #include <memory>
 #include <parameters.h>
@@ -37,7 +37,7 @@
 #endif
 #include "hgm_core.h"
 #include "memory/rs_tag_tracker.h"
-#include "params/rs_display_render_params.h"
+#include "params/rs_screen_render_params.h"
 #include "params/rs_surface_render_params.h"
 #include "feature/anco_manager/rs_anco_manager.h"
 #include "feature/dirty/rs_uni_dirty_compute_util.h"
@@ -123,7 +123,7 @@ Drawing::Region GetFlippedRegion(const std::vector<RectI>& rects, ScreenInfo& sc
 }}  // namespace
 
 // Rcd node will be handled by RS tree in OH 6.0 rcd refactoring, should remove this later
-void DoScreenRcdTask(RSDisplayRenderParams& params, std::shared_ptr<RSProcessor> &processor)
+void DoScreenRcdTask(RSScreenRenderParams& params, std::shared_ptr<RSProcessor> &processor)
 {
     if (processor == nullptr) {
         RS_LOGD("DoScreenRcdTask has no processor");
@@ -151,46 +151,46 @@ void DoScreenRcdTask(RSDisplayRenderParams& params, std::shared_ptr<RSProcessor>
     }
 }
 
-RSDisplayRenderNodeDrawable::Registrar RSDisplayRenderNodeDrawable::instance_;
-std::shared_ptr<Drawing::RuntimeEffect> RSDisplayRenderNodeDrawable::brightnessAdjustmentShaderEffect_ = nullptr;
+RSScreenRenderNodeDrawable::Registrar RSScreenRenderNodeDrawable::instance_;
+std::shared_ptr<Drawing::RuntimeEffect> RSScreenRenderNodeDrawable::brightnessAdjustmentShaderEffect_ = nullptr;
 
-RSDisplayRenderNodeDrawable::RSDisplayRenderNodeDrawable(std::shared_ptr<const RSRenderNode>&& node)
+RSScreenRenderNodeDrawable::RSScreenRenderNodeDrawable(std::shared_ptr<const RSRenderNode>&& node)
     : RSRenderNodeDrawable(std::move(node)), surfaceHandler_(std::make_shared<RSSurfaceHandler>(nodeId_)),
       syncDirtyManager_(std::make_shared<RSDirtyRegionManager>(true))
 {}
 
-RSRenderNodeDrawable::Ptr RSDisplayRenderNodeDrawable::OnGenerate(std::shared_ptr<const RSRenderNode> node)
+RSRenderNodeDrawable::Ptr RSScreenRenderNodeDrawable::OnGenerate(std::shared_ptr<const RSRenderNode> node)
 {
-    return new RSDisplayRenderNodeDrawable(std::move(node));
+    return new RSScreenRenderNodeDrawable(std::move(node));
 }
 
-std::unique_ptr<RSRenderFrame> RSDisplayRenderNodeDrawable::RequestFrame(
-    RSDisplayRenderParams& params, std::shared_ptr<RSProcessor> processor)
+std::unique_ptr<RSRenderFrame> RSScreenRenderNodeDrawable::RequestFrame(
+    RSScreenRenderParams& params, std::shared_ptr<RSProcessor> processor)
 {
-    RS_TRACE_NAME_FMT("RSDisplayRenderNodeDrawable:RequestFrame with colorSpace: %d, pixelformat: %d",
+    RS_TRACE_NAME_FMT("RSScreenRenderNodeDrawable:RequestFrame with colorSpace: %d, pixelformat: %d",
         params.GetNewColorSpace(), params.GetNewPixelFormat());
     auto renderEngine = RSUniRenderThread::Instance().GetRenderEngine();
     if (UNLIKELY(!renderEngine)) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::RequestFrame RenderEngine is null!");
+        RS_LOGE("RSScreenRenderNodeDrawable::RequestFrame RenderEngine is null!");
         return nullptr;
     }
 
-    if (!processor->InitForRenderThread(*this, INVALID_SCREEN_ID, renderEngine)) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::RequestFrame processor InitForRenderThread failed!");
+    if (!processor->InitForRenderThread(*this, renderEngine)) {
+        RS_LOGE("RSScreenRenderNodeDrawable::RequestFrame processor InitForRenderThread failed!");
         return nullptr;
     }
 
     if (!IsSurfaceCreated()) {
         sptr<IBufferConsumerListener> listener = new RSUniRenderListener(surfaceHandler_);
         if (!CreateSurface(listener)) {
-            RS_LOGE("RSDisplayRenderNodeDrawable::RequestFrame CreateSurface failed");
+            RS_LOGE("RSScreenRenderNodeDrawable::RequestFrame CreateSurface failed");
             return nullptr;
         }
     }
 
     auto rsSurface = GetRSSurface();
     if (!rsSurface) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::RequestFrame No RSSurface found");
+        RS_LOGE("RSScreenRenderNodeDrawable::RequestFrame No RSSurface found");
         return nullptr;
     }
     auto bufferConfig = RSBaseRenderUtil::GetFrameBufferRequestConfig(params.GetScreenInfo(), false,
@@ -208,7 +208,7 @@ std::unique_ptr<RSRenderFrame> RSDisplayRenderNodeDrawable::RequestFrame(
     auto renderFrame = renderEngine->RequestFrame(std::static_pointer_cast<RSSurfaceOhos>(rsSurface),
         bufferConfig, false, isHebc);
     if (!renderFrame) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::RequestFrame renderEngine requestFrame is null");
+        RS_LOGE("RSScreenRenderNodeDrawable::RequestFrame renderEngine requestFrame is null");
         return nullptr;
     }
 
@@ -246,28 +246,30 @@ static void ClipRegion(Drawing::Canvas& canvas, Drawing::Region& region, bool cl
     }
 }
 
-bool RSDisplayRenderNodeDrawable::HardCursorCreateLayer(std::shared_ptr<RSProcessor> processor)
+bool RSScreenRenderNodeDrawable::HardCursorCreateLayer(std::shared_ptr<RSProcessor> processor)
 {
     auto& uniParam = RSUniRenderThread::Instance().GetRSRenderThreadParams();
     if (!uniParam) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::HardCursorCreateLayer uniParam is null");
+        RS_LOGE("RSScreenRenderNodeDrawable::HardCursorCreateLayer uniParam is null");
         return false;
     }
     auto& hardCursorDrawables = uniParam->GetHardCursorDrawables();
     if (hardCursorDrawables.empty()) {
         return false;
     }
-    auto iter = hardCursorDrawables.find(GetId());
+    auto iter = std::find_if(hardCursorDrawables.begin(), hardCursorDrawables.end(), [id = GetId()](const auto& node) {
+        return std::get<0>(node) == id;
+    });
     if (iter == hardCursorDrawables.end()) {
         return false;
     }
-    auto& hardCursorDrawable = iter->second;
+    auto& hardCursorDrawable = std::get<2>(*iter);
     if (!hardCursorDrawable) {
         return false;
     }
     auto surfaceParams = static_cast<RSSurfaceRenderParams*>(hardCursorDrawable->GetRenderParams().get());
     if (!surfaceParams) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::HardCursorCreateLayer surfaceParams is null");
+        RS_LOGE("RSScreenRenderNodeDrawable::HardCursorCreateLayer surfaceParams is null");
         return false;
     }
     auto surfaceDrawable = std::static_pointer_cast<RSSurfaceRenderNodeDrawable>(hardCursorDrawable);
@@ -278,7 +280,7 @@ bool RSDisplayRenderNodeDrawable::HardCursorCreateLayer(std::shared_ptr<RSProces
     return false;
 }
 
-void RSDisplayRenderNodeDrawable::RenderOverDraw()
+void RSScreenRenderNodeDrawable::RenderOverDraw()
 {
     bool isEnabled = false;
     auto& uniParam = RSUniRenderThread::Instance().GetRSRenderThreadParams();
@@ -291,31 +293,31 @@ void RSDisplayRenderNodeDrawable::RenderOverDraw()
     }
     auto gpuContext = curCanvas_->GetGPUContext();
     if (gpuContext == nullptr) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::RenderOverDraw failed: need gpu canvas");
+        RS_LOGE("RSScreenRenderNodeDrawable::RenderOverDraw failed: need gpu canvas");
         return;
     }
     Drawing::ImageInfo info = Drawing::ImageInfo { curCanvas_->GetWidth(), curCanvas_->GetHeight(),
         Drawing::COLORTYPE_RGBA_8888, Drawing::ALPHATYPE_PREMUL };
     auto overdrawSurface = Drawing::Surface::MakeRenderTarget(gpuContext.get(), false, info);
     if (!overdrawSurface) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::RenderOverDraw failed: surface is nullptr");
+        RS_LOGE("RSScreenRenderNodeDrawable::RenderOverDraw failed: surface is nullptr");
         return;
     }
     auto overdrawCanvas = std::make_shared<Drawing::OverDrawCanvas>(overdrawSurface->GetCanvas());
     overdrawCanvas->SetGrContext(gpuContext);
     auto paintCanvas = std::make_shared<RSPaintFilterCanvas>(overdrawCanvas.get());
     // traverse all drawable to detect overdraw
-    auto params = static_cast<RSDisplayRenderParams*>(renderParams_.get());
+    auto params = static_cast<RSScreenRenderParams*>(renderParams_.get());
     if (!params->GetNeedOffscreen()) {
         paintCanvas->ConcatMatrix(params->GetMatrix());
     }
-    RS_TRACE_NAME_FMT("RSDisplayRenderNodeDrawable::RenderOverDraw");
+    RS_TRACE_NAME_FMT("RSScreenRenderNodeDrawable::RenderOverDraw");
     RSRenderNodeDrawable::OnDraw(*paintCanvas);
     DrawWatermarkIfNeed(*params, *paintCanvas);
     // show overdraw result in main display
     auto image = overdrawSurface->GetImageSnapshot();
     if (image == nullptr) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::RenderOverDraw image is nullptr");
+        RS_LOGE("RSScreenRenderNodeDrawable::RenderOverDraw image is nullptr");
         return;
     }
     Drawing::Brush brush;
@@ -342,8 +344,8 @@ static inline bool IsForceCommit(uint32_t forceCommitReason, bool needForceUpdat
            ((forceCommitReason & ForceCommitReason::FORCED_BY_POINTER_WINDOW) && !hasHardCursor);
 }
 
-bool RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip(
-    RSDisplayRenderParams& params, std::shared_ptr<RSProcessor> processor)
+bool RSScreenRenderNodeDrawable::CheckDisplayNodeSkip(
+    RSScreenRenderParams& params, std::shared_ptr<RSProcessor> processor)
 {
     auto& uniParam = RSUniRenderThread::Instance().GetRSRenderThreadParams();
     if (params.HasChildCrossNode() && !params.IsMirrorScreen() &&
@@ -356,7 +358,7 @@ bool RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip(
         return false;
     }
     if (params.IsHDRStatusChanged()) {
-        RS_LOGD("RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip IsHDRStatusChanged");
+        RS_LOGD("RSScreenRenderNodeDrawable::CheckDisplayNodeSkip IsHDRStatusChanged");
         return false;
     }
 
@@ -378,8 +380,8 @@ bool RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip(
         return true;
     }
 
-    if (!processor->InitForRenderThread(*this, INVALID_SCREEN_ID, RSUniRenderThread::Instance().GetRenderEngine())) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip processor init failed");
+    if (!processor->InitForRenderThread(*this, RSUniRenderThread::Instance().GetRenderEngine())) {
+        RS_LOGE("RSScreenRenderNodeDrawable::CheckDisplayNodeSkip processor init failed");
         return false;
     }
     hardCursorLastCommitSuccess_ = hasHardCursor;
@@ -410,11 +412,11 @@ bool RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip(
         }
     }
     if (!RSMainThread::Instance()->WaitHardwareThreadTaskExecute()) {
-        RS_LOGW("RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip: hardwareThread task has too many to Execute"
+        RS_LOGW("RSScreenRenderNodeDrawable::CheckDisplayNodeSkip: hardwareThread task has too many to Execute"
                 " TaskNum:[%{public}d]", RSHardwareThread::Instance().GetunExecuteTaskNum());
         RSHardwareThread::Instance().DumpEventQueue();
     }
-    processor->ProcessDisplaySurfaceForRenderThread(*this);
+    processor->ProcessScreenSurfaceForRenderThread(*this);
 
     // commit RCD layers
     DoScreenRcdTask(params, processor);
@@ -422,7 +424,7 @@ bool RSDisplayRenderNodeDrawable::CheckDisplayNodeSkip(
     return true;
 }
 
-void RSDisplayRenderNodeDrawable::PostClearMemoryTask() const
+void RSScreenRenderNodeDrawable::PostClearMemoryTask() const
 {
     auto& unirenderThread = RSUniRenderThread::Instance();
     if (unirenderThread.IsDefaultClearMemroyFinished()) {
@@ -431,14 +433,14 @@ void RSDisplayRenderNodeDrawable::PostClearMemoryTask() const
     }
 }
 
-void RSDisplayRenderNodeDrawable::SetDisplayNodeSkipFlag(RSRenderThreadParams& uniParam, bool flag)
+void RSScreenRenderNodeDrawable::SetDisplayNodeSkipFlag(RSRenderThreadParams& uniParam, bool flag)
 {
     isDisplayNodeSkipStatusChanged_ = (isDisplayNodeSkip_ != flag);
     isDisplayNodeSkip_ = flag;
     uniParam.SetForceMirrorScreenDirty(isDisplayNodeSkipStatusChanged_ && isDisplayNodeSkip_);
 }
 
-void RSDisplayRenderNodeDrawable::CheckFilterCacheFullyCovered(RSSurfaceRenderParams& surfaceParams, RectI screenRect)
+void RSScreenRenderNodeDrawable::CheckFilterCacheFullyCovered(RSSurfaceRenderParams& surfaceParams, RectI screenRect)
 {
     surfaceParams.SetFilterCacheFullyCovered(false);
     if (!surfaceParams.IsTransparent() || surfaceParams.GetIsRotating()) {
@@ -487,8 +489,8 @@ void RSDisplayRenderNodeDrawable::CheckFilterCacheFullyCovered(RSSurfaceRenderPa
     }
 }
 
-void RSDisplayRenderNodeDrawable::CheckAndUpdateFilterCacheOcclusion(
-    RSDisplayRenderParams& params, ScreenInfo& screenInfo)
+void RSScreenRenderNodeDrawable::CheckAndUpdateFilterCacheOcclusion(
+    RSScreenRenderParams& params, ScreenInfo& screenInfo)
 {
     if (!RSSystemParameters::GetFilterCacheOcculusionEnabled()) {
         return;
@@ -525,7 +527,7 @@ void RSDisplayRenderNodeDrawable::CheckAndUpdateFilterCacheOcclusion(
     }
 }
 
-void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
+void RSScreenRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
 {
     Drawing::GPUResourceTag::SetCurrentNodeId(GetId());
     std::shared_ptr<Drawing::GPUContext> gpuContext = nullptr;
@@ -543,10 +545,10 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     auto& uniParam = RSUniRenderThread::Instance().GetRSRenderThreadParams();
     if (UNLIKELY(!renderParams_ || !uniParam)) {
         SetDrawSkipType(DrawSkipType::RENDER_PARAMS_OR_UNI_PARAMS_NULL);
-        RS_LOGE("RSDisplayRenderNodeDrawable::OnDraw renderParams/uniParam is null!");
+        RS_LOGE("RSScreenRenderNodeDrawable::OnDraw renderParams/uniParam is null!");
         return;
     }
-    auto params = static_cast<RSDisplayRenderParams*>(renderParams_.get());
+    auto params = static_cast<RSScreenRenderParams*>(renderParams_.get());
 
     // [Attention] do not return before layer created set false, otherwise will result in buffer not released
     auto& hardwareDrawables = uniParam->GetHardwareEnabledTypeDrawables();
@@ -576,14 +578,14 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     sptr<RSScreenManager> screenManager = CreateOrGetScreenManager();
     if (!screenManager) {
         SetDrawSkipType(DrawSkipType::SCREEN_MANAGER_NULL);
-        RS_LOGE("RSDisplayRenderNodeDrawable::OnDraw ScreenManager is nullptr");
+        RS_LOGE("RSScreenRenderNodeDrawable::OnDraw ScreenManager is nullptr");
         return;
     }
 
     if (RSSystemProperties::IsFoldScreenFlag() && screenManager->IsScreenSwitching()) {
         SetDrawSkipType(DrawSkipType::RENDER_SKIP_IF_SCREEN_SWITCHING);
-        RS_LOGI("RSDisplayRenderNodeDrawable::OnDraw FoldScreenNodeSwitching is true, do not drawframe");
-        RS_TRACE_NAME_FMT("RSDisplayRenderNodeDrawable FoldScreenNodeSwitching is true");
+        RS_LOGI("RSScreenRenderNodeDrawable::OnDraw FoldScreenNodeSwitching is true, do not drawframe");
+        RS_TRACE_NAME_FMT("RSScreenRenderNodeDrawable FoldScreenNodeSwitching is true");
         return;
     }
 
@@ -599,7 +601,7 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     offsetX_ = params->GetDisplayOffsetX();
     offsetY_ = params->GetDisplayOffsetY();
     curDisplayScreenId_ = paramScreenId;
-    RS_LOGD("RSDisplayRenderNodeDrawable::OnDraw curScreenId=[%{public}" PRIu64 "], "
+    RS_LOGD("RSScreenRenderNodeDrawable::OnDraw curScreenId=[%{public}" PRIu64 "], "
         "offsetX=%{public}d, offsetY=%{public}d", paramScreenId, offsetX_, offsetY_);
     SetScreenRotationForPointLight(*params);
 
@@ -609,14 +611,14 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
         syncDirtyManager->GetSurfaceRect() : syncDirtyManager->GetActiveSurfaceRect();
     ScreenInfo curScreenInfo = screenManager->QueryScreenInfo(paramScreenId);
     uint32_t vsyncRefreshRate = RSMainThread::Instance()->GetVsyncRefreshRate();
-    RS_TRACE_NAME_FMT("RSDisplayRenderNodeDrawable::OnDraw[%" PRIu64 "][%" PRIu64"] zoomed(%d), "
+    RS_TRACE_NAME_FMT("RSScreenRenderNodeDrawable::OnDraw[%" PRIu64 "][%" PRIu64"] zoomed(%d), "
         "currentFrameDirty(%d, %d, %d, %d), screen(%d, %d), active(%d, %d, %d, %d), vsyncRefreshRate(%u)",
         paramScreenId, GetId(), params->GetZoomed(),
         dirtyRegion.left_, dirtyRegion.top_, dirtyRegion.width_, dirtyRegion.height_,
         curScreenInfo.width, curScreenInfo.height,
         activeSurfaceRect.left_, activeSurfaceRect.top_, activeSurfaceRect.width_, activeSurfaceRect.height_,
         vsyncRefreshRate);
-    RS_LOGD("RSDisplayRenderNodeDrawable::OnDraw node: %{public}" PRIu64 "", GetId());
+    RS_LOGD("RSScreenRenderNodeDrawable::OnDraw node: %{public}" PRIu64 "", GetId());
     ScreenId activeScreenId = HgmCore::Instance().GetActiveScreenId();
 
     // when set expectedRefreshRate, the vsyncRefreshRate maybe change from 60 to 120
@@ -655,22 +657,20 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     auto processor = RSProcessorFactory::CreateProcessor(params->GetCompositeType());
     if (!processor) {
         SetDrawSkipType(DrawSkipType::CREATE_PROCESSOR_FAIL);
-        RS_LOGE("RSDisplayRenderNodeDrawable::OnDraw RSProcessor is null!");
+        RS_LOGE("RSScreenRenderNodeDrawable::OnDraw RSProcessor is null!");
         return;
     }
 
     auto mirroredDrawable = params->GetMirrorSourceDrawable().lock();
     auto mirroredRenderParams = mirroredDrawable ?
-        static_cast<RSDisplayRenderParams*>(mirroredDrawable->GetRenderParams().get()) : nullptr;
+        static_cast<RSScreenRenderParams*>(mirroredDrawable->GetRenderParams().get()) : nullptr;
     if (mirroredRenderParams ||
         params->GetCompositeType() == RSDisplayRenderNode::CompositeType::UNI_RENDER_EXPAND_COMPOSITE) {
-        if (!processor->InitForRenderThread(*this,
-            mirroredRenderParams ? mirroredRenderParams->GetScreenId() : INVALID_SCREEN_ID,
-            RSUniRenderThread::Instance().GetRenderEngine())) {
+        if (!processor->InitForRenderThread(*this, RSUniRenderThread::Instance().GetRenderEngine())) {
             SetDrawSkipType(DrawSkipType::RENDER_ENGINE_NULL);
             syncDirtyManager_->ResetDirtyAsSurfaceSize();
             syncDirtyManager_->UpdateDirty(false);
-            RS_LOGE("RSDisplayRenderNodeDrawable::OnDraw processor init failed!");
+            RS_LOGE("RSScreenRenderNodeDrawable::OnDraw processor init failed!");
             return;
         }
         if (mirroredRenderParams) {
@@ -679,7 +679,7 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
             enableVisibleRect_ = screenInfo.enableVisibleRect;
             if (enableVisibleRect_) {
                 const auto& rect = screenManager->GetMirrorScreenVisibleRect(paramScreenId);
-                RS_TRACE_NAME_FMT("RSDisplayRenderNodeDrawable::OnDraw VisibleRect[%d, %d, %d, %d] to [%d, %d, %d, %d]",
+                RS_TRACE_NAME_FMT("RSScreenRenderNodeDrawable::OnDraw VisibleRect[%d, %d, %d, %d] to [%d, %d, %d, %d]",
                     curVisibleRect_.GetLeft(), curVisibleRect_.GetTop(),
                     curVisibleRect_.GetWidth(), curVisibleRect_.GetHeight(), rect.x, rect.y, rect.w, rect.h);
                 curVisibleRect_ = Drawing::RectI(rect.x, rect.y, rect.x + rect.w, rect.y + rect.h);
@@ -714,7 +714,7 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
             auto expandProcessor = RSProcessor::ReinterpretCast<RSUniRenderVirtualProcessor>(processor);
             if (!expandProcessor) {
                 SetDrawSkipType(DrawSkipType::EXPAND_PROCESSOR_NULL);
-                RS_LOGE("RSDisplayRenderNodeDrawable::OnDraw expandProcessor is null!");
+                RS_LOGE("RSScreenRenderNodeDrawable::OnDraw expandProcessor is null!");
                 return;
             }
             RSDirtyRectsDfx rsDirtyRectsDfx(*this);
@@ -765,7 +765,7 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
         params->SetBrightnessRatio(hdrBrightnessRatio);
         hdrBrightnessRatio = 1.0f;
     }
-    RS_LOGD("RSDisplayRenderNodeDrawable::OnDraw HDRDraw isHdrOn: %{public}d, BrightnessRatio: %{public}f",
+    RS_LOGD("RSScreenRenderNodeDrawable::OnDraw HDRDraw isHdrOn: %{public}d, BrightnessRatio: %{public}f",
         isHdrOn, hdrBrightnessRatio);
 
     // checkDisplayNodeSkip need to be judged at the end
@@ -788,7 +788,7 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     auto renderFrame = RequestFrame(*params, processor);
     if (!renderFrame) {
         SetDrawSkipType(DrawSkipType::REQUEST_FRAME_FAIL);
-        RS_LOGE("RSDisplayRenderNodeDrawable::OnDraw failed to request frame");
+        RS_LOGE("RSScreenRenderNodeDrawable::OnDraw failed to request frame");
         return;
     }
 
@@ -813,14 +813,14 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     auto drSurface = renderFrame->GetFrame()->GetSurface();
     if (!drSurface) {
         SetDrawSkipType(DrawSkipType::SURFACE_NULL);
-        RS_LOGE("RSDisplayRenderNodeDrawable::OnDraw DrawingSurface is null");
+        RS_LOGE("RSScreenRenderNodeDrawable::OnDraw DrawingSurface is null");
         return;
     }
 
     curCanvas_ = std::make_shared<RSPaintFilterCanvas>(drSurface.get());
     if (!curCanvas_) {
         SetDrawSkipType(DrawSkipType::CANVAS_NULL);
-        RS_LOGE("RSDisplayRenderNodeDrawable::OnDraw failed to create canvas");
+        RS_LOGE("RSScreenRenderNodeDrawable::OnDraw failed to create canvas");
         return;
     }
 
@@ -951,7 +951,7 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     if (Drawing::PerformanceCaculate::GetDrawingFlushPrint()) {
         RS_LOGI("Drawing Performance Flush start %{public}lld", Drawing::PerformanceCaculate::GetUpTime(false));
     }
-    RS_TRACE_BEGIN("RSDisplayRenderNodeDrawable Flush");
+    RS_TRACE_BEGIN("RSScreenRenderNodeDrawable Flush");
     Drawing::GPUResourceTag::SetCurrentNodeId(GetId());
     RsFrameReport::GetInstance().BeginFlush();
 
@@ -971,12 +971,12 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     DoScreenRcdTask(*params, processor);
 
     if (!RSMainThread::Instance()->WaitHardwareThreadTaskExecute()) {
-        RS_LOGW("RSDisplayRenderNodeDrawable::ondraw: hardwareThread task has too many to Execute"
+        RS_LOGW("RSScreenRenderNodeDrawable::ondraw: hardwareThread task has too many to Execute"
                 " TaskNum:[%{public}d]", RSHardwareThread::Instance().GetunExecuteTaskNum());
         RSHardwareThread::Instance().DumpEventQueue();
     }
 
-    RS_TRACE_BEGIN("RSDisplayRenderNodeDrawable CommitLayer");
+    RS_TRACE_BEGIN("RSScreenRenderNodeDrawable CommitLayer");
     for (const auto& [displayNodeId, drawable] : hardwareDrawables) {
         if (UNLIKELY(!drawable || !drawable->GetRenderParams())) {
             continue;
@@ -1014,7 +1014,7 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
     } else {
         SetDirtyRects({GetSyncDirtyManager()->GetRectFlipWithinSurface(screenInfo.activeRect)});
     }
-    processor->ProcessDisplaySurfaceForRenderThread(*this);
+    processor->ProcessScreenSurfaceForRenderThread(*this);
     processor->PostProcess();
     RS_TRACE_END();
 
@@ -1026,8 +1026,8 @@ void RSDisplayRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
 #endif
 }
 
-void RSDisplayRenderNodeDrawable::ClearCanvasStencil(RSPaintFilterCanvas& canvas,
-    RSDisplayRenderParams& params, RSRenderThreadParams& uniParam)
+void RSScreenRenderNodeDrawable::ClearCanvasStencil(RSPaintFilterCanvas& canvas,
+    RSScreenRenderParams& params, RSRenderThreadParams& uniParam)
 {
     if (!uniParam.IsStencilPixelOcclusionCullingEnabled()) {
         return;
@@ -1056,21 +1056,21 @@ void RSDisplayRenderNodeDrawable::ClearCanvasStencil(RSPaintFilterCanvas& canvas
     }
 }
 
-void RSDisplayRenderNodeDrawable::DrawMirrorScreen(
-    RSDisplayRenderParams& params, std::shared_ptr<RSProcessor> processor)
+void RSScreenRenderNodeDrawable::DrawMirrorScreen(
+    RSScreenRenderParams& params, std::shared_ptr<RSProcessor> processor)
 {
     RS_TRACE_FUNC();
     // uniParam/drawable/mirroredParams/renderParams_ not null in caller
     auto& uniParam = RSUniRenderThread::Instance().GetRSRenderThreadParams();
     auto mirroredDrawable =
-        std::static_pointer_cast<RSDisplayRenderNodeDrawable>(params.GetMirrorSourceDrawable().lock());
+        std::static_pointer_cast<RSScreenRenderNodeDrawable>(params.GetMirrorSourceDrawable().lock());
     auto& mirroredParams = mirroredDrawable->GetRenderParams();
 
-    specialLayerType_ = GetSpecialLayerType(static_cast<RSDisplayRenderParams&>(*mirroredParams),
+    specialLayerType_ = GetSpecialLayerType(static_cast<RSScreenRenderParams&>(*mirroredParams),
         enableVisibleRect_ ? params.HasSecLayerInVisibleRect() : true);
     auto virtualProcesser = RSProcessor::ReinterpretCast<RSUniRenderVirtualProcessor>(processor);
     if (!virtualProcesser) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::DrawMirrorScreen virtualProcesser is null");
+        RS_LOGE("RSScreenRenderNodeDrawable::DrawMirrorScreen virtualProcesser is null");
         return;
     }
 
@@ -1081,7 +1081,7 @@ void RSDisplayRenderNodeDrawable::DrawMirrorScreen(
         params.GetVirtualScreenMuteStatus()) {
         MirrorRedrawDFX(true, params.GetScreenId());
         virtualProcesser->SetDrawVirtualMirrorCopy(false);
-        DrawMirror(params, virtualProcesser, &RSDisplayRenderNodeDrawable::OnCapture, *uniParam);
+        DrawMirror(params, virtualProcesser, &RSScreenRenderNodeDrawable::OnCapture, *uniParam);
     } else {
         MirrorRedrawDFX(false, params.GetScreenId());
         virtualProcesser->SetDrawVirtualMirrorCopy(true);
@@ -1089,7 +1089,7 @@ void RSDisplayRenderNodeDrawable::DrawMirrorScreen(
     }
 }
 
-void RSDisplayRenderNodeDrawable::SetScreenRotationForPointLight(RSDisplayRenderParams &params)
+void RSScreenRenderNodeDrawable::SetScreenRotationForPointLight(RSScreenRenderParams &params)
 {
     auto screenManager = CreateOrGetScreenManager();
     auto mirrorDrawable = params.GetMirrorSourceDrawable().lock();
@@ -1107,14 +1107,14 @@ void RSDisplayRenderNodeDrawable::SetScreenRotationForPointLight(RSDisplayRender
     RSPointLightManager::Instance()->SetScreenRotation(screenRotation);
 }
 
-void RSDisplayRenderNodeDrawable::UpdateDisplayDirtyManager(int32_t bufferage, bool useAlignedDirtyRegion)
+void RSScreenRenderNodeDrawable::UpdateDisplayDirtyManager(int32_t bufferage, bool useAlignedDirtyRegion)
 {
     // syncDirtyManager_ not null in caller
     syncDirtyManager_->SetBufferAge(bufferage);
     syncDirtyManager_->UpdateDirty(useAlignedDirtyRegion);
 }
 
-int32_t RSDisplayRenderNodeDrawable::GetSpecialLayerType(RSDisplayRenderParams& params, bool isSecLayerInVisibleRect)
+int32_t RSScreenRenderNodeDrawable::GetSpecialLayerType(RSScreenRenderParams& params, bool isSecLayerInVisibleRect)
 {
     auto& uniRenderThread = RSUniRenderThread::Instance();
     const auto& specialLayerManager = params.GetSpecialLayerMgr();
@@ -1122,7 +1122,7 @@ int32_t RSDisplayRenderNodeDrawable::GetSpecialLayerType(RSDisplayRenderParams& 
         isSecLayerInVisibleRect) || specialLayerManager.Find(SpecialLayerType::HAS_SKIP) ||
         specialLayerManager.Find(SpecialLayerType::HAS_PROTECTED) ||
         params.GetHDRPresent() || uniRenderThread.IsColorFilterModeOn();
-    RS_LOGD("RSDisplayRenderNodeDrawable::SpecialLayer:%{public}" PRIu32 ", CurtainScreen:%{public}d, "
+    RS_LOGD("RSScreenRenderNodeDrawable::SpecialLayer:%{public}" PRIu32 ", CurtainScreen:%{public}d, "
         "HDRPresent:%{public}d, ColorFilter:%{public}d", specialLayerManager.Get(),
         uniRenderThread.IsCurtainScreenOn(), params.GetHDRPresent(), uniRenderThread.IsColorFilterModeOn());
     if (RSUniRenderThread::GetCaptureParam().isSnapshot_) {
@@ -1140,25 +1140,25 @@ int32_t RSDisplayRenderNodeDrawable::GetSpecialLayerType(RSDisplayRenderParams& 
     return NO_SPECIAL_LAYER;
 }
 
-std::vector<RectI> RSDisplayRenderNodeDrawable::CalculateVirtualDirty(
-    std::shared_ptr<RSUniRenderVirtualProcessor> virtualProcesser, RSDisplayRenderParams& params,
+std::vector<RectI> RSScreenRenderNodeDrawable::CalculateVirtualDirty(
+    std::shared_ptr<RSUniRenderVirtualProcessor> virtualProcesser, RSScreenRenderParams& params,
     Drawing::Matrix canvasMatrix)
 {
     // uniParam/drawable/mirroredParams not null in caller
     Occlusion::Region mappedDamageRegion;
     auto& uniParam = RSUniRenderThread::Instance().GetRSRenderThreadParams();
     auto drawable = params.GetMirrorSourceDrawable().lock();
-    auto mirroredDrawable = std::static_pointer_cast<RSDisplayRenderNodeDrawable>(drawable);
-    auto mirrorParams = static_cast<RSDisplayRenderParams*>(mirroredDrawable->GetRenderParams().get());
+    auto mirroredDrawable = std::static_pointer_cast<RSScreenRenderNodeDrawable>(drawable);
+    auto mirrorParams = static_cast<RSScreenRenderParams*>(mirroredDrawable->GetRenderParams().get());
     sptr<RSScreenManager> screenManager = CreateOrGetScreenManager();
     if (!screenManager) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::CalculateVirtualDirty ScreenManager is nullptr");
+        RS_LOGE("RSScreenRenderNodeDrawable::CalculateVirtualDirty ScreenManager is nullptr");
         virtualProcesser->SetRoiRegionToCodec(mappedDamageRegion.GetRegionRectIs());
         return mappedDamageRegion.GetRegionRectIs();
     }
     ScreenInfo curScreenInfo = screenManager->QueryScreenInfo(params.GetScreenId());
     if (!curScreenInfo.isEqualVsyncPeriod) {
-        RS_LOGD("RSDisplayRenderNodeDrawable::CalculateVirtualDirty frame rate is irregular");
+        RS_LOGD("RSScreenRenderNodeDrawable::CalculateVirtualDirty frame rate is irregular");
         virtualProcesser->SetRoiRegionToCodec(mappedDamageRegion.GetRegionRectIs());
         return mappedDamageRegion.GetRegionRectIs();
     }
@@ -1212,28 +1212,28 @@ std::vector<RectI> RSDisplayRenderNodeDrawable::CalculateVirtualDirty(
     return mappedDamageRegionRects;
 }
 
-void RSDisplayRenderNodeDrawable::DrawMirror(RSDisplayRenderParams& params,
+void RSScreenRenderNodeDrawable::DrawMirror(RSScreenRenderParams& params,
     std::shared_ptr<RSUniRenderVirtualProcessor> virtualProcesser, DrawFuncPtr drawFunc, RSRenderThreadParams& uniParam)
 {
     RS_TRACE_FUNC();
     // uniParam/drawable/mirroredParams not null in caller
     auto drawable = params.GetMirrorSourceDrawable().lock();
-    auto mirroredDrawable = std::static_pointer_cast<RSDisplayRenderNodeDrawable>(drawable);
+    auto mirroredDrawable = std::static_pointer_cast<RSScreenRenderNodeDrawable>(drawable);
     auto& mirroredParams = mirroredDrawable->GetRenderParams();
 
     curCanvas_ = virtualProcesser->GetCanvas();
     if (curCanvas_ == nullptr) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::DrawMirror failed to get canvas.");
+        RS_LOGE("RSScreenRenderNodeDrawable::DrawMirror failed to get canvas.");
         return;
     }
     // for HDR
     curCanvas_->SetOnMultipleScreen(true);
     curCanvas_->SetDisableFilterCache(true);
-    auto hasSecSurface = static_cast<RSDisplayRenderParams*>
+    auto hasSecSurface = static_cast<RSScreenRenderParams*>
         (mirroredParams.get())->GetSpecialLayerMgr().Find(SpecialLayerType::HAS_SECURITY);
     auto screenManager = CreateOrGetScreenManager();
     if (!screenManager) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::DrawMirror ScreenManager is nullptr");
+        RS_LOGE("RSScreenRenderNodeDrawable::DrawMirror ScreenManager is nullptr");
         return;
     }
     int32_t virtualSecLayerOption = screenManager->GetVirtualScreenSecLayerOption(params.GetScreenId());
@@ -1294,8 +1294,8 @@ void RSDisplayRenderNodeDrawable::DrawMirror(RSDisplayRenderParams& params,
     uniParam.SetSecExemption(false);
 }
 
-void RSDisplayRenderNodeDrawable::DrawMirrorCopy(
-    RSDisplayRenderNodeDrawable& mirrorDrawable, RSDisplayRenderParams& params,
+void RSScreenRenderNodeDrawable::DrawMirrorCopy(
+    RSScreenRenderNodeDrawable& mirrorDrawable, RSScreenRenderParams& params,
     std::shared_ptr<RSUniRenderVirtualProcessor> virtualProcesser, RSRenderThreadParams& uniParam)
 {
     RS_TRACE_FUNC();
@@ -1318,7 +1318,7 @@ void RSDisplayRenderNodeDrawable::DrawMirrorCopy(
     }
     curCanvas_ = virtualProcesser->GetCanvas();
     if (!curCanvas_) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::DrawMirrorCopy failed to get canvas.");
+        RS_LOGE("RSScreenRenderNodeDrawable::DrawMirrorCopy failed to get canvas.");
         return;
     }
     // Clean up the content of the previous frame
@@ -1344,7 +1344,7 @@ void RSDisplayRenderNodeDrawable::DrawMirrorCopy(
         }
     } else {
         RS_TRACE_NAME("DrawMirrorCopy with displaySurface");
-        virtualProcesser->ProcessDisplaySurfaceForRenderThread(mirrorDrawable);
+        virtualProcesser->ProcessScreenSurfaceForRenderThread(mirrorDrawable);
     }
     if (slrManager) {
         curCanvas_->Save();
@@ -1368,13 +1368,13 @@ void RSDisplayRenderNodeDrawable::DrawMirrorCopy(
     rsDirtyRectsDfx.OnDrawVirtual(*curCanvas_);
 }
 
-void RSDisplayRenderNodeDrawable::DrawExpandScreen(
-    RSDisplayRenderParams& params, RSUniRenderVirtualProcessor& processor)
+void RSScreenRenderNodeDrawable::DrawExpandScreen(
+    RSScreenRenderParams& params, RSUniRenderVirtualProcessor& processor)
 {
     RS_TRACE_FUNC();
     curCanvas_ = processor.GetCanvas();
     if (curCanvas_ == nullptr) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::DrawExpandScreen failed to get canvas.");
+        RS_LOGE("RSScreenRenderNodeDrawable::DrawExpandScreen failed to get canvas.");
         return;
     }
     // Clean up the content of the previous frame
@@ -1395,37 +1395,37 @@ void RSDisplayRenderNodeDrawable::DrawExpandScreen(
     curCanvas_->RestoreToCount(0);
 }
 
-void RSDisplayRenderNodeDrawable::WiredScreenProjection(
-    RSDisplayRenderParams& params, std::shared_ptr<RSProcessor> processor)
+void RSScreenRenderNodeDrawable::WiredScreenProjection(
+    RSScreenRenderParams& params, std::shared_ptr<RSProcessor> processor)
 {
     RS_TRACE_FUNC();
     RSUniRenderThread::Instance().WaitUntilDisplayNodeBufferReleased(*this);
     auto renderFrame = RequestFrame(params, processor);
     if (!renderFrame) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::WiredScreenProjection failed to request frame");
+        RS_LOGE("RSScreenRenderNodeDrawable::WiredScreenProjection failed to request frame");
         return;
     }
     auto drSurface = renderFrame->GetFrame()->GetSurface();
     if (!drSurface) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::WiredScreenProjection DrawingSurface is null");
+        RS_LOGE("RSScreenRenderNodeDrawable::WiredScreenProjection DrawingSurface is null");
         return;
     }
     curCanvas_ = std::make_shared<RSPaintFilterCanvas>(drSurface.get());
     if (!curCanvas_) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::WiredScreenProjection failed to create canvas");
+        RS_LOGE("RSScreenRenderNodeDrawable::WiredScreenProjection failed to create canvas");
         return;
     }
     auto mirroredDrawable =
-        std::static_pointer_cast<RSDisplayRenderNodeDrawable>(params.GetMirrorSourceDrawable().lock());
+        std::static_pointer_cast<RSScreenRenderNodeDrawable>(params.GetMirrorSourceDrawable().lock());
     if (!mirroredDrawable) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::WiredScreenProjection mirroredDrawable is null");
+        RS_LOGE("RSScreenRenderNodeDrawable::WiredScreenProjection mirroredDrawable is null");
         return;
     }
     if (!mirroredDrawable->GetRenderParams()) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::WiredScreenProjection mirroredDrawable GetRenderParams is null");
+        RS_LOGE("RSScreenRenderNodeDrawable::WiredScreenProjection mirroredDrawable GetRenderParams is null");
         return;
     }
-    auto& mirroredParams = static_cast<RSDisplayRenderParams&>(*mirroredDrawable->GetRenderParams());
+    auto& mirroredParams = static_cast<RSScreenRenderParams&>(*mirroredDrawable->GetRenderParams());
     bool isProcessSecLayer = !MultiScreenParam::IsExternalScreenSecure() &&
         mirroredParams.GetSpecialLayerMgr().Find(SpecialLayerType::HAS_SECURITY);
     auto isRedraw = RSSystemParameters::GetDebugMirrorOndrawEnabled() ||
@@ -1463,14 +1463,14 @@ void RSDisplayRenderNodeDrawable::WiredScreenProjection(
         RSDrmUtil::DRMCreateLayer(processor, curCanvasMatrix);
         params.SetGlobalZOrder(params.GetGlobalZOrder() + 1);
     }
-    processor->ProcessDisplaySurfaceForRenderThread(*this);
+    processor->ProcessScreenSurfaceForRenderThread(*this);
     if (params.GetHardCursorStatus()) {
         HardCursorCreateLayer(processor);
     }
     processor->PostProcess();
 }
 
-void RSDisplayRenderNodeDrawable::DrawWiredMirrorCopy(RSDisplayRenderNodeDrawable& mirroredDrawable)
+void RSScreenRenderNodeDrawable::DrawWiredMirrorCopy(RSScreenRenderNodeDrawable& mirroredDrawable)
 {
     RS_TRACE_FUNC();
     auto cacheImage = mirroredDrawable.GetCacheImgForCapture();
@@ -1499,21 +1499,21 @@ void RSDisplayRenderNodeDrawable::DrawWiredMirrorCopy(RSDisplayRenderNodeDrawabl
             drawParams.dstRect = Drawing::Rect(0, 0, curVisibleRect_.GetWidth(), curVisibleRect_.GetHeight());
         }
         drawParams.isMirror = true;
-        renderEngine->DrawDisplayNodeWithParams(*curCanvas_,
+        renderEngine->DrawScreenNodeWithParams(*curCanvas_,
             *mirroredDrawable.GetRSSurfaceHandlerOnDraw(), drawParams);
         RSMainThread::Instance()->RequestNextVSync();
     }
 }
 
-void RSDisplayRenderNodeDrawable::DrawWiredMirrorOnDraw(
-    RSDisplayRenderNodeDrawable& mirroredDrawable, RSDisplayRenderParams& params)
+void RSScreenRenderNodeDrawable::DrawWiredMirrorOnDraw(
+    RSScreenRenderNodeDrawable& mirroredDrawable, RSScreenRenderParams& params)
 {
     RS_TRACE_FUNC();
     auto& uniParam = RSUniRenderThread::Instance().GetRSRenderThreadParams();
     if (uniParam == nullptr) {
         return;
     }
-    const auto mirroredParams = static_cast<RSDisplayRenderParams*>(mirroredDrawable.GetRenderParams().get());
+    const auto mirroredParams = static_cast<RSScreenRenderParams*>(mirroredDrawable.GetRenderParams().get());
     if (mirroredParams == nullptr) {
         return;
     }
@@ -1526,7 +1526,7 @@ void RSDisplayRenderNodeDrawable::DrawWiredMirrorOnDraw(
         if (hasSecSurface) {
             curCanvas_->Clear(Drawing::Color::COLOR_BLACK);
             virtualDirtyRefresh_ = true;
-            RS_LOGI("RSDisplayRenderNodeDrawable::DrawWiredMirrorOnDraw, "
+            RS_LOGI("RSScreenRenderNodeDrawable::DrawWiredMirrorOnDraw, "
                 "set canvas to black because of security layer.");
             return;
         }
@@ -1552,30 +1552,30 @@ void RSDisplayRenderNodeDrawable::DrawWiredMirrorOnDraw(
     uniParam->SetOpDropped(isOpDropped);
 }
 
-std::vector<RectI> RSDisplayRenderNodeDrawable::CalculateVirtualDirtyForWiredScreen(
-    std::unique_ptr<RSRenderFrame>& renderFrame, RSDisplayRenderParams& params, Drawing::Matrix canvasMatrix)
+std::vector<RectI> RSScreenRenderNodeDrawable::CalculateVirtualDirtyForWiredScreen(
+    std::unique_ptr<RSRenderFrame>& renderFrame, RSScreenRenderParams& params, Drawing::Matrix canvasMatrix)
 {
     std::vector<RectI> damageRegionRects;
     auto mirroredDrawable =
-        std::static_pointer_cast<RSDisplayRenderNodeDrawable>(params.GetMirrorSourceDrawable().lock());
+        std::static_pointer_cast<RSScreenRenderNodeDrawable>(params.GetMirrorSourceDrawable().lock());
     if (!mirroredDrawable || !mirroredDrawable->GetRenderParams()) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::CalculateVirtualDirtyForWiredScreen mirroredNode is null");
+        RS_LOGE("RSScreenRenderNodeDrawable::CalculateVirtualDirtyForWiredScreen mirroredNode is null");
         return damageRegionRects;
     }
     const auto& uniParam = RSUniRenderThread::Instance().GetRSRenderThreadParams();
     if (uniParam == nullptr || !uniParam->IsVirtualDirtyEnabled() ||
         (enableVisibleRect_ && curVisibleRect_.GetTop() > 0)) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::CalculateVirtualDirtyForWiredScreen invalid uniparam");
+        RS_LOGE("RSScreenRenderNodeDrawable::CalculateVirtualDirtyForWiredScreen invalid uniparam");
         return damageRegionRects;
     }
     sptr<RSScreenManager> screenManager = CreateOrGetScreenManager();
     if (screenManager == nullptr) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::CalculateVirtualDirtyForWiredScreen screenManager is null");
+        RS_LOGE("RSScreenRenderNodeDrawable::CalculateVirtualDirtyForWiredScreen screenManager is null");
         return damageRegionRects;
     }
     auto curScreenInfo = params.GetScreenInfo();
     if (!curScreenInfo.isEqualVsyncPeriod) {
-        RS_LOGD("RSDisplayRenderNodeDrawable::CalculateVirtualDirtyForWiredScreen frame rate is irregular");
+        RS_LOGD("RSScreenRenderNodeDrawable::CalculateVirtualDirtyForWiredScreen frame rate is irregular");
         return damageRegionRects;
     }
     int32_t bufferAge = renderFrame->GetBufferAge();
@@ -1614,17 +1614,17 @@ std::vector<RectI> RSDisplayRenderNodeDrawable::CalculateVirtualDirtyForWiredScr
     return damageRegionRects;
 }
 
-void RSDisplayRenderNodeDrawable::ScaleAndRotateMirrorForWiredScreen(RSDisplayRenderNodeDrawable& mirroredDrawable)
+void RSScreenRenderNodeDrawable::ScaleAndRotateMirrorForWiredScreen(RSScreenRenderNodeDrawable& mirroredDrawable)
 {
     const auto& mirroredParams = mirroredDrawable.GetRenderParams();
     if (!mirroredParams) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::ScaleAndRotateMirrorForWiredScreen mirroredParams is null");
+        RS_LOGE("RSScreenRenderNodeDrawable::ScaleAndRotateMirrorForWiredScreen mirroredParams is null");
         return;
     }
-    auto& mirrorDisplayParams = static_cast<RSDisplayRenderParams&>(*mirroredParams);
+    auto& mirrorDisplayParams = static_cast<RSScreenRenderParams&>(*mirroredParams);
     const auto& nodeParams = GetRenderParams();
     if (!nodeParams) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::ScaleAndRotateMirrorForWiredScreen nodeParams is null");
+        RS_LOGE("RSScreenRenderNodeDrawable::ScaleAndRotateMirrorForWiredScreen nodeParams is null");
         return;
     }
     auto mainScreenInfo = mirroredParams->GetScreenInfo();
@@ -1686,18 +1686,18 @@ void RSDisplayRenderNodeDrawable::ScaleAndRotateMirrorForWiredScreen(RSDisplayRe
     }
 }
 
-void RSDisplayRenderNodeDrawable::SetCanvasBlack(RSProcessor& processor)
+void RSScreenRenderNodeDrawable::SetCanvasBlack(RSProcessor& processor)
 {
     curCanvas_->Clear(Drawing::Color::COLOR_BLACK);
     processor.PostProcess();
-    RS_LOGI("RSDisplayRenderNodeDrawable::SetCanvasBlack, set canvas to black because of security layer/mute status.");
+    RS_LOGI("RSScreenRenderNodeDrawable::SetCanvasBlack, set canvas to black because of security layer/mute status.");
     curCanvas_->SetDisableFilterCache(false);
 }
 
-void RSDisplayRenderNodeDrawable::SetSecurityMask(RSProcessor& processor)
+void RSScreenRenderNodeDrawable::SetSecurityMask(RSProcessor& processor)
 {
     RS_TRACE_FUNC();
-    auto params = static_cast<RSDisplayRenderParams*>(GetRenderParams().get());
+    auto params = static_cast<RSScreenRenderParams*>(GetRenderParams().get());
     if (auto screenManager = CreateOrGetScreenManager()) {
         auto imagePtr = screenManager->GetScreenSecurityMask(params->GetScreenId());
         auto image = RSPixelMapUtil::ExtractDrawingImage(imagePtr);
@@ -1730,13 +1730,13 @@ void RSDisplayRenderNodeDrawable::SetSecurityMask(RSProcessor& processor)
         curCanvas_->DetachBrush();
 
         processor.PostProcess();
-        RS_LOGI("RSDisplayRenderNodeDrawable::SetSecurityMask, this interface is invoked"
+        RS_LOGI("RSScreenRenderNodeDrawable::SetSecurityMask, this interface is invoked"
             "when the security layer is used and mask resources are set.");
         curCanvas_->SetDisableFilterCache(false);
     }
 }
 
-void RSDisplayRenderNodeDrawable::RotateMirrorCanvas(ScreenRotation& rotation, float width, float height)
+void RSScreenRenderNodeDrawable::RotateMirrorCanvas(ScreenRotation& rotation, float width, float height)
 {
     switch (rotation) {
         case ScreenRotation::ROTATION_0:
@@ -1760,17 +1760,17 @@ void RSDisplayRenderNodeDrawable::RotateMirrorCanvas(ScreenRotation& rotation, f
     }
 }
 
-void RSDisplayRenderNodeDrawable::OnCapture(Drawing::Canvas& canvas)
+void RSScreenRenderNodeDrawable::OnCapture(Drawing::Canvas& canvas)
 {
-    auto params = static_cast<RSDisplayRenderParams*>(GetRenderParams().get());
+    auto params = static_cast<RSScreenRenderParams*>(GetRenderParams().get());
     if (!params) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::OnCapture params is null!");
+        RS_LOGE("RSScreenRenderNodeDrawable::OnCapture params is null!");
         return;
     }
 
     auto rscanvas = static_cast<RSPaintFilterCanvas*>(&canvas);
     if (!rscanvas) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::OnCapture, rscanvas us nullptr");
+        RS_LOGE("RSScreenRenderNodeDrawable::OnCapture, rscanvas us nullptr");
         return;
     }
 
@@ -1779,7 +1779,7 @@ void RSDisplayRenderNodeDrawable::OnCapture(Drawing::Canvas& canvas)
     bool noBuffer = RSUniRenderThread::GetCaptureParam().isSnapshot_ &&
         GetRSSurfaceHandlerOnDraw()->GetBuffer() == nullptr;
     if (noBuffer) {
-        RS_LOGW("RSDisplayRenderNodeDrawable::OnCapture: buffer is null!");
+        RS_LOGW("RSScreenRenderNodeDrawable::OnCapture: buffer is null!");
     }
 
     specialLayerType_ = GetSpecialLayerType(*params);
@@ -1788,10 +1788,10 @@ void RSDisplayRenderNodeDrawable::OnCapture(Drawing::Canvas& canvas)
     if (specialLayerType_ != NO_SPECIAL_LAYER || UNLIKELY(noBuffer) || params->GetScreenInfo().isSamplingOn ||
         UNLIKELY(RSUniRenderThread::GetCaptureParam().isMirror_) || isRenderSkipIfScreenOff_ ||
         !currentBlackList.empty()) {
-        RS_LOGD("RSDisplayRenderNodeDrawable::OnCapture: \
+        RS_LOGD("RSScreenRenderNodeDrawable::OnCapture: \
             process RSDisplayRenderNode(id:[%{public}" PRIu64 "]) Not using UniRender buffer.",
             params->GetId());
-        RS_TRACE_NAME_FMT("RSDisplayRenderNodeDrawable::%s screenId: [%" PRIu64 "]"
+        RS_TRACE_NAME_FMT("RSScreenRenderNodeDrawable::%s screenId: [%" PRIu64 "]"
             " Not using UniRender buffer. specialLayer: %d, noBuffer: %d, "
             "isSamplingOn: %d, isRenderSkipIfScreenOff: %d, blackList: %lu", __func__, params->GetScreenId(),
             specialLayerType_ != NO_SPECIAL_LAYER, noBuffer, params->GetScreenInfo().isSamplingOn,
@@ -1815,11 +1815,11 @@ void RSDisplayRenderNodeDrawable::OnCapture(Drawing::Canvas& canvas)
     }
 }
 
-void RSDisplayRenderNodeDrawable::DrawHardwareEnabledNodes(Drawing::Canvas& canvas, RSDisplayRenderParams& params)
+void RSScreenRenderNodeDrawable::DrawHardwareEnabledNodes(Drawing::Canvas& canvas, RSScreenRenderParams& params)
 {
     auto rscanvas = static_cast<RSPaintFilterCanvas*>(&canvas);
     if (!rscanvas) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::DrawHardwareEnabledNodes, rscanvas us nullptr");
+        RS_LOGE("RSScreenRenderNodeDrawable::DrawHardwareEnabledNodes, rscanvas us nullptr");
         return;
     }
 
@@ -1828,11 +1828,11 @@ void RSDisplayRenderNodeDrawable::DrawHardwareEnabledNodes(Drawing::Canvas& canv
     uint32_t hwcNodesNum = static_cast<uint32_t>(params.GetHardwareEnabledDrawables().size());
     uint32_t hwcTopNodesNum = static_cast<uint32_t>(params.GetHardwareEnabledTopDrawables().size());
 
-    RS_LOGI("RSDisplayRenderNodeDrawable::DrawHardwareEnabledNodes: \
+    RS_LOGI("RSScreenRenderNodeDrawable::DrawHardwareEnabledNodes: \
         process RSDisplayRenderNode(id:[%{public}" PRIu64 "]) \
         using UniRender buffer with hwcNodes(%{public}u, %{public}u)",
         GetId(), hwcNodesNum, hwcTopNodesNum);
-    RS_TRACE_NAME_FMT("Process RSDisplayRenderNodeDrawable[%" PRIu64 "] \
+    RS_TRACE_NAME_FMT("Process RSScreenRenderNodeDrawable[%" PRIu64 "] \
         using UniRender buffer with hwcNodes(%u, %u)",
         params.GetScreenId(), hwcNodesNum, hwcTopNodesNum);
 
@@ -1846,31 +1846,31 @@ void RSDisplayRenderNodeDrawable::DrawHardwareEnabledNodes(Drawing::Canvas& canv
     // To get dump image
     // execute "param set rosen.dumpsurfacetype.enabled 4 && setenforce 0 && param set rosen.afbc.enabled 0"
     RSBaseRenderUtil::WriteSurfaceBufferToPng(drawParams.buffer);
-    renderEngine->DrawDisplayNodeWithParams(*rscanvas, *GetRSSurfaceHandlerOnDraw(), drawParams);
+    renderEngine->DrawScreenNodeWithParams(*rscanvas, *GetRSSurfaceHandlerOnDraw(), drawParams);
 
     if (hwcTopNodesNum > 0) {
         AdjustZOrderAndDrawSurfaceNode(params.GetHardwareEnabledTopDrawables(), canvas, params);
     }
 }
 
-void RSDisplayRenderNodeDrawable::DrawHardwareEnabledNodes(Drawing::Canvas& canvas)
+void RSScreenRenderNodeDrawable::DrawHardwareEnabledNodes(Drawing::Canvas& canvas)
 {
     bool noBuffer = (GetRSSurfaceHandlerOnDraw()->GetBuffer() == nullptr);
     if (!renderParams_ || noBuffer) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::DrawHardwareEnabledNodes params or buffer is null!");
+        RS_LOGE("RSScreenRenderNodeDrawable::DrawHardwareEnabledNodes params or buffer is null!");
         return;
     }
 
-    auto displayParams = static_cast<RSDisplayRenderParams*>(renderParams_.get());
+    auto displayParams = static_cast<RSScreenRenderParams*>(renderParams_.get());
     Drawing::AutoCanvasRestore acr(canvas, true);
     DrawHardwareEnabledNodes(canvas, *displayParams);
 }
 
-void RSDisplayRenderNodeDrawable::DrawHardwareEnabledNodesMissedInCacheImage(Drawing::Canvas& canvas)
+void RSScreenRenderNodeDrawable::DrawHardwareEnabledNodesMissedInCacheImage(Drawing::Canvas& canvas)
 {
-    auto params = static_cast<RSDisplayRenderParams*>(GetRenderParams().get());
+    auto params = static_cast<RSScreenRenderParams*>(GetRenderParams().get());
     if (!params) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::DrawHardwareEnabledNodesMissedInCacheImage params is null!");
+        RS_LOGE("RSScreenRenderNodeDrawable::DrawHardwareEnabledNodesMissedInCacheImage params is null!");
         return;
     }
 
@@ -1881,11 +1881,11 @@ void RSDisplayRenderNodeDrawable::DrawHardwareEnabledNodesMissedInCacheImage(Dra
     }
 }
 
-void RSDisplayRenderNodeDrawable::DrawHardwareEnabledTopNodesMissedInCacheImage(Drawing::Canvas& canvas)
+void RSScreenRenderNodeDrawable::DrawHardwareEnabledTopNodesMissedInCacheImage(Drawing::Canvas& canvas)
 {
-    auto params = static_cast<RSDisplayRenderParams*>(GetRenderParams().get());
+    auto params = static_cast<RSScreenRenderParams*>(GetRenderParams().get());
     if (!params) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::DrawHardwareEnabledNodesMissedInCacheImage params is null!");
+        RS_LOGE("RSScreenRenderNodeDrawable::DrawHardwareEnabledNodesMissedInCacheImage params is null!");
         return;
     }
 
@@ -1895,11 +1895,11 @@ void RSDisplayRenderNodeDrawable::DrawHardwareEnabledTopNodesMissedInCacheImage(
     }
 }
 
-void RSDisplayRenderNodeDrawable::DrawHardCursorNodesMissedInCacheImage(Drawing::Canvas& canvas)
+void RSScreenRenderNodeDrawable::DrawHardCursorNodesMissedInCacheImage(Drawing::Canvas& canvas)
 {
-    auto params = static_cast<RSDisplayRenderParams*>(GetRenderParams().get());
+    auto params = static_cast<RSScreenRenderParams*>(GetRenderParams().get());
     if (!params) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::DrawHardCursorNodesMissedInCacheImage params is null!");
+        RS_LOGE("RSScreenRenderNodeDrawable::DrawHardCursorNodesMissedInCacheImage params is null!");
         return;
     }
 
@@ -1910,12 +1910,12 @@ void RSDisplayRenderNodeDrawable::DrawHardCursorNodesMissedInCacheImage(Drawing:
     }
 }
 
-void RSDisplayRenderNodeDrawable::FindHardCursorNodes(RSDisplayRenderParams& params)
+void RSScreenRenderNodeDrawable::FindHardCursorNodes(RSScreenRenderParams& params)
 {
     params.GetHardwareEnabledTopDrawables().clear();
     auto& uniParam = RSUniRenderThread::Instance().GetRSRenderThreadParams();
     if (!uniParam) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::FindHardCursorNodes uniParam is null");
+        RS_LOGE("RSScreenRenderNodeDrawable::FindHardCursorNodes uniParam is null");
         return;
     }
     auto& hardCursorDrawables = uniParam->GetHardCursorDrawables();
@@ -1930,7 +1930,7 @@ void RSDisplayRenderNodeDrawable::FindHardCursorNodes(RSDisplayRenderParams& par
         }
         auto surfaceParams = static_cast<RSSurfaceRenderParams *>(hardCursorDrawable->GetRenderParams().get());
         if (!surfaceParams) {
-            RS_LOGE("RSDisplayRenderNodeDrawable::FindHardwareEnabledNodes surfaceParams is null");
+            RS_LOGE("RSScreenRenderNodeDrawable::FindHardwareEnabledNodes surfaceParams is null");
             return;
         }
         auto surfaceDrawable = std::static_pointer_cast<RSSurfaceRenderNodeDrawable>(hardCursorDrawable);
@@ -1940,12 +1940,12 @@ void RSDisplayRenderNodeDrawable::FindHardCursorNodes(RSDisplayRenderParams& par
     }
 }
 
-void RSDisplayRenderNodeDrawable::SwitchColorFilter(RSPaintFilterCanvas& canvas, float hdrBrightnessRatio,
+void RSScreenRenderNodeDrawable::SwitchColorFilter(RSPaintFilterCanvas& canvas, float hdrBrightnessRatio,
     bool displayP3Enable) const
 {
     const auto& renderEngine = RSUniRenderThread::Instance().GetRenderEngine();
     if (!renderEngine) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::SwitchColorFilter renderEngine is null");
+        RS_LOGE("RSScreenRenderNodeDrawable::SwitchColorFilter renderEngine is null");
         return;
     }
     ColorFilterMode colorFilterMode = renderEngine->GetColorFilterMode();
@@ -1960,7 +1960,7 @@ void RSDisplayRenderNodeDrawable::SwitchColorFilter(RSPaintFilterCanvas& canvas,
     }
 
     Drawing::AutoCanvasRestore acr(*curCanvas_, true);
-    RS_TRACE_NAME_FMT("RSDisplayRenderNodeDrawable::SetColorFilterModeToPaint mode:%d",
+    RS_TRACE_NAME_FMT("RSScreenRenderNodeDrawable::SetColorFilterModeToPaint mode:%d",
         static_cast<int32_t>(colorFilterMode));
     Drawing::Brush brush;
     RSBaseRenderUtil::SetColorFilterModeToPaint(colorFilterMode, brush, hdrBrightnessRatio);
@@ -1973,10 +1973,10 @@ void RSDisplayRenderNodeDrawable::SwitchColorFilter(RSPaintFilterCanvas& canvas,
     canvas.SaveLayer(slr);
 }
 
-void RSDisplayRenderNodeDrawable::SwitchColorFilterWithP3(RSPaintFilterCanvas& canvas,
+void RSScreenRenderNodeDrawable::SwitchColorFilterWithP3(RSPaintFilterCanvas& canvas,
     ColorFilterMode colorFilterMode, float hdrBrightnessRatio) const
 {
-    RS_TRACE_NAME_FMT("RSDisplayRenderNodeDrawable::SwitchColorFilterWithP3 mode:%d",
+    RS_TRACE_NAME_FMT("RSScreenRenderNodeDrawable::SwitchColorFilterWithP3 mode:%d",
         static_cast<int32_t>(colorFilterMode));
 
     int32_t offscreenWidth = canvas.GetWidth();
@@ -2000,7 +2000,7 @@ void RSDisplayRenderNodeDrawable::SwitchColorFilterWithP3(RSPaintFilterCanvas& c
     canvas.DrawImage(*offscreenImage, 0.f, 0.f, Drawing::SamplingOptions());
 }
 
-void RSDisplayRenderNodeDrawable::FindHardwareEnabledNodes(RSDisplayRenderParams& params)
+void RSScreenRenderNodeDrawable::FindHardwareEnabledNodes(RSScreenRenderParams& params)
 {
     params.GetHardwareEnabledTopDrawables().clear();
     params.GetHardwareEnabledDrawables().clear();
@@ -2030,7 +2030,7 @@ void RSDisplayRenderNodeDrawable::FindHardwareEnabledNodes(RSDisplayRenderParams
     }
     auto& uniParam = RSUniRenderThread::Instance().GetRSRenderThreadParams();
     if (!uniParam) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::FindHardCursorNodes uniParam is null");
+        RS_LOGE("RSScreenRenderNodeDrawable::FindHardCursorNodes uniParam is null");
         return;
     }
     auto& hardCursorDrawables = uniParam->GetHardCursorDrawables();
@@ -2060,12 +2060,12 @@ void RSDisplayRenderNodeDrawable::FindHardwareEnabledNodes(RSDisplayRenderParams
     }
 }
 
-void RSDisplayRenderNodeDrawable::AdjustZOrderAndDrawSurfaceNode(
+void RSScreenRenderNodeDrawable::AdjustZOrderAndDrawSurfaceNode(
     std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr>& drawables,
-    Drawing::Canvas& canvas, RSDisplayRenderParams& params) const
+    Drawing::Canvas& canvas, RSScreenRenderParams& params) const
 {
     if (!RSSystemProperties::GetHardwareComposerEnabled()) {
-        RS_LOGW("RSDisplayRenderNodeDrawable::AdjustZOrderAndDrawSurfaceNode: \
+        RS_LOGW("RSScreenRenderNodeDrawable::AdjustZOrderAndDrawSurfaceNode: \
             HardwareComposer is not enabled.");
         return;
     }
@@ -2085,14 +2085,14 @@ void RSDisplayRenderNodeDrawable::AdjustZOrderAndDrawSurfaceNode(
     Drawing::AutoCanvasRestore acr(canvas, true);
     auto rscanvas = static_cast<RSPaintFilterCanvas*>(&canvas);
     if (!rscanvas) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::AdjustZOrderAndDrawSurfaceNode, rscanvas is nullptr");
+        RS_LOGE("RSScreenRenderNodeDrawable::AdjustZOrderAndDrawSurfaceNode, rscanvas is nullptr");
         return;
     }
     // draw hardware-composition nodes
     for (auto& drawable : drawables) {
         Drawing::AutoCanvasRestore acr(canvas, true);
         if (!drawable || !drawable->GetRenderParams()) {
-            RS_LOGE("RSDisplayRenderNodeDrawable::AdjustZOrderAndDrawSurfaceNode surfaceParams is nullptr");
+            RS_LOGE("RSScreenRenderNodeDrawable::AdjustZOrderAndDrawSurfaceNode surfaceParams is nullptr");
             continue;
         }
         auto surfaceParams = static_cast<RSSurfaceRenderParams*>(drawable->GetRenderParams().get());
@@ -2116,14 +2116,14 @@ void RSDisplayRenderNodeDrawable::AdjustZOrderAndDrawSurfaceNode(
     }
 }
 
-void RSDisplayRenderNodeDrawable::DrawWatermarkIfNeed(RSDisplayRenderParams& params, RSPaintFilterCanvas& canvas) const
+void RSScreenRenderNodeDrawable::DrawWatermarkIfNeed(RSScreenRenderParams& params, RSPaintFilterCanvas& canvas) const
 {
     if (!RSUniRenderThread::Instance().GetWatermarkFlag()) {
         return;
     }
     auto image = RSUniRenderThread::Instance().GetWatermarkImg();
     if (image == nullptr) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::DrawWatermarkIfNeed image is null");
+        RS_LOGE("RSScreenRenderNodeDrawable::DrawWatermarkIfNeed image is null");
         return;
     }
     if (auto screenManager = CreateOrGetScreenManager()) {
@@ -2147,7 +2147,7 @@ void RSDisplayRenderNodeDrawable::DrawWatermarkIfNeed(RSDisplayRenderParams& par
     }
 }
 
-void RSDisplayRenderNodeDrawable::DrawCurtainScreen() const
+void RSScreenRenderNodeDrawable::DrawCurtainScreen() const
 {
     if (!RSUniRenderThread::Instance().IsCurtainScreenOn() || !curCanvas_) {
         return;
@@ -2156,7 +2156,7 @@ void RSDisplayRenderNodeDrawable::DrawCurtainScreen() const
     curCanvas_->Clear(Drawing::Color::COLOR_BLACK);
 }
 
-void RSDisplayRenderNodeDrawable::UpdateSlrScale(ScreenInfo& screenInfo, RSDisplayRenderParams* params)
+void RSScreenRenderNodeDrawable::UpdateSlrScale(ScreenInfo& screenInfo, RSScreenRenderParams* params)
 {
     if (screenInfo.isSamplingOn && RSSystemProperties::GetSLRScaleEnabled()) {
         if (slrScale_ == nullptr) {
@@ -2175,7 +2175,7 @@ void RSDisplayRenderNodeDrawable::UpdateSlrScale(ScreenInfo& screenInfo, RSDispl
     }
 }
 
-void RSDisplayRenderNodeDrawable::ScaleCanvasIfNeeded(const ScreenInfo& screenInfo)
+void RSScreenRenderNodeDrawable::ScaleCanvasIfNeeded(const ScreenInfo& screenInfo)
 {
     if (!screenInfo.isSamplingOn) {
         slrScale_ = nullptr;
@@ -2194,7 +2194,7 @@ void RSDisplayRenderNodeDrawable::ScaleCanvasIfNeeded(const ScreenInfo& screenIn
     curCanvas_->Scale(screenInfo.samplingScale, screenInfo.samplingScale);
 }
 
-void RSDisplayRenderNodeDrawable::ClearTransparentBeforeSaveLayer()
+void RSScreenRenderNodeDrawable::ClearTransparentBeforeSaveLayer()
 {
     if (!canvasBackup_) {
         return;
@@ -2203,10 +2203,10 @@ void RSDisplayRenderNodeDrawable::ClearTransparentBeforeSaveLayer()
     auto& hardwareDrawables =
         RSUniRenderThread::Instance().GetRSRenderThreadParams()->GetHardwareEnabledTypeDrawables();
     if (UNLIKELY(!renderParams_)) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::OnDraw renderParams is null!");
+        RS_LOGE("RSScreenRenderNodeDrawable::OnDraw renderParams is null!");
         return;
     }
-    auto params = static_cast<RSDisplayRenderParams*>(renderParams_.get());
+    auto params = static_cast<RSScreenRenderParams*>(renderParams_.get());
     for (const auto& [displayNodeId, drawable] : hardwareDrawables) {
         auto surfaceDrawable = static_cast<RSSurfaceRenderNodeDrawable*>(drawable.get());
         if (!surfaceDrawable || displayNodeId != params->GetId()) {
@@ -2223,29 +2223,29 @@ void RSDisplayRenderNodeDrawable::ClearTransparentBeforeSaveLayer()
     }
 }
 
-void RSDisplayRenderNodeDrawable::PrepareHdrDraw(int32_t offscreenWidth, int32_t offscreenHeight)
+void RSScreenRenderNodeDrawable::PrepareHdrDraw(int32_t offscreenWidth, int32_t offscreenHeight)
 {
     RS_OPTIONAL_TRACE_NAME_FMT("HDR PrepareHdrDraw make offscreen surface width: %d, height: %d",
         offscreenWidth, offscreenHeight);
     offscreenSurface_ = curCanvas_->GetSurface()->MakeSurface(offscreenWidth, offscreenHeight);
 }
 
-void RSDisplayRenderNodeDrawable::FinishHdrDraw(Drawing::Brush& paint, float hdrBrightnessRatio)
+void RSScreenRenderNodeDrawable::FinishHdrDraw(Drawing::Brush& paint, float hdrBrightnessRatio)
 {
     return;
 }
 
-bool RSDisplayRenderNodeDrawable::EnablescRGBForP3AndUiFirst(const GraphicColorGamut& currentGamut)
+bool RSScreenRenderNodeDrawable::EnablescRGBForP3AndUiFirst(const GraphicColorGamut& currentGamut)
 {
     return RSSystemParameters::IsNeedScRGBForP3(currentGamut) && RSUifirstManager::Instance().GetUiFirstSwitch();
 }
 
-void RSDisplayRenderNodeDrawable::PrepareOffscreenRender(const RSDisplayRenderNodeDrawable& displayDrawable,
+void RSScreenRenderNodeDrawable::PrepareOffscreenRender(const RSScreenRenderNodeDrawable& displayDrawable,
     bool useFixedSize, bool useCanvasSize)
 {
     RS_TRACE_NAME_FMT("%s: useFixedSize:%d, useCanvasSize:%d", __func__, useFixedSize, useCanvasSize);
     // params not null in caller
-    auto params = static_cast<RSDisplayRenderParams*>(displayDrawable.GetRenderParams().get());
+    auto params = static_cast<RSScreenRenderParams*>(displayDrawable.GetRenderParams().get());
     // cleanup
     canvasBackup_ = nullptr;
     // check offscreen size and hardware renderer
@@ -2286,12 +2286,12 @@ void RSDisplayRenderNodeDrawable::PrepareOffscreenRender(const RSDisplayRenderNo
     }
 
     if (offscreenWidth <= 0 || offscreenHeight <= 0) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::PrepareOffscreenRender, offscreenWidth or offscreenHeight is invalid");
+        RS_LOGE("RSScreenRenderNodeDrawable::PrepareOffscreenRender, offscreenWidth or offscreenHeight is invalid");
         return;
     }
     if (curCanvas_->GetSurface() == nullptr) {
         curCanvas_->ClipRect(Drawing::Rect(0, 0, offscreenWidth, offscreenHeight), Drawing::ClipOp::INTERSECT, false);
-        RS_LOGE("RSDisplayRenderNodeDrawable::PrepareOffscreenRender, current surface is nullptr");
+        RS_LOGE("RSScreenRenderNodeDrawable::PrepareOffscreenRender, current surface is nullptr");
         return;
     }
     if (!params->GetNeedOffscreen() || !useFixedOffscreenSurfaceSize_ || offscreenSurface_ == nullptr ||
@@ -2320,7 +2320,7 @@ void RSDisplayRenderNodeDrawable::PrepareOffscreenRender(const RSDisplayRenderNo
     }
 
     if (offscreenSurface_ == nullptr) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::PrepareOffscreenRender, offscreenSurface is nullptr");
+        RS_LOGE("RSScreenRenderNodeDrawable::PrepareOffscreenRender, offscreenSurface is nullptr");
         curCanvas_->ClipRect(Drawing::Rect(0, 0, offscreenWidth, offscreenHeight), Drawing::ClipOp::INTERSECT, false);
         return;
     }
@@ -2340,7 +2340,7 @@ void RSDisplayRenderNodeDrawable::PrepareOffscreenRender(const RSDisplayRenderNo
     canvasBackup_ = std::exchange(curCanvas_, offscreenCanvas);
 }
 
-std::shared_ptr<Drawing::ShaderEffect> RSDisplayRenderNodeDrawable::MakeBrightnessAdjustmentShader(
+std::shared_ptr<Drawing::ShaderEffect> RSScreenRenderNodeDrawable::MakeBrightnessAdjustmentShader(
     const std::shared_ptr<Drawing::Image>& image, const Drawing::SamplingOptions& sampling, float hdrBrightnessRatio)
 {
     static const std::string shaderString(R"(
@@ -2354,14 +2354,14 @@ std::shared_ptr<Drawing::ShaderEffect> RSDisplayRenderNodeDrawable::MakeBrightne
     if (brightnessAdjustmentShaderEffect_ == nullptr) {
         brightnessAdjustmentShaderEffect_ = Drawing::RuntimeEffect::CreateForShader(shaderString);
         if (brightnessAdjustmentShaderEffect_ == nullptr) {
-            ROSEN_LOGE("RSDisplayRenderNodeDrawable::MakeBrightnessAdjustmentShaderBuilder effect is null");
+            ROSEN_LOGE("RSScreenRenderNodeDrawable::MakeBrightnessAdjustmentShaderBuilder effect is null");
             return nullptr;
         }
     }
 
     auto builder = std::make_shared<Drawing::RuntimeShaderBuilder>(brightnessAdjustmentShaderEffect_);
     if (!builder) {
-        ROSEN_LOGE("RSDisplayRenderNodeDrawable::MakeBrightnessAdjustmentShaderBuilder builder is null");
+        ROSEN_LOGE("RSScreenRenderNodeDrawable::MakeBrightnessAdjustmentShaderBuilder builder is null");
         return nullptr;
     }
     builder->SetChild("imageInput", Drawing::ShaderEffect::CreateImageShader(*image, Drawing::TileMode::CLAMP,
@@ -2370,21 +2370,21 @@ std::shared_ptr<Drawing::ShaderEffect> RSDisplayRenderNodeDrawable::MakeBrightne
     return builder->MakeShader(nullptr, false);
 }
 
-void RSDisplayRenderNodeDrawable::FinishOffscreenRender(
+void RSScreenRenderNodeDrawable::FinishOffscreenRender(
     const Drawing::SamplingOptions& sampling, bool isSamplingOn, float hdrBrightnessRatio)
 {
     RS_TRACE_NAME_FMT("%s: isSamplingOn:%d, hdrBrightnessRatio:%f", __func__, isSamplingOn, hdrBrightnessRatio);
     if (canvasBackup_ == nullptr) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::FinishOffscreenRender, canvasBackup_ is nullptr");
+        RS_LOGE("RSScreenRenderNodeDrawable::FinishOffscreenRender, canvasBackup_ is nullptr");
         return;
     }
     if (offscreenSurface_ == nullptr) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::FinishOffscreenRender, offscreenSurface_ is nullptr");
+        RS_LOGE("RSScreenRenderNodeDrawable::FinishOffscreenRender, offscreenSurface_ is nullptr");
         return;
     }
     auto image = offscreenSurface_->GetImageSnapshot();
     if (image == nullptr) {
-        RS_LOGE("RSDisplayRenderNodeDrawable::FinishOffscreenRender, Surface::GetImageSnapshot is nullptr");
+        RS_LOGE("RSScreenRenderNodeDrawable::FinishOffscreenRender, Surface::GetImageSnapshot is nullptr");
         return;
     }
     // draw offscreen surface to current canvas
@@ -2431,8 +2431,8 @@ void RSDisplayRenderNodeDrawable::FinishOffscreenRender(
     curCanvas_ = std::move(canvasBackup_);
 }
 
-void RSDisplayRenderNodeDrawable::UpdateSurfaceDrawRegion(std::shared_ptr<RSPaintFilterCanvas>& mainCanvas,
-    RSDisplayRenderParams* params)
+void RSScreenRenderNodeDrawable::UpdateSurfaceDrawRegion(std::shared_ptr<RSPaintFilterCanvas>& mainCanvas,
+    RSScreenRenderParams* params)
 {
     auto& curAllSurfaces = params->GetAllMainAndLeashSurfaceDrawables();
 
@@ -2446,7 +2446,7 @@ void RSDisplayRenderNodeDrawable::UpdateSurfaceDrawRegion(std::shared_ptr<RSPain
 }
 
 #ifndef ROSEN_CROSS_PLATFORM
-bool RSDisplayRenderNodeDrawable::CreateSurface(sptr<IBufferConsumerListener> listener)
+bool RSScreenRenderNodeDrawable::CreateSurface(sptr<IBufferConsumerListener> listener)
 {
     auto consumer = surfaceHandler_->GetConsumer();
     if (consumer != nullptr && surface_ != nullptr) {
@@ -2480,7 +2480,7 @@ bool RSDisplayRenderNodeDrawable::CreateSurface(sptr<IBufferConsumerListener> li
 }
 #endif
 
-bool RSDisplayRenderNodeDrawable::SkipFrameByInterval(uint32_t refreshRate, uint32_t skipFrameInterval)
+bool RSScreenRenderNodeDrawable::SkipFrameByInterval(uint32_t refreshRate, uint32_t skipFrameInterval)
 {
     if (refreshRate == 0 || skipFrameInterval <= 1) {
         return false;
@@ -2497,7 +2497,7 @@ bool RSDisplayRenderNodeDrawable::SkipFrameByInterval(uint32_t refreshRate, uint
     return needSkip;
 }
 
-bool RSDisplayRenderNodeDrawable::SkipFrameByRefreshRate(uint32_t refreshRate, uint32_t expectedRefreshRate)
+bool RSScreenRenderNodeDrawable::SkipFrameByRefreshRate(uint32_t refreshRate, uint32_t expectedRefreshRate)
 {
     if (refreshRate == 0 || expectedRefreshRate == 0 || refreshRate == expectedRefreshRate) {
         return false;
@@ -2520,7 +2520,7 @@ bool RSDisplayRenderNodeDrawable::SkipFrameByRefreshRate(uint32_t refreshRate, u
     return false;
 }
 
-bool RSDisplayRenderNodeDrawable::SkipFrame(uint32_t refreshRate, ScreenInfo screenInfo)
+bool RSScreenRenderNodeDrawable::SkipFrame(uint32_t refreshRate, ScreenInfo screenInfo)
 {
     bool needSkip = false;
     switch (screenInfo.skipFrameStrategy) {
@@ -2536,11 +2536,11 @@ bool RSDisplayRenderNodeDrawable::SkipFrame(uint32_t refreshRate, ScreenInfo scr
     return needSkip;
 }
 
-void RSDisplayRenderNodeDrawable::MirrorRedrawDFX(bool mirrorRedraw, ScreenId screenId)
+void RSScreenRenderNodeDrawable::MirrorRedrawDFX(bool mirrorRedraw, ScreenId screenId)
 {
     if (mirrorRedraw_ != mirrorRedraw) {
         mirrorRedraw_ = mirrorRedraw;
-        RS_LOGI("RSDisplayRenderNodeDrawable::%{public}s mirror screenId: %{public}" PRIu64
+        RS_LOGI("RSScreenRenderNodeDrawable::%{public}s mirror screenId: %{public}" PRIu64
             " drawing path changed, mirrorRedraw_: %{public}d", __func__, screenId, mirrorRedraw_);
     }
 }

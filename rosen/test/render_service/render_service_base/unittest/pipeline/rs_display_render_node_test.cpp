@@ -17,7 +17,7 @@
 
 #include "common/rs_obj_abs_geometry.h"
 #include "display_engine/rs_luminance_control.h"
-#include "params/rs_display_render_params.h"
+#include "params/rs_screen_render_params.h"
 #include "pipeline/rs_canvas_render_node.h"
 #include "pipeline/rs_display_render_node.h"
 #include "render_thread/rs_render_thread_visitor.h"
@@ -266,9 +266,9 @@ HWTEST_F(RSDisplayRenderNodeTest, ResetMirrorSourceTest, TestSize.Level1)
 HWTEST_F(RSDisplayRenderNodeTest, SetHasMirrorDisplayTest, TestSize.Level1)
 {
     auto node = std::make_shared<RSDisplayRenderNode>(id, config, context);
-    node->stagingRenderParams_ = std::make_unique<RSDisplayRenderParams>(node->GetId());
+    node->stagingRenderParams_ = std::make_unique<RSScreenRenderParams>(node->GetId());
     ASSERT_NE(node->stagingRenderParams_, nullptr);
-    auto displayParams = static_cast<RSDisplayRenderParams*>(node->stagingRenderParams_.get());
+    auto displayParams = static_cast<RSScreenRenderParams*>(node->stagingRenderParams_.get());
     node->stagingRenderParams_->SetNeedSync(true);
     node->SetHasMirrorDisplay(true);
     EXPECT_TRUE(displayParams->HasMirrorDisplay());

@@ -24,14 +24,14 @@
 #include "common/rs_optional_trace.h"
 #include "common/rs_rectangles_merger.h"
 #include "drawable/dfx/rs_dirty_rects_dfx.h"
-#include "drawable/rs_display_render_node_drawable.h"
+#include "drawable/rs_screen_render_node_drawable.h"
 #include "drawable/rs_surface_render_node_drawable.h"
 #ifdef RS_ENABLE_OVERLAY_DISPLAY
 #include "feature/overlay_display/rs_overlay_display_manager.h"
 #endif
 #include "feature/uifirst/rs_uifirst_manager.h"
 #include "info_collection/rs_gpu_dirty_region_collection.h"
-#include "params/rs_display_render_params.h"
+#include "params/rs_screen_render_params.h"
 #include "params/rs_surface_render_params.h"
 #include "pipeline/main_thread/rs_main_thread.h"
 #include "pipeline/render_thread/rs_base_render_util.h"
@@ -48,7 +48,7 @@ namespace {
 constexpr int32_t NO_SPECIAL_LAYER = 0;
 }
 std::vector<RectI> RSUniDirtyComputeUtil::GetCurrentFrameVisibleDirty(
-    DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable, ScreenInfo& screenInfo, RSDisplayRenderParams& params)
+    DrawableV2::RSScreenRenderNodeDrawable& screenDrawable, ScreenInfo& screenInfo, RSScreenRenderParams& params)
 {
     Occlusion::Region damageRegions;
     auto& curAllSurfaceDrawables = params.GetAllMainAndLeashSurfaceDrawables();
@@ -155,7 +155,7 @@ GraphicIRect RSUniDirtyComputeUtil::IntersectRect(const GraphicIRect& first, con
 }
 
 void RSUniFilterDirtyComputeUtil::DealWithFilterDirtyRegion(Occlusion::Region& damageRegion,
-    Occlusion::Region& drawRegion, DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable,
+    Occlusion::Region& drawRegion, DrawableV2::RSScreenRenderNodeDrawable& screenDrawable,
     const std::optional<Drawing::Matrix>& matrix, bool dirtyAlign)
 {
     dirtyAlignEnabled_ = dirtyAlign;
@@ -175,7 +175,7 @@ void RSUniFilterDirtyComputeUtil::DealWithFilterDirtyRegion(Occlusion::Region& d
 }
 
 bool RSUniFilterDirtyComputeUtil::DealWithFilterDirtyForDisplay(Occlusion::Region& damageRegion,
-    Occlusion::Region& drawRegion, DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable,
+    Occlusion::Region& drawRegion, DrawableV2::RSScreenRenderNodeDrawable& screenDrawable,
     const std::optional<Drawing::Matrix>& matrix)
 {
     auto displayDirtyManager = displayDrawable.GetSyncDirtyManager();
@@ -243,7 +243,7 @@ bool RSUniFilterDirtyComputeUtil::CheckMergeFilterDirty(Occlusion::Region& damag
     return std::find_if(filterList.begin(), filterList.end(), addDirtyInIntersect) != filterList.end();
 }
 
-void RSUniFilterDirtyComputeUtil::ResetFilterInfoStatus(DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable,
+void RSUniFilterDirtyComputeUtil::ResetFilterInfoStatus(DrawableV2::RSScreenRenderNodeDrawable& screenDrawable,
     std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr>& surfaceDrawables)
 {
     auto resetFilterStatus = [] (FilterDirtyRegionInfo& filterInfo) { filterInfo.addToDirty_ = false; };
@@ -304,7 +304,7 @@ Occlusion::Region RSUniFilterDirtyComputeUtil::GetVisibleEffectRegion(RSRenderNo
 }
 
 void RSUniDirtyComputeUtil::UpdateVirtualExpandDisplayAccumulatedParams(
-    RSDisplayRenderParams& params, DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable)
+    RSScreenRenderParams& params, DrawableV2::RSScreenRenderNodeDrawable& screenDrawable)
 {
     // All other factors that may prevent skipping virtual expand display need to be considered
     // update accumulated dirty region
@@ -320,7 +320,7 @@ void RSUniDirtyComputeUtil::UpdateVirtualExpandDisplayAccumulatedParams(
 }
 
 bool RSUniDirtyComputeUtil::CheckVirtualExpandDisplaySkip(
-    RSDisplayRenderParams& params, DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable)
+    RSScreenRenderParams& params, DrawableV2::RSScreenRenderNodeDrawable& screenDrawable)
 {
     // Regardless of whether the current frame is skipped, the state needs to be accumulated
     if (!RSSystemProperties::GetVirtualExpandScreenSkipEnabled()) {

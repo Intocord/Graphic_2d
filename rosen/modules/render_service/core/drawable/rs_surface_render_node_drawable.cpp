@@ -26,12 +26,12 @@
 #include "common/rs_special_layer_manager.h"
 #include "display_engine/rs_luminance_control.h"
 #include "draw/brush.h"
-#include "drawable/rs_display_render_node_drawable.h"
+#include "drawable/rs_screen_render_node_drawable.h"
 #include "feature/uifirst/rs_sub_thread_manager.h"
 #include "feature/uifirst/rs_uifirst_manager.h"
 #include "graphic_feature_param_manager.h"
 #include "memory/rs_tag_tracker.h"
-#include "params/rs_display_render_params.h"
+#include "params/rs_screen_render_params.h"
 #include "params/rs_surface_render_params.h"
 #include "pipeline/render_thread/rs_uni_render_thread.h"
 #include "pipeline/render_thread/rs_uni_render_util.h"
@@ -503,7 +503,7 @@ bool RSSurfaceRenderNodeDrawable::DrawCacheImageForMultiScreenView(RSPaintFilter
     const RSSurfaceRenderParams& surfaceParams)
 {
     auto sourceDisplayNodeDrawable =
-        std::static_pointer_cast<RSDisplayRenderNodeDrawable>(
+        std::static_pointer_cast<RSScreenRenderNodeDrawable>(
             surfaceParams.GetSourceDisplayRenderNodeDrawable().lock());
     if (sourceDisplayNodeDrawable) {
         auto cacheImg = sourceDisplayNodeDrawable->GetCacheImgForCapture();
@@ -1186,7 +1186,7 @@ GraphicColorGamut RSSurfaceRenderNodeDrawable::GetAncestorDisplayColorGamut(cons
         RS_LOGE("ancestorDrawable return nullptr");
         return targetColorGamut;
     }
-    auto ancestorDisplayDrawable = std::static_pointer_cast<RSDisplayRenderNodeDrawable>(ancestorDrawable);
+    auto ancestorDisplayDrawable = std::static_pointer_cast<RSScreenRenderNodeDrawable>(ancestorDrawable);
     if (!ancestorDisplayDrawable) {
         RS_LOGE("ancestorDisplayDrawable return nullptr");
         return targetColorGamut;
@@ -1197,7 +1197,7 @@ GraphicColorGamut RSSurfaceRenderNodeDrawable::GetAncestorDisplayColorGamut(cons
         return targetColorGamut;
     }
 
-    auto renderParams = static_cast<RSDisplayRenderParams*>(ancestorParam.get());
+    auto renderParams = static_cast<RSScreenRenderParams*>(ancestorParam.get());
     targetColorGamut = renderParams->GetNewColorSpace();
     RS_LOGD("params.targetColorGamut is %{public}d in DealWithSelfDrawingNodeBuffer", targetColorGamut);
     return targetColorGamut;

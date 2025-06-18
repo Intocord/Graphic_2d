@@ -29,7 +29,7 @@
 #include "pipeline/rs_display_render_node.h"
 #include "render_thread/rs_render_thread_visitor.cpp"
 #include "screen_manager/screen_types.h"
-#include "params/rs_display_render_params.h"
+#include "params/rs_screen_render_params.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -87,7 +87,7 @@ bool DoSomethingInterestingWithMyAPI(const uint8_t* data, size_t size)
     RectI dirtyShadow;
     Drawing::Matrix matrix;
     RSDisplayRenderNode rsDisplayRenderNode(id, config);
-    rsDisplayRenderNode.stagingRenderParams_ = std::make_unique<RSDisplayRenderParams>(id);
+    rsDisplayRenderNode.stagingRenderParams_ = std::make_unique<RSScreenRenderParams>(id);
     auto sptr = std::make_shared<RSDisplayRenderNode>(id, config);
     rsDisplayRenderNode.SetIsOnTheTree(true);
     rsDisplayRenderNode.SetScreenId(id);
@@ -182,7 +182,7 @@ bool DoUpdateScreenRenderParams(const uint8_t* data, size_t size)
     config.screenId = id;
     config.isMirrored = true;
     RSDisplayRenderNode rsDisplayRenderNode(id, config);
-    rsDisplayRenderNode.stagingRenderParams_ = std::make_unique<RSDisplayRenderParams>(id);
+    rsDisplayRenderNode.stagingRenderParams_ = std::make_unique<RSScreenRenderParams>(id);
     RSDisplayRenderNode::ScreenRenderParams screenRenderParams;
     rsDisplayRenderNode.UpdateScreenRenderParams(screenRenderParams);
     rsDisplayRenderNode.UpdateOffscreenRenderParams(GetData<bool>());
@@ -282,7 +282,7 @@ bool DoSetBrightnessRatio(const uint8_t* data, size_t size)
     NodeId mirrorNodeId = GetData<NodeId>();
     RSDisplayNodeConfig config = { screenId, isMirrored, mirrorNodeId };
     RSDisplayRenderNode rsDisplayRenderNode(id, config);
-    rsDisplayRenderNode.stagingRenderParams_ = std::make_unique<RSDisplayRenderParams>(id);
+    rsDisplayRenderNode.stagingRenderParams_ = std::make_unique<RSScreenRenderParams>(id);
     float brightnessRatio = GetData<float>();
     rsDisplayRenderNode.SetBrightnessRatio(brightnessRatio);
     return true;
@@ -305,7 +305,7 @@ bool DoOnSyncWithDrawable(const uint8_t* data, size_t size)
     NodeId mirrorNodeId = GetData<NodeId>();
     RSDisplayNodeConfig config = { screenId, isMirrored, mirrorNodeId };
     auto rsDisplayRenderNode = std::make_shared<RSDisplayRenderNode>(id, config);
-    rsDisplayRenderNode->stagingRenderParams_ = std::make_unique<RSDisplayRenderParams>(id);
+    rsDisplayRenderNode->stagingRenderParams_ = std::make_unique<RSScreenRenderParams>(id);
     auto node = std::static_pointer_cast<RSRenderNode>(rsDisplayRenderNode);
     rsDisplayRenderNode->renderDrawable_ = DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(node);
     rsDisplayRenderNode->OnSync();

@@ -19,7 +19,7 @@
 #include "surface_type.h"
  
 #include "drawable/dfx/rs_dirty_rects_dfx.h"
-#include "drawable/rs_display_render_node_drawable.h"
+#include "drawable/rs_screen_render_node_drawable.h"
 #include "drawable/rs_surface_render_node_drawable.h"
 #include "feature/capture/rs_surface_capture_task_parallel.h"
 #include "params/rs_surface_render_params.h"
@@ -61,17 +61,17 @@ std::shared_ptr<Drawing::Image> CreateSkImage()
     return surface->GetImageSnapshot();
 }
  
-RSDisplayRenderNodeDrawable* GenerateDisplayDrawableById(NodeId id, RSDisplayNodeConfig config)
+RSScreenRenderNodeDrawable* GenerateDisplayDrawableById(NodeId id, RSDisplayNodeConfig config)
 {
     std::shared_ptr<RSDisplayRenderNode> renderNode = std::make_shared<RSDisplayRenderNode>(id, config);
     if (!renderNode) {
         return nullptr;
     }
-    RSRenderNodeDrawableAdapter* displayAdapter = RSDisplayRenderNodeDrawable::OnGenerate(renderNode);
+    RSRenderNodeDrawableAdapter* displayAdapter = RSScreenRenderNodeDrawable::OnGenerate(renderNode);
     if (!displayAdapter) {
         return nullptr;
     }
-    return static_cast<RSDisplayRenderNodeDrawable*>(displayAdapter);
+    return static_cast<RSScreenRenderNodeDrawable*>(displayAdapter);
 }
 
 void RSUniRenderUtilTest::SetUpTestCase()

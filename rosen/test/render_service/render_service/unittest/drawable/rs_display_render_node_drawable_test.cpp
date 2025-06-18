@@ -17,9 +17,9 @@
 
 #include <parameters.h>
 
-#include "drawable/rs_display_render_node_drawable.h"
+#include "drawable/rs_screen_render_node_drawable.h"
 #include "feature/uifirst/rs_uifirst_manager.h"
-#include "params/rs_display_render_params.h"
+#include "params/rs_screen_render_params.h"
 #include "params/rs_render_thread_params.h"
 #include "pipeline/rs_display_render_node.h"
 #include "pipeline/hardware_thread/rs_hardware_thread.h"
@@ -50,8 +50,8 @@ public:
     std::shared_ptr<RSDisplayRenderNode> mirroredNode_;
     RSRenderNodeDrawableAdapter* drawable_ = nullptr;
     RSRenderNodeDrawableAdapter* mirroredDrawable_ = nullptr;
-    RSDisplayRenderNodeDrawable* displayDrawable_ = nullptr;
-    RSDisplayRenderNodeDrawable* mirroredDisplayDrawable_ = nullptr;
+    RSScreenRenderNodeDrawable* displayDrawable_ = nullptr;
+    RSScreenRenderNodeDrawable* mirroredDisplayDrawable_ = nullptr;
 
     std::shared_ptr<Drawing::Canvas> drawingCanvas_ = nullptr;
     std::shared_ptr<Drawing::Canvas> drawingCanvasForMirror_ = nullptr;
@@ -81,22 +81,22 @@ void RSDisplayRenderNodeDrawableTest::SetUp()
         return;
     }
 
-    drawable_ = RSDisplayRenderNodeDrawable::OnGenerate(renderNode_);
-    mirroredDrawable_ = RSDisplayRenderNodeDrawable::OnGenerate(mirroredNode_);
+    drawable_ = RSScreenRenderNodeDrawable::OnGenerate(renderNode_);
+    mirroredDrawable_ = RSScreenRenderNodeDrawable::OnGenerate(mirroredNode_);
     if (!drawable_ || !mirroredDrawable_) {
         RS_LOGE("RSDisplayRenderNodeDrawableTest: failed to create RSRenderNodeDrawableAdapter.");
         return;
     }
 
-    displayDrawable_ = static_cast<RSDisplayRenderNodeDrawable*>(drawable_);
-    mirroredDisplayDrawable_ = static_cast<RSDisplayRenderNodeDrawable*>(mirroredDrawable_);
+    displayDrawable_ = static_cast<RSScreenRenderNodeDrawable*>(drawable_);
+    mirroredDisplayDrawable_ = static_cast<RSScreenRenderNodeDrawable*>(mirroredDrawable_);
     if (!displayDrawable_ || !mirroredDisplayDrawable_) {
         RS_LOGE("RSDisplayRenderNodeDrawableTest: failed to create drawable.");
         return;
     }
 
-    displayDrawable_->renderParams_ = std::make_unique<RSDisplayRenderParams>(id);
-    mirroredDisplayDrawable_->renderParams_ = std::make_unique<RSDisplayRenderParams>(id + 1);
+    displayDrawable_->renderParams_ = std::make_unique<RSScreenRenderParams>(id);
+    mirroredDisplayDrawable_->renderParams_ = std::make_unique<RSScreenRenderParams>(id + 1);
     if (!drawable_->renderParams_ || !mirroredDrawable_->renderParams_) {
         RS_LOGE("RSDisplayRenderNodeDrawableTest: failed to init render params.");
         return;
@@ -126,7 +126,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, CreateDisplayRenderNodeDrawable, TestS
     RSDisplayNodeConfig config;
     NodeId id = 1;
     auto displayNode = std::make_shared<RSDisplayRenderNode>(id, config);
-    auto drawable = RSDisplayRenderNodeDrawable::OnGenerate(displayNode);
+    auto drawable = RSScreenRenderNodeDrawable::OnGenerate(displayNode);
     ASSERT_NE(drawable, nullptr);
 }
 
@@ -203,7 +203,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, PrepareOffscreenRender001, TestSize.Le
     auto type = RotateOffScreenParam::GetRotateOffScreenDisplayNodeEnable();
     RotateOffScreenParam::SetRotateOffScreenDisplayNodeEnable(true);
 
-    auto params = static_cast<RSDisplayRenderParams*>(displayDrawable_->GetRenderParams().get());
+    auto params = static_cast<RSScreenRenderParams*>(displayDrawable_->GetRenderParams().get());
     params->isRotationChanged_ = true;
     params->frameRect_ = { 0.f, 0.f, 1.f, 0.f };
     displayDrawable_->PrepareOffscreenRender(*displayDrawable_);
@@ -294,7 +294,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, DrawWatermarkIfNeed, TestSize.Level1)
 {
     ASSERT_NE(displayDrawable_, nullptr);
     ASSERT_NE(displayDrawable_->curCanvas_, nullptr);
-    auto params = static_cast<RSDisplayRenderParams*>(displayDrawable_->GetRenderParams().get());
+    auto params = static_cast<RSScreenRenderParams*>(displayDrawable_->GetRenderParams().get());
     ASSERT_TRUE(params);
     if (params) {
         displayDrawable_->DrawWatermarkIfNeed(*params, *displayDrawable_->curCanvas_);
@@ -322,7 +322,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, CalculateVirtualDirtyForWiredScreen001
     ASSERT_NE(renderNode_, nullptr);
     ASSERT_NE(displayDrawable_, nullptr);
 
-    auto params = std::make_shared<RSDisplayRenderParams>(0);
+    auto params = std::make_shared<RSScreenRenderParams>(0);
     ASSERT_NE(params, nullptr);
     auto renderFrame = std::make_unique<RSRenderFrame>(nullptr, nullptr);
     ASSERT_NE(renderFrame, nullptr);
@@ -350,7 +350,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, CalculateVirtualDirtyForWiredScreen002
     ASSERT_NE(displayDrawable_, nullptr);
     ASSERT_NE(mirroredNode_, nullptr);
 
-    auto params = std::make_shared<RSDisplayRenderParams>(0);
+    auto params = std::make_shared<RSScreenRenderParams>(0);
     ASSERT_NE(params, nullptr);
     auto renderFrame = std::make_unique<RSRenderFrame>(nullptr, nullptr);
     ASSERT_NE(renderFrame, nullptr);
@@ -377,7 +377,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, CalculateVirtualDirtyForWiredScreen003
     ASSERT_NE(displayDrawable_, nullptr);
     ASSERT_NE(mirroredNode_, nullptr);
 
-    auto params = std::make_shared<RSDisplayRenderParams>(0);
+    auto params = std::make_shared<RSScreenRenderParams>(0);
     ASSERT_NE(params, nullptr);
     auto renderFrame = std::make_unique<RSRenderFrame>(nullptr, nullptr);
     ASSERT_NE(renderFrame, nullptr);
@@ -404,7 +404,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, CalculateVirtualDirtyForWiredScreen004
     ASSERT_NE(displayDrawable_, nullptr);
     ASSERT_NE(mirroredNode_, nullptr);
 
-    auto params = std::make_shared<RSDisplayRenderParams>(0);
+    auto params = std::make_shared<RSScreenRenderParams>(0);
     ASSERT_NE(params, nullptr);
     auto renderFrame = std::make_unique<RSRenderFrame>(nullptr, nullptr);
     ASSERT_NE(renderFrame, nullptr);
@@ -434,7 +434,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, CalculateVirtualDirtyForWiredScreen005
     ASSERT_NE(displayDrawable_, nullptr);
     ASSERT_NE(mirroredNode_, nullptr);
 
-    auto params = std::make_shared<RSDisplayRenderParams>(0);
+    auto params = std::make_shared<RSScreenRenderParams>(0);
     ASSERT_NE(params, nullptr);
     auto renderFrame = std::make_unique<RSRenderFrame>(nullptr, nullptr);
     ASSERT_NE(renderFrame, nullptr);
@@ -462,7 +462,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, CalculateVirtualDirtyForWiredScreen006
     ASSERT_NE(displayDrawable_, nullptr);
     ASSERT_NE(mirroredNode_, nullptr);
 
-    auto params = std::make_shared<RSDisplayRenderParams>(0);
+    auto params = std::make_shared<RSScreenRenderParams>(0);
     ASSERT_NE(params, nullptr);
     auto renderFrame = std::make_unique<RSRenderFrame>(nullptr, nullptr);
     ASSERT_NE(renderFrame, nullptr);
@@ -513,7 +513,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, SetScreenRotationForPointLight, TestSi
     ASSERT_NE(displayDrawable_, nullptr);
     ASSERT_NE(displayDrawable_->renderParams_, nullptr);
 
-    auto params = static_cast<RSDisplayRenderParams*>(displayDrawable_->GetRenderParams().get());
+    auto params = static_cast<RSScreenRenderParams*>(displayDrawable_->GetRenderParams().get());
     ASSERT_NE(params, nullptr);
     displayDrawable_->SetScreenRotationForPointLight(*params);
 }
@@ -530,7 +530,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, HardCursorCreateLayerTest, TestSize.Le
     ASSERT_NE(displayDrawable_, nullptr);
     ASSERT_NE(displayDrawable_->renderParams_, nullptr);
 
-    auto params = static_cast<RSDisplayRenderParams*>(displayDrawable_->GetRenderParams().get());
+    auto params = static_cast<RSScreenRenderParams*>(displayDrawable_->GetRenderParams().get());
     ASSERT_NE(params, nullptr);
     auto processor = RSProcessorFactory::CreateProcessor(params->GetCompositeType());
     ASSERT_NE(processor, nullptr);
@@ -566,7 +566,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, CheckDisplayNodeSkipTest, TestSize.Lev
     ASSERT_NE(displayDrawable_, nullptr);
     ASSERT_NE(displayDrawable_->renderParams_, nullptr);
     
-    auto params = static_cast<RSDisplayRenderParams*>(displayDrawable_->GetRenderParams().get());
+    auto params = static_cast<RSScreenRenderParams*>(displayDrawable_->GetRenderParams().get());
     ASSERT_NE(params, nullptr);
     auto processor = RSProcessorFactory::CreateProcessor(params->GetCompositeType());
     RSUniRenderThread::Instance().Sync(std::make_unique<RSRenderThreadParams>());
@@ -627,16 +627,16 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, CheckAndUpdateFilterCacheOcclusionTest
     auto surfaceParams = static_cast<RSSurfaceRenderParams*>(surfaceDrawableAdapter->renderParams_.get());
     ASSERT_NE(surfaceParams, nullptr);
     auto screenInfo = surfaceDrawableAdapter->renderParams_->GetScreenInfo();
-    auto params = static_cast<RSDisplayRenderParams*>(displayDrawable_->GetRenderParams().get());
+    auto params = static_cast<RSScreenRenderParams*>(displayDrawable_->GetRenderParams().get());
     ASSERT_NE(params, nullptr);
     vector<std::shared_ptr<RSRenderNodeDrawableAdapter>> allSurfaceDrawable{surfaceDrawableAdapter};
     params->SetAllMainAndLeashSurfaceDrawables(allSurfaceDrawable);
 
     surfaceParams->isMainWindowType_ = false;
-    RSDisplayRenderNodeDrawable::CheckAndUpdateFilterCacheOcclusion(*params, screenInfo);
+    RSScreenRenderNodeDrawable::CheckAndUpdateFilterCacheOcclusion(*params, screenInfo);
 
     surfaceParams->isMainWindowType_ = true;
-    RSDisplayRenderNodeDrawable::CheckAndUpdateFilterCacheOcclusion(*params, screenInfo);
+    RSScreenRenderNodeDrawable::CheckAndUpdateFilterCacheOcclusion(*params, screenInfo);
 }
 
 /**
@@ -664,37 +664,37 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, CheckFilterCacheFullyCoveredTest, Test
     RectI screenRect{0, 0, 0, 0};
 
     renderDrawableAdapter->renderParams_->SetHasBlurFilter(false);
-    RSDisplayRenderNodeDrawable::CheckFilterCacheFullyCovered(*surfaceParams, screenRect);
+    RSScreenRenderNodeDrawable::CheckFilterCacheFullyCovered(*surfaceParams, screenRect);
 
     surfaceParams->isTransparent_ = true;
     surfaceParams->isRotating_ = true;
-    RSDisplayRenderNodeDrawable::CheckFilterCacheFullyCovered(*surfaceParams, screenRect);
+    RSScreenRenderNodeDrawable::CheckFilterCacheFullyCovered(*surfaceParams, screenRect);
 
     surfaceParams->isRotating_ = false;
-    RSDisplayRenderNodeDrawable::CheckFilterCacheFullyCovered(*surfaceParams, screenRect);
+    RSScreenRenderNodeDrawable::CheckFilterCacheFullyCovered(*surfaceParams, screenRect);
 
     surfaceParams->isTransparent_ = false;
     renderDrawableAdapter->renderParams_->SetHasBlurFilter(true);
-    RSDisplayRenderNodeDrawable::CheckFilterCacheFullyCovered(*surfaceParams, screenRect);
+    RSScreenRenderNodeDrawable::CheckFilterCacheFullyCovered(*surfaceParams, screenRect);
 
     renderDrawableAdapter->renderParams_->SetEffectNodeShouldPaint(false);
-    RSDisplayRenderNodeDrawable::CheckFilterCacheFullyCovered(*surfaceParams, screenRect);
+    RSScreenRenderNodeDrawable::CheckFilterCacheFullyCovered(*surfaceParams, screenRect);
 
     renderDrawableAdapter->renderParams_->SetNodeType(RSRenderNodeType::EFFECT_NODE);
-    RSDisplayRenderNodeDrawable::CheckFilterCacheFullyCovered(*surfaceParams, screenRect);
+    RSScreenRenderNodeDrawable::CheckFilterCacheFullyCovered(*surfaceParams, screenRect);
 
     renderDrawableAdapter->renderParams_->SetHasGlobalCorner(true);
-    RSDisplayRenderNodeDrawable::CheckFilterCacheFullyCovered(*surfaceParams, screenRect);
+    RSScreenRenderNodeDrawable::CheckFilterCacheFullyCovered(*surfaceParams, screenRect);
 
     renderDrawableAdapter->renderParams_->SetGlobalAlpha(0.f);
-    RSDisplayRenderNodeDrawable::CheckFilterCacheFullyCovered(*surfaceParams, screenRect);
+    RSScreenRenderNodeDrawable::CheckFilterCacheFullyCovered(*surfaceParams, screenRect);
 
     renderDrawableAdapter->renderParams_->SetHasBlurFilter(true);
     renderDrawableAdapter->renderParams_->SetGlobalAlpha(1.f);
     renderDrawableAdapter->renderParams_->SetHasGlobalCorner(false);
     renderDrawableAdapter->renderParams_->SetNodeType(RSRenderNodeType::CANVAS_NODE);
     renderDrawableAdapter->renderParams_->SetEffectNodeShouldPaint(true);
-    RSDisplayRenderNodeDrawable::CheckFilterCacheFullyCovered(*surfaceParams, screenRect);
+    RSScreenRenderNodeDrawable::CheckFilterCacheFullyCovered(*surfaceParams, screenRect);
 }
 
 /**
@@ -728,7 +728,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, OnDrawTest002, TestSize.Level1)
 {
     ASSERT_NE(displayDrawable_, nullptr);
     ASSERT_NE(displayDrawable_->renderParams_, nullptr);
-    auto params = static_cast<RSDisplayRenderParams*>(displayDrawable_->GetRenderParams().get());
+    auto params = static_cast<RSScreenRenderParams*>(displayDrawable_->GetRenderParams().get());
     ASSERT_NE(params, nullptr);
     params->compositeType_ = RSDisplayRenderNode::CompositeType::UNI_RENDER_EXPAND_COMPOSITE;
     Drawing::Canvas canvas;
@@ -748,7 +748,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, OnDrawTest003, TestSize.Level1)
 {
     ASSERT_NE(displayDrawable_, nullptr);
     ASSERT_NE(displayDrawable_->renderParams_, nullptr);
-    auto params = static_cast<RSDisplayRenderParams*>(displayDrawable_->GetRenderParams().get());
+    auto params = static_cast<RSScreenRenderParams*>(displayDrawable_->GetRenderParams().get());
     ASSERT_NE(params, nullptr);
     params->compositeType_ = RSDisplayRenderNode::CompositeType::UNI_RENDER_EXPAND_COMPOSITE;
     params->SetMainAndLeashSurfaceDirty(true);
@@ -782,7 +782,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, DrawMirrorScreenTest, TestSize.Level1)
     param.isSingleSurface_ = true;
     rtThread.SetCaptureParam(param);
 
-    auto params = static_cast<RSDisplayRenderParams*>(displayDrawable_->GetRenderParams().get());
+    auto params = static_cast<RSScreenRenderParams*>(displayDrawable_->GetRenderParams().get());
     if (mirroredNode_->GetRenderDrawable() == nullptr) {
         mirroredNode_->renderDrawable_ = DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(mirroredNode_);
     }
@@ -810,7 +810,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, CalculateVirtualDirtyTest, TestSize.Le
         rtThread.Sync(std::make_unique<RSRenderThreadParams>());
     }
     displayDrawable_->PrepareOffscreenRender(*displayDrawable_);
-    auto params = static_cast<RSDisplayRenderParams*>(displayDrawable_->GetRenderParams().get());
+    auto params = static_cast<RSScreenRenderParams*>(displayDrawable_->GetRenderParams().get());
     if (mirroredNode_->GetRenderDrawable() == nullptr) {
         mirroredNode_->renderDrawable_ = DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(mirroredNode_);
     }
@@ -835,15 +835,15 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, DrawMirrorTest, TestSize.Level1)
     ASSERT_NE(displayDrawable_->renderParams_, nullptr);
 
     displayDrawable_->PrepareOffscreenRender(*displayDrawable_);
-    auto params = static_cast<RSDisplayRenderParams*>(displayDrawable_->GetRenderParams().get());
+    auto params = static_cast<RSScreenRenderParams*>(displayDrawable_->GetRenderParams().get());
     auto processor = RSProcessorFactory::CreateProcessor(params->GetCompositeType());
     auto virtualProcesser = std::make_shared<RSUniRenderVirtualProcessor>();
     auto uniParam = RSUniRenderThread::Instance().GetRSRenderThreadParams().get();
 
     displayDrawable_->DrawMirror(*params, virtualProcesser,
-        &RSDisplayRenderNodeDrawable::OnCapture, *uniParam);
+        &RSScreenRenderNodeDrawable::OnCapture, *uniParam);
     displayDrawable_->DrawMirror(*params, virtualProcesser,
-        &RSDisplayRenderNodeDrawable::DrawHardwareEnabledNodes, *uniParam);
+        &RSScreenRenderNodeDrawable::DrawHardwareEnabledNodes, *uniParam);
 }
 
 /**
@@ -860,7 +860,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, DrawMirrorTest001, TestSize.Level1)
     ASSERT_NE(mirroredDisplayDrawable_->renderParams_, nullptr);
 
     displayDrawable_->PrepareOffscreenRender(*displayDrawable_);
-    auto params = static_cast<RSDisplayRenderParams*>(displayDrawable_->GetRenderParams().get());
+    auto params = static_cast<RSScreenRenderParams*>(displayDrawable_->GetRenderParams().get());
     auto processor = RSProcessorFactory::CreateProcessor(params->GetCompositeType());
     auto virtualProcesser = std::make_shared<RSUniRenderVirtualProcessor>();
     RSRenderThreadParams uniParam;
@@ -887,12 +887,12 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, DrawMirrorTest001, TestSize.Level1)
     params->mirrorSourceDrawable_ = drawable;
     RSSpecialLayerManager slManager;
     slManager.specialLayerType_ = SpecialLayerType::HAS_SECURITY;
-    auto mirroredParams = static_cast<RSDisplayRenderParams*>(drawable->GetRenderParams().get());
+    auto mirroredParams = static_cast<RSScreenRenderParams*>(drawable->GetRenderParams().get());
     ASSERT_NE(mirroredParams, nullptr);
     mirroredParams->specialLayerManager_ = slManager;
     bool hasSecSurface = mirroredParams->GetSpecialLayerMgr().Find(SpecialLayerType::HAS_SECURITY);
     ASSERT_EQ(hasSecSurface, true);
-    displayDrawable_->DrawMirror(*params, virtualProcesser, &RSDisplayRenderNodeDrawable::OnCapture, uniParam);
+    displayDrawable_->DrawMirror(*params, virtualProcesser, &RSScreenRenderNodeDrawable::OnCapture, uniParam);
 }
 
 /**
@@ -909,7 +909,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, DrawMirrorTest002, TestSize.Level1)
     ASSERT_NE(mirroredDisplayDrawable_->renderParams_, nullptr);
 
     displayDrawable_->PrepareOffscreenRender(*displayDrawable_);
-    auto params = static_cast<RSDisplayRenderParams*>(displayDrawable_->GetRenderParams().get());
+    auto params = static_cast<RSScreenRenderParams*>(displayDrawable_->GetRenderParams().get());
     auto processor = RSProcessorFactory::CreateProcessor(params->GetCompositeType());
     auto virtualProcesser = std::make_shared<RSUniRenderVirtualProcessor>();
     RSRenderThreadParams uniParam;
@@ -936,12 +936,12 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, DrawMirrorTest002, TestSize.Level1)
     params->mirrorSourceDrawable_ = drawable;
     RSSpecialLayerManager slManager;
     slManager.specialLayerType_ = SpecialLayerType::HAS_SECURITY;
-    auto mirroredParams = static_cast<RSDisplayRenderParams*>(drawable->GetRenderParams().get());
+    auto mirroredParams = static_cast<RSScreenRenderParams*>(drawable->GetRenderParams().get());
     ASSERT_NE(mirroredParams, nullptr);
     mirroredParams->specialLayerManager_ = slManager;
     bool hasSecSurface = mirroredParams->GetSpecialLayerMgr().Find(SpecialLayerType::HAS_SECURITY);
     ASSERT_EQ(hasSecSurface, true);
-    displayDrawable_->DrawMirror(*params, virtualProcesser, &RSDisplayRenderNodeDrawable::OnCapture, uniParam);
+    displayDrawable_->DrawMirror(*params, virtualProcesser, &RSScreenRenderNodeDrawable::OnCapture, uniParam);
 }
 
 /**
@@ -954,7 +954,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, DrawExpandScreenTest001, TestSize.Leve
 {
     ASSERT_NE(displayDrawable_, nullptr);
     NodeId id = 1;
-    auto displayRenderParams = std::make_shared<RSDisplayRenderParams>(id);
+    auto displayRenderParams = std::make_shared<RSScreenRenderParams>(id);
     auto virtualProcesser = std::make_shared<RSUniRenderVirtualProcessor>();
     displayDrawable_->DrawExpandScreen(*displayRenderParams, *virtualProcesser);
     EXPECT_EQ(displayDrawable_->GetCacheImgForCapture(), nullptr);
@@ -970,7 +970,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, DrawExpandScreenTest002, TestSize.Leve
 {
     ASSERT_NE(displayDrawable_, nullptr);
     NodeId id = 1;
-    auto displayRenderParams = std::make_shared<RSDisplayRenderParams>(id);
+    auto displayRenderParams = std::make_shared<RSScreenRenderParams>(id);
     auto virtualProcesser = std::make_shared<RSUniRenderVirtualProcessor>();
     virtualProcesser->canvas_ = std::make_shared<RSPaintFilterCanvas>(drawingCanvas_.get());
     displayDrawable_->DrawExpandScreen(*displayRenderParams, *virtualProcesser);
@@ -995,7 +995,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, DrawExpandScreenTest003, TestSize.Leve
     ASSERT_NE(renderNode, nullptr);
     auto surfaceRenderNodeDrawable = DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(renderNode);
     ASSERT_NE(surfaceRenderNodeDrawable, nullptr);
-    auto displayRenderParams = std::make_shared<RSDisplayRenderParams>(id);
+    auto displayRenderParams = std::make_shared<RSScreenRenderParams>(id);
     displayRenderParams->SetTargetSurfaceRenderNodeDrawable(surfaceRenderNodeDrawable);
     displayDrawable_->DrawExpandScreen(*displayRenderParams, *virtualProcesser);
     EXPECT_EQ(displayDrawable_->GetCacheImgForCapture(), nullptr);
@@ -1013,7 +1013,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, DrawExpandScreenTest004, TestSize.Leve
     NodeId id = 1;
     auto virtualProcesser = std::make_shared<RSUniRenderVirtualProcessor>();
     virtualProcesser->canvas_ = std::make_shared<RSPaintFilterCanvas>(drawingCanvas_.get());
-    auto displayRenderParams = std::make_shared<RSDisplayRenderParams>(id);
+    auto displayRenderParams = std::make_shared<RSScreenRenderParams>(id);
     displayRenderParams->SetHasMirrorDisplay(true);
     displayDrawable_->DrawExpandScreen(*displayRenderParams, *virtualProcesser);
     EXPECT_EQ(displayDrawable_->GetCacheImgForCapture(), nullptr);
@@ -1030,7 +1030,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, ClearCanvasStencilTest001, TestSize.Le
     Drawing::Canvas drawingCanvas;
     RSPaintFilterCanvas canvas(&drawingCanvas);
 
-    auto params = static_cast<RSDisplayRenderParams*>(displayDrawable_->GetRenderParams().get());
+    auto params = static_cast<RSScreenRenderParams*>(displayDrawable_->GetRenderParams().get());
     ASSERT_NE(params, nullptr);
 
     auto uniParam = RSUniRenderThread::Instance().GetRSRenderThreadParams().get();
@@ -1060,7 +1060,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, WiredScreenProjectionTest, TestSize.Le
     ASSERT_NE(displayDrawable_, nullptr);
     ASSERT_NE(displayDrawable_->renderParams_, nullptr);
     
-    auto params = static_cast<RSDisplayRenderParams*>(displayDrawable_->GetRenderParams().get());
+    auto params = static_cast<RSScreenRenderParams*>(displayDrawable_->GetRenderParams().get());
     auto processor = RSProcessorFactory::CreateProcessor(params->GetCompositeType());
     auto virtualProcesser = std::make_shared<RSUniRenderVirtualProcessor>();
     displayDrawable_->WiredScreenProjection(*params, virtualProcesser);
@@ -1764,7 +1764,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, GetSpecialLayerType, TestSize.Level1)
     ASSERT_NE(displayDrawable_, nullptr);
     ASSERT_NE(displayDrawable_->renderParams_, nullptr);
 
-    auto params = static_cast<RSDisplayRenderParams*>(displayDrawable_->GetRenderParams().get());
+    auto params = static_cast<RSScreenRenderParams*>(displayDrawable_->GetRenderParams().get());
     ASSERT_NE(params, nullptr);
     int32_t result = displayDrawable_->GetSpecialLayerType(*params);
     ASSERT_EQ(result, 0);
@@ -1825,18 +1825,18 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, ScaleAndRotateMirrorForWiredScreen, Te
     ASSERT_NE(displayDrawable_, nullptr);
     std::shared_ptr<RSDisplayRenderNode> renderNode;
     RSRenderNodeDrawableAdapter* drawable = nullptr;
-    RSDisplayRenderNodeDrawable* mirroredDrawable = nullptr;
+    RSScreenRenderNodeDrawable* mirroredDrawable = nullptr;
     RSDisplayNodeConfig config;
     renderNode = std::make_shared<RSDisplayRenderNode>(DEFAULT_ID + 2, config);
-    drawable = RSDisplayRenderNodeDrawable::OnGenerate(renderNode);
+    drawable = RSScreenRenderNodeDrawable::OnGenerate(renderNode);
     if (drawable) {
-        mirroredDrawable = static_cast<RSDisplayRenderNodeDrawable*>(drawable);
+        mirroredDrawable = static_cast<RSScreenRenderNodeDrawable*>(drawable);
     }
     displayDrawable_->ScaleAndRotateMirrorForWiredScreen(*mirroredDrawable);
     ASSERT_FALSE(mirroredDrawable->GetRenderParams());
 
     if (drawable) {
-        mirroredDrawable->renderParams_ = std::make_unique<RSDisplayRenderParams>(id);
+        mirroredDrawable->renderParams_ = std::make_unique<RSScreenRenderParams>(id);
     }
     displayDrawable_->ScaleAndRotateMirrorForWiredScreen(*mirroredDrawable);
     ASSERT_TRUE(mirroredDrawable->GetRenderParams());
@@ -1882,14 +1882,14 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, ScaleAndRotateMirrorForWiredScreen002,
     // set drawable screenInfo
     ASSERT_NE(displayDrawable_, nullptr);
     auto mainParams = displayDrawable_->GetRenderParams() ?
-        static_cast<RSDisplayRenderParams*>(displayDrawable_->GetRenderParams().get()) : nullptr;
+        static_cast<RSScreenRenderParams*>(displayDrawable_->GetRenderParams().get()) : nullptr;
     ASSERT_NE(mainParams, nullptr);
     mainParams->screenInfo_.width = 100;
     mainParams->screenInfo_.height = 100;
 
     ASSERT_NE(mirroredDrawable_, nullptr);
     auto mirroredParams = mirroredDrawable_->GetRenderParams() ?
-        static_cast<RSDisplayRenderParams*>(mirroredDrawable_->GetRenderParams().get()) : nullptr;
+        static_cast<RSScreenRenderParams*>(mirroredDrawable_->GetRenderParams().get()) : nullptr;
     ASSERT_NE(mirroredParams, nullptr);
     mirroredParams->screenInfo_.width = 50;
     mirroredParams->screenInfo_.height = 100;
@@ -1912,14 +1912,14 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, ScaleAndRotateMirrorForWiredScreen003,
     // set drawable screenInfo
     ASSERT_NE(displayDrawable_, nullptr);
     auto mainParams = displayDrawable_->GetRenderParams() ?
-        static_cast<RSDisplayRenderParams*>(displayDrawable_->GetRenderParams().get()) : nullptr;
+        static_cast<RSScreenRenderParams*>(displayDrawable_->GetRenderParams().get()) : nullptr;
     ASSERT_NE(mainParams, nullptr);
     mainParams->screenInfo_.width = 100;
     mainParams->screenInfo_.height = 100;
 
     ASSERT_NE(mirroredDrawable_, nullptr);
     auto mirroredParams = mirroredDrawable_->GetRenderParams() ?
-        static_cast<RSDisplayRenderParams*>(mirroredDrawable_->GetRenderParams().get()) : nullptr;
+        static_cast<RSScreenRenderParams*>(mirroredDrawable_->GetRenderParams().get()) : nullptr;
     ASSERT_NE(mirroredParams, nullptr);
     mirroredParams->screenInfo_.width = 100;
     mirroredParams->screenInfo_.height = 50;
@@ -1942,14 +1942,14 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, ScaleAndRotateMirrorForWiredScreen004,
     // set drawable screenInfo
     ASSERT_NE(displayDrawable_, nullptr);
     auto mainParams = displayDrawable_->GetRenderParams() ?
-        static_cast<RSDisplayRenderParams*>(displayDrawable_->GetRenderParams().get()) : nullptr;
+        static_cast<RSScreenRenderParams*>(displayDrawable_->GetRenderParams().get()) : nullptr;
     ASSERT_NE(mainParams, nullptr);
     mainParams->screenInfo_.width = 0;
     mainParams->screenInfo_.height = 0;
 
     ASSERT_NE(mirroredDrawable_, nullptr);
     auto mirroredParams = mirroredDrawable_->GetRenderParams() ?
-        static_cast<RSDisplayRenderParams*>(mirroredDrawable_->GetRenderParams().get()) : nullptr;
+        static_cast<RSScreenRenderParams*>(mirroredDrawable_->GetRenderParams().get()) : nullptr;
     ASSERT_NE(mirroredParams, nullptr);
     mirroredParams->screenInfo_.width = 100;
     mirroredParams->screenInfo_.height = 100;
@@ -1973,13 +1973,13 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, DrawMirrorCopy, TestSize.Level1)
     ASSERT_NE(mirroredNode_, nullptr);
     std::shared_ptr<RSDisplayRenderNode> renderNode;
     RSRenderNodeDrawableAdapter* drawable = nullptr;
-    RSDisplayRenderNodeDrawable* mirrorDrawable = nullptr;
+    RSScreenRenderNodeDrawable* mirrorDrawable = nullptr;
     RSDisplayNodeConfig config;
     renderNode = std::make_shared<RSDisplayRenderNode>(DEFAULT_ID + 2, config);
-    drawable = RSDisplayRenderNodeDrawable::OnGenerate(renderNode);
+    drawable = RSScreenRenderNodeDrawable::OnGenerate(renderNode);
     if (drawable) {
-        mirrorDrawable = static_cast<RSDisplayRenderNodeDrawable*>(drawable);
-        mirrorDrawable->renderParams_ = std::make_unique<RSDisplayRenderParams>(id);
+        mirrorDrawable = static_cast<RSScreenRenderNodeDrawable*>(drawable);
+        mirrorDrawable->renderParams_ = std::make_unique<RSScreenRenderParams>(id);
     }
     auto& rtThread = RSUniRenderThread::Instance();
     if (!rtThread.GetRSRenderThreadParams()) {
@@ -1988,7 +1988,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, DrawMirrorCopy, TestSize.Level1)
     if (mirroredNode_->GetRenderDrawable() == nullptr) {
         mirroredNode_->renderDrawable_ = DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(mirroredNode_);
     }
-    auto params = static_cast<RSDisplayRenderParams*>(displayDrawable_->GetRenderParams().get());
+    auto params = static_cast<RSScreenRenderParams*>(displayDrawable_->GetRenderParams().get());
     auto virtualProcesser = std::make_shared<RSUniRenderVirtualProcessor>();
     auto uniParam = RSUniRenderThread::Instance().GetRSRenderThreadParams().get();
     params->mirrorSourceDrawable_ = mirroredNode_->GetRenderDrawable();
@@ -2022,7 +2022,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, DrawHardwareEnabledNodes001, TestSize.
     ASSERT_NE(displayDrawable_, nullptr);
     ASSERT_NE(displayDrawable_->renderParams_, nullptr);
     Drawing::Canvas canvas;
-    auto params = static_cast<RSDisplayRenderParams*>(displayDrawable_->GetRenderParams().get());
+    auto params = static_cast<RSScreenRenderParams*>(displayDrawable_->GetRenderParams().get());
     displayDrawable_->DrawHardwareEnabledNodes(canvas, *params);
     ASSERT_FALSE(displayDrawable_->GetRSSurfaceHandlerOnDraw()->GetBuffer());
 
@@ -2079,7 +2079,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, DrawHardwareEnabledNodesMissedInCacheI
     ASSERT_NE(displayDrawable_, nullptr);
     ASSERT_NE(displayDrawable_->renderParams_, nullptr);
     Drawing::Canvas canvas;
-    auto params = static_cast<RSDisplayRenderParams*>(displayDrawable_->GetRenderParams().get());
+    auto params = static_cast<RSScreenRenderParams*>(displayDrawable_->GetRenderParams().get());
     displayDrawable_->DrawHardwareEnabledNodesMissedInCacheImage(canvas);
     ASSERT_FALSE(params->GetHardwareEnabledDrawables().size() != 0);
 
@@ -2168,7 +2168,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, FindHardwareEnabledNodes, TestSize.Lev
 {
     ASSERT_NE(displayDrawable_, nullptr);
     ASSERT_NE(displayDrawable_->renderParams_, nullptr);
-    auto params = static_cast<RSDisplayRenderParams*>(displayDrawable_->renderParams_.get());
+    auto params = static_cast<RSScreenRenderParams*>(displayDrawable_->renderParams_.get());
     ASSERT_NE(params, nullptr);
     displayDrawable_->FindHardwareEnabledNodes(*params);
     ASSERT_EQ(RSUniRenderThread::Instance().GetRSRenderThreadParams()->hardwareEnabledTypeDrawables_.size(), 2);
@@ -2278,7 +2278,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, DrawWiredMirrorOnDraw, TestSize.Level2
 {
     ASSERT_NE(displayDrawable_, nullptr);
     ASSERT_NE(mirroredDisplayDrawable_, nullptr);
-    auto params = static_cast<RSDisplayRenderParams*>(displayDrawable_->GetRenderParams().get());
+    auto params = static_cast<RSScreenRenderParams*>(displayDrawable_->GetRenderParams().get());
     RSRenderThreadParamsManager::Instance().renderThreadParams_ = nullptr;
     displayDrawable_->DrawWiredMirrorOnDraw(*mirroredDisplayDrawable_, *params);
     RSRenderThreadParamsManager::Instance().renderThreadParams_ = std::make_unique<RSRenderThreadParams>();
@@ -2309,7 +2309,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, UpdateSurfaceDrawRegion, TestSize.Leve
     ASSERT_NE(displayDrawable_, nullptr);
     drawingCanvas_ = std::make_unique<Drawing::Canvas>(DEFAULT_CANVAS_SIZE, DEFAULT_CANVAS_SIZE);
     auto canvas = std::make_shared<RSPaintFilterCanvas>(drawingCanvas_.get());
-    RSDisplayRenderParams* params = static_cast<RSDisplayRenderParams*>(displayDrawable_->GetRenderParams().get());;
+    RSScreenRenderParams* params = static_cast<RSScreenRenderParams*>(displayDrawable_->GetRenderParams().get());;
     displayDrawable_->UpdateSurfaceDrawRegion(canvas, params);
 }
 

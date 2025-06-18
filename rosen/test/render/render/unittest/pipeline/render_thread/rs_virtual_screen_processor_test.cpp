@@ -110,13 +110,13 @@ HWTEST_F(RSVirtualScreenProcessorTest, ProcessSurface001, TestSize.Level1)
 }
 
 /**
- * @tc.name: ProcessDisplaySurface
+ * @tc.name: ProcessScreenSurface
  * @tc.desc:
  * @tc.type:
  * @tc.require:
  * @tc.author:
  */
-HWTEST_F(RSVirtualScreenProcessorTest, ProcessDisplaySurface, TestSize.Level1)
+HWTEST_F(RSVirtualScreenProcessorTest, ProcessScreenSurface, TestSize.Level1)
 {
     RSDisplayNodeConfig config;
     NodeId id = 0;
@@ -124,7 +124,7 @@ HWTEST_F(RSVirtualScreenProcessorTest, ProcessDisplaySurface, TestSize.Level1)
     auto rsSoftwareProcessor = RSProcessorFactory::CreateProcessor(RSDisplayRenderNode::CompositeType::
         SOFTWARE_COMPOSITE);
     ASSERT_NE(nullptr, rsSoftwareProcessor);
-    rsSoftwareProcessor->ProcessDisplaySurface(rsDisplayRenderNode);
+    rsSoftwareProcessor->ProcessScreenSurface(rsDisplayRenderNode);
 }
 
 /**
@@ -172,7 +172,7 @@ HWTEST_F(RSVirtualScreenProcessorTest, ProcessDisplaySurfaceTest, TestSize.Level
     RSDisplayRenderNode rsDisplayRenderNode(id, config);
     auto rsVirtualScreenProcessor = std::make_shared<RSVirtualScreenProcessor>();
     ASSERT_NE(rsVirtualScreenProcessor, nullptr);
-    rsVirtualScreenProcessor->ProcessDisplaySurface(rsDisplayRenderNode);
+    rsVirtualScreenProcessor->ProcessScreenSurface(rsDisplayRenderNode);
 }
 
 /**

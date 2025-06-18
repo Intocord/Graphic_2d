@@ -31,7 +31,7 @@ namespace Rosen {
 class RSComposerAdapter;
 class RSRcdSurfaceRenderNode;
 namespace DrawableV2 {
-class RSDisplayRenderNodeDrawable;
+class RSScreenRenderNodeDrawable;
 class RSSurfaceRenderNodeDrawable;
 class RSRcdSurfaceRenderNodeDrawable;
 }
@@ -44,7 +44,7 @@ public:
     LayerInfoPtr CreateLayer(RSRcdSurfaceRenderNode& node);
     bool Init(const ScreenInfo& screenInfo, int32_t offsetX, int32_t offsetY, float mirrorAdaptiveCoefficient);
 
-    LayerInfoPtr CreateLayer(DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable);
+    LayerInfoPtr CreateLayer(DrawableV2::RSScreenRenderNodeDrawable& screenDrawable);
     LayerInfoPtr CreateLayer(DrawableV2::RSSurfaceRenderNodeDrawable &surfaceDrawable) const;
     LayerInfoPtr CreateLayer(DrawableV2::RSRcdSurfaceRenderNodeDrawable& rcdDrawable);
     void CommitLayers(const std::vector<LayerInfoPtr>& layers);
@@ -55,7 +55,7 @@ private:
     static RectI SrcRectRotateTransform(RSSurfaceRenderNode& node);
     static RectI SrcRectRotateTransform(DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable);
 
-    ComposeInfo BuildComposeInfo(DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable,
+    ComposeInfo BuildComposeInfo(DrawableV2::RSScreenRenderNodeDrawable& screenDrawable,
         const std::vector<RectI>& dirtyRegion);
     ComposeInfo BuildComposeInfo(RSSurfaceRenderNode& node) const;
     ComposeInfo BuildComposeInfo(DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable) const;
@@ -66,7 +66,7 @@ private:
         const LayerInfoPtr& layer,
         const ComposeInfo& info,
         const sptr<IConsumerSurface>& surface) const;
-    static void SetBufferColorSpace(DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable);
+    static void SetBufferColorSpace(DrawableV2::RSScreenRenderNodeDrawable& screenDrawable);
     void LayerRotate(const LayerInfoPtr& layer, RSSurfaceRenderNode& node) const;
     void LayerRotate(const LayerInfoPtr& layer, DrawableV2::RSRenderNodeDrawableAdapter& drawable) const;
     void DealWithNodeGravity(const RSSurfaceRenderNode& node, ComposeInfo& info) const;

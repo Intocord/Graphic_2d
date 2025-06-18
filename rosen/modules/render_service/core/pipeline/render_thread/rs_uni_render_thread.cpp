@@ -23,7 +23,7 @@
 #include "common/rs_common_def.h"
 #include "common/rs_optional_trace.h"
 #include "common/rs_singleton.h"
-#include "drawable/rs_display_render_node_drawable.h"
+#include "drawable/rs_screen_render_node_drawable.h"
 #include "drawable/rs_property_drawable_utils.h"
 #include "drawable/rs_surface_render_node_drawable.h"
 #include "graphic_common_c.h"
@@ -36,7 +36,7 @@
 #endif
 #include "memory/rs_memory_manager.h"
 #include "mem_param.h"
-#include "params/rs_display_render_params.h"
+#include "params/rs_screen_render_params.h"
 #include "params/rs_surface_render_params.h"
 #include "feature/uifirst/rs_sub_thread_manager.h"
 #include "feature/uifirst/rs_uifirst_manager.h"
@@ -528,7 +528,7 @@ void RSUniRenderThread::SubScribeSystemAbility()
 }
 #endif
 bool RSUniRenderThread::WaitUntilDisplayNodeBufferReleased(
-    DrawableV2::RSDisplayRenderNodeDrawable& displayNodeDrawable)
+    DrawableV2::RSScreenRenderNodeDrawable& displayNodeDrawable)
 {
     std::unique_lock<std::mutex> lock(displayNodeBufferReleasedMutex_);
     displayNodeBufferReleased_ = false; // prevent spurious wakeup of condition variable
