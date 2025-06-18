@@ -1,4 +1,4 @@
-*
+/*
  * Copyright (c) 2024 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -44,6 +44,7 @@ static GPGetGPUWaitEventFunc g_graphPatternGetVulkanWaitEvent = nullptr;
 static GPGetGPUNotifyEventFunc g_graphPatternGetVulkanNotifyEvent = nullptr;
 static void* g_mhc_libframeworkHandle = nullptr;
 }
+
 namespace OHOS {
 namespace Rosen {
  

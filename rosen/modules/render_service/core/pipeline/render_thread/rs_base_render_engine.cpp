@@ -779,6 +779,7 @@ void RSBaseRenderEngine::DrawImage(RSPaintFilterCanvas& canvas, BufferDrawParam&
     if (videoInfo.retGetColorSpaceInfo_ != GSERROR_OK) {
         RS_LOGD("RSBaseRenderEngine::DrawImage GetColorSpaceInfo failed with %{public}u.",
             videoInfo.retGetColorSpaceInfo_);
+            DrawImageRect(canvas, image, params, samplingOptions);
         return;
     }
 
@@ -815,15 +816,6 @@ void RSBaseRenderEngine::DrawImage(RSPaintFilterCanvas& canvas, BufferDrawParam&
         !RSSystemProperties::GetHdrVideoEnabled();
     RS_LOGD_IF(DEBUG_COMPOSER, "- Fix tonemapping: %{public}d", params.isTmoNitsFixed);
 
-    // RS_TRACE_NAME("RSBaseRenderEngine::QM set HDR imageShader src Width: "
-    //     + std::to_string(params.srcRect.GetWidth()) + " src Height: "
-    //     + std::to_string(params.srcRect.GetHeight()) + " dst Width: "
-    //     + std::to_string(params.dstRect.GetWidth()) + " dst Height: "
-    //     + std::to_string(params.dstRect.GetHeight())
-    //     + "dst left" + std::to_string(params.dstRect.GetLeft())
-    //     + "dst top" + std::to_string(params.dstRect.GetTop())
-    //     + "dst right" + std::to_string(params.dstRect.GetRight())
-    //     + "dst bottom" + std::to_string(params.dstRect.GetBottom()));
     Drawing::Matrix matrix;
     auto srcWidth = params.srcRect.GetWidth();
     auto srcHeight = params.srcRect.GetHeight();
