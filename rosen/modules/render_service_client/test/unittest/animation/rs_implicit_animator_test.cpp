@@ -143,7 +143,7 @@ HWTEST_F(RSImplicitAnimatorTest, EndImplicitPathAnimation001, TestSize.Level1)
     GTEST_LOG_(INFO) << "RSImplicitAnimatorTest EndImplicitPathAnimation001 end";
 }
 
-#if !defined(MODIFIER_NG)
+#ifndef MODIFIER_NG
 /**
  * @tc.name: CancelImplicitAnimation001
  * @tc.desc: Verify the CancelImplicitAnimation
@@ -224,7 +224,7 @@ HWTEST_F(RSImplicitAnimatorTest, CreateImplicitAnimationWithInitialVelocity001, 
     GTEST_LOG_(INFO) << "RSImplicitAnimatorTest CreateImplicitAnimationWithInitialVelocity001 end";
 }
 
-#if !defined(MODIFIER_NG)
+#ifndef MODIFIER_NG
 /**
  * @tc.name: CreateImplicitAnimationWithInitialVelocity002
  * @tc.desc: Verify the CreateImplicitAnimationWithInitialVelocity

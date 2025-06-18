@@ -64,7 +64,7 @@ T GetData()
 
 bool TestModifierManager(const uint8_t* data, size_t size)
 {
-#if !defined(MODIFIER_NG)
+#ifndef MODIFIER_NG
     if (data == nullptr) {
         return false;
     }

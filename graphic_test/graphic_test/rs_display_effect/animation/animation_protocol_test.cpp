@@ -42,8 +42,6 @@ private:
     }
 };
 
-#if defined(MODIFIER_NG)
-#else
 GRAPHIC_TEST(AnimationProtocolTest, ANIMATION_TEST, ConstantProtocolTest01)
 {
     auto pointMoidifier = std::make_shared<PointCustomModifier>();
@@ -395,5 +393,4 @@ GRAPHIC_TEST(AnimationProtocolTest, ANIMATION_TEST, SetFinishCallbackTypeTest03)
         std::cout << "Animation_Protocol_Test_2 animation finish callback" << std::endl;
     });
 }
-#endif
 } // namespace OHOS::Rosen

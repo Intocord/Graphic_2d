@@ -28,7 +28,7 @@ using namespace ANIMATIONTEST;
 class RSAnimationTimingCurveTest : public RSAnimationBaseTest {
 };
 
-#if !defined(MODIFIER_NG)
+#ifndef MODIFIER_NG
 /**
  * @tc.name: CreateCustomCurveTest001
  * @tc.desc: Verify the CreateCustomCurve of animation
@@ -807,7 +807,7 @@ HWTEST_F(RSAnimationTimingCurveTest, CreateInterpolatingSpring001, TestSize.Leve
     GTEST_LOG_(INFO) << "RSAnimationTimingCurveTest CreateInterpolatingSpring001 end";
 }
 
-#if !defined(MODIFIER_NG)
+#ifndef MODIFIER_NG
 /**
  * @tc.name: CreateCubicCurveTest004
  * @tc.desc: Verify the CreateCubicCurve of animation

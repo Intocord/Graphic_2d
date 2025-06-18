@@ -27,7 +27,7 @@ using namespace ANIMATIONTEST;
 class RSKeyframeAnimationTest : public RSAnimationBaseTest {
 };
 
-#if !defined(MODIFIER_NG)
+#ifndef MODIFIER_NG
 /**
  * @tc.name: AddKeyFrameTest001
  * @tc.desc: Verify the AddKeyFrame of KeyframeAnimationTest

@@ -367,7 +367,7 @@ HWTEST_F(RSRSBinarizationDrawableTest, RSBackgroundFilterDrawable, TestSize.Leve
     ASSERT_FALSE(drawableFour->OnUpdate(node));
 }
 
-#if !defined(MODIFIER_NG)
+#ifndef MODIFIER_NG
 /**
  * @tc.name: RSBackgroundFilterDrawable002
  * @tc.desc: Test NeedBehindWindow branch

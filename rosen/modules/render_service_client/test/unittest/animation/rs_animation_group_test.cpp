@@ -73,7 +73,7 @@ HWTEST_F(RSAnimationGroupTest, AddAnimationTest001, TestSize.Level1)
     GTEST_LOG_(INFO) << "RSAnimationGroupTest AddAnimationTest001 end";
 }
 
-#if !defined(MODIFIER_NG)
+#ifndef MODIFIER_NG
 /**
  * @tc.name: AnimationGroupTest002
  * @tc.desc: Verify the AddAnimation of AnimationGroup
@@ -255,7 +255,7 @@ HWTEST_F(RSAnimationGroupTest, RemoveAnimationTest001, TestSize.Level1)
     GTEST_LOG_(INFO) << "RSAnimationGroupTest RemoveAnimationTest001 end";
 }
 
-#if !defined(MODIFIER_NG)
+#ifndef MODIFIER_NG
 /**
  * @tc.name: RemoveAnimationTest002
  * @tc.desc: Verify the RemoveAnimation of AnimationGroup
@@ -467,7 +467,7 @@ HWTEST_F(RSAnimationGroupTest, RSAnimationGroupStatusTest001, TestSize.Level1)
     GTEST_LOG_(INFO) << "RSAnimationGroupTest RSAnimationGroupStatusTest001 end";
 }
 
-#if !defined(MODIFIER_NG)
+#ifndef MODIFIER_NG
 /**
  * @tc.name: RSAnimationGroupStatusTest002
  * @tc.desc: Verify the RSAnimationGroupStatus of AnimationGroup

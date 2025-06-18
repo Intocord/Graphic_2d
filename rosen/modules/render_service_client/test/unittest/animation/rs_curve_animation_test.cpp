@@ -27,7 +27,7 @@ using namespace ANIMATIONTEST;
 class RSCurveAnimationTest : public RSAnimationBaseTest {
 };
 
-#if !defined(MODIFIER_NG)
+#ifndef MODIFIER_NG
 /**
  * @tc.name: GetTimingCurveTest001
  * @tc.desc: Verify the GetTimingCurve of CurveAnimationTest

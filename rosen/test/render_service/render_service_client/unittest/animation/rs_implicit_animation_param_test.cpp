@@ -59,7 +59,7 @@ HWTEST_F(RSImplicitAnimationParamTest, ApplyTimingProtocolTest, Level1)
     ASSERT_NE(animation, nullptr);
 }
 
-#if !defined(MODIFIER_NG)
+#ifndef MODIFIER_NG
 /**
  * @tc.name: SyncProperties001
  * @tc.desc: Verify the RSImplicitCancelAnimationParam SyncProperties
