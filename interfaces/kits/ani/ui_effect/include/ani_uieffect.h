@@ -35,6 +35,9 @@
 #include "filter/include/filter.h"
 #include "filter/include/filter_pixel_stretch_para.h"
 #include "filter/include/filter_blur_para.h"
+#include "filter/include/filter_fly_out_para.h"
+#include "filter/include/filter_water_ripple_para.h"
+#include "filter/include/filter_distort_para.h"
 
 namespace OHOS {
 namespace Rosen {

@@ -32,6 +32,16 @@
 namespace OHOS {
 namespace Rosen {
 
+AniFilter::AniFilter()
+{
+    console.println("AniFilter constructor");
+}
+
+AniFilter::~AniFilter()
+{
+    console.println("AniFilter destructor");
+}
+
 static const std::string ANI_CLASS_FILTER = "L@ohos/effectKit/effectKit/FilterInternal;";
 
 std::shared_ptr<Media::PixelMap> AniFilter::GetDstPixelMap()
@@ -252,6 +262,8 @@ ani_status AniFilter::Init(ani_env* env)
         ani_native_function { "getEffectPixelMapNative", ":L@ohos/multimedia/image/image/PixelMap;",
             reinterpret_cast<void*>(OHOS::Rosen::AniFilter::GetEffectPixelMap) },
         // 增加五种方法绑定
+        ani_native_function { "blurNative", "DL@ohos/effectKit/effectKit/TileMode;:L@ohos/effectKit/effectKit/Filter;",
+            reinterpret_cast<void*>(OHOS::Rosen::AniFilter::Blur) },  
         ani_native_function { "brightnessNative", "D:L@ohos/effectKit/effectKit/Filter;",
             reinterpret_cast<void*>(OHOS::Rosen::AniFilter::Brightness) },
         ani_native_function { "invertNative", ":L@ohos/effectKit/effectKit/Filter;",
