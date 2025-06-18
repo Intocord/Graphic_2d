@@ -95,7 +95,7 @@ private:
     std::shared_ptr<RSAnimatableProperty<float>> alpha_;
 };
 
-#if !defined(MODIFIER_NG)
+#ifndef MODIFIER_NG
 /*
  * @tc.name: CustomTransitionEffectTest001
  * @tc.desc: Verify the custom transition effect of TransitionTest

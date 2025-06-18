@@ -217,7 +217,7 @@ HWTEST_F(RSAnimationTest, AnimationSupplementTest001, TestSize.Level1)
     GTEST_LOG_(INFO) << "RSAnimationTest AnimationSupplementTest001 end";
 }
 
-#if !defined(MODIFIER_NG)
+#ifndef MODIFIER_NG
 /**
  * @tc.name: AnimationSupplementTest002
  * @tc.desc: Verify the setcallback of Animation
@@ -399,7 +399,7 @@ public:
     }
 };
 
-#if !defined(MODIFIER_NG)
+#ifndef MODIFIER_NG
 /**
  * @tc.name: AnimationSupplementTest005
  * @tc.desc: Verify the setcallback of Animation
@@ -799,7 +799,7 @@ HWTEST_F(RSAnimationTest, AnimationSupplementTest015, TestSize.Level1)
     GTEST_LOG_(INFO) << "RSAnimationTest AnimationSupplementTest015 end";
 }
 
-#if !defined(MODIFIER_NG)
+#ifndef MODIFIER_NG
 /**
  * @tc.name: AnimationSupplementTest016
  * @tc.desc: Verify the setcallback of Animation

@@ -52,7 +52,7 @@ constexpr static float FLOAT_DATA_POSITIVE = 485.44f;
 constexpr static float FLOAT_DATA_NEGATIVE = -34.4f;
 constexpr static float FLOAT_DATA_MAX = std::numeric_limits<float>::max();
 constexpr static float FLOAT_DATA_MIN = std::numeric_limits<float>::min();
-#if !defined(MODIFIER_NG)
+#ifndef MODIFIER_NG
 constexpr static float FLOAT_DATA_INIT = 0.5f;
 constexpr static float FLOAT_DATA_UPDATE = 1.0f;
 #endif
@@ -4524,7 +4524,7 @@ HWTEST_F(RSNodeTest, SetFreeze001, TestSize.Level1)
     EXPECT_TRUE(child != nullptr);
 }
 
-#if !defined(MODIFIER_NG)
+#ifndef MODIFIER_NG
 template<typename ModifierName, typename PropertyName, typename T>
 void SetPropertyTest(RSModifierType modifierType, T value1, T value2)
 {
@@ -5330,7 +5330,7 @@ HWTEST_F(RSNodeTest, GetAnimationByPropertyId, TestSize.Level1)
     EXPECT_NE(animation, nullptr);
 }
 
-#if !defined(MODIFIER_NG)
+#ifndef MODIFIER_NG
 /**
  * @tc.name: SetProperty
  * @tc.desc: test results of SetProperty
@@ -6537,7 +6537,7 @@ HWTEST_F(RSNodeTest, AnimationCallback, TestSize.Level1)
     EXPECT_EQ(res, true);
 }
 
-#if !defined(MODIFIER_NG)
+#ifndef MODIFIER_NG
 /**
  * @tc.name: ClearAllModifiers
  * @tc.desc: test results of ClearAllModifiers
@@ -7561,7 +7561,7 @@ HWTEST_F(RSNodeTest, MarkDirty, TestSize.Level1)
     EXPECT_EQ(rsNode->dirtyType_, 0);
 }
 
-#if !defined(MODIFIER_NG)
+#ifndef MODIFIER_NG
 /**
  * @tc.name: UpdateLocalGeometry
  * @tc.desc: test results of UpdateLocalGeometry
@@ -7895,7 +7895,7 @@ HWTEST_F(RSNodeTest, UpdateOcclusionCullingStatus001, TestSize.Level1)
     EXPECT_EQ(id, rsNode->GetId());
 }
 
-#if !defined(MODIFIER_NG)
+#ifndef MODIFIER_NG
 /**
  * @tc.name: Dump002
  * @tc.desc: Test Dump
@@ -8173,7 +8173,7 @@ HWTEST_F(RSNodeTest, SetandGetBgImagePositionY003, TestSize.Level1)
     EXPECT_TRUE(ROSEN_EQ(rsNode->GetStagingProperties().GetBgImagePositionY(), floatData[3]));
 }
 
-#if !defined(MODIFIER_NG)
+#ifndef MODIFIER_NG
 /**
  * @tc.name: SetBoundsWidth
  * @tc.desc: test results of SetBoundsWidth

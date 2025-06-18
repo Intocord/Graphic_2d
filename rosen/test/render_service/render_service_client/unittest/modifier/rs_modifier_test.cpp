@@ -25,7 +25,7 @@
 using namespace testing;
 using namespace testing::ext;
 
-#if !defined(MODIFIER_NG)
+#ifndef MODIFIER_NG
 namespace OHOS::Rosen {
 constexpr static float FLOAT_DATA_INIT = 0.5f;
 
