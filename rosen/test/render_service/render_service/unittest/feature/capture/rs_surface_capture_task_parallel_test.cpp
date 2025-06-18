@@ -806,5 +806,171 @@ HWTEST_F(RSSurfaceCaptureTaskParallelTest, TestCaptureRassignMemory, TestSize.Le
     EXPECT_EQ(pixelMap->allocatorType_ != Media::AllocatorType::DMA_ALLOC, true);
 }
 
+/*
+ * @tc.name: SetSurfaceCaptureColorSpace
+ * @tc.desc: Test SetSurfaceCaptureColorSpace
+ * @tc.type: FUNC
+*/
+HWTEST_F(RSSurfaceCaptureTaskParallelTest, SetSurfaceCaptureColorSpace, TestSize.Level2)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+    mainThread->nodeTreeDumpTasks_.clear();
+    NodeId nodeId = 1000232;
+    std::shared_ptr<RSSurfaceRenderNode> node = std::make_shared<RSSurfaceRenderNode>(nodeId);
+    node->GetMutableRenderProperties().SetBounds({0, 0, 1260, 2720});
+    ASSERT_NE(node, nullptr);
+
+    node->nodeType_ = RSSurfaceNodeType::LEASH_WINDOW_NODE;
+    RSRenderNodeMap& nodeMap = mainThread->GetContext().GetMutableNodeMap();
+    nodeMap.RegisterRenderNode(node);
+    RSSurfaceCaptureConfig captureConfig;
+    Drawing::Rect rect = {0, 0, 1260, 2720};
+    auto pixelMap = RSCapturePixelMapManager::CreatePixelMap(rect, captureConfig);
+    ASSERT_NE(pixelMap, nullptr);
+    auto rsCapturePixelMap = std::make_shared<RSCapturePixelMap>();
+    RSSurfaceCaptureTaskParallel task(nodeId, captureConfig, rsCapturePixelMap);
+    task.SetSurfaceCaptureColorSpace(nullptr, pixelMap);
+    EXPECT_EQ(pixelMap->InnerGetGrColorSpace().GetColorSpaceName(), OHOS::ColorManager::ColorSpaceName::SRGB);
+    task.SetSurfaceCaptureColorSpace(node, nullptr);
+    EXPECT_EQ(pixelMap->InnerGetGrColorSpace().GetColorSpaceName(), OHOS::ColorManager::ColorSpaceName::SRGB);
+    node->wideColorGamutWindowCount_ = 0;
+    task.SetSurfaceCaptureColorSpace(node, pixelMap);
+    EXPECT_EQ(pixelMap->InnerGetGrColorSpace().GetColorSpaceName(), OHOS::ColorManager::ColorSpaceName::SRGB);
+    node->wideColorGamutWindowCount_ = 1;
+    task.SetSurfaceCaptureColorSpace(node, pixelMap);
+    EXPECT_EQ(pixelMap->InnerGetGrColorSpace().GetColorSpaceName(), OHOS::ColorManager::ColorSpaceName::DISPLAY_P3);
+    pixelMap->imageInfo_.pixelFormat = Media::PixelFormat::RGBA_F16;
+    task.SetSurfaceCaptureColorSpace(node, pixelMap);
+    EXPECT_EQ(pixelMap->InnerGetGrColorSpace().GetColorSpaceName(), OHOS::ColorManager::ColorSpaceName::EXTEND_SRGB);
+
+    node->nodeType_ = RSSurfaceNodeType::SELF_DRAWING_WINDOW_NODE;
+    node->SetColorSpace(GraphicColorGamut::GRAPHIC_COLOR_GAMUT_DISPLAY_P3);
+    task.SetSurfaceCaptureColorSpace(node, pixelMap);
+    EXPECT_EQ(pixelMap->InnerGetGrColorSpace().GetColorSpaceName(), OHOS::ColorManager::ColorSpaceName::EXTEND_SRGB);
+}
+
+/*
+ * @tc.name: CopyDataToPicelIfDMA
+ * @tc.desc: Test CopyDataToPicelIfDMA
+ * @tc.type: FUNC
+*/
+HWTEST_F(RSSurfaceCaptureTaskParallelTest, CopyDataToPicelIfDMA, TestSize.Level2)
+{
+    auto wrapper = std::make_shared<WrapperPara>();
+    Media::InitializationOptions opts;
+    const int32_t offset = 0;
+    opts.size.width = 2;
+    opts.size.height = 3;
+    opts.srcPixelFormat = PixelFormat::RGBA_8888;
+    opts.pixelFormat = PixelFormat::RGBA_8888;
+    opts.editable = true;
+    uint32_t colorlength = 24;
+    uint8_t buffer[24] = { 0 };
+    uint32_t *color = reinterpret_cast<uint32_t *>(buffer);
+    auto pixelMap = Media::PixelMap::Create(color, colorlength, offset, opts.size.width, opts);
+    ASSERT_NE(pixelMap, nullptr);
+    CopyTaskParameters para;
+
+#ifdef RS_ENABLE_UNI_RENDER
+    EXPECT_EQ(RSSurfaceCaptureTaskParallel::CopyDataToPicelIfDMA(nullptr, pixelMap, nullptr, para. false), false);
+    EXPECT_EQ(RSSurfaceCaptureTaskParallel::CopyDataToPicelIfDMA(wrapper, nullptr, nullptr, para. false), false);
+    EXPECT_EQ(RSSurfaceCaptureTaskParallel::CopyDataToPicelIfDMA(wrapper, pixelMap, nullptr, para. false), false);
+
+    wrapper->surface = Drawing::Surface::MakeSurface(100, 100);
+    EXPECT_EQ(RSSurfaceCaptureTaskParallel::CopyDataToPicelIfDMA(wrapper, pixelMap, nullptr, para. false), false);
+    EXPECT_EQ(RSSurfaceCaptureTaskParallel::CopyDataToPicelIfDMA(wrapper, pixelMap, nullptr, para. true), false);
+    RSBackgroundThread::Instance().gpuContext_ = std::make_shared<Drawing::GPUContext>();
+    EXPECT_EQ(RSSurfaceCaptureTaskParallel::CopyDataToPicelIfDMA(wrapper, pixelMap, nullptr, para. true), false);
+    para.captureConfig.useDma = true;
+    EXPECT_EQ(RSSurfaceCaptureTaskParallel::CopyDataToPicelIfDMA(wrapper, pixelMap, nullptr, para. true), false);
+#endif
+}
+
+#ifdef RS_ENABLE_UNI_RENDER
+/*
+ * @tc.name: SetMetadata001
+ * @tc.desc: Test SetMetadata
+ * @tc.type: FUNC
+*/
+HWTEST_F(RSSurfaceCaptureTaskParallelTest, SetMetadata001, TestSize.Level2)
+{
+    std::unique_ptr<Media::PixelMap> pixelMap = std::make_unique<Media::PixelMap>();
+    EXPECT_TRUE(pixelMap != nullptr);
+    RSSurfaceCaptureTaskParallel::SetMetadata(pixelMap, 0);
+    Media::ImageInfo imageInfo;
+    // 200, 300 means size
+    imageInfo.size.width = 200;
+    imageInfo.size.height = 300;
+    imageInfo.pixelFormat = Media::PixelFormat::ARGB_8888;
+    pixelMap->SetImageInfo(imageInfo);
+    // 200 means rowDataSize
+    int32_t rowDataSize = 200;
+    // 300 means height
+    uint32_t bufferSize = rowDataSize * 300;
+    void* buffer = malloc(bufferSize);
+    char* ch = static_cast<char*>(buffer);
+    for (unsigned int i = 0; i < bufferSize; i++) {
+        *(ch++) = (char)i;
+    }
+    // 10 means contextSize
+    uint32_t contextSize = 10;
+    void* context = malloc(contextSize);
+    EXPECT_TRUE(context != nullptr);
+    char* contextChar = static_cast<char*>(context);
+    for (int32_t i = 0; i < contextSize; i++) {
+        *(contextChar++) = (char)i;
+    }
+    pixelMap->SetPixelsAddr(buffer, context, bufferSize, AllocatorType::HEAP_ALLOC, nullptr);
+    std::vector<uint8_t> metaData;
+    SurfaceBuffer* surfaceBuffer = reinterpret_cast<SurfaceBuffer* >(pixelMap->GetFd());
+    EXPECT_TRUE(surfaceBuffer != nullptr);
+    RSSurfaceCaptureTaskParallel::SetMetadata(pixelMap, 0);
+    EXPECT_EQ(surfaceBuffer->GetMetadata(Media::VideoProcessingEngine::ATTRKEY_HDR_METADATA_TYPE, metaData),
+        GSERROR_OK);
+}
+
+/*
+ * @tc.name: SetMetadata002
+ * @tc.desc: Test SetMetadata
+ * @tc.type: FUNC
+*/
+HWTEST_F(RSSurfaceCaptureTaskParallelTest, SetMetadata002, TestSize.Level2)
+{
+    std::unique_ptr<Media::PixelMap> pixelMap = std::make_unique<Media::PixelMap>();
+    EXPECT_TRUE(pixelMap != nullptr);
+    RSSurfaceCaptureTaskParallel::SetMetadata(pixelMap, COLORSPACE_INFO_HDR_BT2020_HLG);
+    Media::ImageInfo imageInfo;
+    // 200, 300 means size
+    imageInfo.size.width = 200;
+    imageInfo.size.height = 300;
+    imageInfo.pixelFormat = Media::PixelFormat::ARGB_8888;
+    pixelMap->SetImageInfo(imageInfo);
+    // 200 means rowDataSize
+    int32_t rowDataSize = 200;
+    // 300 means height
+    uint32_t bufferSize = rowDataSize * 300;
+    void* buffer = malloc(bufferSize);
+    char* ch = static_cast<char*>(buffer);
+    for (unsigned int i = 0; i < bufferSize; i++) {
+        *(ch++) = (char)i;
+    }
+    // 10 means contextSize
+    uint32_t contextSize = 10;
+    void* context = malloc(contextSize);
+    EXPECT_TRUE(context != nullptr);
+    char* contextChar = static_cast<char*>(context);
+    for (int32_t i = 0; i < contextSize; i++) {
+        *(contextChar++) = (char)i;
+    }
+    pixelMap->SetPixelsAddr(buffer, context, bufferSize, AllocatorType::HEAP_ALLOC, nullptr);
+    std::vector<uint8_t> metaData;
+    SurfaceBuffer* surfaceBuffer = reinterpret_cast<SurfaceBuffer* >(pixelMap->GetFd());
+    EXPECT_TRUE(surfaceBuffer != nullptr);
+    RSSurfaceCaptureTaskParallel::SetMetadata(pixelMap, COLORSPACE_INFO_HDR_BT2020_HLG);
+    EXPECT_EQ(surfaceBuffer->GetMetadata(Media::VideoProcessingEngine::ATTRKEY_COLORSPACE_INFO, metaData), GSERROR_OK);
+}
+#endif
+
 }
 }
