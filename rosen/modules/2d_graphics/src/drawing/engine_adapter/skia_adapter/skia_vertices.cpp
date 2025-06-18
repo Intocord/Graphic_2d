@@ -17,6 +17,7 @@
 
 #include <unistd.h>
 #include <securec.h>
+#include <vector>
 
 #include "src/core/SkReadBuffer.h"
 #include "src/core/SkWriteBuffer.h"
