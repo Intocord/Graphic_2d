@@ -2710,14 +2710,19 @@ std::shared_ptr<RSRenderPropertyBase> RSRenderNode::GetProperty(PropertyId id)
     return it->second;
 }
 
-void RSRenderNode::AddProperty(std::shared_ptr<RSRenderPropertyBase> property)
+void RSRenderNode::RegisterProperty(const std::shared_ptr<RSRenderPropertyBase>& property)
 {
     properties_.emplace(property->GetId(), property);
 }
 
-void RSRenderNode::RemoveProperty(std::shared_ptr<RSRenderPropertyBase> property)
+void RSRenderNode::UnregisterProperty(const std::shared_ptr<RSRenderPropertyBase>& property)
 {
     properties_.erase(property->GetId());
+}
+
+void RSRenderNode::UnregisterProperty(PropertyId id)
+{
+    properties_.erase(id);
 }
 
 void RSRenderNode::AddModifier(const std::shared_ptr<RSRenderModifier>& modifier, bool isSingleFrameComposer)
@@ -2754,7 +2759,7 @@ void RSRenderNode::AddModifier(const std::shared_ptr<RSRenderModifier>& modifier
         modifier->SetSingleFrameModifier(false);
         drawCmdModifiers_[modifier->GetType()].emplace_back(modifier);
     }
-    modifier->GetProperty()->Attach(shared_from_this());
+    modifier->GetProperty()->Attach(*this);
     ROSEN_LOGI_IF(DEBUG_MODIFIER, "RSRenderNode:add modifier, node id: %{public}" PRIu64 ", type: %{public}s",
         GetId(), modifier->GetModifierTypeString().c_str());
 }
@@ -2780,7 +2785,7 @@ void RSRenderNode::AddUIFilterModifier(const std::shared_ptr<RSRenderModifier>& 
         }
         for (auto& prop : propGroup->GetLeafRenderProperties()) {
             if (prop) {
-                prop->Attach(shared_from_this());
+                prop->Attach(*this);
                 properties_.emplace(prop->GetId(), prop);
             }
         }
@@ -2819,7 +2824,7 @@ void RSRenderNode::RemoveModifier(const PropertyId& id)
         }
         ROSEN_LOGI_IF(DEBUG_MODIFIER, "RSRenderNode::remove modifier, node id: %{public}" PRIu64 ", type: %{public}s",
             GetId(), (it->second) ? it->second->GetModifierTypeString().c_str() : "UNKNOWN");
-        it->second->GetProperty()->Detach(shared_from_this());
+        it->second->GetProperty()->Detach();
         modifiers_.erase(it);
         return;
     }
@@ -5411,7 +5416,7 @@ void RSRenderNode::AddModifier(
     }
     if (modifier->IsAttached()) {
         // other cleanup
-        modifier->OnDetachModifier();
+        modifier->OnDetach();
     }
     // bounds and frame modifiers must be unique
     if (modifier->GetType() == ModifierNG::RSModifierType::BOUNDS) {
@@ -5424,7 +5429,7 @@ void RSRenderNode::AddModifier(
         modifier->SetSingleFrameModifier(false);
     }
     modifiersNG_[static_cast<uint16_t>(modifier->GetType())].emplace_back(modifier);
-    modifier->OnAttachModifier(*this);
+    modifier->OnAttach(*this);
 }
 
 void RSRenderNode::RemoveModifier(ModifierNG::RSModifierType type, ModifierId id)
@@ -5435,7 +5440,7 @@ void RSRenderNode::RemoveModifier(ModifierNG::RSModifierType type, ModifierId id
     if (it == slot.end()) {
         return;
     }
-    (*it)->OnDetachModifier();
+    (*it)->OnDetach();
     slot.erase(it);
 }
 
@@ -5449,7 +5454,7 @@ void RSRenderNode::RemoveModifierNG(ModifierId id)
             continue;
         }
         AddDirtyType((*it)->GetType());
-        (*it)->OnDetachModifier();
+        (*it)->OnDetach();
         slot.erase(it);
     }
 }
@@ -5458,7 +5463,7 @@ void RSRenderNode::RemoveAllModifiersNG()
 {
     for (auto& slot : modifiersNG_) {
         for (auto& modifier : slot) {
-            modifier->OnDetachModifier();
+            modifier->OnDetach();
         }
         slot.clear();
     }

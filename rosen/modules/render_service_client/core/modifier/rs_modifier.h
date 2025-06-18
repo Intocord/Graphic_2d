@@ -119,7 +119,10 @@ protected:
 
     void AttachToNode(const std::shared_ptr<RSNode> target)
     {
-        property_->Attach(target);
+        if (!target) {
+            return;
+        }
+        property_->Attach(*target);
         MarkNodeDirty();
         OnAttachToNode(target);
     }
