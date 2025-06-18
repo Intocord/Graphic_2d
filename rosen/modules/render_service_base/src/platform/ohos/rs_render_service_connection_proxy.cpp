@@ -5413,38 +5413,43 @@ ErrCode RSRenderServiceConnectionProxy::QueueTransaction(NodeId id, const RSTran
     MessageParcel reply;
     MessageOption option;
     if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
-        ROSEN_LOGE("QueueTransaction: WriteInterfaceToken GetDescriptor err.");
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::QueueTransaction: WriteInterfaceToken GetDescriptor err.");
         return RS_CONNECTION_ERROR;
     }
     option.SetFlags(MessageOption::TF_SYNC);
     if (!data.WriteUint64(id)) {
-        ROSEN_LOGE("QueueTransaction: WriteUint64 id err.");
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::QueueTransaction: WriteUint64 id err.");
         return WRITE_PARCEL_ERR;
     }
     if (!data.WriteBool(config.hasBuffer)) {
-        ROSEN_LOGE("QueueTransaction: WriteBool hasBuffer err.");
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::QueueTransaction: WriteBool hasBuffer err.");
         return WRITE_PARCEL_ERR;
     }
     if (config.transaction == nullptr ||
-        config.transaction->WriteToMessageParcel(data) != GSERROR_OK) {
-        ROSEN_LOGE("QueueTransaction: WriteBool hasBuffer err.");
+        config.transaction->WriteToMessageParcel(data, config.hasbuffer) != GSERROR_OK) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::QueueTransaction: WriteBool hasBuffer err.");
         return WRITE_PARCEL_ERR;
     }
     uint32_t delListSize = config.delList.size();
     if (!data.WriteUint32(delListSize)) {
-        ROSEN_LOGE("QueueTransaction: WriteUint32 delListSize err.");
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::QueueTransaction: WriteUint32 delListSize err.");
         return WRITE_PARCEL_ERR;
     }
     for (uint32_t i = 0; i < delListSize; i++) {
         if (!data.WriteUint32(config.delList[i])) {
-            ROSEN_LOGE("QueueTransaction: WriteUint32 config.delList err.");
+            ROSEN_LOGE("RSRenderServiceConnectionProxy::QueueTransaction: WriteUint32 config.delList err.");
             return WRITE_PARCEL_ERR;
         }
+    }
+    if (!data.WriteInt64(config.requestTimeNs) || !data.WriteInt64(config.flushTimeNs) ||
+        !data.WriteInt32(config.pid)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::QueueTransaction: write time value err");
+        return WRITE_PARCEL_ERR;
     }
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::QUEUE_TRANSACTION);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
-        ROSEN_LOGE("QueueTransaction: Send request err.");
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::QueueTransaction: Send request err.");
         return RS_CONNECTION_ERROR;
     }
     return SUCCESS;
