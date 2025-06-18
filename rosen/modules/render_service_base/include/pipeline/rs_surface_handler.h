@@ -245,6 +245,9 @@ public:
 
     int32_t GetAvailableBufferCount() const
     {
+        if (transactionManager_ != nullptr) {
+            return static_cast<int32_t>(transactionManager_->GetAvailableBufferCount());
+        }
         return bufferAvailableCount_;
     }
 

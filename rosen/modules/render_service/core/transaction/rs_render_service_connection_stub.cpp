@@ -3529,13 +3529,14 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             if (config.hasBuffer) {
                 config.transaction = Transaction::ReadFromMessageParcel(data);
                 if (config.transaction == nullptr) {
-                    ret = ERR_INVALID_DATA;
-                    RS_LOGE("transaction is nullptr");
+                    RS_LOGE("RSRenderServiceConnectionStub::QUEUE_TRANSACTION read transaction failed");
+                    ret = ERR_INVALID_DATA;                   
                     break;
                 }
             } else {
                 if (Transaction::ReadTransactionInfoFromMessageParcel(data, config.transactionInfo) != GSERROR_OK) {
-                    RS_LOGE("read transactioninfo failed");
+                    RS_LOGE("RSRenderServiceConnectionStub::QUEUE_TRANSACTION read transactioninfo failed");
+                    ret = ERR_INVALID_DATA;
                     break;
                 }
             }
@@ -3552,9 +3553,6 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
                     break;
                 }
                 config.delList.push_back(value);
-            }
-            if (ret == ERR_INVALID_DATA) {
-                break;
             }
             if (!data.ReadInt64(config.requestTimeNs) || !data.ReadInt64(config.flushTimeNs) ||
                 !data.ReadInt32(config.pid)) {

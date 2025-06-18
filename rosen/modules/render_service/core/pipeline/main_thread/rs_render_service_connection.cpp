@@ -514,7 +514,7 @@ int32_t RSRenderServiceConnection::CreateNodeAndTransactionManager(const RSSurfa
     bool unobscured, uint64_t surfaceUniqueId, uint32_t surfaceQueueSize, sptr<RSITransactionCallback> callback)
 {
     if (!mainThread_) {
-        return StatusCode::INVALID_ARGUMENTS;
+        return ERR_INVALID_VALUE;
     }
     std::shared_ptr<RSSurfaceRenderNode> node =
         SurfaceNodeCommandHelper::CreateWithConfigInRS(config, mainThread_->GetContext(), unobscured);
@@ -3406,23 +3406,21 @@ int32_t RSRenderServiceConnection::GetPidGpuMemoryInMB(pid_t pid, float &gpuMemI
 ErrCode RSRenderServiceConnection::QueueTransaction(NodeId id, const RSTransactionConfig& config)
 {
     if (!mainThread_) {
-        RS_LOGE("mainThread_ is nullptr");
-        return StatusCode::INVALID_ARGUMENTS;
+        return ERR_INVALID_VALUE;
     }
     auto& context = mainThread_->GetContext();
     auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(id);
-    if (node && node->GetRSSurfaceHandler()) {
-        node->GetRSSurfaceHandler()->GetTransactionManager()->QueueTransaction(config);
-    } else {
-        RS_LOGE("mainThread_, node is nullptr or surfaceHandler is nullptr, nodeId:%llu", id);
+    if (!node || !node->GetRSSurfaceHandler() || !node->GetRSSurfaceHandler()->GetTransactionManager()) {
+        return StatusCode::INVALID_ARGUMENTS;
     }
+    node->GetRSSurfaceHandler()->GetTransactionManager()->QueueTransaction(config);
     return StatusCode::SUCCESS;
 }
 
 ErrCode RSRenderServiceConnection::OnTunnelHandleChange(NodeId id, const sptr<SurfaceTunnelHandle> &handle)
 {
     if (!mainThread_) {
-        return StatusCode::INVALID_ARGUMENTS;
+        return ERR_INVALID_VALUE;
     }
     auto& context = mainThread_->GetContext();
     auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(id);
@@ -3436,7 +3434,7 @@ ErrCode RSRenderServiceConnection::OnTunnelHandleChange(NodeId id, const sptr<Su
 ErrCode RSRenderServiceConnection::OnGoBackground(NodeId id)
 {
     if (!mainThread_) {
-        return StatusCode::INVALID_ARGUMENTS;
+        return ERR_INVALID_VALUE;
     }
     auto& context = mainThread_->GetContext();
     auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(id);
@@ -3450,7 +3448,7 @@ ErrCode RSRenderServiceConnection::OnGoBackground(NodeId id)
 ErrCode RSRenderServiceConnection::OnCleanCache(NodeId id)
 {
     if (!mainThread_) {
-        return StatusCode::INVALID_ARGUMENTS;
+        return ERR_INVALID_VALUE;
     }
     auto& context = mainThread_->GetContext();
     auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(id);
@@ -3464,7 +3462,7 @@ ErrCode RSRenderServiceConnection::OnCleanCache(NodeId id)
 ErrCode RSRenderServiceConnection::OnTransformChange(NodeId id)
 {
     if (!mainThread_) {
-        return StatusCode::INVALID_ARGUMENTS;
+        return ERR_INVALID_VALUE;
     }
     auto& context = mainThread_->GetContext();
     auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(id);
@@ -3478,7 +3476,7 @@ ErrCode RSRenderServiceConnection::OnTransformChange(NodeId id)
 ErrCode RSRenderServiceConnection::UpdateTransactionConfig(NodeId id, const RSTransactionManagerConfig& config)
 {
     if (!mainThread_) {
-        return StatusCode::INVALID_ARGUMENTS;
+        return ERR_INVALID_VALUE;
     }
     auto& context = mainThread_->GetContext();
     auto node = context.GetNodeMap().GetRenderNode<RSSurfaceRenderNode>(id);
