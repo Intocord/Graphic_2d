@@ -69,8 +69,8 @@ HWTEST(RSCanvasRenderNodeDrawableTest, OnDrawTest, TestSize.Level1)
     ASSERT_TRUE(drawable->GetRenderParams());
 
     drawable->isOpincDropNodeExt_ = false;
-    drawable->renderParams_->isOpincStateChanged_ = false;
-    drawable->renderParams_->startingWindowFlag_ = false;
+    drawable->renderParams_->extendedInfo_.isOpincStateChanged = false;
+    drawable->renderParams_->extendedInfo_.startingWindowFlag = false;
     drawable->OnDraw(canvas);
     ASSERT_TRUE(drawable->GetRenderParams());
 
@@ -104,8 +104,8 @@ HWTEST(RSCanvasRenderNodeDrawableTest, OnCaptureTest001, TestSize.Level1)
     drawable->OnCapture(canvas);
     ASSERT_FALSE(drawable->ShouldPaint());
 
-    drawable->renderParams_->shouldPaint_ = true;
-    drawable->renderParams_->contentEmpty_ = false;
+    drawable->renderParams_->baseInfo_.shouldPaint = true;
+    drawable->renderParams_->baseInfo_.contentEmpty = false;
     ASSERT_TRUE(drawable->ShouldPaint());
     CaptureParam param;
     param.isMirror_ = false;
@@ -132,8 +132,8 @@ HWTEST(RSCanvasRenderNodeDrawableTest, OnCaptureTest002, TestSize.Level1)
     drawable->isDrawingCacheEnabled_ = false;
     drawable->renderParams_ = std::make_unique<RSRenderParams>(nodeId);
     ASSERT_TRUE(drawable->GetRenderParams());
-    drawable->renderParams_->shouldPaint_ = true;
-    drawable->renderParams_->contentEmpty_ = false;
+    drawable->renderParams_->baseInfo_.shouldPaint = true;
+    drawable->renderParams_->baseInfo_.contentEmpty = false;
     ASSERT_FALSE(drawable->isDrawingCacheEnabled_);
     ASSERT_TRUE(drawable->GetRenderParams());
     drawable->OnCapture(canvas);
@@ -164,8 +164,8 @@ HWTEST(RSCanvasRenderNodeDrawableTest, OnCaptureTest003, TestSize.Level1)
     RSPaintFilterCanvas canvas(&drawingCanvas);
     RSUniRenderThread::GetCaptureParam().isMirror_ = true;
     drawable->renderParams_ = std::make_unique<RSRenderParams>(nodeId);
-    drawable->renderParams_->shouldPaint_ = true;
-    drawable->renderParams_->contentEmpty_ = false;
+    drawable->renderParams_->baseInfo_.shouldPaint = true;
+    drawable->renderParams_->baseInfo_.contentEmpty = false;
     RSRenderThreadParamsManager::Instance().renderThreadParams_ = std::make_unique<RSRenderThreadParams>();
     ASSERT_TRUE(RSUniRenderThread::Instance().GetRSRenderThreadParams());
     drawable->OnCapture(canvas);

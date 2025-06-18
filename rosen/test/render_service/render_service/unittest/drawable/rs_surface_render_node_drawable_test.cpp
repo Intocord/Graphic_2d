@@ -103,8 +103,8 @@ HWTEST_F(RSSurfaceRenderNodeDrawableTest, OnDraw001, TestSize.Level1)
     ASSERT_NE(drawable_->renderParams_, nullptr);
     surfaceDrawable_->OnDraw(*drawingCanvas_);
     // if should paint
-    drawable_->renderParams_->shouldPaint_ = true;
-    drawable_->renderParams_->contentEmpty_ = false;
+    drawable_->renderParams_->baseInfo_.shouldPaint = true;
+    drawable_->renderParams_->baseInfo_.contentEmpty = false;
     surfaceDrawable_->OnDraw(*drawingCanvas_);
 }
 
@@ -118,8 +118,8 @@ HWTEST_F(RSSurfaceRenderNodeDrawableTest, OnDraw002, TestSize.Level1)
 {
     ASSERT_NE(surfaceDrawable_, nullptr);
     ASSERT_NE(drawable_->renderParams_, nullptr);
-    drawable_->renderParams_->shouldPaint_ = true;
-    drawable_->renderParams_->contentEmpty_ = false;
+    drawable_->renderParams_->baseInfo_.shouldPaint = true;
+    drawable_->renderParams_->baseInfo_.contentEmpty = false;
 
     auto surfaceParams = static_cast<RSSurfaceRenderParams*>(surfaceDrawable_->renderParams_.get());
     ASSERT_NE(surfaceParams, nullptr);
@@ -140,8 +140,8 @@ HWTEST_F(RSSurfaceRenderNodeDrawableTest, OnDraw003, TestSize.Level1)
 {
     ASSERT_NE(surfaceDrawable_, nullptr);
     ASSERT_NE(drawable_->renderParams_, nullptr);
-    drawable_->renderParams_->shouldPaint_ = true;
-    drawable_->renderParams_->contentEmpty_ = false;
+    drawable_->renderParams_->baseInfo_.shouldPaint = true;
+    drawable_->renderParams_->baseInfo_.contentEmpty = false;
 
     auto surfaceParams = static_cast<RSSurfaceRenderParams*>(surfaceDrawable_->renderParams_.get());
     ASSERT_NE(surfaceParams, nullptr);
@@ -168,8 +168,8 @@ HWTEST_F(RSSurfaceRenderNodeDrawableTest, OnCapture001, TestSize.Level1)
     // default, should not paint
     surfaceDrawable_->OnCapture(*canvas_);
     // should paint
-    drawable_->renderParams_->shouldPaint_ = true;
-    drawable_->renderParams_->contentEmpty_ = false;
+    drawable_->renderParams_->baseInfo_.shouldPaint = true;
+    drawable_->renderParams_->baseInfo_.contentEmpty = false;
     surfaceDrawable_->OnCapture(*canvas_);
 }
 
@@ -183,8 +183,8 @@ HWTEST_F(RSSurfaceRenderNodeDrawableTest, OnCapture001, TestSize.Level1)
  {
     ASSERT_NE(surfaceDrawable_, nullptr);
     ASSERT_NE(drawable_->renderParams_, nullptr);
-    drawable_->renderParams_->shouldPaint_ = true;
-    drawable_->renderParams_->contentEmpty_ = false;
+    drawable_->renderParams_->baseInfo_.shouldPaint = true;
+    drawable_->renderParams_->baseInfo_.contentEmpty = false;
 
     auto surfaceParams = static_cast<RSSurfaceRenderParams*>(surfaceDrawable_->renderParams_.get());
     ASSERT_NE(surfaceParams, nullptr);
@@ -205,8 +205,8 @@ HWTEST_F(RSSurfaceRenderNodeDrawableTest, OnCapture003, TestSize.Level1)
 {
     ASSERT_NE(surfaceDrawable_, nullptr);
     ASSERT_NE(drawable_->renderParams_, nullptr);
-    drawable_->renderParams_->shouldPaint_ = true;
-    drawable_->renderParams_->contentEmpty_ = false;
+    drawable_->renderParams_->baseInfo_.shouldPaint = true;
+    drawable_->renderParams_->baseInfo_.contentEmpty = false;
 
     auto surfaceParams = static_cast<RSSurfaceRenderParams*>(surfaceDrawable_->renderParams_.get());
     ASSERT_NE(surfaceParams, nullptr);
@@ -236,9 +236,9 @@ HWTEST_F(RSSurfaceRenderNodeDrawableTest, CaptureSurface001, TestSize.Level1)
     auto& uniParams = RSUniRenderThread::Instance().GetRSRenderThreadParams();
     ASSERT_NE(uniParams, nullptr);
 
-    surfaceParams->rsSurfaceNodeType_ = RSSurfaceNodeType::SELF_DRAWING_NODE;
-    surfaceParams->isSpherizeValid_ = false;
-    surfaceParams->isAttractionValid_ = false;
+    surfaceParams->baseInfo_.rsSurfaceNodeType = RSSurfaceNodeType::SELF_DRAWING_NODE;
+    surfaceParams->baseInfo_.isSpherizeValid = false;
+    surfaceParams->baseInfo_.isAttractionValid = false;
     surfaceDrawable_->CaptureSurface(*canvas_, *surfaceParams);
     surfaceDrawable_->GetRsSubThreadCache().hasHdrPresent_ = true;
     surfaceDrawable_->CaptureSurface(*canvas_, *surfaceParams);
@@ -489,7 +489,7 @@ HWTEST_F(RSSurfaceRenderNodeDrawableTest, CrossDisplaySurfaceDirtyRegionConversi
     NodeId curDisplayId = 1;
     Drawing::Matrix matrix;
     matrix.PreTranslate(DEFAULT_CANVAS_SIZE, DEFAULT_CANVAS_SIZE);
-    surfaceParams->crossNodeSkipDisplayConversionMatrices_.insert({curDisplayId, matrix});
+    surfaceParams->partialRenderInfo_.crossNodeSkipDisplayConversionMatrices.insert({curDisplayId, matrix});
     uniParams->SetCurrentVisitDisplayDrawableId(curDisplayId);
     RectI surfaceDirtyRect = { DEFAULT_RECT.left_, DEFAULT_RECT.top_,
         DEFAULT_RECT.right_ - DEFAULT_RECT.left_, DEFAULT_RECT.bottom_ - DEFAULT_RECT.top_ };;
@@ -516,15 +516,15 @@ HWTEST_F(RSSurfaceRenderNodeDrawableTest, CalculateVisibleDirtyRegion, TestSize.
     auto surfaceParams = static_cast<RSSurfaceRenderParams*>(drawable_->renderParams_.get());
     ASSERT_NE(surfaceParams, nullptr);
 
-    surfaceParams->isMainWindowType_ = false;
-    surfaceParams->isLeashWindow_ = true;
-    surfaceParams->isAppWindow_ = false;
+    surfaceParams->baseInfo_.windowInfo.isMainWindow = false;
+    surfaceParams->baseInfo_.windowInfo.isLeashWindow = true;
+    surfaceParams->baseInfo_.windowInfo.isAppWindow = false;
     Drawing::Region result = surfaceDrawable_->CalculateVisibleDirtyRegion(*surfaceParams, *surfaceDrawable_, true);
     ASSERT_TRUE(result.IsEmpty());
 
-    surfaceParams->isMainWindowType_ = true;
-    surfaceParams->isLeashWindow_ = false;
-    surfaceParams->isAppWindow_ = false;
+    surfaceParams->baseInfo_.windowInfo.isMainWindow = true;
+    surfaceParams->baseInfo_.windowInfo.isLeashWindow = false;
+    surfaceParams->baseInfo_.windowInfo.isAppWindow = false;
     result = surfaceDrawable_->CalculateVisibleDirtyRegion(*surfaceParams, *surfaceDrawable_, true);
     ASSERT_FALSE(result.IsEmpty());
 
@@ -855,7 +855,7 @@ HWTEST_F(RSSurfaceRenderNodeDrawableTest, EnableGpuOverDrawDrawBufferOptimizatio
     surfaceDrawable_->EnableGpuOverDrawDrawBufferOptimization(drawingCanvas, surfaceParams);
 
     Vector4f vct(1.f, 1.f, 1.f, 1.f); // for test
-    surfaceParams->overDrawBufferNodeCornerRadius_ = vct;
+    surfaceParams->extendedInfo_.overDrawBufferNodeCornerRadius = vct;
     surfaceDrawable_->EnableGpuOverDrawDrawBufferOptimization(drawingCanvas, surfaceParams);
 }
 
@@ -873,11 +873,11 @@ HWTEST_F(RSSurfaceRenderNodeDrawableTest, HasCornerRadiusTest, TestSize.Level1)
     const auto params01 = surfaceParams;
     ASSERT_FALSE(surfaceDrawable_->HasCornerRadius(*params01));
 
-    surfaceParams->rrect_.radius_[0].y_ = 4.f;
+    surfaceParams->geometryInfo_.rrect.radius_[0].y_ = 4.f;
     const auto params02 = surfaceParams;
     ASSERT_TRUE(surfaceDrawable_->HasCornerRadius(*params02));
 
-    surfaceParams->rrect_.radius_[0].x_ = 0.f;
+    surfaceParams->geometryInfo_.rrect.radius_[0].x_ = 0.f;
     const auto params03 = surfaceParams;
     ASSERT_TRUE(surfaceDrawable_->HasCornerRadius(*params03));
 }
@@ -908,20 +908,20 @@ HWTEST_F(RSSurfaceRenderNodeDrawableTest, OnGeneralProcessTest, TestSize.Level1)
     surfaceDrawable_->OnGeneralProcess(canvas, *surfaceParams, *uniParams, false);
     EXPECT_FALSE(surfaceParams->GetBuffer());
     surfaceDrawable_->OnGeneralProcess(canvas, *surfaceParams, *uniParams, true);
-    surfaceParams->buffer_ = OHOS::SurfaceBuffer::Create();
+    surfaceParams->bufferInfo_.buffer = OHOS::SurfaceBuffer::Create();
     surfaceDrawable_->OnGeneralProcess(canvas, *surfaceParams, *uniParams, true);
     /* RSSurfaceRenderNodeDrawable::DrawMagnificationRegion base case */
-    surfaceParams->frameRect_ = {0, 0, 100, 100};
-    surfaceParams->regionToBeMagnified_ = {0, 0, 50, 50};
-    surfaceParams->rsSurfaceNodeType_ = RSSurfaceNodeType::ABILITY_MAGNIFICATION_NODE;
+    surfaceParams->RSRenderParams::geometryInfo_.frameRect = {0, 0, 100, 100};
+    surfaceParams->extendedInfo_.regionToBeMagnified = {0, 0, 50, 50};
+    surfaceParams->baseInfo_.rsSurfaceNodeType = RSSurfaceNodeType::ABILITY_MAGNIFICATION_NODE;
     surfaceDrawable_->OnGeneralProcess(canvas, *surfaceParams, *uniParams, true);
     /* RSSurfaceRenderNodeDrawable::DrawMagnificationRegion abnormal case */
-    surfaceParams->frameRect_ = {0, 0, 100, 100};
-    surfaceParams->regionToBeMagnified_ = {0, 0, 0, 0};
-    surfaceParams->rsSurfaceNodeType_ = RSSurfaceNodeType::ABILITY_MAGNIFICATION_NODE;
+    surfaceParams->RSRenderParams::geometryInfo_.frameRect = {0, 0, 100, 100};
+    surfaceParams->extendedInfo_.regionToBeMagnified = {0, 0, 0, 0};
+    surfaceParams->baseInfo_.rsSurfaceNodeType = RSSurfaceNodeType::ABILITY_MAGNIFICATION_NODE;
     surfaceDrawable_->OnGeneralProcess(canvas, *surfaceParams, *uniParams, true);
     /* OnGlobalPositionEnabled is true */
-    surfaceParams->isGlobalPositionEnabled_ = true;
+    surfaceParams->baseInfo_.isGlobalPositionEnabled = true;
     surfaceDrawable_->OnGeneralProcess(canvas, *surfaceParams, *uniParams, false);
     // To set matrix is singular matrix
     surfaceParams->matrix_.SetMatrix(1, 2, 3, 2, 4, 6, 3, 6, 9);
@@ -1196,12 +1196,12 @@ HWTEST_F(RSSurfaceRenderNodeDrawableTest, DrawSelfDrawingNodeBufferTest, TestSiz
     surfaceDrawable_->DrawSelfDrawingNodeBuffer(canvas, *surfaceParams, params);
 
     Color color(255, 255, 255);
-    surfaceParams->backgroundColor_ = color;
+    surfaceParams->baseInfo_.backgroundColor = color;
     surfaceDrawable_->DrawSelfDrawingNodeBuffer(canvas, *surfaceParams, params);
     surfaceDrawable_->DrawSelfDrawingNodeBuffer(canvas, *surfaceParams, params);
-    surfaceParams->rrect_.radius_[0].x_ = 1.f;
+    surfaceParams->geometryInfo_.rrect.radius_[0].x_ = 1.f;
     surfaceDrawable_->DrawSelfDrawingNodeBuffer(canvas, *surfaceParams, params);
-    surfaceParams->selfDrawingType_ = SelfDrawingNodeType::VIDEO;
+    surfaceParams->baseInfo_.selfDrawingType = SelfDrawingNodeType::VIDEO;
     surfaceDrawable_->DrawSelfDrawingNodeBuffer(canvas, *surfaceParams, params);
     ASSERT_FALSE(surfaceParams->GetHardwareEnabled());
 }
@@ -1219,21 +1219,21 @@ HWTEST_F(RSSurfaceRenderNodeDrawableTest, DealWithSelfDrawingNodeBufferTest001, 
     ASSERT_NE(surfaceParams, nullptr);
     Drawing::Canvas drawingCanvas;
     RSPaintFilterCanvas canvas(&drawingCanvas);
-    surfaceParams->isInFixedRotation_ = false;
+    surfaceParams->extendedInfo_.isInFixedRotation = false;
     surfaceDrawable_->DealWithSelfDrawingNodeBuffer(canvas, *surfaceParams);
     ASSERT_FALSE(surfaceParams->GetHardwareEnabled());
     ASSERT_FALSE(surfaceParams->IsInFixedRotation());
 
-    surfaceParams->isInFixedRotation_ = true;
+    surfaceParams->extendedInfo_.isInFixedRotation = true;
     surfaceDrawable_->DealWithSelfDrawingNodeBuffer(canvas, *surfaceParams);
-    surfaceParams->isHardwareEnabled_ = true;
+    surfaceParams->hwcInfo_.isHardwareEnabled = true;
     surfaceDrawable_->name_ = "test";
     surfaceDrawable_->surfaceNodeType_ = RSSurfaceNodeType::DEFAULT;
     surfaceParams->isLayerTop_ = false;
     surfaceDrawable_->DealWithSelfDrawingNodeBuffer(canvas, *surfaceParams);
     ASSERT_TRUE(surfaceParams->GetHardwareEnabled());
 
-    surfaceParams->isHardCursor_ = true;
+    surfaceParams->hwcInfo_.isHardCursor = true;
     surfaceDrawable_->DealWithSelfDrawingNodeBuffer(canvas, *surfaceParams);
     ASSERT_TRUE(surfaceParams->GetHardCursorStatus());
     ASSERT_FALSE(surfaceDrawable_->IsHardwareEnabledTopSurface());
@@ -1259,7 +1259,7 @@ HWTEST_F(RSSurfaceRenderNodeDrawableTest, DrawCloneNode, TestSize.Level1)
     RSPaintFilterCanvas canvas(&drawingCanvas);
     auto surfaceParams = static_cast<RSSurfaceRenderParams*>(drawable_->renderParams_.get());
     ASSERT_NE(surfaceParams, nullptr);
-    surfaceParams->isCloneNode_ = false;
+    surfaceParams->treeInfo_.isCloneNode = false;
     RSRenderThreadParams uniParams;
     auto result = surfaceDrawable_->DrawCloneNode(canvas, uniParams, *surfaceParams, false);
     ASSERT_FALSE(result);
@@ -1278,19 +1278,19 @@ HWTEST_F(RSSurfaceRenderNodeDrawableTest, DrawCloneNode001, TestSize.Level1)
     RSPaintFilterCanvas canvas(&drawingCanvas);
     auto surfaceParams = static_cast<RSSurfaceRenderParams*>(drawable_->renderParams_.get());
     ASSERT_NE(surfaceParams, nullptr);
-    surfaceParams->isCloneNode_ = true;
-    surfaceParams->isClonedNodeOnTheTree_ = false;
+    surfaceParams->treeInfo_.isCloneNode = true;
+    surfaceParams->treeInfo_.isClonedNodeOnTheTree = false;
     RSRenderThreadParams uniParams;
 
     auto result = surfaceDrawable_->DrawCloneNode(canvas, uniParams, *surfaceParams, false);
     ASSERT_FALSE(result);
 
-    surfaceParams->isClonedNodeOnTheTree_ = true;
+    surfaceParams->treeInfo_.isClonedNodeOnTheTree = true;
     result = surfaceDrawable_->DrawCloneNode(canvas, uniParams, *surfaceParams, false);
     ASSERT_FALSE(result);
     DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr clonedNodeRenderDrawableSharedPtr(drawable_);
     DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr clonedNodeRenderDrawable(clonedNodeRenderDrawableSharedPtr);
-    surfaceParams->clonedNodeRenderDrawable_ = clonedNodeRenderDrawable;
+    surfaceParams->treeInfo_.clonedNodeRenderDrawable = clonedNodeRenderDrawable;
     result = surfaceDrawable_->DrawCloneNode(canvas, uniParams, *surfaceParams, true);
     ASSERT_TRUE(result);
 }
@@ -1307,7 +1307,7 @@ HWTEST_F(RSSurfaceRenderNodeDrawableTest, CheckDrawAndCacheWindowContentTest, Te
     auto surfaceParams = static_cast<RSSurfaceRenderParams*>(drawable_->renderParams_.get());
     ASSERT_NE(surfaceParams, nullptr);
     surfaceParams->SetNeedCacheSurface(false);
-    surfaceParams->isCrossNode_ = false;
+    surfaceParams->treeInfo_.isCrossNode = false;
 
     auto uniParams = std::make_shared<RSRenderThreadParams>();
     ASSERT_NE(uniParams, nullptr);
@@ -1318,7 +1318,7 @@ HWTEST_F(RSSurfaceRenderNodeDrawableTest, CheckDrawAndCacheWindowContentTest, Te
     surfaceParams->SetNeedCacheSurface(true);
     ASSERT_TRUE(surfaceDrawable_->CheckDrawAndCacheWindowContent(*surfaceParams, *uniParams));
 
-    surfaceParams->isCrossNode_ = true;
+    surfaceParams->treeInfo_.isCrossNode = true;
     ASSERT_FALSE(surfaceDrawable_->CheckDrawAndCacheWindowContent(*surfaceParams, *uniParams));
 
     uniParams->SetIsFirstVisitCrossNodeDisplay(true);
@@ -1382,7 +1382,7 @@ HWTEST_F(RSSurfaceRenderNodeDrawableTest, DrawCacheImageForMultiScreenView002, T
     auto renderNode = std::make_shared<RSRenderNode>(id);
     auto displayRenderNodeDrawable = std::make_shared<RSDisplayRenderNodeDrawable>(renderNode);
     displayRenderNodeDrawable->cacheImgForCapture_ = nullptr;
-    surfaceParams->sourceDisplayRenderNodeDrawable_ = displayRenderNodeDrawable;
+    surfaceParams->treeInfo_.sourceDisplayRenderNodeDrawable = displayRenderNodeDrawable;
     ASSERT_TRUE(surfaceDrawable_->DrawCacheImageForMultiScreenView(*canvas_, *surfaceParams));
 }
 
@@ -1402,7 +1402,7 @@ HWTEST_F(RSSurfaceRenderNodeDrawableTest, DrawCacheImageForMultiScreenView003, T
     auto displayRenderNodeDrawable = std::make_shared<RSDisplayRenderNodeDrawable>(renderNode);
     auto cacheImg = std::make_shared<Drawing::Image>();
     displayRenderNodeDrawable->cacheImgForCapture_ = cacheImg;
-    surfaceParams->sourceDisplayRenderNodeDrawable_ = displayRenderNodeDrawable;
+    surfaceParams->treeInfo_.sourceDisplayRenderNodeDrawable = displayRenderNodeDrawable;
     ASSERT_TRUE(surfaceDrawable_->DrawCacheImageForMultiScreenView(*canvas_, *surfaceParams));
 }
 
@@ -1443,7 +1443,7 @@ HWTEST_F(RSSurfaceRenderNodeDrawableTest, IsVisibleRegionEqualOnPhysicalAndVirtu
     ASSERT_NE(leashDrawable, nullptr);
     auto leashParams = static_cast<RSSurfaceRenderParams*>(leashDrawable->GetRenderParams().get());
     ASSERT_NE(leashParams, nullptr);
-    leashParams->isLeashWindow_ = true;
+    leashParams->baseInfo_.windowInfo.isLeashWindow = true;
     leashParams->SetVisibleRegion(emptyRegion);
     leashParams->SetVisibleRegionInVirtual(emptyRegion);
 
@@ -1454,8 +1454,8 @@ HWTEST_F(RSSurfaceRenderNodeDrawableTest, IsVisibleRegionEqualOnPhysicalAndVirtu
     ASSERT_NE(appDrawable, nullptr);
     auto appParams = static_cast<RSSurfaceRenderParams*>(appDrawable->GetRenderParams().get());
     ASSERT_NE(appParams, nullptr);
-    leashParams->isAppWindow_ = true;
-    leashParams->allSubSurfaceNodeIds_.insert(appId);
+    leashParams->baseInfo_.windowInfo.isAppWindow = true;
+    leashParams->treeInfo_.allSubSurfaceNodeIds.insert(appId);
 
     // all empty
     appParams->SetVisibleRegion(emptyRegion);
@@ -1497,7 +1497,7 @@ HWTEST_F(RSSurfaceRenderNodeDrawableTest, UpdateSurfaceDirtyRegion, TestSize.Lev
     drawingCanvas_ = std::make_unique<Drawing::Canvas>(DEFAULT_CANVAS_SIZE, DEFAULT_CANVAS_SIZE);
     canvas_ = std::make_shared<RSPaintFilterCanvas>(drawingCanvas_.get());
     surfaceDrawable_->UpdateSurfaceDirtyRegion(canvas_);
-    drawable_->renderParams_->shouldPaint_ = true;
+    drawable_->renderParams_->baseInfo_.shouldPaint = true;
     auto surfaceParams = static_cast<RSSurfaceRenderParams*>(drawable_->renderParams_.get());
     ASSERT_NE(surfaceParams, nullptr);
     surfaceDrawable_->UpdateSurfaceDirtyRegion(canvas_);
@@ -1522,21 +1522,21 @@ HWTEST_F(RSSurfaceRenderNodeDrawableTest, DrawMagnificationRegionTest, TestSize.
     ASSERT_NE(surfaceParams, nullptr);
 
     /* RSSurfaceRenderNodeDrawable::DrawMagnificationRegion abnormal case1 */
-    surfaceParams->frameRect_ = {0, 0, 100, 100};
-    surfaceParams->regionToBeMagnified_ = {0, 0, 0, 0};
-    surfaceParams->rsSurfaceNodeType_ = RSSurfaceNodeType::ABILITY_MAGNIFICATION_NODE;
+    surfaceParams->RSRenderParams::geometryInfo_.frameRect = {0, 0, 100, 100};
+    surfaceParams->extendedInfo_.regionToBeMagnified = {0, 0, 0, 0};
+    surfaceParams->baseInfo_.rsSurfaceNodeType = RSSurfaceNodeType::ABILITY_MAGNIFICATION_NODE;
     surfaceDrawable_->DrawMagnificationRegion(canvas, *surfaceParams);
 
     /* RSSurfaceRenderNodeDrawable::DrawMagnificationRegion abnormal case2 */
-    surfaceParams->frameRect_ = {0, 0, 100, 100};
-    surfaceParams->regionToBeMagnified_ = {1000, 1500, 100, 100};
-    surfaceParams->rsSurfaceNodeType_ = RSSurfaceNodeType::ABILITY_MAGNIFICATION_NODE;
+    surfaceParams->RSRenderParams::geometryInfo_.frameRect = {0, 0, 100, 100};
+    surfaceParams->extendedInfo_.regionToBeMagnified = {1000, 1500, 100, 100};
+    surfaceParams->baseInfo_.rsSurfaceNodeType = RSSurfaceNodeType::ABILITY_MAGNIFICATION_NODE;
     surfaceDrawable_->DrawMagnificationRegion(canvas, *surfaceParams);
 
     /* RSSurfaceRenderNodeDrawable::DrawMagnificationRegion base case */
-    surfaceParams->frameRect_ = {0, 0, 100, 100};
-    surfaceParams->regionToBeMagnified_ = {0, 0, 50, 50};
-    surfaceParams->rsSurfaceNodeType_ = RSSurfaceNodeType::ABILITY_MAGNIFICATION_NODE;
+    surfaceParams->RSRenderParams::geometryInfo_.frameRect = {0, 0, 100, 100};
+    surfaceParams->extendedInfo_.regionToBeMagnified = {0, 0, 50, 50};
+    surfaceParams->baseInfo_.rsSurfaceNodeType = RSSurfaceNodeType::ABILITY_MAGNIFICATION_NODE;
     surfaceDrawable_->DrawMagnificationRegion(canvas, *surfaceParams);
 }
 }

@@ -205,11 +205,11 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, PrepareOffscreenRender001, TestSize.Le
 
     auto params = static_cast<RSDisplayRenderParams*>(displayDrawable_->GetRenderParams().get());
     params->isRotationChanged_ = true;
-    params->frameRect_ = { 0.f, 0.f, 1.f, 0.f };
+    params->geometryInfo_.frameRect = { 0.f, 0.f, 1.f, 0.f };
     displayDrawable_->PrepareOffscreenRender(*displayDrawable_);
     ASSERT_TRUE(params->IsRotationChanged());
 
-    params->frameRect_ = { 0.f, 0.f, 1.f, 1.f };
+    params->geometryInfo_.frameRect = { 0.f, 0.f, 1.f, 1.f };
     displayDrawable_->PrepareOffscreenRender(*displayDrawable_);
     ASSERT_FALSE(displayDrawable_->curCanvas_->GetSurface());
 
@@ -632,10 +632,10 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, CheckAndUpdateFilterCacheOcclusionTest
     vector<std::shared_ptr<RSRenderNodeDrawableAdapter>> allSurfaceDrawable{surfaceDrawableAdapter};
     params->SetAllMainAndLeashSurfaceDrawables(allSurfaceDrawable);
 
-    surfaceParams->isMainWindowType_ = false;
+    surfaceParams->baseInfo_.windowInfo.isMainWindow = false;
     RSDisplayRenderNodeDrawable::CheckAndUpdateFilterCacheOcclusion(*params, screenInfo);
 
-    surfaceParams->isMainWindowType_ = true;
+    surfaceParams->baseInfo_.windowInfo.isMainWindow = true;
     RSDisplayRenderNodeDrawable::CheckAndUpdateFilterCacheOcclusion(*params, screenInfo);
 }
 
@@ -653,7 +653,7 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, CheckFilterCacheFullyCoveredTest, Test
 
     auto surfaceParams = std::make_unique<RSSurfaceRenderParams>(DEFAULT_SURFACE_NODE_ID);
     ASSERT_NE(surfaceParams, nullptr);
-    surfaceParams->visibleFilterChild_ = {DEFAULT_RENDER_NODE_ID};
+    surfaceParams->partialRenderInfo_.visibleFilterChild = {DEFAULT_RENDER_NODE_ID};
 
     std::shared_ptr<RSRenderNode> renderNode = std::make_shared<RSRenderNode>(DEFAULT_RENDER_NODE_ID);
     ASSERT_NE(renderNode, nullptr);
@@ -666,14 +666,14 @@ HWTEST_F(RSDisplayRenderNodeDrawableTest, CheckFilterCacheFullyCoveredTest, Test
     renderDrawableAdapter->renderParams_->SetHasBlurFilter(false);
     RSDisplayRenderNodeDrawable::CheckFilterCacheFullyCovered(*surfaceParams, screenRect);
 
-    surfaceParams->isTransparent_ = true;
-    surfaceParams->isRotating_ = true;
+    surfaceParams->baseInfo_.isTransparent = true;
+    surfaceParams->baseInfo_.isRotating = true;
     RSDisplayRenderNodeDrawable::CheckFilterCacheFullyCovered(*surfaceParams, screenRect);
 
-    surfaceParams->isRotating_ = false;
+    surfaceParams->baseInfo_.isRotating = false;
     RSDisplayRenderNodeDrawable::CheckFilterCacheFullyCovered(*surfaceParams, screenRect);
 
-    surfaceParams->isTransparent_ = false;
+    surfaceParams->baseInfo_.isTransparent = false;
     renderDrawableAdapter->renderParams_->SetHasBlurFilter(true);
     RSDisplayRenderNodeDrawable::CheckFilterCacheFullyCovered(*surfaceParams, screenRect);
 

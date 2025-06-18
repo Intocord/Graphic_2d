@@ -809,7 +809,7 @@ HWTEST_F(RSUniRenderUtilTest, CreateBufferDrawParam007, TestSize.Level2)
     auto node = RSTestUtil::CreateSurfaceNode();
     auto drawable = std::make_shared<DrawableV2::RSSurfaceRenderNodeDrawable>(node);
     auto param = std::make_unique<RSSurfaceRenderParams>(node->id_);
-    param->buffer_ = surfaceNode->surfaceHandler_->GetBuffer();
+    param->bufferInfo_.buffer = surfaceNode->surfaceHandler_->GetBuffer();
     drawable->renderParams_ = std::move(param);
     auto cpuParam = rsUniRenderUtil.CreateBufferDrawParam(*drawable, true, 1);
     auto nocpuParam = rsUniRenderUtil.CreateBufferDrawParam(*drawable, false, 1);
@@ -834,7 +834,7 @@ HWTEST_F(RSUniRenderUtilTest, CreateBufferDrawParam008, TestSize.Level2)
     auto node = RSTestUtil::CreateSurfaceNode();
     auto drawable = std::make_shared<DrawableV2::RSSurfaceRenderNodeDrawable>(node);
     auto param = std::make_unique<RSSurfaceRenderParams>(node->id_);
-    param->buffer_ = surfaceNode->surfaceHandler_->GetBuffer();
+    param->bufferInfo_.buffer = surfaceNode->surfaceHandler_->GetBuffer();
     drawable->consumerOnDraw_ = surfaceNode->surfaceHandler_->GetConsumer();
     drawable->renderParams_ = std::move(param);
     auto cpuParam = rsUniRenderUtil.CreateBufferDrawParam(*drawable, true, 1);
@@ -860,7 +860,7 @@ HWTEST_F(RSUniRenderUtilTest, CreateBufferDrawParam009, TestSize.Level2)
     auto node = RSTestUtil::CreateSurfaceNode();
     auto drawable = std::make_shared<DrawableV2::RSSurfaceRenderNodeDrawable>(node);
     auto param = std::make_unique<RSSurfaceRenderParams>(node->id_);
-    param->buffer_ = surfaceNode->surfaceHandler_->GetBuffer();
+    param->bufferInfo_.buffer = surfaceNode->surfaceHandler_->GetBuffer();
     drawable->consumerOnDraw_ = surfaceNode->surfaceHandler_->GetConsumer();
     drawable->renderParams_ = std::move(param);
     auto cpuParam = rsUniRenderUtil.CreateBufferDrawParam(*drawable, true, 1);
@@ -1264,7 +1264,7 @@ HWTEST_F(RSUniRenderUtilTest, MergeDirtyHistoryForDrawable002, TestSize.Level1)
     surfaceAdapter = RSSurfaceRenderNodeDrawable::OnGenerate(renderNode);
     ASSERT_NE(surfaceAdapter, nullptr);
     surfaceAdapter->renderParams_ = std::make_unique<RSSurfaceRenderParams>(defaultSurfaceId);
-    surfaceAdapter->renderParams_->isFirstLevelCrossNode_ = true;
+    surfaceAdapter->renderParams_->treeInfo_.isFirstLevelCrossNode = true;
     surfaceAdapters.emplace_back(surfaceAdapter);
 
     params->SetAllMainAndLeashSurfaceDrawables(surfaceAdapters);
@@ -1297,7 +1297,7 @@ HWTEST_F(RSUniRenderUtilTest, MergeDirtyHistoryForDrawable003, TestSize.Level1)
     auto surfaceAdapter = RSSurfaceRenderNodeDrawable::OnGenerate(renderNode);
     ASSERT_NE(surfaceAdapter, nullptr);
     surfaceAdapter->renderParams_ = std::make_unique<RSSurfaceRenderParams>(defaultSurfaceId);
-    surfaceAdapter->renderParams_->isFirstLevelCrossNode_ = true;
+    surfaceAdapter->renderParams_->treeInfo_.isFirstLevelCrossNode = true;
     surfaceAdapters.emplace_back(surfaceAdapter);
     
     params->SetAllMainAndLeashSurfaceDrawables(surfaceAdapters);

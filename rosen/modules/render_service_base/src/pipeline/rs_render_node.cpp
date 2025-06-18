@@ -4928,6 +4928,9 @@ void RSRenderNode::OnSync()
     renderDrawable_->backgroundFilterDrawable_ = GetFilterDrawable(false);
     renderDrawable_->compositingFilterDrawable_ = GetFilterDrawable(true);
     if (stagingRenderParams_->NeedSync()) {
+        ParamsDirtyTypeSet dirtyType = stagingRenderParams_->GetDirtyType();
+        RS_OPTIONAL_TRACE_NAME_FMT("Node(%lld) Params sync dirtyType %s", dirtyType.to_string().c_str());
+        renderDrawable_->renderParams_->SetDirtyType(dirtyType);
         stagingRenderParams_->OnSync(renderDrawable_->renderParams_);
     }
 #endif

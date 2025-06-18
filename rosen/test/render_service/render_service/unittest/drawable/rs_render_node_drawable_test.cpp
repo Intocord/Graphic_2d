@@ -76,7 +76,7 @@ HWTEST_F(RSRenderNodeDrawableTest, GenerateCacheIfNeedTest, TestSize.Level1)
     drawable->InitCachedSurface(paintFilterCanvas.GetGPUContext().get(), params.GetCacheSize(), 0xFF);
     drawable->GenerateCacheIfNeed(canvas, params);
     ASSERT_FALSE(params.GetRSFreezeFlag());
-    params.freezeFlag_ = false;
+    params.baseInfo_.freezeFlag = false;
     drawable->GenerateCacheIfNeed(canvas, params);
     ASSERT_FALSE(params.GetRSFreezeFlag());
     drawable->opincDrawCache_.isOpincMarkCached_ = true;
@@ -93,23 +93,23 @@ HWTEST_F(RSRenderNodeDrawableTest, GenerateCacheIfNeedTest, TestSize.Level1)
     drawable->GenerateCacheIfNeed(canvas, params);
     ASSERT_FALSE(params.GetDrawingCacheType() == RSDrawingCacheType::TARGETED_CACHE);
 
-    params.freezeFlag_ = false;
-    params.isDrawingCacheChanged_ = true;
+    params.baseInfo_.freezeFlag = false;
+    params.extendedInfo_.isDrawingCacheChanged = true;
     drawable->drawingCacheUpdateTimeMap_[drawable->nodeId_] = 4;
     drawable->GenerateCacheIfNeed(canvas, params);
     ASSERT_FALSE(params.GetDrawingCacheChanged());
-    params.isDrawingCacheChanged_ = false;
+    params.extendedInfo_.isDrawingCacheChanged = false;
     drawable->GenerateCacheIfNeed(canvas, params);
 
     drawable->opincDrawCache_.isOpincMarkCached_ = false;
     params.drawingCacheType_ = RSDrawingCacheType::FORCED_CACHE;
     drawable->GenerateCacheIfNeed(canvas, params);
     ASSERT_TRUE(!drawable->opincDrawCache_.OpincGetCachedMark());
-    params.freezeFlag_ = false;
+    params.baseInfo_.freezeFlag = false;
     drawable->GenerateCacheIfNeed(canvas, params);
     ASSERT_FALSE(params.GetRSFreezeFlag());
     ASSERT_TRUE(params.GetDrawingCacheType() == RSDrawingCacheType::DISABLED_CACHE);
-    params.childHasVisibleFilter_ = true;
+    params.treeInfo_.childHasVisibleFilter = true;
     drawable->GenerateCacheIfNeed(canvas, params);
     ASSERT_TRUE(params.ChildHasVisibleFilter());
 }
@@ -126,24 +126,24 @@ HWTEST_F(RSRenderNodeDrawableTest, CheckCacheTypeAndDrawTest, TestSize.Level1)
     Drawing::Canvas canvas;
     RSRenderParams params(RSRenderNodeDrawableTest::id);
     drawable->CheckCacheTypeAndDraw(canvas, params);
-    params.childHasVisibleFilter_ = true;
+    params.treeInfo_.childHasVisibleFilter = true;
     drawable->CheckCacheTypeAndDraw(canvas, params);
     ASSERT_TRUE(params.ChildHasVisibleFilter());
 
     params.drawingCacheType_ = RSDrawingCacheType::FORCED_CACHE;
-    params.foregroundFilterCache_ = std::make_shared<RSFilter>();
+    params.extendedInfo_.foregroundFilterCache = std::make_shared<RSFilter>();
     drawable->CheckCacheTypeAndDraw(canvas, params);
     ASSERT_TRUE(params.GetForegroundFilterCache());
-    params.foregroundFilterCache_ = nullptr;
+    params.extendedInfo_.foregroundFilterCache = nullptr;
     drawable->CheckCacheTypeAndDraw(canvas, params);
     ASSERT_TRUE(params.GetForegroundFilterCache() == nullptr);
 
     drawable->drawBlurForCache_ = true;
     params.drawingCacheType_ = RSDrawingCacheType::DISABLED_CACHE;
     drawable->CheckCacheTypeAndDraw(canvas, params);
-    params.childHasVisibleFilter_ = false;
+    params.treeInfo_.childHasVisibleFilter = false;
     drawable->CheckCacheTypeAndDraw(canvas, params);
-    params.childHasVisibleEffect_ = true;
+    params.treeInfo_.childHasVisibleEffect = true;
     drawable->CheckCacheTypeAndDraw(canvas, params);
     ASSERT_FALSE(!params.ChildHasVisibleEffect());
 
@@ -153,7 +153,7 @@ HWTEST_F(RSRenderNodeDrawableTest, CheckCacheTypeAndDrawTest, TestSize.Level1)
     drawable->CheckCacheTypeAndDraw(canvas, params);
     ASSERT_TRUE(drawable->HasFilterOrEffect());
     RSRenderNodeDrawable::isOffScreenWithClipHole_ = true;
-    params.foregroundFilterCache_ = std::make_shared<RSFilter>();
+    params.extendedInfo_.foregroundFilterCache = std::make_shared<RSFilter>();
     drawable->CheckCacheTypeAndDraw(canvas, params);
     RSRenderNodeDrawable::isOffScreenWithClipHole_ = false;
     ASSERT_TRUE(params.GetForegroundFilterCache());
@@ -162,9 +162,9 @@ HWTEST_F(RSRenderNodeDrawableTest, CheckCacheTypeAndDrawTest, TestSize.Level1)
     drawable->CheckCacheTypeAndDraw(canvas, params);
     drawable->SetCacheType(DrawableCacheType::CONTENT);
     drawable->CheckCacheTypeAndDraw(canvas, params);
-    params.drawingCacheIncludeProperty_ = true;
+    params.extendedInfo_.drawingCacheIncludeProperty = true;
     drawable->CheckCacheTypeAndDraw(canvas, params);
-    params.foregroundFilterCache_ = nullptr;
+    params.extendedInfo_.foregroundFilterCache = nullptr;
     drawable->CheckCacheTypeAndDraw(canvas, params);
     ASSERT_TRUE(params.GetForegroundFilterCache() == nullptr);
 }
@@ -345,13 +345,13 @@ HWTEST_F(RSRenderNodeDrawableTest, CheckIfNeedUpdateCacheTest, TestSize.Level1)
     auto result = drawable->CheckIfNeedUpdateCache(params, updateTimes);
     ASSERT_FALSE(result);
 
-    params.cacheSize_.x_ = 1.f;
+    params.baseInfo_.cacheSize.x_ = 1.f;
     params.drawingCacheType_ = RSDrawingCacheType::TARGETED_CACHE;
     updateTimes = 0;
     result = drawable->CheckIfNeedUpdateCache(params, updateTimes);
     ASSERT_FALSE(result);
-    params.cacheSize_.y_ = 1.f;
-    params.needFilter_ = true;
+    params.baseInfo_.cacheSize.y_ = 1.f;
+    params.baseInfo_.needFilter = true;
     updateTimes = 0;
     result = drawable->CheckIfNeedUpdateCache(params, updateTimes);
     ASSERT_TRUE(result);
@@ -370,17 +370,17 @@ HWTEST_F(RSRenderNodeDrawableTest, CheckIfNeedUpdateCacheTest, TestSize.Level1)
     result = drawable->CheckIfNeedUpdateCache(params, updateTimes);
     ASSERT_FALSE(result);
     updateTimes = 1;
-    params.isDrawingCacheChanged_ = true;
+    params.extendedInfo_.isDrawingCacheChanged = true;
     result = drawable->CheckIfNeedUpdateCache(params, updateTimes);
     ASSERT_TRUE(result);
 
-    params.drawingCacheIncludeProperty_ = true;
+    params.extendedInfo_.drawingCacheIncludeProperty = true;
     params.drawingCacheType_ = RSDrawingCacheType::TARGETED_CACHE;
-    params.needFilter_ = true;
+    params.baseInfo_.needFilter = true;
     updateTimes = 0;
     result = drawable->CheckIfNeedUpdateCache(params, updateTimes);
     ASSERT_FALSE(result);
-    params.freezeFlag_ = true;
+    params.baseInfo_.freezeFlag = true;
     updateTimes = 0;
     result = drawable->CheckIfNeedUpdateCache(params, updateTimes);
     ASSERT_TRUE(result);
@@ -673,19 +673,19 @@ HWTEST_F(RSRenderNodeDrawableTest, UpdateCacheSurfaceTest, TestSize.Level1)
     Drawing::Canvas canvas1(10, 10); // width and height
     RSPaintFilterCanvas paintFilterCanvas1(&canvas1);
     drawable->UpdateCacheSurface(paintFilterCanvas1, params);
-    ASSERT_EQ(params.foregroundFilterCache_, nullptr);
+    ASSERT_EQ(params.extendedInfo_.foregroundFilterCache, nullptr);
 
-    params.freezeFlag_ = true;
+    params.baseInfo_.freezeFlag = true;
     bool includeProperty = true;
     params.SetDrawingCacheIncludeProperty(includeProperty);
     drawable->UpdateCacheSurface(paintFilterCanvas1, params);
-    ASSERT_EQ(params.foregroundFilterCache_, nullptr);
+    ASSERT_EQ(params.extendedInfo_.foregroundFilterCache, nullptr);
     ASSERT_TRUE(params.GetRSFreezeFlag());
 
 
-    params.foregroundFilterCache_ = std::make_shared<RSFilter>();
+    params.extendedInfo_.foregroundFilterCache = std::make_shared<RSFilter>();
     drawable->UpdateCacheSurface(paintFilterCanvas1, params);
-    ASSERT_NE(params.foregroundFilterCache_, nullptr);
+    ASSERT_NE(params.extendedInfo_.foregroundFilterCache, nullptr);
 }
 
 /**

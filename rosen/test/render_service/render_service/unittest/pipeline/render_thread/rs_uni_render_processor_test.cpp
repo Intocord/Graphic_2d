@@ -427,7 +427,7 @@ HWTEST(RSUniRenderProcessorTest, GetForceClientForDRM002, TestSize.Level1)
         ASSERT_NE(renderProcessor, nullptr);
         RSSurfaceRenderParams params(0);
         params.GetMultableSpecialLayerMgr().Set(SpecialLayerType::PROTECTED, true);
-        params.animateState_ = true;
+        params.baseInfo_.animateState = true;
         ASSERT_TRUE(renderProcessor->GetForceClientForDRM(params));
     }
 }
@@ -445,10 +445,10 @@ HWTEST(RSUniRenderProcessorTest, GetForceClientForDRM003, TestSize.Level1)
         ASSERT_NE(renderProcessor, nullptr);
         RSSurfaceRenderParams params(0);
         params.GetMultableSpecialLayerMgr().Set(SpecialLayerType::PROTECTED, true);
-        params.animateState_ = false;
+        params.baseInfo_.animateState = false;
         ASSERT_FALSE(renderProcessor->GetForceClientForDRM(params));
         // set totalMatrix to 30 degrees
-        params.totalMatrix_.PostRotate(30.0f);
+        params.geometryInfo_.totalMatrix.PostRotate(30.0f);
         ASSERT_TRUE(renderProcessor->GetForceClientForDRM(params));
     }
 }
@@ -466,7 +466,7 @@ HWTEST(RSUniRenderProcessorTest, GetForceClientForDRM004, TestSize.Level1)
         ASSERT_NE(renderProcessor, nullptr);
         RSSurfaceRenderParams params(0);
         params.GetMultableSpecialLayerMgr().Set(SpecialLayerType::PROTECTED, true);
-        params.animateState_ = false;
+        params.baseInfo_.animateState = false;
         RSDisplayNodeConfig config;
         NodeId id = 1;
         auto node = std::make_shared<RSDisplayRenderNode>(id, config);
@@ -474,7 +474,7 @@ HWTEST(RSUniRenderProcessorTest, GetForceClientForDRM004, TestSize.Level1)
             static_cast<DrawableV2::RSDisplayRenderNodeDrawable*>(
             DrawableV2::RSDisplayRenderNodeDrawable::OnGenerate(node)));
         ASSERT_NE(displayDrawable, nullptr);
-        params.ancestorDisplayDrawable_ = displayDrawable;
+        params.treeInfo_.ancestorDisplayDrawable = displayDrawable;
         displayDrawable->renderParams_ = std::make_unique<RSDisplayRenderParams>(id);
         ASSERT_NE(displayDrawable->GetRenderParams(), nullptr);
         ASSERT_FALSE(renderProcessor->GetForceClientForDRM(params));
@@ -494,12 +494,12 @@ HWTEST(RSUniRenderProcessorTest, GetForceClientForDRM005, TestSize.Level1)
         ASSERT_NE(renderProcessor, nullptr);
         RSSurfaceRenderParams params(0);
         params.GetMultableSpecialLayerMgr().Set(SpecialLayerType::PROTECTED, true);
-        params.animateState_ = false;
+        params.baseInfo_.animateState = false;
         ASSERT_FALSE(renderProcessor->GetForceClientForDRM(params));
         // set drm out of screen
-        params.isOutOfScreen_ = false;
+        params.baseInfo_.isOutOfScreen = false;
         ASSERT_FALSE(renderProcessor->GetForceClientForDRM(params));
-        params.isOutOfScreen_ = true;
+        params.baseInfo_.isOutOfScreen = true;
         ASSERT_TRUE(renderProcessor->GetForceClientForDRM(params));
     }
 }

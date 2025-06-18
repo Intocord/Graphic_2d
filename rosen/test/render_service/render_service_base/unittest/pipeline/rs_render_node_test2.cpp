@@ -1714,18 +1714,18 @@ HWTEST_F(RSRenderNodeTest2, ManageDrawingCacheTest02, TestSize.Level2)
 
     nodeTest->lastFrameSynced_ = false;
     nodeTest->stagingRenderParams_->needSync_ = true;
-    nodeTest->stagingRenderParams_->isDrawingCacheChanged_ = true;
+    nodeTest->stagingRenderParams_->extendedInfo_.isDrawingCacheChanged = true;
     nodeTest->SetDrawingCacheChanged(true);
     EXPECT_TRUE(nodeTest->stagingRenderParams_->needSync_);
 
     nodeTest->SetDrawingCacheChanged(false);
-    EXPECT_TRUE(nodeTest->stagingRenderParams_->isDrawingCacheChanged_);
+    EXPECT_TRUE(nodeTest->stagingRenderParams_->extendedInfo_.isDrawingCacheChanged);
 
     nodeTest->lastFrameSynced_ = false;
     nodeTest->stagingRenderParams_->needSync_ = false;
     nodeTest->SetDrawingCacheChanged(true);
     EXPECT_TRUE(nodeTest->stagingRenderParams_->needSync_);
-    EXPECT_TRUE(nodeTest->stagingRenderParams_->isDrawingCacheChanged_);
+    EXPECT_TRUE(nodeTest->stagingRenderParams_->extendedInfo_.isDrawingCacheChanged);
 
     // ResetDrawingCacheNeedUpdate test
     nodeTest->drawingCacheNeedUpdate_ = true;
@@ -1753,18 +1753,18 @@ HWTEST_F(RSRenderNodeTest2, ManageDrawingCacheTest03, TestSize.Level2)
 
     nodeTest->lastFrameSynced_ = true;
     nodeTest->stagingRenderParams_->needSync_ = false;
-    nodeTest->stagingRenderParams_->isDrawingCacheChanged_ = true;
+    nodeTest->stagingRenderParams_->extendedInfo_.isDrawingCacheChanged = true;
     nodeTest->SetDrawingCacheChanged(true);
     EXPECT_TRUE(nodeTest->stagingRenderParams_->needSync_);
 
     nodeTest->SetDrawingCacheChanged(false);
-    EXPECT_FALSE(nodeTest->stagingRenderParams_->isDrawingCacheChanged_);
+    EXPECT_FALSE(nodeTest->stagingRenderParams_->extendedInfo_.isDrawingCacheChanged);
 
     nodeTest->lastFrameSynced_ = false;
     nodeTest->stagingRenderParams_->needSync_ = true;
     nodeTest->SetDrawingCacheChanged(true);
     EXPECT_TRUE(nodeTest->stagingRenderParams_->needSync_);
-    EXPECT_TRUE(nodeTest->stagingRenderParams_->isDrawingCacheChanged_);
+    EXPECT_TRUE(nodeTest->stagingRenderParams_->extendedInfo_.isDrawingCacheChanged);
 
     // ResetDrawingCacheNeedUpdate test
     nodeTest->drawingCacheNeedUpdate_ = false;
@@ -1792,18 +1792,18 @@ HWTEST_F(RSRenderNodeTest2, ManageDrawingCacheTest04, TestSize.Level2)
 
     nodeTest->lastFrameSynced_ = false;
     nodeTest->stagingRenderParams_->needSync_ = false;
-    nodeTest->stagingRenderParams_->isDrawingCacheChanged_ = false;
+    nodeTest->stagingRenderParams_->extendedInfo_.isDrawingCacheChanged = false;
     nodeTest->SetDrawingCacheChanged(true);
     EXPECT_TRUE(nodeTest->stagingRenderParams_->needSync_);
 
     nodeTest->SetDrawingCacheChanged(false);
-    EXPECT_TRUE(nodeTest->stagingRenderParams_->isDrawingCacheChanged_);
+    EXPECT_TRUE(nodeTest->stagingRenderParams_->extendedInfo_.isDrawingCacheChanged);
 
     nodeTest->lastFrameSynced_ = false;
     nodeTest->stagingRenderParams_->needSync_ = false;
     nodeTest->SetDrawingCacheChanged(true);
     EXPECT_TRUE(nodeTest->stagingRenderParams_->needSync_);
-    EXPECT_TRUE(nodeTest->stagingRenderParams_->isDrawingCacheChanged_);
+    EXPECT_TRUE(nodeTest->stagingRenderParams_->extendedInfo_.isDrawingCacheChanged);
 
     // ResetDrawingCacheNeedUpdate test
     nodeTest->drawingCacheNeedUpdate_ = true;
@@ -1831,18 +1831,18 @@ HWTEST_F(RSRenderNodeTest2, ManageDrawingCacheTest05, TestSize.Level2)
 
     nodeTest->lastFrameSynced_ = true;
     nodeTest->stagingRenderParams_->needSync_ = true;
-    nodeTest->stagingRenderParams_->isDrawingCacheChanged_ = true;
+    nodeTest->stagingRenderParams_->extendedInfo_.isDrawingCacheChanged = true;
     nodeTest->SetDrawingCacheChanged(true);
     EXPECT_TRUE(nodeTest->stagingRenderParams_->needSync_);
 
     nodeTest->SetDrawingCacheChanged(true);
-    EXPECT_TRUE(nodeTest->stagingRenderParams_->isDrawingCacheChanged_);
+    EXPECT_TRUE(nodeTest->stagingRenderParams_->extendedInfo_.isDrawingCacheChanged);
 
     nodeTest->lastFrameSynced_ = false;
     nodeTest->stagingRenderParams_->needSync_ = true;
     nodeTest->SetDrawingCacheChanged(true);
     EXPECT_TRUE(nodeTest->stagingRenderParams_->needSync_);
-    EXPECT_TRUE(nodeTest->stagingRenderParams_->isDrawingCacheChanged_);
+    EXPECT_TRUE(nodeTest->stagingRenderParams_->extendedInfo_.isDrawingCacheChanged);
 
     // ResetDrawingCacheNeedUpdate test
     nodeTest->drawingCacheNeedUpdate_ = false;

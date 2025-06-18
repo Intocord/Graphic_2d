@@ -3159,7 +3159,8 @@ void RSSurfaceRenderNode::UpdatePartialRenderParams()
         surfaceParams->SetVisibleRegionInVirtual(visibleRegionInVirtual_);
         surfaceParams->SetIsParentScaling(isParentScaling_);
     }
-    surfaceParams->absDrawRect_ = GetAbsDrawRect();
+    surfaceParams->geometryInfo_.absDrawRect= GetAbsDrawRect();
+    surfaceParams->SetDirtyType(RSRenderParamsDirtyType::SURFACE_GEOMETRY_INFO_DIRTY);
     surfaceParams->SetOldDirtyInSurface(GetOldDirtyInSurface());
     surfaceParams->SetTransparentRegion(GetTransparentRegion());
     surfaceParams->SetOpaqueRegion(GetOpaqueRegion());
@@ -3214,55 +3215,65 @@ void RSSurfaceRenderNode::UpdateRenderParams()
         UpdatePropertyFromConsumer();
     }
 #endif
-    surfaceParams->alpha_ = properties.GetAlpha();
-    surfaceParams->isClonedNodeOnTheTree_ = isClonedNodeOnTheTree_;
-    surfaceParams->isCrossNode_ = IsCrossNode();
-    surfaceParams->isSpherizeValid_ = properties.IsSpherizeValid();
-    surfaceParams->isAttractionValid_ = properties.IsAttractionValid();
-    surfaceParams->rsSurfaceNodeType_ = GetSurfaceNodeType();
-    surfaceParams->backgroundColor_ = properties.GetBackgroundColor();
-    surfaceParams->rrect_ = properties.GetRRect();
-    surfaceParams->selfDrawingType_ = GetSelfDrawingNodeType();
-    surfaceParams->stencilVal_ = stencilVal_;
-    surfaceParams->needBilinearInterpolation_ = NeedBilinearInterpolation();
-    surfaceParams->isMainWindowType_ = IsMainWindowType();
-    surfaceParams->isLeashWindow_ = IsLeashWindow();
-    surfaceParams->isAppWindow_ = IsAppWindow();
-    surfaceParams->isCloneNode_ = isCloneNode_;
+    // base info
+    surfaceParams->baseInfo_.alpha = properties.GetAlpha();
+    surfaceParams->baseInfo_.isSpherizeValid = properties.IsSpherizeValid();
+    surfaceParams->baseInfo_.isAttractionValid = properties.IsAttractionValid();
+    surfaceParams->baseInfo_.rsSurfaceNodeType = GetSurfaceNodeType();
+    surfaceParams->baseInfo_.backgroundColor = properties.GetBackgroundColor();
+    surfaceParams->baseInfo_.selfDrawingType = GetSelfDrawingNodeType();
+    surfaceParams->baseInfo_.needBilinearInterpolation = NeedBilinearInterpolation();
+    surfaceParams->baseInfo_.animateState = animateState_;
+    surfaceParams->baseInfo_.isRotating = isRotating_;
+    surfaceParams->baseInfo_.name = name_;
+    surfaceParams->baseInfo_.bundleName = bundleName_;
+    surfaceParams->baseInfo_.isTransparent = IsTransparent();
+    surfaceParams->baseInfo_.leashPersistentId = leashPersistentId_;
+    surfaceParams->SetWindowInfo(IsMainWindowType(), IsLeashWindow(), IsAppWindow());
+    surfaceParams->SetSkipDraw(isSkipDraw_);
+    surfaceParams->SetDirtyType(RSRenderParamsDirtyType::SURFACE_BASE_INFO_DIRTY);
+    // tree info
+    surfaceParams->treeInfo_.isCrossNode = IsCrossNode();
+    surfaceParams->treeInfo_.isCloneNode = isCloneNode_;
+    surfaceParams->treeInfo_.isClonedNodeOnTheTree = isClonedNodeOnTheTree_;
+    surfaceParams->treeInfo_.hasSubSurfaceNodes = HasSubSurfaceNodes();
+    surfaceParams->treeInfo_.allSubSurfaceNodeIds = GetAllSubSurfaceNodeIds();
     surfaceParams->SetAncestorDisplayNode(ancestorDisplayNode_);
+    surfaceParams->SetDirtyType(RSRenderParamsDirtyType::SURFACE_TREE_INFO_DIRTY);
+    // geometry info
+    surfaceParams->geometryInfo_.rrect = properties.GetRRect();
+    surfaceParams->geometryInfo_.dstRect = dstRect_;
+    surfaceParams->geometryInfo_.positionZ = properties.GetPositionZ();
+    surfaceParams->SetDirtyType(RSRenderParamsDirtyType::SURFACE_GEOMETRY_INFO_DIRTY);
+    // extended info
+    surfaceParams->extendedInfo_.overDrawBufferNodeCornerRadius = GetOverDrawBufferNodeCornerRadius();
+    surfaceParams->extendedInfo_.isGpuOverDrawBufferOptimizeNode = isGpuOverDrawBufferOptimizeNode_;
+    surfaceParams->extendedInfo_.regionToBeMagnified = regionToBeMagnified_;
+    surfaceParams->SetDirtyType(RSRenderParamsDirtyType::SURFACE_EXTENDED_INFO_DIRTY);
+    // special layer
     surfaceParams->specialLayerManager_ = specialLayerManager_;
     surfaceParams->blackListIds_ = blackListIds_;
-    surfaceParams->animateState_ = animateState_;
-    surfaceParams->isRotating_ = isRotating_;
     surfaceParams->privacyContentLayerIds_ = privacyContentLayerIds_;
-    surfaceParams->name_= name_;
-    surfaceParams->bundleName_= bundleName_;
-    surfaceParams->positionZ_ = properties.GetPositionZ();
+    surfaceParams->SetHidePrivacyContent(needHidePrivacyContent_);
+    surfaceParams->SetDirtyType(RSRenderParamsDirtyType::SPECIAL_LAYER_INFO_DIRTY);
+    // partial render
     surfaceParams->SetVisibleRegion(visibleRegion_);
     surfaceParams->SetOldDirtyInSurface(GetOldDirtyInSurface());
-    surfaceParams->dstRect_ = dstRect_;
-    surfaceParams->overDrawBufferNodeCornerRadius_ = GetOverDrawBufferNodeCornerRadius();
-    surfaceParams->isGpuOverDrawBufferOptimizeNode_ = isGpuOverDrawBufferOptimizeNode_;
-    surfaceParams->SetSkipDraw(isSkipDraw_);
-    surfaceParams->SetHidePrivacyContent(needHidePrivacyContent_);
-    surfaceParams->visibleFilterChild_ = GetVisibleFilterChild();
-    surfaceParams->isTransparent_ = IsTransparent();
-    surfaceParams->leashPersistentId_ = leashPersistentId_;
-    surfaceParams->hasSubSurfaceNodes_ = HasSubSurfaceNodes();
-    surfaceParams->allSubSurfaceNodeIds_ = GetAllSubSurfaceNodeIds();
-    surfaceParams->crossNodeSkipDisplayConversionMatrices_ = crossNodeSkipDisplayConversionMatrices_;
-    surfaceParams->regionToBeMagnified_ = regionToBeMagnified_;
+    surfaceParams->partialRenderInfo_.stencilVal = stencilVal_;
+    surfaceParams->partialRenderInfo_.visibleFilterChild = GetVisibleFilterChild();
+    surfaceParams->partialRenderInfo_.crossNodeSkipDisplayConversionMatrices = crossNodeSkipDisplayConversionMatrices_;
     if (occlusionParams_ != nullptr && occlusionParams_->IsOcclusionCullingOn()) {
-        surfaceParams->isOcclusionCullingOn_ = true;
-        surfaceParams->culledNodes_ = occlusionParams_->TakeCulledNodes();
-        surfaceParams->culledEntireSubtree_ = occlusionParams_->TakeCulledEntireSubtree();
+        surfaceParams->partialRenderInfo_.isOcclusionCullingOn = true;
+        surfaceParams->partialRenderInfo_.culledNodes = occlusionParams_->TakeCulledNodes();
+        surfaceParams->partialRenderInfo_.culledEntireSubtree = occlusionParams_->TakeCulledEntireSubtree();
     } else {
-        surfaceParams->isOcclusionCullingOn_ = false;
-        surfaceParams->culledNodes_.clear();
-        surfaceParams->culledEntireSubtree_.clear();
+        surfaceParams->partialRenderInfo_.isOcclusionCullingOn = false;
+        surfaceParams->partialRenderInfo_.culledNodes.clear();
+        surfaceParams->partialRenderInfo_.culledEntireSubtree.clear();
     }
-    surfaceParams->SetNeedSync(true);
+    surfaceParams->SetDirtyType(RSRenderParamsDirtyType::PARTIAL_RENDER_INFO_DIRTY);
 
+    surfaceParams->SetNeedSync(true);
     RSRenderNode::UpdateRenderParams();
 #endif
 }
@@ -3312,7 +3323,8 @@ void RSSurfaceRenderNode::SetClonedNodeRenderDrawable(
         RS_LOGE("RSSurfaceRenderNode::SetClonedNodeRenderDrawable stagingSurfaceParams is null");
         return;
     }
-    stagingSurfaceParams->clonedNodeRenderDrawable_ = clonedNodeRenderDrawable;
+    stagingSurfaceParams->treeInfo_.clonedNodeRenderDrawable = clonedNodeRenderDrawable;
+    stagingSurfaceParams->SetDirtyType(RSRenderParamsDirtyType::SURFACE_TREE_INFO_DIRTY);
     AddToPendingSyncList();
 }
 
@@ -3326,7 +3338,8 @@ void RSSurfaceRenderNode::SetSourceDisplayRenderNodeDrawable(
     }
     // CacheImg does not support UIFirst, clost UIFirst
     SetUIFirstSwitch(RSUIFirstSwitch::FORCE_DISABLE);
-    stagingSurfaceParams->sourceDisplayRenderNodeDrawable_ = drawable;
+    stagingSurfaceParams->treeInfo_.sourceDisplayRenderNodeDrawable = drawable;
+    stagingSurfaceParams->SetDirtyType(RSRenderParamsDirtyType::SURFACE_TREE_INFO_DIRTY);
     AddToPendingSyncList();
 }
 
