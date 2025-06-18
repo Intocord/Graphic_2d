@@ -18,6 +18,7 @@
 
 #include <memory>
 #include <cstdint>
+#include <unordered_map>
 
 #include "impl_interface/font_impl.h"
 #include "text/font_metrics.h"
@@ -31,6 +32,7 @@
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
+using DrawingFontFeatures = std::vector<std::unordered_map<std::string, double>>;
 class DRAWING_API Font {
 public:
     Font();
@@ -213,6 +215,15 @@ public:
      * @return        Glyph index.
      */
     uint16_t UnicharToGlyph(int32_t uni) const;
+
+    /**
+     * @brief                  Returns glyph index for Unicode character with DrawingFontFeatures.
+     * @param uni              Unicode character.
+     * @param fontFeatures     Font Features.
+     * @return                 Glyph index.
+     */
+    uint16_t UnicharToGlyphWithFeatures(const char* uni,
+        std::shared_ptr<Drawing::DrawingFontFeatures> fontFeatures) const;
 
     /**
      * @brief               Converts text into glyph indices.

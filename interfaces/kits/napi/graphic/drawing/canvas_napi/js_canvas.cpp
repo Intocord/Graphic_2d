@@ -155,6 +155,8 @@ void DrawingPixelMapMesh(std::shared_ptr<Media::PixelMap> pixelMap, int column, 
 #endif
 
 namespace Drawing {
+using DrawingFontFeatures = OHOS::Rosen::Drawing::DrawingFontFeatures;
+
 thread_local napi_ref JsCanvas::constructor_ = nullptr;
 static std::mutex g_constructorInitMutex;
 const std::string CLASS_NAME = "Canvas";
@@ -178,6 +180,7 @@ static const napi_property_descriptor g_properties[] = {
     DECLARE_NAPI_FUNCTION("drawLine", JsCanvas::DrawLine),
     DECLARE_NAPI_FUNCTION("drawTextBlob", JsCanvas::DrawText),
     DECLARE_NAPI_FUNCTION("drawSingleCharacter", JsCanvas::DrawSingleCharacter),
+    // DECLARE_NAPI_FUNCTION("drawSingleCharacterWithFeatures", JsCanvas::DrawSingleCharacterWithFeatures),
     DECLARE_NAPI_FUNCTION("getTotalMatrix", JsCanvas::GetTotalMatrix),
     DECLARE_NAPI_FUNCTION("getLocalClipBounds", JsCanvas::GetLocalClipBounds),
     DECLARE_NAPI_FUNCTION("drawPixelMapMesh", JsCanvas::DrawPixelMapMesh),
@@ -1116,6 +1119,113 @@ napi_value JsCanvas::OnDrawSingleCharacter(napi_env env, napi_callback_info info
             "Parameter verification failed. Input parameter0 should be single character.");
     }
     m_canvas->DrawSingleCharacter(unicode, *font, x, y);
+#ifdef ROSEN_OHOS
+    if (mPixelMap_ != nullptr) {
+        mPixelMap_->MarkDirty();
+    }
+#endif
+    return nullptr;
+}
+static bool OnMakeFontFeatures(napi_env env, std::shared_ptr<DrawingFontFeatures> features, uint32_t& size, napi_value& array)
+{
+    features->clear();
+
+    constexpr char NAME[] = "name";
+    constexpr char VALUE[] = "value";
+
+    for (uint32_t i = 0; i < size; ++i) {
+        napi_value tempNumber = nullptr;
+        napi_get_element(env, array, i, &tempNumber);
+        std::string name;
+        napi_value tempValue = nullptr;
+        napi_get_named_property(env, tempNumber, NAME, &tempValue);
+        bool isNameOk = ConvertFromJsValue(env, tempValue, name);
+        double value = 0.0;
+        napi_get_named_property(env, tempNumber, VALUE, &tempValue);
+        bool isValueOk = ConvertFromJsValue(env, tempValue, value);
+        if (isNameOk && isValueOk) {
+            features->push_back({{name, value}});
+        }
+    }
+    return true;
+}
+
+napi_value JsCanvas::DrawSingleCharacterWithFeatures(napi_env env, napi_callback_info info)
+{
+    DRAWING_PERFORMANCE_TEST_JS_RETURN(nullptr);
+    JsCanvas* me = CheckParamsAndGetThis<JsCanvas>(env, info);
+    return (me != nullptr) ? me->OnDrawSingleCharacterWithFeatures(env, info) : nullptr;
+}
+
+napi_value JsCanvas::OnDrawSingleCharacterWithFeatures(napi_env env, napi_callback_info info)
+{
+    if (m_canvas == nullptr) {
+        ROSEN_LOGE("JsCanvas::OnDrawSingleCharacterWithFeatures canvas is null");
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+    }
+
+    napi_value argv[ARGC_FIVE] = {nullptr};
+    CHECK_PARAM_NUMBER_WITHOUT_OPTIONAL_PARAMS(argv, ARGC_FIVE);
+
+    size_t len = 0;
+    if (napi_get_value_string_utf8(env, argv[ARGC_ZERO], nullptr, 0, &len) != napi_ok) {
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Incorrect parameter0 type.");
+    }
+    if (len == 0 || len > 5) {
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM,
+            "Parameter verification failed. Input parameter0 should not be empty.");
+    }
+    // 关键修改1： 使用vector 代替VLA
+    std::vector<char> strBuffer(len + 1);
+    if (napi_get_value_string_utf8(env, argv[ARGC_ZERO], strBuffer.data(), len + 1, &len) != napi_ok) {
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid parameter0 type.");
+    }
+
+    // 关键修改2：使用SKUTF准确验证字符
+    const char* currentPtr = strBuffer.data();
+    const char* endPtr = strBuffer.data() + len;
+    int32_t unicode = SkUTF::NextUTF8(&currentPtr, endPtr);
+
+    // 验证字符有效性
+    if (unicode < 0) {
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Invalid character encoding.");
+    }
+
+    JsFont* jsFont = nullptr;
+    GET_UNWRAP_PARAM(ARGC_ONE, jsFont);
+
+    double x = 0.0;
+    GET_DOUBLE_PARAM(ARGC_TWO, x);
+
+    double y = 0.0;
+    GET_DOUBLE_PARAM(ARGC_THREE, y);
+
+    std::shared_ptr<Font> font = jsFont->GetFont();
+    if (font == nullptr) {
+        ROSEN_LOGE("JsCanvas::OnDrawSingleCharacterWithFeatures font is nullptr");
+        return nullptr;
+    }
+
+    std::shared_ptr<Font> themeFont = MatchThemeFont(font, unicode);
+    if (themeFont != nullptr) {
+        font = themeFont;
+    }
+
+    // 处理特性特性数组参数
+    napi_value array = argv[ARGC_FOUR];
+    uint32_t size = 0;
+    if (napi_get_array_length(env, array, &size) != napi_ok || size == 0) {
+        return NapiThrowError(env, DrawingErrorCode::ERROR_INVALID_PARAM, "Incorrect src array size");
+    }
+
+    // 关键修改3：安全创建和使用特性指针
+    std::shared_ptr<DrawingFontFeatures> featuresPtr = std::make_shared<DrawingFontFeatures>();
+
+    // 处理字体特性
+    if (OnMakeFontFeatures(env, featuresPtr, size, array)) {
+        // 关键修改4： 使用原始字符串指针（非移动后的位置）
+        m_canvas->DrawSingleCharacterWithFeatures(strBuffer.data(), *font, x, y, featuresPtr);
+    }
 #ifdef ROSEN_OHOS
     if (mPixelMap_ != nullptr) {
         mPixelMap_->MarkDirty();
