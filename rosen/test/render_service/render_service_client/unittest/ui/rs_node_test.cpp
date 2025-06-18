@@ -5934,9 +5934,12 @@ HWTEST_F(RSNodeTest, SetGreyCoef, TestSize.Level1)
 HWTEST_F(RSNodeTest, SetShadowMask, TestSize.Level1)
 {
     auto rsNode = RSCanvasNode::Create();
-    bool shadowMask = true;
-    rsNode->SetShadowMask(shadowMask);
-    EXPECT_NE(rsNode->GenerateId(), 1);
+    rsNode->SetShadowMask(true);
+    EXPECT_EQ(rsNode->GetStagingProperties().GetShadowMask, SHADOW_MASK_STRATEGY::MASK_BLUR);
+    rsNode->SetShadowMask(false);
+    EXPECT_EQ(rsNode->GetStagingProperties().GetShadowMask, SHADOW_MASK_STRATEGY::MASK_NONE);
+    rsNode->SetShadowMaskStrategy(SHADOW_MASK_STRATEGY::MASK_COLOR_BLUR);
+    EXPECT_EQ(rsNode->GetStagingProperties().GetShadowMask, SHADOW_MASK_STRATEGY::MASK_COLOR_BLUR);
 }
 
 /**
