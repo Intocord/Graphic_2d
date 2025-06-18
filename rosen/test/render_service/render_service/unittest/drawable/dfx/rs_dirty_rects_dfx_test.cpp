@@ -257,7 +257,7 @@ HWTEST_F(RSDirtyRectsDFXTest, DrawAndTraceSingleDirtyRegionTypeForDFX002, TestSi
     ASSERT_NE(drawable, nullptr);
     auto surfaceParams = std::make_unique<RSSurfaceRenderParams>(0);
     ASSERT_NE(surfaceParams, nullptr);
-    surfaceParams->isAppWindow_ = false;
+    surfaceParams->baseInfo_.windowInfo.isAppWindow = false;
     drawable->renderParams_ = std::move(surfaceParams);
     RSSurfaceRenderNodeDrawable* surfaceNodeDrawable = nullptr;
     surfaceNodeDrawable = static_cast<RSSurfaceRenderNodeDrawable*>(drawable);
@@ -282,7 +282,7 @@ HWTEST_F(RSDirtyRectsDFXTest, DrawAndTraceSingleDirtyRegionTypeForDFX003, TestSi
     ASSERT_NE(drawable, nullptr);
     auto surfaceParams = std::make_unique<RSSurfaceRenderParams>(0);
     ASSERT_NE(surfaceParams, nullptr);
-    surfaceParams->isAppWindow_ = true;
+    surfaceParams->baseInfo_.windowInfo.isAppWindow = true;
     drawable->renderParams_ = std::move(surfaceParams);
     RSSurfaceRenderNodeDrawable* surfaceNodeDrawable = nullptr;
     surfaceNodeDrawable = static_cast<RSSurfaceRenderNodeDrawable*>(drawable);
@@ -307,7 +307,7 @@ HWTEST_F(RSDirtyRectsDFXTest, DrawAndTraceSingleDirtyRegionTypeForDFX004, TestSi
     ASSERT_NE(drawable, nullptr);
     auto surfaceParams = std::make_unique<RSSurfaceRenderParams>(0);
     ASSERT_NE(surfaceParams, nullptr);
-    surfaceParams->isAppWindow_ = true;
+    surfaceParams->baseInfo_.windowInfo.isAppWindow = true;
     drawable->renderParams_ = std::move(surfaceParams);
     RSSurfaceRenderNodeDrawable* surfaceNodeDrawable = nullptr;
     surfaceNodeDrawable = static_cast<RSSurfaceRenderNodeDrawable*>(drawable);
@@ -334,7 +334,7 @@ HWTEST_F(RSDirtyRectsDFXTest, DrawAndTraceSingleDirtyRegionTypeForDFX005, TestSi
     ASSERT_NE(drawable, nullptr);
     auto surfaceParams = std::make_unique<RSSurfaceRenderParams>(0);
     ASSERT_NE(surfaceParams, nullptr);
-    surfaceParams->isAppWindow_ = true;
+    surfaceParams->baseInfo_.windowInfo.isAppWindow = true;
     drawable->renderParams_ = std::move(surfaceParams);
     RSSurfaceRenderNodeDrawable* surfaceNodeDrawable = nullptr;
     surfaceNodeDrawable = static_cast<RSSurfaceRenderNodeDrawable*>(drawable);
@@ -356,12 +356,12 @@ HWTEST_F(RSDirtyRectsDFXTest, DrawSurfaceOpaqueRegionForDFX001, TestSize.Level1)
 {
     auto surfaceParams = std::make_unique<RSSurfaceRenderParams>(0);
     ASSERT_NE(surfaceParams, nullptr);
-    surfaceParams->isFirstLevelCrossNode_ = false;
+    surfaceParams->RSRenderParams::treeInfo_.isFirstLevelCrossNode = false;
     ASSERT_NE(canvas_, nullptr);
     ASSERT_NE(rsDirtyRectsDfx_, nullptr);
     rsDirtyRectsDfx_->DrawSurfaceOpaqueRegionForDFX(*canvas_, *surfaceParams);
 
-    surfaceParams->isFirstLevelCrossNode_ = true;
+    surfaceParams->RSRenderParams::treeInfo_.isFirstLevelCrossNode = true;
     auto params = static_cast<RSDisplayRenderParams*>(rsDirtyRectsDfx_->displayParams_.get());
     ASSERT_NE(params, nullptr);
     params->isFirstVisitCrossNodeDisplay_ = true;
@@ -421,7 +421,7 @@ HWTEST_F(RSDirtyRectsDFXTest, DrawAllSurfaceOpaqueRegionForDFX002, TestSize.Leve
     std::shared_ptr<RSRenderNodeDrawableAdapter> drawableSharedPtr(drawable);
     auto surfaceParams = std::make_unique<RSSurfaceRenderParams>(0);
     ASSERT_NE(surfaceParams, nullptr);
-    surfaceParams->isMainWindowType_ = false;
+    surfaceParams->baseInfo_.windowInfo.isMainWindow = false;
     drawableSharedPtr->renderParams_ = std::move(surfaceParams);
     curAllSurfaceDrawables.push_back(drawableSharedPtr);
     ASSERT_NE(canvas_, nullptr);
@@ -445,7 +445,7 @@ HWTEST_F(RSDirtyRectsDFXTest, DrawAllSurfaceOpaqueRegionForDFX003, TestSize.Leve
     std::shared_ptr<RSRenderNodeDrawableAdapter> drawableSharedPtr(drawable);
     auto surfaceParams = std::make_unique<RSSurfaceRenderParams>(0);
     ASSERT_NE(surfaceParams, nullptr);
-    surfaceParams->isMainWindowType_ = true;
+    surfaceParams->baseInfo_.windowInfo.isMainWindow  = true;
     drawableSharedPtr->renderParams_ = std::move(surfaceParams);
     curAllSurfaceDrawables.push_back(drawableSharedPtr);
     ASSERT_NE(canvas_, nullptr);
@@ -474,7 +474,7 @@ HWTEST_F(RSDirtyRectsDFXTest, DrawTargetSurfaceDirtyRegionForDFX001, TestSize.Le
 
     auto surfaceParams = std::make_unique<RSSurfaceRenderParams>(0);
     ASSERT_NE(surfaceParams, nullptr);
-    surfaceParams->isAppWindow_ = false;
+    surfaceParams->baseInfo_.windowInfo.isAppWindow = false;
     drawableSharedPtr->renderParams_ = std::move(surfaceParams);
     rsDirtyRectsDfx_->DrawTargetSurfaceDirtyRegionForDFX(*canvas_);
     curAllSurfaceDrawables.clear();
@@ -502,7 +502,7 @@ HWTEST_F(RSDirtyRectsDFXTest, DrawTargetSurfaceVisibleRegionForDFX001, TestSize.
 
     auto surfaceParams = std::make_unique<RSSurfaceRenderParams>(0);
     ASSERT_NE(surfaceParams, nullptr);
-    surfaceParams->isAppWindow_ = false;
+    surfaceParams->baseInfo_.windowInfo.isAppWindow = false;
     drawableSharedPtr->renderParams_ = std::move(surfaceParams);
     rsDirtyRectsDfx_->DrawTargetSurfaceVisibleRegionForDFX(*canvas_);
     curAllSurfaceDrawables.clear();

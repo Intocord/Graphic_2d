@@ -636,7 +636,7 @@ HWTEST_F(RSSurfaceRenderNodeTest, SetIsCloned, TestSize.Level1)
     ASSERT_NE(surfaceRenderNode.stagingRenderParams_, nullptr);
     surfaceRenderNode.SetIsCloned(true);
     auto surfaceParams = static_cast<RSSurfaceRenderParams*>(surfaceRenderNode.stagingRenderParams_.get());
-    ASSERT_TRUE(surfaceParams->clonedSourceNode_);
+    ASSERT_TRUE(surfaceParams->treeInfo_.clonedSourceNode);
 }
 
 /**

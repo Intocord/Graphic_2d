@@ -31,31 +31,43 @@ void RSRenderParams::SetDirtyType(RSRenderParamsDirtyType dirtyType)
     dirtyType_.set(dirtyType);
 }
 
+void RSRenderParams::SetDirtyType(const ParamsDirtyTypeSet& dirtyType)
+{
+    dirtyType_ = dirtyType;
+}
+
+ParamsDirtyTypeSet RSRenderParams::GetDirtyType() const
+{
+    return dirtyType_;
+}
+
 void RSRenderParams::SetAlpha(float alpha)
 {
-    if (alpha_ == alpha) {
+    if (baseInfo_.alpha == alpha) {
         return;
     }
-    alpha_ = alpha;
+    baseInfo_.alpha = alpha;
     needSync_ = true;
+    dirtyType_.set(RSRenderParamsDirtyType::BASE_INFO_DIRTY);
 }
 float RSRenderParams::GetAlpha() const
 {
-    return alpha_;
+    return baseInfo_.alpha;
 }
 
 void RSRenderParams::SetAlphaOffScreen(bool alphaOffScreen)
 {
-    if (alphaOffScreen_ == alphaOffScreen) {
+    if (baseInfo_.alphaOffScreen == alphaOffScreen) {
         return;
     }
-    alphaOffScreen_ = alphaOffScreen;
+    baseInfo_.alphaOffScreen = alphaOffScreen;
     needSync_ = true;
+    dirtyType_.set(RSRenderParamsDirtyType::BASE_INFO_DIRTY);
 }
 
 bool RSRenderParams::GetAlphaOffScreen() const
 {
-    return alphaOffScreen_;
+    return baseInfo_.alphaOffScreen;
 }
 
 void RSRenderParams::SetMatrix(const Drawing::Matrix& matrix)
@@ -72,12 +84,17 @@ const Drawing::Matrix& RSRenderParams::GetMatrix() const
 
 bool RSRenderParams::HasUnobscuredUEC() const
 {
-    return hasUnobscuredUEC_;
+    return extendedInfo_.hasUnobscuredUEC;
 }
 
 void RSRenderParams::SetHasUnobscuredUEC(bool flag)
 {
-    hasUnobscuredUEC_ = flag;
+    if (extendedInfo_.hasUnobscuredUEC == flag) {
+        return;
+    }
+    extendedInfo_.hasUnobscuredUEC = flag;
+    needSync_ = true;
+    dirtyType_.set(RSRenderParamsDirtyType::EXTENDED_INFO_DIRTY;
 }
 
 void RSRenderParams::ApplyAlphaAndMatrixToCanvas(RSPaintFilterCanvas& canvas, bool applyMatrix) const
@@ -87,171 +104,183 @@ void RSRenderParams::ApplyAlphaAndMatrixToCanvas(RSPaintFilterCanvas& canvas, bo
             canvas.SetMatrix(parentSurfaceMatrix_);
             canvas.ConcatMatrix(matrix_);
         }
-        canvas.SetAlpha(alpha_);
+        canvas.SetAlpha(baseInfo_.alpha);
     } else {
         if (applyMatrix) {
             canvas.ConcatMatrix(matrix_);
         }
-        if (alpha_ < 1.0f && (drawingCacheType_ == RSDrawingCacheType::FORCED_CACHE || alphaOffScreen_)) {
+        if (baseInfo_.alpha < 1.0f && (drawingCacheType_ == RSDrawingCacheType::FORCED_CACHE || baseInfo_.alphaOffScreen)) {
             auto rect = RSPropertiesPainter::Rect2DrawingRect(GetLocalDrawRect());
             Drawing::Brush brush;
-            brush.SetAlpha(static_cast<uint32_t>(std::clamp(alpha_, 0.f, 1.f) * UINT8_MAX));
+            brush.SetAlpha(static_cast<uint32_t>(std::clamp(baseInfo_.alpha, 0.f, 1.f) * UINT8_MAX));
             Drawing::SaveLayerOps slr(&rect, &brush);
             canvas.SaveLayer(slr);
         } else {
-            canvas.MultiplyAlpha(alpha_);
+            canvas.MultiplyAlpha(baseInfo_.alpha);
         }
     }
 }
 
 void RSRenderParams::SetBoundsRect(const Drawing::RectF& boundsRect)
 {
-    if (boundsRect_ == boundsRect) {
+    if (geometryInfo_.boundsRect == boundsRect) {
         return;
     }
-    boundsRect_ = boundsRect;
+    geometryInfo_.boundsRect = boundsRect;
     needSync_ = true;
+    dirtyType_.set(RSRenderParamsDirtyType::GEOMETRY_INFO_DIRTY);
 }
 
 const Drawing::Rect& RSRenderParams::GetBounds() const
 {
-    return boundsRect_;
+    return geometryInfo_.boundsRect;
 }
 
 void RSRenderParams::SetFrameRect(const Drawing::RectF& frameRect)
 {
-    if (frameRect_ == frameRect) {
+    if (geometryInfo_.frameRect == frameRect) {
         return;
     }
 
-    frameRect_ = frameRect;
+    geometryInfo_.frameRect = frameRect;
     needSync_ = true;
+    dirtyType_.set(RSRenderParamsDirtyType::GEOMETRY_INFO_DIRTY);
 }
 
 const Drawing::Rect& RSRenderParams::GetFrameRect() const
 {
-    return frameRect_;
+    return geometryInfo_.frameRect;
 }
 
 bool RSRenderParams::SetLocalDrawRect(const RectF& localDrawRect)
 {
-    if (localDrawRect_.IsNearEqual(localDrawRect)) {
+    if (geometryInfo_.localDrawRect.IsNearEqual(localDrawRect)) {
         return false;
     }
-    localDrawRect_ = localDrawRect;
+    geometryInfo_.localDrawRect = localDrawRect;
     needSync_ = true;
+    dirtyType_.set(RSRenderParamsDirtyType::GEOMETRY_INFO_DIRTY);
     return true;
 }
 
 const RectF& RSRenderParams::GetLocalDrawRect() const
 {
-    return localDrawRect_;
+    return geometryInfo_.localDrawRect;
 }
 
 void RSRenderParams::SetHasSandBox(bool hasSandbox)
 {
-    if (hasSandBox_ == hasSandbox) {
+    if (treeInfo_.hasSandBox == hasSandbox) {
         return;
     }
-    hasSandBox_ = hasSandbox;
+    treeInfo_.hasSandBox = hasSandbox;
     needSync_ = true;
+    dirtyType_.set(RSRenderParamsDirtyType::TREE_INFO_DIRTY);
 }
 
 bool RSRenderParams::HasSandBox() const
 {
-    return hasSandBox_;
+    return treeInfo_.hasSandBox;
 }
 
 void RSRenderParams::SetShouldPaint(bool shouldPaint)
 {
-    if (shouldPaint_ == shouldPaint) {
+    if (baseInfo_.shouldPaint == shouldPaint) {
         return;
     }
-    shouldPaint_ = shouldPaint;
+    baseInfo_.shouldPaint = shouldPaint;
     needSync_ = true;
+    dirtyType_.set(RSRenderParamsDirtyType::BASE_INFO_DIRTY);
 }
 
 void RSRenderParams::SetContentEmpty(bool empty)
 {
-    if (contentEmpty_ == empty) {
+    if (baseInfo_.contentEmpty == empty) {
         return;
     }
-    contentEmpty_ = empty;
+    baseInfo_.contentEmpty = empty;
     needSync_ = true;
+    dirtyType_.set(RSRenderParamsDirtyType::BASE_INFO_DIRTY);
 }
 
 bool RSRenderParams::GetShouldPaint() const
 {
-    return shouldPaint_ && !contentEmpty_;
+    return baseInfo_.shouldPaint && !baseInfo_.contentEmpty;
 }
 
 void RSRenderParams::SetChildHasVisibleFilter(bool val)
 {
-    if (childHasVisibleFilter_ == val) {
+    if (treeInfo_.childHasVisibleFilter == val) {
         return;
     }
-    childHasVisibleFilter_ = val;
+    treeInfo_.childHasVisibleFilter = val;
     needSync_ = true;
+    dirtyType_.set(RSRenderParamsDirtyType::TREE_INFO_DIRTY);
 }
 
 bool RSRenderParams::ChildHasVisibleFilter() const
 {
-    return childHasVisibleFilter_;
+    return treeInfo_.childHasVisibleFilter;
 }
 
 void RSRenderParams::SetChildHasVisibleEffect(bool val)
 {
-    if (childHasVisibleEffect_ == val) {
+    if (treeInfo_.childHasVisibleEffect == val) {
         return;
     }
-    childHasVisibleEffect_ = val;
+    treeInfo_.childHasVisibleEffect = val;
     needSync_ = true;
+    dirtyType_.set(RSRenderParamsDirtyType::TREE_INFO_DIRTY);
 }
 
 bool RSRenderParams::ChildHasVisibleEffect() const
 {
-    return childHasVisibleEffect_;
+    return treeInfo_.childHasVisibleEffect;
 }
 
 void RSRenderParams::SetCacheSize(Vector2f size)
 {
-    if (cacheSize_ == size) {
+    if (baseInfo_.cacheSize == size) {
         return;
     }
-    cacheSize_ = size;
+    baseInfo_.cacheSize = size;
     needSync_ = true;
+    dirtyType_.set(RSRenderParamsDirtyType::BASE_INFO_DIRTY);
 }
 
 void RSRenderParams::SetDrawingCacheChanged(bool isChanged, bool lastFrameSynced)
 {
     if (lastFrameSynced) {
-        if (isDrawingCacheChanged_) { // force sync if cache changed
+        if (extendedInfo_.isDrawingCacheChanged) { // force sync if cache changed
             needSync_ = true;
         }
-        if (isDrawingCacheChanged_ == isChanged) {
+        if (extendedInfo_.isDrawingCacheChanged == isChanged) {
             return;
         }
-        isDrawingCacheChanged_ = isChanged;
+        extendedInfo_.isDrawingCacheChanged = isChanged;
         needSync_ = true;
     } else {
-        needSync_ = needSync_ || (isDrawingCacheChanged_ || (isDrawingCacheChanged_ != isChanged));
-        isDrawingCacheChanged_ = isDrawingCacheChanged_ || isChanged;
+        needSync_ = needSync_ || (extendedInfo_.isDrawingCacheChanged || (extendedInfo_.isDrawingCacheChanged != isChanged));
+        extendedInfo_.isDrawingCacheChanged = extendedInfo_.isDrawingCacheChanged || isChanged;
+    }
+    if (needSync_) {
+        dirtyType_.set(RSRenderParamsDirtyType::EXTENDED_INFO_DIRTY);
     }
 }
 
 bool RSRenderParams::GetDrawingCacheChanged() const
 {
-    return isDrawingCacheChanged_;
+    return extendedInfo_.isDrawingCacheChanged;
 }
 
 void RSRenderParams::SetNeedUpdateCache(bool needUpdateCache)
 {
-    isNeedUpdateCache_ = needUpdateCache;
+    privateInfo_.isNeedUpdateCache = needUpdateCache;
 }
 
 bool RSRenderParams::GetNeedUpdateCache() const
 {
-    return isNeedUpdateCache_;
+    return privateInfo_.isNeedUpdateCache;
 }
 
 void RSRenderParams::SetDrawingCacheType(RSDrawingCacheType cacheType)
@@ -271,104 +300,114 @@ RSDrawingCacheType RSRenderParams::GetDrawingCacheType() const
 
 void RSRenderParams::SetDrawingCacheIncludeProperty(bool includeProperty)
 {
-    if (drawingCacheIncludeProperty_ == includeProperty) {
+    if (extendedInfo_.drawingCacheIncludeProperty == includeProperty) {
         return;
     }
-    drawingCacheIncludeProperty_ = includeProperty;
+    extendedInfo_.drawingCacheIncludeProperty = includeProperty;
     needSync_ = true;
+    dirtyType_.set(RSRenderParamsDirtyType::EXTENDED_INFO_DIRTY);
 }
 
 bool RSRenderParams::GetDrawingCacheIncludeProperty() const
 {
-    return drawingCacheIncludeProperty_;
+    return extendedInfo_.drawingCacheIncludeProperty;
 }
 
 void RSRenderParams::SetRSFreezeFlag(bool freezeFlag)
 {
-    if (freezeFlag_ == freezeFlag) {
+    if (baseInfo_.freezeFlag == freezeFlag) {
         return;
     }
-    freezeFlag_ = freezeFlag;
+    baseInfo_.freezeFlag = freezeFlag;
     needSync_ = true;
+    dirtyType_.set(RSRenderParamsDirtyType::BASE_INFO_DIRTY);
 }
 
 bool RSRenderParams::GetRSFreezeFlag() const
 {
-    return freezeFlag_;
+    return baseInfo_.freezeFlag;
 }
 
 void RSRenderParams::OpincSetIsSuggest(bool isSuggest)
 {
-    if (isOpincSuggestFlag_ == isSuggest) {
+    if (extendedInfo_.isOpincSuggestFlag == isSuggest) {
         return;
     }
-    isOpincSuggestFlag_ = isSuggest;
+    extendedInfo_.isOpincSuggestFlag = isSuggest;
     needSync_ = true;
+    dirtyType_.set(RSRenderParamsDirtyType::EXTENDED_INFO_DIRTY);
 }
 
 bool RSRenderParams::OpincIsSuggest() const
 {
-    return isOpincSuggestFlag_;
+    return extendedInfo_.isOpincSuggestFlag;
 }
 
 void RSRenderParams::OpincUpdateSupportFlag(bool supportFlag)
 {
-    if (isOpincSupportFlag_ == supportFlag) {
+    if (extendedInfo_.isOpincSupportFlag == supportFlag) {
         return;
     }
-    isOpincSupportFlag_ = supportFlag;
+    extendedInfo_.isOpincSupportFlag = supportFlag;
     needSync_ = true;
+    dirtyType_.set(RSRenderParamsDirtyType::EXTENDED_INFO_DIRTY);
 }
 
 bool RSRenderParams::OpincGetSupportFlag() const
 {
-    return isOpincSupportFlag_;
+    return extendedInfo_.isOpincSupportFlag;
 }
 
 void RSRenderParams::OpincUpdateRootFlag(bool suggestFlag)
 {
-    if (isOpincRootFlag_ == suggestFlag) {
+    if (extendedInfo_.isOpincRootFlag == suggestFlag) {
         return;
     }
-    isOpincRootFlag_ = suggestFlag;
+    extendedInfo_.isOpincRootFlag = suggestFlag;
     needSync_ = true;
+    dirtyType_.set(RSRenderParamsDirtyType::EXTENDED_INFO_DIRTY);
 }
 
 bool RSRenderParams::OpincGetRootFlag() const
 {
-    return isOpincRootFlag_;
+    return extendedInfo_.isOpincRootFlag;
 }
 
 void RSRenderParams::OpincSetCacheChangeFlag(bool state, bool lastFrameSynced)
 {
     if (lastFrameSynced) {
-        isOpincStateChanged_ = state;
+        extendedInfo_.isOpincStateChanged = state;
         needSync_ = true;
     } else {
-        needSync_ = needSync_ || (isOpincStateChanged_ || (isOpincStateChanged_ != state));
-        isOpincStateChanged_ = isOpincStateChanged_ || state;
+        needSync_ = needSync_ ||
+            (extendedInfo_.isOpincStateChanged || (extendedInfo_.isOpincStateChanged != state));
+        extendedInfo_.isOpincStateChanged = extendedInfo_.isOpincStateChanged || state;
+    }
+    if (needSync_) {
+        dirtyType_.set(RSRenderParamsDirtyType::EXTENDED_INFO_DIRTY);
     }
 }
 
 bool RSRenderParams::OpincGetCacheChangeState()
 {
-    bool state = isOpincStateChanged_;
-    isOpincStateChanged_ = false;
+    bool state = extendedInfo_.isOpincStateChanged;
+    extendedInfo_.isOpincStateChanged = false;
     return state;
 }
 
 void RSRenderParams::SetShadowRect(Drawing::Rect rect)
 {
-    if (shadowRect_ == rect) {
+    if (geometryInfo_.shadowRect == rect) {
         return;
     }
-    shadowRect_ = rect;
+    geometryInfo_.shadowRect = rect;
     needSync_ = true;
+    dirtyType_.set(RSRenderParamsDirtyType::GEOMETRY_INFO_DIRTY);
 }
 
 Drawing::Rect RSRenderParams::GetShadowRect() const
 {
-    return shadowRect_;
+    return geometryInfo_.shadowRect;
 }
 
 void RSRenderParams::SetNeedSync(bool needSync)
@@ -378,74 +417,82 @@ void RSRenderParams::SetNeedSync(bool needSync)
 
 void RSRenderParams::SetFrameGravity(Gravity gravity)
 {
-    if (frameGravity_ == gravity) {
+    if (geometryInfo_.frameGravity == gravity) {
         return;
     }
-    frameGravity_ = gravity;
+    geometryInfo_.frameGravity = gravity;
     needSync_ = true;
+    dirtyType_.set(RSRenderParamsDirtyType::GEOMETRY_INFO_DIRTY);
 }
 
 void RSRenderParams::SetHDRBrightness(float hdrBrightness)
 {
-    if (ROSEN_EQ(hdrBrightness_, hdrBrightness)) {
+    if (ROSEN_EQ(extendedInfo_.hdrBrightness, hdrBrightness)) {
         return;
     }
-    hdrBrightness_ = hdrBrightness;
+    extendedInfo_.hdrBrightness = hdrBrightness;
     needSync_ = true;
+    dirtyType_.set(RSRenderParamsDirtyType::EXTENDED_INFO_DIRTY);
 }
 
 void RSRenderParams::SetNeedFilter(bool needFilter)
 {
-    if (needFilter_ == needFilter) {
+    if (baseInfo_.needFilter == needFilter) {
         return;
     }
-    needFilter_ = needFilter;
+    baseInfo_.needFilter = needFilter;
     needSync_ = true;
+    dirtyType_.set(RSRenderParamsDirtyType::BASE_INFO_DIRTY);
 }
 
 void RSRenderParams::SetNodeType(RSRenderNodeType type)
 {
-    if (renderNodeType_ == type) {
+    if (baseInfo_.renderNodeType == type) {
         return;
     }
-    renderNodeType_ = type;
+    baseInfo_.renderNodeType = type;
     needSync_ = true;
+    dirtyType_.set(RSRenderParamsDirtyType::BASE_INFO_DIRTY);
 }
 
 void RSRenderParams::SetEffectNodeShouldPaint(bool effectNodeShouldPaint)
 {
-    if (effectNodeShouldPaint_ == effectNodeShouldPaint) {
+    if (baseInfo_.effectNodeShouldPaint == effectNodeShouldPaint) {
         return;
     }
-    effectNodeShouldPaint_ = effectNodeShouldPaint;
+    baseInfo_.effectNodeShouldPaint = effectNodeShouldPaint;
     needSync_ = true;
+    dirtyType_.set(RSRenderParamsDirtyType::BASE_INFO_DIRTY);
 }
 
 void RSRenderParams::SetHasGlobalCorner(bool hasGlobalCorner)
 {
-    if (hasGlobalCorner_ == hasGlobalCorner) {
+    if (treeInfo_.hasGlobalCorner == hasGlobalCorner) {
         return;
     }
-    hasGlobalCorner_ = hasGlobalCorner;
+    treeInfo_.hasGlobalCorner = hasGlobalCorner;
     needSync_ = true;
+    dirtyType_.set(RSRenderParamsDirtyType::TREE_INFO_DIRTY);
 }
 
 void RSRenderParams::SetHasBlurFilter(bool hasBlurFilter)
 {
-    if (hasBlurFilter_ == hasBlurFilter) {
+    if (treeInfo_.hasBlurFilter == hasBlurFilter) {
         return;
     }
-    hasBlurFilter_ = hasBlurFilter;
+    treeInfo_.hasBlurFilter = hasBlurFilter;
     needSync_ = true;
+    dirtyType_.set(RSRenderParamsDirtyType::TREE_INFO_DIRTY);
 }
 
 void RSRenderParams::SetGlobalAlpha(float alpha)
 {
-    if (ROSEN_EQ(globalAlpha_, alpha)) {
+    if (ROSEN_EQ(baseInfo_.globalAlpha, alpha)) {
         return;
     }
-    globalAlpha_ = alpha;
+    baseInfo_.globalAlpha = alpha;
     needSync_ = true;
+    dirtyType_.set(RSRenderParamsDirtyType::BASE_INFO_DIRTY);
 }
 
 bool RSRenderParams::NeedSync() const
@@ -455,22 +502,22 @@ bool RSRenderParams::NeedSync() const
 
 void RSRenderParams::OnCanvasDrawingSurfaceChange(const std::unique_ptr<RSRenderParams>& target)
 {
-    if (!canvasDrawingNodeSurfaceChanged_) {
+    if (!extendedInfo_.canvasDrawingNodeSurfaceChanged) {
         return;
     }
-    target->canvasDrawingNodeSurfaceChanged_ = true;
-    target->surfaceParams_.width = surfaceParams_.width;
-    target->surfaceParams_.height = surfaceParams_.height;
-    target->surfaceParams_.colorSpace = surfaceParams_.colorSpace;
+    target->extendedInfo_.canvasDrawingNodeSurfaceChanged = true;
+    target->extendedInfo_.surfaceParams.width = extendedInfo_.surfaceParams.width;
+    target->extendedInfo_.surfaceParams.height = extendedInfo_.surfaceParams.height;
+    target->extendedInfo_.surfaceParams.colorSpace = extendedInfo_.surfaceParams.colorSpace;
     if (GetParamsType() == RSRenderParamsType::RS_PARAM_OWNED_BY_DRAWABLE) {
         return;
     }
-    canvasDrawingNodeSurfaceChanged_ = false;
+    extendedInfo_.canvasDrawingNodeSurfaceChanged = false;
 }
 
 bool RSRenderParams::GetCanvasDrawingSurfaceChanged() const
 {
-    return canvasDrawingNodeSurfaceChanged_;
+    return extendedInfo_.canvasDrawingNodeSurfaceChanged;
 }
 
 void RSRenderParams::SetCanvasDrawingSurfaceChanged(bool changeFlag)
@@ -478,43 +525,47 @@ void RSRenderParams::SetCanvasDrawingSurfaceChanged(bool changeFlag)
     if (changeFlag) {
         needSync_ = true;
     }
-    canvasDrawingNodeSurfaceChanged_ = changeFlag;
+    extendedInfo_.canvasDrawingNodeSurfaceChanged = changeFlag;
+    dirtyType_.set(RSRenderParamsDirtyType::EXTENDED_INFO_DIRTY);
 }
 
 bool RSRenderParams::IsRepaintBoundary() const
 {
-    return isRepaintBoundary_;
+    return extendedInfo_.isRepaintBoundary;
 }
 
 void RSRenderParams::MarkRepaintBoundary(bool isRepaintBoundary)
 {
-    isRepaintBoundary_ = isRepaintBoundary;
+    extendedInfo_.isRepaintBoundary = isRepaintBoundary;
+    dirtyType_.set(RSRenderParamsDirtyType::EXTENDED_INFO_DIRTY);
 }
 
 const std::shared_ptr<RSFilter>& RSRenderParams::GetForegroundFilterCache() const
 {
-    return foregroundFilterCache_;
+    return extendedInfo_.foregroundFilterCache;
 }
 
 void RSRenderParams::SetForegroundFilterCache(const std::shared_ptr<RSFilter>& foregroundFilterCache)
 {
-    if (foregroundFilterCache_ == foregroundFilterCache) {
+    if (extendedInfo_.foregroundFilterCache == foregroundFilterCache) {
         return;
     }
-    foregroundFilterCache_ = foregroundFilterCache;
+    extendedInfo_.foregroundFilterCache = foregroundFilterCache;
     needSync_ = true;
+    dirtyType_.set(RSRenderParamsDirtyType::EXTENDED_INFO_DIRTY);
 }
 
-RSRenderParams::SurfaceParam RSRenderParams::GetCanvasDrawingSurfaceParams()
+SurfaceParam RSRenderParams::GetCanvasDrawingSurfaceParams()
 {
-    return surfaceParams_;
+    return extendedInfo_.surfaceParams;
 }
 
 void RSRenderParams::SetCanvasDrawingSurfaceParams(int width, int height, GraphicColorGamut colorSpace)
 {
-    surfaceParams_.width = width;
-    surfaceParams_.height = height;
-    surfaceParams_.colorSpace = colorSpace;
+    extendedInfo_.surfaceParams.width = width;
+    extendedInfo_.surfaceParams.height = height;
+    extendedInfo_.surfaceParams.colorSpace = colorSpace;
+    dirtyType_.set(RSRenderParamsDirtyType::EXTENDED_INFO_DIRTY);
 }
 
 void RSRenderParams::OnSync(const std::unique_ptr<RSRenderParams>& target)
@@ -527,78 +578,52 @@ void RSRenderParams::OnSync(const std::unique_ptr<RSRenderParams>& target)
         target->drawingCacheType_ = drawingCacheType_;
         dirtyType_.reset(RSRenderParamsDirtyType::DRAWING_CACHE_TYPE_DIRTY);
     }
-    target->alpha_ = alpha_;
-    target->boundsRect_ = boundsRect_;
-    target->frameRect_ = frameRect_;
-    target->shouldPaint_ = shouldPaint_;
-    target->contentEmpty_ = contentEmpty_;
-    target->hasSandBox_ = hasSandBox_;
-    target->localDrawRect_ = localDrawRect_;
-    target->id_ = id_;
-    target->cacheSize_ = cacheSize_;
-    target->frameGravity_ = frameGravity_;
-    target->childHasVisibleFilter_ = childHasVisibleFilter_;
-    target->childHasVisibleEffect_ = childHasVisibleEffect_;
-    // use flag in render param and staging render param to determine if cache should be updated
-    // (flag in render param may be not used because of occlusion skip, so we need to update cache in next frame)
-    target->isDrawingCacheChanged_ = target->isDrawingCacheChanged_ || isDrawingCacheChanged_;
-    target->shadowRect_ = shadowRect_;
-    target->drawingCacheIncludeProperty_ = drawingCacheIncludeProperty_;
-    target->isNodeGroupHasChildInBlackList_ = isNodeGroupHasChildInBlackList_;
-    target->dirtyRegionInfoForDFX_ = dirtyRegionInfoForDFX_;
-    target->isRepaintBoundary_ = isRepaintBoundary_;
-    target->alphaOffScreen_ = alphaOffScreen_;
-    target->hdrBrightness_ = hdrBrightness_;
-    target->needFilter_ = needFilter_;
-    target->renderNodeType_ = renderNodeType_;
-    target->globalAlpha_ = globalAlpha_;
-    target->effectNodeShouldPaint_ = effectNodeShouldPaint_;
-    target->hasGlobalCorner_ = hasGlobalCorner_;
-    target->hasBlurFilter_ = hasBlurFilter_;
-    target->foregroundFilterCache_ = foregroundFilterCache_;
-    OnCanvasDrawingSurfaceChange(target);
-    target->isOpincSuggestFlag_ = isOpincSuggestFlag_;
-    target->isOpincSupportFlag_ = isOpincSupportFlag_;
-    target->isOpincRootFlag_ = isOpincRootFlag_;
-    target->isOpincStateChanged_ = target->isOpincStateChanged_ || isOpincStateChanged_;
-    target->startingWindowFlag_ = startingWindowFlag_;
-    target->freezeFlag_ = freezeFlag_;
-    target->absDrawRect_ = absDrawRect_;
-    target->firstLevelNodeId_ = firstLevelNodeId_;
-    target->uifirstRootNodeId_ = uifirstRootNodeId_;
-    target->isFirstLevelCrossNode_ = isFirstLevelCrossNode_;
-    target->cloneSourceDrawable_ = cloneSourceDrawable_;
-    target->isCrossNodeOffscreenOn_ = isCrossNodeOffscreenOn_;
-    target->absRotation_ = absRotation_;
-    target->hasUnobscuredUEC_ = hasUnobscuredUEC_;
-
-    // [Attention] Only used in PC window resize scene now
-    target->windowKeyframeEnabled_ = windowKeyframeEnabled_;
-    target->linkedRootNodeDrawable_ = linkedRootNodeDrawable_;
-    target->needSwapBuffer_ = needSwapBuffer_;
-    target->cacheNodeFrameRect_ = cacheNodeFrameRect_;
-
-    // used for DFX
-    target->isOnTheTree_ = isOnTheTree_;
-
+    if (dirtyType_.test(RSRenderParamsDirtyType::BASE_INFO_DIRTY)) {
+        target->baseInfo_ = baseInfo_;
+        dirtyType_.reset(RSRenderParamsDirtyType::BASE_INFO_DIRTY);
+    }
+    if (dirtyType_.test(RSRenderParamsDirtyType::TREE_INFO_DIRTY)) {
+        target->treeInfo_ = treeInfo_;
+        dirtyType_.reset(RSRenderParamsDirtyType::TREE_INFO_DIRTY);
+    }
+    if (dirtyType_.test(RSRenderParamsDirtyType::GEOMETRY_INFO_DIRTY)) {
+        target->geometryInfo_ = geometryInfo_;
+        dirtyType_.reset(RSRenderParamsDirtyType::GEOMETRY_INFO_DIRTY);
+    }
+    if (dirtyType_.test(RSRenderParamsDirtyType::EXTENDED_INFO_DIRTY)) {
+        target->extendedInfo_.hdrBrightness = extendedInfo_.hdrBrightness;
+        target->extendedInfo_.isDrawingCacheChanged = target->extendedInfo_.isDrawingCacheChanged || extendedInfo_.isDrawingCacheChanged;
+        target->extendedInfo_.drawingCacheIncludeProperty = extendedInfo_.drawingCacheIncludeProperty;
+        OnCanvasDrawingSurfaceChange(target);
+        target->extendedInfo_.foregroundFilterCache = extendedInfo_.foregroundFilterCache;
+        target->extendedInfo_.isOpincSuggestFlag = extendedInfo_.isOpincSuggestFlag;
+        target->extendedInfo_.isOpincSupportFlag = extendedInfo_.isOpincSupportFlag;
+        target->extendedInfo_.isOpincRootFlag = extendedInfo_.isOpincRootFlag;
+        target->extendedInfo_.isOpincStateChanged = target->extendedInfo_.isOpincStateChanged || extendedInfo_.isOpincStateChanged;
+        target->extendedInfo_.startingWindowFlag = extendedInfo_.startingWindowFlag;
+        target->extendedInfo_.windowKeyframeEnabled = extendedInfo_.windowKeyframeEnabled;
+        target->extendedInfo_.isRepaintBoundary = extendedInfo_.isRepaintBoundary;
+        target->extendedInfo_.needSwapBuffer = extendedInfo_.needSwapBuffer;
+        dirtyType_.reset(RSRenderParamsDirtyType::EXTENDED_INFO_DIRTY);
+    }
     needSync_ = false;
 }
 
 std::string RSRenderParams::ToString() const
 {
     std::string ret = "RSRenderParams:";
-    ret += RENDER_BASIC_PARAM_TO_STRING(id_);
-    if (alpha_ != 1.0f) {
-        ret += RENDER_BASIC_PARAM_TO_STRING(alpha_);
+    ret += RENDER_BASIC_PARAM_TO_STRING(baseInfo_.id);
+    if (baseInfo_.alpha != 1.0f) {
+        ret += RENDER_BASIC_PARAM_TO_STRING(baseInfo_.alpha);
     }
-    if (hasSandBox_) {
-        ret += RENDER_BASIC_PARAM_TO_STRING(hasSandBox_);
+    if (treeInfo_.hasSandBox) {
+        ret += RENDER_BASIC_PARAM_TO_STRING(treeInfo_.hasSandBox);
     }
-    ret += RENDER_RECT_PARAM_TO_STRING(localDrawRect_);
-    ret += RENDER_BASIC_PARAM_TO_STRING(shouldPaint_);
-    ret += RENDER_BASIC_PARAM_TO_STRING(int(frameGravity_));
-    if (foregroundFilterCache_ != nullptr) {
-        ret += foregroundFilterCache_->GetDescription();
+    ret += RENDER_RECT_PARAM_TO_STRING(geometryInfo_.localDrawRect);
+    ret += RENDER_BASIC_PARAM_TO_STRING(baseInfo_.shouldPaint);
+    ret += RENDER_BASIC_PARAM_TO_STRING(int(geometryInfo_.frameGravity));
+    if (extendedInfo_.foregroundFilterCache != nullptr) {
+        ret += extendedInfo_.foregroundFilterCache->GetDescription();
     }
     return ret;
 }
@@ -614,32 +639,34 @@ const Drawing::Matrix& RSRenderParams::GetParentSurfaceMatrix()
 
 bool RSRenderParams::SetFirstLevelNode(NodeId firstLevelNodeId)
 {
-    if (firstLevelNodeId_ == firstLevelNodeId) {
+    if (treeInfo_.firstLevelNodeId == firstLevelNodeId) {
         return false;
     }
-    firstLevelNodeId_ = firstLevelNodeId;
+    treeInfo_.firstLevelNodeId = firstLevelNodeId;
     needSync_ = true;
+    dirtyType_.set(RSRenderParamsDirtyType::TREE_INFO_DIRTY);
     return true;
 }
 
 NodeId RSRenderParams::GetFirstLevelNodeId() const
 {
-    return firstLevelNodeId_;
+    return treeInfo_.firstLevelNodeId;
 }
 
 bool RSRenderParams::SetUiFirstRootNode(NodeId uifirstRootNodeId)
 {
-    if (uifirstRootNodeId_ == uifirstRootNodeId) {
+    if (treeInfo_.uifirstRootNodeId == uifirstRootNodeId) {
         return false;
     }
-    uifirstRootNodeId_ = uifirstRootNodeId;
+    treeInfo_.uifirstRootNodeId = uifirstRootNodeId;
     needSync_ = true;
+    dirtyType_.set(RSRenderParamsDirtyType::TREE_INFO_DIRTY);
     return true;
 }
 
 NodeId RSRenderParams::GetUifirstRootNodeId() const
 {
-    return uifirstRootNodeId_;
+    return treeInfo_.uifirstRootNodeId;
 }
 
 // overrided surface params
@@ -670,84 +697,154 @@ DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr RSRenderParams::GetMirrorSource
 
 DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr RSRenderParams::GetCloneSourceDrawable() const
 {
-    return cloneSourceDrawable_;
+    return treeInfo_.cloneSourceDrawable;
 }
 
 void RSRenderParams::SetCloneSourceDrawable(DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr drawable)
 {
-    cloneSourceDrawable_ = drawable;
+    treeInfo_.cloneSourceDrawable = drawable;
+    dirtyType_.set(RSRenderParamsDirtyType::TREE_INFO_DIRTY);
 }
 
 // [Attention] Only used in PC window resize scene now
 void RSRenderParams::EnableWindowKeyFrame(bool enable)
 {
-    if (windowKeyframeEnabled_ == enable) {
+    if (extendedInfo_.windowKeyframeEnabled == enable) {
         return;
     }
 
-    windowKeyframeEnabled_ = enable;
+    extendedInfo_.windowKeyframeEnabled = enable;
     needSync_ = true;
+    dirtyType_.set(RSRenderParamsDirtyType::EXTENDED_INFO_DIRTY);
 }
 
 // [Attention] Only used in PC window resize scene now
 bool RSRenderParams::IsWindowKeyFrameEnabled() const
 {
-    return windowKeyframeEnabled_;
+    return extendedInfo_.windowKeyframeEnabled;
 }
 
 // [Attention] Only used in PC window resize scene now
 void RSRenderParams::SetLinkedRootNodeDrawable(DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr drawable)
 {
-    linkedRootNodeDrawable_ = drawable;
+    treeInfo_.linkedRootNodeDrawable = drawable;
     needSync_ = true;
+    dirtyType_.set(RSRenderParamsDirtyType::TREE_INFO_DIRTY);
 }
 
 // [Attention] Only used in PC window resize scene now
 DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr RSRenderParams::GetLinkedRootNodeDrawable()
 {
-    return linkedRootNodeDrawable_;
+    return treeInfo_.linkedRootNodeDrawable;
 }
 
 // [Attention] Only used in PC window resize scene now
 void RSRenderParams::SetNeedSwapBuffer(bool needSwapBuffer)
 {
-    if (needSwapBuffer_ == needSwapBuffer) {
+    if (extendedInfo_.needSwapBuffer == needSwapBuffer) {
         return;
     }
-    needSwapBuffer_ = needSwapBuffer;
+    extendedInfo_.needSwapBuffer = needSwapBuffer;
     needSync_ = true;
+    dirtyType_.set(RSRenderParamsDirtyType::EXTENDED_INFO_DIRTY);
 }
 
 // [Attention] Only used in PC window resize scene now
 bool RSRenderParams::GetNeedSwapBuffer() const
 {
-    return needSwapBuffer_;
+    return extendedInfo_.needSwapBuffer;
 }
 
 // [Attention] Only used in PC window resize scene now
 void RSRenderParams::SetCacheNodeFrameRect(const Drawing::RectF& cacheNodeFrameRect)
 {
-    if (cacheNodeFrameRect_ == cacheNodeFrameRect) {
+    if (geometryInfo_.cacheNodeFrameRect == cacheNodeFrameRect) {
         return;
     }
-    cacheNodeFrameRect_ = cacheNodeFrameRect;
+    geometryInfo_.cacheNodeFrameRect = cacheNodeFrameRect;
     needSync_ = true;
+    dirtyType_.set(RSRenderParamsDirtyType::GEOMETRY_INFO_DIRTY);
 }
 
 // [Attention] Only used in PC window resize scene now
 const Drawing::RectF& RSRenderParams::GetCacheNodeFrameRect() const
 {
-    return cacheNodeFrameRect_;
+    return geometryInfo_.cacheNodeFrameRect;
 }
 
 // used for DFX
 void RSRenderParams::SetIsOnTheTree(bool isOnTheTree)
 {
-    isOnTheTree_ = isOnTheTree;
+    if (baseInfo_.isOnTheTree == isOnTheTree) {
+        return;
+    }
+    baseInfo_.isOnTheTree = isOnTheTree;
+    needSync_ = true;
+    dirtyType_.set(RSRenderParamsDirtyType::BASE_INFO_DIRTY);
 }
 
 bool RSRenderParams::GetIsOnTheTree() const
 {
-    return isOnTheTree_;
+    return baseInfo_.isOnTheTree;
+}
+
+void RSRenderParams::SetAbsRotation(float degree)
+{
+    if (geometryInfo_.absRotation == degree) {
+        return;
+    }
+    geometryInfo_.absRotation = degree;
+    needSync_ = true;
+    dirtyType_.set(RSRenderParamsDirtyType::GEOMETRY_INFO_DIRTY);
+}
+
+void RSRenderParams::SetFirstLevelCrossNode(bool firstLevelCrossNode)
+{
+    if (treeInfo_.isFirstLevelCrossNode == firstLevelCrossNode) {
+        return;
+    }
+    treeInfo_.isFirstLevelCrossNode = firstLevelCrossNode;
+    needSync_ = true;
+    dirtyType_.reset(RSRenderParamsDirtyType::TREE_INFO_DIRTY);
+}
+
+void RSRenderParams::SetCrossNodeOffScreenStatus(CrossNodeOffScreenRenderDebugType isCrossNodeOffScreenOn)
+{
+    if (extendedInfo_.isCrossNodeOffscreenOn == isCrossNodeOffScreenOn) {
+        return;
+    }
+    extendedInfo_.isCrossNodeOffscreenOn = isCrossNodeOffScreenOn;
+    needSync_ = true;
+    dirtyType_.reset(RSRenderParamsDirtyType::EXTENDED_INFO_DIRTY);
+}
+
+void RSRenderParams::SetAbsDrawRect(RectI& absRect)
+{
+    if (geometryInfo_.absDrawRect == absRect) {
+        return;
+    }
+    geometryInfo_.absDrawRect = absRect;
+    needSync_ = true;
+    dirtyType_.set(RSRenderParamsDirtyType::GEOMETRY_INFO_DIRTY);
+}
+
+void RSRenderParams::SetStartingWindowFlag(bool b)
+{
+    if (extendedInfo_.startingWindowFlag == b) {
+        return;
+    }
+    extendedInfo_.startingWindowFlag = b;
+    needSync_ = true;
+    dirtyType_.set(RSRenderParamsDirtyType::EXTENDED_INFO_DIRTY);
+}
+
+void RSRenderParams::SetNodeGroupHasChildInBlackList(bool isInBlackList)
+{
+    if (treeInfo_.isNodeGroupHasChildInBlackList == isInBlackList) {
+        return;
+    }
+    treeInfo_.isNodeGroupHasChildInBlackList = isInBlackList;
+    needSync_ = true;
+    dirtyType_.set(RSRenderParamsDirtyType::TREE_INFO_DIRTY);
 }
 } // namespace OHOS::Rosen

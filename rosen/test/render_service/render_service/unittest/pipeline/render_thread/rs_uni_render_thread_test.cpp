@@ -561,26 +561,26 @@ HWTEST_F(RSUniRenderThreadTest, ReleaseSelfDrawingNodeBuffer001, TestSize.Level1
     instance.ReleaseSelfDrawingNodeBuffer();
     ASSERT_EQ(params->GetPreBuffer(), nullptr);
 
-    params->isOnTheTree_ = true;
-    params->isHardwareEnabled_ = false;
-    params->isLastFrameHardwareEnabled_ = true;
-    params->preBuffer_ = SurfaceBuffer::Create();
+    params->RSRenderParams::baseInfo_.isOnTheTree = true;
+    params->hwcInfo_.isHardwareEnabled = false;
+    params->hwcInfo_.isLastFrameHardwareEnabled = true;
+    params->bufferInfo_.preBuffer = SurfaceBuffer::Create();
     instance.ReleaseSelfDrawingNodeBuffer();
     ASSERT_EQ(params->GetPreBuffer(), nullptr);
 
-    params->isOnTheTree_ = false;
-    params->isHardwareEnabled_ = true;
-    params->isLastFrameHardwareEnabled_ = true;
-    params->preBuffer_ = SurfaceBuffer::Create();
+    params->RSRenderParams::baseInfo_.isOnTheTree = false;
+    params->hwcInfo_.isHardwareEnabled = true;
+    params->hwcInfo_.isLastFrameHardwareEnabled = true;
+    params->bufferInfo_.preBuffer = SurfaceBuffer::Create();
     instance.ReleaseSelfDrawingNodeBuffer();
     ASSERT_EQ(params->GetPreBuffer(), nullptr);
 
     RSHardwareThread::Instance().delayTime_ = 1;
     instance.ReleaseSelfDrawingNodeBuffer();
-    params->isHardwareEnabled_ = true;
+    params->hwcInfo_.isHardwareEnabled = true;
     params->layerCreated_ = true;
     instance.ReleaseSelfDrawingNodeBuffer();
-    EXPECT_TRUE(params->isHardwareEnabled_);
+    EXPECT_TRUE(params->hwcInfo_.isHardwareEnabled);
 }
 
 /**

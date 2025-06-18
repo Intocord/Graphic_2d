@@ -78,9 +78,9 @@ HWTEST_F(RSUniRenderUtilDirtyRegionTest, MergeDirtyHistoryInVirtual002, Function
     auto node = std::make_shared<RSSurfaceRenderNode>(nodeId++);
     auto drawable = std::make_shared<DrawableV2::RSSurfaceRenderNodeDrawable>(node);
     auto drawableParam = std::make_unique<RSSurfaceRenderParams>(drawable->nodeId_);
-    drawableParam->isMainWindowType_ = false;
-    drawableParam->isLeashWindow_ = false;
-    drawableParam->isAppWindow_ = true;
+    drawableParam->baseInfo_.windowInfo.isMainWindow = false;
+    drawableParam->baseInfo_.windowInfo.isLeashWindow = false;
+    drawableParam->baseInfo_.windowInfo.isAppWindow = true;
     drawable->renderParams_ = std::move(drawableParam);
     displayNodeDrawableParam->allMainAndLeashSurfaceDrawables_.push_back(nullptr);
     displayNodeDrawableParam->allMainAndLeashSurfaceDrawables_.push_back(drawable);
@@ -104,9 +104,9 @@ HWTEST_F(RSUniRenderUtilDirtyRegionTest, MergeDirtyHistoryInVirtual003, Function
     auto node = std::make_shared<RSSurfaceRenderNode>(nodeId++);
     auto drawable = std::make_shared<DrawableV2::RSSurfaceRenderNodeDrawable>(node);
     auto drawableParam = std::make_unique<RSSurfaceRenderParams>(drawable->nodeId_);
-    drawableParam->isMainWindowType_ = false;
-    drawableParam->isLeashWindow_ = false;
-    drawableParam->isAppWindow_ = false;
+    drawableParam->baseInfo_.windowInfo.isMainWindow = false;
+    drawableParam->baseInfo_.windowInfo.isLeashWindow = false;
+    drawableParam->baseInfo_.windowInfo.isAppWindow = false;
     drawable->renderParams_ = std::move(drawableParam);
     displayNodeDrawableParam->allMainAndLeashSurfaceDrawables_.push_back(drawable);
     displayNodeDrawable.renderParams_ = std::move(displayNodeDrawableParam);
@@ -130,9 +130,9 @@ HWTEST_F(RSUniRenderUtilDirtyRegionTest, MergeVisibleDirtyRegionInVirtualTest001
     auto node = std::make_shared<RSSurfaceRenderNode>(nodeId);
     auto drawable = std::make_shared<DrawableV2::RSSurfaceRenderNodeDrawable>(node);
     auto param = std::make_unique<RSSurfaceRenderParams>(drawable->nodeId_);
-    param->isMainWindowType_ = false;
-    param->isLeashWindow_ = false;
-    param->isAppWindow_ = true;
+    param->baseInfo_.windowInfo.isMainWindow = false;
+    param->baseInfo_.windowInfo.isLeashWindow = false;
+    param->baseInfo_.windowInfo.isAppWindow = true;
     drawable->renderParams_ = std::move(param);
     allSurfaceNodeDrawables.push_back(nullptr);
     allSurfaceNodeDrawables.push_back(drawable);
@@ -157,9 +157,9 @@ HWTEST_F(RSUniRenderUtilDirtyRegionTest, MergeVisibleDirtyRegionInVirtualTest002
     auto node = std::make_shared<RSSurfaceRenderNode>(nodeId);
     auto drawable = std::make_shared<DrawableV2::RSSurfaceRenderNodeDrawable>(node);
     auto param = std::make_unique<RSSurfaceRenderParams>(drawable->nodeId_);
-    param->isMainWindowType_ = false;
-    param->isLeashWindow_ = false;
-    param->isAppWindow_ = false;
+    param->baseInfo_.windowInfo.isMainWindow = false;
+    param->baseInfo_.windowInfo.isLeashWindow = false;
+    param->baseInfo_.windowInfo.isAppWindow = false;
     drawable->renderParams_ = std::move(param);
     allSurfaceNodeDrawables.push_back(drawable);
     RSUniRenderUtil::MergeVisibleDirtyRegionInVirtual(allSurfaceNodeDrawables, *displayNodeDrawableParam);
@@ -266,9 +266,9 @@ HWTEST_F(RSUniRenderUtilDirtyRegionTest, MergeVisibleDirtyRegionTest001, Functio
     ASSERT_NE(drawable, nullptr);
     auto param = std::make_unique<RSSurfaceRenderParams>(id);
     ASSERT_NE(param, nullptr);
-    param->isMainWindowType_ = false;
-    param->isLeashWindow_ = false;
-    param->isAppWindow_ = true;
+    param->baseInfo_.windowInfo.isMainWindow = false;
+    param->baseInfo_.windowInfo.isLeashWindow = false;
+    param->baseInfo_.windowInfo.isAppWindow = true;
     drawable->renderParams_ = std::move(param);
 
     auto surfaceDrawable =
@@ -322,9 +322,9 @@ HWTEST_F(RSUniRenderUtilDirtyRegionTest, MergeVisibleDirtyRegionTest003, Functio
     ASSERT_NE(drawable, nullptr);
     auto param = std::make_unique<RSSurfaceRenderParams>(id);
     ASSERT_NE(param, nullptr);
-    param->isMainWindowType_ = false;
-    param->isLeashWindow_ = false;
-    param->isAppWindow_ = false;
+    param->baseInfo_.windowInfo.isMainWindow = false;
+    param->baseInfo_.windowInfo.isLeashWindow = false;
+    param->baseInfo_.windowInfo.isAppWindow = false;
     drawable->renderParams_ = std::move(param);
 
     auto surfaceDrawable =
@@ -381,9 +381,9 @@ HWTEST_F(RSUniRenderUtilDirtyRegionTest, MergeVisibleAdvancedDirtyRegionTest001,
     ASSERT_NE(drawable, nullptr);
     auto param = std::make_unique<RSSurfaceRenderParams>(id);
     ASSERT_NE(param, nullptr);
-    param->isMainWindowType_ = false;
-    param->isLeashWindow_ = false;
-    param->isAppWindow_ = true;
+    param->baseInfo_.windowInfo.isMainWindow = false;
+    param->baseInfo_.windowInfo.isLeashWindow = false;
+    param->baseInfo_.windowInfo.isAppWindow = true;
     drawable->renderParams_ = std::move(param);
 
     auto surfaceDrawable =
@@ -435,9 +435,9 @@ HWTEST_F(RSUniRenderUtilDirtyRegionTest, MergeVisibleAdvancedDirtyRegionTest003,
     ASSERT_NE(drawable, nullptr);
     auto param = std::make_unique<RSSurfaceRenderParams>(id);
     ASSERT_NE(param, nullptr);
-    param->isMainWindowType_ = false;
-    param->isLeashWindow_ = false;
-    param->isAppWindow_ = false;
+    param->baseInfo_.windowInfo.isMainWindow = false;
+    param->baseInfo_.windowInfo.isLeashWindow = false;
+    param->baseInfo_.windowInfo.isAppWindow = false;
     drawable->renderParams_ = std::move(param);
 
     auto surfaceDrawable =
@@ -466,7 +466,7 @@ HWTEST_F(RSUniRenderUtilDirtyRegionTest, SetDrawRegionForQuickRejectTest001, Fun
     Occlusion::Region testRegion(DEFAULT_RECT1);
     auto param = std::make_unique<RSSurfaceRenderParams>(id);
     ASSERT_NE(param, nullptr);
-    param->isMainWindowType_ = false;
+    param->baseInfo_.windowInfo.isMainWindow = false;
     drawable->renderParams_ = std::move(param);
 
     auto surfaceDrawable =
@@ -494,7 +494,7 @@ HWTEST_F(RSUniRenderUtilDirtyRegionTest, SetDrawRegionForQuickRejectTest002, Fun
     Occlusion::Region testRegion(DEFAULT_RECT1);
     auto param = std::make_unique<RSSurfaceRenderParams>(id);
     ASSERT_NE(param, nullptr);
-    param->isMainWindowType_ = true;
+    param->baseInfo_.windowInfo.isMainWindow = true;
     drawable->renderParams_ = std::move(param);
 
     auto surfaceDrawable =
@@ -547,7 +547,7 @@ HWTEST_F(RSUniRenderUtilDirtyRegionTest, SetDrawRegionForQuickRejectTest004, Fun
     Occlusion::Region testRegion(DEFAULT_RECT1);
     auto param = std::make_unique<RSSurfaceRenderParams>(id);
     ASSERT_NE(param, nullptr);
-    param->isMainWindowType_ = true;
+    param->baseInfo_.windowInfo.isMainWindow = true;
     drawable->renderParams_ = std::move(param);
 
     auto surfaceDrawable =
@@ -575,9 +575,9 @@ HWTEST_F(RSUniRenderUtilDirtyRegionTest, MergeVisibleDirtyRegionInVirtualTest004
     auto node = std::make_shared<RSSurfaceRenderNode>(nodeId);
     auto drawable = std::make_shared<DrawableV2::RSSurfaceRenderNodeDrawable>(node);
     auto param = std::make_unique<RSSurfaceRenderParams>(drawable->nodeId_);
-    param->isMainWindowType_ = false;
-    param->isLeashWindow_ = false;
-    param->isAppWindow_ = true;
+    param->baseInfo_.windowInfo.isMainWindow = false;
+    param->baseInfo_.windowInfo.isLeashWindow = false;
+    param->baseInfo_.windowInfo.isAppWindow = true;
     drawable->renderParams_ = std::move(param);
     allSurfaceNodeDrawables.push_back(nullptr);
     allSurfaceNodeDrawables.push_back(drawable);
@@ -601,9 +601,9 @@ HWTEST_F(RSUniRenderUtilDirtyRegionTest, MergeVisibleDirtyRegionInVirtualTest005
     auto node = std::make_shared<RSSurfaceRenderNode>(nodeId);
     auto drawable = std::make_shared<DrawableV2::RSSurfaceRenderNodeDrawable>(node);
     auto param = std::make_unique<RSSurfaceRenderParams>(drawable->nodeId_);
-    param->isMainWindowType_ = false;
-    param->isLeashWindow_ = false;
-    param->isAppWindow_ = false;
+    param->baseInfo_.windowInfo.isMainWindow = false;
+    param->baseInfo_.windowInfo.isLeashWindow = false;
+    param->baseInfo_.windowInfo.isAppWindow = false;
     drawable->renderParams_ = std::move(param);
     allSurfaceNodeDrawables.push_back(drawable);
     RSUniRenderUtil::MergeVisibleDirtyRegionInVirtual(allSurfaceNodeDrawables, *displayNodeDrawableParam, true);
@@ -661,9 +661,9 @@ HWTEST_F(RSUniRenderUtilDirtyRegionTest, MergeDirtyHistoryInVirtual005, Function
     auto node = std::make_shared<RSSurfaceRenderNode>(nodeId++);
     auto drawable = std::make_shared<DrawableV2::RSSurfaceRenderNodeDrawable>(node);
     auto drawableParam = std::make_unique<RSSurfaceRenderParams>(drawable->nodeId_);
-    drawableParam->isMainWindowType_ = false;
-    drawableParam->isLeashWindow_ = false;
-    drawableParam->isAppWindow_ = true;
+    drawableParam->baseInfo_.windowInfo.isMainWindow = false;
+    drawableParam->baseInfo_.windowInfo.isLeashWindow = false;
+    drawableParam->baseInfo_.windowInfo.isAppWindow = true;
     drawable->renderParams_ = std::move(drawableParam);
     displayNodeDrawableParam->allMainAndLeashSurfaceDrawables_.push_back(nullptr);
     displayNodeDrawableParam->allMainAndLeashSurfaceDrawables_.push_back(drawable);
@@ -690,9 +690,9 @@ HWTEST_F(RSUniRenderUtilDirtyRegionTest, MergeDirtyHistoryInVirtual006, Function
     auto node = std::make_shared<RSSurfaceRenderNode>(nodeId++);
     auto drawable = std::make_shared<DrawableV2::RSSurfaceRenderNodeDrawable>(node);
     auto drawableParam = std::make_unique<RSSurfaceRenderParams>(drawable->nodeId_);
-    drawableParam->isMainWindowType_ = false;
-    drawableParam->isLeashWindow_ = false;
-    drawableParam->isAppWindow_ = false;
+    drawableParam->baseInfo_.windowInfo.isMainWindow = false;
+    drawableParam->baseInfo_.windowInfo.isLeashWindow = false;
+    drawableParam->baseInfo_.windowInfo.isAppWindow = false;
     drawable->renderParams_ = std::move(drawableParam);
     displayNodeDrawableParam->allMainAndLeashSurfaceDrawables_.push_back(drawable);
     displayNodeDrawable.renderParams_ = std::move(displayNodeDrawableParam);
