@@ -38,7 +38,7 @@
 #include "common/rs_common_def.h"
 #include "feature/dirty/rs_uni_dirty_compute_util.h"
 #include "pipeline/render_thread/rs_uni_render_util.h"
-#include "params/rs_display_render_params.h"
+#include "params/rs_screen_render_params.h"
 #include "pipeline/main_thread/rs_main_thread.h"
 #include "pipeline/rs_render_node_gc.h"
 #include "pipeline/main_thread/rs_render_service_connection.h"
@@ -172,7 +172,7 @@ void RSProfiler::SetDirtyRegion(const Occlusion::Region& dirtyRegion)
         return;
     }
     // the following logic calcuate the percentage of dirtyRegion
-    auto params = static_cast<RSDisplayRenderParams*>(displayNode->GetRenderParams().get());
+    auto params = static_cast<RSScreenRenderParams*>(displayNode->GetRenderParams().get());
     if (!params) {
         return;
     }

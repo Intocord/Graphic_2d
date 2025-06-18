@@ -22,7 +22,7 @@
 
 #include "drawable/rs_render_node_drawable.h"
 #include "drawable/rs_surface_render_node_drawable.h"
-#include "params/rs_display_render_params.h"
+#include "params/rs_screen_render_params.h"
 #include "params/rs_surface_render_params.h"
 #include "platform/common/rs_log.h"
 #include "screen_manager/rs_screen_manager.h"
@@ -385,7 +385,7 @@ void RSDirtyRectsDfx::DrawSurfaceOpaqueRegionForDFX(RSPaintFilterCanvas& canvas,
     if (!displayParams_) {
         return;
     }
-    auto params = static_cast<RSDisplayRenderParams*>(displayParams_.get());
+    auto params = static_cast<RSScreenRenderParams*>(displayParams_.get());
     if (surfaceParams.IsFirstLevelCrossNode() && !params->IsFirstVisitCrossNodeDisplay()) {
         return;
     }

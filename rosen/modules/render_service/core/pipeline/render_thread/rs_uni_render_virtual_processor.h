@@ -45,9 +45,10 @@ public:
     RSUniRenderVirtualProcessor() = default;
     ~RSUniRenderVirtualProcessor() noexcept override = default;
 
-    bool InitForRenderThread(DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable, ScreenId mirroredId,
+    bool InitForRenderThread(DrawableV2::RSScreenRenderNodeDrawable& screenDrawable,
         std::shared_ptr<RSBaseRenderEngine> renderEngine) override;
-    void ProcessDisplaySurfaceForRenderThread(DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable) override;
+    bool UpdateMirrorInfo(DrawableV2::RSLogicalDisplayRenderNodeDrawable& displayDrawable) override;
+    void ProcessScreenSurfaceForRenderThread(DrawableV2::RSScreenRenderNodeDrawable& screenDrawable) override;
     void ProcessSurface(RSSurfaceRenderNode& node) override;
     void ProcessRcdSurface(RSRcdSurfaceRenderNode& node) override;
     void PostProcess() override;
@@ -80,10 +81,10 @@ public:
     int32_t GetBufferAge() const;
     // when virtual screen partial refresh closed, use this function to reset RoiRegion in buffer
     GSError SetRoiRegionToCodec(const std::vector<RectI>& damageRegion);
-    bool RequestVirtualFrame(DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable);
-    void CalculateTransform(DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable);
+    bool RequestVirtualFrame(DrawableV2::RSScreenRenderNodeDrawable& screenDrawable);
+    void CalculateTransform(ScreenRotation rotation);
     void ScaleMirrorIfNeed(const ScreenRotation angle, RSPaintFilterCanvas& canvas);
-    void ProcessVirtualDisplaySurface(DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable);
+    void ProcessVirtualDisplaySurface(DrawableV2::RSScreenRenderNodeDrawable& screenDrawable);
     void CanvasClipRegionForUniscaleMode(const Drawing::Matrix& visibleClipRectMatrix = Drawing::Matrix(),
         const ScreenInfo& mainScreenInfo = ScreenInfo());
     void ProcessCacheImage(Drawing::Image& cacheImage);
@@ -95,8 +96,8 @@ public:
     {
         return drawMirrorCopy_;
     }
+    void CanvasInit(DrawableV2::RSLogicalDisplayRenderNodeDrawable& screenDrawable);
 private:
-    void CanvasInit(DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable);
     void OriginScreenRotation(ScreenRotation screenRotation, float width, float height);
     bool EnableVisibleRect();
     bool EnableSlrScale();
@@ -111,7 +112,6 @@ private:
     std::unique_ptr<RSRenderFrame> renderFrame_;
     std::shared_ptr<RSPaintFilterCanvas> canvas_;
     bool forceCPU_ = false;
-    bool isExpand_ = false;
     float mirrorWidth_ = 0.f;
     float mirrorHeight_ = 0.f;
     float mainWidth_ = 0.f;

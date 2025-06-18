@@ -26,10 +26,10 @@
 #include "screen_manager/rs_screen_info.h"
 #include "pipeline/rs_surface_render_node.h"
 namespace OHOS::Rosen {
-class RSB_EXPORT RSDisplayRenderParams : public RSRenderParams {
+class RSB_EXPORT RSScreenRenderParams : public RSRenderParams {
 public:
-    explicit RSDisplayRenderParams(NodeId id);
-    ~RSDisplayRenderParams() override = default;
+    explicit RSScreenRenderParams(NodeId id);
+    ~RSScreenRenderParams() override = default;
 
     void OnSync(const std::unique_ptr<RSRenderParams>& target) override;
 

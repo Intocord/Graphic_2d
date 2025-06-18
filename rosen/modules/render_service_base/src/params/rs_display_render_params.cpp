@@ -13,36 +13,36 @@
  * limitations under the License.
  */
 
-#include "params/rs_display_render_params.h"
+#include "params/rs_screen_render_params.h"
 
 #include "platform/common/rs_log.h"
 namespace OHOS::Rosen {
 using RSRenderNodeDrawableAdapterSharedPtr = DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr;
-RSDisplayRenderParams::RSDisplayRenderParams(NodeId id) : RSRenderParams(id) {}
+RSScreenRenderParams::RSScreenRenderParams(NodeId id) : RSRenderParams(id) {}
 
-std::vector<RSBaseRenderNode::SharedPtr>& RSDisplayRenderParams::GetAllMainAndLeashSurfaces()
+std::vector<RSBaseRenderNode::SharedPtr>& RSScreenRenderParams::GetAllMainAndLeashSurfaces()
 {
     return allMainAndLeashSurfaces_;
 }
 
-std::vector<RSRenderNodeDrawableAdapterSharedPtr>& RSDisplayRenderParams::GetAllMainAndLeashSurfaceDrawables()
+std::vector<RSRenderNodeDrawableAdapterSharedPtr>& RSScreenRenderParams::GetAllMainAndLeashSurfaceDrawables()
 {
     return allMainAndLeashSurfaceDrawables_;
 }
 
-void RSDisplayRenderParams::SetAllMainAndLeashSurfaces(
+void RSScreenRenderParams::SetAllMainAndLeashSurfaces(
     std::vector<RSBaseRenderNode::SharedPtr>& allMainAndLeashSurfaces)
 {
     std::swap(allMainAndLeashSurfaces_, allMainAndLeashSurfaces);
 }
 
-void RSDisplayRenderParams::SetAllMainAndLeashSurfaceDrawables(
+void RSScreenRenderParams::SetAllMainAndLeashSurfaceDrawables(
     std::vector<RSRenderNodeDrawableAdapterSharedPtr>& allMainAndLeashSurfaceDrawables)
 {
     std::swap(allMainAndLeashSurfaceDrawables_, allMainAndLeashSurfaceDrawables);
 }
 
-void RSDisplayRenderParams::SetMainAndLeashSurfaceDirty(bool isDirty)
+void RSScreenRenderParams::SetMainAndLeashSurfaceDirty(bool isDirty)
 {
     if (isMainAndLeashSurfaceDirty_ == isDirty) {
         return;
@@ -51,17 +51,17 @@ void RSDisplayRenderParams::SetMainAndLeashSurfaceDirty(bool isDirty)
     needSync_ = true;
 }
 
-const std::vector<Occlusion::Rect>& RSDisplayRenderParams::GetTopSurfaceOpaqueRects() const
+const std::vector<Occlusion::Rect>& RSScreenRenderParams::GetTopSurfaceOpaqueRects() const
 {
     return topSurfaceOpaqueRects_;
 }
 
-bool RSDisplayRenderParams::GetMainAndLeashSurfaceDirty() const
+bool RSScreenRenderParams::GetMainAndLeashSurfaceDirty() const
 {
     return isMainAndLeashSurfaceDirty_;
 }
 
-void RSDisplayRenderParams::SetNeedForceUpdateHwcNodes(bool needForceUpdateHwcNodes)
+void RSScreenRenderParams::SetNeedForceUpdateHwcNodes(bool needForceUpdateHwcNodes)
 {
     if (needForceUpdateHwcNodes_ == needForceUpdateHwcNodes) {
         return;
@@ -70,12 +70,12 @@ void RSDisplayRenderParams::SetNeedForceUpdateHwcNodes(bool needForceUpdateHwcNo
     needSync_ = true;
 }
 
-bool RSDisplayRenderParams::GetNeedForceUpdateHwcNodes() const
+bool RSScreenRenderParams::GetNeedForceUpdateHwcNodes() const
 {
     return needForceUpdateHwcNodes_;
 }
 
-void RSDisplayRenderParams::SetRotationChanged(bool changed)
+void RSScreenRenderParams::SetRotationChanged(bool changed)
 {
     if (isRotationChanged_ == changed) {
         return;
@@ -84,23 +84,23 @@ void RSDisplayRenderParams::SetRotationChanged(bool changed)
     needSync_ = true;
 }
 
-void RSDisplayRenderParams::SetGlobalZOrder(float zOrder)
+void RSScreenRenderParams::SetGlobalZOrder(float zOrder)
 {
     zOrder_ = zOrder;
     needSync_ = true;
 }
 
-float RSDisplayRenderParams::GetGlobalZOrder() const
+float RSScreenRenderParams::GetGlobalZOrder() const
 {
     return zOrder_;
 }
 
-bool RSDisplayRenderParams::IsRotationChanged() const
+bool RSScreenRenderParams::IsRotationChanged() const
 {
     return isRotationChanged_;
 }
 
-void RSDisplayRenderParams::SetFingerprint(bool hasFingerprint)
+void RSScreenRenderParams::SetFingerprint(bool hasFingerprint)
 {
     if (hasFingerprint_ == hasFingerprint) {
         return;
@@ -109,12 +109,12 @@ void RSDisplayRenderParams::SetFingerprint(bool hasFingerprint)
     needSync_ = true;
 }
 
-bool RSDisplayRenderParams::GetFingerprint()
+bool RSScreenRenderParams::GetFingerprint()
 {
     return hasFingerprint_;
 }
 
-void RSDisplayRenderParams::SetHDRPresent(bool hasHdrPresent)
+void RSScreenRenderParams::SetHDRPresent(bool hasHdrPresent)
 {
     if (hasHdrPresent_ == hasHdrPresent) {
         return;
@@ -123,12 +123,12 @@ void RSDisplayRenderParams::SetHDRPresent(bool hasHdrPresent)
     needSync_ = true;
 }
 
-bool RSDisplayRenderParams::GetHDRPresent() const
+bool RSScreenRenderParams::GetHDRPresent() const
 {
     return hasHdrPresent_;
 }
 
-void RSDisplayRenderParams::SetHDRStatusChanged(bool isHDRStatusChanged)
+void RSScreenRenderParams::SetHDRStatusChanged(bool isHDRStatusChanged)
 {
     if (isHDRStatusChanged_ == isHDRStatusChanged) {
         return;
@@ -137,12 +137,12 @@ void RSDisplayRenderParams::SetHDRStatusChanged(bool isHDRStatusChanged)
     needSync_ = true;
 }
 
-bool RSDisplayRenderParams::IsHDRStatusChanged() const
+bool RSScreenRenderParams::IsHDRStatusChanged() const
 {
     return isHDRStatusChanged_;
 }
 
-void RSDisplayRenderParams::SetBrightnessRatio (float brightnessRatio)
+void RSScreenRenderParams::SetBrightnessRatio (float brightnessRatio)
 {
     if (ROSEN_EQ(brightnessRatio_, brightnessRatio)) {
         return;
@@ -151,12 +151,12 @@ void RSDisplayRenderParams::SetBrightnessRatio (float brightnessRatio)
     needSync_ = true;
 }
 
-float RSDisplayRenderParams::GetBrightnessRatio() const
+float RSScreenRenderParams::GetBrightnessRatio() const
 {
     return brightnessRatio_;
 }
 
-void RSDisplayRenderParams::SetNewColorSpace(const GraphicColorGamut& newColorSpace)
+void RSScreenRenderParams::SetNewColorSpace(const GraphicColorGamut& newColorSpace)
 {
     if (newColorSpace_ == newColorSpace) {
         return;
@@ -165,12 +165,12 @@ void RSDisplayRenderParams::SetNewColorSpace(const GraphicColorGamut& newColorSp
     newColorSpace_ = newColorSpace;
 }
 
-GraphicColorGamut RSDisplayRenderParams::GetNewColorSpace() const
+GraphicColorGamut RSScreenRenderParams::GetNewColorSpace() const
 {
     return newColorSpace_;
 }
 
-void RSDisplayRenderParams::SetNewPixelFormat(const GraphicPixelFormat& newPixelFormat)
+void RSScreenRenderParams::SetNewPixelFormat(const GraphicPixelFormat& newPixelFormat)
 {
     if (newPixelFormat_ == newPixelFormat) {
         return;
@@ -179,12 +179,12 @@ void RSDisplayRenderParams::SetNewPixelFormat(const GraphicPixelFormat& newPixel
     newPixelFormat_ = newPixelFormat;
 }
 
-GraphicPixelFormat RSDisplayRenderParams::GetNewPixelFormat() const
+GraphicPixelFormat RSScreenRenderParams::GetNewPixelFormat() const
 {
     return newPixelFormat_;
 }
 
-void RSDisplayRenderParams::SetZoomed(bool isZoomed)
+void RSScreenRenderParams::SetZoomed(bool isZoomed)
 {
     if (isZoomed_ == isZoomed) {
         return;
@@ -193,12 +193,12 @@ void RSDisplayRenderParams::SetZoomed(bool isZoomed)
     isZoomed_ = isZoomed;
 }
 
-bool RSDisplayRenderParams::GetZoomed() const
+bool RSScreenRenderParams::GetZoomed() const
 {
     return isZoomed_;
 }
 
-void RSDisplayRenderParams::SetHasMirrorDisplay(bool hasMirrorDisplay)
+void RSScreenRenderParams::SetHasMirrorDisplay(bool hasMirrorDisplay)
 {
     if (hasMirrorDisplay_ == hasMirrorDisplay) {
         return;
@@ -207,12 +207,12 @@ void RSDisplayRenderParams::SetHasMirrorDisplay(bool hasMirrorDisplay)
     hasMirrorDisplay_ = hasMirrorDisplay;
 }
 
-bool RSDisplayRenderParams::HasMirrorDisplay() const
+bool RSScreenRenderParams::HasMirrorDisplay() const
 {
     return hasMirrorDisplay_;
 }
 
-void RSDisplayRenderParams::SetTargetSurfaceRenderNodeDrawable(
+void RSScreenRenderParams::SetTargetSurfaceRenderNodeDrawable(
     DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr drawable)
 {
     if (ROSEN_EQ(targetSurfaceRenderNodeDrawable_, drawable)) {
@@ -222,16 +222,16 @@ void RSDisplayRenderParams::SetTargetSurfaceRenderNodeDrawable(
     needSync_ = true;
 }
 
-DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr RSDisplayRenderParams::GetTargetSurfaceRenderNodeDrawable() const
+DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr RSScreenRenderParams::GetTargetSurfaceRenderNodeDrawable() const
 {
     return targetSurfaceRenderNodeDrawable_;
 }
 
-void RSDisplayRenderParams::OnSync(const std::unique_ptr<RSRenderParams>& target)
+void RSScreenRenderParams::OnSync(const std::unique_ptr<RSRenderParams>& target)
 {
-    auto targetDisplayParams = static_cast<RSDisplayRenderParams*>(target.get());
+    auto targetDisplayParams = static_cast<RSScreenRenderParams*>(target.get());
     if (targetDisplayParams == nullptr) {
-        RS_LOGE("RSDisplayRenderParams::OnSync targetDisplayParams is nullptr");
+        RS_LOGE("RSScreenRenderParams::OnSync targetDisplayParams is nullptr");
         return;
     }
     allMainAndLeashSurfaceDrawables_.clear();
@@ -284,9 +284,9 @@ void RSDisplayRenderParams::OnSync(const std::unique_ptr<RSRenderParams>& target
     RSRenderParams::OnSync(target);
 }
 
-std::string RSDisplayRenderParams::ToString() const
+std::string RSScreenRenderParams::ToString() const
 {
-    std::string ret = RSRenderParams::ToString() + ", RSDisplayRenderParams: {";
+    std::string ret = RSRenderParams::ToString() + ", RSScreenRenderParams: {";
     ret += RENDER_BASIC_PARAM_TO_STRING(offsetX_);
     ret += RENDER_BASIC_PARAM_TO_STRING(offsetY_);
     ret += RENDER_BASIC_PARAM_TO_STRING(int(nodeRotation_));
@@ -301,12 +301,12 @@ std::string RSDisplayRenderParams::ToString() const
     return ret;
 }
 
-DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr RSDisplayRenderParams::GetMirrorSourceDrawable()
+DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr RSScreenRenderParams::GetMirrorSourceDrawable()
 {
     return mirrorSourceDrawable_;
 }
 
-bool RSDisplayRenderParams::HasCaptureWindow() const
+bool RSScreenRenderParams::HasCaptureWindow() const
 {
     bool hasCaptureWindow = false;
     auto iter = hasCaptureWindow_.find(screenId_);
@@ -316,7 +316,7 @@ bool RSDisplayRenderParams::HasCaptureWindow() const
     return hasCaptureWindow;
 }
 
-void RSDisplayRenderParams::SetNeedOffscreen(bool needOffscreen)
+void RSScreenRenderParams::SetNeedOffscreen(bool needOffscreen)
 {
     if (needOffscreen_ == needOffscreen) {
         return;
@@ -325,7 +325,7 @@ void RSDisplayRenderParams::SetNeedOffscreen(bool needOffscreen)
     needSync_ = true;
 }
 
-bool RSDisplayRenderParams::GetNeedOffscreen() const
+bool RSScreenRenderParams::GetNeedOffscreen() const
 {
     return needOffscreen_;
 }

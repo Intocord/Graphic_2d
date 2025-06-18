@@ -12,14 +12,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#include "drawable/rs_display_render_node_drawable.h"
+#include "drawable/rs_screen_render_node_drawable.h"
 
 #include "gtest/gtest.h"
 #include "limit_number.h"
 #include "foundation/graphic/graphic_2d/rosen/test/render_service/render_service/unittest/pipeline/rs_test_util.h"
 
-#include "drawable/rs_display_render_node_drawable.h"
-#include "params/rs_display_render_params.h"
+#include "drawable/rs_screen_render_node_drawable.h"
+#include "params/rs_screen_render_params.h"
 #include "feature/round_corner_display/rs_rcd_surface_render_node.h"
 #include "feature/round_corner_display/rs_rcd_surface_render_node_drawable.h"
 #include "pipeline/render_thread/rs_uni_render_engine.h"
@@ -171,7 +171,7 @@ HWTEST(RSUniRenderProcessorTest, CreateLayerTest, TestSize.Level1)
 
 /**
  * @tc.name: ProcessDisplaySurfaceTest
- * @tc.desc: Verify function ProcessDisplaySurface
+ * @tc.desc: Verify function ProcessScreenSurface
  * @tc.type:FUNC
  * @tc.require:issuesI9KRF1
  */
@@ -184,7 +184,7 @@ HWTEST(RSUniRenderProcessorTest, ProcessDisplaySurfaceTest, TestSize.Level1)
     constexpr NodeId nodeId = TestSrc::limitNumber::Uint64[0];
     RSDisplayNodeConfig config;
     RSDisplayRenderNode node(nodeId, config);
-    renderProcessor->ProcessDisplaySurface(node);
+    renderProcessor->ProcessScreenSurface(node);
     EXPECT_FALSE(renderProcessor->uniComposerAdapter_->CreateLayer(node));
 }
 
@@ -223,7 +223,7 @@ HWTEST(RSUniRenderProcessorTest, InitForRenderThread001, TestSize.Level1)
     }
     NodeId nodeId = 1;
     auto node = std::make_shared<RSRenderNode>(nodeId);
-    DrawableV2::RSDisplayRenderNodeDrawable drawable(node);
+    DrawableV2::RSScreenRenderNodeDrawable drawable(node);
     drawable.renderParams_ = std::make_unique<RSRenderParams>(nodeId);
     ASSERT_NE(drawable.renderParams_, nullptr);
     ScreenId mirroredId = 1;
@@ -247,7 +247,7 @@ HWTEST(RSUniRenderProcessorTest, InitForRenderThread002, TestSize.Level1)
 
     NodeId nodeId = 1;
     auto node = std::make_shared<RSRenderNode>(nodeId);
-    DrawableV2::RSDisplayRenderNodeDrawable drawable(node);
+    DrawableV2::RSScreenRenderNodeDrawable drawable(node);
     drawable.renderParams_ = nullptr;
     ASSERT_EQ(drawable.renderParams_, nullptr);
     ScreenId mirroredId = 1;
@@ -261,7 +261,7 @@ HWTEST(RSUniRenderProcessorTest, InitForRenderThread002, TestSize.Level1)
 
 /**
  * @tc.name: ProcessDisplaySurfaceForRenderThread001
- * @tc.desc: Test RSUniRenderProcessorTest.ProcessDisplaySurfaceForRenderThread when layer is nullptr
+ * @tc.desc: Test RSUniRenderProcessorTest.ProcessScreenSurfaceForRenderThread when layer is nullptr
  * @tc.type:FUNC
  * @tc.require: issueIAJ1RT
  */
@@ -272,16 +272,16 @@ HWTEST(RSUniRenderProcessorTest, ProcessDisplaySurfaceForRenderThread001, TestSi
     }
     NodeId nodeId = 1;
     auto node = std::make_shared<RSRenderNode>(nodeId);
-    DrawableV2::RSDisplayRenderNodeDrawable drawable(node);
+    DrawableV2::RSScreenRenderNodeDrawable drawable(node);
     
     auto renderProcessor = std::make_shared<RSUniRenderProcessor>();
     ASSERT_NE(renderProcessor, nullptr);
-    renderProcessor->ProcessDisplaySurfaceForRenderThread(drawable);
+    renderProcessor->ProcessScreenSurfaceForRenderThread(drawable);
 }
 
 /**
  * @tc.name: ProcessDisplaySurfaceForRenderThread002
- * @tc.desc: Test RSUniRenderProcessorTest.ProcessDisplaySurfaceForRenderThread when params is nullptr
+ * @tc.desc: Test RSUniRenderProcessorTest.ProcessScreenSurfaceForRenderThread when params is nullptr
  * @tc.type:FUNC
  * @tc.require: issueIAJ1RT
  */
@@ -292,19 +292,19 @@ HWTEST(RSUniRenderProcessorTest, ProcessDisplaySurfaceForRenderThread002, TestSi
     }
     NodeId nodeId = 1;
     auto node = std::make_shared<RSRenderNode>(nodeId);
-    DrawableV2::RSDisplayRenderNodeDrawable drawable(node);
+    DrawableV2::RSScreenRenderNodeDrawable drawable(node);
     drawable.renderParams_= nullptr;
     
     auto renderProcessor = std::make_shared<RSUniRenderProcessor>();
     ASSERT_NE(renderProcessor, nullptr);
     auto output = std::make_shared<HdiOutput>(1);
     renderProcessor->uniComposerAdapter_->output_ = output;
-    renderProcessor->ProcessDisplaySurfaceForRenderThread(drawable);
+    renderProcessor->ProcessScreenSurfaceForRenderThread(drawable);
 }
 
 /**
  * @tc.name: ProcessDisplaySurfaceForRenderThread003
- * @tc.desc: Test RSUniRenderProcessorTest.ProcessDisplaySurfaceForRenderThread when Fingerprint_ is false
+ * @tc.desc: Test RSUniRenderProcessorTest.ProcessScreenSurfaceForRenderThread when Fingerprint_ is false
  * @tc.type:FUNC
  * @tc.require: issueIAJ1RT
  */
@@ -315,7 +315,7 @@ HWTEST(RSUniRenderProcessorTest, ProcessDisplaySurfaceForRenderThread003, TestSi
     }
     NodeId nodeId = 1;
     auto node = std::make_shared<RSRenderNode>(nodeId);
-    DrawableV2::RSDisplayRenderNodeDrawable drawable(node);
+    DrawableV2::RSScreenRenderNodeDrawable drawable(node);
     drawable.renderParams_= std::make_unique<RSRenderParams>(0);
 
     auto renderProcessor = std::make_shared<RSUniRenderProcessor>();
@@ -323,12 +323,12 @@ HWTEST(RSUniRenderProcessorTest, ProcessDisplaySurfaceForRenderThread003, TestSi
     auto output = std::make_shared<HdiOutput>(1);
     ASSERT_NE(output, nullptr);
     renderProcessor->uniComposerAdapter_->output_ = output;
-    renderProcessor->ProcessDisplaySurfaceForRenderThread(drawable);
+    renderProcessor->ProcessScreenSurfaceForRenderThread(drawable);
 }
 
 /**
  * @tc.name: ProcessDisplaySurfaceForRenderThread004
- * @tc.desc: Test RSUniRenderProcessorTest.ProcessDisplaySurfaceForRenderThread when Fingerprint_ is true
+ * @tc.desc: Test RSUniRenderProcessorTest.ProcessScreenSurfaceForRenderThread when Fingerprint_ is true
  * @tc.type:FUNC
  * @tc.require: issueIAJ1RT
  */
@@ -339,7 +339,7 @@ HWTEST(RSUniRenderProcessorTest, ProcessDisplaySurfaceForRenderThread004, TestSi
     }
     NodeId nodeId = 1;
     auto node = std::make_shared<RSRenderNode>(nodeId);
-    DrawableV2::RSDisplayRenderNodeDrawable drawable(node);
+    DrawableV2::RSScreenRenderNodeDrawable drawable(node);
     drawable.renderParams_= std::make_unique<RSRenderParams>(0);
     drawable.renderParams_->SetFingerprint(true);
     drawable.surfaceHandler_ = std::make_shared<RSSurfaceHandler>(0);
@@ -350,7 +350,7 @@ HWTEST(RSUniRenderProcessorTest, ProcessDisplaySurfaceForRenderThread004, TestSi
     auto output = std::make_shared<HdiOutput>(1);
     ASSERT_NE(output, nullptr);
     renderProcessor->uniComposerAdapter_->output_ = output;
-    renderProcessor->ProcessDisplaySurfaceForRenderThread(drawable);
+    renderProcessor->ProcessScreenSurfaceForRenderThread(drawable);
 }
 
 /**
@@ -555,12 +555,12 @@ HWTEST(RSUniRenderProcessorTest, GetForceClientForDRM004, TestSize.Level1)
     RSDisplayNodeConfig config;
     NodeId id = 1;
     auto node = std::make_shared<RSDisplayRenderNode>(id, config);
-    std::shared_ptr<DrawableV2::RSDisplayRenderNodeDrawable> displayDrawable(
-        static_cast<DrawableV2::RSDisplayRenderNodeDrawable*>(
-        DrawableV2::RSDisplayRenderNodeDrawable::OnGenerate(node)));
+    std::shared_ptr<DrawableV2::RSScreenRenderNodeDrawable> displayDrawable(
+        static_cast<DrawableV2::RSScreenRenderNodeDrawable*>(
+        DrawableV2::RSScreenRenderNodeDrawable::OnGenerate(node)));
     ASSERT_NE(displayDrawable, nullptr);
     params.ancestorDisplayDrawable_ = displayDrawable;
-    displayDrawable->renderParams_ = std::make_unique<RSDisplayRenderParams>(id);
+    displayDrawable->renderParams_ = std::make_unique<RSScreenRenderParams>(id);
     ASSERT_NE(displayDrawable->GetRenderParams(), nullptr);
     ASSERT_FALSE(renderProcessor->GetForceClientForDRM(params));
 }
