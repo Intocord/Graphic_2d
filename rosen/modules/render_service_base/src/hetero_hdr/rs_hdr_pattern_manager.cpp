@@ -108,7 +108,8 @@ bool RSHDRPatternManager::MHCDlOpen()
         "mhc_gp_vulkan_task_submit"));
     g_graphPatternWait = reinterpret_cast<GPWaitFunc>(dlsym(g_mhc_libframeworkHandle, "mhc_gp_task_wait"));
     g_graphPatternGetVulkanWaitEvent = reinterpret_cast<GPGetGPUWaitEventFunc>(dlsym(g_mhc_libframeworkHandle, "mhc_gp_vulkan_task_get_wait_event"));
-    g_graphPatternGetVulkanNotifyEvent = reinterpret_cast<GPGetGPUNotifyEventFunc>(dlsym(g_mhc_libframeworkHandle, "mhc_gp_vulkan_task_get_notify_event"));
+    g_graphPatternGetVulkanNotifyEvent = reinterpret_cast<GPGetGPUNotifyEventFunc>(dlsym(g_mhc_libframeworkHandle,
+        "mhc_gp_vulkan_task_get_notify_event"));
     
     if (!g_getGraphPatternInstance || !g_graphPatternInit || !g_graphPatternDestroy || !g_graphPatternRequestEGraph\
         || !g_graphPatternReleaseEGraph || !g_graphPatternAnimationTaskSubmit || !g_graphPatternVulkanTaskSubmit\
