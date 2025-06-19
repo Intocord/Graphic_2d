@@ -1028,6 +1028,28 @@ void RSUniRenderUtil::DrawRectForDfx(RSPaintFilterCanvas& canvas, const RectI& r
     canvas.DetachBrush();
 }
 
+#ifdef RS_ENABLE_VK
+
+static std::vector<GrBackendSemaphore> RSUniRenderUtil::PrepareHdrSemaphoreVector(GrBackendSemaphore& backendSemaphore,
+    std::shared_ptr<Drawing::Surface>& surface)
+{
+    VkSemaphore notifySemaphore;
+    std::vector<GrBackendSemaphore> semphoreVec = {backendSemaphore};
+    std::vector<uint64_t> frameIdVec = RSHDRPatternManager::Instance().MHCGetFrameIdForGpuTask();
+    
+    for (auto frameId : frameIdVec) {
+        if (RSHDRVulkanTask::GetHTSNotifySemaphore(notifySemaphore, frameId)) {
+            GrBackendSemaphore htsSemaphore;
+            htsSemaphore.initVulkan(notifySemaphore);
+            semphoreVec.emplace_back(std::move(htsSemaphore));
+        }
+        RSHDRVulkanTask::InsertHTSWaitSemaphore(surface, frameId);
+    }
+
+    return semphoreVec;
+}
+#endif
+
 void RSUniRenderUtil::OptimizedFlushAndSubmit(std::shared_ptr<Drawing::Surface>& surface,
     Drawing::GPUContext* const grContext, bool optFenceWait)
 {
@@ -1064,18 +1086,8 @@ void RSUniRenderUtil::OptimizedFlushAndSubmit(std::shared_ptr<Drawing::Surface>&
         DestroySemaphoreInfo* destroyInfo =
             new DestroySemaphoreInfo(vkContext.vkDestroySemaphore, vkContext.GetDevice(), semaphore);
 
-        VkSemaphore notifySemaphore;
-        std::vector<GrBackendSemaphore> semphoreVec = {backendSemaphore};
-        std::vector<uint64_t> frameIdVec = RSHDRPatternManager::Instance().MHCGetFrameIdForGpuTask();
-        for (auto frameId : frameIdVec) {
-            if (RSHDRVulkanTask::GetHTSNotifySemaphore(notifySemaphore, frameId)) {
-                GrBackendSemaphore htsSemaphore;
-                htsSemaphore.initVulkan(notifySemaphore);
-                semphoreVec.emplace_back(std::move(htsSemaphore));
-            }
-            RSHDRVulkanTask::InsertHTSWaitSemaphore(surface, frameId);
-        }
- 
+        auto semphoreVec = PrepareHdrSemaphores(backendSemaphore, surface);
+
         Drawing::FlushInfo drawingFlushInfo;
         drawingFlushInfo.backendSurfaceAccess = true;
         drawingFlushInfo.numSemaphores = semphoreVec.size();
@@ -1087,8 +1099,10 @@ void RSUniRenderUtil::OptimizedFlushAndSubmit(std::shared_ptr<Drawing::Surface>&
         surface->Flush(&drawingFlushInfo);
         grContext->Submit();
         DestroySemaphoreInfo::DestroySemaphore(destroyInfo);
+        
+        std::vector<uint64_t> frameIdVec = RSHDRPatternManager::Instance().MHCGetFrameIdForGpuTask();
         for (auto frameId : frameIdVec) {
-            RsVulkanContext::GetSingleton().SubmitWaitEventToGPU(frameId);
+            RSHDRVulkanTask::SubmitWaitEventToGPU(frameId);
         }
     } else {
         surface->FlushAndSubmit(true);

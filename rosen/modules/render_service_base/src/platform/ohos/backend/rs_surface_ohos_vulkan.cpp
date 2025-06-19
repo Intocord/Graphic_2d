@@ -262,6 +262,52 @@ void RSSurfaceOhosVulkan::SetUiTimeStamp(const std::unique_ptr<RSSurfaceFrame>& 
 {
 }
 
+std::vector<GrBackendSemaphore> RSSurfaceOhosVulkan::PrepareHdrSemaphoreVector(
+    GrBackendSemaphore& backendSemaphore, DrawingSurface* drawingSurface)
+{
+    VkSemaphore notifySemaphore;
+    std::vector<GrBackendSemaphore> semphoreVec = {backendSemaphore};
+    std::vector<uint64_t> frameIdVec = RSHDRPatternManager::Instance().MHCGetFrameIdForGpuTask();
+    
+    for (auto frameId : frameIdVec) {
+        if (RsVulkanContext::GetSingleton().GetHTSNotifySemaphore(notifySemaphore, frameId)) {
+            GrBackendSemaphore htsSemaphore;
+            htsSemaphore.initVulkan(notifySemaphore);
+            semphoreVec.emplace_back(std::move(htsSemaphore));
+        }
+        RsVulkanContext::GetSingleton().InsertHTSWaitSemaphore(drawingSurface, frameId);
+    }
+    
+    return semphoreVec;
+}
+
+void RSSurfaceOhosVulkan::FlushAndSubmit(DrawingSurface* drawingSurface,
+    const std::vector<GrBackendSemaphore>& semphoreVec,
+    RsVulkanInterface::CallbackSemaphoreInfo* callbackInfo)
+{
+    Drawing::FlushInfo drawingFlushInfo;
+    drawingFlushInfo.backendSurfaceAccess = true;
+    drawingFlushInfo.numSemaphores = semphoreVec.size();
+    drawingFlushInfo.backendSemaphore = const_cast<void*>(static_cast<const void*>(semphoreVec.data()));
+    drawingFlushInfo.finishedProc = [](void *context) {
+        RsVulkanInterface::CallbackSemaphoreInfo::DestroyCallbackRefsFrom2DEngine(context);
+    };
+    drawingFlushInfo.finishedContext = callbackInfo;
+    
+    {
+        RS_TRACE_NAME("Flush");
+        RSTimer timer("Flush", 50); // 50ms
+        drawingSurface->Flush(&drawingFlushInfo);
+    }
+    
+    {
+        RS_TRACE_NAME("Submit");
+        RSTimer timer("Submit", 50); // 50ms
+        mSkContext->Submit();
+        mSkContext->EndFrame();
+    }
+}
+
 bool RSSurfaceOhosVulkan::FlushFrame(std::unique_ptr<RSSurfaceFrame>& frame, uint64_t uiTimestamp)
 {
     RS_TRACE_NAME("FYH FlushFrame");
@@ -293,39 +339,13 @@ bool RSSurfaceOhosVulkan::FlushFrame(std::unique_ptr<RSSurfaceFrame>& frame, uin
 
     auto* callbackInfo = new RsVulkanInterface::CallbackSemaphoreInfo(vkContext, semaphore, -1);
 
-    VkSemaphore notifySemaphore;
-    std::vector<GrBackendSemaphore> semphoreVec = {backendSemaphore};
+    auto semphoreVec = PrepareSemaphoreVector(backendSemaphore, surface.drawingSurface);
+    
+    FlushAndSubmit(surface.drawingSurface, semphoreVec, callbackInfo);
+    
     std::vector<uint64_t> frameIdVec = RSHDRPatternManager::Instance().MHCGetFrameIdForGpuTask();
     for (auto frameId : frameIdVec) {
-        if (RsVulkanContext::GetSingleton().GetHTSNotifySemaphore(notifySemaphore, frameId)) {
-            GrBackendSemaphore htsSemaphore;
-            htsSemaphore.initVulkan(notifySemaphore);
-            semphoreVec.emplace_back(std::move(htsSemaphore));
-        }
-        RsVulkanContext::GetSingleton().InsertHTSWaitSemaphore(surface.drawingSurface, frameId);
-    }
-
-    Drawing::FlushInfo drawingFlushInfo;
-    drawingFlushInfo.backendSurfaceAccess = true;
-    drawingFlushInfo.numSemaphores = semphoreVec.size();
-    drawingFlushInfo.backendSemaphore = static_cast<void*>(semphoreVec.data());
-    drawingFlushInfo.finishedProc = [](void *context) {
-        RsVulkanInterface::CallbackSemaphoreInfo::DestroyCallbackRefsFrom2DEngine(context);
-    };
-    drawingFlushInfo.finishedContext = callbackInfo;
-    {
-        RS_TRACE_NAME("Flush");
-        RSTimer timer("Flush", 50); // 50ms
-        surface.drawingSurface->Flush(&drawingFlushInfo);
-    }
-    {
-        RS_TRACE_NAME("Submit");
-        RSTimer timer("Submit", 50); // 50ms
-        mSkContext->Submit();
-        mSkContext->EndFrame();
-    }
-    for (auto frameId : frameIdVec) {
-        RsVulkanContext::GetSingleton().SubmitWaitEventToGPU(frameId);
+        RSHDRVulkanTask::SubmitWaitEventToGPU(frameId);
     }
     
     int fenceFd = -1;
