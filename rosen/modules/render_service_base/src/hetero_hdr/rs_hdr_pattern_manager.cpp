@@ -42,7 +42,7 @@ static GPGPUTaskSubmitFunc g_graphPatternVulkanTaskSubmit = nullptr;
 static GPWaitFunc g_graphPatternWait = nullptr;
 static GPGetGPUWaitEventFunc g_graphPatternGetVulkanWaitEvent = nullptr;
 static GPGetGPUNotifyEventFunc g_graphPatternGetVulkanNotifyEvent = nullptr;
-static void* g_mhc_libframeworkHandle = nullptr;
+static void* g_mhcLibframeworkHandle = nullptr;
 }
 
 namespace OHOS {
@@ -50,7 +50,7 @@ namespace Rosen {
  
 RSHDRPatternManager& RSHDRPatternManager::Instance()
 {
-    static RSHDRPatternManager instance; 
+    static RSHDRPatternManager instance;
     return instance;
 }
 
@@ -64,8 +64,8 @@ RSHDRPatternManager::~RSHDRPatternManager()
         g_graphPatternDestroy(g_instance);
         g_instance = nullptr;
     }
-    if (g_mhc_libframeworkHandle) {
-        dlclose(g_mhc_libframeworkHandle);
+    if (g_mhcLibframeworkHandle) {
+        dlclose(g_mhcLibframeworkHandle);
         g_getGraphPatternInstance = nullptr;
         g_graphPatternInit = nullptr;
         g_graphPatternDestroy = nullptr;
@@ -87,28 +87,36 @@ bool RSHDRPatternManager::MHCDlOpen()
         RS_LOGE("mhc_so MHCDlOpen isFinishDLOpen_ true\n");
         return true;
     }
-    if (g_mhc_libframeworkHandle == nullptr) {
-        g_mhc_libframeworkHandle = dlopen("/vendor/lib64/libmhc_framework.so", RTLD_LAZY | RTLD_NODELETE);
-        if (!g_mhc_libframeworkHandle) {
+    if (g_mhcLibframeworkHandle == nullptr) {
+        g_mhcLibframeworkHandle = dlopen("/vendor/lib64/libmhc_framework.so", RTLD_LAZY | RTLD_NODELETE);
+        if (!g_mhcLibframeworkHandle) {
             RS_LOGW("mhc_so dlopen libmhc_framework.so error\n");
             return false;
         }
     }
 
-    g_getGraphPatternInstance = reinterpret_cast<GPInstanceGetFunc>(dlsym(g_mhc_libframeworkHandle, "mhc_graph_pattern_get"));
-    g_graphPatternInit = reinterpret_cast<GPInstanceInitFunc>(dlsym(g_mhc_libframeworkHandle, "mhc_graph_pattern_init"));
-    g_graphPatternDestroy = reinterpret_cast<GPInstanceDestroyFunc>(dlsym(g_mhc_libframeworkHandle,
+    g_getGraphPatternInstance = reinterpret_cast<GPInstanceGetFunc>(dlsym(g_mhcLibframeworkHandle,
+        "mhc_graph_pattern_get"));
+    g_graphPatternInit = reinterpret_cast<GPInstanceInitFunc>(dlsym(g_mhcLibframeworkHandle,
+        "mhc_graph_pattern_init"));
+    g_graphPatternDestroy = reinterpret_cast<GPInstanceDestroyFunc>(dlsym(g_mhcLibframeworkHandle,
         "mhc_graph_pattern_destroy"));
-    g_graphPatternRequestEGraph = reinterpret_cast<GPRequstEGraphFunc>(dlsym(g_mhc_libframeworkHandle, "mhc_graph_pattern_request_eg"));
-    g_graphPatternReleaseEGraph = reinterpret_cast<GPReleaseEGraphFunc>(dlsym(g_mhc_libframeworkHandle, "mhc_graph_pattern_release_eg"));
-    g_graphPatternQueryTaskError = reinterpret_cast<GPQueryTaskError>(dlsym(g_mhc_libframeworkHandle, "mhc_gp_query_task_error"));
-    g_graphPatternReleaseAll = reinterpret_cast<GPReleaseAllFunc>(dlsym(g_mhc_libframeworkHandle, "mhc_graph_pattern_release_all"));
-    g_graphPatternAnimationTaskSubmit = reinterpret_cast<GPAAETaskSubmitFunc>(dlsym(g_mhc_libframeworkHandle, "mhc_gp_animation_task_submit"));
-    g_graphPatternVulkanTaskSubmit = reinterpret_cast<GPGPUTaskSubmitFunc>(dlsym(g_mhc_libframeworkHandle,
+    g_graphPatternRequestEGraph = reinterpret_cast<GPRequstEGraphFunc>(dlsym(g_mhcLibframeworkHandle,
+        "mhc_graph_pattern_request_eg"));
+    g_graphPatternReleaseEGraph = reinterpret_cast<GPReleaseEGraphFunc>(dlsym(g_mhcLibframeworkHandle,
+        "mhc_graph_pattern_release_eg"));
+    g_graphPatternQueryTaskError = reinterpret_cast<GPQueryTaskError>(dlsym(g_mhcLibframeworkHandle,
+        "mhc_gp_query_task_error"));
+    g_graphPatternReleaseAll = reinterpret_cast<GPReleaseAllFunc>(dlsym(g_mhcLibframeworkHandle,
+        "mhc_graph_pattern_release_all"));
+    g_graphPatternAnimationTaskSubmit = reinterpret_cast<GPAAETaskSubmitFunc>(dlsym(g_mhcLibframeworkHandle,
+        "mhc_gp_animation_task_submit"));
+    g_graphPatternVulkanTaskSubmit = reinterpret_cast<GPGPUTaskSubmitFunc>(dlsym(g_mhcLibframeworkHandle,
         "mhc_gp_vulkan_task_submit"));
-    g_graphPatternWait = reinterpret_cast<GPWaitFunc>(dlsym(g_mhc_libframeworkHandle, "mhc_gp_task_wait"));
-    g_graphPatternGetVulkanWaitEvent = reinterpret_cast<GPGetGPUWaitEventFunc>(dlsym(g_mhc_libframeworkHandle, "mhc_gp_vulkan_task_get_wait_event"));
-    g_graphPatternGetVulkanNotifyEvent = reinterpret_cast<GPGetGPUNotifyEventFunc>(dlsym(g_mhc_libframeworkHandle,
+    g_graphPatternWait = reinterpret_cast<GPWaitFunc>(dlsym(g_mhcLibframeworkHandle, "mhc_gp_task_wait"));
+    g_graphPatternGetVulkanWaitEvent = reinterpret_cast<GPGetGPUWaitEventFunc>(dlsym(g_mhcLibframeworkHandle,
+        "mhc_gp_vulkan_task_get_wait_event"));
+    g_graphPatternGetVulkanNotifyEvent = reinterpret_cast<GPGetGPUNotifyEventFunc>(dlsym(g_mhcLibframeworkHandle,
         "mhc_gp_vulkan_task_get_notify_event"));
     
     if (!g_getGraphPatternInstance || !g_graphPatternInit || !g_graphPatternDestroy || !g_graphPatternRequestEGraph\
@@ -116,7 +124,7 @@ bool RSHDRPatternManager::MHCDlOpen()
         || !g_graphPatternWait || !g_graphPatternGetVulkanWaitEvent || !g_graphPatternGetVulkanNotifyEvent\
         || !g_graphPatternReleaseAll || !g_graphPatternQueryTaskError) {
         RS_LOGE("mhc_so dlsym error\n");
-        dlclose(g_mhc_libframeworkHandle);
+        dlclose(g_mhcLibframeworkHandle);
         return false;
     }
     isFinishDLOpen_ = true;
@@ -130,7 +138,7 @@ bool RSHDRPatternManager::MHCCheck(const std::string logTag, uint64_t frameId)
         RS_LOGE("mhc_so MHCCheck %{public}s g_instance == nullptr", logTag.c_str());
         return false;
     }
-    RS_LOGW("mhc_so %{public}s MHCCheck frameId:%{public}" PRIu64 " " , logTag.c_str(), frameId);
+    RS_LOGW("mhc_so %{public}s MHCCheck frameId:%{public}" PRIu64 " ", logTag.c_str(), frameId);
     return true;
 }
 
@@ -159,9 +167,9 @@ bool RSHDRPatternManager::MHCSubmitHDRTask(uint64_t frameId, MHC_PatternTaskName
         return false;
     }
     FunctionHeader* preFuncHeader = create_function_wrapper(std::move(preFunc));
-    void* c_preFunc = static_cast<void*>(preFuncHeader); 
+    void* c_preFunc = static_cast<void*>(preFuncHeader);
     FunctionHeader* afterFuncHeader = create_function_wrapper(std::move(afterFunc));
-    void* c_afterFunc = static_cast<void*>(afterFuncHeader); 
+    void* c_afterFunc = static_cast<void*>(afterFuncHeader);
 
     g_graphPatternAnimationTaskSubmit(g_instance, frameId, taskName, c_preFunc, taskHandle, c_afterFunc);
     return true;
@@ -174,9 +182,9 @@ bool RSHDRPatternManager::MHCSubmitVulkanTask(uint64_t frameId, MHC_PatternTaskN
         return false;
     }
     FunctionHeader* preFuncHeader = create_function_wrapper(std::move(preFunc));
-    void* c_preFunc = static_cast<void*>(preFuncHeader); 
+    void* c_preFunc = static_cast<void*>(preFuncHeader);
     FunctionHeader* afterFuncHeader = create_function_wrapper(std::move(afterFunc));
-    void* c_afterFunc = static_cast<void*>(afterFuncHeader); 
+    void* c_afterFunc = static_cast<void*>(afterFuncHeader);
 
     g_graphPatternVulkanTaskSubmit(g_instance, frameId, taskName, c_preFunc, c_afterFunc);
     return true;

@@ -53,7 +53,7 @@ using MdcRectT = struct MdcRect {
     int32_t bottom;
 };
 
-using MdcContentsT = struct mdcCopybitContents {
+using MdcContentsT = struct MdcCopybitContents {
     /*
      * Request Direct Mdc Channel
      *
