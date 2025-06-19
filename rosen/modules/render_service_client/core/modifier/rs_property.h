@@ -383,7 +383,7 @@ public:
     }
 
 protected:
-    RSPropertyType GetPropertyType() const override { return type_; }
+    RSPropertyType GetPropertyType() const override { return propertyType_; }
 
     void UpdateToRender(const T& value, PropertyUpdateType type) const
     {}
@@ -425,7 +425,7 @@ protected:
         return std::make_shared<RSRenderProperty<T>>(stagingValue_, id_);
     }
 
-    inline static const RSPropertyType type_ = RSPropertyType::INVALID;
+    inline static const RSPropertyType propertyType_ = RSPropertyType::INVALID;
     ModifierNG::RSPropertyType typeNG_ = ModifierNG::RSPropertyType::INVALID;
 
     T stagingValue_ {};
@@ -489,7 +489,13 @@ public:
         }
 
         RSProperty<T>::MarkNodeDirty();
-        RSProperty<T>::UpdateExtendModifierForGeometry(node);
+        if (RSProperty<T>::type_ == RSModifierType::BOUNDS || RSProperty<T>::type_ == RSModifierType::FRAME) {
+            if constexpr (std::is_same_v<Vector4f, T>) {
+                if (RSProperty<T>::stagingValue_.z_ != value.z_ || RSProperty<T>::stagingValue_.w_ != value.w_) {
+                    node->MarkAllExtendModifierDirty();
+                }
+            }
+        }
         auto rsUIContext = node->GetRSUIContext();
         auto implicitAnimator = rsUIContext ? rsUIContext->GetRSImplicitAnimator() :
             RSImplicitAnimatorMap::Instance().GetAnimator(gettid());
@@ -958,7 +964,7 @@ RSC_EXPORT bool RSProperty<Vector4f>::IsValid(const Vector4f& value);
 
 #define DECLARE_PROPERTY(T, TYPE_ENUM) \
 template<>                             \
-inline const RSPropertyType RSProperty<T>::type_ = RSPropertyType::TYPE_ENUM
+inline const RSPropertyType RSProperty<T>::propertyType_ = RSPropertyType::TYPE_ENUM
 #define DECLARE_ANIMATABLE_PROPERTY(T, TYPE_ENUM) DECLARE_PROPERTY(T, TYPE_ENUM)
 
 #include "modifier/rs_property_def.in"
