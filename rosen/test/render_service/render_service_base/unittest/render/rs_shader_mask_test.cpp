@@ -105,6 +105,75 @@ HWTEST_F(RSShaderMaskTest, PixelMapMaskTest001, TestSize.Level1)
 }
 
 /**
+* @tc.name: RadialGradient001
+* @tc.desc: Verify radial gradient mask
+* @tc.type: FUNC
+*/
+HWTEST_F(RSShaderMaskTest, RadialGradientMaskTest001, TestSize.Level1)
+{
+    auto rsRenderRadialGradientMaskPara = std::make_shared<RSRenderRadialGradientMaskPara>(0);
+    auto rsShaderMask = std::make_shared<RSShaderMask>(rsRenderRadialGradientMaskPara);
+    EXPECT_EQ(rsShaderMask->hash_, 0);
+    EXPECT_EQ(rsShaderMask->GenerateGEShaderMask(), nullptr);
+    ASSERT_NE(rsShaderMask->renderMask_, nullptr);
+    rsRenderRadialGradientMaskPara = std::static_pointer_cast<RSRenderRadialGradientMaskPara>(rsShaderMask->renderMask_);
+
+    // center
+    auto centerProperty = RSRenderRadialGradientMaskPara::CreateRenderProperty(RSUIFilterType::RADIAL_GRADIENT_MASK_CENTER);
+    ASSERT_NE(centerProperty, nullptr);
+    auto centerProp = std::static_pointer_cast<RSRenderAnimatableProperty<Vector2f>>(centerProperty);
+    centerProp->Set(Vector2f(150.0f, 150.0f));
+    rsRenderRadialGradientMaskPara->properties_[RSUIFilterType::RADIAL_GRADIENT_MASK_CENTER] = centerProperty;
+
+
+    // radiusX
+    auto radiusXProperty = RSRenderRadialGradientMaskPara::CreateRenderProperty(RSUIFilterType::RADIAL_GRADIENT_MASK_RADIUSX);
+    ASSERT_NE(radiusXProperty, nullptr);
+    auto radiusXProp = std::static_pointer_cast<RSRenderAnimatableProperty<float>>(radiusXProperty);
+    radiusXProp->Set(100.0f);
+    rsRenderRadialGradientMaskPara->properties_[RSUIFilterType::RADIAL_GRADIENT_MASK_RADIUSX] = radiusXProperty;
+    
+
+    // radiusY
+    auto radiusYProperty = RSRenderRadialGradientMaskPara::CreateRenderProperty(RSUIFilterType::RADIAL_GRADIENT_MASK_RADIUSY);
+    ASSERT_NE(radiusYProperty, nullptr);
+    auto radiusYProp = std::static_pointer_cast<RSRenderAnimatableProperty<float>>(radiusYProperty);
+    radiusYProp->Set(50.0f);
+    rsRenderRadialGradientMaskPara->properties_[RSUIFilterType::RADIAL_GRADIENT_MASK_RADIUSY] = radiusYProperty;
+
+    // colors
+    auto colorsProperty = RSRenderRadialGradientMaskPara::CreateRenderProperty(RSUIFilterType::RADIAL_GRADIENT_MASK_COLORS);
+    ASSERT_NE(colorsProperty, nullptr);
+    auto colorsProp = std::static_pointer_cast<RSRenderAnimatableProperty<Vector2f>>(colorsProperty);
+    std::vector<float> colors = {0.0f, 1.0f};
+    colorsProp->Set(colors);
+    rsRenderRadialGradientMaskPara->properties_[RSUIFilterType::RADIAL_GRADIENT_MASK_COLORS] = colorsProperty;
+    
+    // positions
+    auto positionsProperty = RSRenderRadialGradientMaskPara::CreateRenderProperty(RSUIFilterType::RADIAL_GRADIENT_MASK_POSITIONS);
+    ASSERT_NE(positionsProperty, nullptr);
+    auto positionsProp = std::static_pointer_cast<RSRenderAnimatableProperty<Vector2f>>(positionsProperty);
+    std::vector<float> positions = {0.0f, 1.0f};
+    positionsProp->Set(positions);
+    rsRenderRadialGradientMaskPara->properties_[RSUIFilterType::RADIAL_GRADIENT_MASK_POSITIONS] = positionsProperty;
+
+    rsShaderMask->CalHash();
+    EXPECT_NE(rsShaderMask->hash_, 0);
+    auto geShaderMask = rsShaderMask->GenerateGEShaderMask();
+    EXPECT_NE(geShaderMask, nullptr);
+
+    auto geradialGradientShaderMask = std::dynamic_pointer_cast<Drawing::GERadialGradientShaderMask>(geShaderMask);
+    ASSERT_NE(geradialGradientShaderMask, nullptr);
+    EXPECT_EQ(geradialGradientShaderMask->GetCenter().x, 150.0f);
+    EXPECT_EQ(geradialGradientShaderMask->GetCenter().y, 150.0f);
+    EXPECT_EQ(geradialGradientShaderMask->GetRadiusX(), 100.0f);
+    EXPECT_EQ(geradialGradientShaderMask->GetRadiusY(), 50.0f);
+    EXPECT_EQ(geradialGradientShaderMask->GetColors(), colors);
+    EXPECT_EQ(geradialGradientShaderMask->GetPositions(), positions);
+}
+
+
+/**
 * @tc.name: RSShaderMaskInputNullTest
 * @tc.desc: Verify RSShaderMask construct with nullptr
 * @tc.type: FUNC
