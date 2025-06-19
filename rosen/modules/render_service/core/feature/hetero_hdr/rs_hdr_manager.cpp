@@ -111,7 +111,9 @@ void RSHdrManager::GetFixDstRectStatus(
     bool sizejudge = abs(matrix.Get(1)) > 0.00000001 || abs(matrix.Get(3)) > 0.00000001;
     sptr<SurfaceBuffer> srcBuffer = surfaceParams->GetBuffer();
 
-    if (realRotation == 90 || realRotation == 270) {
+    const int ROTATION_90 = 90;
+    const int ROTATION_270 = 270;
+    if (realRotation == ROTATION_90 || realRotation == ROTATION_270) {
         boundSize.y_ = HpaeBufferSize.y_;
         boundSize.x_ = round(boundSize.y_ * srcBuffer->GetSurfaceBufferWidth() / srcBuffer->GetSurfaceBufferHeight());
         boundSize.x_ = (boundSize.x_ > HpaeBufferSize.x_) ? HpaeBufferSize.x_ : boundSize.x_;
@@ -186,7 +188,7 @@ bool RSHdrManager::GetCurFrameHeterogHandleCanBeUesed()
 }
 void RSHdrManager::PostHdrSubTasks()
 {
-    if(!isHeterogComputingHdrOn_){
+    if (!isHeterogComputingHdrOn_) {
         return;
     }
     uint64_t curFrameId = OHOS::Rosen::HgmCore::Instance().GetVsyncId();
@@ -265,7 +267,7 @@ void RSHdrManager::PostHdrSubTasks()
             }
             nodeSrcRect_[nodeId] = src;
 
-            mdc_rect_t srcRect_mdc{src.GetLeft(), src.GetTop(), src.GetRight(), src.GetBottom()};
+            MdcRectT srcRect_mdc{src.GetLeft(), src.GetTop(), src.GetRight(), src.GetBottom()};
             nodeDrawable->SetNodeDrawableNodeDstRect(isFixedDstBuffer_, dst_);
 
             if (need2Handle) {
@@ -339,7 +341,6 @@ void RSHdrManager::ReverseParentNode(std::shared_ptr<RSRenderNode> node)
     }
     if (surfaceNode && surfaceNode->IsLeashWindow()) {
         windowSceneNode_ = surfaceNode;
-        // return;
     }
     auto displayNode = RSBaseRenderNode::ReinterpretCast<RSDisplayRenderNode>(node);
     if (displayNode) {
@@ -355,7 +356,7 @@ void RSHdrManager::ReverseParentNode(std::shared_ptr<RSRenderNode> node)
 }
 
 int32_t RSHdrManager::BuildHDRTask(
-    RSSurfaceRenderParams *surfaceParams, mdc_rect_t srcRect, uint32_t *taskId, void **taskPtr)
+    RSSurfaceRenderParams *surfaceParams, MdcRectT srcRect, uint32_t *taskId, void **taskPtr)
 {
     auto dstRect = surfaceParams->GetLayerInfo().dstRect;
     BufferHandle *dstHandle = dstBuffer_->GetBufferHandle();
@@ -363,11 +364,11 @@ int32_t RSHdrManager::BuildHDRTask(
         RS_LOGE("QM: dstHandle is not available");
         return -1;
     }
-    mdc_rect_t HpaeDstRect = {dst_.GetLeft(), dst_.GetTop(), dst_.GetRight(), dst_.GetBottom()};
+    MdcRectT HpaeDstRect = {dst_.GetLeft(), dst_.GetTop(), dst_.GetRight(), dst_.GetBottom()};
 
     sptr<SurfaceBuffer> srcBuffer = surfaceParams->GetBuffer();
 
-    hape_task_info_t taskInfo;
+    hapeTaskInfoT taskInfo;
     taskInfo.taskId = taskId;
     taskInfo.taskPtr = taskPtr;
     taskInfo.srcRect = srcRect;

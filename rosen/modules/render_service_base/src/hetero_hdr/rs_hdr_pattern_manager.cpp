@@ -29,7 +29,7 @@ using GPGPUTaskSubmitFunc = void(*)(void*, uint64_t, MHC_PatternTaskName, void*,
 using GPGetGPUWaitEventFunc = uint16_t(*)(void*, uint64_t, MHC_PatternTaskName);
 using GPGetGPUNotifyEventFunc = uint16_t(*)(void*, uint64_t, MHC_PatternTaskName);
 
-namespace{
+namespace {
 static GPInstanceGetFunc g_getGraphPatternInstance = nullptr;
 static GPInstanceInitFunc g_graphPatternInit = nullptr;
 static GPInstanceDestroyFunc g_graphPatternDestroy = nullptr;
@@ -97,13 +97,15 @@ bool RSHDRPatternManager::MHCDlOpen()
 
     g_getGraphPatternInstance = reinterpret_cast<GPInstanceGetFunc>(dlsym(g_mhc_libframeworkHandle, "mhc_graph_pattern_get"));
     g_graphPatternInit = reinterpret_cast<GPInstanceInitFunc>(dlsym(g_mhc_libframeworkHandle, "mhc_graph_pattern_init"));
-    g_graphPatternDestroy = reinterpret_cast<GPInstanceDestroyFunc>(dlsym(g_mhc_libframeworkHandle, "mhc_graph_pattern_destroy"));
+    g_graphPatternDestroy = reinterpret_cast<GPInstanceDestroyFunc>(dlsym(g_mhc_libframeworkHandle,
+        "mhc_graph_pattern_destroy"));
     g_graphPatternRequestEGraph = reinterpret_cast<GPRequstEGraphFunc>(dlsym(g_mhc_libframeworkHandle, "mhc_graph_pattern_request_eg"));
     g_graphPatternReleaseEGraph = reinterpret_cast<GPReleaseEGraphFunc>(dlsym(g_mhc_libframeworkHandle, "mhc_graph_pattern_release_eg"));
     g_graphPatternQueryTaskError = reinterpret_cast<GPQueryTaskError>(dlsym(g_mhc_libframeworkHandle, "mhc_gp_query_task_error"));
     g_graphPatternReleaseAll = reinterpret_cast<GPReleaseAllFunc>(dlsym(g_mhc_libframeworkHandle, "mhc_graph_pattern_release_all"));
     g_graphPatternAnimationTaskSubmit = reinterpret_cast<GPAAETaskSubmitFunc>(dlsym(g_mhc_libframeworkHandle, "mhc_gp_animation_task_submit"));
-    g_graphPatternVulkanTaskSubmit = reinterpret_cast<GPGPUTaskSubmitFunc>(dlsym(g_mhc_libframeworkHandle, "mhc_gp_vulkan_task_submit"));
+    g_graphPatternVulkanTaskSubmit = reinterpret_cast<GPGPUTaskSubmitFunc>(dlsym(g_mhc_libframeworkHandle,
+        "mhc_gp_vulkan_task_submit"));
     g_graphPatternWait = reinterpret_cast<GPWaitFunc>(dlsym(g_mhc_libframeworkHandle, "mhc_gp_task_wait"));
     g_graphPatternGetVulkanWaitEvent = reinterpret_cast<GPGetGPUWaitEventFunc>(dlsym(g_mhc_libframeworkHandle, "mhc_gp_vulkan_task_get_wait_event"));
     g_graphPatternGetVulkanNotifyEvent = reinterpret_cast<GPGetGPUNotifyEventFunc>(dlsym(g_mhc_libframeworkHandle, "mhc_gp_vulkan_task_get_notify_event"));

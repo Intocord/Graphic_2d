@@ -13,8 +13,8 @@
  * limitations under the License.
  */
  
-#ifndef RENDER_SERVICE_HDR_Buffer_LAYER_H
-#define RENDER_SERVICE_HDR_Buffer_LAYER_H
+#ifndef RENDER_SERVICE_HDR_BUFFER_LAYER_H
+#define RENDER_SERVICE_HDR_BUFFER_LAYER_H
  
 #include "common/rs_common_def.h"
 #include "pipeline/rs_surface_handler.h"
@@ -22,23 +22,24 @@
 #include "transaction/rs_render_service_client.h"
 #include "params/rs_display_render_params.h"
 #include <string>
- 
+
 namespace OHOS::Rosen {
 namespace DrawableV2 {
 class RSHDRBUfferLayer {
 public:
     RSHDRBUfferLayer(const std::string& name, NodeId layerId);
-    ~RSHDRBUfferLayer(); 
+    ~RSHDRBUfferLayer();
     void FlushHDRDstBuffer(sptr<SurfaceBuffer> dstBuffer);
     
-    std::shared_ptr<RSSurfaceHandler> GetMutableRSSurfaceHandler() const {
+    std::shared_ptr<RSSurfaceHandler> GetMutableRSSurfaceHandler() const
+    {
         return surfaceHandler_;
     }
     void ConsumeAndUpdateBuffer();
     sptr<SurfaceBuffer> PrepareHDRDstBuffer(RSSurfaceRenderParams *surfaceParams);
  
 private:
-    void FlushSurfaceBuffer(sptr<SurfaceBuffer> &buffer, int32_t acquireFence, 
+    void FlushSurfaceBuffer(sptr<SurfaceBuffer> &buffer, int32_t acquireFence,
         BufferFlushConfig &flushConfig);
     sptr<SurfaceBuffer> RequestSurfaceBuffer(BufferRequestConfig& config, int32_t &releaseFence);
     bool CreateSurface(sptr<IBufferConsumerListener> listener);

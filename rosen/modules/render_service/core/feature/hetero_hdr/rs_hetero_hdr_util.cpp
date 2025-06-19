@@ -30,8 +30,8 @@ RSHeteroHdrUtil::RSHeteroHdrUtil()
         RS_LOGW("[%{public}s_%{public}d]:load library failed, reason: %{public}s", __func__, __LINE__, dlerror());
         return;
     }
-    *reinterpret_cast<void **>(&_GetMdcDevice) = dlsym(mdcHandle, "GetMdcDevice");
-    mdcDev = _GetMdcDevice();
+    *reinterpret_cast<void **>(&getMdcDevice) = dlsym(mdcHandle, "GetMdcDevice");
+    mdcDev = getMdcDevice();
     if (mdcDev == nullptr) {
         RS_LOGE("mdcDev is nullptr");
         return;
@@ -46,19 +46,19 @@ RSHeteroHdrUtil::~RSHeteroHdrUtil()
     }
 }
 
-int32_t RSHeteroHdrUtil::BuildHpaeHdrTask(hape_task_info_t& taskinfo)
+int32_t RSHeteroHdrUtil::BuildHpaeHdrTask(hapeTaskInfoT& taskinfo)
 {
     if (taskinfo.dstRect.right == 0 || taskinfo.dstRect.bottom == 0) {
         *taskinfo.taskPtr = nullptr;
         RS_LOGE("dstRect is invalid");
         return -1;
     }
-    if(!(mdcExistedStatus_.load())){
+    if (!(mdcExistedStatus_.load())) {
         return -1;
     }
 
-    mdcContent.src_rect = taskinfo.srcRect;
-    mdcContent.dst_rect = taskinfo.dstRect;
+    mdcContent.srcRect = taskinfo.srcRect;
+    mdcContent.dstRect = taskinfo.dstRect;
     mdcContent.perfLev = DVFS_LEVEL_HIGH;
  
     mdcContent.transform = taskinfo.transform;
@@ -70,15 +70,16 @@ int32_t RSHeteroHdrUtil::BuildHpaeHdrTask(hape_task_info_t& taskinfo)
     mdcContent.displayHdrNit = taskinfo.displayHDRNits;
     mdcContent.isAsyncTask = true;
     mdcContent.taskId = taskinfo.taskId;
-    mdcContent.task_ptr = taskinfo.taskPtr;
-    mdcContent.effectResourceRequest = 1ULL << 5;
+    mdcContent.taskPtr = taskinfo.taskPtr;
+
+    mdcContent.effectResourceRequest = 1ULL << EFFECT_RESOURCE_HDR_BIT;
 
     int ret = mdcDev->copybit(mdcDev, 0, &mdcContent);
     if (ret != 0) {
         mdcStatus_.store(false);
         RS_LOGE("do mdc copybit fail");
         mdcDev->releaseChannel(mdcDev, 0);
-        mdcContent.task_ptr = nullptr;
+        mdcContent.taskPtr = nullptr;
         return -1;
     }
     mdcStatus_.store(true);
@@ -87,7 +88,7 @@ int32_t RSHeteroHdrUtil::BuildHpaeHdrTask(hape_task_info_t& taskinfo)
 
 int32_t RSHeteroHdrUtil::RequestHpaeChannel()
 {
-    if(mdcExistedStatus_.load()){
+    if (mdcExistedStatus_.load()) {
         return 0;
     }
     if (mdcDev->requestChannelByCap == nullptr) {
@@ -107,14 +108,13 @@ void RSHeteroHdrUtil::DestroyHpaeHdrTask(uint32_t taskId)
 {
     if (mdcStatus_.load()) {
         mdcDev->destroyTask(taskId);
-       // mdcDev->releaseChannel(mdcDev, 0);
         mdcStatus_.store(true);
     }
 }
 
 void RSHeteroHdrUtil::ReleaseHpaeHdrChannel()
 {
-    if(mdcExistedStatus_.load()){
+    if (mdcExistedStatus_.load()) {
         RS_TRACE_NAME("no need post task");
         RS_LOGD("no need post task");
         mdcDev->releaseChannel(mdcDev, 0);
