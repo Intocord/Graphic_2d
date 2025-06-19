@@ -42,7 +42,37 @@ public:
     void TearDown() override;
 
     static inline std::shared_ptr<RSRenderServiceClient> rsClient = nullptr;
+    std::shared_ptr<RSRenderServiceClient> rsClient_ = nullptr;
 };
+
+class RSTransactionCallbackMock : class RSITransactionCallback {
+public:
+    GSError OnCompleted(const OnCompletedRet& ret) override
+    {
+        (void)ret;
+        return GSERROR_OK;
+    }
+    GSError GoBackground(uint64_t queueId) override
+    {
+        (void)queueId;
+        return GSERROR_OK;
+    }
+    GSError OnDropBuffers(const OnDropBuffersRet& ret) override
+    {
+        (void)ret;
+        return GSERROR_OK;
+    }
+    GSError SetDefaultWidthAndHeight(const OnSetDefaultWidthAndHeightRet& ret) override
+    {
+        (void)ret;
+        return GSERROR_OK;
+    }
+    GSError OnSurfaceDump(OnSurfaceDumpRet& ret) override
+    {
+        (void)ret;
+        return GSERROR_OK;
+    }
+}
 
 void RSClientTest::SetUpTestCase()
 {
@@ -65,9 +95,29 @@ void RSClientTest::SetUpTestCase()
     OHOS::Security::AccessToken::AccessTokenKit::ReloadNativeTokenInfo();
 }
 void RSClientTest::TearDownTestCase() {}
-void RSClientTest::SetUp() {}
+void RSClientTest::SetUp()
+{
+    rsClient_ = std::make_shared<RSRenderServiceClient>();
+    uint64_t tokenId;
+    const char* perms[1];
+    perms[0] = "ohos.permission.CAPTURE_SCREEN";
+    NativeTokenInfoParams infoInstance = {
+        .dcapsNum = 0,
+        .permsNum = 1,
+        .aclsNum = 0,
+        .dcaps = NULL,
+        .perms = perms,
+        .acls = NULL,
+        .processName = "foundation",
+        .aplStr = "system_basic",
+    };
+    tokenId = GetAccessTokenId(&infoInstance);
+    SetSelfTokenID(tokenId);
+    OHOS::Security::AccessToken::AccessTokenKit::ReloadNativeTokenInfo();
+}
 void RSClientTest::TearDown()
 {
+    rsClient_ = nullptr;
     usleep(SET_REFRESHRATE_SLEEP_US);
 }
 
@@ -1231,6 +1281,147 @@ HWTEST_F(RSClientTest, GetBehindWindowFilterEnabledTest, TestSize.Level1)
     auto enabled = false;
     auto res = rsClient->GetBehindWindowFilterEnabled(enabled);
     EXPECT_EQ(res, true);
+}
+/**
+ * @tc.name: CreateNodeAndTransactionManager001
+ * @tc.desc: CreateNodeAndTransactionManager
+ * @tc.type:FUNC
+ * @tc.require: issuesIC5OEB
+ */
+HWTEST_F(RSClientTest, CreateNodeAndTransactionManager001, TestSize.Level1)
+{
+    RSSurfaceRenderNodeConfig config;
+    uint64_t surfaceUniqueId = 1000;  // 1000 : surface id
+    bool unobscured = true;
+    uint32_t surfaceQueueSize = 3;  // 3 : queue size
+    std::shared_ptr<RSTransactionCallback> callback;
+    callback.onCompleted = nullptr;
+    callback.goBackground = nullptr;
+    callback.onDropBuffers = nullptr;
+    callback.setDefaultWidthAndHeight = nullptr;
+    callback.onSurfaceDump = nullptr;
+    auto ret = rsClient_->CreateNodeAndTransactionManager(config, surfaceUniqueId,
+        unobscured, surfaceQueueSize, callback);
+    EXPECT_EQ(ret, GSERROR_OK);
+    auto ret = rsClient_->CreateNodeAndTransactionManager(config, surfaceUniqueId,
+        unobscured, surfaceQueueSize, callback);
+    EXPECT_EQ(ret, RENDER_SERVICE_NULL);
+}
+
+/**
+ * @tc.name: CreatePixelMapFromSurfaceId001
+ * @tc.desc: CreatePixelMapFromSurfaceId
+ * @tc.type:FUNC
+ * @tc.require: issuesIC5OEB
+ */
+HWTEST_F(RSClientTest, CreatePixelMapFromSurfaceId002, TestSize.Level1)
+{
+    ASSERT_NE(rsClient_, nullptr);
+    auto csurface = IConsumerSurface::Create();
+    ASSERT_NE(csurface, nullptr);
+    auto producer = csurface->GetProducer();
+    auto psurface = Surface::CreateSurfaceAsProducer(producer);
+    ASSERT_NE(psurface, nullptr);
+    Rect srcRect = {0, 0, 100, 100};
+    ASSERT_EQ(rsClient_->CreatePixelMapFromSurfaceId(psurface->GetUniqueId(), srcRect), nullptr);
+    SurfaceUtils::GetInstance()->Add(psurface->GetUniqueId(), psurface);
+    ASSERT_EQ(rsClient_->CreatePixelMapFromSurfaceId(psurface->GetUniqueId(), srcRect), nullptr);
+    std::shared_ptr<RSTransactionCallback> rsTransactionCallback = std::make_shared<RSTransactionCallbackMock>();
+    rsClient_->transactionCallbacks_[psurface->GetUniqueId()] = rsTransactionCallback;
+    ASSERT_NE(rsClient_->CreatePixelMapFromSurfaceId(psurface->GetUniqueId(), srcRect), nullptr);
+    BufferRequestConfig requestConfig = {
+        .width = 0x100,
+        .height = 0x100,
+        .strideAlignment = 0x8,
+        .format = GRAPHIC_PIXEL_FMT_RGBA_8888,
+        .usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_CPU_WRITE | BUFFER_USAGE_MEM_DMA,
+        .timeout = 0,
+    };
+    ufferFlushConfig flushConfig = {
+        .damage = {
+            .w = 0x100,
+            .h = 0x100,
+        },
+    };
+    sptr<SurfaceBuffer> buffer = nullptr;
+    sptr<SyncFence> releaseFence = nullptr;
+    ASSERT_EQ(psurface->RequestBuffer(buffer, releaseFence, requestConfig), GSERROR_OK);
+    ASSERT_EQ(pSurface->FlushBuffer(buffer, -1, flushConfig), GSERROR_OK);
+    ASSERT_NE(rsClient_->CreatePixelMapFromSurfaceId(psurface->GetUniqueId(), srcRect), nullptr);
+}
+/**
+ * @tc.name: TriggerOnCompleted001
+ * @tc.desc: TriggerOnCompleted
+ * @tc.type:FUNC
+ * @tc.require: issuesIC5OEB
+ */
+HWTEST_F(RSClientTest, TriggerOnCompleted001, TestSize.Level1)
+{
+    OnCompletedRet ret;
+    ASSERT_EQ(rsClient_->TriggerOnCompleted(ret), GSERROR_INTERNAL);
+    std::shared_ptr<RSTransactionCallback> rsTransactionCallback = std::make_shared<RSTransactionCallbackMock>();
+    rsClient_->transactionCallbacks_[1000] = rsTransactionCallback;
+    ret.queueId = 1000;
+    ASSERT_EQ(rsClient_->TriggerOnCompleted(ret), GSERROR_OK);
+}
+/**
+ * @tc.name: TriggerOnBackground001
+ * @tc.desc: TriggerOnBackground
+ * @tc.type:FUNC
+ * @tc.require: issuesIC5OEB
+ */
+HWTEST_F(RSClientTest, TriggerOnBackground001, TestSize.Level1)
+{
+    uint64_t queueId = 1000;
+    ASSERT_EQ(rsClient_->TriggerOnBackground(queueId), GSERROR_INTERNAL);
+    std::shared_ptr<RSTransactionCallback> rsTransactionCallback = std::make_shared<RSTransactionCallbackMock>();
+    rsClient_->transactionCallbacks_[1000] = rsTransactionCallback;
+    ASSERT_EQ(rsClient_->TriggerOnBackground(queueId), GSERROR_OK);
+}
+/**
+ * @tc.name: TriggerOnDropBuffers001
+ * @tc.desc: TriggerOnDropBuffers
+ * @tc.type:FUNC
+ * @tc.require: issuesIC5OEB
+ */
+HWTEST_F(RSClientTest, TriggerOnDropBuffers001, TestSize.Level1)
+{
+    OnDropBufferRet ret;
+    ASSERT_EQ(rsClient_->TriggerOnDropBuffers(ret), GSERROR_INTERNAL);
+    std::shared_ptr<RSTransactionCallback> rsTransactionCallback = std::make_shared<RSTransactionCallbackMock>();
+    rsClient_->transactionCallbacks_[1000] = rsTransactionCallback;
+    ret.queueId = 1000;
+    ASSERT_EQ(rsClient_->TriggerOnDropBuffers(ret), GSERROR_OK);
+}
+/**
+ * @tc.name: TriggerOnSurfaceDump001
+ * @tc.desc: TriggerOnSurfaceDump
+ * @tc.type:FUNC
+ * @tc.require: issuesIC5OEB
+ */
+HWTEST_F(RSClientTest, TriggerOnSurfaceDump001, TestSize.Level1)
+{
+    OnSurfaceDumpRet ret;
+    ASSERT_EQ(rsClient_->TriggerOnSurfaceDump(ret), GSERROR_INTERNAL);
+    std::shared_ptr<RSTransactionCallback> rsTransactionCallback = std::make_shared<RSTransactionCallbackMock>();
+    rsClient_->transactionCallbacks_[1000] = rsTransactionCallback;
+    ret.queueId = 1000;
+    ASSERT_EQ(rsClient_->TriggerOnSurfaceDump(ret), GSERROR_OK);
+}
+/**
+ * @tc.name: TriggerSetDefaultWidthAndHeight001
+ * @tc.desc: TriggerSetDefaultWidthAndHeight
+ * @tc.type:FUNC
+ * @tc.require: issuesIC5OEB
+ */
+HWTEST_F(RSClientTest, TriggerSetDefaultWidthAndHeight001, TestSize.Level1)
+{
+    OnSetDefaultWidthAndHeightRet ret;
+    ASSERT_EQ(rsClient_->TriggerSetDefaultWidthAndHeight(ret), GSERROR_INTERNAL);
+    std::shared_ptr<RSTransactionCallback> rsTransactionCallback = std::make_shared<RSTransactionCallbackMock>();
+    rsClient_->transactionCallbacks_[1000] = rsTransactionCallback;
+    ret.queueId = 1000;
+    ASSERT_EQ(rsClient_->TriggerSetDefaultWidthAndHeight(ret), GSERROR_OK);
 }
 } // namespace Rosen
 } // namespace OHOS
