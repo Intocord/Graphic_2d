@@ -4289,7 +4289,7 @@ void RSMainThread::PerfAfterAnim(bool needRequestNextVsync)
 }
 
 bool RSMainThread::IsFastComposeAllow(uint64_t unsignedVsyncPeriod, bool nextVsyncRequested,
-    uint64_t unsignedNowTime, uint64_t lastVsyncTime)
+    uint64_t unsignedNowTime, uint64_t lastVsyncTime, uint64_t unsignedVsyncTimeStamp)
 {
     if (unsignedVsyncPeriod == 0) {
         return false;
@@ -4307,6 +4307,10 @@ bool RSMainThread::IsFastComposeAllow(uint64_t unsignedVsyncPeriod, bool nextVsy
     if (nextVsyncRequested && (unsignedNowTime - lastVsyncTime) % unsignedVsyncPeriod < FASTCOMPOSE_OFFSET) {
         return false;
     }
+    // if vsynctimestamp updated but timestamp_ not, don't fastcompose
+    if (unsignedVsyncTimeStamp > timestamp_ && unsignedVsyncTimeStamp - timestamp_ > REFRESH_PERIOD / 2) {
+        return false;
+    }
     return true;
 }
 
@@ -4316,14 +4320,16 @@ void RSMainThread::CheckFastCompose(int64_t lastFlushedDesiredPresentTimeStamp)
     uint64_t unsignedNowTime = static_cast<uint64_t>(nowTime);
     uint64_t unsignedLastFlushedDesiredPresentTimeStamp = static_cast<uint64_t>(lastFlushedDesiredPresentTimeStamp);
     int64_t vsyncPeriod = 0;
+    int64_t vsyncTimeStamp = 0;
     bool nextVsyncRequested = true;
     bool earlyFastComposeFlag = false;
     VsyncError ret = VSYNC_ERROR_UNKOWN;
     if (receiver_) {
-        ret = receiver_->GetVSyncPeriod(vsyncPeriod);
+        ret = receiver_->GetVSyncPeriodAndLastTimeStamp(vsyncPeriod, vsyncTimeStamp);
         nextVsyncRequested = receiver_->IsRequestedNextVSync();
     }
     uint64_t unsignedVsyncPeriod = static_cast<uint64_t>(vsyncPeriod);
+    uint64_t unsignedVsyncTimeStamp = static_cast<uint64_t>(vsyncTimeStamp);
     uint64_t lastVsyncTime = 0;
     if (lastFastComposeTimeStamp_ > 0 && timestamp_ == lastFastComposeTimeStamp_) {
         lastVsyncTime = timestamp_ - lastFastComposeTimeStampDiff_;
@@ -4331,8 +4337,8 @@ void RSMainThread::CheckFastCompose(int64_t lastFlushedDesiredPresentTimeStamp)
         lastVsyncTime = timestamp_;
         lastFastComposeTimeStampDiff_ = 0;
     }
-    if (ret != VSYNC_ERROR_OK || !context_ ||
-        !IsFastComposeAllow(unsignedVsyncPeriod, nextVsyncRequested, unsignedNowTime, lastVsyncTime)) {
+    if (ret != VSYNC_ERROR_OK || !context_ || !IsFastComposeAllow(unsignedVsyncPeriod,
+        nextVsyncRequested, unsignedNowTime, lastVsyncTime, unsignedVsyncTimeStamp)) {
         RequestNextVSync();
         return;
     }
@@ -4354,9 +4360,7 @@ void RSMainThread::CheckFastCompose(int64_t lastFlushedDesiredPresentTimeStamp)
         unsignedNowTime - lastVsyncTime < REFRESH_PERIOD / 2) { // invoke when late less than 1/2 refresh period
         RS_TRACE_NAME("RSMainThread::CheckFastCompose success, start fastcompose");
         RS_LOGD("fastcompose late for %{public}" PRIu64, unsignedNowTime - lastVsyncTime);
-        if (earlyFastComposeFlag) {
-            curTime_ -= FASTCOMPOSE_OFFSET; // adapt timestamp diff at early fastcompose
-        }
+        lastFastComposeTimeStampDiff_ = unsignedNowTime - lastVsyncTime;
         ForceRefreshForUni(true);
         return;
     }
@@ -4402,21 +4406,8 @@ void RSMainThread::ForceRefreshForUni(bool needDelay)
             RS_PROFILER_PATCH_TIME(now);
             timestamp_ = timestamp_ + (now - curTime_);
             dvsyncRsTimestamp_.store(timestamp_);
-            int64_t vsyncPeriod = 0;
-            VsyncError ret = VSYNC_ERROR_UNKOWN;
-            if (receiver_) {
-                ret = receiver_->GetVSyncPeriod(vsyncPeriod);
-            }
-            if (ret == VSYNC_ERROR_OK && vsyncPeriod > 0) {
-                lastFastComposeTimeStampDiff_ = (now - curTime_ + lastFastComposeTimeStampDiff_) % vsyncPeriod;
-                lastFastComposeTimeStamp_ = timestamp_;
-                RS_TRACE_NAME_FMT("RSMainThread::ForceRefreshForUni record"
-                    "Time diff: %" PRIu64, lastFastComposeTimeStampDiff_);
-                // When fast compose by buffer, pipeline still need to delay to maintain smooth rendering
-                isForceRefresh_ = !needDelay;
-            } else {
-                isForceRefresh_ = true;
-            }
+            lastFastComposeTimeStamp_ = timestamp_;
+            isForceRefresh_ = !needDelay;
             curTime_ = now;
             // Not triggered by vsync, so we set frameCount to 0.
             SetFrameInfo(0, isForceRefresh_);
