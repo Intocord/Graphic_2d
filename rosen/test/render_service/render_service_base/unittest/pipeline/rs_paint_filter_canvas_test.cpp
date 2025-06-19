@@ -760,6 +760,26 @@ HWTEST_F(RSPaintFilterCanvasTest, DrawTextBlobTest, TestSize.Level1)
 }
 
 /**
+ * @tc.name: DrawImageEffectHPSTest
+ * @tc.desc: Test for DrawImageEffectHPS function.
+ * @tc.type: FUNC
+ * @tc.require: issueI9VT6E
+*/
+HWTEST_F(RSPaintFilterCanvasTest, DrawImageEffectHPSTest, TestSize.Level1)
+{
+    Drawing::Canvas canvas;
+    std::shared_ptr paintFilterCanvasBase =
+       std::make_shared<PaintFilterCanvasBaseTest>(&canvas);
+    EXPECT_NE(paintFilterCanvasBase, nullptr);
+    Drawing::Image image;
+    Drawing::Rect s = { 0.0f, 0.0f, 1.0f, 1.0f };
+    Drawing::Rect d = { 0.0f, 0.0f, 1.0f, 1.0f };
+    std::vector<std::shared_ptr<Drawing::HpsEffectParameter>> hpsEffectParams;
+    hpsEffectParams.push_back(std::make_shared<Drawing::HpsBlurEffectParameter>(srcRect, dstRect, 10.f, 1.f, 1.f));
+    paintFilterCanvasBase->DrawImageEffectHPS(image, hpsEffectParams);
+}
+
+/**
  * @tc.name: ClipRectTest
  * @tc.desc: ClipRect Test
  * @tc.type:FUNC
