@@ -67,6 +67,8 @@ class VulkanCleanupHelper;
 }
 namespace ModifierNG {
 class RSRenderModifier;
+class RSForegroundFilterRenderModifier;
+class RSBackgroundFilterRenderModifier;
 enum class RSModifierType : uint16_t;
 }
 struct SharedTransitionParam;
@@ -670,15 +672,10 @@ public:
     std::string QuickGetNodeDebugInfo();
 
     // mark support node
-    void OpincUpdateNodeSupportFlag(bool supportFlag);
+    void OpincUpdateNodeSupportFlag(bool supportFlag, bool isOpincRootNode);
     virtual bool OpincGetNodeSupportFlag()
     {
-        return isOpincNodeSupportFlag_;
-    }
-
-    void OpincSetNodeSupportFlag(bool supportFlag)
-    {
-        isOpincNodeSupportFlag_ = supportFlag;
+        return false;
     }
 
     // arkui mark
@@ -1081,7 +1078,6 @@ private:
     bool isLastVisible_ = false;
     bool isAccumulatedClipFlagChanged_ = false;
     bool hasAccumulatedClipFlag_ = false;
-    bool isOpincNodeSupportFlag_ = true;
     // since preparation optimization would skip child's dirtyFlag(geoDirty) update
     // it should be recorded and update if marked dirty again
     bool geoUpdateDelay_ = false;
@@ -1312,6 +1308,8 @@ private:
     friend class DrawableV2::RSChildrenDrawable;
     friend class DrawableV2::RSRenderNodeShadowDrawable;
     friend class ModifierNG::RSRenderModifier;
+    friend class ModifierNG::RSForegroundFilterRenderModifier;
+    friend class ModifierNG::RSBackgroundFilterRenderModifier;
 #ifdef RS_PROFILER_ENABLED
     friend class RSProfiler;
 #endif
