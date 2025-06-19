@@ -227,7 +227,8 @@ public:
     void DumpVkImageInfo(std::string &dumpString);
 protected:
     void DrawImage(RSPaintFilterCanvas& canvas, BufferDrawParam& params);
-    std::shared_ptr<Drawing::ShaderEffect> MakeHdrHeadroomShader(float hr_ratio, std::shared_ptr<Drawing::ShaderEffect> imageShader);
+    std::shared_ptr<Drawing::ShaderEffect> MakeHdrHeadroomShader(float hr_ratio,
+        std::shared_ptr<Drawing::ShaderEffect> imageShader);
 
     static inline std::mutex colorFilterMutex_;
     static inline ColorFilterMode colorFilterMode_ = ColorFilterMode::COLOR_FILTER_END;
