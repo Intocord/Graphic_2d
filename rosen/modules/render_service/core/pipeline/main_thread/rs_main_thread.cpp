@@ -4407,6 +4407,7 @@ void RSMainThread::ForceRefreshForUni(bool needDelay)
             timestamp_ = timestamp_ + (now - curTime_);
             dvsyncRsTimestamp_.store(timestamp_);
             lastFastComposeTimeStamp_ = timestamp_;
+            // When fast compose by buffer, pipeline still need to delay to maintain smooth rendering
             isForceRefresh_ = !needDelay;
             curTime_ = now;
             // Not triggered by vsync, so we set frameCount to 0.
