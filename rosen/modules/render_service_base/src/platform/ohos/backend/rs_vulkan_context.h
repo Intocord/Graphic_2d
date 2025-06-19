@@ -455,10 +455,6 @@ public:
 
     static bool IsRecyclableSingletonValid();
 
-    // void InsertHTSWaitSemaphore(std::shared_ptr<Drawing::Surface> surfaceDrawing, uint64_t frameId);
-    // bool GetHTSNotifySemaphore(VkSemaphore &notifySemaphore, uint64_t frameId);
-    // void SubmitWaitEventToGPU(uint64_t frameId);
-
 private:
     static RsVulkanContext& GetRecyclableSingleton(const std::string& cacheDir = "");
     static std::unique_ptr<RsVulkanContext>& GetRecyclableSingletonPtr(const std::string& cacheDir = "");

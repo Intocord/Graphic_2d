@@ -54,10 +54,12 @@ private:
     bool EquRect(RectI a, RectI b);
     RectI RectRound(RectI src);
 
-    void GetFixDstRectStatus(bool isUifistR, RSSurfaceRenderParams *surfaceParams, RectI &boundSize, bool &isFixDstRect);
+    void GetFixDstRectStatus(bool isUifistR, RSSurfaceRenderParams *surfaceParams, RectI &boundSize,
+        bool &isFixDstRect);
     int32_t BuildHDRTask(RSSurfaceRenderParams *surfaceParams, MdcRectT srcRect, uint32_t* taskId, void** taskPtr);
     bool IsHDRSurfaceNodeSkipped(std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> surfaceDrawable);
-    bool PrepareHapeTask(std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> surfaceDrawable, uint64_t curFrameId);
+    bool PrepareHapeTask(std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> surfaceDrawable,
+        uint64_t curFrameId);
     void FindParentLeashWindowNode();
 
     std::shared_ptr<RSSurfaceRenderNode> windowSceneNode_;
