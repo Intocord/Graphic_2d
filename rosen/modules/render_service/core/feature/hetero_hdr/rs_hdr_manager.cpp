@@ -282,7 +282,7 @@ void RSHdrManager::PostHdrSubTasks()
 
                 RSHDRPatternManager::Instance().MHCSubmitHDRTask(
                     curFrameId,
-                    MHC_PATTERN_TASK_HDR_Hpae,
+                    MHC_PATTERN_TASK_HDR_HPAE,
                     [surfaceParams, nodeId, nodeDrawable, srcRect_mdc, this] {
                         uint32_t taskId = 0;
                         this->buildHDRTaskStatus =

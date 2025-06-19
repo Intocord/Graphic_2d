@@ -78,7 +78,7 @@ bool RSSurfaceRenderNodeDrawable::DrawHDRCacheWithDmaFFRT(
             RS_LOGE("hdrSurfaceHandler_ is nullptr!!");
             return false;
         }
-        if (!RSBaseRenderUtil::ConsumeAndUpdateBuffer(*hdrSurfaceHandler, CONSUME_DIRECTLY, false, 0, true) ||
+        if (!RSBaseRenderUtil::ConsumeAndUpdateBuffer(*hdrSurfaceHandler, CONSUME_DIRECTLY, false,false,true, 0, true) ||
             !hdrSurfaceHandler->GetBuffer()) {
             RS_LOGE("DrawHDRCacheWithDmaFFRT ConsumeAndUpdateBuffer or GetBuffer return false");
             return false;
