@@ -13,30 +13,23 @@
  * limitations under the License.
  */
 
-#ifndef RS_HPAE_OFFLINE_THREAD_MANAGER_H
-#define RS_HPAE_OFFLINE_THREAD_MANAGER_H
-
+#ifndef RS_CORE_FEATURE_HPAE_OFFLINE_THREAD_MANAGER_H
+#define RS_CORE_FEATURE_HPAE_OFFLINE_THREAD_MANAGER_H
 #include "event_handler.h"
 #include "common/rs_macros.h"
 
-namespace OHOS::Rosen {
+namespace OHOS::ROSEN {
 class RSB_EXPORT RSHpaeOfflineThreadManager final {
 public:
-    static RSHpaeOfflineThreadManager& Instance();
+    RSHpaeOfflineThreadManager() { CreateThread(); }
+    ~RSHpaeOfflineThreadManager() { DestroyThread(); }
     bool PostTask(const std::function<void()>& task);
-    bool CreateThread();
+    void CreateThread();
     void DestroyThread();
 
 private:
-    RSHpaeOfflineThreadManager() { CreateThread(); };
-    ~RSHpaeOfflineThreadManager() { DestroyThread(); };
-    RSHpaeOfflineThreadManager(const RSHpaeOfflineThreadManager&);
-    RSHpaeOfflineThreadManager(const RSHpaeOfflineThreadManager&&);
-    RSHpaeOfflineThreadManager& operator=(const RSHpaeOfflineThreadManager&);
-    RSHpaeOfflineThreadManager& operator=(const RSHpaeOfflineThreadManager&&);
-
     std::shared_ptr<AppExecFwk::EventRunner> runner_ = nullptr;
     std::shared_ptr<AppExecFwk::EventHandler> handler_ = nullptr;
 };
 }
-#endif // RS_HPAE_OFFLINE_THREAD_MANAGER_H
+#endif // RS_CORE_FEATURE_HPAE_OFFLINE_THREAD_MANAGER_H

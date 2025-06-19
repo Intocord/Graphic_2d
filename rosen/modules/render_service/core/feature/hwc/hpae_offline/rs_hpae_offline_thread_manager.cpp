@@ -14,22 +14,15 @@
  */
 
 #include "rs_hpae_offline_thread_manager.h"
-#include "platform/common/rs_log.h"
+#include "rs_hpae_offline_util.h"
 #include "platform/common/rs_system_properties.h"
 #include "rs_trace.h"
-
-#ifdef RES_BASE_SCHED_ENABLE
+#ifdef RES_SCHED_ENABLE
 #include "qos.h"
 #endif
 
 namespace OHOS::Rosen {
-RSHpaeOfflineThreadManager& RSHpaeOfflineThreadManager::Instance()
-{
-    static RSHpaeOfflineThreadManager instance;
-    return instance;
-}
-
-bool RSHpaeOfflineThreadManager::PostTask(const std::function<void()> &task)
+bool RSHpaeOfflineThreadManager::PostTask(const std::function<void()>& task)
 {
     if (handler_) {
         handler_->PostTask(task, AppExecFwk::EventQueue::Priority::IMMEDIATE);
@@ -38,29 +31,32 @@ bool RSHpaeOfflineThreadManager::PostTask(const std::function<void()> &task)
     return false;
 }
 
-bool RSHpaeOfflineThreadManager::CreateThread()
+void RSHpaeOfflineThreadManager::CreateThread()
 {
-    if (!runner_ && !handler_) {
-        runner_ = AppExecFwk::EventRunner::Create("RSHpaeOfflineThreadManager");
+    if (!runner_ || !handler_) {
+        runner_ = AppExecFwk::EventRunner::Create("RSHpaeOfflineThread");
         handler_ = std::make_shared<AppExecFwk::EventHandler>(runner_);
-#ifdef RES_BASE_SCHED_ENABLE
+        if (runner_) {
+            runner_->Run();
+        }
+#ifdef RES_SCHED_ENABLE
         PostTask([this]() {
             auto ret = OHOS::QOS::SetThreadQos(OHOS::QOS::QosLevel::QOS_USER_INTERACTIVE);
-            RS_LOGI("RSHpaeOfflineThreadManager: SetThreadQos retcode = %{public}d", ret);
+            RS_OFFLINE_LOGI("RSHpaeOfflineThreadManager: SetThreadQos ret = %{public}d", ret);
         });
-#endif
-        return true;
+#endif  
     }
-    return false;
 }
 
 void RSHpaeOfflineThreadManager::DestroyThread()
 {
-    if (runner_) {
-        runner_ = nullptr;
-    }
     if (handler_) {
+        handler_->RemoveAllEvents();
         handler_ = nullptr;
+    }
+    if (runner_) {
+        runner_->Stop();
+        runner_ = nullptr;
     }
 }
 }

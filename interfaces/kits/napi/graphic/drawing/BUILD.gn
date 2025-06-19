@@ -160,6 +160,7 @@ if (is_arkui_x) {
         "resource_management:global_resmgr",
       ]
       deps += [ "$graphic_2d_root/utils:libgraphic_utils" ]
+      deps += [ "$graphic_2d_root/interfaces/kits/napi/graphic/color_manager:color_space_object_convertor" ]
       defines += [ "ROSEN_OHOS" ]
       cflags_cc = [ "-std=c++17" ]
     } else {

@@ -99,7 +99,6 @@ bool RSUniHwcPrevalidateUtil::CreateSurfaceNodeLayerInfo(uint32_t zorder,
     if (!node || !node->GetRSSurfaceHandler()->GetConsumer() || !node->GetRSSurfaceHandler()->GetBuffer()) {
         return false;
     }
-
     info.id = node->GetId();
     auto src = node->GetSrcRect();
     auto dst = node->GetDstRect();
@@ -139,6 +138,7 @@ bool RSUniHwcPrevalidateUtil::CreateSurfaceNodeLayerInfo(uint32_t zorder,
         node->SetArsrTag(true);
     }
     CheckIfDoCopybit(node, transform, info);
+    node->SetOfflineDeviceEnable(false);
     RS_LOGD_IF(DEBUG_PREVALIDATE, "CreateSurfaceNodeLayerInfo %{public}s,"
         " %{public}" PRIu64 ", src: %{public}s, dst: %{public}s, z: %{public}" PRIu32 ","
         " bufferUsage: %{public}" PRIu64 ", layerUsage: %{public}" PRIu64 ","

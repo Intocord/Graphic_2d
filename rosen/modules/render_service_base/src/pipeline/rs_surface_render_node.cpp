@@ -767,6 +767,7 @@ void RSSurfaceRenderNode::SetContextMatrix(const std::optional<Drawing::Matrix>&
     AddDirtyType(RSModifierType::SCALE_Z);
     AddDirtyType(RSModifierType::PERSP);
     AddDirtyType(RSModifierType::TRANSLATE);
+    AddDirtyType(ModifierNG::RSModifierType::TRANSFORM);
     if (!sendMsg) {
         return;
     }
@@ -783,6 +784,7 @@ void RSSurfaceRenderNode::SetContextAlpha(float alpha, bool sendMsg)
     contextAlpha_ = alpha;
     SetContentDirty();
     AddDirtyType(RSModifierType::ALPHA);
+    AddDirtyType(ModifierNG::RSModifierType::ALPHA);
     if (!sendMsg) {
         return;
     }
@@ -799,6 +801,7 @@ void RSSurfaceRenderNode::SetContextClipRegion(const std::optional<Drawing::Rect
     contextClipRect_ = clipRegion;
     SetContentDirty();
     AddDirtyType(RSModifierType::BOUNDS);
+    AddDirtyType(ModifierNG::RSModifierType::BOUNDS);
     if (!sendMsg) {
         return;
     }
@@ -1221,6 +1224,9 @@ void RSSurfaceRenderNode::IncreaseHDRNum(HDRComponentType hdrType)
     } else if (hdrType == HDRComponentType::UICOMPONENT) {
         hdrUIComponentNum_++;
         RS_LOGD("RSSurfaceRenderNode::IncreaseHDRNum HDRClient hdrUIComponentNum_: %{public}d", hdrUIComponentNum_);
+    } else if (hdrType == HDRComponentType::EFFECT) {
+        hdrEffectNum_++;
+        RS_LOGD("RSSurfaceRenderNode::IncreaseHDRNum HDRClient hdrEffectNum_: %{public}d", hdrEffectNum_);
     }
 }
 
@@ -1241,6 +1247,13 @@ void RSSurfaceRenderNode::ReduceHDRNum(HDRComponentType hdrType)
         }
         hdrUIComponentNum_--;
         RS_LOGD("RSSurfaceRenderNode::ReduceHDRNum HDRClient hdrUIComponentNum_: %{public}d", hdrUIComponentNum_);
+    } else if (hdrType == HDRComponentType::EFFECT) {
+        if (hdrEffectNum_ == 0) {
+            ROSEN_LOGE("RSSurfaceRenderNode::ReduceHDRNum effect error");
+            return;
+        }
+        hdrEffectNum_--;
+        RS_LOGD("RSSurfaceRenderNode::ReduceHDRNum HDRClient hdrEffectNum_: %{public}d", hdrEffectNum_);
     }
 }
 
@@ -1261,11 +1274,10 @@ void RSSurfaceRenderNode::IncreaseWideColorGamutNum()
             wideColorGamutNum_++;
             return;
         }
-        RS_LOGD("RSSurfaceRenderNode::IncreaseWideColorGamutNum notify firstLevelNodeId[%{public}" PRIu64
-            "] now wideColorGamutNum_[%{public}d]", firstLevelNode->GetId(), wideColorGamutNum_ + 1);
-        firstLevelNode->SetFirstLevelNodeColorGamutByResource(true);
+        RS_LOGD("RSSurfaceRenderNode::ReduceWideColorGamutNum notify firstLevelNodeId[%{public}" PRIu64
+            "] now wideColorGamutNum_[%{public}d]", firstLevelNode->GetId(), wideColorGamutNum_);
+        firstLevelNode->SetFirstLevelNodeColorGamutByResource(false);
     }
-    wideColorGamutNum_++;
 #endif
 }
 
@@ -1285,11 +1297,17 @@ void RSSurfaceRenderNode::ReduceWideColorGamutNum()
             RS_LOGE("RSSurfaceRenderNode::ReduceWideColorGamutNum firstLevelNode is nullptr");
             return;
         }
-        RS_LOGD("RSSurfaceRenderNode::ReduceWideColorGamutNum notify firstLevelNodeId[%{public}" PRIu64
-            "] now wideColorGamutNum_[%{public}d]", firstLevelNode->GetId(), wideColorGamutNum_);
-        firstLevelNode->SetFirstLevelNodeColorGamutByResource(false);
+        RS_LOGD("RSSurfaceRenderNode::IncreaseWideColorGamutNum notify firstLevelNodeId[%{public}" PRIu64
+            "] now wideColorGamutNum_[%{public}d]", firstLevelNode->GetId(), wideColorGamutNum_ + 1);
+        firstLevelNode->SetFirstLevelNodeColorGamutByResource(true);
     }
+    wideColorGamutNum_++;
 #endif
+}
+
+bool RSSurfaceRenderNode::IsHdrEffectColorGamut() const
+{
+    return hdrEffectNum_ > 0;
 }
 
 void RSSurfaceRenderNode::SetForceUIFirstChanged(bool forceUIFirstChanged)
@@ -1362,6 +1380,20 @@ void RSSurfaceRenderNode::SetLayerTop(bool isTop)
         return;
     }
     surfaceParams->SetLayerTop(isTop);
+    AddToPendingSyncList();
+#endif
+}
+
+void RSSurfaceRenderNode::SetForceRefresh(bool isForceRefresh)
+{
+#ifdef RS_ENABLE_GPU
+    isForceRefresh_ = isForceRefresh;
+    SetContentDirty();
+    auto surfaceParams = static_cast<RSSurfaceRenderParams*>(stagingRenderParams_.get());
+    if (surfaceParams == nullptr) {
+        return;
+    }
+    surfaceParams->SetForceRefresh(isForceRefresh);
     AddToPendingSyncList();
 #endif
 }
@@ -1876,7 +1908,6 @@ void RSSurfaceRenderNode::UpdateHwcNodeLayerInfo(GraphicTransformType transform,
     auto surfaceParams = static_cast<RSSurfaceRenderParams*>(stagingRenderParams_.get());
     auto layer = surfaceParams->GetLayerInfo();
     layer.srcRect = {srcRect_.left_, srcRect_.top_, srcRect_.width_, srcRect_.height_};
-    UpdateLayerSrcRectForAnco(layer, *surfaceParams);
     layer.dstRect = {dstRect_.left_, dstRect_.top_, dstRect_.width_, dstRect_.height_};
     const auto& properties = GetRenderProperties();
     layer.boundRect = {0, 0,
@@ -1891,6 +1922,9 @@ void RSSurfaceRenderNode::UpdateHwcNodeLayerInfo(GraphicTransformType transform,
     layer.arsrTag = GetArsrTag();
     layer.useDeviceOffline = GetOfflineDeviceEnable();
     layer.copybitTag = GetCopybitTag();
+    layer.ancoFlags = surfaceParams->GetAncoFlags();
+    const Rect& cropRect = surfaceParams->GetAncoSrcCrop();
+    layer.ancoCropRect = {cropRect.x, cropRect.y, cropRect.w, cropRect.h};
     if (isHardCursorEnable) {
         layer.layerType = GraphicLayerType::GRAPHIC_LAYER_TYPE_CURSOR;
     } else {
@@ -2005,6 +2039,7 @@ void RSSurfaceRenderNode::ResetSurfaceOpaqueRegion(const RectI& screeninfo, cons
 {
     Occlusion::Region absRegion { absRect };
     Occlusion::Region oldOpaqueRegion { opaqueRegion_ };
+    Occlusion::Region oldOcclusionRegionBehindWindow { occlusionRegionBehindWindow_ };
 
     // The transparent region of surfaceNode should include shadow area
     Occlusion::Rect dirtyRect { GetOldDirty() };
@@ -2044,7 +2079,11 @@ void RSSurfaceRenderNode::ResetSurfaceOpaqueRegion(const RectI& screeninfo, cons
     Occlusion::Region screenRegion{screen};
     transparentRegion_.AndSelf(screenRegion);
     opaqueRegion_.AndSelf(screenRegion);
+    occlusionRegionBehindWindow_ = Occlusion::Region(Occlusion::Rect(
+        NeedDrawBehindWindow() ? GetFilterRect() : RectI()));
     opaqueRegionChanged_ = !oldOpaqueRegion.Xor(opaqueRegion_).IsEmpty();
+    behindWindowOcclusionChanged_ = !oldOcclusionRegionBehindWindow.Xor(
+        occlusionRegionBehindWindow_).IsEmpty();
     ResetSurfaceContainerRegion(screeninfo, absRect, screenRotation);
 }
 
@@ -2209,10 +2248,10 @@ void RSSurfaceRenderNode::UpdateFilterCacheStatusIfNodeStatic(const RectI& clipR
             }
         }
         if (node->GetRenderProperties().GetBackgroundFilter()) {
-            node->UpdateFilterCacheWithBelowDirty(*dirtyManager_);
+            node->UpdateFilterCacheWithBelowDirty(Occlusion::Rect(dirtyManager_->GetCurrentFrameDirtyRegion()));
         }
         if (node->GetRenderProperties().GetFilter()) {
-            node->UpdateFilterCacheWithBelowDirty(*dirtyManager_);
+            node->UpdateFilterCacheWithBelowDirty(Occlusion::Rect(dirtyManager_->GetCurrentFrameDirtyRegion()));
         }
         node->UpdateFilterCacheWithSelfDirty();
     }
@@ -3316,18 +3355,6 @@ void RSSurfaceRenderNode::SetUifirstChildrenDirtyRectParam(RectI rect)
 #endif
 }
 
-void RSSurfaceRenderNode::SetLeashWindowVisibleRegionEmptyParam()
-{
-#ifdef RS_ENABLE_GPU
-    auto stagingSurfaceParams = static_cast<RSSurfaceRenderParams*>(stagingRenderParams_.get());
-    if (!stagingSurfaceParams) {
-        RS_LOGE("RSSurfaceRenderNode::SetLeashWindowVisibleRegionEmptyParam staingSurfaceParams is null");
-        return;
-    }
-    stagingSurfaceParams->SetLeashWindowVisibleRegionEmptyParam(isLeashWindowVisibleRegionEmpty_);
-#endif
-}
-
 bool RSSurfaceRenderNode::SetUifirstNodeEnableParam(MultiThreadCacheType b)
 {
     bool ret = false;
@@ -3747,24 +3774,13 @@ bool RSSurfaceRenderNode::GetFrameGravityNewVersionEnabled() const
     return isFrameGravityNewVersionEnabled_;
 }
 
-#ifndef ROSEN_CROSS_PLATFORM
-void RSSurfaceRenderNode::UpdateLayerSrcRectForAnco(RSLayerInfo& layer, const RSSurfaceRenderParams& surfaceParams)
+bool RSSurfaceRenderNode::isForcedClipHole() const
 {
-    if (surfaceParams.IsAncoSfv()) {
-        layer.ancoFlags = surfaceParams.GetAncoFlags();
-        const Rect& cropRect = surfaceParams.GetAncoSrcCrop();
-        int32_t left = std::max(layer.srcRect.x, cropRect.x);
-        int32_t top = std::max(layer.srcRect.y, cropRect.y);
-        int32_t right = std::min(layer.srcRect.x + layer.srcRect.w, cropRect.x + cropRect.w);
-        int32_t bottom = std::min(layer.srcRect.y + layer.srcRect.h, cropRect.y + cropRect.h);
-        int32_t width = right - left;
-        int32_t height = bottom - top;
-        if (width <= 0 || height <= 0) {
-            return;
-        }
-        layer.srcRect = GraphicIRect { left, top, width, height };
+    const std::string tvPlayerBundleName = RsCommonHook::Instance().GetTvPlayerBundleName();
+    if (tvPlayerBundleName.empty()) {
+        return false;
     }
+    return (tvPlayerBundleName == bundleName_);
 }
-#endif
 } // namespace Rosen
 } // namespace OHOS

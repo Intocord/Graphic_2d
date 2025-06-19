@@ -439,15 +439,13 @@ public:
 
     static bool GetIsInited();
 
+    static bool IsRecyclableSingletonValid();
 private:
     static RsVulkanContext& GetRecyclableSingleton(const std::string& cacheDir = "");
     static std::unique_ptr<RsVulkanContext>& GetRecyclableSingletonPtr(const std::string& cacheDir = "");
     static thread_local bool isProtected_;
     static thread_local VulkanInterfaceType vulkanInterfaceType_;
     std::vector<std::shared_ptr<RsVulkanInterface>> vulkanInterfaceVec_;
-    // drawing context
-    static thread_local std::weak_ptr<Drawing::GPUContext> drawingContext_;
-    static thread_local std::weak_ptr<Drawing::GPUContext> protectedDrawingContext_;
     // drawingContextMap_ : <tid, <drawingContext, isRecyclable>>
     static std::map<int, std::pair<std::shared_ptr<Drawing::GPUContext>, bool>> drawingContextMap_;
     static std::map<int, std::pair<std::shared_ptr<Drawing::GPUContext>, bool>> protectedDrawingContextMap_;
@@ -455,6 +453,8 @@ private:
     // use for recyclable singleton
     static std::recursive_mutex recyclableSingletonMutex_;
     static bool isRecyclable_;
+    // isRecyclableSingletonValid_ : true -> has been initialized and is valid , false -> has been released
+    static std::atomic<bool> isRecyclableSingletonValid_;
     // use to mark current process has created vulkan context at least once
     static std::atomic<bool> isInited_;
 };

@@ -34,7 +34,6 @@
 #else
 #include "include/gpu/GrDirectContext.h"
 #endif
-#include "utils/graphic_coretrace.h"
 #include "memory/rs_memory_manager.h"
 #include "mem_param.h"
 #include "params/rs_display_render_params.h"
@@ -346,8 +345,6 @@ void RSUniRenderThread::Sync(std::unique_ptr<RSRenderThreadParams>&& stagingRend
 
 void RSUniRenderThread::Render()
 {
-    RECORD_GPURESOURCE_CORETRACE_CALLER(Drawing::CoreFunction::
-        RS_RSUNIRENDERTHREAD_RENDER);
     if (!rootNodeDrawable_) {
         RS_LOGE("rootNodeDrawable is nullptr");
         return;
@@ -704,23 +701,15 @@ static void TrimMemEmptyType(Drawing::GPUContext* gpuContext)
     SkGraphics::PurgeAllCaches();
     gpuContext->FreeGpuResources();
     gpuContext->PurgeUnlockedResources(true);
-#ifdef NEW_RENDER_CONTEXT
-    MemoryHandler::ClearShader();
-#else
     std::shared_ptr<RenderContext> rendercontext = std::make_shared<RenderContext>();
     rendercontext->CleanAllShaderCache();
-#endif
     gpuContext->FlushAndSubmit(true);
 }
 
 static void TrimMemShaderType()
 {
-#ifdef NEW_RENDER_CONTEXT
-    MemoryHandler::ClearShader();
-#else
     std::shared_ptr<RenderContext> rendercontext = std::make_shared<RenderContext>();
     rendercontext->CleanAllShaderCache();
-#endif
 }
 
 static void TrimMemGpuLimitType(Drawing::GPUContext* gpuContext, std::string& dumpString,
@@ -750,6 +739,7 @@ void RSUniRenderThread::TrimMem(std::string& dumpString, std::string& type)
 {
     auto task = [this, &dumpString, &type] {
         std::string typeGpuLimit = "setgpulimit";
+        std::string avcodecVideo = "avcodecVideo";
         if (!uniRenderEngine_) {
             return;
         }
@@ -786,6 +776,8 @@ void RSUniRenderThread::TrimMem(std::string& dumpString, std::string& type)
             dumpString.append("flushcache " + std::to_string(ret) + "\n");
         } else if (type.substr(0, typeGpuLimit.length()) == typeGpuLimit) {
             TrimMemGpuLimitType(gpuContext, dumpString, type, typeGpuLimit);
+        } else if (type.substr(0, avcodecVideo.length()) == avcodecVideo) {
+            RSJankStats::GetInstance().AvcodecVideoDump(dumpString, type, avcodecVideo);
         } else {
             uint32_t pid = static_cast<uint32_t>(std::atoi(type.c_str()));
             Drawing::GPUResourceTag tag(pid, 0, 0, 0, "TrimMem");

@@ -31,6 +31,7 @@
 #include "rosen_text/typography.h"
 #include "rosen_text/typography_create.h"
 #include "txt/text_bundle_config_parser.h"
+#include "typography_style.h"
 #include "unicode/putil.h"
 
 #include "utils/log.h"
@@ -940,6 +941,15 @@ void OH_Drawing_SetTextStyleBadgeType(OH_Drawing_TextStyle* style, OH_Drawing_Te
         return;
     }
     ConvertToOriginalText<TextStyle>(style)->badgeType = static_cast<TextBadgeType>(textBadgeType);
+}
+
+void OH_Drawing_SetTypographyVerticalAlignment(OH_Drawing_TypographyStyle* style,
+    OH_Drawing_TextVerticalAlignment align)
+{
+    if (style == nullptr) {
+        return;
+    }
+    ConvertToOriginalText<TypographyStyle>(style)->verticalAlignment = static_cast<TextVerticalAlign>(align);
 }
 
 void OH_Drawing_SetTypographyTextBreakStrategy(OH_Drawing_TypographyStyle* style, int breakStrategy)
@@ -2294,6 +2304,18 @@ void OH_Drawing_TypographyUpdateDecorationStyle(OH_Drawing_Typography* typograph
     ConvertToOriginalText<Typography>(typography)->UpdateAllTextStyles(textStyleTemplate);
 }
 
+void OH_Drawing_TypographyUpdateDecorationColor(OH_Drawing_Typography* typography, uint32_t color)
+{
+    if (typography == nullptr) {
+        return;
+    }
+
+    TextStyle textStyleTemplate;
+    textStyleTemplate.relayoutChangeBitmap.set(static_cast<size_t>(RelayoutTextStyleAttribute::DECORATION_COLOR));
+    textStyleTemplate.decorationColor.SetColorQuad(color);
+    ConvertToOriginalText<Typography>(typography)->UpdateAllTextStyles(textStyleTemplate);
+}
+
 bool OH_Drawing_TypographyTextGetLineStyle(OH_Drawing_TypographyStyle* style)
 {
     if (style == nullptr || ConvertToOriginalText<TypographyStyle>(style) == nullptr) {
@@ -3624,4 +3646,49 @@ void OH_Drawing_SetTypographyTextAutoSpace(OH_Drawing_TypographyStyle* style, bo
         return;
     }
     ConvertToOriginalText<TypographyStyle>(style)->enableAutoSpace = enableAutoSpace;
+}
+
+OH_Drawing_TextStyle* OH_Drawing_CopyTextStyle(OH_Drawing_TextStyle* style)
+{
+    if (style == nullptr) {
+        return nullptr;
+    }
+
+    TextStyle* srcStyle = reinterpret_cast<TextStyle*>(style);
+    TextStyle* newStyle = new (std::nothrow) TextStyle(*srcStyle);
+    if (newStyle == nullptr) {
+        return nullptr;
+    }
+
+    return reinterpret_cast<OH_Drawing_TextStyle*>(newStyle);
+}
+
+OH_Drawing_TypographyStyle *OH_Drawing_CopyTypographyStyle(OH_Drawing_TypographyStyle *style)
+{
+    if (style == nullptr) {
+        return nullptr;
+    }
+
+    TypographyStyle* srcStyle = reinterpret_cast<TypographyStyle*>(style);
+    TypographyStyle* newStyle = new (std::nothrow) TypographyStyle(*srcStyle);
+    if (newStyle == nullptr) {
+        return nullptr;
+    }
+
+    return reinterpret_cast<OH_Drawing_TypographyStyle*>(newStyle);
+}
+
+OH_Drawing_TextShadow *OH_Drawing_CopyTextShadow(OH_Drawing_TextShadow *shadow)
+{
+    if (shadow == nullptr) {
+        return nullptr;
+    }
+
+    TextShadow* srcShadow = reinterpret_cast<TextShadow*>(shadow);
+    TextShadow* newSrcShadow = new (std::nothrow) TextShadow(*srcShadow);
+    if (newSrcShadow == nullptr) {
+        return nullptr;
+    }
+
+    return reinterpret_cast<OH_Drawing_TextShadow*>(newSrcShadow);
 }
