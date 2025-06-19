@@ -93,5 +93,31 @@ HWTEST_F(RSSurfaceCaptureCallbackProxyTest, WriteSurfaceCaptureConfig, TestSize.
     RSSurfaceCaptureConfig captureConfig;
     ASSERT_EQ(rsSurfaceCaptureCallbackProxy->WriteSurfaceCaptureConfig(captureConfig, data), true);
 }
+
+/**
+ * @tc.name: OnSurfaceCaptureHDR005
+ * @tc.desc: Verify the OnSurfaceCaptureHDR
+ * @tc.type:FUNC
+ * @tc.require: issueIBOVQL
+ */
+HWTEST_F(RSSurfaceCaptureCallbackProxyTest, OnSurfaceCaptureHDR005, TestSize.Level1)
+{
+    sptr<MockIRemoteObject> remoteMocker = new MockIRemoteObject();
+    remoteMocker->sendRequestResult_ = -1;
+    ASSERT_TRUE(remoteMocker != nullptr);
+    remoteMocker->sendRequestResult_ = 1;
+    auto rsSurfaceCaptureCallbackProxy = std::make_shared<RSSurfaceCaptureCallbackProxy>(remoteMocker);
+    ASSERT_TRUE(rsSurfaceCaptureCallbackProxy != nullptr);
+    RSSurfaceCaptureConfig captureConfig;
+    Media::InitializationOptions opts;
+    opts.size.width = 200;
+    opts.size.height = 100;
+    opts.editable = true;
+    std::unique_ptr<Media::PixelMap> pixelMap = Media::PixelMap::Create(opts);
+
+    rsSurfaceCaptureCallbackProxy->OnSurfaceCaptureHDR(1, captureConfig, pixelMap.get(), pixelMap);
+    ASSERT_EQ(
+        remoteMocker->receivedCode_, static_cast<uint32_t>(RSISurfaceCaptureCallbackInterfaceCode::ON_SURFACE_CAPTURE));
+}
 } // namespace Rosen
 } // namespace OHOS

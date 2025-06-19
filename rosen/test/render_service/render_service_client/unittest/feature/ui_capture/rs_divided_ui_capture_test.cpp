@@ -447,5 +447,127 @@ HWTEST_F(RSDividedUICaptureTest, PrepareEffectRenderNode, TestSize.Level1)
     rsDividedUICaptureVisitor.PrepareEffectRenderNode(node);
     EXPECT_TRUE(true);
 }
+
+/**
+ * @tc.name: RSOffscreenRenderCallback
+ * @tc.desc: test results of RSOffscreenRenderCallback OnSurfaceCaptureHDR
+ * @tc.type: FUNC
+ * @tc.require: issueI5HRIF
+ */
+HWTEST_F(RSDividedUICaptureTest, OnSurfaceCaptureHDR01, TestSize.Level1)
+{
+    auto pixmap = std::make_shared<Media::PixelMap>();
+    auto pixmap1 = std::make_shared<Media::PixelMap>();
+
+    auto callback = std::make_shared<RSOffscreenRenderCallback>();
+    callback->flag_ = false;
+    callback->OnSurfaceCaptureHDR(pixmap, pixmap1);
+    EXPECT_NE(callback->pixelMap_, nullptr);
+}
+
+/**
+ * @tc.name: RSOffscreenRenderCallback
+ * @tc.desc: test results of RSOffscreenRenderCallback OnSurfaceCaptureHDR
+ * @tc.type: FUNC
+ * @tc.require: issueI5HRIF
+ */
+HWTEST_F(RSDividedUICaptureTest, OnSurfaceCaptureHDR02, TestSize.Level1)
+{
+    auto pixmap = std::make_shared<Media::PixelMap>();
+    auto pixmap1 = std::make_shared<Media::PixelMap>();
+
+    auto callback = std::make_shared<RSOffscreenRenderCallback>();
+    callback->flag_ = true;
+    callback->OnSurfaceCaptureHDR(pixmap, pixmap1);
+    EXPECT_EQ(callback->pixelMap_, nullptr);
+}
+
+/**
+ * @tc.name: RSOffscreenRenderCallback
+ * @tc.desc: test results of RSOffscreenRenderCallback OnSurfaceCapture
+ * @tc.type: FUNC
+ * @tc.require: issueI5HRIF
+ */
+HWTEST_F(RSDividedUICaptureTest, OnSurfaceCapture01, TestSize.Level1)
+{
+    auto pixmap = std::make_shared<Media::PixelMap>();
+
+    auto callback = std::make_shared<RSOffscreenRenderCallback>();
+    callback->flag_ = true;
+    callback->OnSurfaceCapture(pixmap);
+    EXPECT_EQ(callback->pixelMap_, nullptr);
+}
+
+/**
+ * @tc.name: RSOffscreenRenderCallback
+ * @tc.desc: test results of RSOffscreenRenderCallback OnSurfaceCapture
+ * @tc.type: FUNC
+ * @tc.require: issueI5HRIF
+ */
+HWTEST_F(RSDividedUICaptureTest, OnSurfaceCapture02, TestSize.Level1)
+{
+    auto pixmap = std::make_shared<Media::PixelMap>();
+
+    auto callback = std::make_shared<RSOffscreenRenderCallback>();
+    callback->flag_ = false;
+    callback->OnSurfaceCapture(pixmap);
+    EXPECT_NE(callback->pixelMap_, nullptr);
+}
+
+/**
+ * @tc.name: RSOffscreenRenderCallback
+ * @tc.desc: test results of RSOffscreenRenderCallback GetResult
+ * @tc.type: FUNC
+ * @tc.require: issueI5HRIF
+ */
+HWTEST_F(RSDividedUICaptureTest, GetResult01, TestSize.Level1)
+{
+    auto callback = std::make_shared<RSOffscreenRenderCallback>();
+    long timeOut = 1;
+    EXPECT_NE(callback->GetResult(timeOut), nullptr);
+}
+
+/**
+ * @tc.name: RSOffscreenRenderCallback
+ * @tc.desc: test results of RSOffscreenRenderCallback GetResult
+ * @tc.type: FUNC
+ * @tc.require: issueI5HRIF
+ */
+HWTEST_F(RSDividedUICaptureTest, GetResult02, TestSize.Level1)
+{
+    auto callback = std::make_shared<RSOffscreenRenderCallback>();
+    long timeOut = 1000;
+    callback->flag_ = true;
+    EXPECT_EQ(callback->GetResult(timeOut), nullptr);
+}
+
+/**
+ * @tc.name: RSOffscreenRenderCallback
+ * @tc.desc: test results of RSOffscreenRenderCallback GetHDRResult
+ * @tc.type: FUNC
+ * @tc.require: issueI5HRIF
+ */
+HWTEST_F(RSDividedUICaptureTest, GetHDRResult01, TestSize.Level1)
+{
+    auto callback = std::make_shared<RSOffscreenRenderCallback>();
+    long timeOut = 1;
+    callback->GetHDRResult(timeOut);
+    EXPECT_EQ(callback->pixelMap_, nullptr);
+}
+
+/**
+ * @tc.name: RSOffscreenRenderCallback
+ * @tc.desc: test results of RSOffscreenRenderCallback GetHDRResult
+ * @tc.type: FUNC
+ * @tc.require: issueI5HRIF
+ */
+HWTEST_F(RSDividedUICaptureTest, GetHDRResult02, TestSize.Level1)
+{
+    auto callback = std::make_shared<RSOffscreenRenderCallback>();
+    long timeOut = 1000;
+    callback->flag_ = true;
+    callback->GetHDRResult(timeOut);
+    EXPECT_EQ(callback->pixelMap_, nullptr);
+}
 } // namespace Rosen
 } // namespace OHOS
