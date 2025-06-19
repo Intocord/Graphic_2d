@@ -529,7 +529,7 @@ void RSDisplayRenderNodeDrawable::CheckAndUpdateFilterCacheOcclusionFast()
 {
     auto params = static_cast<RSDisplayRenderParams*>(renderParams_.get());
     ScreenId paramScreenId = params->GetScreenId();
-    sptr<RsScreenManager> screenManager = CreateOrGetScreenManager();
+    sptr<RSScreenManager> screenManager = CreateOrGetScreenManager();
     if (!screenManager) {
         SetDrawSkipType(DrawSkipType::SCREEN_MANAGER_NULL);
         RS_LOGE("RSDisplayRenderNodeDrawable::OnDraw ScreenManager is nullptr");

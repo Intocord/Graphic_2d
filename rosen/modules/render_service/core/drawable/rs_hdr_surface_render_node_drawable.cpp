@@ -71,7 +71,7 @@ bool RSSurfaceRenderNodeDrawable::DrawHDRCacheWithDmaFFRT(
     if (surfaceParams.GetHardwareEnabled() || !(RSHdrManager::Instance().GetCurFrameHeterogHandleCanBeUesed())) {
         return false;
     }
-    if (RSHdrManager::Instance().IstHeterogComputingHdrOn() && GetVideoHdrStatus() == HdrStatus::HDR_VIDEO) {
+    if (RSHdrManager::Instance().IsHeterogComputingHdrOn() && GetVideoHdrStatus() == HdrStatus::HDR_VIDEO) {
         std::shared_ptr<RSSurfaceHandler> hdrSurfaceHandler = rsHdrBufferLayer_->GetMutableRSSurfaceHandler();
 
         if (hdrSurfaceHandler == nullptr) {

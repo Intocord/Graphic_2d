@@ -12,7 +12,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#includ
 
 #ifndef RS_HDR_PATTERN_MANAGER_H
 #define RS_HDR_PATTERN_MANAGER_H
