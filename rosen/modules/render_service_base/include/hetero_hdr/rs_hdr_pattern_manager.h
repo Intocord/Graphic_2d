@@ -115,10 +115,6 @@ public:
             return false;
         }
         if (flushedBuffer) {
-            RS_LOGE("mdc_so enter TryConsumeBuffer and flushedBuffer is true, lastFrameId_: %{public}lu, "
-                    "lastFrameConsumed_: %{public}d",
-                lastFrameId_,
-                lastFrameConsumed_);
             consumingFunc();
             flushedBuffer = false;
             lastFrameConsumed_ = true;
@@ -190,7 +186,7 @@ public:
         RS_TRACE_NAME_FMT("msy MHCGetFrameIdForGpuTask() isDelayDisplayOn [%d]", isDelayDisplayOn.load());
         if (isDelayDisplayOn.load() == false) {
             if (lastFrameIdUsed_ == false && lastFrameConsumed_) {
-                RS_LOGD("mdc_so MHCConsumeLastFrame, lastFrameId_: %{public}lu, lastFrameIdUsed_: %{public}d",
+                RS_LOGD("mdc_so MHCConsumeLastFrame, lastFrameId_: %{public}llu, lastFrameIdUsed_: %{public}d",
                     lastFrameId_,
                     lastFrameIdUsed_);
                 lastFrameIdUsed_ = true;
@@ -198,7 +194,7 @@ public:
                 frameIdVec.emplace_back(lastFrameId_);
             }
             if (curFrameIdUsed_ == false && IsThreadIdMatch()) {
-                RS_LOGD("mdc_so MHCGetFrameIdForGpuTask, curFrameId_: %{public}lu, curFrameIdUsed_: %{public}d",
+                RS_LOGD("mdc_so MHCGetFrameIdForGpuTask, curFrameId_: %{public}llu, curFrameIdUsed_: %{public}d",
                     curFrameId_,
                     curFrameIdUsed_);
                 curFrameIdUsed_ = true;
