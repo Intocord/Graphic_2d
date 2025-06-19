@@ -175,6 +175,16 @@ public:
         return bool(taskRunner_);
     }
 
+    inline bool GetPageNodeChanged()
+    {
+        return isPageNodeChanged_;
+    }
+
+    inline void SetPageNodeChanged(bool isChanged)
+    {
+        isPageNodeChanged_ = isChanged;
+    }
+
 private:
     RSUIContext();
     RSUIContext(uint64_t token);
@@ -197,6 +207,7 @@ private:
 
     TaskRunner taskRunner_ = TaskRunner();
     std::mutex implicitAnimatorMutex_;
+    bool isPageNodeChanged_ = true;
 
     friend class RSUIContextManager;
 };
