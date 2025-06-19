@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2023 Huawei Device Co., Ltd.
+ * Copyright (c) 2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -959,6 +959,11 @@ void RSJankStats::RecordAnimationDynamicFrameRate(JankFrames& jankFrames, bool i
     jankFrames.isFrameRateRecorded_ = true;
 }
 
+bool RSJankStats::GetEarlyZEnableFlag()
+{
+    return ddgrEarlyZEnableFlag_;
+}
+
 void RSJankStats::SetAnimationTraceBegin(std::pair<int64_t, std::string> animationId, JankFrames& jankFrames)
 {
     jankFrames.isUpdateJankFrame_ = true;
@@ -988,6 +993,12 @@ void RSJankStats::SetAnimationTraceBegin(std::pair<int64_t, std::string> animati
         implicitAnimationTotal_++;
     }
     RS_ASYNC_TRACE_BEGIN(traceName, traceId);
+    if (RSSystemProperties::GetEarlyZEnable()) {
+        if (info.sceneId == "ABILITY_OR_PAGE_SWITCH") {
+            ddgrEarlyZEnableFlag_ = true;
+            lastReportEarlyZTraceId_ = traceId;
+        }
+    }
 }
 
 void RSJankStats::SetAnimationTraceEnd(JankFrames& jankFrames)
@@ -1006,6 +1017,10 @@ void RSJankStats::SetAnimationTraceEnd(JankFrames& jankFrames)
     jankFrames.traceTerminateTimeSteady_ = rtEndTimeSteady_;
     const bool isDisplayAnimator = animationAsyncTraces_.at(traceId).isDisplayAnimator_;
     RS_ASYNC_TRACE_END(animationAsyncTraces_.at(traceId).traceName_, traceId);
+    if (ddgrEarlyZEnableFlag_ && lastReportEarlyZTraceId_ == traceId) {
+        ddgrEarlyZEnableFlag_ = false;
+        lastReportEarlyZTraceId_ = traceId;
+    }
     animationAsyncTraces_.erase(traceId);
     if (isDisplayAnimator) {
         explicitAnimationTotal_--;

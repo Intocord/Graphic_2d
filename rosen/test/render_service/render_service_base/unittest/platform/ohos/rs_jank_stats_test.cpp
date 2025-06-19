@@ -774,5 +774,33 @@ HWTEST_F(RSJankStatsTest, IsAnimationEmptyTest002, TestSize.Level1)
     rsJankStats->explicitAnimationTotal_ = 0;
     EXPECT_EQ(rsJankStats->IsAnimationEmpty(), true);
 }
+
+HWTEST_F(RSJankStatsTest, SetEarlyZFlagTest011, TestSize.Level1)
+{
+    std::shared_ptr<RSJankStats> rsJankStats = std::make_shared<RSJankStats>();
+    EXPECT_NE(rsJankStats, nullptr);
+
+    JankFrames jankFrames;
+    std::pair<int64_t, std::string> animationId = { 0, "test" };
+    rsJankStats->SetAnimationTraceBegin(animationId, jankFrames);
+
+    jankFrames.traceId_ = 0;
+    rsJankStats->animationAsyncTraces_.emplace(0, AnimationTraceStats());
+    rsJankStats->SetAnimationTraceBegin(animationId, jankFrames);
+
+    rsJankStats->animationAsyncTraces_.clear();
+    rsJankStats->SetAnimationTraceBegin(animationId, jankFrames);
+    EXPECT_EQ(rsJankStats->implicitAnimationTotal_, 1);
+
+    jankFrames.info_.isDisplayAnimator = true;
+    jankFrames.info_.sceneId = "ABILITY_OR_PAGE_SWITCH";
+    rsJankStats->animationAsyncTraces_.clear();
+    rsJankStats->SetAnimationTraceBegin(animationId, jankFrames);
+    EXPECT_EQ(rsJankStats->explicitAnimationTotal_, 1);
+    EXPECT_TRUE(rsJankStats->ddgrEarlyZEnableFlag_);
+    rsJankStats->SetAnimationTraceEnd(jankFrames);
+    EXPECT_FALSE(rsJankStats->ddgrEarlyZEnableFlag_);
+}
+
 } // namespace Rosen
 } // namespace OHOS
