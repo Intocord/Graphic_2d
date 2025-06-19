@@ -21,7 +21,6 @@
 #include <set>
 #include <vector>
     #include <cstdint>
-//#include <linux/dpu.h>
 #include <buffer_handle.h>
 #include <dlfcn.h>
 #include <stdio.h>
@@ -44,15 +43,17 @@ constexpr uint64_t MDC_CAP_SCALE = 1 << 2;
 constexpr uint64_t MDC_CAP_ROT = 1 << 3;
 constexpr uint64_t MDC_CAP_HDR = 1 << 4;
 
+constexpr uint64_t EFFECT_RESOURCE_HDR_BIT = 5;
+
 /* Rectangle */
-using mdc_rect_t = struct mdc_rect {
+using MdcRectT = struct MdcRect {
     int32_t left;
     int32_t top;
     int32_t right;
     int32_t bottom;
 };
 
-using mdc_contents_t = struct mdc_copybit_contents {
+using MdcContentsT = struct mdcCopybitContents {
     /*
      * Request Direct Mdc Channel
      *
@@ -62,7 +63,7 @@ using mdc_contents_t = struct mdc_copybit_contents {
      */
     union {
         uint32_t powerMode;
-        uint32_t mdc_power_mode;
+        uint32_t mdcPowerMode;
     };
 
     /*
@@ -73,7 +74,7 @@ using mdc_contents_t = struct mdc_copybit_contents {
      * MDC_VOLTAGE_HIGH = 0x3,
      */
     union {
-        uint32_t mdc_voltaLev;
+        uint32_t mdcVoltaLev;
         uint32_t perfLev;
     };
 
@@ -83,7 +84,7 @@ using mdc_contents_t = struct mdc_copybit_contents {
      * only for ISP and online play used.
      */
     union {
-        uint32_t need_hold;
+        uint32_t needHold;
         uint32_t hold;
     };
     /*
@@ -107,11 +108,11 @@ using mdc_contents_t = struct mdc_copybit_contents {
      * The width, height and format have been set.
      */
     union {
-        BufferHandle *src_handle;
+        BufferHandle *srcBufferHandle;
 
         BufferHandle *srcHandle;
 
-        uint64_t srcHandle_padding;
+        uint64_t srcHandlePadding;
     };
 
     /*
@@ -120,23 +121,23 @@ using mdc_contents_t = struct mdc_copybit_contents {
      * The width, height and format have been set.
      */
     union {
-        BufferHandle *dst_handle;
+        BufferHandle *dstBufferHandle;
 
         BufferHandle *dstHandle;
 
-        uint64_t dstHandle_padding;
+        uint64_t dstHandlePadding;
     };
 
     /*
      * Area of the source to consider, the origin is the top-left corner of
      * the buffer.
      */
-    mdc_rect_t src_rect;
+    MdcRectT srcRect;
 
     /* where to copybit the source rect onto the display. The sourceCrop
      * is scaled using linear filtering to the displayFrame. The origin is the
      */
-    mdc_rect_t dst_rect;
+    MdcRectT dstRect;
 
     /*
      * Sync fence object that will be signaled when the buffer's
@@ -177,9 +178,9 @@ using mdc_contents_t = struct mdc_copybit_contents {
     uint32_t *taskId;
 
     /*
-    * task_ptr(cmdlistHeader) For async mode to submit task
+    * taskPtr(cmdlistHeader) For async mode to submit task
     */
-    void **task_ptr;
+    void **taskPtr;
 
     int32_t expectRunTime = -1;
 
@@ -195,11 +196,11 @@ using mdc_contents_t = struct mdc_copybit_contents {
  * for aihdr lut layer
  * for cld top bottom layers.
  */
-struct mdc_layer_info_t {
+struct mdcLayerInfoT {
     uint32_t transform = 0;
     uint64_t effectResourceRequest = 0;
-    mdc_rect_t src_rect;
-    mdc_rect_t dst_rect;
+    MdcRectT srcRect;
+    MdcRectT dstRect;
     BufferHandle *handle;
 };
 
@@ -207,25 +208,25 @@ struct mdc_layer_info_t {
  * Every device data structure must begin with hw_device_t
  * followed by module specific public methods and attributes.
  */
-struct mdc_device_t {
-    int (* copybit)(struct mdc_device_t *dev, int channel, mdc_contents_t *hwLayers);
-    int (* requestPowerMode) (struct mdc_device_t *dev, int powerMode);
-    int (* requestVoltaLev) (struct mdc_device_t *dev, int voltaLev);
-    int (* requestCoreClkLev) (struct mdc_device_t *dev, int coreClkLev);
-    int (* requestChannel) (struct mdc_device_t *dev);
-    int (* releaseChannel) (struct mdc_device_t *dev, int channel);
-    int (* requestChannelByCap) (struct mdc_device_t *dev, uint64_t needCaps);
-    void (* dump) (struct mdc_device_t *dev);
-    int (* setMultiPreLayers) (std::vector<mdc_layer_info_t> &preLayers);
+struct mdcDeviceT {
+    int (* copybit)(struct mdcDeviceT *dev, int channel, MdcContentsT *hwLayers);
+    int (* requestPowerMode) (struct mdcDeviceT *dev, int powerMode);
+    int (* requestVoltaLev) (struct mdcDeviceT *dev, int voltaLev);
+    int (* requestCoreClkLev) (struct mdcDeviceT *dev, int coreClkLev);
+    int (* requestChannel) (struct mdcDeviceT *dev);
+    int (* releaseChannel) (struct mdcDeviceT *dev, int channel);
+    int (* requestChannelByCap) (struct mdcDeviceT *dev, uint64_t needCaps);
+    void (* dump) (struct mdcDeviceT *dev);
+    int (* setMultiPreLayers) (std::vector<mdcLayerInfoT> &preLayers);
     void (* destroyTask) (uint32_t taskId);
 };
 
-struct hape_task_info_t {
+struct hapeTaskInfoT {
     void** taskPtr;
     uint32_t* taskId;
-    mdc_rect_t srcRect;
-    mdc_rect_t dstRect;
-    int transform=0;
+    MdcRectT srcRect;
+    MdcRectT dstRect;
+    int transform = 0;
     BufferHandle* srcHandle;
     BufferHandle* dstHandle;
     int32_t acquireFenceFd = -1;
@@ -237,25 +238,25 @@ struct hape_task_info_t {
 class RSHeteroHdrUtil  {
 public:
     static RSHeteroHdrUtil  &GetInstance();
-    int32_t BuildHpaeHdrTask(hape_task_info_t& taskinfo);
+    int32_t BuildHpaeHdrTask(hapeTaskInfoT& taskinfo);
 
     int32_t RequestHpaeChannel();
     void DestroyHpaeHdrTask(uint32_t taskId);
     void ReleaseHpaeHdrChannel();
 
 private:
-    RSHeteroHdrUtil ();
-    ~RSHeteroHdrUtil ();
-    RSHeteroHdrUtil (const RSHeteroHdrUtil  &);
-    RSHeteroHdrUtil (const RSHeteroHdrUtil  &&);
+    RSHeteroHdrUtil();
+    ~RSHeteroHdrUtil();
+    RSHeteroHdrUtil(const RSHeteroHdrUtil  &);
+    RSHeteroHdrUtil(const RSHeteroHdrUtil  &&);
     RSHeteroHdrUtil  &operator = (const RSHeteroHdrUtil  &);
     RSHeteroHdrUtil  &operator = (const RSHeteroHdrUtil  &&);
 
     void* mdcHandle = nullptr;
     const char* mdcLib = "/vendor/lib64/libmediacomm.z.so";
-    mdc_device_t*(*_GetMdcDevice)() = nullptr;
-    mdc_device_t* mdcDev = nullptr;
-    mdc_contents_t mdcContent;
+    mdcDeviceT*(*getMdcDevice)() = nullptr;
+    mdcDeviceT* mdcDev = nullptr;
+    MdcContentsT mdcContent;
     std::mutex mdcMtx_;
     std::atomic<bool> mdcStatus_{false};
     std::atomic<bool> mdcExistedStatus_{false};

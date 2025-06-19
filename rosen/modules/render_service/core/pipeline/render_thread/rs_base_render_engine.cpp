@@ -589,7 +589,8 @@ void RSBaseRenderEngine::DumpVkImageInfo(std::string &dumpString)
     }
 }
 
-std::shared_ptr<Drawing::ShaderEffect> RSBaseRenderEngine::MakeHdrHeadroomShader(float hr_ratio, std::shared_ptr<Drawing::ShaderEffect> imageShader)
+std::shared_ptr<Drawing::ShaderEffect> RSBaseRenderEngine::MakeHdrHeadroomShader(float hr_ratio,
+    std::shared_ptr<Drawing::ShaderEffect> imageShader)
 {
     static constexpr char prog[] = R"(
         uniform half hr_ratio;

@@ -225,10 +225,10 @@ private:
     // HDR
     std::shared_ptr<RSHDRBUfferLayer> rsHdrBufferLayer_ = nullptr;
     
-    mdc_rect_t aaeDstRect_;
+    MdcRectT aaeDstRect_;
     RectI boundSize_;
     bool curHeterogComputingHdr_ = false;
-    bool isFixedDstBuffer_=false;
+    bool isFixedDstBuffer_ = false;
     HdrStatus hdrSatus = HdrStatus::NO_HDR;
 
     Drawing::Region curSurfaceDrawRegion_ {};

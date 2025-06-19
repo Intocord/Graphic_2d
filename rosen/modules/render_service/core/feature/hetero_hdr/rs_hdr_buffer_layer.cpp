@@ -46,12 +46,13 @@ sptr<SurfaceBuffer> RSHDRBUfferLayer::PrepareHDRDstBuffer(RSSurfaceRenderParams 
     RS_LOGE("Yaolin GetTransform1 %{public}d", realRotation);
     RS_TRACE_NAME_FMT("Yaolin GetTransform1 [%d]", realRotation);
 
-
     ScreenId paramScreenId = surfaceParams->GetScreenId();
     ScreenInfo curScreenInfo = CreateOrGetScreenManager()->QueryScreenInfo(paramScreenId);
 
     BufferRequestConfig config{};
-    if (realRotation == 90 || realRotation == 270) {
+    const int ROTATION_90 = 90;
+    const int ROTATION_270 = 270;
+    if (realRotation == ROTATION_90 || realRotation == ROTATION_270) {
         config.width = static_cast<int32_t>(curScreenInfo.height);
         config.height = static_cast<int32_t>(curScreenInfo.width);
     } else {
@@ -72,7 +73,6 @@ sptr<SurfaceBuffer> RSHDRBUfferLayer::PrepareHDRDstBuffer(RSSurfaceRenderParams 
         return nullptr;
     }
     return dstBuffer;
-
 }
 
 void RSHDRBUfferLayer::ConsumeAndUpdateBuffer()
@@ -126,7 +126,6 @@ bool RSHDRBUfferLayer::CreateSurface(sptr<IBufferConsumerListener> listener)
         RS_LOGE("RSRenderLayer::CreateSurface RegisterConsumerListener fail");
         return false;
     }
-    // consumerListener_ = listener;
     auto producer = consumer->GetProducer();
     surface_ = Surface::CreateSurfaceAsProducer(producer);
     if (!surface_) {

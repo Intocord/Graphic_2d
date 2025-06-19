@@ -72,7 +72,6 @@ bool RSSurfaceRenderNodeDrawable::DrawHDRCacheWithDmaFFRT(
         return false;
     }
     if (RSHdrManager::Instance().IstHeterogComputingHdrOn() && GetVideoHdrStatus() == HdrStatus::HDR_VIDEO) {
-
         std::shared_ptr<RSSurfaceHandler> hdrSurfaceHandler = rsHdrBufferLayer_->GetMutableRSSurfaceHandler();
 
         if (hdrSurfaceHandler == nullptr) {
@@ -134,7 +133,6 @@ void RSSurfaceRenderNodeDrawable::DrawHDRBufferWithGPU(RSPaintFilterCanvas &canv
             bufferTransform == GraphicTransformType::GRAPHIC_ROTATE_270) {
             param.srcRect = {0, 0, aaeDstRect_.bottom, aaeDstRect_.right};
         }
-
     } else {
         param.srcRect = {0, 0, aaeDstRect_.right, aaeDstRect_.bottom};
         param.dstRect = {dstRect.x, dstRect.y, dstRect.x + dstRect.w, dstRect.y + dstRect.h};
