@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021-2022 Huawei Device Co., Ltd.
+ * Copyright (c) 2021-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -46,6 +46,7 @@ public:
 
 private:
     void RenderFrame();
+    void SetEarlyZFlag(Drawing::GPUContext* gpuContext);
     void UnblockMainThread();
     void Sync();
     void Render();
@@ -60,6 +61,7 @@ private:
     std::mutex frameMutex_;
     std::condition_variable frameCV_;
     bool canUnblockMainThread = false;
+    bool isFlushEarlyZ = false;
     std::unique_ptr<RSRenderThreadParams> stagingRenderThreadParams_ = nullptr;
     std::unordered_map<NodeId, std::weak_ptr<RSRenderNode>> stagingSyncCanvasDrawingNodes_;
     RsParallelType rsParallelType_;
