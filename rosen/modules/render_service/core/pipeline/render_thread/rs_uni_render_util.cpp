@@ -1410,5 +1410,19 @@ void RSUniRenderUtil::GetSampledDamageAndDrawnRegion(const ScreenInfo& screenInf
         sampledDrawnRegion.OrSelf(mappedRegion);
     }
 }
+
+float RSUniRenderUtil::GetYawFromQuaternion(const Quaternion& q)
+{
+    float x = q[0];
+    float y = q[1];
+    float z = q[2];
+    float w = q[3];
+    float magnitudeRecp = 1.0f / std::sqrt((x * x) + (y * y) + (z * z) + (w * w));
+    x *= magnitudeRecp;
+    y *= magnitudeRecp;
+    z *= magnitudeRecp;
+    w *= magnitudeRecp;
+    return std::atan2(2.0 * (w * z + x * y), (w * w + x * x) - (y * y + z * z)) * (180 / PI);
+}
 } // namespace Rosen
 } // namespace OHOS
