@@ -32,6 +32,7 @@ namespace {
 const std::string CLASS_NAME = "Paragraph";
 }
 
+static std::mutex g_constructorInitMutex;
 thread_local napi_ref JsParagraph::constructor_ = nullptr;
 
 napi_value JsParagraph::Constructor(napi_env env, napi_callback_info info)
@@ -72,49 +73,53 @@ napi_value JsParagraph::Constructor(napi_env env, napi_callback_info info)
     return jsThis;
 }
 
+static napi_property_descriptor properties[] = {
+    DECLARE_NAPI_FUNCTION("layoutSync", JsParagraph::Layout),
+    DECLARE_NAPI_FUNCTION("paint", JsParagraph::Paint),
+    DECLARE_NAPI_FUNCTION("paintOnPath", JsParagraph::PaintOnPath),
+    DECLARE_NAPI_FUNCTION("getMaxWidth", JsParagraph::GetMaxWidth),
+    DECLARE_NAPI_FUNCTION("getHeight", JsParagraph::GetHeight),
+    DECLARE_NAPI_FUNCTION("getLongestLine", JsParagraph::GetLongestLine),
+    DECLARE_NAPI_FUNCTION("getLongestLineWithIndent", JsParagraph::GetLongestLineWithIndent),
+    DECLARE_NAPI_FUNCTION("getMinIntrinsicWidth", JsParagraph::GetMinIntrinsicWidth),
+    DECLARE_NAPI_FUNCTION("getMaxIntrinsicWidth", JsParagraph::GetMaxIntrinsicWidth),
+    DECLARE_NAPI_FUNCTION("getAlphabeticBaseline", JsParagraph::GetAlphabeticBaseline),
+    DECLARE_NAPI_FUNCTION("getIdeographicBaseline", JsParagraph::GetIdeographicBaseline),
+    DECLARE_NAPI_FUNCTION("getRectsForRange", JsParagraph::GetRectsForRange),
+    DECLARE_NAPI_FUNCTION("getRectsForPlaceholders", JsParagraph::GetRectsForPlaceholders),
+    DECLARE_NAPI_FUNCTION("getGlyphPositionAtCoordinate", JsParagraph::GetGlyphPositionAtCoordinate),
+    DECLARE_NAPI_FUNCTION("getWordBoundary", JsParagraph::GetWordBoundary),
+    DECLARE_NAPI_FUNCTION("getLineCount", JsParagraph::GetLineCount),
+    DECLARE_NAPI_FUNCTION("getLineHeight", JsParagraph::GetLineHeight),
+    DECLARE_NAPI_FUNCTION("getLineWidth", JsParagraph::GetLineWidth),
+    DECLARE_NAPI_FUNCTION("didExceedMaxLines", JsParagraph::DidExceedMaxLines),
+    DECLARE_NAPI_FUNCTION("getTextLines", JsParagraph::GetTextLines),
+    DECLARE_NAPI_FUNCTION("getActualTextRange", JsParagraph::GetActualTextRange),
+    DECLARE_NAPI_FUNCTION("getLineMetrics", JsParagraph::GetLineMetrics),
+    DECLARE_NAPI_FUNCTION("getFontMetricsByTextStyle", JsParagraph::GetFontMetricsByTextStyle),
+    DECLARE_NAPI_FUNCTION("getLineFontMetrics", JsParagraph::GetLineFontMetrics),
+    DECLARE_NAPI_FUNCTION("layout", JsParagraph::LayoutAsync),
+    DECLARE_NAPI_FUNCTION("isStrutStyleEqual", JsParagraph::IsStrutStyleEqual),
+    DECLARE_NAPI_FUNCTION("updateColor", JsParagraph::UpdateColor),
+    DECLARE_NAPI_FUNCTION("updateDecoration", JsParagraph::UpdateDecoration),
+};
+
 napi_value JsParagraph::Init(napi_env env, napi_value exportObj)
 {
-    napi_property_descriptor properties[] = {
-        DECLARE_NAPI_FUNCTION("layoutSync", JsParagraph::Layout),
-        DECLARE_NAPI_FUNCTION("paint", JsParagraph::Paint),
-        DECLARE_NAPI_FUNCTION("paintOnPath", JsParagraph::PaintOnPath),
-        DECLARE_NAPI_FUNCTION("getMaxWidth", JsParagraph::GetMaxWidth),
-        DECLARE_NAPI_FUNCTION("getHeight", JsParagraph::GetHeight),
-        DECLARE_NAPI_FUNCTION("getLongestLine", JsParagraph::GetLongestLine),
-        DECLARE_NAPI_FUNCTION("getLongestLineWithIndent", JsParagraph::GetLongestLineWithIndent),
-        DECLARE_NAPI_FUNCTION("getMinIntrinsicWidth", JsParagraph::GetMinIntrinsicWidth),
-        DECLARE_NAPI_FUNCTION("getMaxIntrinsicWidth", JsParagraph::GetMaxIntrinsicWidth),
-        DECLARE_NAPI_FUNCTION("getAlphabeticBaseline", JsParagraph::GetAlphabeticBaseline),
-        DECLARE_NAPI_FUNCTION("getIdeographicBaseline", JsParagraph::GetIdeographicBaseline),
-        DECLARE_NAPI_FUNCTION("getRectsForRange", JsParagraph::GetRectsForRange),
-        DECLARE_NAPI_FUNCTION("getRectsForPlaceholders", JsParagraph::GetRectsForPlaceholders),
-        DECLARE_NAPI_FUNCTION("getGlyphPositionAtCoordinate", JsParagraph::GetGlyphPositionAtCoordinate),
-        DECLARE_NAPI_FUNCTION("getWordBoundary", JsParagraph::GetWordBoundary),
-        DECLARE_NAPI_FUNCTION("getLineCount", JsParagraph::GetLineCount),
-        DECLARE_NAPI_FUNCTION("getLineHeight", JsParagraph::GetLineHeight),
-        DECLARE_NAPI_FUNCTION("getLineWidth", JsParagraph::GetLineWidth),
-        DECLARE_NAPI_FUNCTION("didExceedMaxLines", JsParagraph::DidExceedMaxLines),
-        DECLARE_NAPI_FUNCTION("getTextLines", JsParagraph::GetTextLines),
-        DECLARE_NAPI_FUNCTION("getActualTextRange", JsParagraph::GetActualTextRange),
-        DECLARE_NAPI_FUNCTION("getLineMetrics", JsParagraph::GetLineMetrics),
-        DECLARE_NAPI_FUNCTION("getFontMetricsByTextStyle", JsParagraph::GetFontMetricsByTextStyle),
-        DECLARE_NAPI_FUNCTION("getLineFontMetrics", JsParagraph::GetLineFontMetrics),
-        DECLARE_NAPI_FUNCTION("layout", JsParagraph::LayoutAsync),
-        DECLARE_NAPI_FUNCTION("isStrutStyleEqual", JsParagraph::IsStrutStyleEqual),
-        DECLARE_NAPI_FUNCTION("updateColor", JsParagraph::UpdateColor),
-        DECLARE_NAPI_FUNCTION("updateDecoration", JsParagraph::UpdateDecoration),
-    };
-    napi_value constructor = nullptr;
-    napi_status status = napi_define_class(env, CLASS_NAME.c_str(), NAPI_AUTO_LENGTH, Constructor, nullptr,
-        sizeof(properties) / sizeof(properties[0]), properties, &constructor);
-    if (status != napi_ok) {
-        TEXT_LOGE("Failed to define paragraph class, ret %{public}d", status);
-        return nullptr;
+    {
+        std::lock_guard<std::mutex> lock(g_constructorInitMutex);
+        if (!constructor_) {
+            if (!CreateConstructor(env)) {
+                TEXT_LOGE("Failed to CreateConstructor");
+                return nullptr;
+            }
+        }
     }
 
-    status = napi_create_reference(env, constructor, 1, &constructor_);
+    napi_value constructor = nullptr;
+    napi_status status = napi_get_reference_value(env, constructor_, &constructor);
     if (status != napi_ok) {
-        TEXT_LOGE("Failed to create reference, ret %{public}d", status);
+        TEXT_LOGE("Failed to get the representation of constructor object");
         return nullptr;
     }
 
@@ -126,6 +131,22 @@ napi_value JsParagraph::Init(napi_env env, napi_value exportObj)
     return exportObj;
 }
 
+bool JsParagraph::CreateConstructor(napi_env env)
+{
+    napi_value constructor = nullptr;
+    napi_status status = napi_define_class(env, CLASS_NAME.c_str(), NAPI_AUTO_LENGTH, Constructor, nullptr,
+        sizeof(properties) / sizeof(properties[0]), properties, &constructor);
+    if (status != napi_ok) {
+        TEXT_LOGE("Failed to define paragraph class, ret %{public}d", status);
+        return false;
+    }
+    status = napi_create_reference(env, constructor, 1, &constructor_);
+    if (status != napi_ok) {
+        TEXT_LOGE("Failed to create reference, ret %{public}d", status);
+        return false;
+    }
+    return true;
+}
 
 void JsParagraph::Destructor(napi_env env, void *nativeObject, void *finalize)
 {
@@ -772,6 +793,16 @@ std::shared_ptr<Typography> JsParagraph::GetParagraph()
 
 napi_value JsParagraph::CreateJsTypography(napi_env env, std::unique_ptr<Typography> typography)
 {
+    {
+        std::lock_guard<std::mutex> lock(g_constructorInitMutex);
+        if (!constructor_) {
+            if (!CreateConstructor(env)) {
+                TEXT_LOGE("Failed to CreateConstructor");
+                return nullptr;
+            }
+        }
+    }
+
     napi_value constructor = nullptr;
     napi_value result = nullptr;
     napi_status status = napi_get_reference_value(env, constructor_, &constructor);
