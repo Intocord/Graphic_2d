@@ -106,6 +106,8 @@ public:
     void SetIsUniRender(bool isUniRender);
     bool GetIsUniRender() const;
 
+    bool HanGet();
+
 private:
     PersistentCache* persistentCache_ = nullptr;
     bool allowPathMaskCaching_ = true;
