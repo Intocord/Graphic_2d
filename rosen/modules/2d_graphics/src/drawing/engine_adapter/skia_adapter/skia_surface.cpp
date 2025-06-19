@@ -16,7 +16,6 @@
 #include "skia_surface.h"
 
 #include "draw/surface.h"
-#include "utils/graphic_coretrace.h"
 #include "utils/log.h"
 
 #include "skia_bitmap.h"
@@ -278,8 +277,6 @@ std::shared_ptr<Surface> SkiaSurface::MakeFromBackendTexture(GPUContext* gpuCont
     TextureOrigin origin, int sampleCnt, ColorType colorType,
     std::shared_ptr<ColorSpace> colorSpace, void (*deleteVkImage)(void *), void* cleanHelper)
 {
-    RECORD_GPURESOURCE_CORETRACE_CALLER(Drawing::CoreFunction::
-        GRAPHIC2D_SKIASURFACE_MAKEFROMBACKENDTEXTURE);
     sk_sp<GrDirectContext> grContext = nullptr;
     if (gpuContext) {
         auto skiaGpuContext = gpuContext->GetImpl<SkiaGPUContext>();
@@ -560,7 +557,11 @@ void SkiaSurface::FlushAndSubmit(bool syncCpu)
     }
 
 #ifdef USE_M133_SKIA
-    skgpu::ganesh::FlushAndSubmit(skSurface_);
+    GrSyncCpu syncCpuEnum = syncCpu ? GrSyncCpu::kYes : GrSyncCpu::kNo;
+    auto rContext = GrAsDirectContext(skSurface_->recordingContext());
+    if (rContext) {
+        rContext->flushAndSubmit(syncCpuEnum);
+    }
 #else
     skSurface_->flushAndSubmit(syncCpu);
 #endif
@@ -568,8 +569,6 @@ void SkiaSurface::FlushAndSubmit(bool syncCpu)
 
 void SkiaSurface::Flush(FlushInfo *drawingflushInfo)
 {
-    RECORD_GPURESOURCE_CORETRACE_CALLER(Drawing::CoreFunction::
-        GRAPHIC2D_SKIASURFACE_FLUSH);
     if (skSurface_ == nullptr) {
         LOGE("skSurface is nullptr");
         // handle exception such as skia
@@ -595,11 +594,10 @@ void SkiaSurface::Flush(FlushInfo *drawingflushInfo)
         flushInfo.fSubmittedProc = drawingflushInfo->submittedProc;
         flushInfo.fSubmittedContext = static_cast<GrGpuSubmittedContext>(drawingflushInfo->submittedContext);
 #ifdef USE_M133_SKIA
-        auto rContext = skSurface_->recordingContext();
-        if (!rContext) {
-            LOGD("rContext is nullptr");
+        auto rContext = GrAsDirectContext(skSurface_->recordingContext());
+        if (rContext) {
+            rContext->flush(flushInfo);
         }
-        rContext->asDirectContext()->flush(flushInfo);
 #else
         skSurface_->flush(drawingflushInfo->backendSurfaceAccess == false ?
             SkSurface::BackendSurfaceAccess::kNoAccess : SkSurface::BackendSurfaceAccess::kPresent, flushInfo);
@@ -609,11 +607,10 @@ void SkiaSurface::Flush(FlushInfo *drawingflushInfo)
 #endif
 
 #ifdef USE_M133_SKIA
-    auto rContext = skSurface_->recordingContext();
-    if (!rContext) {
-        LOGD("rContext is nullptr");
+    auto rContext = GrAsDirectContext(skSurface_->recordingContext());
+    if (rContext) {
+        rContext->flush();
     }
-    rContext->asDirectContext()->flush();
 #else
     skSurface_->flush();
 #endif
@@ -638,7 +635,7 @@ void SkiaSurface::Wait(const std::vector<GrGLsync>& syncs)
     } else {
         std::vector<GrBackendSemaphore> semaphores;
         semaphores.reserve(count);
-#ifndef USE_M133_SKIA
+#ifndef TODO_M133_SKIA
         for (auto& sync : syncs) {
             GrBackendSemaphore backendSemaphore;
             backendSemaphore.initGL(sync);

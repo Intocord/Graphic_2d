@@ -115,6 +115,8 @@ ohos_shared_library("librender_service") {
     "core/feature/hwc/hpae_offline/rs_hpae_offline_thread_manager.cpp",
     "core/feature/hwc/hpae_offline/rs_render_layer.cpp",
     "core/feature/hwc/rs_uni_hwc_compute_util.cpp",
+    "core/feature/hyper_graphic_manager/hgm_context.cpp",
+    "core/feature/hyper_graphic_manager/hgm_hardware_utils.cpp",
     "core/feature/hyper_graphic_manager/rs_vblank_idle_corrector.cpp",
     "core/feature/occlusion_culling/rs_occlusion_handler.cpp",
     "core/feature/occlusion_culling/rs_occlusion_node.cpp",
@@ -275,6 +277,10 @@ ohos_shared_library("librender_service") {
     ]
   }
 
+  if ((rs_enable_eglimage && rs_enable_gpu) || graphic_2d_feature_enable_vulkan) {
+    sources += [ "core/feature/gpuComposition/rs_image_manager.cpp" ]
+  }
+
   if (graphic_2d_feature_product != "wearable") {
     defines += [ "IS_ENABLE_DRM" ]
   }
@@ -429,7 +435,6 @@ ohos_shared_library("librender_service") {
     "drivers_interface_display:libdisplay_commontype_proxy_2.1",
     "eventhandler:libeventhandler",
     "ffrt:libffrt",
-    "graphic_surface:frame_report",
     "graphic_surface:surface",
     "graphics_effect:graphics_effect_core",
     "hicollie:libhicollie",

@@ -209,6 +209,13 @@ public:
     void DetachToDisplay(uint64_t screenId);
     void SetHardwareEnabled(bool isEnabled, SelfDrawingNodeType selfDrawingType = SelfDrawingNodeType::DEFAULT,
         bool dynamicHardwareEnable = true);
+
+    /**
+     * @brief Enable Camera Rotation Unchanged
+     *
+     * @param flag If flag is set to true, the camera fix rotation is enabled.
+     * @return void
+     */
     void SetForceHardwareAndFixRotation(bool flag);
     void SetBootAnimation(bool isBootAnimation);
     bool GetBootAnimation() const;
@@ -257,7 +264,17 @@ public:
      */
     void SetWindowId(uint32_t windowId);
 
+    /**
+     * @brief Controls surface content freezing for window snapshot or resource release
+     *
+     * Only works in Unified Render mode (UniRender)
+     *
+     * @param isFreeze Freeze control flag:
+     *                - true: Freeze current frame into static texture
+     *                - false: Resume normal buffer updates
+     */
     void SetFreeze(bool isFreeze) override;
+    
     // codes for arkui-x
 #ifdef USE_SURFACE_TEXTURE
     void SetSurfaceTexture(const RSSurfaceExtConfig& config);

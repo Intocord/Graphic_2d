@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2023 Huawei Device Co., Ltd.
+ * Copyright (c) 2023-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -19,6 +19,11 @@
 #include "v2_1/cm_color_space.h"
 #include "foundation/graphic/graphic_2d/rosen/test/render_service/render_service/unittest/pipeline/rs_test_util.h"
 #include "recording/recording_canvas.h"
+#ifdef RS_ENABLE_VK
+#include "feature/gpuComposition/rs_vk_image_manager.h"
+#else
+#include "feature/gpuComposition/rs_egl_image_manager.h"
+#endif
 
 using namespace testing;
 using namespace testing::ext;
@@ -181,7 +186,7 @@ HWTEST_F(RSBaseRenderEngineUnitTest, DrawDisplayNodeWithParams001, TestSize.Leve
         param.buffer = surfaceNode->GetRSSurfaceHandler()->GetBuffer();
 
         auto renderEngine = std::make_shared<RSRenderEngine>();
-        renderEngine->Init(true);
+        renderEngine->Init();
         auto drawingRecordingCanvas = std::make_unique<Drawing::RecordingCanvas>(10, 10);
         drawingRecordingCanvas->SetGrRecordingContext(renderEngine->GetRenderContext()->GetSharedDrGPUContext());
         auto recordingCanvas = std::make_shared<RSPaintFilterCanvas>(drawingRecordingCanvas.get());
@@ -216,9 +221,10 @@ HWTEST_F(RSBaseRenderEngineUnitTest, CreateEglImageFromBuffer001, TestSize.Level
     auto node = RSTestUtil::CreateSurfaceNodeWithBuffer();
     std::unique_ptr<Drawing::Canvas> drawingCanvas = std::make_unique<Drawing::Canvas>(10, 10);
     std::shared_ptr<RSPaintFilterCanvas> canvas = std::make_shared<RSPaintFilterCanvas>(drawingCanvas.get());
-    EGLDisplay display;
-    renderEngine->eglImageManager_ = std::make_shared<RSEglImageManager>(display);
-    auto img = renderEngine->CreateEglImageFromBuffer(*canvas, node->GetRSSurfaceHandler()->GetBuffer(), nullptr);
+    EGLDisplay display = EGL_NO_DISPLAY;
+    renderEngine->imageManager_ = std::make_shared<RSEglImageManager>(display);
+    auto img = renderEngine->imageManager_->CreateImageFromBuffer(*canvas,
+        node->GetRSSurfaceHandler()->GetBuffer(), nullptr, 0, nullptr);
     ASSERT_EQ(nullptr, img);
 }
 
@@ -274,6 +280,8 @@ HWTEST_F(RSBaseRenderEngineUnitTest, ConvertColorGamutToDrawingColorSpace, TestS
 {
     std::shared_ptr<Drawing::ColorSpace> colorSpace;
     colorSpace = RSBaseRenderEngine::ConvertColorGamutToDrawingColorSpace(GRAPHIC_COLOR_GAMUT_DISPLAY_P3);
+    ASSERT_NE(colorSpace, nullptr);
+    colorSpace = RSBaseRenderEngine::ConvertColorGamutToDrawingColorSpace(GRAPHIC_COLOR_GAMUT_DCI_P3);
     ASSERT_NE(colorSpace, nullptr);
     colorSpace = RSBaseRenderEngine::ConvertColorGamutToDrawingColorSpace(GRAPHIC_COLOR_GAMUT_ADOBE_RGB);
     ASSERT_NE(colorSpace, nullptr);
@@ -354,29 +362,31 @@ HWTEST_F(RSBaseRenderEngineUnitTest, CreateImageFromBuffer002, TestSize.Level1)
         return;
     }
     auto renderEngine = std::make_shared<RSRenderEngine>();
+    std::set<uint32_t> unmappedCache;
+    renderEngine->ClearCacheSet(unmappedCache);
     renderEngine->Init();
-    EXPECT_NE(renderEngine->vkImageManager_, nullptr);
+    EXPECT_NE(renderEngine->imageManager_, nullptr);
 
     auto drawingRecordingCanvas = std::make_unique<Drawing::RecordingCanvas>(100, 100);
     drawingRecordingCanvas->SetGrRecordingContext(renderEngine->GetRenderContext()->GetSharedDrGPUContext());
     auto recordingCanvas = std::make_shared<RSPaintFilterCanvas>(drawingRecordingCanvas.get());
     EXPECT_NE(recordingCanvas, nullptr);
-    std::set<uint32_t> unmappedCache;
     BufferDrawParam params;
     VideoInfo videoInfo;
     params.buffer = CreateBuffer();
     EXPECT_NE(params.buffer, nullptr);
-    if (params.buffer && renderEngine->vkImageManager_ && recordingCanvas) {
+    if (params.buffer && renderEngine->imageManager_ && recordingCanvas) {
         unmappedCache.insert(params.buffer->GetSeqNum());
         params.buffer->SetBufferDeleteFromCacheFlag(false);
         EXPECT_NE(renderEngine->CreateImageFromBuffer(*recordingCanvas, params, videoInfo), nullptr);
-        EXPECT_EQ(renderEngine->vkImageManager_->imageCacheSeqs_.size(), 1);
+        auto vkImageManager = std::static_pointer_cast<RSVkImageManager>(renderEngine->imageManager_);
+        EXPECT_EQ(vkImageManager->imageCacheSeqs_.size(), 1);
         renderEngine->ClearCacheSet(unmappedCache);
-        EXPECT_EQ(renderEngine->vkImageManager_->imageCacheSeqs_.size(), 0);
+        EXPECT_EQ(vkImageManager->imageCacheSeqs_.size(), 0);
 
         params.buffer->SetBufferDeleteFromCacheFlag(true);
         EXPECT_NE(renderEngine->CreateImageFromBuffer(*recordingCanvas, params, videoInfo), nullptr);
-        EXPECT_EQ(renderEngine->vkImageManager_->imageCacheSeqs_.size(), 0);
+        EXPECT_EQ(vkImageManager->imageCacheSeqs_.size(), 0);
     }
 #endif
 }
@@ -479,9 +489,59 @@ HWTEST_F(RSBaseRenderEngineUnitTest, ShrinkCachesIfNeededTest, TestSize.Level1)
 {
     auto renderEngine = std::make_shared<RSRenderEngine>();
 #ifdef RS_ENABLE_VK
-    renderEngine->vkImageManager_ = std::make_shared<RSVkImageManager>();
+    renderEngine->imageManager_ = std::make_shared<RSVkImageManager>();
     renderEngine->ShrinkCachesIfNeeded();
-    ASSERT_EQ(renderEngine->vkImageManager_->cacheQueue_.size(), 0);
+    ASSERT_EQ(renderEngine->imageManager_->cacheQueue_.size(), 0);
 #endif
+}
+
+/**
+ * @tc.name: CheckAndVerifyDamageRegion001
+ * @tc.desc: Test CheckAndVerifyDamageRegion
+ * @tc.type: FUNC
+ * @tc.require:issueICEK44
+ */
+HWTEST_F(RSBaseRenderEngineUnitTest, CheckAndVerifyDamageRegion001, TestSize.Level1)
+{
+    auto renderFrame = std::make_unique<RSRenderFrame>(nullptr, nullptr);
+    ASSERT_NE(renderFrame, nullptr);
+    std::vector<RectI> rects = {};
+    RectI rectI{0, 0, 1, 1};
+    ASSERT_EQ(rects, renderFrame->CheckAndVerifyDamageRegion(rects, rectI));
+    rects.push_back(rectI);
+    ASSERT_EQ(rects, renderFrame->CheckAndVerifyDamageRegion(rects, rectI));
+}
+/**
+ * @tc.name: DumpVkImageInfoTest
+ * @tc.desc: Test DumpVkImageInfo
+ * @tc.type: FUNC
+ * @tc.require:issueIC1RNF
+ */
+HWTEST_F(RSBaseRenderEngineUnitTest, DumpVkImageInfoTest, TestSize.Level1)
+{
+    auto renderEngine = std::make_shared<RSRenderEngine>();
+    string dumpString = "dumpString";
+#ifdef RS_ENABLE_VK
+    renderEngine->DumpVkImageInfo(dumpString);
+    auto renderContext = std::make_shared<RenderContext>();
+    renderEngine->Init();
+    renderEngine->DumpVkImageInfo(dumpString);
+#endif
+    EXPECT_NE(renderEngine, nullptr);
+}
+
+/**
+ * @tc.name: ShrinkCachesIfNeededTest002
+ * @tc.desc: Test ShrinkCachesIfNeeded
+ * @tc.type: FUNC
+ * @tc.require:issueIC1RNF
+ */
+HWTEST_F(RSBaseRenderEngineUnitTest, ShrinkCachesIfNeededTest002, TestSize.Level1)
+{
+    auto renderEngine = std::make_shared<RSRenderEngine>();
+    renderEngine->ShrinkCachesIfNeeded();
+    renderEngine->Init();
+    renderEngine->ShrinkCachesIfNeeded();
+    EXPECT_NE(renderEngine, nullptr);
 }
 }

@@ -32,7 +32,6 @@
 #include "image/image.h"
 #include "image/picture.h"
 #include "utils/data.h"
-#include "utils/graphic_coretrace.h"
 #include "utils/log.h"
 #include "utils/system_properties.h"
 
@@ -88,11 +87,7 @@ std::shared_ptr<Image> SkiaImage::MakeFromRaster(const Pixmap& pixmap,
     sk_sp<SkImage> skImage = SkImage::MakeFromRaster(skPixmap, rasterReleaseProc, releaseContext);
 #endif
     if (skImage == nullptr) {
-        SkImageInfo info = skPixmap.info();
-        LOGE("SkiaImage::MakeFromRaster failed. Pixmap info [width: %{public}d height: %{public}d"
-            " colorType: %{public}d alphaType: %{public}d validRowBytes: %{public}d byteSizeOverflow: %{public}d]",
-            info.width(), info.height(), info.colorType(), info.alphaType(), info.validRowBytes(skPixmap.rowBytes()),
-            SkImageInfo::ByteSizeOverflowed(info.computeByteSize(skPixmap.rowBytes())));
+        LOGD("SkiaImage::MakeFromRaster failed");
         return nullptr;
     }
     std::shared_ptr<Image> image = std::make_shared<Image>();
@@ -116,11 +111,7 @@ std::shared_ptr<Image> SkiaImage::MakeRasterData(const ImageInfo& info, std::sha
     sk_sp<SkImage> skImage = SkImage::MakeRasterData(skImageInfo, skData, rowBytes);
 #endif
     if (skImage == nullptr) {
-        LOGE("SkiaImage::MakeRasterData failed. Pixmap info [width: %{public}d height: %{public}d"
-            " colorType: %{public}d alphaType: %{public}d validRowBytes: %{public}d byteSizeOverflow: %{public}d]",
-            skImageInfo.width(), skImageInfo.height(), skImageInfo.colorType(), skImageInfo.alphaType(),
-            skImageInfo.validRowBytes(rowBytes),
-            SkImageInfo::ByteSizeOverflowed(skImageInfo.computeByteSize(rowBytes)));
+        LOGD("skImage nullptr, %{public}s, %{public}d", __FUNCTION__, __LINE__);
         return nullptr;
     }
     std::shared_ptr<Image> image = std::make_shared<Image>();
@@ -240,8 +231,6 @@ bool SkiaImage::BuildSubset(const std::shared_ptr<Image> image, const RectI& rec
 bool SkiaImage::BuildFromCompressed(GPUContext& gpuContext, const std::shared_ptr<Data>& data, int width, int height,
     CompressedType type, const std::shared_ptr<ColorSpace>& colorSpace)
 {
-    RECORD_GPURESOURCE_CORETRACE_CALLER(Drawing::CoreFunction::
-        GRAPHIC2D_SKIAIMAGE_BUILDFROMCOMPRESSED);
     if (data == nullptr) {
         LOGD("SkiaImage::BuildFromCompressed, build failed, data is invalid");
         return false;
@@ -256,7 +245,7 @@ bool SkiaImage::BuildFromCompressed(GPUContext& gpuContext, const std::shared_pt
     }
 #ifdef USE_M133_SKIA
     skiaImage_ = SkImages::TextureFromCompressedTextureData(grContext_.get(), skData, width, height,
-        static_cast<SkTextureCompressionType>(type), skgpu::Mipmapped::kNo, GrProtected::kNo);
+        static_cast<SkTextureCompressionType>(type), skgpu::Mipmapped::kNo, GrProtected::kNo, skColorSpace);
 #else
     skiaImage_ = SkImage::MakeTextureFromCompressed(grContext_.get(),
         skData, width, height, static_cast<SkImage::CompressionType>(type),
@@ -278,8 +267,6 @@ bool SkiaImage::BuildFromTexture(GPUContext& gpuContext, const TextureInfo& info
     BitmapFormat bitmapFormat, const std::shared_ptr<ColorSpace>& colorSpace,
     void (*deleteFunc)(void*), void* cleanupHelper)
 {
-    RECORD_GPURESOURCE_CORETRACE_CALLER(Drawing::CoreFunction::
-        GRAPHIC2D_SKIAIMAGE_BUILDFROMTEXTURE);
     grContext_ = gpuContext.GetImpl<SkiaGPUContext>()->GetGrContext();
     if (!grContext_) {
         LOGD("SkiaImage BuildFromTexture grContext_ is null");
@@ -577,11 +564,6 @@ std::shared_ptr<Data> SkiaImage::EncodeToData(EncodedImageFormat encodedImageFor
     }
 #ifdef USE_M133_SKIA
     auto grContext = as_IB(skiaImage_.get())->directContext();
-    if (!grContext) {
-        LOGD("SkiaImage::EncodeToData failed, grContext is null!");
-        return nullptr;
-    }
-
     sk_sp<SkData> skData = nullptr;
     if (encodedImageFormat == EncodedImageFormat::PNG) {
         SkPngEncoder::Options options;
@@ -667,9 +649,7 @@ bool SkiaImage::IsOpaque() const
 
 void SkiaImage::HintCacheGpuResource() const
 {
-#ifndef USE_M133_SKIA
     as_IB(skiaImage_.get())->hintCacheGpuResource();
-#endif
 }
 
 const sk_sp<SkImage> SkiaImage::GetImage() const

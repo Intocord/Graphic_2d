@@ -156,7 +156,9 @@ public:
     std::shared_ptr<Media::PixelMap> CreatePixelMapFromSurfaceId(uint64_t surfaceid, const Rect &srcRect);
 
     bool TakeSurfaceCapture(NodeId id, std::shared_ptr<SurfaceCaptureCallback> callback,
-        const RSSurfaceCaptureConfig& captureConfig, const RSSurfaceCaptureBlurParam& blurParam = {},
+        const RSSurfaceCaptureConfig& captureConfig,
+        std::unique_ptr<Media::PixelMap> clientCapturePixelMap = nullptr,
+        const RSSurfaceCaptureBlurParam& blurParam = {},
         const Drawing::Rect& specifiedAreaRect = Drawing::Rect(0.f, 0.f, 0.f, 0.f));
 
     std::vector<std::pair<NodeId, std::shared_ptr<Media::PixelMap>>> TakeSurfaceCaptureSoloNode(
@@ -434,6 +436,8 @@ public:
 
     void SetLayerTop(const std::string &nodeIdStr, bool isTop);
 
+    void SetForceRefresh(const std::string &nodeIdStr, bool isForceRefresh);
+
     void SetColorFollow(const std::string &nodeIdStr, bool isColorFollow);
 
 #ifdef RS_ENABLE_OVERLAY_DISPLAY
@@ -475,6 +479,8 @@ public:
     bool SetBehindWindowFilterEnabled(bool enabled);
 
     bool GetBehindWindowFilterEnabled(bool& enabled);
+
+    int32_t GetPidGpuMemoryInMB(pid_t pid, float &gpuMemInMB);
 private:
     void TriggerSurfaceCaptureCallback(NodeId id, const RSSurfaceCaptureConfig& captureConfig,
         std::shared_ptr<Media::PixelMap> pixelmap);
@@ -491,11 +497,21 @@ private:
         }
     };
 
+    // Hash for solo node capture
+    struct UICaptureParamHash {
+        std::size_t operator()(const RSUICaptureInRangeParam& param) const {
+            std::size_t h1 = std::hash<NodeId>()(param.endNodeId);
+            std::size_t h2 = std::hash<bool>()(param.useBeginNodeSize);
+            return h1 ^ (h2 << 1);
+        }
+    };
+
     struct PairHash {
         std::size_t operator()(const std::pair<NodeId, RSSurfaceCaptureConfig>& p) const {
             std::size_t h1 = std::hash<NodeId>()(p.first);
             std::size_t h2 = RectHash()(p.second.mainScreenRect);
-            return h1 ^ (h2 << 1);
+            std::size_t h3 = UICaptureParamHash()(p.second.uiCaptureInRangeParam);
+            return h1 ^ (h2 << 1) ^ (h3 << 2);
         }
     };
 

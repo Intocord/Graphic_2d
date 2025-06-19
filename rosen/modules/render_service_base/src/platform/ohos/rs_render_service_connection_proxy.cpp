@@ -404,7 +404,7 @@ ErrCode RSRenderServiceConnectionProxy::GetPixelMapByProcessId(
     }
     if (repCode == SUCCESS) {
         pixelMapInfoVector.clear();
-        if (!RSMarshallingHelper::UnmarshallingVec(reply, pixelMapInfoVector)) {
+        if (!RSMarshallingHelper::Unmarshalling(reply, pixelMapInfoVector)) {
             ROSEN_LOGE("RSRenderServiceConnectionProxy::GetPixelMapByProcessId: Unmarshalling failed");
         }
     } else {
@@ -1750,7 +1750,8 @@ ErrCode RSRenderServiceConnectionProxy::RegisterApplicationAgent(uint32_t pid, s
 
 void RSRenderServiceConnectionProxy::TakeSurfaceCapture(NodeId id, sptr<RSISurfaceCaptureCallback> callback,
     const RSSurfaceCaptureConfig& captureConfig, const RSSurfaceCaptureBlurParam& blurParam,
-    const Drawing::Rect& specifiedAreaRect, RSSurfaceCapturePermissions /* permissions */)
+    const Drawing::Rect& specifiedAreaRect,
+    std::unique_ptr<Media::PixelMap> pixelMap, RSSurfaceCapturePermissions /* permissions */)
 {
     if (callback == nullptr) {
         ROSEN_LOGE("%{public}s callback == nullptr", __func__);
@@ -1781,6 +1782,12 @@ void RSRenderServiceConnectionProxy::TakeSurfaceCapture(NodeId id, sptr<RSISurfa
         ROSEN_LOGE("%{public}s write specifiedAreaRect failed", __func__);
         return;
     }
+
+    if (!WriteClientSurfacePixelMap(pixelMap, captureConfig.isClientPixelMap, data)) {
+        ROSEN_LOGE("%{public}s write pixelMap failed", __func__);
+        return;
+    }
+    
     uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::TAKE_SURFACE_CAPTURE);
     int32_t err = SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
@@ -1811,8 +1818,8 @@ std::vector<std::pair<NodeId, std::shared_ptr<Media::PixelMap>>> RSRenderService
         ROSEN_LOGE("%{public}s SendRequest() error[%{public}d]", __func__, err);
         return pixelMapIdPairVector;
     }
-    if (!RSMarshallingHelper::UnmarshallingVec(reply, pixelMapIdPairVector)) {
-        ROSEN_LOGE("RSRenderServiceConnectionProxy::TakeSurfaceCaptureSoloNode UnmarshallingVec failed");
+    if (!RSMarshallingHelper::Unmarshalling(reply, pixelMapIdPairVector)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::TakeSurfaceCaptureSoloNode Unmarshalling failed");
     }
     return pixelMapIdPairVector;
 }
@@ -1931,6 +1938,7 @@ bool RSRenderServiceConnectionProxy::WriteSurfaceCaptureConfig(
     if (!data.WriteFloat(captureConfig.scaleX) || !data.WriteFloat(captureConfig.scaleY) ||
         !data.WriteBool(captureConfig.useDma) || !data.WriteBool(captureConfig.useCurWindow) ||
         !data.WriteUint8(static_cast<uint8_t>(captureConfig.captureType)) || !data.WriteBool(captureConfig.isSync) ||
+        !data.WriteBool(captureConfig.isClientPixelMap) ||
         !data.WriteFloat(captureConfig.mainScreenRect.left_) ||
         !data.WriteFloat(captureConfig.mainScreenRect.top_) ||
         !data.WriteFloat(captureConfig.mainScreenRect.right_) ||
@@ -1965,6 +1973,27 @@ bool RSRenderServiceConnectionProxy::WriteSurfaceCaptureAreaRect(
     return true;
 }
 
+bool RSRenderServiceConnectionProxy::WriteClientSurfacePixelMap(
+    const std::unique_ptr<Media::PixelMap>& pixelMap, bool isUsedClientPixelMap, MessageParcel& data)
+{
+    // use service create pixelmap
+    if (!isUsedClientPixelMap) {
+        return true;
+    }
+
+    // vaild pixelMap and flag appear in pairs
+    if (pixelMap == nullptr) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::WriteClientSurfacePixelMap pixelMap is nullptr");
+        return false;
+    }
+
+    if (!data.WriteParcelable(pixelMap.get())) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::WriteClientSurfacePixelMap WriteParcelable fail");
+        return false;
+    }
+
+    return true;
+}
 ErrCode RSRenderServiceConnectionProxy::SetHwcNodeBounds(int64_t rsNodeId, float positionX, float positionY,
     float positionZ, float positionW)
 {
@@ -3622,6 +3651,85 @@ int32_t RSRenderServiceConnectionProxy::RegisterFirstFrameCommitCallback(
     return result;
 }
 
+ErrCode RSRenderServiceConnectionProxy::AvcodecVideoStart(
+    uint64_t uniqueId, std::string& surfaceName, uint32_t fps, uint64_t reportTime)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        ROSEN_LOGE("AvcodecVideoStart: WriteInterfaceToken GetDescriptor err.");
+        return RS_CONNECTION_ERROR;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    if (!data.WriteUint64(uniqueId)) {
+        ROSEN_LOGE("AvcodecVideoStart: WriteUint64 uniqueId err.");
+        return ERR_INVALID_VALUE;
+    }
+    if (!data.WriteString(surfaceName)) {
+        ROSEN_LOGE("AvcodecVideoStart: WriteString surfaceName err.");
+        return ERR_INVALID_VALUE;
+    }
+    if (!data.WriteUint32(fps)) {
+        ROSEN_LOGE("AvcodecVideoStart: WriteUint32 fps err.");
+        return ERR_INVALID_VALUE;
+    }
+    if (!data.WriteUint64(reportTime)) {
+        ROSEN_LOGE("AvcodecVideoStart: WriteUint64 reportTime err.");
+        return ERR_INVALID_VALUE;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::AVCODEC_VIDEO_START);
+    int32_t err = SendRequest(code, data, reply, option);
+    if (err != NO_ERROR) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::AvcodecVideoStart: Send Request err.");
+        return RS_CONNECTION_ERROR;
+    }
+    int32_t result{0};
+    if (!reply.ReadInt32(result)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::AvcodecVideoStart Read result failed");
+        return READ_PARCEL_ERR;
+    }
+    return result;
+}
+
+ErrCode RSRenderServiceConnectionProxy::AvcodecVideoStop(uint64_t uniqueId, std::string& surfaceName, uint32_t fps)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        ROSEN_LOGE("AvcodecVideoStop: WriteInterfaceToken GetDescriptor err.");
+        return RS_CONNECTION_ERROR;
+    }
+    option.SetFlags(MessageOption::TF_SYNC);
+    if (!data.WriteUint64(uniqueId)) {
+        ROSEN_LOGE("AvcodecVideoStop: WriteUint64 uniqueId err.");
+        return ERR_INVALID_VALUE;
+    }
+    if (!data.WriteString(surfaceName)) {
+        ROSEN_LOGE("AvcodecVideoStop: WriteString surfaceName err.");
+        return ERR_INVALID_VALUE;
+    }
+    if (!data.WriteUint32(fps)) {
+        ROSEN_LOGE("AvcodecVideoStop: WriteUint32 fps err.");
+        return ERR_INVALID_VALUE;
+    }
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::AVCODEC_VIDEO_STOP);
+    int32_t err = SendRequest(code, data, reply, option);
+    if (err != NO_ERROR) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::AvcodecVideoStop: Send Request err.");
+        return RS_CONNECTION_ERROR;
+    }
+    int32_t result{0};
+    if (!reply.ReadInt32(result)) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::AvcodecVideoStop Read result failed");
+        return READ_PARCEL_ERR;
+    }
+    return result;
+}
+
 int32_t RSRenderServiceConnectionProxy::RegisterFrameRateLinkerExpectedFpsUpdateCallback(int32_t dstPid,
     sptr<RSIFrameRateLinkerExpectedFpsUpdateCallback> callback)
 {
@@ -5097,6 +5205,27 @@ ErrCode RSRenderServiceConnectionProxy::SetLayerTop(const std::string &nodeIdStr
     return ERR_OK;
 }
 
+ErrCode RSRenderServiceConnectionProxy::SetForceRefresh(const std::string &nodeIdStr, bool isForceRefresh)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        ROSEN_LOGE("RSRenderServiceConnectionProxy::SetForceRefresh: write token err.");
+        return ERR_INVALID_VALUE;
+    }
+    option.SetFlags(MessageOption::TF_ASYNC);
+    if (data.WriteString(nodeIdStr) && data.WriteBool(isForceRefresh)) {
+        uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_FORCE_REFRESH);
+        int32_t err = SendRequest(code, data, reply, option);
+        if (err != NO_ERROR) {
+            ROSEN_LOGE("RSRenderServiceConnectionProxy::SetForceRefresh: Send Request err.");
+            return ERR_INVALID_VALUE;
+        }
+    }
+    return ERR_OK;
+}
+
 void RSRenderServiceConnectionProxy::SetColorFollow(const std::string &nodeIdStr, bool isColorFollow)
 {
     MessageParcel data;
@@ -5147,6 +5276,10 @@ ErrCode RSRenderServiceConnectionProxy::SetWindowContainer(NodeId nodeId, bool v
 int32_t RSRenderServiceConnectionProxy::RegisterSelfDrawingNodeRectChangeCallback(
     sptr<RSISelfDrawingNodeRectChangeCallback> callback)
 {
+    if (!callback) {
+        ROSEN_LOGE("%{public}s callback is nullptr", __func__);
+        return ERR_INVALID_VALUE;
+    }
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
@@ -5317,6 +5450,33 @@ ErrCode RSRenderServiceConnectionProxy::GetBehindWindowFilterEnabled(bool& enabl
         return ERR_INVALID_VALUE;
     }
     return ERR_OK;
+}
+
+int32_t RSRenderServiceConnectionProxy::GetPidGpuMemoryInMB(pid_t pid, float &gpuMemInMB)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    if (!data.WriteInterfaceToken(RSIRenderServiceConnection::GetDescriptor())) {
+        return RS_CONNECTION_ERROR;
+    }
+
+    if (!data.WriteInt32(pid)) {
+        return WRITE_PARCEL_ERR;
+    }
+
+    option.SetFlags(MessageOption::TF_SYNC);
+    uint32_t code = static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::GET_PID_GPU_MEMORY_IN_MB);
+    int32_t err = SendRequest(code, data, reply, option);
+    if (err != NO_ERROR) {
+        return RS_CONNECTION_ERROR;
+    }
+    if (!reply.ReadFloat(gpuMemInMB)) {
+        return READ_PARCEL_ERR;
+    }
+
+    return err;
 }
 } // namespace Rosen
 } // namespace OHOS
