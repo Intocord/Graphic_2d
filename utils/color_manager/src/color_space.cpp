@@ -100,6 +100,7 @@ const std::map<ColorSpaceName, ColorSpace> NamedColorSpace = {
     { ColorSpaceName::NTSC_1953, CS_NTSC_1953 },
     { ColorSpaceName::PRO_PHOTO_RGB, CS_PRO_PHOTO_RGB },
     { ColorSpaceName::H_LOG, CS_H_LOG },
+    { ColorSpaceName::EXTENDED_SRGB, CS_SRGB },
 };
 
 ColorSpace::ColorSpace(ColorSpaceName name)

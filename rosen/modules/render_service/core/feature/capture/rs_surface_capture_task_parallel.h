@@ -31,16 +31,40 @@ class DmaMem {
 public:
     DmaMem() = default;
     ~DmaMem();
-    sptr<SurfaceBuffer> DmaMemAlloc(Drawing::ImageInfo &dstInfo, const std::unique_ptr<Media::PixelMap>& pixelMap);
+    sptr<SurfaceBuffer> DmaMemAlloc(Drawing::ImageInfo &dstInfo, const std::unique_ptr<Media::PixelMap>& pixelMap,
+    bool isHdrPixelMap = false);
     std::shared_ptr<Drawing::Surface> GetSurfaceFromSurfaceBuffer(sptr<SurfaceBuffer> surfaceBuffer,
         std::shared_ptr<Drawing::GPUContext> gpuContext);
     void ReleaseDmaMemory();
     sptr<SurfaceBuffer> GetSurfaceBuffer(Drawing::ImageInfo& dstInfo, const std::unique_ptr<Media::PixelMap>& pixelMap,
-        const RSSurfaceCaptureConfig& captureConfig);
+        const RSSurfaceCaptureConfig& captureConfig, bool isHdrPixelMap = false);
 private:
     OHNativeWindowBuffer* nativeWindowBuffer_ = nullptr;
 };
 #endif
+
+struct CopyTaskParameters {
+    NodeId id = 0;
+    int32_t rotation = 0;
+    RSSurfaceCaptureConfig captureConfig;
+};
+
+struct WrapperPara {
+    std::unique_ptr<Media::PixelMap> pixelMap = nullptr;
+    std::shared_ptr<Drawing::Surface> surface = nullptr;
+    Drawing::BackendTexture backendTexture;
+};
+
+enum CM_HDR_Metadata_Type {
+    CM_METADATA_NONE,
+    CM_VIDEO_HLG,               //HLG
+    CM_VIDEO_HDR10,             //HDR10
+    CM_VIDEO_HDR_VIVID,         //video HDR vivid
+    CM_VIDEO_HDR_VIVID_DUAL,
+    CM_IMAGE_HDR_VIVID_SINGLE,
+    CM_IMAGE_HDR_ISO_DUAL,
+    CM_IMAGE_HDR_ISO_SINGLE,   
+};
 
 class RSSurfaceCaptureTaskParallel {
 public:
@@ -59,6 +83,18 @@ public:
     static std::function<void()> CreateSurfaceSyncCopyTask(std::shared_ptr<Drawing::Surface> surface,
         std::unique_ptr<Media::PixelMap> pixelMap, NodeId id, const RSSurfaceCaptureConfig& captureConfig,
         sptr<RSISurfaceCaptureCallback> callback, int32_t rotation = 0);
+
+    static bool CopyDataToPixelIfDMA(std::shared_ptr<WrapperPara> wrapper,
+        const std::unique_ptr<Media::PixelMap>& pixelMap, sptr<RSISurfaceCaptureCallback> callback,
+        const CopyTaskParameters& para, bool isHdrPixelMap = false);
+
+    static void CopyDataToPixelTaskIfDMA(std::shared_ptr<WrapperPara> wrapper,
+        std::shared_ptr<WrapperPara> hdrWrapper, sptr<RSISurfaceCaptureCallback> callback,
+        const CopyTaskParameters& para);
+
+    std::function<void()> CreateHdrSurfaceSyncCopyTask(std::shared_ptr<Drawing::Surface> surface,
+        std::shared_ptr<Drawing::Surface> hdrSurface, sptr<RSISurfaceCaptureCallback> callback,
+        const CopyTaskParameters& para);
 #endif
 
     bool CreateResources();
@@ -69,11 +105,26 @@ public:
     static void ClearCacheImageByFreeze(NodeId id);
 
 private:
-    std::shared_ptr<Drawing::Surface> CreateSurface(const std::unique_ptr<Media::PixelMap>& pixelmap);
+    bool OnCapture(const std::shared_ptr<Drawing::Surface>& surface, const RSSurfaceCaptureParam& captureParam,
+        RSSurfaceRenderParams* curNodeParams, bool isHdrOn = false);
 
-    std::unique_ptr<Media::PixelMap> CreatePixelMapBySurfaceNode(std::shared_ptr<RSSurfaceRenderNode> node);
+    std::shared_ptr<Drawing::Surface> CreateSurface(const std::unique_ptr<Media::PixelMap>& pixelmap,
+        std::shared_ptr<Drawing::ColorSpace>& colorSpace, bool isHdrPixelMap = false);
 
-    std::unique_ptr<Media::PixelMap> CreatePixelMapByDisplayNode(std::shared_ptr<RSDisplayRenderNode> node);
+    std::shared_ptr<RSPaintFilterCanvas> CreateCanvas(const std::shared_ptr<Drawing::Surface>& surface);
+
+    std::unique_ptr<Media::PixelMap> CreatePixelMapBySurfaceNode(std::shared_ptr<RSSurfaceRenderNode> node,
+        OHOS::Media::PixelFormat type = OHOS::Media::PixelFormat::UNKNOWN);
+
+    std::unique_ptr<Media::PixelMap> CreatePixelMapByDisplayNode(std::shared_ptr<RSDisplayRenderNode> node,
+        OHOS::Media::PixelFormat type = OHOS::Media::PixelFormat::UNKNOWN);
+#if (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)) && \
+    (defined(RS_ENABLE_EGLIMAGE) && defined(RS_ENABLE_UNI_RENDER))
+    bool CopySurfaceDataToPixelMap(const std::shared_ptr<Drawing::Surface>& surface,
+        const std::shared_ptr<RSCapturePixelMap>& pixelmap, const std::shared_ptr<Drawing::ColorSpace>& colorSpace);
+#endif
+    void RotatePixelAndOnCallBack(sptr<RSISurfaceCaptureCallback> callback,
+        std::shared_ptr<RSCapturePixelMap> pixelmap, std::shared_ptr<RSCapturePixelMap> hdrPixelmap);
     
     bool CreateResourcesForClientPixelMap(const std::shared_ptr<RSRenderNode>& node);
 
@@ -84,14 +135,24 @@ private:
         const std::unique_ptr<Media::PixelMap>& pixelMap);
     int32_t CalPixelMapRotation();
 
+#ifdef USE_VIDEO_PROCESSING_ENGINE
+    static void SetMetadata(const std::unique_ptr<Media::PixelMap>& pixelMap, uint32_t value);
+    static void SetMetadata(const std::unique_ptr<Media::PixelMap>& pixelMap,
+        const OHOS::Media::VideoProcessingEngine::CM_ColorSpaceInfo& colorspaceInfo);
+#endif
+
     std::shared_ptr<DrawableV2::RSRenderNodeDrawable> surfaceNodeDrawable_ = nullptr;
     std::shared_ptr<DrawableV2::RSRenderNodeDrawable> displayNodeDrawable_ = nullptr;
     std::shared_ptr<RSSurfaceRenderNode> surfaceNode_ = nullptr;
     NodeId nodeId_;
     RSSurfaceCaptureConfig captureConfig_;
-    std::shared_ptr<RSCapturePixelMap> rsCapturePixelMap_;
+    std::shared_ptr<Drawing::ColorSpace> colorSpace_ = nullptr;
+    std::shared_ptr<Drawing::ColorSpace> hdrColorSpace_ = nullptr;
     ScreenRotation screenCorrection_ = ScreenRotation::ROTATION_0;
     ScreenRotation screenRotation_ = ScreenRotation::ROTATION_0;
+    std::shared_ptr<RSCapturePixelMap> rsCapturePixelMap_;
+    std::shared_ptr<RSCapturePixelMap> rsCaptureHDRPixelMap_;
+    ScreenId screenId_ = INVALID_SCREEN_ID;
     int32_t finalRotationAngle_ = RS_ROTATION_0;
     std::shared_ptr<Drawing::ColorSpace> colorSpace_ = nullptr;
     bool inline IsCaptureSurfaceShouldPaint(const std::shared_ptr<RSSurfaceRenderNode>& surfaceNode)
@@ -105,6 +166,17 @@ private:
         }
         return true;
     }
+
+    bool inline IsCaptureConfigValid(const RSSurfaceCaptureConfig& captureConfig)
+    {
+        if (ROSEN_EQ(captureConfig.scaleX, 0.f) || ROSEN_EQ(captureConfig.scaleY, 0.f) ||
+            captureConfig.scaleX < 0.f || captureConfig.scaleY < 0.f ||
+            captureConfig.scaleX > 1.f || captureConfig.scaleY > 1.f) {
+            return false;
+        }
+        return true;
+    }
+
     // only used for RSUniRenderThread
     std::shared_ptr<Drawing::GPUContext> gpuContext_ = nullptr;
 };

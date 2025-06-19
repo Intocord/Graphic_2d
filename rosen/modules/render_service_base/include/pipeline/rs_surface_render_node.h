@@ -146,6 +146,11 @@ public:
         return screenId_;
     }
 
+    void SetScreenCaptureId(ScreenId id)
+    {
+        screenCaptureId_ = id;
+    }
+
     bool IsAbilityComponent() const
     {
         return nodeType_ == RSSurfaceNodeType::ABILITY_COMPONENT_NODE;
@@ -1783,6 +1788,7 @@ private:
     std::atomic<uint32_t> ancoFlags_ = 0;
     Drawing::GPUContext* grContext_ = nullptr;
     ScreenId screenId_ = INVALID_SCREEN_ID;
+    ScreenId screenCaptureId_ = INVALID_SCREEN_ID;
     SurfaceId surfaceId_ = 0;
     SurfaceId tunnelLayerId_ = 0;
     uint64_t leashPersistentId_ = INVALID_LEASH_PERSISTENTID;

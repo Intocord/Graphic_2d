@@ -23,7 +23,9 @@
 
 namespace OHOS {
 namespace Rosen {
-
+namespace RSLuminanceConst {
+    constexpr float DEFAULT_HDR_CAPTURE_BRIGHT = 1000.0f;
+}
 enum CLOSEHDR_SCENEID : uint32_t {
     MULTI_DISPLAY = 0,
     CLOSEHDR_SCENEID_MAX

@@ -266,6 +266,7 @@ struct RSSurfaceCaptureConfig {
     Drawing::Rect mainScreenRect = {};
     std::vector<NodeId> blackList = {}; // exclude surfacenode in screenshot
     bool isSoloNodeUiCapture = false;
+    bool isHDRCapture = false;
     RSUICaptureInRangeParam uiCaptureInRangeParam = {};
     bool operator==(const RSSurfaceCaptureConfig& config) const
     {

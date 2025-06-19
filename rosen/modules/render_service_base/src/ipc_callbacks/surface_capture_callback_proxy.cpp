@@ -17,6 +17,7 @@
 #include <message_option.h>
 #include <message_parcel.h>
 #include "platform/common/rs_log.h"
+#include "rs_trace.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -29,7 +30,8 @@ bool RSSurfaceCaptureCallbackProxy::WriteSurfaceCaptureConfig(
     const RSSurfaceCaptureConfig& captureConfig, MessageParcel& data)
 {
     // send mainScreenRect only to reduce ipc data size
-    if (!data.WriteFloat(captureConfig.mainScreenRect.left_) ||
+    if (!data.WriteBool(captureConfig.isHDRCapture) ||
+        !data.WriteFloat(captureConfig.mainScreenRect.left_) ||
         !data.WriteFloat(captureConfig.mainScreenRect.top_) ||
         !data.WriteFloat(captureConfig.mainScreenRect.right_) ||
         !data.WriteFloat(captureConfig.mainScreenRect.bottom_) ||
@@ -65,6 +67,43 @@ void RSSurfaceCaptureCallbackProxy::OnSurfaceCapture(NodeId id, const RSSurfaceC
     }
     option.SetFlags(MessageOption::TF_ASYNC);
     uint32_t code = static_cast<uint32_t>(RSISurfaceCaptureCallbackInterfaceCode::ON_SURFACE_CAPTURE);
+    int32_t err = Remote()->SendRequest(code, data, reply, option);
+    if (err != NO_ERROR) {
+        ROSEN_LOGE("SurfaceCaptureCallbackProxy: Remote()->SendRequest() error");
+    }
+}
+
+void RSSurfaceCaptureCallbackProxy::OnSurfaceCaptureHDR(NodeId id, const RSSurfaceCaptureConfig& captureConfig,
+    Media::PixelMap* pixelmap, Media::PixelMap* hdrPixelmap)
+{
+    RS_TRACE_NAME("RSSurfaceCaptureTaskParallel HDR IPC send");
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    if (!data.WriteInterfaceToken(RSISurfaceCaptureCallback::GetDescriptor())) {
+        ROSEN_LOGE("SurfaceCaptureCallbackProxy::OnSurfaceCapture WriteInterfaceToken failed");
+        return;
+    }
+    if (!data.WriteUint64(id)) {
+        ROSEN_LOGE("SurfaceCaptureCallbackProxy::OnSurfaceCapture WriteUint64 failed");
+        return;
+    }
+    if (!WriteSurfaceCaptureConfig(captureConfig, data)) {
+        ROSEN_LOGE("SurfaceCaptureCallbackProxy::OnSurfaceCapture WriteSurfaceCaptureConfig failed");
+        return;
+    }
+    RS_LOGD("OnSurfaceCaptureHDR: sdr %{public}d",
+        static_cast<int>(pixelmap != nullptr), static_cast<int>(hdrPixelmap != nullptr));
+    if (!data.WriteParcelable(pixelmap)) {
+        ROSEN_LOGE("SurfaceCaptureCallbackProxy::OnSurfaceCapture WriteParcelable failed");
+        return;
+    }
+    if (!data.WriteParcelable(hdrPixelmap)) {
+        ROSEN_LOGE("SurfaceCaptureCallbackProxy::OnSurfaceCapture WriteParcelable failed");
+        return;
+    }
+    option.SetFlags(MessageOption::TF_ASYNC);
+    uint32_t code = static_cast<uint32_t>(RSISurfaceCaptureCallbackInterfaceCode::ON_SURFACE_CAPTURE_HDR);
     int32_t err = Remote()->SendRequest(code, data, reply, option);
     if (err != NO_ERROR) {
         ROSEN_LOGE("SurfaceCaptureCallbackProxy: Remote()->SendRequest() error");

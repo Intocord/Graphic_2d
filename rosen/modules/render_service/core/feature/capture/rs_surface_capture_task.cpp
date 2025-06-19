@@ -196,9 +196,10 @@ bool CopyDataToPixelMap(std::shared_ptr<Drawing::Image> img, const std::unique_p
     }
 #ifndef ROSEN_OHOS
     if (colorSpace != nullptr) {
-        pixelmap->InnerSetColorSpace(colorSpace->IsSRGB()?
-            OHOS::ColorManager::ColorSpace(OHOS::ColorManager::ColorSpaceName::SRGB):
-            OHOS::ColorManager::ColorSpace(OHOS::ColorManager::ColorSpaceName::DISPLAY_P3));
+        auto colorSpaceName = pixelmap->GetPixelFormat() == Media::PixelFormat::RGBA_F16 ?
+            HDR_COLOR_SPACE_NAME : (colorSpace->IsSRGB() ?
+            OHOS::ColorManager::ColorSpaceName::SRGB : OHOS::ColorManager::ColorSpaceName::DISPLAY_P3);
+        pixelmap->InnerSetColorSpace(OHOS::ColorManager::ColorSpace(colorSpaceName));
     }
 #endif
     return true;
