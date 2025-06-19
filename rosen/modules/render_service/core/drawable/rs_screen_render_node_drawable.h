@@ -13,8 +13,8 @@
  * limitations under the License.
  */
 
-#ifndef RENDER_SERVICE_DRAWABLE_RS_DISPLAY_RENDER_NODE_DRAWABLE_H
-#define RENDER_SERVICE_DRAWABLE_RS_DISPLAY_RENDER_NODE_DRAWABLE_H
+#ifndef RENDER_SERVICE_DRAWABLE_RS_SCREEN_RENDER_NODE_DRAWABLE_H
+#define RENDER_SERVICE_DRAWABLE_RS_SCREEN_RENDER_NODE_DRAWABLE_H
 
 #include <memory>
 
@@ -32,14 +32,14 @@
 
 namespace OHOS::Rosen {
 namespace DrawableV2 {
-class RSDisplayRenderNodeDrawable : public RSRenderNodeDrawable {
+class RSScreenRenderNodeDrawable : public RSRenderNodeDrawable {
 public:
-    ~RSDisplayRenderNodeDrawable() override = default;
+    ~RSScreenRenderNodeDrawable() override = default;
 
     static RSRenderNodeDrawable::Ptr OnGenerate(std::shared_ptr<const RSRenderNode> node);
     void OnDraw(Drawing::Canvas& canvas) override;
     void OnCapture(Drawing::Canvas& canvas) override;
-    void DrawHardwareEnabledNodes(Drawing::Canvas& canvas, RSDisplayRenderParams& params);
+    void DrawHardwareEnabledNodes(Drawing::Canvas& canvas, RSScreenRenderParams& params);
     void DrawHardwareEnabledNodes(Drawing::Canvas& canvas);
     void DrawHardwareEnabledNodesMissedInCacheImage(Drawing::Canvas& canvas);
     void DrawHardwareEnabledTopNodesMissedInCacheImage(Drawing::Canvas& canvas);
@@ -125,7 +125,7 @@ public:
         return originScreenRotation_;
     }
     bool SkipFrame(uint32_t refreshRate, ScreenInfo screenInfo);
-    int32_t GetSpecialLayerType(RSDisplayRenderParams& params, bool isSecLayerInVisivleRect = true);
+    int32_t GetSpecialLayerType(RSScreenRenderParams& params, bool isSecLayerInVisivleRect = true);
 
     RSRenderNodeDrawableType GetDrawableType() const override
     {
@@ -133,43 +133,43 @@ public:
     }
 
 private:
-    explicit RSDisplayRenderNodeDrawable(std::shared_ptr<const RSRenderNode>&& node);
-    bool CheckDisplayNodeSkip(RSDisplayRenderParams& params, std::shared_ptr<RSProcessor> processor);
-    void ClearCanvasStencil(RSPaintFilterCanvas& canvas, RSDisplayRenderParams& params,
+    explicit RSScreenRenderNodeDrawable(std::shared_ptr<const RSRenderNode>&& node);
+    bool CheckDisplayNodeSkip(RSScreenRenderParams& params, std::shared_ptr<RSProcessor> processor);
+    void ClearCanvasStencil(RSPaintFilterCanvas& canvas, RSScreenRenderParams& params,
         RSRenderThreadParams& uniParam);
-    std::unique_ptr<RSRenderFrame> RequestFrame(RSDisplayRenderParams& params, std::shared_ptr<RSProcessor> processor);
-    void FindHardwareEnabledNodes(RSDisplayRenderParams& params);
+    std::unique_ptr<RSRenderFrame> RequestFrame(RSScreenRenderParams& params, std::shared_ptr<RSProcessor> processor);
+    void FindHardwareEnabledNodes(RSScreenRenderParams& params);
     void AdjustZOrderAndDrawSurfaceNode(std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr>& drawables,
-        Drawing::Canvas& canvas, RSDisplayRenderParams& params) const;
-    void WiredScreenProjection(RSDisplayRenderParams& params, std::shared_ptr<RSProcessor> processor);
-    void ScaleAndRotateMirrorForWiredScreen(RSDisplayRenderNodeDrawable& mirroredDrawable);
-    void DrawWiredMirrorCopy(RSDisplayRenderNodeDrawable& mirroredDrawable);
-    void DrawWiredMirrorOnDraw(RSDisplayRenderNodeDrawable& mirroredDrawable, RSDisplayRenderParams& params);
+        Drawing::Canvas& canvas, RSScreenRenderParams& params) const;
+    void WiredScreenProjection(RSScreenRenderParams& params, std::shared_ptr<RSProcessor> processor);
+    void ScaleAndRotateMirrorForWiredScreen(RSScreenRenderNodeDrawable& mirroredDrawable);
+    void DrawWiredMirrorCopy(RSScreenRenderNodeDrawable& mirroredDrawable);
+    void DrawWiredMirrorOnDraw(RSScreenRenderNodeDrawable& mirroredDrawable, RSScreenRenderParams& params);
     std::vector<RectI> CalculateVirtualDirtyForWiredScreen(
-        std::unique_ptr<RSRenderFrame>& renderFrame, RSDisplayRenderParams& params, Drawing::Matrix canvasMatrix);
-    void DrawWatermarkIfNeed(RSDisplayRenderParams& params, RSPaintFilterCanvas& canvas) const;
+        std::unique_ptr<RSRenderFrame>& renderFrame, RSScreenRenderParams& params, Drawing::Matrix canvasMatrix);
+    void DrawWatermarkIfNeed(RSScreenRenderParams& params, RSPaintFilterCanvas& canvas) const;
     void RotateMirrorCanvas(ScreenRotation& rotation, float width, float height);
 
-    void DrawMirrorScreen(RSDisplayRenderParams& params,
+    void DrawMirrorScreen(RSScreenRenderParams& params,
         std::shared_ptr<RSProcessor> processor);
     std::vector<RectI> CalculateVirtualDirty(std::shared_ptr<RSUniRenderVirtualProcessor> virtualProcesser,
-        RSDisplayRenderParams& params, Drawing::Matrix canvasMatrix);
-    using DrawFuncPtr = void(RSDisplayRenderNodeDrawable::*)(Drawing::Canvas&);
-    void DrawMirror(RSDisplayRenderParams& params, std::shared_ptr<RSUniRenderVirtualProcessor> virtualProcesser,
+        RSScreenRenderParams& params, Drawing::Matrix canvasMatrix);
+    using DrawFuncPtr = void(RSScreenRenderNodeDrawable::*)(Drawing::Canvas&);
+    void DrawMirror(RSScreenRenderParams& params, std::shared_ptr<RSUniRenderVirtualProcessor> virtualProcesser,
         DrawFuncPtr drawFunc, RSRenderThreadParams& uniParam);
-    void DrawMirrorCopy(RSDisplayRenderNodeDrawable& mirrorDrawable, RSDisplayRenderParams& params,
+    void DrawMirrorCopy(RSScreenRenderNodeDrawable& mirrorDrawable, RSScreenRenderParams& params,
         std::shared_ptr<RSUniRenderVirtualProcessor> virtualProcesser, RSRenderThreadParams& uniParam);
-    void DrawExpandScreen(RSDisplayRenderParams& params, RSUniRenderVirtualProcessor& processor);
+    void DrawExpandScreen(RSScreenRenderParams& params, RSUniRenderVirtualProcessor& processor);
     void DrawCurtainScreen() const;
     void RemoveClearMemoryTask() const;
     void PostClearMemoryTask() const;
     void SetCanvasBlack(RSProcessor& processor);
     void SetSecurityMask(RSProcessor& processor);
-    void SetScreenRotationForPointLight(RSDisplayRenderParams &params);
+    void SetScreenRotationForPointLight(RSScreenRenderParams &params);
     // Prepare for off-screen render
-    void UpdateSlrScale(ScreenInfo& screenInfo, RSDisplayRenderParams* params = nullptr);
+    void UpdateSlrScale(ScreenInfo& screenInfo, RSScreenRenderParams* params = nullptr);
     void ScaleCanvasIfNeeded(const ScreenInfo& screenInfo);
-    void PrepareOffscreenRender(const RSDisplayRenderNodeDrawable& displayDrawable,
+    void PrepareOffscreenRender(const RSScreenRenderNodeDrawable& displayDrawable,
         bool useFixedSize = false, bool useCanvasSize = true);
     void ClearTransparentBeforeSaveLayer();
     static std::shared_ptr<Drawing::ShaderEffect> MakeBrightnessAdjustmentShader(
@@ -182,16 +182,16 @@ private:
     void SetDisplayNodeSkipFlag(RSRenderThreadParams& uniParam, bool flag);
     void UpdateDisplayDirtyManager(int32_t bufferage, bool useAlignedDirtyRegion = false);
     static void CheckFilterCacheFullyCovered(RSSurfaceRenderParams& surfaceParams, RectI screenRect);
-    static void CheckAndUpdateFilterCacheOcclusion(RSDisplayRenderParams& params, ScreenInfo& screenInfo);
+    static void CheckAndUpdateFilterCacheOcclusion(RSScreenRenderParams& params, ScreenInfo& screenInfo);
     bool HardCursorCreateLayer(std::shared_ptr<RSProcessor> processor);
-    void FindHardCursorNodes(RSDisplayRenderParams& params);
+    void FindHardCursorNodes(RSScreenRenderParams& params);
     // For P3-scRGB Control
     bool EnablescRGBForP3AndUiFirst(const GraphicColorGamut& currentGamut);
     void RenderOverDraw();
     bool SkipFrameByInterval(uint32_t refreshRate, uint32_t skipFrameInterval);
     bool SkipFrameByRefreshRate(uint32_t refreshRate, uint32_t expectedRefreshRate);
     void UpdateSurfaceDrawRegion(std::shared_ptr<RSPaintFilterCanvas>& mainCanvas,
-        RSDisplayRenderParams* params);
+        RSScreenRenderParams* params);
 
     void MirrorRedrawDFX(bool mirrorRedraw, ScreenId screenId);
 
@@ -216,7 +216,7 @@ private:
     Drawing::Matrix lastMirrorMatrix_;
     Drawing::Matrix visibleClipRectMatrix_;
     bool useFixedOffscreenSurfaceSize_ = false;
-    std::shared_ptr<RSDisplayRenderNodeDrawable> mirrorSourceDrawable_ = nullptr;
+    std::shared_ptr<RSScreenRenderNodeDrawable> mirrorSourceDrawable_ = nullptr;
     uint64_t virtualSurfaceUniqueId_ = 0;
     bool resetRotate_ = false;
     bool isFirstTimeToProcessor_ = true;
@@ -255,4 +255,4 @@ private:
 };
 } // namespace DrawableV2
 } // namespace OHOS::Rosen
-#endif // RENDER_SERVICE_DRAWABLE_RS_DISPLAY_RENDER_NODE_DRAWABLE_H
+#endif // RENDER_SERVICE_DRAWABLE_RS_SCREEN_RENDER_NODE_DRAWABLE_H

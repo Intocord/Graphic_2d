@@ -18,7 +18,7 @@
 #include "common/rs_obj_abs_geometry.h"
 #include "common/rs_optional_trace.h"
 #include "common/rs_special_layer_manager.h"
-#include "params/rs_display_render_params.h"
+#include "params/rs_screen_render_params.h"
 #include "pipeline/rs_render_node.h"
 #include "pipeline/rs_surface_render_node.h"
 #include "platform/common/rs_log.h"
@@ -192,7 +192,7 @@ bool RSDisplayRenderNode::GetBootAnimation() const
 void RSDisplayRenderNode::InitRenderParams()
 {
 #ifdef RS_ENABLE_GPU
-    stagingRenderParams_ = std::make_unique<RSDisplayRenderParams>(GetId());
+    stagingRenderParams_ = std::make_unique<RSScreenRenderParams>(GetId());
     DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(shared_from_this());
     if (renderDrawable_ == nullptr) {
         RS_LOGE("RSDisplayRenderNode::InitRenderParams failed");
@@ -216,7 +216,7 @@ void RSDisplayRenderNode::OnSync()
 #ifdef RS_ENABLE_GPU
     RS_OPTIONAL_TRACE_NAME_FMT("RSDisplayRenderNode::OnSync global dirty[%s]",
         dirtyManager_->GetCurrentFrameDirtyRegion().ToString().c_str());
-    auto displayParams = static_cast<RSDisplayRenderParams*>(stagingRenderParams_.get());
+    auto displayParams = static_cast<RSScreenRenderParams*>(stagingRenderParams_.get());
     if (displayParams == nullptr) {
         RS_LOGE("RSDisplayRenderNode::OnSync displayParams is null");
         return;
@@ -268,7 +268,7 @@ void RSDisplayRenderNode::RecordTopSurfaceOpaqueRects(Occlusion::Rect rect)
 void RSDisplayRenderNode::UpdateRenderParams()
 {
 #ifdef RS_ENABLE_GPU
-    auto displayParams = static_cast<RSDisplayRenderParams*>(stagingRenderParams_.get());
+    auto displayParams = static_cast<RSScreenRenderParams*>(stagingRenderParams_.get());
     if (displayParams == nullptr) {
         RS_LOGE("RSDisplayRenderNode::UpdateRenderParams displayParams is null");
         return;
@@ -302,7 +302,7 @@ void RSDisplayRenderNode::UpdateRenderParams()
 void RSDisplayRenderNode::UpdateScreenRenderParams(ScreenRenderParams& screenRenderParams)
 {
 #ifdef RS_ENABLE_GPU
-    auto displayParams = static_cast<RSDisplayRenderParams*>(stagingRenderParams_.get());
+    auto displayParams = static_cast<RSScreenRenderParams*>(stagingRenderParams_.get());
     if (displayParams == nullptr) {
         RS_LOGE("RSDisplayRenderNode::UpdateScreenRenderParams displayParams is null");
         return;
@@ -324,7 +324,7 @@ void RSDisplayRenderNode::UpdateScreenRenderParams(ScreenRenderParams& screenRen
 void RSDisplayRenderNode::UpdateOffscreenRenderParams(bool needOffscreen)
 {
 #ifdef RS_ENABLE_GPU
-    auto displayParams = static_cast<RSDisplayRenderParams*>(stagingRenderParams_.get());
+    auto displayParams = static_cast<RSScreenRenderParams*>(stagingRenderParams_.get());
     if (displayParams == nullptr) {
         RS_LOGE("RSDisplayRenderNode::UpdateOffscreenRenderParams displayParams is null");
         return;
@@ -336,7 +336,7 @@ void RSDisplayRenderNode::UpdateOffscreenRenderParams(bool needOffscreen)
 void RSDisplayRenderNode::UpdatePartialRenderParams()
 {
 #ifdef RS_ENABLE_GPU
-    auto displayParams = static_cast<RSDisplayRenderParams*>(stagingRenderParams_.get());
+    auto displayParams = static_cast<RSScreenRenderParams*>(stagingRenderParams_.get());
     if (displayParams == nullptr) {
         RS_LOGE("RSDisplayRenderNode::UpdatePartialRenderParams displayParams is null");
         return;
@@ -384,7 +384,7 @@ bool RSDisplayRenderNode::SkipFrame(uint32_t refreshRate, uint32_t skipFrameInte
 void RSDisplayRenderNode::SetDisplayGlobalZOrder(float zOrder)
 {
 #ifdef RS_ENABLE_GPU
-    auto displayParams = static_cast<RSDisplayRenderParams*>(stagingRenderParams_.get());
+    auto displayParams = static_cast<RSScreenRenderParams*>(stagingRenderParams_.get());
     if (displayParams == nullptr) {
         RS_LOGE("RSDisplayRenderNode::SetDisplayGlobalZOrder displayParams is null");
         return;
@@ -419,7 +419,7 @@ bool RSDisplayRenderNode::IsRotationChanged() const
 void RSDisplayRenderNode::UpdateRotation()
 {
 #ifdef RS_ENABLE_GPU
-    auto displayParams = static_cast<RSDisplayRenderParams*>(stagingRenderParams_.get());
+    auto displayParams = static_cast<RSScreenRenderParams*>(stagingRenderParams_.get());
     if (displayParams == nullptr) {
         RS_LOGE("%{public}s displayParams is nullptr", __func__);
         return;
@@ -453,7 +453,7 @@ void RSDisplayRenderNode::ClearCurrentSurfacePos()
 void RSDisplayRenderNode::SetMainAndLeashSurfaceDirty(bool isDirty)
 {
 #ifdef RS_ENABLE_GPU
-    auto displayParams = static_cast<RSDisplayRenderParams*>(stagingRenderParams_.get());
+    auto displayParams = static_cast<RSScreenRenderParams*>(stagingRenderParams_.get());
     if (displayParams == nullptr) {
         RS_LOGE("%{public}s displayParams is nullptr", __func__);
         return;
@@ -467,7 +467,7 @@ void RSDisplayRenderNode::SetMainAndLeashSurfaceDirty(bool isDirty)
 
 void RSDisplayRenderNode::SetNeedForceUpdateHwcNodes(bool needForceUpdate, bool hasVisibleHwcNodes)
 {
-    auto displayParams = static_cast<RSDisplayRenderParams*>(stagingRenderParams_.get());
+    auto displayParams = static_cast<RSScreenRenderParams*>(stagingRenderParams_.get());
     if (displayParams == nullptr) {
         return;
     }
@@ -485,7 +485,7 @@ void RSDisplayRenderNode::SetFingerprint(bool hasFingerprint)
     if (hasFingerprint_ == hasFingerprint) {
         return;
     }
-    auto displayParams = static_cast<RSDisplayRenderParams*>(stagingRenderParams_.get());
+    auto displayParams = static_cast<RSScreenRenderParams*>(stagingRenderParams_.get());
     if (displayParams == nullptr) {
         RS_LOGE("%{public}s displayParams is nullptr", __func__);
         return;
@@ -501,7 +501,7 @@ void RSDisplayRenderNode::SetFingerprint(bool hasFingerprint)
 void RSDisplayRenderNode::SetHDRPresent(bool hdrPresent)
 {
 #ifdef RS_ENABLE_GPU
-    auto displayParams = static_cast<RSDisplayRenderParams*>(stagingRenderParams_.get());
+    auto displayParams = static_cast<RSScreenRenderParams*>(stagingRenderParams_.get());
     if (displayParams == nullptr) {
         RS_LOGE("%{public}s displayParams is nullptr", __func__);
         return;
@@ -517,7 +517,7 @@ void RSDisplayRenderNode::SetHDRPresent(bool hdrPresent)
 void RSDisplayRenderNode::SetBrightnessRatio(float brightnessRatio)
 {
 #ifdef RS_ENABLE_GPU
-    auto displayParams = static_cast<RSDisplayRenderParams*>(stagingRenderParams_.get());
+    auto displayParams = static_cast<RSScreenRenderParams*>(stagingRenderParams_.get());
     if (displayParams == nullptr) {
         RS_LOGE("%{public}s displayParams is nullptr", __func__);
         return;
@@ -535,7 +535,7 @@ void RSDisplayRenderNode::SetColorSpace(const GraphicColorGamut& colorSpace)
     if (colorSpace_ == colorSpace) {
         return;
     }
-    auto displayParams = static_cast<RSDisplayRenderParams*>(stagingRenderParams_.get());
+    auto displayParams = static_cast<RSScreenRenderParams*>(stagingRenderParams_.get());
     if (displayParams == nullptr) {
         RS_LOGE("%{public}s displayParams is nullptr", __func__);
         return;
@@ -664,7 +664,7 @@ std::shared_ptr<RSBaseRenderNode> RSDisplayRenderNode::GetWindowContainer() cons
 
 void RSDisplayRenderNode::SetHasMirrorDisplay(bool hasMirrorDisplay)
 {
-    auto displayParams = static_cast<RSDisplayRenderParams*>(stagingRenderParams_.get());
+    auto displayParams = static_cast<RSScreenRenderParams*>(stagingRenderParams_.get());
     if (displayParams == nullptr) {
         RS_LOGE("RSDisplayRenderNode::SetHasMirrorDisplay displayParams is null");
         return;
@@ -677,7 +677,7 @@ void RSDisplayRenderNode::SetHasMirrorDisplay(bool hasMirrorDisplay)
 
 void RSDisplayRenderNode::SetTargetSurfaceRenderNodeDrawable(DrawableV2::RSRenderNodeDrawableAdapter::WeakPtr drawable)
 {
-    auto displayParams = static_cast<RSDisplayRenderParams*>(stagingRenderParams_.get());
+    auto displayParams = static_cast<RSScreenRenderParams*>(stagingRenderParams_.get());
     if (displayParams == nullptr) {
         RS_LOGE("RSDisplayRenderNode::SetTargetSurfaceRenderNodeDrawable displayParams is null");
         return;

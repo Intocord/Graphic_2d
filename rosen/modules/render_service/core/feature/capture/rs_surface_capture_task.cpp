@@ -24,7 +24,7 @@
 #include "common/rs_obj_abs_geometry.h"
 #include "draw/color.h"
 #include "draw/surface.h"
-#include "drawable/rs_display_render_node_drawable.h"
+#include "drawable/rs_screen_render_node_drawable.h"
 #include "memory/rs_tag_tracker.h"
 #include "pipeline/render_thread/rs_base_render_engine.h"
 #include "pipeline/render_thread/rs_composer_adapter.h"

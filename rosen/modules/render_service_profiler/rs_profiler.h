@@ -28,7 +28,7 @@
 #include "common/rs_vector4.h"
 #include "common/rs_occlusion_region.h"
 #include "pipeline/rs_render_node.h"
-#include "params/rs_display_render_params.h"
+#include "params/rs_screen_render_params.h"
 #include "recording/draw_cmd_list.h"
 
 #define RS_PROFILER_INIT(renderSevice) RSProfiler::Init(renderSevice)

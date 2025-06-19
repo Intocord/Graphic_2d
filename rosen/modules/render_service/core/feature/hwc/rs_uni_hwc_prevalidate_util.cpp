@@ -26,7 +26,7 @@
 
 #include "common/rs_common_hook.h"
 #include "common/rs_obj_abs_geometry.h"
-#include "drawable/rs_display_render_node_drawable.h"
+#include "drawable/rs_screen_render_node_drawable.h"
 #include "feature_cfg/graphic_feature_param_manager.h"
 #include "feature/round_corner_display/rs_rcd_surface_render_node_drawable.h"
 #include "pipeline/rs_surface_render_node.h"
@@ -182,7 +182,7 @@ bool RSUniHwcPrevalidateUtil::CreateDisplayNodeLayerInfo(uint32_t zorder,
     if (!drawable) {
         return false;
     }
-    auto displayDrawable = std::static_pointer_cast<DrawableV2::RSDisplayRenderNodeDrawable>(drawable);
+    auto displayDrawable = std::static_pointer_cast<DrawableV2::RSScreenRenderNodeDrawable>(drawable);
     auto surfaceHandler = displayDrawable->GetRSSurfaceHandlerOnDraw();
     if (!surfaceHandler->GetConsumer() || !surfaceHandler->GetBuffer()) {
         return false;

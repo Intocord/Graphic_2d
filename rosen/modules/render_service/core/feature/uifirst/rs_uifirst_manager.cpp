@@ -25,7 +25,7 @@
 #include "feature/uifirst/rs_uifirst_frame_rate_control.h"
 #include "feature_cfg/graphic_feature_param_manager.h"
 #include "memory/rs_memory_manager.h"
-#include "params/rs_display_render_params.h"
+#include "params/rs_screen_render_params.h"
 #include "pipeline/render_thread/rs_uni_render_util.h"
 #include "pipeline/rs_canvas_render_node.h"
 #include "pipeline/rs_root_render_node.h"
@@ -427,7 +427,7 @@ void RSUifirstManager::SyncHDRDisplayParam(std::shared_ptr<DrawableV2::RSSurface
     if (!ancestor) {
         return;
     }
-    auto displayParams = static_cast<RSDisplayRenderParams*>(ancestor->GetRenderParams().get());
+    auto displayParams = static_cast<RSScreenRenderParams*>(ancestor->GetRenderParams().get());
     if (!displayParams) {
         return;
     }

@@ -540,7 +540,7 @@ void RSRenderNodeDrawable::DrawDfxForCacheInfo(
     RSPaintFilterCanvas& canvas, const std::unique_ptr<RSRenderParams>& params)
 {
     if (isDrawingCacheEnabled_ && isDrawingCacheDfxEnabled_) {
-        auto displayParams = static_cast<RSDisplayRenderParams*>(params.get());
+        auto displayParams = static_cast<RSScreenRenderParams*>(params.get());
         if (displayParams && displayParams->GetNeedOffscreen()) {
             canvas.ConcatMatrix(displayParams->GetMatrix());
         }

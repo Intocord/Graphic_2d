@@ -15,7 +15,7 @@
 
 #include "gtest/gtest.h"
 #include "drawable/dfx/rs_dirty_rects_dfx.h"
-#include "drawable/rs_display_render_node_drawable.h"
+#include "drawable/rs_screen_render_node_drawable.h"
 #include "params/rs_render_thread_params.h"
 #include "pipeline/render_thread/rs_uni_render_thread.h"
 #include "pipeline/rs_display_render_node.h"
@@ -35,7 +35,7 @@ public:
     std::shared_ptr<RSSurfaceRenderNode> renderNode_;
     std::shared_ptr<RSDisplayRenderNode> displayRenderNode_;
     RSRenderNodeDrawableAdapter* drawable_ = nullptr;
-    std::shared_ptr<RSDisplayRenderNodeDrawable> displayDrawable_ = nullptr;
+    std::shared_ptr<RSScreenRenderNodeDrawable> displayDrawable_ = nullptr;
     std::shared_ptr<RSDirtyRectsDfx> rsDirtyRectsDfx_;
     std::shared_ptr<RSPaintFilterCanvas> canvas_;
     std::shared_ptr<Drawing::Canvas> drawingCanvas_;
@@ -57,13 +57,13 @@ void RSDirtyRectsDFXTest::SetUp()
         RS_LOGE("RSSurfaceRenderNodeDrawableTest: failed to create surface node.");
         return;
     }
-    displayDrawable_ = std::static_pointer_cast<RSDisplayRenderNodeDrawable>(
+    displayDrawable_ = std::static_pointer_cast<RSScreenRenderNodeDrawable>(
         DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(displayRenderNode_));
     if (!displayDrawable_->renderParams_) {
         RS_LOGE("RSSurfaceRenderNodeDrawableTest: failed to init displayDrawable_.");
         return;
     }
-    auto displayRenderParams = static_cast<RSDisplayRenderParams*>(displayDrawable_->GetRenderParams().get());
+    auto displayRenderParams = static_cast<RSScreenRenderParams*>(displayDrawable_->GetRenderParams().get());
     if (!displayRenderParams) {
         RS_LOGE("RSSurfaceRenderNodeDrawableTest: failed to init displayRenderParams.");
         return;
@@ -178,7 +178,7 @@ HWTEST_F(RSDirtyRectsDFXTest, DrawCurrentRefreshRate, TestSize.Level1)
     auto& rSRealtimeRefreshRateManager = RSRealtimeRefreshRateManager::Instance();
     rSRealtimeRefreshRateManager.currRealtimeRefreshRateMap_[0] = 200; // 200: value greater than currRefreshRate
 
-    auto paramPtr = static_cast<RSDisplayRenderParams*>(displayDrawable_->GetRenderParams().get());
+    auto paramPtr = static_cast<RSScreenRenderParams*>(displayDrawable_->GetRenderParams().get());
 
     paramPtr->screenId_ = 0;
     paramPtr->screenRotation_ = ScreenRotation::ROTATION_0;
@@ -362,7 +362,7 @@ HWTEST_F(RSDirtyRectsDFXTest, DrawSurfaceOpaqueRegionForDFX001, TestSize.Level1)
     rsDirtyRectsDfx_->DrawSurfaceOpaqueRegionForDFX(*canvas_, *surfaceParams);
 
     surfaceParams->isFirstLevelCrossNode_ = true;
-    auto params = static_cast<RSDisplayRenderParams*>(rsDirtyRectsDfx_->displayParams_.get());
+    auto params = static_cast<RSScreenRenderParams*>(rsDirtyRectsDfx_->displayParams_.get());
     ASSERT_NE(params, nullptr);
     params->isFirstVisitCrossNodeDisplay_ = true;
     rsDirtyRectsDfx_->DrawSurfaceOpaqueRegionForDFX(*canvas_, *surfaceParams);

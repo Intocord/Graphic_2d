@@ -21,7 +21,7 @@
 #include "pipeline/render_thread/rs_render_engine.h"
 #include "pipeline/render_thread/rs_uni_render_thread.h"
 #include "pipeline/main_thread/rs_main_thread.h"
-#include "drawable/rs_display_render_node_drawable.h"
+#include "drawable/rs_screen_render_node_drawable.h"
 #include "drawable/rs_surface_render_node_drawable.h"
 #include "drawable/rs_render_node_drawable.h"
 #include <parameters.h>
@@ -478,7 +478,7 @@ HWTEST_F(RSUniRenderThreadTest, WaitUntilDisplayNodeBufferReleased001, TestSize.
 {
     RSUniRenderThread& instance = RSUniRenderThread::Instance();
     auto node = std::make_shared<RSRenderNode>(0);
-    auto displayNodeDrawable = std::make_shared<RSDisplayRenderNodeDrawable>(std::move(node));
+    auto displayNodeDrawable = std::make_shared<RSScreenRenderNodeDrawable>(std::move(node));
     bool res = instance.WaitUntilDisplayNodeBufferReleased(*displayNodeDrawable);
     EXPECT_TRUE(res);
 

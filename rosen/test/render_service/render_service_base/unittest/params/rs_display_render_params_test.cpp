@@ -14,7 +14,7 @@
  */
 
 #include "gtest/gtest.h"
-#include "params/rs_display_render_params.h"
+#include "params/rs_screen_render_params.h"
 #include "limit_number.h"
 
 using namespace testing;
@@ -49,7 +49,7 @@ HWTEST_F(RSDisplayRenderParamsTest, OnSync001, TestSize.Level1)
 {
     constexpr NodeId id = TestSrc::limitNumber::Uint64[2];
     std::unique_ptr<RSRenderParams> target = nullptr;
-    RSDisplayRenderParams params(id);
+    RSScreenRenderParams params(id);
     params.OnSync(target);
     EXPECT_FALSE(params.isMainAndLeashSurfaceDirty_);
 }
@@ -63,7 +63,7 @@ HWTEST_F(RSDisplayRenderParamsTest, OnSync001, TestSize.Level1)
 HWTEST_F(RSDisplayRenderParamsTest, SetMainAndLeashSurfaceDirty, TestSize.Level1)
 {
     constexpr NodeId id = TestSrc::limitNumber::Uint64[3];
-    RSDisplayRenderParams params(id);
+    RSScreenRenderParams params(id);
     params.SetMainAndLeashSurfaceDirty(params.GetMainAndLeashSurfaceDirty());
     EXPECT_EQ(params.needSync_, false);
 
@@ -80,7 +80,7 @@ HWTEST_F(RSDisplayRenderParamsTest, SetMainAndLeashSurfaceDirty, TestSize.Level1
 HWTEST_F(RSDisplayRenderParamsTest, SetRotationChanged, TestSize.Level1)
 {
     constexpr NodeId id = TestSrc::limitNumber::Uint64[4];
-    RSDisplayRenderParams params(id);
+    RSScreenRenderParams params(id);
     params.SetRotationChanged(params.IsRotationChanged());
     EXPECT_EQ(params.needSync_, false);
 
@@ -97,7 +97,7 @@ HWTEST_F(RSDisplayRenderParamsTest, SetRotationChanged, TestSize.Level1)
 HWTEST_F(RSDisplayRenderParamsTest, SetHDRPresent, TestSize.Level1)
 {
     constexpr NodeId id = TestSrc::limitNumber::Uint64[5];
-    RSDisplayRenderParams params(id);
+    RSScreenRenderParams params(id);
     params.SetHDRPresent(params.GetHDRPresent());
     EXPECT_EQ(params.needSync_, false);
 
@@ -114,7 +114,7 @@ HWTEST_F(RSDisplayRenderParamsTest, SetHDRPresent, TestSize.Level1)
 HWTEST_F(RSDisplayRenderParamsTest, SetHDRStatusChanged, TestSize.Level1)
 {
     constexpr NodeId id = TestSrc::limitNumber::Uint64[0];
-    RSDisplayRenderParams params(id);
+    RSScreenRenderParams params(id);
     params.SetHDRStatusChanged(params.IsHDRStatusChanged());
     EXPECT_EQ(params.needSync_, false);
 
@@ -131,7 +131,7 @@ HWTEST_F(RSDisplayRenderParamsTest, SetHDRStatusChanged, TestSize.Level1)
 HWTEST_F(RSDisplayRenderParamsTest, SetNewColorSpace, TestSize.Level1)
 {
     constexpr NodeId id = TestSrc::limitNumber::Uint64[6];
-    RSDisplayRenderParams params(id);
+    RSScreenRenderParams params(id);
     params.SetNewColorSpace(GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB);
     EXPECT_EQ(params.needSync_, false);
 
@@ -148,7 +148,7 @@ HWTEST_F(RSDisplayRenderParamsTest, SetNewColorSpace, TestSize.Level1)
 HWTEST_F(RSDisplayRenderParamsTest, SetNewPixelFormat, TestSize.Level1)
 {
     constexpr NodeId id = TestSrc::limitNumber::Uint64[0];
-    RSDisplayRenderParams params(id);
+    RSScreenRenderParams params(id);
     params.SetNewPixelFormat(params.GetNewPixelFormat());
     EXPECT_EQ(params.needSync_, false);
 
@@ -165,7 +165,7 @@ HWTEST_F(RSDisplayRenderParamsTest, SetNewPixelFormat, TestSize.Level1)
 HWTEST_F(RSDisplayRenderParamsTest, HasCaptureWindow, TestSize.Level1)
 {
     constexpr NodeId id = TestSrc::limitNumber::Uint64[3];
-    RSDisplayRenderParams params(id);
+    RSScreenRenderParams params(id);
     EXPECT_FALSE(params.HasCaptureWindow());
 
     params.hasCaptureWindow_[params.screenId_] = true;
@@ -181,7 +181,7 @@ HWTEST_F(RSDisplayRenderParamsTest, HasCaptureWindow, TestSize.Level1)
 HWTEST_F(RSDisplayRenderParamsTest, Fingerprint001, TestSize.Level1)
 {
     constexpr NodeId id = TestSrc::limitNumber::Uint64[3];
-    RSDisplayRenderParams params(id);
+    RSScreenRenderParams params(id);
     EXPECT_FALSE(params.GetFingerprint());
 
     params.SetFingerprint(true);
@@ -197,7 +197,7 @@ HWTEST_F(RSDisplayRenderParamsTest, Fingerprint001, TestSize.Level1)
 HWTEST_F(RSDisplayRenderParamsTest, SetNeedOffscreen, TestSize.Level1)
 {
     constexpr NodeId id = TestSrc::limitNumber::Uint64[3];
-    RSDisplayRenderParams params(id);
+    RSScreenRenderParams params(id);
     auto needOffscreen = params.GetNeedOffscreen();
     params.SetNeedOffscreen(needOffscreen);
     EXPECT_EQ(params.needSync_, false);
@@ -215,7 +215,7 @@ HWTEST_F(RSDisplayRenderParamsTest, SetNeedOffscreen, TestSize.Level1)
 HWTEST_F(RSDisplayRenderParamsTest, IsSpecialLayerChanged001, TestSize.Level1)
 {
     constexpr NodeId id = 0;
-    RSDisplayRenderParams params(id);
+    RSScreenRenderParams params(id);
     EXPECT_FALSE(params.IsSpecialLayerChanged());
 }
 
@@ -228,7 +228,7 @@ HWTEST_F(RSDisplayRenderParamsTest, IsSpecialLayerChanged001, TestSize.Level1)
 HWTEST_F(RSDisplayRenderParamsTest, GetSecurityExemption001, TestSize.Level1)
 {
     constexpr NodeId id = TestSrc::limitNumber::Uint64[0];
-    RSDisplayRenderParams params(id);
+    RSScreenRenderParams params(id);
     EXPECT_FALSE(params.GetSecurityExemption());
 }
 
@@ -241,7 +241,7 @@ HWTEST_F(RSDisplayRenderParamsTest, GetSecurityExemption001, TestSize.Level1)
 HWTEST_F(RSDisplayRenderParamsTest, HasSecLayerInVisibleRect001, TestSize.Level1)
 {
     constexpr NodeId id = TestSrc::limitNumber::Uint64[0];
-    RSDisplayRenderParams params(id);
+    RSScreenRenderParams params(id);
     EXPECT_EQ(params.HasSecLayerInVisibleRect(), false);
 }
 
@@ -254,7 +254,7 @@ HWTEST_F(RSDisplayRenderParamsTest, HasSecLayerInVisibleRect001, TestSize.Level1
 HWTEST_F(RSDisplayRenderParamsTest, HasSecLayerInVisibleRect002, TestSize.Level1)
 {
     constexpr NodeId id = TestSrc::limitNumber::Uint64[0];
-    RSDisplayRenderParams params(id);
+    RSScreenRenderParams params(id);
     params.hasSecLayerInVisibleRect_ = true;
     EXPECT_EQ(params.HasSecLayerInVisibleRect(), true);
 }
@@ -268,7 +268,7 @@ HWTEST_F(RSDisplayRenderParamsTest, HasSecLayerInVisibleRect002, TestSize.Level1
 HWTEST_F(RSDisplayRenderParamsTest, HasSecLayerInVisibleRectChanged001, TestSize.Level1)
 {
     constexpr NodeId id = TestSrc::limitNumber::Uint64[0];
-    RSDisplayRenderParams params(id);
+    RSScreenRenderParams params(id);
     EXPECT_EQ(params.HasSecLayerInVisibleRectChanged(), false);
 }
 
@@ -281,7 +281,7 @@ HWTEST_F(RSDisplayRenderParamsTest, HasSecLayerInVisibleRectChanged001, TestSize
 HWTEST_F(RSDisplayRenderParamsTest, HasSecLayerInVisibleRectChanged002, TestSize.Level1)
 {
     constexpr NodeId id = TestSrc::limitNumber::Uint64[0];
-    RSDisplayRenderParams params(id);
+    RSScreenRenderParams params(id);
     params.hasSecLayerInVisibleRectChanged_ = true;
     EXPECT_EQ(params.HasSecLayerInVisibleRectChanged(), true);
 }
@@ -295,7 +295,7 @@ HWTEST_F(RSDisplayRenderParamsTest, HasSecLayerInVisibleRectChanged002, TestSize
 HWTEST_F(RSDisplayRenderParamsTest, ResetVirtualExpandAccumulatedParams, TestSize.Level1)
 {
     constexpr NodeId id = TestSrc::limitNumber::Uint64[0];
-    RSDisplayRenderParams params(id);
+    RSScreenRenderParams params(id);
     params.SetAccumulatedDirty(true);
     ASSERT_TRUE(params.GetAccumulatedDirty());
     params.SetAccumulatedHdrStatusChanged(true);
@@ -314,7 +314,7 @@ HWTEST_F(RSDisplayRenderParamsTest, ResetVirtualExpandAccumulatedParams, TestSiz
 HWTEST_F(RSDisplayRenderParamsTest, GetTargetSurfaceRenderNodeDrawable, TestSize.Level1)
 {
     constexpr NodeId id = TestSrc::limitNumber::Uint64[0];
-    RSDisplayRenderParams params(id);
+    RSScreenRenderParams params(id);
     params.SetTargetSurfaceRenderNodeDrawable(std::weak_ptr<DrawableV2::RSRenderNodeDrawableAdapter>());
     EXPECT_TRUE(params.GetTargetSurfaceRenderNodeDrawable().expired());
 }
@@ -328,7 +328,7 @@ HWTEST_F(RSDisplayRenderParamsTest, GetTargetSurfaceRenderNodeDrawable, TestSize
 HWTEST_F(RSDisplayRenderParamsTest, GetVirtualScreenMuteStatus, TestSize.Level1)
 {
     constexpr NodeId id = TestSrc::limitNumber::Uint64[0];
-    RSDisplayRenderParams params(id);
+    RSScreenRenderParams params(id);
     params.virtualScreenMuteStatus_ = true;
     ASSERT_TRUE(params.GetVirtualScreenMuteStatus());
 }
@@ -342,7 +342,7 @@ HWTEST_F(RSDisplayRenderParamsTest, GetVirtualScreenMuteStatus, TestSize.Level1)
 HWTEST_F(RSDisplayRenderParamsTest, SetNeedForceUpdateHwcNodes, TestSize.Level1)
 {
     constexpr NodeId id = TestSrc::limitNumber::Uint64[0];
-    RSDisplayRenderParams params(id);
+    RSScreenRenderParams params(id);
     params.needForceUpdateHwcNodes_ = false;
     params.SetNeedForceUpdateHwcNodes(true);
     ASSERT_TRUE(params.needForceUpdateHwcNodes_);

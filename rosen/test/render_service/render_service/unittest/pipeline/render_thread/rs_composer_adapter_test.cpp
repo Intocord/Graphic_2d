@@ -15,7 +15,7 @@
 
 #include "gtest/gtest.h"
 #include "limit_number.h"
-#include "drawable/rs_display_render_node_drawable.h"
+#include "drawable/rs_screen_render_node_drawable.h"
 #include "pipeline/hardware_thread/rs_hardware_thread.h"
 #include "pipeline/render_thread/rs_composer_adapter.h"
 #include "foundation/graphic/graphic_2d/rosen/test/render_service/render_service/unittest/pipeline/rs_test_util.h"
@@ -434,13 +434,13 @@ HWTEST_F(RSComposerAdapterTest, CreateLayer, Function | SmallTest | Level2)
     auto node = std::make_shared<RSDisplayRenderNode>(nodeId, config);
     DrawableV2::RSRenderNodeDrawableAdapter::OnGenerate(node);
     sptr<IConsumerSurface> consumer = IConsumerSurface::Create("test");
-    std::static_pointer_cast<DrawableV2::RSDisplayRenderNodeDrawable>(
+    std::static_pointer_cast<DrawableV2::RSScreenRenderNodeDrawable>(
         node->GetRenderDrawable())->GetRSSurfaceHandlerOnDraw()->SetConsumer(consumer);
     sptr<SyncFence> acquireFence = SyncFence::INVALID_FENCE;
     int64_t timestamp = 0;
     Rect damage;
     sptr<OHOS::SurfaceBuffer> buffer = new SurfaceBufferImpl(0);
-    std::static_pointer_cast<DrawableV2::RSDisplayRenderNodeDrawable>(
+    std::static_pointer_cast<DrawableV2::RSScreenRenderNodeDrawable>(
         node->GetRenderDrawable())->GetRSSurfaceHandlerOnDraw()->SetBuffer(buffer, acquireFence, damage, timestamp);
     ASSERT_NE(composerAdapter_->CreateLayer(*node), nullptr);
 }

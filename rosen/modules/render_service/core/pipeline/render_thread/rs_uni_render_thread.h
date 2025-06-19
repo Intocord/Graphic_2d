@@ -34,7 +34,7 @@ namespace OHOS {
 namespace Rosen {
 namespace DrawableV2 {
 class RSRenderNodeDrawable;
-class RSDisplayRenderNodeDrawable;
+class RSScreenRenderNodeDrawable;
 }
 
 class RSUniRenderThread {
@@ -65,7 +65,7 @@ public:
     void ReleaseSelfDrawingNodeBuffer();
     std::shared_ptr<RSBaseRenderEngine> GetRenderEngine() const;
     void NotifyDisplayNodeBufferReleased();
-    bool WaitUntilDisplayNodeBufferReleased(DrawableV2::RSDisplayRenderNodeDrawable& displayNodeDrawable);
+    bool WaitUntilDisplayNodeBufferReleased(DrawableV2::RSScreenRenderNodeDrawable& displayNodeDrawable);
 
     uint64_t GetCurrentTimestamp() const;
     int64_t GetActualTimestamp() const;

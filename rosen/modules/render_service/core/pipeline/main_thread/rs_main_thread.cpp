@@ -281,7 +281,7 @@ void DoScreenRcdTask(RSDisplayRenderNode& displayNode, std::shared_ptr<RSProcess
         return;
     }
     auto screenInfo =
-        static_cast<RSDisplayRenderParams *>(displayNode.GetStagingRenderParams().get())->GetScreenInfo();
+        static_cast<RSScreenRenderParams *>(displayNode.GetStagingRenderParams().get())->GetScreenInfo();
     if (screenInfo.state != ScreenState::HDI_OUTPUT_ENABLE) {
         RS_LOGD("DoScreenRcdTask is not at HDI_OUPUT mode");
         return;
@@ -2450,7 +2450,7 @@ bool RSMainThread::DoDirectComposition(std::shared_ptr<RSBaseRenderNode> rootNod
     auto drawable = displayNode->GetRenderDrawable();
     if (drawable != nullptr) {
 #ifdef RS_ENABLE_GPU
-        auto displayDrawable = std::static_pointer_cast<DrawableV2::RSDisplayRenderNodeDrawable>(drawable);
+        auto displayDrawable = std::static_pointer_cast<DrawableV2::RSScreenRenderNodeDrawable>(drawable);
         auto surfaceHandler = displayDrawable->GetRSSurfaceHandlerOnDraw();
 #else
         auto surfaceHandler = nullptr;
@@ -2521,14 +2521,14 @@ bool RSMainThread::DoDirectComposition(std::shared_ptr<RSBaseRenderNode> rootNod
         RSUniRenderThread::Instance().PostSyncTask([processor, displayNode]() {
             RS_TRACE_NAME("DoDirectComposition PostProcess");
             HgmCore::Instance().SetDirectCompositionFlag(true);
-            processor->ProcessDisplaySurface(*displayNode);
+            processor->ProcessScreenSurface(*displayNode);
             processor->PostProcess();
         });
 #endif
     } else {
         HgmCore::Instance().SetDirectCompositionFlag(true);
 #ifdef RS_ENABLE_GPU
-        processor->ProcessDisplaySurface(*displayNode);
+        processor->ProcessScreenSurface(*displayNode);
         processor->PostProcess();
 #endif
     }

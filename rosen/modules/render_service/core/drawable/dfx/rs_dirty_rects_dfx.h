@@ -21,9 +21,9 @@
 #include "system/rs_system_parameters.h"
 
 #include "common/rs_occlusion_region.h"
-#include "drawable/rs_display_render_node_drawable.h"
+#include "drawable/rs_screen_render_node_drawable.h"
 #include "drawable/rs_surface_render_node_drawable.h"
-#include "params/rs_display_render_params.h"
+#include "params/rs_screen_render_params.h"
 #include "params/rs_render_params.h"
 #include "params/rs_render_thread_params.h"
 #include "params/rs_surface_render_params.h"
@@ -35,7 +35,7 @@ namespace OHOS::Rosen {
 
 class RSDirtyRectsDfx {
 public:
-    explicit RSDirtyRectsDfx(DrawableV2::RSDisplayRenderNodeDrawable& targetDrawable)
+    explicit RSDirtyRectsDfx(DrawableV2::RSScreenRenderNodeDrawable& targetDrawable)
         : targetDrawable_(targetDrawable), displayParams_(targetDrawable.GetRenderParams())
     {}
     ~RSDirtyRectsDfx() = default;
@@ -64,7 +64,7 @@ private:
     Occlusion::Region mergedDirtyRegion_;
     std::vector<RectI> virtualDirtyRects_;
     ScreenInfo screenInfo_;
-    const DrawableV2::RSDisplayRenderNodeDrawable& targetDrawable_;
+    const DrawableV2::RSScreenRenderNodeDrawable& targetDrawable_;
     const std::unique_ptr<RSRenderParams>& displayParams_;
 
     bool RefreshRateRotationProcess(RSPaintFilterCanvas& canvas,

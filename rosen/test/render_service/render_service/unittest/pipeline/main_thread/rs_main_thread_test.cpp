@@ -24,7 +24,7 @@
 #include "consumer_surface.h"
 
 #include "command/rs_base_node_command.h"
-#include "drawable/rs_display_render_node_drawable.h"
+#include "drawable/rs_screen_render_node_drawable.h"
 #include "memory/rs_memory_track.h"
 #include "pipeline/render_thread/rs_render_engine.h"
 #include "pipeline/render_thread/rs_uni_render_engine.h"
@@ -5256,8 +5256,8 @@ HWTEST_F(RSMainThreadTest, DoDirectComposition003, TestSize.Level1)
     auto otherNode = std::make_shared<RSRenderNode>(2);
     displayNode->renderDrawable_ = std::make_shared<DrawableV2::RSRenderNodeDrawable>(otherNode);
 
-    auto drawable = DrawableV2::RSDisplayRenderNodeDrawable::OnGenerate(otherNode);
-    auto displayDrawable = static_cast<DrawableV2::RSDisplayRenderNodeDrawable*>(drawable);
+    auto drawable = DrawableV2::RSScreenRenderNodeDrawable::OnGenerate(otherNode);
+    auto displayDrawable = static_cast<DrawableV2::RSScreenRenderNodeDrawable*>(drawable);
     ASSERT_NE(displayDrawable, nullptr);
     ASSERT_NE(displayDrawable->surfaceHandler_, nullptr);
     displayDrawable->surfaceHandler_->buffer_.buffer = SurfaceBuffer::Create();

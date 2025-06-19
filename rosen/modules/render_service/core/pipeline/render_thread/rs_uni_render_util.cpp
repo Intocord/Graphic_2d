@@ -28,7 +28,7 @@
 #include "common/rs_optional_trace.h"
 #include "common/rs_rectangles_merger.h"
 #include "drawable/dfx/rs_dirty_rects_dfx.h"
-#include "drawable/rs_display_render_node_drawable.h"
+#include "drawable/rs_screen_render_node_drawable.h"
 #include "drawable/rs_surface_render_node_drawable.h"
 #include "feature/anco_manager/rs_anco_manager.h"
 #include "feature/dirty/rs_uni_dirty_compute_util.h"
@@ -37,7 +37,7 @@
 #include "feature/overlay_display/rs_overlay_display_manager.h"
 #endif
 #include "info_collection/rs_gpu_dirty_region_collection.h"
-#include "params/rs_display_render_params.h"
+#include "params/rs_screen_render_params.h"
 #include "params/rs_surface_render_params.h"
 #include "rs_base_render_util.h"
 #include "pipeline/main_thread/rs_main_thread.h"
@@ -104,8 +104,8 @@ void RSUniRenderUtil::ExpandDamageRegionToSingleRect(Occlusion::Region& damageRe
     }
 }
 
-std::vector<RectI> RSUniRenderUtil::MergeDirtyHistory(DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable,
-    int32_t bufferAge, ScreenInfo& screenInfo, RSDirtyRectsDfx& rsDirtyRectsDfx, RSDisplayRenderParams& params)
+std::vector<RectI> RSUniRenderUtil::MergeDirtyHistory(DrawableV2::RSScreenRenderNodeDrawable& screenDrawable,
+    int32_t bufferAge, ScreenInfo& screenInfo, RSDirtyRectsDfx& rsDirtyRectsDfx, RSScreenRenderParams& params)
 {
     auto& uniParam = RSUniRenderThread::Instance().GetRSRenderThreadParams();
     // renderThreadParams/dirtyManager not null in caller
@@ -173,10 +173,10 @@ std::vector<RectI> RSUniRenderUtil::MergeDirtyHistory(DrawableV2::RSDisplayRende
 }
 
 std::vector<RectI> RSUniRenderUtil::MergeDirtyHistoryInVirtual(
-    DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable, int32_t bufferAge,
+    DrawableV2::RSScreenRenderNodeDrawable& screenDrawable, int32_t bufferAge,
     ScreenInfo& screenInfo, bool isSecScreen)
 {
-    auto params = static_cast<RSDisplayRenderParams*>(displayDrawable.GetRenderParams().get());
+    auto params = static_cast<RSScreenRenderParams*>(displayDrawable.GetRenderParams().get());
     auto& renderThreadParams = RSUniRenderThread::Instance().GetRSRenderThreadParams();
     if (!renderThreadParams || !params) {
         return {};
@@ -208,8 +208,8 @@ std::vector<RectI> RSUniRenderUtil::MergeDirtyHistoryInVirtual(
     return rects;
 }
 
-void RSUniRenderUtil::MergeDirtyHistoryForDrawable(DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable,
-    int32_t bufferAge, RSDisplayRenderParams& params, bool useAlignedDirtyRegion)
+void RSUniRenderUtil::MergeDirtyHistoryForDrawable(DrawableV2::RSScreenRenderNodeDrawable& screenDrawable,
+    int32_t bufferAge, RSScreenRenderParams& params, bool useAlignedDirtyRegion)
 {
     auto& curAllSurfaceDrawables = params.GetAllMainAndLeashSurfaceDrawables();
     // update all child surfacenode history
@@ -380,7 +380,7 @@ void RSUniRenderUtil::SetDrawRegionForQuickReject(
     }
 }
 
-void RSUniRenderUtil::MergeDirtyHistoryInVirtual(DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable,
+void RSUniRenderUtil::MergeDirtyHistoryInVirtual(DrawableV2::RSScreenRenderNodeDrawable& screenDrawable,
     int32_t bufferAge, bool renderParallel)
 {
     (void)renderParallel;
@@ -411,7 +411,7 @@ void RSUniRenderUtil::MergeDirtyHistoryInVirtual(DrawableV2::RSDisplayRenderNode
 
 Occlusion::Region RSUniRenderUtil::MergeVisibleDirtyRegionInVirtual(
     std::vector<DrawableV2::RSRenderNodeDrawableAdapter::SharedPtr>& allSurfaceNodeDrawables,
-    RSDisplayRenderParams& displayParams, bool isSecScreen)
+    RSScreenRenderParams& displayParams, bool isSecScreen)
 {
     Occlusion::Region allSurfaceVisibleDirtyRegion;
     sptr<RSScreenManager> screenManager = CreateOrGetScreenManager();
@@ -796,7 +796,7 @@ BufferDrawParam RSUniRenderUtil::CreateBufferDrawParam(const RSDisplayRenderNode
     if (!drawable) {
         return params;
     }
-    auto displayDrawable = std::static_pointer_cast<DrawableV2::RSDisplayRenderNodeDrawable>(drawable);
+    auto displayDrawable = std::static_pointer_cast<DrawableV2::RSScreenRenderNodeDrawable>(drawable);
     auto surfaceHandler = displayDrawable->GetRSSurfaceHandlerOnDraw();
     const sptr<SurfaceBuffer> buffer = surfaceHandler->GetBuffer();
     if (!buffer) {
