@@ -4329,7 +4329,6 @@ void RSMainThread::CheckFastCompose(int64_t lastFlushedDesiredPresentTimeStamp)
         nextVsyncRequested = receiver_->IsRequestedNextVSync();
     }
     uint64_t unsignedVsyncPeriod = static_cast<uint64_t>(vsyncPeriod);
-    uint64_t unsignedVsyncTimeStamp = static_cast<uint64_t>(vsyncTimeStamp);
     uint64_t lastVsyncTime = 0;
     if (lastFastComposeTimeStamp_ > 0 && timestamp_ == lastFastComposeTimeStamp_) {
         lastVsyncTime = timestamp_ - lastFastComposeTimeStampDiff_;
@@ -4338,7 +4337,7 @@ void RSMainThread::CheckFastCompose(int64_t lastFlushedDesiredPresentTimeStamp)
         lastFastComposeTimeStampDiff_ = 0;
     }
     if (ret != VSYNC_ERROR_OK || !context_ || !IsFastComposeAllow(unsignedVsyncPeriod,
-        nextVsyncRequested, unsignedNowTime, lastVsyncTime, unsignedVsyncTimeStamp)) {
+        nextVsyncRequested, unsignedNowTime, lastVsyncTime, static_cast<uint64_t>(vsyncTimeStamp))) {
         RequestNextVSync();
         return;
     }
@@ -4358,7 +4357,8 @@ void RSMainThread::CheckFastCompose(int64_t lastFlushedDesiredPresentTimeStamp)
     if (isNeedSingleFrameCompose && unsignedNowTime - timestamp_ > unsignedVsyncPeriod / 2 &&
         unsignedLastFlushedDesiredPresentTimeStamp < lastVsyncTime &&
         unsignedNowTime - lastVsyncTime < REFRESH_PERIOD / 2) { // invoke when late less than 1/2 refresh period
-        RS_TRACE_NAME("RSMainThread::CheckFastCompose success, start fastcompose");
+        RS_TRACE_NAME_FMT("RSMainThread::CheckFastCompose success, start fastcompose, "
+            "lastFastComposeTimeStampDiff = %" PRIu64, unsignedNowTime - lastVsyncTime);
         RS_LOGD("fastcompose late for %{public}" PRIu64, unsignedNowTime - lastVsyncTime);
         lastFastComposeTimeStampDiff_ = unsignedNowTime - lastVsyncTime;
         ForceRefreshForUni(true);
