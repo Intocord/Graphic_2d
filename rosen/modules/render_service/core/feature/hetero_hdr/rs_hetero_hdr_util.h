@@ -20,10 +20,10 @@
 #include <unordered_map>
 #include <set>
 #include <vector>
-    #include <cstdint>
+#include <cstdint>
 #include <buffer_handle.h>
 #include <dlfcn.h>
-#include <stdio.h>
+#include <ctdio.h>
 
 #include "screen_manager/screen_types.h"
 #include "screen_manager/rs_screen_manager.h"
