@@ -1423,5 +1423,97 @@ HWTEST_F(RSClientTest, TriggerSetDefaultWidthAndHeight001, TestSize.Level1)
     ret.queueId = 1000;
     ASSERT_EQ(rsClient_->TriggerSetDefaultWidthAndHeight(ret), GSERROR_OK);
 }
+/**
+ * @tc.name: QueueTransaction001
+ * @tc.desc: QueueTransaction
+ * @tc.type:FUNC
+ * @tc.require: issuesIC5OEB
+ */
+HWTEST_F(RSClientTest, QueueTransaction001, TestSize.Level1)
+{
+    NodeId id = 0
+    const RSTransactionConfig config;
+    ASSERT_NE(rsClient_->QueueTransaction(id, config), GSERROR_OK);
+    auto instance = RSRenderServiceConnectHub::instance_;
+    RSRenderServiceConnectHub::instance_ = nullptr;
+    ASSERT_EQ(rsClient_->QueueTransaction(id, config), RSInterfaceErrorCode::UNKNOWN_ERROR);
+    RSRenderServiceConnectHub::instance_ = instance;
+}
+/**
+ * @tc.name: OnGoBackground001
+ * @tc.desc: OnGoBackground
+ * @tc.type:FUNC
+ * @tc.require: issuesIC5OEB
+ */
+HWTEST_F(RSClientTest, OnGoBackground001, TestSize.Level1)
+{
+    NodeId id = 0
+    ASSERT_NE(rsClient_->OnGoBackground(id), GSERROR_OK);
+    auto instance = RSRenderServiceConnectHub::instance_;
+    RSRenderServiceConnectHub::instance_ = nullptr;
+    ASSERT_EQ(rsClient_->OnGoBackground(id), RSInterfaceErrorCode::UNKNOWN_ERROR);
+    RSRenderServiceConnectHub::instance_ = instance;
+}
+/**
+ * @tc.name: OnCleanCache001
+ * @tc.desc: OnCleanCache
+ * @tc.type:FUNC
+ * @tc.require: issuesIC5OEB
+ */
+HWTEST_F(RSClientTest, OnCleanCache001, TestSize.Level1)
+{
+    NodeId id = 0
+    ASSERT_NE(rsClient_->OnCleanCache(id), GSERROR_OK);
+    auto instance = RSRenderServiceConnectHub::instance_;
+    RSRenderServiceConnectHub::instance_ = nullptr;
+    ASSERT_EQ(rsClient_->OnCleanCache(id), RSInterfaceErrorCode::UNKNOWN_ERROR);
+    RSRenderServiceConnectHub::instance_ = instance;
+}
+/**
+ * @tc.name: OnTransformChange001
+ * @tc.desc: OnTransformChange
+ * @tc.type:FUNC
+ * @tc.require: issuesIC5OEB
+ */
+HWTEST_F(RSClientTest, OnTransformChange001, TestSize.Level1)
+{
+    NodeId id = 0
+    ASSERT_NE(rsClient_->OnTransformChange(id), GSERROR_OK);
+    auto instance = RSRenderServiceConnectHub::instance_;
+    RSRenderServiceConnectHub::instance_ = nullptr;
+    ASSERT_EQ(rsClient_->OnTransformChange(id), RSInterfaceErrorCode::UNKNOWN_ERROR);
+    RSRenderServiceConnectHub::instance_ = instance;
+}
+/**
+ * @tc.name: OnDeleteBuffer001
+ * @tc.desc: OnDeleteBuffer
+ * @tc.type:FUNC
+ * @tc.require: issuesIC5OEB
+ */
+HWTEST_F(RSClientTest, OnDeleteBuffer001, TestSize.Level1)
+{
+    NodeId id = 0
+    ASSERT_NE(rsClient_->OnDeleteBuffer(id, 0, false), GSERROR_OK);
+    auto instance = RSRenderServiceConnectHub::instance_;
+    RSRenderServiceConnectHub::instance_ = nullptr;
+    ASSERT_EQ(rsClient_->OnDeleteBuffer(id, 0, false), RSInterfaceErrorCode::UNKNOWN_ERROR);
+    RSRenderServiceConnectHub::instance_ = instance;
+}
+/**
+ * @tc.name: UpdateTransactionConfig001
+ * @tc.desc: UpdateTransactionConfig
+ * @tc.type:FUNC
+ * @tc.require: issuesIC5OEB
+ */
+HWTEST_F(RSClientTest, UpdateTransactionConfig001, TestSize.Level1)
+{
+    NodeId id = 0
+    const RSTransactionConfig config;
+    ASSERT_NE(rsClient_->UpdateTransactionConfig(id, config), GSERROR_OK);
+    auto instance = RSRenderServiceConnectHub::instance_;
+    RSRenderServiceConnectHub::instance_ = nullptr;
+    ASSERT_EQ(rsClient_->UpdateTransactionConfig(id, config), RSInterfaceErrorCode::UNKNOWN_ERROR);
+    RSRenderServiceConnectHub::instance_ = instance;
+}
 } // namespace Rosen
 } // namespace OHOS
