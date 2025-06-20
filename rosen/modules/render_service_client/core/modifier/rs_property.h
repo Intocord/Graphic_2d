@@ -489,7 +489,13 @@ public:
         }
 
         RSProperty<T>::MarkNodeDirty();
-        RSProperty<T>::UpdateExtendModifierForGeometry(node);
+        if (RSProperty<T>::type_ == RSModifierType::BOUNDS || RSProperty<T>::type_ == RSModifierType::FRAME) {
+            if constexpr (std::is_same_v<Vector4f, T>) {
+                if (RSProperty<T>::stagingValue_.z_ != value.z_ || RSProperty<T>::stagingValue_.w_ != value.w_) {
+                    node->MarkAllExtendModifierDirty();
+                }
+            }
+        }
         auto rsUIContext = node->GetRSUIContext();
         auto implicitAnimator = rsUIContext ? rsUIContext->GetRSImplicitAnimator() :
             RSImplicitAnimatorMap::Instance().GetAnimator(gettid());
