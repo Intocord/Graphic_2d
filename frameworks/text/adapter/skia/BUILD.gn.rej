@@ -1,0 +1,9 @@
+diff a/frameworks/text/adapter/skia/BUILD.gn b/frameworks/text/adapter/skia/BUILD.gn	(rejected hunks)
+@@ -191,6 +192,7 @@ ohos_static_library("font_asset") {
+       "//base/hiviewdfx/hilog/interfaces/native/innerkits:libhilog_${target_os}",
+       "//third_party/bounds_checking_function:libsec_static",
+       "//third_party/cJSON:cjson_static",
++      "//third_party/jsoncpp:jsoncpp_static",
+       "$skia_root:skia_$platform",
+     ]
+   } else {
