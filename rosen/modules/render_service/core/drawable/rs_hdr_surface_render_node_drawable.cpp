@@ -41,14 +41,14 @@
 #include "rs_frame_report.h"
 #include "utils/rect.h"
 #include "utils/region.h"
+#include "feature/hwc/rs_uni_hwc_prevalidate_util.h"
+#include "metadata_helper.h"
+#include "hetero_hdr/rs_hdr_pattern_manager.h"
 #ifdef RS_ENABLE_VK
 #include "include/gpu/GrBackendSurface.h"
 #include "platform/ohos/backend/native_buffer_utils.h"
 #include "platform/ohos/backend/rs_vulkan_context.h"
 #endif
-#include "feature/hwc/rs_uni_hwc_prevalidate_util.h"
-#include "metadata_helper.h"
-#include "hetero_hdr/rs_hdr_pattern_manager.h"
 
 constexpr float GAMMA2_2 = 2.2f;
 
@@ -78,8 +78,8 @@ bool RSSurfaceRenderNodeDrawable::DrawHDRCacheWithDmaFFRT(
             RS_LOGE("hdrSurfaceHandler_ is nullptr!!");
             return false;
         }
-        if (!RSBaseRenderUtil::ConsumeAndUpdateBuffer(*hdrSurfaceHandler, CONSUME_DIRECTLY, false,false,true, 0, true) ||
-            !hdrSurfaceHandler->GetBuffer()) {
+        if (!RSBaseRenderUtil::ConsumeAndUpdateBuffer(*hdrSurfaceHandler, CONSUME_DIRECTLY,
+            false, false, true, 0, true) || !hdrSurfaceHandler->GetBuffer()) {
             RS_LOGE("DrawHDRCacheWithDmaFFRT ConsumeAndUpdateBuffer or GetBuffer return false");
             return false;
         }
@@ -100,30 +100,25 @@ bool RSSurfaceRenderNodeDrawable::DrawHDRCacheWithDmaFFRT(
     }
     return false;
 }
+
 void RSSurfaceRenderNodeDrawable::SetHpaeDstRect(RectI boundSize)
 {
     aaeDstRect_ = {boundSize.GetLeft(), boundSize.GetTop(), boundSize.GetRight(), boundSize.GetBottom()};
 }
+
 void RSSurfaceRenderNodeDrawable::SetNodeDrawableNodeDstRect(bool isFixedDstBuffer, RectI boundSize)
 {
     isFixedDstBuffer_ = isFixedDstBuffer;
     boundSize_ = boundSize;
 }
-void RSSurfaceRenderNodeDrawable::DrawHDRBufferWithGPU(RSPaintFilterCanvas &canvas)
+
+BufferDrawParam RSSurfaceRenderNodeDrawable::InitBufferDrawParam(RSSurfaceRenderParams* surfaceParams)
 {
-    std::shared_ptr<RSSurfaceHandler> hdrSurfaceHandler = rsHdrBufferLayer_->GetMutableRSSurfaceHandler();
-    auto buffer = hdrSurfaceHandler->GetBuffer();
-
-    auto surfaceParams = static_cast<RSSurfaceRenderParams *>(GetRenderParams().get());
-    auto dstRect = surfaceParams->GetLayerInfo().dstRect;
-    auto gravity = surfaceParams->GetFrameGravity();
-    auto boundWidth = surfaceParams->GetBounds().GetWidth();
-    auto boundHeight = surfaceParams->GetBounds().GetHeight();
-    RectF localBounds = {0.0f, 0.0f, boundWidth, boundHeight};
-
-    GraphicTransformType bufferTransform = (surfaceParams->GetBuffer())->GetSurfaceBufferTransform();
     BufferDrawParam param;
     param.threadIndex = gettid();
+
+    auto dstRect = surfaceParams->GetLayerInfo().dstRect;
+    GraphicTransformType bufferTransform = surfaceParams->GetBuffer()->GetSurfaceBufferTransform();
 
     if (isFixedDstBuffer_) {
         auto cacheSize = surfaceParams->GetCacheSize();
@@ -137,12 +132,12 @@ void RSSurfaceRenderNodeDrawable::DrawHDRBufferWithGPU(RSPaintFilterCanvas &canv
         param.srcRect = {0, 0, aaeDstRect_.right, aaeDstRect_.bottom};
         param.dstRect = {dstRect.x, dstRect.y, dstRect.x + dstRect.w, dstRect.y + dstRect.h};
     }
+
     auto sx = param.dstRect.GetWidth() / param.srcRect.GetWidth();
     auto sy = param.dstRect.GetHeight() / param.srcRect.GetHeight();
     auto tx = param.dstRect.GetLeft() - param.srcRect.GetLeft() * sx;
     auto ty = param.dstRect.GetTop() - param.srcRect.GetTop() * sy;
     param.matrix.SetScaleTranslate(sx, sy, tx, ty);
-    Drawing::Matrix matrix = surfaceParams->GetLayerInfo().matrix;
 
     switch (bufferTransform) {
         case GraphicTransformType::GRAPHIC_ROTATE_90: {
@@ -160,9 +155,20 @@ void RSSurfaceRenderNodeDrawable::DrawHDRBufferWithGPU(RSPaintFilterCanvas &canv
             param.matrix.PreRotate(-270);  // rotate 270 degrees anti-clockwise at last.
             break;
         }
-        default:
-            break;
+        default: break;
     }
+
+    return param;
+}
+
+void RSSurfaceRenderNodeDrawable::DrawHDRBufferWithGPU(RSPaintFilterCanvas &canvas)
+{
+    std::shared_ptr<RSSurfaceHandler> hdrSurfaceHandler = rsHdrBufferLayer_->GetMutableRSSurfaceHandler();
+    auto buffer = hdrSurfaceHandler->GetBuffer();
+
+    auto surfaceParams = static_cast<RSSurfaceRenderParams *>(GetRenderParams().get());
+    BufferDrawParam param = InitBufferDrawParam(surfaceParams);
+    Drawing::Matrix matrix = surfaceParams->GetLayerInfo().matrix;
 
     {
         auto bgColor = surfaceParams->GetBackgroundColor();
@@ -189,19 +195,17 @@ void RSSurfaceRenderNodeDrawable::DrawHDRBufferWithGPU(RSPaintFilterCanvas &canv
     matrix = canvas.GetTotalMatrix();
 
     param.dstRect = {0, 0, aaeDstRect_.right, aaeDstRect_.bottom};
-
     param.buffer = buffer;
-
     param.sdrNits = surfaceParams->GetSdrNit();
     param.tmoNits = surfaceParams->GetDisplayNit();
     param.displayNits = param.tmoNits / std::pow(surfaceParams->GetBrightnessRatio(), GAMMA2_2);
-
     param.acquireFence = hdrSurfaceHandler->GetAcquireFence();
     param.isHeterog = true;
+
     auto renderEngine = RSUniRenderThread::Instance().GetRenderEngine();
     renderEngine->RegisterDeleteBufferListener(hdrSurfaceHandler->GetConsumer());
-
     renderEngine->DrawHDRCacheWithParams(canvas, param);
+    
     RSBaseRenderUtil::ReleaseBuffer(*hdrSurfaceHandler);
     canvas.Restore();
 }

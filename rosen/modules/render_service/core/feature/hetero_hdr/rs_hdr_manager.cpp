@@ -186,11 +186,137 @@ bool RSHdrManager::GetCurFrameHeterogHandleCanBeUesed()
 {
     return curFrameHeterogHandleCanBeUesed_;
 }
-void RSHdrManager::PostHdrSubTasks()
+
+void RSHdrManager::ProcessPendingNode(uint32_t nodeId, uint64_t curFrameId)
 {
-    if (!isHeterogComputingHdrOn_) {
+    auto drawable = DrawableV2::RSRenderNodeDrawableAdapter::GetDrawableById(nodeId);
+    if (!drawable) {
+        curFrameHeterogHandleCanBeUesed_ = false;
+        RS_LOGE("RSHdrManager::PostHdrSubTasks drawable is nullptr!");
         return;
     }
+
+    auto nodeDrawable = std::static_pointer_cast<DrawableV2::RSSurfaceRenderNodeDrawable>(drawable);
+    nodeDrawable->SetVideoHdrStatus(HdrStatus::HDR_VIDEO);
+
+    if (!CheckWindowOwnership(nodeId)) {
+        curFrameHeterogHandleCanBeUesed_ = false;
+        return;
+    }
+
+    auto surfaceParams = static_cast<RSSurfaceRenderParams*>(drawable->GetRenderParams().get());
+    if (!ValidateSurface(surfaceParams)) {
+        curFrameHeterogHandleCanBeUesed_ = false;
+        return;
+    }
+
+    if (!PrepareAndSubmitHdrTask(nodeDrawable, surfaceParams, nodeId, curFrameId)) {
+        curFrameHeterogHandleCanBeUesed_ = false;
+    }
+}
+
+bool RSHdrManager::CheckWindowOwnership(uint32_t nodeId)
+{
+    auto pendingNodes = RSUifirstManager::Instance().GetPendingPostNodes();
+    if (ownedLeashWindowIdMap_.find(nodeId) == ownedLeashWindowIdMap_.end() &&
+        ownedAppWindowIdMap_.find(nodeId) == ownedAppWindowIdMap_.end()) {
+        RS_LOGE("Cannot found the owned Leash Window of the video surface!");
+        return false;
+    }
+
+    if (ownedAppWindowIdMap_.find(nodeId) != ownedAppWindowIdMap_.end()) {
+        auto ownedAppWindowDrawable = GetWindowDrawable(ownedAppWindowIdMap_[nodeId]);
+        if (ownedAppWindowDrawable && IsHDRSurfaceNodeSkipped(ownedAppWindowDrawable)) {
+            RS_LOGE("ownedAppWindowDrawable IsHDRSurfaceNodeSkipped!");
+            return false;
+        }
+    }
+
+    if (ownedLeashWindowIdMap_.find(nodeId) != ownedLeashWindowIdMap_.end()) {
+        auto ownedLeashWindowDrawable = GetWindowDrawable(ownedLeashWindowIdMap_[nodeId]);
+        if (ownedLeashWindowDrawable && IsHDRSurfaceNodeSkipped(ownedLeashWindowDrawable) &&
+            pendingNodes.find(ownedLeashWindowIdMap_[nodeId]) == pendingNodes.end()) {
+            RS_LOGE("DrawWithUIFirstCache and not rendered in UIFirst SubThread!");
+            return false;
+        }
+    }
+    return true;
+}
+
+bool RSHdrManager::ValidateSurface(RSSurfaceRenderParams* surfaceParams)
+{
+    auto dstRect = surfaceParams->GetLayerInfo().dstRect;
+    if (dstRect.w == 0 || dstRect.h == 0) {
+        RS_LOGE("dstRect is invalid");
+        return false;
+    }
+    return true;
+}
+
+bool RSHdrManager::PrepareAndSubmitHdrTask(
+    std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> nodeDrawable,
+    RSSurfaceRenderParams* surfaceParams,
+    uint32_t nodeId,
+    uint64_t curFrameId)
+{
+    sptr<SurfaceBuffer> srcBuffer = surfaceParams->GetBuffer();
+    auto srcRect = surfaceParams->GetLayerInfo().srcRect;
+    auto pendingNodes = RSUifirstManager::Instance().GetPendingPostNodes();
+
+    bool need2Handle = isCurrentFrameBufferConsumedMap_[nodeId] || 
+                      (!nodeDrawable->GetCurHeterogComputingHdr());
+    auto src = RectRound(RectI(srcRect.x, srcRect.y, srcRect.w, srcRect.h));
+
+    GetFixDstRectStatus((pendingNodes.find(ownedLeashWindowIdMap_[nodeId]) != pendingNodes.end()),
+        surfaceParams, dst_, isFixedDstBuffer_);
+    
+    if (isFixedDstBuffer_ || srcRect.w == 0 || srcRect.h == 0) {
+        src = {0, 0, srcBuffer->GetSurfaceBufferWidth(), srcBuffer->GetSurfaceBufferHeight()};
+    }
+
+    RectI prevSrc = nodeSrcRect_[nodeId];
+    if (!EquRect(src, prevSrc)) {
+        need2Handle = true;
+    }
+    nodeSrcRect_[nodeId] = src;
+
+    MdcRectT srcRect_mdc{src.GetLeft(), src.GetTop(), src.GetRight(), src.GetBottom()};
+    nodeDrawable->SetNodeDrawableNodeDstRect(isFixedDstBuffer_, dst_);
+
+    if (!need2Handle) {
+        return true;
+    }
+    if (!PrepareHapeTask(nodeDrawable, curFrameId)) {
+        RS_LOGE("Hape hdr heterog PrepareHapeTask failed!");
+        return false;
+    }
+
+    // 5. Submit HDR task
+    RSHeteroHdrUtil::GetInstance().RequestHpaeChannel();
+    destroyedFlag_.store(false);
+    nodeDrawable->SetHpaeDstRect(dst_);
+
+    RSHDRPatternManager::Instance().MHCSubmitHDRTask(
+        curFrameId, MHC_PATTERN_TASK_HDR_HPAE,
+        [surfaceParams, nodeId, srcRect_mdc, this] {
+            uint32_t taskId = 0;
+            this->buildHDRTaskStatus = BuildHDRTask(surfaceParams, srcRect_mdc, &taskId, &(this->taskPtr_));
+            this->taskId_.store(taskId);
+        },
+        &taskPtr_,
+        [this, curFrameId] {
+            RSHeteroHdrUtil::GetInstance().DestroyHpaeHdrTask(this->taskId_.load());
+            this->taskPtr_ = nullptr;
+            destroyedFlag_.store(true);
+            this->cond_.notify_one();
+        });
+    return true;
+}
+
+void RSHdrManager::PostHdrSubTasks()
+{
+    if (!isHeterogComputingHdrOn_) return;
+    
     uint64_t curFrameId = OHOS::Rosen::HgmCore::Instance().GetVsyncId();
     RSHDRPatternManager::Instance().MHCSetVsyncId(curFrameId);
     RSHdrManager::Instance().FindParentLeashWindowNode();
@@ -198,114 +324,20 @@ void RSHdrManager::PostHdrSubTasks()
     if (pendingPostNodes_.size() == 1 && curFrameId != 0) {
         curFrameHeterogHandleCanBeUesed_ = true;
         for (auto &item : pendingPostNodes_) {
-            auto const &nodeId = item.first;
-            auto drawable = DrawableV2::RSRenderNodeDrawableAdapter::GetDrawableById(nodeId);
-            auto surfaceParams = static_cast<RSSurfaceRenderParams *>(drawable->GetRenderParams().get());
-
-            if (drawable == nullptr) {
-                curFrameHeterogHandleCanBeUesed_ = false;
-                RS_LOGE("RSHdrManager::PostHdrSubTasks drawable is nullptr!");
+            ProcessPendingNode(item.first, curFrameId);
+            if (!curFrameHeterogHandleCanBeUesed_) {
                 break;
-            }
-
-            auto nodeDrawable = std::static_pointer_cast<DrawableV2::RSSurfaceRenderNodeDrawable>(drawable);
-            nodeDrawable->SetVideoHdrStatus(HdrStatus::HDR_VIDEO);
-
-            auto pendingNodes = RSUifirstManager::Instance().GetPendingPostNodes();
-            if (ownedLeashWindowIdMap_.find(nodeId) == ownedLeashWindowIdMap_.end() &&
-                ownedAppWindowIdMap_.find(nodeId) == ownedAppWindowIdMap_.end()) {
-                RS_LOGE("Cannot found the owned Leash Window of the video surface!");
-                curFrameHeterogHandleCanBeUesed_ = false;
-                break;
-            }
-
-            if (ownedAppWindowIdMap_.find(nodeId) != ownedAppWindowIdMap_.end()) {
-                auto ownedAppWindowDrawable = std::static_pointer_cast<DrawableV2::RSSurfaceRenderNodeDrawable>(
-                    DrawableV2::RSRenderNodeDrawableAdapter::GetDrawableById(ownedAppWindowIdMap_[nodeId]));
-                if (ownedAppWindowDrawable && IsHDRSurfaceNodeSkipped(ownedAppWindowDrawable)) {
-                    RS_LOGE("ownedAppWindowDrawable IsHDRSurfaceNodeSkipped!");
-                    curFrameHeterogHandleCanBeUesed_ = false;
-                    break;
-                }
-            }
-
-            if (ownedLeashWindowIdMap_.find(nodeId) != ownedLeashWindowIdMap_.end()) {
-                auto ownedLeashWindowDrawable = std::static_pointer_cast<DrawableV2::RSSurfaceRenderNodeDrawable>(
-                    DrawableV2::RSRenderNodeDrawableAdapter::GetDrawableById(ownedLeashWindowIdMap_[nodeId]));
-                if (ownedLeashWindowDrawable && IsHDRSurfaceNodeSkipped(ownedLeashWindowDrawable) &&
-                    pendingNodes.find(ownedLeashWindowIdMap_[nodeId]) == pendingNodes.end()) {
-                    RS_LOGE("DrawWithUIFirstCache and not rendered in UIFirst SubThread!");
-                    curFrameHeterogHandleCanBeUesed_ = false;
-                    break;
-                }
-            }
-
-            sptr<SurfaceBuffer> srcBuffer = surfaceParams->GetBuffer();
-
-            auto srcRect = surfaceParams->GetLayerInfo().srcRect;
-            auto dstRect = surfaceParams->GetLayerInfo().dstRect;
-            if (dstRect.w == 0 || dstRect.h == 0) {
-                RS_LOGE("dstRect is invalid");
-                curFrameHeterogHandleCanBeUesed_ = false;
-                break;
-            }
-
-            bool need2Handle = isCurrentFrameBufferConsumedMap_[nodeId] || (!nodeDrawable->GetCurHeterogComputingHdr());
-            auto src = RectRound(RectI(srcRect.x, srcRect.y, srcRect.w, srcRect.h));
-
-            GetFixDstRectStatus((pendingNodes.find(ownedLeashWindowIdMap_[nodeId]) != pendingNodes.end()),
-                surfaceParams,
-                dst_,
-                isFixedDstBuffer_);
-            if (isFixedDstBuffer_ || srcRect.w == 0 || srcRect.h == 0) {
-                src = {0, 0, srcBuffer->GetSurfaceBufferWidth(), srcBuffer->GetSurfaceBufferHeight()};
-            }
-
-            RectI prevSrc = nodeSrcRect_[nodeId];
-            if (!EquRect(src, prevSrc)) {
-                need2Handle = true;
-            }
-            nodeSrcRect_[nodeId] = src;
-
-            MdcRectT srcRect_mdc{src.GetLeft(), src.GetTop(), src.GetRight(), src.GetBottom()};
-            nodeDrawable->SetNodeDrawableNodeDstRect(isFixedDstBuffer_, dst_);
-
-            if (need2Handle) {
-                if (!PrepareHapeTask(nodeDrawable, curFrameId)) {
-                    RS_LOGE("Hape hdr heterog PrepareHapeTask failed!");
-                    break;
-                }
-                // 5. Submit HDR task
-                RSHeteroHdrUtil::GetInstance().RequestHpaeChannel();
-                destroyedFlag_.store(false);
-                nodeDrawable->SetHpaeDstRect(dst_);
-
-                RSHDRPatternManager::Instance().MHCSubmitHDRTask(
-                    curFrameId,
-                    MHC_PATTERN_TASK_HDR_HPAE,
-                    [surfaceParams, nodeId, nodeDrawable, srcRect_mdc, this] {
-                        uint32_t taskId = 0;
-                        this->buildHDRTaskStatus =
-                            BuildHDRTask(surfaceParams, srcRect_mdc, &(taskId), &(this->taskPtr_));
-                        this->taskId_.store(taskId);
-                    },
-                    &taskPtr_,
-                    [this, nodeDrawable, curFrameId]() {
-                        RSHeteroHdrUtil::GetInstance().DestroyHpaeHdrTask(this->taskId_.load());
-                        this->taskPtr_ = nullptr;
-                        destroyedFlag_.store(true);
-                        this->cond_.notify_one();
-                    });
             }
         }
     } else {
         curFrameHeterogHandleCanBeUesed_ = false;
-        if (this->destroyedFlag_.load()) {
+        if (destroyedFlag_.load()) {
             RSHeteroHdrUtil::GetInstance().ReleaseHpaeHdrChannel();
         } else {
             RS_LOGI("AAE device is not ready or aae task doesnt exit ");
         }
     }
+
     pendingPostNodes_.clear();
     ownedLeashWindowIdMap_.clear();
     ownedAppWindowIdMap_.clear();

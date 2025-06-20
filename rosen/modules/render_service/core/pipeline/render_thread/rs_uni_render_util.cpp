@@ -1050,6 +1050,22 @@ static std::vector<GrBackendSemaphore> RSUniRenderUtil::PrepareHdrSemaphoreVecto
 }
 #endif
 
+void RSUniRenderUtil::FlushAndSubmitFunc(std::shared_ptr<Drawing::Surface>& surface, Drawing::GPUContext* grContext,
+    const std::vector<GrBackendSemaphore>& semphoreVec, DestroySemaphoreInfo* destroyInfo)
+{
+    Drawing::FlushInfo drawingFlushInfo;
+    drawingFlushInfo.backendSurfaceAccess = true;
+    drawingFlushInfo.numSemaphores = semphoreVec.size();
+    drawingFlushInfo.backendSemaphore = static_cast<void*>(semphoreVec.data());
+    drawingFlushInfo.finishedProc = [](void *context) {
+        DestroySemaphoreInfo::DestroySemaphore(context);
+    };
+    drawingFlushInfo.finishedContext = destroyInfo;
+    surface->Flush(&drawingFlushInfo);
+    grContext->Submit();
+    DestroySemaphoreInfo::DestroySemaphore(destroyInfo);
+}
+
 void RSUniRenderUtil::OptimizedFlushAndSubmit(std::shared_ptr<Drawing::Surface>& surface,
     Drawing::GPUContext* const grContext, bool optFenceWait)
 {
@@ -1086,19 +1102,9 @@ void RSUniRenderUtil::OptimizedFlushAndSubmit(std::shared_ptr<Drawing::Surface>&
         DestroySemaphoreInfo* destroyInfo =
             new DestroySemaphoreInfo(vkContext.vkDestroySemaphore, vkContext.GetDevice(), semaphore);
 
-        auto semphoreVec = PrepareHdrSemaphores(backendSemaphore, surface);
+        auto semphoreVec = PrepareHdrSemaphoreVector(backendSemaphore, surface);
 
-        Drawing::FlushInfo drawingFlushInfo;
-        drawingFlushInfo.backendSurfaceAccess = true;
-        drawingFlushInfo.numSemaphores = semphoreVec.size();
-        drawingFlushInfo.backendSemaphore = static_cast<void*>(semphoreVec.data());
-        drawingFlushInfo.finishedProc = [](void *context) {
-            DestroySemaphoreInfo::DestroySemaphore(context);
-        };
-        drawingFlushInfo.finishedContext = destroyInfo;
-        surface->Flush(&drawingFlushInfo);
-        grContext->Submit();
-        DestroySemaphoreInfo::DestroySemaphore(destroyInfo);
+        FlushAndSubmitFunc(surface, grContext, semphoreVec, destroyInfo);
         
         std::vector<uint64_t> frameIdVec = RSHDRPatternManager::Instance().MHCGetFrameIdForGpuTask();
         for (auto frameId : frameIdVec) {

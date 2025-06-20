@@ -270,12 +270,12 @@ std::vector<GrBackendSemaphore> RSSurfaceOhosVulkan::PrepareHdrSemaphoreVector(
     std::vector<uint64_t> frameIdVec = RSHDRPatternManager::Instance().MHCGetFrameIdForGpuTask();
     
     for (auto frameId : frameIdVec) {
-        if (RsVulkanContext::GetSingleton().GetHTSNotifySemaphore(notifySemaphore, frameId)) {
+        if (RSHDRVulkanTask::GetHTSNotifySemaphore(notifySemaphore, frameId)) {
             GrBackendSemaphore htsSemaphore;
             htsSemaphore.initVulkan(notifySemaphore);
             semphoreVec.emplace_back(std::move(htsSemaphore));
         }
-        RsVulkanContext::GetSingleton().InsertHTSWaitSemaphore(drawingSurface, frameId);
+        RSHDRVulkanTask::InsertHTSWaitSemaphore(drawingSurface, frameId);
     }
     
     return semphoreVec;
@@ -339,7 +339,7 @@ bool RSSurfaceOhosVulkan::FlushFrame(std::unique_ptr<RSSurfaceFrame>& frame, uin
 
     auto* callbackInfo = new RsVulkanInterface::CallbackSemaphoreInfo(vkContext, semaphore, -1);
 
-    auto semphoreVec = PrepareSemaphoreVector(backendSemaphore, surface.drawingSurface);
+    auto semphoreVec = PrepareHdrSemaphoreVector(backendSemaphore, surface.drawingSurface);
     
     FlushAndSubmit(surface.drawingSurface, semphoreVec, callbackInfo);
     
