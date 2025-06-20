@@ -30,9 +30,10 @@
 #include "monitor/self_drawing_node_monitor.h"
 #include "params/rs_surface_render_params.h"
 #include "pipeline/rs_render_node.h"
-#include "pipeline/rs_display_render_node.h"
+
 #include "pipeline/rs_effect_render_node.h"
 #include "pipeline/rs_root_render_node.h"
+#include "pipeline/rs_screen_render_node.h"
 #include "pipeline/rs_surface_handler.h"
 #include "platform/common/rs_log.h"
 #include "platform/ohos/rs_jank_stats.h"
@@ -409,8 +410,8 @@ void RSSurfaceRenderNode::FindScreenId()
         if (nodeTemp->GetId() == 0) {
             break;
         }
-        if (nodeTemp->GetType() == RSRenderNodeType::DISPLAY_NODE) {
-            auto displayNode = RSBaseRenderNode::ReinterpretCast<RSDisplayRenderNode>(nodeTemp);
+        if (nodeTemp->GetType() == RSRenderNodeType::SCREEN_NODE) {
+            auto displayNode = RSBaseRenderNode::ReinterpretCast<RSScreenRenderNode>(nodeTemp);
             screenId_ = displayNode->GetScreenId();
             break;
         }
@@ -2916,7 +2917,7 @@ void RSSurfaceRenderNode::UpdateCacheSurfaceDirtyManager(int bufferAge)
 }
 
 void RSSurfaceRenderNode::SetIsOnTheTree(bool onTree, NodeId instanceRootNodeId, NodeId firstLevelNodeId,
-    NodeId cacheNodeId, NodeId uifirstRootNodeId, NodeId displayNodeId)
+    NodeId cacheNodeId, NodeId uifirstRootNodeId, NodeId screenNodeId, NodeId logicalDisplayNodeId)
 {
     if (GetSurfaceNodeType() == RSSurfaceNodeType::CURSOR_NODE) {
         std::string uniqueIdStr = "null";
@@ -2925,8 +2926,8 @@ void RSSurfaceRenderNode::SetIsOnTheTree(bool onTree, NodeId instanceRootNodeId,
                         std::to_string(GetRSSurfaceHandler()->GetConsumer()->GetUniqueId()) : "null";
 #endif
         RS_LOGI("RSSurfaceRenderNode:SetIsOnTheTree, node:[name: %{public}s, id: %{public}" PRIu64 "], "
-            "on tree: %{public}d, nodeType: %{public}d, uniqueId: %{public}s, displayNodeId: %{public}" PRIu64,
-            GetName().c_str(), GetId(), onTree, static_cast<int>(nodeType_), uniqueIdStr.c_str(), displayNodeId);
+            "on tree: %{public}d, nodeType: %{public}d, uniqueId: %{public}s, screenNodeId: %{public}" PRIu64,
+            GetName().c_str(), GetId(), onTree, static_cast<int>(nodeType_), uniqueIdStr.c_str(), screenNodeId);
     }
 #ifdef ENABLE_FULL_SCREEN_RECONGNIZE
     SendSurfaceNodeTreeStatus(onTree);
@@ -2966,7 +2967,7 @@ void RSSurfaceRenderNode::SetIsOnTheTree(bool onTree, NodeId instanceRootNodeId,
     // if node is marked as cacheRoot, update subtree status when update surface
     // in case prepare stage upper cacheRoot cannot specify dirty subnode
     RSBaseRenderNode::SetIsOnTheTree(onTree, instanceRootNodeId, firstLevelNodeId, cacheNodeId,
-        INVALID_NODEID, displayNodeId);
+        INVALID_NODEID, screenNodeId, displayNodeId);
 }
 
 #ifdef ENABLE_FULL_SCREEN_RECONGNIZE
@@ -3159,7 +3160,7 @@ void RSSurfaceRenderNode::UpdatePartialRenderParams()
         surfaceParams->SetVisibleRegionInVirtual(visibleRegionInVirtual_);
         surfaceParams->SetIsParentScaling(isParentScaling_);
     }
-    surfaceParams->absDrawRect_ = GetAbsDrawRect();
+    surfaceParams->SetAbsDrawRect(GetAbsDrawRect());
     surfaceParams->SetOldDirtyInSurface(GetOldDirtyInSurface());
     surfaceParams->SetTransparentRegion(GetTransparentRegion());
     surfaceParams->SetOpaqueRegion(GetOpaqueRegion());
@@ -3229,7 +3230,7 @@ void RSSurfaceRenderNode::UpdateRenderParams()
     surfaceParams->isLeashWindow_ = IsLeashWindow();
     surfaceParams->isAppWindow_ = IsAppWindow();
     surfaceParams->isCloneNode_ = isCloneNode_;
-    surfaceParams->SetAncestorDisplayNode(ancestorDisplayNode_);
+    surfaceParams->SetAncestorScreenNode(ancestorScreenNode_);
     surfaceParams->specialLayerManager_ = specialLayerManager_;
     surfaceParams->blackListIds_ = blackListIds_;
     surfaceParams->animateState_ = animateState_;
@@ -3330,15 +3331,15 @@ void RSSurfaceRenderNode::SetSourceDisplayRenderNodeDrawable(
     AddToPendingSyncList();
 }
 
-void RSSurfaceRenderNode::UpdateAncestorDisplayNodeInRenderParams()
+void RSSurfaceRenderNode::UpdateAncestorScreenNodeInRenderParams()
 {
 #ifdef RS_ENABLE_GPU
     auto surfaceParams = static_cast<RSSurfaceRenderParams*>(stagingRenderParams_.get());
     if (surfaceParams == nullptr) {
-        RS_LOGE("RSSurfaceRenderNode::UpdateAncestorDisplayNodeInRenderParams surfaceParams is null");
+        RS_LOGE("RSSurfaceRenderNode::UpdateAncestorScreenNodeInRenderParams surfaceParams is null");
         return;
     }
-    surfaceParams->SetAncestorDisplayNode(ancestorDisplayNode_);
+    surfaceParams->SetAncestorSceenNode(ancestorSceenNode_);
     surfaceParams->SetNeedSync(true);
 #endif
 }
