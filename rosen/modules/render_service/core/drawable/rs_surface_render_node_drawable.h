@@ -176,6 +176,8 @@ private:
 
     void SetCurHeterogComputingHdr(bool curCondition);
     void DrawHDRBufferWithGPU(RSPaintFilterCanvas &canvas);
+    BufferDrawParam InitBufferDrawParam(RSSurfaceRenderParams* surfaceParams);
+
     HdrStatus GetVideoHdrStatus();
 
     int GetMaxRenderSizeForRotationOffscreen(int& offscreenWidth, int& offscreenHeight);

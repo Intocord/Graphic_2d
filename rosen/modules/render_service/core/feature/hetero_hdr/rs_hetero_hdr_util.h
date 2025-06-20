@@ -207,15 +207,15 @@ struct mdcLayerInfoT {
  * Every device data structure must begin with hw_device_t
  * followed by module specific public methods and attributes.
  */
-struct mdcDeviceT {
-    int (* copybit)(struct mdcDeviceT *dev, int channel, MdcContentsT *hwLayers);
-    int (* requestPowerMode) (struct mdcDeviceT *dev, int powerMode);
-    int (* requestVoltaLev) (struct mdcDeviceT *dev, int voltaLev);
-    int (* requestCoreClkLev) (struct mdcDeviceT *dev, int coreClkLev);
-    int (* requestChannel) (struct mdcDeviceT *dev);
-    int (* releaseChannel) (struct mdcDeviceT *dev, int channel);
-    int (* requestChannelByCap) (struct mdcDeviceT *dev, uint64_t needCaps);
-    void (* dump) (struct mdcDeviceT *dev);
+struct MdcDeviceT {
+    int (* copybit)(struct MdcDeviceT *dev, int channel, MdcContentsT *hwLayers);
+    int (* requestPowerMode) (struct MdcDeviceT *dev, int powerMode);
+    int (* requestVoltaLev) (struct MdcDeviceT *dev, int voltaLev);
+    int (* requestCoreClkLev) (struct MdcDeviceT *dev, int coreClkLev);
+    int (* requestChannel) (struct MdcDeviceT *dev);
+    int (* releaseChannel) (struct MdcDeviceT *dev, int channel);
+    int (* requestChannelByCap) (struct MdcDeviceT *dev, uint64_t needCaps);
+    void (* dump) (struct MdcDeviceT *dev);
     int (* setMultiPreLayers) (std::vector<mdcLayerInfoT> &preLayers);
     void (* destroyTask) (uint32_t taskId);
 };
@@ -253,8 +253,8 @@ private:
 
     void* mdcHandle = nullptr;
     const char* mdcLib = "/vendor/lib64/libmediacomm.z.so";
-    mdcDeviceT*(*getMdcDevice)() = nullptr;
-    mdcDeviceT* mdcDev = nullptr;
+    MdcDeviceT*(*getMdcDevice)() = nullptr;
+    MdcDeviceT* mdcDev = nullptr;
     MdcContentsT mdcContent;
     std::mutex mdcMtx_;
     std::atomic<bool> mdcStatus_{false};

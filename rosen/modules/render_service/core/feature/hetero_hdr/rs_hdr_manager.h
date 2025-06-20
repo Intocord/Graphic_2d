@@ -82,6 +82,14 @@ private:
     sptr<SurfaceBuffer> dstBuffer_ = nullptr;
     bool curFrameHeterogHandleCanBeUesed_ = false;
     bool isHeterogComputingHdrOn_ = false;
+
+    void ProcessPendingNode(uint32_t nodeId, uint64_t curFrameId);
+    bool CheckWindowOwnership(uint32_t nodeId);
+    bool ValidateSurface(RSSurfaceRenderParams* surfaceParams);
+    bool RSHdrManager::PrepareAndSubmitHdrTask(
+        std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> nodeDrawable,
+        RSSurfaceRenderParams* surfaceParams, uint32_t nodeId, uint64_t curFrameId);
+
 };
 }
 #endif // RS_HDR_MANAGER_H
