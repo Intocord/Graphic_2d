@@ -4307,13 +4307,13 @@ bool RSMainThread::IsFastComposeAllow(uint64_t unsignedVsyncPeriod, bool nextVsy
     if (nextVsyncRequested && (unsignedNowTime - lastVsyncTime) % unsignedVsyncPeriod < FASTCOMPOSE_OFFSET) {
         return false;
     }
-    // if vsynctimestamp updated but timestamp_ not, don't fastcompose
+    // if vsynctimestamp updated but timestamp_ not, diff > 1/2 vsync， don't fastcompose
     if (unsignedVsyncTimeStamp > timestamp_ && unsignedVsyncTimeStamp - timestamp_ > REFRESH_PERIOD / 2) {
         return false;
     }
     return true;
 }
-
+s
 void RSMainThread::CheckFastCompose(int64_t lastFlushedDesiredPresentTimeStamp)
 {
     auto nowTime = SystemTime();
