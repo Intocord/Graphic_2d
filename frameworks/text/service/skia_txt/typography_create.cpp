@@ -20,7 +20,7 @@
 #include "line_typography.h"
 #include "typography.h"
 #include <unicode/utf8.h>
-
+#include "utils/text_log.h"
 namespace OHOS {
 namespace Rosen {
 std::unique_ptr<TypographyCreate> TypographyCreate::Create(const TypographyStyle& style,
@@ -89,7 +89,9 @@ void TypographyCreate::AppendPlaceholder(const PlaceholderSpan& span)
 std::unique_ptr<OHOS::Rosen::Typography> TypographyCreate::CreateTypography()
 {
     TEXT_TRACE_FUNC();
+    TEXT_LOGE("TypographyCreate::builder_->Build()");
     auto paragraph = builder_->Build();
+    TEXT_LOGE("TypographyCreate::CreateTypography");
     return std::make_unique<Typography>(std::move(paragraph));
 }
 

@@ -22,6 +22,7 @@ config("skia_libtxt_config") {
     defines = [
       "ENABLE_TEXT_ENHANCE",
       "ENABLE_DRAWING_ADAPTER",
+      "SK_UNICODE_ICU_IMPLEMENTATION",
     ]
   } else {
     defines = [
@@ -91,6 +92,7 @@ template("skia_libtxt") {
       "symbol_engine/hm_symbol_txt.cpp",
       "symbol_engine/text_animation_config.cpp",
       "symbol_resource/symbol_config_parser.cpp",
+      "symbol_resource/symbol_default_config_parser.cpp",
       "txt/asset_font_manager.cpp",
       "txt/font_asset_provider.cpp",
       "txt/font_collection.cpp",
@@ -137,7 +139,7 @@ template("skia_libtxt") {
         deps += [
           "//third_party/skia/modules/skparagraph:skia_paragraph_ohos",
         ]
-      }      
+      }
     } else {
       external_deps += [
         "bounds_checking_function:libsec_shared",
@@ -153,7 +155,7 @@ template("skia_libtxt") {
         external_deps += [
           "skia:skia_paragraph_ohos",
         ]
-      }      
+      }
       defines += [ "TEXT_SYSTEM_OHOS" ]
     }
   }
@@ -198,11 +200,17 @@ ohos_static_library("font_asset") {
       "bounds_checking_function:libsec_shared",
       "cJSON:cjson",
       "hilog:libhilog",
+      "jsoncpp:jsoncpp",
       "skia:skia_canvaskit",
     ]
   }
 
   include_dirs = [
+    "$rosen_root/modules/render_service_base/include",
+    "$graphic_2d_root/rosen/modules/2d_graphics/include",
+    "$graphic_2d_root/rosen/modules/2d_graphics/src",
+    "$graphic_2d_root/rosen/modules/2d_graphics/src/drawing",
+    "$graphic_2d_root/rosen/modules/2d_graphics/src/drawing/engine_adapter",
     "$rosen_text_root/service/skia_txt",
     "$rosen_text_root/adapter/skia/txt",
     "$rosen_text_root/adapter/skia",
@@ -223,6 +231,7 @@ ohos_static_library("font_asset") {
   }
 
   sources = [
+    "$rosen_text_root/adapter/skia/symbol_resource/symbol_default_config_parser.cpp",
     "$rosen_text_root/adapter/skia/txt/asset_font_manager.cpp",
     "$rosen_text_root/adapter/skia/txt/font_asset_provider.cpp",
     "$rosen_text_root/adapter/skia/txt/typeface_font_asset_provider.cpp",
