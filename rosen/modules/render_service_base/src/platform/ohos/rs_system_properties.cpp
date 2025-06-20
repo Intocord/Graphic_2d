@@ -1527,6 +1527,12 @@ int32_t RSSystemProperties::GetHybridRenderSwitch(ComponentEnableSwitch bitSeq)
            hybridRenderSystemProperty[static_cast<uint32_t>(bitSeq)];
 }
 
+bool RSSystemProperties::GetEnableHDRCast()
+{
+    static bool enableHDRCast = std::atoi((system::GetParameter("persist.sys.graphic.EnableHDRCast", 0)).c_str()) != 0;
+    return enableHDRCast;
+}
+
 bool RSSystemProperties::GetVKImageUseEnabled()
 {
     static bool enable = IsUseVulkan() &&

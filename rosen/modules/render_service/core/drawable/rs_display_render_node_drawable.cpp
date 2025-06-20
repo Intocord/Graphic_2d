@@ -69,6 +69,9 @@
 #include "render/rs_pixel_map_util.h"
 #include "screen_manager/rs_screen_manager.h"
 #include "static_factory.h"
+#ifdef USER_VIDEO_PROCESSING_ENGINE
+#include "render/rs_colorspace_convert.h"
+#endif
 #include "rs_frame_report.h"
 // dfx
 #include "drawable/dfx/rs_dirty_rects_dfx.h"
@@ -1228,7 +1231,16 @@ void RSDisplayRenderNodeDrawable::DrawMirror(RSDisplayRenderParams& params,
         return;
     }
     // for HDR
-    curCanvas_->SetOnMultipleScreen(true);
+    // 上层开关判断当前是否set SetOnMultipleScreen true;
+    auto& mirroredDisplayParams = static_cast<RSDisplayRenderParams&>(*mirroredParams);
+    if (params.GetHDRPresent()) {
+        RS_LOGE("suzhe RSDisplayRenderNodeDrawable::DrawMirror isHDREnabledVirtualScreen true");
+        curCanvas_->SetHDREnabledVirtualScreen(true);
+        // SetMetadata(virtualSurface_);
+    } else {
+        RS_LOGE("suzhe RSDisplayRenderNodeDrawable::DrawMirror SetOnMultipleScreen true");
+        curCanvas_->SetOnMultipleScreen(true);
+    }
     curCanvas_->SetDisableFilterCache(true);
     auto hasSecSurface = static_cast<RSDisplayRenderParams*>
         (mirroredParams.get())->GetSpecialLayerMgr().Find(SpecialLayerType::HAS_SECURITY);
@@ -1380,10 +1392,23 @@ void RSDisplayRenderNodeDrawable::DrawExpandScreen(
     }
     // Clean up the content of the previous frame
     curCanvas_->Clear(Drawing::Color::COLOR_TRANSPARENT);
-    RSRenderNodeDrawable::OnCapture(*curCanvas_);
-    RSUniRenderThread::ResetCaptureParam();
     // for HDR
-    curCanvas_->SetOnMultipleScreen(true);
+    if (params.GetHDRPresent()) {
+        RS_LOGE("suzhe RSDisplayRenderNodeDrawable::DrawExpandScreen isHDREnabledVirtualScreen true");
+        curCanvas_->SetHDREnabledVirtualScreen(true);
+        // SetMetadata(virtualSurface_);
+        auto& screenInfo = params.GetScreenInfo();
+        PrepareOffscreenRender(*this, false, false);
+        RSRenderNodeDrawable::OnCapture(*curCanvas_);
+        RSUniRenderThread::ResetCaptureParam();
+        FinishOffscreenRender(
+            Drawing::SamplingOptions(Drawing::FilterMode::NEAREST, Drawing::MipmapMode::NONE), screenInfo.isSamplingOn);
+    } else {
+        RS_LOGE("suzhe RSDisplayRenderNodeDrawable::DrawExpandScreen SetOnMultipleScreen true");
+        RSRenderNodeDrawable::OnCapture(*curCanvas_);
+        RSUniRenderThread::ResetCaptureParam();
+        curCanvas_->SetOnMultipleScreen(true);
+    }
     auto targetSurfaceRenderNodeDrawable =
         std::static_pointer_cast<RSSurfaceRenderNodeDrawable>(params.GetTargetSurfaceRenderNodeDrawable().lock());
     if ((targetSurfaceRenderNodeDrawable || params.HasMirrorDisplay()) && curCanvas_->GetSurface()) {
@@ -2383,7 +2408,25 @@ void RSDisplayRenderNodeDrawable::FinishOffscreenRender(
         RS_LOGE("RSDisplayRenderNodeDrawable::FinishOffscreenRender, offscreenSurface_ is nullptr");
         return;
     }
-    auto image = offscreenSurface_->GetImageSnapshot();
+    std::shared_ptr<Drawing::Image> image;
+    image = offscreenSurface_->GetImageSnapshot();
+    if (canvasBackup_->GetHDREnabledVirtualScreen()) {
+        RS_LOGE("RSDisplayRenderNodeDrawable::FinishOffscreenRender suzhe curCanvas GetHDREnableVirtualScreen true");
+        auto gpuContext = canvasBackup_->GetGPUContext();
+        if (!gpuContext) {
+            RS_LOGE("RSDisplayRenderNodeDrawable::FinishOffscreenRender suzhe gpuContext nullptr");
+            return;
+        }
+        auto colorSpace = Drawing::ColorSpace::CreateRGB(Drawing::CMSTransferFuncType::HLG, Drawing::CMSMatrixType::REC2020);
+        image = std::make_shared<Drawing::Image>();
+        Drawing::TextureOrigin origin = Drawing::TextureOrigin::BOTTOM_LEFT;
+        Drawing::BitmapFormat info = Drawing::BitmapFormat{Drawing::COLORTYPE_RGBA_F16, Drawing::ALPHATYPE_PREMUL};
+        image->BuildFromTexture(*gpuContext, offscreenSurface_->GetBackendTexture().GetTextureInfo(), origin, info, colorSpace);
+        RS_LOGE("RSDisplayRenderNodeDrawable::FinishOffscreenRender suzhe image BuildFromTexture");
+    } else {
+        image = offscreenSurface_->GetImageSnapshot();
+        // RS_LOGE("RSDisplayRenderNodeDrawable::FinishOffscreenRender suzhe GetImageSnapshot");
+    }
     if (image == nullptr) {
         RS_LOGE("RSDisplayRenderNodeDrawable::FinishOffscreenRender, Surface::GetImageSnapshot is nullptr");
         return;
@@ -2391,7 +2434,50 @@ void RSDisplayRenderNodeDrawable::FinishOffscreenRender(
     // draw offscreen surface to current canvas
     Drawing::Brush paint;
     bool isUseCustomShader = false;
+    #ifdef USE_VIDEO_PROCESSING_ENGINE
+    if (canvasBackup_->GetHDREnabledVirtualScreen()) {
+        using namespace HDIV;
+        VPEParameter parameter;
+        auto inputShader = Drawing::ShaderEffect::CreateImageShader(*image, Drawing::TileMode::CLAMP, Drawing::TileMode::CLAMP, sampling, Drawing::Matrix());
+        if (inputShader == nullptr) {
+            RS_LOGE("RSDisplayRenderNodeDrawable::FinishOffscreenRender suzhe inputShader is nullptr.");
+            return;
+        }
+        parameter.inputColorSpace.colorSpaceInfo = {
+            .primaries = COLORPRIMARIES_SRGB,
+            .transfunc = TRANSFUNC_SRGB,
+            .matrix = MATRIX_BT601_N,
+            .range = RANGE_FULL,
+        };
+        parameter.inputColorSpace.metadataType = CM_VIDEO_HDR_VIVID;
+        parameter.outputColorSpace.colorSpaceInfo = {
+            .primaries = COLORPRIMARIES_BT2020,
+            .transfunc = TRANSFUNC_HLG,
+            .matrix = MATRIX_BT2020,
+            .range = RANGE_FULL,
+        };
+        parameter.outputColorSpace.metadataType = CM_VIDEO_HDR_VIVID;
+        parameter.tmoNits = 1000.0f;
+        parametercurrentDisplayNits = 1000.0f;
+        parameter.sdrNits = 203.0f;
+        parameter.disableHdrFloatHeadRoom = true;
+        std::shared_ptr<Drawing::ShaderEffect> outputShader;
+        auto colorSpaceConverterDisplay = Media::VideoProcessingEngine::ColorSpaceConverterDisplay::Create();
+        auto convRet = colorSpaceConverterDisplay->Process(inputShader, outputShader, parameter);
+        if (convRet != Media::VideoProcessingEngine::VPE_ALGO_ERR_OK) {
+            RS_LOGE("RSDisplayRenderNodeDrawable::FinishOffscreenRender suzhe failed with %{public}u.", convRet);
+            return;
+        }
+        if (outputShader == nullptr) {
+            RS_LOGE("RSDisplayRenderNodeDrawable::FinishOffscreenRender suzhe outputShader is null.");
+            return;
+        }
+        RS_LOGE("RSDisplayRenderNodeDrawable::FinishOffscreenRender suzhe set outputShader.");
+        paint.SetShaderEffect(outputShader);
+    }
+    #endif
     if (ROSEN_LNE(hdrBrightnessRatio, 1.0f)) {
+        RS_LOGE("RSDisplayRenderNodeDrawable::FinishOffscreenRender suzhe hdrBrightnessRatio.");
         auto shader = MakeBrightnessAdjustmentShader(image, sampling, hdrBrightnessRatio);
         if (shader) {
             paint.SetShaderEffect(shader);
@@ -2402,6 +2488,9 @@ void RSDisplayRenderNodeDrawable::FinishOffscreenRender(
     }
     paint.SetAntiAlias(true);
     canvasBackup_->AttachBrush(paint);
+    RS_LOGE("RSDisplayRenderNodeDrawable::FinishOffscreenRender suzhe isSamplingOn:%{public}d, "
+            "GetCacheOptimizeRotateEnable:%{public}d",
+        isSamplingOn, RSSystemProperties::GetCacheOptimizeRotateEnable());
     if (isSamplingOn) {
         if (RSSystemProperties::GetSLRScaleEnabled() && slrScale_) {
             slrScale_->ProcessOffscreenImage(*canvasBackup_, *image);

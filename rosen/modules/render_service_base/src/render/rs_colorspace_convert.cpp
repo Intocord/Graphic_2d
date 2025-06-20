@@ -81,7 +81,7 @@ RSColorSpaceConvert& RSColorSpaceConvert::Instance()
 
 bool RSColorSpaceConvert::ColorSpaceConvertor(std::shared_ptr<Drawing::ShaderEffect> inputShader,
     const sptr<SurfaceBuffer>& surfaceBuffer, Drawing::Paint& paint, GraphicColorGamut targetColorSpace,
-    ScreenId screenId, uint32_t dynamicRangeMode, float hdrBrightness)
+    ScreenId screenId, uint32_t dynamicRangeMode, float hdrBrightness, bool isHDREnabledVirtualScreen)
 {
     RS_LOGD("RSColorSpaceConvertor HDRDraw targetColorSpace: %{public}d, screenId: %{public}" PRIu64 ""
         ", dynamicRangeMode: %{public}u, hdrBrightness: %{public}f",
@@ -96,7 +96,7 @@ bool RSColorSpaceConvert::ColorSpaceConvertor(std::shared_ptr<Drawing::ShaderEff
     }
 
     if (!SetColorSpaceConverterDisplayParameter(surfaceBuffer, parameter, targetColorSpace, screenId,
-        dynamicRangeMode, hdrBrightness)) {
+        dynamicRangeMode, hdrBrightness, isHDREnabledVirtualScreen)) {
         return false;
     }
 
@@ -165,7 +165,7 @@ void RSColorSpaceConvert::GetVideoDynamicMetadata(const sptr<SurfaceBuffer>& sur
 
 bool RSColorSpaceConvert::SetColorSpaceConverterDisplayParameter(const sptr<SurfaceBuffer>& surfaceBuffer,
     VPEParameter& parameter, GraphicColorGamut targetColorSpace, ScreenId screenId, uint32_t dynamicRangeMode,
-    float hdrBrightness)
+    float hdrBrightness, bool isHDREnabledVirtualScreen)
 {
     using namespace HDIV;
 
@@ -206,9 +206,10 @@ bool RSColorSpaceConvert::SetColorSpaceConverterDisplayParameter(const sptr<Surf
 
     float sdrNits = rsLuminance.GetSdrDisplayNits(screenId);
     float displayNits = rsLuminance.GetDisplayNits(screenId);
-    parameter.tmoNits = std::clamp(sdrNits * scaler, sdrNits, displayNits);
-    parameter.currentDisplayNits = displayNits;
-    parameter.sdrNits = sdrNits;
+    parameter.tmoNits = isHDREnabledVirtualScreen ? RSLUminanceConst::DEFAULT_HDR_CAST_BRIGHT
+                                                  : std::clamp(sdrNits * scaler, sdrNits, displayNits);
+    parameter.currentDisplayNits = isHDREnabledVirtualScreen ? RSLuminanceConst::DEFAULT_HDR_CAST_BRIGHT : displayNits;
+    parameter.sdrNits = isHDREnabledVirtualScreen ? 203.f : sdrNits;
     // color temperature
     parameter.layerLinearMatrix = RSColorTemperature::Get().GetLayerLinearCct(screenId, (ret == GSERROR_OK &&
         dynamicRangeMode != DynamicRangeMode::STANDARD) ? parameter.dynamicMetadata : std::vector<uint8_t>(),

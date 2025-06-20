@@ -31,6 +31,21 @@
 
 namespace OHOS {
 namespace Rosen {
+namespace {
+#ifdef USE_VIDEO_PROCESSING_ENGINE
+constexpr OHOS::Media::VideoProcessingEngine::CM_ColorSpaceInfo COLORSPACE_INFO_HDR_BT2020_HLG = {
+    OHOS::Media::VideoProcessingEngine::COLORPRIMARIES_SRGB,
+    OHOS::Media::VideoProcessingEngine::TRANSFUNC_SRGB,
+    OHOS::Media::VideoProcessingEngine::MATRIX_BT2020,
+    OHOS::Media::VideoProcessingEngine::RANGE_FULL
+};
+
+const std::vector<uint8_t> HDR_VIVID_METADATA = { 1, 0, 23, 93, 111, 186, 221, 240, 26, 189, 83, 29, 128, 0, 82, 142,
+    25, 156, 3, 198, 204, 179, 47, 236, 32, 190, 143, 163, 252, 16, 93, 185, 106, 159, 0, 10, 81, 199, 178, 80, 255,
+    217, 150, 101, 201, 144, 114, 73, 65, 127, 160, 0, 0 };
+#endif
+}
+
 bool RSUniRenderVirtualProcessor::InitForRenderThread(DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable,
     ScreenId mirroredId, std::shared_ptr<RSBaseRenderEngine> renderEngine)
 {
@@ -64,6 +79,8 @@ bool RSUniRenderVirtualProcessor::InitForRenderThread(DrawableV2::RSDisplayRende
         // not support rotation for MirrorScreen visibleRect
         canvasRotation_ = screenManager->IsVisibleRectSupportRotation(virtualScreenId_);
     }
+    bool mirrorScreenHDR = false;
+    bool expandScreenHDR = false;
 
     renderFrameConfig_.colorGamut = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
     auto mirroredDisplayDrawable =
@@ -84,9 +101,28 @@ bool RSUniRenderVirtualProcessor::InitForRenderThread(DrawableV2::RSDisplayRende
             renderFrameConfig_.colorGamut = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_DISPLAY_P3;
             RS_LOGD("RSUniRenderVirtualProcessor::Init Set virtual screen buffer colorGamut to P3.");
         }
+        // hdr virtual mirror screen
+        if (displayParams && mirroredDisplayParams && displayParams->GetNewColorSpace() == GRAPHIC_COLOR_GAMUT_BT2100_HLG) {
+            renderFrameConfig_.format = GRAPHIC_PIXEL_FMT_RGBA_1010102;
+            if (displayParams->GetHDRPresent()) {
+                renderFrameConfig_.colorGamut = GRAPHIC_COLOR_GAMUT_BT2100_HLG;
+                mirrorScreenHDR = true;
+                RS_LOGE("suzhe RSUniRenderVirtualProcessor::Init Set virtual screen BT2100_HLG colorGamut");
+            }
+        }
     } else if (isExpand_) {
         if (params->GetNewColorSpace() != GRAPHIC_COLOR_GAMUT_SRGB) {
             renderFrameConfig_.colorGamut = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_DISPLAY_P3;
+        }
+        // hdr virtual expand virtual screen
+        if (displayParams && displayParams->GetNewColorSpace() == GRAPHIC_COLOR_GAMUT_BT2100_HLG) {
+            renderFrameConfig_.format = GRAPHIC_PIXEL_FMT_RGBA_1010102;
+            RS_LOGE("suzhe RSUniRenderVirtualProcessor::Init Set expand screen 1010102 buffer, BT2100_HLG colorGamut");
+            if (displayParams->GetHDRPresent()) {
+                renderFrameConfig_.colorGamut = GRAPHIC_COLOR_GAMUT_BT2100_HLG;
+                expandScreenHDR = true;
+                RS_LOGE("suzhe RSUniRenderVirtualProcessor::Init Set expand screen BT2100_HLG colorGamut");
+            }
         }
     }
 
@@ -138,6 +174,13 @@ bool RSUniRenderVirtualProcessor::InitForRenderThread(DrawableV2::RSDisplayRende
     if (rsSurface != nullptr && SetColorSpaceForMetadata(rsSurface->GetColorSpace()) != GSERROR_OK) {
         RS_LOGD("RSUniRenderVirtualProcessor::SetColorSpaceForMetadata failed.");
     }
+#ifdef USE_VIDEO_PROCESSING_ENGINE
+    if (mirrorScreenHDR || expandScreenHDR) {
+        if (SetMetadata(COLORSPACE_INFO_HDR_BT2020_HLG) != GSERROR_OK) {
+            RS_LOGD("RSUniRenderVirtualProcessor::SetColorSpaceForMetadata SetMetadata failed.");
+        }
+    }
+#endif
     canvas_ = renderFrame_->GetCanvas();
     if (canvas_ == nullptr) {
         RS_LOGE("RSUniRenderVirtualProcessor::Init for Screen(id %{public}" PRIu64 "): Canvas is null!",
@@ -259,6 +302,48 @@ GSError RSUniRenderVirtualProcessor::SetColorSpaceForMetadata(GraphicColorGamut 
     }
     return buffer->SetMetadata(ATTRKEY_COLORSPACE_INFO, colorSpaceVec);
 }
+
+#ifdef USE_VIDEO_PROCESSING_ENGINE
+GSError RSUniRenderVirtualProcessor::SetMetadata(const Media::VideoProcessingEngine::CM_ColorSpaceInfo& colorspaceInfo)
+{
+    if (renderFrame_ == nullptr) {
+        RS_LOGD("RSUniRenderVirtualProcessor::SetMetadata renderFrame is null.");
+        return GSERROR_INVALID_ARGUMENTS;
+    }
+    auto rsSurface = renderFrame_->GetSurface();
+    if (rsSurface == nullptr) {
+        RS_LOGE("RSUniRenderVirtualProcessor::SetMetadata surface is null.");
+        return GSERROR_INVALID_ARGUMENTS;
+    }
+    auto buffer = rsSurface->GetCurrentBuffer();
+    if (buffer == nullptr) {
+        RS_LOGE("RSUniRenderVirtualProcessor::SetMetadata buffer is null.");
+        return GSERROR_NO_BUFFER;
+    }
+    Media::VideoProcessingEngine::HdrStaticMetadata staticMetadata;
+    staticMetadata.cta861.maxContentLightLevel = 1000.0f;
+    auto ret = MetadataHelper::SetHDRStaticMetadata(buffer, staticMetadata);
+    if (ret != GSERROR_OK) {
+        RS_LOGE("RSUniRenderVirtualProcessor::SetMetadata SetHDRStaticMetadata failed %{public}d", ret);
+        return ret;
+    }
+    ret = MetadataHelper::SetHDRDynamicMetadata(buffer, HDR_VIVID_METADATA);
+    if (ret != GSERROR_OK) {
+        RS_LOGE("RSUniRenderVirtualProcessor::SetMetadata SetHDRDynamicMetadata failed %{public}d", ret);
+        return ret;
+    }
+    std::vector<int8_t> metadata;
+    metadata.resize(sizeof(colorspaceInfo));
+    errno_t errRet = memcpy_s(metadata.data(), metadata.size(), &colorspaceInfo, sizeof(colorspaceInfo));
+    if (errRet != EOK) {
+        RS_LOGE("RSUniRenderVirtualProcessor::SetMetadata colorspace failed %{public}d", errRet);
+        return GSERROR_OUT_OF_RANGE;
+    }
+    uint32_t err = buffer->SetMetadata(Media::VideoProcessingEngine::ATTRKEY_COLORSPACE_INFO, metadata);
+    RS_LOGE("RSUniRenderVirtualProcessor::SetMetadata SetMetadata %{public}u", err);
+    return GSERROR_OK;
+}
+#endif
 
 void RSUniRenderVirtualProcessor::SetDirtyInfo(const std::vector<RectI>& damageRegion)
 {

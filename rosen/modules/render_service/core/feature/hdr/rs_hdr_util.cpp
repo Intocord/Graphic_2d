@@ -65,12 +65,15 @@ HdrStatus RSHdrUtil::CheckIsHdrSurfaceBuffer(const sptr<SurfaceBuffer> surfaceBu
     if (surfaceBuffer->GetFormat() != GRAPHIC_PIXEL_FMT_RGBA_1010102 &&
         surfaceBuffer->GetFormat() != GRAPHIC_PIXEL_FMT_YCBCR_P010 &&
         surfaceBuffer->GetFormat() != GRAPHIC_PIXEL_FMT_YCRCB_P010) {
+        RS_LOGD("sss RSHdrUtil::CheckIsHdrSurfaceBuffer HGetFormat false %{public}d", surfaceBuffer->GetFormat());
         return HdrStatus::NO_HDR;
     }
     using namespace HDI::Display::Graphic::Common::V1_0;
     CM_ColorSpaceInfo colorSpaceInfo;
     if (MetadataHelper::GetColorSpaceInfo(surfaceBuffer, colorSpaceInfo) == GSERROR_OK) {
-        if (colorSpaceInfo.transfunc == TRANSFUNC_PQ || colorSpaceInfo.transfunc == TRANSFUNC_HLG) {
+        RS_LOGD("sss RSHdrUtil::CheckIsHdrSurfaceBuffer colorSpaceInfo.transfunc %{public}d", colorSpaceInfo.transfunc);
+        if (colorSpaceInfo.transfunc == TRANSFUNC_PQ || colorSpaceInfo.transfunc == TRANSFUNC_HLG ||
+            (colorSpaceInfo.transfunc == TRANSFUNC_SRGB && colorSpaceInfo.primaries == COLORPRIMARIES_SRGB)) {
             return HdrStatus::HDR_VIDEO;
         }
     }
@@ -288,6 +291,47 @@ void RSHdrUtil::SetHDRParam(RSSurfaceRenderNode& node, bool flag)
         firstLevelNode->SetHDRPresent(flag);
     }
     node.SetHDRPresent(flag);
+}
+
+void RSHdrUtil::HandleVirtualScreenHDRStatus(RSDisplayRenderNode& node, const sptr<RSScreenManager>& screenManager)
+{
+    if (node.GetCompositeType() == RSDisplayRenderNode::CompositeType::UNI_RENDER_MIRROR_COMPOSITE) {
+        // current virtual mirror screen color gamut
+        ScreenColorGamut screenColorGamut;
+        if (screenManager->GetScreenColorGamut(node.GetScreenId(), screenColorGamut) != SUCCESS) {
+            RS_LOGE("suzhe RSHdrUtil::HandleVirtualScreenHDRStatus get screen color gamut failed.");
+            return;
+        }
+        std::shared_ptr<RSDisplayRenderNode> mirrorNode = node.GetMirrorSource().lock();
+        if (!mirrorNode) {
+            RS_LOGE("suzhe RSHdrUtil::HandleVirtualScreenHDRStatus get mirror source failed.");
+            return;
+        }
+        bool mirrorNodeIsHdrOn = RSLuminanceControl::Get().IsHdrOn(mirrorNode->GetScreenId()) &&
+                                 mirrorNode->GetDisplayHdrStatus() != HdrStatus::NO_HDR;
+        // current frame is first frame of init virtual mirror screen and color gamut is BT2100_HLG
+        // Mirrored source node is HDR status
+        if ((node.IsFirstFrameOfInit() || node.GetEnabledHDRCast()) && RSSystemProperties::GetEnableHDRCast() &&
+            mirrorNodeIsHdrOn && static_cast<GraphicColorGamut>(screenColorGamut) == GRAPHIC_COLOR_GAMUT_BT2100_HLG) {
+            node.SetHDRPresent(true);
+            node.SetEnabledHDRCast(true);
+        }
+        node.SetFirstFrameOfInit(false);
+    } else if (node.GetCompositeType() == RSDisplayRenderNode::CompositeType::UNI_RENDER_EXPAND_COMPOSITE) {
+        ScreenColorGamut screenColorGamut;
+        if (screenManager->GetScreenColorGamut(node.GetScreenId(), screenColorGamut) != SUCCESS) {
+            RS_LOGE("suzhe RSHdrUtil::HandleVirtualScreenHDRStatus get screen gamut failed.");
+            return;
+        }
+        // static_cast<GraphicColorGamut>(screenColorGamut) == GRAPHIC_COLOR_GAMUT_BT2100_HLG
+        if ((node.IsFirstFrameOfInit() || node.GetEnabledHDRCast()) && RSSystemProperties::GetEnableHDRCast() &&
+            static_cast<GraphicColorGamut>(screenColorGamut) == GRAPHIC_COLOR_GAMUT_BT2100_HLG) {
+            RS_LOGE("suzhe RSHdrUtil::HandleVirtualScreenHDRStatus set hdr true.");
+            node.SetHDRPresent(true);
+            node.SetEnabledHDRCast(true);
+        }
+        node.SetFirstFrameOfInit(false);
+    }
 }
 
 } // namespace Rosen
