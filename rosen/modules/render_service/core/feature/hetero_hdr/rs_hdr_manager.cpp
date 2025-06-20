@@ -263,7 +263,7 @@ bool RSHdrManager::PrepareAndSubmitHdrTask(
     auto srcRect = surfaceParams->GetLayerInfo().srcRect;
     auto pendingNodes = RSUifirstManager::Instance().GetPendingPostNodes();
 
-    bool need2Handle = isCurrentFrameBufferConsumedMap_[nodeId] || 
+    bool need2Handle = isCurrentFrameBufferConsumedMap_[nodeId] ||
                       (!nodeDrawable->GetCurHeterogComputingHdr());
     auto src = RectRound(RectI(srcRect.x, srcRect.y, srcRect.w, srcRect.h));
 

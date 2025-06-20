@@ -89,7 +89,6 @@ private:
     bool RSHdrManager::PrepareAndSubmitHdrTask(
         std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> nodeDrawable,
         RSSurfaceRenderParams* surfaceParams, uint32_t nodeId, uint64_t curFrameId);
-
 };
 }
 #endif // RS_HDR_MANAGER_H
