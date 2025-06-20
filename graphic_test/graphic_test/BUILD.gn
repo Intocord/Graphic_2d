@@ -67,7 +67,7 @@ rs_display_effect_sources = [
 ]
 rs_effect_feature_sources = [ 
   "rs_effect_feature/effect_background_blur_test.cpp",
-  "rs_effect_feature/effect_fg_colorfilter_test.cpp",
+  "rs_effect_feature/effect_fg_light_test.cpp",
 ]
 rs_framework_sources = []
 rs_func_feature_sources = [
