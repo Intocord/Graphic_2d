@@ -1246,7 +1246,7 @@ VKAPI_ATTR VkResult VKAPI_CALL QueuePresentKHR(
     }
 #if USE_APS_IGAMESERVICE_FUNC
     OHOS::GameService::VulkanSliceReport::GetInstance().ReportVulkanRender();
-    OHOS::Rosen::ApsGameFpsController::GetInstance().PowerCtrllofEglswapbuffer();
+    OHOS::Rosen::ApsGameFpsController::GetInstance().PowerCtrllofswapbuffer();
 #endif
     return ret;
 }
