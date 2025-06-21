@@ -283,25 +283,18 @@ void RSRenderThread::CreateAndInitRenderContextIfNeed()
 {
 #if (defined(RS_ENABLE_GL) || defined (RS_ENABLE_VK)) && !defined(ROSEN_PREVIEW)
     if (renderContext_ == nullptr) {
-        renderContext_ = new RenderContext();
+        renderContext_ = RenderContext::Create().get();
         ROSEN_LOGD("Create RenderContext");
 #ifdef ROSEN_OHOS
-#ifdef RS_ENABLE_GL
-        if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
-            RS_TRACE_NAME("InitializeEglContext");
-            renderContext_->InitializeEglContext(); // init egl context on RT
-            if (!cacheDir_.empty()) {
-                renderContext_->SetCacheDir(cacheDir_);
-            }
+#if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
+        RS_TRACE_NAME("InitializeEglContext");
+        renderContext_->InitializeEglContext(); // init context on RT
+        if (!cacheDir_.empty()) {
+            renderContext_->SetCacheDir(cacheDir_);
         }
-#endif
-#ifdef RS_ENABLE_VK
-    if (!cacheDir_.empty()) {
-        renderContex_->SetCacheDir(cacheDir_);
-    }
-    if (RSSystemProperties::IsUseVulkan()) {
-        renderContext_->SetUpGpuContext(nullptr);
-    }
+        if (RSSystemProperties::IsUseVulkan()) {
+            renderContext_->SetUpGpuContext();
+        }
 #endif
 #endif
     }

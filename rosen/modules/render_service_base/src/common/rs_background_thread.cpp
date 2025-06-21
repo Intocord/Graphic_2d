@@ -64,12 +64,8 @@ void RSBackgroundThread::PostSyncTask(const std::function<void()>& task)
 }
 
 #if defined(RS_ENABLE_UNI_RENDER) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
-#ifdef RS_ENABLE_GL
 void RSBackgroundThread::CreateShareEglContext()
 {
-    if (RSSystemProperties::IsUseVulkan()) {
-        return;
-    }
     if (renderContext_ == nullptr) {
         RS_LOGE("renderContext_ is nullptr.");
         return;
@@ -84,7 +80,6 @@ void RSBackgroundThread::CreateShareEglContext()
         return;
     }
 }
-#endif
 void RSBackgroundThread::InitRenderContext(RenderContext* context)
 {
     renderContext_ = context;
