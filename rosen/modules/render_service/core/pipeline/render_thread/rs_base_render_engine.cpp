@@ -491,7 +491,8 @@ bool RSBaseRenderEngine::SetColorSpaceConverterDisplayParameter(
 }
 
 void RSBaseRenderEngine::ColorSpaceConvertor(std::shared_ptr<Drawing::ShaderEffect> &inputShader,
-    BufferDrawParam& params, Media::VideoProcessingEngine::ColorSpaceConverterDisplayParameter& parameter)
+    BufferDrawParam& params, Media::VideoProcessingEngine::ColorSpaceConverterDisplayParameter& parameter,
+    RSPaintFilterCanvas::HDRCaptureType type)
 {
     RS_OPTIONAL_TRACE_BEGIN("RSBaseRenderEngine::ColorSpaceConvertor");
 
@@ -509,7 +510,8 @@ void RSBaseRenderEngine::ColorSpaceConvertor(std::shared_ptr<Drawing::ShaderEffe
         parameter.disableHdrFloatHeadRoom = true;
     } else if (params.isTmoNitsFixed) {
         parameter.sdrNits = DEFAULT_DISPLAY_NIT;
-        parameter.tmoNits = DEFAULT_DISPLAY_NIT;
+        parameter.tmoNits = RSPaintFilterCanvas::HDRCaptureType::SCREEN == type ?
+            RSLuminanceConst::DEFAULT_HDR_CAPTURE_BRIGHT : DEFAULT_DISPLAY_NIT;
         parameter.currentDisplayNits = DEFAULT_DISPLAY_NIT;
         parameter.layerLinearMatrix = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f};
     }
@@ -743,6 +745,9 @@ void RSBaseRenderEngine::DrawImage(RSPaintFilterCanvas& canvas, BufferDrawParam&
         !params.hasMetadata &&
         !rsLuminance.IsScreenNoHeadroom(canvas.GetScreenId())) ||
         !RSSystemProperties::GetHdrVideoEnabled();
+    if (canvas.GetHdrCaptureType() == RSPaintFilterCanvas::WINDOW) {
+        params.isTmoNitsFixed = false;
+    }
     RS_LOGD_IF(DEBUG_COMPOSER, "- Fix tonemapping: %{public}d", params.isTmoNitsFixed);
 
     Drawing::Matrix matrix;
@@ -766,7 +771,8 @@ void RSBaseRenderEngine::DrawImage(RSPaintFilterCanvas& canvas, BufferDrawParam&
         RS_LOGW("RSBaseRenderEngine::DrawImage imageShader is nullptr.");
     } else {
         params.paint.SetShaderEffect(imageShader);
-        ColorSpaceConvertor(imageShader, params, videoInfo.parameter_);
+        ColorSpaceConvertor(imageShader, params, videoInfo.parameter_,
+            canvas.GetHdrCaptureType());
     }
     canvas.AttachBrush(params.paint);
     canvas.DrawRect(params.dstRect);

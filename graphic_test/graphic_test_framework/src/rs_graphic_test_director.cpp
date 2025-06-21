@@ -45,10 +45,23 @@ public:
             pixelMap_ = pixelMap;
         }
         cv_.notify_all();
+        hdrPixelMap_ = nullptr;
 
         if (pixelMap == nullptr) {
             LOGE("RSGraphicTestDirector pixelMap == nullptr");
         }
+    }
+
+    void OnSurfaceCaptureHDR(std::shared_ptr<Media::PixelMap) pixelMap,
+        std::shared_ptr<Media::PixelMap> hdrPixelMap) override
+    {
+        std::unique_lock <std::mutex> lock(mutex_);
+        if (!ready_) {
+            pixelMap_ = pixelmap;
+            hdrPixelMap_ = hdrPixelMap;
+            ready_ = true;
+        }
+        cv_.notify_one();
     }
 
     void Wait(int ms)
@@ -61,6 +74,7 @@ public:
     std::condition_variable cv_;
     bool ready_ = false;
     std::shared_ptr<Media::PixelMap> pixelMap_;
+    std::shared_ptr<Media::PixelMap> hdrPixelMap_;
 };
 }
 

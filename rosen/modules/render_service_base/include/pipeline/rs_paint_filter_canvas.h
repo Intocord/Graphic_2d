@@ -300,6 +300,13 @@ public:
     }
     bool IsOnMultipleScreen() const;
     void SetOnMultipleScreen(bool multipleScreen);
+    enum HDRCaptureType : uint8_t {
+        NONE = 0,
+        WINDOW,
+        SCREEN,
+    };
+    HDRCaptureType GetHdrCaptureType() const;
+    void SetHdrCaptureType(HDRCaptureType hdrCaptureType);
     ScreenId GetScreenId() const;
     void SetScreenId(ScreenId screenId);
     GraphicColorGamut GetTargetColorGamut() const;
@@ -401,6 +408,7 @@ private:
     bool isDrawingCache_ = false;
     bool isIntersectWithDRM_ = false;
     bool isDarkColorMode_ = false;
+    HDRCaptureType hdrCaptureType_ = HDRCaptureType::NONE;
     CacheType cacheType_ { RSPaintFilterCanvas::CacheType::UNDEFINED };
     std::atomic_bool isHighContrastEnabled_ { false };
     GraphicColorGamut targetColorGamut_ = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;

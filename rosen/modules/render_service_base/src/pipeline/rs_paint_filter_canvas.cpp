@@ -1581,6 +1581,16 @@ void RSPaintFilterCanvas::SetOnMultipleScreen(bool multipleScreen)
     multipleScreen_ = multipleScreen;
 }
 
+RSPaintFilterCanvas::HDRCaptureType RSPaintFilterCanvas::GetHdrCaptureType() const
+{
+    return hdrCaptureType_;
+}
+
+void RSPaintFilterCanvas::SetHdrCaptureType(RSPaintFilterCanvas::HDRCaptureType hdrCaptureType)
+{
+    hdrCaptureType_ = hdrCaptureType;
+}
+
 ScreenId RSPaintFilterCanvas::GetScreenId() const
 {
     return screenId_;

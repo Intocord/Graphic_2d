@@ -81,7 +81,7 @@ RSColorSpaceConvert& RSColorSpaceConvert::Instance()
 
 bool RSColorSpaceConvert::ColorSpaceConvertor(std::shared_ptr<Drawing::ShaderEffect> inputShader,
     const sptr<SurfaceBuffer>& surfaceBuffer, Drawing::Paint& paint, GraphicColorGamut targetColorSpace,
-    ScreenId screenId, uint32_t dynamicRangeMode, float hdrBrightness)
+    ScreenId screenId, uint32_t dynamicRangeMode, float hdrBrightness, RSPaintFilterCanvas::HDRCaptureType type)
 {
     RS_LOGD("RSColorSpaceConvertor HDRDraw targetColorSpace: %{public}d, screenId: %{public}" PRIu64 ""
         ", dynamicRangeMode: %{public}u, hdrBrightness: %{public}f",
@@ -96,7 +96,7 @@ bool RSColorSpaceConvert::ColorSpaceConvertor(std::shared_ptr<Drawing::ShaderEff
     }
 
     if (!SetColorSpaceConverterDisplayParameter(surfaceBuffer, parameter, targetColorSpace, screenId,
-        dynamicRangeMode, hdrBrightness)) {
+        dynamicRangeMode, hdrBrightness, type)) {
         return false;
     }
 
@@ -165,7 +165,7 @@ void RSColorSpaceConvert::GetVideoDynamicMetadata(const sptr<SurfaceBuffer>& sur
 
 bool RSColorSpaceConvert::SetColorSpaceConverterDisplayParameter(const sptr<SurfaceBuffer>& surfaceBuffer,
     VPEParameter& parameter, GraphicColorGamut targetColorSpace, ScreenId screenId, uint32_t dynamicRangeMode,
-    float hdrBrightness)
+    float hdrBrightness, RSPaintFilterCanvas::HDRCaptureType type)
 {
     using namespace HDIV;
 
@@ -204,6 +204,12 @@ bool RSColorSpaceConvert::SetColorSpaceConverterDisplayParameter(const sptr<Surf
         scaler = 1.0f;
     }
 
+    parameter.sdrNits = rsLuminance.GetSdrDisplayNits(screenId);
+    parameter.currentDisplayNits = rsLuminance.GetDisplayNits(screenId);
+    float tmoNits = RSPaintFilterCanvas::HDRCaptureType::SCREEN == type ? RSLuminanceConst::DEFAULT_HDR_CAPTURE_BRIGHT :
+        std::clamp(parameter.sdrNits * scaler, parameter.sdrNits, parameter.currentDisplayNits);
+    parameter.tmoNits = RSPaintFilterCanvas::HDRCaptureType::WINDOW == type ? parameter.currentDisplayNits : tmoNits;
+
     float sdrNits = rsLuminance.GetSdrDisplayNits(screenId);
     float displayNits = rsLuminance.GetDisplayNits(screenId);
     parameter.tmoNits = std::clamp(sdrNits * scaler, sdrNits, displayNits);
@@ -218,9 +224,9 @@ bool RSColorSpaceConvert::SetColorSpaceConverterDisplayParameter(const sptr<Surf
         RS_LOGD("bhdr Matrix[0]:%{public}.2f. Matrix[4]:%{public}.2f. Matrix[8]:%{public}.2f",
             parameter.layerLinearMatrix[0], parameter.layerLinearMatrix[4], parameter.layerLinearMatrix[8]);
     }
-    RS_LOGD("bhdr TmoNits:%{public}.2f. DisplayNits:%{public}.2f. SdrNits:%{public}.2f. DynamicRangeMode:%{public}u "
-        "hdrBrightness:%{public}f", parameter.tmoNits, parameter.currentDisplayNits, parameter.sdrNits,
-        dynamicRangeMode, hdrBrightness);
+    RS_LOGD("bhdr %{public}d TmoNits:%{public}.2f. DisplayNits:%{public}.2f. SdrNits:%{public}.2f. "
+        "DynamicRangeMode:%{public}u hdrBrightness:%{public}f", static_cast<int>(screenId), parameter.tmoNits,
+        parameter.currentDisplayNits, parameter.sdrNits, dynamicRangeMode, hdrBrightness);
     return true;
 }
 

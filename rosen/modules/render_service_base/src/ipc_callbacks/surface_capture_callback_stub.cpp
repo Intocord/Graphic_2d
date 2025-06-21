@@ -15,6 +15,7 @@
 
 #include "surface_capture_callback_stub.h"
 #include "platform/common/rs_log.h"
+#include "rs_trace.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -27,9 +28,28 @@ int RSSurfaceCaptureCallbackStub::OnRemoteRequest(
         return ERR_INVALID_STATE;
     }
     int ret = ERR_NONE;
+    NodeId id{0};
     switch (code) {
         case static_cast<uint32_t>(RSISurfaceCaptureCallbackInterfaceCode::ON_SURFACE_CAPTURE): {
-            NodeId id{0};
+            if (!data.ReadUint64(id)) {
+                RS_LOGE("RSSurfaceCaptureCallbackStub::ON_SURFACE_CAPTURE read nodeId failed!");
+                ret = ERR_INVALID_DATA;
+                break;
+            }
+            RSSurfaceCaptureConfig captureConfig;
+            if (!ReadSurfaceCaptureConfig(captureConfig, data)) {
+                ret = ERR_INVALID_DATA;
+                RS_LOGE("RSSurfaceCaptureCallbackStub: ReadSurfaceCaptureConfig failed");
+                break;
+            }
+            auto pixelMap = data.ReadParcelable<OHOS::Media::PixelMap>();
+            OnSurfaceCapture(id, captureConfig, pixelMap);
+            RS_LOGD("RSSurfaceCaptureCallbackStub: sdr %{public}d",
+                static_cast<int>(pixelMap == nullptr));
+            break;
+        }
+        case static_cast<uint32_t>(RSISurfaceCaptureCallbackInterfaceCode::ON_SURFACE_CAPTURE_HDR): {
+            RS_TRACE_NAME("RSSurfaceCaptureTaskParallel HDR IPC receive");
             if (!data.ReadUint64(id)) {
                 RS_LOGE("RSSurfaceCaptureCallbackStub::ON_SURFACE_CAPTURE read nodeId failed!");
                 ret = ERR_INVALID_DATA;
@@ -42,7 +62,8 @@ int RSSurfaceCaptureCallbackStub::OnRemoteRequest(
                 break;
             }
             auto pixelmap = data.ReadParcelable<OHOS::Media::PixelMap>();
-            OnSurfaceCapture(id, captureConfig, pixelmap);
+            auto hdrPixelmap = data.ReadParcelable<OHOS::Media::PixelMap>();
+            OnSurfaceCaptureHDR(id, captureConfig, pixelmap, hdrPixelmap);
             break;
         }
         default: {
@@ -57,7 +78,8 @@ int RSSurfaceCaptureCallbackStub::OnRemoteRequest(
 bool RSSurfaceCaptureCallbackStub::ReadSurfaceCaptureConfig(RSSurfaceCaptureConfig& captureConfig, MessageParcel& data)
 {
     // read mainScreenRect only to reduce ipc data size
-    if (!data.ReadFloat(captureConfig.mainScreenRect.left_) ||
+    if (!data.ReadBool(captureConfig.isHDRCapture) ||
+        !data.ReadFloat(captureConfig.mainScreenRect.left_) ||
         !data.ReadFloat(captureConfig.mainScreenRect.top_) ||
         !data.ReadFloat(captureConfig.mainScreenRect.right_) ||
         !data.ReadFloat(captureConfig.mainScreenRect.bottom_) ||

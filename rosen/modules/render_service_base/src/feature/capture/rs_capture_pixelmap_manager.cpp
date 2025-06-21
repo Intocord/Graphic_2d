@@ -137,7 +137,13 @@ bool RSCapturePixelMapManager::CopyDataToPixelMap(std::shared_ptr<Drawing::Image
         RS_LOGE("RSCapturePixelMapManager::CopyDataToPixelMap pixelMapData is nullptr");
         return false;
     }
-    Drawing::BitmapFormat format { Drawing::ColorType::COLORTYPE_RGBA_8888, Drawing::AlphaType::ALPHATYPE_PREMUL };
+#ifdef ROSEN_OHOS
+    auto colorType = pixelmap->GetPixelFormat() == Media::PixelFormat::RGBA_F16 ?
+        Drawing::ColorType::COLORTYPE_RGBA_F16 : Drawing::ColorType::COLORTYPE_RGBA_8888;
+#else
+    auto colorType = Drawing::ColorType::COLORTYPE_RGBA_8888;
+#endif
+    Drawing::BitmapFormat format { colorType, Drawing::AlphaType::ALPHATYPE_PREMUL };
     Drawing::Bitmap bitmap;
     bitmap.Build(pixelmap->GetWidth(), pixelmap->GetHeight(), format, 0, colorSpace);
     bitmap.SetPixels(pixelMapData);
@@ -160,8 +166,14 @@ bool RSCapturePixelMapManager::CopyDataToPixelMap(std::shared_ptr<Drawing::Image
         RS_LOGE("RSCapturePixelMapManager::CopyDataToPixelMap pixelMapData is nullptr");
         return false;
     }
+#ifdef ROSEN_OHOS
+    auto colorType = pixelmap->GetPixelFormat() == Media::PixelFormat::RGBA_F16 ?
+        Drawing::ColorType::COLORTYPE_RGBA_F16 : Drawing::ColorType::COLORTYPE_RGBA_8888;
+#else
+    auto colorType = Drawing::ColorType::COLORTYPE_RGBA_8888;
+#endif
     Drawing::ImageInfo info = Drawing::ImageInfo(pixelmap->GetWidth(), pixelmap->GetHeight(),
-        Drawing::ColorType::COLORTYPE_RGBA_8888, Drawing::AlphaType::ALPHATYPE_PREMUL);
+        colorType, Drawing::AlphaType::ALPHATYPE_PREMUL);
     if (!img->ReadPixels(info, pixelMapData, pixelmap->GetRowBytes(), 0, 0)) {
         RS_LOGE("RSUniUICapture::CopyDataToPixelMap readPixels failed");
         return false;
