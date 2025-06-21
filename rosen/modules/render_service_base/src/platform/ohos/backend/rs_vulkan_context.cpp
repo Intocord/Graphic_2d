@@ -32,7 +32,6 @@
 #include "vulkan/vulkan_core.h"
 #include "vulkan/vulkan_ohos.h"
 #include "sync_fence.h"
-#include "ffrt.h"
 
 #include "third_party/skia/src/gpu/GrDirectContextPriv.h"
 #include "third_party/skia/include/gpu/vk/GrVkBackendContext.h"

@@ -165,10 +165,9 @@ bool RSHdrManager::PrepareHapeTask(
         return false;
     }
 
-    if (RSHDRPatternManager::Instance().IsDelayDisplaying() == false) {
-        (nodeDrawable->GetRsHdrBUfferLayer())->FlushHDRDstBuffer(dstBuffer_);
-        RSHDRPatternManager::Instance().SetBufferFlushed();
-    }
+    (nodeDrawable->GetRsHdrBUfferLayer())->FlushHDRDstBuffer(dstBuffer_);
+    RSHDRPatternManager::Instance().SetBufferFlushed();
+
     return true;
 }
 bool RSHdrManager::GetCurFrameHeterogHandleCanBeUesed()

@@ -18,10 +18,10 @@
 #include <vector>
 #include <stdexcept>
 #include <memory>
+#include <mutex>
 #include <utility>
 #include "common/rs_common_def.h"
 #include "common/rs_macros.h"
-#include "ffrt_inner.h"
 #include "platform/common/rs_log.h"
 #include "rs_trace.h"
 
@@ -54,11 +54,6 @@ public:
     RSHDRPatternManager(RSHDRPatternManager &&) = delete;
     RSHDRPatternManager &operator=(const RSHDRPatternManager &) = delete;
     RSHDRPatternManager &operator=(RSHDRPatternManager &&) = delete;
-
-    void SetisDelayDisplay(bool delaydisplay)
-    {
-        isDelayDisplayOn.store(delaydisplay);
-    }
 
     void SetThreadId()
     {
@@ -111,8 +106,6 @@ public:
 
     uint16_t MHCGetVulkanTaskNotifyEvent(uint64_t frameId, MHC_PatternTaskName taskName);
 
-    int32_t MHCQueryTaskError(uint64_t frameId, MHC_PatternTaskName taskName);
-
     bool MHCReleaseEGraph(uint64_t frameId);
 
     bool MHCReleaseAll();
@@ -160,7 +153,11 @@ protected:
 
     bool IsThreadIdMatch()
     {
+#ifdef ROSEN_OHOS
         return processConsumed_ && tid_ == gettid();
+#else
+        return false;
+#endif
     }
 
     bool MHCCheckIsFirstFrame()
@@ -185,7 +182,6 @@ protected:
     bool lastFrameIdUsed_ = true;
     uint64_t vsyncId_ = 0;
     bool isFinishDLOpen_ = false;
-    std::atomic<bool> isDelayDisplayOn{false};
 };
 
 }  // namespace OHOS::Rosen

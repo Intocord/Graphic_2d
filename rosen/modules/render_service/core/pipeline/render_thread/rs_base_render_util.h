@@ -99,7 +99,6 @@ struct BufferDrawParam {
     bool isHdrRedraw = false;
     bool isTmoNitsFixed = false;
     bool hasMetadata = false; // SDR has metadata
-    bool isHeterog = false;
 #endif
     bool colorFollow = false;
     bool preRotation = false;

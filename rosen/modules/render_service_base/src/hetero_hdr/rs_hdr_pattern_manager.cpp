@@ -12,10 +12,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
- 
+
 #include "hetero_hdr/rs_hdr_pattern_manager.h"
+
+#ifdef ROSEN_OHOS
 #include <dlfcn.h>
- 
+#endif
+
 using GPInstanceGetFunc = void*(*)(PatternType_C, const char*);
 using GPInstanceInitFunc = bool(*)(void*, size_t);
 using GPInstanceDestroyFunc = void(*)(void*);
@@ -61,7 +64,7 @@ FunctionHeader *create_function_wrapper(F &&func)
     // 3. Set up execution function that invokes the callable
     header->execute = [](void *data) {
         auto *f = static_cast<std::decay_t<F> *>(data);
-        (*f)();  // 调用 operator()
+        (*f)();  // operator()
     };
 
     // 4. Set up cleanup function to release resources
@@ -95,6 +98,7 @@ RSHDRPatternManager::~RSHDRPatternManager()
         g_graphPatternDestroy(g_instance);
         g_instance = nullptr;
     }
+#ifdef ROSEN_OHOS
     if (g_mhcLibframeworkHandle) {
         dlclose(g_mhcLibframeworkHandle);
         g_getGraphPatternInstance = nullptr;
@@ -109,10 +113,12 @@ RSHDRPatternManager::~RSHDRPatternManager()
         g_graphPatternGetVulkanWaitEvent = nullptr;
         g_graphPatternGetVulkanNotifyEvent = nullptr;
     }
+#endif
 }
 
 bool RSHDRPatternManager::MHCDlOpen()
 {
+#ifdef ROSEN_OHOS
     RS_LOGW("mhc_so MHCDlOpen start\n");
     if (isFinishDLOpen_) {
         RS_LOGE("mhc_so MHCDlOpen isFinishDLOpen_ true\n");
@@ -149,7 +155,7 @@ bool RSHDRPatternManager::MHCDlOpen()
         "mhc_gp_vulkan_task_get_wait_event"));
     g_graphPatternGetVulkanNotifyEvent = reinterpret_cast<GPGetGPUNotifyEventFunc>(dlsym(g_mhcLibframeworkHandle,
         "mhc_gp_vulkan_task_get_notify_event"));
-    
+
     if (!g_getGraphPatternInstance || !g_graphPatternInit || !g_graphPatternDestroy || !g_graphPatternRequestEGraph\
         || !g_graphPatternReleaseEGraph || !g_graphPatternAnimationTaskSubmit || !g_graphPatternVulkanTaskSubmit\
         || !g_graphPatternWait || !g_graphPatternGetVulkanWaitEvent || !g_graphPatternGetVulkanNotifyEvent\
@@ -161,6 +167,9 @@ bool RSHDRPatternManager::MHCDlOpen()
     isFinishDLOpen_ = true;
     RS_LOGW("mhc_so LoadLibMHC success\n");
     return true;
+#else
+    return false;
+#endif
 }
 
 bool RSHDRPatternManager::MHCCheck(const std::string logTag, uint64_t frameId)
@@ -178,6 +187,10 @@ bool RSHDRPatternManager::MHCGraphPatternInit(size_t size)
     RS_LOGW("mhc_so MHCGraphPatternInit");
     if (g_instance) {
         return true;
+    }
+    if (!isFinishDLOpen_) {
+        RS_LOGE("mhc_so dlsym error");
+        return false;
     }
     g_instance = g_getGraphPatternInstance(PATTERN_HDR, "test_graph");
     return g_graphPatternInit(g_instance, size);
@@ -251,11 +264,6 @@ uint16_t RSHDRPatternManager::MHCGetVulkanTaskNotifyEvent(uint64_t frameId, MHC_
     return eventId;
 }
 
-int32_t RSHDRPatternManager::MHCQueryTaskError(uint64_t frameId, MHC_PatternTaskName taskName)
-{
-    return g_graphPatternQueryTaskError(g_instance, frameId, taskName);
-}
-
 bool RSHDRPatternManager::MHCReleaseEGraph(uint64_t frameId)
 {
     if (!MHCCheck("MHCReleaseEGraph", frameId)) {
@@ -280,36 +288,16 @@ std::vector<uint64_t> MHCGetFrameIdForGpuTask()
     if (lastFrameIdUsed_ && curFrameIdUsed_) {
         return frameIdVec;
     }
-    RS_TRACE_NAME_FMT("msy MHCGetFrameIdForGpuTask() isDelayDisplayOn [%d]", isDelayDisplayOn.load());
-    if (isDelayDisplayOn.load() == false) {
-        if (lastFrameIdUsed_ == false && lastFrameConsumed_) {
-            RS_LOGD("mdc_so MHCConsumeLastFrame, lastFrameId_: %{public}llu, lastFrameIdUsed_: %{public}d",
-                lastFrameId_,
-                lastFrameIdUsed_);
-            lastFrameIdUsed_ = true;
-            lastFrameConsumed_ = false;
-            frameIdVec.emplace_back(lastFrameId_);
-        }
-        if (curFrameIdUsed_ == false && IsThreadIdMatch()) {
-            RS_LOGD("mdc_so MHCGetFrameIdForGpuTask, curFrameId_: %{public}llu, curFrameIdUsed_: %{public}d",
-                curFrameId_,
-                curFrameIdUsed_);
-            curFrameIdUsed_ = true;
-            processConsumed_ = false;
-            frameIdVec.emplace_back(curFrameId_);
-        }
-        return frameIdVec;
-    }
 
-    if ((MHCCheckIsFirstFrame()) && IsThreadIdMatch()) {  // FirstFrame
-        curFrameIdUsed_ = true;
-        frameIdVec.push_back(curFrameId_);
-    } else if (MHCCheckIsNextFrame() && IsThreadIdMatch()) {  // NextFrame
+    if (lastFrameIdUsed_ == false && lastFrameConsumed_) {
         lastFrameIdUsed_ = true;
-        frameIdVec.push_back(lastFrameId_);
-    } else if ((curFrameId_ != vsyncId_) && (curFrameIdUsed_ == false) && IsThreadIdMatch()) {  // Non video update frames take effect
+        lastFrameConsumed_ = false;
+        frameIdVec.emplace_back(lastFrameId_);
+    }
+    if (curFrameIdUsed_ == false && IsThreadIdMatch()) {
         curFrameIdUsed_ = true;
-        frameIdVec.push_back(curFrameId_);
+        processConsumed_ = false;
+        frameIdVec.emplace_back(curFrameId_);
     }
     return frameIdVec;
 }
