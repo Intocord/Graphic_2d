@@ -28,6 +28,12 @@
 #include "utils/log.h"
 #include "dtk_test_register.h"
 #include "dtk_test_utils.h"
+#ifdef USE_M133_SKIA
+#include "include/core/SkBitmap.h"
+#include "include/core/SkImage.h"
+#include "include/core/SkStream.h"
+#include "src/image/SkImage_Base.h"
+#endif
 
 using namespace OHOS;
 using namespace OHOS::Rosen;
@@ -60,8 +66,11 @@ void ExportSkImage(sk_sp<SkImage>& image, const std::string& fileName)
     if (access(dir.c_str(), W_OK) < 0) {
         return;
     }
-
+#ifdef USE_M133_SKIA
+    sk_sp<SkData> snapshot = image->refEncodedData();
+#else
     sk_sp<SkData> snapshot = image->encodeToData();
+#endif
     std::string dumpFileName = dir + fileName + ".jpg";
 
     SkFILEWStream outStream(dumpFileName.c_str());
