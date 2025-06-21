@@ -23,7 +23,6 @@
 #include "drawable/rs_surface_render_node_drawable.h"
 #include "feature/hetero_hdr/rs_hdr_manager.h"
 #include "feature/hetero_hdr/rs_hdr_pattern_manager.h"
-#include "feature/hwc/rs_uni_hwc_prevalidate_util.h"
 #include "feature/uifirst/rs_sub_thread_manager.h"
 #include "feature/uifirst/rs_uifirst_manager.h"
 #include "impl_interface/region_impl.h"

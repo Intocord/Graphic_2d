@@ -20,7 +20,6 @@
 #include "feature/hdr/rs_hdr_util.h"
 #include "feature/hetero_hdr/rs_hetero_hdr_util.h"
 #include "feature/hetero_hdr/rs_hdr_manager.h"
-#include "feature/hwc/rs_uni_hwc_prevalidate_util.h"
 #include "feature/uifirst/rs_uifirst_manager.h"
 #include "ffrt_inner.h"
 #include "hetero_hdr/rs_hdr_pattern_manager.h"
@@ -130,7 +129,8 @@ bool RSHdrManager::PrepareHapeTask(
     auto surfaceParams = static_cast<RSSurfaceRenderParams *>(nodeDrawable->GetRenderParams().get());
     // 1. Hpae Device is ready
     std::unique_lock<std::mutex> lock(HpaeMtx_);
-    bool ret0 = cond_.wait_for(lock, std::chrono::milliseconds(HPAE_TIMEOUT), [this] { return this->destroyedFlag_.load(); });
+    bool ret0 = cond_.wait_for(lock, std::chrono::milliseconds(HPAE_TIMEOUT), [this] 
+        { return this->destroyedFlag_.load(); });
     if (ret0 == false) {
         RS_LOGE("Hpae device is not ready!");
         return false;
