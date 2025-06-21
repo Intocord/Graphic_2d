@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -17,10 +17,10 @@
 #define RENDER_SERVICE_HDR_BUFFER_LAYER_H
  
 #include "common/rs_common_def.h"
-#include "pipeline/rs_surface_handler.h"
-#include "pipeline/render_thread/rs_base_render_engine.h"
-#include "transaction/rs_render_service_client.h"
 #include "params/rs_display_render_params.h"
+#include "pipeline/render_thread/rs_base_render_engine.h"
+#include "pipeline/rs_surface_handler.h"
+#include "transaction/rs_render_service_client.h"
 #include <string>
 
 namespace OHOS::Rosen {
@@ -50,8 +50,6 @@ private:
     sptr<Surface> surface_ = nullptr;
 };
 }
- 
- 
 } // OHOS::Rosen
- 
+
 #endif

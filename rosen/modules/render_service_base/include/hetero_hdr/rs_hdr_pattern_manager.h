@@ -19,15 +19,15 @@
 #include <stdexcept>
 #include <memory>
 #include <utility>
-#include "rs_trace.h"
-#include "ffrt_inner.h"
 #include "common/rs_common_def.h"
 #include "common/rs_macros.h"
+#include "ffrt_inner.h"
 #include "platform/common/rs_log.h"
+#include "rs_trace.h"
 
 typedef enum {
-    PATTERN_HDR,  // 对应 PatternType::HDR
-    PATTERN_BLUR  // 对应 PatternType::BLUR
+    PATTERN_HDR,  // PatternType::HDR
+    PATTERN_BLUR  // PatternType::BLUR
 } PatternType_C;
 
 typedef enum {
@@ -42,39 +42,10 @@ typedef enum {
 
 namespace OHOS::Rosen {
 struct FunctionHeader {
-    void (*execute)(void *);  // 执行函数指针
-    void (*destroy)(void *);  // 销毁函数指针
-    void *data;               // 用户数据（存储lambda）
+    void (*execute)(void *);  // Execute function pointer
+    void (*destroy)(void *);  // Destroy function pointer
+    void *data;               // User data (storing lambda)
 };
-
-template <typename F>
-FunctionHeader *create_function_wrapper(F &&func)
-{
-    if (func == nullptr) {
-        return nullptr;
-    }
-    // 1. 复制/移动 lambda 到堆内存
-    auto *func_copy = new std::decay_t<F>(std::forward<F>(func));
-
-    // 2. 创建 C 接口需要的头结构
-    auto *header = new FunctionHeader;
-
-    // 3. 设置执行函数：调用 lambda
-    header->execute = [](void *data) {
-        auto *f = static_cast<std::decay_t<F> *>(data);
-        (*f)();  // 调用 operator()
-    };
-
-    // 4. 设置销毁函数：释放内存
-    header->destroy = [](void *data) {
-        auto *f = static_cast<std::decay_t<F> *>(data);
-        delete f;
-    };
-
-    // 5. 保存 lambda 指针
-    header->data = func_copy;
-    return header;
-}
 
 class RSB_EXPORT RSHDRPatternManager final {
 public:
@@ -95,7 +66,7 @@ public:
         if (processConsumed_) {
             return;
         }
-        if (flushedBuffer) {  // one HDR buffer can be consumed only onece
+        if (flushedBuffer) {  // one HDR buffer can be consumed only once
             flushedBuffer = false;
             processConsumed_ = true;
             tid_ = gettid();
@@ -148,6 +119,8 @@ public:
 
     bool MHCCheck(const std::string logTag, uint64_t frameId);
 
+    std::vector<uint64_t> MHCGetFrameIdForGpuTask();
+
     bool MHCSetCurFrameId(uint64_t frameId)
     {
         std::unique_lock<std::mutex> lock(frameIdMutex_);
@@ -174,47 +147,6 @@ public:
     {
         std::unique_lock<std::mutex> lock(frameIdMutex_);
         vsyncId_ = frameId;
-    }
-
-    std::vector<uint64_t> MHCGetFrameIdForGpuTask()
-    {
-        std::vector<uint64_t> frameIdVec{};
-        std::unique_lock<std::mutex> lock(frameIdMutex_);
-        if (lastFrameIdUsed_ && curFrameIdUsed_) {
-            return frameIdVec;
-        }
-        RS_TRACE_NAME_FMT("msy MHCGetFrameIdForGpuTask() isDelayDisplayOn [%d]", isDelayDisplayOn.load());
-        if (isDelayDisplayOn.load() == false) {
-            if (lastFrameIdUsed_ == false && lastFrameConsumed_) {
-                RS_LOGD("mdc_so MHCConsumeLastFrame, lastFrameId_: %{public}llu, lastFrameIdUsed_: %{public}d",
-                    lastFrameId_,
-                    lastFrameIdUsed_);
-                lastFrameIdUsed_ = true;
-                lastFrameConsumed_ = false;
-                frameIdVec.emplace_back(lastFrameId_);
-            }
-            if (curFrameIdUsed_ == false && IsThreadIdMatch()) {
-                RS_LOGD("mdc_so MHCGetFrameIdForGpuTask, curFrameId_: %{public}llu, curFrameIdUsed_: %{public}d",
-                    curFrameId_,
-                    curFrameIdUsed_);
-                curFrameIdUsed_ = true;
-                processConsumed_ = false;
-                frameIdVec.emplace_back(curFrameId_);
-            }
-            return frameIdVec;
-        }
-
-        if ((MHCCheckIsFirstFrame()) && IsThreadIdMatch()) {  // FirstFrame
-            curFrameIdUsed_ = true;
-            frameIdVec.push_back(curFrameId_);
-        } else if (MHCCheckIsNextFrame() && IsThreadIdMatch()) {  // NextFrame
-            lastFrameIdUsed_ = true;
-            frameIdVec.push_back(lastFrameId_);
-        } else if ((curFrameId_ != vsyncId_) && (curFrameIdUsed_ == false) && IsThreadIdMatch()) {  // 非视频更新帧生效
-            curFrameIdUsed_ = true;
-            frameIdVec.push_back(curFrameId_);
-        }
-        return frameIdVec;
     }
 
     bool IsDelayDisplaying()

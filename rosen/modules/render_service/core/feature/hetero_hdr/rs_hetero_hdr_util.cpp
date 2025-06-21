@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -115,8 +115,8 @@ void RSHeteroHdrUtil::DestroyHpaeHdrTask(uint32_t taskId)
 void RSHeteroHdrUtil::ReleaseHpaeHdrChannel()
 {
     if (mdcExistedStatus_.load()) {
-        RS_TRACE_NAME("no need post task");
-        RS_LOGD("no need post task");
+        RS_TRACE_NAME("RSHeteroHdrUtil::ReleaseHpaeHdrChannel no need post task");
+        RS_LOGD("RSHeteroHdrUtil::ReleaseHpaeHdrChannel no need post task");
         mdcDev->releaseChannel(mdcDev, 0);
         mdcExistedStatus_.store(false);
     }

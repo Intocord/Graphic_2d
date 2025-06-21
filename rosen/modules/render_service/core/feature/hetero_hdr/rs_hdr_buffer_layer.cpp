@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -16,14 +16,14 @@
 #include "rs_trace.h"
 #include "platform/common/rs_log.h"
 
-#include "rs_hetero_hdr_util.h"
-#include "pipeline/rs_paint_filter_canvas.h"
-#include "pipeline/main_thread/rs_uni_render_listener.h"
-#include "pipeline/rs_surface_handler.h"
-#include "pipeline/render_thread/rs_uni_render_util.h"
-#include "pipeline/render_thread/rs_uni_render_thread.h"
-#include "pipeline/main_thread/rs_main_thread.h"
 #include "memory/rs_tag_tracker.h"
+#include "pipeline/main_thread/rs_main_thread.h"
+#include "pipeline/main_thread/rs_uni_render_listener.h"
+#include "pipeline/render_thread/rs_uni_render_thread.h"
+#include "pipeline/render_thread/rs_uni_render_util.h"
+#include "pipeline/rs_paint_filter_canvas.h"
+#include "pipeline/rs_surface_handler.h"
+#include "rs_hetero_hdr_util.h"
 #ifdef RS_ENABLE_VK
 #include "platform/ohos/backend/rs_surface_ohos_vulkan.h"
 #endif
@@ -84,6 +84,7 @@ void RSHDRBUfferLayer::ConsumeAndUpdateBuffer()
     RSBaseRenderUtil::ConsumeAndUpdateBuffer(*surfaceHandler_);
     RSBaseRenderUtil::ReleaseBuffer(*surfaceHandler_);
 }
+
 sptr<SurfaceBuffer> RSHDRBUfferLayer::RequestSurfaceBuffer(
     BufferRequestConfig& config, int32_t &releaseFence)
 {

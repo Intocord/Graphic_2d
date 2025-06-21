@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -21,17 +21,22 @@
 #include <set>
 #include <vector>
 
-#include "pipeline/rs_processor.h"
 #include "drawable/rs_surface_render_node_drawable.h"
+#include "ffrt.h"
+#include "ffrt_inner.h"
 #include "pipeline/main_thread/rs_main_thread.h"
+#include "pipeline/rs_processor.h"
 #include "pipeline/rs_surface_render_node.h"
 #include "transaction/rs_render_service_client.h"
-#include "ffrt_inner.h"
-#include "ffrt.h"
-
 
 constexpr int GRAPH_NUM = 4;
+
 namespace OHOS::Rosen {
+#define ROTATION_90 90
+#define ROTATION_270 270
+#define HDR_EPSILON 1e-8f
+#define HPAE_TIMEOUT 32
+
 class RSHdrManager {
 public:
     static RSHdrManager &Instance();
@@ -89,6 +94,8 @@ private:
     bool RSHdrManager::PrepareAndSubmitHdrTask(
         std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> nodeDrawable,
         RSSurfaceRenderParams* surfaceParams, uint32_t nodeId, uint64_t curFrameId);
+    
+
 };
 }
 #endif // RS_HDR_MANAGER_H

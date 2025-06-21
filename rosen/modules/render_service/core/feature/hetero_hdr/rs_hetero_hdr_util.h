@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -16,20 +16,20 @@
 #ifndef RS_HETERO_HDR_UTIL_H
 #define RS_HETERO_HDR_UTIL_H
 
-#include <condition_variable>
-#include <unordered_map>
-#include <set>
-#include <vector>
-#include <cstdint>
 #include <buffer_handle.h>
+#include <condition_variable>
+#include <cstdint>
 #include <dlfcn.h>
+#include <set>
+#include <unordered_map>
+#include <vector>
 
-#include "screen_manager/screen_types.h"
-#include "screen_manager/rs_screen_manager.h"
 #include "feature/round_corner_display/rs_rcd_surface_render_node.h"
 #include "pipeline/rs_display_render_node.h"
 #include "pipeline/rs_surface_render_node.h"
 #include "rs_trace.h"
+#include "screen_manager/rs_screen_manager.h"
+#include "screen_manager/screen_types.h"
 
 namespace OHOS::Rosen {
 #define DVFS_LEVEL_MIDDLE 3

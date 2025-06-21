@@ -58,16 +58,16 @@
 #include "include/gpu/GrBackendSurface.h"
 #endif
 #include "platform/ohos/backend/native_buffer_utils.h"
+#include "platform/ohos/backend/rs_hdr_vulkan_task.h"
 #include "platform/ohos/backend/rs_surface_ohos_vulkan.h"
 #include "platform/ohos/backend/rs_vulkan_context.h"
-#include "platform/ohos/backend/rs_hdr_vulkan_task.h"
 #endif
 
 #ifdef SOC_PERF_ENABLE
 #include "socperf_client.h"
 #endif
-#include "render_frame_trace.h"
 #include "hetero_hdr/rs_hdr_pattern_manager.h"
+#include "render_frame_trace.h"
 
 namespace OHOS {
 namespace Rosen {

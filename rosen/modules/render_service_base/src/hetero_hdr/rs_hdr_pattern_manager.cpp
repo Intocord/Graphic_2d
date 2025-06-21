@@ -45,6 +45,37 @@ static GPGetGPUNotifyEventFunc g_graphPatternGetVulkanNotifyEvent = nullptr;
 static void* g_mhcLibframeworkHandle = nullptr;
 }
 
+namespace {
+template <typename F>
+FunctionHeader *create_function_wrapper(F &&func)
+{
+    if (func == nullptr) {
+        return nullptr;
+    }
+    // 1. Allocate callable on heap with perfect forwarding
+    auto *func_copy = new std::decay_t<F>(std::forward<F>(func));
+
+    // 2. Create function header structure
+    auto *header = new FunctionHeader;
+
+    // 3. Set up execution function that invokes the callable
+    header->execute = [](void *data) {
+        auto *f = static_cast<std::decay_t<F> *>(data);
+        (*f)();  // 调用 operator()
+    };
+
+    // 4. Set up cleanup function to release resources
+    header->destroy = [](void *data) {
+        auto *f = static_cast<std::decay_t<F> *>(data);
+        delete f;
+    };
+
+    // 5. Store callable pointer in header
+    header->data = func_copy;
+    return header;
+}
+}
+
 namespace OHOS {
 namespace Rosen {
  
@@ -241,5 +272,47 @@ bool RSHDRPatternManager::MHCReleaseAll()
     g_graphPatternReleaseAll(g_instance);
     return true;
 }
+
+std::vector<uint64_t> MHCGetFrameIdForGpuTask()
+{
+    std::vector<uint64_t> frameIdVec{};
+    std::unique_lock<std::mutex> lock(frameIdMutex_);
+    if (lastFrameIdUsed_ && curFrameIdUsed_) {
+        return frameIdVec;
+    }
+    RS_TRACE_NAME_FMT("msy MHCGetFrameIdForGpuTask() isDelayDisplayOn [%d]", isDelayDisplayOn.load());
+    if (isDelayDisplayOn.load() == false) {
+        if (lastFrameIdUsed_ == false && lastFrameConsumed_) {
+            RS_LOGD("mdc_so MHCConsumeLastFrame, lastFrameId_: %{public}llu, lastFrameIdUsed_: %{public}d",
+                lastFrameId_,
+                lastFrameIdUsed_);
+            lastFrameIdUsed_ = true;
+            lastFrameConsumed_ = false;
+            frameIdVec.emplace_back(lastFrameId_);
+        }
+        if (curFrameIdUsed_ == false && IsThreadIdMatch()) {
+            RS_LOGD("mdc_so MHCGetFrameIdForGpuTask, curFrameId_: %{public}llu, curFrameIdUsed_: %{public}d",
+                curFrameId_,
+                curFrameIdUsed_);
+            curFrameIdUsed_ = true;
+            processConsumed_ = false;
+            frameIdVec.emplace_back(curFrameId_);
+        }
+        return frameIdVec;
+    }
+
+    if ((MHCCheckIsFirstFrame()) && IsThreadIdMatch()) {  // FirstFrame
+        curFrameIdUsed_ = true;
+        frameIdVec.push_back(curFrameId_);
+    } else if (MHCCheckIsNextFrame() && IsThreadIdMatch()) {  // NextFrame
+        lastFrameIdUsed_ = true;
+        frameIdVec.push_back(lastFrameId_);
+    } else if ((curFrameId_ != vsyncId_) && (curFrameIdUsed_ == false) && IsThreadIdMatch()) {  // Non video update frames take effect
+        curFrameIdUsed_ = true;
+        frameIdVec.push_back(curFrameId_);
+    }
+    return frameIdVec;
+}
+
 } // namespace Rosen
 } // namespace OHOS

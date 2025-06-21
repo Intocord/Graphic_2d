@@ -55,6 +55,8 @@
 namespace OHOS {
 namespace Rosen {
 constexpr float DEFAULT_DISPLAY_NIT = 500.0f;
+constexpr float DEGAMMA = 1.0f / 2.2f;
+
 std::shared_ptr<Drawing::RuntimeEffect> RSBaseRenderEngine::hdrHeadroomShaderEffect_ = nullptr;
 
 std::vector<RectI> RSRenderFrame::CheckAndVerifyDamageRegion(
@@ -609,7 +611,6 @@ std::shared_ptr<Drawing::ShaderEffect> RSBaseRenderEngine::MakeHdrHeadroomShader
         half4 main(float2 coord)
         {
             vec4 color = imageShader.eval(coord);
-            //color = clamp(color, 0.0, 1.0);
             vec3 linearColor = sign(color.rgb) * pow(abs(color.rgb), vec3(2.2f));
             linearColor = MAT_RGB_P3tosRGB_VPE * linearColor;
             vec3 hdr = sign(linearColor) * pow(abs(linearColor), vec3(1.0f / 2.2f));
@@ -749,7 +750,7 @@ void RSBaseRenderEngine::DrawImage(RSPaintFilterCanvas& canvas, BufferDrawParam&
 #ifdef USE_VIDEO_PROCESSING_ENGINE
     if (params.isHeterog) {
         RS_LOGD("hdr video comin heterog");
-        float hr_ratio = std::pow((params.displayNits / params.sdrNits), 1.0f / 2.2f);
+        float hr_ratio = std::pow((params.displayNits / params.sdrNits), DEGAMMA);
         Drawing::Matrix scaleMat;
         auto imageShader = Drawing::ShaderEffect::CreateImageShader(*image, Drawing::TileMode::CLAMP,
             Drawing::TileMode::CLAMP, Drawing::SamplingOptions(Drawing::FilterMode::LINEAR), scaleMat);
@@ -780,7 +781,7 @@ void RSBaseRenderEngine::DrawImage(RSPaintFilterCanvas& canvas, BufferDrawParam&
     if (videoInfo.retGetColorSpaceInfo_ != GSERROR_OK) {
         RS_LOGD("RSBaseRenderEngine::DrawImage GetColorSpaceInfo failed with %{public}u.",
             videoInfo.retGetColorSpaceInfo_);
-            DrawImageRect(canvas, image, params, samplingOptions);
+        DrawImageRect(canvas, image, params, samplingOptions);
         return;
     }
 

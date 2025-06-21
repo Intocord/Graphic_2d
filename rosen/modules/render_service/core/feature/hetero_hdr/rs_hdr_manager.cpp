@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -13,23 +13,24 @@
  * limitations under the License.
  */
 
-#include "feature/hetero_hdr/rs_hdr_manager.h"
-#include "rs_trace.h"
 #include "common/rs_optional_trace.h"
-#include "drawable/rs_surface_render_node_drawable.h"
-#include "drawable/rs_display_render_node_drawable.h"
-#include "params/rs_display_render_params.h"
-#include "pipeline/rs_canvas_render_node.h"
-#include "pipeline/render_thread/rs_uni_render_util.h"
-#include "platform/common/rs_log.h"
-#include "metadata_helper.h"
-#include "feature/uifirst/rs_uifirst_manager.h"
-#include "hetero_hdr/rs_hdr_pattern_manager.h"
-#include "feature/hwc/rs_uni_hwc_prevalidate_util.h"
-#include "ffrt_inner.h"
 #include "cpp/ffrt_dynamic_graph.h"
-#include "feature/hetero_hdr/rs_hetero_hdr_util.h"
+#include "drawable/rs_display_render_node_drawable.h"
+#include "drawable/rs_surface_render_node_drawable.h"
 #include "feature/hdr/rs_hdr_util.h"
+#include "feature/hetero_hdr/rs_hetero_hdr_util.h"
+#include "feature/hetero_hdr/rs_hdr_manager.h"
+#include "feature/hwc/rs_uni_hwc_prevalidate_util.h"
+#include "feature/uifirst/rs_uifirst_manager.h"
+#include "ffrt_inner.h"
+#include "hetero_hdr/rs_hdr_pattern_manager.h"
+#include "metadata_helper.h"
+#include "params/rs_display_render_params.h"
+#include "pipeline/render_thread/rs_uni_render_util.h"
+#include "pipeline/rs_canvas_render_node.h"
+#include "platform/common/rs_log.h"
+#include "rs_trace.h"
+
 namespace OHOS {
 namespace Rosen {
 RSHdrManager &RSHdrManager::Instance()
@@ -54,11 +55,10 @@ RSHdrManager::RSHdrManager()
 
 RectI RSHdrManager::RectRound(RectI srcRect)
 {
-    int32_t srcWidth = srcRect.width_ % 2 ? srcRect.width_ - 1 : srcRect.width_;
-    int32_t srcHeight = srcRect.height_ % 2 ? srcRect.height_ - 1 : srcRect.height_;
-
-    int32_t srcTop = srcRect.top_ % 2 ? srcRect.top_ - 1 : srcRect.top_;
-    int32_t srcLeft = srcRect.left_ % 2 ? srcRect.left_ - 1 : srcRect.left_;
+    int32_t srcWidth = srcRect.width_ & ~1;
+    int32_t srcHeight = srcRect.height_ & ~1;
+    int32_t srcTop = srcRect.top_ & ~1;
+    int32_t srcLeft = srcRect.left_ & ~1;
 
     RectI dstRect = {srcLeft, srcTop, srcWidth, srcHeight};
     return dstRect;
@@ -66,19 +66,10 @@ RectI RSHdrManager::RectRound(RectI srcRect)
 
 bool RSHdrManager::EquRect(RectI a, RectI b)
 {
-    if (abs(a.top_ - b.top_) > 0) {
-        return false;
-    }
-    if (abs(a.height_ - b.height_) > 0) {
-        return false;
-    }
-    if (abs(a.left_ - b.left_) > 0) {
-        return false;
-    }
-    if (abs(a.width_ - b.width_) > 0) {
-        return false;
-    }
-    return true;
+    return a.top_ == b.top_ && 
+           a.height_ == b.height_ && 
+           a.left_ == b.left_ && 
+           a.width_ == b.width_;
 }
 
 void RSHdrManager::UpdateHdrNodes(RSSurfaceRenderNode &node, bool isCurrentFrameBufferConsumed)
@@ -104,15 +95,13 @@ void RSHdrManager::GetFixDstRectStatus(
     auto layerTransform = surfaceParams->GetLayerInfo().transformType;
     int realRotation = RSBaseRenderUtil::RotateEnumToInt(RSBaseRenderUtil::GetRotateTransform(layerTransform));
 
-    Vector2f HpaeBufferSize = (realRotation == 90 || realRotation == 270)
-                                 ? Vector2f(curScreenInfo.height, curScreenInfo.width)
-                                 : Vector2f(curScreenInfo.width, curScreenInfo.height);
+    Vector2f HpaeBufferSize = (realRotation == ROTATION_90 || realRotation == ROTATION_270)
+                               ? Vector2f(curScreenInfo.height, curScreenInfo.width)
+                               : Vector2f(curScreenInfo.width, curScreenInfo.height);
     Vector2f boundSize = cacheSize;
-    bool sizejudge = abs(matrix.Get(1)) > 0.00000001 || abs(matrix.Get(3)) > 0.00000001;
+    bool sizejudge = abs(matrix.Get(1)) > HDR_EPSILON || abs(matrix.Get(3)) > HDR_EPSILON;
     sptr<SurfaceBuffer> srcBuffer = surfaceParams->GetBuffer();
 
-    const int ROTATION_90 = 90;
-    const int ROTATION_270 = 270;
     if (realRotation == ROTATION_90 || realRotation == ROTATION_270) {
         boundSize.y_ = HpaeBufferSize.y_;
         boundSize.x_ = round(boundSize.y_ * srcBuffer->GetSurfaceBufferWidth() / srcBuffer->GetSurfaceBufferHeight());
@@ -141,7 +130,7 @@ bool RSHdrManager::PrepareHapeTask(
     auto surfaceParams = static_cast<RSSurfaceRenderParams *>(nodeDrawable->GetRenderParams().get());
     // 1. Hpae Device is ready
     std::unique_lock<std::mutex> lock(HpaeMtx_);
-    bool ret0 = cond_.wait_for(lock, std::chrono::milliseconds(32), [this] { return this->destroyedFlag_.load(); });
+    bool ret0 = cond_.wait_for(lock, std::chrono::milliseconds(HPAE_TIMEOUT), [this] { return this->destroyedFlag_.load(); });
     if (ret0 == false) {
         RS_LOGE("Hpae device is not ready!");
         return false;
@@ -159,7 +148,7 @@ bool RSHdrManager::PrepareHapeTask(
         return false;
     }
 
-    // 4. 申请 ION 内存
+    // 4. Apply for ION memory
     bool ret2 = RSHDRPatternManager::Instance().TryConsumeBuffer(
         [nodeDrawable]() { (nodeDrawable->GetRsHdrBUfferLayer())->ConsumeAndUpdateBuffer(); });
     if (ret2 == false) {
@@ -245,7 +234,12 @@ bool RSHdrManager::CheckWindowOwnership(uint32_t nodeId)
 
 bool RSHdrManager::ValidateSurface(RSSurfaceRenderParams* surfaceParams)
 {
-    auto dstRect = surfaceParams->GetLayerInfo().dstRect;
+    if (surfaceParams == nullptr) {
+        RS_LOGE("surfaceParams is nullptr");
+        return false;
+    }
+
+    const auto& dstRect = surfaceParams->GetLayerInfo().dstRect;
     if (dstRect.w == 0 || dstRect.h == 0) {
         RS_LOGE("dstRect is invalid");
         return false;
