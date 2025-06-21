@@ -745,5 +745,9 @@ int RSSystemProperties::GetSubThreadDropFrameInterval()
 {
     return 0;
 }
+
+void DisableHybridRender(bool isFormRender)
+{
+}
 } // namespace Rosen
 } // namespace OHOS

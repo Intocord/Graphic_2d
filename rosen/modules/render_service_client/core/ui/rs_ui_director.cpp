@@ -798,5 +798,10 @@ int32_t RSUIDirector::GetAnimateExpectedRate() const
     }
     return animateRate;
 }
+
+void RSUIDirector::DisableHybridRender(bool isFormRender)
+{
+    RSSystemProperties::DisableHybridRender(isFormRender);
+}
 } // namespace Rosen
 } // namespace OHOS

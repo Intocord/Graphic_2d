@@ -292,6 +292,8 @@ public:
      * @param rootNode A std::shared_ptr pointing to the RSRootNode object to be set.
      */
     void SetRSRootNode(std::shared_ptr<RSRootNode> rootNode);
+    
+    static void DisableHybridRender(bool isFormRender);
 
 private:
     void ReportUiSkipEvent(const std::string& abilityName);

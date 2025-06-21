@@ -1130,5 +1130,30 @@ HWTEST_F(RSSystemPropertiesTest, BehindWindowFilterEnabledTest, TestSize.Level1)
     EXPECT_EQ(RSSystemProperties::GetBehindWindowFilterEnabled(), !enabled);
     RSSystemProperties::SetBehindWindowFilterEnabled(enabled);
 }
+
+/**
+ * @tc.name: SetIsFormRenderTest
+ * @tc.desc: SetIsFormRenderTest
+ * @tc.type:FUNC
+ * @tc.require: issuesIC5OEB
+ */
+HWTEST_F(RSSystemPropertiesTest, SetIsFormRenderTest, TestSize.Level1)
+{
+    RSSystemProperties::DisableHybridRender(true);
+    ASSERT_TRUE(true);
+}
+
+/**
+ * @tc.name: DisableHybridRenderTest001
+ * @tc.desc: DisableHybridRenderTest001
+ * @tc.type:FUNC
+ * @tc.require: issuesIC5OEB
+ */
+HWTEST_F(RSSystemPropertiesTest, DisableHybridRenderTest001, TestSize.Level1)
+{
+    RSSystemProperties::DisableHybridRender(true);
+    bool enbaled = RSSystemProperties::GetHybridRenderEnabled();
+    EXPECT_EQ(enbaled, false);
+}
 } // namespace Rosen
 } // namespace OHOS
