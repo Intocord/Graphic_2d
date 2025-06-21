@@ -319,8 +319,9 @@ void SkiaGPUContext::PurgeUnlockedResources(bool scratchResourcesOnly)
         return;
     }
 #ifdef USE_M133_SKIA
-    size_t bytesToPurge = 0;
-    grContext_->purgeUnlockedResources(bytesToPurge, scratchResourcesOnly);
+    GrPurgeResourceOptions options = scratchResourcesOnly ?
+        GrPurgeResourceOptions::kScratchResourcesOnly : GrPurgeResourceOptions::kAllResources;
+    grContext_->purgeUnlockedResources(options);
 #else
     grContext_->purgeUnlockedResources(scratchResourcesOnly);
 #endif
@@ -344,9 +345,7 @@ void SkiaGPUContext::PurgeUnlockedResourcesByPid(bool scratchResourcesOnly, cons
         LOGD("SkiaGPUContext::PurgeUnlockedResourcesByPid, grContext_ is nullptr");
         return;
     }
-#ifndef TODO_M133_SKIA
     grContext_->purgeUnlockedResourcesByPid(scratchResourcesOnly, exitedPidSet);
-#endif
 }
 
 void SkiaGPUContext::RegisterVulkanErrorCallback(const std::function<void()>& vulkanErrorCallback)
@@ -355,9 +354,7 @@ void SkiaGPUContext::RegisterVulkanErrorCallback(const std::function<void()>& vu
         LOGD("SkiaGPUContext::RegisterVulkanErrorCallback, grContext_ is nullptr");
         return;
     }
-#ifndef TODO_M133_SKIA
     grContext_->registerVulkanErrorCallback(vulkanErrorCallback);
-#endif
 }
 
 void SkiaGPUContext::PurgeUnlockAndSafeCacheGpuResources()

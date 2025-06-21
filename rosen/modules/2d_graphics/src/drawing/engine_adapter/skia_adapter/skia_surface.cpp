@@ -457,11 +457,7 @@ std::shared_ptr<Image> SkiaSurface::GetImageSnapshot(const RectI& bounds, bool a
     }
 
     auto iRect = SkIRect::MakeLTRB(bounds.GetLeft(), bounds.GetTop(), bounds.GetRight(), bounds.GetBottom());
-#ifdef USE_M133_SKIA
-    auto skImage = skSurface_->makeImageSnapshot(iRect);
-#else
     auto skImage = skSurface_->makeImageSnapshot(iRect, allowRefCache);
-#endif
     if (skImage == nullptr) {
         LOGD("skSurface makeImageSnashot failed");
         return nullptr;
@@ -596,7 +592,8 @@ void SkiaSurface::Flush(FlushInfo *drawingflushInfo)
 #ifdef USE_M133_SKIA
         auto rContext = GrAsDirectContext(skSurface_->recordingContext());
         if (rContext) {
-            rContext->flush(flushInfo);
+            rContext->flush(skSurface_.get(), drawingflushInfo->backendSurfaceAccess == false ?
+                SkSurfaces::BackendSurfaceAccess::kNoAccess : SkSurfaces::BackendSurfaceAccess::kPresent, flushInfo);
         }
 #else
         skSurface_->flush(drawingflushInfo->backendSurfaceAccess == false ?
