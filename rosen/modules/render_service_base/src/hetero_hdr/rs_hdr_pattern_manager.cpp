@@ -37,7 +37,6 @@ static GPInstanceGetFunc g_getGraphPatternInstance = nullptr;
 static GPInstanceInitFunc g_graphPatternInit = nullptr;
 static GPInstanceDestroyFunc g_graphPatternDestroy = nullptr;
 static GPRequstEGraphFunc g_graphPatternRequestEGraph = nullptr;
-static GPQueryTaskError g_graphPatternQueryTaskError = nullptr;
 static GPReleaseEGraphFunc g_graphPatternReleaseEGraph = nullptr;
 static GPReleaseAllFunc g_graphPatternReleaseAll = nullptr;
 static GPAAETaskSubmitFunc g_graphPatternAnimationTaskSubmit = nullptr;
@@ -45,7 +44,10 @@ static GPGPUTaskSubmitFunc g_graphPatternVulkanTaskSubmit = nullptr;
 static GPWaitFunc g_graphPatternWait = nullptr;
 static GPGetGPUWaitEventFunc g_graphPatternGetVulkanWaitEvent = nullptr;
 static GPGetGPUNotifyEventFunc g_graphPatternGetVulkanNotifyEvent = nullptr;
+
+#ifdef ROSEN_OHOS
 static void* g_mhcLibframeworkHandle = nullptr;
+#endif
 }
 
 namespace {
@@ -105,7 +107,6 @@ RSHDRPatternManager::~RSHDRPatternManager()
         g_graphPatternInit = nullptr;
         g_graphPatternDestroy = nullptr;
         g_graphPatternRequestEGraph = nullptr;
-        g_graphPatternQueryTaskError = nullptr;
         g_graphPatternReleaseEGraph = nullptr;
         g_graphPatternAnimationTaskSubmit = nullptr;
         g_graphPatternVulkanTaskSubmit = nullptr;
@@ -142,8 +143,6 @@ bool RSHDRPatternManager::MHCDlOpen()
         "mhc_graph_pattern_request_eg"));
     g_graphPatternReleaseEGraph = reinterpret_cast<GPReleaseEGraphFunc>(dlsym(g_mhcLibframeworkHandle,
         "mhc_graph_pattern_release_eg"));
-    g_graphPatternQueryTaskError = reinterpret_cast<GPQueryTaskError>(dlsym(g_mhcLibframeworkHandle,
-        "mhc_gp_query_task_error"));
     g_graphPatternReleaseAll = reinterpret_cast<GPReleaseAllFunc>(dlsym(g_mhcLibframeworkHandle,
         "mhc_graph_pattern_release_all"));
     g_graphPatternAnimationTaskSubmit = reinterpret_cast<GPAAETaskSubmitFunc>(dlsym(g_mhcLibframeworkHandle,
@@ -159,7 +158,7 @@ bool RSHDRPatternManager::MHCDlOpen()
     if (!g_getGraphPatternInstance || !g_graphPatternInit || !g_graphPatternDestroy || !g_graphPatternRequestEGraph\
         || !g_graphPatternReleaseEGraph || !g_graphPatternAnimationTaskSubmit || !g_graphPatternVulkanTaskSubmit\
         || !g_graphPatternWait || !g_graphPatternGetVulkanWaitEvent || !g_graphPatternGetVulkanNotifyEvent\
-        || !g_graphPatternReleaseAll || !g_graphPatternQueryTaskError) {
+        || !g_graphPatternReleaseAll) {
         RS_LOGE("mhc_so dlsym error\n");
         dlclose(g_mhcLibframeworkHandle);
         return false;

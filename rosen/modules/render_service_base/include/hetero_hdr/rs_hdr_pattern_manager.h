@@ -57,6 +57,7 @@ public:
 
     void SetThreadId()
     {
+#ifdef ROSEN_OHOS
         std::unique_lock<std::mutex> lock(frameIdMutex_);
         if (processConsumed_) {
             return;
@@ -66,6 +67,7 @@ public:
             processConsumed_ = true;
             tid_ = gettid();
         }
+#endif
     }
 
     void SetBufferFlushed()
