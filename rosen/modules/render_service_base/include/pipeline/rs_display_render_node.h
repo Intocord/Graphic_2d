@@ -407,6 +407,16 @@ public:
         return isLuminanceStatusChange_;
     }
 
+    void SetEnabledHDRCast(bool isEnabledHDRCast)
+    {
+        isEnabledHDRCast_ = isEnabledHDRCast;
+    }
+
+    bool GetEnabledHDRCast() const
+    {
+        return isEnabledHDRCast_;
+    }
+
     void SetMainAndLeashSurfaceDirty(bool isDirty);
 
     void SetForceCloseHdr(bool isForceCloseHdr);
@@ -425,6 +435,16 @@ public:
     GraphicPixelFormat GetPixelFormat() const
     {
         return pixelFormat_;
+    }
+
+    bool IsFirstFrameOfInit() const
+    {
+        return isFirstFrameOfInit_;
+    }
+
+    void SetFirstFrameOfInit(bool isFirstFrameOfInit)
+    {
+        isFirstFrameOfInit_ = isFirstFrameOfInit;
     }
 
     void SetColorSpace(const GraphicColorGamut& newColorSpace);
@@ -642,6 +662,8 @@ private:
     bool hasMirroredDisplayChanged_ = false;
     bool isSecurityDisplay_ = false;
     bool isForceCloseHdr_ = false;
+    bool isFirstFrameOfInit_ = true;
+    bool isEnabledHDRCast_ = false;
     bool hasUniRenderHdrSurface_ = false;
     bool isLuminanceStatusChange_ = false;
     bool preRotationStatus_ = false;

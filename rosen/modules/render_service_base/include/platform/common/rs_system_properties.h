@@ -354,6 +354,7 @@ public:
     static void SetDebugFmtTraceEnabled(bool flag);
     static bool GetTextureExportDFXEnabled();
     static bool GetDebugFmtTraceEnabled();
+    static bool GetEnableHDRCast();
 
     static bool GetHybridRenderEnabled();
     static bool GetHybridRenderDfxEnabled();

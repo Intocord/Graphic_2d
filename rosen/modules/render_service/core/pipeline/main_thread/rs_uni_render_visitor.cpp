@@ -484,15 +484,7 @@ void RSUniRenderVisitor::HandlePixelFormat(RSDisplayRenderNode& node, const sptr
         RS_LOGD("HandlePixelFormat get screen type failed.");
         return;
     }
-
-    if (screenType == VIRTUAL_TYPE_SCREEN) {
-        auto pixelFormat = node.GetPixelFormat();
-        if (screenManager->GetPixelFormat(node.GetScreenId(), pixelFormat) != SUCCESS) {
-            RS_LOGD("HandlePixelFormat get screen color gamut failed.");
-        } else {
-            node.SetPixelFormat(pixelFormat);
-        }
-    }
+    RSHdrUtil::HandleVirtualScreenHDRStatus(node, screenManager);
 }
 
 void RSUniRenderVisitor::ResetCurSurfaceInfoAsUpperSurfaceParent(RSSurfaceRenderNode& node)

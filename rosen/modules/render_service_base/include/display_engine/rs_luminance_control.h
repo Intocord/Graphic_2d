@@ -23,6 +23,9 @@
 
 namespace OHOS {
 namespace Rosen {
+namespace RSLuminanceConst {
+constexpr float DEFAULT_HDR_CAST_BRIGHT = 1000.0F;
+}
 
 enum CLOSEHDR_SCENEID : uint32_t {
     MULTI_DISPLAY = 0,

@@ -277,4 +277,25 @@ HWTEST_F(RSHdrUtilTest, SetHDRParamTest, TestSize.Level1)
     RSHdrUtil::SetHDRParam(*childNode, true);
 }
 
+/**
+ * @tc.name: HandleVirtualScreenHDRStatus
+ * @tc.desc: Test HandleVirtualScreenHDRStatus
+ * @tc.type: FUNC
+ * @tc.require: issueI6QM6E
+ */
+HWTEST_F(RSHdrUtilTest, HandleVirtualScreenHDRStatusTest, TestSize.Level1)
+{
+    sptr<RSScreenManager> screenManager = CreateOrGetScreenManager();
+    ASSERT_NE(screenManager, nullptr);
+    auto virtualScreenId = screenManager->CreateVirtualScreen("virtual screen 001", 0, 0, nullptr);
+    RSDisplayNodeConfig config;
+    auto rsContext = std::make_shared<RSContext>();
+    auto displayNode = std::make_shared<RSDisplayRenderNode>(0, config, rsContext->weak_from_this());
+    displayNode->SetSreenId(virtualScreenId);
+    displayNode->SetIsMirrorDisplay(true);
+    NodeId id = 1;
+    auto mirrorSourceNode = std::make_shared<RSDisplayRenderNode>(id, config);
+    displayNode->SetMirrorSource(mirrorSourceNode);
+}
+
 } // namespace OHOS::Rosen

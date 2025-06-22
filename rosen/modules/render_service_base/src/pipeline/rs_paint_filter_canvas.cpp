@@ -1350,6 +1350,7 @@ bool RSPaintFilterCanvas::IsDirtyRegionStackEmpty()
 void RSPaintFilterCanvas::CopyHDRConfiguration(const RSPaintFilterCanvas& other)
 {
     brightnessRatio_ = other.brightnessRatio_;
+    isHDREnabledVirtualScreen_ = other.isHDREnabledVirtualScreen_;
     screenId_ = other.screenId_;
     targetColorGamut_ = other.targetColorGamut_;
     isHdrOn_ = other.isHdrOn_;
@@ -1589,6 +1590,16 @@ ScreenId RSPaintFilterCanvas::GetScreenId() const
 void RSPaintFilterCanvas::SetScreenId(ScreenId screenId)
 {
     screenId_ = screenId;
+}
+
+bool RSPaintFilterCanvas::GetHDREnabledVirtualScreen() const
+{
+    return isHDREnabledVirtualScreen_;
+}
+
+void RSPaintFilterCanvas::SetHDREnabledVirtualScreen(bool isHDREnabledVirtualScreen)
+{
+    isHDREnabledVirtualScreen_ = isHDREnabledVirtualScreen;
 }
 
 bool RSPaintFilterCanvas::GetHdrOn() const
