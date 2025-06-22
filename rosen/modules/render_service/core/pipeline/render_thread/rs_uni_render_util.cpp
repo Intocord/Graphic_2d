@@ -1030,7 +1030,7 @@ void RSUniRenderUtil::DrawRectForDfx(RSPaintFilterCanvas& canvas, const RectI& r
 
 #ifdef RS_ENABLE_VK
 
-static std::vector<GrBackendSemaphore> RSUniRenderUtil::PrepareHdrSemaphoreVector(GrBackendSemaphore& backendSemaphore,
+std::vector<GrBackendSemaphore> RSUniRenderUtil::PrepareHdrSemaphoreVector(GrBackendSemaphore& backendSemaphore,
     std::shared_ptr<Drawing::Surface>& surface)
 {
     VkSemaphore notifySemaphore;
