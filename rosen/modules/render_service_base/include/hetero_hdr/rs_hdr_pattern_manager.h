@@ -143,12 +143,6 @@ public:
         std::unique_lock<std::mutex> lock(frameIdMutex_);
         vsyncId_ = frameId;
     }
-
-    bool IsDelayDisplaying()
-    {
-        return isDelayDisplayOn.load();
-    }
-
 protected:
     RSHDRPatternManager();
     ~RSHDRPatternManager();
