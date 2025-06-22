@@ -50,7 +50,9 @@ static void* g_mhcLibframeworkHandle = nullptr;
 #endif
 }
 
-namespace {
+namespace OHOS {
+namespace Rosen {
+
 template <typename F>
 FunctionHeader *create_function_wrapper(F &&func)
 {
@@ -79,11 +81,7 @@ FunctionHeader *create_function_wrapper(F &&func)
     header->data = func_copy;
     return header;
 }
-}
 
-namespace OHOS {
-namespace Rosen {
- 
 RSHDRPatternManager& RSHDRPatternManager::Instance()
 {
     static RSHDRPatternManager instance;

@@ -63,10 +63,7 @@ RectI RSHdrManager::RectRound(RectI srcRect)
 
 bool RSHdrManager::EquRect(RectI a, RectI b)
 {
-    return a.top_ == b.top_ && 
-           a.height_ == b.height_ && 
-           a.left_ == b.left_ && 
-           a.width_ == b.width_;
+    return a.top_ == b.top_ && a.height_ == b.height_ && a.left_ == b.left_ && a.width_ == b.width_;
 }
 
 void RSHdrManager::UpdateHdrNodes(RSSurfaceRenderNode &node, bool isCurrentFrameBufferConsumed)
