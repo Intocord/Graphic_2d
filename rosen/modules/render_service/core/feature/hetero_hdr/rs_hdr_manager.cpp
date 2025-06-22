@@ -208,7 +208,9 @@ bool RSHdrManager::CheckWindowOwnership(uint32_t nodeId)
     }
 
     if (ownedAppWindowIdMap_.find(nodeId) != ownedAppWindowIdMap_.end()) {
-        auto ownedAppWindowDrawable = GetWindowDrawable(ownedAppWindowIdMap_[nodeId]);
+       // auto ownedAppWindowDrawable = GetWindowDrawable(ownedAppWindowIdMap_[nodeId]);
+        auto ownedAppWindowDrawable = std::static_pointer_cast<DrawableV2::RSSurfaceRenderNodeDrawable>(
+            DrawableV2::RSRenderNodeDrawableAdapter::GetDrawableById(ownedAppWindowIdMap_[nodeId])); 
         if (ownedAppWindowDrawable && IsHDRSurfaceNodeSkipped(ownedAppWindowDrawable)) {
             RS_LOGE("ownedAppWindowDrawable IsHDRSurfaceNodeSkipped!");
             return false;
@@ -216,7 +218,9 @@ bool RSHdrManager::CheckWindowOwnership(uint32_t nodeId)
     }
 
     if (ownedLeashWindowIdMap_.find(nodeId) != ownedLeashWindowIdMap_.end()) {
-        auto ownedLeashWindowDrawable = GetWindowDrawable(ownedLeashWindowIdMap_[nodeId]);
+       // auto ownedLeashWindowDrawable = GetWindowDrawable(ownedLeashWindowIdMap_[nodeId]);
+        auto ownedLeashWindowDrawable = std::static_pointer_cast<DrawableV2::RSSurfaceRenderNodeDrawable>(
+            DrawableV2::RSRenderNodeDrawableAdapter::GetDrawableById(ownedLeashWindowIdMap_[nodeId])); 
         if (ownedLeashWindowDrawable && IsHDRSurfaceNodeSkipped(ownedLeashWindowDrawable) &&
             pendingNodes.find(ownedLeashWindowIdMap_[nodeId]) == pendingNodes.end()) {
             RS_LOGE("DrawWithUIFirstCache and not rendered in UIFirst SubThread!");

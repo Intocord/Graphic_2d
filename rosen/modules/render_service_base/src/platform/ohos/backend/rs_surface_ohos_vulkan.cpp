@@ -310,7 +310,6 @@ void RSSurfaceOhosVulkan::FlushAndSubmit(DrawingSurface* drawingSurface,
 
 bool RSSurfaceOhosVulkan::FlushFrame(std::unique_ptr<RSSurfaceFrame>& frame, uint64_t uiTimestamp)
 {
-    RS_TRACE_NAME("FYH FlushFrame");
     if (mSurfaceList.empty()) {
         return false;
     }

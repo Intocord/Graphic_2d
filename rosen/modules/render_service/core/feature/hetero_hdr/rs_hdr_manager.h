@@ -91,7 +91,7 @@ private:
     void ProcessPendingNode(uint32_t nodeId, uint64_t curFrameId);
     bool CheckWindowOwnership(uint32_t nodeId);
     bool ValidateSurface(RSSurfaceRenderParams* surfaceParams);
-    bool RSHdrManager::PrepareAndSubmitHdrTask(
+    bool PrepareAndSubmitHdrTask(
         std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> nodeDrawable,
         RSSurfaceRenderParams* surfaceParams, uint32_t nodeId, uint64_t curFrameId);
 };
