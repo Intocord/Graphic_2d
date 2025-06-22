@@ -263,7 +263,7 @@ void RSSurfaceOhosVulkan::SetUiTimeStamp(const std::unique_ptr<RSSurfaceFrame>& 
 }
 
 std::vector<GrBackendSemaphore> RSSurfaceOhosVulkan::PrepareHdrSemaphoreVector(
-    GrBackendSemaphore& backendSemaphore, DrawingSurface* drawingSurface)
+    GrBackendSemaphore& backendSemaphore, NativeBufferUtils::NativeSurfaceInfo& surface)
 {
     VkSemaphore notifySemaphore;
     std::vector<GrBackendSemaphore> semphoreVec = {backendSemaphore};
@@ -275,7 +275,7 @@ std::vector<GrBackendSemaphore> RSSurfaceOhosVulkan::PrepareHdrSemaphoreVector(
             htsSemaphore.initVulkan(notifySemaphore);
             semphoreVec.emplace_back(std::move(htsSemaphore));
         }
-        RSHDRVulkanTask::InsertHTSWaitSemaphore(drawingSurface, frameId);
+        RSHDRVulkanTask::InsertHTSWaitSemaphore(surface.drawingSurface, frameId);
     }
     
     return semphoreVec;
@@ -308,7 +308,7 @@ bool RSSurfaceOhosVulkan::FlushFrame(std::unique_ptr<RSSurfaceFrame>& frame, uin
     auto& surface = mSurfaceMap[mSurfaceList.front()];
     RSTagTracker tagTracker(mSkContext, RSTagTracker::TAGTYPE::TAG_ACQUIRE_SURFACE);
     auto* callbackInfo = new RsVulkanInterface::CallbackSemaphoreInfo(vkContext, semaphore, -1);
-    auto semphoreVec = PrepareHdrSemaphoreVector(backendSemaphore, surface.drawingSurface);
+    auto semphoreVec = PrepareHdrSemaphoreVector(backendSemaphore, surface);
     Drawing::FlushInfo drawingFlushInfo;
     drawingFlushInfo.backendSurfaceAccess = true;
     drawingFlushInfo.numSemaphores = semphoreVec.size();
