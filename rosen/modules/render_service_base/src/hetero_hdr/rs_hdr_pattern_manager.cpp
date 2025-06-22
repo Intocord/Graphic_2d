@@ -278,7 +278,7 @@ bool RSHDRPatternManager::MHCReleaseAll()
     return true;
 }
 
-std::vector<uint64_t> MHCGetFrameIdForGpuTask()
+std::vector<uint64_t> RSHDRPatternManager::MHCGetFrameIdForGpuTask()
 {
     std::vector<uint64_t> frameIdVec{};
 #ifdef ROSEN_OHOS
