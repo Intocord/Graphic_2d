@@ -281,33 +281,6 @@ std::vector<GrBackendSemaphore> RSSurfaceOhosVulkan::PrepareHdrSemaphoreVector(
     return semphoreVec;
 }
 
-void RSSurfaceOhosVulkan::FlushAndSubmit(DrawingSurface* drawingSurface,
-    const std::vector<GrBackendSemaphore>& semphoreVec,
-    RsVulkanInterface::CallbackSemaphoreInfo* callbackInfo)
-{
-    Drawing::FlushInfo drawingFlushInfo;
-    drawingFlushInfo.backendSurfaceAccess = true;
-    drawingFlushInfo.numSemaphores = semphoreVec.size();
-    drawingFlushInfo.backendSemaphore = const_cast<void*>(static_cast<const void*>(semphoreVec.data()));
-    drawingFlushInfo.finishedProc = [](void *context) {
-        RsVulkanInterface::CallbackSemaphoreInfo::DestroyCallbackRefsFrom2DEngine(context);
-    };
-    drawingFlushInfo.finishedContext = callbackInfo;
-    
-    {
-        RS_TRACE_NAME("Flush");
-        RSTimer timer("Flush", 50); // 50ms
-        drawingSurface->Flush(&drawingFlushInfo);
-    }
-    
-    {
-        RS_TRACE_NAME("Submit");
-        RSTimer timer("Submit", 50); // 50ms
-        mSkContext->Submit();
-        mSkContext->EndFrame();
-    }
-}
-
 bool RSSurfaceOhosVulkan::FlushFrame(std::unique_ptr<RSSurfaceFrame>& frame, uint64_t uiTimestamp)
 {
     if (mSurfaceList.empty()) {
@@ -333,20 +306,32 @@ bool RSSurfaceOhosVulkan::FlushFrame(std::unique_ptr<RSSurfaceFrame>& frame, uin
     }
 
     auto& surface = mSurfaceMap[mSurfaceList.front()];
-
     RSTagTracker tagTracker(mSkContext, RSTagTracker::TAGTYPE::TAG_ACQUIRE_SURFACE);
-
     auto* callbackInfo = new RsVulkanInterface::CallbackSemaphoreInfo(vkContext, semaphore, -1);
-
     auto semphoreVec = PrepareHdrSemaphoreVector(backendSemaphore, surface.drawingSurface);
-    
-    FlushAndSubmit(surface.drawingSurface, semphoreVec, callbackInfo);
-    
+    Drawing::FlushInfo drawingFlushInfo;
+    drawingFlushInfo.backendSurfaceAccess = true;
+    drawingFlushInfo.numSemaphores = semphoreVec.size();
+    drawingFlushInfo.backendSemaphore = const_cast<void*>(static_cast<const void*>(semphoreVec.data()));
+    drawingFlushInfo.finishedProc = [](void *context) {
+        RsVulkanInterface::CallbackSemaphoreInfo::DestroyCallbackRefsFrom2DEngine(context);
+    };
+    drawingFlushInfo.finishedContext = callbackInfo; 
+    {
+        RS_TRACE_NAME("Flush");
+        RSTimer timer("Flush", 50); // 50ms
+        surface.drawingSurface->Flush(&drawingFlushInfo);
+    } 
+    {
+        RS_TRACE_NAME("Submit");
+        RSTimer timer("Submit", 50); // 50ms
+        mSkContext->Submit();
+        mSkContext->EndFrame();
+    } 
     std::vector<uint64_t> frameIdVec = RSHDRPatternManager::Instance().MHCGetFrameIdForGpuTask();
     for (auto frameId : frameIdVec) {
         RSHDRVulkanTask::SubmitWaitEventToGPU(frameId);
     }
-    
     int fenceFd = -1;
     if (mReservedFlushFd != -1) {
         fdsan_close_with_tag(mReservedFlushFd, LOG_DOMAIN);

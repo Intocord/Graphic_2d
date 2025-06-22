@@ -135,9 +135,6 @@ private:
 
     static inline int currentUIExtensionIndex_ = -1;
     static inline const std::string RELEASE_SURFACE_TASK = "releaseSurface";
-
-    void FlushAndSubmitFunc(std::shared_ptr<Drawing::Surface>& surface, Drawing::GPUContext* grContext,
-        const std::vector<GrBackendSemaphore>& semphoreVec, DestroySemaphoreInfo* destroyInfo);
 };
 }
 }
