@@ -281,6 +281,7 @@ bool RSHDRPatternManager::MHCReleaseAll()
 std::vector<uint64_t> MHCGetFrameIdForGpuTask()
 {
     std::vector<uint64_t> frameIdVec{};
+#ifdef ROSEN_OHOS
     std::unique_lock<std::mutex> lock(frameIdMutex_);
     if (lastFrameIdUsed_ && curFrameIdUsed_) {
         return frameIdVec;
@@ -296,6 +297,7 @@ std::vector<uint64_t> MHCGetFrameIdForGpuTask()
         processConsumed_ = false;
         frameIdVec.emplace_back(curFrameId_);
     }
+#endif
     return frameIdVec;
 }
 
