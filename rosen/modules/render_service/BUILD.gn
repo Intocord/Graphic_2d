@@ -45,6 +45,15 @@ config("render_service_link_config") {
           "-Wl,--no-warn-symbol-ordering",
         ]
       }
+      if (graphic_2d_feature_enable_ldp && target_cpu == "arm64") {
+        ldflags += [
+          "-Wl,-mllvm,--prefetch-distance=750",
+          "-Wl,-mllvm,--direct-prefetch-cache-miss-only",
+          "-Wl,-mllvm,--cachemiss-profile-l1d=" + rebase_path(
+                  "${graphic_2d_feature_pgo_path}/afdo/librender_service_l1d.afdo",
+                  root_build_dir),
+        ]
+      }
     }
   }
 }
@@ -88,6 +97,16 @@ ohos_shared_library("librender_service") {
           graphic_2d_feature_product != "default") {
         if (graphic_2d_feature_enable_codemerge) {
           defines += [ "CM_FEATURE_ENABLE" ]
+        }
+        if (graphic_2d_feature_enable_ldp && target_cpu == "arm64") {
+          cflags += [
+            "-g2",
+            "-fdebug-info-for-profiling",
+          ]
+          cflags_cc = [
+            "-g2",
+            "-fdebug-info-for-profiling",
+          ]
         }
         cflags += [
           "-fprofile-use=" + rebase_path(
