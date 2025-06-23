@@ -1336,4 +1336,181 @@ HWTEST_F(RSBaseRenderUtilTest, WriteCacheImageRenderNodeToPngTest, TestSize.Leve
     ASSERT_EQ(true, result2);
 }
 
+/*
+ * @tc.name: GetScreenIdFromSurfaceRenderParamsTest
+ * @tc.desc: Test GetScreenIdFromSurfaceRenderParams
+ * @tc.type: FUNC
+ * @tc.require: issueI605F4
+ */
+HWTEST_F(RSBaseRenderUtilTest, GetScreenIdFromSurfaceRenderParamsTest02, TestSize.Level2)
+{
+    auto surfaceNode = RSTestUtil::CreateSurfaceNode();
+    auto surfaceParams = static_cast<RSSurfaceRenderParams*>(surfaceNode->stagingRenderParams_.get());
+
+    // the thread is not the UniRenderThread
+    RSUniRenderThread::Instance().tid_ = -1; // -1 means it is inconsistent with the result of getTid
+    auto screenId = RSBaseRenderUtil::GetScreenIdFromSurfaceRenderParams(surfaceParams);
+    ASSERT_EQ(screenId, 0);
+
+    RSUniRenderThread::Instance().tid_ = gettid();
+    screenId = RSBaseRenderUtil::GetScreenIdFromSurfaceRenderParams(surfaceParams);
+    ASSERT_EQ(screenId, 0);
+}
+
+/*
+ * @tc.name: GenOETF01
+ * @tc.desc: Test GenOETF
+ * @tc.type: FUNC
+ * @tc.require: IC9VB0
+ */
+HWTEST_F(RSBaseRenderUtilTest, GenOETF01, TestSize.Level2)
+{
+    float input = 2.f;
+    auto passThroughFunc = Detail::GenOETF(input);
+    auto outPut = passThroughFunc(input);
+    ASSERT_EQ(outPut, 4);
+
+    input = 1.f;
+    passThroughFunc = Detail::GenOETF(input);
+    outPut = passThroughFunc(input);
+    ASSERT_EQ(outPut, input);
+
+    input = 0.f;
+    passThroughFunc = Detail::GenOETF(input);
+    outPut = passThroughFunc(input);
+    ASSERT_EQ(outPut, input);
+}
+
+/*
+ * @tc.name: GenOETF02
+ * @tc.desc: Test GenOETF with TransferParameters
+ * @tc.type: FUNC
+ * @tc.require: IC9VB0
+ */
+HWTEST_F(RSBaseRenderUtilTest, GenOETF02, TestSize.Level2)
+{
+    TransferParameters params;
+    params.g = -1.0f;
+    float input = 1.0f;
+    auto calcFunc = Detail::GenOETF(params);
+    auto outPut = calcFunc(input);
+    ASSERT_EQ(outPut, Detail::RcpResponsePq(input, params));
+
+    params.g = 1.0f;
+    calcFunc = Detail::GenOETF(params);
+    outPut = calcFunc(input);
+    ASSERT_EQ(outPut, Detail::RcpResponse(input, params));
+
+    params.e = 1.0f;
+    calcFunc = Detail::GenOETF(params);
+    outPut = calcFunc(input);
+    ASSERT_EQ(outPut, Detail::RcpFullResponse(input, params));
+
+    params.e = 0.0f;
+    params.f = 1.0f;
+    calcFunc = Detail::GenOETF(params);
+    outPut = calcFunc(input);
+    ASSERT_EQ(outPut, Detail::RcpFullResponse(input, params));
+}
+
+/*
+ * @tc.name: GenEOTF01
+ * @tc.desc: Test GenEOTF
+ * @tc.type: FUNC
+ * @tc.require: IC9VB0
+ */
+HWTEST_F(RSBaseRenderUtilTest, GenEOTF01, TestSize.Level2)
+{
+    float input = 2.0f;
+    auto passThroughFunc = Detail::GenEOTF(input);
+    auto outPut = passThroughFunc(input);
+    ASSERT_EQ(outPut, 4);
+
+    input = 1.0f;
+    passThroughFunc = Detail::GenEOTF(input);
+    outPut = passThroughFunc(input);
+    ASSERT_EQ(outPut, input);
+}
+
+/*
+ * @tc.name: GenOETF01
+ * @tc.desc: Test GenOETF with TransferParameters
+ * @tc.type: FUNC
+ * @tc.require: IC9VB0
+ */
+HWTEST_F(RSBaseRenderUtilTest, GenEOTF02, TestSize.Level2)
+{
+    TransferParameters params;
+    params.g = -1.0f;
+    float input = 1.0f;
+    auto calcFunc = Detail::GenOETF(params);
+    auto outPut = calcFunc(input);
+    ASSERT_EQ(outPut, Detail::ResponsePq(input, params));
+
+    params.g = 1.0f;
+    calcFunc = Detail::GenOETF(params);
+    outPut = calcFunc(input);
+    ASSERT_EQ(outPut, Detail::Response(input, params));
+
+    params.e = 1.0f;
+    calcFunc = Detail::GenOETF(params);
+    outPut = calcFunc(input);
+    ASSERT_EQ(outPut, Detail::FullResponse(input, params));
+
+    params.e = 0.0f;
+    params.f = 1.0f;
+    calcFunc = Detail::GenOETF(params);
+    outPut = calcFunc(input);
+    ASSERT_EQ(outPut, Detail::FullResponse(input, params));
+}
+
+/*
+ * @tc.name: GetHdrPqColorSpace01
+ * @tc.desc: Test GetHdrPqColorSpace
+ * @tc.type: FUNC
+ * @tc.require: IC9VB0
+ */
+HWTEST_F(RSBaseRenderUtilTest, GetHdrPqColorSpace01, TestSize.Level2)
+{
+    std::vector<GraphicHDRMetaData> mataData;
+    float targetLum = 0.0f;
+    auto result = Detail::GetHdrPqColorSpace(mataData, targetLum);
+    auto tartgetResult = Detail::GetBT2020ColorSpace();
+    ASSERT_EQ(tartgetResult.rgbToXyz_, result.rgbToXyz_);
+}
+
+/*
+ * @tc.name: GetColorSpaceOfCertainGamut01
+ * @tc.desc: Test GetColorSpaceOfCertainGamut
+ * @tc.type: FUNC
+ * @tc.require: IC9VB0
+ */
+HWTEST_F(RSBaseRenderUtilTest, GetColorSpaceOfCertainGamut01, TestSize.Level2)
+{
+    GraphicColorGamut colorGamut;
+    colorGamut = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
+    auto result = Detail::GetColorSpaceOfCertainGamut(colorGamut);
+    auto tartgetResult = Detail::GetSRGBColorSpace();
+    ASSERT_EQ(tartgetResult.rgbToXyz_, result.rgbToXyz_);
+
+    colorGamut = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_ADOBE_RGB;
+    result = Detail::GetColorSpaceOfCertainGamut(colorGamut);
+    tartgetResult = Detail::GetAdobeRGBColorSpace();
+    ASSERT_EQ(tartgetResult.rgbToXyz_, result.rgbToXyz_);
+
+    colorGamut = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_DISPLAY_P3;
+    result = Detail::GetColorSpaceOfCertainGamut(colorGamut);
+    tartgetResult = Detail::GetDisplayP3ColorSpace();
+    ASSERT_EQ(tartgetResult.rgbToXyz_, result.rgbToXyz_);
+
+    colorGamut = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_BT2020;
+    result = Detail::GetColorSpaceOfCertainGamut(colorGamut);
+    tartgetResult = Detail::GetHdrPqColorSpace();
+    ASSERT_EQ(tartgetResult.rgbToXyz_, result.rgbToXyz_);
+
+    colorGamut = static_cast<GraphicColorGamut>(-1);
+    result = Detail::GetColorSpaceOfCertainGamut(colorGamut);
+    tartgetResult = Detail::GetSRGBColorSpace();
+    ASSERT_EQ(tartgetResult.rgbToXyz_, result.rgbToXyz_);
+}
 } // namespace OHOS::Rosen
