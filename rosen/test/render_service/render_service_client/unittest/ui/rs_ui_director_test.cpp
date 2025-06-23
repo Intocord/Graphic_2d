@@ -800,4 +800,17 @@ HWTEST_F(RSUIDirectorTest, StartTextureExportTest001, TestSize.Level1)
         }
     }
 }
+
+/**
+ * @tc.name: DisableHybridRenderTest001
+ * @tc.desc: DisableHybridRender Test
+ * @tc.type: FUNC
+ * @tc.require: issueI9N1QF
+ */
+HWTEST_F(RSUIDirectorTest, DisableHybridRenderTest001, TestSize.Level1)
+{
+    std::shared_ptr<RSUIDirector> director = RSUIDirector::Create();
+    ASSERT_TRUE(director != nullptr);
+    director->DisableHybridRender(true);
+}
 } // namespace OHOS::Rosen
