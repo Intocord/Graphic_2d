@@ -28,7 +28,7 @@ using OHOS::Media::AllocatorType;
 
 using ImageData = std::vector<uint8_t>;
 
-struct ImageProperties {
+struct RSB_EXPORT ImageProperties {
     explicit ImageProperties(PixelMap& map);
     explicit ImageProperties(const ImageInfo& info, AllocatorType type);
 
@@ -78,7 +78,7 @@ public:
     static bool Pull(uint64_t id, const ImageInfo& info, PixelMemInfo& memory, size_t& skipBytes);
     static bool Push(uint64_t id, const ImageInfo& info, const PixelMemInfo& memory, size_t skipBytes);
 
-    static bool Push(uint64_t id, PixelMap& map);
+    RSB_EXPORT static bool Push(uint64_t id, PixelMap& map);
 
 private:
     static bool Fits(size_t size);

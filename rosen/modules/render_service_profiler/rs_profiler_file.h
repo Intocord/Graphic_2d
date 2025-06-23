@@ -65,7 +65,7 @@ class RSFile final {
 public:
     RSFile();
 
-    void Create(const std::string& fname);
+    bool Create(const std::string& fname);
     bool Open(const std::string& fname);
 
     bool IsOpen() const;

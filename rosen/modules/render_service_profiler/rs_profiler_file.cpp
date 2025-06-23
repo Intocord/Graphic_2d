@@ -36,7 +36,7 @@ const std::string& RSFile::GetDefaultPath()
     return PATH;
 }
 
-void RSFile::Create(const std::string& fname)
+bool RSFile::Create(const std::string& fname)
 {
     if (file_ != nullptr) {
         Close();
@@ -49,7 +49,7 @@ void RSFile::Create(const std::string& fname)
     file_ = Utils::FileOpen(fname, "wbe");
 #endif
     if (file_ == nullptr) {
-        return;
+        return false;
     }
 
     uint32_t headerId = 'ROHR';
@@ -62,6 +62,7 @@ void RSFile::Create(const std::string& fname)
     writeDataOff_ = Utils::FileTell(file_);
 
     wasChanged_ = true;
+    return true;
 }
 
 bool RSFile::Open(const std::string& fname)

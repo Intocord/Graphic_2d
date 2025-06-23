@@ -451,12 +451,11 @@ public:
     RSB_EXPORT static std::unordered_map<AnimationId, std::vector<int64_t>> &AnimeGetStartTimes();
     RSB_EXPORT static std::vector<std::pair<uint64_t, int64_t>> AnimeGetStartTimesFlattened(double recordStartTime);
     RSB_EXPORT static int64_t AnimeSetStartTime(AnimationId id, int64_t nanoTime);
-    RSB_EXPORT static std::string SendMessageBase();
-    RSB_EXPORT static void SendMessageBase(const std::string& msg);
     RSB_EXPORT static void ReplayFixTrIndex(uint64_t curIndex, uint64_t& lastIndex);
 
     RSB_EXPORT static std::vector<RSRenderNode::WeakPtr>& GetChildOfDisplayNodesPostponed();
 
+    RSB_EXPORT static void SendMessageBase(const std::string& msg);
     RSB_EXPORT static std::string ReceiveMessageBase();
     RSB_EXPORT static RSProfilerLogMsg ReceiveRSLogBase();
     RSB_EXPORT static void SendRSLogBase(RSProfilerLogType type, const std::string& msg);
@@ -741,8 +740,8 @@ private:
 
     static void WriteRSMetricsToRecordFile(double timeSinceRecordStart, double syncTime, uint64_t frameLen);
 
-    static void RecordStart(const ArgList& args);
-    static void RecordStop(const ArgList& args);
+    RSB_EXPORT static void RecordStart(const ArgList& args);
+    RSB_EXPORT static void RecordStop(const ArgList& args);
     static void RecordCompression(const ArgList& args);
     static void RecordMetrics(const ArgList& args);
     static void RecordUpdate();
@@ -774,9 +773,9 @@ private:
     static void OnWorkModeChanged();
     static void ProcessSignalFlag();
 
-    static bool LogEventStart(uint64_t curTime, RSCaptureData& captureData, double& timeSinceRecordStart);
+    RSB_EXPORT static bool LogEventStart(uint64_t curTime, RSCaptureData& captureData, double& timeSinceRecordStart);
     static void LogEventFinish(RSCaptureData& captureData, double timeSinceRecordStart);
-    static void LogEventVSync(uint64_t syncTime);
+    RSB_EXPORT static void LogEventVSync(uint64_t syncTime);
     RSB_EXPORT static void LogEventMsg(uint64_t curTime, RSProfilerLogType type, const std::string& msg);
 
     static void TestSaveSubTree(const ArgList& args);
