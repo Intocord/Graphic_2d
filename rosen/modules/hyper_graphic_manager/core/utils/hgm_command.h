@@ -189,6 +189,7 @@ public:
         // <"pageName", min, max>
         PageUrlConfigMap pageUrlConfig;
         std::unordered_map<std::string, std::string> performanceConfig;
+        std::unordered_map<std::string, std::string> uiPowerExemptScene;
     };
     // <"-1", ScreenSetting>
     using ScreenConfig = std::unordered_map<std::string, ScreenSetting>;

@@ -122,6 +122,24 @@ void HgmEnergyConsumptionPolicy::SetUiEnergyConsumptionConfig(
     }
 }
 
+void HgmEnergyConsumptionPolicy::SetUiPowerExemptSceneConfig(
+    std::unordered_map<std::string, std::string> uiPowerExemptScene)
+{
+    uiPowerExemptScene_.clear();
+    for (auto config : uiPowerExemptScene) {
+        std::string sceneName = config.first;
+        uiPowerExemptScene_.insert(sceneName);
+    }
+}
+
+bool HgmEnergyConsumptionPolicy::IsUiPowerExemptScene(const std::string& scene)
+{
+    if (scene.empty() || scene == "") {
+        return false;
+    }
+    return uiPowerExemptScene_.count(scene) > 0;
+}
+
 void HgmEnergyConsumptionPolicy::SetAnimationEnergyConsumptionAssuranceMode(bool isEnergyConsumptionAssuranceMode)
 {
     if (!isAnimationEnergyAssuranceEnable_ ||

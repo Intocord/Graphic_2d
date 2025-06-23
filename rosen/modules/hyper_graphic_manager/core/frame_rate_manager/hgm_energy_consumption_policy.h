@@ -19,6 +19,7 @@
 #include <mutex>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 
 #include "hgm_command.h"
 #include "hgm_touch_manager.h"
@@ -53,6 +54,8 @@ public:
     bool GetVideoCallVsyncChange();
     bool GetVideoCallFrameRate(pid_t pid, const std::string &vsyncName, FrameRateRange &finalRange);
     void SetCurrentPkgName(const std::vector<std::string> &pkgs);
+    void SetUiPowerExemptSceneConfig(std::unordered_map<std::string, std::string> uiPowerExemptScene);
+    bool IsUiPowerExemptScene(const std::string& scene);
 
 private:
     // <rateType, <isEnable, idleFps>>
@@ -81,6 +84,7 @@ private:
     mutable std::mutex videoCallLock_;
     std::string videoCallLayerName_ = "";
     // concurrency protection <<<
+    std::unordered_set<std::string> uiPowerExemptScene_;
 
     HgmEnergyConsumptionPolicy();
     ~HgmEnergyConsumptionPolicy() = default;

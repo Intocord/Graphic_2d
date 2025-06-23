@@ -443,7 +443,8 @@ void HgmFrameRateManager::UpdateSoftVSync(bool followRs)
             linker.second->NativeVSyncIsTimeOut()) {
             continue;
         }
-        if (!HgmEnergyConsumptionPolicy::Instance().GetUiIdleFps(expectedRange) &&
+        if (!HgmEnergyConsumptionPolicy::Instance().IsUiPowerExemptScene(lastScene_) &&
+            !HgmEnergyConsumptionPolicy::Instance().GetUiIdleFps(expectedRange) &&
             (expectedRange.type_ & ANIMATION_STATE_FIRST_FRAME) != 0 &&
             expectedRange.preferred_ < static_cast<int32_t>(currRefreshRate_)) {
             expectedRange.Set(currRefreshRate_, currRefreshRate_, currRefreshRate_);
@@ -1151,6 +1152,7 @@ void HgmFrameRateManager::HandleStylusSceneEvent(const std::string& sceneName)
 
 void HgmFrameRateManager::HandleSceneEvent(pid_t pid, EventInfo eventInfo)
 {
+    lastScene_ = eventInfo.description;
     // control the list of supported frame rates for stylus pen, not control frame rate directly
     HandleStylusSceneEvent(eventInfo.description);
     HgmEventDistributor::Instance()->HandleSceneEvent(pid, eventInfo);
@@ -1404,6 +1406,8 @@ void HgmFrameRateManager::UpdateEnergyConsumptionConfig()
     HgmEnergyConsumptionPolicy::Instance().SetUiEnergyConsumptionConfig(
         multiAppStrategy_.GetScreenSetting().uiPowerConfig);
     HgmEnergyConsumptionPolicy::Instance().SetRefreshRateMode(curRefreshRateMode_, curScreenStrategyId_);
+    HgmEnergyConsumptionPolicy::Instance().SetUiPowerExemptSceneConfig(
+        multiAppStrategy_.GetScreenSetting().uiPowerExemptScene);
 }
 
 bool HgmFrameRateManager::UpdateUIFrameworkDirtyNodes(

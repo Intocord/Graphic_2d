@@ -318,6 +318,7 @@ private:
 
     uint32_t lastLTPORefreshRate_ = 0;
     long lastLTPOVoteTime_ = 0;
+    std::string lastScene_ = "";
 };
 } // namespace Rosen
 } // namespace OHOS

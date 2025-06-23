@@ -379,6 +379,8 @@ int32_t XMLParser::ParseSubScreenConfig(xmlNode& node, PolicyConfigData::ScreenS
         setResult = ParsePageUrlStrategy(*thresholdNode, screenSetting.pageUrlConfig);
     } else if (name == "performance_config") {
         setResult = ParsePerformanceConfig(*thresholdNode, screenSetting.performanceConfig);
+    } else if (name == "ui_power_exempt_scene") {
+        setResult = ParseSimplex(*thresholdNode, screenSetting.uiPowerExemptScene);
     } else {
         setResult = EXEC_SUCCESS;
     }
@@ -623,6 +625,9 @@ void XMLParser::ReplenishMissingScreenAppGameConfig(PolicyConfigData::ScreenSett
     }
     if (screenSetting.gameAppNodeList.empty()) {
         screenSetting.gameAppNodeList = screenSettingDefalut.gameAppNodeList;
+    }
+    if (screenSetting.uiPowerExemptScene.empty()) {
+        screenSetting.uiPowerExemptScene = screenSettingDefalut.uiPowerExemptScene;
     }
 }
 
