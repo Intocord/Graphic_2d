@@ -70,7 +70,9 @@ void RSDrawFrame::RenderFrame()
         RSBaseRenderUtil::GetAccumulatedBufferCount());
     unirenderInstance_.UpdateDisplayNodeScreenId();
     RSMainThread::Instance()->ProcessUiCaptureTasks();
+#ifdef USE_HDR_HERTEROGENEOUS
     RSHdrManager::Instance().PostHdrSubTasks();
+#endif
     RSUifirstManager::Instance().PostUifistSubTasks();
     UnblockMainThread();
     RsFrameReport::GetInstance().UnblockMainThread();

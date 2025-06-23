@@ -195,6 +195,11 @@ void RSSurfaceRenderNodeDrawable::DrawHDRBufferWithGPU(RSPaintFilterCanvas &canv
 
     param.dstRect = {0, 0, aaeDstRect_.right, aaeDstRect_.bottom};
     param.buffer = buffer;
+#ifdef USE_VIDEO_PROCESSING_ENGINE
+    param.sdrNits = surfaceParams->GetSdrNit();
+    param.tmoNits = surfaceParams->GetDisplayNit();
+    param.displayNits = param.tmoNits / std::pow(surfaceParams->GetBrightnessRatio(), GAMMA2_2);
+#endif
 
     param.acquireFence = hdrSurfaceHandler->GetAcquireFence();
     param.isHeterog = true;

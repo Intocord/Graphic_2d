@@ -672,10 +672,12 @@ void RSSurfaceRenderNodeDrawable::OnDraw(Drawing::Canvas& canvas)
             }
             return;
         }
+#ifdef USE_HDR_HERTEROGENEOUS
         if (DrawHDRCacheWithDmaFFRT(*rscanvas, *surfaceParams)) {
             SetDrawSkipType(DrawSkipType::HARDWARE_HDR_CACHE_SKIP);
             return;
         }
+#endif
     }
 
     // can't use NodeMatchOptimize if leash window is on draw

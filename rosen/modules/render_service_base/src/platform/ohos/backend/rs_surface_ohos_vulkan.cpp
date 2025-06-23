@@ -262,6 +262,7 @@ void RSSurfaceOhosVulkan::SetUiTimeStamp(const std::unique_ptr<RSSurfaceFrame>& 
 {
 }
 
+#ifdef USE_HDR_HERTEROGENEOUS
 std::vector<GrBackendSemaphore> RSSurfaceOhosVulkan::PrepareHdrSemaphoreVector(
     GrBackendSemaphore& backendSemaphore, NativeBufferUtils::NativeSurfaceInfo& surface)
 {
@@ -280,6 +281,7 @@ std::vector<GrBackendSemaphore> RSSurfaceOhosVulkan::PrepareHdrSemaphoreVector(
     
     return semphoreVec;
 }
+#endif
 
 bool RSSurfaceOhosVulkan::FlushFrame(std::unique_ptr<RSSurfaceFrame>& frame, uint64_t uiTimestamp)
 {
@@ -311,7 +313,14 @@ bool RSSurfaceOhosVulkan::FlushFrame(std::unique_ptr<RSSurfaceFrame>& frame, uin
     auto semphoreVec = PrepareHdrSemaphoreVector(backendSemaphore, surface);
     Drawing::FlushInfo drawingFlushInfo;
     drawingFlushInfo.backendSurfaceAccess = true;
+#ifdef USE_HDR_HERTEROGENEOUS
+    auto semphoreVec = PrepareHdrSemaphoreVector(backendSemaphore, surface);
     drawingFlushInfo.numSemaphores = semphoreVec.size();
+    drawingFlushInfo.backendSemaphore = const_cast<void *>(static_cast<const void >(semphoreVec.data()));
+#else
+    drawingFlushInfo.numSemaphores = 1;
+    drawingFlushInfo.backendSemaphore = static_cast<void>(&backendSemaphore);
+#endif
     drawingFlushInfo.backendSemaphore = const_cast<void*>(static_cast<const void*>(semphoreVec.data()));
     drawingFlushInfo.finishedProc = [](void *context) {
         RsVulkanInterface::CallbackSemaphoreInfo::DestroyCallbackRefsFrom2DEngine(context);
@@ -328,10 +337,12 @@ bool RSSurfaceOhosVulkan::FlushFrame(std::unique_ptr<RSSurfaceFrame>& frame, uin
         mSkContext->Submit();
         mSkContext->EndFrame();
     }
+#ifdef USE_HDR_HERTEROGENEOUS
     std::vector<uint64_t> frameIdVec = RSHDRPatternManager::Instance().MHCGetFrameIdForGpuTask();
     for (auto frameId : frameIdVec) {
         RSHDRVulkanTask::SubmitWaitEventToGPU(frameId);
     }
+#endif
     int fenceFd = -1;
     if (mReservedFlushFd != -1) {
         fdsan_close_with_tag(mReservedFlushFd, LOG_DOMAIN);
