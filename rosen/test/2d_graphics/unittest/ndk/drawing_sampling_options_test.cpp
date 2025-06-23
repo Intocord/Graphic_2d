@@ -74,6 +74,7 @@ HWTEST_F(NativeDrawingSamplingOptionsTest, OH_Drawing_SamplingOptionsCreate, Tes
  * @tc.name: OH_Drawing_SamplingOptionsCopy
  * @tc.desc: Test OH_Drawing_SamplingOptionsCopy
  * @tc.type: FUNC
+ * @tc.require: ICBC29
  */
 HWTEST_F(NativeDrawingSamplingOptionsTest, OH_Drawing_SamplingOptionsCopy, TestSize.Level1)
 {

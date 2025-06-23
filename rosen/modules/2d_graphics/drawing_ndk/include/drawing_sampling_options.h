@@ -87,7 +87,7 @@ OH_Drawing_SamplingOptions* OH_Drawing_SamplingOptionsCreate(OH_Drawing_FilterMo
  * @brief Creates an <b>OH_Drawing_SamplingOptions</b> copy object.
  *
  * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
- * @param OH_Drawing_SamplingOptions sIndicates the pointer to an <b>OH_Drawing_SamplingOptions</b> object.
+ * @param OH_Drawing_SamplingOptions Indicates the pointer to an <b>OH_Drawing_SamplingOptions</b> object.
  * @return Returns the pointer to the <b>OH_Drawing_SamplingOptions</b> object created.
  * @since 20
  * @version 1.0

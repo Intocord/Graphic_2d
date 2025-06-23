@@ -66,7 +66,7 @@ OH_Drawing_ImageFilter* OH_Drawing_ImageFilterCreateBlur(float sigmaX, float sig
  * @param sigmaY Indicates the Gaussian sigma value for blurring along the y axis.
  * @param OH_Drawing_TileMode Indicates the tile mode applied at edges.
  * @param OH_Drawing_ImageFilter Indicates the input filter that is blurred, uses source bitmap if this is null.
- * @param OH_Drawing_Rect Indicates the input filter that is blurred, uses source bitmap if this is null.
+ * @param OH_Drawing_Rect Indicates optional rectangle that crops the input and output.
  * @return Returns the pointer to the <b>OH_Drawing_ImageFilter</b> object created.
  * @since 20
  * @version 1.0

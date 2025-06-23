@@ -1587,12 +1587,12 @@ HWTEST_F(NativeDrawingCanvasTest, NativeDrawingCanvasTest_DrawTextBlob047, TestS
 }
 
 /*
- * @tc.name: NativeDrawingCanvasTest_DrawPixelMapRect048
- * @tc.desc: test for DrawPixelMapRect
+ * @tc.name: NativeDrawingCanvasTest_DrawPixelMapRectConstraint048
+ * @tc.desc: test for DrawPixelMapRectConstraint
  * @tc.type: FUNC
- * @tc.require: AR000GTO5R
+ * @tc.require: ICBC29
  */
-HWTEST_F(NativeDrawingCanvasTest, NativeDrawingCanvasTest_DrawPixelMapRect048, TestSize.Level1)
+HWTEST_F(NativeDrawingCanvasTest, NativeDrawingCanvasTest_DrawPixelMapRectConstraint048, TestSize.Level1)
 {
     OH_Pixelmap_InitializationOptions *options = nullptr;
     OH_PixelmapNative *pixelMap = nullptr;
@@ -1650,12 +1650,12 @@ HWTEST_F(NativeDrawingCanvasTest, NativeDrawingCanvasTest_DrawPixelMapRect048, T
 }
 
 /*
- * @tc.name: NativeDrawingCanvasTest_DrawPixelMapRect049
- * @tc.desc: test for DrawPixelMapRect
+ * @tc.name: NativeDrawingCanvasTest_DrawPixelMapRectConstraint049
+ * @tc.desc: test for DrawPixelMapRectConstraint
  * @tc.type: FUNC
- * @tc.require: AR000GTO5R
+ * @tc.require: ICBC29
  */
-HWTEST_F(NativeDrawingCanvasTest, NativeDrawingCanvasTest_DrawPixelMapRect049, TestSize.Level1)
+HWTEST_F(NativeDrawingCanvasTest, NativeDrawingCanvasTest_DrawPixelMapRectConstraint049, TestSize.Level1)
 {
     OH_Pixelmap_InitializationOptions *options = nullptr;
     OH_PixelmapNative *pixelMap = nullptr;
@@ -1721,12 +1721,12 @@ HWTEST_F(NativeDrawingCanvasTest, NativeDrawingCanvasTest_DrawPixelMapRect049, T
 }
 
 /*
- * @tc.name: NativeDrawingCanvasTest_DrawPixelMapRect050
- * @tc.desc: test for DrawPixelMapRect
+ * @tc.name: NativeDrawingCanvasTest_DrawPixelMapRectConstraint050
+ * @tc.desc: test for DrawPixelMapRectConstraint
  * @tc.type: FUNC
- * @tc.require: AR000GTO5R
+ * @tc.require: ICBC29
  */
-HWTEST_F(NativeDrawingCanvasTest, NativeDrawingCanvasTest_DrawPixelMapRect050, TestSize.Level1)
+HWTEST_F(NativeDrawingCanvasTest, NativeDrawingCanvasTest_DrawPixelMapRectConstraint050, TestSize.Level1)
 {
     OH_Pixelmap_InitializationOptions *options = nullptr;
     OH_PixelmapNative *pixelMap = nullptr;
@@ -1784,12 +1784,12 @@ HWTEST_F(NativeDrawingCanvasTest, NativeDrawingCanvasTest_DrawPixelMapRect050, T
 }
 
 /*
- * @tc.name: NativeDrawingCanvasTest_DrawPixelMapRect051
- * @tc.desc: test for DrawPixelMapRect
+ * @tc.name: NativeDrawingCanvasTest_DrawPixelMapRectConstraint051
+ * @tc.desc: test for DrawPixelMapRectConstraint
  * @tc.type: FUNC
- * @tc.require: AR000GTO5R
+ * @tc.require: ICBC29
  */
-HWTEST_F(NativeDrawingCanvasTest, NativeDrawingCanvasTest_DrawPixelMapRect051, TestSize.Level1)
+HWTEST_F(NativeDrawingCanvasTest, NativeDrawingCanvasTest_OH_Drawing_DrawPixelMapRectConstraint051, TestSize.Level1)
 {
     OH_Pixelmap_InitializationOptions *options = nullptr;
     OH_PixelmapNative *pixelMap = nullptr;
@@ -1963,25 +1963,29 @@ HWTEST_F(NativeDrawingCanvasTest, NativeDrawingCanvasTest_CanvasDrawSingleCharac
 }
 
 /*
- * @tc.name: NativeDrawingCanvasTest_ImageFilterCreateBlur046
- * @tc.desc: test for Creates an OH_Drawing_ImageFilter object that blurs its input by the separate x and y sigmas.
+ * @tc.name: NativeDrawingCanvasTest_ImageFilterCreateBlurWithCrop046
+ * @tc.desc: test for OH_Drawing_ImageFilterCreateBlurWithCrop.
  * @tc.type: FUNC
- * @tc.require: AR000GTO5R
+ * @tc.require: ICBC29
 */
-HWTEST_F(NativeDrawingCanvasTest, NativeDrawingCanvasTest_ImageFilterCreateBlur046, TestSize.Level1)
+HWTEST_F(NativeDrawingCanvasTest, NativeDrawingCanvasTest_ImageFilterCreateBlurWithCrop046, TestSize.Level1)
 {
     float sifmaX = 0.f;
     float sigmaY = 0.f;
+    OH_Drawing_ImageFilter* imagefilterWithCrop1 =
+        OH_Drawing_ImageFilterCreateBlurWithCrop(sifmaX, sigmaY, CLAMP, nullptr, nullptr);
+    EXPECT_NE(imagefilterWithCrop1, nullptr);
     OH_Drawing_ImageFilter* imagefilter = nullptr;
     imagefilter = OH_Drawing_ImageFilterCreateBlur(sifmaX, sigmaY, CLAMP, nullptr);
     EXPECT_NE(imagefilter, nullptr);
     OH_Drawing_Rect* rect = OH_Drawing_RectCreate(100, 200, 500, 300);
     EXPECT_NE(rect, nullptr);
-    OH_Drawing_ImageFilter* imagefilterWithCrop =
+    OH_Drawing_ImageFilter* imagefilterWithCrop2 =
         OH_Drawing_ImageFilterCreateBlurWithCrop(sifmaX, sigmaY, CLAMP, imagefilter, rect);
-    EXPECT_NE(imagefilterWithCrop, nullptr);
+    EXPECT_NE(imagefilterWithCrop2, nullptr);
     OH_Drawing_ImageFilterDestroy(imagefilter);
-    OH_Drawing_ImageFilterDestroy(imagefilterWithCrop);
+    OH_Drawing_ImageFilterDestroy(imagefilterWithCrop1);
+    OH_Drawing_ImageFilterDestroy(imagefilterWithCrop2);
 }
 
 /*
