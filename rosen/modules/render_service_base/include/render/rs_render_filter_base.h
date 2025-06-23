@@ -200,7 +200,7 @@ public:
     bool Marshalling(Parcel& parcel) override {return false;}
 
     virtual void SetGeometry(Drawing::Canvas& canvas, float geoWidth, float geoHeight);
-    Drawing::CanvasInfo GetFilterCanvasInfo() const
+    Drawing::CanvasInfo GetFilterCanvasInfo() const;
 
 protected:
     RSUIFilterType type_;
