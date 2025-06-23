@@ -58,6 +58,23 @@ extern "C" {
 OH_Drawing_ImageFilter* OH_Drawing_ImageFilterCreateBlur(float sigmaX, float sigmaY, OH_Drawing_TileMode,
     OH_Drawing_ImageFilter*);
 
+// todo modify
+/**
+ * @brief Creates an <b>OH_Drawing_ImageFilter</b> object that blurs its input by the separate x and y sigmas.
+ *
+ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
+ * @param sigmaX Indicates the Gaussian sigma value for blurring along the x axis.
+ * @param sigmaY Indicates the Gaussian sigma value for blurring along the y axis.
+ * @param OH_Drawing_TileMode Indicates the tile mode applied at edges.
+ * @param OH_Drawing_ImageFilter Indicates the input filter that is blurred, uses source bitmap if this is null.
+ * @param OH_Drawing_Rect Indicates the input filter that is blurred, uses source bitmap if this is null.
+ * @return Returns the pointer to the <b>OH_Drawing_ImageFilter</b> object created.
+ * @since 12
+ * @version 1.0
+ */
+OH_Drawing_ImageFilter* OH_Drawing_ImageFilterCreateBlurWithCrop(float sigmaX, float sigmaY, OH_Drawing_TileMode,
+    OH_Drawing_ImageFilter*, const OH_Drawing_Rect*);
+
 /**
  * @brief Creates an <b>OH_Drawing_ImageFilter</b> object that applies the color filter to the input.
  *
