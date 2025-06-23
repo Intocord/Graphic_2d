@@ -395,7 +395,7 @@ HWTEST_F(RSRectTest, IsInfinite001, TestSize.Level1)
 }
 
 /**
- * @tc.name: IsInNaN001
+ * @tc.name: IsNaN001
  * @tc.desc: test results of IsNaN
  * @tc.type: FUNC
  * @tc.require: issueI9MO8D
@@ -410,7 +410,7 @@ HWTEST_F(RSRectTest, IsNaN001, TestSize.Level1)
 }
 
 /**
- * @tc.name: IsInValid001
+ * @tc.name: IsValid001
  * @tc.desc: test results of IsValid
  * @tc.type: FUNC
  * @tc.require: issueI9MO8D

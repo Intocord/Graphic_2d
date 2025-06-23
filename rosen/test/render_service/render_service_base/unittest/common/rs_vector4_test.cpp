@@ -142,7 +142,7 @@ HWTEST_F(Vector4Test, IsNaN001, TestSize.Level1)
 }
 
 /**
- * @tc.name: IsInValid001
+ * @tc.name: IsValid001
  * @tc.desc: test results of IsValid
  * @tc.type: FUNC
  * @tc.require: issueI9MO8D
