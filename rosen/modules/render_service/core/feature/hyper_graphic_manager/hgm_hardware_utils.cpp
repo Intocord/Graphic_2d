@@ -27,9 +27,10 @@ constexpr int32_t MAX_SETRATE_RETRY_COUNT = 20;
 }
 void HgmHardwareUtils::RegisterChangeDssRefreshRateCb()
 {
-    auto changeDssRefreshRateCb = [this] (ScreenId screenId, uint32_t refreshRate, bool followPipeline) {
-        RSHardwareThread::Instance().PostTask([this, screenId, refreshRate, followPipeline] () {
-            ChangeDssRefreshRate(screenId, refreshRate, followPipeline);
+    auto changeDssRefreshRateCb =
+        [this] (ScreenId screenId, uint32_t refreshRate, bool followPipeline, int64_t vsyncId) {
+        RSHardwareThread::Instance().PostTask([this, screenId, refreshRate, followPipeline, vsyncId] () {
+            ChangeDssRefreshRate(screenId, refreshRate, followPipeline, vsyncId);
         });
     };
     HgmTaskHandleThread::Instance().PostTask([changeDssRefreshRateCb] () {
@@ -172,12 +173,13 @@ void HgmHardwareUtils::UpdateRefreshRateParam()
     }
 }
 
-void HgmHardwareUtils::ChangeDssRefreshRate(ScreenId screenId, uint32_t refreshRate, bool followPipeline)
+void HgmHardwareUtils::ChangeDssRefreshRate(
+    ScreenId screenId, uint32_t refreshRate, bool followPipeline, int64_t vsyncId)
 {
     if (followPipeline) {
         auto& hgmCore = OHOS::Rosen::HgmCore::Instance();
-        auto task = [this, screenId, refreshRate, vsyncId = refreshRateParam_.vsyncId] () {
-            if (vsyncId != refreshRateParam_.vsyncId || !HgmCore::Instance().IsSwitchDssEnable(screenId)) {
+        auto task = [this, screenId, refreshRate, vsyncId] () {
+            if (vsyncId < refreshRateParam_.vsyncId || !HgmCore::Instance().IsSwitchDssEnable(screenId)) {
                 return;
             }
             // switch hardware vsync

@@ -93,7 +93,7 @@ enum SupportASStatus : int32_t {
 
 class HgmFrameRateManager {
 public:
-    using ChangeDssRefreshRateCbType = std::function<void(ScreenId, uint32_t, bool)>;
+    using ChangeDssRefreshRateCbType = std::function<void(ScreenId, uint32_t, bool, int64_t)>;
     HgmFrameRateManager();
     ~HgmFrameRateManager() = default;
 
@@ -256,6 +256,7 @@ private:
     uint64_t lastPendingConstraintRelativeTime_ = 0;
     uint32_t lastPendingRefreshRate_ = 0;
     int64_t vsyncCountOfChangeGeneratorRate_ = -1; // default vsyncCount
+    std::atomic<int64_t> rsVsyncId_ = -1;
     std::atomic<bool> changeGeneratorRateValid_{ true };
     HgmSimpleTimer changeGeneratorRateValidTimer_;
     // if current game's self drawing node is on tree,default false

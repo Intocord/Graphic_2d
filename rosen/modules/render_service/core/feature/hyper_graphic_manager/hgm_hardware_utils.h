@@ -39,7 +39,7 @@ public:
     void RegisterChangeDssRefreshRateCb();
     void ExecuteSwitchRefreshRate(const std::shared_ptr<HdiOutput> output, uint32_t refreshRate);
     void PerformSetActiveMode(std::shared_ptr<HdiOutput> output, uint64_t timestamp, uint64_t constraintRelativeTime);
-    void ChangeDssRefreshRate(ScreenId screenId, uint32_t refreshRate, bool followPipeline);
+    void ChangeDssRefreshRate(ScreenId screenId, uint32_t refreshRate, bool followPipeline, int64_t vsyncId = -1);
     void UpdateRefreshRateParam();
     void SetScreenVBlankIdle(ScreenId screenId)
     {

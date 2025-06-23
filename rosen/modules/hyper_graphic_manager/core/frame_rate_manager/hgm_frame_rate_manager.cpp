@@ -277,6 +277,7 @@ void HgmFrameRateManager::ProcessPendingRefreshRate(
     uint64_t timestamp, int64_t vsyncId, uint32_t rsRate, bool isUiDvsyncOn)
 {
     std::lock_guard<std::mutex> lock(pendingMutex_);
+    rsVsyncId_.store(vsyncId);
     // ensure that vsync switching takes effect in this frame
     if (vsyncId < vsyncCountOfChangeGeneratorRate_) {
         return;
@@ -1569,13 +1570,13 @@ void HgmFrameRateManager::CheckRefreshRateChange(
         (frameRateChanged || (appOffsetChange && !CreateVSyncGenerator()->IsUiDvsyncOn()))) {
         HandleFrameRateChangeForLTPO(timestamp_.load(), followRs, frameRateChanged);
         if (needChangeDssRefreshRate && changeDssRefreshRateCb_ != nullptr) {
-            changeDssRefreshRateCb_(curScreenId_.load(), refreshRate, true);
+            changeDssRefreshRateCb_(curScreenId_.load(), refreshRate, true, rsVsyncId_);
         }
     } else {
         std::lock_guard<std::mutex> lock(pendingMutex_);
         pendingRefreshRate_ = std::make_shared<uint32_t>(currRefreshRate_);
         if (needChangeDssRefreshRate && changeDssRefreshRateCb_ != nullptr) {
-            changeDssRefreshRateCb_(curScreenId_.load(), refreshRate, true);
+            changeDssRefreshRateCb_(curScreenId_.load(), refreshRate, true, rsVsyncId_);
         }
         if (frameRateChanged) {
             softVSyncManager_.SetQosVSyncRate(currRefreshRate_, appFrameRateLinkers_);
