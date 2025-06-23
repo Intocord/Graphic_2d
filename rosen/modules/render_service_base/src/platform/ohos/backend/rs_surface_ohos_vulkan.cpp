@@ -321,7 +321,7 @@ bool RSSurfaceOhosVulkan::FlushFrame(std::unique_ptr<RSSurfaceFrame>& frame, uin
         RS_TRACE_NAME("Flush");
         RSTimer timer("Flush", 50); // 50ms
         surface.drawingSurface->Flush(&drawingFlushInfo);
-    } 
+    }
     {
         RS_TRACE_NAME("Submit");
         RSTimer timer("Submit", 50); // 50ms

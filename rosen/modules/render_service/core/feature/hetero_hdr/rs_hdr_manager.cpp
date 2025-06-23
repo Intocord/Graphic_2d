@@ -218,7 +218,7 @@ bool RSHdrManager::CheckWindowOwnership(uint32_t nodeId)
 
     if (ownedLeashWindowIdMap_.find(nodeId) != ownedLeashWindowIdMap_.end()) {
         auto ownedLeashWindowDrawable = std::static_pointer_cast<DrawableV2::RSSurfaceRenderNodeDrawable>(
-            DrawableV2::RSRenderNodeDrawableAdapter::GetDrawableById(ownedLeashWindowIdMap_[nodeId])); 
+            DrawableV2::RSRenderNodeDrawableAdapter::GetDrawableById(ownedLeashWindowIdMap_[nodeId]));
         if (ownedLeashWindowDrawable && IsHDRSurfaceNodeSkipped(ownedLeashWindowDrawable) &&
             pendingNodes.find(ownedLeashWindowIdMap_[nodeId]) == pendingNodes.end()) {
             RS_LOGE("DrawWithUIFirstCache and not rendered in UIFirst SubThread!");
