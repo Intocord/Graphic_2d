@@ -1,0 +1,259 @@
+diff --git a/rosen/modules/2d_graphics/drawing_ndk/drawing_utils/drawing_canvas_utils.cpp b/rosen/modules/2d_graphics/drawing_ndk/drawing_utils/drawing_canvas_utils.cpp
+index bd957049f05a9b10fe9dbb10b6fd627abb8397a5..f951e09e0acf0c204b8503f90ea9433bf2956e67 100644
+--- a/rosen/modules/2d_graphics/drawing_ndk/drawing_utils/drawing_canvas_utils.cpp
++++ b/rosen/modules/2d_graphics/drawing_ndk/drawing_utils/drawing_canvas_utils.cpp
+@@ -81,6 +81,30 @@ void DrawingCanvasUtils::DrawPixelMapRect(Drawing::Canvas* canvas, std::shared_p
+ #endif
+ }
+ 
++OH_Drawing_ErrorCode DrawingCanvasUtils::DrawPixelMapRectConstraint(Drawing::Canvas* canvas, std::shared_ptr<Media::PixelMap> pixelMap,
++    const Drawing::Rect* src, const Drawing::Rect* dst, const Drawing::SamplingOptions* sampling, const Drawing::SrcRectConstraint constraint)
++{
++#ifdef OHOS_PLATFORM
++    if (!canvas || !pixelMap || !dst) {
++        return OH_DRAWING_ERROR_INVALID_PARAMETER;
++    }
++    if (canvas->GetDrawingType() == Drawing::DrawingType::RECORDING) {
++        ExtendRecordingCanvas* canvas_ = reinterpret_cast<ExtendRecordingCanvas*>(canvas);
++        canvas_->DrawPixelMapRect(pixelMap,
++            src ? *src : Drawing::Rect(0, 0, pixelMap->GetWidth(), pixelMap->GetHeight()),
++            *dst, sampling ? *sampling : Drawing::SamplingOptions(), constraint);
++        return OH_DRAWING_SUCCESS;
++    }
++    std::shared_ptr<Drawing::Image> image = RSPixelMapUtil::ExtractDrawingImage(pixelMap);
++    if (!image) {
++        return OH_DRAWING_ERROR_INVALID_PARAMETER;
++    }
++    canvas->DrawImageRect(*image, src ? *src : Drawing::Rect(0, 0, pixelMap->GetWidth(), pixelMap->GetHeight()),
++        *dst, sampling ? *sampling : Drawing::SamplingOptions(), constraint);
++#endif
++    return OH_DRAWING_SUCCESS;
++}
++
+ void DrawingCanvasUtils::DrawRecordCmd(Drawing::Canvas* canvas,
+     const std::shared_ptr<Drawing::RecordCmd> recordCmd, bool canNesting)
+ {
+diff --git a/rosen/modules/2d_graphics/drawing_ndk/drawing_utils/drawing_canvas_utils.h b/rosen/modules/2d_graphics/drawing_ndk/drawing_utils/drawing_canvas_utils.h
+index fa551f41d7267052b48ddfb70791f32c6be8c28d..7c6545e84acad1e2025e87df4c265a02c52879a3 100644
+--- a/rosen/modules/2d_graphics/drawing_ndk/drawing_utils/drawing_canvas_utils.h
++++ b/rosen/modules/2d_graphics/drawing_ndk/drawing_utils/drawing_canvas_utils.h
+@@ -34,6 +34,9 @@ public:
+     static void DrawPixelMapRect(OHOS::Rosen::Drawing::Canvas* canvas, std::shared_ptr<OHOS::Media::PixelMap> pixelMap,
+         const OHOS::Rosen::Drawing::Rect* src, const OHOS::Rosen::Drawing::Rect* dst,
+         const OHOS::Rosen::Drawing::SamplingOptions* sampling);
++    static OH_Drawing_ErrorCode DrawPixelMapRectConstraint(OHOS::Rosen::Drawing::Canvas* canvas, std::shared_ptr<OHOS::Media::PixelMap> pixelMap,
++        const OHOS::Rosen::Drawing::Rect* src, const OHOS::Rosen::Drawing::Rect* dst,
++        const OHOS::Rosen::Drawing::SamplingOptions* sampling, const OHOS::Rosen::Drawing::SrcRectConstraint constraint);
+     static void DrawRecordCmd(OHOS::Rosen::Drawing::Canvas* canvas,
+         const std::shared_ptr<OHOS::Rosen::Drawing::RecordCmd> recordCmd, bool canNesting = false);
+     static bool ExtractDrawingBitmap(std::shared_ptr<OHOS::Media::PixelMap> pixelMap,
+diff --git a/rosen/modules/2d_graphics/drawing_ndk/include/drawing_canvas.h b/rosen/modules/2d_graphics/drawing_ndk/include/drawing_canvas.h
+index eac39804075943a2e4c70d4fb4816699df2065d7..bd8b3c22670bdbec2c0f668e28bd347718869864 100644
+--- a/rosen/modules/2d_graphics/drawing_ndk/include/drawing_canvas.h
++++ b/rosen/modules/2d_graphics/drawing_ndk/include/drawing_canvas.h
+@@ -268,6 +268,23 @@ OH_Drawing_ErrorCode OH_Drawing_CanvasDrawPixelMapNine(OH_Drawing_Canvas* canvas
+ void OH_Drawing_CanvasDrawPixelMapRect(OH_Drawing_Canvas*, OH_Drawing_PixelMap*, const OH_Drawing_Rect* src,
+     const OH_Drawing_Rect* dst, const OH_Drawing_SamplingOptions*);
+ 
++// todo modify
++/**
++ * @brief Draw the specified area of the Media::PixelMap to the specified area of the canvas.
++ *
++ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
++ * @param OH_Drawing_Canvas Indicates the pointer to an <b>OH_Drawing_Canvas</b> object.
++ * @param OH_Drawing_PixelMap Indicates the pointer to an <b>OH_Drawing_PixelMap</b> object.
++ * @param src the area of source pixelmap.
++ * @param dst the area of destination canvas.
++ * @param OH_Drawing_SamplingOptions the sampling mode.
++ * @since 12
++ * @version 1.0
++ */
++OH_Drawing_ErrorCode OH_Drawing_CanvasDrawPixelMapRectConstraint(OH_Drawing_Canvas*, OH_Drawing_PixelMap*,
++    const OH_Drawing_Rect* src, const OH_Drawing_Rect* dst, const OH_Drawing_SamplingOptions*,
++    OH_Drawing_SrcRectConstraint);
++
+ /**
+  * @brief Fills clipped canvas area with brush.
+  *
+diff --git a/rosen/modules/2d_graphics/drawing_ndk/include/drawing_image_filter.h b/rosen/modules/2d_graphics/drawing_ndk/include/drawing_image_filter.h
+index 8cfd09cb73caea530ade96ad39a32bf3ac40f0aa..7f0313f892c6b449bcb8c94e07cc41caaf5ef78d 100644
+--- a/rosen/modules/2d_graphics/drawing_ndk/include/drawing_image_filter.h
++++ b/rosen/modules/2d_graphics/drawing_ndk/include/drawing_image_filter.h
+@@ -58,6 +58,23 @@ extern "C" {
+ OH_Drawing_ImageFilter* OH_Drawing_ImageFilterCreateBlur(float sigmaX, float sigmaY, OH_Drawing_TileMode,
+     OH_Drawing_ImageFilter*);
+ 
++// todo modify
++/**
++ * @brief Creates an <b>OH_Drawing_ImageFilter</b> object that blurs its input by the separate x and y sigmas.
++ *
++ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
++ * @param sigmaX Indicates the Gaussian sigma value for blurring along the x axis.
++ * @param sigmaY Indicates the Gaussian sigma value for blurring along the y axis.
++ * @param OH_Drawing_TileMode Indicates the tile mode applied at edges.
++ * @param OH_Drawing_ImageFilter Indicates the input filter that is blurred, uses source bitmap if this is null.
++ * @param OH_Drawing_Rect Indicates the input filter that is blurred, uses source bitmap if this is null.
++ * @return Returns the pointer to the <b>OH_Drawing_ImageFilter</b> object created.
++ * @since 12
++ * @version 1.0
++ */
++OH_Drawing_ImageFilter* OH_Drawing_ImageFilterCreateBlurWithCrop(float sigmaX, float sigmaY, OH_Drawing_TileMode,
++    OH_Drawing_ImageFilter*, const OH_Drawing_Rect*);
++
+ /**
+  * @brief Creates an <b>OH_Drawing_ImageFilter</b> object that applies the color filter to the input.
+  *
+diff --git a/rosen/modules/2d_graphics/drawing_ndk/include/drawing_sampling_options.h b/rosen/modules/2d_graphics/drawing_ndk/include/drawing_sampling_options.h
+index d29649408b93d0dc8f84d1b438ead95876b22826..449cf54919c107f59cf33e6599a82459503d1b7c 100644
+--- a/rosen/modules/2d_graphics/drawing_ndk/include/drawing_sampling_options.h
++++ b/rosen/modules/2d_graphics/drawing_ndk/include/drawing_sampling_options.h
+@@ -83,6 +83,18 @@ typedef enum {
+  */
+ OH_Drawing_SamplingOptions* OH_Drawing_SamplingOptionsCreate(OH_Drawing_FilterMode, OH_Drawing_MipmapMode);
+ 
++// todo modify
++/**
++ * @brief Creates an <b>OH_Drawing_SamplingOptions</b> copy object.
++ *
++ * @syscap SystemCapability.Graphic.Graphic2D.NativeDrawing
++ * @param OH_Drawing_SamplingOptions sIndicates the pointer to an <b>OH_Drawing_SamplingOptions</b> object.
++ * @return Returns the pointer to the <b>OH_Drawing_SamplingOptions</b> object created.
++ * @since 12
++ * @version 1.0
++ */
++OH_Drawing_SamplingOptions* OH_Drawing_SamplingOptionsCopy(OH_Drawing_SamplingOptions*);
++
+ /**
+  * @brief Destroys an <b>OH_Drawing_SamplingOptions</b> object and reclaims the memory occupied by the object.
+  *
+diff --git a/rosen/modules/2d_graphics/drawing_ndk/src/drawing_canvas.cpp b/rosen/modules/2d_graphics/drawing_ndk/src/drawing_canvas.cpp
+index 47c78c780b0b77fbc916b2e6d53b69b101fe86b2..afa0d338069a17a8ee5d2945626aec13acb44858 100644
+--- a/rosen/modules/2d_graphics/drawing_ndk/src/drawing_canvas.cpp
++++ b/rosen/modules/2d_graphics/drawing_ndk/src/drawing_canvas.cpp
+@@ -547,6 +547,41 @@ void OH_Drawing_CanvasDrawPixelMapRect(OH_Drawing_Canvas* cCanvas, OH_Drawing_Pi
+ #endif
+ }
+ 
++OH_Drawing_ErrorCode OH_Drawing_CanvasDrawPixelMapRectConstraint(OH_Drawing_Canvas* cCanvas, 
++    OH_Drawing_PixelMap* pixelMap, const OH_Drawing_Rect* src, const OH_Drawing_Rect* dst,
++    const OH_Drawing_SamplingOptions* cSampingOptions, OH_Drawing_SrcRectConstraint cConstraint)
++{
++    #ifdef OHOS_PLATFORM
++    Canvas* canvas = CastToCanvas(cCanvas);
++    if (canvas == nullptr || pixelMap == nullptr || dst == nullptr) {
++        return OH_DRAWING_ERROR_INVALID_PARAMETER;
++    }
++    std::shared_ptr<Media::PixelMap> p = nullptr;
++    switch (NativePixelMapManager::GetInstance().GetNativePixelMapType(pixelMap)) {
++        case NativePixelMapType::OBJECT_FROM_C:
++            if (pixelMap) {
++                p = reinterpret_cast<OH_PixelmapNative*>(pixelMap)->GetInnerPixelmap();
++            }
++            break;
++        case NativePixelMapType::OBJECT_FROM_JS:
++            p = Media::PixelMapNative_GetPixelMap(reinterpret_cast<NativePixelMap_*>(pixelMap));
++            break;
++        default:
++            break;
++    }
++    OH_Drawing_ErrorCode errorCode = DrawingCanvasUtils::DrawPixelMapRectConstraint(CastToCanvas(cCanvas), p,
++        reinterpret_cast<const Drawing::Rect*>(src), reinterpret_cast<const Drawing::Rect*>(dst),
++        reinterpret_cast<const Drawing::SamplingOptions*>(cSampingOptions), static_cast<SrcRectConstraint>(cConstraint));
++    auto iter = g_canvasMap.find(cCanvas);
++    if (iter != g_canvasMap.end() && iter->second != nullptr) {
++        iter->second->MarkDirty();
++    }
++    return errorCode;
++    #else
++        return OH_DRAWING_SUCCESS;
++    #endif
++}
++
+ void OH_Drawing_CanvasDrawBitmapRect(OH_Drawing_Canvas* cCanvas, const OH_Drawing_Bitmap* cBitmap,
+     const OH_Drawing_Rect* src, const OH_Drawing_Rect* dst, const OH_Drawing_SamplingOptions* cSampling)
+ {
+diff --git a/rosen/modules/2d_graphics/drawing_ndk/src/drawing_image_filter.cpp b/rosen/modules/2d_graphics/drawing_ndk/src/drawing_image_filter.cpp
+index 1a872b38643b49005dc2e03e037d1e9e9866065f..8751e09f0a38619e9b183ff179bad09ed8d6849f 100644
+--- a/rosen/modules/2d_graphics/drawing_ndk/src/drawing_image_filter.cpp
++++ b/rosen/modules/2d_graphics/drawing_ndk/src/drawing_image_filter.cpp
+@@ -19,11 +19,17 @@
+ #include "drawing_helper.h"
+ 
+ #include "effect/image_filter.h"
++#include "utils/rect.h"
+ 
+ using namespace OHOS;
+ using namespace Rosen;
+ using namespace Drawing;
+ 
++static const Rect& CatsToRect(const OH_Drawing_Rect& cRect)
++{
++    return reinterpret_cast<const Rect&>(cRect);
++}
++
+ OH_Drawing_ImageFilter* OH_Drawing_ImageFilterCreateBlur(float sigmaX, float sigmaY, OH_Drawing_TileMode cTileMode,
+     OH_Drawing_ImageFilter* input)
+ {
+@@ -41,6 +47,29 @@ OH_Drawing_ImageFilter* OH_Drawing_ImageFilterCreateBlur(float sigmaX, float sig
+     return Helper::CastTo<NativeHandle<ImageFilter>*, OH_Drawing_ImageFilter*>(imageFilterHandle);
+ }
+ 
++OH_Drawing_ImageFilter* OH_Drawing_ImageFilterCreateBlurWithCrop(float sigmaX, float sigmaY, OH_Drawing_TileMode cTileMode,
++    OH_Drawing_ImageFilter* input, const OH_Drawing_Rect* rect)
++{
++    NativeHandle<ImageFilter>* inputHandle = nullptr;
++    if (input) {
++        inputHandle = Helper::CastTo<OH_Drawing_ImageFilter*, NativeHandle<ImageFilter>*>(input);
++    }
++    NativeHandle<ImageFilter>* imageFilterHandle = new NativeHandle<ImageFilter>;
++    if (rect == nullptr) {
++        imageFilterHandle->value = ImageFilter::CreateBlurImageFilter(sigmaX, sigmaY, static_cast<TileMode>(cTileMode),
++            inputHandle ? inputHandle->value : nullptr, ImageBlurType::GAUSS);
++    } else {
++        imageFilterHandle->value = ImageFilter::CreateBlurImageFilter(sigmaX, sigmaY, static_cast<TileMode>(cTileMode),
++            inputHandle ? inputHandle->value : nullptr, ImageBlurType::GAUSS, CatsToRect(*rect));
++    }
++    
++    if (imageFilterHandle->value == nullptr) {
++        delete imageFilterHandle;
++        return nullptr;
++    }
++    return Helper::CastTo<NativeHandle<ImageFilter>*, OH_Drawing_ImageFilter*>(imageFilterHandle);
++}
++
+ OH_Drawing_ImageFilter* OH_Drawing_ImageFilterCreateFromColorFilter(
+     OH_Drawing_ColorFilter* cf, OH_Drawing_ImageFilter* input)
+ {
+diff --git a/rosen/modules/2d_graphics/drawing_ndk/src/drawing_sampling_options.cpp b/rosen/modules/2d_graphics/drawing_ndk/src/drawing_sampling_options.cpp
+index 59da1b4ef8d4924c38b5fcd04c34c8dd1cbbbec2..d27aab7f1b7ff60bfe11f22b228e063601b972d7 100644
+--- a/rosen/modules/2d_graphics/drawing_ndk/src/drawing_sampling_options.cpp
++++ b/rosen/modules/2d_graphics/drawing_ndk/src/drawing_sampling_options.cpp
+@@ -35,6 +35,16 @@ OH_Drawing_SamplingOptions* OH_Drawing_SamplingOptionsCreate(OH_Drawing_FilterMo
+     return (OH_Drawing_SamplingOptions*)new SamplingOptions(static_cast<FilterMode>(fm), static_cast<MipmapMode>(mm));
+ }
+ 
++OH_Drawing_SamplingOptions* OH_Drawing_SamplingOptionsCopy(OH_Drawing_SamplingOptions* src)
++{
++    SamplingOptions* sampleOptions = CastToSamplingOptions(src);
++    if (sampleOptions == nullptr) {
++        g_drawingErrorCode = OH_DRAWING_ERROR_INVALID_PARAMETER;
++        return nullptr;
++    }
++    return (OH_Drawing_SamplingOptions*)new SamplingOptions(*sampleOptions);
++}
++
+ void OH_Drawing_SamplingOptionsDestroy(OH_Drawing_SamplingOptions* cSamplingOptions)
+ {
+     if (!cSamplingOptions) {
+diff --git a/rosen/modules/2d_graphics/include/utils/sampling_options.h b/rosen/modules/2d_graphics/include/utils/sampling_options.h
+index 5a582a474ea28eff154de88fd6a9858c54de1634..3a16cfeb8b9154db950178f813900b38b08c1548 100644
+--- a/rosen/modules/2d_graphics/include/utils/sampling_options.h
++++ b/rosen/modules/2d_graphics/include/utils/sampling_options.h
+@@ -60,6 +60,7 @@ public:
+     inline explicit SamplingOptions(FilterMode fm) noexcept;
+     inline SamplingOptions(FilterMode fm, MipmapMode mm) noexcept;
+     inline explicit SamplingOptions(const CubicResampler& c) noexcept;
++    inline SamplingOptions(const SamplingOptions& other) noexcept = default;
+ 
+     inline ~SamplingOptions() {}
+ 

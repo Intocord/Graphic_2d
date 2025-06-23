@@ -49,6 +49,27 @@ void NativeDrawingSamplingOptionsTest001(const uint8_t* data, size_t size)
 
     OH_Drawing_SamplingOptionsDestroy(samplingOptions);
 }
+
+void NativeDrawingSamplingOptionsTest002(const uint8_t* data, size_t size)
+{
+    if (data == nullptr || size < DATA_MIN_SIZE) {
+        return;
+    }
+    g_data = data;
+    g_size = size;
+    g_pos = 0;
+
+    uint32_t filterMode = GetObject<uint32_t>();
+    uint32_t mipMapMode = GetObject<uint32_t>();
+
+    OH_Drawing_SamplingOptions* samplingOptions = OH_Drawing_SamplingOptionsCreate(
+        static_cast<OH_Drawing_FilterMode>(filterMode % SAMPLING_OPTIONS_FILTER_MODE_ENUM_SIZE),
+        static_cast<OH_Drawing_MipmapMode>(mipMapMode % SAMPLING_OPTIONS_MIPMAP_MODE_ENUM_SIZE));
+    OH_Drawing_SamplingOptions* samplingOptionsCopy = OH_Drawing_SamplingOptionsCopy(samplingOptions);
+
+    OH_Drawing_SamplingOptionsDestroy(samplingOptions);
+    OH_Drawing_SamplingOptionsDestroy(samplingOptionsCopy);
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
