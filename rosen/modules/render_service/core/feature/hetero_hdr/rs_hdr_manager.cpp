@@ -259,8 +259,10 @@ bool RSHdrManager::PrepareAndSubmitHdrTask(
 
     GetFixDstRectStatus((pendingNodes.find(ownedLeashWindowIdMap_[nodeId]) != pendingNodes.end()),
         surfaceParams, dst_, isFixedDstBuffer_);
-    
+    //isFixedDstBuffer is true when hpae and GPU are used separately for scaling
     if (isFixedDstBuffer_ || srcRect.w == 0 || srcRect.h == 0) {
+        //this condition, crop and scale need to be handle by gpu, so the output of hpae shulde 
+        // be full size and the input of the video should also be full size
         src = {0, 0, srcBuffer->GetSurfaceBufferWidth(), srcBuffer->GetSurfaceBufferHeight()};
     }
 
