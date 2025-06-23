@@ -128,6 +128,34 @@ HWTEST_F(Vector4Test, IsInfinite001, TestSize.Level1)
 }
 
 /**
+ * @tc.name: IsInNaN001
+ * @tc.desc: test results of IsNaN
+ * @tc.type: FUNC
+ * @tc.require: issueI9MO8D
+ */
+HWTEST_F(Vector4Test, IsNaN001, TestSize.Level1)
+{
+    double num = 3.1415926; // for test
+    Vector4d vector(num, num, num, num); // for test
+    vector.data_[0] = std::nan("");
+    EXPECT_TRUE(vector.IsNaN());
+}
+
+/**
+ * @tc.name: IsValid001
+ * @tc.desc: test results of IsValid
+ * @tc.type: FUNC
+ * @tc.require: issueI9MO8D
+ */
+HWTEST_F(Vector4Test, IsValid001, TestSize.Level1)
+{
+    double num = 3.1415926; // for test
+    Vector4d vector(num, num, num, num); // for test
+    vector.data_[0] = std::nan("");
+    EXPECT_FALSE(vector.IsValid());
+}
+
+/**
  * @tc.name: IsIdentity001
  * @tc.desc: test results of IsIdentity
  * @tc.type: FUNC

@@ -378,4 +378,49 @@ HWTEST_F(RSRectTest, Inset001, TestSize.Level1)
     EXPECT_EQ(rrect1.rect_.GetWidth(), 8.f); // 8.f is width_ - (width.x_ + width.y_)
     EXPECT_NE(rrect1.radius_[0], rrect.radius_[0]);
 }
+
+/**
+ * @tc.name: IsInfinite001
+ * @tc.desc: test results of IsInfinite
+ * @tc.type: FUNC
+ * @tc.require: issueI9MO8D
+ */
+HWTEST_F(RSRectTest, IsInfinite001, TestSize.Level1)
+{
+    float num = 3.1415926; // for test
+    RectF rect;
+    rect.SetAll(num, num, num, num); // for test
+    rect.data_[0] = std::numeric_limits<float>::infinity();
+    EXPECT_TRUE(rect.IsInfinite());
+}
+
+/**
+ * @tc.name: IsNaN001
+ * @tc.desc: test results of IsNaN
+ * @tc.type: FUNC
+ * @tc.require: issueI9MO8D
+ */
+HWTEST_F(RSRectTest, IsNaN001, TestSize.Level1)
+{
+    float num = 3.1415926; // for test
+    RectF rect;
+    rect.SetAll(num, num, num, num); // for test
+    rect.data_[0] = std::nan("");
+    EXPECT_TRUE(rect.IsNaN());
+}
+
+/**
+ * @tc.name: IsValid001
+ * @tc.desc: test results of IsValid
+ * @tc.type: FUNC
+ * @tc.require: issueI9MO8D
+ */
+HWTEST_F(RSRectTest, IsValid001, TestSize.Level1)
+{
+    float num = 3.1415926; // for test
+    RectF rect;
+    rect.SetAll(num, num, num, num); // for test
+    rect.data_[0] = std::numeric_limits<float>::infinity();
+    EXPECT_FALSE(rect.IsValid());
+}
 } // namespace OHOS::Rosen
