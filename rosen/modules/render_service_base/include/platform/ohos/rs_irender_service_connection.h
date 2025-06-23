@@ -29,6 +29,7 @@
 #include "ipc_callbacks/rs_iself_drawing_node_rect_change_callback.h"
 #include "ipc_callbacks/rs_isurface_occlusion_change_callback.h"
 #include "ipc_callbacks/rs_surface_buffer_callback.h"
+#include "ipc_callbacks/rs_transaction_callback.h"
 #include "ipc_callbacks/rs_iframe_rate_linker_expected_fps_update_callback.h"
 #include "ipc_callbacks/screen_change_callback.h"
 #include "ipc_callbacks/surface_capture_callback.h"
@@ -48,6 +49,7 @@
 #include "ipc_callbacks/rs_iocclusion_change_callback.h"
 #include "ipc_callbacks/rs_iuiextension_callback.h"
 #include "vsync_iconnection_token.h"
+#include "transaction/transaction.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -66,6 +68,8 @@ public:
 
     virtual ErrCode CreateNode(const RSSurfaceRenderNodeConfig& config, bool& success) = 0;
     virtual ErrCode CreateNode(const RSDisplayNodeConfig& displayNodeConfig, NodeId nodeId, bool& success) = 0;
+    virtual int32_t CreateNodeAndTransactionManager(const RSSurfaceRenderNodeConfig& config, bool unobscured,
+        uint64_t surfaceUniqueId, uint32_t surfaceQueueSize, sptr<RSITransactionCallback> callback) = 0;
     virtual ErrCode CreateNodeAndSurface(const RSSurfaceRenderNodeConfig& config, sptr<Surface>& sfc,
         bool unobscured = false) = 0;
 
@@ -79,6 +83,9 @@ public:
 
     virtual ErrCode CreatePixelMapFromSurface(sptr<Surface> surface,
         const Rect &srcRect, std::shared_ptr<Media::PixelMap> &pixelMap) = 0;
+
+    virtual ErrCode CreatePixelMapFromSurfaceBuffer(
+        sptr<SurfaceBuffer> buffer, const Rect& srcRect, std::shared_ptr<Media::PixelMap>& pixelMap) = 0;
 
     virtual ErrCode SetFocusAppInfo(const FocusAppInfo& info, int32_t& repCode) = 0;
 
@@ -435,6 +442,14 @@ public:
     virtual ErrCode GetBehindWindowFilterEnabled(bool& enabled) = 0;
 
     virtual int32_t GetPidGpuMemoryInMB(pid_t pid, float &gpuMemInMB) = 0;
+
+    virtual int32_t QueueTransaction(NodeId id, const RSTransactionConfig& config) = 0;
+    virtual int32_t OnTunnelHandleChange(NodeId id, const sptr<SurfaceTunnelHandle>& handle) = 0;
+    virtual int32_t OnGoBackground(NodeId id) = 0;
+    virtual int32_t OnCleanCache(NodeId id) = 0;
+    virtual int32_t OnTransformChange(NodeId id) = 0;
+    virtual int32_t OnDeleteBuffer(NodeId id, uint32_t bufferSeqNum, bool isForUniRedraw) = 0;
+    virtual int32_t UpdateTransactionConfig(NodeId id, const RSTransactionManagerConfig& config) = 0;
 };
 } // namespace Rosen
 } // namespace OHOS
