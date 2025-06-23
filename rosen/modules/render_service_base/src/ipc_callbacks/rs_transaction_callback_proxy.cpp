@@ -24,7 +24,7 @@ RSTransactionCallbackProxy::RSTransactionCallbackProxy(const sptr<IRemoteObject>
     : IRemoteProxy<RSITransactionCallback>(impl)
 {
 }
-
+// test
 GSError RSTransactionCallbackProxy::OnCompleted(const OnCompletedRet& ret)
 {
     MessageParcel data;
