@@ -117,6 +117,8 @@ ohos_shared_library("text_napi_impl") {
     "hilog:libhilog",
     "napi:ace_napi",
     "resource_management:global_resmgr",
+    "window_manager:sms",
+    "form_fwk:form_manager",
   ]
 
   if (!defined(defines)) {
