@@ -316,7 +316,7 @@ bool RSSurfaceOhosVulkan::FlushFrame(std::unique_ptr<RSSurfaceFrame>& frame, uin
     drawingFlushInfo.finishedProc = [](void *context) {
         RsVulkanInterface::CallbackSemaphoreInfo::DestroyCallbackRefsFrom2DEngine(context);
     };
-    drawingFlushInfo.finishedContext = callbackInfo; 
+    drawingFlushInfo.finishedContext = callbackInfo;
     {
         RS_TRACE_NAME("Flush");
         RSTimer timer("Flush", 50); // 50ms
@@ -327,7 +327,7 @@ bool RSSurfaceOhosVulkan::FlushFrame(std::unique_ptr<RSSurfaceFrame>& frame, uin
         RSTimer timer("Submit", 50); // 50ms
         mSkContext->Submit();
         mSkContext->EndFrame();
-    } 
+    }
     std::vector<uint64_t> frameIdVec = RSHDRPatternManager::Instance().MHCGetFrameIdForGpuTask();
     for (auto frameId : frameIdVec) {
         RSHDRVulkanTask::SubmitWaitEventToGPU(frameId);
