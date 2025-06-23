@@ -170,7 +170,6 @@ private:
     void ResetLayerStatusLocked();
     void ReorderLayerInfoLocked(std::vector<LayerDumpInfo> &dumpLayerInfos) const;
     void UpdatePrevLayerInfoLocked();
-    void ReleaseSurfaceBuffer(sptr<SyncFence>& releaseFence);
     void RecordCompositionTime(int64_t timeStamp);
     inline bool CheckFbSurface();
     bool CheckAndUpdateClientBufferCahce(sptr<SurfaceBuffer> buffer, uint32_t& index);

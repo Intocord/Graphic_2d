@@ -25,6 +25,7 @@
 #include "platform/common/rs_system_properties.h"
 #ifndef ROSEN_CROSS_PLATFORM
 #include <iconsumer_surface.h>
+#include "transaction/transaction.h"
 #include <surface.h>
 #include "sync_fence.h"
 #endif
@@ -69,6 +70,7 @@ public:
             acquireFence = SyncFence::InvalidFence();
             releaseFence = SyncFence::InvalidFence();
             damageRect = Rect {0, 0, 0, 0};
+            transaction = nullptr;
 #endif
             timestamp = 0;
         }
@@ -79,6 +81,7 @@ public:
         Rect damageRect = {0, 0, 0, 0};
         OnDeleteBufferFunc bufferDeleteCb_ = nullptr;
         uint32_t seqNum = 0;
+        sptr<Transaction> transaction = nullptr;
 #endif
         int64_t timestamp = 0;
     };
@@ -106,6 +109,13 @@ public:
     sptr<IConsumerSurface> GetConsumer() const
     {
         return consumer_;
+    }
+
+    void SetTransactionManager(sptr<RSTransactionManager> transactionManager);
+
+    sptr<RSTransactionManager> GetTransactionManager() const
+    {
+        return transactionManager_;
     }
 
     void SetHoldBuffer(std::shared_ptr<SurfaceBufferEntry> buffer)
@@ -235,6 +245,9 @@ public:
 
     int32_t GetAvailableBufferCount() const
     {
+        if (transactionManager_ != nullptr) {
+            return static_cast<int32_t>(transactionManager_->GetAvailableBufferCount());
+        }
         return bufferAvailableCount_;
     }
 
@@ -340,6 +353,7 @@ private:
     bool bufferTransformTypeChanged_ = false;
     uint32_t sourceType_ = 0;
     std::shared_ptr<SurfaceBufferEntry> holdBuffer_ = nullptr;
+    sptr<RSTransactionManager> transactionManager_ = nullptr;
 };
 }
 }
