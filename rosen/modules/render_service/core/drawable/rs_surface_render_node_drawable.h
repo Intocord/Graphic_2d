@@ -32,7 +32,6 @@
 #include "pipeline/rs_surface_render_node.h"
 #include "feature/hetero_hdr/rs_hdr_buffer_layer.h"
 #include "feature/hetero_hdr/rs_hetero_hdr_util.h"
-#include "feature/hwc/rs_uni_hwc_prevalidate_util.h"
 #include "feature/uifirst/rs_draw_window_cache.h"
 #include "feature/uifirst/rs_sub_thread_cache.h"
  
