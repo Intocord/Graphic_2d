@@ -42,10 +42,10 @@ typedef enum VkSemaphoreExtTypeHUAWEI {
 }VkSemaphoreExtTypeHUAWEI;
 
 typedef struct VkSemaphoreExtTypeCreateInfoHUAWEI {
-    VkStructureTypeHUAWEI    sType;
-    const void*              pNext;
-    VkSemaphoreExtTypeHUAWEI semaphoreExtType;
-    uint32_t                 eventId;
+    OHOS::Rosen::VkStructureTypeHUAWEI sType;
+    const void*                        pNext;
+    VkSemaphoreExtTypeHUAWEI           semaphoreExtType;
+    uint32_t                           eventId;
 }VkSemaphoreExtTypeCreateInfoHUAWEI;
 
 #ifdef USE_M133_SKIA
