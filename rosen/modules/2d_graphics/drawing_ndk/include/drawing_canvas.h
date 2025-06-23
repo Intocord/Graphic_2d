@@ -278,6 +278,10 @@ void OH_Drawing_CanvasDrawPixelMapRect(OH_Drawing_Canvas*, OH_Drawing_PixelMap*,
  * @param dst the area of destination canvas.
  * @param OH_Drawing_SamplingOptions the sampling mode.
  * @param OH_Drawing_SrcRectConstraint Constraint type.
+ * @return Returns the error code.
+ *         Returns {@link OH_DRAWING_SUCCESS} if the operation is successful.
+ *         Returns {@link OH_DRAWING_ERROR_INVALID_PARAMETER} if any of canvas, pixelMap
+ *                 and dst is nullptr.
  * @since 20
  * @version 1.0
  */

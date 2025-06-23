@@ -23,6 +23,7 @@
 #include "drawing_color_filter.h"
 #include "drawing_color.h"
 #include "drawing_image_filter.h"
+#include "drawing_rect.h"
 
 
 namespace OHOS {
@@ -123,9 +124,9 @@ void NativeImageFilterTest003(const uint8_t* data, size_t size)
     float sigmaX = GetObject<float>();
     float sigmaY = GetObject<float>();
     uint32_t tileMode = GetObject<uint32_t>();
-    OH_Drawing_ImageFilter* inputFilter1 = OH_Drawing_ImageFilterCreateBlur(
+    OH_Drawing_ImageFilter* inputFilter1 = OH_Drawing_ImageFilterCreateBlurWithCrop(
         sigmaX, sigmaY, static_cast<OH_Drawing_TileMode>(tileMode % TILE_MODE_ENUM_SIZE), nullptr, rect);
-    OH_Drawing_ImageFilter* inputFilter2 = OH_Drawing_ImageFilterCreateBlur(
+    OH_Drawing_ImageFilter* inputFilter2 = OH_Drawing_ImageFilterCreateBlurWithCrop(
         sigmaX, sigmaY, static_cast<OH_Drawing_TileMode>(tileMode % TILE_MODE_ENUM_SIZE), nullptr, nullptr);
     
     OH_Drawing_ImageFilterDestroy(inputFilter1);
