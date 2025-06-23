@@ -1142,11 +1142,14 @@ void RsSubThreadCache::DrawBehindWindowBeforeCache(RSPaintFilterCanvas& canvas,
         return;
     }
     filter->PreProcess(imageSnapshot);
-    Drawing::Rect srcRect = Drawing::Rect(0, 0, imageSnapshot->GetWidth(), imageSnapshot->GetHeight());
-    Drawing::Rect dstRect = imageRect;
+    Drawing::DrawImageRectParams params;
+    params.canvasInfo.srcRect = Drawing::Rect(0, 0, imageSnapshot->GetWidth(), imageSnapshot->GetHeight());
+    params.canvasInfo.dstRect = imageRect;
     canvas.ResetMatrix();
-    filter->DrawImageRect(canvas, imageSnapshot, srcRect, dstRect);
+    filter->DrawImageRect(canvas, imageSnapshot, params);
     filter->PostProcess(canvas);
+    ROSEN_LOGE("wanshuo RSDrawingFilter::DrawBehindWindowBeforeCache 111");
+    
     RS_TRACE_NAME_FMT("RsSubThreadCache::DrawBehindWindowBeforeCache imageRect:%s", imageRect.ToString().c_str());
 }
 } // namespace OHOS::Rosen

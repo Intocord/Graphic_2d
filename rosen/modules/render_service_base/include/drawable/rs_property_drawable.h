@@ -30,7 +30,9 @@ class RSRenderNode;
 class RSFilter;
 class RSFilterCacheManager;
 class ExtendRecordingCanvas;
-
+namespace Drawing {
+struct DrawImageRectParams;
+}
 namespace DrawableV2 {
 class RSPropertyDrawable : public RSDrawable {
 public:
@@ -176,6 +178,10 @@ protected:
     std::unique_ptr<RSFilterCacheManager> cacheManager_;
     RectI drawBehindWindowRegion_;
     RectI stagingDrawBehindWindowRegion_;
+
+private:
+    void CalculateDrawImageRectParams(
+        const Drawing::Canvas* canvas, const Drawing::Rect* rect, Drawing::DrawImageRectParams& params) const;
 };
 } // namespace DrawableV2
 } // namespace OHOS::Rosen
