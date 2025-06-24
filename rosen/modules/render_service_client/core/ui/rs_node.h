@@ -86,6 +86,8 @@ enum class CancelAnimationStatus;
 namespace ModifierNG {
 class RSModifier;
 class RSCustomModifier;
+class RSForegroundFilterModifier;
+class RSBackgroundFilterModifier;
 enum class RSModifierType : uint16_t;
 }
 /**
@@ -139,6 +141,8 @@ public:
      *              If the index is -1 (default), the child is added to the end.
      */
     virtual void AddChild(SharedPtr child, int index = -1);
+
+    bool AddCompositeNodeChild(SharedPtr node, int index);
 
     /**
      * @brief Moves a child node to a new index within the current node.
@@ -1363,9 +1367,15 @@ public:
      * @brief Sets whether a shadow mask should be applied to this node.
      *
      * @param shadowMask Indicates whether to enable (true) or disable (false) the shadow mask.
-     * @param strategy Indicates the strategy of the shadow mask, default MASK_NONE.
      */
-    void SetShadowMask(bool shadowMask, SHADOW_MASK_STRATEGY strategy = SHADOW_MASK_STRATEGY::MASK_NONE);
+    void SetShadowMask(bool shadowMask);
+
+        /**
+     * @brief Sets the strategy of the shadow mask.
+     *
+     * @param strategy Indicates the strategy of the shadow mask.
+     */
+    void SetShadowMaskStrategy(SHADOW_MASK_STRATEGY strategy);
 
     /**
      * @brief Sets whether the shadow should be filled.
@@ -1901,6 +1911,29 @@ private:
      */
     template<typename ModifierType, auto Setter, typename T>
     void SetPropertyNG(T value);
+
+    /**
+     * @brief Sets a property value for a specific modifier.
+     *
+     * If property already exists, it will be updated.
+     * If property does not exist, it will be created.
+     *
+     * @param value The value to assign to the property.
+     * @param animatable The property is animatable or not.
+     */
+    template<typename ModifierType, auto Setter, typename T>
+    void SetPropertyNG(T value, bool animatable);
+
+    /**
+     * @brief Sets a UIFilter property value for a specific modifier.
+     *
+     * If property already exists, it will be updated.
+     * If property does not exist, it will be created.
+     *
+     * @param value The value to assign to the property.
+     */
+    template<typename ModifierType, auto Setter, typename T>
+    void SetUIFilterPropertyNG(T value);
 #else
     /**
      * @brief Sets a property value for a specific modifier.
@@ -1969,6 +2002,7 @@ private:
     void DettachProperty(PropertyId id);
     void AttachModifierProperties(const std::shared_ptr<ModifierNG::RSModifier>& modifier);
     void DetachModifierProperties(const std::shared_ptr<ModifierNG::RSModifier>& modifier);
+    void DetachUIFilterProperties(const std::shared_ptr<ModifierNG::RSModifier>& modifier);
 
     /**
      * @brief Clears all modifiers associated with this node.
@@ -2049,6 +2083,8 @@ private:
     friend class RSExtendedModifier;
     friend class RSCurveAnimation;
     friend class RSAnimation;
+    friend class ModifierNG::RSForegroundFilterModifier;
+    friend class ModifierNG::RSBackgroundFilterModifier;
     template<typename T>
     friend class RSProperty;
     template<typename T>

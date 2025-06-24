@@ -264,6 +264,9 @@ ohos_source_set("render_service_base_src") {
     "src/property/rs_properties_painter.cpp",
     "src/property/rs_property_trace.cpp",
 
+    #effect
+    "src/effect/rs_render_filter_base.cpp",
+
     #render
     "src/render/rs_attraction_effect_filter.cpp",
     "src/render/rs_bezier_warp_filter.cpp",
@@ -378,6 +381,14 @@ ohos_source_set("render_service_base_src") {
     #dirty_region
     "src/dirty_region/rs_filter_dirty_collector.cpp",
   ]
+  if (!build_ohos_sdk && !is_arkui_x) {
+    sources += [
+      "src/ipc_callbacks/rs_transaction_callback.cpp",
+      "src/ipc_callbacks/rs_transaction_callback_proxy.cpp",
+      "src/ipc_callbacks/rs_transaction_callback_stub.cpp",
+      "src/transaction/transaction.cpp",
+    ]
+  }
 
   if (rs_enable_gpu) {
     sources += [

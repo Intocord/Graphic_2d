@@ -48,6 +48,7 @@
 #include "common/rs_obj_abs_geometry.h"
 #include "common/rs_optional_trace.h"
 #include "common/rs_vector4.h"
+#include "feature/composite_layer/rs_composite_layer_utils.h"
 #include "modifier/rs_modifier_manager_map.h"
 #include "modifier/rs_property.h"
 #include "modifier/rs_property_modifier.h"
@@ -133,14 +134,8 @@ static const std::unordered_map<RSUINodeType, std::string> RSUINodeTypeStrs = {
     {RSUINodeType::CANVAS_DRAWING_NODE, "CanvasDrawingNode"},
 };
 std::once_flag flag_;
-bool IsPathAnimatableModifier(const RSModifierType& type)
-{
-    if (type == RSModifierType::BOUNDS || type == RSModifierType::FRAME || type == RSModifierType::TRANSLATE) {
-        return true;
-    }
-    return false;
-}
 
+#if defined(MODIFIER_NG)
 bool IsPathAnimatableProperty(const ModifierNG::RSPropertyType& type)
 {
     if (type == ModifierNG::RSPropertyType::BOUNDS || type == ModifierNG::RSPropertyType::FRAME ||
@@ -149,6 +144,15 @@ bool IsPathAnimatableProperty(const ModifierNG::RSPropertyType& type)
     }
     return false;
 }
+#else
+bool IsPathAnimatableModifier(const RSModifierType& type)
+{
+    if (type == RSModifierType::BOUNDS || type == RSModifierType::FRAME || type == RSModifierType::TRANSLATE) {
+        return true;
+    }
+    return false;
+}
+#endif
 } // namespace
 
 RSNode::RSNode(bool isRenderServiceNode, NodeId id, bool isTextureExportNode, std::shared_ptr<RSUIContext> rsUIContext,
@@ -952,6 +956,38 @@ void RSNode::SetPropertyNG(T value)
         (*std::static_pointer_cast<ModifierType>(modifier).*Setter)(value);
     }
 }
+
+template<typename ModifierType, auto Setter, typename T>
+void RSNode::SetPropertyNG(T value, bool animatable)
+{
+    std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
+    auto type = static_cast<uint16_t>(ModifierType::Type);
+    auto& modifier = modifiersNGCreatedBySetter_[type];
+    // Create corresponding modifier if not exist
+    if (modifier == nullptr) {
+        modifier = std::make_shared<ModifierType>();
+        (*std::static_pointer_cast<ModifierType>(modifier).*Setter)(value, animatable);
+        modifiersNGCreatedBySetter_[type] = modifier;
+        AddModifier(modifier);
+    } else {
+        (*std::static_pointer_cast<ModifierType>(modifier).*Setter)(value, animatable);
+    }
+}
+
+template<typename ModifierType, auto Setter, typename T>
+void RSNode::SetUIFilterPropertyNG(T value)
+{
+    std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
+    auto type = static_cast<uint16_t>(ModifierType::Type);
+    auto& modifier = modifiersNGCreatedBySetter_[type];
+    // Create corresponding modifier if not exist
+    if (modifier == nullptr) {
+        modifier = std::make_shared<ModifierType>();
+        modifiersNGCreatedBySetter_[type] = modifier;
+        AddModifier(modifier);
+    }
+    (*std::static_pointer_cast<ModifierType>(modifier).*Setter)(value);
+}
 #else
 template<typename ModifierName, typename PropertyName, typename T>
 void RSNode::SetProperty(RSModifierType modifierType, T value)
@@ -1001,6 +1037,12 @@ void RSNode::SetAlphaOffscreen(bool alphaOffscreen)
 // Bounds
 void RSNode::SetBounds(const Vector4f& bounds)
 {
+    if (auto surfaceNode = ReinterpretCastTo<RSSurfaceNode>()) {
+        auto compositeLayerUtils = surfaceNode->GetCompositeLayerUtils();
+        if (compositeLayerUtils) {
+            compositeLayerUtils->UpdateVirtualNodeBounds(bounds);
+        }
+    }
 #if defined(MODIFIER_NG)
     SetPropertyNG<ModifierNG::RSBoundsModifier, &ModifierNG::RSBoundsModifier::SetBounds>(bounds);
 #else
@@ -1224,7 +1266,7 @@ void RSNode::SetPositionZApplicableCamera3D(bool isApplicable)
 void RSNode::SetPivot(const Vector2f& pivot)
 {
 #if defined(MODIFIER_NG)
-    SetPropertyNG<ModifierNG::RSTransformModifier, &ModifierNG::RSTransformModifier::SetPivot>(pivot);
+    SetPropertyNG<ModifierNG::RSTransformModifier, &ModifierNG::RSTransformModifier::SetPivot>(pivot, true);
 #else
     SetProperty<RSPivotModifier, RSAnimatableProperty<Vector2f>>(RSModifierType::PIVOT, pivot);
 #endif
@@ -2408,6 +2450,11 @@ void RSNode::SetBackgroundUIFilter(const std::shared_ptr<RSUIFilter> backgroundF
         return;
     }
 
+#if defined(MODIFIER_NG)
+    SetEnableHDREffect(backgroundFilter->GetHdrEffectEnable());
+    SetUIFilterPropertyNG<ModifierNG::RSBackgroundFilterModifier,
+        &ModifierNG::RSBackgroundFilterModifier::SetUIFilter>(backgroundFilter);
+#else
     bool shouldAdd = true;
     std::shared_ptr<RSUIFilter> oldProperty = nullptr;
     CHECK_FALSE_RETURN(CheckMultiThreadAccess(__func__));
@@ -2432,6 +2479,7 @@ void RSNode::SetBackgroundUIFilter(const std::shared_ptr<RSUIFilter> backgroundF
     } else {
         oldProperty->SetValue(backgroundFilter);
     }
+#endif
 }
 
 void RSNode::SetUICompositingFilter(const OHOS::Rosen::Filter* compositingFilter)
@@ -2526,6 +2574,10 @@ void RSNode::SetForegroundUIFilter(const std::shared_ptr<RSUIFilter> foregroundF
         return;
     }
 
+#if defined(MODIFIER_NG)
+    SetUIFilterPropertyNG<ModifierNG::RSForegroundFilterModifier,
+        &ModifierNG::RSForegroundFilterModifier::SetUIFilter>(foregroundFilter);
+#else
     bool shouldAdd = true;
     std::shared_ptr<RSUIFilter> oldProperty = nullptr;
     auto iter = propertyModifiers_.find(RSModifierType::FOREGROUND_UI_FILTER);
@@ -2548,6 +2600,7 @@ void RSNode::SetForegroundUIFilter(const std::shared_ptr<RSUIFilter> foregroundF
         propertyModifiers_.emplace(RSModifierType::FOREGROUND_UI_FILTER, propertyModifier);
         AddModifier(propertyModifier);
     }
+#endif
 }
 
 void RSNode::SetHDRUIBrightness(float hdrUIBrightness)
@@ -2604,12 +2657,14 @@ void RSNode::SetBorderLightShader(std::shared_ptr<VisualEffectPara> visualEffect
     }
     auto borderLightEffectPara = std::static_pointer_cast<BorderLightEffectPara>(visualEffectPara);
     Vector3f rotationAngle;
+    float cornerRadius = 1.0f;
     RSBorderLightParams borderLightParam = {
         borderLightEffectPara->GetLightPosition(),
         borderLightEffectPara->GetLightColor(),
         borderLightEffectPara->GetLightIntensity(),
         borderLightEffectPara->GetLightWidth(),
-        rotationAngle
+        rotationAngle,
+        cornerRadius
     };
     auto borderLightShader = std::make_shared<RSBorderLightShader>();
     borderLightShader->SetRSBorderLightParams(borderLightParam);
@@ -3010,13 +3065,17 @@ void RSNode::SetShadowPath(const std::shared_ptr<RSPath>& shadowPath)
 #endif
 }
 
-void RSNode::SetShadowMask(bool shadowMask, SHADOW_MASK_STRATEGY strategy)
+void RSNode::SetShadowMask(bool shadowMask)
 {
-    int maskStrategy = shadowMask ? SHADOW_MASK_STRATEGY::MASK_BLUR : strategy;
+    SetShadowMaskStrategy(shadowMask ? SHADOW_MASK_STRATEGY::MASK_BLUR : SHADOW_MASK_STRATEGY::MASK_NONE);
+}
+
+void RSNode::SetShadowMaskStrategy(SHADOW_MASK_STRATEGY strategy)
+{
 #if defined(MODIFIER_NG)
-    SetPropertyNG<ModifierNG::RSShadowModifier, &ModifierNG::RSShadowModifier::SetShadowMask>(maskStrategy);
+    SetPropertyNG<ModifierNG::RSShadowModifier, &ModifierNG::RSShadowModifier::SetShadowMask>(strategy);
 #else
-    SetProperty<RSShadowMaskModifier, RSProperty<int>>(RSModifierType::SHADOW_MASK, maskStrategy);
+    SetProperty<RSShadowMaskModifier, RSProperty<int>>(RSModifierType::SHADOW_MASK, strategy);
 #endif
 }
 
@@ -4380,6 +4439,9 @@ void RSNode::AddChild(SharedPtr child, int index)
         ROSEN_LOGE("RSNode::AddChild, child is nullptr");
         return;
     }
+    if (!IsTextureExportNode() && child->IsTextureExportNode() && AddCompositeNodeChild(child, index)) {
+        return;
+    }
     if (child->parent_.lock().get() == this) {
         ROSEN_LOGD("RSNode::AddChild, child already exist");
         return;
@@ -4424,6 +4486,27 @@ void RSNode::AddChild(SharedPtr child, int index)
             id_, childId, surfaceNode->GetName().c_str());
     }
     child->SetIsOnTheTree(isOnTheTree_);
+}
+
+bool RSNode::AddCompositeNodeChild(SharedPtr node, int index)
+{
+    if (!node) {
+        return false;
+    }
+    auto surfaceNode = node->ReinterpretCastTo<RSSurfaceNode>();
+    if (!surfaceNode) {
+        return false;
+    }
+    auto compositeLayerUtils = surfaceNode->GetCompositeLayerUtils();
+    if (compositeLayerUtils) {
+        auto compositeNode = compositeLayerUtils->GetCompositeNode();
+        if (compositeNode) {
+            compositeNode->RemoveFromTree();
+            RSBaseNode::AddChild(compositeNode, index);
+            return true;
+        }
+    }
+    return false;
 }
 
 void RSNode::MoveChild(SharedPtr child, int index)
@@ -4920,6 +5003,7 @@ void RSNode::RemoveModifier(const std::shared_ptr<ModifierNG::RSModifier> modifi
     }
     modifier->OnDetach();
     modifiersNG_.erase(modifier->GetId());
+    DetachUIFilterProperties(modifier);
     DetachModifierProperties(modifier);
     std::unique_ptr<RSCommand> command =
         std::make_unique<RSRemoveModifierNG>(GetId(), modifier->GetType(), modifier->GetId());
@@ -5008,6 +5092,7 @@ void RSNode::RemoveModifier(const std::shared_ptr<RSModifier> modifier)
 
 void RSNode::AttachProperty(std::shared_ptr<RSPropertyBase> property)
 {
+#if defined(MODIFIER_NG)
     std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
     if (!property) {
         return;
@@ -5016,6 +5101,7 @@ void RSNode::AttachProperty(std::shared_ptr<RSPropertyBase> property)
         property->SetMotionPathOption(motionPathOption_);
     }
     properties_.emplace(property->GetId(), property);
+#endif
 }
 
 void RSNode::DettachProperty(PropertyId id)
@@ -5038,6 +5124,38 @@ void RSNode::DetachModifierProperties(const std::shared_ptr<ModifierNG::RSModifi
     if (modifier && !modifier->properties_.empty()) {
         for (const auto &[_, property] : modifier->properties_) {
             DettachProperty(property->GetId());
+        }
+    }
+}
+
+void RSNode::DetachUIFilterProperties(const std::shared_ptr<ModifierNG::RSModifier>& modifier)
+{
+    std::shared_ptr<RSProperty<std::shared_ptr<RSUIFilter>>> property = nullptr;
+    if (modifier->GetType() == ModifierNG::RSModifierType::FOREGROUND_FILTER) {
+        property = std::static_pointer_cast<RSProperty<std::shared_ptr<RSUIFilter>>>(
+            modifier->GetProperty(ModifierNG::RSPropertyType::FOREGROUND_UI_FILTER));
+    } else if (modifier->GetType() == ModifierNG::RSModifierType::BACKGROUND_FILTER) {
+        property = std::static_pointer_cast<RSProperty<std::shared_ptr<RSUIFilter>>>(
+            modifier->GetProperty(ModifierNG::RSPropertyType::BACKGROUND_UI_FILTER));
+    }
+    if (!property) {
+        return;
+    }
+    auto uiFilter = property->Get();
+    if (!uiFilter) {
+        return;
+    }
+    for (auto type : uiFilter->GetUIFilterTypes()) {
+        auto paraGroup = uiFilter->GetUIFilterPara(type);
+        if (!paraGroup) {
+            continue;
+        }
+        for (auto& prop : paraGroup->GetLeafProperties()) {
+            if (!prop) {
+                continue;
+            }
+            prop->target_.reset();
+            UnregisterProperty(prop->GetId());
         }
     }
 }

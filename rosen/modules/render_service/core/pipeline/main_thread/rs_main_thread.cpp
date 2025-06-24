@@ -2500,8 +2500,11 @@ bool RSMainThread::DoDirectComposition(std::shared_ptr<RSBaseRenderNode> rootNod
                 params->SetRogWidthRatio(1.0f);
             }
             processor->CreateLayer(*surfaceNode, *params);
-            // buffer is synced to directComposition
-            params->SetBufferSynced(true);
+            // Set buffer to synced state in directComposition only when buffer is consumed.
+            // If buffer is not consumed, it should keep buffer sync state until next buffer consumed.
+            if (isUniRender_ && surfaceHandler->IsCurrentFrameBufferConsumed()) {
+                params->SetBufferSynced(true);
+            }
         }
     }
     RSLuminanceControl::Get().SetHdrStatus(screenId,
@@ -5205,6 +5208,11 @@ void RSMainThread::SetBufferInfo(uint64_t id, const std::string &name, uint32_t 
     int32_t bufferCount, int64_t lastConsumeTime, bool isUrgent)
 {
     rsVSyncDistributor_->SetBufferInfo(id, name, queueSize, bufferCount, lastConsumeTime, isUrgent);
+}
+
+void RSMainThread::SetTaskEndWithTime(int64_t time)
+{
+    rsVSyncDistributor_->SetTaskEndWithTime(time);
 }
 
 void RSMainThread::OnFmtTraceSwitchCallback(const char *key, const char *value, void *context)

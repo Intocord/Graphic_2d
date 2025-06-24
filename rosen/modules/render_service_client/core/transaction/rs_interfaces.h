@@ -415,6 +415,14 @@ public:
     bool SetVirtualMirrorScreenCanvasRotation(ScreenId id, bool canvasRotation);
 
     /**
+     * @brief Set if resize buffer and keep content horizontal while source is rotated.
+     * @param id Virtual screen id.
+     * @param isAutoRotation True means enable, false means disable.
+     * @return 0 means success, others failed.
+     */
+    int32_t SetVirtualScreenAutoRotation(ScreenId id, bool isAutoRotation);
+
+    /**
      * @brief Set scale mode for virtual mirror screen.
      * @param id Virtual screen id.
      * @param scaleMode Scale mode, see ScreenScaleMode.
@@ -1117,6 +1125,8 @@ public:
      * @return bool Returns true if successfully send to RS, otherwise false.
      */
     bool UnregisterSurfaceBufferCallback(pid_t pid, uint64_t uid);
+
+    void SetLayerTopForHWC(const std::string &nodeIdStr, bool isTop, uint32_t zOrder);
 
     // Make this node(nodeIdStr) should do DSS composition and set the layer to top. otherwise do GPU composition.
     /**

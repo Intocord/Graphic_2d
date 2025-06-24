@@ -18,6 +18,7 @@
 #include "gtest/gtest.h"
 #include "ui_effect/effect/include/brightness_blender.h"
 #include "ui_effect/property/include/rs_ui_bezier_warp_filter.h"
+#include "ui_effect/property/include/rs_ui_blur_filter.h"
 #include "ui_effect/property/include/rs_ui_content_light_filter.h"
 #include "ui_effect/property/include/rs_ui_dispersion_filter.h"
 #include "ui_effect/property/include/rs_ui_displacement_distort_filter.h"
@@ -35,6 +36,8 @@
 #include "modifier/rs_modifier.h"
 #include "modifier/rs_property_modifier.h"
 #include "modifier/rs_extended_modifier.h"
+#include "modifier_ng/appearance/rs_background_filter_modifier.h"
+#include "modifier_ng/appearance/rs_foreground_filter_modifier.h"
 #include "render/rs_filter.h"
 #include "render/rs_material_filter.h"
 #include "ui/rs_node.h"
@@ -52,8 +55,10 @@ constexpr static float FLOAT_DATA_POSITIVE = 485.44f;
 constexpr static float FLOAT_DATA_NEGATIVE = -34.4f;
 constexpr static float FLOAT_DATA_MAX = std::numeric_limits<float>::max();
 constexpr static float FLOAT_DATA_MIN = std::numeric_limits<float>::min();
+#ifndef MODIFIER_NG
 constexpr static float FLOAT_DATA_INIT = 0.5f;
 constexpr static float FLOAT_DATA_UPDATE = 1.0f;
+#endif
 
 class RSNodeTest : public testing::Test {
 public:
@@ -4522,6 +4527,7 @@ HWTEST_F(RSNodeTest, SetFreeze001, TestSize.Level1)
     EXPECT_TRUE(child != nullptr);
 }
 
+#ifndef MODIFIER_NG
 template<typename ModifierName, typename PropertyName, typename T>
 void SetPropertyTest(RSModifierType modifierType, T value1, T value2)
 {
@@ -4619,7 +4625,7 @@ HWTEST_F(RSNodeTest, SetProperty001, TestSize.Level1)
     SetPropertyTest<RSMaskModifier, RSProperty<std::shared_ptr<RSMask>>, std::shared_ptr<RSMask>>(
         RSModifierType::MASK, std::make_shared<RSMask>(), nullptr);
 }
-
+#endif
 
 class RSC_EXPORT MockRSNode : public RSNode {
 public:
@@ -5327,6 +5333,7 @@ HWTEST_F(RSNodeTest, GetAnimationByPropertyId, TestSize.Level1)
     EXPECT_NE(animation, nullptr);
 }
 
+#ifndef MODIFIER_NG
 /**
  * @tc.name: SetProperty
  * @tc.desc: test results of SetProperty
@@ -5346,6 +5353,7 @@ HWTEST_F(RSNodeTest, SetProperty, TestSize.Level1)
     rsNode->SetProperty<RSAlphaModifier, RSAnimatableProperty<float>>(RSModifierType::ALPHA, 1.f);
     EXPECT_TRUE(!rsNode->propertyModifiers_.empty());
 }
+#endif
 
 /**
  * @tc.name: SetBounds001
@@ -5934,9 +5942,12 @@ HWTEST_F(RSNodeTest, SetGreyCoef, TestSize.Level1)
 HWTEST_F(RSNodeTest, SetShadowMask, TestSize.Level1)
 {
     auto rsNode = RSCanvasNode::Create();
-    bool shadowMask = true;
-    rsNode->SetShadowMask(shadowMask);
-    EXPECT_NE(rsNode->GenerateId(), 1);
+    rsNode->SetShadowMask(true);
+    EXPECT_EQ(rsNode->GetStagingProperties().GetShadowMask(), SHADOW_MASK_STRATEGY::MASK_BLUR);
+    rsNode->SetShadowMask(false);
+    EXPECT_EQ(rsNode->GetStagingProperties().GetShadowMask(), SHADOW_MASK_STRATEGY::MASK_NONE);
+    rsNode->SetShadowMaskStrategy(SHADOW_MASK_STRATEGY::MASK_COLOR_BLUR);
+    EXPECT_EQ(rsNode->GetStagingProperties().GetShadowMask(), SHADOW_MASK_STRATEGY::MASK_COLOR_BLUR);
 }
 
 /**
@@ -6532,6 +6543,7 @@ HWTEST_F(RSNodeTest, AnimationCallback, TestSize.Level1)
     EXPECT_EQ(res, true);
 }
 
+#ifndef MODIFIER_NG
 /**
  * @tc.name: ClearAllModifiers
  * @tc.desc: test results of ClearAllModifiers
@@ -6687,6 +6699,7 @@ HWTEST_F(RSNodeTest, MarkAllExtendModifierDirty, TestSize.Level1)
     rsNode->MarkAllExtendModifierDirty();
     EXPECT_EQ(rsNode->extendModifierIsDirty_, true);
 }
+#endif
 
 /**
  * @tc.name: ResetExtendModifierDirty
@@ -7554,6 +7567,7 @@ HWTEST_F(RSNodeTest, MarkDirty, TestSize.Level1)
     EXPECT_EQ(rsNode->dirtyType_, 0);
 }
 
+#ifndef MODIFIER_NG
 /**
  * @tc.name: UpdateLocalGeometry
  * @tc.desc: test results of UpdateLocalGeometry
@@ -7575,6 +7589,7 @@ HWTEST_F(RSNodeTest, UpdateLocalGeometry, TestSize.Level1)
     rsNode->UpdateLocalGeometry();
     EXPECT_NE(rsNode->GetLocalGeometry(), nullptr);
 }
+#endif
 
 /**
  * @tc.name: UpdateGlobalGeometry
@@ -7886,6 +7901,7 @@ HWTEST_F(RSNodeTest, UpdateOcclusionCullingStatus001, TestSize.Level1)
     EXPECT_EQ(id, rsNode->GetId());
 }
 
+#ifndef MODIFIER_NG
 /**
  * @tc.name: Dump002
  * @tc.desc: Test Dump
@@ -7928,6 +7944,7 @@ HWTEST_F(RSNodeTest, Dump002Test, TestSize.Level1)
         " Alpha:[1.0] BackgroundShader: ContentStyle:drawCmdList[]]");
     EXPECT_TRUE(pos != std::string::npos);
 }
+#endif
 
 /**
  * @tc.name: SetEnableHDREffect
@@ -7943,8 +7960,54 @@ HWTEST_F(RSNodeTest, SetEnableHDREffect, TestSize.Level1)
     rsNode->SetEnableHDREffect(true); // different branch if call again
     EXPECT_EQ(rsNode->enableHdrEffect_, true);
 }
-#if defined(MODIFIER_NG)
-#else
+
+HWTEST_F(RSNodeTest, DetachUIFilterPropertiesTest, TestSize.Level1)
+{
+    auto rsNode = RSCanvasNode::Create();
+    ASSERT_NE(rsNode, nullptr);
+
+    auto rsUIFilter = std::make_shared<RSUIFilter>();
+    float radius = 1.0f;
+    auto filterBlurPara = std::make_shared<FilterBlurPara>();
+    filterBlurPara->SetRadius(radius);
+    auto rsUIBlurFilterPara = std::make_shared<RSUIBlurFilterPara>();
+    rsUIBlurFilterPara->SetBlurPara(filterBlurPara);
+    auto rsUIFilterParaBase = static_cast<std::shared_ptr<RSUIFilterParaBase>>(rsUIBlurFilterPara);
+    rsUIFilter->Insert(rsUIFilterParaBase);
+
+    rsNode->SetForegroundUIFilter(nullptr);
+    rsNode->SetForegroundUIFilter(rsUIFilter);
+    auto& modifier =
+        rsNode->modifiersNGCreatedBySetter_[static_cast<uint16_t>(ModifierNG::RSModifierType::FOREGROUND_FILTER)];
+    rsNode->DetachUIFilterProperties(modifier);
+
+    rsNode->SetBackgroundUIFilter(nullptr);
+    rsNode->SetBackgroundUIFilter(rsUIFilter);
+    auto& modifier01 =
+        rsNode->modifiersNGCreatedBySetter_[static_cast<uint16_t>(ModifierNG::RSModifierType::BACKGROUND_FILTER)];
+    rsNode->DetachUIFilterProperties(modifier01);
+
+    std::shared_ptr<ModifierNG::RSModifier> modifier02 =
+        std::make_shared<ModifierNG::RSForegroundFilterModifier>();
+    std::shared_ptr<RSProperty<std::shared_ptr<RSUIFilter>>> property = nullptr;
+    modifier02->properties_[ ModifierNG::RSPropertyType::FOREGROUND_UI_FILTER] = property;
+    rsNode->DetachUIFilterProperties(modifier02);
+    
+    property = std::make_shared<RSProperty<std::shared_ptr<RSUIFilter>>>(nullptr);
+    modifier02->properties_[ ModifierNG::RSPropertyType::FOREGROUND_UI_FILTER] = property;
+    rsNode->DetachUIFilterProperties(modifier02);
+
+    std::shared_ptr<ModifierNG::RSBackgroundFilterModifier> modifier03 =
+        std::make_shared<ModifierNG::RSBackgroundFilterModifier>();
+    property = nullptr;
+    modifier03->properties_[ ModifierNG::RSPropertyType::BACKGROUND_UI_FILTER] = property;
+    rsNode->DetachUIFilterProperties(modifier03);
+    
+    property = std::make_shared<RSProperty<std::shared_ptr<RSUIFilter>>>(nullptr);
+    modifier03->properties_[ ModifierNG::RSPropertyType::BACKGROUND_UI_FILTER] = property;
+    rsNode->DetachUIFilterProperties(modifier03);
+}
+
 /**
  * @tc.name: SetandGetBgImageSize001
  * @tc.desc:
@@ -8162,6 +8225,8 @@ HWTEST_F(RSNodeTest, SetandGetBgImagePositionY003, TestSize.Level1)
     rsNode->SetBgImagePositionY(floatData[3]);
     EXPECT_TRUE(ROSEN_EQ(rsNode->GetStagingProperties().GetBgImagePositionY(), floatData[3]));
 }
+
+#ifndef MODIFIER_NG
 /**
  * @tc.name: SetBoundsWidth
  * @tc.desc: test results of SetBoundsWidth
@@ -8564,6 +8629,7 @@ HWTEST_F(RSNodeTest, SetModifier002, TestSize.Level1)
     node1->DumpNode(0);
     ASSERT_TRUE(node1->GetModifierIds().size() == 1);
 }
+#endif
 /**
  * @tc.name: SetMagnifierParams
  * @tc.desc: test results of SetMagnifierParams
@@ -8634,5 +8700,4 @@ HWTEST_F(RSNodeTest, SetSepia, TestSize.Level1)
     rsNode->SetHueRotate(1.0f);
     ASSERT_NE(rsNode->propertyModifiers_.size(), 0);
 }
-#endif
 } // namespace OHOS::Rosen
