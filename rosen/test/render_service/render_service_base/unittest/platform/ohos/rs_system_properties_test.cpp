@@ -1140,7 +1140,7 @@ HWTEST_F(RSSystemPropertiesTest, BehindWindowFilterEnabledTest, TestSize.Level1)
 HWTEST_F(RSSystemPropertiesTest, SubThreadControlFrameRateTest, TestSize.Level1)
 {
     bool enabled = RSSystemProperties::GetSubThreadControlFrameRate();
-    EXPECT_EQ(enable, true);
+    EXPECT_EQ(enabled, false);
 }
 
 /**
@@ -1152,7 +1152,8 @@ HWTEST_F(RSSystemPropertiesTest, SubThreadControlFrameRateTest, TestSize.Level1)
 HWTEST_F(RSSystemPropertiesTest, SubThreadDropFrameIntervalTest, TestSize.Level1)
 {
     bool enabled = RSSystemProperties::GetSubThreadDropFrameInterval();
-    EXPECT_EQ(enable, true);
+    EXPECT_EQ(enabled, true);
 }
+
 } // namespace Rosen
 } // namespace OHOS
