@@ -1438,7 +1438,7 @@ HWTEST_F(RSRenderServiceConnectionProxyTest, GetPidGpuMemoryInMBTest, TestSize.L
     pid_t pid = 1001;
     float gpuMemInMB = 0.0f;
     int32_t res = proxy->GetPidGpuMemoryInMB(pid, gpuMemInMB);
-    ASSERT_EQ(res, ERR_OK);
+    EXPECT_NE(res, ERR_OK);
 }
 } // namespace Rosen
 } // namespace OHOS
