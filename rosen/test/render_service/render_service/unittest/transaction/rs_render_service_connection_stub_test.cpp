@@ -1071,7 +1071,7 @@ HWTEST_F(RSRenderServiceConnectionStubTest, NotifyWindowExpectedByVsyncNameTest0
  * @tc.name: GetPidGpuMemoryInMBTest001
  * @tc.desc: Test
  * @tc.type: FUNC
- * @tc.require:
+ * @tc.require:issuesICE0QR
  */
 HWTEST_F(RSRenderServiceConnectionStubTest, GetPidGpuMemoryInMBTest001, TestSize.Level1)
 {
