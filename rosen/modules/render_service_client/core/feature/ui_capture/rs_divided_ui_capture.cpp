@@ -32,7 +32,6 @@
 #include "pipeline/rs_render_thread.h"
 #include "pipeline/rs_root_render_node.h"
 #include "render/rs_pixel_map_util.h"
-#include "transaction/rs_render_service_client.h"
 #include "platform/common/rs_log.h"
 #include "platform/common/rs_system_properties.h"
 
@@ -220,35 +219,49 @@ void RSDividedUICapture::RSDividedUICaptureVisitor::ProcessEffectRenderNode(RSEf
     node.ProcessRenderAfterChildren(*canvas_);
 }
 
-class RSOffscreenRenderCallback : public SurfaceCaptureCallback {
-public:
-    void OnSurfaceCapture(std::shared_ptr<Media::PixelMap> pixelmap) override
-    {
-        std::unique_lock<std::mutex> lock(mutex_);
-        if (!flag_) {
-            pixelMap_ = pixelmap;
-            flag_ = true;
-        }
-        conditionVariable_.notify_one();
+void RSOffscreenRenderCallback::OnSurfaceCapture(std::shared_ptr<Media::PixelMap> pixelmap)
+{
+    std::unique_lock<std::mutex> lock(mutex_);
+    if (!flag_) {
+        pixelMap_ = pixelmap;
+        flag_ = true;
     }
-    bool IsReady() const
-    {
-        return flag_;
+    conditionVariable_.notify_one();
+}
+
+void RSOffscreenRenderCallback::OnSurfaceCaptureHDR(
+    std::shared_ptr<Media::PixelMap> pixelmap, std::shared_ptr<Media::PixelMap> hdrPixelmap)
+{
+    std::unique_lock<std::mutex> lock(mutex_);
+    if (!flag_) {
+        pixelMap_ = pixelmap;
+        hdrPixelmap_ = hdrPixelmap;
+        flag_ = true;
     }
-    std::shared_ptr<Media::PixelMap> GetResult(long timeOut)
-    {
-        std::unique_lock<std::mutex> lock(mutex_);
-        if (!conditionVariable_.wait_for(lock, std::chrono::milliseconds(timeOut), [this] { return IsReady(); })) {
-            ROSEN_LOGE("wait for %{public}lu timeout", timeOut);
-        }
-        return pixelMap_;
+    conditionVariable_.notify_one();
+}
+bool IsReady() const
+{
+    return flag_;
+}
+
+std::shared_ptr<Media::PixelMap> RSOffscreenRenderCallback::GetResult(long timeOut)
+{
+    std::unique_lock<std::mutex> lock(mutex_);
+    if (!conditionVariable_.wait_for(lock, std::chrono::milliseconds(timeOut), [this] { return IsReady(); })) {
+        ROSEN_LOGE("wait for %{public}lu timeout", timeOut);
     }
-private:
-    std::shared_ptr<Media::PixelMap> pixelMap_ = nullptr;
-    std::mutex mutex_;
-    std::condition_variable conditionVariable_;
-    bool flag_ = false;
-};
+    return pixelMap_;
+}
+
+std::vector<std::shared_ptr<Media::PixelMap>> RSOffscreenRenderCallback::GetHDRResult(long timeOut)
+{
+    std::unique_lock<std::mutex> lock(mutex_);
+    if (!conditionVariable_.wait_for(lock, std::chrono::milliseconds(timeOut), [this] { return IsReady(); })) {
+        ROSEN_LOGE("wait for %{public}lu timeout", timeOut);
+    }
+    return { pixelMap_, hdrPixelMap_ };
+}
 
 void RSDividedUICapture::RSDividedUICaptureVisitor::ProcessSurfaceRenderNode(RSSurfaceRenderNode& node)
 {

@@ -24,6 +24,7 @@
 #include "pipeline/rs_effect_render_node.h"
 #include "pipeline/rs_recording_canvas.h"
 #include "pipeline/rs_surface_render_node.h"
+#include "transaction/rs_render_service_client.h"
 #include "visitor/rs_node_visitor.h"
 
 namespace OHOS {
@@ -78,6 +79,23 @@ private:
     NodeId nodeId_;
     float scaleX_;
     float scaleY_;
+};
+
+class RSOffscreenRenderCallback : public SurfaceCaptureCallback {
+public:
+    void OnSurfaceCapture(std::shared_ptr<Media::PixelMap> pixelmap) override;
+    void OnSurfaceCaptureHDR(
+        std::shared_ptr<Media::PixelMap> pixelmap, std::shared_ptr<Media::PixelMap> hdrPixelmap) override;
+    bool IsReady() const;
+    std::shared_ptr<Media::PixelMap> GetResult(long timeOut);
+    std::vector<std::shared_ptr<Media::PixelMap>> GetHDRResult(long timeOut);
+
+private:
+    std::shared_ptr<Media::PixelMap> pixelMap_ = nullptr;
+    std::shared_ptr<Media::PixelMap> hdrPixelMap_ = nullptr;
+    std::mutex mutex_;
+    std::condition_variable conditionVariable_;
+    bool flag_ = false;
 };
 } // namespace Rosen
 } // namespace OHOS
