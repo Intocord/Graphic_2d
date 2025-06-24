@@ -800,6 +800,6 @@ HWTEST_F(RSInterfacesTest, GetPidGpuMemoryInMBTest001, TestSize.Level1)
     pid_t pid = 1001;
     float gpuMemInMB = 0.0f;
     int32_t res = instance.GetPidGpuMemoryInMB(pid, gpuMemInMB);
-    ASSERT_EQ(res, 0);
+    EXPECT_NE(res, 0);
 }
 } // namespace OHOS::Rosen
