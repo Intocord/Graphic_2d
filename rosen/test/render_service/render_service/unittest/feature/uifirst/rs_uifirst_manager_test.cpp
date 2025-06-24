@@ -2352,9 +2352,9 @@ HWTEST_F(RSUifirstManagerTest, ProcessSkippedNodeTest, TestSize.Level1)
  */
 HWTEST_F(RSUifirstManagerTest, SubThreadControlFrameRate, TestSize.Level1)
 {
-    NodeId nodeId = 100;
+    NodeId Id = 100;
     std::shared_ptr<RSSurfaceRenderNode> node = std::make_shared<RSSurfaceRenderNode>(0);
-    auto rsSubThreadManager = RsSubThreadManager::Instance();
+    auto rsSubThreadManager = RSSubThreadManager::Instance();
     std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> drawable = nullptr;
     rsSubThreadManager->ScheduleRenderNodeDrawable(drawable);
     EXPECT_FALSE(drawable);
