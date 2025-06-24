@@ -34,8 +34,8 @@ void RSUifirstFrameRateControlTest::SetUpTestCase()
 {
     //Initialize eventInfo_ with default values
     EventInfo eventInfo_;
-    EventInfo_.description = "";
-    EventInfo_.eventStatus = 0;
+    eventInfo_.description = "";
+    eventInfo_.eventStatus = 0;
 }
 void RSUifirstFrameRateControlTest::TearDownTestCase() {}
 void RSUifirstFrameRateControlTest::SetUp() {}
