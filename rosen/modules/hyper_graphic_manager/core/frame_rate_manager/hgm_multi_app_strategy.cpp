@@ -446,6 +446,8 @@ void HgmMultiAppStrategy::CheckPackageInConfigList(const std::vector<std::string
     if (pkgs.size() > 1) {
         return;
     }
+    // test new
+    // test
     for (auto &param: pkgs) {
         std::string pkgNameForCheck = param.substr(0, param.find(':'));
         // 1 means crop source tuning
