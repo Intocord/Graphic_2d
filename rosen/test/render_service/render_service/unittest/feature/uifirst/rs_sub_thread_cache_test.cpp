@@ -1152,4 +1152,5 @@ HWTEST_F(RSSubThreadCacheTest, GetCacheSurfaceProcessedNodes, TestSize.Level1)
     RsSubThreadCache subCache;
     ASSERT_EQ(subCache.GetCacheSurfaceProcessedNodes(), -1);
 }
+
 }
