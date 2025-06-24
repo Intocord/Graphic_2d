@@ -1083,6 +1083,6 @@ HWTEST_F(RSRenderServiceConnectionStubTest, GetPidGpuMemoryInMBTest001, TestSize
     MessageParcel reply;
     MessageOption option;
     int res = connectionStub_->OnRemoteRequest(code, data, reply, option);
-    ASSERT_EQ(res, ERR_INVALID_DATA);
+    EXPECT_EQ(res, ERR_INVALID_DATA);
 }
 } // namespace OHOS::Rosen
