@@ -69,6 +69,38 @@ HWTEST_F(NativeDrawingSamplingOptionsTest, OH_Drawing_SamplingOptionsCreate, Tes
     OH_Drawing_SamplingOptionsDestroy(option2);
     OH_Drawing_SamplingOptionsDestroy(option3);
 }
+
+/*
+ * @tc.name: OH_Drawing_SamplingOptionsCopy
+ * @tc.desc: Test OH_Drawing_SamplingOptionsCopy
+ * @tc.type: FUNC
+ */
+HWTEST_F(NativeDrawingSamplingOptionsTest, OH_Drawing_SamplingOptionsCopy, TestSize.Level1)
+{
+    OH_Drawing_SamplingOptions* option1 = OH_Drawing_SamplingOptionsCreate(OH_Drawing_FilterMode::FILTER_MODE_LINEAR,
+        OH_Drawing_MipmapMode::MIPMAP_MODE_NEAREST);
+    OH_Drawing_SamplingOptions* option2 = OH_Drawing_SamplingOptionsCreate(OH_Drawing_FilterMode::FILTER_MODE_LINEAR,
+        static_cast<OH_Drawing_MipmapMode>(-1));
+    OH_Drawing_SamplingOptions* option3 = OH_Drawing_SamplingOptionsCreate(OH_Drawing_FilterMode::FILTER_MODE_LINEAR,
+        static_cast<OH_Drawing_MipmapMode>(99));
+    EXPECT_NE(option1, nullptr);
+    EXPECT_EQ(option2, nullptr);
+    EXPECT_EQ(option3, nullptr);
+
+    OH_Drawing_SamplingOptions* optionCopy1 = OH_Drawing_SamplingOptionsCopy(option1);
+    OH_Drawing_SamplingOptions* optionCopy2 = OH_Drawing_SamplingOptionsCopy(option2);
+    OH_Drawing_SamplingOptions* optionCopy3 = OH_Drawing_SamplingOptionsCopy(option3);
+    EXPECT_NE(optionCopy1, nullptr);
+    EXPECT_EQ(optionCopy2, nullptr);
+    EXPECT_EQ(optionCopy3, nullptr);
+
+    OH_Drawing_SamplingOptionsDestroy(option1);
+    OH_Drawing_SamplingOptionsDestroy(option2);
+    OH_Drawing_SamplingOptionsDestroy(option3);
+    OH_Drawing_SamplingOptionsDestroy(optionCopy1);
+    OH_Drawing_SamplingOptionsDestroy(optionCopy2);
+    OH_Drawing_SamplingOptionsDestroy(optionCopy3);
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
