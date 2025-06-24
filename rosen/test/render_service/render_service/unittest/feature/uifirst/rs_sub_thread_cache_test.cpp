@@ -1128,4 +1128,28 @@ HWTEST_F(RSSubThreadCacheTest, GetSurfaceSkipPriorityTest, TestSize.Level1)
     ASSERT_EQ(subCache.isSurfaceSkipPriority_, 0);
     ASSERT_EQ(subCache.GetSurfaceSkipPriority(), 1);
 }
+
+/**
+ * @tc.name: GetCacheSurfaceAlphaInfo
+ * @tc.desc: Test Get Cache Surface Alpha Info
+ * @tc.type: FUNC
+ * @tc.require: 
+ */
+HWTEST_F(RSSubThreadCacheTest, GetCacheSurfaceAlphaInfo, TestSize.Level1)
+{
+    RsSubThreadCache subCache;
+    ASSERT_EQ(subCache.GetCacheSurfaceAlphaInfo(), -1.f);
+}
+
+/**
+ * @tc.name: GetCacheSurfaceProcessedNodes
+ * @tc.desc: Test Get CacheSurface Processed Nodes
+ * @tc.type: FUNC
+ * @tc.require: 
+ */
+HWTEST_F(RSSubThreadCacheTest, GetCacheSurfaceProcessedNodes, TestSize.Level1)
+{
+    RsSubThreadCache subCache;
+    ASSERT_EQ(subCache.GetCacheSurfaceProcessedNodes(), -1);
+}
 }

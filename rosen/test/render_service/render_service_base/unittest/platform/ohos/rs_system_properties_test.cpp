@@ -1130,5 +1130,29 @@ HWTEST_F(RSSystemPropertiesTest, BehindWindowFilterEnabledTest, TestSize.Level1)
     EXPECT_EQ(RSSystemProperties::GetBehindWindowFilterEnabled(), !enabled);
     RSSystemProperties::SetBehindWindowFilterEnabled(enabled);
 }
+
+/**
+ * @tc.name: SubThreadControlFrameRateTest
+ * @tc.desc: SubThreadControlFrameRateTest
+ * @tc.type:FUNC
+ * @tc.require: issuesIC5OEB
+ */
+HWTEST_F(RSSystemPropertiesTest, SubThreadControlFrameRateTest, TestSize.Level1)
+{
+    bool enabled = RSSystemProperties::GetSubThreadControlFrameRate();
+    EXPECT_EQ(enable, true);
+}
+
+/**
+ * @tc.name: SubThreadDropFrameIntervalTest
+ * @tc.desc: SubThreadDropFrameIntervalTest
+ * @tc.type:FUNC
+ * @tc.require: issuesIC5OEB
+ */
+HWTEST_F(RSSystemPropertiesTest, SubThreadDropFrameIntervalTest, TestSize.Level1)
+{
+    bool enabled = RSSystemProperties::GetSubThreadDropFrameInterval();
+    EXPECT_EQ(enable, true);
+}
 } // namespace Rosen
 } // namespace OHOS

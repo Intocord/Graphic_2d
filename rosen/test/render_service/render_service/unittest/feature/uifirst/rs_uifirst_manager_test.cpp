@@ -20,6 +20,8 @@
 #include "pipeline/rs_canvas_render_node.h"
 #include "pipeline/rs_root_render_node.h"
 #include "pipeline/rs_surface_render_node.h"
+#include "feature/uifirst/rs_sub_thread_manager.h"
+#include "drawable/rs_surface_render_node_drawable.h"
 
 using namespace testing;
 using namespace testing::ext;
@@ -2340,5 +2342,23 @@ HWTEST_F(RSUifirstManagerTest, ProcessSkippedNodeTest, TestSize.Level1)
     mainThread_->context_->nodeMap.UnRegisterUnTreeNode(surfaceNode3->GetId());
     mainThread_->context_->nodeMap.UnRegisterUnTreeNode(canvasNode->GetId());
     uifirstManager_.subthreadProcessSkippedNode_.clear();
+}
+
+/**
+ * @tc.name: SubThreadControlFrameRate
+ * @tc.desc: Test SubThreadControlFrameRate
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSUifirstManagerTest, SubThreadControlFrameRate, TestSize.Level1)
+{
+    NodeId nodeId = 100;
+    std::shared_ptr<RSSurfaceRenderNode> node = std::make_shared<RSSurfaceRenderNode>(0);
+    auto rsSubThreadManager = RsSubThreadManager::Instance();
+    std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> drawable = nullptr;
+    rsSubThreadManager->ScheduleRenderNodeDrawable(drawable);
+    EXPECT_FALSE(drawable);
+    bool ret = uifirstManager_.SubThreadControlFrameRate(id, drawable, node);
+    ASSERT_EQ(ret, false);
 }
 }
