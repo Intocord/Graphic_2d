@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -63,7 +63,7 @@ HWTEST_F(RSUifirstFrameRateControlTest, InstanceTest002, TestSize.Level1)
 {
     OHOS::Rosen::RSUifirstFrameRateControl& instance1 = OHOS::Rosen::RSUifirstFrameRateControl::Instance();
     OHOS::Rosen::RSUifirstFrameRateControl& instance2 = OHOS::Rosen::RSUifirstFrameRateControl::Instance();
-    EXPECT_EQ(&instance1, &instance2); //Check if both instance are the same
+    EXPECT_EQ(&instance1, &instance2); //Check if both instances are the same
 }
 
 /**
@@ -198,7 +198,7 @@ HWTEST_F(RSUifirstFrameRateControlTest, GetSceneIdTest009, TestSize.Level1)
  * @tc.type: FUNC
  * @tc.require:
  */
-HWTEST_F(RSUifirstFrameRateControlTest, GetSceneIdTest0010, TestSize.Level1)
+HWTEST_F(RSUifirstFrameRateControlTest, GetSceneIdTest010, TestSize.Level1)
 {
     RSUifirstFrameRateControl control;
     std::string sceneId = "UNKNOWN_SCENE_ID";
@@ -337,7 +337,7 @@ HWTEST_F(RSUifirstFrameRateControlTest, SetAnimationEndInfo001, TestSize.Level1)
     RSUifirstFrameRateControl control;
     DataBaseRs eventInfo;
     eventInfo.sceneId = "LAUNCHER_APP_LAUNCH_FROM_ICON";
-    control.SetAnimationStartInfo(eventInfo);
+    control.SetAnimationEndInfo(eventInfo);
     EXPECT_TRUE(control.forceRefreshOnce_);
 }
 
@@ -352,7 +352,7 @@ HWTEST_F(RSUifirstFrameRateControlTest, SetAnimationEndInfo002, TestSize.Level1)
     RSUifirstFrameRateControl control;
     DataBaseRs eventInfo;
     eventInfo.sceneId = "LAUNCHER_APP_SWIPE_TO_HOME";
-    control.SetAnimationStartInfo(eventInfo);
+    control.SetAnimationEndInfo(eventInfo);
     EXPECT_TRUE(control.forceRefreshOnce_);
 }
 
@@ -367,7 +367,7 @@ HWTEST_F(RSUifirstFrameRateControlTest, SetAnimationEndInfo003, TestSize.Level1)
     RSUifirstFrameRateControl control;
     DataBaseRs eventInfo;
     eventInfo.sceneId = "LAUNCHER_APP_LAUNCH_FROM_RECENT";
-    control.SetAnimationStartInfo(eventInfo);
+    control.SetAnimationEndInfo(eventInfo);
     EXPECT_TRUE(control.forceRefreshOnce_);
 }
 
@@ -382,7 +382,7 @@ HWTEST_F(RSUifirstFrameRateControlTest, SetAnimationEndInfo004, TestSize.Level1)
     RSUifirstFrameRateControl control;
     DataBaseRs eventInfo;
     eventInfo.sceneId = "EXIT_RECENT_2_HOME_ANI";
-    control.SetAnimationStartInfo(eventInfo);
+    control.SetAnimationEndInfo(eventInfo);
     EXPECT_TRUE(control.forceRefreshOnce_);
 }
 
@@ -397,7 +397,7 @@ HWTEST_F(RSUifirstFrameRateControlTest, SetAnimationEndInfo005, TestSize.Level1)
     RSUifirstFrameRateControl control;
     DataBaseRs eventInfo;
     eventInfo.sceneId = "CLEAR_1_RECENT_ANI";
-    control.SetAnimationStartInfo(eventInfo);
+    control.SetAnimationEndInfo(eventInfo);
     EXPECT_TRUE(control.forceRefreshOnce_);
 }
 
@@ -412,7 +412,7 @@ HWTEST_F(RSUifirstFrameRateControlTest, SetAnimationEndInfo006, TestSize.Level1)
     RSUifirstFrameRateControl control;
     DataBaseRs eventInfo;
     eventInfo.sceneId = "CLEAR_ALL_RECENT_ANI";
-    control.SetAnimationStartInfo(eventInfo);
+    control.SetAnimationEndInfo(eventInfo);
     EXPECT_TRUE(control.forceRefreshOnce_);
 }
 
@@ -427,7 +427,7 @@ HWTEST_F(RSUifirstFrameRateControlTest, SetAnimationEndInfo007, TestSize.Level1)
     RSUifirstFrameRateControl control;
     DataBaseRs eventInfo;
     eventInfo.sceneId = "UNKNOWN";
-    control.SetAnimationStartInfo(eventInfo);
+    control.SetAnimationEndInfo(eventInfo);
     EXPECT_TRUE(control.forceRefreshOnce_);
 }
 
@@ -462,7 +462,7 @@ HWTEST_F(RSUifirstFrameRateControlTest, GetUifirstFrameDropInternalTest, TestSiz
 
 /**
  * @tc.name: SubThreadFrameDropDecisionTest
- * @tc.desc: Test Sub Thread Frame Drop Decision and Need Uifirst Control Frame Drop
+ * @tc.desc: Test Sub Thread Frame Drop Decision and Need RS Uifirst Control Frame Drop
  * @tc.type: FUNC
  * @tc.require:
  */
@@ -472,7 +472,7 @@ HWTEST_F(RSUifirstFrameRateControlTest, SubThreadFrameDropDecisionTest, TestSize
     RSSurfaceRenderNode node(config);
     RSUifirstFrameRateControl control;
     EXPECT_EQ(control.SubThreadFrameDropDecision(node), false);
-    EXPECT_EQ(control.GetUifirstFrameDropInternal(node), false);
+    EXPECT_EQ(control.NeedRSUifirstControlFrameDrop(node), false);
 }
 
 /**
