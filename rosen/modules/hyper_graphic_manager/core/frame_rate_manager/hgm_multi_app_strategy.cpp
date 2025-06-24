@@ -446,6 +446,7 @@ void HgmMultiAppStrategy::CheckPackageInConfigList(const std::vector<std::string
     if (pkgs.size() > 1) {
         return;
     }
+    // test
     for (auto &param: pkgs) {
         std::string pkgNameForCheck = param.substr(0, param.find(':'));
         // 1 means crop source tuning
@@ -468,6 +469,7 @@ void HgmMultiAppStrategy::CheckPackageInConfigList(const std::vector<std::string
             rsCommonHook.SetIsWhiteListForSolidColorLayerFlag(true);
         }
     }
+    //test for push code
 }
 } // namespace Rosen
 } // namespace OHOS
