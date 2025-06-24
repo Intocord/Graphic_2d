@@ -2361,4 +2361,5 @@ HWTEST_F(RSUifirstManagerTest, SubThreadControlFrameRate, TestSize.Level1)
     bool ret = uifirstManager_.SubThreadControlFrameRate(id, drawable, node);
     ASSERT_EQ(ret, false);
 }
+
 }
