@@ -519,4 +519,5 @@ HWTEST_F(RSUifirstFrameRateControlTest,  MultTaskAnimationTest, TestSize.Level1)
     control.SetMultTaskAnimation(true);
     EXPECT_EQ(control.JudgeMultTaskAnimation(), true);
 }
+
 } // namespace OHOS::Rosen
