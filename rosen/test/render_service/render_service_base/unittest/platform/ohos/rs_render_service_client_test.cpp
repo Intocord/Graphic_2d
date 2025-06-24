@@ -1272,7 +1272,7 @@ HWTEST_F(RSClientTest, GetPidGpuMemoryInMBTest, TestSize.Level1)
     int32_t pid = 1001;
     float gpuMemInMB = 0.0f;
     auto res = rsClient->GetPidGpuMemoryInMB(pid, gpuMemInMB);
-    ASSERT_EQ(res, ERR_INVALID_DATA);
+    EXPECT_EQ(res, ERR_INVALID_DATA);
 }
 } // namespace Rosen
 } // namespace OHOS
