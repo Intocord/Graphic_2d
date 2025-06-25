@@ -21,6 +21,7 @@
 #include "ani_index_and_affinity_converter.h"
 #include "ani_line_metrics_converter.h"
 #include "ani_paragraph.h"
+#include "ani_text_line_converter.h"
 #include "ani_text_rect_converter.h"
 #include "ani_text_utils.h"
 #include "draw/canvas.h"
@@ -37,7 +38,7 @@ ani_object AniParagraph::SetTypography(ani_env* env, std::unique_ptr<OHOS::Rosen
     ani_object pargraphObj = AniTextUtils::CreateAniObject(env, ANI_CLASS_PARAGRAPH, ":V");
     Typography* typographyPtr = typography.release();
     ani_status ret =
-        env->Object_SetFieldByName_Long(pargraphObj, "nativeObj", reinterpret_cast<ani_long>(typographyPtr));
+        env->Object_SetFieldByName_Long(pargraphObj, NATIVE_OBJ, reinterpret_cast<ani_long>(typographyPtr));
     if (ret != ANI_OK) {
         TEXT_LOGE("Failed to create ani Paragraph obj");
         delete typographyPtr;
@@ -366,9 +367,9 @@ ani_object AniParagraph::GetWordBoundary(ani_env* env, ani_object object, ani_do
         return AniTextUtils::CreateAniUndefined(env);
     }
 
-    Boundary Boundary = typography->GetWordBoundaryByIndex(static_cast<size_t>(xoffset));
+    Boundary boundary = typography->GetWordBoundaryByIndex(static_cast<size_t>(xoffset));
     ani_object boundaryObj{nullptr};
-    ani_status ret = AniTextRectConverter::ParseBoundaryToAni(env, Boundary, boundaryObj);
+    ani_status ret = AniTextRectConverter::ParseBoundaryToAni(env, boundary, boundaryObj);
     if (ret != ANI_OK) {
         return AniTextUtils::CreateAniUndefined(env);
     }
@@ -438,16 +439,19 @@ ani_ref AniParagraph::GetTextLines(ani_env* env, ani_object object)
         TEXT_LOGE("Failed to Create arrayObject");
         return arrayObj;
     }
-    // ani_size index = 0;
-    // for (const auto& textline : textlines) {
-    //     ani_object aniObj = AniLineMetricsConverter::ParseLineMetricsToAni(env, textline);
-    //     ani_status ret = env->Object_CallMethodByName_Void(arrayObj, "$_set", "ILstd/core/Object;:V", index, aniObj);
-    //     if (ret != ANI_OK) {
-    //         TEXT_LOGE("Failed to set lineMetrics item %{public}zu", index);
-    //         continue;
-    //     }
-    //     index++;
-    // }
+    ani_size index = 0;
+    for (const auto& textline : textlines) {
+        if (textline == nullptr) {
+            continue;
+        }
+        ani_object aniObj = AniTextLineConverter::ParseTextLineToAni(env, *textline);
+        ani_status ret = env->Object_CallMethodByName_Void(arrayObj, "$_set", "ILstd/core/Object;:V", index, aniObj);
+        if (ret != ANI_OK) {
+            TEXT_LOGE("Failed to set lineMetrics item %{public}zu", index);
+            continue;
+        }
+        index++;
+    }
     return arrayObj;
 }
 

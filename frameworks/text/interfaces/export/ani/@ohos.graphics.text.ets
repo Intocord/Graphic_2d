@@ -187,7 +187,7 @@ namespace text {
      * @syscap SystemCapability.Graphics.Drawing
      * @since 14
      */
-    buildLineTypeset(): LineTypeset;
+    native buildLineTypeset(): LineTypeset;
 
     /**
      * Add symbolId.
@@ -195,7 +195,7 @@ namespace text {
      * @syscap SystemCapability.Graphics.Drawing
      * @since 12
      */
-    addSymbol(symbolId: number): void;
+    native addSymbol(symbolId: number): void;
   }
 
   /**
@@ -206,13 +206,14 @@ namespace text {
   export class Paragraph {
     static { loadLibrary('text_engine_ani.z') }
     public nativeObj : long = 0;
+    public nativeParagraphObj : long = 0;
     private cleaner: Cleaner | null = null;
 
     constructor() {
       this.registerCleaner(this.nativeObj);
     };
     registerCleaner(ptr: long): void {
-      this.cleaner = new Cleaner("Paragraph", ptr);
+      this.cleaner = new Cleaner("Typography", ptr);
       destroyRegister.register(this, this.cleaner!, unregisterToken);
     }
 
@@ -1665,7 +1666,7 @@ namespace text {
     direction: TextDirection;
   }
 
-  export class RectInternal interface common2D.Rect {
+  export class RectInternal implements common2D.Rect {
     left: number;
     top: number;
     right: number;
@@ -1828,12 +1829,284 @@ namespace text {
   }
 
   /**
+   * Offset callback function of caret.
+   *
+   * @typedef { function } CaretOffsetsCallback
+   * @param { number } offset - Character offset is traversed as an argument to the callback function.
+   * @param { number } index - Character index is traversed as an argument to the callback function.
+   * @param { boolean } leadingEdge - Whether the current offset is at the character front, as an argument to the
+   * callback function.
+   * @returns { boolean } The return value of the user-defined callback function. If false is returned, the traversal
+   * continues. If true is returned, the traversal stops.
+   * @syscap SystemCapability.Graphics.Drawing
+   * @since 18
+   */
+  type CaretOffsetsCallback = (offset: number, index: number, leadingEdge: boolean) => boolean;
+
+  /**
    * The structure of text line that provides the basis of paragraph for graphics.
    * @syscap SystemCapability.Graphics.Drawing
    * @since 12
    */
   export class TextLine {
+    static { loadLibrary('text_engine_ani.z') }
+    public nativeObj : long = 0;
+    public nativeParagraphObj : long = 0;
+    private cleaner: Cleaner | null = null;
 
+    constructor() {
+      this.registerCleaner("TextLine", this.nativeObj);
+      this.registerCleaner("Typography", this.nativeParagraphObj);
+    };
+    registerCleaner(className: string, ptr: long): void {
+      this.cleaner = new Cleaner(className , ptr);
+      destroyRegister.register(this, this.cleaner!, unregisterToken);
+    }
+    /**
+     * Get the count of glyphs.
+     * @returns { number } The counts of glyphs.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native getGlyphCount(): number;
+
+    /**
+     * Get the range of text line.
+     * @returns { Range } The range of text.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native getTextRange(): Range;
+
+    /**
+     * Get the glyph runs of text line.
+     * @returns { Array<Run> } The tuple of glyph runs of text.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native getGlyphRuns(): Array<Run>;
+
+    /**
+     * Paint the range of text line.
+     * @param { drawing.Canvas } canvas - Canvas.
+     * @param { number } x - Represents the X-axis position on the canvas.
+     * @param { number } y - Represents the Y-axis position on the canvas.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native paint(canvas: drawing.Canvas, x: number, y: number): void;
+
+    /**
+     * Creates a truncated text line object.
+     * @param { number } width - The width of the truncated line.
+     * @param { EllipsisMode } ellipsisMode - Text ellipsis mode, EllipsisMode:MIDDLE is not supported.
+     * @param { string } ellipsis - Text ellipsis.
+     * @returns { TextLine } Truncated text line object.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 18
+     */
+    native createTruncatedLine(width: number, ellipsisMode: EllipsisMode, ellipsis: string): TextLine;
+
+    /**
+     * Gets the text line typographic bounds.
+     * @returns { TypographicBounds } The text line of typographic bounds.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 18
+     */
+    native getTypographicBounds(): TypographicBounds;
+
+    /**
+     * Gets the text line image bounds.
+     * @returns { common2D.Rect } Rect of text line.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 18
+     */
+    native getImageBounds(): common2D.Rect;
+
+    /**
+     * Gets the tail space width.
+     * @returns { number } The tail space width.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 18
+     */
+    native getTrailingSpaceWidth(): number;
+
+    /**
+     * Gets the string index of the given position.
+     * @param { common2D.Point } point - The given position.
+     * @returns { number } The string index for a given position.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 18
+     */
+    native getStringIndexForPosition(point: common2D.Point): number;
+
+    /**
+     * Gets the offset of the given string index.
+     * @param { number } index - The given string index.
+     * @returns { number } The offset for a given string index.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 18
+     */
+    native getOffsetForStringIndex(index: number): number;
+
+    /**
+     * Enumerate caret offset and index in text lines.
+     * @param { CaretOffsetsCallback } callback - User-defined callback functions.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 18
+     */
+    native enumerateCaretOffsets(callback: CaretOffsetsCallback): void;
+
+    /**
+     * Gets the text offset based on the given alignment factor and alignment width.
+     * @param { number } alignmentFactor - The coefficients that text needs to be aligned.
+     *                                     Less than or equal to 0 is left justified, 0.5 is center justified,
+     *                                     and greater than or equal to 1 is right justified.
+     * @param { number } alignmentWidth - The width of the text to be aligned.
+     *                                    Returns 0 if it is less than the actual width of the text.
+     * @returns { number } The offset of the aligned text.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 18
+     */
+    native getAlignmentOffset(alignmentFactor: number, alignmentWidth: number): number;
+  }
+
+  /**
+   * Independent rendering of text layout.
+   * @syscap SystemCapability.Graphics.Drawing
+   * @since 12
+   */
+  class Run {
+    static { loadLibrary('text_engine_ani.z') }
+    public nativeObj : long = 0;
+    private cleaner: Cleaner | null = null;
+
+    constructor() {
+      this.registerCleaner("Run", this.nativeObj);
+    };
+    registerCleaner(className: string, ptr: long): void {
+      this.cleaner = new Cleaner(className , ptr);
+      destroyRegister.register(this, this.cleaner!, unregisterToken);
+    }
+    /**
+     * Gets the number of glyph.
+     * @returns { number } The number of glyph.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native getGlyphCount(): number;
+
+    /**
+     * Gets the glyph identifier for each character.
+     * @returns { Array<number> } Glyph identifier.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native getGlyphs(): Array<number>;
+
+    /**
+     * Gets the range glyph identifier for each character.
+     * @param { Range } range of run, range.start is the starting index of the run block, starting from 0.
+     * range.end is run length, if range.start and range.end are set to 0, then get all of the current run.
+     * @returns { Array<number> } Glyph identifier or undefined.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified.
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 18
+     */
+    native getGlyphs(range: Range): Array<number>;
+
+    /**
+     * Gets the font position offset.
+     * @returns { Array<common2D.Point> } The position of the font in the layout.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native getPositions(): Array<common2D.Point>;
+
+    /**
+     * Gets the range font position offset.
+     * @param { Range } range of run, range.start is the starting index of the run block, starting from 0.
+     * range.end is run length, if range.start and range.end are set to 0, then get all of the current run.
+     * @returns { Array<common2D.Point> } The position of the font in the layout or undefined.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified.
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 18
+     */
+    native getPositions(range: Range): Array<common2D.Point>;
+
+	  /**
+     * Gets the font position offset array.
+     * @returns { Array<common2D.Point> } The position offset of the font in the layout.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native getOffsets(): Array<common2D.Point>;
+
+    /**
+     * Gets the font object instance.
+     * @returns { drawing.Font } The font object instance.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native getFont(): drawing.Font;
+
+    /**
+     * Paint the laid out text onto the supplied canvas at (x, y).
+     * @param { drawing.Canvas } canvas - Object.
+     * @param { number } x - Represents the X-axis position on the canvas.
+     * @param { number } y - Represents the Y-axis position on the canvas.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native paint(canvas: drawing.Canvas, x: number, y: number): void;
+
+    /**
+     * Gets the range of run glyph indices, the offset of the indices relative to the entire paragraph.
+     * @param { Range } range of run, range.start is the starting index of the run block, starting from 0.
+     * range.end is run length, if range.start range.and end are set to 0, then get all of the current run.
+     * @returns { Array<number> } The glyph indices or undefined.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified.
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 18
+     */
+    native getStringIndices(range?: Range): Array<number>;
+
+    /**
+     * Gets the run glyph location and length.
+     * @returns { Range } The run of glyph location and length, Range.start is location, Range.end is length.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 18
+     */
+    native getStringRange(): Range;
+
+    /**
+     * Gets the run typographic bounds.
+     * @returns { TypographicBounds } The run of typographic bounds.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 18
+     */
+    native getTypographicBounds(): TypographicBounds;
+
+    /**
+     * Gets the run image bounds.
+     * @returns { common2D.Rect } The run rect bounds.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 18
+     */
+    native getImageBounds(): common2D.Rect;
   }
 
   /**
@@ -1979,5 +2252,50 @@ namespace text {
      * @since 14
      */
     native createLine(startIndex: number, count: number): TextLine;
+  }
+
+  /**
+   * Provides the definition of the typographic bounds.
+   * @typedef TypographicBounds
+   * @syscap SystemCapability.Graphics.Drawing
+   * @since 18
+   */
+  interface TypographicBounds {
+    /**
+     * Distance Retained Above Baseline.
+     * @type { number }
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 18
+     */
+    ascent: number;
+
+    /**
+     * The distance that remains below the baseline.
+     * @type { number }
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 18
+     */
+    descent: number;
+
+    /**
+     * Line Spacing.
+     * @type { number }
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 18
+     */
+    leading: number;
+
+    /**
+     * The total width of the typesetting border.
+     * @type { number }
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 18
+     */
+    width: number;
+  }
+
+  export class PointInternal implements common2D.Point {
+    x: number;
+    y: number;
   }
 }

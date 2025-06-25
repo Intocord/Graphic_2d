@@ -205,7 +205,7 @@ ani_object AniParagraphBuilder::BuildLineTypeset(ani_env* env, ani_object object
     ani_object lineTypographyObj = AniTextUtils::CreateAniObject(env, ANI_ClASS_LINE_TYPESET, ":V");
     LineTypography* lineTypographyPtr = lineTypography.release();
     ani_status ret =
-        env->Object_SetFieldByName_Long(lineTypographyObj, "nativeObj", reinterpret_cast<ani_long>(lineTypographyPtr));
+        env->Object_SetFieldByName_Long(lineTypographyObj, NATIVE_OBJ, reinterpret_cast<ani_long>(lineTypographyPtr));
     if (ret != ANI_OK) {
         TEXT_LOGE("Failed to create ani Paragraph obj");
         delete lineTypographyObj;

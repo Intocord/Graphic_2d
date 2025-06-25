@@ -12,12 +12,17 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+#include <memory>
 #include <string>
+#include <utility>
 
+#include "ani.h"
 #include "ani_common.h"
 #include "ani_line_typeset.h"
+#include "ani_text_line.h"
 #include "ani_text_utils.h"
 #include "line_typography.h"
+#include "typography.h"
 #include "utils/text_log.h"
 
 namespace OHOS::Text::ANI {
@@ -86,7 +91,15 @@ ani_object AniLineTypeset::GreateLine(ani_env* env, ani_object object, ani_doubl
         AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Create line failed.");
         return AniTextUtils::CreateAniUndefined(env);
     }
-
-    return AniTextUtils::CreateAniUndefined(env);
+    ani_object textlineObj = AniTextLine::CreateTextLine(env, textLineBase);
+    ani_boolean isUndefined = false;
+    ani_status result = env->Reference_IsUndefined(textlineObj, &isUndefined);
+    if (result != ANI_OK || isUndefined) {
+        AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Failed to create TextLine object.");
+        return AniTextUtils::CreateAniUndefined(env);
+    }
+    std::unique_ptr<Typography> typography = lineTypography->GetTempTypography();
+    AniTextLine::SetParagraph(env, textlineObj, typography);
+    return textlineObj;
 }
 } // namespace OHOS::Text::ANI
