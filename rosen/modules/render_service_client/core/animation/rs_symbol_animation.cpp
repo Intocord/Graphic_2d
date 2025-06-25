@@ -20,6 +20,7 @@
 #include "animation/rs_keyframe_animation.h"
 #include "draw/paint.h"
 #include "modifier_ng/appearance/rs_alpha_modifier.h"
+#include "modifier_ng/appearance/rs_foreground_filter_modifier.h"
 #include "modifier_ng/geometry/rs_bounds_modifier.h"
 #include "modifier_ng/geometry/rs_frame_modifier.h"
 #include "modifier_ng/geometry/rs_transform_modifier.h"
@@ -245,7 +246,7 @@ bool RSSymbolAnimation::SetDisappearConfig(
     disappearConfig->numNodes = numNodes;
     // 0 is the byLayer effect and 1 is the wholeSymbol effect
     disappearConfig->animationMode = animationLevelNum > 0 ? 0 : 1;
-    return true;
+    return numNodes > 0;
 }
 
 bool RSSymbolAnimation::SetReplaceAnimation(
@@ -566,7 +567,7 @@ void RSSymbolAnimation::SetSymbolShadow(const SymbolShadow& symbolShadow, std::s
     rsNode->SetShadowColor(symbolShadow.color.CastToColorQuad());
     rsNode->SetShadowOffset(symbolShadow.offset.GetX(), symbolShadow.offset.GetY());
     rsNode->SetShadowRadius(symbolShadow.blurRadius);
-    rsNode->SetShadowMask(false, SHADOW_MASK_STRATEGY::MASK_COLOR_BLUR);
+    rsNode->SetShadowMaskStrategy(SHADOW_MASK_STRATEGY::MASK_COLOR_BLUR);
 }
 
 bool RSSymbolAnimation::SetPublicAnimation(
@@ -809,7 +810,7 @@ bool RSSymbolAnimation::SetDisableAnimation(
 bool RSSymbolAnimation::SetDisableAnimation(
     const std::shared_ptr<TextEngine::SymbolAnimationConfig>& symbolAnimationConfig,
     std::vector<std::vector<Drawing::DrawingPiecewiseParameter>>& parameters,
-    const std::shared_ptr<RSNode>& rsNoddeRoot)
+    const std::shared_ptr<RSNode>& rsNodeRoot)
 {
     if (parameters.empty()) {
         ROSEN_LOGE("HmSymbol Failed to get disable parameters");
@@ -819,7 +820,7 @@ bool RSSymbolAnimation::SetDisableAnimation(
 
     // Create a child node the same as the rsNode_
     std::shared_ptr<RSNode> rsNode = nullptr;
-    CreateSameNode(symbolAnimationConfig->symbolSpanId, rsNode, rsNoddeRoot);
+    CreateSameNode(symbolAnimationConfig->symbolSpanId, rsNode, rsNodeRoot);
     if (rsNode == nullptr) {
         ROSEN_LOGE("HmSymbol Failed to create rsNode");
         return false;
@@ -845,7 +846,7 @@ bool RSSymbolAnimation::SetDisableAnimation(
         ROSEN_LOGE("Invalid parameter of clip layer in HmSymbol");
         return false;
     }
-    return SetClipAnimation(rsNoddeRoot, symbolAnimationConfig, parameters[symbolNode.animationIndex], n, offsets);
+    return SetClipAnimation(rsNodeRoot, symbolAnimationConfig, parameters[symbolNode.animationIndex], n, offsets);
 }
 
 // set disable parameter with slope of symbol
@@ -1398,9 +1399,14 @@ void RSSymbolAnimation::TranslateAnimationBase(const std::shared_ptr<RSNode>& rs
     }
 
     if (property == nullptr) {
-        const Vector2f valueBegin = {properties.at(TRANSLATE_PROP_X).at(0), properties.at(TRANSLATE_PROP_Y).at(0)};
+        const Vector2f valueBegin = { properties.at(TRANSLATE_PROP_X).at(0), properties.at(TRANSLATE_PROP_Y).at(0) };
         SymbolAnimation::CreateOrSetModifierValue(property, valueBegin);
-        auto modifier = std::make_shared<Rosen::RSTranslateModifier>(property);
+#if defined(MODIFIER_NG)
+        auto modifier = std::make_shared<ModifierNG::RSTransformModifier>();
+        modifier->AttachProperty(ModifierNG::RSPropertyType::TRANSLATE, property);
+#else
+        auto modifier = std::make_shared<RSTranslateModifier>(property);
+#endif
         rsNode->AddModifier(modifier);
     }
 
@@ -1441,7 +1447,12 @@ void RSSymbolAnimation::BlurAnimationBase(const std::shared_ptr<RSNode>& rsNode,
     if (property == nullptr) {
         float valueBegin = properties.at(BLUR_PROP).at(PROP_START);
         SymbolAnimation::CreateOrSetModifierValue(property, valueBegin);
-        auto modifier = std::make_shared<Rosen::RSForegroundEffectRadiusModifier>(property);
+#if defined(MODIFIER_NG)
+        auto modifier = std::make_shared<ModifierNG::RSForegroundFilterModifier>();
+        modifier->AttachProperty(ModifierNG::RSPropertyType::FOREGROUND_EFFECT_RADIUS, property);
+#else
+        auto modifier = std::make_shared<RSForegroundEffectRadiusModifier>(property);
+#endif
         rsNode->AddModifier(modifier);
     }
 

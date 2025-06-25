@@ -245,6 +245,8 @@ public:
 
     virtual bool SetVirtualMirrorScreenCanvasRotation(ScreenId id, bool canvasRotation) = 0;
 
+    virtual int32_t SetVirtualScreenAutoRotation(ScreenId id, bool isAutoRotation) = 0;
+
     virtual bool SetVirtualMirrorScreenScaleMode(ScreenId id, ScreenScaleMode scaleMode) = 0;
 
     virtual ErrCode SetGlobalDarkColorMode(bool isDark) = 0;
@@ -395,6 +397,8 @@ public:
 #ifdef RS_ENABLE_OVERLAY_DISPLAY
     virtual ErrCode SetOverlayDisplayMode(int32_t mode) = 0;
 #endif
+
+    virtual ErrCode SetLayerTopForHWC(const std::string &nodeIdStr, bool isTop, uint32_t zOrder) = 0;
 
     virtual ErrCode SetLayerTop(const std::string &nodeIdStr, bool isTop) = 0;
 

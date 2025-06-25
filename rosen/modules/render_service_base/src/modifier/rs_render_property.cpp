@@ -19,6 +19,7 @@
 
 #include "rs_profiler.h"
 
+#include "effect/rs_render_filter_base.h"
 #include "modifier_ng/rs_render_modifier_ng.h"
 #include "pipeline/rs_render_node.h"
 #include "platform/common/rs_log.h"
@@ -31,9 +32,6 @@ void RSRenderPropertyBase::Attach(std::weak_ptr<RSRenderNode> node)
     node_ = node;
     OnChange();
     OnAttach();
-    if (auto node = node_.lock()) {
-        node->AddProperty(shared_from_this());
-    }
 }
 
 void RSRenderPropertyBase::Detach(std::weak_ptr<RSRenderNode> node)
@@ -46,9 +44,12 @@ void RSRenderPropertyBase::Detach(std::weak_ptr<RSRenderNode> node)
 
 void RSRenderPropertyBase::OnChange() const
 {
+#if defined(MODIFIER_NG)
     if (auto modifier = modifier_.lock()) {
         modifier->SetDirty();
-    } else if (auto node = node_.lock()) {
+    }
+#else
+    if (auto node = node_.lock()) {
         node->SetDirty();
         node->AddDirtyType(modifierType_);
         if (modifierType_ < RSModifierType::BOUNDS || modifierType_ > RSModifierType::TRANSLATE_Z ||
@@ -62,6 +63,7 @@ void RSRenderPropertyBase::OnChange() const
             node->MarkParentNeedRegenerateChildren();
         }
     }
+#endif
 }
 
 void RSRenderPropertyBase::UpdatePropertyUnit(RSModifierType type)
