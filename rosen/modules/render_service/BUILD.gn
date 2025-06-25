@@ -46,6 +46,11 @@ config("render_service_link_config") {
         ]
       }
     }
+    ldflags += [
+      "-Wl,--emit-relocs",
+      "-Wl,--no-relax",
+      "-Wl,--ignore-fix-cortex-a53-843419"
+    ]
   }
 }
 
