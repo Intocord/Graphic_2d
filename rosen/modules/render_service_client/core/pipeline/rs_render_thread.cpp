@@ -45,6 +45,7 @@
 #ifdef RS_ENABLE_VK
 #include "platform/ohos/backend/rs_vulkan_context.h"
 #endif
+#include "render_context/new_render_context/render_context_old.h"
 #ifdef OHOS_RSS_CLIENT
 #include "res_sched_client.h"
 #include "res_type.h"
@@ -283,9 +284,11 @@ void RSRenderThread::CreateAndInitRenderContextIfNeed()
 {
 #if (defined(RS_ENABLE_GL) || defined (RS_ENABLE_VK)) && !defined(ROSEN_PREVIEW)
     if (renderContext_ == nullptr) {
-        renderContext_ = new RenderContext();
+        renderContext_ = RenderContext::Create().get();
         ROSEN_LOGD("Create RenderContext");
 #ifdef ROSEN_OHOS
+
+//
 #ifdef RS_ENABLE_GL
         if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
             RS_TRACE_NAME("InitializeEglContext");
@@ -303,6 +306,17 @@ void RSRenderThread::CreateAndInitRenderContextIfNeed()
         renderContext_->SetUpGpuContext(nullptr);
     }
 #endif
+//
+// #if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
+//         RS_TRACE_NAME("InitializeEglContext");
+//         renderContext_->InitializeEglContext(); // init context on RT
+//         if (!cacheDir_.empty()) {
+//             renderContext_->SetCacheDir(cacheDir_);
+//         }
+//         if (RSSystemProperties::IsUseVulkan()) {
+//             renderContext_->SetUpGpuContext();
+//         }
+// #endif
 #endif
     }
 #endif

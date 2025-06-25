@@ -356,7 +356,7 @@ private:
 #ifdef RS_ENABLE_GPU
         std::cout << "RS_ENABLE_GPU is true. \n";
         std::cout << "Init RenderContext start. \n";
-            rc_ = RenderContextFactory::GetInstance().CreateEngine();
+            rc_ = RenderContext::Create().get();
             if (rc_) {
                 std::cout << "Init RenderContext success.\n";
                 rc_->InitializeEglContext();
