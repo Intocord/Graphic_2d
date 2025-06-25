@@ -308,7 +308,7 @@ napi_value GetFontMetricsAndConvertToJsValue(napi_env env, FontMetrics* metrics)
     return objValue;
 }
 
-#ifdef ROSEN_OHOS
+// #ifdef ROSEN_OHOS
 std::shared_ptr<Drawing::ColorSpace> ColorSpaceToDrawingColorSpace(Media::ColorSpace colorSpace)
 {
     switch (colorSpace) {
@@ -422,7 +422,7 @@ std::shared_ptr<Drawing::Image> ExtractDrawingImage(std::shared_ptr<Media::Pixel
     }
     return image;
 }
-#endif
+// #endif
 
 std::shared_ptr<Font> GetThemeFont(std::shared_ptr<Font> font)
 {

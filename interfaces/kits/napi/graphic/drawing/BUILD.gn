@@ -104,7 +104,9 @@ if (is_arkui_x) {
       "//foundation/arkui/napi:ace_napi",
     ]
 
-    public_deps = ["//foundation/multimedia/image_framework/interfaces/innerkits:image_native"]
+    public_deps = [
+      "//foundation/multimedia/image_framework/interfaces/innerkits:image_native",
+    ]
     defines += [ "MODULE_DRAWING" ]
     cflags_cc = [ "-std=c++17" ]
 
