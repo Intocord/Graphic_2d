@@ -1,3 +1,4 @@
+123
 Store test case code for the Drawing NDK interface
 Usage: 
     1) Copy the cpp and ets folders to the entry/src/main directory of the app project. App project can refer to:
