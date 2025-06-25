@@ -1887,7 +1887,7 @@ LayerInfoPtr RSUniRenderComposerAdapter::CreateOfflineLayer(RSSurfaceRenderNode&
     LayerInfoPtr layer = HdiLayerInfo::CreateHdiLayerInfo();
     // planning surfaceNode prebuffer is set to hdilayerInfo, enable release prebuffer when HWC composition is ready
     SetComposeInfoToLayer(layer, info, processOfflineResult.consumer);
-    OfflineLayerRotate(layer, node);
+    OfflineLayerRotate(layer);
     LayerCrop(layer);
     layer->SetNodeId(node.GetId());
     const auto& buffer = layer->GetBuffer();
