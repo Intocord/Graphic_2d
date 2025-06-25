@@ -2499,6 +2499,10 @@ bool RSMainThread::DoDirectComposition(std::shared_ptr<RSBaseRenderNode> rootNod
                 params->SetOffsetY(0);
                 params->SetRogWidthRatio(1.0f);
             }
+            if (surfaceNode->GetOfflineDeviceEnable() && processor->ProcessOfflineLayer(*surfaceNode)) {
+                // go offline
+                continue;
+            }
             processor->CreateLayer(*surfaceNode, *params);
             // Set buffer to synced state in directComposition only when buffer is consumed.
             // If buffer is not consumed, it should keep buffer sync state until next buffer consumed.

@@ -52,6 +52,9 @@ public:
     void ProcessDisplaySurfaceForRenderThread(DrawableV2::RSDisplayRenderNodeDrawable& displayDrawable) override;
     void ProcessRcdSurfaceForRenderThread(DrawableV2::RSRcdSurfaceRenderNodeDrawable& rcdDrawable) override;
 
+    bool ProcessOfflineLayer(
+        DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable, bool async) override;
+    bool ProcessOfflineLayer(RSSurfaceRenderNode& node) override;
 private:
     bool GetForceClientForDRM(RSSurfaceRenderParams& params);
     LayerInfoPtr GetLayerInfo(RSSurfaceRenderParams& params, sptr<SurfaceBuffer>& buffer,
