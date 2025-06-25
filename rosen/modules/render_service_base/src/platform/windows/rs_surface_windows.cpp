@@ -131,12 +131,12 @@ bool RSSurfaceWindows::FlushFrame(std::unique_ptr<RSSurfaceFrame>& frame, uint64
     return true;
 }
 
-RenderContext* RSSurfaceWindows::GetRenderContext()
+std::shared_ptr<RenderContext> RSSurfaceWindows::GetRenderContext()
 {
     return renderContext_;
 }
 
-void RSSurfaceWindows::SetRenderContext(RenderContext* context)
+void RSSurfaceWindows::SetRenderContext(std::shared_ptr<RenderContext> context)
 {
     renderContext_ = context;
 }

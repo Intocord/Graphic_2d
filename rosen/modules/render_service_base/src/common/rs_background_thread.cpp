@@ -85,7 +85,7 @@ void RSBackgroundThread::CreateShareEglContext()
     }
 }
 #endif
-void RSBackgroundThread::InitRenderContext(RenderContext* context)
+void RSBackgroundThread::InitRenderContext(std::shared_ptr<RenderContext> context)
 {
     renderContext_ = context;
     PostTask([this]() {

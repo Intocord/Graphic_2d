@@ -40,7 +40,7 @@ using namespace std;
 
 namespace OHOS::Rosen {
 #ifdef RS_ENABLE_GPU
-    RenderContext* rc_ = nullptr;
+    std::shared_ptr<RenderContext> rc_ = nullptr;
 #endif
 constexpr int SURFACE_NODE_SIZE = 100;
 
@@ -274,7 +274,7 @@ private:
 #ifdef RS_ENABLE_GPU
         cout << "RS_ENABLE_GPU is true. \n";
         cout << "Init RenderContext start. \n";
-            rc_ = RenderContextFactory::GetInstance().CreateEngine();
+            rc_ = RenderContext::Create();
             if (rc_) {
                 cout << "Init RenderContext success.\n";
                 rc_->InitializeEglContext();

@@ -58,7 +58,7 @@ public:
 
     std::string DumpRenderTree() const;
 #ifdef RS_ENABLE_GPU
-    RenderContext* GetRenderContext()
+    std::shared_ptr<RenderContext> GetRenderContext()
     {
         return renderContext_;
     }
@@ -179,7 +179,7 @@ private:
 
     std::shared_ptr<RSContext> context_;
 #ifdef RS_ENABLE_GPU
-    RenderContext* renderContext_ = nullptr;
+    std::shared_ptr<RenderContext> renderContext_ = nullptr;
 #endif
     std::shared_ptr<HighContrastObserver> highContrastObserver_;
     std::atomic_bool isHighContrastEnabled_ = false;

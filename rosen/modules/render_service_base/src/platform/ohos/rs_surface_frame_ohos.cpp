@@ -19,7 +19,7 @@
 
 namespace OHOS {
 namespace Rosen {
-void RSSurfaceFrameOhos::SetRenderContext(RenderContext* context)
+void RSSurfaceFrameOhos::SetRenderContext(std::shared_ptr<RenderContext> context)
 {
     renderContext_ = context;
 }
