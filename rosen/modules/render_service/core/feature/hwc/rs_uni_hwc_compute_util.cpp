@@ -816,12 +816,12 @@ std::shared_ptr<RSRenderProperty<T>> RSUniHwcComputeUtil::GetPropertyFromModifie
 bool RSUniHwcComputeUtil::IsForegroundColorStrategyValid(RSRenderNode& node)
 {
 #if defined(MODIFIER_NG)
-    auto property = GetPropertyFromModifier<ForegroundColorStrategyType>(
-        node, ModifierNG::RSModifierType::ENV_FOREGROUND_COLOR, ModifierNG::RSPropertyType::ENV_FOREGROUND_COLOR_STRATEGY);
+    auto property = GetPropertyFromModifier<ForegroundColorStrategyType>(node,
+        ModifierNG::RSModifierType::ENV_FOREGROUND_COLOR, ModifierNG::RSPropertyType::ENV_FOREGROUND_COLOR_STRATEGY);
     return (property == nullptr) ? false : property->Get() != ForegroundColorStrategyType::INVALID;
 #else
-    auto property = GetPropertyFromModifier<ForegroundColorStrategyType>(
-        node, RSModifierType::ENV_FOREGROUND_COLOR_STRATEGY);
+    auto property =
+        GetPropertyFromModifier<ForegroundColorStrategyType>(node, RSModifierType::ENV_FOREGROUND_COLOR_STRATEGY);
     return (property == nullptr) ? false : property->Get() != ForegroundColorStrategyType::INVALID;
 #endif
 }
