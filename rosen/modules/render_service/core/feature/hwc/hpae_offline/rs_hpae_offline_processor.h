@@ -56,7 +56,7 @@ struct OfflineProcessOutputInfo {
 using ProcessOfflineFunc = int32_t (*)(const OfflineProcessInputInfo &);
 using GetOfflineConfigFunc = int32_t (*)(OfflineProcessOutputInfo &);
 
-class RSHpaeOfflineProcessor: public std::enable_shared_from_this<RSHpaeOfflineProcessor> {
+class RSHpaeOfflineProcessor : public std::enable_shared_from_this<RSHpaeOfflineProcessor> {
 public:
     static inline constexpr RSProcessorType Type = RSProcessorType::RS_PROCESSOR;
     RSProcessorType GetType() const 
