@@ -18,7 +18,7 @@
 #include "event_handler.h"
 #include "common/rs_macros.h"
 
-namespace OHOS::ROSEN {
+namespace OHOS::Rosen {
 class RSB_EXPORT RSHpaeOfflineThreadManager final {
 public:
     RSHpaeOfflineThreadManager() { CreateThread(); }
