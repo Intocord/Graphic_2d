@@ -25,7 +25,7 @@
 #include "boot_player.h"
 #include "event_handler.h"
 #ifdef RS_ENABLE_GPU
-#include <render_context/render_context.h>
+#include <render_context/new_render_context/render_context_old.h>
 #endif
 #include <ui/rs_display_node.h>
 #include <ui/rs_surface_extractor.h>
