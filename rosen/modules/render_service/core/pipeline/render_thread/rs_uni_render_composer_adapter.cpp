@@ -1731,8 +1731,8 @@ ComposeInfo RSUniRenderComposerAdapter::BuildOfflineComposeInfo(RSSurfaceRenderN
     info.displayNit = renderParam->GetDisplayNit();
     info.brightnessRatio = renderParam->GetBrightnessRatio();
     info.layerLinearMatrix = renderParam->GetLayerLinearMatrix();
-    RS_OFFLINE_LOGD("RSURCA::BuildOfflineInfo(node) sdrNit: %{public}f, displayNit: %{public}f, brightnessRatio: %{public}f",
-        info.sdrNit, info.displayNit, info.brightnessRatio);
+    RS_OFFLINE_LOGD("RSURCA::BuildOfflineInfo(node) sdrNit: %{public}f, displayNit: %{public}f, "
+        "brightnessRatio: %{public}f", info.sdrNit, info.displayNit, info.brightnessRatio);
     return info;
 }
 
@@ -1811,7 +1811,7 @@ void RSUniRenderComposerAdapter::OfflineLayerRotate(const LayerInfoPtr& layer) c
     SetOfflineLayerTransform(layer, surface, screenInfo_.rotation);
 }
 
-LayerInfoPtr RSUniRenderComposerAdapter::CreateOfflineLayer(DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable, 
+LayerInfoPtr RSUniRenderComposerAdapter::CreateOfflineLayer(DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable,
     ProcessOfflineResult &processOfflineResult) const
 {
     auto& params = surfaceDrawable.GetRenderParams();
@@ -1862,7 +1862,7 @@ LayerInfoPtr RSUniRenderComposerAdapter::CreateOfflineLayer(DrawableV2::RSSurfac
     return layer;
 }
 
-LayerInfoPtr RSUniRenderComposerAdapter::CreateOfflineLayer(RSSurfaceRenderNode& node, 
+LayerInfoPtr RSUniRenderComposerAdapter::CreateOfflineLayer(RSSurfaceRenderNode& node,
     ProcessOfflineResult &processOfflineResult) const
 {
     ComposeInfo info = BuildOfflineComposeInfo(node, processOfflineResult);
