@@ -351,7 +351,7 @@ bool RSHpaeOfflineProcessor::PostProcessOfflineTask(
     }
     // while posting offline task in rt thread, there is prevalidate to avoid piling up, post directly
     auto statusWeakPtr = offlineResultSync_.RegisterPostedTask(taskId);
-    auto func = [&surfaceDrawable, statusWeakPtr, taskId, this]() mutable{
+    auto func = [&surfaceDrawable, statusWeakPtr, taskId, this]() mutable {
         RS_TRACE_NAME("hpae_offline: ProcessOffline");
         RS_OFFLINE_LOGD("start to proces offline surface (by drawable)");
         isBusy_ = true;
