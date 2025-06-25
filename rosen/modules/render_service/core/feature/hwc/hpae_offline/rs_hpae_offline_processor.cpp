@@ -50,7 +50,7 @@ RSHpaeOfflineProcessor::RSHpaeOfflineProcessor()
         layerConfig_.strideAlignment = 0x08; // default stride is 8 Bytes.
         layerConfig_.format = GRAPHIC_PIXEL_FMT_RGBA_8888;
         layerConfig_.usage = BUFFER_USAGE_HW_COMPOSER | BUFFER_USAGE_MEM_DMA | BUFFER_USAGE_CPU_READ;
-        layerConfig_.timeout = 500;
+        layerConfig_.timeout = 0;
     }
 }
 
