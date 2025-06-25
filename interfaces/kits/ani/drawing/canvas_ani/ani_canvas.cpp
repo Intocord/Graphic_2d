@@ -15,11 +15,25 @@
 
 #include "ani_canvas.h"
 #include "brush_ani/ani_brush.h"
+#include "draw/path.h"
 #include "effect/color_space.h"
-#include "pixel_map_taihe_ani.h"
 #include "image/image.h"
+#include "text/text.h"
+
+#include "pixel_map_taihe_ani.h"
+#include "font_ani/ani_font.h"
+#include "lattice_ani/ani_lattice.h"
+#include "matrix_ani/ani_matrix.h"
+#include "path_ani/ani_path.h"
 #include "pen_ani/ani_pen.h"
+#include "region_ani/ani_region.h"
+#include "round_rect_ani/ani_round_rect.h"
 #include "sampling_options_ani/ani_sampling_options.h"
+#ifdef OHOS_PLATFORM
+#include "pipeline/rs_recording_canvas.h"
+#endif
+
+#include "src/utils/SkUTF.h"
 
 namespace OHOS::Rosen {
 using namespace Media;
@@ -243,17 +257,59 @@ ani_status AniCanvas::AniInit(ani_env *env)
         ani_native_function { "drawRect", "L@ohos/graphics/common2D/common2D/Rect;:V",
             reinterpret_cast<void*>(DrawRectWithRect) },
         ani_native_function { "drawRect", "DDDD:V", reinterpret_cast<void*>(DrawRect) },
+        ani_native_function { "drawRoundRect", nullptr, reinterpret_cast<void*>(DrawRoundRect) },
+        ani_native_function { "drawNestedRoundRect", nullptr, reinterpret_cast<void*>(DrawNestedRoundRect) },
+        ani_native_function { "drawBackground", nullptr, reinterpret_cast<void*>(DrawBackground) },
+        ani_native_function { "drawImage", nullptr, reinterpret_cast<void*>(DrawImage) },
+        ani_native_function { "drawImageLattice", nullptr, reinterpret_cast<void*>(DrawImageLattice) },
+        ani_native_function { "drawImageNine", nullptr, reinterpret_cast<void*>(DrawImageNine) },
         ani_native_function { "drawImageRect", nullptr, reinterpret_cast<void*>(DrawImageRect) },
+        ani_native_function { "drawImageRectWithSrc", nullptr, reinterpret_cast<void*>(DrawImageRectWithSrc) },
+        ani_native_function { "drawColor",
+            "L@ohos/graphics/common2D/common2D/Color;L@ohos/graphics/drawing/drawing/BlendMode;:V",
+            reinterpret_cast<void*>(DrawColorWithObject) },
+        ani_native_function { "drawColor", "DDDDL@ohos/graphics/drawing/drawing/BlendMode;:V",
+            reinterpret_cast<void*>(DrawColorWithArgb) },
+        ani_native_function { "drawColor", "DL@ohos/graphics/drawing/drawing/BlendMode;:V",
+            reinterpret_cast<void*>(DrawColor) },
+        ani_native_function { "drawPath", nullptr, reinterpret_cast<void*>(DrawPath) },
+        ani_native_function { "drawLine", nullptr, reinterpret_cast<void*>(DrawLine) },
+        ani_native_function { "drawSingleCharacter", nullptr, reinterpret_cast<void*>(DrawSingleCharacter) },
+        ani_native_function { "drawOval", nullptr, reinterpret_cast<void*>(DrawOval) },
+        ani_native_function { "drawArc", nullptr, reinterpret_cast<void*>(DrawArc) },
+        ani_native_function { "drawArcWithCenter", nullptr, reinterpret_cast<void*>(DrawArcWithCenter) },
+        ani_native_function { "drawPoint", nullptr, reinterpret_cast<void*>(DrawPoint) },
         ani_native_function { "drawPixelMapMesh", nullptr, reinterpret_cast<void*>(DrawPixelMapMesh) },
+        ani_native_function { "drawRegion", nullptr, reinterpret_cast<void*>(DrawRegion) },
         ani_native_function { "attachPen", nullptr, reinterpret_cast<void*>(AttachPen) },
         ani_native_function { "attachBrush", nullptr, reinterpret_cast<void*>(AttachBrush) },
         ani_native_function { "detachPen", nullptr, reinterpret_cast<void*>(DetachPen) },
         ani_native_function { "detachBrush", nullptr, reinterpret_cast<void*>(DetachBrush) },
         ani_native_function { "save", nullptr, reinterpret_cast<void*>(Save) },
         ani_native_function { "saveLayer", nullptr, reinterpret_cast<void*>(SaveLayer) },
+        ani_native_function { "clear", "L@ohos/graphics/common2D/common2D/Color;:V", reinterpret_cast<void*>(Clear) },
+        ani_native_function { "clear", "Lstd/core/Object;:V", reinterpret_cast<void*>(ClearWithOption) },
         ani_native_function { "restore", nullptr, reinterpret_cast<void*>(Restore) },
+        ani_native_function { "restoreToCount", nullptr, reinterpret_cast<void*>(RestoreToCount) },
         ani_native_function { "getSaveCount", nullptr, reinterpret_cast<void*>(GetSaveCount) },
+        ani_native_function { "getWidth", nullptr, reinterpret_cast<void*>(GetWidth) },
+        ani_native_function { "getHeight", nullptr, reinterpret_cast<void*>(GetHeight) },
+        ani_native_function { "getLocalClipBounds", nullptr, reinterpret_cast<void*>(GetLocalClipBounds) },
+        ani_native_function { "getTotalMatrix", nullptr, reinterpret_cast<void*>(GetTotalMatrix) },
+        ani_native_function { "scale", nullptr, reinterpret_cast<void*>(Scale) },
+        ani_native_function { "skew", nullptr, reinterpret_cast<void*>(Skew) },
         ani_native_function { "rotate", nullptr, reinterpret_cast<void*>(Rotate) },
+        ani_native_function { "translate", nullptr, reinterpret_cast<void*>(Translate) },
+        ani_native_function { "clipPath", nullptr, reinterpret_cast<void*>(ClipPath) },
+        ani_native_function { "clipRect", nullptr, reinterpret_cast<void*>(ClipRect) },
+        ani_native_function { "concatMatrix", nullptr, reinterpret_cast<void*>(ConcatMatrix) },
+        ani_native_function { "clipRegion", nullptr, reinterpret_cast<void*>(ClipRegion) },
+        ani_native_function { "clipRoundRect", nullptr, reinterpret_cast<void*>(ClipRoundRect) },
+        ani_native_function { "isClipEmpty", nullptr, reinterpret_cast<void*>(IsClipEmpty) },
+        ani_native_function { "setMatrix", nullptr, reinterpret_cast<void*>(SetMatrix) },
+        ani_native_function { "resetMatrix", nullptr, reinterpret_cast<void*>(ResetMatrix) },
+        ani_native_function { "quickRejectPath", nullptr, reinterpret_cast<void*>(QuickRejectPath) },
+        ani_native_function { "quickRejectRect", nullptr, reinterpret_cast<void*>(QuickRejectRect) },
     };
 
     ret = env->Class_BindNativeMethods(cls, methods.data(), methods.size());
@@ -345,6 +401,203 @@ void AniCanvas::DrawRectWithRect(ani_env* env, ani_object obj, ani_object aniRec
     aniCanvas->NotifyDirty();
 }
 
+void AniCanvas::DrawRoundRect(ani_env* env, ani_object obj, ani_object roundRectObj)
+{
+    auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+    auto aniRoundRect = GetNativeFromObj<AniRoundRect>(env, roundRectObj);
+    if (aniRoundRect == nullptr) {
+        AniThrowError(env, "Invalid params. ");
+        return;
+    }
+    aniCanvas->GetCanvas()->DrawRoundRect(aniRoundRect->GetRoundRect());
+    aniCanvas->NotifyDirty();
+}
+
+void AniCanvas::DrawNestedRoundRect(ani_env* env, ani_object obj, ani_object outerObj, ani_object innerObj)
+{
+    auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+
+    auto aniOuterRoundRect = GetNativeFromObj<AniRoundRect>(env, outerObj);
+    if (aniOuterRoundRect == nullptr) {
+        AniThrowError(env, "Invalid params. ");
+        return;
+    }
+    auto aniInnerRoundRect = GetNativeFromObj<AniRoundRect>(env, innerObj);
+    if (aniInnerRoundRect == nullptr) {
+        AniThrowError(env, "Invalid params. ");
+        return;
+    }
+    aniCanvas->GetCanvas()->DrawNestedRoundRect(aniOuterRoundRect->GetRoundRect(), aniInnerRoundRect->GetRoundRect());
+    aniCanvas->NotifyDirty();
+}
+
+void AniCanvas::DrawBackground(ani_env* env, ani_object obj, ani_object brushObj)
+{
+    auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+    auto aniBrush = GetNativeFromObj<AniBrush>(env, brushObj);
+    if (aniBrush == nullptr) {
+        AniThrowError(env, "Invalid params. ");
+        return;
+    }
+    aniCanvas->GetCanvas()->DrawBackground(aniBrush->GetBrush());
+    aniCanvas->NotifyDirty();
+}
+
+void AniCanvas::DrawImage(ani_env* env, ani_object obj, ani_object pixelmapObj,
+    ani_double left, ani_double top, ani_object samplingOptionsObj)
+{
+#ifdef ROSEN_OHOS
+    auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+    std::shared_ptr<PixelMap> pixelMap = PixelMapTaiheAni::GetNativePixelMap(env, pixelmapObj);
+    if (!pixelMap) {
+        ROSEN_LOGE("AniCanvas::DrawImage get pixelMap failed");
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+
+    Drawing::SamplingOptions samplingOptions;
+    ani_boolean isUndefined;
+    env->Reference_IsUndefined(samplingOptionsObj, &isUndefined);
+    if (!isUndefined) {
+        AniSamplingOptions* aniSamplingOptions = GetNativeFromObj<AniSamplingOptions>(env, samplingOptionsObj);
+        if (aniSamplingOptions == nullptr || aniSamplingOptions->GetSamplingOptions() == nullptr) {
+            AniThrowError(env, "Invalid params.");
+            return;
+        }
+        samplingOptions = *(aniSamplingOptions->GetSamplingOptions());
+    }
+
+    Drawing::Canvas* canvas = aniCanvas->GetCanvas();
+    if (canvas->GetDrawingType() == Drawing::DrawingType::RECORDING) {
+        ExtendRecordingCanvas* canvas_ = reinterpret_cast<ExtendRecordingCanvas*>(canvas);
+        Drawing::Rect src(0, 0, pixelMap->GetWidth(), pixelMap->GetHeight());
+        Drawing::Rect dst(left, top, left + pixelMap->GetWidth(), top + pixelMap->GetHeight());
+        canvas_->DrawPixelMapRect(pixelMap, src, dst, samplingOptions);
+        return;
+    }
+
+    std::shared_ptr<Drawing::Image> image = ExtractDrawingImage(pixelMap);
+    if (image == nullptr) {
+        ROSEN_LOGE("AniCanvas::DrawImage image is nullptr");
+        return;
+    }
+    canvas->DrawImage(*image, left, top, samplingOptions);
+    aniCanvas->NotifyDirty();
+#endif
+}
+
+void AniCanvas::DrawImageLattice(ani_env* env, ani_object obj, ani_object pixelmapObj,
+    ani_object latticeObj, ani_object dstRectObj, ani_enum_item filterModeEnum)
+{
+#ifdef ROSEN_OHOS
+    auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+    std::shared_ptr<PixelMap> pixelMap = PixelMapTaiheAni::GetNativePixelMap(env, pixelmapObj);
+    if (!pixelMap) {
+        ROSEN_LOGE("AniCanvas::DrawImageLattice get pixelMap failed");
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+
+    auto aniLattice = GetNativeFromObj<AniLattice>(env, latticeObj);
+    if (aniLattice == nullptr || aniLattice->GetLattice() == nullptr) {
+        ROSEN_LOGE("AniCanvas::DrawImageLattice lattice is nullptr");
+        AniThrowError(env, "Invalid params. ");
+        return;
+    }
+    Drawing::Rect dstRect;
+    if (!GetRectFromAniRectObj(env, dstRectObj, dstRect)) {
+        ROSEN_LOGE("AniCanvas::DrawImageLattice get dstRect failed");
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+    ani_int filterMode;
+    if (ANI_OK != env->EnumItem_GetValue_Int(filterModeEnum, &filterMode)) {
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+
+    Canvas* canvas = aniCanvas->GetCanvas();
+    std::shared_ptr<Lattice> lattice = aniLattice->GetLattice();
+    if (canvas->GetDrawingType() == Drawing::DrawingType::RECORDING) {
+        ExtendRecordingCanvas* canvas_ = reinterpret_cast<ExtendRecordingCanvas*>(canvas);
+        canvas_->DrawPixelMapLattice(pixelMap, *lattice, dstRect, static_cast<FilterMode>(filterMode));
+        return;
+    }
+    std::shared_ptr<Drawing::Image> image = ExtractDrawingImage(pixelMap);
+    canvas->DrawImageLattice(image.get(), *lattice, dstRect, static_cast<FilterMode>(filterMode));
+    aniCanvas->NotifyDirty();
+#endif
+}
+
+void AniCanvas::DrawImageNine(ani_env* env, ani_object obj, ani_object pixelmapObj,
+    ani_object centerRectObj, ani_object dstRectObj, ani_enum_item filterModeEnum)
+{
+#ifdef ROSEN_OHOS
+    auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+    std::shared_ptr<PixelMap> pixelMap = PixelMapTaiheAni::GetNativePixelMap(env, pixelmapObj);
+    if (!pixelMap) {
+        ROSEN_LOGE("AniCanvas::DrawImageNine get pixelMap failed");
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+    Drawing::Rect drawingRect;
+    if (!GetRectFromAniRectObj(env, centerRectObj, drawingRect)) {
+        ROSEN_LOGE("AniCanvas::DrawImageNine get drawingRect failed");
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+    Drawing::RectI centerRectI = Drawing::RectI(drawingRect.GetLeft(), drawingRect.GetTop(),
+        drawingRect.GetRight(), drawingRect.GetBottom());
+
+    Drawing::Rect dstRect;
+    if (!GetRectFromAniRectObj(env, dstRectObj, dstRect)) {
+        ROSEN_LOGE("AniCanvas::DrawImageNine get dstRect failed");
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+
+    ani_int filterMode;
+    if (ANI_OK != env->EnumItem_GetValue_Int(filterModeEnum, &filterMode)) {
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+    
+    Canvas* canvas = aniCanvas->GetCanvas();
+    if (canvas->GetDrawingType() == Drawing::DrawingType::RECORDING) {
+        ExtendRecordingCanvas* canvas_ = reinterpret_cast<ExtendRecordingCanvas*>(canvas);
+        canvas_->DrawPixelMapNine(pixelMap, centerRectI, dstRect, static_cast<FilterMode>(filterMode));
+        return;
+    }
+    std::shared_ptr<Drawing::Image> image = ExtractDrawingImage(pixelMap);
+    canvas->DrawImageNine(image.get(), centerRectI, dstRect, static_cast<FilterMode>(filterMode), nullptr);
+    aniCanvas->NotifyDirty();
+#endif
+}
+
 void AniCanvas::DrawImageRect(ani_env* env, ani_object obj,
     ani_object pixelmapObj, ani_object rectObj, ani_object samplingOptionsObj)
 {
@@ -382,6 +635,319 @@ void AniCanvas::DrawImageRect(ani_env* env, ani_object obj,
 #endif
 }
 
+void AniCanvas::DrawImageRectWithSrc(ani_env* env, ani_object obj, ani_object pixelmapObj,
+    ani_object srcRectObj, ani_object dstRectObj, ani_object samplingOptionsObj, ani_object constraintObj)
+{
+    auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+#ifdef ROSEN_OHOS
+    std::shared_ptr<PixelMap> pixelMap = PixelMapTaiheAni::GetNativePixelMap(env, pixelmapObj);
+    if (!pixelMap) {
+        ROSEN_LOGE("AniCanvas::DrawImageRectWithSrc get pixelMap failed");
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+    Drawing::Rect srcRect;
+    Drawing::Rect dstRect;
+    if (!GetRectFromAniRectObj(env, srcRectObj, srcRect) || !GetRectFromAniRectObj(env, dstRectObj, dstRect)) {
+        ROSEN_LOGE("AniCanvas::DrawImageRectWithSrc get rect failed");
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+
+    AniSamplingOptions* aniSamplingOptions = nullptr;
+    ani_boolean isUndefined = true;
+    env->Reference_IsUndefined(samplingOptionsObj, &isUndefined);
+    if (!isUndefined) {
+        aniSamplingOptions = GetNativeFromObj<AniSamplingOptions>(env, samplingOptionsObj);
+        if (aniSamplingOptions == nullptr || aniSamplingOptions->GetSamplingOptions() == nullptr) {
+            AniThrowError(env, "Invalid params.");
+            return;
+        }
+    }
+
+    isUndefined = true;
+    int32_t srcRectConstraint = 0;
+    env->Reference_IsUndefined(constraintObj, &isUndefined);
+    if (!isUndefined) {
+        ani_int constraint;
+        if (ANI_OK != env->EnumItem_GetValue_Int(reinterpret_cast<ani_enum_item>(constraintObj), &constraint)) {
+            AniThrowError(env, "Invalid params. ");
+            return;
+        }
+        if (CheckInt32OutOfRange(constraint, static_cast<int32_t>(SrcRectConstraint::STRICT_SRC_RECT_CONSTRAINT),
+            static_cast<int32_t>(SrcRectConstraint::FAST_SRC_RECT_CONSTRAINT))) {
+            AniThrowError(env, "clipOp out of range. ");
+            return;
+        }
+        srcRectConstraint = constraint;
+    }
+    aniCanvas->DrawImageRectWithSrcInner(pixelMap, srcRect, dstRect, aniSamplingOptions, srcRectConstraint);
+#endif
+}
+
+void AniCanvas::DrawColorWithObject(ani_env* env, ani_object obj, ani_object colorObj, ani_object aniBlendMode)
+{
+    auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+
+    Drawing::ColorQuad color;
+    if (!GetColorQuadFromColorObj(env, colorObj, color)) {
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+
+    Canvas* canvas = aniCanvas->GetCanvas();
+    ani_boolean isUndefined = true;
+    env->Reference_IsUndefined(aniBlendMode, &isUndefined);
+    if (!isUndefined) {
+        ani_int blendMode;
+        if (ANI_OK != env->EnumItem_GetValue_Int(reinterpret_cast<ani_enum_item>(aniBlendMode), &blendMode)) {
+            ROSEN_LOGE("AniCanvas::DrawColor failed cause by blendMode");
+            AniThrowError(env, "Invalid params. ");
+            return;
+        }
+        if (CheckInt32OutOfRange(blendMode, 0, static_cast<int32_t>(BlendMode::LUMINOSITY))) {
+            AniThrowError(env, "blendMode out of range. ");
+            return;
+        }
+        canvas->DrawColor(color, static_cast<BlendMode>(blendMode));
+        aniCanvas->NotifyDirty();
+        return;
+    }
+
+    canvas->DrawColor(color);
+    aniCanvas->NotifyDirty();
+}
+
+void AniCanvas::DrawColorWithArgb(ani_env* env, ani_object obj, ani_double alpha, ani_double red,
+    ani_double green, ani_double blue, ani_object aniBlendMode)
+{
+    auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+
+    GET_COLOR_PARAM(ARGC_ZERO, alpha);
+    GET_COLOR_PARAM(ARGC_ONE, red);
+    GET_COLOR_PARAM(ARGC_TWO, green);
+    GET_COLOR_PARAM(ARGC_THREE, blue);
+    auto color = Drawing::Color::ColorQuadSetARGB(alpha, red, green, blue);
+
+    Canvas* canvas = aniCanvas->GetCanvas();
+    ani_boolean isUndefined = true;
+    env->Reference_IsUndefined(aniBlendMode, &isUndefined);
+    if (!isUndefined) {
+        ani_int blendMode;
+        if (ANI_OK != env->EnumItem_GetValue_Int(reinterpret_cast<ani_enum_item>(aniBlendMode), &blendMode)) {
+            ROSEN_LOGE("AniCanvas::DrawColor failed cause by blendMode");
+            AniThrowError(env, "Invalid params. ");
+            return;
+        }
+        if (CheckInt32OutOfRange(blendMode, 0, static_cast<int32_t>(BlendMode::LUMINOSITY))) {
+            AniThrowError(env, "blendMode out of range. ");
+            return;
+        }
+        canvas->DrawColor(color, static_cast<BlendMode>(blendMode));
+        aniCanvas->NotifyDirty();
+        return;
+    }
+
+    canvas->DrawColor(color);
+    aniCanvas->NotifyDirty();
+}
+
+void AniCanvas::DrawColor(ani_env* env, ani_object obj, ani_double color, ani_object aniBlendMode)
+{
+    auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+
+    Canvas* canvas = aniCanvas->GetCanvas();
+    ani_boolean isUndefined = true;
+    env->Reference_IsUndefined(aniBlendMode, &isUndefined);
+    if (!isUndefined) {
+        ani_int blendMode;
+        if (ANI_OK != env->EnumItem_GetValue_Int(reinterpret_cast<ani_enum_item>(aniBlendMode), &blendMode)) {
+            ROSEN_LOGE("AniCanvas::DrawColor failed cause by blendMode");
+            AniThrowError(env, "Invalid params. ");
+            return;
+        }
+        if (CheckInt32OutOfRange(blendMode, 0, static_cast<int32_t>(BlendMode::LUMINOSITY))) {
+            AniThrowError(env, "blendMode out of range. ");
+            return;
+        }
+        canvas->DrawColor(color, static_cast<BlendMode>(blendMode));
+        aniCanvas->NotifyDirty();
+        return;
+    }
+
+    canvas->DrawColor(color);
+    aniCanvas->NotifyDirty();
+}
+
+void AniCanvas::DrawPath(ani_env* env, ani_object obj, ani_object pathObj)
+{
+    auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+    auto aniPath = GetNativeFromObj<AniPath>(env, pathObj);
+    if (aniPath == nullptr) {
+        AniThrowError(env, "Invalid params. ");
+        return;
+    }
+
+    aniCanvas->GetCanvas()->DrawPath(aniPath->GetPath());
+    aniCanvas->NotifyDirty();
+}
+
+void AniCanvas::DrawLine(ani_env* env, ani_object obj, ani_double x0,
+    ani_double y0, ani_double x1, ani_double y1)
+{
+    auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+    aniCanvas->GetCanvas()->DrawLine(Drawing::Point(x0, y0), Drawing::Point(x1, y1));
+    aniCanvas->NotifyDirty();
+}
+
+void AniCanvas::DrawSingleCharacter(ani_env* env, ani_object obj, ani_string text,
+    ani_object fontObj, ani_double x, ani_double y)
+{
+    auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+    auto aniFont = GetNativeFromObj<AniFont>(env, fontObj);
+    if (aniFont == nullptr || aniFont->GetFont() == nullptr) {
+        AniThrowError(env, "Invalid params. ");
+        return;
+    }
+
+    ani_size len = 0;
+    env->String_GetUTF8Size(text, &len);
+    if (len == 0 || len > 4) { // 4 is the maximum length of a character encoded in UTF8.
+        AniThrowError(env, "Parameter verification failed. Input parameter0 should be single character.");
+        return;
+    }
+
+    char str[len + 1];
+    ani_size realLen = 0;
+    env->String_GetUTF8(text, str, len + 1, &realLen);
+    str[realLen] = '\0';
+    const char* currentStr = str;
+    int32_t unicode = SkUTF::NextUTF8(&currentStr, currentStr + len);
+    std::shared_ptr<Font> font = aniFont->GetFont();
+    std::shared_ptr<Font> themeFont = MatchThemeFont(font, unicode);
+    if (themeFont != nullptr) {
+        font = themeFont;
+    }
+    size_t byteLen = currentStr - str;
+    if (byteLen != len) {
+        AniThrowError(env, "Parameter verification failed. Input parameter0 should be single character.");
+        return;
+    }
+    aniCanvas->GetCanvas()->DrawSingleCharacter(unicode, *font, x, y);
+    aniCanvas->NotifyDirty();
+}
+
+void AniCanvas::DrawOval(ani_env* env, ani_object obj, ani_object rectObj)
+{
+    auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+
+    Drawing::Rect drawingRect;
+    if (!GetRectFromAniRectObj(env, rectObj, drawingRect)) {
+        ROSEN_LOGE("AniCanvas::DrawOval get drawingRect failed");
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+    aniCanvas->GetCanvas()->DrawOval(drawingRect);
+    aniCanvas->NotifyDirty();
+}
+
+void AniCanvas::DrawArc(ani_env* env, ani_object obj, ani_object rectObj,
+    ani_double startAngle, ani_double sweepAngle)
+{
+    auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+
+    Drawing::Rect drawingRect;
+    if (!GetRectFromAniRectObj(env, rectObj, drawingRect)) {
+        ROSEN_LOGE("AniCanvas::DrawArc get drawingRect failed");
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+    aniCanvas->GetCanvas()->DrawArc(drawingRect, startAngle, sweepAngle);
+    aniCanvas->NotifyDirty();
+}
+
+void AniCanvas::DrawArcWithCenter(ani_env* env, ani_object obj, ani_object rectObj,
+    ani_double startAngle, ani_double sweepAngle, ani_boolean useCenter)
+{
+    auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+
+    Drawing::Rect drawingRect;
+    if (!GetRectFromAniRectObj(env, rectObj, drawingRect)) {
+        ROSEN_LOGE("AniCanvas::DrawArcWithCenter get drawingRect failed");
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+    bool isUseCenter = static_cast<bool>(useCenter);
+    Canvas* canvas = aniCanvas->GetCanvas();
+
+    if (isUseCenter) {
+        canvas->DrawPie(drawingRect, startAngle, sweepAngle);
+    } else {
+        canvas->DrawArc(drawingRect, startAngle, sweepAngle);
+    }
+    aniCanvas->NotifyDirty();
+}
+
+void AniCanvas::DrawPoint(ani_env* env, ani_object obj, ani_double x, ani_double y)
+{
+    auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+    aniCanvas->GetCanvas()->DrawPoint(Drawing::Point(x, y));
+    aniCanvas->NotifyDirty();
+}
+
+void AniCanvas::DrawPoints(ani_env* env, ani_object obj, ani_object pointsObj, ani_object pointModeObj)
+{
+    auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+}
+
 #ifdef ROSEN_OHOS
 void AniCanvas::DrawImageRectInner(std::shared_ptr<Media::PixelMap> pixelmap,
     Drawing::Rect& rect, AniSamplingOptions* samplingOptions)
@@ -399,6 +965,36 @@ void AniCanvas::DrawImageRectInner(std::shared_ptr<Media::PixelMap> pixelmap,
     } else {
         m_canvas->DrawImageRect(*image, rect, Drawing::SamplingOptions());
     }
+}
+#endif
+
+#ifdef ROSEN_OHOS
+void AniCanvas::DrawImageRectWithSrcInner(std::shared_ptr<Media::PixelMap> pixelmap, Drawing::Rect& srcRect,
+    Drawing::Rect& dstRect, AniSamplingOptions* samplingOptions, int32_t srcRectConstraint)
+{
+    if (!m_canvas) {
+        return;
+    }
+    Drawing::SamplingOptions drSamplingOptions;
+    if (samplingOptions && samplingOptions->GetSamplingOptions()) {
+        drSamplingOptions = *samplingOptions->GetSamplingOptions();
+    }
+
+    if (m_canvas->GetDrawingType() == Drawing::DrawingType::RECORDING) {
+        ExtendRecordingCanvas* canvas_ = reinterpret_cast<ExtendRecordingCanvas*>(m_canvas);
+        canvas_->DrawPixelMapRect(pixelmap, srcRect, dstRect, drSamplingOptions,
+            static_cast<Drawing::SrcRectConstraint>(srcRectConstraint));
+        return;
+    }
+
+    std::shared_ptr<Drawing::Image> image = ExtractDrawingImage(pixelmap);
+    if (image == nullptr) {
+        ROSEN_LOGE("AniCanvas::DrawImageRectWithSrcInner image is nullptr");
+        return;
+    }
+    m_canvas->DrawImageRect(*image, srcRect, dstRect, drSamplingOptions,
+        static_cast<Drawing::SrcRectConstraint>(srcRectConstraint));
+    NotifyDirty();
 }
 #endif
 
@@ -531,6 +1127,22 @@ void AniCanvas::AttachBrush(ani_env* env, ani_object obj, ani_object brushObj)
     canvas->AttachBrush(aniBrush->GetBrush());
 }
 
+void AniCanvas::DrawRegion(ani_env* env, ani_object obj, ani_object regionObj)
+{
+    auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+    auto aniRegion = GetNativeFromObj<AniRegion>(env, regionObj);
+    if (aniRegion == nullptr) {
+        AniThrowError(env, "Invalid params. ");
+        return;
+    }
+    aniCanvas->GetCanvas()->DrawRegion(aniRegion->GetRegion());
+    aniCanvas->NotifyDirty();
+}
+
 void AniCanvas::AttachPen(ani_env* env, ani_object obj, ani_object penObj)
 {
     auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
@@ -620,6 +1232,44 @@ ani_double AniCanvas::SaveLayer(ani_env* env, ani_object obj, ani_object rectObj
     return ret;
 }
 
+void AniCanvas::Clear(ani_env* env, ani_object obj, ani_object objColor)
+{
+    auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+
+    Drawing::ColorQuad color;
+    if (!GetColorQuadFromColorObj(env, objColor, color)) {
+        ROSEN_LOGE("AniCanvas::Clear failed cause by colorObj");
+        AniThrowError(env, "Invalid params. ");
+        return;
+    }
+    Canvas* canvas = aniCanvas->GetCanvas();
+    canvas->Clear(color);
+    aniCanvas->NotifyDirty();
+}
+
+void AniCanvas::ClearWithOption(ani_env* env, ani_object obj, ani_object objColor)
+{
+    auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+
+    Drawing::ColorQuad color;
+    if (!GetColorQuadFromParam(env, objColor, color)) {
+        ROSEN_LOGE("AniCanvas::ClearWithOption failed cause by colorObj");
+        AniThrowError(env, "Invalid params. ");
+        return;
+    }
+    Canvas* canvas = aniCanvas->GetCanvas();
+    canvas->Clear(color);
+    aniCanvas->NotifyDirty();
+}
+
 void AniCanvas::Restore(ani_env* env, ani_object obj)
 {
     auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
@@ -629,6 +1279,17 @@ void AniCanvas::Restore(ani_env* env, ani_object obj)
     }
     Canvas* canvas = aniCanvas->GetCanvas();
     canvas->Restore();
+}
+
+void AniCanvas::RestoreToCount(ani_env* env, ani_object obj, ani_double count)
+{
+    auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr || count < 0) {
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+
+    aniCanvas->GetCanvas()->RestoreToCount(count);
 }
 
 ani_double AniCanvas::GetSaveCount(ani_env* env, ani_object obj)
@@ -642,6 +1303,83 @@ ani_double AniCanvas::GetSaveCount(ani_env* env, ani_object obj)
     return canvas->GetSaveCount();
 }
 
+ani_double AniCanvas::GetWidth(ani_env* env, ani_object obj)
+{
+    auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
+        AniThrowError(env, "Invalid params.");
+        return -1;
+    }
+    Canvas* canvas = aniCanvas->GetCanvas();
+    return canvas->GetWidth();
+}
+
+ani_double AniCanvas::GetHeight(ani_env* env, ani_object obj)
+{
+    auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
+        AniThrowError(env, "Invalid params.");
+        return -1;
+    }
+    Canvas* canvas = aniCanvas->GetCanvas();
+    return canvas->GetHeight();
+}
+
+ani_object AniCanvas::GetLocalClipBounds(ani_env* env, ani_object obj)
+{
+    ani_object aniObj = CreateAniUndefined(env);
+    auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
+        AniThrowError(env, "Invalid params.");
+        return aniObj;
+    }
+    
+    Drawing::Rect rect = aniCanvas->GetCanvas()->GetLocalClipBounds();
+    aniObj = GetAniRectObjFromRect(env, rect);
+    return aniObj;
+}
+
+ani_object AniCanvas::GetTotalMatrix(ani_env* env, ani_object obj)
+{
+    ani_object aniObj = CreateAniUndefined(env);
+    auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
+        AniThrowError(env, "Invalid params.");
+        return aniObj;
+    }
+
+    Drawing::Matrix matrix = aniCanvas->GetCanvas()->GetTotalMatrix();
+    AniMatrix* aniMatrix = new AniMatrix(matrix);
+    aniObj = CreateAniObject(env, "L@ohos/graphics/drawing/drawing/Matrix;", ":V");
+    if (ANI_OK != env->Object_SetFieldByName_Long(aniObj,
+        NATIVE_OBJ, reinterpret_cast<ani_long>(aniMatrix))) {
+        ROSEN_LOGE("AniCanvas::GetTotalMatrix failed cause by Object_SetFieldByName_Long");
+        delete aniMatrix;
+        return CreateAniUndefined(env);
+    }
+    return aniObj;
+}
+
+void AniCanvas::Scale(ani_env* env, ani_object obj, ani_double sx, ani_double sy)
+{
+    auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+    aniCanvas->GetCanvas()->Scale(sx, sy);
+}
+
+void AniCanvas::Skew(ani_env* env, ani_object obj, ani_double sx, ani_double sy)
+{
+    auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+    aniCanvas->GetCanvas()->Shear(sx, sy);
+}
+
 void AniCanvas::Rotate(ani_env* env, ani_object obj, ani_double degrees, ani_double sx, ani_double sy)
 {
     auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
@@ -651,6 +1389,279 @@ void AniCanvas::Rotate(ani_env* env, ani_object obj, ani_double degrees, ani_dou
     }
     Canvas* canvas = aniCanvas->GetCanvas();
     canvas->Rotate(degrees, sx, sy);
+}
+
+void AniCanvas::ConcatMatrix(ani_env* env, ani_object obj, ani_object matrixObj)
+{
+    auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+    auto aniMatrix = GetNativeFromObj<AniMatrix>(env, matrixObj);
+    if (aniMatrix == nullptr) {
+        AniThrowError(env, "Invalid params. ");
+        return;
+    }
+
+    aniCanvas->GetCanvas()->ConcatMatrix(aniMatrix->GetMatrix());
+}
+
+void AniCanvas::Translate(ani_env* env, ani_object obj, ani_double dx, ani_double dy)
+{
+    auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+    aniCanvas->GetCanvas()->Translate(dx, dy);
+}
+
+void AniCanvas::ClipPath(ani_env* env, ani_object obj, ani_object pathObj, ani_object clipOpObj, ani_object aaObj)
+{
+    auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+    auto aniPath = GetNativeFromObj<AniPath>(env, pathObj);
+    if (aniPath == nullptr) {
+        AniThrowError(env, "Invalid params. ");
+        return;
+    }
+
+    Drawing::Canvas* canvas = aniCanvas->GetCanvas();
+    bool doAntiAlias = false;
+    ani_boolean isUndefined = true;
+    env->Reference_IsUndefined(aaObj, &isUndefined);
+    if (!isUndefined) {
+        ani_boolean aniDoAntiAlias;
+        ani_status result = env->Object_CallMethodByName_Boolean(aaObj, "isTrue", ":Z", &aniDoAntiAlias);
+        if (result != ANI_OK) {
+            AniThrowError(env, "Invalid params.");
+            return;
+        }
+        doAntiAlias = static_cast<bool>(aniDoAntiAlias);
+    }
+
+    isUndefined = true;
+    env->Reference_IsUndefined(clipOpObj, &isUndefined);
+    if (!isUndefined) {
+        ani_int clipOp;
+        if (ANI_OK != env->EnumItem_GetValue_Int(reinterpret_cast<ani_enum_item>(clipOpObj), &clipOp)) {
+            AniThrowError(env, "Invalid params. ");
+            return;
+        }
+        if (CheckInt32OutOfRange(clipOp, 0, static_cast<int32_t>(ClipOp::INTERSECT))) {
+            AniThrowError(env, "clipOp out of range. ");
+            return;
+        }
+        canvas->ClipPath(aniPath->GetPath(), static_cast<ClipOp>(clipOp), doAntiAlias);
+        return;
+    }
+    canvas->ClipPath(aniPath->GetPath(), ClipOp::INTERSECT, doAntiAlias);
+}
+
+void AniCanvas::ClipRect(ani_env* env, ani_object obj, ani_object rectObj, ani_object clipOpObj, ani_object aaObj)
+{
+    auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+
+    Drawing::Rect drawingRect;
+    if (!GetRectFromAniRectObj(env, rectObj, drawingRect)) {
+        ROSEN_LOGE("AniCanvas::ClipRect get drawingRect failed");
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+
+    Drawing::Canvas* canvas = aniCanvas->GetCanvas();
+    bool doAntiAlias = false;
+    ani_boolean isUndefined = true;
+    env->Reference_IsUndefined(aaObj, &isUndefined);
+    if (!isUndefined) {
+        ani_boolean aniDoAntiAlias;
+        ani_status result = env->Object_CallMethodByName_Boolean(aaObj, "isTrue", ":Z", &aniDoAntiAlias);
+        if (result != ANI_OK) {
+            AniThrowError(env, "Invalid params.");
+            return;
+        }
+        doAntiAlias = static_cast<bool>(aniDoAntiAlias);
+    }
+
+    isUndefined = true;
+    env->Reference_IsUndefined(clipOpObj, &isUndefined);
+    if (!isUndefined) {
+        ani_int clipOp;
+        if (ANI_OK != env->EnumItem_GetValue_Int(reinterpret_cast<ani_enum_item>(clipOpObj), &clipOp)) {
+            AniThrowError(env, "Invalid params. ");
+            return;
+        }
+        if (CheckInt32OutOfRange(clipOp, 0, static_cast<int32_t>(ClipOp::INTERSECT))) {
+            AniThrowError(env, "clipOp out of range. ");
+            return;
+        }
+        canvas->ClipRect(drawingRect, static_cast<ClipOp>(clipOp), doAntiAlias);
+        return;
+    }
+    canvas->ClipRect(drawingRect, ClipOp::INTERSECT, doAntiAlias);
+}
+
+void AniCanvas::ClipRegion(ani_env* env, ani_object obj, ani_object regionObj, ani_object clipOpObj)
+{
+    auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+    auto aniRegion = GetNativeFromObj<AniRegion>(env, regionObj);
+    if (aniRegion == nullptr) {
+        AniThrowError(env, "Invalid params. "); // message length must be a multiple of 4, for example 16, 20, etc
+        return;
+    }
+
+    Drawing::Canvas* canvas = aniCanvas->GetCanvas();
+    ani_boolean isUndefined = true;
+    env->Reference_IsUndefined(clipOpObj, &isUndefined);
+    if (!isUndefined) {
+        ani_int clipOp;
+        if (ANI_OK != env->EnumItem_GetValue_Int(reinterpret_cast<ani_enum_item>(clipOpObj), &clipOp)) {
+            AniThrowError(env, "Invalid params. "); // message length must be a multiple of 4, for example 16, 20, etc
+            return;
+        }
+        if (CheckInt32OutOfRange(clipOp, 0, static_cast<int32_t>(ClipOp::INTERSECT))) {
+            AniThrowError(env, "clipOp out of range. ");
+            return;
+        }
+        canvas->ClipRegion(aniRegion->GetRegion(), static_cast<ClipOp>(clipOp));
+        return;
+    }
+    canvas->ClipRegion(aniRegion->GetRegion());
+}
+
+void AniCanvas::ClipRoundRect(ani_env* env, ani_object obj, ani_object roundRectObj,
+    ani_object clipOpObj, ani_object aaObj)
+{
+    auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+    auto aniRoundRect = GetNativeFromObj<AniRoundRect>(env, roundRectObj);
+    if (aniRoundRect == nullptr) {
+        AniThrowError(env, "Invalid params. ");
+        return;
+    }
+
+    Drawing::Canvas* canvas = aniCanvas->GetCanvas();
+    bool doAntiAlias = false;
+    ani_boolean isUndefined = true;
+    env->Reference_IsUndefined(aaObj, &isUndefined);
+    if (!isUndefined) {
+        ani_boolean aniDoAntiAlias;
+        ani_status result = env->Object_CallMethodByName_Boolean(aaObj, "isTrue", ":Z", &aniDoAntiAlias);
+        if (result != ANI_OK) {
+            AniThrowError(env, "Invalid params.");
+            return;
+        }
+        doAntiAlias = static_cast<bool>(aniDoAntiAlias);
+    }
+
+    isUndefined = true;
+    env->Reference_IsUndefined(clipOpObj, &isUndefined);
+    if (!isUndefined) {
+        ani_int clipOp;
+        if (ANI_OK != env->EnumItem_GetValue_Int(reinterpret_cast<ani_enum_item>(clipOpObj), &clipOp)) {
+            AniThrowError(env, "Invalid params. ");
+            return;
+        }
+        if (CheckInt32OutOfRange(clipOp, 0, static_cast<int32_t>(ClipOp::INTERSECT))) {
+            AniThrowError(env, "clipOp out of range. ");
+            return;
+        }
+        canvas->ClipRoundRect(aniRoundRect->GetRoundRect(), static_cast<ClipOp>(clipOp), doAntiAlias);
+        return;
+    }
+    canvas->ClipRoundRect(aniRoundRect->GetRoundRect(), ClipOp::INTERSECT, doAntiAlias);
+}
+
+ani_boolean AniCanvas::IsClipEmpty(ani_env* env, ani_object obj)
+{
+    auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
+        AniThrowError(env, "Invalid params.");
+        return ANI_FALSE;
+    }
+
+    Drawing::Canvas* canvas = aniCanvas->GetCanvas();
+    bool result = canvas->IsClipEmpty();
+    return static_cast<ani_boolean>(result);
+}
+
+void AniCanvas::SetMatrix(ani_env* env, ani_object obj, ani_object matrixObj)
+{
+    auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+    auto aniMatrix = GetNativeFromObj<AniMatrix>(env, matrixObj);
+    if (aniMatrix == nullptr) {
+        AniThrowError(env, "Invalid params. ");
+        return;
+    }
+
+    aniCanvas->GetCanvas()->SetMatrix(aniMatrix->GetMatrix());
+}
+
+void AniCanvas::ResetMatrix(ani_env* env, ani_object obj)
+{
+    auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
+        AniThrowError(env, "Invalid params.");
+        return;
+    }
+
+    aniCanvas->GetCanvas()->ResetMatrix();
+}
+
+ani_boolean AniCanvas::QuickRejectPath(ani_env* env, ani_object obj, ani_object pathObj)
+{
+    auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
+        AniThrowError(env, "Invalid params.");
+        return ANI_FALSE;
+    }
+
+    auto aniPath = GetNativeFromObj<AniPath>(env, pathObj);
+    if (aniPath == nullptr) {
+        AniThrowError(env, "Invalid params. ");
+        return ANI_FALSE;
+    }
+    Drawing::Canvas* canvas = aniCanvas->GetCanvas();
+    bool result = canvas->QuickReject(aniPath->GetPath());
+    return static_cast<ani_boolean>(result);
+}
+
+ani_boolean AniCanvas::QuickRejectRect(ani_env* env, ani_object obj, ani_object rectObj)
+{
+    auto aniCanvas = GetNativeFromObj<AniCanvas>(env, obj);
+    if (aniCanvas == nullptr || aniCanvas->GetCanvas() == nullptr) {
+        AniThrowError(env, "Invalid params.");
+        return ANI_FALSE;
+    }
+
+    Drawing::Rect drawingRect;
+    if (!GetRectFromAniRectObj(env, rectObj, drawingRect)) {
+        ROSEN_LOGE("AniCanvas::QuickRejectRect get drawingRect failed");
+        AniThrowError(env, "Invalid params.");
+        return ANI_FALSE;
+    }
+    Drawing::Canvas* canvas = aniCanvas->GetCanvas();
+    bool result = canvas->QuickReject(drawingRect);
+    return static_cast<ani_boolean>(result);
 }
 
 Canvas* AniCanvas::GetCanvas()

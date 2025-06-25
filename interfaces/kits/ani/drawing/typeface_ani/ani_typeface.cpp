@@ -102,6 +102,21 @@ ani_object AniTypeface::MakeFromFileWithArguments(ani_env* env, ani_object obj, 
     return aniObj;
 }
 
+std::shared_ptr<Typeface> LoadZhCnTypeface()
+{
+    std::shared_ptr<Typeface> typeface = Typeface::MakeFromFile(AniTypeface::ZH_CN_TTF);
+    if (typeface == nullptr) {
+        typeface = Typeface::MakeDefault();
+    }
+    return typeface;
+}
+
+std::shared_ptr<Typeface> AniTypeface::GetZhCnTypeface()
+{
+    static std::shared_ptr<Typeface> zhCnTypeface = LoadZhCnTypeface();
+    return zhCnTypeface;
+}
+
 std::shared_ptr<Typeface> AniTypeface::GetTypeface()
 {
     return typeface_;

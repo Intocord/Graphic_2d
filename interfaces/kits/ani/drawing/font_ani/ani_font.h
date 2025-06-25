@@ -25,7 +25,7 @@ namespace Drawing {
 class AniFont final {
 public:
     AniFont() = default;
-    explicit AniFont(const Font& font) : font_(font) {}
+    explicit AniFont(std::shared_ptr<Font> font) : m_font(font) {}
     ~AniFont() = default;
 
     static ani_status AniInit(ani_env *env);
@@ -38,10 +38,10 @@ public:
     static void SetSize(ani_env* env, ani_object obj, ani_double alpha);
     static void SetTypeface(ani_env* env, ani_object obj, ani_object typeface);
 
-    Font& GetFont();
+    std::shared_ptr<Font> GetFont();
 
 private:
-    Font font_;
+    std::shared_ptr<Font> m_font = nullptr;
 };
 } // namespace Drawing
 } // namespace OHOS::Rosen

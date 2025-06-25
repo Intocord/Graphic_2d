@@ -14,6 +14,9 @@
  */
 
 #include "ani_drawing_utils.h"
+#include "typeface_ani/ani_typeface.h"
+#include "rosen_text/font_collection.h"
+#include "txt/platform.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -90,7 +93,7 @@ bool GetColorQuadFromParam(ani_env* env, ani_object obj, Drawing::ColorQuad &col
     env->Object_InstanceOf(obj, doubleClass, &isNumber);
     if (isNumber) {
         ani_double aniColor;
-        if (ANI_OK != env->Object_CallMethodByName_Double(obj, "unboxed", nullptr, &aniColor)) {
+        if (ANI_OK != env->Object_CallMethodByName_Double(obj, "unboxed", ":D", &aniColor)) {
             ROSEN_LOGE("GetColorQuadFromParam failed by double vaule");
             return false;
         }
@@ -132,11 +135,83 @@ bool GetRectFromAniRectObj(ani_env* env, ani_object obj, Drawing::Rect& rect)
     return true;
 }
 
+ani_object GetAniRectObjFromRect(ani_env* env, Rect& rect)
+{
+    ani_object aniObj = CreateAniObject(env, "L@ohos/graphics/common2D/common2D/RectInternal;", nullptr);
+    env->Object_SetPropertyByName_Double(aniObj, "left", rect.GetLeft());
+    env->Object_SetPropertyByName_Double(aniObj, "top", rect.GetTop());
+    env->Object_SetPropertyByName_Double(aniObj, "right", rect.GetRight());
+    env->Object_SetPropertyByName_Double(aniObj, "bottom", rect.GetBottom());
+    return aniObj;
+}
+
+ani_object GetAniColorFromColor(ani_env* env, Color& color)
+{
+    ani_object aniObj = CreateAniObject(env, "L@ohos/graphics/common2D/common2D/Color;", nullptr);
+    env->Object_SetPropertyByName_Double(aniObj, "alpha", color.GetAlpha());
+    env->Object_SetPropertyByName_Double(aniObj, "red", color.GetRed());
+    env->Object_SetPropertyByName_Double(aniObj, "green", color.GetGreen());
+    env->Object_SetPropertyByName_Double(aniObj, "blue", color.GetBlue());
+    return aniObj;
+}
+
 ani_object CreateAniUndefined(ani_env* env)
 {
     ani_ref aniRef;
     env->GetUndefined(&aniRef);
     return static_cast<ani_object>(aniRef);
+}
+
+std::shared_ptr<Font> GetThemeFont(std::shared_ptr<Font> font)
+{
+    std::shared_ptr<FontMgr> fontMgr = GetFontMgr(font);
+    if (fontMgr == nullptr) {
+        return nullptr;
+    }
+    std::shared_ptr<Typeface> themeTypeface =
+        std::shared_ptr<Typeface>(fontMgr->MatchFamilyStyle(SPText::OHOS_THEME_FONT, FontStyle()));
+    if (themeTypeface == nullptr) {
+        return nullptr;
+    }
+    std::shared_ptr<Font> themeFont = std::make_shared<Font>(*font);
+    themeFont->SetTypeface(themeTypeface);
+    return themeFont;
+}
+
+std::shared_ptr<Font> MatchThemeFont(std::shared_ptr<Font> font, int32_t unicode)
+{
+    std::shared_ptr<FontMgr> fontMgr = GetFontMgr(font);
+    if (fontMgr == nullptr) {
+        return nullptr;
+    }
+    auto themeFamilies = SPText::DefaultFamilyNameMgr::GetInstance().GetThemeFontFamilies();
+    std::shared_ptr<Drawing::Font> themeFont = std::make_shared<Drawing::Font>(*font);
+    for (const auto& family : themeFamilies) {
+        std::shared_ptr<Drawing::Typeface> themeTypeface =
+            std::shared_ptr<Drawing::Typeface>(fontMgr->MatchFamilyStyle(family.c_str(), FontStyle()));
+        themeFont->SetTypeface(themeTypeface);
+        if (themeFont->UnicharToGlyph(unicode)) {
+            return themeFont;
+        }
+    }
+    return nullptr;
+}
+
+std::shared_ptr<FontMgr> GetFontMgr(std::shared_ptr<Font> font)
+{
+    if (!font->IsThemeFontFollowed() || font->GetTypeface() != AniTypeface::GetZhCnTypeface()) {
+        return nullptr;
+    }
+
+    std::shared_ptr<FontCollection> fontCollection = FontCollection::Create();
+    if (fontCollection == nullptr) {
+        return nullptr;
+    }
+    std::shared_ptr<FontMgr> fontMgr = fontCollection->GetFontMgr();
+    if (fontMgr == nullptr) {
+        return nullptr;
+    }
+    return fontMgr;
 }
 } // namespace Drawing
 } // namespace Rosen

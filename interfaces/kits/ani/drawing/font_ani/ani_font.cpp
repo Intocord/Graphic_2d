@@ -81,7 +81,9 @@ ani_status AniFont::AniInit(ani_env *env)
 
 void AniFont::Constructor(ani_env* env, ani_object obj)
 {
-    AniFont* aniFont = new AniFont();
+    std::shared_ptr<Font> font = std::make_shared<Font>();
+    font->SetTypeface(AniTypeface::GetZhCnTypeface());
+    AniFont* aniFont = new AniFont(font);
     if (ANI_OK != env->Object_SetFieldByName_Long(obj, NATIVE_OBJ, reinterpret_cast<ani_long>(aniFont))) {
         ROSEN_LOGE("AniFont::Constructor failed create aniFont");
         delete aniFont;
@@ -92,36 +94,36 @@ void AniFont::Constructor(ani_env* env, ani_object obj)
 ani_object AniFont::GetMetrics(ani_env* env, ani_object obj)
 {
     auto aniFont = GetNativeFromObj<AniFont>(env, obj);
-    if (aniFont == nullptr) {
+    if (aniFont == nullptr || aniFont->GetFont() == nullptr) {
         AniThrowError(env, "Invalid params. "); // message length must be a multiple of 4, for example 16, 20, etc
         return ani_object{};
     }
 
     FontMetrics metrics;
-    aniFont->GetFont().GetMetrics(&metrics);
+    aniFont->GetFont()->GetMetrics(&metrics);
     return CreateAniFontMetrics(env, metrics);
 }
 
 ani_double AniFont::GetSize(ani_env* env, ani_object obj)
 {
     auto aniFont = GetNativeFromObj<AniFont>(env, obj);
-    if (aniFont == nullptr) {
+    if (aniFont == nullptr || aniFont->GetFont() == nullptr) {
         AniThrowError(env, "Invalid params. "); // message length must be a multiple of 4, for example 16, 20, etc
         return -1;
     }
 
-    return aniFont->GetFont().GetSize();
+    return aniFont->GetFont()->GetSize();
 }
 
 ani_object AniFont::GetTypeface(ani_env* env, ani_object obj)
 {
     auto aniFont = GetNativeFromObj<AniFont>(env, obj);
-    if (aniFont == nullptr) {
+    if (aniFont == nullptr || aniFont->GetFont() == nullptr) {
         AniThrowError(env, "Invalid params. "); // message length must be a multiple of 4, for example 16, 20, etc
         return ani_object{};
     }
 
-    std::shared_ptr<Typeface> typeface = aniFont->GetFont().GetTypeface();
+    std::shared_ptr<Typeface> typeface = aniFont->GetFont()->GetTypeface();
     AniTypeface* aniTypeface = new AniTypeface(typeface);
     ani_object aniObj = CreateAniObject(env, "L@ohos/graphics/drawing/drawing/Typeface;", nullptr);
     if (ANI_OK != env->Object_SetFieldByName_Long(aniObj,
@@ -136,18 +138,18 @@ ani_object AniFont::GetTypeface(ani_env* env, ani_object obj)
 void AniFont::SetSize(ani_env* env, ani_object obj, ani_double size)
 {
     auto aniFont = GetNativeFromObj<AniFont>(env, obj);
-    if (aniFont == nullptr) {
+    if (aniFont == nullptr || aniFont->GetFont() == nullptr) {
         AniThrowError(env, "Invalid params. "); // message length must be a multiple of 4, for example 16, 20, etc
         return;
     }
 
-    aniFont->GetFont().SetSize(size);
+    aniFont->GetFont()->SetSize(size);
 }
 
 void AniFont::SetTypeface(ani_env* env, ani_object obj, ani_object typeface)
 {
     auto aniFont = GetNativeFromObj<AniFont>(env, obj);
-    if (aniFont == nullptr) {
+    if (aniFont == nullptr || aniFont->GetFont() == nullptr) {
         AniThrowError(env, "Invalid params. "); // message length must be a multiple of 4, for example 16, 20, etc
         return;
     }
@@ -158,12 +160,12 @@ void AniFont::SetTypeface(ani_env* env, ani_object obj, ani_object typeface)
         return;
     }
 
-    aniFont->GetFont().SetTypeface(aniTypeface->GetTypeface());
+    aniFont->GetFont()->SetTypeface(aniTypeface->GetTypeface());
 }
 
-Font& AniFont::GetFont()
+std::shared_ptr<Font> AniFont::GetFont()
 {
-    return font_;
+    return m_font;
 }
 } // namespace Drawing
 } // namespace OHOS::Rosen

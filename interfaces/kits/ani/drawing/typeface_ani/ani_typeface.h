@@ -24,6 +24,8 @@ namespace OHOS::Rosen {
 namespace Drawing {
 class AniTypeface final {
 public:
+    static constexpr char ZH_CN_TTF[] = "/system/fonts/HarmonyOS_Sans_SC.ttf";
+
     explicit AniTypeface(std::shared_ptr<Typeface> typeface) : typeface_(typeface) {}
     ~AniTypeface() = default;
 
@@ -35,6 +37,8 @@ public:
     static ani_object MakeFromFile(ani_env* env, ani_object obj, ani_string filePath);
     static ani_object MakeFromFileWithArguments(ani_env* env, ani_object obj, ani_string filePath,
         ani_object argumentsObj);
+    // Default typeface does not support chinese characters, needs to load chinese character ttf file.
+    static std::shared_ptr<Typeface> GetZhCnTypeface();
 
     std::shared_ptr<Typeface> GetTypeface();
 
