@@ -2704,7 +2704,7 @@ void RSDisplayRenderNodeDrawable::CheckAndPostAsyncProcessOfflineTask()
             surfaceDrawable->GetRenderParams()->GetLayerInfo().useDeviceOffline) {
             if (!RSHpaeOfflineProcessor::GetOfflineProcessor()->PostProcessOfflineTask(
                 *surfaceDrawable, RSUniRenderThread::Instance().GetVsyncId())) {
-                RS_LOGW("RSUniRenderProcessor::ProcessSurface: post offline task failed, go redraw");    
+                RS_LOGW("RSUniRenderProcessor::ProcessSurface: post offline task failed, go redraw");
             }
         }
     }
