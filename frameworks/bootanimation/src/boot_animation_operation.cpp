@@ -213,7 +213,7 @@ bool BootAnimationOperation::InitRsSurface()
     LOGI("init egl context start");
     if (Rosen::RSSystemProperties::GetGpuApiType() == OHOS::Rosen::GpuApiType::OPENGL) {
 
-        OHOS::Rosen::RenderContext* rc = OHOS::Rosen::RenderContext::Create().get();
+        auto rc = OHOS::Rosen::RenderContext::Create();
         if (rc == nullptr) {
             LOGE("init egl context failed");
             return false;

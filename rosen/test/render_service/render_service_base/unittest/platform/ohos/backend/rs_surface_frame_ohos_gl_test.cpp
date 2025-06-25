@@ -66,7 +66,7 @@ HWTEST_F(RSSurfaceFrameOhosGlTest, GetCanvas001, TestSize.Level1)
     int32_t height = 1;
     RSSurfaceFrameOhosGl rsSurface(width, height);
 #ifdef RS_ENABLE_GPU
-    RenderContext* renderContext = RenderContext::Create().get();
+    auto renderContext = RenderContext::Create();
     EXPECT_NE(renderContext, nullptr);
     if (renderContext) {
         renderContext->InitializeEglContext();
@@ -87,8 +87,8 @@ HWTEST_F(RSSurfaceFrameOhosGlTest, GetCanvas002, TestSize.Level1)
     int32_t width = 1;
     int32_t height = 1;
     RSSurfaceFrameOhosGl rsSurface(width, height);
-    RenderContext* context = RenderContext::Create().get();
-    ASSERT_NE(context, nullptr);
+    auto renderContext = RenderContext::Create();
+    ASSERT_NE(renderContext, nullptr);
     rsSurface.SetRenderContext(context);
     ASSERT_NE(rsSurface.GetCanvas(), nullptr);
 }
@@ -105,7 +105,7 @@ HWTEST_F(RSSurfaceFrameOhosGlTest, GetSurface001, TestSize.Level1)
     int32_t height = 1;
     RSSurfaceFrameOhosGl rsSurface(width, height);
 #ifdef RS_ENABLE_GPU
-    RenderContext* renderContext = RenderContext::Create().get();
+    auto renderContext = RenderContext::Create();
     EXPECT_NE(renderContext, nullptr);
     if (renderContext) {
         renderContext->InitializeEglContext();
@@ -126,7 +126,7 @@ HWTEST_F(RSSurfaceFrameOhosGlTest, GetSurface002, TestSize.Level1)
     int32_t width = 1;
     int32_t height = 1;
     RSSurfaceFrameOhosGl rsSurface(width, height);
-    RenderContext* context = RenderContext::Create().get();
+    auto renderContext = RenderContext::Create();
     ASSERT_NE(context, nullptr);
     rsSurface.SetRenderContext(context);
     ASSERT_NE(rsSurface.GetSurface(), nullptr);
@@ -174,7 +174,7 @@ HWTEST_F(RSSurfaceFrameOhosGlTest, GetBufferAge001, TestSize.Level1)
     int32_t width = 1;
     int32_t height = 1;
     RSSurfaceFrameOhosGl rsSurface(width, height);
-    RenderContext* context = RenderContext::Create().get();
+    auto renderContext = RenderContext::Create();
     ASSERT_NE(context, nullptr);
     rsSurface.SetRenderContext(context);
     ASSERT_EQ(rsSurface.GetBufferAge(), -1);
@@ -190,7 +190,7 @@ HWTEST_F(RSSurfaceFrameOhosGlTest, GetCanvasAndGetSurface001, TestSize.Level1)
 {
     RSSurfaceFrameOhosGl rsSurfaceTest1(1, 1);
     rsSurfaceTest1.surface_ = nullptr;
-    RenderContext* renderContextTest1 = RenderContext::Create().get();
+    auto renderContextTest1 = RenderContext::Create();
     std::shared_ptr<Drawing::GPUContext> drGPUContextTest1 = std::make_shared<Drawing::GPUContext>();
     EXPECT_NE(drGPUContextTest1, nullptr);
     renderContextTest1->SetDrGPUContext(drGPUContextTest1);
@@ -203,7 +203,7 @@ HWTEST_F(RSSurfaceFrameOhosGlTest, GetCanvasAndGetSurface001, TestSize.Level1)
 
     RSSurfaceFrameOhosGl rsSurfaceTest2(1, 1);
     rsSurfaceTest2.surface_ = nullptr;
-    RenderContext* renderContextTest2 = RenderContext::Create().get();
+    auto renderContextTest2 = RenderContext::Create();
     std::shared_ptr<Drawing::GPUContext> drGPUContextTest2 = std::make_shared<Drawing::GPUContext>();
     EXPECT_NE(drGPUContextTest2, nullptr);
     renderContextTest2->SetDrGPUContext(drGPUContextTest2);

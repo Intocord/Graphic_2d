@@ -124,7 +124,7 @@ void RenderContextInit()
 #ifdef RS_ENABLE_GPU
     cout << "RS_ENABLE_GPU is true" << endl;
     cout << "Init RenderContext start" << endl;
-    rc_ = RenderContext::Create().get();
+    rc_ = RenderContext::Create();
     if (rc_) {
         cout << "Init RenderContext success" << endl;
         rc_->InitializeEglContext();

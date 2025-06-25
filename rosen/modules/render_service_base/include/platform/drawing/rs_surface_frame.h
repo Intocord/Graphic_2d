@@ -35,7 +35,7 @@ public:
     virtual int32_t GetBufferAge() const = 0;
     virtual Drawing::Canvas* GetCanvas() = 0;
     virtual std::shared_ptr<Drawing::Surface> GetSurface() = 0;
-    virtual void SetRenderContext(RenderContext* context) = 0;
+    virtual void SetRenderContext(std::shared_ptr<RenderContext> context) = 0;
 protected:
     std::shared_ptr<Drawing::Surface> surface_ = nullptr;
 private:

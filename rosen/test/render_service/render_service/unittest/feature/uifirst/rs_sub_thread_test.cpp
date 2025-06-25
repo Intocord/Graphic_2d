@@ -51,7 +51,7 @@ void RsSubThreadTest::TearDown() {}
  */
 HWTEST_F(RsSubThreadTest, PostTaskTest, TestSize.Level1)
 {
-    auto renderContext = RenderContext::Create().get();
+    auto renderContext = RenderContext::Create();
     ASSERT_TRUE(renderContext != nullptr);
     renderContext->InitializeEglContext();
     auto curThread = std::make_shared<RSSubThread>(renderContext, 0);
@@ -71,7 +71,7 @@ HWTEST_F(RsSubThreadTest, CreateShareEglContextTest, TestSize.Level1)
 {
     auto curThread1 = std::make_shared<RSSubThread>(nullptr, 0);
     curThread1->CreateShareEglContext();
-    auto renderContext = RenderContext::Create().get();
+    auto renderContext = RenderContext::Create();
     ASSERT_TRUE(renderContext != nullptr);
     renderContext->InitializeEglContext();
     auto curThread2 = std::make_shared<RSSubThread>(renderContext, 0);
@@ -90,7 +90,7 @@ HWTEST_F(RsSubThreadTest, DestroyShareEglContextTest, TestSize.Level1)
 {
     auto curThread1 = std::make_shared<RSSubThread>(nullptr, 0);
     curThread1->DestroyShareEglContext();
-    auto renderContext = RenderContext::Create().get();
+    auto renderContext = RenderContext::Create();
     ASSERT_TRUE(renderContext != nullptr);
     renderContext->InitializeEglContext();
     auto curThread2 = std::make_shared<RSSubThread>(renderContext, 0);

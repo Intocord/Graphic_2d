@@ -42,8 +42,8 @@ public:
 
     virtual bool FlushFrame(std::unique_ptr<RSSurfaceFrame>& frame, uint64_t uiTimestamp = 0) = 0;
 
-    virtual RenderContext* GetRenderContext() = 0;
-    virtual void SetRenderContext(RenderContext* context) = 0;
+    virtual std::shared_ptr<RenderContext> GetRenderContext() = 0;
+    virtual void SetRenderContext(std::shared_ptr<RenderContext> context) = 0;
     virtual GraphicColorGamut GetColorSpace() const = 0;
     virtual void SetColorSpace(GraphicColorGamut colorSpace) = 0;
     virtual uint32_t GetQueueSize() const = 0;

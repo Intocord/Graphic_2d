@@ -25,9 +25,9 @@ namespace Rosen {
 class RenderContext;
 class RSSurfaceFrameOhos : public RSSurfaceFrame {
 public:
-    virtual void SetRenderContext(RenderContext* context);
+    virtual void SetRenderContext(std::shared_ptr<RenderContext> context);
 protected:
-    RenderContext* renderContext_;
+    std::shared_ptr<RenderContext> renderContext_;
 };
 
 } // namespace Rosen

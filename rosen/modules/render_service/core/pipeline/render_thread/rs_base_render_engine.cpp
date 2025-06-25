@@ -195,7 +195,7 @@ std::unique_ptr<RSRenderFrame> RSBaseRenderEngine::RequestFrame(
     // check if we can use GPU context
 #if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
     if (renderContext_ != nullptr) {
-        rsSurface->SetRenderContext(renderContext_.get());
+        rsSurface->SetRenderContext(renderContext_);
     }
 #endif
     auto surfaceFrame = rsSurface->RequestFrame(config.width, config.height, 0, useAFBC,

@@ -191,8 +191,8 @@ RSRenderThread::~RSRenderThread()
 #ifdef RS_ENABLE_GPU
     if (renderContext_ != nullptr) {
         ROSEN_LOGD("Destroy renderContext!!");
-        delete renderContext_;
-        renderContext_ = nullptr;
+        // delete renderContext_;
+        // renderContext_ = nullptr;
     }
 #endif
 }
@@ -284,7 +284,7 @@ void RSRenderThread::CreateAndInitRenderContextIfNeed()
 {
 #if (defined(RS_ENABLE_GL) || defined (RS_ENABLE_VK)) && !defined(ROSEN_PREVIEW)
     if (renderContext_ == nullptr) {
-        renderContext_ = new RenderContextOld();
+        renderContext_ = RenderContext::Create();
         ROSEN_LOGD("Create RenderContext");
 #ifdef ROSEN_OHOS
 

@@ -245,7 +245,7 @@ HWTEST_F(RenderContextTest, PixelFormatTest001, Level1)
  */
 HWTEST_F(RenderContextTest, DiscodingTest001, Level1)
 {
-    RenderContext* renderContext = RenderContext::Create().get();
+    auto renderContext = RenderContext::Create();
     EXPECT_NE(renderContext, nullptr);
     delete renderContext;
     renderContext = nullptr;
@@ -258,7 +258,7 @@ HWTEST_F(RenderContextTest, DiscodingTest001, Level1)
  */
 HWTEST_F(RenderContextTest, CreatePbufferSurfaceTest001, Level1)
 {
-    RenderContext* renderContext = RenderContext::Create().get();
+    auto renderContext = RenderContext::Create();
     EXPECT_NE(renderContext, nullptr);
     static_cast<RenderContextGL*>(renderContext)->CreatePbufferSurface();
 }
@@ -270,7 +270,7 @@ HWTEST_F(RenderContextTest, CreatePbufferSurfaceTest001, Level1)
  */
 HWTEST_F(RenderContextTest, ClearRedundantTest, Level1)
 {
-    RenderContext* renderContext = RenderContext::Create().get();
+    auto renderContext = RenderContext::Create();
     EXPECT_NE(renderContext, nullptr);
     renderContext->SetDrGPUContext(nullptr);
     static_cast<RenderContextGL*>(renderContext)->ClearRedundantResources();
@@ -285,7 +285,7 @@ HWTEST_F(RenderContextTest, ClearRedundantTest, Level1)
  */
 HWTEST_F(RenderContextTest, DamageFrameTest003, Level1)
 {
-    RenderContext* renderContext = RenderContext::Create().get();
+    auto renderContext = RenderContext::Create();
     EXPECT_NE(renderContext, nullptr);
     auto renderContextGL = static_cast<RenderContextGL*>(renderContext);
     renderContextGL->eglDisplay_ = nullptr;
@@ -299,7 +299,7 @@ HWTEST_F(RenderContextTest, DamageFrameTest003, Level1)
  */
 HWTEST_F(RenderContextTest, RenderFrameTest, Level1)
 {
-    RenderContext* renderContext = RenderContext::Create().get();
+    auto renderContext = RenderContext::Create();
     EXPECT_NE(renderContext, nullptr);
     auto renderContextGL = static_cast<RenderContextGL*>(renderContext);
     renderContextGL->surface_ = nullptr;
@@ -328,7 +328,7 @@ HWTEST_F(RenderContextTest, QueryEglBufferAgeTest, Level1)
  */
 HWTEST_F(RenderContextTest, SetUpGpuContextTest, Level1)
 {
-    RenderContext* renderContext = RenderContext::Create().get();
+    auto renderContext = RenderContext::Create();
     renderContext->SetDrGPUContext(std::make_shared<Drawing::GPUContext>());
     EXPECT_TRUE(renderContext->SetUpGpuContext());
 }
@@ -340,7 +340,7 @@ HWTEST_F(RenderContextTest, SetUpGpuContextTest, Level1)
  */
 HWTEST_F(RenderContextTest, CreateEGLSurfaceTest, Level1)
 {
-    RenderContext* renderContext = RenderContext::Create().get();
+    auto renderContext = RenderContext::Create();
     renderContext->SetDrGPUContext(std::make_shared<Drawing::GPUContext>());
     EXPECT_TRUE(renderContext->SetUpGpuContext());
 }
@@ -354,7 +354,7 @@ HWTEST_F(RenderContextTest, AbandonContextTest001, Level1)
 {
 #ifdef RS_ENABLE_VK
     if (RSSystemProperties::IsUseVulkan()) {
-        RenderContext* renderContext = RenderContext::Create().get();
+        auto renderContext = RenderContext::Create();
         auto renderContextVK = static_cast<RenderContextVK*>(renderContext);
         renderContextVK->SetDrGPUContext(nullptr);
         renderContextVK->AbandonContext();
@@ -374,7 +374,7 @@ HWTEST_F(RenderContextTest, AbandonContextTest001, Level1)
  */
 HWTEST_F(RenderContextTest, QueryEglBufferAgeTest003, Level1)
 {
-    RenderContext* renderContext = RenderContext::Create().get();
+    auto renderContext = RenderContext::Create();
     renderContext->InitializeEglContext();
     auto renderContextGL = static_cast<RenderContextGL*>(renderContext);
     EXPECT_NE(nullptr, renderContextGL->eglDisplay_);
@@ -388,7 +388,7 @@ HWTEST_F(RenderContextTest, QueryEglBufferAgeTest003, Level1)
  */
 HWTEST_F(RenderContextTest, DamageFrameTest002, Level1)
 {
-    RenderContext* renderContext = RenderContext::Create().get();
+    auto renderContext = RenderContext::Create();
     auto renderContextGL = static_cast<RenderContextGL*>(renderContext);
     renderContextGL->InitializeEglContext();
     EXPECT_NE(nullptr, renderContextGL->eglDisplay_);

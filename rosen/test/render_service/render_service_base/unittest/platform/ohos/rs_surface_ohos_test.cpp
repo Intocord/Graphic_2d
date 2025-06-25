@@ -104,7 +104,7 @@ HWTEST_F(RSSurfaceOhosTest, GetRenderContext, TestSize.Level1)
     producer = csurf->GetProducer();
     pSurface = Surface::CreateSurfaceAsProducer(producer);
     auto rsSurface = std::make_shared<RSSurfaceOhosRaster>(pSurface);
-    RenderContext* context = RenderContext::Create().get();
+    auto context = RenderContext::Create();
     rsSurface->SetRenderContext(context);
     ASSERT_EQ(rsSurface->GetRenderContext(), context);
 }
