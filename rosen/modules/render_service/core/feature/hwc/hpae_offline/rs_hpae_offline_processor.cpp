@@ -102,7 +102,7 @@ bool RSHpaeOfflineProcessor::InitForOfflineProcess()
 {
     int32_t ret = -1;
     OfflineProcessOutputInfo outputInfo;
-    // 调用预协商接口获取离线buffer配置项及离线Rect
+    // get offline buffer config and rect from prevalidate
     if (getConfigFunc_) {
         ret = getConfigFunc_(outputInfo);
     }
