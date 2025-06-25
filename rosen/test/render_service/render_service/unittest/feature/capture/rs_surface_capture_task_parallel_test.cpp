@@ -31,6 +31,8 @@
 #include "ipc_callbacks/surface_capture_callback_stub.h"
 #include "pipeline/render_thread/rs_render_engine.h"
 #include "pipeline/rs_display_render_node.h"
+#include "common/rs_background_thread.h"
+#include "surface_buffer_impl.h"
 using namespace testing;
 using namespace testing::ext;
 
@@ -81,6 +83,43 @@ public:
     virtual ~RSSurfaceCaptureCallbackStubMock() = default;
     void OnSurfaceCapture(NodeId id, const RSSurfaceCaptureConfig& captureConfig,
         Media::PixelMap* pixelmap) override {};
+    void OnSurfaceCaptureHDR(NodeId id, const RSSurfaceCaptureConfig& captureConfig,
+        Media::PixelMap* pixelmap, Media::PixelMap* hdrPixelmap) override {
+        useCallBack_ = true;
+    }
+
+    bool useCallBack_ = false;
+};
+
+class SurfaceImplMock : public SurfaceImpl {
+public:
+    SurfaceImplMock() {};
+    ~SurfaceImplMock() override {};
+
+    bool Bind(const Drawing::Bitmap& bitmap) override {};
+#ifdef RS_ENABLE_GPU
+    bool Bind(const Drawing::Image& image) override {};
+    bool Bind(const Drawing::FrameBuffer& frameBuffer) override {};
+#endif
+    std::shared_ptr<Drawing::Canvas> GetCanvas() const override {};
+    std::shared_ptr<Drawing::Image> GetImageSnapshot() const override {};
+    std::shared_ptr<Drawing::Image> GetImageSnapshot(const RectI& bounds, bool allowRefCache = true) const override {};
+    std::shared_ptr<Drawing::Surface> MakeSurface(int width, int height) const override {};
+    std::shared_ptr<Drawing::Surface> MakeSurface(const ImageInfo& imageInfo) const override {};
+    Drawing::BackendTexture GetBackendTexture(BackendAccess access) const override {
+        return Drawing::BackendTexture(returnValidTexture_)
+    }
+    void FlushAndSubmit(bool syncCpu) override {};
+    void Flush(Drawing::FlushInfo *drawingflushInfo = nullptr) override {};
+#ifdef RS_ENABLE_VK
+    void Wait(int32_t time, const Drawing::VkSemaphore& semaphore) override {};
+    void SetDrawingArea(const std::vector<Drawing::RectI>& rects) override {};
+    void ClearDrawingArea() override {};
+#endif
+    int Width() const override {};
+    int Height() const override {};
+
+    bool returnValidTexture_ = false;
 };
 
 class RSSurfaceCaptureTaskParallelTest : public testing::Test {
@@ -805,6 +844,238 @@ HWTEST_F(RSSurfaceCaptureTaskParallelTest, TestCaptureRassignMemory, TestSize.Le
         UniRenderEnabledType::UNI_RENDER_ENABLED_FOR_ALL, nullptr);
     EXPECT_EQ(pixelMap->allocatorType_ != Media::AllocatorType::DMA_ALLOC, true);
 }
+
+/*
+ * @tc.name: SetSurfaceCaptureColorSpace
+ * @tc.desc: Test SetSurfaceCaptureColorSpace
+ * @tc.type: FUNC
+*/
+HWTEST_F(RSSurfaceCaptureTaskParallelTest, SetSurfaceCaptureColorSpace, TestSize.Level2)
+{
+    auto mainThread = RSMainThread::Instance();
+    ASSERT_NE(mainThread, nullptr);
+    mainThread->nodeTreeDumpTasks_.clear();
+    NodeId nodeId = 1000232;
+    std::shared_ptr<RSSurfaceRenderNode> node = std::make_shared<RSSurfaceRenderNode>(nodeId);
+    node->GetMutableRenderProperties().SetBounds({0, 0, 1260, 2720});
+    ASSERT_NE(node, nullptr);
+
+    node->nodeType_ = RSSurfaceNodeType::LEASH_WINDOW_NODE;
+    RSRenderNodeMap& nodeMap = mainThread->GetContext().GetMutableNodeMap();
+    nodeMap.RegisterRenderNode(node);
+    RSSurfaceCaptureConfig captureConfig;
+    Drawing::Rect rect = {0, 0, 1260, 2720};
+    auto pixelMap = RSCapturePixelMapManager::CreatePixelMap(rect, captureConfig);
+    ASSERT_NE(pixelMap, nullptr);
+    auto rsCapturePixelMap = std::make_shared<RSCapturePixelMap>();
+    RSSurfaceCaptureTaskParallel task(nodeId, captureConfig, rsCapturePixelMap);
+    task.SetSurfaceCaptureColorSpace(nullptr, pixelMap);
+    EXPECT_EQ(pixelMap->InnerGetGrColorSpace().GetColorSpaceName(), OHOS::ColorManager::ColorSpaceName::SRGB);
+    task.SetSurfaceCaptureColorSpace(node, nullptr);
+    EXPECT_EQ(pixelMap->InnerGetGrColorSpace().GetColorSpaceName(), OHOS::ColorManager::ColorSpaceName::SRGB);
+    node->wideColorGamutWindowCount_ = 0;
+    task.SetSurfaceCaptureColorSpace(node, pixelMap);
+    EXPECT_EQ(pixelMap->InnerGetGrColorSpace().GetColorSpaceName(), OHOS::ColorManager::ColorSpaceName::SRGB);
+    node->wideColorGamutWindowCount_ = 1;
+    task.SetSurfaceCaptureColorSpace(node, pixelMap);
+    EXPECT_EQ(pixelMap->InnerGetGrColorSpace().GetColorSpaceName(), OHOS::ColorManager::ColorSpaceName::DISPLAY_P3);
+    pixelMap->imageInfo_.pixelFormat = Media::PixelFormat::RGBA_F16;
+    task.SetSurfaceCaptureColorSpace(node, pixelMap);
+    EXPECT_EQ(pixelMap->InnerGetGrColorSpace().GetColorSpaceName(), OHOS::ColorManager::ColorSpaceName::EXTENDED_SRGB);
+
+    node->nodeType_ = RSSurfaceNodeType::SELF_DRAWING_WINDOW_NODE;
+    node->SetColorSpace(GraphicColorGamut::GRAPHIC_COLOR_GAMUT_DISPLAY_P3);
+    task.SetSurfaceCaptureColorSpace(node, pixelMap);
+    EXPECT_EQ(pixelMap->InnerGetGrColorSpace().GetColorSpaceName(), OHOS::ColorManager::ColorSpaceName::EXTENDED_SRGB);
+}
+
+/*
+ * @tc.name: CopyDataToPixelIfDMA002
+ * @tc.desc: Test CopyDataToPixelIfDMA
+ * @tc.type: FUNC
+*/
+HWTEST_F(RSSurfaceCaptureTaskParallelTest, CopyDataToPixelIfDMA002, TestSize.Level2)
+{
+    auto wrapper = std::make_shared<WrapperPara>();
+    Media::InitializationOptions opts;
+    const int32_t offset = 0;
+    opts.size.width = 2;
+    opts.size.height = 3;
+    opts.srcPixelFormat = Media::PixelFormat::RGBA_8888;
+    opts.pixelFormat = Media::PixelFormat::RGBA_8888;
+    opts.editable = true;
+    uint32_t colorlength = 24;
+    uint8_t buffer[24] = { 0 };
+    uint32_t *color = reinterpret_cast<uint32_t *>(buffer);
+    auto pixelMap = Media::PixelMap::Create(color, colorlength, offset, opts.size.width, opts);
+    ASSERT_NE(pixelMap, nullptr);
+    CopyTaskParameters para;
+
+#ifdef RS_ENABLE_UNI_RENDER
+    EXPECT_EQ(RSSurfaceCaptureTaskParallel::CopyDataToPixelIfDMA(nullptr, pixelMap, nullptr, para. false), false);
+    EXPECT_EQ(RSSurfaceCaptureTaskParallel::CopyDataToPixelIfDMA(wrapper, nullptr, nullptr, para. false), false);
+    EXPECT_EQ(RSSurfaceCaptureTaskParallel::CopyDataToPixelIfDMA(wrapper, pixelMap, nullptr, para. false), false);
+
+    wrapper->surface = std::make_shared<Drawing::Surface>();
+    EXPECT_EQ(RSSurfaceCaptureTaskParallel::CopyDataToPixelIfDMA(wrapper, pixelMap, nullptr, para. false), false);
+    EXPECT_EQ(RSSurfaceCaptureTaskParallel::CopyDataToPixelIfDMA(wrapper, pixelMap, nullptr, para. true), false);
+    RSBackgroundThread::Instance().gpuContext_ = std::make_shared<Drawing::GPUContext>();
+    EXPECT_EQ(RSSurfaceCaptureTaskParallel::CopyDataToPixelIfDMA(wrapper, pixelMap, nullptr, para. true), false);
+    para.captureConfig.useDma = true;
+    EXPECT_EQ(RSSurfaceCaptureTaskParallel::CopyDataToPixelIfDMA(wrapper, pixelMap, nullptr, para. true), false);
+#endif
+}
+
+#ifdef USE_VIDEO_PROCESSING_ENGINE
+/*
+ * @tc.name: SetMetadata001
+ * @tc.desc: Test SetMetadata
+ * @tc.type: FUNC
+*/
+HWTEST_F(RSSurfaceCaptureTaskParallelTest, SetMetadata001, TestSize.Level2)
+{
+    std::unique_ptr<Media::PixelMap> pixelMap = std::make_unique<Media::PixelMap>();
+    EXPECT_TRUE(pixelMap != nullptr);
+    RSSurfaceCaptureTaskParallel::SetMetadata(pixelMap, 0);
+    Media::ImageInfo imageInfo;
+    // 200, 300 means size
+    imageInfo.size.width = 200;
+    imageInfo.size.height = 300;
+    imageInfo.pixelFormat = Media::PixelFormat::ARGB_8888;
+    pixelMap->SetImageInfo(imageInfo);
+    SurfaceBuffer* buffer = new SurfaceBufferImpl();
+    pixelMap->SetPixelsAddr(nullptr, buffer, sizeof(*buffer), Media::AllocatorType::HEAP_ALLOC, nullptr);
+    std::vector<uint8_t> metaData;
+    SurfaceBuffer* surfaceBuffer = reinterpret_cast<SurfaceBuffer* >(pixelMap->GetFd());
+    EXPECT_TRUE(surfaceBuffer != nullptr);
+
+    RSSurfaceCaptureTaskParallel::SetMetadata(pixelMap,
+        static_cast<uint32_t>(CM_HDR_Metadata_Type::CM_IMAGE_HDR_VIVID_DUAL));
+    EXPECT_EQ(surfaceBuffer->GetMetadata(Media::VideoProcessingEngine::ATTRKEY_HDR_METADATA_TYPE, metaData),
+        GSERROR_NOT_INIT);
+}
+
+/*
+ * @tc.name: SetMetadata002
+ * @tc.desc: Test SetMetadata
+ * @tc.type: FUNC
+*/
+HWTEST_F(RSSurfaceCaptureTaskParallelTest, SetMetadata002, TestSize.Level2)
+{
+    std::unique_ptr<Media::PixelMap> pixelMap = std::make_unique<Media::PixelMap>();
+    EXPECT_TRUE(pixelMap != nullptr);
+    RSSurfaceCaptureTaskParallel::SetMetadata(pixelMap, 0);
+    Media::ImageInfo imageInfo;
+    // 200, 300 means size
+    imageInfo.size.width = 200;
+    imageInfo.size.height = 300;
+    imageInfo.pixelFormat = Media::PixelFormat::ARGB_8888;
+    pixelMap->SetImageInfo(imageInfo);
+    SurfaceBuffer* buffer = new SurfaceBufferImpl();
+    pixelMap->SetPixelsAddr(nullptr, buffer, sizeof(*buffer), Media::AllocatorType::HEAP_ALLOC, nullptr);
+    std::vector<uint8_t> metaData;
+    SurfaceBuffer* surfaceBuffer = reinterpret_cast<SurfaceBuffer* >(pixelMap->GetFd());
+    EXPECT_TRUE(surfaceBuffer != nullptr);
+
+    RSSurfaceCaptureTaskParallel::SetMetadata(pixelMap, COLORSPACE_INFO_HDR_BT2020_HLG);
+    EXPECT_EQ(surfaceBuffer->GetMetadata(Media::VideoProcessingEngine::ATTRKEY_COLORSPACE_INFO, metaData),
+        GSERROR_NOT_INIT);
+}
+#endif
+
+/*
+ * @tc.name: CopyDataToPixelTaskIfDMA001
+ * @tc.desc: Test CopyDataToPixelTaskIfDMA
+ * @tc.type: FUNC
+*/
+HWTEST_F(RSSurfaceCaptureTaskParallelTest, CopyDataToPixelTaskIfDMA001, TestSize.Level2)
+{
+    NodeId nodeId = 103;
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.useCurWindow = false;
+
+    auto rsCapturePixelMap = std::make_shared<RSCapturePixelMap>();
+    RSSurfaceCaptureTaskParallel task(nodeId, captureConfig, rsCapturePixelMap);
+    sptr<RSISurfaceCaptureCallback> callback = new RSSurfaceCaptureCallbackStubMock();
+    CopyTaskParameters para {};
+    RSSurfaceCaptureTaskParallel::CopyDataToPixelTaskIfDMA(nullptr, nullptr, nullptr, para);
+    EXPECT_FALSE(callback->useCallBack_);
+    auto hdrWrapper = std::make_shared<WrapperPara>();
+    auto wrapper = std::make_shared<WrapperPara>();
+    ASSERT_NE(hdrWrapper, nullptr);
+
+    RSSurfaceCaptureTaskParallel::CopyDataToPixelTaskIfDMA(nullptr, nullptr, callback, para);
+    EXPECT_TRUE(callback->useCallBack_);
+    callback->useCallBack_ = false;
+
+    RSSurfaceCaptureTaskParallel::CopyDataToPixelTaskIfDMA(wrapper, hdrWrapper, callback, para);
+    EXPECT_TRUE(callback->useCallBack_);
+    callback->useCallBack_ = false;
+
+    wrapper->pixelMap = std::make_shared<Media::PixelMap>();
+    hdrWrapper->pixelMap = std::make_shared<Media::PixelMap>();
+    EXPECT_NE(wrapper->pixelMap, nullptr);
+    EXPECT_NE(hdrWrapper->pixelMap, nullptr);
+    RSSurfaceCaptureTaskParallel::CopyDataToPixelTaskIfDMA(wrapper, hdrWrapper, callback, para);
+    EXPECT_TRUE(callback->useCallBack_);
+    callback->useCallBack_ = false;
+
+    wrapper->surface = std::make_shared<Drawing::Surface>();
+    hdrWrapper->surface = std::make_shared<Drawing::Surface>();
+    EXPECT_NE(wrapper->surface, nullptr);
+    EXPECT_NE(hdrWrapper->surface, nullptr);
+    RSSurfaceCaptureTaskParallel::CopyDataToPixelTaskIfDMA(wrapper, hdrWrapper, callback, para);
+    EXPECT_TRUE(callback->useCallBack_);
+    callback->useCallBack_ = false;
+
+    para.rotation = 1;
+    RSSurfaceCaptureTaskParallel::CopyDataToPixelTaskIfDMA(wrapper, hdrWrapper, callback, para);
+    EXPECT_TRUE(callback->useCallBack_);
+    callback->useCallBack_ = false;
+}
+
+#ifdef RS_ENABLE_UNI_RENDER
+/*
+ * @tc.name: CreateHdrSurfaceSyncCopyTask001
+ * @tc.desc: Test CreateHdrSurfaceSyncCopyTask
+ * @tc.type: FUNC
+*/
+HWTEST_F(RSSurfaceCaptureTaskParallelTest, CreateHdrSurfaceSyncCopyTask001, TestSize.Level2)
+{
+    NodeId nodeId = 103;
+    RSSurfaceCaptureConfig captureConfig;
+    captureConfig.useCurWindow = false;
+
+    auto rsCapturePixelMap = std::make_shared<RSCapturePixelMap>();
+    RSSurfaceCaptureTaskParallel task(nodeId, captureConfig, rsCapturePixelMap);
+    sptr<RSISurfaceCaptureCallback> callback = new RSSurfaceCaptureCallbackStubMock();
+    auto surfaceImpl = std::make_shared<SurfaceImplMock>();
+    auto hdrSurfaceImpl = std::make_shared<SurfaceImplMock>();
+    CopyTaskParameters para {};
+    auto surface = std::make_shared<Drawing::Surface>();
+    auto hdrSurface = std::make_shared<Drawing::Surface>();
+    surface->impl_ = surfaceImpl;
+    hdrSurface->impl_ = hdrSurfaceImpl;
+
+    auto func = RSSurfaceCaptureTaskParallel::CreateHdrSurfaceSyncCopyTask(nullptr, nullptr, nullptr, para);
+    ASSERT_TRUE(func);
+    func();
+
+    func = RSSurfaceCaptureTaskParallel::CreateHdrSurfaceSyncCopyTask(surface, nullptr, nullptr, para);
+    ASSERT_TRUE(func);
+    func();
+
+    func = RSSurfaceCaptureTaskParallel::CreateHdrSurfaceSyncCopyTask(nullptr, hdrSurface, nullptr, para);
+    ASSERT_TRUE(func);
+    func()
+
+    surfaceImpl->returnValidTexture_ = true;
+    hdrSurfaceImpl->returnValidTexture_ = true;
+    func = RSSurfaceCaptureTaskParallel::CreateHdrSurfaceSyncCopyTask(surface, hdrSurface, callback, para);
+    ASSERT_TRUE(func);
+    func();
+}
+#endif
 
 }
 }
