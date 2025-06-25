@@ -60,7 +60,7 @@ private:
     void YInvert(void *addr, int32_t width, int32_t height);
     bool SetupGrContext();
 
-    RenderContext* renderContext_ = nullptr;
+    std::shared_ptr<RenderContext> renderContext_ = nullptr;
     std::shared_ptr<Drawing::GPUContext> grContext_ = nullptr;
     std::shared_ptr<Drawing::ColorSpace> drColorSpace_ = nullptr;
     OnRenderFunc onRender_ = nullptr;

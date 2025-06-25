@@ -30,7 +30,9 @@ RSSurfaceFrameOhosGl::RSSurfaceFrameOhosGl(int32_t width, int32_t height)
 
 void RSSurfaceFrameOhosGl::SetDamageRegion(int32_t left, int32_t top, int32_t width, int32_t height)
 {
-    renderContext_->DamageFrame(left, top, width, height);
+    std::vector<RectI> rects;
+    rects.emplace_back(left, top, width, height);
+    renderContext_->DamageFrame(rects);
 }
 
 void RSSurfaceFrameOhosGl::SetDamageRegion(const std::vector<RectI> &rects)
