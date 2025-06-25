@@ -52,11 +52,16 @@ HWTEST_F(RSSurfaceOhosGlTest, FlushFrame001, TestSize.Level1)
     std::unique_ptr<RSSurfaceFrame> frame = nullptr;
     rsSurface.SetUiTimeStamp(frame, uiTimestamp);
     EXPECT_FALSE(rsSurface.FlushFrame(frame, uiTimestamp));
+
+    rsSurface.SetRenderContext(nullptr);
+    EXPECT_FALSE(rsSurface.FlushFrame(frame, uiTimestamp));
+    rsSurface.SetRenderContext(RenderContext::Create().get());
+    EXPECT_FALSE(rsSurface.FlushFrame(frame, uiTimestamp));
     {
         sptr<Surface> producer = nullptr;
         RSSurfaceOhosGl rsSurface(producer);
-        RenderContext renderContext;
-        rsSurface.SetRenderContext(&renderContext);
+        RenderContext* renderContext = RenderContext::Create().get();
+        rsSurface.SetRenderContext(renderContext);
         ASSERT_TRUE(rsSurface.FlushFrame(frame, uiTimestamp));
     }
 }
@@ -73,7 +78,7 @@ HWTEST_F(RSSurfaceOhosGlTest, ClearBuffer001, TestSize.Level1)
     RSSurfaceOhosGl rsSurface(producer);
     rsSurface.ClearBuffer();
 
-    RenderContext* renderContext = RenderContextFactory::GetInstance().CreateEngine();
+    RenderContext* renderContext = RenderContext::Create().get();
     ASSERT_TRUE(renderContext);
     rsSurface.SetRenderContext(renderContext);
     rsSurface.ClearBuffer();
@@ -97,7 +102,7 @@ HWTEST_F(RSSurfaceOhosGlTest, ClearBuffer002, TestSize.Level1)
     sptr<Surface> pSurface = Surface::CreateSurfaceAsProducer(bp);
     RSSurfaceOhosGl rsSurface(pSurface);
 #ifdef RS_ENABLE_GPU
-    RenderContext* renderContext = RenderContextFactory::GetInstance().CreateEngine();
+    RenderContext* renderContext = RenderContext::Create().get();
     if (renderContext) {
         renderContext->InitializeEglContext();
         rsSurface.SetRenderContext(renderContext);
@@ -117,7 +122,7 @@ HWTEST_F(RSSurfaceOhosGlTest, ClearBuffer002, TestSize.Level1)
         sptr<Surface> pSurface = Surface::CreateSurfaceAsProducer(bp);
         RSSurfaceOhosGl rsSurface(pSurface);
 #ifdef RS_ENABLE_GPU
-        RenderContext* renderContext = RenderContextFactory::GetInstance().CreateEngine();
+        RenderContext* renderContext = RenderContext::Create().get();
         if (renderContext) {
             renderContext->InitializeEglContext();
             rsSurface.SetRenderContext(renderContext);
@@ -147,7 +152,7 @@ HWTEST_F(RSSurfaceOhosGlTest, ResetBufferAge001, TestSize.Level1)
     RSSurfaceOhosGl rsSurface(producer);
     rsSurface.ResetBufferAge();
 
-    RenderContext* renderContext = RenderContextFactory::GetInstance().CreateEngine();
+    RenderContext* renderContext = RenderContext::Create().get();
     rsSurface.SetRenderContext(renderContext);
     rsSurface.ResetBufferAge();
 
@@ -171,7 +176,7 @@ HWTEST_F(RSSurfaceOhosGlTest, ResetBufferAge002, TestSize.Level1)
     sptr<Surface> pSurface = Surface::CreateSurfaceAsProducer(bp);
     RSSurfaceOhosGl rsSurface(pSurface);
 #ifdef RS_ENABLE_GPU
-    RenderContext* renderContext = RenderContextFactory::GetInstance().CreateEngine();
+    RenderContext* renderContext = RenderContext::Create().get();
     if (renderContext) {
         renderContext->InitializeEglContext();
         rsSurface.SetRenderContext(renderContext);
@@ -192,7 +197,7 @@ HWTEST_F(RSSurfaceOhosGlTest, ResetBufferAge002, TestSize.Level1)
         sptr<Surface> pSurface = Surface::CreateSurfaceAsProducer(bp);
         RSSurfaceOhosGl rsSurface(pSurface);
 #ifdef RS_ENABLE_GPU
-        RenderContext* renderContext = RenderContextFactory::GetInstance().CreateEngine();
+        RenderContext* renderContext = RenderContext::Create().get();
         if (renderContext) {
             renderContext->InitializeEglContext();
             rsSurface.SetRenderContext(renderContext);
@@ -229,7 +234,7 @@ HWTEST_F(RSSurfaceOhosGlTest, RequestFrame001, TestSize.Level1)
     bool useAFBC = true;
     rsSurface.RequestFrame(width, height, uiTimestamp, useAFBC);
 
-    RenderContext* renderContext = RenderContextFactory::GetInstance().CreateEngine();
+    RenderContext* renderContext = RenderContext::Create().get();
     rsSurface.SetRenderContext(renderContext);
     rsSurface.RequestFrame(width, height, uiTimestamp, useAFBC);
 
@@ -237,6 +242,11 @@ HWTEST_F(RSSurfaceOhosGlTest, RequestFrame001, TestSize.Level1)
     rsSurface.RequestFrame(width, height, uiTimestamp, useAFBC);
 
     rsSurface.mEglSurface = EGL_NO_CONTEXT;
+    ASSERT_EQ(rsSurface.RequestFrame(width, height, uiTimestamp, useAFBC), nullptr);
+
+    rsSurface.SetRenderContext(nullptr);
+    ASSERT_EQ(rsSurface.RequestFrame(width, height, uiTimestamp, useAFBC), nullptr);
+    rsSurface.SetRenderContext(renderContext);
     ASSERT_EQ(rsSurface.RequestFrame(width, height, uiTimestamp, useAFBC), nullptr);
 }
 } // namespace Rosen
