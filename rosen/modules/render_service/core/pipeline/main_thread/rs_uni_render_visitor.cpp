@@ -2020,7 +2020,7 @@ void RSUniRenderVisitor::PrevalidateHwcNode()
             node->SetArsrTag(false);
             continue;
         }
-        if (it.second == RequestCompositionType::OFFLINE_DEVICE && 
+        if (it.second == RequestCompositionType::OFFLINE_DEVICE &&
             RSHpaeOfflineProcessor::GetOfflineProcessor()->IsRSHpaeOfflineProcessorReady()) {
             node->SetOfflineDeviceEnable(true);
             continue;
