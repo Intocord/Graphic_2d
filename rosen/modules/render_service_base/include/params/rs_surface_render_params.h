@@ -750,7 +750,7 @@ public:
     {
 #ifndef ROSEN_CROSS_PLATFORM
         layerInfo_.useDeviceOffline = useDeviceOffline;
-#endif         
+#endif
     }
 
 private:
