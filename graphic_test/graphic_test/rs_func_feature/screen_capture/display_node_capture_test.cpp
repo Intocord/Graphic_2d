@@ -65,6 +65,8 @@ public:
                 testInfo->test_case_name(), testInfo->name());
         }
     }
+    void OnSurfaceCaptureHDR(std::shared_ptr<Media::PixelMap> pixelMap,
+        std::shared_ptr<Media::PixelMap> hdrPixelMap) override {}
     bool isCallbackCalled_ = false;
 };
 } // namespace

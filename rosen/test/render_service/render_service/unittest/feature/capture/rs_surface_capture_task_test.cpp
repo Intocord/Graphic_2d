@@ -71,6 +71,13 @@ public:
         isCallbackCalled_ = true;
     }
 
+    void OnSurfaceCaptureHDR(std::shared_ptr<Media::PixelMap> pixelmap,
+        std::shared_ptr<Media::PixelMap> hdrPixelmap) override
+    {
+        testSuccess = (pixelmap != nullptr || hdrPixelmap != nullptr);
+        isCallbackCalled_ = true;
+    }
+
     bool IsTestSuccess()
     {
         return testSuccess;

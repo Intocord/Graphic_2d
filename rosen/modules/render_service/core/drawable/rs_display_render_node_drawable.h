@@ -137,6 +137,7 @@ public:
     bool SkipFrame(uint32_t refreshRate, ScreenInfo screenInfo);
     int32_t GetSpecialLayerType(RSDisplayRenderParams& params, bool isSecLayerInVisivleRect = true);
 
+    bool GetHdrOn() const override;
     RSRenderNodeDrawableType GetDrawableType() const override
     {
         return RSRenderNodeDrawableType::DISPLAY_NODE_DRAWABLE;
