@@ -44,7 +44,7 @@ void RSHpaeOfflineThreadManager::CreateThread()
             auto ret = OHOS::QOS::SetThreadQos(OHOS::QOS::QosLevel::QOS_USER_INTERACTIVE);
             RS_OFFLINE_LOGI("RSHpaeOfflineThreadManager: SetThreadQos ret = %{public}d", ret);
         });
-#endif  
+#endif
     }
 }
 
