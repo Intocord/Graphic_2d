@@ -201,7 +201,7 @@ bool DoSetSkContext(const uint8_t* data, size_t size)
     auto rsSurfaceOhosVulkan = std::make_shared<RSSurfaceOhosVulkan>(surface);
 
     std::shared_ptr<Drawing::GPUContext> skContext = nullptr;
-    rsSurfaceOhosVulkan->SetSkContext(skContext);
+    rsSurfaceOhosVulkan->context_->SetDrGPUContext(skContext);
     return true;
 }
 bool DoSetNativeWindowInfo(const uint8_t* data, size_t size)
