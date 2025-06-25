@@ -115,7 +115,7 @@ ohos_shared_library("librender_service") {
     "core/feature/hwc/hpae_offline/rs_hpae_offline_processor.cpp",
     "core/feature/hwc/hpae_offline/rs_hpae_offline_process_sync.cpp",
     "core/feature/hwc/hpae_offline/rs_hpae_offline_thread_manager.cpp",
-    "core/feature/hwc/hpae_offline/rs_render_layer.cpp",
+    "core/feature/hwc/hpae_offline/rs_hpae_offline_layer.cpp",
     "core/feature/hwc/rs_uni_hwc_compute_util.cpp",
     "core/feature/hyper_graphic_manager/hgm_context.cpp",
     "core/feature/hyper_graphic_manager/hgm_hardware_utils.cpp",
