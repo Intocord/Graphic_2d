@@ -28,7 +28,7 @@ namespace {
 constexpr uint32_t COMPOSITE_SURFACE_SIZE = 5;
 #endif
 }
-RSCompositeLayerUtils::RSCompositeLayerUtils(std::shared_ptr<RSNode> rootNode, uint32_t zOrder)
+RSCompositeLayerUtils::RSCompositeLayerUtils(const std::shared_ptr<RSNode>& rootNode, uint32_t zOrder)
 {
     rootNode_ = rootNode;
     topLayerZOrder_ = zOrder;

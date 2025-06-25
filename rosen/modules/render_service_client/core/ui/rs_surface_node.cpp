@@ -39,7 +39,6 @@
 #include "rs_trace.h"
 #include "common/rs_optional_trace.h"
 #include "rs_ui_context.h"
-#include "transaction/rs_interfaces.h"
 
 #ifndef ROSEN_CROSS_PLATFORM
 #include "surface_utils.h"
@@ -1014,15 +1013,16 @@ bool RSSurfaceNode::SetCompositeLayer(TopLayerZOrder zOrder)
     }
     RS_TRACE_NAME_FMT("RSSurfaceNode::SetCompositeLayer %llu zOrder: %u", GetId(), zOrder);
     uint32_t topLayerZOrder = static_cast<uint32_t>(zOrder);
-
-    compositeLayerUtils_ = std::make_shared<RSCompositeLayerUtils>(shared_from_this(), topLayerZOrder);
-    if (zOrder == TopLayerZOrder::CHARGE_3D_MOTION && GetChildren().size() == 1) {
-        bool ret = compositeLayerUtils_->DealWithSelfDrawCompositeNode(GetChildren()[0].lock(), topLayerZOrder);
-        compositeLayerUtils_ = nullptr;
-        return ret;
-    }
-
     name_ = "compositeLayer_" + std::to_string(GetId());
+    compositeLayerUtils_ = std::make_shared<RSCompositeLayerUtils>(shared_from_this(), topLayerZOrder);
+    if (zOrder == TopLayerZOrder::CHARGE_3D_MOTION) {
+        if (GetChildren().size() == 1) {
+            bool ret = compositeLayerUtils_->DealWithSelfDrawCompositeNode(GetChildren()[0].lock(), topLayerZOrder);
+            compositeLayerUtils_ = nullptr;
+            return ret;
+        }
+        return false;
+    }
     return compositeLayerUtils_->CreateCompositeLayer();
 }
 

@@ -1326,6 +1326,34 @@ HWTEST_F(RSSurfaceNodeTest, SetTextureExport, TestSize.Level1)
 }
 
 /**
+ * @tc.name: IsSelfDrawingNodeTest
+ * @tc.desc: test IsSelfDrawingNode
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSSurfaceNodeTest, IsSelfDrawingNodeTest, TestSize.Level1)
+{
+    RSSurfaceNodeConfig c;
+    RSSurfaceNode::SharedPtr surfaceNode = RSSurfaceNode::Create(c);
+    ASSERT_NE(surfaceNode, nullptr);
+    EXPECT_FALSE(surfaceNode->IsSelfDrawingNode());
+}
+
+/**
+ * @tc.name: GetCompositeLayerUtilsTest
+ * @tc.desc: test GetCompositeLayerUtils
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSSurfaceNodeTest, GetCompositeLayerUtilsTest, TestSize.Level1)
+{
+    RSSurfaceNodeConfig c;
+    RSSurfaceNode::SharedPtr surfaceNode = RSSurfaceNode::Create(c);
+    ASSERT_NE(surfaceNode, nullptr);
+    EXPECT_EQ(surfaceNode->GetCompositeLayerUtils(), nullptr);
+}
+
+/**
  * @tc.name: SetHardwareEnabled Test
  * @tc.desc: SetHardwareEnabled
  * @tc.type: FUNC
