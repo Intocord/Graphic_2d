@@ -95,7 +95,7 @@ private:
     void SetPreBufferInfo(RSSurfaceHandler& surfaceHandler, ComposeInfo& info) const;
 
     //offline
-    ComposeInfo BuildOfflineComposeInfo( DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable, 
+    ComposeInfo BuildOfflineComposeInfo( DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable,
         const ProcessOfflineResult &processOfflineResult) const;
     ComposeInfo BuildOfflineComposeInfo(RSSurfaceRenderNode& node,
         const ProcessOfflineResult &processOfflineResult) const;
