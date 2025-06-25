@@ -1378,7 +1378,6 @@ void RSSurfaceRenderNode::ReduceCanvasGamutNum(GraphicColorGamut gamut)
         firstLevelNode->SetFirstLevelNodeColorGamutByResource(false, oldGamut);
         firstLevelNode->SetFirstLevelNodeColorGamutByResource(true, newGamut);
     }
-    wideColorGamutNum_++;
 #endif
 }
 
