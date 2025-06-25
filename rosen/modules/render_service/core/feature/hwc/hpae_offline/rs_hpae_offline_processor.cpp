@@ -68,7 +68,8 @@ std::shared_ptr<RSHpaeOfflineProcessor> RSHpaeOfflineProcessor::GetOfflineProces
     return processor;
 }
 
-bool RSHpaeOfflineProcessor::LoadPreProcessHandle() {
+bool RSHpaeOfflineProcessor::LoadPreProcessHandle()
+{
     loadSuccess_ = false;
     RS_TRACE_NAME_FMT("hpae_offline: LoadPreProcessHandle");
     preProcessHandle_ = dlopen("libdss_enhance.z.so", RTLD_NOW);
