@@ -94,8 +94,8 @@ private:
     bool CheckStatusBeforeCreateLayer(DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable) const;
     void SetPreBufferInfo(RSSurfaceHandler& surfaceHandler, ComposeInfo& info) const;
 
-    //offline
-    ComposeInfo BuildOfflineComposeInfo( DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable,
+    // offline
+    ComposeInfo BuildOfflineComposeInfo(DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable,
         const ProcessOfflineResult &processOfflineResult) const;
     ComposeInfo BuildOfflineComposeInfo(RSSurfaceRenderNode& node,
         const ProcessOfflineResult &processOfflineResult) const;
