@@ -37,7 +37,8 @@ public:
     sptr<SurfaceBuffer> RequestSurfaceBuffer(BufferRequestConfig& config, int32_t &releaseFence);
     void CleanCache(bool cleanAll);
 
-    std::shared_ptr<RSSurfaceHandler> GetMutableRSSurfaceHandler() const {
+    std::shared_ptr<RSSurfaceHandler> GetMutableRSSurfaceHandler() const
+    {
         return surfaceHandler_;
     }
 private:
