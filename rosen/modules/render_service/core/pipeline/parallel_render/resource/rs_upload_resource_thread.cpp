@@ -101,7 +101,7 @@ bool RSUploadResourceThread::TaskIsValid(int64_t count)
     return true;
 }
 
-void RSUploadResourceThread::InitRenderContext(RenderContext* context)
+void RSUploadResourceThread::InitRenderContext(std::shared_ptr<RenderContext> context)
 {
     renderContext_ = context;
     isTargetPlatform_ = RSSystemProperties::IsPhoneType();

@@ -43,7 +43,7 @@ constexpr int SURFACE_NODE_SIZE = 100;
 constexpr int SLEEP_TIME = 8;
 }
 #ifdef RS_ENABLE_GPU
-    RenderContext* rc_ = nullptr;
+    std::shared_ptr<RenderContext> rc_ = nullptr;
 #endif
 
 namespace pipelineTestUtils {
@@ -356,7 +356,7 @@ private:
 #ifdef RS_ENABLE_GPU
         std::cout << "RS_ENABLE_GPU is true. \n";
         std::cout << "Init RenderContext start. \n";
-            rc_ = RenderContextFactory::GetInstance().CreateEngine();
+            rc_ = RenderContext::Create();
             if (rc_) {
                 std::cout << "Init RenderContext success.\n";
                 rc_->InitializeEglContext();

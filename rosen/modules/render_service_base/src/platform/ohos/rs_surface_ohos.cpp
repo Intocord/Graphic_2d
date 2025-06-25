@@ -17,12 +17,12 @@
 #include "rs_surface_ohos.h"
 namespace OHOS {
 namespace Rosen {
-RenderContext* RSSurfaceOhos::GetRenderContext()
+std::shared_ptr<RenderContext> RSSurfaceOhos::GetRenderContext()
 {
     return context_;
 }
 
-void RSSurfaceOhos::SetRenderContext(RenderContext* context)
+void RSSurfaceOhos::SetRenderContext(std::shared_ptr<RenderContext> context)
 {
     context_ = context;
 }

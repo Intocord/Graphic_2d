@@ -50,7 +50,7 @@ std::shared_ptr<Drawing::Surface> RSSurfaceFrameWindows::GetSurface()
     return surface_;
 }
 
-void RSSurfaceFrameWindows::SetRenderContext(RenderContext* context)
+void RSSurfaceFrameWindows::SetRenderContext(std::shared_ptr<RenderContext> context)
 {
     renderContext_ = context;
 }

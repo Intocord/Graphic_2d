@@ -60,7 +60,7 @@ private:
     std::shared_ptr<HdiOutput> output_ = nullptr;
     struct NativeWindow* nwindow = nullptr;
 
-    RenderContext* renderContext = nullptr;
+    std::shared_ptr<RenderContext> renderContext = nullptr;
     EGLSurface eglSurface = EGL_NO_SURFACE;
 
     std::unordered_map<uint64_t, sptr<SurfaceBuffer>> prevBufferMap_;

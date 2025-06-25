@@ -54,7 +54,7 @@ std::shared_ptr<Drawing::Surface> RSSurfaceFrameDarwin::GetSurface()
     return surface_;
 }
 
-void RSSurfaceFrameDarwin::SetRenderContext(RenderContext* context)
+void RSSurfaceFrameDarwin::SetRenderContext(std::shared_ptr<RenderContext> context)
 {
     renderContext_ = context;
 }

@@ -129,12 +129,12 @@ bool RSSurfaceDarwin::FlushFrame(std::unique_ptr<RSSurfaceFrame>& frame, uint64_
     return true;
 }
 
-RenderContext* RSSurfaceDarwin::GetRenderContext()
+std::shared_ptr<RenderContext> RSSurfaceDarwin::GetRenderContext()
 {
     return renderContext_;
 }
 
-void RSSurfaceDarwin::SetRenderContext(RenderContext* context)
+void RSSurfaceDarwin::SetRenderContext(std::shared_ptr<RenderContext> context)
 {
     renderContext_ = context;
 }
