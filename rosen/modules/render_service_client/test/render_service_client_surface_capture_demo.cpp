@@ -69,7 +69,7 @@ shared_ptr<RSSurfaceNode> surfaceNode1;
 shared_ptr<RSSurfaceNode> surfaceNode2;
 
 #ifdef RS_ENABLE_GPU
-    RenderContext* rc_ = nullptr;
+    std::shared_ptr<RenderContext> rc_ = nullptr;
 #endif
 
 bool WriteToPng(const string &fileName, const WriteToPngParam &param)

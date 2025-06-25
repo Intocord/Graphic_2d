@@ -56,8 +56,6 @@ HWTEST_F(RsSubThreadTest, PostTaskTest, TestSize.Level1)
     renderContext->InitializeEglContext();
     auto curThread = std::make_shared<RSSubThread>(renderContext, 0);
     curThread->PostTask([] {});
-    delete renderContext;
-    renderContext = nullptr;
     usleep(1000 * 1000); // 1000 * 1000us
 }
 
@@ -76,8 +74,6 @@ HWTEST_F(RsSubThreadTest, CreateShareEglContextTest, TestSize.Level1)
     renderContext->InitializeEglContext();
     auto curThread2 = std::make_shared<RSSubThread>(renderContext, 0);
     curThread2->CreateShareEglContext();
-    delete renderContext;
-    renderContext = nullptr;
 }
 
 /**
@@ -95,8 +91,6 @@ HWTEST_F(RsSubThreadTest, DestroyShareEglContextTest, TestSize.Level1)
     renderContext->InitializeEglContext();
     auto curThread2 = std::make_shared<RSSubThread>(renderContext, 0);
     curThread2->DestroyShareEglContext();
-    delete renderContext;
-    renderContext = nullptr;
 }
 
 /**
@@ -141,7 +135,7 @@ HWTEST_F(RsSubThreadTest, AddToReleaseQueue, TestSize.Level1)
 HWTEST_F(RsSubThreadTest, PostSyncTaskTest001, TestSize.Level1)
 {
     std::shared_ptr<RenderContext> renderContext = RenderContext::Create();
-    auto curThread = std::make_shared<RSSubThread>(renderContext.get(), 0);
+    auto curThread = std::make_shared<RSSubThread>(renderContext, 0);
     curThread->PostSyncTask([] {});
     curThread->Start();
     curThread->PostSyncTask([] {});
@@ -156,7 +150,7 @@ HWTEST_F(RsSubThreadTest, PostSyncTaskTest001, TestSize.Level1)
 HWTEST_F(RsSubThreadTest, RemoveTaskTest001, TestSize.Level1)
 {
     std::shared_ptr<RenderContext> renderContext = RenderContext::Create();
-    auto curThread = std::make_shared<RSSubThread>(renderContext.get(), 0);
+    auto curThread = std::make_shared<RSSubThread>(renderContext, 0);
     curThread->RemoveTask("1");
     curThread->Start();
     curThread->RemoveTask("2");
@@ -171,7 +165,7 @@ HWTEST_F(RsSubThreadTest, RemoveTaskTest001, TestSize.Level1)
 HWTEST_F(RsSubThreadTest, DumpMemTest001, TestSize.Level1)
 {
     std::shared_ptr<RenderContext> renderContext = RenderContext::Create();
-    auto curThread = std::make_shared<RSSubThread>(renderContext.get(), 0);
+    auto curThread = std::make_shared<RSSubThread>(renderContext, 0);
     DfxString log;
     curThread->grContext_ = std::make_shared<Drawing::GPUContext>();
     auto renderNode = std::make_shared<RSSurfaceRenderNode>(0);
@@ -188,7 +182,7 @@ HWTEST_F(RsSubThreadTest, DumpMemTest001, TestSize.Level1)
 HWTEST_F(RsSubThreadTest, GetAppGpuMemoryInMBTest001, TestSize.Level1)
 {
     std::shared_ptr<RenderContext> renderContext = RenderContext::Create();
-    auto curThread = std::make_shared<RSSubThread>(renderContext.get(), 0);
+    auto curThread = std::make_shared<RSSubThread>(renderContext, 0);
     curThread->grContext_ = std::make_shared<Drawing::GPUContext>();
     curThread->GetAppGpuMemoryInMB();
     EXPECT_TRUE(curThread->grContext_);
@@ -202,7 +196,7 @@ HWTEST_F(RsSubThreadTest, GetAppGpuMemoryInMBTest001, TestSize.Level1)
 HWTEST_F(RsSubThreadTest, ThreadSafetyReleaseTextureTest001, TestSize.Level1)
 {
     std::shared_ptr<RenderContext> renderContext = RenderContext::Create();
-    auto curThread = std::make_shared<RSSubThread>(renderContext.get(), 0);
+    auto curThread = std::make_shared<RSSubThread>(renderContext, 0);
     curThread->grContext_ = nullptr;
     curThread->ThreadSafetyReleaseTexture();
     EXPECT_EQ(curThread->grContext_, nullptr);
@@ -220,7 +214,7 @@ HWTEST_F(RsSubThreadTest, ThreadSafetyReleaseTextureTest001, TestSize.Level1)
 HWTEST_F(RsSubThreadTest, ReleaseSurfaceTest001, TestSize.Level1)
 {
     std::shared_ptr<RenderContext> renderContext = RenderContext::Create();
-    auto curThread = std::make_shared<RSSubThread>(renderContext.get(), 0);
+    auto curThread = std::make_shared<RSSubThread>(renderContext, 0);
     auto graphicsSurface = std::make_shared<Drawing::Surface>();
     curThread->AddToReleaseQueue(std::move(graphicsSurface));
     curThread->ReleaseSurface();
@@ -235,7 +229,7 @@ HWTEST_F(RsSubThreadTest, ReleaseSurfaceTest001, TestSize.Level1)
 HWTEST_F(RsSubThreadTest, CountSubMemTest001, TestSize.Level1)
 {
     std::shared_ptr<RenderContext> renderContext = RenderContext::Create();
-    auto curThread = std::make_shared<RSSubThread>(renderContext.get(), 0);
+    auto curThread = std::make_shared<RSSubThread>(renderContext, 0);
     curThread->grContext_ = std::make_shared<Drawing::GPUContext>();
     curThread->CountSubMem(1);
     EXPECT_TRUE(curThread->grContext_);
@@ -250,7 +244,7 @@ HWTEST_F(RsSubThreadTest, CountSubMemTest001, TestSize.Level1)
 HWTEST_F(RsSubThreadTest, CreateShareEglContext001, TestSize.Level1)
 {
     std::shared_ptr<RenderContext> renderContext = RenderContext::Create();
-    auto curThread = std::make_shared<RSSubThread>(renderContext.get(), 0);
+    auto curThread = std::make_shared<RSSubThread>(renderContext, 0);
     curThread->CreateShareEglContext();
     EXPECT_TRUE(curThread->renderContext_);
 
@@ -273,7 +267,7 @@ HWTEST_F(RsSubThreadTest, CreateShareEglContext001, TestSize.Level1)
 HWTEST_F(RsSubThreadTest, DrawableCache001, TestSize.Level1)
 {
     std::shared_ptr<RenderContext> renderContext = RenderContext::Create();
-    auto curThread = std::make_shared<RSSubThread>(renderContext.get(), 0);
+    auto curThread = std::make_shared<RSSubThread>(renderContext, 0);
     auto node = std::make_shared<const RSSurfaceRenderNode>(0);
     std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> nodeDrawable = nullptr;
     EXPECT_FALSE(curThread->grContext_);
@@ -302,7 +296,7 @@ HWTEST_F(RsSubThreadTest, DrawableCache001, TestSize.Level1)
 HWTEST_F(RsSubThreadTest, DrawableCache002, TestSize.Level1)
 {
     std::shared_ptr<RenderContext> renderContext = RenderContext::Create();
-    auto curThread = std::make_shared<RSSubThread>(renderContext.get(), 0);
+    auto curThread = std::make_shared<RSSubThread>(renderContext, 0);
     curThread->grContext_ = std::make_shared<Drawing::GPUContext>();
 
     auto node = std::make_shared<const RSSurfaceRenderNode>(0);
@@ -333,7 +327,7 @@ HWTEST_F(RsSubThreadTest, DrawableCache002, TestSize.Level1)
 HWTEST_F(RsSubThreadTest, CreateShareGrContext001, TestSize.Level1)
 {
     std::shared_ptr<RenderContext> renderContext = RenderContext::Create();
-    auto curThread = std::make_shared<RSSubThread>(renderContext.get(), 0);
+    auto curThread = std::make_shared<RSSubThread>(renderContext, 0);
     EXPECT_FALSE(curThread->CreateShareGrContext());
 }
 
@@ -346,7 +340,7 @@ HWTEST_F(RsSubThreadTest, CreateShareGrContext001, TestSize.Level1)
 HWTEST_F(RsSubThreadTest, ReleaseCacheSurfaceOnly001, TestSize.Level1)
 {
     std::shared_ptr<RenderContext> renderContext = RenderContext::Create();
-    auto curThread = std::make_shared<RSSubThread>(renderContext.get(), 0);
+    auto curThread = std::make_shared<RSSubThread>(renderContext, 0);
     auto node = std::make_shared<const RSSurfaceRenderNode>(0);
     std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable> nodeDrawable = nullptr;
     curThread->ReleaseCacheSurfaceOnly(nodeDrawable);
@@ -369,7 +363,7 @@ HWTEST_F(RsSubThreadTest, ReleaseCacheSurfaceOnly001, TestSize.Level1)
 HWTEST_F(RsSubThreadTest, SetHighContrastIfEnabledTest, TestSize.Level1)
 {
     std::shared_ptr<RenderContext> renderContext = RenderContext::Create();
-    auto curThread = std::make_shared<RSSubThread>(renderContext.get(), 0);
+    auto curThread = std::make_shared<RSSubThread>(renderContext, 0);
 
     Drawing::Canvas canvas;
     RSPaintFilterCanvas filterCanvas(&canvas);
@@ -396,7 +390,7 @@ HWTEST_F(RsSubThreadTest, SetHighContrastIfEnabledTest, TestSize.Level1)
 HWTEST_F(RsSubThreadTest, UpdateGpuMemoryStatisticsTest, TestSize.Level1)
 {
     auto renderContext = RenderContext::Create();
-    auto curThread = std::make_shared<RSSubThread>(renderContext.get(), 0);
+    auto curThread = std::make_shared<RSSubThread>(renderContext, 0);
     curThread->UpdateGpuMemoryStatistics();
     EXPECT_TRUE(curThread->gpuMemoryOfPid_.empty());
 }
@@ -410,7 +404,7 @@ HWTEST_F(RsSubThreadTest, UpdateGpuMemoryStatisticsTest, TestSize.Level1)
 HWTEST_F(RsSubThreadTest, GetGpuMemoryOfPidTest, TestSize.Level1)
 {
     auto renderContext = RenderContext::Create();
-    auto curThread = std::make_shared<RSSubThread>(renderContext.get(), 0);
+    auto curThread = std::make_shared<RSSubThread>(renderContext, 0);
     pid_t pid = 123;
     size_t memSize = 2048;
     curThread->gpuMemoryOfPid_.insert(std::make_pair(pid, memSize));
@@ -427,7 +421,7 @@ HWTEST_F(RsSubThreadTest, GetGpuMemoryOfPidTest, TestSize.Level1)
 HWTEST_F(RsSubThreadTest, ErasePidOfGpuMemoryTest, TestSize.Level1)
 {
     auto renderContext = RenderContext::Create();
-    auto curThread = std::make_shared<RSSubThread>(renderContext.get(), 0);
+    auto curThread = std::make_shared<RSSubThread>(renderContext, 0);
     pid_t pid = 123;
     size_t memSize = 2048;
     curThread->gpuMemoryOfPid_.insert(std::make_pair(pid, memSize));

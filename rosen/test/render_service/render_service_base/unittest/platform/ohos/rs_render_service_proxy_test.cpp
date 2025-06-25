@@ -96,7 +96,7 @@ HWTEST_F(RSProxyTest, SetRenderContext, TestSize.Level1)
     int32_t height = 1;
     RSSurfaceFrameOhosRaster raster(width, height);
     auto renderContext = RenderContext::Create();
-    raster.SetRenderContext(renderContext.get());
+    raster.SetRenderContext(renderContext);
     ASSERT_NE(raster.renderContext_, nullptr);
 }
 } // namespace Rosen

@@ -50,7 +50,7 @@ HWTEST_F(RSSurfaceFrameOhosGlTest, SetDamageRegion001, TestSize.Level1)
     RSSurfaceFrameOhosGl rsSurface(width, height);
     auto renderContext = RenderContext::Create();
     EXPECT_NE(renderContext, nullptr);
-    rsSurface.SetRenderContext(renderContext.get());
+    rsSurface.SetRenderContext(renderContext);
     rsSurface.SetDamageRegion(0, 0, 1, 1);
 }
 
@@ -89,7 +89,7 @@ HWTEST_F(RSSurfaceFrameOhosGlTest, GetCanvas002, TestSize.Level1)
     RSSurfaceFrameOhosGl rsSurface(width, height);
     auto renderContext = RenderContext::Create();
     ASSERT_NE(renderContext, nullptr);
-    rsSurface.SetRenderContext(context);
+    rsSurface.SetRenderContext(renderContext);
     ASSERT_NE(rsSurface.GetCanvas(), nullptr);
 }
 
@@ -126,7 +126,7 @@ HWTEST_F(RSSurfaceFrameOhosGlTest, GetSurface002, TestSize.Level1)
     int32_t width = 1;
     int32_t height = 1;
     RSSurfaceFrameOhosGl rsSurface(width, height);
-    auto renderContext = RenderContext::Create();
+    auto context = RenderContext::Create();
     ASSERT_NE(context, nullptr);
     rsSurface.SetRenderContext(context);
     ASSERT_NE(rsSurface.GetSurface(), nullptr);
@@ -174,7 +174,7 @@ HWTEST_F(RSSurfaceFrameOhosGlTest, GetBufferAge001, TestSize.Level1)
     int32_t width = 1;
     int32_t height = 1;
     RSSurfaceFrameOhosGl rsSurface(width, height);
-    auto renderContext = RenderContext::Create();
+    auto context = RenderContext::Create();
     ASSERT_NE(context, nullptr);
     rsSurface.SetRenderContext(context);
     ASSERT_EQ(rsSurface.GetBufferAge(), -1);

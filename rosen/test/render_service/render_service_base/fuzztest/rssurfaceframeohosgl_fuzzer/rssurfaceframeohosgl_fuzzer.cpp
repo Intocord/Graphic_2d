@@ -93,7 +93,7 @@ void InitRenderContext()
     g_context->SetUpGpuContext();
 #endif
 #endif // RS_ENABLE_GL || RS_ENABLE_VK
-    g_rsSurfaceFrameOhosGl->SetRenderContext(g_context.get());
+    g_rsSurfaceFrameOhosGl->SetRenderContext(g_context);
 }
 
 void ReleaseRenderContext()

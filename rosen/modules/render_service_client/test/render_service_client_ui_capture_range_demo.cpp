@@ -71,7 +71,7 @@ shared_ptr<RSCanvasDrawingNode> canvasDrawingNode;
 shared_ptr<RSNode> myLittleRootNode;
 
 #ifdef RS_ENABLE_GPU
-    RenderContext* rc_ = nullptr;
+    std::shared_ptr<RenderContext> rc_ = nullptr;
 #endif
 
 bool WriteToPng(const string &fileName, const WriteToPngParam &param)
