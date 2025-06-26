@@ -374,6 +374,7 @@ public:
     static bool GetSubThreadControlFrameRate();
     static int GetSubThreadDropFrameInterval();
     static bool GetEarlyZEnable();
+    static bool GetCompositeLayerEnabled();
 
 private:
     RSSystemProperties() = default;
