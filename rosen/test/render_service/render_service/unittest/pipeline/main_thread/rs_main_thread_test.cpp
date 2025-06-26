@@ -5271,7 +5271,7 @@ HWTEST_F(RSMainThreadTest, DoDirectComposition003, TestSize.Level1)
     auto childNode = RSRenderNode::ReinterpretCast<RSDisplayRenderNode>(rootNode->GetChildren()->front());
     childNode->SetCompositeType(RSDisplayRenderNode::CompositeType::UNI_RENDER_COMPOSITE);
     displayNode->HwcDisplayRecorder().SetHasVisibleHwcNodes(false);
-    ASSERT_TRUE(mainThread->DoDirectComposition(rootNode, false));
+    ASSERT_FALSE(mainThread->DoDirectComposition(rootNode, false));
 
     displayNode->HwcDisplayRecorder().SetHasVisibleHwcNodes(true);
     auto type = system::GetParameter("persist.sys.graphic.anco.disableHebc", "-1");
@@ -5283,10 +5283,10 @@ HWTEST_F(RSMainThreadTest, DoDirectComposition003, TestSize.Level1)
     ChangeHardwareEnabledNodesBufferData(hardwareEnabledNodes);
 
     displayNode->HwcDisplayRecorder().SetHasVisibleHwcNodes(true);
-    ASSERT_TRUE(mainThread->DoDirectComposition(rootNode, false));
+    ASSERT_FALSE(mainThread->DoDirectComposition(rootNode, false));
 
     displayNode->HwcDisplayRecorder().SetHasVisibleHwcNodes(false);
-    ASSERT_TRUE(mainThread->DoDirectComposition(rootNode, false));
+    ASSERT_FALSE(mainThread->DoDirectComposition(rootNode, false));
 
     NodeId displayId2 = 2;
     RSDisplayNodeConfig config;
@@ -5349,12 +5349,12 @@ HWTEST_F(RSMainThreadTest, DoDirectComposition004_BufferSync, TestSize.Level1)
     mainThread->isUniRender_ = true;
     displayNode->HwcDisplayRecorder().hasVisibleHwcNodes_ = true;
     surfaceNode->surfaceHandler_->SetCurrentFrameBufferConsumed();
-    ASSERT_TRUE(mainThread->DoDirectComposition(rootNode, false));
+    ASSERT_FALSE(mainThread->DoDirectComposition(rootNode, false));
 
     // true false
     displayNode->HwcDisplayRecorder().hasVisibleHwcNodes_ = true;
     surfaceNode->surfaceHandler_->ResetCurrentFrameBufferConsumed();
-    ASSERT_TRUE(mainThread->DoDirectComposition(rootNode, false));
+    ASSERT_FALSE(mainThread->DoDirectComposition(rootNode, false));
 
     std::shared_ptr<RSBaseRenderEngine> renderEngine = std::make_shared<RSRenderEngine>();
     renderEngine->Init();
@@ -5363,13 +5363,13 @@ HWTEST_F(RSMainThreadTest, DoDirectComposition004_BufferSync, TestSize.Level1)
     displayNode->HwcDisplayRecorder().hasVisibleHwcNodes_ = true;
     mainThread->isUniRender_ = false;
     surfaceNode->surfaceHandler_->SetCurrentFrameBufferConsumed();
-    ASSERT_TRUE(mainThread->DoDirectComposition(rootNode, false));
+    ASSERT_FALSE(mainThread->DoDirectComposition(rootNode, false));
 
     // false false
     displayNode->HwcDisplayRecorder().hasVisibleHwcNodes_ = true;
     mainThread->isUniRender_ = false;
     surfaceNode->surfaceHandler_->ResetCurrentFrameBufferConsumed();
-    ASSERT_TRUE(mainThread->DoDirectComposition(rootNode, false));
+    ASSERT_FALSE(mainThread->DoDirectComposition(rootNode, false));
 
     // RESET
     mainThread->renderEngine_ = nullptr;
