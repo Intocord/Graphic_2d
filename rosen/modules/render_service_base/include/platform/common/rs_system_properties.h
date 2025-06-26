@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021-2023 Huawei Device Co., Ltd.
+ * Copyright (c) 2021-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -348,8 +348,6 @@ public:
     static bool GetDmaReclaimParam();
     static bool GetOptimizeParentNodeRegionEnabled();
     static bool GetOptimizeHwcComposeAreaEnabled();
-    static bool GetHpaeBlurUsingAAE();
-
     static bool GetWindowKeyFrameEnabled();
     static bool GetNodeGroupGroupedByUIEnabled();
     static bool GetTimeVsyncDisabled();
@@ -375,6 +373,7 @@ public:
     static bool GetBehindWindowFilterEnabled();
     static bool GetSubThreadControlFrameRate();
     static int GetSubThreadDropFrameInterval();
+    static bool GetEarlyZEnable();
     static bool GetCompositeLayerEnabled();
 
 private:
