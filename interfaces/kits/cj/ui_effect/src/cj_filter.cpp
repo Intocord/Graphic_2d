@@ -20,8 +20,9 @@ namespace Rosen {
     CJFilter::CJFilter(int32_t *errcode)
     {
         Filter* filterObj = new(std::nothrow) Filter();
+        int32_t CJ_ERR_ILLEGAL_INSTANCE = -1;
         if (filterObj == nullptr) {
-            *errcode = -1;
+            *errcode = CJ_ERR_ILLEGAL_INSTANCE;
             FILTER_LOG_E("CJFilter CreateFilter filterObj is nullptr");
             return;
         }
@@ -30,13 +31,14 @@ namespace Rosen {
 
     void CJFilter::SetBlur(float blur, int32_t *errcode)
     {
+        int32_t CJ_ERR_NULL_PTR = -2;
         if (m_FilterObj == nullptr) {
-            *errcode = -1;
+            *errcode = CJ_ERR_NULL_PTR;
             return;
         }
         std::shared_ptr<FilterBlurPara> para = std::make_shared<FilterBlurPara>();
         if (para == nullptr) {
-            *errcode = -1;
+            *errcode = CJ_ERR_NULL_PTR;
             return;
         }
         para->SetRadius(blur);

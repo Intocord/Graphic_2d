@@ -22,11 +22,13 @@
 #include "cj_filter.h"
 
 extern "C" {
+    const int32_t CJ_ERR_ILLEGAL_INSTANCE = -1;
+
     FFI_EXPORT int64_t FfiOHOSUiEffectCreateEffect(int32_t* errcode)
     {
         auto instance = OHOS::FFI::FFIData::Create<OHOS::Rosen::CJVisualEffect>(errcode);
         if (instance == nullptr) {
-            *errcode = -1;
+            *errcode = CJ_ERR_ILLEGAL_INSTANCE;
             return 0;
         }
         return instance->GetID();
@@ -36,7 +38,7 @@ extern "C" {
     {
         auto instance = OHOS::FFI::FFIData::Create<OHOS::Rosen::CJFilter>(errcode);
         if (instance == nullptr) {
-            *errcode = -1;
+            *errcode = CJ_ERR_ILLEGAL_INSTANCE;
             return 0;
         }
         return instance->GetID();
@@ -46,7 +48,7 @@ extern "C" {
     {
         auto instance = OHOS::FFI::FFIData::GetData<OHOS::Rosen::CJFilter>(id);
         if (instance == nullptr) {
-            *errcode = -1;
+            *errcode = CJ_ERR_ILLEGAL_INSTANCE;
             return;
         }
         instance->SetBlur(blur, errcode);

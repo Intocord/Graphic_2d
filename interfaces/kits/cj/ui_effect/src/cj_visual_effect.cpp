@@ -21,8 +21,9 @@ namespace Rosen {
     CJVisualEffect::CJVisualEffect(int32_t *errcode)
     {
         VisualEffect* effectObj = new(std::nothrow) VisualEffect();
+        int32_t CJ_ERR_NULL_PTR = -2;
         if (effectObj == nullptr) {
-            *errcode = -1;
+            *errcode = CJ_ERR_NULL_PTR;
             UIEFFECT_LOG_E("CJVisualEffect CreateEffect effectObj is nullptr");
             return;
         }
