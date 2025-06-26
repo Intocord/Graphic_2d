@@ -208,6 +208,9 @@ private:
         RSDisplayRenderParams* params);
 
     void MirrorRedrawDFX(bool mirrorRedraw, ScreenId screenId);
+    void CheckAndPostAsyncProcessOfflineTask();
+    bool ProcessOfflineSurfaceDrawable(std::shared_ptr<RSProcessor> processor,
+        RSSurfaceRenderNodeDrawable &surfaceDrawable, bool async);
 
     using Registrar = RenderNodeDrawableRegistrar<RSRenderNodeType::DISPLAY_NODE, OnGenerate>;
     static Registrar instance_;
