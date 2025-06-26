@@ -208,11 +208,13 @@ private:
         RSDisplayRenderParams* params);
 
     void MirrorRedrawDFX(bool mirrorRedraw, ScreenId screenId);
+
+    void CheckHpaeBlurRun(bool isHdrOn);
+    
+    // hpae offline
     void CheckAndPostAsyncProcessOfflineTask();
     bool ProcessOfflineSurfaceDrawable(std::shared_ptr<RSProcessor> processor,
         RSSurfaceRenderNodeDrawable &surfaceDrawable, bool async);
-
-    void CheckHpaeBlurRun(bool isHdrOn);
 
     using Registrar = RenderNodeDrawableRegistrar<RSRenderNodeType::DISPLAY_NODE, OnGenerate>;
     static Registrar instance_;
