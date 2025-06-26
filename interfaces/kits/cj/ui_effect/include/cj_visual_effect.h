@@ -43,7 +43,7 @@ class CJVisualEffect : public OHOS::FFI::FFIData {
     DECL_TYPE(CJVisualEffect, OHOS::FFI::FFIData)
 public:
     explicit CJVisualEffect(int32_t *errcode);
-    ~CJVisualEffect() override = default;
+    virtual ~CJVisualEffect() override = default;
     VisualEffect* m_EffectObj = nullptr;
 };
 }
