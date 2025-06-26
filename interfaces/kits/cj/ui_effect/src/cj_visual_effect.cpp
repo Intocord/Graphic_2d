@@ -15,7 +15,6 @@
 
 #include "cj_visual_effect.h"
 
-
 namespace OHOS {
 namespace Rosen {
     using namespace UIEffect;

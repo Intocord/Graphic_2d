@@ -21,7 +21,11 @@
 #include <vector>
 #include "cj_common_ffi.h"
 #include "ffi_remote_data.h"
-#include "ui_effect_ffi.h"
+#include "effect/include/background_color_effect_para.h"
+#include "effect/include/blender.h"
+#include "effect/include/brightness_blender.h"
+#include "effect/include/visual_effect.h"
+#include "effect/include/visual_effect_para.h"
 
 namespace OHOS {
 namespace Rosen {

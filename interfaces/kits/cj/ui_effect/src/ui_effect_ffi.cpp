@@ -12,12 +12,17 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#include "ui_effect_ffi.h"
+#include <hilog/log.h>
+#include <iostream>
+#include <cstdint>
+#include <vector>
+#include "cj_common_ffi.h"
+#include "ffi_remote_data.h"
 #include "cj_visual_effect.h"
 #include "cj_filter.h"
 
 extern "C" {
-    int64_t FfiOHOSUiEffectCreateEffect(int32_t* errcode)
+    FFI_EXPORT int64_t FfiOHOSUiEffectCreateEffect(int32_t* errcode)
     {
         auto instance = OHOS::FFI::FFIData::Create<OHOS::Rosen::CJVisualEffect>(errcode);
         if (instance == nullptr) {
@@ -27,7 +32,7 @@ extern "C" {
         return instance->GetID();
     }
 
-    int64_t FfiOHOSUiEffectCreateFilter(int32_t* errcode)
+    FFI_EXPORT int64_t FfiOHOSUiEffectCreateFilter(int32_t* errcode)
     {
         auto instance = OHOS::FFI::FFIData::Create<OHOS::Rosen::CJFilter>(errcode);
         if (instance == nullptr) {
