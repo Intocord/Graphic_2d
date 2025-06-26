@@ -656,7 +656,12 @@ void RSCanvasDrawingRenderNode::AddDirtyType(ModifierNG::RSModifierType modifier
         if (cmd == nullptr) {
             continue;
         }
-        cmd->SetCanvasDrawingOpLimitEnable(true);
+        if (cmd->GetOpItemSize() > DRAWCMDLIST_OPSIZE_COUNT_LIMIT) {
+            RS_LOGE("CanvasDrawingNode AddDirtyType NG NodeId[%{public}" PRIu64 "] Cmd oversize"
+                    " Add DrawOpSize [%{public}zu]",
+                GetId(), cmd->GetOpItemSize());
+            continue;
+        }
         drawCmdListsNG_[modifierType].emplace_back(cmd);
         ++cmdCount_;
         SetNeedProcess(true);
@@ -691,7 +696,12 @@ void RSCanvasDrawingRenderNode::AddDirtyType(RSModifierType modifierType)
             continue;
         }
 
-        cmd->SetCanvasDrawingOpLimitEnable(true);
+        if (cmd->GetOpItemSize() > DRAWCMDLIST_OPSIZE_COUNT_LIMIT) {
+            RS_LOGE("CanvasDrawingNode AddDirtyType NodeId[%{public}" PRIu64 "] Cmd oversize"
+                    " Add DrawOpSize [%{public}zu]",
+                GetId(), cmd->GetOpItemSize());
+            continue;
+        }
         drawCmdLists_[modifierType].emplace_back(cmd);
         ++cmdCount_;
         SetNeedProcess(true);
