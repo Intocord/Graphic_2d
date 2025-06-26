@@ -80,7 +80,7 @@ std::shared_ptr<RSNGRenderFilterBase> RSNGRenderFilterBase::Create(RSNGEffectTyp
         if (!current) {
             head = filter; // init head
         } else {
-            current->SetNextEffect(filter);
+            current->nextEffect_ = filter;
         }
         current = filter;
     }
@@ -88,49 +88,6 @@ std::shared_ptr<RSNGRenderFilterBase> RSNGRenderFilterBase::Create(RSNGEffectTyp
     ROSEN_LOGE("RSNGRenderFilterBase: UnMarshalling filter count arrive limit(%{public}zu)",
         EFFECT_COUNT_LIMIT);
     return false;
-}
-
-void RSNGRenderFilterBase::Dump(std::string& out) const
-{
-    std::string descStr = ": ";
-    std::string splitStr = ", ";
-
-    out += RSNGRenderFilterHelper::GetFilterTypeString(GetType());
-    out += descStr;
-    DumpProperty(out);
-    if (nextEffect_) {
-        out += splitStr;
-        nextEffect_->Dump(out);
-    }
-}
-
-void RSNGRenderFilterHelper::UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
-    const std::string& desc, float value)
-{
-    geFilter->SetParam(desc, value);
-}
-
-void RSNGRenderFilterHelper::UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
-    const std::string& desc, const Vector4f& value)
-{
-    geFilter->SetParam(desc, value.x_);
-}
-
-void RSNGRenderFilterHelper::UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
-    const std::string& desc, const Vector2f& value)
-{
-    geFilter->SetParam(desc, std::make_pair(value.x_, value.y_));
-}
-
-void RSNGRenderFilterHelper::UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
-    const std::string& desc, std::shared_ptr<RSNGRenderMaskBase> value)
-{
-    geFilter->SetParam(desc, value->GenerateGEShaderMask());
-}
-
-std::shared_ptr<Drawing::GEVisualEffect> RSNGRenderFilterHelper::CreateGEFilter(RSNGEffectType type)
-{
-    return std::make_shared<Drawing::GEVisualEffect>(GetFilterTypeString(type), Drawing::DrawingPaintType::BRUSH);
 }
 
 void RSUIFilterHelper::UpdateToGEContainer(std::shared_ptr<RSNGRenderFilterBase> filter,

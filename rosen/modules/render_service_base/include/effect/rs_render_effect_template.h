@@ -23,6 +23,14 @@
 namespace OHOS {
 namespace Rosen {
 
+// forward declarations
+namespace Drawing {
+class GEVisualEffectContainer;
+class GEVisualEffect;
+} // namespace Drawing
+
+class RSNGRenderMaskBase;
+
 template <typename Derived, size_t EffectCountLimit = 1000>
 class RSNGRenderEffectBase : public std::enable_shared_from_this<Derived> {
 public:
@@ -31,24 +39,15 @@ public:
     virtual ~RSNGRenderEffectBase() = default;
     virtual RSNGEffectType GetType() const = 0;
     virtual bool Marshalling(Parcel& parcel) const = 0;
-    virtual void Attach(const std::shared_ptr<RSRenderNode>& node) = 0;
-    virtual void Detach(const std::shared_ptr<RSRenderNode>& node) = 0;
+    virtual void Attach(RSRenderNode& node, const std::weak_ptr<ModifierNG::RSRenderModifier>& modifier) = 0;
+    virtual void Detach() = 0;
     virtual void SetModifierType(RSModifierType inType) = 0;
+    virtual void Dump(std::string& out) const = 0;
 
 protected:
     [[nodiscard]] virtual bool OnUnmarshalling(Parcel& parcel) = 0;
     
-    virtual void DumpProperty(std::string& out) const {}
-
-    inline const std::shared_ptr<Derived>& GetNextEffect() const
-    {
-        return nextEffect_;
-    }
-
-    inline void SetNextEffect(const std::shared_ptr<Derived>& nextEffect)
-    {
-        nextEffect_ = nextEffect;
-    }
+    virtual void DumpProperties(std::string& out) const {}
 
     size_t GetEffectCount() const
     {
@@ -157,6 +156,37 @@ public:
         return RSMarshallingHelper::Marshalling(parcel, END_OF_CHAIN);
     }
 
+    void Attach(RSRenderNode& node, const std::weak_ptr<ModifierNG::RSRenderModifier>& modifier) override
+    {
+        std::apply([&node, &modifier](const auto&... props) {
+                (props.value_->Attach(node, modifier), ...);
+            },
+            properties_);
+        if (Base::nextEffect_) {
+            Base::nextEffect_->Attach(node, modifier);
+        }
+    }
+
+    void Detach() override
+    {
+        std::apply([](const auto&... props) { (props.value_->Detach(), ...); }, properties_);
+        if (Base::nextEffect_) {
+            Base::nextEffect_->Detach();
+        }
+    }
+
+    void SetModifierType(RSModifierType inType) override
+    {
+        std::apply(
+            [&inType](const auto&... props) { (props.value_->SetModifierType(inType), ...); }, properties_);
+        if (Base::nextEffect_) {
+            Base::nextEffect_->SetModifierType(inType);
+        }
+    }
+
+    void Dump(std::string& out) const override;
+
+protected:
     [[nodiscard]] bool OnUnmarshalling(Parcel& parcel) override
     {
         // Type has been covered in Unmarshalling
@@ -170,7 +200,7 @@ public:
         return true;
     }
 
-    void DumpProperty(std::string& out) const override
+    void DumpProperties(std::string& out) const override
     {
         std::string startStr = "[";
         std::string splitStr = ", ";
@@ -185,35 +215,10 @@ public:
             Dump<std::decay_t<decltype(tag)>>(out);
         };
         std::apply([&](const auto&... props) { (dumpFunc(out, props), ...); }, properties_);
-        
+
         out += endStr;
     }
 
-    void Attach(const std::shared_ptr<RSRenderNode>& node) override
-    {
-        std::apply([&node](const auto&... props) { (props.value_->Attach(node), ...); }, properties_);
-        if (Base::nextEffect_) {
-            Base::nextEffect_->Attach(node);
-        }
-    }
-
-    void Detach(const std::shared_ptr<RSRenderNode>& node) override
-    {
-        std::apply([&node](const auto&... props) { (props.value_->Detach(node), ...); }, properties_);
-        if (Base::nextEffect_) {
-            Base::nextEffect_->Detach(node);
-        }
-    }
-
-    void SetModifierType(RSModifierType inType) override
-    {
-        std::apply(
-            [&inType](const auto&... props) { (props.value_->SetModifierType(inType), ...); }, properties_);
-        if (Base::nextEffect_) {
-            Base::nextEffect_->SetModifierType(inType);
-        }
-    }
-protected:
     std::tuple<PropertyTags...> properties_;
 
     template <typename U, typename R>
@@ -223,7 +228,66 @@ protected:
     friend class RSNGEffectTemplate;
 };
 
-} // namespace OHOS
+class RSB_EXPORT RSNGRenderEffectHelper {
+public:
+    template<typename Tag>
+    static void UpdateVisualEffectParam(std::shared_ptr<Drawing::GEVisualEffect> geFilter, const Tag& propTag)
+    {
+        if (!geFilter) {
+            return;
+        }
+        UpdateVisualEffectParamImpl(geFilter, Tag::NAME, propTag.value_->Get());
+    }
+
+    static std::string GetEffectTypeString(RSNGEffectType type)
+    {
+        switch (type) {
+            case RSNGEffectType::INVALID: return "Invalid";
+            case RSNGEffectType::NONE: return "None";
+            case RSNGEffectType::BLUR: return "Blur";
+            case RSNGEffectType::DISPLACEMENT_DISTORT: return "DisplacementDistort";
+            case RSNGEffectType::SOUND_WAVE: return "SoundWave";
+            case RSNGEffectType::EDGE_LIGHT: return "EdgeLight";
+            case RSNGEffectType::DISPERSION: return "Dispersion";
+            case RSNGEffectType::BEZIER_WARP: return "BezierWarp";
+            case RSNGEffectType::COLOR_GRADIENT: return "ColorGradient";
+            default:
+                return "UNKNOWN";
+        }
+    }
+
+    static std::shared_ptr<Drawing::GEVisualEffect> CreateGEVisualEffect(RSNGEffectType type);
+
+private:
+    static void UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
+        const std::string& desc, float value);
+
+    static void UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
+        const std::string& desc, const Vector4f& value);
+
+    static void UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
+        const std::string& desc, const Vector2f& value);
+
+    static void UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
+        const std::string& desc, std::shared_ptr<RSNGRenderMaskBase> value);
+};
+
+template <typename Base, RSNGEffectType Type, typename... PropertyTags>
+void RSNGRenderEffectTemplate<Base, Type, PropertyTags...>::Dump(std::string& out) const
+{
+    std::string descStr = ": ";
+    std::string splitStr = ", ";
+
+    out += RSNGRenderEffectHelper::GetEffectTypeString(GetType());
+    out += descStr;
+    DumpProperties(out);
+    if (Base::nextEffect_) {
+        out += splitStr;
+        Base::nextEffect_->Dump(out);
+    }
+}
+
 } // namespace Rosen
+} // namespace OHOS
 
 #endif // RENDER_SERVICE_BASE_EFFECT_RS_RENDER_EFFECT_TEMPLATE_H
