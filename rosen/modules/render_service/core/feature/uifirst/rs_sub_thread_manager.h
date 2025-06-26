@@ -31,7 +31,7 @@ namespace OHOS::Rosen {
 class RSSubThreadManager {
 public:
     static RSSubThreadManager *Instance();
-    void Start(RenderContext *context);
+    void Start(std::shared_ptr<RenderContext> context);
     void PostTask(const std::function<void()>& task, uint32_t threadIndex, bool isSyncTask = false);
     void WaitNodeTask(uint64_t nodeId);
     void NodeTaskNotify(uint64_t nodeId);

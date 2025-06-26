@@ -51,7 +51,7 @@ void Init(std::shared_ptr<RSUIDirector> rsUiDirector, int width, int height)
 }
 
 std::unique_ptr<RSSurfaceFrame> framePtr;
-RenderContext* rc_ = nullptr;
+std::shared_ptr<RenderContext> rc_ = nullptr;
 
 void DrawSurface(Drawing::Rect surfaceGeometry,
     uint32_t color, Drawing::Rect shapeGeometry, std::shared_ptr<RSSurfaceNode> surfaceNode)

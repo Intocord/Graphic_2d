@@ -41,7 +41,7 @@ RSSubThreadManager* RSSubThreadManager::Instance()
     return &instance;
 }
 
-void RSSubThreadManager::Start(RenderContext *context)
+void RSSubThreadManager::Start(std::shared_ptr<RenderContext> context)
 {
     if (!threadList_.empty()) {
         return;

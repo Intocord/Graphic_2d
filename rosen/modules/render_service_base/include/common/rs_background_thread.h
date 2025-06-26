@@ -31,7 +31,7 @@ public:
     void PostTask(const std::function<void()>& task);
     void PostSyncTask(const std::function<void()>& task);
 #if defined(RS_ENABLE_UNI_RENDER) && (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
-    void InitRenderContext(RenderContext* context);
+    void InitRenderContext(std::shared_ptr<RenderContext> context);
     void CleanGrResource();
     std::shared_ptr<Drawing::GPUContext> GetShareGPUContext() const;
 #endif
@@ -50,7 +50,7 @@ private:
     void CreateShareEglContext();
     EGLContext eglShareContext_ = static_cast<EGLContext>(0);
 #endif
-    RenderContext* renderContext_ = nullptr;
+    std::shared_ptr<RenderContext> renderContext_ = nullptr;
     std::shared_ptr<Drawing::GPUContext> CreateShareGPUContext();
     std::shared_ptr<Drawing::GPUContext> gpuContext_ = nullptr;
 #endif

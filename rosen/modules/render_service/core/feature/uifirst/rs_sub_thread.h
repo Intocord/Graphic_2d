@@ -39,7 +39,8 @@
 namespace OHOS::Rosen {
 class RSSubThread {
 public:
-    RSSubThread(RenderContext* context, uint32_t threadIndex) : threadIndex_(threadIndex), renderContext_(context) {}
+    RSSubThread(std::shared_ptr<RenderContext> context, uint32_t threadIndex)
+        : threadIndex_(threadIndex), renderContext_(context) {}
     ~RSSubThread();
 
     pid_t Start();
@@ -89,7 +90,7 @@ private:
     std::shared_ptr<AppExecFwk::EventRunner> runner_ = nullptr;
     std::shared_ptr<AppExecFwk::EventHandler> handler_ = nullptr;
     uint32_t threadIndex_ = UNI_RENDER_THREAD_INDEX;
-    RenderContext *renderContext_ = nullptr;
+    std::shared_ptr<RenderContext> renderContext_ = nullptr;
 #ifdef RS_ENABLE_GL
     EGLContext eglShareContext_ = EGL_NO_CONTEXT;
 #endif

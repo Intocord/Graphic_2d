@@ -73,7 +73,7 @@ public:
     void PostSyncTask(const std::function<void()>& task);
     void PostTask(const std::function<void()>& task, const std::string& name);
     void RemoveTask(const std::string& name);
-    void InitRenderContext(RenderContext* context);
+    void InitRenderContext(std::shared_ptr<RenderContext> context);
 
     void OnRenderEnd();
     void OnProcessBegin();
@@ -113,7 +113,7 @@ private:
     static constexpr int CLEAN_VIEW_COUNT = 10;
     static constexpr int IMG_WIDTH_MAX = 300;
     static constexpr int IMG_HEIGHT_MAX = 300;
-    RenderContext* renderContext_ = nullptr;
+    std::shared_ptr<RenderContext> renderContext_ = nullptr;
 #ifdef RS_ENABLE_GL
     EGLContext eglShareContext_ = EGL_NO_CONTEXT;
 #endif
