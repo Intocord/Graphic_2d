@@ -832,6 +832,23 @@ HWTEST_F(ShaderEffectTest, ArgsContructor022, TestSize.Level1)
     auto type = newShaderEffect->GetType();
     EXPECT_EQ(type, ShaderEffect::ShaderEffectType::SWEEP_GRADIENT);
 }
+
+/*
+ * @tc.name: SetGPUContext001
+ * @tc.desc: test ShaderEffect
+ * @tc.type: FUNC
+ * @tc.require: issue#ICHPKE
+ * @tc.author:
+ */
+HWTEST_F(ShaderEffectTest, SetGPUContext001, TestSize.Level1)
+{
+    auto shaderEffect = ShaderEffect::CreateColorShader(Color::COLOR_TRANSPARENT);
+    ASSERT_TRUE(shaderEffect != nullptr);
+    auto gpuContext = std::make_shared<GPUContext>();
+#ifdef RS_ENABLE_GPU
+    shaderEffect->SetGPUContext(gpuContext);
+#endif
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
