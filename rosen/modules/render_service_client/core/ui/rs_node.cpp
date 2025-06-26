@@ -2741,7 +2741,7 @@ void RSNode::SetBackgroundFilter(const std::shared_ptr<RSFilter>& backgroundFilt
 void RSNode::SetBackgroundNGFilter(const std::shared_ptr<RSNGFilterBase>& backgroundFilter)
 {
 #if defined(MODIFIER_NG)
-    // Need modifierNG
+    // Need ModifierNG
 #else
     if (!backgroundFilter) {
         ROSEN_LOGW("RSNode::SetBackgroundNGFilter background RSUIFilter is nullptr");
@@ -2760,7 +2760,7 @@ void RSNode::SetBackgroundNGFilter(const std::shared_ptr<RSNGFilterBase>& backgr
 void RSNode::SetForegroundNGFilter(const std::shared_ptr<RSNGFilterBase>& foregroundFilter)
 {
 #if defined(MODIFIER_NG)
-    // Need modifierNG
+    // Need ModifierNG
 #else
     if (!foregroundFilter) {
         ROSEN_LOGW("RSNode::SetForegroundNGFilter background RSUIFilter is nullptr");
@@ -3900,6 +3900,7 @@ void RSNode::MarkAllExtendModifierDirty()
         if (modifier->GetModifierType() < RSModifierType::CUSTOM) {
             continue;
         }
+
         modifier->SetDirty(true, modifierManager);
     }
 #endif
@@ -4968,11 +4969,8 @@ void RSNode::SetDrawNodeChangeCallback(DrawNodeChangeCallback callback)
 #if defined(MODIFIER_NG)
 void RSNode::AddModifier(const std::shared_ptr<ModifierNG::RSModifier> modifier)
 {
-    if (modifier == nullptr) {
-        RS_LOGE("RSNode::AddModifier: null modifier, nodeId=%{public}" PRIu64, GetId());
-        return;
-    }
-    if (modifiersNG_.count(modifier->GetId())) {
+    if (modifier == nullptr || modifiersNG_.count(modifier->GetId())) {
+        RS_LOGE("RSNode::AddModifier: null modifier or modifier exist.");
         return;
     }
     modifiersNG_.emplace(modifier->GetId(), modifier);
@@ -5047,8 +5045,6 @@ void RSNode::AddModifier(const std::shared_ptr<RSModifier> modifier)
             std::make_unique<RSAddModifier>(GetId(), modifier->CreateRenderModifier());
         AddCommand(cmdForRemote, true, GetFollowType(), GetId());
     }
-    ROSEN_LOGD("RSNode::add modifier, node id: %{public}" PRIu64 ", type: %{public}s",
-            GetId(), modifier->GetModifierTypeString().c_str());
 }
 
 void RSNode::RemoveModifier(const std::shared_ptr<RSModifier> modifier)
@@ -5085,8 +5081,6 @@ void RSNode::RemoveModifier(const std::shared_ptr<RSModifier> modifier)
             std::make_unique<RSRemoveModifier>(GetId(), modifier->GetPropertyId());
         AddCommand(cmdForRemote, true, GetFollowType(), GetId());
     }
-    ROSEN_LOGD("RSNode::remove modifier, node id: %{public}" PRIu64 ", type: %{public}s", GetId(),
-        modifier->GetModifierTypeString().c_str());
 }
 #endif
 
