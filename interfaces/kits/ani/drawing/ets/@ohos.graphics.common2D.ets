@@ -99,6 +99,13 @@ namespace common2D {
     bottom: number;
   }
 
+  export class RectInternal implements Rect {
+    left: number;
+    top: number;
+    right: number;
+    bottom: number;
+  }
+
   /**
    * Coordinates in the font layout.
    * @typedef Point

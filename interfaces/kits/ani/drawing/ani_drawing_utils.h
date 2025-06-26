@@ -21,7 +21,12 @@
 #include <iostream>
 #include <memory>
 #include <string>
+#include "draw/color.h"
 #include "effect/color_filter.h"
+#include "text/font.h"
+#include "text/font_mgr.h"
+#include "text/font_metrics.h"
+#include "text/font_types.h"
 #include "utils/rect.h"
 
 #ifdef ROSEN_OHOS
@@ -49,6 +54,19 @@ namespace Rosen {
 namespace Drawing {
 
 constexpr char NATIVE_OBJ[] = "nativeObj";
+
+#define GET_COLOR_PARAM(argc, value)                                                                                 \
+    do {                                                                                                             \
+        if ((value) < 0 || (value) > 255) {                                                                          \
+            AniThrowError(env, std::string("Incorrect ") + __FUNCTION__ +                                            \
+                " parameter" + std::to_string(argc) + " type.");                                                     \
+        }                                                                                                            \
+    } while (0)
+
+constexpr size_t ARGC_ZERO = 0;
+constexpr size_t ARGC_ONE = 1;
+constexpr size_t ARGC_TWO = 2;
+constexpr size_t ARGC_THREE = 3;
 
 ani_status AniThrowError(ani_env* env, const std::string& message);
 
@@ -159,6 +177,10 @@ bool GetColorQuadFromColorObj(ani_env* env, ani_object obj, Drawing::ColorQuad &
 
 bool GetRectFromAniRectObj(ani_env* env, ani_object obj, Drawing::Rect& rect);
 
+ani_object GetAniRectObjFromRect(ani_env* env, Rect& rect);
+
+ani_object GetAniColorFromColor(ani_env* env, Color& color);
+
 inline bool CheckDoubleOutOfRange(ani_double val, double lowerBound, double upperBound)
 {
     return val < lowerBound || val > upperBound;
@@ -168,6 +190,10 @@ inline bool CheckInt32OutOfRange(ani_int val, int32_t lowerBound, int32_t upperB
 {
     return val < lowerBound || val > upperBound;
 }
+
+std::shared_ptr<Font> GetThemeFont(std::shared_ptr<Font> font);
+std::shared_ptr<Font> MatchThemeFont(std::shared_ptr<Font> font, int32_t unicode);
+std::shared_ptr<FontMgr> GetFontMgr(std::shared_ptr<Font> font);
 
 } // namespace Drawing
 } // namespace Rosen
