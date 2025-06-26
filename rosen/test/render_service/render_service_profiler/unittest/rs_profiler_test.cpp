@@ -37,7 +37,8 @@ public:
         Network::outgoing_ = {};
         Network::incoming_ = {};
     };
-    void TearDown() override {
+    void TearDown() override
+    {
         RSProfiler::SetMode(Mode::NONE);
     };
 };
@@ -399,7 +400,7 @@ HWTEST_F(RSProfilerTest, LogEventVSync, testing::ext::TestSize.Level1)
     RSProfiler::LogEventVSync(syncTime);
     RSProfiler::RecordStop(argList);
 
-    while(RSProfiler::GetMode() != Mode::NONE);
+    while (RSProfiler::GetMode() != Mode::NONE);
 
     RSFile testFile;
 

@@ -93,14 +93,14 @@ HWTEST(RSProfilerBaseTest, SendReceiveRSLog, Level1)
     RSProfilerLogMsg msg;
     do {
         msg = RSProfiler::ReceiveRSLogBase();
-    } while(msg.time_);
+    } while (msg.time_);
     RSProfiler::SendRSLogBase(RSProfilerLogType::PIXELMAP_YUV, magicWord);
     msg = RSProfiler::ReceiveRSLogBase();
     EXPECT_EQ((msg.type_ == RSProfilerLogType::PIXELMAP_YUV && msg.msg_ == magicWord), true);
 }
 
 HWTEST(RSProfilerBaseTest, PixelMapPushCheckJSON1, Level1)
- {
+{
     RSProfiler::testing_ = true;
     RSProfiler::SetMode(Mode::WRITE);
 
@@ -116,17 +116,18 @@ HWTEST(RSProfilerBaseTest, PixelMapPushCheckJSON1, Level1)
     RSProfilerLogMsg msg;
     do {
         msg = RSProfiler::ReceiveRSLogBase();
-    } while(msg.time_);
+    } while (msg.time_);
 
     constexpr uint64_t testId = 123;
-    std::string checkValue = "{\"id\":123,\"type\":\"SHARED\",\"width\":128,\"height\":256,\"stride\":512,\"format\":3}";
+    std::string checkValue = "{\"id\":123,"
+        "\"type\":\"SHARED\",\"width\":128,\"height\":256,\"stride\":512,\"format\":3}";
  
     PixelMapStorage::Push(testId, *pixelMap);
 
     msg = RSProfiler::ReceiveRSLogBase();
     RSProfiler::SetMode(Mode::NONE);
     EXPECT_EQ((msg.type_ == RSProfilerLogType::PIXELMAP && msg.msg_.find(checkValue) != std::string::npos), true);
- }
+}
 
 HWTEST(RSProfilerBaseTest, PixelMapPushCheckJSON2, Level1)
 {
@@ -145,10 +146,11 @@ HWTEST(RSProfilerBaseTest, PixelMapPushCheckJSON2, Level1)
     RSProfilerLogMsg msg;
     do {
         msg = RSProfiler::ReceiveRSLogBase();
-    } while(msg.time_);
+    } while (msg.time_);
 
     constexpr uint64_t testId = 321;
-    std::string checkValue = "{\"id\":321,\"type\":\"DMA\",\"width\":1024,\"height\":512,\"stride\":4096,\"format\":12}";
+    std::string checkValue = "{\"id\":321,"
+        "\"type\":\"DMA\",\"width\":1024,\"height\":512,\"stride\":4096,\"format\":12}";
 
     PixelMapStorage::Push(testId, *pixelMap);
 
@@ -162,7 +164,7 @@ HWTEST(RSProfilerBaseTest, ReceiveSendMessageBase, Level1)
     std::string msg;
     do {
         msg = RSProfiler::ReceiveMessageBase();
-    } while(msg.length());
+    } while (msg.length());
 
     std::string checkValue = "TEST_MESSGAE";
     RSProfiler::SendMessageBase(checkValue);
@@ -179,12 +181,12 @@ HWTEST(RSProfilerBaseTest, RSLOGE1, Level1)
     std::string msg;
     do {
         msg = RSProfiler::ReceiveMessageBase();
-    } while(msg.length());
+    } while (msg.length());
 
     RSProfilerLogMsg logmsg;
     do {
         logmsg = RSProfiler::ReceiveRSLogBase();
-    } while(logmsg.time_);
+    } while (logmsg.time_);
 
     std::string checkValue = "Test 123";
     RS_LOGE("Test %{public}d", 123);
@@ -203,12 +205,12 @@ HWTEST(RSProfilerBaseTest, RSLOGW1, Level1)
     std::string msg;
     do {
         msg = RSProfiler::ReceiveMessageBase();
-    } while(msg.length());
+    } while (msg.length());
 
     RSProfilerLogMsg logmsg;
     do {
         logmsg = RSProfiler::ReceiveRSLogBase();
-    } while(logmsg.time_);
+    } while (logmsg.time_);
 
     std::string checkValue = "Test {private}";
     RS_LOGW("Test %d", 123);
@@ -227,12 +229,12 @@ HWTEST(RSProfilerBaseTest, RSLOGW2, Level1)
     std::string msg;
     do {
         msg = RSProfiler::ReceiveMessageBase();
-    } while(msg.length());
+    } while (msg.length());
 
     RSProfilerLogMsg logmsg;
     do {
         logmsg = RSProfiler::ReceiveRSLogBase();
-    } while(logmsg.time_);
+    } while (logmsg.time_);
 
     std::string checkValue = "RS_LOGW: Test WOW {private}";
     RS_LOGW("Test %{public}s %d", "WOW", 321);
@@ -307,7 +309,8 @@ HWTEST(RSProfilerMetrics, KawaseBlurMetrics, Level1)
     RSProfiler::ResetCustomMetrics();
     RSProfiler::SetMode(Mode::WRITE);
 
-    auto initialKawaseBlurOperationMetric = RSProfiler::GetCustomMetrics().Get(RSPROFILER_METRIC_KAWASE_BLUR_OPERATIONS);
+    auto initialKawaseBlurOperationMetric = 
+        RSProfiler::GetCustomMetrics().Get(RSPROFILER_METRIC_KAWASE_BLUR_OPERATIONS);
     auto initialBlurOperationMetric = RSProfiler::GetCustomMetrics().Get(RSPROFILER_METRIC_BLUR_OPERATIONS);
     auto initialBlurAreaMetric = RSProfiler::GetCustomMetrics().Get(RSPROFILER_METRIC_BLUR_AREA_OPERATIONS);
     EXPECT_EQ(initialKawaseBlurOperationMetric, "0");
@@ -413,7 +416,7 @@ HWTEST(RSProfilerMetrics, ShaderCallMetric, Level1)
 
     Drawing::Bitmap bmp;
     Drawing::BitmapFormat format { Drawing::COLORTYPE_RGBA_8888, Drawing::ALPHATYPE_OPAQUE };
-    bmp.Build(2, 4, format); 
+    bmp.Build(2, 4, format);
     bmp.ClearWithColor(Drawing::Color::COLOR_BLUE);
     auto image = std::make_shared<Drawing::Image>();
     image->BuildFromBitmap(bmp);
@@ -453,9 +456,9 @@ HWTEST(RSProfilerMetrics, DoNoAddNegativeBlurMetrics, Level1)
 }
 
 class RecorRsProfileRecordTest : public testing::Test {
-
     protected:
-    void SetUp() override {
+    void SetUp() override
+    {
         renderService = GetAndInitRenderService();
         RSProfiler::Init(renderService);
     }
@@ -507,7 +510,7 @@ HWTEST_F(RecorRsProfileRecordTest, RecordUpdate, Level1)
     RSProfiler::RecordUpdate(); // update without recording
     RSProfiler::RecordStart(args); // record starting
     RSProfiler::RecordUpdate();
-    RSProfiler::RequestRecordAbort(); 
+    RSProfiler::RequestRecordAbort();
     EXPECT_TRUE(RSProfiler::IsWriteMode());
     RSProfiler::RecordUpdate(); //also call stop recording
     EXPECT_FALSE(RSProfiler::IsWriteMode());

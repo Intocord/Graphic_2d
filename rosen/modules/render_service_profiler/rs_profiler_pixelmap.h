@@ -78,7 +78,7 @@ public:
     static bool Pull(uint64_t id, const ImageInfo& info, PixelMemInfo& memory, size_t& skipBytes);
     static bool Push(uint64_t id, const ImageInfo& info, const PixelMemInfo& memory, size_t skipBytes);
 
-    RSB_EXPORT static bool Push(uint64_t id, PixelMap& map);
+    static bool Push(uint64_t id, PixelMap& map);
 
 private:
     static bool Fits(size_t size);
