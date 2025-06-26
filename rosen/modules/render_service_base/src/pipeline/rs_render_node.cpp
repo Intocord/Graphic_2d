@@ -24,7 +24,10 @@
 
 #include "offscreen_render/rs_offscreen_render_thread.h"
 #include "rs_trace.h"
+<<<<<<< HEAD
 #include "sandbox_utils.h"
+=======
+>>>>>>> 9a3908e0f23d24c9050673e36dea00c2e1665312
 
 #include "animation/rs_render_animation.h"
 #include "common/rs_common_def.h"
