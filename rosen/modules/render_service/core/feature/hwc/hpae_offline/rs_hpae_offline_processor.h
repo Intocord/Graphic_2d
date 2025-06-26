@@ -63,7 +63,7 @@ public:
     {
         return Type;
     }
-    static std::shared_ptr<RSHpaeOfflineProcessor> GetOfflineProcessor();
+    static RSHpaeOfflineProcessor& GetOfflineProcessor();
     ~RSHpaeOfflineProcessor();
     
     bool PostProcessOfflineTask(DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable, uint64_t taskId);

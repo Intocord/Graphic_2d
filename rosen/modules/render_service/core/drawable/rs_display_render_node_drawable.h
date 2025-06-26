@@ -212,6 +212,8 @@ private:
     bool ProcessOfflineSurfaceDrawable(std::shared_ptr<RSProcessor> processor,
         RSSurfaceRenderNodeDrawable &surfaceDrawable, bool async);
 
+    void CheckHpaeBlurRun(bool isHdrOn);
+
     using Registrar = RenderNodeDrawableRegistrar<RSRenderNodeType::DISPLAY_NODE, OnGenerate>;
     static Registrar instance_;
     std::shared_ptr<RSSurfaceHandler> surfaceHandler_ = nullptr;

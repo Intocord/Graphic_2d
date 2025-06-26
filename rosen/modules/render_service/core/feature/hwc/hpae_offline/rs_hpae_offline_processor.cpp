@@ -62,10 +62,9 @@ RSHpaeOfflineProcessor::~RSHpaeOfflineProcessor()
     }
 }
 
-std::shared_ptr<RSHpaeOfflineProcessor> RSHpaeOfflineProcessor::GetOfflineProcessor()
+RSHpaeOfflineProcessor& RSHpaeOfflineProcessor::GetOfflineProcessor()
 {
-    static std::shared_ptr<RSHpaeOfflineProcessor> processor = 
-        std::shared_ptr<RSHpaeOfflineProcessor>(new RSHpaeOfflineProcessor());
+    static RSHpaeOfflineProcessor processor;
     return processor;
 }
 

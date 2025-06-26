@@ -23,23 +23,23 @@
 #include "common/rs_obj_abs_geometry.h"
 #include "common/rs_optional_trace.h"
 #include "common/rs_singleton.h"
-#include "common/rs_special_layer_manager.h"
 #include "feature/dirty/rs_uni_dirty_compute_util.h"
-#include "feature/opinc/rs_opinc_manager.h"
-#include "feature/hdr/rs_hdr_util.h"
 #include "feature/hwc/rs_uni_hwc_compute_util.h"
 #include "feature/occlusion_culling/rs_occlusion_handler.h"
-#include "feature/opinc/rs_opinc_cache.h"
-#include "feature/uifirst/rs_sub_thread_manager.h"
-#include "feature/uifirst/rs_uifirst_manager.h"
-#include "monitor/self_drawing_node_monitor.h"
 #ifdef RS_ENABLE_OVERLAY_DISPLAY
 #include "feature/overlay_display/rs_overlay_display_manager.h"
 #endif
+#include "common/rs_special_layer_manager.h"
 #include "display_engine/rs_luminance_control.h"
+#include "feature/opinc/rs_opinc_cache.h"
+#include "feature/opinc/rs_opinc_manager.h"
+#include "feature/hpae/rs_hpae_manager.h"
+#include "feature/uifirst/rs_sub_thread_manager.h"
+#include "feature/uifirst/rs_uifirst_manager.h"
+#include "feature/hdr/rs_hdr_util.h"
 #include "memory/rs_tag_tracker.h"
+#include "monitor/self_drawing_node_monitor.h"
 #include "params/rs_display_render_params.h"
-#include "params/rs_rcd_render_params.h"
 #include "pipeline/render_thread/rs_base_render_util.h"
 #include "pipeline/render_thread/rs_uni_render_util.h"
 #include "pipeline/render_thread/rs_uni_render_virtual_processor.h"
@@ -62,7 +62,6 @@
 #include <v1_0/cm_color_space.h>
 
 #include "feature_cfg/graphic_feature_param_manager.h"
-#include "feature/round_corner_display/rs_rcd_surface_render_node.h"
 #include "feature/round_corner_display/rs_round_corner_display_manager.h"
 #include "feature/round_corner_display/rs_message_bus.h"
 
@@ -1662,6 +1661,7 @@ void RSUniRenderVisitor::QuickPrepareChildren(RSRenderNode& node)
     node.ResetChildRelevantFlags();
     node.ResetChildUifirstSupportFlag();
     auto children = node.GetSortedChildren();
+
     if (NeedPrepareChindrenInReverseOrder(node)) {
         auto& curFrameInfoDetail = node.GetCurFrameInfoDetail();
         curFrameInfoDetail.curFrameReverseChildren = true;
@@ -1706,6 +1706,13 @@ inline void RSUniRenderVisitor::CollectNodeForOcclusion(RSRenderNode& node)
     if (curOcclusionHandler_) {
         curOcclusionHandler_->CollectNode(node);
     }
+}
+
+void RSUniRenderVisitor::RegisterHpaeCallback(RSRenderNode& node)
+{
+#if defined(ROSEN_OHOS) && defined(ENABLE_HPAE_BLUR)
+    RSHpaeManager::GetInstance().RegisterHpaeCallback(node, screenInfo_.phyWidth, screenInfo_.phyHeight);
+#endif
 }
 
 bool RSUniRenderVisitor::InitDisplayInfo(RSDisplayRenderNode& node)
@@ -1955,7 +1962,7 @@ void RSUniRenderVisitor::PrevalidateHwcNode()
     if (!RSUniHwcPrevalidateUtil::GetInstance().IsPrevalidateEnable()) {
         RS_LOGD_IF(DEBUG_PREVALIDATE, "PrevalidateHwcNode prevalidate close");
         hwcVisitor_->PrintHiperfCounterLog("counter2", static_cast<uint64_t>(0));
-        RSHpaeOfflineProcessor::GetOfflineProcessor()->CheckAndPostClearOfflineResourceTask();
+        RSHpaeOfflineProcessor::GetOfflineProcessor().CheckAndPostClearOfflineResourceTask();
         return;
     }
     auto& curMainAndLeashSurfaces = curDisplayNode_->GetAllMainAndLeashSurfaces();
@@ -2001,7 +2008,7 @@ void RSUniRenderVisitor::PrevalidateHwcNode()
         auto iter = std::find_if(strategy.begin(), strategy.end(),
         [](const auto& stgy) { return stgy.second == RequestCompositionType::OFFLINE_DEVICE; });
         if (iter == strategy.end()) {
-            RSHpaeOfflineProcessor::GetOfflineProcessor()->CheckAndPostClearOfflineResourceTask();
+            RSHpaeOfflineProcessor::GetOfflineProcessor().CheckAndPostClearOfflineResourceTask();
         }
     }
     const auto& nodeMap = RSMainThread::Instance()->GetContext().GetNodeMap();
@@ -2020,7 +2027,7 @@ void RSUniRenderVisitor::PrevalidateHwcNode()
             continue;
         }
         if (it.second == RequestCompositionType::OFFLINE_DEVICE &&
-            RSHpaeOfflineProcessor::GetOfflineProcessor()->IsRSHpaeOfflineProcessorReady()) {
+            RSHpaeOfflineProcessor::GetOfflineProcessor().IsRSHpaeOfflineProcessorReady()) {
             node->SetOfflineDeviceEnable(true);
             continue;
         }
