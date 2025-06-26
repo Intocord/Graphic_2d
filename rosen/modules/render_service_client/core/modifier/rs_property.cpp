@@ -60,18 +60,11 @@ RSPropertyBase::RSPropertyBase() : id_(GeneratePropertyId())
 
 void RSPropertyBase::MarkModifierDirty()
 {
+#if defined(MODIFIER_NG)
     if (auto modifier = modifierNG_.lock()) {
-        // ModifierNG set dirty
-        auto node = target_.lock();
-        if (node && node->GetRSUIContext()) {
-            modifier->SetDirty(true, node->GetRSUIContext()->GetRSModifierManager());
-        } else {
-            modifier->SetDirty(true, RSModifierManagerMap::Instance()->GetModifierManager(gettid()));
-        }
-        return;
-    }
+#else
     if (auto modifier = modifier_.lock()) {
-        // legacy modifier set dirty
+#endif
         auto node = target_.lock();
         if (node && node->GetRSUIContext()) {
             modifier->SetDirty(true, node->GetRSUIContext()->GetRSModifierManager());
@@ -103,6 +96,11 @@ void RSPropertyBase::UpdateExtendModifierForGeometry(const std::shared_ptr<RSNod
     if (type_ == RSModifierType::BOUNDS || type_ == RSModifierType::FRAME) {
         node->MarkAllExtendModifierDirty();
     }
+}
+
+bool RSPropertyBase::NeedUpdateExtendModifierForGeometry(const Vector4f& oldValue, const Vector4f& newValue)
+{
+    return (oldValue.z_ != newValue.z_ || oldValue.w_ != newValue.w_);
 }
 
 float RSPropertyBase::GetThresholdByThresholdType(ThresholdType thresholdType) const
@@ -214,15 +212,15 @@ bool operator!=(const std::shared_ptr<const RSPropertyBase>& a, const std::share
 }
 
 template<>
-void RSProperty<std::shared_ptr<RSNGFilterBase>>::OnAttach(const std::shared_ptr<RSNode>& node)
+void RSProperty<std::shared_ptr<RSNGFilterBase>>::OnAttach(RSNode& node, std::weak_ptr<ModifierNG::RSModifier> modifier)
 {
     if (stagingValue_) {
-        stagingValue_->Attach(node);
+        stagingValue_->Attach(node, modifier);
     }
 }
 
 template<>
-void RSProperty<std::shared_ptr<RSNGFilterBase>>::OnDetach(const std::shared_ptr<RSNode>& node)
+void RSProperty<std::shared_ptr<RSNGFilterBase>>::OnDetach()
 {
     if (stagingValue_) {
         stagingValue_->Detach();
@@ -232,22 +230,24 @@ void RSProperty<std::shared_ptr<RSNGFilterBase>>::OnDetach(const std::shared_ptr
 template<>
 void RSProperty<std::shared_ptr<RSNGFilterBase>>::Set(const std::shared_ptr<RSNGFilterBase>& value)
 {
-    if (stagingValue_ && stagingValue_->SetValue(value, target_.lock())) {
+    auto node = target_.lock();
+    if (node == nullptr) {
+        stagingValue_ = value;
         return;
     }
 
-    // failed to update all properties in filter, fall back to replace filter
+    // Incremental update for filter properties, return if success
+    if (stagingValue_ && stagingValue_->SetValue(value, *node, modifierNG_)) {
+        return;
+    }
+
+    // failed to update filter properties, fallback to replace operation
     if (stagingValue_) {
         stagingValue_->Detach();
     }
-
     stagingValue_ = value;
-    auto node = target_.lock();
-    if (node == nullptr) {
-        return;
-    }
     if (stagingValue_) {
-        stagingValue_->Attach(node);
+        stagingValue_->Attach(*node, modifierNG_);
     }
 
     MarkNodeDirty();
@@ -475,9 +475,7 @@ bool RSProperty<Vector4f>::IsValid(const Vector4f& value)
     template class RSProperty<T>
 
 #include "modifier/rs_property_def.in"
-
 #undef DECLARE_PROPERTY
 #undef DECLARE_ANIMATABLE_PROPERTY
-
 } // namespace Rosen
 } // namespace OHOS

@@ -112,6 +112,13 @@ public:
                 CheckAndVerifyDamageRegion(rects, RectI(0, 0, surface->Width(), surface->Height())));
         }
     }
+    // some frame maynot need to call FlushFrame
+    void Reset()
+    {
+        targetSurface_ = nullptr;
+        surfaceFrame_ = nullptr;
+    }
+
 protected:
     std::vector<RectI> CheckAndVerifyDamageRegion(const std::vector<RectI>& rects,
         const RectI& surfaceRect) const;
@@ -207,8 +214,9 @@ public:
     }
 #endif // RS_ENABLE_EGLIMAGE
 #ifdef USE_VIDEO_PROCESSING_ENGINE
-    void ColorSpaceConvertor(std::shared_ptr<Drawing::ShaderEffect> &inputShader, BufferDrawParam& params,
-        Media::VideoProcessingEngine::ColorSpaceConverterDisplayParameter& parameter);
+    void ColorSpaceConvertor(std::shared_ptr<Drawing::ShaderEffect>& inputShader, BufferDrawParam& params,
+        Media::VideoProcessingEngine::ColorSpaceConverterDisplayParameter& parameter,
+        const RSPaintFilterCanvas::HDRProperties& hdrProperties = RSPaintFilterCanvas::HDRProperties{});
 #endif
     static std::shared_ptr<Drawing::ColorSpace> ConvertColorGamutToDrawingColorSpace(GraphicColorGamut colorGamut);
     static std::shared_ptr<Drawing::ColorSpace> ConvertColorSpaceNameToDrawingColorSpace(

@@ -242,6 +242,17 @@ enum class RSRenderNodeDrawableType : uint32_t {
     CANVAS_DRAWING_NODE_DRAWABLE,
 };
 
+// zOrder of topLayer
+enum class TopLayerZOrder : uint32_t {
+    ROUNDED_CORNER_TOP = 9901,
+    ROUNDED_CORNER_BOTTOM = 9900,
+    POINTER_WINDOW = 9800,
+    CHARGE_ACTION_TEXT = 9300,
+    CHARGE_3D_MOTION = 9200,
+    STYLUS = 9100,
+    MINIMUM_VALUE = 9000,
+};
+
 struct FocusAppInfo {
     int32_t pid = -1;
     int32_t uid = -1;
@@ -262,7 +273,6 @@ struct RSSurfaceCaptureConfig {
     bool useCurWindow = true;
     SurfaceCaptureType captureType = SurfaceCaptureType::DEFAULT_CAPTURE;
     bool isSync = false;
-    bool isClientPixelMap = false; // Create pixelMap in client
     Drawing::Rect mainScreenRect = {};
     std::vector<NodeId> blackList = {}; // exclude surfacenode in screenshot
     bool isSoloNodeUiCapture = false;

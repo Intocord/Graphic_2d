@@ -811,6 +811,17 @@ bool DoGetTotalAppMemSize()
     return true;
 }
 
+bool DoSetVirtualScreenAutoRotation()
+{
+    if (rsConn_ == nullptr) {
+        return false;
+    }
+    ScreenId screenId = GetData<ScreenId>();
+    bool isAutoRotation = GetData<bool>();
+    rsConn_->SetVirtualScreenAutoRotation(screenId, isAutoRotation);
+    return true;
+}
+
 bool DoSetVirtualScreenBlackList()
 {
     if (rsConn_ == nullptr) {
@@ -1459,6 +1470,28 @@ bool DoRegisterFirstFrameCommitCallback()
     return true;
 }
 
+bool DoSetWindowExpectedRefreshRate()
+{
+    if (rsConn_ == nullptr) {
+        return false;
+    }
+    std::unordered_map<uint64_t, EventInfo> eventInfos;
+    uint64_t winId = GetData<uint64_t>();
+    EventInfo eventInfo;
+    eventInfo.eventName = GetData<std::string>();
+    eventInfo.eventStatus = GetData<bool>();
+    eventInfo.minRefreshRate = GetData<uint32_t>();
+    eventInfo.maxRefreshRate = GetData<uint32_t>();
+    eventInfo.description = GetData<std::string>();
+    eventInfos[winId] = eventInfo;
+    rsConn_->SetWindowExpectedRefreshRate(eventInfos);
+    std::unordered_map<std::string, EventInfo> stringEventInfos;
+    std::string name = GetData<std::string>();
+    stringEventInfos[name] = eventInfo;
+    rsConn_->SetWindowExpectedRefreshRate(stringEventInfos);
+    return true;
+}
+
 void DoFuzzerTest1()
 {
     DoRegisterApplicationAgent();
@@ -1577,6 +1610,8 @@ void DoFuzzerTest3()
     DoNotifySoftVsyncRateDiscountEvent();
     DoSetBehindWindowFilterEnabled();
     DoGetBehindWindowFilterEnabled();
+    DoSetVirtualScreenAutoRotation();
+    DoSetWindowExpectedRefreshRate();
 }
 } // namespace Rosen
 } // namespace OHOS

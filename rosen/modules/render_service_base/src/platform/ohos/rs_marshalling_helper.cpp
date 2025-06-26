@@ -42,6 +42,8 @@
 #include "common/rs_common_def.h"
 #include "common/rs_matrix3.h"
 #include "common/rs_vector4.h"
+#include "effect/rs_render_filter_base.h"
+#include "effect/rs_render_mask_base.h"
 #include "memory/rs_memory_flow_control.h"
 #include "memory/rs_memory_track.h"
 #include "modifier/rs_render_modifier.h"
@@ -51,16 +53,12 @@
 #include "render/rs_gradient_blur_para.h"
 #include "render/rs_image.h"
 #include "render/rs_image_base.h"
-#include "render/rs_light_up_effect_filter.h"
 #include "render/rs_magnifier_para.h"
 #include "render/rs_mask.h"
-#include "render/rs_material_filter.h"
 #include "render/rs_motion_blur_filter.h"
 #include "render/rs_path.h"
 #include "render/rs_pixel_map_shader.h"
 #include "render/rs_render_filter.h"
-#include "render/rs_render_filter_base.h"
-#include "render/rs_render_mask_base.h"
 #include "render/rs_shader.h"
 #include "transaction/rs_ashmem_helper.h"
 
@@ -2809,7 +2807,7 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<Modifier
     bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<TEMPLATE<T>>& val)     \
     {                                                                                              \
         PropertyId id = 0;                                                                         \
-        if (!parcel.ReadUint64(id)) {                                                              \
+        if (!RSMarshallingHelper::UnmarshallingPidPlusId(parcel, id)) {                            \
             ROSEN_LOGE("RSMarshallingHelper::Unmarshalling TEMPLATE<T> Read id failed");           \
             return false;                                                                          \
         }                                                                                          \
@@ -2817,7 +2815,6 @@ bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<Modifier
         if (!Unmarshalling(parcel, value)) {                                                       \
             return false;                                                                          \
         }                                                                                          \
-        RS_PROFILER_PATCH_NODE_ID(parcel, id);                                                     \
         val.reset(new TEMPLATE<T>(value, id));                                                     \
         return val != nullptr;                                                                     \
     }
@@ -3061,6 +3058,26 @@ bool RSMarshallingHelper::Marshalling(Parcel& parcel, const std::shared_ptr<RSRe
 bool RSMarshallingHelper::Unmarshalling(Parcel& parcel, std::shared_ptr<RSRenderPropertyBase>& val)
 {
     return RSRenderPropertyBase::Unmarshalling(parcel, val);
+}
+
+bool RSMarshallingHelper::UnmarshallingPidPlusId(Parcel& parcel, uint64_t& val)
+{
+    uint64_t retCode = 0;
+    retCode = RSMarshallingHelper::Unmarshalling(parcel, val);
+    if (retCode) {
+        val = RS_PROFILER_PATCH_NODE_ID(parcel, val);
+    }
+    return retCode;
+}
+
+bool RSMarshallingHelper::UnmarshallingPidPlusIdNoChangeIfZero(Parcel& parcel, uint64_t& val)
+{
+    uint64_t retCode = 0;
+    retCode = RSMarshallingHelper::Unmarshalling(parcel, val);
+    if (retCode && val) {
+        val = RS_PROFILER_PATCH_NODE_ID(parcel, val);
+    }
+    return retCode;
 }
 
 bool RSMarshallingHelper::MarshallingTransactionVer(Parcel& parcel)

@@ -1663,6 +1663,30 @@ HWTEST_F(RSInterfacesTest, ResizeVirtualScreen001, Function | SmallTest | Level2
     rsInterfaces->RemoveVirtualScreen(virtualScreenId);
 }
 
+/**
+ * @tc.name: SetVirtualScreenAutoRotationTest
+ * @tc.desc: SetVirtualScreenAutoRotation test.
+ * @tc.type: FUNC
+ * @tc.require: issueICGA54
+ */
+HWTEST_F(RSInterfacesTest, SetVirtualScreenAutoRotationTest, Function | SmallTest | Level2)
+{
+    ScreenId virtualScreenId = rsInterfaces->CreateVirtualScreen(
+        "virtualScreen0", 500, 500, nullptr, INVALID_SCREEN_ID, -1);
+    EXPECT_NE(virtualScreenId, INVALID_SCREEN_ID);
+
+    int32_t ret = rsInterfaces->SetVirtualScreenAutoRotation(virtualScreenId, true);
+    ASSERT_EQ(ret, 0);
+
+    ret = rsInterfaces->SetVirtualScreenAutoRotation(INVALID_SCREEN_ID, true);
+    ASSERT_NE(ret, 0);
+
+    ret = rsInterfaces->SetVirtualScreenAutoRotation(0, true);
+    ASSERT_NE(ret, 0);
+
+    rsInterfaces->RemoveVirtualScreen(virtualScreenId);
+}
+
 /*
  * @tc.name: SetCurtainScreenUsingStatus001
  * @tc.desc: Test SetCurtainScreenUsingStatus interface while input is true.
@@ -2470,7 +2494,21 @@ HWTEST_F(RSInterfacesTest, RegisterSelfDrawingNodeRectChangeCallbackTest, Functi
     ASSERT_NE(rsInterfaces, nullptr);
     SelfDrawingNodeRectChangeCallback callback =
         [](std::shared_ptr<RSSelfDrawingNodeRectData> SelfDrawingNodeRectData) {};
-    ASSERT_EQ(rsInterfaces->RegisterSelfDrawingNodeRectChangeCallback(callback), SUCCESS);
+    RectFilter filter;
+    filter.pids = { 0 };
+    ASSERT_EQ(rsInterfaces->RegisterSelfDrawingNodeRectChangeCallback(filter, callback), SUCCESS);
+}
+
+/*
+ * @tc.name: UnRegisterSelfDrawingNodeRectChangeCallbackTest
+ * @tc.desc: Test UnRegisterSelfDrawingNodeRectChangeCallback
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSInterfacesTest, UnRegisterSelfDrawingNodeRectChangeCallbackTest, Function | SmallTest | Level2)
+{
+    ASSERT_NE(rsInterfaces, nullptr);
+    ASSERT_EQ(rsInterfaces->UnRegisterSelfDrawingNodeRectChangeCallback(), SUCCESS);
 }
 
 /*

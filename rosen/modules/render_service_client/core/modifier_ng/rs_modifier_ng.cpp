@@ -233,8 +233,6 @@ void RSModifier::AttachProperty(RSPropertyType type, std::shared_ptr<RSPropertyB
     property->SetPropertyTypeNG(type);
     // replace existing property if any
     properties_[type] = property;
-    // actually do the detach
-    property->AttachModifier(shared_from_this());
     SetPropertyThresholdType(type, property);
 
     auto node = node_.lock();
@@ -242,12 +240,19 @@ void RSModifier::AttachProperty(RSPropertyType type, std::shared_ptr<RSPropertyB
         // not attached yet
         return;
     }
-    property->target_ = node_;
-    node->AttachProperty(property);
+    if (node->motionPathOption_ != nullptr && property->IsPathAnimatable()) {
+        property->SetMotionPathOption(node->motionPathOption_);
+    }
+    property->Attach(*node, weak_from_this());
     MarkNodeDirty();
     std::unique_ptr<RSCommand> command =
         std::make_unique<RSModifierNGAttachProperty>(node->GetId(), id_, GetType(), type, renderProperty);
-    node->AddCommand(command, node->IsRenderServiceNode());
+    node->AddCommand(command, node->IsRenderServiceNode(), node->GetFollowType(), node->GetId());
+    if (node->NeedForcedSendToRemote()) {
+        std::unique_ptr<RSCommand> cmdForRemote =
+            std::make_unique<RSModifierNGAttachProperty>(node->GetId(), id_, GetType(), type, renderProperty);
+        node->AddCommand(cmdForRemote, true, node->GetFollowType(), node->GetId());
+    }
 }
 
 void RSModifier::DetachProperty(RSPropertyType type)
@@ -258,14 +263,12 @@ void RSModifier::DetachProperty(RSPropertyType type)
     }
     auto property = it->second;
     properties_.erase(it);
-    // actually do the detach
-    property->target_.reset();
+    property->Detach();
     auto node = node_.lock();
     if (!node) {
         // not attached yet
         return;
     }
-    node->DettachProperty(property->GetId());
     std::unique_ptr<RSCommand> command =
         std::make_unique<RSModifierNGDetachProperty>(node->GetId(), id_, GetType(), type);
     node->AddCommand(command, node->IsRenderServiceNode());
@@ -285,25 +288,31 @@ void RSModifier::SetPropertyThresholdType(RSPropertyType type, std::shared_ptr<R
 void RSModifier::OnAttach(RSNode& node)
 {
     node_ = node.weak_from_this();
-    if (!properties_.empty()) {
-        for (auto& [_, property] : properties_) {
-            property->target_ = node_;
-        }
-        MarkNodeDirty();
+    if (properties_.empty()) {
+        return;
     }
+    auto weakPtr = weak_from_this();
+    for (auto& [_, property] : properties_) {
+        if (node.motionPathOption_ != nullptr && property->IsPathAnimatable()) {
+            property->SetMotionPathOption(node.motionPathOption_);
+        }
+        property->Attach(node, weakPtr);
+    }
+    MarkNodeDirty();
 }
 
 void RSModifier::OnDetach()
 {
     node_.reset();
     for (auto& [_, property] : properties_) {
-        property->target_.reset();
+        property->Detach();
     }
     MarkNodeDirty();
 }
 
 void RSModifier::SetDirty(bool isDirty, const std::shared_ptr<RSModifierManager>& modifierManager)
 {
+#if defined(MODIFIER_NG)
     if (isDirty_ == isDirty) {
         // not changed
         return;
@@ -320,6 +329,7 @@ void RSModifier::SetDirty(bool isDirty, const std::shared_ptr<RSModifierManager>
         return;
     }
     modifierManager->AddModifier(shared_from_this());
+#endif
 }
 
 std::shared_ptr<RSRenderModifier> RSModifier::CreateRenderModifier()

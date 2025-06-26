@@ -26,7 +26,6 @@
 #include "common/rs_macros.h"
 
 #include "image/image.h"
-#include "text/hm_symbol.h"
 
 #define RSPARCELVER_ALWAYS 0x100
 #define RSPARCELVER_ADD_ANIMTOKEN 0
@@ -190,6 +189,9 @@ public:
     static RSB_EXPORT bool UnmarshallingNoLazyGeneratedImage(Parcel& parcel,
     std::shared_ptr<Drawing::Image>& val, void*& imagepixelAddr);
     static RSB_EXPORT bool ReadColorSpaceFromParcel(Parcel& parcel, std::shared_ptr<Drawing::ColorSpace>& colorSpace);
+
+    static RSB_EXPORT bool UnmarshallingPidPlusId(Parcel& parcel, uint64_t& val);
+    static RSB_EXPORT bool UnmarshallingPidPlusIdNoChangeIfZero(Parcel& parcel, uint64_t& val);
 
     // reloaded marshalling & unmarshalling function for types
 #define DECLARE_FUNCTION_OVERLOAD(TYPE)                                                                   \

@@ -71,8 +71,6 @@ void RSModifiersDrawThread::Destroy()
         RSModifiersDrawThread::Instance().ClearEventResource();
     };
     RSModifiersDrawThread::Instance().PostSyncTask(task);
-    auto& instancePtr = RSModifiersDrawThread::InstancePtr();
-    instancePtr.reset();
 }
 
 void RSModifiersDrawThread::ClearEventResource()
@@ -91,12 +89,6 @@ RSModifiersDrawThread& RSModifiersDrawThread::Instance()
 {
     static RSModifiersDrawThread instance;
     return instance;
-}
-
-std::unique_ptr<RSModifiersDrawThread>& RSModifiersDrawThread::InstancePtr()
-{
-    static std::unique_ptr<RSModifiersDrawThread> instancePtr = std::make_unique<RSModifiersDrawThread>();
-    return instancePtr;
 }
 
 void RSModifiersDrawThread::SetCacheDir(const std::string& path)
@@ -221,14 +213,19 @@ bool RSModifiersDrawThread::TargetCommand(
 #ifdef ACCESSIBILITY_ENABLE
     if (RSModifiersDrawThread::Instance().GetHighContrast() &&
         hybridRenderType == Drawing::DrawCmdList::HybridRenderType::TEXT) {
-            return false;
-        }
+        return false;
+    }
 #endif
     bool targetCmd = false;
     switch (type) {
         case RSCommandType::RS_NODE:
+#if defined(MODIFIER_NG)
+            if (subType == OHOS::Rosen::RSNodeCommandType::UPDATE_MODIFIER_DRAW_CMD_LIST_NG ||
+                subType == OHOS::Rosen::RSNodeCommandType::ADD_MODIFIER_NG) {
+#else
             if (subType == OHOS::Rosen::RSNodeCommandType::UPDATE_MODIFIER_DRAW_CMD_LIST ||
                 subType == OHOS::Rosen::RSNodeCommandType::ADD_MODIFIER) {
+#endif
                 targetCmd = true;
             }
             break;
