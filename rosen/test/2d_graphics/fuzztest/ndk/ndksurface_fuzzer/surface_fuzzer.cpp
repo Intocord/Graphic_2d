@@ -27,10 +27,14 @@
 #include "drawing_canvas.h"
 #include "drawing_gpu_context.h"
 #include "drawing_surface.h"
+#include "ui/rs_surface_node.h"
+#include "ui/rs_display_node.h"
+#include "native_window.h"
 
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
+constexpr int MAX_ARRAY_SIZE = 10;
 void SurfaceFuzzTest000(const uint8_t* data, size_t size)
 {
     g_data = data;
