@@ -19,6 +19,10 @@
 #include "impl_interface/data_impl.h"
 #include "utils/drawing_macros.h"
 
+#ifdef ROSEN_OHOS
+#include <parcel.h>
+#endif
+
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
@@ -103,6 +107,14 @@ public:
      * @return        A shared pointer to Data.
      */
     static std::shared_ptr<Data> MakeFromFileName(const char path[]);
+    
+    /**
+     * @brief         Create a new Data by copying the specified data.
+     * @param data    A pointer to data. It must not be nullptr.
+     * @param length  Length of data.
+     * @return        A shared pointer to Data.
+     */
+    static std::shared_ptr<Data> MakeWithCopy(const void* data, size_t length);
 
     /**
      * @brief   Get the adaptation layer instance, called in the adaptation layer.
@@ -115,6 +127,29 @@ public:
     }
 
     std::shared_ptr<Data> Serialize() const;
+
+#ifdef ROSEN_OHOS
+    /**
+     * @brief   Serialize Data to Parcel
+     * @param parcel The parcel to write to
+     * @return  true if succeeded, false otherwise
+     */
+    bool Marshalling(Parcel& parcel) const;
+    
+    /**
+     * @brief   Deserialize Data from Parcel  
+     * @param parcel The parcel to read from
+     * @return  true if succeeded, false otherwise
+     */
+    bool Unmarshalling(Parcel& parcel);
+    
+    /**
+     * @brief   Create Data from Parcel
+     * @param parcel The parcel to read from
+     * @return  shared_ptr to Data if succeeded, nullptr otherwise
+     */
+    static std::shared_ptr<Data> CreateFromParcel(Parcel& parcel);
+#endif
 
 private:
     std::shared_ptr<DataImpl> impl_;

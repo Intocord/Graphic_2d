@@ -45,7 +45,7 @@ bool RSPixelMapShader::Unmarshalling(Parcel& parcel)
 }
 #endif
 
-void* RSPixelMapShader::GenerateBaseObject()
+std::shared_ptr<void> RSPixelMapShader::GenerateBaseObject()
 {
 #ifdef ROSEN_OHOS
     if (pixelMap_ && pixelMap_->IsUnMap()) {
@@ -57,8 +57,8 @@ void* RSPixelMapShader::GenerateBaseObject()
         return nullptr;
     }
     // Be Careful: the Object Ptr should be managed by Caller.
-    return new Drawing::ShaderEffect(
-        Drawing::ShaderEffect::ShaderEffectType::IMAGE, *image, tileX_, tileY_, sampling_, matrix_);
+    return std::shared_ptr<Drawing::ShaderEffect>(new Drawing::ShaderEffect(
+        Drawing::ShaderEffect::ShaderEffectType::IMAGE, *image, tileX_, tileY_, sampling_, matrix_));
 }
 } // namespace Rosen
 } // namespace OHOS

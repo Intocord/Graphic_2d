@@ -21,6 +21,10 @@
 #include "utils/extend_object.h"
 #include "draw/sdf_shaper_base.h"
 
+#ifdef ROSEN_OHOS
+#include <parcel.h>
+#endif
+
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
@@ -110,6 +114,7 @@ public:
     virtual ~ShaderEffect() = default;
 
     ShaderEffectType GetType() const;
+    virtual bool IsLazy() const { return false; };
 
     virtual DrawingType GetDrawingType() const
     {
@@ -194,8 +199,13 @@ public:
 
     std::shared_ptr<Data> Serialize() const;
     bool Deserialize(std::shared_ptr<Data> data);
-private:
+#ifdef ROSEN_OHOS
+    virtual bool Marshalling(Parcel&) {return false;};
+    virtual bool Unmarshalling(Parcel&) {return false;};
+#endif
+protected:
     ShaderEffectType type_;
+private:
     std::shared_ptr<ShaderEffectImpl> impl_;
     std::shared_ptr<ExtendObject> object_;
 };

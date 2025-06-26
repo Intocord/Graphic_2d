@@ -30,13 +30,23 @@ namespace Drawing {
  */
 class DRAWING_API ExtendObject {
 public:
+    enum class ObjectType : int32_t {
+        NO_TYPE,
+        SHADER_EFFECT,
+        IMAGE_FILTER
+    };
     ExtendObject() = default;
     virtual ~ExtendObject() = default;
 #ifdef ROSEN_OHOS
     virtual bool Marshalling(Parcel&) = 0;
     virtual bool Unmarshalling(Parcel&) = 0;
 #endif
-    virtual void* GenerateBaseObject() = 0;
+    virtual std::shared_ptr<void> GenerateBaseObject() = 0;
+    virtual int32_t GetType() const { return type_; }
+    virtual int32_t GetSubType() const { return subType_; };
+protected:
+    int32_t type_ = 0;
+    int32_t subType_ = 0;
 };
 } // namespace Drawing
 } // namespace Rosen
