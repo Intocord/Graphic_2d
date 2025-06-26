@@ -663,4 +663,76 @@ HWTEST_F(RSDrawingFilterTest, GetFilterTypeString, TestSize.Level1)
     EXPECT_TRUE(drawingFilter.GetFilterTypeString() == "RSBlurFilterBlur");
 }
 
+/**
+ * @tc.name: ApplyImageEffect
+ * @tc.desc: test ApplyImageEffect
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSDrawingFilterTest, ApplyImageEffect, TestSize.Level1)
+{
+    Drawing::Canvas canvas;
+    auto image = std::make_shared<Drawing::Image>();
+    auto visualEffectContainer = std::make_shared<Drawing::GEVisualEffectContainer>();
+    RSDrawingFilter::DrawImageRectAttributes attr;
+
+    auto shaderFilter = std::make_shared<RSRenderFilterParaBase>();
+    RSDrawingFilter drawingRilter(shaderFilter);
+
+    /* image is null */
+    image = nullptr;
+    drawingRilter.ApplyImageEffect(canvas, image, visualEffectContainer, attr);
+
+    EXPECT_FALSE(shaderFilter == nullptr);
+}
+
+/**
+ * @tc.name: ApplyHpsImageEffect
+ * @tc.desc: test ApplyHpsImageEffect
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSDrawingFilterTest, ApplyHpsImageEffect, TestSize.Level1)
+{
+    Drawing::Canvas canvas;
+    auto image = std::make_shared<Drawing::Image>();
+    auto outImage = std::make_shared<Drawing::Image>();
+    RSDrawingFilter::DrawImageRectAttributes attr;
+    Drawing::Brush brush;
+
+    auto shaderFilter = std::make_shared<RSRenderFilterParaBase>();
+    RSDrawingFilter drawingRilter(shaderFilter);
+
+    /* normal case */
+    drawingRilter.ApplyHpsImageEffect(canvas, image, outImage, attr, brush);
+
+    /* make outImage nullptr */
+    image = nullptr;
+    drawingRilter.ApplyHpsImageEffect(canvas, image, outImage, attr, brush);
+    EXPECT_FALSE(shaderFilter == nullptr);
+}
+
+/**
+ * @tc.name: DrawKawaseEffect
+ * @tc.desc: test DrawKawaseEffect
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSDrawingFilterTest, DrawKawaseEffect, TestSize.Level1)
+{
+    Drawing::Canvas canvas;
+    auto outImage = std::make_shared<Drawing::Image>();
+    RSDrawingFilter::DrawImageRectAttributes attr;
+    Drawing::Brush brush;
+    auto kawaseShaderFilter = std::shared_shared<RSRenderFilterParaBase>();
+
+    auto shaderFilter = std::make_shared<RSRenderFilterParaBase>();
+    RSDrawingFilter drawingRilter(shaderFilter);
+
+    /* normal case */
+    drawingRilter.DrawKawaseEffect(canvas, outImage, attr, brush, kawaseShaderFilter);
+
+    /* make blurImage nullptr */
+    outImage = nullptr;
+    drawingRilter.DrawKawaseEffect(canvas, outImage, attr, brush, kawaseShaderFilter);
+
+    EXPECT_FALSE(shaderFilter == nullptr);
+}
 } // namespace OHOS::Rosen

@@ -294,6 +294,19 @@ HWTEST_F(SkiaGPUContextTest, GetCurrentGpuResourceTag001, TestSize.Level1)
     ASSERT_TRUE(tagGet.fSid == gPUResourceTag.fSid);
 }
 
+/**
+ * @tc.name: HpsEffectSupport001
+ * @tc.desc: Test HpsEffectSupport001
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(SkiaGPUContextTest, HpsEffectSupport001, TestSize.Level1)
+{
+    auto gpuContext = std::make_shared<SkiaGPUContext>();
+    ASSERT_TRUE(gpuContext != nullptr);
+    std::vector<const char *>& extensionProperties;
+    gpuContext->HpsEffectSupport(extensionProperties);
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

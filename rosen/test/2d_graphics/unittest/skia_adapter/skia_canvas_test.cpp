@@ -14,6 +14,7 @@
  */
 
 #include <cstddef>
+#include <vector>
 #include "gtest/gtest.h"
 #include "skia_adapter/skia_canvas.h"
 #include "draw/core_canvas.h"
@@ -1205,6 +1206,38 @@ HWTEST_F(SkiaCanvasTest, GetOpsPercentTest001, TestSize.Level1)
     ASSERT_EQ(tmp->GetOpsPercent(), 0);
 }
 
+/**
+ * @tc.name: DrawImageEffectHPSTest001
+ * @tc.desc:
+ * @tc.type: FUNC
+ * @tc.author:
+ */
+HWTEST_F(SkiaCanvasTest, DrawImageEffectHPSTest001, TestSize.Level1)
+{
+    auto skiaCanvas = std::make_shared<SkCanvas>();
+    ASSERT_NE(skiaCanvas, nullptr);
+
+    Image image;
+    std::vector<std::shared_ptr<Drawing::HpsEffectParameter>> params;
+    Rect rectsrc;
+    Rect rectdst;
+    std::shared_ptr<std::vector<float>> fractionStops = std::make_shared<std::vector<float>>(
+        std::initializer_list<float>{0.0, 0.0, 0.3, 0.5, 1.0, 1.0});
+    std::array<float, 9> mat = {1, 0, 0, 0, 1, 0, 0, 0, 1};
+    auto gradparamptr = std::make_shared<Drawing::HpsGradientBlurParameter>(
+        rectsrc, rectdst, 15.0, fractionStops, 3u, 3, 981.0, 980.0, mat);
+    params.push_back(std::make_shared<Drawing::HpsBlurParameter> (rectsrc, rectdst, 15.0, 1.0, 1.0));
+    params.push_back(std::make_shared<Drawing::HpsMesaParameter> (
+        rectsrc, rectdst, 15.0, 37.0, 37.0, 15.0, 25.0, 15.0, 25.0, 2, 981.0, 980.0));
+    params.push_back(std::make_shared<Drawing::HpsAiBarParameter> (rectsrc, rectdst, 0.5, 0.5, 0.5, 1.0, 0.2));
+    params.push_back(std::make_shared<Drawing::HpsStretchParameter> (
+        rectsrc, rectdst, 15.0, 25.0, 15.0, 25.0, 2, 981.0, 980.0));
+    params.push_back(gradparamptr);
+    ASSERT_EQ(skiaCanvas->DrawImageEffectHPS(image, params), true);
+
+    skiaCanvas.ImportSkCanvas(nullptr);
+    ASSERT_EQ(skiaCanvas->DrawImageEffectHPS(image, params), false);
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

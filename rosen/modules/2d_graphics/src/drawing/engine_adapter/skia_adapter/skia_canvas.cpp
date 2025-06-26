@@ -1368,6 +1368,91 @@ bool SkiaCanvas::DrawBlurImage(const Image& image, const Drawing::HpsBlurParamet
 #endif
 }
 
+bool GenerateSkiaHpsEffect(std::vector<std::shared_ptr<SkHpsArg>> hpsEffect,
+    const std::shared_ptr<Drawing::HpsEffectParameter>& effectInfo, SkRect srcRect, SkRect dstRect)
+{
+    switch (effectInfo->GetEffectType()) {
+        case HpsEffect::BLUR: {
+            auto blurParam = std::static_pointer_cast<Drawing::HpsBlurParameter>>(effectInfo);
+            auto BlurPtr = std:make_shared<SkBlurArg>(srcRect, dstRect,
+                blurParam->sigma, blurParam->saturation, blurParam->brightness);
+            hpsEffect.push_back(BlurPtr);
+            break; }
+        case HpsEffect::GREY: {
+            auto greyParam = std::static_pointer_cast<Drawing::HpsGreyParameter>>(effectInfo);
+            auto GreyPtr = std:make_shared<SkGreyArg>(srcRect, dstRect,
+                greyParam->greyCoefLow, greyParam->greyCoefHigh);
+            hpsEffect.push_back(GreyPtr);
+            break; }
+        case HpsEffect::MESA: {
+            auto mesaParam = std::static_pointer_cast<Drawing::HpsMesaParameter>>(effectInfo);
+            auto MesaPtr = std:make_shared<SkMesaArg>(srcRect, dstRect,
+                mesaParam->sigma, mesaParam->greyCoefLow, mesaParam->greyCoefHigh, mesaParam->offsetX,
+                mesaParam->offsetY, mesaParam->offsetZ, mesaParam->offsetW, mesaParam->tileMode,
+                mesaParam->width, mesaParam->height);
+            hpsEffect.push_back(MesaPtr);
+            break; }
+        case HpsEffect::STRETCH: {
+            auto stretchParam = std::static_pointer_cast<Drawing::HpsStretchParameter>>(effectInfo);
+            auto StretchPtr = std:make_shared<SkStretchArg>(srcRect, dstRect,
+                stretchParam->offsetX, stretchParam->offsetY, stretchParam->offsetZ, stretchParam->offsetW,
+                stretchParam->tileMode, stretchParam->width, stretchParam->height);
+            hpsEffect.push_back(StretchPtr);
+            break; }
+        case HpsEffect::AIBAR: {
+            auto aiBarParam = std::static_pointer_cast<Drawing::HpsAiBarParameter>>(effectInfo);
+            auto AiBarPtr = std:make_shared<SkAiBarArg>(srcRect, dstRect,
+                aiBarParam->low, aiBarParam->high, aiBarParam->threshold, aiBarParam->opacity,
+                aiBarParam->saturation);
+            hpsEffect.push_back(AiBarPtr);
+            break; }
+        case HpsEffect::LINEAR_GRADIENT_BLUR: {
+            auto graBlurParam = std::static_pointer_cast<Drawing::HpsGradientBlurParameter>>(effectInfo);
+            auto GraBlurPtr = std:make_shared<SkGradientBlurArg>(srcRect, dstRect,
+                graBlurParam->blurRadius, graBlurParam->fractionStops, graBlurParam->fractionStopsCount
+                graBlurParam->direction, graBlurParam->geoWidth, graBlurParam->geoHeight, graBlurParam->mat);
+            hpsEffect.push_back(GraBlurPtr);
+            break; }
+        default:
+            LOGE("HpsEffect is not found, return on line %{public}d", __LINE__);
+            return false;
+    }
+}
+
+bool SkiaCanvas::DrawImageEffectHPS(const Image& image,
+        const std::vector<std::shared_ptr<Drawing::HpsEffectParameter>>& hpsEffectParams)
+{
+    if (!skCanvas_) {
+        LOGD("skCanvas_ is null, return on line %{public}d", __LINE__);
+        return false;
+    }
+
+    auto skImageImpl = image.GetImpl<SkiaImage>();
+    if (skImageImpl == nullptr) {
+        LOGE("skImageImpl is null, return on line %{public}d", __LINE__);
+        return false;
+    }
+
+    sk_sp<SkImage> img = skImageImpl->GetImage();
+    if (img == nullptr) {
+        LOGE("img is null, return on line %{public}d", __LINE__);
+        return false;
+    }
+
+    std::vector<std::shared_ptr<SkHpsArg>> hpsEffect;
+    for (auto& effectInfo : hpsEffectParams) {
+        SkRect srcRect = SkRect::MakeLTRB(effcetInfo->src.GetLeft(), effectInfo->src.GetTop(),
+            effectInfo->src.GetRight(), effectInfo->src.GetBottom());
+        SkRect dstRect = SkRect::MakeLTRB(effcetInfo->dst.GetLeft(), effectInfo->dst.GetTop(),
+            effectInfo->dst.GetRight(), effectInfo->dst.GetBottom());
+        if (!GenerateSkiaHpsEffect(hpsEffect, effectInfo, srcRect, dstRect)) {
+            return false;
+        }
+    }
+
+    return skCanvas_->drawHPSEffectImage(img.get(), hpsEffect);
+}
+
 std::array<int, 2> SkiaCanvas::CalcHpsBluredImageDimension(const Drawing::HpsBlurParameter& blurParams)
 {
     if (!skCanvas_) {

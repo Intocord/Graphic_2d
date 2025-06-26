@@ -140,6 +140,8 @@ public:
 
     void VmaDefragment() override;
 
+    void HpsEffectSupport(std::vector<const char *>& extensionProperties) override;
+
     void BeginFrame() override;
 
     void EndFrame() override;
