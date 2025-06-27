@@ -551,6 +551,42 @@ void OH_Drawing_CanvasDrawPixelMapRect(OH_Drawing_Canvas* cCanvas, OH_Drawing_Pi
 #endif
 }
 
+OH_Drawing_ErrorCode OH_Drawing_CanvasDrawPixelMapRectConstraint(OH_Drawing_Canvas* cCanvas,
+    OH_Drawing_PixelMap* pixelMap, const OH_Drawing_Rect* src, const OH_Drawing_Rect* dst,
+    const OH_Drawing_SamplingOptions* cSamplingOptions, OH_Drawing_SrcRectConstraint cConstraint)
+{
+#ifdef OHOS_PLATFORM
+    Canvas* canvas = CastToCanvas(cCanvas);
+    if (canvas == nullptr || pixelMap == nullptr || dst == nullptr) {
+        return OH_DRAWING_ERROR_INVALID_PARAMETER;
+    }
+    std::shared_ptr<Media::PixelMap> p = nullptr;
+    switch (NativePixelMapManager::GetInstance().GetNativePixelMapType(pixelMap)) {
+        case NativePixelMapType::OBJECT_FROM_C:
+            if (pixelMap) {
+                p = reinterpret_cast<OH_PixelmapNative*>(pixelMap)->GetInnerPixelmap();
+            }
+            break;
+        case NativePixelMapType::OBJECT_FROM_JS:
+            p = Media::PixelMapNative_GetPixelMap(reinterpret_cast<NativePixelMap_*>(pixelMap));
+            break;
+        default:
+            break;
+    }
+    OH_Drawing_ErrorCode errorCode = DrawingCanvasUtils::DrawPixelMapRectConstraint(CastToCanvas(cCanvas), p,
+        reinterpret_cast<const Drawing::Rect*>(src), reinterpret_cast<const Drawing::Rect*>(dst),
+        reinterpret_cast<const Drawing::SamplingOptions*>(cSamplingOptions),
+        static_cast<SrcRectConstraint>(cConstraint));
+    auto iter = g_canvasMap.find(cCanvas);
+    if (iter != g_canvasMap.end() && iter->second != nullptr) {
+        iter->second->MarkDirty();
+    }
+    return errorCode;
+#else
+    return OH_DRAWING_SUCCESS;
+#endif
+}
+
 void OH_Drawing_CanvasDrawBitmapRect(OH_Drawing_Canvas* cCanvas, const OH_Drawing_Bitmap* cBitmap,
     const OH_Drawing_Rect* src, const OH_Drawing_Rect* dst, const OH_Drawing_SamplingOptions* cSampling)
 {
