@@ -49,7 +49,8 @@ public:
         SWEEP_GRADIENT,
         LIGHT_UP,
         EXTEND_SHADER,
-        SDF_SHADER
+        SDF_SHADER,
+        LAZY_SHADER
     };
 
     /**
@@ -107,7 +108,7 @@ public:
 
     static std::shared_ptr<ShaderEffect> CreateLightUp(const float& lightUpDeg, ShaderEffect& imageShader);
 
-    static std::shared_ptr<ShaderEffect> CreateExtendShader(std::shared_ptr<ExtendObject>);
+    static std::shared_ptr<ShaderEffect> CreateExtendShader(std::shared_ptr<ExtendObject> object);
 
     static std::shared_ptr<ShaderEffect> CreateSdfShader(const SDFShapeBase& shape);
 

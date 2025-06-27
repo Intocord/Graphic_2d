@@ -37,11 +37,21 @@ std::shared_ptr<void> LightUpShaderObj::GenerateBaseObject()
         return nullptr;
     }
     
-    // 创建基于lightUpDeg和shaderEffect的LightUp ShaderEffect
+    // 如果shaderEffect_是Lazy类型，需要先Materialize
+    std::shared_ptr<ShaderEffect> actualShader = shaderEffect_;
+    if (shaderEffect_->IsLazy()) {
+        auto lazyShader = std::static_pointer_cast<ShaderEffectLazy>(shaderEffect_);
+        actualShader = lazyShader->Materialize();
+        if (!actualShader) {
+            return nullptr;
+        }
+    }
+    
+    // 使用正确的LightUp构造函数
     auto lightUpShader = std::make_shared<ShaderEffect>(
         ShaderEffect::ShaderEffectType::LIGHT_UP, 
         lightUpDeg_, 
-        *shaderEffect_);
+        *actualShader);
     
     return std::static_pointer_cast<void>(lightUpShader);
 }

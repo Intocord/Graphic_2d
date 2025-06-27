@@ -40,7 +40,7 @@ public:
 
     ShaderEffectLazy() noexcept {};
 
-    std::shared_ptr<ExtendObject> GetExtendObject() { return shaderEffectObj_; }
+    std::shared_ptr<ShaderEffectObj> GetShaderEffectObj() { return shaderEffectObj_; }
     std::shared_ptr<ShaderEffect> GetShaderEffectCache() { return shaderEffectCache_; }
     std::shared_ptr<ShaderEffect> Materialize();
     

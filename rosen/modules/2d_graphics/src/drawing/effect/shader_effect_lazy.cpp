@@ -25,23 +25,28 @@ namespace Rosen {
 namespace Drawing {
 std::shared_ptr<ShaderEffect> ShaderEffectLazy::CreateLightUpLazy(const float& lightUpDeg, std::shared_ptr<ShaderEffect>& shaderEffect)
 {
+    if (!shaderEffect) {
+        return nullptr;
+    }
+    
     auto shaderEffectObj_ = std::make_shared<LightUpShaderObj>(lightUpDeg, shaderEffect);
-    // auto shaderEffectLazy = std::make_shared<ShaderEffectLazy>(shaderEffectObj_);
     return std::shared_ptr<ShaderEffectLazy>(new ShaderEffectLazy(shaderEffectObj_));
-    // return shaderEffectLazy;
 }
 
 ShaderEffectLazy::ShaderEffectLazy(std::shared_ptr<ShaderEffectObj> shaderEffectObj) noexcept
 {
     shaderEffectObj_ = shaderEffectObj;
     type_ = static_cast<ShaderEffectType>(shaderEffectObj->GetSubType());
+    
 }
 
 std::shared_ptr<ShaderEffect> ShaderEffectLazy::Materialize()
 {
     if (!shaderEffectCache_ && shaderEffectObj_) {
         auto baseObj = shaderEffectObj_->GenerateBaseObject();
-        shaderEffectCache_ = std::static_pointer_cast<ShaderEffect>(baseObj);
+        if (baseObj) {
+            shaderEffectCache_ = std::static_pointer_cast<ShaderEffect>(baseObj);
+        }
     }
     return shaderEffectCache_;
 }

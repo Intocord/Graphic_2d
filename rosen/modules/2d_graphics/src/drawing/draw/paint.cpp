@@ -16,6 +16,8 @@
 #include <string>
 #include "draw/paint.h"
 #include "config/DrawingConfig.h"
+#include "effect/shader_effect_lazy.h"
+#include "utils/log.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -125,7 +127,22 @@ void Paint::AttachBrush(const Brush& brush)
         hasFilter_ = false;
     }
     colorSpace_ = brush.GetColorSpace();
-    shaderEffect_ = brush.GetShaderEffect();
+    
+    // 处理ShaderEffect，如果是Lazy类型则Materialize
+    auto shaderEffect = brush.GetShaderEffect();
+    if (shaderEffect && shaderEffect->IsLazy()) {
+        auto lazyShader = std::static_pointer_cast<ShaderEffectLazy>(shaderEffect);
+        auto materializedShader = lazyShader->Materialize();
+        if (materializedShader) {
+            shaderEffect_ = materializedShader;
+        } else {
+            LOGE("Paint::AttachBrush failed to materialize lazy shader effect");
+            shaderEffect_ = nullptr;
+        }
+    } else {
+        shaderEffect_ = shaderEffect;
+    }
+    
     blender_ = brush.GetBlender();
     blenderEnabled_ = brush.GetBlenderEnabled();
     blurDrawLooper_ = brush.GetLooper();
@@ -149,7 +166,22 @@ void Paint::AttachPen(const Pen& pen)
         hasFilter_ = false;
     }
     colorSpace_ = pen.GetColorSpace();
-    shaderEffect_ = pen.GetShaderEffect();
+    
+    // 处理ShaderEffect，如果是Lazy类型则Materialize
+    auto shaderEffect = pen.GetShaderEffect();
+    if (shaderEffect && shaderEffect->IsLazy()) {
+        auto lazyShader = std::static_pointer_cast<ShaderEffectLazy>(shaderEffect);
+        auto materializedShader = lazyShader->Materialize();
+        if (materializedShader) {
+            shaderEffect_ = materializedShader;
+        } else {
+            LOGE("Paint::AttachPen failed to materialize lazy shader effect");
+            shaderEffect_ = nullptr;
+        }
+    } else {
+        shaderEffect_ = shaderEffect;
+    }
+    
     pathEffect_ = pen.GetPathEffect();
     blender_ = pen.GetBlender();
     blenderEnabled_ = pen.GetBlenderEnabled();
