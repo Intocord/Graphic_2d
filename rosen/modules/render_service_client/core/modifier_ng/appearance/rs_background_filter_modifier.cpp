@@ -135,6 +135,16 @@ bool RSBackgroundFilterModifier::GetBgBlurDisableSystemAdaptation() const
     return Getter(RSPropertyType::BG_BLUR_DISABLE_SYSTEM_ADAPTATION, true);
 }
 
+void RSBackgroundFilterModifier::SetAlwaysSnapshot(bool enable)
+{
+    Setter<RSProperty>(RSPropertyType::ALWAYS_SNAPSHOT, enable);
+}
+
+bool RSBackgroundFilterModifier::GetAlwaysSnapshot() const
+{
+    return Getter(RSPropertyType::ALWAYS_SNAPSHOT, false);
+}
+
 void RSBackgroundFilterModifier::SetGreyCoef(const std::optional<Vector2f>& greyCoef)
 {
     SetterOptional<RSAnimatableProperty>(RSPropertyType::GREY_COEF, greyCoef);

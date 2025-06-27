@@ -46,16 +46,34 @@ void RSHDRBrightnessRenderModifierNGTest::SetUp() {}
 void RSHDRBrightnessRenderModifierNGTest::TearDown() {}
 
 /**
- * @tc.name: RSHDRBrightnessRenderModifierTest
- * @tc.desc:GetType
- * @tc.type:FUNC
+ * @tc.name: ResetPropertiesTest
+ * @tc.desc: Test the function ResetProperties
+ * @tc.type: FUNC
  */
-HWTEST_F(RSHDRBrightnessRenderModifierNGTest, RSHDRBrightnessRenderModifierTest, TestSize.Level1)
+HWTEST_F(RSHDRBrightnessRenderModifierNGTest, ResetPropertiesTest, TestSize.Level1)
 {
     ModifierNG::RSHDRBrightnessRenderModifier modifier;
     RSProperties properties;
     modifier.ResetProperties(properties);
     modifier.GetLegacyPropertyApplierMap();
     EXPECT_EQ(modifier.GetType(), ModifierNG::RSModifierType::HDR_BRIGHTNESS);
+}
+
+/**
+ * @tc.name: OnSetDirtyTest
+ * @tc.desc: test the function OnSetDirty
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSBehindWindowFilterRenderModifierNGTest, OnSetDirtyTest, TestSize.Level1)
+{
+    ModifierNG::RSBehindWindowFilterRenderModifier modifier;
+    modifier.OnSetDirty();
+    EXPECT_EQ(modifier.target_, nullptr);
+    
+    NodeId id = 0;
+    RSCanvasRenderNode node(id);
+    modifier.target_ = node.weak_from_this();
+    modifier.OnSetDirty();
+    EXPECT_NE(modifier.target_, nullptr);
 }
 } // namespace OHOS::Rosen

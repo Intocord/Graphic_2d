@@ -44,14 +44,21 @@ void RSBehindWindowFilterRenderModifierNGTest::SetUp() {}
 void RSBehindWindowFilterRenderModifierNGTest::TearDown() {}
 
 /**
- * @tc.name: RSBehindWindowFilterRenderModifierTest
- * @tc.desc:GetType & ResetProperties
- * @tc.type:FUNC
+ * @tc.name: OnSetDirtyTest
+ * @tc.desc: test the function OnSetDirty and the result of GetType()
+ * @tc.type: FUNC
  */
-HWTEST_F(RSBehindWindowFilterRenderModifierNGTest, RSBehindWindowFilterRenderModifierTest, TestSize.Level1)
+HWTEST_F(RSBehindWindowFilterRenderModifierNGTest, OnSetDirtyTest, TestSize.Level1)
 {
     RSBehindWindowFilterRenderModifier modifier;
-    modifier.OnSetDirty();
     EXPECT_EQ(modifier.GetType(), ModifierNG::RSModifierType::BEHIND_WINDOW_FILTER);
+    modifier.OnSetDirty();
+    EXPECT_EQ(modifier.target_, nullptr);
+    
+    NodeId id = 0;
+    RSCanvasRenderNode node(id);
+    modifier.target_ = node.weak_from_this();
+    modifier.OnSetDirty();
+    EXPECT_NE(modifier.target_, nullptr);
 }
 } // namespace OHOS::Rosen

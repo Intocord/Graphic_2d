@@ -63,6 +63,9 @@ HWTEST_F(RSEnvForegroundColorRenderModifierNGTypeTest,
 HWTEST_F(RSEnvForegroundColorRenderModifierNGTypeTest, OnSetDirtyTest, TestSize.Level1)
 {
     RSEnvForegroundColorRenderModifier modifier;
+    modifier.OnSetDirty();
+    EXPECT_EQ(modifier.target_, nullptr);
+    
     NodeId id = 0;
     RSCanvasRenderNode node(id);
     modifier.target_ = node.weak_from_this();
