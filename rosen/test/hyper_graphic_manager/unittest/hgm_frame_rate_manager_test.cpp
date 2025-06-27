@@ -436,45 +436,50 @@ HWTEST_F(HgmFrameRateMgrTest, HgmConfigCallbackManagerTest003, Function | SmallT
 {
     sptr<HgmConfigCallbackManager> hccMgr = HgmConfigCallbackManager::GetInstance();
     pid_t listenerPid = 1;
-    pid_t dstPid = 1;
+    pid_t dstPid = 3;
+    pid_t dstPid1 = 5;
+    int32_t fps_ = 30;
     vector<int32_t> expectedFrameRates = {60, 0};
-    std::string idStr = "";
     const sptr<RSIFrameRateLinkerExpectedFpsUpdateCallback> cb = nullptr;
     std::unordered_map<pid_t, sptr<RSIFrameRateLinkerExpectedFpsUpdateCallback>> cbMap;
     cbMap.try_emplace(listenerPid, cb);
     hccMgr->xcomponentExpectedFrameRateCallbacks_.try_emplace(dstPid, cbMap);
-
-    int32_t fps_ = 30;
     std::function<void(int32_t, int32_t)> callback = [&fps_](int32_t dstPid, int32_t fps) {
         fps_ = fps;
     };
     auto temp = new MyCustomFrameRateLinkerExpectedFpsUpdateCallback(callback);
     auto cb1 = iface_cast<RSIFrameRateLinkerExpectedFpsUpdateCallback>(temp);
     for (const auto& expectedFrameRate : expectedFrameRates) {
-        PART("HgmConfigCallbackManagerTest") {
-            STEP("1. Test RegisterXComponentExpectedFrameRateCallback function with callback") {
-                hccMgr->RegisterXComponentExpectedFrameRateCallback(listenerPid, dstPid, cb);
-                hccMgr->xcomponentExpectedFrameRate_.clear();
-                hccMgr->xcomponentExpectedFrameRate_.try_emplace(dstPid, expectedFrameRate);
-                hccMgr->RegisterXComponentExpectedFrameRateCallback(listenerPid, dstPid, cb1);
-                ASSERT_EQ(hccMgr->xcomponentExpectedFrameRateCallbacks_[dstPid][listenerPid], cb1);
-            }
-            STEP("2. Test SyncXComponentExpectedFrameRateCallback function with callback") {
-                ASSERT_NE(cb1, nullptr);
-                hccMgr->xcomponentExpectedFrameRateCallbacks_.clear();
-                cbMap.clear();
-                cbMap.try_emplace(listenerPid, cb);
-                hccMgr->xcomponentExpectedFrameRateCallbacks_.try_emplace(dstPid, cbMap);
-                hccMgr->SyncXComponentExpectedFrameRateCallback(dstPid, idStr, expectedFrameRate);
-                hccMgr->xcomponentExpectedFrameRateCallbacks_.clear();
-                cbMap.clear();
-                cbMap.try_emplace(listenerPid, cb1);
-                hccMgr->xcomponentExpectedFrameRateCallbacks_.try_emplace(dstPid, cbMap);
-                hccMgr->SyncXComponentExpectedFrameRateCallback(dstPid, idStr, expectedFrameRate);
-                ASSERT_EQ(hccMgr->xcomponentExpectedFrameRate_[dstPid], expectedFrameRate);
-            }
-            ASSERT_EQ(fps_, expectedFrameRate);
-        }
+        hccMgr->xcomponentExpectedFrameRateCallbacks_.clear();
+        cbMap.try_emplace(listenerPid, cb);
+        hccMgr->xcomponentExpectedFrameRateCallbacks_.try_emplace(dstPid1, cbMap);
+        hccMgr->RegisterXComponentExpectedFrameRateCallback(listenerPid, dstPid, cb);
+        hccMgr->xcomponentExpectedFrameRateCallbacks_.try_emplace(dstPid, cbMap);
+        hccMgr->RegisterXComponentExpectedFrameRateCallback(listenerPid, dstPid, cb);
+        hccMgr->xcomponentExpectedFrameRate_.clear();
+        hccMgr->xcomponentExpectedFrameRateCallbacks_.clear();
+        hccMgr->xcomponentExpectedFrameRate_.try_emplace(dstPid1, expectedFrameRate);
+        hccMgr->RegisterXComponentExpectedFrameRateCallback(listenerPid, dstPid, cb1);
+        ASSERT_EQ(hccMgr->xcomponentExpectedFrameRateCallbacks_[dstPid][listenerPid], cb1);
+        hccMgr->xcomponentExpectedFrameRateCallbacks_.clear();
+        hccMgr->xcomponentExpectedFrameRate_.clear();
+        hccMgr->xcomponentExpectedFrameRate_.try_emplace(dstPid, expectedFrameRate);
+        hccMgr->RegisterXComponentExpectedFrameRateCallback(listenerPid, dstPid, cb1);
+        ASSERT_EQ(hccMgr->xcomponentExpectedFrameRateCallbacks_[dstPid][listenerPid], cb1);
+
+        ASSERT_NE(cb1, nullptr);
+        hccMgr->xcomponentExpectedFrameRateCallbacks_.clear();
+        cbMap.clear();
+        cbMap.try_emplace(listenerPid, cb);
+        hccMgr->xcomponentExpectedFrameRateCallbacks_.try_emplace(dstPid, cbMap);
+        hccMgr->SyncXComponentExpectedFrameRateCallback(dstPid, "", expectedFrameRate);
+        hccMgr->xcomponentExpectedFrameRateCallbacks_.clear();
+        cbMap.clear();
+        cbMap.try_emplace(listenerPid, cb1);
+        hccMgr->xcomponentExpectedFrameRateCallbacks_.try_emplace(dstPid, cbMap);
+        hccMgr->SyncXComponentExpectedFrameRateCallback(dstPid, "", expectedFrameRate);
+        ASSERT_EQ(hccMgr->xcomponentExpectedFrameRate_[dstPid], expectedFrameRate);
+        ASSERT_EQ(fps_, expectedFrameRate);
     }
 }
 
