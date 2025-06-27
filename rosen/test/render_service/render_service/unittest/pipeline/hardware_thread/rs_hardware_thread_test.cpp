@@ -87,7 +87,12 @@ void RSHardwareThreadTest::SetUpTestCase()
     EXPECT_CALL(*hdiDeviceMock_, Commit(_, _)).WillRepeatedly(testing::Return(0));
     RSTestUtil::InitRenderNodeGC();
 }
-void RSHardwareThreadTest::TearDownTestCase() {}
+
+void RSHardwareThreadTest::TearDownTestCase()
+{
+    Mock::RSScreenManagerMock::instance_ = nullptr;
+}
+
 void RSHardwareThreadTest::TearDown()
 {
     screenManager_ = OHOS::Rosen::impl::RSScreenManager::GetInstance();
