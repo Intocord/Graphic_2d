@@ -28,6 +28,8 @@
 namespace OHOS::Text::ANI {
 using namespace OHOS::Rosen;
 
+constexpr const char* NATIVE_PARAGRAPH_OBJ = "nativeParagraphObj";
+
 ani_status AniRun::AniInit(ani_vm* vm, uint32_t* result)
 {
     ani_env* env;
@@ -43,7 +45,6 @@ ani_status AniRun::AniInit(ani_vm* vm, uint32_t* result)
         TEXT_LOGE("Failed to find class, ret %{public}d", ret);
         return ANI_NOT_FOUND;
     }
-    std::string getGlyphsSignature = ":" + std::string(ANI_ClASS_TEXT_LINE);
     std::string paintSignature = std::string(ANI_CLASS_CANVAS) + "DD:V";
     std::string nativeGetGlyphsSignature = std::string(ANI_INTERFACE_RANGE) + ":" + std::string(ANI_ARRAY);
     std::string nativeGetPositionsSignature = std::string(ANI_INTERFACE_RANGE) + ":" + std::string(ANI_ARRAY);
@@ -52,7 +53,7 @@ ani_status AniRun::AniInit(ani_vm* vm, uint32_t* result)
     std::string getStringIndicesSignature = std::string(ANI_INTERFACE_RANGE) + ":" + std::string(ANI_ARRAY);
     std::string getStringRangeSignature = ":" + std::string(ANI_INTERFACE_RANGE);
     std::string getTypographicBoundsSignature = ":" + std::string(ANI_INTERFACE_TYPOGRAPHIC_BOUNDS);
-    std::string getImageBoundsSignature = ":" + std::string(ANI_CLASS_RECT);
+    std::string getImageBoundsSignature = ":" + std::string(ANI_INTERFACE_RECT);
     std::array methods = {
         ani_native_function{"getGlyphCount", ":D", reinterpret_cast<void*>(GetGlyphCount)},
         ani_native_function{"getGlyphs", (":" + std::string(ANI_ARRAY)).c_str(), reinterpret_cast<void*>(GetGlyphs)},
@@ -70,7 +71,7 @@ ani_status AniRun::AniInit(ani_vm* vm, uint32_t* result)
         ani_native_function{"getStringRange", getStringRangeSignature.c_str(), reinterpret_cast<void*>(GetStringRange)},
         ani_native_function{"getTypographicBounds", getTypographicBoundsSignature.c_str(),
             reinterpret_cast<void*>(GetTypographicBounds)},
-        // ani_native_function{"getImageBounds", getImageBoundsSignature.c_str(), reinterpret_cast<void*>(GetImageBounds)},
+        ani_native_function{"getImageBounds", getImageBoundsSignature.c_str(), reinterpret_cast<void*>(GetImageBounds)},
     };
 
     ret = env->Class_BindNativeMethods(cls, methods.data(), methods.size());
@@ -79,6 +80,31 @@ ani_status AniRun::AniInit(ani_vm* vm, uint32_t* result)
         return ANI_NOT_FOUND;
     }
     return ANI_OK;
+}
+
+ani_object AniRun::CreateRun(ani_env* env, std::unique_ptr<Rosen::Run>& run)
+{
+    ani_object runObj = AniTextUtils::CreateAniObject(env, ANI_CLASS_RUN, ":V");
+    Run* runPtr = run.release();
+    ani_status ret = env->Object_SetFieldByName_Long(runObj, NATIVE_OBJ, reinterpret_cast<ani_long>(runPtr));
+    if (ret != ANI_OK) {
+        TEXT_LOGE("Failed to set type set run");
+        delete runPtr;
+        runPtr = nullptr;
+    }
+    return runObj;
+}
+
+void AniRun::SetParagraph(ani_env* env, ani_object textLine, std::unique_ptr<Rosen::Typography>& paragraph)
+{
+    Typography* typographyPtr = paragraph.release();
+    ani_status ret =
+        env->Object_SetFieldByName_Long(textLine, NATIVE_PARAGRAPH_OBJ, reinterpret_cast<ani_long>(typographyPtr));
+    if (ret != ANI_OK) {
+        TEXT_LOGE("Failed to set type set paragraph");
+        delete typographyPtr;
+        typographyPtr = nullptr;
+    }
 }
 
 ani_double AniRun::GetGlyphCount(ani_env* env, ani_object object)

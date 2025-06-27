@@ -1989,10 +1989,12 @@ namespace text {
   export class Run {
     static { loadLibrary('text_engine_ani.z') }
     public nativeObj : long = 0;
+    public nativeParagraphObj : long = 0;
     private cleaner: Cleaner | null = null;
 
     constructor() {
       this.registerCleaner("Run", this.nativeObj);
+      this.registerCleaner("Typography", this.nativeParagraphObj);
     };
     registerCleaner(className: string, ptr: long): void {
       this.cleaner = new Cleaner(className , ptr);

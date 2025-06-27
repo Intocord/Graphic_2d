@@ -20,11 +20,13 @@
 #include "ani_common.h"
 #include "ani_drawing_converter.h"
 #include "ani_text_line.h"
+#include "ani_run.h"
 #include "ani_text_line_converter.h"
 #include "ani_text_rect_converter.h"
 #include "ani_text_utils.h"
 #include "ani_typographic_bounds_converter.h"
 #include "text_line_base.h"
+#include "typography.h"
 #include "typography_types.h"
 #include "utils/text_log.h"
 
@@ -67,10 +69,10 @@ ani_status AniTextLine::AniInit(ani_vm* vm, uint32_t* result)
             "createTruncatedLine", createTruncatedLineSignature.c_str(), reinterpret_cast<void*>(CreateTruncatedLine)},
         ani_native_function{"getTypographicBounds", getTypographicBoundsSignature.c_str(),
             reinterpret_cast<void*>(GetTypographicBounds)},
-        // ani_native_function{"getImageBounds", getImageBoundsSignature.c_str(), reinterpret_cast<void*>(GetImageBounds)},
+        ani_native_function{"getImageBounds", getImageBoundsSignature.c_str(), reinterpret_cast<void*>(GetImageBounds)},
         ani_native_function{"getTrailingSpaceWidth", ":D", reinterpret_cast<void*>(GetTrailingSpaceWidth)},
-        // ani_native_function{"getStringIndexForPosition", getStringIndexForPositionSignature.c_str(),
-        //     reinterpret_cast<void*>(GetStringIndexForPosition)},
+        ani_native_function{"getStringIndexForPosition", getStringIndexForPositionSignature.c_str(),
+            reinterpret_cast<void*>(GetStringIndexForPosition)},
         ani_native_function{"getOffsetForStringIndex", "D:D", reinterpret_cast<void*>(GetOffsetForStringIndex)},
         // ani_native_function{"enumerateCaretOffsets", ":D", reinterpret_cast<void*>(EnumerateCaretOffsets)},
         ani_native_function{"getAlignmentOffset", "DD:D", reinterpret_cast<void*>(GetAlignmentOffset)},
@@ -140,7 +142,53 @@ ani_object AniTextLine::GetTextRange(ani_env* env, ani_object object)
 
 ani_object AniTextLine::GetGlyphRuns(ani_env* env, ani_object object)
 {
-    return AniTextUtils::CreateAniUndefined(env);
+    ani_object arrayObj = AniTextUtils::CreateAniUndefined(env);
+
+    TextLineBase* textline = AniTextUtils::GetNativeFromObj<TextLineBase>(env, object);
+    if (textline == nullptr) {
+        TEXT_LOGE("Text line is null");
+        AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+        return arrayObj;
+    }
+
+    std::vector<std::unique_ptr<Run>> runs = textline->GetGlyphRuns();
+    if (runs.empty()) {
+        TEXT_LOGE("Run is empty");
+        AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+        return arrayObj;
+    }
+
+    Typography* typography = AniTextUtils::GetNativeFromObj<Typography>(env, object, NATIVE_PARAGRAPH_OBJ);
+    if (textline == nullptr) {
+        TEXT_LOGE("Text line is null");
+        AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+        return arrayObj;
+    }
+
+    arrayObj = AniTextUtils::CreateAniArray(env, runs.size());
+    ani_boolean isUndefined;
+    env->Reference_IsUndefined(arrayObj, &isUndefined);
+    if (isUndefined) {
+        TEXT_LOGE("Failed to Create arrayObject");
+        return arrayObj;
+    }
+    
+    ani_size index = 0;
+    for (auto& run : runs) {
+        if (run == nullptr) {
+            continue;
+        }
+        ani_object aniObj = AniRun::CreateRun(env, run);
+        std::unique_ptr<Rosen::Typography> paragraphPtr(typography);
+        AniRun::SetParagraph(env, aniObj, paragraphPtr);
+        ani_status ret = env->Object_CallMethodByName_Void(arrayObj, "$_set", "ILstd/core/Object;:V", index, aniObj);
+        if (ret != ANI_OK) {
+            TEXT_LOGE("Failed to set runs item %{public}zu", index);
+            continue;
+        }
+        index++;
+    }
+    return arrayObj;
 }
 
 void AniTextLine::Paint(ani_env* env, ani_object object, ani_object canvas, ani_double x, ani_double y)

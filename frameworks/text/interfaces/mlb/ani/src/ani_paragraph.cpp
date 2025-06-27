@@ -16,11 +16,14 @@
 #include <codecvt>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 
+#include "ani.h"
 #include "ani_common.h"
 #include "ani_index_and_affinity_converter.h"
 #include "ani_line_metrics_converter.h"
 #include "ani_paragraph.h"
+#include "ani_text_line.h"
 #include "ani_text_line_converter.h"
 #include "ani_text_rect_converter.h"
 #include "ani_text_utils.h"
@@ -67,7 +70,7 @@ ani_status AniParagraph::AniInit(ani_vm* vm, uint32_t* result)
     std::string paintSignature = std::string(ANI_CLASS_CANVAS) + "DD:V";
     std::string paintOnPathSignature = std::string(ANI_CLASS_CANVAS) + std::string(ANI_CLASS_PATH) + "DD:V";
     std::string getRectsForRangeSignature = std::string(ANI_INTERFACE_RANGE) + std::string(ANI_ENUM_RECT_WIDTH_STYLE)
-                                            + std::string(ANI_ENUM_RECT_HEIGHT_STYLE) + ":"+ std::string(ANI_ARRAY);
+                                            + std::string(ANI_ENUM_RECT_HEIGHT_STYLE) + ":" + std::string(ANI_ARRAY);
     std::string getGlyphPositionAtCoordinateSignature = "DD:" + std::string(ANI_INTERFACE_POSITION_WITH_AFFINITY);
     std::string getWordBoundarySignature = "D:" + std::string(ANI_INTERFACE_RANGE);
     std::string getTextLinesSignature = ":" + std::string(ANI_ARRAY);
@@ -298,7 +301,7 @@ ani_object AniParagraph::GetRectsForRange(
         ani_status status = AniTextRectConverter::ParseTextBoxToAni(env, textBox, aniObj);
         if (ANI_OK != status
             || ANI_OK != env->Object_CallMethodByName_Void(arrayObj, "$_set", "ILstd/core/Object;:V", index, aniObj)) {
-            TEXT_LOGE("Failed to set lineMetrics item %{public}zu", index);
+            TEXT_LOGE("Failed to set textBox item %{public}zu", index);
             continue;
         }
         index++;
@@ -331,7 +334,7 @@ ani_object AniParagraph::GetRectsForPlaceholders(ani_env* env, ani_object object
         ani_status status = AniTextRectConverter::ParseTextBoxToAni(env, textBox, aniObj);
         if (ANI_OK != status
             || ANI_OK != env->Object_CallMethodByName_Void(arrayObj, "$_set", "ILstd/core/Object;:V", index, aniObj)) {
-            TEXT_LOGE("Failed to set lineMetrics item %{public}zu", index);
+            TEXT_LOGE("Failed to set textBox item %{public}zu", index);
             continue;
         }
         index++;
@@ -431,6 +434,12 @@ ani_ref AniParagraph::GetTextLines(ani_env* env, ani_object object)
         AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
         return arrayObj;
     }
+    std::shared_ptr<Typography> paragraphCopy = typography->CloneSelf();
+    if (!paragraphCopy) {
+        TEXT_LOGE("Failed to clone paragraph");
+        AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
+        return arrayObj;
+    }
     std::vector<std::unique_ptr<TextLineBase>> textlines = typography->GetTextLines();
     arrayObj = AniTextUtils::CreateAniArray(env, textlines.size());
     ani_boolean isUndefined;
@@ -440,14 +449,16 @@ ani_ref AniParagraph::GetTextLines(ani_env* env, ani_object object)
         return arrayObj;
     }
     ani_size index = 0;
-    for (const auto& textline : textlines) {
+    for (auto& textline : textlines) {
         if (textline == nullptr) {
             continue;
         }
-        ani_object aniObj = AniTextLineConverter::ParseTextLineToAni(env, *textline);
+        ani_object aniObj = AniTextLine::CreateTextLine(env, textline);
+        std::unique_ptr<Rosen::Typography> paragraphPtr(paragraphCopy.get());
+        AniTextLine::SetParagraph(env, aniObj, paragraphPtr);
         ani_status ret = env->Object_CallMethodByName_Void(arrayObj, "$_set", "ILstd/core/Object;:V", index, aniObj);
         if (ret != ANI_OK) {
-            TEXT_LOGE("Failed to set lineMetrics item %{public}zu", index);
+            TEXT_LOGE("Failed to set textline item %{public}zu", index);
             continue;
         }
         index++;
