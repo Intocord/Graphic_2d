@@ -21,7 +21,6 @@
 #include <vector>
 #include "cj_common_ffi.h"
 #include "ffi_remote_data.h"
-#include "ui_effect_ffi.h"
 #include "filter/include/filter.h"
 #include "filter/include/filter_bezier_warp_para.h"
 #include "filter/include/filter_blur_para.h"
