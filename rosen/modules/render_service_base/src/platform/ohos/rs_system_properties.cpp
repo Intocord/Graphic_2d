@@ -404,6 +404,13 @@ bool RSSystemProperties::GetDumpRsTreeDetailEnabled()
     return dumpRsTreeDetailEnabled;
 }
 
+bool RSSystemProperties::GetHwcRenderFitWhitelistEnabled()
+{
+    static bool hwcRenderFitWhitelistEnabled = system::GetParameter(
+        "persist.rosen.hwcRenderFit.enabled", "0") != "0";
+    return hwcRenderFitWhitelistEnabled;
+}
+
 bool RSSystemProperties::GetHardwareComposerEnabledForMirrorMode()
 {
     static bool hardwareComposerMirrorEnabled =

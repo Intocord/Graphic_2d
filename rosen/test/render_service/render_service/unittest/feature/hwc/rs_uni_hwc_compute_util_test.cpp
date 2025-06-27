@@ -39,7 +39,7 @@
 using namespace testing;
 using namespace testing::ext;
 using namespace OHOS::Rosen::DrawableV2;
- 
+
 namespace OHOS::Rosen {
 class RSUniHwcComputeUtilTest : public testing::Test {
 public:
@@ -57,7 +57,7 @@ void RSUniHwcComputeUtilTest::TearDownTestCase() {}
 void RSUniHwcComputeUtilTest::SetUp() {}
 void RSUniHwcComputeUtilTest::TearDown() {}
 
-/*
+/**
  * @tc.name: CalcSrcRectBufferFlip
  * @tc.desc: Verify function CalcSrcRectBufferFlip
  * @tc.type: FUNC
@@ -109,7 +109,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, CalcSrcRectBufferFlipTest, Function | SmallTes
     EXPECT_EQ(newSrcRect, desiredSrcRect);
 }
 
-/*
+/**
  * @tc.name: CalcSrcRectByBufferRotationTest_001
  * @tc.desc: Verify function CalcSrcRectByBufferRotation
  * @tc.type: FUNC
@@ -133,7 +133,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, CalcSrcRectByBufferRotationTest_001, Function 
     ASSERT_EQ(newSrcRect, srcRect);
 }
 
-/*
+/**
  * @tc.name: CalcSrcRectByBufferRotationTest_002
  * @tc.desc: Verify function CalcSrcRectByBufferRotation
  * @tc.type: FUNC
@@ -158,7 +158,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, CalcSrcRectByBufferRotationTest_002, Function 
     ASSERT_EQ(newSrcRect, expectedSrcRect);
 }
 
-/*
+/**
  * @tc.name: CalcSrcRectByBufferRotationTest_003
  * @tc.desc: Verify function CalcSrcRectByBufferRotation
  * @tc.type: FUNC
@@ -183,7 +183,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, CalcSrcRectByBufferRotationTest_003, Function 
     ASSERT_EQ(newSrcRect, expectedSrcRect);
 }
 
-/*
+/**
  * @tc.name: CalcSrcRectByBufferRotationTest_004
  * @tc.desc: Verify function CalcSrcRectByBufferRotation
  * @tc.type: FUNC
@@ -208,7 +208,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, CalcSrcRectByBufferRotationTest_004, Function 
     ASSERT_EQ(newSrcRect, expectedSrcRect);
 }
 
-/*
+/**
  * @tc.name: CheckForceHardwareAndUpdateDstRectTest
  * @tc.desc: Verify function CheckForceHardwareAndUpdateDstRectTest
  * @tc.type: FUNC
@@ -225,7 +225,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, CheckForceHardwareAndUpdateDstRectTest, Functi
     EXPECT_TRUE(node.GetOriginalDstRect().IsEmpty());
 }
 
-/*
+/**
  * @tc.name: CheckForceHardwareAndUpdateDstRectTest002
  * @tc.desc: Test CheckForceHardwareAndUpdateDstRect without nullptr
  * @tc.type: FUNC
@@ -243,7 +243,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, CheckForceHardwareAndUpdateDstRectTest002, Fun
     EXPECT_TRUE(node.GetOriginalDstRect().IsEmpty());
 }
 
-/*
+/**
  * @tc.name: DealWithNodeGravityOldVersionTest
  * @tc.desc: Verify function DealWithNodeGravity
  * @tc.type: FUNC
@@ -271,7 +271,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, DealWithNodeGravityOldVersionTest, Function | 
     EXPECT_TRUE(screenInfo.width == 0);
 }
 
-/*
+/**
  * @tc.name: DealWithNodeGravityOldVersionTest002
  * @tc.desc: Test DealWithNodeGravityOldVersion when buffer is nullptr
  * @tc.type: FUNC
@@ -287,7 +287,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, DealWithNodeGravityOldVersionTest002, Function
     EXPECT_TRUE(screenInfo.width == 0);
 }
 
-/*
+/**
  * @tc.name: DealWithNodeGravityOldVersionTest003
  * @tc.desc: Test DealWithNodeGravityOldVersion when screenInfo.rotation is modify
  * @tc.type: FUNC
@@ -310,7 +310,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, DealWithNodeGravityOldVersionTest003, Function
     EXPECT_TRUE(screenInfo.width == 0);
 }
 
-/*
+/**
  * @tc.name: DealWithNodeGravityOldVersionTest004
  * @tc.desc: Test DealWithNodeGravityOldVersion
  * @tc.type: FUNC
@@ -342,7 +342,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, DealWithNodeGravityOldVersionTest004, Function
     EXPECT_TRUE(node.GetSrcRect() == expectedSrcRect);
 }
 
-/*
+/**
  * @tc.name: DealWithNodeGravityTest
  * @tc.desc: Verify function DealWithNodeGravity
  * @tc.type: FUNC
@@ -372,7 +372,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, DealWithNodeGravityTest, Function | SmallTest 
     EXPECT_TRUE(screenInfo.width == 0);
 }
 
-/*
+/**
  * @tc.name: DealWithNodeGravityTest002
  * @tc.desc: Test DealWithNodeGravity when buffer is nullptr
  * @tc.type: FUNC
@@ -390,7 +390,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, DealWithNodeGravityTest002, Function | SmallTe
     EXPECT_TRUE(screenInfo.width == 0);
 }
 
-/*
+/**
  * @tc.name: DealWithNodeGravityTest003
  * @tc.desc: Test DealWithNodeGravity when screenInfo.rotation is modify
  * @tc.type: FUNC
@@ -413,7 +413,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, DealWithNodeGravityTest003, Function | SmallTe
     EXPECT_TRUE(screenInfo.width == 0);
 }
 
-/*
+/**
  * @tc.name: DealWithNodeGravityTest004
  * @tc.desc: Test DealWithNodeGravity when a component totalMatrix/bound/frame changed
  * @tc.type: FUNC
@@ -466,7 +466,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, DealWithNodeGravityTest004, Function | SmallTe
     EXPECT_TRUE(node2.GetSrcRect() == expectedSrcRect);
 }
 
-/*
+/**
  * @tc.name: DealWithNodeGravityTest005
  * @tc.desc: Test DealWithNodeGravity
  * @tc.type: FUNC
@@ -484,7 +484,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, DealWithNodeGravityTest005, Function | SmallTe
     EXPECT_TRUE(node.GetDstRect() == expectedDstRect);
 }
 
-/*
+/**
  * @tc.name: DealWithNodeGravityTest006
  * @tc.desc: Test DealWithNodeGravity
  * @tc.type: FUNC
@@ -503,7 +503,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, DealWithNodeGravityTest006, Function | SmallTe
     EXPECT_TRUE(node.GetDstRect() == expectedDstRect);
 }
 
-/*
+/**
  * @tc.name: DealWithNodeGravityTest007
  * @tc.desc: Test DealWithNodeGravity
  * @tc.type: FUNC
@@ -522,7 +522,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, DealWithNodeGravityTest007, Function | SmallTe
     EXPECT_TRUE(node.GetDstRect() == expectedDstRect);
 }
 
-/*
+/**
  * @tc.name: DealWithNodeGravityTest008
  * @tc.desc: Test DealWithNodeGravity
  * @tc.type: FUNC
@@ -547,7 +547,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, DealWithNodeGravityTest008, Function | SmallTe
     EXPECT_TRUE(node.GetDstRect() == expectedDstRect);
 }
 
-/*
+/**
  * @tc.name: DealWithNodeGravityTest009
  * @tc.desc: Test DealWithNodeGravity
  * @tc.type: FUNC
@@ -599,7 +599,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, DealWithNodeGravityTest009, Function | SmallTe
     EXPECT_TRUE(node2.GetSrcRect() == expectedSrcRect);
 }
 
-/*
+/**
  * @tc.name: DealWithScalingMode
  * @tc.desc: Verify function DealWithScalingMode
  * @tc.type: FUNC
@@ -630,7 +630,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, DealWithScalingModeTest, Function | SmallTest 
     EXPECT_TRUE(node1.GetSrcRect() == expectedSrcRect);
 }
 
-/*
+/**
  * @tc.name: IsHwcEnabledByGravity
  * @tc.desc: Verify function IsHwcEnabledByGravity
  * @tc.type: FUNC
@@ -658,7 +658,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, IsHwcEnabledByGravityTest, Function | SmallTes
     EXPECT_FALSE(RSUniHwcComputeUtil::IsHwcEnabledByGravity(node, Gravity::RESIZE_ASPECT_FILL_BOTTOM_RIGHT));
 }
 
-/*
+/**
  * @tc.name: IsHwcEnabledByScalingMode
  * @tc.desc: Verify function IsHwcEnabledByScalingMode
  * @tc.type: FUNC
@@ -675,7 +675,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, IsHwcEnabledByScalingModeTest, Function | Smal
     EXPECT_TRUE(RSUniHwcComputeUtil::IsHwcEnabledByScalingMode(node, ScalingMode::SCALING_MODE_SCALE_FIT));
 }
 
-/*
+/**
  * @tc.name: LayerCropTest
  * @tc.desc: Verify function LayerCrop
  * @tc.type: FUNC
@@ -694,7 +694,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, LayerCropTest, Function | SmallTest | Level2)
     EXPECT_EQ(screenInfo.width, 0);
 }
 
-/*
+/**
  * @tc.name: LayerCrop002
  * @tc.desc: LayerCrop test when resDstRect != dstRectI
  * @tc.type: FUNC
@@ -712,7 +712,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, LayerCrop002, TestSize.Level2)
     EXPECT_EQ(screenInfo.width, 0);
 }
 
-/*
+/**
  * @tc.name: LayerCrop003
  * @tc.desc: LayerCrop test when isInFixedRotation_ is true
  * @tc.type: FUNC
@@ -731,7 +731,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, LayerCrop003, TestSize.Level2)
     EXPECT_EQ(screenInfo.width, 0);
 }
 
-/*
+/**
  * @tc.name: LayerCrop004
  * @tc.desc: LayerCrop test when isInFixedRotation_ is false
  * @tc.type: FUNC
@@ -750,7 +750,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, LayerCrop004, TestSize.Level2)
     EXPECT_EQ(screenInfo.width, 0);
 }
 
-/*
+/**
  * @tc.name: LayerRotateTest
  * @tc.desc: Verify function LayerRotate
  * @tc.type: FUNC
@@ -775,7 +775,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, LayerRotateTest, Function | SmallTest | Level2
     EXPECT_EQ(screenInfo.width, 0);
 }
 
-/*
+/**
  * @tc.name: SrcRectRotateTransformTest
  * @tc.desc: Verify function SrcRectRotateTransform
  * @tc.type: FUNC
@@ -811,7 +811,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, SrcRectRotateTransformTest, Function | SmallTe
     ASSERT_EQ(newSrcRect, desiredSrcRect);
 }
 
-/*
+/**
  * @tc.name: UpdateRealSrcRectTest
  * @tc.desc: Verify function UpdateRealSrcRect
  * @tc.type: FUNC
@@ -831,7 +831,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, UpdateRealSrcRectTest, Function | SmallTest | 
     EXPECT_TRUE(node.GetRSSurfaceHandler()->buffer_.buffer);
 }
 
-/*
+/**
  * @tc.name: UpdateRealSrcRectTest002
  * @tc.desc: Test UpdateRealSrcRect when consumer is nullptr
  * @tc.type: FUNC
@@ -867,7 +867,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, UpdateRealSrcRectTest002, Function | SmallTest
     EXPECT_TRUE(node.GetRSSurfaceHandler()->buffer_.buffer);
 }
 
-/*
+/**
  * @tc.name: GetConsumerTransformTest
  * @tc.desc: Verify function GetConsumerTransform
  * @tc.type: FUNC
@@ -884,7 +884,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, GetConsumerTransformTest, Function | SmallTest
     ASSERT_EQ(consumerTransform, GRAPHIC_ROTATE_NONE);
 }
 
-/*
+/**
  * @tc.name: GetMatrix_001
  * @tc.desc: test GetMatrix with nullptr Node
  * @tc.type: FUNC
@@ -897,7 +897,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, GetMatrix_001, TestSize.Level2)
     ASSERT_EQ(RSUniHwcComputeUtil::GetMatrix(node), std::nullopt);
 }
 
-/*
+/**
  * @tc.name: GetMatrix_002
  * @tc.desc: test GetMatrix with boundsGeo_
  * @tc.type: FUNC
@@ -911,7 +911,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, GetMatrix_002, TestSize.Level2)
     ASSERT_EQ(RSUniHwcComputeUtil::GetMatrix(node), node->renderProperties_.boundsGeo_->GetMatrix());
 }
 
-/*
+/**
  * @tc.name: GetMatrix_003
  * @tc.desc: test GetMatrix sandbox hasValue and parent is nullptr
  * @tc.type: FUNC
@@ -927,7 +927,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, GetMatrix_003, TestSize.Level2)
     ASSERT_EQ(RSUniHwcComputeUtil::GetMatrix(node), std::nullopt);
 }
 
-/*
+/**
  * @tc.name: GetMatrix_004
  * @tc.desc: test GetMatrix sandbox hasvalue and parent has geo
  * @tc.type: FUNC
@@ -951,7 +951,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, GetMatrix_004, TestSize.Level2)
     ASSERT_EQ(RSUniHwcComputeUtil::GetMatrix(node), assertResult);
 }
 
-/*
+/**
  * @tc.name: GetLayerTransformTest
  * @tc.desc: Verify function GetLayerTransform
  * @tc.type: FUNC
@@ -969,7 +969,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, GetLayerTransformTest, Function | SmallTest | 
     EXPECT_TRUE(type == GraphicTransformType::GRAPHIC_ROTATE_NONE);
 }
 
-/*
+/**
  * @tc.name: GetLayerTransformTest002
  * @tc.desc: Test GetLayerTransform when consumer and buffer is not nullptr
  * @tc.type: FUNC
@@ -991,7 +991,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, GetLayerTransformTest002, TestSize.Level2)
     EXPECT_TRUE(type == GraphicTransformType::GRAPHIC_ROTATE_NONE);
 }
 
-/*
+/**
  * @tc.name: FixedRotationTransformTest001
  * @tc.desc: Test GetLayerTransform when consumer and buffer is not nullptr
  * @tc.type: FUNC
@@ -1015,7 +1015,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, FixedRotationTransformTest001, TestSize.Level2
     ASSERT_EQ(type1, type2);
 }
 
-/*
+/**
  * @tc.name: FixedRotationTransformTest002
  * @tc.desc: Test GetLayerTransform when consumer and buffer is not nullptr
  * @tc.type: FUNC
@@ -1038,7 +1038,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, FixedRotationTransformTest002, TestSize.Level2
     ASSERT_NE(type1, type2);
 }
 
-/*
+/**
  * @tc.name: UpdateHwcNodeProperty_001
  * @tc.desc: Test UpdateHwcNodeProperty
  * @tc.type: FUNC
@@ -1099,7 +1099,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, UpdateHwcNodeProperty_001, Function | SmallTes
     ASSERT_TRUE(surfaceNode->IsHardwareEnabledType());
 }
 
-/*
+/**
  * @tc.name: HasNonZRotationTransform_001
  * @tc.desc:
  * @tc.type: FUNC
@@ -1114,7 +1114,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, HasNonZRotationTransform_001, Function | Small
     ASSERT_FALSE(hasNonZRotationTransform);
 }
 
-/*
+/**
  * @tc.name: HasNonZRotationTransform_002
  * @tc.desc: test HasNonZRotationTransform with ScaleX and ScaleY have same sign
  * @tc.type: FUNC
@@ -1129,7 +1129,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, HasNonZRotationTransform_002, Function | Small
     ASSERT_FALSE(hasNonZRotationTransform);
 }
 
-/*
+/**
  * @tc.name: HasNonZRotationTransform_003
  * @tc.desc: Test HasNonZRotationTransform when ScaleX and ScaleY have different sign
  * @tc.type: FUNC
@@ -1172,10 +1172,10 @@ HWTEST_F(RSUniHwcComputeUtilTest, IntersectRect_002, Function | SmallTest | Leve
     Drawing::Rect rectf1(1.0f, 2.0f, 3.0f, 4.0f);
     Drawing::Rect rectf2(1.0f, 2.0f, 3.0f, 5.0f);
     RSUniHwcComputeUtil::IntersectRect(rectf1, rectf2);
-    EXPECT_EQ(1.0f, rectf2.GetLeft());
-    EXPECT_EQ(2.0f, rectf2.GetTop());
-    EXPECT_EQ(3.0f, rectf2.GetRight());
-    EXPECT_EQ(4.0f, rectf2.GetBottom());
+    EXPECT_EQ(1.0f, rectf1.GetLeft());
+    EXPECT_EQ(2.0f, rectf1.GetTop());
+    EXPECT_EQ(3.0f, rectf1.GetRight());
+    EXPECT_EQ(4.0f, rectf1.GetBottom());
 }
 
 /**
@@ -1254,7 +1254,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, IS_ANY_NULLPTR_002, Function | SmallTest | Lev
     char* ptr2 = nullptr;
     float* ptr3 = new float;
     auto result = RSUniHwcComputeUtil::IS_ANY_NULLPTR(ptr1, ptr2, ptr3);
-    EXPECT_FALSE(result);
+    EXPECT_TRUE(result);
     delete ptr1;
     delete ptr2;
     delete ptr3;
@@ -1303,7 +1303,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, IS_ANY_NULLPTR_004, Function | SmallTest | Lev
     ptr2 = nullptr;
 }
 
-/*
+/**
  * @tc.name: IsBlendNeedFilter_001
  * @tc.desc: Test IsBlendNeedFilter
  * @tc.type: FUNC
@@ -1321,7 +1321,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, IsBlendNeedFilter_001, Function | SmallTest | 
     EXPECT_TRUE(RSUniHwcComputeUtil::IsBlendNeedFilter(node));
 }
 
-/*
+/**
  * @tc.name: IsBlendNeedBackground_001
  * @tc.desc: Test IsBlendNeedBackground
  * @tc.type: FUNC
@@ -1339,7 +1339,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, IsBlendNeedBackground_001, Function | SmallTes
     EXPECT_TRUE(RSUniHwcComputeUtil::IsBlendNeedBackground(node));
 }
 
-/*
+/**
  * @tc.name: IsBlendNeedChildNode_001
  * @tc.desc: Test IsBlendNeedChildNode
  * @tc.type: FUNC
@@ -1354,7 +1354,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, IsBlendNeedChildNode_001, Function | SmallTest
     EXPECT_TRUE(RSUniHwcComputeUtil::IsBlendNeedChildNode(node));
 }
 
-/*
+/**
  * @tc.name: IsForegroundColorStrategyValid_001
  * @tc.desc: Test IsForegroundColorStrategyValid
  * @tc.type: FUNC
@@ -1368,7 +1368,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, IsForegroundColorStrategyValid_001, Function |
     EXPECT_FALSE(result);
 }
 
-/*
+/**
  * @tc.name: IsForegroundColorStrategyValid_002
  * @tc.desc: Test IsForegroundColorStrategyValid
  * @tc.type: FUNC
@@ -1388,7 +1388,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, IsForegroundColorStrategyValid_002, Function |
     EXPECT_TRUE(result);
 }
 
-/*
+/**
  * @tc.name: IsDangerousBlendMode_001
  * @tc.desc: Test IsDangerousBlendMode
  * @tc.type: FUNC
@@ -1401,7 +1401,7 @@ HWTEST_F(RSUniHwcComputeUtilTest, IsDangerousBlendMode_001, Function | SmallTest
     EXPECT_TRUE(RSUniHwcComputeUtil::IsDangerousBlendMode(1, 1));
 }
 
-/*
+/**
  * @tc.name: GetFloatRotationDegreeFromMatrix_001
  * @tc.desc: Test GetFloatRotationDegreeFromMatrix
  * @tc.type: FUNC
@@ -1414,6 +1414,231 @@ HWTEST_F(RSUniHwcComputeUtilTest, GetFloatRotationDegreeFromMatrix_001, Function
 
     float result = RSUniHwcComputeUtil::GetFloatRotationDegreeFromMatrix(matrix);
     EXPECT_NEAR(result, -45.0f, 1e-6);
+}
+
+/**
+ * @tc.name: LayerScaleDownTest_001
+ * @tc.desc: Verify function LayerScaleDown
+ * @tc.type: FUNC
+ * @tc.require: issuesI9KRF1
+ */
+HWTEST_F(RSUniHwcComputeUtilTest, LayerScaleDownTest_001, TestSize.Level1)
+{
+    RSUniHwcComputeUtil rsUniHwcComputeUtil;
+    auto nodesTest1 = std::make_shared<RSSurfaceRenderNode>(0);
+    ASSERT_NE(nodesTest1, nullptr);
+    nodesTest1->GetRSSurfaceHandler()->buffer_.buffer = nullptr;
+    rsUniHwcComputeUtil.LayerScaleDown(*nodesTest1);
+
+    auto nodesTest2 = std::make_shared<RSSurfaceRenderNode>(1);
+    ASSERT_NE(nodesTest2, nullptr);
+    nodesTest2->GetRSSurfaceHandler()->buffer_.buffer = OHOS::SurfaceBuffer::Create();
+    nodesTest2->GetRSSurfaceHandler()->consumer_ = nullptr;
+    rsUniHwcComputeUtil.LayerScaleDown(*nodesTest2);
+}
+
+/**
+ * @tc.name: LayerScaleDownTest_002
+ * @tc.desc: LayerScaleDown test when buffer is nullptr
+ * @tc.type: FUNC
+ * @tc.require: issueIAJBBO
+ */
+HWTEST_F(RSUniHwcComputeUtilTest, LayerScaleDownTest_002, TestSize.Level2)
+{
+    RSUniHwcComputeUtil rsUniHwcComputeUtil;
+    auto rsSurfaceRenderNode = RSTestUtil::CreateSurfaceNode();
+    ASSERT_NE(rsSurfaceRenderNode, nullptr);
+    RSSurfaceRenderNode& node = static_cast<RSSurfaceRenderNode&>(*(rsSurfaceRenderNode.get()));
+
+    auto srcRect = node.GetSrcRect();
+    srcRect.width_ = 100;
+    srcRect.height_ = 100;
+    node.SetSrcRect(srcRect);
+    auto dstRect = node.GetDstRect();
+    dstRect.width_ = 200;
+    dstRect.height_ = 200;
+    node.SetDstRect(dstRect);
+    int32_t retWidth = dstRect.width_;
+    int32_t retHeight = dstRect.height_;
+    rsUniHwcComputeUtil.LayerScaleDown(node);
+    ASSERT_EQ(node.GetDstRect().width_, retWidth);
+    ASSERT_EQ(node.GetDstRect().height_, retHeight);
+}
+
+/**
+ * @tc.name: LayerScaleDownTest_003
+ * @tc.desc: LayerScaleDown test when src < dst
+ * @tc.type: FUNC
+ * @tc.require: issueIAJBBO
+ */
+HWTEST_F(RSUniHwcComputeUtilTest, LayerScaleDownTest_003, TestSize.Level2)
+{
+    RSUniHwcComputeUtil rsUniHwcComputeUtil;
+    auto rsSurfaceRenderNode = RSTestUtil::CreateSurfaceNodeWithBuffer();
+    ASSERT_NE(rsSurfaceRenderNode, nullptr);
+    RSSurfaceRenderNode& node = static_cast<RSSurfaceRenderNode&>(*(rsSurfaceRenderNode.get()));
+    auto srcRect = node.GetSrcRect();
+    srcRect.width_ = 100;
+    srcRect.height_ = 200;
+    node.SetSrcRect(srcRect);
+    auto dstRect = node.GetDstRect();
+    dstRect.width_ = 300;
+    dstRect.height_ = 400;
+    node.SetDstRect(dstRect);
+    int32_t retHeight = dstRect.height_ * srcRect.width_ / dstRect.width_;
+    rsUniHwcComputeUtil.LayerScaleDown(node);
+    ASSERT_EQ(node.GetSrcRect().height_, retHeight);
+}
+
+/**
+ * @tc.name: LayerScaleDownTest_004
+ * @tc.desc: LayerScaleDown test when src > dst
+ * @tc.type: FUNC
+ * @tc.require: issueIAJBBO
+ */
+HWTEST_F(RSUniHwcComputeUtilTest, LayerScaleDownTest_004, TestSize.Level2)
+{
+    RSUniHwcComputeUtil rsUniHwcComputeUtil;
+    auto rsSurfaceRenderNode = RSTestUtil::CreateSurfaceNodeWithBuffer();
+    ASSERT_NE(rsSurfaceRenderNode, nullptr);
+    RSSurfaceRenderNode& node = static_cast<RSSurfaceRenderNode&>(*(rsSurfaceRenderNode.get()));
+    auto srcRect = node.GetSrcRect();
+    srcRect.width_ = 400;
+    srcRect.height_ = 600;
+    node.SetSrcRect(srcRect);
+    auto dstRect = node.GetDstRect();
+    dstRect.width_ = 100;
+    dstRect.height_ = 200;
+    node.SetDstRect(dstRect);
+    int32_t retWidth = srcRect.height_ * dstRect.width_ / dstRect.height_;
+    rsUniHwcComputeUtil.LayerScaleDown(node);
+    ASSERT_EQ(node.GetSrcRect().width_, retWidth);
+}
+
+/**
+ * @tc.name: LayerScaleFitTest_001
+ * @tc.desc: LayerScaleFit test when surface is nullptr
+ * @tc.type: FUNC
+ * @tc.require: issueIAKA4Y
+ */
+HWTEST_F(RSUniHwcComputeUtilTest, LayerScaleFitTest_001, TestSize.Level2)
+{
+    RSUniHwcComputeUtil rsUniHwcComputeUtil;
+    auto rsSurfaceRenderNode = RSTestUtil::CreateSurfaceNode();
+    ASSERT_NE(rsSurfaceRenderNode, nullptr);
+    RSSurfaceRenderNode& node = static_cast<RSSurfaceRenderNode&>(*(rsSurfaceRenderNode.get()));
+    node.GetRSSurfaceHandler()->consumer_ = nullptr;
+
+    rsUniHwcComputeUtil.LayerScaleFit(node);
+}
+
+/**
+ * @tc.name: LayerScaleFitTest_002
+ * @tc.desc: LayerScaleFit test when buffer is nullptr
+ * @tc.type: FUNC
+ * @tc.require: issueIAJBBO
+ */
+HWTEST_F(RSUniHwcComputeUtilTest, LayerScaleFitTest_002, TestSize.Level2)
+{
+    RSUniHwcComputeUtil rsUniHwcComputeUtil;
+    auto rsSurfaceRenderNode = RSTestUtil::CreateSurfaceNode();
+    ASSERT_NE(rsSurfaceRenderNode, nullptr);
+    RSSurfaceRenderNode& node = static_cast<RSSurfaceRenderNode&>(*(rsSurfaceRenderNode.get()));
+
+    auto srcRect = node.GetSrcRect();
+    srcRect.width_ = 100;
+    srcRect.height_ = 100;
+    node.SetSrcRect(srcRect);
+    auto dstRect = node.GetDstRect();
+    dstRect.width_ = 200;
+    dstRect.height_ = 200;
+    node.SetDstRect(dstRect);
+    int32_t retWidth = dstRect.width_;
+    int32_t retHeight = dstRect.height_;
+    rsUniHwcComputeUtil.LayerScaleFit(node);
+    ASSERT_EQ(node.GetDstRect().width_, retWidth);
+    ASSERT_EQ(node.GetDstRect().height_, retHeight);
+}
+
+/**
+ * @tc.name: LayerScaleFitTest_003
+ * @tc.desc: LayerScaleFit test
+ * @tc.type: FUNC
+ * @tc.require: issueI9SDDH
+ */
+HWTEST_F(RSUniHwcComputeUtilTest, LayerScaleFitTest_003, TestSize.Level2)
+{
+    RSUniHwcComputeUtil rsUniHwcComputeUtil;
+    auto rsSurfaceRenderNode = RSTestUtil::CreateSurfaceNodeWithBuffer();
+    ASSERT_NE(rsSurfaceRenderNode, nullptr);
+    RSSurfaceRenderNode& node = static_cast<RSSurfaceRenderNode&>(*(rsSurfaceRenderNode.get()));
+    auto srcRect = node.GetSrcRect();
+    srcRect.width_ = 100;
+    srcRect.height_ = 100;
+    node.SetSrcRect(srcRect);
+    auto dstRect = node.GetDstRect();
+    dstRect.width_ = 200;
+    dstRect.height_ = 200;
+    node.SetDstRect(dstRect);
+    int32_t retWidth = dstRect.width_;
+    int32_t retHeight = dstRect.height_;
+    rsUniHwcComputeUtil.LayerScaleFit(node);
+    ASSERT_EQ(node.GetDstRect().width_, retWidth);
+    ASSERT_EQ(node.GetDstRect().height_, retHeight);
+}
+
+/**
+ * @tc.name: LayerScaleFitTest_004
+ * @tc.desc: LayerScaleFit test
+ * @tc.type: FUNC
+ * @tc.require: issueI9SDDH
+ */
+HWTEST_F(RSUniHwcComputeUtilTest, LayerScaleFitTest_004, TestSize.Level2)
+{
+    RSUniHwcComputeUtil rsUniHwcComputeUtil;
+    auto rsSurfaceRenderNode = RSTestUtil::CreateSurfaceNodeWithBuffer();
+    ASSERT_NE(rsSurfaceRenderNode, nullptr);
+    RSSurfaceRenderNode& node = static_cast<RSSurfaceRenderNode&>(*(rsSurfaceRenderNode.get()));
+    auto srcRect = node.GetSrcRect();
+    srcRect.width_ = 100;
+    srcRect.height_ = 200;
+    node.SetSrcRect(srcRect);
+    auto dstRect = node.GetDstRect();
+    dstRect.width_ = 300;
+    dstRect.height_ = 400;
+    node.SetDstRect(dstRect);
+    int32_t retWidth = srcRect.width_ * dstRect.height_ / srcRect.height_;
+    int32_t retHeight = dstRect.height_;
+    rsUniHwcComputeUtil.LayerScaleFit(node);
+    ASSERT_EQ(node.GetDstRect().width_, retWidth);
+    ASSERT_EQ(node.GetDstRect().height_, retHeight);
+}
+
+/**
+ * @tc.name: LayerScaleFitTest_005
+ * @tc.desc: LayerScaleFit test
+ * @tc.type: FUNC
+ * @tc.require: issueI9SDDH
+ */
+HWTEST_F(RSUniHwcComputeUtilTest, LayerScaleFitTest_005, TestSize.Level2)
+{
+    RSUniHwcComputeUtil rsUniHwcComputeUtil;
+    auto rsSurfaceRenderNode = RSTestUtil::CreateSurfaceNodeWithBuffer();
+    ASSERT_NE(rsSurfaceRenderNode, nullptr);
+    RSSurfaceRenderNode& node = static_cast<RSSurfaceRenderNode&>(*(rsSurfaceRenderNode.get()));
+    auto srcRect = node.GetSrcRect();
+    srcRect.width_ = 400;
+    srcRect.height_ = 600;
+    node.SetSrcRect(srcRect);
+    auto dstRect = node.GetDstRect();
+    dstRect.width_ = 100;
+    dstRect.height_ = 200;
+    node.SetDstRect(dstRect);
+    int32_t retWidth = dstRect.width_;
+    int32_t retHeight = srcRect.height_ * dstRect.width_ / srcRect.width_;
+    rsUniHwcComputeUtil.LayerScaleFit(node);
+    ASSERT_EQ(node.GetDstRect().width_, retWidth);
+    ASSERT_EQ(node.GetDstRect().height_, retHeight);
 }
 
 } // namespace OHOS::Rosen

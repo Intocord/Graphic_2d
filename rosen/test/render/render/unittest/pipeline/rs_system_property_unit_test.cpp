@@ -276,6 +276,39 @@ HWTEST_F(RSSystemPropertyUnitTest, GetHardwareComposerEnabled, TestSize.Level1)
 }
 
 /**
+ * @tc.name: GetDoDirectCompositionEnabled
+ * @tc.desc: GetDoDirectCompositionEnabled Test
+ * @tc.type:FUNC
+ * @tc.require: issueI9JZWC
+ */
+HWTEST_F(RSSystemPropertyUnitTest, GetDoDirectCompositionEnabled, TestSize.Level1)
+{
+    ASSERT_FALSE(RSSystemProperties::GetDoDirectCompositionEnabled());
+}
+
+/**
+ * @tc.name: GetDumpRsTreeDetailEnabled
+ * @tc.desc: GetDumpRsTreeDetailEnabled Test
+ * @tc.type:FUNC
+ * @tc.require: issueI9JZWC
+ */
+HWTEST_F(RSSystemPropertyUnitTest, GetDumpRsTreeDetailEnabled, TestSize.Level1)
+{
+    ASSERT_FALSE(RSSystemProperties::GetDumpRsTreeDetailEnabled());
+}
+
+/**
+ * @tc.name: GetHwcRenderFitWhitelistEnabled
+ * @tc.desc: GetHwcRenderFitWhitelistEnabled Test
+ * @tc.type:FUNC
+ * @tc.require: issueI9JZWC
+ */
+HWTEST_F(RSSystemPropertyUnitTest, GetHwcRenderFitWhitelistEnabled, TestSize.Level1)
+{
+    ASSERT_FALSE(RSSystemProperties::GetHwcRenderFitWhitelistEnabled());
+}
+
+/**
  * @tc.name: GetHwcRegionDfxEnabled
  * @tc.desc: GetHwcRegionDfxEnabled Test
  * @tc.type:FUNC

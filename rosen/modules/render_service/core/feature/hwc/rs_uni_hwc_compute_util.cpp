@@ -452,6 +452,175 @@ void RSUniHwcComputeUtil::UpdateHwcNodeByScalingMode(RSSurfaceRenderNode& node, 
     node.SetSrcRect({newSrcRect.GetLeft(), newSrcRect.GetTop(), newSrcRect.GetWidth(), newSrcRect.GetHeight()});
 }
 
+void RSUniHwcComputeUtil::DealWithScalingModeOldVersion(RSSurfaceRenderNode& node, const ScreenInfo& screenInfo)
+{
+    const auto& buffer = node.GetRSSurfaceHandler()->GetBuffer();
+    const auto& surface = node.GetRSSurfaceHandler()->GetConsumer();
+    if (surface == nullptr || buffer == nullptr) {
+        RS_LOGE("surface or buffer is nullptr");
+        return;
+    }
+    node.SetIsOutOfScreen(false);
+    ScalingMode scalingMode = buffer->GetSurfaceBufferScalingMode();
+    if (scalingMode == ScalingMode::SCALING_MODE_SCALE_CROP) {
+        LayerScaleDown(node);
+    } else if (scalingMode == ScalingMode::SCALING_MODE_SCALE_FIT) {
+        // For scale fit, when aspect ratios of buffer and bounds of node are "dramatically" different,
+        // moving node out of screen causes unexpected dstRect cropping problem. Disable HWC if this happens
+        float bufferAspectRatio = buffer->GetSurfaceBufferHeight() == 0 ? 0.f :
+            static_cast<float>(buffer->GetSurfaceBufferWidth()) / static_cast<float>(buffer->GetSurfaceBufferHeight());
+        float boundsAspectRatio = ROSEN_EQ(node.GetRenderProperties().GetBoundsHeight(), 0.f, 1e-6f) ? 0.f :
+            node.GetRenderProperties().GetBoundsWidth() / node.GetRenderProperties().GetBoundsHeight();
+        // Aspect ratios should be "dramatically" different
+        if (!ROSEN_EQ(bufferAspectRatio, boundsAspectRatio, 5e-3f)) {
+            Drawing::Rect bounds = Drawing::Rect(
+                0, 0, node.GetRenderProperties().GetBoundsWidth(), node.GetRenderProperties().GetBoundsHeight());
+            Drawing::Rect absBoundsRect;
+            node.GetTotalMatrix().MapRect(absBoundsRect, bounds);
+            // Detect if node is out of screen by testing bounds
+            if (absBoundsRect.GetLeft() < 0 || absBoundsRect.GetTop() < 0 ||
+                absBoundsRect.GetLeft() + absBoundsRect.GetWidth() > screenInfo.width ||
+                absBoundsRect.GetTop() + absBoundsRect.GetHeight() > screenInfo.height) {
+                node.SetHardwareForcedDisabledState(true);
+                node.SetIsOutOfScreen(true);
+                RS_OPTIONAL_TRACE_NAME_FMT("hwc debug: name %s id %llu disabled by scale fit bounds out of screen. "
+                    "bounds: %s, screenWidth: %u, screenHeight: %u bufferAspectRatio: %f, boundsAspectRatio: %f",
+                    node.GetName().c_str(), node.GetId(), absBoundsRect.ToString().c_str(), screenInfo.width,
+                    screenInfo.height, bufferAspectRatio, boundsAspectRatio);
+            }
+        }
+
+        int degree = RSUniRenderUtil::GetRotationDegreeFromMatrix(
+            node.GetRenderProperties().GetBoundsGeometry()->GetAbsMatrix());
+        if (degree % RS_ROTATION_90 == 0) {
+            LayerScaleFit(node);
+        }
+    }
+}
+
+void RSUniHwcComputeUtil::LayerScaleDown(RSSurfaceRenderNode& node)
+{
+    const auto& buffer = node.GetRSSurfaceHandler()->GetBuffer();
+    const auto& surface = node.GetRSSurfaceHandler()->GetConsumer();
+    if (buffer == nullptr || surface == nullptr) {
+        return;
+    }
+    constexpr uint32_t FLAT_ANGLE = 180;
+    auto dstRect = node.GetDstRect();
+    auto srcRect = node.GetSrcRect();
+
+    uint32_t newWidth = static_cast<uint32_t>(srcRect.width_);
+    uint32_t newHeight = static_cast<uint32_t>(srcRect.height_);
+    uint32_t dstWidth = static_cast<uint32_t>(dstRect.width_);
+    uint32_t dstHeight = static_cast<uint32_t>(dstRect.height_);
+    if (newWidth == 0 || newHeight == 0 || dstWidth == 0 || dstHeight == 0) {
+        return;
+    }
+
+    // If surfaceRotation is not a multiple of 180, need to change the correspondence between width & height.
+    // ScreenRotation has been processed in SetLayerSize, and do not change the width & height correspondence.
+    int surfaceRotation = RSUniRenderUtil::GetRotationFromMatrix(node.GetTotalMatrix()) +
+                          RSBaseRenderUtil::RotateEnumToInt(RSBaseRenderUtil::GetRotateTransform(
+                              RSBaseRenderUtil::GetSurfaceBufferTransformType(surface, buffer)));
+    if (surfaceRotation % FLAT_ANGLE != 0) {
+        std::swap(dstWidth, dstHeight);
+    }
+
+    uint32_t newWidthDstHeight = newWidth * dstHeight;
+    uint32_t newHeightDstWidth = newHeight * dstWidth;
+
+    if (newWidthDstHeight > newHeightDstWidth) {
+        // too wide
+        newWidth = dstWidth * newHeight / dstHeight;
+    } else if (newWidthDstHeight < newHeightDstWidth) {
+        // too tall
+        newHeight = dstHeight * newWidth / dstWidth;
+    } else {
+        return;
+    }
+
+    uint32_t currentWidth = static_cast<uint32_t>(srcRect.width_);
+    uint32_t currentHeight = static_cast<uint32_t>(srcRect.height_);
+
+    if (newWidth < currentWidth) {
+        // the crop is too wide
+        uint32_t dw = currentWidth - newWidth;
+        auto halfdw = dw / 2;
+        srcRect.left_ += static_cast<int32_t>(halfdw);
+        srcRect.width_ = static_cast<int32_t>(newWidth);
+    } else {
+        // thr crop is too tall
+        uint32_t dh = currentHeight - newHeight;
+        auto halfdh = dh / 2;
+        srcRect.top_ += static_cast<int32_t>(halfdh);
+        srcRect.height_ = static_cast<int32_t>(newHeight);
+    }
+    node.SetSrcRect(srcRect);
+}
+
+void RSUniHwcComputeUtil::LayerScaleFit(RSSurfaceRenderNode& node)
+{
+    const auto& buffer = node.GetRSSurfaceHandler()->GetBuffer();
+    const auto& surface = node.GetRSSurfaceHandler()->GetConsumer();
+    if (buffer == nullptr || surface == nullptr) {
+        return;
+    }
+    constexpr uint32_t FLAT_ANGLE = 180;
+    auto dstRect = node.GetDstRect();
+    auto srcRect = node.GetSrcRect();
+
+    // If surfaceRotation is not a multiple of 180, need to change the correspondence between width & height.
+    // ScreenRotation has been processed in SetLayerSize, and do not change the width & height correspondence.
+    int surfaceRotation =
+        RSUniRenderUtil::GetRotationFromMatrix(node.GetRenderProperties().GetBoundsGeometry()->GetAbsMatrix()) +
+        RSBaseRenderUtil::RotateEnumToInt(
+            RSBaseRenderUtil::GetRotateTransform(RSBaseRenderUtil::GetSurfaceBufferTransformType(surface, buffer)));
+    if (surfaceRotation % FLAT_ANGLE != 0) {
+        std::swap(srcRect.width_, srcRect.height_);
+    }
+
+    uint32_t newWidth = static_cast<uint32_t>(srcRect.width_);
+    uint32_t newHeight = static_cast<uint32_t>(srcRect.height_);
+    uint32_t dstWidth = static_cast<uint32_t>(dstRect.width_);
+    uint32_t dstHeight = static_cast<uint32_t>(dstRect.height_);
+
+    if (newWidth == 0 || newHeight == 0 || dstWidth == 0 || dstHeight == 0) {
+        return;
+    }
+
+    uint32_t newWidthDstHeight = newWidth * dstHeight;
+    uint32_t newHeightDstWidth = newHeight * dstWidth;
+
+    if (newWidthDstHeight > newHeightDstWidth) {
+        newHeight = newHeight * dstWidth / newWidth;
+        newWidth = dstWidth;
+    } else if (newWidthDstHeight < newHeightDstWidth) {
+        newWidth = newWidth * dstHeight / newHeight;
+        newHeight = dstHeight;
+    } else {
+        newHeight = dstHeight;
+        newWidth = dstWidth;
+    }
+
+    if (newWidth < dstWidth) {
+        uint32_t dw = dstWidth - newWidth;
+        auto halfdw = dw / 2;
+        dstRect.left_ += static_cast<int32_t>(halfdw);
+    } else if (newHeight < dstHeight) {
+        uint32_t dh = dstHeight - newHeight;
+        auto halfdh = dh / 2;
+        dstRect.top_ += static_cast<int32_t>(halfdh);
+    }
+    dstRect.height_ = static_cast<int32_t>(newHeight);
+    dstRect.width_ = static_cast<int32_t>(newWidth);
+    node.SetDstRect(dstRect);
+
+    RS_LOGD("RsDebug RSUniHwcComputeUtil::LayerScaleFit layer has been scalefit dst[%{public}d %{public}d"
+        " %{public}d %{public}d] src[%{public}d %{public}d %{public}d %{public}d]",
+        dstRect.left_, dstRect.top_, dstRect.width_, dstRect.height_, srcRect.left_,
+        srcRect.top_, srcRect.width_, srcRect.height_);
+}
+
 RectI RSUniHwcComputeUtil::SrcRectRotateTransform(const SurfaceBuffer& buffer,
     const GraphicTransformType bufferRotateTransformType, const RectI& newSrcRect)
 {

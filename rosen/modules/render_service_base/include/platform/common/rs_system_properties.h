@@ -208,6 +208,7 @@ public:
     static bool GetHardwareComposerEnabled();
     static bool GetDoDirectCompositionEnabled();
     static bool GetDumpRsTreeDetailEnabled();
+    static bool GetHwcRenderFitWhitelistEnabled();
     static bool GetHardwareComposerEnabledForMirrorMode();
     static bool GetHwcRegionDfxEnabled();
     static bool GetDrawMirrorCacheImageEnabled();
