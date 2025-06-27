@@ -57,6 +57,7 @@ void RSRenderServiceVisitor::ProcessChildren(RSRenderNode& node)
 
 void RSRenderServiceVisitor::PrepareDisplayRenderNode(RSDisplayRenderNode& node)
 {
+    RS_LOGE("1");
     isSecurityDisplay_ = node.GetSecurityDisplay();
     currentVisitDisplay_ = node.GetScreenId();
     displayHasSecSurface_.emplace(currentVisitDisplay_, false);
