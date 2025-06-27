@@ -363,12 +363,6 @@ std::shared_ptr<Drawing::Image> RSEglImageManager::CreateImageFromBuffer(
     Drawing::TextureInfo externalTextureInfo;
     externalTextureInfo.SetWidth(buffer->GetSurfaceBufferWidth());
     externalTextureInfo.SetHeight(buffer->GetSurfaceBufferHeight());
-
-#ifndef ROSEN_EMULATOR
-    auto surfaceOrigin = Drawing::TextureOrigin::TOP_LEFT;
-#else
-    auto surfaceOrigin = Drawing::TextureOrigin::BOTTOM_LEFT;
-#endif
     externalTextureInfo.SetIsMipMapped(false);
     externalTextureInfo.SetTarget(GL_TEXTURE_EXTERNAL_OES);
     externalTextureInfo.SetID(eglTextureId);
@@ -381,7 +375,7 @@ std::shared_ptr<Drawing::Image> RSEglImageManager::CreateImageFromBuffer(
     }
     externalTextureInfo.SetFormat(glType);
     if (!image->BuildFromTexture(*canvas.GetGPUContext(), externalTextureInfo,
-        surfaceOrigin, bitmapFormat, drawingColorSpace)) {
+        Drawing::TextureOrigin::TOP_LEFT, bitmapFormat, drawingColorSpace)) {
         RS_LOGE("RSEglImageManager::CreateEglImageFromBuffer image BuildFromTexture failed");
         return nullptr;
     }
