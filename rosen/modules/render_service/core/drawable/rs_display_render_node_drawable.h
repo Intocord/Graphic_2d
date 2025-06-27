@@ -213,8 +213,8 @@ private:
     
     // hpae offline
     void CheckAndPostAsyncProcessOfflineTask();
-    bool ProcessOfflineSurfaceDrawable(std::shared_ptr<RSProcessor>& processor,
-        RSSurfaceRenderNodeDrawable& surfaceDrawable, bool async);
+    bool ProcessOfflineSurfaceDrawable(const std::shared_ptr<RSProcessor>& processor,
+        std::shared_ptr<RSSurfaceRenderNodeDrawable>& surfaceDrawable, bool async);
 
     using Registrar = RenderNodeDrawableRegistrar<RSRenderNodeType::DISPLAY_NODE, OnGenerate>;
     static Registrar instance_;
