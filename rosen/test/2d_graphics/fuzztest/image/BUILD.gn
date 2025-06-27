@@ -22,5 +22,7 @@ group("fuzztest") {
     "picture_fuzzer:fuzztest",
     "pixmap_fuzzer:fuzztest",
     "yuvinfo_fuzzer:fuzztest",
+    "gpucontext_fuzzer:fuzztest",
+    "surface_fuzzer:fuzztest",
   ]
 }

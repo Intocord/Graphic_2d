@@ -33,5 +33,6 @@ group("fuzztest") {
     "textblob_fuzzer:fuzztest",
     "textblobbuilder_fuzzer:fuzztest",
     "typeface_fuzzer:fuzztest",
+    "staticFactory_fuzzer:fuzztest",
   ]
 }
