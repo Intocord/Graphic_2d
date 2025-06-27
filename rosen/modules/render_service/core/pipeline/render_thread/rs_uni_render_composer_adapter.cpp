@@ -45,6 +45,8 @@ constexpr uint32_t FLAT_ANGLE = 180;
 constexpr int32_t DEFAULT_BRIGHTNESS = 500;
 constexpr float NO_RATIO = 1.0f;
 static const int GLOBAL_ALPHA_MAX = 255;
+static const RectI F_STATE_RECT = RectI{0, 1136, 2232, 2048};
+static const float ROTATING_SHAFT_BLACK = 128.0F;
 
 std::string RectVectorToString(const std::vector<GraphicIRect>& dirtyRects)
 {
@@ -1401,6 +1403,9 @@ LayerInfoPtr RSUniRenderComposerAdapter::CreateLayer(DrawableV2::RSDisplayRender
         return nullptr;
     }
     ComposeInfo info = BuildComposeInfo(displayDrawable, displayDrawable.GetDirtyRects());
+    if (RSBaseRenderUtil::ScreenFStateRect(screenInfo_)) {
+        info.srcRect.y = ROTATING_SHAFT_BLACK;
+    }
     RS_OPTIONAL_TRACE_NAME_FMT("CreateLayer displayDrawable dirty:%s zorder:%d bufferFormat:%d",
         RectVectorToString(info.dirtyRects).c_str(), info.zOrder, surfaceHandler->GetBuffer()->GetFormat());
     if (info.buffer) {
@@ -1450,6 +1455,9 @@ LayerInfoPtr RSUniRenderComposerAdapter::CreateLayer(RSDisplayRenderNode& node)
         dirtyRegions.emplace_back(dirtyManager->GetCurrentFrameDirtyRegion());
     }
     ComposeInfo info = BuildComposeInfo(*displayDrawable, dirtyRegions);
+    if (RSBaseRenderUtil::ScreenFStateRect(screenInfo_)) {
+        info.srcRect.y = ROTATING_SHAFT_BLACK;
+    }
     RS_OPTIONAL_TRACE_NAME_FMT("CreateLayer displayNode zorder:%d bufferFormat:%d", info.zOrder,
         surfaceHandler->GetBuffer()->GetFormat());
     if (info.buffer) {

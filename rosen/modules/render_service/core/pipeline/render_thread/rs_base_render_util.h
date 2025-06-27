@@ -200,6 +200,7 @@ public:
     static void DecAcquiredBufferCount();
     static pid_t GetLastSendingPid();
     static bool PortraitAngle(int angle);
+    static bool ScreenFStateRect(const ScreenInfo& screenInfo);
 
 private:
     static bool CreateYuvToRGBABitMap(sptr<OHOS::SurfaceBuffer> buffer, std::vector<uint8_t>& newBuffer,
@@ -210,6 +211,7 @@ private:
     static bool CreateBitmap(sptr<OHOS::SurfaceBuffer> buffer, Drawing::Bitmap& bitmap);
     static bool WriteToPng(const std::string &filename, const WriteToPngParam &param);
     static ScreenId GetScreenIdFromSurfaceRenderParams(RSSurfaceRenderParams* nodeParams);
+    static void GetParamsByScreenInfoActiveRect(const ScreenInfo& screenInfo, uint32_t& width, uint32_t& height);
 
     static bool enableClient;
 
