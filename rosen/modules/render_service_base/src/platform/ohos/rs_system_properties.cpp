@@ -1384,6 +1384,14 @@ bool RSSystemProperties::GetOptimizeHwcComposeAreaEnabled()
     return ConvertToInt(enable, 1) != 0;
 }
 
+bool RSSystemProperties::GetHpaeBlurUsingAAE()
+{
+    static CachedHandle g_Handle = CachedParameterCreate("rosen.graphic.hpae.blur.aee.enabled", "0");
+    int changed = 0;
+    const char *enable = CachedParameterGetChanged(g_Handle, &changed);
+    return ConvertToInt(enable, 1) != 0;
+}
+
 bool RSSystemProperties::GetWindowKeyFrameEnabled()
 {
     static CachedHandle g_Handle = CachedParameterCreate("rosen.graphic.windowkeyframe.enabled", "1");
@@ -1415,7 +1423,8 @@ bool RSSystemProperties::GetTextureExportDFXEnabled()
 
 bool RSSystemProperties::GetHybridRenderEnabled()
 {
-    return GetHybridRenderSystemEnabled() || GetHybridRenderCcmEnabled();
+    // isTypicalResidentProcess_ : currently typical resident process is not allowed to enable hybrid render.
+    return !isTypicalResidentProcess_ && (GetHybridRenderSystemEnabled() || GetHybridRenderCcmEnabled());
 }
 
 int32_t RSSystemProperties::GetHybridRenderCcmEnabled()
@@ -1500,6 +1509,11 @@ bool RSSystemProperties::GetHybridRenderHmsymbolEnabled()
     return hmsymbolEnabled;
 }
 
+void RSSystemProperties::SetTypicalResidentProcess(bool isTypicalResidentProcess)
+{
+    isTypicalResidentProcess_ = isTypicalResidentProcess;
+}
+
 int32_t RSSystemProperties::GetHybridRenderSwitch(ComponentEnableSwitch bitSeq)
 {
     static int isAccessToVulkanConfigFile = access(VULKAN_CONFIG_FILE_PATH, F_OK);
@@ -1507,8 +1521,9 @@ int32_t RSSystemProperties::GetHybridRenderSwitch(ComponentEnableSwitch bitSeq)
         ROSEN_LOGD("GetHybridRenderSwitch access to [%{public}s] is denied", VULKAN_CONFIG_FILE_PATH);
         return 0;
     }
-    static uint32_t hybridRenderFeatureSwitch = static_cast<uint32_t>(
-        std::atoll(system::GetParameter("const.graphics.hybridrenderfeatureswitch", "0x00").c_str()));
+    char* endPtr = nullptr;
+    static uint32_t hybridRenderFeatureSwitch =
+        std::strtoul(system::GetParameter("const.graphics.hybridrenderfeatureswitch", "0x00").c_str(), &endPtr, 16);
     static std::vector<int> hybridRenderSystemProperty(std::size(ComponentSwitchTable));
 
     if (bitSeq >= ComponentEnableSwitch::SWITCH_MAX) {
