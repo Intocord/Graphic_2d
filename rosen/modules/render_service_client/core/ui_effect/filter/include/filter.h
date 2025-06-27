@@ -35,6 +35,13 @@ public:
     {
         return filterParas_;
     }
+
+    Filter(const Filter& filter) {}
+
+    bool Marshalling(Parcel& parcel) const { return false; }
+
+    [[nodiscard]] static bool Unmarshalling(Parcel& parcel, std::shared_ptr<Filter>& val) { return false; }
+
 private:
     std::vector<std::shared_ptr<FilterPara>> filterParas_;
 };

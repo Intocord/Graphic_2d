@@ -33,6 +33,13 @@ public:
     {
         return visualEffectParas_;
     }
+
+    VisualEffect(const VisualEffect& visualEffect) {}
+
+    bool Marshalling(Parcel& parcel) const { return false; }
+
+    [[nodiscard]] static bool Unmarshalling(Parcel& parcel, std::shared_ptr<VisualEffect>& val) { return false; }
+    
 private:
     std::vector<std::shared_ptr<VisualEffectPara>> visualEffectParas_;
 };
