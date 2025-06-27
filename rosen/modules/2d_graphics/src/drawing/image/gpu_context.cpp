@@ -291,6 +291,11 @@ void GPUContext::FlushGpuMemoryInWaitQueue()
     impl_->FlushGpuMemoryInWaitQueue();
 }
 
+void GPUContext::HpsEffectSupport(std::vector<const char *>& extensionProperties)
+{
+    impl_->HpsEffectSupport(extensionProperties);
+}
+
 void GPUContext::SuppressGpuCacheBelowCertainRatio(const std::function<bool(void)>& nextFrameHasArrived)
 {
     impl_->SuppressGpuCacheBelowCertainRatio(nextFrameHasArrived);

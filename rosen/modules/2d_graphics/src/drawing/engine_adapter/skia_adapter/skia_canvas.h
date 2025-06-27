@@ -187,6 +187,9 @@ public:
 
     void SetGrContextToSkiaImage(SkiaImage* skiaImage);
 
+    bool DrawImageEffectHPS(const Image& image,
+        const std::vector<std::shared_ptr<Drawing::HpsEffectParameter>>& hpsEffectParams) override;
+
     bool DrawBlurImage(const Image& image, const Drawing::HpsBlurParameter& blurParams) override;
 
     std::array<int, 2> CalcHpsBluredImageDimension(const Drawing::HpsBlurParameter& blurParams) override;

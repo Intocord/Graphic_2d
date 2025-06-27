@@ -343,6 +343,8 @@ public:
         return impl_->DowncastingTo<T>();
     }
 
+    void HpsEffectSupport(std::vector<const char *>& extensionProperties);
+
     void RegisterPostFunc(const std::function<void(const std::function<void()>& task)>& func);
 
     /**

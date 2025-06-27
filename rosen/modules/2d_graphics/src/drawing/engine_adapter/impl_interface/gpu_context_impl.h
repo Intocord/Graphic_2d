@@ -36,7 +36,7 @@ namespace Drawing {
 using pid_t = int;
 using MemoryOverflowCalllback = std::function<void(pid_t, uint64_t, bool)>;
 struct GPUResourceTag;
-struct HpsBlurParameter;
+class HpsBlurParameter;
 class GPUContext;
 class GPUContextOptions;
 class GPUContextImpl : public BaseImpl {
@@ -115,6 +115,8 @@ public:
     virtual void RegisterPostFunc(const std::function<void(const std::function<void()>& task)>& func) = 0;
 
     virtual void VmaDefragment() = 0;
+
+    virtual void HpsEffectSupport(std::vector<const char *>& extensionProperties) = 0;
 
     virtual void BeginFrame() = 0;
 

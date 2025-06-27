@@ -17,11 +17,13 @@
 #define CORE_CANVAS_H
 
 #include <memory>
+#include <unordered_map>
 
 #include "common/rs_macros.h"
 #include "drawing/engine_adapter/impl_interface/core_canvas_impl.h"
 #include "utils/drawing_macros.h"
 #include "utils/rect.h"
+#include "drawing/draw/hps_effect_types.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -29,17 +31,6 @@ namespace Drawing {
 enum class SrcRectConstraint {
     STRICT_SRC_RECT_CONSTRAINT,
     FAST_SRC_RECT_CONSTRAINT,
-};
-
-struct HpsBlurParameter {
-    Rect src;
-    Rect dst;
-    scalar sigma { 1E-6 };
-    float saturation { 1.0 };
-    float brightness { 1.0 };
-    HpsBlurParameter(const Rect& s, const Rect& d, const scalar& sgm,
-        float satura, float bright)
-        : src(s), dst(d), sigma(sgm), saturation(satura), brightness(bright) {}
 };
 
 /**
@@ -749,6 +740,9 @@ public:
     }
 
     virtual void SetParallelRender(bool parallelEnable);
+
+    virtual bool DrawImageEffectHPS(const Image& image,
+        const std::vector<std::shared_ptr<Drawing::HpsEffectParameter>>& hpsEffectParams);
 
     virtual bool DrawBlurImage(const Image& image, const HpsBlurParameter& blurParams);
 

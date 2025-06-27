@@ -29,6 +29,7 @@
 #include "draw/OpListHandle.h"
 #include "image/bitmap.h"
 #include "image/image_info.h"
+#include "drawing/draw/hps_effect_types.h"
 #ifdef RS_ENABLE_GPU
 #include "image/gpu_context.h"
 #endif
@@ -57,7 +58,8 @@ class SaveLayerOps;
 enum class PointMode;
 struct Lattice;
 class Canvas;
-struct HpsBlurParameter;
+class HpsBlurParameter;
+class HpsEffectParameter;
 enum class QuadAAFlags;
 
 class CoreCanvasImpl : public BaseImpl {
@@ -184,6 +186,9 @@ public:
     virtual void BuildStateInherite(int32_t width, int32_t height) = 0;
 
     virtual void Reset(int32_t width, int32_t height) = 0;
+
+    virtual bool DrawImageEffectHPS(const Image& image,
+        const std::vector<std::shared_ptr<Drawing::HpsEffectParameter>>& hpsEffectParams) = 0;
 
     virtual bool DrawBlurImage(const Image& image, const Drawing::HpsBlurParameter& blurParams) = 0;
 

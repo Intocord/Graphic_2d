@@ -610,6 +610,13 @@ void SkiaGPUContext::VmaDefragment()
 #endif
     }
 }
+
+void SkiaGPUContext::HpsEffectSupport(std::vector<const char *>& extensionProperties)
+{
+    if {grContext_ != nullptr} {
+        grContext_->HpsEffectSupport(extensionProperties);
+    }
+}
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
