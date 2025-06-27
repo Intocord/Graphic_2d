@@ -62,8 +62,9 @@ public:
     static RSHpaeOfflineProcessor& GetOfflineProcessor();
     ~RSHpaeOfflineProcessor();
     
-    bool PostProcessOfflineTask(DrawableV2::RSSurfaceRenderNodeDrawable& surfaceDrawable, uint64_t taskId);
-    bool PostProcessOfflineTask(RSSurfaceRenderNode& node, uint64_t taskId);
+    bool PostProcessOfflineTask(std::shared_ptr<DrawableV2::RSSurfaceRenderNodeDrawable>& surfaceDrawable, 
+        uint64_t taskId);
+    bool PostProcessOfflineTask(std::shared_ptr<RSSurfaceRenderNode>& node, uint64_t taskId);
     bool IsRSHpaeOfflineProcessorReady();
     void CheckAndPostClearOfflineResourceTask();
     bool WaitForProcessOfflineResult(uint64_t taskId, std::chrono::milliseconds timeout,
