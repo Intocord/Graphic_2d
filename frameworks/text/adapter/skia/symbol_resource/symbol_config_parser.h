@@ -24,11 +24,21 @@
 #include "symbol_engine/drawing.h"
 #include "text/hm_symbol.h"
 
+namespace OHOS {
+namespace Rosen {
+namespace Symbol {
+
+constexpr char SPECIAL_ANIMATIONS[] = "special_animations";
+constexpr char COMMON_ANIMATIONS[] = "common_animations";
+constexpr char SYMBOL_LAYERS_GROUPING[] = "symbol_layers_grouping";
 class SymbolConfigParser {
 public:
+    static bool ParseSymbolConfig(const Json::Value& root,
+        std::unordered_map<uint16_t, RSSymbolLayersGroups>& symbolConfig,
+        std::unordered_map<RSAnimationType, RSAnimationInfo>& animationInfos);
     static bool ParseSymbolLayersGrouping(const Json::Value& root,
         std::unordered_map<uint16_t, RSSymbolLayersGroups>& symbolConfig);
-    static void ParseSymbolAnimations(const Json::Value& root,
+    static bool ParseSymbolAnimations(const Json::Value& root,
         std::unordered_map<RSAnimationType, RSAnimationInfo>& animationInfos);
 
 private:
@@ -61,6 +71,7 @@ private:
         std::map<uint32_t, RSAnimationPara>& animationParas);
     static void ParseSymbolAnimationPara(const Json::Value& root, RSAnimationPara& animationPara);
     static void ParseSymbolCommonSubType(const char* key, const Json::Value& root, RSAnimationPara& animationPara);
+    static void MatchCommonSubType(const std::string& subTypeStr, RSCommonSubType& commonSubType);
     static void ParseSymbolGroupParas(const char* key, const Json::Value& root, RSAnimationPara& animationPara);
     static void ParseSymbolPiecewisePara(const Json::Value& root, RSPiecewiseParameter& piecewiseParameter);
     static void PiecewiseParaCurveCase(const char* key, const Json::Value& root,
@@ -75,4 +86,7 @@ private:
         RSPiecewiseParameter& piecewiseParameter);
 };
 
+} // namespace Symbol
+} // namespace Rosen
+} // namespace OHOS
 #endif // SYMBOL_CONFIG_PARSER_H
