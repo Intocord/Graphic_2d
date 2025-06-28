@@ -12,29 +12,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#ifndef RENDER_SERVICE_BASE_CORE_COMMON_RS_SELF_DRAW_RECT_CHANGE_CALLBACK_FILTER_H
-#define RENDER_SERVICE_BASE_CORE_COMMON_RS_SELF_DRAW_RECT_CHANGE_CALLBACK_FILTER_H
+#ifndef HGMCONFIGCHANGECALLBACKSTUB_FUZZER_H
+#define HGMCONFIGCHANGECALLBACKSTUB_FUZZER_H
 
-#include <unordered_set>
+#define FUZZ_PROJECT_NAME "hgmconfigchangecallbackstub_fuzzer"
 
-namespace OHOS {
-namespace Rosen {
-
-struct RectSize {
-    int32_t width = 0;
-    int32_t height = 0;
-};
-
-struct RectSizeRange {
-    RectSize lowLimit = {};
-    RectSize highLimit = {};
-};
-
-struct RectFilter {
-    std::unordered_set<pid_t> pids = {};
-    RectSizeRange range = {};
-};
-
-} // namespace Rosen
-} // namespace OHOS
-#endif //RENDER_SERVICE_BASE_CORE_COMMON_RS_SELF_DRAW_RECT_CHANGE_CALLBACK_FILTER_H
+#endif // HGMCONFIGCHANGECALLBACKSTUB_FUZZER_H
