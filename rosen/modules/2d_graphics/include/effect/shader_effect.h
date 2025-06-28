@@ -48,7 +48,6 @@ public:
         CONICAL_GRADIENT,
         SWEEP_GRADIENT,
         LIGHT_UP,
-        EXTEND_SHADER,
         SDF_SHADER,
         LAZY_SHADER
     };
@@ -107,8 +106,6 @@ public:
         TileMode mode, scalar startAngle, scalar endAngle, const Matrix* matrix = nullptr);
 
     static std::shared_ptr<ShaderEffect> CreateLightUp(const float& lightUpDeg, ShaderEffect& imageShader);
-
-    static std::shared_ptr<ShaderEffect> CreateExtendShader(std::shared_ptr<ExtendObject> object);
 
     static std::shared_ptr<ShaderEffect> CreateSdfShader(const SDFShapeBase& shape);
 
@@ -186,17 +183,12 @@ public:
     /* LightUpShader */
     ShaderEffect(ShaderEffectType t, const float& lightUpDeg, ShaderEffect& imageShader) noexcept;
 
-    /* ExtendShader */
-    ShaderEffect(ShaderEffectType t, std::shared_ptr<ExtendObject> object) noexcept;
-
     ShaderEffect(ShaderEffectType t) noexcept;
 
     /* SdfShader*/
     ShaderEffect(ShaderEffectType t, const SDFShapeBase& shape) noexcept;
 
     ShaderEffect() noexcept;
-
-    std::shared_ptr<ExtendObject> GetExtendObject() { return object_; }
 
     std::shared_ptr<Data> Serialize() const;
     bool Deserialize(std::shared_ptr<Data> data);
@@ -208,7 +200,6 @@ protected:
     ShaderEffectType type_;
 private:
     std::shared_ptr<ShaderEffectImpl> impl_;
-    std::shared_ptr<ExtendObject> object_;
 };
 } // namespace Drawing
 } // namespace Rosen

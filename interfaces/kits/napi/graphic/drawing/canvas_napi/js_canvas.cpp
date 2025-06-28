@@ -144,8 +144,8 @@ void DrawingPixelMapMesh(std::shared_ptr<Media::PixelMap> pixelMap, int column, 
             Drawing::TileMode::CLAMP, Drawing::TileMode::CLAMP, Drawing::SamplingOptions(), Drawing::Matrix());
         m_canvas->GetMutableBrush().SetShaderEffect(shader);
     } else {
-        auto shader = Drawing::ShaderEffect::CreateExtendShader(std::make_shared<RSPixelMapShader>(pixelMap,
-            Drawing::TileMode::CLAMP, Drawing::TileMode::CLAMP, Drawing::SamplingOptions(), Drawing::Matrix()));
+        auto shader = RSPixelMapShader::CreatePixelMapShader(pixelMap,
+            Drawing::TileMode::CLAMP, Drawing::TileMode::CLAMP, Drawing::SamplingOptions(), Drawing::Matrix());
         m_canvas->GetMutableBrush().SetShaderEffect(shader);
     }
     JS_CALL_DRAWING_FUNC(

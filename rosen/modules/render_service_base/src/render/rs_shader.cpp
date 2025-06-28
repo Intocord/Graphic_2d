@@ -20,6 +20,7 @@
 #include "render/rs_dot_matrix_shader.h"
 #include "render/rs_flow_light_sweep_shader.h"
 #include "ge_visual_effect_impl.h"
+#include "effect/shader_effect_lazy.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -57,6 +58,7 @@ std::shared_ptr<RSShader> RSShader::CreateRSShader(const ShaderType& type)
         }
         case ShaderType::BORDER_LIGHT: {
             shader = std::make_shared<RSBorderLightShader>();
+            break;
         }
         default:
             break;
@@ -71,7 +73,20 @@ std::shared_ptr<RSShader> RSShader::CreateRSShader(const ShaderType& type)
 
 void RSShader::SetDrawingShader(const std::shared_ptr<Drawing::ShaderEffect>& drShader)
 {
-    drShader_ = drShader;
+    // Materialize Lazy ShaderEffect objects immediately for RSShader compatibility
+    if (drShader && drShader->IsLazy()) {
+        auto lazyShader = std::static_pointer_cast<Drawing::ShaderEffectLazy>(drShader);
+        auto materializedShader = lazyShader->Materialize();
+        if (materializedShader) {
+            drShader_ = materializedShader;
+            ROSEN_LOGD("RSShader::SetDrawingShader materialized Lazy ShaderEffect");
+        } else {
+            ROSEN_LOGE("RSShader::SetDrawingShader failed to materialize Lazy ShaderEffect");
+            drShader_ = nullptr;
+        }
+    } else {
+        drShader_ = drShader;
+    }
 }
 
 const std::shared_ptr<Drawing::ShaderEffect>& RSShader::GetDrawingShader() const
@@ -84,6 +99,12 @@ bool RSShader::Marshalling(Parcel& parcel)
     auto& shaderEffect = GetDrawingShader();
     if (!shaderEffect) {
         ROSEN_LOGD("RSShader::Marshalling Drawing Shader is nullptr");
+        return parcel.WriteInt32(-1);
+    }
+
+    // Handle Lazy ShaderEffect objects
+    if (shaderEffect->IsLazy()) {
+        ROSEN_LOGE("RSShader::Marshalling received Lazy ShaderEffect - should use Marshalling() instead of Serialize()");
         return parcel.WriteInt32(-1);
     }
 
@@ -117,9 +138,15 @@ bool RSShader::Unmarshalling(Parcel& parcel, bool& needReset)
         ROSEN_LOGE("RSShader::Unmarshalling, data is nullptr");
         return false;
     }
+    // Check for LAZY_SHADER type - RSShader should not receive Lazy objects
+    if (type == static_cast<int32_t>(Drawing::ShaderEffect::ShaderEffectType::LAZY_SHADER)) {
+        ROSEN_LOGE("RSShader::Unmarshalling received LAZY_SHADER type - not supported in RSShader");
+        return false;
+    }
+    
     Drawing::ShaderEffect::ShaderEffectType shaderEffectType = Drawing::ShaderEffect::ShaderEffectType::NO_TYPE;
     if (type >= static_cast<int32_t>(Drawing::ShaderEffect::ShaderEffectType::COLOR_SHADER) &&
-        type <= static_cast<int32_t>(Drawing::ShaderEffect::ShaderEffectType::EXTEND_SHADER)) {
+        type <= static_cast<int32_t>(Drawing::ShaderEffect::ShaderEffectType::SDF_SHADER)) {
         shaderEffectType = static_cast<Drawing::ShaderEffect::ShaderEffectType>(type);
     }
     auto shaderEffect = std::make_shared<Drawing::ShaderEffect>(shaderEffectType);

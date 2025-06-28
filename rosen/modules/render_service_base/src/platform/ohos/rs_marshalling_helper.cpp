@@ -26,6 +26,7 @@
 #include "image_type.h"
 #include "pixel_map.h"
 #include "recording/record_cmd.h"
+#include "utils/extend_object_helper.h"
 #include "rs_profiler.h"
 #include "rs_trace.h"
 
@@ -249,11 +250,17 @@ bool UnmarshallingExtendObjectToDrawCmdList(Parcel& parcel, std::shared_ptr<Draw
     }
     std::vector<std::shared_ptr<Drawing::ExtendObject>> objectVec;
     for (uint32_t i = 0; i < objectSize; i++) {
-        std::shared_ptr<RSPixelMapShader> object = std::make_shared<RSPixelMapShader>();
-        if (!object->Unmarshalling(parcel)) {
+        // Read type and subType for ExtendObjectHelper dispatch
+        int32_t type = parcel.ReadInt32();
+        int32_t subType = parcel.ReadInt32();
+        
+        // Use ExtendObjectHelper to create the appropriate object
+        auto extendObj = Drawing::ExtendObjectHelper::Instance().CreateExtendObject(parcel, type, subType);
+        if (!extendObj) {
+            ROSEN_LOGE("unirender: Failed to create ExtendObject type=%d subType=%d", type, subType);
             return false;
         }
-        objectVec.emplace_back(object);
+        objectVec.emplace_back(extendObj);
     }
     return val->SetupExtendObject(objectVec);
 }

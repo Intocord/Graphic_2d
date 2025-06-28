@@ -133,9 +133,6 @@ ShaderEffect::ShaderEffect(ShaderEffectType t, const float& lightUpDeg, ShaderEf
     impl_->InitWithLightUp(lightUpDeg, imageShader);
 }
 
-/* ExtendShader */
-ShaderEffect::ShaderEffect(ShaderEffectType t, std::shared_ptr<ExtendObject> object) noexcept
-    : type_(t), impl_(ImplFactory::CreateShaderEffectImpl()), object_(object) {}
 
 /* SdfShader */
 ShaderEffect::ShaderEffect(ShaderEffectType t, const SDFShapeBase& shape) noexcept
@@ -266,10 +263,6 @@ std::shared_ptr<ShaderEffect> ShaderEffect::CreateLightUp(const float& lightUpDe
     return std::make_shared<ShaderEffect>(ShaderEffect::ShaderEffectType::LIGHT_UP, lightUpDeg, *actualShader);
 }
 
-std::shared_ptr<ShaderEffect> ShaderEffect::CreateExtendShader(std::shared_ptr<ExtendObject> object)
-{
-    return std::make_shared<ShaderEffect>(ShaderEffect::ShaderEffectType::EXTEND_SHADER, object);
-}
 
 std::shared_ptr<ShaderEffect> ShaderEffect::CreateSdfShader(const SDFShapeBase& shape)
 {

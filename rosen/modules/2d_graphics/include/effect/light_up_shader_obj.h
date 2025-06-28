@@ -26,10 +26,10 @@ namespace Drawing {
 /*
  * This is an abstract class. The class used by drawing, but must depend Class in rs, should extend this class.
  */
-class DRAWING_API LightUpShaderObj : public ShaderEffectObj {
+class LightUpShaderObj : public ShaderEffectObj {
 public:
     LightUpShaderObj() : ShaderEffectObj(static_cast<int32_t>(ShaderEffect::ShaderEffectType::LIGHT_UP)) {}
-    LightUpShaderObj(float lightUpDeg, std::shared_ptr<ShaderEffect>& shaderEffect);
+    LightUpShaderObj(float lightUpDeg, const std::shared_ptr<ShaderEffect>& shaderEffect);
     virtual ~LightUpShaderObj() = default;
 #ifdef ROSEN_OHOS
     virtual bool Marshalling(Parcel& parcel) override;
@@ -38,7 +38,7 @@ public:
     virtual std::shared_ptr<void> GenerateBaseObject() override;
 private:
     std::shared_ptr<ShaderEffect> shaderEffect_;
-    float lightUpDeg_;
+    float lightUpDeg_ = 0.0f;
 };
 } // namespace Drawing
 } // namespace Rosen

@@ -15,6 +15,8 @@
 
 #include "effect/shader_effect_lazy.h"
 #include "effect/light_up_shader_obj.h"
+#include "utils/log.h"
+#include "utils/data.h"
 
 #ifdef ROSEN_OHOS
 #include <parcel.h>
@@ -23,7 +25,7 @@
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
-std::shared_ptr<ShaderEffect> ShaderEffectLazy::CreateLightUpLazy(const float& lightUpDeg, std::shared_ptr<ShaderEffect>& shaderEffect)
+std::shared_ptr<ShaderEffectLazy> ShaderEffectLazy::CreateLightUp(const float& lightUpDeg, const std::shared_ptr<ShaderEffect>& shaderEffect)
 {
     if (!shaderEffect) {
         return nullptr;
@@ -33,11 +35,18 @@ std::shared_ptr<ShaderEffect> ShaderEffectLazy::CreateLightUpLazy(const float& l
     return std::shared_ptr<ShaderEffectLazy>(new ShaderEffectLazy(shaderEffectObj_));
 }
 
+std::shared_ptr<ShaderEffectLazy> ShaderEffectLazy::CreateFromShaderEffectObj(std::shared_ptr<ShaderEffectObj> object)
+{
+    if (!object) {
+        return nullptr;
+    }
+    return std::shared_ptr<ShaderEffectLazy>(new ShaderEffectLazy(object));
+}
+
 ShaderEffectLazy::ShaderEffectLazy(std::shared_ptr<ShaderEffectObj> shaderEffectObj) noexcept
 {
     shaderEffectObj_ = shaderEffectObj;
     type_ = static_cast<ShaderEffectType>(shaderEffectObj->GetSubType());
-    
 }
 
 std::shared_ptr<ShaderEffect> ShaderEffectLazy::Materialize()
@@ -51,6 +60,22 @@ std::shared_ptr<ShaderEffect> ShaderEffectLazy::Materialize()
     return shaderEffectCache_;
 }
 
+std::shared_ptr<Data> ShaderEffectLazy::Serialize() const
+{
+    LOGE("ShaderEffectLazy::Serialize() - Should use Marshalling() instead. Check IsLazy() first.");
+    LOGD("ShaderEffectObj type: %d, subType: %d", 
+         shaderEffectObj_ ? shaderEffectObj_->GetType() : -1, 
+         shaderEffectObj_ ? shaderEffectObj_->GetSubType() : -1);
+    return nullptr;
+}
+
+bool ShaderEffectLazy::Deserialize(std::shared_ptr<Data> data)
+{
+    LOGE("ShaderEffectLazy::Deserialize() - Should use Unmarshalling() instead. Check IsLazy() first.");
+    LOGD("Attempted to deserialize %zu bytes into Lazy object", data ? data->GetSize() : 0);
+    return false;
+}
+
 #ifdef ROSEN_OHOS
 bool ShaderEffectLazy::Marshalling(Parcel& parcel)
 {
@@ -58,26 +83,26 @@ bool ShaderEffectLazy::Marshalling(Parcel& parcel)
         return false;
     }
     
-    // 写入类型信息
+    // Write type information
     if (!parcel.WriteInt32(static_cast<int32_t>(type_))) {
         return false;
     }
     
-    // 使用ShaderEffectObj的自定义Marshalling
+    // Use ShaderEffectObj's custom Marshalling
     return shaderEffectObj_->Marshalling(parcel);
 }
 
 bool ShaderEffectLazy::Unmarshalling(Parcel& parcel)
 {
-    // 读取类型信息
+    // Read type information
     int32_t typeValue;
     if (!parcel.ReadInt32(typeValue)) {
         return false;
     }
     type_ = static_cast<ShaderEffectType>(typeValue);
     
-    // 这里需要根据类型创建对应的ShaderEffectObj
-    // 暂时返回false，需要进一步完善
+    // Need to create corresponding ShaderEffectObj based on type
+    // Temporarily return false, needs further improvement
     return false;
 }
 #endif

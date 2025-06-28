@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -14,51 +14,29 @@
  */
 
 #include "render/rs_pixel_map_shader.h"
-
-#include "render/rs_pixel_map_util.h"
-#include "transaction/rs_marshalling_helper.h"
+#include "render/rs_pixel_map_shader_obj.h"
+#include "effect/shader_effect_lazy.h"
 
 namespace OHOS {
 namespace Rosen {
-RSPixelMapShader::RSPixelMapShader(
-    std::shared_ptr<Media::PixelMap> pixelMap, Drawing::TileMode tileX, Drawing::TileMode tileY,
-    const Drawing::SamplingOptions& sampling, const Drawing::Matrix& matrix)
-    : pixelMap_(pixelMap), tileX_(tileX), tileY_(tileY), sampling_(sampling), matrix_(matrix) {}
 
-#ifdef ROSEN_OHOS
-bool RSPixelMapShader::Marshalling(Parcel& parcel)
+std::shared_ptr<Drawing::ShaderEffect> RSPixelMapShader::CreatePixelMapShader(
+    std::shared_ptr<Media::PixelMap> pixelMap, 
+    Drawing::TileMode tileX, 
+    Drawing::TileMode tileY,
+    const Drawing::SamplingOptions& sampling, 
+    const Drawing::Matrix& matrix)
 {
-    return RSMarshallingHelper::Marshalling(parcel, pixelMap_) &&
-           RSMarshallingHelper::Marshalling(parcel, tileX_) &&
-           RSMarshallingHelper::Marshalling(parcel, tileY_) &&
-           RSMarshallingHelper::Marshalling(parcel, sampling_) &&
-           RSMarshallingHelper::Marshalling(parcel, matrix_);
-}
-
-bool RSPixelMapShader::Unmarshalling(Parcel& parcel)
-{
-    return RSMarshallingHelper::Unmarshalling(parcel, pixelMap_) &&
-           RSMarshallingHelper::Unmarshalling(parcel, tileX_) &&
-           RSMarshallingHelper::Unmarshalling(parcel, tileY_) &&
-           RSMarshallingHelper::Unmarshalling(parcel, sampling_) &&
-           RSMarshallingHelper::Unmarshalling(parcel, matrix_);
-}
-#endif
-
-std::shared_ptr<void> RSPixelMapShader::GenerateBaseObject()
-{
-#ifdef ROSEN_OHOS
-    if (pixelMap_ && pixelMap_->IsUnMap()) {
-        pixelMap_->ReMap();
-    }
-#endif
-    std::shared_ptr<Drawing::Image> image = RSPixelMapUtil::ExtractDrawingImage(pixelMap_);
-    if (!image) {
+    if (!pixelMap) {
         return nullptr;
     }
-    // Be Careful: the Object Ptr should be managed by Caller.
-    return std::shared_ptr<Drawing::ShaderEffect>(new Drawing::ShaderEffect(
-        Drawing::ShaderEffect::ShaderEffectType::IMAGE, *image, tileX_, tileY_, sampling_, matrix_));
+    
+    // Create RSPixelMapShaderObj
+    auto shaderObj = std::make_shared<RSPixelMapShaderObj>(pixelMap, tileX, tileY, sampling, matrix);
+    
+    // Create ShaderEffectLazy wrapping the ShaderObj
+    return Drawing::ShaderEffectLazy::CreateFromShaderEffectObj(shaderObj);
 }
+
 } // namespace Rosen
 } // namespace OHOS

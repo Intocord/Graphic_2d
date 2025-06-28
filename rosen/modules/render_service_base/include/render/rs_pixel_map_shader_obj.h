@@ -1,0 +1,52 @@
+/*
+ * Copyright (c) 2025 Huawei Device Co., Ltd.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#ifndef RENDER_SERVICE_BASE_RS_PIXEL_MAP_SHADER_OBJ_H
+#define RENDER_SERVICE_BASE_RS_PIXEL_MAP_SHADER_OBJ_H
+
+#include "effect/shader_effect_obj.h"
+#include "effect/shader_effect.h"
+#include "pixel_map.h"
+
+namespace OHOS {
+namespace Rosen {
+class RSPixelMapShaderObj : public Drawing::ShaderEffectObj {
+public:
+    RSPixelMapShaderObj() : Drawing::ShaderEffectObj(static_cast<int32_t>(Drawing::ShaderEffect::ShaderEffectType::IMAGE)) {}
+    RSPixelMapShaderObj(
+        std::shared_ptr<Media::PixelMap> pixelMap, 
+        Drawing::TileMode tileX, 
+        Drawing::TileMode tileY,
+        const Drawing::SamplingOptions& sampling, 
+        const Drawing::Matrix& matrix);
+    ~RSPixelMapShaderObj() override = default;
+
+#ifdef ROSEN_OHOS
+    bool Marshalling(Parcel& parcel) override;
+    bool Unmarshalling(Parcel& parcel) override;
+#endif
+    std::shared_ptr<void> GenerateBaseObject() override;
+
+private:
+    std::shared_ptr<Media::PixelMap> pixelMap_;
+    Drawing::TileMode tileX_;
+    Drawing::TileMode tileY_;
+    Drawing::SamplingOptions sampling_;
+    Drawing::Matrix matrix_;
+};
+} // namespace Rosen
+} // namespace OHOS
+
+#endif // RENDER_SERVICE_BASE_RS_PIXEL_MAP_SHADER_OBJ_H

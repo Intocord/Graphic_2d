@@ -17,29 +17,22 @@
 #define RENDER_SERVICE_BASE_PIXEL_MAP_SHADER_H
 #include "effect/shader_effect.h"
 #include "pixel_map.h"
-#include "utils/extend_object.h"
 
 namespace OHOS {
 namespace Rosen {
-class RSB_EXPORT RSPixelMapShader : public Drawing::ExtendObject {
+class RSB_EXPORT RSPixelMapShader {
 public:
-    RSPixelMapShader() = default;
-    RSPixelMapShader(
-        std::shared_ptr<Media::PixelMap> pixelMap, Drawing::TileMode tileX, Drawing::TileMode tileY,
-        const Drawing::SamplingOptions& sampling, const Drawing::Matrix& matrix);
-    ~RSPixelMapShader() override = default;
-#ifdef ROSEN_OHOS
-    bool Marshalling(Parcel& parcel) override;
-    bool Unmarshalling(Parcel& parcel) override;
-#endif
-    // Be Careful: this Function will return an Object Ptr which should be managed by Caller.
-    std::shared_ptr<void> GenerateBaseObject() override;
+    // Create Lazy ShaderEffect from PixelMap
+    static std::shared_ptr<Drawing::ShaderEffect> CreatePixelMapShader(
+        std::shared_ptr<Media::PixelMap> pixelMap, 
+        Drawing::TileMode tileX, 
+        Drawing::TileMode tileY,
+        const Drawing::SamplingOptions& sampling, 
+        const Drawing::Matrix& matrix);
+        
 private:
-    std::shared_ptr<Media::PixelMap> pixelMap_;
-    Drawing::TileMode tileX_;
-    Drawing::TileMode tileY_;
-    Drawing::SamplingOptions sampling_;
-    Drawing::Matrix matrix_;
+    RSPixelMapShader() = default;
+    ~RSPixelMapShader() = default;
 };
 } // namespace Rosen
 } // namespace OHOS

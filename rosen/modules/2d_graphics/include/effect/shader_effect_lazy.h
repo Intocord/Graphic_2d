@@ -30,9 +30,8 @@ public:
 
     static std::shared_ptr<ShaderEffect> CreateBlendShader(ShaderEffect& dst, ShaderEffect& src, BlendMode mode) {return nullptr;};
 
-    static std::shared_ptr<ShaderEffect> CreateLightUpLazy(const float& lightUpDeg, std::shared_ptr<ShaderEffect>& shaderEffect);
-    static std::shared_ptr<ShaderEffect> CreateShaderEffectObj(std::shared_ptr<ShaderEffectObj> object) { return nullptr; };
-
+    static std::shared_ptr<ShaderEffectLazy> CreateLightUp(const float& lightUpDeg, const std::shared_ptr<ShaderEffect>& shaderEffect);
+    static std::shared_ptr<ShaderEffectLazy> CreateFromShaderEffectObj(std::shared_ptr<ShaderEffectObj> object);
 
     virtual ~ShaderEffectLazy() = default;
 
@@ -41,13 +40,13 @@ public:
     ShaderEffectLazy() noexcept {};
 
     std::shared_ptr<ShaderEffectObj> GetShaderEffectObj() { return shaderEffectObj_; }
-    std::shared_ptr<ShaderEffect> GetShaderEffectCache() { return shaderEffectCache_; }
     std::shared_ptr<ShaderEffect> Materialize();
-    
-    void SetShaderEffectObj(std::shared_ptr<ShaderEffectObj> obj) {
-        shaderEffectObj_ = obj;
-        shaderEffectCache_ = nullptr;  // 清空缓存，等待重新Materialize
-    }
+
+    // WARNING: Do not call Serialize()/Deserialize() on Lazy objects!
+    // Use ExtendObject Marshalling()/Unmarshalling() instead.
+    // These methods will return nullptr/false and log errors.
+    std::shared_ptr<Data> Serialize() const;
+    bool Deserialize(std::shared_ptr<Data> data);
 
 #ifdef ROSEN_OHOS
     virtual bool Marshalling(Parcel& parcel) override;

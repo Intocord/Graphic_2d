@@ -24,11 +24,11 @@
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
-LightUpShaderObj::LightUpShaderObj(float lightUpDeg, std::shared_ptr<ShaderEffect>& shaderEffect)
-    : ShaderEffectObj(static_cast<int32_t>(ShaderEffect::ShaderEffectType::LIGHT_UP))
+LightUpShaderObj::LightUpShaderObj(float lightUpDeg, const std::shared_ptr<ShaderEffect>& shaderEffect)
+    : ShaderEffectObj(static_cast<int32_t>(ShaderEffect::ShaderEffectType::LIGHT_UP)),
+      shaderEffect_(shaderEffect),
+      lightUpDeg_(lightUpDeg)
 {
-    lightUpDeg_ = lightUpDeg;
-    shaderEffect_ = shaderEffect;
 }
 
 std::shared_ptr<void> LightUpShaderObj::GenerateBaseObject()
@@ -37,7 +37,7 @@ std::shared_ptr<void> LightUpShaderObj::GenerateBaseObject()
         return nullptr;
     }
     
-    // 如果shaderEffect_是Lazy类型，需要先Materialize
+    // If shaderEffect_ is Lazy type, need to Materialize first
     std::shared_ptr<ShaderEffect> actualShader = shaderEffect_;
     if (shaderEffect_->IsLazy()) {
         auto lazyShader = std::static_pointer_cast<ShaderEffectLazy>(shaderEffect_);
@@ -47,7 +47,7 @@ std::shared_ptr<void> LightUpShaderObj::GenerateBaseObject()
         }
     }
     
-    // 使用正确的LightUp构造函数
+    // Use correct LightUp constructor
     auto lightUpShader = std::make_shared<ShaderEffect>(
         ShaderEffect::ShaderEffectType::LIGHT_UP, 
         lightUpDeg_, 
@@ -59,26 +59,26 @@ std::shared_ptr<void> LightUpShaderObj::GenerateBaseObject()
 #ifdef ROSEN_OHOS
 bool LightUpShaderObj::Marshalling(Parcel& parcel)
 {
-    // 序列化type_/subType_
+    // Serialize type_/subType_
     parcel.WriteInt32(type_);
     parcel.WriteInt32(subType_);
     
-    // 序列化lightUpDeg_
+    // Serialize lightUpDeg_
     parcel.WriteFloat(lightUpDeg_);
     
-    // shaderEffect_为空则返回失败
+    // Return failure if shaderEffect_ is null
     if (!shaderEffect_) {
         return false;
     }
     
-    // 序列化是否为Lazy
+    // Serialize whether it's Lazy type
     parcel.WriteBool(shaderEffect_->IsLazy());
     
     if (shaderEffect_->IsLazy()) {
-        // Lazy类型：递归调用其Marshalling
+        // Lazy type: recursively call its Marshalling
         return shaderEffect_->Marshalling(parcel);
     } else {
-        // 非Lazy类型：使用Serialize转为Data再序列化
+        // Non-Lazy type: use Serialize to convert to Data then serialize
         auto data = shaderEffect_->Serialize();
         if (!data) {
             return false;
@@ -89,13 +89,15 @@ bool LightUpShaderObj::Marshalling(Parcel& parcel)
 
 bool LightUpShaderObj::Unmarshalling(Parcel& parcel)
 {
+    // Read type_/subType_ (already read by ExtendObjectHelper before calling)
+    // Here directly read LightUpShaderObj specific data
     lightUpDeg_ = parcel.ReadFloat();
     
-    // 反序列化是否为Lazy
+    // Deserialize whether it's Lazy type
     bool isLazy = parcel.ReadBool();
     
     if (isLazy) {
-        // 嵌套Lazy对象：递归使用注册机制
+        // Nested Lazy object: recursively use registration mechanism
         int32_t nestedType = parcel.ReadInt32();
         int32_t nestedSubType = parcel.ReadInt32();
         auto extendObj = ExtendObjectHelper::Instance().CreateExtendObject(parcel, nestedType, nestedSubType);
@@ -103,12 +105,15 @@ bool LightUpShaderObj::Unmarshalling(Parcel& parcel)
             return false;
         }
         
-        // 创建ShaderEffectLazy来包装ExtendObject
-        auto lazyShader = std::make_shared<ShaderEffectLazy>();
-        lazyShader->SetShaderEffectObj(std::static_pointer_cast<ShaderEffectObj>(extendObj));
+        // Create ShaderEffectLazy to wrap ExtendObject
+        auto shaderEffectObj = std::static_pointer_cast<ShaderEffectObj>(extendObj);
+        auto lazyShader = ShaderEffectLazy::CreateFromShaderEffectObj(shaderEffectObj);
+        if (!lazyShader) {
+            return false;
+        }
         shaderEffect_ = lazyShader;
     } else {
-        // 非Lazy对象：使用Skia反序列化
+        // Non-Lazy object: use Skia deserialization
         auto data = Data::CreateFromParcel(parcel);
         if (!data) {
             return false;
@@ -121,11 +126,11 @@ bool LightUpShaderObj::Unmarshalling(Parcel& parcel)
         shaderEffect_ = shader;
     }
     
-    // 确保shaderEffect_不为空
+    // Ensure shaderEffect_ is not null
     return shaderEffect_ != nullptr;
 }
 
-// 注册LightUpShaderObj到ExtendObjectHelper
+// Register LightUpShaderObj to ExtendObjectHelper
 EXTEND_OBJECT_UNMARSHALLING_REGISTER(LightUpShaderObj, 
     static_cast<int32_t>(ExtendObject::ObjectType::SHADER_EFFECT),
     static_cast<int32_t>(ShaderEffect::ShaderEffectType::LIGHT_UP));

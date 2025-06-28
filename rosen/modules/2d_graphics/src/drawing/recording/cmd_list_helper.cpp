@@ -628,9 +628,8 @@ FlattenableHandle CmdListHelper::AddShaderEffectToCmdList(CmdList& cmdList, std:
         return { 0 };
     }
     
-    ShaderEffect::ShaderEffectType type = shaderEffect->GetType();
     if (shaderEffect->IsLazy()) {
-        // Lazy类型：走ExtendObject路径
+        // Lazy type: use ExtendObject path
         auto lazyShader = std::static_pointer_cast<ShaderEffectLazy>(shaderEffect);
         auto shaderEffectObj = lazyShader->GetShaderEffectObj();
         if (!shaderEffectObj) {
@@ -638,14 +637,6 @@ FlattenableHandle CmdListHelper::AddShaderEffectToCmdList(CmdList& cmdList, std:
         }
         uint32_t offset = AddExtendObjectToCmdList(cmdList, shaderEffectObj);
         return { offset, 1, static_cast<uint32_t>(ShaderEffect::ShaderEffectType::LAZY_SHADER) };
-    } else if (type == ShaderEffect::ShaderEffectType::EXTEND_SHADER) {
-        // 现有EXTEND_SHADER类型：走ExtendObject路径
-        std::shared_ptr<ExtendObject> object = shaderEffect->GetExtendObject();
-        if (!object) {
-            return { 0 };
-        }
-        uint32_t offset = AddExtendObjectToCmdList(cmdList, object);
-        return { offset, 1, static_cast<uint32_t>(type) };
     } else {
         // 普通ShaderEffect：走Skia序列化路径
         auto data = shaderEffect->Serialize();
@@ -654,7 +645,7 @@ FlattenableHandle CmdListHelper::AddShaderEffectToCmdList(CmdList& cmdList, std:
             return { 0 };
         }
         auto offset = cmdList.AddImageData(data->GetData(), data->GetSize());
-        return { offset, data->GetSize(), static_cast<uint32_t>(type) };
+        return { offset, data->GetSize(), static_cast<uint32_t>(shaderEffect->GetType()) };
     }
 }
 
@@ -667,24 +658,18 @@ std::shared_ptr<ShaderEffect> CmdListHelper::GetShaderEffectFromCmdList(const Cm
     
     ShaderEffect::ShaderEffectType type = static_cast<ShaderEffect::ShaderEffectType>(shaderEffectHandle.type);
     if (type == ShaderEffect::ShaderEffectType::LAZY_SHADER) {
-        // Lazy类型：从ExtendObject重建并立即实例化
+        // Lazy type: rebuild from ExtendObject and immediately instantiate
         auto extendObj = GetExtendObjectFromCmdList(cmdList, shaderEffectHandle.offset);
         if (!extendObj) {
             return nullptr;
         }
         auto shaderEffectObj = std::static_pointer_cast<ShaderEffectObj>(extendObj);
-        auto lazyShader = std::make_shared<ShaderEffectLazy>();
-        lazyShader->SetShaderEffectObj(shaderEffectObj);
-        // 立即实例化，返回实际的ShaderEffect而不是Lazy对象
-        return lazyShader->Materialize();
-    } else if (type == ShaderEffect::ShaderEffectType::EXTEND_SHADER) {
-        // 现有EXTEND_SHADER类型：从ExtendObject重建
-        auto object = GetExtendObjectFromCmdList(cmdList, shaderEffectHandle.offset);
-        if (!object) {
+        auto lazyShader = ShaderEffectLazy::CreateFromShaderEffectObj(shaderEffectObj);
+        if (!lazyShader) {
             return nullptr;
         }
-        auto shaderEffect = std::static_pointer_cast<ShaderEffect>(object->GenerateBaseObject());
-        return shaderEffect;
+        // Immediately instantiate, return actual ShaderEffect instead of Lazy object
+        return lazyShader->Materialize();
     } else {
         // 普通类型：从Skia数据重建
         const void* ptr = cmdList.GetImageData(shaderEffectHandle.offset, shaderEffectHandle.size);
