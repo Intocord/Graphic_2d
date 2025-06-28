@@ -61,7 +61,9 @@ ohos_prebuilt_etc("graphic.rc") {
 ## Install graphic.rc to /system/etc/init/graphic.rc }}}
 
 group("libvulkan") {
-  public_deps = libvulkan
+  if (graphic_2d_feature_enable_vulkan) {
+    external_deps = [ "vulkan-loader:vulkan_loader" ]
+  }
 }
 
 group("libnative_image") {
