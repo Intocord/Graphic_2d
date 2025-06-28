@@ -73,6 +73,15 @@ std::shared_ptr<Data> Data::MakeFromFileName(const char path[])
     return StaticFactory::MakeDataFromFileName(path);
 }
 
+std::shared_ptr<Data> Data::MakeWithCopy(const void* data, size_t length)
+{
+    auto result = std::make_shared<Data>();
+    if (result && result->BuildWithCopy(data, length)) {
+        return result;
+    }
+    return nullptr;
+}
+
 void* Data::WritableData()
 {
     return impl_->WritableData();
@@ -82,6 +91,44 @@ std::shared_ptr<Data> Data::Serialize() const
 {
     return impl_->Serialize();
 }
+
+#ifdef ROSEN_OHOS
+bool Data::Marshalling(Parcel& parcel) const
+{
+    if (!GetData() || GetSize() == 0) {
+        parcel.WriteUint32(0);
+        return true;
+    }
+    
+    parcel.WriteUint32(static_cast<uint32_t>(GetSize()));
+    return parcel.WriteBuffer(GetData(), GetSize());
+}
+
+bool Data::Unmarshalling(Parcel& parcel)
+{
+    uint32_t dataSize = parcel.ReadUint32();
+    if (dataSize == 0) {
+        return BuildEmpty();
+    }
+    
+    const void* dataPtr = parcel.ReadBuffer(dataSize);
+    if (!dataPtr) {
+        return false;
+    }
+    
+    return BuildWithCopy(dataPtr, static_cast<size_t>(dataSize));
+}
+
+std::shared_ptr<Data> Data::CreateFromParcel(Parcel& parcel)
+{
+    auto data = std::make_shared<Data>();
+    if (data && data->Unmarshalling(parcel)) {
+        return data;
+    }
+    return nullptr;
+}
+#endif
+
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

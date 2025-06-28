@@ -32,6 +32,7 @@
 
 #include "skia_adapter/skia_path.h"
 #include "skia_adapter/skia_picture.h"
+#include "effect/shader_effect_lazy.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -626,22 +627,35 @@ FlattenableHandle CmdListHelper::AddShaderEffectToCmdList(CmdList& cmdList, std:
     if (shaderEffect == nullptr) {
         return { 0 };
     }
+    
     ShaderEffect::ShaderEffectType type = shaderEffect->GetType();
-    if (type == ShaderEffect::ShaderEffectType::EXTEND_SHADER) {
+    if (shaderEffect->IsLazy()) {
+        // Lazy类型：走ExtendObject路径
+        auto lazyShader = std::static_pointer_cast<ShaderEffectLazy>(shaderEffect);
+        auto shaderEffectObj = lazyShader->GetShaderEffectObj();
+        if (!shaderEffectObj) {
+            return { 0 };
+        }
+        uint32_t offset = AddExtendObjectToCmdList(cmdList, shaderEffectObj);
+        return { offset, 1, static_cast<uint32_t>(ShaderEffect::ShaderEffectType::LAZY_SHADER) };
+    } else if (type == ShaderEffect::ShaderEffectType::EXTEND_SHADER) {
+        // 现有EXTEND_SHADER类型：走ExtendObject路径
         std::shared_ptr<ExtendObject> object = shaderEffect->GetExtendObject();
         if (!object) {
             return { 0 };
         }
         uint32_t offset = AddExtendObjectToCmdList(cmdList, object);
         return { offset, 1, static_cast<uint32_t>(type) };
+    } else {
+        // 普通ShaderEffect：走Skia序列化路径
+        auto data = shaderEffect->Serialize();
+        if (data == nullptr || data->GetSize() == 0) {
+            LOGD("shaderEffect is invalid, %{public}s, %{public}d", __FUNCTION__, __LINE__);
+            return { 0 };
+        }
+        auto offset = cmdList.AddImageData(data->GetData(), data->GetSize());
+        return { offset, data->GetSize(), static_cast<uint32_t>(type) };
     }
-    auto data = shaderEffect->Serialize();
-    if (data == nullptr || data->GetSize() == 0) {
-        LOGD("shaderEffect is invalid, %{public}s, %{public}d", __FUNCTION__, __LINE__);
-        return { 0 };
-    }
-    auto offset = cmdList.AddImageData(data->GetData(), data->GetSize());
-    return { offset, data->GetSize(), static_cast<uint32_t>(type) };
 }
 
 std::shared_ptr<ShaderEffect> CmdListHelper::GetShaderEffectFromCmdList(const CmdList& cmdList,
@@ -650,35 +664,43 @@ std::shared_ptr<ShaderEffect> CmdListHelper::GetShaderEffectFromCmdList(const Cm
     if (shaderEffectHandle.size == 0) {
         return nullptr;
     }
+    
     ShaderEffect::ShaderEffectType type = static_cast<ShaderEffect::ShaderEffectType>(shaderEffectHandle.type);
-    if (type == ShaderEffect::ShaderEffectType::EXTEND_SHADER) {
-        std::shared_ptr<ExtendObject> object = GetExtendObjectFromCmdList(cmdList, shaderEffectHandle.offset);
+    if (type == ShaderEffect::ShaderEffectType::LAZY_SHADER) {
+        // Lazy类型：从ExtendObject重建并立即实例化
+        auto extendObj = GetExtendObjectFromCmdList(cmdList, shaderEffectHandle.offset);
+        if (!extendObj) {
+            return nullptr;
+        }
+        auto shaderEffectObj = std::static_pointer_cast<ShaderEffectObj>(extendObj);
+        auto lazyShader = std::make_shared<ShaderEffectLazy>();
+        lazyShader->SetShaderEffectObj(shaderEffectObj);
+        // 立即实例化，返回实际的ShaderEffect而不是Lazy对象
+        return lazyShader->Materialize();
+    } else if (type == ShaderEffect::ShaderEffectType::EXTEND_SHADER) {
+        // 现有EXTEND_SHADER类型：从ExtendObject重建
+        auto object = GetExtendObjectFromCmdList(cmdList, shaderEffectHandle.offset);
         if (!object) {
             return nullptr;
         }
-        void* baseObject = object->GenerateBaseObject();
-        if (!baseObject) {
+        auto shaderEffect = std::static_pointer_cast<ShaderEffect>(object->GenerateBaseObject());
+        return shaderEffect;
+    } else {
+        // 普通类型：从Skia数据重建
+        const void* ptr = cmdList.GetImageData(shaderEffectHandle.offset, shaderEffectHandle.size);
+        if (ptr == nullptr) {
             return nullptr;
         }
-        std::shared_ptr<ShaderEffect> shaderEffect;
-        shaderEffect.reset(reinterpret_cast<ShaderEffect*>(baseObject));
+
+        auto shaderEffectData = std::make_shared<Data>();
+        shaderEffectData->BuildWithoutCopy(ptr, shaderEffectHandle.size);
+        auto shaderEffect = std::make_shared<ShaderEffect>(type);
+        if (shaderEffect->Deserialize(shaderEffectData) == false) {
+            LOGD("shaderEffect deserialize failed!");
+            return nullptr;
+        }
         return shaderEffect;
     }
-
-    const void* ptr = cmdList.GetImageData(shaderEffectHandle.offset, shaderEffectHandle.size);
-    if (ptr == nullptr) {
-        return nullptr;
-    }
-
-    auto shaderEffectData = std::make_shared<Data>();
-    shaderEffectData->BuildWithoutCopy(ptr, shaderEffectHandle.size);
-    auto shaderEffect = std::make_shared<ShaderEffect>(type);
-    if (shaderEffect->Deserialize(shaderEffectData) == false) {
-        LOGD("shaderEffect deserialize failed!");
-        return nullptr;
-    }
-
-    return shaderEffect;
 }
 
 FlattenableHandle CmdListHelper::AddBlenderToCmdList(CmdList& cmdList, std::shared_ptr<Blender> blender)
