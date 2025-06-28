@@ -128,15 +128,13 @@ bool RSMainFuzzTest(const uint8_t* data, size_t size)
     matrix.SetMatrix(GetData<float>(), GetData<float>(), GetData<float>(), GetData<float>(), GetData<float>(),
         GetData<float>(), GetData<float>(), GetData<float>(), GetData<float>());
 
-    // Test
-    std::shared_ptr<RSPixelMapShader> pixelMapShader1 =
-        std::make_shared<RSPixelMapShader>(pixelMap, tileX, tileY, sampling, matrix);
-    std::shared_ptr<RSPixelMapShader> pixelMapShader2 = std::make_shared<RSPixelMapShader>();
-    MessageParcel parcel;
-    pixelMapShader1->Marshalling(parcel);
-    pixelMapShader2->Unmarshalling(parcel);
-    std::shared_ptr<Drawing::ShaderEffect> shaderEffect;
-    shaderEffect.reset(reinterpret_cast<Drawing::ShaderEffect*>(pixelMapShader2->GenerateBaseObject()));
+    // Test static factory method
+    auto shaderEffect = RSPixelMapShader::CreatePixelMapShader(pixelMap, tileX, tileY, sampling, matrix);
+    if (shaderEffect) {
+        // Test basic shader operations
+        shaderEffect->GetType();
+        shaderEffect->IsLazy();
+    }
 
     return true;
 }

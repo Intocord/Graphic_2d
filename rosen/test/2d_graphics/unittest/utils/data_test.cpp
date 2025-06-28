@@ -16,6 +16,10 @@
 #include "gtest/gtest.h"
 
 #include "utils/data.h"
+#ifdef ROSEN_OHOS
+#include <parcel.h>
+#include <message_parcel.h>
+#endif
 
 using namespace testing;
 using namespace testing::ext;
@@ -146,6 +150,185 @@ HWTEST_F(DataTest, DataGetDataTest001, TestSize.Level1)
     data->BuildWithCopy(intData.get(), sizeof(*intData.get()));
     EXPECT_TRUE(*intData == *((int*)data->GetData()));
 }
+
+#ifdef ROSEN_OHOS
+/*
+ * @tc.name: MarshallingTest001
+ * @tc.desc: Test Data::Marshalling with valid data
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(DataTest, MarshallingTest001, TestSize.Level1)
+{
+    auto data = std::make_unique<Data>();
+    ASSERT_TRUE(data != nullptr);
+
+    const char testData[] = "Test data for marshalling";
+    data->BuildWithCopy(testData, sizeof(testData));
+
+    MessageParcel parcel;
+    bool result = data->Marshalling(parcel);
+    EXPECT_TRUE(result);
+}
+
+/*
+ * @tc.name: MarshallingTest002
+ * @tc.desc: Test Data::Marshalling with empty data
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(DataTest, MarshallingTest002, TestSize.Level1)
+{
+    auto data = std::make_unique<Data>();
+    ASSERT_TRUE(data != nullptr);
+
+    data->BuildEmpty();
+
+    MessageParcel parcel;
+    bool result = data->Marshalling(parcel);
+    EXPECT_TRUE(result);
+}
+
+/*
+ * @tc.name: UnmarshallingTest001
+ * @tc.desc: Test Data::Unmarshalling with valid parcel
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(DataTest, UnmarshallingTest001, TestSize.Level1)
+{
+    // Create and marshal data first
+    auto originalData = std::make_unique<Data>();
+    ASSERT_TRUE(originalData != nullptr);
+
+    const char testData[] = "Test data for unmarshalling";
+    originalData->BuildWithCopy(testData, sizeof(testData));
+
+    MessageParcel parcel;
+    bool marshalResult = originalData->Marshalling(parcel);
+    EXPECT_TRUE(marshalResult);
+
+    // Now test unmarshalling
+    auto newData = std::make_unique<Data>();
+    ASSERT_TRUE(newData != nullptr);
+
+    bool unmarshalResult = newData->Unmarshalling(parcel);
+    EXPECT_TRUE(unmarshalResult);
+
+    // Verify data integrity
+    EXPECT_EQ(originalData->GetSize(), newData->GetSize());
+    if (originalData->GetSize() > 0 && newData->GetSize() > 0) {
+        EXPECT_EQ(0, memcmp(originalData->GetData(), newData->GetData(), originalData->GetSize()));
+    }
+}
+
+/*
+ * @tc.name: UnmarshallingTest002
+ * @tc.desc: Test Data::Unmarshalling with invalid parcel
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(DataTest, UnmarshallingTest002, TestSize.Level1)
+{
+    auto data = std::make_unique<Data>();
+    ASSERT_TRUE(data != nullptr);
+
+    MessageParcel emptyParcel;
+    bool result = data->Unmarshalling(emptyParcel);
+    // Should handle gracefully - depends on implementation
+    (void)result; // Suppress unused variable warning
+    // EXPECT_FALSE(result); // Uncomment if implementation should return false for invalid parcel
+}
+
+/*
+ * @tc.name: CreateFromParcelTest001
+ * @tc.desc: Test Data::CreateFromParcel with valid parcel
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(DataTest, CreateFromParcelTest001, TestSize.Level1)
+{
+    // Create and marshal data first
+    auto originalData = std::make_unique<Data>();
+    ASSERT_TRUE(originalData != nullptr);
+
+    const char testData[] = "Test data for CreateFromParcel";
+    originalData->BuildWithCopy(testData, sizeof(testData));
+
+    MessageParcel parcel;
+    bool marshalResult = originalData->Marshalling(parcel);
+    EXPECT_TRUE(marshalResult);
+
+    // Test CreateFromParcel
+    auto newData = Data::CreateFromParcel(parcel);
+    EXPECT_TRUE(newData != nullptr);
+
+    if (newData) {
+        // Verify data integrity
+        EXPECT_EQ(originalData->GetSize(), newData->GetSize());
+        if (originalData->GetSize() > 0 && newData->GetSize() > 0) {
+            EXPECT_EQ(0, memcmp(originalData->GetData(), newData->GetData(), originalData->GetSize()));
+        }
+    }
+}
+
+/*
+ * @tc.name: CreateFromParcelTest002
+ * @tc.desc: Test Data::CreateFromParcel with invalid parcel
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(DataTest, CreateFromParcelTest002, TestSize.Level1)
+{
+    MessageParcel emptyParcel;
+    auto data = Data::CreateFromParcel(emptyParcel);
+    // Should handle gracefully - depends on implementation
+    (void)data; // Suppress unused variable warning
+    // EXPECT_TRUE(data == nullptr); // Uncomment if implementation should return nullptr for invalid parcel
+}
+
+/*
+ * @tc.name: MarshallingUnmarshallingRoundTripTest001
+ * @tc.desc: Test complete marshalling/unmarshalling round trip
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(DataTest, MarshallingUnmarshallingRoundTripTest001, TestSize.Level1)
+{
+    auto originalData = std::make_unique<Data>();
+    ASSERT_TRUE(originalData != nullptr);
+
+    // Test with binary data
+    unsigned char binaryData[] = {0x00, 0x01, 0x02, 0xFF, 0xFE, 0xFD};
+    originalData->BuildWithCopy(binaryData, sizeof(binaryData));
+
+    // Marshal
+    MessageParcel parcel;
+    bool marshalResult = originalData->Marshalling(parcel);
+    EXPECT_TRUE(marshalResult);
+
+    // Unmarshal
+    auto restoredData = std::make_unique<Data>();
+    ASSERT_TRUE(restoredData != nullptr);
+
+    bool unmarshalResult = restoredData->Unmarshalling(parcel);
+    EXPECT_TRUE(unmarshalResult);
+
+    // Verify complete data integrity
+    EXPECT_EQ(originalData->GetSize(), restoredData->GetSize());
+    if (originalData->GetSize() > 0 && restoredData->GetSize() > 0) {
+        EXPECT_EQ(0, memcmp(originalData->GetData(), restoredData->GetData(), originalData->GetSize()));
+    }
+}
+#endif
+
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

@@ -36,7 +36,7 @@ std::shared_ptr<void> LightUpShaderObj::GenerateBaseObject()
     if (!shaderEffect_) {
         return nullptr;
     }
-    
+
     // If shaderEffect_ is Lazy type, need to Materialize first
     std::shared_ptr<ShaderEffect> actualShader = shaderEffect_;
     if (shaderEffect_->IsLazy()) {
@@ -46,34 +46,34 @@ std::shared_ptr<void> LightUpShaderObj::GenerateBaseObject()
             return nullptr;
         }
     }
-    
+
     // Use correct LightUp constructor
     auto lightUpShader = std::make_shared<ShaderEffect>(
         ShaderEffect::ShaderEffectType::LIGHT_UP, 
         lightUpDeg_, 
         *actualShader);
-    
+
     return std::static_pointer_cast<void>(lightUpShader);
 }
 
 #ifdef ROSEN_OHOS
 bool LightUpShaderObj::Marshalling(Parcel& parcel)
 {
-    // Serialize type_/subType_
+    // Serialize type and subType
     parcel.WriteInt32(type_);
     parcel.WriteInt32(subType_);
-    
-    // Serialize lightUpDeg_
+
+    // Serialize lightUpDeg
     parcel.WriteFloat(lightUpDeg_);
-    
-    // Return failure if shaderEffect_ is null
+
+    // Return failure if shaderEffect is null
     if (!shaderEffect_) {
         return false;
     }
-    
+
     // Serialize whether it's Lazy type
     parcel.WriteBool(shaderEffect_->IsLazy());
-    
+
     if (shaderEffect_->IsLazy()) {
         // Lazy type: recursively call its Marshalling
         return shaderEffect_->Marshalling(parcel);
@@ -89,13 +89,13 @@ bool LightUpShaderObj::Marshalling(Parcel& parcel)
 
 bool LightUpShaderObj::Unmarshalling(Parcel& parcel)
 {
-    // Read type_/subType_ (already read by ExtendObjectHelper before calling)
+    // Read type and subType (already read by ExtendObjectHelper before calling)
     // Here directly read LightUpShaderObj specific data
     lightUpDeg_ = parcel.ReadFloat();
-    
+
     // Deserialize whether it's Lazy type
     bool isLazy = parcel.ReadBool();
-    
+
     if (isLazy) {
         // Nested Lazy object: recursively use registration mechanism
         int32_t nestedType = parcel.ReadInt32();
@@ -104,7 +104,7 @@ bool LightUpShaderObj::Unmarshalling(Parcel& parcel)
         if (!extendObj) {
             return false;
         }
-        
+
         // Create ShaderEffectLazy to wrap ExtendObject
         auto shaderEffectObj = std::static_pointer_cast<ShaderEffectObj>(extendObj);
         auto lazyShader = ShaderEffectLazy::CreateFromShaderEffectObj(shaderEffectObj);
@@ -118,15 +118,15 @@ bool LightUpShaderObj::Unmarshalling(Parcel& parcel)
         if (!data) {
             return false;
         }
-        
+
         auto shader = std::make_shared<ShaderEffect>();
         if (!shader->Deserialize(data)) {
             return false;
         }
         shaderEffect_ = shader;
     }
-    
-    // Ensure shaderEffect_ is not null
+
+    // Ensure shaderEffect is not null
     return shaderEffect_ != nullptr;
 }
 

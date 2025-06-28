@@ -18,6 +18,7 @@
 #include "recording/cmd_list_helper.h"
 #include "recording/draw_cmd_list.h"
 #include "render/rs_pixel_map_shader.h"
+#include "effect/shader_effect_lazy.h"
 #include "pixel_map.h"
 
 using namespace testing;
@@ -71,153 +72,136 @@ static std::shared_ptr<Media::PixelMap> CreatePixelMap(int width, int height)
 }
 
 /**
- * @tc.name: CreateRSPixelMapShaderTest001
- * @tc.desc:
+ * @tc.name: CreatePixelMapShaderTest001
+ * @tc.desc: Test RSPixelMapShader::CreatePixelMapShader with valid PixelMap
  * @tc.type: FUNC
  */
-HWTEST_F(RSPixelMapShaderTest, CreateRSPixelMapShaderTest001, TestSize.Level1)
-{
-    RSPixelMapShader* rsPixelMapShader = new RSPixelMapShader();
-    ASSERT_NE(rsPixelMapShader, nullptr);
-    delete rsPixelMapShader;
-}
-
-/**
- * @tc.name: CreateRSPixelMapShaderTest002
- * @tc.desc:
- * @tc.type: FUNC
- */
-HWTEST_F(RSPixelMapShaderTest, CreateRSPixelMapShaderTest002, TestSize.Level1)
+HWTEST_F(RSPixelMapShaderTest, CreatePixelMapShaderTest001, TestSize.Level1)
 {
     int width = 200;
     int height = 300;
     std::shared_ptr<Media::PixelMap> pixelMap = CreatePixelMap(width, height);
-    RSPixelMapShader* rsPixelMapShader = new RSPixelMapShader(pixelMap, Drawing::TileMode::CLAMP,
+    auto shaderEffect = RSPixelMapShader::CreatePixelMapShader(pixelMap, Drawing::TileMode::CLAMP,
         Drawing::TileMode::CLAMP, Drawing::SamplingOptions(), Drawing::Matrix());
-    ASSERT_NE(rsPixelMapShader, nullptr);
-    delete rsPixelMapShader;
+    EXPECT_TRUE(shaderEffect != nullptr);
+    if (shaderEffect) {
+        EXPECT_TRUE(shaderEffect->IsLazy());
+        EXPECT_EQ(shaderEffect->GetType(), Drawing::ShaderEffect::ShaderEffectType::IMAGE);
+    }
 }
 
 /**
- * @tc.name: CreateRSPixelMapShaderTest003
- * @tc.desc:
+ * @tc.name: CreatePixelMapShaderTest002
+ * @tc.desc: Test RSPixelMapShader::CreatePixelMapShader with null PixelMap
  * @tc.type: FUNC
  */
-HWTEST_F(RSPixelMapShaderTest, CreateRSPixelMapShaderTest003, TestSize.Level1)
+HWTEST_F(RSPixelMapShaderTest, CreatePixelMapShaderTest002, TestSize.Level1)
 {
-    RSPixelMapShader* rsPixelMapShader = new RSPixelMapShader(nullptr, Drawing::TileMode::CLAMP,
+    auto shaderEffect = RSPixelMapShader::CreatePixelMapShader(nullptr, Drawing::TileMode::CLAMP,
         Drawing::TileMode::CLAMP, Drawing::SamplingOptions(), Drawing::Matrix());
-    ASSERT_NE(rsPixelMapShader, nullptr);
-    delete rsPixelMapShader;
+    EXPECT_TRUE(shaderEffect == nullptr);
 }
 
 /**
- * @tc.name: MarshallingTest
- * @tc.desc:
+ * @tc.name: CreatePixelMapShaderTest003
+ * @tc.desc: Test RSPixelMapShader::CreatePixelMapShader with different tile modes
  * @tc.type: FUNC
  */
-HWTEST_F(RSPixelMapShaderTest, MarshallingTest, TestSize.Level1)
+HWTEST_F(RSPixelMapShaderTest, CreatePixelMapShaderTest003, TestSize.Level1)
 {
-    Parcel parcel;
-    RSPixelMapShader* rsPixelMapShader1 = new RSPixelMapShader();
-    ASSERT_NE(rsPixelMapShader1, nullptr);
-    ASSERT_EQ(rsPixelMapShader1->Marshalling(parcel), true);
-    delete rsPixelMapShader1;
-
-    int width = 200;
-    int height = 300;
+    int width = 100;
+    int height = 100;
     std::shared_ptr<Media::PixelMap> pixelMap = CreatePixelMap(width, height);
-    RSPixelMapShader* rsPixelMapShader2 = new RSPixelMapShader(pixelMap, Drawing::TileMode::CLAMP,
+    
+    auto shaderEffect1 = RSPixelMapShader::CreatePixelMapShader(pixelMap, Drawing::TileMode::REPEAT,
+        Drawing::TileMode::MIRROR, Drawing::SamplingOptions(), Drawing::Matrix());
+    EXPECT_TRUE(shaderEffect1 != nullptr);
+    
+    auto shaderEffect2 = RSPixelMapShader::CreatePixelMapShader(pixelMap, Drawing::TileMode::DECAL,
         Drawing::TileMode::CLAMP, Drawing::SamplingOptions(), Drawing::Matrix());
-    ASSERT_NE(rsPixelMapShader2, nullptr);
-    ASSERT_EQ(rsPixelMapShader2->Marshalling(parcel), true);
-    delete rsPixelMapShader2;
-
-    RSPixelMapShader* rsPixelMapShader3 = new RSPixelMapShader(nullptr, Drawing::TileMode::CLAMP,
-        Drawing::TileMode::CLAMP, Drawing::SamplingOptions(), Drawing::Matrix());
-    ASSERT_NE(rsPixelMapShader3, nullptr);
-    ASSERT_EQ(rsPixelMapShader3->Marshalling(parcel), true);
-    delete rsPixelMapShader3;
+    EXPECT_TRUE(shaderEffect2 != nullptr);
 }
 
 /**
- * @tc.name: UnmarshallingTest
- * @tc.desc:
+ * @tc.name: LazyShaderMaterializeTest
+ * @tc.desc: Test lazy shader materialization
  * @tc.type: FUNC
  */
-HWTEST_F(RSPixelMapShaderTest, UnmarshallingTest, TestSize.Level1)
-{
-    Parcel parcel;
-    int width = 200;
-    int height = 300;
-    std::shared_ptr<Media::PixelMap> pixelMap = CreatePixelMap(width, height);
-    RSPixelMapShader* rsPixelMapShader1 = new RSPixelMapShader(pixelMap, Drawing::TileMode::CLAMP,
-        Drawing::TileMode::CLAMP, Drawing::SamplingOptions(), Drawing::Matrix());
-    ASSERT_NE(rsPixelMapShader1, nullptr);
-    ASSERT_EQ(rsPixelMapShader1->Marshalling(parcel), true);
-    delete rsPixelMapShader1;
-
-    RSPixelMapShader* rsPixelMapShader2 = new RSPixelMapShader();
-    ASSERT_NE(rsPixelMapShader2, nullptr);
-    ASSERT_EQ(rsPixelMapShader2->Unmarshalling(parcel), true);
-    delete rsPixelMapShader2;
-}
-
-/**
- * @tc.name: GenerateBaseObjectTest
- * @tc.desc:
- * @tc.type: FUNC
- */
-HWTEST_F(RSPixelMapShaderTest, GenerateBaseObjectTest, TestSize.Level1)
-{
-    RSPixelMapShader* rsPixelMapShader1 = new RSPixelMapShader();
-    ASSERT_NE(rsPixelMapShader1, nullptr);
-    void* base1 = rsPixelMapShader1->GenerateBaseObject();
-    ASSERT_EQ(base1, nullptr);
-    delete rsPixelMapShader1;
-
-    int width = 200;
-    int height = 300;
-    std::shared_ptr<Media::PixelMap> pixelMap = CreatePixelMap(width, height);
-    RSPixelMapShader* rsPixelMapShader2 = new RSPixelMapShader(pixelMap, Drawing::TileMode::CLAMP,
-        Drawing::TileMode::CLAMP, Drawing::SamplingOptions(), Drawing::Matrix());
-    ASSERT_NE(rsPixelMapShader2, nullptr);
-    void* base2 = rsPixelMapShader2->GenerateBaseObject();
-    ASSERT_NE(base2, nullptr);
-    std::shared_ptr<Drawing::ShaderEffect> shaderEffect;
-    shaderEffect.reset(reinterpret_cast<Drawing::ShaderEffect*>(base2));
-    delete rsPixelMapShader2;
-
-    RSPixelMapShader* rsPixelMapShader3 = new RSPixelMapShader(nullptr, Drawing::TileMode::CLAMP,
-        Drawing::TileMode::CLAMP, Drawing::SamplingOptions(), Drawing::Matrix());
-    ASSERT_NE(rsPixelMapShader3, nullptr);
-    void* base3 = rsPixelMapShader3->GenerateBaseObject();
-    ASSERT_EQ(base3, nullptr);
-    delete rsPixelMapShader3;
-}
-
-/**
- * @tc.name: ExtendShaderTest
- * @tc.desc:
- * @tc.type: FUNC
- */
-HWTEST_F(RSPixelMapShaderTest, ExtendShaderTest, TestSize.Level1)
+HWTEST_F(RSPixelMapShaderTest, LazyShaderMaterializeTest, TestSize.Level1)
 {
     int width = 200;
     int height = 300;
     std::shared_ptr<Media::PixelMap> pixelMap = CreatePixelMap(width, height);
-    std::shared_ptr<RSPixelMapShader> rsPixelMapShader = std::make_shared<RSPixelMapShader>(
-        pixelMap, Drawing::TileMode::CLAMP, Drawing::TileMode::CLAMP, Drawing::SamplingOptions(), Drawing::Matrix());
-    ASSERT_NE(rsPixelMapShader, nullptr);
-    std::shared_ptr<Drawing::ShaderEffect> effect = Drawing::ShaderEffect::CreateExtendShader(rsPixelMapShader);
-    ASSERT_NE(effect, nullptr);
-    ASSERT_EQ(effect->GetExtendObject(), rsPixelMapShader);
+    auto lazyShader = RSPixelMapShader::CreatePixelMapShader(pixelMap, Drawing::TileMode::CLAMP,
+        Drawing::TileMode::CLAMP, Drawing::SamplingOptions(), Drawing::Matrix());
+    EXPECT_TRUE(lazyShader != nullptr);
+    EXPECT_TRUE(lazyShader->IsLazy());
 
+    // Test materialization
+    if (lazyShader && lazyShader->IsLazy()) {
+        auto lazyShaderPtr = std::static_pointer_cast<Drawing::ShaderEffectLazy>(lazyShader);
+        auto materializedShader = lazyShaderPtr->Materialize();
+        EXPECT_TRUE(materializedShader != nullptr);
+        if (materializedShader) {
+            EXPECT_FALSE(materializedShader->IsLazy());
+            EXPECT_EQ(materializedShader->GetType(), Drawing::ShaderEffect::ShaderEffectType::IMAGE);
+        }
+    }
+}
+
+/**
+ * @tc.name: LazyShaderSerializationTest
+ * @tc.desc: Test lazy shader serialization/deserialization
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSPixelMapShaderTest, LazyShaderSerializationTest, TestSize.Level1)
+{
+    int width = 100;
+    int height = 100;
+    std::shared_ptr<Media::PixelMap> pixelMap = CreatePixelMap(width, height);
+    auto lazyShader = RSPixelMapShader::CreatePixelMapShader(pixelMap, Drawing::TileMode::REPEAT,
+        Drawing::TileMode::REPEAT, Drawing::SamplingOptions(), Drawing::Matrix());
+    EXPECT_TRUE(lazyShader != nullptr);
+    EXPECT_TRUE(lazyShader->IsLazy());
+
+    // Test defensive serialization (should return nullptr)
+    auto serializedData = lazyShader->Serialize();
+    EXPECT_TRUE(serializedData == nullptr);
+
+    // Test defensive deserialization (should return false)
+    auto dummyData = std::make_shared<Drawing::Data>();
+    bool deserializeResult = lazyShader->Deserialize(dummyData);
+    EXPECT_FALSE(deserializeResult);
+}
+
+/**
+ * @tc.name: CmdListHelperTest
+ * @tc.desc: Test CmdListHelper with lazy shader
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSPixelMapShaderTest, CmdListHelperTest, TestSize.Level1)
+{
+    int width = 200;
+    int height = 300;
+    std::shared_ptr<Media::PixelMap> pixelMap = CreatePixelMap(width, height);
+    auto lazyShader = RSPixelMapShader::CreatePixelMapShader(pixelMap, Drawing::TileMode::CLAMP,
+        Drawing::TileMode::CLAMP, Drawing::SamplingOptions(), Drawing::Matrix());
+    EXPECT_TRUE(lazyShader != nullptr);
+    EXPECT_TRUE(lazyShader->IsLazy());
+
+    // Test CmdListHelper operations
     auto cmdList = Drawing::DrawCmdList::CreateFromData({ nullptr, 0 }, false);
-    Drawing::FlattenableHandle handle = Drawing::CmdListHelper::AddShaderEffectToCmdList(*cmdList, effect);
+    Drawing::FlattenableHandle handle = Drawing::CmdListHelper::AddShaderEffectToCmdList(*cmdList, lazyShader);
     EXPECT_EQ(handle.size, 1);
-    std::shared_ptr<Drawing::ShaderEffect> effect_ =
+    
+    std::shared_ptr<Drawing::ShaderEffect> retrievedEffect =
         Drawing::CmdListHelper::GetShaderEffectFromCmdList(*cmdList, handle);
-    ASSERT_NE(effect_, nullptr);
+    EXPECT_TRUE(retrievedEffect != nullptr);
+    
+    // The retrieved effect should be materialized (non-lazy)
+    if (retrievedEffect) {
+        EXPECT_FALSE(retrievedEffect->IsLazy());
+        EXPECT_EQ(retrievedEffect->GetType(), Drawing::ShaderEffect::ShaderEffectType::IMAGE);
+    }
 }
 } // namespace OHOS::Rosen

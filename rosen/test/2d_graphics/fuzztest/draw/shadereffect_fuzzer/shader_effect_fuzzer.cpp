@@ -251,7 +251,6 @@ bool ShaderEffectFuzzTest004(const uint8_t* data, size_t size)
     ShaderEffect shaderEffect = ShaderEffect(static_cast<ShaderEffect::ShaderEffectType>(t % SHADEREFFECTTYPE_SIZE),
         color);
     ShaderEffect::CreateLightUp(lightUpDeg, shaderEffect);
-    ShaderEffect::CreateExtendShader(nullptr);
     shaderEffect.GetType();
     return true;
 }
@@ -402,7 +401,6 @@ bool ShaderEffectFuzzTest006(const uint8_t* data, size_t size)
         static_cast<TileMode>(tileMode % TILEMODE_SIZE), &matrix);
     ShaderEffect(ShaderEffect::ShaderEffectType::SWEEP_GRADIENT, startPt, colorQuad, colorSpace, scalarNumbers,
         static_cast<TileMode>(tileMode % TILEMODE_SIZE), GetObject<scalar>(), GetObject<scalar>(), &matrix);
-    ShaderEffect::CreateExtendShader(nullptr);
     return true;
 }
 
@@ -464,7 +462,6 @@ bool ShaderEffectFuzzTest007(const uint8_t* data, size_t size)
         colorSpace, scalarNumbers, static_cast<TileMode>(tileMode % TILEMODE_SIZE), &matrix);
     ShaderEffect::CreateSweepGradient(startPt, colorQuad, colorSpace, scalarNumbers,
         static_cast<TileMode>(tileMode % TILEMODE_SIZE), GetObject<scalar>(), GetObject<scalar>(), &matrix);
-    ShaderEffect::CreateExtendShader(nullptr);
     return true;
 }
 } // namespace Drawing
