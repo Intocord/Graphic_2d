@@ -15,6 +15,8 @@
 
 #include "dirty_region/rs_filter_dirty_collector.h"
 
+#include "metadata_helper.h"
+
 namespace OHOS {
 namespace Rosen {
 void RSFilterDirtyCollector::CollectFilterDirtyRegionInfo(const FilterDirtyRegionInfo& filterInfo, bool syncToRT)
