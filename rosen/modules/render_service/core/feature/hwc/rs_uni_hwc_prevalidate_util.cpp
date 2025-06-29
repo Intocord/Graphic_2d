@@ -253,6 +253,9 @@ void RSUniHwcPrevalidateUtil::CollectSurfaceNodeLayerInfo(
         if (!surfaceNode) {
             continue;
         }
+        if (RSUniHwcPrevalidateUtil::CheckHwcNodeAndGetPointerWindow(surfaceNode, pointerWindow)) {
+            RSUniHwcPrevalidateUtil::EmplaceSurfaceNodeLayer(prevalidLayers, surfaceNode, curFps, zOrder, screenInfo);
+        }
         const auto& hwcNodes = surfaceNode->GetChildHardwareEnabledNodes();
         if (hwcNodes.empty()) {
             continue;
