@@ -14,6 +14,7 @@
  */
 
 #include <gtest/gtest.h>
+#include <parameters.h>
 
 #include "command/rs_animation_command.h"
 #include "command/rs_command.h"
@@ -51,6 +52,68 @@ void RSTransactionHandlerTest::SetUpTestCase() {}
 void RSTransactionHandlerTest::TearDownTestCase() {}
 void RSTransactionHandlerTest::SetUp() {}
 void RSTransactionHandlerTest::TearDown() {}
+
+/**
+ * @tc.name: FlushImplicitTransaction008
+ * @tc.desc: test
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSTransactionHandlerTest, FlushImplicitTransaction008, TestSize.Level1)
+{
+    auto transaction = std::make_shared<RSTransactionHandler>();
+    uint64_t timestamp = 1;
+    auto renderThreadClient = CreateRenderThreadClient();
+    ASSERT_NE(renderThreadClient, nullptr);
+    transaction->SetRenderThreadClient(renderThreadClient);
+    NodeId nodeId = 1;
+    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(nodeId, 1, 1, FINISHED);
+    transaction->AddRemoteCommand(command, nodeId, FollowType::NONE);
+    auto hybridrenderEnable = system::GetParameter("const.graphics.hybridrenderenable", "0");
+    system::SetParameter("const.graphics.hybridrenderenable", "0");
+    transaction->FlushImplicitTransaction(timestamp);
+    system::SetParameter("const.graphics.hybridrenderenable", hybridrenderEnable);
+}
+
+/**
+ * @tc.name: FlushImplicitTransaction009
+ * @tc.desc: test
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSTransactionHandlerTest, FlushImplicitTransaction009, TestSize.Level1)
+{
+    auto transaction = std::make_shared<RSTransactionHandler>();
+    uint64_t timestamp = 1;
+    auto renderThreadClient = CreateRenderThreadClient();
+    ASSERT_NE(renderThreadClient, nullptr);
+    transaction->SetRenderThreadClient(renderThreadClient);
+    NodeId nodeId = 1;
+    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(nodeId, 1, 1, FINISHED);
+    transaction->AddRemoteCommand(command, nodeId, FollowType::NONE);
+    CommitTransactionCallback callback =
+        [] (std::shared_ptr<RSIRenderClient> &renderServiceClient,
+        std::unique_ptr<RSTransactionData>&& rsTransactionData, uint32_t& transactionDataIndex) {};
+    transaction->SetCommitTransactionCallback(callback);
+    transaction->FlushImplicitTransaction(timestamp);
+}
+
+/**
+ * @tc.name: FlushImplicitTransaction010
+ * @tc.desc: test
+ * @tc.type:FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSTransactionHandlerTest, FlushImplicitTransaction010, TestSize.Level1)
+{
+    auto transaction = std::make_shared<RSTransactionHandler>();
+    ASSERT_NE(transaction, nullptr);
+    uint64_t timestamp = 1;
+    NodeId nodeId = 1;
+    std::unique_ptr<RSCommand> command = std::make_unique<RSAnimationCallback>(nodeId, 1, 1, FINISHED);
+    transaction->AddRemoteCommand(command, nodeId, FollowType::NONE);
+    transaction->FlushImplicitTransaction(timestamp);
+}
 
 /**
  * @tc.name: SetRenderThreadClient001
