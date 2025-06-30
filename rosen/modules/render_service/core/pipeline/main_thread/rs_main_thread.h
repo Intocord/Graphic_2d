@@ -298,6 +298,9 @@ public:
     void AddPidNeedDropFrame(std::vector<int32_t> pid);
     void ClearNeedDropframePidList();
     bool IsNeedDropFrameByPid(NodeId nodeId);
+    void AddPidGpuDirtyEnable(std::vector<int32_t> pid);
+    void ClearGpuDirtyEnableList();
+    bool IsGpuDirtyEnable(NodeId nodeId);
     void SetLuminanceChangingStatus(ScreenId id, bool isLuminanceChanged);
     bool ExchangeLuminanceChangingStatus(ScreenId id);
     bool IsCurtainScreenOn() const;
@@ -822,6 +825,7 @@ private:
 #endif
     std::unique_ptr<RSRenderThreadParams> renderThreadParams_ = nullptr; // sync to render thread
     std::unordered_set<int32_t> surfacePidNeedDropFrame_;
+    std::unordered_set<int32_t> isGpuDirtyEnable_;
     RSVsyncRateReduceManager rsVsyncRateReduceManager_;
 
     // for record fastcompose time change

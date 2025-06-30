@@ -452,6 +452,7 @@ void RSMainThread::Init()
         ROSEN_TRACE_BEGIN(HITRACE_TAG_GRAPHIC_AGP, "RSMainThread::DoComposition: " + std::to_string(curTime_));
         ConsumeAndUpdateAllNodes();
         ClearNeedDropframePidList();
+        ClearGpuDirtyEnableList();
         WaitUntilUnmarshallingTaskFinished();
         ProcessCommand();
         RsFrameBlurPredict::GetInstance().AdjustCurrentFrameDrawLargeAreaBlurFrequencyPredictively();
@@ -5005,6 +5006,24 @@ bool RSMainThread::IsNeedDropFrameByPid(NodeId nodeId)
 {
     int32_t pid = ExtractPid(nodeId);
     return surfacePidNeedDropFrame_.find(pid) != surfacePidNeedDropFrame_.end();
+}
+
+void RSMainThread::AddPidGpuDirtyEnable(std::vector<int32_t> pidList)
+{
+    for (const auto& pid: pidList) {
+        isGpuDirtyEnable_.insert(pid);
+    }
+}
+
+void RSMainThread::ClearGpuDirtyEnableList()
+{
+    isGpuDirtyEnable_.clear();
+}
+
+bool RSMainThread::IsGpuDirtyEnable(NodeId nodeId)
+{
+    int32_t pid = ExtractPid(nodeId);
+    return isGpuDirtyEnable_.find(pid) != isGpuDirtyEnable_.end();
 }
 
 void RSMainThread::SetLuminanceChangingStatus(ScreenId id, bool isLuminanceChanged)

@@ -201,6 +201,7 @@ static constexpr std::array descriptorCheckList = {
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::REGISTER_TRANSACTION_DATA_CALLBACK),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::AVCODEC_VIDEO_START),
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::AVCODEC_VIDEO_STOP),
+    static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_GPU_DIRTY_ENABLE),
 #ifdef RS_ENABLE_OVERLAY_DISPLAY
     static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_OVERLAY_DISPLAY_MODE),
 #endif
@@ -3573,6 +3574,31 @@ int RSRenderServiceConnectionStub::OnRemoteRequest(
             if (!reply.WriteInt32(status)) {
                 ret = ERR_INVALID_REPLY;
             }
+        }
+        case static_cast<uint32_t>(RSIRenderServiceConnectionInterfaceCode::SET_GPU_DIRTY_ENABLE) : {
+            std::string receiverName;
+            if (!data.ReadString(receiverName) ) {
+                RS_LOGE("RSRenderServiceConnectionStub::SET_GPU_DIRTY_ENABLE Read "
+                "receiverName failed!");
+                ret = ERR_INVALID_REPLY;
+                break;
+            }
+            std::vector<int32_t> pidList;
+            if (!data.ReadInt32Vector(&pidList) ) {
+                RS_LOGE("RSRenderServiceConnectionStub::SET_GPU_DIRTY_ENABLE Read "
+                "pidList failed!");
+                ret = ERR_INVALID_REPLY;
+                break;
+            }
+            bool state = false;
+            if (!data.ReadBool(state) ) {
+                RS_LOGE("RSRenderServiceConnectionStub::SET_GPU_DIRTY_ENABLE Read "
+                "state failed!");
+                ret = ERR_INVALID_REPLY;
+                break;
+            }
+            SetGPUDirtyEnabled(receiverName, pidList, state);
+            break;
         }
         case static_cast<uint32_t>(
             RSIRenderServiceConnectionInterfaceCode::REGISTER_TRANSACTION_DATA_CALLBACK): {
