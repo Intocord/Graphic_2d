@@ -54,6 +54,9 @@ DECLARE_MASK(PixelMapMask, PIXEL_MAP_MASK,
     ADD_PROPERTY_TAG(PixelMapMask, FillColor)
 );
 
+#undef DECLARE_MASK
+#undef ADD_PROPERTY_TAG
+
 } // namespace Rosen
 } // namespace OHOS
 

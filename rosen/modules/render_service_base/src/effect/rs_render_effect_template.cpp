@@ -42,9 +42,11 @@ void RSNGRenderEffectHelper::UpdateVisualEffectParamImpl(std::shared_ptr<Drawing
 void RSNGRenderEffectHelper::UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
     const std::string& desc, std::shared_ptr<RSNGRenderMaskBase> value)
 {
-    auto ge = std::make_shared<Drawing::GEVisualEffectContainer>();
-    value->AppendToGEContainer(ge);
-    geFilter->SetParam(desc, ge);
+    auto geVisualEffect = value->GenerateGEVisualEffect();
+    if (!geVisualEffect) {
+        return;
+    }
+    geFilter->SetParam(desc, geVisualEffect->GenerateShaderMask());
 }
 
 std::shared_ptr<Drawing::GEVisualEffect> RSNGRenderEffectHelper::CreateGEVisualEffect(RSNGEffectType type)

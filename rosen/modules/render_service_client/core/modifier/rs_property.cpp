@@ -505,13 +505,6 @@ void RSProperty<std::shared_ptr<RSNGFilterBase>>::UpdateToRender(
 }
 
 template<>
-void RSProperty<std::shared_ptr<RSNGMaskBase>>::UpdateToRender(
-    const std::shared_ptr<RSNGMaskBase>& value, PropertyUpdateType type) const
-{
-    UPDATE_TO_RENDER(RSUpdatePropertyNGMaskBase, value->GetRenderEffect(), type);
-}
-
-template<>
 bool RSProperty<float>::IsValid(const float& value)
 {
     return !isinf(value);
