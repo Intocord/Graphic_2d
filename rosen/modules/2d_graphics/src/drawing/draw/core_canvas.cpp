@@ -18,6 +18,7 @@
 #include "config/DrawingConfig.h"
 #include "impl_factory.h"
 #include "utils/log.h"
+#include "effect/shader_effect_lazy.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -706,13 +707,49 @@ void CoreCanvas::Discard()
 
 CoreCanvas& CoreCanvas::AttachPen(const Pen& pen)
 {
+    // First AttachPen to get basic properties
     paintPen_.AttachPen(pen);
+    
+    // Only non-RECORDING type Canvas needs Lazy to non-Lazy conversion
+    if (GetDrawingType() != DrawingType::RECORDING) {
+        // Handle ShaderEffect, if it's Lazy type then Materialize
+        auto shaderEffect = pen.GetShaderEffect();
+        if (shaderEffect && shaderEffect->IsLazy()) {
+            auto lazyShader = std::static_pointer_cast<ShaderEffectLazy>(shaderEffect);
+            auto materializedShader = lazyShader->Materialize();
+            if (materializedShader) {
+                paintPen_.SetShaderEffect(materializedShader);
+            } else {
+                LOGE("CoreCanvas::AttachPen failed to materialize lazy shader effect");
+                paintPen_.SetShaderEffect(nullptr);
+            }
+        }
+    }
+    
     return *this;
 }
 
 CoreCanvas& CoreCanvas::AttachBrush(const Brush& brush)
 {
+    // First AttachBrush to get basic properties
     paintBrush_.AttachBrush(brush);
+    
+    // Only non-RECORDING type Canvas needs Lazy to non-Lazy conversion
+    if (GetDrawingType() != DrawingType::RECORDING) {
+        // Handle ShaderEffect, if it's Lazy type then Materialize
+        auto shaderEffect = brush.GetShaderEffect();
+        if (shaderEffect && shaderEffect->IsLazy()) {
+            auto lazyShader = std::static_pointer_cast<ShaderEffectLazy>(shaderEffect);
+            auto materializedShader = lazyShader->Materialize();
+            if (materializedShader) {
+                paintBrush_.SetShaderEffect(materializedShader);
+            } else {
+                LOGE("CoreCanvas::AttachBrush failed to materialize lazy shader effect");
+                paintBrush_.SetShaderEffect(nullptr);
+            }
+        }
+    }
+    
     return *this;
 }
 

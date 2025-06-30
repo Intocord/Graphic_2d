@@ -25,9 +25,11 @@ ohos_unittest("2d_graphics_effect_test") {
     "color_space_test.cpp",
     "filter_test.cpp",
     "image_filter_test.cpp",
+    "light_up_shader_obj_test.cpp",
     "mask_filter_test.cpp",
     "path_effect_test.cpp",
     "shader_effect_test.cpp",
+    "shader_effect_lazy_test.cpp",
   ]
 
   include_dirs = [

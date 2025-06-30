@@ -1,0 +1,115 @@
+/*
+ * Copyright (c) 2025 Huawei Device Co., Ltd.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#ifndef OBJECT_HELPER_H
+#define OBJECT_HELPER_H
+
+#include <functional>
+#include <map>
+#include "utils/object.h"
+
+#ifdef ROSEN_OHOS
+#include <parcel.h>
+#endif
+
+namespace OHOS {
+namespace Rosen {
+namespace Drawing {
+class Data;
+
+class DRAWING_API ObjectHelper {
+public:
+    using UnmarshallingFunc = std::function<std::shared_ptr<Object>(Parcel&)>;
+    
+    static ObjectHelper& Instance() {
+        static ObjectHelper instance;
+        return instance;
+    }
+    
+    bool Register(int32_t type, int32_t subType, UnmarshallingFunc func) {
+        uint64_t key = (static_cast<uint64_t>(type) << 32) | subType;
+        funcMap_[key] = func;
+        return true;
+    }
+    
+    std::shared_ptr<Object> CreateObject(Parcel& parcel, int32_t type, int32_t subType) {
+        uint64_t key = (static_cast<uint64_t>(type) << 32) | subType;
+        auto it = funcMap_.find(key);
+        if (it != funcMap_.end()) {
+            return it->second(parcel);
+        }
+        return nullptr;
+    }
+
+#ifdef ROSEN_OHOS
+    /**
+     * @brief   Set external Data marshalling callback for advanced processing
+     * @param callback Function to handle Data marshalling with additional safety checks
+     */
+    void SetDataMarshallingCallback(
+        std::function<bool(Parcel&, std::shared_ptr<Data>)> callback) {
+        dataMarshallingCallback_ = callback;
+    }
+
+    /**
+     * @brief   Set external Data unmarshalling callback for advanced processing
+     * @param callback Function to handle Data unmarshalling with additional safety checks
+     */
+    void SetDataUnmarshallingCallback(
+        std::function<std::shared_ptr<Data>(Parcel&)> callback) {
+        dataUnmarshallingCallback_ = callback;
+    }
+
+    std::function<bool(Parcel&, std::shared_ptr<Data>)> GetDataMarshallingCallback() const {
+        return dataMarshallingCallback_;
+    }
+
+    std::function<std::shared_ptr<Data>(Parcel&)> GetDataUnmarshallingCallback() const {
+        return dataUnmarshallingCallback_;
+    }
+#endif
+
+private:
+    std::map<uint64_t, UnmarshallingFunc> funcMap_;
+#ifdef ROSEN_OHOS
+    std::function<bool(Parcel&, std::shared_ptr<Data>)> dataMarshallingCallback_;
+    std::function<std::shared_ptr<Data>(Parcel&)> dataUnmarshallingCallback_;
+#endif
+};
+
+// Registration macro for Object-based classes
+#define OBJECT_UNMARSHALLING_REGISTER(className, type, subType) \
+    static bool isRegistered##className = \
+        OHOS::Rosen::Drawing::ObjectHelper::Instance().Register( \
+            type, subType, [](Parcel& parcel) -> std::shared_ptr<OHOS::Rosen::Drawing::Object> { \
+                auto obj = std::make_shared<className>(); \
+                return obj->Unmarshalling(parcel) ? obj : nullptr; \
+            })
+
+#ifdef ROSEN_OHOS
+// Registration macro for Data callbacks - for use in specific cpp files
+#define DATA_CALLBACKS_REGISTER(marshallingFunc, unmarshallingFunc) \
+    static bool dataCallbacksRegistered = []() { \
+        OHOS::Rosen::Drawing::ObjectHelper::Instance().SetDataMarshallingCallback(marshallingFunc); \
+        OHOS::Rosen::Drawing::ObjectHelper::Instance().SetDataUnmarshallingCallback(unmarshallingFunc); \
+        return true; \
+    }()
+#endif
+
+} // namespace Drawing
+} // namespace Rosen
+} // namespace OHOS
+
+#endif // OBJECT_HELPER_H

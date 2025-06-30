@@ -147,6 +147,7 @@ public:
 
     virtual ~ImageFilter() = default;
     FilterType GetType() const;
+    virtual bool IsLazy() const { return false; };
     virtual DrawingType GetDrawingType() const
     {
         return DrawingType::COMMON;
