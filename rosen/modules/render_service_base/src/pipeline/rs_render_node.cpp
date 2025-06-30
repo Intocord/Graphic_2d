@@ -3740,6 +3740,24 @@ std::shared_ptr<Drawing::Surface> RSRenderNode::GetCacheSurface(uint32_t threadI
     return nullptr;
 }
 
+#if defined(MODIFIER_NG)
+bool RSRenderNode::GroupableAnimationType(
+    const PropertyId& id, bool& isGroupAnimationType, bool& isCacheableAnimationType)
+{
+    if (auto property = GetProperty(id)) {
+        if (auto modifierNG = property->GetModifierNG().lock()) {
+            isGroupAnimationType = modifierNG->HasProperty(ModifierNG::RSPropertyType::ALPHA) ||
+                                   modifierNG->HasProperty(ModifierNG::RSPropertyType::ROTATION) ||
+                                   modifierNG->HasProperty(ModifierNG::RSPropertyType::SCALE);
+            isCacheableAnimationType = modifierNG->HasProperty(ModifierNG::RSPropertyType::BOUNDS) ||
+                                       modifierNG->HasProperty(ModifierNG::RSPropertyType::FRAME);
+            return true;
+        }
+    }
+    return false;
+}
+#endif
+
 void RSRenderNode::CheckGroupableAnimation(const PropertyId& id, bool isAnimAdd)
 {
     if (id <= 0 || GetType() != RSRenderNodeType::CANVAS_NODE) {
@@ -3753,16 +3771,10 @@ void RSRenderNode::CheckGroupableAnimation(const PropertyId& id, bool isAnimAdd)
 #if defined(MODIFIER_NG)
     bool isGroupAnimationType = false;
     bool isCacheableAnimationType = false;
+    if (!GroupableAnimationType(id, isGroupAnimationType, isCacheableAnimationType)) {
+        return;
+    }
     if (isAnimAdd) {
-        if (auto property = GetProperty(id)) {
-            if (auto modifierNG = property->GetModifierNG().lock()) {
-                isGroupAnimationType = modifierNG->HasProperty(ModifierNG::RSPropertyType::ALPHA) ||
-                                       modifierNG->HasProperty(ModifierNG::RSPropertyType::ROTATION) ||
-                                       modifierNG->HasProperty(ModifierNG::RSPropertyType::SCALE);
-                isCacheableAnimationType = modifierNG->HasProperty(ModifierNG::RSPropertyType::BOUNDS) ||
-                                           modifierNG->HasProperty(ModifierNG::RSPropertyType::FRAME);
-            }
-        }
         if (isGroupAnimationType) {
             MarkNodeGroup(NodeGroupType::GROUPED_BY_ANIM, true, false);
         } else if (isCacheableAnimationType) {
@@ -3791,17 +3803,11 @@ void RSRenderNode::CheckGroupableAnimation(const PropertyId& id, bool isAnimAdd)
             continue;
         }
 #if defined(MODIFIER_NG)
-        if (auto property = GetProperty(animation->GetPropertyId())) {
-            if (auto modifierNG = property->GetModifierNG().lock()) {
-                isGroupAnimationType = modifierNG->HasProperty(ModifierNG::RSPropertyType::ALPHA) ||
-                                            modifierNG->HasProperty(ModifierNG::RSPropertyType::ROTATION) ||
-                                            modifierNG->HasProperty(ModifierNG::RSPropertyType::SCALE);
-                isCacheableAnimationType = modifierNG->HasProperty(ModifierNG::RSPropertyType::BOUNDS) ||
-                                                modifierNG->HasProperty(ModifierNG::RSPropertyType::FRAME);
-                hasGroupableAnim = (hasGroupableAnim || isGroupAnimationType);
-                hasCacheableAnim_ = (hasCacheableAnim_ || isCacheableAnimationType);
-            }
+        if (!GroupableAnimationType(animation->GetPropertyId(), isGroupAnimationType, isCacheableAnimationType)) {
+            continue;
         }
+        hasGroupableAnim = (hasGroupableAnim || isGroupAnimationType);
+        hasCacheableAnim_ = (hasCacheableAnim_ || isCacheableAnimationType);
 #else
         auto itr = modifiers_.find(animation->GetPropertyId());
         if (itr == modifiers_.end() || !itr->second) {

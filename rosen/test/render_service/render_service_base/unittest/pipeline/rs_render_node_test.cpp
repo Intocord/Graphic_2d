@@ -2727,25 +2727,34 @@ HWTEST_F(RSRenderNodeTest, CheckGroupableAnimationTest028, TestSize.Level1)
         surfaceNode->context_ = contextTest;
         surfaceNode->CheckGroupableAnimation(2, true);
     }
+#endif
+}
 
-    {
-        auto property = std::make_shared<RSRenderProperty<Vector4f>>();
+/**
+ * @tc.name: CheckGroupableAnimationTest029
+ * @tc.desc: CheckGroupableAnimation test
+ * @tc.type: FUNC
+ * @tc.require: issueI9V3BK
+ */
+HWTEST_F(RSRenderNodeTest, CheckGroupableAnimationTest029, TestSize.Level1)
+{
+    auto property = std::make_shared<RSRenderProperty<Vector4f>>();
+    EXPECT_NE(property, nullptr);
+#if defined(MODIFIER_NG)
+    std::shared_ptr<ModifierNG::RSRenderModifier> modifier = std::make_shared<ModifierNG::RSBoundsRenderModifier>();
+    modifier->properties_[ModifierNG::RSPropertyType::BOUNDS] = property;
 
-        std::shared_ptr<ModifierNG::RSRenderModifier> modifier = std::make_shared<ModifierNG::RSBoundsRenderModifier>();
-        modifier->properties_[ModifierNG::RSPropertyType::BOUNDS] = property;
-
-        std::shared_ptr<RSContext> contextTest = std::make_shared<RSContext>();
-        std::shared_ptr<RSSurfaceRenderNode> surfaceNode =
-            std::make_shared<RSSurfaceRenderNode>(0, std::make_shared<RSContext>());
-        contextTest->nodeMap.residentSurfaceNodeMap_.emplace(std::make_pair(0, surfaceNode));
-        surfaceNode->modifiersNG_[static_cast<uint16_t>(ModifierNG::RSModifierType::BOUNDS)].emplace_back(modifier);
-        surfaceNode->properties_[2] = property;
-        surfaceNode->context_ = contextTest;
-        auto animation = std::make_shared<RSRenderAnimation>();
-        surfaceNode->animationManager_.animations_[0] = animation;
-        surfaceNode->animationManager_.animations_[1] = nullptr;
-        surfaceNode->CheckGroupableAnimation(2, false);
-    }
+    std::shared_ptr<RSContext> contextTest = std::make_shared<RSContext>();
+    std::shared_ptr<RSSurfaceRenderNode> surfaceNode =
+        std::make_shared<RSSurfaceRenderNode>(0, std::make_shared<RSContext>());
+    contextTest->nodeMap.residentSurfaceNodeMap_.emplace(std::make_pair(0, surfaceNode));
+    surfaceNode->modifiersNG_[static_cast<uint16_t>(ModifierNG::RSModifierType::BOUNDS)].emplace_back(modifier);
+    surfaceNode->properties_[2] = property;
+    surfaceNode->context_ = contextTest;
+    auto animation = std::make_shared<RSRenderAnimation>();
+    surfaceNode->animationManager_.animations_[0] = animation;
+    surfaceNode->animationManager_.animations_[1] = nullptr;
+    surfaceNode->CheckGroupableAnimation(2, false);
 #endif
 }
 
