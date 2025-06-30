@@ -103,10 +103,9 @@ void RSForegroundFilterModifier::SetUIFilter(std::shared_ptr<RSUIFilter> foregro
     }
     auto iter = properties_.find(RSPropertyType::FOREGROUND_UI_FILTER);
     if (iter != properties_.end() && iter->second != nullptr) {
-        std::shared_ptr<RSUIFilter> oldUIFilter = nullptr;
         // static_pointer_cast will not return nullptr
         auto oldProperty = std::static_pointer_cast<RSProperty<std::shared_ptr<RSUIFilter>>>(iter->second);
-        oldUIFilter = oldProperty->Get();
+        auto oldUIFilter = oldProperty->Get();
         bool isValid = oldUIFilter && foregroundFilter->IsStructureSame(oldUIFilter);
         if (isValid) {
             oldUIFilter->SetValue(foregroundFilter);

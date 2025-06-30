@@ -38,7 +38,7 @@ public:
 protected:
     RSPropertyType GetInnerPropertyType() const override
     {
-        return RSPropertyType::BACKGROUND_STYLE;
+        return RSPropertyType::TRANSITION_STYLE;
     }
 };
 } // namespace OHOS::Rosen::ModifierNG

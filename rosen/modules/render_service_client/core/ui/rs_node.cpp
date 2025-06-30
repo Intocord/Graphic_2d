@@ -2740,9 +2740,7 @@ void RSNode::SetBackgroundFilter(const std::shared_ptr<RSFilter>& backgroundFilt
 
 void RSNode::SetBackgroundNGFilter(const std::shared_ptr<RSNGFilterBase>& backgroundFilter)
 {
-#if defined(MODIFIER_NG)
-    // Need ModifierNG
-#else
+#ifndef MODIFIER_NG
     if (!backgroundFilter) {
         ROSEN_LOGW("RSNode::SetBackgroundNGFilter background RSUIFilter is nullptr");
         auto iter = propertyModifiers_.find(RSModifierType::BACKGROUND_NG_FILTER);
@@ -2759,9 +2757,7 @@ void RSNode::SetBackgroundNGFilter(const std::shared_ptr<RSNGFilterBase>& backgr
 
 void RSNode::SetForegroundNGFilter(const std::shared_ptr<RSNGFilterBase>& foregroundFilter)
 {
-#if defined(MODIFIER_NG)
-    // Need ModifierNG
-#else
+#ifndef MODIFIER_NG
     if (!foregroundFilter) {
         ROSEN_LOGW("RSNode::SetForegroundNGFilter background RSUIFilter is nullptr");
         auto iter = propertyModifiers_.find(RSModifierType::FOREGROUND_NG_FILTER);
@@ -3890,20 +3886,17 @@ void RSNode::MarkAllExtendModifierDirty()
     extendModifierIsDirty_ = true;
 #if defined(MODIFIER_NG)
     for (auto& [id, modifier] : modifiersNG_) {
-        if (!modifier->IsCustom()) {
+        if (modifier->GetType() < ModifierNG::RSModifierType::TRANSITION_STYLE) {
             continue;
         }
-        modifier->SetDirty(true, modifierManager);
-    }
 #else
     for (auto& [id, modifier] : modifiers_) {
         if (modifier->GetModifierType() < RSModifierType::CUSTOM) {
             continue;
         }
-
+#endif
         modifier->SetDirty(true, modifierManager);
     }
-#endif
 }
 
 void RSNode::ResetExtendModifierDirty()
@@ -4969,8 +4962,11 @@ void RSNode::SetDrawNodeChangeCallback(DrawNodeChangeCallback callback)
 #if defined(MODIFIER_NG)
 void RSNode::AddModifier(const std::shared_ptr<ModifierNG::RSModifier> modifier)
 {
-    if (modifier == nullptr || modifiersNG_.count(modifier->GetId())) {
-        RS_LOGE("RSNode::AddModifier: null modifier or modifier exist.");
+    if (modifier == nullptr) {
+        RS_LOGE("RSNode::AddModifier: null modifier, nodeId=%{public}" PRIu64, GetId());
+        return;
+    }
+    if (modifiersNG_.count(modifier->GetId())) {
         return;
     }
     modifiersNG_.emplace(modifier->GetId(), modifier);
@@ -5045,6 +5041,8 @@ void RSNode::AddModifier(const std::shared_ptr<RSModifier> modifier)
             std::make_unique<RSAddModifier>(GetId(), modifier->CreateRenderModifier());
         AddCommand(cmdForRemote, true, GetFollowType(), GetId());
     }
+    ROSEN_LOGD("RSNode::add modifier, node id: %{public}" PRIu64 ", type: %{public}s",
+            GetId(), modifier->GetModifierTypeString().c_str());
 }
 
 void RSNode::RemoveModifier(const std::shared_ptr<RSModifier> modifier)
@@ -5081,46 +5079,10 @@ void RSNode::RemoveModifier(const std::shared_ptr<RSModifier> modifier)
             std::make_unique<RSRemoveModifier>(GetId(), modifier->GetPropertyId());
         AddCommand(cmdForRemote, true, GetFollowType(), GetId());
     }
+    ROSEN_LOGD("RSNode::remove modifier, node id: %{public}" PRIu64 ", type: %{public}s", GetId(),
+        modifier->GetModifierTypeString().c_str());
 }
 #endif
-
-void RSNode::AttachProperty(std::shared_ptr<RSPropertyBase> property)
-{
-#if defined(MODIFIER_NG)
-    std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
-    if (!property) {
-        return;
-    }
-    if (motionPathOption_ != nullptr && property->IsPathAnimatable()) {
-        property->SetMotionPathOption(motionPathOption_);
-    }
-    property->Attach(*this);
-#endif
-}
-
-void RSNode::DettachProperty(PropertyId id)
-{
-    std::unique_lock<std::recursive_mutex> lock(propertyMutex_);
-    properties_.erase(id);
-}
-
-void RSNode::AttachModifierProperties(const std::shared_ptr<ModifierNG::RSModifier>& modifier)
-{
-    if (modifier && !modifier->properties_.empty()) {
-        for (const auto &[_, property] : modifier->properties_) {
-            AttachProperty(property);
-        }
-    }
-}
-
-void RSNode::DetachModifierProperties(const std::shared_ptr<ModifierNG::RSModifier>& modifier)
-{
-    if (modifier && !modifier->properties_.empty()) {
-        for (const auto &[_, property] : modifier->properties_) {
-            DettachProperty(property->GetId());
-        }
-    }
-}
 
 void RSNode::DetachUIFilterProperties(const std::shared_ptr<ModifierNG::RSModifier>& modifier)
 {

@@ -84,7 +84,7 @@ void RSProfiler::DumpOffscreen(RSContext& context, JsonWriter& rootOffscreen, bo
             DumpNode(*node, children, useMockPid, pid > 0, false);
         }
     });
-    
+
     children.PopArray();
     rootOffscreen.PopObject();
 }
