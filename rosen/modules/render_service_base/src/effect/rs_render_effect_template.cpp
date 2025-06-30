@@ -21,6 +21,20 @@
 
 namespace OHOS {
 namespace Rosen {
+std::shared_ptr<Drawing::GEVisualEffect> RSNGRenderEffectHelper::CreateGEVisualEffect(RSNGEffectType type)
+{
+    return std::make_shared<Drawing::GEVisualEffect>(GetEffectTypeString(type), Drawing::DrawingPaintType::BRUSH);
+}
+
+void RSNGRenderEffectHelper::AppendToGEContainer(std::shared_ptr<Drawing::GEVisualEffectContainer>& ge,
+        std::shared_ptr<Drawing::GEVisualEffect> geShader)
+{
+    if (!ge) {
+        return;
+    }
+    ge->AddToChainedFilter(geShader);
+}
+
 void RSNGRenderEffectHelper::UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
     const std::string& desc, float value)
 {
@@ -47,18 +61,26 @@ void RSNGRenderEffectHelper::UpdateVisualEffectParamImpl(std::shared_ptr<Drawing
     geFilter->SetParam(desc, ge);
 }
 
-std::shared_ptr<Drawing::GEVisualEffect> RSNGRenderEffectHelper::CreateGEVisualEffect(RSNGEffectType type)
+void RSNGRenderEffectHelper::CalculatePropTagHashImpl(uint32_t& hash, float value)
 {
-    return std::make_shared<Drawing::GEVisualEffect>(GetEffectTypeString(type), Drawing::DrawingPaintType::BRUSH);
+    hash = hashFunc_(&value, sizeof(value), hash);
 }
 
-void RSNGRenderEffectHelper::AppendToGEContainer(std::shared_ptr<Drawing::GEVisualEffectContainer>& ge,
-        std::shared_ptr<Drawing::GEVisualEffect> geShader)
+void RSNGRenderEffectHelper::CalculatePropTagHashImpl(uint32_t& hash, Vector2f value)
 {
-    if (!ge) {
-        return;
-    }
-    ge->AddToChainedFilter(geShader);
+    hash = hashFunc_(value.data_, 2 * sizeof(float), hash);
+}
+
+void RSNGRenderEffectHelper::CalculatePropTagHashImpl(uint32_t& hash, Vector4f value)
+{
+    hash = hashFunc_(value.data_, 4 * sizeof(float), hash);
+}
+
+void RSNGRenderEffectHelper::CalculatePropTagHashImpl(uint32_t& hash, std::shared_ptr<RSNGRenderMaskBase> value)
+{
+    value->CalculateHash();
+    uint32_t maskHash = value->Hash();
+    hash = hashFunc_(&maskHash, sizeof(maskHash), hash);
 }
 } // namespace Rosen
 } // namespace OHOS

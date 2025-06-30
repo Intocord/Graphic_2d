@@ -236,6 +236,7 @@ uint32_t RSDrawingFilter::Hash() const
     const auto hashFunc = SkOpts::hash;
 #endif
     auto hash = hashFunc(&imageFilterHash_, sizeof(imageFilterHash_), hash_);
+    hash = hashFunc(&renderFilterHash_, sizeof(renderFilterHash_), hash_);
     return hash;
 }
 
@@ -309,6 +310,18 @@ std::shared_ptr<RSDrawingFilter> RSDrawingFilter::Compose(
 #endif
     result->imageFilterHash_ = hashFunc(&hash, sizeof(hash), imageFilterHash_);
     return result;
+}
+
+void RSDrawingFilter::SetNGRenderFilter(std::shared_ptr<RSNGRenderFilterBase> filter)
+{
+    renderFilter_ = filter;
+    renderFilter_->CalculateHash();
+#ifdef USE_M133_SKIA
+    const auto hashFunc = SkChecksum::Hash32;
+#else
+    const auto hashFunc = SkOpts::hash;
+#endif
+    renderFilterHash_ = renderFilter_->Hash();
 }
 
 std::shared_ptr<Drawing::ImageFilter> RSDrawingFilter::GetImageFilter() const

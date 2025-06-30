@@ -17,6 +17,11 @@
 #include <tuple>
 #include <type_traits>
 
+#ifdef USE_M133_SKIA
+#include "src/core/SkChecksum.h"
+#else
+#include "src/core/SkOpts.h"
+#endif
 #include "effect/rs_render_property_tag.h"
 #include "transaction/rs_marshalling_helper.h"
 
@@ -31,6 +36,74 @@ class GEVisualEffect;
 
 class RSNGRenderMaskBase;
 
+class RSB_EXPORT RSNGRenderEffectHelper {
+public:
+    template<typename Tag>
+    static void UpdateVisualEffectParam(std::shared_ptr<Drawing::GEVisualEffect> geFilter, const Tag& propTag)
+    {
+        if (!geFilter) {
+            return;
+        }
+        UpdateVisualEffectParamImpl(geFilter, Tag::NAME, propTag.value_->Get());
+    }
+
+    template<typename Tag>
+    static void CalculatePropTagHash(uint32_t& hash, const Tag& propTag)
+    {
+        CalculatePropTagHashImpl(hash, propTag.value_->Get());
+    }
+
+    static std::string GetEffectTypeString(RSNGEffectType type)
+    {
+        switch (type) {
+            case RSNGEffectType::INVALID: return "Invalid";
+            case RSNGEffectType::NONE: return "None";
+            case RSNGEffectType::BLUR: return "Blur";
+            case RSNGEffectType::DISPLACEMENT_DISTORT: return "DisplacementDistort";
+            case RSNGEffectType::SOUND_WAVE: return "SoundWave";
+            case RSNGEffectType::EDGE_LIGHT: return "EdgeLight";
+            case RSNGEffectType::DISPERSION: return "Dispersion";
+            case RSNGEffectType::BEZIER_WARP: return "BezierWarp";
+            case RSNGEffectType::COLOR_GRADIENT: return "ColorGradient";
+            case RSNGEffectType::RIPPLE_MASK: return "RippleMask";
+            case RSNGEffectType::PIXEL_MAP_MASK: return "PixelMapMask";
+            default:
+                return "UNKNOWN";
+        }
+    }
+
+    static std::shared_ptr<Drawing::GEVisualEffect> CreateGEVisualEffect(RSNGEffectType type);
+    static void AppendToGEContainer(std::shared_ptr<Drawing::GEVisualEffectContainer>& ge,
+        std::shared_ptr<Drawing::GEVisualEffect> geShader);
+
+private:
+    static void UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
+        const std::string& desc, float value);
+
+    static void UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
+        const std::string& desc, const Vector4f& value);
+
+    static void UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
+        const std::string& desc, const Vector2f& value);
+
+    static void UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
+        const std::string& desc, std::shared_ptr<RSNGRenderMaskBase> value);
+    
+    static void CalculatePropTagHashImpl(uint32_t& hash, float value);
+
+    static void CalculatePropTagHashImpl(uint32_t& hash, Vector2f value);
+
+    static void CalculatePropTagHashImpl(uint32_t& hash, Vector4f value);
+
+    static void CalculatePropTagHashImpl(uint32_t& hash, std::shared_ptr<RSNGRenderMaskBase> value);
+
+#ifdef USE_M133_SKIA
+    static constexpr auto hashFunc_ = SkChecksum::Hash32;
+#else
+    static constexpr auto hashFunc_ = SkOpts::hash;
+#endif
+};
+
 template <typename Derived, size_t EffectCountLimit = 1000>
 class RSNGRenderEffectBase : public std::enable_shared_from_this<Derived> {
 public:
@@ -43,6 +116,9 @@ public:
     virtual void Detach() = 0;
     virtual void SetModifierType(RSModifierType inType) = 0;
     virtual void Dump(std::string& out) const = 0;
+    virtual void CalculateHash() = 0;
+    virtual void CalculateHashInner(uint32_t& hash) = 0;
+    virtual uint32_t Hash() = 0;
 
 protected:
     [[nodiscard]] virtual bool OnUnmarshalling(Parcel& parcel) = 0;
@@ -186,6 +262,27 @@ public:
 
     void Dump(std::string& out) const override;
 
+    void CalculateHash() override
+    {
+        hash_ = 0;
+        CalculateHashInner(hash_);
+    }
+
+    void CalculateHashInner(uint32_t& hash) override
+    {
+        std::apply([&hash](const auto&... props) {
+            (RSNGRenderEffectHelper::CalculatePropTagHash(hash, props), ...);
+        }, properties_);
+        if (Base::nextEffect_) {
+            Base::nextEffect_->CalculateHashInner(hash);
+        }
+    }
+
+    uint32_t Hash() override
+    {
+        return hash_;
+    }
+
 protected:
     [[nodiscard]] bool OnUnmarshalling(Parcel& parcel) override
     {
@@ -220,60 +317,13 @@ protected:
     }
 
     std::tuple<PropertyTags...> properties_;
+    uint32_t hash_ = 0;
 
     template <typename U, typename R>
     friend class RSNGEffectBase;
 
     template <typename U, RSNGEffectType T, typename... Tags>
     friend class RSNGEffectTemplate;
-};
-
-class RSB_EXPORT RSNGRenderEffectHelper {
-public:
-    template<typename Tag>
-    static void UpdateVisualEffectParam(std::shared_ptr<Drawing::GEVisualEffect> geFilter, const Tag& propTag)
-    {
-        if (!geFilter) {
-            return;
-        }
-        UpdateVisualEffectParamImpl(geFilter, Tag::NAME, propTag.value_->Get());
-    }
-
-    static std::string GetEffectTypeString(RSNGEffectType type)
-    {
-        switch (type) {
-            case RSNGEffectType::INVALID: return "Invalid";
-            case RSNGEffectType::NONE: return "None";
-            case RSNGEffectType::BLUR: return "Blur";
-            case RSNGEffectType::DISPLACEMENT_DISTORT: return "DisplacementDistort";
-            case RSNGEffectType::SOUND_WAVE: return "SoundWave";
-            case RSNGEffectType::EDGE_LIGHT: return "EdgeLight";
-            case RSNGEffectType::DISPERSION: return "Dispersion";
-            case RSNGEffectType::BEZIER_WARP: return "BezierWarp";
-            case RSNGEffectType::COLOR_GRADIENT: return "ColorGradient";
-            case RSNGEffectType::RIPPLE_MASK: return "RippleMask";
-            case RSNGEffectType::PIXEL_MAP_MASK: return "PixelMapMask";
-            default:
-                return "UNKNOWN";
-        }
-    }
-
-    static std::shared_ptr<Drawing::GEVisualEffect> CreateGEVisualEffect(RSNGEffectType type);
-    static void AppendToGEContainer(std::shared_ptr<Drawing::GEVisualEffectContainer>& ge,
-        std::shared_ptr<Drawing::GEVisualEffect> geShader);
-
-private:
-    static void UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
-        const std::string& desc, float value);
-
-    static void UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
-        const std::string& desc, const Vector4f& value);
-
-    static void UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
-        const std::string& desc, const Vector2f& value);
-
-    static void UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
-        const std::string& desc, std::shared_ptr<RSNGRenderMaskBase> value);
 };
 
 template <typename Base, RSNGEffectType Type, typename... PropertyTags>
