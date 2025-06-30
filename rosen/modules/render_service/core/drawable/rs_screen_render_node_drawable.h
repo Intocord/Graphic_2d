@@ -16,6 +16,8 @@
 #ifndef RENDER_SERVICE_DRAWABLE_RS_SCREEN_RENDER_NODE_DRAWABLE_H
 #define RENDER_SERVICE_DRAWABLE_RS_SCREEN_RENDER_NODE_DRAWABLE_H
 
+
+
 #include <memory>
 
 #include "common/rs_common_def.h"
