@@ -3750,6 +3750,27 @@ void RSRenderNode::CheckGroupableAnimation(const PropertyId& id, bool isAnimAdd)
         !context || !context->GetNodeMap().IsResidentProcessNode(GetId())) {
         return;
     }
+#if defined(MODIFIER_NG)
+    bool isGroupAnimationType = false;
+    bool isCacheableAnimationType = false;
+    if (isAnimAdd) {
+        if (auto property = GetProperty(id)) {
+            if (auto modifierNG = property->GetModifierNG().lock()) {
+                isGroupAnimationType = modifierNG->HasProperty(ModifierNG::RSPropertyType::ALPHA) ||
+                                       modifierNG->HasProperty(ModifierNG::RSPropertyType::ROTATION) ||
+                                       modifierNG->HasProperty(ModifierNG::RSPropertyType::SCALE);
+                isCacheableAnimationType = modifierNG->HasProperty(ModifierNG::RSPropertyType::BOUNDS) ||
+                                           modifierNG->HasProperty(ModifierNG::RSPropertyType::FRAME);
+            }
+        }
+        if (isGroupAnimationType) {
+            MarkNodeGroup(NodeGroupType::GROUPED_BY_ANIM, true, false);
+        } else if (isCacheableAnimationType) {
+            hasCacheableAnim_ = true;
+        }
+        return;
+    }
+#else
     auto target = modifiers_.find(id);
     if (target == modifiers_.end() || !target->second) {
         return;
@@ -3762,18 +3783,33 @@ void RSRenderNode::CheckGroupableAnimation(const PropertyId& id, bool isAnimAdd)
         }
         return;
     }
+#endif
     bool hasGroupableAnim = false;
     hasCacheableAnim_ = false;
     for (auto& [_, animation] : animationManager_.animations_) {
         if (!animation || id == animation->GetPropertyId()) {
             continue;
         }
+#if defined(MODIFIER_NG)
+        if (auto property = GetProperty(animation->GetPropertyId())) {
+            if (auto modifierNG = property->GetModifierNG().lock()) {
+                isGroupAnimationType = modifierNG->HasProperty(ModifierNG::RSPropertyType::ALPHA) ||
+                                            modifierNG->HasProperty(ModifierNG::RSPropertyType::ROTATION) ||
+                                            modifierNG->HasProperty(ModifierNG::RSPropertyType::SCALE);
+                isCacheableAnimationType = modifierNG->HasProperty(ModifierNG::RSPropertyType::BOUNDS) ||
+                                                modifierNG->HasProperty(ModifierNG::RSPropertyType::FRAME);
+                hasGroupableAnim = (hasGroupableAnim || isGroupAnimationType);
+                hasCacheableAnim_ = (hasCacheableAnim_ || isCacheableAnimationType);
+            }
+        }
+#else
         auto itr = modifiers_.find(animation->GetPropertyId());
         if (itr == modifiers_.end() || !itr->second) {
             continue;
         }
         hasGroupableAnim = (hasGroupableAnim || (GROUPABLE_ANIMATION_TYPE.count(itr->second->GetType()) != 0));
         hasCacheableAnim_ = (hasCacheableAnim_ || (CACHEABLE_ANIMATION_TYPE.count(itr->second->GetType()) != 0));
+#endif
     }
     MarkNodeGroup(NodeGroupType::GROUPED_BY_ANIM, hasGroupableAnim, false);
 }
@@ -4843,7 +4879,11 @@ void RSRenderNode::UpdateRenderParams()
     stagingRenderParams_->SetHasSandBox(hasSandbox);
     stagingRenderParams_->SetMatrix(boundGeo->GetMatrix());
 #ifdef RS_ENABLE_PREFETCH
+#if defined(MODIFIER_NG)
+    __builtin_prefetch(&boundsModifierNG_, 0, 1);
+#else
     __builtin_prefetch(&boundsModifier_, 0, 1);
+#endif
 #endif
     stagingRenderParams_->SetFrameGravity(GetRenderProperties().GetFrameGravity());
     stagingRenderParams_->SetBoundsRect({ 0, 0, boundGeo->GetWidth(), boundGeo->GetHeight() });

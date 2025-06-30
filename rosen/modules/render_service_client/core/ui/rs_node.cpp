@@ -4855,6 +4855,19 @@ void RSNode::Dump(std::string& out) const
     }
     
     out += "], modifiers[";
+#if defined(MODIFIER_NG)
+    for (const auto& [id, modifier] : modifiersNG_) {
+        if (modifier == nullptr) {
+            continue;
+        }
+
+        auto renderModifier = modifier->CreateRenderModifier();
+        if (renderModifier == nullptr) {
+            continue;
+        }
+        renderModifier->Dump(out, ",");
+    }
+#else
     for (const auto& [id, modifier] : modifiers_) {
         if (modifier == nullptr) {
             continue;
@@ -4868,6 +4881,7 @@ void RSNode::Dump(std::string& out) const
         out += ":";
         renderModifier->Dump(out);
     }
+#endif
     out += "]";
 }
 
