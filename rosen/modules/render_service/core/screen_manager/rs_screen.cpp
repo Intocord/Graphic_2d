@@ -264,6 +264,25 @@ uint32_t RSScreen::PhyHeight() const
     return phyHeight_;
 }
 
+void RSScreen::SetScreenOffset(int32_t offsetX, int32_t offsetY)
+{
+    std::shared_lock<std::shared_mutex> lock(screenMutex_);
+    offsetX_ = offsetX;
+    offsetY_ = offsetY;
+}
+
+int32_t RSScreen::GetOffsetX() const
+{
+    std::shared_lock<std::shared_mutex> lock(screenMutex_);
+    return offsetX_;
+}
+
+int32_t RSScreen::GetOffsetY() const
+{
+    std::shared_lock<std::shared_mutex> lock(screenMutex_);
+    return offsetY_;
+}
+
 bool RSScreen::IsSamplingOn() const
 {
     std::shared_lock<std::shared_mutex> lock(screenMutex_);
