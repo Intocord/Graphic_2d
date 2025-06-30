@@ -88,6 +88,7 @@ static const std::string CAPTURE_WINDOW_NAME = "CapsuleWindow";
 constexpr const char* RELIABLE_GESTURE_BACK_SURFACE_NAME = "SCBGestureBack";
 constexpr uint64_t INPUT_HWC_LAYERS = 3;
 constexpr uint32_t HIGHEST_Z_ORDER = 999;
+static const RectI F_STATE_NEW_BUFFER = RectI{0, 128, 2232, 2048};
 
 bool CheckRootNodeReadyToDraw(const std::shared_ptr<RSBaseRenderNode>& child)
 {
@@ -1748,10 +1749,15 @@ bool RSUniRenderVisitor::InitDisplayInfo(RSDisplayRenderNode& node)
         return false;
     }
     screenInfo_ = screenManager_->QueryScreenInfo(node.GetScreenId());
-    screenRect_ = screenInfo_.activeRect.IsEmpty() ? RectI{0, 0, screenInfo_.width, screenInfo_.height} :
+    if (RSBaseRenderUtil::ScreenFStateRect(screenInfo_)) {
+        screenRect_ = F_STATE_NEW_BUFFER;
+        curDisplayDirtyManager_->SetActiveSurfaceRect(F_STATE_NEW_BUFFER);
+    } else {
+        screenRect_ = screenInfo_.activeRect.IsEmpty() ? RectI{0, 0, screenInfo_.width, screenInfo_.height} :
         screenInfo_.activeRect;
+        curDisplayDirtyManager_->SetActiveSurfaceRect(screenInfo_.activeRect);
+    }
     curDisplayDirtyManager_->SetSurfaceSize(screenInfo_.width, screenInfo_.height);
-    curDisplayDirtyManager_->SetActiveSurfaceRect(screenInfo_.activeRect);
     screenManager_->SetScreenHasProtectedLayer(currentVisitDisplay_, false);
     allBlackList_ = screenManager_->GetAllBlackList();
     allWhiteList_ = screenManager_->GetAllWhiteList();
@@ -1824,7 +1830,11 @@ CM_INLINE bool RSUniRenderVisitor::BeforeUpdateSurfaceDirtyCalc(RSSurfaceRenderN
         }
         curSurfaceDirtyManager_->Clear();
         curSurfaceDirtyManager_->SetSurfaceSize(screenInfo_.width, screenInfo_.height);
-        curSurfaceDirtyManager_->SetActiveSurfaceRect(screenInfo_.activeRect);
+        if (RSBaseRenderUtil::ScreenFStateRect(screenInfo_)) {
+            curDisplayDirtyManager_->SetActiveSurfaceRect(F_STATE_NEW_BUFFER);
+        } else {
+            curDisplayDirtyManager_->SetActiveSurfaceRect(screenInfo_.activeRect);
+        }
         filterInGlobal_ = curSurfaceNode_->IsTransparent();
         // update surfaceNode contentDirty and subTreeDirty flag for UIFirst purging policy
         RSMainThread::Instance()->CheckAndUpdateInstanceContentStaticStatus(curSurfaceNode_);
