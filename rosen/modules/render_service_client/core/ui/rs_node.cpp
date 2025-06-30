@@ -135,16 +135,7 @@ static const std::unordered_map<RSUINodeType, std::string> RSUINodeTypeStrs = {
 };
 std::once_flag flag_;
 
-#if defined(MODIFIER_NG)
-bool IsPathAnimatableProperty(const ModifierNG::RSPropertyType& type)
-{
-    if (type == ModifierNG::RSPropertyType::BOUNDS || type == ModifierNG::RSPropertyType::FRAME ||
-        type == ModifierNG::RSPropertyType::TRANSLATE) {
-        return true;
-    }
-    return false;
-}
-#else
+#ifndef MODIFIER_NG
 bool IsPathAnimatableModifier(const RSModifierType& type)
 {
     if (type == RSModifierType::BOUNDS || type == RSModifierType::FRAME || type == RSModifierType::TRANSLATE) {
@@ -3790,7 +3781,7 @@ void RSNode::UpdateModifierMotionPathOption()
     SetMotionPathOptionToProperty(ModifierNG::RSModifierType::FRAME, ModifierNG::RSPropertyType::FRAME);
     SetMotionPathOptionToProperty(ModifierNG::RSModifierType::TRANSFORM, ModifierNG::RSPropertyType::TRANSLATE);
     for (const auto& [_, property] : properties_) {
-        if (IsPathAnimatableProperty(property->GetPropertyTypeNG())) {
+        if (property->IsPathAnimatable()) {
             property->SetMotionPathOption(motionPathOption_);
         }
     }
