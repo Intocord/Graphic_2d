@@ -41,7 +41,7 @@ private:
     static ani_double GetTrailingSpaceWidth(ani_env* env, ani_object object);
     static ani_double GetStringIndexForPosition(ani_env* env, ani_object object, ani_object point);
     static ani_double GetOffsetForStringIndex(ani_env* env, ani_object object, ani_double index);
-    static ani_double EnumerateCaretOffsets(ani_env* env, ani_object object);
+    static void EnumerateCaretOffsets(ani_env* env, [[maybe_unused]] ani_object object, ani_fn_object callback);
     static ani_double GetAlignmentOffset(
         ani_env* env, ani_object object, ani_double alignmentFactor, ani_double alignmentWidth);
 };

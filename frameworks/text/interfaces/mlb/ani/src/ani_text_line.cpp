@@ -14,13 +14,14 @@
  */
 
 #include <memory>
+#include <vector>
 
 #include "SkPoint.h"
 #include "ani.h"
 #include "ani_common.h"
 #include "ani_drawing_converter.h"
-#include "ani_text_line.h"
 #include "ani_run.h"
+#include "ani_text_line.h"
 #include "ani_text_line_converter.h"
 #include "ani_text_rect_converter.h"
 #include "ani_text_utils.h"
@@ -74,7 +75,9 @@ ani_status AniTextLine::AniInit(ani_vm* vm, uint32_t* result)
         ani_native_function{"getStringIndexForPosition", getStringIndexForPositionSignature.c_str(),
             reinterpret_cast<void*>(GetStringIndexForPosition)},
         ani_native_function{"getOffsetForStringIndex", "D:D", reinterpret_cast<void*>(GetOffsetForStringIndex)},
-        // ani_native_function{"enumerateCaretOffsets", ":D", reinterpret_cast<void*>(EnumerateCaretOffsets)},
+        // Lstd/core/Function<number>: <number> is an int from 0 to N, means the number of parameters in the function
+        ani_native_function{
+            "enumerateCaretOffsets", "Lstd/core/Function3;:V", reinterpret_cast<void*>(EnumerateCaretOffsets)},
         ani_native_function{"getAlignmentOffset", "DD:D", reinterpret_cast<void*>(GetAlignmentOffset)},
     };
 
@@ -324,16 +327,58 @@ ani_double AniTextLine::GetOffsetForStringIndex(ani_env* env, ani_object object,
     return textline_->GetOffsetForStringIndex(index);
 }
 
-ani_double AniTextLine::EnumerateCaretOffsets(ani_env* env, ani_object object)
+bool CaretOffsetsCallBack(ani_env* env, ani_fn_object& callback, std::vector<ani_ref>& vec)
 {
-    TextLineBase* textline_ = AniTextUtils::GetNativeFromObj<TextLineBase>(env, object);
-    if (textline_ == nullptr) {
+    ani_status ret = ANI_OK;
+    ani_ref fnReturnVal;
+    ret = env->FunctionalObject_Call(callback, vec.size(), vec.data(), &fnReturnVal);
+    if (ret != ANI_OK) {
+        TEXT_LOGE("Failed to call callback function");
+        return false;
+    }
+    ani_boolean result{false};
+    env->Object_CallMethodByName_Boolean(static_cast<ani_object>(fnReturnVal), "unboxed", ":Z", &result);
+    if (ret != ANI_OK) {
+        TEXT_LOGE("Failed to get result");
+        return false;
+    }
+    if (result) {
+        return true;
+    }
+    return false;
+}
+
+void AniTextLine::EnumerateCaretOffsets(ani_env* env, [[maybe_unused]] ani_object object, ani_fn_object callback)
+{
+    TextLineBase* textLine_ = AniTextUtils::GetNativeFromObj<TextLineBase>(env, object);
+    if (textLine_ == nullptr) {
         TEXT_LOGE("Text line is null");
         AniTextUtils::ThrowBusinessError(env, TextErrorCode::ERROR_INVALID_PARAM, "Invalid params.");
-        return 0;
+        return;
     }
 
-    return 0;
+    bool isHardBreak = false;
+    std::map<int32_t, double> offsetMap = textLine_->GetIndexAndOffsets(isHardBreak);
+    double leftOffset = 0.0;
+    for (auto it = offsetMap.begin(); it != offsetMap.end(); ++it) {
+        std::vector<ani_ref> vec;
+        vec.push_back(AniTextUtils::CreateAniDoubleObj(env, it->first));
+        vec.push_back(AniTextUtils::CreateAniDoubleObj(env, leftOffset));
+        vec.push_back(AniTextUtils::CreateAniBooleanObj(env, it->second));
+        if (!CaretOffsetsCallBack(env, callback, vec)) {
+            return;
+        }
+        leftOffset = it->second;
+    }
+    if (isHardBreak && offsetMap.size() > 0) {
+        std::vector<ani_ref> vec;
+        vec.push_back(AniTextUtils::CreateAniDoubleObj(env, offsetMap.rbegin()->first + 1));
+        vec.push_back(AniTextUtils::CreateAniDoubleObj(env, leftOffset));
+        vec.push_back(AniTextUtils::CreateAniBooleanObj(env, leftOffset));
+        if (!CaretOffsetsCallBack(env, callback, vec)) {
+            return;
+        }
+    }
 }
 
 ani_double AniTextLine::GetAlignmentOffset(
