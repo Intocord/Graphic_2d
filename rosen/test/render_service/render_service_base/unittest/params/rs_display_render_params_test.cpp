@@ -17,7 +17,6 @@
 #include "common/rs_occlusion_region.h"
 #include "params/rs_logical_display_render_params.h"
 #include "limit_number.h"
-#include "surface_type.h"
 
 using namespace testing;
 using namespace testing::ext;

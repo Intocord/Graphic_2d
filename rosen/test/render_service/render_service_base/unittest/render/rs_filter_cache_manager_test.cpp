@@ -16,8 +16,6 @@
 #include <gtest/gtest.h>
 #include <parameters.h>
 
-#include "common/rs_occlusion_region.h"
-#include "common/rs_rect.h"
 #include "render/rs_filter_cache_manager.h"
 #include "render/rs_drawing_filter.h"
 #include "render/rs_filter.h"
@@ -25,8 +23,6 @@
 #include "render/rs_render_kawase_blur_filter.h"
 #include "render/rs_render_magnifier_filter.h"
 #include "render/rs_shader_filter.h"
-#include "utils/rect.h"
-#include "utils/region.h"
 #include "skia_adapter/skia_surface.h"
 #include "skia_canvas.h"
 #include "skia_surface.h"
@@ -72,6 +68,7 @@ public:
     static const uint32_t NUM_20 = 20;
     static const uint32_t NUM_40 = 40;
     static const uint32_t NUM_50 = 50;
+    static const uint32_t NUM_500 = 500;
 
     std::shared_ptr<RSDrawingFilter> cannotSkipFrameFilter_ = nullptr;
     std::shared_ptr<RSDrawingFilter> canSkipFrameFilter1_ = nullptr;
@@ -1466,10 +1463,32 @@ HWTEST_F(RSFilterCacheManagerTest, ClearEffectCacheWithDrawnRegionEmptyDrawnRegi
     auto rsFilterCacheManager = std::make_shared<RSFilterCacheManager>();
     rsFilterCacheManager->cachedFilteredSnapshot_ = std::make_shared<RSPaintFilterCanvas::CachedEffectData>();
     rsFilterCacheManager->cachedSnapshot_ = std::make_shared<RSPaintFilterCanvas::CachedEffectData>();
-    rsFilterCacheManager->takeNewSnapshot_ = false;
+    rsFilterCacheManager->takeNewSnapshot_ = true;
 
     rsFilterCacheManager->ClearEffectCacheWithDrawnRegion(filterCanvas,
         Drawing::RectI(0, 0, NUM_10, NUM_10));
+    EXPECT_NE(rsFilterCacheManager->cachedFilteredSnapshot_, nullptr);
+    EXPECT_NE(rsFilterCacheManager->cachedSnapshot_, nullptr);
+}
+
+/**
+ * @tc.name: ClearEffectCacheWithDrawnRegionNotIntersectWithFilterBound
+ * @tc.desc: test results of ClearEffectCacheWithDrawnRegion drawn region is not intersect with filter bound
+ * @tc.type: FUNC
+ * @tc.require: issueICIOXC
+ */
+HWTEST_F(RSFilterCacheManagerTest, ClearEffectCacheWithDrawnRegionNotIntersectWithFilterBound, TestSize.Level1)
+{
+    Drawing::Canvas canvas;
+    RSPaintFilterCanvas filterCanvas(&canvas);
+    filterCanvas.SetDrawnRegion(Occlusion::Region());
+    auto rsFilterCacheManager = std::make_shared<RSFilterCacheManager>();
+    rsFilterCacheManager->cachedFilteredSnapshot_ = std::make_shared<RSPaintFilterCanvas::CachedEffectData>();
+    rsFilterCacheManager->cachedSnapshot_ = std::make_shared<RSPaintFilterCanvas::CachedEffectData>();
+    rsFilterCacheManager->takeNewSnapshot_ = true;
+
+    rsFilterCacheManager->ClearEffectCacheWithDrawnRegion(filterCanvas,
+        Drawing::RectI(NUM_500, 0, NUM_10, NUM_10));
     EXPECT_NE(rsFilterCacheManager->cachedFilteredSnapshot_, nullptr);
     EXPECT_NE(rsFilterCacheManager->cachedSnapshot_, nullptr);
 }

@@ -15,10 +15,8 @@
 
 #include "render/rs_filter_cache_manager.h"
 #include "rs_trace.h"
-#include "common/rs_common_def.h"
 #include "common/rs_occlusion_region.h"
 #include "render/rs_filter.h"
-#include "utils/rect.h"
 
 #if (defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK))
 #ifdef USE_M133_SKIA
@@ -902,13 +900,9 @@ void RSFilterCacheManager::ClearEffectCacheWithDrawnRegion(
         return;
     }
     auto drawnRegion = canvas.GetDrawnRegion();
-    if (drawnRegion.IsEmpty()) {
-        return;
-    }
     Occlusion::Region filterRegion(
         Occlusion::Rect(filterBound.left_, filterBound.top_, filterBound.right_, filterBound.bottom_));
-    // if region belongs to filterRegion but not drawnRegion is not empty, the cache is invalid.
-    const bool isCacheInvalid = !filterRegion.Sub(drawnRegion).IsEmpty();
+    const bool isCacheInvalid = !filterRegion.Sub(drawnRegion).IsEmpty() && !filterRegion.And(drawnRegion).IsEmpty();
     if (isCacheInvalid) {
         InvalidateFilterCache(FilterCacheType::BOTH);
     }
