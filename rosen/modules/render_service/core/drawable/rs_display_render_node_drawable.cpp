@@ -1287,6 +1287,7 @@ void RSDisplayRenderNodeDrawable::DrawMirror(RSDisplayRenderParams& params,
     curCanvas_->ConcatMatrix(mirroredParams->GetMatrix());
     PrepareOffscreenRender(*mirroredDrawable, false, false);
 
+    curCanvas_->ConcatMatrix(mirroredParams->GetMatrix());
     // set mirror screen capture param
     // Don't need to scale here since the canvas has been switched from mirror frame to offscreen
     // surface in PrepareOffscreenRender() above. The offscreen surface has the same size as
@@ -2305,9 +2306,9 @@ void RSDisplayRenderNodeDrawable::PrepareOffscreenRender(const RSDisplayRenderNo
     canvasBackup_ = nullptr;
     // check offscreen size and hardware renderer
     useFixedOffscreenSurfaceSize_ = false;
-    const ScreenInfo& screenInfo = params->GetScreenInfo();
-    int32_t offscreenWidth = static_cast<int32_t>(screenInfo.width);
-    int32_t offscreenHeight = static_cast<int32_t>(screenInfo.height);
+    auto frameSize = params->GetFrameRect();
+    int32_t offscreenWidth = static_cast<int32_t>(frameSize.GetWidth());
+    int32_t offscreenHeight = static_cast<int32_t>(frameSize.GetHeight());
     // use fixed surface size in order to reduce create texture
     if (useFixedSize && RotateOffScreenParam::GetRotateOffScreenDisplayNodeEnable()
         && params->IsRotationChanged()) {
