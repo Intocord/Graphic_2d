@@ -1425,4 +1425,23 @@ HWTEST_F(RSUniHwcComputeUtilTest, GetFloatRotationDegreeFromMatrix_001, Function
     EXPECT_NEAR(result, -45.0f, 1e-6);
 }
 
+/*
+ * @tc.name: GetRotateTransformForRotationFixed_001
+ * @tc.desc: Test GetRotateTransformForRotationFixed
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RSUniHwcComputeUtilTest, GetRotateTransformForRotationFixed_001, Function | SmallTest | Level2)
+{
+    NodeId id = 1;
+    RSSurfaceRenderNode node(id);
+    node.GetRSSurfaceHandler()->buffer_.buffer = SurfaceBuffer::Create();
+    node.GetRSSurfaceHandler()->buffer_.buffer->SetSurfaceBufferTransform(GraphicTransformType::GRAPHIC_ROTATE_NONE);
+    node.GetRSSurfaceHandler()->consumer_ = IConsumerSurface::Create();
+    float degree = 90.f;
+    node.SetAbsRotation(degree);
+    GraphicTransformType result = RSUniHwcComputeUtil::GetRotateTransformForRotationFixed(node,
+        node.GetRSSurfaceHandler()->consumer_);
+    EXPECT_EQ(result, GraphicTransformType::GRAPHIC_ROTATE_90);
+}
 } // namespace OHOS::Rosen
