@@ -2735,10 +2735,10 @@ HWTEST_F(RSRenderNodeTest, CheckGroupableAnimationTest028, TestSize.Level1)
         modifier->properties_[ModifierNG::RSPropertyType::BOUNDS] = property;
 
         std::shared_ptr<RSContext> contextTest = std::make_shared<RSContext>();
-        std::shared_ptr<RSSurfaceRenderNode> surfaceNode = std::make_shared<RSSurfaceRenderNode>(0, std::make_shared<RSContext>());
+        std::shared_ptr<RSSurfaceRenderNode> surfaceNode =
+            std::make_shared<RSSurfaceRenderNode>(0, std::make_shared<RSContext>());
         contextTest->nodeMap.residentSurfaceNodeMap_.emplace(std::make_pair(0, surfaceNode));
-        surfaceNode->modifiersNG_[static_cast<uint16_t>(ModifierNG::RSModifierType::BOUNDS)].emplace_back(
-            modifier);
+        surfaceNode->modifiersNG_[static_cast<uint16_t>(ModifierNG::RSModifierType::BOUNDS)].emplace_back(modifier);
         surfaceNode->properties_[2] = property;
         surfaceNode->context_ = contextTest;
         auto animation = std::make_shared<RSRenderAnimation>();
