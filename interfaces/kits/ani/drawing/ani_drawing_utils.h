@@ -86,6 +86,8 @@ T* GetNativeFromObj(ani_env* env, ani_object obj)
     return object;
 }
 
+ani_object CreateAniNull(ani_env* env);
+
 ani_object CreateAniUndefined(ani_env* env);
 
 inline ani_object CreateAniObject(ani_env* env, const char* className, const char* methodSig, ...)
@@ -169,6 +171,7 @@ inline bool CheckInt32OutOfRange(ani_int val, int32_t lowerBound, int32_t upperB
     return val < lowerBound || val > upperBound;
 }
 
+bool GetPointFromAniPointObj(ani_env* env, ani_object obj, Drawing::Point& point);
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS

@@ -1126,6 +1126,28 @@ namespace drawing {
   }
 
   /**
+  * Enumerates the directions of a closed contour.
+  * @enum { number }
+  * @syscap SystemCapability.Graphics.Drawing
+  * @since 12
+  */
+  enum PathDirection {
+    /**
+      * Adds a closed contour clockwise.
+      * @syscap SystemCapability.Graphics.Drawing
+      * @since 12
+      */
+    CLOCKWISE = 0,
+
+    /**
+      * Adds a closed contour counterclockwise.
+      * @syscap SystemCapability.Graphics.Drawing
+      * @since 12
+      */
+    COUNTER_CLOCKWISE = 1,
+  }
+
+  /**
    * A compound geometric path consisting of line segments, arcs, quadratic Bezier curves, and cubic Bezier curves.
    *
    * @syscap SystemCapability.Graphics.Drawing
@@ -1190,6 +1212,155 @@ namespace drawing {
      * @since 11
      */
     native reset(): void;
+
+    /**
+     * Extracts a segment of this path and appends it to a destination path.
+     *
+     * @param { boolean } forceClosed - Whether the path is measured as a closed path. The value true means that the path is considered closed
+     * during measurement, and false means that the path is measured based on the actual closed status.
+     * @param { number } start - Distance from the start point of the path to the start point of the segment. If it is less than 0, it defaults to 0.
+     * If it is greater than or equal to stop, the extraction fails. The value is a floating point number.
+     * @param { number } stop - Distance from the start point of the path to the end point of the segment. If it is less than or equal to start,
+     * the extraction fails. If it is greater than the path length, it defaults to the path length. The value is a floating point number.
+     * @param { boolean } startWithMoveTo - Whether to execute moveto in the destination path to move to its start point.
+     * The value true means to move to the start point, and false means the opposite.
+     * @param { Path } dst - Destination path. If the extraction succeeds, the segment is appended to the path. If the extraction fails, nothing changes.
+     * @returns { boolean } - Extraction result. The value **true** means that the extraction is successful, and **false** means the opposite.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 18
+     */
+    native getSegment(forceClosed: boolean, start: number, stop: number, startWithMoveTo: boolean, dst: Path): boolean;
+
+    /**
+     * Obtains the operation iterator of this path.
+     *
+     * @returns { PathIterator } Indicates the pointer to an pathIterator object.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 18
+     */
+    native getPathIterator(): PathIterator;
+
+    /**
+     * Draws a line segment from the last point of this path to a point relative to the last point. If the path is empty, the start point (0, 0) is used.
+     * @param { number } dx - X offset of the target point relative to the last point. A positive number indicates a rightward shift from the last point,
+     * and a negative number indicates a leftward shift from the last point. The value is a floating point number.
+     * @param { number } dy - Y offset of the target point relative to the last point. A positive number indicates an upward shift from the last point,
+     * and a negative number indicates a downward shift from the last point. The value is a floating point number.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native rLineTo(dx: number, dy: number): void;
+
+    /**
+     * Adds a rounded rectangle to this path in the specified direction. When the path direction is clockwise,
+     * the start point is at the intersection of the rounded rectangle's left boundary and its lower left corner.
+     * When the path direction is counterclockwise, the start point is at the intersection point
+     * between the left boundary and the upper left corner.
+     * @param { RoundRect } roundRect - Rounded rectangle.
+     * @param { PathDirection } pathDirection - The default value is CLOCKWISE.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types; 3. Parameter verification failed.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native addRoundRect(roundRect: RoundRect, pathDirection?: PathDirection): void;
+
+    /**
+     * Draws a quadratic Bezier curve from the last point of this path to a point relative to the last point. If the path is empty, the start point (0, 0) is used.
+     * @param { number } dx1 - X offset of the control point relative to the last point. A positive number indicates a rightward shift from the last point,
+     * and a negative number indicates a leftward shift from the last point. The value is a floating point number.
+     * @param { number } dy1 - Y offset of the control point relative to the last point. A positive number indicates an upward shift from the last point,
+     * and a negative number indicates a downward shift from the last point. The value is a floating point number.
+     * @param { number } dx2 - X offset of the target point relative to the last point. A positive number indicates a rightward shift from the last point,
+     * and a negative number indicates a leftward shift from the last point. The value is a floating point number.
+     * @param { number } dy2 - Y offset of the target point relative to the last point. A positive number indicates an upward shift from the last point,
+     * and a negative number indicates a downward shift from the last point. The value is a floating point number.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native rQuadTo(dx1: number, dy1: number, dx2: number, dy2: number): void;
+
+    /**
+     * Transforms the points in this path by a matrix.
+     * @param { Matrix } matrix - Matrix object.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native transform(matrix: Matrix): void;
+
+    /**
+     * Offsets this path by specified distances along the X axis and Y axis and stores the resulting path in the Path object returned.
+     * @param { number } dx - X offset. A positive number indicates an offset towards the positive direction of the X axis,
+     * and a negative number indicates an offset towards the negative direction of the X axis. The value is a floating point number.
+     * @param { number } dy - Y offset. A positive number indicates an offset towards the positive direction of the Y axis,
+     * and a negative number indicates an offset towards the negative direction of the Y axis. The value is a floating point number.
+     * @returns { Path } New path generated.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native offset(dx: number, dy: number): Path;
+
+    /**
+     * Adds an arc to this path.
+     *
+     * When startAngle and sweepAngle meet the following conditions, an oval instead of an arc is added:
+     *
+     * The result of startAngle modulo 90 is close to 0.
+     * The value of sweepAngle is not in the range of (-360, 360).
+     *
+     * In other cases, this API adds an arc by applying the result of sweepAngle modulo 360 to the path.
+     * @param { common2D.Rect } rect - Rectangular boundary that encapsulates the oval including the arc.
+     * @param { number } startAngle - Start angle of the arc, in degrees. The value 0 indicates the positive direction of the X axis.
+     * The value is a floating point number.
+     * @param { number } sweepAngle - Angle to sweep, in degrees. A positive number indicates a clockwise sweep,
+     * and a negative number indicates a counterclockwise sweep. The value is a floating point number.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native addArc(rect: common2D.Rect, startAngle: number, sweepAngle: number): void;
+
+    /**
+     * Sets the start position relative to the last point of this path. If the path is empty, the start point (0, 0) is used.
+     * @param { number } dx - X offset of the start point relative to the last point. A positive number indicates a rightward shift from the last point,
+     * and a negative number indicates a leftward shift from the last point. The value is a floating point number.
+     * @param { number } dy - Y offset of the start point relative to the last point. A positive number indicates an upward shift from the last point,
+     * and a negative number indicates a downward shift from the last point. The value is a floating point number.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native rMoveTo(dx: number, dy: number): void;
+
+    /**
+     * Obtains the coordinates and tangent at a distance from the start point of this path.
+     *
+     * @param { boolean } forceClosed - Whether the path is measured as a closed path.
+     * The value true means that the path is considered closed during measurement,
+     * and false means that the path is measured based on the actual closed status.
+     * @param { number } distance - Distance from the start point. If a negative number is passed in, the value 0 is used.
+     * If a value greater than the path length is passed in, the path length is used. The value is a floating point number.
+     * @param { common2D.Point } position - Coordinates obtained.
+     * @param { common2D.Point } tangent - Tangent obtained, where tangent.x and tangent.y represent the cosine
+     * and sine of the tangent of the point, respectively.
+     * @returns { boolean } - Check result. The value true means that they are obtained, and false means the opposite.
+     * The values of position and tangent are not changed.
+     * @throws { BusinessError } 401 - Parameter error. Possible causes: 1. Mandatory parameters are left unspecified;
+     * <br>2. Incorrect parameter types.
+     * @syscap SystemCapability.Graphics.Drawing
+     * @since 12
+     */
+    native getPositionAndTangent(forceClosed: boolean, distance: number, position: common2D.Point, tangent: common2D.Point): boolean;
   }
 
   /**

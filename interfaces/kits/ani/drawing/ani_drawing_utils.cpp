@@ -132,11 +132,40 @@ bool GetRectFromAniRectObj(ani_env* env, ani_object obj, Drawing::Rect& rect)
     return true;
 }
 
+ani_object CreateAniNull(ani_env* env)
+{
+    ani_ref aniRef;
+    env->GetNull(&aniRef);
+    return static_cast<ani_object>(aniRef);
+}
+
 ani_object CreateAniUndefined(ani_env* env)
 {
     ani_ref aniRef;
     env->GetUndefined(&aniRef);
     return static_cast<ani_object>(aniRef);
+}
+
+bool GetPointFromAniPointObj(ani_env* env, ani_object obj, Drawing::Point& point)
+{
+    ani_class pointClass;
+    env->FindClass("L@ohos/graphics/common2D/common2D/Point;", &pointClass);
+    ani_boolean isPointClass;
+    env->Object_InstanceOf(obj, pointClass, &isPointClass);
+    if (!isPointClass) {
+        return false;
+    }
+
+    ani_double x;
+    ani_double y;
+    if ((env->Object_GetPropertyByName_Double(obj, "x", &x) != ANI_OK) ||
+        (env->Object_GetPropertyByName_Double(obj, "y", &y) != ANI_OK)) {
+        ROSEN_LOGE("GetPointFromAniPointObj failed");
+        return false;
+    }
+    point.SetX(x);
+    point.SetY(y);
+    rturn true;
 }
 } // namespace Drawing
 } // namespace Rosen
