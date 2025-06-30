@@ -1998,10 +1998,6 @@ private:
     void ResetExtendModifierDirty();
     void SetParticleDrawRegion(std::vector<ParticleParams>& particleParams);
 
-    void AttachProperty(std::shared_ptr<RSPropertyBase> property);
-    void DettachProperty(PropertyId id);
-    void AttachModifierProperties(const std::shared_ptr<ModifierNG::RSModifier>& modifier);
-    void DetachModifierProperties(const std::shared_ptr<ModifierNG::RSModifier>& modifier);
     void DetachUIFilterProperties(const std::shared_ptr<ModifierNG::RSModifier>& modifier);
 
     /**
