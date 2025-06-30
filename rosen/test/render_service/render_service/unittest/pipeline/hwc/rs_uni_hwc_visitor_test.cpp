@@ -1465,6 +1465,219 @@ HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByFilterRect005, TestSize.Level
 }
 
 /**
+ * @tc.name: UpdateHwcNodeEnableByFilterRect
+ * @tc.desc: Test RSUniHwcVisitorTest.UpdateHwcNodeEnableByFilterRect with no hwcNode
+ * @tc.type: FUNC
+ * @tc.require: issuesIC9PJ3
+ */
+HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByFilterRect006, TestSize.Level2)
+{
+    auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
+    ASSERT_NE(rsUniRenderVisitor, nullptr);
+
+    RSSurfaceRenderNodeConfig surfaceConfig;
+    surfaceConfig.id = 1;
+    auto surfaceNode1 = std::make_shared<RSSurfaceRenderNode>(surfaceConfig);
+    ASSERT_NE(surfaceNode1, nullptr);
+    surfaceConfig.id = 2;
+    auto surfaceNode2 = std::make_shared<RSSurfaceRenderNode>(surfaceConfig);
+    ASSERT_NE(surfaceNode2, nullptr);
+
+    uint32_t left = 0;
+    uint32_t top = 0;
+    uint32_t width = 300;
+    uint32_t height = 300;
+    RectI rect{left, top, width, height};
+    surfaceNode2->SetDstRect(rect);
+    surfaceNode2->renderContent_->renderProperties_.boundsGeo_->absRect_ = rect;
+    surfaceNode1->AddChildHardwareEnabledNode(surfaceNode2);
+
+    constexpr NodeId id = 1;
+    auto filterNode = std::make_shared<RSRenderNode>(id);
+    ASSERT_NE(filterNode, nullptr);
+    filterNode->SetOldDirtyInSurface(rect);
+    rsUniRenderVisitor->hwcVisitor_->UpdateHwcNodeEnableByFilterRect(surfaceNode1, *filterNode, 2);
+    ASSERT_TRUE(surfaceNode2->IsHardwareForcedDisabled());
+}
+
+/**
+ * @tc.name: UpdateHwcNodeEnableByFilterRect
+ * @tc.desc: Test RSUniHwcVisitorTest.UpdateHwcNodeEnableByFilterRect with no hwcNode
+ * @tc.type: FUNC
+ * @tc.require: issuesIC9PJ3
+ */
+HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByFilterRect007, TestSize.Level2)
+{
+    auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
+    ASSERT_NE(rsUniRenderVisitor, nullptr);
+
+    RSSurfaceRenderNodeConfig surfaceConfig;
+    surfaceConfig.id = 1;
+    auto surfaceNode1 = std::make_shared<RSSurfaceRenderNode>(surfaceConfig);
+    ASSERT_NE(surfaceNode1, nullptr);
+    surfaceConfig.id = 2;
+    auto surfaceNode2 = std::make_shared<RSSurfaceRenderNode>(surfaceConfig);
+    ASSERT_NE(surfaceNode2, nullptr);
+
+    uint32_t left = 0;
+    uint32_t top = 0;
+    uint32_t width = 300;
+    uint32_t height = 300;
+    RectI rect{left, top, width, height};
+    surfaceNode2->SetDstRect(rect);
+    surfaceNode2->renderContent_->renderProperties_.boundsGeo_->absRect_ = rect;
+    surfaceNode1->AddChildHardwareEnabledNode(surfaceNode2);
+
+    constexpr NodeId id = 1;
+    auto filterNode = std::make_shared<RSRenderNode>(id);
+    ASSERT_NE(filterNode, nullptr);
+    filterNode->SetOldDirtyInSurface(rect);
+
+    std::shared_ptr<RSFilter> filter = RSFilter::CreateBlurFilter(1.0f, 1.0f);
+    filterNode->GetMutableRenderProperties().SetBackgroundFilter(filter);
+    filterNode->GetHwcRecorder().SetBlendWithBackground(true);
+    surfaceNode2->GetHwcRecorder().SetZOrderForHwcEnableByFilter(1);
+    filterNode->GetHwcRecorder().SetZOrderForHwcEnableByFilter(2);
+    rsUniRenderVisitor->hwcVisitor_->UpdateHwcNodeEnableByFilterRect(surfaceNode1, *filterNode, 2);
+    ASSERT_TRUE(surfaceNode2->IsHardwareForcedDisabled());
+}
+
+/**
+ * @tc.name: UpdateHwcNodeEnableByFilterRect
+ * @tc.desc: Test RSUniHwcVisitorTest.UpdateHwcNodeEnableByFilterRect with no hwcNode
+ * @tc.type: FUNC
+ * @tc.require: issuesIC9PJ3
+ */
+HWTEST_F(RSUniHwcVisitorTest, UpdateHwcNodeEnableByFilterRect008, TestSize.Level2)
+{
+    auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
+    ASSERT_NE(rsUniRenderVisitor, nullptr);
+
+    RSSurfaceRenderNodeConfig surfaceConfig;
+    surfaceConfig.id = 1;
+    auto surfaceNode1 = std::make_shared<RSSurfaceRenderNode>(surfaceConfig);
+    ASSERT_NE(surfaceNode1, nullptr);
+    surfaceConfig.id = 2;
+    auto surfaceNode2 = std::make_shared<RSSurfaceRenderNode>(surfaceConfig);
+    ASSERT_NE(surfaceNode2, nullptr);
+
+    uint32_t left = 0;
+    uint32_t top = 0;
+    uint32_t width = 300;
+    uint32_t height = 300;
+    RectI rect{left, top, width, height};
+    surfaceNode2->SetDstRect(rect);
+    surfaceNode2->renderContent_->renderProperties_.boundsGeo_->absRect_ = rect;
+    surfaceNode1->AddChildHardwareEnabledNode(surfaceNode2);
+
+    constexpr NodeId id = 1;
+    auto filterNode = std::make_shared<RSRenderNode>(id);
+    ASSERT_NE(filterNode, nullptr);
+    filterNode->SetOldDirtyInSurface(rect);
+
+    std::shared_ptr<RSFilter> filter = RSFilter::CreateBlurFilter(1.0f, 1.0f);
+    filterNode->GetMutableRenderProperties().SetBackgroundFilter(filter);
+    filterNode->GetHwcRecorder().SetBlendWithBackground(true);
+    surfaceNode2->GetHwcRecorder().SetZOrderForHwcEnableByFilter(3);
+    filterNode->GetHwcRecorder().SetZOrderForHwcEnableByFilter(2);
+    rsUniRenderVisitor->hwcVisitor_->UpdateHwcNodeEnableByFilterRect(surfaceNode1, *filterNode, 2);
+    ASSERT_FALSE(surfaceNode2->IsHardwareForcedDisabled());
+
+    surfaceNode2->GetHwcRecorder().SetZOrderForHwcEnableByFilter(0);
+    filterNode->GetHwcRecorder().SetZOrderForHwcEnableByFilter(2);
+    rsUniRenderVisitor->hwcVisitor_->UpdateHwcNodeEnableByFilterRect(surfaceNode1, *filterNode, 2);
+    ASSERT_FALSE(surfaceNode2->IsHardwareForcedDisabled());
+}
+
+/**
+ * @tc.name: SubTreeSkippedQuickPrepareChildren
+ * @tc.desc: Test RSUniHwcVisitorTest.SubTreeSkippedQuickPrepareChildren with no hwcNode
+ * @tc.type: FUNC
+ * @tc.require: issuesIC9PJ3
+ */
+HWTEST_F(RSUniHwcVisitorTest, SubTreeSkippedQuickPrepareChildren, TestSize.Level2)
+{
+    auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
+    ASSERT_NE(rsUniRenderVisitor, nullptr);
+
+    RSSurfaceRenderNodeConfig surfaceConfig;
+    surfaceConfig.id = 1;
+    auto surfaceNode1 = std::make_shared<RSSurfaceRenderNode>(surfaceConfig);
+    ASSERT_NE(surfaceNode1, nullptr);
+    surfaceConfig.id = 2;
+    auto surfaceNode2 = std::make_shared<RSSurfaceRenderNode>(surfaceConfig);
+    ASSERT_NE(surfaceNode2, nullptr);
+    surfaceConfig.id = 3;
+    auto surfaceNode3 = std::make_shared<RSSurfaceRenderNode>(surfaceConfig);
+    ASSERT_NE(surfaceNode3, nullptr);
+
+    std::vector<std::shared_ptr<RSRenderNode>> children;
+    children.push_back(surfaceNode2);
+    children.push_back(surfaceNode3);
+    surfaceNode1->fullChildrenList_ = std::make_shared<std::vector<std::shared_ptr<RSRenderNode>>>(children);
+    rsUniRenderVisitor->hwcVisitor_->curZOrderForHwcEnableByFilter_++;
+
+    // curSurfaceNode_ is nullptr SubTreeSkippedQuickPrepareChildren invalid
+    rsUniRenderVisitor->curSurfaceNode_ = nullptr;
+    rsUniRenderVisitor->hwcVisitor_->SubTreeSkippedQuickPrepareChildren(*surfaceNode1);
+    ASSERT_EQ(surfaceNode2->GetHwcRecorder().GetZOrderForHwcEnableByFilter(), 0);
+    ASSERT_EQ(surfaceNode3->GetHwcRecorder().GetZOrderForHwcEnableByFilter(), 0);
+
+    // curSurfaceNode_ isn't AppWindow SubTreeSkippedQuickPrepareChildren invalid
+    surfaceConfig.id = 4;
+    auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(surfaceConfig);
+    rsUniRenderVisitor->curSurfaceNode_ = surfaceNode;
+    rsUniRenderVisitor->hwcVisitor_->SubTreeSkippedQuickPrepareChildren(*surfaceNode1);
+    ASSERT_EQ(surfaceNode2->GetHwcRecorder().GetZOrderForHwcEnableByFilter(), 0);
+    ASSERT_EQ(surfaceNode3->GetHwcRecorder().GetZOrderForHwcEnableByFilter(), 0);
+
+    // curSurfaceNode_ is AppWindow SubTreeSkippedQuickPrepareChildren
+    surfaceNode->nodeType_ = RSSurfaceNodeType::APP_WINDOW_NODE;
+    rsUniRenderVisitor->hwcVisitor_->SubTreeSkippedQuickPrepareChildren(*surfaceNode1);
+    ASSERT_EQ(surfaceNode2->GetHwcRecorder().GetZOrderForHwcEnableByFilter(), 1);
+    ASSERT_EQ(surfaceNode3->GetHwcRecorder().GetZOrderForHwcEnableByFilter(), 2);
+}
+
+/**
+ * @tc.name: QuickPrepareChildrenOnlyOrder
+ * @tc.desc: Test RSUniHwcVisitorTest.QuickPrepareChildrenOnlyOrder with no hwcNode
+ * @tc.type: FUNC
+ * @tc.require: issuesIC9PJ3
+ */
+HWTEST_F(RSUniHwcVisitorTest, QuickPrepareChildrenOnlyOrder, TestSize.Level2)
+{
+    auto rsUniRenderVisitor = std::make_shared<RSUniRenderVisitor>();
+    ASSERT_NE(rsUniRenderVisitor, nullptr);
+
+    RSSurfaceRenderNodeConfig surfaceConfig;
+    surfaceConfig.id = 1;
+    auto surfaceNode1 = std::make_shared<RSSurfaceRenderNode>(surfaceConfig);
+    ASSERT_NE(surfaceNode1, nullptr);
+    surfaceConfig.id = 2;
+    auto surfaceNode2 = std::make_shared<RSSurfaceRenderNode>(surfaceConfig);
+    ASSERT_NE(surfaceNode2, nullptr);
+    surfaceConfig.id = 3;
+    auto surfaceNode3 = std::make_shared<RSSurfaceRenderNode>(surfaceConfig);
+    ASSERT_NE(surfaceNode3, nullptr);
+    surfaceConfig.id = 4;
+    auto surfaceNode = std::make_shared<RSSurfaceRenderNode>(surfaceConfig);
+    rsUniRenderVisitor->curSurfaceNode_ = surfaceNode;
+
+    std::vector<std::shared_ptr<RSRenderNode>> children;
+    auto surfaceNode4 = surfaceNode2;
+    surfaceNode2 = nullptr;
+    children.push_back(surfaceNode2);
+    children.push_back(surfaceNode3);
+    surfaceNode1->fullChildrenList_ = std::make_shared<std::vector<std::shared_ptr<RSRenderNode>>>(children);
+
+    rsUniRenderVisitor->hwcVisitor_->curZOrderForHwcEnableByFilter_++;
+    surfaceNode->nodeType_ = RSSurfaceNodeType::APP_WINDOW_NODE;
+    rsUniRenderVisitor->hwcVisitor_->SubTreeSkippedQuickPrepareChildren(*surfaceNode1);
+    ASSERT_NE(surfaceNode4->GetHwcRecorder().GetZOrderForHwcEnableByFilter(), 1);
+    ASSERT_EQ(surfaceNode3->GetHwcRecorder().GetZOrderForHwcEnableByFilter(), 1);
+}
+
+/**
  * @tc.name: UpdateHwcNodeEnableByGlobalCleanFilter_001
  * @tc.desc: Test UpdateHwcNodeEnableByGlobalCleanFilter when Intersect return false.
  * @tc.type: FUNC

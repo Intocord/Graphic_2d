@@ -4061,7 +4061,7 @@ void RSRenderNode::OnTreeStateChanged()
     // Clear fullChildrenList_ and RSChildrenDrawable of the parent node; otherwise, it may cause a memory leak.
     if (!isOnTheTree_) {
         isFullChildrenListValid_ = false;
-        std::atomic_store_explicit(&fullChildrenList_, EmptyChildrenList, std::memory_order_release);
+        fullChildrenList_ = EmptyChildrenList;
         drawableVec_[static_cast<int8_t>(RSDrawableSlot::CHILDREN)].reset();
         stagingDrawCmdList_.clear();
         RS_PROFILER_KEEP_DRAW_CMD(drawCmdListNeedSync_); // false only when used for debugging
@@ -4094,14 +4094,9 @@ bool RSRenderNode::HasDisappearingTransition(bool recursive) const
     return parent->HasDisappearingTransition(true);
 }
 
-RSRenderNode::ChildrenListSharedPtr RSRenderNode::GetChildren() const
-{
-    return std::atomic_load_explicit(&fullChildrenList_, std::memory_order_acquire);
-}
-
 RSRenderNode::ChildrenListSharedPtr RSRenderNode::GetSortedChildren() const
 {
-    return std::atomic_load_explicit(&fullChildrenList_, std::memory_order_acquire);
+    return fullChildrenList_;
 }
 
 void RSRenderNode::CollectAllChildren(
@@ -4129,7 +4124,7 @@ void RSRenderNode::GenerateFullChildrenList()
         auto prevFullChildrenList = fullChildrenList_;
         isFullChildrenListValid_ = true;
         isChildrenSorted_ = true;
-        std::atomic_store_explicit(&fullChildrenList_, EmptyChildrenList, std::memory_order_release);
+        fullChildrenList_ = EmptyChildrenList;
         return;
     }
 
@@ -4188,9 +4183,7 @@ void RSRenderNode::GenerateFullChildrenList()
     isFullChildrenListValid_ = true;
     isChildrenSorted_ = true;
 
-    // Move the fullChildrenList to fullChildrenList_ atomically
-    ChildrenListSharedPtr constFullChildrenList = std::move(fullChildrenList);
-    std::atomic_store_explicit(&fullChildrenList_, constFullChildrenList, std::memory_order_release);
+    fullChildrenList_ = fullChildrenList;
 }
 
 void RSRenderNode::ResortChildren()
@@ -4215,9 +4208,7 @@ void RSRenderNode::ResortChildren()
     // Update the flag to indicate that children are now sorted
     isChildrenSorted_ = true;
 
-    // Move the fullChildrenList to fullChildrenList_ atomically
-    ChildrenListSharedPtr constFullChildrenList = std::move(fullChildrenList);
-    std::atomic_store_explicit(&fullChildrenList_, constFullChildrenList, std::memory_order_release);
+    fullChildrenList_ = fullChildrenList;
 }
 
 uint32_t RSRenderNode::GetChildrenCount() const
@@ -5182,9 +5173,7 @@ void RSRenderNode::RemoveChildFromFulllist(NodeId id)
     fullChildrenList->erase(std::remove_if(fullChildrenList->begin(),
         fullChildrenList->end(), [id](const auto& node) { return id == node->GetId(); }), fullChildrenList->end());
 
-    // Move the fullChildrenList to fullChildrenList_ atomically
-    ChildrenListSharedPtr constFullChildrenList = std::move(fullChildrenList);
-    std::atomic_store_explicit(&fullChildrenList_, constFullChildrenList, std::memory_order_release);
+    fullChildrenList_ = fullChildrenList;
 }
 
 std::map<NodeId, std::weak_ptr<SharedTransitionParam>> SharedTransitionParam::unpairedShareTransitions_;

@@ -572,6 +572,7 @@ void RSUniHwcVisitor::UpdateHwcNodeEnable()
             if (!hwcNodePtr || !hwcNodePtr->IsOnTheTree()) {
                 continue;
             }
+            hwcNodePtr->GetHwcRecorder().SetZOrderForHwcEnableByFilter(0);
             if (hwcNodePtr->GetSpecialLayerMgr().Find(SpecialLayerType::PROTECTED)) {
                 uniRenderVisitor_.drmNodes_.emplace_back(hwcNode);
                 auto firstLevelNode = RSBaseRenderNode::ReinterpretCast<RSSurfaceRenderNode>(
@@ -845,6 +846,20 @@ void RSUniHwcVisitor::CalcHwcNodeEnableByFilterRect(std::shared_ptr<RSSurfaceRen
     if (!node) {
         return;
     }
+    if (filterZOrder != 0 && RSUniHwcComputeUtil::IsBlendNeedBackground(filterNode)) {
+        // had traversed filterNode
+        if (node->GetHwcRecorder().GetZOrderForHwcEnableByFilter() != 0 &&
+            node->GetHwcRecorder().GetZOrderForHwcEnableByFilter() > filterZOrder) {
+            // This branch illustrates that the judgment of the intersection gonna skipped
+            // since the surfaceNode is above the filterNode
+            return;
+        }
+        if (node->GetHwcRecorder().GetZOrderForHwcEnableByFilter() == 0) {
+            // This branch illustrates that the judgment of the intersection gonna skipped
+            // since the surfaceNode is above the filterNode when hadn't traversed the surfaceNode
+            return;
+        }
+    }
     auto bound = node->GetRenderProperties().GetBoundsGeometry()->GetAbsRect();
     bool isIntersect = !bound.IntersectRect(filterNode.GetOldDirtyInSurface()).IsEmpty();
     if (isIntersect) {
@@ -872,7 +887,7 @@ void RSUniHwcVisitor::UpdateHwcNodeEnableByFilterRect(std::shared_ptr<RSSurfaceR
             return;
         }
         for (auto hwcNode : selfDrawingNodes) {
-            CalcHwcNodeEnableByFilterRect(hwcNode, filterNode, filterZOrder);
+            CalcHwcNodeEnableByFilterRect(hwcNode, filterNode, 0);
         }
     } else {
         const auto& hwcNodes = node->GetChildHardwareEnabledNodes();
@@ -1233,21 +1248,21 @@ void RSUniHwcVisitor::UpdateHwcNodeInfo(RSSurfaceRenderNode& node,
     UpdateHwcNodeEnableByBufferSize(node);
 }
 
+void RSUniHwcVisitor::SubTreeSkippedQuickPrepareChildren(RSRenderNode& node)
+{
+    if (uniRenderVisitor_.curSurfaceNode_ && uniRenderVisitor_.curSurfaceNode_->IsAppWindow()) {
+        QuickPrepareChildrenOnlyOrder(node);
+    }
+}
+
 void RSUniHwcVisitor::QuickPrepareChildrenOnlyOrder(RSRenderNode& node)
 {
-    const auto orderFunc = [this](const std::shared_ptr<RSRenderNode>& child) {
+    for (auto& child : *(node.GetChildren())) {
         if (!child) {
             return;
         }
         child->GetHwcRecorder().SetZOrderForHwcEnableByFilter(curZOrderForHwcEnableByFilter_++);
         QuickPrepareChildrenOnlyOrder(*child);
-    };
- 
-    auto children = node.GetSortedChildren();
-    if (uniRenderVisitor_.NeedPrepareChindrenInReverseOrder(node)) {
-        std::for_each((*children).rbegin(), (*children).rend(), orderFunc);
-    } else {
-        std::for_each((*children).begin(), (*children).end(), orderFunc);
     }
 }
 

@@ -127,4 +127,30 @@ HWTEST_F(RSHwcRecorderTest, IsIntersectWithPreviousFilter_001, TestSize.Level1)
     ASSERT_TRUE(node.HwcSurfaceRecorder().IsIntersectWithPreviousFilter());
 }
 
+/**
+ * @tc.name: SetZOrderForHwcEnableByFilter_001
+ * @tc.desc: test SetZOrderForHwcEnableByFilter
+ * @tc.type:FUNC
+ * @tc.require: issuesIC9PJ3
+ */
+HWTEST_F(RSHwcRecorderTest, SetZOrderForHwcEnableByFilter_001, TestSize.Level1)
+{
+    NodeId id = 0;
+    RSSurfaceRenderNode node(id);
+    node.GetHwcRecorder().SetZOrderForHwcEnableByFilter(1);
+    ASSERT_EQ(node.GetHwcRecorder().zOrderForHwcEnableByFilter_, 1);
+}
+
+/**
+ * @tc.name: GetZOrderForHwcEnableByFilter_001
+ * @tc.desc: test GetZOrderForHwcEnableByFilter
+ * @tc.type:FUNC
+ * @tc.require: issuesIC9PJ3
+ */
+HWTEST_F(RSHwcRecorderTest, GetZOrderForHwcEnableByFilter_001, TestSize.Level1)
+{
+    NodeId id = 0;
+    RSSurfaceRenderNode node(id);
+    ASSERT_EQ(node.GetHwcRecorder().GetZOrderForHwcEnableByFilter(), 0);
+}
 } //namespace OHOS::Rosen
