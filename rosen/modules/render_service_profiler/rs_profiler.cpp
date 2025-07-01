@@ -1107,7 +1107,7 @@ void RSProfiler::WriteRSMetricsToRecordFile(double timeSinceRecordStart, double 
     customMetrics.MultiplyFloat(RSPROFILER_METRIC_BLUR_AREA_SHADER_CALLS, displayAreaToPercent);
     customMetrics.MultiplyFloat(RSPROFILER_METRIC_ANIMATION_NODE_SIZE, displayAreaToPercent);
 
-    for (int i = 0; i < customMetrics.GetCount(); i++) {
+    for (size_t i = 0; i < customMetrics.GetCount(); i++) {
         RsMetricSet(std::to_string(i + 1) + "m", customMetrics.Get(i));
     }
 
@@ -1267,12 +1267,12 @@ uint64_t RSProfiler::GetDisplayArea()
     if (!context_) {
         return 0;
     }
-    std::shared_ptr<RSDisplayRenderNode> displayNode = GetDisplayNode(*context_);
+    std::shared_ptr<RSScreenRenderNode> displayNode = GetScreenNode(*context_);
     if (!displayNode) {
         return 0;
     }
 
-    auto params = static_cast<RSDisplayRenderParams*>(displayNode->GetRenderParams().get());
+    auto params = static_cast<RSScreenRenderParams*>(displayNode->GetRenderParams().get());
     if (!params) {
         return 0;
     }
