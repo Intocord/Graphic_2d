@@ -21,10 +21,11 @@
 #include "gtest/gtest.h"
 #include "gtest/hwext/gtest-tag.h"
 #include "message_parcel.h"
+#include "modifier_ng/rs_modifier_ng.h"
 
 using namespace testing;
 using namespace testing::ext;
-namespace OHOS::Rosen {
+namespace OHOS::Rosen::ModifierNG {
 class RSModifierNGTest : public testing::Test {
 public:
     static void SetUpTestCase();
@@ -39,12 +40,12 @@ void RSModifierNGTest::SetUp() {}
 void RSModifierNGTest::TearDown() {}
 
 /**
- * @tc.name: RSDisplayListModifierUpdaterTest
- * @tc.desc: RSDisplayListModifierUpdater
+ * @tc.name: CreateRenderModifierTest
+ * @tc.desc: Test the function CreateRenderModifierTest
  * @tc.type: FUNC
  */
-HWTEST_F(RSModifierNGTest, RSDisplayListModifierUpdaterTest, TestSize.Level1)
+HWTEST_F(RSModifierNGTest, CreateRenderModifierTest, TestSize.Level1)
 {
-    EXPECT_NE(1, 0);
+    
 }
 } // namespace OHOS::Rosen

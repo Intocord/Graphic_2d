@@ -67,4 +67,25 @@ HWTEST_F(RSTransformRenderModifierNGTypeTest, RSTransformRenderModifierTest, Tes
     EXPECT_EQ(properties.GetSkew(), Vector3f());
     EXPECT_EQ(properties.GetPersp(), Vector4f(0.f, 0.f, 0.f, 1.f));
 }
+
+/**
+ * @tc.name: OnSetDirtyTest
+ * @tc.desc: Test the function OnSetDirty
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSTransformRenderModifierNGTypeTest, OnSetDirtyTest, TestSize.Level1)
+{
+    Node id = 0;
+    float value = 0.0f;
+    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(value, id);
+    auto modifier = ModifierNG::RSRenderModifier::MakeRenderModifier(
+        RSModifierType::TRANSFORM, property, id, RSPropertyType::POSITION_Z);
+    modifier->OnSetDirty();
+    EXPECT_TRUE(modifier->HasProperty(RSPropertyType::POSITION_Z));
+
+    RSCanvasRenderNode node(id);
+    modifier->target_ = node.weak_from_this();
+    modifier->OnSetDirty();
+    EXPECT_NE(modifier->target_, nullptr);
+}
 } // namespace OHOS::Rosen

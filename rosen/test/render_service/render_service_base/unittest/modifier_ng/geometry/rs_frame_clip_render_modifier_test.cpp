@@ -57,4 +57,25 @@ HWTEST_F(RSFrameClipRenderModifierNGTypeTest, RSFrameClipRenderModifierTest, Tes
     EXPECT_EQ(properties.GetClipToFrame(), false);
     EXPECT_EQ(properties.GetFrameGravity(), Gravity::DEFAULT);
 }
+
+/**
+ * @tc.name: OnSetDirtyTest
+ * @tc.desc: Test the function OnSetDirty
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSFrameClipRenderModifierNGTypeTest, OnSetDirtyTest, TestSize.Level1)
+{
+    Node id = 0;
+    float value = 0.0f;
+    auto property = std::make_shared<RSRenderAnimatableProperty<float>>(value, id);
+    auto modifier = ModifierNG::RSRenderModifier::MakeRenderModifier(
+        RSModifierType::CLIP_TO_FRAME, property, id, RSPropertyType::CUSTOM_CLIP_TO_FRAME);
+    modifier->OnSetDirty();
+    EXPECT_TRUE(modifier->HasProperty(RSPropertyType::CUSTOM_CLIP_TO_FRAME));
+
+    RSCanvasRenderNode node(id);
+    modifier->target_ = node.weak_from_this();
+    modifier->OnSetDirty();
+    EXPECT_NE(modifier->target_, nullptr);
+}
 } // namespace OHOS::Rosen

@@ -48,10 +48,28 @@ HWTEST_F(RSEnvForegroundColorRenderModifierNGTypeTest,
          TestSize.Level1)
 {
     RSEnvForegroundColorRenderModifier modifier;
-    EXPECT_EQ(modifier.GetType(), ModifierNG::RSModifierType::ENV_FOREGROUND_COLOR);
     RSProperties properties;
     Drawing::Canvas canvas;
     RSPaintFilterCanvas filterCanvas(&canvas);
     modifier.Apply(&filterCanvas, properties);
+    EXPECT_EQ(modifier.GetType(), ModifierNG::RSModifierType::ENV_FOREGROUND_COLOR);
+}
+
+/**
+ * @tc.name: OnSetDirtyTest
+ * @tc.desc: Test the function OnSetDirty
+ * @tc.type: FUNC
+ */
+HWTEST_F(RSEnvForegroundColorRenderModifierNGTypeTest, OnSetDirtyTest, TestSize.Level1)
+{
+    RSEnvForegroundColorRenderModifier modifier;
+    modifier.OnSetDirty();
+    EXPECT_EQ(modifier.target_, nullptr);
+    
+    NodeId id = 0;
+    RSCanvasRenderNode node(id);
+    modifier.target_ = node.weak_from_this();
+    modifier.OnSetDirty();
+    EXPECT_NE(modifier.target_, nullptr);
 }
 } // namespace OHOS::Rosen
