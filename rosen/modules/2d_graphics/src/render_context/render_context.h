@@ -29,22 +29,41 @@
 #endif
 
 #include "draw/surface.h"
-#include "image/gpu_context.h"
+
+// #include "image/gpu_context.h"
 #include "memory_handler.h"
 #include "surface_type.h"
-#include "effect/color_space.h"
+// #include "effect/color_space.h"
+#include "shader_cache.h"
 
-#define GLES_VERSION 2
 namespace OHOS {
 namespace Rosen {
 class RenderContext {
 public:
-    RenderContext();
-    virtual ~RenderContext();
-    void CreateCanvas(int width, int height);
-    std::shared_ptr<Drawing::Surface> AcquireSurface(int width, int height);
+    static std::shared_ptr<RenderContext> Create();
+    virtual ~RenderContext() = default;
 
-    void InitializeEglContext();
+    virtual bool IsValid() const = 0;
+    virtual bool AbandonContext() = 0;
+    virtual std::string GetShaderCacheSize() const = 0;
+    virtual std::string CleanAllShaderCache() const = 0;
+    virtual bool SetUpGpuContext(std::shared_ptr<Drawing::GPUContext> drawingContext = nullptr) = 0;
+
+    void SetUniRenderMode(bool isUni)
+    {
+        isUniRender_ = isUni;
+    }
+
+    void SetCacheDir(const std::string& filePath)
+    {
+        cacheDir_ = filePath;
+    }
+
+    void SetDrGPUContext(std::shared_ptr<Drawing::GPUContext> drawingContext)
+    {
+        drGPUContext_ = drawingContext;
+    }
+
     Drawing::GPUContext* GetDrGPUContext() const
     {
         return drGPUContext_.get();
@@ -59,104 +78,49 @@ public:
     {
         return surface_;
     }
-    virtual bool SetUpGpuContext(std::shared_ptr<Drawing::GPUContext> drawingContext = nullptr);
 
-#ifdef RS_ENABLE_VK
-    void AbandonContext();
-#endif
-
-    EGLSurface CreateEGLSurface(EGLNativeWindowType eglNativeWindow);
-    void DestroyEGLSurface(EGLSurface surface);
-    void MakeCurrent(EGLSurface surface, EGLContext context = EGL_NO_CONTEXT);
-    void SwapBuffers(EGLSurface surface) const;
-    void RenderFrame();
-    EGLint QueryEglBufferAge();
-    void DamageFrame(int32_t left, int32_t top, int32_t width, int32_t height);
-    void DamageFrame(const std::vector<RectI> &rects);
-    void ClearRedundantResources();
-    void CreatePbufferSurface();
-    void ShareMakeCurrent(EGLContext shareContext);
-    void ShareMakeCurrentNoSurface(EGLContext shareContext);
-    void SetAndMakeCurrentShareContex(EGLContext shareContext);
-    void MakeSelfCurrent();
-    EGLSurface GetEGLSurface() const
-    {
-        return eglSurface_;
-    }
-
-    EGLContext GetEGLContext() const
-    {
-        return eglContext_;
-    }
-
-    EGLDisplay GetEGLDisplay() const
-    {
-        return eglDisplay_;
-    }
-
-    void SetColorSpace(GraphicColorGamut colorSpace)
-    {
-        colorSpace_ = colorSpace;
-    }
-
-    GraphicColorGamut GetColorSpace() const
-    {
-        return colorSpace_;
-    }
-
-#ifndef ROSEN_CROSS_PLATFORM
-    void SetPixelFormat(int32_t pixelFormat)
-    {
-        pixelFormat_ = pixelFormat;
-    }
-
-    int32_t GetPixelFormat() const
-    {
-        return pixelFormat_;
-    }
-#endif
-
-    bool IsEglContextReady() const
-    {
-        return eglContext_ != EGL_NO_DISPLAY;
-    }
-
-    void SetCacheDir(const std::string& filePath)
-    {
-        cacheDir_ = filePath;
-    }
-
-    void SetUniRenderMode(bool isUni)
-    {
-        isUniRenderMode_ = isUni;
-    }
-#if defined(RS_ENABLE_VK)
-    bool CheckShaderCacheOverSoftLimit() const;
-#endif
-#if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
-    virtual std::string GetShaderCacheSize() const;
-
-    virtual std::string CleanAllShaderCache() const;
-#endif
-    EGLContext CreateShareContext();
+    static std::shared_ptr<Drawing::ColorSpace> ConvertColorGamutToColorSpace(GraphicColorGamut colorGamut);
 #ifdef ROSEN_IOS
     std::shared_ptr<Drawing::ColorSpace> ColorSpace() const { return color_space_; }
-    bool UpdateStorageSizeIfNecessary();
-    bool ResourceMakeCurrent();
-    static const EGLContext GetResourceContext();
 #endif
-    static std::shared_ptr<Drawing::ColorSpace> ConvertColorGamutToColorSpace(GraphicColorGamut colorGamut);
+
+    // EGL special function
+    virtual EGLSurface GetEGLSurface() const { return EGL_NO_SURFACE; }
+    virtual EGLContext GetEGLContext() const { return EGL_NO_CONTEXT; }
+    virtual EGLDisplay GetEGLDisplay() const { return EGL_NO_DISPLAY; }
+    virtual void InitializeEglContext() { return; }
+    virtual EGLContext CreateShareContext() { return EGL_NO_CONTEXT; }
+    virtual void DestroyEGLSurface(EGLSurface surface) { return; }
+    virtual void CreatePbufferSurface() { return; }
+    virtual std::shared_ptr<Drawing::Surface> AcquireSurface(int width, int height) { return nullptr; }
+    virtual EGLSurface CreateEGLSurface(EGLNativeWindowType eglNativeWindow) { return EGL_NO_SURFACE; }
+    virtual void MakeCurrent(EGLSurface surface, EGLContext context = EGL_NO_CONTEXT) { return; }
+    virtual void SwapBuffers(EGLSurface surface) const { return; }
+    virtual void RenderFrame() { return; }
+    virtual EGLint QueryEglBufferAge() { return 0; }
+    virtual void DamageFrame(const std::vector<RectI> &rects) { return; }
+    virtual void ClearRedundantResources() { return; }
+    virtual void MakeSelfCurrent() { return; }
+    virtual void SetColorSpace(GraphicColorGamut colorSpace) { return; }
+    virtual GraphicColorGamut GetColorSpace() const { return GraphicColorGamut::GRAPHIC_COLOR_GAMUT_INVALID; }
+    virtual bool IsEglContextReady() const { return false; }
+#ifndef ROSEN_CROSS_PLATFORM
+    virtual void SetPixelFormat(int32_t pixelFormat) { return; }
+    virtual int32_t GetPixelFormat() const { return 0; }
+#endif
+
+    // vulkan special function
+    virtual bool CheckShaderCacheOverSoftLimit() const { return false; }
 
 protected:
+    RenderContext() = default;
     std::shared_ptr<Drawing::GPUContext> drGPUContext_ = nullptr;
     std::shared_ptr<Drawing::Surface> surface_ = nullptr;
+    bool isUniRender_ = false;
+    bool isUniRenderMode_ = false;
+    std::string cacheDir_ = "";
+    std::shared_ptr<MemoryHandler> mHandler_ = nullptr;
 
-    EGLNativeWindowType nativeWindow_;
-
-    EGLDisplay eglDisplay_ = EGL_NO_DISPLAY;
-    EGLContext eglContext_ = EGL_NO_CONTEXT;
-    EGLSurface eglSurface_ = EGL_NO_SURFACE;
-    EGLSurface pbufferSurface_= EGL_NO_SURFACE;
 #ifdef ROSEN_IOS
     std::shared_ptr<Drawing::ColorSpace> color_space_ = nullptr;
     void *layer_ = nullptr;
@@ -169,53 +133,6 @@ protected:
     int32_t storage_height_ = 0;
     bool valid_ = false;
 #endif
-    EGLConfig config_;
-    GraphicColorGamut colorSpace_ = GraphicColorGamut::GRAPHIC_COLOR_GAMUT_SRGB;
-    int32_t pixelFormat_ = GraphicPixelFormat::GRAPHIC_PIXEL_FMT_RGBA_8888;
-
-    bool isUniRenderMode_ = false;
-    const std::string UNIRENDER_CACHE_DIR = "/data/service/el0/render_service";
-    std::string cacheDir_;
-    std::shared_ptr<MemoryHandler> mHandler_;
-    std::mutex shareContextMutex_;
-
-#ifdef RS_ENABLE_GL
-    void InitGrContextOptions(Drawing::GPUContextOptions &options);
-#endif
-};
-
-class RenderContextFactory {
-public:
-    static RenderContextFactory& GetInstance();
-
-    ~RenderContextFactory()
-    {
-        if (context_ != nullptr) {
-            delete context_;
-        }
-        context_ = nullptr;
-    }
-
-    RenderContext* CreateEngine()
-    {
-        if (context_ == nullptr) {
-            context_ = new RenderContext();
-        }
-
-        return context_;
-    }
-
-    RenderContext* CreateNewEngine()
-    {
-        return context_;
-    }
-
-private:
-    RenderContextFactory() : context_(nullptr) {}
-    RenderContextFactory(const RenderContextFactory&) = delete;
-    RenderContextFactory& operator=(const RenderContextFactory&) = delete;
-
-    RenderContext* context_;
 };
 } // namespace Rosen
 } // namespace OHOS

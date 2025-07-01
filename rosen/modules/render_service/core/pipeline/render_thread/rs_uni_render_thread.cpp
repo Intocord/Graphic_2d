@@ -73,6 +73,8 @@
 #include "res_sched_client.h"
 #include "res_type.h"
 
+
+#include "render_context/new_render_context/render_context_old.h"
 namespace OHOS {
 namespace Rosen {
 namespace {
@@ -705,14 +707,14 @@ static void TrimMemEmptyType(Drawing::GPUContext* gpuContext)
     SkGraphics::PurgeAllCaches();
     gpuContext->FreeGpuResources();
     gpuContext->PurgeUnlockedResources(true);
-    std::shared_ptr<RenderContext> rendercontext = std::make_shared<RenderContext>();
+    std::shared_ptr<RenderContext> rendercontext = RenderContext::Create();
     rendercontext->CleanAllShaderCache();
     gpuContext->FlushAndSubmit(true);
 }
 
 static void TrimMemShaderType()
 {
-    std::shared_ptr<RenderContext> rendercontext = std::make_shared<RenderContext>();
+    std::shared_ptr<RenderContext> rendercontext = RenderContext::Create();
     rendercontext->CleanAllShaderCache();
 }
 

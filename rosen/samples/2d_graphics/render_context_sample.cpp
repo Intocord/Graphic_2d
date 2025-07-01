@@ -19,6 +19,7 @@
 #include <securec.h>
 #include <event_handler.h>
 #include <iostream>
+#include "render_context/new_render_context/render_context_old.h"
 
 using namespace OHOS;
 using namespace OHOS::Rosen;
@@ -90,7 +91,7 @@ void RenderContextSample::OnPrepareCompleted(
 
 void RenderContextSample::InitEGL()
 {
-    renderContext = new RenderContext();
+    renderContext = RenderContext::Create();
     renderContext->InitializeEglContext();
 }
 

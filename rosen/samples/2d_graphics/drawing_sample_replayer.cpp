@@ -28,6 +28,7 @@ namespace fs = std::filesystem;
 #include "window.h"
 
 #include "drawing_sample_replayer.h"
+#include "render_context/new_render_context/render_context_old.h"
 
 namespace OHOS::Rosen {
 
@@ -185,7 +186,7 @@ bool DrawingSampleReplayer::RenderLoop()
 
 bool DrawingSampleReplayer::PrepareNativeEGLSetup()
 {
-    renderContext_ = std::make_shared<RenderContext>();
+    renderContext_ = RenderContext::Create();
     renderContext_->InitializeEglContext();
 
     auto defaultDisplay = DisplayManager::GetInstance().GetDefaultDisplay();

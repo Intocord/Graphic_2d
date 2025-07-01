@@ -38,7 +38,7 @@ public:
     static std::shared_ptr<RenderContext> renderContext_;
     static std::shared_ptr<RSEglImageManager> eglImageManager_;
 };
-std::shared_ptr<RenderContext> RSEglImageManagerTest::renderContext_ = std::make_shared<RenderContext>();
+std::shared_ptr<RenderContext> RSEglImageManagerTest::renderContext_ = RenderContext::Create();
 std::shared_ptr<RSEglImageManager> RSEglImageManagerTest::eglImageManager_ = nullptr;
 
 void RSEglImageManagerTest::SetUpTestCase()
@@ -238,7 +238,7 @@ HWTEST_F(RSEglImageManagerTest, ImageCacheSeqBindToTexture001, TestSize.Level1)
 HWTEST_F(RSEglImageManagerTest, CreateTest, TestSize.Level1)
 {
     std::shared_ptr<RSImageManager> imageManager;
-    std::shared_ptr<RenderContext> renderContext = std::make_shared<RenderContext>();
+    std::shared_ptr<RenderContext> renderContext = RenderContext::Create();
 #ifdef RS_ENABLE_VK
     imageManager = RSImageManager::Create(renderContext);
     ASSERT_NE(imageManager, nullptr);
@@ -268,7 +268,7 @@ HWTEST_F(RSEglImageManagerTest, CreateImageFromBufferTest, TestSize.Level1)
     sptr<SyncFence> acquireFence = nullptr;
     uint32_t threadIndex = 0;
     std::shared_ptr<Drawing::ColorSpace> drawingColorSpace = nullptr;
-    std::shared_ptr<RenderContext> renderContext = std::make_shared<RenderContext>();
+    std::shared_ptr<RenderContext> renderContext = RenderContext::Create();
     renderContext->InitializeEglContext();
     renderContext->SetUpGpuContext();
     std::shared_ptr<RSImageManager> imageManager = std::make_shared<RSEglImageManager>(renderContext->GetEGLDisplay());
@@ -288,7 +288,7 @@ HWTEST_F(RSEglImageManagerTest, CreateImageFromBufferTest, TestSize.Level1)
  */
 HWTEST_F(RSEglImageManagerTest, GetIntersectImageTest, TestSize.Level1)
 {
-    std::shared_ptr<RenderContext> renderContext = std::make_shared<RenderContext>();
+    std::shared_ptr<RenderContext> renderContext = RenderContext::Create();
     renderContext->InitializeEglContext();
     renderContext->SetUpGpuContext();
     std::shared_ptr<RSImageManager> imageManager = std::make_shared<RSEglImageManager>(renderContext->GetEGLDisplay());

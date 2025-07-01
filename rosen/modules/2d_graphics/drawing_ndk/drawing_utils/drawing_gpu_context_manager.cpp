@@ -27,9 +27,8 @@ namespace Rosen {
 
 DrawingGpuContextManager::DrawingGpuContextManager()
 {
-    if (Drawing::SystemProperties::IsUseGl()) {
-        renderContext_ = std::make_shared<RenderContext>();
-    }
+    // todo drawing api type ?= rs render context api type
+    renderContext_ = RenderContext::Create();
 }
 std::shared_ptr<RenderContext> DrawingGpuContextManager::GetRenderContext()
 {
@@ -44,6 +43,7 @@ DrawingGpuContextManager& DrawingGpuContextManager::GetInstance()
 
 std::shared_ptr<Drawing::GPUContext> DrawingGpuContextManager::CreateDrawingContext()
 {
+//
 #ifdef RS_ENABLE_GPU
     std::shared_ptr<Drawing::GPUContext> context = nullptr;
     if (Drawing::SystemProperties::IsUseGl()) {
@@ -58,12 +58,25 @@ std::shared_ptr<Drawing::GPUContext> DrawingGpuContextManager::CreateDrawingCont
     }
 #ifdef RS_ENABLE_VK
     if (Drawing::SystemProperties::IsUseVulkan()) {
-        context = RsVulkanContext::GetSingleton().CreateDrawingContext();
+        context = renderContext_->GetSharedDrGPUContext();
     }
 #endif
 
     return context;
 #endif
+//
+
+// #ifdef RS_ENABLE_GPU
+//     if (renderContext_ == nullptr) {
+//         LOGE("CreateDrawingContext: create renderContext failed.");
+//         return nullptr;
+//     }
+
+//     renderContext_->InitializeEglContext();
+//     renderContext_->SetUpGpuContext();
+//     return renderContext_->GetSharedDrGPUContext();
+// #endif
+
     return nullptr;
 }
 

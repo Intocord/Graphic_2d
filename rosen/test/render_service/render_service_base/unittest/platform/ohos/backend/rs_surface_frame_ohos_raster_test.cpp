@@ -49,7 +49,7 @@ HWTEST_F(RSSurfaceFrameOhosRasterTest, SetDamageRegion001, TestSize.Level1)
     int32_t width = 1;
     int32_t height = 1;
     RSSurfaceFrameOhosRaster raster(width, height);
-    std::unique_ptr<RenderContext> renderContext = std::make_unique<RenderContext>();
+    auto renderContext = RenderContext::Create();
     raster.SetRenderContext(renderContext.get());
     raster.SetDamageRegion(0, 0, 2, 1);
     ASSERT_EQ(raster.flushConfig_.damage.x, 0);

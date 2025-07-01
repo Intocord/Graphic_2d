@@ -323,7 +323,7 @@ HWTEST_F(RSUniRenderThreadTest, TrimMem001, TestSize.Level1)
     std::string dumpString = "";
     std::string type = "";
     instance.uniRenderEngine_ = std::make_shared<RSRenderEngine>();
-    instance.uniRenderEngine_->renderContext_ = std::make_shared<RenderContext>();
+    instance.uniRenderEngine_->renderContext_ = RenderContext::Create();
     instance.uniRenderEngine_->renderContext_->drGPUContext_ = std::make_shared<Drawing::GPUContext>();
     instance.TrimMem(dumpString, type);
     EXPECT_TRUE(type.empty());
@@ -403,7 +403,7 @@ HWTEST_F(RSUniRenderThreadTest, PurgeCacheBetweenFrames001, TestSize.Level1)
     EXPECT_TRUE(instance.clearMemoryFinished_);
 
     instance.uniRenderEngine_ = std::make_shared<RSRenderEngine>();
-    instance.uniRenderEngine_->renderContext_ = std::make_shared<RenderContext>();
+    instance.uniRenderEngine_->renderContext_ = RenderContext::Create();
     instance.uniRenderEngine_->renderContext_->drGPUContext_ = std::make_shared<Drawing::GPUContext>();
     instance.PurgeCacheBetweenFrames();
     EXPECT_TRUE(instance.uniRenderEngine_);

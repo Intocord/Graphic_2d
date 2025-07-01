@@ -18,6 +18,7 @@
 #include "platform/common/rs_system_properties.h"
 #if (defined(ROSEN_OHOS) && defined(RS_ENABLE_GPU))
 #include "render_context/render_context.h"
+#include "render_context/new_render_context/render_context_old.h"
 #endif
 
 #ifdef RES_BASE_SCHED_ENABLE
@@ -41,7 +42,8 @@ RSOffscreenRenderThread::RSOffscreenRenderThread()
     }
 #if (defined(ROSEN_OHOS) && defined(RS_ENABLE_GPU))
     PostTask([this]() {
-        renderContext_ = std::make_shared<RenderContext>();
+//
+        renderContext_ = RenderContext::Create();
 #if defined(RS_ENABLE_GL)
         if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
             renderContext_->InitializeEglContext();
@@ -54,6 +56,11 @@ RSOffscreenRenderThread::RSOffscreenRenderThread()
             renderContext_->SetUpGpuContext(nullptr);
         }
 #endif // RS_ENABLE_VK
+//
+//     #if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
+//         renderContext_->InitializeEglContext();
+//         renderContext_->SetUpGpuContext();
+// #endif
     });
 #endif
 

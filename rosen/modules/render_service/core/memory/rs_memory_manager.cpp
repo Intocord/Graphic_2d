@@ -62,6 +62,9 @@
 #include "feature/gpuComposition/rs_vk_image_manager.h"
 #include "platform/ohos/backend/rs_vulkan_context.h"
 #endif
+
+#include "render_context/new_render_context/render_context_old.h"
+
 static inline const char* GetThreadName()
 {
     static constexpr int nameLen = 16;
@@ -479,7 +482,7 @@ void MemoryManager::DumpDrawingGpuMemory(DfxString& log, const Drawing::GPUConte
 
     /* ShaderCache */
     log.AppendFormat("\n---------------\nShader Caches:\n");
-    std::shared_ptr<RenderContext> rendercontext = std::make_shared<RenderContext>();
+    std::shared_ptr<RenderContext> rendercontext = RenderContext::Create();
     log.AppendFormat(rendercontext->GetShaderCacheSize().c_str());
     // gpu stat
     DumpGpuStats(log, gpuContext);

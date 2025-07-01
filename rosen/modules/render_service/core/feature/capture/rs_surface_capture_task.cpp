@@ -259,6 +259,7 @@ std::shared_ptr<Drawing::Surface> RSSurfaceCaptureTask::CreateSurface(
     Drawing::ImageInfo info = Drawing::ImageInfo{pixelmap->GetWidth(), pixelmap->GetHeight(),
         Drawing::ColorType::COLORTYPE_RGBA_8888, Drawing::AlphaType::ALPHATYPE_PREMUL, colorSpace};
 
+//
 #if (defined RS_ENABLE_GL) && (defined RS_ENABLE_EGLIMAGE)
     if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
         auto renderContext = RSMainThread::Instance()->GetRenderEngine()->GetRenderContext();
@@ -276,6 +277,16 @@ std::shared_ptr<Drawing::Surface> RSSurfaceCaptureTask::CreateSurface(
             RSMainThread::Instance()->GetRenderEngine()->GetSkContext().get(), false, info);
     }
 #endif
+//
+// #if ((defined RS_ENABLE_GL) && (defined RS_ENABLE_EGLIMAGE)) || defined(RS_ENABLE_VK)
+//     auto renderContext = RSMainThread::Instance()->GetRenderEngine()->GetRenderContext();
+//     if (renderContext == nullptr) {
+//         RS_LOGE("RSSurfaceCaptureTask::CreateSurface: renderContext is nullptr");
+//         return nullptr;
+//     }
+//     renderContext->SetUpGpuContext();
+//     return Drawing::Surface::MakeRenderTarget(renderContext->GetDrGPUContext(), false, info);
+// #endif
     return Drawing::Surface::MakeRasterDirect(info, address, pixelmap->GetRowBytes());
 }
 
