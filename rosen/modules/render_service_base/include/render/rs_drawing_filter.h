@@ -33,6 +33,7 @@ namespace Rosen {
 class RSPaintFilterCanvas;
 class RSB_EXPORT RSDrawingFilter : public RSFilter {
 public:
+    RSDrawingFilter() = default;
     RSDrawingFilter(std::shared_ptr<Drawing::ImageFilter> imageFilter, uint32_t hash);
     RSDrawingFilter(std::shared_ptr<RSRenderFilterParaBase> shaderFilter);
     RSDrawingFilter(std::shared_ptr<Drawing::ImageFilter> imageFilter,
@@ -72,6 +73,8 @@ public:
     std::shared_ptr<RSDrawingFilter> Compose(const std::shared_ptr<RSDrawingFilter> other) const;
     std::shared_ptr<RSDrawingFilter> Compose(const std::shared_ptr<Drawing::ImageFilter> other, uint32_t hash) const;
     std::shared_ptr<RSDrawingFilter> Compose(const std::shared_ptr<RSRenderFilterParaBase> other) const;
+    void SetNGRenderFilter(std::shared_ptr<RSNGRenderFilterBase> filter);
+
     bool CanSkipFrame() const
     {
         return canSkipFrame_;
@@ -121,6 +124,7 @@ private:
     std::vector<std::shared_ptr<RSRenderFilterParaBase>> shaderFilters_;
     std::shared_ptr<RSNGRenderFilterBase> renderFilter_ = nullptr;
     uint32_t imageFilterHash_ = 0;
+    uint32_t renderFilterHash_ = 0;
     bool canSkipFrame_ = false;
     bool canSkipMaskColor_ = false;
     float saturationForHPS_ = 1.f;

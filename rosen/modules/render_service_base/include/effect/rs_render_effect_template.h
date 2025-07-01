@@ -17,11 +17,92 @@
 #include <tuple>
 #include <type_traits>
 
+#ifdef USE_M133_SKIA
+#include "src/core/SkChecksum.h"
+#else
+#include "src/core/SkOpts.h"
+#endif
 #include "effect/rs_render_property_tag.h"
 #include "transaction/rs_marshalling_helper.h"
 
 namespace OHOS {
 namespace Rosen {
+
+// forward declarations
+namespace Drawing {
+class GEVisualEffectContainer;
+class GEVisualEffect;
+} // namespace Drawing
+
+class RSNGRenderMaskBase;
+
+class RSB_EXPORT RSNGRenderEffectHelper {
+public:
+    template<typename Tag>
+    static void UpdateVisualEffectParam(std::shared_ptr<Drawing::GEVisualEffect> geFilter, const Tag& propTag)
+    {
+        if (!geFilter) {
+            return;
+        }
+        UpdateVisualEffectParamImpl(geFilter, Tag::NAME, propTag.value_->Get());
+    }
+
+    template<typename Tag>
+    static void CalculatePropTagHash(uint32_t& hash, const Tag& propTag)
+    {
+        CalculatePropTagHashImpl(hash, propTag.value_->Get());
+    }
+
+    static std::string GetEffectTypeString(RSNGEffectType type)
+    {
+        switch (type) {
+            case RSNGEffectType::INVALID: return "Invalid";
+            case RSNGEffectType::NONE: return "None";
+            case RSNGEffectType::BLUR: return "Blur";
+            case RSNGEffectType::DISPLACEMENT_DISTORT: return "DisplacementDistort";
+            case RSNGEffectType::SOUND_WAVE: return "SoundWave";
+            case RSNGEffectType::EDGE_LIGHT: return "EdgeLight";
+            case RSNGEffectType::DISPERSION: return "Dispersion";
+            case RSNGEffectType::BEZIER_WARP: return "BezierWarp";
+            case RSNGEffectType::COLOR_GRADIENT: return "ColorGradient";
+            case RSNGEffectType::RIPPLE_MASK: return "RippleMask";
+            case RSNGEffectType::PIXEL_MAP_MASK: return "PixelMapMask";
+            default:
+                return "UNKNOWN";
+        }
+    }
+
+    static std::shared_ptr<Drawing::GEVisualEffect> CreateGEVisualEffect(RSNGEffectType type);
+    static void AppendToGEContainer(std::shared_ptr<Drawing::GEVisualEffectContainer>& ge,
+        std::shared_ptr<Drawing::GEVisualEffect> geShader);
+
+private:
+    static void UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
+        const std::string& desc, float value);
+
+    static void UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
+        const std::string& desc, const Vector4f& value);
+
+    static void UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
+        const std::string& desc, const Vector2f& value);
+
+    static void UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
+        const std::string& desc, std::shared_ptr<RSNGRenderMaskBase> value);
+    
+    static void CalculatePropTagHashImpl(uint32_t& hash, float value);
+
+    static void CalculatePropTagHashImpl(uint32_t& hash, Vector2f value);
+
+    static void CalculatePropTagHashImpl(uint32_t& hash, Vector4f value);
+
+    static void CalculatePropTagHashImpl(uint32_t& hash, std::shared_ptr<RSNGRenderMaskBase> value);
+
+#ifdef USE_M133_SKIA
+    static constexpr auto hashFunc_ = SkChecksum::Hash32;
+#else
+    static constexpr auto hashFunc_ = SkOpts::hash;
+#endif
+};
 
 template <typename Derived, size_t EffectCountLimit = 1000>
 class RSNGRenderEffectBase : public std::enable_shared_from_this<Derived> {
@@ -34,11 +115,15 @@ public:
     virtual void Attach(RSRenderNode& node, const std::weak_ptr<ModifierNG::RSRenderModifier>& modifier) = 0;
     virtual void Detach() = 0;
     virtual void SetModifierType(RSModifierType inType) = 0;
+    virtual void Dump(std::string& out) const = 0;
+    virtual void CalculateHash() = 0;
+    virtual void CalculateHashInner(uint32_t& hash) = 0;
+    virtual uint32_t Hash() = 0;
 
 protected:
     [[nodiscard]] virtual bool OnUnmarshalling(Parcel& parcel) = 0;
     
-    virtual void DumpProperty(std::string& out) const {}
+    virtual void DumpProperties(std::string& out) const {}
 
     size_t GetEffectCount() const
     {
@@ -147,38 +232,6 @@ public:
         return RSMarshallingHelper::Marshalling(parcel, END_OF_CHAIN);
     }
 
-    [[nodiscard]] bool OnUnmarshalling(Parcel& parcel) override
-    {
-        // Type has been covered in Unmarshalling
-        if (!std::apply(
-            [&parcel](auto&... propTag) {
-                return (RSMarshallingHelper::Unmarshalling(parcel, propTag.value_) && ...);
-            },
-            properties_)) {
-            return false;
-        }
-        return true;
-    }
-
-    void DumpProperty(std::string& out) const override
-    {
-        std::string startStr = "[";
-        std::string splitStr = ", ";
-        std::string endStr = "]";
-
-        out += startStr;
-        bool first = true;
-
-        auto dumpFunc = [&](auto& out, const auto& tag) {
-            if (!first) out += splitStr;
-            first = false;
-            Dump<std::decay_t<decltype(tag)>>(out);
-        };
-        std::apply([&](const auto&... props) { (dumpFunc(out, props), ...); }, properties_);
-
-        out += endStr;
-    }
-
     void Attach(RSRenderNode& node, const std::weak_ptr<ModifierNG::RSRenderModifier>& modifier) override
     {
         std::apply([&node, &modifier](const auto&... props) {
@@ -206,8 +259,65 @@ public:
             Base::nextEffect_->SetModifierType(inType);
         }
     }
+
+    void Dump(std::string& out) const override;
+
+    void CalculateHash() override
+    {
+        hash_ = 0;
+        CalculateHashInner(hash_);
+    }
+
+    void CalculateHashInner(uint32_t& hash) override
+    {
+        std::apply([&hash](const auto&... props) {
+            (RSNGRenderEffectHelper::CalculatePropTagHash(hash, props), ...);
+        }, properties_);
+        if (Base::nextEffect_) {
+            Base::nextEffect_->CalculateHashInner(hash);
+        }
+    }
+
+    uint32_t Hash() override
+    {
+        return hash_;
+    }
+
 protected:
+    [[nodiscard]] bool OnUnmarshalling(Parcel& parcel) override
+    {
+        // Type has been covered in Unmarshalling
+        if (!std::apply(
+            [&parcel](auto&... propTag) {
+                return (RSMarshallingHelper::Unmarshalling(parcel, propTag.value_) && ...);
+            },
+            properties_)) {
+            return false;
+        }
+        return true;
+    }
+
+    void DumpProperties(std::string& out) const override
+    {
+        std::string startStr = "[";
+        std::string splitStr = ", ";
+        std::string endStr = "]";
+
+        out += startStr;
+        bool first = true;
+
+        auto dumpFunc = [&](auto& out, const auto& tag) {
+            if (!first) out += splitStr;
+            first = false;
+            Dump<std::decay_t<decltype(tag)>>(out);
+        };
+        std::apply([&](const auto&... props) { (dumpFunc(out, props), ...); }, properties_);
+
+        out += endStr;
+    }
+
     std::tuple<PropertyTags...> properties_;
+    uint32_t hash_ = 0;
 
     template <typename U, typename R>
     friend class RSNGEffectBase;
@@ -215,6 +325,21 @@ protected:
     template <typename U, RSNGEffectType T, typename... Tags>
     friend class RSNGEffectTemplate;
 };
+
+template <typename Base, RSNGEffectType Type, typename... PropertyTags>
+void RSNGRenderEffectTemplate<Base, Type, PropertyTags...>::Dump(std::string& out) const
+{
+    std::string descStr = ": ";
+    std::string splitStr = ", ";
+
+    out += RSNGRenderEffectHelper::GetEffectTypeString(GetType());
+    out += descStr;
+    DumpProperties(out);
+    if (Base::nextEffect_) {
+        out += splitStr;
+        Base::nextEffect_->Dump(out);
+    }
+}
 
 } // namespace Rosen
 } // namespace OHOS
