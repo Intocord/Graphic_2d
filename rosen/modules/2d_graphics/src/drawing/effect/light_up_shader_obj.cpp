@@ -102,14 +102,14 @@ bool LightUpShaderObj::Marshalling(Parcel& parcel)
         // Use registered callback for Data marshalling
         auto callback = ObjectHelper::Instance().GetDataMarshallingCallback();
         if (!callback) {
-            LOGE("LightUpShaderObj::Marshalling - No data marshalling callback registered");
+            LOGE("LightUpShaderObj::Marshalling, no data marshalling callback registered");
             return false;
         }
         return callback(parcel, data);
     }
 }
 
-bool LightUpShaderObj::Unmarshalling(Parcel& parcel)
+bool LightUpShaderObj::Unmarshalling(Parcel& parcel, int32_t depth)
 {
     // Read type and subType (already read by ObjectHelper before calling)
     // Here directly read LightUpShaderObj specific data
@@ -123,7 +123,7 @@ bool LightUpShaderObj::Unmarshalling(Parcel& parcel)
         int32_t nestedType = parcel.ReadInt32();
         int32_t nestedSubType = parcel.ReadInt32();
         auto extendObj = ObjectHelper::Instance().CreateObject(parcel, nestedType,
-            nestedSubType);
+            nestedSubType, depth);
         if (!extendObj) {
             return false;
         }
@@ -142,7 +142,7 @@ bool LightUpShaderObj::Unmarshalling(Parcel& parcel)
         // Use registered callback for Data unmarshalling
         auto callback = ObjectHelper::Instance().GetDataUnmarshallingCallback();
         if (!callback) {
-            LOGE("LightUpShaderObj::Unmarshalling - No data unmarshalling callback registered");
+            LOGE("LightUpShaderObj::Unmarshalling, no data unmarshalling callback registered");
             return false;
         }
         data = callback(parcel);

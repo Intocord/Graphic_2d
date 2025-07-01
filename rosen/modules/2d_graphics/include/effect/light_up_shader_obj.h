@@ -33,7 +33,7 @@ public:
     virtual ~LightUpShaderObj() = default;
 #ifdef ROSEN_OHOS
     virtual bool Marshalling(Parcel& parcel) override;
-    virtual bool Unmarshalling(Parcel& parcel) override;
+    virtual bool Unmarshalling(Parcel& parcel, int32_t depth = 0) override;
 #endif
     virtual std::shared_ptr<void> GenerateBaseObject() override;
 private:
@@ -44,4 +44,4 @@ private:
 } // namespace Drawing
 } // namespace Rosen
 } // namespace OHOS
-#endif  // LIGHT_UP_SHADER_OBJECT_H
+#endif  // LIGHT_UP_SHADER_OBJ_H

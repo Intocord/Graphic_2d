@@ -31,7 +31,7 @@ class Data;
 
 class DRAWING_API ObjectHelper {
 public:
-    using UnmarshallingFunc = std::function<std::shared_ptr<Object>(Parcel&)>;
+    using UnmarshallingFunc = std::function<std::shared_ptr<Object>(Parcel&, int32_t)>;
     
     static ObjectHelper& Instance() {
         static ObjectHelper instance;
@@ -44,14 +44,7 @@ public:
         return true;
     }
     
-    std::shared_ptr<Object> CreateObject(Parcel& parcel, int32_t type, int32_t subType) {
-        uint64_t key = (static_cast<uint64_t>(type) << 32) | subType;
-        auto it = funcMap_.find(key);
-        if (it != funcMap_.end()) {
-            return it->second(parcel);
-        }
-        return nullptr;
-    }
+    std::shared_ptr<Object> CreateObject(Parcel& parcel, int32_t type, int32_t subType, int32_t depth = 0);
 
 #ifdef ROSEN_OHOS
     /**
@@ -93,9 +86,10 @@ private:
 #define OBJECT_UNMARSHALLING_REGISTER(className, type, subType) \
     static bool isRegistered##className = \
         OHOS::Rosen::Drawing::ObjectHelper::Instance().Register( \
-            type, subType, [](Parcel& parcel) -> std::shared_ptr<OHOS::Rosen::Drawing::Object> { \
+            type, subType, [](Parcel& parcel, int32_t depth) \
+                -> std::shared_ptr<OHOS::Rosen::Drawing::Object> { \
                 auto obj = className::CreateForUnmarshalling(); \
-                return obj->Unmarshalling(parcel) ? obj : nullptr; \
+                return obj->Unmarshalling(parcel, depth) ? obj : nullptr; \
             })
 
 #ifdef ROSEN_OHOS

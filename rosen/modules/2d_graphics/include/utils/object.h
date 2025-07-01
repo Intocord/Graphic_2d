@@ -45,7 +45,7 @@ public:
     virtual ~Object() = default;
 #ifdef ROSEN_OHOS
     virtual bool Marshalling(Parcel&) = 0;
-    virtual bool Unmarshalling(Parcel&) = 0;
+    virtual bool Unmarshalling(Parcel&, int32_t depth = 0) = 0;
 #endif
     virtual std::shared_ptr<void> GenerateBaseObject() = 0;
     int32_t GetType() const {

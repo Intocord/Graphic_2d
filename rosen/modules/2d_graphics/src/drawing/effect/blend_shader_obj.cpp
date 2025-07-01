@@ -140,7 +140,7 @@ bool BlendShaderObj::Marshalling(Parcel& parcel)
     }
 }
 
-bool BlendShaderObj::Unmarshalling(Parcel& parcel)
+bool BlendShaderObj::Unmarshalling(Parcel& parcel, int32_t depth)
 {
     // Read BlendMode
     blendMode_ = static_cast<BlendMode>(parcel.ReadInt32());
@@ -151,7 +151,7 @@ bool BlendShaderObj::Unmarshalling(Parcel& parcel)
         // Nested Lazy object: recursively use registration mechanism
         int32_t nestedType = parcel.ReadInt32();
         int32_t nestedSubType = parcel.ReadInt32();
-        auto extendObj = ObjectHelper::Instance().CreateObject(parcel, nestedType, nestedSubType);
+        auto extendObj = ObjectHelper::Instance().CreateObject(parcel, nestedType, nestedSubType, depth);
         if (!extendObj) {
             return false;
         }
@@ -190,7 +190,7 @@ bool BlendShaderObj::Unmarshalling(Parcel& parcel)
         // Nested Lazy object: recursively use registration mechanism
         int32_t nestedType = parcel.ReadInt32();
         int32_t nestedSubType = parcel.ReadInt32();
-        auto extendObj = ObjectHelper::Instance().CreateObject(parcel, nestedType, nestedSubType);
+        auto extendObj = ObjectHelper::Instance().CreateObject(parcel, nestedType, nestedSubType, depth);
         if (!extendObj) {
             return false;
         }

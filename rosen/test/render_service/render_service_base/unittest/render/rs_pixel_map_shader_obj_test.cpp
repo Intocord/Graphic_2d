@@ -230,7 +230,8 @@ HWTEST_F(RSPixelMapShaderObjTest, GenerateBaseObject002, TestSize.Level1)
     Drawing::SamplingOptions sampling;
     Drawing::Matrix matrix;
 
-    auto shaderObj = std::make_shared<RSPixelMapShaderObj>(nullPixelMap, tileX, tileY, sampling, matrix);
+    auto shaderObj = std::shared_ptr<RSPixelMapShaderObj>(new RSPixelMapShaderObj(nullPixelMap, tileX, tileY,
+        sampling, matrix));
     auto baseObject = shaderObj->GenerateBaseObject();
     EXPECT_TRUE(baseObject == nullptr);
 }
@@ -252,7 +253,7 @@ HWTEST_F(RSPixelMapShaderObjTest, GenerateBaseObject003, TestSize.Level1)
         Drawing::TileMode tileX;
         Drawing::TileMode tileY;
     };
-    
+
     std::vector<TileModeTest> tileModeTests = {
         {Drawing::TileMode::CLAMP, Drawing::TileMode::CLAMP},
         {Drawing::TileMode::REPEAT, Drawing::TileMode::REPEAT},
@@ -266,10 +267,11 @@ HWTEST_F(RSPixelMapShaderObjTest, GenerateBaseObject003, TestSize.Level1)
     Drawing::Matrix matrix;
 
     for (const auto& test : tileModeTests) {
-        auto shaderObj = std::make_shared<RSPixelMapShaderObj>(pixelMap, test.tileX, test.tileY, sampling, matrix);
+        auto shaderObj = std::shared_ptr<RSPixelMapShaderObj>(new RSPixelMapShaderObj(pixelMap, test.tileX,
+            test.tileY, sampling, matrix));
         auto baseObject = shaderObj->GenerateBaseObject();
         EXPECT_TRUE(baseObject != nullptr);
-        
+
         auto generatedShader = std::static_pointer_cast<Drawing::ShaderEffect>(baseObject);
         EXPECT_TRUE(generatedShader != nullptr);
         if (generatedShader) {
@@ -320,7 +322,8 @@ HWTEST_F(RSPixelMapShaderObjTest, Marshalling002, TestSize.Level1)
     Drawing::SamplingOptions sampling;
     Drawing::Matrix matrix;
 
-    auto shaderObj = std::make_shared<RSPixelMapShaderObj>(nullPixelMap, tileX, tileY, sampling, matrix);
+    auto shaderObj = std::shared_ptr<RSPixelMapShaderObj>(new RSPixelMapShaderObj(nullPixelMap, tileX, tileY,
+        sampling, matrix));
 
     MessageParcel parcel;
     bool result = shaderObj->Marshalling(parcel);
@@ -359,18 +362,18 @@ HWTEST_F(RSPixelMapShaderObjTest, Unmarshalling001, TestSize.Level1)
     OHOS::Rosen::Drawing::ObjectHelper::Instance().Register(
         type, subType, [](Parcel& parcel) -> std::shared_ptr<OHOS::Rosen::Drawing::Object> {
             auto obj = RSPixelMapShaderObj::CreateForUnmarshalling();
-            return obj->Unmarshalling(parcel) ? obj : nullptr;
+            return obj->Unmarshalling(parcel, depth) ? obj : nullptr;
         });
     auto obj = Drawing::ObjectHelper::Instance().CreateObject(parcel, type, subType);
     EXPECT_TRUE(obj != nullptr);
     OHOS::Rosen::Drawing::ObjectHelper::Instance().Register(type, subType, nullptr);
-    
+
     // Verify obj is RSPixelMapShaderObj
     auto newShaderObj = std::static_pointer_cast<RSPixelMapShaderObj>(obj);
     EXPECT_TRUE(newShaderObj != nullptr);
     EXPECT_EQ(obj->GetType(), static_cast<int32_t>(Drawing::Object::ObjectType::SHADER_EFFECT));
     EXPECT_EQ(obj->GetSubType(), static_cast<int32_t>(Drawing::ShaderEffect::ShaderEffectType::IMAGE));
-    
+
     // Create ShaderEffectLazy from the obj
     auto lazyShader = Drawing::ShaderEffectLazy::CreateFromShaderEffectObj(
         std::static_pointer_cast<Drawing::ShaderEffectObj>(obj));
@@ -428,9 +431,15 @@ HWTEST_F(RSPixelMapShaderObjTest, MarshallingUnmarshallingRoundTrip001, TestSize
     // Unmarshal using ObjectHelper pattern
     int32_t type = parcel.ReadInt32();
     int32_t subType = parcel.ReadInt32();
+    OHOS::Rosen::Drawing::ObjectHelper::Instance().Register(
+        type, subType, [](Parcel& parcel) -> std::shared_ptr<OHOS::Rosen::Drawing::Object> {
+            auto obj = RSPixelMapShaderObj::CreateForUnmarshalling();
+            return obj->Unmarshalling(parcel, depth) ? obj : nullptr;
+        });
     auto obj = Drawing::ObjectHelper::Instance().CreateObject(parcel, type, subType);
     EXPECT_TRUE(obj != nullptr);
-    
+    OHOS::Rosen::Drawing::ObjectHelper::Instance().Register(type, subType, nullptr);
+
     auto restoredShaderObj = std::static_pointer_cast<RSPixelMapShaderObj>(obj);
     EXPECT_TRUE(restoredShaderObj != nullptr);
 
@@ -441,15 +450,14 @@ HWTEST_F(RSPixelMapShaderObjTest, MarshallingUnmarshallingRoundTrip001, TestSize
     // Test that both can generate base objects
     auto originalBaseObject = originalShaderObj->GenerateBaseObject();
     auto restoredBaseObject = restoredShaderObj->GenerateBaseObject();
+    EXPECT_TRUE(originalBaseObject != nullptr);
+    EXPECT_TRUE(restoredBaseObject != nullptr);
 
-    if (originalBaseObject && restoredBaseObject) {
-        auto originalShader = std::static_pointer_cast<Drawing::ShaderEffect>(originalBaseObject);
-        auto restoredShader = std::static_pointer_cast<Drawing::ShaderEffect>(restoredBaseObject);
-        
-        EXPECT_EQ(originalShader->GetType(), restoredShader->GetType());
-        EXPECT_FALSE(originalShader->IsLazy());
-        EXPECT_FALSE(restoredShader->IsLazy());
-    }
+    auto originalShader = std::static_pointer_cast<Drawing::ShaderEffect>(originalBaseObject);
+    auto restoredShader = std::static_pointer_cast<Drawing::ShaderEffect>(restoredBaseObject);
+    EXPECT_EQ(originalShader->GetType(), restoredShader->GetType());
+    EXPECT_FALSE(originalShader->IsLazy());
+    EXPECT_FALSE(restoredShader->IsLazy());
 }
 
 /*
@@ -469,7 +477,7 @@ HWTEST_F(RSPixelMapShaderObjTest, MarshallingUnmarshallingRoundTrip002, TestSize
         Drawing::FilterMode filterMode;
         Drawing::MipmapMode mipmapMode;
     };
-    
+
     std::vector<SamplingTest> samplingTests = {
         {Drawing::FilterMode::NEAREST, Drawing::MipmapMode::NONE},
         {Drawing::FilterMode::LINEAR, Drawing::MipmapMode::NEAREST},
@@ -493,9 +501,15 @@ HWTEST_F(RSPixelMapShaderObjTest, MarshallingUnmarshallingRoundTrip002, TestSize
         // Unmarshal using ObjectHelper pattern
         int32_t type = parcel.ReadInt32();
         int32_t subType = parcel.ReadInt32();
+        OHOS::Rosen::Drawing::ObjectHelper::Instance().Register(
+            type, subType, [](Parcel& parcel) -> std::shared_ptr<OHOS::Rosen::Drawing::Object> {
+                auto obj = RSPixelMapShaderObj::CreateForUnmarshalling();
+                return obj->Unmarshalling(parcel, depth) ? obj : nullptr;
+            });
         auto obj = Drawing::ObjectHelper::Instance().CreateObject(parcel, type, subType);
         EXPECT_TRUE(obj != nullptr);
-        
+        OHOS::Rosen::Drawing::ObjectHelper::Instance().Register(type, subType, nullptr);
+
         auto restoredShaderObj = std::static_pointer_cast<RSPixelMapShaderObj>(obj);
         EXPECT_TRUE(restoredShaderObj != nullptr);
 
@@ -511,6 +525,5 @@ HWTEST_F(RSPixelMapShaderObjTest, MarshallingUnmarshallingRoundTrip002, TestSize
     }
 }
 #endif
-
 } // namespace Rosen
 } // namespace OHOS

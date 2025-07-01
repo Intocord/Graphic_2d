@@ -37,7 +37,7 @@ public:
 
 #ifdef ROSEN_OHOS
     virtual bool Marshalling(Parcel& parcel) override;
-    virtual bool Unmarshalling(Parcel& parcel) override;
+    virtual bool Unmarshalling(Parcel& parcel, int32_t depth = 0) override;
 #endif
     virtual std::shared_ptr<void> GenerateBaseObject() final override;
 

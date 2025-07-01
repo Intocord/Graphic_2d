@@ -114,7 +114,7 @@ bool RSPixelMapShaderObj::Marshalling(Parcel& parcel)
            RSMarshallingHelper::Marshalling(parcel, matrix_);
 }
 
-bool RSPixelMapShaderObj::Unmarshalling(Parcel& parcel)
+bool RSPixelMapShaderObj::Unmarshalling(Parcel& parcel, int32_t depth)
 {
     // Use RSMarshallingHelper for consistent parameter deserialization
     return RSMarshallingHelper::Unmarshalling(parcel, pixelMap_) &&
