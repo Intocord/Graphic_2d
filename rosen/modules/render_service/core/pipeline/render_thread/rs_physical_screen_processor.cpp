@@ -19,6 +19,7 @@
 #include "string_utils.h"
 
 #include "platform/common/rs_log.h"
+#include <unordered_set>
 
 namespace OHOS {
 namespace Rosen {
@@ -77,6 +78,21 @@ void RSPhysicalScreenProcessor::ProcessRcdSurface(RSRcdSurfaceRenderNode& node)
 
 void RSPhysicalScreenProcessor::Redraw(const sptr<Surface>& surface, const std::vector<LayerInfoPtr>& layers)
 {
+    static std::unordered_set<uint64_t> preallocDoneSurfaces;
+    if (surface != nullptr) {
+        uint64_t surfId = surface->GetUniqueId();
+        if (preallocDoneSurfaces.find(surfId) == preallocDoneSurfaces.end()) {
+            BufferRequestConfig preCfg = renderFrameConfig_;
+            uint32_t allocCnt = surface->GetQueueSize();
+            if (surface->PreAllocBuffers(preCfg, allocCnt) == GSERROR_OK) {
+                preallocDoneSurfaces.insert(surfId);
+                RS_LOGI("RSPhysicalScreenProcessor::Redraw: pre-alloc %{public}u buffers for surface %" PRIu64, allocCnt, surfId);
+            } else {
+                RS_LOGW("RSPhysicalScreenProcessor::Redraw: pre-alloc buffers failed for surface %" PRIu64, surfId);
+            }
+        }
+    }
+
     RS_TRACE_NAME("Redraw");
     if (surface == nullptr || renderEngine_ == nullptr) {
         RS_LOGE("RSPhysicalScreenProcessor::Redraw: surface or renderEngine_ is null");
