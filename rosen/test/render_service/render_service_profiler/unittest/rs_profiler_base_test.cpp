@@ -460,7 +460,8 @@ HWTEST(RSProfilerMetrics, DoNoAddNegativeBlurMetrics, Level1)
     RSProfiler::ResetCustomMetrics();
     RSProfiler::SetMode(Mode::WRITE);
 
-    auto initialKawaseBlurOperationMetric = RSProfiler::GetCustomMetrics().Get(RSPROFILER_METRIC_KAWASE_BLUR_OPERATIONS);
+    auto initialKawaseBlurOperationMetric =
+        RSProfiler::GetCustomMetrics().Get(RSPROFILER_METRIC_KAWASE_BLUR_OPERATIONS);
     auto initialBlurOperationMetric = RSProfiler::GetCustomMetrics().Get(RSPROFILER_METRIC_BLUR_OPERATIONS);
     auto initialBlurAreaMetric = RSProfiler::GetCustomMetrics().Get(RSPROFILER_METRIC_BLUR_AREA_OPERATIONS);
     EXPECT_EQ(initialKawaseBlurOperationMetric, "0");

@@ -489,11 +489,12 @@ void RSRenderNode::SetIsOnTheTree(bool flag, NodeId instanceRootNodeId, NodeId f
     }
 
     SetupStagingRenderParams();
-    SetIsOnTheTreeChildren(flag, instanceRootNodeId, firstLevelNodeId, cacheNodeId, uifirstRootNodeId, displayNodeId);
+    SetIsOnTheTreeChildren(flag, instanceRootNodeId, firstLevelNodeId, cacheNodeId, uifirstRootNodeId,
+        screenNodeId, logicalDisplayNodeId);
 #endif
 }
 
-void RSRenderNode::SetIsOnTheTreeCanvasNode(bool flag, NodeId instanceRootNodeId, NodeId displayNodeId)
+void RSRenderNode::SetIsOnTheTreeCanvasNode(bool flag, NodeId instanceRootNodeId, NodeId screenNodeId)
 {
 #ifdef RS_ENABLE_GPU
     if (GetType() != RSRenderNodeType::CANVAS_NODE) {
@@ -509,7 +510,7 @@ void RSRenderNode::SetIsOnTheTreeCanvasNode(bool flag, NodeId instanceRootNodeId
             parentNodeId);
         if (canvasNode->GetHDRPresent()) {
             SetHdrNum(flag, parentNodeId, HDRComponentType::IMAGE);
-            canvasNode->UpdateDisplayHDRNodeList(flag, displayNodeId);
+            canvasNode->UpdateScreenHDRNodeList(flag, screenNodeId);
         }
         if (canvasNode->GetRenderProperties().IsHDRUIBrightnessValid()) {
             SetHdrNum(flag, parentNodeId, HDRComponentType::UICOMPONENT);
@@ -533,7 +534,7 @@ void RSRenderNode::SetupStagingRenderParams()
 }
 
 void RSRenderNode::SetIsOnTheTreeChildren(bool flag, NodeId instanceRootNodeId, NodeId firstLevelNodeId,
-    NodeId cacheNodeId, NodeId uifirstRootNodeId, NodeId displayNodeId)
+    NodeId cacheNodeId, NodeId uifirstRootNodeId, NodeId screenNodeId, NodeId logicalDisplayNodeId)
 {
 #ifdef RS_ENABLE_GPU
     for (auto& weakChild : children_) {

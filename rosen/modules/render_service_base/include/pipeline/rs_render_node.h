@@ -1308,7 +1308,7 @@ private:
 
     void OnRegister(const std::weak_ptr<RSContext>& context);
     void SetIsOnTheTreeChildren(bool flag, NodeId instanceRootNodeId, NodeId firstLevelNodeId, NodeId cacheNodeId,
-        NodeId uifirstRootNodeId, NodeId displayNodeId);
+        NodeId uifirstRootNodeId, NodeId screenNodeId, NodeId logicalDisplayNodeId);
     void SetIsOnTheTreeCanvasNode(bool flag, NodeId instanceRootNodeId, NodeId displayNodeId);
     void SetupStagingRenderParams();
 
