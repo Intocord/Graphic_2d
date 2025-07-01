@@ -23,7 +23,7 @@
 #ifdef USE_VIDEO_PROCESSING_ENGINE
 #include "render/rs_colorspace_convert.h"
 #endif
-#include "v2_1/cm_color_space.h"
+#include "v2_2/cm_color_space.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -56,9 +56,14 @@ HdrStatus RSHdrUtil::CheckIsHdrSurfaceBuffer(const sptr<SurfaceBuffer> surfaceBu
     }
 #ifdef USE_VIDEO_PROCESSING_ENGINE
     std::vector<uint8_t> metadataType{};
-    if (surfaceBuffer->GetMetadata(Media::VideoProcessingEngine::ATTRKEY_HDR_METADATA_TYPE, metadataType) ==
-        GSERROR_OK && metadataType.size() > 0 &&
-        metadataType[0] == HDI::Display::Graphic::Common::V2_1::CM_VIDEO_AI_HDR) {
+    std::unordered_set<uint32_t> aihdrMetadataTypeSet = {
+        HDI::Display::Graphic::Common::V2_2::CM_VIDEO_AI_HDR,
+        HDI::Display::Graphic::Common::V2_2::CM_VIDEO_AI_HDR_HIGH_LIGHT,
+        HDI::Display::Graphic::Common::V2_2::CM_VIDEO_AI_HDR_COLOR_ENHANCE
+    };
+    if (surfaceBuffer->GetMetadata(Media::VideoProcessingEngine::ATTRKEY_HDR_METADATA_TYPE, metadataType)
+        == GSERROR_OK && metadataType.size() > 0 &&
+        aihdrMetadataTypeSet.find(metadataType[0]) != aihdrMetadataTypeSet.end()) {
         return HdrStatus::AI_HDR_VIDEO;
     }
 #endif
