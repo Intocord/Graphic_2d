@@ -89,6 +89,7 @@ static const std::string CAPTURE_WINDOW_NAME = "CapsuleWindow";
 constexpr const char* RELIABLE_GESTURE_BACK_SURFACE_NAME = "SCBGestureBack";
 constexpr uint64_t INPUT_HWC_LAYERS = 3;
 constexpr uint32_t HIGHEST_Z_ORDER = 999;
+static const RectI F_STATE_NEW_BUFFER = RectI{0, 128, 2232, 2048};
 
 bool CheckRootNodeReadyToDraw(const std::shared_ptr<RSBaseRenderNode>& child)
 {
@@ -1828,12 +1829,20 @@ bool RSUniRenderVisitor::InitScreenInfo(RSScreenRenderNode& node)
 
     // 2 init screenManager info
     auto screenInfo = screenManager_->QueryScreenInfo(node.GetScreenId());
-    node.SetScreenRect(screenInfo.activeRect.IsEmpty() ? RectI{0, 0, screenInfo.width, screenInfo.height} :
-        screenInfo.activeRect);
+
+    if (RSBaseRenderUtil::ScreenFStateRect(screenInfo)) {
+        screenRect_ = F_STATE_NEW_BUFFER;
+        curScreenDirtyManager_->SetActiveSurfaceRect(F_STATE_NEW_BUFFER);
+    } else {
+        screenRect_ = screenInfo.activeRect.IsEmpty() ? RectI{0, 0, screenInfo.width, screenInfo.height} :
+        screenInfo.activeRect;
+        curScreenDirtyManager_->SetActiveSurfaceRect(curScreenNode_->GetScreenInfo().activeRect);
+    }
+
+    node.SetScreenRect(screenRect_);
     node.SetScreenInfo(std::move(screenInfo));
     curScreenDirtyManager_->SetSurfaceSize(
         curScreenNode_->GetScreenInfo().width, curScreenNode_->GetScreenInfo().height);
-    curScreenDirtyManager_->SetActiveSurfaceRect(curScreenNode_->GetScreenInfo().activeRect);
     screenManager_->SetScreenHasProtectedLayer(node.GetScreenId(), false);
     allBlackList_ = screenManager_->GetAllBlackList();
     allWhiteList_ = screenManager_->GetAllWhiteList();
@@ -1892,7 +1901,11 @@ CM_INLINE bool RSUniRenderVisitor::BeforeUpdateSurfaceDirtyCalc(RSSurfaceRenderN
         curSurfaceDirtyManager_->Clear();
         auto& screenInfo = curScreenNode_->GetScreenInfo();
         curSurfaceDirtyManager_->SetSurfaceSize(screenInfo.width, screenInfo.height);
-        curSurfaceDirtyManager_->SetActiveSurfaceRect(screenInfo.activeRect);
+        if (RSBaseRenderUtil::ScreenFStateRect(screenInfo)) {
+            curSurfaceDirtyManager_->SetActiveSurfaceRect(F_STATE_NEW_BUFFER);
+        } else {
+            curSurfaceDirtyManager_->SetActiveSurfaceRect(screenInfo.activeRect);
+        }
         filterInGlobal_ = curSurfaceNode_->IsTransparent();
         // update surfaceNode contentDirty and subTreeDirty flag for UIFirst purging policy
         RSMainThread::Instance()->CheckAndUpdateInstanceContentStaticStatus(curSurfaceNode_);

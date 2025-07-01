@@ -469,6 +469,8 @@ private:
 
     // record OffscreenCanvas's NodeId
     NodeId offscreenCanvasNodeId_ = INVALID_NODEID;
+
+    RectI screenRect_;
 };
 } // namespace Rosen
 } // namespace OHOS
