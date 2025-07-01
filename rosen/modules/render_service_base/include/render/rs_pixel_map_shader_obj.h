@@ -16,39 +16,44 @@
 #ifndef RENDER_SERVICE_BASE_RS_PIXEL_MAP_SHADER_OBJ_H
 #define RENDER_SERVICE_BASE_RS_PIXEL_MAP_SHADER_OBJ_H
 
+#include "common/rs_macros.h"
 #include "effect/shader_effect_obj.h"
-#include "effect/shader_effect.h"
+#include "effect/shader_effect_lazy.h"
 #include "pixel_map.h"
 
 namespace OHOS {
 namespace Rosen {
-class RSB_EXPORT RSPixelMapShaderObj : public Drawing::ShaderEffectObj {
+/*
+ * This is an abstract class. The class used by drawing, but must depend Class in rs, should extend this class.
+ */
+class RSB_EXPORT RSPixelMapShaderObj final : public Drawing::ShaderEffectObj {
 public:
-    static std::shared_ptr<Drawing::ShaderEffect> CreatePixelMapShader(
+    static std::shared_ptr<Drawing::ShaderEffectLazy> CreatePixelMapShader(
         std::shared_ptr<Media::PixelMap> pixelMap,
         Drawing::TileMode tileX,
         Drawing::TileMode tileY,
         const Drawing::SamplingOptions& sampling,
         const Drawing::Matrix& matrix);
-    RSPixelMapShaderObj() : Drawing::ShaderEffectObj(static_cast<int32_t>(Drawing::ShaderEffect::ShaderEffectType::IMAGE)) {}
+    static std::shared_ptr<RSPixelMapShaderObj> CreateForUnmarshalling();
+    virtual ~RSPixelMapShaderObj() = default;
+
+#ifdef ROSEN_OHOS
+    virtual bool Marshalling(Parcel& parcel) override;
+    virtual bool Unmarshalling(Parcel& parcel) override;
+#endif
+    virtual std::shared_ptr<void> GenerateBaseObject() override;
+
+private:
+    RSPixelMapShaderObj();
     RSPixelMapShaderObj(
         std::shared_ptr<Media::PixelMap> pixelMap,
         Drawing::TileMode tileX,
         Drawing::TileMode tileY,
         const Drawing::SamplingOptions& sampling,
         const Drawing::Matrix& matrix);
-    ~RSPixelMapShaderObj() override = default;
-
-#ifdef ROSEN_OHOS
-    bool Marshalling(Parcel& parcel) override;
-    bool Unmarshalling(Parcel& parcel) override;
-#endif
-    std::shared_ptr<void> GenerateBaseObject() override;
-
-private:
     std::shared_ptr<Media::PixelMap> pixelMap_;
-    Drawing::TileMode tileX_;
-    Drawing::TileMode tileY_;
+    Drawing::TileMode tileX_ = Drawing::TileMode::CLAMP;
+    Drawing::TileMode tileY_ = Drawing::TileMode::CLAMP;
     Drawing::SamplingOptions sampling_;
     Drawing::Matrix matrix_;
 };

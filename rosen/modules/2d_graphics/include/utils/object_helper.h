@@ -94,7 +94,7 @@ private:
     static bool isRegistered##className = \
         OHOS::Rosen::Drawing::ObjectHelper::Instance().Register( \
             type, subType, [](Parcel& parcel) -> std::shared_ptr<OHOS::Rosen::Drawing::Object> { \
-                auto obj = std::make_shared<className>(); \
+                auto obj = className::CreateForUnmarshalling(); \
                 return obj->Unmarshalling(parcel) ? obj : nullptr; \
             })
 

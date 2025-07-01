@@ -143,7 +143,94 @@ HWTEST_F(ShaderEffectLazyTest, GetShaderEffectObj001, TestSize.Level1)
 
     auto shaderObj = lazyShader->GetShaderEffectObj();
     EXPECT_TRUE(shaderObj != nullptr);
-    EXPECT_EQ(shaderObj->GetType(), static_cast<int32_t>(ShaderEffect::ShaderEffectType::LIGHT_UP));
+    EXPECT_EQ(shaderObj->GetType(), static_cast<int32_t>(Object::ObjectType::SHADER_EFFECT));
+}
+
+/*
+ * @tc.name: CreateBlendShader001
+ * @tc.desc: Test ShaderEffectLazy::CreateBlendShader with valid shaders
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(ShaderEffectLazyTest, CreateBlendShader001, TestSize.Level1)
+{
+    auto dstShader = ShaderEffect::CreateColorShader(0xFF0000FF);
+    auto srcShader = ShaderEffect::CreateColorShader(0xFF00FF00);
+    EXPECT_TRUE(dstShader != nullptr);
+    EXPECT_TRUE(srcShader != nullptr);
+
+    auto lazyBlendShader = ShaderEffectLazy::CreateBlendShader(dstShader, srcShader, BlendMode::SRC_OVER);
+    EXPECT_TRUE(lazyBlendShader != nullptr);
+    
+    // Verify it's a Lazy shader with correct type
+    EXPECT_TRUE(lazyBlendShader->IsLazy());
+    EXPECT_EQ(lazyBlendShader->GetType(), ShaderEffect::ShaderEffectType::BLEND);
+    
+    // Verify the underlying object
+    auto shaderObj = lazyBlendShader->GetShaderEffectObj();
+    EXPECT_TRUE(shaderObj != nullptr);
+    EXPECT_EQ(shaderObj->GetType(), static_cast<int32_t>(Object::ObjectType::SHADER_EFFECT));
+    EXPECT_EQ(shaderObj->GetSubType(), static_cast<int32_t>(ShaderEffect::ShaderEffectType::BLEND));
+}
+
+/*
+ * @tc.name: CreateBlendShader002
+ * @tc.desc: Test ShaderEffectLazy::CreateBlendShader with null dst shader
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(ShaderEffectLazyTest, CreateBlendShader002, TestSize.Level1)
+{
+    std::shared_ptr<ShaderEffect> nullDst = nullptr;
+    auto srcShader = ShaderEffect::CreateColorShader(0xFF00FF00);
+    
+    auto lazyBlendShader = ShaderEffectLazy::CreateBlendShader(nullDst, srcShader, BlendMode::MULTIPLY);
+    EXPECT_TRUE(lazyBlendShader == nullptr); // Should return nullptr for null dst
+}
+
+/*
+ * @tc.name: CreateBlendShader003
+ * @tc.desc: Test ShaderEffectLazy::CreateBlendShader with null src shader
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(ShaderEffectLazyTest, CreateBlendShader003, TestSize.Level1)
+{
+    auto dstShader = ShaderEffect::CreateColorShader(0xFF0000FF);
+    std::shared_ptr<ShaderEffect> nullSrc = nullptr;
+    
+    auto lazyBlendShader = ShaderEffectLazy::CreateBlendShader(dstShader, nullSrc, BlendMode::SCREEN);
+    EXPECT_TRUE(lazyBlendShader == nullptr); // Should return nullptr for null src
+}
+
+/*
+ * @tc.name: CreateBlendShader004
+ * @tc.desc: Test ShaderEffectLazy::CreateBlendShader with Lazy shaders as input
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(ShaderEffectLazyTest, CreateBlendShader004, TestSize.Level1)
+{
+    // Create Lazy shaders as input
+    auto baseShader1 = ShaderEffect::CreateColorShader(0xFF0000FF);
+    auto baseShader2 = ShaderEffect::CreateColorShader(0xFF00FF00);
+    auto lazyDst = ShaderEffectLazy::CreateLightUp(0.5f, baseShader1);
+    auto lazySrc = ShaderEffectLazy::CreateLightUp(0.8f, baseShader2);
+    
+    EXPECT_TRUE(lazyDst != nullptr);
+    EXPECT_TRUE(lazySrc != nullptr);
+    EXPECT_TRUE(lazyDst->IsLazy());
+    EXPECT_TRUE(lazySrc->IsLazy());
+
+    // CreateBlendShader should accept Lazy shaders as input
+    auto lazyBlendShader = ShaderEffectLazy::CreateBlendShader(lazyDst, lazySrc, BlendMode::OVERLAY);
+    EXPECT_TRUE(lazyBlendShader != nullptr);
+    EXPECT_TRUE(lazyBlendShader->IsLazy());
+    EXPECT_EQ(lazyBlendShader->GetType(), ShaderEffect::ShaderEffectType::BLEND);
 }
 
 /*

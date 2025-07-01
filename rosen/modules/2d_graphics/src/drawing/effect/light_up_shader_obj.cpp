@@ -17,6 +17,7 @@
 #include "effect/shader_effect_lazy.h"
 #include "utils/data.h"
 #include "utils/log.h"
+#include <cstdio>
 
 #ifdef ROSEN_OHOS
 #include "utils/object_helper.h"
@@ -25,6 +26,18 @@
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
+LightUpShaderObj::LightUpShaderObj()
+    : ShaderEffectObj(static_cast<int32_t>(ShaderEffect::ShaderEffectType::LIGHT_UP)),
+      shaderEffect_(nullptr),
+      lightUpDeg_(0.0f)
+{
+}
+
+std::shared_ptr<LightUpShaderObj> LightUpShaderObj::CreateForUnmarshalling()
+{
+    return std::shared_ptr<LightUpShaderObj>(new LightUpShaderObj());
+}
+
 LightUpShaderObj::LightUpShaderObj(float lightUpDeg, const std::shared_ptr<ShaderEffect>& shaderEffect)
     : ShaderEffectObj(static_cast<int32_t>(ShaderEffect::ShaderEffectType::LIGHT_UP)),
       shaderEffect_(shaderEffect),
@@ -56,6 +69,7 @@ std::shared_ptr<void> LightUpShaderObj::GenerateBaseObject()
 
     return std::static_pointer_cast<void>(lightUpShader);
 }
+
 
 #ifdef ROSEN_OHOS
 bool LightUpShaderObj::Marshalling(Parcel& parcel)
@@ -147,8 +161,8 @@ bool LightUpShaderObj::Unmarshalling(Parcel& parcel)
     return shaderEffect_ != nullptr;
 }
 
-// Register LightUpShaderObj to ObjectHelper
-OBJECT_UNMARSHALLING_REGISTER(LightUpShaderObj, 
+// Register LightUpShaderObj to ObjectHelper using macro
+OBJECT_UNMARSHALLING_REGISTER(LightUpShaderObj,
     static_cast<int32_t>(Object::ObjectType::SHADER_EFFECT),
     static_cast<int32_t>(ShaderEffect::ShaderEffectType::LIGHT_UP));
 

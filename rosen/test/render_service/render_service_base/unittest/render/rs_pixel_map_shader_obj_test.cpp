@@ -17,10 +17,12 @@
 
 #include "render/rs_pixel_map_shader_obj.h"
 #include "effect/shader_effect.h"
+#include "effect/shader_effect_lazy.h"
 #include "pixel_map.h"
 #include "draw/surface.h"
 #ifdef ROSEN_OHOS
 #include <message_parcel.h>
+#include "utils/object_helper.h"
 #endif
 
 using namespace testing;
@@ -80,16 +82,17 @@ std::shared_ptr<Media::PixelMap> RSPixelMapShaderObjTest::CreatePixelMap(int wid
 
 /*
  * @tc.name: Constructor001
- * @tc.desc: Test RSPixelMapShaderObj default constructor
+ * @tc.desc: Test RSPixelMapShaderObj CreateForUnmarshalling
  * @tc.type: FUNC
  * @tc.require: AR000GGNV3
  * @tc.author:
  */
 HWTEST_F(RSPixelMapShaderObjTest, Constructor001, TestSize.Level1)
 {
-    auto shaderObj = std::make_shared<RSPixelMapShaderObj>();
+    auto shaderObj = RSPixelMapShaderObj::CreateForUnmarshalling();
     EXPECT_TRUE(shaderObj != nullptr);
-    EXPECT_EQ(shaderObj->GetType(), static_cast<int32_t>(Drawing::ShaderEffect::ShaderEffectType::IMAGE));
+    EXPECT_EQ(shaderObj->GetType(), static_cast<int32_t>(Drawing::Object::ObjectType::SHADER_EFFECT));
+    EXPECT_EQ(shaderObj->GetSubType(), static_cast<int32_t>(Drawing::ShaderEffect::ShaderEffectType::IMAGE));
 }
 
 /*
@@ -109,9 +112,11 @@ HWTEST_F(RSPixelMapShaderObjTest, Constructor002, TestSize.Level1)
     Drawing::SamplingOptions sampling;
     Drawing::Matrix matrix;
 
-    auto shaderObj = std::make_shared<RSPixelMapShaderObj>(pixelMap, tileX, tileY, sampling, matrix);
+    auto shaderObj = std::shared_ptr<RSPixelMapShaderObj>(new RSPixelMapShaderObj(pixelMap, tileX, tileY,
+        sampling, matrix));
     EXPECT_TRUE(shaderObj != nullptr);
-    EXPECT_EQ(shaderObj->GetType(), static_cast<int32_t>(Drawing::ShaderEffect::ShaderEffectType::IMAGE));
+    EXPECT_EQ(shaderObj->GetType(), static_cast<int32_t>(Drawing::Object::ObjectType::SHADER_EFFECT));
+    EXPECT_EQ(shaderObj->GetSubType(), static_cast<int32_t>(Drawing::ShaderEffect::ShaderEffectType::IMAGE));
 }
 
 /*
@@ -131,7 +136,8 @@ HWTEST_F(RSPixelMapShaderObjTest, Constructor003, TestSize.Level1)
 
     auto shaderObj = std::make_shared<RSPixelMapShaderObj>(nullPixelMap, tileX, tileY, sampling, matrix);
     EXPECT_TRUE(shaderObj != nullptr);
-    EXPECT_EQ(shaderObj->GetType(), static_cast<int32_t>(Drawing::ShaderEffect::ShaderEffectType::IMAGE));
+    EXPECT_EQ(shaderObj->GetType(), static_cast<int32_t>(Drawing::Object::ObjectType::SHADER_EFFECT));
+    EXPECT_EQ(shaderObj->GetSubType(), static_cast<int32_t>(Drawing::ShaderEffect::ShaderEffectType::IMAGE));
 }
 
 /*
@@ -195,7 +201,8 @@ HWTEST_F(RSPixelMapShaderObjTest, GenerateBaseObject001, TestSize.Level1)
     Drawing::SamplingOptions sampling;
     Drawing::Matrix matrix;
 
-    auto shaderObj = std::make_shared<RSPixelMapShaderObj>(pixelMap, tileX, tileY, sampling, matrix);
+    auto shaderObj = std::shared_ptr<RSPixelMapShaderObj>(new RSPixelMapShaderObj(pixelMap, tileX, tileY,
+        sampling, matrix));
     auto baseObject = shaderObj->GenerateBaseObject();
     EXPECT_TRUE(baseObject != nullptr);
 
@@ -290,7 +297,8 @@ HWTEST_F(RSPixelMapShaderObjTest, Marshalling001, TestSize.Level1)
     Drawing::Matrix matrix;
     matrix.SetScale(2.0f, 1.5f);
 
-    auto shaderObj = std::make_shared<RSPixelMapShaderObj>(pixelMap, tileX, tileY, sampling, matrix);
+    auto shaderObj = std::shared_ptr<RSPixelMapShaderObj>(new RSPixelMapShaderObj(pixelMap, tileX, tileY,
+        sampling, matrix));
 
     MessageParcel parcel;
     bool result = shaderObj->Marshalling(parcel);
@@ -338,20 +346,41 @@ HWTEST_F(RSPixelMapShaderObjTest, Unmarshalling001, TestSize.Level1)
     Drawing::Matrix originalMatrix;
     originalMatrix.Translate(10.0f, 20.0f);
 
-    auto originalShaderObj = std::make_shared<RSPixelMapShaderObj>(
-        originalPixelMap, originalTileX, originalTileY, originalSampling, originalMatrix);
+    auto originalShaderObj = std::shared_ptr<RSPixelMapShaderObj>(new RSPixelMapShaderObj(
+        originalPixelMap, originalTileX, originalTileY, originalSampling, originalMatrix));
 
     MessageParcel parcel;
     bool marshalResult = originalShaderObj->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
 
-    // Now test unmarshalling
-    auto newShaderObj = std::make_shared<RSPixelMapShaderObj>();
-    bool unmarshalResult = newShaderObj->Unmarshalling(parcel);
-    EXPECT_TRUE(unmarshalResult);
+    // Now test unmarshalling using ObjectHelper pattern
+    int32_t type = parcel.ReadInt32();
+    int32_t subType = parcel.ReadInt32();
+    OHOS::Rosen::Drawing::ObjectHelper::Instance().Register(
+        type, subType, [](Parcel& parcel) -> std::shared_ptr<OHOS::Rosen::Drawing::Object> {
+            auto obj = RSPixelMapShaderObj::CreateForUnmarshalling();
+            return obj->Unmarshalling(parcel) ? obj : nullptr;
+        });
+    auto obj = Drawing::ObjectHelper::Instance().CreateObject(parcel, type, subType);
+    EXPECT_TRUE(obj != nullptr);
+    OHOS::Rosen::Drawing::ObjectHelper::Instance().Register(type, subType, nullptr);
+    
+    // Verify obj is RSPixelMapShaderObj
+    auto newShaderObj = std::static_pointer_cast<RSPixelMapShaderObj>(obj);
+    EXPECT_TRUE(newShaderObj != nullptr);
+    EXPECT_EQ(obj->GetType(), static_cast<int32_t>(Drawing::Object::ObjectType::SHADER_EFFECT));
+    EXPECT_EQ(obj->GetSubType(), static_cast<int32_t>(Drawing::ShaderEffect::ShaderEffectType::IMAGE));
+    
+    // Create ShaderEffectLazy from the obj
+    auto lazyShader = Drawing::ShaderEffectLazy::CreateFromShaderEffectObj(
+        std::static_pointer_cast<Drawing::ShaderEffectObj>(obj));
+    EXPECT_TRUE(lazyShader != nullptr);
+    EXPECT_TRUE(lazyShader->IsLazy());
+    EXPECT_EQ(lazyShader->GetType(), Drawing::ShaderEffect::ShaderEffectType::IMAGE);
 
     // Verify type consistency
     EXPECT_EQ(originalShaderObj->GetType(), newShaderObj->GetType());
+    EXPECT_EQ(originalShaderObj->GetSubType(), newShaderObj->GetSubType());
 }
 
 /*
@@ -363,7 +392,7 @@ HWTEST_F(RSPixelMapShaderObjTest, Unmarshalling001, TestSize.Level1)
  */
 HWTEST_F(RSPixelMapShaderObjTest, Unmarshalling002, TestSize.Level1)
 {
-    auto shaderObj = std::make_shared<RSPixelMapShaderObj>();
+    auto shaderObj = RSPixelMapShaderObj::CreateForUnmarshalling();
 
     MessageParcel emptyParcel;
     bool result = shaderObj->Unmarshalling(emptyParcel);
@@ -388,21 +417,26 @@ HWTEST_F(RSPixelMapShaderObjTest, MarshallingUnmarshallingRoundTrip001, TestSize
     Drawing::Matrix originalMatrix;
     originalMatrix.Rotate(45.0f, 0.0f, 0.0f);
 
-    auto originalShaderObj = std::make_shared<RSPixelMapShaderObj>(
-        originalPixelMap, originalTileX, originalTileY, originalSampling, originalMatrix);
+    auto originalShaderObj = std::shared_ptr<RSPixelMapShaderObj>(new RSPixelMapShaderObj(
+        originalPixelMap, originalTileX, originalTileY, originalSampling, originalMatrix));
 
     // Marshal
     MessageParcel parcel;
     bool marshalResult = originalShaderObj->Marshalling(parcel);
     EXPECT_TRUE(marshalResult);
 
-    // Unmarshal
-    auto restoredShaderObj = std::make_shared<RSPixelMapShaderObj>();
-    bool unmarshalResult = restoredShaderObj->Unmarshalling(parcel);
-    EXPECT_TRUE(unmarshalResult);
+    // Unmarshal using ObjectHelper pattern
+    int32_t type = parcel.ReadInt32();
+    int32_t subType = parcel.ReadInt32();
+    auto obj = Drawing::ObjectHelper::Instance().CreateObject(parcel, type, subType);
+    EXPECT_TRUE(obj != nullptr);
+    
+    auto restoredShaderObj = std::static_pointer_cast<RSPixelMapShaderObj>(obj);
+    EXPECT_TRUE(restoredShaderObj != nullptr);
 
     // Verify consistency
     EXPECT_EQ(originalShaderObj->GetType(), restoredShaderObj->GetType());
+    EXPECT_EQ(originalShaderObj->GetSubType(), restoredShaderObj->GetSubType());
 
     // Test that both can generate base objects
     auto originalBaseObject = originalShaderObj->GenerateBaseObject();
@@ -448,20 +482,26 @@ HWTEST_F(RSPixelMapShaderObjTest, MarshallingUnmarshallingRoundTrip002, TestSize
 
     for (const auto& test : samplingTests) {
         Drawing::SamplingOptions sampling(test.filterMode, test.mipmapMode);
-        auto originalShaderObj = std::make_shared<RSPixelMapShaderObj>(pixelMap, tileX, tileY, sampling, matrix);
+        auto originalShaderObj = std::shared_ptr<RSPixelMapShaderObj>(new RSPixelMapShaderObj(pixelMap,
+            tileX, tileY, sampling, matrix));
 
         // Marshal
         MessageParcel parcel;
         bool marshalResult = originalShaderObj->Marshalling(parcel);
         EXPECT_TRUE(marshalResult);
 
-        // Unmarshal
-        auto restoredShaderObj = std::make_shared<RSPixelMapShaderObj>();
-        bool unmarshalResult = restoredShaderObj->Unmarshalling(parcel);
-        EXPECT_TRUE(unmarshalResult);
+        // Unmarshal using ObjectHelper pattern
+        int32_t type = parcel.ReadInt32();
+        int32_t subType = parcel.ReadInt32();
+        auto obj = Drawing::ObjectHelper::Instance().CreateObject(parcel, type, subType);
+        EXPECT_TRUE(obj != nullptr);
+        
+        auto restoredShaderObj = std::static_pointer_cast<RSPixelMapShaderObj>(obj);
+        EXPECT_TRUE(restoredShaderObj != nullptr);
 
         // Verify consistency
         EXPECT_EQ(originalShaderObj->GetType(), restoredShaderObj->GetType());
+        EXPECT_EQ(originalShaderObj->GetSubType(), restoredShaderObj->GetSubType());
 
         // Both should be able to generate base objects
         auto originalBaseObject = originalShaderObj->GenerateBaseObject();

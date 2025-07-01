@@ -16,19 +16,36 @@
 #include "render/rs_pixel_map_shader_obj.h"
 #include "effect/shader_effect_lazy.h"
 #include "render/rs_pixel_map_util.h"
+#include "utils/log.h"
 
 #ifdef ROSEN_OHOS
 #include "utils/object_helper.h"
+#include "transaction/rs_marshalling_helper.h"
 #endif
 
 namespace OHOS {
 namespace Rosen {
 
-std::shared_ptr<Drawing::ShaderEffect> RSPixelMapShaderObj::CreatePixelMapShader(
-    std::shared_ptr<Media::PixelMap> pixelMap, 
-    Drawing::TileMode tileX, 
+RSPixelMapShaderObj::RSPixelMapShaderObj()
+    : Drawing::ShaderEffectObj(static_cast<int32_t>(Drawing::ShaderEffect::ShaderEffectType::IMAGE)),
+      pixelMap_(nullptr),
+      tileX_(Drawing::TileMode::CLAMP),
+      tileY_(Drawing::TileMode::CLAMP),
+      sampling_(),
+      matrix_()
+{
+}
+
+std::shared_ptr<RSPixelMapShaderObj> RSPixelMapShaderObj::CreateForUnmarshalling()
+{
+    return std::shared_ptr<RSPixelMapShaderObj>(new RSPixelMapShaderObj());
+}
+
+std::shared_ptr<Drawing::ShaderEffectLazy> RSPixelMapShaderObj::CreatePixelMapShader(
+    std::shared_ptr<Media::PixelMap> pixelMap,
+    Drawing::TileMode tileX,
     Drawing::TileMode tileY,
-    const Drawing::SamplingOptions& sampling, 
+    const Drawing::SamplingOptions& sampling,
     const Drawing::Matrix& matrix)
 {
     if (!pixelMap) {
@@ -36,17 +53,18 @@ std::shared_ptr<Drawing::ShaderEffect> RSPixelMapShaderObj::CreatePixelMapShader
     }
 
     // Create RSPixelMapShaderObj
-    auto shaderObj = std::make_shared<RSPixelMapShaderObj>(pixelMap, tileX, tileY, sampling, matrix);
+    auto shaderObj = std::shared_ptr<RSPixelMapShaderObj>(new RSPixelMapShaderObj(pixelMap, tileX, tileY,
+        sampling, matrix));
 
     // Create ShaderEffectLazy wrapping the ShaderObj
     return Drawing::ShaderEffectLazy::CreateFromShaderEffectObj(shaderObj);
 }
 
 RSPixelMapShaderObj::RSPixelMapShaderObj(
-    std::shared_ptr<Media::PixelMap> pixelMap, 
-    Drawing::TileMode tileX, 
+    std::shared_ptr<Media::PixelMap> pixelMap,
+    Drawing::TileMode tileX,
     Drawing::TileMode tileY,
-    const Drawing::SamplingOptions& sampling, 
+    const Drawing::SamplingOptions& sampling,
     const Drawing::Matrix& matrix)
     : Drawing::ShaderEffectObj(static_cast<int32_t>(Drawing::ShaderEffect::ShaderEffectType::IMAGE)),
       pixelMap_(pixelMap),
@@ -79,66 +97,35 @@ std::shared_ptr<void> RSPixelMapShaderObj::GenerateBaseObject()
 #ifdef ROSEN_OHOS
 bool RSPixelMapShaderObj::Marshalling(Parcel& parcel)
 {
-    // Serialize type_/subType_
-    parcel.WriteInt32(type_);
-    parcel.WriteInt32(subType_);
-
-    // Serialize PixelMap using optimized cross-process mechanism
+    // Return failure if pixelMap is null
     if (!pixelMap_) {
         return false;
     }
 
-    if (!pixelMap_->Marshalling(parcel)) {
-        return false;
-    }
+    // Serialize type and subType
+    parcel.WriteInt32(type_);
+    parcel.WriteInt32(subType_);
 
-    // Serialize TileMode parameters
-    parcel.WriteInt32(static_cast<int32_t>(tileX_));
-    parcel.WriteInt32(static_cast<int32_t>(tileY_));
-
-    // Serialize SamplingOptions
-    parcel.WriteInt32(static_cast<int32_t>(sampling_.GetFilterMode()));
-    parcel.WriteInt32(static_cast<int32_t>(sampling_.GetMipmapMode()));
-
-    // Serialize Matrix
-    Drawing::Matrix::Buffer matrixBuffer;
-    matrix_.GetAll(matrixBuffer);
-    for (int i = 0; i < 9; i++) {
-        parcel.WriteFloat(matrixBuffer[i]);
-    }
-
-    return true;
+    // Use RSMarshallingHelper for consistent parameter serialization
+    return RSMarshallingHelper::Marshalling(parcel, pixelMap_) &&
+           RSMarshallingHelper::Marshalling(parcel, tileX_) &&
+           RSMarshallingHelper::Marshalling(parcel, tileY_) &&
+           RSMarshallingHelper::Marshalling(parcel, sampling_) &&
+           RSMarshallingHelper::Marshalling(parcel, matrix_);
 }
 
 bool RSPixelMapShaderObj::Unmarshalling(Parcel& parcel)
 {
-    // Create PixelMap from Parcel
-    pixelMap_.reset(Media::PixelMap::Unmarshalling(parcel));
-    if (!pixelMap_) {
-        return false;
-    }
-
-    // Read TileMode parameters
-    tileX_ = static_cast<Drawing::TileMode>(parcel.ReadInt32());
-    tileY_ = static_cast<Drawing::TileMode>(parcel.ReadInt32());
-
-    // Read SamplingOptions
-    auto filterMode = static_cast<Drawing::FilterMode>(parcel.ReadInt32());
-    auto mipmapMode = static_cast<Drawing::MipmapMode>(parcel.ReadInt32());
-    sampling_ = Drawing::SamplingOptions(filterMode, mipmapMode);
-
-    // Read Matrix
-    Drawing::Matrix::Buffer matrixBuffer;
-    for (int i = 0; i < 9; i++) {
-        matrixBuffer[i] = parcel.ReadFloat();
-    }
-    matrix_.SetAll(matrixBuffer);
-
-    return true;
+    // Use RSMarshallingHelper for consistent parameter deserialization
+    return RSMarshallingHelper::Unmarshalling(parcel, pixelMap_) &&
+           RSMarshallingHelper::Unmarshalling(parcel, tileX_) &&
+           RSMarshallingHelper::Unmarshalling(parcel, tileY_) &&
+           RSMarshallingHelper::Unmarshalling(parcel, sampling_) &&
+           RSMarshallingHelper::Unmarshalling(parcel, matrix_);
 }
 
-// Register RSPixelMapShaderObj to ObjectHelper
-OBJECT_UNMARSHALLING_REGISTER(RSPixelMapShaderObj, 
+// Register RSPixelMapShaderObj to ObjectHelper using macro
+OBJECT_UNMARSHALLING_REGISTER(RSPixelMapShaderObj,
     static_cast<int32_t>(Drawing::Object::ObjectType::SHADER_EFFECT),
     static_cast<int32_t>(Drawing::ShaderEffect::ShaderEffectType::IMAGE));
 

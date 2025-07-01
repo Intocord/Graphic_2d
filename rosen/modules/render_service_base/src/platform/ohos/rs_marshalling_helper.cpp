@@ -76,10 +76,22 @@ namespace Rosen {
 namespace {
 bool g_useSharedMem = true;
 std::thread::id g_tid = std::thread::id();
+
 std::mutex g_writeMutex;
 constexpr size_t PIXELMAP_UNMARSHALLING_DEBUG_OFFSET = 12;
 thread_local pid_t g_callingPid = 0;
 constexpr size_t NUM_ITEMS_IN_VERSION = 4;
+
+// Static registration of Data marshalling/unmarshalling callbacks
+DATA_CALLBACKS_REGISTER(
+    [](Parcel& parcel, std::shared_ptr<Drawing::Data> data) -> bool {
+        return RSMarshallingHelper::Marshalling(parcel, data);
+    },
+    [](Parcel& parcel) -> std::shared_ptr<Drawing::Data> {
+        std::shared_ptr<Drawing::Data> data;
+        return RSMarshallingHelper::Unmarshalling(parcel, data) ? data : nullptr;
+    }
+);
 }
 
 static std::vector<uint8_t> supportedParcelVerFlags = { RSPARCELVER_ADD_ANIMTOKEN };
@@ -93,18 +105,6 @@ static std::vector<uint8_t> supportedParcelVerFlags = { RSPARCELVER_ADD_ANIMTOKE
     {                                                                      \
         return parcel.Read##TYPENAME(val);                                 \
     }
-
-
-// Static registration of Data marshalling/unmarshalling callbacks
-DATA_CALLBACKS_REGISTER(
-    [](Parcel& parcel, std::shared_ptr<Drawing::Data> data) -> bool {
-        return RSMarshallingHelper::Marshalling(parcel, data);
-    },
-    [](Parcel& parcel) -> std::shared_ptr<Drawing::Data> {
-        std::shared_ptr<Drawing::Data> data;
-        return RSMarshallingHelper::Unmarshalling(parcel, data) ? data : nullptr;
-    }
-);
 
 // basic types
 MARSHALLING_AND_UNMARSHALLING(bool, Bool)

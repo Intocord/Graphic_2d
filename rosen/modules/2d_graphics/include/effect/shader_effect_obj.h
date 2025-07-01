@@ -27,13 +27,8 @@ namespace Drawing {
  */
 class DRAWING_API ShaderEffectObj : public Object {
 public:
-    ShaderEffectObj(int32_t subType) { type_ = static_cast<int32_t>(ObjectType::SHADER_EFFECT); subType_ = subType; };
+    ShaderEffectObj(int32_t subType): Object(ObjectType::SHADER_EFFECT, subType) {}
     virtual ~ShaderEffectObj() = default;
-#ifdef ROSEN_OHOS
-    virtual bool Marshalling(Parcel&) = 0;
-    virtual bool Unmarshalling(Parcel&) = 0;
-#endif
-    virtual std::shared_ptr<void> GenerateBaseObject() = 0;
 };
 } // namespace Drawing
 } // namespace Rosen

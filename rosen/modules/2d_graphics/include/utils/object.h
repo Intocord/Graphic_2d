@@ -39,18 +39,22 @@ public:
         SHADER_EFFECT,
         IMAGE_FILTER
     };
-    Object() = default;
+    Object() : type_(static_cast<int32_t>(ObjectType::NO_TYPE)), subType_(0) {}
+    explicit Object(ObjectType type, int32_t subType = 0)
+        : type_(static_cast<int32_t>(type)), subType_(subType) {}
     virtual ~Object() = default;
 #ifdef ROSEN_OHOS
     virtual bool Marshalling(Parcel&) = 0;
     virtual bool Unmarshalling(Parcel&) = 0;
 #endif
     virtual std::shared_ptr<void> GenerateBaseObject() = 0;
-    virtual int32_t GetType() const { return type_; }
-    virtual int32_t GetSubType() const { return subType_; };
+    int32_t GetType() const {
+        return type_;
+    }
+    int32_t GetSubType() const { return subType_; };
 protected:
-    int32_t type_ = 0;
-    int32_t subType_ = 0;
+    int32_t type_;
+    int32_t subType_;
 };
 } // namespace Drawing
 } // namespace Rosen

@@ -19,6 +19,7 @@
 #include "effect/shader_effect.h"
 #include "utils/drawing_macros.h"
 #include "effect/shader_effect_obj.h"
+#include "draw/blend_mode.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -26,10 +27,10 @@ namespace Drawing {
 
 class DRAWING_API ShaderEffectLazy : public ShaderEffect {
 public:
-
-    static std::shared_ptr<ShaderEffect> CreateBlendShader(ShaderEffect& dst, ShaderEffect& src, BlendMode mode) {return nullptr;};
-
-    static std::shared_ptr<ShaderEffectLazy> CreateLightUp(const float& lightUpDeg, const std::shared_ptr<ShaderEffect>& shaderEffect);
+    static std::shared_ptr<ShaderEffectLazy> CreateBlendShader(const std::shared_ptr<ShaderEffect>& dst, 
+        const std::shared_ptr<ShaderEffect>& src, BlendMode mode);
+    static std::shared_ptr<ShaderEffectLazy> CreateLightUp(const float& lightUpDeg,
+        const std::shared_ptr<ShaderEffect>& shaderEffect);
     static std::shared_ptr<ShaderEffectLazy> CreateFromShaderEffectObj(std::shared_ptr<ShaderEffectObj> object);
 
     virtual ~ShaderEffectLazy() = default;

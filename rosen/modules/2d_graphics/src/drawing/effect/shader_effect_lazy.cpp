@@ -15,6 +15,7 @@
 
 #include "effect/shader_effect_lazy.h"
 #include "effect/light_up_shader_obj.h"
+#include "effect/blend_shader_obj.h"
 #include "utils/log.h"
 #include "utils/data.h"
 
@@ -25,7 +26,22 @@
 namespace OHOS {
 namespace Rosen {
 namespace Drawing {
-std::shared_ptr<ShaderEffectLazy> ShaderEffectLazy::CreateLightUp(const float& lightUpDeg, const std::shared_ptr<ShaderEffect>& shaderEffect)
+
+std::shared_ptr<ShaderEffectLazy> ShaderEffectLazy::CreateBlendShader(const std::shared_ptr<ShaderEffect>& dst,
+                                                                      const std::shared_ptr<ShaderEffect>& src,
+                                                                      BlendMode mode)
+{
+    if (!dst || !src) {
+        LOGE("ShaderEffectLazy::CreateBlendShader, dst or src shader is null");
+        return nullptr;
+    }
+    
+    auto blendShaderObj = std::make_shared<BlendShaderObj>(dst, src, mode);
+    return std::shared_ptr<ShaderEffectLazy>(new ShaderEffectLazy(blendShaderObj));
+}
+
+std::shared_ptr<ShaderEffectLazy> ShaderEffectLazy::CreateLightUp(const float& lightUpDeg,
+                                                                    const std::shared_ptr<ShaderEffect>& shaderEffect)
 {
     if (!shaderEffect) {
         return nullptr;
@@ -35,7 +51,8 @@ std::shared_ptr<ShaderEffectLazy> ShaderEffectLazy::CreateLightUp(const float& l
     return std::shared_ptr<ShaderEffectLazy>(new ShaderEffectLazy(shaderEffectObj_));
 }
 
-std::shared_ptr<ShaderEffectLazy> ShaderEffectLazy::CreateFromShaderEffectObj(std::shared_ptr<ShaderEffectObj> object)
+std::shared_ptr<ShaderEffectLazy> ShaderEffectLazy::CreateFromShaderEffectObj(
+    std::shared_ptr<ShaderEffectObj> object)
 {
     if (!object) {
         return nullptr;
@@ -62,16 +79,16 @@ std::shared_ptr<ShaderEffect> ShaderEffectLazy::Materialize()
 
 std::shared_ptr<Data> ShaderEffectLazy::Serialize() const
 {
-    LOGE("ShaderEffectLazy::Serialize() - Should use Marshalling() instead. Check IsLazy() first.");
-    LOGD("ShaderEffectObj type: %d, subType: %d", 
-         shaderEffectObj_ ? shaderEffectObj_->GetType() : -1, 
+    LOGE("ShaderEffectLazy::Serialize, should use Marshalling() instead. Check IsLazy() first.");
+    LOGD("ShaderEffectObj type: %d, subType: %d",
+         shaderEffectObj_ ? shaderEffectObj_->GetType() : -1,
          shaderEffectObj_ ? shaderEffectObj_->GetSubType() : -1);
     return nullptr;
 }
 
 bool ShaderEffectLazy::Deserialize(std::shared_ptr<Data> data)
 {
-    LOGE("ShaderEffectLazy::Deserialize() - Should use Unmarshalling() instead. Check IsLazy() first.");
+    LOGE("ShaderEffectLazy::Deserialize, should use Unmarshalling() instead. Check IsLazy() first.");
     LOGD("Attempted to deserialize %zu bytes into Lazy object", data ? data->GetSize() : 0);
     return false;
 }

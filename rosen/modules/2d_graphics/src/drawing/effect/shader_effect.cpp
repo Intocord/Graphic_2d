@@ -15,6 +15,7 @@
 
 #include "effect/shader_effect.h"
 #include "effect/shader_effect_lazy.h"
+#include "utils/log.h"
 
 #include "impl_factory.h"
 
@@ -168,6 +169,18 @@ std::shared_ptr<ShaderEffect> ShaderEffect::CreateColorSpaceShader(const Color4f
 
 std::shared_ptr<ShaderEffect> ShaderEffect::CreateBlendShader(ShaderEffect& dst, ShaderEffect& src, BlendMode mode)
 {
+    // Check if dst shader is Lazy type - not supported for direct CreateBlendShader
+    if (dst.IsLazy()) {
+        LOGE("ShaderEffect::CreateBlendShader - dst shader is Lazy type, not supported.");
+        return nullptr;
+    }
+    
+    // Check if src shader is Lazy type - not supported for direct CreateBlendShader
+    if (src.IsLazy()) {
+        LOGE("ShaderEffect::CreateBlendShader - src shader is Lazy type, not supported.");
+        return nullptr;
+    }
+    
     return std::make_shared<ShaderEffect>(ShaderEffect::ShaderEffectType::BLEND, dst, src, mode);
 }
 

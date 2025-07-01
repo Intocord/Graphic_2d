@@ -26,9 +26,9 @@ namespace Drawing {
 /*
  * This is an abstract class. The class used by drawing, but must depend Class in rs, should extend this class.
  */
-class LightUpShaderObj : public ShaderEffectObj {
+class LightUpShaderObj final : public ShaderEffectObj {
 public:
-    LightUpShaderObj() : ShaderEffectObj(static_cast<int32_t>(ShaderEffect::ShaderEffectType::LIGHT_UP)) {}
+    static std::shared_ptr<LightUpShaderObj> CreateForUnmarshalling();
     LightUpShaderObj(float lightUpDeg, const std::shared_ptr<ShaderEffect>& shaderEffect);
     virtual ~LightUpShaderObj() = default;
 #ifdef ROSEN_OHOS
@@ -37,6 +37,7 @@ public:
 #endif
     virtual std::shared_ptr<void> GenerateBaseObject() override;
 private:
+    LightUpShaderObj();
     std::shared_ptr<ShaderEffect> shaderEffect_;
     float lightUpDeg_ = 0.0f;
 };

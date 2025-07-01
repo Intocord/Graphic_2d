@@ -16,6 +16,8 @@
 #include "gtest/gtest.h"
 
 #include "effect/shader_effect.h"
+#include "effect/shader_effect_lazy.h"
+#include "draw/blend_mode.h"
 #ifdef RS_ENABLE_GPU
 #include "image/gpu_context.h"
 #endif
@@ -851,6 +853,82 @@ HWTEST_F(ShaderEffectTest, SetGPUContext001, TestSize.Level1)
     auto gpuContext = std::make_shared<GPUContext>();
     shaderEffect->SetGPUContext(gpuContext);
 #endif
+}
+
+/*
+ * @tc.name: CreateBlendShader001
+ * @tc.desc: Test CreateBlendShader with non-Lazy shaders
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(ShaderEffectTest, CreateBlendShader001, TestSize.Level1)
+{
+    auto dstShader = ShaderEffect::CreateColorShader(0xFF0000FF);
+    auto srcShader = ShaderEffect::CreateColorShader(0xFF00FF00);
+    ASSERT_TRUE(dstShader != nullptr);
+    ASSERT_TRUE(srcShader != nullptr);
+    
+    // Both shaders should not be Lazy
+    EXPECT_FALSE(dstShader->IsLazy());
+    EXPECT_FALSE(srcShader->IsLazy());
+    
+    auto blendShader = ShaderEffect::CreateBlendShader(*dstShader, *srcShader, BlendMode::SRC_OVER);
+    EXPECT_TRUE(blendShader != nullptr);
+    if (blendShader) {
+        EXPECT_EQ(blendShader->GetType(), ShaderEffect::ShaderEffectType::BLEND);
+        EXPECT_FALSE(blendShader->IsLazy());
+    }
+}
+
+/*
+ * @tc.name: CreateBlendShader002
+ * @tc.desc: Test CreateBlendShader with Lazy dst shader (should fail)
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(ShaderEffectTest, CreateBlendShader002, TestSize.Level1)
+{
+    auto baseShader = ShaderEffect::CreateColorShader(0xFF0000FF);
+    auto lazyDstShader = ShaderEffectLazy::CreateLightUp(0.5f, baseShader);
+    auto srcShader = ShaderEffect::CreateColorShader(0xFF00FF00);
+    
+    ASSERT_TRUE(lazyDstShader != nullptr);
+    ASSERT_TRUE(srcShader != nullptr);
+    
+    // Check shader types
+    EXPECT_TRUE(lazyDstShader->IsLazy());
+    EXPECT_FALSE(srcShader->IsLazy());
+    
+    // CreateBlendShader should fail with Lazy dst shader
+    auto blendShader = ShaderEffect::CreateBlendShader(*lazyDstShader, *srcShader, BlendMode::MULTIPLY);
+    EXPECT_TRUE(blendShader == nullptr); // Should return nullptr due to Lazy dst shader
+}
+
+/*
+ * @tc.name: CreateBlendShader003
+ * @tc.desc: Test CreateBlendShader with Lazy src shader (should fail)
+ * @tc.type: FUNC
+ * @tc.require: AR000GGNV3
+ * @tc.author:
+ */
+HWTEST_F(ShaderEffectTest, CreateBlendShader003, TestSize.Level1)
+{
+    auto dstShader = ShaderEffect::CreateColorShader(0xFF0000FF);
+    auto baseShader = ShaderEffect::CreateColorShader(0xFF00FF00);
+    auto lazySrcShader = ShaderEffectLazy::CreateLightUp(0.8f, baseShader);
+    
+    ASSERT_TRUE(dstShader != nullptr);
+    ASSERT_TRUE(lazySrcShader != nullptr);
+    
+    // Check shader types
+    EXPECT_FALSE(dstShader->IsLazy());
+    EXPECT_TRUE(lazySrcShader->IsLazy());
+    
+    // CreateBlendShader should fail with Lazy src shader
+    auto blendShader = ShaderEffect::CreateBlendShader(*dstShader, *lazySrcShader, BlendMode::SCREEN);
+    EXPECT_TRUE(blendShader == nullptr); // Should return nullptr due to Lazy src shader
 }
 } // namespace Drawing
 } // namespace Rosen
