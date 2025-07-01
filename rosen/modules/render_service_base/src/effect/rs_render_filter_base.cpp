@@ -18,6 +18,7 @@
 #include <unordered_map>
 
 #include "ge_visual_effect.h"
+#include "ge_visual_effect_impl.h"
 #include "ge_visual_effect_container.h"
 
 #include "effect/rs_render_mask_base.h"
@@ -104,6 +105,12 @@ void RSNGRenderFilterBase::Dump(std::string& out) const
     }
 }
 
+void RSNGRenderFilterBase::UpdateCacheData(std::shared_ptr<Drawing::GEVisualEffect> src,
+                                           std::shared_ptr<Drawing::GEVisualEffect> dest)
+{
+    RSUIFilterHelper::UpdateCacheData(src, dest);
+}
+
 void RSNGRenderFilterHelper::UpdateVisualEffectParamImpl(std::shared_ptr<Drawing::GEVisualEffect> geFilter,
     const std::string& desc, float value)
 {
@@ -141,9 +148,39 @@ void RSUIFilterHelper::UpdateToGEContainer(std::shared_ptr<RSNGRenderFilterBase>
         return;
     }
 
-    std::for_each(filter->geFilters_.begin(), filter->geFilters_.end(), [&container](const auto& filter) {
-        container->AddToChainedFilter(filter);
-    });
+    auto current = filter;
+    while (current) {
+        container->AddToChainedFilter(current->geFilter_);
+        current = current->nextEffect_;
+    }
 }
+
+void RSUIFilterHelper::UpdateCacheData(std::shared_ptr<Drawing::GEVisualEffect> src,
+                                       std::shared_ptr<Drawing::GEVisualEffect> dest)
+{
+    if (src == nullptr) {
+        RS_LOGE("RSUIFilterHelper::UpdateCacheData: src is nullptr");
+        return;
+    }
+    if (dest == nullptr) {
+        RS_LOGE("RSUIFilterHelper::UpdateCacheData: dest is nullptr");
+        return;
+    }
+
+    auto srcImpl = src->GetImpl();
+    auto destImpl = dest->GetImpl();
+
+    if (srcImpl == nullptr || destImpl == nullptr
+        || srcImpl->GetFilterType() != destImpl->GetFilterType()) {
+        RS_LOGE("RSUIFilterHelper::UpdateCacheData: effect impl type mismatch");
+        return;
+    }
+
+    auto cache = srcImpl->GetCache();
+    if (cache != nullptr) {
+        destImpl->SetCache(cache);
+    }
+}
+
 } // namespace Rosen
 } // namespace OHOS

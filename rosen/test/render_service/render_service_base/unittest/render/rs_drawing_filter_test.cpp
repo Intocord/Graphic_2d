@@ -15,6 +15,8 @@
 
 #include "gtest/gtest.h"
 
+#include "ge_visual_effect_container.h"
+#include "ge_visual_effect_impl.h"
 #include "pipeline/rs_paint_filter_canvas.h"
 #include "render/rs_drawing_filter.h"
 #include "render/rs_render_kawase_blur_filter.h"
