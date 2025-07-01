@@ -752,6 +752,7 @@ config("render_service_base_all_deps_config") {
     "$rosen_root/modules/2d_graphics/include",
     "$rosen_root/modules/2d_graphics/src",
     "$rosen_root/modules/2d_graphics/src/drawing/engine_adapter",
+    "$rosen_root/modules/render_service_client/core/ui_effect",
   ]
 }
 
