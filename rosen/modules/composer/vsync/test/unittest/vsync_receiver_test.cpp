@@ -281,7 +281,7 @@ HWTEST_F(VsyncReceiverTest, GetVSyncPeriodAndLastTimeStamp001, Function | Medium
     int64_t period;
     int64_t timeStamp;
     ASSERT_EQ(rsReceiver->GetVSyncPeriodAndLastTimeStamp(period, timeStamp), VSYNC_ERROR_OK);
-    ASSERT_EQ(rsReceiver->GetVSyncPeriodAndLastTimeStamp(period, timeStamp, true), VSYNC_ERROR_UNKOWN);
+    ASSERT_EQ(rsReceiver->GetVSyncPeriodAndLastTimeStamp(period, timeStamp, true), VSYNC_ERROR_UNKNOWN);
     ASSERT_NE(period, 0);
     ASSERT_NE(timeStamp, 0);
     rsReceiver->looper_->RemoveFileDescriptorListener(rsReceiver->fd_);

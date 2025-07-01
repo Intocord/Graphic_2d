@@ -286,7 +286,7 @@ HWTEST_F(NativeImageTest, OHNativeImageDetachContext001, Function | MediumTest |
 HWTEST_F(NativeImageTest, OHNativeImageDetachContext002, Function | MediumTest | Level1)
 {
     int32_t ret = OH_NativeImage_DetachContext(image);
-    ASSERT_EQ(ret, SURFACE_ERROR_EGL_STATE_UNKONW);
+    ASSERT_EQ(ret, SURFACE_ERROR_EGL_STATE_UNKNOWN);
 }
 
 /*

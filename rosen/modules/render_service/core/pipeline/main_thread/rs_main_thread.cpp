@@ -4338,7 +4338,7 @@ void RSMainThread::CheckFastCompose(int64_t lastFlushedDesiredPresentTimeStamp)
     int64_t vsyncTimeStamp = 0;
     bool nextVsyncRequested = true;
     bool earlyFastComposeFlag = false;
-    VsyncError ret = VSYNC_ERROR_UNKOWN;
+    VsyncError ret = VSYNC_ERROR_UNKNOWN;
     if (receiver_) {
         ret = receiver_->GetVSyncPeriodAndLastTimeStamp(vsyncPeriod, vsyncTimeStamp);
         nextVsyncRequested = receiver_->IsRequestedNextVSync();
@@ -4424,7 +4424,7 @@ void RSMainThread::ForceRefreshForUni(bool needDelay)
             timestamp_ = timestamp_ + (now - curTime_);
             dvsyncRsTimestamp_.store(timestamp_);
             int64_t vsyncPeriod = 0;
-            VsyncError ret = VSYNC_ERROR_UNKOWN;
+            VsyncError ret = VSYNC_ERROR_UNKNOWN;
             if (receiver_) {
                 ret = receiver_->GetVSyncPeriod(vsyncPeriod);
             }

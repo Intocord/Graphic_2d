@@ -255,7 +255,7 @@ SurfaceError SurfaceImage::GetTransformMatrix(float matrix[TRANSFORM_MATRIX_ELE_
                         currentTransformMatrix_, sizeof(currentTransformMatrix_));
     if (ret != EOK) {
         BLOGE("memcpy_s failed ret: %{public}d, uniqueId: %{public}" PRIu64 ".", ret, uniqueId_);
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return SURFACE_ERROR_OK;
 }
@@ -267,7 +267,7 @@ SurfaceError SurfaceImage::GetTransformMatrixV2(float matrix[TRANSFORM_MATRIX_EL
                         currentTransformMatrixV2_, sizeof(currentTransformMatrixV2_));
     if (ret != EOK) {
         BLOGE("memcpy_s failed ret: %{public}d, uniqueId: %{public}" PRIu64 ".", ret, uniqueId_);
-        return SURFACE_ERROR_UNKOWN;
+        return SURFACE_ERROR_UNKNOWN;
     }
     return SURFACE_ERROR_OK;
 }
@@ -292,12 +292,12 @@ SurfaceError SurfaceImage::ValidateEglState()
     if ((eglDisplay_ != disp && eglDisplay_ != EGL_NO_DISPLAY) || (disp == EGL_NO_DISPLAY)) {
         BLOGE("EGLDisplay is invalid, errno : 0x%{public}x, uniqueId: %{public}" PRIu64 ".",
             eglGetError(), uniqueId_);
-        return SURFACE_ERROR_EGL_STATE_UNKONW;
+        return SURFACE_ERROR_EGL_STATE_UNKNOWN;
     }
     if ((eglContext_ != context && eglContext_ != EGL_NO_CONTEXT) || (context == EGL_NO_CONTEXT)) {
         BLOGE("EGLContext is invalid, errno : 0x%{public}x, uniqueId: %{public}" PRIu64 ".",
             eglGetError(), uniqueId_);
-        return SURFACE_ERROR_EGL_STATE_UNKONW;
+        return SURFACE_ERROR_EGL_STATE_UNKNOWN;
     }
 
     eglDisplay_ = disp;

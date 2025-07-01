@@ -231,7 +231,7 @@ VsyncError VSyncReceiver::GetVSyncPeriodAndLastTimeStamp(int64_t &period, int64_
         int64_t timeStampNotShared = listener_->GetTimeStamp();
         if (periodNotShared == 0 || timeStampNotShared == 0) {
             VLOGD("%{public}s Hardware vsync is not available. please try again later!", __func__);
-            return VSYNC_ERROR_UNKOWN;
+            return VSYNC_ERROR_UNKNOWN;
         }
         period = periodNotShared;
         timeStamp = timeStampNotShared;
@@ -240,7 +240,7 @@ VsyncError VSyncReceiver::GetVSyncPeriodAndLastTimeStamp(int64_t &period, int64_
         int64_t timeStampShared = listener_->GetTimeStampShared();
         if (periodShared == 0 || timeStampShared == 0) {
             VLOGD("%{public}s Hardware vsync is not available. please try again later!", __func__);
-            return VSYNC_ERROR_UNKOWN;
+            return VSYNC_ERROR_UNKNOWN;
         }
         period = periodShared;
         timeStamp = timeStampShared;

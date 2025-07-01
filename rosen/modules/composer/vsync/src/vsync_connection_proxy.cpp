@@ -75,7 +75,7 @@ VsyncError VSyncConnectionProxy::SetUiDvsyncSwitch(bool dvsyncSwitch)
     int res = remote->SendRequest(IVSYNC_CONNECTION_SET_UI_DVSYNC_SWITCH, arg, ret, opt);
     if (res != NO_ERROR) {
         VLOGE("ipc send fail, error:%{public}d", res);
-        return VSYNC_ERROR_UNKOWN;
+        return VSYNC_ERROR_UNKNOWN;
     }
     return static_cast<VsyncError>(ret.ReadInt32());
 }
@@ -102,7 +102,7 @@ VsyncError VSyncConnectionProxy::SetNativeDVSyncSwitch(bool dvsyncSwitch)
     int res = remote->SendRequest(IVSYNC_CONNECTION_SET_NATIVE_DVSYNC_SWITCH, arg, ret, opt);
     if (res != NO_ERROR) {
         VLOGE("ipc send fail, error:%{public}d", res);
-        return VSYNC_ERROR_UNKOWN;
+        return VSYNC_ERROR_UNKNOWN;
     }
     return static_cast<VsyncError>(ret.ReadInt32());
 }
@@ -119,7 +119,7 @@ VsyncError VSyncConnectionProxy::SetUiDvsyncConfig(int32_t bufferCount)
     }
     if (!arg.WriteInt32(bufferCount)) {
         VLOGE("SetUiDvsyncConfig bufferCount error");
-        return VSYNC_ERROR_UNKOWN;
+        return VSYNC_ERROR_UNKNOWN;
     }
     auto remote = Remote();
     if (remote == nullptr) {
@@ -128,7 +128,7 @@ VsyncError VSyncConnectionProxy::SetUiDvsyncConfig(int32_t bufferCount)
     }
     int res = remote->SendRequest(IVSYNC_CONNECTION_SET_UI_DVSYNC_CONFIG, arg, ret, opt);
     if (res != NO_ERROR) {
-        return VSYNC_ERROR_UNKOWN;
+        return VSYNC_ERROR_UNKNOWN;
     }
     return static_cast<VsyncError>(ret.ReadInt32());
 }
