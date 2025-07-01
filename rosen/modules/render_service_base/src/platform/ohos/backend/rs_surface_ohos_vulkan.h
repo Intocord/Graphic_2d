@@ -64,14 +64,10 @@ public:
     void ClearBuffer() override;
     void ResetBufferAge() override;
     void SetUiTimeStamp(const std::unique_ptr<RSSurfaceFrame>& frame, uint64_t uiTimestamp) override;
-    void SetSkContext(std::shared_ptr<Drawing::GPUContext> skContext)
-    {
-        mSkContext = skContext;
-    }
     void WaitSurfaceClear()
     {
-        if (mSkContext) {
-            mSkContext->FlushAndSubmit(true);
+        if (context_->GetDrGPUContext()) {
+            context_->GetDrGPUContext()->FlushAndSubmit(true);
         }
         mSurfaceMap.clear();
     }
@@ -97,7 +93,6 @@ private:
     std::list<std::pair<NativeWindowBuffer*, int>> protectedSurfaceBufferList_;
     std::mutex protectedSurfaceBufferListMutex_;
     std::unordered_map<NativeWindowBuffer*, NativeBufferUtils::NativeSurfaceInfo> mSurfaceMap;
-    std::shared_ptr<Drawing::GPUContext> mSkContext = nullptr;
     void CreateVkSemaphore(VkSemaphore& semaphore,
         RsVulkanContext& vkContext, NativeBufferUtils::NativeSurfaceInfo& nativeSurface);
 };

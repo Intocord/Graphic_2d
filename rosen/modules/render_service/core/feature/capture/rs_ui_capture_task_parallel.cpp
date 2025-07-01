@@ -382,23 +382,14 @@ std::shared_ptr<Drawing::Surface> RSUiCaptureTaskParallel::CreateSurface(
     Drawing::ImageInfo info = Drawing::ImageInfo{pixelmap->GetWidth(), pixelmap->GetHeight(),
         Drawing::ColorType::COLORTYPE_RGBA_8888, Drawing::AlphaType::ALPHATYPE_PREMUL};
 
-#if (defined RS_ENABLE_GL) && (defined RS_ENABLE_EGLIMAGE)
-    if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
-        auto renderContext = RSUniRenderThread::Instance().GetRenderEngine()->GetRenderContext();
-        if (renderContext == nullptr) {
-            RS_LOGE("RSUiCaptureTaskParallel::CreateSurface: renderContext is nullptr");
-            return nullptr;
-        }
-        renderContext->SetUpGpuContext(nullptr);
-        return Drawing::Surface::MakeRenderTarget(renderContext->GetDrGPUContext(), false, info);
+#if ((defined RS_ENABLE_GL) && (defined RS_ENABLE_EGLIMAGE)) || defined(RS_ENABLE_VK)
+    auto renderContext = RSUniRenderThread::Instance().GetRenderEngine()->GetRenderContext();
+    if (renderContext == nullptr) {
+        RS_LOGE("RSUiCaptureTaskParallel::CreateSurface: renderContext is nullptr");
+        return nullptr;
     }
-#endif
-#ifdef RS_ENABLE_VK
-    if (RSSystemProperties::GetGpuApiType() == GpuApiType::VULKAN ||
-        RSSystemProperties::GetGpuApiType() == GpuApiType::DDGR) {
-        return Drawing::Surface::MakeRenderTarget(
-            RSUniRenderThread::Instance().GetRenderEngine()->GetSkContext().get(), false, info);
-    }
+    renderContext->SetUpGpuContext();
+    return Drawing::Surface::MakeRenderTarget(renderContext->GetDrGPUContext(), false, info);
 #endif
 
     return Drawing::Surface::MakeRasterDirect(info, address, pixelmap->GetRowBytes());

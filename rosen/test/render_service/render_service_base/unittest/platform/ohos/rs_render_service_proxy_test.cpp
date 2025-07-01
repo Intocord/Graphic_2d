@@ -95,7 +95,7 @@ HWTEST_F(RSProxyTest, SetRenderContext, TestSize.Level1)
     int32_t width = 1;
     int32_t height = 1;
     RSSurfaceFrameOhosRaster raster(width, height);
-    std::unique_ptr<RenderContext> renderContext = std::make_unique<RenderContext>();
+    auto renderContext = RenderContext::Create();
     raster.SetRenderContext(renderContext.get());
     ASSERT_NE(raster.renderContext_, nullptr);
 }

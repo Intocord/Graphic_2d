@@ -185,7 +185,7 @@ bool DrawingSampleReplayer::RenderLoop()
 
 bool DrawingSampleReplayer::PrepareNativeEGLSetup()
 {
-    renderContext_ = std::make_shared<RenderContext>();
+    renderContext_ = RenderContext::Create();
     renderContext_->InitializeEglContext();
 
     auto defaultDisplay = DisplayManager::GetInstance().GetDefaultDisplay();

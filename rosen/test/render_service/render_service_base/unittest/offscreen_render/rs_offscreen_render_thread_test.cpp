@@ -98,16 +98,16 @@ HWTEST_F(RSOffscreenRenderThreadTest, GetRenderContextTest001, TestSize.Level1)
     thread->GetRenderContext();
     thread->CleanGrResource();
 
-    thread->renderContext_ = std::make_shared<RenderContext>();
+    thread->renderContext_ = RenderContext::Create();
     EXPECT_NE(thread->renderContext_, nullptr);
     EXPECT_NE(thread->GetRenderContext(), nullptr);
 
-    thread->renderContext_->drGPUContext_ = nullptr;
+    thread->renderContext_->SetDrGPUContext(nullptr);
     thread->CleanGrResource();
 
     std::shared_ptr<Drawing::GPUContext> drGPUContext = std::make_shared<Drawing::GPUContext>();
     EXPECT_NE(drGPUContext, nullptr);
-    thread->renderContext_->drGPUContext_ = drGPUContext;
+    thread->renderContext_->SetDrGPUContext(nullptr);
     thread->CleanGrResource();
 }
 } // namespace OHOS::Rosen

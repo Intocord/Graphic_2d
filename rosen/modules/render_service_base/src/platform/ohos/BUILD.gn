@@ -99,6 +99,8 @@ ohos_source_set("rosen_ohos_sources") {
       "$graphic_2d_root/rosen/modules/2d_graphics/src/render_context/memory_handler.cpp",
       "$graphic_2d_root/rosen/modules/2d_graphics/src/render_context/render_context.cpp",
       "$graphic_2d_root/rosen/modules/2d_graphics/src/render_context/shader_cache.cpp",
+      "$graphic_2d_root/rosen/modules/2d_graphics/src/render_context/new_render_context/render_context_gl.cpp",
+      "$graphic_2d_root/rosen/modules/2d_graphics/src/render_context/new_render_context/render_context_vk.cpp",
     ]
   }
 

@@ -206,7 +206,7 @@ void RSWindowCaptureTaskTest::InitRenderContext()
     }
     if (renderContext_ == nullptr) {
         HiLog::Info(LOG_LABEL, "%s: init renderContext_", __func__);
-        renderContext_ = RenderContextFactory::GetInstance().CreateEngine();
+        renderContext_ = RenderContext::Create().get();
         renderContext_->InitializeEglContext();
     }
 #endif // ACE_ENABLE_GL
